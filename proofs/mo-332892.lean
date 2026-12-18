@@ -113,7 +113,7 @@ open scoped PrimeHull.Wiener
 variable {A B G : Type*} [NormedCommRing A] [NormedAlgebra ℂ A] [AddCommMonoid G]
   [NormedCommRing B] [NormedAlgebra ℂ B] [CompleteSpace B]
 
-def polynomialInclusion : AddMonoidAlgebra A G →ₐ[ℂ] Series A G where
+def qE : AddMonoidAlgebra A G →ₐ[ℂ] Series A G where
   __ := Completion.coeRingHom
   commutes' _ := rfl
 
@@ -129,13 +129,13 @@ theorem extend_continuous (f : AddMonoidAlgebra A G →ₐ[ℂ] B) (h : Continuo
   Completion.continuous_extension
 
 @[simp] theorem extend_inclusion (f : AddMonoidAlgebra A G →ₐ[ℂ] B) (h : Continuous f)
-    (p : AddMonoidAlgebra A G) : extend f h (polynomialInclusion p) = f p :=
+    (p : AddMonoidAlgebra A G) : extend f h (qE p) = f p :=
   Completion.extensionHom_coe f.toRingHom h p
 
-def coefficientMap : A →ₐ[ℂ] Series A G :=
-  polynomialInclusion.comp AddMonoidAlgebra.singleZeroAlgHom
+def qZ : A →ₐ[ℂ] Series A G :=
+  qE.comp AddMonoidAlgebra.singleZeroAlgHom
 
-@[simp] theorem norm_coefficientMap (a : A) : ‖coefficientMap (G := G) a‖ = ‖a‖ := by
+@[simp] theorem norm_coefficientMap (a : A) : ‖qZ             (G := G) a‖ = ‖a‖ := by
   change ‖((AddMonoidAlgebra.single (0:G) a : AddMonoidAlgebra A G) : Completion (AddMonoidAlgebra A G))‖ = _
   rw [Completion.norm_coe]
   exact mass_single _ _
@@ -180,61 +180,61 @@ namespace PrimeHull.Wiener
 open scoped PrimeHull.Wiener
 variable {A G H : Type*} [NormedCommRing A] [NormedAlgebra ℂ A] [AddCommMonoid G] [AddCommMonoid H]
 
-abbrev pushPolynomial (k : G →+ H) := AddMonoidAlgebra.mapDomainAlgHom ℂ A k
+abbrev qK (k : G →+ H) := AddMonoidAlgebra.mapDomainAlgHom ℂ A k
 
 theorem mass_pushPolynomial (k : G →+ H) (p : AddMonoidAlgebra A G) :
-    mass (pushPolynomial (A := A) k p) ≤ mass p := by
-  have h : pushPolynomial (A := A) k p =
+    mass (qK             (A := A) k p) ≤ mass p := by
+  have h : qK (A := A) k p =
       ∑ i ∈ p.coeff.support, AddMonoidAlgebra.single (k i) (p.coeff i) := by
     calc
-      _ = pushPolynomial (A := A) k (p.coeff.sum AddMonoidAlgebra.single) := by
+      _ = qK             (A := A) k (p.coeff.sum AddMonoidAlgebra.single) := by
         rw [AddMonoidAlgebra.sum_coeff_single]
       _ = _ := by
         unfold Finsupp.sum
-        simp [pushPolynomial]
+        simp [qK]
   rw [h]
   change mass _ ≤ ∑ i ∈ p.coeff.support, ‖p.coeff i‖
   simpa only [mass_single] using
     mass_sum p.coeff.support (fun i => AddMonoidAlgebra.single (k i) (p.coeff i))
 
-def pushSeries (k : G →+ H) : Series A G →ₐ[ℂ] Series A H :=
-  extend (polynomialInclusion.comp (pushPolynomial (A := A) k)) (by
-    apply (fun h => (((polynomialInclusion (A := A) (G := H)).comp
-      (pushPolynomial (A := A) k)).toLinearMap.mkContinuous 1 h).continuous)
+def zL (k : G →+ H) : Series A G →ₐ[ℂ] Series A H :=
+  extend (qE.comp                  (qK             (A := A) k)) (by
+    apply (fun h => (((qE (A := A) (G := H)).comp
+      (qK (A := A) k)).toLinearMap.mkContinuous 1 h).continuous)
     intro p
-    change ‖(pushPolynomial (A := A) k p : UniformSpace.Completion (AddMonoidAlgebra A H))‖ ≤ 1 * ‖p‖
+    change ‖(qK (A := A) k p : UniformSpace.Completion (AddMonoidAlgebra A H))‖ ≤ 1 * ‖p‖
     rw [Completion.norm_coe, one_mul]
     exact mass_pushPolynomial k p)
 
 @[simp] theorem pushSeries_inclusion (k : G →+ H) (p : AddMonoidAlgebra A G) :
-    pushSeries k (polynomialInclusion p) = polynomialInclusion (pushPolynomial (A := A) k p) :=
+    zL k (qE p) = qE (qK (A := A) k p) :=
   extend_inclusion _ _ _
 
-def monomial (i : G) : Series A G :=
-  polynomialInclusion (AddMonoidAlgebra.single i 1)
+def zD (i : G) : Series A G :=
+  qE (AddMonoidAlgebra.single i 1)
 
-@[simp] theorem monomial_zero : monomial (A := A) (0 : G) = 1 := by
-  change polynomialInclusion (1 : AddMonoidAlgebra A G) = _
+@[simp] theorem monomial_zero : zD       (A := A) (0 : G) = 1 := by
+  change qE (1 : AddMonoidAlgebra A G) = _
   exact map_one _
 
 theorem monomial_add (i j : G) :
-    monomial (A := A) (i+j) = monomial (A := A) i * monomial (A := A) j := by
-  simp [monomial, ← map_mul]
+    zD       (A := A) (i+j) = zD       (A := A) i * zD       (A := A) j := by
+  simp [zD, ← map_mul]
 
-@[simp] theorem norm_monomial (i : G) : ‖monomial (A := A) i‖ = ‖(1:A)‖ := by
+@[simp] theorem norm_monomial (i : G) : ‖zD       (A := A) i‖ = ‖(1:A)‖ := by
   change ‖((AddMonoidAlgebra.single i (1:A) : AddMonoidAlgebra A G) : Completion (AddMonoidAlgebra A G))‖ = _
   rw [Completion.norm_coe]
   exact mass_single _ _
 
 @[simp] theorem pushSeries_monomial (k : G →+ H) (i : G) :
-    pushSeries k (monomial (A := A) i) = monomial (A := A) (k i) := by
-  simp [monomial, pushPolynomial]
+    zL         k (zD       (A := A) i) = zD       (A := A) (k i) := by
+  simp [zD, qK]
 
 @[simp] theorem pushSeries_coefficients (k : G →+ H) (a : A) :
-    pushSeries k (coefficientMap (G := G) a) = coefficientMap (G := H) a := by
-  change pushSeries k (polynomialInclusion (AddMonoidAlgebra.single (0:G) a)) =
-    polynomialInclusion (AddMonoidAlgebra.single (0:H) a)
-  simp [pushPolynomial]
+    zL         k (qZ             (G := G) a) = qZ             (G := H) a := by
+  change zL k (qE (AddMonoidAlgebra.single (0:G) a)) =
+    qE (AddMonoidAlgebra.single (0:H) a)
+  simp [qK]
 
 end PrimeHull.Wiener
 end
@@ -248,25 +248,25 @@ variable {A E B : Type*} [NormedCommRing A] [NormedAlgebra ℂ A]
   [NormedCommRing E] [NormedAlgebra ℂ E]
   [NormedCommRing B] [NormedAlgebra ℂ B]
 
-def relationIdeal (b : E) : Ideal E := (Ideal.span {b}).closure
+def zZ (b : E) : Ideal E := (Ideal.span {b}).closure
 
-scoped instance relationClosed (b : E) : IsClosed (relationIdeal b : Set E) := isClosed_closure
+scoped instance relationClosed (b : E) : IsClosed (zZ b : Set E) := isClosed_closure
 
-abbrev Quot (b : E) := E ⧸ relationIdeal b
+abbrev Quot (b : E) := E ⧸ zZ b
 
-def quotient (b : E) : E →ₐ[ℂ] Quot b := Ideal.Quotient.mkₐ ℂ (relationIdeal b)
+def ql (b : E) : E →ₐ[ℂ] Quot b := Ideal.Quotient.mkₐ ℂ (zZ b)
 
-theorem quotient_continuous (b : E) : Continuous (quotient b) := by
-  apply (fun h => ((quotient b).toLinearMap.mkContinuous 1 h).continuous)
+theorem quotient_continuous (b : E) : Continuous (ql       b) := by
+  apply (fun h => ((ql b).toLinearMap.mkContinuous 1 h).continuous)
   intro x
   rw [one_mul]
-  exact Ideal.Quotient.norm_mk_le (relationIdeal b) x
+  exact Ideal.Quotient.norm_mk_le (zZ b) x
 
-@[simp] theorem quotient_relation (b : E) : quotient b b = 0 :=
+@[simp] theorem quotient_relation (b : E) : ql b b = 0 :=
   Ideal.Quotient.eq_zero_iff_mem.mpr (subset_closure (Ideal.subset_span (mem_singleton b)))
 
 def induce (b : E) (F : E →ₐ[ℂ] B) (hF : Continuous F) (hb : F b = 0) : Quot b →ₐ[ℂ] B :=
-  Ideal.Quotient.liftₐ (relationIdeal b) F (by
+  Ideal.Quotient.liftₐ (zZ            b) F (by
     have hspan : Ideal.span {b} ≤ RingHom.ker F.toRingHom := Ideal.span_le.mpr (by
       rintro x (rfl : x = b)
       exact hb)
@@ -274,54 +274,54 @@ def induce (b : E) (F : E →ₐ[ℂ] B) (hF : Continuous F) (hb : F b = 0) : Qu
     exact closure_minimal hspan (isClosed_eq hF continuous_const) hx)
 
 @[simp] theorem induce_quotient (b : E) (F : E →ₐ[ℂ] B) (hF : Continuous F) (hb : F b = 0) (x : E) :
-    induce b F hF hb (quotient b x) = F x := rfl
+    induce b F hF hb (ql b x) = F x := rfl
 
-def innerRelation (a : A) : Series A ℕ := monomial 1 - coefficientMap a
-def outerRelation (a : A) : Series A ℕ := 1 - coefficientMap a * monomial 1
-def overlapRelation (a : A) : Series A ℤ := monomial 1 - coefficientMap a
+def zH (a : A) : Series A ℕ := zD 1 - qZ a
+def qo (a : A) : Series A ℕ := 1 - qZ a * zD 1
+def qr (a : A) : Series A ℤ := zD 1 - qZ a
 
-abbrev Inner (a : A) := Quot (innerRelation a)
-abbrev Outer (a : A) := Quot (outerRelation a)
-abbrev Overlap (a : A) := Quot (overlapRelation a)
+abbrev Inner (a : A) := Quot (zH a)
+abbrev Outer (a : A) := Quot (qo a)
+abbrev Overlap (a : A) := Quot (qr a)
 
 abbrev pos : ℕ →+ ℤ := Int.ofNatHom.toAddMonoidHom
 abbrev neg : ℕ →+ ℤ := -pos
 
-def toInner (a : A) : A →ₐ[ℂ] Inner a := (quotient (innerRelation a)).comp coefficientMap
-def toOuter (a : A) : A →ₐ[ℂ] Outer a := (quotient (outerRelation a)).comp coefficientMap
-def toOverlap (a : A) : A →ₐ[ℂ] Overlap a := (quotient (overlapRelation a)).comp coefficientMap
+def toInner (a : A) : A →ₐ[ℂ] Inner a := (ql (zH a)).comp qZ
+def toOuter (a : A) : A →ₐ[ℂ] Outer a := (ql (qo a)).comp qZ
+def toOverlap (a : A) : A →ₐ[ℂ] Overlap a := (ql (qr a)).comp qZ
 
-private theorem push_cont (k : ℕ →+ ℤ) : Continuous (pushSeries (A := A) k) :=
+private theorem push_cont (k : ℕ →+ ℤ) : Continuous (zL (A := A) k) :=
   extend_continuous _ _
 
-def innerOverlap (a : A) : Inner a →ₐ[ℂ] Overlap a :=
-  induce (innerRelation a) ((quotient (overlapRelation a)).comp (pushSeries pos))
+def zb (a : A) : Inner a →ₐ[ℂ] Overlap a :=
+  induce (zH a) ((ql (qr a)).comp (zL pos))
     ((quotient_continuous _).comp (push_cont _)) (by
-      change quotient (overlapRelation a) (pushSeries pos (monomial 1 - coefficientMap a)) = 0
+      change ql (qr a) (zL pos (zD 1 - qZ a)) = 0
       rw [map_sub, pushSeries_monomial, pushSeries_coefficients]
-      exact quotient_relation (overlapRelation a))
+      exact quotient_relation (qr a))
 
-private theorem pos_neg_mul : monomial (A := A) (1 : ℤ) * monomial (-1) = 1 := by
+private theorem pos_neg_mul : zD       (A := A) (1 : ℤ) * zD       (-1) = 1 := by
   rw [← monomial_add]
   norm_num
 
-def outerOverlap (a : A) : Outer a →ₐ[ℂ] Overlap a :=
-  induce (outerRelation a) ((quotient (overlapRelation a)).comp (pushSeries neg))
+def za (a : A) : Outer a →ₐ[ℂ] Overlap a :=
+  induce (qo a) ((ql (qr a)).comp (zL neg))
     ((quotient_continuous _).comp (push_cont _)) (by
-      have hh : pushSeries neg (outerRelation a) = overlapRelation a * monomial (-1) := by
-        unfold outerRelation overlapRelation
+      have hh : zL         neg (qo            a) = qr              a * zD       (-1) := by
+        unfold qo qr
         rw [map_sub, map_one, map_mul, pushSeries_coefficients, pushSeries_monomial, sub_mul, pos_neg_mul]
         rfl
-      change quotient (overlapRelation a) (pushSeries neg (outerRelation a)) = 0
+      change ql (qr a) (zL neg (qo a)) = 0
       rw [hh, map_mul, quotient_relation, zero_mul])
 
-@[simp] theorem innerOverlap_coeff (a x : A) : innerOverlap a (toInner a x) = toOverlap a x := by
-  change quotient _ (pushSeries pos (coefficientMap x)) = _
+@[simp] theorem innerOverlap_coeff (a x : A) : zb           a (toInner a x) = toOverlap a x := by
+  change ql _ (zL pos (qZ x)) = _
   rw [pushSeries_coefficients]
   rfl
 
-@[simp] theorem outerOverlap_coeff (a x : A) : outerOverlap a (toOuter a x) = toOverlap a x := by
-  change quotient _ (pushSeries neg (coefficientMap x)) = _
+@[simp] theorem outerOverlap_coeff (a x : A) : za           a (toOuter a x) = toOverlap a x := by
+  change ql _ (zL neg (qZ x)) = _
   rw [pushSeries_coefficients]
   rfl
 
@@ -344,43 +344,43 @@ def restrict (F : A →ₐ[ℂ] B) (φ : characterSpace ℂ B) : characterSpace 
 
 omit [CompleteSpace A] in
 private lemma monomial_pow (n : ℕ) :
-    (monomial (A := A) (1:ℕ))^n = monomial n := by
+    (zD       (A := A) (1:ℕ))^n = zD       n := by
   induction n with
   | zero => simp
   | succ n ih => rw [pow_succ, ih, ← monomial_add]
 
 omit [CompleteSpace A] in
-private lemma generator_bound (F : Series A ℕ →ₐ[ℂ] ℂ) : ‖F (monomial 1)‖ ≤ 1 := by
+private lemma generator_bound (F : Series A ℕ →ₐ[ℂ] ℂ) : ‖F (zD       1)‖ ≤ 1 := by
   by_contra! hn
   obtain ⟨n, h⟩ := pow_unbounded_of_one_lt (‖(1:A)‖ * ‖(1:Series A ℕ)‖) hn
-  have hf := AlgHom.norm_apply_le_self_mul_norm_one F (monomial (A := A) n)
+  have hf := AlgHom.norm_apply_le_self_mul_norm_one F (zD (A := A) n)
   rw [norm_monomial] at hf
   rw [← monomial_pow, map_pow, norm_pow] at hf
   exact (not_lt_of_ge hf) h
 
 theorem inner_bound (a : A) (φ : characterSpace ℂ (Inner a)) : ‖restrict (toInner a) φ a‖ ≤ 1 := by
-  let F := (CharacterSpace.equivAlgHom φ).comp (quotient (innerRelation a))
-  have hf : F (monomial 1) = F (coefficientMap a) := sub_eq_zero.mp (by
+  let F := (CharacterSpace.equivAlgHom φ).comp (ql (zH a))
+  have hf : F (zD       1) = F (qZ             a) := sub_eq_zero.mp (by
     rw [← map_sub]
-    change φ (quotient (innerRelation a) (innerRelation a)) = 0
+    change φ (ql (zH a) (zH a)) = 0
     rw [quotient_relation, map_zero])
-  change ‖F (coefficientMap a)‖ ≤ 1
+  change ‖F (qZ a)‖ ≤ 1
   rw [← hf]
   exact generator_bound F
 
 theorem outer_bound (a : A) (φ : characterSpace ℂ (Outer a)) : 1 ≤ ‖restrict (toOuter a) φ a‖ := by
-  let F := (CharacterSpace.equivAlgHom φ).comp (quotient (outerRelation a))
-  have hzero : F (outerRelation a) = 0 := by
-    change φ (quotient (outerRelation a) (outerRelation a)) = 0
+  let F := (CharacterSpace.equivAlgHom φ).comp (ql (qo a))
+  have hzero : F (qo            a) = 0 := by
+    change φ (ql (qo a) (qo a)) = 0
     rw [quotient_relation, map_zero]
-  have hf : F (coefficientMap a) * F (monomial 1) = 1 := by
-    simp only [outerRelation, map_sub, map_mul, map_one, sub_eq_zero] at hzero
+  have hf : F (qZ             a) * F (zD       1) = 1 := by
+    simp only [qo, map_sub, map_mul, map_one, sub_eq_zero] at hzero
     exact hzero.symm
-  change 1 ≤ ‖F (coefficientMap a)‖
+  change 1 ≤ ‖F (qZ a)‖
   have h := congrArg norm hf
   rw [norm_one, norm_mul] at h
   simpa only [h, mul_one] using mul_le_mul_of_nonneg_left (generator_bound F)
-    (norm_nonneg (F (coefficientMap a)))
+    (norm_nonneg (F (qZ a)))
 
 private def diskEval (φ : characterSpace ℂ A) (z : ℂ) (hz : ‖z‖ ≤ 1) : Series A ℕ →ₐ[ℂ] ℂ :=
   extend (substitute (CharacterSpace.equivAlgHom φ) (powersHom ℂ z))
@@ -392,23 +392,23 @@ private theorem diskEval_cont (φ : characterSpace ℂ A) (z : ℂ) (hz : ‖z�
     Continuous (diskEval φ z hz) := extend_continuous _ _
 
 @[simp] private theorem diskEval_monomial (φ : characterSpace ℂ A) (z : ℂ) (hz : ‖z‖ ≤ 1) :
-    diskEval φ z hz (monomial 1) = z := by
-  simp [diskEval, monomial, powersHom]
+    diskEval φ z hz (zD       1) = z := by
+  simp [diskEval, zD, powersHom]
 
 @[simp] private theorem diskEval_coeff (φ : characterSpace ℂ A) (z : ℂ) (hz : ‖z‖ ≤ 1) (x : A) :
-    diskEval φ z hz (coefficientMap x) = φ x := by
-  change diskEval φ z hz (polynomialInclusion (AddMonoidAlgebra.single (0:ℕ) x)) = _
+    diskEval φ z hz (qZ             x) = φ x := by
+  change diskEval φ z hz (qE (AddMonoidAlgebra.single (0:ℕ) x)) = _
   simp [diskEval, powersHom, CharacterSpace.equivAlgHom_coe]
 
 theorem lift_inner (a : A) (φ : characterSpace ℂ A) (ha : ‖φ a‖ ≤ 1) :
     ∃ ψ : characterSpace ℂ (Inner a), restrict (toInner a) ψ = φ := by
   let F := diskEval φ (φ a) ha
-  have hF : F (innerRelation a) = 0 := by simp [F, innerRelation]
+  have hF : F (zH            a) = 0 := by simp [F, zH]
   let ψ := CharacterSpace.equivAlgHom.symm (induce _ F (diskEval_cont _ _ _) hF)
   refine ⟨ψ, ?_⟩
   apply CharacterSpace.equivAlgHom.injective
   ext x
-  change F (coefficientMap x) = φ x
+  change F (qZ x) = φ x
   exact diskEval_coeff _ _ _ _
 
 theorem lift_outer (a : A) (φ : characterSpace ℂ A) (ha : 1 ≤ ‖φ a‖) :
@@ -416,12 +416,12 @@ theorem lift_outer (a : A) (φ : characterSpace ℂ A) (ha : 1 ≤ ‖φ a‖) :
   have hne : φ a ≠ 0 := fun h => by rw [h,norm_zero] at ha; norm_num at ha
   have hInv : ‖(φ a)⁻¹‖ ≤ 1 := by simpa using (inv_le_one_of_one_le₀ ha)
   let F := diskEval φ (φ a)⁻¹ hInv
-  have hF : F (outerRelation a) = 0 := by simp [F, outerRelation, hne]
+  have hF : F (qo            a) = 0 := by simp [F, qo, hne]
   let ψ := CharacterSpace.equivAlgHom.symm (induce _ F (diskEval_cont _ _ _) hF)
   refine ⟨ψ, ?_⟩
   apply CharacterSpace.equivAlgHom.injective
   ext x
-  change F (coefficientMap x) = φ x
+  change F (qZ x) = φ x
   exact diskEval_coeff _ _ _ _
 
 end PrimeHull.Wiener
@@ -439,7 +439,7 @@ abbrev Laurent (A : Type*) [Semiring A] := AddMonoidAlgebra A ℤ
 abbrev basis {G : Type*} (i : G) (a : A) := AddMonoidAlgebra.single i a
 
 @[simp] theorem push_basis (k : ℕ →+ ℤ) (n : ℕ) (a : A) :
-    pushPolynomial k (basis n a) = basis (k n) a := by simp [pushPolynomial, basis]
+    qK             k (basis n a) = basis (k n) a := by simp [qK, basis]
 
 private def upperTerm (j : ℤ) (a : A) : Poly A :=
   match j with
@@ -455,7 +455,7 @@ def upper (w : Laurent A) : Poly A := ∑ i ∈ w.coeff.support, upperTerm i (w.
 def lower (w : Laurent A) : Poly A := ∑ i ∈ w.coeff.support, lowerTerm i (w.coeff i)
 
 theorem decompose (w : Laurent A) :
-    pushPolynomial pos (upper w) + basis (-1:ℤ) 1 * pushPolynomial neg (lower w) = w := by
+    qK             pos (upper w) + basis (-1:ℤ) 1 * qK             neg (lower w) = w := by
   classical
   unfold upper lower
   rw [map_sum, map_sum, Finset.mul_sum, ← Finset.sum_add_distrib]
@@ -464,7 +464,7 @@ theorem decompose (w : Laurent A) :
       apply Finset.sum_congr rfl
       intro i _
       cases i with
-      | ofNat n => simp [upperTerm, lowerTerm, pushPolynomial, basis, pos]
+      | ofNat n => simp [upperTerm, lowerTerm, qK, basis, pos]
       | negSucc n =>
         simp only [upperTerm, lowerTerm, map_zero, zero_add, push_basis, basis,
           AddMonoidAlgebra.single_mul_single, one_mul]
@@ -497,18 +497,18 @@ private theorem neg_inj : Function.Injective neg := by
   omega
 
 private theorem pushed_at (f : ℕ →+ ℤ) (hf : Function.Injective f) (p : Poly A) (n : ℕ) :
-    (pushPolynomial f p).coeff (f n) = p.coeff n := Finsupp.mapDomain_apply hf _ _
+    (qK f p).coeff (f n) = p.coeff n := Finsupp.mapDomain_apply hf _ _
 
 private theorem pushed_zero (f : ℕ →+ ℤ) (p : Poly A) {z : ℤ} (hz : z ∉ Set.range f) :
-    (pushPolynomial f p).coeff z = 0 := Finsupp.mapDomain_of_notMem_range _ _ hz
+    (qK f p).coeff z = 0 := Finsupp.mapDomain_of_notMem_range _ _ hz
 
-theorem common_constant (p q : Poly A) (he : pushPolynomial pos p = pushPolynomial neg q) :
+theorem common_constant (p q : Poly A) (he : qK pos p = qK neg q) :
     ∃ a : A, p = basis 0 a ∧ q = basis 0 a := by
   have heq (z : ℤ) := congrArg (fun w : Laurent A => w.coeff z) he
   have h0 : p.coeff 0 = q.coeff 0 := by
     calc
-      _ = (pushPolynomial pos p).coeff (pos 0) := (pushed_at _ pos_inj _ _).symm
-      _ = (pushPolynomial neg q).coeff (neg 0) := heq 0
+      _ = (qK pos p).coeff (pos 0) := (pushed_at _ pos_inj _ _).symm
+      _ = (qK neg q).coeff (neg 0) := heq 0
       _ = _ := pushed_at _ neg_inj _ _
   refine ⟨p.coeff 0, ?_, ?_⟩
   · apply AddMonoidAlgebra.coeff_injective
@@ -542,10 +542,10 @@ namespace PrimeHull.Wiener
 open scoped PrimeHull.Wiener
 variable {A : Type*} [NormedCommRing A] [NormedAlgebra ℂ A]
 
-abbrev innerPolynomial (a : A) : Poly A →ₐ[ℂ] Inner a :=
-  (quotient (innerRelation a)).comp polynomialInclusion
-abbrev outerPolynomial (a : A) : Poly A →ₐ[ℂ] Outer a :=
-  (quotient (outerRelation a)).comp polynomialInclusion
+abbrev zB (a : A) : Poly A →ₐ[ℂ] Inner a :=
+  (ql (zH a)).comp qE
+abbrev qz (a : A) : Poly A →ₐ[ℂ] Outer a :=
+  (ql (qo a)).comp qE
 
 abbrev Xp : Poly A := basis 1 (1:A)
 abbrev Zp : Laurent A := basis (1:ℤ) (1:A)
@@ -558,54 +558,54 @@ private theorem ZY : Zp * Yp = (1 : Laurent A) := by
   change AddMonoidAlgebra.single (1:ℤ) (1:A) * AddMonoidAlgebra.single (-1:ℤ) 1 = AddMonoidAlgebra.single (0:ℤ) 1
   rw [AddMonoidAlgebra.single_mul_single, add_neg_cancel, one_mul]
 
-@[simp] theorem inner_x (a : A) : innerPolynomial a (Xp - Cn a) = 0 := by
-  change quotient _ (polynomialInclusion (Xp - Cn a)) = 0
+@[simp] theorem inner_x (a : A) : zB              a (Xp - Cn a) = 0 := by
+  change ql _ (qE (Xp - Cn a)) = 0
   rw [map_sub]
-  exact quotient_relation (innerRelation a)
+  exact quotient_relation (zH a)
 
-@[simp] theorem outer_y (a : A) : outerPolynomial a (1-Cn a*Xp) = 0 := by
-  change quotient _ (polynomialInclusion (1-Cn a*Xp)) = 0
+@[simp] theorem outer_y (a : A) : qz              a (1-Cn a*Xp) = 0 := by
+  change ql _ (qE (1-Cn a*Xp)) = 0
   rw [map_sub, map_mul, map_one]
-  exact quotient_relation (outerRelation a)
+  exact quotient_relation (qo a)
 
-theorem inner_norm_le (a : A) (p : Poly A) : ‖innerPolynomial a p‖ ≤ mass p := by
-  exact (Ideal.Quotient.norm_mk_le (relationIdeal (innerRelation a)) (polynomialInclusion p)).trans_eq
+theorem inner_norm_le (a : A) (p : Poly A) : ‖zB              a p‖ ≤ mass p := by
+  exact (Ideal.Quotient.norm_mk_le (zZ (zH a)) (qE p)).trans_eq
     (UniformSpace.Completion.norm_coe p)
 
-theorem outer_norm_le (a : A) (p : Poly A) : ‖outerPolynomial a p‖ ≤ mass p := by
-  exact (Ideal.Quotient.norm_mk_le (relationIdeal (outerRelation a)) (polynomialInclusion p)).trans_eq
+theorem outer_norm_le (a : A) (p : Poly A) : ‖qz              a p‖ ≤ mass p := by
+  exact (Ideal.Quotient.norm_mk_le (zZ (qo a)) (qE p)).trans_eq
     (UniformSpace.Completion.norm_coe p)
 
 theorem finite_glue (a : A) (p q : Poly A) (v : Laurent A) :
-    let U := pushPolynomial pos p - pushPolynomial neg q - (Zp - Cz a)*v
-    ∃ c : A, ‖innerPolynomial a p - toInner a c‖ ≤ mass U ∧
-      ‖outerPolynomial a q - toOuter a c‖ ≤ ‖(1:A)‖ * mass U := by
-  let U := pushPolynomial pos p - pushPolynomial neg q - (Zp - Cz a)*v
+    let U := qK pos p - qK neg q - (Zp - Cz a)*v
+    ∃ c : A, ‖zB a p - toInner a c‖ ≤ mass U ∧
+      ‖qz              a q - toOuter a c‖ ≤ ‖(1:A)‖ * mass U := by
+  let U := qK pos p - qK neg q - (Zp - Cz a)*v
   let x := p - (Xp-Cn a)*upper v - upper U
   let y := q + (1-Cn a*Xp)*lower v + Xp*lower U
   have hfac : 1-Cz a*Yp = (Zp-Cz a)*Yp := by rw [sub_mul, ZY]
-  have hmatch : pushPolynomial pos x = pushPolynomial neg y := by
+  have hmatch : qK             pos x = qK             neg y := by
     dsimp only [x,y]
     simp only [map_sub, map_mul, map_add, map_one, Xp, Cn, push_basis]
-    change pushPolynomial pos p - (Zp-Cz a)*pushPolynomial pos (upper v) -
-      pushPolynomial pos (upper U) = pushPolynomial neg q +
-      (1-Cz a*Yp)*pushPolynomial neg (lower v) + Yp*pushPolynomial neg (lower U)
+    change qK pos p - (Zp-Cz a)*qK pos (upper v) -
+      qK pos (upper U) = qK neg q +
+      (1-Cz a*Yp)*qK neg (lower v) + Yp*qK neg (lower U)
     rw [hfac]
-    have hid : pushPolynomial pos p - pushPolynomial neg q = (Zp-Cz a)*v+U := by dsimp [U]; ring
+    have hid : qK             pos p - qK             neg q = (Zp-Cz a)*v+U := by dsimp [U]; ring
     linear_combination hid - (Zp-Cz a)*decompose v - decompose U
   obtain ⟨c, hxc, hyc⟩ := common_constant x y hmatch
   refine ⟨c, ?_, ?_⟩
-  · have hh := congrArg (innerPolynomial a) hxc
-    change innerPolynomial a (p-(Xp-Cn a)*upper v-upper U) = toInner a c at hh
-    rw [map_sub, map_sub, map_mul (innerPolynomial a) (Xp-Cn a), inner_x, zero_mul, sub_zero] at hh
-    have he : innerPolynomial a p-toInner a c = innerPolynomial a (upper U) := by
+  · have hh := congrArg (zB a) hxc
+    change zB a (p-(Xp-Cn a)*upper v-upper U) = toInner a c at hh
+    rw [map_sub, map_sub, map_mul (zB a) (Xp-Cn a), inner_x, zero_mul, sub_zero] at hh
+    have he : zB              a p-toInner a c = zB              a (upper U) := by
       linear_combination hh
     rw [he]
     exact (inner_norm_le _ _).trans (mass_upper _)
-  · have hh := congrArg (outerPolynomial a) hyc
-    change outerPolynomial a (q+(1-Cn a*Xp)*lower v+Xp*lower U) = toOuter a c at hh
-    rw [map_add, map_add, map_mul (outerPolynomial a) (1-Cn a*Xp), outer_y, zero_mul, add_zero] at hh
-    have he : outerPolynomial a q-toOuter a c = -(outerPolynomial a (Xp*lower U)) := by
+  · have hh := congrArg (qz a) hyc
+    change qz a (q+(1-Cn a*Xp)*lower v+Xp*lower U) = toOuter a c at hh
+    rw [map_add, map_add, map_mul (qz a) (1-Cn a*Xp), outer_y, zero_mul, add_zero] at hh
+    have he : qz              a q-toOuter a c = -(qz              a (Xp*lower U)) := by
       linear_combination hh
     rw [he, norm_neg]
     apply (outer_norm_le _ _).trans
@@ -624,7 +624,7 @@ variable {A G H T : Type*} [NormedCommRing A] [NormedAlgebra ℂ A]
   [AddCommMonoid G] [AddCommMonoid H]
 
 theorem polynomial_near (v : Series A G) {ε : ℝ} (hε : 0 < ε) :
-    ∃ p : AddMonoidAlgebra A G, ‖v - polynomialInclusion p‖ < ε := by
+    ∃ p : AddMonoidAlgebra A G, ‖v - qE                  p‖ < ε := by
   obtain ⟨p, hp⟩ := Completion.denseRange_coe.exists_dist_lt v hε
   refine ⟨p, ?_⟩
   change ‖v - (p : Completion (AddMonoidAlgebra A G))‖ < ε
@@ -632,19 +632,19 @@ theorem polynomial_near (v : Series A G) {ε : ℝ} (hε : 0 < ε) :
 
 theorem polynomial_image_near [PseudoMetricSpace T] (f : Series A G → T)
     (hf : Continuous f) (v : Series A G) {ε : ℝ} (hε : 0 < ε) :
-    ∃ p : AddMonoidAlgebra A G, dist (f v) (f (polynomialInclusion p)) < ε := by
-  have hx : f v ∈ closure (range (fun p : AddMonoidAlgebra A G => f (polynomialInclusion p))) :=
+    ∃ p : AddMonoidAlgebra A G, dist (f v) (f (qE                  p)) < ε := by
+  have hx : f v ∈ closure (range (fun p : AddMonoidAlgebra A G => f (qE p))) :=
     map_mem_closure hf (Completion.denseRange_coe v) (by rintro _ ⟨p,rfl⟩; exact ⟨p,rfl⟩)
   obtain ⟨_, ⟨p, rfl⟩, hp⟩ := Metric.mem_closure_iff.mp hx ε hε
   exact ⟨p, hp⟩
 
-theorem norm_pushSeries_le (k : G →+ H) (v : Series A G) : ‖pushSeries k v‖ ≤ ‖v‖ := by
-  refine Completion.induction_on (p := fun w : Series A G => ‖pushSeries k w‖ ≤ ‖w‖) v ?_ ?_
+theorem norm_pushSeries_le (k : G →+ H) (v : Series A G) : ‖zL         k v‖ ≤ ‖v‖ := by
+  refine Completion.induction_on (p := fun w : Series A G => ‖zL k w‖ ≤ ‖w‖) v ?_ ?_
   · exact isClosed_le (continuous_norm.comp (extend_continuous _ _)) continuous_norm
   · intro p
-    change ‖pushSeries k (polynomialInclusion p)‖ ≤ ‖(p : Completion (AddMonoidAlgebra A G))‖
+    change ‖zL k (qE p)‖ ≤ ‖(p : Completion (AddMonoidAlgebra A G))‖
     rw [pushSeries_inclusion, Completion.norm_coe]
-    change ‖(pushPolynomial k p : Completion (AddMonoidAlgebra A H))‖ ≤ _
+    change ‖(qK k p : Completion (AddMonoidAlgebra A H))‖ ≤ _
     rw [Completion.norm_coe]
     exact mass_pushPolynomial k p
 
@@ -653,26 +653,26 @@ private lemma norm_three {D : Type*} [NormedAddCommGroup D] (x y z : D) :
   (norm_add_le (x+y) z).trans (add_le_add (norm_add_le x y) (le_refl ‖z‖))
 
 theorem approximate_multiple (g d : AddMonoidAlgebra A G) {ε : ℝ} (hε : 0 < ε)
-    (hq : ‖quotient (polynomialInclusion g) (polynomialInclusion d)‖ < ε) :
+    (hq : ‖ql (qE g) (qE d)‖ < ε) :
     ∃ v : AddMonoidAlgebra A G, mass (d-g*v) < 4*ε := by
-  let Gs := polynomialInclusion g
-  let l := polynomialInclusion d
-  change ‖quotient Gs l‖ < ε at hq
-  obtain ⟨b, hb, hbsmall⟩ := Ideal.Quotient.norm_mk_lt (quotient Gs l) hε
-  have hj : l-b ∈ relationIdeal Gs := Ideal.Quotient.eq.mp hb.symm
+  let Gs := qE g
+  let l := qE d
+  change ‖ql Gs l‖ < ε at hq
+  obtain ⟨b, hb, hbsmall⟩ := Ideal.Quotient.norm_mk_lt (ql Gs l) hε
+  have hj : l-b ∈ zZ Gs := Ideal.Quotient.eq.mp hb.symm
   obtain ⟨y, hy, hyd⟩ := Metric.mem_closure_iff.mp
     (show l-b ∈ closure (Ideal.span {Gs} : Set (Series A G)) from hj) ε hε
   obtain ⟨w, rfl⟩ := Ideal.mem_span_singleton.mp hy
   obtain ⟨v, hv⟩ := polynomial_image_near (fun x => Gs*x) (continuous_const_mul Gs) w hε
   rw [dist_eq_norm] at hv hyd
   refine ⟨v, ?_⟩
-  have bound : ‖l-Gs*polynomialInclusion v‖ < 4*ε := by
+  have bound : ‖l-Gs*qE                  v‖ < 4*ε := by
     calc
-      _ = ‖(b + ((l-b)-Gs*w)) + (Gs*w-Gs*polynomialInclusion v)‖ := congrArg norm (by ring)
-      _ ≤ (‖b‖ + ‖(l-b)-Gs*w‖) + ‖Gs*w-Gs*polynomialInclusion v‖ :=
-        norm_three b ((l-b)-Gs*w) (Gs*w-Gs*polynomialInclusion v)
+      _ = ‖(b + ((l-b)-Gs*w)) + (Gs*w-Gs*qE                  v)‖ := congrArg norm (by ring)
+      _ ≤ (‖b‖ + ‖(l-b)-Gs*w‖) + ‖Gs*w-Gs*qE v‖ :=
+        norm_three b ((l-b)-Gs*w) (Gs*w-Gs*qE v)
       _ < _ := by linarith
-  have he : polynomialInclusion (d-g*v) = l-Gs*polynomialInclusion v := by
+  have he : qE                  (d-g*v) = l-Gs*qE                  v := by
     simp only [l, Gs, map_sub, map_mul]
   rw [← he] at bound
   change ‖((d-g*v : AddMonoidAlgebra A G) : Completion (AddMonoidAlgebra A G))‖ < 4*ε at bound
@@ -989,12 +989,12 @@ variable {A E : Type*} [NormedCommRing A] [NormedAlgebra ℂ A]
   [NormedCommRing E] [NormedAlgebra ℂ E]
 
 private theorem quotient_dist_bound (r x y : E) :
-    ‖quotient r x - quotient r y‖ ≤ ‖x-y‖ := by
+    ‖ql       r x - ql       r y‖ ≤ ‖x-y‖ := by
   rw [← map_sub]
-  exact Ideal.Quotient.norm_mk_le (relationIdeal r) _
+  exact Ideal.Quotient.norm_mk_le (zZ r) _
 
 private abbrev overlapPush (a : A) (k : ℕ →+ ℤ) : Series A ℕ →ₐ[ℂ] Overlap a :=
-  (quotient (overlapRelation a)).comp (pushSeries k)
+  (ql (qr a)).comp (zL k)
 
 private theorem overlap_dist_bound (a : A) (k : ℕ →+ ℤ) (x y : Series A ℕ) :
     ‖overlapPush a k x - overlapPush a k y‖ ≤ ‖x-y‖ := by
@@ -1007,53 +1007,53 @@ private lemma triangle_sub {D : Type*} [NormedAddCommGroup D] (x y z : D) :
   simpa only [dist_eq_norm] using dist_triangle x y z
 
 theorem approximate_pair (a : A) (e : Inner a) (f : Outer a)
-    (hmatch : innerOverlap a e = outerOverlap a f) {ε : ℝ} (hε : 0 < ε) :
+    (hmatch : zb a e = za a f) {ε : ℝ} (hε : 0 < ε) :
     ∃ c : A, ‖toInner a c - e‖ < ε ∧ ‖toOuter a c - f‖ < ε := by
   let δ := ε / (32 * (‖(1:A)‖ + 1))
   have hδ : 0 < δ := by dsimp [δ]; positivity
   have hscale : δ * (32 * (‖(1:A)‖ + 1)) = ε := div_mul_cancel₀ _ (by positivity)
   obtain ⟨vp, hvp⟩ := Ideal.Quotient.mk_surjective e
   obtain ⟨vq, hvq⟩ := Ideal.Quotient.mk_surjective f
-  change quotient (innerRelation a) vp = e at hvp
-  change quotient (outerRelation a) vq = f at hvq
+  change ql (zH a) vp = e at hvp
+  change ql (qo a) vq = f at hvq
   obtain ⟨p, hp⟩ := polynomial_near vp hδ
   obtain ⟨q, hq⟩ := polynomial_near vq hδ
-  have hp' : ‖polynomialInclusion p-vp‖ < δ := by rwa [norm_sub_rev]
-  have hq' : ‖polynomialInclusion q-vq‖ < δ := by rwa [norm_sub_rev]
+  have hp' : ‖qE                  p-vp‖ < δ := by rwa [norm_sub_rev]
+  have hq' : ‖qE                  q-vq‖ < δ := by rwa [norm_sub_rev]
   have hc : overlapPush a pos vp = overlapPush a neg vq := by
-    change innerOverlap a (quotient _ vp) = outerOverlap a (quotient _ vq)
+    change zb a (ql _ vp) = za a (ql _ vq)
     rw [hvp, hvq, hmatch]
-  let d := pushPolynomial pos p - pushPolynomial neg q
+  let d := qK pos p - qK neg q
   let g := (Zp - Cz a : Laurent A)
-  have hg : polynomialInclusion g = overlapRelation a := by
+  have hg : qE                  g = qr              a := by
     rw [show g = Zp-Cz a by rfl, map_sub]
     rfl
-  have hdiff : quotient (overlapRelation a) (polynomialInclusion d) =
-      overlapPush a pos (polynomialInclusion p) - overlapPush a neg (polynomialInclusion q) := by
+  have hdiff : ql (qr a) (qE d) =
+      overlapPush a pos (qE                  p) - overlapPush a neg (qE                  q) := by
     simp only [d, map_sub, overlapPush, AlgHom.comp_apply, pushSeries_inclusion]
-  have hd : ‖quotient (polynomialInclusion g) (polynomialInclusion d)‖ < 3*δ := by
+  have hd : ‖ql       (qE                  g) (qE                  d)‖ < 3*δ := by
     rw [hg, hdiff]
     apply lt_of_le_of_lt (triangle_sub _ (overlapPush a pos vp) _)
-    have h₁ := (overlap_dist_bound a pos (polynomialInclusion p) vp).trans_lt hp'
-    have h₂ := (overlap_dist_bound a neg vq (polynomialInclusion q)).trans_lt hq
+    have h₁ := (overlap_dist_bound a pos (qE p) vp).trans_lt hp'
+    have h₂ := (overlap_dist_bound a neg vq (qE q)).trans_lt hq
     rw [hc]
     rw [hc] at h₁
     linarith
   obtain ⟨v, hv⟩ := approximate_multiple g d (by positivity : 0 < 3*δ) hd
   obtain ⟨c, hin, hout⟩ := finite_glue a p q v
-  change ‖innerPolynomial a p - toInner a c‖ ≤ mass (d-g*v) at hin
-  change ‖outerPolynomial a q - toOuter a c‖ ≤ ‖(1:A)‖ * mass (d-g*v) at hout
-  have he : ‖innerPolynomial a p - e‖ < δ := by
+  change ‖zB a p - toInner a c‖ ≤ mass (d-g*v) at hin
+  change ‖qz a q - toOuter a c‖ ≤ ‖(1:A)‖ * mass (d-g*v) at hout
+  have he : ‖zB              a p - e‖ < δ := by
     rw [← hvp]
     exact (quotient_dist_bound _ _ _).trans_lt hp'
-  have hf : ‖outerPolynomial a q - f‖ < δ := by
+  have hf : ‖qz              a q - f‖ < δ := by
     rw [← hvq]
     exact (quotient_dist_bound _ _ _).trans_lt hq'
   refine ⟨c, ?_, ?_⟩
-  · apply lt_of_le_of_lt (triangle_sub _ (innerPolynomial a p) _)
+  · apply lt_of_le_of_lt (triangle_sub _ (zB a p) _)
     rw [norm_sub_rev (toInner a c)]
     nlinarith [mul_nonneg (norm_nonneg (1:A)) hδ.le]
-  · apply lt_of_le_of_lt (triangle_sub _ (outerPolynomial a q) _)
+  · apply lt_of_le_of_lt (triangle_sub _ (qz a q) _)
     rw [norm_sub_rev (toOuter a c)]
     nlinarith [mul_nonneg (norm_nonneg (1:A)) hδ.le,
       mul_le_mul_of_nonneg_left hv.le (norm_nonneg (1:A))]
@@ -1075,17 +1075,17 @@ private def Realizes (U : Set (characterSpace ℂ A)) (e : A) : Prop :=
   IsIdempotentElem e ∧ (∀ φ ∈ U, φ e = 1) ∧ (∀ φ ∉ U, φ e = 0)
 
 private theorem inner_restrict (a : A) (ρ : characterSpace ℂ (Overlap a)) :
-    restrict (toInner a) (restrict (innerOverlap a) ρ) = restrict (toOverlap a) ρ := by
+    restrict (toInner a) (restrict (zb           a) ρ) = restrict (toOverlap a) ρ := by
   apply CharacterSpace.equivAlgHom.injective
   ext x
-  change ρ (innerOverlap a (toInner a x)) = ρ (toOverlap a x)
+  change ρ (zb a (toInner a x)) = ρ (toOverlap a x)
   rw [innerOverlap_coeff]
 
 private theorem outer_restrict (a : A) (ρ : characterSpace ℂ (Overlap a)) :
-    restrict (toOuter a) (restrict (outerOverlap a) ρ) = restrict (toOverlap a) ρ := by
+    restrict (toOuter a) (restrict (za           a) ρ) = restrict (toOverlap a) ρ := by
   apply CharacterSpace.equivAlgHom.injective
   ext x
-  change ρ (outerOverlap a (toOuter a x)) = ρ (toOverlap a x)
+  change ρ (za a (toOuter a x)) = ρ (toOverlap a x)
   rw [outerOverlap_coeff]
 
 private theorem eval_close (ψ : characterSpace ℂ B) (x e : B) (b : ℂ) (he : ψ e = b)
@@ -1100,19 +1100,19 @@ private theorem glue_realizations (a : A) (U : Set (characterSpace ℂ A))
     (he : Realizes (restrict (toInner a) ⁻¹' U) e)
     (hf : Realizes (restrict (toOuter a) ⁻¹' U) f) : ∃ c : A, Realizes U c := by
   classical
-  have hmatch : innerOverlap a e = outerOverlap a f := by
+  have hmatch : zb           a e = za           a f := by
     apply Spectral.idem_ext (he.1.map _) (hf.1.map _)
     intro ρ
     by_cases h : restrict (toOverlap a) ρ ∈ U
-    · have h₁ := he.2.1 (restrict (innerOverlap a) ρ) (by
-        change restrict (toInner a) (restrict (innerOverlap a) ρ) ∈ U; rwa [inner_restrict])
-      have h₂ := hf.2.1 (restrict (outerOverlap a) ρ) (by
-        change restrict (toOuter a) (restrict (outerOverlap a) ρ) ∈ U; rwa [outer_restrict])
+    · have h₁ := he.2.1 (restrict (zb           a) ρ) (by
+        change restrict (toInner a) (restrict (zb a) ρ) ∈ U; rwa [inner_restrict])
+      have h₂ := hf.2.1 (restrict (za           a) ρ) (by
+        change restrict (toOuter a) (restrict (za a) ρ) ∈ U; rwa [outer_restrict])
       exact h₁.trans h₂.symm
-    · have h₁ := he.2.2 (restrict (innerOverlap a) ρ) (by
-        change restrict (toInner a) (restrict (innerOverlap a) ρ) ∉ U; rwa [inner_restrict])
-      have h₂ := hf.2.2 (restrict (outerOverlap a) ρ) (by
-        change restrict (toOuter a) (restrict (outerOverlap a) ρ) ∉ U; rwa [outer_restrict])
+    · have h₁ := he.2.2 (restrict (zb           a) ρ) (by
+        change restrict (toInner a) (restrict (zb a) ρ) ∉ U; rwa [inner_restrict])
+      have h₂ := hf.2.2 (restrict (za           a) ρ) (by
+        change restrict (toOuter a) (restrict (za a) ρ) ∉ U; rwa [outer_restrict])
       exact h₁.trans h₂.symm
   let ε : ℝ := (1/100) / (‖(1:Inner a)‖ + ‖(1:Outer a)‖ + 1)
   have hε : 0 < ε := by dsimp [ε]; positivity
@@ -1208,44 +1208,44 @@ abbrev Point (n : ℕ) := Fin n → ℂ
 
 variable {n : ℕ} {X : Type*} [TopologicalSpace X]
 
-private def polynomialRestriction (u : C(X, Point n)) :
+private def qQ (u : C(X, Point n)) :
     MvPolynomial (Fin n) ℂ →ₐ[ℂ] C(X, ℂ) :=
   MvPolynomial.aeval fun j => ⟨fun x => u x j, (continuous_apply j).comp u.continuous⟩
 
-private lemma polynomialRestriction_apply (u : C(X, Point n))
+private lemma qm (u : C(X, Point n))
     (P : MvPolynomial (Fin n) ℂ) (x : X) :
-    polynomialRestriction u P x = MvPolynomial.eval (u x) P := by
-  change ((ContinuousMap.evalAlgHom ℂ ℂ x).comp (polynomialRestriction u)) P = _
-  rw [polynomialRestriction, MvPolynomial.comp_aeval, ← MvPolynomial.aeval_eq_eval]
+    qQ                    u P x = MvPolynomial.eval (u x) P := by
+  change ((ContinuousMap.evalAlgHom ℂ ℂ x).comp (qQ u)) P = _
+  rw [qQ, MvPolynomial.comp_aeval, ← MvPolynomial.aeval_eq_eval]
   rfl
 
-private def polynomialClosure [CompactSpace X] (u : C(X, Point n)) : Subalgebra ℂ C(X, ℂ) :=
-  (polynomialRestriction u).range.topologicalClosure
+private def qu [CompactSpace X] (u : C(X, Point n)) : Subalgebra ℂ C(X, ℂ) :=
+  (qQ u).range.topologicalClosure
 
-private lemma mem_polynomialClosure_iff [CompactSpace X] {u : C(X, Point n)} {g : C(X, ℂ)} :
-    g ∈ polynomialClosure u ↔ ∀ ε > (0 : ℝ), ∃ P : MvPolynomial (Fin n) ℂ,
+private lemma zK [CompactSpace X] {u : C(X, Point n)} {g : C(X, ℂ)} :
+    g ∈ qu u ↔ ∀ ε > (0 : ℝ), ∃ P : MvPolynomial (Fin n) ℂ,
       ∀ x, ‖MvPolynomial.eval (u x) P - g x‖ < ε := by
-  change g ∈ closure (Set.range (polynomialRestriction u)) ↔ _
+  change g ∈ closure (Set.range (qQ u)) ↔ _
   rw [Metric.mem_closure_iff]
   constructor
   · intro h ε hε
     obtain ⟨_, ⟨P, rfl⟩, hP⟩ := h ε hε
     refine ⟨P, fun x => ?_⟩
-    rw [← polynomialRestriction_apply u P x]
-    have hd : ‖polynomialRestriction u P - g‖ < ε := by
+    rw [← qm u P x]
+    have hd : ‖qQ                    u P - g‖ < ε := by
       rwa [dist_comm, dist_eq_norm] at hP
-    exact ((polynomialRestriction u P - g).norm_coe_le_norm x).trans_lt hd
+    exact ((qQ u P - g).norm_coe_le_norm x).trans_lt hd
   · intro h ε hε
     obtain ⟨P, hP⟩ := h (ε / 2) (half_pos hε)
     refine ⟨_, ⟨P, rfl⟩, ?_⟩
     rw [dist_comm, dist_eq_norm]
     refine lt_of_le_of_lt ((ContinuousMap.norm_le _ (half_pos hε).le).2 fun x => ?_)
       (half_lt_self hε)
-    change ‖polynomialRestriction u P x - g x‖ ≤ ε / 2
-    rw [polynomialRestriction_apply]
+    change ‖qQ u P x - g x‖ ≤ ε / 2
+    rw [qm]
     exact (hP x).le
 
-private lemma continuousLinearMap_circleIntegral {E F : Type*}
+private lemma zq {E F : Type*}
     [NormedAddCommGroup E] [NormedSpace ℂ E] [CompleteSpace E]
     [NormedAddCommGroup F] [NormedSpace ℂ F] [CompleteSpace F]
     (L : E →L[ℂ] F) {f : ℂ → E} {c : ℂ} {R : ℝ} (hR : 0 ≤ R)
@@ -1276,9 +1276,9 @@ private lemma entire_approx_closedBall (n : ℕ) {B : ℝ} (hB : 0 ≤ B)
     let : CompactSpace T := isCompact_iff_compactSpace.mp (isCompact_closedBall _ _)
     let u : C(S, Point n) := ⟨Subtype.val, continuous_subtype_val⟩
     let v : C(T, Point (n + 1)) := ⟨Subtype.val, continuous_subtype_val⟩
-    let A := polynomialClosure u
+    let A := qu u
     let : CompleteSpace A :=
-      (polynomialRestriction u).range.isClosed_topologicalClosure.completeSpace_coe
+      (qQ u).range.isClosed_topologicalClosure.completeSpace_coe
     let slice : ℂ → C(S, ℂ) := fun w =>
       ⟨fun z => f (Fin.cons w (u z)), by
         refine hf.continuous.comp ?_
@@ -1290,7 +1290,7 @@ private lemma entire_approx_closedBall (n : ℕ) {B : ℝ} (hB : 0 ≤ B)
       exact Fin.cases continuous_fst
         (fun j => (continuous_apply j).comp (u.continuous.comp continuous_snd)) i
     have hmem (w : ℂ) : slice w ∈ A := by
-      refine mem_polynomialClosure_iff.2 fun e he => ?_
+      refine zK.2 fun e he => ?_
       have hdiff : Differentiable ℂ (fun z : Point n => f (Fin.cons w z)) := by
         refine hf.comp (differentiable_pi.2 fun i => ?_)
         exact Fin.cases (differentiable_const w)
@@ -1307,7 +1307,7 @@ private lemma entire_approx_closedBall (n : ℕ) {B : ℝ} (hB : 0 ≤ B)
       ext y
       let L : A →L[ℂ] ℂ := (ContinuousMap.evalCLM ℂ y).comp A.toSubmodule.subtypeL
       change L ((2 * Real.pi * I : ℂ)⁻¹ • (∮ z in C(0, (R : ℝ)), (z - w)⁻¹ • F z)) = L (F w)
-      rw [map_smul, continuousLinearMap_circleIntegral L (by exact_mod_cast hR.le)]
+      rw [map_smul, zq                                 L (by exact_mod_cast hR.le)]
       · simp_rw [map_smul]
         refine DiffContOnCl.two_pi_i_inv_smul_circleIntegral_sub_inv_smul ?_ hw
         apply Differentiable.diffContOnCl
@@ -1336,25 +1336,25 @@ private lemma entire_approx_closedBall (n : ℕ) {B : ℝ} (hB : 0 ≤ B)
       (continuous_pi fun j : Fin n => (continuous_apply j.succ).comp v.continuous).subtype_mk htailmem⟩
     let c : ℕ → A := fun k => p k (fun _ => 1)
     let q : C(T, ℂ) := ∑ k ∈ Finset.range N, head ^ k * (c k : C(S, ℂ)).comp tail
-    have hhead : head ∈ polynomialClosure v := by
+    have hhead : head ∈ qu                v := by
       apply Subalgebra.le_topologicalClosure
       refine ⟨MvPolynomial.X 0, ?_⟩
       ext z
-      simp [polynomialRestriction_apply, head]
-    have htail (a : A) : (a : C(S, ℂ)).comp tail ∈ polynomialClosure v := by
+      simp [qm, head]
+    have htail (a : A) : (a : C(S, ℂ)).comp tail ∈ qu                v := by
       refine map_mem_closure (f := fun g : C(S, ℂ) => g.comp tail)
         (ContinuousMap.continuous_precomp tail) a.property ?_
       rintro _ ⟨P, rfl⟩
       refine ⟨MvPolynomial.rename Fin.succ P, ?_⟩
       ext z
-      change polynomialRestriction v (MvPolynomial.rename Fin.succ P) z =
-        polynomialRestriction u P (tail z)
-      rw [polynomialRestriction_apply, polynomialRestriction_apply, MvPolynomial.eval_rename]
+      change qQ v (MvPolynomial.rename Fin.succ P) z =
+        qQ u P (tail z)
+      rw [qm, qm, MvPolynomial.eval_rename]
       rfl
-    have hq : q ∈ polynomialClosure v :=
-      (polynomialClosure v).sum_mem fun k _ =>
-        (polynomialClosure v).mul_mem ((polynomialClosure v).pow_mem hhead k) (htail (c k))
-    obtain ⟨P, hP⟩ := mem_polynomialClosure_iff.1 hq (ε / 2) (half_pos hε)
+    have hq : q ∈ qu v :=
+      (qu v).sum_mem fun k _ =>
+        (qu v).mul_mem ((qu v).pow_mem hhead k) (htail (c k))
+    obtain ⟨P, hP⟩ := zK.1 hq (ε / 2) (half_pos hε)
     refine ⟨P, fun z hz => ?_⟩
     let t : T := ⟨z, hz⟩
     have hhead_ball : head t ∈ ball 0 (r : ℝ) := by
@@ -1392,7 +1392,7 @@ private lemma entire_approx {f : Point n → ℂ} (hf : Differentiable ℂ f)
   obtain ⟨P, hP⟩ := entire_approx_closedBall n (le_max_right B 0) f hf ε hε
   exact ⟨P, fun z hz => hP z (closedBall_subset_closedBall (le_max_left B 0) (hB hz))⟩
 
-def PolynomialLeftInverseApproximation (φ : Point n → Point n) : Prop :=
+def qR (φ : Point n → Point n) : Prop :=
   ∀ (K : Set (Point n)), IsCompact K → ∀ ε > (0 : ℝ),
     ∃ P : Fin n → MvPolynomial (Fin n) ℂ,
       ∀ z ∈ K, ‖(fun i => MvPolynomial.eval (φ z) (P i)) - z‖ < ε
@@ -1425,8 +1425,8 @@ private lemma entire_contDiff_one {E : Type*} [NormedAddCommGroup E] [NormedSpac
        pow_ne_zero _ (circleMap_ne_center (by norm_num))).smul
       (hf.continuous.comp (continuous_fst.add (hcircle.smul continuous_const))))
 
-private lemma injective_of_polynomialLeftInverseApproximation {φ : Point n → Point n}
-    (h : PolynomialLeftInverseApproximation φ) : Injective φ := by
+private lemma zM {φ : Point n → Point n}
+    (h : qR                                 φ) : Injective φ := by
   intro x y hxy
   by_contra hne
   have hpos : 0 < ‖x - y‖ := norm_pos_iff.2 (sub_ne_zero.2 hne)
@@ -1440,8 +1440,8 @@ private lemma injective_of_polynomialLeftInverseApproximation {φ : Point n → 
   change ‖z - y‖ < ‖x - y‖ / 2 at hy
   linarith
 
-private lemma injective_fderiv_of_polynomialLeftInverseApproximation {φ : Point n → Point n}
-    (hφ : Differentiable ℂ φ) (h : PolynomialLeftInverseApproximation φ) (x : Point n) :
+private lemma zC {φ : Point n → Point n}
+    (hφ : Differentiable ℂ φ) (h : qR φ) (x : Point n) :
     Injective (fderiv ℂ φ x) := by
   apply (fderiv ℂ φ x).toLinearMap.ker_eq_bot.mp
   rw [Submodule.eq_bot_iff]
@@ -1475,7 +1475,7 @@ private lemma injective_fderiv_of_polynomialLeftInverseApproximation {φ : Point
 private lemma polynomialLeftInverseApproximation_of_runge {U : Set (Point n)}
     {φ ψ : Point n → Point n} (hφ : Differentiable ℂ φ) (hψ : DifferentiableOn ℂ ψ U)
     (hm : ∀ z, φ z ∈ U) (hl : LeftInverse ψ φ) (h : IsRunge U) :
-    PolynomialLeftInverseApproximation φ := by
+    qR                                 φ := by
   intro K hK ε hε
   have happrox (i : Fin n) : ∃ P : MvPolynomial (Fin n) ℂ,
       ∀ z ∈ K, ‖MvPolynomial.eval (φ z) P - z i‖ < ε / 2 := by
@@ -1505,34 +1505,34 @@ private lemma continuous_injective_separates_compact {φ : Point n → Point n} 
     · exact hmin (show (x, y) ∈ S from ⟨⟨hx, hy⟩, hxy⟩)
   · exact ⟨1, one_pos, fun x hx y hy hxy => False.elim (hne ⟨(x, y), ⟨hx, hy⟩, hxy⟩)⟩
 
-def polynomialHull (K : Set (Point n)) : Set (Point n) :=
+def qO (K : Set (Point n)) : Set (Point n) :=
   {w | ∀ (p : MvPolynomial (Fin n) ℂ) (b : ℝ),
     (∀ x ∈ K, ‖MvPolynomial.eval x p‖ ≤ b) → ‖MvPolynomial.eval w p‖ ≤ b}
 
-private lemma differentiable_polynomialEval (p : MvPolynomial (Fin n) ℂ) :
+private lemma qN (p : MvPolynomial (Fin n) ℂ) :
     Differentiable ℂ (fun z => MvPolynomial.eval z p) :=
   fun z => (AnalyticOnNhd.eval_mvPolynomial p z (mem_univ z)).differentiableAt
 
 theorem analyticDisc_subset_polynomialHull {K : Set (Point n)} {g : ℂ → Point n} {U : Set ℂ}
     (hU : Bornology.IsBounded U) (hg : DiffContOnCl ℂ g U)
-    (hmap : MapsTo g (frontier U) K) : MapsTo g (closure U) (polynomialHull K) := by
+    (hmap : MapsTo g (frontier U) K) : MapsTo g (closure U) (qO             K) := by
   intro t ht p b hb
   let F := fun w : ℂ => MvPolynomial.eval (g w) p
   have hd : DiffContOnCl ℂ F U := ⟨
-    (differentiable_polynomialEval p).comp_differentiableOn hg.differentiableOn,
-    (differentiable_polynomialEval p).continuous.comp_continuousOn hg.continuousOn⟩
+    (qN p).comp_differentiableOn hg.differentiableOn,
+    (qN p).continuous.comp_continuousOn hg.continuousOn⟩
   exact Complex.norm_le_of_forall_mem_frontier_norm_le hU hd (fun w hw => hb _ (hmap hw)) ht
 
 private lemma polynomial_norm_eq_of_disc_boundary {K : Set (Point n)}
     {g : ℂ → Point n} {U : Set ℂ} {z b : ℂ} {p : MvPolynomial (Fin n) ℂ}
     (ho : IsOpen U) (hc : IsPreconnected U) (hg : DiffContOnCl ℂ g U)
-    (hmap : MapsTo g (closure U) (polynomialHull K)) (hz : z ∈ U) (hb : b ∈ closure U)
+    (hmap : MapsTo g (closure U) (qO K)) (hz : z ∈ U) (hb : b ∈ closure U)
     (hmax : IsMaxOn (fun w => ‖MvPolynomial.eval w p‖) K (g z)) :
     ‖MvPolynomial.eval (g b) p‖ = ‖MvPolynomial.eval (g z) p‖ := by
   let F := fun t : ℂ => MvPolynomial.eval (g t) p
   have hd : DiffContOnCl ℂ F U := ⟨
-    (differentiable_polynomialEval p).comp_differentiableOn hg.differentiableOn,
-    (differentiable_polynomialEval p).continuous.comp_continuousOn hg.continuousOn⟩
+    (qN p).comp_differentiableOn hg.differentiableOn,
+    (qN p).continuous.comp_continuousOn hg.continuousOn⟩
   have hM : IsMaxOn (norm ∘ F) U z := fun t ht =>
     hmap (subset_closure ht) p _ (fun w hw => hmax hw)
   exact Complex.norm_eqOn_closure_of_isPreconnected_of_isMaxOn hc ho hd hz hM hb
@@ -1540,15 +1540,15 @@ private lemma polynomial_norm_eq_of_disc_boundary {K : Set (Point n)}
 theorem polynomialHull_eq_of_disc_transfer {K Y : Set (Point n)} (hK : IsCompact K)
     (hY : Y ⊆ K)
     (hdiscs : ∀ w ∈ K \ Y, ∃ (U : Set ℂ) (g : ℂ → Point n) (z b : ℂ),
-      IsOpen U ∧ IsPreconnected U ∧ DiffContOnCl ℂ g U ∧ MapsTo g (closure U) (polynomialHull K) ∧
+      IsOpen U ∧ IsPreconnected U ∧ DiffContOnCl ℂ g U ∧ MapsTo g (closure U) (qO K) ∧
       z ∈ U ∧ g z = w ∧ b ∈ closure U ∧ g b ∈ Y) :
-    polynomialHull Y = polynomialHull K := by
+    qO             Y = qO             K := by
   refine Subset.antisymm (fun _ hw p a h => hw p a (fun x hx => h x (hY hx))) ?_
   intro w hw p a h
   apply hw p a
   intro v hv
   obtain ⟨w₀, hw₀, hmax⟩ := hK.exists_isMaxOn ⟨v, hv⟩
-    (differentiable_polynomialEval p).continuous.norm.continuousOn
+    (qN p).continuous.norm.continuousOn
   apply (hmax hv).trans
   by_cases hmem : w₀ ∈ Y
   · exact h w₀ hmem
@@ -1556,8 +1556,8 @@ theorem polynomialHull_eq_of_disc_transfer {K Y : Set (Point n)} (hK : IsCompact
       hdiscs w₀ ⟨hw₀, hmem⟩
     exact (polynomial_norm_eq_of_disc_boundary ho hc hg hmaps hz hb hmax).symm.le.trans (h _ hgb)
 
-private lemma entire_norm_bound_on_polynomialHull {K : Set (Point n)} (hK : IsCompact K)
-    {w : Point n} (hw : w ∈ polynomialHull K) {f : Point n → ℂ}
+private lemma zO {K : Set (Point n)} (hK : IsCompact K)
+    {w : Point n} (hw : w ∈ qO K) {f : Point n → ℂ}
     (hf : Differentiable ℂ f) {b : ℝ} (hb : ∀ z ∈ K, ‖f z‖ ≤ b) : ‖f w‖ ≤ b := by
   refine le_of_forall_pos_le_add fun ε hε => ?_
   obtain ⟨p, hp⟩ := entire_approx hf (hK.insert w) (half_pos hε)
@@ -1571,18 +1571,18 @@ private lemma entire_norm_bound_on_polynomialHull {K : Set (Point n)} (hK : IsCo
   have hn := norm_le_norm_sub_add (f w) (MvPolynomial.eval w p)
   linarith
 
-theorem image_polynomialHull_subset {φ : Point n → Point n} (hφ : Differentiable ℂ φ)
+theorem zj {φ : Point n → Point n} (hφ : Differentiable ℂ φ)
     {K : Set (Point n)} (hK : IsCompact K) :
-    φ '' polynomialHull K ⊆ polynomialHull (φ '' K) := by
+    φ '' qO             K ⊆ qO             (φ '' K) := by
   rintro _ ⟨w, hw, rfl⟩ p b hb
-  exact entire_norm_bound_on_polynomialHull hK hw ((differentiable_polynomialEval p).comp hφ)
+  exact zO hK hw ((qN p).comp hφ)
     (fun z hz => hb (φ z) (mem_image_of_mem _ hz))
 
 private lemma exists_preimage_in_polynomialHull {φ : Point n → Point n}
     (hφ : Differentiable ℂ φ) {K : Set (Point n)} (hK : IsCompact K)
     (happrox : ∀ ε > (0 : ℝ), ∃ Q : Fin n → MvPolynomial (Fin n) ℂ,
       ∀ z ∈ K, ‖(fun i => MvPolynomial.eval (φ z) (Q i)) - z‖ < ε)
-    {w : Point n} (hw : w ∈ polynomialHull (φ '' K)) : w ∈ φ '' polynomialHull K := by
+    {w : Point n} (hw : w ∈ qO             (φ '' K)) : w ∈ φ '' qO             K := by
   let r (m : ℕ) : ℝ := 1 / ((m : ℝ) + 1)
   have hr (m : ℕ) : 0 < r m := by dsimp [r]; positivity
   have hsmall (ε : ℝ) (hε : 0 < ε) : ∃ N : ℕ, ∀ m ≥ N, r m < ε := by
@@ -1593,7 +1593,7 @@ private lemma exists_preimage_in_polynomialHull {φ : Point n → Point n}
   choose Q hQ using fun m => happrox (r m) (hr m)
   let q (m : ℕ) (z : Point n) : Point n := fun i => MvPolynomial.eval z (Q m i)
   have hqDiff (m : ℕ) : Differentiable ℂ (q m) :=
-    differentiable_pi.2 fun i => differentiable_polynomialEval (Q m i)
+    differentiable_pi.2 fun i => qN (Q m i)
   have hwCauchy : CauchySeq (fun m => q m w) := by
     apply Metric.cauchySeq_iff.2
     intro ε hε
@@ -1645,33 +1645,33 @@ private lemma exists_preimage_in_polynomialHull {φ : Point n → Point n}
       ((hf.continuous.continuousAt.tendsto.comp hy).sub tendsto_const_nhds).norm
     apply le_of_tendsto ht
     exact eventually_atTop.2 ⟨N, fun m hm =>
-      entire_norm_bound_on_polynomialHull (hK.image hφ.continuous) hw
+      zO (hK.image hφ.continuous) hw
         ((hf.comp (hqDiff m)).sub hg) (by rintro _ ⟨z, hz, rfl⟩; exact hv m hm z hz)⟩
   refine ⟨y, fun p b hb => ?_, ?_⟩
   · simpa only [sub_zero] using
-      transfer (differentiable_polynomialEval p) (differentiable_const (0 : ℂ))
+      transfer (qN p) (differentiable_const (0 : ℂ))
         (by simpa only [sub_zero] using hb)
   · funext i
     have h := transfer (f := fun z => φ z i) (g := fun z => z i)
       (differentiable_pi.1 hφ i) (differentiable_apply i) (b := 0) (by simp)
     exact sub_eq_zero.mp (norm_le_zero_iff.mp h)
 
-theorem polynomialHull_image_eq_of_polynomialLeftInverseApproximation
+theorem qq
     {φ : Point n → Point n} (hφ : Differentiable ℂ φ)
-    (h : PolynomialLeftInverseApproximation φ) {K : Set (Point n)} (hK : IsCompact K) :
-    polynomialHull (φ '' K) = φ '' polynomialHull K :=
+    (h : qR φ) {K : Set (Point n)} (hK : IsCompact K) :
+    qO (φ '' K) = φ '' qO K :=
   Subset.antisymm (fun _ hw => exists_preimage_in_polynomialHull hφ hK (h K hK) hw)
-    (image_polynomialHull_subset hφ hK)
+    (zj hφ hK)
 
 theorem polynomialHull_subset_of_isRunge_fatouBieberbach {U K : Set (Point n)}
     (hU : IsFatouBieberbach U) (hR : IsRunge U) (hK : IsCompact K) (hKU : K ⊆ U) :
-    polynomialHull K ⊆ U := by
+    qO             K ⊆ U := by
   obtain ⟨-, -, -, -, φ, ψ, hφ, hψ, hm, hl, hright⟩ := hU
   have hK' : IsCompact (ψ '' K) := hK.image_of_continuousOn (hψ.continuousOn.mono hKU)
   have himage : φ '' (ψ '' K) = K := by
     rw [image_image]
     exact image_congr (fun z hz => hright z (hKU hz)) |>.trans (image_id K)
-  rw [← himage, polynomialHull_image_eq_of_polynomialLeftInverseApproximation hφ
+  rw [← himage, qq hφ
     (polynomialLeftInverseApproximation_of_runge hφ hψ hm hl hR) hK']
   rintro _ ⟨z, _, rfl⟩
   exact hm z
@@ -1683,14 +1683,14 @@ def evalTuple (P : Fin n → MvPolynomial (Fin n) ℂ) (z : Point n) : Point n :
 
 private lemma differentiable_evalTuple (P : Fin n → MvPolynomial (Fin n) ℂ) :
     Differentiable ℂ (evalTuple P) :=
-  differentiable_pi.2 fun i => differentiable_polynomialEval (P i)
+  differentiable_pi.2 fun i => qN (P i)
 
-def IsEntireChart (f : Point n → Point n) : Prop :=
+def qT (f : Point n → Point n) : Prop :=
   Differentiable ℂ f ∧ IsOpen (range f) ∧
     ∃ g : Point n → Point n, DifferentiableOn ℂ g (range f) ∧ LeftInverse g f
 
 private lemma isFatouBieberbach_range_of_isEntireChart {f : Point n → Point n}
-    (hf : IsEntireChart f) (hproper : range f ≠ univ) : IsFatouBieberbach (range f) := by
+    (hf : qT            f) (hproper : range f ≠ univ) : IsFatouBieberbach (range f) := by
   obtain ⟨hd, hopen, g, hg, hleft⟩ := hf
   have hconn : IsPreconnected (range f) := by
     rw [← image_univ]
@@ -1700,9 +1700,9 @@ private lemma isFatouBieberbach_range_of_isEntireChart {f : Point n → Point n}
   rw [hleft z]
 
 private lemma isEntireChart_comp_into_range {f g : Point n → Point n}
-    (hf : IsEntireChart f) (hg : IsEntireChart g) (hsub : range g ⊆ range f)
+    (hf : qT f) (hg : qT g) (hsub : range g ⊆ range f)
     {ψ : Point n → Point n} (hψ : DifferentiableOn ℂ ψ (range f)) (hleft : LeftInverse ψ f) :
-    IsEntireChart (ψ ∘ g) := by
+    qT            (ψ ∘ g) := by
   obtain ⟨hfd, _, _, _, _⟩ := hf
   obtain ⟨hgd, hgo, χ, hχ, hχg⟩ := hg
   have hfψ : ∀ w ∈ range f, f (ψ w) = w := by
@@ -1724,10 +1724,10 @@ private lemma isEntireChart_comp_into_range {f g : Point n → Point n}
     simp only [comp_apply, hfψ _ (hsub (mem_range_self z)), hχg z]
 
 theorem not_main_of_unavoidable_escaping_polynomialHulls
-    {f : Point n → Point n} (hf : IsEntireChart f) (hproper : range f ≠ univ)
+    {f : Point n → Point n} (hf : qT f) (hproper : range f ≠ univ)
     {ι : Type*} (B : ι → Set (Point n))
-    (hunavoidable : ∀ h : Point n → Point n, IsEntireChart h → ∃ i, B i ⊆ range h)
-    (hescape : ∀ i, ∃ K ⊆ B i, IsCompact K ∧ ¬ polynomialHull (f '' K) ⊆ range f) :
+    (hunavoidable : ∀ h : Point n → Point n, qT h → ∃ i, B i ⊆ range h)
+    (hescape : ∀ i, ∃ K ⊆ B i, IsCompact K ∧ ¬ qO (f '' K) ⊆ range f) :
     ¬ (type_of% @OMA.S_mo_332892.main) := by
   intro h
   obtain ⟨U, hU, hFB, hRunge⟩ := h n (range f)
@@ -1737,7 +1737,7 @@ theorem not_main_of_unavoidable_escaping_polynomialHulls
   have hgU : range g = U := by
     ext w
     exact ⟨fun ⟨z, hz⟩ => hz ▸ hmem z, fun hw => ⟨χ w, hright w hw⟩⟩
-  have hg : IsEntireChart g := ⟨hgd, hgU.symm ▸ hUopen, χ, hgU.symm ▸ hχ, hχg⟩
+  have hg : qT g := ⟨hgd, hgU.symm ▸ hUopen, χ, hgU.symm ▸ hχ, hχg⟩
   have hsub : range g ⊆ range f := hgU.symm ▸ hU
   obtain ⟨hfd, hfopen, ψ, hψ, hleft⟩ := hf
   obtain ⟨i, hi⟩ := hunavoidable (ψ ∘ g)
@@ -1946,7 +1946,7 @@ theorem exists_lower_norm_one_of_bounded_nonvanishing {R m M : ℝ}
   rw [hLe 1 h1, norm_mul, Complex.norm_exp]
   exact mul_le_mul hg0 (Real.exp_le_exp.mpr hre) (Real.exp_pos _).le (norm_nonneg _)
 
-private lemma norm_fderiv_le_of_norm_bound {f : Point n → Point n} {x : Point n} {r M : ℝ}
+private lemma qc {f : Point n → Point n} {x : Point n} {r M : ℝ}
     (hf : DifferentiableOn ℂ f (ball x r)) (hr : 0 < r)
     (hM : ∀ y ∈ ball x r, ‖f y‖ ≤ M) :
     ‖fderiv ℂ f x‖ ≤ (2 * M) / r := by
@@ -2000,7 +2000,7 @@ private lemma entire_fderiv_apply_on_line {f : Point n → Point n} (hf : Differ
       dsimp [r]
       linarith [mem_ball.mp hy]
     have hdiff := (differentiable_evalTuple (P k)).sub hf
-    have hbound := norm_fderiv_le_of_norm_bound hdiff.differentiableOn (x := t • a)
+    have hbound := qc hdiff.differentiableOn (x := t • a)
       (r := 1) one_pos (fun y hy => hP k y (hsub hy))
     rw [div_one] at hbound
     have hdc : HasFDerivAt (evalTuple (P k) - f)
@@ -2140,7 +2140,7 @@ private lemma exists_uniform_ball_of_lower_fderiv {M s m : ℝ}
   have hmaps : MapsTo e (ball x s) (closedBall (e x) (4 * M)) := by
     intro z hz
     rw [he0, mem_closedBall_zero_iff]
-    have hL : ‖L‖ ≤ (2 * M) / s := norm_fderiv_le_of_norm_bound hf.differentiableOn hs hB
+    have hL : ‖L‖ ≤ (2 * M) / s := qc hf.differentiableOn hs hB
     have hdist := mem_ball.mp hz
     rw [dist_eq_norm] at hdist
     have hl' : ‖L (z - x)‖ ≤ 2 * M := calc
@@ -2199,7 +2199,7 @@ theorem exists_uniform_ball_inside_range {M A δ a : ℝ}
     dsimp [s] at *
     linarith [mem_ball.mp hy]
   have hDf (t : ℂ) (ht : t ∈ ball 0 R) : ‖fderiv ℂ f (t • x)‖ ≤ D :=
-    norm_fderiv_le_of_norm_bound hf.differentiableOn hs (fun y hy => hnorm y (hballs t ht hy))
+    qc hf.differentiableOn hs (fun y hy => hnorm y (hballs t ht hy))
   have hnormdet (t : ℂ) (ht : t ∈ ball 0 R) :
       ‖(fderiv ℂ f (t • x)).det‖ ≤ max C a :=
     (hC _ (mem_closedBall_zero_iff.mpr (hDf t ht))).trans (le_max_left _ _)
@@ -2211,7 +2211,7 @@ theorem exists_uniform_ball_inside_range {M A δ a : ℝ}
   exact hcov f x hf hopen (fun y hy => hnorm y (hballs 1 h1 (by simpa only [one_smul] using hy)))
     (hlin _ hDx hDη)
 
-private lemma IsEntireChart.isOpenMap {f : Point n → Point n} (hf : IsEntireChart f) :
+private lemma qT.isOpenMap {f : Point n → Point n} (hf : qT f) :
     IsOpenMap f := by
   obtain ⟨_, ho, g, hg, hl⟩ := hf
   intro U hU
@@ -2226,7 +2226,7 @@ private lemma IsEntireChart.isOpenMap {f : Point n → Point n} (hf : IsEntireCh
   rw [heq]
   exact hg.continuousOn.isOpen_inter_preimage ho hU
 
-private lemma IsEntireChart.det_fderiv_ne_zero {f : Point n → Point n} (hf : IsEntireChart f)
+private lemma qT.det_fderiv_ne_zero {f : Point n → Point n} (hf : qT f)
     (x : Point n) : (fderiv ℂ f x).det ≠ 0 := by
   obtain ⟨hd, ho, g, hg, hl⟩ := hf
   have hcomp := ((hg.differentiableAt (ho.mem_nhds (mem_range_self x))).hasFDerivAt).comp x
@@ -2242,7 +2242,7 @@ private lemma IsEntireChart.det_fderiv_ne_zero {f : Point n → Point n} (hf : I
   rw [hz, mul_zero] at hdet
   exact zero_ne_one hdet
 
-private lemma IsEntireChart.unbounded_range {f : Point n → Point n} (hf : IsEntireChart f)
+private lemma qT.unbounded_range {f : Point n → Point n} (hf : qT f)
     (hn : 0 < n) : ¬ Bornology.IsBounded (range f) := by
   intro hb
   obtain ⟨hd, _, g, _, hl⟩ := hf
@@ -2260,7 +2260,7 @@ theorem exists_finite_unavoidable_shell_balls {n : ℕ} (hn : 0 < n) :
     ∃ (centers : ℕ → Finset (Point n)) (radius : ℕ → ℝ),
       (∀ i, 0 < radius i ∧ radius i ≤ 1 ∧
         (↑(centers i) : Set (Point n)) ⊆ sphere 0 (4 * ((i : ℝ) + 1))) ∧
-      ∀ f : Point n → Point n, IsEntireChart f → ∀ N : ℕ,
+      ∀ f : Point n → Point n, qT f → ∀ N : ℕ,
         ∃ i ≥ N, ∃ c ∈ centers i, closedBall c (radius i) ⊆ range f := by
   let R (i : ℕ) : ℝ := 4 * ((i : ℝ) + 1)
   let δ (i : ℕ) : ℝ := (1 / 2 : ℝ) ^ i
@@ -2297,7 +2297,7 @@ theorem exists_finite_unavoidable_shell_balls {n : ℕ} (hn : 0 < n) :
   have hnorm : ∀ y ∈ ball (0 : Point n) (‖x‖ + δ i), ‖f y‖ ≤ R (i + 1) :=
     fun y hy => (mem_ball_zero_iff.mp (hmap hy)).le
   have ht : 0 < ‖x‖ + δ i := add_pos_of_nonneg_of_pos (norm_nonneg _) (hδpos i)
-  have hD := norm_fderiv_le_of_norm_bound hf.1.differentiableOn ht hnorm
+  have hD := qc hf.1.differentiableOn ht hnorm
   have hxA : ‖x‖ ≤ A i := by
     have hs : a i * (‖x‖ + δ i) ≤ 2 * R (i + 1) :=
       (le_div_iff₀ ht).mp ((hsmall.trans (min_le_left _ _)).trans hD)
@@ -2316,9 +2316,9 @@ theorem not_main_of_shell_hull_construction
     (hconstruct : ∀ (centers : ℕ → Finset (Point 2)) (radius : ℕ → ℝ),
       (∀ i, 0 < radius i ∧ radius i ≤ 1 ∧
         (↑(centers i) : Set (Point 2)) ⊆ sphere 0 (4 * ((i : ℝ) + 1))) →
-      ∃ f : Point 2 → Point 2, IsEntireChart f ∧ (∀ z, f z 0 ≠ 0) ∧
+      ∃ f : Point 2 → Point 2, qT f ∧ (∀ z, f z 0 ≠ 0) ∧
         ∀ i, ∀ c ∈ centers i, ∃ K ⊆ closedBall c (radius i), IsCompact K ∧
-          ∃ w ∈ polynomialHull (f '' K), w 0 = 0) :
+          ∃ w ∈ qO (f '' K), w 0 = 0) :
     ¬ (type_of% @OMA.S_mo_332892.main) := by
   obtain ⟨centers, radius, hcenters, hunavoidable⟩ := exists_finite_unavoidable_shell_balls (by omega : 0 < 2)
   obtain ⟨f, hf, hnz, hescape⟩ := hconstruct centers radius hcenters
@@ -2359,7 +2359,7 @@ theorem entire_and_fderiv_of_tendstoUniformlyOn_compacts
     have hd : HasFDerivAt (F j - F k) (D j z - D k z) z :=
       ((hF j z).hasFDerivAt.sub (hF k z).hasFDerivAt)
     have hnorm : ‖fderiv ℂ (F j - F k) z‖ ≤ (2 * (ε / 4)) / 1 :=
-      norm_fderiv_le_of_norm_bound hdiff.differentiableOn one_pos
+      qc hdiff.differentiableOn one_pos
         (fun y hy => by
           change ‖F j y - F k y‖ ≤ ε / 4
           have hv := (hN j hj k hk y (hsub hy)).le
@@ -2384,7 +2384,7 @@ theorem entire_and_fderiv_of_tendstoUniformlyOn_compacts
   rw [show fderiv ℂ f = G from funext fun x => (hG x).fderiv]
   exact hcomp K hK
 
-theorem exists_perturbation_bound_for_compact_subset_image_ball {f : Point n → Point n}
+theorem qy {f : Point n → Point n}
     (hf : Continuous f) (hinj : Injective f) {c : Point n} {r : ℝ} {K : Set (Point n)}
     (hK : IsCompact K) (hsub : K ⊆ f '' ball c r) :
     ∃ ε > (0 : ℝ), ∀ g : Point n → Point n, Continuous g → IsOpenMap g →
@@ -2434,11 +2434,11 @@ theorem exists_perturbation_bound_for_compact_subset_image_ball {f : Point n →
   exact hsmall (mem_ball_self hε)
 
 def HasEscapingHullIn (f : Point 2 → Point 2) (U : Set (Point 2)) : Prop :=
-  ∃ Y : Set (Point 2), IsCompact Y ∧ Y ⊆ f '' U ∧ ∃ w ∈ polynomialHull Y, w 0 = 0
+  ∃ Y : Set (Point 2), IsCompact Y ∧ Y ⊆ f '' U ∧ ∃ w ∈ qO Y, w 0 = 0
 
-private lemma isEntireChart_of_injective_of_det_ne_zero {f : Point n → Point n}
+private lemma zA {f : Point n → Point n}
     (hf : Differentiable ℂ f) (hinj : Injective f)
-    (hdet : ∀ x, (fderiv ℂ f x).det ≠ 0) : IsEntireChart f := by
+    (hdet : ∀ x, (fderiv ℂ f x).det ≠ 0) : qT            f := by
   let e (x : Point n) : Point n ≃L[ℂ] Point n :=
     (LinearEquiv.ofInjectiveEndo (fderiv ℂ f x).toLinearMap
       ((fderiv ℂ f x).toLinearMap.ker_eq_bot.mp (by
@@ -2452,7 +2452,7 @@ private lemma isEntireChart_of_injective_of_det_ne_zero {f : Point n → Point n
   exact ((he x).to_local_left_inverse (Eventually.of_forall hl)).differentiableAt.differentiableWithinAt
 
 private lemma exists_chart_stability_bound {f : Point 2 → Point 2}
-    (hf : IsEntireChart f) (hnz : ∀ x, f x 0 ≠ 0) (R : ℝ) {s : ℝ} (hs : 0 < s) :
+    (hf : qT f) (hnz : ∀ x, f x 0 ≠ 0) (R : ℝ) {s : ℝ} (hs : 0 < s) :
     ∃ ε > (0 : ℝ), ∀ g : Point 2 → Point 2, Differentiable ℂ g →
       (∀ z ∈ closedBall 0 (R + 1), dist (g z) (f z) < ε) →
       (∀ x ∈ closedBall 0 R, g x 0 ≠ 0 ∧ (fderiv ℂ g x).det ≠ 0) ∧
@@ -2491,7 +2491,7 @@ private lemma exists_chart_stability_bound {f : Point 2 → Point 2}
     have hdiff : Differentiable ℂ (g - f) := hg.sub hf.1
     have hdsub := (hg x).hasFDerivAt.sub (hf.1 x).hasFDerivAt
     have hderiv : ‖fderiv ℂ (g - f) x‖ ≤ 2 * ε / 1 :=
-      norm_fderiv_le_of_norm_bound hdiff.differentiableOn one_pos (fun z hz => by
+      qc                           hdiff.differentiableOn one_pos (fun z hz => by
         exact (dist_eq_norm (g z) (f z)) ▸ (hclose z (hball hz)).le)
     rw [hdsub.fderiv, div_one] at hderiv
     rw [dist_eq_norm]
@@ -2505,21 +2505,21 @@ private lemma exists_chart_stability_bound {f : Point 2 → Point 2}
     linarith [hsep x hx y hy hxy]
 
 private lemma exists_shell_witness_stability {f : Point 2 → Point 2}
-    (hf : IsEntireChart f) {S : Finset (Point 2)} {r R : ℝ}
+    (hf : qT f) {S : Finset (Point 2)} {r R : ℝ}
     (hsub : ∀ c ∈ S, closedBall c r ⊆ closedBall 0 R)
     (hw : ∀ c ∈ S, HasEscapingHullIn f (ball c r)) :
-    ∃ ε > (0 : ℝ), ∀ g : Point 2 → Point 2, IsEntireChart g →
+    ∃ ε > (0 : ℝ), ∀ g : Point 2 → Point 2, qT g →
       (∀ z ∈ closedBall 0 R, dist (g z) (f z) < ε) →
       ∀ c ∈ S, HasEscapingHullIn g (ball c r) := by
   classical
   have hfcont := hf.1.continuous
   obtain ⟨_, _, _, _, hleft⟩ := hf
   have h (c : Point 2) (hc : c ∈ S) :
-      ∃ δ > (0 : ℝ), ∀ g : Point 2 → Point 2, IsEntireChart g →
+      ∃ δ > (0 : ℝ), ∀ g : Point 2 → Point 2, qT g →
         (∀ z ∈ closedBall 0 R, dist (g z) (f z) < δ) →
         HasEscapingHullIn g (ball c r) := by
     obtain ⟨Y, hY, hYsub, hYhull⟩ := hw c hc
-    obtain ⟨δ, hδ, hYstable⟩ := exists_perturbation_bound_for_compact_subset_image_ball
+    obtain ⟨δ, hδ, hYstable⟩ := qy
       hfcont hleft.injective hY hYsub
     exact ⟨δ, hδ, fun g hg hclose => ⟨Y, hY, hYstable g hg.1.continuous hg.isOpenMap
       (fun z hz => hclose z (hsub c hc hz)), hYhull⟩⟩
@@ -2536,7 +2536,7 @@ private lemma exists_shell_witness_stability {f : Point 2 → Point 2}
 theorem not_main_of_finite_shell_placement
     (P : (Point 2 → Point 2) → Prop)
     (hinit : ∃ f, P f)
-    (hcharts : ∀ f, P f → IsEntireChart f ∧ ∀ z, f z 0 ≠ 0)
+    (hcharts : ∀ f, P f → qT f ∧ ∀ z, f z 0 ≠ 0)
     (hplace : ∀ (f : Point 2 → Point 2), P f → ∀ (R r : ℝ) (S : Finset (Point 2)),
       0 < R → 0 < r → (∀ c ∈ S, R < ‖c‖) →
       ∀ ε > (0 : ℝ), ∃ g, P g ∧
@@ -2597,7 +2597,7 @@ theorem not_main_of_finite_shell_placement
     rw [sub_add_cancel] at h
     exact ⟨ε, hε, h⟩
   let Keep (i : ℕ) (f : Point 2 → Point 2) (ε : ℝ) :=
-    ∀ g : Point 2 → Point 2, IsEntireChart g →
+    ∀ g : Point 2 → Point 2, qT g →
       (∀ z ∈ B i, dist (g z) (f z) < ε) →
       ∀ j, j + 1 = i → W j g
   have hkeep (i : ℕ) (f : Point 2 → Point 2) (hf : P f)
@@ -2707,7 +2707,7 @@ theorem not_main_of_finite_shell_placement
     have hm : s m ≤ dist x y :=
       (one_div_le_one_div_of_le (by positivity) (by exact_mod_cast Nat.succ_le_succ hkm)).trans hk.le
     exact (hguard m).2 x hx y hy hm hxy
-  have hf := isEntireChart_of_injective_of_det_ne_zero hfd hinj hdet
+  have hf := zA hfd hinj hdet
   refine ⟨f, hf, hnz, fun i c hc => ?_⟩
   have hw := (T (i + 1)).property.2.2.2 f hf
     (fun z hz => (htail (i + 1) z hz).trans_lt (half_lt_self (he (i + 1)))) i rfl c hc
@@ -2744,7 +2744,7 @@ private lemma contDiffOn_of_uniformLimit_entire_on_ball
     have hdiff : Differentiable ℂ (F j - F k) := (hF j).sub (hF k)
     have hd := ((hF j z).hasFDerivAt.sub (hF k z).hasFDerivAt).fderiv
     have hnorm : ‖fderiv ℂ (F j - F k) z‖ ≤ (2 * (ε * t / 4)) / t :=
-      norm_fderiv_le_of_norm_bound hdiff.differentiableOn ht (fun y hy => by
+      qc                           hdiff.differentiableOn ht (fun y hy => by
         simpa [dist_eq_norm] using (hN j hj k hk y (hsub hz hy)).le)
     rw [hd] at hnorm
     rw [dist_eq_norm]
@@ -2910,7 +2910,7 @@ theorem exists_chart_of_scalar_attracting_automorphism {g h : Point n → Point 
     (hg0 : g 0 = 0)
     (hgD : HasFDerivAt g ((1 / 2 : ℂ) • ContinuousLinearMap.id ℂ (Point n)) 0)
     (hU : IsOpen U) (hU0 : (0 : Point n) ∈ U) (hUinv : MapsTo h U U) :
-    ∃ f : Point n → Point n, IsEntireChart f ∧ range f ⊆ U ∧ PolynomialLeftInverseApproximation f := by
+    ∃ f : Point n → Point n, qT            f ∧ range f ⊆ U ∧ qR                                 f := by
   obtain ⟨r, hr, H, _, hH, hH0, hHD, hconj, hconv⟩ :=
     scalar_attracting_local_conjugacy hg hg0 hgD
   have hHstrict : HasStrictFDerivAt H (ContinuousLinearEquiv.refl ℂ (Point n) : Point n →L[ℂ] Point n) 0 :=
@@ -3034,7 +3034,7 @@ theorem exists_chart_of_scalar_attracting_automorphism {g h : Point n → Point 
   have hAS (k : ℕ) (y : Point n) : A k (S k y) = y := by
     dsimp [A, S]
     rw [smul_smul, ← mul_pow, show (2 : ℂ) * (1 / 2) = 1 by norm_num, one_pow, one_smul]
-  have happrox : PolynomialLeftInverseApproximation f := by
+  have happrox : qR                                 f := by
     intro K hK ε hε
     obtain ⟨k, hk⟩ := hDcover K hK
     let C : ℝ := (2 : ℝ) ^ k
@@ -3072,81 +3072,81 @@ theorem exists_chart_of_scalar_attracting_automorphism {g h : Point n → Point 
       (pi_norm_le_iff_of_nonneg (half_pos hε).le).mpr fun i => (hp i _ (mem_image_of_mem _ hy)).le
     linarith [norm_sub_le_norm_sub_add_norm_sub
       (fun i => MvPolynomial.eval (f y) (p i)) (V (f y)) y, herror y hy]
-  exact ⟨f, isEntireChart_of_injective_of_det_ne_zero hf
-      (injective_of_polynomialLeftInverseApproximation happrox)
+  exact ⟨f, zA hf
+      (zM happrox)
       (fun x h => LinearMap.det_eq_zero_iff_ker_ne_bot.mp h
         ((fderiv ℂ f x).toLinearMap.ker_eq_bot.mpr
-          (injective_fderiv_of_polynomialLeftInverseApproximation hf happrox x))), hfU, happrox⟩
+          (zC hf happrox x))), hfU, happrox⟩
 
-private def pointPair (z w : ℂ) : Point 2 := Fin.cases z (fun _ => w)
+private def qM (z w : ℂ) : Point 2 := Fin.cases z (fun _ => w)
 
-private lemma pointPair_zero (z w : ℂ) : pointPair z w 0 = z := rfl
+private lemma qP (z w : ℂ) : qM z w 0 = z := rfl
 
-private lemma pointPair_one (z w : ℂ) : pointPair z w 1 = w := rfl
+private lemma qS (z w : ℂ) : qM z w 1 = w := rfl
 
-private lemma pointPair_eta (x : Point 2) : pointPair (x 0) (x 1) = x := by
+private lemma qY            (x : Point 2) : qM        (x 0) (x 1) = x := by
   ext i
   fin_cases i <;> rfl
 
-private lemma differentiable_pointPair {f h : Point 2 → ℂ}
+private lemma qb {f h : Point 2 → ℂ}
     (hf : Differentiable ℂ f) (hh : Differentiable ℂ h) :
-    Differentiable ℂ (fun x => pointPair (f x) (h x)) := by
+    Differentiable ℂ (fun x => qM        (f x) (h x)) := by
   apply differentiable_pi.mpr
   intro i
   fin_cases i
   · exact hf
   · exact hh
 
-private def horizontalShear (a : ℂ) (x : Point 2) : Point 2 :=
-  pointPair ((x 0 + 1) * Complex.exp (a * x 1) - 1) (x 1)
+private def qd (a : ℂ) (x : Point 2) : Point 2 :=
+  qM ((x 0 + 1) * Complex.exp (a * x 1) - 1) (x 1)
 
-private def verticalShear (b : ℂ) (x : Point 2) : Point 2 :=
-  pointPair (x 0) (x 1 + b * x 0)
+private def qe (b : ℂ) (x : Point 2) : Point 2 :=
+  qM (x 0) (x 1 + b * x 0)
 
-private def verticalScale (d : ℂ) (x : Point 2) : Point 2 :=
-  pointPair (x 0) (d * x 1)
+private def qs (d : ℂ) (x : Point 2) : Point 2 :=
+  qM (x 0) (d * x 1)
 
-private lemma horizontalShear_cancel (a : ℂ) : LeftInverse (horizontalShear (-a)) (horizontalShear a) := by
+private lemma zk                     (a : ℂ) : LeftInverse (qd              (-a)) (qd              a) := by
   intro x
-  simp only [horizontalShear, pointPair_zero, pointPair_one, sub_add_cancel, neg_mul]
+  simp only [qd, qP, qS, sub_add_cancel, neg_mul]
   rw [mul_assoc, ← Complex.exp_add, add_neg_cancel, Complex.exp_zero, mul_one, add_sub_cancel_right]
-  exact pointPair_eta x
+  exact qY x
 
-private lemma verticalShear_cancel (b : ℂ) : LeftInverse (verticalShear (-b)) (verticalShear b) := by
+private lemma zu                   (b : ℂ) : LeftInverse (qe            (-b)) (qe            b) := by
   intro x
-  simp only [verticalShear, pointPair_zero, pointPair_one, neg_mul, add_assoc, add_neg_cancel, add_zero]
-  exact pointPair_eta x
+  simp only [qe, qP, qS, neg_mul, add_assoc, add_neg_cancel, add_zero]
+  exact qY x
 
 private lemma verticalScale_cancel (d : ℂ) (hd : d ≠ 0) :
-    LeftInverse (verticalScale d⁻¹) (verticalScale d) := by
+    LeftInverse (qs            d⁻¹) (qs            d) := by
   intro x
-  simp only [verticalScale, pointPair_zero, pointPair_one, ← mul_assoc, inv_mul_cancel₀ hd, one_mul]
-  exact pointPair_eta x
+  simp only [qs, qP, qS, ← mul_assoc, inv_mul_cancel₀ hd, one_mul]
+  exact qY x
 
-private lemma differentiable_horizontalShear (a : ℂ) : Differentiable ℂ (horizontalShear a) := by
-  change Differentiable ℂ (fun x : Point 2 => pointPair
+private lemma zJ                             (a : ℂ) : Differentiable ℂ (qd              a) := by
+  change Differentiable ℂ (fun x : Point 2 => qM
     ((x 0 + 1) * Complex.exp (a * x 1) - 1) (x 1))
   have hx : Differentiable ℂ (fun x : Point 2 => x 0) := differentiable_apply 0
   have hy : Differentiable ℂ (fun x : Point 2 => x 1) := differentiable_apply 1
-  exact differentiable_pointPair (((hx.add_const 1).mul (hy.const_mul a).cexp).sub_const 1) hy
+  exact qb (((hx.add_const 1).mul (hy.const_mul a).cexp).sub_const 1) hy
 
-private lemma differentiable_verticalShear (b : ℂ) : Differentiable ℂ (verticalShear b) :=
-  differentiable_pointPair (differentiable_apply 0)
+private lemma zP (b : ℂ) : Differentiable ℂ (qe b) :=
+  qb (differentiable_apply 0)
     ((differentiable_apply 1).add ((differentiable_apply 0).const_mul b))
 
-private lemma differentiable_verticalScale (d : ℂ) : Differentiable ℂ (verticalScale d) :=
-  differentiable_pointPair (differentiable_apply 0) ((differentiable_apply 1).const_mul d)
+private lemma differentiable_verticalScale (d : ℂ) : Differentiable ℂ (qs d) :=
+  qb (differentiable_apply 0) ((differentiable_apply 1).const_mul d)
 
 private lemma horizontalShear_preserves (a : ℂ) {x : Point 2} (hx : x 0 + 1 ≠ 0) :
-    horizontalShear a x 0 + 1 ≠ 0 := by
-  simp only [horizontalShear, pointPair_zero, sub_add_cancel]
+    qd              a x 0 + 1 ≠ 0 := by
+  simp only [qd, qP, sub_add_cancel]
   exact mul_ne_zero hx (Complex.exp_ne_zero _)
 
 private lemma verticalShear_preserves (b : ℂ) {x : Point 2} (hx : x 0 + 1 ≠ 0) :
-    verticalShear b x 0 + 1 ≠ 0 := hx
+    qe b x 0 + 1 ≠ 0 := hx
 
 private lemma verticalScale_preserves (d : ℂ) {x : Point 2} (hx : x 0 + 1 ≠ 0) :
-    verticalScale d x 0 + 1 ≠ 0 := hx
+    qs d x 0 + 1 ≠ 0 := hx
 
 private lemma horizontalShear_derivs {f h : Point 2 → ℂ}
     {F H : Point 2 →L[ℂ] ℂ}
@@ -3156,53 +3156,53 @@ private lemma horizontalShear_derivs {f h : Point 2 → ℂ}
   simpa [hf0, hh0, add_comm] using hd
 
 theorem exists_runge_chart_avoiding_hyperplane :
-    ∃ f : Point 2 → Point 2, IsEntireChart f ∧ (∀ z, f z 0 ≠ 0) ∧
-      PolynomialLeftInverseApproximation f := by
-  let g := horizontalShear 1 ∘ verticalShear (-1 / 2) ∘ horizontalShear (-2) ∘
-    verticalShear (1 / 4) ∘ verticalScale (1 / 4)
-  let h := verticalScale 4 ∘ verticalShear (-1 / 4) ∘ horizontalShear 2 ∘
-    verticalShear (1 / 2) ∘ horizontalShear (-1)
-  have hg : Differentiable ℂ g := (differentiable_horizontalShear _).comp
-    ((differentiable_verticalShear _).comp ((differentiable_horizontalShear _).comp
-      ((differentiable_verticalShear _).comp (differentiable_verticalScale _))))
+    ∃ f : Point 2 → Point 2, qT f ∧ (∀ z, f z 0 ≠ 0) ∧
+      qR                                 f := by
+  let g := qd 1 ∘ qe (-1 / 2) ∘ qd (-2) ∘
+    qe (1 / 4) ∘ qs (1 / 4)
+  let h := qs 4 ∘ qe (-1 / 4) ∘ qd 2 ∘
+    qe (1 / 2) ∘ qd (-1)
+  have hg : Differentiable ℂ g := (zJ _).comp
+    ((zP _).comp ((zJ _).comp
+      ((zP _).comp (differentiable_verticalScale _))))
   have hh : Differentiable ℂ h := (differentiable_verticalScale _).comp
-    ((differentiable_verticalShear _).comp ((differentiable_horizontalShear _).comp
-      ((differentiable_verticalShear _).comp (differentiable_horizontalShear _))))
+    ((zP _).comp ((zJ _).comp
+      ((zP _).comp (zJ _))))
   have hleft : LeftInverse h g := by
     intro x
-    have h₁ := horizontalShear_cancel (1 : ℂ)
-    have h₂ : LeftInverse (verticalShear (1 / 2)) (verticalShear (-1 / 2)) := by
-      convert verticalShear_cancel (-1 / 2 : ℂ) using 2
+    have h₁ := zk (1 : ℂ)
+    have h₂ : LeftInverse (qe            (1 / 2)) (qe            (-1 / 2)) := by
+      convert zu (-1 / 2 : ℂ) using 2
       ring
-    have h₃ : LeftInverse (horizontalShear 2) (horizontalShear (-2)) := by
-      simpa only [neg_neg] using horizontalShear_cancel (-2 : ℂ)
-    have h₄ : LeftInverse (verticalShear (-1 / 4)) (verticalShear (1 / 4)) := by
-      convert verticalShear_cancel (1 / 4 : ℂ) using 2
+    have h₃ : LeftInverse (qd              2) (qd              (-2)) := by
+      simpa only [neg_neg] using zk (-2 : ℂ)
+    have h₄ : LeftInverse (qe            (-1 / 4)) (qe            (1 / 4)) := by
+      convert zu (1 / 4 : ℂ) using 2
       ring
-    have h₅ : LeftInverse (verticalScale 4) (verticalScale (1 / 4)) := by
+    have h₅ : LeftInverse (qs            4) (qs            (1 / 4)) := by
       convert verticalScale_cancel (1 / 4 : ℂ) (by norm_num) using 2
       norm_num
     dsimp only [g, h, Function.comp_apply]
     rw [h₁, h₂, h₃, h₄, h₅]
   have hright : RightInverse h g := by
     intro x
-    have h₁ : LeftInverse (horizontalShear 1) (horizontalShear (-1)) := by
-      simpa only [neg_neg] using horizontalShear_cancel (-1 : ℂ)
-    have h₂ : LeftInverse (verticalShear (-1 / 2)) (verticalShear (1 / 2)) := by
-      convert verticalShear_cancel (1 / 2 : ℂ) using 2
+    have h₁ : LeftInverse (qd              1) (qd              (-1)) := by
+      simpa only [neg_neg] using zk (-1 : ℂ)
+    have h₂ : LeftInverse (qe            (-1 / 2)) (qe            (1 / 2)) := by
+      convert zu (1 / 2 : ℂ) using 2
       ring
-    have h₃ := horizontalShear_cancel (2 : ℂ)
-    have h₄ : LeftInverse (verticalShear (1 / 4)) (verticalShear (-1 / 4)) := by
-      convert verticalShear_cancel (-1 / 4 : ℂ) using 2
+    have h₃ := zk (2 : ℂ)
+    have h₄ : LeftInverse (qe            (1 / 4)) (qe            (-1 / 4)) := by
+      convert zu (-1 / 4 : ℂ) using 2
       ring
-    have h₅ : LeftInverse (verticalScale (1 / 4)) (verticalScale 4) := by
+    have h₅ : LeftInverse (qs            (1 / 4)) (qs            4) := by
       convert verticalScale_cancel (4 : ℂ) (by norm_num) using 2
       norm_num
     dsimp only [g, h, Function.comp_apply]
     rw [h₅, h₄, h₃, h₂, h₁]
   have hg0 : g 0 = 0 := by
-    have h00 : pointPair (0 : ℂ) 0 = 0 := pointPair_eta (0 : Point 2)
-    simp [g, horizontalShear, verticalShear, verticalScale, pointPair_zero, pointPair_one, h00]
+    have h00 : qM (0 : ℂ) 0 = 0 := qY (0 : Point 2)
+    simp [g, qd, qe, qs, qP, qS, h00]
   have hgD : HasFDerivAt g ((1 / 2 : ℂ) • ContinuousLinearMap.id ℂ (Point 2)) 0 := by
     let X := ContinuousLinearMap.proj (R := ℂ) (φ := fun _ : Fin 2 => ℂ) 0
     let Y := ContinuousLinearMap.proj (R := ℂ) (φ := fun _ : Fin 2 => ℂ) 1
@@ -3236,12 +3236,12 @@ theorem exists_runge_chart_avoiding_hyperplane :
     fin_cases i
     · change HasFDerivAt (fun x => g x 0) ((ContinuousLinearMap.proj 0).comp L) 0
       rw [hzero]
-      simpa only [g, Function.comp_apply, horizontalShear, verticalShear, verticalScale,
-        pointPair_zero, pointPair_one] using hT
+      simpa only [g, Function.comp_apply, qd, qe, qs,
+        qP, qS] using hT
     · change HasFDerivAt (fun x => g x 1) ((ContinuousLinearMap.proj 1).comp L) 0
       rw [hone]
-      simpa only [g, Function.comp_apply, horizontalShear, verticalShear, verticalScale,
-        pointPair_zero, pointPair_one] using hV
+      simpa only [g, Function.comp_apply, qd, qe, qs,
+        qP, qS] using hV
   let U : Set (Point 2) := {x | x 0 + 1 ≠ 0}
   have hU : IsOpen U := by
     have hcont : Continuous (fun x : Point 2 => x 0 + 1) := (continuous_apply 0).add_const _
@@ -3251,16 +3251,16 @@ theorem exists_runge_chart_avoiding_hyperplane :
     (horizontalShear_preserves _ (verticalShear_preserves _ (horizontalShear_preserves _ hx))))
   obtain ⟨F, hF, hFU, hFP⟩ := exists_chart_of_scalar_attracting_automorphism
     hg hh hleft hright hg0 hgD hU hU0 hUh
-  let p := pointPair 1 0
+  let p := qM 1 0
   let f (z : Point 2) := F z + p
   have hf : Differentiable ℂ f := hF.1.add_const p
   have hFnz (z : Point 2) : f z 0 ≠ 0 := hFU (mem_range_self z)
-  have hfp : PolynomialLeftInverseApproximation f := by
+  have hfp : qR                                 f := by
     intro K hK ε hε
     obtain ⟨P, hP⟩ := hFP K hK (ε / 2) (half_pos hε)
     have hd (i : Fin 2) :
         Differentiable ℂ (fun w : Point 2 => MvPolynomial.eval (w - p) (P i)) :=
-      (differentiable_polynomialEval (P i)).comp (differentiable_id.sub_const p)
+      (qN (P i)).comp (differentiable_id.sub_const p)
     choose Q hQ using fun i => entire_approx (hd i) (hK.image hf.continuous) (half_pos hε)
     refine ⟨Q, fun z hz => ?_⟩
     have hQ' (i : Fin 2) := hQ i (f z) (mem_image_of_mem _ hz)
@@ -3272,56 +3272,56 @@ theorem exists_runge_chart_avoiding_hyperplane :
     linarith [norm_sub_le_norm_sub_add_norm_sub
       (fun i => MvPolynomial.eval (f z) (Q i)) (fun i => MvPolynomial.eval (F z) (P i)) z,
       hP z hz]
-  exact ⟨f, isEntireChart_of_injective_of_det_ne_zero hf
-    (injective_of_polynomialLeftInverseApproximation hfp)
+  exact ⟨f, zA hf
+    (zM hfp)
     (fun x h => LinearMap.det_eq_zero_iff_ker_ne_bot.mp h
       ((fderiv ℂ f x).toLinearMap.ker_eq_bot.mpr
-        (injective_fderiv_of_polynomialLeftInverseApproximation hf hfp x))), hFnz, hfp⟩
+        (zC hf hfp x))), hFnz, hfp⟩
 
-def hyperplaneComplement : Set (Point 2) := {z | z 0 ≠ 0}
+def qA : Set (Point 2) := {z | z 0 ≠ 0}
 
-private lemma isOpen_hyperplaneComplement : IsOpen hyperplaneComplement :=
+private lemma qF : IsOpen qA :=
   isOpen_ne.preimage (continuous_apply 0)
 
-private def relativeHolomorphicHull (U K : Set (Point 2)) : Set (Point 2) :=
+private def qD (U K : Set (Point 2)) : Set (Point 2) :=
   {w ∈ U | ∀ (p : Point 2 → ℂ), DifferentiableOn ℂ p U →
     ∀ b : ℝ, (∀ x ∈ K, ‖p x‖ ≤ b) → ‖p w‖ ≤ b}
 
 private lemma relativeHolomorphicHull_subset_polynomialHull (U K : Set (Point 2)) :
-    relativeHolomorphicHull U K ⊆ polynomialHull K :=
-  fun _ hw p b hb => hw.2 _ (differentiable_polynomialEval p).differentiableOn b hb
+    qD U K ⊆ qO K :=
+  fun _ hw p b hb => hw.2 _ (qN p).differentiableOn b hb
 
-def IsRelativelyRungeChart (f : Point 2 → Point 2) : Prop :=
-  IsEntireChart f ∧ range f ⊆ hyperplaneComplement ∧
+def zW (f : Point 2 → Point 2) : Prop :=
+  qT f ∧ range f ⊆ qA ∧
   ∀ K : Set (Point 2), IsCompact K →
-    relativeHolomorphicHull hyperplaneComplement (f '' K) = f '' polynomialHull K
+    qD qA (f '' K) = f '' qO K
 
 private lemma relativelyRungeChart_of_polynomialLeftInverseApproximation
-    {f : Point 2 → Point 2} (hf : IsEntireChart f) (hsub : range f ⊆ hyperplaneComplement)
-    (happrox : PolynomialLeftInverseApproximation f) : IsRelativelyRungeChart f := by
+    {f : Point 2 → Point 2} (hf : qT f) (hsub : range f ⊆ qA)
+    (happrox : qR                                 f) : zW                     f := by
   refine ⟨hf, hsub, fun K hK => Subset.antisymm ?_ ?_⟩
-  · rw [← polynomialHull_image_eq_of_polynomialLeftInverseApproximation hf.1 happrox hK]
+  · rw [← qq hf.1 happrox hK]
     exact relativeHolomorphicHull_subset_polynomialHull _ _
   · rintro _ ⟨z, hz, rfl⟩
     refine ⟨hsub (mem_range_self z), fun p hp b hb => ?_⟩
     have hpf : Differentiable ℂ (p ∘ f) :=
       differentiableOn_univ.mp (hp.comp hf.1.differentiableOn (fun _ _ => hsub (mem_range_self _)))
-    exact entire_norm_bound_on_polynomialHull hK hz hpf (fun x hx => hb _ (mem_image_of_mem _ hx))
+    exact zO hK hz hpf (fun x hx => hb _ (mem_image_of_mem _ hx))
 
-structure ComplementAutomorphism where
+structure qC where
   toFun : Point 2 → Point 2
   invFun : Point 2 → Point 2
-  map_mem : MapsTo toFun hyperplaneComplement hyperplaneComplement
-  inv_mem : MapsTo invFun hyperplaneComplement hyperplaneComplement
-  diff : DifferentiableOn ℂ toFun hyperplaneComplement
-  inv_diff : DifferentiableOn ℂ invFun hyperplaneComplement
-  left_inv : LeftInvOn invFun toFun hyperplaneComplement
-  right_inv : RightInvOn invFun toFun hyperplaneComplement
+  map_mem : MapsTo toFun qA qA
+  inv_mem : MapsTo invFun qA qA
+  diff : DifferentiableOn ℂ toFun qA
+  inv_diff : DifferentiableOn ℂ invFun qA
+  left_inv : LeftInvOn invFun toFun qA
+  right_inv : RightInvOn invFun toFun qA
 
-private lemma ComplementAutomorphism.relativeHolomorphicHull_image (e : ComplementAutomorphism)
-    {K : Set (Point 2)} (hK : K ⊆ hyperplaneComplement) :
-    relativeHolomorphicHull hyperplaneComplement (e.invFun '' K) =
-      e.invFun '' relativeHolomorphicHull hyperplaneComplement K := by
+private lemma qC.relativeHolomorphicHull_image (e : qC)
+    {K : Set (Point 2)} (hK : K ⊆ qA) :
+    qD qA (e.invFun '' K) =
+      e.invFun '' qD                      qA                   K := by
   ext x
   constructor
   · intro hx
@@ -3335,13 +3335,13 @@ private lemma ComplementAutomorphism.relativeHolomorphicHull_image (e : Compleme
     exact hy.2 (p ∘ e.invFun) (hp.comp e.inv_diff e.inv_mem) b
       (fun z hz => hb _ (mem_image_of_mem _ hz))
 
-private lemma ComplementAutomorphism.comp_relativelyRungeChart (e : ComplementAutomorphism)
-    {f : Point 2 → Point 2} (hf : IsRelativelyRungeChart f) :
-    IsRelativelyRungeChart (e.invFun ∘ f) := by
+private lemma qC.comp_relativelyRungeChart (e : qC)
+    {f : Point 2 → Point 2} (hf : zW f) :
+    zW                     (e.invFun ∘ f) := by
   obtain ⟨⟨hd, hopen, g, hg, hleft⟩, hsub, hhull⟩ := hf
   have hd' : Differentiable ℂ (e.invFun ∘ f) :=
     differentiableOn_univ.mp (e.inv_diff.comp hd.differentiableOn (fun z _ => hsub (mem_range_self z)))
-  have hrange : range (e.invFun ∘ f) = hyperplaneComplement ∩ e.toFun ⁻¹' range f := by
+  have hrange : range (e.invFun ∘ f) = qA                   ∩ e.toFun ⁻¹' range f := by
     ext w
     constructor
     · rintro ⟨z, rfl⟩
@@ -3349,10 +3349,10 @@ private lemma ComplementAutomorphism.comp_relativelyRungeChart (e : ComplementAu
         simp only [mem_preimage, Function.comp_apply, e.right_inv (hsub (mem_range_self z)), mem_range_self]⟩
     · rintro ⟨hw, z, hz⟩
       exact ⟨z, (congrArg e.invFun hz).trans (e.left_inv hw)⟩
-  have hsub' : range (e.invFun ∘ f) ⊆ hyperplaneComplement := by rw [hrange]; exact inter_subset_left
+  have hsub' : range (e.invFun ∘ f) ⊆ qA                   := by rw [hrange]; exact inter_subset_left
   refine ⟨⟨hd', ?_, g ∘ e.toFun, ?_, ?_⟩, hsub', ?_⟩
   · rw [hrange]
-    exact e.diff.continuousOn.isOpen_inter_preimage isOpen_hyperplaneComplement hopen
+    exact e.diff.continuousOn.isOpen_inter_preimage qF hopen
   · apply hg.comp (e.diff.mono hsub')
     rw [hrange]
     exact fun _ hw => hw.2
@@ -3363,9 +3363,9 @@ private lemma ComplementAutomorphism.comp_relativelyRungeChart (e : ComplementAu
     rw [e.relativeHolomorphicHull_image ((image_subset_range f K).trans hsub), hhull K hK]
 
 private lemma exists_inverse_approximation_bound {f : Point 2 → Point 2}
-    (hf : IsEntireChart f) (hsub : range f ⊆ hyperplaneComplement) {R a : ℝ} (ha : 0 < a)
+    (hf : qT f) (hsub : range f ⊆ qA) {R a : ℝ} (ha : 0 < a)
     {ε : ℝ} (hε : 0 < ε) :
-    ∃ δ > (0 : ℝ), ∀ e : ComplementAutomorphism,
+    ∃ δ > (0 : ℝ), ∀ e : qC,
       (∀ z ∈ closedBall 0 (R + a), dist (e.toFun (f z)) (f z) < δ) →
       ∀ z ∈ closedBall 0 R, dist (e.invFun (f z)) (f z) < ε := by
   have hfcont := hf.1.continuous
@@ -3375,14 +3375,14 @@ private lemma exists_inverse_approximation_bound {f : Point 2 → Point 2}
   let K := f '' closedBall (0 : Point 2) R
   have hK : IsCompact K := (isCompact_closedBall _ _).image hfcont
   have hKsub : K ⊆ f '' ball 0 (R + a) := image_mono (closedBall_subset_ball (by linarith))
-  obtain ⟨η, hη, hstab⟩ := exists_perturbation_bound_for_compact_subset_image_ball
+  obtain ⟨η, hη, hstab⟩ := qy
     hfcont hfinj hK hKsub
   refine ⟨min η ε, lt_min hη hε, fun e hclose z hz => ?_⟩
   have hd : Differentiable ℂ (e.toFun ∘ f) :=
     differentiableOn_univ.mp (e.diff.comp hf.1.differentiableOn (fun x _ => hsub (mem_range_self x)))
   have ho : IsOpenMap (e.toFun ∘ f) := by
     intro O hO
-    have heq : (e.toFun ∘ f) '' O = hyperplaneComplement ∩ e.invFun ⁻¹' (f '' O) := by
+    have heq : (e.toFun ∘ f) '' O = qA                   ∩ e.invFun ⁻¹' (f '' O) := by
       ext w
       constructor
       · rintro ⟨x, hx, rfl⟩
@@ -3392,7 +3392,7 @@ private lemma exists_inverse_approximation_bound {f : Point 2 → Point 2}
       · rintro ⟨hw, x, hx, heq⟩
         exact ⟨x, hx, (congrArg e.toFun heq).trans (e.right_inv hw)⟩
     rw [heq]
-    exact e.inv_diff.continuousOn.isOpen_inter_preimage isOpen_hyperplaneComplement (hf.isOpenMap _ hO)
+    exact e.inv_diff.continuousOn.isOpen_inter_preimage qF (hf.isOpenMap _ hO)
   obtain ⟨x, hx, hfx⟩ := hstab (e.toFun ∘ f) hd.continuous ho
     (fun x hx => (hclose x hx).trans_le (min_le_left _ _)) (mem_image_of_mem f hz)
   change e.toFun (f x) = f z at hfx
@@ -3401,14 +3401,14 @@ private lemma exists_inverse_approximation_bound {f : Point 2 → Point 2}
   exact (hclose x (ball_subset_closedBall hx)).trans_le (min_le_right _ _)
 
 theorem not_main_of_relative_compact_placement
-    (hplace : ∀ (f : Point 2 → Point 2), IsRelativelyRungeChart f →
+    (hplace : ∀ (f : Point 2 → Point 2), zW f →
       ∀ (R r : ℝ) (S : Finset (Point 2)), 0 < R → 0 < r → (∀ c ∈ S, R < ‖c‖) →
-      ∀ ε > (0 : ℝ), ∃ e : ComplementAutomorphism,
+      ∀ ε > (0 : ℝ), ∃ e : qC,
         (∀ z ∈ closedBall 0 R, dist (e.toFun (f z)) (f z) < ε) ∧
-        ∀ c ∈ S, ∃ Y : Set (Point 2), IsCompact Y ∧ Y ⊆ hyperplaneComplement ∧
-          e.toFun '' Y ⊆ f '' ball c r ∧ ∃ w ∈ polynomialHull Y, w 0 = 0) :
+        ∀ c ∈ S, ∃ Y : Set (Point 2), IsCompact Y ∧ Y ⊆ qA ∧
+          e.toFun '' Y ⊆ f '' ball c r ∧ ∃ w ∈ qO Y, w 0 = 0) :
     ¬ (type_of% @OMA.S_mo_332892.main) := by
-  apply not_main_of_finite_shell_placement IsRelativelyRungeChart
+  apply not_main_of_finite_shell_placement zW
   · obtain ⟨f, hf, hnz, hp⟩ := exists_runge_chart_avoiding_hyperplane
     exact ⟨f, relativelyRungeChart_of_polynomialLeftInverseApproximation hf
       (by rintro _ ⟨x, rfl⟩; exact hnz x) hp⟩
@@ -3433,15 +3433,15 @@ theorem not_main_of_relative_compact_placement
       obtain ⟨x, hx, hxy⟩ := hYsub (mem_image_of_mem _ hy)
       exact ⟨x, hx, (congrArg e.invFun hxy).trans (e.left_inv (hYM hy))⟩
 
-private lemma subset_polynomialHull (K : Set (Point n)) : K ⊆ polynomialHull K :=
+private lemma subset_polynomialHull (K : Set (Point n)) : K ⊆ qO K :=
   fun x hx _ _ hb => hb x hx
 
 private lemma polynomialHull_mono {K L : Set (Point n)} (h : K ⊆ L) :
-    polynomialHull K ⊆ polynomialHull L :=
+    qO K ⊆ qO L :=
   fun _ hx p b hb => hx p b (fun x hxK => hb x (h hxK))
 
 theorem polynomialHull_closedBall (c : Point n) {r : ℝ} (hr : 0 ≤ r) :
-    polynomialHull (closedBall c r) = closedBall c r := by
+    qO             (closedBall c r) = closedBall c r := by
   refine Subset.antisymm (fun x hx => ?_) (subset_polynomialHull _)
   rw [mem_closedBall, dist_eq_norm, pi_norm_le_iff_of_nonneg hr]
   intro i
@@ -3449,16 +3449,16 @@ theorem polynomialHull_closedBall (c : Point n) {r : ℝ} (hr : 0 ≤ r) :
     simpa using (norm_le_pi_norm (z - c) i).trans (by simpa [mem_closedBall, dist_eq_norm] using hz))
   simpa using hi
 
-private def polynomialSwitch {A : Type*} [Ring A] (p : A) : A := p ^ 2 * (3 - 2 * p)
+private def qi {A : Type*} [Ring A] (p : A) : A := p ^ 2 * (3 - 2 * p)
 
 private lemma norm_polynomialSwitch_le {z : ℂ} (hz : ‖z‖ ≤ 1 / 8) :
-    ‖polynomialSwitch z‖ ≤ ‖z‖ / 2 := by
+    ‖qi               z‖ ≤ ‖z‖ / 2 := by
   have h₁ : ‖(3 : ℂ) - 2 * z‖ ≤ 3 + 2 * ‖z‖ := by
     calc
       _ ≤ ‖(3 : ℂ)‖ + ‖2 * z‖ := norm_sub_le _ _
       _ = _ := by rw [norm_mul]; norm_num
   have h₂ : ‖(3 : ℂ) - 2 * z‖ ≤ 4 := h₁.trans (by linarith)
-  rw [polynomialSwitch, norm_mul, norm_pow]
+  rw [qi, norm_mul, norm_pow]
   calc
     ‖z‖ ^ 2 * ‖(3 : ℂ) - 2 * z‖ ≤ ‖z‖ ^ 2 * 4 :=
       mul_le_mul_of_nonneg_left h₂ (sq_nonneg _)
@@ -3467,31 +3467,31 @@ private lemma norm_polynomialSwitch_le {z : ℂ} (hz : ‖z‖ ≤ 1 / 8) :
     _ = ‖z‖ / 2 := by ring
 
 private lemma polynomialSwitch_sub_one (z : ℂ) :
-    polynomialSwitch z - 1 = -polynomialSwitch (1 - z) := by
-  unfold polynomialSwitch
+    qi               z - 1 = -qi               (1 - z) := by
+  unfold qi
   ring
 
 private lemma norm_polynomialSwitch_iterate_le (k : ℕ) {z : ℂ} {b : ℝ}
     (hb : b ≤ 1 / 8) (hz : ‖z‖ ≤ b) :
-    ‖(polynomialSwitch^[k]) z‖ ≤ b * (1 / 2) ^ k := by
+    ‖(qi              ^[k]) z‖ ≤ b * (1 / 2) ^ k := by
   have hb₀ := (norm_nonneg z).trans hz
   induction k with
   | zero => simpa using hz
   | succ k ih =>
     rw [Function.iterate_succ_apply', pow_succ]
     have hpow : (1 / 2 : ℝ) ^ k ≤ 1 := pow_le_one₀ (by norm_num) (by norm_num)
-    have hle : ‖(polynomialSwitch^[k]) z‖ ≤ 1 / 8 :=
+    have hle : ‖(qi^[k]) z‖ ≤ 1 / 8 :=
       ih.trans ((mul_le_of_le_one_right hb₀ hpow).trans hb)
     exact (norm_polynomialSwitch_le hle).trans (by linarith)
 
 private lemma polynomialSwitch_iterate_sub_one (k : ℕ) (z : ℂ) :
-    (polynomialSwitch^[k]) z - 1 = -(polynomialSwitch^[k]) (1 - z) := by
+    (qi              ^[k]) z - 1 = -(qi              ^[k]) (1 - z) := by
   induction k with
   | zero => simp [neg_sub]
   | succ k ih =>
     simp only [Function.iterate_succ_apply']
     rw [polynomialSwitch_sub_one]
-    rw [show 1 - (polynomialSwitch^[k]) z = (polynomialSwitch^[k]) (1 - z) by
+    rw [show 1 - (qi              ^[k]) z = (qi              ^[k]) (1 - z) by
       linear_combination -ih]
 
 private lemma exists_interpolating_polynomial (S : Finset (Point n)) (c : Point n) :
@@ -3531,7 +3531,7 @@ private def holomorphicRestrictions (K U : Set ℂ) : Subalgebra ℂ C(K, ℂ) w
     rintro a b ⟨f, hf, hfa⟩ ⟨g, hg, hgb⟩
     exact ⟨f * g, hf.mul hg, fun z => by simp [hfa z, hgb z]⟩
 
-private theorem exists_holomorphic_approx_reciprocal_power {K U : Set ℂ} (hK : IsCompact K)
+private theorem zU {K U : Set ℂ} (hK : IsCompact K)
     (hKU : K ⊆ U) {a : ℂ} (ha : a ∉ K)
     (hcomp : (¬ Bornology.IsBounded (connectedComponentIn Kᶜ a)) ∨
       ∃ b ∈ connectedComponentIn Kᶜ a, b ∉ U)
@@ -3596,7 +3596,7 @@ private theorem exists_holomorphic_approx_reciprocal_power {K U : Set ℂ} (hK :
   rw [hw, hfg, dist_comm, dist_eq_norm] at h
   exact h.trans_lt hd
 
-private lemma exists_holomorphic_separation_of_component {K U : Set ℂ} (hK : IsCompact K)
+private lemma zT {K U : Set ℂ} (hK : IsCompact K)
     (hKU : K ⊆ U) {a : ℂ} (ha : a ∉ K)
     (hcomp : (¬ Bornology.IsBounded (connectedComponentIn Kᶜ a)) ∨
       ∃ b ∈ connectedComponentIn Kᶜ a, b ∉ U) :
@@ -3605,7 +3605,7 @@ private lemma exists_holomorphic_separation_of_component {K U : Set ℂ} (hK : I
     (continuous_const.sub continuous_id : Continuous fun z : ℂ => a - z).continuousOn
   let M := max B 1
   have hM : 0 < M := zero_lt_one.trans_le (le_max_right _ _)
-  obtain ⟨g, hg, hgap⟩ := exists_holomorphic_approx_reciprocal_power hK hKU ha hcomp 1 1
+  obtain ⟨g, hg, hgap⟩ := zU hK hKU ha hcomp 1 1
     (inv_pos.mpr (show 0 < 2 * M by positivity))
   let f (z : ℂ) : ℂ := 2 * (1 - (a - z) * g z)
   refine ⟨f, ((differentiableOn_const (1 : ℂ)).sub
@@ -3688,24 +3688,24 @@ private lemma exists_entire_separation_union_convex {A B : Set ℂ}
     · have h := hgb _ hb
       rw [map_add, map_smul, smul_eq_mul] at h
       linarith [mul_nonneg ht hgw]
-  obtain ⟨G, hG, hzG, hK⟩ := exists_holomorphic_separation_of_component (hA.union hB)
+  obtain ⟨G, hG, hzG, hK⟩ := zT (hA.union hB)
     (subset_univ (A ∪ B)) hz (Or.inl (unbounded_component_of_unit_ray hw havoid))
   exact ⟨G, differentiableOn_univ.mp hG, hzG, hK⟩
 
 private lemma relativeHolomorphicHull_mono {K L : Set (Point 2)} (h : K ⊆ L) :
-    relativeHolomorphicHull hyperplaneComplement K ⊆ relativeHolomorphicHull hyperplaneComplement L :=
+    qD qA K ⊆ qD qA L :=
   fun _ hx => ⟨hx.1, fun p hp b hb => hx.2 p hp b (fun x hxK => hb x (h hxK))⟩
 
-private lemma exists_normalized_holomorphic_on {K : Set (Point 2)} (hK : K.Nonempty)
-    {w : Point 2} (hwM : w ∈ hyperplaneComplement)
-    (hw : w ∉ relativeHolomorphicHull hyperplaneComplement K) {ε : ℝ} (hε : 0 < ε) :
-    ∃ p : Point 2 → ℂ, DifferentiableOn ℂ p hyperplaneComplement ∧ p w = 1 ∧
+private lemma zE {K : Set (Point 2)} (hK : K.Nonempty)
+    {w : Point 2} (hwM : w ∈ qA)
+    (hw : w ∉ qD qA K) {ε : ℝ} (hε : 0 < ε) :
+    ∃ p : Point 2 → ℂ, DifferentiableOn ℂ p qA ∧ p w = 1 ∧
       ∀ x ∈ K, ‖p x‖ ≤ ε := by
   classical
-  change ¬ (w ∈ hyperplaneComplement ∧ ∀ (p : Point 2 → ℂ),
-    DifferentiableOn ℂ p hyperplaneComplement → ∀ b : ℝ,
+  change ¬ (w ∈ qA ∧ ∀ (p : Point 2 → ℂ),
+    DifferentiableOn ℂ p qA → ∀ b : ℝ,
     (∀ x ∈ K, ‖p x‖ ≤ b) → ‖p w‖ ≤ b) at hw
-  have hn : ¬ (∀ (p : Point 2 → ℂ), DifferentiableOn ℂ p hyperplaneComplement → ∀ b : ℝ,
+  have hn : ¬ (∀ (p : Point 2 → ℂ), DifferentiableOn ℂ p qA → ∀ b : ℝ,
       (∀ x ∈ K, ‖p x‖ ≤ b) → ‖p w‖ ≤ b) := fun hp => hw ⟨hwM, hp⟩
   push Not at hn
   obtain ⟨p, hpd, b, hb, hwb⟩ := hn
@@ -3719,19 +3719,19 @@ private lemma exists_normalized_holomorphic_on {K : Set (Point 2)} (hK : K.Nonem
   rw [norm_pow, norm_mul, norm_inv, mul_comm, ← div_eq_mul_inv]
   exact (pow_le_pow_left₀ (by positivity) (div_le_div_of_nonneg_right (hb y hy) hpw.le) k).trans hk.le
 
-private lemma exists_holomorphic_switch_approximation {A B : Set (Point 2)}
-    {p : Point 2 → ℂ} (hp : DifferentiableOn ℂ p hyperplaneComplement)
+private lemma zY {A B : Set (Point 2)}
+    {p : Point 2 → ℂ} (hp : DifferentiableOn ℂ p qA)
     (hA : ∀ x ∈ A, ‖p x‖ ≤ 1 / 8) (hB : ∀ x ∈ B, ‖p x - 1‖ ≤ 1 / 8)
     {ε : ℝ} (hε : 0 < ε) :
-    ∃ q : Point 2 → ℂ, DifferentiableOn ℂ q hyperplaneComplement ∧
+    ∃ q : Point 2 → ℂ, DifferentiableOn ℂ q qA ∧
       (∀ x ∈ A, ‖q x‖ ≤ ε) ∧ ∀ x ∈ B, ‖q x - 1‖ ≤ ε := by
   obtain ⟨k, hk⟩ := exists_pow_lt_of_lt_one hε (by norm_num : (1 / 2 : ℝ) < 1)
   have hbound : (1 / 8 : ℝ) * (1 / 2) ^ k ≤ ε :=
     (mul_le_of_le_one_left (by positivity) (by norm_num)).trans hk.le
-  have hd : Differentiable ℂ (polynomialSwitch : ℂ → ℂ) := by
-    unfold polynomialSwitch
+  have hd : Differentiable ℂ (qi               : ℂ → ℂ) := by
+    unfold qi
     fun_prop
-  refine ⟨fun x => (polynomialSwitch^[k]) (p x), (hd.iterate k).comp_differentiableOn hp, ?_, ?_⟩
+  refine ⟨fun x => (qi^[k]) (p x), (hd.iterate k).comp_differentiableOn hp, ?_, ?_⟩
   · exact fun x hx => (norm_polynomialSwitch_iterate_le k le_rfl (hA x hx)).trans hbound
   · intro x hx
     rw [polynomialSwitch_iterate_sub_one, norm_neg]
@@ -3741,20 +3741,20 @@ private lemma exists_holomorphic_switch_approximation {A B : Set (Point 2)}
 
 private lemma relativeHolomorphicHull_union_of_switch {A B : Set (Point 2)}
     (hA : IsCompact A) (hB : IsCompact B) (hAne : A.Nonempty) (hBne : B.Nonempty)
-    (hAM : A ⊆ hyperplaneComplement) (hBM : B ⊆ hyperplaneComplement)
-    {p : Point 2 → ℂ} (hp : DifferentiableOn ℂ p hyperplaneComplement)
+    (hAM : A ⊆ qA) (hBM : B ⊆ qA)
+    {p : Point 2 → ℂ} (hp : DifferentiableOn ℂ p qA)
     (hpA : ∀ x ∈ A, ‖p x‖ ≤ 1 / 8) (hpB : ∀ x ∈ B, ‖p x - 1‖ ≤ 1 / 8) :
-    relativeHolomorphicHull hyperplaneComplement (A ∪ B) =
-      relativeHolomorphicHull hyperplaneComplement A ∪ relativeHolomorphicHull hyperplaneComplement B := by
+    qD qA (A ∪ B) =
+      qD                      qA                   A ∪ qD                      qA                   B := by
   refine Subset.antisymm ?_ (union_subset (relativeHolomorphicHull_mono subset_union_left)
     (relativeHolomorphicHull_mono subset_union_right))
   intro w hw
   by_contra hn
-  obtain ⟨hnA, hnB⟩ : w ∉ relativeHolomorphicHull hyperplaneComplement A ∧
-      w ∉ relativeHolomorphicHull hyperplaneComplement B := by simpa using hn
-  obtain ⟨a, had, ha, haA⟩ := exists_normalized_holomorphic_on hAne hw.1 hnA
+  obtain ⟨hnA, hnB⟩ : w ∉ qD qA A ∧
+      w ∉ qD                      qA                   B := by simpa using hn
+  obtain ⟨a, had, ha, haA⟩ := zE hAne hw.1 hnA
     (by norm_num : (0 : ℝ) < 1 / 4)
-  obtain ⟨b, hbd, hb, hbB⟩ := exists_normalized_holomorphic_on hBne hw.1 hnB
+  obtain ⟨b, hbd, hb, hbB⟩ := zE hBne hw.1 hnB
     (by norm_num : (0 : ℝ) < 1 / 4)
   obtain ⟨M, hM⟩ := (hA.union hB).exists_bound_of_continuousOn
     (((hbd.sub had).mono (union_subset hAM hBM)).continuousOn)
@@ -3762,7 +3762,7 @@ private lemma relativeHolomorphicHull_union_of_switch {A B : Set (Point 2)}
   have hL : 0 < L := zero_lt_one.trans_le (le_max_right _ _)
   have hLbound (x : Point 2) (hx : x ∈ A ∪ B) : ‖b x - a x‖ ≤ L :=
     (hM x hx).trans (le_max_left _ _)
-  obtain ⟨q, hqd, hqA, hqB⟩ := exists_holomorphic_switch_approximation hp hpA hpB
+  obtain ⟨q, hqd, hqA, hqB⟩ := zY hp hpA hpB
     (div_pos (by norm_num : (0 : ℝ) < 1 / 4) hL)
   have hmul {u v : ℂ} (hu : ‖u‖ ≤ (1 / 4) / L) (hv : ‖v‖ ≤ L) : ‖u * v‖ ≤ 1 / 4 := by
     rw [norm_mul]
@@ -3780,12 +3780,12 @@ private lemma relativeHolomorphicHull_union_of_switch {A B : Set (Point 2)}
 
 private theorem relativeHolomorphicHull_union_of_separated_second_coordinate
     {A B : Set (Point 2)} (hA : IsCompact A) (hB : IsCompact B) (hAne : A.Nonempty) (hBne : B.Nonempty)
-    (hAM : A ⊆ hyperplaneComplement) (hBM : B ⊆ hyperplaneComplement)
+    (hAM : A ⊆ qA) (hBM : B ⊆ qA)
     {a b : ℂ} (hab : a ≠ b)
     (ha : ∀ x ∈ A, ‖x 1 - a‖ ≤ ‖b - a‖ / 8)
     (hb : ∀ x ∈ B, ‖x 1 - b‖ ≤ ‖b - a‖ / 8) :
-    relativeHolomorphicHull hyperplaneComplement (A ∪ B) =
-      relativeHolomorphicHull hyperplaneComplement A ∪ relativeHolomorphicHull hyperplaneComplement B := by
+    qD qA (A ∪ B) =
+      qD                      qA                   A ∪ qD                      qA                   B := by
   let p (x : Point 2) : ℂ := (x 1 - a) / (b - a)
   have hcoord : Differentiable ℂ (fun x : Point 2 => x 1) := differentiable_apply _
   have hp : Differentiable ℂ p := by
@@ -3806,41 +3806,41 @@ private theorem relativeHolomorphicHull_union_of_separated_second_coordinate
     rw [heq, norm_div, div_le_iff₀ hn]
     simpa [div_eq_mul_inv, mul_comm] using hb x hx
 
-private def secondCoordinateTranslation (a : ℂ) : ComplementAutomorphism where
-  toFun x := pointPair (x 0) (x 1 + a)
-  invFun x := pointPair (x 0) (x 1 - a)
+private def qJ (a : ℂ) : qC where
+  toFun x := qM (x 0) (x 1 + a)
+  invFun x := qM (x 0) (x 1 - a)
   map_mem := fun _ hx => hx
   inv_mem := fun _ hx => hx
-  diff := (differentiable_pointPair (differentiable_apply 0)
+  diff := (qb (differentiable_apply 0)
     ((differentiable_apply 1).add_const a)).differentiableOn
-  inv_diff := (differentiable_pointPair (differentiable_apply 0)
+  inv_diff := (qb (differentiable_apply 0)
     ((differentiable_apply 1).sub_const a)).differentiableOn
   left_inv := fun x _ => by
-    simp only [pointPair_zero, pointPair_one, add_sub_cancel_right, pointPair_eta]
+    simp only [qP, qS, add_sub_cancel_right, qY]
   right_inv := fun x _ => by
-    simp only [pointPair_zero, pointPair_one, sub_add_cancel, pointPair_eta]
+    simp only [qP, qS, sub_add_cancel, qY]
 
 private lemma exists_translate_with_relativeHolomorphicHull_union
     {A B : Set (Point 2)} (hA : IsCompact A) (hB : IsCompact B)
     (hAne : A.Nonempty) (hBne : B.Nonempty)
-    (hAM : A ⊆ hyperplaneComplement) (hBM : B ⊆ hyperplaneComplement) :
-    ∃ a : ℂ, let T := (secondCoordinateTranslation a).invFun '' B
-      IsCompact T ∧ T ⊆ hyperplaneComplement ∧
-      relativeHolomorphicHull hyperplaneComplement (A ∪ T) =
-        relativeHolomorphicHull hyperplaneComplement A ∪
-        (secondCoordinateTranslation a).invFun '' relativeHolomorphicHull hyperplaneComplement B ∧
-      (∀ w ∈ polynomialHull B, (secondCoordinateTranslation a).invFun w ∈ polynomialHull T) ∧
+    (hAM : A ⊆ qA) (hBM : B ⊆ qA) :
+    ∃ a : ℂ, let T := (qJ a).invFun '' B
+      IsCompact T ∧ T ⊆ qA ∧
+      qD qA (A ∪ T) =
+        qD qA A ∪
+        (qJ a).invFun '' qD qA B ∧
+      (∀ w ∈ qO B, (qJ a).invFun w ∈ qO T) ∧
       Disjoint A T := by
   obtain ⟨R, hR⟩ := (hA.union hB).exists_bound_of_continuousOn (continuous_apply 1).continuousOn
   let d : ℝ := 8 * max R 1
   have hd : 0 < d := mul_pos (by norm_num) (lt_of_lt_of_le zero_lt_one (le_max_right _ _))
   let a : ℂ := -(d : ℂ)
-  let e := secondCoordinateTranslation a
+  let e := qJ a
   have he : Differentiable ℂ e.invFun :=
-    differentiable_pointPair (differentiable_apply 0) ((differentiable_apply 1).sub_const a)
+    qb (differentiable_apply 0) ((differentiable_apply 1).sub_const a)
   let T := e.invFun '' B
   have hT : IsCompact T := hB.image he.continuous
-  have hTM : T ⊆ hyperplaneComplement := by rintro _ ⟨x, hx, rfl⟩; exact e.inv_mem (hBM hx)
+  have hTM : T ⊆ qA                   := by rintro _ ⟨x, hx, rfl⟩; exact e.inv_mem (hBM hx)
   have hd' : (d : ℂ) ≠ 0 := by exact_mod_cast hd.ne'
   have hAn (x : Point 2) (hx : x ∈ A) : ‖x 1 - 0‖ ≤ ‖(d : ℂ) - 0‖ / 8 := by
     have h := hR x (Or.inl hx)
@@ -3855,7 +3855,7 @@ private lemma exists_translate_with_relativeHolomorphicHull_union
       Real.norm_of_nonneg hd.le]
     dsimp [d]
     linarith [le_max_left R 1]
-  refine ⟨a, hT, hTM, ?_, fun w hw => image_polynomialHull_subset he hB (mem_image_of_mem _ hw), ?_⟩
+  refine ⟨a, hT, hTM, ?_, fun w hw => zj he hB (mem_image_of_mem _ hw), ?_⟩
   · rw [← e.relativeHolomorphicHull_image hBM]
     exact relativeHolomorphicHull_union_of_separated_second_coordinate
       hA hT hAne (hBne.image _) hAM hTM (Ne.symm hd') hAn hTn
@@ -3869,30 +3869,30 @@ private lemma exists_translate_with_relativeHolomorphicHull_union
 
 private theorem exists_disjoint_translates_with_relativeHolomorphicHull_union
     {A B : Set (Point 2)} (hA : IsCompact A) (hB : IsCompact B)
-    (hAne : A.Nonempty) (hBne : B.Nonempty) (hAM : A ⊆ hyperplaneComplement)
-    (hBM : B ⊆ hyperplaneComplement)
-    (hAc : relativeHolomorphicHull hyperplaneComplement A = A)
-    (hBc : relativeHolomorphicHull hyperplaneComplement B = B) (m : ℕ) :
-    ∃ a : Fin m → ℂ, let T (i : Fin m) := (secondCoordinateTranslation (a i)).invFun '' B
+    (hAne : A.Nonempty) (hBne : B.Nonempty) (hAM : A ⊆ qA)
+    (hBM : B ⊆ qA)
+    (hAc : qD qA A = A)
+    (hBc : qD qA B = B) (m : ℕ) :
+    ∃ a : Fin m → ℂ, let T (i : Fin m) := (qJ (a i)).invFun '' B
       (∀ i, Disjoint A (T i)) ∧ Pairwise (fun i j => Disjoint (T i) (T j)) ∧
-      relativeHolomorphicHull hyperplaneComplement (A ∪ ⋃ i, T i) = A ∪ ⋃ i, T i := by
+      qD                      qA                   (A ∪ ⋃ i, T i) = A ∪ ⋃ i, T i := by
   induction m with
   | zero =>
     refine ⟨Fin.elim0, fun i => i.elim0, fun i => i.elim0, ?_⟩
     simpa using hAc
   | succ m ih =>
     obtain ⟨a, hAT, hpair, hHull⟩ := ih
-    let T (i : Fin m) := (secondCoordinateTranslation (a i)).invFun '' B
+    let T (i : Fin m) := (qJ (a i)).invFun '' B
     let A' := A ∪ ⋃ i, T i
     have hTc (i : Fin m) : IsCompact (T i) :=
-      hB.image_of_continuousOn ((secondCoordinateTranslation (a i)).inv_diff.continuousOn.mono hBM)
-    have hTM (i : Fin m) : T i ⊆ hyperplaneComplement := by
+      hB.image_of_continuousOn ((qJ (a i)).inv_diff.continuousOn.mono hBM)
+    have hTM (i : Fin m) : T i ⊆ qA                   := by
       rintro _ ⟨x, hx, rfl⟩
-      exact (secondCoordinateTranslation _).inv_mem (hBM hx)
+      exact (qJ _).inv_mem (hBM hx)
     obtain ⟨b, _, _, hnew, _, hdisj⟩ := exists_translate_with_relativeHolomorphicHull_union
       (hA.union (isCompact_iUnion hTc)) hB (hAne.mono subset_union_left) hBne
       (union_subset hAM (iUnion_subset hTM)) hBM
-    let D := (secondCoordinateTranslation b).invFun '' B
+    let D := (qJ b).invFun '' B
     have hAD : Disjoint A D := hdisj.mono_left subset_union_left
     have hTD (i : Fin m) : Disjoint (T i) D :=
       hdisj.mono_left ((subset_iUnion T i).trans subset_union_right)
@@ -3912,7 +3912,7 @@ private theorem exists_disjoint_translates_with_relativeHolomorphicHull_union
         cases j using Fin.cases with
         | zero => simpa only [a', Fin.cons_zero, Fin.cons_succ] using hTD i
         | succ j => simpa only [a', Fin.cons_succ] using hpair (ne_of_apply_ne Fin.succ hij)
-    · have he : (⋃ i : Fin (m + 1), (secondCoordinateTranslation (a' i)).invFun '' B)
+    · have he : (⋃ i : Fin (m + 1), (qJ (a' i)).invFun '' B)
           = D ∪ ⋃ i, T i := by
         ext x
         constructor
@@ -3925,38 +3925,38 @@ private theorem exists_disjoint_translates_with_relativeHolomorphicHull_union
           · exact mem_iUnion.mpr ⟨0, by simpa only [a', Fin.cons_zero] using hx⟩
           · obtain ⟨i, hi⟩ := mem_iUnion.mp hx
             exact mem_iUnion.mpr ⟨i.succ, by simpa only [a', Fin.cons_succ] using hi⟩
-      change relativeHolomorphicHull hyperplaneComplement
-        (A ∪ ⋃ i : Fin (m + 1), (secondCoordinateTranslation (a' i)).invFun '' B) = _
+      change qD qA
+        (A ∪ ⋃ i : Fin (m + 1), (qJ (a' i)).invFun '' B) = _
       rw [he, ← union_assoc, union_right_comm A D]
-      change relativeHolomorphicHull hyperplaneComplement (A' ∪ D) = A' ∪ D
-      exact hnew.trans (by rw [show relativeHolomorphicHull hyperplaneComplement A' = A' from hHull, hBc])
+      change qD qA (A' ∪ D) = A' ∪ D
+      exact hnew.trans (by rw [show qD qA A' = A' from hHull, hBc])
 
 private lemma subset_relativeHolomorphicHull {K : Set (Point 2)}
-    (hK : K ⊆ hyperplaneComplement) : K ⊆ relativeHolomorphicHull hyperplaneComplement K :=
+    (hK : K ⊆ qA) : K ⊆ qD qA K :=
   fun x hx => ⟨hK hx, fun _ _ _ hb => hb x hx⟩
 
 private lemma relativeHolomorphicHull_union_finset {K : Set (Point 2)}
-    (hK : IsCompact K) (hKne : K.Nonempty) (hKM : K ⊆ hyperplaneComplement)
-    (hHull : relativeHolomorphicHull hyperplaneComplement K = K)
+    (hK : IsCompact K) (hKne : K.Nonempty) (hKM : K ⊆ qA)
+    (hHull : qD qA K = K)
     (S : Finset (Point 2))
-    (hSM : ∀ c ∈ S, c ∈ hyperplaneComplement) (_hS : ∀ c ∈ S, c ∉ K) :
-    relativeHolomorphicHull hyperplaneComplement (K ∪ (S : Set (Point 2))) =
+    (hSM : ∀ c ∈ S, c ∈ qA) (_hS : ∀ c ∈ S, c ∉ K) :
+    qD qA (K ∪ (S : Set (Point 2))) =
       K ∪ (S : Set (Point 2)) := by
   apply Subset.antisymm _ (subset_relativeHolomorphicHull (union_subset hKM hSM))
   intro w hw
   by_contra h
-  have hk : w ∉ relativeHolomorphicHull hyperplaneComplement K := by
+  have hk : w ∉ qD                      qA                   K := by
     rw [hHull]
     exact fun hwK => h (Or.inl hwK)
   obtain ⟨q, hqw, hqS⟩ := exists_interpolating_polynomial S w
   obtain ⟨B, hB⟩ := hK.exists_bound_of_continuousOn
-    (differentiable_polynomialEval q).continuous.continuousOn
+    (qN q).continuous.continuousOn
   let L := max B 1
   have hL : 0 < L := one_pos.trans_le (le_max_right _ _)
-  obtain ⟨p, hpd, hpw, hpK⟩ := exists_normalized_holomorphic_on hKne hw.1 hk
+  obtain ⟨p, hpd, hpw, hpK⟩ := zE hKne hw.1 hk
     (div_pos (by norm_num : (0 : ℝ) < 1 / 2) hL)
   have hb := hw.2 (fun x => p x * MvPolynomial.eval x q)
-    (hpd.mul (differentiable_polynomialEval q).differentiableOn) (1 / 2) (fun x hx => by
+    (hpd.mul (qN                            q).differentiableOn) (1 / 2) (fun x hx => by
       rcases hx with hx | hx
       · rw [norm_mul]
         exact (mul_le_mul (hpK x hx) ((hB x hx).trans (le_max_left _ _)) (norm_nonneg _)
@@ -3965,19 +3965,19 @@ private lemma relativeHolomorphicHull_union_finset {K : Set (Point 2)}
         norm_num)
   norm_num [hpw, hqw] at hb
 
-private structure ComplementFlow (V : Point 2 → Point 2) where
-  atTime : ℂ → ComplementAutomorphism
-  zero_apply : EqOn (atTime 0).toFun id hyperplaneComplement
+private structure qI (V : Point 2 → Point 2) where
+  atTime : ℂ → qC
+  zero_apply : EqOn (atTime 0).toFun id qA
   add_apply (s t : ℂ) :
-    EqOn (atTime (s + t)).toFun ((atTime s).toFun ∘ (atTime t).toFun) hyperplaneComplement
+    EqOn (atTime (s + t)).toFun ((atTime s).toFun ∘ (atTime t).toFun) qA
   differentiable : DifferentiableOn ℂ (fun q : ℂ × Point 2 => (atTime q.1).toFun q.2)
-    (univ ×ˢ hyperplaneComplement)
-  hasDerivAt (t : ℂ) {x : Point 2} (hx : x ∈ hyperplaneComplement) :
+    (univ ×ˢ qA)
+  hasDerivAt (t : ℂ) {x : Point 2} (hx : x ∈ qA) :
     HasDerivAt (fun s => (atTime s).toFun x) (V ((atTime t).toFun x)) t
 
-private lemma differentiableOn_pointPair {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+private lemma qX {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
     {U : Set E} {f g : E → ℂ} (hf : DifferentiableOn ℂ f U) (hg : DifferentiableOn ℂ g U) :
-    DifferentiableOn ℂ (fun x => pointPair (f x) (g x)) U := by
+    DifferentiableOn ℂ (fun x => qM        (f x) (g x)) U := by
   apply differentiableOn_pi.mpr
   intro i
   fin_cases i
@@ -3986,7 +3986,7 @@ private lemma differentiableOn_pointPair {E : Type*} [NormedAddCommGroup E] [Nor
 
 private lemma hasDerivAt_pointPair {f g : ℂ → ℂ} {a b t : ℂ}
     (hf : HasDerivAt f a t) (hg : HasDerivAt g b t) :
-    HasDerivAt (fun s => pointPair (f s) (g s)) (pointPair a b) t := by
+    HasDerivAt (fun s => qM        (f s) (g s)) (qM        a b) t := by
   apply hasDerivAt_pi.mpr
   intro i
   fin_cases i
@@ -4001,62 +4001,62 @@ private lemma exp_mul_neg_cancel (t a : ℂ) :
     Complex.exp (t * a) * Complex.exp (-t * a) = 1 := by
   rw [← exp_mul_add, add_neg_cancel, zero_mul, Complex.exp_zero]
 
-private def multiplicativeHorizontalShear (a : ℂ → ℂ) (t : ℂ) (x : Point 2) : Point 2 :=
-  pointPair (x 0 * Complex.exp (t * a (x 1))) (x 1)
+private def qh (a : ℂ → ℂ) (t : ℂ) (x : Point 2) : Point 2 :=
+  qM (x 0 * Complex.exp (t * a (x 1))) (x 1)
 
-private lemma multiplicativeHorizontalShear_cancel (a : ℂ → ℂ) (t : ℂ) :
-    LeftInverse (multiplicativeHorizontalShear a (-t)) (multiplicativeHorizontalShear a t) := by
+private lemma zi (a : ℂ → ℂ) (t : ℂ) :
+    LeftInverse (qh                            a (-t)) (qh                            a t) := by
   intro x
-  simp only [multiplicativeHorizontalShear, pointPair_zero, pointPair_one, mul_assoc,
-    exp_mul_neg_cancel, mul_one, pointPair_eta]
+  simp only [qh, qP, qS, mul_assoc,
+    exp_mul_neg_cancel, mul_one, qY]
 
-private def multiplicativeHorizontalShearAut (a : ℂ → ℂ) (ha : Differentiable ℂ a)
-    (t : ℂ) : ComplementAutomorphism where
-  toFun := multiplicativeHorizontalShear a t
-  invFun := multiplicativeHorizontalShear a (-t)
+private def zS (a : ℂ → ℂ) (ha : Differentiable ℂ a)
+    (t : ℂ) : qC where
+  toFun := qh a t
+  invFun := qh a (-t)
   map_mem := fun x hx => mul_ne_zero hx (Complex.exp_ne_zero _)
   inv_mem := fun x hx => mul_ne_zero hx (Complex.exp_ne_zero _)
-  diff := (differentiable_pointPair (f := fun x => x 0 * Complex.exp (t * a (x 1)))
+  diff := (qb (f := fun x => x 0 * Complex.exp (t * a (x 1)))
     ((differentiable_apply 0).mul ((ha.comp (differentiable_apply 1)).const_mul t).cexp)
     (differentiable_apply 1)).differentiableOn
-  inv_diff := (differentiable_pointPair (f := fun x => x 0 * Complex.exp (-t * a (x 1)))
+  inv_diff := (qb (f := fun x => x 0 * Complex.exp (-t * a (x 1)))
     ((differentiable_apply 0).mul ((ha.comp (differentiable_apply 1)).const_mul (-t)).cexp)
     (differentiable_apply 1)).differentiableOn
-  left_inv := fun x _ => multiplicativeHorizontalShear_cancel a t x
+  left_inv := fun x _ => zi a t x
   right_inv := fun x _ => by
-    simpa only [neg_neg] using multiplicativeHorizontalShear_cancel a (-t) x
+    simpa only [neg_neg] using zi a (-t) x
 
 private def multiplicativeHorizontalShearFlow (a : ℂ → ℂ) (ha : Differentiable ℂ a) :
-    ComplementFlow (fun x => pointPair (x 0 * a (x 1)) 0) where
-  atTime := multiplicativeHorizontalShearAut a ha
+    qI (fun x => qM (x 0 * a (x 1)) 0) where
+  atTime := zS a ha
   zero_apply := fun x _ => by
-    simp [multiplicativeHorizontalShearAut, multiplicativeHorizontalShear, pointPair_eta]
+    simp [zS, qh, qY]
   add_apply := fun s t x _ => by
-    simp only [multiplicativeHorizontalShearAut, multiplicativeHorizontalShear,
-      Function.comp_apply, pointPair_one, pointPair_zero, exp_mul_add, mul_comm, mul_left_comm]
+    simp only [zS, qh,
+      Function.comp_apply, qS, qP, exp_mul_add, mul_comm, mul_left_comm]
   differentiable := by
-    change DifferentiableOn ℂ (fun q : ℂ × Point 2 => pointPair
+    change DifferentiableOn ℂ (fun q : ℂ × Point 2 => qM
       (q.2 0 * Complex.exp (q.1 * a (q.2 1))) (q.2 1)) _
     have h (i : Fin 2) : Differentiable ℂ (fun q : ℂ × Point 2 => q.2 i) :=
       (differentiable_apply (𝕜 := ℂ) (F' := fun _ : Fin 2 => ℂ) i).comp differentiable_snd
-    exact differentiableOn_pointPair
+    exact qX
       ((h 0).mul (differentiable_fst.mul (ha.comp (h 1))).cexp).differentiableOn
       (h 1).differentiableOn
   hasDerivAt := fun t {x} _ => by
-    change HasDerivAt (fun s => pointPair (x 0 * Complex.exp (s * a (x 1))) (x 1))
-      (pointPair ((x 0 * Complex.exp (t * a (x 1))) * a (x 1)) 0) t
+    change HasDerivAt (fun s => qM (x 0 * Complex.exp (s * a (x 1))) (x 1))
+      (qM ((x 0 * Complex.exp (t * a (x 1))) * a (x 1)) 0) t
     apply hasDerivAt_pointPair _ (hasDerivAt_const t (x 1))
     simpa [mul_assoc] using (((hasDerivAt_id t).mul_const (a (x 1))).cexp.const_mul (x 0))
 
-private def additiveVerticalShear (a : ℂ → ℂ) (t : ℂ) (x : Point 2) : Point 2 :=
-  pointPair (x 0) (x 1 + t * a (x 0))
+private def zN (a : ℂ → ℂ) (t : ℂ) (x : Point 2) : Point 2 :=
+  qM (x 0) (x 1 + t * a (x 0))
 
-private def multiplicativeVerticalShear (a : ℂ → ℂ) (t : ℂ) (x : Point 2) : Point 2 :=
-  pointPair (x 0) (x 1 * Complex.exp (t * a (x 0)))
+private def qn (a : ℂ → ℂ) (t : ℂ) (x : Point 2) : Point 2 :=
+  qM (x 0) (x 1 * Complex.exp (t * a (x 0)))
 
-private lemma differentiableOn_punctured_firstCoord {a : ℂ → ℂ}
+private lemma qW {a : ℂ → ℂ}
     (ha : DifferentiableOn ℂ a ({0}ᶜ : Set ℂ)) :
-    DifferentiableOn ℂ (fun x : Point 2 => a (x 0)) hyperplaneComplement :=
+    DifferentiableOn ℂ (fun x : Point 2 => a (x 0)) qA :=
   ha.comp (differentiable_apply 0).differentiableOn (fun _ hx => hx)
 
 namespace CircularWitness
@@ -4072,7 +4072,7 @@ def pole (j : Bool) : ℂ := (2 * sign j : ℝ)
 def region (j : Bool) : Set ℂ := ball (center j) 3
 def cut (j : Bool) : Set ℂ := ball (pole j) (1 / 32)
 def base (j : Bool) : Set ℂ := sphere (center j) 3 \ cut j
-def projection : Set ℂ := base false ∪ base true
+def qV : Set ℂ := base false ∪ base true
 
 @[simp] lemma center_norm (j : Bool) : ‖center j‖ = 1 := by simp [center, Complex.norm_real]
 @[simp] lemma pole_norm (j : Bool) : ‖pole j‖ = 2 := by cases j <;> norm_num [pole, sign]
@@ -4221,7 +4221,7 @@ lemma interval_mid (j : Bool) : ((-sign j / 6 : ℝ) : ℂ) ∈ interval j := by
   refine ⟨Complex.ofReal_re _, mem_closedBall_zero_iff.mpr ?_⟩
   cases j <;> norm_num [sign, Complex.norm_real]
 
-lemma notMem_projection {z : ℂ} (h : ∀ j, z ∉ base j) : z ∉ projection :=
+lemma zv {z : ℂ} (h : ∀ j, z ∉ base j) : z ∉ qV :=
   fun hz => hz.elim (h false) (h true)
 
 lemma norm_center_lower (j : Bool) {z : ℂ} {t : ℝ} (ht : 1 ≤ t) :
@@ -4233,15 +4233,15 @@ lemma norm_center_lower (j : Bool) {z : ℂ} {t : ℝ} (ht : 1 ≤ t) :
     norm_smul_of_nonneg (sub_nonneg.mpr ht), center_norm, mul_one] at h
   linarith
 
-lemma zero_component_of_closed {z : ℂ} (hz : z ∉ projection)
-    (hz' : ∀ j, ‖z - center j‖ ≤ 3) : (0 : ℂ) ∈ connectedComponentIn projectionᶜ z := by
+lemma zero_component_of_closed {z : ℂ} (hz : z ∉ qV)
+    (hz' : ∀ j, ‖z - center j‖ ≤ 3) : (0 : ℂ) ∈ connectedComponentIn qV        ᶜ z := by
   let F (t : ℝ) : ℂ := t • z
   have hF : Continuous F := by dsimp [F]; fun_prop
-  have hmap : MapsTo F (Icc 0 1) projectionᶜ := by
+  have hmap : MapsTo F (Icc 0 1) qV        ᶜ := by
     intro t ht
     rcases eq_or_lt_of_le ht.2 with rfl | ht₁
     · simpa [F] using hz
-    · apply notMem_projection
+    · apply zv
       intro j hj
       have h := norm_add_le (t • (z - center j)) ((1 - t) • (-center j))
       have he : t • (z - center j) + (1 - t) • (-center j) = F t - center j := by
@@ -4256,22 +4256,22 @@ lemma zero_component_of_closed {z : ℂ} (hz : z ∉ projection)
   have hy : (0 : ℂ) ∈ F '' Icc 0 1 := ⟨0, by norm_num, by simp [F]⟩
   exact (isPreconnected_Icc.image F hF.continuousOn).subset_connectedComponentIn hx hmap.image_subset hy
 
-lemma unbounded_component_of_outside {z : ℂ} (hz : z ∉ projection)
-    (hz' : ∀ j, 3 ≤ ‖z - center j‖) : ¬ Bornology.IsBounded (connectedComponentIn projectionᶜ z) := by
+lemma unbounded_component_of_outside {z : ℂ} (hz : z ∉ qV)
+    (hz' : ∀ j, 3 ≤ ‖z - center j‖) : ¬ Bornology.IsBounded (connectedComponentIn qV        ᶜ z) := by
   let F (t : ℝ) : ℂ := t • z
   have hF : Continuous F := by dsimp [F]; fun_prop
-  have hmap : MapsTo F (Ici 1) projectionᶜ := by
+  have hmap : MapsTo F (Ici 1) qV        ᶜ := by
     intro t ht
     rcases eq_or_lt_of_le (show 1 ≤ t from ht) with rfl | ht₁
     · simpa [F] using hz
-    · apply notMem_projection
+    · apply zv
       intro j hj
       have hh := mul_le_mul_of_nonneg_left (hz' j) (by linarith : 0 ≤ t)
       have hb := norm_center_lower j (z := z) ht
       have heq : ‖F t - center j‖ = 3 := mem_sphere_iff_norm.mp hj.1
       change ‖t • z - center j‖ = 3 at heq
       linarith
-  have hsub : F '' Ici 1 ⊆ connectedComponentIn projectionᶜ z :=
+  have hsub : F '' Ici 1 ⊆ connectedComponentIn qVᶜ z :=
     (isPreconnected_Ici.image F hF.continuousOn).subset_connectedComponentIn
       ⟨1, mem_Ici.mpr le_rfl, one_smul _ _⟩ hmap.image_subset
   have hzne : z ≠ 0 := by
@@ -4322,17 +4322,17 @@ lemma cap_connected (r : ℝ) {k : ℝ} (hk : 0 < k) :
       exact ⟨z, h, by simp [F, hzr, hr']⟩
   exact he ▸ hA.isPreconnected.image F hF
 
-lemma zero_mem_projection_compl : (0 : ℂ) ∈ projectionᶜ := by
-  apply notMem_projection
+lemma zero_mem_projection_compl : (0 : ℂ) ∈ qV        ᶜ := by
+  apply zv
   intro j hj
   have h := (base_norm hj).1
   norm_num at h
 
 lemma real_segment_to_zero (j : Bool) {r : ℝ} (hr : 0 ≤ r) (hr' : r < 4) :
-    (0 : ℂ) ∈ connectedComponentIn projectionᶜ ((r * sign j : ℝ) : ℂ) := by
+    (0 : ℂ) ∈ connectedComponentIn qV        ᶜ ((r * sign j : ℝ) : ℂ) := by
   let F (t : ℝ) : ℂ := (t * sign j : ℝ)
   have hF : Continuous F := by dsimp [F]; fun_prop
-  have hF' : MapsTo F (Icc 0 r) projectionᶜ := by
+  have hF' : MapsTo F (Icc 0 r) qV        ᶜ := by
     intro t ht
     have hnorm (a : ℝ) : ‖((a * sign j : ℝ) : ℂ)‖ = |a| := by
       rw [Complex.norm_real, Real.norm_eq_abs, abs_mul, sign_abs, mul_one]
@@ -4358,12 +4358,12 @@ lemma real_segment_to_zero (j : Bool) {r : ℝ} (hr : 0 ≤ r) (hr' : r < 4) :
         have htlt : t < 4 := ht.2.trans_lt hr'
         rw [abs_eq (by norm_num : (0 : ℝ) ≤ 3)] at hn
         rcases hn with h | h <;> linarith [ht.1]
-    exact notMem_projection hn
+    exact zv hn
   exact (isPreconnected_Icc.image F hF.continuousOn).subset_connectedComponentIn
     ⟨r, ⟨hr, le_rfl⟩, rfl⟩ hF'.image_subset ⟨0, ⟨le_rfl, hr⟩, by simp [F]⟩
 
 lemma zero_component_of_lens (j : Bool) {z : ℂ} (hout : 3 < ‖z - center j‖)
-    (hin : ‖z - center (!j)‖ < 3) : (0 : ℂ) ∈ connectedComponentIn projectionᶜ z := by
+    (hin : ‖z - center (!j)‖ < 3) : (0 : ℂ) ∈ connectedComponentIn qV        ᶜ z := by
   let A (w : ℂ) := (sign j : ℂ) * w + center j
   let w := (sign j : ℂ) * (z - center j)
   have hs : (sign j : ℂ) ^ 2 = 1 := by exact_mod_cast sign_sq j
@@ -4388,7 +4388,7 @@ lemma zero_component_of_lens (j : Bool) {z : ℂ} (hout : 3 < ‖z - center j‖
     have h := (sq_lt_sq₀ (norm_nonneg _) (by norm_num : (0 : ℝ) ≤ 3)).mpr hw
     rw [norm_sub_two_sq] at h
     exact ⟨by dsimp [k, r]; linarith, hsph⟩
-  have hCmap (u : ℂ) (hu : u ∈ C) : A u ∈ projectionᶜ := by
+  have hCmap (u : ℂ) (hu : u ∈ C) : A u ∈ qV        ᶜ := by
     have hnorm := mem_sphere_zero_iff_norm.mp hu.2
     have h1 : 3 < ‖A u - center j‖ := by rwa [hAj, hnorm]
     have h2 : ‖A u - center (!j)‖ < 3 := by
@@ -4396,7 +4396,7 @@ lemma zero_component_of_lens (j : Bool) {z : ℂ} (hout : 3 < ‖z - center j‖
       have h : k < u.re := hu.1
       dsimp [k] at h
       linarith
-    apply notMem_projection
+    apply zv
     intro l hl
     have heq := mem_sphere_iff_norm.mp hl.1
     cases j <;> cases l <;> first | exact h1.ne' heq | exact h2.ne heq
@@ -4404,9 +4404,9 @@ lemma zero_component_of_lens (j : Bool) {z : ℂ} (hout : 3 < ‖z - center j‖
     refine ⟨?_, mem_sphere_zero_iff_norm.mpr (by simp [Complex.norm_real, abs_of_pos (by linarith : 0 < r)])⟩
     exact (hwC.1 : k < w.re).trans_le (re_le_norm _)
   have hc : Continuous A := by dsimp [A]; fun_prop
-  have ha : A (r : ℂ) ∈ connectedComponentIn projectionᶜ z :=
+  have ha : A (r : ℂ) ∈ connectedComponentIn qVᶜ z :=
     ((cap_connected r hk).image A hc.continuousOn).subset_connectedComponentIn ⟨w, hwC, hAz⟩
-      (show A '' C ⊆ projectionᶜ from MapsTo.image_subset hCmap) ⟨r, hrC, rfl⟩
+      (show A '' C ⊆ qVᶜ from MapsTo.image_subset hCmap) ⟨r, hrC, rfl⟩
   have hr5 : r < 5 := by
     have h := norm_add_le (w - 2) (2 : ℂ)
     rw [sub_add_cancel, Complex.norm_ofNat] at h
@@ -4419,9 +4419,9 @@ lemma zero_component_of_lens (j : Bool) {z : ℂ} (hout : 3 < ‖z - center j‖
   rw [connectedComponentIn_eq ha, he]
   exact real_segment_to_zero j (by linarith) (by linarith)
 
-lemma projection_component {z : ℂ} (hz : z ∉ projection) :
-    ¬ Bornology.IsBounded (connectedComponentIn projectionᶜ z) ∨
-      (0 : ℂ) ∈ connectedComponentIn projectionᶜ z := by
+lemma projection_component {z : ℂ} (hz : z ∉ qV) :
+    ¬ Bornology.IsBounded (connectedComponentIn qVᶜ z) ∨
+      (0 : ℂ) ∈ connectedComponentIn qV        ᶜ z := by
   by_cases hclose : ∀ j, ‖z - center j‖ ≤ 3
   · exact Or.inr (zero_component_of_closed hz hclose)
   by_cases hout : ∀ j, 3 ≤ ‖z - center j‖
@@ -4434,22 +4434,22 @@ lemma projection_component {z : ℂ} (hz : z ∉ projection) :
 
 end CircularWitness
 
-open CircularWitness (base region cut projection crossing offset scale)
+open CircularWitness (base region cut qV crossing offset scale)
 
-private def fullCutBase := base
+private def qf := base
 
-private def fullCutGraph (j : Bool) (t z : ℂ) : Point 2 :=
-  pointPair z (offset j z + scale j z * t)
+private def qj (j : Bool) (t z : ℂ) : Point 2 :=
+  qM z (offset j z + scale j z * t)
 
-private def fullCutParameter : Set ℂ := closedBall 0 1
+private def zo : Set ℂ := closedBall 0 1
 
-private def fullCutPiece (j : Bool) (P : Set ℂ) : Set (Point 2) :=
-  (fun q : ℂ × ℂ => fullCutGraph j q.2 q.1) '' (P ×ˢ fullCutParameter)
+private def qa (j : Bool) (P : Set ℂ) : Set (Point 2) :=
+  (fun q : ℂ × ℂ => qj j q.2 q.1) '' (P ×ˢ zo)
 
 private lemma fullCutPiece_compact (j : Bool) {P : Set ℂ} (hP : IsCompact P) :
-    IsCompact (fullCutPiece j P) := by
+    IsCompact (qa           j P) := by
   apply (hP.prod (isCompact_closedBall _ _)).image
-  cases j <;> simp only [fullCutGraph, offset, scale, Bool.false_eq_true, if_false, if_true]
+  cases j <;> simp only [qj, offset, scale, Bool.false_eq_true, if_false, if_true]
   all_goals
     apply continuous_pi
     intro i
@@ -4459,7 +4459,7 @@ private lemma fullCutPiece_compact (j : Bool) {P : Set ℂ} (hP : IsCompact P) :
       fun_prop
 
 private lemma differentiable_fullCutGraph (j : Bool) (t : ℂ) :
-    Differentiable ℂ (fullCutGraph j t) := by
+    Differentiable ℂ (qj           j t) := by
   apply differentiable_pi.mpr
   intro i
   fin_cases i
@@ -4468,8 +4468,8 @@ private lemma differentiable_fullCutGraph (j : Bool) (t : ℂ) :
     cases j <;> simp only [offset, scale, Bool.false_eq_true, if_false, if_true] <;> fun_prop
 
 private lemma fullCutGraph_transfer (j : Bool) {z t : ℂ}
-    (hz : z ∈ cut j) (ht : t ∈ fullCutParameter) :
-    ∃ s ∈ fullCutParameter, fullCutGraph (!j) s z = fullCutGraph j t z := by
+    (hz : z ∈ cut j) (ht : t ∈ zo) :
+    ∃ s ∈ zo              , qj           (!j) s z = qj           j t z := by
   have ht' := mem_closedBall_zero_iff.mp ht
   have hsc := CircularWitness.scale_cut j hz
   have hd : ‖offset j z - offset (!j) z‖ ≤ 1 / 4 := by
@@ -4487,49 +4487,49 @@ private lemma fullCutGraph_transfer (j : Bool) {z t : ℂ}
     have h := norm_add_le (offset j z - offset (!j) z) (scale j z * t)
     rw [norm_mul] at h
     linarith [mul_le_of_le_one_right (norm_nonneg (scale j z)) ht']
-  · simp only [fullCutGraph]
+  · simp only [qj]
     congr 1
     rw [mul_comm (scale (!j) z), hs]
     ring
 
-private lemma fullCutGraph_mem_hull_piece (j : Bool) {t : ℂ} (ht : t ∈ fullCutParameter)
+private lemma fullCutGraph_mem_hull_piece (j : Bool) {t : ℂ} (ht : t ∈ zo)
     {z : ℂ} (hz : z ∈ closure (region j)) :
-    fullCutGraph j t z ∈ polynomialHull (fullCutPiece j (sphere (CircularWitness.center j) 3)) := by
+    qj           j t z ∈ qO             (qa           j (sphere (CircularWitness.center j) 3)) := by
   have hd := differentiable_fullCutGraph j t
-  exact analyticDisc_subset_polynomialHull (U := region j) (K := fullCutPiece j (sphere (CircularWitness.center j) 3)) (g := fullCutGraph j t) isBounded_ball
+  exact analyticDisc_subset_polynomialHull (U := region j) (K := qa j (sphere (CircularWitness.center j) 3)) (g := qj j t) isBounded_ball
     ⟨hd.differentiableOn, hd.continuous.continuousOn⟩
     (fun u hu => ⟨(u, t), ⟨frontier_ball_subset_sphere hu, ht⟩, rfl⟩) hz
 
 private lemma fullCutPiece_in_product (j : Bool) :
-    fullCutPiece j (fullCutBase j) ⊆ hyperplaneComplement := by
+    qa           j (qf          j) ⊆ qA                   := by
   rintro _ ⟨⟨z, t⟩, ⟨hz, _⟩, rfl⟩
   change z ≠ 0
   exact norm_pos_iff.mp (by linarith [(CircularWitness.base_norm hz).1])
 
 private lemma fullCutPiece_nonempty (j : Bool) :
-    (fullCutPiece j (fullCutBase j)).Nonempty :=
-  ⟨fullCutGraph j 0 crossing, ⟨(crossing, 0), ⟨CircularWitness.crossing_mem j,
+    (qa j (qf j)).Nonempty :=
+  ⟨qj j 0 crossing, ⟨(crossing, 0), ⟨CircularWitness.crossing_mem j,
     mem_closedBall_self zero_le_one⟩, rfl⟩⟩
 
 private theorem fullCutWitness_properties :
-    let Y := fullCutPiece false (fullCutBase false) ∪ fullCutPiece true (fullCutBase true)
-    IsCompact Y ∧ Y ⊆ hyperplaneComplement ∧ (0 : Point 2) ∈ polynomialHull Y := by
-  let A (j : Bool) := fullCutPiece j (sphere (CircularWitness.center j) 3)
-  let B (j : Bool) := fullCutPiece j (fullCutBase j)
+    let Y := qa false (qf false) ∪ qa true (qf true)
+    IsCompact Y ∧ Y ⊆ qA                   ∧ (0 : Point 2) ∈ qO             Y := by
+  let A (j : Bool) := qa j (sphere (CircularWitness.center j) 3)
+  let B (j : Bool) := qa j (qf j)
   let Y := B false ∪ B true
   let K := A false ∪ A true
   have hAc (j : Bool) : IsCompact (A j) := fullCutPiece_compact j (isCompact_sphere _ _)
   have hsub (j : Bool) : B j ⊆ A j := image_mono (prod_mono sdiff_subset Subset.rfl)
   have hAK (j : Bool) : A j ⊆ K := by cases j <;> first | exact subset_union_left | exact subset_union_right
   have hBY (j : Bool) : B j ⊆ Y := by cases j <;> first | exact subset_union_left | exact subset_union_right
-  change IsCompact Y ∧ Y ⊆ hyperplaneComplement ∧ (0 : Point 2) ∈ polynomialHull Y
+  change IsCompact Y ∧ Y ⊆ qA ∧ (0 : Point 2) ∈ qO Y
   refine ⟨(fullCutPiece_compact false (CircularWitness.base_compact false)).union
     (fullCutPiece_compact true (CircularWitness.base_compact true)),
     union_subset (fullCutPiece_in_product false) (fullCutPiece_in_product true), ?_⟩
   have hdeleted (j : Bool) (v : Point 2) (hv : v ∈ A j) (hn : v ∉ Y) :
       ∃ (U : Set ℂ) (g : ℂ → Point 2) (z b : ℂ),
         IsOpen U ∧ IsPreconnected U ∧ DiffContOnCl ℂ g U ∧
-        MapsTo g (closure U) (polynomialHull K) ∧ z ∈ U ∧ g z = v ∧
+        MapsTo g (closure U) (qO K) ∧ z ∈ U ∧ g z = v ∧
           b ∈ closure U ∧ g b ∈ Y := by
     obtain ⟨⟨z, t⟩, ⟨hz, ht⟩, rfl⟩ := hv
     have hc : z ∈ cut j := by
@@ -4537,7 +4537,7 @@ private theorem fullCutWitness_properties :
       exact hn (hBY j ⟨(z, t), ⟨⟨hz, h⟩, ht⟩, rfl⟩)
     obtain ⟨s, hs, he⟩ := fullCutGraph_transfer j hc ht
     have hd := differentiable_fullCutGraph (!j) s
-    refine ⟨region (!j), fullCutGraph (!j) s, z, crossing, isOpen_ball,
+    refine ⟨region (!j), qj (!j) s, z, crossing, isOpen_ball,
       (convex_ball _ _).isPreconnected, ⟨hd.differentiableOn, hd.continuous.continuousOn⟩,
       fun u hu => polynomialHull_mono (hAK _) (fullCutGraph_mem_hull_piece _ hs hu),
       CircularWitness.cut_subset_opposite j hc, he, ?_,
@@ -4550,9 +4550,9 @@ private theorem fullCutWitness_properties :
       rintro w ⟨hw | hw, hn⟩
       · exact hdeleted false w hw hn
       · exact hdeleted true w hw hn)]
-  have he : fullCutGraph true 0 0 = 0 := by
+  have he : qj           true 0 0 = 0 := by
     ext i
-    fin_cases i <;> simp [fullCutGraph, offset, pointPair_zero, pointPair_one]
+    fin_cases i <;> simp [qj, offset, qP, qS]
   rw [← he]
   exact polynomialHull_mono (hAK true) (fullCutGraph_mem_hull_piece true
     (mem_closedBall_self zero_le_one) (subset_closure (CircularWitness.zero_mem_region true)))
@@ -4571,7 +4571,7 @@ private lemma overlap_coords {z : ℂ} (h₀ : z ∈ base false) (h₁ : z ∈ b
   · simp [pow_two, Complex.mul_im, hre]
 
 private lemma disjoint_fullCutPieces :
-    Disjoint (fullCutPiece false (fullCutBase false)) (fullCutPiece true (fullCutBase true)) := by
+    Disjoint (qa           false (qf          false)) (qa           true (qf          true)) := by
   refine disjoint_left.mpr ?_
   rintro _ ⟨⟨z, t⟩, ⟨hz, ht⟩, rfl⟩ ⟨⟨w, s⟩, ⟨hw, hs⟩, h⟩
   have hz' : w = z := congrFun h 0
@@ -4589,22 +4589,22 @@ private lemma disjoint_fullCutPieces :
   norm_num at hn
   linarith
 
-private lemma projection_compact : IsCompact projection :=
+private lemma projection_compact : IsCompact qV :=
   (CircularWitness.base_compact false).union (CircularWitness.base_compact true)
 
-private lemma projection_subset : projection ⊆ ({0}ᶜ : Set ℂ) := by
+private lemma projection_subset : qV         ⊆ ({0}ᶜ : Set ℂ) := by
   intro z hz
   change z ≠ 0
   rintro rfl
   exact CircularWitness.zero_mem_projection_compl hz
 
-private lemma projection_pole_component {z : ℂ} (hz : z ∉ projection) :
-    ¬ Bornology.IsBounded (connectedComponentIn projectionᶜ z) ∨
-      ∃ b ∈ connectedComponentIn projectionᶜ z, b ∉ ({0}ᶜ : Set ℂ) :=
+private lemma projection_pole_component {z : ℂ} (hz : z ∉ qV) :
+    ¬ Bornology.IsBounded (connectedComponentIn qVᶜ z) ∨
+      ∃ b ∈ connectedComponentIn qVᶜ z, b ∉ ({0}ᶜ : Set ℂ) :=
   (CircularWitness.projection_component hz).imp id (fun h => ⟨0, h, by simp⟩)
 
-private lemma projection_radial_clearance {z : ℂ} (hz : z ∈ projection) :
-    ∃ r > (0 : ℝ), ∀ t ∈ Ioo (0 : ℝ) r, ∀ w ∈ projection, 2 * t ≤ ‖(1 + t) • z - w‖ := by
+private lemma projection_radial_clearance {z : ℂ} (hz : z ∈ qV) :
+    ∃ r > (0 : ℝ), ∀ t ∈ Ioo (0 : ℝ) r, ∀ w ∈ qV        , 2 * t ≤ ‖(1 + t) • z - w‖ := by
   have hz4 : ‖z‖ ≤ 4 := hz.elim (fun h => (CircularWitness.base_norm h).2)
     (fun h => (CircularWitness.base_norm h).2)
   let r (j : Bool) := if ‖z - CircularWitness.center j‖ < 3 then
@@ -4637,25 +4637,25 @@ private lemma projection_radial_clearance {z : ℂ} (hz : z ∈ projection) :
       linarith
   exact hw.elim (h false) (h true)
 
-private lemma projection_weak_peaks (z : ℂ) (hz : z ∈ projection)
-    (C : Set ℂ) (hC : IsCompact C) (hCP : C ⊆ projection) (hzC : z ∉ C)
+private lemma projection_weak_peaks (z : ℂ) (hz : z ∈ qV)
+    (C : Set ℂ) (hC : IsCompact C) (hCP : C ⊆ qV) (hzC : z ∉ C)
     (δ : ℝ) (hδ : 0 < δ) :
     ∃ f : ℂ → ℂ, DifferentiableOn ℂ f ({0}ᶜ : Set ℂ) ∧ f z = 1 ∧
-      (∀ u ∈ projection, ‖f u‖ ≤ 5) ∧ ∀ u ∈ C, ‖f u‖ ≤ δ := by
+      (∀ u ∈ qV        , ‖f u‖ ≤ 5) ∧ ∀ u ∈ C, ‖f u‖ ≤ δ := by
   obtain ⟨r, hr, hclear⟩ := projection_radial_clearance hz
   obtain ⟨d, hd, hdC⟩ := Metric.isOpen_iff.mp hC.isClosed.isOpen_compl z hzC
   let t := min (r / 2) (min (d / 8) (δ * d / 16))
   have ht : 0 < t := by dsimp [t]; positivity
   have ht_r : t < r := (min_le_left _ _).trans_lt (half_lt_self hr)
   let a : ℂ := (1 + t) • z
-  have hclear' (w : ℂ) (hw : w ∈ projection) : 2 * t ≤ ‖a - w‖ :=
+  have hclear' (w : ℂ) (hw : w ∈ qV) : 2 * t ≤ ‖a - w‖ :=
     hclear t ⟨ht, ht_r⟩ w hw
-  have ha : a ∉ projection := by
+  have ha : a ∉ qV         := by
     intro ha
     have h := hclear' a ha
     simp at h
     linarith
-  have hne (w : ℂ) (hw : w ∈ projection) : a - w ≠ 0 :=
+  have hne (w : ℂ) (hw : w ∈ qV) : a - w ≠ 0 :=
     norm_pos_iff.mp ((by positivity : 0 < 2 * t).trans_le (hclear' w hw))
   have haz : ‖a - z‖ ≤ 4 * t := by
     have hz4 : ‖z‖ ≤ 4 := hz.elim (fun h => (CircularWitness.base_norm h).2)
@@ -4663,7 +4663,7 @@ private lemma projection_weak_peaks (z : ℂ) (hz : z ∈ projection)
     rw [show a - z = t • z by simp [a, add_smul], norm_smul_of_nonneg ht.le]
     linarith [mul_le_mul_of_nonneg_left hz4 ht.le]
   let q (w : ℂ) := (a - z) * (a - w)⁻¹
-  have hqP (w : ℂ) (hw : w ∈ projection) : ‖q w‖ ≤ 2 := by
+  have hqP (w : ℂ) (hw : w ∈ qV        ) : ‖q w‖ ≤ 2 := by
     dsimp [q]
     rw [norm_mul, norm_inv, ← div_eq_mul_inv, div_le_iff₀ (norm_pos_iff.mpr (hne w hw))]
     linarith [hclear' w hw]
@@ -4682,9 +4682,9 @@ private lemma projection_weak_peaks (z : ℂ) (hz : z ∈ projection)
     nlinarith [mul_le_mul_of_nonneg_left (show d / 2 ≤ ‖a - w‖ by linarith) hδ.le]
   let η := min (1 / 4) (δ / 8)
   have hη : 0 < η := by dsimp [η]; positivity
-  obtain ⟨g, hg, hgap⟩ := exists_holomorphic_approx_reciprocal_power
+  obtain ⟨g, hg, hgap⟩ := zU
     projection_compact projection_subset ha (projection_pole_component ha) (a - z) 1 hη
-  have hgap' (w : ℂ) (hw : w ∈ projection) : ‖g w - q w‖ < η := by simpa [q] using hgap w hw
+  have hgap' (w : ℂ) (hw : w ∈ qV        ) : ‖g w - q w‖ < η := by simpa [q] using hgap w hw
   have hqz : q z = 1 := mul_inv_cancel₀ (hne z hz)
   have hgz : (3 / 4 : ℝ) ≤ ‖g z‖ := by
     have h := norm_le_norm_sub_add (1 : ℂ) (g z)
@@ -4718,22 +4718,22 @@ private lemma exists_large_fiber_separator {g : ℂ → ℂ} (hg : Differentiabl
     exact pow_le_one₀ (norm_nonneg _) hu
 
 private lemma fullCutProjection_eq_image :
-    projection = (fun w : Point 2 => w 0) ''
-      (fullCutPiece false (fullCutBase false) ∪ fullCutPiece true (fullCutBase true)) := by
-  have he (j : Bool) : fullCutBase j = (fun w : Point 2 => w 0) '' fullCutPiece j (fullCutBase j) := by
+    qV = (fun w : Point 2 => w 0) ''
+      (qa           false (qf          false) ∪ qa           true (qf          true)) := by
+  have he (j : Bool) : qf          j = (fun w : Point 2 => w 0) '' qa           j (qf          j) := by
     refine Subset.antisymm ?_ ?_
     · intro z hz
-      exact ⟨fullCutGraph j 0 z, ⟨(z, 0), ⟨hz, by norm_num [fullCutParameter]⟩, rfl⟩, rfl⟩
+      exact ⟨qj           j 0 z, ⟨(z, 0), ⟨hz, by norm_num [zo]⟩, rfl⟩, rfl⟩
     · rintro _ ⟨w, ⟨⟨z, t⟩, ⟨hz, _⟩, rfl⟩, rfl⟩
       exact hz
   rw [image_union]
   exact congrArg₂ (· ∪ ·) (he false) (he true)
 
 private def fullCutFiber (j : Bool) (z : ℂ) : Set ℂ :=
-  {w | pointPair z w ∈ fullCutPiece j (fullCutBase j)}
+  {w | qM z w ∈ qa j (qf j)}
 
-private lemma fullCutFiber_eq_image {j : Bool} {z : ℂ} (hz : z ∈ fullCutBase j) :
-    fullCutFiber j z = (fun t => fullCutGraph j t z 1) '' fullCutParameter := by
+private lemma fullCutFiber_eq_image {j : Bool} {z : ℂ} (hz : z ∈ qf j) :
+    fullCutFiber j z = (fun t => qj           j t z 1) '' zo               := by
   ext w
   constructor
   · rintro ⟨⟨u, t⟩, ⟨_, ht⟩, he⟩
@@ -4741,9 +4741,9 @@ private lemma fullCutFiber_eq_image {j : Bool} {z : ℂ} (hz : z ∈ fullCutBase
     subst u
     exact ⟨t, ht, congrFun he 1⟩
   · rintro ⟨t, ht, rfl⟩
-    exact ⟨(z, t), ⟨hz, ht⟩, (pointPair_eta (fullCutGraph j t z)).symm⟩
+    exact ⟨(z, t), ⟨hz, ht⟩, (qY (qj j t z)).symm⟩
 
-private lemma fullCutFiber_eq_empty {j : Bool} {z : ℂ} (hz : z ∉ fullCutBase j) :
+private lemma fullCutFiber_eq_empty {j : Bool} {z : ℂ} (hz : z ∉ qf j) :
     fullCutFiber j z = ∅ := by
   ext w
   exact ⟨fun ⟨⟨u, t⟩, ⟨hu, _⟩, he⟩ =>
@@ -4751,28 +4751,28 @@ private lemma fullCutFiber_eq_empty {j : Bool} {z : ℂ} (hz : z ∉ fullCutBase
 
 private lemma isCompact_fullCutFiber (j : Bool) (z : ℂ) :
     IsCompact (fullCutFiber j z) := by
-  by_cases hz : z ∈ fullCutBase j
+  by_cases hz : z ∈ qf j
   · rw [fullCutFiber_eq_image hz]
     exact (isCompact_closedBall _ _).image (by
-      simp only [fullCutGraph, pointPair_one]
+      simp only [qj, qS]
       fun_prop)
   · rw [fullCutFiber_eq_empty hz]
     exact isCompact_empty
 
 private lemma convex_fullCutFiber (j : Bool) (z : ℂ) :
     Convex ℝ (fullCutFiber j z) := by
-  by_cases hz : z ∈ fullCutBase j
+  by_cases hz : z ∈ qf j
   · rw [fullCutFiber_eq_image hz]
     rintro _ ⟨u, hu, rfl⟩ _ ⟨v, hv, rfl⟩ a b ha hb hab
     refine ⟨a • u + b • v, (convex_closedBall (0 : ℂ) 1) hu hv ha hb hab, ?_⟩
     have hab' : (a : ℂ) + (b : ℂ) = 1 := by exact_mod_cast hab
-    simp only [fullCutGraph, pointPair_one, Complex.real_smul]
+    simp only [qj, qS, Complex.real_smul]
     linear_combination -(offset j z) * hab'
   · rw [fullCutFiber_eq_empty hz]
     exact convex_empty
 
 private theorem relativeHolomorphicHull_eq_of_fiber_peaks {K : Set (Point 2)}
-    (hK : IsCompact K) (hKM : K ⊆ hyperplaneComplement)
+    (hK : IsCompact K) (hKM : K ⊆ qA)
     {P : Set ℂ} (hP : P = (fun y : Point 2 => y 0) '' K)
     (hProj : ∀ z ∈ ({0}ᶜ : Set ℂ), z ∉ P →
       ∃ f : ℂ → ℂ, DifferentiableOn ℂ f ({0}ᶜ : Set ℂ) ∧ 1 < ‖f z‖ ∧
@@ -4783,7 +4783,7 @@ private theorem relativeHolomorphicHull_eq_of_fiber_peaks {K : Set (Point 2)}
     (hFiber : ∀ x : Point 2, x 0 ∈ P → x ∉ K →
       ∃ g : ℂ → ℂ, Differentiable ℂ g ∧ 1 < ‖g (x 1)‖ ∧
         ∀ y ∈ K, y 0 = x 0 → ‖g (y 1)‖ ≤ 1) :
-    relativeHolomorphicHull hyperplaneComplement K = K := by
+    qD                      qA                   K = K := by
   refine Subset.antisymm ?_ (subset_relativeHolomorphicHull hKM)
   intro x hx
   have hu (y : Point 2) (hy : y ∈ K) : y 0 ∈ P :=
@@ -4791,7 +4791,7 @@ private theorem relativeHolomorphicHull_eq_of_fiber_peaks {K : Set (Point 2)}
   have hxP : x 0 ∈ P := by
     by_contra hnot
     obtain ⟨f, hf, hfx, hfP⟩ := hProj (x 0) hx.1 hnot
-    exact (not_lt_of_ge (hx.2 _ (differentiableOn_punctured_firstCoord hf) 1
+    exact (not_lt_of_ge (hx.2 _ (qW hf) 1
       (fun y hy => hfP (y 0) (hu y hy)))) hfx
   by_contra hxK
   obtain ⟨g₀, hg₀, hg₀x, hg₀F⟩ := hFiber x hxP hxK
@@ -4820,8 +4820,8 @@ private theorem relativeHolomorphicHull_eq_of_fiber_peaks {K : Set (Point 2)}
   have hδM : δ * M = b := div_mul_cancel₀ _ hM.ne'
   obtain ⟨f, hf, hfx, hfP, hfC⟩ := hPeak (x 0) hxP C hC hCP hxC δ hδ
   let F (y : Point 2) := f (y 0) * G y
-  have hFd : DifferentiableOn ℂ F hyperplaneComplement :=
-    (differentiableOn_punctured_firstCoord hf).mul hd.differentiableOn
+  have hFd : DifferentiableOn ℂ F qA :=
+    (qW hf).mul hd.differentiableOn
   have hbad := hx.2 F hFd (5 * b) (fun y hy => by
     change ‖f (y 0) * G y‖ ≤ _
     rw [norm_mul]
@@ -4834,13 +4834,13 @@ private theorem relativeHolomorphicHull_eq_of_fiber_peaks {K : Set (Point 2)}
   exact (not_lt_of_ge (by simpa only [F, G, hfx, one_mul] using hbad)) hbx
 
 private theorem fullCutWitness_relativeHull :
-    let Y := fullCutPiece false (fullCutBase false) ∪ fullCutPiece true (fullCutBase true)
-    relativeHolomorphicHull hyperplaneComplement Y = Y := by
-  let Y := fullCutPiece false (fullCutBase false) ∪ fullCutPiece true (fullCutBase true)
+    let Y := qa false (qf false) ∪ qa true (qf true)
+    qD                      qA                   Y = Y := by
+  let Y := qa false (qf false) ∪ qa true (qf true)
   obtain ⟨hY, hYM, _⟩ := fullCutWitness_properties
-  change relativeHolomorphicHull hyperplaneComplement Y = Y
+  change qD qA Y = Y
   apply relativeHolomorphicHull_eq_of_fiber_peaks hY hYM fullCutProjection_eq_image
-    (fun _ _ h => exists_holomorphic_separation_of_component projection_compact
+    (fun _ _ h => zT projection_compact
       projection_subset h (projection_pole_component h)) projection_weak_peaks
   intro x _ hx
   let A := fullCutFiber false (x 0)
@@ -4848,15 +4848,15 @@ private theorem fullCutWitness_relativeHull :
   have hxAB : x 1 ∉ A ∪ B := by
     intro h
     apply hx
-    change pointPair (x 0) (x 1) ∈ Y at h
-    exact (pointPair_eta x) ▸ h
+    change qM (x 0) (x 1) ∈ Y at h
+    exact (qY x) ▸ h
   obtain ⟨g, hg, hgx, hgAB⟩ := exists_entire_separation_union_convex
     (isCompact_fullCutFiber false (x 0)) (isCompact_fullCutFiber true (x 0))
     (convex_fullCutFiber false (x 0)) (convex_fullCutFiber true (x 0)) hxAB
   refine ⟨g, hg, hgx, fun y hy hey => hgAB (y 1) ?_⟩
-  change pointPair (x 0) (y 1) ∈ Y
+  change qM (x 0) (y 1) ∈ Y
   rw [← hey]
-  exact (pointPair_eta y).symm ▸ hy
+  exact (qY y).symm ▸ hy
 
 private lemma unbounded_entire_superlevel_component {g : ℂ → ℂ} (hg : Differentiable ℂ g)
     {b : ℝ} {w : ℂ} (hw : b < ‖g w‖) :
@@ -4905,18 +4905,18 @@ private lemma isPreconnected_complex_norm_exterior {r : ℝ} (hr : 0 ≤ r) :
     rwa [norm_smul_of_nonneg (hr.trans ht'.le), hun, mul_one]
 
 private theorem isPathConnected_hyperplaneComplement_sdiff {A : Set (Point 2)} (hA : IsCompact A)
-    (hHull : relativeHolomorphicHull hyperplaneComplement A = A) :
-    IsPathConnected (hyperplaneComplement \ A) := by
-  let U := hyperplaneComplement \ A
-  have hU : IsOpen U := isOpen_hyperplaneComplement.sdiff hA.isClosed
+    (hHull : qD qA A = A) :
+    IsPathConnected (qA                   \ A) := by
+  let U := qA \ A
+  have hU : IsOpen U := qF.sdiff hA.isClosed
   obtain ⟨B, hB⟩ := hA.exists_bound_of_continuousOn (continuous_apply (1 : Fin 2)).continuousOn
   let R := max B 0
-  let L : Set (Point 2) := {y | y ∈ hyperplaneComplement ∧ R < ‖y 1‖}
+  let L : Set (Point 2) := {y | y ∈ qA ∧ R < ‖y 1‖}
   have hLU : L ⊆ U := by
     intro y hy
     exact ⟨hy.1, fun h => (not_lt_of_ge ((hB y h).trans (le_max_left _ _))) hy.2⟩
   have hL : IsPreconnected L := by
-    let F (q : ℂ × ℂ) := pointPair q.1 q.2
+    let F (q : ℂ × ℂ) := qM q.1 q.2
     have hF : Continuous F := by
       apply continuous_pi
       intro i
@@ -4925,13 +4925,13 @@ private theorem isPathConnected_hyperplaneComplement_sdiff {A : Set (Point 2)} (
       · exact continuous_snd
     have he : L = F '' (({0}ᶜ : Set ℂ) ×ˢ {w | R < ‖w‖}) := by
       ext w
-      exact ⟨fun h => ⟨(w 0, w 1), ⟨h.1, h.2⟩, pointPair_eta w⟩,
+      exact ⟨fun h => ⟨(w 0, w 1), ⟨h.1, h.2⟩, qY w⟩,
         fun ⟨q, hq, he⟩ => he ▸ ⟨hq.1, hq.2⟩⟩
     rw [he]
     exact ((isConnected_compl_singleton_of_one_lt_rank (Complex.rank_real_complex ▸ Nat.one_lt_ofNat)
       (0 : ℂ)).isPreconnected.prod (isPreconnected_complex_norm_exterior (le_max_right _ _))).image _
       hF.continuousOn
-  let q := pointPair 1 ((R + 1 : ℝ) : ℂ)
+  let q := qM 1 ((R + 1 : ℝ) : ℂ)
   have hqL : q ∈ L := by
     refine ⟨one_ne_zero, ?_⟩
     change R < ‖((R + 1 : ℝ) : ℂ)‖
@@ -4941,20 +4941,20 @@ private theorem isPathConnected_hyperplaneComplement_sdiff {A : Set (Point 2)} (
   have hqc := hL.subset_connectedComponentIn hqL hLU
   have hfull : U ⊆ connectedComponentIn U q := by
     intro x hx
-    have hn : x ∉ relativeHolomorphicHull hyperplaneComplement A := hHull.symm ▸ hx.2
-    have hxM : x ∈ hyperplaneComplement := hx.1
-    simp only [relativeHolomorphicHull, mem_ofPred_eq, hxM, true_and] at hn
+    have hn : x ∉ qD qA A := hHull.symm ▸ hx.2
+    have hxM : x ∈ qA := hx.1
+    simp only [qD, mem_ofPred_eq, hxM, true_and] at hn
     push Not at hn
     obtain ⟨f, hf, b, hb, hgt⟩ := hn
-    let line (w : ℂ) := pointPair (x 0) w
+    let line (w : ℂ) := qM (x 0) w
     have hline : Differentiable ℂ line :=
-      (differentiableOn_pointPair (differentiableOn_const (x 0)) differentiableOn_id)
+      (qX (differentiableOn_const (x 0)) differentiableOn_id)
         |> differentiableOn_univ.mp
-    have hlineM : MapsTo line univ hyperplaneComplement := fun _ _ => hxM
+    have hlineM : MapsTo line univ qA := fun _ _ => hxM
     let g : ℂ → ℂ := f ∘ line
     have hg : Differentiable ℂ g :=
       differentiableOn_univ.mp (hf.comp hline.differentiableOn hlineM)
-    have hgw : b < ‖g (x 1)‖ := by simpa [g, line, pointPair_eta] using hgt
+    have hgw : b < ‖g (x 1)‖ := by simpa [g, line, qY] using hgt
     let C := connectedComponentIn {w | b < ‖g w‖} (x 1)
     have hC : ¬ Bornology.IsBounded C := unbounded_entire_superlevel_component hg hgw
     have hC' (w : ℂ) (hw : w ∈ C) : b < ‖g w‖ :=
@@ -4970,132 +4970,132 @@ private theorem isPathConnected_hyperplaneComplement_sdiff {A : Set (Point 2)} (
     have hj := (isPreconnected_connectedComponentIn.image line hline.continuous.continuousOn)
       |>.subset_connectedComponentIn (mem_image_of_mem line hu) hsub
     rw [connectedComponentIn_eq (hqc huL)]
-    exact hj (show x ∈ line '' C from ⟨x 1, mem_connectedComponentIn hgw, pointPair_eta x⟩)
+    exact hj (show x ∈ line '' C from ⟨x 1, mem_connectedComponentIn hgw, qY x⟩)
   have he : U = connectedComponentIn U q := hfull.antisymm (connectedComponentIn_subset _ _)
   exact hU.isConnected_iff_isPathConnected.mp ⟨⟨q, hqU⟩, he ▸ isPreconnected_connectedComponentIn⟩
 
-private lemma differentiableOn_punctured_time_firstCoord {a : ℂ → ℂ}
+private lemma zV {a : ℂ → ℂ}
     (ha : DifferentiableOn ℂ a ({0}ᶜ : Set ℂ)) :
-    DifferentiableOn ℂ (fun q : ℂ × Point 2 => a (q.2 0)) (univ ×ˢ hyperplaneComplement) :=
-  (differentiableOn_punctured_firstCoord ha).comp differentiable_snd.differentiableOn
+    DifferentiableOn ℂ (fun q : ℂ × Point 2 => a (q.2 0)) (univ ×ˢ qA) :=
+  (qW ha).comp differentiable_snd.differentiableOn
     (fun _ hq => hq.2)
 
 private def additiveVerticalShearAut (a : ℂ → ℂ) (ha : DifferentiableOn ℂ a ({0}ᶜ : Set ℂ))
-    (t : ℂ) : ComplementAutomorphism where
-  toFun := additiveVerticalShear a t
-  invFun := additiveVerticalShear a (-t)
+    (t : ℂ) : qC where
+  toFun := zN a t
+  invFun := zN a (-t)
   map_mem := fun _ hx => hx
   inv_mem := fun _ hx => hx
-  diff := differentiableOn_pointPair (differentiable_apply 0).differentiableOn
-    ((differentiable_apply 1).differentiableOn.add ((differentiableOn_punctured_firstCoord ha).const_mul t))
-  inv_diff := differentiableOn_pointPair (differentiable_apply 0).differentiableOn
-    ((differentiable_apply 1).differentiableOn.add ((differentiableOn_punctured_firstCoord ha).const_mul (-t)))
+  diff := qX (differentiable_apply 0).differentiableOn
+    ((differentiable_apply 1).differentiableOn.add ((qW ha).const_mul t))
+  inv_diff := qX (differentiable_apply 0).differentiableOn
+    ((differentiable_apply 1).differentiableOn.add ((qW ha).const_mul (-t)))
   left_inv := fun x _ => by
-    simp [additiveVerticalShear, pointPair_zero, pointPair_one, add_assoc, pointPair_eta]
+    simp [zN, qP, qS, add_assoc, qY]
   right_inv := fun x _ => by
-    simp [additiveVerticalShear, pointPair_zero, pointPair_one, add_assoc, pointPair_eta]
+    simp [zN, qP, qS, add_assoc, qY]
 
 private def additiveVerticalShearFlow (a : ℂ → ℂ)
     (ha : DifferentiableOn ℂ a ({0}ᶜ : Set ℂ)) :
-    ComplementFlow (fun x => pointPair 0 (a (x 0))) where
+    qI (fun x => qM 0 (a (x 0))) where
   atTime := additiveVerticalShearAut a ha
   zero_apply := fun x _ => by
-    simp [additiveVerticalShearAut, additiveVerticalShear, pointPair_eta]
+    simp [additiveVerticalShearAut, zN, qY]
   add_apply := fun s t x _ => by
-    simp only [additiveVerticalShearAut, additiveVerticalShear, Function.comp_apply,
-      pointPair_zero, pointPair_one, add_mul, add_assoc, add_comm]
+    simp only [additiveVerticalShearAut, zN, Function.comp_apply,
+      qP, qS, add_mul, add_assoc, add_comm]
   differentiable := by
-    change DifferentiableOn ℂ (fun q : ℂ × Point 2 => pointPair
+    change DifferentiableOn ℂ (fun q : ℂ × Point 2 => qM
       (q.2 0) (q.2 1 + q.1 * a (q.2 0))) _
     have h (i : Fin 2) : Differentiable ℂ (fun q : ℂ × Point 2 => q.2 i) :=
       (differentiable_apply (𝕜 := ℂ) (F' := fun _ : Fin 2 => ℂ) i).comp differentiable_snd
-    exact differentiableOn_pointPair (h 0).differentiableOn
+    exact qX (h 0).differentiableOn
       ((h 1).differentiableOn.add
-        (differentiable_fst.differentiableOn.mul (differentiableOn_punctured_time_firstCoord ha)))
+        (differentiable_fst.differentiableOn.mul (zV ha)))
   hasDerivAt := fun t {x} _ => by
-    change HasDerivAt (fun s => pointPair (x 0) (x 1 + s * a (x 0)))
-      (pointPair 0 (a (x 0))) t
+    change HasDerivAt (fun s => qM (x 0) (x 1 + s * a (x 0)))
+      (qM 0 (a (x 0))) t
     apply hasDerivAt_pointPair (hasDerivAt_const t (x 0))
     simpa using ((hasDerivAt_id t).mul_const (a (x 0))).const_add (x 1)
 
-private lemma multiplicativeVerticalShear_cancel (a : ℂ → ℂ) (t : ℂ) :
-    LeftInverse (multiplicativeVerticalShear a (-t)) (multiplicativeVerticalShear a t) := by
+private lemma zp (a : ℂ → ℂ) (t : ℂ) :
+    LeftInverse (qn                          a (-t)) (qn                          a t) := by
   intro x
-  simp only [multiplicativeVerticalShear, pointPair_zero, pointPair_one, mul_assoc,
-    exp_mul_neg_cancel, mul_one, pointPair_eta]
+  simp only [qn, qP, qS, mul_assoc,
+    exp_mul_neg_cancel, mul_one, qY]
 
-private def multiplicativeVerticalShearAut (a : ℂ → ℂ)
-    (ha : DifferentiableOn ℂ a ({0}ᶜ : Set ℂ)) (t : ℂ) : ComplementAutomorphism where
-  toFun := multiplicativeVerticalShear a t
-  invFun := multiplicativeVerticalShear a (-t)
+private def zX (a : ℂ → ℂ)
+    (ha : DifferentiableOn ℂ a ({0}ᶜ : Set ℂ)) (t : ℂ) : qC where
+  toFun := qn a t
+  invFun := qn a (-t)
   map_mem := fun _ hx => hx
   inv_mem := fun _ hx => hx
-  diff := differentiableOn_pointPair (differentiable_apply 0).differentiableOn
-    ((differentiable_apply 1).differentiableOn.mul ((differentiableOn_punctured_firstCoord ha).const_mul t).cexp)
-  inv_diff := differentiableOn_pointPair (differentiable_apply 0).differentiableOn
+  diff := qX (differentiable_apply 0).differentiableOn
+    ((differentiable_apply 1).differentiableOn.mul ((qW ha).const_mul t).cexp)
+  inv_diff := qX (differentiable_apply 0).differentiableOn
     ((differentiable_apply 1).differentiableOn.mul
-      ((differentiableOn_punctured_firstCoord ha).const_mul (-t)).cexp)
-  left_inv := fun x _ => multiplicativeVerticalShear_cancel a t x
+      ((qW ha).const_mul (-t)).cexp)
+  left_inv := fun x _ => zp a t x
   right_inv := fun x _ => by
-    simpa only [neg_neg] using multiplicativeVerticalShear_cancel a (-t) x
+    simpa only [neg_neg] using zp a (-t) x
 
 private def multiplicativeVerticalShearFlow (a : ℂ → ℂ)
     (ha : DifferentiableOn ℂ a ({0}ᶜ : Set ℂ)) :
-    ComplementFlow (fun x => pointPair 0 (x 1 * a (x 0))) where
-  atTime := multiplicativeVerticalShearAut a ha
+    qI (fun x => qM 0 (x 1 * a (x 0))) where
+  atTime := zX a ha
   zero_apply := fun x _ => by
-    simp [multiplicativeVerticalShearAut, multiplicativeVerticalShear, pointPair_eta]
+    simp [zX, qn, qY]
   add_apply := fun s t x _ => by
-    simp only [multiplicativeVerticalShearAut, multiplicativeVerticalShear,
-      Function.comp_apply, pointPair_one, pointPair_zero, exp_mul_add, mul_assoc, mul_comm]
+    simp only [zX, qn,
+      Function.comp_apply, qS, qP, exp_mul_add, mul_assoc, mul_comm]
   differentiable := by
-    change DifferentiableOn ℂ (fun q : ℂ × Point 2 => pointPair
+    change DifferentiableOn ℂ (fun q : ℂ × Point 2 => qM
       (q.2 0) (q.2 1 * Complex.exp (q.1 * a (q.2 0)))) _
     have h (i : Fin 2) : Differentiable ℂ (fun q : ℂ × Point 2 => q.2 i) :=
       (differentiable_apply (𝕜 := ℂ) (F' := fun _ : Fin 2 => ℂ) i).comp differentiable_snd
-    exact differentiableOn_pointPair (h 0).differentiableOn
+    exact qX (h 0).differentiableOn
       ((h 1).differentiableOn.mul
-        (differentiable_fst.differentiableOn.mul (differentiableOn_punctured_time_firstCoord ha)).cexp)
+        (differentiable_fst.differentiableOn.mul (zV ha)).cexp)
   hasDerivAt := fun t {x} _ => by
-    change HasDerivAt (fun s => pointPair (x 0) (x 1 * Complex.exp (s * a (x 0))))
-      (pointPair 0 ((x 1 * Complex.exp (t * a (x 0))) * a (x 0))) t
+    change HasDerivAt (fun s => qM (x 0) (x 1 * Complex.exp (s * a (x 0))))
+      (qM 0 ((x 1 * Complex.exp (t * a (x 0))) * a (x 0))) t
     apply hasDerivAt_pointPair (hasDerivAt_const t (x 0))
     simpa [mul_assoc] using (((hasDerivAt_id t).mul_const (a (x 0))).cexp.const_mul (x 1))
 
-private def horizontalLaurentMonomial (m : ℤ) (j : ℕ) (x : Point 2) : Point 2 :=
-  pointPair (x 0 * x 0 ^ m * x 1 ^ j) 0
+private def qL (m : ℤ) (j : ℕ) (x : Point 2) : Point 2 :=
+  qM (x 0 * x 0 ^ m * x 1 ^ j) 0
 
-private def verticalLaurentMonomial (m : ℤ) (j : ℕ) (x : Point 2) : Point 2 :=
-  pointPair 0 (x 0 ^ m * x 1 ^ j)
+private def qH (m : ℤ) (j : ℕ) (x : Point 2) : Point 2 :=
+  qM 0 (x 0 ^ m * x 1 ^ j)
 
-private lemma differentiableOn_laurentPower (m : ℤ) :
+private lemma zd (m : ℤ) :
     DifferentiableOn ℂ (fun z : ℂ => z ^ m) ({0}ᶜ : Set ℂ) :=
   differentiableOn_zpow m _ (Or.inl (by simp))
 
-private def horizontalMonomialFlow (j : ℕ) : ComplementFlow (horizontalLaurentMonomial 0 j) := by
-  unfold horizontalLaurentMonomial
+private def zl                     (j : ℕ) : qI             (qL                        0 j) := by
+  unfold qL
   simp only [zpow_zero, mul_one]
   exact multiplicativeHorizontalShearFlow (fun z : ℂ => z ^ j) ((differentiable_id (𝕜 := ℂ)).pow j)
 
-private def verticalMonomialFlow (m : ℤ) : ComplementFlow (verticalLaurentMonomial m 0) := by
-  unfold verticalLaurentMonomial
+private def zc                   (m : ℤ) : qI             (qH                      m 0) := by
+  unfold qH
   simp only [pow_zero, mul_one]
-  exact additiveVerticalShearFlow (fun z : ℂ => z ^ m) (differentiableOn_laurentPower m)
+  exact additiveVerticalShearFlow (fun z : ℂ => z ^ m) (zd m)
 
-private def verticalLinearMonomialFlow (m : ℤ) : ComplementFlow (verticalLaurentMonomial m 1) := by
-  unfold verticalLaurentMonomial
+private def verticalLinearMonomialFlow (m : ℤ) : qI             (qH                      m 1) := by
+  unfold qH
   simp only [pow_one]
-  have h : (fun x : Point 2 => pointPair 0 (x 0 ^ m * x 1)) =
-      (fun x : Point 2 => pointPair 0 (x 1 * x 0 ^ m)) := by
+  have h : (fun x : Point 2 => qM 0 (x 0 ^ m * x 1)) =
+      (fun x : Point 2 => qM        0 (x 1 * x 0 ^ m)) := by
     funext x
     rw [mul_comm]
   rw [h]
-  exact multiplicativeVerticalShearFlow (fun z : ℂ => z ^ m) (differentiableOn_laurentPower m)
+  exact multiplicativeVerticalShearFlow (fun z : ℂ => z ^ m) (zd m)
 
 private lemma fderiv_pointPair_apply {f g : Point 2 → ℂ} {F G : Point 2 →L[ℂ] ℂ}
     {x : Point 2} (hf : HasFDerivAt f F x) (hg : HasFDerivAt g G x) (v : Point 2) :
-    fderiv ℂ (fun y => pointPair (f y) (g y)) x v = pointPair (F v) (G v) := by
-  have hd : HasFDerivAt (fun y => pointPair (f y) (g y))
+    fderiv ℂ (fun y => qM        (f y) (g y)) x v = qM        (F v) (G v) := by
+  have hd : HasFDerivAt (fun y => qM (f y) (g y))
       (ContinuousLinearMap.pi (fun i : Fin 2 => Fin.cases F (fun _ => G) i)) x := by
     apply hasFDerivAt_pi.mpr
     intro i
@@ -5106,10 +5106,10 @@ private lemma fderiv_pointPair_apply {f g : Point 2 → ℂ} {F G : Point 2 →L
   ext i
   fin_cases i <;> rfl
 
-private lemma fderiv_horizontalLaurentMonomial_zero (j : ℕ) (x v : Point 2) :
-    fderiv ℂ (horizontalLaurentMonomial 0 j) x v =
-      pointPair (v 0 * x 1 ^ j + x 0 * ((j : ℂ) * x 1 ^ (j - 1)) * v 1) 0 := by
-  unfold horizontalLaurentMonomial
+private lemma ze (j : ℕ) (x v : Point 2) :
+    fderiv ℂ (qL 0 j) x v =
+      qM        (v 0 * x 1 ^ j + x 0 * ((j : ℂ) * x 1 ^ (j - 1)) * v 1) 0 := by
+  unfold qL
   simp only [zpow_zero, mul_one]
   have hd := (hasFDerivAt_apply (𝕜 := ℂ) 0 x).mul
     ((hasDerivAt_pow j (x 1)).comp_hasFDerivAt x (hasFDerivAt_apply 1 x))
@@ -5120,12 +5120,12 @@ private lemma fderiv_horizontalLaurentMonomial_zero (j : ℕ) (x v : Point 2) :
   congr 1
   ring
 
-private lemma fderiv_verticalLaurentMonomial (m : ℤ) (j : ℕ) {x : Point 2}
-    (hx : x ∈ hyperplaneComplement) (v : Point 2) :
-    fderiv ℂ (verticalLaurentMonomial m j) x v =
-      pointPair 0 (((m : ℂ) * x 0 ^ (m - 1)) * v 0 * x 1 ^ j +
+private lemma zI (m : ℤ) (j : ℕ) {x : Point 2}
+    (hx : x ∈ qA) (v : Point 2) :
+    fderiv ℂ (qH m j) x v =
+      qM 0 (((m : ℂ) * x 0 ^ (m - 1)) * v 0 * x 1 ^ j +
         x 0 ^ m * ((j : ℂ) * x 1 ^ (j - 1)) * v 1) := by
-  unfold verticalLaurentMonomial
+  unfold qH
   have hd := ((hasDerivAt_zpow m (x 0) (Or.inl hx)).comp_hasFDerivAt x
     (hasFDerivAt_apply (𝕜 := ℂ) 0 x)).mul
     ((hasDerivAt_pow j (x 1)).comp_hasFDerivAt x (hasFDerivAt_apply 1 x))
@@ -5152,143 +5152,143 @@ private lemma point2_ext {u v : Point 2} (h0 : u 0 = v 0) (h1 : u 1 = v 1) : u =
   · exact h0
   · exact h1
 
-private lemma bracket_horizontal_succ_vertical_zero (m : ℤ) (j : ℕ) {x : Point 2}
-    (hx : x ∈ hyperplaneComplement) :
-    VectorField.lieBracket ℂ (horizontalLaurentMonomial 0 (j + 1))
-        (verticalLaurentMonomial m 0) x =
-      pointPair (-((j : ℂ) + 1) * (x 0 * x 0 ^ m * x 1 ^ j))
+private lemma zf (m : ℤ) (j : ℕ) {x : Point 2}
+    (hx : x ∈ qA) :
+    VectorField.lieBracket ℂ (qL 0 (j + 1))
+        (qH m 0) x =
+      qM (-((j : ℂ) + 1) * (x 0 * x 0 ^ m * x 1 ^ j))
         ((m : ℂ) * (x 0 ^ m * x 1 ^ (j + 1))) := by
   simp only [VectorField.lieBracket_eq]
-  rw [fderiv_verticalLaurentMonomial _ _ hx,
-    fderiv_horizontalLaurentMonomial_zero]
+  rw [zI _ _ hx,
+    ze]
   apply point2_ext
-  · simp only [Pi.sub_apply, pointPair_zero, pointPair_one, verticalLaurentMonomial,
+  · simp only [Pi.sub_apply, qP, qS, qH,
       pow_zero, mul_one, zero_mul, zero_add, zero_sub, Nat.cast_add, Nat.cast_one, Nat.add_sub_cancel]
     ring
-  · simp only [Pi.sub_apply, pointPair_zero, pointPair_one, horizontalLaurentMonomial,
+  · simp only [Pi.sub_apply, qP, qS, qL,
       zpow_zero, mul_one, pow_zero, Nat.cast_zero, zero_mul, mul_zero, add_zero, sub_zero]
     rw [show (m : ℂ) * x 0 ^ (m - 1) * (x 0 * x 1 ^ (j + 1)) =
         (m : ℂ) * ((x 0 * x 0 ^ (m - 1)) * x 1 ^ (j + 1)) by ring,
       mul_zpow_sub_one hx]
 
-private lemma bracket_horizontal_vertical_linear (m : ℤ) (j : ℕ) {x : Point 2}
-    (hx : x ∈ hyperplaneComplement) :
-    VectorField.lieBracket ℂ (horizontalLaurentMonomial 0 j) (verticalLaurentMonomial m 1) x =
-      pointPair (-(j : ℂ) * (x 0 * x 0 ^ m * x 1 ^ j))
+private lemma zr (m : ℤ) (j : ℕ) {x : Point 2}
+    (hx : x ∈ qA) :
+    VectorField.lieBracket ℂ (qL 0 j) (qH m 1) x =
+      qM (-(j : ℂ) * (x 0 * x 0 ^ m * x 1 ^ j))
         ((m : ℂ) * (x 0 ^ m * x 1 ^ (j + 1))) := by
   simp only [VectorField.lieBracket_eq]
-  rw [fderiv_verticalLaurentMonomial _ _ hx,
-    fderiv_horizontalLaurentMonomial_zero]
+  rw [zI _ _ hx,
+    ze]
   apply point2_ext
-  · simp only [Pi.sub_apply, pointPair_zero, pointPair_one, verticalLaurentMonomial,
+  · simp only [Pi.sub_apply, qP, qS, qH,
       pow_one, zero_mul, zero_add, zero_sub]
     rw [show x 0 * ((j : ℂ) * x 1 ^ (j - 1)) * (x 0 ^ m * x 1) =
         x 0 * x 0 ^ m * ((j : ℂ) * x 1 ^ (j - 1) * x 1) by ring, coeff_mul_pow_sub_one]
     ring
-  · simp only [Pi.sub_apply, pointPair_zero, pointPair_one, horizontalLaurentMonomial,
+  · simp only [Pi.sub_apply, qP, qS, qL,
       zpow_zero, mul_one, pow_one, mul_zero, add_zero, sub_zero]
     rw [pow_succ, show (m : ℂ) * x 0 ^ (m - 1) * (x 0 * x 1 ^ j) * x 1 =
         (m : ℂ) * ((x 0 * x 0 ^ (m - 1)) * (x 1 ^ j * x 1)) by ring, mul_zpow_sub_one hx]
 
 private lemma bracket_vertical_inverse_vertical (j : ℕ) {x : Point 2}
-    (hx : x ∈ hyperplaneComplement) :
-    VectorField.lieBracket ℂ (verticalLaurentMonomial (-1) 0) (verticalLaurentMonomial 1 (j + 1)) x =
-      pointPair 0 (((j : ℂ) + 1) * x 1 ^ j) := by
+    (hx : x ∈ qA) :
+    VectorField.lieBracket ℂ (qH (-1) 0) (qH 1 (j + 1)) x =
+      qM        0 (((j : ℂ) + 1) * x 1 ^ j) := by
   simp only [VectorField.lieBracket_eq]
-  rw [fderiv_verticalLaurentMonomial _ _ hx,
-    fderiv_verticalLaurentMonomial _ _ hx]
+  rw [zI _ _ hx,
+    zI _ _ hx]
   apply point2_ext
-  · simp only [Pi.sub_apply, pointPair_zero, sub_self]
-  · simp only [Pi.sub_apply, pointPair_one, pointPair_zero, verticalLaurentMonomial,
+  · simp only [Pi.sub_apply, qP, sub_self]
+  · simp only [Pi.sub_apply, qS, qP, qH,
       mul_zero, zero_mul, zero_add, sub_zero, zpow_one, zpow_neg_one, Nat.cast_add, Nat.cast_one,
       Nat.add_sub_cancel, pow_zero, mul_one, Nat.cast_zero]
     rw [show x 0 * (((j : ℂ) + 1) * x 1 ^ j) * (x 0)⁻¹ =
         (x 0 * (x 0)⁻¹) * (((j : ℂ) + 1) * x 1 ^ j) by ring, mul_inv_cancel₀ hx, one_mul]
 
-private inductive InCompleteFlowLieAlgebra : (Point 2 → Point 2) → Prop
-  | ofFlow {V : Point 2 → Point 2} : ComplementFlow V → InCompleteFlowLieAlgebra V
-  | congr {V W : Point 2 → Point 2} (hV : InCompleteFlowLieAlgebra V)
-      (h : EqOn V W hyperplaneComplement) : InCompleteFlowLieAlgebra W
-  | add {V W : Point 2 → Point 2} : InCompleteFlowLieAlgebra V →
-      InCompleteFlowLieAlgebra W → InCompleteFlowLieAlgebra (V + W)
-  | smul (c : ℂ) {V : Point 2 → Point 2} : InCompleteFlowLieAlgebra V →
-      InCompleteFlowLieAlgebra (c • V)
-  | bracket {V W : Point 2 → Point 2} : ComplementFlow V →
-      InCompleteFlowLieAlgebra W → InCompleteFlowLieAlgebra (VectorField.lieBracket ℂ V W)
+private inductive qG : (Point 2 → Point 2) → Prop
+  | ofFlow {V : Point 2 → Point 2} : qI V → qG V
+  | congr {V W : Point 2 → Point 2} (hV : qG V)
+      (h : EqOn V W qA) : qG W
+  | add {V W : Point 2 → Point 2} : qG V →
+      qG W → qG (V + W)
+  | smul (c : ℂ) {V : Point 2 → Point 2} : qG V →
+      qG (c • V)
+  | bracket {V W : Point 2 → Point 2} : qI V →
+      qG W → qG (VectorField.lieBracket ℂ V W)
 
-private lemma InCompleteFlowLieAlgebra.sub {V W : Point 2 → Point 2}
-    (hV : InCompleteFlowLieAlgebra V) (hW : InCompleteFlowLieAlgebra W) :
-    InCompleteFlowLieAlgebra (V - W) := by
+private lemma qG.sub {V W : Point 2 → Point 2}
+    (hV : qG V) (hW : qG W) :
+    qG                       (V - W) := by
   simpa only [neg_one_smul, sub_eq_add_neg] using hV.add (hW.smul (-1))
 
 private lemma horizontalLaurentMonomial_mem_completeFlowLieAlgebra (m : ℤ) (j : ℕ) :
-    InCompleteFlowLieAlgebra (horizontalLaurentMonomial m j) := by
-  let A := VectorField.lieBracket ℂ (horizontalLaurentMonomial 0 (j + 1)) (verticalLaurentMonomial m 0)
-  let B := VectorField.lieBracket ℂ (horizontalLaurentMonomial 0 j) (verticalLaurentMonomial m 1)
-  have hA : InCompleteFlowLieAlgebra A :=
-    InCompleteFlowLieAlgebra.bracket (horizontalMonomialFlow _) (.ofFlow (verticalMonomialFlow _))
-  have hB : InCompleteFlowLieAlgebra B :=
-    InCompleteFlowLieAlgebra.bracket (horizontalMonomialFlow _) (.ofFlow (verticalLinearMonomialFlow _))
+    qG                       (qL                        m j) := by
+  let A := VectorField.lieBracket ℂ (qL 0 (j + 1)) (qH m 0)
+  let B := VectorField.lieBracket ℂ (qL 0 j) (qH m 1)
+  have hA : qG A :=
+    qG.bracket (zl _) (.ofFlow (zc _))
+  have hB : qG B :=
+    qG.bracket (zl _) (.ofFlow (verticalLinearMonomialFlow _))
   apply (hB.sub hA).congr
   intro x hx
   change B x - A x = _
-  rw [show A x = _ from bracket_horizontal_succ_vertical_zero m j hx,
-    show B x = _ from bracket_horizontal_vertical_linear m j hx]
-  apply point2_ext <;> simp only [Pi.sub_apply, pointPair_zero, pointPair_one, horizontalLaurentMonomial] <;> ring
+  rw [show A x = _ from zf m j hx,
+    show B x = _ from zr m j hx]
+  apply point2_ext <;> simp only [Pi.sub_apply, qP, qS, qL] <;> ring
 
-private lemma verticalLaurentMonomial_succ_mem_of_ne_zero {m : ℤ} (hm : m ≠ 0) (j : ℕ) :
-    InCompleteFlowLieAlgebra (verticalLaurentMonomial m (j + 1)) := by
-  let A := VectorField.lieBracket ℂ (horizontalLaurentMonomial 0 (j + 1)) (verticalLaurentMonomial m 0)
-  let B := VectorField.lieBracket ℂ (horizontalLaurentMonomial 0 j) (verticalLaurentMonomial m 1)
-  have hA : InCompleteFlowLieAlgebra A :=
-    InCompleteFlowLieAlgebra.bracket (horizontalMonomialFlow _) (.ofFlow (verticalMonomialFlow _))
-  have hB : InCompleteFlowLieAlgebra B :=
-    InCompleteFlowLieAlgebra.bracket (horizontalMonomialFlow _) (.ofFlow (verticalLinearMonomialFlow _))
+private lemma zQ {m : ℤ} (hm : m ≠ 0) (j : ℕ) :
+    qG                       (qH                      m (j + 1)) := by
+  let A := VectorField.lieBracket ℂ (qL 0 (j + 1)) (qH m 0)
+  let B := VectorField.lieBracket ℂ (qL 0 j) (qH m 1)
+  have hA : qG A :=
+    qG.bracket (zl _) (.ofFlow (zc _))
+  have hB : qG B :=
+    qG.bracket (zl _) (.ofFlow (verticalLinearMonomialFlow _))
   have hmC : (m : ℂ) ≠ 0 := by exact_mod_cast hm
   apply (((hB.smul ((j : ℂ) + 1)).sub (hA.smul (j : ℂ))).smul (m : ℂ)⁻¹).congr
   intro x hx
   change (m : ℂ)⁻¹ • (((j : ℂ) + 1) • B x - (j : ℂ) • A x) = _
-  rw [show A x = _ from bracket_horizontal_succ_vertical_zero m j hx,
-    show B x = _ from bracket_horizontal_vertical_linear m j hx]
-  apply point2_ext <;> simp only [Pi.smul_apply, Pi.sub_apply, smul_eq_mul, pointPair_zero,
-    pointPair_one, verticalLaurentMonomial] <;> field_simp [hmC] <;> ring
+  rw [show A x = _ from zf m j hx,
+    show B x = _ from zr m j hx]
+  apply point2_ext <;> simp only [Pi.smul_apply, Pi.sub_apply, smul_eq_mul, qP,
+    qS, qH] <;> field_simp [hmC] <;> ring
 
 private lemma verticalLaurentMonomial_mem_completeFlowLieAlgebra (m : ℤ) (j : ℕ) :
-    InCompleteFlowLieAlgebra (verticalLaurentMonomial m j) := by
+    qG                       (qH                      m j) := by
   cases j with
-  | zero => exact .ofFlow (verticalMonomialFlow m)
+  | zero => exact .ofFlow (zc m)
   | succ j =>
     by_cases hm : m = 0
     · subst m
-      have hB := InCompleteFlowLieAlgebra.bracket (verticalMonomialFlow (-1))
-        (verticalLaurentMonomial_succ_mem_of_ne_zero (show (1 : ℤ) ≠ 0 by decide) (j + 1))
+      have hB := qG.bracket (zc (-1))
+        (zQ                                          (show (1 : ℤ) ≠ 0 by decide) (j + 1))
       have hj : ((j : ℂ) + 1 + 1) ≠ 0 := by
         exact_mod_cast (show j + 1 + 1 ≠ 0 by omega)
       apply (hB.smul (((j : ℂ) + 1 + 1)⁻¹)).congr
       intro x hx
       change ((j : ℂ) + 1 + 1)⁻¹ •
-        VectorField.lieBracket ℂ (verticalLaurentMonomial (-1) 0)
-          (verticalLaurentMonomial 1 (j + 1 + 1)) x = _
+        VectorField.lieBracket ℂ (qH (-1) 0)
+          (qH 1 (j + 1 + 1)) x = _
       rw [bracket_vertical_inverse_vertical (j + 1) hx]
-      apply point2_ext <;> simp only [Pi.smul_apply, smul_eq_mul, pointPair_zero, pointPair_one,
-        verticalLaurentMonomial, zpow_zero, one_mul, Nat.cast_add, Nat.cast_one, mul_zero]
+      apply point2_ext <;> simp only [Pi.smul_apply, smul_eq_mul, qP, qS,
+        qH, zpow_zero, one_mul, Nat.cast_add, Nat.cast_one, mul_zero]
       rw [← mul_assoc, inv_mul_cancel₀ hj, one_mul]
-    · exact verticalLaurentMonomial_succ_mem_of_ne_zero hm j
+    · exact zQ hm j
 
 private theorem laurentPolynomial_mem_completeFlowLieAlgebra (S : Finset (ℤ × ℕ))
     (a b : ℤ × ℕ → ℂ) :
-    InCompleteFlowLieAlgebra (∑ p ∈ S, (a p • horizontalLaurentMonomial p.1 p.2 +
-      b p • verticalLaurentMonomial p.1 p.2)) := by
+    qG (∑ p ∈ S, (a p • qL p.1 p.2 +
+      b p • qH                      p.1 p.2)) := by
   classical
   induction S using Finset.induction_on with
   | empty =>
-    simpa using (InCompleteFlowLieAlgebra.ofFlow (verticalMonomialFlow 0)).smul 0
+    simpa using (qG.ofFlow (zc 0)).smul 0
   | insert p S hp ih =>
     rw [Finset.sum_insert hp]
     exact ((horizontalLaurentMonomial_mem_completeFlowLieAlgebra p.1 p.2).smul (a p)).add
       ((verticalLaurentMonomial_mem_completeFlowLieAlgebra p.1 p.2).smul (b p)) |>.add ih
 
-private def ComplementAutomorphism.identity : ComplementAutomorphism where
+private def qC.identity : qC where
   toFun := id
   invFun := id
   map_mem := fun _ hx => hx
@@ -5298,7 +5298,7 @@ private def ComplementAutomorphism.identity : ComplementAutomorphism where
   left_inv := fun _ _ => rfl
   right_inv := fun _ _ => rfl
 
-private def ComplementAutomorphism.comp (g h : ComplementAutomorphism) : ComplementAutomorphism where
+private def qC.comp (g h : qC) : qC where
   toFun := g.toFun ∘ h.toFun
   invFun := h.invFun ∘ g.invFun
   map_mem := g.map_mem.comp h.map_mem
@@ -5310,9 +5310,9 @@ private def ComplementAutomorphism.comp (g h : ComplementAutomorphism) : Complem
   right_inv := fun _ hx => by
     simp only [Function.comp_apply, h.right_inv (g.inv_mem hx), g.right_inv hx]
 
-private def composeComplementSteps (A : ℕ → ComplementAutomorphism) : ℕ → ComplementAutomorphism
-  | 0 => ComplementAutomorphism.identity
-  | k + 1 => (A k).comp (composeComplementSteps A k)
+private def zm (A : ℕ → qC) : ℕ → qC
+  | 0 => qC.identity
+  | k + 1 => (A k).comp (zm A k)
 
 private lemma discreteGronwall_of_lt_radius {e : ℕ → ℝ} {a b ρ : ℝ} {N : ℕ}
     (ha : 0 ≤ a) (hb : 0 ≤ b) (hzero : e 0 = 0)
@@ -5351,7 +5351,7 @@ private theorem exists_complementAutomorphism_of_euler_steps
     {K : Set (Point 2)} {L ρ ε : ℝ} (hL : 0 ≤ L) (hρ : 0 < ρ) (hε : 0 < ε)
     (P : ℕ → Point 2 → Point 2) (hstart : EqOn (P 0) id K)
     {N : ℕ} (hN : 0 < N) (V : ℕ → Point 2 → Point 2)
-    (A : ℕ → ComplementAutomorphism)
+    (A : ℕ → qC)
     (hLip : ∀ k < N, ∀ x ∈ K, ∀ y, dist y (P k x) < ρ →
       ‖V k y - V k (P k x)‖ ≤ L * dist y (P k x))
     (hEuler : ∀ k < N, ∀ x ∈ K,
@@ -5360,7 +5360,7 @@ private theorem exists_complementAutomorphism_of_euler_steps
     (hAut : ∀ k < N, ∀ x ∈ K, ∀ y, dist y (P k x) < ρ →
       dist ((A k).toFun y) (y + (1 / (N : ℝ)) • V k y)
         ≤ min ρ ε / (4 * Real.exp L * N)) :
-    ∃ e : ComplementAutomorphism, ∀ x ∈ K, dist (e.toFun x) (P N x) < ε := by
+    ∃ e : qC                    , ∀ x ∈ K, dist (e.toFun x) (P N x) < ε := by
   let δ : ℝ := 1 / (N : ℝ)
   let η : ℝ := min ρ ε / (4 * Real.exp L * N)
   have hN' : (0 : ℝ) < N := by exact_mod_cast hN
@@ -5374,14 +5374,14 @@ private theorem exists_complementAutomorphism_of_euler_steps
     dsimp [η]
     field_simp
     ring
-  refine ⟨composeComplementSteps A N, fun x hx => ?_⟩
-  let err (k : ℕ) := dist ((composeComplementSteps A k).toFun x) (P k x)
+  refine ⟨zm A N, fun x hx => ?_⟩
+  let err (k : ℕ) := dist ((zm A k).toFun x) (P k x)
   have hzero : err 0 = 0 := by
     change dist x (P 0 x) = 0
     rw [hstart hx, id_eq, dist_self]
   have hstep (k : ℕ) (hk : k < N) (hnear : err k < ρ) :
       err (k + 1) ≤ (1 + δ * L) * err k + 2 * η := by
-    let y := (composeComplementSteps A k).toFun x
+    let y := (zm A k).toFun x
     have hLip' := hLip k hk x hx y hnear
     have hdiff : dist (y + δ • V k y) (P k x + δ • V k (P k x)) ≤ (1 + δ * L) * err k := by
       rw [dist_eq_norm, add_sub_add_comm, ← smul_sub]
@@ -5440,10 +5440,10 @@ private lemma uniform_euler_defect {K : Set (Point 2)} (hK : IsCompact K)
   rw [dist_comm, dist_eq_norm, ← sub_sub]
   simpa only [G, sub_self, zero_smul, sub_zero, sub_right_comm (F t x)] using he
 
-private def HasAutomorphismEulerApproximation (V : Point 2 → Point 2) : Prop :=
-  ∀ K : Set (Point 2), IsCompact K → K ⊆ hyperplaneComplement →
+private def qB (V : Point 2 → Point 2) : Prop :=
+  ∀ K : Set (Point 2), IsCompact K → K ⊆ qA →
     ∀ η > (0 : ℝ), ∃ δ > (0 : ℝ), ∀ h ∈ Ioo (0 : ℝ) δ,
-      ∃ e : ComplementAutomorphism, ∀ x ∈ K,
+      ∃ e : qC, ∀ x ∈ K,
         dist (e.toFun x) (x + h • V x) ≤ η * h
 
 private lemma HasDerivAt.real_time_of_complex {f : ℂ → Point 2} {v : Point 2} {t : ℝ}
@@ -5452,19 +5452,19 @@ private lemma HasDerivAt.real_time_of_complex {f : ℂ → Point 2} {v : Point 2
   intro i
   exact ((hasDerivAt_pi.mp h) i).comp_ofReal
 
-private lemma ComplementFlow.continuousOn_velocity {V : Point 2 → Point 2}
-    (F : ComplementFlow V) : ContinuousOn V hyperplaneComplement := by
+private lemma qI.continuousOn_velocity {V : Point 2 → Point 2}
+    (F : qI             V) : ContinuousOn V qA                   := by
 
   let G (q : ℂ × Point 2) := (F.atTime q.1).toFun q.2
-  have hc : ContinuousOn G (univ ×ˢ hyperplaneComplement) := F.differentiable.continuousOn
+  have hc : ContinuousOn G (univ ×ˢ qA) := F.differentiable.continuousOn
   intro x hx
   apply ContinuousAt.continuousWithinAt
   rw [Metric.continuousAt_iff]
   intro ε hε
-  obtain ⟨r, hr, hball⟩ := Metric.isOpen_iff.mp isOpen_hyperplaneComplement x hx
+  obtain ⟨r, hr, hball⟩ := Metric.isOpen_iff.mp qF x hx
   let T := closedBall (0 : ℂ) 1 ×ˢ closedBall x (r / 2)
   have hcT : IsCompact T := (isCompact_closedBall _ _).prod (isCompact_closedBall _ _)
-  have hsub : T ⊆ univ ×ˢ hyperplaneComplement := by
+  have hsub : T ⊆ univ ×ˢ qA                   := by
     intro q hq
     exact ⟨mem_univ _, hball (closedBall_subset_ball (half_lt_self hr) hq.2)⟩
   obtain ⟨s, hs, hG⟩ := Metric.uniformContinuousOn_iff.mp
@@ -5488,8 +5488,8 @@ private lemma ComplementFlow.continuousOn_velocity {V : Point 2 → Point 2}
   rw [dist_eq_norm]
   exact hD.trans_lt (half_lt_self hε)
 
-private lemma ComplementFlow.hasAutomorphismEulerApproximation {V : Point 2 → Point 2}
-    (F : ComplementFlow V) : HasAutomorphismEulerApproximation V := by
+private lemma qI.hasAutomorphismEulerApproximation {V : Point 2 → Point 2}
+    (F : qI             V) : qB                                V := by
   intro K hK hKM η hη
   let G (t : ℝ) (x : Point 2) := (F.atTime (t : ℂ)).toFun x
   have hG : ContinuousOn (Function.uncurry G) (Icc (0 : ℝ) 1 ×ˢ K) := by
@@ -5510,20 +5510,20 @@ private lemma ComplementFlow.hasAutomorphismEulerApproximation {V : Point 2 → 
   have hzero : G 0 x = x := by simpa [G] using F.zero_apply (hKM hx)
   simpa only [sub_zero, hzero, dist_comm] using hb
 
-private lemma HasAutomorphismEulerApproximation.congr {V W : Point 2 → Point 2}
-    (hV : HasAutomorphismEulerApproximation V) (h : EqOn V W hyperplaneComplement) :
-    HasAutomorphismEulerApproximation W := by
+private lemma qB.congr {V W : Point 2 → Point 2}
+    (hV : qB V) (h : EqOn V W qA) :
+    qB                                W := by
   intro K hK hKM η hη
   obtain ⟨δ, hδ, he⟩ := hV K hK hKM η hη
   refine ⟨δ, hδ, fun t ht => ?_⟩
   obtain ⟨e, he⟩ := he t ht
   exact ⟨e, fun x hx => by rw [← h (hKM hx)]; exact he x hx⟩
 
-private lemma HasAutomorphismEulerApproximation.of_approx {V : Point 2 → Point 2}
-    (h : ∀ K : Set (Point 2), IsCompact K → K ⊆ hyperplaneComplement →
-      ∀ ε > (0 : ℝ), ∃ W : Point 2 → Point 2, HasAutomorphismEulerApproximation W ∧
+private lemma qB.of_approx {V : Point 2 → Point 2}
+    (h : ∀ K : Set (Point 2), IsCompact K → K ⊆ qA →
+      ∀ ε > (0 : ℝ), ∃ W : Point 2 → Point 2, qB W ∧
         ∀ x ∈ K, ‖W x - V x‖ ≤ ε) :
-    HasAutomorphismEulerApproximation V := by
+    qB                                V := by
   intro K hK hKM η hη
   obtain ⟨W, hW, hclose⟩ := h K hK hKM (η / 2) (half_pos hη)
   obtain ⟨δ, hδ, hstep⟩ := hW K hK hKM (η / 2) (half_pos hη)
@@ -5535,9 +5535,9 @@ private lemma HasAutomorphismEulerApproximation.of_approx {V : Point 2 → Point
     exact mul_le_mul_of_nonneg_right (hclose x hx) ht.1.le
   exact (dist_triangle _ (x + t • W x) _).trans ((add_le_add (he x hx) hb).trans_eq (by ring))
 
-private lemma HasAutomorphismEulerApproximation.pos_smul {V : Point 2 → Point 2}
-    (hV : HasAutomorphismEulerApproximation V) {c : ℝ} (hc : 0 < c) :
-    HasAutomorphismEulerApproximation (c • V) := by
+private lemma qB.pos_smul {V : Point 2 → Point 2}
+    (hV : qB V) {c : ℝ} (hc : 0 < c) :
+    qB                                (c • V) := by
   intro K hK hKM η hη
   obtain ⟨δ, hδ, hstep⟩ := hV K hK hKM (η / c) (div_pos hη hc)
   refine ⟨δ / c, div_pos hδ hc, fun t ht => ?_⟩
@@ -5547,12 +5547,12 @@ private lemma HasAutomorphismEulerApproximation.pos_smul {V : Point 2 → Point 
   rw [← mul_smul]
   exact (he x hx).trans_eq (by field_simp)
 
-private lemma HasAutomorphismEulerApproximation.add {V W : Point 2 → Point 2}
-    (hV : HasAutomorphismEulerApproximation V) (hW : HasAutomorphismEulerApproximation W)
-    (hVc : ContinuousOn V hyperplaneComplement) (hWc : ContinuousOn W hyperplaneComplement) :
-    HasAutomorphismEulerApproximation (V + W) := by
+private lemma qB.add {V W : Point 2 → Point 2}
+    (hV : qB V) (hW : qB W)
+    (hVc : ContinuousOn V qA) (hWc : ContinuousOn W qA) :
+    qB                                (V + W) := by
   intro K hK hKM η hη
-  obtain ⟨ρ, hρ, hT⟩ := hK.exists_cthickening_subset_open isOpen_hyperplaneComplement hKM
+  obtain ⟨ρ, hρ, hT⟩ := hK.exists_cthickening_subset_open qF hKM
   let T := cthickening ρ K
   have hTc : IsCompact T := hK.cthickening
   obtain ⟨s, hs, hclose⟩ := Metric.uniformContinuousOn_iff.mp
@@ -5897,7 +5897,7 @@ private lemma holomorphic_contDiffOn
     ext z; simp
   rwa [hfun, hset] at h
 
-private lemma holomorphic_fderiv_differentiableOn
+private lemma qU
     {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [FiniteDimensional ℂ E]
     [NormedAddCommGroup F] [NormedSpace ℂ F] [CompleteSpace F]
     {U : Set E} (hU : IsOpen U) {f : E → F} (hf : DifferentiableOn ℂ f U) :
@@ -5905,13 +5905,13 @@ private lemma holomorphic_fderiv_differentiableOn
   ((contDiffOn_infty.mp (holomorphic_contDiffOn hU hf) 2).fderiv_of_isOpen hU
     (show (1 : ℕ∞ω) + 1 ≤ (2 : ℕ∞ω) by norm_num)).differentiableOn_one
 
-private lemma ComplementAutomorphism.uniform_linearization (e : ComplementAutomorphism)
-    {K : Set (Point 2)} (hK : IsCompact K) (hKM : K ⊆ hyperplaneComplement)
+private lemma qC.uniform_linearization (e : qC)
+    {K : Set (Point 2)} (hK : IsCompact K) (hKM : K ⊆ qA)
     {ε : ℝ} (hε : 0 < ε) :
     ∃ r > 0, ∀ x ∈ K, ∀ y, dist y x < r →
       ‖e.toFun y - e.toFun x - fderiv ℂ e.toFun x (y - x)‖ ≤ ε * ‖y - x‖ := by
-  obtain ⟨ρ, hρ, hT⟩ := hK.exists_cthickening_subset_open isOpen_hyperplaneComplement hKM
-  have hd := (holomorphic_fderiv_differentiableOn isOpen_hyperplaneComplement e.diff).continuousOn
+  obtain ⟨ρ, hρ, hT⟩ := hK.exists_cthickening_subset_open qF hKM
+  have hd := (qU qF e.diff).continuousOn
   obtain ⟨s, hs, hclose⟩ := Metric.uniformContinuousOn_iff.mp
     (hK.cthickening.uniformContinuousOn_of_continuous (hd.mono hT)) ε hε
   refine ⟨min s ρ, lt_min hs hρ, fun x hx y hy => ?_⟩
@@ -5922,7 +5922,7 @@ private lemma ComplementAutomorphism.uniform_linearization (e : ComplementAutomo
   have hg (z : Point 2) (hz : z ∈ ball x (min s ρ)) :
       HasFDerivAt g (fderiv ℂ e.toFun z - L) z :=
     ((e.diff z (hT (hball hz))).differentiableAt
-      (isOpen_hyperplaneComplement.mem_nhds (hT (hball hz)))).hasFDerivAt.sub
+      (qF.mem_nhds (hT (hball hz)))).hasFDerivAt.sub
         L.hasFDerivAt
   have hbound (z : Point 2) (hz : z ∈ ball x (min s ρ)) :
       ‖fderiv ℂ g z‖ ≤ ε := by
@@ -5940,20 +5940,20 @@ private lemma ComplementAutomorphism.uniform_linearization (e : ComplementAutomo
   simp only [g, map_sub]
   abel
 
-private lemma HasAutomorphismEulerApproximation.conjugate {V : Point 2 → Point 2}
-    (hV : HasAutomorphismEulerApproximation V) (hVc : ContinuousOn V hyperplaneComplement)
-    (e : ComplementAutomorphism) :
-    HasAutomorphismEulerApproximation
+private lemma qB.conjugate {V : Point 2 → Point 2}
+    (hV : qB V) (hVc : ContinuousOn V qA)
+    (e : qC) :
+    qB
       (fun x => fderiv ℂ e.toFun (e.invFun x) (V (e.invFun x))) := by
   intro K hK hKM η hη
   let J := e.invFun '' K
   have hJ : IsCompact J := hK.image_of_continuousOn (e.inv_diff.continuousOn.mono hKM)
-  have hJM : J ⊆ hyperplaneComplement := by
+  have hJM : J ⊆ qA                   := by
     rintro _ ⟨x, hx, rfl⟩
     exact e.inv_mem (hKM hx)
   obtain ⟨B₀, hB⟩ := hJ.exists_bound_of_continuousOn (hVc.mono hJM)
   obtain ⟨C₀, hC⟩ := hJ.exists_bound_of_continuousOn
-    ((holomorphic_fderiv_differentiableOn isOpen_hyperplaneComplement e.diff).continuousOn.mono hJM)
+    ((qU qF e.diff).continuousOn.mono hJM)
   let B := max B₀ 0 + 1
   let C := max C₀ 0 + 1
   have hBp : 0 < B := by dsimp [B]; positivity
@@ -5966,7 +5966,7 @@ private lemma HasAutomorphismEulerApproximation.conjugate {V : Point 2 → Point
   obtain ⟨δ, hδ, hstep⟩ := hV J hJ hJM α hα
   refine ⟨min δ (r / B), lt_min hδ (div_pos hr hBp), fun t ht => ?_⟩
   obtain ⟨a, ha⟩ := hstep t ⟨ht.1, (lt_min_iff.mp ht.2).1⟩
-  let eInv : ComplementAutomorphism :=
+  let eInv : qC :=
     ⟨e.invFun, e.toFun, e.inv_mem, e.map_mem, e.inv_diff, e.diff, e.right_inv, e.left_inv⟩
   refine ⟨e.comp (a.comp eInv), fun x hx => ?_⟩
   let z := e.invFun x
@@ -6026,33 +6026,33 @@ private lemma fderiv_prod_apply_space {G : ℂ × Point 2 → Point 2} {t : ℂ}
   have hd := hG.hasFDerivAt.comp x (hasFDerivAt_prodMk_right t x)
   exact (congrArg (fun L : Point 2 →L[ℂ] Point 2 => L v) hd.fderiv).symm
 
-private def ComplementFlow.joint {V : Point 2 → Point 2} (F : ComplementFlow V)
+private def qI.joint {V : Point 2 → Point 2} (F : qI V)
     (q : ℂ × Point 2) : Point 2 := (F.atTime q.1).toFun q.2
 
-private def ComplementFlow.backward {V : Point 2 → Point 2} (F : ComplementFlow V)
+private def qI.backward {V : Point 2 → Point 2} (F : qI V)
     (q : ℂ × Point 2) : Point 2 := F.joint (-q.1, q.2)
 
-private lemma ComplementFlow.differentiableOn_backward {V : Point 2 → Point 2}
-    (F : ComplementFlow V) :
-    DifferentiableOn ℂ F.backward (univ ×ˢ hyperplaneComplement) :=
+private lemma qI.differentiableOn_backward {V : Point 2 → Point 2}
+    (F : qI V) :
+    DifferentiableOn ℂ F.backward (univ ×ˢ qA) :=
   F.differentiable.comp (differentiable_fst.neg.prodMk differentiable_snd).differentiableOn
     (fun _ hq => ⟨mem_univ _, hq.2⟩)
 
-private lemma ComplementFlow.backward_fderiv_at_zero {V : Point 2 → Point 2}
-    (F : ComplementFlow V) {x : Point 2} (hx : x ∈ hyperplaneComplement) (s : ℂ) (v : Point 2) :
+private lemma qI.backward_fderiv_at_zero {V : Point 2 → Point 2}
+    (F : qI V) {x : Point 2} (hx : x ∈ qA) (s : ℂ) (v : Point 2) :
     fderiv ℂ F.backward (0, x) (s, v) = -(s • V x) + v := by
-  have hM : IsOpen ((univ : Set ℂ) ×ˢ hyperplaneComplement) :=
-    isOpen_univ.prod isOpen_hyperplaneComplement
+  have hM : IsOpen ((univ : Set ℂ) ×ˢ qA) :=
+    isOpen_univ.prod qF
   have hG := (F.differentiableOn_backward (0, x) ⟨mem_univ _, hx⟩).differentiableAt
     (hM.mem_nhds ⟨mem_univ _, hx⟩)
   have ht : HasDerivAt (fun u : ℂ => F.backward (u, x)) (-V x) 0 := by
     have hneg : HasDerivAt (fun u : ℂ => -u) (-1) 0 := (hasDerivAt_id _).neg
-    simpa [ComplementFlow.backward, ComplementFlow.joint, F.zero_apply hx, id_eq] using!
+    simpa [qI.backward, qI.joint, F.zero_apply hx, id_eq] using!
       ((F.hasDerivAt (-0) hx).scomp 0 hneg)
   have he : (fun y => F.backward (0, y)) =ᶠ[𝓝 x] id :=
     by
-      filter_upwards [isOpen_hyperplaneComplement.mem_nhds hx] with y hy
-      simpa [ComplementFlow.backward, ComplementFlow.joint] using F.zero_apply hy
+      filter_upwards [qF.mem_nhds hx] with y hy
+      simpa [qI.backward, qI.joint] using F.zero_apply hy
   have hs := fderiv_prod_apply_time hG
   have hv := fderiv_prod_apply_space hG v
   rw [ht.deriv] at hs
@@ -6061,52 +6061,52 @@ private lemma ComplementFlow.backward_fderiv_at_zero {V : Point 2 → Point 2}
   rw [show (s, v) = s • ((1 : ℂ), (0 : Point 2)) + (0, v) by simp,
     map_add, map_smul, hs, hv, smul_neg]
 
-private lemma ComplementFlow.differentiableOn_velocity {V : Point 2 → Point 2}
-    (F : ComplementFlow V) : DifferentiableOn ℂ V hyperplaneComplement := by
-  have hM : IsOpen ((univ : Set ℂ) ×ˢ hyperplaneComplement) :=
-    isOpen_univ.prod isOpen_hyperplaneComplement
-  have hd := (holomorphic_fderiv_differentiableOn hM F.differentiableOn_backward).comp
+private lemma qI.differentiableOn_velocity {V : Point 2 → Point 2}
+    (F : qI             V) : DifferentiableOn ℂ V qA                   := by
+  have hM : IsOpen ((univ : Set ℂ) ×ˢ qA) :=
+    isOpen_univ.prod qF
+  have hd := (qU hM F.differentiableOn_backward).comp
     (((differentiable_const (0 : ℂ)).prodMk differentiable_id).differentiableOn :
-      DifferentiableOn ℂ (fun x : Point 2 => ((0 : ℂ), x)) hyperplaneComplement)
+      DifferentiableOn ℂ (fun x : Point 2 => ((0 : ℂ), x)) qA)
     (fun _ hx => ⟨mem_univ _, hx⟩)
   refine ((hd.clm_apply (differentiableOn_const ((1 : ℂ), (0 : Point 2)))).neg).congr ?_
   intro x hx
   change V x = -fderiv ℂ F.backward (0, x) (1, 0)
   simp [F.backward_fderiv_at_zero hx]
 
-private def ComplementFlow.pulledVelocity {V : Point 2 → Point 2} (F : ComplementFlow V)
+private def qI.pulledVelocity {V : Point 2 → Point 2} (F : qI V)
     (W : Point 2 → Point 2) (q : ℂ × Point 2) : Point 2 :=
   fderiv ℂ F.backward (q.1, F.joint q) (0, W (F.joint q))
 
-private lemma ComplementFlow.pulledVelocity_zero {V W : Point 2 → Point 2} (F : ComplementFlow V)
-    {x : Point 2} (hx : x ∈ hyperplaneComplement) : F.pulledVelocity W (0, x) = W x := by
+private lemma qI.pulledVelocity_zero {V W : Point 2 → Point 2} (F : qI V)
+    {x : Point 2} (hx : x ∈ qA                  ) : F.pulledVelocity W (0, x) = W x := by
   have hz : F.joint (0, x) = x := F.zero_apply hx
-  simp only [ComplementFlow.pulledVelocity, hz, F.backward_fderiv_at_zero hx, zero_smul,
+  simp only [qI.pulledVelocity, hz, F.backward_fderiv_at_zero hx, zero_smul,
     neg_zero, zero_add]
 
-private lemma ComplementFlow.differentiableOn_pulledVelocity {V W : Point 2 → Point 2}
-    (F : ComplementFlow V) (hW : DifferentiableOn ℂ W hyperplaneComplement) :
-    DifferentiableOn ℂ (F.pulledVelocity W) (univ ×ˢ hyperplaneComplement) := by
-  have hM : IsOpen ((univ : Set ℂ) ×ˢ hyperplaneComplement) :=
-    isOpen_univ.prod isOpen_hyperplaneComplement
-  have hF : DifferentiableOn ℂ F.joint (univ ×ˢ hyperplaneComplement) := F.differentiable
-  have hmap : MapsTo F.joint (univ ×ˢ hyperplaneComplement) hyperplaneComplement :=
+private lemma qI.differentiableOn_pulledVelocity {V W : Point 2 → Point 2}
+    (F : qI V) (hW : DifferentiableOn ℂ W qA) :
+    DifferentiableOn ℂ (F.pulledVelocity W) (univ ×ˢ qA                  ) := by
+  have hM : IsOpen ((univ : Set ℂ) ×ˢ qA) :=
+    isOpen_univ.prod qF
+  have hF : DifferentiableOn ℂ F.joint (univ ×ˢ qA) := F.differentiable
+  have hmap : MapsTo F.joint (univ ×ˢ qA) qA :=
     fun q hq => (F.atTime q.1).map_mem hq.2
-  exact ((holomorphic_fderiv_differentiableOn hM F.differentiableOn_backward).comp
+  exact ((qU hM F.differentiableOn_backward).comp
     (differentiable_fst.differentiableOn.prodMk hF)
     (fun _ hq => ⟨mem_univ _, hmap hq⟩)).clm_apply
     ((differentiableOn_const (0 : ℂ)).prodMk (hW.comp hF hmap))
 
-private lemma ComplementFlow.hasDerivAt_pulledVelocity_zero {V W : Point 2 → Point 2}
-    (F : ComplementFlow V) (hW : DifferentiableOn ℂ W hyperplaneComplement)
-    {x : Point 2} (hx : x ∈ hyperplaneComplement) :
+private lemma qI.hasDerivAt_pulledVelocity_zero {V W : Point 2 → Point 2}
+    (F : qI V) (hW : DifferentiableOn ℂ W qA)
+    {x : Point 2} (hx : x ∈ qA) :
     HasDerivAt (fun t : ℂ => F.pulledVelocity W (t, x))
       (VectorField.lieBracket ℂ V W x) 0 := by
   let H := F.backward
   let D := fderiv ℂ H
-  have hM : IsOpen ((univ : Set ℂ) ×ˢ hyperplaneComplement) :=
-    isOpen_univ.prod isOpen_hyperplaneComplement
-  have hDx := (holomorphic_fderiv_differentiableOn hM F.differentiableOn_backward
+  have hM : IsOpen ((univ : Set ℂ) ×ˢ qA) :=
+    isOpen_univ.prod qF
+  have hDx := (qU hM F.differentiableOn_backward
     (0, x) ⟨mem_univ _, hx⟩).differentiableAt (hM.mem_nhds ⟨mem_univ _, hx⟩)
   have hH₂ : ContDiffAt ℂ 2 H (0, x) :=
     (contDiffOn_infty.mp (holomorphic_contDiffOn hM F.differentiableOn_backward) 2).contDiffAt
@@ -6120,7 +6120,7 @@ private lemma ComplementFlow.hasDerivAt_pulledVelocity_zero {V W : Point 2 → P
       (by simp only [hz])
   have hB : HasDerivAt (fun t : ℂ => (0, W (F.joint (t, x))))
       ((0 : ℂ), fderiv ℂ W x (V x)) 0 := by
-    have hdW := (hW x hx).differentiableAt (isOpen_hyperplaneComplement.mem_nhds hx)
+    have hdW := (hW x hx).differentiableAt (qF.mem_nhds hx)
     exact (hasDerivAt_const _ _).prodMk (hdW.hasFDerivAt.comp_hasDerivAt_of_eq 0 hv hz.symm)
 
   have hmixed : fderiv ℂ D (0, x) (1, V x) (0, W x) = -(fderiv ℂ V x (W x)) := by
@@ -6129,19 +6129,19 @@ private lemma ComplementFlow.hasDerivAt_pulledVelocity_zero {V W : Point 2 → P
     have hev := hslice.clm_apply (hasFDerivAt_const (1, V x) x)
     have heq : (fun y : Point 2 => D (0, y) (1, V x)) =ᶠ[𝓝 x] (fun y => -V y + V x) :=
       by
-        filter_upwards [isOpen_hyperplaneComplement.mem_nhds hx] with y hy
+        filter_upwards [qF.mem_nhds hx] with y hy
         simp only [D, H, F.backward_fderiv_at_zero hy, one_smul]
     have hVx := (F.differentiableOn_velocity x hx).differentiableAt
-      (isOpen_hyperplaneComplement.mem_nhds hx)
+      (qF.mem_nhds hx)
     have he := (hev.congr_of_eventuallyEq heq.symm).unique
       (hVx.hasFDerivAt.neg.add_const (V x))
     simpa using congrArg (fun L : Point 2 →L[ℂ] Point 2 => L (W x)) he
   have h := hA.clm_apply hB
-  simpa only [ComplementFlow.pulledVelocity, hz, hmixed, D, H, F.backward_fderiv_at_zero hx,
+  simpa only [qI.pulledVelocity, hz, hmixed, D, H, F.backward_fderiv_at_zero hx,
     zero_smul, neg_zero, zero_add, VectorField.lieBracket_eq, sub_eq_add_neg, add_comm] using h
 
-private def ComplementFlow.rescale {V : Point 2 → Point 2} (F : ComplementFlow V) (c : ℂ) :
-    ComplementFlow (c • V) where
+private def qI.rescale {V : Point 2 → Point 2} (F : qI V) (c : ℂ) :
+    qI (c • V) where
   atTime := fun t => F.atTime (c * t)
   zero_apply := by simpa only [mul_zero] using F.zero_apply
   add_apply := fun s t => by simpa only [mul_add] using F.add_apply (c * s) (c * t)
@@ -6153,8 +6153,8 @@ private def ComplementFlow.rescale {V : Point 2 → Point 2} (F : ComplementFlow
       simpa using (hasDerivAt_id t).const_mul c
     exact (F.hasDerivAt (c * t) hx).scomp t hct
 
-private def ComplementFlow.reverseTimeAutomorphism {V : Point 2 → Point 2}
-    (F : ComplementFlow V) (t : ℂ) : ComplementAutomorphism where
+private def qI.reverseTimeAutomorphism {V : Point 2 → Point 2}
+    (F : qI V) (t : ℂ) : qC where
   toFun := (F.atTime (-t)).toFun
   invFun := (F.atTime t).toFun
   map_mem := (F.atTime (-t)).map_mem
@@ -6170,37 +6170,37 @@ private def ComplementFlow.reverseTimeAutomorphism {V : Point 2 → Point 2}
     rw [neg_add_cancel] at h
     exact h.symm.trans (F.zero_apply hx)
 
-private lemma ComplementFlow.euler_pulledVelocity {V W : Point 2 → Point 2}
-    (F : ComplementFlow V) (hW : HasAutomorphismEulerApproximation W)
-    (hWd : DifferentiableOn ℂ W hyperplaneComplement) (t : ℂ) :
-    HasAutomorphismEulerApproximation (fun x => F.pulledVelocity W (t, x)) := by
+private lemma qI.euler_pulledVelocity {V W : Point 2 → Point 2}
+    (F : qI V) (hW : qB W)
+    (hWd : DifferentiableOn ℂ W qA) (t : ℂ) :
+    qB                                (fun x => F.pulledVelocity W (t, x)) := by
   apply (hW.conjugate hWd.continuousOn (F.reverseTimeAutomorphism t)).congr
   intro x hx
   let y := F.joint (t, x)
-  have hyM : y ∈ hyperplaneComplement := (F.atTime t).map_mem hx
+  have hyM : y ∈ qA := (F.atTime t).map_mem hx
   have hd := (F.differentiableOn_backward (t, y) ⟨mem_univ _, hyM⟩).differentiableAt
-    ((isOpen_univ.prod isOpen_hyperplaneComplement).mem_nhds ⟨mem_univ _, hyM⟩)
+    ((isOpen_univ.prod qF).mem_nhds ⟨mem_univ _, hyM⟩)
   exact (fderiv_prod_apply_space hd (W y)).symm
 
-private lemma ComplementFlow.euler_lieBracket {V W : Point 2 → Point 2}
-    (F : ComplementFlow V) (hWd : DifferentiableOn ℂ W hyperplaneComplement)
-    (hW : HasAutomorphismEulerApproximation W) (hWneg : HasAutomorphismEulerApproximation (-W)) :
-    HasAutomorphismEulerApproximation (VectorField.lieBracket ℂ V W) := by
-  apply HasAutomorphismEulerApproximation.of_approx
+private lemma qI.euler_lieBracket {V W : Point 2 → Point 2}
+    (F : qI V) (hWd : DifferentiableOn ℂ W qA)
+    (hW : qB W) (hWneg : qB (-W)) :
+    qB                                (VectorField.lieBracket ℂ V W) := by
+  apply qB.of_approx
   intro K hK hKM η hη
   let Q := F.pulledVelocity W
   let A (t : ℝ) (x : Point 2) := Q ((t : ℂ), x)
   let D (t : ℝ) (x : Point 2) := fderiv ℂ Q ((t : ℂ), x) (1, 0)
-  have hM : IsOpen ((univ : Set ℂ) ×ˢ hyperplaneComplement) :=
-    isOpen_univ.prod isOpen_hyperplaneComplement
-  have hQ : DifferentiableOn ℂ Q (univ ×ˢ hyperplaneComplement) :=
+  have hM : IsOpen ((univ : Set ℂ) ×ˢ qA) :=
+    isOpen_univ.prod qF
+  have hQ : DifferentiableOn ℂ Q (univ ×ˢ qA) :=
     F.differentiableOn_pulledVelocity hWd
   have hC : Continuous (fun q : ℝ × Point 2 => ((q.1 : ℂ), q.2)) :=
     (Complex.ofRealCLM.continuous.comp continuous_fst).prodMk continuous_snd
   have hD : ContinuousOn (Function.uncurry D) (Icc (0 : ℝ) 1 ×ˢ K) :=
-    ((holomorphic_fderiv_differentiableOn hM hQ).continuousOn.clm_apply
+    ((qU hM hQ).continuousOn.clm_apply
       continuousOn_const).comp hC.continuousOn (fun _ hq => ⟨mem_univ _, hKM hq.2⟩)
-  have htDeriv (t : ℂ) {x : Point 2} (hx : x ∈ hyperplaneComplement) :
+  have htDeriv (t : ℂ) {x : Point 2} (hx : x ∈ qA) :
       HasDerivAt (fun s : ℂ => Q (s, x)) (fderiv ℂ Q (t, x) (1, 0)) t := by
     have hd : DifferentiableAt ℂ Q (t, x) :=
       (hQ (t, x) ⟨mem_univ _, hx⟩).differentiableAt (hM.mem_nhds ⟨mem_univ _, hx⟩)
@@ -6216,7 +6216,7 @@ private lemma ComplementFlow.euler_lieBracket {V W : Point 2 → Point 2}
   have htδ : t < δ := hhalf.trans_le (min_le_left _ _)
   have ht1 : t ≤ 1 := hhalf.le.trans (min_le_right _ _)
   let U : Point 2 → Point 2 := (t⁻¹ : ℝ) • ((fun x => Q ((t : ℂ), x)) + (-W))
-  have hQt : DifferentiableOn ℂ (fun x => Q ((t : ℂ), x)) hyperplaneComplement :=
+  have hQt : DifferentiableOn ℂ (fun x => Q ((t : ℂ), x)) qA :=
     hQ.comp ((differentiable_const (t : ℂ)).prodMk differentiable_id).differentiableOn
       (fun _ hx => ⟨mem_univ _, hx⟩)
   refine ⟨U, ((F.euler_pulledVelocity hW hWd (t : ℂ)).add hWneg
@@ -6234,21 +6234,21 @@ private lemma ComplementFlow.euler_lieBracket {V W : Point 2 → Point 2}
   rw [heq, norm_smul, Real.norm_of_nonneg (inv_nonneg.mpr ht.le)]
   exact (mul_le_mul_of_nonneg_left he (inv_nonneg.mpr ht.le)).trans_eq (by field_simp)
 
-private lemma ComplementFlow.euler_lieBracket_smul {V W : Point 2 → Point 2}
-    (F : ComplementFlow V) (hWd : DifferentiableOn ℂ W hyperplaneComplement)
-    (hW : ∀ c : ℂ, HasAutomorphismEulerApproximation (c • W)) (c : ℂ) :
-    HasAutomorphismEulerApproximation (c • VectorField.lieBracket ℂ V W) := by
-  have hcd : DifferentiableOn ℂ (c • W) hyperplaneComplement := hWd.const_smul c
-  have hn : HasAutomorphismEulerApproximation (-(c • W)) := by simpa using hW (-c)
+private lemma qI.euler_lieBracket_smul {V W : Point 2 → Point 2}
+    (F : qI V) (hWd : DifferentiableOn ℂ W qA)
+    (hW : ∀ c : ℂ, qB (c • W)) (c : ℂ) :
+    qB                                (c • VectorField.lieBracket ℂ V W) := by
+  have hcd : DifferentiableOn ℂ (c • W) qA := hWd.const_smul c
+  have hn : qB                                (-(c • W)) := by simpa using hW (-c)
   apply (F.euler_lieBracket hcd (hW c) hn).congr
   intro x hx
   exact VectorField.lieBracket_const_smul_right
-    ((hWd x hx).differentiableAt (isOpen_hyperplaneComplement.mem_nhds hx))
+    ((hWd x hx).differentiableAt (qF.mem_nhds hx))
 
-private lemma InCompleteFlowLieAlgebra.euler {V : Point 2 → Point 2}
-    (hV : InCompleteFlowLieAlgebra V) :
-    DifferentiableOn ℂ V hyperplaneComplement ∧
-      ∀ c : ℂ, HasAutomorphismEulerApproximation (c • V) := by
+private lemma qG.euler {V : Point 2 → Point 2}
+    (hV : qG V) :
+    DifferentiableOn ℂ V qA ∧
+      ∀ c : ℂ, qB                                (c • V) := by
   induction hV with
   | ofFlow F =>
     exact ⟨F.differentiableOn_velocity, fun c => (F.rescale c).hasAutomorphismEulerApproximation⟩
@@ -6265,13 +6265,13 @@ private lemma InCompleteFlowLieAlgebra.euler {V : Point 2 → Point 2}
     refine ⟨?_, F.euler_lieBracket_smul ih.1 ih.2⟩
     have hV := F.differentiableOn_velocity
     simp only [VectorField.lieBracket_eq]
-    exact ((holomorphic_fderiv_differentiableOn isOpen_hyperplaneComplement ih.1).clm_apply hV).sub
-      ((holomorphic_fderiv_differentiableOn isOpen_hyperplaneComplement hV).clm_apply ih.1)
+    exact ((qU qF ih.1).clm_apply hV).sub
+      ((qU qF hV).clm_apply ih.1)
 
 private theorem laurentPolynomial_hasAutomorphismEulerApproximation (S : Finset (ℤ × ℕ))
     (a b : ℤ × ℕ → ℂ) :
-    HasAutomorphismEulerApproximation (∑ p ∈ S, (a p • horizontalLaurentMonomial p.1 p.2 +
-      b p • verticalLaurentMonomial p.1 p.2)) := by
+    qB (∑ p ∈ S, (a p • qL p.1 p.2 +
+      b p • qH                      p.1 p.2)) := by
   simpa only [one_smul] using (laurentPolynomial_mem_completeFlowLieAlgebra S a b).euler.2 1
 
 private lemma exists_uniform_mesh_lt {r : ℝ} (hr : 0 < r) :
@@ -6290,10 +6290,10 @@ private theorem exists_complementAutomorphism_approx_isotopy_of_uniform_steps
     (hderiv : ∀ t ∈ Icc (0 : ℝ) 1, ∀ x ∈ K,
       HasDerivWithinAt (fun s => F s x) (V t (F t x)) (Icc 0 1) t)
     (hstep : ∀ η > (0 : ℝ), ∃ δ > (0 : ℝ), ∀ t ∈ Icc (0 : ℝ) 1, ∀ h ∈ Ioo (0 : ℝ) δ,
-      ∃ e : ComplementAutomorphism, ∀ x ∈ K, ∀ y, dist y (F t x) < ρ →
+      ∃ e : qC, ∀ x ∈ K, ∀ y, dist y (F t x) < ρ →
         dist (e.toFun y) (y + h • V t y) ≤ η * h)
     {ε : ℝ} (hε : 0 < ε) :
-    ∃ e : ComplementAutomorphism, ∀ x ∈ K, dist (e.toFun x) (F 1 x) < ε := by
+    ∃ e : qC                    , ∀ x ∈ K, dist (e.toFun x) (F 1 x) < ε := by
   let η := min ρ ε / (4 * Real.exp L)
   have hη : 0 < η := by dsimp [η]; positivity
   obtain ⟨δ, hδ, heuler⟩ := uniform_euler_defect hK F (fun t x => V t (F t x)) hW hderiv hη
@@ -6309,12 +6309,12 @@ private theorem exists_complementAutomorphism_approx_isotopy_of_uniform_steps
   have hηeq : η * (1 / (N : ℝ)) = min ρ ε / (4 * Real.exp L * N) := by
     dsimp only [η]
     rw [div_mul_div_comm, mul_one]
-  have ha (k : ℕ) (hk : k < N) : ∃ e : ComplementAutomorphism,
+  have ha (k : ℕ) (hk : k < N) : ∃ e : qC,
       ∀ x ∈ K, ∀ y, dist y (F (t k) x) < ρ →
       dist (e.toFun y) (y + (1 / (N : ℝ)) • V (t k) y) ≤ η * (1 / (N : ℝ)) :=
     hauto (t k) (ht k hk.le) _ ⟨div_pos one_pos hN', (lt_min_iff.mp hsmall).2⟩
   choose A hA using ha
-  let B (k : ℕ) : ComplementAutomorphism := if hk : k < N then A k hk else ComplementAutomorphism.identity
+  let B (k : ℕ) : qC := if hk : k < N then A k hk else qC.identity
   have hstart' : EqOn (fun x => F (t 0) x) id K := by simpa [t] using hstart
   obtain ⟨e, he⟩ := exists_complementAutomorphism_of_euler_steps hL hρ hε
     (fun k => F (t k)) hstart' hN (fun k => V (t k)) B
@@ -6329,14 +6329,14 @@ private theorem exists_complementAutomorphism_approx_isotopy_of_uniform_steps
   have htN : t N = 1 := div_self hN'.ne'
   exact ⟨e, fun x hx => by simpa only [htN] using he x hx⟩
 
-private def isotopyTube (F : ℝ → Point 2 → Point 2) (K : Set (Point 2)) (r : ℝ) :
+private def qv (F : ℝ → Point 2 → Point 2) (K : Set (Point 2)) (r : ℝ) :
     Set (ℝ × Point 2) :=
   {p | p.1 ∈ Icc 0 1 ∧ ∃ x ∈ K, dist p.2 (F p.1 x) ≤ r}
 
-private lemma isCompact_isotopyTube {K : Set (Point 2)} (hK : IsCompact K)
+private lemma zs {K : Set (Point 2)} (hK : IsCompact K)
     {F : ℝ → Point 2 → Point 2}
     (hF : ContinuousOn (Function.uncurry F) (Icc (0 : ℝ) 1 ×ˢ K)) (r : ℝ) :
-    IsCompact (isotopyTube F K r) := by
+    IsCompact (qv          F K r) := by
   let J := Icc (0 : ℝ) 1 ×ˢ K ×ˢ closedBall (0 : Point 2) r
   let G (q : ℝ × (Point 2 × Point 2)) : ℝ × Point 2 :=
     (q.1, F q.1 q.2.1 + q.2.2)
@@ -6347,7 +6347,7 @@ private lemma isCompact_isotopyTube {K : Set (Point 2)} (hK : IsCompact K)
     continuous_fst.continuousOn.prodMk
       ((hF.comp hproj.continuousOn (fun q hq => ⟨hq.1, hq.2.1⟩)).add
         (continuous_snd.comp continuous_snd).continuousOn)
-  have hEq : G '' J = isotopyTube F K r := by
+  have hEq : G '' J = qv          F K r := by
     ext ⟨t,y⟩
     constructor
     · rintro ⟨⟨s, x, v⟩, ⟨hs, hx, hv⟩, heq⟩
@@ -6366,8 +6366,8 @@ private lemma isCompact_isotopyTube {K : Set (Point 2)} (hK : IsCompact K)
 private lemma isCompact_isotopyTube_slice {K : Set (Point 2)} (hK : IsCompact K)
     {F : ℝ → Point 2 → Point 2}
     (hF : ContinuousOn (Function.uncurry F) (Icc (0 : ℝ) 1 ×ˢ K)) (r t : ℝ) :
-    IsCompact {y : Point 2 | (t, y) ∈ isotopyTube F K r} := by
-  let T := isotopyTube F K r
+    IsCompact {y : Point 2 | (t, y) ∈ qv          F K r} := by
+  let T := qv F K r
   have he : {y : Point 2 | (t, y) ∈ T} = Prod.snd '' (T ∩ Prod.fst ⁻¹' {t}) := by
     ext y
     exact ⟨fun h => ⟨(t, y), ⟨h, rfl⟩, rfl⟩, by
@@ -6376,7 +6376,7 @@ private lemma isCompact_isotopyTube_slice {K : Set (Point 2)} (hK : IsCompact K)
       change (t, w) ∈ T
       simpa only [heq] using hw⟩
   rw [he]
-  exact ((isCompact_isotopyTube hK hF r).inter_right
+  exact ((zs hK hF r).inter_right
     (isClosed_singleton.preimage continuous_fst)).image continuous_snd
 
 private lemma exists_isotopyTube_subset_open {K : Set (Point 2)} (hK : IsCompact K)
@@ -6384,9 +6384,9 @@ private lemma exists_isotopyTube_subset_open {K : Set (Point 2)} (hK : IsCompact
     (hF : ContinuousOn (Function.uncurry F) (Icc (0 : ℝ) 1 ×ˢ K))
     {U : Set (ℝ × Point 2)} (hU : IsOpen U)
     (hsub : ∀ t ∈ Icc (0 : ℝ) 1, ∀ x ∈ K, (t, F t x) ∈ U) :
-    ∃ ρ > 0, isotopyTube F K (2 * ρ) ⊆ U := by
-  let K₀ := isotopyTube F K 0
-  have hK₀ : IsCompact K₀ := isCompact_isotopyTube hK hF 0
+    ∃ ρ > 0, qv          F K (2 * ρ) ⊆ U := by
+  let K₀ := qv F K 0
+  have hK₀ : IsCompact K₀ := zs hK hF 0
   have hK₀U : K₀ ⊆ U := by
     rintro ⟨t,y⟩ ⟨ht, x, hx, hd⟩
     have he : y = F t x := dist_le_zero.mp hd
@@ -6402,31 +6402,31 @@ private lemma uniform_automorphism_euler_steps_moving
     {K : Set (Point 2)} (hK : IsCompact K) (F V : ℝ → Point 2 → Point 2)
     (hF : ContinuousOn (Function.uncurry F) (Icc (0 : ℝ) 1 ×ˢ K))
     {ρ : ℝ} (hρ : 0 < ρ)
-    (hTube : ∀ p ∈ isotopyTube F K (2 * ρ), p.2 ∈ hyperplaneComplement)
-    (hV : ContinuousOn (Function.uncurry V) (isotopyTube F K (2 * ρ)))
+    (hTube : ∀ p ∈ qv F K (2 * ρ), p.2 ∈ qA)
+    (hV : ContinuousOn (Function.uncurry V) (qv F K (2 * ρ)))
     (happrox : ∀ s ∈ Icc (0 : ℝ) 1, ∀ η > (0 : ℝ), ∃ W : Point 2 → Point 2,
-      HasAutomorphismEulerApproximation W ∧
-        ∀ y, (s, y) ∈ isotopyTube F K (2 * ρ) → ‖W y - V s y‖ ≤ η)
+      qB W ∧
+        ∀ y, (s, y) ∈ qv F K (2 * ρ) → ‖W y - V s y‖ ≤ η)
     {η : ℝ} (hη : 0 < η) :
     ∃ δ > (0 : ℝ), ∀ t ∈ Icc (0 : ℝ) 1, ∀ h ∈ Ioo (0 : ℝ) δ,
-      ∃ e : ComplementAutomorphism, ∀ x ∈ K, ∀ y, dist y (F t x) < ρ →
+      ∃ e : qC, ∀ x ∈ K, ∀ y, dist y (F t x) < ρ →
         dist (e.toFun y) (y + h • V t y) ≤ η * h := by
   classical
-  let T := isotopyTube F K (2 * ρ)
+  let T := qv F K (2 * ρ)
   have hthird : 0 < η / 3 := by positivity
   obtain ⟨a, ha, hFclose⟩ := Metric.uniformContinuousOn_iff.mp
     ((isCompact_Icc.prod hK).uniformContinuousOn_of_continuous hF) ρ hρ
   obtain ⟨b, hb, hVclose⟩ := Metric.uniformContinuousOn_iff.mp
-    ((isCompact_isotopyTube hK hF (2 * ρ)).uniformContinuousOn_of_continuous hV) (η / 3) hthird
+    ((zs hK hF (2 * ρ)).uniformContinuousOn_of_continuous hV) (η / 3) hthird
   let r := min a b
   obtain ⟨S, hSI, hSfin, hcover⟩ := (isCompact_Icc (a := (0 : ℝ)) (b := 1)).finite_cover_balls
     (show 0 < r from lt_min ha hb)
-  have loc (s : S) : ∃ δ > (0 : ℝ), ∀ h ∈ Ioo (0 : ℝ) δ, ∃ e : ComplementAutomorphism,
+  have loc (s : S) : ∃ δ > (0 : ℝ), ∀ h ∈ Ioo (0 : ℝ) δ, ∃ e : qC,
       ∀ y, (s.val, y) ∈ T → dist (e.toFun y) (y + h • V s.val y) ≤ (2 * η / 3) * h := by
     obtain ⟨W, hW, hWV⟩ := happrox s.val (hSI s.property) (η / 3) hthird
     let J := {y : Point 2 | (s.val, y) ∈ T}
     have hJ : IsCompact J := isCompact_isotopyTube_slice hK hF (2 * ρ) s.val
-    have hJM : J ⊆ hyperplaneComplement := fun y hy => hTube (s.val, y) hy
+    have hJM : J ⊆ qA := fun y hy => hTube (s.val, y) hy
     obtain ⟨δ, hδ, he⟩ := hW J hJ hJM (η / 3) hthird
     refine ⟨δ, hδ, fun h hh => ?_⟩
     obtain ⟨e, he⟩ := he h hh
@@ -6474,17 +6474,17 @@ private theorem exists_complementAutomorphism_approx_isotopy_of_moving_tube
     (F V : ℝ → Point 2 → Point 2) (hstart : EqOn (F 0) id K)
     (hF : ContinuousOn (Function.uncurry F) (Icc (0 : ℝ) 1 ×ˢ K))
     {ρ L : ℝ} (hρ : 0 < ρ) (hL : 0 ≤ L)
-    (hTube : ∀ p ∈ isotopyTube F K (2 * ρ), p.2 ∈ hyperplaneComplement)
-    (hV : ContinuousOn (Function.uncurry V) (isotopyTube F K (2 * ρ)))
+    (hTube : ∀ p ∈ qv F K (2 * ρ), p.2 ∈ qA)
+    (hV : ContinuousOn (Function.uncurry V) (qv F K (2 * ρ)))
     (hLip : ∀ t ∈ Icc (0 : ℝ) 1, ∀ x ∈ K, ∀ y, dist y (F t x) < ρ →
       ‖V t y - V t (F t x)‖ ≤ L * dist y (F t x))
     (hderiv : ∀ t ∈ Icc (0 : ℝ) 1, ∀ x ∈ K,
       HasDerivWithinAt (fun s => F s x) (V t (F t x)) (Icc 0 1) t)
     (happrox : ∀ t ∈ Icc (0 : ℝ) 1, ∀ η > (0 : ℝ), ∃ W : Point 2 → Point 2,
-      HasAutomorphismEulerApproximation W ∧
-        ∀ y, (t, y) ∈ isotopyTube F K (2 * ρ) → ‖W y - V t y‖ ≤ η)
+      qB W ∧
+        ∀ y, (t, y) ∈ qv F K (2 * ρ) → ‖W y - V t y‖ ≤ η)
     {ε : ℝ} (hε : 0 < ε) :
-    ∃ e : ComplementAutomorphism, ∀ x ∈ K, dist (e.toFun x) (F 1 x) < ε := by
+    ∃ e : qC                    , ∀ x ∈ K, dist (e.toFun x) (F 1 x) < ε := by
   have hgraph : ContinuousOn (fun p : ℝ × Point 2 => (p.1, F p.1 p.2))
       (Icc (0 : ℝ) 1 ×ˢ K) := continuous_fst.continuousOn.prodMk hF
   have hW : ContinuousOn (Function.uncurry fun t x => V t (F t x)) (Icc (0 : ℝ) 1 ×ˢ K) := by
@@ -6547,7 +6547,7 @@ open Metric Set
 open scoped ENNReal
 variable {α : Type*} [PseudoMetricSpace α] {c : α}
 
-theorem sphere_subset_closedBall_sdiff_ball {r t R : ℝ} (hrt : r ≤ t) (htR : t ≤ R) :
+theorem qt {r t R : ℝ} (hrt : r ≤ t) (htR : t ≤ R) :
     sphere c t ⊆ closedBall c R \ ball c r :=
   closedBall_sdiff_ball.symm.trans_subset
     (sdiff_subset_sdiff (closedBall_subset_closedBall htR) (ball_subset_ball hrt))
@@ -6684,7 +6684,7 @@ open Complex Set Metric Filter
 open scoped Real ENNReal Topology
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
 
-theorem circleLaurentCoeff_eq_of_differentiable_on_annulus_off_countable
+theorem qp
     {f : ℂ → E} {c : ℂ} {r R : ℝ} (hr : 0 < r) (hrR : r ≤ R)
     {s : Set ℂ} (hs : s.Countable)
     (hc : ContinuousOn f (closedBall c R \ ball c r))
@@ -6831,9 +6831,9 @@ theorem
   have hwR : w ∉ sphere c |R| := fun h => (ne_of_lt hw.1) (abs_of_pos hR ▸ mem_sphere.mp h)
   have hwr : w ∉ sphere c |r| := fun h => hw.2 (sphere_subset_closedBall (abs_of_pos hr ▸ h))
   rw [circleIntegral_dslope_eq
-      ((hc.mono (sphere_subset_closedBall_sdiff_ball hrR le_rfl)).circleIntegrable hR.le) hwR,
+      ((hc.mono (qt hrR le_rfl)).circleIntegrable hR.le) hwR,
     circleIntegral_dslope_eq
-      ((hc.mono (sphere_subset_closedBall_sdiff_ball le_rfl hrR)).circleIntegrable hr.le) hwr,
+      ((hc.mono (qt le_rfl hrR)).circleIntegrable hr.le) hwr,
     circleIntegral.integral_sub_inv_of_mem_ball hw.1,
     Contour.circleIntegral_sub_inv_eq_zero_of_lt_dist hr.le hrw, zero_smul, sub_zero] at hid
   have hdiff : (∮ z in C(c, R), (z - w)⁻¹ • f z) -
@@ -6862,11 +6862,11 @@ theorem hasSum_circleLaurentCoeff_of_differentiable_on_annulus_off_countable
   have hrR : r ≤ R := hrρ.trans hρR
 
   have hcoeff_R : ∀ n : ℤ, circleLaurentCoeff f c R n = circleLaurentCoeff f c ρ n := fun n =>
-    circleLaurentCoeff_eq_of_differentiable_on_annulus_off_countable hρ hρR hs
+    qp hρ hρR hs
       (hc.mono fun z hz => ⟨hz.1, fun h => hz.2 (ball_subset_ball hrρ h)⟩)
       (fun z hz => hd z ⟨⟨hz.1.1, fun h => hz.1.2 (closedBall_subset_closedBall hrρ h)⟩, hz.2⟩) n
   have hint_R : CircleIntegrable f c R :=
-    (hc.mono (sphere_subset_closedBall_sdiff_ball hrR le_rfl)).circleIntegrable
+    (hc.mono (qt hrR le_rfl)).circleIntegrable
       (hρ.trans_le hρR).le
   have hpos : HasSum (fun n : ℕ => (w - c) ^ (n : ℤ) • circleLaurentCoeff f c ρ (n : ℤ))
       ((2 * π * I : ℂ)⁻¹ • ∮ z in C(c, R), (z - w)⁻¹ • f z) := by
@@ -6875,11 +6875,11 @@ theorem hasSum_circleLaurentCoeff_of_differentiable_on_annulus_off_countable
   rcases lt_or_ge 0 r with hr | hr
   ·
     have hcoeff_r : ∀ n : ℤ, circleLaurentCoeff f c ρ n = circleLaurentCoeff f c r n := fun n =>
-      circleLaurentCoeff_eq_of_differentiable_on_annulus_off_countable hr hrρ hs
+      qp hr hrρ hs
         (hc.mono fun z hz => ⟨closedBall_subset_closedBall hρR hz.1, hz.2⟩)
         (fun z hz => hd z ⟨⟨ball_subset_ball hρR hz.1.1, hz.1.2⟩, hz.2⟩) n
     have hint_r : CircleIntegrable f c r :=
-      (hc.mono (sphere_subset_closedBall_sdiff_ball le_rfl hrR)).circleIntegrable hr.le
+      (hc.mono (qt le_rfl hrR)).circleIntegrable hr.le
     have hneg : HasSum
         (fun n : ℕ => (w - c) ^ (-((n : ℤ) + 1)) • circleLaurentCoeff f c ρ (-((n : ℤ) + 1)))
         (-((2 * π * I : ℂ)⁻¹ • ∮ z in C(c, r), (z - w)⁻¹ • f z)) := by
@@ -6956,7 +6956,7 @@ open Metric Set
 open scoped ENNReal
 variable {α : Type*} [PseudoMetricSpace α] {c : α}
 
-theorem closedBall_sdiff_ball_subset_eball_sdiff_closedBall {r r' R' : ℝ} {R : ℝ≥0∞}
+theorem zG {r r' R' : ℝ} {R : ℝ≥0∞}
     (hrr' : r < r') (hR'R : ENNReal.ofReal R' < R) :
     closedBall c R' \ ball c r' ⊆ eball c R \ closedBall c r :=
   sdiff_subset_sdiff (closedBall_subset_eball hR'R) (closedBall_subset_ball hrr')
@@ -6970,11 +6970,11 @@ open Metric Set
 open scoped ENNReal
 variable {α : Type*} [PseudoMetricSpace α] {c : α}
 
-theorem sphere_subset_eball_sdiff_closedBall {r ρ : ℝ} {R : ℝ≥0∞}
+theorem zh {r ρ : ℝ} {R : ℝ≥0∞}
     (hrρ : r < ρ) (hρR : ENNReal.ofReal ρ < R) :
     sphere c ρ ⊆ eball c R \ closedBall c r :=
   closedBall_sdiff_ball.symm.trans_subset
-    (closedBall_sdiff_ball_subset_eball_sdiff_closedBall hrρ hρR)
+    (zG hrρ hρR)
 
 end TauCeti
 end
@@ -6996,7 +6996,7 @@ theorem le_radius_laurentPosPowerSeries {f : ℂ → E} {a : ℤ → E} {c : ℂ
   have hqq' : q < (q' : ℝ≥0∞) := (le_max_right _ _).trans_lt hq'max
   let w₁ : ℂ := c + (q' : ℝ)
   have hw₁ : w₁ ∈ eball c R \ closedBall c r :=
-    sphere_subset_eball_sdiff_closedBall hrq' (by simpa using hq'R)
+    zh                                   hrq' (by simpa using hq'R)
       (by simp [w₁, abs_of_pos hq'_pos])
   have htend₁ : Tendsto (fun n : ℕ => ‖laurentPosPowerSeries a n‖ * (q' : ℝ) ^ n) atTop (𝓝 0) := by
     have hcof := ((h.hasSum hw₁).summable.tendsto_cofinite_zero.comp
@@ -7069,7 +7069,7 @@ private theorem le_radius_negCoordPowerSeries {f : ℂ → E} {a : ℤ → E} {c
   have hρ_pos : 0 < ρ := h.r_nonneg.trans_lt hrρ
   let w₂ : ℂ := c + ρ
   have hw₂ : w₂ ∈ eball c R \ closedBall c r :=
-    sphere_subset_eball_sdiff_closedBall hrρ hρR (by simp [w₂, abs_of_pos hρ_pos])
+    zh                                   hrρ hρR (by simp [w₂, abs_of_pos hρ_pos])
   have hinj : Function.Injective (fun n : ℕ => -((n : ℤ) + 1)) := by
     intro m n hmn; dsimp only at hmn; omega
   have htend_succ :
@@ -7171,7 +7171,7 @@ theorem tendstoUniformlyOn_closedAnnulus {f : ℂ → E} {a : ℤ → E} {c : �
       (closedBall c R' \ ball c r') := by
   obtain ⟨B, hB, hbound⟩ := h.exists_summable_norm_bound_on_closedAnnulus hrr' hr'R' hR'R
   have hsub : closedBall c R' \ ball c r' ⊆ eball c R \ closedBall c r :=
-    closedBall_sdiff_ball_subset_eball_sdiff_closedBall hrr' hR'R
+    zG hrr' hR'R
   let e : E →ₗᵢ[ℂ] UniformSpace.Completion E := UniformSpace.Completion.toComplₗᵢ
   have he : TendstoUniformlyOn
       (fun (t : Finset ℤ) w => ∑ n ∈ t, e ((w - c) ^ n • a n)) (fun w => e (f w)) atTop
@@ -7230,26 +7230,26 @@ theorem tendstoUniformlyOn_laurent_sum_punctured
   simpa only [sub_zero] using H.tendstoUniformlyOn_closedAnnulus har hR
     ((ENNReal.ofReal_lt_ofReal_iff_of_nonneg (hr.le.trans hR)).mpr hb)
 
-private theorem exists_laurentPolynomial_approx_on_product
-    (f : Point 2 → ℂ) (hf : DifferentiableOn ℂ f hyperplaneComplement)
+private theorem qx
+    (f : Point 2 → ℂ) (hf : DifferentiableOn ℂ f qA)
     {r R B ε : ℝ} (hr : 0 < r) (hR : r ≤ R) (hB : 0 ≤ B) (hε : 0 < ε) :
     ∃ S : Finset (ℤ × ℕ), ∃ a : ℤ × ℕ → ℂ, ∀ z w : ℂ,
       z ∈ closedBall 0 R \ ball 0 r → w ∈ closedBall 0 B →
-      ‖(∑ p ∈ S, a p * (z ^ p.1 * w ^ p.2)) - f (pointPair z w)‖ < ε := by
+      ‖(∑ p ∈ S, a p * (z ^ p.1 * w ^ p.2)) - f (qM        z w)‖ < ε := by
   classical
   let U := ({0} : Set ℂ)ᶜ
   let T := closedBall (0 : ℂ) B
   let : CompactSpace T := isCompact_iff_compactSpace.mp (isCompact_closedBall _ _)
   let u : C(T, Point 1) := ⟨fun w _ => w.val,
     continuous_pi fun _ => continuous_subtype_val⟩
-  let A := polynomialClosure u
-  let : CompleteSpace A := (polynomialRestriction u).range.isClosed_topologicalClosure.completeSpace_coe
-  have hM (z : U) (w : ℂ) : pointPair z.val w ∈ hyperplaneComplement := by
-    change pointPair z.val w 0 ≠ 0
-    rw [pointPair_zero]
+  let A := qu u
+  let : CompleteSpace A := (qQ u).range.isClosed_topologicalClosure.completeSpace_coe
+  have hM (z : U) (w : ℂ) : qM        z.val w ∈ qA                   := by
+    change qM z.val w 0 ≠ 0
+    rw [qP]
     exact z.property
   let g (z : U) : C(T, ℂ) :=
-    ⟨fun w => f (pointPair z.val w.val), hf.continuousOn.comp_continuous
+    ⟨fun w => f (qM z.val w.val), hf.continuousOn.comp_continuous
       (continuous_pi fun i => by
         fin_cases i
         · exact continuous_const
@@ -7264,10 +7264,10 @@ private theorem exists_laurentPolynomial_approx_on_product
         · exact continuous_subtype_val.comp continuous_snd)
       (fun q : U × T => hM q.1 q.2.val)
   have hgmem (z : U) : g z ∈ A := by
-    refine mem_polynomialClosure_iff.2 fun e he => ?_
-    let F : Point 1 → ℂ := fun w => f (pointPair z.val (w 0))
+    refine zK.2 fun e he => ?_
+    let F : Point 1 → ℂ := fun w => f (qM z.val (w 0))
     have hF : Differentiable ℂ F := differentiableOn_univ.mp
-      (hf.comp (differentiableOn_pointPair (differentiableOn_const z.val)
+      (hf.comp (qX (differentiableOn_const z.val)
         (differentiable_apply 0).differentiableOn) (fun w _ => hM z (w 0)))
     obtain ⟨P, hP⟩ := entire_approx_closedBall 1 hB F hF e he
     refine ⟨P, fun w => hP (u w) ?_⟩
@@ -7278,7 +7278,7 @@ private theorem exists_laurentPolynomial_approx_on_product
     rw [continuousOn_iff_continuous_domRestrict]
     exact (hg.subtype_mk hgmem).congr (fun z => by simp [F, z.property])
   let Eval (w : T) : A →L[ℂ] ℂ := (ContinuousMap.evalCLM ℂ w).comp A.toSubmodule.subtypeL
-  have hEval (z : ℂ) (hz : z ∈ U) (w : T) : Eval w (F z) = f (pointPair z w.val) := by
+  have hEval (z : ℂ) (hz : z ∈ U) (w : T) : Eval w (F z) = f (qM        z w.val) := by
     simp only [F, dif_pos hz]
     rfl
   have hF : DifferentiableOn ℂ F U := by
@@ -7304,18 +7304,18 @@ private theorem exists_laurentPolynomial_approx_on_product
       have hζU : sphere c (ρ : ℝ) ⊆ U := sphere_subset_closedBall.trans hρU
       have hcont : ContinuousOn (fun ζ : ℂ => (ζ - z)⁻¹ • F ζ) (sphere c (ρ : ℝ)) :=
         (((continuous_id.sub continuous_const).continuousOn.inv₀ hn).smul (hFc.mono hζU))
-      rw [map_smul, continuousLinearMap_circleIntegral (Eval w) ρ.coe_nonneg hcont,
+      rw [map_smul, zq (Eval w) ρ.coe_nonneg hcont,
         hEval z (hρU (ball_subset_closedBall hz)) w]
       have heq : EqOn (fun ζ : ℂ => Eval w ((ζ - z)⁻¹ • F ζ))
-          (fun ζ => (ζ - z)⁻¹ • f (pointPair ζ w.val)) (sphere c (ρ : ℝ)) := by
+          (fun ζ => (ζ - z)⁻¹ • f (qM        ζ w.val)) (sphere c (ρ : ℝ)) := by
         intro ζ hζ
-        change Eval w ((ζ - z)⁻¹ • F ζ) = (ζ - z)⁻¹ • f (pointPair ζ w.val)
+        change Eval w ((ζ - z)⁻¹ • F ζ) = (ζ - z)⁻¹ • f (qM ζ w.val)
         rw [map_smul, hEval ζ (hζU hζ)]
       rw [circleIntegral.integral_congr ρ.coe_nonneg heq]
       refine DiffContOnCl.two_pi_i_inv_smul_circleIntegral_sub_inv_smul ?_ hz
       apply DifferentiableOn.diffContOnCl
       rw [closure_ball _ (show (ρ : ℝ) ≠ 0 by exact_mod_cast hρ.ne')]
-      exact hf.comp (differentiableOn_pointPair differentiableOn_id (differentiableOn_const w.val))
+      exact hf.comp (qX differentiableOn_id (differentiableOn_const w.val))
         (fun ζ hζ => hM ⟨ζ, hρU hζ⟩ w.val)
     have hFcirc : CircleIntegrable F c (ρ : ℝ) := by
       apply ContinuousOn.circleIntegrable'
@@ -7336,7 +7336,7 @@ private theorem exists_laurentPolynomial_approx_on_product
   rw [Metric.tendstoUniformlyOn_iff] at hSconv
   obtain ⟨S, hS⟩ := (hSconv (ε / 2) (half_pos hε)).exists
   have hdist (z : ℂ) (hz : z ∈ K) (w : T) :
-      ‖(∑ m ∈ S, z ^ m * Eval w (c m)) - f (pointPair z w.val)‖ < ε / 2 := by
+      ‖(∑ m ∈ S, z ^ m * Eval w (c m)) - f (qM        z w.val)‖ < ε / 2 := by
     have hh := hS z hz
     rw [dist_comm, dist_eq_norm] at hh
     have hL (a : A) : ‖Eval w a‖ ≤ ‖a‖ := (a : C(T, ℂ)).norm_coe_le_norm w
@@ -7345,7 +7345,7 @@ private theorem exists_laurentPolynomial_approx_on_product
     simpa only [map_sub, map_sum, map_smul, smul_eq_mul, hEval _ (hKU hz)] using h
   have hK : IsCompact K := (isCompact_closedBall _ _).diff isOpen_ball
   have hgweight : ContinuousOn (fun z : ℂ => ∑ m ∈ S, ‖z ^ m‖) K :=
-    continuousOn_finsetSum _ fun m _ => ((differentiableOn_laurentPower m).continuousOn.mono hKU).norm
+    continuousOn_finsetSum _ fun m _ => ((zd m).continuousOn.mono hKU).norm
   obtain ⟨C₀, hC⟩ := hK.exists_bound_of_continuousOn hgweight
   let C := max C₀ 1
   have hCpos : 0 < C := zero_lt_one.trans_le (le_max_right _ _)
@@ -7353,7 +7353,7 @@ private theorem exists_laurentPolynomial_approx_on_product
   have hδ : 0 < δ := div_pos hε (by positivity)
   have hpoly (m : ℤ) : ∃ P : Polynomial ℂ,
       ∀ w : T, ‖P.eval w.val - Eval w (c m)‖ ≤ δ := by
-    obtain ⟨P, hP⟩ := mem_polynomialClosure_iff.1 (c m).property δ hδ
+    obtain ⟨P, hP⟩ := zK.1 (c m).property δ hδ
     refine ⟨MvPolynomial.uniqueAlgEquiv ℂ (Fin 1) P, fun w => ?_⟩
     have he : (MvPolynomial.uniqueAlgEquiv ℂ (Fin 1) P : Polynomial ℂ).eval w.val =
         MvPolynomial.eval (u w) P := MvPolynomial.eval₂_const_uniqueAlgEquiv
@@ -7395,12 +7395,12 @@ private theorem exists_laurentPolynomial_approx_on_product
   exact (norm_sub_le_norm_sub_add_norm_sub _ (∑ m ∈ S, z ^ m * Eval v (c m)) _).trans_lt
     ((add_lt_add_of_le_of_lt hnear (hdist z hz v)).trans_eq (by ring))
 
-private lemma exists_annulus_product_of_isCompact {K : Set (Point 2)}
-    (hK : IsCompact K) (hKM : K ⊆ hyperplaneComplement) :
+private lemma zn {K : Set (Point 2)}
+    (hK : IsCompact K) (hKM : K ⊆ qA) :
     ∃ r B : ℝ, 0 < r ∧ r ≤ B ∧ 1 ≤ B ∧ ∀ x ∈ K,
       x 0 ∈ closedBall 0 B \ ball 0 r ∧ x 1 ∈ closedBall 0 B := by
   have hd₀ : Differentiable ℂ (fun x : Point 2 => x 0) := differentiable_apply 0
-  have hInv : DifferentiableOn ℂ (fun x : Point 2 => (x 0)⁻¹) hyperplaneComplement :=
+  have hInv : DifferentiableOn ℂ (fun x : Point 2 => (x 0)⁻¹) qA :=
     hd₀.differentiableOn.inv (fun _ hx => hx)
   obtain ⟨m, hm⟩ := hK.exists_bound_of_continuousOn (hInv.continuousOn.mono hKM)
   let r := (max m 1)⁻¹
@@ -7423,16 +7423,16 @@ private lemma exists_annulus_product_of_isCompact {K : Set (Point 2)}
   exact ⟨hAnn, hDisc⟩
 
 private lemma exists_laurentPolynomial_approx_on_compact {K : Set (Point 2)}
-    (hK : IsCompact K) (hKM : K ⊆ hyperplaneComplement)
-    {f : Point 2 → ℂ} (hf : DifferentiableOn ℂ f hyperplaneComplement)
+    (hK : IsCompact K) (hKM : K ⊆ qA)
+    {f : Point 2 → ℂ} (hf : DifferentiableOn ℂ f qA)
     {ε : ℝ} (hε : 0 < ε) :
     ∃ S : Finset (ℤ × ℕ), ∃ a : ℤ × ℕ → ℂ, ∀ x ∈ K,
       ‖(∑ p ∈ S, a p * (x 0 ^ p.1 * x 1 ^ p.2)) - f x‖ < ε := by
-  obtain ⟨r, B, hr, hrB, hB, hbox⟩ := exists_annulus_product_of_isCompact hK hKM
-  obtain ⟨S, a, ha⟩ := exists_laurentPolynomial_approx_on_product f hf hr hrB
+  obtain ⟨r, B, hr, hrB, hB, hbox⟩ := zn hK hKM
+  obtain ⟨S, a, ha⟩ := qx f hf hr hrB
     (zero_le_one.trans hB) hε
   refine ⟨S, a, fun x hx => ?_⟩
-  simpa only [pointPair_eta] using ha (x 0) (x 1) (hbox x hx).1 (hbox x hx).2
+  simpa only [qY] using ha (x 0) (x 1) (hbox x hx).1 (hbox x hx).2
 
 private lemma laurent_sum_of_subset {S T : Finset (ℤ × ℕ)} (hST : S ⊆ T)
     (a : ℤ × ℕ → ℂ) (z w : ℂ) :
@@ -7442,43 +7442,43 @@ private lemma laurent_sum_of_subset {S T : Finset (ℤ × ℕ)} (hST : S ⊆ T)
   exact Finset.sum_congr rfl fun p hp => by simp [hp]
 
 private theorem hasAutomorphismEulerApproximation_of_differentiableOn
-    {V : Point 2 → Point 2} (hV : DifferentiableOn ℂ V hyperplaneComplement) :
-    HasAutomorphismEulerApproximation V := by
+    {V : Point 2 → Point 2} (hV : DifferentiableOn ℂ V qA) :
+    qB                                V := by
   classical
-  apply HasAutomorphismEulerApproximation.of_approx
+  apply qB.of_approx
   intro K hK hKM η hη
   have hd₀ : Differentiable ℂ (fun x : Point 2 => x 0) := differentiable_apply 0
   have hd₁ : Differentiable ℂ (fun x : Point 2 => x 1) := differentiable_apply 1
-  have hInv : DifferentiableOn ℂ (fun x : Point 2 => (x 0)⁻¹) hyperplaneComplement :=
+  have hInv : DifferentiableOn ℂ (fun x : Point 2 => (x 0)⁻¹) qA :=
     hd₀.differentiableOn.inv (fun _ hx => hx)
-  obtain ⟨r, B, hr, hrB, hB₁, hbox⟩ := exists_annulus_product_of_isCompact hK hKM
+  obtain ⟨r, B, hr, hrB, hB₁, hbox⟩ := zn hK hKM
   have hBpos : 0 < B := zero_lt_one.trans_le hB₁
   let ε := η / B
   have hε : 0 < ε := div_pos hη hBpos
   have hεB : ε * B = η := div_mul_cancel₀ _ hBpos.ne'
   let u (x : Point 2) := V x 0 / x 0
   let v (x : Point 2) := V x 1
-  have hu : DifferentiableOn ℂ u hyperplaneComplement := by
-    have hnum : DifferentiableOn ℂ (fun x : Point 2 => V x 0) hyperplaneComplement :=
+  have hu : DifferentiableOn ℂ u qA                   := by
+    have hnum : DifferentiableOn ℂ (fun x : Point 2 => V x 0) qA :=
       hd₀.comp_differentiableOn hV
-    change DifferentiableOn ℂ (fun x : Point 2 => V x 0 / x 0) hyperplaneComplement
+    change DifferentiableOn ℂ (fun x : Point 2 => V x 0 / x 0) qA
     simp only [div_eq_mul_inv]
     exact hnum.fun_mul hInv
-  have hv : DifferentiableOn ℂ v hyperplaneComplement := hd₁.comp_differentiableOn hV
-  obtain ⟨S₀, a₀, ha⟩ := exists_laurentPolynomial_approx_on_product u hu hr hrB hBpos.le hε
-  obtain ⟨S₁, a₁, hb⟩ := exists_laurentPolynomial_approx_on_product v hv hr hrB hBpos.le hε
+  have hv : DifferentiableOn ℂ v qA := hd₁.comp_differentiableOn hV
+  obtain ⟨S₀, a₀, ha⟩ := qx u hu hr hrB hBpos.le hε
+  obtain ⟨S₁, a₁, hb⟩ := qx v hv hr hrB hBpos.le hε
   let S := S₀ ∪ S₁
   let a (p : ℤ × ℕ) := if p ∈ S₀ then a₀ p else 0
   let b (p : ℤ × ℕ) := if p ∈ S₁ then a₁ p else 0
-  let W := ∑ p ∈ S, (a p • horizontalLaurentMonomial p.1 p.2 + b p • verticalLaurentMonomial p.1 p.2)
+  let W := ∑ p ∈ S, (a p • qL p.1 p.2 + b p • qH p.1 p.2)
   refine ⟨W, laurentPolynomial_hasAutomorphismEulerApproximation S a b, fun x hx => ?_⟩
   obtain ⟨hAnn, hDisc⟩ := hbox x hx
   have h0 := ha (x 0) (x 1) hAnn hDisc
   have h1 := hb (x 0) (x 1) hAnn hDisc
-  rw [pointPair_eta] at h0 h1
+  rw [qY] at h0 h1
   have hcoord₀ : W x 0 = x 0 * (∑ p ∈ S₀, a₀ p * (x 0 ^ p.1 * x 1 ^ p.2)) := by
     simp only [W, Finset.sum_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
-      horizontalLaurentMonomial, verticalLaurentMonomial, pointPair_zero, mul_zero, add_zero]
+      qL, qH, qP, mul_zero, add_zero]
     rw [← laurent_sum_of_subset (Finset.subset_union_left : S₀ ⊆ S) a₀ (x 0) (x 1),
       Finset.mul_sum]
     refine Finset.sum_congr rfl fun p _ => ?_
@@ -7486,7 +7486,7 @@ private theorem hasAutomorphismEulerApproximation_of_differentiableOn
     ring
   have hcoord₁ : W x 1 = ∑ p ∈ S₁, a₁ p * (x 0 ^ p.1 * x 1 ^ p.2) := by
     simp only [W, Finset.sum_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
-      horizontalLaurentMonomial, verticalLaurentMonomial, pointPair_one, mul_zero, zero_add]
+      qL, qH, qS, mul_zero, zero_add]
     exact laurent_sum_of_subset (Finset.subset_union_right : S₁ ⊆ S) a₁ (x 0) (x 1)
   apply (pi_norm_le_iff_of_nonneg hη.le).mpr
   intro i
@@ -7507,19 +7507,19 @@ private theorem exists_complementAutomorphism_approx_isotopy_of_compact_slices
     (F V : ℝ → Point 2 → Point 2) (hstart : EqOn (F 0) id K)
     (hF : ContinuousOn (Function.uncurry F) (Icc (0 : ℝ) 1 ×ˢ K))
     {U : Set (ℝ × Point 2)} (hU : IsOpen U)
-    (hUM : ∀ p ∈ U, p.2 ∈ hyperplaneComplement)
-    {ρ : ℝ} (hρ : 0 < ρ) (hTU : isotopyTube F K (2 * ρ) ⊆ U)
+    (hUM : ∀ p ∈ U, p.2 ∈ qA)
+    {ρ : ℝ} (hρ : 0 < ρ) (hTU : qv F K (2 * ρ) ⊆ U)
     (hV : ContinuousOn (Function.uncurry V) U)
     (hDiff : ∀ t ∈ Icc (0 : ℝ) 1, DifferentiableOn ℂ (V t) {y | (t, y) ∈ U})
     (hderiv : ∀ t ∈ Icc (0 : ℝ) 1, ∀ x ∈ K,
       HasDerivWithinAt (fun s => F s x) (V t (F t x)) (Icc 0 1) t)
     (hApprox : ∀ t ∈ Icc (0 : ℝ) 1, ∀ η > (0 : ℝ), ∃ W : Point 2 → Point 2,
-      DifferentiableOn ℂ W hyperplaneComplement ∧
-        ∀ y, (t, y) ∈ isotopyTube F K (2 * ρ) → ‖W y - V t y‖ ≤ η)
+      DifferentiableOn ℂ W qA ∧
+        ∀ y, (t, y) ∈ qv F K (2 * ρ) → ‖W y - V t y‖ ≤ η)
     {ε : ℝ} (hε : 0 < ε) :
-    ∃ e : ComplementAutomorphism, ∀ x ∈ K, dist (e.toFun x) (F 1 x) < ε := by
-  let T := isotopyTube F K (2 * ρ)
-  have hTc : IsCompact T := isCompact_isotopyTube hK hF _
+    ∃ e : qC                    , ∀ x ∈ K, dist (e.toFun x) (F 1 x) < ε := by
+  let T := qv F K (2 * ρ)
+  have hTc : IsCompact T := zs hK hF _
   obtain ⟨B₀, hB⟩ := hTc.exists_bound_of_continuousOn (hV.mono hTU)
   let B := max B₀ 0
   let L := (2 * B) / ρ
@@ -7536,7 +7536,7 @@ private theorem exists_complementAutomorphism_approx_isotopy_of_compact_slices
         refine ⟨ht, x, hx, ?_⟩
         have hb := dist_triangle w z (F t x)
         linarith [mem_ball.mp hw, mem_ball.mp hz]
-      exact norm_fderiv_le_of_norm_bound
+      exact qc
         ((hDiff t ht).mono fun w hw => hTU (hsub' w hw)) hρ
         (fun w hw => (hB (t, w) (hsub' w hw)).trans (le_max_left _ _))
     rw [dist_eq_norm]
@@ -7549,10 +7549,10 @@ private theorem exists_complementAutomorphism_approx_isotopy_of_compact_slices
   obtain ⟨W, hW, hclose⟩ := hApprox t ht η hη
   exact ⟨W, hasAutomorphismEulerApproximation_of_differentiableOn hW, hclose⟩
 
-private def reciprocalGraph (x : Point 2) : Point 3 := Fin.snoc x (x 0)⁻¹
+private def qk (x : Point 2) : Point 3 := Fin.snoc x (x 0)⁻¹
 
-private lemma differentiableOn_reciprocalGraph :
-    DifferentiableOn ℂ reciprocalGraph hyperplaneComplement := by
+private lemma zF :
+    DifferentiableOn ℂ qk              qA                   := by
   apply differentiableOn_pi.mpr
   intro i
   fin_cases i
@@ -7565,32 +7565,32 @@ private def reciprocalGraphPower : ℤ → MvPolynomial (Fin 3) ℂ
   | .negSucc k => MvPolynomial.X 2 ^ (k + 1)
 
 private lemma eval_reciprocalGraphPower (m : ℤ) (x : Point 2) :
-    MvPolynomial.eval (reciprocalGraph x) (reciprocalGraphPower m) = x 0 ^ m := by
+    MvPolynomial.eval (qk              x) (reciprocalGraphPower m) = x 0 ^ m := by
   cases m with
-  | ofNat k => change _ = x 0 ^ (k : ℤ); simp [reciprocalGraphPower, reciprocalGraph]
+  | ofNat k => change _ = x 0 ^ (k : ℤ); simp [reciprocalGraphPower, qk]
   | negSucc k =>
-    change MvPolynomial.eval (reciprocalGraph x) (MvPolynomial.X 2 ^ (k + 1)) = _
+    change MvPolynomial.eval (qk x) (MvPolynomial.X 2 ^ (k + 1)) = _
     rw [map_pow, MvPolynomial.eval_X, zpow_negSucc]
-    change reciprocalGraph x (Fin.last 2) ^ (k + 1) = _
-    have hl : reciprocalGraph x (Fin.last 2) = (x 0)⁻¹ := Fin.snoc_last _ _
+    change qk x (Fin.last 2) ^ (k + 1) = _
+    have hl : qk x (Fin.last 2) = (x 0)⁻¹ := Fin.snoc_last _ _
     rw [hl, inv_pow]
 
-private def reciprocalGraphPolynomial (S : Finset (ℤ × ℕ)) (a : ℤ × ℕ → ℂ) :
+private def zt (S : Finset (ℤ × ℕ)) (a : ℤ × ℕ → ℂ) :
     MvPolynomial (Fin 3) ℂ :=
   ∑ p ∈ S, MvPolynomial.C (a p) * (reciprocalGraphPower p.1 * MvPolynomial.X 1 ^ p.2)
 
 private lemma eval_reciprocalGraphPolynomial (S : Finset (ℤ × ℕ)) (a : ℤ × ℕ → ℂ)
     (x : Point 2) :
-    MvPolynomial.eval (reciprocalGraph x) (reciprocalGraphPolynomial S a) =
+    MvPolynomial.eval (qk x) (zt S a) =
       ∑ p ∈ S, a p * (x 0 ^ p.1 * x 1 ^ p.2) := by
-  simp only [reciprocalGraphPolynomial, map_sum, map_mul, MvPolynomial.eval_C,
+  simp only [zt, map_sum, map_mul, MvPolynomial.eval_C,
     eval_reciprocalGraphPower, map_pow, MvPolynomial.eval_X]
   rfl
 
 private theorem polynomialHull_reciprocalGraph_eq_relative
-    {K : Set (Point 2)} (hK : IsCompact K) (hKM : K ⊆ hyperplaneComplement) :
-    polynomialHull (reciprocalGraph '' K) =
-      reciprocalGraph '' relativeHolomorphicHull hyperplaneComplement K := by
+    {K : Set (Point 2)} (hK : IsCompact K) (hKM : K ⊆ qA) :
+    qO (qk '' K) =
+      qk              '' qD                      qA                   K := by
   refine Subset.antisymm ?_ ?_
   · intro y hy
     let q : MvPolynomial (Fin 3) ℂ := MvPolynomial.X 0 * MvPolynomial.X 2 - 1
@@ -7607,25 +7607,25 @@ private theorem polynomialHull_reciprocalGraph_eq_relative
       intro h
       simp [h] at hmul
     let x : Point 2 := Fin.init y
-    have hxM : x ∈ hyperplaneComplement := hy0
-    have hey : reciprocalGraph x = y := by
+    have hxM : x ∈ qA := hy0
+    have hey : qk              x = y := by
       have h2 : (x 0)⁻¹ = y (Fin.last 2) := by
         change (y 0)⁻¹ = y 2
         apply mul_left_cancel₀ hy0
         rw [mul_inv_cancel₀ hy0, hmul]
-      simp only [reciprocalGraph, h2, x, Fin.snoc_init_self]
+      simp only [qk, h2, x, Fin.snoc_init_self]
     refine ⟨x, ⟨hxM, fun f hf b hb => ?_⟩, hey⟩
     by_contra! hbad
     let ε := (‖f x‖ - b) / 3
     have hε : 0 < ε := by dsimp [ε]; linarith
     obtain ⟨S, a, ha⟩ := exists_laurentPolynomial_approx_on_compact (hK.insert x)
       (insert_subset hxM hKM) hf hε
-    let p := reciprocalGraphPolynomial S a
-    let v (z : Point 2) := MvPolynomial.eval (reciprocalGraph z) p
+    let p := zt S a
+    let v (z : Point 2) := MvPolynomial.eval (qk z) p
     have ha' (z : Point 2) (hz : z ∈ insert x K) : ‖v z - f z‖ < ε := by
       simpa only [v, p, eval_reciprocalGraphPolynomial] using ha z hz
     have hbound : ‖v x‖ ≤ b + ε := by
-      change ‖MvPolynomial.eval (reciprocalGraph x) p‖ ≤ b + ε
+      change ‖MvPolynomial.eval (qk x) p‖ ≤ b + ε
       rw [hey]
       refine hy p (b + ε) ?_
       rintro _ ⟨z, hz, rfl⟩
@@ -7640,34 +7640,34 @@ private theorem polynomialHull_reciprocalGraph_eq_relative
     dsimp [ε] at *
     linarith
   · rintro _ ⟨x, hx, rfl⟩ p b hb
-    exact hx.2 _ ((differentiable_polynomialEval p).comp_differentiableOn
-      differentiableOn_reciprocalGraph) b (fun y hy => hb _ (mem_image_of_mem _ hy))
+    exact hx.2 _ ((qN p).comp_differentiableOn
+      zF) b (fun y hy => hb _ (mem_image_of_mem _ hy))
 
-private lemma ComplementAutomorphism.exists_close_on_compact_neighborhood (e : ComplementAutomorphism)
-    {A : Set (Point 2)} (hA : IsCompact A) (hAM : A ⊆ hyperplaneComplement)
+private lemma qC.exists_close_on_compact_neighborhood (e : qC)
+    {A : Set (Point 2)} (hA : IsCompact A) (hAM : A ⊆ qA)
     {ε : ℝ} (hε : 0 < ε) :
     ∃ δ > (0 : ℝ), ∀ x ∈ A, ∀ y, dist y x < δ → dist (e.toFun y) (e.toFun x) < ε := by
-  obtain ⟨r, hr, hsub⟩ := hA.exists_cthickening_subset_open isOpen_hyperplaneComplement hAM
+  obtain ⟨r, hr, hsub⟩ := hA.exists_cthickening_subset_open qF hAM
   obtain ⟨s, hs, hsclose⟩ := Metric.uniformContinuousOn_iff.mp
     (hA.cthickening.uniformContinuousOn_of_continuous (e.diff.continuousOn.mono hsub)) ε hε
   refine ⟨min r s, lt_min hr hs, fun x hx y hy => ?_⟩
   exact hsclose y (mem_cthickening_of_dist_le y x r A hx (hy.le.trans (min_le_left _ _))) x
     (self_subset_cthickening A hx) (hy.trans_le (min_le_right _ _))
 
-private def ApproximableCenterMove (A : Set (Point 2)) (x y : Point 2) : Prop :=
-  ∀ ε > (0 : ℝ), ∃ e : ComplementAutomorphism,
+private def qg (A : Set (Point 2)) (x y : Point 2) : Prop :=
+  ∀ ε > (0 : ℝ), ∃ e : qC,
     (∀ a ∈ A, dist (e.toFun a) a < ε) ∧ dist (e.toFun x) y < ε
 
-private lemma ApproximableCenterMove.refl (A : Set (Point 2)) (x : Point 2) :
-    ApproximableCenterMove A x x := by
+private lemma qg.refl (A : Set (Point 2)) (x : Point 2) :
+    qg                     A x x := by
   intro ε hε
-  exact ⟨ComplementAutomorphism.identity, fun _ _ => by simpa [ComplementAutomorphism.identity] using hε,
-    by simpa [ComplementAutomorphism.identity] using hε⟩
+  exact ⟨qC.identity                    , fun _ _ => by simpa [qC.identity] using hε,
+    by simpa [qC.identity] using hε⟩
 
-private lemma ApproximableCenterMove.trans {A : Set (Point 2)} (hA : IsCompact A)
-    (hAM : A ⊆ hyperplaneComplement) {x y z : Point 2} (hy : y ∈ hyperplaneComplement)
-    (hxy : ApproximableCenterMove A x y) (hyz : ApproximableCenterMove A y z) :
-    ApproximableCenterMove A x z := by
+private lemma qg.trans {A : Set (Point 2)} (hA : IsCompact A)
+    (hAM : A ⊆ qA) {x y z : Point 2} (hy : y ∈ qA)
+    (hxy : qg A x y) (hyz : qg A y z) :
+    qg                     A x z := by
   intro ε hε
   obtain ⟨g, hg, hgy⟩ := hyz (ε / 2) (half_pos hε)
   obtain ⟨δ, hδ, hclose⟩ := g.exists_close_on_compact_neighborhood (hA.insert y)
@@ -7681,31 +7681,31 @@ private lemma ApproximableCenterMove.trans {A : Set (Point 2)} (hA : IsCompact A
     have hgz := hclose y (mem_insert _ _) _ hex
     linarith [dist_triangle (g.toFun (e.toFun x)) (g.toFun y) z]
 
-private def BanachClopenInterpolation : Prop :=
+private def qw : Prop :=
   ∀ (A : Type) [NormedCommRing A] [NormedAlgebra ℂ A] [CompleteSpace A],
     ∀ S : Set (WeakDual.characterSpace ℂ A), IsClopen S →
       ∃ a : A, (∀ χ ∈ S, χ a = 1) ∧ ∀ χ ∉ S, χ a = 0
 
 set_option maxHeartbeats 1000000 in
 
-private lemma exists_polynomial_switch_of_hull_eq {n : ℕ} (hŠ : BanachClopenInterpolation)
+private lemma exists_polynomial_switch_of_hull_eq {n : ℕ} (hŠ : qw)
     {A B : Set (Point n)} (hA : IsCompact A) (hB : IsCompact B) (hAne : A.Nonempty) (hd : Disjoint A B)
-    (hHull : polynomialHull (A ∪ B) = A ∪ B) {ε : ℝ} (hε : 0 < ε) :
+    (hHull : qO (A ∪ B) = A ∪ B) {ε : ℝ} (hε : 0 < ε) :
     ∃ p : MvPolynomial (Fin n) ℂ,
       (∀ x ∈ A, ‖MvPolynomial.eval x p‖ < ε) ∧
       ∀ x ∈ B, ‖MvPolynomial.eval x p - 1‖ < ε := by
   let K := A ∪ B
   let : CompactSpace K := isCompact_iff_compactSpace.mp (hA.union hB)
   let u : C(K, Point n) := ⟨Subtype.val, continuous_subtype_val⟩
-  let C := polynomialClosure u
-  let : CompleteSpace C := (polynomialRestriction u).range.isClosed_topologicalClosure.completeSpace_coe
-  let R : MvPolynomial (Fin n) ℂ →ₐ[ℂ] C := (polynomialRestriction u).codRestrict C
-    fun p => (polynomialRestriction u).range.le_topologicalClosure ⟨p, rfl⟩
+  let C := qu u
+  let : CompleteSpace C := (qQ u).range.isClosed_topologicalClosure.completeSpace_coe
+  let R : MvPolynomial (Fin n) ℂ →ₐ[ℂ] C := (qQ u).codRestrict C
+    fun p => (qQ u).range.le_topologicalClosure ⟨p, rfl⟩
   let coord (χ : WeakDual.characterSpace ℂ C) : Point n := fun j => χ (R (MvPolynomial.X j))
   have hcoord : Continuous coord := continuous_pi fun j =>
     (WeakDual.eval_continuous (𝕜 := ℂ) (R (MvPolynomial.X j))).comp continuous_subtype_val
   have hχ (χ : WeakDual.characterSpace ℂ C) : coord χ ∈ K := by
-    rw [← show polynomialHull K = K from hHull]
+    rw [← show qO K = K from hHull]
     intro p b hb
     have hχp : MvPolynomial.eval (coord χ) p = χ (R p) := by
       let φ := WeakDual.CharacterSpace.equivAlgHom χ
@@ -7727,8 +7727,8 @@ private lemma exists_polynomial_switch_of_hull_eq {n : ℕ} (hŠ : BanachClopenI
           AlgHom.norm_apply_le_self_mul_norm_one (WeakDual.CharacterSpace.equivAlgHom χ) (R p)
         _ ≤ ‖R p‖ := mul_le_of_le_one_right (norm_nonneg _) hone
     refine hnorm.trans ((ContinuousMap.norm_le _ hb₀).2 fun x => ?_)
-    change ‖polynomialRestriction u p x‖ ≤ b
-    rw [polynomialRestriction_apply]
+    change ‖qQ u p x‖ ≤ b
+    rw [qm]
     exact hb x x.property
   let S := coord ⁻¹' B
   have hS : IsClopen S := by
@@ -7745,10 +7745,10 @@ private lemma exists_polynomial_switch_of_hull_eq {n : ℕ} (hŠ : BanachClopenI
     ((ContinuousMap.evalAlgHom ℂ ℂ x).comp C.val)
   have heval (x : K) : coord (eval x) = x.val := by
     funext j
-    change polynomialRestriction u (MvPolynomial.X j) x = x.val j
-    rw [polynomialRestriction_apply, MvPolynomial.eval_X]
+    change qQ u (MvPolynomial.X j) x = x.val j
+    rw [qm, MvPolynomial.eval_X]
     rfl
-  obtain ⟨p, hp⟩ := mem_polynomialClosure_iff.mp q.property ε hε
+  obtain ⟨p, hp⟩ := zK.mp q.property ε hε
   refine ⟨p, ?_, ?_⟩
   · intro x hx
     let x' : K := ⟨x, Or.inl hx⟩
@@ -7764,48 +7764,48 @@ private lemma exists_polynomial_switch_of_hull_eq {n : ℕ} (hŠ : BanachClopenI
       rwa [heval])
     simpa only [he, show u x' = x from rfl] using hp x'
 
-private lemma exists_holomorphic_switch_of_relativeHull_eq (hŠ : BanachClopenInterpolation)
+private lemma exists_holomorphic_switch_of_relativeHull_eq (hŠ : qw)
     {A B : Set (Point 2)} (hA : IsCompact A) (hB : IsCompact B) (hAne : A.Nonempty)
-    (hAM : A ⊆ hyperplaneComplement) (hBM : B ⊆ hyperplaneComplement)
-    (hd : Disjoint A B) (hHull : relativeHolomorphicHull hyperplaneComplement (A ∪ B) = A ∪ B)
+    (hAM : A ⊆ qA) (hBM : B ⊆ qA)
+    (hd : Disjoint A B) (hHull : qD qA (A ∪ B) = A ∪ B)
     {ε : ℝ} (hε : 0 < ε) :
-    ∃ p : Point 2 → ℂ, DifferentiableOn ℂ p hyperplaneComplement ∧
+    ∃ p : Point 2 → ℂ, DifferentiableOn ℂ p qA ∧
       (∀ x ∈ A, ‖p x‖ < ε) ∧ ∀ x ∈ B, ‖p x - 1‖ < ε := by
-  let G := reciprocalGraph
+  let G := qk
   have hG : Injective G := by
     intro x y he
     have him := congrArg Fin.init he
-    simpa [G, reciprocalGraph] using him
+    simpa [G, qk] using him
   have hAc : IsCompact (G '' A) := hA.image_of_continuousOn
-    (differentiableOn_reciprocalGraph.continuousOn.mono hAM)
+    (zF.continuousOn.mono hAM)
   have hBc : IsCompact (G '' B) := hB.image_of_continuousOn
-    (differentiableOn_reciprocalGraph.continuousOn.mono hBM)
-  have hconv : polynomialHull (G '' A ∪ G '' B) = G '' A ∪ G '' B := by
+    (zF.continuousOn.mono hBM)
+  have hconv : qO             (G '' A ∪ G '' B) = G '' A ∪ G '' B := by
     rw [← image_union, polynomialHull_reciprocalGraph_eq_relative
       (hA.union hB) (union_subset hAM hBM), hHull]
   obtain ⟨p, hpA, hpB⟩ := exists_polynomial_switch_of_hull_eq hŠ hAc hBc
     (hAne.image _) (disjoint_image_of_injective hG hd) hconv hε
-  exact ⟨fun x => MvPolynomial.eval (G x) p, (differentiable_polynomialEval p).comp_differentiableOn
-    differentiableOn_reciprocalGraph, fun x hx => hpA _ (mem_image_of_mem _ hx),
+  exact ⟨fun x => MvPolynomial.eval (G x) p, (qN p).comp_differentiableOn
+    zF, fun x hx => hpA _ (mem_image_of_mem _ hx),
     fun x hx => hpB _ (mem_image_of_mem _ hx)⟩
 
 private lemma exists_global_approx_of_switches {ι : Type*} [Fintype ι]
     {C : ι → Set (Point 2)} (hC : ∀ i, IsCompact (C i))
-    (hCM : ∀ i, C i ⊆ hyperplaneComplement)
+    (hCM : ∀ i, C i ⊆ qA)
     {V : ι → Point 2 → Point 2} {p : ι → Point 2 → ℂ}
-    (hp : ∀ i, DifferentiableOn ℂ (p i) hyperplaneComplement)
+    (hp : ∀ i, DifferentiableOn ℂ (p i) qA)
     (hpon : ∀ i, ∀ x ∈ C i, ‖p i x - 1‖ ≤ 1 / 8)
     (hpoff : ∀ i j, i ≠ j → ∀ x ∈ C j, ‖p i x‖ ≤ 1 / 8)
     (happrox : ∀ i, ∀ ε > (0 : ℝ), ∃ W : Point 2 → Point 2,
-      DifferentiableOn ℂ W hyperplaneComplement ∧ ∀ x ∈ C i, ‖W x - V i x‖ ≤ ε)
+      DifferentiableOn ℂ W qA ∧ ∀ x ∈ C i, ‖W x - V i x‖ ≤ ε)
     {ε : ℝ} (hε : 0 < ε) :
-    ∃ W : Point 2 → Point 2, DifferentiableOn ℂ W hyperplaneComplement ∧
+    ∃ W : Point 2 → Point 2, DifferentiableOn ℂ W qA ∧
       ∀ j, ∀ x ∈ C j, ‖W x - V j x‖ ≤ ε := by
   classical
   choose W hW hWV using fun i => happrox i (ε / 2) (half_pos hε)
   let K := ⋃ i, C i
   have hk : IsCompact K := isCompact_iUnion hC
-  have hkm : K ⊆ hyperplaneComplement := iUnion_subset hCM
+  have hkm : K ⊆ qA := iUnion_subset hCM
   choose B hB using fun i => hk.exists_bound_of_continuousOn ((hW i).continuousOn.mono hkm)
   let M := (∑ i, max (B i) 0) + 1
   have hM : 0 < M := by
@@ -7814,7 +7814,7 @@ private lemma exists_global_approx_of_switches {ι : Type*} [Fintype ι]
     linarith
   let δ := ε / (2 * M)
   have hδ : 0 < δ := div_pos hε (by positivity)
-  have hq (i : ι) := exists_holomorphic_switch_approximation (hp i)
+  have hq (i : ι) := zY (hp i)
     (show ∀ x ∈ ⋃ j : {j : ι // i ≠ j}, C j.val, ‖p i x‖ ≤ 1 / 8 from by
       intro x hx
       obtain ⟨j, hj⟩ := mem_iUnion.mp hx
@@ -7856,7 +7856,7 @@ private lemma exists_global_approx_of_switches {ι : Type*} [Fintype ι]
 
 private lemma exists_complementAutomorphism_approx_piecewise_isotopy {ι : Type*} [Fintype ι]
     {K C : ι → Set (Point 2)} (hK : ∀ i, IsCompact (K i)) (hC : ∀ i, IsCompact (C i))
-    (hCM : ∀ i, C i ⊆ hyperplaneComplement) (hpair : Pairwise fun i j => Disjoint (C i) (C j))
+    (hCM : ∀ i, C i ⊆ qA) (hpair : Pairwise fun i j => Disjoint (C i) (C j))
     (F : ι → ℝ → Point 2 → Point 2) (V : ι → Point 2 → Point 2)
     (hstart : ∀ i, EqOn (F i 0) id (K i))
     (hFc : ∀ i, ContinuousOn (Function.uncurry (F i)) (Icc (0 : ℝ) 1 ×ˢ K i))
@@ -7864,13 +7864,13 @@ private lemma exists_complementAutomorphism_approx_piecewise_isotopy {ι : Type*
     (hV : ∀ i, DifferentiableOn ℂ (V i) (interior (C i)))
     (hDeriv : ∀ i t, t ∈ Icc (0 : ℝ) 1 → ∀ x ∈ K i,
       HasDerivWithinAt (fun s => F i s x) (V i (F i t x)) (Icc 0 1) t)
-    {p : ι → Point 2 → ℂ} (hp : ∀ i, DifferentiableOn ℂ (p i) hyperplaneComplement)
+    {p : ι → Point 2 → ℂ} (hp : ∀ i, DifferentiableOn ℂ (p i) qA)
     (hpon : ∀ i, ∀ x ∈ C i, ‖p i x - 1‖ ≤ 1 / 8)
     (hpoff : ∀ i j, i ≠ j → ∀ x ∈ C j, ‖p i x‖ ≤ 1 / 8)
     (happrox : ∀ i, ∀ ε > (0 : ℝ), ∃ W : Point 2 → Point 2,
-      DifferentiableOn ℂ W hyperplaneComplement ∧ ∀ x ∈ C i, ‖W x - V i x‖ ≤ ε)
+      DifferentiableOn ℂ W qA ∧ ∀ x ∈ C i, ‖W x - V i x‖ ≤ ε)
     {ε : ℝ} (hε : 0 < ε) :
-    ∃ e : ComplementAutomorphism, ∀ i, ∀ x ∈ K i, dist (e.toFun x) (F i 1 x) < ε := by
+    ∃ e : qC                    , ∀ i, ∀ x ∈ K i, dist (e.toFun x) (F i 1 x) < ε := by
   classical
   let I := Icc (0 : ℝ) 1
   let A := ⋃ i, K i
@@ -7911,7 +7911,7 @@ private lemma exists_complementAutomorphism_approx_piecewise_isotopy {ι : Type*
     exact (hFc i).congr (fun y hy => hft i y.1 hy.2)
   let U : Set (ℝ × Point 2) := univ ×ˢ O
   have hU : IsOpen U := isOpen_univ.prod ho
-  have hUM : ∀ q ∈ U, q.2 ∈ hyperplaneComplement := by
+  have hUM : ∀ q ∈ U, q.2 ∈ qA                   := by
     rintro ⟨t, x⟩ ⟨_, hx⟩
     obtain ⟨i, hi⟩ := mem_iUnion.mp hx
     exact hCM i (interior_subset hi)
@@ -7931,8 +7931,8 @@ private lemma exists_complementAutomorphism_approx_piecewise_isotopy {ι : Type*
     simp only [hft i _ hi, hv i (hFC i t ht hi)]
     exact hDeriv i t ht x hi
   have happrox' (t : ℝ) (_ : t ∈ I) (η : ℝ) (hη : 0 < η) :
-      ∃ W : Point 2 → Point 2, DifferentiableOn ℂ W hyperplaneComplement ∧
-        ∀ y, (t, y) ∈ isotopyTube ft A (2 * ρ) → ‖W y - v y‖ ≤ η := by
+      ∃ W : Point 2 → Point 2, DifferentiableOn ℂ W qA ∧
+        ∀ y, (t, y) ∈ qv          ft A (2 * ρ) → ‖W y - v y‖ ≤ η := by
     obtain ⟨W, hW, hcl⟩ := exists_global_approx_of_switches hC hCM hp hpon hpoff happrox hη
     refine ⟨W, hW, fun y hy => ?_⟩
     obtain ⟨i, hi⟩ := mem_iUnion.mp (show y ∈ O from (hTube hy).2)
@@ -7944,18 +7944,18 @@ private lemma exists_complementAutomorphism_approx_piecewise_isotopy {ι : Type*
     (fun _ _ => hvd.mono (fun _ hy => hy.2)) hstep happrox' hε
   exact ⟨e, fun i x hx => by simpa only [hft i 1 hx] using he x (mem_iUnion.mpr ⟨i, hx⟩)⟩
 
-private lemma exists_switch_neighborhoods_of_relativeHull_eq (hŠ : BanachClopenInterpolation)
+private lemma exists_switch_neighborhoods_of_relativeHull_eq (hŠ : qw)
     {ι : Type*} [Fintype ι] {K : ι → Set (Point 2)} (hK : ∀ i, IsCompact (K i))
-    (hKM : ∀ i, K i ⊆ hyperplaneComplement) (hd : Pairwise fun i j => Disjoint (K i) (K j))
-    (hHull : relativeHolomorphicHull hyperplaneComplement (⋃ i, K i) = ⋃ i, K i) :
+    (hKM : ∀ i, K i ⊆ qA) (hd : Pairwise fun i j => Disjoint (K i) (K j))
+    (hHull : qD qA (⋃ i, K i) = ⋃ i, K i) :
     ∃ (p : ι → Point 2 → ℂ) (O : ι → Set (Point 2)),
-      (∀ i, DifferentiableOn ℂ (p i) hyperplaneComplement) ∧
-      (∀ i, IsOpen (O i) ∧ K i ⊆ O i ∧ O i ⊆ hyperplaneComplement) ∧
+      (∀ i, DifferentiableOn ℂ (p i) qA) ∧
+      (∀ i, IsOpen (O i) ∧ K i ⊆ O i ∧ O i ⊆ qA) ∧
       (Pairwise fun i j => Disjoint (O i) (O j)) ∧
       (∀ i x, x ∈ O i → ‖p i x - 1‖ < 1 / 8) ∧
       ∀ i j, i ≠ j → ∀ x ∈ O j, ‖p i x‖ < 1 / 8 := by
   classical
-  have hex (i : ι) : ∃ p : Point 2 → ℂ, DifferentiableOn ℂ p hyperplaneComplement ∧
+  have hex (i : ι) : ∃ p : Point 2 → ℂ, DifferentiableOn ℂ p qA ∧
       (∀ x ∈ K i, ‖p x - 1‖ < 1 / 8) ∧ ∀ j, i ≠ j → ∀ x ∈ K j, ‖p x‖ < 1 / 8 := by
     let A := ⋃ j : {j : ι // i ≠ j}, K j.val
     have hsub (j : ι) (hij : i ≠ j) : K j ⊆ A := subset_iUnion (fun k : {k : ι // i ≠ k} => K k.val) ⟨j, hij⟩
@@ -7985,10 +7985,10 @@ private lemma exists_switch_neighborhoods_of_relativeHull_eq (hŠ : BanachClopen
     exact ⟨p, hp, hpB, fun j hij x hx => hpA x (hsub j hij hx)⟩
   choose p hp hpon hpoff using hex
   let value (i j : ι) : ℂ := if i = j then 1 else 0
-  let O (j : ι) := ⋂ i, hyperplaneComplement ∩ (fun x => ‖p i x - value i j‖) ⁻¹' Iio (1 / 8)
+  let O (j : ι) := ⋂ i, qA ∩ (fun x => ‖p i x - value i j‖) ⁻¹' Iio (1 / 8)
   have hopen (j : ι) : IsOpen (O j) := isOpen_iInter_of_finite fun i =>
     (((hp i).continuousOn.sub continuousOn_const).norm.isOpen_inter_preimage
-      isOpen_hyperplaneComplement isOpen_Iio)
+      qF isOpen_Iio)
   have hon (i : ι) (x : Point 2) (hx : x ∈ O i) : ‖p i x - 1‖ < 1 / 8 := by
     simpa [value] using (mem_iInter.mp hx i).2
   have hoff (i j : ι) (hij : i ≠ j) (x : Point 2) (hx : x ∈ O j) : ‖p i x‖ < 1 / 8 := by
@@ -8019,18 +8019,18 @@ private structure CompactShrink (K C : Set (Point 2)) (center : Point 2) (ε : �
   derivative : ∀ t ∈ Icc (0 : ℝ) 1, ∀ x ∈ K,
     HasDerivWithinAt (fun s => map s x) (velocity (map t x)) (Icc 0 1) t
   approximable : ∀ δ > (0 : ℝ), ∃ W : Point 2 → Point 2,
-    DifferentiableOn ℂ W hyperplaneComplement ∧ ∀ x ∈ C, ‖W x - velocity x‖ ≤ δ
+    DifferentiableOn ℂ W qA ∧ ∀ x ∈ C, ‖W x - velocity x‖ ≤ δ
   finish : ∀ x ∈ K, dist (map 1 x) center < ε
 
-private def graphChart (d : ℂ) (c a : ℂ → ℂ) (p : ℂ × ℂ) : Point 2 :=
+private def zg (d : ℂ) (c a : ℂ → ℂ) (p : ℂ × ℂ) : Point 2 :=
   let z := d + p.1⁻¹
-  pointPair z (c z + a z * p.2)
+  qM z (c z + a z * p.2)
 
 private def graphCoord (d : ℂ) (c a : ℂ → ℂ) (x : Point 2) : ℂ × ℂ :=
   ((x 0 - d)⁻¹, (x 1 - c (x 0)) / a (x 0))
 
 private lemma graphCoord_chart {d : ℂ} {c a : ℂ → ℂ} (ha : ∀ z, a z ≠ 0) (p : ℂ × ℂ) :
-    graphCoord d c a (graphChart d c a p) = p := by
+    graphCoord d c a (zg         d c a p) = p := by
   apply Prod.ext
   · change ((d + p.1⁻¹) - d)⁻¹ = p.1
     simp
@@ -8038,20 +8038,20 @@ private lemma graphCoord_chart {d : ℂ} {c a : ℂ → ℂ} (ha : ∀ z, a z �
     rw [add_sub_cancel_left, mul_comm, mul_div_cancel_right₀ _ (ha _)]
 
 private lemma graphChart_coord {d : ℂ} {c a : ℂ → ℂ} (ha : ∀ z, a z ≠ 0) (x : Point 2) :
-    graphChart d c a (graphCoord d c a x) = x := by
+    zg         d c a (graphCoord d c a x) = x := by
   have he : d + ((x 0 - d)⁻¹)⁻¹ = x 0 := by simp
-  change pointPair (d + ((x 0 - d)⁻¹)⁻¹)
+  change qM (d + ((x 0 - d)⁻¹)⁻¹)
     (c (d + ((x 0 - d)⁻¹)⁻¹) + a (d + ((x 0 - d)⁻¹)⁻¹) * ((x 1 - c (x 0)) / a (x 0))) = x
   rw [he, mul_comm (a _), div_mul_cancel₀ _ (ha _), add_sub_cancel]
-  exact pointPair_eta x
+  exact qY x
 
 private lemma graphChart_first_ne {d : ℂ} {c a : ℂ → ℂ} {p : ℂ × ℂ} (hp : p.1 ≠ 0) :
-    graphChart d c a p 0 ≠ d := by
+    zg         d c a p 0 ≠ d := by
   change d + p.1⁻¹ ≠ d
   exact add_ne_left.mpr (inv_ne_zero hp)
 
 private lemma graphChart_continuousOn (d : ℂ) {c a : ℂ → ℂ} (hc : Continuous c)
-    (ha : Continuous a) : ContinuousOn (graphChart d c a) {p : ℂ × ℂ | p.1 ≠ 0} := by
+    (ha : Continuous a) : ContinuousOn (zg         d c a) {p : ℂ × ℂ | p.1 ≠ 0} := by
   have hz : ContinuousOn (fun p : ℂ × ℂ => d + p.1⁻¹) {p | p.1 ≠ 0} :=
     continuousOn_const.add (continuous_fst.continuousOn.inv₀ (fun p hp => hp))
   apply continuousOn_pi.mpr
@@ -8072,8 +8072,8 @@ private lemma graphCoord_continuousOn (d : ℂ) {c a : ℂ → ℂ} (hc : Contin
 private lemma graphChart_isOpen_image {d : ℂ} {c a : ℂ → ℂ} (hc : Continuous c)
     (ha : Continuous a) (hn : ∀ z, a z ≠ 0)
     {V : Set (ℂ × ℂ)} (hV : IsOpen V) (hV' : ∀ p ∈ V, p.1 ≠ 0) :
-    IsOpen (graphChart d c a '' V) := by
-  have he : graphChart d c a '' V =
+    IsOpen (zg         d c a '' V) := by
+  have he : zg d c a '' V =
       {x : Point 2 | x 0 ≠ d} ∩ graphCoord d c a ⁻¹' V := by
     ext x
     constructor
@@ -8114,7 +8114,7 @@ private lemma graphWarp_mem {Q : Set (ℂ × ℂ)} (hQc : Convex ℝ Q) {m : ℂ
 private def graphVelocity (d m : ℂ) (c a : ℂ → ℂ) (L : ℝ) (x : Point 2) : Point 2 :=
   let z := x 0
   let v := (L : ℂ) * ((z - d) - m * (z - d) ^ 2)
-  pointPair v (deriv c z * v + (deriv a z * v / a z - L) * (x 1 - c z))
+  qM v (deriv c z * v + (deriv a z * v / a z - L) * (x 1 - c z))
 
 private lemma graphVelocity_hol (d m : ℂ) {c a : ℂ → ℂ} (hc : Differentiable ℂ c)
     (ha : Differentiable ℂ a) (hn : ∀ z, a z ≠ 0) (L : ℝ) :
@@ -8123,21 +8123,21 @@ private lemma graphVelocity_hol (d m : ℂ) {c a : ℂ → ℂ} (hc : Differenti
   let v (x : Point 2) := (L : ℂ) * ((z x - d) - m * (z x - d) ^ 2)
   have hz : Differentiable ℂ z := differentiable_apply _
   have hv : Differentiable ℂ v := by dsimp [v, z]; fun_prop
-  change Differentiable ℂ (fun x => pointPair (v x)
+  change Differentiable ℂ (fun x => qM (v x)
     (deriv c (z x) * v x + (deriv a (z x) * v x / a (z x) - (L : ℂ)) * (x 1 - c (z x))))
   have hdiv : Differentiable ℂ (fun x => deriv a (z x) * v x / a (z x)) := by
     have hnum : Differentiable ℂ (fun x : Point 2 => deriv a (z x) * v x) :=
       (ha.deriv.comp hz).mul hv
     simp only [div_eq_mul_inv]
     exact hnum.fun_mul ((ha.fun_inv hn).comp hz)
-  exact differentiable_pointPair hv (((hc.deriv.comp hz).mul hv).add
+  exact qb hv (((hc.deriv.comp hz).mul hv).add
     ((hdiv.sub_const _).mul ((differentiable_apply _).sub (hc.comp hz))))
 
 private lemma graphWarp_hasDerivAt {d m : ℂ} {c a : ℂ → ℂ} (hc : Differentiable ℂ c)
     (ha : Differentiable ℂ a) (hn : ∀ z, a z ≠ 0) (L t : ℝ) (p : ℂ × ℂ)
     (hp : (graphWarp m L t p).1 ≠ 0) :
-    HasDerivAt (fun s : ℝ => graphChart d c a (graphWarp m L s p))
-      (graphVelocity d m c a L (graphChart d c a (graphWarp m L t p))) t := by
+    HasDerivAt (fun s : ℝ => zg d c a (graphWarp m L s p))
+      (graphVelocity d m c a L (zg         d c a (graphWarp m L t p))) t := by
   let T : ℂ := t
   let e (s : ℂ) := exp (-(L : ℂ) * s)
   let u (s : ℂ) := m + e s * (p.1 - m)
@@ -8184,12 +8184,12 @@ private lemma exists_graphChart_shrink (d m : ℂ) {c a : ℂ → ℂ} (hc : Dif
     (ha : Differentiable ℂ a) (hn : ∀ z, a z ≠ 0)
     {Q : Set (ℂ × ℂ)} (hQ : IsCompact Q) (hQc : Convex ℝ Q)
     (hQ₀ : (m, 0) ∈ Q) (hQne : ∀ p ∈ Q, p.1 ≠ 0)
-    {O : Set (Point 2)} (hO : IsOpen O) (hOM : O ⊆ hyperplaneComplement)
-    (hKO : graphChart d c a '' Q ⊆ O) :
-    let K := graphChart d c a '' Q
-    ∃ (C : Set (Point 2)) (q : Point 2), IsCompact C ∧ C ⊆ O ∧ C ⊆ hyperplaneComplement ∧
+    {O : Set (Point 2)} (hO : IsOpen O) (hOM : O ⊆ qA)
+    (hKO : zg d c a '' Q ⊆ O) :
+    let K := zg d c a '' Q
+    ∃ (C : Set (Point 2)) (q : Point 2), IsCompact C ∧ C ⊆ O ∧ C ⊆ qA ∧
       q ∈ C ∧ ∀ ε > (0 : ℝ), Nonempty (CompactShrink K C q ε) := by
-  let E := graphChart d c a
+  let E := zg d c a
   let D := graphCoord d c a
   let q₀ : ℂ × ℂ := (m, 0)
   let K := E '' Q
@@ -8262,34 +8262,34 @@ private lemma exists_graphChart_shrink (d m : ℂ) {c a : ℂ → ℂ} (hc : Dif
       (Real.exp_pos _).le).trans_lt ((lt_div_iff₀ hR).mp hscale))
 
 private lemma exists_shrink_translated_fullCutPiece (j : Bool) (b : ℂ)
-    {O : Set (Point 2)} (hO : IsOpen O) (hOM : O ⊆ hyperplaneComplement)
-    (hKO : (secondCoordinateTranslation b).invFun '' fullCutPiece j (fullCutBase j) ⊆ O) :
-    let K := (secondCoordinateTranslation b).invFun '' fullCutPiece j (fullCutBase j)
-    ∃ (C : Set (Point 2)) (q : Point 2), IsCompact C ∧ C ⊆ O ∧ C ⊆ hyperplaneComplement ∧
+    {O : Set (Point 2)} (hO : IsOpen O) (hOM : O ⊆ qA)
+    (hKO : (qJ b).invFun '' qa j (qf j) ⊆ O) :
+    let K := (qJ b).invFun '' qa j (qf j)
+    ∃ (C : Set (Point 2)) (q : Point 2), IsCompact C ∧ C ⊆ O ∧ C ⊆ qA ∧
       q ∈ C ∧ ∀ ε > (0 : ℝ), Nonempty (CompactShrink K C q ε) := by
   let c (z : ℂ) := CircularWitness.offset j z - b
   let a := CircularWitness.scale j
-  let E := graphChart (CircularWitness.pole j) c a
+  let E := zg (CircularWitness.pole j) c a
   let Q := CircularWitness.interval j ×ˢ (closedBall (0 : ℂ) 1)
   have hc : Differentiable ℂ c := by
     cases j <;> simp only [c, CircularWitness.offset, Bool.false_eq_true, if_false, if_true] <;> fun_prop
   have ha : Differentiable ℂ a := by
     change Differentiable ℂ (fun z => CircularWitness.scale j z)
     cases j <;> simp only [CircularWitness.scale, Bool.false_eq_true, if_false, if_true] <;> fun_prop
-  have he (z u : ℂ) : (secondCoordinateTranslation b).invFun (fullCutGraph j u z) =
-      pointPair z (c z + a z * u) := by
-    simp only [secondCoordinateTranslation, fullCutGraph, pointPair_zero, pointPair_one, c, a]
+  have he (z u : ℂ) : (qJ b).invFun (qj j u z) =
+      qM        z (c z + a z * u) := by
+    simp only [qJ, qj, qP, qS, c, a]
     congr 1
     ring
-  have hEq : (secondCoordinateTranslation b).invFun '' fullCutPiece j (fullCutBase j) = E '' Q := by
-    change (secondCoordinateTranslation b).invFun '' fullCutPiece j (CircularWitness.base j) = E '' Q
+  have hEq : (qJ                          b).invFun '' qa           j (qf          j) = E '' Q := by
+    change (qJ b).invFun '' qa j (CircularWitness.base j) = E '' Q
     rw [CircularWitness.base_eq_image]
     ext x
     constructor
     · rintro ⟨_, ⟨⟨_, u⟩, ⟨⟨z, hz, rfl⟩, hu⟩, rfl⟩, rfl⟩
       exact ⟨(z, u), ⟨hz, hu⟩, (he _ _).symm⟩
     · rintro ⟨⟨z, u⟩, ⟨hz, hu⟩, rfl⟩
-      exact ⟨fullCutGraph j u (CircularWitness.planarChart j z),
+      exact ⟨qj j u (CircularWitness.planarChart j z),
         ⟨(CircularWitness.planarChart j z, u), ⟨⟨z, hz, rfl⟩, hu⟩, rfl⟩, he _ _⟩
   rw [hEq] at hKO ⊢
   exact exists_graphChart_shrink (CircularWitness.pole j) ((-CircularWitness.sign j / 6 : ℝ) : ℂ)
@@ -8298,18 +8298,18 @@ private lemma exists_shrink_translated_fullCutPiece (j : Bool) (b : ℂ)
     ⟨CircularWitness.interval_mid j, mem_closedBall_self zero_le_one⟩
     (fun p hp => CircularWitness.interval_ne j hp.1) hO hOM hKO
 
-private lemma exists_complementAutomorphism_shrink_pieces {ι : Type*} [Fintype ι]
+private lemma zR {ι : Type*} [Fintype ι]
     {A : Set (Point 2)} (hA : IsCompact A)
     {K : ι → Set (Point 2)} (hK : ∀ i, IsCompact (K i))
     {O : Option ι → Set (Point 2)} (hO : IsOpen (O none))
-    (hAO : A ⊆ O none) (hOM : ∀ i, O i ⊆ hyperplaneComplement)
+    (hAO : A ⊆ O none) (hOM : ∀ i, O i ⊆ qA)
     (hpair : Pairwise fun i j => Disjoint (O i) (O j))
-    {p : Option ι → Point 2 → ℂ} (hp : ∀ i, DifferentiableOn ℂ (p i) hyperplaneComplement)
+    {p : Option ι → Point 2 → ℂ} (hp : ∀ i, DifferentiableOn ℂ (p i) qA)
     (hpon : ∀ i x, x ∈ O i → ‖p i x - 1‖ < 1 / 8)
     (hpoff : ∀ i j, i ≠ j → ∀ x ∈ O j, ‖p i x‖ < 1 / 8)
     {C : ι → Set (Point 2)} (hC : ∀ i, IsCompact (C i)) (hCO : ∀ i, C i ⊆ O (some i))
     {q : ι → Point 2} {ε : ℝ} (S : ∀ i, CompactShrink (K i) (C i) (q i) (ε / 2))
-    (hε : 0 < ε) : ∃ e : ComplementAutomorphism,
+    (hε : 0 < ε) : ∃ e : qC,
       (∀ x ∈ A, dist (e.toFun x) x < ε) ∧ ∀ i, MapsTo e.toFun (K i) (ball (q i) ε) := by
   obtain ⟨r, hr, hC₀⟩ := hA.exists_cthickening_subset_open hO hAO
   let K' : Option ι → Set (Point 2) := fun i => i.elim A K
@@ -8352,19 +8352,19 @@ private lemma exists_complementAutomorphism_shrink_pieces {ι : Type*} [Fintype 
   exact mem_ball.mpr (by linarith [dist_triangle (e.toFun x) ((S i).map 1 x) (q i)])
 
 private lemma exists_local_center_moves {A : Set (Point 2)} (hA : IsCompact A)
-    (hne : A.Nonempty) (hAM : A ⊆ hyperplaneComplement)
-    (hHull : relativeHolomorphicHull hyperplaneComplement A = A)
-    {x : Point 2} (hx : x ∈ hyperplaneComplement \ A) :
-    ∃ r > (0 : ℝ), ball x r ⊆ hyperplaneComplement \ A ∧
-      ∀ a ∈ ball x r, ∀ b ∈ ball x r, ApproximableCenterMove A a b := by
-  obtain ⟨p, hp, hpx, hpA⟩ := exists_normalized_holomorphic_on hne hx.1
+    (hne : A.Nonempty) (hAM : A ⊆ qA)
+    (hHull : qD qA A = A)
+    {x : Point 2} (hx : x ∈ qA \ A) :
+    ∃ r > (0 : ℝ), ball x r ⊆ qA \ A ∧
+      ∀ a ∈ ball x r, ∀ b ∈ ball x r, qg                     A a b := by
+  obtain ⟨p, hp, hpx, hpA⟩ := zE hne hx.1
     (by rw [hHull]; exact hx.2) (by norm_num : (0 : ℝ) < 1 / 16)
-  let O₀ := hyperplaneComplement ∩ {y | ‖p y‖ < 1 / 8}
-  let O₁ := hyperplaneComplement ∩ {y | ‖p y - 1‖ < 1 / 8}
+  let O₀ := qA ∩ {y | ‖p y‖ < 1 / 8}
+  let O₁ := qA ∩ {y | ‖p y - 1‖ < 1 / 8}
   have ho₀ : IsOpen O₀ := hp.continuousOn.norm.isOpen_inter_preimage
-    isOpen_hyperplaneComplement isOpen_Iio
+    qF isOpen_Iio
   have ho₁ : IsOpen O₁ := (hp.continuousOn.sub continuousOn_const).norm.isOpen_inter_preimage
-    isOpen_hyperplaneComplement isOpen_Iio
+    qF isOpen_Iio
   have hA₀ : A ⊆ O₀ := fun y hy => ⟨hAM hy, (hpA y hy).trans_lt (by norm_num)⟩
   have hd : Disjoint O₀ O₁ := by
     refine disjoint_left.mpr fun y hy₀ hy₁ => ?_
@@ -8403,7 +8403,7 @@ private lemma exists_local_center_moves {A : Set (Point 2)} (hA : IsCompact A)
       have hy' : y = a := hy
       subst y
       simpa using half_pos hε }
-  obtain ⟨g, hg, hgb⟩ := exists_complementAutomorphism_shrink_pieces (O := O) (p := Q)
+  obtain ⟨g, hg, hgb⟩ := zR (O := O) (p := Q)
     hA (K := K) (fun _ => isCompact_singleton) ho₀ hA₀
     (fun i => i.rec inter_subset_left (fun _ => inter_subset_left))
     (by
@@ -8434,12 +8434,12 @@ private lemma exists_local_center_moves {A : Set (Point 2)} (hA : IsCompact A)
   exact ⟨g, hg, mem_ball.mp (hgb () (mem_singleton a))⟩
 
 private theorem exists_complementAutomorphism_move_center {A : Set (Point 2)} (hA : IsCompact A)
-    (hAne : A.Nonempty) (hAM : A ⊆ hyperplaneComplement)
-    (hAc : relativeHolomorphicHull hyperplaneComplement A = A)
-    {x y : Point 2} (hx : x ∈ hyperplaneComplement \ A) (hy : y ∈ hyperplaneComplement \ A) :
-    ApproximableCenterMove A x y := by
-  let U := hyperplaneComplement \ A
-  let S : Set (Point 2) := {q | ApproximableCenterMove A x q}
+    (hAne : A.Nonempty) (hAM : A ⊆ qA)
+    (hAc : qD qA A = A)
+    {x y : Point 2} (hx : x ∈ qA \ A) (hy : y ∈ qA \ A) :
+    qg                     A x y := by
+  let U := qA \ A
+  let S : Set (Point 2) := {q | qg A x q}
   have hpos : IsOpen (U ∩ S) := by
     apply Metric.isOpen_iff.mpr
     rintro a ⟨ha, hs⟩
@@ -8462,15 +8462,15 @@ private theorem exists_complementAutomorphism_move_center {A : Set (Point 2)} (h
     · exact Or.inr ⟨ha, hh⟩
   rcases hconn.subset_or_subset hpos hneg hdisj hcover with h | h
   · exact (h hy).2
-  · exact ((h hx).2 (ApproximableCenterMove.refl A x)).elim
+  · exact ((h hx).2 (qg.refl A x)).elim
 
 private lemma exists_complementAutomorphism_place_centers {ι : Type*} [Fintype ι]
     {A : Set (Point 2)} (hA : IsCompact A) (hne : A.Nonempty)
-    (hAM : A ⊆ hyperplaneComplement) (hHull : relativeHolomorphicHull hyperplaneComplement A = A)
-    {q : ι → Point 2} (hq : Injective q) (hqA : ∀ i, q i ∈ hyperplaneComplement \ A)
+    (hAM : A ⊆ qA) (hHull : qD qA A = A)
+    {q : ι → Point 2} (hq : Injective q) (hqA : ∀ i, q i ∈ qA \ A)
     {U : ι → Set (Point 2)} (ho : ∀ i, IsOpen (U i)) (hU : ∀ i, (U i).Nonempty)
-    (hUA : ∀ i, U i ⊆ hyperplaneComplement \ A) {ε : ℝ} (hε : 0 < ε) :
-    ∃ e : ComplementAutomorphism, (∀ x ∈ A, dist (e.toFun x) x < ε) ∧
+    (hUA : ∀ i, U i ⊆ qA \ A) {ε : ℝ} (hε : 0 < ε) :
+    ∃ e : qC, (∀ x ∈ A, dist (e.toFun x) x < ε) ∧
       ∀ i, e.toFun (q i) ∈ U i := by
   classical
   have hdense (S : Finset (Point 2)) : Dense ((S : Set (Point 2))ᶜ) := by
@@ -8480,12 +8480,12 @@ private lemma exists_complementAutomorphism_place_centers {ι : Type*} [Fintype 
         rw [Finset.coe_insert, ← singleton_union, compl_union]
         exact (dense_compl_singleton a).inter_of_isOpen_right ih S.finite_toSet.isClosed.isOpen_compl
   have step (s : Finset ι) : ∃ u : ι → Point 2, Injective u ∧
-      (∀ i, u i ∈ hyperplaneComplement \ A) ∧ (∀ i ∈ s, u i ∈ U i) ∧
-      ∀ η > (0 : ℝ), ∃ e : ComplementAutomorphism,
+      (∀ i, u i ∈ qA \ A) ∧ (∀ i ∈ s, u i ∈ U i) ∧
+      ∀ η > (0 : ℝ), ∃ e : qC,
         (∀ x ∈ A, dist (e.toFun x) x < η) ∧ ∀ i, dist (e.toFun (q i)) (u i) < η := by
     induction s using Finset.induction_on with
     | empty =>
-      refine ⟨q, hq, hqA, by simp, fun η hη => ⟨ComplementAutomorphism.identity, ?_, ?_⟩⟩
+      refine ⟨q, hq, hqA, by simp, fun η hη => ⟨qC.identity, ?_, ?_⟩⟩
       · intro x hx
         change dist x x < η
         simpa using hη
@@ -8495,7 +8495,7 @@ private lemma exists_complementAutomorphism_place_centers {ι : Type*} [Fintype 
     | insert i s hi ih =>
       obtain ⟨u, hu, huA, hus, hmove⟩ := ih
       let S := (Finset.univ.erase i).image u
-      have hS (x : Point 2) (hx : x ∈ S) : x ∈ hyperplaneComplement \ A := by
+      have hS (x : Point 2) (hx : x ∈ S) : x ∈ qA                   \ A := by
         obtain ⟨j, _, rfl⟩ := Finset.mem_image.mp hx
         exact huA j
       obtain ⟨v, hv, hvS⟩ := (hdense S).inter_open_nonempty (U i) (ho i) (hU i)
@@ -8503,7 +8503,7 @@ private lemma exists_complementAutomorphism_place_centers {ι : Type*} [Fintype 
       have hstay {j : ι} (hj : j ≠ i) : u j ∈ S :=
         Finset.mem_image.mpr ⟨j, Finset.mem_erase.mpr ⟨hj, Finset.mem_univ _⟩, rfl⟩
       have hvA := hUA i hv
-      have hSM : ∀ x ∈ S, x ∈ hyperplaneComplement := fun x hx => (hS x hx).1
+      have hSM : ∀ x ∈ S, x ∈ qA := fun x hx => (hS x hx).1
       have hSA : ∀ x ∈ S, x ∉ A := fun x hx => (hS x hx).2
       have hmove' := exists_complementAutomorphism_move_center
         (hA.union S.finite_toSet.isCompact) (hne.mono subset_union_left)
@@ -8564,23 +8564,23 @@ private lemma exists_complementAutomorphism_place_centers {ι : Type*} [Fintype 
     fun i => hsub i (mem_ball.mpr ((hm i).trans_le ((min_le_left _ _).trans (hsmall i).le)))⟩
 
 private lemma exists_complementAutomorphism_place_escaping_hulls
-    (hŠ : BanachClopenInterpolation) {m : ℕ}
+    (hŠ : qw) {m : ℕ}
     {A : Set (Point 2)} (hA : IsCompact A) (hne : A.Nonempty)
-    (hAM : A ⊆ hyperplaneComplement) (hHull : relativeHolomorphicHull hyperplaneComplement A = A)
+    (hAM : A ⊆ qA) (hHull : qD qA A = A)
     {U : Fin m → Set (Point 2)} (ho : ∀ i, IsOpen (U i)) (hU : ∀ i, (U i).Nonempty)
-    (hUA : ∀ i, U i ⊆ hyperplaneComplement \ A) {ε : ℝ} (hε : 0 < ε) :
-    ∃ e : ComplementAutomorphism,
+    (hUA : ∀ i, U i ⊆ qA \ A) {ε : ℝ} (hε : 0 < ε) :
+    ∃ e : qC,
       (∀ x ∈ A, dist (e.toFun x) x < ε) ∧
-      ∀ i, ∃ Y : Set (Point 2), IsCompact Y ∧ Y ⊆ hyperplaneComplement ∧
-        e.toFun '' Y ⊆ U i ∧ ∃ w ∈ polynomialHull Y, w 0 = 0 := by
-  let B (j : Bool) := fullCutPiece j (fullCutBase j)
+      ∀ i, ∃ Y : Set (Point 2), IsCompact Y ∧ Y ⊆ qA ∧
+        e.toFun '' Y ⊆ U i ∧ ∃ w ∈ qO             Y, w 0 = 0 := by
+  let B (j : Bool) := qa j (qf j)
   let Y := B false ∪ B true
   obtain ⟨hY, hYM, hz⟩ := fullCutWitness_properties
   have hYne : Y.Nonempty := (fullCutPiece_nonempty false).mono subset_union_left
-  have hYHull : relativeHolomorphicHull hyperplaneComplement Y = Y := fullCutWitness_relativeHull
+  have hYHull : qD qA Y = Y := fullCutWitness_relativeHull
   obtain ⟨b, hAT, hpair, hT⟩ := exists_disjoint_translates_with_relativeHolomorphicHull_union
     hA hY hne hYne hAM hYM hHull hYHull m
-  let τ (i : Fin m) := secondCoordinateTranslation (b i)
+  let τ (i : Fin m) := qJ (b i)
   let T (i : Fin m) := (τ i).invFun '' Y
   let ι := Fin m × Bool
   let P (s : ι) := (τ s.1).invFun '' B s.2
@@ -8594,7 +8594,7 @@ private lemma exists_complementAutomorphism_place_escaping_hulls
   have hPc (s : ι) : IsCompact (P s) := by
     exact (fullCutPiece_compact s.2 (CircularWitness.base_compact s.2)).image_of_continuousOn
       ((τ s.1).inv_diff.continuousOn.mono ((hPY s).trans hYM))
-  have hPM (s : ι) : P s ⊆ hyperplaneComplement :=
+  have hPM (s : ι) : P s ⊆ qA :=
     ((τ s.1).inv_mem.mono_left ((hPY s).trans hYM)).image_subset
   have hKpair : Pairwise fun i j => Disjoint (K i) (K j) := by
     intro i j hij
@@ -8628,7 +8628,7 @@ private lemma exists_complementAutomorphism_place_escaping_hulls
     (hO (some s)).1 (hO (some s)).2.2 (hO (some s)).2.1
   choose C q hC hCO hCM hq hshrink using hC'
   have hqo (s : ι) : q s ∈ O (some s) := hCO s (hq s)
-  have hqA (s : ι) : q s ∈ hyperplaneComplement \ A :=
+  have hqA (s : ι) : q s ∈ qA \ A :=
     ⟨hCM s (hq s), fun h => disjoint_left.mp (hdis (by simp : some s ≠ none)) (hqo s) ((hO none).2.1 h)⟩
   have hqinj : Injective q := by
     intro s t he
@@ -8637,8 +8637,8 @@ private lemma exists_complementAutomorphism_place_escaping_hulls
   obtain ⟨g, hg, hgu⟩ := exists_complementAutomorphism_place_centers hA hne hAM hHull hqinj hqA
     (fun s => ho s.1) (fun s => hU s.1) (fun s => hUA s.1) (half_pos hε)
   obtain ⟨δ, hδ, hclose⟩ := g.exists_close_on_compact_neighborhood hA hAM (half_pos hε)
-  have hpre (s : ι) : IsOpen (hyperplaneComplement ∩ g.toFun ⁻¹' U s.1) :=
-    g.diff.continuousOn.isOpen_inter_preimage isOpen_hyperplaneComplement (ho s.1)
+  have hpre (s : ι) : IsOpen (qA ∩ g.toFun ⁻¹' U s.1) :=
+    g.diff.continuousOn.isOpen_inter_preimage qF (ho s.1)
   have hlocal (s : ι) := Metric.isOpen_iff.mp (hpre s) (q s) ⟨(hqA s).1, hgu s⟩
   choose r hr hrsub using hlocal
   have hsmall' : ∀ᶠ t : ℝ in 𝓝[>] 0, ∀ s, t < r s :=
@@ -8648,7 +8648,7 @@ private lemma exists_complementAutomorphism_place_escaping_hulls
   have ha : 0 < a := lt_min hδ hη
   let S (s : ι) : CompactShrink (P s) (C s) (q s) (a / 2) :=
     (hshrink s _ (half_pos ha)).some
-  obtain ⟨e, he, heP⟩ := exists_complementAutomorphism_shrink_pieces hA hPc (hO none).1
+  obtain ⟨e, he, heP⟩ := zR hA hPc (hO none).1
     (hO none).2.1 (fun j => (hO j).2.2) hdis hp hpon hpoff hC hCO S ha
   refine ⟨g.comp e, fun x hx => ?_, fun i => ⟨T i, ?_, ?_, ?_, ?_⟩⟩
   · change dist (g.toFun (e.toFun x)) x < ε
@@ -8667,12 +8667,12 @@ private lemma exists_complementAutomorphism_place_escaping_hulls
     · exact hxu false hh
     · exact hxu true hh
   · have hdiff : Differentiable ℂ (τ i).invFun := by
-      change Differentiable ℂ (fun x : Point 2 => pointPair (x 0) (x 1 - b i))
-      exact differentiable_pointPair (differentiable_apply 0) ((differentiable_apply 1).sub_const _)
-    exact ⟨(τ i).invFun 0, image_polynomialHull_subset hdiff hY (mem_image_of_mem _ hz), rfl⟩
+      change Differentiable ℂ (fun x : Point 2 => qM (x 0) (x 1 - b i))
+      exact qb (differentiable_apply 0) ((differentiable_apply 1).sub_const _)
+    exact ⟨(τ i).invFun 0, zj hdiff hY (mem_image_of_mem _ hz), rfl⟩
 
 private theorem not_main_of_clopenInterpolation
-    (hŠ : BanachClopenInterpolation) :
+    (hŠ : qw) :
     ¬ (type_of% @OMA.S_mo_332892.main) := by
   apply not_main_of_relative_compact_placement
   intro f hf R r S hR hr hS ε hε
@@ -8683,8 +8683,8 @@ private theorem not_main_of_clopenInterpolation
   let u (i : Fin (Fintype.card indices)) := (e.symm i).val
   have hAc : IsCompact A := (isCompact_closedBall _ _).image hf.1.1.continuous
   have hAne : A.Nonempty := ⟨f 0, mem_image_of_mem _ (mem_closedBall_self hR.le)⟩
-  have hAM : A ⊆ hyperplaneComplement := (image_subset_range _ _).trans hf.2.1
-  have hAHull : relativeHolomorphicHull hyperplaneComplement A = A := by
+  have hAM : A ⊆ qA := (image_subset_range _ _).trans hf.2.1
+  have hAHull : qD                      qA                   A = A := by
     have he := hf.2.2 (closedBall (0 : Point 2) R) (isCompact_closedBall _ _)
     rw [polynomialHull_closedBall _ hR.le] at he
     exact he
@@ -8695,7 +8695,7 @@ private theorem not_main_of_clopenInterpolation
     ⟨f (u i), mem_image_of_mem _ ⟨mem_ball_self hr,
       fun h => (hS (u i) (e.symm i).property).not_ge (mem_closedBall_zero_iff.mp h)⟩⟩
   obtain ⟨_, _, _, _, hleft⟩ := hf.1
-  have hUA (i : Fin (Fintype.card indices)) : U i ⊆ hyperplaneComplement \ A := by
+  have hUA (i : Fin (Fintype.card indices)) : U i ⊆ qA                   \ A := by
     rintro _ ⟨x, hx, rfl⟩
     refine ⟨hf.2.1 (mem_range_self _), ?_⟩
     rintro ⟨y, hy, he⟩
@@ -8707,7 +8707,7 @@ private theorem not_main_of_clopenInterpolation
   refine ⟨Y, hYc, hYM, ?_, hescape⟩
   exact hsub.trans (by simpa only [U, u, Equiv.symm_apply_apply] using image_mono sdiff_subset)
 
-private theorem banachClopenInterpolation_of_PrimeHull : BanachClopenInterpolation := by
+private theorem banachClopenInterpolation_of_PrimeHull : qw                        := by
   intro A _ _ _ S hS
   obtain ⟨q, _, h1, h0⟩ := PrimeHull.shilov (A := A) S hS
   exact ⟨q, h1, h0⟩

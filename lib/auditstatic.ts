@@ -227,6 +227,21 @@ export function summarize(checks: StaticCheck[]): string {
   return (["high", "medium", "low"] as Severity[]).filter((s) => n(s) > 0).map((s) => `${n(s)} ${s}`).join(", ");
 }
 
+/**
+ * Commentary after the hypothesis is the next definition's note, not part of the proposition.
+ * A stored step can still carry that tail from before extraction stopped at comments.
+ * A note earlier in the term stays: only a suffix that is entirely comments is removed.
+ */
+export function trimHypothesisTail(statement: string): string {
+  let s = statement.replace(/\s+$/, "");
+  for (const m of s.matchAll(/\n[ \t]*(?:--|\/-)/g)) {
+    if (splitLean(s.slice(m.index! + 1)).code.trim() !== "") continue;
+    s = s.slice(0, m.index).replace(/\s+$/, "");
+    break;
+  }
+  return s;
+}
+
 /** Source excerpts for the named reduction only. Earlier reductions can be embedded verbatim. */
 export function reductionHypotheses(src: string, namespace: string): string[] {
   const { code } = splitLean(src, "reduction");
