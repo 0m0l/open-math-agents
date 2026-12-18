@@ -1,631 +1,507 @@
 import OMAReductions.R_oeis_a282226_R1
 
 -- Step oeis-a282226.R1.H1: hypothesis H1 of reduction oeis-a282226.R1
--- Credit: @ACabrejas
--- H1 := ∀ n : ℕ, n ≤ 100 → 0 < n → ∃ m : ℕ, r m = n
+-- Credit: @walterreade
 
-private def sqrtAux (n : ℕ) : ℕ → ℕ → ℕ → ℕ
-  | 0, lo, _ => lo
-  | fuel + 1, lo, hi =>
-    if hi ≤ lo + 1 then
-      if hi * hi ≤ n then hi else lo
-    else
-      let mid := (lo + hi) / 2
-      if mid * mid ≤ n then sqrtAux n fuel mid hi
-      else sqrtAux n fuel lo mid
+namespace OMA.P_oeis_a282226_R1_H1
 
-private def fastSqrt (n : ℕ) : ℕ := sqrtAux n (n + 1) 0 n
+open OMA.S_oeis_a282226
 
-private def loopZW (R : ℕ) : ℕ → ℕ → ℕ → ℕ → ℕ
-  | 0, _, _, acc => acc
-  | fuel + 1, z, w, acc =>
-    if w < z then acc
-    else
-      let s := z * z + w * w
-      if s == R then
-        if w == 0 then acc + 1
-        else loopZW R fuel (z + 1) (w - 1) (acc + 1)
-      else if s < R then
-        loopZW R fuel (z + 1) w acc
-      else
-        if w == 0 then acc
-        else loopZW R fuel z (w - 1) acc
+private def isSqB (n : ℕ) : Bool :=
+  let s := Nat.sqrt n
+  s * s == n
 
-private def countZW (R : ℕ) : ℕ :=
-  let w0 := fastSqrt R
-  loopZW R (w0 + 2) 0 w0 0
-
-private def loopB (m x : ℕ) : ℕ → ℕ → ℕ → ℕ
-  | 0, _, acc => acc
-  | fuel + 1, b, acc =>
-    let y24 := b * b - x
-    if y24 % 24 != 0 then
-      loopB m x fuel (b + 1) acc
-    else
-      let y := y24 / 24
-      let xy := x * x + y * y
-      if m < xy then acc
-      else loopB m x fuel (b + 1) (acc + countZW (m - xy))
-
-private def loopA (m : ℕ) : ℕ → ℕ → ℕ → ℕ
-  | 0, _, acc => acc
-  | fuel + 1, a, acc =>
-    let x := a * a
-    if m < x * x then acc
-    else
-      loopA m fuel (a + 1) (acc + loopB m x (x + 24 * m + 2) a 0)
-
-private def rEval (m : ℕ) : ℕ := loopA m (m + 2) 0 0
-
-private lemma sqrtAux_spec (n fuel lo hi : ℕ)
-    (hle : lo ≤ hi) (hhi : n < (hi + 1) * (hi + 1)) (hfuel : hi - lo ≤ fuel) :
-    n < (sqrtAux n fuel lo hi + 1) * (sqrtAux n fuel lo hi + 1) := by
-  induction fuel generalizing lo hi with
-  | zero =>
-    have : lo = hi := by omega
-    subst this
-    simpa [sqrtAux] using hhi
-  | succ fuel ih =>
-    simp only [sqrtAux]
-    split_ifs with h1 h2 h3
-    · exact hhi
-    · have : hi = lo ∨ hi = lo + 1 := by omega
-      rcases this with rfl | rfl
-      · exact hhi
-      · omega
-    · exact ih ((lo + hi) / 2) hi (by omega) hhi (by omega)
-    · have hlt : n < ((lo + hi) / 2) * ((lo + hi) / 2) := Nat.lt_of_not_ge h3
-      have hle' : ((lo + hi) / 2) * ((lo + hi) / 2) ≤ ((lo + hi) / 2 + 1) * ((lo + hi) / 2 + 1) :=
-        Nat.mul_le_mul (Nat.le_succ _) (Nat.le_succ _)
-      exact ih lo ((lo + hi) / 2) (by omega) (by omega) (by omega)
-
-private lemma fastSqrt_spec (n : ℕ) : n < (fastSqrt n + 1) * (fastSqrt n + 1) :=
-  sqrtAux_spec n (n + 1) 0 n (Nat.zero_le n) (by nlinarith) (by omega)
-
-private def S_zw (R z w : ℕ) : Finset (ℕ × ℕ) :=
-  (Finset.Icc z w ×ˢ Finset.Icc z w).filter (fun p => p.1 ≤ p.2 ∧ p.1 * p.1 + p.2 * p.2 = R)
-
-private lemma S_zw_empty_of_lt {R z w : ℕ} (h : w < z) : S_zw R z w = ∅ := by
-  simp [S_zw, Finset.Icc_eq_empty_of_lt h]
-
-private lemma S_zw_eq_sum_step {R z w : ℕ} (hzw : z ≤ w) (heq : z * z + w * w = R) (hw : 0 < w) :
-    S_zw R z w = insert (z, w) (S_zw R (z + 1) (w - 1)) ∧ (z, w) ∉ S_zw R (z + 1) (w - 1) := by
+private lemma isSqB_iff (n : ℕ) : isSqB n = true ↔ IsSquare n := by
+  simp only [isSqB, beq_iff_eq, IsSquare]
   constructor
-  · ext ⟨z', w'⟩
-    simp only [S_zw, Finset.mem_insert, Finset.mem_filter, Finset.mem_product, Finset.mem_Icc,
-      Prod.mk.injEq]
-    constructor
-    · rintro ⟨⟨⟨hz1, hz2⟩, ⟨hw1, hw2⟩⟩, hle, hsq⟩
-      by_cases hzz : z' = z ∧ w' = w
-      · exact Or.inl hzz
-      · right
-        have hz_ne : z' ≠ z := by
-          intro h; apply hzz; refine ⟨h, ?_⟩
-          have : w' * w' = w * w := by subst h; omega
-          nlinarith
-        have hw_ne : w' ≠ w := by
-          intro h; apply hzz; refine ⟨?_, h⟩
-          have : z' * z' = z * z := by subst h; omega
-          nlinarith
-        refine ⟨⟨⟨by omega, by omega⟩, ⟨by omega, by omega⟩⟩, hle, hsq⟩
-    · rintro (⟨rfl, rfl⟩ | ⟨⟨⟨hz1, hz2⟩, ⟨hw1, hw2⟩⟩, hle, hsq⟩)
-      · exact ⟨⟨⟨le_rfl, hzw⟩, ⟨hzw, le_rfl⟩⟩, hzw, heq⟩
-      · exact ⟨⟨⟨by omega, by omega⟩, ⟨by omega, by omega⟩⟩, hle, hsq⟩
-  · simp only [S_zw, Finset.mem_filter, Finset.mem_product, Finset.mem_Icc]
-    omega
+  · intro h
+    exact ⟨Nat.sqrt n, h.symm⟩
+  · rintro ⟨k, rfl⟩
+    have hsqrt : Nat.sqrt (k * k) = k := Nat.sqrt_eq k
+    rw [hsqrt]
 
-private lemma S_zw_zero_zero (R : ℕ) (hR : 0 = R) : (S_zw R 0 0).card = 1 := by
-  subst hR
-  have : S_zw 0 0 0 = {(0, 0)} := by
-    ext ⟨a, b⟩
-    simp [S_zw]
-    omega
-  rw [this, Finset.card_singleton]
+private def countPairs (rem : ℕ) (ys zs : List ℕ) : ℕ :=
+  (ys.map (fun a => zs.countP (fun b => a + b == rem))).sum
 
-private lemma S_zw_lt_step {R z w : ℕ} (hlt : z * z + w * w < R) :
-    S_zw R z w = S_zw R (z + 1) w := by
-  ext ⟨z', w'⟩
-  simp only [S_zw, Finset.mem_filter, Finset.mem_product, Finset.mem_Icc]
-  constructor
-  · rintro ⟨⟨⟨hz1, hz2⟩, ⟨hw1, hw2⟩⟩, hle, hsq⟩
-    have hz_ne : z' ≠ z := by
-      intro h; subst h
-      have : w * w < w' * w' := by omega
-      nlinarith
-    exact ⟨⟨⟨by omega, hz2⟩, ⟨by omega, hw2⟩⟩, hle, hsq⟩
-  · rintro ⟨⟨⟨hz1, hz2⟩, ⟨hw1, hw2⟩⟩, hle, hsq⟩
-    exact ⟨⟨⟨by omega, hz2⟩, ⟨by omega, hw2⟩⟩, hle, hsq⟩
+private def twoPtrAux (rem : ℕ) (yv : ℕ) (goYs : List ℕ → ℕ) : List ℕ → ℕ
+  | [] => 0
+  | zv :: zs =>
+    if yv + zv < rem then goYs (zv :: zs)
+    else if rem < yv + zv then twoPtrAux rem yv goYs zs
+    else 1 + goYs zs
 
-private lemma S_zw_gt_step {R z w : ℕ} (hgt : R < z * z + w * w) (hw : 0 < w) :
-    S_zw R z w = S_zw R z (w - 1) := by
-  ext ⟨z', w'⟩
-  simp only [S_zw, Finset.mem_filter, Finset.mem_product, Finset.mem_Icc]
-  constructor
-  · rintro ⟨⟨⟨hz1, hz2⟩, ⟨hw1, hw2⟩⟩, hle, hsq⟩
-    have hw_ne : w' ≠ w := by
-      intro h; subst h
-      have : z' * z' < z * z := by omega
-      nlinarith
-    exact ⟨⟨⟨hz1, by omega⟩, ⟨hw1, by omega⟩⟩, hle, hsq⟩
-  · rintro ⟨⟨⟨hz1, hz2⟩, ⟨hw1, hw2⟩⟩, hle, hsq⟩
-    exact ⟨⟨⟨hz1, by omega⟩, ⟨hw1, by omega⟩⟩, hle, hsq⟩
+private def twoPtr (rem : ℕ) : List ℕ → List ℕ → ℕ
+  | [], _ => 0
+  | yv :: ys, zs => twoPtrAux rem yv (twoPtr rem ys) zs
 
-private lemma loopZW_spec (R fuel z w acc : ℕ) (hfuel : w + 1 - z ≤ fuel) :
-    loopZW R fuel z w acc = acc + (S_zw R z w).card := by
-  induction fuel generalizing z w acc with
-  | zero =>
-    have hlt : w < z := by omega
-    simp [loopZW, S_zw_empty_of_lt hlt]
-  | succ fuel ih =>
-    simp only [loopZW]
-    split_ifs with hlt heq hw0 hlt2 hw0'
-    · simp [S_zw_empty_of_lt hlt]
-    · have hzw : z ≤ w := Nat.le_of_not_lt hlt
-      have hw : w = 0 := beq_iff_eq.mp hw0
-      subst hw
-      have hz : z = 0 := by omega
-      subst hz
-      have hR : 0 = R := by simpa using beq_iff_eq.mp heq
-      rw [S_zw_zero_zero R hR]
-    · have hzw : z ≤ w := Nat.le_of_not_lt hlt
-      have hw : 0 < w := Nat.pos_of_ne_zero (fun h => by subst h; simp at hw0)
-      have hR : z * z + w * w = R := beq_iff_eq.mp heq
-      obtain ⟨hset, hnot⟩ := S_zw_eq_sum_step hzw hR hw
-      rw [hset, Finset.card_insert_of_notMem hnot, ih (z + 1) (w - 1) (acc + 1) (by omega)]
-      omega
-    · rw [S_zw_lt_step hlt2, ih (z + 1) w acc (by omega)]
-    · have hzw : z ≤ w := Nat.le_of_not_lt hlt
-      have hw : w = 0 := beq_iff_eq.mp hw0'
-      subst hw
-      have hz : z = 0 := by omega
-      subst hz
-      have h1 : 0 * 0 + 0 * 0 ≠ R := by simpa using heq
-      have h2 : ¬ (0 * 0 + 0 * 0 < R) := hlt2
-      omega
-    · have hzw : z ≤ w := Nat.le_of_not_lt hlt
-      have hw : 0 < w := Nat.pos_of_ne_zero (fun h => by subst h; simp at hw0')
-      have h1 : z * z + w * w ≠ R := by simpa using heq
-      have hgt : R < z * z + w * w := by omega
-      rw [S_zw_gt_step hgt hw, ih z (w - 1) acc (by omega)]
+private lemma countP_eq_zero_of_all_ne {α : Type*} (p : α → Bool) (l : List α)
+    (h : ∀ x ∈ l, p x = false) : l.countP p = 0 := by
+  induction l with
+  | nil => rfl
+  | cons a t ih =>
+    simp [List.countP_cons, h a List.mem_cons_self, ih (fun x hx => h x (List.mem_cons_of_mem a hx))]
 
-private lemma nat_le_sq (n : ℕ) : n ≤ n * n := by
-  cases n <;> simp [Nat.succ_mul]
-
-private lemma countZW_spec (R : ℕ) :
-    countZW R = ((Finset.Icc 0 R ×ˢ Finset.Icc 0 R).filter
-      (fun p => p.1 ≤ p.2 ∧ p.1 * p.1 + p.2 * p.2 = R)).card := by
-  unfold countZW
-  rw [loopZW_spec R (fastSqrt R + 2) 0 (fastSqrt R) 0 (by omega), Nat.zero_add]
+private lemma countPairs_cons_right_zero (rem : ℕ) (ys : List ℕ) (zv : ℕ) (zs : List ℕ)
+    (h : ∀ a ∈ ys, a + zv ≠ rem) :
+    countPairs rem ys (zv :: zs) = countPairs rem ys zs := by
+  unfold countPairs
   congr 1
-  ext ⟨z, w⟩
-  simp only [S_zw, Finset.mem_filter, Finset.mem_product, Finset.mem_Icc]
-  have hsq : R < (fastSqrt R + 1) * (fastSqrt R + 1) := fastSqrt_spec R
-  constructor
-  · rintro ⟨⟨⟨hz1, hz2⟩, ⟨hw1, hw2⟩⟩, hle, hR⟩
-    have hzR : z ≤ R := by have := nat_le_sq z; nlinarith
-    have hwR : w ≤ R := by have := nat_le_sq w; nlinarith
-    exact ⟨⟨⟨hz1, hzR⟩, ⟨hw1, hwR⟩⟩, hle, hR⟩
-  · rintro ⟨⟨⟨hz1, _⟩, ⟨hw1, _⟩⟩, hle, hR⟩
-    have hw_lt : w < fastSqrt R + 1 := by
-      by_contra h
-      push Not at h
-      have : (fastSqrt R + 1) * (fastSqrt R + 1) ≤ w * w := Nat.mul_self_le_mul_self h
-      omega
-    exact ⟨⟨⟨hz1, by omega⟩, ⟨hw1, by omega⟩⟩, hle, hR⟩
+  apply List.map_congr_left
+  intro a ha
+  simp [List.countP_cons, h a ha]
 
-private lemma sum_Icc_succ_left (f : ℕ → ℕ) {a b : ℕ} (h : a ≤ b) :
-    ∑ i ∈ Finset.Icc a b, f i = f a + ∑ i ∈ Finset.Icc (a + 1) b, f i := by
-  have : Finset.Icc a b = insert a (Finset.Icc (a + 1) b) := by
-    ext x; simp only [Finset.mem_insert, Finset.mem_Icc]; omega
-  rw [this, Finset.sum_insert (by simp)]
-
-private def fB (m x b : ℕ) : ℕ :=
-  if (b * b - x) % 24 = 0 ∧ x * x + ((b * b - x) / 24) * ((b * b - x) / 24) ≤ m then
-    countZW (m - (x * x + ((b * b - x) / 24) * ((b * b - x) / 24)))
-  else 0
-
-private lemma loopB_spec (m a fuel b acc : ℕ)
-    (hab : a ≤ b) (_hm : (a * a) * (a * a) ≤ m) (hfuel : a * a + 24 * m + 1 - b ≤ fuel) :
-    loopB m (a * a) fuel b acc =
-      acc + ∑ b' ∈ Finset.Icc b (a * a + 24 * m), fB m (a * a) b' := by
-  induction fuel generalizing b acc with
-  | zero =>
-    have hlt : a * a + 24 * m < b := by omega
-    simp [loopB, Finset.Icc_eq_empty_of_lt hlt]
-  | succ fuel ih =>
-    simp only [loopB]
-    split_ifs with hmod hmxy
-    · have hmod' : (b * b - a * a) % 24 ≠ 0 := by simpa using hmod
-      have hfB : fB m (a * a) b = 0 := by simp [fB, hmod']
-      rw [ih (b + 1) acc (by omega) (by omega)]
-      by_cases hb : b ≤ a * a + 24 * m
-      · rw [sum_Icc_succ_left _ hb, hfB, Nat.zero_add]
-      · simp [Finset.Icc_eq_empty_of_lt (by omega : a * a + 24 * m < b),
-          Finset.Icc_eq_empty_of_lt (by omega : a * a + 24 * m < b + 1)]
-    · have hzero : ∑ b' ∈ Finset.Icc b (a * a + 24 * m), fB m (a * a) b' = 0 := by
-        apply Finset.sum_eq_zero
-        intro b' hb'
-        simp only [Finset.mem_Icc] at hb'
-        have hbb' : b * b ≤ b' * b' := Nat.mul_le_mul hb'.1 hb'.1
-        have hsub : b * b - a * a ≤ b' * b' - a * a := Nat.sub_le_sub_right hbb' (a * a)
-        have hdiv : (b * b - a * a) / 24 ≤ (b' * b' - a * a) / 24 := Nat.div_le_div_right hsub
-        have hsq : ((b * b - a * a) / 24) * ((b * b - a * a) / 24) ≤
-            ((b' * b' - a * a) / 24) * ((b' * b' - a * a) / 24) := Nat.mul_le_mul hdiv hdiv
-        simp only [fB]
-        split_ifs with hc
+private lemma twoPtrAux_eq_countPairs (rem yv : ℕ) (ys : List ℕ) (goYs : List ℕ → ℕ)
+    (hy_lt : ∀ a ∈ ys, yv < a)
+    (hgo : ∀ zs, zs.Pairwise (· > ·) → goYs zs = countPairs rem ys zs) :
+    ∀ zs, zs.Pairwise (· > ·) → twoPtrAux rem yv goYs zs = countPairs rem (yv :: ys) zs
+  | [], _ => by
+    simp only [twoPtrAux, countPairs, List.countP_nil]
+    have h0 : ∀ l : List ℕ, (l.map (fun _ => 0)).sum = 0 := fun l => by
+      induction l with
+      | nil => rfl
+      | cons _ _ ih => simp [ih]
+    exact (h0 (yv :: ys)).symm
+  | zv :: zs, hzs => by
+    rw [List.pairwise_cons] at hzs
+    obtain ⟨hz_gt, hzs'⟩ := hzs
+    unfold twoPtrAux
+    split_ifs with hlt hgt
+    · rw [hgo (zv :: zs) (List.pairwise_cons.mpr ⟨hz_gt, hzs'⟩)]
+      unfold countPairs
+      simp only [List.map_cons, List.sum_cons]
+      have hz0 : (zv :: zs).countP (fun b => yv + b == rem) = 0 := by
+        apply countP_eq_zero_of_all_ne
+        intro b hb
+        simp only [beq_eq_false_iff_ne, ne_eq]
+        rcases List.mem_cons.mp hb with rfl | hbt
         · omega
-        · rfl
-      rw [hzero, Nat.add_zero]
-    · have hmod' : (b * b - a * a) % 24 = 0 := by simpa using hmod
-      have hle : a * a * (a * a) + ((b * b - a * a) / 24) * ((b * b - a * a) / 24) ≤ m :=
-        Nat.le_of_not_lt hmxy
-      have hfB : fB m (a * a) b =
-          countZW (m - (a * a * (a * a) + ((b * b - a * a) / 24) * ((b * b - a * a) / 24))) := by
-        simp [fB, hmod', hle]
-      have hb_le : b ≤ a * a + 24 * m := by
-        have hy_le : (b * b - a * a) / 24 ≤ m := by
-          have h1 : ((b * b - a * a) / 24) * ((b * b - a * a) / 24) ≤ m := by omega
-          have h2 := nat_le_sq ((b * b - a * a) / 24)
-          omega
-        have hmul : b * b - a * a = 24 * ((b * b - a * a) / 24) := by
-          have := Nat.div_add_mod (b * b - a * a) 24
-          omega
-        have haa : a * a ≤ b * b := Nat.mul_le_mul hab hab
-        have hbb : b * b ≤ a * a + 24 * m := by omega
-        have hb2 := nat_le_sq b
-        omega
-      rw [ih (b + 1) _ (by omega) (by omega), sum_Icc_succ_left _ hb_le, hfB]
+        · have := hz_gt b hbt; omega
       omega
-
-private def fA (m a : ℕ) : ℕ :=
-  if (a * a) * (a * a) ≤ m then
-    ∑ b ∈ Finset.Icc a (a * a + 24 * m), fB m (a * a) b
-  else 0
-
-private lemma loopA_spec (m fuel a acc : ℕ) (hfuel : m + 1 - a ≤ fuel) :
-    loopA m fuel a acc = acc + ∑ a' ∈ Finset.Icc a m, fA m a' := by
-  induction fuel generalizing a acc with
-  | zero =>
-    have hlt : m < a := by omega
-    simp [loopA, Finset.Icc_eq_empty_of_lt hlt]
-  | succ fuel ih =>
-    simp only [loopA]
-    split_ifs with hm
-    · have hzero : ∑ a' ∈ Finset.Icc a m, fA m a' = 0 := by
-        apply Finset.sum_eq_zero
-        intro a' ha'
-        simp only [Finset.mem_Icc] at ha'
-        have h1 : a * a ≤ a' * a' := Nat.mul_le_mul ha'.1 ha'.1
-        have h2 : (a * a) * (a * a) ≤ (a' * a') * (a' * a') := Nat.mul_le_mul h1 h1
-        simp only [fA]
-        split_ifs with hc
+    · rw [twoPtrAux_eq_countPairs rem yv ys goYs hy_lt hgo zs hzs']
+      exact (countPairs_cons_right_zero rem (yv :: ys) zv zs (fun a ha => by
+        rcases List.mem_cons.mp ha with rfl | hat
         · omega
-        · rfl
-      rw [hzero, Nat.add_zero]
-    · have hle : (a * a) * (a * a) ≤ m := Nat.le_of_not_lt hm
-      have ha_le : a ≤ m := by
-        have h1 := nat_le_sq a
-        have h2 := nat_le_sq (a * a)
-        omega
-      have hfA : fA m a = ∑ b ∈ Finset.Icc a (a * a + 24 * m), fB m (a * a) b := by
-        simp [fA, hle]
-      rw [ih (a + 1) _ (by omega), loopB_spec m a (a * a + 24 * m + 2) a 0 le_rfl hle (by omega),
-        Nat.zero_add, sum_Icc_succ_left _ ha_le, hfA]
+        · have := hy_lt a hat; omega)).symm
+    · have heq : yv + zv = rem := by omega
+      rw [hgo zs hzs']
+      have htail : countPairs rem ys (zv :: zs) = countPairs rem ys zs :=
+        countPairs_cons_right_zero rem ys zv zs (fun a ha => by
+          have := hy_lt a ha; omega)
+      have h1 : countPairs rem (yv :: ys) (zv :: zs) =
+          (zv :: zs).countP (fun b => yv + b == rem) + countPairs rem ys (zv :: zs) := by
+        simp [countPairs]
+      rw [h1, htail, List.countP_cons, heq, beq_self_eq_true, if_pos rfl]
+      have hz0 : zs.countP (fun b => yv + b == rem) = 0 := by
+        apply countP_eq_zero_of_all_ne
+        intro b hb
+        simp only [beq_eq_false_iff_ne, ne_eq]
+        have := hz_gt b hb; omega
       omega
 
-private lemma rEval_eq_r (m : ℕ) : rEval m = OMA.S_oeis_a282226.r m := by
-  unfold rEval OMA.S_oeis_a282226.r
-  rw [loopA_spec m (m + 2) 0 0 (by omega), Nat.zero_add]
-  let F : Finset (ℕ × ℕ × ℕ × ℕ) :=
-    (Finset.Icc 0 m ×ˢ Finset.Icc 0 (m + 24 * m) ×ˢ Finset.Icc 0 m ×ˢ Finset.Icc 0 m).filter
-      (fun t => t.1 ≤ t.2.1 ∧ (t.2.1 * t.2.1 - t.1 * t.1) % 24 = 0 ∧
-        (t.1 * t.1) ^ 2 + ((t.2.1 * t.2.1 - t.1 * t.1) / 24) ^ 2 + t.2.2.1 ^ 2 + t.2.2.2 ^ 2 = m ∧
-        t.2.2.1 ≤ t.2.2.2)
-  have hncard : Set.ncard {t : ℕ × ℕ × ℕ × ℕ |
-      t.1 ^ 2 + t.2.1 ^ 2 + t.2.2.1 ^ 2 + t.2.2.2 ^ 2 = m ∧
-      t.2.2.1 ≤ t.2.2.2 ∧ IsSquare t.1 ∧ IsSquare (t.1 + 24 * t.2.1)} = F.card := by
-    rw [← Set.ncard_coe_finset F]
-    symm
-    apply Set.ncard_congr (fun t _ => (t.1 * t.1, (t.2.1 * t.2.1 - t.1 * t.1) / 24, t.2.2.1, t.2.2.2))
-    · intro ⟨a, b, z, w⟩ ht
-      simp only [F, Finset.mem_coe, Finset.mem_filter, Finset.mem_product, Finset.mem_Icc] at ht
-      rcases ht with ⟨_, hab, hmod, hsum, hzw⟩
-      have hdiv : 24 * ((b * b - a * a) / 24) = b * b - a * a := by omega
-      have hbb : a * a ≤ b * b := Nat.mul_le_mul hab hab
-      refine ⟨hsum, hzw, ⟨a, rfl⟩, ⟨b, ?_⟩⟩
-      dsimp only
-      omega
-    · intro ⟨a₁, b₁, z₁, w₁⟩ ⟨a₂, b₂, z₂, w₂⟩ ht₁ ht₂ heq
-      simp only [F, Finset.mem_coe, Finset.mem_filter, Finset.mem_product, Finset.mem_Icc] at ht₁ ht₂
-      simp only [Prod.mk.injEq] at heq
-      rcases heq with ⟨ha, hb, rfl, rfl⟩
-      have ha' : a₁ = a₂ := by nlinarith
-      subst ha'
-      have hb₁ : a₁ * a₁ ≤ b₁ * b₁ := Nat.mul_le_mul ht₁.2.1 ht₁.2.1
-      have hb₂ : a₁ * a₁ ≤ b₂ * b₂ := Nat.mul_le_mul ht₂.2.1 ht₂.2.1
-      have hmod₁ := ht₁.2.2.1
-      have hmod₂ := ht₂.2.2.1
-      have hsq : b₁ * b₁ = b₂ * b₂ := by omega
-      have hb' : b₁ = b₂ := by nlinarith
-      subst hb'
-      rfl
-    · intro ⟨x, y, z, w⟩ ⟨hsum, hzw, ⟨a, hax⟩, ⟨b, hby⟩⟩
-      dsimp only at hsum hzw hax hby
-      have hx : x = a * a := hax
-      subst hx
-      have hby' : a * a + 24 * y = b * b := hby
-      have hab : a ≤ b := by
-        by_contra h
-        push Not at h
-        have : b * b < a * a := Nat.mul_lt_mul_of_lt_of_lt h h
-        omega
-      have hsub : b * b - a * a = 24 * y := by omega
-      have ha_m : a ≤ m := by
-        have h1 := nat_le_sq a
-        have h2 := nat_le_sq (a * a)
-        have h3 : (a * a) ^ 2 = (a * a) * (a * a) := sq (a * a)
-        omega
-      have hy_m : y ≤ m := by
-        have h1 := nat_le_sq y
-        have h2 : y ^ 2 = y * y := sq y
-        omega
-      have hb_m : b ≤ m + 24 * m := by
-        have h1 := nat_le_sq b
-        have h2 := nat_le_sq (a * a)
-        have h3 : (a * a) ^ 2 = (a * a) * (a * a) := sq (a * a)
-        omega
-      have hz_m : z ≤ m := by
-        have h1 := nat_le_sq z
-        have h2 : z ^ 2 = z * z := sq z
-        omega
-      have hw_m : w ≤ m := by
-        have h1 := nat_le_sq w
-        have h2 : w ^ 2 = w * w := sq w
-        omega
-      refine ⟨(a, b, z, w), ?_, ?_⟩
-      · simp only [F, Finset.mem_coe, Finset.mem_filter, Finset.mem_product, Finset.mem_Icc]
-        refine ⟨⟨⟨Nat.zero_le _, ha_m⟩, ⟨Nat.zero_le _, hb_m⟩, ⟨Nat.zero_le _, hz_m⟩, ⟨Nat.zero_le _, hw_m⟩⟩,
-          hab, ?_, ?_, hzw⟩
+private lemma twoPtr_eq_countPairs (rem : ℕ) :
+    ∀ (ys zs : List ℕ), ys.Pairwise (· < ·) → zs.Pairwise (· > ·) →
+      twoPtr rem ys zs = countPairs rem ys zs
+  | [], zs, _, _ => by simp [twoPtr, countPairs]
+  | yv :: ys, zs, hys, hzs => by
+    rw [List.pairwise_cons] at hys
+    exact twoPtrAux_eq_countPairs rem yv ys (twoPtr rem ys) hys.1
+      (fun zs' hzs' => twoPtr_eq_countPairs rem ys zs' hys.2 hzs') zs hzs
+
+private def sqAll : List ℕ := [0, 1, 4, 9, 16, 25, 36, 49, 64, 81, 100, 121, 144, 169, 196, 225, 256, 289, 324, 361, 400, 441, 484, 529, 576, 625, 676, 729, 784, 841, 900, 961, 1024, 1089, 1156, 1225, 1296, 1369, 1444, 1521, 1600, 1681, 1764, 1849, 1936, 2025, 2116, 2209, 2304, 2401, 2500, 2601, 2704, 2809, 2916, 3025, 3136, 3249, 3364, 3481, 3600, 3721, 3844, 3969, 4096, 4225, 4356, 4489, 4624, 4761, 4900, 5041, 5184, 5329, 5476, 5625, 5776, 5929, 6084, 6241, 6400, 6561, 6724, 6889, 7056, 7225, 7396, 7569, 7744, 7921, 8100, 8281, 8464, 8649, 8836, 9025, 9216, 9409, 9604, 9801, 10000, 10201, 10404, 10609, 10816, 11025, 11236, 11449, 11664, 11881, 12100, 12321, 12544, 12769, 12996, 13225, 13456, 13689, 13924, 14161]
+
+private lemma sqAll_eq : sqAll = (List.range 120).map (fun k => k * k) := by decide +kernel
+
+private lemma sq_strictMono : StrictMono (fun k : ℕ => k * k) := by
+  apply strictMono_nat_of_lt_succ
+  intro k
+  nlinarith
+
+private lemma list_map_range_pairwise {f : ℕ → ℕ} (hf : StrictMono f) (n : ℕ) :
+    ((List.range n).map f).Pairwise (· < ·) := by
+  rw [List.pairwise_map]
+  exact (List.pairwise_lt_range).imp (fun h => hf h)
+
+private lemma takeWhile_le_pairwise {l : List ℕ} (hl : l.Pairwise (· < ·)) (m : ℕ) :
+    (l.takeWhile (· ≤ m)).Pairwise (· < ·) :=
+  hl.sublist (List.takeWhile_prefix _).sublist
+
+private lemma countP_takeWhile_eq (l : List ℕ) (hl : l.Pairwise (· < ·)) (m a rem : ℕ)
+    (hrem : rem ≤ m) :
+    (l.takeWhile (· ≤ m)).countP (fun b => a + b == rem) =
+      l.countP (fun b => a + b == rem) := by
+  induction l with
+  | nil => rfl
+  | cons h t ih =>
+    rw [List.pairwise_cons] at hl
+    by_cases hh : h ≤ m
+    · rw [List.takeWhile_cons_of_pos (by simpa using hh), List.countP_cons, List.countP_cons,
+        ih hl.2]
+    · rw [List.takeWhile_cons_of_neg (by simpa using hh), List.countP_nil]
+      symm
+      apply countP_eq_zero_of_all_ne
+      intro b hb
+      simp only [beq_eq_false_iff_ne, ne_eq]
+      rcases List.mem_cons.mp hb with rfl | hbt
+      · omega
+      · have := hl.1 b hbt; omega
+
+private lemma countPairs_takeWhile_eq (ys zs : List ℕ)
+    (hys : ys.Pairwise (· < ·)) (hzs : zs.Pairwise (· < ·))
+    (m rem : ℕ) (hrem : rem ≤ m) :
+    countPairs rem (ys.takeWhile (· ≤ m)) ((zs.takeWhile (· ≤ m)).reverse) =
+      countPairs rem ys zs := by
+  have hrev : ∀ a, ((zs.takeWhile (· ≤ m)).reverse).countP (fun b => a + b == rem) =
+      zs.countP (fun b => a + b == rem) := by
+    intro a
+    rw [List.countP_reverse]
+    exact countP_takeWhile_eq zs hzs m a rem hrem
+  unfold countPairs
+  have h1 : ((ys.takeWhile (· ≤ m)).map
+      (fun a => ((zs.takeWhile (· ≤ m)).reverse).countP (fun b => a + b == rem))).sum =
+      ((ys.takeWhile (· ≤ m)).map (fun a => zs.countP (fun b => a + b == rem))).sum := by
+    congr 1; apply List.map_congr_left; intro a _; exact hrev a
+  rw [h1]
+  clear h1 hrev
+  induction ys with
+  | nil => rfl
+  | cons h t ih =>
+    rw [List.pairwise_cons] at hys
+    by_cases hh : h ≤ m
+    · rw [List.takeWhile_cons_of_pos (by simpa using hh), List.map_cons, List.sum_cons,
+        List.map_cons, List.sum_cons, ih hys.2]
+    · rw [List.takeWhile_cons_of_neg (by simpa using hh), List.map_nil, List.sum_nil]
+      symm
+      have hall0 : ∀ a ∈ h :: t, zs.countP (fun b => a + b == rem) = 0 := by
+        intro a ha
+        apply countP_eq_zero_of_all_ne
+        intro b _
+        simp only [beq_eq_false_iff_ne, ne_eq]
+        rcases List.mem_cons.mp ha with rfl | hat
         · omega
-        · rw [hsub, Nat.mul_div_cancel_left y (by norm_num : 0 < 24)]
-          exact hsum
-      · simp only [hsub, Nat.mul_div_cancel_left y (by norm_num : 0 < 24)]
-  rw [hncard]
-  have hF_sum : F.card = ∑ a ∈ Finset.Icc 0 m, fA m a := by
-    let F_a (a : ℕ) : Finset (ℕ × ℕ × ℕ) :=
-      (Finset.Icc a (a * a + 24 * m) ×ˢ Finset.Icc 0 m ×ˢ Finset.Icc 0 m).filter
-        (fun u => (u.1 * u.1 - a * a) % 24 = 0 ∧
-          (a * a) ^ 2 + ((u.1 * u.1 - a * a) / 24) ^ 2 + u.2.1 ^ 2 + u.2.2 ^ 2 = m ∧ u.2.1 ≤ u.2.2)
-    have hF_eq : F = (Finset.Icc 0 m).biUnion (fun a => (F_a a).image (fun u => (a, u))) := by
-      ext ⟨a, b, z, w⟩
-      simp only [F, F_a, Finset.mem_biUnion, Finset.mem_image, Finset.mem_filter, Finset.mem_product,
-        Finset.mem_Icc, Prod.exists, Prod.mk.injEq]
-      constructor
-      · rintro ⟨⟨⟨ha0, ham⟩, ⟨hb0, hbm⟩, ⟨hz0, hzm⟩, ⟨hw0, hwm⟩⟩, hab, hmod, hsum, hzw⟩
-        have hy_m : (b * b - a * a) / 24 ≤ m := by
-          have h1 := nat_le_sq ((b * b - a * a) / 24)
-          have h2 : ((b * b - a * a) / 24) ^ 2 = ((b * b - a * a) / 24) * ((b * b - a * a) / 24) := sq _
-          omega
-        have hb_le : b ≤ a * a + 24 * m := by
-          have h1 := nat_le_sq b
-          have h2 : a * a ≤ b * b := Nat.mul_le_mul hab hab
-          omega
-        exact ⟨a, ⟨ha0, ham⟩, b, z, w, ⟨⟨⟨hab, hb_le⟩, ⟨hz0, hzm⟩, ⟨hw0, hwm⟩⟩, hmod, hsum, hzw⟩,
-          rfl, rfl, rfl, rfl⟩
-      · rintro ⟨a', ⟨ha0, ham⟩, b', z', w', ⟨⟨⟨hab, hb_le⟩, ⟨hz0, hzm⟩, ⟨hw0, hwm⟩⟩, hmod, hsum, hzw⟩,
-          rfl, rfl, rfl, rfl⟩
-        have haa : a' * a' ≤ m := by
-          have h1 := nat_le_sq (a' * a')
-          have h2 : (a' * a') ^ 2 = (a' * a') * (a' * a') := sq (a' * a')
-          omega
-        refine ⟨⟨⟨ha0, ham⟩, ⟨by omega, by omega⟩, ⟨hz0, hzm⟩, ⟨hw0, hwm⟩⟩, hab, hmod, hsum, hzw⟩
-    have h1 : F.card = ∑ a ∈ Finset.Icc 0 m, (F_a a).card := by
-      rw [hF_eq, Finset.card_biUnion]
-      · apply Finset.sum_congr rfl
-        intro a _
-        exact Finset.card_image_of_injective _ (fun u₁ u₂ h => by cases h; rfl)
-      · intro a₁ _ a₂ _ hne
-        dsimp only [Function.onFun]
-        rw [Finset.disjoint_left]
-        intro x hx₁ hx₂
-        simp only [Finset.mem_image] at hx₁ hx₂
-        rcases hx₁ with ⟨u₁, _, rfl⟩
-        rcases hx₂ with ⟨u₂, _, heq⟩
-        exact hne (congrArg Prod.fst heq).symm
-    rw [h1]
+        · have := hys.1 a hat; omega
+      have hlist : ∀ l : List ℕ, (∀ a ∈ l, zs.countP (fun b => a + b == rem) = 0) →
+          (l.map (fun a => zs.countP (fun b => a + b == rem))).sum = 0 := by
+        intro l hl
+        induction l with
+        | nil => rfl
+        | cons x xs ihx => simp [hl x List.mem_cons_self, ihx (fun u hu => hl u (List.mem_cons_of_mem x hu))]
+      exact hlist (h :: t) hall0
+
+private lemma list_countP_eq_finset_sum (l : List ℕ) (p : ℕ → Prop) [DecidablePred p] :
+    l.countP (fun x => decide (p x)) = (l.map (fun x => if p x then 1 else 0)).sum := by
+  induction l with
+  | nil => rfl
+  | cons a t ih =>
+    simp only [List.countP_cons, List.map_cons, List.sum_cons, ih]
+    by_cases h : p a <;> simp [h] <;> omega
+
+private lemma sum_range_map (n : ℕ) (g : ℕ → ℕ) :
+    ((List.range n).map g).sum = ∑ i ∈ Finset.range n, g i := by
+  induction n with
+  | zero => simp
+  | succ k ih =>
+    rw [List.range_succ, List.map_append, List.sum_append, List.map_singleton, List.sum_singleton,
+      Finset.sum_range_succ, ih]
+
+private def countZW (rem : ℕ) : ℕ :=
+  let s := sqAll.takeWhile (· ≤ rem)
+  let total := twoPtr rem s s.reverse
+  let diag := if rem % 2 == 0 && isSqB (rem / 2) then 1 else 0
+  (total + diag) / 2
+
+private lemma card_filter_le_eq (S : Finset (ℕ × ℕ)) (hswap : ∀ p ∈ S, p.swap ∈ S) :
+    2 * (S.filter (fun p => p.1 ≤ p.2)).card = S.card + (S.filter (fun p => p.1 = p.2)).card := by
+  set Sle := S.filter (fun p => p.1 ≤ p.2)
+  set Sge := S.filter (fun p => p.2 ≤ p.1)
+  set Seq := S.filter (fun p => p.1 = p.2)
+  have hunion : Sle ∪ Sge = S := by
+    ext p; simp only [Sle, Sge, Finset.mem_union, Finset.mem_filter]
+    constructor
+    · rintro (⟨h, _⟩ | ⟨h, _⟩) <;> exact h
+    · intro h; rcases le_total p.1 p.2 with hle | hge
+      · exact Or.inl ⟨h, hle⟩
+      · exact Or.inr ⟨h, hge⟩
+  have hinter : Sle ∩ Sge = Seq := by
+    ext p; simp only [Sle, Sge, Seq, Finset.mem_inter, Finset.mem_filter]
+    constructor
+    · rintro ⟨⟨h, h1⟩, ⟨_, h2⟩⟩; exact ⟨h, le_antisymm h1 h2⟩
+    · rintro ⟨h, heq⟩; exact ⟨⟨h, heq.le⟩, ⟨h, heq.ge⟩⟩
+  have hcard_rel : Sle.card + Sge.card = S.card + Seq.card := by
+    rw [← hunion, ← hinter]
+    exact (Finset.card_union_add_card_inter Sle Sge).symm
+  have hsymm : Sle.card = Sge.card := by
+    refine Finset.card_bij (fun p _ => p.swap) ?_ ?_ ?_
+    · intro p hp
+      simp only [Sle, Sge, Finset.mem_filter, Prod.fst_swap, Prod.snd_swap] at hp ⊢
+      exact ⟨hswap p hp.1, hp.2⟩
+    · intro p1 _ p2 _ h; exact Prod.swap_injective h
+    · intro p hp
+      refine ⟨p.swap, ?_, Prod.swap_swap p⟩
+      simp only [Sle, Sge, Finset.mem_filter, Prod.fst_swap, Prod.snd_swap] at hp ⊢
+      exact ⟨hswap p hp.1, hp.2⟩
+  omega
+
+set_option maxRecDepth 4000 in
+private lemma countZW_eq_card (rem : ℕ) (hrem : rem ≤ 14250) :
+    countZW rem =
+      ((Finset.range 120 ×ˢ Finset.range 120).filter
+        (fun p => p.1 ^ 2 + p.2 ^ 2 = rem ∧ p.1 ≤ p.2)).card := by
+  set S : Finset (ℕ × ℕ) :=
+    (Finset.range 120 ×ˢ Finset.range 120).filter (fun p => p.1 ^ 2 + p.2 ^ 2 = rem)
+  set Sle : Finset (ℕ × ℕ) := S.filter (fun p => p.1 ≤ p.2)
+  set Seq : Finset (ℕ × ℕ) := S.filter (fun p => p.1 = p.2)
+  have hSle_eq : Sle = (Finset.range 120 ×ˢ Finset.range 120).filter
+      (fun p => p.1 ^ 2 + p.2 ^ 2 = rem ∧ p.1 ≤ p.2) := by
+    ext p; simp [Sle, S, and_assoc]
+  rw [← hSle_eq]
+  have hcard_rel : 2 * Sle.card = S.card + Seq.card := by
+    apply card_filter_le_eq S
+    intro p hp
+    simp only [S, Finset.mem_filter, Finset.mem_product, Finset.mem_range, Prod.fst_swap, Prod.snd_swap] at hp ⊢
+    exact ⟨⟨hp.1.2, hp.1.1⟩, by omega⟩
+  have hS_eq : twoPtr rem (sqAll.takeWhile (· ≤ rem)) ((sqAll.takeWhile (· ≤ rem)).reverse) = S.card := by
+    have hsq : sqAll.Pairwise (· < ·) := sqAll_eq ▸ list_map_range_pairwise sq_strictMono 120
+    rw [twoPtr_eq_countPairs _ _ _ (takeWhile_le_pairwise hsq rem)
+      (List.pairwise_reverse.mpr (takeWhile_le_pairwise hsq rem))]
+    rw [countPairs_takeWhile_eq sqAll sqAll hsq hsq rem rem le_rfl]
+    dsimp only [S]
+    rw [Finset.card_filter, Finset.sum_product]
+    unfold countPairs
+    rw [sqAll_eq]
+    simp only [List.map_map, Function.comp_def]
+    rw [sum_range_map]
     apply Finset.sum_congr rfl
-    intro a ha
-    simp only [Finset.mem_Icc] at ha
-    by_cases hm4 : (a * a) * (a * a) ≤ m
-    · simp only [fA, hm4, ↓reduceIte]
-      let F_b (b : ℕ) : Finset (ℕ × ℕ) :=
-        if (b * b - a * a) % 24 = 0 ∧
-            a * a * (a * a) + ((b * b - a * a) / 24) * ((b * b - a * a) / 24) ≤ m then
-          (Finset.Icc 0 (m - (a * a * (a * a) + ((b * b - a * a) / 24) * ((b * b - a * a) / 24))) ×ˢ
-            Finset.Icc 0 (m - (a * a * (a * a) + ((b * b - a * a) / 24) * ((b * b - a * a) / 24)))).filter
-            (fun p => p.1 ≤ p.2 ∧
-              p.1 * p.1 + p.2 * p.2 = m - (a * a * (a * a) + ((b * b - a * a) / 24) * ((b * b - a * a) / 24)))
-        else ∅
-      have hFa_eq : F_a a = (Finset.Icc a (a * a + 24 * m)).biUnion (fun b => (F_b b).image (fun p => (b, p))) := by
-        ext ⟨b, z, w⟩
-        simp only [F_a, F_b, Finset.mem_biUnion, Finset.mem_image, Finset.mem_filter, Finset.mem_product,
-          Finset.mem_Icc, Prod.exists, Prod.mk.injEq]
+    intro z _
+    rw [List.countP_map]
+    have hc : (List.range 120).countP ((fun b => z * z + b == rem) ∘ fun k => k * k) =
+        ((List.range 120).map (fun w => if z * z + w * w = rem then 1 else 0)).sum := by
+      have h1 := list_countP_eq_finset_sum (List.range 120) (fun w => z * z + w * w = rem)
+      convert h1 using 2
+      funext w
+      rfl
+    rw [hc, sum_range_map]
+    apply Finset.sum_congr rfl
+    intro w _
+    have hiff : (z * z + w * w = rem) ↔ (z ^ 2 + w ^ 2 = rem) := by
+      rw [pow_two, pow_two]
+    exact if_congr hiff rfl rfl
+  have hSeq_eq : (if rem % 2 == 0 && isSqB (rem / 2) then 1 else 0) = Seq.card := by
+    by_cases h : rem % 2 = 0 ∧ IsSquare (rem / 2)
+    · have hb : (rem % 2 == 0 && isSqB (rem / 2)) = true := by
+        simp [h.1, (isSqB_iff _).mpr h.2]
+      rw [if_pos hb]
+      obtain ⟨k, hk⟩ := h.2
+      have hkle : k * k ≤ 7125 := by omega
+      have hk120 : k < 120 := by nlinarith
+      have hset : Seq = {(k, k)} := by
+        ext ⟨z, w⟩
+        simp only [Seq, S, Finset.mem_filter, Finset.mem_product, Finset.mem_range,
+          Finset.mem_singleton, Prod.mk.injEq]
         constructor
-        · rintro ⟨⟨⟨hab, hb_le⟩, ⟨hz0, hzm⟩, ⟨hw0, hwm⟩⟩, hmod, hsum, hzw⟩
-          have ha4 : (a * a) ^ 2 = a * a * (a * a) := sq (a * a)
-          have hy2 : ((b * b - a * a) / 24) ^ 2 = ((b * b - a * a) / 24) * ((b * b - a * a) / 24) := sq _
-          have hz2 : z ^ 2 = z * z := sq z
-          have hw2 : w ^ 2 = w * w := sq w
-          have hsq : a * a * (a * a) + ((b * b - a * a) / 24) * ((b * b - a * a) / 24) ≤ m := by omega
-          refine ⟨b, ⟨hab, hb_le⟩, z, w, ?_, rfl, rfl, rfl⟩
-          simp only [hmod, hsq, and_self, ↓reduceIte, Finset.mem_filter, Finset.mem_product, Finset.mem_Icc]
-          have hzR : z ≤ m - (a * a * (a * a) + ((b * b - a * a) / 24) * ((b * b - a * a) / 24)) := by
-            have := nat_le_sq z; omega
-          have hwR : w ≤ m - (a * a * (a * a) + ((b * b - a * a) / 24) * ((b * b - a * a) / 24)) := by
-            have := nat_le_sq w; omega
-          exact ⟨⟨⟨hz0, hzR⟩, ⟨hw0, hwR⟩⟩, hzw, by omega⟩
-        · rintro ⟨b', ⟨hab, hb_le⟩, z', w', hp, rfl, rfl, rfl⟩
-          split_ifs at hp with hc
-          · simp only [Finset.mem_filter, Finset.mem_product, Finset.mem_Icc] at hp
-            rcases hp with ⟨⟨⟨hz0, hzR⟩, ⟨hw0, hwR⟩⟩, hzw, hzwR⟩
-            have ha4 : (a * a) ^ 2 = a * a * (a * a) := sq (a * a)
-            have hy2 : ((b' * b' - a * a) / 24) ^ 2 = ((b' * b' - a * a) / 24) * ((b' * b' - a * a) / 24) := sq _
-            have hz2 : z' ^ 2 = z' * z' := sq z'
-            have hw2 : w' ^ 2 = w' * w' := sq w'
-            have hle_m := hc.2
-            refine ⟨⟨⟨hab, hb_le⟩, ⟨hz0, by omega⟩, ⟨hw0, by omega⟩⟩, hc.1, by omega, hzw⟩
-          · simp at hp
-      have h2 : (F_a a).card = ∑ b ∈ Finset.Icc a (a * a + 24 * m), (F_b b).card := by
-        rw [hFa_eq, Finset.card_biUnion]
-        · apply Finset.sum_congr rfl
-          intro b _
-          exact Finset.card_image_of_injective _ (fun p₁ p₂ h => by cases h; rfl)
-        · intro b₁ _ b₂ _ hne
-          dsimp only [Function.onFun]
-          rw [Finset.disjoint_left]
-          intro x hx₁ hx₂
-          simp only [Finset.mem_image] at hx₁ hx₂
-          rcases hx₁ with ⟨p₁, _, rfl⟩
-          rcases hx₂ with ⟨p₂, _, heq⟩
-          exact hne (congrArg Prod.fst heq).symm
-      rw [h2]
-      apply Finset.sum_congr rfl
-      intro b _
-      simp only [fB, F_b]
-      split_ifs with hc
-      · rw [countZW_spec]
-      · simp
-    · simp only [fA, hm4, ↓reduceIte, Finset.card_eq_zero]
-      ext ⟨b, z, w⟩
-      simp only [F_a, Finset.mem_filter, Finset.notMem_empty, iff_false, not_and]
-      intro _ _ hsum _
-      have : (a * a) * (a * a) = (a * a) ^ 2 := (sq (a * a)).symm
-      omega
-  exact hF_sum.symm
+        · rintro ⟨⟨_, heq⟩, rfl⟩
+          have hz2 : z * z = k * k := by
+            rw [pow_two] at heq
+            omega
+          have hzk : z = k := by nlinarith
+          exact ⟨hzk, hzk⟩
+        · rintro ⟨rfl, rfl⟩
+          refine ⟨⟨⟨hk120, hk120⟩, ?_⟩, rfl⟩
+          rw [pow_two]
+          omega
+      rw [hset, Finset.card_singleton]
+    · have hb : (rem % 2 == 0 && isSqB (rem / 2)) = false := by
+        cases hc : (rem % 2 == 0 && isSqB (rem / 2))
+        · rfl
+        · exfalso
+          simp only [Bool.and_eq_true, beq_iff_eq, isSqB_iff] at hc
+          exact h hc
+      rw [if_neg (by simp [hb])]
+      symm
+      rw [Finset.card_eq_zero, Finset.eq_empty_iff_forall_notMem]
+      intro ⟨z, w⟩ hmem
+      simp only [Seq, S, Finset.mem_filter] at hmem
+      obtain ⟨⟨_, heq⟩, hzw⟩ := hmem
+      subst hzw
+      apply h
+      rw [pow_two] at heq
+      exact ⟨by omega, ⟨z, by omega⟩⟩
+  dsimp only [countZW]
+  rw [hS_eq, hSeq_eq]
+  omega
 
-private def pairs0 : List (ℕ × ℕ) := [(0, 1), (1, 2), (2, 3), (10, 4)]
-set_option maxRecDepth 4096 in
-private theorem h_p0 : pairs0.all (fun p => rEval p.1 == p.2) = true := by decide
-private def pairs1 : List (ℕ × ℕ) := [(18, 5), (34, 6), (41, 7), (52, 8)]
-set_option maxRecDepth 4096 in
-private theorem h_p1 : pairs1.all (fun p => rEval p.1 == p.2) = true := by decide
-private def pairs2 : List (ℕ × ℕ) := [(66, 9), (100, 10), (90, 11), (130, 12)]
-set_option maxRecDepth 4096 in
-private theorem h_p2 : pairs2.all (fun p => rEval p.1 == p.2) = true := by decide
-private def pairs3 : List (ℕ × ℕ) := [(261, 13), (306, 14), (226, 15), (370, 16)]
-set_option maxRecDepth 4096 in
-private theorem h_p3 : pairs3.all (fun p => rEval p.1 == p.2) = true := by decide
-private def pairs4 : List (ℕ × ℕ) := [(426, 17), (405, 18), (612, 19), (585, 20)]
-set_option maxRecDepth 4096 in
-private theorem h_p4 : pairs4.all (fun p => rEval p.1 == p.2) = true := by decide
-private def pairs5 : List (ℕ × ℕ) := [(661, 21), (626, 22), (770, 23), (666, 24)]
-set_option maxRecDepth 4096 in
-private theorem h_p5 : pairs5.all (fun p => rEval p.1 == p.2) = true := by decide
-private def pairs6 : List (ℕ × ℕ) := [(756, 25), (706, 26), (810, 27), (981, 28)]
-set_option maxRecDepth 4096 in
-private theorem h_p6 : pairs6.all (fun p => rEval p.1 == p.2) = true := by decide
-private def pairs7 : List (ℕ × ℕ) := [(882, 29), (1026, 30), (1266, 31), (1170, 32)]
-set_option maxRecDepth 4096 in
-private theorem h_p7 : pairs7.all (fun p => rEval p.1 == p.2) = true := by decide
-private def pairs8 : List (ℕ × ℕ) := [(1330, 33), (1530, 34), (1476, 35), (1426, 36)]
-set_option maxRecDepth 4096 in
-private theorem h_p8 : pairs8.all (fun p => rEval p.1 == p.2) = true := by decide
-private def pairs9 : List (ℕ × ℕ) := [(1881, 37), (1701, 38), (2650, 39), (2410, 40)]
-set_option maxRecDepth 4096 in
-private theorem h_p9 : pairs9.all (fun p => rEval p.1 == p.2) = true := by decide
-private def pairs10 : List (ℕ × ℕ) := [(2506, 41), (1666, 42), (1386, 43), (2226, 44)]
-set_option maxRecDepth 4096 in
-private theorem h_p10 : pairs10.all (fun p => rEval p.1 == p.2) = true := by decide
-private def pairs11 : List (ℕ × ℕ) := [(3861, 45), (2626, 46), (3366, 47), (3006, 48)]
-set_option maxRecDepth 4096 in
-private theorem h_p11 : pairs11.all (fun p => rEval p.1 == p.2) = true := by decide
-private def pairs12 : List (ℕ × ℕ) := [(2106, 49), (2610, 50), (3346, 51), (3186, 52)]
-set_option maxRecDepth 4096 in
-private theorem h_p12 : pairs12.all (fun p => rEval p.1 == p.2) = true := by decide
-private def pairs13 : List (ℕ × ℕ) := [(3226, 53), (4410, 54), (3786, 55), (3850, 56)]
-set_option maxRecDepth 4096 in
-private theorem h_p13 : pairs13.all (fun p => rEval p.1 == p.2) = true := by decide
-private def pairs14 : List (ℕ × ℕ) := [(2826, 57), (3762, 58), (4026, 59), (4500, 60)]
-set_option maxRecDepth 4096 in
-private theorem h_p14 : pairs14.all (fun p => rEval p.1 == p.2) = true := by decide
-private def pairs15 : List (ℕ × ℕ) := [(4581, 61), (5046, 62), (7930, 63), (4851, 64)]
-set_option maxRecDepth 4096 in
-private theorem h_p15 : pairs15.all (fun p => rEval p.1 == p.2) = true := by decide
-private def pairs16 : List (ℕ × ℕ) := [(5346, 65), (5746, 66), (6006, 67), (4266, 68)]
-set_option maxRecDepth 4096 in
-private theorem h_p16 : pairs16.all (fun p => rEval p.1 == p.2) = true := by decide
-private def pairs17 : List (ℕ × ℕ) := [(3906, 69), (7090, 70), (5526, 71), (4626, 72)]
-set_option maxRecDepth 4096 in
-private theorem h_p17 : pairs17.all (fun p => rEval p.1 == p.2) = true := by decide
-private def pairs18 : List (ℕ × ℕ) := [(7686, 73), (6570, 74), (8820, 75), (9426, 76)]
-set_option maxRecDepth 4096 in
-private theorem h_p18 : pairs18.all (fun p => rEval p.1 == p.2) = true := by decide
-private def pairs19 : List (ℕ × ℕ) := [(6426, 77), (7426, 78), (9330, 79), (8026, 80)]
-set_option maxRecDepth 4096 in
-private theorem h_p19 : pairs19.all (fun p => rEval p.1 == p.2) = true := by decide
-private def pairs20 : List (ℕ × ℕ) := [(7026, 81), (8226, 82), (7546, 83), (6786, 84)]
-set_option maxRecDepth 4096 in
-private theorem h_p20 : pairs20.all (fun p => rEval p.1 == p.2) = true := by decide
-private def pairs21 : List (ℕ × ℕ) := [(10986, 85), (7986, 86), (10170, 87), (12546, 88)]
-set_option maxRecDepth 4096 in
-private theorem h_p21 : pairs21.all (fun p => rEval p.1 == p.2) = true := by decide
-private def pairs22 : List (ℕ × ℕ) := [(7866, 89), (11106, 90), (10066, 91), (9226, 92)]
-set_option maxRecDepth 4096 in
-private theorem h_p22 : pairs22.all (fun p => rEval p.1 == p.2) = true := by decide
-private def pairs23 : List (ℕ × ℕ) := [(10450, 93), (10906, 94), (10926, 95), (14250, 96)]
-set_option maxRecDepth 4096 in
-private theorem h_p23 : pairs23.all (fun p => rEval p.1 == p.2) = true := by decide
-private def pairs24 : List (ℕ × ℕ) := [(12906, 97), (10386, 98), (12276, 99), (13266, 100)]
-set_option maxRecDepth 4096 in
-private theorem h_p24 : pairs24.all (fun p => rEval p.1 == p.2) = true := by decide
+private def xySums : List ℕ := [0, 36, 576, 2916, 9216, 1, 2, 5, 26, 50, 145, 226, 485, 677, 1226, 1601, 2602, 3250, 4901, 5930, 8465, 10001, 13690, 16, 32, 80, 416, 800, 2320, 3616, 7760, 10832, 81, 90, 162, 405, 981, 2106, 4050, 7137, 11745, 256, 260, 356, 512, 1280, 2020, 4612, 6656, 12800, 625, 626, 641, 661, 746, 821, 1066, 1250, 1781, 2146, 3125, 3761, 5386, 6401, 8906, 10426, 14081, 1296, 1440, 2592, 6480, 2401, 2410, 2426, 2501, 2570, 2801, 2977, 3490, 3845, 4802, 5426, 7025, 8026, 10501, 12005, 4096, 4160, 4292, 4996, 5696, 8192, 10180, 6561, 6597, 6786, 7290, 8325, 10161, 13122, 10000, 10016, 10256, 10576, 11936, 13136]
 
-private def allChunks : List (List (ℕ × ℕ)) :=
-  [pairs0, pairs1, pairs2, pairs3, pairs4, pairs5, pairs6, pairs7, pairs8, pairs9,
-   pairs10, pairs11, pairs12, pairs13, pairs14, pairs15, pairs16, pairs17, pairs18, pairs19,
-   pairs20, pairs21, pairs22, pairs23, pairs24]
+private lemma xySums_eq :
+    xySums =
+      ((((List.range 11).map (fun a => a * a)).flatMap (fun x =>
+        (List.range 120).map (fun y => (x, y)))).filter
+        (fun p : ℕ × ℕ => p.1 * p.1 + p.2 * p.2 ≤ 14250 && isSqB (p.1 + 24 * p.2))).map
+        (fun p : ℕ × ℕ => p.1 * p.1 + p.2 * p.2) := by
+  decide +kernel
 
-private lemma allChunks_ok : ∀ c ∈ allChunks, ∀ p ∈ c, rEval p.1 = p.2 := by
-  intro c hc p hp
-  simp only [allChunks, List.mem_cons, List.not_mem_nil, or_false] at hc
-  rcases hc with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · exact beq_iff_eq.mp (List.all_eq_true.mp h_p0 p hp)
-  · exact beq_iff_eq.mp (List.all_eq_true.mp h_p1 p hp)
-  · exact beq_iff_eq.mp (List.all_eq_true.mp h_p2 p hp)
-  · exact beq_iff_eq.mp (List.all_eq_true.mp h_p3 p hp)
-  · exact beq_iff_eq.mp (List.all_eq_true.mp h_p4 p hp)
-  · exact beq_iff_eq.mp (List.all_eq_true.mp h_p5 p hp)
-  · exact beq_iff_eq.mp (List.all_eq_true.mp h_p6 p hp)
-  · exact beq_iff_eq.mp (List.all_eq_true.mp h_p7 p hp)
-  · exact beq_iff_eq.mp (List.all_eq_true.mp h_p8 p hp)
-  · exact beq_iff_eq.mp (List.all_eq_true.mp h_p9 p hp)
-  · exact beq_iff_eq.mp (List.all_eq_true.mp h_p10 p hp)
-  · exact beq_iff_eq.mp (List.all_eq_true.mp h_p11 p hp)
-  · exact beq_iff_eq.mp (List.all_eq_true.mp h_p12 p hp)
-  · exact beq_iff_eq.mp (List.all_eq_true.mp h_p13 p hp)
-  · exact beq_iff_eq.mp (List.all_eq_true.mp h_p14 p hp)
-  · exact beq_iff_eq.mp (List.all_eq_true.mp h_p15 p hp)
-  · exact beq_iff_eq.mp (List.all_eq_true.mp h_p16 p hp)
-  · exact beq_iff_eq.mp (List.all_eq_true.mp h_p17 p hp)
-  · exact beq_iff_eq.mp (List.all_eq_true.mp h_p18 p hp)
-  · exact beq_iff_eq.mp (List.all_eq_true.mp h_p19 p hp)
-  · exact beq_iff_eq.mp (List.all_eq_true.mp h_p20 p hp)
-  · exact beq_iff_eq.mp (List.all_eq_true.mp h_p21 p hp)
-  · exact beq_iff_eq.mp (List.all_eq_true.mp h_p22 p hp)
-  · exact beq_iff_eq.mp (List.all_eq_true.mp h_p23 p hp)
-  · exact beq_iff_eq.mp (List.all_eq_true.mp h_p24 p hp)
+private def countWaysB (m : ℕ) : ℕ :=
+  (xySums.map (fun s => if s ≤ m then countZW (m - s) else 0)).sum
 
-private lemma allChunks_cov :
-    ((List.range 101).filter (0 < ·)).all
-      (fun n => allChunks.any (fun c => c.any (fun p => p.2 == n))) = true := by
-  decide
+private lemma list_map_filter_sum {α : Type*} (l : List α) (p : α → Bool) (f : α → ℕ) :
+    ((l.filter p).map f).sum = (l.map (fun x => if p x then f x else 0)).sum := by
+  induction l with
+  | nil => rfl
+  | cons a t ih =>
+    simp only [List.filter_cons, List.map_cons, List.sum_cons]
+    cases h : p a <;> simp [ih]
 
-theorem OMA.solution : OMA.R_oeis_a282226_R1.H1 := by
-  intro n hn hpos
-  have hmem : n ∈ (List.range 101).filter (0 < ·) :=
-    List.mem_filter.mpr ⟨List.mem_range.mpr (by omega), decide_eq_true hpos⟩
-  have hany := List.all_eq_true.mp allChunks_cov n hmem
-  obtain ⟨c, hc_mem, hc_any⟩ := List.any_eq_true.mp hany
-  obtain ⟨p, hp_mem, hp_eq⟩ := List.any_eq_true.mp hc_any
-  refine ⟨p.1, ?_⟩
-  rw [← rEval_eq_r, allChunks_ok c hc_mem p hp_mem, beq_iff_eq.mp hp_eq]
+private lemma list_flatMap_map_sum {α β : Type*} (l : List α) (g : α → List β) (f : β → ℕ) :
+    ((l.flatMap g).map f).sum = (l.map (fun a => ((g a).map f).sum)).sum := by
+  induction l with
+  | nil => rfl
+  | cons a t ih => simp [List.flatMap_cons, List.map_append, List.sum_append, ih]
 
+private lemma r_eq_countWaysB (m : ℕ) (hm : m ≤ 14250) : r m = countWaysB m := by
+  unfold r
+  set F : Finset ((ℕ × ℕ) × (ℕ × ℕ)) :=
+    ((Finset.range 11 ×ˢ Finset.range 120) ×ˢ (Finset.range 120 ×ˢ Finset.range 120)).filter
+      (fun u => (u.1.1 * u.1.1) ^ 2 + u.1.2 ^ 2 + u.2.1 ^ 2 + u.2.2 ^ 2 = m ∧
+        u.2.1 ≤ u.2.2 ∧ IsSquare (u.1.1 * u.1.1 + 24 * u.1.2))
+  have hbij : Set.ncard {t : ℕ × ℕ × ℕ × ℕ | t.1 ^ 2 + t.2.1 ^ 2 + t.2.2.1 ^ 2 + t.2.2.2 ^ 2 = m ∧
+      t.2.2.1 ≤ t.2.2.2 ∧ IsSquare t.1 ∧ IsSquare (t.1 + 24 * t.2.1)} = F.card := by
+    have hset : {t : ℕ × ℕ × ℕ × ℕ | t.1 ^ 2 + t.2.1 ^ 2 + t.2.2.1 ^ 2 + t.2.2.2 ^ 2 = m ∧
+        t.2.2.1 ≤ t.2.2.2 ∧ IsSquare t.1 ∧ IsSquare (t.1 + 24 * t.2.1)} =
+        (F.image (fun u => (u.1.1 * u.1.1, u.1.2, u.2.1, u.2.2)) : Set (ℕ × ℕ × ℕ × ℕ)) := by
+      ext ⟨x, y, z, w⟩
+      simp only [Set.mem_setOf_eq, Finset.mem_coe, Finset.mem_image, F, Finset.mem_filter,
+        Finset.mem_product, Finset.mem_range, Prod.mk.injEq]
+      constructor
+      · rintro ⟨heq, hzw, ⟨a, rfl⟩, hsq2⟩
+        have ha : a < 11 := by
+          have : (a * a) ^ 2 ≤ 14250 := by omega
+          have : a * a < 120 := by nlinarith
+          nlinarith
+        have hy : y < 120 := by nlinarith
+        have hz : z < 120 := by nlinarith
+        have hw : w < 120 := by nlinarith
+        exact ⟨((a, y), (z, w)), ⟨⟨⟨ha, hy⟩, ⟨hz, hw⟩⟩, heq, hzw, hsq2⟩, rfl, rfl, rfl, rfl⟩
+      · rintro ⟨⟨⟨a, y'⟩, ⟨z', w'⟩⟩, ⟨_, heq, hzw, hsq2⟩, rfl, rfl, rfl, rfl⟩
+        exact ⟨heq, hzw, ⟨a, rfl⟩, hsq2⟩
+    rw [hset, Set.ncard_coe_finset]
+    apply Finset.card_image_of_injective
+    intro ⟨⟨a1, y1⟩, ⟨z1, w1⟩⟩ ⟨⟨a2, y2⟩, ⟨z2, w2⟩⟩ h
+    simp only [Prod.mk.injEq] at h
+    obtain ⟨ha, rfl, rfl, rfl⟩ := h
+    have haeq : a1 = a2 := by nlinarith
+    subst haeq
+    rfl
+  rw [hbij]
+  dsimp only [F]
+  rw [Finset.card_filter]
+  rw [Finset.sum_product, Finset.sum_product]
+  dsimp only [countWaysB]
+  rw [xySums_eq, List.map_map, list_map_filter_sum, list_flatMap_map_sum, List.map_map]
+  simp only [Function.comp_def]
+  rw [sum_range_map]
+  symm
+  apply Finset.sum_congr rfl
+  intro a _
+  rw [List.map_map]
+  simp only [Function.comp_def]
+  rw [sum_range_map]
+  apply Finset.sum_congr rfl
+  intro y _
+  set s := (a * a) * (a * a) + y * y
+  have hs_eq : (a * a) ^ 2 + y ^ 2 = s := by dsimp [s]; ring
+  by_cases hcond : s ≤ m ∧ IsSquare (a * a + 24 * y)
+  · have hb : (s ≤ 14250 && isSqB (a * a + 24 * y)) = true := by
+      simp only [Bool.and_eq_true, decide_eq_true_eq, isSqB_iff]
+      exact ⟨by omega, hcond.2⟩
+    rw [if_pos hb, if_pos hcond.1]
+    rw [countZW_eq_card (m - s) (by omega)]
+    rw [Finset.card_filter]
+    apply Finset.sum_congr rfl
+    intro ⟨z, w⟩ _
+    have hiff : (z ^ 2 + w ^ 2 = m - s ∧ z ≤ w) ↔
+        ((a * a) ^ 2 + y ^ 2 + z ^ 2 + w ^ 2 = m ∧ z ≤ w ∧ IsSquare (a * a + 24 * y)) := by
+      constructor
+      · rintro ⟨h1, h2⟩; exact ⟨by omega, h2, hcond.2⟩
+      · rintro ⟨h1, h2, _⟩; exact ⟨by omega, h2⟩
+    exact if_congr hiff rfl rfl
+  · have hzero : (if (s ≤ 14250 && isSqB (a * a + 24 * y)) = true then
+        if s ≤ m then countZW (m - s) else 0 else 0) = 0 := by
+      split_ifs with h1 h2
+      · exfalso
+        simp only [Bool.and_eq_true, decide_eq_true_eq, isSqB_iff] at h1
+        exact hcond ⟨h2, h1.2⟩
+      · rfl
+      · rfl
+    rw [hzero]
+    symm
+    apply Finset.sum_eq_zero
+    intro ⟨z, w⟩ _
+    rw [if_neg]
+    intro h
+    exact hcond ⟨by omega, h.2.2⟩
+
+private def witnessM : List ℕ := [0, 0, 1, 2, 10, 18, 34, 41, 52, 66, 100, 90, 130, 261, 306, 226, 370, 426, 405, 612, 585, 661, 626, 770, 666, 756, 706, 810, 981, 882, 1026, 1266, 1170, 1330, 1530, 1476, 1426, 1881, 1701, 2650, 2410, 2506, 1666, 1386, 2226, 3861, 2626, 3366, 3006, 2106, 2610, 3346, 3186, 3226, 4410, 3786, 3850, 2826, 3762, 4026, 4500, 4581, 5046, 7930, 4851, 5346, 5746, 6006, 4266, 3906, 7090, 5526, 4626, 7686, 6570, 8820, 9426, 6426, 7426, 9330, 8026, 7026, 8226, 7546, 6786, 10986, 7986, 10170, 12546, 7866, 11106, 10066, 9226, 10450, 10906, 10926, 14250, 12906, 10386, 12276, 13266]
+
+private def checkOne (n : ℕ) : Bool :=
+  let m := witnessM.getD n 0
+  m ≤ 14250 && countWaysB m == n
+
+private def checkRange (lo len : ℕ) : Bool :=
+  (List.range len).all (fun i => checkOne (lo + i))
+
+private lemma checkChunk0 : checkRange 1 10 = true := by decide +kernel
+private lemma checkChunk1 : checkRange 11 10 = true := by decide +kernel
+private lemma checkChunk2 : checkRange 21 10 = true := by decide +kernel
+private lemma checkChunk3 : checkRange 31 10 = true := by decide +kernel
+private lemma checkChunk4 : checkRange 41 10 = true := by decide +kernel
+private lemma checkChunk5 : checkRange 51 10 = true := by decide +kernel
+private lemma checkChunk6 : checkRange 61 10 = true := by decide +kernel
+private lemma checkChunk7 : checkRange 71 10 = true := by decide +kernel
+private lemma checkChunk8 : checkRange 81 10 = true := by decide +kernel
+private lemma checkChunk9 : checkRange 91 10 = true := by decide +kernel
+
+private lemma checkOne_true (n : ℕ) (hn0 : 0 < n) (hn100 : n ≤ 100) : checkOne n = true := by
+  if h0 : n ≤ 10 then
+    have := List.all_eq_true.mp checkChunk0 (n - 1) (List.mem_range.mpr (by omega))
+    rwa [show 1 + (n - 1) = n by omega] at this
+  else if h1 : n ≤ 20 then
+    have := List.all_eq_true.mp checkChunk1 (n - 11) (List.mem_range.mpr (by omega))
+    rwa [show 11 + (n - 11) = n by omega] at this
+  else if h2 : n ≤ 30 then
+    have := List.all_eq_true.mp checkChunk2 (n - 21) (List.mem_range.mpr (by omega))
+    rwa [show 21 + (n - 21) = n by omega] at this
+  else if h3 : n ≤ 40 then
+    have := List.all_eq_true.mp checkChunk3 (n - 31) (List.mem_range.mpr (by omega))
+    rwa [show 31 + (n - 31) = n by omega] at this
+  else if h4 : n ≤ 50 then
+    have := List.all_eq_true.mp checkChunk4 (n - 41) (List.mem_range.mpr (by omega))
+    rwa [show 41 + (n - 41) = n by omega] at this
+  else if h5 : n ≤ 60 then
+    have := List.all_eq_true.mp checkChunk5 (n - 51) (List.mem_range.mpr (by omega))
+    rwa [show 51 + (n - 51) = n by omega] at this
+  else if h6 : n ≤ 70 then
+    have := List.all_eq_true.mp checkChunk6 (n - 61) (List.mem_range.mpr (by omega))
+    rwa [show 61 + (n - 61) = n by omega] at this
+  else if h7 : n ≤ 80 then
+    have := List.all_eq_true.mp checkChunk7 (n - 71) (List.mem_range.mpr (by omega))
+    rwa [show 71 + (n - 71) = n by omega] at this
+  else if h8 : n ≤ 90 then
+    have := List.all_eq_true.mp checkChunk8 (n - 81) (List.mem_range.mpr (by omega))
+    rwa [show 81 + (n - 81) = n by omega] at this
+  else
+    have := List.all_eq_true.mp checkChunk9 (n - 91) (List.mem_range.mpr (by omega))
+    rwa [show 91 + (n - 91) = n by omega] at this
+
+theorem h1 : OMA.R_oeis_a282226_R1.H1 := by
+  intro n hn100 hn0
+  have hck := checkOne_true n hn0 hn100
+  unfold checkOne at hck
+  simp only [Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq] at hck
+  obtain ⟨hmle, hcnt⟩ := hck
+  refine ⟨witnessM.getD n 0, ?_⟩
+  rw [r_eq_countWaysB _ hmle]
+  exact hcnt
+
+end OMA.P_oeis_a282226_R1_H1
+
+theorem OMA.solution : OMA.R_oeis_a282226_R1.H1 :=
+  OMA.P_oeis_a282226_R1_H1.h1

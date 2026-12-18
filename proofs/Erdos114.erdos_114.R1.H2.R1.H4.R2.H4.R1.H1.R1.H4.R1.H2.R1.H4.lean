@@ -43,12 +43,6 @@ theorem realBetaIntegral_eq_gamma (s t : ℝ) (hs : 0 < s) (ht : 0 < t) :
   rw [← Complex.ofReal_add, Complex.Gamma_ofReal]
   simp only [Complex.ofReal_div, Complex.ofReal_mul, Complex.Gamma_ofReal]
 
-theorem realBetaIntegral_pos (s t : ℝ) (hs : 0 < s) (ht : 0 < t) :
-    0 < realBetaIntegral s t := by
-  rw [realBetaIntegral_eq_gamma s t hs ht]
-  exact div_pos (mul_pos (Real.Gamma_pos_of_pos hs) (Real.Gamma_pos_of_pos ht))
-    (Real.Gamma_pos_of_pos (add_pos hs ht))
-
 theorem choose_shift_eq_pochhammer (a : ℝ) (k : ℕ) :
     Ring.choose (a + k - 1) k = (ascPochhammer ℝ k).eval a / (k.factorial : ℝ) := by
   rw [← Ring.multichoose_eq]
@@ -272,58 +266,6 @@ theorem negative_gamma_ratio_beta (x : ℝ) (hx : 0 < x) (hx1 : x < 1) :
     show (1 - x) / 2 + (1 - x) / 2 = -x + 1 by ring, hrec]
   field_simp
 
-theorem model_gamma_ratio_beta (x : ℝ) (hx : 0 < x) :
-    2 ^ x * Real.sqrt Real.pi * Real.Gamma (x / 2) / Real.Gamma ((1 + x) / 2) =
-      2 * Real.pi / (x * realBetaIntegral ((1 + x) / 2) ((1 + x) / 2)) := by
-  have ha : 0 < (1 + x) / 2 := by linarith
-  have hga := (Real.Gamma_pos_of_pos ha).ne'
-  have hgx := (Real.Gamma_pos_of_pos hx).ne'
-  have hdup := Real.Gamma_mul_Gamma_add_half (x / 2)
-  rw [show x / 2 + 1 / 2 = (1 + x) / 2 by ring, show 2 * (x / 2) = x by ring,
-    show 1 - x = 1 + -x by ring] at hdup
-  have h2 : (2 : ℝ) ^ x * (2 : ℝ) ^ (1 + -x) = 2 := by
-    rw [← Real.rpow_add (by norm_num : (0 : ℝ) < 2)]
-    norm_num
-  have hpi : Real.sqrt Real.pi * Real.sqrt Real.pi = Real.pi :=
-    Real.mul_self_sqrt Real.pi_pos.le
-  rw [realBetaIntegral_eq_gamma _ _ ha ha,
-    show (1 + x) / 2 + (1 + x) / 2 = x + 1 by ring, Real.Gamma_add_one hx.ne']
-  have key : 2 ^ x * Real.sqrt Real.pi * Real.Gamma (x / 2) * Real.Gamma ((1 + x) / 2) =
-      2 * Real.pi * Real.Gamma x := by
-    calc 2 ^ x * Real.sqrt Real.pi * Real.Gamma (x / 2) * Real.Gamma ((1 + x) / 2)
-        = 2 ^ x * Real.sqrt Real.pi * (Real.Gamma x * 2 ^ (1 + -x) * Real.sqrt Real.pi) := by
-          rw [← hdup]; ring
-      _ = (2 ^ x * 2 ^ (1 + -x)) * (Real.sqrt Real.pi * Real.sqrt Real.pi) * Real.Gamma x := by
-          ring
-      _ = _ := by rw [h2, hpi]
-  field_simp
-  exact key
-
-/-- `U_n - J_n` in terms of the two diagonal beta integrals. -/
-theorem gap_beta (n : ℕ) (hn : 2 ≤ n) :
-    2 * Real.pi - 2 * Real.pi * Real.Gamma (-(1 / (n : ℝ))) /
-        Real.Gamma ((1 - 1 / (n : ℝ)) / 2) ^ 2 -
-      2 ^ (1 / (n : ℝ)) * Real.sqrt Real.pi * Real.Gamma (1 / (2 * (n : ℝ))) /
-        Real.Gamma ((1 + 1 / (n : ℝ)) / 2) =
-      2 * Real.pi + 2 * Real.pi * (n : ℝ) /
-          realBetaIntegral ((1 - 1 / (n : ℝ)) / 2) ((1 - 1 / (n : ℝ)) / 2) -
-        2 * Real.pi * (n : ℝ) /
-          realBetaIntegral ((1 + 1 / (n : ℝ)) / 2) ((1 + 1 / (n : ℝ)) / 2) := by
-  have hn2 : (2 : ℝ) ≤ n := by exact_mod_cast hn
-  have hx : 0 < 1 / (n : ℝ) := by positivity
-  have hx1 : 1 / (n : ℝ) < 1 := by rw [div_lt_one (by linarith)]; linarith
-  have hneg := negative_gamma_ratio_beta _ hx hx1
-  have hpos := model_gamma_ratio_beta _ hx
-  rw [show 1 / (n : ℝ) / 2 = 1 / (2 * (n : ℝ)) by ring] at hpos
-  have hnr : (n : ℝ) ≠ 0 := by positivity
-  have e1 : 2 * Real.pi * Real.Gamma (-(1 / (n : ℝ))) / Real.Gamma ((1 - 1 / (n : ℝ)) / 2) ^ 2 =
-      -(2 * Real.pi) * -(Real.Gamma (-(1 / (n : ℝ))) / Real.Gamma ((1 - 1 / (n : ℝ)) / 2) ^ 2) := by
-    ring
-  rw [e1, hneg, hpos]
-  field_simp
-  ring
-
-/-- `U_n/(2π) - 1` in terms of the lower diagonal beta integral. -/
 theorem energy_beta (n : ℕ) (hn : 2 ≤ n) :
     -(Real.Gamma (-(1 / (n : ℝ))) / Real.Gamma ((1 - 1 / (n : ℝ)) / 2) ^ 2) =
       (n : ℝ) / realBetaIntegral ((1 - 1 / (n : ℝ)) / 2) ((1 - 1 / (n : ℝ)) / 2) := by
@@ -379,43 +321,6 @@ theorem beta_hi_cert (s r u : ℝ) (q e N : ℕ) (hs : 0 < s) (hs1 : s < 1) (hq 
     add_nonneg (Finset.sum_nonneg fun k _ => betaHalfTerm_nonneg s hs hs1 k) (by positivity)
   exact (realBetaIntegral_diagonal_bounds s hs hs1 N).2.trans
     (mul_le_mul hf hu hnon (by positivity))
-
-theorem gap_cert (n : ℕ) (hn : 2 ≤ n) (Lb Ua g : ℝ) (hLb : 0 < Lb) (_hUa : 0 < Ua)
-    (hb : Lb ≤ realBetaIntegral ((1 - 1 / (n : ℝ)) / 2) ((1 - 1 / (n : ℝ)) / 2))
-    (ha : realBetaIntegral ((1 + 1 / (n : ℝ)) / 2) ((1 + 1 / (n : ℝ)) / 2) ≤ Ua)
-    (hnn : 0 ≤ 1 + (n : ℝ) / Lb - (n : ℝ) / Ua)
-    (hnum : 2 * (3141593 / 1000000) * (1 + (n : ℝ) / Lb - (n : ℝ) / Ua) < g) :
-    2 * Real.pi - 2 * Real.pi * Real.Gamma (-(1 / (n : ℝ))) /
-        Real.Gamma ((1 - 1 / (n : ℝ)) / 2) ^ 2 -
-      2 ^ (1 / (n : ℝ)) * Real.sqrt Real.pi * Real.Gamma (1 / (2 * (n : ℝ))) /
-        Real.Gamma ((1 + 1 / (n : ℝ)) / 2) < g := by
-  rw [gap_beta n hn]
-  have hn0 : (0 : ℝ) ≤ n := Nat.cast_nonneg n
-  have hb' : (n : ℝ) / realBetaIntegral ((1 - 1 / (n : ℝ)) / 2) ((1 - 1 / (n : ℝ)) / 2) ≤
-      (n : ℝ) / Lb := div_le_div_of_nonneg_left hn0 hLb hb
-  have hapos : 0 < realBetaIntegral ((1 + 1 / (n : ℝ)) / 2) ((1 + 1 / (n : ℝ)) / 2) := by
-    have : (0 : ℝ) < (1 + 1 / (n : ℝ)) / 2 := by positivity
-    exact realBetaIntegral_pos _ _ this this
-  have ha' : (n : ℝ) / Ua ≤
-      (n : ℝ) / realBetaIntegral ((1 + 1 / (n : ℝ)) / 2) ((1 + 1 / (n : ℝ)) / 2) :=
-    div_le_div_of_nonneg_left hn0 hapos ha
-  have e : 2 * Real.pi + 2 * Real.pi * (n : ℝ) /
-        realBetaIntegral ((1 - 1 / (n : ℝ)) / 2) ((1 - 1 / (n : ℝ)) / 2) -
-      2 * Real.pi * (n : ℝ) /
-        realBetaIntegral ((1 + 1 / (n : ℝ)) / 2) ((1 + 1 / (n : ℝ)) / 2) =
-      2 * Real.pi * (1 + (n : ℝ) /
-        realBetaIntegral ((1 - 1 / (n : ℝ)) / 2) ((1 - 1 / (n : ℝ)) / 2) - (n : ℝ) /
-        realBetaIntegral ((1 + 1 / (n : ℝ)) / 2) ((1 + 1 / (n : ℝ)) / 2)) := by ring
-  rw [e]
-  have h1 : 2 * Real.pi * (1 + (n : ℝ) /
-        realBetaIntegral ((1 - 1 / (n : ℝ)) / 2) ((1 - 1 / (n : ℝ)) / 2) - (n : ℝ) /
-        realBetaIntegral ((1 + 1 / (n : ℝ)) / 2) ((1 + 1 / (n : ℝ)) / 2)) ≤
-      2 * Real.pi * (1 + (n : ℝ) / Lb - (n : ℝ) / Ua) :=
-    mul_le_mul_of_nonneg_left (by linarith) (by positivity)
-  have h2 : 2 * Real.pi * (1 + (n : ℝ) / Lb - (n : ℝ) / Ua) ≤
-      2 * (3141593 / 1000000) * (1 + (n : ℝ) / Lb - (n : ℝ) / Ua) :=
-    mul_le_mul_of_nonneg_right (by linarith [Real.pi_lt_d6]) hnn
-  linarith
 
 theorem energy_cert (n : ℕ) (hn : 2 ≤ n) (Lb T : ℝ) (hLb : 0 < Lb)
     (hb : Lb ≤ realBetaIntegral ((1 - 1 / (n : ℝ)) / 2) ((1 - 1 / (n : ℝ)) / 2))
