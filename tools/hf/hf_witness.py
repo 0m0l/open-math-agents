@@ -260,7 +260,10 @@ def trusted_dir(root):
         for name in [''] + dirs + files:
             p = os.path.join(d, name) if name else d
             st = os.lstat(p)
-            require(st.st_uid in owners and st.st_mode & 0o022 == 0, 'not read-only to the sandbox: %s' % p)
+            # a symlink's own mode bits are always 0777 on Linux and mean nothing: only its owner and target matter
+            # (it can only be replaced through its directory, which is checked too)
+            require(st.st_uid in owners and (stat.S_ISLNK(st.st_mode) or st.st_mode & 0o022 == 0),
+                    'not read-only to the sandbox: %s' % p)
             if stat.S_ISLNK(st.st_mode):
                 target = os.path.realpath(p)
                 require(target == real or target.startswith(real + os.sep), 'link out of the search path: %s' % p)

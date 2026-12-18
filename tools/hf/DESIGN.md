@@ -178,8 +178,8 @@ statement. The only other route is to exploit the olean loader of the replay pro
     `trusted_dir`; python, lts_sandbox.py, lean and hf_replay.lean pass `trusted_file` (regular, owned by root,
     no group/other write, nor any ancestor directory). Checked at the start, before every replay and at the end,
     next to the two runtime measurements, so a swap between them (A-B-A) needs root;
-  - `search_path`: the root-owned, read-only lib directories, in the order `lake env` gives them for the pinned
-    project: every package's `.lake/build/lib/lean` (Mathlib and its dependencies, formal-conjectures) and the H3
+  - `search_path`: the root-owned, read-only lib directories that exist, in the order `lake env` gives them for
+    the pinned project (leave out entries missing from the cache, such as `Cli`'s): every package's `.lake/build/lib/lean` (Mathlib and its dependencies, formal-conjectures) and the H3
     prebuilt modules' lib directory. The toolchain's `lib/lean` is added by Lean itself (last);
   - the H3 prebuild finishes before the witness starts.
 
@@ -336,7 +336,15 @@ the axiom audit) and `neg_erdos501_stmt` (`True` instead of it: refused by the g
 guard "ok" with no axioms fails every one of them (`test_known_bad_oleans_must_be_refused_by_the_replay`).
 
 Run: HF Job 6b24ff7cecc075d8acbb3e8d (cpu-upgrade, about 8 min, no key, no secret; files fetched at fork commit
-3a526996 and sha256-checked): all 30 cases as expected (`all_ok`). The guard's refusals are its own messages
+3a526996 and sha256-checked): all 30 cases as expected (`all_ok`).
+Re-run with the lake-free replay of H6 (HF Job 6b250f321ba84414f282fe24, cpu-upgrade, about 7 min, files fetched at
+0be4c170 and sha256-checked): the toolchain's `lean --run hf_replay.lean` with the `lake env` package dirs as
+LEAN_PATH, LEAN_SYSROOT = the toolchain and an empty cwd gives the same 30 results (`all_ok`), and every reported
+search path entry is inside LEAN_PATH or the toolchain's lib/lean. What it showed for H6: `lake env` lists
+`.lake/packages/Cli/.lake/build/lib/lean`, which does not exist in the cache (the harness must leave missing entries
+out: trusted_dir refuses them); and the toolchain was refused only on the symlink `lib/libclang-cpp.so` (a
+symlink's mode is always 0777), which trusted_dir now ignores (owner and target still checked). The Mathlib lib dir
+took about 1 s to check. The guard's refusals are its own messages
 ("does not have the catalogued statement's type", "universe parameters differ", "declared by the submission"); the
 two sorry controls pass the guard and are refused by the axiom audit (sorryAx). `--local` gives the same results for
 the 26 cases that need no Mathlib.

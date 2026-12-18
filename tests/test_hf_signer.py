@@ -485,6 +485,9 @@ class MustFix(Fixture):
         with self.assertRaises(Err):  # a link out of it
             self.witness()
         os.unlink(self.lib / 'out')
+        os.symlink('OMAStatements/S_s.olean', self.lib / 'alias.olean')  # a link inside it (as libfoo.so -> libfoo.so.1)
+        self.assertEqual(W['trusted_dir'](str(self.lib)), str(self.lib))
+        os.unlink(self.lib / 'alias.olean')
         # a replay that read modules from anywhere else is no replay
         w = self.witness()
         self.controls(w)
