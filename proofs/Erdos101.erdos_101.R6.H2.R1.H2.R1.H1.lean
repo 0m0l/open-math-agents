@@ -1,5 +1,7 @@
 import OMAReductions.R_Erdos101_erdos_101_R6_H2_R1_H2_R1
 
+-- Credit: @SulkBash
+
 lemma Erdos101Peel4.step {t d s Y X : ℕ} {κ : ℝ} (hκ : 0 ≤ κ) (h : d + t = s) (hY : Y < X)
     (hm : t - κ * Y ≤ (s : ℝ) - κ * X) : κ ≤ d := by
   have : (Y : ℝ) + 1 ≤ X := by exact_mod_cast hY
