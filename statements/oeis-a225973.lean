@@ -1,34 +1,61 @@
 import Mathlib
 
-/-!
-# A225973: Number of union-closed partitions of weight n.
+/-! # OEIS A225973, union-closed families of positive integer labels by weight
 
-Source: https://oeis.org/A225973
+Each block is nonempty. The empty family has weight zero. The same label
+contributes its value once for every block that contains it. Family identity
+retains both the labels and every member block, as in the examples at
+https://oeis.org/A225973 .
 
-A partition is represented by its multiset of (positive) parts. Give an
-exact finite enumeration for every weight, starting from realizations by
-union-closed families on unrestricted finite ground sets. `image` removes
-duplicate size profiles, since it is the partitions, not their witnesses,
-that are counted.
+The counting problem asks for the number of such families of weight n. Its
+finite answer below is a subset-sum recursion: consider each affordable
+block in turn and either skip it or subtract its weight, then retain the
+union-closed outputs. The first equality also gives the elementary bounded
+ground-set enumeration.
 -/
+
 namespace OMA.S_oeis_a225973
 
-def Closed {k : ℕ} (F : Finset (Finset (Fin k))) : Prop :=
-  ∀ A ∈ F, ∀ B ∈ F, A ∪ B ∈ F
+abbrev Block := Finset ℕ
+abbrev Family := Finset Block
 
-instance {k : ℕ} (F : Finset (Finset (Fin k))) : Decidable (Closed F) :=
+def Closed (F : Family) : Prop := ∀ A ∈ F, ∀ B ∈ F, A ∪ B ∈ F
+
+instance (F : Family) : Decidable (Closed F) :=
   inferInstanceAs (Decidable (∀ A ∈ F, ∀ B ∈ F, A ∪ B ∈ F))
 
-def profile {k : ℕ} (F : Finset (Finset (Fin k))) := F.val.map Finset.card
+def blockWeight (A : Block) : ℕ := ∑ i ∈ A, i
 
-def Realized (n : ℕ) (p : Multiset ℕ) : Prop :=
-  p.sum = n ∧ ∃ k : ℕ, ∃ F : Finset (Finset (Fin k)), ∅ ∉ F ∧ Closed F ∧ profile F = p
+def weight (F : Family) : ℕ := ∑ A ∈ F, blockWeight A
 
-def enumerate (n : ℕ) : Finset (Multiset ℕ) :=
-  ((Finset.univ : Finset (Finset (Finset (Fin n)))).filter
-    (fun F => ∅ ∉ F ∧ Closed F ∧ (profile F).sum = n)).image profile
+def realizes (n : ℕ) (F : Family) : Prop :=
+  ∅ ∉ F ∧ (∀ A ∈ F, ∀ i ∈ A, 0 < i) ∧ Closed F ∧ weight F = n
 
-theorem main : ∀ n : ℕ, {p | Realized n p} = ↑(enumerate n) ∧
-    Set.ncard {p | Realized n p} = (enumerate n).card := by sorry
+def candidates (n : ℕ) : Family := (Finset.Icc 1 n).powerset.erase ∅
+
+def enumerate (n : ℕ) : Finset Family :=
+  (candidates n).powerset.filter (fun F => Closed F ∧ weight F = n)
+
+def rawBlocks : ℕ → List Block
+  | 0 => [∅]
+  | n+1 => rawBlocks n ++ (rawBlocks n).map (insert (n+1))
+
+def affordable (n : ℕ) : List Block :=
+  (rawBlocks n).filter (fun A => decide (A ≠ ∅ ∧ blockWeight A ≤ n))
+
+def pack : List Block → ℕ → Finset Family
+  | [], n => if n = 0 then {∅} else ∅
+  | A::xs, n =>
+      pack xs n ∪
+        if blockWeight A ≤ n then
+          ((pack xs (n - blockWeight A)).filter (fun H => A ∉ H)).image (insert A)
+        else ∅
+
+def counted (n : ℕ) : Finset Family :=
+  (pack (affordable n) n).filter Closed
+
+theorem main : ∀ n : ℕ,
+    {F | realizes n F} = (enumerate n : Set Family) ∧
+    Set.ncard {F | realizes n F} = (counted n).card := by sorry
 
 end OMA.S_oeis_a225973

@@ -596,47 +596,44 @@ theorem A11 : tot 11 11 3 = 332561 := by decide +kernel
 theorem A12 : tot 12 12 3 = 496128 := by decide +kernel
 theorem A13 : tot 13 13 3 = 723625 := by decide +kernel
 
-theorem cgE0 (f : ℕ → ℕ) (hf : ∀ C, K (2 * C) = ∑ k ∈ range (C + 1), C.choose k * f k) : f 0 = 0 := by
-  have h := hf 0
-  rw [show K (2 * 0) = 0 from (Kt 0).trans A0] at h
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero, show Nat.choose 0 0 = 1 from by decide] at h
-  omega
-
-theorem cgE1 (f : ℕ → ℕ) (hf : ∀ C, K (2 * C) = ∑ k ∈ range (C + 1), C.choose k * f k) : f 1 = 48 := by
-  have h := hf 1
-  rw [show K (2 * 1) = 48 from (Kt 2).trans A2] at h
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero, cgE0 f hf, show Nat.choose 1 0 = 1 from by decide, show Nat.choose 1 1 = 1 from by decide] at h
-  omega
-
-theorem cgE2 (f : ℕ → ℕ) (hf : ∀ C, K (2 * C) = ∑ k ∈ range (C + 1), C.choose k * f k) : f 2 = 2208 := by
-  have h := hf 2
-  rw [show K (2 * 2) = 2304 from (Kt 4).trans A4] at h
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero, cgE0 f hf, cgE1 f hf, show Nat.choose 2 0 = 1 from by decide, show Nat.choose 2 1 = 2 from by decide, show Nat.choose 2 2 = 1 from by decide] at h
-  omega
-
-theorem cgE3 (f : ℕ → ℕ) (hf : ∀ C, K (2 * C) = ∑ k ∈ range (C + 1), C.choose k * f k) : f 3 = 11616 := by
-  have h := hf 3
-  rw [show K (2 * 3) = 18384 from (Kt 6).trans A6] at h
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero, cgE0 f hf, cgE1 f hf, cgE2 f hf, show Nat.choose 3 0 = 1 from by decide, show Nat.choose 3 1 = 3 from by decide, show Nat.choose 3 2 = 3 from by decide, show Nat.choose 3 3 = 1 from by decide] at h
-  omega
-
-theorem cgE4 (f : ℕ → ℕ) (hf : ∀ C, K (2 * C) = ∑ k ∈ range (C + 1), C.choose k * f k) : f 4 = 13824 := by
-  have h := hf 4
-  rw [show K (2 * 4) = 73728 from (Kt 8).trans A8] at h
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero, cgE0 f hf, cgE1 f hf, cgE2 f hf, cgE3 f hf, show Nat.choose 4 0 = 1 from by decide, show Nat.choose 4 1 = 4 from by decide, show Nat.choose 4 2 = 6 from by decide, show Nat.choose 4 3 = 4 from by decide, show Nat.choose 4 4 = 1 from by decide] at h
-  omega
-
-theorem cgE5 (f : ℕ → ℕ) (hf : ∀ C, K (2 * C) = ∑ k ∈ range (C + 1), C.choose k * f k) : f 5 = 3840 := by
-  have h := hf 5
-  rw [show K (2 * 5) = 211440 from (Kt 10).trans A10] at h
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero, cgE0 f hf, cgE1 f hf, cgE2 f hf, cgE3 f hf, cgE4 f hf, show Nat.choose 5 0 = 1 from by decide, show Nat.choose 5 1 = 5 from by decide, show Nat.choose 5 2 = 10 from by decide, show Nat.choose 5 3 = 10 from by decide, show Nat.choose 5 4 = 5 from by decide, show Nat.choose 5 5 = 1 from by decide] at h
-  omega
-
-theorem cgE6 (f : ℕ → ℕ) (hf : ∀ C, K (2 * C) = ∑ k ∈ range (C + 1), C.choose k * f k) : f 6 = 0 := by
-  have h := hf 6
-  rw [show K (2 * 6) = 496128 from (Kt 12).trans A12] at h
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero, cgE0 f hf, cgE1 f hf, cgE2 f hf, cgE3 f hf, cgE4 f hf, cgE5 f hf, show Nat.choose 6 0 = 1 from by decide, show Nat.choose 6 1 = 6 from by decide, show Nat.choose 6 2 = 15 from by decide, show Nat.choose 6 3 = 20 from by decide, show Nat.choose 6 4 = 15 from by decide, show Nat.choose 6 5 = 6 from by decide, show Nat.choose 6 6 = 1 from by decide] at h
-  omega
+theorem cgE (f : ℕ → ℕ) (hf : ∀ C, K (2 * C) = ∑ k ∈ range (C + 1), C.choose k * f k) :
+    f 0 = 0 ∧ f 1 = 48 ∧ f 2 = 2208 ∧ f 3 = 11616 ∧ f 4 = 13824 ∧ f 5 = 3840 ∧ f 6 = 0 := by
+  have a0 : f 0 = 0 := by
+    have h := hf 0
+    rw [show K (2 * 0) = 0 from (Kt 0).trans A0] at h
+    simp only [Finset.sum_range_succ, Finset.sum_range_zero, show Nat.choose 0 0 = 1 from by decide] at h
+    omega
+  have a1 : f 1 = 48 := by
+    have h := hf 1
+    rw [show K (2 * 1) = 48 from (Kt 2).trans A2] at h
+    simp only [Finset.sum_range_succ, Finset.sum_range_zero, a0, show Nat.choose 1 0 = 1 from by decide, show Nat.choose 1 1 = 1 from by decide] at h
+    omega
+  have a2 : f 2 = 2208 := by
+    have h := hf 2
+    rw [show K (2 * 2) = 2304 from (Kt 4).trans A4] at h
+    simp only [Finset.sum_range_succ, Finset.sum_range_zero, a0, a1, show Nat.choose 2 0 = 1 from by decide, show Nat.choose 2 1 = 2 from by decide, show Nat.choose 2 2 = 1 from by decide] at h
+    omega
+  have a3 : f 3 = 11616 := by
+    have h := hf 3
+    rw [show K (2 * 3) = 18384 from (Kt 6).trans A6] at h
+    simp only [Finset.sum_range_succ, Finset.sum_range_zero, a0, a1, a2, show Nat.choose 3 0 = 1 from by decide, show Nat.choose 3 1 = 3 from by decide, show Nat.choose 3 2 = 3 from by decide, show Nat.choose 3 3 = 1 from by decide] at h
+    omega
+  have a4 : f 4 = 13824 := by
+    have h := hf 4
+    rw [show K (2 * 4) = 73728 from (Kt 8).trans A8] at h
+    simp only [Finset.sum_range_succ, Finset.sum_range_zero, a0, a1, a2, a3, show Nat.choose 4 0 = 1 from by decide, show Nat.choose 4 1 = 4 from by decide, show Nat.choose 4 2 = 6 from by decide, show Nat.choose 4 3 = 4 from by decide, show Nat.choose 4 4 = 1 from by decide] at h
+    omega
+  have a5 : f 5 = 3840 := by
+    have h := hf 5
+    rw [show K (2 * 5) = 211440 from (Kt 10).trans A10] at h
+    simp only [Finset.sum_range_succ, Finset.sum_range_zero, a0, a1, a2, a3, a4, show Nat.choose 5 0 = 1 from by decide, show Nat.choose 5 1 = 5 from by decide, show Nat.choose 5 2 = 10 from by decide, show Nat.choose 5 3 = 10 from by decide, show Nat.choose 5 4 = 5 from by decide, show Nat.choose 5 5 = 1 from by decide] at h
+    omega
+  have a6 : f 6 = 0 := by
+    have h := hf 6
+    rw [show K (2 * 6) = 496128 from (Kt 12).trans A12] at h
+    simp only [Finset.sum_range_succ, Finset.sum_range_zero, a0, a1, a2, a3, a4, a5, show Nat.choose 6 0 = 1 from by decide, show Nat.choose 6 1 = 6 from by decide, show Nat.choose 6 2 = 15 from by decide, show Nat.choose 6 3 = 20 from by decide, show Nat.choose 6 4 = 15 from by decide, show Nat.choose 6 5 = 6 from by decide, show Nat.choose 6 6 = 1 from by decide] at h
+    omega
+  exact ⟨a0, a1, a2, a3, a4, a5, a6⟩
 
 theorem KE_sum (C : ℕ) : K (2 * C) = C.choose 0 * 0 + C.choose 1 * 48 + C.choose 2 * 2208 + C.choose 3 * 11616 + C.choose 4 * 13824 + C.choose 5 * 3840 + C.choose 6 * 0 := by
   rw [KE]
@@ -654,51 +651,49 @@ theorem KE_sum (C : ℕ) : K (2 * C) = C.choose 0 * 0 + C.choose 1 * 48 + C.choo
       have := mt Finset.mem_range.2 hk
       omega
     rw [F0_zero k hk', Nat.mul_zero]
+  obtain ⟨a0, a1, a2, a3, a4, a5, a6⟩ := cgE F0 KE
   rw [e1, ← e2]
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero, cgE0 F0 KE, cgE1 F0 KE, cgE2 F0 KE, cgE3 F0 KE, cgE4 F0 KE, cgE5 F0 KE, cgE6 F0 KE]
+  simp only [Finset.sum_range_succ, Finset.sum_range_zero, a0, a1, a2, a3, a4, a5, a6]
   ring
 
-theorem cgO0 (f : ℕ → ℕ) (hf : ∀ C, K (2 * C + 1) = (∑ k ∈ range (C + 1), C.choose k * f k) + 1) : f 0 = 0 := by
-  have h := hf 0
-  rw [show K (2 * 0 + 1) = 1 from (Kt 1).trans A1] at h
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero, show Nat.choose 0 0 = 1 from by decide] at h
-  omega
-
-theorem cgO1 (f : ℕ → ℕ) (hf : ∀ C, K (2 * C + 1) = (∑ k ∈ range (C + 1), C.choose k * f k) + 1) : f 1 = 544 := by
-  have h := hf 1
-  rw [show K (2 * 1 + 1) = 545 from (Kt 3).trans A3] at h
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero, cgO0 f hf, show Nat.choose 1 0 = 1 from by decide, show Nat.choose 1 1 = 1 from by decide] at h
-  omega
-
-theorem cgO2 (f : ℕ → ℕ) (hf : ∀ C, K (2 * C + 1) = (∑ k ∈ range (C + 1), C.choose k * f k) + 1) : f 2 = 6680 := by
-  have h := hf 2
-  rw [show K (2 * 2 + 1) = 7769 from (Kt 5).trans A5] at h
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero, cgO0 f hf, cgO1 f hf, show Nat.choose 2 0 = 1 from by decide, show Nat.choose 2 1 = 2 from by decide, show Nat.choose 2 2 = 1 from by decide] at h
-  omega
-
-theorem cgO3 (f : ℕ → ℕ) (hf : ∀ C, K (2 * C + 1) = (∑ k ∈ range (C + 1), C.choose k * f k) + 1) : f 3 = 18048 := by
-  have h := hf 3
-  rw [show K (2 * 3 + 1) = 39721 from (Kt 7).trans A7] at h
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero, cgO0 f hf, cgO1 f hf, cgO2 f hf, show Nat.choose 3 0 = 1 from by decide, show Nat.choose 3 1 = 3 from by decide, show Nat.choose 3 2 = 3 from by decide, show Nat.choose 3 3 = 1 from by decide] at h
-  omega
-
-theorem cgO4 (f : ℕ → ℕ) (hf : ∀ C, K (2 * C + 1) = (∑ k ∈ range (C + 1), C.choose k * f k) + 1) : f 4 = 15744 := by
-  have h := hf 4
-  rw [show K (2 * 4 + 1) = 130193 from (Kt 9).trans A9] at h
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero, cgO0 f hf, cgO1 f hf, cgO2 f hf, cgO3 f hf, show Nat.choose 4 0 = 1 from by decide, show Nat.choose 4 1 = 4 from by decide, show Nat.choose 4 2 = 6 from by decide, show Nat.choose 4 3 = 4 from by decide, show Nat.choose 4 4 = 1 from by decide] at h
-  omega
-
-theorem cgO5 (f : ℕ → ℕ) (hf : ∀ C, K (2 * C + 1) = (∑ k ∈ range (C + 1), C.choose k * f k) + 1) : f 5 = 3840 := by
-  have h := hf 5
-  rw [show K (2 * 5 + 1) = 332561 from (Kt 11).trans A11] at h
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero, cgO0 f hf, cgO1 f hf, cgO2 f hf, cgO3 f hf, cgO4 f hf, show Nat.choose 5 0 = 1 from by decide, show Nat.choose 5 1 = 5 from by decide, show Nat.choose 5 2 = 10 from by decide, show Nat.choose 5 3 = 10 from by decide, show Nat.choose 5 4 = 5 from by decide, show Nat.choose 5 5 = 1 from by decide] at h
-  omega
-
-theorem cgO6 (f : ℕ → ℕ) (hf : ∀ C, K (2 * C + 1) = (∑ k ∈ range (C + 1), C.choose k * f k) + 1) : f 6 = 0 := by
-  have h := hf 6
-  rw [show K (2 * 6 + 1) = 723625 from (Kt 13).trans A13] at h
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero, cgO0 f hf, cgO1 f hf, cgO2 f hf, cgO3 f hf, cgO4 f hf, cgO5 f hf, show Nat.choose 6 0 = 1 from by decide, show Nat.choose 6 1 = 6 from by decide, show Nat.choose 6 2 = 15 from by decide, show Nat.choose 6 3 = 20 from by decide, show Nat.choose 6 4 = 15 from by decide, show Nat.choose 6 5 = 6 from by decide, show Nat.choose 6 6 = 1 from by decide] at h
-  omega
+theorem cgO (f : ℕ → ℕ) (hf : ∀ C, K (2 * C + 1) = (∑ k ∈ range (C + 1), C.choose k * f k) + 1) :
+    f 0 = 0 ∧ f 1 = 544 ∧ f 2 = 6680 ∧ f 3 = 18048 ∧ f 4 = 15744 ∧ f 5 = 3840 ∧ f 6 = 0 := by
+  have a0 : f 0 = 0 := by
+    have h := hf 0
+    rw [show K (2 * 0 + 1) = 1 from (Kt 1).trans A1] at h
+    simp only [Finset.sum_range_succ, Finset.sum_range_zero, show Nat.choose 0 0 = 1 from by decide] at h
+    omega
+  have a1 : f 1 = 544 := by
+    have h := hf 1
+    rw [show K (2 * 1 + 1) = 545 from (Kt 3).trans A3] at h
+    simp only [Finset.sum_range_succ, Finset.sum_range_zero, a0, show Nat.choose 1 0 = 1 from by decide, show Nat.choose 1 1 = 1 from by decide] at h
+    omega
+  have a2 : f 2 = 6680 := by
+    have h := hf 2
+    rw [show K (2 * 2 + 1) = 7769 from (Kt 5).trans A5] at h
+    simp only [Finset.sum_range_succ, Finset.sum_range_zero, a0, a1, show Nat.choose 2 0 = 1 from by decide, show Nat.choose 2 1 = 2 from by decide, show Nat.choose 2 2 = 1 from by decide] at h
+    omega
+  have a3 : f 3 = 18048 := by
+    have h := hf 3
+    rw [show K (2 * 3 + 1) = 39721 from (Kt 7).trans A7] at h
+    simp only [Finset.sum_range_succ, Finset.sum_range_zero, a0, a1, a2, show Nat.choose 3 0 = 1 from by decide, show Nat.choose 3 1 = 3 from by decide, show Nat.choose 3 2 = 3 from by decide, show Nat.choose 3 3 = 1 from by decide] at h
+    omega
+  have a4 : f 4 = 15744 := by
+    have h := hf 4
+    rw [show K (2 * 4 + 1) = 130193 from (Kt 9).trans A9] at h
+    simp only [Finset.sum_range_succ, Finset.sum_range_zero, a0, a1, a2, a3, show Nat.choose 4 0 = 1 from by decide, show Nat.choose 4 1 = 4 from by decide, show Nat.choose 4 2 = 6 from by decide, show Nat.choose 4 3 = 4 from by decide, show Nat.choose 4 4 = 1 from by decide] at h
+    omega
+  have a5 : f 5 = 3840 := by
+    have h := hf 5
+    rw [show K (2 * 5 + 1) = 332561 from (Kt 11).trans A11] at h
+    simp only [Finset.sum_range_succ, Finset.sum_range_zero, a0, a1, a2, a3, a4, show Nat.choose 5 0 = 1 from by decide, show Nat.choose 5 1 = 5 from by decide, show Nat.choose 5 2 = 10 from by decide, show Nat.choose 5 3 = 10 from by decide, show Nat.choose 5 4 = 5 from by decide, show Nat.choose 5 5 = 1 from by decide] at h
+    omega
+  have a6 : f 6 = 0 := by
+    have h := hf 6
+    rw [show K (2 * 6 + 1) = 723625 from (Kt 13).trans A13] at h
+    simp only [Finset.sum_range_succ, Finset.sum_range_zero, a0, a1, a2, a3, a4, a5, show Nat.choose 6 0 = 1 from by decide, show Nat.choose 6 1 = 6 from by decide, show Nat.choose 6 2 = 15 from by decide, show Nat.choose 6 3 = 20 from by decide, show Nat.choose 6 4 = 15 from by decide, show Nat.choose 6 5 = 6 from by decide, show Nat.choose 6 6 = 1 from by decide] at h
+    omega
+  exact ⟨a0, a1, a2, a3, a4, a5, a6⟩
 
 theorem KO_sum (C : ℕ) : K (2 * C + 1) = C.choose 0 * 0 + C.choose 1 * 544 + C.choose 2 * 6680 + C.choose 3 * 18048 + C.choose 4 * 15744 + C.choose 5 * 3840 + C.choose 6 * 0 + 1 := by
   rw [KO]
@@ -716,8 +711,9 @@ theorem KO_sum (C : ℕ) : K (2 * C + 1) = C.choose 0 * 0 + C.choose 1 * 544 + C
       have := mt Finset.mem_range.2 hk
       omega
     rw [F1_zero k hk', Nat.mul_zero]
+  obtain ⟨a0, a1, a2, a3, a4, a5, a6⟩ := cgO F1 KO
   rw [e1, ← e2]
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero, cgO0 F1 KO, cgO1 F1 KO, cgO2 F1 KO, cgO3 F1 KO, cgO4 F1 KO, cgO5 F1 KO, cgO6 F1 KO]
+  simp only [Finset.sum_range_succ, Finset.sum_range_zero, a0, a1, a2, a3, a4, a5, a6]
   ring
 
 theorem ch1 (N : ℕ) : (1 : ℤ) * (N.choose 1 : ℤ) = N := by
@@ -878,77 +874,22 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a245953.main := by
   refine ⟨?_, ?_, ?_⟩
   · show PowerSeries.mk Pair245953.bq * ((1 - PowerSeries.X) ^ 6 * (1 + PowerSeries.X) ^ 3 : PowerSeries ℚ) = PowerSeries.X * (48 + 401 * PowerSeries.X + 669 * PowerSeries.X ^ 2 + 1241 * PowerSeries.X ^ 3 - 851 * PowerSeries.X ^ 4 - 557 * PowerSeries.X ^ 5 + 7 * PowerSeries.X ^ 6 + 3 * PowerSeries.X ^ 7 - PowerSeries.X ^ 8)
     have km851 : (PowerSeries.C (-851 : ℚ) : PowerSeries ℚ) = (-851 : PowerSeries ℚ) := by
-      rw [map_neg]
-      first
-        | exact congrArg Neg.neg (map_ofNat _ _)
-        | exact congrArg Neg.neg (map_ofNat PowerSeries.C _)
-        | exact_mod_cast congrArg Neg.neg (map_natCast (PowerSeries.C (R := ℚ)) 851)
-        | norm_num
+      rw [map_neg]; exact congrArg Neg.neg (map_ofNat PowerSeries.C 851)
     have km557 : (PowerSeries.C (-557 : ℚ) : PowerSeries ℚ) = (-557 : PowerSeries ℚ) := by
-      rw [map_neg]
-      first
-        | exact congrArg Neg.neg (map_ofNat _ _)
-        | exact congrArg Neg.neg (map_ofNat PowerSeries.C _)
-        | exact_mod_cast congrArg Neg.neg (map_natCast (PowerSeries.C (R := ℚ)) 557)
-        | norm_num
+      rw [map_neg]; exact congrArg Neg.neg (map_ofNat PowerSeries.C 557)
     have km6 : (PowerSeries.C (-6 : ℚ) : PowerSeries ℚ) = (-6 : PowerSeries ℚ) := by
-      rw [map_neg]
-      first
-        | exact congrArg Neg.neg (map_ofNat _ _)
-        | exact congrArg Neg.neg (map_ofNat PowerSeries.C _)
-        | exact_mod_cast congrArg Neg.neg (map_natCast (PowerSeries.C (R := ℚ)) 6)
-        | norm_num
+      rw [map_neg]; exact congrArg Neg.neg (map_ofNat PowerSeries.C 6)
     have km3 : (PowerSeries.C (-3 : ℚ) : PowerSeries ℚ) = (-3 : PowerSeries ℚ) := by
-      rw [map_neg]
-      first
-        | exact congrArg Neg.neg (map_ofNat _ _)
-        | exact congrArg Neg.neg (map_ofNat PowerSeries.C _)
-        | exact_mod_cast congrArg Neg.neg (map_natCast (PowerSeries.C (R := ℚ)) 3)
-        | norm_num
+      rw [map_neg]; exact congrArg Neg.neg (map_ofNat PowerSeries.C 3)
     have km1 : (PowerSeries.C (-1 : ℚ) : PowerSeries ℚ) = (-1 : PowerSeries ℚ) := by simp
     have k1 : (PowerSeries.C (1 : ℚ) : PowerSeries ℚ) = (1 : PowerSeries ℚ) := by simp
-    have k3 : (PowerSeries.C (3 : ℚ) : PowerSeries ℚ) = (3 : PowerSeries ℚ) := by
-      first
-        | exact map_ofNat _ _
-        | exact map_ofNat PowerSeries.C _
-        | exact_mod_cast map_natCast (PowerSeries.C (R := ℚ)) 3
-        | norm_num
-    have k7 : (PowerSeries.C (7 : ℚ) : PowerSeries ℚ) = (7 : PowerSeries ℚ) := by
-      first
-        | exact map_ofNat _ _
-        | exact map_ofNat PowerSeries.C _
-        | exact_mod_cast map_natCast (PowerSeries.C (R := ℚ)) 7
-        | norm_num
-    have k8 : (PowerSeries.C (8 : ℚ) : PowerSeries ℚ) = (8 : PowerSeries ℚ) := by
-      first
-        | exact map_ofNat _ _
-        | exact map_ofNat PowerSeries.C _
-        | exact_mod_cast map_natCast (PowerSeries.C (R := ℚ)) 8
-        | norm_num
-    have k48 : (PowerSeries.C (48 : ℚ) : PowerSeries ℚ) = (48 : PowerSeries ℚ) := by
-      first
-        | exact map_ofNat _ _
-        | exact map_ofNat PowerSeries.C _
-        | exact_mod_cast map_natCast (PowerSeries.C (R := ℚ)) 48
-        | norm_num
-    have k401 : (PowerSeries.C (401 : ℚ) : PowerSeries ℚ) = (401 : PowerSeries ℚ) := by
-      first
-        | exact map_ofNat _ _
-        | exact map_ofNat PowerSeries.C _
-        | exact_mod_cast map_natCast (PowerSeries.C (R := ℚ)) 401
-        | norm_num
-    have k669 : (PowerSeries.C (669 : ℚ) : PowerSeries ℚ) = (669 : PowerSeries ℚ) := by
-      first
-        | exact map_ofNat _ _
-        | exact map_ofNat PowerSeries.C _
-        | exact_mod_cast map_natCast (PowerSeries.C (R := ℚ)) 669
-        | norm_num
-    have k1241 : (PowerSeries.C (1241 : ℚ) : PowerSeries ℚ) = (1241 : PowerSeries ℚ) := by
-      first
-        | exact map_ofNat _ _
-        | exact map_ofNat PowerSeries.C _
-        | exact_mod_cast map_natCast (PowerSeries.C (R := ℚ)) 1241
-        | norm_num
+    have k3 : (PowerSeries.C (3 : ℚ) : PowerSeries ℚ) = (3 : PowerSeries ℚ) := map_ofNat PowerSeries.C 3
+    have k7 : (PowerSeries.C (7 : ℚ) : PowerSeries ℚ) = (7 : PowerSeries ℚ) := map_ofNat PowerSeries.C 7
+    have k8 : (PowerSeries.C (8 : ℚ) : PowerSeries ℚ) = (8 : PowerSeries ℚ) := map_ofNat PowerSeries.C 8
+    have k48 : (PowerSeries.C (48 : ℚ) : PowerSeries ℚ) = (48 : PowerSeries ℚ) := map_ofNat PowerSeries.C 48
+    have k401 : (PowerSeries.C (401 : ℚ) : PowerSeries ℚ) = (401 : PowerSeries ℚ) := map_ofNat PowerSeries.C 401
+    have k669 : (PowerSeries.C (669 : ℚ) : PowerSeries ℚ) = (669 : PowerSeries ℚ) := map_ofNat PowerSeries.C 669
+    have k1241 : (PowerSeries.C (1241 : ℚ) : PowerSeries ℚ) = (1241 : PowerSeries ℚ) := map_ofNat PowerSeries.C 1241
     have el : PowerSeries.mk Pair245953.bq * ((1 - PowerSeries.X) ^ 6 * (1 + PowerSeries.X) ^ 3 : PowerSeries ℚ)
         = PowerSeries.C (1 : ℚ) * PowerSeries.mk Pair245953.bq
         + PowerSeries.C (-3 : ℚ) * (PowerSeries.mk Pair245953.bq * PowerSeries.X ^ 1)
