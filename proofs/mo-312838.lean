@@ -1,57 +1,54 @@
 import OMAStatements.S_mo_312838
-import Mathlib
 
 theorem OMA.solution : type_of% @OMA.S_mo_312838.main := by
-  intro B _ _ h
-  let next : {x : B // x ≠ ⊥} → {x : B // x ≠ ⊥} := fun x =>
-    ⟨Classical.choose (h x.1 x.2), (Classical.choose_spec (h x.1 x.2)).1.ne'⟩
-  let X : ℕ → B := fun n => (next^[n] ⟨⊤, top_ne_bot⟩).1
-  have hstep : ∀ n, X (n + 1) < X n := by
+  intro B _ _ hat
+  classical
+  let sp : B → B := fun x => if h : x ≠ ⊥ then Classical.choose (hat x h) else ⊥
+  have sp_spec : ∀ x : B, x ≠ ⊥ → ⊥ < sp x ∧ sp x < x := fun x h => by
+    simp only [sp, dif_pos h]
+    exact Classical.choose_spec (hat x h)
+  let xs : ℕ → B := fun n => Nat.rec ⊤ (fun _ x => x \ sp x) n
+  have xs_succ : ∀ n, xs (n + 1) = xs n \ sp (xs n) := fun n => rfl
+  have xs_ne : ∀ n, xs n ≠ ⊥ := by
     intro n
-    show (next^[n + 1] ⟨⊤, top_ne_bot⟩).1 < (next^[n] ⟨⊤, top_ne_bot⟩).1
-    rw [Function.iterate_succ_apply']
-    exact (Classical.choose_spec (h _ (next^[n] ⟨⊤, top_ne_bot⟩).2)).2
-  have hanti : Antitone X := antitone_nat_of_succ_le (fun n => (hstep n).le)
-  let e : ℕ → B := fun n => X n \ X (n + 1)
-  have hene : ∀ n, e n ≠ ⊥ := by
-    intro n h0
-    have := sdiff_eq_bot_iff.mp h0
-    exact (hstep n).not_ge this
-  have hele : ∀ k, e k ≤ X k := fun k => sdiff_le
-  let a : ℕ → B := fun n => ⨆ k, ⨆ (_ : n ≤ k), e k
-  have hdisj : ∀ n, e n ⊓ a (n + 1) = ⊥ := by
+    induction n with
+    | zero => exact top_ne_bot
+    | succ n ih =>
+      rw [xs_succ]
+      intro h
+      have hlt := (sp_spec _ ih).2
+      rw [sdiff_eq_bot_iff] at h
+      exact absurd (lt_of_lt_of_le hlt h) (lt_irrefl _)
+  let d := ⨅ n, xs n
+  have hd : ∀ n, d ≤ xs n := fun n => iInf_le _ n
+  -- the split-off pieces
+  have y_le : ∀ n, sp (xs n) ≤ xs n \ d := by
     intro n
-    simp only [a]
-    rw [inf_iSup₂_eq]
-    apply iSup₂_eq_bot.mpr
-    intro k hk
-    have h1 : e k ≤ X (n + 1) := (hele k).trans (hanti hk)
-    exact ((disjoint_sdiff_self_left : Disjoint (X n \ X (n + 1)) (X (n + 1))).mono_right h1).eq_bot
-  have hea : ∀ n, e n ≤ a n := fun n => le_iSup₂_of_le n le_rfl le_rfl
-  have hmono : ∀ n, a (n + 1) ≤ a n := by
+    rw [le_sdiff]
+    refine ⟨(sp_spec _ (xs_ne n)).2.le, ?_⟩
+    have h1 : Disjoint (sp (xs n)) (xs (n + 1)) := by
+      rw [xs_succ]; exact disjoint_sdiff_self_right
+    exact h1.mono_right (hd (n + 1))
+  have y_ne : ∀ n, sp (xs n) ≠ ⊥ := fun n => (sp_spec _ (xs_ne n)).1.ne'
+  have y_disj : ∀ n, Disjoint (sp (xs n)) (xs (n + 1) \ d) := by
     intro n
-    apply iSup₂_le
-    intro k hk
-    exact le_iSup₂_of_le k (by omega) le_rfl
-  refine ⟨a, ?_, ?_, ?_⟩
+    rw [xs_succ]
+    exact disjoint_sdiff_self_right.mono_right sdiff_le
+  refine ⟨fun n => xs n \ d, ?_, ?_, ?_⟩
   · apply strictAnti_nat_of_succ_lt
     intro n
-    refine lt_of_le_of_ne (hmono n) ?_
-    intro heq
-    apply hene n
-    have : e n ≤ e n ⊓ a (n + 1) := le_inf le_rfl (heq ▸ hea n)
-    rw [hdisj n] at this
-    exact le_bot_iff.mp this
-  · intro n h0
-    exact hene n (le_bot_iff.mp (h0 ▸ hea n))
+    refine lt_of_le_of_ne (sdiff_le_sdiff_right ?_) ?_
+    · rw [xs_succ]; exact sdiff_le
+    · intro heq
+      have h1 := y_le n
+      rw [← heq] at h1
+      exact y_ne n ((y_disj n).eq_bot_of_le h1)
+  · intro n h
+    exact y_ne n (le_bot_iff.mp (h ▸ y_le n))
   · intro c hc
-    have hce : ∀ k, c ⊓ e k = ⊥ := by
-      intro k
-      have : c ⊓ e k ≤ e k ⊓ a (k + 1) := le_inf inf_le_right (inf_le_left.trans (hc (k + 1)))
-      rw [hdisj k] at this
-      exact le_bot_iff.mp this
-    have : c = c ⊓ a 0 := (inf_eq_left.mpr (hc 0)).symm
-    rw [this]
-    simp only [a]
-    rw [inf_iSup₂_eq]
-    exact iSup₂_eq_bot.mpr (fun k _ => hce k)
+    have h1 : c ≤ d := le_iInf fun n => (hc n).trans sdiff_le
+    have h2 : Disjoint c d := by
+      have := hc 0
+      rw [le_sdiff] at this
+      exact this.2
+    exact h2.eq_bot_of_le h1

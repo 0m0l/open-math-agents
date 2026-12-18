@@ -22,12 +22,14 @@ import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.ReduceModChar
 import Mathlib.Tactic.Ring
 import Mathlib.Tactic.SplitIfs
+set_option maxHeartbeats 0 in
+section
+set_option maxRecDepth 300000 in
+section
 
 /-
 Finite arctangent nonintegrality through 2^230. All new code and exact
 witnesses independently written by MattGaiser/d5. Finite Newton-block method:
-@mattdorman PR12274 and its 27 Nov 2026 note; signed residue interface:
-@mattdorman PR7215. Type-valued serial certificates: @rodolfoquint note107626.
 Classical finite Chu-Vandermonde identity: NIST DLMF15.4.24, A.B.Olde Daalhuis.
 Mathlib Binomial/Pochhammer: Scott Carnahan and Kim Morrison; Lucas criterion:
 Bolton Bailey. The original conjecture is Amdeberhan-Medina-Moll (2008),
@@ -110,7 +112,6 @@ end D5NewtonData
 /- Component Identity -/
 
 /- Finite Newton expansion for a normalized Gaussian product block.
-The block method credits @mattdorman PR12274 and the root brief's
 2026-11-27T16:07 note. The proof below is independently written from
 Mathlib's already proved Pochhammer Chu-Vandermonde identity. -/
 noncomputable section
@@ -1249,8 +1250,6 @@ open D5NewtonData
 
 def seed : State := (1024, 2379650609805332248160203187104196625090393305423389803832996720788837713485245133281623823135660, (-3330583632868660471433201196598038012345606138239365318392088079361574892290303003393484008320986), 0)
 
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 0 in
 lemma initialPair1024 : initialPair 1024 = (2379650609805332248160203187104196625090393305423389803832996720788837713485245133281623823135660, (-3330583632868660471433201196598038012345606138239365318392088079361574892290303003393484008320986)) := by
   have hd : initialLoop 1024 0 (D5NewtonData.scale, 0) = (2379650609805332248160203187104196625090393305423389803832996720788837713485245133281623823135660, (-3330583632868660471433201196598038012345606138239365318392088079361574892290303003393484008320986)) := by
     decide +kernel
@@ -1259,8 +1258,6 @@ lemma initialPair1024 : initialPair 1024 = (237965060980533224816020318710419662
       (initialLoop_eq 1024 0).symm
     _ = _ := hd
 
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 0 in
 theorem seed_invariant : StateInvariant seed := by
   have h := initialPair_relative 1024
   rw [initialPair1024] at h
@@ -1498,8 +1495,6 @@ lemma valid_bounds (st : State) (p : ℕ × ℕ × ℕ) (hvalid : valid st p = t
 lemma valid_safe (st : State) (p : ℕ × ℕ × ℕ) (hvalid : valid st p = true) :
     D5NewtonData.safe st p.1 = true := (Bool.and_eq_true_iff.mp hvalid).2
 
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 0 in
 theorem next_invariant (st : State) (p : ℕ × ℕ × ℕ)
     (hvalid : valid st p = true) (hi : StateInvariant st) :
     StateInvariant (D5NewtonData.next st p) := by
@@ -1511,8 +1506,6 @@ def QuotaProperty : Prop :=
     ∀ n : ℕ, st.1 ≤ n → n < st.1 + p.1 →
       ∀ m : ℤ, B n = A n * m → (2 : ℤ) ^ D5NewtonData.quotientBits st.1 ≤ |m|
 
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 0 in
 theorem noninteger_in_block (quota : QuotaProperty) (st : State) (p : ℕ × ℕ × ℕ)
     (hvalid : valid st p = true) (hi : StateInvariant st) (n : ℕ)
     (hnlo : st.1 ≤ n) (hnhi : n < st.1 + p.1) : ¬IsIntegerValue n := by
@@ -1527,8 +1520,6 @@ theorem noninteger_in_block (quota : QuotaProperty) (st : State) (p : ℕ × ℕ
   intro m hm
   exact_mod_cast quota st p hvalid n hnlo hnhi m hm
 
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 0 in
 theorem chunk_sound (quota : QuotaProperty) (fuel : ℕ) (st dest : State)
     (hc : chunk fuel st dest = true) (hi : StateInvariant st) :
     StateInvariant dest ∧
@@ -1554,8 +1545,6 @@ theorem chunk_sound (quota : QuotaProperty) (fuel : ℕ) (st dest : State)
         change st.1 + (parameters st).1 ≤ n
         omega
 
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 0 in
 theorem chain_sound (quota : QuotaProperty) (pieces : List CheckedPiece)
     (st : State) (hc : chainCompatible st pieces = true) (hi : StateInvariant st) :
     StateInvariant (lastState st pieces) ∧
@@ -1579,8 +1568,6 @@ theorem chain_sound (quota : QuotaProperty) (pieces : List CheckedPiece)
     · exact hpart n (by simpa only [hs] using hnlo) hlocal
     · exact htail n (by omega) hnhi
 
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 0 in
 theorem finite_from_checked_chain (quota : QuotaProperty) (cap : ℕ)
     (pieces : List CheckedPiece) (hc : chainCompatible seed pieces = true)
     (hfinal : cap < (lastState seed pieces).1) :
@@ -1713,7 +1700,6 @@ lemma crt_min_abs (p q a b R L u v m : ℤ) (hb : u*p+v*q=1)
   exact @d5cert_crt_min_abs.down d5checked_crt_min_abs p q a b R L u v m hb hR1 hR2 hL hlo hhi h1 h2
 
 
-set_option maxHeartbeats 4000000 in
 def d5serial_prime_0_0 : PLift (Nat.Prime 614657) := ⟨by
   apply lucas_from_factors 614657 3 (List.replicate 8 2 ++ List.replicate 4 7)
   · decide +kernel
@@ -1737,7 +1723,6 @@ theorem d5checked_prime_0_0 : d5cert_prime_0_0 := ⟨d5serial_prime_0_0.down⟩
 theorem prime_0_0 : Nat.Prime 614657 := by
   exact @d5cert_prime_0_0.down d5checked_prime_0_0
 
-set_option maxHeartbeats 4000000 in
 def d5serial_prime_0_1 : PLift (Nat.Prime 665857) := ⟨by
   apply lucas_from_factors 665857 5 (List.replicate 8 2 ++ List.replicate 2 3 ++ List.replicate 2 17)
   · decide +kernel
@@ -1781,7 +1766,6 @@ theorem crt_bound_0 (m : ℤ) (h1 : (614657:ℤ) ∣ m-784)
     (h2 : (665857:ℤ) ∣ m-816) : (2:ℤ)^32 ≤ |m| := by
   exact @d5cert_crt_bound_0.down d5checked_crt_bound_0 m h1 h2
 
-set_option maxHeartbeats 4000000 in
 def d5serial_prime_1_0 : PLift (Nat.Prime 53794308097) := ⟨by
   apply lucas_from_factors 53794308097 10 (List.replicate 18 2 ++ List.replicate 2 3 ++ List.replicate 2 151)
   · decide +kernel
@@ -1805,7 +1789,6 @@ theorem d5checked_prime_1_0 : d5cert_prime_1_0 := ⟨d5serial_prime_1_0.down⟩
 theorem prime_1_0 : Nat.Prime 53794308097 := by
   exact @d5cert_prime_1_0.down d5checked_prime_1_0
 
-set_option maxHeartbeats 4000000 in
 def d5serial_prime_1_1 : PLift (Nat.Prime 64751927297) := ⟨by
   apply lucas_from_factors 64751927297 5 (List.replicate 18 2 ++ List.replicate 2 7 ++ List.replicate 2 71)
   · decide +kernel
@@ -1849,7 +1832,6 @@ theorem crt_bound_1 (m : ℤ) (h1 : (53794308097:ℤ) ∣ m-231936)
     (h2 : (64751927297:ℤ) ∣ m-254464) : (2:ℤ)^64 ≤ |m| := by
   exact @d5cert_crt_bound_1.down d5checked_crt_bound_1 m h1 h2
 
-set_option maxHeartbeats 4000000 in
 def d5serial_prime_2_0 : PLift (Nat.Prime 254031166481367040001) := ⟨by
   apply lucas_from_factors 254031166481367040001 3 (List.replicate 50 2 ++ List.replicate 4 5 ++ List.replicate 2 19)
   · decide +kernel
@@ -1873,7 +1855,6 @@ theorem d5checked_prime_2_0 : d5cert_prime_2_0 := ⟨d5serial_prime_2_0.down⟩
 theorem prime_2_0 : Nat.Prime 254031166481367040001 := by
   exact @d5cert_prime_2_0.down d5checked_prime_2_0
 
-set_option maxHeartbeats 4000000 in
 def d5serial_prime_2_1 : PLift (Nat.Prime 278107410089289711617) := ⟨by
   apply lucas_from_factors 278107410089289711617 3 (List.replicate 50 2 ++ List.replicate 2 7 ++ List.replicate 2 71)
   · decide +kernel
@@ -1917,7 +1898,6 @@ theorem crt_bound_2 (m : ℤ) (h1 : (254031166481367040001:ℤ) ∣ m-1593835520
     (h2 : (278107410089289711617:ℤ) ∣ m-16676552704) : (2:ℤ)^100 ≤ |m| := by
   exact @d5cert_crt_bound_2.down d5checked_crt_bound_2 m h1 h2
 
-set_option maxHeartbeats 4000000 in
 def d5serial_prime_3_0 : PLift (Nat.Prime 894243326461160688323664730299931033601) := ⟨by
   apply lucas_from_factors 894243326461160688323664730299931033601 3 (List.replicate 112 2 ++ List.replicate 2 5 ++ List.replicate 2 83)
   · decide +kernel
@@ -1941,7 +1921,6 @@ theorem d5checked_prime_3_0 : d5cert_prime_3_0 := ⟨d5serial_prime_3_0.down⟩
 theorem prime_3_0 : Nat.Prime 894243326461160688323664730299931033601 := by
   exact @d5cert_prime_3_0.down d5checked_prime_3_0
 
-set_option maxHeartbeats 4000000 in
 def d5serial_prime_3_1 : PLift (Nat.Prime 1251764118952434779513760585544709963777) := ⟨by
   apply lucas_from_factors 1251764118952434779513760585544709963777 3 (List.replicate 112 2 ++ List.replicate 2 491)
   · decide +kernel
@@ -1985,7 +1964,6 @@ theorem crt_bound_3 (m : ℤ) (h1 : (894243326461160688323664730299931033601:ℤ
     (h2 : (1251764118952434779513760585544709963777:ℤ) ∣ m-35380278672622616576) : (2:ℤ)^160 ≤ |m| := by
   exact @d5cert_crt_bound_3.down d5checked_crt_bound_3 m h1 h2
 
-set_option maxHeartbeats 4000000 in
 def d5serial_prime_4_0 : PLift (Nat.Prime 52614058943912505055332653977786188707613571547137) := ⟨by
   apply lucas_from_factors 52614058943912505055332653977786188707613571547137 5 (List.replicate 162 2 ++ List.replicate 2 3)
   · decide +kernel
@@ -2009,7 +1987,6 @@ theorem d5checked_prime_4_0 : d5cert_prime_4_0 := ⟨d5serial_prime_4_0.down⟩
 theorem prime_4_0 : Nat.Prime 52614058943912505055332653977786188707613571547137 := by
   exact @d5cert_prime_4_0.down d5checked_prime_4_0
 
-set_option maxHeartbeats 4000000 in
 def d5serial_prime_4_1 : PLift (Nat.Prime 6366301132213413111695251131312128833621242157203457) := ⟨by
   apply lucas_from_factors 6366301132213413111695251131312128833621242157203457 7 (List.replicate 162 2 ++ List.replicate 2 3 ++ List.replicate 2 11)
   · decide +kernel
@@ -2053,7 +2030,6 @@ theorem crt_bound_4 (m : ℤ) (h1 : (5261405894391250505533265397778618870761357
     (h2 : (6366301132213413111695251131312128833621242157203457:ℤ) ∣ m-79789104094565525530607616) : (2:ℤ)^200 ≤ |m| := by
   exact @d5cert_crt_bound_4.down d5checked_crt_bound_4 m h1 h2
 
-set_option maxHeartbeats 4000000 in
 def d5serial_prime_5_0 : PLift (Nat.Prime 3043525229221302695569831000058075494016068257075869315249587250790401) := ⟨by
   apply lucas_from_factors 3043525229221302695569831000058075494016068257075869315249587250790401 3 (List.replicate 218 2 ++ List.replicate 2 5 ++ List.replicate 2 17)
   · decide +kernel
@@ -2077,7 +2053,6 @@ theorem d5checked_prime_5_0 : d5cert_prime_5_0 := ⟨d5serial_prime_5_0.down⟩
 theorem prime_5_0 : Nat.Prime 3043525229221302695569831000058075494016068257075869315249587250790401 := by
   exact @d5cert_prime_5_0.down d5checked_prime_5_0
 
-set_option maxHeartbeats 4000000 in
 def d5serial_prime_5_1 : PLift (Nat.Prime 3225188932349563842623739597812406989766162296641816532163273687040001) := ⟨by
   apply lucas_from_factors 3225188932349563842623739597812406989766162296641816532163273687040001 3 (List.replicate 216 2 ++ List.replicate 4 5 ++ List.replicate 2 7)
   · decide +kernel
@@ -2324,8 +2299,6 @@ theorem d5checked_initial_four : d5cert_initial_four := ⟨d5serial_initial_four
 lemma initial_four : coords 4=(-10,-40) := by
   exact @d5cert_initial_four.down d5checked_initial_four
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4000000 in
 def prefix_certificate : PLift (scan 4 1024 (-10,-40)= true) := ⟨by decide +kernel⟩
 
 def d5serial_initial_interval : PLift (∀ (n : ℕ) (_hn : 5 ≤ n) (_hN : n ≤ 1028),
@@ -2493,1032 +2466,774 @@ def endpoint127 : State := unpack 0x15d778953c70492812f0718ab1c3ceef624bae77efde
 def endpoint128 : State := unpack 0x15d778953d4a1aee1bf51ad64175e0b605859a0844596a2068ad2886ee 0x3ffffffffece11c801b8bb7be1c83c1fbc80afa466c2539acedc9e005d62869fe94f3029de6fdc36b2152b2aca81252ea8c1f0f76088c37924ad4694eb6b08d18ce91523c13bfe5ec2cfd55f738072b19a 0x8000
 def endpoint129 : State := unpack 0x4000000000000000000000000000000000000000000000000000000001 0x250413fdf46bae89253f598862ebbcef601de12fe0647008a0824bbdbe7f6a1010248c55296e188c231685d777c0e01c9e157b2bd13ec24a6de00cfd021fe1bfcb5e3f0f96c4445e20f158d74ce898a9bb 0x8043
 
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 0 in
 def piece0 : CheckedPiece where
   fuel := 256
   source := endpoint0
   dest := endpoint1
   verified := by decide +kernel
 
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 0 in
 def piece1 : CheckedPiece where
   fuel := 256
   source := endpoint1
   dest := endpoint2
   verified := by decide +kernel
 
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 0 in
 def piece2 : CheckedPiece where
   fuel := 256
   source := endpoint2
   dest := endpoint3
   verified := by decide +kernel
 
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 0 in
 def piece3 : CheckedPiece where
   fuel := 256
   source := endpoint3
   dest := endpoint4
   verified := by decide +kernel
 
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 0 in
 def piece4 : CheckedPiece where
   fuel := 256
   source := endpoint4
   dest := endpoint5
   verified := by decide +kernel
 
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 0 in
 def piece5 : CheckedPiece where
   fuel := 256
   source := endpoint5
   dest := endpoint6
   verified := by decide +kernel
 
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 0 in
 def piece6 : CheckedPiece where
   fuel := 256
   source := endpoint6
   dest := endpoint7
   verified := by decide +kernel
 
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 0 in
 def piece7 : CheckedPiece where
   fuel := 256
   source := endpoint7
   dest := endpoint8
   verified := by decide +kernel
 
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 0 in
 def piece8 : CheckedPiece where
   fuel := 256
   source := endpoint8
   dest := endpoint9
   verified := by decide +kernel
 
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 0 in
 def piece9 : CheckedPiece where
   fuel := 256
   source := endpoint9
   dest := endpoint10
   verified := by decide +kernel
 
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 0 in
 def piece10 : CheckedPiece where
   fuel := 256
   source := endpoint10
   dest := endpoint11
   verified := by decide +kernel
 
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 0 in
 def piece11 : CheckedPiece where
   fuel := 256
   source := endpoint11
   dest := endpoint12
   verified := by decide +kernel
 
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 0 in
 def piece12 : CheckedPiece where
   fuel := 256
   source := endpoint12
   dest := endpoint13
   verified := by decide +kernel
 
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 0 in
 def piece13 : CheckedPiece where
   fuel := 256
   source := endpoint13
   dest := endpoint14
   verified := by decide +kernel
 
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 0 in
 def piece14 : CheckedPiece where
   fuel := 256
   source := endpoint14
   dest := endpoint15
   verified := by decide +kernel
 
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 0 in
 def piece15 : CheckedPiece where
   fuel := 256
   source := endpoint15
   dest := endpoint16
   verified := by decide +kernel
 
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 0 in
 def piece16 : CheckedPiece where
   fuel := 256
   source := endpoint16
   dest := endpoint17
   verified := by decide +kernel
 
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 0 in
 def piece17 : CheckedPiece where
   fuel := 256
   source := endpoint17
   dest := endpoint18
   verified := by decide +kernel
 
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 0 in
 def piece18 : CheckedPiece where
   fuel := 256
   source := endpoint18
   dest := endpoint19
   verified := by decide +kernel
 
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 0 in
 def piece19 : CheckedPiece where
   fuel := 256
   source := endpoint19
   dest := endpoint20
   verified := by decide +kernel
 
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 0 in
 def piece20 : CheckedPiece where
   fuel := 256
   source := endpoint20
   dest := endpoint21
   verified := by decide +kernel
 
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 0 in
 def piece21 : CheckedPiece where
   fuel := 256
   source := endpoint21
   dest := endpoint22
   verified := by decide +kernel
 
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 0 in
 def piece22 : CheckedPiece where
   fuel := 256
   source := endpoint22
   dest := endpoint23
   verified := by decide +kernel
 
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 0 in
 def piece23 : CheckedPiece where
   fuel := 256
   source := endpoint23
   dest := endpoint24
   verified := by decide +kernel
 
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 0 in
 def piece24 : CheckedPiece where
   fuel := 256
   source := endpoint24
   dest := endpoint25
   verified := by decide +kernel
 
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 0 in
 def piece25 : CheckedPiece where
   fuel := 256
   source := endpoint25
   dest := endpoint26
   verified := by decide +kernel
 
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 0 in
 def piece26 : CheckedPiece where
   fuel := 256
   source := endpoint26
   dest := endpoint27
   verified := by decide +kernel
 
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 0 in
 def piece27 : CheckedPiece where
   fuel := 256
   source := endpoint27
   dest := endpoint28
   verified := by decide +kernel
 
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 0 in
 def piece28 : CheckedPiece where
   fuel := 256
   source := endpoint28
   dest := endpoint29
   verified := by decide +kernel
 
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 0 in
 def piece29 : CheckedPiece where
   fuel := 256
   source := endpoint29
   dest := endpoint30
   verified := by decide +kernel
 
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 0 in
 def piece30 : CheckedPiece where
   fuel := 256
   source := endpoint30
   dest := endpoint31
   verified := by decide +kernel
 
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 0 in
 def piece31 : CheckedPiece where
   fuel := 256
   source := endpoint31
   dest := endpoint32
   verified := by decide +kernel
 
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 0 in
 def piece32 : CheckedPiece where
   fuel := 256
   source := endpoint32
   dest := endpoint33
   verified := by decide +kernel
 
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 0 in
 def piece33 : CheckedPiece where
   fuel := 256
   source := endpoint33
   dest := endpoint34
   verified := by decide +kernel
 
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 0 in
 def piece34 : CheckedPiece where
   fuel := 256
   source := endpoint34
   dest := endpoint35
   verified := by decide +kernel
 
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 0 in
 def piece35 : CheckedPiece where
   fuel := 256
   source := endpoint35
   dest := endpoint36
   verified := by decide +kernel
 
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 0 in
 def piece36 : CheckedPiece where
   fuel := 256
   source := endpoint36
   dest := endpoint37
   verified := by decide +kernel
 
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 0 in
 def piece37 : CheckedPiece where
   fuel := 256
   source := endpoint37
   dest := endpoint38
   verified := by decide +kernel
 
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 0 in
 def piece38 : CheckedPiece where
   fuel := 256
   source := endpoint38
   dest := endpoint39
   verified := by decide +kernel
 
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 0 in
 def piece39 : CheckedPiece where
   fuel := 256
   source := endpoint39
   dest := endpoint40
   verified := by decide +kernel
 
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 0 in
 def piece40 : CheckedPiece where
   fuel := 256
   source := endpoint40
   dest := endpoint41
   verified := by decide +kernel
 
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 0 in
 def piece41 : CheckedPiece where
   fuel := 256
   source := endpoint41
   dest := endpoint42
   verified := by decide +kernel
 
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 0 in
 def piece42 : CheckedPiece where
   fuel := 256
   source := endpoint42
   dest := endpoint43
   verified := by decide +kernel
 
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 0 in
 def piece43 : CheckedPiece where
   fuel := 256
   source := endpoint43
   dest := endpoint44
   verified := by decide +kernel
 
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 0 in
 def piece44 : CheckedPiece where
   fuel := 256
   source := endpoint44
   dest := endpoint45
   verified := by decide +kernel
 
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 0 in
 def piece45 : CheckedPiece where
   fuel := 256
   source := endpoint45
   dest := endpoint46
   verified := by decide +kernel
 
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 0 in
 def piece46 : CheckedPiece where
   fuel := 256
   source := endpoint46
   dest := endpoint47
   verified := by decide +kernel
 
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 0 in
 def piece47 : CheckedPiece where
   fuel := 256
   source := endpoint47
   dest := endpoint48
   verified := by decide +kernel
 
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 0 in
 def piece48 : CheckedPiece where
   fuel := 256
   source := endpoint48
   dest := endpoint49
   verified := by decide +kernel
 
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 0 in
 def piece49 : CheckedPiece where
   fuel := 256
   source := endpoint49
   dest := endpoint50
   verified := by decide +kernel
 
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 0 in
 def piece50 : CheckedPiece where
   fuel := 256
   source := endpoint50
   dest := endpoint51
   verified := by decide +kernel
 
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 0 in
 def piece51 : CheckedPiece where
   fuel := 256
   source := endpoint51
   dest := endpoint52
   verified := by decide +kernel
 
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 0 in
 def piece52 : CheckedPiece where
   fuel := 256
   source := endpoint52
   dest := endpoint53
   verified := by decide +kernel
 
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 0 in
 def piece53 : CheckedPiece where
   fuel := 256
   source := endpoint53
   dest := endpoint54
   verified := by decide +kernel
 
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 0 in
 def piece54 : CheckedPiece where
   fuel := 256
   source := endpoint54
   dest := endpoint55
   verified := by decide +kernel
 
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 0 in
 def piece55 : CheckedPiece where
   fuel := 256
   source := endpoint55
   dest := endpoint56
   verified := by decide +kernel
 
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 0 in
 def piece56 : CheckedPiece where
   fuel := 256
   source := endpoint56
   dest := endpoint57
   verified := by decide +kernel
 
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 0 in
 def piece57 : CheckedPiece where
   fuel := 256
   source := endpoint57
   dest := endpoint58
   verified := by decide +kernel
 
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 0 in
 def piece58 : CheckedPiece where
   fuel := 256
   source := endpoint58
   dest := endpoint59
   verified := by decide +kernel
 
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 0 in
 def piece59 : CheckedPiece where
   fuel := 256
   source := endpoint59
   dest := endpoint60
   verified := by decide +kernel
 
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 0 in
 def piece60 : CheckedPiece where
   fuel := 256
   source := endpoint60
   dest := endpoint61
   verified := by decide +kernel
 
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 0 in
 def piece61 : CheckedPiece where
   fuel := 256
   source := endpoint61
   dest := endpoint62
   verified := by decide +kernel
 
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 0 in
 def piece62 : CheckedPiece where
   fuel := 256
   source := endpoint62
   dest := endpoint63
   verified := by decide +kernel
 
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 0 in
 def piece63 : CheckedPiece where
   fuel := 256
   source := endpoint63
   dest := endpoint64
   verified := by decide +kernel
 
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 0 in
 def piece64 : CheckedPiece where
   fuel := 256
   source := endpoint64
   dest := endpoint65
   verified := by decide +kernel
 
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 0 in
 def piece65 : CheckedPiece where
   fuel := 256
   source := endpoint65
   dest := endpoint66
   verified := by decide +kernel
 
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 0 in
 def piece66 : CheckedPiece where
   fuel := 256
   source := endpoint66
   dest := endpoint67
   verified := by decide +kernel
 
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 0 in
 def piece67 : CheckedPiece where
   fuel := 256
   source := endpoint67
   dest := endpoint68
   verified := by decide +kernel
 
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 0 in
 def piece68 : CheckedPiece where
   fuel := 256
   source := endpoint68
   dest := endpoint69
   verified := by decide +kernel
 
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 0 in
 def piece69 : CheckedPiece where
   fuel := 256
   source := endpoint69
   dest := endpoint70
   verified := by decide +kernel
 
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 0 in
 def piece70 : CheckedPiece where
   fuel := 256
   source := endpoint70
   dest := endpoint71
   verified := by decide +kernel
 
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 0 in
 def piece71 : CheckedPiece where
   fuel := 256
   source := endpoint71
   dest := endpoint72
   verified := by decide +kernel
 
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 0 in
 def piece72 : CheckedPiece where
   fuel := 256
   source := endpoint72
   dest := endpoint73
   verified := by decide +kernel
 
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 0 in
 def piece73 : CheckedPiece where
   fuel := 256
   source := endpoint73
   dest := endpoint74
   verified := by decide +kernel
 
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 0 in
 def piece74 : CheckedPiece where
   fuel := 256
   source := endpoint74
   dest := endpoint75
   verified := by decide +kernel
 
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 0 in
 def piece75 : CheckedPiece where
   fuel := 256
   source := endpoint75
   dest := endpoint76
   verified := by decide +kernel
 
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 0 in
 def piece76 : CheckedPiece where
   fuel := 256
   source := endpoint76
   dest := endpoint77
   verified := by decide +kernel
 
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 0 in
 def piece77 : CheckedPiece where
   fuel := 256
   source := endpoint77
   dest := endpoint78
   verified := by decide +kernel
 
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 0 in
 def piece78 : CheckedPiece where
   fuel := 256
   source := endpoint78
   dest := endpoint79
   verified := by decide +kernel
 
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 0 in
 def piece79 : CheckedPiece where
   fuel := 256
   source := endpoint79
   dest := endpoint80
   verified := by decide +kernel
 
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 0 in
 def piece80 : CheckedPiece where
   fuel := 256
   source := endpoint80
   dest := endpoint81
   verified := by decide +kernel
 
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 0 in
 def piece81 : CheckedPiece where
   fuel := 256
   source := endpoint81
   dest := endpoint82
   verified := by decide +kernel
 
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 0 in
 def piece82 : CheckedPiece where
   fuel := 256
   source := endpoint82
   dest := endpoint83
   verified := by decide +kernel
 
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 0 in
 def piece83 : CheckedPiece where
   fuel := 256
   source := endpoint83
   dest := endpoint84
   verified := by decide +kernel
 
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 0 in
 def piece84 : CheckedPiece where
   fuel := 256
   source := endpoint84
   dest := endpoint85
   verified := by decide +kernel
 
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 0 in
 def piece85 : CheckedPiece where
   fuel := 256
   source := endpoint85
   dest := endpoint86
   verified := by decide +kernel
 
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 0 in
 def piece86 : CheckedPiece where
   fuel := 256
   source := endpoint86
   dest := endpoint87
   verified := by decide +kernel
 
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 0 in
 def piece87 : CheckedPiece where
   fuel := 256
   source := endpoint87
   dest := endpoint88
   verified := by decide +kernel
 
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 0 in
 def piece88 : CheckedPiece where
   fuel := 256
   source := endpoint88
   dest := endpoint89
   verified := by decide +kernel
 
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 0 in
 def piece89 : CheckedPiece where
   fuel := 256
   source := endpoint89
   dest := endpoint90
   verified := by decide +kernel
 
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 0 in
 def piece90 : CheckedPiece where
   fuel := 256
   source := endpoint90
   dest := endpoint91
   verified := by decide +kernel
 
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 0 in
 def piece91 : CheckedPiece where
   fuel := 256
   source := endpoint91
   dest := endpoint92
   verified := by decide +kernel
 
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 0 in
 def piece92 : CheckedPiece where
   fuel := 256
   source := endpoint92
   dest := endpoint93
   verified := by decide +kernel
 
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 0 in
 def piece93 : CheckedPiece where
   fuel := 256
   source := endpoint93
   dest := endpoint94
   verified := by decide +kernel
 
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 0 in
 def piece94 : CheckedPiece where
   fuel := 256
   source := endpoint94
   dest := endpoint95
   verified := by decide +kernel
 
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 0 in
 def piece95 : CheckedPiece where
   fuel := 256
   source := endpoint95
   dest := endpoint96
   verified := by decide +kernel
 
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 0 in
 def piece96 : CheckedPiece where
   fuel := 256
   source := endpoint96
   dest := endpoint97
   verified := by decide +kernel
 
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 0 in
 def piece97 : CheckedPiece where
   fuel := 256
   source := endpoint97
   dest := endpoint98
   verified := by decide +kernel
 
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 0 in
 def piece98 : CheckedPiece where
   fuel := 256
   source := endpoint98
   dest := endpoint99
   verified := by decide +kernel
 
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 0 in
 def piece99 : CheckedPiece where
   fuel := 256
   source := endpoint99
   dest := endpoint100
   verified := by decide +kernel
 
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 0 in
 def piece100 : CheckedPiece where
   fuel := 256
   source := endpoint100
   dest := endpoint101
   verified := by decide +kernel
 
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 0 in
 def piece101 : CheckedPiece where
   fuel := 256
   source := endpoint101
   dest := endpoint102
   verified := by decide +kernel
 
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 0 in
 def piece102 : CheckedPiece where
   fuel := 256
   source := endpoint102
   dest := endpoint103
   verified := by decide +kernel
 
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 0 in
 def piece103 : CheckedPiece where
   fuel := 256
   source := endpoint103
   dest := endpoint104
   verified := by decide +kernel
 
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 0 in
 def piece104 : CheckedPiece where
   fuel := 256
   source := endpoint104
   dest := endpoint105
   verified := by decide +kernel
 
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 0 in
 def piece105 : CheckedPiece where
   fuel := 256
   source := endpoint105
   dest := endpoint106
   verified := by decide +kernel
 
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 0 in
 def piece106 : CheckedPiece where
   fuel := 256
   source := endpoint106
   dest := endpoint107
   verified := by decide +kernel
 
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 0 in
 def piece107 : CheckedPiece where
   fuel := 256
   source := endpoint107
   dest := endpoint108
   verified := by decide +kernel
 
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 0 in
 def piece108 : CheckedPiece where
   fuel := 256
   source := endpoint108
   dest := endpoint109
   verified := by decide +kernel
 
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 0 in
 def piece109 : CheckedPiece where
   fuel := 256
   source := endpoint109
   dest := endpoint110
   verified := by decide +kernel
 
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 0 in
 def piece110 : CheckedPiece where
   fuel := 256
   source := endpoint110
   dest := endpoint111
   verified := by decide +kernel
 
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 0 in
 def piece111 : CheckedPiece where
   fuel := 256
   source := endpoint111
   dest := endpoint112
   verified := by decide +kernel
 
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 0 in
 def piece112 : CheckedPiece where
   fuel := 256
   source := endpoint112
   dest := endpoint113
   verified := by decide +kernel
 
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 0 in
 def piece113 : CheckedPiece where
   fuel := 256
   source := endpoint113
   dest := endpoint114
   verified := by decide +kernel
 
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 0 in
 def piece114 : CheckedPiece where
   fuel := 256
   source := endpoint114
   dest := endpoint115
   verified := by decide +kernel
 
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 0 in
 def piece115 : CheckedPiece where
   fuel := 256
   source := endpoint115
   dest := endpoint116
   verified := by decide +kernel
 
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 0 in
 def piece116 : CheckedPiece where
   fuel := 256
   source := endpoint116
   dest := endpoint117
   verified := by decide +kernel
 
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 0 in
 def piece117 : CheckedPiece where
   fuel := 256
   source := endpoint117
   dest := endpoint118
   verified := by decide +kernel
 
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 0 in
 def piece118 : CheckedPiece where
   fuel := 256
   source := endpoint118
   dest := endpoint119
   verified := by decide +kernel
 
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 0 in
 def piece119 : CheckedPiece where
   fuel := 256
   source := endpoint119
   dest := endpoint120
   verified := by decide +kernel
 
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 0 in
 def piece120 : CheckedPiece where
   fuel := 256
   source := endpoint120
   dest := endpoint121
   verified := by decide +kernel
 
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 0 in
 def piece121 : CheckedPiece where
   fuel := 256
   source := endpoint121
   dest := endpoint122
   verified := by decide +kernel
 
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 0 in
 def piece122 : CheckedPiece where
   fuel := 256
   source := endpoint122
   dest := endpoint123
   verified := by decide +kernel
 
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 0 in
 def piece123 : CheckedPiece where
   fuel := 256
   source := endpoint123
   dest := endpoint124
   verified := by decide +kernel
 
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 0 in
 def piece124 : CheckedPiece where
   fuel := 256
   source := endpoint124
   dest := endpoint125
   verified := by decide +kernel
 
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 0 in
 def piece125 : CheckedPiece where
   fuel := 256
   source := endpoint125
   dest := endpoint126
   verified := by decide +kernel
 
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 0 in
 def piece126 : CheckedPiece where
   fuel := 256
   source := endpoint126
   dest := endpoint127
   verified := by decide +kernel
 
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 0 in
 def piece127 : CheckedPiece where
   fuel := 256
   source := endpoint127
   dest := endpoint128
   verified := by decide +kernel
 
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 0 in
 def piece128 : CheckedPiece where
   fuel := 67
   source := endpoint128
@@ -3527,13 +3242,9 @@ def piece128 : CheckedPiece where
 
 def allPieces : List CheckedPiece := [piece0, piece1, piece2, piece3, piece4, piece5, piece6, piece7, piece8, piece9, piece10, piece11, piece12, piece13, piece14, piece15, piece16, piece17, piece18, piece19, piece20, piece21, piece22, piece23, piece24, piece25, piece26, piece27, piece28, piece29, piece30, piece31, piece32, piece33, piece34, piece35, piece36, piece37, piece38, piece39, piece40, piece41, piece42, piece43, piece44, piece45, piece46, piece47, piece48, piece49, piece50, piece51, piece52, piece53, piece54, piece55, piece56, piece57, piece58, piece59, piece60, piece61, piece62, piece63, piece64, piece65, piece66, piece67, piece68, piece69, piece70, piece71, piece72, piece73, piece74, piece75, piece76, piece77, piece78, piece79, piece80, piece81, piece82, piece83, piece84, piece85, piece86, piece87, piece88, piece89, piece90, piece91, piece92, piece93, piece94, piece95, piece96, piece97, piece98, piece99, piece100, piece101, piece102, piece103, piece104, piece105, piece106, piece107, piece108, piece109, piece110, piece111, piece112, piece113, piece114, piece115, piece116, piece117, piece118, piece119, piece120, piece121, piece122, piece123, piece124, piece125, piece126, piece127, piece128]
 
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 0 in
 def compatibility : PLift (chainCompatible endpoint0 allPieces = true) := ⟨by
   decide +kernel⟩
 
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 0 in
 def final_index : PLift ((lastState endpoint0 allPieces).1 = 2^230 + 1) := ⟨by
   decide +kernel⟩
 
@@ -3547,8 +3258,6 @@ open D5Newton D5Newton230Data D5Newton230Witness Arxiv.«2607.05739»
 
 lemma arithmetic_quota : QuotaProperty := quota_from_signed @ArctanCert.signed_residue
 
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 0 in
 theorem finite_u230 (n : ℕ) (hn : 5 ≤ n) (hcap : n ≤ 2^230) : ¬IsIntegerValue n := by
   by_cases hp : n < 1024
   · exact D5ArctanExact.initial_interval n hn (by omega)
@@ -3564,8 +3273,6 @@ theorem finite_u230 (n : ℕ) (hn : 5 ≤ n) (hcap : n ≤ 2^230) : ¬IsIntegerV
 end D5Newton230
 
 
-set_option maxRecDepth 300000 in
-set_option maxHeartbeats 0 in
 theorem OMA.solution : OMA.R_Arxiv_2607_05739_tan_arctan_sum_not_integer_R1.H1 := by
   intro n hn hN
   exact D5Newton230.finite_u230 n hn (hN.trans (by decide +kernel))

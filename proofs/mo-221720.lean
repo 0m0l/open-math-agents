@@ -43,9 +43,6 @@ lemma comp {P : (α → VSet lam) → Prop} (f : α → β) (h : FO P) :
 lemma top : FO (fun _ : α → VSet lam => True) :=
   ⟨⊤, fun _ => by simp⟩
 
-lemma bot : FO (fun _ : α → VSet lam => False) :=
-  ⟨⊥, fun _ => by simp⟩
-
 lemma eq (i k : α) : FO (fun x : α → VSet lam => x i = x k) :=
   ⟨(Term.var i).equal (Term.var k), fun x => by simp [Formula.realize_equal]⟩
 
@@ -159,15 +156,11 @@ end FO
 
 /-! ### Section 1B: Basic Set-Theoretic Predicates in `VSet lam` -/
 
-lemma vset_mem_rank {lam : Ordinal.{0}} {x : VSet lam} {z : ZFSet.{0}} (hz : z ∈ x.val) :
+lemma zb {lam : Ordinal.{0}} {x : VSet lam} {z : ZFSet.{0}} (hz : z ∈ x.val) :
     z.rank < lam :=
   (ZFSet.rank_lt_of_mem hz).trans x.2
 
-lemma vset_subset_rank {lam : Ordinal.{0}} {x : VSet lam} {z : ZFSet.{0}} (hz : z ⊆ x.val) :
-    z.rank < lam :=
-  (ZFSet.rank_mono hz).trans_lt x.2
-
-lemma rank_kuratowski_pair (x y : ZFSet.{0}) :
+lemma zp (x y : ZFSet.{0}) :
     (ZFSet.pair x y).rank = max (Order.succ x.rank) (Order.succ y.rank) + 1 := by
   simp only [ZFSet.pair, ZFSet.rank_pair, ZFSet.rank_singleton]
   rw [Order.succ_eq_add_one, Order.succ_eq_add_one, Order.succ_eq_add_one]
@@ -177,10 +170,10 @@ lemma rank_kuratowski_pair (x y : ZFSet.{0}) :
     · rfl
   · exact le_max_right _ _
 
-lemma rank_kuratowski_pair_lt {lam : Ordinal.{0}} (hlam : Order.IsSuccLimit lam)
+lemma zk {lam : Ordinal.{0}} (hlam : Order.IsSuccLimit lam)
     {x y : ZFSet.{0}} (hx : x.rank < lam) (hy : y.rank < lam) :
     (ZFSet.pair x y).rank < lam := by
-  rw [rank_kuratowski_pair]
+  rw [zp]
   exact hlam.add_one_lt (max_lt (hlam.succ_lt hx) (hlam.succ_lt hy))
 
 lemma FO_subset {lam : Ordinal.{0}} {α : Type*} (i k : α) :
@@ -189,7 +182,7 @@ lemma FO_subset {lam : Ordinal.{0}} {α : Type*} (i k : α) :
   simp only [Option.elim'_none, Option.elim'_some]
   constructor
   · intro h z hz
-    exact h ⟨z, vset_mem_rank hz⟩ hz
+    exact h ⟨z, zb hz⟩ hz
   · intro h z hz
     exact h hz
 
@@ -202,12 +195,12 @@ lemma FO_empty {lam : Ordinal.{0}} {α : Type*} (i : α) :
     ext z
     simp only [ZFSet.notMem_empty, iff_false]
     intro hz
-    exact h ⟨z, vset_mem_rank hz⟩ hz
+    exact h ⟨z, zb hz⟩ hz
   · intro h z hz
     rw [h] at hz
     exact ZFSet.notMem_empty _ hz
 
-lemma FO_singleton {lam : Ordinal.{0}} {α : Type*} (i k : α) :
+lemma z4 {lam : Ordinal.{0}} {α : Type*} (i k : α) :
     FO (fun x : α → VSet lam => (x i).val = {(x k).val}) := by
   refine (FO.forall_ (FO.iff (FO.mem none (some i)) (FO.eq none (some k)))).congr fun x => ?_
   simp only [Option.elim'_none, Option.elim'_some]
@@ -217,7 +210,7 @@ lemma FO_singleton {lam : Ordinal.{0}} {α : Type*} (i k : α) :
     rw [ZFSet.mem_singleton]
     constructor
     · intro hz
-      exact congrArg Subtype.val ((h ⟨z, vset_mem_rank hz⟩).1 hz)
+      exact congrArg Subtype.val ((h ⟨z, zb hz⟩).1 hz)
     · rintro rfl
       exact (h (x k)).2 rfl
   · intro h z
@@ -234,7 +227,7 @@ lemma FO_upair {lam : Ordinal.{0}} {α : Type*} (i k l : α) :
     rw [ZFSet.mem_pair]
     constructor
     · intro hz
-      rcases (h ⟨z, vset_mem_rank hz⟩).1 hz with h1 | h1
+      rcases (h ⟨z, zb hz⟩).1 hz with h1 | h1
       · exact Or.inl (congrArg Subtype.val h1)
       · exact Or.inr (congrArg Subtype.val h1)
     · rintro (rfl | rfl)
@@ -254,19 +247,19 @@ lemma FO_insert {lam : Ordinal.{0}} {α : Type*} (i k l : α) :
     rw [ZFSet.mem_insert_iff]
     constructor
     · intro hz
-      rcases (h ⟨z, vset_mem_rank hz⟩).1 hz with h1 | h1
+      rcases (h ⟨z, zb hz⟩).1 hz with h1 | h1
       · exact Or.inl (congrArg Subtype.val h1)
       · exact Or.inr h1
     · rintro (rfl | hz)
       · exact (h (x k)).2 (Or.inl rfl)
-      · exact (h ⟨z, vset_mem_rank hz⟩).2 (Or.inr hz)
+      · exact (h ⟨z, zb hz⟩).2 (Or.inr hz)
   · intro h z
     rw [h, ZFSet.mem_insert_iff, Subtype.ext_iff]
 
 lemma FO_pair {lam : Ordinal.{0}} {α : Type*} (i k l : α) :
     FO (fun x : α → VSet lam => (x i).val = ZFSet.pair (x k).val (x l).val) := by
   have h0 := FO.exists_ (FO.exists_
-    ((FO_singleton (lam := lam) (α := Option (Option α)) (some none) (some (some k))).and
+    ((z4 (lam := lam) (α := Option (Option α)) (some none) (some (some k))).and
       ((FO_upair none (some (some k)) (some (some l))).and
         (FO_upair (some (some i)) (some none) none))))
   refine h0.congr fun x => ?_
@@ -277,7 +270,7 @@ lemma FO_pair {lam : Ordinal.{0}} {α : Type*} (i k l : α) :
   · intro hi
     have h1 : {(x k).val} ∈ (x i).val := by rw [hi, ZFSet.pair]; simp
     have h2 : {(x k).val, (x l).val} ∈ (x i).val := by rw [hi, ZFSet.pair]; simp
-    exact ⟨⟨{(x k).val}, vset_mem_rank h1⟩, ⟨{(x k).val, (x l).val}, vset_mem_rank h2⟩,
+    exact ⟨⟨{(x k).val}, zb h1⟩, ⟨{(x k).val, (x l).val}, zb h2⟩,
       rfl, rfl, hi⟩
 
 lemma FO_pairMem {lam : Ordinal.{0}} {α : Type*} (k l g : α) :
@@ -288,28 +281,28 @@ lemma FO_pairMem {lam : Ordinal.{0}} {α : Type*} (k l g : α) :
   simp only [Option.elim'_none, Option.elim'_some]
   constructor
   · rintro ⟨p, hpe, hp⟩; rwa [← hpe]
-  · intro hp; exact ⟨⟨ZFSet.pair (x k).val (x l).val, vset_mem_rank hp⟩, rfl, hp⟩
+  · intro hp; exact ⟨⟨ZFSet.pair (x k).val (x l).val, zb hp⟩, rfl, hp⟩
 
-lemma FO_isTransitive {lam : Ordinal.{0}} {α : Type*} (i : α) :
+lemma zM {lam : Ordinal.{0}} {α : Type*} (i : α) :
     FO (fun x : α → VSet lam => (x i).val.IsTransitive) := by
   refine (FO.forall_ (FO.imp (FO.mem none (some i)) (FO_subset none (some i)))).congr fun x => ?_
   simp only [Option.elim'_none, Option.elim'_some]
   constructor
   · intro h y hy
-    exact h ⟨y, vset_mem_rank hy⟩ hy
+    exact h ⟨y, zb hy⟩ hy
   · intro h y hy
     exact h y.val hy
 
-lemma FO_isOrdinal {lam : Ordinal.{0}} {α : Type*} (i : α) :
+lemma zB {lam : Ordinal.{0}} {α : Type*} (i : α) :
     FO (fun x : α → VSet lam => (x i).val.IsOrdinal) := by
-  have h0 := (FO_isTransitive (lam := lam) i).and
-    (FO.forall_ (FO.imp (FO.mem none (some i)) (FO_isTransitive none)))
+  have h0 := (zM (lam := lam) i).and
+    (FO.forall_ (FO.imp (FO.mem none (some i)) (zM none)))
   refine h0.congr fun x => ?_
   simp only [Option.elim'_none, Option.elim'_some]
   rw [ZFSet.isOrdinal_iff_forall_mem_isTransitive]
   constructor
   · rintro ⟨ht, hm⟩
-    exact ⟨ht, fun y hy => hm ⟨y, vset_mem_rank hy⟩ hy⟩
+    exact ⟨ht, fun y hy => hm ⟨y, zb hy⟩ hy⟩
   · rintro ⟨ht, hm⟩
     exact ⟨ht, fun y hy => hm y.val hy⟩
 
@@ -332,11 +325,11 @@ lemma FO_isSurj {lam : Ordinal.{0}} {α : Type*} (g a b : α) :
     (FO.exists_ ((FO.mem none (some (some a))).and (FO_pairMem none (some none) (some (some g))))))
   exact h0.congr fun x => by simp only [Option.elim'_none, Option.elim'_some]
 
-lemma FO_isLimitOrd {lam : Ordinal.{0}} {α : Type*} (i : α) :
+lemma zO {lam : Ordinal.{0}} {α : Type*} (i : α) :
     FO (fun x : α → VSet lam =>
       (x i).val.IsOrdinal ∧ (x i).val ≠ ∅ ∧
       ∀ y : VSet lam, y.val ∈ (x i).val → ∃ z : VSet lam, z.val ∈ (x i).val ∧ y.val ∈ z.val) := by
-  have h0 := (FO_isOrdinal (lam := lam) i).and ((FO.not (FO_empty i)).and
+  have h0 := (zB (lam := lam) i).and ((FO.not (FO_empty i)).and
     (FO.forall_ (FO.imp (FO.mem none (some i))
       (FO.exists_ ((FO.mem none (some (some i))).and (FO.mem (some none) none))))))
   exact h0.congr fun x => by simp only [Option.elim'_none, Option.elim'_some]
@@ -348,7 +341,7 @@ lemma FO_isOmega {lam : Ordinal.{0}} {α : Type*} (i : α) :
       ∀ w : VSet lam, w.val ∈ (x i).val →
         w.val = ∅ ∨ ∃ u : VSet lam, u.val ∈ w.val ∧
           ∀ v : VSet lam, v.val ∈ w.val → v = u ∨ v.val ∈ u.val) := by
-  have h0 := (FO_isLimitOrd (lam := lam) i).and
+  have h0 := (zO (lam := lam) i).and
     (FO.forall_ (FO.imp (FO.mem none (some i))
       (FO.or (FO_empty none)
         (FO.exists_ ((FO.mem none (some none)).and
@@ -366,7 +359,7 @@ def IsVonNeumann {lam : Ordinal.{0}} (a v : VSet lam) : Prop :=
         ∃ c : VSet lam, c.val ∈ b.val ∧ ∃ u : VSet lam, ZFSet.pair c.val u.val ∈ F.val ∧ z.val ⊆ u.val) ∧
     ZFSet.pair a.val v.val ∈ F.val
 
-lemma FO_isVonNeumann {lam : Ordinal.{0}} {α : Type*} (a v : α) :
+lemma zX {lam : Ordinal.{0}} {α : Type*} (a v : α) :
     FO (fun x : α → VSet lam => IsVonNeumann (x a) (x v)) := by
   have htot := FO.forall_ (FO.imp
     (FO.or (FO.eq (lam := lam) (α := Option (Option α)) none (some (some a))) (FO.mem none (some (some a))))
@@ -379,11 +372,11 @@ lemma FO_isVonNeumann {lam : Ordinal.{0}} {α : Type*} (a v : α) :
           (FO.exists_ ((FO.mem none (some (some (some none)))).and
             (FO.exists_ ((FO_pairMem (some none) none (some (some (some (some (some none)))))).and
               (FO_subset (some (some none)) none))))))))))
-  have h0 := (FO_isOrdinal (lam := lam) a).and
+  have h0 := (zB (lam := lam) a).and
     (FO.exists_ (htot.and (hrec.and (FO_pairMem (some a) (some v) none))))
   exact h0.congr fun x => by simp only [IsVonNeumann, Option.elim'_none, Option.elim'_some]
 
-lemma isVonNeumann_iff {lam : Ordinal.{0}} (hlam : Order.IsSuccLimit lam)
+lemma zE {lam : Ordinal.{0}} (hlam : Order.IsSuccLimit lam)
     (α : Ordinal.{0}) (hα : α < lam) (v : VSet lam) :
     IsVonNeumann ⟨α.toZFSet, by simpa using hα⟩ v ↔ v.val = ZFSet.vonNeumann α := by
   constructor
@@ -405,7 +398,7 @@ lemma isVonNeumann_iff {lam : Ordinal.{0}} (hlam : Order.IsSuccLimit lam)
       rw [ZFSet.mem_vonNeumann']
       constructor
       · intro hz
-        have hrec' := (hrec ⟨β.toZFSet, by simpa using hβlam⟩ w hba hpw ⟨z, vset_mem_rank hz⟩).1 hz
+        have hrec' := (hrec ⟨β.toZFSet, by simpa using hβlam⟩ w hba hpw ⟨z, zb hz⟩).1 hz
         rcases hrec' with ⟨c, hc, u, hpu, hzu⟩
         rcases Ordinal.mem_toZFSet_iff.1 hc with ⟨γ, hγβ, hγeq⟩
         have hγa : γ ≤ α := hγβ.le.trans hβα
@@ -432,7 +425,7 @@ lemma isVonNeumann_iff {lam : Ordinal.{0}} (hlam : Order.IsSuccLimit lam)
         rw [ZFSet.rank_range]
         apply Ordinal.iSup_le
         intro ⟨β, hβα⟩
-        rw [rank_kuratowski_pair, Ordinal.rank_toZFSet, ZFSet.rank_vonNeumann, max_self,
+        rw [zp, Ordinal.rank_toZFSet, ZFSet.rank_vonNeumann, max_self,
           Order.succ_eq_add_one, Order.succ_eq_add_one]
         have hle' : β ≤ α := hβα
         gcongr
@@ -473,7 +466,7 @@ lemma isVonNeumann_iff {lam : Ordinal.{0}} (hlam : Order.IsSuccLimit lam)
 
 /-! ### Section 2: Finite Ranks Fixed, Limit Height, `jOrd`, Rank Preservation, `crit` & `critSeq` -/
 
-lemma finite_vonNeumann_nat (n : ℕ) : ((ZFSet.vonNeumann (n : Ordinal.{0})) : Set ZFSet.{0}).Finite := by
+lemma zK (n : ℕ) : ((ZFSet.vonNeumann (n : Ordinal.{0})) : Set ZFSet.{0}).Finite := by
   induction n with
   | zero => simp
   | succ n ih =>
@@ -486,7 +479,7 @@ lemma finite_vonNeumann_nat (n : ℕ) : ((ZFSet.vonNeumann (n : Ordinal.{0})) : 
       Finite.of_equiv _ (ZFSet.powersetEquiv _).symm
     exact Set.toFinite _
 
-lemma map_eq_of_finite_fixed {lam : Ordinal.{0}} (j : VSet lam ↪ₑ[setLang] VSet lam)
+lemma zG {lam : Ordinal.{0}} (j : VSet lam ↪ₑ[setLang] VSet lam)
     (x : VSet lam) (hfin : (x.val : Set ZFSet.{0}).Finite)
     (hfix : ∀ y : VSet lam, y.val ∈ x.val → j y = y) : j x = x := by
   have hmem_fin : ({y : VSet lam | y.val ∈ x.val}).Finite := by
@@ -514,7 +507,7 @@ lemma map_eq_of_finite_fixed {lam : Ordinal.{0}} (j : VSet lam ↪ₑ[setLang] V
   ext z
   constructor
   · intro hz
-    have ⟨i, hi⟩ := (hmapped ⟨z, vset_mem_rank hz⟩).1 hz
+    have ⟨i, hi⟩ := (hmapped ⟨z, zb hz⟩).1 hz
     have hsi : (e i).1.val ∈ x.val := hmem_fin.mem_toFinset.1 (e i).2
     have hjfix : j (e i).1 = (e i).1 := hfix (e i).1 hsi
     have hzval : z = (e i).1.val := by
@@ -523,16 +516,16 @@ lemma map_eq_of_finite_fixed {lam : Ordinal.{0}} (j : VSet lam ↪ₑ[setLang] V
     rw [hzval]
     exact hsi
   · intro hz
-    have hzs : (⟨z, vset_mem_rank hz⟩ : VSet lam) ∈ s := hmem_fin.mem_toFinset.2 hz
-    let i := e.symm ⟨⟨z, vset_mem_rank hz⟩, hzs⟩
-    have hi : (e i).1 = ⟨z, vset_mem_rank hz⟩ := by simp [i]
+    have hzs : (⟨z, zb hz⟩ : VSet lam) ∈ s := hmem_fin.mem_toFinset.2 hz
+    let i := e.symm ⟨⟨z, zb hz⟩, hzs⟩
+    have hi : (e i).1 = ⟨z, zb hz⟩ := by simp [i]
     have hjfix : j (e i).1 = (e i).1 := hfix (e i).1 (hmem_fin.mem_toFinset.1 (e i).2)
-    have := (hmapped ⟨z, vset_mem_rank hz⟩).2 ⟨i, by
+    have := (hmapped ⟨z, zb hz⟩).2 ⟨i, by
       simp only [xs, Function.comp_apply, Option.elim'_some]
       rw [hjfix, hi]⟩
     exact this
 
-lemma map_eq_of_rank_lt_nat {lam : Ordinal.{0}} (j : VSet lam ↪ₑ[setLang] VSet lam)
+lemma zJ {lam : Ordinal.{0}} (j : VSet lam ↪ₑ[setLang] VSet lam)
     (n : ℕ) : ∀ x : VSet lam, x.val.rank < (n : Ordinal.{0}) → j x = x := by
   induction n with
   | zero =>
@@ -543,8 +536,8 @@ lemma map_eq_of_rank_lt_nat {lam : Ordinal.{0}} (j : VSet lam ↪ₑ[setLang] VS
     have hle : x.val.rank ≤ (n : Ordinal.{0}) := by
       rw [Nat.cast_add, Nat.cast_one, ← Order.succ_eq_add_one, Order.lt_succ_iff] at hx
       exact hx
-    apply map_eq_of_finite_fixed j x
-    · refine (finite_vonNeumann_nat n).subset ?_
+    apply zG j x
+    · refine (zK n).subset ?_
       intro y hy
       change y ∈ ZFSet.vonNeumann (n : Ordinal.{0})
       rw [ZFSet.mem_vonNeumann]
@@ -552,22 +545,22 @@ lemma map_eq_of_rank_lt_nat {lam : Ordinal.{0}} (j : VSet lam ↪ₑ[setLang] VS
     · intro y hy
       exact ih y ((ZFSet.rank_lt_of_mem hy).trans_le hle)
 
-lemma map_eq_of_rank_lt_omega0 {lam : Ordinal.{0}} (j : VSet lam ↪ₑ[setLang] VSet lam)
+lemma zh {lam : Ordinal.{0}} (j : VSet lam ↪ₑ[setLang] VSet lam)
     (x : VSet lam) (hx : x.val.rank < Ordinal.omega0) : j x = x := by
   rw [Ordinal.lt_omega0] at hx
   rcases hx with ⟨n, hn⟩
-  apply map_eq_of_rank_lt_nat j (n + 1) x
+  apply zJ j (n + 1) x
   rw [hn, Nat.cast_add, Nat.cast_one]
   exact Order.lt_succ (n : Ordinal.{0})
 
-lemma omega0_lt_of_nontrivial {c : Cardinal.{0}}
+lemma zq {c : Cardinal.{0}}
     (j : VSet c.ord ↪ₑ[setLang] VSet c.ord) (hne : ∃ x, j x ≠ x) :
     Ordinal.omega0 < c.ord ∧ Order.IsSuccLimit c.ord := by
   rcases hne with ⟨x, hx⟩
   have hge : Ordinal.omega0 ≤ x.val.rank := by
     by_contra hlt
     push Not at hlt
-    exact hx (map_eq_of_rank_lt_omega0 j x hlt)
+    exact hx (zh j x hlt)
   have hlt : Ordinal.omega0 < c.ord := hge.trans_lt x.2
   have hcard : Cardinal.aleph0 ≤ c := by
     have : Ordinal.omega0.card ≤ c.ord.card := Ordinal.card_le_card hlt.le
@@ -587,12 +580,12 @@ lemma j_toZFSet {lam : Ordinal.{0}} (j : VSet lam ↪ₑ[setLang] VSet lam)
     (α : Ordinal.{0}) (hα : α < lam) :
     (j ⟨α.toZFSet, by simpa using hα⟩).val = (jOrd j α hα).toZFSet := by
   have hord : (j ⟨α.toZFSet, by simpa using hα⟩).val.IsOrdinal := by
-    have h := (FO_isOrdinal (lam := lam) (α := Unit) ()).map j
+    have h := (zB (lam := lam) (α := Unit) ()).map j
       (x := fun _ => ⟨α.toZFSet, by simpa using hα⟩) (ZFSet.isOrdinal_toZFSet α)
     exact h
   exact hord.toZFSet_rank_eq.symm
 
-lemma jOrd_lt_jOrd_iff {lam : Ordinal.{0}} (j : VSet lam ↪ₑ[setLang] VSet lam)
+lemma zg {lam : Ordinal.{0}} (j : VSet lam ↪ₑ[setLang] VSet lam)
     {α β : Ordinal.{0}} (hα : α < lam) (hβ : β < lam) :
     jOrd j α hα < jOrd j β hβ ↔ α < β := by
   rw [← Ordinal.toZFSet_mem_toZFSet_iff, ← j_toZFSet, ← j_toZFSet]
@@ -600,37 +593,27 @@ lemma jOrd_lt_jOrd_iff {lam : Ordinal.{0}} (j : VSet lam ↪ₑ[setLang] VSet la
     (fun b => cond b ⟨β.toZFSet, by simpa using hβ⟩ ⟨α.toZFSet, by simpa using hα⟩)
   simpa [Ordinal.toZFSet_mem_toZFSet_iff] using h
 
-lemma jOrd_le_jOrd_iff {lam : Ordinal.{0}} (j : VSet lam ↪ₑ[setLang] VSet lam)
-    {α β : Ordinal.{0}} (hα : α < lam) (hβ : β < lam) :
-    jOrd j α hα ≤ jOrd j β hβ ↔ α ≤ β := by
-  rw [← not_lt, ← not_lt, jOrd_lt_jOrd_iff]
-
-lemma jOrd_inj {lam : Ordinal.{0}} (j : VSet lam ↪ₑ[setLang] VSet lam)
-    {α β : Ordinal.{0}} (hα : α < lam) (hβ : β < lam) :
-    jOrd j α hα = jOrd j β hβ ↔ α = β := by
-  rw [le_antisymm_iff, le_antisymm_iff, jOrd_le_jOrd_iff, jOrd_le_jOrd_iff]
-
 lemma le_jOrd {lam : Ordinal.{0}} (j : VSet lam ↪ₑ[setLang] VSet lam)
     (α : Ordinal.{0}) (hα : α < lam) : α ≤ jOrd j α hα := by
   induction α using WellFoundedLT.induction with
   | ind α ih =>
     apply le_of_forall_lt
     intro β hβα
-    exact (ih β hβα (hβα.trans hα)).trans_lt ((jOrd_lt_jOrd_iff j (hβα.trans hα) hα).2 hβα)
+    exact (ih β hβα (hβα.trans hα)).trans_lt ((zg j (hβα.trans hα) hα).2 hβα)
 
-lemma j_vonNeumann {lam : Ordinal.{0}} (hlam : Order.IsSuccLimit lam)
+lemma zo {lam : Ordinal.{0}} (hlam : Order.IsSuccLimit lam)
     (j : VSet lam ↪ₑ[setLang] VSet lam) (α : Ordinal.{0}) (hα : α < lam) :
     (j ⟨ZFSet.vonNeumann α, by rw [ZFSet.rank_vonNeumann]; exact hα⟩).val =
       ZFSet.vonNeumann (jOrd j α hα) := by
   let a : VSet lam := ⟨α.toZFSet, by simpa using hα⟩
   let v : VSet lam := ⟨ZFSet.vonNeumann α, by rw [ZFSet.rank_vonNeumann]; exact hα⟩
-  have h1 : IsVonNeumann a v := (isVonNeumann_iff hlam α hα v).2 rfl
+  have h1 : IsVonNeumann a v := (zE hlam α hα v).2 rfl
   have h2 : IsVonNeumann (j a) (j v) :=
-    (FO_isVonNeumann (lam := lam) (α := Bool) false true).map j (x := fun b => cond b v a) h1
+    (zX (lam := lam) (α := Bool) false true).map j (x := fun b => cond b v a) h1
   have hja : j a = ⟨(jOrd j α hα).toZFSet, by simpa using jOrd_lt j α hα⟩ :=
     Subtype.ext (j_toZFSet j α hα)
   rw [hja] at h2
-  exact (isVonNeumann_iff hlam (jOrd j α hα) (jOrd_lt j α hα) (j v)).1 h2
+  exact (zE hlam (jOrd j α hα) (jOrd_lt j α hα) (j v)).1 h2
 
 lemma rank_j {lam : Ordinal.{0}} (hlam : Order.IsSuccLimit lam)
     (j : VSet lam ↪ₑ[setLang] VSet lam) (x : VSet lam) :
@@ -641,17 +624,17 @@ lemma rank_j {lam : Ordinal.{0}} (hlam : Order.IsSuccLimit lam)
   have hsub : x.val ⊆ v.val := ZFSet.subset_vonNeumann_self x.val
   have hjsub : (j x).val ⊆ (j v).val :=
     (FO_subset (lam := lam) (α := Bool) false true).map j (x := fun b => cond b v x) hsub
-  rw [j_vonNeumann hlam j α hα, ZFSet.subset_vonNeumann] at hjsub
+  rw [zo hlam j α hα, ZFSet.subset_vonNeumann] at hjsub
   have hnotmem : x.val ∉ v.val := by
     simp [v, ZFSet.mem_vonNeumann, α]
   have hjnotmem : (j x).val ∉ (j v).val := by
     intro hm
     exact hnotmem (((FO.mem (lam := lam) (α := Bool) false true).iff_map j
       (fun b => cond b v x)).1 hm)
-  rw [j_vonNeumann hlam j α hα, ZFSet.mem_vonNeumann, not_lt] at hjnotmem
+  rw [zo hlam j α hα, ZFSet.mem_vonNeumann, not_lt] at hjnotmem
   exact le_antisymm hjsub hjnotmem
 
-lemma map_eq_of_fix_below {lam : Ordinal.{0}} (hlam : Order.IsSuccLimit lam)
+lemma zx {lam : Ordinal.{0}} (hlam : Order.IsSuccLimit lam)
     (j : VSet lam ↪ₑ[setLang] VSet lam) (γ : Ordinal.{0})
     (hfix : ∀ β : Ordinal.{0}, ∀ hβ : β < lam, β < γ → jOrd j β hβ = β) :
     ∀ x : VSet lam, x.val.rank < γ → j x = x := by
@@ -680,13 +663,13 @@ lemma map_eq_of_fix_below {lam : Ordinal.{0}} (hlam : Order.IsSuccLimit lam)
           (fun b => cond b x yv)).2 hy
       rwa [hjy] at hmem
 
-lemma exists_moved_ord {lam : Ordinal.{0}} (hlam : Order.IsSuccLimit lam)
+lemma zl {lam : Ordinal.{0}} (hlam : Order.IsSuccLimit lam)
     (j : VSet lam ↪ₑ[setLang] VSet lam) (hne : ∃ x, j x ≠ x) :
     ∃ α : Ordinal.{0}, ∃ hα : α < lam, jOrd j α hα ≠ α := by
   by_contra hall
   push Not at hall
   rcases hne with ⟨x, hx⟩
-  exact hx (map_eq_of_fix_below hlam j lam (fun β hβ _ => hall β hβ) x x.2)
+  exact hx (zx hlam j lam (fun β hβ _ => hall β hβ) x x.2)
 
 /-- The critical point of a nontrivial elementary embedding `j : VSet lam ↪ₑ VSet lam`. -/
 noncomputable def crit {lam : Ordinal.{0}} (j : VSet lam ↪ₑ[setLang] VSet lam) : Ordinal.{0} :=
@@ -696,7 +679,7 @@ lemma crit_spec {lam : Ordinal.{0}} (hlam : Order.IsSuccLimit lam)
     (j : VSet lam ↪ₑ[setLang] VSet lam) (hne : ∃ x, j x ≠ x) :
     ∃ h : crit j < lam, crit j < jOrd j (crit j) h := by
   have hneS : {α : Ordinal.{0} | ∃ hα : α < lam, jOrd j α hα ≠ α}.Nonempty := by
-    rcases exists_moved_ord hlam j hne with ⟨α, hα, h⟩
+    rcases zl hlam j hne with ⟨α, hα, h⟩
     exact ⟨α, hα, h⟩
   have hmem := csInf_mem hneS
   rcases hmem with ⟨h, hne'⟩
@@ -706,20 +689,20 @@ lemma crit_lt {lam : Ordinal.{0}} (hlam : Order.IsSuccLimit lam)
     (j : VSet lam ↪ₑ[setLang] VSet lam) (hne : ∃ x, j x ≠ x) : crit j < lam :=
   (crit_spec hlam j hne).1
 
-lemma crit_lt_jOrd_crit {lam : Ordinal.{0}} (hlam : Order.IsSuccLimit lam)
+lemma zd {lam : Ordinal.{0}} (hlam : Order.IsSuccLimit lam)
     (j : VSet lam ↪ₑ[setLang] VSet lam) (hne : ∃ x, j x ≠ x) :
     crit j < jOrd j (crit j) (crit_lt hlam j hne) :=
   (crit_spec hlam j hne).2
 
-lemma jOrd_eq_of_lt_crit {lam : Ordinal.{0}} (j : VSet lam ↪ₑ[setLang] VSet lam)
+lemma zz {lam : Ordinal.{0}} (j : VSet lam ↪ₑ[setLang] VSet lam)
     {α : Ordinal.{0}} (hα : α < lam) (hlt : α < crit j) : jOrd j α hα = α := by
   by_contra hne
   exact not_lt_of_ge (csInf_le (OrderBot.bddBelow _)
     (show α ∈ {α : Ordinal.{0} | ∃ hα : α < lam, jOrd j α hα ≠ α} from ⟨hα, hne⟩)) hlt
 
-lemma map_eq_of_rank_lt_crit {lam : Ordinal.{0}} (hlam : Order.IsSuccLimit lam)
+lemma ze {lam : Ordinal.{0}} (hlam : Order.IsSuccLimit lam)
     (j : VSet lam ↪ₑ[setLang] VSet lam) {x : VSet lam} (hx : x.val.rank < crit j) : j x = x :=
-  map_eq_of_fix_below hlam j (crit j) (fun _ hβ hlt => jOrd_eq_of_lt_crit j hβ hlt) x hx
+  zx hlam j (crit j) (fun _ hβ hlt => zz j hβ hlt) x hx
 
 /-- The critical sequence `κ_n j` of `j`. -/
 noncomputable def critSeq {lam : Ordinal.{0}} (hlam : Order.IsSuccLimit lam)
@@ -728,14 +711,14 @@ noncomputable def critSeq {lam : Ordinal.{0}} (hlam : Order.IsSuccLimit lam)
   | n + 1 => ⟨jOrd j (critSeq hlam j hne n).1 (critSeq hlam j hne n).2,
       jOrd_lt j (critSeq hlam j hne n).1 (critSeq hlam j hne n).2⟩
 
-lemma critSeq_strictMono {lam : Ordinal.{0}} (hlam : Order.IsSuccLimit lam)
+lemma za {lam : Ordinal.{0}} (hlam : Order.IsSuccLimit lam)
     (j : VSet lam ↪ₑ[setLang] VSet lam) (hne : ∃ x, j x ≠ x) :
     StrictMono (fun n => (critSeq hlam j hne n).1) := by
   refine strictMono_nat_of_lt_succ fun n => ?_
   induction n with
-  | zero => exact crit_lt_jOrd_crit hlam j hne
+  | zero => exact zd hlam j hne
   | succ n ih =>
-    exact (jOrd_lt_jOrd_iff j (critSeq hlam j hne n).2 (critSeq hlam j hne (n + 1)).2).2 ih
+    exact (zg j (critSeq hlam j hne n).2 (critSeq hlam j hne (n + 1)).2).2 ih
 
 /-! ### Section 3: Laver Application, Elementarity, Critical Sequence & Continuity -/
 
@@ -743,7 +726,7 @@ noncomputable def graphAtV {lam : Ordinal.{0}} (g : VSet lam → VSet lam)
     (θ : Ordinal.{0}) (hθ : θ < lam) : VSet lam :=
   ⟨graphAt g θ, (ZFSet.rank_mono ZFSet.sep_subset).trans_lt (by rw [ZFSet.rank_vonNeumann]; exact hθ)⟩
 
-lemma graphAt_func {lam : Ordinal.{0}} (g : VSet lam → VSet lam)
+lemma z3 {lam : Ordinal.{0}} (g : VSet lam → VSet lam)
     (θ : Ordinal.{0}) (hθ : θ < lam) :
     ∀ a b c : VSet lam,
       ZFSet.pair a.val b.val ∈ (graphAtV g θ hθ).val →
@@ -755,46 +738,46 @@ lemma graphAt_func {lam : Ordinal.{0}} (g : VSet lam → VSet lam)
   have hxx : x = x' := Subtype.ext (hx.1.symm.trans hx'.1)
   exact Subtype.ext (hx.2.trans (by rw [hxx]; exact hx'.2.symm))
 
-lemma f_graphAt_func {lam : Ordinal.{0}} (f : VSet lam ↪ₑ[setLang] VSet lam)
+lemma zY {lam : Ordinal.{0}} (f : VSet lam ↪ₑ[setLang] VSet lam)
     (g : VSet lam → VSet lam) (θ : Ordinal.{0}) (hθ : θ < lam) :
     ∀ a b c : VSet lam,
       ZFSet.pair a.val b.val ∈ (f (graphAtV g θ hθ)).val →
       ZFSet.pair a.val c.val ∈ (f (graphAtV g θ hθ)).val → b = c :=
-  (FO_isFunc (lam := lam) (α := Unit) ()).map f (x := fun _ => graphAtV g θ hθ) (graphAt_func g θ hθ)
+  (FO_isFunc (lam := lam) (α := Unit) ()).map f (x := fun _ => graphAtV g θ hθ) (z3 g θ hθ)
 
-lemma graphAt_mono {lam : Ordinal.{0}} (g : VSet lam → VSet lam)
+lemma z2 {lam : Ordinal.{0}} (g : VSet lam → VSet lam)
     {θ₁ θ₂ : Ordinal.{0}} (h : θ₁ ≤ θ₂) :
     graphAt g θ₁ ⊆ graphAt g θ₂ := by
   intro z hz
   rcases ZFSet.mem_sep.1 hz with ⟨hmem, hex⟩
   exact ZFSet.mem_sep.2 ⟨ZFSet.vonNeumann_subset_of_le h hmem, hex⟩
 
-lemma f_graphAt_mono {lam : Ordinal.{0}} (f : VSet lam ↪ₑ[setLang] VSet lam)
+lemma zC {lam : Ordinal.{0}} (f : VSet lam ↪ₑ[setLang] VSet lam)
     (g : VSet lam → VSet lam) {θ₁ θ₂ : Ordinal.{0}} (h₁ : θ₁ < lam) (h₂ : θ₂ < lam)
     (hle : θ₁ ≤ θ₂) :
     (f (graphAtV g θ₁ h₁)).val ⊆ (f (graphAtV g θ₂ h₂)).val :=
   (FO_subset (lam := lam) (α := Bool) false true).map f
-    (x := fun b => cond b (graphAtV g θ₂ h₂) (graphAtV g θ₁ h₁)) (graphAt_mono g hle)
+    (x := fun b => cond b (graphAtV g θ₂ h₂) (graphAtV g θ₁ h₁)) (z2 g hle)
 
-lemma pair_mem_graphAt_of_rank_lt {lam : Ordinal.{0}} (hlam : Order.IsSuccLimit lam)
+lemma zn {lam : Ordinal.{0}} (hlam : Order.IsSuccLimit lam)
     (g : VSet lam ↪ₑ[setLang] VSet lam) {α : Ordinal.{0}} (hα : α < lam)
     {u : VSet lam} (hu : u.val.rank < α) :
     ZFSet.pair u.val (g u).val ∈ graphAt g (jOrd g α hα + 1 + 1) := by
   refine ZFSet.mem_sep.2 ⟨?_, ⟨u, rfl⟩⟩
-  rw [ZFSet.mem_vonNeumann, rank_kuratowski_pair]
+  rw [ZFSet.mem_vonNeumann, zp]
   have h1 : Order.succ u.val.rank ≤ jOrd g α hα := by
     rw [Order.succ_le_iff]
     exact hu.trans_le (le_jOrd g α hα)
   have h2 : Order.succ (g u).val.rank ≤ jOrd g α hα := by
     rw [Order.succ_le_iff, rank_j hlam g u]
-    exact (jOrd_lt_jOrd_iff g u.2 hα).2 hu
+    exact (zg g u.2 hα).2 hu
   have hmax : max (Order.succ u.val.rank) (Order.succ (g u).val.rank) ≤ jOrd g α hα :=
     max_le h1 h2
   have hle : max (Order.succ u.val.rank) (Order.succ (g u).val.rank) + 1 ≤ jOrd g α hα + 1 := by
     gcongr
   exact hle.trans_lt (Order.lt_succ (jOrd g α hα + 1))
 
-lemma app_exists_at_stage {lam : Ordinal.{0}} (hlam : Order.IsSuccLimit lam)
+lemma zN {lam : Ordinal.{0}} (hlam : Order.IsSuccLimit lam)
     (f g : VSet lam ↪ₑ[setLang] VSet lam) {α : Ordinal.{0}} (hα : α < lam)
     {x : VSet lam} (hx : x.val.rank < jOrd f α hα) :
     ∃ y : VSet lam, ZFSet.pair x.val y.val ∈
@@ -811,11 +794,11 @@ lemma app_exists_at_stage {lam : Ordinal.{0}} (hlam : Order.IsSuccLimit lam)
   have htot : ∀ u : VSet lam, u.val ∈ D.val → ∃ y : VSet lam, ZFSet.pair u.val y.val ∈ G.val := by
     intro u hu
     rw [ZFSet.mem_vonNeumann] at hu
-    exact ⟨g u, pair_mem_graphAt_of_rank_lt hlam g hα hu⟩
+    exact ⟨g u, zn hlam g hα hu⟩
   have hftot := hfo.map f (x := fun b => cond b D G) htot
   apply hftot x
   change x.val ∈ (f D).val
-  rw [j_vonNeumann hlam f α hα, ZFSet.mem_vonNeumann]
+  rw [zo hlam f α hα, ZFSet.mem_vonNeumann]
   exact hx
 
 lemma app_unique {lam : Ordinal.{0}} (f : VSet lam ↪ₑ[setLang] VSet lam)
@@ -826,11 +809,11 @@ lemma app_unique {lam : Ordinal.{0}} (f : VSet lam ↪ₑ[setLang] VSet lam)
     y₁ = y₂ := by
   let θ := max θ₁ θ₂
   have hθ : θ < lam := max_lt h₁ h₂
-  exact f_graphAt_func f g θ hθ x y₁ y₂
-    (f_graphAt_mono f g h₁ hθ (le_max_left _ _) hy₁)
-    (f_graphAt_mono f g h₂ hθ (le_max_right _ _) hy₂)
+  exact zY f g θ hθ x y₁ y₂
+    (zC f g h₁ hθ (le_max_left _ _) hy₁)
+    (zC f g h₂ hθ (le_max_right _ _) hy₂)
 
-lemma app_eq_of_pair_mem {lam : Ordinal.{0}} (f : VSet lam ↪ₑ[setLang] VSet lam)
+lemma zj {lam : Ordinal.{0}} (f : VSet lam ↪ₑ[setLang] VSet lam)
     (g : VSet lam → VSet lam) {x y : VSet lam} {θ : Ordinal.{0}} (hθ : θ < lam)
     (hp : ZFSet.pair x.val y.val ∈ (f (graphAtV g θ hθ)).val) :
     app f g x = y := by
@@ -842,27 +825,27 @@ lemma app_eq_of_pair_mem {lam : Ordinal.{0}} (f : VSet lam ↪ₑ[setLang] VSet 
   rw [dif_pos hex]
   exact hex.unique hex.choose_spec.1 ⟨θ, hθ, hp⟩
 
-lemma pair_mem_f_graphAt_app {lam : Ordinal.{0}} (hlam : Order.IsSuccLimit lam)
+lemma zm {lam : Ordinal.{0}} (hlam : Order.IsSuccLimit lam)
     (f g : VSet lam ↪ₑ[setLang] VSet lam) {α : Ordinal.{0}} (hα : α < lam)
     {x : VSet lam} (hx : x.val.rank < jOrd f α hα) :
     ZFSet.pair x.val (app f g x).val ∈
       (f (graphAtV g (jOrd g α hα + 1 + 1) (hlam.add_one_lt (hlam.add_one_lt (jOrd_lt g α hα))))).val := by
-  obtain ⟨y, hy⟩ := app_exists_at_stage hlam f g hα hx
-  rw [app_eq_of_pair_mem f g _ hy]
+  obtain ⟨y, hy⟩ := zN hlam f g hα hx
+  rw [zj f g _ hy]
   exact hy
 
 lemma app_apply {lam : Ordinal.{0}} (hlam : Order.IsSuccLimit lam)
     (f g : VSet lam ↪ₑ[setLang] VSet lam) (x : VSet lam) :
     app f g (f x) = f (g x) := by
   let θ := (ZFSet.pair x.val (g x).val).rank + 1
-  have hθ : θ < lam := hlam.add_one_lt (rank_kuratowski_pair_lt hlam x.2 (g x).2)
+  have hθ : θ < lam := hlam.add_one_lt (zk hlam x.2 (g x).2)
   have hmem : ZFSet.pair x.val (g x).val ∈ (graphAtV g θ hθ).val := by
     change ZFSet.pair x.val (g x).val ∈ graphAt g θ
     exact ZFSet.mem_sep.2 ⟨ZFSet.mem_vonNeumann.2 (Order.lt_succ _), ⟨x, rfl⟩⟩
   have hfmem : ZFSet.pair (f x).val (f (g x)).val ∈ (f (graphAtV g θ hθ)).val :=
     (FO_pairMem (lam := lam) (α := Fin 3) 0 1 2).map f
       (x := ![x, g x, graphAtV g θ hθ]) hmem
-  exact app_eq_of_pair_mem f g hθ hfmem
+  exact zj f g hθ hfmem
 
 lemma fin_iSup_lt {lam : Ordinal.{0}} (hlam : Order.IsSuccLimit lam) {n : ℕ}
     (r : Fin n → Ordinal.{0}) (hr : ∀ i, r i < lam) :
@@ -926,23 +909,23 @@ noncomputable def elementaryApp {lam : Ordinal.{0}} (hlam : Order.IsSuccLimit la
     have hmapped := hfo.map f (x := fun b => cond b D G) hholds
     have hxD : ∀ i : Fin n, (x i).val ∈ (f D).val := by
       intro i
-      rw [j_vonNeumann hlam f α hα, ZFSet.mem_vonNeumann]
+      rw [zo hlam f α hα, ZFSet.mem_vonNeumann]
       exact ((Ordinal.le_iSup (fun j => (x j).val.rank) i).trans_lt (Order.lt_succ _)).trans_le
         (le_jOrd f α hα)
     have hxp : ∀ i : Fin n, ZFSet.pair (x i).val (app f g (x i)).val ∈ (f G).val := by
       intro i
-      refine pair_mem_f_graphAt_app hlam f g hα ?_
+      refine zm hlam f g hα ?_
       exact ((Ordinal.le_iSup (fun j => (x j).val.rank) i).trans_lt (Order.lt_succ _)).trans_le
         (le_jOrd f α hα)
     exact hmapped x (app f g ∘ x) hxD hxp
 
 @[simp]
-lemma coe_elementaryApp {lam : Ordinal.{0}} (hlam : Order.IsSuccLimit lam)
+lemma zQ {lam : Ordinal.{0}} (hlam : Order.IsSuccLimit lam)
     (f g : VSet lam ↪ₑ[setLang] VSet lam) :
     (elementaryApp hlam f g : VSet lam → VSet lam) = app f g :=
   rfl
 
-lemma jOrd_elementaryApp_apply {lam : Ordinal.{0}} (hlam : Order.IsSuccLimit lam)
+lemma zf {lam : Ordinal.{0}} (hlam : Order.IsSuccLimit lam)
     (f g : VSet lam ↪ₑ[setLang] VSet lam) (α : Ordinal.{0}) (hα : α < lam) :
     jOrd (elementaryApp hlam f g) (jOrd f α hα) (jOrd_lt f α hα) =
       jOrd f (jOrd g α hα) (jOrd_lt g α hα) := by
@@ -955,7 +938,7 @@ lemma jOrd_elementaryApp_apply {lam : Ordinal.{0}} (hlam : Order.IsSuccLimit lam
   rw [h1, h2]
   exact congrArg (fun z : VSet lam => z.val.rank) (app_apply hlam f g ⟨α.toZFSet, by simpa using hα⟩)
 
-lemma nontrivial_elementaryApp {lam : Ordinal.{0}} (hlam : Order.IsSuccLimit lam)
+lemma zc {lam : Ordinal.{0}} (hlam : Order.IsSuccLimit lam)
     (f g : VSet lam ↪ₑ[setLang] VSet lam) (hg : ∃ x, g x ≠ x) :
     ∃ x, elementaryApp hlam f g x ≠ x := by
   let κ := crit g
@@ -964,24 +947,24 @@ lemma nontrivial_elementaryApp {lam : Ordinal.{0}} (hlam : Order.IsSuccLimit lam
   intro heq
   have hrank : jOrd (elementaryApp hlam f g) (jOrd f κ hκ) (jOrd_lt f κ hκ) = jOrd f κ hκ :=
     congrArg (fun z : VSet lam => z.val.rank) heq |>.trans (Ordinal.rank_toZFSet _)
-  rw [jOrd_elementaryApp_apply hlam f g κ hκ] at hrank
+  rw [zf hlam f g κ hκ] at hrank
   have hlt : jOrd f κ hκ < jOrd f (jOrd g κ hκ) (jOrd_lt g κ hκ) :=
-    (jOrd_lt_jOrd_iff f hκ (jOrd_lt g κ hκ)).2 (crit_lt_jOrd_crit hlam g hg)
+    (zg f hκ (jOrd_lt g κ hκ)).2 (zd hlam g hg)
   exact hlt.ne' hrank
 
-lemma crit_elementaryApp {lam : Ordinal.{0}} (hlam : Order.IsSuccLimit lam)
+lemma zA {lam : Ordinal.{0}} (hlam : Order.IsSuccLimit lam)
     (f g : VSet lam ↪ₑ[setLang] VSet lam) (hg : ∃ x, g x ≠ x) :
     crit (elementaryApp hlam f g) = jOrd f (crit g) (crit_lt hlam g hg) := by
   let κ := crit g
   have hκ : κ < lam := crit_lt hlam g hg
-  have hne : ∃ x, elementaryApp hlam f g x ≠ x := nontrivial_elementaryApp hlam f g hg
+  have hne : ∃ x, elementaryApp hlam f g x ≠ x := zc hlam f g hg
   apply le_antisymm
   · apply csInf_le (OrderBot.bddBelow _)
     refine ⟨jOrd_lt f κ hκ, ?_⟩
-    rw [jOrd_elementaryApp_apply hlam f g κ hκ]
-    exact ((jOrd_lt_jOrd_iff f hκ (jOrd_lt g κ hκ)).2 (crit_lt_jOrd_crit hlam g hg)).ne'
+    rw [zf hlam f g κ hκ]
+    exact ((zg f hκ (jOrd_lt g κ hκ)).2 (zd hlam g hg)).ne'
   · refine le_csInf ?_ ?_
-    · rcases exists_moved_ord hlam (elementaryApp hlam f g) hne with ⟨α, hα, h⟩
+    · rcases zl hlam (elementaryApp hlam f g) hne with ⟨α, hα, h⟩
       exact ⟨α, hα, h⟩
     · rintro α ⟨hα, hmove⟩
       by_contra hlt
@@ -998,38 +981,38 @@ lemma crit_elementaryApp {lam : Ordinal.{0}} (hlam : Order.IsSuccLimit lam)
       have hfixD : ∀ u : VSet lam, u.val ∈ D.val → ZFSet.pair u.val u.val ∈ G.val := by
         intro u hu
         rw [ZFSet.mem_vonNeumann] at hu
-        have hgu : g u = u := map_eq_of_rank_lt_crit hlam g hu
+        have hgu : g u = u := ze hlam g hu
         change ZFSet.pair u.val u.val ∈ graphAt g θ
-        simpa [θ, hgu] using pair_mem_graphAt_of_rank_lt hlam g hκ hu
+        simpa [θ, hgu] using zn hlam g hκ hu
       have hffix := hfo.map f (x := fun b => cond b D G) hfixD
       let a : VSet lam := ⟨α.toZFSet, by simpa using hα⟩
       have haD : a.val ∈ (f D).val := by
-        rw [j_vonNeumann hlam f κ hκ, ZFSet.mem_vonNeumann]
+        rw [zo hlam f κ hκ, ZFSet.mem_vonNeumann]
         simpa [a] using hlt
       have hpair := hffix a haD
-      have happ : app f g a = a := app_eq_of_pair_mem f g hθ hpair
+      have happ : app f g a = a := zj f g hθ hpair
       have hfixα : jOrd (elementaryApp hlam f g) α hα = α := by
         change (app f g a).val.rank = α
         rw [happ]; simp [a]
       exact hmove hfixα
 
-lemma critSeq_elementaryApp {lam : Ordinal.{0}} (hlam : Order.IsSuccLimit lam)
+lemma zL {lam : Ordinal.{0}} (hlam : Order.IsSuccLimit lam)
     (f g : VSet lam ↪ₑ[setLang] VSet lam) (hg : ∃ x, g x ≠ x) (m : ℕ) :
-    (critSeq hlam (elementaryApp hlam f g) (nontrivial_elementaryApp hlam f g hg) m).1 =
+    (critSeq hlam (elementaryApp hlam f g) (zc hlam f g hg) m).1 =
       jOrd f (critSeq hlam g hg m).1 (critSeq hlam g hg m).2 := by
   induction m with
-  | zero => exact crit_elementaryApp hlam f g hg
+  | zero => exact zA hlam f g hg
   | succ m ih =>
     change jOrd (elementaryApp hlam f g)
-      (critSeq hlam (elementaryApp hlam f g) (nontrivial_elementaryApp hlam f g hg) m).1
-      (critSeq hlam (elementaryApp hlam f g) (nontrivial_elementaryApp hlam f g hg) m).2 =
+      (critSeq hlam (elementaryApp hlam f g) (zc hlam f g hg) m).1
+      (critSeq hlam (elementaryApp hlam f g) (zc hlam f g hg) m).2 =
       jOrd f (jOrd g (critSeq hlam g hg m).1 (critSeq hlam g hg m).2)
         (jOrd_lt g (critSeq hlam g hg m).1 (critSeq hlam g hg m).2)
     have hcongr : ∀ {a b : Ordinal.{0}} (ha : a < lam) (hb : b < lam), a = b →
         jOrd (elementaryApp hlam f g) a ha = jOrd (elementaryApp hlam f g) b hb := by
       rintro a _ _ _ rfl; rfl
     rw [hcongr _ (jOrd_lt f (critSeq hlam g hg m).1 (critSeq hlam g hg m).2) ih]
-    exact jOrd_elementaryApp_apply hlam f g (critSeq hlam g hg m).1 (critSeq hlam g hg m).2
+    exact zf hlam f g (critSeq hlam g hg m).1 (critSeq hlam g hg m).2
 
 /-- Rankwise agreement of two maps on `V_α`. -/
 def AgreeOn {lam : Ordinal.{0}} (α : Ordinal.{0}) (f₁ f₂ : VSet lam → VSet lam) : Prop :=
@@ -1047,7 +1030,7 @@ lemma AgreeOn.symm {lam : Ordinal.{0}} {α : Ordinal.{0}} {f₁ f₂ : VSet lam 
     (h : AgreeOn α f₁ f₂) : AgreeOn α f₂ f₁ :=
   fun x hx => (h x hx).symm
 
-lemma app_agreeOn_right {lam : Ordinal.{0}} (hlam : Order.IsSuccLimit lam)
+lemma zR {lam : Ordinal.{0}} (hlam : Order.IsSuccLimit lam)
     (f g₁ g₂ : VSet lam ↪ₑ[setLang] VSet lam) {α : Ordinal.{0}} (hα : α < lam)
     (hag : AgreeOn α g₁ g₂) :
     AgreeOn (jOrd f α hα) (app f g₁) (app f g₂) := by
@@ -1086,19 +1069,19 @@ lemma app_agreeOn_right {lam : Ordinal.{0}} (hlam : Order.IsSuccLimit lam)
   have hfm := hfo.map f (x := ![D, G₁, G₂]) hagree
   intro x hx
   have hxD : x.val ∈ (f D).val := by
-    rw [j_vonNeumann hlam f α hα, ZFSet.mem_vonNeumann]; exact hx
+    rw [zo hlam f α hα, ZFSet.mem_vonNeumann]; exact hx
   have hp1 : ZFSet.pair x.val (app f g₁ x).val ∈ (f G₁).val := by
     have hle : jOrd g₁ α hα + 1 + 1 ≤ θ := by
       have : jOrd g₁ α hα ≤ max (jOrd g₁ α hα) (jOrd g₂ α hα) := le_max_left _ _
       dsimp only [θ]
       gcongr
-    exact f_graphAt_mono f g₁ (hlam.add_one_lt (hlam.add_one_lt (jOrd_lt g₁ α hα))) hθ hle
-      (pair_mem_f_graphAt_app hlam f g₁ hα hx)
+    exact zC f g₁ (hlam.add_one_lt (hlam.add_one_lt (jOrd_lt g₁ α hα))) hθ hle
+      (zm hlam f g₁ hα hx)
   have hp2 : ZFSet.pair x.val (app f g₁ x).val ∈ (f G₂).val :=
     (hfm x (app f g₁ x) hxD).1 hp1
-  exact (app_eq_of_pair_mem f g₂ hθ hp2).symm
+  exact (zj f g₂ hθ hp2).symm
 
-lemma app_agreeOn_left {lam : Ordinal.{0}} (hlam : Order.IsSuccLimit lam)
+lemma zV {lam : Ordinal.{0}} (hlam : Order.IsSuccLimit lam)
     (f₁ f₂ g : VSet lam ↪ₑ[setLang] VSet lam) {α β : Ordinal.{0}} (hα : α < lam)
     (hθβ : jOrd g α hα + 1 + 1 < β) (hag : AgreeOn β f₁ f₂) :
     AgreeOn (jOrd f₁ α hα) (app f₁ g) (app f₂ g) := by
@@ -1112,20 +1095,20 @@ lemma app_agreeOn_left {lam : Ordinal.{0}} (hlam : Order.IsSuccLimit lam)
     exact hle.trans_lt hθβ
   intro x hx
   have hp1 : ZFSet.pair x.val (app f₁ g x).val ∈ (f₁ (graphAtV g θ hθ)).val :=
-    pair_mem_f_graphAt_app hlam f₁ g hα hx
+    zm hlam f₁ g hα hx
   rw [hGeq] at hp1
-  exact (app_eq_of_pair_mem f₂ g hθ hp1).symm
+  exact (zj f₂ g hθ hp1).symm
 
-lemma app_agreeOn_below_crit {lam : Ordinal.{0}} (hlam : Order.IsSuccLimit lam)
+lemma zI {lam : Ordinal.{0}} (hlam : Order.IsSuccLimit lam)
     (f g : VSet lam ↪ₑ[setLang] VSet lam) {α : Ordinal.{0}} (hα : α < lam)
     (hcrit : jOrd g α hα ≤ crit f) :
     AgreeOn α (app f g) g := by
   intro x hx
-  have hfx : f x = x := map_eq_of_rank_lt_crit hlam f (hx.trans_le ((le_jOrd g α hα).trans hcrit))
+  have hfx : f x = x := ze hlam f (hx.trans_le ((le_jOrd g α hα).trans hcrit))
   have hfgx : f (g x) = g x := by
-    apply map_eq_of_rank_lt_crit hlam f
+    apply ze hlam f
     rw [rank_j hlam g x]
-    exact ((jOrd_lt_jOrd_iff g x.2 hα).2 hx).trans_le hcrit
+    exact ((zg g x.2 hα).2 hx).trans_le hcrit
   calc app f g x = app f g (f x) := by rw [hfx]
     _ = f (g x) := app_apply hlam f g x
     _ = g x := hfgx
@@ -1144,7 +1127,7 @@ lemma coe_evalE {lam : Ordinal.{0}} (hlam : Order.IsSuccLimit lam)
   induction t with
   | var => rfl
   | ap a b iha ihb =>
-    simp only [evalE, UnaryTerm.eval, coe_elementaryApp, iha, ihb]
+    simp only [evalE, UnaryTerm.eval, zQ, iha, ihb]
   | comp a b iha ihb =>
     funext x
     simp only [evalE, UnaryTerm.eval, ElementaryEmbedding.comp_apply, Function.comp_apply]
@@ -1199,7 +1182,7 @@ lemma termShift (t : UnaryTerm) :
         jOrd (elementaryApp hlam (evalE hlam a j) (evalE hlam b j)) y hy := by
       rintro x _ _ _ rfl; rfl
     rw [hcongr _ (jOrd_lt (evalE hlam a j) (critSeq hlam j hne m).1 (critSeq hlam j hne m).2) h1]
-    rw [jOrd_elementaryApp_apply hlam (evalE hlam a j) (evalE hlam b j)
+    rw [zf hlam (evalE hlam a j) (evalE hlam b j)
       (critSeq hlam j hne m).1 (critSeq hlam j hne m).2]
     have h2 := hb hlam j hne m hmb
     have hcongr2 : ∀ {x y : Ordinal.{0}} (hx : x < lam) (hy : y < lam), x = y →
@@ -1210,7 +1193,7 @@ lemma termShift (t : UnaryTerm) :
     have heq : m + sb + sa = n + sb := by omega
     rw [heq]
 
-lemma not_descending_ordinal (f : ℕ → Ordinal.{0}) : ¬ ∀ n, f (n + 1) < f n := by
+lemma zF (f : ℕ → Ordinal.{0}) : ¬ ∀ n, f (n + 1) < f n := by
   intro h
   obtain ⟨m, hm, hmin⟩ := Ordinal.lt_wf.has_min (Set.range f) ⟨f 0, 0, rfl⟩
   rcases hm with ⟨k, rfl⟩
@@ -1219,7 +1202,7 @@ lemma not_descending_ordinal (f : ℕ → Ordinal.{0}) : ¬ ∀ n, f (n + 1) < f
 theorem no_finite_rootChain (c : Cardinal.{0}) (t : ℕ → UnaryTerm)
     (hfin : (Set.range t).Finite) : ¬ RootChain c.ord t := by
   rintro ⟨J, hne, hrec⟩
-  have hlam : Order.IsSuccLimit c.ord := (omega0_lt_of_nontrivial (J 0) (hne 0)).2
+  have hlam : Order.IsSuccLimit c.ord := (zq (J 0) (hne 0)).2
   let N : UnaryTerm → ℕ := fun u => (termShift u).choose
   let s : UnaryTerm → ℕ := fun u => (termShift u).choose_spec.choose
   have hs_pos : ∀ u, 1 ≤ s u := fun u => (termShift u).choose_spec.choose_spec.1
@@ -1231,7 +1214,7 @@ theorem no_finite_rootChain (c : Cardinal.{0}) (t : ℕ → UnaryTerm)
   let M : ℕ := hfin.toFinset.sup N
   have hM : ∀ n, N (t n) ≤ M := fun n =>
     Finset.le_sup (f := N) (hfin.mem_toFinset.2 ⟨n, rfl⟩)
-  refine not_descending_ordinal (fun n => (critSeq hlam (J n) (hne n) M).1) (fun n => ?_)
+  refine zF (fun n => (critSeq hlam (J n) (hne n) M).1) (fun n => ?_)
   have hJn : J n = elementaryApp hlam (evalE hlam (t n) (J (n + 1))) (J (n + 1)) := by
     apply ElementaryEmbedding.ext
     intro x
@@ -1242,10 +1225,10 @@ theorem no_finite_rootChain (c : Cardinal.{0}) (t : ℕ → UnaryTerm)
       (critSeq hlam f hf M).1 = (critSeq hlam g hg M).1 := by
     rintro f _ _ _ rfl; rfl
   have hcrit_eq := hcrit_congr (J n) (elementaryApp hlam (evalE hlam (t n) (J (n + 1))) (J (n + 1)))
-    (hne n) (nontrivial_elementaryApp hlam (evalE hlam (t n) (J (n + 1))) (J (n + 1)) (hne (n + 1))) hJn
-  rw [hcrit_eq, critSeq_elementaryApp hlam (evalE hlam (t n) (J (n + 1))) (J (n + 1)) (hne (n + 1)) M]
+    (hne n) (zc hlam (evalE hlam (t n) (J (n + 1))) (J (n + 1)) (hne (n + 1))) hJn
+  rw [hcrit_eq, zL hlam (evalE hlam (t n) (J (n + 1))) (J (n + 1)) (hne (n + 1)) M]
   rw [hshift (t n) (J (n + 1)) (hne (n + 1)) M (hM n)]
-  exact critSeq_strictMono hlam (J (n + 1)) (hne (n + 1)) (by have := hs_pos (t n); omega)
+  exact za hlam (J (n + 1)) (hne (n + 1)) (by have := hs_pos (t n); omega)
 
 theorem no_const_rootChain (c : Cardinal.{0}) (t : UnaryTerm) :
     ¬ RootChain c.ord (fun _ => t) := by
@@ -1254,7 +1237,7 @@ theorem no_const_rootChain (c : Cardinal.{0}) (t : UnaryTerm) :
   rintro _ ⟨_, rfl⟩
   exact Set.mem_singleton t
 
-lemma termContinuous {lam : Ordinal.{0}} (hlam : Order.IsSuccLimit lam)
+lemma zr {lam : Ordinal.{0}} (hlam : Order.IsSuccLimit lam)
     (u : UnaryTerm) (j : VSet lam ↪ₑ[setLang] VSet lam) (α : Ordinal.{0}) (hα : α < lam) :
     ∃ β < lam, ∀ j' : VSet lam ↪ₑ[setLang] VSet lam,
       AgreeOn β j' j → AgreeOn α (evalE hlam u j') (evalE hlam u j) := by
@@ -1269,7 +1252,7 @@ lemma termContinuous {lam : Ordinal.{0}} (hlam : Order.IsSuccLimit lam)
       h2 j' (hag.mono (le_max_right _ _)) x hx
     have hrank : (evalE hlam b j x).val.rank < jOrd (evalE hlam b j) α hα := by
       rw [rank_j hlam (evalE hlam b j) x]
-      exact (jOrd_lt_jOrd_iff (evalE hlam b j) x.2 hα).2 hx
+      exact (zg (evalE hlam b j) x.2 hα).2 hx
     simp only [evalE, ElementaryEmbedding.comp_apply, hb]
     exact h1 j' (hag.mono (le_max_left _ _)) (evalE hlam b j x) hrank
   | ap a b iha ihb =>
@@ -1284,11 +1267,11 @@ lemma termContinuous {lam : Ordinal.{0}} (hlam : Order.IsSuccLimit lam)
       h1 j' (hag.mono (le_max_left _ _))
     have hright : AgreeOn α (app (evalE hlam a j') (evalE hlam b j'))
         (app (evalE hlam a j') (evalE hlam b j)) :=
-      (app_agreeOn_right hlam (evalE hlam a j') (evalE hlam b j') (evalE hlam b j) hα hag_b).mono
+      (zR hlam (evalE hlam a j') (evalE hlam b j') (evalE hlam b j) hα hag_b).mono
         (le_jOrd (evalE hlam a j') α hα)
     have hleft : AgreeOn α (app (evalE hlam a j') (evalE hlam b j))
         (app (evalE hlam a j) (evalE hlam b j)) :=
-      (app_agreeOn_left hlam (evalE hlam a j') (evalE hlam a j) (evalE hlam b j) hα
+      (zV hlam (evalE hlam a j') (evalE hlam a j) (evalE hlam b j) hα
         (Order.lt_succ _) hag_a).mono (le_jOrd (evalE hlam a j') α hα)
     exact hright.trans hleft
 
@@ -1370,7 +1353,7 @@ lemma j_omega0 {lam : Ordinal.{0}} (hω : Ordinal.omega0 < lam)
           exact_mod_cast Nat.lt_succ_self k
         exact (hlt'.asymm hvlt).elim
 
-lemma jOrd_add_one {lam : Ordinal.{0}} (hlam : Order.IsSuccLimit lam)
+lemma z1 {lam : Ordinal.{0}} (hlam : Order.IsSuccLimit lam)
     (j : VSet lam ↪ₑ[setLang] VSet lam) (α : Ordinal.{0}) (hα : α < lam) :
     jOrd j (α + 1) (hlam.add_one_lt hα) = jOrd j α hα + 1 := by
   let a : VSet lam := ⟨α.toZFSet, by simpa using hα⟩
@@ -1384,23 +1367,23 @@ lemma jOrd_add_one {lam : Ordinal.{0}} (hlam : Order.IsSuccLimit lam)
   rw [h1, h2, ← Ordinal.toZFSet_add_one] at hjins
   exact Ordinal.toZFSet_injective hjins
 
-lemma crit_isSuccLimit {lam : Ordinal.{0}} (hlam : Order.IsSuccLimit lam)
+lemma zs {lam : Ordinal.{0}} (hlam : Order.IsSuccLimit lam)
     (hω : Ordinal.omega0 < lam)
     (j : VSet lam ↪ₑ[setLang] VSet lam) (hne : ∃ x, j x ≠ x) :
     Order.IsSuccLimit (crit j) := by
   have hge : Ordinal.omega0 ≤ crit j := by
     apply le_csInf
-    · rcases exists_moved_ord hlam j hne with ⟨α, hα, h⟩
+    · rcases zl hlam j hne with ⟨α, hα, h⟩
       exact ⟨α, hα, h⟩
     · rintro α ⟨hα, hmove⟩
       by_contra hlt
       push Not at hlt
       have hfix : j ⟨α.toZFSet, by simpa using hα⟩ = ⟨α.toZFSet, by simpa using hα⟩ :=
-        map_eq_of_rank_lt_omega0 j _ (by simpa using hlt)
+        zh j _ (by simpa using hlt)
       exact hmove (by unfold jOrd; rw [hfix]; simp)
   have hneω : crit j ≠ Ordinal.omega0 := by
     intro heq
-    have := (crit_lt_jOrd_crit hlam j hne).ne'
+    have := (zd hlam j hne).ne'
     have hcongr : ∀ {a b : Ordinal.{0}} (ha : a < lam) (hb : b < lam), a = b →
         jOrd j a ha = jOrd j b hb := by rintro a _ _ _ rfl; rfl
     have h1 := hcongr (crit_lt hlam j hne) hω heq
@@ -1413,14 +1396,14 @@ lemma crit_isSuccLimit {lam : Ordinal.{0}} (hlam : Order.IsSuccLimit lam)
   have hβ1 : β + 1 = crit j := by
     rw [← Order.succ_eq_add_one]
     exact hcov.succ_eq
-  have hfixβ : jOrd j β hβlam = β := jOrd_eq_of_lt_crit j hβlam hβlt
+  have hfixβ : jOrd j β hβlam = β := zz j hβlam hβlt
   have hfixβ1 : jOrd j (β + 1) (hlam.add_one_lt hβlam) = β + 1 := by
-    rw [jOrd_add_one hlam j β hβlam, hfixβ]
+    rw [z1 hlam j β hβlam, hfixβ]
   have hcongr : ∀ {a b : Ordinal.{0}} (ha : a < lam) (hb : b < lam), a = b →
       jOrd j a ha = jOrd j b hb := by rintro a _ _ _ rfl; rfl
   have h1 := hcongr (hlam.add_one_lt hβlam) (crit_lt hlam j hne) hβ1
   rw [hfixβ1, hβ1] at h1
-  exact (crit_lt_jOrd_crit hlam j hne).ne h1
+  exact (zd hlam j hne).ne h1
 
 /-- First-order predicate asserting `b` is a von Neumann cardinal (initial ordinal) in `VSet lam`. -/
 def IsInitOrd {lam : Ordinal.{0}} (b : VSet lam) : Prop :=
@@ -1433,19 +1416,19 @@ def IsInitOrd {lam : Ordinal.{0}} (b : VSet lam) : Prop :=
       ¬ (∀ y : VSet lam, y.val ∈ b.val →
         ∃ x : VSet lam, x.val ∈ a.val ∧ ZFSet.pair x.val y.val ∈ G.val)
 
-lemma FO_isInitOrd {lam : Ordinal.{0}} {α : Type*} (b : α) :
+lemma z5 {lam : Ordinal.{0}} {α : Type*} (b : α) :
     FO (fun x : α → VSet lam => IsInitOrd (x b)) := by
   have htot := FO.forall_ (FO.imp
     (FO.mem (lam := lam) (α := Option (Option (Option α))) none (some (some none)))
     (FO.exists_ ((FO.mem none (some (some (some (some b))))).and
       (FO_pairMem (some none) none (some (some none))))))
-  have h0 := (FO_isOrdinal (lam := lam) b).and
+  have h0 := (zB (lam := lam) b).and
     (FO.forall_ (FO.imp (FO.mem none (some b))
       (FO.forall_ (FO.imp (FO_isFunc none) (FO.imp htot
         (FO.not (FO_isSurj none (some none) (some (some b)))))))))
   exact h0.congr fun x => by simp only [IsInitOrd, Option.elim'_none, Option.elim'_some]
 
-lemma crit_isInitOrd {lam : Ordinal.{0}} (hlam : Order.IsSuccLimit lam)
+lemma zZ {lam : Ordinal.{0}} (hlam : Order.IsSuccLimit lam)
     (j : VSet lam ↪ₑ[setLang] VSet lam) (hne : ∃ x, j x ≠ x) :
     IsInitOrd ⟨(crit j).toZFSet, by simpa using crit_lt hlam j hne⟩ := by
   let κ := crit j
@@ -1455,7 +1438,7 @@ lemma crit_isInitOrd {lam : Ordinal.{0}} (hlam : Order.IsSuccLimit lam)
   have ha_rank : a.val.rank < κ := by
     have := ZFSet.rank_lt_of_mem ha
     simpa [K] using this
-  have hja : j a = a := map_eq_of_rank_lt_crit hlam j ha_rank
+  have hja : j a = a := ze hlam j ha_rank
   have hjfunc : ∀ x y₁ y₂ : VSet lam,
       ZFSet.pair x.val y₁.val ∈ (j G).val → ZFSet.pair x.val y₂.val ∈ (j G).val → y₁ = y₂ :=
     (FO_isFunc (lam := lam) (α := Unit) ()).map j (x := fun _ => G) hfunc
@@ -1464,16 +1447,16 @@ lemma crit_isInitOrd {lam : Ordinal.{0}} (hlam : Order.IsSuccLimit lam)
     (FO_isSurj (lam := lam) (α := Fin 3) 0 1 2).map j (x := ![G, a, K]) hsurj
   have hKmem : K.val ∈ (j K).val := by
     rw [j_toZFSet j κ hκ]
-    exact Ordinal.toZFSet_mem_toZFSet_iff.2 (crit_lt_jOrd_crit hlam j hne)
+    exact Ordinal.toZFSet_mem_toZFSet_iff.2 (zd hlam j hne)
   obtain ⟨x, hx, hpair1⟩ := hjsurj K hKmem
   rw [hja] at hx
   have hx_rank : x.val.rank < κ := (ZFSet.rank_lt_of_mem hx).trans ha_rank
-  have hjx : j x = x := map_eq_of_rank_lt_crit hlam j hx_rank
+  have hjx : j x = x := ze hlam j hx_rank
   obtain ⟨y, hyK, hpair0⟩ := htot x hx
   have hy_rank : y.val.rank < κ := by
     have := ZFSet.rank_lt_of_mem hyK
     simpa [K] using this
-  have hjy : j y = y := map_eq_of_rank_lt_crit hlam j hy_rank
+  have hjy : j y = y := ze hlam j hy_rank
   have hpair2 : ZFSet.pair x.val y.val ∈ (j G).val := by
     have h := (FO_pairMem (lam := lam) (α := Fin 3) 0 1 2).map j (x := ![x, y, G]) hpair0
     simpa [hjx, hjy] using h
@@ -1481,7 +1464,7 @@ lemma crit_isInitOrd {lam : Ordinal.{0}} (hlam : Order.IsSuccLimit lam)
   rw [hyK_eq] at hyK
   exact ZFSet.mem_irrefl _ hyK
 
-lemma isSuccLimit_of_FO_isLimitOrd {lam : Ordinal.{0}} {γ : Ordinal.{0}} (hγ : γ < lam)
+lemma zu {lam : Ordinal.{0}} {γ : Ordinal.{0}} (hγ : γ < lam)
     (hlim : (γ.toZFSet.IsOrdinal ∧ γ.toZFSet ≠ ∅ ∧
       ∀ y : VSet lam, y.val ∈ γ.toZFSet → ∃ z : VSet lam, z.val ∈ γ.toZFSet ∧ y.val ∈ z.val)) :
     Order.IsSuccLimit γ := by
@@ -1497,7 +1480,7 @@ lemma isSuccLimit_of_FO_isLimitOrd {lam : Ordinal.{0}} {γ : Ordinal.{0}} (hγ :
   rw [← hzeq, Ordinal.toZFSet_mem_toZFSet_iff] at hβz
   exact hcov.2 hβz hδγ
 
-lemma FO_isLimitOrd_of_isSuccLimit {lam : Ordinal.{0}} {γ : Ordinal.{0}} (hγ : γ < lam)
+lemma zv {lam : Ordinal.{0}} {γ : Ordinal.{0}} (hγ : γ < lam)
     (hlim : Order.IsSuccLimit γ) :
     γ.toZFSet.IsOrdinal ∧ γ.toZFSet ≠ ∅ ∧
       ∀ y : VSet lam, y.val ∈ γ.toZFSet → ∃ z : VSet lam, z.val ∈ γ.toZFSet ∧ y.val ∈ z.val := by
@@ -1515,7 +1498,7 @@ lemma FO_isLimitOrd_of_isSuccLimit {lam : Ordinal.{0}} {γ : Ordinal.{0}} (hγ :
     rw [← hyeq, Ordinal.toZFSet_mem_toZFSet_iff]
     exact Order.lt_succ β
 
-lemma card_ord_eq_of_isInitOrd {lam : Ordinal.{0}} {γ : Ordinal.{0}} (hγ : γ < lam)
+lemma zD {lam : Ordinal.{0}} {γ : Ordinal.{0}} (hγ : γ < lam)
     (hlim : Order.IsSuccLimit γ)
     (hinit : IsInitOrd ⟨γ.toZFSet, by simpa using hγ⟩) :
     γ.card.ord = γ := by
@@ -1538,7 +1521,7 @@ lemma card_ord_eq_of_isInitOrd {lam : Ordinal.{0}} {γ : Ordinal.{0}} (hγ : γ 
     have hex : (e x).1.rank < γ := by
       have := ZFSet.rank_lt_of_mem (e x).2
       simpa using this
-    exact (rank_kuratowski_pair_lt hlim hx hex).succ_le
+    exact (zk hlim hx hex).succ_le
   let G : VSet lam := ⟨Gset, hGrank.trans_lt hγ⟩
   let a : VSet lam := ⟨α.toZFSet, by simpa using hα.trans hγ⟩
   have hfunc : ∀ x y₁ y₂ : VSet lam,
@@ -1564,14 +1547,14 @@ lemma card_ord_eq_of_isInitOrd {lam : Ordinal.{0}} {γ : Ordinal.{0}} (hγ : γ 
     exact ZFSet.mem_range.2 ⟨u, by simp [u, v]⟩
   exact hinit.2 a (Ordinal.toZFSet_mem_toZFSet_iff.2 hα) G hfunc htot hsurj
 
-lemma critSeq_isInitOrd_and_limit {lam : Ordinal.{0}} (hlam : Order.IsSuccLimit lam)
+lemma zw {lam : Ordinal.{0}} (hlam : Order.IsSuccLimit lam)
     (hω : Ordinal.omega0 < lam)
     (j : VSet lam ↪ₑ[setLang] VSet lam) (hne : ∃ x, j x ≠ x) (n : ℕ) :
     Order.IsSuccLimit (critSeq hlam j hne n).1 ∧
     IsInitOrd ⟨(critSeq hlam j hne n).1.toZFSet, by simpa using (critSeq hlam j hne n).2⟩ := by
   induction n with
   | zero =>
-    exact ⟨crit_isSuccLimit hlam hω j hne, crit_isInitOrd hlam j hne⟩
+    exact ⟨zs hlam hω j hne, zZ hlam j hne⟩
   | succ n ih =>
     let κn := (critSeq hlam j hne n).1
     have hκn : κn < lam := (critSeq hlam j hne n).2
@@ -1579,20 +1562,20 @@ lemma critSeq_isInitOrd_and_limit {lam : Ordinal.{0}} (hlam : Order.IsSuccLimit 
     have hjKn : j Kn = ⟨(critSeq hlam j hne (n + 1)).1.toZFSet,
         by simpa using (critSeq hlam j hne (n + 1)).2⟩ :=
       Subtype.ext (j_toZFSet j κn hκn)
-    have hlim' := (FO_isLimitOrd (lam := lam) (α := Unit) ()).map j (x := fun _ => Kn)
-      (FO_isLimitOrd_of_isSuccLimit hκn ih.1)
-    have hinit' := (FO_isInitOrd (lam := lam) (α := Unit) ()).map j (x := fun _ => Kn) ih.2
+    have hlim' := (zO (lam := lam) (α := Unit) ()).map j (x := fun _ => Kn)
+      (zv hκn ih.1)
+    have hinit' := (z5 (lam := lam) (α := Unit) ()).map j (x := fun _ => Kn) ih.2
     rw [show (j ∘ fun _ : Unit => Kn) () = j Kn from rfl, hjKn] at hlim' hinit'
-    exact ⟨isSuccLimit_of_FO_isLimitOrd (critSeq hlam j hne (n + 1)).2 hlim', hinit'⟩
+    exact ⟨zu (critSeq hlam j hne (n + 1)).2 hlim', hinit'⟩
 
-lemma critSeq_card_ord {lam : Ordinal.{0}} (hlam : Order.IsSuccLimit lam)
+lemma zU {lam : Ordinal.{0}} (hlam : Order.IsSuccLimit lam)
     (hω : Ordinal.omega0 < lam)
     (j : VSet lam ↪ₑ[setLang] VSet lam) (hne : ∃ x, j x ≠ x) (n : ℕ) :
     (critSeq hlam j hne n).1.card.ord = (critSeq hlam j hne n).1 := by
-  have h := critSeq_isInitOrd_and_limit hlam hω j hne n
-  exact card_ord_eq_of_isInitOrd (critSeq hlam j hne n).2 h.1 h.2
+  have h := zw hlam hω j hne n
+  exact zD (critSeq hlam j hne n).2 h.1 h.2
 
-lemma sup_critSeq_card_ord {lam : Ordinal.{0}} (hlam : Order.IsSuccLimit lam)
+lemma zt {lam : Ordinal.{0}} (hlam : Order.IsSuccLimit lam)
     (hω : Ordinal.omega0 < lam)
     (j : VSet lam ↪ₑ[setLang] VSet lam) (hne : ∃ x, j x ≠ x) :
     let lam0 := ⨆ n : ℕ, (critSeq hlam j hne n).1
@@ -1602,30 +1585,30 @@ lemma sup_critSeq_card_ord {lam : Ordinal.{0}} (hlam : Order.IsSuccLimit lam)
     apply le_antisymm (Cardinal.ord_card_le lam0)
     apply Ordinal.iSup_le
     intro n
-    rw [← critSeq_card_ord hlam hω j hne n]
+    rw [← zU hlam hω j hne n]
     exact Cardinal.ord_le_ord.2 (Ordinal.card_le_card (Ordinal.le_iSup (fun k => (critSeq hlam j hne k).1) n))
   have hlim : Order.IsSuccLimit lam0 := by
     have hpos : 0 < lam0 :=
-      (crit_isSuccLimit hlam hω j hne).bot_lt.trans_le
+      (zs hlam hω j hne).bot_lt.trans_le
         (Ordinal.le_iSup (fun k => (critSeq hlam j hne k).1) 0)
     refine (Order.isSuccLimit_iff _).2 ⟨not_isMin_iff.2 ⟨0, hpos⟩, fun β hcov => ?_⟩
     have hβlt : β < lam0 := hcov.lt
     rcases Ordinal.lt_iSup_iff.1 hβlt with ⟨n, hn⟩
     have h1 : β < (critSeq hlam j hne (n + 1)).1 :=
-      hn.trans (critSeq_strictMono hlam j hne (Nat.lt_succ_self n))
+      hn.trans (za hlam j hne (Nat.lt_succ_self n))
     have h2 : (critSeq hlam j hne (n + 1)).1 < lam0 :=
-      (critSeq_strictMono hlam j hne (Nat.lt_succ_self (n + 1))).trans_le
+      (za hlam j hne (Nat.lt_succ_self (n + 1))).trans_le
         (Ordinal.le_iSup (fun k => (critSeq hlam j hne k).1) (n + 2))
     exact hcov.2 h1 h2
   exact ⟨hcard, hlim⟩
 
-lemma jOrd_sup_critSeq {lam : Ordinal.{0}} (hlam : Order.IsSuccLimit lam)
+lemma zT {lam : Ordinal.{0}} (hlam : Order.IsSuccLimit lam)
     (hω : Ordinal.omega0 < lam)
     (j : VSet lam ↪ₑ[setLang] VSet lam) (hne : ∃ x, j x ≠ x)
     (hlt : (⨆ n : ℕ, (critSeq hlam j hne n).1) < lam) :
     jOrd j (⨆ n : ℕ, (critSeq hlam j hne n).1) hlt = ⨆ n : ℕ, (critSeq hlam j hne n).1 := by
   let lam0 := ⨆ n : ℕ, (critSeq hlam j hne n).1
-  have hlim0 : Order.IsSuccLimit lam0 := (sup_critSeq_card_ord hlam hω j hne).2
+  have hlim0 : Order.IsSuccLimit lam0 := (zt hlam hω j hne).2
   let Kset : ZFSet.{0} := ZFSet.range (fun n : ℕ =>
     ZFSet.pair ((n : Ordinal.{0}).toZFSet) ((critSeq hlam j hne n).1.toZFSet))
   have hKrank : Kset.rank ≤ lam0 := by
@@ -1635,23 +1618,23 @@ lemma jOrd_sup_critSeq {lam : Ordinal.{0}} (hlam : Order.IsSuccLimit lam)
     have h1 : ((n : Ordinal.{0}).toZFSet).rank < lam0 := by
       rw [Ordinal.rank_toZFSet]
       have hωlt : Ordinal.omega0 < lam0 := by
-        have hκ0 := (crit_isSuccLimit hlam hω j hne)
+        have hκ0 := (zs hlam hω j hne)
         have hωle : Ordinal.omega0 ≤ (critSeq hlam j hne 0).1 := by
           apply le_csInf
-          · rcases exists_moved_ord hlam j hne with ⟨α, hα, h⟩; exact ⟨α, hα, h⟩
+          · rcases zl hlam j hne with ⟨α, hα, h⟩; exact ⟨α, hα, h⟩
           · rintro α ⟨hα, hmove⟩
             by_contra hlt'
             push Not at hlt'
-            have hfix := map_eq_of_rank_lt_omega0 j ⟨α.toZFSet, by simpa using hα⟩ (by simpa using hlt')
+            have hfix := zh j ⟨α.toZFSet, by simpa using hα⟩ (by simpa using hlt')
             exact hmove (by unfold jOrd; rw [hfix]; simp)
-        exact hωle.trans_lt ((critSeq_strictMono hlam j hne (Nat.lt_succ_self 0)).trans_le
+        exact hωle.trans_lt ((za hlam j hne (Nat.lt_succ_self 0)).trans_le
           (Ordinal.le_iSup (fun k => (critSeq hlam j hne k).1) 1))
       exact (Ordinal.natCast_lt_omega0 n).trans hωlt
     have h2 : ((critSeq hlam j hne n).1.toZFSet).rank < lam0 := by
       rw [Ordinal.rank_toZFSet]
-      exact (critSeq_strictMono hlam j hne (Nat.lt_succ_self n)).trans_le
+      exact (za hlam j hne (Nat.lt_succ_self n)).trans_le
         (Ordinal.le_iSup (fun k => (critSeq hlam j hne k).1) (n + 1))
-    exact (rank_kuratowski_pair_lt hlim0 h1 h2).succ_le
+    exact (zk hlim0 h1 h2).succ_le
   let K : VSet lam := ⟨Kset, hKrank.trans_lt hlt⟩
   let W : VSet lam := ⟨Ordinal.omega0.toZFSet, by simpa using hω⟩
   let L : VSet lam := ⟨lam0.toZFSet, by simpa using hlt⟩
@@ -1707,7 +1690,7 @@ lemma jOrd_sup_critSeq {lam : Ordinal.{0}} (hlam : Order.IsSuccLimit lam)
     intro n
     let mn : VSet lam := ⟨(n : Ordinal.{0}).toZFSet, by simpa using (Ordinal.natCast_lt_omega0 n).trans hω⟩
     let kn : VSet lam := ⟨(critSeq hlam j hne n).1.toZFSet, by simpa using (critSeq hlam j hne n).2⟩
-    have hmn : j mn = mn := map_eq_of_rank_lt_omega0 j mn (by simp [mn, Ordinal.natCast_lt_omega0])
+    have hmn : j mn = mn := zh j mn (by simp [mn, Ordinal.natCast_lt_omega0])
     have hkn : (j kn).val = (critSeq hlam j hne (n + 1)).1.toZFSet :=
       j_toZFSet j (critSeq hlam j hne n).1 (critSeq hlam j hne n).2
     have hmem : ZFSet.pair mn.val kn.val ∈ K.val := ZFSet.mem_range.2 ⟨n, rfl⟩
@@ -1717,7 +1700,7 @@ lemma jOrd_sup_critSeq {lam : Ordinal.{0}} (hlam : Order.IsSuccLimit lam)
     ext z
     constructor
     · intro hz
-      have h1 := (hjun ⟨z, vset_mem_rank hz⟩).1 hz
+      have h1 := (hjun ⟨z, zb hz⟩).1 hz
       rcases h1 with ⟨m, hmW, y, hmy, hzy⟩
       rw [show (j ∘ ![K, W, L]) 1 = j W from rfl, hjW] at hmW
       rcases Ordinal.mem_toZFSet_iff.1 hmW with ⟨α, hα, hmeq⟩
@@ -1746,7 +1729,7 @@ lemma jOrd_sup_critSeq {lam : Ordinal.{0}} (hlam : Order.IsSuccLimit lam)
       · change z ∈ (critSeq hlam j hne (n + 1)).1.toZFSet
         rw [← hzeq]
         exact Ordinal.toZFSet_mem_toZFSet_iff.2
-          (hn.trans (critSeq_strictMono hlam j hne (Nat.lt_succ_self n)))
+          (hn.trans (za hlam j hne (Nat.lt_succ_self n)))
   unfold jOrd
   change (j L).val.rank = lam0
   rw [hjL]
@@ -1769,7 +1752,7 @@ def relativize {α : Type*} : ∀ {n : ℕ},
         (.rel SetRel.mem ![Term.var (Sum.inr (Fin.last n)), Term.var (Sum.inl none)])
         (relativize φ))
 
-lemma realize_relativizeTerm {lam0 lam : Ordinal.{0}} (h : lam0 < lam) {α : Type*} {n : ℕ}
+lemma zi {lam0 lam : Ordinal.{0}} (h : lam0 < lam) {α : Type*} {n : ℕ}
     (t : setLang.Term (α ⊕ Fin n)) (v : α → VSet lam0) (xs : Fin n → VSet lam0) :
     (relativizeTerm t).realize
       (Sum.elim
@@ -1782,7 +1765,7 @@ lemma realize_relativizeTerm {lam0 lam : Ordinal.{0}} (h : lam0 < lam) {α : Typ
     rcases u with a | i <;> rfl
   | func f _ => exact Empty.elim f
 
-lemma realize_relativize {lam0 lam : Ordinal.{0}} (h : lam0 < lam) {α : Type*} {n : ℕ}
+lemma zy {lam0 lam : Ordinal.{0}} (h : lam0 < lam) {α : Type*} {n : ℕ}
     (φ : setLang.BoundedFormula α n) (v : α → VSet lam0) (xs : Fin n → VSet lam0) :
     (relativize φ).Realize
       (Option.elim' (⟨ZFSet.vonNeumann lam0, by rw [ZFSet.rank_vonNeumann]; exact h⟩ : VSet lam)
@@ -1792,12 +1775,12 @@ lemma realize_relativize {lam0 lam : Ordinal.{0}} (h : lam0 < lam) {α : Type*} 
   | falsum => rfl
   | equal t₁ t₂ =>
     simp only [relativize, BoundedFormula.Realize]
-    rw [realize_relativizeTerm h, realize_relativizeTerm h]
+    rw [zi h, zi h]
     simp [Subtype.ext_iff]
   | rel R ts =>
     cases R
     simp only [relativize, BoundedFormula.Realize, Structure.RelMap]
-    rw [realize_relativizeTerm h, realize_relativizeTerm h]
+    rw [zi h, zi h]
   | imp φ ψ ihφ ihψ =>
     simp only [relativize, BoundedFormula.Realize]
     exact imp_congr (ihφ xs) (ihψ xs)
@@ -1822,27 +1805,27 @@ lemma exists_cofinal_embedding {c : Cardinal.{0}}
     ∃ (c' : Cardinal.{0}) (hlim : Order.IsSuccLimit c'.ord)
       (j₀ : VSet c'.ord ↪ₑ[setLang] VSet c'.ord) (hne₀ : ∃ x, j₀ x ≠ x),
       (⨆ n : ℕ, (critSeq hlim j₀ hne₀ n).1) = c'.ord := by
-  obtain ⟨hω, hlam⟩ := omega0_lt_of_nontrivial j hne
+  obtain ⟨hω, hlam⟩ := zq j hne
   let lam0 := ⨆ n : ℕ, (critSeq hlam j hne n).1
-  obtain ⟨hcard0, hlim0⟩ := sup_critSeq_card_ord hlam hω j hne
+  obtain ⟨hcard0, hlim0⟩ := zt hlam hω j hne
   have hle : lam0 ≤ c.ord := Ordinal.iSup_le fun n => (critSeq hlam j hne n).2.le
   rcases hle.eq_or_lt with heq | hlt
   · refine ⟨c, hlam, j, hne, heq⟩
-  · have hjlam0 : jOrd j lam0 hlt = lam0 := jOrd_sup_critSeq hlam hω j hne hlt
+  · have hjlam0 : jOrd j lam0 hlt = lam0 := zT hlam hω j hne hlt
     let incl : VSet lam0 → VSet c.ord := fun x => ⟨x.1, x.2.trans hlt⟩
     let V0 : VSet c.ord := ⟨ZFSet.vonNeumann lam0, by rw [ZFSet.rank_vonNeumann]; exact hlt⟩
-    have hjV0 : j V0 = V0 := Subtype.ext ((j_vonNeumann hlam j lam0 hlt).trans (by rw [hjlam0]))
+    have hjV0 : j V0 = V0 := Subtype.ext ((zo hlam j lam0 hlt).trans (by rw [hjlam0]))
     have hmap_lt : ∀ x : VSet lam0, (j (incl x)).val.rank < lam0 := by
       intro x
       rw [rank_j hlam j (incl x), ← hjlam0]
-      exact (jOrd_lt_jOrd_iff j (incl x).2 hlt).2 x.2
+      exact (zg j (incl x).2 hlt).2 x.2
     let j₀ : VSet lam0 ↪ₑ[setLang] VSet lam0 :=
       { toFun := fun x => ⟨(j (incl x)).val, hmap_lt x⟩
         map_formula' := by
           intro n φ x
           rw [Formula.Realize, Formula.Realize]
-          have h1 := (realize_relativize hlt φ x default).symm
-          have h2 := (realize_relativize hlt φ ((fun y => ⟨(j (incl y)).val, hmap_lt y⟩) ∘ x) default).symm
+          have h1 := (zy hlt φ x default).symm
+          have h2 := (zy hlt φ ((fun y => ⟨(j (incl y)).val, hmap_lt y⟩) ∘ x) default).symm
           rw [h1, h2]
           have hcomp : Option.elim' V0 (incl ∘ ((fun y => ⟨(j (incl y)).val, hmap_lt y⟩) ∘ x)) =
               j ∘ Option.elim' V0 (incl ∘ x) := by
@@ -1857,26 +1840,26 @@ lemma exists_cofinal_embedding {c : Cardinal.{0}}
     have hne₀ : ∃ x, j₀ x ≠ x := by
       let κ := crit j
       have hκlam0 : κ < lam0 :=
-        (critSeq_strictMono hlam j hne (Nat.lt_succ_self 0)).trans_le
+        (za hlam j hne (Nat.lt_succ_self 0)).trans_le
           (Ordinal.le_iSup (fun k => (critSeq hlam j hne k).1) 1)
       refine ⟨⟨κ.toZFSet, by simpa using hκlam0⟩, ?_⟩
       intro heq
       have hrank := congrArg (fun z : VSet lam0 => z.val.rank) heq
       have h1 : jOrd j κ (crit_lt hlam j hne) = κ := hrank.trans (Ordinal.rank_toZFSet κ)
-      exact (crit_lt_jOrd_crit hlam j hne).ne' h1
+      exact (zd hlam j hne).ne' h1
     have hjOrd_eq : ∀ (α : Ordinal.{0}) (hα : α < lam0),
         jOrd j₀ α hα = jOrd j α (hα.trans hlt) := fun _ _ => rfl
     have hcrit_eq : crit j₀ = crit j := by
       apply le_antisymm
       · apply csInf_le (OrderBot.bddBelow _)
         have hκlam0 : crit j < lam0 :=
-          (critSeq_strictMono hlam j hne (Nat.lt_succ_self 0)).trans_le
+          (za hlam j hne (Nat.lt_succ_self 0)).trans_le
             (Ordinal.le_iSup (fun k => (critSeq hlam j hne k).1) 1)
         refine ⟨hκlam0, ?_⟩
         rw [hjOrd_eq]
-        exact (crit_lt_jOrd_crit hlam j hne).ne'
+        exact (zd hlam j hne).ne'
       · apply le_csInf
-        · rcases exists_moved_ord hlim0 j₀ hne₀ with ⟨α, hα, h⟩; exact ⟨α, hα, h⟩
+        · rcases zl hlim0 j₀ hne₀ with ⟨α, hα, h⟩; exact ⟨α, hα, h⟩
         · rintro α ⟨hα, hmove⟩
           apply csInf_le (OrderBot.bddBelow _)
           exact ⟨hα.trans hlt, by rwa [← hjOrd_eq α hα]⟩
@@ -1907,7 +1890,7 @@ def termSubst : UnaryTerm → UnaryTerm → UnaryTerm
   | .ap a b, v => .ap (termSubst a v) (termSubst b v)
   | .comp a b, v => .comp (termSubst a v) (termSubst b v)
 
-lemma evalE_termSubst {lam : Ordinal.{0}} (hlam : Order.IsSuccLimit lam)
+lemma zW {lam : Ordinal.{0}} (hlam : Order.IsSuccLimit lam)
     (u v : UnaryTerm) (k : VSet lam ↪ₑ[setLang] VSet lam) :
     evalE hlam (termSubst u v) k = evalE hlam u (evalE hlam v k) := by
   induction u with
@@ -1915,7 +1898,7 @@ lemma evalE_termSubst {lam : Ordinal.{0}} (hlam : Order.IsSuccLimit lam)
   | ap a b iha ihb => simp only [termSubst, evalE, iha, ihb]
   | comp a b iha ihb => simp only [termSubst, evalE, iha, ihb]
 
-lemma sq_crit_and_shift {lam : Ordinal.{0}} (hlam : Order.IsSuccLimit lam)
+lemma zP {lam : Ordinal.{0}} (hlam : Order.IsSuccLimit lam)
     (j : VSet lam ↪ₑ[setLang] VSet lam) (hne : ∃ x, j x ≠ x) (r : ℕ) :
     (∃ x, evalE hlam (sq r) j x ≠ x) ∧
     crit (evalE hlam (sq r) j) = (critSeq hlam j hne r).1 ∧
@@ -1928,10 +1911,10 @@ lemma sq_crit_and_shift {lam : Ordinal.{0}} (hlam : Order.IsSuccLimit lam)
   | succ r ih =>
     rcases ih with ⟨ihne, ihcrit, ihshift⟩
     let kr := evalE hlam (sq r) j
-    have hne' : ∃ x, elementaryApp hlam kr kr x ≠ x := nontrivial_elementaryApp hlam kr kr ihne
+    have hne' : ∃ x, elementaryApp hlam kr kr x ≠ x := zc hlam kr kr ihne
     refine ⟨hne', ?_, ?_⟩
     · rw [show evalE hlam (sq (r + 1)) j = elementaryApp hlam kr kr from rfl]
-      rw [crit_elementaryApp hlam kr kr ihne]
+      rw [zA hlam kr kr ihne]
       have hcongr : ∀ {a b : Ordinal.{0}} (ha : a < lam) (hb : b < lam), a = b →
           jOrd kr a ha = jOrd kr b hb := by rintro a _ _ _ rfl; rfl
       rw [hcongr _ (critSeq hlam j hne r).2 ihcrit]
@@ -1949,7 +1932,7 @@ lemma sq_crit_and_shift {lam : Ordinal.{0}} (hlam : Order.IsSuccLimit lam)
             jOrd (elementaryApp hlam kr kr) a ha = jOrd (elementaryApp hlam kr kr) b hb := by
           rintro a _ _ _ rfl; rfl
         rw [hcongr _ (jOrd_lt kr (critSeq hlam j hne m').1 (critSeq hlam j hne m').2) h1]
-        rw [jOrd_elementaryApp_apply hlam kr kr (critSeq hlam j hne m').1 (critSeq hlam j hne m').2]
+        rw [zf hlam kr kr (critSeq hlam j hne m').1 (critSeq hlam j hne m').2]
         have hcongr2 : ∀ {a b : Ordinal.{0}} (ha : a < lam) (hb : b < lam), a = b →
             jOrd kr a ha = jOrd kr b hb := by rintro a _ _ _ rfl; rfl
         rw [hcongr2 _ (critSeq hlam j hne (m' + 1)).2 (ihshift m' hm')]
@@ -1961,11 +1944,11 @@ noncomputable def stepT {lam : Ordinal.{0}} (hlam : Order.IsSuccLimit lam)
     (r : ℕ) (k : VSet lam ↪ₑ[setLang] VSet lam) : VSet lam ↪ₑ[setLang] VSet lam :=
   evalE hlam (stepTerm r) k
 
-lemma stepT_agreeOn {lam : Ordinal.{0}} (hlam : Order.IsSuccLimit lam)
+lemma z0 {lam : Ordinal.{0}} (hlam : Order.IsSuccLimit lam)
     (j : VSet lam ↪ₑ[setLang] VSet lam) (hne : ∃ x, j x ≠ x) (k : ℕ) :
     AgreeOn (critSeq hlam j hne k).1 (stepT hlam (k + 1) j) j := by
-  apply app_agreeOn_below_crit hlam (evalE hlam (sq (k + 1)) j) j (critSeq hlam j hne k).2
-  rw [(sq_crit_and_shift hlam j hne (k + 1)).2.1]
+  apply zI hlam (evalE hlam (sq (k + 1)) j) j (critSeq hlam j hne k).2
+  rw [(zP hlam j hne (k + 1)).2.1]
   rfl
 
 def chainTerm : List ℕ → UnaryTerm
@@ -1982,16 +1965,16 @@ lemma chain_nil {lam : Ordinal.{0}} (hlam : Order.IsSuccLimit lam)
 lemma chain_cons {lam : Ordinal.{0}} (hlam : Order.IsSuccLimit lam)
     (r : ℕ) (rs : List ℕ) (k : VSet lam ↪ₑ[setLang] VSet lam) :
     chain hlam (r :: rs) k = stepT hlam r (chain hlam rs k) :=
-  evalE_termSubst hlam (stepTerm r) (chainTerm rs) k
+  zW hlam (stepTerm r) (chainTerm rs) k
 
-lemma chain_append_singleton {lam : Ordinal.{0}} (hlam : Order.IsSuccLimit lam)
+lemma zH {lam : Ordinal.{0}} (hlam : Order.IsSuccLimit lam)
     (rs : List ℕ) (r : ℕ) (k : VSet lam ↪ₑ[setLang] VSet lam) :
     chain hlam (rs ++ [r]) k = chain hlam rs (stepT hlam r k) := by
   induction rs with
   | nil => simp [chain_nil, chain_cons]
   | cons a l ih => simp [chain_cons, ih]
 
-lemma exists_nextR {lam : Ordinal.{0}} (hlam : Order.IsSuccLimit lam)
+lemma zS {lam : Ordinal.{0}} (hlam : Order.IsSuccLimit lam)
     (j₀ : VSet lam ↪ₑ[setLang] VSet lam) (hne₀ : ∃ x, j₀ x ≠ x)
     (hcof : (⨆ n : ℕ, (critSeq hlam j₀ hne₀ n).1) = lam)
     (rs : List ℕ) :
@@ -2003,13 +1986,13 @@ lemma exists_nextR {lam : Ordinal.{0}} (hlam : Order.IsSuccLimit lam)
   let α := (critSeq hlam j₀ hne₀ (rs.length + 1)).1
   have hα : α < lam := (critSeq hlam j₀ hne₀ (rs.length + 1)).2
   let mod : Fin (rs.length + 1) → Ordinal.{0} := fun i =>
-    (termContinuous hlam (chainTerm (rs.drop i.1)) j₀ α hα).choose
+    (zr hlam (chainTerm (rs.drop i.1)) j₀ α hα).choose
   have hmod_lt : ∀ i : Fin (rs.length + 1), mod i < lam := fun i =>
-    (termContinuous hlam (chainTerm (rs.drop i.1)) j₀ α hα).choose_spec.1
+    (zr hlam (chainTerm (rs.drop i.1)) j₀ α hα).choose_spec.1
   have hmod_spec : ∀ i : Fin (rs.length + 1), ∀ j' : VSet lam ↪ₑ[setLang] VSet lam,
       AgreeOn (mod i) j' j₀ →
       AgreeOn α (chain hlam (rs.drop i.1) j') (chain hlam (rs.drop i.1) j₀) := fun i =>
-    (termContinuous hlam (chainTerm (rs.drop i.1)) j₀ α hα).choose_spec.2
+    (zr hlam (chainTerm (rs.drop i.1)) j₀ α hα).choose_spec.2
   let β := ⨆ i : Fin (rs.length + 1), mod i
   have hβ : β < lam := fin_iSup_lt hlam mod hmod_lt
   rw [← hcof] at hβ
@@ -2017,19 +2000,19 @@ lemma exists_nextR {lam : Ordinal.{0}} (hlam : Order.IsSuccLimit lam)
   refine ⟨k + 1, Nat.succ_le_succ (Nat.zero_le k), fun n hn => ?_⟩
   let i : Fin (rs.length + 1) := ⟨n, Nat.lt_succ_of_le hn⟩
   apply hmod_spec i (stepT hlam (k + 1) j₀)
-  refine (stepT_agreeOn hlam j₀ hne₀ k).mono ?_
+  refine (z0 hlam j₀ hne₀ k).mono ?_
   exact (Ordinal.le_iSup mod i).trans hk.le
 
 theorem cofinal_rootChain {lam : Ordinal.{0}} (hlam : Order.IsSuccLimit lam)
     (j₀ : VSet lam ↪ₑ[setLang] VSet lam) (hne₀ : ∃ x, j₀ x ≠ x)
     (hcof : (⨆ n : ℕ, (critSeq hlam j₀ hne₀ n).1) = lam) :
     ∃ t : ℕ → UnaryTerm, RootChain lam t := by
-  let nextR : List ℕ → ℕ := fun rs => (exists_nextR hlam j₀ hne₀ hcof rs).choose
+  let nextR : List ℕ → ℕ := fun rs => (zS hlam j₀ hne₀ hcof rs).choose
   have hnextR_spec : ∀ rs, ∀ n ≤ rs.length,
       AgreeOn (critSeq hlam j₀ hne₀ (rs.length + 1)).1
         (chain hlam (rs.drop n) (stepT hlam (nextR rs) j₀))
         (chain hlam (rs.drop n) j₀) :=
-    fun rs => (exists_nextR hlam j₀ hne₀ hcof rs).choose_spec.2
+    fun rs => (zS hlam j₀ hne₀ hcof rs).choose_spec.2
   let R : ℕ → List ℕ := fun m => Nat.rec [] (fun _ acc => acc ++ [nextR acc]) m
   have hR_len : ∀ m, (R m).length = m := by
     intro m
@@ -2067,7 +2050,7 @@ theorem cofinal_rootChain {lam : Ordinal.{0}} (hlam : Order.IsSuccLimit lam)
       AgreeOn (critSeq hlam j₀ hne₀ (m + 1)).1 (K (m + 1) n) (K m n) := by
     intro m n hnm
     simp only [K]
-    rw [hR_drop_succ m n hnm, chain_append_singleton]
+    rw [hR_drop_succ m n hnm, zH]
     have h := hnextR_spec (R m) n (by rw [hR_len]; exact hnm)
     rwa [hR_len] at h
   have hK_stab : ∀ n M m, n ≤ M → M ≤ m →
@@ -2083,13 +2066,13 @@ theorem cofinal_rootChain {lam : Ordinal.{0}} (hlam : Order.IsSuccLimit lam)
       · have hle : M ≤ m := Nat.lt_succ_iff.1 hlt
         have h1 : AgreeOn (critSeq hlam j₀ hne₀ (M + 1)).1 (K (m + 1) n) (K m n) := by
           refine (hK_step m n (hnM.trans hle)).mono ?_
-          exact (critSeq_strictMono hlam j₀ hne₀).monotone (by omega)
+          exact (za hlam j₀ hne₀).monotone (by omega)
         exact h1.trans (ih hle)
   have hex_idx : ∀ x : VSet lam, ∃ m : ℕ, x.val.rank < (critSeq hlam j₀ hne₀ (m + 1)).1 := by
     intro x
     have hx : x.val.rank < ⨆ k : ℕ, (critSeq hlam j₀ hne₀ k).1 := hcof.symm ▸ x.2
     obtain ⟨m, hm⟩ := Ordinal.lt_iSup_iff.1 hx
-    exact ⟨m, hm.trans (critSeq_strictMono hlam j₀ hne₀ (Nat.lt_succ_self m))⟩
+    exact ⟨m, hm.trans (za hlam j₀ hne₀ (Nat.lt_succ_self m))⟩
   let idx : VSet lam → ℕ := fun x => (hex_idx x).choose
   have hidx : ∀ x : VSet lam, x.val.rank < (critSeq hlam j₀ hne₀ (idx x + 1)).1 :=
     fun x => (hex_idx x).choose_spec
@@ -2100,7 +2083,7 @@ theorem cofinal_rootChain {lam : Ordinal.{0}} (hlam : Order.IsSuccLimit lam)
     let P := max M (max n (idx x))
     have h1 : K P n x = K (max n (idx x)) n x :=
       hK_stab n (max n (idx x)) P (le_max_left _ _) (le_max_right _ _) x
-        ((hidx x).trans_le ((critSeq_strictMono hlam j₀ hne₀).monotone (by omega)))
+        ((hidx x).trans_le ((za hlam j₀ hne₀).monotone (by omega)))
     have h2 : K P n x = K M n x :=
       hK_stab n M P hnM (le_max_left _ _) x hx
     exact h1.symm.trans h2
@@ -2118,7 +2101,7 @@ theorem cofinal_rootChain {lam : Ordinal.{0}} (hlam : Order.IsSuccLimit lam)
           refine hJ_agree n M (le_max_left _ _) (x i) ?_
           have h1 : (x i).val.rank < (critSeq hlam j₀ hne₀ M₀).1 :=
             (Ordinal.le_iSup (fun j => (x j).val.rank) i).trans_lt hM₀
-          exact h1.trans (critSeq_strictMono hlam j₀ hne₀ (by omega))
+          exact h1.trans (za hlam j₀ hne₀ (by omega))
         rw [heq]
         exact (K M n).map_formula φ x }
   refine ⟨fun n => sq (r n), J, ?_, ?_⟩
@@ -2127,25 +2110,25 @@ theorem cofinal_rootChain {lam : Ordinal.{0}} (hlam : Order.IsSuccLimit lam)
     refine ⟨κ0, ?_⟩
     have hrank : κ0.val.rank < (critSeq hlam j₀ hne₀ (n + 1)).1 := by
       rw [Ordinal.rank_toZFSet]
-      exact critSeq_strictMono hlam j₀ hne₀ (Nat.zero_lt_succ n)
+      exact za hlam j₀ hne₀ (Nat.zero_lt_succ n)
     have heq : J n κ0 = j₀ κ0 := by
       calc J n κ0 = K n n κ0 := hJ_agree n n le_rfl κ0 hrank
         _ = j₀ κ0 := by rw [hK_diag n]
     rw [heq]
     intro hfix
     have := congrArg (fun z : VSet lam => z.val.rank) hfix
-    exact (crit_lt_jOrd_crit hlam j₀ hne₀).ne' (by simpa [κ0, jOrd, critSeq] using this)
+    exact (zd hlam j₀ hne₀).ne' (by simpa [κ0, jOrd, critSeq] using this)
   · intro n
     funext x
     let α := x.val.rank + 1
     have hα : α < lam := hlam.add_one_lt x.2
-    obtain ⟨β, hβ, hcont⟩ := termContinuous hlam (stepTerm (r n)) (J (n + 1)) α hα
+    obtain ⟨β, hβ, hcont⟩ := zr hlam (stepTerm (r n)) (J (n + 1)) α hα
     have hmax : max α β < ⨆ m : ℕ, (critSeq hlam j₀ hne₀ m).1 :=
       hcof.symm ▸ max_lt hα hβ
     obtain ⟨M₀, hM₀⟩ := Ordinal.lt_iSup_iff.1 hmax
     let M := max (n + 1) M₀
     have hM_lt : max α β < (critSeq hlam j₀ hne₀ (M + 1)).1 :=
-      hM₀.trans (critSeq_strictMono hlam j₀ hne₀ (by omega))
+      hM₀.trans (za hlam j₀ hne₀ (by omega))
     have hag1 : AgreeOn β (K M (n + 1)) (J (n + 1)) :=
       ((hJ_agree (n + 1) M (le_max_left _ _)).mono ((le_max_right α β).trans hM_lt.le)).symm
     have hag2 : AgreeOn α (stepT hlam (r n) (K M (n + 1))) (stepT hlam (r n) (J (n + 1))) :=

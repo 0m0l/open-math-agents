@@ -1,7 +1,10 @@
 import OMAReductions.R_oeis_a278834_R1
 
-open OMA.S_oeis_a278834
+-- Step oeis-a278834.R1.H1: hypothesis H1 of reduction oeis-a278834.R1
+-- Credit: @shingokmg
+-- H1 := ∀ n : ℕ, n ≤ 25 → v n ≤ 92
+-- Twenty-six finite evaluations of the digit sum of a Fibonacci number, checked in the kernel.
 
 theorem OMA.solution : OMA.R_oeis_a278834_R1.H1 := by
   intro n hn
-  exact (by decide +kernel : ∀ i : Fin 26, v i.val ≤ 92) ⟨n, by omega⟩
+  interval_cases n <;> decide +kernel
