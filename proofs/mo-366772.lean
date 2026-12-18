@@ -55,8 +55,7 @@ lemma q65 (h : Dyck L P) (hL : 1 ≤ L) : P 1 = 1 := by
   have h1 := h.above 1 hL
   have h2 := h.step 0
   have h3 := h.zero
-  simp only [zero_add] at h2
-  omega
+  grind
 
 end Dyck
 
@@ -124,7 +123,6 @@ lemma q52 (hP : Dyck L P) {j : ℕ} (hj : j + 1 ≤ 2 * L) (hI : FInv P L j (Fr 
       have := hP.mono (j - b)
       omega
   · rw [hc]
-    have hsum : P a + P (j - a) = a := by omega
     have hy1 := hP.mono a
     have hy2 := hP.step a
     have e5 : j + 1 - (a + 1) = j - a := by omega
@@ -143,9 +141,7 @@ lemma q52 (hP : Dyck L P) {j : ℕ} (hj : j + 1 ≤ 2 * L) (hI : FInv P L j (Fr 
         rw [e4]
         have := hP.mono (j - b)
         omega
-      · subst hb'
-        rw [e1]
-        omega
+      · grind
 
 lemma q2 (hP : Dyck L P) : ∀ j, j ≤ 2 * L → FInv P L j (Fr P j) := by
   intro j
@@ -201,17 +197,14 @@ lemma q1 (hP : Dyck L P) : Dyck (2 * L) (q4 L P) where
     unfold q4
     rcases lt_or_ge t (2 * L) with ht | ht
     · rw [min_eq_left ht.le, min_eq_left ht]; exact (q53 hP ht).1
-    · rw [min_eq_right ht, min_eq_right (by omega)]
+    · grind
   step := by
     intro t
     unfold q4
     rcases lt_or_ge t (2 * L) with ht | ht
     · rw [min_eq_left ht.le, min_eq_left ht]; exact (q53 hP ht).2
-    · rw [min_eq_right ht, min_eq_right (by omega)]; omega
-  const := by
-    intro t ht
-    unfold q4
-    rw [min_eq_right ht, min_self]
+    · grind
+  const := by grind [q4, min_self]
   above := by
     intro t ht
     unfold q4
@@ -265,7 +258,6 @@ lemma q42 (hP : Dyck L P) (hS : q24 L P) {j : ℕ} (hj : j ≤ L) :
   · rw [e2]; omega
   · rw [e2]; omega
   · intro b hb hbL
-    have hb0 : L - j ≤ b := by omega
     have hm := h6 (b - (L - j)) (by omega) (by omega)
     have s3 := hS (j - (b - (L - j))) (by omega)
     have s4 := hS (b - (L - j)) (by omega)
@@ -333,9 +325,7 @@ lemma q47 (hP : Dyck L P) {j : ℕ} (hj : j + 1 ≤ 2 * L) (hI : GInv P L j (Gr 
     have e2 : j + 1 - b' = j - (b' - 1) := by omega
     have hs := hP.step (b' - 1)
     have e3 : b' - 1 + 1 = b' := by omega
-    rw [e3] at hs
-    rw [e2]
-    omega
+    grind
   rcases (by omega : P (b + 1) + P (j - b) = b + 2 ∨ P (b + 1) + P (j - b) = b + 1 ∨
       P (b + 1) + P (j - b) = b) with hc | hc | hc
   · exfalso
@@ -361,12 +351,9 @@ lemma q47 (hP : Dyck L P) {j : ℕ} (hj : j + 1 ≤ 2 * L) (hI : GInv P L j (Gr 
       have := hP.const (b + 1) (by omega)
       have := hP.q55 (j - b)
       omega
-    · have e5 : j + 1 - (b + 1) = j - b := by omega
-      rw [e5]; omega
-    · have e5 : j + 1 - (b + 1) = j - b := by omega
-      rw [e5]; omega
-    · intro b' hb' hbj hbL
-      exact hmax' b' hb' hbj hbL
+    · grind
+    · grind
+    · omega
   · rw [hc]
     refine ⟨⟨by omega, h2, ?_, ?_, ?_, ?_⟩, by omega, by omega⟩
     · by_contra hcon
@@ -377,9 +364,7 @@ lemma q47 (hP : Dyck L P) {j : ℕ} (hj : j + 1 ≤ 2 * L) (hI : GInv P L j (Gr 
     · rw [e1]; omega
     · intro b' hb' hbj hbL
       rcases (by omega : b' = b + 1 ∨ b + 1 < b') with hb'' | hb''
-      · subst hb''
-        have e5 : j + 1 - (b + 1) = j - b := by omega
-        rw [e5]; omega
+      · aesop
       · exact hmax' b' hb'' hbj hbL
 
 lemma q6 (hP : Dyck L P) : ∀ j, j ≤ 2 * L → GInv P L j (Gr P j) := by
@@ -390,7 +375,7 @@ lemma q6 (hP : Dyck L P) : ∀ j, j ≤ 2 * L → GInv P L j (Gr P j) := by
     refine ⟨le_refl _, Nat.zero_le _, by omega, ?_, ?_, ?_⟩
     · simp [Gr, hP.zero]
     · simp [Gr, hP.zero]
-    · intro b' hb' hbj; simp [Gr] at hb'; omega
+    · omega
   | succ j ih =>
     intro hj
     exact (q47 hP hj (ih (by omega))).1
@@ -426,24 +411,21 @@ lemma q34 (hP : Dyck L P) : Dyck (2 * L) (q9 L P) where
     unfold q9
     rcases lt_or_ge t (2 * L) with ht | ht
     · rw [min_eq_left ht.le, min_eq_left ht]; exact (q48 hP ht).1
-    · rw [min_eq_right ht, min_eq_right (by omega)]
+    · grind
   step := by
     intro t
     unfold q9
     rcases lt_or_ge t (2 * L) with ht | ht
     · rw [min_eq_left ht.le, min_eq_left ht]; exact (q48 hP ht).2
-    · rw [min_eq_right ht, min_eq_right (by omega)]; omega
-  const := by
-    intro t ht
-    unfold q9
-    rw [min_eq_right ht, min_self]
+    · grind
+  const := by grind [q9, min_self]
   above := by
     intro t ht
     unfold q9
     rw [min_eq_left ht]
     have h := q6 hP t ht
     by_contra hcon
-    have hb1 : Gr P t + 1 ≤ L := by have := h.le_L; omega
+    have hb1 : Gr P t + 1 ≤ L := by omega
     have hm := h.max (Gr P t + 1) (by omega) (by omega) hb1
     have h1 := hP.above (Gr P t + 1) hb1
     have h2 := hP.above (t - (Gr P t + 1)) (by have := h.ge; omega)
@@ -544,7 +526,6 @@ lemma q10 : Dyck L (q13 L P) where
     intro t
     have hl := hP.last
     have h1 := hP.q19 (show 1 ≤ t + 1 by omega)
-    have ho := hP.q65 (by omega)
     unfold q13
     split_ifs with ha hb hb
     · have := hP.mono (t + 1); omega
@@ -560,7 +541,6 @@ lemma q10 : Dyck L (q13 L P) where
     intro t
     have hl := hP.last
     have h1 := hP.q19 (show 1 ≤ t + 1 by omega)
-    have ho := hP.q65 (by omega)
     unfold q13
     split_ifs with ha hb hb
     · have := hP.step (t + 1); omega
@@ -609,10 +589,7 @@ lemma q45 : q24 L (q13 L P) := by
     have := hP.q19 (show 1 ≤ i + 1 by omega)
     have := hP.q65 (by omega)
     omega
-  · subst h
-    have e : L - P L = P L := by omega
-    rw [e]
-    omega
+  · grind
   · rw [if_pos (by omega), if_neg (by omega)]
     have s := hS (i - 1) (by omega)
     have e : L - (i - 1) = L - i + 1 := by omega
@@ -637,11 +614,9 @@ lemma Dyck.q74 (hP : Dyck L P) {s t : ℕ} (hst : s ≤ t) : P t ≤ P s + (t - 
     rw [e]
     omega
 
-lemma q22 {j : ℕ} (hj : j ≤ 2 * L) : q4 L P j = Fr P j := by
-  unfold q4; rw [min_eq_left hj]
+lemma q22 {j : ℕ} (hj : j ≤ 2 * L) : q4 L P j = Fr P j := by grind [q4]
 
-lemma q41 {j : ℕ} (hj : j ≤ 2 * L) : q9 L P j = Gr P j := by
-  unfold q9; rw [min_eq_left hj]
+lemma q41 {j : ℕ} (hj : j ≤ 2 * L) : q9 L P j = Gr P j := by grind [q9]
 
 lemma q17 (hP : Dyck L P) {j : ℕ} (hj : j ≤ 2 * L) : FInv P L j (q4 L P j) := by
   rw [q22 hj]; exact q2 hP j hj
@@ -696,8 +671,7 @@ theorem q56 {T H K W Z : ℕ → ℕ} (hTdef : T = q13 L u) (hHdef : H = q4 L u)
     intro j hj; rw [hWdef]; exact q15 hj
   have hHsucc : ∀ q, q + 1 ≤ 2 * L → H (q + 1) = u (H q) + u (q + 1 - H q) := by
     intro q hq; rw [hHdef]; exact q15 hq
-  have hTval : ∀ i, i < u L → T i = u (i + 1) - 1 := by
-    intro i hi'; rw [hTdef]; unfold q13; rw [if_pos hi']
+  have hTval : ∀ i, i < u L → T i = u (i + 1) - 1 := by simp_all [q13]
   have hulast := hu.last
   have hu1 := hu.q65 (by omega)
   -- midpoint identity
@@ -725,8 +699,6 @@ theorem q56 {T H K W Z : ℕ → ℕ} (hTdef : T = q13 L u) (hHdef : H = q4 L u)
     have hlo' := hG.lo
     have hle1 := hKH (W j)
     have hle2 := hKH (j - W j)
-    have hHq : H (j - W j) = K (j - W j) := by omega
-    have hq2 : j - W j ≤ L := by omega
     have hFu' := hFu (j - W j) (by omega)
     have hFT' := hFT (j - W j) (by omega)
     have hWs1 := hWsucc j (by omega)
@@ -743,10 +715,7 @@ theorem q56 {T H K W Z : ℕ → ℕ} (hTdef : T = q13 L u) (hHdef : H = q4 L u)
     by_contra hne
     have hzero : u (H (j - W j)) + u (j - W j - H (j - W j) + 1) = H (j - W j) := by omega
     rcases Nat.eq_zero_or_pos (H (j - W j)) with hy0 | hy0
-    · have hq0 : j - W j = 0 := by omega
-      rw [hy0, hq0] at hzero
-      simp only [Nat.zero_sub, zero_add, hu.zero] at hzero
-      omega
+    · aesop
     · have hmin := hFT'.min (H (j - W j) - 1) (by omega) (by omega)
       have e3 : j - W j - (H (j - W j) - 1) = j - W j - H (j - W j) + 1 := by omega
       rw [e3] at hmin
@@ -769,7 +738,7 @@ theorem q56 {T H K W Z : ℕ → ℕ} (hTdef : T = q13 L u) (hHdef : H = q4 L u)
       have h3 := hW.mono j
       rcases Nat.lt_or_eq_of_le h1 with h | h
       · omega
-      · have := hcontact j (by omega) h; omega
+      · grind
   have hfirst : ∀ j, j ≤ 2 * L → Z j ≤ q13 (2 * (2 * L)) W j := by
     intro j hj
     unfold q13
@@ -779,7 +748,7 @@ theorem q56 {T H K W Z : ℕ → ℕ} (hTdef : T = q13 L u) (hHdef : H = q4 L u)
       have h1 := hdom j hj
       rcases Nat.lt_or_eq_of_le h1 with h | h
       · have := hW.mono j; omega
-      · have := hcontact j hj h; omega
+      · grind
     · subst hj'
       rw [if_neg (by omega)]
       have h1 := hdom (2 * L) le_rfl
@@ -840,7 +809,7 @@ lemma q30 : Dyck 2 q37 where
   mono := by intro t; simp only [q37]; omega
   step := by intro t; simp only [q37]; omega
   const := by intro t ht; simp only [q37]; omega
-  above := by intro t ht; simp only [q37]; omega
+  above := by decide
   last := rfl
 
 lemma q43 : q24 2 q37 := by
@@ -880,11 +849,9 @@ lemma q3 : ∀ k, Dyck (2 ^ (k + 1)) (Vk k) ∧ q24 (2 ^ (k + 1)) (Vk k)
     · exact ⟨q1 h1, q14 h1 h2⟩
     · exact ⟨q34 h1, q49 h1 h2⟩
 
-lemma q8 {k : ℕ} (hk : k % 2 = 0) : Vk (k + 1) = q4 (2 ^ (k + 1)) (Vk k) := by
-  simp only [Vk, if_pos hk]
+lemma q8 {k : ℕ} (hk : k % 2 = 0) : Vk (k + 1) = q4 (2 ^ (k + 1)) (Vk k) := by grind [Vk]
 
-lemma q21 {k : ℕ} (hk : k % 2 = 1) : Vk (k + 1) = q9 (2 ^ (k + 1)) (Vk k) := by
-  simp only [Vk, if_neg (by omega : ¬ k % 2 = 0)]
+lemma q21 {k : ℕ} (hk : k % 2 = 1) : Vk (k + 1) = q9 (2 ^ (k + 1)) (Vk k) := by grind [Vk]
 
 /-- On the blocks with odd index `K = k + 1 ≥ 3`, `v_K ≤ T(w_K)`. -/
 lemma q32 : ∀ n t, Vk (2 * n + 2) t ≤ q13 (2 ^ (2 * n + 3)) (Wk (2 * n + 2)) t := by
@@ -906,9 +873,7 @@ lemma q32 : ∀ n t, Vk (2 * n + 2) t ≤ q13 (2 ^ (2 * n + 3)) (Wk (2 * n + 2))
     have hk1 : (2 * n + 2 + 1) % 2 = 1 := by omega
     have hV := (q3 (2 * n + 2)).1
     obtain ⟨hW, hWs, hWi⟩ := q7 (2 * n + 2)
-    have hL4 : 4 ≤ 2 ^ (2 * n + 2 + 1) := by
-      calc 4 = 2 ^ 2 := by norm_num
-        _ ≤ 2 ^ (2 * n + 2 + 1) := Nat.pow_le_pow_right (by norm_num) (by omega)
+    have hL4 : 4 ≤ 2 ^ (2 * n + 2 + 1) := by grind
     have hTW := q10 hW hWs hWi hL4
     have eV : Vk (2 * (n + 1) + 2) =
         q9 (2 * 2 ^ (2 * n + 2 + 1)) (q4 (2 ^ (2 * n + 2 + 1)) (Vk (2 * n + 2))) := by
@@ -962,9 +927,7 @@ lemma q66 (k t : ℕ) : Vk k t ≤ Wk k t := by
     have h1 : ∀ s, Vk (2 * n + 2) s ≤ q13 (2 ^ (2 * n + 2 + 1)) (Wk (2 * n + 2)) s := by
       intro s
       have := q32 n s
-      have e : 2 * n + 3 = 2 * n + 2 + 1 := by omega
-      rw [e] at this
-      exact this
+      omega
     have e : 2 * n + 3 = 2 * n + 2 + 1 := by omega
     rw [e, q8 hk]
     calc q4 (2 ^ (2 * n + 2 + 1)) (Vk (2 * n + 2)) t
@@ -991,29 +954,28 @@ lemma q5 (n : ℕ) :
 lemma q44 : c 3 = 2 := by
   have := q26 0
   norm_num [q58, q70] at this
-  exact this
+  omega
 
 lemma q73 : c 4 = 2 := by
   have := q26 1
   norm_num [q44, q58] at this
-  exact this
+  omega
 
 lemma q20 : cStar 3 = 1 := by
   have := q5 0
   norm_num [q23, q18] at this
-  exact this
+  omega
 
 lemma q38 : cStar 4 = 2 := by
   have := q5 1
   norm_num [q20, q18] at this
-  exact this
+  omega
 
 lemma q27 (k : ℕ)
     (ih : ∀ t, t ≤ 2 ^ (k + 1) → c (2 ^ (k + 1) + t) = 2 ^ k + Wk k t) :
     ∀ j, j ≤ 2 * 2 ^ (k + 1) →
       c (2 * 2 ^ (k + 1) + j) = 2 ^ (k + 1) + q4 (2 ^ (k + 1)) (Wk k) j := by
   have hW := (q7 k).1
-  have hLk := q0 k
   have hpos : 1 ≤ 2 ^ k := Nat.one_le_two_pow
   have hlast := hW.last
   intro j
@@ -1066,7 +1028,6 @@ lemma q25 (k : ℕ)
     ∀ j, j ≤ 2 * 2 ^ (k + 1) →
       cStar (2 * 2 ^ (k + 1) + j) = 2 ^ (k + 1) + q4 (2 ^ (k + 1)) (Vk k) j := by
   have hV := (q3 k).1
-  have hLk := q0 k
   have hpos : 1 ≤ 2 ^ k := Nat.one_le_two_pow
   have hlast := hV.last
   intro j
@@ -1107,7 +1068,6 @@ lemma q31 (k : ℕ)
     ∀ j, j ≤ 2 * 2 ^ (k + 1) →
       cStar (2 * 2 ^ (k + 1) + j) + q9 (2 ^ (k + 1)) (Vk k) j = 2 ^ (k + 1) + j := by
   have hV := (q3 k).1
-  have hLk := q0 k
   have hpos : 1 ≤ 2 ^ k := Nat.one_le_two_pow
   have hlast := hV.last
   have hV1 := hV.q65 (by omega)
@@ -1148,7 +1108,6 @@ lemma q31 (k : ℕ)
     have e : 2 * 2 ^ (k + 1) + 0 = 2 ^ (k + 1) + 2 ^ (k + 1) := by omega
     rw [e, ih _ le_rfl]
     have : q9 (2 ^ (k + 1)) (Vk k) 0 = 0 := by simp [q9, Gr]
-    rw [this]
     omega
   have h1 := hstep 0 (by omega) h0 (by
     intro hcon
@@ -1156,12 +1115,8 @@ lemma q31 (k : ℕ)
     omega)
   have hG1 : q9 (2 ^ (k + 1)) (Vk k) 1 = 1 := by
     rw [q33 (by omega)]
-    have : q9 (2 ^ (k + 1)) (Vk k) 0 = 0 := by simp [q9, Gr]
-    rw [this]
-    simp [hV1, hV0]
-  have hone : cStar (2 * 2 ^ (k + 1) + 1) = 2 ^ (k + 1) := by
-    rw [hG1] at h1
-    simpa using h1
+    grind
+  have hone : cStar (2 * 2 ^ (k + 1) + 1) = 2 ^ (k + 1) := by grind
   intro j
   induction j with
   | zero => intro _; exact h0
@@ -1197,17 +1152,12 @@ lemma q57 : ∀ k t, t ≤ 2 ^ (k + 1) →
 
 theorem q54 (n : ℕ) (hn : 1 ≤ n) : cStar n ≤ c n ∧ n ≤ c n + cStar n := by
   rcases Nat.lt_or_ge n 2 with h | h
-  · have : n = 1 := by omega
-    subst this
-    rw [q70, q18]
-    omega
+  · grind [q70, q18]
   · obtain ⟨K, hK⟩ : ∃ K, K = Nat.log 2 n := ⟨_, rfl⟩
-    have hK1 : 0 < K := by rw [hK]; exact Nat.log_pos (by norm_num) h
+    have hK1 : 0 < K := by simp_all
     have hlo : 2 ^ K ≤ n := by rw [hK]; exact Nat.pow_log_le_self 2 (by omega)
     have hhi : n < 2 ^ (K + 1) := by rw [hK]; exact Nat.lt_pow_succ_log_self (by norm_num) n
     obtain ⟨k, rfl⟩ : ∃ k, K = k + 1 := ⟨K - 1, by omega⟩
-    have hpow := q0 (k + 1)
-    have hpow2 := q0 k
     obtain ⟨t, rfl⟩ : ∃ t, n = 2 ^ (k + 1) + t := ⟨n - 2 ^ (k + 1), by omega⟩
     have ht : t ≤ 2 ^ (k + 1) := by omega
     have hc := q67 k t ht
@@ -1223,8 +1173,7 @@ theorem main_proof : ∀ n : ℕ, 1 ≤ n → |(cStar n : ℝ) - n / 2| ≤ (c n
   obtain ⟨h1, h2⟩ := q54 n hn
   have h1' : (cStar n : ℝ) ≤ c n := by exact_mod_cast h1
   have h2' : (n : ℝ) ≤ c n + cStar n := by exact_mod_cast h2
-  rw [abs_le]
-  constructor <;> linarith
+  grind
 
 end MO366772
 

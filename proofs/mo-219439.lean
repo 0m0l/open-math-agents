@@ -12,15 +12,12 @@ theorem OMA.solution : type_of% @OMA.S_mo_219439.main := by
   let B := SymmetricAlgebra K V
   let C := K ⊗[D] A
   let j : A →ₐ[D] C := Algebra.TensorProduct.includeRight
-  let i : M →ₗ[D] B :=
-    ((SymmetricAlgebra.ι K V).restrictScalars D).comp (TensorProduct.mk D K M 1)
-  let l : M →ₗ[D] C := j.toLinearMap.comp (SymmetricAlgebra.ι D M)
+  let i := ((SymmetricAlgebra.ι K V).restrictScalars D).comp (TensorProduct.mk D K M 1)
+  let l := j.toLinearMap.comp (SymmetricAlgebra.ι D M)
   let f : A →ₐ[D] B := SymmetricAlgebra.lift i
   let g : B →ₐ[K] C := SymmetricAlgebra.lift (l.liftBaseChange K)
   have comp_eq : (g.restrictScalars D).comp f = j := by
-    apply SymmetricAlgebra.algHom_ext
-    apply LinearMap.ext
-    intro m
+    ext m
     change g (SymmetricAlgebra.lift i (SymmetricAlgebra.ι D M m)) = l m
     rw [SymmetricAlgebra.lift_ι_apply]
     change SymmetricAlgebra.lift (l.liftBaseChange K)
@@ -31,11 +28,11 @@ theorem OMA.solution : type_of% @OMA.S_mo_219439.main := by
     change f x = 0 ↔ ∃ d : D⁰, d • x = 0
     constructor
     · intro hx
-      have hj : j x = 0 := by
+      exact (IsLocalizedModule.eq_zero_iff D⁰ (TensorProduct.mk D K A 1)).mp (by
+        change j x = 0
         rw [← comp_eq]
         change g (f x) = 0
-        rw [hx, map_zero]
-      exact (IsLocalizedModule.eq_zero_iff D⁰ (TensorProduct.mk D K A 1)).mp hj
+        rw [hx, map_zero])
     · rintro ⟨d, hd⟩
       change (d : D) • x = 0 at hd
       have hfx : (d : D) • f x = 0 := by
@@ -44,7 +41,6 @@ theorem OMA.solution : type_of% @OMA.S_mo_219439.main := by
       have hdK : algebraMap D K (d : D) ≠ 0 :=
         fun h ↦ (mem_nonZeroDivisors_iff_ne_zero.mp d.property)
           (IsFractionRing.to_map_eq_zero_iff.mp h)
-      have h := congrArg (fun y : B ↦ (algebraMap D K (d : D))⁻¹ • y) hfx
-      simpa only [smul_smul, inv_mul_cancel₀ hdK, one_smul, smul_zero] using h
-  rw [← ker_eq]
-  exact RingHom.ker_isPrime f
+      simpa only [smul_smul, inv_mul_cancel₀ hdK, one_smul, smul_zero] using
+        congrArg (fun y : B ↦ (algebraMap D K (d : D))⁻¹ • y) hfx
+  exact ker_eq ▸ RingHom.ker_isPrime f
