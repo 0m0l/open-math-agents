@@ -1,47 +1,23 @@
 import OMAStatements.S_mo_26663
 import Mathlib
-
-open OMA.S_mo_26663
-
+open OMA.S_mo_26663 Finset
 theorem OMA.solution : type_of% @OMA.S_mo_26663.main := by
   classical
-  intro S hn hgen hT
-  have single (t : Cells) (ht : t ∈ triangulations S) :
-      (∑ v ∈ S, degree v t) ≤ 2 * S.card.choose 3 := by
-    have sub : t ⊆ S.powersetCard 4 := Finset.mem_powerset.mp (Finset.mem_filter.mp ht).1
-    have mesh : IsMesh S t := (Finset.mem_filter.mp ht).2
-    calc
-      _ = ∑ v ∈ S, ∑ c ∈ t, if v ∈ c then 1 else 0 := by simp only [degree, Finset.card_filter]
-      _ = ∑ c ∈ t, ∑ v ∈ S, if v ∈ c then 1 else 0 := Finset.sum_comm
-      _ = ∑ c ∈ t, ∑ f ∈ S.powersetCard 3, if f ⊆ c then 1 else 0 := by
-        apply Finset.sum_congr rfl
-        intro c hc
-        obtain ⟨hs, hk⟩ := Finset.mem_powersetCard.mp (sub hc)
-        have hcS : S.filter (fun i => i ∈ c) = c := by
-          ext i
-          simp only [Finset.mem_filter, and_iff_right_iff_imp]
-          exact fun hi => hs hi
-        have he : ((S.powersetCard 3).filter (fun f => f ⊆ c)) = c.powersetCard 3 := by
-          ext f
-          simp only [Finset.mem_filter, Finset.mem_powersetCard]
-          constructor
-          · rintro ⟨⟨_, h⟩, h'⟩; exact ⟨h', h⟩
-          · rintro ⟨h', h⟩; exact ⟨⟨h'.trans hs, h⟩, h'⟩
-        rw [← Finset.card_filter, hcS, ← Finset.card_filter, he, Finset.card_powersetCard, hk]
-        decide
-      _ = ∑ f ∈ S.powersetCard 3, ∑ c ∈ t, if f ⊆ c then 1 else 0 := Finset.sum_comm
-      _ ≤ ∑ _f ∈ S.powersetCard 3, 2 := by
-        apply Finset.sum_le_sum
-        intro f hf
-        rw [← Finset.card_filter]
-        exact mesh.2.2.2 f hf
+  intro S hn _ hT
+  have k (t) (ht : t ∈ triangulations S) : ∑ v ∈ S, degree v t ≤ 2 * S.card.choose 3 := by
+    obtain ⟨ht, -, -, -, h⟩ := mem_filter.1 ht
+    have e := sum_card_bipartiteAbove_eq_sum_card_bipartiteBelow (s := S) (t := t) (r := (· ∈ ·))
+    have e' := sum_card_bipartiteAbove_eq_sum_card_bipartiteBelow (s := S.powersetCard 3) (t := t) (r := (· ⊆ ·))
+    simp only [bipartiteAbove, bipartiteBelow] at e e'
+    simp only [degree]
+    calc _ = ∑ c ∈ t, ((S.powersetCard 3).filter (· ⊆ c)).card := e.trans (sum_congr rfl fun c hc => ?_)
+      _ ≤ ∑ f ∈ S.powersetCard 3, 2 := e'.symm.trans_le (sum_le_sum h)
       _ = _ := by simp [mul_comm]
-  have total := Finset.sum_le_sum single
-  simp only [Finset.sum_const, smul_eq_mul] at total
-  have hs : (0 : ℝ) < S.card := by exact_mod_cast (show 0 < S.card by omega)
-  have ht : (0 : ℝ) < (triangulations S).card := by exact_mod_cast Finset.card_pos.mpr hT
-  rw [div_le_div_iff₀ (mul_pos ht hs) hs]
-  have hh : ((∑ t ∈ triangulations S, ∑ v ∈ S, degree v t : ℕ) : ℝ) ≤ (triangulations S).card * (2 * (S.card.choose 3 : ℝ)) := by exact_mod_cast total
-  calc
-    _ ≤ _ := mul_le_mul_of_nonneg_right hh hs.le
-    _ = _ := by ring
+    obtain ⟨hc, hc4⟩ := mem_powersetCard.1 (mem_powerset.1 ht hc)
+    rw [filter_mem_eq_inter, inter_eq_right.2 hc, show (S.powersetCard 3).filter (· ⊆ c) = c.powersetCard 3 by ext; simp only [mem_filter, mem_powersetCard]; exact ⟨fun h => ⟨h.2, h.1.2⟩, fun h => ⟨⟨h.1.trans hc, h.2⟩, h.1⟩⟩, card_powersetCard, hc4]; rfl
+  have := sum_le_sum k
+  rw [sum_const, smul_eq_mul] at this
+  rw [← div_div]
+  gcongr
+  rw [div_le_iff₀ (by exact_mod_cast hT.card_pos)]
+  exact_mod_cast this.trans_eq (mul_comm _ _)
