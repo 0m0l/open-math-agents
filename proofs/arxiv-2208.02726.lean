@@ -1,70 +1,65 @@
 import OMAStatements.S_arxiv_2208_02726
 import Mathlib
 
-namespace OMA.X220802726
 open OMA.S_arxiv_2208_02726
 
-theorem fitsIff {p n : ℕ} [Fact p.Prime] (V : Finset (Fin n → ZMod p)) (a : Fin n → ZMod p)
-    (ha : a ∈ V) (S : Finset (Fin n)) :
-    Fits V (fun v => if v = a then (1 : ZMod p) else 0) S ↔
-      ∀ b ∈ V, b ≠ a → ∃ i ∈ S, a i ≠ b i := by
-  constructor
-  · rintro ⟨f, hf, hV⟩ b hb hba
-    by_contra hc
-    push Not at hc
-    have h1 : f a = 1 := by simpa using hV a ha
-    have h2 : f b = 0 := by simpa [hba] using hV b hb
-    have := hf a b hc
-    rw [h1, h2] at this
-    exact one_ne_zero this
-  · intro h
-    classical
-    refine ⟨fun x => if ∀ i ∈ S, x i = a i then 1 else 0, ?_, ?_⟩
-    · intro x y hxy
-      have e : (∀ i ∈ S, x i = a i) ↔ (∀ i ∈ S, y i = a i) :=
-        ⟨fun h i hi => (hxy i hi).symm.trans (h i hi), fun h i hi => (hxy i hi).trans (h i hi)⟩
-      by_cases hx : ∀ i ∈ S, x i = a i
-      · simp only [if_pos hx, if_pos (e.1 hx)]
-      · simp only [if_neg hx, if_neg (fun h => hx (e.2 h))]
-    · intro v hv
-      by_cases hva : v = a
-      · subst hva
-        simp
-      · obtain ⟨i, hi, hne⟩ := h v hv hva
-        simp only [if_neg hva]
-        rw [if_neg]
-        intro hall
-        exact hne (hall i hi).symm
+private lemma shrinkSet {p n : ℕ} {V : Finset (Fin n → ZMod p)} {T} (S : Finset (Fin n)) (h : Fits V T S) : ∃ U ⊆ S, IsMinset V T U := by
+  induction S using Finset.strongInductionOn with
+  | _ S ih =>
+    by_cases hm : ∀ U, U ⊂ S → ¬ Fits V T U
+    · exact ⟨S, Finset.Subset.rfl, h, hm⟩
+    · push_neg at hm
+      obtain ⟨U, hus, hu⟩ := hm
+      obtain ⟨W, hw, hm⟩ := ih U hus hu
+      exact ⟨W, hw.trans (le_of_lt hus), hm⟩
 
-end OMA.X220802726
-
-open OMA.S_arxiv_2208_02726 OMA.X220802726 in
 theorem OMA.solution : type_of% @OMA.S_arxiv_2208_02726.main := by
-  intro p _ n V hV hdiag
-  obtain ⟨a, ha, hdiag⟩ := hdiag
-  obtain ⟨b, hb, hba⟩ : ∃ b ∈ V, b ≠ a := Finset.exists_mem_ne hV a
-  have hmin : ∀ U : Finset (Fin n), Fits V (fun v => if v = a then (1 : ZMod p) else 0) U →
-      ∃ M ⊆ U, IsMinset V (fun v => if v = a then (1 : ZMod p) else 0) M := by
-    intro U hU
-    obtain ⟨M, ⟨hMU, hM⟩, hm⟩ := (wellFounded_lt (α := Finset (Fin n))).has_min
-      {S | S ⊆ U ∧ Fits V (fun v => if v = a then (1 : ZMod p) else 0) S} ⟨U, subset_rfl, hU⟩
-    exact ⟨M, hMU, hM, fun S' hS' hf => hm S' ⟨hS'.subset.trans hMU, hf⟩ hS'⟩
-  have hoff : ∀ c ∈ V, c ≠ a → ∀ j : Fin n, ∃ i, i ≠ j ∧ a i ≠ c i := by
-    intro c hc hca j
-    obtain ⟨i, hi, hij⟩ := Finset.exists_mem_ne (hdiag c hc hca) j
-    exact ⟨i, hij, (Finset.mem_filter.1 hi).2⟩
-  obtain ⟨M1, -, hM1⟩ := hmin Finset.univ ((fitsIff V a ha _).2 (fun c hc hca => by
-    obtain ⟨i, -, hi⟩ := hoff c hc hca ⟨0, by
-      rcases Nat.eq_zero_or_pos n with h | h
-      · subst h
-        exact absurd (Subsingleton.elim c a) hca
-      · exact h⟩
-    exact ⟨i, Finset.mem_univ _, hi⟩))
-  obtain ⟨j, hj, -⟩ := (fitsIff V a ha M1).1 hM1.1 b hb hba
-  obtain ⟨M2, hM2U, hM2⟩ := hmin (Finset.univ.erase j) ((fitsIff V a ha _).2 (fun c hc hca => by
-    obtain ⟨i, hij, hi⟩ := hoff c hc hca j
-    exact ⟨i, Finset.mem_erase.2 ⟨hij, Finset.mem_univ _⟩, hi⟩))
-  refine ⟨fun v => if v = a then (1 : ZMod p) else 0, M1, M2, ?_, hM1, hM2⟩
-  intro h
-  rw [h] at hj
-  exact (Finset.mem_erase.1 (hM2U hj)).1 rfl
+  classical
+  intro p hp n V hV hD
+  obtain ⟨a, ha, hd⟩ := hD
+  let T : (Fin n → ZMod p) → ZMod p := fun x => if x = a then 1 else 0
+  have hfull : Fits V T Finset.univ := ⟨T, fun x y h => congrArg T (funext fun i => h i (Finset.mem_univ i)), by simp⟩
+  obtain ⟨S, _, hs⟩ := shrinkSet _ hfull
+  have hn : S.Nonempty := by
+    by_contra hn
+    have he := Finset.not_nonempty_iff_eq_empty.mp hn
+    obtain ⟨b, hb, hba⟩ : ∃ b ∈ V, b ≠ a := by
+      by_contra hh
+      push_neg at hh
+      have hsub : V ⊆ {a} := fun b hb => Finset.mem_singleton.mpr (hh b hb)
+      have := Finset.card_le_card hsub
+      simp at this
+      omega
+    obtain ⟨f, hf, hv⟩ := hs.1
+    have hh := hf a b (by simp [he])
+    rw [hv a ha, hv b hb] at hh
+    simp [T,hba] at hh
+  obtain ⟨j,hj⟩ := hn
+  let R := (Finset.univ : Finset (Fin n)).erase j
+  let P := fun x : Fin n → ZMod p => ∀ i ∈ R, x i = a i
+  have hr : Fits V T R := by
+    refine ⟨fun x => if P x then 1 else 0, ?_, ?_⟩
+    · intro x y h
+      have hh : P x ↔ P y := forall₂_congr fun i hi => by rw [h i hi]
+      simp only [hh]
+    · intro b hb
+      by_cases e : b = a
+      · subst b
+        simp [P,T]
+      · have np : ¬ P b := by
+          intro h
+          have hsub : (Finset.univ.filter fun i => a i ≠ b i) ⊆ {j} := by
+            intro i hi
+            by_contra hn
+            have hij : i ≠ j := by simpa using hn
+            exact (Finset.mem_filter.mp hi).2 (h i (by simp [R,hij])).symm
+          have hc := Finset.card_le_card hsub
+          simp only [Finset.card_singleton] at hc
+          have := hd b hb e
+          omega
+        simp [np,T,e]
+  obtain ⟨U,hu,hm⟩ := shrinkSet R hr
+  refine ⟨T,S,U,?_,hs,hm⟩
+  rintro rfl
+  have := hu hj
+  simpa [R] using this
