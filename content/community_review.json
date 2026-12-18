@@ -15885,6 +15885,20 @@
     "scott-cmd11"
    ],
    "issue": 193825
+  },
+  "mo-130926": {
+   "date": "2026-12-18",
+   "evidence": [
+    "https://mathoverflow.net/questions/130926",
+    "https://github.com/lefttosolve2/open-math-agents/issues/126980"
+   ],
+   "reason": "Community review (issue 126980): Source: https://mathoverflow.net/questions/130926 The question was answered in its comments years before the PR. Key comment by user28172 (2013-05-17, score 3): \"No. The case of quadratic fields is misleading, or rather has a special property that fails in higher degree: the ring of integers is monogenic over $\\mathbf{Z}$. Once you drop that property, the invertibility can fail (and all orders in rings of integers of number fields are Cohen-Macaulay). I think there are counterexamples given in Shimura's introductory book on modular forms, around where he discusses the invertibility in the quadratic case.\" `main` is the negative answer (¬ ∀ ... invertible), exactly the comment's \"No\". So the result is not new: it reproduces a public answer on the same page.",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "CydeWeys",
+    "PRabahy"
+   ],
+   "issue": 126980
   }
  },
  "checked": {
@@ -17164,6 +17178,20 @@
     "jswiergo"
    ],
    "issue": 187132
+  },
+  "mo-182446": {
+   "date": "2026-12-18",
+   "evidence": [
+    "https://mathoverflow.net/questions/182446,",
+    "https://github.com/lefttosolve2/open-math-agents/issues/124673"
+   ],
+   "reason": "Community review (issue 124673): **Source** (https://mathoverflow.net/questions/182446, Changwang Zhang, 2014, no answers): prove that f is convex on 0 ≤ x ≤ 1, with the formula also given as code: f(x):=(b_1*gd(x)*(((b_1*gd(x)+(gd(1)*b_2*x-gd(1)*b_2)*g(x))*gamma+gd(1)*b_1*b_2*x*g(x))/(b_1*gd(x)*gamma+b_1*b_2*gd(x)))^(n-2)+gd(1)*gamma)/(gd(1)*(gamma+b_1)); with g(x) = Σ p(k) x^k, 0 ≤ p(k) ≤ 1, g(1) = 1, 0 ≤ b_1, b_2, γ ≤ 1, n 2 natural, and \"p(0)=0 ... can also be used as a known condition\". **Fidelity (checked term by term against the code line).** `f1` and `f` in `statements/mo-182446.lean` are the same expressions. `g` has finitely many coefficients `p 0, ..., p K`, a special case of the source's series that includes the source's own example; `gd` is the termwise derivative. The hypotheses are `0 ≤ p k ≤ 1`, `Σ p k = 1`, `p 0 = 0`, the three parameter ranges and `2 n`; the conclusion is `ConvexOn ℝ (Set.Icc 0 1) (f K p b1 b2 γ n)`. I see no change of quantifier or range. **Counterexample recomputed independently** (exact rational arithmetic in Python): the source's own example g(x) = 0.3x + 0.1x² + 0.6x⁴ with b1 = 1/10, b2 = 1, γ = 1, n = 4. - f(3/10) = 143930793340889/150568000000000 ≈ 0.955919 - f(2/5) = 1904…",
+   "reporter": "ArneBewersdorff",
+   "confirmed_by": [
+    "R-Dson",
+    "matthewalbert-tech"
+   ],
+   "issue": 124673
   }
  }
 }
