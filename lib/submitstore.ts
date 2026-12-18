@@ -406,9 +406,12 @@ export const BLOB_FETCH_CONCURRENCY = 16, BLOB_RETRY_MINUTES = 15;
  * tried again BACKFILL_RETRY_MINUTES later (doubling each time, at most BACKFILL_RETRY_MAX_MINUTES). One step at a time
  * (a lease in sub_blob_backfill, BACKFILL_LEASE_MS). Assumed budget per step: 1 + 2 + 1 D1 queries (the writes in one
  * batch) and up to 3 subrequests per row (PUT, GET, the GET's redirect; 2 more with the R2 mirror on: head, put), under the Workers Paid limits (1,000 D1
- * queries, 10,000 subrequests, 30 s of CPU per invocation; the CPU is hashing the bytes, about 3 x 12 MB at most).
+ * queries, 10,000 subrequests, 30 s of CPU per invocation; the CPU is hashing the bytes, about 3 x 4 MB at most).
+ * BACKFILL_MAX_BYTES is 4 MB (12 MB before): the isolate's 128 MB is shared with the pages it serves, and steps holding
+ * 12 MB of bodies (the D1 result, then copies of each row for the hash, the PUT, the R2 put and the read-back) ended
+ * the cron with exceededMemory (1 run in 5, then every other run on a stretch of 500 KB rows), the whole step lost.
  */
-export const BACKFILL_BATCH = 100, BACKFILL_BATCH_MAX = 1000, BACKFILL_MAX_BYTES = 12_000_000, BACKFILL_CONCURRENCY = 8;
+export const BACKFILL_BATCH = 100, BACKFILL_BATCH_MAX = 1000, BACKFILL_MAX_BYTES = 4_000_000, BACKFILL_CONCURRENCY = 8;
 /**
  * The read-back, and when a row may be cleared without it. A row is cleared only once both hold: (1) the bucket holds
  * its bytes, proved either by reading them back (GET, SHA-256 compared: as before) or, in its place, by the bucket's own
@@ -2526,23 +2529,35 @@ export async function blobBackfillStep(store: Pick<D1SubmitStore, "blobBackfillS
  * Several steps per cron run (SUBMIT_BLOB_BACKFILL_STEPS, 1 to BACKFILL_STEPS_MAX; 1 = one step a minute, as before):
  * the steps run one after the other, each exactly blobBackfillStep (its own lease, its own read-back check before any
  * row is cleared, its own small D1 batch), while all of these hold: a step started less than BACKFILL_RUN_MS after the
- * run began (each step's budget is cut to what is left of it, so no row starts later: with the 10 s bucket timeouts and
- * the 90 s lease, a run is over before the next minute's run can take the lease); the step before moved rows and failed
- * none (a failure stops the run: counted and retried by the step as before; a 429 or 503 stops it as "throttled",
- * no row started after it); and the rows tried so far leave room under
+ * run began (each step's budget is cut to what is left of it, so no row starts later); the step before moved rows and
+ * failed none (any failure but the gateway's throttling stops the run, counted and retried by the step as before; a
+ * read-back mismatch always stops it); and the rows tried so far leave room under
  * BACKFILL_RUN_SUBREQUESTS (BACKFILL_SUBREQUESTS_PER_ROW each: PUT, sent twice at most (once without the checksum the
  * gateway refused), GET, its redirect, the mirror's put) below
  * the Workers Paid 10,000 subrequests per invocation (the next step's batch is cut to fit). CPU: each row's bytes are
- * hashed about 3 times, at most BACKFILL_MAX_BYTES a step, so about 6 x 36 MB at most for 6 steps: well under the
- * 30 s of CPU a cron invocation has. D1: about 6 queries a step.
+ * hashed about 3 times, at most BACKFILL_MAX_BYTES a step. D1: about 6 queries a step (the writes in one batch, which
+ * counts as one query), so 20 steps stay far under the 1,000 queries per invocation.
+ *
+ * BACKFILL_RUN_MS is 110 s (45 s before): the cron fires every minute and a cron invocation may last 15 minutes, so a
+ * run carries on through the next minute (whose run finds the lease taken and returns at once: "busy") and the next
+ * run starts at most about 10 s after this one ends: the bucket is written about 90% of the time instead of 75%. A step
+ * is still one step under its 90 s lease (its budget, BACKFILL_BUDGET_MS, plus the bucket timeouts).
+ *
+ * The gateway's throttling (a step stopped "throttled": a 429 or 503, S3 SlowDown, no Retry-After given) no longer
+ * ends the run at once: the run waits BACKFILL_THROTTLE_PAUSE_MS (doubled at each one) and goes on with the next step,
+ * at most BACKFILL_THROTTLE_PAUSES times a run (then it stops "throttled", as before). The rows the throttled step could
+ * not put are retried later by the steps, as before (sub_blob_backfill_retry); nothing is cleared without its proof.
  */
-export const BACKFILL_STEPS = 1, BACKFILL_STEPS_MAX = 20, BACKFILL_RUN_MS = 45_000, BACKFILL_STEP_MIN_MS = 2_000;
+export const BACKFILL_STEPS = 1, BACKFILL_STEPS_MAX = 20, BACKFILL_RUN_MS = 110_000, BACKFILL_STEP_MIN_MS = 2_000;
 export const BACKFILL_RUN_SUBREQUESTS = 9_000, BACKFILL_SUBREQUESTS_PER_ROW = 5;
+export const BACKFILL_THROTTLE_PAUSE_MS = 8_000, BACKFILL_THROTTLE_PAUSES = 3;
 /** A cron run of the backfill: the steps it ran, summed (counts only), why it stopped, and the last step. */
 export type BackfillRun = {
   ran: true; steps: number; picked: number; attempted: number; moved: number; bytes: number; created: number; existed: number;
   failed: number; mismatch: number; ms: number; done: boolean; remainingAtMost: number;
   stopped: "steps" | "time" | "failed" | "throttled" | "end" | "busy" | "subrequests" | "idle" | "closed";
+  /** The pauses after a throttled step (BACKFILL_THROTTLE_PAUSE_MS). */
+  pauses: number;
   last: BackfillStep;
 };
 /** SUBMIT_BLOB_BACKFILL_STEPS: a whole number from 1 to BACKFILL_STEPS_MAX, else BACKFILL_STEPS. */
@@ -2550,13 +2565,18 @@ export function backfillSteps(v: unknown): number {
   const n = Number(String(v ?? "").trim() || NaN);
   return Number.isSafeInteger(n) && n >= 1 && n <= BACKFILL_STEPS_MAX ? n : BACKFILL_STEPS;
 }
+const sleepMs = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 export async function blobBackfillRun(
   store: Pick<D1SubmitStore, "blobBackfillStep">,
   o: { flag: unknown; mode: BlobStoreMode; batch?: unknown; steps?: unknown; runMs?: number; budgetMs?: number; now?: () => number;
-    onStep?: (s: BackfillStep) => void; stillOpen?: () => Promise<boolean> },
+    onStep?: (s: BackfillStep) => void; stillOpen?: () => Promise<boolean>;
+    /** At most this many pauses after a throttled step (BACKFILL_THROTTLE_PAUSES); 0: a throttled step ends the run. */
+    throttlePauses?: number; pauseMs?: number; sleep?: (ms: number) => Promise<void> },
 ): Promise<BackfillRun | BackfillSkip> {
   const clock = o.now ?? Date.now, t0 = clock();
   const steps = backfillSteps(o.steps), batch = backfillBatch(o.batch), runMs = o.runMs ?? BACKFILL_RUN_MS;
+  const pausesMax = Math.max(0, Math.floor(o.throttlePauses ?? BACKFILL_THROTTLE_PAUSES)), pauseMs = o.pauseMs ?? BACKFILL_THROTTLE_PAUSE_MS;
+  const sleep = o.sleep ?? sleepMs;
   const rowsMax = Math.floor(BACKFILL_RUN_SUBREQUESTS / BACKFILL_SUBREQUESTS_PER_ROW);
   let run: BackfillRun | null = null;
   for (let i = 0; i < steps; i++) {
@@ -2574,11 +2594,20 @@ export async function blobBackfillRun(
       break;
     }
     o.onStep?.(s);
-    run = run ?? { ran: true, steps: 0, picked: 0, attempted: 0, moved: 0, bytes: 0, created: 0, existed: 0, failed: 0, mismatch: 0, ms: 0, done: false, remainingAtMost: 0, stopped: "steps", last: s };
+    run = run ?? { ran: true, steps: 0, picked: 0, attempted: 0, moved: 0, bytes: 0, created: 0, existed: 0, failed: 0, mismatch: 0, ms: 0, done: false, remainingAtMost: 0, stopped: "steps", pauses: 0, last: s };
     run.steps++;
     for (const k of ["picked", "attempted", "moved", "bytes", "created", "existed", "failed", "mismatch"] as const) run[k] += s[k];
     run.done = s.done; run.remainingAtMost = s.remainingAtMost; run.last = s; run.stopped = "steps";
-    if (s.failed > 0) { run.stopped = s.throttle ? "throttled" : "failed"; break; }
+    if (s.mismatch > 0) { run.stopped = "failed"; break; }
+    if (s.throttle || s.stopped === "throttled") {
+      // (the gateway said slow down: wait, then the next step, while the pauses and the time last)
+      const wait = pauseMs * 2 ** run.pauses;
+      if (run.pauses >= pausesMax || i + 1 >= steps || runMs - (clock() - t0) - wait < BACKFILL_STEP_MIN_MS) { run.stopped = "throttled"; break; }
+      run.pauses++;
+      await sleep(wait);
+      continue;
+    }
+    if (s.failed > 0) { run.stopped = "failed"; break; }
     if (s.done || s.stopped === "end") { run.stopped = "end"; break; }
     if (s.stopped === "budget") { run.stopped = "time"; break; }
     if (s.moved === 0) { run.stopped = "idle"; break; }
