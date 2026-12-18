@@ -1,9 +1,8 @@
 import OMAStatements.S_oeis_a088195
 
--- Counterexample and original Lean proof: @rgoldman73-dev.
 open OMA.S_oeis_a088195
 
-private theorem certified_maximum {p a : ℕ} [Fact p.Prime]
+private theorem cm {p a : ℕ} [Fact p.Prime]
     (ha : a < p) (sq : IsSquare (a : ZMod p))
     (above : ∀ b : ℕ, a < b → b < p → legendreSym p b = -1) :
     largestResidue p = a := by
@@ -22,11 +21,9 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a088195.main) := by
   have : Fact (Nat.Prime 574003) := ⟨by norm_num⟩
   have : Fact (Nat.Prime 574031) := ⟨by norm_num⟩
   have maxima : largestResidue 574003 = 574001 ∧ largestResidue 574031 = 574000 := by
-    refine ⟨certified_maximum (by decide) sqQ ?_, certified_maximum (by decide) sqP ?_⟩
+    refine ⟨cm (by decide) sqQ ?_, cm (by decide) sqP ?_⟩
     all_goals intro b lo hi; interval_cases b <;> norm_num
-  have adjacent : ∀ r : ℕ, 574003 < r → r < 574031 → ¬ r.Prime := by
-    intro r lo hi
-    interval_cases r <;> norm_num
-  have bad := claim 574003 574031 Fact.out Fact.out (by decide) adjacent
+  have bad := claim 574003 574031 Fact.out Fact.out (by decide)
+    (fun r lo hi => by interval_cases r <;> norm_num)
   rw [maxima.1, maxima.2] at bad
   norm_num at bad

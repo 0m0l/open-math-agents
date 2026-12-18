@@ -3,10 +3,14 @@ import OMAReductions.R_Erdos396_erdos_396_R1_H2_R1_H2_R3
 /-! A growing cutoff for the eighteen-factor window.
 
 For bounded primes we use the fixed-prime carry estimate shared by lts-carbon.
-For larger primes the square cover leaves only failures with no carry.  An
+For larger primes the square cover leaves only failures with no carry. An
 endpoint in a fixed residue class with no carry uses at most half the base-p
 digits, rounded up, at each higher position. The resulting geometric saving
-pays for summing over primes using the logarithm of the factorial. -/
+pays for summing over primes using the logarithm of the factorial.
+For d ≥ 16 the large-prime part spends at most 1/(3d), and the two
+other parts each spend at most 1/(12d).
+
+The original proof is due to @mijuny and builds on @physbuzz's reduction. -/
 
 open scoped Classical
 
@@ -97,117 +101,61 @@ private lemma maxDigitCount_periodic {p D q u : ℕ} (hp : 0 < p) (_hu : u < p ^
 private lemma maxDigitCount_split {p A s lo hi : ℕ} (hp : 0 < p) (hlo : lo < p ^ A) :
     maxDigitCount p (A + s) (lo + p ^ A * hi) =
       maxDigitCount p A lo + maxDigitCount p s hi := by
-  let shift : ℕ → ℕ := fun j => A + j
-  have hshift_inj : Function.Injective shift := fun a b h => by
-    dsimp [shift] at h
-    omega
-  have h1 : (Finset.range (A + s)).filter
-      (fun t => ((lo + p ^ A * hi) / p ^ t) % p = p - 1) =
-      ((Finset.range A).filter (fun t => ((lo + p ^ A * hi) / p ^ t) % p = p - 1)) ∪
-      (((Finset.range s).filter (fun j => (hi / p ^ j) % p = p - 1)).image shift) := by
-    ext t
-    simp only [Finset.mem_filter, Finset.mem_range, Finset.mem_union, Finset.mem_image, shift]
-    constructor
-    · rintro ⟨ht, hdig⟩
-      by_cases htA : t < A
-      · exact Or.inl ⟨htA, hdig⟩
-      · refine Or.inr ⟨t - A, ⟨by omega, ?_⟩, by omega⟩
-        have ht_eq : t = A + (t - A) := by omega
-        rw [ht_eq, pow_add, ← Nat.div_div_eq_div_mul,
-          Nat.add_mul_div_left _ _ (pow_pos hp A), Nat.div_eq_of_lt hlo, zero_add] at hdig
-        exact hdig
-    · rintro (⟨htA, hdig⟩ | ⟨j, ⟨hjs, hdig⟩, rfl⟩)
-      · exact ⟨by omega, hdig⟩
-      · refine ⟨by omega, ?_⟩
-        rw [pow_add, ← Nat.div_div_eq_div_mul,
-          Nat.add_mul_div_left _ _ (pow_pos hp A), Nat.div_eq_of_lt hlo, zero_add]
-        exact hdig
-  have hdisj : Disjoint
-      ((Finset.range A).filter (fun t => ((lo + p ^ A * hi) / p ^ t) % p = p - 1))
-      (((Finset.range s).filter (fun j => (hi / p ^ j) % p = p - 1)).image shift) := by
-    rw [Finset.disjoint_left]
-    intro t ht1 ht2
-    have hlt : t < A := Finset.mem_range.mp (Finset.mem_filter.mp ht1).1
-    obtain ⟨j, _, rfl⟩ := Finset.mem_image.mp ht2
-    dsimp [shift] at hlt
-    omega
-  have hleft : ((Finset.range A).filter
-      (fun t => ((lo + p ^ A * hi) / p ^ t) % p = p - 1)).card = maxDigitCount p A lo :=
-    maxDigitCount_periodic hp hlo
-  unfold maxDigitCount at hleft ⊢
-  rw [h1, Finset.card_union_of_disjoint hdisj, hleft, Finset.card_image_of_injective _ hshift_inj]
+  rw [← maxDigitCount_periodic hp hlo (q := hi)]
+  have count (D n : ℕ) : maxDigitCount p D n =
+      ∑ t ∈ Finset.range D, (if (n/p^t)%p=p-1 then 1 else 0 : ℕ) := by
+    simpa only [maxDigitCount, Nat.cast_id] using
+      (Finset.sum_boole (R:=ℕ) (fun t => (n/p^t)%p=p-1) (Finset.range D)).symm
+  simp only [count]
+  rw [Finset.sum_range_add]
+  congr 1
+  apply Finset.sum_congr rfl
+  intro j _
+  rw [pow_add, ← Nat.div_div_eq_div_mul,
+    Nat.add_mul_div_left _ _ (pow_pos hp A), Nat.div_eq_of_lt hlo, zero_add]
 
 private lemma card_zero_maxDigit {p s : ℕ} (hp : 2 ≤ p) :
-    ((Finset.range (p ^ s)).filter (fun w => maxDigitCount p s w = 0)).card = (p - 1) ^ s := by
+    ((Finset.range (p ^ s)).filter (fun w => maxDigitCount p s w = 0)).card ≤ (p - 1) ^ s := by
   induction s with
-  | zero =>
-    have hset : (Finset.range (p ^ 0)).filter (fun w => maxDigitCount p 0 w = 0) = {0} := by
-      ext w
-      simp [maxDigitCount]
-    rw [hset]
-    simp
+  | zero => simp [maxDigitCount]
   | succ s ih =>
-    let S := (Finset.range (p ^ s)).filter (fun w => maxDigitCount p s w = 0)
-    let T := Finset.range (p - 1)
-    have hbij : ((Finset.range (p ^ (s + 1))).filter (fun u => maxDigitCount p (s + 1) u = 0)).card =
-        (S ×ˢ T).card := by
-      refine Finset.card_bij (fun u _ => (u % p ^ s, u / p ^ s)) ?_ ?_ ?_
-      · intro u hu
-        obtain ⟨hu_lt, hcnt⟩ := Finset.mem_filter.mp hu
-        have hu_lt' : u < p ^ s * p := by simpa [pow_succ] using Finset.mem_range.mp hu_lt
-        have hlo : u % p ^ s < p ^ s := Nat.mod_lt u (pow_pos (by omega) s)
-        have hhi : u / p ^ s < p := Nat.div_lt_of_lt_mul (by simpa [mul_comm] using hu_lt')
-        have heq : u % p ^ s + p ^ s * (u / p ^ s) = u := by
-          rw [add_comm]
-          exact Nat.div_add_mod u (p ^ s)
-        rw [← heq, maxDigitCount_split (by omega) hlo] at hcnt
-        have hcnt1 : maxDigitCount p s (u % p ^ s) = 0 := by omega
-        have hcnt2 : maxDigitCount p 1 (u / p ^ s) = 0 := by omega
-        have hne : u / p ^ s ≠ p - 1 := by
-          intro hbad
-          have hmem : 0 ∈ (Finset.range 1).filter (fun j => ((u / p ^ s) / p ^ j) % p = p - 1) := by
-            simp [hbad, Nat.mod_eq_of_lt (show p - 1 < p by omega)]
-          have hpos : 0 < maxDigitCount p 1 (u / p ^ s) := Finset.card_pos.mpr ⟨0, hmem⟩
-          omega
-        exact Finset.mem_product.mpr ⟨Finset.mem_filter.mpr ⟨Finset.mem_range.mpr hlo, hcnt1⟩,
-          Finset.mem_range.mpr (by omega)⟩
-      · intro u1 _ u2 _ hpair
-        have h1 := Prod.mk.inj hpair
-        have e1 := (Nat.div_add_mod u1 (p ^ s)).symm
-        have e2 := (Nat.div_add_mod u2 (p ^ s)).symm
-        rw [h1.1, h1.2] at e1
-        exact e1.trans e2.symm
-      · rintro ⟨lo, hi⟩ hmem
-        obtain ⟨hloS, hhiT⟩ := Finset.mem_product.mp hmem
-        obtain ⟨hlo_r, hlo_c⟩ := Finset.mem_filter.mp hloS
-        have hlo_lt : lo < p ^ s := Finset.mem_range.mp hlo_r
-        have hhi_lt : hi < p - 1 := Finset.mem_range.mp hhiT
-        let u := lo + p ^ s * hi
-        have hu_lt : u < p ^ (s + 1) := by
-          rw [pow_succ]
-          have : p ^ s * hi + p ^ s ≤ p ^ s * p := by
-            calc p ^ s * hi + p ^ s = p ^ s * (hi + 1) := by ring
-              _ ≤ p ^ s * p := Nat.mul_le_mul_left _ (by omega)
-          omega
-        have hdiv : u / p ^ s = hi := by
-          dsimp [u]
-          rw [Nat.add_mul_div_left _ _ (pow_pos (by omega) s), Nat.div_eq_of_lt hlo_lt, zero_add]
-        have hmod : u % p ^ s = lo := by
-          dsimp [u]
-          rw [Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt hlo_lt]
-        have hhi_c : maxDigitCount p 1 hi = 0 := by
-          unfold maxDigitCount
-          rw [Finset.card_eq_zero, Finset.filter_eq_empty_iff]
-          intro j hj
-          have hj0 : j = 0 := by have := Finset.mem_range.mp hj; omega
-          subst hj0
-          simp [Nat.mod_eq_of_lt (show hi < p by omega), show hi ≠ p - 1 by omega]
-        have hu_c : maxDigitCount p (s + 1) u = 0 := by
-          dsimp [u]
-          rw [maxDigitCount_split (by omega) hlo_lt, hlo_c, hhi_c]
-        exact ⟨u, Finset.mem_filter.mpr ⟨Finset.mem_range.mpr hu_lt, hu_c⟩,
-          Prod.ext hmod hdiv⟩
-    rw [hbij, Finset.card_product, ih, Finset.card_range, pow_succ]
+    let S := (Finset.range (p^s)).filter (fun v => maxDigitCount p s v=0)
+    have h := calc
+      ((Finset.range (p^(s+1))).filter (fun w => maxDigitCount p (s+1) w=0)).card
+        ≤ (Finset.range (p-1) ×ˢ S).card := by
+          refine Finset.card_le_card_of_injOn (fun w => (w%p,w/p)) ?_ ?_
+          · intro w hw
+            obtain ⟨hW,hZ⟩ := Finset.mem_filter.mp hw
+            have decomp : w = w%p + p*(w/p) := by rw [add_comm,Nat.div_add_mod]
+            have wm := Nat.mod_lt w (by omega : 0<p)
+            have wb : w/p < p^s := by
+              apply Nat.div_lt_of_lt_mul
+              simpa only [pow_succ'] using Finset.mem_range.mp hW
+            have hm : w%p < p^1 := by simpa only [pow_one] using wm
+            have hs := maxDigitCount_split (A:=1) (s:=s) (hi:=w/p) (by omega) hm
+            rw [pow_one,←decomp] at hs
+            rw [show s+1=1+s by omega, hs] at hZ
+            have small : w%p < p-1 := by
+              by_contra! hn
+              have eq : w%p=p-1 := by omega
+              have one : maxDigitCount p 1 (w%p)=1 := by
+                simp only [maxDigitCount,Finset.range_one,Finset.filter_singleton,
+                  eq,pow_zero,Nat.div_one,Nat.mod_eq_of_lt (show p-1<p by omega),
+                  if_true,Finset.card_singleton]
+              omega
+            exact Finset.mem_product.mpr ⟨Finset.mem_range.mpr small,
+              Finset.mem_filter.mpr ⟨Finset.mem_range.mpr wb, by
+                change maxDigitCount p s (w/p)=0
+                omega⟩⟩
+          · intro x _ y _ eq
+            obtain ⟨em,ed⟩ := Prod.mk.inj eq
+            have hx := Nat.div_add_mod x p
+            rw [em,ed,Nat.div_add_mod] at hx
+            exact hx.symm
+      _ = (p-1)*S.card := by rw [Finset.card_product,Finset.card_range]
+      _ ≤ (p-1)*(p-1)^s := Nat.mul_le_mul_left _ ih
+      _ = (p-1)^(s+1) := (pow_succ' ..).symm
+    exact h
 
 private lemma card_few_maxDigits {p : ℕ} (hp : 2 ≤ p) (B s : ℕ) :
     ((Finset.range (p ^ (B * s))).filter (fun u => maxDigitCount p (B * s) u < B)).card * p ^ s ≤
@@ -250,15 +198,18 @@ private lemma card_few_maxDigits {p : ℕ} (hp : 2 ≤ p) (B s : ℕ) :
         have e2 := (Nat.div_add_mod u2 (p ^ (B * s))).symm
         rw [h1.1, h1.2] at e1
         exact e1.trans e2.symm
-    have hLeft_card : Left.card = p ^ (B * s) * (p - 1) ^ s := by
-      simp [Left, Zs, card_zero_maxDigit hp]
+    have hLeft_card : Left.card ≤ p ^ (B * s) * (p - 1) ^ s := by
+      simpa only [Left, Finset.card_product, Finset.card_range] using
+        Nat.mul_le_mul_left (p^(B*s)) (card_zero_maxDigit (s:=s) hp)
     have hRight_card : Right.card = FB.card * p ^ s := by
       simp [Right]
     have hF1_le : F1.card ≤ (B + 1) * p ^ (B * s) * (p - 1) ^ s := by
       calc F1.card
           ≤ (Left ∪ Right).card := hcard_le
         _ ≤ Left.card + Right.card := Finset.card_union_le _ _
-        _ = p ^ (B * s) * (p - 1) ^ s + FB.card * p ^ s := by rw [hLeft_card, hRight_card]
+        _ ≤ p ^ (B * s) * (p - 1) ^ s + FB.card * p ^ s := by
+          rw [hRight_card]
+          exact Nat.add_le_add_right hLeft_card _
         _ ≤ p ^ (B * s) * (p - 1) ^ s + B * p ^ (B * s) * (p - 1) ^ s :=
             Nat.add_le_add_left ih _
         _ = (B + 1) * p ^ (B * s) * (p - 1) ^ s := by ring
@@ -557,42 +508,46 @@ private lemma hit_size {p N : ℕ} (hp : p.Prime) (s i : ℕ) (hcut : p^(s+1) �
     _ = residues.card * (2*(N/Q)) := by simp
     _ ≤ _ := Nat.mul_le_mul_right _ hres
 
-private lemma savings (s : ℕ) (hs : 100 ≤ s) : 216*(s+2)^2*3^s ≤ 4^s := by
+private lemma savings (s : ℕ) (hs : 15 ≤ s) : 108*(s+1)*(s+2)*501^s ≤ 1000^s := by
   induction s, hs using Nat.le_induction with
   | base => norm_num
   | succ s hs ih =>
-    have step : 3*(s+1+2)^2 ≤ 4*(s+2)^2 := by nlinarith
+    have step : 501*(s+1+1)*(s+1+2) ≤ 1000*(s+1)*(s+2) := by
+      have h : 501*(s+1+2) ≤ 1000*(s+1) := by omega
+      calc
+        _ = (501*(s+1+2))*(s+2) := by ring
+        _ ≤ _ := Nat.mul_le_mul_right _ h
     calc
-      _ = (216*3^s)*(3*(s+1+2)^2) := by rw [pow_succ 3]; ring
-      _ ≤ (216*3^s)*(4*(s+2)^2) := Nat.mul_le_mul_left _ step
-      _ = (216*(s+2)^2*3^s)*4 := by ring
-      _ ≤ _ := by rw [pow_succ 4]; exact Nat.mul_le_mul_right _ ih
+      _ = (108*501^s)*(501*(s+1+1)*(s+1+2)) := by rw [pow_succ 501]; ring
+      _ ≤ (108*501^s)*(1000*(s+1)*(s+2)) := Nat.mul_le_mul_left _ step
+      _ = (108*(s+1)*(s+2)*501^s)*1000 := by ring
+      _ ≤ _ := by rw [pow_succ 1000]; exact Nat.mul_le_mul_right _ ih
 
 /-- Each residue class spends at most its share of the factorial log budget. -/
-private lemma hit_scaled {p N d : ℕ} (hp : p.Prime) (hp4 : 4 ≤ p) (hd : 102 ≤ d)
+private lemma hit_scaled {p N d : ℕ} (hp : p.Prime) (hp1000 : 1000 ≤ p) (hd : 16 ≤ d)
     (hcut : p^d ≤ N) (i : ℕ) :
-    (108*d : ℝ) * (hit N p i).card * Real.log N ≤ (N/p : ℕ) * Real.log p := by
+    (54*d : ℝ) * (hit N p i).card * Real.log N ≤ (N/p : ℕ) * Real.log p := by
   let s := Nat.log p N - 1
   have hdlog := Nat.le_log_of_pow_le hp.one_lt hcut
-  have hs : 100 ≤ s := by dsimp [s]; omega
+  have hs : 15 ≤ s := by dsimp [s]; omega
   have hslog : Nat.log p N = s+1 := by dsimp [s]; omega
   have hNpos : 0 < N := (pow_pos hp.pos d).trans_le hcut
   have hpow : p^(s+1) ≤ N := hslog ▸ Nat.pow_log_le_self p hNpos.ne'
-  have hstep : 216*d*(s+2)*(p/2+1)^s ≤ p^s := by
-    apply Nat.le_of_mul_le_mul_right (c := 4^s) _ (by positivity)
-    have hf : (p/2+1)*4 ≤ 3*p := by omega
+  have hstep : 108*d*(s+2)*(p/2+1)^s ≤ p^s := by
+    apply Nat.le_of_mul_le_mul_right (c := 1000^s) _ (by positivity)
+    have hf : (p/2+1)*1000 ≤ 501*p := by omega
     calc
-      _ = (216*d*(s+2))*((p/2+1)*4)^s := by rw [mul_pow]; ring
-      _ ≤ (216*(s+2)^2)*(3*p)^s := Nat.mul_le_mul (by
-        have hd' : d ≤ s+2 := by omega
-        nlinarith only [Nat.mul_le_mul_right (216*(s+2)) hd']) (Nat.pow_le_pow_left hf _)
-      _ = (216*(s+2)^2*3^s)*p^s := by rw [mul_pow]; ring
-      _ ≤ 4^s*p^s := Nat.mul_le_mul_right _ (savings s hs)
+      _ = (108*d*(s+2))*((p/2+1)*1000)^s := by rw [mul_pow]; ring
+      _ ≤ (108*(s+1)*(s+2))*(501*p)^s := Nat.mul_le_mul (by
+        have hd' : d ≤ s+1 := by omega
+        nlinarith only [Nat.mul_le_mul_right (108*(s+2)) hd']) (Nat.pow_le_pow_left hf _)
+      _ = (108*(s+1)*(s+2)*501^s)*p^s := by rw [mul_pow]; ring
+      _ ≤ 1000^s*p^s := Nat.mul_le_mul_right _ (savings s hs)
       _ = _ := mul_comm .. 
-  have hcard : 108*d*(s+2)*(hit N p i).card ≤ N/p := by
+  have hcard : 54*d*(s+2)*(hit N p i).card ≤ N/p := by
     calc
-      _ ≤ _ := Nat.mul_le_mul_left (108*d*(s+2)) (hit_size hp s i hpow)
-      _ = (216*d*(s+2)*(p/2+1)^s)*(N/p^(s+1)) := by ring
+      _ ≤ _ := Nat.mul_le_mul_left (54*d*(s+2)) (hit_size hp s i hpow)
+      _ = (108*d*(s+2)*(p/2+1)^s)*(N/p^(s+1)) := by ring
       _ ≤ p^s*(N/p^(s+1)) := Nat.mul_le_mul_right _ hstep
       _ ≤ _ := by rw [pow_succ', ← Nat.div_div_eq_div_mul]; exact Nat.mul_div_le (N/p) (p^s)
   have hupper : N < p^(s+2) := by
@@ -600,12 +555,12 @@ private lemma hit_scaled {p N d : ℕ} (hp : p.Prime) (hp4 : 4 ≤ p) (hd : 102 
   have hlog : Real.log N ≤ ((s:ℝ)+2)*Real.log p := by
     have := Real.log_le_log (by exact_mod_cast hNpos) (show (N:ℝ) ≤ (p:ℝ)^(s+2) by exact_mod_cast hupper.le)
     simpa [Real.log_pow] using this
-  have hc : (108:ℝ)*d*(s+2:ℕ)*(hit N p i).card ≤ (N/p:ℕ) := by exact_mod_cast hcard
+  have hc : (54:ℝ)*d*(s+2:ℕ)*(hit N p i).card ≤ (N/p:ℕ) := by exact_mod_cast hcard
   push_cast at hc
   calc
-    _ ≤ ((108:ℝ)*d)*(hit N p i).card*(((s:ℝ)+2)*Real.log p) :=
+    _ ≤ ((54:ℝ)*d)*(hit N p i).card*(((s:ℝ)+2)*Real.log p) :=
       mul_le_mul_of_nonneg_left hlog (mul_nonneg (mul_nonneg (by norm_num) (Nat.cast_nonneg d)) (Nat.cast_nonneg _))
-    _ = ((108:ℝ)*d*((s:ℝ)+2)*(hit N p i).card)*Real.log p := by ring
+    _ = ((54:ℝ)*d*((s:ℝ)+2)*(hit N p i).card)*Real.log p := by ring
     _ ≤ _ := mul_le_mul_of_nonneg_right hc (Real.log_nonneg (by exact_mod_cast hp.one_le))
 
 open Finset
@@ -685,39 +640,39 @@ open Finset OMA.R_Erdos396_erdos_396_R1_H2_R1_H2_R3
 open scoped Classical
 
 theorem OMA.solution : OMA.R_Erdos396_erdos_396_R1_H2_R1_H2_R3.H1 := by
-  refine ⟨102,?_⟩
+  refine ⟨16,?_⟩
   intro d hd
-  let T := 108*d
+  let T := 216*d
   have hT : 18 < T := by dsimp [T]; omega
-  obtain ⟨L, hsmall⟩ := finite_cutoff T (6*d) (by omega)
+  obtain ⟨L, hsmall⟩ := finite_cutoff T (12*d) (by omega)
   refine ⟨max L 2,?_⟩
   intro N hN
   have hN₂ : 2 ≤ N := by omega
   have logpos : 0 < Real.log N := Real.log_pos (by exact_mod_cast (show 1 < N by omega))
   obtain ⟨E,he,hE⟩ := square_cover N T 18 (by omega)
-  have eBudget : (6*d)*E.card ≤ N := calc
-    _ ≤ (6*d)*(18*(N/T)) := Nat.mul_le_mul_left _ he
+  have eBudget : (12*d)*E.card ≤ N := calc
+    _ ≤ (12*d)*(18*(N/T)) := Nat.mul_le_mul_left _ he
     _ = N/T*T := by dsimp [T];ring
     _ ≤ _ := Nat.div_mul_le_self ..
   let P := N.factorial.primeFactors.filter (fun p => T < p ∧ p^d ≤ N)
   let U := fun i => P.biUnion (fun p => hit N p i)
   let B := (range 18).biUnion U
-  have per (i : ℕ) : (108*d)*(U i).card ≤ N := by
+  have per (i : ℕ) : (54*d)*(U i).card ≤ N := by
     have hcard : ((U i).card : ℝ) ≤ ∑ p ∈ P, ((hit N p i).card : ℝ) := by exact_mod_cast card_biUnion_le
     have each (p) (hpP : p ∈ P) := hit_scaled (Nat.prime_of_mem_primeFactors (mem_filter.mp hpP).1)
-      (show 4 ≤ p by have := (mem_filter.mp hpP).2.1; omega) hd (mem_filter.mp hpP).2.2 i
-    have hmul : ((108:ℝ)*d*(U i).card)*Real.log N ≤ N*Real.log N := calc
-      _ ≤ ((108:ℝ)*d*(∑ p ∈ P, ((hit N p i).card:ℝ)))*Real.log N :=
+      (show 1000 ≤ p by have := (mem_filter.mp hpP).2.1; omega) hd (mem_filter.mp hpP).2.2 i
+    have hmul : ((54:ℝ)*d*(U i).card)*Real.log N ≤ N*Real.log N := calc
+      _ ≤ ((54:ℝ)*d*(∑ p ∈ P, ((hit N p i).card:ℝ)))*Real.log N :=
         mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hcard (by positivity)) logpos.le
-      _ = ∑ p ∈ P, ((108:ℝ)*d*(hit N p i).card*Real.log N) := by rw [mul_sum,sum_mul]
+      _ = ∑ p ∈ P, ((54:ℝ)*d*(hit N p i).card*Real.log N) := by rw [mul_sum,sum_mul]
       _ ≤ _ := sum_le_sum each
       _ ≤ _ := prime_budget N (by omega) P (filter_subset ..)
     exact_mod_cast (le_of_mul_le_mul_right hmul logpos)
-  have bBudget : (6*d)*B.card ≤ N := by
-    have hh : ((6*d)*B.card)*18 ≤ N*18 := calc
-      _ = (108*d)*B.card := by ring
-      _ ≤ (108*d)*(∑ i ∈ range 18, (U i).card) := Nat.mul_le_mul_left _ card_biUnion_le
-      _ = ∑ i ∈ range 18, (108*d)*(U i).card := mul_sum ..
+  have bBudget : (3*d)*B.card ≤ N := by
+    have hh : ((3*d)*B.card)*18 ≤ N*18 := calc
+      _ = (54*d)*B.card := by ring
+      _ ≤ (54*d)*(∑ i ∈ range 18, (U i).card) := Nat.mul_le_mul_left _ card_biUnion_le
+      _ = ∑ i ∈ range 18, (54*d)*(U i).card := mul_sum ..
       _ ≤ ∑ _i ∈ range 18, N := sum_le_sum (fun i _ => per i)
       _ = _ := by simp [mul_comm]
     exact Nat.le_of_mul_le_mul_right hh (by decide)
@@ -751,6 +706,6 @@ theorem OMA.solution : OMA.R_Erdos396_erdos_396_R1_H2_R1_H2_R3.H1 := by
   have bound : bad.card ≤ (shortBad N T).card + E.card + B.card :=
     (card_le_card cov).trans ((card_union_le ..).trans (Nat.add_le_add_right (card_union_le ..) _))
   have sm := hsmall N (by omega)
-  have total := Nat.mul_le_mul_left (6*d) bound
+  have total := Nat.mul_le_mul_left (12*d) bound
   simp only [Nat.mul_add] at total
   nlinarith only [sm,eBudget,bBudget,total]

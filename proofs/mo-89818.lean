@@ -1,15 +1,9 @@
 import OMAStatements.S_mo_89818
 import Mathlib
 
-namespace OMA.P89818
-
 open OMA.S_mo_89818
 
-theorem main : ∀ α : ℝ, 0 < α →
-    (∀ A Q P M : ℝ, A < 0 → 0 < Q → A * P + P * A + Q = 0 →
-      (A - α) * M + M * (A - α) + Q = 0 → 0 < M ∧ M < P) ∧
-    ∀ c : ℝ, c < 1 → ∃ A Q P M : ℝ, A < 0 ∧ 0 < Q ∧ 0 < P ∧ 0 < M ∧
-      A * P + P * A + Q = 0 ∧ (A - α) * M + M * (A - α) + Q = 0 ∧ c * P < M := by
+theorem OMA.solution : type_of% @OMA.S_mo_89818.main := by
   intro α hα
   constructor
   · intro A Q P M hA hQ hP hM
@@ -31,6 +25,3 @@ theorem main : ∀ α : ℝ, 0 < α →
     · rw [lt_div_iff₀ hd]
       nlinarith [mul_pos (sub_pos.mpr hc) hα]
 
-end OMA.P89818
-
-theorem OMA.solution : type_of% @OMA.S_mo_89818.main := OMA.P89818.main

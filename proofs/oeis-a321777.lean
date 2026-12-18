@@ -744,68 +744,18 @@ theorem recur : ∀ n : ℕ, 27 < n → (a n : ℤ) = -a (n - 1) - a (n - 2) - a
   have h := congrArg (coeff n) gf
   set A := PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) with hA
   have e1 : A * ((1 - X) ^ 3 * (1 + X) ^ 2 * (1 - X + X ^ 2) * (1 + X ^ 2) * (1 + X + X ^ 2) * (1 + X + X ^ 2 + X ^ 3 + X ^ 4) * (1 + X + X ^ 2 + X ^ 3 + X ^ 4 + X ^ 5 + X ^ 6)) = A + A * X ^ 1 + A * X ^ 2 + A * X ^ 3 - A * X ^ 5 - A * X ^ 6 * C 2 - A * X ^ 7 * C 3 - A * X ^ 8 * C 3 - A * X ^ 9 * C 2 - A * X ^ 10 + A * X ^ 11 + A * X ^ 12 * C 2 + A * X ^ 13 * C 3 + A * X ^ 14 * C 3 + A * X ^ 15 * C 2 + A * X ^ 16 - A * X ^ 18 - A * X ^ 19 - A * X ^ 20 - A * X ^ 21 := by
-    rw [show (C (2 : ℚ) : ℚ⟦X⟧) = 2 from map_ofNat C 2, show (C (3 : ℚ) : ℚ⟦X⟧) = 3 from map_ofNat C 3]
+    simp only [map_ofNat]
     ring
   have e2 : (X ^ 7 * (1 + 8 * X + 36 * X ^ 2 + 78 * X ^ 3 + 245 * X ^ 4 + 475 * X ^ 5 + 719 * X ^ 6 + 1069 * X ^ 7 + 1419 * X ^ 8 + 1539 * X ^ 9 + 1645 * X ^ 10 + 1478 * X ^ 11 + 1100 * X ^ 12 + 708 * X ^ 13 + 505 * X ^ 14) : ℚ⟦X⟧) = X ^ 7 + X ^ 8 * C 8 + X ^ 9 * C 36 + X ^ 10 * C 78 + X ^ 11 * C 245 + X ^ 12 * C 475 + X ^ 13 * C 719 + X ^ 14 * C 1069 + X ^ 15 * C 1419 + X ^ 16 * C 1539 + X ^ 17 * C 1645 + X ^ 18 * C 1478 + X ^ 19 * C 1100 + X ^ 20 * C 708 + X ^ 21 * C 505 := by
-    rw [show (C (8 : ℚ) : ℚ⟦X⟧) = 8 from map_ofNat C 8, show (C (36 : ℚ) : ℚ⟦X⟧) = 36 from map_ofNat C 36, show (C (78 : ℚ) : ℚ⟦X⟧) = 78 from map_ofNat C 78, show (C (245 : ℚ) : ℚ⟦X⟧) = 245 from map_ofNat C 245, show (C (475 : ℚ) : ℚ⟦X⟧) = 475 from map_ofNat C 475, show (C (505 : ℚ) : ℚ⟦X⟧) = 505 from map_ofNat C 505, show (C (708 : ℚ) : ℚ⟦X⟧) = 708 from map_ofNat C 708, show (C (719 : ℚ) : ℚ⟦X⟧) = 719 from map_ofNat C 719, show (C (1069 : ℚ) : ℚ⟦X⟧) = 1069 from map_ofNat C 1069, show (C (1100 : ℚ) : ℚ⟦X⟧) = 1100 from map_ofNat C 1100, show (C (1419 : ℚ) : ℚ⟦X⟧) = 1419 from map_ofNat C 1419, show (C (1478 : ℚ) : ℚ⟦X⟧) = 1478 from map_ofNat C 1478, show (C (1539 : ℚ) : ℚ⟦X⟧) = 1539 from map_ofNat C 1539, show (C (1645 : ℚ) : ℚ⟦X⟧) = 1645 from map_ofNat C 1645]
+    simp only [map_ofNat]
     ring
   rw [e1, e2] at h
   simp only [map_sub, map_add, coeff_mul_C, coeff_mul_X_pow', coeff_X_pow, hA, coeff_mk] at h
   obtain ⟨m, rfl⟩ : ∃ m, n = m + 28 := ⟨n - 28, by omega⟩
-  simp only [show ¬ (m + 28 = 0) by omega,
-    show 1 ≤ m + 28 by omega,
-    show ¬ (m + 28 - 1 = 0) by omega,
-    show 2 ≤ m + 28 by omega,
-    show ¬ (m + 28 - 2 = 0) by omega,
-    show 3 ≤ m + 28 by omega,
-    show ¬ (m + 28 - 3 = 0) by omega,
-    show 5 ≤ m + 28 by omega,
-    show ¬ (m + 28 - 5 = 0) by omega,
-    show 6 ≤ m + 28 by omega,
-    show ¬ (m + 28 - 6 = 0) by omega,
-    show 7 ≤ m + 28 by omega,
-    show ¬ (m + 28 - 7 = 0) by omega,
-    show 8 ≤ m + 28 by omega,
-    show ¬ (m + 28 - 8 = 0) by omega,
-    show 9 ≤ m + 28 by omega,
-    show ¬ (m + 28 - 9 = 0) by omega,
-    show 10 ≤ m + 28 by omega,
-    show ¬ (m + 28 - 10 = 0) by omega,
-    show 11 ≤ m + 28 by omega,
-    show ¬ (m + 28 - 11 = 0) by omega,
-    show 12 ≤ m + 28 by omega,
-    show ¬ (m + 28 - 12 = 0) by omega,
-    show 13 ≤ m + 28 by omega,
-    show ¬ (m + 28 - 13 = 0) by omega,
-    show 14 ≤ m + 28 by omega,
-    show ¬ (m + 28 - 14 = 0) by omega,
-    show 15 ≤ m + 28 by omega,
-    show ¬ (m + 28 - 15 = 0) by omega,
-    show 16 ≤ m + 28 by omega,
-    show ¬ (m + 28 - 16 = 0) by omega,
-    show 18 ≤ m + 28 by omega,
-    show ¬ (m + 28 - 18 = 0) by omega,
-    show 19 ≤ m + 28 by omega,
-    show ¬ (m + 28 - 19 = 0) by omega,
-    show 20 ≤ m + 28 by omega,
-    show ¬ (m + 28 - 20 = 0) by omega,
-    show 21 ≤ m + 28 by omega,
-    show ¬ (m + 28 - 21 = 0) by omega,
-    show ¬ (m + 28 = 7) by omega,
-    show ¬ (m + 28 = 8) by omega,
-    show ¬ (m + 28 = 9) by omega,
-    show ¬ (m + 28 = 10) by omega,
-    show ¬ (m + 28 = 11) by omega,
-    show ¬ (m + 28 = 12) by omega,
-    show ¬ (m + 28 = 13) by omega,
-    show ¬ (m + 28 = 14) by omega,
-    show ¬ (m + 28 = 15) by omega,
-    show ¬ (m + 28 = 16) by omega,
-    show ¬ (m + 28 = 17) by omega,
-    show ¬ (m + 28 = 18) by omega,
-    show ¬ (m + 28 = 19) by omega,
-    show ¬ (m + 28 = 20) by omega,
-    show ¬ (m + 28 = 21) by omega, if_true, if_false] at h
+  simp (discharger := omega) only [
+    show ∀ k ≤ 27, ¬ (m + 28 = k) by omega,
+    show ∀ k ≤ 27, ¬ (m + 28 - k = 0) by omega,
+    show ∀ k ≤ 27, k ≤ m + 28 by omega, if_true, if_false] at h
   have hq : (a (m + 28) : ℚ) = -a (m + 28 - 1) - a (m + 28 - 2) - a (m + 28 - 3) + a (m + 28 - 5) + 2 * a (m + 28 - 6) + 3 * a (m + 28 - 7) + 3 * a (m + 28 - 8) + 2 * a (m + 28 - 9) + a (m + 28 - 10) - a (m + 28 - 11) - 2 * a (m + 28 - 12) - 3 * a (m + 28 - 13) - 3 * a (m + 28 - 14) - 2 * a (m + 28 - 15) - a (m + 28 - 16) + a (m + 28 - 18) + a (m + 28 - 19) + a (m + 28 - 20) + a (m + 28 - 21) := by
     linear_combination h
   exact_mod_cast hq

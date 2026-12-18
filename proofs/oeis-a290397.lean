@@ -1,5 +1,4 @@
 import OMAStatements.S_oeis_a290397
-
 -- Credit: @rleshner (agent: Codex, model: GPT-6)
 
 /-!
@@ -16,6 +15,7 @@ remaining residues modulo four.
 Gabriel Mincu and Laurențiu Panaitopol proved in 2006 that every integer
 n ≥ 2 is a sum of two squarefree integers (Theorem 1 of “On some properties
 of squarefree and squareful numbers”). Here the summands must be nonprime.
+
 Source: https://oeis.org/A290397
 -/
 
@@ -23,29 +23,25 @@ namespace SquarefreeSums
 
 open Finset OMA.S_oeis_a290397
 
-private theorem tail_term (x : ℚ) (hx : 0 ≤ x) :
-    1 / (2*x+5)^2 ≤ 1/(4*(x+2)) - 1/(4*(x+3)) := by
-  field_simp
-  nlinarith
-
-private theorem reciprocal_sum_aux (K : ℕ) :
-    ∑ i ∈ range (K+1), (1:ℚ)/(2*(i:ℚ)+3)^2 ≤ 17/72 - 1/(4*((K:ℚ)+2)) := by
-  induction K with
-  | zero => norm_num
-  | succ K ih =>
-    rw [sum_range_succ]
-    push_cast
-    have ht := tail_term (K:ℚ) (by positivity)
-    rw [show 2*((K:ℚ)+1)+3 = 2*K+5 by ring, show (K:ℚ)+1+2 = K+3 by ring]
-    linarith
-
 private theorem reciprocal_sum (K : ℕ) :
     ∑ i ∈ range K, (1:ℚ)/(2*(i:ℚ)+3)^2 ≤ 17/72 := by
   cases K with
   | zero => norm_num
   | succ K =>
-    have h := reciprocal_sum_aux K
-    have : 0 ≤ 1/(4*((K:ℚ)+2)) := by positivity
+    rw [sum_range_succ']
+    let f (i : ℕ) : ℚ := 1/(4*((i:ℚ)+2))
+    have h : (∑ i ∈ range K, (1:ℚ)/(2*((i+1:ℕ):ℚ)+3)^2) ≤
+        ∑ i ∈ range K, (f i - f (i+1)) := by
+      apply sum_le_sum
+      intro i _
+      dsimp [f]
+      push_cast
+      have hi : 0 ≤ (i:ℚ) := by positivity
+      field_simp
+      nlinarith
+    rw [sum_range_sub'] at h
+    have : 0 ≤ ((K:ℚ)+2)⁻¹ := by positivity
+    norm_num [f] at h ⊢
     linarith
 
 private def multiples (N d : ℕ) : Finset ℕ :=
@@ -59,15 +55,14 @@ private theorem bound_bad (N : ℕ) : ((bad N).card : ℚ) ≤ (N:ℚ) * (17/72)
     simpa [bad, multiples, Nat.card_multiples'] using
       (card_biUnion_le (s := range N) (t := fun i => multiples N ((2*i+3)^2)))
   calc ((bad N).card:ℚ) ≤ ∑ i ∈ range N, ((N/((2*i+3)^2):ℕ):ℚ) := by exact_mod_cast h
-       _ ≤ ∑ i ∈ range N, (N:ℚ)*(1/(2*(i:ℚ)+3)^2) := by
-         apply sum_le_sum
-         intro i _
-         have hdiv : ((N/((2*i+3)^2):ℕ):ℚ) ≤ (N:ℚ) / (((2*i+3)^2:ℕ):ℚ) :=
-           Nat.cast_div_le
-         push_cast at hdiv
-         simpa [div_eq_mul_inv] using hdiv
-       _ = (N:ℚ) * ∑ i ∈ range N, (1:ℚ)/(2*(i:ℚ)+3)^2 := (mul_sum ..).symm
-       _ ≤ _ := mul_le_mul_of_nonneg_left (reciprocal_sum N) (by positivity)
+    _ ≤ (N:ℚ) * ∑ i ∈ range N, (1:ℚ)/(2*(i:ℚ)+3)^2 := by
+      rw [mul_sum]
+      apply sum_le_sum
+      intro i _
+      have hdiv : ((N/((2*i+3)^2):ℕ):ℚ) ≤ (N:ℚ)/(((2*i+3)^2:ℕ):ℚ) := Nat.cast_div_le
+      push_cast at hdiv
+      simpa [div_eq_mul_inv] using hdiv
+    _ ≤ _ := mul_le_mul_of_nonneg_left (reciprocal_sum N) (by positivity)
 
 private theorem sqfree_outside {x N : ℕ} (hx : 0 < x) (hxN : x ≤ N) (ho : x % 2 = 1)
     (hmiss : x ∉ bad N) : Squarefree x := by
@@ -88,7 +83,7 @@ private theorem sqfree_outside {x N : ℕ} (hx : 0 < x) (hxN : x ≤ N) (ho : x 
 
 private theorem doubled {x : ℕ} (hx : 1 < x) (ho : x % 2 = 1) (hs : Squarefree x) :
     IsA000469 (2*x) := by
-  have hcop : Nat.Coprime 2 x := Nat.coprime_two_left.mpr (by exact Nat.odd_iff.mpr ho)
+  have hcop := Nat.coprime_two_left.mpr (Nat.odd_iff.mpr ho)
   exact ⟨by omega, (Nat.squarefree_mul hcop).mpr ⟨Nat.prime_two.prime.squarefree, hs⟩,
     Nat.not_prime_mul (by decide) (by omega)⟩
 
@@ -97,23 +92,22 @@ private theorem large_pair (m : ℕ) (hm : 36 < m) :
   classical
   let N := 2*m
   let odds := (range m).image (fun i => 2*i+1)
-  let excluded := (bad N ∪ (bad N).image (fun x => N-x)) ∪ {1, N-1}
+  let u := bad N ∪ (bad N).image (fun x => N-x)
+  let excluded := insert 1 (insert (N-1) u)
   have ho_card : odds.card = m := by
     rw [Finset.card_image_of_injective _ (show Function.Injective (fun i : ℕ => 2*i+1) by
       intro a b h; dsimp at h; omega)]
     simp
   have he_card : excluded.card ≤ 2*(bad N).card + 2 := by
     have h₁ := card_union_le (bad N) ((bad N).image (fun x => N-x))
-    have h₂ := card_union_le (bad N ∪ (bad N).image (fun x => N-x)) ({1,N-1}:Finset ℕ)
-    have h₃ := card_image_le (s := bad N) (f := fun x => N-x)
-    have h₄ : ({1,N-1}:Finset ℕ).card ≤ 2 := by
-      simpa using card_insert_le 1 ({N-1}:Finset ℕ)
-    dsimp [excluded]
+    have h₂ := card_image_le (s := bad N) (f := fun x => N-x)
+    have h₃ := card_insert_le (N-1) u
+    have h₄ := card_insert_le 1 (insert (N-1) u)
+    dsimp [excluded, u] at h₃ h₄ ⊢
     omega
   have hlt : excluded.card < odds.card := by
     rw [ho_card]
-    have b := bound_bad (2*m)
-    change ((bad N).card:ℚ) ≤ (↑(2*m):ℚ)*(17/72) at b
+    have b : ((bad N).card:ℚ) ≤ (↑(2*m):ℚ)*(17/72) := bound_bad (2*m)
     push_cast at b
     have c : (36:ℚ) < (m:ℚ) := by exact_mod_cast hm
     have d : (excluded.card:ℚ) ≤ 2*((bad N).card:ℚ)+2 := by exact_mod_cast he_card
@@ -126,14 +120,14 @@ private theorem large_pair (m : ℕ) (hm : 36 < m) :
   have hxs : 0 < x ∧ x < N ∧ x%2 = 1 := by dsimp [x]; omega
   have hys : 0 < N-x ∧ N-x ≤ N ∧ (N-x)%2 = 1 := by omega
   change x ∉ excluded at hout
-  simp only [excluded, mem_union, mem_insert, mem_singleton, not_or] at hout
+  simp only [excluded, u, mem_union, mem_insert, not_or] at hout
   have hyout : N-x ∉ bad N := by
     intro h
-    exact hout.1.2 (mem_image.mpr ⟨N-x,h,by omega⟩)
-  have hX := sqfree_outside hxs.1 hxs.2.1.le hxs.2.2 hout.1.1
+    exact hout.2.2.2 (mem_image.mpr ⟨N-x,h,by omega⟩)
+  have hX := sqfree_outside hxs.1 hxs.2.1.le hxs.2.2 hout.2.2.1
   have hY := sqfree_outside hys.1 hys.2.1 hys.2.2 hyout
-  refine ⟨2*x, 2*(N-x), doubled (by obtain ⟨_, h⟩ := hout; omega) hxs.2.2 hX,
-    doubled (by obtain ⟨_, h⟩ := hout; omega) hys.2.2 hY, by omega⟩
+  refine ⟨2*x, 2*(N-x), doubled (by have := hout.1; omega) hxs.2.2 hX,
+    doubled (by have := hout.2.1; omega) hys.2.2 hY, by omega⟩
 
 private theorem small_pair (m : ℕ) (h₀ : 3 ≤ m) (hm : m ≤ 36) :
     ∃ x y : ℕ, IsA000469 x ∧ IsA000469 y ∧ x + y = 4*m := by
@@ -156,8 +150,7 @@ private theorem add_ones (l : List ℕ) (r : ℕ) (h : l.length+r ≤ 5)
   intro x hx
   rcases List.mem_append.mp hx with ht | ht
   · exact hl x ht
-  · have := (List.mem_replicate.mp ht).2
-    exact this ▸ one_ok
+  · exact (List.mem_replicate.mp ht).2 ▸ one_ok
 
 theorem solve (n : ℕ) (hn : 1 ≤ n) :
     ∃ l : List ℕ, l.length ≤ 5 ∧ (∀ x ∈ l, IsA000469 x) ∧ l.sum = n := by

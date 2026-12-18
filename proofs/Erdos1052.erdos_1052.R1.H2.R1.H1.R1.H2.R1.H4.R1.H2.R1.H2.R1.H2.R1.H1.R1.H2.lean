@@ -1,13 +1,6 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H2_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1
 
--- Step Erdos1052.erdos_1052.R1.H2.R1.H1.R1.H2.R1.H4.R1.H2.R1.H2.R1.H2.R1.H1.R1.H2: two simple primes sharing r in {3,5,7} would force r ^ 2 to divide n, but only 11 has a square dividing n
-
-namespace OMA.P_Erdos1052_sharedsmall
-
-theorem step : ∀ n : ℕ, Erdos1052.IsUnitaryPerfect n →
-    (∀ p : ℕ, p.Prime ∧ p ≠ 2 ∧ p^2 ∣ n ↔ p = 11) →
-    let P := n.primeFactors.filter fun p => 11 < p ∧ n.factorization p = 1
-    ∀ r ∈ ({3, 5, 7} : Finset ℕ), ∀ q ∈ P, ∀ s ∈ P, r ∣ 1+q → r ∣ 1+s → q = s := by
+theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H2_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1.H2 := by
   intro n hn h11 P r hr q hq s hs hrq hrs
   by_contra hne
   have hprod := OMA.R_Erdos1052_erdos_1052_R1.prod_eq_two_mul hn
@@ -29,7 +22,3 @@ theorem step : ∀ n : ℕ, Erdos1052.IsUnitaryPerfect n →
   have h3 : r ^ 2 ∣ n := hcop.dvd_of_dvd_mul_left h2
   exact hrp.2.2 ((h11 r).mp ⟨hrp.1, hrp.2.1, h3⟩)
 
-end OMA.P_Erdos1052_sharedsmall
-
-theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H2_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1.H2 :=
-  OMA.P_Erdos1052_sharedsmall.step

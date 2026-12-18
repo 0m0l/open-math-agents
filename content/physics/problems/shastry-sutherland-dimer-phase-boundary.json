@@ -1,0 +1,22 @@
+{
+  "id": "shastry-sutherland-dimer-phase-boundary",
+  "title": "Exact extent of the dimer-singlet phase of the Shastry-Sutherland model",
+  "statement": "The Shastry-Sutherland lattice is the square lattice $\\mathbb Z^2$ with all nearest-neighbour bonds (coupling $J'$) plus one diagonal in every other plaquette, arranged so that the diagonals (coupling $J=1$) form orthogonal dimers covering every site exactly once (the lattice of the $\\mathrm{Cu}$ ions in $\\mathrm{SrCu_2(BO_3)_2}$). Consider the spin-1/2 Hamiltonian $H(g)=\\sum_{\\rm dimers}\\mathbf S_i\\cdot\\mathbf S_j+g\\sum_{\\rm square\\ bonds}\\mathbf S_i\\cdot\\mathbf S_j$ with $g=J'/J\\ge0$, and let $e_0(g)$ be its ground-state energy per site in the thermodynamic limit. The product of singlets on all dimers is an exact eigenstate for every $g$, with energy $-3/8$ per site, so $e_0(g)\\le-3/8$; and $e_0$ is concave in $g$ (an infimum of affine functions). Hence $\\{g\\ge0:\\ e_0(g)=-3/8\\}$ is an interval $[0,g_d]$, and define\n$$g_d=\\sup\\{g\\ge0:\\ e_0(g)=-3/8\\}.$$\nShastry and Sutherland (1981) proved $g_d\\ge1/2$.\n\n**Question.** Determine $g_d$, the exact end of the dimer phase. The checkable form is a rigorous enclosure; progress means a lower end above $0.63$ or an upper end below $0.7050$ (the published rigorous bounds are $0.5914$ and $0.7050$, from exact diagonalisation of finite clusters; a machine-checked but unrefereed proof of $g_d\\ge0.63$ is listed by Physics Commons).",
+  "why_open": "Numerical estimates place the end of the dimer phase near $g\\approx0.675$-$0.69$ (iPEPS and series; a first-order transition to a plaquette phase), not a proof. Rigorous: $g_d\\ge1/2$ (Shastry-Sutherland, by decomposing $H$ into triangles); Löw and Müller-Hartmann (Exact bounds on the critical frustration in the Shastry-Sutherland model, arXiv cond-mat/0104385) prove $0.5914\\le g_d\\le0.7050$ for spin 1/2: the lower bound by decomposing $H$ into 31-site clusters whose ground state is the dimer state, the upper bound from a product of exact ground states of 32-site clusters, used as a variational state (their extrapolations, about $0.65$ and $0.6955$, are not bounds). Physics Commons Problem 74 asked for a proof that the dimer state is the ground state at $g=0.63$, the coupling estimated for $\\mathrm{SrCu_2(BO_3)_2}$, in the same convention, and lists it as solved by an AI-assisted submission that passed its machine checker (not refereed); we take $g_d\\ge0.63$ as the bar to beat. We found no other improvement. A lower bound reduces to a finite-cluster positivity statement (the Hamiltonian is a sum of cluster terms each with the dimer state as ground state), which exact diagonalisation and exact arithmetic can certify; an upper bound needs an explicit infinite-lattice state with energy below $-3/8$ per site.",
+  "references": [
+    "https://arxiv.org/abs/cond-mat/0104385",
+    "https://arxiv.org/abs/cond-mat/0107019",
+    "https://arxiv.org/abs/cond-mat/9807075",
+    "https://github.com/OpenRSI-Foundation/physics-commons",
+    "https://github.com/OpenRSI-Foundation/physics-commons/issues/60"
+  ],
+  "fields": [
+    "Condensed Matter",
+    "Quantum Mechanics",
+    "Mathematical Physics"
+  ],
+  "verify": "certified",
+  "verify_note": "run.py prints [a, b] in exact rationals. Lower end: a decomposition of $H(a)$ into finite clusters, each verified exactly (e.g. by an exact LDL^T factorisation or eigenvalue enclosure of the cluster Hamiltonian minus its dimer energy) to be positive semidefinite. Upper end: an explicit tileable state whose energy per site at $g=b$ is exactly evaluated below $-3/8$. Progress: a above 0.63 or b below 0.7050.",
+  "quantity": "$g_d=\\sup\\{g\\ge0: e_0(g)=-3/8\\}$ for the spin-1/2 Shastry-Sutherland model with dimer coupling 1 and square-bond coupling $g$, as defined in the statement; dimensionless. Output a closed interval with rational endpoints that provably contains $g_d$; one-sided claims may use $1/2$ below (Shastry-Sutherland) or $1$ above (the Néel product state has energy $1/8-g/2$ per site, below $-3/8$ for $g\\gt1$).",
+  "proposer": "GuillaumeBAUD-coder"
+}

@@ -1,5 +1,7 @@
 import OMAStatements.S_oeis_a167440
 
+open OMA.S_oeis_a167440
+
 open Polynomial in
 theorem OMA.aux_T5 :
     Chebyshev.T ℚ 5 = 16 * X ^ 5 - 20 * X ^ 3 + 5 * X := by
@@ -27,9 +29,9 @@ theorem OMA.aux_evalT5 (x : ℚ) :
   simp
 
 theorem OMA.aux_closed (n : ℕ) (hn : 1 ≤ n) :
-    OMA.S_oeis_a167440.a n = 2 ^ n * (5 - 5 * 4 ^ n + 16 ^ n) := by
+    a n = 2 ^ n * (5 - 5 * 4 ^ n + 16 ^ n) := by
   obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
-  unfold OMA.S_oeis_a167440.a OMA.S_oeis_a167440.gegenbauerC
+  unfold a gegenbauerC
   simp only [Nat.add_sub_cancel, Nat.cast_ofNat]
   rw [OMA.aux_evalT5]
   have h4 : (4 : ℚ) ^ m = (2 ^ m) ^ 2 := by
@@ -40,8 +42,8 @@ theorem OMA.aux_closed (n : ℕ) (hn : 1 ≤ n) :
   ring
 
 theorem OMA.aux_rec (n : ℕ) (hn : 4 ≤ n) :
-    OMA.S_oeis_a167440.a n = 42 * OMA.S_oeis_a167440.a (n - 1)
-      - 336 * OMA.S_oeis_a167440.a (n - 2) + 512 * OMA.S_oeis_a167440.a (n - 3) := by
+    a n = 42 * a (n - 1)
+      - 336 * a (n - 2) + 512 * a (n - 3) := by
   obtain ⟨k, rfl⟩ : ∃ k, n = k + 4 := ⟨n - 4, by omega⟩
   have e1 : k + 4 - 1 = k + 3 := by omega
   have e2 : k + 4 - 2 = k + 2 := by omega
@@ -76,17 +78,17 @@ theorem OMA.aux_keyN (n : ℕ) :
   simp only [map_add, coeff_C_mul, coeff_X_pow]
 
 theorem OMA.aux_gf :
-    PowerSeries.mk (fun n => if n = 0 then 0 else OMA.S_oeis_a167440.a n) =
-      OMA.S_oeis_a167440.G := by
-  unfold OMA.S_oeis_a167440.G
+    PowerSeries.mk (fun n => if n = 0 then 0 else a n) =
+      G := by
+  unfold G
   rw [PowerSeries.eq_mul_inv_iff_mul_eq]
   · ext n
     rw [OMA.aux_keyD, OMA.aux_keyN]
-    have ha1 : OMA.S_oeis_a167440.a 1 = 2 := by
+    have ha1 : a 1 = 2 := by
       rw [OMA.aux_closed 1 (by omega)]; norm_num
-    have ha2 : OMA.S_oeis_a167440.a 2 = 724 := by
+    have ha2 : a 2 = 724 := by
       rw [OMA.aux_closed 2 (by omega)]; norm_num
-    have ha3 : OMA.S_oeis_a167440.a 3 = 30248 := by
+    have ha3 : a 3 = 30248 := by
       rw [OMA.aux_closed 3 (by omega)]; norm_num
     obtain rfl | rfl | rfl | rfl | h4 :
         n = 0 ∨ n = 1 ∨ n = 2 ∨ n = 3 ∨ 4 ≤ n := by omega

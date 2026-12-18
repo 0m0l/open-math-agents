@@ -167,39 +167,6 @@ theorem allowed_to_buffer_iff :
     · exact .prevBuffer i j
     · exact .nextBuffer i j
 
-theorem allowed_from_sep_iff :
-    Allowed occ (.sep i) v ↔ ∃ b, v = .endpoint i b := by
-  constructor
-  · intro e
-    generalize hv : Vertex.sep i = u at e
-    cases e <;> (try simp_all) <;>
-      first | exact (ne_prevPort_of_kind_false _ _ _ rfl hv).elim
-            | exact (ne_nextPort_of_kind_false _ _ _ rfl hv).elim
-  · rintro ⟨b, rfl⟩
-    exact .enterTrack i b
-
-theorem allowed_to_sep_iff :
-    Allowed occ v (.sep i) ↔ ∃ b, v = .endpoint ((finRotate k).symm i) b := by
-  constructor
-  · intro e
-    generalize hv : Vertex.sep i = u at e
-    cases e <;> (try simp_all [-finRotate_apply, -finRotate_symm_apply]) <;>
-      first | exact (ne_prevPort_of_kind_false _ _ _ rfl hv).elim
-            | exact (ne_nextPort_of_kind_false _ _ _ rfl hv).elim
-  · rintro ⟨b, rfl⟩
-    simpa only [Equiv.apply_symm_apply] using Allowed.exitTrack (occ := occ) ((finRotate k).symm i) b
-
-theorem allowed_from_clause_iff :
-    Allowed occ (.clause a) v ↔ ∃ j, (occ j).2.1 = a ∧ v = .port (occ j).1 j (occ j).2.2 := by
-  constructor
-  · intro e
-    generalize hv : Vertex.clause a = u at e
-    cases e <;> (try simp_all) <;>
-      first | exact (ne_prevPort_of_kind_false _ _ _ rfl hv).elim
-            | exact (ne_nextPort_of_kind_false _ _ _ rfl hv).elim
-  · rintro ⟨j, rfl, rfl⟩
-    exact .exitClause j
-
 theorem allowed_to_clause_iff :
     Allowed occ v (.clause a) ↔ ∃ j, (occ j).2.1 = a ∧ v = .port (occ j).1 j (!(occ j).2.2) := by
   constructor
@@ -629,13 +596,6 @@ theorem Allowed.to_endpoint {i : Fin k} {b : Bool} {u : Vertex k h c}
   | bufferNext i' t => exact Or.inl (nextEndpoint_buffer t hs.symm)
   | enterTrack i' b' => cases hs; exact Or.inr rfl
   | _ => cases hs
-
-/-- The left and right neighbor of a buffer are distinct, including an empty track. -/
-theorem prev_next_ne (i : Fin k) (t : Fin (h + 1)) :
-    prevPort (c := c) i t ≠ nextPort i t := by
-  suffices disjoint : ∀ l r : Fin (h + 1), prevPort (c := c) i l ≠ nextPort i r from disjoint t t
-  intro l r
-  induction l using Fin.cases <;> induction r using Fin.lastCases <;> simp
 
 /-- A spanning permutation cannot contain a 2-cycle: a track has at least four vertices. -/
 theorem no_two_cycle (π : Equiv.Perm (Vertex k h c)) (cycle : π.IsCycleOn Set.univ)
@@ -1161,11 +1121,6 @@ theorem holds_iff_unique_occurrence (φ : CNF k) (x : Fin k → Bool) :
   exact (existsUnique_occ_iff φ x a).symm.trans
     (occurrenceIndex φ).existsUnique_congr_right.symm
 
-/-- Any family member containing an empty clause has zero satisfying assignments. -/
-theorem not_holds_of_nil_mem {φ : CNF k} (h : [] ∈ φ) (x : Fin k → Bool) : ¬ Holds φ x := by
-  intro hx
-  simpa using hx [] h
-
 /-- Without empty clauses the graph's number of clause vertices is at most the literal count. -/
 theorem length_le_literalCount_of_nil_notMem {φ : CNF k} (h : [] ∉ φ) :
     φ.length ≤ literalCount φ := by
@@ -1359,20 +1314,6 @@ def IsVNP (p : Family F σ) : Prop :=
       p n = ∑ y : W n → Bool, MvPolynomial.eval₂Hom MvPolynomial.C
         (Sum.elim MvPolynomial.X (fun i => MvPolynomial.C (if y i then 1 else 0))) (g n)
 
-/-- A p-projection substitutes target variables or scalars at polynomially bounded indices. -/
-def PProjects (target : Family F τ) (source : Family F σ) : Prop :=
-  ∃ r : ℕ → ℕ, PolynomiallyBounded r ∧ ∀ n, ∃ φ : σ (r n) → τ n ⊕ F,
-    MvPolynomial.eval₂Hom MvPolynomial.C (fun i => (φ i).elim MvPolynomial.X MvPolynomial.C)
-      (source (r n)) = target n
-
-/-- Membership in VNP and hardness for every VNP family over the same field. -/
-def VNPComplete (p : Family F σ) : Prop :=
-  IsVNP p ∧ ∀ (τ : ℕ → Type) [∀ n, Fintype (τ n)] (g : Family F τ), IsVNP g → PProjects g p
-
-/-- The permanent of the generic square matrix of formal variables. -/
-noncomputable def permanent (F : Type*) [Field F] (n : ℕ) : MvPolynomial (Fin n × Fin n) F :=
-  Matrix.permanent (Matrix.of fun i j => MvPolynomial.X (i, j))
-
 end Valiant.Project
 
 end VPVNP
@@ -1472,67 +1413,11 @@ reference. -/
 def Circuit.subst (c : Circuit R σ n) (φ : Projection S σ τ) (f : R → S) : Circuit S τ n :=
   ⟨c.program.subst φ f, c.output.subst φ f⟩
 
-/-- Specialize each scalar operand along the given map while retaining the circuit's input
-variables. -/
-def Circuit.mapConstants (c : Circuit R σ n) (f : R → S) : Circuit S σ n :=
-  c.subst Sum.inl f
-
-private theorem Ref.read_subst (φ : Projection S σ τ) (f : R → S)
-    (s : S → A) (x : τ → A) (w : Fin n → A) (r : Ref R σ n) :
-    (r.subst φ f).read s x w = r.read (s ∘ f) (fun i => (φ i).elim x s) w := by
-  cases r with
-  | var i => cases h : φ i <;> simp [Ref.subst, Ref.read, h]
-  | const | gate => rfl
-
-private theorem Program.run_subst [Ring A] (φ : Projection S σ τ) (f : R → S)
-    (s : S → A) (x : τ → A) (p : Program R σ n) :
-    (p.subst φ f).run s x = p.run (s ∘ f) (fun i => (φ i).elim x s) := by
-  induction p with
-  | nil => rfl
-  | snoc p op a b ih => simp only [Program.subst, Program.run, ih, Ref.read_subst]
-
-theorem Circuit.eval_subst [Ring A] (c : Circuit R σ n) (φ : Projection S σ τ)
-    (f : R → S) (s : S → A) (x : τ → A) :
-    (c.subst φ f).eval s x = c.eval (s ∘ f) (fun i => (φ i).elim x s) := by
-  simp only [Circuit.eval, Circuit.subst, Program.run_subst, Ref.read_subst]
-
-private theorem Ref.read_hom [Ring A] [Ring B] (h : A →+* B) (s : R → A) (x : σ → A)
-    (w : Fin n → A) (r : Ref R σ n) :
-    h (r.read s x w) = r.read (h ∘ s) (h ∘ x) (h ∘ w) := by cases r <;> rfl
-
-private theorem Program.run_hom [Ring A] [Ring B] (h : A →+* B) (s : R → A) (x : σ → A)
-    (p : Program R σ n) : h ∘ p.run s x = p.run (h ∘ s) (h ∘ x) := by
-  induction p with
-  | nil => funext j; exact j.elim0
-  | snoc p op a b ih =>
-    funext j
-    refine Fin.lastCases ?_ (fun i => ?_) j
-    · simp only [Function.comp_apply, Program.run, Fin.lastCases_last]
-      cases op <;> simp [BinOp.apply, Ref.read_hom, ih]
-    · simpa [Program.run, Function.comp_def] using congrFun ih i
-
-theorem Circuit.eval_hom [Ring A] [Ring B] (c : Circuit R σ n) (h : A →+* B)
-    (s : R → A) (x : σ → A) : h (c.eval s x) = c.eval (h ∘ s) (h ∘ x) := by
-  simp only [Circuit.eval, Ref.read_hom, Program.run_hom]
-
-/-- Scalar specialization preserves every binary gate of the circuit. -/
-theorem Circuit.map_polynomial [CommRing R] [CommRing S] (c : Circuit R σ n) (f : R →+* S) :
-    (c.mapConstants f).polynomial = MvPolynomial.map f c.polynomial := by
-  rw [Circuit.mapConstants, Circuit.polynomial, Circuit.eval_subst, Circuit.polynomial,
-    Circuit.eval_hom]
-  congr 1 <;> funext i <;> simp
-
 /-- The coefficient-preserving polynomial semiring homomorphism substituting each source
 variable by its prescribed target variable or scalar. -/
 noncomputable def Projection.hom [CommSemiring R] (φ : Projection R σ τ) :
     MvPolynomial σ R →+* MvPolynomial τ R :=
   MvPolynomial.eval₂Hom MvPolynomial.C (fun i => (φ i).elim MvPolynomial.X MvPolynomial.C)
-
-/-- Projecting a formal polynomial computed with `n` gates gives an `n`-gate circuit. -/
-theorem Circuit.project_polynomial [CommRing R] (c : Circuit R σ n) (φ : Projection R σ τ) :
-    (c.subst φ id).polynomial = φ.hom c.polynomial := by
-  rw [Circuit.polynomial, Circuit.eval_subst, Circuit.polynomial, Circuit.eval_hom]
-  congr 1 <;> funext i <;> simp [Projection.hom]
 
 end VPVNP
 end Computability
@@ -1644,36 +1529,6 @@ open MvPolynomial
 variable {k F K σ υ : Type*} [Field k] [Field F] [Field K]
     [Algebra k F] [Algebra k K] [IsAlgClosed K] [Finite σ]
 
-/-- A polynomial system in finitely many unknowns that has a solution in an extension
-field of `k` has a solution in every algebraically closed extension of `k`. -/
-theorem polynomialSystem_descent (S : Set (MvPolynomial σ k)) (a : σ → F)
-    (ha : ∀ p ∈ S, aeval a p = 0) :
-    ∃ b : σ → K, ∀ p ∈ S, aeval b p = 0 := by
-  have hproper : Ideal.span S ≠ ⊤ := by
-    have hle : Ideal.span S ≤ vanishingIdeal k {a} :=
-      Ideal.span_le.mpr fun p hp ↦ (mem_vanishingIdeal_singleton_iff a p).mpr (ha p hp)
-    exact fun h ↦ (inferInstance : (vanishingIdeal k {a}).IsPrime).ne_top <|
-      top_unique (h ▸ hle)
-  obtain ⟨M, hM, hSM⟩ := Ideal.exists_le_maximal (Ideal.span S) hproper
-  obtain ⟨b, rfl⟩ := eq_vanishingIdeal_singleton_of_isMaximal K hM
-  exact ⟨b, fun p hp ↦ (mem_vanishingIdeal_singleton_iff b p).mp
-    (hSM (Ideal.subset_span hp))⟩
-
-/-- An exact specialization of a formal output polynomial over a parameter ring descends
-simultaneously in all its coefficients. This applies to a circuit with any degree of
-intermediate cancellation, using its scalar inputs as the parameters. -/
-theorem formalOutput_descent (P : MvPolynomial υ (MvPolynomial σ k)) (f : MvPolynomial υ k)
-    (a : σ → F) (ha : map (aeval a).toRingHom P = map (algebraMap k F) f) :
-    ∃ b : σ → K, map (aeval b).toRingHom P = map (algebraMap k K) f := by
-  let eqn (m : υ →₀ ℕ) : MvPolynomial σ k := P.coeff m - C (f.coeff m)
-  obtain ⟨b, hb⟩ := polynomialSystem_descent (K := K) (Set.range eqn) a (by
-    rintro _ ⟨m, rfl⟩
-    have h := congrArg (fun p : MvPolynomial υ F ↦ p.coeff m) ha
-    simpa [eqn, sub_eq_zero, coeff_map] using h)
-  refine ⟨b, MvPolynomial.ext _ _ fun m ↦ ?_⟩
-  have h := hb (eqn m) (Set.mem_range_self m)
-  simpa [eqn, sub_eq_zero, coeff_map] using h
-
 end VPVNP
 end Computability
 end OAI
@@ -1700,77 +1555,6 @@ namespace VPVNP
 open MvPolynomial
 
 variable {R S T σ : Type*} {n : ℕ}
-
-private def Ref.scalarLabels : Ref R σ n → List R
-  | .const c => [c]
-  | .var _ | .gate _ => []
-
-private def Program.scalarLabels : {n : ℕ} → Program R σ n → List R
-  | _, .nil => []
-  | _, .snoc p _ a b => p.scalarLabels ++ a.scalarLabels ++ b.scalarLabels
-
-/-- All scalar occurrences in a circuit, including an output that is a scalar. -/
-def Circuit.scalarLabels (c : Circuit R σ n) : List R :=
-  c.program.scalarLabels ++ c.output.scalarLabels
-
-private theorem Ref.subst_inl_comp (r : Ref R σ n) (f : R → S) (g : S → T) :
-    (r.subst Sum.inl f).subst Sum.inl g = r.subst Sum.inl (g ∘ f) := by cases r <;> rfl
-
-private theorem Program.subst_inl_comp (p : Program R σ n) (f : R → S) (g : S → T) :
-    (p.subst Sum.inl f).subst Sum.inl g = p.subst Sum.inl (g ∘ f) := by
-  induction p with
-  | nil => rfl
-  | snoc p op a b ih => simp only [Program.subst, ih, Ref.subst_inl_comp]
-
-theorem Circuit.mapConstants_comp (c : Circuit R σ n) (f : R → S) (g : S → T) :
-    (c.mapConstants f).mapConstants g = c.mapConstants (g ∘ f) := by
-  simp only [Circuit.mapConstants, Circuit.subst, Ref.subst_inl_comp, Program.subst_inl_comp]
-
-private theorem Ref.subst_inl_self (r : Ref R σ n) (f : R → R)
-    (hf : ∀ x ∈ r.scalarLabels, f x = x) : r.subst Sum.inl f = r := by
-  cases r with
-  | const x => simp [Ref.subst, hf x (by simp [Ref.scalarLabels])]
-  | var | gate => rfl
-
-private theorem Program.subst_inl_self (p : Program R σ n) (f : R → R)
-    (hf : ∀ x ∈ p.scalarLabels, f x = x) : p.subst Sum.inl f = p := by
-  induction p with
-  | nil => rfl
-  | snoc p op a b ih =>
-    rw [Program.subst, ih (fun x hx ↦ hf x (by simp [Program.scalarLabels, hx])),
-      a.subst_inl_self f (fun x hx ↦ hf x (by simp [Program.scalarLabels, hx])),
-      b.subst_inl_self f (fun x hx ↦ hf x (by simp [Program.scalarLabels, hx]))]
-
-theorem Circuit.mapConstants_self (c : Circuit R σ n) (f : R → R)
-    (hf : ∀ x ∈ c.scalarLabels, f x = x) : c.mapConstants f = c := by
-  simp only [Circuit.mapConstants, Circuit.subst,
-    c.program.subst_inl_self f (fun x hx ↦ hf x (by simp [Circuit.scalarLabels, hx])),
-    c.output.subst_inl_self f (fun x hx ↦ hf x (by simp [Circuit.scalarLabels, hx]))]
-
-/-- Descent of an exact circuit by changing only its scalar labels. The formal target
-polynomial is interpreted in the two fields by their respective algebra maps. -/
-theorem Circuit.exists_scalar_relabeling {k F K : Type*} [Field k] [Field F] [Field K]
-    [Algebra k F] [Algebra k K] [IsAlgClosed K] (c : Circuit F σ n) (p : MvPolynomial σ k)
-    (hc : c.polynomial = map (algebraMap k F) p) :
-    ∃ relabel : F → K, (c.mapConstants relabel).polynomial = map (algebraMap k K) p := by
-  classical
-  let labels := c.scalarLabels.toFinset
-  let param (v : F) : MvPolynomial (↥labels) k :=
-    if h : v ∈ labels then X ⟨v, h⟩ else 0
-  let generic := c.mapConstants param
-  let values : (↥labels) → F := Subtype.val
-  have recover : generic.mapConstants (aeval values).toRingHom = c := by
-    rw [Circuit.mapConstants_comp]
-    apply Circuit.mapConstants_self
-    intro v hv
-    have hv' : v ∈ labels := List.mem_toFinset.mpr hv
-    simp [param, values, hv']
-  have hs : map (aeval values).toRingHom generic.polynomial = map (algebraMap k F) p := by
-    rw [← Circuit.map_polynomial, recover, hc]
-  obtain ⟨b, hb⟩ := formalOutput_descent (K := K) generic.polynomial p values hs
-  exact ⟨(aeval b).toRingHom ∘ param, by
-    rw [← Circuit.mapConstants_comp, Circuit.map_polynomial]
-    exact hb⟩
 
 end VPVNP
 end Computability
@@ -1848,37 +1632,6 @@ theorem circuitSize_le_of_circuit {n : ℕ} (c : Circuit R σ n) :
 
 @[simp] theorem circuitSize_X (i : σ) : circuitSize (MvPolynomial.X (R := R) i) = 0 :=
   Nat.eq_zero_of_le_zero (circuitSize_le_of_circuit (Circuit.variable i))
-
-theorem circuitSize_binOp_le (op : BinOp) (p q : MvPolynomial σ R) :
-    circuitSize (op.apply p q) ≤ circuitSize p + circuitSize q + 1 := by
-  obtain ⟨c, hc⟩ := circuitSize_spec p
-  obtain ⟨d, hd⟩ := circuitSize_spec q
-  simpa only [Circuit.polynomial_combine, hc, hd] using
-    circuitSize_le_of_circuit (Circuit.combine op c d)
-
-/-- Replacing variables by variables or constants preserves an upper bound
-on the number of binary gates, regardless of the field constants used. -/
-theorem circuitSize_projection_le (φ : Projection R σ τ) (p : MvPolynomial σ R) :
-    circuitSize (φ.hom p) ≤ circuitSize p := by
-  obtain ⟨c, hc⟩ := circuitSize_spec p
-  simpa only [Circuit.project_polynomial, hc] using circuitSize_le_of_circuit (c.subst φ id)
-
-/-- Applying a scalar homomorphism to the output cannot increase its minimum gate count. -/
-theorem circuitSize_map_le {S : Type*} [CommRing S] (f : R →+* S) (p : MvPolynomial σ R) :
-    circuitSize (MvPolynomial.map f p) ≤ circuitSize p := by
-  obtain ⟨c, hc⟩ := circuitSize_spec p
-  simpa only [Circuit.map_polynomial, hc] using circuitSize_le_of_circuit (c.mapConstants f)
-
-/-- Section 1's reduction to one algebraically closed field. For a polynomial over
-the prime field `k`, a lower bound over its algebraic closure `K` holds with the
-same numerical value over every field extension `F` of `k`. -/
-theorem circuitSize_descent_le {k K F : Type*} [Field k] [Field K] [Field F]
-    [Algebra k K] [Algebra k F] [IsAlgClosed K] (p : MvPolynomial σ k) :
-    circuitSize (MvPolynomial.map (algebraMap k K) p) ≤
-      circuitSize (MvPolynomial.map (algebraMap k F) p) := by
-  obtain ⟨c, hc⟩ := circuitSize_spec (MvPolynomial.map (algebraMap k F) p)
-  obtain ⟨f, hf⟩ := c.exists_scalar_relabeling (K := K) p hc
-  simpa only [hf] using circuitSize_le_of_circuit (c.mapConstants f)
 
 end VPVNP
 end Computability
@@ -2176,12 +1929,6 @@ def stateCount : CNF k → ℕ
 terminal states. -/
 abbrev State (φ : CNF k) := Fin (stateCount φ)
 
-theorem card_state (φ : CNF k) : Fintype.card (State φ) = 2 + literalCount φ := by
-  rw [Fintype.card_fin]
-  induction φ with
-  | nil => rfl
-  | cons c φ ih => simp [stateCount, literalCount] at ih ⊢; omega
-
 /-- During assembly of a clause, the first matching literal jumps to `pass`
 (the start of the remaining clauses), and exhaustion jumps to `reject`. -/
 private structure Block (k n : ℕ) extends QueryProgram k (Fin n) where
@@ -2201,19 +1948,6 @@ private def push (l : Literal k) (b : Block k n) : Block k (n + 1) where
       (if l.2 then b.pass.succ else b.start.succ))
     (fun q => liftStep (b.step q))
 
-/-- Existing states keep their behavior when a new literal is prepended. -/
-private theorem eval_push_succ (l : Literal k) (b : Block k n) (x : Fin k → Bool)
-    (f : ℕ) (q : Fin n) :
-    (push l b).eval x f q.succ = b.eval x f q := by
-  induction f generalizing q with
-  | zero => cases h : b.step q <;> simp [QueryProgram.eval, push, h, liftStep]
-  | succ f ih =>
-    cases h : b.step q with
-    | halt v => simp [QueryProgram.eval, push, h, liftStep]
-    | read i lo hi =>
-      cases hv : x i <;> simpa [QueryProgram.eval, push, h, liftStep, hv] using
-        ih (if x i then hi else lo)
-
 private def compileClause (b : Block k n) : (c : List (Literal k)) → Block k (n + c.length)
   | [] => { b with start := b.reject, pass := b.start }
   | l :: c => push l (compileClause b c)
@@ -2224,79 +1958,6 @@ private def compile : (φ : CNF k) → Block k (stateCount φ)
 
 /-- A query program deciding whether the payload satisfies a CNF. -/
 def query (φ : CNF k) : QueryProgram k (State φ) := (compile φ).toQueryProgram
-
-private structure Correct (b : Block k n) (x : Fin k → Bool) (budget : ℕ)
-    (pass start : Bool) : Prop where
-  reject_ok : ∀ f, budget ≤ f → b.eval x f b.reject = false
-  pass_ok : ∀ f, budget ≤ f → b.eval x f b.pass = pass
-  start_ok : ∀ f, budget ≤ f → b.eval x f b.start = start
-
-private theorem correct_push {b : Block k n} {x : Fin k → Bool} {budget : ℕ}
-    {pass start : Bool} (h : Correct b x budget pass start) (l : Literal k) :
-    Correct (push l b) x (budget + 1) pass (if x l.1 = l.2 then pass else start) := by
-  constructor
-  · intro f hf
-    exact (eval_push_succ l b x f b.reject).trans (h.reject_ok f (by omega))
-  · intro f hf
-    exact (eval_push_succ l b x f b.pass).trans (h.pass_ok f (by omega))
-  · intro f hf
-    obtain ⟨f, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : f ≠ 0)
-    change (push l b).eval x (f + 1) 0 = _
-    rw [QueryProgram.eval]
-    have hp := (eval_push_succ l b x f b.pass).trans (h.pass_ok f (by omega))
-    have hs := (eval_push_succ l b x f b.start).trans (h.start_ok f (by omega))
-    cases h₁ : x l.1 <;> cases h₂ : l.2 <;> simp [push, h₁, h₂] at hp hs ⊢ <;> assumption
-
-private def clauseValue (x : Fin k → Bool) (c : List (Literal k)) : Bool :=
-  c.any (fun l => x l.1 == l.2)
-
-private theorem eval_step_congr {Q : Type*} (p p' : QueryProgram k Q)
-    (h : p.step = p'.step) (x : Fin k → Bool) (f : ℕ) (q : Q) :
-    p.eval x f q = p'.eval x f q := by
-  induction f generalizing q with
-  | zero => simp only [QueryProgram.eval, h]
-  | succ f ih =>
-    simp only [QueryProgram.eval, h]
-    cases p'.step q with
-    | halt v => rfl
-    | read i lo hi => exact ih _
-
-private theorem correct_clause {b : Block k n} {x : Fin k → Bool} {budget : ℕ}
-    {oldPass next : Bool} (h : Correct b x budget oldPass next) (c : List (Literal k)) :
-    Correct (compileClause b c) x (budget + c.length) next (clauseValue x c && next) := by
-  induction c with
-  | nil =>
-    have he (f : ℕ) (q : Fin n) :=
-      eval_step_congr (compileClause b []).toQueryProgram b.toQueryProgram rfl x f q
-    exact ⟨fun f hf => (he f b.reject).trans (h.reject_ok f hf),
-      fun f hf => (he f b.start).trans (h.start_ok f hf),
-      fun f hf => (he f b.reject).trans (h.reject_ok f hf)⟩
-  | cons l c ih =>
-    have h' := correct_push ih l
-    change Correct (push l (compileClause b c)) x (budget + c.length + 1) next _
-    convert h' using 1
-    cases hb : x l.1 <;> cases hl : l.2 <;> simp [clauseValue, hb, hl]
-
-private theorem correct_compile (φ : CNF k) (x : Fin k → Bool) :
-    ∃ pass, Correct (compile φ) x (literalCount φ) pass (φ.all (clauseValue x)) := by
-  induction φ with
-  | nil =>
-    refine ⟨true, ?_⟩
-    constructor <;> intro f _ <;> cases f <;> rfl
-  | cons c φ ih =>
-    obtain ⟨pass, h⟩ := ih
-    refine ⟨φ.all (clauseValue x), ?_⟩
-    have hc := correct_clause h c
-    simpa [compile, stateCount, literalCount, Nat.add_comm] using hc
-
-/-- At most one query per literal is sufficient, including for formulas with
-empty clauses and the empty conjunction. -/
-theorem query_eval_iff (φ : CNF k) (x : Fin k → Bool) {fuel : ℕ}
-    (hf : literalCount φ ≤ fuel) :
-    (query φ).eval x fuel (query φ).start = true ↔ Satisfies φ x := by
-  obtain ⟨_, h⟩ := correct_compile φ x
-  rw [show (query φ).eval x fuel (query φ).start = φ.all (clauseValue x) from h.start_ok _ hf]
-  simp [List.all_eq_true, clauseValue, Satisfies]
 
 end HardnessCNF
 
@@ -2475,65 +2136,6 @@ namespace OAI
 namespace Computability
 namespace VPVNP
 
-/-- The all-sufficiently-large-length lower bound for each positive exponent. -/
-def EventuallySuperpolynomial (size : ℕ → ℕ) : Prop :=
-  ∀ C : ℕ, 1 ≤ C → ∃ N : ℕ, ∀ n ≥ N, n ^ C < size n
-
-/-- Section 15.1. For every order `m` above a fixed threshold, the floor root
-of `m / A` supplies a length `n` whose projected order is at most `m` and whose
-lower bound already exceeds `m ^ C`. The projection indices may have gaps. -/
-theorem eventualBound_of_polynomialProjection
-    {hard complete q : ℕ → ℕ} {A b n₀ : ℕ} (hA : 0 < A) (hb : 0 < b)
-    (hhard : EventuallySuperpolynomial hard)
-    (hproj : ∀ n ≥ n₀, 2 ≤ q n ∧ q n ≤ A * n ^ b ∧ hard n ≤ complete (q n))
-    (hstep : ∀ j ≥ 2, complete j ≤ complete (j + 1)) (C : ℕ) :
-    ∃ M : ℕ, ∀ m ≥ M, m ^ C < complete m := by
-  obtain ⟨N, hN⟩ := hhard (b * C + 1) (Nat.le_add_left 1 _)
-  let K := A * 2 ^ b
-  let threshold := max (max N n₀) (max 1 (K ^ C))
-  refine ⟨A * threshold ^ b, ?_⟩
-  intro m hm
-  let n := Nat.nthRoot b (m / A)
-  have hn : threshold ≤ n := (Nat.le_nthRoot_iff hb.ne').mpr <|
-    (Nat.le_div_iff_mul_le hA).mpr (by simpa [Nat.mul_comm] using hm)
-  have hnN : N ≤ n := le_trans ((le_max_left ..).trans (le_max_left ..)) hn
-  have hn₀ : n₀ ≤ n := le_trans ((le_max_right ..).trans (le_max_left ..)) hn
-  have hn1 : 1 ≤ n := le_trans ((le_max_left ..).trans (le_max_right ..)) hn
-  have hK : K ^ C ≤ n := le_trans ((le_max_right ..).trans (le_max_right ..)) hn
-  obtain ⟨hq₂, hq, hred⟩ := hproj n hn₀
-  have hqm : q n ≤ m := hq.trans <| by
-    rw [Nat.mul_comm]
-    exact (Nat.le_div_iff_mul_le hA).mp (Nat.pow_nthRoot_le (.inl hb.ne'))
-  have hmupper : m ≤ K * n ^ b := calc
-    m ≤ (n + 1) ^ b * A := ((Nat.div_lt_iff_lt_mul hA).mp
-      (Nat.lt_pow_nthRoot_add_one hb.ne' (m / A))).le
-    _ ≤ (2 * n) ^ b * A := Nat.mul_le_mul_right A (Nat.pow_le_pow_left (by omega) b)
-    _ = K * n ^ b := by simp [K, mul_pow, Nat.mul_comm, Nat.mul_left_comm]
-  calc
-    m ^ C ≤ (K * n ^ b) ^ C := Nat.pow_le_pow_left hmupper C
-    _ = n ^ (b * C) * K ^ C := by rw [mul_pow, pow_mul, Nat.mul_comm]
-    _ ≤ n ^ (b * C + 1) := by rw [pow_succ]; exact Nat.mul_le_mul_left _ hK
-    _ < hard n := hN n hnN
-    _ ≤ complete (q n) := hred
-    _ ≤ complete m := monotoneOn_nat_Ici_of_le_succ hstep hq₂ (hq₂.trans hqm) hqm
-
-/-- An eventual lower bound for each exponent excludes every polynomial size
-bound, including bounds with a multiplicative constant and a length cutoff. -/
-theorem EventuallySuperpolynomial.not_polynomially_bounded {size : ℕ → ℕ}
-    (hsize : EventuallySuperpolynomial size) :
-    ¬ ∃ A d N : ℕ, ∀ n ≥ N, size n ≤ A * n ^ d := by
-  rintro ⟨A, d, N, hupper⟩
-  obtain ⟨M, hlower⟩ := hsize (d + 1) (Nat.le_add_left 1 d)
-  let n := max A (max M N)
-  have hA : A ≤ n := le_max_left ..
-  have hM : M ≤ n := (le_max_left ..).trans (le_max_right ..)
-  have hN : N ≤ n := (le_max_right ..).trans (le_max_right ..)
-  apply (hlower n hM).not_ge
-  calc
-    size n ≤ A * n ^ d := hupper n hN
-    _ ≤ n * n ^ d := Nat.mul_le_mul_right _ hA
-    _ = n ^ (d + 1) := by rw [pow_succ, Nat.mul_comm]
-
 end VPVNP
 end Computability
 end OAI
@@ -2595,22 +2197,6 @@ def IsVNP (p : Family F σ) : Prop :=
     (g : Family F (fun n => σ n ⊕ W n)),
     PolynomiallyBounded (fun n => @Fintype.card _ (inst n)) ∧ IsVP g ∧
     ∀ n, p n = ∑ y : W n → Bool, witnessValue y (g n)
-
-/-- The source index can grow polynomially and need not be monotone. -/
-def PProjects (target : Family F τ) (source : Family F σ) : Prop :=
-  ∃ r : ℕ → ℕ, PolynomiallyBounded r ∧
-    ∀ n, ∃ φ : Projection F (σ (r n)) (τ n), φ.hom (source (r n)) = target n
-
-/-- The family belongs to VNP and every VNP family over the same field is obtained from it by a
-polynomially bounded reindexing and substitutions of variables by target variables or field
-constants. -/
-def VNPComplete (p : Family F σ) : Prop :=
-  IsVNP p ∧ ∀ (τ : ℕ → Type) [∀ n, Fintype (τ n)] (g : Family F τ), IsVNP g → PProjects g p
-
-/-- The strict lower bound required in Theorem 1.1 excludes membership in VP. -/
-theorem not_isVP_of_eventual_size {p : Family F σ}
-    (h : EventuallySuperpolynomial (fun n => circuitSize (p n))) : ¬ IsVP p :=
-  fun hp => h.not_polynomially_bounded hp.2
 
 end VPVNP
 end Computability
@@ -2890,11 +2476,6 @@ theorem holds_iff_unique_occurrence (φ : CNF k) (x : Fin k → Bool) :
   simp only [beq_iff_eq]
   exact (existsUnique_occ_iff φ x a).symm.trans
     (occurrenceIndex φ).existsUnique_congr_right.symm
-
-/-- Any family member containing an empty clause has zero satisfying assignments. -/
-theorem not_holds_of_nil_mem {φ : CNF k} (h : [] ∈ φ) (x : Fin k → Bool) : ¬ Holds φ x := by
-  intro hx
-  simpa using hx [] h
 
 /-- Without empty clauses the graph's number of clause vertices is at most the literal count. -/
 theorem length_le_literalCount_of_nil_notMem {φ : CNF k} (h : [] ∉ φ) :
@@ -4097,23 +3678,6 @@ theorem eval_eq_of_recurrence (G : ParseGrammar R V H n) (f : Fin n → H → Mv
         Finset.sum_congr rfl fun j _ ↦ ?_
       rw [ih _ (leftDegree_lt d b) i, ih _ (rightDegree_lt d b) j]
 
-/-- Every state polynomial is homogeneous in the input variables of its declared degree. -/
-theorem eval_isHomogeneous (G : ParseGrammar R V H n) (d : Fin n) (h : H) :
-    (G.eval d h).IsHomogeneous (d.val + 1) := by
-  induction d using (measure (fun d : Fin n ↦ d.val)).wf.induction generalizing h with
-  | h d ih =>
-    by_cases hd : d.val = 0
-    · rw [eval_terminal _ hd, hd]
-      refine IsHomogeneous.sum _ _ _ fun v _ ↦ ?_
-      simpa using (isHomogeneous_C V (G.terminal h v)).mul (isHomogeneous_X R v)
-    · rw [eval_binary _ hd]
-      refine IsHomogeneous.sum _ _ _ fun b _ ↦ IsHomogeneous.sum _ _ _ fun i _ ↦
-        IsHomogeneous.sum _ _ _ fun j _ ↦ ?_
-      simpa [split_degrees] using
-        ((isHomogeneous_C V (G.binary d h b i j)).mul (ih _ (leftDegree_lt d b) i)).mul
-          (ih _ (rightDegree_lt d b) j)
-
-
 variable (G : ParseGrammar R V H n)
 
 /-- Multiply the terminal and internal scalar labels occurring in this ordered parse. -/
@@ -4169,15 +3733,6 @@ theorem eval_eq_sum (d : Fin n) (h : H) :
         (List.map X (l.leaves ++ r.leaves)).prod = _
       simp only [weight_node, map_mul, List.map_append, List.prod_append]
       ac_rfl
-
-/-- Evaluate the parse expansion with arbitrary terminal values and a change of scalars. -/
-theorem eval₂_eq_sum {S : Type*} [CommSemiring S] (scalar : R →+* S) (input : V → S)
-    (d : Fin n) (h : H) :
-    eval₂Hom scalar input (G.eval d h) = ∑ p : OrderedParse V H d.val,
-      scalar (G.weight d h p) * (p.leaves.map input).prod := by
-  rw [G.eval_eq_sum]
-  simp only [map_sum, map_mul, eval₂Hom_C, map_list_prod, List.map_map]
-  simp [Function.comp_def]
 
 end ParseGrammar
 
@@ -4269,26 +3824,6 @@ theorem Circuit.card_grammarSlots (V : Type*) [Fintype V] (n : ℕ) :
     Fintype.card (Circuit.GrammarSlots V n) = Fintype.card V + n + 1 := by
   simp [GrammarSlots]
 
-/-- The prescribed rectangular table can be padded to any sufficiently large width.
-The start slot is number zero (number one in the paper). -/
-theorem Circuit.exists_parseGrammar_fin (c : Circuit R V n) (D S : ℕ)
-    (hS : Fintype.card V + n + 1 ≤ S) :
-    ∃ G : ParseGrammar R V (Fin S) D, ∀ d,
-      G.eval d ⟨0, by omega⟩ = homogeneousComponent (d.val + 1) c.polynomial := by
-  classical
-  obtain ⟨e⟩ : Nonempty (Circuit.GrammarSlots V n ↪ Fin S) :=
-    Function.Embedding.nonempty_of_card_le (by simpa only [card_grammarSlots, Fintype.card_fin])
-  let start : Fin S := ⟨0, by omega⟩
-  let switch := Equiv.swap (e none) start
-  let state : Fin S → Circuit.GrammarSlots V n := Function.invFun e ∘ switch
-  have hs : Function.Surjective state :=
-    (Function.leftInverse_invFun e.injective).surjective.comp switch.surjective
-  obtain ⟨G, hG⟩ := c.exists_parseGrammar_on D state hs
-  have hstart : state start = none := by
-    simp only [state, switch, Function.comp_apply, Equiv.swap_apply_right]
-    exact Function.leftInverse_invFun e.injective none
-  exact ⟨G, fun d ↦ by simpa only [hstart, slotPolynomial] using hG d start⟩
-
 end VPVNP
 end Computability
 end OAI
@@ -4350,19 +3885,6 @@ variable {X W : Type} [Fintype X] [Fintype W]
 the field constant zero or one selected by the witness bit. -/
 noncomputable def leafValue (y : W → Bool) : X ⊕ W → MvPolynomial X F :=
   Sum.elim MvPolynomial.X (fun i => C (if y i then 1 else 0))
-
-/-- The exact specialization at any witness, as a sum of scalar-weighted ordered parses. -/
-theorem witnessValue_eq_constant_add_parses (p : MvPolynomial (X ⊕ W) F) (y : W → Bool) :
-    witnessValue y p = C p.constantCoeff + ∑ d : Fin p.totalDegree,
-      ∑ t : ParseGrammar.OrderedParse (X ⊕ W) (Circuit.GrammarSlots (X ⊕ W) (circuitSize p)) d.val,
-        C ((grammarFor p).weight d none t) * (t.leaves.map (leafValue y)).prod := by
-  conv_lhs => rw [polynomial_eq_constant_add_grammar p]
-  rw [map_add, map_sum]
-  simp only [witnessValue, eval₂Hom_C]
-  apply congrArg (_ + ·)
-  apply Finset.sum_congr rfl
-  intro d _
-  exact (grammarFor p).eval₂_eq_sum C (leafValue y) d none
 
 /-- A VP summand supplies polynomial bounds on both the number of positive layers
 and the number of states, even when the intermediate circuit degrees are much larger. -/
@@ -4613,14 +4135,6 @@ theorem prod_eventWeights (G : ParseGrammar R V H n) (scalar : R →+* S) (input
       scalar (G.weight d h t) * (t.leaves.map input).prod := by
   rw [Finset.prod_mul_distrib, ← map_prod, prod_eventScalar G t d.isLt, prod_leafValue]
 
-/-- Evaluating the grammar is a sum of products over canonical finite event tables. -/
-theorem eval₂_eq_sum_eventWeights [Fintype V] [Fintype H] (G : ParseGrammar R V H n)
-    (scalar : R →+* S) (input : V → S) (d : Fin n) (h : H) (l : ℕ) :
-    eval₂Hom scalar input (G.eval d h) = ∑ t : OrderedParse V H d.val,
-      ∏ e ∈ t.events l h, scalar (G.eventScalar e) * e.leafValue input := by
-  rw [G.eval₂_eq_sum]
-  simp only [G.prod_eventWeights]
-
 /-- The formal state polynomial is the weighted sum of its finite event tables. -/
 theorem eval_eq_sum_eventWeights [Fintype V] [Fintype H] (G : ParseGrammar R V H n)
     (d : Fin n) (h : H) (l : ℕ) :
@@ -4628,16 +4142,6 @@ theorem eval_eq_sum_eventWeights [Fintype V] [Fintype H] (G : ParseGrammar R V H
       ∏ e ∈ t.events l h, C (G.eventScalar e) * e.leafValue X := by
   rw [G.eval_eq_sum]
   simp only [G.prod_eventWeights]
-
-/-- In the Boolean witness sum, an output variable remains formal and a witness
-variable contributes its chosen bit as a field constant at each leaf. -/
-theorem witnessValue_eval_eq_sum_eventWeights {F : Type*} [Field F] {X W : Type}
-    [Fintype X] [Fintype W] [Fintype H] (G : ParseGrammar F (X ⊕ W) H n)
-    (bits : W → Bool) (d : Fin n) (h : H) (l : ℕ) :
-    witnessValue bits (G.eval d h) = ∑ t : OrderedParse (X ⊕ W) H d.val,
-      ∏ e ∈ t.events l h, C (G.eventScalar e) *
-        e.leafValue (Sum.elim MvPolynomial.X (fun w => C (if bits w then 1 else 0))) :=
-  G.eval₂_eq_sum_eventWeights ..
 
 end ParseGrammar
 
@@ -5253,40 +4757,6 @@ theorem literalCount_incidenceCNF_le (event : Fin k → ParseEvent V H) (l d : �
   have h₅ := positives_length_le (fun j => (event j).Requests (event i).start
     (event i).layer (event i).state)
   simp only [List.length_cons, List.length_nil, List.length_finRange] at h₁ h₂ h₄
-  omega
-
-private theorem length_flatMap_le {α β : Type*} (xs : List α) (f : α → List β) (M : ℕ)
-    (h : ∀ a ∈ xs, (f a).length ≤ M) : (xs.flatMap f).length ≤ xs.length * M := by
-  induction xs with
-  | nil => simp
-  | cons a xs ih =>
-    have hx := ih (fun x hx => h x (List.mem_cons_of_mem a hx))
-    simpa [Nat.succ_mul, Nat.add_comm] using Nat.add_le_add (h a List.mem_cons_self) hx
-
-private theorem when_length_le (p : Prop) (c : List (Literal k)) : (whenClause p c).length ≤ 1 := by
-  classical by_cases h : p <;> simp [whenClause, h]
-
-/-- Guarding each clause costs at most this many extra literals. -/
-theorem length_incidenceCNF_le (event : Fin k → ParseEvent V H) (l d : ℕ) (h : H) :
-    (incidenceCNF event l d h).length ≤ 1 + k * (k + 4) := by
-  classical
-  rw [incidenceCNF, List.length_append]
-  apply Nat.add_le_add_left
-  refine (length_flatMap_le _ _ (k + 4) ?_).trans (by simp)
-  intro i _
-  simp only [List.length_append, List.length_map]
-  have h₁ := when_length_le (¬ (event i).WellFormed) [(i, false)]
-  have h₂ := length_flatMap_le (List.finRange k) (fun j =>
-    whenClause ((event i).start = (event j).start ∧ (event i).layer = (event j).layer ∧
-      event i ≠ event j) [(i, false), (j, false)]) 1
-      (fun j _ => when_length_le _ _)
-  have h₃ : (targets (event i)).length ≤ 2 := by
-    cases he : (event i).production with
-    | inl _ => simp [targets, he]
-    | inr v => obtain ⟨b,u,v⟩ := v; simp [targets, he]
-  have h₄ := when_length_le (¬ (event i).Matches l d h) ((i, false) :: positives fun j =>
-    (event j).Requests (event i).start (event i).layer (event i).state)
-  simp only [List.length_finRange, Nat.mul_one] at h₂
   omega
 
 end ParseGrammar

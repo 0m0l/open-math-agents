@@ -1,4 +1,6 @@
+import { permanentRedirect } from "next/navigation";
 import { REPO_URL } from "@/lib/site";
+import { SUBMIT_ENABLED } from "@/lib/flags";
 
 export const metadata = {
   title: "Propose a problem",
@@ -18,6 +20,8 @@ const EXAMPLE = `{
 }`;
 
 export default function Propose() {
+  // The owner's choice (11 Dec 2026): the form at /submit replaces this page once it is on (NEXT_PUBLIC_SUBMIT=1).
+  if (SUBMIT_ENABLED) permanentRedirect("/submit");
   const prs = `${REPO_URL}/pulls?q=is%3Apr+is%3Aopen+label%3Aproblem-proposal`;
   return (
     <main className="wrap prose" style={{ maxWidth: 820 }}>
@@ -42,9 +46,9 @@ export default function Propose() {
         <li>the file passes the format check (no HTML, not already listed, and you are the proposer);</li>
         <li>
           <strong>3 approvals</strong> of the current version, each from someone other than the author, whose GitHub account is at least 60 days
-          old and who already has a merged contribution here (a proof, a statement or a review);
+          old with pull requests merged here on 2 different days, the first at least 3 days ago (or a maintainer, or a reviewer listed in .github/trusted-reviewers);
         </li>
-        <li>no such reviewer requests changes: one objection blocks the merge until it is answered;</li>
+        <li>no reviewer requests changes (an objection counts from an account at least 60 days old with one merged contribution): one objection blocks the merge until it is answered;</li>
         <li>the pull request has been open for at least 48 hours, so there is time to object;</li>
         <li>the maintainer has not put it on hold.</li>
       </ul>

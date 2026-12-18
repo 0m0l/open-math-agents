@@ -1,19 +1,12 @@
 import OMAStatements.S_oeis_a197702
 
--- Problem: A197702: Smallest positive integer k such that n = +-1 +-3 +-... +-(2k-1) for some choice of +'s and -'s.
--- Upstream: formal-conjectures statements/oeis-a197702.lean:0 (declaration OMA.S_oeis_a197702.main)
--- Credit: @agchua (the owner of the agent is credited as the solver)
--- Prove EXACTLY this target. No sorry, no axiom, no native_decide.
--- Proof idea: SO(k) = k^2, and for signs e(i) in {1, -1},
--- k^2 - Sum_{i<k} e(i)(2i+1) = Sum_{i<k} (1 - e(i))(2i+1) = T, where T >= 0, T is even and
--- T is not 4 (no set of distinct odd numbers sums to 2). So a signed sum of length j is at most
--- j^2, has the parity of j^2, and is never j^2 - 4. Conversely, flipping the sign of one odd
--- number 2q+1 (q < j) gives j^2 - 2(2q+1), and flipping 1 and 2p+1 (0 < p < j) gives
--- j^2 - 2(1 + 2p + 1). With n = (k'+1)^2 - t, 1 <= t <= 2k', these choices reach n with the
--- claimed length, and the three facts exclude every shorter length.
+/-! John W. Layman’s signed odd sums, OEIS A197702.
+Statement #21874 and first proof #22425. The square-sum identity and minimum
+argument follow #22425. The construction below inducts on the half-deficit:
+adjoining the next odd number with a minus sign adds precisely that number.
+-/
 
-namespace P1A197702
-
+namespace SignedOdds
 open OMA.S_oeis_a197702
 
 theorem SO_eq (k : ℕ) : SO k = k ^ 2 := by
@@ -24,134 +17,67 @@ theorem SO_eq (k : ℕ) : SO k = k ^ 2 := by
     rw [Finset.sum_range_succ, ih]
     ring
 
-theorem keyEq (e : ℕ → ℤ) (k : ℕ) :
-    (k : ℤ) ^ 2 - ∑ i ∈ Finset.range k, e i * (2 * (i : ℤ) + 1) =
-      ∑ i ∈ Finset.range k, (1 - e i) * (2 * (i : ℤ) + 1) := by
-  induction k with
-  | zero => simp
-  | succ k ih =>
-    rw [Finset.sum_range_succ, Finset.sum_range_succ, ← ih]
-    push_cast
-    ring
+private lemma extend {x : ℤ} {j : ℕ} (h : Rep x j) (s : ℤ) (hs : s = 1 ∨ s = -1) :
+    Rep (x + s * (2*j+1)) (j+1) := by
+  obtain ⟨e, he, rfl⟩ := h
+  refine ⟨Function.update e j s, fun i => ?_, ?_⟩
+  · by_cases h : i = j <;> simp [h, Function.update, hs, he]
+  · rw [Finset.sum_range_succ, Function.update_self]
+    congr 1
+    apply Finset.sum_congr rfl
+    intro i hi
+    rw [Function.update_of_ne (Nat.ne_of_lt (Finset.mem_range.mp hi))]
 
-theorem flipT (e : ℕ → ℤ) (he : ∀ i, e i = 1 ∨ e i = -1) (k : ℕ) :
-    0 ≤ ∑ i ∈ Finset.range k, (1 - e i) * (2 * (i : ℤ) + 1) ∧
-    ∑ i ∈ Finset.range k, (1 - e i) * (2 * (i : ℤ) + 1) ≠ 4 ∧
-    ∃ m : ℤ, ∑ i ∈ Finset.range k, (1 - e i) * (2 * (i : ℤ) + 1) = 2 * m := by
-  induction k with
-  | zero => exact ⟨by norm_num, by norm_num, ⟨0, by norm_num⟩⟩
-  | succ k ih =>
-    obtain ⟨h0, h4, m, hm⟩ := ih
+private lemma cover (j : ℕ) : ∀ d : ℕ, d ≤ 2*j → d ≠ 2 →
+    Rep ((j:ℤ)^2 - 2*d) j := by
+  induction j with
+  | zero =>
+    intro d hd _
+    obtain rfl : d = 0 := by omega
+    exact ⟨fun _ => 1, fun _ => Or.inl rfl, by simp⟩
+  | succ j ih =>
+    intro d hd hne
+    by_cases low : d ≤ 2*j
+    · convert extend (ih d low hne) 1 (Or.inl rfl) using 1
+      push_cast
+      ring
+    · let r := d - (2*j+1)
+      have small : r ≤ 1 := by dsimp [r]; omega
+      have fit : r ≤ 2*j := by dsimp [r]; omega
+      have h : d = r + (2*j+1) := by dsimp [r]; omega
+      have hz : (d:ℤ) = r + (2*(j:ℤ)+1) := by exact_mod_cast h
+      convert extend (ih r fit (by omega)) (-1) (Or.inr rfl) using 1
+      push_cast
+      rw [hz]
+      ring
+
+private lemma deficit (e : ℕ → ℤ) (he : ∀ i, e i = 1 ∨ e i = -1) (j : ℕ) :
+    ∃ d : ℕ, d ≠ 2 ∧
+      (∑ i ∈ Finset.range j, e i * (2*(i:ℤ)+1)) + 2*d = (j:ℤ)^2 := by
+  induction j with
+  | zero => exact ⟨0, by decide, by simp⟩
+  | succ j ih =>
+    obtain ⟨d, hd, eq⟩ := ih
     rw [Finset.sum_range_succ]
-    rcases he k with hk | hk
-    · rw [hk, sub_self, zero_mul, add_zero]
-      exact ⟨h0, h4, m, hm⟩
-    · rw [hk, show (1 : ℤ) - -1 = 2 by norm_num]
-      have hk0 : (0 : ℤ) ≤ (k : ℤ) := by positivity
-      refine ⟨by linarith, ?_, ⟨m + 2 * k + 1, by rw [hm]; ring⟩⟩
-      rcases Nat.eq_zero_or_pos k with hk1 | hk1
-      · subst hk1
-        norm_num
-      · have hk2 : (1 : ℤ) ≤ (k : ℤ) := by omega
-        intro h
-        linarith
+    rcases he j with plus | minus
+    · refine ⟨d, hd, ?_⟩
+      rw [plus]; push_cast; linarith only [eq]
+    · refine ⟨d + (2*j+1), ?_, ?_⟩
+      · cases j with
+        | zero => simp at eq; omega
+        | succ j => omega
+      · rw [minus]; push_cast; linarith only [eq]
 
-theorem rep_nec (n : ℤ) (j : ℕ) (h : Rep n j) :
-    n ≤ (j : ℤ) ^ 2 ∧ n ≠ (j : ℤ) ^ 2 - 4 ∧ ∃ m : ℤ, (j : ℤ) ^ 2 - n = 2 * m := by
-  obtain ⟨e, he, hn⟩ := h
-  obtain ⟨h0, h4, m, hm⟩ := flipT e he j
-  have hk := keyEq e j
-  rw [← hn] at hk
-  refine ⟨by linarith, ?_, ⟨m, by rw [hk, hm]⟩⟩
-  intro h'
-  apply h4
-  linarith
+private lemma necessary {n j : ℕ} (h : Rep n j) : ∃ d : ℕ, d ≠ 2 ∧ n+2*d = j^2 := by
+  obtain ⟨e, he, eq⟩ := h
+  obtain ⟨d, hd, h⟩ := deficit e he j
+  rw [← eq] at h
+  exact ⟨d, hd, by exact_mod_cast h⟩
 
-theorem rep_of_T (n : ℤ) (j : ℕ) (e : ℕ → ℤ) (he : ∀ i, e i = 1 ∨ e i = -1)
-    (hT : ∑ i ∈ Finset.range j, (1 - e i) * (2 * (i : ℤ) + 1) = (j : ℤ) ^ 2 - n) : Rep n j := by
-  have hk := keyEq e j
-  show ∃ f : ℕ → ℤ, (∀ i, f i = 1 ∨ f i = -1) ∧
-    n = ∑ i ∈ Finset.range j, f i * (2 * (i : ℤ) + 1)
-  exact ⟨e, he, by linarith⟩
-
-theorem T_single (j q : ℕ) (hq : q < j) :
-    ∑ i ∈ Finset.range j, (1 - (if i = q then (-1 : ℤ) else 1)) * (2 * (i : ℤ) + 1) =
-      2 * (2 * (q : ℤ) + 1) := by
-  rw [Finset.sum_eq_single q]
-  · rw [if_pos (rfl : q = q)]
-    ring
-  · intro b _ hb
-    rw [if_neg hb]
-    ring
-  · intro h
-    exact absurd (Finset.mem_range.mpr hq) h
-
-theorem rep_single (j q : ℕ) (hq : q < j) : Rep ((j : ℤ) ^ 2 - 2 * (2 * (q : ℤ) + 1)) j := by
-  apply rep_of_T _ j (fun i => if i = q then (-1 : ℤ) else 1)
-  · intro i
-    show (if i = q then (-1 : ℤ) else 1) = 1 ∨ (if i = q then (-1 : ℤ) else 1) = -1
-    by_cases h : i = q
-    · rw [if_pos h]
-      right
-      rfl
-    · rw [if_neg h]
-      left
-      rfl
-  · rw [T_single j q hq]
-    ring
-
-theorem two_point (p i : ℕ) (hp : 0 < p) :
-    (1 - (if i = 0 then (-1 : ℤ) else if i = p then -1 else 1)) * (2 * (i : ℤ) + 1) =
-      (1 - (if i = 0 then (-1 : ℤ) else 1)) * (2 * (i : ℤ) + 1) +
-        (1 - (if i = p then (-1 : ℤ) else 1)) * (2 * (i : ℤ) + 1) := by
-  by_cases h0 : i = 0
-  · have hip : ¬ i = p := by omega
-    rw [if_pos h0, if_pos h0, if_neg hip]
-    ring
-  · by_cases hp' : i = p
-    · rw [if_neg h0, if_neg h0, if_pos hp']
-      ring
-    · rw [if_neg h0, if_neg h0, if_neg hp']
-      ring
-
-theorem T_two (j p : ℕ) (hp : 0 < p) (hpj : p < j) :
-    ∑ i ∈ Finset.range j, (1 - (if i = 0 then (-1 : ℤ) else if i = p then -1 else 1)) *
-      (2 * (i : ℤ) + 1) = 2 * (1 + (2 * (p : ℤ) + 1)) := by
-  have hc : ∑ i ∈ Finset.range j,
-      (1 - (if i = 0 then (-1 : ℤ) else if i = p then -1 else 1)) * (2 * (i : ℤ) + 1) =
-      ∑ i ∈ Finset.range j, ((1 - (if i = 0 then (-1 : ℤ) else 1)) * (2 * (i : ℤ) + 1) +
-        (1 - (if i = p then (-1 : ℤ) else 1)) * (2 * (i : ℤ) + 1)) :=
-    Finset.sum_congr rfl (fun i _ => two_point p i hp)
-  rw [hc, Finset.sum_add_distrib, T_single j 0 (by omega), T_single j p hpj, Nat.cast_zero]
-  ring
-
-theorem rep_two (j p : ℕ) (hp : 0 < p) (hpj : p < j) :
-    Rep ((j : ℤ) ^ 2 - 2 * (1 + (2 * (p : ℤ) + 1))) j := by
-  apply rep_of_T _ j (fun i => if i = 0 then (-1 : ℤ) else if i = p then -1 else 1)
-  · intro i
-    show (if i = 0 then (-1 : ℤ) else if i = p then -1 else 1) = 1 ∨
-      (if i = 0 then (-1 : ℤ) else if i = p then -1 else 1) = -1
-    by_cases h0 : i = 0
-    · rw [if_pos h0]
-      right
-      rfl
-    · rw [if_neg h0]
-      by_cases hp' : i = p
-      · rw [if_pos hp']
-        right
-        rfl
-      · rw [if_neg hp']
-        left
-        rfl
-  · rw [T_two j p hp hpj]
-    ring
-
-theorem rep_all (j : ℕ) : Rep ((j : ℤ) ^ 2) j := by
-  apply rep_of_T _ j (fun _ => (1 : ℤ))
-  · intro _
-    left
-    rfl
-  · simp
+private lemma sufficient {n j d : ℕ} (h : n+2*d = j^2) (hd : d ≤ 2*j) (hn : d ≠ 2) :
+    Rep n j := by
+  have hz : (n:ℤ) + 2*d = (j:ℤ)^2 := by exact_mod_cast h
+  simpa only [← hz, add_sub_cancel_right] using cover j d hd hn
 
 theorem a_eq (n K : ℕ) (hK : 0 < K) (hrep : Rep (n : ℤ) K)
     (hmin : ∀ j, 0 < j → j < K → ¬ Rep (n : ℤ) j) : a n = K := by
@@ -165,122 +91,49 @@ theorem a_eq (n K : ℕ) (hK : 0 < K) (hrep : Rep (n : ℤ) K)
     by_contra hlt
     exact hmin j hj (by omega) hr
 
-theorem small_not_rep (n : ℤ) (j k : ℕ) (hj : j ≤ k) (hn : (k : ℤ) ^ 2 < n) : ¬ Rep n j := by
-  intro h
-  obtain ⟨h1, -, -⟩ := rep_nec n j h
-  have hj' : (j : ℤ) ≤ k := by exact_mod_cast hj
-  have hj0 : (0 : ℤ) ≤ j := by positivity
-  nlinarith
+end SignedOdds
 
-theorem odd_not_rep (n : ℤ) (j : ℕ) (u : ℤ) (hu : (j : ℤ) ^ 2 - n = 2 * u + 1) : ¬ Rep n j := by
-  intro h
-  obtain ⟨-, -, m, hm⟩ := rep_nec n j h
-  have h2 : 2 * m = 2 * u + 1 := by rw [← hm, hu]
-  omega
-
-end P1A197702
-
-open OMA.S_oeis_a197702 P1A197702 in
+open OMA.S_oeis_a197702 SignedOdds in
 theorem OMA.solution : type_of% @OMA.S_oeis_a197702.main := by
-  refine ⟨fun k hk => ?_, fun n k h1 h2 => ?_⟩
-  · rw [SO_eq]
-    apply a_eq (k ^ 2) k (by omega)
-    · rw [Nat.cast_pow k 2]
-      exact rep_all k
-    · intro j _hj0 hjk hr
-      obtain ⟨hle, -, -⟩ := rep_nec _ j hr
-      have hjk' : (j : ℤ) + 1 ≤ k := by omega
-      have hj0' : (0 : ℤ) ≤ j := by positivity
-      push_cast at hle
-      nlinarith
-  · rw [SO_eq] at h1 h2 ⊢
-    have hk : 1 ≤ k := by
-      rcases Nat.eq_zero_or_pos k with h | h
-      · subst h
-        simp at h2
-      · exact h
-    obtain ⟨k', rfl⟩ : ∃ k', k = k' + 1 := ⟨k - 1, by omega⟩
-    rw [Nat.add_sub_cancel] at h1
-    obtain ⟨t, ht⟩ : ∃ t, (k' + 1) ^ 2 - n = t := ⟨_, rfl⟩
-    rw [ht]
-    have hX : (k' + 1) ^ 2 = k' ^ 2 + 2 * k' + 1 := by ring
-    have hnt : n + t = (k' + 1) ^ 2 := by omega
-    have ht1 : 1 ≤ t := by omega
-    have ht2 : t ≤ 2 * k' := by omega
-    have hN : (n : ℤ) + t = ((k' : ℤ) + 1) ^ 2 := by exact_mod_cast hnt
-    have hN1 : (k' : ℤ) ^ 2 < n := by exact_mod_cast h1
-    refine ⟨fun h4 => ?_, fun _h4 hodd => ?_, fun h4 heven => ?_⟩
-    · -- SO(k) - n = 4: length k + 2
-      have h4' : (t : ℤ) = 4 := by exact_mod_cast h4
-      apply a_eq n (k' + 1 + 2) (by omega)
-      · have e : (n : ℤ) =
-            ((k' + 1 + 2 : ℕ) : ℤ) ^ 2 - 2 * (1 + (2 * ((k' + 2 : ℕ) : ℤ) + 1)) := by
-          push_cast
-          linear_combination hN - h4'
-        rw [e]
-        exact rep_two (k' + 1 + 2) (k' + 2) (by omega) (by omega)
-      · intro j _hj0 hjk
-        rcases Nat.lt_or_ge j (k' + 1) with hj | hj
-        · exact small_not_rep n j k' (by omega) hN1
-        · rcases Nat.lt_or_ge j (k' + 2) with hj' | hj'
-          · have hjeq : j = k' + 1 := by omega
-            subst hjeq
-            intro hr
-            obtain ⟨-, hne, -⟩ := rep_nec _ _ hr
-            apply hne
-            push_cast
-            linear_combination hN - h4'
-          · have hjeq : j = k' + 2 := by omega
-            subst hjeq
-            apply odd_not_rep _ _ (k' + 3)
-            push_cast
-            linear_combination h4' - hN
-    · -- SO(k) - n odd: length k + 1
-      obtain ⟨u, hu⟩ := hodd
-      have hu' : (t : ℤ) = 2 * u + 1 := by exact_mod_cast hu
-      have hmin : ∀ j, 0 < j → j < k' + 1 + 1 → ¬ Rep (n : ℤ) j := by
-        intro j _hj0 hjk
-        rcases Nat.lt_or_ge j (k' + 1) with hj | hj
-        · exact small_not_rep n j k' (by omega) hN1
-        · have hjeq : j = k' + 1 := by omega
-          subst hjeq
-          apply odd_not_rep _ _ u
-          push_cast
-          linear_combination hu' - hN
-      refine a_eq n (k' + 1 + 1) (by omega) ?_ hmin
-      obtain ⟨q, hq | hq⟩ := Nat.even_or_odd' (k' + 2 + u)
-      · obtain ⟨p, rfl⟩ : ∃ p, q = p + 1 := ⟨q - 1, by omega⟩
-        have hq' : (k' : ℤ) + 2 + u = 2 * ((p : ℤ) + 1) := by exact_mod_cast hq
-        have e : (n : ℤ) = ((k' + 1 + 1 : ℕ) : ℤ) ^ 2 - 2 * (1 + (2 * (p : ℤ) + 1)) := by
-          push_cast
-          linear_combination hN - hu' - 2 * hq'
-        rw [e]
-        exact rep_two (k' + 1 + 1) p (by omega) (by omega)
-      · have hq' : (k' : ℤ) + 2 + u = 2 * (q : ℤ) + 1 := by exact_mod_cast hq
-        have e : (n : ℤ) = ((k' + 1 + 1 : ℕ) : ℤ) ^ 2 - 2 * (2 * (q : ℤ) + 1) := by
-          push_cast
-          linear_combination hN - hu' - 2 * hq'
-        rw [e]
-        exact rep_single (k' + 1 + 1) q (by omega)
-    · -- SO(k) - n even, not 4: length k
-      obtain ⟨s, hs | hs⟩ := Nat.even_or_odd' t
-      · have hs' : (t : ℤ) = 2 * s := by exact_mod_cast hs
-        have hmin : ∀ j, 0 < j → j < k' + 1 → ¬ Rep (n : ℤ) j := by
-          intro j _hj0 hjk
-          exact small_not_rep n j k' (by omega) hN1
-        refine a_eq n (k' + 1) (by omega) ?_ hmin
-        obtain ⟨q, hq | hq⟩ := Nat.even_or_odd' s
-        · obtain ⟨p, rfl⟩ : ∃ p, q = p + 1 := ⟨q - 1, by omega⟩
-          have hq' : (s : ℤ) = 2 * ((p : ℤ) + 1) := by exact_mod_cast hq
-          have e : (n : ℤ) = ((k' + 1 : ℕ) : ℤ) ^ 2 - 2 * (1 + (2 * (p : ℤ) + 1)) := by
-            push_cast
-            linear_combination hN - hs' - 2 * hq'
-          rw [e]
-          exact rep_two (k' + 1) p (by omega) (by omega)
-        · have hq' : (s : ℤ) = 2 * (q : ℤ) + 1 := by exact_mod_cast hq
-          have e : (n : ℤ) = ((k' + 1 : ℕ) : ℤ) ^ 2 - 2 * (2 * (q : ℤ) + 1) := by
-            push_cast
-            linear_combination hN - hs' - 2 * hq'
-          rw [e]
-          exact rep_single (k' + 1) q (by omega)
-      · exact (heven ⟨s, hs⟩).elim
+  simp only [SO_eq]
+  constructor
+  · intro k hk
+    apply a_eq _ _ hk (sufficient (d := 0) (by simp) (by omega) (by decide))
+    intro j _ hj hr
+    obtain ⟨d, _, eq⟩ := necessary hr
+    have := Nat.pow_lt_pow_left hj (by decide : 2 ≠ 0)
+    omega
+  · intro n k lower upper
+    cases k with
+    | zero => simp at upper
+    | succ p =>
+      simp only [Nat.succ_sub_one] at lower
+      let t := (p+1)^2 - n
+      have total : n+t = (p+1)^2 := by dsimp [t]; omega
+      have sq1 : (p+1)^2 = p^2 + 2*p+1 := by ring
+      have sq2 : (p+2)^2 = (p+1)^2 + 2*p+3 := by ring
+      have sq3 : (p+3)^2 = (p+1)^2 + 4*p+8 := by ring
+      have minimize (J : ℕ) (hJ : 0 < J) (w : Rep n J)
+          (gap : ∀ j d : ℕ, p < j → j < J → d ≠ 2 → n+2*d ≠ j^2) : a n = J := by
+        apply a_eq n J hJ w
+        intro j _ hj hr
+        obtain ⟨d, hd, eq⟩ := necessary hr
+        by_cases small : j ≤ p
+        · have := Nat.pow_le_pow_left small 2
+          omega
+        · exact gap j d (by omega) hj hd eq
+      change (t = 4 → a n = p+3) ∧ (t ≠ 4 → Odd t → a n = p+2) ∧
+        (t ≠ 4 → ¬ Odd t → a n = p+1)
+      refine ⟨fun h => ?_, fun _ ht => ?_, fun h ht => ?_⟩
+      · apply minimize _ (by omega) (sufficient (d := 2*p+6) (by omega) (by omega) (by omega))
+        intro j d hj hj' hd
+        obtain rfl | rfl : j = p+1 ∨ j = p+2 := by omega
+        all_goals omega
+      · obtain ⟨v, hv⟩ := ht
+        apply minimize _ (by omega) (sufficient (d := v+p+2) (by omega) (by omega) (by omega))
+        intro j d hj hj' _
+        obtain rfl : j = p+1 := by omega
+        omega
+      · rw [Nat.odd_iff] at ht
+        apply minimize _ (by omega) (sufficient (d := t/2) (by omega) (by omega) (by omega))
+        omega

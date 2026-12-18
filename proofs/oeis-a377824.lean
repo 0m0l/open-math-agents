@@ -65,7 +65,7 @@ theorem marks_le (p : ℕ → Bool) : ∀ l : List ℕ, marks p l ≤ l.length
   | x :: xs => by
     simp only [marks, List.length_cons]
     have := marks_le p xs
-    split_ifs <;> omega
+    grind
 
 theorem weights_le (p : ℕ → Bool) : ∀ l : List ℕ, weights p l ≤ l.length * l.length
   | [] => le_rfl
@@ -73,8 +73,7 @@ theorem weights_le (p : ℕ → Bool) : ∀ l : List ℕ, weights p l ≤ l.leng
     simp only [weights, List.length_cons]
     have h1 := marks_le p xs
     have h2 := weights_le p xs
-    have h3 : (if p x = true then 1 else 0) ≤ 1 := by split_ifs <;> omega
-    nlinarith
+    grind
 
 theorem weights_false : ∀ l : List ℕ, weights (fun _ => false) l = 0
   | [] => rfl
@@ -85,18 +84,14 @@ theorem weights_false : ∀ l : List ℕ, weights (fun _ => false) l = 0
       induction xs with
       | nil => rfl
       | cons y ys ih => simp [marks, ih]
-    simp [this]
+    grind
 
 /-- Parts are positive and there are at most `n` of them. -/
 def Good (n : ℕ) (l : List ℕ) : Prop := (∀ x ∈ l, 1 ≤ x) ∧ l.length ≤ n
 
 theorem good_cons {n : ℕ} {l : List ℕ} (h : Good n l) : Good (n + 1) (1 :: l) := by
   refine ⟨?_, ?_⟩
-  · intro x hx
-    simp only [List.mem_cons] at hx
-    rcases hx with rfl | hx
-    · exact le_rfl
-    · exact h.1 x hx
+  · simp_all [List.mem_cons, h.1]
   · simp only [List.length_cons]
     have := h.2
     omega
@@ -173,11 +168,9 @@ theorem total_mul (c : ℕ) (h : List ℕ → ℕ) (n : ℕ) :
   unfold total
   rw [List.sum_map_mul_left]
 
-theorem f1_cons (l : List ℕ) : f1 (1 :: l) = 1 + c1 l + f1 l := by
-  simp [f1, c1, weights, p1]
+theorem f1_cons (l : List ℕ) : f1 (1 :: l) = 1 + c1 l + f1 l := by tauto
 
-theorem c1_cons (l : List ℕ) : c1 (1 :: l) = 1 + c1 l := by
-  simp [c1, marks, p1]
+theorem c1_cons (l : List ℕ) : c1 (1 :: l) = 1 + c1 l := by tauto
 
 theorem f1_bump {n : ℕ} {l : List ℕ} (h : Good n l) : f1 (bump l) + hd1 l = f1 l := by
   cases l with
@@ -186,11 +179,8 @@ theorem f1_bump {n : ℕ} {l : List ℕ} (h : Good n l) : f1 (bump l) + hd1 l = 
     have hx : 1 ≤ x := h.1 x (by simp)
     simp only [f1, bump, weights, hd1, p1]
     by_cases h1 : x = 1
-    · subst h1
-      simp
-      omega
-    · have hx0 : x ≠ 0 := by omega
-      simp [h1, hx0]
+    · grind
+    · grind
 
 theorem c1_bump {n : ℕ} {l : List ℕ} (h : Good n l) : c1 (bump l) + hd1 l = c1 l := by
   cases l with
@@ -199,11 +189,8 @@ theorem c1_bump {n : ℕ} {l : List ℕ} (h : Good n l) : c1 (bump l) + hd1 l = 
     have hx : 1 ≤ x := h.1 x (by simp)
     simp only [c1, bump, marks, hd1, p1]
     by_cases h1 : x = 1
-    · subst h1
-      simp
-      omega
-    · have hx0 : x ≠ 0 := by omega
-      simp [h1, hx0]
+    · grind
+    · grind
 
 theorem hd1_bump {n : ℕ} {l : List ℕ} (h : Good n l) : hd1 (bump l) = 0 := by
   cases l with
@@ -229,10 +216,7 @@ theorem hh_bump (l : List ℕ) : hh (bump l) = hh l := by
 /-- The number of compositions. -/
 def N (n : ℕ) : ℕ := total (fun _ => 1) n
 
-theorem N_ss (n : ℕ) : N (n + 2) = 2 * N (n + 1) := by
-  unfold N
-  rw [total_ss]
-  ring
+theorem N_ss (n : ℕ) : N (n + 2) = 2 * N (n + 1) := by grind [N, total_ss]
 
 theorem P_ss (n : ℕ) : total hd1 (n + 2) = N (n + 1) := by
   rw [total_ss, total_congr (n + 1) (fun l hl => hd1_bump hl)]
@@ -257,9 +241,7 @@ theorem S_ss (n : ℕ) : total f1 (n + 2) + total hd1 (n + 1) =
 
 theorem G_ss (n : ℕ) : total g (n + 2) = total hh (n + 1) := by
   rw [total_ss, total_congr (n + 1) (fun l hl => g_bump hl)]
-  have : total (fun l => g (1 :: l)) (n + 1) = total (fun _ => 0) (n + 1) := by
-    unfold total
-    simp [g]
+  have : total (fun l => g (1 :: l)) (n + 1) = total (fun _ => 0) (n + 1) := by tauto
   rw [this, total_const 0]
   simp
 
@@ -302,8 +284,7 @@ theorem minW_eq {n : ℕ} {l : List ℕ} (h : Good n l) (h1 : 1 ∈ l) : minWeig
     have e1 := hall 1 h1
     have e2 := h.1 x hx
     omega
-  · rintro rfl y hy
-    exact h.1 y hy
+  · simp_all [h.1]
 
 theorem f1_zero {l : List ℕ} (h1 : 1 ∉ l) : f1 l = 0 := by
   unfold f1
@@ -363,9 +344,7 @@ theorem H_bound (n : ℕ) : total hh n * 8 ^ n ≤ 13 ^ n := by
             Nat.mul_le_mul_right _ hk
         _ = 64 * (total hh k * 8 ^ k) + 8 * (total hh (k + 1) * 8 ^ (k + 1)) := by ring
         _ ≤ 64 * 13 ^ k + 8 * 13 ^ (k + 1) := by gcongr
-        _ ≤ 13 ^ (k + 2) := by
-          rw [show 13 ^ (k + 2) = 169 * 13 ^ k by ring, show 13 ^ (k + 1) = 13 * 13 ^ k by ring]
-          omega
+        _ ≤ 13 ^ (k + 2) := by grind
 
 theorem S_real (m : ℕ) :
     (total f1 (m + 2) : ℝ) = (((m + 2 : ℕ) : ℝ) + 1) * (((m + 2 : ℕ) : ℝ) + 6) * 2 ^ (m + 2) / 32 := by
@@ -391,19 +370,16 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a377824.main := by
   have hlo : Tendsto lo atTop (𝓝 1) := by
     have h0 := tendsto_one_div_atTop_nhds_zero_nat (𝕜 := ℝ)
     have := ((tendsto_const_nhds (x := (1 : ℝ))).add (h0.const_mul 7)).add ((h0.pow 2).const_mul 6)
-    rw [show (1 : ℝ) = 1 + 7 * 0 + 6 * 0 ^ 2 by norm_num]
-    exact this
+    grind
   have hhi : Tendsto hi atTop (𝓝 1) := by
     have hp := tendsto_pow_atTop_nhds_zero_of_lt_one (r := (13 / 16 : ℝ)) (by norm_num) (by norm_num)
     have := hlo.add (hp.const_mul 32)
-    rw [show (1 : ℝ) = 1 + 32 * 0 by norm_num]
-    exact this
+    grind
   have hloeq : ∀ m : ℕ, lo (m + 2) * (((m + 2 : ℕ) : ℝ) ^ 2 * 2 ^ (m + 2) / 32) =
       (total f1 (m + 2) : ℝ) := by
     intro m
     rw [S_real m]
     simp only [hlo_def]
-    have hN : ((m + 2 : ℕ) : ℝ) ≠ 0 := by positivity
     field_simp
     ring
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le' hlo hhi ?_ ?_
@@ -425,11 +401,10 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a377824.main := by
       ring
     have e2 : (13 / 16 : ℝ) ^ (m + 2) * 2 ^ (m + 2) = (13 / 8 : ℝ) ^ (m + 2) := by
       rw [← mul_pow]
-      norm_num
+      ring
     rw [e1, e2, hloeq m]
     have h1 : (a (m + 2) : ℝ) ≤ (total f1 (m + 2) : ℝ) +
         ((m + 2 : ℕ) : ℝ) * ((m + 2 : ℕ) : ℝ) * (total g (m + 2) : ℝ) := by
       exact_mod_cast a_hi (m + 2)
     have h2 := G_real (m + 2)
-    have h3 : (0 : ℝ) ≤ ((m + 2 : ℕ) : ℝ) * ((m + 2 : ℕ) : ℝ) := by positivity
     nlinarith

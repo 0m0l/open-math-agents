@@ -1,13 +1,12 @@
 import FormalConjectures.OpenQuantumProblems.«23»
 
+/-! Normalize the real polynomial before evaluating the powers of the amplitudes.
+Original proof by @iskan-ai with prior shortenings by @jacklarmer, @suii00, and @AlfredMelson. -/
+
 open OpenQuantumProblem23 in
 theorem OMA.solution : type_of% @OpenQuantumProblem23.qubitSICFamily_pairwise := by
   intro i j h
-  have a : tetraA ^ 2 = 1 / 3 := Real.sq_sqrt (by norm_num)
-  have b : tetraB ^ 2 = 2 / 3 := Real.sq_sqrt (by norm_num)
-  have c := Real.sq_sqrt (show (0 : ℝ) ≤ 3 by norm_num)
-  have r : ω.re = -1 / 2 := by simp [ω]
-  have m : ω.im = √3 / 2 := by simp [ω]
-  fin_cases i <;> fin_cases j <;> simp at h <;>
-    simp [overlapSq, qubitSICFamily, vec2, Complex.normSq_apply, pow_two, r, m, sicOverlapSq] <;>
-    ring_nf <;> simp [a, b, c, show ∀ x : ℝ, x ^ 4 = (x ^ 2) ^ 2 ∧ x ^ 6 = (x ^ 2) ^ 3 by intro; constructor <;> ring] <;> norm_num
+  fin_cases i <;> fin_cases j <;>
+    simp_all [overlapSq, qubitSICFamily, vec2, Complex.normSq_apply, pow_two, ω, sicOverlapSq,
+      tetraA, tetraB, div_eq_mul_inv] <;>
+    ring_nf <;> norm_num [Real.sqrt_eq_rpow, ← Real.rpow_mul_natCast]

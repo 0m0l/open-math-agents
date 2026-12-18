@@ -194,23 +194,8 @@ theorem closed_form (n : ℕ) (hn : 1 ≤ n) :
   rw [pow_plus, pow_minus]
   linear_combination (1 / 4 : ℝ) * hA' - (1 / 3 : ℝ) * ((pq (m + 1)).2 : ℝ) * s3
 
-/-- Both of Barker's conjectures: the g.f. and the closed form. -/
-theorem conjecture :
-    gf = X * (1 - X - X ^ 2) * ((1 - 2 * X) * (1 - 2 * X - 2 * X ^ 2))⁻¹ ∧
-    ∀ n : ℕ, 1 ≤ n → (a n : ℝ) = (-3 * 2 ^ n + (3 - 2 * Real.sqrt 3) * (1 - Real.sqrt 3) ^ n +
-      (1 + Real.sqrt 3) ^ n * (3 + 2 * Real.sqrt 3)) / 12 :=
-  ⟨gf_eq, closed_form⟩
-
-/-- Controls: a(1..14), the entry's data. -/
-example : a 1 = 1 ∧ a 2 = 3 ∧ a 3 = 9 ∧ a 4 = 26 ∧ a 5 = 74 ∧ a 6 = 208 ∧ a 7 = 580 ∧
-    a 8 = 1608 ∧ a 9 = 4440 ∧ a 10 = 12224 ∧ a 11 = 33584 ∧ a 12 = 92128 ∧ a 13 = 252448 ∧
-    a 14 = 691200 := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> rw [a_succ] <;> rfl
-
-/-- Control by direct enumeration of the 81 rows of length 4. -/
-example : a 4 = 26 := by decide
-
 end OMA.S_oeis_a268093
 
+open OMA.S_oeis_a268093 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a268093.main :=
-  OMA.S_oeis_a268093.conjecture
+  ⟨gf_eq, closed_form⟩

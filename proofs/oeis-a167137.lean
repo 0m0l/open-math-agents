@@ -45,7 +45,7 @@ lemma chooseK (j i : ℕ) : (i : ℤ) * ((j + 1).choose i : ℤ) =
     have h2 := Nat.choose_succ_succ j m
     zify at h1 h2
     push_cast
-    linear_combination (-1 : ℤ) * h1 - ((j : ℤ) + 1) * h2
+    linear_combination -h1 - (j + 1 : ℤ) * h2
 
 lemma surj (S : ℕ → ℕ → ℕ) (h00 : S 0 0 = 1) (hn0 : ∀ n, S (n + 1) 0 = 0)
     (h0j : ∀ j, S 0 (j + 1) = 0)
@@ -84,21 +84,16 @@ lemma surj (S : ℕ → ℕ → ℕ) (h00 : S 0 0 = 1) (hn0 : ∀ n, S (n + 1) 0
       rw [s, pow_succ]
       linear_combination (-((-1 : ℤ) ^ (j + 1 + i)) * (i : ℤ) ^ n) * K
 
-lemma sum_modEq {ι : Type*} (s : Finset ι) (f g : ι → ℤ) (m : ℤ)
-    (h : ∀ i ∈ s, f i ≡ g i [ZMOD m]) : ∑ i ∈ s, f i ≡ ∑ i ∈ s, g i [ZMOD m] := by
-  rw [Int.modEq_iff_dvd, ← Finset.sum_sub_distrib]
-  exact Finset.dvd_sum fun i hi => Int.modEq_iff_dvd.1 (h i hi)
-
 lemma genper (S : ℕ → ℕ → ℕ) (h00 : S 0 0 = 1) (hn0 : ∀ n, S (n + 1) 0 = 0)
     (h0j : ∀ j, S 0 (j + 1) = 0)
     (hrec : ∀ n j, S (n + 1) (j + 1) = (j + 1) * S n (j + 1) + S n j)
     (g : ℕ → ℤ) (k : ℕ) (hk : 1 ≤ k) (n : ℕ) (hn : k ≤ n) :
     (∑ j ∈ Finset.range (n + k.totient + 1),
         (S (n + k.totient) j : ℤ) * (j.factorial : ℤ) * g j) ≡
-      ∑ j ∈ Finset.range (n + 1), (S n j : ℤ) * (j.factorial : ℤ) * g j [ZMOD (k : ℤ)] := by
+      ∑ j ∈ Finset.range (n + 1), (S n j : ℤ) * (j.factorial : ℤ) * g j [ZMOD k] := by
   have trunc : ∀ m : ℕ, k ≤ m →
       (∑ j ∈ Finset.range (m + 1), (S m j : ℤ) * (j.factorial : ℤ) * g j) ≡
-        ∑ j ∈ Finset.range k, (S m j : ℤ) * (j.factorial : ℤ) * g j [ZMOD (k : ℤ)] := by
+        ∑ j ∈ Finset.range k, (S m j : ℤ) * (j.factorial : ℤ) * g j [ZMOD k] := by
     intro m hm
     rw [Finset.range_eq_Ico, Finset.range_eq_Ico,
       ← Finset.sum_Ico_consecutive _ (Nat.zero_le k) (by omega : k ≤ m + 1),
@@ -108,11 +103,10 @@ lemma genper (S : ℕ → ℕ → ℕ) (h00 : S 0 0 = 1) (hn0 : ∀ n, S (n + 1)
     exact Dvd.dvd.mul_right
       (Dvd.dvd.mul_left (Int.natCast_dvd_natCast.2 (Nat.dvd_factorial hk hj')) _) _
   refine (trunc _ (by omega)).trans (Int.ModEq.trans ?_ (trunc n hn).symm)
-  refine sum_modEq _ _ _ _ fun j _ => Int.ModEq.mul_right _ ?_
+  refine Int.ModEq.sum fun j _ => Int.ModEq.mul_right _ ?_
   rw [surj S h00 hn0 h0j hrec, surj S h00 hn0 h0j hrec]
-  refine sum_modEq _ _ _ _ fun i _ => Int.ModEq.mul_left _ ?_
-  have := pow_per k hk i n k.totient hn dvd_rfl
-  exact_mod_cast (Int.natCast_modEq_iff.2 this)
+  refine Int.ModEq.sum fun i _ => Int.ModEq.mul_left _ ?_
+  exact_mod_cast Int.natCast_modEq_iff.2 (pow_per k hk i n k.totient hn dvd_rfl)
 
 lemma main' (S : ℕ → ℕ → ℕ) (h00 : S 0 0 = 1) (hn0 : ∀ n, S (n + 1) 0 = 0)
     (h0j : ∀ j, S 0 (j + 1) = 0)
@@ -129,15 +123,13 @@ lemma main' (S : ℕ → ℕ → ℕ) (h00 : S 0 0 = 1) (hn0 : ∀ n, S (n + 1) 
           g j * (j.factorial : ℤ) * (S (n + Nat.totient k) j : ℤ)) ≡
         ∑ j ∈ Finset.range (n + 1), g j * (j.factorial : ℤ) * (S n j : ℤ) [ZMOD k] := by
     intro g k hk n hn
-    have h := genper S h00 hn0 h0j hrec g k hk n hn
     have e : ∀ m, ∑ j ∈ Finset.range (m + 1), g j * (j.factorial : ℤ) * (S m j : ℤ) =
         ∑ j ∈ Finset.range (m + 1), (S m j : ℤ) * (j.factorial : ℤ) * g j :=
       fun m => Finset.sum_congr rfl fun j _ => by ring
     rw [e, e]
-    exact h
+    exact genper S h00 hn0 h0j hrec g k hk n hn
   refine ⟨fun k hk => ⟨k, fun n hn => ?_⟩, fun g k hk => ⟨k, fun n hn => G g k hk n hn⟩⟩
-  have := G (fun j => (P j : ℤ)) k hk n hn
-  exact_mod_cast this
+  exact_mod_cast G (fun j => (P j : ℤ)) k hk n hn
 
 end OMA.P167137
 

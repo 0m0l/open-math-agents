@@ -42,6 +42,8 @@ def ent : List (ℕ × ℕ) :=
 
 def vals : List ℕ := ent.map Prod.fst
 
+abbrev dr (n : ℕ) : List (ℕ × ℕ) := ent.drop n
+
 noncomputable def csum (l : List (ℕ × ℕ)) : ℕ :=
   List.rec (motive := fun _ => ℕ) 0 (fun x _ _ => x.2) l
 
@@ -262,749 +264,749 @@ theorem step (x : ℕ × ℕ) (r d : List (ℕ × ℕ)) (k t : ℕ) (hk : 2 ≤ 
   · simp [h1 hb]
 
 set_option maxRecDepth 100000 in
-theorem g0 : go (ent.drop 1) (ent.drop 62) 61 7761834328861 = false := by decide +kernel
+theorem g0 : go (dr 1) (dr 62) 61 7761834328861 = false := by decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem g1 : go (ent.drop 2) (ent.drop 62) 60 7426453196220 = false := by decide +kernel
+theorem g1 : go (dr 2) (dr 62) 60 7426453196220 = false := by decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem g2 : go (ent.drop 3) (ent.drop 62) 59 7098068039819 = false := by decide +kernel
+theorem g2 : go (dr 3) (dr 62) 59 7098068039819 = false := by decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem g3 : go (ent.drop 4) (ent.drop 62) 58 6779970911818 = false := by decide +kernel
+theorem g3 : go (dr 4) (dr 62) 58 6779970911818 = false := by decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem g4 : go (ent.drop 5) (ent.drop 62) 57 6475212813417 = false := by decide +kernel
+theorem g4 : go (dr 5) (dr 62) 57 6475212813417 = false := by decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem g5 : go (ent.drop 6) (ent.drop 62) 56 6176964666776 = false := by decide +kernel
+theorem g5 : go (dr 6) (dr 62) 56 6176964666776 = false := by decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem g6 : go (ent.drop 7) (ent.drop 62) 55 5888285197255 = false := by decide +kernel
+theorem g6 : go (dr 7) (dr 62) 55 5888285197255 = false := by decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem g7 : go (ent.drop 8) (ent.drop 62) 54 5608942293414 = false := by decide +kernel
+theorem g7 : go (dr 8) (dr 62) 54 5608942293414 = false := by decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem g8 : go (ent.drop 9) (ent.drop 62) 53 5341693617893 = false := by decide +kernel
+theorem g8 : go (dr 9) (dr 62) 53 5341693617893 = false := by decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem g9 : go (ent.drop 10) (ent.drop 62) 52 5089005430132 = false := by decide +kernel
+theorem g9 : go (dr 10) (dr 62) 52 5089005430132 = false := by decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem g10 : go (ent.drop 11) (ent.drop 62) 51 4847530487331 = false := by decide +kernel
+theorem g10 : go (dr 11) (dr 62) 51 4847530487331 = false := by decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem g11 : go (ent.drop 12) (ent.drop 62) 50 4619542381970 = false := by decide +kernel
+theorem g11 : go (dr 12) (dr 62) 50 4619542381970 = false := by decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem g12 : go (ent.drop 13) (ent.drop 62) 49 4401930394849 = false := by decide +kernel
+theorem g12 : go (dr 13) (dr 62) 49 4401930394849 = false := by decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem g13 : go (ent.drop 14) (ent.drop 62) 48 4191864922608 = false := by decide +kernel
+theorem g13 : go (dr 14) (dr 62) 48 4191864922608 = false := by decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem g14 : go (ent.drop 15) (ent.drop 62) 47 3986720243567 = false := by decide +kernel
+theorem g14 : go (dr 15) (dr 62) 47 3986720243567 = false := by decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem g15 : go (ent.drop 16) (ent.drop 62) 46 3795820283326 = false := by decide +kernel
+theorem g15 : go (dr 16) (dr 62) 46 3795820283326 = false := by decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem g16 : go (ent.drop 17) (ent.drop 62) 45 3607220296365 = false := by decide +kernel
+theorem g16 : go (dr 17) (dr 62) 45 3607220296365 = false := by decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem g17 : go (ent.drop 18) (ent.drop 62) 44 3425395661084 = false := by decide +kernel
+theorem g17 : go (dr 18) (dr 62) 44 3425395661084 = false := by decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem g18 : go (ent.drop 19) (ent.drop 62) 43 3250162166203 = false := by decide +kernel
+theorem g18 : go (dr 19) (dr 62) 43 3250162166203 = false := by decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem g19 : go (ent.drop 20) (ent.drop 62) 42 3079222090602 = false := by decide +kernel
+theorem g19 : go (dr 20) (dr 62) 42 3079222090602 = false := by decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem g20 : go (ent.drop 21) (ent.drop 62) 41 2910398894441 = false := by decide +kernel
+theorem g20 : go (dr 21) (dr 62) 41 2910398894441 = false := by decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem g21 : go (ent.drop 22) (ent.drop 62) 40 2751866712520 = false := by decide +kernel
+theorem g21 : go (dr 22) (dr 62) 40 2751866712520 = false := by decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem g22 : go (ent.drop 23) (ent.drop 62) 39 2605054360599 = false := by decide +kernel
+theorem g22 : go (dr 23) (dr 62) 39 2605054360599 = false := by decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem g23 : go (ent.drop 24) (ent.drop 62) 38 2460130245878 = false := by decide +kernel
+theorem g23 : go (dr 24) (dr 62) 38 2460130245878 = false := by decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem g24 : go (ent.drop 25) (ent.drop 62) 37 2318927904517 = false := by decide +kernel
+theorem g24 : go (dr 25) (dr 62) 37 2318927904517 = false := by decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem g25 : go (ent.drop 26) (ent.drop 62) 36 2183173238916 = false := by decide +kernel
+theorem g25 : go (dr 26) (dr 62) 36 2183173238916 = false := by decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem g26 : go (ent.drop 27) (ent.drop 62) 35 2052707076515 = false := by decide +kernel
+theorem g26 : go (dr 27) (dr 62) 35 2052707076515 = false := by decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem g27 : go (ent.drop 28) (ent.drop 62) 34 1923968918914 = false := by decide +kernel
+theorem g27 : go (dr 28) (dr 62) 34 1923968918914 = false := by decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem g28 : go (ent.drop 29) (ent.drop 62) 33 1800311899713 = false := by decide +kernel
+theorem g28 : go (dr 29) (dr 62) 33 1800311899713 = false := by decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem g29 : go (ent.drop 30) (ent.drop 62) 32 1681584103952 = false := by decide +kernel
+theorem g29 : go (dr 30) (dr 62) 32 1681584103952 = false := by decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem g30 : go (ent.drop 31) (ent.drop 62) 31 1570742384911 = false := by decide +kernel
+theorem g30 : go (dr 31) (dr 62) 31 1570742384911 = false := by decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem g31 : go (ent.drop 32) (ent.drop 62) 30 1464439651230 = false := by decide +kernel
+theorem g31 : go (dr 32) (dr 62) 30 1464439651230 = false := by decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem g32 : go (ent.drop 33) (ent.drop 62) 29 1359618466109 = false := by decide +kernel
+theorem g32 : go (dr 33) (dr 62) 29 1359618466109 = false := by decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem g33 : go (ent.drop 34) (ent.drop 62) 28 1259149119148 = false := by decide +kernel
+theorem g33 : go (dr 34) (dr 62) 28 1259149119148 = false := by decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem g34 : go (ent.drop 35) (ent.drop 62) 27 1162894677147 = false := by decide +kernel
+theorem g34 : go (dr 35) (dr 62) 27 1162894677147 = false := by decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem g35 : go (ent.drop 36) (ent.drop 62) 26 1073368651466 = false := by decide +kernel
+theorem g35 : go (dr 36) (dr 62) 26 1073368651466 = false := by decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem g36 : go (ent.drop 37) (ent.drop 62) 25 987706483705 = false := by decide +kernel
+theorem g36 : go (dr 37) (dr 62) 25 987706483705 = false := by decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem g37 : go (ent.drop 38) (ent.drop 62) 24 912888369864 = false := by decide +kernel
+theorem g37 : go (dr 38) (dr 62) 24 912888369864 = false := by decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem g38 : go (ent.drop 39) (ent.drop 62) 23 839208153383 = false := by decide +kernel
+theorem g38 : go (dr 39) (dr 62) 23 839208153383 = false := by decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem g39 : go (ent.drop 40) (ent.drop 62) 22 772085188822 = false := by decide +kernel
+theorem g39 : go (dr 40) (dr 62) 22 772085188822 = false := by decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem g49 : go (ent.drop 50) (ent.drop 62) 12 279602685612 = false := by decide +kernel
+theorem g49 : go (dr 50) (dr 62) 12 279602685612 = false := by decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem g50 : go (ent.drop 50) (ent.drop 63) 13 318116355613 = false := by decide +kernel
+theorem g50 : go (dr 50) (dr 63) 13 318116355613 = false := by decide +kernel
 
-theorem g48 : go (ent.drop 49) (ent.drop 62) 13 318116355613 = false := by
-  rw [show ent.drop 49 = (38513670001, 596365382723) :: ent.drop 50 from rfl]
-  exact step _ _ _ _ _ (by norm_num) (fun _ => g49) (by rw [show (ent.drop 62).tail = ent.drop 63 from rfl]; exact g50)
+theorem g48 : go (dr 49) (dr 62) 13 318116355613 = false := by
+  rw [show dr 49 = (38513670001, 596365382723) :: dr 50 from rfl]
+  exact step _ _ _ _ _ (by norm_num) (fun _ => g49) (by rw [show (dr 62).tail = dr 63 from rfl]; exact g50)
 
 set_option maxRecDepth 100000 in
-theorem g51 : go (ent.drop 49) (ent.drop 63) 14 358759318814 = false := by decide +kernel
+theorem g51 : go (dr 49) (dr 63) 14 358759318814 = false := by decide +kernel
 
-theorem g47 : go (ent.drop 48) (ent.drop 62) 14 358759318814 = false := by
-  rw [show ent.drop 48 = (40642963201, 637008345924) :: ent.drop 49 from rfl]
-  exact step _ _ _ _ _ (by norm_num) (fun _ => g48) (by rw [show (ent.drop 62).tail = ent.drop 63 from rfl]; exact g51)
+theorem g47 : go (dr 48) (dr 62) 14 358759318814 = false := by
+  rw [show dr 48 = (40642963201, 637008345924) :: dr 49 from rfl]
+  exact step _ _ _ _ _ (by norm_num) (fun _ => g48) (by rw [show (dr 62).tail = dr 63 from rfl]; exact g51)
 
 set_option maxRecDepth 100000 in
-theorem g52 : go (ent.drop 48) (ent.drop 63) 15 402377223615 = false := by decide +kernel
+theorem g52 : go (dr 48) (dr 63) 15 402377223615 = false := by decide +kernel
 
-theorem g46 : go (ent.drop 47) (ent.drop 62) 15 402377223615 = false := by
-  rw [show ent.drop 47 = (43617904801, 680626250725) :: ent.drop 48 from rfl]
-  exact step _ _ _ _ _ (by norm_num) (fun _ => g47) (by rw [show (ent.drop 62).tail = ent.drop 63 from rfl]; exact g52)
+theorem g46 : go (dr 47) (dr 62) 15 402377223615 = false := by
+  rw [show dr 47 = (43617904801, 680626250725) :: dr 48 from rfl]
+  exact step _ _ _ _ _ (by norm_num) (fun _ => g47) (by rw [show (dr 62).tail = dr 63 from rfl]; exact g52)
 
 set_option maxRecDepth 100000 in
-theorem g53 : go (ent.drop 47) (ent.drop 63) 16 447542399056 = false := by decide +kernel
+theorem g53 : go (dr 47) (dr 63) 16 447542399056 = false := by decide +kernel
 
-theorem g45 : go (ent.drop 46) (ent.drop 62) 16 447542399056 = false := by
-  rw [show ent.drop 46 = (45165175441, 725791426166) :: ent.drop 47 from rfl]
-  exact step _ _ _ _ _ (by norm_num) (fun _ => g46) (by rw [show (ent.drop 62).tail = ent.drop 63 from rfl]; exact g53)
+theorem g45 : go (dr 46) (dr 62) 16 447542399056 = false := by
+  rw [show dr 46 = (45165175441, 725791426166) :: dr 47 from rfl]
+  exact step _ _ _ _ _ (by norm_num) (fun _ => g46) (by rw [show (dr 62).tail = dr 63 from rfl]; exact g53)
 
 set_option maxRecDepth 100000 in
-theorem g54 : go (ent.drop 46) (ent.drop 63) 17 493496467217 = false := by decide +kernel
+theorem g54 : go (dr 46) (dr 63) 17 493496467217 = false := by decide +kernel
 
-theorem g44 : go (ent.drop 45) (ent.drop 62) 17 493496467217 = false := by
-  rw [show ent.drop 45 = (45954068161, 771745494327) :: ent.drop 46 from rfl]
-  exact step _ _ _ _ _ (by norm_num) (fun _ => g45) (by rw [show (ent.drop 62).tail = ent.drop 63 from rfl]; exact g54)
+theorem g44 : go (dr 45) (dr 62) 17 493496467217 = false := by
+  rw [show dr 45 = (45954068161, 771745494327) :: dr 46 from rfl]
+  exact step _ _ _ _ _ (by norm_num) (fun _ => g45) (by rw [show (dr 62).tail = dr 63 from rfl]; exact g54)
 
 set_option maxRecDepth 100000 in
-theorem g55 : go (ent.drop 45) (ent.drop 63) 18 541059279138 = false := by decide +kernel
+theorem g55 : go (dr 45) (dr 63) 18 541059279138 = false := by decide +kernel
 
-theorem g43 : go (ent.drop 44) (ent.drop 62) 18 541059279138 = false := by
-  rw [show ent.drop 44 = (47562811921, 819308306248) :: ent.drop 45 from rfl]
-  exact step _ _ _ _ _ (by norm_num) (fun _ => g44) (by rw [show (ent.drop 62).tail = ent.drop 63 from rfl]; exact g55)
+theorem g43 : go (dr 44) (dr 62) 18 541059279138 = false := by
+  rw [show dr 44 = (47562811921, 819308306248) :: dr 45 from rfl]
+  exact step _ _ _ _ _ (by norm_num) (fun _ => g44) (by rw [show (dr 62).tail = dr 63 from rfl]; exact g55)
 
 set_option maxRecDepth 100000 in
-theorem g56 : go (ent.drop 44) (ent.drop 63) 19 593702451619 = false := by decide +kernel
+theorem g56 : go (dr 44) (dr 63) 19 593702451619 = false := by decide +kernel
 
-theorem g42 : go (ent.drop 43) (ent.drop 62) 19 593702451619 = false := by
-  rw [show ent.drop 43 = (52643172481, 871951478729) :: ent.drop 44 from rfl]
-  exact step _ _ _ _ _ (by norm_num) (fun _ => g43) (by rw [show (ent.drop 62).tail = ent.drop 63 from rfl]; exact g56)
+theorem g42 : go (dr 43) (dr 62) 19 593702451619 = false := by
+  rw [show dr 43 = (52643172481, 871951478729) :: dr 44 from rfl]
+  exact step _ _ _ _ _ (by norm_num) (fun _ => g43) (by rw [show (dr 62).tail = dr 63 from rfl]; exact g56)
 
 set_option maxRecDepth 100000 in
-theorem g57 : go (ent.drop 43) (ent.drop 63) 20 649951586180 = false := by decide +kernel
+theorem g57 : go (dr 43) (dr 63) 20 649951586180 = false := by decide +kernel
 
-theorem g41 : go (ent.drop 42) (ent.drop 62) 20 649951586180 = false := by
-  rw [show ent.drop 42 = (56249134561, 928200613290) :: ent.drop 43 from rfl]
-  exact step _ _ _ _ _ (by norm_num) (fun _ => g42) (by rw [show (ent.drop 62).tail = ent.drop 63 from rfl]; exact g57)
+theorem g41 : go (dr 42) (dr 62) 20 649951586180 = false := by
+  rw [show dr 42 = (56249134561, 928200613290) :: dr 43 from rfl]
+  exact step _ _ _ _ _ (by norm_num) (fun _ => g42) (by rw [show (dr 62).tail = dr 63 from rfl]; exact g57)
 
 set_option maxRecDepth 100000 in
-theorem g58 : go (ent.drop 42) (ent.drop 63) 21 708071634741 = false := by decide +kernel
+theorem g58 : go (dr 42) (dr 63) 21 708071634741 = false := by decide +kernel
 
-theorem g40 : go (ent.drop 41) (ent.drop 62) 21 708071634741 = false := by
-  rw [show ent.drop 41 = (58120048561, 986320661851) :: ent.drop 42 from rfl]
-  exact step _ _ _ _ _ (by norm_num) (fun _ => g41) (by rw [show (ent.drop 62).tail = ent.drop 63 from rfl]; exact g58)
+theorem g40 : go (dr 41) (dr 62) 21 708071634741 = false := by
+  rw [show dr 41 = (58120048561, 986320661851) :: dr 42 from rfl]
+  exact step _ _ _ _ _ (by norm_num) (fun _ => g41) (by rw [show (dr 62).tail = dr 63 from rfl]; exact g58)
 
 set_option maxRecDepth 100000 in
-theorem g71 : go (ent.drop 54) (ent.drop 62) 8 137506206008 = false := by decide +kernel
+theorem g71 : go (dr 54) (dr 62) 8 137506206008 = false := by decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem g72 : go (ent.drop 54) (ent.drop 63) 9 168920578089 = false := by decide +kernel
+theorem g72 : go (dr 54) (dr 63) 9 168920578089 = false := by decide +kernel
 
-theorem g70 : go (ent.drop 53) (ent.drop 62) 9 168920578089 = false := by
-  rw [show ent.drop 53 = (31414372081, 451051054639) :: ent.drop 54 from rfl]
-  exact step _ _ _ _ _ (by norm_num) (fun _ => g71) (by rw [show (ent.drop 62).tail = ent.drop 63 from rfl]; exact g72)
+theorem g70 : go (dr 53) (dr 62) 9 168920578089 = false := by
+  rw [show dr 53 = (31414372081, 451051054639) :: dr 54 from rfl]
+  exact step _ _ _ _ _ (by norm_num) (fun _ => g71) (by rw [show (dr 62).tail = dr 63 from rfl]; exact g72)
 
 set_option maxRecDepth 100000 in
-theorem g73 : go (ent.drop 53) (ent.drop 63) 10 203427727210 = false := by decide +kernel
+theorem g73 : go (dr 53) (dr 63) 10 203427727210 = false := by decide +kernel
 
-theorem g69 : go (ent.drop 52) (ent.drop 62) 10 203427727210 = false := by
-  rw [show ent.drop 52 = (34507149121, 485558203760) :: ent.drop 53 from rfl]
-  exact step _ _ _ _ _ (by norm_num) (fun _ => g70) (by rw [show (ent.drop 62).tail = ent.drop 63 from rfl]; exact g73)
+theorem g69 : go (dr 52) (dr 62) 10 203427727210 = false := by
+  rw [show dr 52 = (34507149121, 485558203760) :: dr 53 from rfl]
+  exact step _ _ _ _ _ (by norm_num) (fun _ => g70) (by rw [show (dr 62).tail = dr 63 from rfl]; exact g73)
 
 set_option maxRecDepth 100000 in
-theorem g74 : go (ent.drop 52) (ent.drop 63) 11 238579852331 = false := by decide +kernel
+theorem g74 : go (dr 52) (dr 63) 11 238579852331 = false := by decide +kernel
 
-theorem g68 : go (ent.drop 51) (ent.drop 62) 11 238579852331 = false := by
-  rw [show ent.drop 51 = (35152125121, 520710328881) :: ent.drop 52 from rfl]
-  exact step _ _ _ _ _ (by norm_num) (fun _ => g69) (by rw [show (ent.drop 62).tail = ent.drop 63 from rfl]; exact g74)
+theorem g68 : go (dr 51) (dr 62) 11 238579852331 = false := by
+  rw [show dr 51 = (35152125121, 520710328881) :: dr 52 from rfl]
+  exact step _ _ _ _ _ (by norm_num) (fun _ => g69) (by rw [show (dr 62).tail = dr 63 from rfl]; exact g74)
 
 set_option maxRecDepth 100000 in
-theorem g75 : go (ent.drop 51) (ent.drop 63) 12 275721236172 = false := by decide +kernel
+theorem g75 : go (dr 51) (dr 63) 12 275721236172 = false := by decide +kernel
 
-theorem g67 : go (ent.drop 50) (ent.drop 62) 12 275721236172 = false := by
-  rw [show ent.drop 50 = (37141383841, 557851712722) :: ent.drop 51 from rfl]
-  exact step _ _ _ _ _ (by norm_num) (fun _ => g68) (by rw [show (ent.drop 62).tail = ent.drop 63 from rfl]; exact g75)
+theorem g67 : go (dr 50) (dr 62) 12 275721236172 = false := by
+  rw [show dr 50 = (37141383841, 557851712722) :: dr 51 from rfl]
+  exact step _ _ _ _ _ (by norm_num) (fun _ => g68) (by rw [show (dr 62).tail = dr 63 from rfl]; exact g75)
 
 set_option maxRecDepth 100000 in
-theorem g76 : go (ent.drop 50) (ent.drop 63) 13 314234906173 = false := by decide +kernel
+theorem g76 : go (dr 50) (dr 63) 13 314234906173 = false := by decide +kernel
 
-theorem g66 : go (ent.drop 49) (ent.drop 62) 13 314234906173 = false := by
-  rw [show ent.drop 49 = (38513670001, 596365382723) :: ent.drop 50 from rfl]
-  exact step _ _ _ _ _ (by norm_num) (fun _ => g67) (by rw [show (ent.drop 62).tail = ent.drop 63 from rfl]; exact g76)
+theorem g66 : go (dr 49) (dr 62) 13 314234906173 = false := by
+  rw [show dr 49 = (38513670001, 596365382723) :: dr 50 from rfl]
+  exact step _ _ _ _ _ (by norm_num) (fun _ => g67) (by rw [show (dr 62).tail = dr 63 from rfl]; exact g76)
 
 set_option maxRecDepth 100000 in
-theorem g77 : go (ent.drop 49) (ent.drop 63) 14 354877869374 = false := by decide +kernel
+theorem g77 : go (dr 49) (dr 63) 14 354877869374 = false := by decide +kernel
 
-theorem g65 : go (ent.drop 48) (ent.drop 62) 14 354877869374 = false := by
-  rw [show ent.drop 48 = (40642963201, 637008345924) :: ent.drop 49 from rfl]
-  exact step _ _ _ _ _ (by norm_num) (fun _ => g66) (by rw [show (ent.drop 62).tail = ent.drop 63 from rfl]; exact g77)
+theorem g65 : go (dr 48) (dr 62) 14 354877869374 = false := by
+  rw [show dr 48 = (40642963201, 637008345924) :: dr 49 from rfl]
+  exact step _ _ _ _ _ (by norm_num) (fun _ => g66) (by rw [show (dr 62).tail = dr 63 from rfl]; exact g77)
 
 set_option maxRecDepth 100000 in
-theorem g78 : go (ent.drop 48) (ent.drop 63) 15 398495774175 = false := by decide +kernel
+theorem g78 : go (dr 48) (dr 63) 15 398495774175 = false := by decide +kernel
 
-theorem g64 : go (ent.drop 47) (ent.drop 62) 15 398495774175 = false := by
-  rw [show ent.drop 47 = (43617904801, 680626250725) :: ent.drop 48 from rfl]
-  exact step _ _ _ _ _ (by norm_num) (fun _ => g65) (by rw [show (ent.drop 62).tail = ent.drop 63 from rfl]; exact g78)
+theorem g64 : go (dr 47) (dr 62) 15 398495774175 = false := by
+  rw [show dr 47 = (43617904801, 680626250725) :: dr 48 from rfl]
+  exact step _ _ _ _ _ (by norm_num) (fun _ => g65) (by rw [show (dr 62).tail = dr 63 from rfl]; exact g78)
 
 set_option maxRecDepth 100000 in
-theorem g79 : go (ent.drop 47) (ent.drop 63) 16 443660949616 = false := by decide +kernel
+theorem g79 : go (dr 47) (dr 63) 16 443660949616 = false := by decide +kernel
 
-theorem g63 : go (ent.drop 46) (ent.drop 62) 16 443660949616 = false := by
-  rw [show ent.drop 46 = (45165175441, 725791426166) :: ent.drop 47 from rfl]
-  exact step _ _ _ _ _ (by norm_num) (fun _ => g64) (by rw [show (ent.drop 62).tail = ent.drop 63 from rfl]; exact g79)
+theorem g63 : go (dr 46) (dr 62) 16 443660949616 = false := by
+  rw [show dr 46 = (45165175441, 725791426166) :: dr 47 from rfl]
+  exact step _ _ _ _ _ (by norm_num) (fun _ => g64) (by rw [show (dr 62).tail = dr 63 from rfl]; exact g79)
 
 set_option maxRecDepth 100000 in
-theorem g80 : go (ent.drop 46) (ent.drop 63) 17 489615017777 = false := by decide +kernel
+theorem g80 : go (dr 46) (dr 63) 17 489615017777 = false := by decide +kernel
 
-theorem g62 : go (ent.drop 45) (ent.drop 62) 17 489615017777 = false := by
-  rw [show ent.drop 45 = (45954068161, 771745494327) :: ent.drop 46 from rfl]
-  exact step _ _ _ _ _ (by norm_num) (fun _ => g63) (by rw [show (ent.drop 62).tail = ent.drop 63 from rfl]; exact g80)
+theorem g62 : go (dr 45) (dr 62) 17 489615017777 = false := by
+  rw [show dr 45 = (45954068161, 771745494327) :: dr 46 from rfl]
+  exact step _ _ _ _ _ (by norm_num) (fun _ => g63) (by rw [show (dr 62).tail = dr 63 from rfl]; exact g80)
 
 set_option maxRecDepth 100000 in
-theorem g81 : go (ent.drop 45) (ent.drop 63) 18 537177829698 = false := by decide +kernel
+theorem g81 : go (dr 45) (dr 63) 18 537177829698 = false := by decide +kernel
 
-theorem g61 : go (ent.drop 44) (ent.drop 62) 18 537177829698 = false := by
-  rw [show ent.drop 44 = (47562811921, 819308306248) :: ent.drop 45 from rfl]
-  exact step _ _ _ _ _ (by norm_num) (fun _ => g62) (by rw [show (ent.drop 62).tail = ent.drop 63 from rfl]; exact g81)
+theorem g61 : go (dr 44) (dr 62) 18 537177829698 = false := by
+  rw [show dr 44 = (47562811921, 819308306248) :: dr 45 from rfl]
+  exact step _ _ _ _ _ (by norm_num) (fun _ => g62) (by rw [show (dr 62).tail = dr 63 from rfl]; exact g81)
 
 set_option maxRecDepth 100000 in
-theorem g82 : go (ent.drop 44) (ent.drop 63) 19 589821002179 = false := by decide +kernel
+theorem g82 : go (dr 44) (dr 63) 19 589821002179 = false := by decide +kernel
 
-theorem g60 : go (ent.drop 43) (ent.drop 62) 19 589821002179 = false := by
-  rw [show ent.drop 43 = (52643172481, 871951478729) :: ent.drop 44 from rfl]
-  exact step _ _ _ _ _ (by norm_num) (fun _ => g61) (by rw [show (ent.drop 62).tail = ent.drop 63 from rfl]; exact g82)
+theorem g60 : go (dr 43) (dr 62) 19 589821002179 = false := by
+  rw [show dr 43 = (52643172481, 871951478729) :: dr 44 from rfl]
+  exact step _ _ _ _ _ (by norm_num) (fun _ => g61) (by rw [show (dr 62).tail = dr 63 from rfl]; exact g82)
 
 set_option maxRecDepth 100000 in
-theorem g83 : go (ent.drop 43) (ent.drop 63) 20 646070136740 = false := by decide +kernel
+theorem g83 : go (dr 43) (dr 63) 20 646070136740 = false := by decide +kernel
 
-theorem g59 : go (ent.drop 42) (ent.drop 62) 20 646070136740 = false := by
-  rw [show ent.drop 42 = (56249134561, 928200613290) :: ent.drop 43 from rfl]
-  exact step _ _ _ _ _ (by norm_num) (fun _ => g60) (by rw [show (ent.drop 62).tail = ent.drop 63 from rfl]; exact g83)
+theorem g59 : go (dr 42) (dr 62) 20 646070136740 = false := by
+  rw [show dr 42 = (56249134561, 928200613290) :: dr 43 from rfl]
+  exact step _ _ _ _ _ (by norm_num) (fun _ => g60) (by rw [show (dr 62).tail = dr 63 from rfl]; exact g83)
 
 set_option maxRecDepth 100000 in
-theorem g95 : go (ent.drop 54) (ent.drop 62) 8 135635292008 = false := by decide +kernel
+theorem g95 : go (dr 54) (dr 62) 8 135635292008 = false := by decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem g96 : go (ent.drop 54) (ent.drop 63) 9 167049664089 = false := by decide +kernel
+theorem g96 : go (dr 54) (dr 63) 9 167049664089 = false := by decide +kernel
 
-theorem g94 : go (ent.drop 53) (ent.drop 62) 9 167049664089 = false := by
-  rw [show ent.drop 53 = (31414372081, 451051054639) :: ent.drop 54 from rfl]
-  exact step _ _ _ _ _ (by norm_num) (fun _ => g95) (by rw [show (ent.drop 62).tail = ent.drop 63 from rfl]; exact g96)
+theorem g94 : go (dr 53) (dr 62) 9 167049664089 = false := by
+  rw [show dr 53 = (31414372081, 451051054639) :: dr 54 from rfl]
+  exact step _ _ _ _ _ (by norm_num) (fun _ => g95) (by rw [show (dr 62).tail = dr 63 from rfl]; exact g96)
 
 set_option maxRecDepth 100000 in
-theorem g97 : go (ent.drop 53) (ent.drop 63) 10 201556813210 = false := by decide +kernel
+theorem g97 : go (dr 53) (dr 63) 10 201556813210 = false := by decide +kernel
 
-theorem g93 : go (ent.drop 52) (ent.drop 62) 10 201556813210 = false := by
-  rw [show ent.drop 52 = (34507149121, 485558203760) :: ent.drop 53 from rfl]
-  exact step _ _ _ _ _ (by norm_num) (fun _ => g94) (by rw [show (ent.drop 62).tail = ent.drop 63 from rfl]; exact g97)
+theorem g93 : go (dr 52) (dr 62) 10 201556813210 = false := by
+  rw [show dr 52 = (34507149121, 485558203760) :: dr 53 from rfl]
+  exact step _ _ _ _ _ (by norm_num) (fun _ => g94) (by rw [show (dr 62).tail = dr 63 from rfl]; exact g97)
 
 set_option maxRecDepth 100000 in
-theorem g98 : go (ent.drop 52) (ent.drop 63) 11 236708938331 = false := by decide +kernel
+theorem g98 : go (dr 52) (dr 63) 11 236708938331 = false := by decide +kernel
 
-theorem g92 : go (ent.drop 51) (ent.drop 62) 11 236708938331 = false := by
-  rw [show ent.drop 51 = (35152125121, 520710328881) :: ent.drop 52 from rfl]
-  exact step _ _ _ _ _ (by norm_num) (fun _ => g93) (by rw [show (ent.drop 62).tail = ent.drop 63 from rfl]; exact g98)
+theorem g92 : go (dr 51) (dr 62) 11 236708938331 = false := by
+  rw [show dr 51 = (35152125121, 520710328881) :: dr 52 from rfl]
+  exact step _ _ _ _ _ (by norm_num) (fun _ => g93) (by rw [show (dr 62).tail = dr 63 from rfl]; exact g98)
 
 set_option maxRecDepth 100000 in
-theorem g99 : go (ent.drop 51) (ent.drop 63) 12 273850322172 = false := by decide +kernel
+theorem g99 : go (dr 51) (dr 63) 12 273850322172 = false := by decide +kernel
 
-theorem g91 : go (ent.drop 50) (ent.drop 62) 12 273850322172 = false := by
-  rw [show ent.drop 50 = (37141383841, 557851712722) :: ent.drop 51 from rfl]
-  exact step _ _ _ _ _ (by norm_num) (fun _ => g92) (by rw [show (ent.drop 62).tail = ent.drop 63 from rfl]; exact g99)
+theorem g91 : go (dr 50) (dr 62) 12 273850322172 = false := by
+  rw [show dr 50 = (37141383841, 557851712722) :: dr 51 from rfl]
+  exact step _ _ _ _ _ (by norm_num) (fun _ => g92) (by rw [show (dr 62).tail = dr 63 from rfl]; exact g99)
 
 set_option maxRecDepth 100000 in
-theorem g100 : go (ent.drop 50) (ent.drop 63) 13 312363992173 = false := by decide +kernel
+theorem g100 : go (dr 50) (dr 63) 13 312363992173 = false := by decide +kernel
 
-theorem g90 : go (ent.drop 49) (ent.drop 62) 13 312363992173 = false := by
-  rw [show ent.drop 49 = (38513670001, 596365382723) :: ent.drop 50 from rfl]
-  exact step _ _ _ _ _ (by norm_num) (fun _ => g91) (by rw [show (ent.drop 62).tail = ent.drop 63 from rfl]; exact g100)
+theorem g90 : go (dr 49) (dr 62) 13 312363992173 = false := by
+  rw [show dr 49 = (38513670001, 596365382723) :: dr 50 from rfl]
+  exact step _ _ _ _ _ (by norm_num) (fun _ => g91) (by rw [show (dr 62).tail = dr 63 from rfl]; exact g100)
 
 set_option maxRecDepth 100000 in
-theorem g101 : go (ent.drop 49) (ent.drop 63) 14 353006955374 = false := by decide +kernel
+theorem g101 : go (dr 49) (dr 63) 14 353006955374 = false := by decide +kernel
 
-theorem g89 : go (ent.drop 48) (ent.drop 62) 14 353006955374 = false := by
-  rw [show ent.drop 48 = (40642963201, 637008345924) :: ent.drop 49 from rfl]
-  exact step _ _ _ _ _ (by norm_num) (fun _ => g90) (by rw [show (ent.drop 62).tail = ent.drop 63 from rfl]; exact g101)
+theorem g89 : go (dr 48) (dr 62) 14 353006955374 = false := by
+  rw [show dr 48 = (40642963201, 637008345924) :: dr 49 from rfl]
+  exact step _ _ _ _ _ (by norm_num) (fun _ => g90) (by rw [show (dr 62).tail = dr 63 from rfl]; exact g101)
 
 set_option maxRecDepth 100000 in
-theorem g102 : go (ent.drop 48) (ent.drop 63) 15 396624860175 = false := by decide +kernel
+theorem g102 : go (dr 48) (dr 63) 15 396624860175 = false := by decide +kernel
 
-theorem g88 : go (ent.drop 47) (ent.drop 62) 15 396624860175 = false := by
-  rw [show ent.drop 47 = (43617904801, 680626250725) :: ent.drop 48 from rfl]
-  exact step _ _ _ _ _ (by norm_num) (fun _ => g89) (by rw [show (ent.drop 62).tail = ent.drop 63 from rfl]; exact g102)
+theorem g88 : go (dr 47) (dr 62) 15 396624860175 = false := by
+  rw [show dr 47 = (43617904801, 680626250725) :: dr 48 from rfl]
+  exact step _ _ _ _ _ (by norm_num) (fun _ => g89) (by rw [show (dr 62).tail = dr 63 from rfl]; exact g102)
 
 set_option maxRecDepth 100000 in
-theorem g103 : go (ent.drop 47) (ent.drop 63) 16 441790035616 = false := by decide +kernel
+theorem g103 : go (dr 47) (dr 63) 16 441790035616 = false := by decide +kernel
 
-theorem g87 : go (ent.drop 46) (ent.drop 62) 16 441790035616 = false := by
-  rw [show ent.drop 46 = (45165175441, 725791426166) :: ent.drop 47 from rfl]
-  exact step _ _ _ _ _ (by norm_num) (fun _ => g88) (by rw [show (ent.drop 62).tail = ent.drop 63 from rfl]; exact g103)
+theorem g87 : go (dr 46) (dr 62) 16 441790035616 = false := by
+  rw [show dr 46 = (45165175441, 725791426166) :: dr 47 from rfl]
+  exact step _ _ _ _ _ (by norm_num) (fun _ => g88) (by rw [show (dr 62).tail = dr 63 from rfl]; exact g103)
 
 set_option maxRecDepth 100000 in
-theorem g104 : go (ent.drop 46) (ent.drop 63) 17 487744103777 = false := by decide +kernel
+theorem g104 : go (dr 46) (dr 63) 17 487744103777 = false := by decide +kernel
 
-theorem g86 : go (ent.drop 45) (ent.drop 62) 17 487744103777 = false := by
-  rw [show ent.drop 45 = (45954068161, 771745494327) :: ent.drop 46 from rfl]
-  exact step _ _ _ _ _ (by norm_num) (fun _ => g87) (by rw [show (ent.drop 62).tail = ent.drop 63 from rfl]; exact g104)
+theorem g86 : go (dr 45) (dr 62) 17 487744103777 = false := by
+  rw [show dr 45 = (45954068161, 771745494327) :: dr 46 from rfl]
+  exact step _ _ _ _ _ (by norm_num) (fun _ => g87) (by rw [show (dr 62).tail = dr 63 from rfl]; exact g104)
 
 set_option maxRecDepth 100000 in
-theorem g105 : go (ent.drop 45) (ent.drop 63) 18 535306915698 = false := by decide +kernel
+theorem g105 : go (dr 45) (dr 63) 18 535306915698 = false := by decide +kernel
 
-theorem g85 : go (ent.drop 44) (ent.drop 62) 18 535306915698 = false := by
-  rw [show ent.drop 44 = (47562811921, 819308306248) :: ent.drop 45 from rfl]
-  exact step _ _ _ _ _ (by norm_num) (fun _ => g86) (by rw [show (ent.drop 62).tail = ent.drop 63 from rfl]; exact g105)
+theorem g85 : go (dr 44) (dr 62) 18 535306915698 = false := by
+  rw [show dr 44 = (47562811921, 819308306248) :: dr 45 from rfl]
+  exact step _ _ _ _ _ (by norm_num) (fun _ => g86) (by rw [show (dr 62).tail = dr 63 from rfl]; exact g105)
 
 set_option maxRecDepth 100000 in
-theorem g106 : go (ent.drop 44) (ent.drop 63) 19 587950088179 = false := by decide +kernel
+theorem g106 : go (dr 44) (dr 63) 19 587950088179 = false := by decide +kernel
 
-theorem g84 : go (ent.drop 43) (ent.drop 62) 19 587950088179 = false := by
-  rw [show ent.drop 43 = (52643172481, 871951478729) :: ent.drop 44 from rfl]
-  exact step _ _ _ _ _ (by norm_num) (fun _ => g85) (by rw [show (ent.drop 62).tail = ent.drop 63 from rfl]; exact g106)
+theorem g84 : go (dr 43) (dr 62) 19 587950088179 = false := by
+  rw [show dr 43 = (52643172481, 871951478729) :: dr 44 from rfl]
+  exact step _ _ _ _ _ (by norm_num) (fun _ => g85) (by rw [show (dr 62).tail = dr 63 from rfl]; exact g106)
 
 set_option maxRecDepth 100000 in
-theorem g118 : go (ent.drop 55) (ent.drop 62) 7 101207665207 = false := by decide +kernel
+theorem g118 : go (dr 55) (dr 62) 7 101207665207 = false := by decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem g119 : go (ent.drop 55) (ent.drop 63) 8 132029329928 = false := by decide +kernel
+theorem g119 : go (dr 55) (dr 63) 8 132029329928 = false := by decide +kernel
 
-theorem g117 : go (ent.drop 54) (ent.drop 62) 8 132029329928 = false := by
-  rw [show ent.drop 54 = (30821664721, 419636682558) :: ent.drop 55 from rfl]
-  exact step _ _ _ _ _ (by norm_num) (fun _ => g118) (by rw [show (ent.drop 62).tail = ent.drop 63 from rfl]; exact g119)
+theorem g117 : go (dr 54) (dr 62) 8 132029329928 = false := by
+  rw [show dr 54 = (30821664721, 419636682558) :: dr 55 from rfl]
+  exact step _ _ _ _ _ (by norm_num) (fun _ => g118) (by rw [show (dr 62).tail = dr 63 from rfl]; exact g119)
 
 set_option maxRecDepth 100000 in
-theorem g120 : go (ent.drop 54) (ent.drop 63) 9 163443702009 = false := by decide +kernel
+theorem g120 : go (dr 54) (dr 63) 9 163443702009 = false := by decide +kernel
 
-theorem g116 : go (ent.drop 53) (ent.drop 62) 9 163443702009 = false := by
-  rw [show ent.drop 53 = (31414372081, 451051054639) :: ent.drop 54 from rfl]
-  exact step _ _ _ _ _ (by norm_num) (fun _ => g117) (by rw [show (ent.drop 62).tail = ent.drop 63 from rfl]; exact g120)
+theorem g116 : go (dr 53) (dr 62) 9 163443702009 = false := by
+  rw [show dr 53 = (31414372081, 451051054639) :: dr 54 from rfl]
+  exact step _ _ _ _ _ (by norm_num) (fun _ => g117) (by rw [show (dr 62).tail = dr 63 from rfl]; exact g120)
 
 set_option maxRecDepth 100000 in
-theorem g121 : go (ent.drop 53) (ent.drop 63) 10 197950851130 = false := by decide +kernel
+theorem g121 : go (dr 53) (dr 63) 10 197950851130 = false := by decide +kernel
 
-theorem g115 : go (ent.drop 52) (ent.drop 62) 10 197950851130 = false := by
-  rw [show ent.drop 52 = (34507149121, 485558203760) :: ent.drop 53 from rfl]
-  exact step _ _ _ _ _ (by norm_num) (fun _ => g116) (by rw [show (ent.drop 62).tail = ent.drop 63 from rfl]; exact g121)
+theorem g115 : go (dr 52) (dr 62) 10 197950851130 = false := by
+  rw [show dr 52 = (34507149121, 485558203760) :: dr 53 from rfl]
+  exact step _ _ _ _ _ (by norm_num) (fun _ => g116) (by rw [show (dr 62).tail = dr 63 from rfl]; exact g121)
 
 set_option maxRecDepth 100000 in
-theorem g122 : go (ent.drop 52) (ent.drop 63) 11 233102976251 = false := by decide +kernel
+theorem g122 : go (dr 52) (dr 63) 11 233102976251 = false := by decide +kernel
 
-theorem g114 : go (ent.drop 51) (ent.drop 62) 11 233102976251 = false := by
-  rw [show ent.drop 51 = (35152125121, 520710328881) :: ent.drop 52 from rfl]
-  exact step _ _ _ _ _ (by norm_num) (fun _ => g115) (by rw [show (ent.drop 62).tail = ent.drop 63 from rfl]; exact g122)
+theorem g114 : go (dr 51) (dr 62) 11 233102976251 = false := by
+  rw [show dr 51 = (35152125121, 520710328881) :: dr 52 from rfl]
+  exact step _ _ _ _ _ (by norm_num) (fun _ => g115) (by rw [show (dr 62).tail = dr 63 from rfl]; exact g122)
 
 set_option maxRecDepth 100000 in
-theorem g123 : go (ent.drop 51) (ent.drop 63) 12 270244360092 = false := by decide +kernel
+theorem g123 : go (dr 51) (dr 63) 12 270244360092 = false := by decide +kernel
 
-theorem g113 : go (ent.drop 50) (ent.drop 62) 12 270244360092 = false := by
-  rw [show ent.drop 50 = (37141383841, 557851712722) :: ent.drop 51 from rfl]
-  exact step _ _ _ _ _ (by norm_num) (fun _ => g114) (by rw [show (ent.drop 62).tail = ent.drop 63 from rfl]; exact g123)
+theorem g113 : go (dr 50) (dr 62) 12 270244360092 = false := by
+  rw [show dr 50 = (37141383841, 557851712722) :: dr 51 from rfl]
+  exact step _ _ _ _ _ (by norm_num) (fun _ => g114) (by rw [show (dr 62).tail = dr 63 from rfl]; exact g123)
 
 set_option maxRecDepth 100000 in
-theorem g124 : go (ent.drop 50) (ent.drop 63) 13 308758030093 = false := by decide +kernel
+theorem g124 : go (dr 50) (dr 63) 13 308758030093 = false := by decide +kernel
 
-theorem g112 : go (ent.drop 49) (ent.drop 62) 13 308758030093 = false := by
-  rw [show ent.drop 49 = (38513670001, 596365382723) :: ent.drop 50 from rfl]
-  exact step _ _ _ _ _ (by norm_num) (fun _ => g113) (by rw [show (ent.drop 62).tail = ent.drop 63 from rfl]; exact g124)
+theorem g112 : go (dr 49) (dr 62) 13 308758030093 = false := by
+  rw [show dr 49 = (38513670001, 596365382723) :: dr 50 from rfl]
+  exact step _ _ _ _ _ (by norm_num) (fun _ => g113) (by rw [show (dr 62).tail = dr 63 from rfl]; exact g124)
 
 set_option maxRecDepth 100000 in
-theorem g125 : go (ent.drop 49) (ent.drop 63) 14 349400993294 = false := by decide +kernel
+theorem g125 : go (dr 49) (dr 63) 14 349400993294 = false := by decide +kernel
 
-theorem g111 : go (ent.drop 48) (ent.drop 62) 14 349400993294 = false := by
-  rw [show ent.drop 48 = (40642963201, 637008345924) :: ent.drop 49 from rfl]
-  exact step _ _ _ _ _ (by norm_num) (fun _ => g112) (by rw [show (ent.drop 62).tail = ent.drop 63 from rfl]; exact g125)
+theorem g111 : go (dr 48) (dr 62) 14 349400993294 = false := by
+  rw [show dr 48 = (40642963201, 637008345924) :: dr 49 from rfl]
+  exact step _ _ _ _ _ (by norm_num) (fun _ => g112) (by rw [show (dr 62).tail = dr 63 from rfl]; exact g125)
 
 set_option maxRecDepth 100000 in
-theorem g126 : go (ent.drop 48) (ent.drop 63) 15 393018898095 = false := by decide +kernel
+theorem g126 : go (dr 48) (dr 63) 15 393018898095 = false := by decide +kernel
 
-theorem g110 : go (ent.drop 47) (ent.drop 62) 15 393018898095 = false := by
-  rw [show ent.drop 47 = (43617904801, 680626250725) :: ent.drop 48 from rfl]
-  exact step _ _ _ _ _ (by norm_num) (fun _ => g111) (by rw [show (ent.drop 62).tail = ent.drop 63 from rfl]; exact g126)
+theorem g110 : go (dr 47) (dr 62) 15 393018898095 = false := by
+  rw [show dr 47 = (43617904801, 680626250725) :: dr 48 from rfl]
+  exact step _ _ _ _ _ (by norm_num) (fun _ => g111) (by rw [show (dr 62).tail = dr 63 from rfl]; exact g126)
 
 set_option maxRecDepth 100000 in
-theorem g127 : go (ent.drop 47) (ent.drop 63) 16 438184073536 = false := by decide +kernel
+theorem g127 : go (dr 47) (dr 63) 16 438184073536 = false := by decide +kernel
 
-theorem g109 : go (ent.drop 46) (ent.drop 62) 16 438184073536 = false := by
-  rw [show ent.drop 46 = (45165175441, 725791426166) :: ent.drop 47 from rfl]
-  exact step _ _ _ _ _ (by norm_num) (fun _ => g110) (by rw [show (ent.drop 62).tail = ent.drop 63 from rfl]; exact g127)
+theorem g109 : go (dr 46) (dr 62) 16 438184073536 = false := by
+  rw [show dr 46 = (45165175441, 725791426166) :: dr 47 from rfl]
+  exact step _ _ _ _ _ (by norm_num) (fun _ => g110) (by rw [show (dr 62).tail = dr 63 from rfl]; exact g127)
 
 set_option maxRecDepth 100000 in
-theorem g128 : go (ent.drop 46) (ent.drop 63) 17 484138141697 = false := by decide +kernel
+theorem g128 : go (dr 46) (dr 63) 17 484138141697 = false := by decide +kernel
 
-theorem g108 : go (ent.drop 45) (ent.drop 62) 17 484138141697 = false := by
-  rw [show ent.drop 45 = (45954068161, 771745494327) :: ent.drop 46 from rfl]
-  exact step _ _ _ _ _ (by norm_num) (fun _ => g109) (by rw [show (ent.drop 62).tail = ent.drop 63 from rfl]; exact g128)
+theorem g108 : go (dr 45) (dr 62) 17 484138141697 = false := by
+  rw [show dr 45 = (45954068161, 771745494327) :: dr 46 from rfl]
+  exact step _ _ _ _ _ (by norm_num) (fun _ => g109) (by rw [show (dr 62).tail = dr 63 from rfl]; exact g128)
 
 set_option maxRecDepth 100000 in
-theorem g129 : go (ent.drop 45) (ent.drop 63) 18 531700953618 = false := by decide +kernel
+theorem g129 : go (dr 45) (dr 63) 18 531700953618 = false := by decide +kernel
 
-theorem g107 : go (ent.drop 44) (ent.drop 62) 18 531700953618 = false := by
-  rw [show ent.drop 44 = (47562811921, 819308306248) :: ent.drop 45 from rfl]
-  exact step _ _ _ _ _ (by norm_num) (fun _ => g108) (by rw [show (ent.drop 62).tail = ent.drop 63 from rfl]; exact g129)
+theorem g107 : go (dr 44) (dr 62) 18 531700953618 = false := by
+  rw [show dr 44 = (47562811921, 819308306248) :: dr 45 from rfl]
+  exact step _ _ _ _ _ (by norm_num) (fun _ => g108) (by rw [show (dr 62).tail = dr 63 from rfl]; exact g129)
 
 set_option maxRecDepth 100000 in
-theorem g141 : go (ent.drop 56) (ent.drop 62) 6 68144371686 = false := by decide +kernel
+theorem g141 : go (dr 56) (dr 62) 6 68144371686 = false := by decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem g142 : go (ent.drop 56) (ent.drop 63) 7 96127304647 = false := by decide +kernel
+theorem g142 : go (dr 56) (dr 63) 7 96127304647 = false := by decide +kernel
 
-theorem g140 : go (ent.drop 55) (ent.drop 62) 7 96127304647 = false := by
-  rw [show ent.drop 55 = (27982932961, 388815017837) :: ent.drop 56 from rfl]
-  exact step _ _ _ _ _ (by norm_num) (fun _ => g141) (by rw [show (ent.drop 62).tail = ent.drop 63 from rfl]; exact g142)
+theorem g140 : go (dr 55) (dr 62) 7 96127304647 = false := by
+  rw [show dr 55 = (27982932961, 388815017837) :: dr 56 from rfl]
+  exact step _ _ _ _ _ (by norm_num) (fun _ => g141) (by rw [show (dr 62).tail = dr 63 from rfl]; exact g142)
 
 set_option maxRecDepth 100000 in
-theorem g143 : go (ent.drop 55) (ent.drop 63) 8 126948969368 = false := by decide +kernel
+theorem g143 : go (dr 55) (dr 63) 8 126948969368 = false := by decide +kernel
 
-theorem g139 : go (ent.drop 54) (ent.drop 62) 8 126948969368 = false := by
-  rw [show ent.drop 54 = (30821664721, 419636682558) :: ent.drop 55 from rfl]
-  exact step _ _ _ _ _ (by norm_num) (fun _ => g140) (by rw [show (ent.drop 62).tail = ent.drop 63 from rfl]; exact g143)
+theorem g139 : go (dr 54) (dr 62) 8 126948969368 = false := by
+  rw [show dr 54 = (30821664721, 419636682558) :: dr 55 from rfl]
+  exact step _ _ _ _ _ (by norm_num) (fun _ => g140) (by rw [show (dr 62).tail = dr 63 from rfl]; exact g143)
 
 set_option maxRecDepth 100000 in
-theorem g145 : go (ent.drop 55) (ent.drop 63) 8 127541676728 = false := by decide +kernel
+theorem g145 : go (dr 55) (dr 63) 8 127541676728 = false := by decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem g146 : go (ent.drop 55) (ent.drop 64) 9 158363341449 = false := by decide +kernel
+theorem g146 : go (dr 55) (dr 64) 9 158363341449 = false := by decide +kernel
 
-theorem g144 : go (ent.drop 54) (ent.drop 63) 9 158363341449 = false := by
-  rw [show ent.drop 54 = (30821664721, 419636682558) :: ent.drop 55 from rfl]
-  exact step _ _ _ _ _ (by norm_num) (fun _ => g145) (by rw [show (ent.drop 63).tail = ent.drop 64 from rfl]; exact g146)
+theorem g144 : go (dr 54) (dr 63) 9 158363341449 = false := by
+  rw [show dr 54 = (30821664721, 419636682558) :: dr 55 from rfl]
+  exact step _ _ _ _ _ (by norm_num) (fun _ => g145) (by rw [show (dr 63).tail = dr 64 from rfl]; exact g146)
 
-theorem g138 : go (ent.drop 53) (ent.drop 62) 9 158363341449 = false := by
-  rw [show ent.drop 53 = (31414372081, 451051054639) :: ent.drop 54 from rfl]
-  exact step _ _ _ _ _ (by norm_num) (fun _ => g139) (by rw [show (ent.drop 62).tail = ent.drop 63 from rfl]; exact g144)
+theorem g138 : go (dr 53) (dr 62) 9 158363341449 = false := by
+  rw [show dr 53 = (31414372081, 451051054639) :: dr 54 from rfl]
+  exact step _ _ _ _ _ (by norm_num) (fun _ => g139) (by rw [show (dr 62).tail = dr 63 from rfl]; exact g144)
 
 set_option maxRecDepth 100000 in
-theorem g147 : go (ent.drop 53) (ent.drop 63) 10 192870490570 = false := by decide +kernel
+theorem g147 : go (dr 53) (dr 63) 10 192870490570 = false := by decide +kernel
 
-theorem g137 : go (ent.drop 52) (ent.drop 62) 10 192870490570 = false := by
-  rw [show ent.drop 52 = (34507149121, 485558203760) :: ent.drop 53 from rfl]
-  exact step _ _ _ _ _ (by norm_num) (fun _ => g138) (by rw [show (ent.drop 62).tail = ent.drop 63 from rfl]; exact g147)
+theorem g137 : go (dr 52) (dr 62) 10 192870490570 = false := by
+  rw [show dr 52 = (34507149121, 485558203760) :: dr 53 from rfl]
+  exact step _ _ _ _ _ (by norm_num) (fun _ => g138) (by rw [show (dr 62).tail = dr 63 from rfl]; exact g147)
 
 set_option maxRecDepth 100000 in
-theorem g148 : go (ent.drop 52) (ent.drop 63) 11 228022615691 = false := by decide +kernel
+theorem g148 : go (dr 52) (dr 63) 11 228022615691 = false := by decide +kernel
 
-theorem g136 : go (ent.drop 51) (ent.drop 62) 11 228022615691 = false := by
-  rw [show ent.drop 51 = (35152125121, 520710328881) :: ent.drop 52 from rfl]
-  exact step _ _ _ _ _ (by norm_num) (fun _ => g137) (by rw [show (ent.drop 62).tail = ent.drop 63 from rfl]; exact g148)
+theorem g136 : go (dr 51) (dr 62) 11 228022615691 = false := by
+  rw [show dr 51 = (35152125121, 520710328881) :: dr 52 from rfl]
+  exact step _ _ _ _ _ (by norm_num) (fun _ => g137) (by rw [show (dr 62).tail = dr 63 from rfl]; exact g148)
 
 set_option maxRecDepth 100000 in
-theorem g149 : go (ent.drop 51) (ent.drop 63) 12 265163999532 = false := by decide +kernel
+theorem g149 : go (dr 51) (dr 63) 12 265163999532 = false := by decide +kernel
 
-theorem g135 : go (ent.drop 50) (ent.drop 62) 12 265163999532 = false := by
-  rw [show ent.drop 50 = (37141383841, 557851712722) :: ent.drop 51 from rfl]
-  exact step _ _ _ _ _ (by norm_num) (fun _ => g136) (by rw [show (ent.drop 62).tail = ent.drop 63 from rfl]; exact g149)
+theorem g135 : go (dr 50) (dr 62) 12 265163999532 = false := by
+  rw [show dr 50 = (37141383841, 557851712722) :: dr 51 from rfl]
+  exact step _ _ _ _ _ (by norm_num) (fun _ => g136) (by rw [show (dr 62).tail = dr 63 from rfl]; exact g149)
 
 set_option maxRecDepth 100000 in
-theorem g150 : go (ent.drop 50) (ent.drop 63) 13 303677669533 = false := by decide +kernel
+theorem g150 : go (dr 50) (dr 63) 13 303677669533 = false := by decide +kernel
 
-theorem g134 : go (ent.drop 49) (ent.drop 62) 13 303677669533 = false := by
-  rw [show ent.drop 49 = (38513670001, 596365382723) :: ent.drop 50 from rfl]
-  exact step _ _ _ _ _ (by norm_num) (fun _ => g135) (by rw [show (ent.drop 62).tail = ent.drop 63 from rfl]; exact g150)
+theorem g134 : go (dr 49) (dr 62) 13 303677669533 = false := by
+  rw [show dr 49 = (38513670001, 596365382723) :: dr 50 from rfl]
+  exact step _ _ _ _ _ (by norm_num) (fun _ => g135) (by rw [show (dr 62).tail = dr 63 from rfl]; exact g150)
 
 set_option maxRecDepth 100000 in
-theorem g151 : go (ent.drop 49) (ent.drop 63) 14 344320632734 = false := by decide +kernel
+theorem g151 : go (dr 49) (dr 63) 14 344320632734 = false := by decide +kernel
 
-theorem g133 : go (ent.drop 48) (ent.drop 62) 14 344320632734 = false := by
-  rw [show ent.drop 48 = (40642963201, 637008345924) :: ent.drop 49 from rfl]
-  exact step _ _ _ _ _ (by norm_num) (fun _ => g134) (by rw [show (ent.drop 62).tail = ent.drop 63 from rfl]; exact g151)
+theorem g133 : go (dr 48) (dr 62) 14 344320632734 = false := by
+  rw [show dr 48 = (40642963201, 637008345924) :: dr 49 from rfl]
+  exact step _ _ _ _ _ (by norm_num) (fun _ => g134) (by rw [show (dr 62).tail = dr 63 from rfl]; exact g151)
 
 set_option maxRecDepth 100000 in
-theorem g152 : go (ent.drop 48) (ent.drop 63) 15 387938537535 = false := by decide +kernel
+theorem g152 : go (dr 48) (dr 63) 15 387938537535 = false := by decide +kernel
 
-theorem g132 : go (ent.drop 47) (ent.drop 62) 15 387938537535 = false := by
-  rw [show ent.drop 47 = (43617904801, 680626250725) :: ent.drop 48 from rfl]
-  exact step _ _ _ _ _ (by norm_num) (fun _ => g133) (by rw [show (ent.drop 62).tail = ent.drop 63 from rfl]; exact g152)
+theorem g132 : go (dr 47) (dr 62) 15 387938537535 = false := by
+  rw [show dr 47 = (43617904801, 680626250725) :: dr 48 from rfl]
+  exact step _ _ _ _ _ (by norm_num) (fun _ => g133) (by rw [show (dr 62).tail = dr 63 from rfl]; exact g152)
 
 set_option maxRecDepth 100000 in
-theorem g153 : go (ent.drop 47) (ent.drop 63) 16 433103712976 = false := by decide +kernel
+theorem g153 : go (dr 47) (dr 63) 16 433103712976 = false := by decide +kernel
 
-theorem g131 : go (ent.drop 46) (ent.drop 62) 16 433103712976 = false := by
-  rw [show ent.drop 46 = (45165175441, 725791426166) :: ent.drop 47 from rfl]
-  exact step _ _ _ _ _ (by norm_num) (fun _ => g132) (by rw [show (ent.drop 62).tail = ent.drop 63 from rfl]; exact g153)
+theorem g131 : go (dr 46) (dr 62) 16 433103712976 = false := by
+  rw [show dr 46 = (45165175441, 725791426166) :: dr 47 from rfl]
+  exact step _ _ _ _ _ (by norm_num) (fun _ => g132) (by rw [show (dr 62).tail = dr 63 from rfl]; exact g153)
 
 set_option maxRecDepth 100000 in
-theorem g154 : go (ent.drop 46) (ent.drop 63) 17 479057781137 = false := by decide +kernel
+theorem g154 : go (dr 46) (dr 63) 17 479057781137 = false := by decide +kernel
 
-theorem g130 : go (ent.drop 45) (ent.drop 62) 17 479057781137 = false := by
-  rw [show ent.drop 45 = (45954068161, 771745494327) :: ent.drop 46 from rfl]
-  exact step _ _ _ _ _ (by norm_num) (fun _ => g131) (by rw [show (ent.drop 62).tail = ent.drop 63 from rfl]; exact g154)
+theorem g130 : go (dr 45) (dr 62) 17 479057781137 = false := by
+  rw [show dr 45 = (45954068161, 771745494327) :: dr 46 from rfl]
+  exact step _ _ _ _ _ (by norm_num) (fun _ => g131) (by rw [show (dr 62).tail = dr 63 from rfl]; exact g154)
 
 set_option maxRecDepth 100000 in
-theorem g165 : go (ent.drop 56) (ent.drop 62) 6 66535627926 = false := by decide +kernel
+theorem g165 : go (dr 56) (dr 62) 6 66535627926 = false := by decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem g166 : go (ent.drop 56) (ent.drop 63) 7 94518560887 = false := by decide +kernel
+theorem g166 : go (dr 56) (dr 63) 7 94518560887 = false := by decide +kernel
 
-theorem g164 : go (ent.drop 55) (ent.drop 62) 7 94518560887 = false := by
-  rw [show ent.drop 55 = (27982932961, 388815017837) :: ent.drop 56 from rfl]
-  exact step _ _ _ _ _ (by norm_num) (fun _ => g165) (by rw [show (ent.drop 62).tail = ent.drop 63 from rfl]; exact g166)
+theorem g164 : go (dr 55) (dr 62) 7 94518560887 = false := by
+  rw [show dr 55 = (27982932961, 388815017837) :: dr 56 from rfl]
+  exact step _ _ _ _ _ (by norm_num) (fun _ => g165) (by rw [show (dr 62).tail = dr 63 from rfl]; exact g166)
 
 set_option maxRecDepth 100000 in
-theorem g168 : go (ent.drop 56) (ent.drop 63) 7 97357292647 = false := by decide +kernel
+theorem g168 : go (dr 56) (dr 63) 7 97357292647 = false := by decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem g169 : go (ent.drop 56) (ent.drop 64) 8 125340225608 = false := by decide +kernel
+theorem g169 : go (dr 56) (dr 64) 8 125340225608 = false := by decide +kernel
 
-theorem g167 : go (ent.drop 55) (ent.drop 63) 8 125340225608 = false := by
-  rw [show ent.drop 55 = (27982932961, 388815017837) :: ent.drop 56 from rfl]
-  exact step _ _ _ _ _ (by norm_num) (fun _ => g168) (by rw [show (ent.drop 63).tail = ent.drop 64 from rfl]; exact g169)
+theorem g167 : go (dr 55) (dr 63) 8 125340225608 = false := by
+  rw [show dr 55 = (27982932961, 388815017837) :: dr 56 from rfl]
+  exact step _ _ _ _ _ (by norm_num) (fun _ => g168) (by rw [show (dr 63).tail = dr 64 from rfl]; exact g169)
 
-theorem g163 : go (ent.drop 54) (ent.drop 62) 8 125340225608 = false := by
-  rw [show ent.drop 54 = (30821664721, 419636682558) :: ent.drop 55 from rfl]
-  exact step _ _ _ _ _ (by norm_num) (fun _ => g164) (by rw [show (ent.drop 62).tail = ent.drop 63 from rfl]; exact g167)
+theorem g163 : go (dr 54) (dr 62) 8 125340225608 = false := by
+  rw [show dr 54 = (30821664721, 419636682558) :: dr 55 from rfl]
+  exact step _ _ _ _ _ (by norm_num) (fun _ => g164) (by rw [show (dr 62).tail = dr 63 from rfl]; exact g167)
 
 set_option maxRecDepth 100000 in
-theorem g171 : go (ent.drop 55) (ent.drop 63) 8 125932932968 = false := by decide +kernel
+theorem g171 : go (dr 55) (dr 63) 8 125932932968 = false := by decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem g172 : go (ent.drop 55) (ent.drop 64) 9 156754597689 = false := by decide +kernel
+theorem g172 : go (dr 55) (dr 64) 9 156754597689 = false := by decide +kernel
 
-theorem g170 : go (ent.drop 54) (ent.drop 63) 9 156754597689 = false := by
-  rw [show ent.drop 54 = (30821664721, 419636682558) :: ent.drop 55 from rfl]
-  exact step _ _ _ _ _ (by norm_num) (fun _ => g171) (by rw [show (ent.drop 63).tail = ent.drop 64 from rfl]; exact g172)
+theorem g170 : go (dr 54) (dr 63) 9 156754597689 = false := by
+  rw [show dr 54 = (30821664721, 419636682558) :: dr 55 from rfl]
+  exact step _ _ _ _ _ (by norm_num) (fun _ => g171) (by rw [show (dr 63).tail = dr 64 from rfl]; exact g172)
 
-theorem g162 : go (ent.drop 53) (ent.drop 62) 9 156754597689 = false := by
-  rw [show ent.drop 53 = (31414372081, 451051054639) :: ent.drop 54 from rfl]
-  exact step _ _ _ _ _ (by norm_num) (fun _ => g163) (by rw [show (ent.drop 62).tail = ent.drop 63 from rfl]; exact g170)
+theorem g162 : go (dr 53) (dr 62) 9 156754597689 = false := by
+  rw [show dr 53 = (31414372081, 451051054639) :: dr 54 from rfl]
+  exact step _ _ _ _ _ (by norm_num) (fun _ => g163) (by rw [show (dr 62).tail = dr 63 from rfl]; exact g170)
 
 set_option maxRecDepth 100000 in
-theorem g174 : go (ent.drop 54) (ent.drop 63) 9 159847374729 = false := by decide +kernel
+theorem g174 : go (dr 54) (dr 63) 9 159847374729 = false := by decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem g175 : go (ent.drop 54) (ent.drop 64) 10 191261746810 = false := by decide +kernel
+theorem g175 : go (dr 54) (dr 64) 10 191261746810 = false := by decide +kernel
 
-theorem g173 : go (ent.drop 53) (ent.drop 63) 10 191261746810 = false := by
-  rw [show ent.drop 53 = (31414372081, 451051054639) :: ent.drop 54 from rfl]
-  exact step _ _ _ _ _ (by norm_num) (fun _ => g174) (by rw [show (ent.drop 63).tail = ent.drop 64 from rfl]; exact g175)
+theorem g173 : go (dr 53) (dr 63) 10 191261746810 = false := by
+  rw [show dr 53 = (31414372081, 451051054639) :: dr 54 from rfl]
+  exact step _ _ _ _ _ (by norm_num) (fun _ => g174) (by rw [show (dr 63).tail = dr 64 from rfl]; exact g175)
 
-theorem g161 : go (ent.drop 52) (ent.drop 62) 10 191261746810 = false := by
-  rw [show ent.drop 52 = (34507149121, 485558203760) :: ent.drop 53 from rfl]
-  exact step _ _ _ _ _ (by norm_num) (fun _ => g162) (by rw [show (ent.drop 62).tail = ent.drop 63 from rfl]; exact g173)
+theorem g161 : go (dr 52) (dr 62) 10 191261746810 = false := by
+  rw [show dr 52 = (34507149121, 485558203760) :: dr 53 from rfl]
+  exact step _ _ _ _ _ (by norm_num) (fun _ => g162) (by rw [show (dr 62).tail = dr 63 from rfl]; exact g173)
 
 set_option maxRecDepth 100000 in
-theorem g177 : go (ent.drop 53) (ent.drop 63) 10 191906722810 = false := by decide +kernel
+theorem g177 : go (dr 53) (dr 63) 10 191906722810 = false := by decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem g178 : go (ent.drop 53) (ent.drop 64) 11 226413871931 = false := by decide +kernel
+theorem g178 : go (dr 53) (dr 64) 11 226413871931 = false := by decide +kernel
 
-theorem g176 : go (ent.drop 52) (ent.drop 63) 11 226413871931 = false := by
-  rw [show ent.drop 52 = (34507149121, 485558203760) :: ent.drop 53 from rfl]
-  exact step _ _ _ _ _ (by norm_num) (fun _ => g177) (by rw [show (ent.drop 63).tail = ent.drop 64 from rfl]; exact g178)
+theorem g176 : go (dr 52) (dr 63) 11 226413871931 = false := by
+  rw [show dr 52 = (34507149121, 485558203760) :: dr 53 from rfl]
+  exact step _ _ _ _ _ (by norm_num) (fun _ => g177) (by rw [show (dr 63).tail = dr 64 from rfl]; exact g178)
 
-theorem g160 : go (ent.drop 51) (ent.drop 62) 11 226413871931 = false := by
-  rw [show ent.drop 51 = (35152125121, 520710328881) :: ent.drop 52 from rfl]
-  exact step _ _ _ _ _ (by norm_num) (fun _ => g161) (by rw [show (ent.drop 62).tail = ent.drop 63 from rfl]; exact g176)
+theorem g160 : go (dr 51) (dr 62) 11 226413871931 = false := by
+  rw [show dr 51 = (35152125121, 520710328881) :: dr 52 from rfl]
+  exact step _ _ _ _ _ (by norm_num) (fun _ => g161) (by rw [show (dr 62).tail = dr 63 from rfl]; exact g176)
 
 set_option maxRecDepth 100000 in
-theorem g179 : go (ent.drop 51) (ent.drop 63) 12 263555255772 = false := by decide +kernel
+theorem g179 : go (dr 51) (dr 63) 12 263555255772 = false := by decide +kernel
 
-theorem g159 : go (ent.drop 50) (ent.drop 62) 12 263555255772 = false := by
-  rw [show ent.drop 50 = (37141383841, 557851712722) :: ent.drop 51 from rfl]
-  exact step _ _ _ _ _ (by norm_num) (fun _ => g160) (by rw [show (ent.drop 62).tail = ent.drop 63 from rfl]; exact g179)
+theorem g159 : go (dr 50) (dr 62) 12 263555255772 = false := by
+  rw [show dr 50 = (37141383841, 557851712722) :: dr 51 from rfl]
+  exact step _ _ _ _ _ (by norm_num) (fun _ => g160) (by rw [show (dr 62).tail = dr 63 from rfl]; exact g179)
 
 set_option maxRecDepth 100000 in
-theorem g180 : go (ent.drop 50) (ent.drop 63) 13 302068925773 = false := by decide +kernel
+theorem g180 : go (dr 50) (dr 63) 13 302068925773 = false := by decide +kernel
 
-theorem g158 : go (ent.drop 49) (ent.drop 62) 13 302068925773 = false := by
-  rw [show ent.drop 49 = (38513670001, 596365382723) :: ent.drop 50 from rfl]
-  exact step _ _ _ _ _ (by norm_num) (fun _ => g159) (by rw [show (ent.drop 62).tail = ent.drop 63 from rfl]; exact g180)
+theorem g158 : go (dr 49) (dr 62) 13 302068925773 = false := by
+  rw [show dr 49 = (38513670001, 596365382723) :: dr 50 from rfl]
+  exact step _ _ _ _ _ (by norm_num) (fun _ => g159) (by rw [show (dr 62).tail = dr 63 from rfl]; exact g180)
 
 set_option maxRecDepth 100000 in
-theorem g181 : go (ent.drop 49) (ent.drop 63) 14 342711888974 = false := by decide +kernel
+theorem g181 : go (dr 49) (dr 63) 14 342711888974 = false := by decide +kernel
 
-theorem g157 : go (ent.drop 48) (ent.drop 62) 14 342711888974 = false := by
-  rw [show ent.drop 48 = (40642963201, 637008345924) :: ent.drop 49 from rfl]
-  exact step _ _ _ _ _ (by norm_num) (fun _ => g158) (by rw [show (ent.drop 62).tail = ent.drop 63 from rfl]; exact g181)
+theorem g157 : go (dr 48) (dr 62) 14 342711888974 = false := by
+  rw [show dr 48 = (40642963201, 637008345924) :: dr 49 from rfl]
+  exact step _ _ _ _ _ (by norm_num) (fun _ => g158) (by rw [show (dr 62).tail = dr 63 from rfl]; exact g181)
 
 set_option maxRecDepth 100000 in
-theorem g182 : go (ent.drop 48) (ent.drop 63) 15 386329793775 = false := by decide +kernel
+theorem g182 : go (dr 48) (dr 63) 15 386329793775 = false := by decide +kernel
 
-theorem g156 : go (ent.drop 47) (ent.drop 62) 15 386329793775 = false := by
-  rw [show ent.drop 47 = (43617904801, 680626250725) :: ent.drop 48 from rfl]
-  exact step _ _ _ _ _ (by norm_num) (fun _ => g157) (by rw [show (ent.drop 62).tail = ent.drop 63 from rfl]; exact g182)
+theorem g156 : go (dr 47) (dr 62) 15 386329793775 = false := by
+  rw [show dr 47 = (43617904801, 680626250725) :: dr 48 from rfl]
+  exact step _ _ _ _ _ (by norm_num) (fun _ => g157) (by rw [show (dr 62).tail = dr 63 from rfl]; exact g182)
 
 set_option maxRecDepth 100000 in
-theorem g183 : go (ent.drop 47) (ent.drop 63) 16 431494969216 = false := by decide +kernel
+theorem g183 : go (dr 47) (dr 63) 16 431494969216 = false := by decide +kernel
 
-theorem g155 : go (ent.drop 46) (ent.drop 62) 16 431494969216 = false := by
-  rw [show ent.drop 46 = (45165175441, 725791426166) :: ent.drop 47 from rfl]
-  exact step _ _ _ _ _ (by norm_num) (fun _ => g156) (by rw [show (ent.drop 62).tail = ent.drop 63 from rfl]; exact g183)
+theorem g155 : go (dr 46) (dr 62) 16 431494969216 = false := by
+  rw [show dr 46 = (45165175441, 725791426166) :: dr 47 from rfl]
+  exact step _ _ _ _ _ (by norm_num) (fun _ => g156) (by rw [show (dr 62).tail = dr 63 from rfl]; exact g183)
 
 set_option maxRecDepth 100000 in
-theorem g193 : go (ent.drop 56) (ent.drop 62) 6 65746735206 = false := by decide +kernel
+theorem g193 : go (dr 56) (dr 62) 6 65746735206 = false := by decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem g194 : go (ent.drop 56) (ent.drop 63) 7 93729668167 = false := by decide +kernel
+theorem g194 : go (dr 56) (dr 63) 7 93729668167 = false := by decide +kernel
 
-theorem g192 : go (ent.drop 55) (ent.drop 62) 7 93729668167 = false := by
-  rw [show ent.drop 55 = (27982932961, 388815017837) :: ent.drop 56 from rfl]
-  exact step _ _ _ _ _ (by norm_num) (fun _ => g193) (by rw [show (ent.drop 62).tail = ent.drop 63 from rfl]; exact g194)
+theorem g192 : go (dr 55) (dr 62) 7 93729668167 = false := by
+  rw [show dr 55 = (27982932961, 388815017837) :: dr 56 from rfl]
+  exact step _ _ _ _ _ (by norm_num) (fun _ => g193) (by rw [show (dr 62).tail = dr 63 from rfl]; exact g194)
 
 set_option maxRecDepth 100000 in
-theorem g196 : go (ent.drop 56) (ent.drop 63) 7 96568399927 = false := by decide +kernel
+theorem g196 : go (dr 56) (dr 63) 7 96568399927 = false := by decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem g197 : go (ent.drop 56) (ent.drop 64) 8 124551332888 = false := by decide +kernel
+theorem g197 : go (dr 56) (dr 64) 8 124551332888 = false := by decide +kernel
 
-theorem g195 : go (ent.drop 55) (ent.drop 63) 8 124551332888 = false := by
-  rw [show ent.drop 55 = (27982932961, 388815017837) :: ent.drop 56 from rfl]
-  exact step _ _ _ _ _ (by norm_num) (fun _ => g196) (by rw [show (ent.drop 63).tail = ent.drop 64 from rfl]; exact g197)
+theorem g195 : go (dr 55) (dr 63) 8 124551332888 = false := by
+  rw [show dr 55 = (27982932961, 388815017837) :: dr 56 from rfl]
+  exact step _ _ _ _ _ (by norm_num) (fun _ => g196) (by rw [show (dr 63).tail = dr 64 from rfl]; exact g197)
 
-theorem g191 : go (ent.drop 54) (ent.drop 62) 8 124551332888 = false := by
-  rw [show ent.drop 54 = (30821664721, 419636682558) :: ent.drop 55 from rfl]
-  exact step _ _ _ _ _ (by norm_num) (fun _ => g192) (by rw [show (ent.drop 62).tail = ent.drop 63 from rfl]; exact g195)
+theorem g191 : go (dr 54) (dr 62) 8 124551332888 = false := by
+  rw [show dr 54 = (30821664721, 419636682558) :: dr 55 from rfl]
+  exact step _ _ _ _ _ (by norm_num) (fun _ => g192) (by rw [show (dr 62).tail = dr 63 from rfl]; exact g195)
 
 set_option maxRecDepth 100000 in
-theorem g200 : go (ent.drop 56) (ent.drop 63) 7 97161107287 = false := by decide +kernel
+theorem g200 : go (dr 56) (dr 63) 7 97161107287 = false := by decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem g201 : go (ent.drop 56) (ent.drop 64) 8 125144040248 = false := by decide +kernel
+theorem g201 : go (dr 56) (dr 64) 8 125144040248 = false := by decide +kernel
 
-theorem g199 : go (ent.drop 55) (ent.drop 63) 8 125144040248 = false := by
-  rw [show ent.drop 55 = (27982932961, 388815017837) :: ent.drop 56 from rfl]
-  exact step _ _ _ _ _ (by norm_num) (fun _ => g200) (by rw [show (ent.drop 63).tail = ent.drop 64 from rfl]; exact g201)
+theorem g199 : go (dr 55) (dr 63) 8 125144040248 = false := by
+  rw [show dr 55 = (27982932961, 388815017837) :: dr 56 from rfl]
+  exact step _ _ _ _ _ (by norm_num) (fun _ => g200) (by rw [show (dr 63).tail = dr 64 from rfl]; exact g201)
 
 set_option maxRecDepth 100000 in
-theorem g202 : go (ent.drop 55) (ent.drop 64) 9 155965704969 = false := by decide +kernel
+theorem g202 : go (dr 55) (dr 64) 9 155965704969 = false := by decide +kernel
 
-theorem g198 : go (ent.drop 54) (ent.drop 63) 9 155965704969 = false := by
-  rw [show ent.drop 54 = (30821664721, 419636682558) :: ent.drop 55 from rfl]
-  exact step _ _ _ _ _ (by norm_num) (fun _ => g199) (by rw [show (ent.drop 63).tail = ent.drop 64 from rfl]; exact g202)
+theorem g198 : go (dr 54) (dr 63) 9 155965704969 = false := by
+  rw [show dr 54 = (30821664721, 419636682558) :: dr 55 from rfl]
+  exact step _ _ _ _ _ (by norm_num) (fun _ => g199) (by rw [show (dr 63).tail = dr 64 from rfl]; exact g202)
 
-theorem g190 : go (ent.drop 53) (ent.drop 62) 9 155965704969 = false := by
-  rw [show ent.drop 53 = (31414372081, 451051054639) :: ent.drop 54 from rfl]
-  exact step _ _ _ _ _ (by norm_num) (fun _ => g191) (by rw [show (ent.drop 62).tail = ent.drop 63 from rfl]; exact g198)
+theorem g190 : go (dr 53) (dr 62) 9 155965704969 = false := by
+  rw [show dr 53 = (31414372081, 451051054639) :: dr 54 from rfl]
+  exact step _ _ _ _ _ (by norm_num) (fun _ => g191) (by rw [show (dr 62).tail = dr 63 from rfl]; exact g198)
 
 set_option maxRecDepth 100000 in
-theorem g204 : go (ent.drop 54) (ent.drop 63) 9 159058482009 = false := by decide +kernel
+theorem g204 : go (dr 54) (dr 63) 9 159058482009 = false := by decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem g205 : go (ent.drop 54) (ent.drop 64) 10 190472854090 = false := by decide +kernel
+theorem g205 : go (dr 54) (dr 64) 10 190472854090 = false := by decide +kernel
 
-theorem g203 : go (ent.drop 53) (ent.drop 63) 10 190472854090 = false := by
-  rw [show ent.drop 53 = (31414372081, 451051054639) :: ent.drop 54 from rfl]
-  exact step _ _ _ _ _ (by norm_num) (fun _ => g204) (by rw [show (ent.drop 63).tail = ent.drop 64 from rfl]; exact g205)
+theorem g203 : go (dr 53) (dr 63) 10 190472854090 = false := by
+  rw [show dr 53 = (31414372081, 451051054639) :: dr 54 from rfl]
+  exact step _ _ _ _ _ (by norm_num) (fun _ => g204) (by rw [show (dr 63).tail = dr 64 from rfl]; exact g205)
 
-theorem g189 : go (ent.drop 52) (ent.drop 62) 10 190472854090 = false := by
-  rw [show ent.drop 52 = (34507149121, 485558203760) :: ent.drop 53 from rfl]
-  exact step _ _ _ _ _ (by norm_num) (fun _ => g190) (by rw [show (ent.drop 62).tail = ent.drop 63 from rfl]; exact g203)
+theorem g189 : go (dr 52) (dr 62) 10 190472854090 = false := by
+  rw [show dr 52 = (34507149121, 485558203760) :: dr 53 from rfl]
+  exact step _ _ _ _ _ (by norm_num) (fun _ => g190) (by rw [show (dr 62).tail = dr 63 from rfl]; exact g203)
 
 set_option maxRecDepth 100000 in
-theorem g208 : go (ent.drop 54) (ent.drop 63) 9 159703458009 = false := by decide +kernel
+theorem g208 : go (dr 54) (dr 63) 9 159703458009 = false := by decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem g209 : go (ent.drop 54) (ent.drop 64) 10 191117830090 = false := by decide +kernel
+theorem g209 : go (dr 54) (dr 64) 10 191117830090 = false := by decide +kernel
 
-theorem g207 : go (ent.drop 53) (ent.drop 63) 10 191117830090 = false := by
-  rw [show ent.drop 53 = (31414372081, 451051054639) :: ent.drop 54 from rfl]
-  exact step _ _ _ _ _ (by norm_num) (fun _ => g208) (by rw [show (ent.drop 63).tail = ent.drop 64 from rfl]; exact g209)
+theorem g207 : go (dr 53) (dr 63) 10 191117830090 = false := by
+  rw [show dr 53 = (31414372081, 451051054639) :: dr 54 from rfl]
+  exact step _ _ _ _ _ (by norm_num) (fun _ => g208) (by rw [show (dr 63).tail = dr 64 from rfl]; exact g209)
 
 set_option maxRecDepth 100000 in
-theorem g210 : go (ent.drop 53) (ent.drop 64) 11 225624979211 = false := by decide +kernel
+theorem g210 : go (dr 53) (dr 64) 11 225624979211 = false := by decide +kernel
 
-theorem g206 : go (ent.drop 52) (ent.drop 63) 11 225624979211 = false := by
-  rw [show ent.drop 52 = (34507149121, 485558203760) :: ent.drop 53 from rfl]
-  exact step _ _ _ _ _ (by norm_num) (fun _ => g207) (by rw [show (ent.drop 63).tail = ent.drop 64 from rfl]; exact g210)
+theorem g206 : go (dr 52) (dr 63) 11 225624979211 = false := by
+  rw [show dr 52 = (34507149121, 485558203760) :: dr 53 from rfl]
+  exact step _ _ _ _ _ (by norm_num) (fun _ => g207) (by rw [show (dr 63).tail = dr 64 from rfl]; exact g210)
 
-theorem g188 : go (ent.drop 51) (ent.drop 62) 11 225624979211 = false := by
-  rw [show ent.drop 51 = (35152125121, 520710328881) :: ent.drop 52 from rfl]
-  exact step _ _ _ _ _ (by norm_num) (fun _ => g189) (by rw [show (ent.drop 62).tail = ent.drop 63 from rfl]; exact g206)
+theorem g188 : go (dr 51) (dr 62) 11 225624979211 = false := by
+  rw [show dr 51 = (35152125121, 520710328881) :: dr 52 from rfl]
+  exact step _ _ _ _ _ (by norm_num) (fun _ => g189) (by rw [show (dr 62).tail = dr 63 from rfl]; exact g206)
 
 set_option maxRecDepth 100000 in
-theorem g212 : go (ent.drop 52) (ent.drop 63) 11 227614237931 = false := by decide +kernel
+theorem g212 : go (dr 52) (dr 63) 11 227614237931 = false := by decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem g213 : go (ent.drop 52) (ent.drop 64) 12 262766363052 = false := by decide +kernel
+theorem g213 : go (dr 52) (dr 64) 12 262766363052 = false := by decide +kernel
 
-theorem g211 : go (ent.drop 51) (ent.drop 63) 12 262766363052 = false := by
-  rw [show ent.drop 51 = (35152125121, 520710328881) :: ent.drop 52 from rfl]
-  exact step _ _ _ _ _ (by norm_num) (fun _ => g212) (by rw [show (ent.drop 63).tail = ent.drop 64 from rfl]; exact g213)
+theorem g211 : go (dr 51) (dr 63) 12 262766363052 = false := by
+  rw [show dr 51 = (35152125121, 520710328881) :: dr 52 from rfl]
+  exact step _ _ _ _ _ (by norm_num) (fun _ => g212) (by rw [show (dr 63).tail = dr 64 from rfl]; exact g213)
 
-theorem g187 : go (ent.drop 50) (ent.drop 62) 12 262766363052 = false := by
-  rw [show ent.drop 50 = (37141383841, 557851712722) :: ent.drop 51 from rfl]
-  exact step _ _ _ _ _ (by norm_num) (fun _ => g188) (by rw [show (ent.drop 62).tail = ent.drop 63 from rfl]; exact g211)
+theorem g187 : go (dr 50) (dr 62) 12 262766363052 = false := by
+  rw [show dr 50 = (37141383841, 557851712722) :: dr 51 from rfl]
+  exact step _ _ _ _ _ (by norm_num) (fun _ => g188) (by rw [show (dr 62).tail = dr 63 from rfl]; exact g211)
 
 set_option maxRecDepth 100000 in
-theorem g214 : go (ent.drop 50) (ent.drop 63) 13 301280033053 = false := by decide +kernel
+theorem g214 : go (dr 50) (dr 63) 13 301280033053 = false := by decide +kernel
 
-theorem g186 : go (ent.drop 49) (ent.drop 62) 13 301280033053 = false := by
-  rw [show ent.drop 49 = (38513670001, 596365382723) :: ent.drop 50 from rfl]
-  exact step _ _ _ _ _ (by norm_num) (fun _ => g187) (by rw [show (ent.drop 62).tail = ent.drop 63 from rfl]; exact g214)
+theorem g186 : go (dr 49) (dr 62) 13 301280033053 = false := by
+  rw [show dr 49 = (38513670001, 596365382723) :: dr 50 from rfl]
+  exact step _ _ _ _ _ (by norm_num) (fun _ => g187) (by rw [show (dr 62).tail = dr 63 from rfl]; exact g214)
 
 set_option maxRecDepth 100000 in
-theorem g215 : go (ent.drop 49) (ent.drop 63) 14 341922996254 = false := by decide +kernel
+theorem g215 : go (dr 49) (dr 63) 14 341922996254 = false := by decide +kernel
 
-theorem g185 : go (ent.drop 48) (ent.drop 62) 14 341922996254 = false := by
-  rw [show ent.drop 48 = (40642963201, 637008345924) :: ent.drop 49 from rfl]
-  exact step _ _ _ _ _ (by norm_num) (fun _ => g186) (by rw [show (ent.drop 62).tail = ent.drop 63 from rfl]; exact g215)
+theorem g185 : go (dr 48) (dr 62) 14 341922996254 = false := by
+  rw [show dr 48 = (40642963201, 637008345924) :: dr 49 from rfl]
+  exact step _ _ _ _ _ (by norm_num) (fun _ => g186) (by rw [show (dr 62).tail = dr 63 from rfl]; exact g215)
 
 set_option maxRecDepth 100000 in
-theorem g216 : go (ent.drop 48) (ent.drop 63) 15 385540901055 = false := by decide +kernel
+theorem g216 : go (dr 48) (dr 63) 15 385540901055 = false := by decide +kernel
 
-theorem g184 : go (ent.drop 47) (ent.drop 62) 15 385540901055 = false := by
-  rw [show ent.drop 47 = (43617904801, 680626250725) :: ent.drop 48 from rfl]
-  exact step _ _ _ _ _ (by norm_num) (fun _ => g185) (by rw [show (ent.drop 62).tail = ent.drop 63 from rfl]; exact g216)
+theorem g184 : go (dr 47) (dr 62) 15 385540901055 = false := by
+  rw [show dr 47 = (43617904801, 680626250725) :: dr 48 from rfl]
+  exact step _ _ _ _ _ (by norm_num) (fun _ => g185) (by rw [show (dr 62).tail = dr 63 from rfl]; exact g216)
 
 theorem pw : vals.Pairwise (· > ·) := by decide +kernel
 
-theorem hcs : ∀ j, csum (ent.drop j) = ((ent.drop j).map Prod.fst).sum := by
-  have h : ∀ j < 133, csum (ent.drop j) = ((ent.drop j).map Prod.fst).sum := by decide +kernel
+theorem hcs : ∀ j, csum (dr j) = ((dr j).map Prod.fst).sum := by
+  have h : ∀ j < 133, csum (dr j) = ((dr j).map Prod.fst).sum := by decide +kernel
   intro j
   rcases Nat.lt_or_ge j 133 with hj | hj
   · exact h j hj
-  · rw [List.drop_eq_nil_of_le (by rw [show ent.length = 132 from rfl]; omega)]; rfl
+  · rw [show dr j = [] from List.drop_eq_nil_of_le (by rw [show ent.length = 132 from rfl]; omega)]; rfl
 
 theorem hfil : ∀ v ∈ vals, filt v = true := by decide +kernel
 
@@ -1022,7 +1024,7 @@ theorem sum_F : vals.toFinset.sum id = 8102084853972 := by
 
 theorem branch (j : ℕ) (hj : j < 132) (W : Finset ℕ) (hWF : W ⊆ vals.toFinset) (hc : W.card = 61)
     (hpre : ∀ i < j, vals.getD i 0 ∈ W) (hnot : vals.getD j 0 ∉ W) :
-    go (ent.drop (j + 1)) (ent.drop 62) (61 - j) (W.sum id - (vals.take j).sum) = true := by
+    go (dr (j + 1)) (dr 62) (61 - j) (W.sum id - (vals.take j).sum) = true := by
   have hnd : vals.Nodup := List.Pairwise.nodup (r := (· > ·)) pw
   have hP : (vals.take j).toFinset ⊆ W := by
     intro x hx
@@ -1037,7 +1039,7 @@ theorem branch (j : ℕ) (hj : j < 132) (W : Finset ℕ) (hWF : W ⊆ vals.toFin
   have hj61 : j ≤ 61 := by have := Finset.card_le_card hP; omega
   have hPs : (vals.take j).toFinset.sum id = (vals.take j).sum := by
     rw [List.sum_toFinset _ ((List.take_sublist _ _).nodup hnd)]; simp
-  have hsub : W \ (vals.take j).toFinset ⊆ ((ent.drop (j + 1)).map Prod.fst).toFinset := by
+  have hsub : W \ (vals.take j).toFinset ⊆ ((dr (j + 1)).map Prod.fst).toFinset := by
     intro x hx
     obtain ⟨hxW, hxP⟩ := Finset.mem_sdiff.mp hx
     have hxv := List.mem_toFinset.mp (hWF hxW)
@@ -1049,13 +1051,13 @@ theorem branch (j : ℕ) (hj : j < 132) (W : Finset ℕ) (hWF : W ⊆ vals.toFin
       rcases h with h | h
       · exfalso; apply hnot; rw [List.getD_eq_getElem (hn := by rw [len_vals]; omega)]; rwa [← h]
       · exact h
-  have hpw' : ((ent.drop (j + 1)).map Prod.fst).Pairwise (· > ·) := by
+  have hpw' : ((dr (j + 1)).map Prod.fst).Pairwise (· > ·) := by
     rw [List.map_drop]; exact pw.sublist (List.drop_sublist _ _)
-  have hcs' : ∀ i, csum ((ent.drop (j + 1)).drop i) = (((ent.drop (j + 1)).drop i).map Prod.fst).sum := by
+  have hcs' : ∀ i, csum ((dr (j + 1)).drop i) = (((dr (j + 1)).drop i).map Prod.fst).sum := by
     intro i; rw [List.drop_drop]; exact hcs _
-  have hf' : ∀ v ∈ (ent.drop (j + 1)).map Prod.fst, filt v = true := by
+  have hf' : ∀ v ∈ (dr (j + 1)).map Prod.fst, filt v = true := by
     intro v hv; rw [List.map_drop] at hv; exact hfil v (List.mem_of_mem_drop hv)
-  have h := sound (ent.drop (j + 1)) hpw' hcs' hf' _ hsub
+  have h := sound (dr (j + 1)) hpw' hcs' hf' _ hsub
   have hc' : (W \ (vals.take j).toFinset).card = 61 - j := by
     rw [Finset.card_sdiff_of_subset hP, hc, hPc]
   have hs' : (W \ (vals.take j).toFinset).sum id = W.sum id - (vals.take j).sum := by
@@ -1068,7 +1070,7 @@ theorem branch (j : ℕ) (hj : j < 132) (W : Finset ℕ) (hWF : W ⊆ vals.toFin
 theorem group (W : Finset ℕ) (hWF : W ⊆ vals.toFinset) (hc : W.card = 61) (hs : W.sum id = 7761834328861)
     (a b : ℕ) (hb : b ≤ 132) (hpre : ∀ i < a, vals.getD i 0 ∈ W)
     (hex : ∃ i, a ≤ i ∧ i < b ∧ vals.getD i 0 ∉ W)
-    (hfalse : ∀ j, a ≤ j → j < b → go (ent.drop (j + 1)) (ent.drop 62) (61 - j)
+    (hfalse : ∀ j, a ≤ j → j < b → go (dr (j + 1)) (dr 62) (61 - j)
       (7761834328861 - (vals.take j).sum) = false) : False := by
   classical
   have hex' : ∃ i, vals.getD i 0 ∉ W := by obtain ⟨i, -, -, h⟩ := hex; exact ⟨i, h⟩

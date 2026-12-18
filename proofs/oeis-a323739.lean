@@ -83,23 +83,11 @@ lemma two_mul_card_sqs_odd (p : ℕ) [hp : Fact p.Prime] (hp2 : p ≠ 2) :
   rw [hsum, show image (fun g : (ZMod p)ˣ => g ^ 2) univ = sqs (ZMod p)ˣ from rfl,
     Finset.sum_congr rfl hfib, sum_const, smul_eq_mul, mul_comm]
 
-lemma card_sqs_two : (sqs (ZMod 2)ˣ).card = 1 :=
-  card_sqs_of_card_one _ (by rw [ZMod.card_units 2])
-
-lemma coprime_firstPrimesProd (k : ℕ) : Nat.Coprime (firstPrimesProd k) (Nat.nth Nat.Prime k) := by
-  unfold firstPrimesProd
-  apply Nat.Coprime.prod_left
-  intro i hi
-  have hik : i < k := mem_range.1 hi
-  exact (Nat.coprime_primes (Nat.prime_nth_prime i) (Nat.prime_nth_prime k)).2
-    (Nat.nth_strictMono Nat.infinite_setOfPred_prime hik).ne
-
 lemma Q_pos (k : ℕ) : 0 < firstPrimesProd k := by
   unfold firstPrimesProd
   exact prod_pos fun i _ => (Nat.prime_nth_prime i).pos
 
 instance (k : ℕ) : NeZero (firstPrimesProd k) := ⟨(Q_pos k).ne'⟩
-
 
 lemma card_sqs_eight : (sqs (ZMod 8)ˣ).card = 1 := by
   have h : sqs (ZMod 8)ˣ = {1} := by

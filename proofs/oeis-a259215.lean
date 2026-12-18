@@ -144,43 +144,28 @@ private theorem T_eq (n : ℕ) :
   rw [T, zpow_neg, zpow_natCast, div_pow, div_pow]
   ring
 
-private theorem root_step (x : ℝ) (h : x ^ 2 = x + 1) (j : ℕ) :
-    x ^ (j + 3) = 3 * x ^ (j + 2) - x ^ (j + 1) - 2 * x ^ j := by
-  linear_combination (x ^ j * (x - 2)) * h
+private theorem cnt_fib (n : ℕ) : cnt n = ((n + 2).fib, (n + 1).fib, 2 ^ n) := by
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+    change cnt (n + 1) = ((n + 1 + 2).fib, (n + 2).fib, 2 ^ (n + 1))
+    simp only [cnt, ih, Nat.fib_add_two (n := n + 1), pow_succ]
+    rw [Nat.add_comm ((n + 2).fib) ((n + 1).fib), Nat.mul_comm 2]
 
-private theorem T_rec (j : ℕ) : T (j + 3) = 3 * T (j + 2) - T (j + 1) - 2 * T j := by
-  have hs : Real.sqrt 5 ^ 2 = 5 := Real.sq_sqrt (by norm_num)
-  have h1 := root_step ((1 - Real.sqrt 5) / 2) (by linear_combination hs / 4) j
-  have h2 := root_step ((1 + Real.sqrt 5) / 2) (by linear_combination hs / 4) j
-  unfold T
-  rw [h1, h2]
-  ring
-
-private theorem T_base (k : ℕ) (c : ℝ) (hc : ((1 - Real.sqrt 5) / 2) ^ k * (-2 + Real.sqrt 5) +
-    ((1 + Real.sqrt 5) / 2) ^ k * (2 + Real.sqrt 5) = c * Real.sqrt 5) :
-    T k = 2 ^ (1 + k) + c := by
-  have h5 : Real.sqrt 5 ≠ 0 := by positivity
-  rw [T, hc, mul_div_assoc, div_self h5, mul_one]
-
-private theorem closed (m : ℕ) :
-    (a (m + 1) : ℝ) = T (m + 1) ∧ (a (m + 2) : ℝ) = T (m + 2) ∧ (a (m + 3) : ℝ) = T (m + 3) := by
-  have hs : Real.sqrt 5 ^ 2 = 5 := Real.sq_sqrt (by norm_num)
-  induction m with
-  | zero =>
-    refine ⟨?_, ?_, ?_⟩
-    · rw [a1, T_base 1 3 (by linear_combination 0 * hs)]; norm_num
-    · rw [a2, T_base 2 5 (by linear_combination (Real.sqrt 5 / 2) * hs)]; norm_num
-    · rw [a3, T_base 3 8 (by linear_combination (5 * Real.sqrt 5 / 4) * hs)]; norm_num
-  | succ m ih =>
-    obtain ⟨h1, h2, h3⟩ := ih
-    refine ⟨h2, h3, ?_⟩
-    have hr : (a (m + 4) : ℝ) + (a (m + 2) : ℝ) + 2 * (a (m + 1) : ℝ) = 3 * (a (m + 3) : ℝ) := by
-      exact_mod_cast a_rec m
-    have ht := T_rec (m + 1)
-    norm_num only [Nat.add_assoc, Nat.reduceAdd] at ht
-    linarith
+private theorem A'_fib (n : ℕ) : A' n = (n + 3).fib + 2 ^ (n + 1) := by
+  change A' n = (n + 1 + 2).fib + 2 ^ (n + 1)
+  simp only [A', cnt_fib, Nat.fib_add_two (n := n + 1), pow_succ]
+  rw [Nat.add_comm ((n + 2).fib) ((n + 1).fib), Nat.mul_comm 2]
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a259215.main := by
   refine ⟨gf, fun n hn => ?_⟩
-  obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
-  rw [T_eq, (closed m).1]
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' hn
+  rw [T_eq, a_succ, A'_fib]
+  push_cast
+  have hs : Real.sqrt 5 ^ 2 = 5 := Real.sq_sqrt (by norm_num)
+  have hp : ((1 + Real.sqrt 5) / 2) ^ 3 = 2 + Real.sqrt 5 := by
+    linear_combination ((3 + Real.sqrt 5) / 8) * hs
+  have hm : ((1 - Real.sqrt 5) / 2) ^ 3 = 2 - Real.sqrt 5 := by
+    linear_combination ((3 - Real.sqrt 5) / 8) * hs
+  simp only [T, Real.coe_fib_eq, Real.goldenRatio, Real.goldenConj, pow_add, hp, hm]
+  ring

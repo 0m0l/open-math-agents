@@ -28,37 +28,27 @@ theorem T_zero_iter (k : ℕ) : T^[k] 0 = 0 :=
 
 theorem not_pure_3 (t : ℕ) : ¬ isPure (3 * t + 2) := by
   intro h
-  unfold isPure at h
-  have hc : T^[2] (2 * t + 1) = 3 * t + 2 := by
+  exact h (2 * t + 1) (by omega) 2 (by
     show T (T (2 * t + 1)) = 3 * t + 2
-    rw [T_odd, show 6 * t + 4 = 2 * (3 * t + 2) by ring, T_even]
-  exact h (2 * t + 1) (by omega) 2 hc
+    rw [T_odd, show 6 * t + 4 = 2 * (3 * t + 2) by ring, T_even])
 
 theorem not_pure_6 (s : ℕ) : ¬ isPure (6 * s + 4) := by
   intro h
-  unfold isPure at h
-  have hc : T^[1] (2 * s + 1) = 6 * s + 4 := by
-    show T (2 * s + 1) = 6 * s + 4
-    exact T_odd s
-  exact h (2 * s + 1) (by omega) 1 hc
+  exact h (2 * s + 1) (by omega) 1 (T_odd s)
 
 theorem not_pure_13 (q : ℕ) : ¬ isPure (18 * q + 13) := by
   intro h
-  unfold isPure at h
-  have hc : T^[5] (16 * q + 11) = 18 * q + 13 := by
+  exact h (16 * q + 11) (by omega) 5 (by
     show T (T (T (T (T (16 * q + 11))))) = 18 * q + 13
     rw [show 16 * q + 11 = 2 * (8 * q + 5) + 1 by ring, T_odd,
       show 6 * (8 * q + 5) + 4 = 2 * (24 * q + 17) by ring, T_even,
       show 24 * q + 17 = 2 * (12 * q + 8) + 1 by ring, T_odd,
       show 6 * (12 * q + 8) + 4 = 2 * (36 * q + 26) by ring, T_even,
-      show 36 * q + 26 = 2 * (18 * q + 13) by ring, T_even]
-  exact h (16 * q + 11) (by omega) 5 hc
+      show 36 * q + 26 = 2 * (18 * q + 13) by ring, T_even])
 
 theorem pure_zero (n : ℕ) (h : n = 0) : isPure n := by
   subst h
-  unfold isPure
-  intro N hN
-  exact absurd hN (Nat.not_lt_zero N)
+  exact fun N hN => absurd hN (Nat.not_lt_zero N)
 
 theorem pure_mem (n : ℕ) (h : isPure n) : n % 18 ∈ S := by
   obtain ⟨q, r, hr, rfl⟩ : ∃ q r, r < 18 ∧ n = 18 * q + r :=
@@ -67,38 +57,31 @@ theorem pure_mem (n : ℕ) (h : isPure n) : n % 18 ∈ S := by
   interval_cases r
   · simp [S]
   · simp [S]
-  · have h' : isPure (3 * (6 * q) + 2) := by rwa [show 3 * (6 * q) + 2 = 18 * q + 2 by ring]
-    exact (not_pure_3 _ h').elim
+  · rw [show 18 * q + 2 = 3 * (6 * q) + 2 by ring] at h
+    exact (not_pure_3 _ h).elim
   · simp [S]
-  · have h' : isPure (6 * (3 * q) + 4) := by rwa [show 6 * (3 * q) + 4 = 18 * q + 4 by ring]
-    exact (not_pure_6 _ h').elim
-  · have h' : isPure (3 * (6 * q + 1) + 2) := by
-      rwa [show 3 * (6 * q + 1) + 2 = 18 * q + 5 by ring]
-    exact (not_pure_3 _ h').elim
+  · rw [show 18 * q + 4 = 6 * (3 * q) + 4 by ring] at h
+    exact (not_pure_6 _ h).elim
+  · rw [show 18 * q + 5 = 3 * (6 * q + 1) + 2 by ring] at h
+    exact (not_pure_3 _ h).elim
   · simp [S]
   · simp [S]
-  · have h' : isPure (3 * (6 * q + 2) + 2) := by
-      rwa [show 3 * (6 * q + 2) + 2 = 18 * q + 8 by ring]
-    exact (not_pure_3 _ h').elim
+  · rw [show 18 * q + 8 = 3 * (6 * q + 2) + 2 by ring] at h
+    exact (not_pure_3 _ h).elim
   · simp [S]
-  · have h' : isPure (6 * (3 * q + 1) + 4) := by
-      rwa [show 6 * (3 * q + 1) + 4 = 18 * q + 10 by ring]
-    exact (not_pure_6 _ h').elim
-  · have h' : isPure (3 * (6 * q + 3) + 2) := by
-      rwa [show 3 * (6 * q + 3) + 2 = 18 * q + 11 by ring]
-    exact (not_pure_3 _ h').elim
+  · rw [show 18 * q + 10 = 6 * (3 * q + 1) + 4 by ring] at h
+    exact (not_pure_6 _ h).elim
+  · rw [show 18 * q + 11 = 3 * (6 * q + 3) + 2 by ring] at h
+    exact (not_pure_3 _ h).elim
   · simp [S]
   · exact (not_pure_13 q h).elim
-  · have h' : isPure (3 * (6 * q + 4) + 2) := by
-      rwa [show 3 * (6 * q + 4) + 2 = 18 * q + 14 by ring]
-    exact (not_pure_3 _ h').elim
+  · rw [show 18 * q + 14 = 3 * (6 * q + 4) + 2 by ring] at h
+    exact (not_pure_3 _ h).elim
   · simp [S]
-  · have h' : isPure (6 * (3 * q + 2) + 4) := by
-      rwa [show 6 * (3 * q + 2) + 4 = 18 * q + 16 by ring]
-    exact (not_pure_6 _ h').elim
-  · have h' : isPure (3 * (6 * q + 5) + 2) := by
-      rwa [show 3 * (6 * q + 5) + 2 = 18 * q + 17 by ring]
-    exact (not_pure_3 _ h').elim
+  · rw [show 18 * q + 16 = 6 * (3 * q + 2) + 4 by ring] at h
+    exact (not_pure_6 _ h).elim
+  · rw [show 18 * q + 17 = 3 * (6 * q + 5) + 2 by ring] at h
+    exact (not_pure_3 _ h).elim
 
 theorem exists_min (P : ℕ → Prop) (h : ∃ M, P M) : ∃ M, P M ∧ ∀ M', P M' → M ≤ M' := by
   classical
@@ -175,23 +158,23 @@ theorem col_iff (blue : ℕ → Prop) (hb : IsColoring blue) (n : ℕ) :
 
 end H15A375852
 
-open OMA.S_oeis_a375852 in
+open OMA.S_oeis_a375852 H15A375852 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a375852.main := by
   refine ⟨⟨fun n => 1 ≤ n ∧ isPure n, ?_⟩, ?_⟩
   · unfold IsColoring
     intro n
     constructor
     · rintro ⟨h1, hp⟩
-      exact ⟨h1, (H15A375852.core n h1).1 hp⟩
+      exact ⟨h1, (core n h1).1 hp⟩
     · rintro ⟨h1, hn⟩
-      exact ⟨h1, (H15A375852.core n h1).2 hn⟩
+      exact ⟨h1, (core n h1).2 hn⟩
   · intro blue hb
-    have hc := H15A375852.col_iff blue hb
+    have hc := col_iff blue hb
     ext n
     show n % 18 ∈ S ↔ isPure n ∨ A309180 blue n
     unfold A309180
     rw [hc n]
-    have hmem := H15A375852.pure_mem n
+    have hmem := pure_mem n
     constructor
     · intro hS
       by_cases hp : isPure n
@@ -199,7 +182,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a375852.main := by
       · right
         have h1 : 1 ≤ n := by
           rcases Nat.eq_zero_or_pos n with h | h
-          · exact absurd (H15A375852.pure_zero n h) hp
+          · exact absurd (pure_zero n h) hp
           · omega
         exact ⟨h1, Or.inl ⟨hS, fun h' => hp h'.2⟩⟩
     · rintro (hp | ⟨_, ⟨hS, _⟩ | ⟨hS, _, hp⟩⟩)

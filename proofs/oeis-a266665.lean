@@ -28,21 +28,13 @@ lemma B (t : ℕ) (h : 1 < t) : (white t : ℤ) = if t % 2 = 0 then 2 * (t : ℤ
 lemma K (n : ℕ) (hn : 0 < n) :
     2 * (a n : ℤ) = n ^ 2 + 2 * n + (-1) ^ n * (n - 1) - 1 := by
   induction n, hn using Nat.le_induction with
-  | base => simp [a, sum_range_succ, show white 0 = 0 by decide, show white 1 = 1 by decide] <;> norm_num
+  | base => decide
   | succ n hn ih =>
-    have e : a (n + 1) = a n + white (n + 1) := sum_range_succ _ _
-    rw [e]
+    rw [a, sum_range_succ, ← a]
     push_cast
-    rw [B _ (by omega), pow_succ (-1 : ℤ)]
-    rcases Nat.even_or_odd n with h | h
-    · rw [if_neg (by rw [Nat.even_iff] at h; omega), h.neg_one_pow]
-      rw [h.neg_one_pow] at ih
-      push_cast [Nat.succ_eq_add_one]
-      linear_combination ih
-    · rw [if_pos (by rw [Nat.odd_iff] at h; omega), h.neg_one_pow]
-      rw [h.neg_one_pow] at ih
-      push_cast [Nat.succ_eq_add_one]
-      linear_combination ih
+    rw [B _ (by omega), pow_succ]
+    rcases Nat.even_or_odd n with h | h <;>
+      simp_all [h.neg_one_pow, Nat.even_iff, Nat.odd_iff, Nat.add_mod] <;> linear_combination ih
 
 lemma R (n : ℕ) (hn : 5 < n) :
     (a n : ℤ) = a (n - 1) + 2 * a (n - 2) - 2 * a (n - 3) - a (n - 4) + a (n - 5) := by
@@ -66,6 +58,6 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a266665.main := by
   ext n
   simp only [map_add, map_sub, map_zsmul, coeff_mul_X_pow', F, coeff_mk, coeff_X_pow, smul_eq_mul]
   rcases Nat.lt_or_ge n 6 with h | h
-  · interval_cases n <;> simp [v.1, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2.1, v.2.2.2.2.2]
+  · interval_cases n <;> simp [v]
   · have := R n (by omega)
-    split_ifs <;> first | omega | linarith
+    split_ifs <;> omega

@@ -8,7 +8,7 @@ import Mathlib
 If `n ‖n α‖` is frequently below every `ε > 0`, then so is `n |n|_p ‖n α‖` (as `|n|_p ≤ 1`),
 and all terms are nonnegative, so the liminf is zero.
 -/
-namespace F2PLW
+
 open Filter
 
 theorem liminf_zero (u : ℕ → ℝ) (h0 : ∀ n, 0 ≤ u n)
@@ -23,9 +23,7 @@ theorem liminf_zero (u : ℕ → ℝ) (h0 : ∀ n, 0 ≤ u n)
     exact liminf_le_of_frequently_le ((hf ε hε).mono fun n h => h.le) hb
   · exact le_liminf_of_le hc (Eventually.of_forall h0)
 
-theorem notBad : ∀ (α : ℝ) (p : ℕ), p.Prime →
-    (∀ ε : ℝ, 0 < ε → ∃ᶠ n : ℕ in atTop, n * distToNearestInt (n * α) < ε) →
-    atTop.liminf (fun (n : ℕ) ↦ n * padicNorm p n * distToNearestInt (n * α)) = 0 := by
+theorem OMA.solution : OMA.R_LittlewoodConjecture_padic_littlewood_conjecture_R1.H1 := by
   intro α p hp h
   have : Fact p.Prime := ⟨hp⟩
   have hle : ∀ n : ℕ, ((padicNorm p n : ℚ) : ℝ) ≤ 1 := by
@@ -45,8 +43,3 @@ theorem notBad : ∀ (α : ℝ) (p : ℕ), p.Prime →
         ≤ (n : ℝ) * 1 * distToNearestInt (n * α) :=
           mul_le_mul_of_nonneg_right h1 (distToNearestInt_nonneg _)
       _ = n * distToNearestInt (n * α) := by ring
-
-end F2PLW
-
-theorem OMA.solution : OMA.R_LittlewoodConjecture_padic_littlewood_conjecture_R1.H1 :=
-  F2PLW.notBad

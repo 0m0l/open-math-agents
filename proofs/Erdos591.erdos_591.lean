@@ -559,34 +559,6 @@ open Ordinal
 
 -- A common proper bound on all the neighborhoods gives an independent
 -- copy of the whole ordinal, even without the triangle-free assumption.
-theorem boundedNeighborhoods (G : SimpleGraph (Word (Word ℕ))) {b : Ordinal.{0}}
-    (hb : b < typeLT (Word (Word ℕ))) (bound : ∀ x, typeLT (G.neighborSet x) ≤ b) :
-    ∃ f : Word (Word ℕ) → Word (Word ℕ), StrictMono f ∧ ∀ i j, ¬ G.Adj (f i) (f j) := by
-  rw [heightTwoOrderType, sq, opow_mul] at hb
-  have hg : 1 < (ω : Ordinal.{0}) ^ (ω : Ordinal) :=
-    one_lt_opow.mpr ⟨one_lt_omega0, omega0_ne_zero⟩
-  have ex : ∃ d < (ω : Ordinal.{0}), b < (ω ^ (ω : Ordinal)) ^ d := by
-    by_contra! all
-    exact hb.not_ge (((isNormal_opow hg).le_iff_forall_le isSuccLimit_omega0).mpr all)
-  obtain ⟨d, hd, hb'⟩ := ex
-  let a : Ordinal.{0} := ω * d
-  have ha : a < (ω : Ordinal.{0}) ^ (2 : ℕ) := by
-    rw [sq]
-    exact mul_lt_mul_of_pos_left hd omega0_pos
-  have hadd : a + (ω : Ordinal.{0}) ^ (2 : ℕ) = ω ^ (2 : ℕ) := by
-    rw [← opow_natCast] at ha ⊢
-    exact add_omega0_opow ha
-  let B := ((ω : Ordinal.{0}) ^ a).ToType
-  have hB : typeLT B = ω ^ a := type_toType _
-  have room : typeLT (Word (Word ℕ) ×ₗ B) = typeLT (Word (Word ℕ)) := by
-    rw [lexProductType, hB, heightTwoOrderType, ← opow_add, hadd]
-  obtain ⟨e,he⟩ := fit room.le
-  apply independentRows e he hB G
-  intro x
-  change typeLT (G.neighborSet x) < ω ^ (ω * d)
-  rw [opow_mul]
-  exact (bound x).trans_lt hb'
-
 end Erdos591Proof
 
 namespace Erdos591Proof
@@ -638,34 +610,7 @@ end Erdos591Proof
 namespace Erdos591Proof
 open Ordinal
 
-theorem unionLarge {X : Type} [LinearOrder X] [WellFoundedLT X]
-    (a : Ordinal.{0}) (A B : Set X) (h : ω ^ a ≤ typeLT (A ∪ B : Set X)) :
-    ω ^ a ≤ typeLT A ∨ ω ^ a ≤ typeLT B := by
-  classical
-  let U := A ∪ B
-  let color (x : U) : Bool := decide (x.val ∈ A)
-  obtain ⟨b,hb⟩ := vertexPartition a color h
-  cases b with
-  | true =>
-    let f (x : {x : U // color x = true}) : A := ⟨x.val.val, by simpa [color] using x.property⟩
-    exact Or.inl (hb.trans (monoBound (f := f) (fun _ _ hx => hx)))
-  | false =>
-    let f (x : {x : U // color x = false}) : B := ⟨x.val.val, by
-      have hn : x.val.val ∉ A := by simpa [color] using x.property
-      exact x.val.property.resolve_left hn⟩
-    exact Or.inr (hb.trans (monoBound (f := f) (fun _ _ hx => hx)))
-
--- Vertices whose neighborhoods belong to the same ultrafilter are independent:
--- any two of their neighborhoods intersect, and an edge would close a triangle.
 open Filter
-theorem commonFilterIndependent {X : Type*} (G : SimpleGraph X) (hG : G.CliqueFree 3)
-    (U : Ultrafilter X) : G.IsIndepSet {x | G.neighborSet x ∈ U} := by
-  intro x hx y hy hne hxy
-  have hx' : ∀ᶠ z in U, G.Adj x z := hx
-  have hy' : ∀ᶠ z in U, G.Adj y z := hy
-  obtain ⟨z,hxz,hyz⟩ := (hx'.and hy').exists
-  exact G.isIndepSet_neighborSet_of_triangleFree hG z hxz.symm hyz.symm hne hxy
-
 end Erdos591Proof
 
 namespace Erdos591Proof
@@ -709,7 +654,6 @@ namespace Erdos591Proof.ThinFamilies
 open Cardinal Ordinal Filter Set
 open scoped Classical
 
-def StrictSorted (l : List ℕ) : Prop := l.Pairwise (· < ·)
 
 def ListAllIn (s : List ℕ) (B : Set ℕ) : Prop := ∀ x ∈ s, x ∈ B
 
@@ -720,14 +664,7 @@ private lemma mem_le_list_sum : ∀ {s : List ℕ} {a : ℕ}, a ∈ s → a ≤ 
     · simp
     · have := mem_le_list_sum h'; simp; omega
 
-private lemma infinite_gt_nat {B : Set ℕ} (hB : B.Infinite) (x : ℕ) :
-    { b ∈ B | x < b }.Infinite :=
-  (hB.sdiff (Set.finite_le_nat x)).mono (fun _ h => ⟨h.1, not_le.mp h.2⟩)
 
-private lemma infinite_gt_list {B : Set ℕ} (hB : B.Infinite) (s : List ℕ) :
-    { b ∈ B | ∀ a ∈ s, a < b }.Infinite :=
-  (infinite_gt_nat hB s.sum).mono fun _ h =>
-    ⟨h.1, fun _ ha => lt_of_le_of_lt (mem_le_list_sum ha) h.2⟩
 
 private def Accepts (F : Set (List ℕ)) (B : Set ℕ) (s : List ℕ) : Prop :=
   ∃ t ∈ F, t <+: s ∨ ∃ u, t = s ++ u ∧ ListAllIn u B
@@ -774,446 +711,11 @@ private lemma exists_decides_list {F : Set (List ℕ)} :
     · exact decides_mono hC₂C₁ hdec
     · exact hL t htL
 
-private lemma accepts_iff_tail {F : Set (List ℕ)} (hF : ∀ t ∈ F, StrictSorted t)
-    {B : Set ℕ} {s : List ℕ} :
-    Accepts F B s ↔ Accepts F { b ∈ B | ∀ a ∈ s, a < b } s := by
-  constructor
-  · rintro ⟨t, htF, hpre | ⟨u, rfl, hu⟩⟩
-    · exact ⟨t, htF, Or.inl hpre⟩
-    · refine ⟨s ++ u, htF, Or.inr ⟨u, rfl, fun x hx => ⟨hu x hx, fun a ha => ?_⟩⟩⟩
-      exact (List.pairwise_append.mp (hF (s ++ u) htF)).2.2 a ha x hx
-  · exact accepts_mono (fun _ h => h.1)
 
-private lemma decides_of_tail {F : Set (List ℕ)} (hF : ∀ t ∈ F, StrictSorted t)
-    {B C : Set ℕ} {s : List ℕ}
-    (hsub : { b ∈ B | ∀ a ∈ s, a < b } ⊆ C) (hdec : Decides F C s) :
-    Decides F B s := by
-  rcases hdec with hsa | hrej
-  · left
-    intro D hDB hDinf
-    have hDtail : { b ∈ D | ∀ a ∈ s, a < b }.Infinite := infinite_gt_list hDinf s
-    have hacc := hsa { b ∈ D | ∀ a ∈ s, a < b }
-      (fun x hx => hsub ⟨hDB hx.1, hx.2⟩) hDtail
-    exact (accepts_iff_tail hF).mpr hacc
-  · right
-    intro hacc
-    exact hrej (accepts_mono hsub ((accepts_iff_tail hF).mp hacc))
 
-private lemma sublist_of_strictSorted_mem {s t : List ℕ}
-    (hs : StrictSorted s) (ht : StrictSorted t) (hsub : ∀ x ∈ s, x ∈ t) :
-    List.Sublist s t := by
-  induction t generalizing s with
-  | nil =>
-    cases s with
-    | nil => exact List.Sublist.slnil
-    | cons a _ => exact absurd (hsub a (by simp)) (by simp)
-  | cons b t' ih =>
-    have hb_lt : ∀ y ∈ t', b < y := (List.pairwise_cons.mp ht).1
-    have ht' : StrictSorted t' := (List.pairwise_cons.mp ht).2
-    cases s with
-    | nil => exact List.nil_sublist _
-    | cons a s' =>
-      have ha_lt : ∀ y ∈ s', a < y := (List.pairwise_cons.mp hs).1
-      have hs' : StrictSorted s' := (List.pairwise_cons.mp hs).2
-      have ha_mem : a = b ∨ a ∈ t' := by simpa using hsub a (by simp)
-      rcases ha_mem with rfl | ha_t'
-      · refine List.Sublist.cons_cons a (ih hs' ht' ?_)
-        intro y hy
-        have hy_mem : y = a ∨ y ∈ t' := by simpa using hsub y (by simp [hy])
-        rcases hy_mem with rfl | hy'
-        · exact absurd (ha_lt y hy) (lt_irrefl _)
-        · exact hy'
-      · refine List.Sublist.cons b (ih hs ht' ?_)
-        intro y hy
-        have hy_mem : y = b ∨ y ∈ t' := by simpa using hsub y hy
-        rcases hy_mem with hyb | hy'
-        · have hba : b < a := hb_lt a ha_t'
-          rw [hyb] at hy
-          rcases List.mem_cons.mp hy with h | hys'
-          · exact absurd (h ▸ hba) (lt_irrefl _)
-          · exact absurd (ha_lt b hys') (by omega)
-        · exact hy'
 
-private lemma nash_williams_diag {F : Set (List ℕ)} (hF : ∀ t ∈ F, StrictSorted t)
-    {A : Set ℕ} (hA : A.Infinite) :
-    ∃ B, B ⊆ A ∧ B.Infinite ∧ ∀ s, StrictSorted s → ListAllIn s B → Decides F B s := by
-  obtain ⟨A₀, hA₀A, hA₀inf, hA₀dec⟩ := exists_decides (F := F) hA []
-  let step : { p : List ℕ × Set ℕ //
-      StrictSorted p.1 ∧ ListAllIn p.1 A ∧ p.2 ⊆ A ∧ p.2.Infinite ∧
-      (∀ a ∈ p.1, ∀ b ∈ p.2, a < b) ∧ (∀ s ∈ p.1.sublists, Decides F p.2 s) } →
-      { p : List ℕ × Set ℕ //
-      StrictSorted p.1 ∧ ListAllIn p.1 A ∧ p.2 ⊆ A ∧ p.2.Infinite ∧
-      (∀ a ∈ p.1, ∀ b ∈ p.2, a < b) ∧ (∀ s ∈ p.1.sublists, Decides F p.2 s) } := fun cur =>
-    let x := Nat.nth (· ∈ cur.1.2) 0
-    have hx_mem : x ∈ cur.1.2 := Nat.nth_mem_of_infinite cur.2.2.2.2.1 0
-    let s' := cur.1.1 ++ [x]
-    have htail_inf : { b ∈ cur.1.2 | x < b }.Infinite :=
-      infinite_gt_nat cur.2.2.2.2.1 x
-    let ex := exists_decides_list (F := F) s'.sublists htail_inf
-    let C := Classical.choose ex
-    let hC := Classical.choose_spec ex
-    ⟨(s', C),
-      by
-        refine List.pairwise_append.mpr ⟨cur.2.1, List.pairwise_singleton _ _, ?_⟩
-        intro a ha b hb
-        simp only [List.mem_singleton] at hb
-        subst hb
-        exact cur.2.2.2.2.2.1 a ha x hx_mem,
-      fun y hy => by
-        rcases List.mem_append.mp hy with h1 | h2
-        · exact cur.2.2.1 y h1
-        · simp only [List.mem_singleton] at h2; subst h2; exact cur.2.2.2.1 hx_mem,
-      fun y hy => cur.2.2.2.1 (hC.1 hy).1,
-      hC.2.1,
-      fun a ha b hb => by
-        rcases List.mem_append.mp ha with h1 | h2
-        · exact lt_trans (cur.2.2.2.2.2.1 a h1 x hx_mem) (hC.1 hb).2
-        · simp only [List.mem_singleton] at h2; subst h2; exact (hC.1 hb).2,
-      hC.2.2⟩
-  let seq : ℕ → { p : List ℕ × Set ℕ //
-      StrictSorted p.1 ∧ ListAllIn p.1 A ∧ p.2 ⊆ A ∧ p.2.Infinite ∧
-      (∀ a ∈ p.1, ∀ b ∈ p.2, a < b) ∧ (∀ s ∈ p.1.sublists, Decides F p.2 s) } :=
-    Nat.rec ⟨([], A₀), List.Pairwise.nil, fun _ h => by simp at h, hA₀A, hA₀inf,
-      fun _ h => by simp at h, fun s hs => by
-        have : s = [] := by simpa using hs
-        subst this; exact hA₀dec⟩ (fun _ cur => step cur)
-  have hlen : ∀ n, (seq n).1.1.length = n := by
-    intro n
-    induction n with
-    | zero => rfl
-    | succ n ih =>
-      show ((seq n).1.1 ++ [_]).length = n + 1
-      simp [ih]
-  have hpref : ∀ n, (seq n).1.1 <+: (seq (n + 1)).1.1 := fun n => ⟨[_], rfl⟩
-  have hpref_le : ∀ {m n}, m ≤ n → (seq m).1.1 <+: (seq n).1.1 := by
-    intro m n h
-    induction n, h using Nat.le_induction with
-    | base => exact List.prefix_refl _
-    | succ n _ ih => exact ih.trans (hpref n)
-  have hA_anti : ∀ n, (seq (n + 1)).1.2 ⊆ (seq n).1.2 := by
-    intro n y hy
-    let cur := seq n
-    let x := Nat.nth (· ∈ cur.1.2) 0
-    have htail_inf : { b ∈ cur.1.2 | x < b }.Infinite :=
-      infinite_gt_nat cur.2.2.2.2.1 x
-    have hC := Classical.choose_spec
-      (exists_decides_list (F := F) (cur.1.1 ++ [x]).sublists htail_inf)
-    exact (hC.1 hy).1
-  have hA_anti_le : ∀ {m n}, m ≤ n → (seq n).1.2 ⊆ (seq m).1.2 := by
-    intro m n h
-    induction n, h using Nat.le_induction with
-    | base => exact Subset.rfl
-    | succ n _ ih => exact (hA_anti n).trans ih
-  let xseq : ℕ → ℕ := fun n => Nat.nth (· ∈ (seq n).1.2) 0
-  have hx_in_next : ∀ n, (seq (n + 1)).1.1 = (seq n).1.1 ++ [xseq n] := fun _ => rfl
-  have hx_mem_A : ∀ n, xseq n ∈ (seq n).1.2 := fun n =>
-    Nat.nth_mem_of_infinite (seq n).2.2.2.2.1 0
-  have hx_mono : StrictMono xseq := by
-    refine strictMono_nat_of_lt_succ fun n => ?_
-    have h1 : xseq n ∈ (seq (n + 1)).1.1 := by rw [hx_in_next]; simp
-    exact (seq (n + 1)).2.2.2.2.2.1 (xseq n) h1 (xseq (n + 1)) (hx_mem_A (n + 1))
-  have hseq_mem_iff : ∀ n y, y ∈ (seq n).1.1 ↔ ∃ k < n, xseq k = y := by
-    intro n
-    induction n with
-    | zero => intro y; simp [seq]
-    | succ n ih =>
-      intro y
-      rw [hx_in_next, List.mem_append, List.mem_singleton, ih]
-      constructor
-      · rintro (⟨k, hk, rfl⟩ | rfl)
-        · exact ⟨k, by omega, rfl⟩
-        · exact ⟨n, by omega, rfl⟩
-      · rintro ⟨k, hk, rfl⟩
-        by_cases hkn : k < n
-        · exact Or.inl ⟨k, hkn, rfl⟩
-        · have : k = n := by omega
-          subst this; exact Or.inr rfl
-  let B : Set ℕ := Set.range xseq
-  have hB_sub_A : B ⊆ A := by
-    rintro _ ⟨n, rfl⟩
-    exact (seq n).2.2.2.1 (hx_mem_A n)
-  have hB_inf : B.Infinite := Set.infinite_range_of_injective hx_mono.injective
-  refine ⟨B, hB_sub_A, hB_inf, fun s hs_sort hs_B => ?_⟩
-  by_cases hs_nil : s = []
-  · subst hs_nil
-    refine decides_of_tail hF (C := (seq 0).1.2) ?_ ((seq 0).2.2.2.2.2.2 [] (by simp))
-    rintro _ ⟨⟨k, rfl⟩, _⟩
-    exact hA_anti_le (Nat.zero_le k) (hx_mem_A k)
-  · have hlast_mem : s.getLast hs_nil ∈ s := List.getLast_mem hs_nil
-    obtain ⟨m, hm⟩ := hs_B _ hlast_mem
-    have hs_in_seq : ∀ y ∈ s, y ∈ (seq (m + 1)).1.1 := by
-      intro y hy
-      obtain ⟨k, rfl⟩ := hs_B y hy
-      have hkle : k ≤ m := by
-        have hle_last : xseq k ≤ s.getLast hs_nil := by
-          have : ∀ {L : List ℕ} (hne : L ≠ []), StrictSorted L → ∀ a ∈ L, a ≤ L.getLast hne := by
-            intro L
-            induction L with
-            | nil => intro hne; exact absurd rfl hne
-            | cons a t ihL =>
-              intro _ hst x hx
-              cases t with
-              | nil =>
-                simp only [List.mem_singleton] at hx
-                simp [hx]
-              | cons b t' =>
-                have hab : a < b := (List.pairwise_cons.mp hst).1 b (by simp)
-                have hst' : StrictSorted (b :: t') := (List.pairwise_cons.mp hst).2
-                have hgl : (a :: b :: t').getLast (List.cons_ne_nil _ _) =
-                    (b :: t').getLast (List.cons_ne_nil _ _) := rfl
-                rw [hgl]
-                rcases List.mem_cons.mp hx with rfl | hxt
-                · exact le_trans (le_of_lt hab) (ihL _ hst' b (by simp))
-                · exact ihL _ hst' x hxt
-          exact this hs_nil hs_sort (xseq k) hy
-        rw [← hm] at hle_last
-        exact hx_mono.le_iff_le.mp hle_last
-      exact (hseq_mem_iff (m + 1) (xseq k)).mpr ⟨k, by omega, rfl⟩
-    have hsublist : s ∈ (seq (m + 1)).1.1.sublists :=
-      List.mem_sublists.mpr (sublist_of_strictSorted_mem hs_sort (seq (m + 1)).2.1 hs_in_seq)
-    refine decides_of_tail hF (C := (seq (m + 1)).1.2) ?_
-      ((seq (m + 1)).2.2.2.2.2.2 s hsublist)
-    rintro _ ⟨⟨k, rfl⟩, hgt⟩
-    have hmk : m + 1 ≤ k := by
-      have hlt : xseq m < xseq k := hm ▸ hgt _ hlast_mem
-      have := hx_mono.lt_iff_lt.mp hlt
-      omega
-    exact hA_anti_le hmk (hx_mem_A k)
 
-private lemma nash_williams_finite_bad {F : Set (List ℕ)} {B : Set ℕ} {s : List ℕ}
-    (hsa : StronglyAccepts F B s) :
-    { n ∈ B | (∀ a ∈ s, a < n) ∧ Rejects F B (s ++ [n]) }.Finite := by
-  by_contra hinf
-  let C := { n ∈ B | (∀ a ∈ s, a < n) ∧ Rejects F B (s ++ [n]) }
-  have hCinf : C.Infinite := hinf
-  have hCB : C ⊆ B := fun _ h => h.1
-  obtain ⟨t, htF, hpre | ⟨u, rfl, hu⟩⟩ := hsa C hCB hCinf
-  · obtain ⟨n, hn⟩ := hCinf.nonempty
-    exact hn.2.2 ⟨t, htF, Or.inl (hpre.trans ⟨[n], rfl⟩)⟩
-  · cases u with
-    | nil =>
-      obtain ⟨n, hn⟩ := hCinf.nonempty
-      simp only [List.append_nil] at htF
-      exact hn.2.2 ⟨s, htF, Or.inl ⟨[n], rfl⟩⟩
-    | cons n u' =>
-      have hnC : n ∈ C := hu n (by simp)
-      refine hnC.2.2 ⟨s ++ n :: u', htF, Or.inr ⟨u', by simp, fun x hx => hCB (hu x (by simp [hx]))⟩⟩
 
-theorem nash_williams (F : Set (List ℕ)) (hF_sort : ∀ s ∈ F, StrictSorted s)
-    (hF_thin : ∀ s ∈ F, ∀ t ∈ F, s <+: t → s = t)
-    (c : List ℕ → Bool) (A : Set ℕ) (hA : A.Infinite) :
-    ∃ (b : Bool) (B : Set ℕ), B ⊆ A ∧ B.Infinite ∧
-      ∀ s ∈ F, ListAllIn s B → c s = b := by
-  let F₀ : Set (List ℕ) := { s ∈ F | c s = false }
-  have hF₀_sort : ∀ s ∈ F₀, StrictSorted s := fun s hs => hF_sort s hs.1
-  obtain ⟨B, hBA, hBinf, hBdec⟩ := nash_williams_diag hF₀_sort hA
-  rcases hBdec [] List.Pairwise.nil (fun _ h => by simp at h) with hsa0 | hrej0
-  · -- Strongly accepts `[]`: build infinite `H ⊆ B` where every strictly sorted `s ⊆ H` is strongly accepted
-    let step : { L : List ℕ // StrictSorted L ∧ ListAllIn L B ∧
-        ∀ s ∈ L.sublists, StronglyAccepts F₀ B s } →
-        { L : List ℕ // StrictSorted L ∧ ListAllIn L B ∧
-        ∀ s ∈ L.sublists, StronglyAccepts F₀ B s } := fun cur =>
-      let bad : Set ℕ :=
-        { n : ℕ | ¬ ∀ a ∈ cur.1, a < n } ∪
-        ⋃ s ∈ cur.1.sublists, { n ∈ B | (∀ a ∈ s, a < n) ∧ Rejects F₀ B (s ++ [n]) }
-      have hbad_fin : bad.Finite := by
-        refine Set.Finite.union ?_ ?_
-        · refine (Set.finite_le_nat cur.1.sum).subset fun n hn => ?_
-          push Not at hn
-          obtain ⟨a, ha, han⟩ := hn
-          have ham := mem_le_list_sum ha
-          show n ≤ cur.1.sum
-          omega
-        · refine (cur.1.sublists.finite_toSet).biUnion fun s hs =>
-            nash_williams_finite_bad (cur.2.2.2 s hs)
-      have hgood : (B \ bad).Nonempty := (hBinf.sdiff hbad_fin).nonempty
-      let x := Classical.choose hgood
-      have hx : x ∈ B ∧ x ∉ bad := Classical.choose_spec hgood
-      have hx_gt : ∀ a ∈ cur.1, a < x := by
-        by_contra h
-        exact hx.2 (Or.inl h)
-      ⟨cur.1 ++ [x],
-        List.pairwise_append.mpr ⟨cur.2.1, List.pairwise_singleton _ _, fun a ha b hb => by
-          simp only [List.mem_singleton] at hb; subst hb; exact hx_gt a ha⟩,
-        fun y hy => by
-          rcases List.mem_append.mp hy with h1 | h2
-          · exact cur.2.2.1 y h1
-          · simp only [List.mem_singleton] at h2; subst h2; exact hx.1,
-        fun s hs => by
-          have hsub : List.Sublist s (cur.1 ++ [x]) := List.mem_sublists.mp hs
-          by_cases hx_in : x ∈ s
-          · -- `x` is the last element of `s`, so `s = s' ++ [x]` with `s' <+ cur.1`
-            have hs_sort : StrictSorted s :=
-              (List.pairwise_append.mpr ⟨cur.2.1, List.pairwise_singleton _ _, fun a ha b hb => by
-                simp only [List.mem_singleton] at hb; subst hb; exact hx_gt a ha⟩).sublist hsub
-            have hs_ne : s ≠ [] := List.ne_nil_of_mem hx_in
-            have hlast : s.getLast hs_ne = x := by
-              have hle1 : x ≤ s.getLast hs_ne := by
-                have hgl_mem : s.getLast hs_ne ∈ s := List.getLast_mem hs_ne
-                have : ∀ {L : List ℕ} (hne : L ≠ []), StrictSorted L → ∀ a ∈ L, a ≤ L.getLast hne := by
-                  intro L
-                  induction L with
-                  | nil => intro hne; exact absurd rfl hne
-                  | cons a t ihL =>
-                    intro _ hst u hu
-                    cases t with
-                    | nil => simp only [List.mem_singleton] at hu; simp [hu]
-                    | cons b t' =>
-                      have hab : a < b := (List.pairwise_cons.mp hst).1 b (by simp)
-                      have hst' : StrictSorted (b :: t') := (List.pairwise_cons.mp hst).2
-                      have hgl : (a :: b :: t').getLast (List.cons_ne_nil _ _) =
-                          (b :: t').getLast (List.cons_ne_nil _ _) := rfl
-                      rw [hgl]
-                      rcases List.mem_cons.mp hu with rfl | hut
-                      · exact le_trans (le_of_lt hab) (ihL _ hst' b (by simp))
-                      · exact ihL _ hst' u hut
-                exact this hs_ne hs_sort x hx_in
-              have hle2 : s.getLast hs_ne ≤ x := by
-                have hmem := hsub.subset (List.getLast_mem hs_ne)
-                rcases List.mem_append.mp hmem with h1 | h2
-                · exact le_of_lt (hx_gt _ h1)
-                · simp only [List.mem_singleton] at h2; omega
-              omega
-            let s' := s.dropLast
-            have hs_eq : s = s' ++ [x] := by
-              rw [← hlast]
-              exact (List.dropLast_append_getLast hs_ne).symm
-            have hs'_lt : ∀ a ∈ s', a < x := by
-              intro a ha
-              have hp := List.pairwise_append.mp (hs_eq ▸ hs_sort)
-              exact hp.2.2 a ha x (by simp)
-            have hs'_sub : List.Sublist s' cur.1 := by
-              refine sublist_of_strictSorted_mem (List.pairwise_append.mp (hs_eq ▸ hs_sort)).1 cur.2.1 ?_
-              intro a ha
-              have hmem := hsub.subset (hs_eq ▸ List.mem_append_left [x] ha)
-              rcases List.mem_append.mp hmem with h1 | h2
-              · exact h1
-              · simp only [List.mem_singleton] at h2
-                exact absurd (h2 ▸ hs'_lt a ha) (lt_irrefl _)
-            have hs'_mem_sub : s' ∈ cur.1.sublists := List.mem_sublists.mpr hs'_sub
-            have hdec_s := hBdec s hs_sort (fun y hy => by
-              rcases List.mem_append.mp (hsub.subset hy) with h1 | h2
-              · exact cur.2.2.1 y h1
-              · simp only [List.mem_singleton] at h2; subst h2; exact hx.1)
-            rcases hdec_s with hsa_s | hrej_s
-            · exact hsa_s
-            · exfalso
-              apply hx.2
-              right
-              exact Set.mem_iUnion₂.mpr ⟨s', hs'_mem_sub, hx.1, hs'_lt, hs_eq ▸ hrej_s⟩
-          · have hs_sub : List.Sublist s cur.1 := by
-              have hs_sort : StrictSorted s :=
-                (List.pairwise_append.mpr ⟨cur.2.1, List.pairwise_singleton _ _, fun a ha b hb => by
-                  simp only [List.mem_singleton] at hb; subst hb; exact hx_gt a ha⟩).sublist hsub
-              refine sublist_of_strictSorted_mem hs_sort cur.2.1 ?_
-              intro a ha
-              rcases List.mem_append.mp (hsub.subset ha) with h1 | h2
-              · exact h1
-              · simp only [List.mem_singleton] at h2
-                exact absurd (h2 ▸ ha) hx_in
-            exact cur.2.2.2 s (List.mem_sublists.mpr hs_sub)⟩
-    let chain : ℕ → { L : List ℕ // StrictSorted L ∧ ListAllIn L B ∧
-        ∀ s ∈ L.sublists, StronglyAccepts F₀ B s } :=
-      Nat.rec ⟨[], List.Pairwise.nil, fun _ h => by simp at h, fun s hs => by
-        have : s = [] := by simpa using hs
-        subst this; exact hsa0⟩ (fun _ cur => step cur)
-    have hlen : ∀ n, (chain n).1.length = n := by
-      intro n
-      induction n with
-      | zero => rfl
-      | succ n ih =>
-        show ((chain n).1 ++ [_]).length = n + 1
-        simp [ih]
-    let H : Set ℕ := ⋃ n, { x | x ∈ (chain n).1 }
-    have hH_sub_B : H ⊆ B := by
-      intro x hx
-      rcases Set.mem_iUnion.mp hx with ⟨n, hxn⟩
-      exact (chain n).2.2.1 x hxn
-    have hH_inf : H.Infinite := by
-      intro hfin
-      have hcard : ∀ n, n ≤ hfin.toFinset.card := by
-        intro n
-        have hsub : (chain n).1.toFinset ⊆ hfin.toFinset := by
-          intro x hx
-          rw [Set.Finite.mem_toFinset]
-          exact Set.mem_iUnion.mpr ⟨n, List.mem_toFinset.mp hx⟩
-        have hnodup : (chain n).1.Nodup := (chain n).2.1.imp ne_of_lt
-        calc n = (chain n).1.length := (hlen n).symm
-          _ = (chain n).1.toFinset.card := (List.toFinset_card_of_nodup hnodup).symm
-          _ ≤ hfin.toFinset.card := Finset.card_le_card hsub
-      exact absurd (hcard (hfin.toFinset.card + 1)) (by omega)
-    have hchain_mono : ∀ {m n}, m ≤ n → ∀ x ∈ (chain m).1, x ∈ (chain n).1 := by
-      intro m n h
-      induction n, h using Nat.le_induction with
-      | base => intro _ hx; exact hx
-      | succ n _ ih =>
-        intro x hx
-        show x ∈ (chain n).1 ++ [_]
-        exact List.mem_append_left _ (ih x hx)
-    refine ⟨false, H, hH_sub_B.trans hBA, hH_inf, fun s hsF hsH => ?_⟩
-    -- Find `N` containing all elements of `s`
-    have hexN : ∀ {L : List ℕ}, ListAllIn L H → ∃ N, ∀ x ∈ L, x ∈ (chain N).1 := by
-      intro L
-      induction L with
-      | nil => intro _; exact ⟨0, fun _ h => by simp at h⟩
-      | cons a t ihL =>
-        intro hL
-        obtain ⟨n₁, hn₁⟩ := Set.mem_iUnion.mp (hL a (by simp))
-        obtain ⟨n₂, hn₂⟩ := ihL (fun x hx => hL x (by simp [hx]))
-        refine ⟨max n₁ n₂, fun x hx => ?_⟩
-        rcases List.mem_cons.mp hx with rfl | hxt
-        · exact hchain_mono (le_max_left n₁ n₂) _ hn₁
-        · exact hchain_mono (le_max_right n₁ n₂) _ (hn₂ x hxt)
-    obtain ⟨N, hN⟩ := hexN hsH
-    have hs_sub : s ∈ (chain N).1.sublists :=
-      List.mem_sublists.mpr (sublist_of_strictSorted_mem (hF_sort s hsF) (chain N).2.1 hN)
-    have hsa_s := (chain N).2.2.2 s hs_sub
-    obtain ⟨t, htF₀, hpre | ⟨u, rfl, _⟩⟩ := hsa_s B Subset.rfl hBinf
-    · have hts : t = s := hF_thin t htF₀.1 s hsF hpre
-      rw [← hts]
-      exact htF₀.2
-    · have hst : s = s ++ u := hF_thin s hsF (s ++ u) htF₀.1 ⟨u, rfl⟩
-      rw [hst]
-      exact htF₀.2
-  · refine ⟨true, B, hBA, hBinf, fun s hsF hsB => ?_⟩
-    by_contra hne
-    have hfalse : c s = false := by cases h : c s <;> simp_all
-    exact hrej0 ⟨s, ⟨hsF, hfalse⟩, Or.inr ⟨s, by simp, hsB⟩⟩
-
--- Each finite pattern has its own threshold in a single increasing sequence.
-theorem simultaneous (F : ℕ → Set (List ℕ)) (color : ℕ → List ℕ → Bool)
-    (sorted : ∀ n s, s ∈ F n → StrictSorted s)
-    (thin : ∀ n s, s ∈ F n → ∀ t ∈ F n, s <+: t → s = t)
-    (A : Set ℕ) (hA : A.Infinite) :
-    ∃ f : ℕ → ℕ, StrictMono f ∧ Set.range f ⊆ A ∧ ∃ b : ℕ → Bool,
-      ∀ n s, s ∈ F n → ListAllIn s (f '' Set.Ici n) → color n s = b n := by
-  let Domain := {s : Set ℕ // s.Infinite}
-  have step (n : ℕ) (S : Domain) :
-      ∃ (T : Domain) (b : Bool), T.val ⊆ S.val ∧
-        ∀ s ∈ F n, ListAllIn s T.val → color n s = b := by
-    obtain ⟨b,T,hT,hTi,hom⟩ := nash_williams (F n) (sorted n) (thin n) (color n) S.val S.property
-    exact ⟨⟨T,hTi⟩,b,hT,hom⟩
-  choose next colorOf subset hom using step
-  let chain : ℕ → Domain := Nat.rec ⟨A,hA⟩ next
-  have nested : Antitone (fun n => (chain n).val) :=
-    antitone_nat_of_succ_le fun n => subset n (chain n)
-  have chooseLarge (n lower : ℕ) : ∃ k, k ∈ (chain (n+1)).val ∧ lower < k :=
-    (chain (n+1)).property.exists_gt lower
-  choose large memLarge gtLarge using chooseLarge
-  let f : ℕ → ℕ := Nat.rec (large 0 0) fun n k => large (n+1) k
-  have mem (n : ℕ) : f n ∈ (chain (n+1)).val := by
-    cases n with
-    | zero => exact memLarge 0 0
-    | succ n => exact memLarge (n+1) (f n)
-  refine ⟨f,strictMono_nat_of_lt_succ (fun n => gtLarge (n+1) (f n)),?_,
-    fun n => colorOf n (chain n),?_⟩
-  · rintro _ ⟨k,rfl⟩
-    exact nested (Nat.zero_le (k+1)) (mem k)
-  · intro n s hs hin
-    apply hom n (chain n) s hs
-    intro i hi
-    obtain ⟨k,hk,rfl⟩ := hin i hi
-    exact nested (Nat.succ_le_succ hk) (mem k)
 
 end Erdos591Proof.ThinFamilies
 
@@ -1245,35 +747,6 @@ def PairPattern.edge (p : PairPattern) (G : SimpleGraph (Word (Word ℕ)))
 
 -- Simultaneously stabilize every way of interleaving two words with a fixed
 -- shape. The threshold can depend on both shapes and on the interleaving.
-theorem canonicalPairs (G : SimpleGraph (Word (Word ℕ))) (A : Set ℕ) (hA : A.Infinite) :
-    ∃ f : ℕ → ℕ, StrictMono f ∧ range f ⊆ A ∧ ∀ p : PairPattern,
-      ∃ (threshold : ℕ) (blue : Prop), ∀ (l : List ℕ) (hl : l.length = p.arity),
-        l.Pairwise (· < ·) → (∀ x ∈ l, x ∈ f '' Ici threshold) → (p.edge G l hl ↔ blue) := by
-  classical
-  let := Encodable.ofCountable PairPattern
-  let empty : Word (Word (Fin 0)) := ⟨0,PUnit.unit⟩
-  let pat (i : ℕ) := (Encodable.decode (α := PairPattern) i).getD ⟨0,empty,empty⟩
-  let F (i : ℕ) := {l : List ℕ | l.Pairwise (· < ·) ∧ l.length = (pat i).arity}
-  let col (i : ℕ) (l : List ℕ) :=
-    if h : l.length = (pat i).arity then decide ((pat i).edge G l h) else false
-  have hthin (i : ℕ) (s : List ℕ) (hs : s ∈ F i) (t : List ℕ) (ht : t ∈ F i)
-      (hp : s <+: t) : s = t := by
-    obtain ⟨tail,rfl⟩ := hp
-    have hh := hs.2.trans ht.2.symm
-    simp only [List.length_append] at hh
-    have hz : tail.length = 0 := by omega
-    simp [List.length_eq_zero_iff.mp hz]
-  obtain ⟨f,hf,hfA,b,hom⟩ := ThinFamilies.simultaneous F col (fun _ _ h => h.1) hthin A hA
-  refine ⟨f,hf,hfA,fun p => ?_⟩
-  let i := Encodable.encode p
-  have hi : pat i = p := by simp [pat,i]
-  refine ⟨i,b i = true,fun l hl hsort hin => ?_⟩
-  have hmem : l ∈ F i := ⟨hsort,hl.trans (congrArg PairPattern.arity hi).symm⟩
-  have heq := hom i l hmem hin
-  simp [col,hi,hl] at heq
-  rw [← heq]
-  simp
-
 end Erdos591Proof
 
 namespace Erdos591Proof
@@ -1282,62 +755,6 @@ open Set
 -- A finite diagram of colored edges using the same k labels is realized by
 -- one assignment of those labels. The cutoff is the largest of the finitely
 -- many individual cutoffs.
-theorem finiteDiagrams (G : SimpleGraph (Word (Word ℕ))) (A : Set ℕ) (hA : A.Infinite) :
-    ∃ color : PairPattern → Prop, ∀ (k : ℕ) (D : Finset PairPattern)
-      (arity : ∀ p ∈ D, p.arity = k), ∃ l : List ℕ, ∃ hl : l.length = k,
-      l.Pairwise (· < ·) ∧ (∀ x ∈ l, x ∈ A) ∧
-      ∀ p (hp : p ∈ D), p.edge G l (hl.trans (arity p hp).symm) ↔ color p := by
-  classical
-  obtain ⟨f,hf,hA',patterns⟩ := canonicalPairs G A hA
-  choose cutoff color hom using patterns
-  refine ⟨color,fun k D hD => ?_⟩
-  let N := D.sup cutoff
-  let l := (List.range k).map fun n => f (N + n)
-  have hlen : l.length = k := by simp [l]
-  have hs : l.Pairwise (· < ·) := by
-    dsimp only [l]
-    rw [List.pairwise_map]
-    exact List.pairwise_lt_range.imp fun h => hf (by omega)
-  refine ⟨l,hlen,hs,?_,?_⟩
-  · intro x hx
-    obtain ⟨j,_,rfl⟩ := List.mem_map.mp hx
-    exact hA' ⟨_,rfl⟩
-  · intro p hp
-    apply hom p l _ hs
-    intro x hx
-    obtain ⟨j,_,rfl⟩ := List.mem_map.mp hx
-    exact ⟨N+j,(Finset.le_sup hp : cutoff p ≤ N).trans (Nat.le_add_right N j),rfl⟩
-
-theorem canonicalTriangleFree (G : SimpleGraph (Word (Word ℕ))) (hG : G.CliqueFree 3) :
-    ∃ color : PairPattern → Prop,
-      (∀ (k : ℕ) (D : Finset PairPattern) (arity : ∀ p ∈ D, p.arity = k),
-        ∃ l : List ℕ, ∃ hl : l.length = k, l.Pairwise (· < ·) ∧
-          ∀ p (hp : p ∈ D), p.edge G l (hl.trans (arity p hp).symm) ↔ color p) ∧
-      ∀ (k : ℕ) (x y z : Word (Word (Fin k))),
-        ¬ (color ⟨k,x,y⟩ ∧ color ⟨k,x,z⟩ ∧ color ⟨k,y,z⟩) := by
-  classical
-  obtain ⟨c,realize⟩ := finiteDiagrams G univ infinite_univ
-  refine ⟨c,?_,?_⟩
-  · intro k D arity
-    obtain ⟨l,hl,hs,_,hom⟩ := realize k D arity
-    exact ⟨l,hl,hs,hom⟩
-  · intro k x y z ⟨hxy,hxz,hyz⟩
-    let a : PairPattern := ⟨k,x,y⟩
-    let b : PairPattern := ⟨k,x,z⟩
-    let c' : PairPattern := ⟨k,y,z⟩
-    let D : Finset PairPattern := {a,b,c'}
-    have ha : a ∈ D := by simp [D]
-    have hb : b ∈ D := by simp [D]
-    have hc : c' ∈ D := by simp [D]
-    have arity (p : PairPattern) (hp : p ∈ D) : p.arity = k := by
-      simp only [D, Finset.mem_insert,Finset.mem_singleton] at hp
-      rcases hp with rfl | rfl | rfl <;> rfl
-    obtain ⟨l,hl,_,_,hom⟩ := realize k D arity
-    let g (i : Fin k) := l[i.val]'(hl.symm ▸ i.isLt)
-    let v (t : Word (Word (Fin k))) := t.map (Word.map g)
-    exact hG {v x,v y,v z} (SimpleGraph.is3Clique_triple_iff.mpr
-      ⟨(hom a ha).mpr hxy,(hom b hb).mpr hxz,(hom c' hc).mpr hyz⟩)
-
 end Erdos591Proof
 
 namespace Erdos591Proof
@@ -1345,33 +762,6 @@ open Ordinal
 
 -- If a full independent copy is absent, arbitrarily high neighborhood ranks
 -- occur on full copies themselves. This applies again inside each full copy.
-theorem highNeighborhoods (G : SimpleGraph (Word (Word ℕ)))
-    (noCopy : ¬ ∃ f : Word (Word ℕ) → Word (Word ℕ),
-      StrictMono f ∧ ∀ x y, ¬ G.Adj (f x) (f y))
-    {b : Ordinal.{0}} (hb : b < typeLT (Word (Word ℕ))) :
-    typeLT (Word (Word ℕ)) ≤ typeLT {x // b < typeLT (G.neighborSet x)} := by
-  classical
-  let X := Word (Word ℕ)
-  let col (x : X) := decide (b < typeLT (G.neighborSet x))
-  have hrank : typeLT X = (ω : Ordinal.{0}) ^ ω ^ 2 := heightTwoOrderType
-  obtain ⟨d,hd⟩ := vertexPartition ((ω : Ordinal.{0}) ^ (2 : ℕ)) col hrank.ge
-  obtain ⟨e,he⟩ := fit (hrank.le.trans hd)
-  cases d with
-  | true =>
-    let f (x : X) : {x // b < typeLT (G.neighborSet x)} :=
-      ⟨(e x).val, by simpa [col] using (e x).property⟩
-    exact monoBound (f := f) (fun _ _ h => he h)
-  | false =>
-    let f (x : X) : X := (e x).val
-    have hf : StrictMono f := fun _ _ h => he h
-    have hs (x : X) : typeLT ((G.comap f).neighborSet x) ≤ b := by
-      let g (y : (G.comap f).neighborSet x) : G.neighborSet (f x) := ⟨f y.val,y.property⟩
-      have hg : StrictMono g := fun _ _ h => hf h
-      apply (monoBound hg).trans
-      simpa [col,f] using (e x).property
-    obtain ⟨g,hg,ind⟩ := boundedNeighborhoods (G.comap f) hb hs
-    exact (noCopy ⟨f ∘ g,hf.comp hg,ind⟩).elim
-
 end Erdos591Proof
 
 namespace Erdos591Proof
@@ -1444,19 +834,6 @@ theorem freeCompletionsBound {X : Type} [LinearOrder X] [WellFoundedLT X] (b l :
 
 -- The root needs only cofinally many branching sizes. Bounds at the completed
 -- root therefore give the full height-two ordinal, including for sparse sizes.
-theorem freeHeightTwoBound {X : Type} [LinearOrder X] [WellFoundedLT X] (s : Set X)
-    (h : ∀ k, ∃ b ≥ k, FreeCompletions b 0 s) :
-    (ω : Ordinal.{0}) ^ ω ^ 2 ≤ typeLT s := by
-  rw [sq, opow_mul]
-  apply (leOmegaPower (one_lt_opow.mpr ⟨one_lt_omega0,omega0_ne_zero⟩)).mpr
-  intro k
-  obtain ⟨b,hb,ht⟩ := h k
-  have bound := freeCompletionsBound b 0 s ht
-  simp only [pow_zero, mul_one] at bound
-  refine le_trans ?_ bound
-  rw [← opow_natCast, ← opow_natCast]
-  exact opow_le_opow_right (opow_pos _ omega0_pos) (Nat.cast_le.mpr hb)
-
 end Erdos591Proof
 
 namespace Erdos591Proof.HeightTwoGame
@@ -1558,79 +935,11 @@ end Erdos591Proof.HeightTwoGame
 namespace Erdos591Proof.HeightTwoGame
 open Script
 
-def Reaches {A : Type} : LabelledGame A → A → Prop
-  | .terminal y, x => y = x
-  | .builder f, x | .architect f, x => ∃ i, Reaches (f i) x
-
--- Count the marked leaves on one play through one tree.
 def Cuts {A : Type} : Script A → A → ℕ → Prop
   | .done y, x, n => y = x ∧ n = 0
   | .architect f, x, n | .builder f, x, n => ∃ i, Cuts (f i) x n
   | .cut _, _, 0 => False
   | .cut p, x, n+1 => Cuts p x n
-
-private theorem reachesFinish {A L : Type} (p : Script A) (k : A → L)
-    (bad l : L) (hne : bad ≠ l) :
-    Reaches (p.finish k bad) l ↔ ∃ x, Cuts p x 0 ∧ k x = l := by
-  induction p with
-  | done x => simp [finish, Reaches, Cuts]
-  | cut => simp [finish, Reaches, Cuts, hne]
-  | architect f ih | builder f ih =>
-    simp only [finish, Reaches, Cuts, ih]
-    constructor
-    · rintro ⟨i,x,hx,he⟩
-      exact ⟨x,⟨i,hx⟩,he⟩
-    · rintro ⟨x,⟨i,hx⟩,he⟩
-      exact ⟨i,x,hx,he⟩
-
-private theorem moveExists {P : ℕ → ℕ → Prop} {Q : ℕ → Prop} :
-    (∃ i j, P i j ∧ Q j) ↔ ∃ j, (∃ i, P i j) ∧ Q j := by
-  constructor
-  · rintro ⟨i,j,hp,hq⟩
-    exact ⟨j,⟨i,hp⟩,hq⟩
-  · rintro ⟨j,⟨i,hp⟩,hq⟩
-    exact ⟨i,j,hp,hq⟩
-
-private theorem moveExistsRight {P : ℕ → ℕ → Prop} {Q : ℕ → Prop} :
-    (∃ i j, Q j ∧ P i j) ↔ ∃ j, Q j ∧ ∃ i, P i j := by
-  constructor
-  · rintro ⟨i,j,hq,hp⟩
-    exact ⟨j,hq,i,hp⟩
-  · rintro ⟨j,hq,i,hp⟩
-    exact ⟨i,j,hq,hp⟩
-
--- Ignoring the clock, two prescribed one-tree outcomes can be interleaved
--- exactly when their cut counts agree (outside), or the first has one extra
--- cut (inside). In particular an unmatched cut after the end is rejected.
-theorem interleaveCuts {A B : Type} (p : Script A) (q : Script B)
-    (x : A) (y : B) (b : Bool) :
-    Reaches (p.interleave q) (some (x,y,b)) ↔
-      ∃ j, Cuts p x (j + b.toNat) ∧ Cuts q y j := by
-  induction p generalizing q with
-  | done z =>
-    rw [interleave, reachesFinish _ _ _ _ (by simp)]
-    cases b <;> simp [Cuts, Bool.toNat, eq_comm, and_comm]
-  | architect f ih | builder f ih =>
-    simp only [interleave, Reaches, Cuts, ih]
-    exact moveExists
-  | cut rest ih =>
-    rw [interleave]
-    induction q with
-    | done z =>
-      rw [untilCut, reachesFinish _ _ _ _ (by simp)]
-      cases b <;> simp [Cuts, Bool.toNat, eq_comm, and_comm]
-    | architect f hq | builder f hq =>
-      simp only [untilCut, Reaches, Cuts, hq]
-      exact moveExistsRight
-    | cut next =>
-      rw [untilCut, ih]
-      constructor
-      · rintro ⟨j,hx,hy⟩
-        exact ⟨j+1,by simpa only [Nat.succ_add, Cuts] using hx,hy⟩
-      · rintro ⟨j,hx,hy⟩
-        cases j with
-        | zero => exact False.elim hy
-        | succ j => exact ⟨j,by simpa only [Nat.succ_add, Cuts] using hx,hy⟩
 
 end Erdos591Proof.HeightTwoGame
 
@@ -1647,98 +956,6 @@ def tokens {A : Type} (emit : A → List ℕ) : (l : ℕ) → Tuple A l → List
 def blockTokens (w : Word ℕ) := w.len :: tokens (fun x => [x]) w.len w.letters
 
 def transcript (w : Tree) := w.len :: tokens blockTokens w.len w.letters
-
-def Admissible (menu : List ℕ → ℕ → ℕ) (hist : List ℕ) : List ℕ → Prop
-  | [] => True
-  | n :: ns => n ∈ range (menu hist) ∧ Admissible menu (n :: hist) ns
-
-private abbrev Rest (b l : ℕ) := Tuple ℕ l ×ₗ Tuple (Word ℕ) b
-
-private def restTokens {b l : ℕ} (z : Rest b l) : List ℕ :=
-  tokens (fun x => [x]) l (ofLex z).1 ++ tokens blockTokens b (ofLex z).2
-
-private def prependLeaf {b l : ℕ} (v : ℕ) (z : Rest b l) : Rest b (l+1) :=
-  toLex (toLex (v,(ofLex z).1),(ofLex z).2)
-
-private theorem prependLeafMono {b l : ℕ} (v : ℕ) : StrictMono (@prependLeaf b l v) := by
-  rintro ⟨a,x⟩ ⟨c,y⟩ h
-  rcases Prod.Lex.lt_iff.mp h with h | ⟨rfl,h⟩
-  · exact Prod.Lex.left _ _ (Prod.Lex.right _ h)
-  · exact Prod.Lex.right _ h
-
-private def openBlock {b : ℕ} (m : ℕ) (z : Rest b m) : Rest (b+1) 0 :=
-  toLex (PUnit.unit,toLex (⟨m,(ofLex z).1⟩,(ofLex z).2))
-
-private theorem openBlockMono {b : ℕ} (m : ℕ) : StrictMono (@openBlock b m) := by
-  rintro ⟨a,x⟩ ⟨c,y⟩ h
-  apply Prod.Lex.right
-  rcases Prod.Lex.lt_iff.mp h with h | ⟨rfl,h⟩
-  · exact Prod.Lex.left _ _ ((Word.lt_iff _ _).mpr (Or.inr ⟨rfl,h⟩))
-  · exact Prod.Lex.right _ h
-
-private theorem admissibleFree {X : Type} [LinearOrder X]
-    (menu : List ℕ → ℕ → ℕ) (hm : ∀ p, StrictMono (menu p))
-    (b l : ℕ) (hist : List ℕ) (s : Set X) (f : Rest b l → X) (hf : StrictMono f)
-    (ok : ∀ z, Admissible menu hist (restTokens z) → f z ∈ s) :
-    FreeCompletions b l s := by
-  induction b generalizing l hist s with
-  | zero =>
-    induction l generalizing hist s with
-    | zero =>
-      rw [FreeCompletions]
-      exact ⟨_, ok (toLex (PUnit.unit,PUnit.unit)) trivial⟩
-    | succ l ih =>
-      rw [FreeCompletions]
-      let child (i : ℕ) (z : Rest 0 l) := f (prependLeaf (menu hist i) z)
-      refine ⟨fun i => s ∩ range (child i), fun _ => inter_subset_left, ?_, ?_⟩
-      · rintro i j hij _ ⟨_,a,rfl⟩ _ ⟨_,c,rfl⟩
-        exact hf (Prod.Lex.left _ _ (Prod.Lex.left _ _ (hm hist hij)))
-      · intro i
-        apply ih (menu hist i :: hist) _ (child i) (hf.comp (prependLeafMono _))
-        exact fun z hz => ⟨ok _ ⟨⟨i,rfl⟩,hz⟩,z,rfl⟩
-  | succ b ib =>
-    induction l generalizing hist s with
-    | zero =>
-      rw [FreeCompletions]
-      intro k
-      let m := menu hist k
-      refine ⟨m,(hm hist).id_le k,s,Subset.rfl,?_⟩
-      apply ib m (m :: hist) s (f ∘ openBlock m) (hf.comp (openBlockMono m))
-      intro z hz
-      apply ok
-      change m ∈ range (menu hist) ∧ Admissible menu (m :: hist) _
-      exact ⟨⟨k,rfl⟩, by simpa [restTokens, openBlock, tokens, blockTokens] using hz⟩
-    | succ l ih =>
-      rw [FreeCompletions]
-      let child (i : ℕ) (z : Rest (b+1) l) := f (prependLeaf (menu hist i) z)
-      refine ⟨fun i => s ∩ range (child i), fun _ => inter_subset_left, ?_, ?_⟩
-      · rintro i j hij _ ⟨_,a,rfl⟩ _ ⟨_,c,rfl⟩
-        exact hf (Prod.Lex.left _ _ (Prod.Lex.left _ _ (hm hist hij)))
-      · intro i
-        apply ih (menu hist i :: hist) _ (child i) (hf.comp (prependLeafMono _))
-        exact fun z hz => ⟨ok _ ⟨⟨i,rfl⟩,hz⟩,z,rfl⟩
-
--- All branching sizes and leaf labels can be thinned simultaneously, even
--- when the allowed infinite sequence depends on every preceding choice.
-theorem admissibleOrderType (menu : List ℕ → ℕ → ℕ) (hm : ∀ p, StrictMono (menu p)) :
-    typeLT {w : Tree // Admissible menu [] (transcript w)} = (ω : Ordinal.{0}) ^ ω ^ 2 := by
-  let s := {w : Tree | Admissible menu [] (transcript w)}
-  change typeLT s = _
-  apply le_antisymm
-  · rw [← heightTwoOrderType]
-    exact monoBound (f := (Subtype.val : s → Tree)) (fun _ _ h => h)
-  · apply freeHeightTwoBound
-    intro k
-    let b := menu [] k
-    refine ⟨b,(hm []).id_le k,?_⟩
-    let f (z : Rest b 0) : Tree := ⟨b,(ofLex z).2⟩
-    have hf : StrictMono f := by
-      rintro ⟨a,x⟩ ⟨c,y⟩ h
-      rcases Prod.Lex.lt_iff.mp h with h | ⟨_,h⟩
-      · exact False.elim (lt_irrefl (PUnit.unit : PUnit.{1}) h)
-      · exact (Word.lt_iff _ _).mpr (Or.inr ⟨rfl,h⟩)
-    apply admissibleFree menu hm b 0 [b] s f hf
-    exact fun z hz => ⟨⟨k,rfl⟩,hz⟩
 
 end Erdos591Proof.HeightTwoGame
 
@@ -1943,45 +1160,6 @@ private theorem forceWitness {A : Type} (f : ℕ → ℕ) (P : A → Prop) (p : 
 private def Compatible {A : Type} (Q : (A → Prop) → Prop) :=
   ∀ P R, Q P → Q R → ∃ x, P x ∧ R x
 
-private theorem tupleCompatible {A : Type} (Q : (A → Prop) → Prop) (hq : Compatible Q)
-    (n : ℕ) : Compatible (tupleQuantifier Q n) := by
-  intro P R hP hR
-  induction n with
-  | zero => exact ⟨PUnit.unit,hP,hR⟩
-  | succ n ih =>
-    obtain ⟨x,hx,kx⟩ := hq _ _ hP hR
-    obtain ⟨xs,hs,ks⟩ := ih _ _ hx kx
-    exact ⟨toLex (x,xs),hs,ks⟩
-
-private theorem wordCompatible {A : Type} (f : ℕ → ℕ) (Q : (A → Prop) → Prop)
-    (hq : Compatible Q) : Compatible (wordQuantifier f Q) := by
-  intro P R hP hR
-  obtain ⟨i,hi,ki⟩ := (hP.and hR).exists
-  obtain ⟨t,ht,kt⟩ := tupleCompatible Q hq (f i) _ _ hi ki
-  exact ⟨⟨f i,t⟩,ht,kt⟩
-
-private theorem treeCompatible (f : ℕ → ℕ) : Compatible (fun P => Force f P tree) := by
-  intro P R hP hR
-  apply wordCompatible f _ (wordCompatible f _ ?_) _ _ ((treeForce f P).mp hP)
-    ((treeForce f R).mp hR)
-  intro S T hS hT
-  obtain ⟨i,hi,ki⟩ := (hS.and hT).exists
-  exact ⟨f i,hi,ki⟩
-
-theorem zeroOpeningTriangle (G : SimpleGraph Tree) (f : ℕ → ℕ) (inside : Bool)
-    (h : ((increasing ((node 0 block).interleave tree) 0).score (wins G inside)).outcome f true) :
-    ∃ x y z, G.Adj x y ∧ G.Adj x z ∧ G.Adj y z := by
-  let N (x y : Tree) := wins G inside (some (x,y,false))
-  let good (x : Tree) := Force f (N x) tree
-  have hp : NoCuts (node 0 block) := noCutsNode _ (noCutsNode leaf (fun _ => trivial))
-  have hall : Force f good tree := ⟨0,noCutsFirst _ _ hp _ id f 0 h⟩
-  obtain ⟨x,hx⟩ := forceWitness f good tree hall
-  obtain ⟨y,hy,hxy⟩ := treeCompatible f good (N x) hall hx
-  obtain ⟨z,hxz,hyz⟩ := treeCompatible f (N x) (N y) hx hy
-  exact ⟨x,y,z,hxy.1,hxz.1,hyz.1⟩
-
--- If a winning Architect opens without a marked block, the whole first tree
--- is built in a single turn. Its neighborhood already has the target type.
 theorem zeroOpeningNeighborhood (G : SimpleGraph Tree) (f : ℕ → ℕ) (hf : StrictMono f)
     (inside : Bool)
     (h : ((increasing ((node 0 block).interleave tree) 0).score (wins G inside)).outcome f true) :
@@ -2161,164 +1339,10 @@ def projection {I : Type} [DecidableEq I] (i : I) :
   | (js,k) :: rest =>
     if i ∈ js then k :: projection i rest else projection i rest
 
-def Above (cutoff : List ℕ → ℕ) (history : List ℕ) : List ℕ → Prop
-  | [] => True
-  | k :: ks => cutoff history ≤ k ∧ Above cutoff (history ++ [k]) ks
-
-theorem realizeSchedule {I : Type} [DecidableEq I] (cutoff : I → List ℕ → ℕ)
-    (schedule : List (Finset I)) (hist : I → List ℕ) (lo : ℕ) :
-    ∃ trace : List (Finset I × ℕ), trace.map Prod.fst = schedule ∧
-      (lo :: trace.map Prod.snd).Pairwise (· < ·) ∧
-      ∀ i, Above (cutoff i) (hist i) (projection i trace) := by
-  induction schedule generalizing hist lo with
-  | nil => exact ⟨[],rfl,by simp,fun _ => trivial⟩
-  | cons js todo ih =>
-    let k := max (lo+1) (js.sup fun i => cutoff i (hist i))
-    let next (i : I) := if i ∈ js then hist i ++ [k] else hist i
-    obtain ⟨rest,hr,hs,ha⟩ := ih next k
-    have hl : lo < k := lt_of_lt_of_le (Nat.lt_succ_self lo) (le_max_left _ _)
-    refine ⟨(js,k) :: rest,by simp [hr],?_,?_⟩
-    · apply List.pairwise_cons.mpr
-      refine ⟨?_,hs⟩
-      intro v hv
-      rcases List.mem_cons.mp hv with rfl | hv
-      · exact hl
-      · exact hl.trans ((List.pairwise_cons.mp hs).1 v hv)
-    · intro i
-      by_cases hi : i ∈ js
-      · simp only [projection,if_pos hi,Above]
-        exact ⟨(Finset.le_sup (f := fun j => cutoff j (hist j)) hi).trans (le_max_right _ _),
-          by simpa [next,hi] using ha i⟩
-      · simpa [projection,next,hi] using ha i
-
 end Erdos591Proof.HeightTwoGame
 
 namespace Erdos591Proof.HeightTwoGame
 open Set Ordinal
-
-private theorem admissibleTail (menu : List ℕ → ℕ → ℕ) (pool : Set ℕ)
-    (inPool : ∀ p k, menu p k ∈ pool)
-    (above : ∀ p v, v ∈ p → ∀ k, v < menu p k) (xs hist : List ℕ)
-    (h : Admissible menu hist xs) :
-    xs.Pairwise (· < ·) ∧ (∀ x ∈ xs, x ∈ pool) ∧ ∀ y ∈ hist, ∀ x ∈ xs, y < x := by
-  induction xs generalizing hist with
-  | nil => simp
-  | cons x xs ih =>
-    obtain ⟨⟨k,hk⟩,ht⟩ := h
-    subst x
-    obtain ⟨hs,hi,hb⟩ := ih _ ht
-    refine ⟨List.pairwise_cons.mpr ⟨hb _ (List.mem_cons_self),hs⟩,?_,?_⟩
-    · intro x hx
-      rcases List.mem_cons.mp hx with rfl | hx
-      · exact inPool _ _
-      · exact hi x hx
-    · intro y hy x hx
-      rcases List.mem_cons.mp hx with rfl | hx
-      · exact above _ y hy k
-      · exact hb y (List.mem_cons_of_mem _ hy) x hx
-
--- Trees at different root arities have disjoint numerical alphabets. Their
--- first leaves occur in root order, before the later tree's root arity. The
--- family still has the entire target order type.
-theorem separatedHeightTwoFamily (H : Set ℕ) (hH : H.Infinite) :
-    ∃ s : Set Tree, typeLT s = (ω : Ordinal.{0}) ^ ω ^ 2 ∧
-      (∀ w ∈ s, (transcript w).Pairwise (· < ·) ∧ ∀ x ∈ transcript w, x ∈ H) ∧
-      ∀ w ∈ s, ∀ z ∈ s, w.len < z.len →
-        (∀ x ∈ transcript w, x ∉ transcript z) ∧
-        ∃ a, (transcript w)[2]? = some a ∧ a < z.len := by
-  classical
-  let h := Nat.nth (· ∈ H)
-  have hh : StrictMono h := Nat.nth_strictMono hH
-  let pool (n k : ℕ) := h (Nat.pair n k)
-  have mon (n : ℕ) : StrictMono (pool n) := fun _ _ hlt => hh (Nat.pair_lt_pair_right n hlt)
-  let start : ℕ → ℕ := Nat.rec 1 (fun n k => pool n (k+2) + 1)
-  let root (n : ℕ) := pool n (start n)
-  let arity (n : ℕ) := pool n (start n+1)
-  let leaf₀ (n : ℕ) := pool n (start n+2)
-  have h₁ (n : ℕ) : root n < arity n := mon n (Nat.lt_succ_self _)
-  have h₂ (n : ℕ) : arity n < leaf₀ n := mon n (Nat.lt_succ_self _)
-  have h₃ (n : ℕ) : leaf₀ n < root (n+1) :=
-    lt_of_lt_of_le (Nat.lt_succ_self _) ((mon (n+1)).id_le (start (n+1)))
-  have hr : StrictMono root := strictMono_nat_of_lt_succ fun n => ((h₁ n).trans (h₂ n)).trans (h₃ n)
-  have hrpos (n : ℕ) : 0 < root n := by
-    apply lt_of_lt_of_le _ ((mon n).id_le (start n))
-    cases n <;> simp [start]
-  let menu (n : ℕ) (p : List ℕ) (i : ℕ) := pool n (p.sum + 1 + i)
-  have hm (n : ℕ) (p : List ℕ) : StrictMono (menu n p) := fun _ _ hij =>
-    mon n (Nat.add_lt_add_left hij _)
-  let s := {w : Tree | ∃ n xs, transcript w = root n :: arity n :: leaf₀ n :: xs ∧
-    Admissible (menu n) [leaf₀ n] xs}
-  have tailFacts (n : ℕ) (xs : List ℕ) (hx : Admissible (menu n) [leaf₀ n] xs) :=
-    admissibleTail (menu n) (range (pool n)) (fun p k => ⟨p.sum+1+k,rfl⟩)
-      (fun p v hv k => lt_of_lt_of_le
-        (by have := ThinFamilies.mem_le_list_sum hv; omega :
-          v < p.sum+1+k) ((mon n).id_le _)) xs _ hx
-  have allPool (n : ℕ) (xs : List ℕ) (hx : Admissible (menu n) [leaf₀ n] xs) :
-      ∀ x ∈ root n :: arity n :: leaf₀ n :: xs, x ∈ range (pool n) := by
-    intro x hx'
-    simp only [List.mem_cons] at hx'
-    rcases hx' with rfl | rfl | rfl | hx'
-    · exact ⟨_,rfl⟩
-    · exact ⟨_,rfl⟩
-    · exact ⟨_,rfl⟩
-    · exact (tailFacts n xs hx).2.1 _ hx'
-  refine ⟨s,le_antisymm ?_ ?_,?_,?_⟩
-  · rw [← heightTwoOrderType]
-    exact monoBound (f := (Subtype.val : s → Tree)) (fun _ _ hxy => hxy)
-  · rw [sq, opow_mul]
-    apply (leOmegaPower (one_lt_opow.mpr ⟨one_lt_omega0,omega0_ne_zero⟩)).mpr
-    intro k
-    let n := k+1
-    let b := root n - 1
-    let l := arity n - 1
-    have hroot : b+1 = root n := Nat.sub_add_cancel (hrpos n)
-    have harity : l+1 = arity n := Nat.sub_add_cancel ((hrpos n).trans (h₁ n))
-    let pack (z : Rest b l) : Tree :=
-      ⟨b+1,toLex (⟨l+1,toLex (leaf₀ n,(ofLex z).1)⟩,(ofLex z).2)⟩
-    have hp : StrictMono pack := by
-      rintro ⟨a,x⟩ ⟨c,y⟩ hlt
-      apply (Word.lt_iff _ _).mpr
-      right
-      refine ⟨rfl,?_⟩
-      rcases Prod.Lex.lt_iff.mp hlt with hlt | ⟨rfl,hlt⟩
-      · exact Prod.Lex.left _ _ ((Word.lt_iff _ _).mpr (Or.inr ⟨rfl,Prod.Lex.right _ hlt⟩))
-      · exact Prod.Lex.right _ hlt
-    have ht := admissibleFree (menu n) (hm n) b l [leaf₀ n] s pack hp
-      (fun z hz => ⟨n,restTokens z,by
-        change (b+1) :: (l+1) :: leaf₀ n :: restTokens z = _
-        rw [hroot,harity],hz⟩)
-    have bound := freeCompletionsBound b l s ht
-    have hkb : k ≤ b := by have hhkn : k+1 ≤ root n := hr.id_le n; dsimp only [b]; omega
-    apply le_trans _ bound
-    calc ((ω : Ordinal.{0}) ^ (ω : Ordinal)) ^ k ≤ (ω ^ (ω : Ordinal)) ^ b := by
-            rw [← opow_natCast, ← opow_natCast]
-            exact opow_le_opow_right (opow_pos _ omega0_pos) (Nat.cast_le.mpr hkb)
-      _ ≤ _ := by
-        conv_lhs => rw [← mul_one ((ω ^ (ω : Ordinal)) ^ b)]
-        exact (isNormal_mul_right (pow_pos (opow_pos _ omega0_pos) b)).monotone
-          (Order.one_le_iff_pos.mpr (pow_pos omega0_pos l))
-  · rintro w ⟨n,xs,he,hx⟩
-    rw [he]
-    obtain ⟨hs,_,hb⟩ := tailFacts n xs hx
-    have hl := hb (leaf₀ n) (List.mem_singleton_self _)
-    constructor
-    · simp only [List.pairwise_cons, List.mem_cons, forall_eq_or_imp]
-      exact ⟨⟨h₁ n,(h₁ n).trans (h₂ n),fun x hx => ((h₁ n).trans (h₂ n)).trans (hl x hx)⟩,
-        ⟨h₂ n,fun x hx => (h₂ n).trans (hl x hx)⟩,hl,hs⟩
-    · intro x hx'
-      obtain ⟨i,rfl⟩ := allPool n xs hx x hx'
-      exact Nat.nth_mem_of_infinite hH _
-  · rintro w ⟨n,xs,hw,hx⟩ z ⟨m,ys,hz,hy⟩ hlt
-    have hrootW : w.len = root n := List.cons.inj hw |>.1
-    have hrootZ : z.len = root m := List.cons.inj hz |>.1
-    rw [hrootW,hrootZ] at hlt
-    have hnm := hr.lt_iff_lt.mp hlt
-    rw [hw,hz,hrootZ]
-    refine ⟨?_,leaf₀ n,rfl,(h₃ n).trans_le (hr.monotone hnm)⟩
-    intro x hxx hyy
-    obtain ⟨i,hi⟩ := allPool n xs hx x hxx
-    obtain ⟨j,hj⟩ := allPool m ys hy x hyy
-    exact hnm.ne (Nat.pair_eq_pair.mp (hh.injective (hi.trans hj.symm))).1
 
 end Erdos591Proof.HeightTwoGame
 
@@ -2758,10 +1782,6 @@ private theorem consistentActive (i : ℕ) (bs : List MarkedBlock) :
 
 def decorate (bs : List MarkedBlock) : MarkedTree := ⟨bs,activeBlocks 1 bs⟩
 
-theorem readsDecoration (bs : List MarkedBlock) :
-    Reads Script.tree (decorate bs).moves (decorate bs).word :=
-  (decorate bs).reads (consistentActive 1 bs)
-
 def pruneBlocks (keep : ℕ → ℕ → Bool) : ℕ → List MarkedBlock → List MarkedBlock
   | _, [] => []
   | i, b :: bs => {b with marked := b.marked.filter (keep i)} :: pruneBlocks keep (i+1) bs
@@ -2778,14 +1798,6 @@ private theorem pruneActive (keep : ℕ → ℕ → Bool) (i : ℕ) (bs : List M
       split
       · exact (ih _).cons _
       · exact (ih _).cons_cons _
-
-private theorem pruneBlockNumbers (keep : ℕ → ℕ → Bool) (i : ℕ) (bs : List MarkedBlock) :
-    ((pruneBlocks keep i bs).flatMap MarkedBlock.numbers).Sublist
-      (bs.flatMap MarkedBlock.numbers) := by
-  induction bs generalizing i with
-  | nil => exact .refl _
-  | cons b bs ih =>
-    exact ((List.filter_sublist (p := keep i) (l := b.marked)).append_right _).append (ih _)
 
 private theorem pruneLength (keep : ℕ → ℕ → Bool) (i : ℕ) (bs : List MarkedBlock) :
     (pruneBlocks keep i bs).length = bs.length := by
@@ -2804,19 +1816,6 @@ private theorem pruneWord (keep : ℕ → ℕ → Bool) (i : ℕ) (bs : List Mar
 -- Dropping any collection of marked leaves deletes Builder moves and keeps
 -- the completed tree. Each surviving marked block still has a legal positive
 -- branching move, even when pruning has removed every mark in other blocks.
-theorem coarsenDecoration (bs : List MarkedBlock) (keep : ℕ → ℕ → Bool) :
-    let coarse := decorate (pruneBlocks keep 1 bs)
-    let full := decorate bs
-    Reads Script.tree coarse.moves full.word ∧
-      (coarse.moves.filterMap Event.number).Sublist (full.moves.filterMap Event.number) := by
-  dsimp only
-  constructor
-  · rw [← pruneWord keep 1 bs]
-    exact readsDecoration _
-  · rw [MarkedTree.builderMoves,MarkedTree.builderMoves]
-    simp only [MarkedTree.numbers,decorate,pruneLength]
-    exact (pruneActive _ _ _).append ((pruneBlockNumbers _ _ _).cons_cons _)
-
 end Erdos591Proof.HeightTwoGame
 
 namespace Erdos591Proof.HeightTwoGame
@@ -3228,64 +2227,6 @@ private theorem Shrinks.append {s t u v : List Event} (h : Shrinks s t) (k : Shr
   | builder n _ ih => exact .builder n ih
   | architect hab _ ih => exact .architect hab ih
 
-private theorem shrinksIndices {m n : List ℕ} (h : m.Sublist n) :
-    Shrinks (m.map Event.builder) (n.map Event.builder) := by
-  induction h with
-  | slnil => exact .nil
-  | cons i _ ih => exact .skip (.builder i) ih
-  | cons_cons i _ ih => exact .builder i ih
-
-private theorem shrinksNode {m n : List ℕ} (h : m.Sublist n) (len : ℕ)
-    {xs ys : List Event} (hs : Shrinks xs ys) :
-    Shrinks (nodeMoves m len xs) (nodeMoves n len ys) :=
-  (shrinksIndices h).append (.builder len hs)
-
-private theorem shrinksLeaves {m n : List ℕ} (h : m.Sublist n) (start : ℕ) (xs : List ℕ) :
-    Shrinks (indexedMoves (leafMoves m) start xs) (indexedMoves (leafMoves n) start xs) := by
-  induction xs generalizing start with
-  | nil => exact .nil
-  | cons x xs ih =>
-    apply Shrinks.append _ (ih _)
-    by_cases hm : start ∈ m
-    · simp only [leafMoves,if_pos hm,if_pos (h.subset hm)]
-      exact .refl _
-    · by_cases hn : start ∈ n
-      · simp only [leafMoves,if_neg hm,if_pos hn]
-        exact .builder _ (.skip .cut .nil)
-      · simp only [leafMoves,if_neg hm,if_neg hn]
-        exact .refl _
-
-private theorem shrinksBlock (b : MarkedBlock) (f : ℕ → Bool) :
-    Shrinks ({b with marked := b.marked.filter f} : MarkedBlock).moves b.moves := by
-  have hf : (b.marked.filter f).Sublist b.marked := List.filter_sublist
-  have hs := shrinksNode hf b.leaves.length (shrinksLeaves hf 1 b.leaves)
-  by_cases he : b.marked = []
-  · simp [MarkedBlock.moves,he] at hs ⊢
-    exact hs
-  · by_cases hc : b.marked.filter f = []
-    · simp only [MarkedBlock.moves,if_pos hc,if_neg he]
-      exact .skip _ hs
-    · simp only [MarkedBlock.moves,if_neg hc,if_neg he]
-      exact .architect (Nat.sub_le_sub_right hf.length_le _) hs
-
-private theorem shrinksBlocks (keep : ℕ → ℕ → Bool) (i j : ℕ) (bs : List MarkedBlock) :
-    Shrinks (indexedMoves (fun _ b => b.moves) j (pruneBlocks keep i bs))
-      (indexedMoves (fun _ b => b.moves) j bs) := by
-  induction bs generalizing i j with
-  | nil => exact .nil
-  | cons b bs ih => exact (shrinksBlock b (keep i)).append (ih _ _)
-
-theorem coarsenMoves (bs : List MarkedBlock) (keep : ℕ → ℕ → Bool) :
-    Shrinks (decorate (pruneBlocks keep 1 bs)).moves (decorate bs).moves := by
-  have hm := pruneActive keep 1 bs
-  simp only [MarkedTree.moves,decorate,pruneLength]
-  exact .architect hm.length_le (shrinksNode hm _ (shrinksBlocks keep 1 1 bs))
-
-theorem coarsenRoom {g : ℕ → ℕ} (bs : List MarkedBlock) (keep : ℕ → ℕ → Bool)
-    (n : ℕ) (h : Room g n (decorate bs).moves) :
-    Room g n (decorate (pruneBlocks keep 1 bs)).moves :=
-  (coarsenMoves bs keep).room n h
-
 end Erdos591Proof.HeightTwoGame
 
 namespace Erdos591Proof.HeightTwoGame
@@ -3346,18 +2287,6 @@ theorem stageBoundMono {A : Type} (g : ℕ → ℕ) (root : Script A) :
   · exact Nat.lt_succ_self _
   · exact nextBound _ _ _ _
 
-theorem arbitrarilyLateChild {A : Type} (g : ℕ → ℕ) (root : Script A) (i k : ℕ)
-    (p : Script A) (hp : (stageTable g root i).slot i = .inr p) :
-    ∃ t ≥ k, (Nat.unpair t).1 = i ∧ k < (stageTable g root t).bound + 1 ∧
-      stageBatch g root t = nextBatch g ((stageTable g root t).bound + 1) p
-        ((stageTable g root t).bound + 1) := by
-  let t := Nat.pair i k
-  have h : k ≤ t := by simpa [t] using Nat.unpair_right_le (Nat.pair i k)
-  exact ⟨t, h, by simp [t], Nat.lt_succ_of_le (h.trans ((stageBoundMono g root).id_le t)),
-    stageBatchAtPair g root i k p hp⟩
-
--- A stage interval controls the whole play, including moves of the other
--- tree between two visits to this one.
 private theorem batchIncreasing {A : Type} (g : ℕ → ℕ) (hg : StrictMono g)
     (r : ℕ) (p : Script A) (n : ℕ) (tail : List ℕ)
     (ht : ((nextBatch g r p n).bound :: tail).Pairwise (· < ·)) :
@@ -3702,12 +2631,6 @@ namespace Erdos591Proof.HeightTwoGame
 -- Each run is a maximal group of consecutive cells of one tree, after
 -- ignoring stages belonging to neither tree. It ends in a switch exactly
 -- when the tree has a later run of its own.
-def runProjection : List (List Event) → List Event
-  | [] => []
-  | [a] => a
-  | [a,_] => a
-  | a :: _ :: c :: rs => a ++ .cut :: runProjection (c :: rs)
-
 private theorem movesBeforeWeave {l r s : List Event} {b : Bool} (p : List Event)
     (hn : Event.cut ∉ p) :
     (Weave true l r s b → Weave true (p ++ l) r (p ++ s) b) ∧
@@ -3718,29 +2641,6 @@ private theorem movesBeforeWeave {l r s : List Event} {b : Bool} (p : List Event
     have he : e ≠ .cut := by rintro rfl; exact hn List.mem_cons_self
     have h := ih (fun hm => hn (List.mem_cons_of_mem _ hm))
     exact ⟨fun hw => .leftMove he (h.1 hw),fun hw => .rightMove he (h.2 hw)⟩
-
-theorem weaveRuns (runs : List (List Event)) (hc : ∀ p ∈ runs, Event.cut ∉ p) :
-    ∃ b, Weave true (runProjection runs) (runProjection runs.tail) runs.flatten b ∧
-      Weave false (runProjection runs.tail) (runProjection runs) runs.flatten (!b) := by
-  induction runs with
-  | nil => exact ⟨false,.finishLeft (by simp [runProjection]),.finishRight (by simp [runProjection])⟩
-  | cons p rs ih =>
-    have hp := hc p List.mem_cons_self
-    have hrest := fun q hq => hc q (List.mem_cons_of_mem p hq)
-    obtain _ | ⟨q,rs⟩ := rs
-    · exact ⟨false,by simpa [runProjection] using
-        (movesBeforeWeave p hp).1 (Weave.finishLeft (by simp) : Weave true [] [] [] false),
-        by simpa [runProjection] using
-        (movesBeforeWeave p hp).2 (Weave.finishRight (by simp) : Weave false [] [] [] true)⟩
-    · obtain _ | ⟨r,rs⟩ := rs
-      · have hq := hrest q List.mem_cons_self
-        exact ⟨false,by simpa [runProjection] using (movesBeforeWeave p hp).1 (.finishLeft hq),
-          by simpa [runProjection] using (movesBeforeWeave p hp).2 (.finishRight hq)⟩
-      · obtain ⟨b,hl,hr⟩ := ih hrest
-        refine ⟨!b,?_,?_⟩
-        · exact (movesBeforeWeave p hp).1 (.leftCut hr)
-        · rw [Bool.not_not]
-          exact (movesBeforeWeave p hp).2 (.rightCut hl)
 
 end Erdos591Proof.HeightTwoGame
 
@@ -3985,16 +2885,6 @@ theorem branchExtends {A : Type} (g : ℕ → ℕ) (root : Script A) {i j : ℕ}
     obtain ⟨v,hv⟩ := one h
     exact ⟨u ++ v,by rw [hv,hu,List.append_assoc]⟩
 
-theorem finalExtension {A : Type} (g : ℕ → ℕ) (root : Script A) (i : ℕ) :
-    ∃ j x u, (stageTable g root j).slot j = .inl x ∧
-      branchTrace g root j = branchTrace g root i ++ u := by
-  cases hp : (stageTable g root i).slot i with
-  | inl x => exact ⟨i,x,[],hp,by simp⟩
-  | inr p =>
-    obtain ⟨j,x,hj,he⟩ := finalDescendant g root p i hp
-    obtain ⟨u,hu⟩ := branchExtends g root hj
-    exact ⟨j,x,u,he,hu⟩
-
 private theorem activeLength (i : ℕ) (bs : List MarkedBlock) :
     (activeBlocks i bs).length ≤ bs.length := by
   induction bs generalizing i with
@@ -4008,21 +2898,6 @@ private theorem activeLength (i : ℕ) (bs : List MarkedBlock) :
 def stagedWords (g : ℕ → ℕ) : Set Tree :=
   {x | ∃ j, (stageTable g Script.tree j).slot j = .inl x}
 
-theorem unboundedStagedWords (g : ℕ → ℕ) (hg : StrictMono g) (k : ℕ) :
-    ∃ x ∈ stagedWords g, k < x.len := by
-  obtain ⟨t,_,hparent,hrank,hbatch⟩ := arbitrarilyLateChild g Script.tree 0 k Script.tree rfl
-  obtain ⟨j,x,u,hj,hu⟩ := finalExtension g Script.tree (t+1)
-  obtain ⟨bs,hword,htrace,_⟩ := finalCanonicalDecoration g hg j x hj
-  rw [branchTrace,hparent,branchTrace,List.nil_append,hbatch] at hu
-  let rank := (stageTable g Script.tree t).bound+1
-  have he : Event.architect (activeBlocks 1 bs).length = .architect rank :=
-    List.cons.inj (htrace.trans hu) |>.1
-  have hlen := Event.architect.inj he
-  refine ⟨x,⟨j,hj⟩,?_⟩
-  rw [← hword]
-  change k < bs.length
-  exact (hrank.trans_le (hlen.ge.trans (activeLength 1 bs)))
-
 end Erdos591Proof.HeightTwoGame
 
 namespace Erdos591Proof.HeightTwoGame
@@ -4030,28 +2905,6 @@ open Script
 
 -- The three projected histories may use different actions at the same
 -- vertex. Each history is checked from just after its fixed opening move.
-theorem positiveOpeningEdges (G : SimpleGraph Tree) (f : ℕ → ℕ) (d : ℕ) (b : Bool)
-    (h : ((increasing ((node (d+1) block).interleave tree) 0).score (wins G b)).outcome f true) :
-    ∃ policy : PairGame.Policy, ∀ (t u : MarkedTree) (s : List Event) (c : Bool),
-      t.consistent → u.consistent →
-      Weave true t.moves u.moves (.architect (d+1) :: s) c →
-      (0 :: s.filterMap Event.number).Pairwise (· < ·) →
-      Timely f policy.cutoff [] s → Prescribed policy.action [] s →
-      G.Adj t.word u.word ∧ c = b := by
-  let game' := increasing ((node (d+1) block).interleave tree) 0
-  let root := game'.score (wins G b)
-  obtain ⟨policy,hp⟩ := PairGame.policyOfOutcome root f true h
-  refine ⟨policy,?_⟩
-  intro t u s c ht hu hw hs htime ha
-  have hw' := followsGame t u ht hu _ c hw hs
-  have follow : Follows game' s (some (t.word,u.word,c)) := by
-    cases hw' with | architect h => exact h
-  obtain ⟨legal,terminal⟩ := timelyPlay _ root f true policy follow [] htime (fun _ => ha) rfl
-  have hv := hp _ legal
-  rw [List.nil_append] at terminal
-  rw [terminal] at hv
-  exact hv
-
 end Erdos591Proof.HeightTwoGame
 
 namespace Erdos591Proof.HeightTwoGame
@@ -5353,85 +4206,6 @@ def BuilderScript {A : Type} : Script A → Prop
   | .cut p => BuilderScript p
   | .architect _ => False
 
-private theorem forgetClock {A : Type} (t : LabelledGame (Option A)) (P : Option A → Prop)
-    (hbad : ¬ P none) (f : ℕ → ℕ) (n : ℕ) (h : ((increasing t n).score P).outcome f true) :
-    (t.score P).outcome f true := by
-  induction t generalizing n with
-  | terminal => exact h
-  | architect t ih =>
-    obtain ⟨k,hk⟩ := h
-    exact ⟨k,ih _ _ hk⟩
-  | builder t ih =>
-    change ∀ᶠ k in atTop, ((if n < f k then increasing (t (f k)) (f k) else
-      .terminal none).score P).outcome f true at h
-    apply h.mono
-    intro k hk
-    split at hk
-    · exact ih _ _ hk
-    · exact (hbad hk).elim
-
-private theorem finishKeepsOutside (G : SimpleGraph Tree) (f : ℕ → ℕ) (x : Tree)
-    (p : Script Tree) (hp : BuilderScript p)
-    (h : ((p.finish (fun y => some (x,y,false)) none).score (wins G false)).outcome f true) :
-    Keep f (G.Adj x) p := by
-  induction p with
-  | done y => exact h.1
-  | architect => exact hp.elim
-  | cut => exact False.elim h
-  | builder t ih => exact h.mono fun k hk => ih _ (hp _) hk
-
-private theorem cannotFinishInside (G : SimpleGraph Tree) (f : ℕ → ℕ) (y : Tree)
-    (p : Script Tree) :
-    ¬ ((p.finish (fun x => some (x,y,true)) none).score (wins G false)).outcome f true := by
-  induction p with
-  | done => exact fun h => Bool.noConfusion h.2
-  | cut => exact id
-  | architect t ih => rintro ⟨k,h⟩; exact ih k h
-  | builder t ih => intro h; obtain ⟨k,hk⟩ := h.exists; exact ih _ hk
-
-private abbrev OutsideRun (G : SimpleGraph Tree) (f : ℕ → ℕ) (p q : Script Tree) :=
-  ((p.interleave q).score (wins G false)).outcome f true
-
-private theorem outsideShared (G : SimpleGraph Tree) (f : ℕ → ℕ) (p q r : Script Tree)
-    (hp : BuilderScript p) (hq : BuilderScript q) (hr : BuilderScript r)
-    (hpq : OutsideRun G f p q) (hpr : OutsideRun G f p r) (hqr : OutsideRun G f q r) :
-    ∃ x y z, G.Adj x y ∧ G.Adj x z ∧ G.Adj y z := by
-  induction p generalizing q r with
-  | architect => exact hp.elim
-  | done x =>
-    have hy := finishKeepsOutside G f x q hq hpq
-    have hz := finishKeepsOutside G f x r hr hpr
-    have h := keepsInterleave f _ _ q r hy hz
-    obtain ⟨v,hw,ht⟩ := winningWitness (q.interleave r) f (wins G false) _ hqr h
-    obtain _ | ⟨y,z,b⟩ := v
-    · exact hw.elim
-    · exact ⟨x,y,z,ht.1,ht.2,hw.1⟩
-  | builder t ih =>
-    obtain ⟨k,hk,hk'⟩ := (Filter.Eventually.and hpq hpr).exists
-    exact ih _ _ _ (hp _) hq hr hk hk' hqr
-  | cut p ih =>
-    induction q generalizing r with
-    | architect => exact hq.elim
-    | done y => exact (cannotFinishInside G f y p hpq).elim
-    | builder t ihq =>
-      obtain ⟨k,hk,hk'⟩ := (Filter.Eventually.and hpq hqr).exists
-      exact ihq _ _ (hq _) hr hk hpr hk'
-    | cut q =>
-      induction r with
-      | architect => exact hr.elim
-      | done z => exact (cannotFinishInside G f z p hpr).elim
-      | builder t ihr =>
-        obtain ⟨k,hk,hk'⟩ := (Filter.Eventually.and hpr hqr).exists
-        exact ihr _ (hr _) hk hk'
-      | cut r => exact ih q r hp hq hr hpq hpr hqr
-
-theorem outsideBuilderScriptTriangle (G : SimpleGraph Tree) (f : ℕ → ℕ) (p : Script Tree)
-    (hp : BuilderScript p)
-    (h : ((increasing (p.interleave p) 0).score (wins G false)).outcome f true) :
-    ∃ x y z, G.Adj x y ∧ G.Adj x z ∧ G.Adj y z := by
-  have hw := forgetClock _ (wins G false) id f 0 h
-  exact outsideShared G f p p p hp hp hp hw hw hw
-
 end Erdos591Proof.HeightTwoGame
 
 namespace Erdos591Proof.PairGame
@@ -6192,44 +4966,6 @@ def insideLeafLayout (s c m r : ℕ) : List HeaderReader :=
 
 -- The layout uses the fixed pivot before any leaf index of either game
 -- is drawn. The saved histories and both continuations are still live.
-theorem prepareSharedLeafArity (G : SimpleGraph Tree) (f : ℕ → ℕ) (hf : StrictMono f)
-    (m r k : ℕ) (pivot : Fin (k+1) × Fin (k+1)) (hk : k ≤ m)
-    (u v : Word ℕ → Script Tree) (a b floor : ℕ)
-    (h₁ : ((increasing ((markCounts ((node (m+1) leaf).bind u) []).interleave
-      (markCounts tree [])) a).score
-      (fun z => wins G true (forgetCounts z) ∧ opponentPivot k z = pivot)).outcome f true)
-    (h₂ : LeftWin f G true ((node (r+1) leaf).bind v) b) :
-    ∃ (xs : List (HeaderReader × ℕ)) (total : ℕ),
-      xs.map Prod.fst = insideLeafLayout pivot.2.val (k+1) m r ∧
-      (floor :: (xs.map Prod.snd ++ [total])).Pairwise (· < ·) ∧
-      ((increasing ((markCounts ((nodeBody leaf (headerIndices false xs) total).bind u) []).interleave
-        (markCounts tree [])) total).score
-        (fun z => wins G true (forgetCounts z) ∧ opponentPivot k z = pivot)).outcome f true ∧
-      LeftWin f G true ((nodeBody leaf (headerIndices true xs) total).bind v) total := by
-  let L (p : Script (Word ℕ)) (last : ℕ) := ((increasing ((markCounts (p.bind u) []).interleave
-    (markCounts tree [])) last).score
-    (fun z => wins G true (forgetCounts z) ∧ opponentPivot k z = pivot)).outcome f true
-  let R (p : Script (Word ℕ)) (last : ℕ) := LeftWin f G true (p.bind v) last
-  have leftCount : headerCount false (insideLeafLayout pivot.2.val (k+1) m r) = m+1 := by
-    have hs := pivot.2.isLt
-    simp [headerCount,insideLeafLayout,HeaderReader.reads]
-    omega
-  have rightCount : headerCount true (insideLeafLayout pivot.2.val (k+1) m r) = r+1 := by
-    simp [headerCount,insideLeafLayout,HeaderReader.reads]
-  refine synchronizeNodes f hf _ leaf leaf L R ?_ ?_ a b floor ?_ ?_
-  · intro t last h
-    apply h.mono
-    intro i hi
-    change ((if last < f i then increasing ((markCounts ((t (f i)).bind u) []).interleave
-      (markCounts tree [])) (f i) else LabelledGame.terminal none).score _).outcome f true at hi
-    split at hi
-    · exact hi
-    · exact hi.1.elim
-  · intro t last h
-    exact leftWinStep f G true (fun n => (t n).bind v) last h
-  · rwa [leftCount]
-  · rwa [rightCount]
-
 end Erdos591Proof.HeightTwoGame
 
 namespace Erdos591Proof.HeightTwoGame
@@ -6704,38 +5440,6 @@ private theorem chooseBlockCount {A : Type} (L : Script A → ℕ → Prop)
 
 -- Both counts are chosen with the actual past in scope. Only after seeing
 -- the counts do we select the order and overlap of the leaf marks.
-theorem playSharedBlock {V B C : Type} (f : ℕ → ℕ) (hf : StrictMono f)
-    (L : Script B → ℕ → Prop) (R : Script C → ℕ → Prop)
-    (hL : BuilderStep f L) (hR : BuilderStep f R)
-    (cL : ArchitectStep L) (cR : ArchitectStep R)
-    (ms ts : List ℕ) (i n : ℕ) (assemble : Tuple (Word ℕ) (n+1) → V)
-    (u : V → Script B) (v : V → Script C) (a b floor : ℕ)
-    (hl : L (childRun (blockAt ms) (n+1) i assemble u) a)
-    (hr : R (childRun (blockAt ts) (n+1) i assemble v) b) :
-    ∃ m r, (0 < m ↔ i ∈ ms) ∧ (0 < r ↔ i ∈ ts) ∧
-      ∀ plan, headerCount false plan = m → headerCount true plan = r →
-        ∃ (xs : List (HeaderReader × ℕ)) (total : ℕ), xs.map Prod.fst = plan ∧
-          (floor :: (xs.map Prod.snd ++ [total])).Pairwise (· < ·) ∧
-          L ((nodeBody leaf (headerIndices false xs) total).bind fun x =>
-            childRun (blockAt ms) n (i+1) (fun ys => assemble (toLex (x,ys))) u) total ∧
-          R ((nodeBody leaf (headerIndices true xs) total).bind fun x =>
-            childRun (blockAt ts) n (i+1) (fun ys => assemble (toLex (x,ys))) v) total := by
-  rw [childRunSucc] at hl hr
-  obtain ⟨m,hm,hp⟩ := chooseBlockCount L cL (decide (i ∈ ms)) _ a hl
-  obtain ⟨r,ht,hq⟩ := chooseBlockCount R cR (decide (i ∈ ts)) _ b hr
-  refine ⟨m,r,by simpa using hm,by simpa using ht,?_⟩
-  intro plan h₁ h₂
-  let k (x : Word ℕ) := childRun (blockAt ms) n (i+1) (fun ys => assemble (toLex (x,ys))) u
-  let l (x : Word ℕ) := childRun (blockAt ts) n (i+1) (fun ys => assemble (toLex (x,ys))) v
-  apply synchronizeNodes f hf plan leaf leaf
-    (fun p t => L (p.bind k) t) (fun p t => R (p.bind l) t)
-    (fun t last h => hL (fun j => (t j).bind k) last h)
-    (fun t last h => hR (fun j => (t j).bind l) last h) a b floor
-  · rwa [h₁]
-  · rwa [h₂]
-
--- A one-cut game 13 can finish the argument on its own even when game
--- 12 has several cuts. In each case the unmarked root suffix is plain.
 theorem insideOtherSingleCut (G : SimpleGraph Tree) (f : ℕ → ℕ)
     (win : (game.score (wins G true)).outcome f true)
     (mark n : ℕ) (assemble : Tuple (Word ℕ) (n+1) → Tree) (last : ℕ)
@@ -6796,14 +5500,6 @@ theorem playToNextLeaf {V B C : Type} (f : ℕ → ℕ) (hf : StrictMono f)
 def PairTurn {A B : Type} (f : ℕ → ℕ) (P : Option (A × B × Bool) → Prop)
     (left : Bool) (p : Script A) (q : Script B) (last : ℕ) : Prop :=
   ((increasing ((if left then p else .cut p).interleave q) last).score P).outcome f true
-
-theorem leftCutTurn {A B : Type} (f : ℕ → ℕ) (P : Option (A × B × Bool) → Prop)
-    (p : Script A) (q : Script B) (a : ℕ) :
-    PairTurn f P true (.cut p) q a ↔ PairTurn f P false p q a := Iff.rfl
-
-theorem rightCutTurn {A B : Type} (f : ℕ → ℕ) (P : Option (A × B × Bool) → Prop)
-    (p : Script A) (q : Script B) (a : ℕ) :
-    PairTurn f P false p (.cut q) a ↔ PairTurn f P true p q a := Iff.rfl
 
 private theorem clockBuilder {A : Type} (f : ℕ → ℕ) (P : Option A → Prop) (hb : ¬ P none)
     (t : ℕ → LabelledGame (Option A)) (a : ℕ)

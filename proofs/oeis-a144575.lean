@@ -1,5 +1,5 @@
 import OMAStatements.S_oeis_a144575
-import Mathlib
+import Mathlib.Analysis.Calculus.Deriv.Inv
 
 /-!
 # A144575: Mathar's recurrence for the EGF exp(1 - sqrt(1 - 2x - 3x^2))
@@ -76,8 +76,7 @@ theorem f_hasDeriv (x : ℝ) (hx : x ∈ U) : HasDerivAt f (G1 x) x := by
   ring
 
 theorem D1_eq (x : ℝ) (hx : x ∈ U) : D 1 x = G1 x := by
-  simp only [D, iteratedDeriv_one]
-  exact (f_hasDeriv x hx).deriv
+  simpa [D] using (f_hasDeriv x hx).deriv
 
 theorem D2_eq (x : ℝ) (hx : x ∈ U) :
     D 2 x = G1 x * ((1 + 3 * x) / Real.sqrt (1 - 2 * x - 3 * x ^ 2)) +
@@ -141,17 +140,10 @@ theorem Term.hasDeriv (t : Term) {x : ℝ} (hx : x ∈ U) :
 theorem ev_hasDeriv (l : List Term) {x : ℝ} (hx : x ∈ U) :
     HasDerivAt (evl l) (evl (dll l) x) x := by
   induction l with
-  | nil =>
-    have e : evl [] = fun _ => 0 := by funext y; simp [evl]
-    rw [e]; simpa [evl, dll] using hasDerivAt_const x (0 : ℝ)
+  | nil => exact hasDerivAt_const x (0 : ℝ)
   | cons t l ih =>
-    have := (t.hasDeriv hx).add ih
-    have e1 : evl (t :: l) = fun y => t.ev y + evl l y := by
-      funext y; simp [evl]
-    have e2 : evl (dll (t :: l)) x = evl t.dl x + evl (dll l) x := by
-      simp [evl, dll, List.flatMap_cons, List.map_append, List.sum_append]
-    rw [e1, e2]
-    exact this
+    rw [show evl (t :: l) = t.ev + evl l by funext y; rfl]
+    simpa [evl, dll, List.map_append, List.sum_append] using (t.hasDeriv hx).add ih
 
 theorem ev_dl_zero (l : List Term) (h : ∀ y ∈ U, evl l y = 0) : ∀ y ∈ U, evl (dll l) y = 0 := by
   intro x hx
@@ -181,9 +173,7 @@ theorem L_zero (x : ℝ) (hx : x ∈ U) :
   have : (1 + 3 * x) ^ 2 * ((1 - 2 * x - 3 * x ^ 2) * D 4 x - (5 + 15 * x) * D 3 x -
       (10 + 6 * x + 9 * x ^ 2) * D 2 x - (15 + 45 * x) * D 1 x - 27 * D 0 x) = 0 := by
     linear_combination (1 + 3 * x) * h2 - 3 * h1
-  rcases mul_eq_zero.mp this with h | h
-  · exact absurd ((pow_eq_zero_iff two_ne_zero).mp h) hw
-  · exact h
+  exact (mul_eq_zero.mp this).resolve_left (pow_ne_zero _ hw)
 
 theorem itD (n k : ℕ) : iteratedDeriv n (D k) = D (n + k) := by
   simp only [D, iteratedDeriv_eq_iterate, Function.iterate_add_apply]
@@ -191,34 +181,15 @@ theorem itD (n k : ℕ) : iteratedDeriv n (D k) = D (n + k) := by
 theorem cdD (n k : ℕ) : ContDiffAt ℝ n (D k) 0 :=
   ((D_cd k).contDiffAt (U_open.mem_nhds zero_mem)).of_le (by exact_mod_cast le_top)
 
-theorem m1 (n k : ℕ) (hk : 1 ≤ k) :
-    iteratedDeriv n (fun y => y * D k y) 0 = n * D (n + k - 1) 0 := by
-  rw [iteratedDeriv_fun_mul (by fun_prop) (cdD n k)]
-  simp only [iteratedDeriv_fun_id_zero, itD]
-  rcases n with _ | m
-  · simp
-  · rw [Finset.sum_eq_single 1]
-    · simp only [Nat.choose_one_right]
-      congr 2
-      · push_cast; ring
-      · omega
-    · intro b _ hb; simp [hb]
-    · intro h; simp at h
-
-theorem m2 (n k : ℕ) (hk : 2 ≤ k) :
-    iteratedDeriv n (fun y => y ^ 2 * D k y) 0 = n * (n - 1) * D (n + k - 2) 0 := by
+theorem monomial (n k e : ℕ) (_hk : e ≤ k) :
+    iteratedDeriv n (fun y => y ^ e * D k y) 0 =
+      (n.descFactorial e : ℝ) * D (n + k - e) 0 := by
   rw [iteratedDeriv_fun_mul (by fun_prop) (cdD n k)]
   simp only [iteratedDeriv_fun_pow_zero, itD]
-  rcases n with _ | _ | m
-  · simp
-  · simp
-  · rw [Finset.sum_eq_single 2]
-    · simp only []
-      rw [show m + 1 + 1 - 2 + k = m + 1 + 1 + k - 2 by omega, Nat.cast_choose_two]
-      push_cast
-      ring
-    · intro b _ hb; simp [hb]
-    · intro h; simp at h
+  by_cases h : e ≤ n
+  · simp [h, Nat.descFactorial_eq_factorial_mul_choose, mul_comm (e.factorial : ℝ),
+      show n - e + k = n + k - e by omega]
+  · simp [h, Nat.descFactorial_eq_zero_iff_lt.2 (by omega : n < e)]
 
 theorem recurrence (n : ℕ) :
     a (n+4) - (2*(n:ℝ)+5)*a (n+3) - (3*(n:ℝ)^2+12*n+10)*a (n+2) -
@@ -235,20 +206,12 @@ theorem recurrence (n : ℕ) :
   have hD := cdD n
   rw [hL] at h
   simp (disch := fun_prop) only [iteratedDeriv_fun_add, iteratedDeriv_const_mul_field] at h
-  rw [m1 n 4 (by norm_num), m2 n 4 (by norm_num), m1 n 3 (by norm_num), m1 n 2 (by norm_num),
-    m2 n 2 (by norm_num), m1 n 1 (by norm_num)] at h
-  simp only [itD] at h
-  have e0 : iteratedDeriv n (fun _ : ℝ => (0 : ℝ)) 0 = 0 := by
-    rcases n with _ | n
-    · simp
-    · simp
-  rw [e0] at h
-  have ha : ∀ m, a m = D m 0 := fun m => rfl
-  simp only [ha]
-  simp only [show n + 4 - 1 = n + 3 by omega, show n + 4 - 2 = n + 2 by omega,
-    show n + 3 - 1 = n + 2 by omega, show n + 2 - 1 = n + 1 by omega,
-    show n + 2 - 2 = n by omega, show n + 1 - 1 = n by omega] at h
-  rw [show n + 4 = n + 4 from rfl] at h
+  have m1 k hk := monomial n k 1 hk
+  simp only [pow_one, Nat.descFactorial_one] at m1
+  simp (disch := decide) only [m1, monomial,
+    Nat.cast_descFactorial_two, itD, iteratedDeriv_fun_const_zero] at h
+  change D (n+4) 0 - _ * D (n+3) 0 - _ * D (n+2) 0 - _ * D (n+1) 0 - _ * D n 0 = 0
+  simp (disch := omega) only [Nat.add_sub_assoc, Nat.reduceSub, Nat.add_zero] at h
   linear_combination h
 
 end OMA.A144575Proof

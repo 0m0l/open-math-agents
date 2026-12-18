@@ -1,27 +1,12 @@
 import OMAStatements.S_oeis_a003108
-import Mathlib
+import Mathlib.RingTheory.PowerSeries.WellKnown
+import Mathlib.Tactic
 
-/-!
-Credit: @ivillar
-Disproof: the conjectured g.f. 1/((1 - z)(1 - z^8)) only counts partitions into the parts 1
-and 8, so it fails first at n = 27, where the cube 27 itself becomes available. If
-(1 - z - z^8 + z^9) A = 1, the coefficients of z^0, ..., z^27 force a(27) = 4 (they give
-a(n) = 1 for n < 8 and a(n) = a(n - 8) + 1 for n >= 8). But 27 has at least five partitions
-into cubes: 27, 8+8+8+1+1+1, 8+8+1*11, 8+1*19 and 1*27.
--/
+/-! The proposed inverse is the product of the geometric series in X and X⁸.
+Its coefficient at degree 27 is four, but the cube partitions include 27 as a fifth option. -/
 
 namespace OMAA003108Helpers
-open OMA.S_oeis_a003108 PowerSeries
-
-theorem key (n : ℕ) :
-    coeff n (((1 : PowerSeries ℤ) - X - X ^ 8 + X ^ 9) * mk (fun n => (a003108 n : ℤ))) =
-      (a003108 n : ℤ) - (if 1 ≤ n then (a003108 (n - 1) : ℤ) else 0)
-        - (if 8 ≤ n then (a003108 (n - 8) : ℤ) else 0)
-        + (if 9 ≤ n then (a003108 (n - 9) : ℤ) else 0) := by
-  rw [show ((1 : PowerSeries ℤ) - X - X ^ 8 + X ^ 9) * mk (fun n => (a003108 n : ℤ)) =
-      mk (fun n => (a003108 n : ℤ)) - X ^ 1 * mk (fun n => (a003108 n : ℤ))
-        - X ^ 8 * mk (fun n => (a003108 n : ℤ)) + X ^ 9 * mk (fun n => (a003108 n : ℤ)) by ring]
-  simp only [map_add, map_sub, coeff_X_pow_mul', coeff_mk]
+open OMA.S_oeis_a003108
 
 def q1 : Nat.Partition 27 := ⟨{27}, by decide, by decide⟩
 def q2 : Nat.Partition 27 := ⟨Multiset.replicate 27 1, by decide, by decide⟩
@@ -55,154 +40,10 @@ theorem lower : 5 ≤ a003108 27 := by
 end OMAA003108Helpers
 
 open OMAA003108Helpers OMA.S_oeis_a003108 PowerSeries in
-theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a003108.main) := by
-  intro h
-  have E : ∀ n : ℕ, (a003108 n : ℤ)
-      - (if 1 ≤ n then (a003108 (n - 1) : ℤ) else 0)
-      - (if 8 ≤ n then (a003108 (n - 8) : ℤ) else 0)
-      + (if 9 ≤ n then (a003108 (n - 9) : ℤ) else 0)
-      = if n = 0 then 1 else 0 := by
-    intro n
-    rw [← key, h, coeff_one]
-  have e0 : (a003108 0 : ℤ) - 0 - 0
-      + 0 = 1 := by
-    have h' := E 0
-    simp (disch := omega) only [if_neg, if_pos] at h'
-    exact h'
-  have e1 : (a003108 1 : ℤ) - (a003108 0 : ℤ) - 0
-      + 0 = 0 := by
-    have h' := E 1
-    simp (disch := omega) only [if_pos, if_neg] at h'
-    exact h'
-  have e2 : (a003108 2 : ℤ) - (a003108 1 : ℤ) - 0
-      + 0 = 0 := by
-    have h' := E 2
-    simp (disch := omega) only [if_pos, if_neg] at h'
-    exact h'
-  have e3 : (a003108 3 : ℤ) - (a003108 2 : ℤ) - 0
-      + 0 = 0 := by
-    have h' := E 3
-    simp (disch := omega) only [if_pos, if_neg] at h'
-    exact h'
-  have e4 : (a003108 4 : ℤ) - (a003108 3 : ℤ) - 0
-      + 0 = 0 := by
-    have h' := E 4
-    simp (disch := omega) only [if_pos, if_neg] at h'
-    exact h'
-  have e5 : (a003108 5 : ℤ) - (a003108 4 : ℤ) - 0
-      + 0 = 0 := by
-    have h' := E 5
-    simp (disch := omega) only [if_pos, if_neg] at h'
-    exact h'
-  have e6 : (a003108 6 : ℤ) - (a003108 5 : ℤ) - 0
-      + 0 = 0 := by
-    have h' := E 6
-    simp (disch := omega) only [if_pos, if_neg] at h'
-    exact h'
-  have e7 : (a003108 7 : ℤ) - (a003108 6 : ℤ) - 0
-      + 0 = 0 := by
-    have h' := E 7
-    simp (disch := omega) only [if_pos, if_neg] at h'
-    exact h'
-  have e8 : (a003108 8 : ℤ) - (a003108 7 : ℤ) - (a003108 0 : ℤ)
-      + 0 = 0 := by
-    have h' := E 8
-    simp (disch := omega) only [if_pos, if_neg] at h'
-    exact h'
-  have e9 : (a003108 9 : ℤ) - (a003108 8 : ℤ) - (a003108 1 : ℤ)
-      + (a003108 0 : ℤ) = 0 := by
-    have h' := E 9
-    simp (disch := omega) only [if_pos, if_neg] at h'
-    exact h'
-  have e10 : (a003108 10 : ℤ) - (a003108 9 : ℤ) - (a003108 2 : ℤ)
-      + (a003108 1 : ℤ) = 0 := by
-    have h' := E 10
-    simp (disch := omega) only [if_pos, if_neg] at h'
-    exact h'
-  have e11 : (a003108 11 : ℤ) - (a003108 10 : ℤ) - (a003108 3 : ℤ)
-      + (a003108 2 : ℤ) = 0 := by
-    have h' := E 11
-    simp (disch := omega) only [if_pos, if_neg] at h'
-    exact h'
-  have e12 : (a003108 12 : ℤ) - (a003108 11 : ℤ) - (a003108 4 : ℤ)
-      + (a003108 3 : ℤ) = 0 := by
-    have h' := E 12
-    simp (disch := omega) only [if_pos, if_neg] at h'
-    exact h'
-  have e13 : (a003108 13 : ℤ) - (a003108 12 : ℤ) - (a003108 5 : ℤ)
-      + (a003108 4 : ℤ) = 0 := by
-    have h' := E 13
-    simp (disch := omega) only [if_pos, if_neg] at h'
-    exact h'
-  have e14 : (a003108 14 : ℤ) - (a003108 13 : ℤ) - (a003108 6 : ℤ)
-      + (a003108 5 : ℤ) = 0 := by
-    have h' := E 14
-    simp (disch := omega) only [if_pos, if_neg] at h'
-    exact h'
-  have e15 : (a003108 15 : ℤ) - (a003108 14 : ℤ) - (a003108 7 : ℤ)
-      + (a003108 6 : ℤ) = 0 := by
-    have h' := E 15
-    simp (disch := omega) only [if_pos, if_neg] at h'
-    exact h'
-  have e16 : (a003108 16 : ℤ) - (a003108 15 : ℤ) - (a003108 8 : ℤ)
-      + (a003108 7 : ℤ) = 0 := by
-    have h' := E 16
-    simp (disch := omega) only [if_pos, if_neg] at h'
-    exact h'
-  have e17 : (a003108 17 : ℤ) - (a003108 16 : ℤ) - (a003108 9 : ℤ)
-      + (a003108 8 : ℤ) = 0 := by
-    have h' := E 17
-    simp (disch := omega) only [if_pos, if_neg] at h'
-    exact h'
-  have e18 : (a003108 18 : ℤ) - (a003108 17 : ℤ) - (a003108 10 : ℤ)
-      + (a003108 9 : ℤ) = 0 := by
-    have h' := E 18
-    simp (disch := omega) only [if_pos, if_neg] at h'
-    exact h'
-  have e19 : (a003108 19 : ℤ) - (a003108 18 : ℤ) - (a003108 11 : ℤ)
-      + (a003108 10 : ℤ) = 0 := by
-    have h' := E 19
-    simp (disch := omega) only [if_pos, if_neg] at h'
-    exact h'
-  have e20 : (a003108 20 : ℤ) - (a003108 19 : ℤ) - (a003108 12 : ℤ)
-      + (a003108 11 : ℤ) = 0 := by
-    have h' := E 20
-    simp (disch := omega) only [if_pos, if_neg] at h'
-    exact h'
-  have e21 : (a003108 21 : ℤ) - (a003108 20 : ℤ) - (a003108 13 : ℤ)
-      + (a003108 12 : ℤ) = 0 := by
-    have h' := E 21
-    simp (disch := omega) only [if_pos, if_neg] at h'
-    exact h'
-  have e22 : (a003108 22 : ℤ) - (a003108 21 : ℤ) - (a003108 14 : ℤ)
-      + (a003108 13 : ℤ) = 0 := by
-    have h' := E 22
-    simp (disch := omega) only [if_pos, if_neg] at h'
-    exact h'
-  have e23 : (a003108 23 : ℤ) - (a003108 22 : ℤ) - (a003108 15 : ℤ)
-      + (a003108 14 : ℤ) = 0 := by
-    have h' := E 23
-    simp (disch := omega) only [if_pos, if_neg] at h'
-    exact h'
-  have e24 : (a003108 24 : ℤ) - (a003108 23 : ℤ) - (a003108 16 : ℤ)
-      + (a003108 15 : ℤ) = 0 := by
-    have h' := E 24
-    simp (disch := omega) only [if_pos, if_neg] at h'
-    exact h'
-  have e25 : (a003108 25 : ℤ) - (a003108 24 : ℤ) - (a003108 17 : ℤ)
-      + (a003108 16 : ℤ) = 0 := by
-    have h' := E 25
-    simp (disch := omega) only [if_pos, if_neg] at h'
-    exact h'
-  have e26 : (a003108 26 : ℤ) - (a003108 25 : ℤ) - (a003108 18 : ℤ)
-      + (a003108 17 : ℤ) = 0 := by
-    have h' := E 26
-    simp (disch := omega) only [if_pos, if_neg] at h'
-    exact h'
-  have e27 : (a003108 27 : ℤ) - (a003108 26 : ℤ) - (a003108 19 : ℤ)
-      + (a003108 18 : ℤ) = 0 := by
-    have h' := E 27
-    simp (disch := omega) only [if_pos, if_neg] at h'
-    exact h'
-  have hl : (5 : ℤ) ≤ (a003108 27 : ℤ) := by exact_mod_cast lower
-  linarith
+theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a003108.main) := fun h => by
+  have := lower
+  generalize a003108 = f at *
+  have c : ∀ i ∈ Finset.range 27, _ := fun i _ => congrArg (coeff (i + 1)) h
+  have d := congrArg (coeff 0) h
+  simp [sub_mul, add_mul, coeff_X_pow_mul', Finset.range_add_one] at c d
+  omega

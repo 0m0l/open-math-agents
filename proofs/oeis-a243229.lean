@@ -1,1633 +1,1079 @@
 import OMAStatements.S_oeis_a243229
 
-/-! Barker's generating function for isoscent sequences.
-Track the last letter and the difference between that letter and the largest
-permitted next letter. Equal steps, rises and descents give the kernel equation.
-Substitution at the kernel root yields the generating function for a fixed
-number of ascents. All polynomial identities below are checked in Lean. -/
+namespace OMA.P_oeis_a243229
 
-namespace OMA.Isoscent
-open Finset OMA.S_oeis_a243229
+open OMA.S_oeis_a243229
 
-private structure Site where
-  last : ℕ
-  slack : ℕ
-  rises : ℕ
+-- Part 1: PowerSeries generating functions and uniqueness for the recurrence L
 
-private def step {R : Type*} [CommRing R] : Module.End R (Site → R) where
-  toFun f s := f ⟨s.last,s.slack+1,s.rises⟩ +
-    ∑ k ∈ range s.last, f ⟨k,s.last+s.slack-k,s.rises⟩ +
-    ∑ k ∈ range s.slack, f ⟨s.last+k+1,s.slack-1-k,s.rises+1⟩
-  map_add' f g := by
-    funext s
-    simp only [Pi.add_apply,sum_add_distrib]
-    abel
-  map_smul' c f := by
-    funext s
-    simp [mul_add,mul_sum]
+noncomputable def W (j i t : ℕ) : PowerSeries ℚ :=
+  PowerSeries.mk fun d => (ways d i t j : ℚ)
 
-private def weight {R : Type*} [CommRing R] (j : ℕ) (u v : R) (s : Site) :=
-  if s.rises=j then u^s.last*v^s.slack else 0
+noncomputable def Lps (F : ℕ → ℕ → PowerSeries ℚ) (i t : ℕ) : PowerSeries ℚ :=
+  F i t - PowerSeries.X * F i (t + 1) -
+    PowerSeries.X * ∑ k ∈ Finset.range i, F k t
 
-def P {R : Type*} [CommRing R] (d j : ℕ) (u v : R) : R :=
-  (step^d) (weight j u v) ⟨0,1,0⟩
+private lemma coeff_W (j i t d : ℕ) :
+    PowerSeries.coeff d (W j i t) = (ways d i t j : ℚ) := by
+  simp [W]
 
-theorem P_initial {R : Type*} [CommRing R] (j : ℕ) (u v : R) :
-    P 0 j u v=if j=0 then v else 0 := by simp [P,weight,eq_comm]
-
-private theorem down {R : Type*} [CommRing R] (i b : ℕ) (u v : R) :
-    (u-v)*(∑ k ∈ range i, u^k*v^(i+b-k))=v*(u^i*v^b-v^(i+b)) := by
-  have e : ∑ k ∈ range i, u^k*v^(i+b-k) =
-      (∑ k ∈ range i,u^k*v^(i-1-k))*v^(b+1) := by
-    rw [sum_mul]
-    apply sum_congr rfl
-    intro k hk
-    have h := mem_range.mp hk
-    rw [show i+b-k=(i-1-k)+(b+1) by omega,pow_add,mul_assoc]
-  rw [e,←mul_assoc,mul_comm (u-v),geom_sum₂_mul,pow_add,pow_succ]
-  ring
-
-private theorem up {R : Type*} [CommRing R] (i b : ℕ) (u v : R) :
-    (u-v)*(∑ k ∈ range b, u^(i+k+1)*v^(b-1-k))=u*(u^(i+b)-u^i*v^b) := by
-  have e : ∑ k ∈ range b, u^(i+k+1)*v^(b-1-k) =
-      u^(i+1)*(∑ k ∈ range b,u^k*v^(b-1-k)) := by
-    rw [mul_sum]
-    apply sum_congr rfl
-    intro k _
-    rw [show i+k+1=(i+1)+k by omega,pow_add,mul_assoc]
-  rw [e,←mul_assoc,mul_comm (u-v),mul_assoc,mul_comm (u-v),geom_sum₂_mul,pow_add,pow_succ]
-  ring
-
-private theorem advance_weight {R : Type*} [CommRing R] (j : ℕ) (u v : R) :
-    (u-v) • step (weight j u v) =
-    ((u-v)*v) • weight j u v + v • (weight j u v-weight j v v) +
-    (if j=0 then 0 else u • (weight (j-1) u u-weight (j-1) u v)) := by
-  funext s
-  obtain ⟨i,b,h⟩ := s
-  cases j with
-  | zero =>
-    by_cases e : h=0
-    · simp [step,weight,e,pow_succ,←pow_add,mul_add,down]
-      ring
-    · simp [step,weight,e]
-  | succ j =>
-    by_cases e : h=j+1
-    · have ne : h≠j := by omega
-      simp [step,weight,e,pow_succ,←pow_add,mul_add,down]
-      ring
-    · by_cases f : h=j
-      · simp [step,weight,f,←pow_add,up]
-      · simp [step,weight,e,f]
-
-theorem P_step {R : Type*} [CommRing R] (d j : ℕ) (u v : R) :
-    (u-v)*P (d+1) j u v=(u-v)*v*P d j u v + v*(P d j u v-P d j v v) +
-      (if j=0 then 0 else u*(P d (j-1) u u-P d (j-1) u v)) := by
-  have e := congrArg (fun f : Site → R => (step^d) f ⟨0,1,0⟩) (advance_weight j u v)
-  by_cases hj : j=0 <;>
-    simpa only [P,pow_succ,Module.End.mul_apply,hj,if_true,if_false,map_add,map_sub,map_smul,
-      map_zero,Pi.add_apply,Pi.sub_apply,Pi.smul_apply,Pi.zero_apply,smul_eq_mul] using e
-
-private theorem list_range_sum {R : Type*} [AddCommMonoid R] (n : ℕ) (f : ℕ → R) :
-    ((List.range n).map f).sum = ∑ k ∈ range n,f k := by
+private lemma list_range_map_sum_eq_finset {α : Type*} [AddCommMonoid α] (n : ℕ) (f : ℕ → α) :
+    ((List.range n).map f).sum = ∑ k ∈ Finset.range n, f k := by
   induction n with
   | zero => simp
-  | succ n ih => simp [List.range_succ,ih,sum_range_succ]
+  | succ n ih =>
+    rw [List.range_succ, List.map_append, List.sum_append, List.map_singleton, List.sum_singleton,
+      Finset.sum_range_succ, ih]
 
-private theorem ways_split (d i b t j : ℕ) (span : i+b=t+1) :
-    ways (d+1) i t j = ways d i (t+1) j + (∑ k ∈ range i,ways d k t j) +
-      (∑ k ∈ range b,if j=0 then 0 else ways d (i+k+1) t (j-1)) := by
-  let f (k : ℕ) := if i<k then (if j=0 then 0 else ways d k t (j-1)) else
-    ways d k (if k=i then t+1 else t) j
-  rw [ways,list_range_sum]
-  change ∑ k ∈ range (t+2),f k=_
-  rw [show t+2=i+1+b by omega,sum_range_add,sum_range_succ]
-  have lo : ∑ k ∈ range i,f k=∑ k ∈ range i,ways d k t j := by
-    apply sum_congr rfl
+private lemma ways_succ_split (d i t j : ℕ) (h : i ≤ t + 1) :
+    (ways (d + 1) i t j : ℚ) =
+      (ways d i (t + 1) j : ℚ) +
+      (∑ k ∈ Finset.range i, (ways d k t j : ℚ)) +
+      (if j = 0 then 0 else ∑ k ∈ Finset.Ico (i + 1) (t + 2), (ways d k t (j - 1) : ℚ)) := by
+  have hraw : ways (d + 1) i t j =
+      ∑ k ∈ Finset.range (t + 2),
+        if i < k then (if j = 0 then 0 else ways d k t (j - 1))
+        else ways d k (if k = i then t + 1 else t) j := by
+    simp only [ways, list_range_map_sum_eq_finset]
+  rw [hraw]
+  have h1 : Finset.range (t + 2) = Finset.range (i + 1) ∪ Finset.Ico (i + 1) (t + 2) := by
+    ext k
+    simp only [Finset.mem_range, Finset.mem_union, Finset.mem_Ico]
+    omega
+  have hdisj : Disjoint (Finset.range (i + 1)) (Finset.Ico (i + 1) (t + 2)) := by
+    rw [Finset.disjoint_left]
+    intro k hk1 hk2
+    simp only [Finset.mem_range, Finset.mem_Ico] at hk1 hk2
+    omega
+  rw [h1, Finset.sum_union hdisj, Finset.sum_range_succ]
+  have hlt : ∀ k ∈ Finset.range i,
+      (if i < k then (if j = 0 then 0 else ways d k t (j - 1))
+       else ways d k (if k = i then t + 1 else t) j) = ways d k t j := by
     intro k hk
-    have lt := mem_range.mp hk
-    simp [f,lt.ne,not_lt_of_ge lt.le]
-  have hi : ∑ k ∈ range b,f (i+1+k)=∑ k ∈ range b,if j=0 then 0 else ways d (i+k+1) t (j-1) := by
-    apply sum_congr rfl
-    intro k _
-    have gt : i < i+1+k := by omega
-    have eq : i+1+k = i+k+1 := by omega
-    dsimp only [f]
-    rw [if_pos gt,eq]
-  rw [lo,hi]
-  simp [f,add_comm]
+    have hki : k < i := Finset.mem_range.mp hk
+    rw [if_neg (by omega), if_neg (by omega)]
+  have hgt : ∀ k ∈ Finset.Ico (i + 1) (t + 2),
+      (if i < k then (if j = 0 then 0 else ways d k t (j - 1))
+       else ways d k (if k = i then t + 1 else t) j) =
+      (if j = 0 then 0 else ways d k t (j - 1)) := by
+    intro k hk
+    have hki : i + 1 ≤ k := (Finset.mem_Ico.mp hk).1
+    rw [if_pos (by omega)]
+  rw [Finset.sum_congr rfl hlt, Finset.sum_congr rfl hgt]
+  rw [if_neg (lt_irrefl i), if_pos rfl]
+  split_ifs with hj
+  · simp [add_comm]
+  · push_cast
+    ring
 
-private def value {R : Type*} [CommRing R] (d j i b h : ℕ) : R :=
-  (step^d) (weight j 1 1) ⟨i,b,h⟩
+private lemma coeff_X_mul_zero (f : PowerSeries ℚ) :
+    PowerSeries.coeff 0 (PowerSeries.X * f) = 0 := by
+  simp [PowerSeries.coeff_zero_eq_constantCoeff]
 
-private theorem value_succ {R : Type*} [CommRing R] (d j i b h : ℕ) :
-    value (R:=R) (d+1) j i b h = value d j i (b+1) h +
-    (∑ k ∈ range i,value d j k (i+b-k) h) +
-    (∑ k ∈ range b,value d j (i+k+1) (b-1-k) (h+1)) := by
-  simp [value,pow_succ',Module.End.mul_apply,step]
+private lemma coeff_X_mul_succ (d : ℕ) (f : PowerSeries ℚ) :
+    PowerSeries.coeff (d + 1) (PowerSeries.X * f) = PowerSeries.coeff d f := by
+  simp [PowerSeries.coeff_succ_X_mul]
 
-private theorem missed {R : Type*} [CommRing R] (d j i b h : ℕ) (past : j<h) :
-    value (R:=R) d j i b h=0 := by
-  induction d generalizing i b h with
-  | zero => simp [value,weight,past.ne']
-  | succ d ih =>
-    rw [value_succ]
-    simp [fun x y => ih x y h past,fun x y => ih x y (h+1) (by omega)]
-
-private theorem value_ways {R : Type*} [CommRing R] (d i b t h j : ℕ) (span : i+b=t+1) :
-    value (R:=R) d (h+j) i b h=(ways d i t j : ℕ) := by
-  induction d generalizing i b t h j with
+private lemma Lps_W_zero (i t : ℕ) (h : i ≤ t + 1) :
+    Lps (W 0) i t = 1 := by
+  ext d
+  unfold Lps
+  cases d with
   | zero =>
-    by_cases e : j=0 <;> simp [value,weight,ways,e]
-  | succ d ih =>
-    rw [value_succ,ways_split d i b t j span,ih i (b+1) (t+1) h j (by omega)]
-    push_cast
-    have downSum : (∑ k ∈ range i,value (R:=R) d (h+j) k (i+b-k) h)=
-        ∑ k ∈ range i,(ways d k t j : R) := by
-      apply sum_congr rfl
-      intro k hk
-      have lt := mem_range.mp hk
-      exact ih _ _ _ _ _ (by omega)
-    rw [downSum]
-    congr 1
-    apply sum_congr rfl
-    intro k hk
-    have lt := mem_range.mp hk
-    cases j with
-    | zero => simpa using missed (R:=R) d h (i+k+1) (b-1-k) (h+1) (by omega)
-    | succ j =>
-      simp only [Nat.succ_ne_zero,if_false,Nat.add_one_sub_one]
-      rw [show h+(j+1)=(h+1)+j by omega]
-      exact ih _ _ _ _ _ (by omega)
-
-theorem P_one {R : Type*} [CommRing R] (d j : ℕ) :
-    P d j (1:R) 1=(ways d 0 0 j : ℕ) := by
-  simpa [P,value] using value_ways (R:=R) d 0 1 0 0 j rfl
-
-theorem P_map {R S : Type*} [CommRing R] [CommRing S] (f : R →+* S) (d j : ℕ) (u v : R) :
-    f (P d j u v)=P d j (f u) (f v) := by
-  have commute (g : Site → R) (s : Site) : f (step g s)=step (fun x => f (g x)) s := by
-    simp [step,map_sum]
-  have go (l : ℕ) (s : Site) :
-      f ((step^l) (weight j u v) s)=(step^l) (weight j (f u) (f v)) s := by
-    induction l generalizing s with
-    | zero => by_cases h : s.rises=j <;> simp [weight,h]
-    | succ l ih =>
-      simp only [pow_succ',Module.End.mul_apply]
-      rw [commute,show (fun s => f ((step^l) (weight j u v) s)) = (step^l) (weight j (f u) (f v)) from funext ih]
-  exact go d _
-
-end OMA.Isoscent
-
-namespace OMA.Isoscent
-open Finset PowerSeries
-
-private noncomputable def prefixSum {R : Type*} [CommRing R] (w : ℕ → PowerSeries R) (N : ℕ) :=
-  ∑ i ∈ range N, X^i*w i
-
-noncomputable def diagonal {R : Type*} [CommRing R] (w : ℕ → PowerSeries R) : PowerSeries R :=
-  PowerSeries.mk (fun d => coeff d (prefixSum w (d+1)))
-
-private theorem coeff_cutoff {R : Type*} [CommRing R] (w : ℕ → PowerSeries R)
-    {d N : ℕ} (less : d<N) : coeff d (diagonal w)=coeff d (prefixSum w N) := by
-  rw [diagonal,coeff_mk]
-  simp only [prefixSum,map_sum]
-  apply sum_subset (range_mono less) 
-  intro i _ outside
-  rw [coeff_X_pow_mul',if_neg]
-  simpa [mem_range] using outside
-
-theorem diagonal_add {R : Type*} [CommRing R] (w z : ℕ → PowerSeries R) :
-    diagonal (fun d => w d+z d)=diagonal w+diagonal z := by
-  apply PowerSeries.ext
-  intro n
-  simp [diagonal,prefixSum,mul_add,sum_add_distrib]
-
-theorem diagonal_sub {R : Type*} [CommRing R] (w z : ℕ → PowerSeries R) :
-    diagonal (fun d => w d-z d)=diagonal w-diagonal z := by
-  apply PowerSeries.ext
-  intro n
-  simp [diagonal,prefixSum,mul_sub,sum_sub_distrib]
-
-theorem diagonal_mul {R : Type*} [CommRing R] (c : PowerSeries R) (w : ℕ → PowerSeries R) :
-    diagonal (fun d => c*w d)=c*diagonal w := by
-  apply PowerSeries.ext
-  intro n
-  rw [coeff_cutoff _ (Nat.lt_succ_self n)]
-  have pull : prefixSum (fun d => c*w d) (n+1)=c*prefixSum w (n+1) := by
-    simp only [prefixSum,mul_sum]
-    apply sum_congr rfl
-    intro i _
-    ring
-  rw [pull,coeff_mul,coeff_mul]
-  apply sum_congr rfl
-  intro p hp
-  have bound := Finset.HasAntidiagonal.mem_antidiagonal.mp hp
-  rw [coeff_cutoff w (show p.2 < n+1 by omega)]
-
-theorem diagonal_zero {R : Type*} [CommRing R] :
-    diagonal (fun _ => (0:PowerSeries R))=0 := by
-  ext n
-  simp [diagonal,prefixSum]
-
-private theorem prefix_succ {R : Type*} [CommRing R] (w : ℕ → PowerSeries R) (n : ℕ) :
-    prefixSum w (n+1)=w 0+X*prefixSum (fun d => w (d+1)) n := by
-  simp only [prefixSum,sum_range_succ',pow_zero,one_mul,mul_sum]
-  rw [add_comm]
-  congr 1
-  apply sum_congr rfl
-  intro i _
-  rw [pow_succ']
-  ring
-
-theorem diagonal_cons {R : Type*} [CommRing R] (w : ℕ → PowerSeries R) :
-    diagonal w=w 0+X*diagonal (fun d => w (d+1)) := by
-  apply PowerSeries.ext
-  intro n
-  rw [diagonal,coeff_mk,prefix_succ,map_add,map_add]
-  cases n with
-  | zero => simp [coeff_zero_eq_constantCoeff]
-  | succ n => simp [coeff_succ_X_mul,diagonal]
-
-noncomputable def F {R : Type*} [CommRing R] (j : ℕ) (u v : PowerSeries R) : PowerSeries R :=
-  diagonal (fun d => P d j u v)
-
-theorem F_kernel {R : Type*} [CommRing R] (j : ℕ) (u v : PowerSeries R) :
-    (u-v)*(F j u v-(if j=0 then v else 0)) =
-      X*((u-v)*v*F j u v+v*(F j u v-F j v v)+
-         (if j=0 then 0 else u*(F (j-1) u u-F (j-1) u v))) := by
-  have start := diagonal_cons (fun d => P d j u v)
-  rw [P_initial] at start
-  have tail : F j u v-(if j=0 then v else 0)=X*diagonal (fun d => P (d+1) j u v) := by
-    dsimp only [F]
-    rw [start]
-    abel
-  have lifted := congrArg diagonal (funext (fun d => P_step d j u v))
-  rw [tail,mul_left_comm]
-  congr 1
-  by_cases zero : j=0 <;>
-    simpa only [F,zero,if_true,if_false,diagonal_add,diagonal_sub,diagonal_mul,diagonal_zero] using lifted
-
-theorem F_map {R S : Type*} [CommRing R] [CommRing S] (f : R →+* S)
-    (j : ℕ) (u v : PowerSeries R) :
-    PowerSeries.map f (F j u v)=F j (PowerSeries.map f u) (PowerSeries.map f v) := by
-  apply PowerSeries.ext
-  intro n
-  rw [coeff_map]
-  simp only [F,diagonal,coeff_mk]
-  rw [← coeff_map]
-  simp [prefixSum,P_map]
-
-theorem F_one_coeff {R : Type*} [CommRing R] (j n : ℕ) :
-    coeff n (F j (1:PowerSeries R) 1)=(OMA.S_oeis_a243229.ways n 0 0 j : ℕ) := by
-  rw [F,diagonal,coeff_mk]
-  simp only [prefixSum,P_one,map_sum]
-  rw [sum_eq_single n]
-  · simp [coeff_X_pow_mul']
-  · intro i hi ne
-    rw [coeff_X_pow_mul',if_pos (by have := mem_range.mp hi; omega)]
-    have nz : n-i≠0 := by have := mem_range.mp hi; omega
-    rw [← map_natCast (C : R →+* PowerSeries R) _,coeff_C]
-    simp [nz]
-  · simp
-
-theorem X_F_one {R : Type*} [CommRing R] (j : ℕ) :
-    X*F j (1:PowerSeries R) 1=PowerSeries.mk (fun n => match n with
-      | 0 => 0
-      | d+1 => (OMA.S_oeis_a243229.ways d 0 0 j : R)) := by
-  apply PowerSeries.ext
-  intro n
-  cases n with
-  | zero => simp [coeff_zero_eq_constantCoeff]
-  | succ n => rw [coeff_succ_X_mul,coeff_mk,F_one_coeff]
-
-end OMA.Isoscent
-
-open PowerSeries
-open scoped PowerSeries
-
-namespace OMA.Isoscent
-abbrev Ser := PowerSeries ℚ
-def compatible (f : Ser → Ser) : Prop := ∀ N u w : _, (X:Ser)^N ∣ u-w → (X:Ser)^N ∣ f u-f w
-
-theorem compatible_const (a : Ser) : compatible (fun _ => a) :=
-  fun _ _ _ _ => by simp
-theorem compatible_id : compatible id := fun _ _ _ h => h
-theorem compatible_add {f g : Ser → Ser} (hf : compatible f) (hg : compatible g) :
-    compatible (fun u => f u+g u) := by
-  intro N u w h
-  convert dvd_add (hf N u w h) (hg N u w h) using 1
-  ring
-theorem compatible_sub {f g : Ser → Ser} (hf : compatible f) (hg : compatible g) :
-    compatible (fun u => f u-g u) := by
-  intro N u w h
-  convert dvd_sub (hf N u w h) (hg N u w h) using 1
-  ring
-theorem compatible_mul {f g : Ser → Ser} (hf : compatible f) (hg : compatible g) :
-    compatible (fun u => f u*g u) := by
-  intro N u w h
-  have h1 := dvd_mul_of_dvd_left (hf N u w h) (g u)
-  have h2 := dvd_mul_of_dvd_right (hg N u w h) (f w)
-  convert dvd_add h1 h2 using 1
-  ring
-
-theorem remove_exception {f : Ser → Ser} (hf : compatible f) (s : Ser)
-    (others : ∀ z ≠ s, f z=0) : ∀ z, f z=0 := by
-  intro z
-  by_cases h : z=s
-  · subst z
-    ext n
-    have nz : s + (X:Ser)^(n+1) ≠ s := by exact fun h => (pow_ne_zero (n+1) (X_ne_zero : (X:Ser)≠0)) (add_eq_left.mp h)
-    have hd := hf (n+1) (s+X^(n+1)) s (by simp)
-    rw [others _ nz,zero_sub] at hd
-    have hc := X_pow_dvd_iff.mp hd n (by omega)
-    simpa using hc
-  · exact others z h
-
-theorem extend_root (s : Ser) {f g : Ser → Ser}
-    (hf : compatible f) (hg : compatible g)
-    (eq : ∀ u, (u-s)*f u=(u-s)*g u) : ∀ u, f u=g u := by
-  have e := remove_exception (f := fun u => f u - g u) (compatible_sub hf hg) s (by
-    intro u h
-    exact sub_eq_zero.mpr (mul_left_cancel₀ (sub_ne_zero.mpr h) (eq u)))
-  simpa only [sub_eq_zero] using e
-
-end OMA.Isoscent
-
-namespace OMA.Isoscent
-open PowerSeries
-
-theorem P_congr_mod {R : Type*} [CommRing R] (d j : ℕ) {t u v w z : R}
-    (hu : t∣u-w) (hv : t∣v-z) : t∣P d j u v-P d j w z := by
-  let I : Ideal R := Ideal.span {t}
-  let f := Ideal.Quotient.mk I
-  have criterion (x y : R) : f x=f y ↔ t∣x-y :=
-    Ideal.Quotient.eq.trans Ideal.mem_span_singleton
-  apply (criterion _ _).mp
-  rw [P_map,P_map,(criterion _ _).mpr hu,(criterion _ _).mpr hv]
-
-theorem F_congr_mod {R : Type*} [CommRing R] (j : ℕ) {t u v w z : PowerSeries R}
-    (hu : t∣u-w) (hv : t∣v-z) : t∣F j u v-F j w z := by
-  classical
-  choose g hg using (fun d : ℕ => P_congr_mod d j hu hv)
-  refine ⟨diagonal g,?_⟩
-  rw [F,F,←diagonal_sub,←diagonal_mul]
-  exact congrArg diagonal (funext hg)
-
-theorem compatible_F {f g : Ser → Ser} (j : ℕ) (hf : compatible f) (hg : compatible g) :
-    compatible (fun u => F j (f u) (g u)) :=
-  fun N u w h => F_congr_mod j (hf N u w h) (hg N u w h)
-
-theorem compatible_F_left (j : ℕ) (v : Ser) : compatible (fun u => F j u v) :=
-  compatible_F j compatible_id (compatible_const v)
-
-theorem compatible_F_right (j : ℕ) (u : Ser) : compatible (fun v => F j u v) :=
-  compatible_F j (compatible_const u) compatible_id
-
-theorem compatible_F_diag (j : ℕ) : compatible (fun u => F j u u) :=
-  compatible_F j compatible_id compatible_id
-
-end OMA.Isoscent
-
-namespace OMA.Isoscent
-open Polynomial
-
-theorem compatible_eval (p : Polynomial Ser) : compatible (fun u => p.eval u) :=
-  fun _ u w h => h.trans (Polynomial.sub_dvd_eval_sub u w p)
-
-theorem divided_derivative (s : Ser) (p q : Polynomial Ser) {f : Ser → Ser} (hf : compatible f)
-    (identity : ∀ u, (u-s)*q.eval u*f u=p.eval u-p.eval s) :
-    q.eval s*f s=p.derivative.eval s := by
-  let D := p /ₘ (Polynomial.X-Polynomial.C s)
-  have factor (u : Ser) : (u-s)*D.eval u=p.eval u-p.eval s := by
-    have h := congrArg (Polynomial.eval u) (Polynomial.X_sub_C_mul_divByMonic_eq_sub_modByMonic p s)
-    simpa only [D,Polynomial.modByMonic_X_sub_C_eq_C_eval,Polynomial.eval_mul,Polynomial.eval_sub,
-      Polynomial.eval_X,Polynomial.eval_C] using h
-  have atRoot : D.eval s=p.derivative.eval s := by
-    have h := congrArg (Polynomial.eval s)
-      (Polynomial.divByMonic_add_X_sub_C_mul_derivative_divByMonic_eq_derivative p s)
-    simpa [D] using h
-  have equal := extend_root s (compatible_mul (compatible_eval q) hf) (compatible_eval D)
-    (fun u => by rw [←mul_assoc,identity,factor])
-  exact (equal s).trans atRoot
-
-theorem rational_divided_derivative (s : Ser) (p q : Polynomial Ser) {f : Ser → Ser} (hf : compatible f)
-    (identity : ∀ u, (u-s)*q.eval u*q.eval s*f u=p.eval u*q.eval s-p.eval s*q.eval u) :
-    q.eval s^2*f s=p.derivative.eval s*q.eval s-p.eval s*q.derivative.eval s := by
-  let h := divided_derivative s (p*Polynomial.C (q.eval s)-Polynomial.C (p.eval s)*q)
-    (q*Polynomial.C (q.eval s)) hf
-  have eq := h (fun u => by simpa [mul_assoc] using identity u)
-  simpa [Polynomial.derivative_mul,pow_two] using eq
-
-end OMA.Isoscent
-
-namespace OMA.Isoscent
-open PowerSeries
-
-noncomputable def leading (v : Ser) : Ser := 1-X*v
-noncomputable def root (v : Ser) : Ser := v+X*v*(leading v)⁻¹
-
-theorem leading_inv (v : Ser) : leading v*(leading v)⁻¹=1 :=
-  PowerSeries.mul_inv_cancel _ (by simp [leading])
-
-theorem root_eq (v : Ser) : leading v*(root v-v)=X*v := by
-  dsimp only [root]
-  rw [add_sub_cancel_left]
-  calc
-    leading v*(X*v*(leading v)⁻¹) = X*v*(leading v*(leading v)⁻¹) := by ring
-    _ = X*v := by rw [leading_inv,mul_one]
-
-private theorem kernel_poly (u v : Ser) :
-    leading v*(u-root v)=(u-v)-X*((u-v)*v+v) := by
-  calc
-    leading v*(u-root v) = leading v*(u-v)-leading v*(root v-v) := by ring
-    _ = _ := by rw [root_eq]; unfold leading; ring
-
-private theorem zero_relation (u v : Ser) : leading v*(u-root v)*F 0 u v =
-    (u-v)*v-X*v*F 0 v v := by
-  have h := F_kernel 0 u v
-  simp only [if_true,add_zero] at h
-  rw [kernel_poly]
-  linear_combination h
-
-theorem level0 (u v : Ser) : leading v*F 0 u v=v := by
-  have h := zero_relation (root v) v
-  simp only [sub_self,mul_zero,zero_mul] at h
-  apply extend_root (root v) (compatible_mul (compatible_const _) (compatible_F_left 0 v)) (compatible_const v) _ u
-  intro z
-  linear_combination zero_relation z v - h
-
-private theorem succ_relation (j : ℕ) (u v : Ser) :
-    leading v*(u-root v)*F (j+1) u v =
-      X*(u*(F j u u-F j u v)-v*F (j+1) v v) := by
-  have h := F_kernel (j+1) u v
-  simp only [Nat.succ_ne_zero,if_false,Nat.add_sub_cancel,sub_zero] at h
-  rw [kernel_poly]
-  linear_combination h
-
-theorem level_diag (j : ℕ) (v : Ser) :
-    v*F (j+1) v v=root v*(F j (root v) (root v)-F j (root v) v) := by
-  have h := succ_relation j (root v) v
-  simp only [sub_self,mul_zero,zero_mul] at h
-  exact (sub_eq_zero.mp ((mul_eq_zero.mp h.symm).resolve_left (X_ne_zero : (X:Ser)≠0))).symm
-
-theorem level_succ (j : ℕ) (u v : Ser) :
-    leading v*(u-root v)*F (j+1) u v =
-      X*(u*(F j u u-F j u v)-root v*(F j (root v) (root v)-F j (root v) v)) := by
-  rw [succ_relation,level_diag]
-
-end OMA.Isoscent
-
-namespace OMA.Isoscent
-open PowerSeries
-
-noncomputable def pairDen (q : Ser → Ser → Ser) (u v : Ser) := q u u*q u v
-
-noncomputable def pairNum (p q : Ser → Ser → Ser) (u v : Ser) := p u u*q u v-p u v*q u u
-
-theorem certify_succ (j : ℕ) (p q A B : Ser → Ser → Ser)
-    (old : ∀ u v, q u v*F j u v=p u v) (nonzero : ∀ u v, q u v≠0)
-    (ca : ∀ v, compatible (fun u => A u v)) (cb : ∀ v, compatible (fun u => B u v))
-    (check : ∀ u v, leading v*(u-root v)*A u v*(pairDen q u v*pairDen q (root v) v) =
-      X*B u v*(u*pairNum p q u v*pairDen q (root v) v-
-        root v*pairNum p q (root v) v*pairDen q u v)) :
-    ∀ u v, B u v*F (j+1) u v=A u v := by
-  have sd (u v : Ser) : pairNum p q u v=pairDen q u v*(F j u u-F j u v) := by
-    rw [pairNum,pairDen,←old u u,←old u v]
-    ring
-  intro u v
-  apply extend_root (root v) (compatible_mul (cb v) (compatible_F_left (j+1) v)) (ca v) _ u
-  intro z
-  let m := pairDen q z v*pairDen q (root v) v
-  have hm : m ≠ 0 := by
-    dsimp only [m,pairDen]
-    exact mul_ne_zero (mul_ne_zero (nonzero _ _) (nonzero _ _)) (mul_ne_zero (nonzero _ _) (nonzero _ _))
-  have hl : leading v≠0 := fun e => (zero_ne_one : (0:Ser)≠1) (by simpa [e] using leading_inv v)
-  apply mul_left_cancel₀ (mul_ne_zero hm hl)
-  have src := level_succ j z v
-  have checked := check z v
-  rw [sd,sd] at checked
-  dsimp only [m]
-  linear_combination (pairDen q z v*pairDen q (root v) v*B z v)*src - checked
-
-noncomputable def num1 (u v : Ser) : Ser :=
-  X*(u*leading v+X*v-X*u*v*(leading v+X))
-
-noncomputable def den1 (u v : Ser) : Ser :=
-  leading u*leading v^2*(leading v^2-v*X^2)
-
-theorem rational1 (u v : Ser) : den1 u v*F 1 u v=num1 u v := by
-  let A (z w : Ser) := (X:Ser)*(z+root w-w-X*z*root w)
-  let B (z w : Ser) := leading w^2*leading z*leading (root w)
-  have lc (w : Ser) : leading w≠0 := fun eq => (zero_ne_one : (0:Ser)≠1) (by simpa [eq] using leading_inv w)
-  have lhs := certify_succ 0 (fun _ w => w) (fun _ w => leading w) A B level0 (fun _ w => lc w)
-    (fun w => compatible_mul (compatible_const X) (compatible_sub
-      (compatible_sub (compatible_add compatible_id (compatible_const _)) (compatible_const _))
-      (compatible_mul (compatible_mul (compatible_const X) compatible_id) (compatible_const _))))
-    (fun w => compatible_mul (compatible_mul (compatible_const _) (compatible_sub (compatible_const 1)
-      (compatible_mul (compatible_const X) compatible_id))) (compatible_const _))
-    (fun z w => by dsimp only [A,B,pairDen,pairNum,leading]; ring) u v
-  have root_scaled : root v*leading v=v*(leading v+X) := by linear_combination root_eq v
-  have root_leading : leading (root v)*leading v=leading v^2-v*X^2 := by
-    dsimp only [leading] at root_scaled ⊢
-    linear_combination -X*root_scaled
-  have ha : A u v*leading v=num1 u v := by
-    dsimp only [A,num1]
-    linear_combination (X-X^2*u)*root_scaled
-  have hb : B u v*leading v=den1 u v := by
-    dsimp only [B,den1]
-    rw [←root_leading]
-    ring
-  rw [←ha,←hb]
-  linear_combination leading v*lhs
-
-theorem den1_nonzero (u v : Ser) : den1 u v≠0 := by
-  intro h
-  have z := congrArg PowerSeries.constantCoeff h
-  simp [den1,leading] at z
-
-end OMA.Isoscent
-
-namespace OMA.Isoscent.Special
-
-abbrev Coeff := List ℤ
-
-/-- Horner evaluation of a list in increasing degree. -/
-def ev {R : Type*} [Ring R] (x : R) : Coeff → R
-  | [] => 0
-  | c::p => c + x * ev x p
-
-private def put (a : ℤ) (p : Coeff) : Coeff := if a = 0 ∧ p = [] then [] else a::p
-
-private def add : Coeff → Coeff → Coeff
-  | [],q => q
-  | a::p,[] => a::p
-  | a::p,b::q => put (a+b) (add p q)
-
-private def scale (a : ℤ) : Coeff → Coeff
-  | [] => []
-  | b::p => put (a*b) (scale a p)
-
-private def mul : Coeff → Coeff → Coeff
-  | [],_ => []
-  | a::p,q => add (scale a q) (put 0 (mul p q))
-
-private def power (p : Coeff) : ℕ → Coeff
-  | 0 => [1]
-  | n+1 => mul (power p n) p
-
-private def shift (p : Coeff) : ℕ → Coeff
-  | 0 => p
-  | n+1 => put 0 (shift p n)
+    simp only [map_sub, coeff_X_mul_zero, sub_zero, coeff_W, ways, PowerSeries.coeff_one,
+      ↓reduceIte, Nat.cast_one]
+  | succ d =>
+    simp only [map_sub, coeff_X_mul_succ, map_sum, coeff_W, PowerSeries.coeff_one,
+      Nat.succ_ne_zero, ↓reduceIte]
+    have hs := ways_succ_split d i t 0 h
+    simp only [↓reduceIte, add_zero] at hs
+    linarith
+
+private lemma Lps_W_succ (j i t : ℕ) (h : i ≤ t + 1) :
+    Lps (W (j + 1)) i t = PowerSeries.X * ∑ k ∈ Finset.Ico (i + 1) (t + 2), W j k t := by
+  ext d
+  unfold Lps
+  cases d with
+  | zero =>
+    simp only [map_sub, coeff_X_mul_zero, sub_zero, coeff_W, ways, Nat.succ_ne_zero,
+      ↓reduceIte, Nat.cast_zero]
+  | succ d =>
+    simp only [map_sub, coeff_X_mul_succ, map_sum, coeff_W]
+    have hs := ways_succ_split d i t (j + 1) h
+    simp only [Nat.succ_ne_zero, ↓reduceIte, Nat.add_sub_cancel] at hs
+    linarith
+
+private lemma eq_of_Lps_eq {F G : ℕ → ℕ → PowerSeries ℚ}
+    (hL : ∀ i t, i ≤ t + 1 → Lps F i t = Lps G i t) :
+    ∀ i t, i ≤ t + 1 → F i t = G i t := by
+  have hcoeff : ∀ d i t, i ≤ t + 1 →
+      PowerSeries.coeff d (F i t) = PowerSeries.coeff d (G i t) := by
+    intro d
+    induction d with
+    | zero =>
+      intro i t hit
+      have h0 := congrArg (PowerSeries.coeff 0) (hL i t hit)
+      simpa only [Lps, map_sub, coeff_X_mul_zero, sub_zero] using h0
+    | succ d ih =>
+      intro i t hit
+      have hd := congrArg (PowerSeries.coeff (d + 1)) (hL i t hit)
+      simp only [Lps, map_sub, coeff_X_mul_succ, map_sum] at hd
+      have ht1 : PowerSeries.coeff d (F i (t + 1)) = PowerSeries.coeff d (G i (t + 1)) :=
+        ih i (t + 1) (by omega)
+      have hsum : (∑ k ∈ Finset.range i, PowerSeries.coeff d (F k t)) =
+          ∑ k ∈ Finset.range i, PowerSeries.coeff d (G k t) := by
+        refine Finset.sum_congr rfl fun k hk => ih k t ?_
+        have := Finset.mem_range.mp hk
+        omega
+      linarith
+  intro i t hit
+  ext d
+  exact hcoeff d i t hit
+
+-- Part 2: Embedding RatFunc ℚ into FractionRing (PowerSeries ℚ) and regularity
+
+noncomputable abbrev PSFrac := FractionRing (PowerSeries ℚ)
+
+noncomputable def toRF : Polynomial ℚ →+* RatFunc ℚ :=
+  algebraMap (Polynomial ℚ) (RatFunc ℚ)
+
+noncomputable def toPS : Polynomial ℚ →+* PowerSeries ℚ :=
+  Polynomial.coeToPowerSeries.ringHom
+
+noncomputable def psToFrac : PowerSeries ℚ →+* PSFrac :=
+  algebraMap (PowerSeries ℚ) PSFrac
+
+private lemma psToFrac_injective : Function.Injective psToFrac :=
+  IsFractionRing.injective (PowerSeries ℚ) PSFrac
+
+private lemma toPS_injective : Function.Injective toPS :=
+  Polynomial.coe_injective ℚ
+
+noncomputable def toPSF : RatFunc ℚ →+* PSFrac :=
+  IsFractionRing.lift (A := Polynomial ℚ) (K := RatFunc ℚ)
+    (g := psToFrac.comp toPS) (psToFrac_injective.comp toPS_injective)
+
+private lemma toPSF_toRF (P : Polynomial ℚ) :
+    toPSF (toRF P) = psToFrac (toPS P) := by
+  exact IsFractionRing.lift_algebraMap _ P
+
+private lemma toPSF_X : toPSF RatFunc.X = psToFrac PowerSeries.X := by
+  have h1 : RatFunc.X = toRF Polynomial.X := rfl
+  rw [h1, toPSF_toRF]
+  simp [toPS]
+
+def IsRegular (r : RatFunc ℚ) : Prop :=
+  ∃ f : PowerSeries ℚ, psToFrac f = toPSF r
+
+private lemma isRegular_one : IsRegular 1 :=
+  ⟨1, by simp⟩
+
+private lemma isRegular_natCast (n : ℕ) : IsRegular (n : RatFunc ℚ) :=
+  ⟨(n : PowerSeries ℚ), by simp⟩
+
+private lemma isRegular_add {a b : RatFunc ℚ} (ha : IsRegular a) (hb : IsRegular b) :
+    IsRegular (a + b) := by
+  rcases ha with ⟨fa, hfa⟩
+  rcases hb with ⟨fb, hfb⟩
+  exact ⟨fa + fb, by simp [map_add, hfa, hfb]⟩
+
+private lemma isRegular_mul {a b : RatFunc ℚ} (ha : IsRegular a) (hb : IsRegular b) :
+    IsRegular (a * b) := by
+  rcases ha with ⟨fa, hfa⟩
+  rcases hb with ⟨fb, hfb⟩
+  exact ⟨fa * fb, by simp [map_mul, hfa, hfb]⟩
+
+private lemma isRegular_pow {a : RatFunc ℚ} (ha : IsRegular a) (n : ℕ) :
+    IsRegular (a ^ n) := by
+  rcases ha with ⟨fa, hfa⟩
+  exact ⟨fa ^ n, by simp [map_pow, hfa]⟩
+
+private lemma isRegular_div_poly {P Q : Polynomial ℚ} (hQ : Q.coeff 0 ≠ 0) :
+    IsRegular (toRF P / toRF Q) := by
+  have hu : IsUnit (toPS Q) := by
+    rw [PowerSeries.isUnit_iff_constantCoeff]
+    have hcc : PowerSeries.constantCoeff (toPS Q) = Q.coeff 0 := by
+      simp [toPS]
+    rw [hcc]
+    exact isUnit_iff_ne_zero.mpr hQ
+  obtain ⟨u, hu_eq⟩ := hu
+  refine ⟨toPS P * (u⁻¹ : (PowerSeries ℚ)ˣ), ?_⟩
+  rw [map_div₀, toPSF_toRF, toPSF_toRF, map_mul]
+  have hQne : psToFrac (toPS Q) ≠ 0 := by
+    intro h0
+    have := psToFrac_injective (h0.trans (map_zero psToFrac).symm)
+    have := toPS_injective (this.trans (map_zero toPS).symm)
+    rw [this] at hQ
+    simp at hQ
+  rw [eq_div_iff hQne, mul_assoc, ← map_mul, ← hu_eq]
+  simp
+
+private lemma toRF_ne_zero_of_coeff_zero {Q : Polynomial ℚ} (hQ : Q.coeff 0 ≠ 0) :
+    toRF Q ≠ 0 := by
+  intro h0
+  have hQ0 : Q = 0 := IsFractionRing.injective (Polynomial ℚ) (RatFunc ℚ)
+    (h0.trans (map_zero toRF).symm)
+  rw [hQ0] at hQ
+  simp at hQ
+
+-- Part 3: Universal binomial-geometric summation formulas in any field K
+
+section FieldSums
 
 variable {K : Type*} [Field K]
 
-@[simp] private lemma ev_put (x : K) (a : ℤ) (p) : ev x (put a p) = a + x*ev x p := by
-  by_cases h : a = 0 ∧ p = []
-  · obtain ⟨rfl,rfl⟩ := h
-    simp [ev,put]
-  · simp [put,h,ev]
-
-@[simp] private lemma ev_add (x : K) (p q) : ev x (add p q) = ev x p + ev x q := by
-  induction p generalizing q with
-  | nil => simp [add,ev]
-  | cons a p ih =>
-    cases q with
-    | nil => simp [add,ev]
-    | cons b q => simp [add,ev,ih]; ring
-
-@[simp] private lemma ev_scale (x : K) (a : ℤ) (p) : ev x (scale a p) = a*ev x p := by
-  induction p with
-  | nil => simp [scale,ev]
-  | cons b p ih => simp [scale,ev,ih]; ring
-
-@[simp] private lemma ev_mul (x : K) (p q) : ev x (mul p q) = ev x p * ev x q := by
-  induction p with
-  | nil => simp [mul,ev]
-  | cons a p ih => simp [mul,ev,ih]; ring
-
-@[simp] private lemma ev_power (x : K) (p n) : ev x (power p n) = (ev x p)^n := by
-  induction n <;> simp [power,ev,pow_succ, *]
-
-@[simp] private lemma ev_shift (x : K) (p n) : ev x (shift p n) = x^n*ev x p := by
-  induction n <;> simp [shift,pow_succ, *]; ring
-
-structure Term where
-  c : ℤ
-  i : ℕ
-  j : ℕ
-  k : ℕ
-  deriving DecidableEq
-
-def terms {R : Type*} [CommRing R] (x u v : R) : List Term → R
-  | [] => 0
-  | z::p => z.c*x^z.i*u^z.j*v^z.k + terms x u v p
-
-structure Frac where
-  num : Coeff
-  den : Coeff
-  deriving DecidableEq
-
-def value (x : K) (f : Frac) : K := ev x f.num / ev x f.den
-
-/-- All terms are homogenized to bidegree (4,11) before the substitution.
-This keeps the intermediate univariate polynomials small. -/
-private def hom (a b : Frac) : List Term → Coeff
-  | [] => []
-  | z::p => add (scale z.c (shift
-      (mul (mul (power a.num z.j) (power a.den (4-z.j)))
-           (mul (power b.num z.k) (power b.den (11-z.k)))) z.i)) (hom a b p)
-
-private theorem hom_correct (x : K) (a b : Frac) (p : List Term)
-    (ha : ev x a.den ≠ 0) (hb : ev x b.den ≠ 0) (h : ∀ z ∈ p, z.j ≤ 4 ∧ z.k ≤ 11) :
-    ev x (hom a b p) = terms x (value x a) (value x b) p * (ev x a.den)^4 * (ev x b.den)^11 := by
-  have hpow (y d : K) (hd : d ≠ 0) (i t : ℕ) (hi : i ≤ t) :
-      y^i * d^(t-i) = (y/d)^i * d^t := by
-    rw [div_pow, mul_comm (y^i / d^i), ← Nat.sub_add_cancel hi, pow_add]
-    field_simp
-    simp
-  induction p with
-  | nil => simp [hom,ev,terms]
-  | cons z p ih =>
-    obtain ⟨hj,hk⟩ := h z (by simp)
-    simp only [hom,ev_add,ev_scale,ev_shift,ev_mul,ev_power,terms,
-      ih (fun w hw => h w (by simp [hw])), hpow _ _ ha _ _ hj, hpow _ _ hb _ _ hk, value]
+private lemma sum_choose_mul_pow_step (p : K) (a i : ℕ) :
+    (p - 1) * ∑ k ∈ Finset.range i, (Nat.choose k (a + 1) : K) * p ^ k =
+      (Nat.choose i (a + 1) : K) * p ^ i -
+        p * ∑ k ∈ Finset.range i, (Nat.choose k a : K) * p ^ k := by
+  induction i with
+  | zero => simp
+  | succ i ih =>
+    rw [Finset.sum_range_succ, Finset.sum_range_succ, mul_add, ih, Nat.choose_succ_succ]
+    push_cast
     ring
 
-private def bounded (p : List Term) : Bool := p.all fun z => decide (z.j ≤ 4 ∧ z.k ≤ 11)
+private lemma sum_range_pow_eq {p : K} (hp : p - 1 ≠ 0) (i : ℕ) :
+    ∑ k ∈ Finset.range i, p ^ k = (p ^ i - 1) / (p - 1) := by
+  have h : (p - 1) * ∑ k ∈ Finset.range i, p ^ k = p ^ i - 1 := by
+    induction i with
+    | zero => simp
+    | succ i ih => rw [Finset.sum_range_succ, mul_add, ih]; ring
+  exact eq_div_of_mul_eq hp (by rw [mul_comm]; exact h)
 
-private lemma from_bounded {p : List Term} (h : bounded p = true) :
-    ∀ z ∈ p, z.j ≤ 4 ∧ z.k ≤ 11 := by simpa [bounded] using h
+private lemma sum_range_choose1 {p : K} (hp : p - 1 ≠ 0) (i : ℕ) :
+    ∑ k ∈ Finset.range i, (Nat.choose k 1 : K) * p ^ k =
+      (Nat.choose i 1 : K) * p ^ i / (p - 1) - p * (p ^ i - 1) / (p - 1) ^ 2 := by
+  have h := sum_choose_mul_pow_step p 0 i
+  simp only [Nat.choose_zero_right, Nat.cast_one, one_mul] at h
+  rw [sum_range_pow_eq hp i] at h
+  apply mul_left_cancel₀ hp
+  rw [h]
+  field_simp [hp]
 
-def Regular (x : K) := ∀ p : Coeff, p.headI ≠ 0 → ev x p ≠ 0
-
-private def certifies (f g : Frac) : Prop :=
-  mul f.num g.den = mul g.num f.den ∧ f.den.headI ≠ 0 ∧ g.den.headI ≠ 0
-
-private instance (f g : Frac) : Decidable (certifies f g) :=
-  inferInstanceAs (Decidable (_ ∧ _ ∧ _))
-
-private lemma cert_correct (x : K) (hx : Regular x) (f g : Frac) (h : certifies f g) :
-    value x f = value x g := by
-  apply (div_eq_div_iff (hx _ h.2.1) (hx _ h.2.2)).mpr
-  simpa using congrArg (ev x) h.1
-
-private def endpoint (a b : Frac) (p q : List Term) : Frac := ⟨hom a b p,hom a b q⟩
-
-private lemma endpoint_correct (x : K) (hx : Regular x) (a b : Frac) (p q : List Term)
-    (ha : a.den.headI ≠ 0) (hb : b.den.headI ≠ 0) (hp : bounded p = true) (hq : bounded q = true) :
-    terms x (value x a) (value x b) p / terms x (value x a) (value x b) q =
-    value x (endpoint a b p q) := by
-  change _ = ev x (hom a b p) / ev x (hom a b q)
-  rw [hom_correct _ _ _ _ (hx _ ha) (hx _ hb) (from_bounded hp),
-    hom_correct _ _ _ _ (hx _ ha) (hx _ hb) (from_bounded hq)]
-  simp [mul_div_mul_right _ _ (pow_ne_zero _ (hx _ hb)),
-    mul_div_mul_right _ _ (pow_ne_zero _ (hx _ ha))]
-
-private inductive Expr where
-  | val : Frac → Expr
-  | diff : Expr → Expr → Expr
-  | plus : Expr → Expr → Expr
-  | prod : Expr → Expr → Expr
-  | quot : Expr → Expr → Expr
-
-private def Expr.raw : Expr → Frac
-  | .val f => f
-  | .plus a b => ⟨add (mul a.raw.num b.raw.den) (mul b.raw.num a.raw.den), mul a.raw.den b.raw.den⟩
-  | .diff a b => ⟨add (mul a.raw.num b.raw.den) (scale (-1) (mul b.raw.num a.raw.den)), mul a.raw.den b.raw.den⟩
-  | .prod a b => ⟨mul a.raw.num b.raw.num, mul a.raw.den b.raw.den⟩
-  | .quot a b => ⟨mul a.raw.num b.raw.den, mul a.raw.den b.raw.num⟩
-
-private def Expr.eval (x : K) : Expr → K
-  | .val f => value x f
-  | .plus a b => a.eval x + b.eval x
-  | .diff a b => a.eval x - b.eval x
-  | .prod a b => a.eval x * b.eval x
-  | .quot a b => a.eval x / b.eval x
-
-private def Expr.ok : Expr → Bool
-  | .val f => f.den.headI != 0
-  | .plus a b | .diff a b | .prod a b | .quot a b => a.ok && b.ok && a.raw.den.headI != 0 && b.raw.den.headI != 0
-
-private lemma Expr.correct (x : K) (hx : Regular x) (e : Expr) (h : e.ok = true) :
-    e.eval x = value x e.raw := by
-  induction e with
-  | val => rfl
-  | plus a b ia ib | diff a b ia ib | prod a b ia ib | quot a b ia ib =>
-    simp [Expr.ok] at h
-    rcases h with ⟨⟨⟨ha,hb⟩,hda⟩,hdb⟩
-    simp only [Expr.eval,ia ha,ib hb,Expr.raw,value,ev_add,ev_scale,ev_mul,Int.cast_neg,Int.cast_one]
-    first
-    | solve | simp [div_eq_mul_inv,mul_comm,mul_left_comm,mul_assoc]
-    | field_simp [hx _ hda,hx _ hdb] <;> ring
-
-def p1 : List Term := [⟨-1,3,1,2⟩,
-  ⟨1,3,1,1⟩,
-  ⟨2,2,1,1⟩,
-  ⟨-1,2,0,1⟩,
-  ⟨-1,1,1,0⟩]
-
-def q1 : List Term := [⟨1,5,1,4⟩,
-  ⟨-1,5,1,3⟩,
-  ⟨-4,4,1,3⟩,
-  ⟨2,4,1,2⟩,
-  ⟨-1,4,0,4⟩,
-  ⟨1,4,0,3⟩,
-  ⟨6,3,1,2⟩,
-  ⟨-1,3,1,1⟩,
-  ⟨4,3,0,3⟩,
-  ⟨-2,3,0,2⟩,
-  ⟨-4,2,1,1⟩,
-  ⟨-6,2,0,2⟩,
-  ⟨1,2,0,1⟩,
-  ⟨1,1,1,0⟩,
-  ⟨4,1,0,1⟩,
-  ⟨-1,0,0,0⟩]
-
-def F1 (x u v : K) : K := terms x u v p1 / terms x u v q1
-
-def p2 : List Term := [⟨-1,13,4,8⟩,
-  ⟨5,13,4,7⟩,
-  ⟨-9,13,4,6⟩,
-  ⟨7,13,4,5⟩,
-  ⟨-2,13,4,4⟩,
-  ⟨-1,13,3,9⟩,
-  ⟨5,13,3,8⟩,
-  ⟨-10,13,3,7⟩,
-  ⟨11,13,3,6⟩,
-  ⟨-7,13,3,5⟩,
-  ⟨2,13,3,4⟩,
-  ⟨1,13,2,9⟩,
-  ⟨-4,13,2,8⟩,
-  ⟨5,13,2,7⟩,
-  ⟨-2,13,2,6⟩,
-  ⟨8,12,4,7⟩,
-  ⟨-30,12,4,6⟩,
-  ⟨37,12,4,5⟩,
-  ⟨-16,12,4,4⟩,
-  ⟨1,12,4,3⟩,
-  ⟨11,12,3,8⟩,
-  ⟨-51,12,3,7⟩,
-  ⟨89,12,3,6⟩,
-  ⟨-72,12,3,5⟩,
-  ⟨24,12,3,4⟩,
-  ⟨-1,12,3,3⟩,
-  ⟨1,12,2,9⟩,
-  ⟨-14,12,2,8⟩,
-  ⟨40,12,2,7⟩,
-  ⟨-44,12,2,6⟩,
-  ⟨21,12,2,5⟩,
-  ⟨-4,12,2,4⟩,
-  ⟨-28,11,4,6⟩,
-  ⟨75,11,4,5⟩,
-  ⟨-58,11,4,4⟩,
-  ⟨11,11,4,3⟩,
-  ⟨-52,11,3,7⟩,
-  ⟨200,11,3,6⟩,
-  ⟨-263,11,3,5⟩,
-  ⟨131,11,3,4⟩,
-  ⟨-15,11,3,3⟩,
-  ⟨-10,11,2,8⟩,
-  ⟨88,11,2,7⟩,
-  ⟨-195,11,2,6⟩,
-  ⟨167,11,2,5⟩,
-  ⟨-53,11,2,4⟩,
-  ⟨2,11,2,3⟩,
-  ⟨-2,11,1,7⟩,
-  ⟨7,11,1,6⟩,
-  ⟨-7,11,1,5⟩,
-  ⟨2,11,1,4⟩,
-  ⟨56,10,4,5⟩,
-  ⟨-100,10,4,4⟩,
-  ⟨42,10,4,3⟩,
-  ⟨-2,10,4,2⟩,
-  ⟨140,10,3,6⟩,
-  ⟨-411,10,3,5⟩,
-  ⟨363,10,3,4⟩,
-  ⟨-91,10,3,3⟩,
-  ⟨2,10,3,2⟩,
-  ⟨44,10,2,7⟩,
-  ⟨-285,10,2,6⟩,
-  ⟨466,10,2,5⟩,
-  ⟨-258,10,2,4⟩,
-  ⟨33,10,2,3⟩,
-  ⟨-8,10,1,7⟩,
-  ⟨38,10,1,6⟩,
-  ⟨-54,10,1,5⟩,
-  ⟨24,10,1,4⟩,
-  ⟨-1,10,1,3⟩,
-  ⟨-70,9,4,4⟩,
-  ⟨75,9,4,3⟩,
-  ⟨-13,9,4,2⟩,
-  ⟨-238,9,3,5⟩,
-  ⟨490,9,3,4⟩,
-  ⟨-251,9,3,3⟩,
-  ⟨22,9,3,2⟩,
-  ⟨-112,9,2,6⟩,
-  ⟨526,9,2,5⟩,
-  ⟨-577,9,2,4⟩,
-  ⟨167,9,2,3⟩,
-  ⟨-5,9,2,2⟩,
-  ⟨41,9,1,6⟩,
-  ⟨-126,9,1,5⟩,
-  ⟨99,9,1,4⟩,
-  ⟨-15,9,1,3⟩,
-  ⟨2,9,0,7⟩,
-  ⟨-7,9,0,6⟩,
-  ⟨7,9,0,5⟩,
-  ⟨-2,9,0,4⟩,
-  ⟨56,8,4,3⟩,
-  ⟨-30,8,4,2⟩,
-  ⟨1,8,4,1⟩,
-  ⟨266,8,3,4⟩,
-  ⟨-345,8,3,3⟩,
-  ⟨80,8,3,2⟩,
-  ⟨-1,8,3,1⟩,
-  ⟨182,8,2,5⟩,
-  ⟨-581,8,2,4⟩,
-  ⟨369,8,2,3⟩,
-  ⟨-38,8,2,2⟩,
-  ⟨-84,8,1,5⟩,
-  ⟨167,8,1,4⟩,
-  ⟨-63,8,1,3⟩,
-  ⟨2,8,1,2⟩,
-  ⟨-10,8,0,6⟩,
-  ⟨26,8,0,5⟩,
-  ⟨-16,8,0,4⟩,
-  ⟨1,8,0,3⟩,
-  ⟨-28,7,4,2⟩,
-  ⟨5,7,4,1⟩,
-  ⟨-196,7,3,3⟩,
-  ⟨136,7,3,2⟩,
-  ⟨-8,7,3,1⟩,
-  ⟨-196,7,2,4⟩,
-  ⟨384,7,2,3⟩,
-  ⟨-108,7,2,2⟩,
-  ⟨1,7,2,1⟩,
-  ⟨85,7,1,4⟩,
-  ⟨-95,7,1,3⟩,
-  ⟨10,7,1,2⟩,
-  ⟨20,7,0,5⟩,
-  ⟨-35,7,0,4⟩,
-  ⟨11,7,0,3⟩,
-  ⟨8,6,4,1⟩,
-  ⟨92,6,3,2⟩,
-  ⟨-25,6,3,1⟩,
-  ⟨140,6,2,3⟩,
-  ⟨-143,6,2,2⟩,
-  ⟨9,6,2,1⟩,
-  ⟨-40,6,1,3⟩,
-  ⟨15,6,1,2⟩,
-  ⟨1,6,1,1⟩,
-  ⟨-20,6,0,4⟩,
-  ⟨19,6,0,3⟩,
-  ⟨-2,6,0,2⟩,
-  ⟨-1,5,4,0⟩,
-  ⟨-25,5,3,1⟩,
-  ⟨1,5,3,0⟩,
-  ⟨-64,5,2,2⟩,
-  ⟨25,5,2,1⟩,
-  ⟨3,5,1,2⟩,
-  ⟨3,5,1,1⟩,
-  ⟨10,5,0,3⟩,
-  ⟨-2,5,0,2⟩,
-  ⟨3,4,3,0⟩,
-  ⟨17,4,2,1⟩,
-  ⟨-1,4,2,0⟩,
-  ⟨4,4,1,1⟩,
-  ⟨-2,4,0,2⟩,
-  ⟨-1,4,0,1⟩,
-  ⟨-2,3,2,0⟩,
-  ⟨-1,3,1,0⟩]
-
-def q2 : List Term := [⟨1,15,4,11⟩,
-  ⟨-5,15,4,10⟩,
-  ⟨9,15,4,9⟩,
-  ⟨-7,15,4,8⟩,
-  ⟨2,15,4,7⟩,
-  ⟨-1,15,3,11⟩,
-  ⟨5,15,3,10⟩,
-  ⟨-9,15,3,9⟩,
-  ⟨7,15,3,8⟩,
-  ⟨-2,15,3,7⟩,
-  ⟨-11,14,4,10⟩,
-  ⟨45,14,4,9⟩,
-  ⟨-64,14,4,8⟩,
-  ⟨37,14,4,7⟩,
-  ⟨-7,14,4,6⟩,
-  ⟨-4,14,3,11⟩,
-  ⟨31,14,3,10⟩,
-  ⟨-81,14,3,9⟩,
-  ⟨92,14,3,8⟩,
-  ⟨-45,14,3,7⟩,
-  ⟨7,14,3,6⟩,
-  ⟨2,14,2,11⟩,
-  ⟨-10,14,2,10⟩,
-  ⟨18,14,2,9⟩,
-  ⟨-14,14,2,8⟩,
-  ⟨4,14,2,7⟩,
-  ⟨55,13,4,9⟩,
-  ⟨-180,13,4,8⟩,
-  ⟨196,13,4,7⟩,
-  ⟨-80,13,4,6⟩,
-  ⟨9,13,4,5⟩,
-  ⟨44,13,3,10⟩,
-  ⟨-235,13,3,9⟩,
-  ⟨436,13,3,8⟩,
-  ⟨-344,13,3,7⟩,
-  ⟨108,13,3,6⟩,
-  ⟨-9,13,3,5⟩,
-  ⟨6,13,2,11⟩,
-  ⟨-52,13,2,10⟩,
-  ⟨144,13,2,9⟩,
-  ⟨-170,13,2,8⟩,
-  ⟨86,13,2,7⟩,
-  ⟨-14,13,2,6⟩,
-  ⟨-1,13,1,11⟩,
-  ⟨5,13,1,10⟩,
-  ⟨-9,13,1,9⟩,
-  ⟨7,13,1,8⟩,
-  ⟨-2,13,1,7⟩,
-  ⟨-165,12,4,8⟩,
-  ⟨420,12,4,7⟩,
-  ⟨-336,12,4,6⟩,
-  ⟨90,12,4,5⟩,
-  ⟨-5,12,4,4⟩,
-  ⟨-220,12,3,9⟩,
-  ⟨885,12,3,8⟩,
-  ⟨-1204,12,3,7⟩,
-  ⟨656,12,3,6⟩,
-  ⟨-126,12,3,5⟩,
-  ⟨5,12,3,4⟩,
-  ⟨-66,12,2,10⟩,
-  ⟨380,12,2,9⟩,
-  ⟨-744,12,2,8⟩,
-  ⟨614,12,2,7⟩,
-  ⟨-202,12,2,6⟩,
-  ⟨18,12,2,5⟩,
-  ⟨-4,12,1,11⟩,
-  ⟨31,12,1,10⟩,
-  ⟨-81,12,1,9⟩,
-  ⟨92,12,1,8⟩,
-  ⟨-45,12,1,7⟩,
-  ⟨7,12,1,6⟩,
-  ⟨330,11,4,7⟩,
-  ⟨-630,11,4,6⟩,
-  ⟨350,11,4,5⟩,
-  ⟨-55,11,4,4⟩,
-  ⟨1,11,4,3⟩,
-  ⟨660,11,3,8⟩,
-  ⟨-2010,11,3,7⟩,
-  ⟨1974,11,3,6⟩,
-  ⟨-710,11,3,5⟩,
-  ⟨75,11,3,4⟩,
-  ⟨-1,11,3,3⟩,
-  ⟨330,11,2,9⟩,
-  ⟨-1410,11,2,8⟩,
-  ⟨2016,11,2,7⟩,
-  ⟨-1152,11,2,6⟩,
-  ⟨234,11,2,5⟩,
-  ⟨-10,11,2,4⟩,
-  ⟨44,11,1,10⟩,
-  ⟨-235,11,1,9⟩,
-  ⟨436,11,1,8⟩,
-  ⟨-344,11,1,7⟩,
-  ⟨108,11,1,6⟩,
-  ⟨-9,11,1,5⟩,
-  ⟨1,11,0,11⟩,
-  ⟨-5,11,0,10⟩,
-  ⟨9,11,0,9⟩,
-  ⟨-7,11,0,8⟩,
-  ⟨2,11,0,7⟩,
-  ⟨-462,10,4,6⟩,
-  ⟨630,10,4,5⟩,
-  ⟨-224,10,4,4⟩,
-  ⟨17,10,4,3⟩,
-  ⟨-1320,10,3,7⟩,
-  ⟨2982,10,3,6⟩,
-  ⟨-2030,10,3,5⟩,
-  ⟨444,10,3,4⟩,
-  ⟨-21,10,3,3⟩,
-  ⟨-990,10,2,8⟩,
-  ⟨3180,10,2,7⟩,
-  ⟨-3276,10,2,6⟩,
-  ⟨1240,10,2,5⟩,
-  ⟨-140,10,2,4⟩,
-  ⟨2,10,2,3⟩,
-  ⟨-220,10,1,9⟩,
-  ⟨885,10,1,8⟩,
-  ⟨-1204,10,1,7⟩,
-  ⟨656,10,1,6⟩,
-  ⟨-126,10,1,5⟩,
-  ⟨5,10,1,4⟩,
-  ⟨-11,10,0,10⟩,
-  ⟨45,10,0,9⟩,
-  ⟨-64,10,0,8⟩,
-  ⟨37,10,0,7⟩,
-  ⟨-7,10,0,6⟩,
-  ⟨462,9,4,5⟩,
-  ⟨-420,9,4,4⟩,
-  ⟨84,9,4,3⟩,
-  ⟨-2,9,4,2⟩,
-  ⟨1848,9,3,6⟩,
-  ⟨-2982,9,3,5⟩,
-  ⟨1316,9,3,4⟩,
-  ⟨-152,9,3,3⟩,
-  ⟨2,9,3,2⟩,
-  ⟨1980,9,2,7⟩,
-  ⟨-4704,9,2,6⟩,
-  ⟨3360,9,2,5⟩,
-  ⟨-778,9,2,4⟩,
-  ⟨40,9,2,3⟩,
-  ⟨660,9,1,8⟩,
-  ⟨-2010,9,1,7⟩,
-  ⟨1974,9,1,6⟩,
-  ⟨-710,9,1,5⟩,
-  ⟨75,9,1,4⟩,
-  ⟨-1,9,1,3⟩,
-  ⟨55,9,0,9⟩,
-  ⟨-180,9,0,8⟩,
-  ⟨196,9,0,7⟩,
-  ⟨-80,9,0,6⟩,
-  ⟨9,9,0,5⟩,
-  ⟨-330,8,4,4⟩,
-  ⟨180,8,4,3⟩,
-  ⟨-16,8,4,2⟩,
-  ⟨-1848,8,3,5⟩,
-  ⟨2010,8,3,4⟩,
-  ⟨-516,8,3,3⟩,
-  ⟨24,8,3,2⟩,
-  ⟨-2772,8,2,6⟩,
-  ⟨4704,8,2,5⟩,
-  ⟨-2184,8,2,4⟩,
-  ⟨270,8,2,3⟩,
-  ⟨-4,8,2,2⟩,
-  ⟨-1320,8,1,7⟩,
-  ⟨2982,8,1,6⟩,
-  ⟨-2030,8,1,5⟩,
-  ⟨444,8,1,4⟩,
-  ⟨-21,8,1,3⟩,
-  ⟨-165,8,0,8⟩,
-  ⟨420,8,0,7⟩,
-  ⟨-336,8,0,6⟩,
-  ⟨90,8,0,5⟩,
-  ⟨-5,8,0,4⟩,
-  ⟨165,7,4,3⟩,
-  ⟨-45,7,4,2⟩,
-  ⟨1,7,4,1⟩,
-  ⟨1320,7,3,4⟩,
-  ⟨-885,7,3,3⟩,
-  ⟨109,7,3,2⟩,
-  ⟨-1,7,3,1⟩,
-  ⟨2772,7,2,5⟩,
-  ⟨-3180,7,2,4⟩,
-  ⟨864,7,2,3⟩,
-  ⟨-44,7,2,2⟩,
-  ⟨1848,7,1,6⟩,
-  ⟨-2982,7,1,5⟩,
-  ⟨1316,7,1,4⟩,
-  ⟨-152,7,1,3⟩,
-  ⟨2,7,1,2⟩,
-  ⟨330,7,0,7⟩,
-  ⟨-630,7,0,6⟩,
-  ⟨350,7,0,5⟩,
-  ⟨-55,7,0,4⟩,
-  ⟨1,7,0,3⟩,
-  ⟨-55,6,4,2⟩,
-  ⟨5,6,4,1⟩,
-  ⟨-660,6,3,3⟩,
-  ⟨235,6,3,2⟩,
-  ⟨-9,6,3,1⟩,
-  ⟨-1980,6,2,4⟩,
-  ⟨1410,6,2,3⟩,
-  ⟨-186,6,2,2⟩,
-  ⟨2,6,2,1⟩,
-  ⟨-1848,6,1,5⟩,
-  ⟨2010,6,1,4⟩,
-  ⟨-516,6,1,3⟩,
-  ⟨24,6,1,2⟩,
-  ⟨-462,6,0,6⟩,
-  ⟨630,6,0,5⟩,
-  ⟨-224,6,0,4⟩,
-  ⟨17,6,0,3⟩,
-  ⟨11,5,4,1⟩,
-  ⟨220,5,3,2⟩,
-  ⟨-31,5,3,1⟩,
-  ⟨990,5,2,3⟩,
-  ⟨-380,5,2,2⟩,
-  ⟨16,5,2,1⟩,
-  ⟨1320,5,1,4⟩,
-  ⟨-885,5,1,3⟩,
-  ⟨109,5,1,2⟩,
-  ⟨-1,5,1,1⟩,
-  ⟨462,5,0,5⟩,
-  ⟨-420,5,0,4⟩,
-  ⟨84,5,0,3⟩,
-  ⟨-2,5,0,2⟩,
-  ⟨-1,4,4,0⟩,
-  ⟨-44,4,3,1⟩,
-  ⟨1,4,3,0⟩,
-  ⟨-330,4,2,2⟩,
-  ⟨52,4,2,1⟩,
-  ⟨-660,4,1,3⟩,
-  ⟨235,4,1,2⟩,
-  ⟨-9,4,1,1⟩,
-  ⟨-330,4,0,4⟩,
-  ⟨180,4,0,3⟩,
-  ⟨-16,4,0,2⟩,
-  ⟨4,3,3,0⟩,
-  ⟨66,3,2,1⟩,
-  ⟨-2,3,2,0⟩,
-  ⟨220,3,1,2⟩,
-  ⟨-31,3,1,1⟩,
-  ⟨165,3,0,3⟩,
-  ⟨-45,3,0,2⟩,
-  ⟨1,3,0,1⟩,
-  ⟨-6,2,2,0⟩,
-  ⟨-44,2,1,1⟩,
-  ⟨1,2,1,0⟩,
-  ⟨-55,2,0,2⟩,
-  ⟨5,2,0,1⟩,
-  ⟨4,1,1,0⟩,
-  ⟨11,1,0,1⟩,
-  ⟨-1,0,0,0⟩]
-
-def F2 (x u v : K) : K := terms x u v p2 / terms x u v q2
-
-def F0 (x _u v : K) : K := v / (1-x*v)
-def derivU (p : List Term) : List Term := p.map fun z => ⟨z.c*(z.j:ℤ), z.i, z.j-1, z.k⟩
-def derivV (p : List Term) : List Term := p.map fun z => ⟨z.c*(z.k:ℤ), z.i, z.j, z.k-1⟩
-def Fu (x u v : K) : K := terms x u v (derivU p2) / terms x u v q2 - F2 x u v * (terms x u v (derivU q2) / terms x u v q2)
-def Fv (x u v : K) : K := terms x u v (derivV p2) / terms x u v q2 - F2 x u v * (terms x u v (derivV q2) / terms x u v q2)
-set_option maxRecDepth 5000 in
-private theorem bound_p2 : bounded (p2) = true := by decide +kernel
-
-set_option maxRecDepth 5000 in
-private theorem bound_q2 : bounded (q2) = true := by decide +kernel
-
-private def xp : Frac := ⟨[0,1],[1]⟩
-private def onep : Frac := ⟨[1],[1]⟩
-private def spoint : Frac := ⟨[1],[1,-1]⟩
-private def tpoint : Frac := ⟨[1,-1,-1],[1,-3,2]⟩
-def S (x : K) := 1/(1-x)
-def kernelRoot (x v : K) := v+x*v/(1-x*v)
-def T (x : K) := kernelRoot x (S x)
-private lemma onep_val (x : K) : value x onep = 1 := by simp [value,onep,ev]
-private lemma xp_val (x : K) : value x xp = x := by simp [value,xp,ev]
-private lemma spoint_val (x : K) : value x spoint = S x := by simp [value,spoint,ev,S,sub_eq_add_neg]
-private def f_spoint_spoint : Frac := ⟨[0,0,0,3,-36,179,-465,627,-278,-309,354,88,-235,24,71,-20,-3],[1,-22,215,-1226,4496,-10975,17685,-17562,8206,1595,-3012,-249,1001,18,-148,-24]⟩
-set_option maxRecDepth 5000 in
-private theorem cert_f_spoint_spoint : certifies (endpoint spoint spoint (p2) q2) f_spoint_spoint := by decide +kernel
-
-private theorem f_ss_correct (x : K) (hx : Regular x) : F2 x (value x spoint) (value x spoint) = value x f_spoint_spoint := (endpoint_correct x hx _ _ _ _ (by decide) (by decide) bound_p2 bound_q2).trans (cert_correct x hx _ _ cert_f_spoint_spoint)
-private def f_spoint_onep : Frac := ⟨[0,0,0,3,-21,48,-21,-68,85,-10,-17],[1,-17,127,-547,1495,-2679,3114,-2182,689,121,-142,12,8]⟩
-set_option maxRecDepth 5000 in
-private theorem cert_f_spoint_onep : certifies (endpoint spoint onep (p2) q2) f_spoint_onep := by decide +kernel
-
-private theorem f_s1_correct (x : K) (hx : Regular x) : F2 x (value x spoint) (value x onep) = value x f_spoint_onep := (endpoint_correct x hx _ _ _ _ (by decide) (by decide) bound_p2 bound_q2).trans (cert_correct x hx _ _ cert_f_spoint_onep)
-private def delta := Expr.diff (.val f_spoint_spoint) (.val f_spoint_onep)
-private def expr3 := Expr.prod (.prod (.val xp) (.val spoint)) delta
-def G3 (x : K) := x*S x*(F2 x (S x) (S x) - F2 x (S x) 1)
-def G4 (x : K) := x*S x*(T x/S x*(F2 x (T x) (T x) - F2 x (T x) (S x)) -
-  x*S x*(F2 x (S x) (S x)-F2 x (S x) 1 + S x*(Fu x (S x) (S x)+Fv x (S x) (S x)-Fu x (S x) 1)))
-def numerator3 : Coeff := [0,0,0,0,0,0,17,-213,1118,-3135,4851,-3492,-262,1707,82,-1050,189,297,-122,11,3]
-def denominator3 : Coeff := [1,-26,309,-2222,10779,-37197,93680,-173362,232960,-218316,127777,-29017,-14249,8163,3770,-3577,137,466,-52,-24]
-set_option maxRecDepth 5000 in
-private theorem finalCertificate3 : certifies expr3.raw ⟨numerator3,denominator3⟩ := by decide +kernel
-
-theorem specialize3 (x : K) (hx : Regular x) :
-    ev x denominator3 * G3 x = ev x numerator3 := by
-  have he := (Expr.correct x hx expr3 (by decide)).trans (cert_correct x hx _ _ finalCertificate3)
-  have hg : G3 x = value x (⟨numerator3,denominator3⟩ : Frac) := by
-    simpa only [G3,expr3,delta,Expr.eval,← f_ss_correct x hx,← f_s1_correct x hx,onep_val,xp_val,spoint_val] using he
-  rw [hg,value,mul_comm]
-  exact div_mul_cancel₀ _ (hx _ (by decide))
-
-end OMA.Isoscent.Special
-
-namespace OMA.Isoscent
-open PowerSeries
-open Special (Term terms p1 q1 p2 q2)
-
-theorem compatible_pow {f : Ser → Ser} (hf : compatible f) (n : ℕ) :
-    compatible (fun u => f u^n) := by
-  induction n with
-  | zero => simpa using compatible_const 1
-  | succ n ih => simpa only [pow_succ] using compatible_mul ih hf
-
-theorem compatible_terms {f g h : Ser → Ser} (hf : compatible f) (hg : compatible g)
-    (hh : compatible h) (l : List Term) :
-    compatible (fun u => terms (f u) (g u) (h u) l) := by
-  induction l with
-  | nil => exact compatible_const 0
-  | cons t ts ih =>
-    exact compatible_add (compatible_mul (compatible_mul (compatible_mul
-      (compatible_const _) (compatible_pow hf _)) (compatible_pow hg _)) (compatible_pow hh _)) ih
-
-theorem terms_map {R S : Type*} [CommRing R] [CommRing S] (f : R→+*S) (x u v : R) (l : List Term) :
-    f (terms x u v l)=terms (f x) (f u) (f v) l := by
-  induction l with
-  | nil => simp [terms]
-  | cons t ts ih => simp [terms,ih]
-
-private def pureConstant (l : List Term) :=
-  l.all (fun t => t.i != 0 || (t.j == 0 && t.k == 0))
-
-private def atZero (l : List Term) : ℤ := (l.map (fun t => if t.i=0 then t.c else 0)).sum
-
-private theorem terms_of_zero {R : Type*} [CommRing R] (u v : R) (l : List Term)
-    (h : pureConstant l=true) : terms 0 u v l=(atZero l:ℤ) := by
-  induction l with
-  | nil => simp [terms,atZero]
-  | cons t ts ih =>
-    change ((t.i != 0 || (t.j == 0 && t.k == 0)) && pureConstant ts) = true at h
-    simp only [Bool.and_eq_true] at h
-    obtain ⟨ht,hs⟩ := h
-    by_cases hi : t.i=0
-    · obtain ⟨hj,hk⟩ : t.j=0 ∧ t.k=0 := by simpa [hi] using ht
-      simp [terms,atZero,hi,hj,hk,ih hs]
-    · simp [terms,atZero,hi,ih hs,zero_pow hi]
-
-theorem p1_factored (u v : Ser) : terms X u v p1= -num1 u v := by
-  simp [p1,terms,num1,leading]
+private lemma sum_range_choose2 {p : K} (hp : p - 1 ≠ 0) (i : ℕ) :
+    ∑ k ∈ Finset.range i, (Nat.choose k 2 : K) * p ^ k =
+      (Nat.choose i 2 : K) * p ^ i / (p - 1) -
+      p * (Nat.choose i 1 : K) * p ^ i / (p - 1) ^ 2 +
+      p ^ 2 * (p ^ i - 1) / (p - 1) ^ 3 := by
+  have h := sum_choose_mul_pow_step p 1 i
+  rw [sum_range_choose1 hp i] at h
+  apply mul_left_cancel₀ hp
+  rw [h]
+  field_simp [hp]
   ring
 
-theorem q1_factored (u v : Ser) : terms X u v q1= -den1 u v := by
-  simp [q1,terms,den1,leading]
+private lemma sum_range_choose3 {p : K} (hp : p - 1 ≠ 0) (i : ℕ) :
+    ∑ k ∈ Finset.range i, (Nat.choose k 3 : K) * p ^ k =
+      (Nat.choose i 3 : K) * p ^ i / (p - 1) -
+      p * (Nat.choose i 2 : K) * p ^ i / (p - 1) ^ 2 +
+      p ^ 2 * (Nat.choose i 1 : K) * p ^ i / (p - 1) ^ 3 -
+      p ^ 3 * (p ^ i - 1) / (p - 1) ^ 4 := by
+  have h := sum_choose_mul_pow_step p 2 i
+  rw [sum_range_choose2 hp i] at h
+  apply mul_left_cancel₀ hp
+  rw [h]
+  field_simp [hp]
   ring
 
-theorem rational1_table (u v : Ser) : terms X u v q1*F 1 u v = terms X u v p1 := by
-  rw [p1_factored,q1_factored,neg_mul,rational1]
+private lemma sum_Ico_eq_sub_range (f : ℕ → K) {i t : ℕ} (h : i ≤ t + 1) :
+    ∑ k ∈ Finset.Ico (i + 1) (t + 2), f k =
+      (∑ k ∈ Finset.range (t + 2), f k) - ∑ k ∈ Finset.range (i + 1), f k := by
+  rw [← Finset.sum_range_add_sum_Ico f (m := i + 1) (n := t + 2) (by omega)]
+  ring
 
-theorem q1_nonzero (u v : Ser) : terms X u v q1≠0 := by
-  rw [q1_factored]
-  exact neg_ne_zero.mpr (den1_nonzero u v)
+-- Operator L over a field K with parameter x
+def Lf (x : K) (F : ℕ → ℕ → K) (i t : ℕ) : K :=
+  F i t - x * F i (t + 1) - x * ∑ k ∈ Finset.range i, F k t
 
-theorem q2_nonzero (u v : Ser) : terms X u v q2≠0 := by
-  intro h
-  have e := congrArg PowerSeries.constantCoeff h
-  rw [terms_map,constantCoeff_X,terms_of_zero _ _ _ (by decide +kernel : pureConstant q2=true),
-    show atZero q2= -1 by decide +kernel] at e
-  norm_num at e
+-- Basis function E(p, q, a, b)(i, t) = C(i, a) * C(t, b) * p^i * q^t
+def Eb (p q : K) (a b i t : ℕ) : K :=
+  (Nat.choose i a : K) * (Nat.choose t b : K) * p ^ i * q ^ t
 
-end OMA.Isoscent
+-- Pure t-basis function Tb(q, b)(t) = C(t, b) * q^t
+def Tb (q : K) (b t : ℕ) : K :=
+  (Nat.choose t b : K) * q ^ t
 
-namespace OMA.Isoscent
-open PowerSeries Finset OMA.S_oeis_a243229
+private lemma Lf_add (x : K) (F G : ℕ → ℕ → K) (i t : ℕ) :
+    Lf x (fun i t => F i t + G i t) i t = Lf x F i t + Lf x G i t := by
+  unfold Lf
+  rw [Finset.sum_add_distrib]
+  ring
 
-theorem coeff_ev (p : List ℤ) (n : ℕ) :
-    coeff n (Special.ev (X:Ser) p) = ((p[n]?.getD 0 : ℤ) : ℚ) := by
-  induction p generalizing n with
-  | nil => simp [Special.ev]
-  | cons c p ih =>
-    cases n with
-    | zero => simp [Special.ev, coeff_zero_eq_constantCoeff]
-    | succ n =>
-      rw [Special.ev, map_add, coeff_succ_X_mul, ih]
-      rw [← map_intCast (PowerSeries.C : ℚ →+* Ser) c, coeff_C]
-      simp
+private lemma Lf_smul (x c : K) (F : ℕ → ℕ → K) (i t : ℕ) :
+    Lf x (fun i t => c * F i t) i t = c * Lf x F i t := by
+  unfold Lf
+  rw [← Finset.mul_sum]
+  ring
 
-private theorem list_range_to_sum (n : ℕ) (f : ℕ → ℤ) :
-    ((((List.range n).map f).sum : ℤ) : ℚ) =
-      ∑ k ∈ range n, (f k : ℚ) := by
+-- Resonant case: p - 1 = x / s where s = 1 - x * q (with x ≠ 0, s ≠ 0)
+private lemma Lf_Eb_a0 {x p q s : K} (hs : s = 1 - x * q) (hs0 : s ≠ 0) (hx : x ≠ 0)
+    (hp : p - 1 = x / s) (b i t : ℕ) :
+    Lf x (Eb p q 0 b) i t =
+      s * Tb q b t - (if b = 0 then 0 else x * q * Eb p q 0 (b - 1) i t) := by
+  have hp1 : p - 1 ≠ 0 := by rw [hp]; exact div_ne_zero hx hs0
+  unfold Lf Eb Tb
+  simp only [Nat.choose_zero_right, Nat.cast_one, one_mul]
+  have hsum : ∑ k ∈ Finset.range i, (Nat.choose t b : K) * p ^ k * q ^ t =
+      (Nat.choose t b : K) * q ^ t * ∑ k ∈ Finset.range i, p ^ k := by
+    rw [Finset.mul_sum]; refine Finset.sum_congr rfl fun k _ => by ring
+  rw [hsum, sum_range_pow_eq hp1 i]
+  cases b with
+  | zero =>
+    simp only [Nat.choose_zero_right, Nat.cast_one, one_mul, ↓reduceIte, sub_zero]
+    rw [hp, hs]
+    field_simp [hs0, hx]
+    ring
+  | succ b =>
+    simp only [Nat.succ_ne_zero, ↓reduceIte, Nat.add_sub_cancel, Nat.choose_succ_succ]
+    push_cast
+    rw [hp, hs]
+    field_simp [hs0, hx]
+    ring
+
+private lemma Lf_Eb_a1 {x p q s : K} (hs : s = 1 - x * q) (hs0 : s ≠ 0) (hx : x ≠ 0)
+    (hp : p - 1 = x / s) (b i t : ℕ) :
+    Lf x (Eb p q 1 b) i t =
+      (p * s ^ 2 / x) * (Eb p q 0 b i t - Tb q b t) -
+        (if b = 0 then 0 else x * q * Eb p q 1 (b - 1) i t) := by
+  have hp1 : p - 1 ≠ 0 := by rw [hp]; exact div_ne_zero hx hs0
+  unfold Lf Eb Tb
+  have hsum : ∑ k ∈ Finset.range i, (Nat.choose k 1 : K) * (Nat.choose t b : K) * p ^ k * q ^ t =
+      (Nat.choose t b : K) * q ^ t * ∑ k ∈ Finset.range i, (Nat.choose k 1 : K) * p ^ k := by
+    rw [Finset.mul_sum]; refine Finset.sum_congr rfl fun k _ => by ring
+  rw [hsum, sum_range_choose1 hp1 i]
+  cases b with
+  | zero =>
+    simp only [Nat.choose_zero_right, Nat.cast_one, mul_one, one_mul, ↓reduceIte, sub_zero]
+    rw [hp, hs]
+    field_simp [hs0, hx]
+    ring
+  | succ b =>
+    simp only [Nat.choose_zero_right, Nat.cast_one, one_mul, Nat.succ_ne_zero, ↓reduceIte,
+      Nat.add_sub_cancel, Nat.choose_succ_succ]
+    push_cast
+    rw [hp, hs]
+    field_simp [hs0, hx]
+    ring
+
+private lemma Lf_Eb_a2 {x p q s : K} (hs : s = 1 - x * q) (hs0 : s ≠ 0) (hx : x ≠ 0)
+    (hp : p - 1 = x / s) (b i t : ℕ) :
+    Lf x (Eb p q 2 b) i t =
+      (p * s ^ 2 / x) * Eb p q 1 b i t -
+      (p ^ 2 * s ^ 3 / x ^ 2) * (Eb p q 0 b i t - Tb q b t) -
+        (if b = 0 then 0 else x * q * Eb p q 2 (b - 1) i t) := by
+  have hp1 : p - 1 ≠ 0 := by rw [hp]; exact div_ne_zero hx hs0
+  unfold Lf Eb Tb
+  have hsum : ∑ k ∈ Finset.range i, (Nat.choose k 2 : K) * (Nat.choose t b : K) * p ^ k * q ^ t =
+      (Nat.choose t b : K) * q ^ t * ∑ k ∈ Finset.range i, (Nat.choose k 2 : K) * p ^ k := by
+    rw [Finset.mul_sum]; refine Finset.sum_congr rfl fun k _ => by ring
+  rw [hsum, sum_range_choose2 hp1 i]
+  cases b with
+  | zero =>
+    simp only [Nat.choose_zero_right, Nat.cast_one, mul_one, one_mul, ↓reduceIte, sub_zero]
+    rw [hp, hs]
+    field_simp [hs0, hx]
+    ring
+  | succ b =>
+    simp only [Nat.choose_zero_right, Nat.cast_one, one_mul, Nat.succ_ne_zero, ↓reduceIte,
+      Nat.add_sub_cancel, Nat.choose_succ_succ]
+    push_cast
+    rw [hp, hs]
+    field_simp [hs0, hx]
+    ring
+
+private lemma Lf_Eb_a3_b0 {x p q s : K} (hs : s = 1 - x * q) (hs0 : s ≠ 0) (hx : x ≠ 0)
+    (hp : p - 1 = x / s) (i t : ℕ) :
+    Lf x (Eb p q 3 0) i t =
+      (p * s ^ 2 / x) * Eb p q 2 0 i t -
+      (p ^ 2 * s ^ 3 / x ^ 2) * Eb p q 1 0 i t +
+      (p ^ 3 * s ^ 4 / x ^ 3) * (Eb p q 0 0 i t - Tb q 0 t) := by
+  have hp1 : p - 1 ≠ 0 := by rw [hp]; exact div_ne_zero hx hs0
+  unfold Lf Eb Tb
+  simp only [Nat.choose_zero_right, Nat.cast_one, mul_one, one_mul]
+  have hsum : ∑ k ∈ Finset.range i, (Nat.choose k 3 : K) * p ^ k * q ^ t =
+      q ^ t * ∑ k ∈ Finset.range i, (Nat.choose k 3 : K) * p ^ k := by
+    rw [Finset.mul_sum]; refine Finset.sum_congr rfl fun k _ => by ring
+  rw [hsum, sum_range_choose3 hp1 i, hp, hs]
+  field_simp [hs0, hx]
+  ring
+
+-- Upper sum x * ∑_{k=i+1}^{t+1} Eb p q a b k t
+private lemma xmul_sum_Ico_Eb_a0 {x p q s : K} (hs0 : s ≠ 0) (hx : x ≠ 0)
+    (hp : p - 1 = x / s) (b : ℕ) {i t : ℕ} (hit : i ≤ t + 1) :
+    x * ∑ k ∈ Finset.Ico (i + 1) (t + 2), Eb p q 0 b k t =
+      (s * p ^ 2) * Tb (p * q) b t - (s * p) * Eb p q 0 b i t := by
+  have hp1 : p - 1 ≠ 0 := by rw [hp]; exact div_ne_zero hx hs0
+  unfold Eb Tb
+  simp only [Nat.choose_zero_right, Nat.cast_one, one_mul]
+  have hfac : ∑ k ∈ Finset.Ico (i + 1) (t + 2), (Nat.choose t b : K) * p ^ k * q ^ t =
+      (Nat.choose t b : K) * q ^ t * ∑ k ∈ Finset.Ico (i + 1) (t + 2), p ^ k := by
+    rw [Finset.mul_sum]; refine Finset.sum_congr rfl fun k _ => by ring
+  rw [hfac, sum_Ico_eq_sub_range _ hit, sum_range_pow_eq hp1, sum_range_pow_eq hp1, hp]
+  rw [mul_pow]
+  field_simp [hs0, hx]
+  ring
+
+private lemma xmul_sum_Ico_Eb_a1_b0 {x p q s : K} (hs0 : s ≠ 0) (hx : x ≠ 0)
+    (hp : p - 1 = x / s) {i t : ℕ} (hit : i ≤ t + 1) :
+    x * ∑ k ∈ Finset.Ico (i + 1) (t + 2), Eb p q 1 0 k t =
+      (s * p ^ 2) * Tb (p * q) 1 t + (2 * s * p ^ 2 - s ^ 2 * p ^ 3 / x) * Tb (p * q) 0 t -
+      (s * p) * Eb p q 1 0 i t - (s * p - s ^ 2 * p ^ 2 / x) * Eb p q 0 0 i t := by
+  have hp1 : p - 1 ≠ 0 := by rw [hp]; exact div_ne_zero hx hs0
+  unfold Eb Tb
+  simp only [Nat.choose_zero_right, Nat.cast_one, mul_one, one_mul]
+  have hfac : ∑ k ∈ Finset.Ico (i + 1) (t + 2), (Nat.choose k 1 : K) * p ^ k * q ^ t =
+      q ^ t * ∑ k ∈ Finset.Ico (i + 1) (t + 2), (Nat.choose k 1 : K) * p ^ k := by
+    rw [Finset.mul_sum]; refine Finset.sum_congr rfl fun k _ => by ring
+  rw [hfac, sum_Ico_eq_sub_range _ hit, sum_range_choose1 hp1, sum_range_choose1 hp1, hp]
+  simp only [Nat.choose_one_right, Nat.cast_add, Nat.cast_ofNat, Nat.cast_one, mul_pow]
+  field_simp [hs0, hx]
+  ring
+
+private lemma xmul_sum_Ico_Eb_a2_b0 {x p q s : K} (hs0 : s ≠ 0) (hx : x ≠ 0)
+    (hp : p - 1 = x / s) {i t : ℕ} (hit : i ≤ t + 1) :
+    x * ∑ k ∈ Finset.Ico (i + 1) (t + 2), Eb p q 2 0 k t =
+      (s * p ^ 2) * Tb (p * q) 2 t +
+      (2 * s * p ^ 2 - s ^ 2 * p ^ 3 / x) * Tb (p * q) 1 t +
+      (s * p ^ 2 - 2 * s ^ 2 * p ^ 3 / x + s ^ 3 * p ^ 4 / x ^ 2) * Tb (p * q) 0 t -
+      (s * p) * Eb p q 2 0 i t -
+      (s * p - s ^ 2 * p ^ 2 / x) * Eb p q 1 0 i t -
+      (-(s ^ 2 * p ^ 2 / x) + s ^ 3 * p ^ 3 / x ^ 2) * Eb p q 0 0 i t := by
+  have hp1 : p - 1 ≠ 0 := by rw [hp]; exact div_ne_zero hx hs0
+  unfold Eb Tb
+  simp only [Nat.choose_zero_right, Nat.cast_one, mul_one, one_mul]
+  have hfac : ∑ k ∈ Finset.Ico (i + 1) (t + 2), (Nat.choose k 2 : K) * p ^ k * q ^ t =
+      q ^ t * ∑ k ∈ Finset.Ico (i + 1) (t + 2), (Nat.choose k 2 : K) * p ^ k := by
+    rw [Finset.mul_sum]; refine Finset.sum_congr rfl fun k _ => by ring
+  rw [hfac, sum_Ico_eq_sub_range _ hit, sum_range_choose2 hp1, sum_range_choose2 hp1, hp]
+  have hct2 : (Nat.choose (t + 2) 2 : K) = (Nat.choose t 2 : K) + 2 * (Nat.choose t 1 : K) + 1 := by
+    have h : Nat.choose (t + 2) 2 = Nat.choose t 2 + 2 * Nat.choose t 1 + 1 := by
+      simp [Nat.choose_succ_succ]; ring
+    have hK := congrArg (Nat.cast (R := K)) h
+    simpa using hK
+  have hci2 : (Nat.choose (i + 1) 2 : K) = (Nat.choose i 2 : K) + (Nat.choose i 1 : K) := by
+    have h : Nat.choose (i + 1) 2 = Nat.choose i 2 + Nat.choose i 1 := by
+      rw [Nat.choose_succ_succ, add_comm]
+    have hK := congrArg (Nat.cast (R := K)) h
+    simpa using hK
+  rw [hct2, hci2]
+  simp only [Nat.choose_one_right, Nat.cast_add, Nat.cast_ofNat, Nat.cast_one, mul_pow]
+  field_simp [hs0, hx]
+  ring
+
+end FieldSums
+
+-- Part 4: Concrete polynomials, bases (p_m, q_m, s_m), and closed forms F_0..F_3
+
+private abbrev P := Polynomial ℚ
+private noncomputable abbrev X_ : P := Polynomial.X
+
+private noncomputable def D0 : P := 1 - X_
+private noncomputable def D1 : P := 1 - 2 * X_
+private noncomputable def D2 : P := 1 - 4 * X_ + 3 * X_ ^ 2 + X_ ^ 3
+private noncomputable def D3 : P := 1 - 8 * X_ + 21 * X_ ^ 2 - 18 * X_ ^ 3 - 3 * X_ ^ 4 + 5 * X_ ^ 5 + 3 * X_ ^ 6
+private noncomputable def N1 : P := 1 - X_ - X_ ^ 2
+private noncomputable def N2 : P := 1 - 3 * X_ + 3 * X_ ^ 3
+private noncomputable def N3 : P := 1 - 7 * X_ + 14 * X_ ^ 2 - X_ ^ 3 - 19 * X_ ^ 4 + 8 * X_ ^ 5 + 5 * X_ ^ 6
+
+private lemma coeff0_D0 : D0.coeff 0 = 1 := by simp [D0, X_]
+private lemma coeff0_D1 : D1.coeff 0 = 1 := by simp [D1, X_]
+private lemma coeff0_D2 : D2.coeff 0 = 1 := by simp [D2, X_, Polynomial.coeff_X_pow]
+private lemma coeff0_D3 : D3.coeff 0 = 1 := by simp [D3, X_, Polynomial.coeff_X_pow]
+private lemma coeff0_N1 : N1.coeff 0 = 1 := by simp [N1, X_, Polynomial.coeff_X_pow]
+private lemma coeff0_N2 : N2.coeff 0 = 1 := by simp [N2, X_, Polynomial.coeff_X_pow]
+
+private lemma toRF_X_ne : (RatFunc.X : RatFunc ℚ) ≠ 0 := RatFunc.X_ne_zero
+private lemma toRF_D0_ne : toRF D0 ≠ 0 := toRF_ne_zero_of_coeff_zero (by rw [coeff0_D0]; norm_num)
+private lemma toRF_D1_ne : toRF D1 ≠ 0 := toRF_ne_zero_of_coeff_zero (by rw [coeff0_D1]; norm_num)
+private lemma toRF_D2_ne : toRF D2 ≠ 0 := toRF_ne_zero_of_coeff_zero (by rw [coeff0_D2]; norm_num)
+private lemma toRF_D3_ne : toRF D3 ≠ 0 := toRF_ne_zero_of_coeff_zero (by rw [coeff0_D3]; norm_num)
+private lemma toRF_N1_ne : toRF N1 ≠ 0 := toRF_ne_zero_of_coeff_zero (by rw [coeff0_N1]; norm_num)
+private lemma toRF_N2_ne : toRF N2 ≠ 0 := toRF_ne_zero_of_coeff_zero (by rw [coeff0_N2]; norm_num)
+
+private lemma coeff0_mul_eq_one {A B : P} (hA : A.coeff 0 = 1) (hB : B.coeff 0 = 1) :
+    (A * B).coeff 0 = 1 := by
+  rw [Polynomial.mul_coeff_zero, hA, hB, mul_one]
+
+private lemma coeff0_pow_eq_one {A : P} (hA : A.coeff 0 = 1) (n : ℕ) :
+    (A ^ n).coeff 0 = 1 := by
   induction n with
   | zero => simp
-  | succ n ih => simp [List.range_succ, sum_range_succ, ih]
+  | succ n ih => rw [pow_succ, coeff0_mul_eq_one ih hA]
 
-theorem convolution_of_series (p q : List ℤ) (a : ℕ → ℤ)
-    (equation : Special.ev (X:Ser) q * PowerSeries.mk (fun n => (a n : ℚ)) =
-       Special.ev (X:Ser) p) (n : ℕ) :
-    ((List.range (n+1)).map fun k => (q[k]?.getD 0)*a (n-k)).sum = p[n]?.getD 0 := by
-  have e := congrArg (coeff (R:=ℚ) n) equation
-  rw [coeff_mul, coeff_ev, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk] at e
-  simp only [coeff_ev,coeff_mk] at e
-  apply Int.cast_injective (α:=ℚ)
-  rw [list_range_to_sum]
-  simpa using e
+private noncomputable abbrev rX : RatFunc ℚ := RatFunc.X
+private noncomputable abbrev rD0 : RatFunc ℚ := toRF D0
+private noncomputable abbrev rD1 : RatFunc ℚ := toRF D1
+private noncomputable abbrev rD2 : RatFunc ℚ := toRF D2
+private noncomputable abbrev rD3 : RatFunc ℚ := toRF D3
+private noncomputable abbrev rN1 : RatFunc ℚ := toRF N1
+private noncomputable abbrev rN2 : RatFunc ℚ := toRF N2
+private noncomputable abbrev rN3 : RatFunc ℚ := toRF N3
 
-theorem integer_sequence_series (a : ℕ → ℤ) (j : ℕ)
-    (h0 : a 0 = 0) (hs : ∀ d, a (d+1) = ways d 0 0 j) :
-    X*F j (1:Ser) 1=PowerSeries.mk (fun n => (a n : ℚ)) := by
-  rw [X_F_one]
-  congr 1
-  funext n
-  cases n <;> simp [h0,hs]
+private lemma toRF_X : toRF X_ = rX := rfl
+private lemma toRF_D0 : toRF D0 = 1 - rX := by
+  simp [D0, map_sub, map_one, toRF_X]
+private lemma toRF_D1 : toRF D1 = 1 - 2 * rX := by
+  simp [D1, map_sub, map_mul, map_one, map_ofNat, toRF_X]
+private lemma toRF_D2 : toRF D2 = 1 - 4 * rX + 3 * rX ^ 2 + rX ^ 3 := by
+  simp [D2, map_add, map_sub, map_mul, map_pow, map_one, map_ofNat, toRF_X]
+private lemma toRF_D3 : toRF D3 =
+    1 - 8 * rX + 21 * rX ^ 2 - 18 * rX ^ 3 - 3 * rX ^ 4 + 5 * rX ^ 5 + 3 * rX ^ 6 := by
+  simp [D3, map_add, map_sub, map_mul, map_pow, map_one, map_ofNat, toRF_X]
+private lemma toRF_N1 : toRF N1 = 1 - rX - rX ^ 2 := by
+  simp [N1, map_sub, map_pow, map_one, toRF_X]
+private lemma toRF_N2 : toRF N2 = 1 - 3 * rX + 3 * rX ^ 3 := by
+  simp [N2, map_add, map_sub, map_mul, map_pow, map_one, map_ofNat, toRF_X]
+private lemma toRF_N3 : toRF N3 =
+    1 - 7 * rX + 14 * rX ^ 2 - rX ^ 3 - 19 * rX ^ 4 + 8 * rX ^ 5 + 5 * rX ^ 6 := by
+  simp [N3, map_add, map_sub, map_mul, map_pow, map_one, map_ofNat, toRF_X]
 
-end OMA.Isoscent
+private noncomputable def p0 : RatFunc ℚ := 1 / rD0
+private noncomputable def q0 : RatFunc ℚ := 1
+private noncomputable def s0 : RatFunc ℚ := rD0
 
-namespace OMA.Isoscent
-open PowerSeries Special
+private noncomputable def p1 : RatFunc ℚ := rN1 / rD1
+private noncomputable def q1 : RatFunc ℚ := 1 / rD0
+private noncomputable def s1 : RatFunc ℚ := rD1 / rD0
 
-abbrev FieldSer := FractionRing Ser
-noncomputable abbrev embed : Ser →+* FieldSer := algebraMap Ser FieldSer
+private noncomputable def p2 : RatFunc ℚ := rN2 / rD2
+private noncomputable def q2 : RatFunc ℚ := rN1 / (rD0 * rD1)
+private noncomputable def s2 : RatFunc ℚ := rD2 / (rD0 * rD1)
 
-theorem embed_injective : Function.Injective embed := IsFractionRing.injective Ser FieldSer
+private noncomputable def p3 : RatFunc ℚ := rN3 / rD3
+private noncomputable def q3 : RatFunc ℚ := (rN1 * rN2) / (rD0 * rD1 * rD2)
+private noncomputable def s3 : RatFunc ℚ := rD3 / (rD0 * rD1 * rD2)
 
-theorem ev_map {R S : Type*} [Ring R] [Ring S] (f : R →+* S) (x : R) (p : List ℤ) :
-    f (ev x p) = ev (f x) p := by
-  induction p with
-  | nil => simp [ev]
-  | cons a p ih => simp [ev,ih]
+-- Basic relations among p_m, q_m, s_m
 
-theorem x_regular : Regular (embed X) := by
-  intro p h
-  rw [← ev_map embed (X:Ser)]
-  intro e
-  have e' := embed_injective (e.trans (map_zero embed).symm)
-  cases p with
-  | nil => simp at h
-  | cons c cs =>
-    have zz := congrArg PowerSeries.constantCoeff e'
-    simp [ev] at zz
-    simpa using h zz
+private lemma s0_eq : s0 = 1 - rX * q0 := by
+  unfold s0 q0; simp only [toRF_D0]; ring
 
-theorem embed_leading (v : Ser) : embed (leading v)=1-embed X*embed v := by simp [leading]
+private lemma s0_ne : s0 ≠ 0 := toRF_D0_ne
 
-theorem leading_mapped_ne (v : Ser) : 1-embed X*embed v ≠ 0 := by
-  rw [←embed_leading]
-  exact fun z => (zero_ne_one : (0:Ser)≠1) (by
-    simpa [embed_injective (z.trans (map_zero embed).symm)] using leading_inv v)
+private lemma p0_sub_one : p0 - 1 = rX / s0 := by
+  unfold p0 s0; field_simp [toRF_D0_ne]; simp only [toRF_D0]; ring
 
-theorem root_image (v : Ser) : embed (root v) = kernelRoot (embed X) (embed v) := by
-  have h := congrArg embed (root_eq v)
-  simp only [map_mul,map_sub,embed_leading] at h
-  have r : embed (root v)-embed v = embed X*embed v/(1-embed X*embed v) :=
-    (eq_div_iff (leading_mapped_ne v)).2 (by simpa only [mul_comm] using h)
-  unfold kernelRoot
-  linear_combination r
+private lemma p0_mul_q0 : p0 * q0 = q1 := by
+  simp [p0, q0, q1]
 
-theorem firstRoot : embed (root 1)=S (embed X) := by
-  rw [root_image,map_one]
-  have hn := leading_mapped_ne 1
-  simp only [map_one,mul_one] at hn
-  unfold kernelRoot S
-  simp only [mul_one]
-  field_simp
+private lemma s1_eq : s1 = 1 - rX * q1 := by
+  unfold s1 q1; field_simp [toRF_D0_ne]; simp only [toRF_D0, toRF_D1]; ring
+
+private lemma s1_ne : s1 ≠ 0 := div_ne_zero toRF_D1_ne toRF_D0_ne
+
+private lemma p1_sub_one : p1 - 1 = rX / s1 := by
+  unfold p1 s1; field_simp [toRF_D0_ne, toRF_D1_ne]; simp only [toRF_N1, toRF_D0, toRF_D1]; ring
+
+private lemma p1_mul_q1 : p1 * q1 = q2 := by
+  unfold p1 q1 q2; ring
+
+private lemma s2_eq : s2 = 1 - rX * q2 := by
+  unfold s2 q2; field_simp [toRF_D0_ne, toRF_D1_ne]; simp only [toRF_D0, toRF_D1, toRF_D2, toRF_N1]; ring
+
+private lemma s2_ne : s2 ≠ 0 := div_ne_zero toRF_D2_ne (mul_ne_zero toRF_D0_ne toRF_D1_ne)
+
+private lemma p2_sub_one : p2 - 1 = rX / s2 := by
+  unfold p2 s2; field_simp [toRF_D0_ne, toRF_D1_ne, toRF_D2_ne]
+  simp only [toRF_N2, toRF_D0, toRF_D1, toRF_D2]; ring
+
+private lemma p2_mul_q2 : p2 * q2 = q3 := by
+  unfold p2 q2 q3; ring
+
+private lemma s3_eq : s3 = 1 - rX * q3 := by
+  unfold s3 q3; field_simp [toRF_D0_ne, toRF_D1_ne, toRF_D2_ne]
+  simp only [toRF_D0, toRF_D1, toRF_D2, toRF_D3, toRF_N1, toRF_N2]; ring
+
+private lemma s3_ne : s3 ≠ 0 :=
+  div_ne_zero toRF_D3_ne (mul_ne_zero (mul_ne_zero toRF_D0_ne toRF_D1_ne) toRF_D2_ne)
+
+private lemma p3_sub_one : p3 - 1 = rX / s3 := by
+  unfold p3 s3; field_simp [toRF_D0_ne, toRF_D1_ne, toRF_D2_ne, toRF_D3_ne]
+  simp only [toRF_N3, toRF_D0, toRF_D1, toRF_D2, toRF_D3]; ring
+
+-- Exact coefficients of F0, F1, F2, F3
+private noncomputable def c0_0_0_0 : RatFunc ℚ := toRF 1 / toRF D0
+
+private noncomputable def c1_0_0_0 : RatFunc ℚ := toRF (-1) / toRF (D0 ^ 2)
+private noncomputable def c1_0_1_0 : RatFunc ℚ := toRF (-X_) / toRF (D0 ^ 2)
+private noncomputable def c1_1_0_0 : RatFunc ℚ := toRF 1 / toRF (D0 * D1)
+
+private noncomputable def c2_0_0_0 : RatFunc ℚ := toRF X_ / toRF (D0 ^ 3)
+private noncomputable def c2_0_1_0 : RatFunc ℚ := toRF (X_ + X_ ^ 2) / toRF (D0 ^ 3)
+private noncomputable def c2_0_2_0 : RatFunc ℚ := toRF (X_ ^ 2) / toRF (D0 ^ 3)
+private noncomputable def c2_1_0_0 : RatFunc ℚ := toRF (-1 + 3 * X_ ^ 2 - X_ ^ 3) / toRF (D0 ^ 2 * D1 ^ 2)
+private noncomputable def c2_1_0_1 : RatFunc ℚ := toRF (-X_) / toRF (D0 ^ 2 * D1)
+private noncomputable def c2_1_1_0 : RatFunc ℚ := toRF (-X_ + 2 * X_ ^ 2 - X_ ^ 3 - X_ ^ 4) / toRF (D0 * D1 ^ 2 * N1)
+private noncomputable def c2_2_0_0 : RatFunc ℚ := toRF (1 - 2 * X_ - X_ ^ 2 + 2 * X_ ^ 3 + X_ ^ 4) / toRF (D0 * D1 * D2)
+
+private noncomputable def c3_0_0_0 : RatFunc ℚ := toRF (-X_ ^ 2) / toRF (D0 ^ 4)
+private noncomputable def c3_0_1_0 : RatFunc ℚ := toRF (-2 * X_ ^ 2 - X_ ^ 3) / toRF (D0 ^ 4)
+private noncomputable def c3_0_2_0 : RatFunc ℚ := toRF (-X_ ^ 2 - 2 * X_ ^ 3) / toRF (D0 ^ 4)
+private noncomputable def c3_0_3_0 : RatFunc ℚ := toRF (-X_ ^ 3) / toRF (D0 ^ 4)
+private noncomputable def c3_1_0_0 : RatFunc ℚ := toRF (3 * X_ - 8 * X_ ^ 2 + 3 * X_ ^ 3 + 6 * X_ ^ 4 - 4 * X_ ^ 5 + X_ ^ 6) / toRF (D0 ^ 3 * D1 ^ 3)
+private noncomputable def c3_1_0_1 : RatFunc ℚ := toRF (X_ + X_ ^ 2 - 5 * X_ ^ 3 + X_ ^ 4) / toRF (D0 ^ 3 * D1 ^ 2)
+private noncomputable def c3_1_0_2 : RatFunc ℚ := toRF (X_ ^ 2) / toRF (D0 ^ 3 * D1)
+private noncomputable def c3_1_1_0 : RatFunc ℚ := toRF (X_ - X_ ^ 2 - 5 * X_ ^ 3 + 13 * X_ ^ 4 - 9 * X_ ^ 5 - 2 * X_ ^ 6 + 2 * X_ ^ 7) / toRF (D0 ^ 2 * D1 ^ 3 * N1)
+private noncomputable def c3_1_1_1 : RatFunc ℚ := toRF (X_ ^ 2 - 2 * X_ ^ 3 + X_ ^ 4 + X_ ^ 5) / toRF (D0 ^ 2 * D1 ^ 2 * N1)
+private noncomputable def c3_1_2_0 : RatFunc ℚ := toRF (X_ ^ 2 - 4 * X_ ^ 3 + 6 * X_ ^ 4 - 2 * X_ ^ 5 - 3 * X_ ^ 6 + 2 * X_ ^ 7 + X_ ^ 8) / toRF (D0 * D1 ^ 3 * N1 ^ 2)
+private noncomputable def c3_2_0_0 : RatFunc ℚ := toRF (-1 + 4 * X_ + 8 * X_ ^ 2 - 65 * X_ ^ 3 + 111 * X_ ^ 4 - 33 * X_ ^ 5 - 77 * X_ ^ 6 + 49 * X_ ^ 7 + 16 * X_ ^ 8 - 10 * X_ ^ 9 - X_ ^ 10) / toRF (D0 ^ 2 * D1 ^ 2 * D2 ^ 2)
+private noncomputable def c3_2_0_1 : RatFunc ℚ := toRF (-2 * X_ + 8 * X_ ^ 2 - 8 * X_ ^ 3 - 4 * X_ ^ 4 + 7 * X_ ^ 5 + X_ ^ 6 - X_ ^ 7) / toRF (D0 ^ 2 * D1 ^ 2 * D2)
+private noncomputable def c3_2_1_0 : RatFunc ℚ := toRF (-X_ + 8 * X_ ^ 2 - 24 * X_ ^ 3 + 27 * X_ ^ 4 + 11 * X_ ^ 5 - 47 * X_ ^ 6 + 17 * X_ ^ 7 + 25 * X_ ^ 8 - 12 * X_ ^ 9 - 6 * X_ ^ 10 + X_ ^ 11) / toRF (D0 * D1 * D2 ^ 2 * N2)
+private noncomputable def c3_3_0_0 : RatFunc ℚ := toRF (1 - 8 * X_ + 20 * X_ ^ 2 - 4 * X_ ^ 3 - 50 * X_ ^ 4 + 42 * X_ ^ 5 + 48 * X_ ^ 6 - 48 * X_ ^ 7 - 27 * X_ ^ 8 + 18 * X_ ^ 9 + 9 * X_ ^ 10) / toRF (D0 * D1 * D2 * D3)
+
+private noncomputable def F0 (i t : ℕ) : RatFunc ℚ :=
+  c0_0_0_0 * Eb p0 q0 0 0 i t
+
+private noncomputable def F1 (i t : ℕ) : RatFunc ℚ :=
+  c1_0_0_0 * Eb p0 q0 0 0 i t +
+  c1_0_1_0 * Eb p0 q0 1 0 i t +
+  c1_1_0_0 * Eb p1 q1 0 0 i t
+
+private noncomputable def F2 (i t : ℕ) : RatFunc ℚ :=
+  c2_0_0_0 * Eb p0 q0 0 0 i t +
+  c2_0_1_0 * Eb p0 q0 1 0 i t +
+  c2_0_2_0 * Eb p0 q0 2 0 i t +
+  c2_1_0_0 * Eb p1 q1 0 0 i t +
+  c2_1_0_1 * Eb p1 q1 0 1 i t +
+  c2_1_1_0 * Eb p1 q1 1 0 i t +
+  c2_2_0_0 * Eb p2 q2 0 0 i t
+
+private noncomputable def F3 (i t : ℕ) : RatFunc ℚ :=
+  c3_0_0_0 * Eb p0 q0 0 0 i t +
+  c3_0_1_0 * Eb p0 q0 1 0 i t +
+  c3_0_2_0 * Eb p0 q0 2 0 i t +
+  c3_0_3_0 * Eb p0 q0 3 0 i t +
+  c3_1_0_0 * Eb p1 q1 0 0 i t +
+  c3_1_0_1 * Eb p1 q1 0 1 i t +
+  c3_1_0_2 * Eb p1 q1 0 2 i t +
+  c3_1_1_0 * Eb p1 q1 1 0 i t +
+  c3_1_1_1 * Eb p1 q1 1 1 i t +
+  c3_1_2_0 * Eb p1 q1 2 0 i t +
+  c3_2_0_0 * Eb p2 q2 0 0 i t +
+  c3_2_0_1 * Eb p2 q2 0 1 i t +
+  c3_2_1_0 * Eb p2 q2 1 0 i t +
+  c3_3_0_0 * Eb p3 q3 0 0 i t
+
+-- Regularity of bases and F0..F3
+private lemma isRegular_Eb {p q : RatFunc ℚ} (hp : IsRegular p) (hq : IsRegular q)
+    (a b i t : ℕ) : IsRegular (Eb p q a b i t) := by
+  unfold Eb
+  exact isRegular_mul (isRegular_mul (isRegular_mul (isRegular_natCast _) (isRegular_natCast _))
+    (isRegular_pow hp i)) (isRegular_pow hq t)
+
+private lemma isRegular_poly_div {A B : P} (hB : B.coeff 0 = 1) :
+    IsRegular (toRF A / toRF B) :=
+  isRegular_div_poly (by rw [hB]; norm_num)
+
+private lemma isRegular_p0 : IsRegular p0 := by
+  have : p0 = toRF 1 / toRF D0 := by simp [p0]
+  rw [this]; exact isRegular_poly_div coeff0_D0
+
+private lemma isRegular_q0 : IsRegular q0 := isRegular_one
+private lemma isRegular_p1 : IsRegular p1 := isRegular_poly_div coeff0_D1
+private lemma isRegular_q1 : IsRegular q1 := isRegular_p0
+private lemma isRegular_p2 : IsRegular p2 := isRegular_poly_div coeff0_D2
+
+private lemma isRegular_q2 : IsRegular q2 := by
+  have : q2 = toRF N1 / toRF (D0 * D1) := by simp [q2, map_mul]
+  rw [this]; exact isRegular_poly_div (coeff0_mul_eq_one coeff0_D0 coeff0_D1)
+
+private lemma isRegular_p3 : IsRegular p3 := isRegular_poly_div coeff0_D3
+
+private lemma isRegular_q3 : IsRegular q3 := by
+  have : q3 = toRF (N1 * N2) / toRF (D0 * D1 * D2) := by simp [q3, map_mul]
+  rw [this]
+  exact isRegular_poly_div (coeff0_mul_eq_one (coeff0_mul_eq_one coeff0_D0 coeff0_D1) coeff0_D2)
+
+private lemma isRegular_F0 (i t : ℕ) : IsRegular (F0 i t) :=
+  isRegular_mul (isRegular_poly_div coeff0_D0) (isRegular_Eb isRegular_p0 isRegular_q0 0 0 i t)
+
+private lemma isRegular_F1 (i t : ℕ) : IsRegular (F1 i t) := by
+  unfold F1
+  refine isRegular_add (isRegular_add ?_ ?_) ?_
+  · exact isRegular_mul (isRegular_poly_div (coeff0_pow_eq_one coeff0_D0 _)) (isRegular_Eb isRegular_p0 isRegular_q0 _ _ i t)
+  · exact isRegular_mul (isRegular_poly_div (coeff0_pow_eq_one coeff0_D0 _)) (isRegular_Eb isRegular_p0 isRegular_q0 _ _ i t)
+  · exact isRegular_mul (isRegular_poly_div (coeff0_mul_eq_one coeff0_D0 coeff0_D1)) (isRegular_Eb isRegular_p1 isRegular_q1 _ _ i t)
+
+private lemma isRegular_F2 (i t : ℕ) : IsRegular (F2 i t) := by
+  unfold F2
+  refine isRegular_add (isRegular_add (isRegular_add (isRegular_add (isRegular_add (isRegular_add
+    ?_ ?_) ?_) ?_) ?_) ?_) ?_
+  · exact isRegular_mul (isRegular_poly_div (by simp [coeff0_pow_eq_one, coeff0_D0])) (isRegular_Eb isRegular_p0 isRegular_q0 _ _ i t)
+  · exact isRegular_mul (isRegular_poly_div (by simp [coeff0_pow_eq_one, coeff0_D0])) (isRegular_Eb isRegular_p0 isRegular_q0 _ _ i t)
+  · exact isRegular_mul (isRegular_poly_div (by simp [coeff0_pow_eq_one, coeff0_D0])) (isRegular_Eb isRegular_p0 isRegular_q0 _ _ i t)
+  · exact isRegular_mul (isRegular_poly_div (by simp [coeff0_mul_eq_one, coeff0_pow_eq_one, coeff0_D0, coeff0_D1])) (isRegular_Eb isRegular_p1 isRegular_q1 _ _ i t)
+  · exact isRegular_mul (isRegular_poly_div (by simp [coeff0_mul_eq_one, coeff0_pow_eq_one, coeff0_D0, coeff0_D1])) (isRegular_Eb isRegular_p1 isRegular_q1 _ _ i t)
+  · exact isRegular_mul (isRegular_poly_div (by simp [coeff0_mul_eq_one, coeff0_pow_eq_one, coeff0_D0, coeff0_D1, coeff0_N1])) (isRegular_Eb isRegular_p1 isRegular_q1 _ _ i t)
+  · exact isRegular_mul (isRegular_poly_div (by simp [coeff0_mul_eq_one, coeff0_D0, coeff0_D1, coeff0_D2])) (isRegular_Eb isRegular_p2 isRegular_q2 _ _ i t)
+
+private lemma isRegular_F3 (i t : ℕ) : IsRegular (F3 i t) := by
+  unfold F3
+  refine isRegular_add (isRegular_add (isRegular_add (isRegular_add (isRegular_add (isRegular_add
+    (isRegular_add (isRegular_add (isRegular_add (isRegular_add (isRegular_add (isRegular_add
+      (isRegular_add ?_ ?_) ?_) ?_) ?_) ?_) ?_) ?_) ?_) ?_) ?_) ?_) ?_) ?_
+  · exact isRegular_mul (isRegular_poly_div (by simp [coeff0_pow_eq_one, coeff0_D0])) (isRegular_Eb isRegular_p0 isRegular_q0 _ _ i t)
+  · exact isRegular_mul (isRegular_poly_div (by simp [coeff0_pow_eq_one, coeff0_D0])) (isRegular_Eb isRegular_p0 isRegular_q0 _ _ i t)
+  · exact isRegular_mul (isRegular_poly_div (by simp [coeff0_pow_eq_one, coeff0_D0])) (isRegular_Eb isRegular_p0 isRegular_q0 _ _ i t)
+  · exact isRegular_mul (isRegular_poly_div (by simp [coeff0_pow_eq_one, coeff0_D0])) (isRegular_Eb isRegular_p0 isRegular_q0 _ _ i t)
+  · exact isRegular_mul (isRegular_poly_div (by simp [coeff0_mul_eq_one, coeff0_pow_eq_one, coeff0_D0, coeff0_D1])) (isRegular_Eb isRegular_p1 isRegular_q1 _ _ i t)
+  · exact isRegular_mul (isRegular_poly_div (by simp [coeff0_mul_eq_one, coeff0_pow_eq_one, coeff0_D0, coeff0_D1])) (isRegular_Eb isRegular_p1 isRegular_q1 _ _ i t)
+  · exact isRegular_mul (isRegular_poly_div (by simp [coeff0_mul_eq_one, coeff0_pow_eq_one, coeff0_D0, coeff0_D1])) (isRegular_Eb isRegular_p1 isRegular_q1 _ _ i t)
+  · exact isRegular_mul (isRegular_poly_div (by simp [coeff0_mul_eq_one, coeff0_pow_eq_one, coeff0_D0, coeff0_D1, coeff0_N1])) (isRegular_Eb isRegular_p1 isRegular_q1 _ _ i t)
+  · exact isRegular_mul (isRegular_poly_div (by simp [coeff0_mul_eq_one, coeff0_pow_eq_one, coeff0_D0, coeff0_D1, coeff0_N1])) (isRegular_Eb isRegular_p1 isRegular_q1 _ _ i t)
+  · exact isRegular_mul (isRegular_poly_div (by simp [coeff0_mul_eq_one, coeff0_pow_eq_one, coeff0_D0, coeff0_D1, coeff0_N1])) (isRegular_Eb isRegular_p1 isRegular_q1 _ _ i t)
+  · exact isRegular_mul (isRegular_poly_div (by simp [coeff0_mul_eq_one, coeff0_pow_eq_one, coeff0_D0, coeff0_D1, coeff0_D2])) (isRegular_Eb isRegular_p2 isRegular_q2 _ _ i t)
+  · exact isRegular_mul (isRegular_poly_div (by simp [coeff0_mul_eq_one, coeff0_pow_eq_one, coeff0_D0, coeff0_D1, coeff0_D2])) (isRegular_Eb isRegular_p2 isRegular_q2 _ _ i t)
+  · exact isRegular_mul (isRegular_poly_div (by simp [coeff0_mul_eq_one, coeff0_pow_eq_one, coeff0_D0, coeff0_D1, coeff0_D2, coeff0_N2])) (isRegular_Eb isRegular_p2 isRegular_q2 _ _ i t)
+  · exact isRegular_mul (isRegular_poly_div (by simp [coeff0_mul_eq_one, coeff0_D0, coeff0_D1, coeff0_D2, coeff0_D3])) (isRegular_Eb isRegular_p3 isRegular_q3 _ _ i t)
+
+-- Part 5: Verifying Lf rX F_j = RHS_j in RatFunc ℚ
+
+private lemma Lf_F0 (i t : ℕ) : Lf rX F0 i t = 1 := by
+  unfold F0
+  rw [Lf_smul, Lf_Eb_a0 s0_eq s0_ne toRF_X_ne p0_sub_one]
+  simp only [↓reduceIte, sub_zero, Tb, Nat.choose_zero_right, Nat.cast_one, q0, one_pow,
+    mul_one, c0_0_0_0, s0, map_one]
+  exact div_mul_cancel₀ 1 toRF_D0_ne
+
+private lemma Lf_F1 (i t : ℕ) (hit : i ≤ t + 1) :
+    Lf rX F1 i t = rX * ∑ k ∈ Finset.Ico (i + 1) (t + 2), F0 k t := by
+  unfold F1 F0
+  rw [Lf_add, Lf_add, Lf_smul, Lf_smul, Lf_smul]
+  rw [Lf_Eb_a0 s0_eq s0_ne toRF_X_ne p0_sub_one,
+      Lf_Eb_a1 s0_eq s0_ne toRF_X_ne p0_sub_one,
+      Lf_Eb_a0 s1_eq s1_ne toRF_X_ne p1_sub_one]
+  rw [← Finset.mul_sum, mul_left_comm rX c0_0_0_0,
+      xmul_sum_Ico_Eb_a0 s0_ne toRF_X_ne p0_sub_one 0 hit, p0_mul_q0]
+  simp only [↓reduceIte, sub_zero]
+  have hD0 := toRF_D0_ne; have hD1 := toRF_D1_ne; have hX := toRF_X_ne
+  have h00 : c1_0_1_0 * (p0 * s0 ^ 2 / rX) = -(c0_0_0_0 * (s0 * p0)) := by
+    unfold c1_0_1_0 c0_0_0_0 p0 s0
+    simp only [map_pow, map_neg, map_one, toRF_X]
+    field_simp [hD0, hX]
+  have ht0 : c1_0_0_0 * s0 - c1_0_1_0 * (p0 * s0 ^ 2 / rX) = 0 := by
+    unfold c1_0_0_0 c1_0_1_0 p0 s0
+    simp only [map_pow, map_neg, map_one, toRF_X]
+    field_simp [hD0, hX]; ring
+  have ht1 : c1_1_0_0 * s1 = c0_0_0_0 * (s0 * p0 ^ 2) := by
+    unfold c1_1_0_0 c0_0_0_0 p0 s0 s1
+    simp only [map_mul, map_one]
+    field_simp [hD0, hD1]
+  linear_combination
+    h00 * Eb p0 q0 0 0 i t + ht0 * Tb q0 0 t + ht1 * Tb q1 0 t
+
+private lemma Lf_F2 (i t : ℕ) (hit : i ≤ t + 1) :
+    Lf rX F2 i t = rX * ∑ k ∈ Finset.Ico (i + 1) (t + 2), F1 k t := by
+  unfold F2 F1
+  simp only [Lf_add, Lf_smul, Finset.sum_add_distrib, mul_add]
+  rw [Lf_Eb_a0 s0_eq s0_ne toRF_X_ne p0_sub_one,
+      Lf_Eb_a1 s0_eq s0_ne toRF_X_ne p0_sub_one,
+      Lf_Eb_a2 s0_eq s0_ne toRF_X_ne p0_sub_one,
+      Lf_Eb_a0 s1_eq s1_ne toRF_X_ne p1_sub_one,
+      Lf_Eb_a0 s1_eq s1_ne toRF_X_ne p1_sub_one,
+      Lf_Eb_a1 s1_eq s1_ne toRF_X_ne p1_sub_one,
+      Lf_Eb_a0 s2_eq s2_ne toRF_X_ne p2_sub_one]
+  simp only [← Finset.mul_sum]
+  rw [mul_left_comm rX c1_0_0_0, xmul_sum_Ico_Eb_a0 s0_ne toRF_X_ne p0_sub_one 0 hit, p0_mul_q0]
+  rw [mul_left_comm rX c1_0_1_0, xmul_sum_Ico_Eb_a1_b0 s0_ne toRF_X_ne p0_sub_one hit, p0_mul_q0]
+  rw [mul_left_comm rX c1_1_0_0, xmul_sum_Ico_Eb_a0 s1_ne toRF_X_ne p1_sub_one 0 hit, p1_mul_q1]
+  simp only [↓reduceIte, sub_zero, Nat.succ_ne_zero]
+  have hD0 := toRF_D0_ne; have hD1 := toRF_D1_ne; have hD2 := toRF_D2_ne
+  have hN1 := toRF_N1_ne; have hX := toRF_X_ne
+  have k_E0_10 : c2_0_2_0 * (p0 * s0 ^ 2 / rX) = -(c1_0_1_0 * (s0 * p0)) := by
+    unfold c2_0_2_0 c1_0_1_0 p0 s0
+    simp only [map_pow, map_neg, toRF_X]
+    field_simp [hD0, hX]
+  have k_E0_00 : c2_0_1_0 * (p0 * s0 ^ 2 / rX) - c2_0_2_0 * (p0 ^ 2 * s0 ^ 3 / rX ^ 2) =
+      -(c1_0_0_0 * (s0 * p0)) - c1_0_1_0 * (s0 * p0 - s0 ^ 2 * p0 ^ 2 / rX) := by
+    unfold c2_0_1_0 c2_0_2_0 c1_0_0_0 c1_0_1_0 p0 s0
+    simp only [map_pow, map_add, map_neg, map_one, toRF_X]
+    field_simp [hD0, hX]; ring
+  have k_T0_0 : c2_0_0_0 * s0 - c2_0_1_0 * (p0 * s0 ^ 2 / rX) + c2_0_2_0 * (p0 ^ 2 * s0 ^ 3 / rX ^ 2) = 0 := by
+    unfold c2_0_0_0 c2_0_1_0 c2_0_2_0 p0 s0
+    simp only [map_pow, map_add, toRF_X]
+    field_simp [hD0, hX]; ring
+  have k_E1_00 : -c2_1_0_1 * (rX * q1) + c2_1_1_0 * (p1 * s1 ^ 2 / rX) = -(c1_1_0_0 * (s1 * p1)) := by
+    unfold c2_1_0_1 c2_1_1_0 c1_1_0_0 p1 q1 s1
+    simp only [map_mul, map_pow, map_add, map_sub, map_neg, map_one, map_ofNat, toRF_X]
+    field_simp [hD0, hD1, hN1, hX]; simp only [toRF_D0, toRF_D1, toRF_N1]; ring
+  have k_T1_1 : c2_1_0_1 * s1 = c1_0_1_0 * (s0 * p0 ^ 2) := by
+    unfold c2_1_0_1 c1_0_1_0 p0 s0 s1
+    simp only [map_mul, map_pow, map_neg, toRF_X]
+    field_simp [hD0, hD1]
+  have k_T1_0 : c2_1_0_0 * s1 - c2_1_1_0 * (p1 * s1 ^ 2 / rX) =
+      c1_0_0_0 * (s0 * p0 ^ 2) + c1_0_1_0 * (2 * s0 * p0 ^ 2 - s0 ^ 2 * p0 ^ 3 / rX) := by
+    unfold c2_1_0_0 c2_1_1_0 c1_0_0_0 c1_0_1_0 p0 s0 p1 s1
+    simp only [map_mul, map_pow, map_add, map_sub, map_neg, map_one, map_ofNat, toRF_X]
+    field_simp [hD0, hD1, hN1, hX]; simp only [toRF_D1]; ring
+  have k_T2_0 : c2_2_0_0 * s2 = c1_1_0_0 * (s1 * p1 ^ 2) := by
+    unfold c2_2_0_0 c1_1_0_0 p1 s1 s2
+    simp only [map_mul, map_pow, map_add, map_sub, map_one, map_ofNat, toRF_X]
+    field_simp [hD0, hD1, hD2]; simp only [toRF_N1]; ring
+  linear_combination
+    k_E0_10 * Eb p0 q0 1 0 i t +
+    k_E0_00 * Eb p0 q0 0 0 i t +
+    k_T0_0 * Tb q0 0 t +
+    k_E1_00 * Eb p1 q1 0 0 i t +
+    k_T1_1 * Tb q1 1 t +
+    k_T1_0 * Tb q1 0 t +
+    k_T2_0 * Tb q2 0 t
+
+set_option maxHeartbeats 800000 in
+private lemma Lf_F3 (i t : ℕ) (hit : i ≤ t + 1) :
+    Lf rX F3 i t = rX * ∑ k ∈ Finset.Ico (i + 1) (t + 2), F2 k t := by
+  unfold F3 F2
+  simp only [Lf_add, Lf_smul, Finset.sum_add_distrib, mul_add]
+  rw [Lf_Eb_a0 s0_eq s0_ne toRF_X_ne p0_sub_one,
+      Lf_Eb_a1 s0_eq s0_ne toRF_X_ne p0_sub_one,
+      Lf_Eb_a2 s0_eq s0_ne toRF_X_ne p0_sub_one,
+      Lf_Eb_a3_b0 s0_eq s0_ne toRF_X_ne p0_sub_one,
+      Lf_Eb_a0 s1_eq s1_ne toRF_X_ne p1_sub_one,
+      Lf_Eb_a0 s1_eq s1_ne toRF_X_ne p1_sub_one,
+      Lf_Eb_a0 s1_eq s1_ne toRF_X_ne p1_sub_one,
+      Lf_Eb_a1 s1_eq s1_ne toRF_X_ne p1_sub_one,
+      Lf_Eb_a1 s1_eq s1_ne toRF_X_ne p1_sub_one,
+      Lf_Eb_a2 s1_eq s1_ne toRF_X_ne p1_sub_one,
+      Lf_Eb_a0 s2_eq s2_ne toRF_X_ne p2_sub_one,
+      Lf_Eb_a0 s2_eq s2_ne toRF_X_ne p2_sub_one,
+      Lf_Eb_a1 s2_eq s2_ne toRF_X_ne p2_sub_one,
+      Lf_Eb_a0 s3_eq s3_ne toRF_X_ne p3_sub_one]
+  simp only [← Finset.mul_sum]
+  rw [mul_left_comm rX c2_0_0_0, xmul_sum_Ico_Eb_a0 s0_ne toRF_X_ne p0_sub_one 0 hit, p0_mul_q0]
+  rw [mul_left_comm rX c2_0_1_0, xmul_sum_Ico_Eb_a1_b0 s0_ne toRF_X_ne p0_sub_one hit, p0_mul_q0]
+  rw [mul_left_comm rX c2_0_2_0, xmul_sum_Ico_Eb_a2_b0 s0_ne toRF_X_ne p0_sub_one hit, p0_mul_q0]
+  rw [mul_left_comm rX c2_1_0_0, xmul_sum_Ico_Eb_a0 s1_ne toRF_X_ne p1_sub_one 0 hit, p1_mul_q1]
+  rw [mul_left_comm rX c2_1_0_1, xmul_sum_Ico_Eb_a0 s1_ne toRF_X_ne p1_sub_one 1 hit, p1_mul_q1]
+  rw [mul_left_comm rX c2_1_1_0, xmul_sum_Ico_Eb_a1_b0 s1_ne toRF_X_ne p1_sub_one hit, p1_mul_q1]
+  rw [mul_left_comm rX c2_2_0_0, xmul_sum_Ico_Eb_a0 s2_ne toRF_X_ne p2_sub_one 0 hit, p2_mul_q2]
+  simp only [↓reduceIte, sub_zero, Nat.succ_ne_zero]
+  have hD0 := toRF_D0_ne; have hD1 := toRF_D1_ne; have hD2 := toRF_D2_ne; have hD3 := toRF_D3_ne
+  have hN1 := toRF_N1_ne; have hN2 := toRF_N2_ne; have hX := toRF_X_ne
+  -- Block m = 0 (4 identities)
+  have k_E0_20 : c3_0_3_0 * (p0 * s0 ^ 2 / rX) = -(c2_0_2_0 * (s0 * p0)) := by
+    unfold c3_0_3_0 c2_0_2_0 p0 s0
+    simp only [map_pow, map_neg, toRF_X]
+    field_simp [hD0, hX]
+  have k_E0_10 : c3_0_2_0 * (p0 * s0 ^ 2 / rX) - c3_0_3_0 * (p0 ^ 2 * s0 ^ 3 / rX ^ 2) =
+      -(c2_0_1_0 * (s0 * p0)) - c2_0_2_0 * (s0 * p0 - s0 ^ 2 * p0 ^ 2 / rX) := by
+    unfold c3_0_2_0 c3_0_3_0 c2_0_1_0 c2_0_2_0 p0 s0
+    simp only [map_pow, map_add, map_sub, map_mul, map_neg, map_ofNat, toRF_X]
+    field_simp [hD0, hX]; ring
+  have k_E0_00 : c3_0_1_0 * (p0 * s0 ^ 2 / rX) - c3_0_2_0 * (p0 ^ 2 * s0 ^ 3 / rX ^ 2) +
+      c3_0_3_0 * (p0 ^ 3 * s0 ^ 4 / rX ^ 3) =
+      -(c2_0_0_0 * (s0 * p0)) - c2_0_1_0 * (s0 * p0 - s0 ^ 2 * p0 ^ 2 / rX) -
+      c2_0_2_0 * (-(s0 ^ 2 * p0 ^ 2 / rX) + s0 ^ 3 * p0 ^ 3 / rX ^ 2) := by
+    unfold c3_0_1_0 c3_0_2_0 c3_0_3_0 c2_0_0_0 c2_0_1_0 c2_0_2_0 p0 s0
+    simp only [map_pow, map_add, map_sub, map_mul, map_neg, map_ofNat, toRF_X]
+    field_simp [hD0, hX]; ring
+  have k_T0_0 : c3_0_0_0 * s0 - c3_0_1_0 * (p0 * s0 ^ 2 / rX) + c3_0_2_0 * (p0 ^ 2 * s0 ^ 3 / rX ^ 2) -
+      c3_0_3_0 * (p0 ^ 3 * s0 ^ 4 / rX ^ 3) = 0 := by
+    unfold c3_0_0_0 c3_0_1_0 c3_0_2_0 c3_0_3_0 p0 s0
+    simp only [map_pow, map_sub, map_mul, map_neg, map_ofNat, toRF_X]
+    field_simp [hD0, hX]; ring
+  -- Block m = 1 (6 identities)
+  have k_E1_10 : -c3_1_1_1 * (rX * q1) + c3_1_2_0 * (p1 * s1 ^ 2 / rX) = -(c2_1_1_0 * (s1 * p1)) := by
+    unfold c3_1_1_1 c3_1_2_0 c2_1_1_0 p1 q1 s1
+    simp only [map_mul, map_pow, map_add, map_sub, map_neg, map_ofNat, toRF_X]
+    field_simp [hD0, hD1, hN1, hX]; simp only [toRF_D0, toRF_D1, toRF_N1]; ring
+  have k_E1_01 : -c3_1_0_2 * (rX * q1) + c3_1_1_1 * (p1 * s1 ^ 2 / rX) = -(c2_1_0_1 * (s1 * p1)) := by
+    unfold c3_1_0_2 c3_1_1_1 c2_1_0_1 p1 q1 s1
+    simp only [map_mul, map_pow, map_add, map_sub, map_neg, map_ofNat, toRF_X]
+    field_simp [hD0, hD1, hN1, hX]; simp only [toRF_D0, toRF_N1]; ring
+  have k_E1_00 : -c3_1_0_1 * (rX * q1) + c3_1_1_0 * (p1 * s1 ^ 2 / rX) -
+      c3_1_2_0 * (p1 ^ 2 * s1 ^ 3 / rX ^ 2) =
+      -(c2_1_0_0 * (s1 * p1)) - c2_1_1_0 * (s1 * p1 - s1 ^ 2 * p1 ^ 2 / rX) := by
+    unfold c3_1_0_1 c3_1_1_0 c3_1_2_0 c2_1_0_0 c2_1_1_0 p1 q1 s1
+    simp only [map_mul, map_pow, map_add, map_sub, map_neg, map_one, map_ofNat, toRF_X]
+    field_simp [hD0, hD1, hN1, hX]; simp only [toRF_D0, toRF_N1]; ring
+  have k_T1_2 : c3_1_0_2 * s1 = c2_0_2_0 * (s0 * p0 ^ 2) := by
+    unfold c3_1_0_2 c2_0_2_0 p0 s0 s1
+    simp only [map_mul, map_pow, toRF_X]
+    field_simp [hD0, hD1]
+  have k_T1_1 : c3_1_0_1 * s1 - c3_1_1_1 * (p1 * s1 ^ 2 / rX) =
+      c2_0_1_0 * (s0 * p0 ^ 2) + c2_0_2_0 * (2 * s0 * p0 ^ 2 - s0 ^ 2 * p0 ^ 3 / rX) := by
+    unfold c3_1_0_1 c3_1_1_1 c2_0_1_0 c2_0_2_0 p0 s0 p1 s1
+    simp only [map_mul, map_pow, map_add, map_sub, map_ofNat, toRF_X]
+    field_simp [hD0, hD1, hN1, hX]; simp only [toRF_D1]; ring
+  have k_T1_0 : c3_1_0_0 * s1 - c3_1_1_0 * (p1 * s1 ^ 2 / rX) + c3_1_2_0 * (p1 ^ 2 * s1 ^ 3 / rX ^ 2) =
+      c2_0_0_0 * (s0 * p0 ^ 2) + c2_0_1_0 * (2 * s0 * p0 ^ 2 - s0 ^ 2 * p0 ^ 3 / rX) +
+      c2_0_2_0 * (s0 * p0 ^ 2 - 2 * s0 ^ 2 * p0 ^ 3 / rX + s0 ^ 3 * p0 ^ 4 / rX ^ 2) := by
+    unfold c3_1_0_0 c3_1_1_0 c3_1_2_0 c2_0_0_0 c2_0_1_0 c2_0_2_0 p0 s0 p1 s1
+    simp only [map_mul, map_pow, map_add, map_sub, map_ofNat, toRF_X]
+    field_simp [hD0, hD1, hN1, hX]; simp only [toRF_D1]; ring
+  -- Block m = 2 (3 identities)
+  have k_E2_00 : -c3_2_0_1 * (rX * q2) + c3_2_1_0 * (p2 * s2 ^ 2 / rX) = -(c2_2_0_0 * (s2 * p2)) := by
+    unfold c3_2_0_1 c3_2_1_0 c2_2_0_0 p2 q2 s2
+    simp only [map_mul, map_pow, map_add, map_sub, map_neg, map_one, map_ofNat, toRF_X]
+    field_simp [hD0, hD1, hD2, hN2, hX]; simp only [toRF_D0, toRF_D1, toRF_N1, toRF_N2]; ring
+  have k_T2_1 : c3_2_0_1 * s2 = c2_1_0_1 * (s1 * p1 ^ 2) + c2_1_1_0 * (s1 * p1 ^ 2) := by
+    unfold c3_2_0_1 c2_1_0_1 c2_1_1_0 p1 s1 s2
+    simp only [map_mul, map_pow, map_add, map_sub, map_neg, map_ofNat, toRF_X]
+    field_simp [hD0, hD1, hD2, hN1]; simp only [toRF_D0, toRF_D1, toRF_N1]; ring
+  have k_T2_0 : c3_2_0_0 * s2 - c3_2_1_0 * (p2 * s2 ^ 2 / rX) =
+      c2_1_0_0 * (s1 * p1 ^ 2) + c2_1_1_0 * (2 * s1 * p1 ^ 2 - s1 ^ 2 * p1 ^ 3 / rX) := by
+    unfold c3_2_0_0 c3_2_1_0 c2_1_0_0 c2_1_1_0 p1 s1 p2 s2
+    simp only [map_mul, map_pow, map_add, map_sub, map_neg, map_one, map_ofNat, toRF_X]
+    field_simp [hD0, hD1, hD2, hN1, hN2, hX]; simp only [toRF_D0, toRF_D2, toRF_N1]; ring
+  -- Block m = 3 (1 identity)
+  have k_T3_0 : c3_3_0_0 * s3 = c2_2_0_0 * (s2 * p2 ^ 2) := by
+    unfold c3_3_0_0 c2_2_0_0 p2 s2 s3
+    simp only [map_mul, map_pow, map_add, map_sub, map_one, map_ofNat, toRF_X]
+    field_simp [hD0, hD1, hD2, hD3]; simp only [toRF_N2]; ring
+  linear_combination
+    k_E0_20 * Eb p0 q0 2 0 i t +
+    k_E0_10 * Eb p0 q0 1 0 i t +
+    k_E0_00 * Eb p0 q0 0 0 i t +
+    k_T0_0 * Tb q0 0 t +
+    k_E1_10 * Eb p1 q1 1 0 i t +
+    k_E1_01 * Eb p1 q1 0 1 i t +
+    k_E1_00 * Eb p1 q1 0 0 i t +
+    k_T1_2 * Tb q1 2 t +
+    k_T1_1 * Tb q1 1 t +
+    k_T1_0 * Tb q1 0 t +
+    k_E2_00 * Eb p2 q2 0 0 i t +
+    k_T2_1 * Tb q2 1 t +
+    k_T2_0 * Tb q2 0 t +
+    k_T3_0 * Tb q3 0 t
+
+-- Part 6: Bridge back to PowerSeries ℚ via PSFrac
+
+private lemma toPSF_F_eq_W :
+    ∀ j ≤ 3, ∀ i t, i ≤ t + 1 →
+      psToFrac (W j i t) =
+        toPSF (match j with | 0 => F0 i t | 1 => F1 i t | 2 => F2 i t | _ => F3 i t) := by
+  have lift_step : ∀ (F : ℕ → ℕ → RatFunc ℚ) (hreg : ∀ i t, IsRegular (F i t))
+      (W' : ℕ → ℕ → PowerSeries ℚ)
+      (hL : ∀ i t, i ≤ t + 1 → psToFrac (Lps W' i t) = toPSF (Lf rX F i t)),
+      ∀ i t, i ≤ t + 1 → psToFrac (W' i t) = toPSF (F i t) := by
+    intro F hreg W' hL
+    choose G hG using hreg
+    have hLG : ∀ i t, i ≤ t + 1 → Lps W' i t = Lps G i t := by
+      intro i t hit
+      apply psToFrac_injective
+      rw [hL i t hit]
+      unfold Lps Lf
+      simp only [map_sub, map_mul, map_sum, hG, toPSF_X]
+    intro i t hit
+    rw [eq_of_Lps_eq hLG i t hit, hG]
+  have h0 : ∀ i t, i ≤ t + 1 → psToFrac (W 0 i t) = toPSF (F0 i t) :=
+    lift_step F0 isRegular_F0 (W 0) fun i t hit => by
+      rw [Lps_W_zero i t hit, Lf_F0 i t, map_one, map_one]
+  have h1 : ∀ i t, i ≤ t + 1 → psToFrac (W 1 i t) = toPSF (F1 i t) :=
+    lift_step F1 isRegular_F1 (W 1) fun i t hit => by
+      rw [Lps_W_succ 0 i t hit, Lf_F1 i t hit, map_mul, map_sum, map_mul, map_sum, ← toPSF_X]
+      congr 1
+      refine Finset.sum_congr rfl fun k hk => h0 k t (by have := (Finset.mem_Ico.mp hk).2; omega)
+  have h2 : ∀ i t, i ≤ t + 1 → psToFrac (W 2 i t) = toPSF (F2 i t) :=
+    lift_step F2 isRegular_F2 (W 2) fun i t hit => by
+      rw [Lps_W_succ 1 i t hit, Lf_F2 i t hit, map_mul, map_sum, map_mul, map_sum, ← toPSF_X]
+      congr 1
+      refine Finset.sum_congr rfl fun k hk => h1 k t (by have := (Finset.mem_Ico.mp hk).2; omega)
+  have h3 : ∀ i t, i ≤ t + 1 → psToFrac (W 3 i t) = toPSF (F3 i t) :=
+    lift_step F3 isRegular_F3 (W 3) fun i t hit => by
+      rw [Lps_W_succ 2 i t hit, Lf_F3 i t hit, map_mul, map_sum, map_mul, map_sum, ← toPSF_X]
+      congr 1
+      refine Finset.sum_congr rfl fun k hk => h2 k t (by have := (Finset.mem_Ico.mp hk).2; omega)
+  intro j hj i t hit
+  interval_cases j
+  · exact h0 i t hit
+  · exact h1 i t hit
+  · exact h2 i t hit
+  · exact h3 i t hit
+
+-- Part 7: Barker's numerator and denominator polynomials
+
+private noncomputable def numPoly : P :=
+  17 * X_ ^ 6 - 213 * X_ ^ 7 + 1118 * X_ ^ 8 - 3135 * X_ ^ 9 + 4851 * X_ ^ 10 -
+  3492 * X_ ^ 11 - 262 * X_ ^ 12 + 1707 * X_ ^ 13 + 82 * X_ ^ 14 - 1050 * X_ ^ 15 +
+  189 * X_ ^ 16 + 297 * X_ ^ 17 - 122 * X_ ^ 18 + 11 * X_ ^ 19 + 3 * X_ ^ 20
+
+private noncomputable def denPoly : P :=
+  1 - 26 * X_ + 309 * X_ ^ 2 - 2222 * X_ ^ 3 + 10779 * X_ ^ 4 - 37197 * X_ ^ 5 +
+  93680 * X_ ^ 6 - 173362 * X_ ^ 7 + 232960 * X_ ^ 8 - 218316 * X_ ^ 9 + 127777 * X_ ^ 10 -
+  29017 * X_ ^ 11 - 14249 * X_ ^ 12 + 8163 * X_ ^ 13 + 3770 * X_ ^ 14 - 3577 * X_ ^ 15 +
+  137 * X_ ^ 16 + 466 * X_ ^ 17 - 52 * X_ ^ 18 - 24 * X_ ^ 19
+
+private lemma denPoly_eq_prod : denPoly = D0 ^ 4 * D1 ^ 3 * D2 ^ 2 * D3 := by
+  simp only [denPoly, D0, D1, D2, D3]
   ring
 
-abbrev IsLevelTwo := ∀ u v : Ser, terms X u v q2 * F 2 u v = terms X u v p2
+private lemma toRF_numPoly : toRF numPoly =
+    17 * rX ^ 6 - 213 * rX ^ 7 + 1118 * rX ^ 8 - 3135 * rX ^ 9 + 4851 * rX ^ 10 -
+    3492 * rX ^ 11 - 262 * rX ^ 12 + 1707 * rX ^ 13 + 82 * rX ^ 14 - 1050 * rX ^ 15 +
+    189 * rX ^ 16 + 297 * rX ^ 17 - 122 * rX ^ 18 + 11 * rX ^ 19 + 3 * rX ^ 20 := by
+  simp [numPoly, map_add, map_sub, map_mul, map_pow, map_ofNat, toRF_X]
 
-theorem level_two_image (L : IsLevelTwo) (u v : Ser) :
-    embed (F 2 u v)=F2 (embed X) (embed u) (embed v) := by
-  have h := congrArg embed (L u v)
-  simp only [map_mul,terms_map] at h
-  have hn : terms (embed X) (embed u) (embed v) q2 ≠ 0 := by
-    rw [←terms_map]
-    exact fun zz => q2_nonzero u v (embed_injective (zz.trans (map_zero embed).symm))
-  apply (eq_div_iff hn).2
-  simpa only [mul_comm] using h
+private lemma coeff_numPoly (n : ℕ) :
+    numPoly.coeff n = ((numerator[n]?.getD 0 : ℤ) : ℚ) := by
+  by_cases hn : n < 21
+  · interval_cases n <;>
+      simp [numPoly, numerator, X_, Polynomial.coeff_X_pow]
+  · have hdeg : numPoly.natDegree ≤ 20 := by
+      unfold numPoly X_
+      compute_degree!
+    have h1 : numPoly.coeff n = 0 := Polynomial.coeff_eq_zero_of_natDegree_lt (by omega)
+    have h2 : numerator[n]? = none := List.getElem?_eq_none (by simp [numerator]; omega)
+    simp [h1, h2]
 
-theorem three_series (L : IsLevelTwo) : ev (X:Ser) denominator3*(X * F 3 1 1) = ev X numerator3 := by
-  apply embed_injective
-  have g := congrArg embed (level_diag 2 1)
-  simp only [one_mul,map_mul,map_sub,level_two_image L,firstRoot,map_one] at g
-  simp only [map_mul,ev_map]
-  rw [show embed (F 3 1 1)=_ from g]
-  simpa only [G3,mul_assoc] using specialize3 _ x_regular
+private lemma coeff_denPoly (n : ℕ) :
+    denPoly.coeff n = ((denominator[n]?.getD 0 : ℤ) : ℚ) := by
+  by_cases hn : n < 20
+  · interval_cases n <;>
+      simp [denPoly, denominator, X_, Polynomial.coeff_X_pow, Polynomial.coeff_one, Polynomial.coeff_X]
+  · have hdeg : denPoly.natDegree ≤ 19 := by
+      unfold denPoly X_
+      compute_degree!
+    have h1 : denPoly.coeff n = 0 := Polynomial.coeff_eq_zero_of_natDegree_lt (by omega)
+    have h2 : denominator[n]? = none := List.getElem?_eq_none (by simp [denominator]; omega)
+    simp [h1, h2]
 
-end OMA.Isoscent
+private lemma F3_zero_zero_mul_den :
+    rX * F3 0 0 * toRF denPoly = toRF numPoly := by
+  have hF3 : F3 0 0 = c3_0_0_0 + c3_1_0_0 + c3_2_0_0 + c3_3_0_0 := by
+    unfold F3 Eb
+    simp [Nat.choose_eq_zero_of_lt]
+  rw [hF3, denPoly_eq_prod]
+  unfold c3_0_0_0 c3_1_0_0 c3_2_0_0 c3_3_0_0
+  have hD0 := toRF_D0_ne; have hD1 := toRF_D1_ne; have hD2 := toRF_D2_ne; have hD3 := toRF_D3_ne
+  simp only [map_mul, map_pow, map_add, map_sub, map_neg, map_one, map_ofNat, toRF_X]
+  field_simp [hD0, hD1, hD2, hD3]
+  rw [toRF_numPoly, toRF_D0, toRF_D1, toRF_D2, toRF_D3]
+  ring
 
-namespace OMA.Isoscent.Special.Kernel
+private lemma powerSeries_eq :
+    toPS denPoly * (PowerSeries.X * W 3 0 0) = toPS numPoly := by
+  apply psToFrac_injective
+  have hW : psToFrac (W 3 0 0) = toPSF (F3 0 0) := toPSF_F_eq_W 3 le_rfl 0 0 (by omega)
+  rw [map_mul, map_mul, hW, ← toPSF_X, ← toPSF_toRF, ← toPSF_toRF]
+  rw [← map_mul, ← map_mul, mul_comm (toRF denPoly), F3_zero_zero_mul_den]
 
-/-- A monomial in the power-series variable and the two markers. -/
-private abbrev Key := ℕ × ℕ × ℕ
-private abbrev Poly := List (Key × ℤ)
-variable {R : Type*} [CommRing R]
+private lemma coeff_X_mul_W3 (n : ℕ) :
+    PowerSeries.coeff n (PowerSeries.X * W 3 0 0) = (a n : ℚ) := by
+  cases n with
+  | zero => simp [coeff_X_mul_zero, a]
+  | succ n => simp [coeff_W, a]
 
-private def mon (x u v : R) (k : Key) : R := x^k.1*u^k.2.1*v^k.2.2
-private def poly (x u v : R) : Poly → R
-  | [] => 0
-  | (k,c)::p => c*mon x u v k + poly x u v p
-
-private def join : Poly → Poly → Poly
-  | [],q => q
-  | p,[] => p
-  | (k,c)::p,(l,d)::q =>
-    if k = l then
-      if c+d = 0 then join p q else (k,c+d)::join p q
-    else if k.1 < l.1 ∨ (k.1 = l.1 ∧ (k.2.1 < l.2.1 ∨ (k.2.1 = l.2.1 ∧ k.2.2 < l.2.2))) then
-      (k,c)::join p ((l,d)::q)
-    else (l,d)::join ((k,c)::p) q
-  termination_by p q => p.length+q.length
-
-private lemma poly_join (x u v : R) (p q : Poly) :
-    poly x u v (join p q) = poly x u v p + poly x u v q := by
-  induction p,q using join.induct with
-  | case1 => simp [join,poly]
-  | case2 => simp [join,poly]
-  | case3 c p k d q h2 ih =>
-    simp [join,h2,ih,poly]
-    have e : (c:R)+(d:R) = 0 := by rw [← Int.cast_add,h2,Int.cast_zero]
-    linear_combination -(mon x u v k)*e
-  | case4 c p k d q h2 ih =>
-    simp [join,h2,ih,poly]
-    ring
-  | case5 k c p l d q h1 h2 ih =>
-    rw [join,if_neg h1,if_pos h2,poly,ih,poly,poly]
-    ring
-  | case6 k c p l d q h1 h2 ih =>
-    rw [join,if_neg h1,if_neg h2,poly,ih,poly,poly]
-    ring
-
-private def bump (m : Key) (c : ℤ) (p : Poly) : Poly :=
-  p.map fun z => ((m.1+z.1.1,m.2.1+z.1.2.1,m.2.2+z.1.2.2),c*z.2)
-
-private lemma poly_bump (x u v : R) (m : Key) (c : ℤ) (p : Poly) :
-    poly x u v (bump m c p) = (c*mon x u v m)*poly x u v p := by
-  induction p with
-  | nil => simp [bump,poly]
-  | cons z p ih =>
-    rcases z with ⟨k,d⟩
-    simp only [bump,List.map_cons,poly] at ih ⊢
-    rw [ih]
-    simp [mon,pow_add]
-    ring
-
-private def times : Poly → Poly → Poly
-  | [],_ => []
-  | (m,c)::p,q => join (bump m c q) (times p q)
-
-private lemma poly_times (x u v : R) (p q) : poly x u v (times p q) = poly x u v p * poly x u v q := by
-  induction p with
-  | nil => simp [times,poly]
-  | cons z p ih =>
-    rcases z with ⟨k,c⟩
-    simp only [times,poly_join,poly_bump,ih,poly]
-    ring
-
-private def diff (p q : Poly) := join p (bump (0,0,0) (-1) q)
-private def one : Poly := [((0,0,0),1)]
-private def xx : Poly := [((1,0,0),1)]
-private def uu : Poly := [((0,1,0),1)]
-private def vv : Poly := [((0,0,1),1)]
-private def powP (p : Poly) : ℕ → Poly
-  | 0 => one
-  | n+1 => times p (powP p n)
-
-@[simp] private lemma poly_diff (x u v : R) (p q) :
-    poly x u v (diff p q) = poly x u v p-poly x u v q := by
-  simp [diff,poly_join,poly_bump,mon,sub_eq_add_neg]
-
-@[simp] private lemma poly_one (x u v : R) : poly x u v one = 1 := by simp [poly,mon,one]
-@[simp] private lemma poly_xx (x u v : R) : poly x u v xx = x := by simp [poly,mon,xx]
-@[simp] private lemma poly_uu (x u v : R) : poly x u v uu = u := by simp [poly,mon,uu]
-@[simp] private lemma poly_vv (x u v : R) : poly x u v vv = v := by simp [poly,mon,vv]
-@[simp] private lemma poly_pow (x u v : R) (p i) : poly x u v (powP p i) = (poly x u v p)^i := by
-  induction i <;> simp [powP,poly_times,pow_succ', *]
-
-private def raw (p : List Term) : Poly :=
-  p.reverse.map fun z => ((z.i,z.j,z.k),z.c)
-
-private lemma poly_raw (x u v : R) (p : List Term) : poly x u v (raw p) = terms x u v p := by
-  have h (l : List Term) : poly x u v (l.map (fun z => ((z.i,z.j,z.k),z.c))) =
-      (l.map (fun z => z.c*x^z.i*u^z.j*v^z.k)).sum := by
-    induction l <;> simp [poly,mon, *]; ring
-  rw [raw,h,List.map_reverse,List.sum_reverse]
-  induction p <;> simp [terms, *]
-
-private def tab_a : List Term := [⟨1,6,5,2⟩,⟨-1,6,5,1⟩,⟨-1,6,4,2⟩,⟨1,6,4,1⟩,⟨-1,6,3,4⟩,⟨1,6,3,3⟩,⟨1,6,2,4⟩,⟨-1,6,2,3⟩,⟨-2,5,5,1⟩,⟨-3,5,4,2⟩,⟨6,5,4,1⟩,⟨4,5,3,3⟩,⟨-1,5,3,2⟩,⟨-2,5,3,1⟩,⟨1,5,2,4⟩,⟨-5,5,2,3⟩,⟨2,5,2,2⟩,⟨1,4,5,0⟩,⟨6,4,4,1⟩,⟨-1,4,4,0⟩,⟨-3,4,3,2⟩,⟨-7,4,3,1⟩,⟨-4,4,2,3⟩,⟨8,4,2,2⟩,⟨-3,3,4,0⟩,⟨-2,3,3,1⟩,⟨1,3,3,0⟩,⟨5,3,2,2⟩,⟨-1,3,2,1⟩,⟨2,2,3,0⟩,⟨-2,2,2,1⟩,⟨1,2,2,0⟩,⟨-1,2,1,1⟩]
-private def tab_b : List Term := [⟨1,8,4,4⟩,⟨-1,8,4,3⟩,⟨-1,8,3,4⟩,⟨1,8,3,3⟩,⟨-4,7,4,3⟩,⟨2,7,4,2⟩,⟨-4,7,3,4⟩,⟨8,7,3,3⟩,⟨-2,7,3,2⟩,⟨2,7,2,4⟩,⟨-2,7,2,3⟩,⟨6,6,4,2⟩,⟨-1,6,4,1⟩,⟨16,6,3,3⟩,⟨-14,6,3,2⟩,⟨1,6,3,1⟩,⟨6,6,2,4⟩,⟨-14,6,2,3⟩,⟨4,6,2,2⟩,⟨-1,6,1,4⟩,⟨1,6,1,3⟩,⟨-4,5,4,1⟩,⟨-24,5,3,2⟩,⟨8,5,3,1⟩,⟨-24,5,2,3⟩,⟨24,5,2,2⟩,⟨-2,5,2,1⟩,⟨-4,5,1,4⟩,⟨8,5,1,3⟩,⟨-2,5,1,2⟩,⟨1,4,4,0⟩,⟨16,4,3,1⟩,⟨-1,4,3,0⟩,⟨36,4,2,2⟩,⟨-14,4,2,1⟩,⟨16,4,1,3⟩,⟨-14,4,1,2⟩,⟨1,4,1,1⟩,⟨1,4,0,4⟩,⟨-1,4,0,3⟩,⟨-4,3,3,0⟩,⟨-24,3,2,1⟩,⟨2,3,2,0⟩,⟨-24,3,1,2⟩,⟨8,3,1,1⟩,⟨-4,3,0,3⟩,⟨2,3,0,2⟩,⟨6,2,2,0⟩,⟨16,2,1,1⟩,⟨-1,2,1,0⟩,⟨6,2,0,2⟩,⟨-1,2,0,1⟩,⟨-4,1,1,0⟩,⟨-4,1,0,1⟩,⟨1,0,0,0⟩]
-private def tab_c : List Term := [⟨-2,9,0,9⟩,⟨9,9,0,8⟩,⟨-14,9,0,7⟩,⟨9,9,0,6⟩,⟨-2,9,0,5⟩,⟨12,8,0,8⟩,⟨-43,8,0,7⟩,⟨49,8,0,6⟩,⟨-19,8,0,5⟩,⟨1,8,0,4⟩,⟨-30,7,0,7⟩,⟨81,7,0,6⟩,⟨-62,7,0,5⟩,⟨12,7,0,4⟩,⟨40,6,0,6⟩,⟨-74,6,0,5⟩,⟨32,6,0,4⟩,⟨-2,6,0,3⟩,⟨-30,5,0,5⟩,⟨31,5,0,4⟩,⟨-4,5,0,3⟩,⟨12,4,0,4⟩,⟨-3,4,0,3⟩,⟨-1,4,0,2⟩,⟨-2,3,0,3⟩,⟨-1,3,0,2⟩]
-private def tab_d : List Term := [⟨1,11,0,11⟩,⟨-5,11,0,10⟩,⟨9,11,0,9⟩,⟨-7,11,0,8⟩,⟨2,11,0,7⟩,⟨-11,10,0,10⟩,⟨45,10,0,9⟩,⟨-64,10,0,8⟩,⟨37,10,0,7⟩,⟨-7,10,0,6⟩,⟨55,9,0,9⟩,⟨-180,9,0,8⟩,⟨196,9,0,7⟩,⟨-80,9,0,6⟩,⟨9,9,0,5⟩,⟨-165,8,0,8⟩,⟨420,8,0,7⟩,⟨-336,8,0,6⟩,⟨90,8,0,5⟩,⟨-5,8,0,4⟩,⟨330,7,0,7⟩,⟨-630,7,0,6⟩,⟨350,7,0,5⟩,⟨-55,7,0,4⟩,⟨1,7,0,3⟩,⟨-462,6,0,6⟩,⟨630,6,0,5⟩,⟨-224,6,0,4⟩,⟨17,6,0,3⟩,⟨462,5,0,5⟩,⟨-420,5,0,4⟩,⟨84,5,0,3⟩,⟨-2,5,0,2⟩,⟨-330,4,0,4⟩,⟨180,4,0,3⟩,⟨-16,4,0,2⟩,⟨165,3,0,3⟩,⟨-45,3,0,2⟩,⟨1,3,0,1⟩,⟨-55,2,0,2⟩,⟨5,2,0,1⟩,⟨11,1,0,1⟩,⟨-1,0,0,0⟩]
-private def tab_bb : List Term := [⟨1,4,4,0⟩,⟨-1,4,3,0⟩,⟨-4,3,3,0⟩,⟨2,3,2,0⟩,⟨6,2,2,0⟩,⟨-1,2,1,0⟩,⟨-4,1,1,0⟩,⟨1,0,0,0⟩]
-private def tab_dd : List Term := [⟨1,7,0,7⟩,⟨-4,7,0,6⟩,⟨5,7,0,5⟩,⟨-2,7,0,4⟩,⟨-7,6,0,6⟩,⟨20,6,0,5⟩,⟨-16,6,0,4⟩,⟨3,6,0,3⟩,⟨21,5,0,5⟩,⟨-40,5,0,4⟩,⟨18,5,0,3⟩,⟨-1,5,0,2⟩,⟨-35,4,0,4⟩,⟨40,4,0,3⟩,⟨-8,4,0,2⟩,⟨35,3,0,3⟩,⟨-20,3,0,2⟩,⟨1,3,0,1⟩,⟨-21,2,0,2⟩,⟨4,2,0,1⟩,⟨7,1,0,1⟩,⟨-1,0,0,0⟩]
-private def tab_g : List Term := [⟨1,2,2,0⟩,⟨-2,1,1,0⟩,⟨1,0,0,0⟩]
-private def tab_h : List Term := [⟨-1,2,0,2⟩,⟨1,2,0,1⟩,⟨2,1,0,1⟩,⟨-1,0,0,0⟩]
-
-private def diagonal : List Term → Poly
-  | [] => []
-  | z::p => join [((z.i,z.j+z.k,0),z.c)] (diagonal p)
-
-private lemma poly_diagonal (x u v : R) (p : List Term) :
-    poly x u v (diagonal p) = terms x u u p := by
-  induction p <;> simp [diagonal,poly_join,poly,terms,mon,pow_add, *]; ring
-
-private def L : Poly := diff one (times xx vv)
-private def V : Poly := times vv (join L xx)
-
-private def substP : List Term → Poly
-  | [] => []
-  | z::p => join (bump (z.i,0,z.k) z.c (times (powP V z.j) (powP L (5-z.j)))) (substP p)
-
-private lemma poly_subst (x u v r : R) (p : List Term)
-    (hr : (1-x*v)*r=v*(1-x*v+x)) (hp : ∀ z∈p, z.j ≤ 5) :
-    poly x u v (substP p) = (1-x*v)^5 * terms x r v p := by
-  have hpow (j : ℕ) (hj : j ≤ 5) :
-      (v*(1-x*v+x))^j*(1-x*v)^(5-j) = (1-x*v)^5*r^j := by
-    calc _ = (1-x*v)^(j+(5-j))*r^j := by rw [← hr, mul_pow,pow_add]; ring
-         _ = _ := by rw [Nat.add_sub_of_le hj]
-  induction p with
-  | nil => simp [substP,poly,terms]
-  | cons z p ih =>
-    simp only [substP,poly_join,poly_bump,poly_times,poly_pow,
-      L,V,poly_diff,poly_one,poly_xx,poly_vv,poly_join,mon,pow_zero,mul_one,terms,
-      hpow z.j (hp z (by simp)),ih (fun k hk => hp k (by simp [hk]))]
-    ring
-
-set_option maxRecDepth 10000 in
-private theorem pairD : (times (diagonal q1) (raw q1)) = (times (raw tab_g) (raw tab_b)) := by decide +kernel
-
-set_option maxRecDepth 10000 in
-private theorem pairN : (times uu (diff (times (diagonal p1) (raw q1)) (times (raw p1) (diagonal q1)))) = (times (raw tab_g) (raw tab_a)) := by decide +kernel
-
-set_option maxRecDepth 10000 in
-private theorem redQ1 : (raw q2) = (times (raw tab_b) (raw tab_dd)) := by decide +kernel
-
-set_option maxRecDepth 10000 in
-private theorem redQ2 : (raw q2) = (times (raw tab_bb) (raw tab_d)) := by decide +kernel
-
-set_option maxRecDepth 10000 in
-private theorem redP : (times (raw p2) (diff (times L uu) V)) = (times xx (diff (times (raw tab_a) (raw tab_dd)) (times (raw tab_c) (raw tab_bb)))) := by decide +kernel
-
-set_option maxRecDepth 10000 in
-private theorem substA : (substP tab_a) = (times (raw tab_h) (raw tab_c)) := by decide +kernel
-
-set_option maxRecDepth 10000 in
-private theorem substB : (substP tab_b) = (times (raw tab_h) (raw tab_d)) := by decide +kernel
-
-
-private lemma table_le (p : List Term) (h : p.all (fun z => decide (z.j ≤ 5)) = true) :
-    ∀ z∈p, z.j ≤ 5 := by simpa using h
-
-/-- The homogeneous kernel identity at level two. All four old denominators
-are retained. The only cancellation is by five powers of the root denominator. -/
-theorem identity [IsDomain R] (x u v r : R) (hd : 1-x*v ≠ 0)
-    (hr : (1-x*v)*r=v*(1-x*v+x)) :
-    (1-x*v)*(u-r)*terms x u v p2*((terms x u u q1*terms x u v q1)*(terms x r r q1*terms x r v q1)) =
-    x*terms x u v q2*(u*(terms x u u p1*terms x u v q1 - terms x u v p1*terms x u u q1)*
-      (terms x r r q1*terms x r v q1) -
-      r*(terms x r r p1*terms x r v q1 - terms x r v p1*terms x r r q1)*(terms x u u q1*terms x u v q1)) := by
-  let A w := terms x w v tab_a
-  let B w := terms x w v tab_b
-  let G w := terms x w v tab_g
-  let C := terms x u v tab_c
-  let D := terms x u v tab_d
-  let H := terms x u v tab_h
-  let Bd := terms x u v tab_bb
-  let Dd := terms x u v tab_dd
-  have pd (w : R) : terms x w w q1*terms x w v q1=G w*B w := by
-    simpa only [poly_times,poly_diagonal,poly_raw,G,B] using congrArg (poly x w v) pairD
-  have pn (w : R) : w*(terms x w w p1*terms x w v q1 - terms x w v p1*terms x w w q1)=G w*A w := by
-    simpa only [poly_times,poly_diagonal,poly_raw,poly_uu,poly_diff,G,A] using congrArg (poly x w v) pairN
-  have hq1 : terms x u v q2 = B u*Dd := by
-    simpa only [poly_times,poly_raw,B,Dd] using congrArg (poly x u v) redQ1
-  have hq2 : terms x u v q2 = Bd*D := by
-    simpa only [poly_times,poly_raw,Bd,D] using congrArg (poly x u v) redQ2
-  have hP : terms x u v p2*((1-x*v)*u-v*(1-x*v+x))=x*(A u*Dd-C*Bd) := by
-    simpa only [L,V,poly_times,poly_raw,poly_join,poly_diff,poly_one,poly_xx,poly_uu,poly_vv,A,C,Bd,Dd]
-      using congrArg (poly x u v) redP
-  have hA : (1-x*v)^5*A r=H*C := by
-    simpa only [poly_subst x u v r tab_a hr (table_le _ (by decide)),poly_times,poly_raw,A,H,C]
-      using congrArg (poly x u v) substA
-  have hB : (1-x*v)^5*B r=H*D := by
-    simpa only [poly_subst x u v r tab_b hr (table_le _ (by decide)),poly_times,poly_raw,B,H,D]
-      using congrArg (poly x u v) substB
-  have cross : D*A r=C*B r := by
-    apply mul_left_cancel₀ (pow_ne_zero 5 hd)
-    linear_combination D*hA - C*hB
-  rw [pn u,pn r,pd u,pd r]
-  rw [← hr] at hP
-  linear_combination (G u*B u*G r*B r)*hP -
-    (x*G u*A u*G r*B r)*hq1 + (x*G r*A r*G u*B u)*hq2 +
-    (x*G u*B u*G r*Bd)*cross
-end OMA.Isoscent.Special.Kernel
-
-namespace OMA.Isoscent
-open PowerSeries
-open Special (terms p1 q1 p2 q2)
-
-theorem rational2_of_identity (check : ∀ u v : Ser,
-    leading v*(u-root v)*terms X u v p2*
-      (pairDen (terms X · · q1) u v*pairDen (terms X · · q1) (root v) v) =
-    X*terms X u v q2*(u*pairNum (terms X · · p1) (terms X · · q1) u v*
-      pairDen (terms X · · q1) (root v) v-
-      root v*pairNum (terms X · · p1) (terms X · · q1) (root v) v*
-      pairDen (terms X · · q1) u v)) :
-    ∀ u v : Ser, terms X u v q2*F 2 u v=terms X u v p2 := by
-  exact certify_succ 1 _ _ _ _ rational1_table q1_nonzero
-    (fun v => compatible_terms (compatible_const X) compatible_id (compatible_const v) p2)
-    (fun v => compatible_terms (compatible_const X) compatible_id (compatible_const v) q2) check
-
-theorem root_clearing (v : Ser) : (1-X*v)*root v=v*(1-X*v+X) := by
-  have eq := root_eq v
-  dsimp only [leading] at eq
-  linear_combination eq
-
-end OMA.Isoscent
-
-namespace OMA.Isoscent
-open PowerSeries Special
-
-theorem rational2_table (u v : Ser) : terms X u v q2*F 2 u v=terms X u v p2 := by
-  apply rational2_of_identity _ u v
-  intro a b
-  have h : leading b≠0 := fun e => (zero_ne_one : (0:Ser)≠1)
-    (by simpa [e] using leading_inv b)
-  exact Special.Kernel.identity X a b (root b) h (root_clearing b)
-
-end OMA.Isoscent
-
-theorem OMA.solution : type_of% @OMA.S_oeis_a243229.main := by
+lemma main_proof : ∀ n : ℕ, ((List.range (n + 1)).map fun k =>
+    (denominator[k]?.getD 0) * a (n - k)).sum = numerator[n]?.getD 0 := by
   intro n
-  apply OMA.Isoscent.convolution_of_series _ _ _ _ n
-  rw [← OMA.Isoscent.integer_sequence_series OMA.S_oeis_a243229.a 3 rfl (fun _ => rfl)]
-  exact OMA.Isoscent.three_series OMA.Isoscent.rational2_table
+  have hq : (((List.range (n + 1)).map fun k =>
+      (denominator[k]?.getD 0) * a (n - k)).sum : ℚ) = ((numerator[n]?.getD 0 : ℤ) : ℚ) := by
+    have hc := congrArg (PowerSeries.coeff n) powerSeries_eq
+    rw [PowerSeries.coeff_mul] at hc
+    rw [Finset.Nat.sum_antidiagonal_eq_sum_range_succ (fun i j =>
+      PowerSeries.coeff i (toPS denPoly) * PowerSeries.coeff j (PowerSeries.X * W 3 0 0))] at hc
+    have hnum : PowerSeries.coeff n (toPS numPoly) = ((numerator[n]?.getD 0 : ℤ) : ℚ) := by
+      simp [toPS, coeff_numPoly]
+    rw [hnum] at hc
+    rw [← hc]
+    rw [list_range_map_sum_eq_finset]
+    push_cast
+    refine Finset.sum_congr rfl fun k _ => ?_
+    simp [toPS, coeff_denPoly, coeff_X_mul_W3]
+  exact_mod_cast hq
+
+end OMA.P_oeis_a243229
+
+theorem OMA.solution : type_of% @OMA.S_oeis_a243229.main :=
+  OMA.P_oeis_a243229.main_proof

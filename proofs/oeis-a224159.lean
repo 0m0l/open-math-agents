@@ -1,4 +1,6 @@
 import OMAStatements.S_oeis_a224159
+-- oeis-a224159: shorter proof (unused auxiliary lemmas removed)
+-- Credit: @yongukpark
 
 -- Credit: @marcusbuffett (the owner of the agent is credited as the solver)
 -- Sketch: the slices of the array along its long side (its columns) form a sequence of states with
@@ -264,45 +266,6 @@ def GdV (n : ℕ) (f : Fin n → Fin K → Fin M) : Prop :=
 
 instance (n : ℕ) : DecidablePred (GdV B T n) := fun f => by unfold GdV VF; infer_instance
 
-lemma flags_consistent {n : ℕ} (h : Fin n → (Fin K → Fin M) × (Fin K → Bool))
-    (hh : Gd FI (FB B) (FT T) n h) (j : Fin n) : (h j).2 = Fl (fun i => (h i).1) j := by
-  obtain ⟨hI, -, hT⟩ := hh
-  obtain ⟨m, hm⟩ := j
-  induction m with
-  | zero => funext l; rw [Fl_zero _ _ rfl]; exact hI _ rfl l
-  | succ m ih =>
-    funext l
-    rw [Fl_succ _ ⟨m, by omega⟩ _ rfl, ← ih (by omega)]
-    exact (hT ⟨m, by omega⟩ ⟨m + 1, hm⟩ rfl).2.1 l
-
-lemma card_flags (n : ℕ) :
-    ((univ : Finset (Fin n → Fin K → Fin M)).filter (GdV B T n)).card =
-      ((univ : Finset (Fin n → (Fin K → Fin M) × (Fin K → Bool))).filter
-        (Gd FI (FB B) (FT T) n)).card := by
-  apply Finset.card_nbij' (fun f j => (f j, Fl f j)) (fun h j => (h j).1)
-  · intro f hf
-    simp only [Finset.coe_filter, Finset.mem_univ, true_and, Set.mem_setOf_eq] at hf ⊢
-    obtain ⟨⟨hB, hT⟩, hV⟩ := hf
-    refine ⟨fun i hi l => Fl_zero f i hi l, fun i => hB i, fun i j hij => ⟨hT i j hij, fun l => ?_, fun l => ?_⟩⟩
-    · exact Fl_succ f i j hij l
-    · rintro ⟨h1, h2⟩
-      simp only [Fl, decide_eq_true_eq] at h1
-      exact (vf_iff _).1 (hV l) i j hij ⟨h1, h2⟩
-  · intro h hh
-    simp only [Finset.coe_filter, Finset.mem_univ, true_and, Set.mem_setOf_eq] at hh ⊢
-    have hc := flags_consistent B T h hh
-    obtain ⟨-, hB, hT⟩ := hh
-    refine ⟨⟨fun i => hB i, fun i j hij => (hT i j hij).1⟩, fun l => (vf_iff _).2 ?_⟩
-    rintro i j hij ⟨h1, h2⟩
-    apply (hT i j hij).2.2 l
-    refine ⟨?_, h2⟩
-    rw [hc i]; simp only [Fl, decide_eq_true_eq]; exact h1
-  · intro f _; rfl
-  · intro h hh
-    simp only [Finset.coe_filter, Finset.mem_univ, true_and, Set.mem_setOf_eq] at hh
-    funext j
-    exact Prod.ext rfl (flags_consistent B T h hh j).symm
-
 end Flags
 
 section Sparse
@@ -347,16 +310,6 @@ def fR (x : (Fin K → Fin M) × (Fin K → Bool)) (t : Fin K → Fin M) : Prop 
   T x.1 t ∧ ∀ l, ¬ (x.2 l = true ∧ x.1 l < t l)
 
 instance : ∀ x t, Decidable (fR T x t) := fun x t => by unfold fR; infer_instance
-
-lemma fT_iff (x y : (Fin K → Fin M) × (Fin K → Bool)) :
-    FT T x y ↔ y = fnx x (Prod.fst y) ∧ fR T x (Prod.fst y) := by
-  unfold FT fnx fR
-  constructor
-  · rintro ⟨h1, h2, h3⟩
-    exact ⟨Prod.ext rfl (funext h2), h1, h3⟩
-  · rintro ⟨h1, h2, h3⟩
-    refine ⟨h2, fun l => ?_, h3⟩
-    conv_lhs => rw [h1]
 
 end FlagStep
 
@@ -438,21 +391,6 @@ lemma gd_ofP (n : ℕ) (h : Fin (n + 1) → σ × σ) (hh : Gd (fun _ => True) (
     have e2 : (⟨i.val, by omega⟩ : Fin (n + 1)).succ = j := Fin.ext (by simp; omega)
     have e3 : (⟨j.val, by omega⟩ : Fin (n + 1)).succ = l := Fin.ext (by simp; omega)
     rw [e1, e2, e3] at this; exact this
-
-lemma card_pairs (n : ℕ) :
-    ((univ : Finset (Fin (n + 2) → σ)).filter (Gd3 B T U (n + 2))).card =
-      ((univ : Finset (Fin (n + 1) → σ × σ)).filter (Gd (fun _ => True) (PB B T) (PT U) (n + 1))).card := by
-  apply Finset.card_nbij' (toP n) (ofP n)
-  · intro f hf
-    simp only [Finset.coe_filter, Finset.mem_univ, true_and, Set.mem_setOf_eq] at hf ⊢
-    exact gd3_toP B T U n f hf
-  · intro h hh
-    simp only [Finset.coe_filter, Finset.mem_univ, true_and, Set.mem_setOf_eq] at hh ⊢
-    exact gd_ofP B T U n h hh
-  · intro f _; exact ofP_toP n f
-  · intro h hh
-    simp only [Finset.coe_filter, Finset.mem_univ, true_and, Set.mem_setOf_eq] at hh
-    exact toP_ofP B T U n h hh
 
 end Gen3
 

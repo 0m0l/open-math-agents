@@ -32,7 +32,7 @@ private theorem symmetryX (k : ℕ) (f : ℤ → ℤ → ℕ) :
   | zero => simp [figureSum, reflectX]
   | succ k ih =>
     simp only [figureSum, child_reflectX, ih, neg_neg, neg_zero]
-    omega
+    ring
 
 private theorem symmetryY (k : ℕ) (f : ℤ → ℤ → ℕ) :
     figureSum k (reflectY f) = figureSum k f := by
@@ -40,7 +40,7 @@ private theorem symmetryY (k : ℕ) (f : ℤ → ℤ → ℕ) :
   | zero => simp [figureSum, reflectY]
   | succ k ih =>
     simp only [figureSum, child_reflectY, ih, neg_neg, neg_zero]
-    omega
+    ring
 
 /-- The negative child offset tests the reflected parent interval. For an even
 side 2m this exchanges the included boundary −m with the excluded boundary m. -/
@@ -86,11 +86,6 @@ theorem tripling_holds : tripling := by
       omega
     simpa only [a, h] using scaleFigure n (Nat.clog 3 n)
 
-/-- At the exact enclosing powers the entire figure is counted. -/
-theorem full_square (k : ℕ) : a (3^k) = 5^k := by
-  induction k with
-  | zero => decide
-  | succ k ih => rw [pow_succ', tripling_holds, ih, pow_succ']
 
 private theorem figureBound (k : ℕ) (f : ℤ → ℤ → ℕ) (hf : ∀ x y, f x y ≤ 1) :
     figureSum k f ≤ 5^k := by
@@ -127,20 +122,17 @@ theorem growth_holds : growth := by
     _ ≤ _ := Real.rpow_le_rpow (by positivity) hr he
   have ha : (a n : ℝ) ≤ 5^(k+1) := by exact_mod_cast hk ▸ enclosing_bound n
   rw [pow_succ] at ha
-  simp only [Real.norm_eq_abs, abs_of_nonneg (show (0 : ℝ) ≤ a n by positivity),
-    abs_of_nonneg (Real.rpow_nonneg (show (0 : ℝ) ≤ n by positivity) _)]
+  simp only [Real.norm_eq_abs, abs_of_nonneg (by positivity : (0 : ℝ) ≤ a n),
+    abs_of_nonneg (by positivity : (0 : ℝ) ≤ (n : ℝ) ^ Real.logb 3 5)]
   linarith
 
 theorem listed_witness : a 3 = 5 ∧ holladayUlam 1 = 1 := by decide
 
-theorem shifted_witness : a 17 = 49 ∧ holladayUlam 9 = 57 := by decide
 
 theorem oddTerms_fails : ¬ oddTerms := by
   intro h
-  have he := h 1
-  change a 3 = holladayUlam 1 at he
-  rw [listed_witness.1, listed_witness.2] at he
-  contradiction
+  have he : a 3 = holladayUlam 1 := h 1
+  simp [listed_witness] at he
 
 theorem mixed_verdict : growth ∧ tripling ∧ ¬ oddTerms :=
   ⟨growth_holds, tripling_holds, oddTerms_fails⟩

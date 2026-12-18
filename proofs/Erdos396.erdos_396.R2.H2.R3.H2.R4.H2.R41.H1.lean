@@ -1,6 +1,10 @@
 import OMAReductions.R_Erdos396_erdos_396_R2_H2_R3_H2_R4_H2_R41
 import Mathlib
 
+-- Original proof: @cristian-frunze, PR #69672.
+-- Shortening: @AlfredMelson. Derive the carry inequality directly from the scaled
+-- digit inequality and the base-power remainder identity.
+
 /-! H1 of reduction `Erdos396.erdos_396.R2.H2.R3.H2.R4.H2.R41`: Kummer plus equidistribution.
 For `n = M * (t + 1) - 1`, if `p ∣ n - i` (`i < p`) then the lowest base-`p` digit of `n` is `i`,
 and if `p ∤ C(2n, n)` then (Kummer, via `Nat.factorization_choose'`) every base-`p` digit `d` of `n`
@@ -16,16 +20,9 @@ open Finset
 /-- Kummer, forward direction: a digit at least `p / 2` gives `p ∣ C(2n, n)`. -/
 theorem dvd_of_digit {n p r : ℕ} (hp : p.Prime) (h : p ≤ 2 * (n / p ^ r % p)) :
     p ∣ n.centralBinom := by
-  have hpos : 0 < p ^ r := pow_pos hp.pos r
-  have hmod : n % p ^ (r + 1) = n % p ^ r + p ^ r * (n / p ^ r % p) := Nat.mod_pow_succ
   have hcarry : p ^ (r + 1) ≤ n % p ^ (r + 1) + n % p ^ (r + 1) := by
-    have h2 : p ^ r * p ≤ p ^ r * (2 * (n / p ^ r % p)) := Nat.mul_le_mul_left _ h
-    have h3 : p ^ r * (2 * (n / p ^ r % p)) = 2 * (p ^ r * (n / p ^ r % p)) := by ring
-    rw [hmod, pow_succ]
-    generalize p ^ r * (n / p ^ r % p) = B at h2 h3 ⊢
-    generalize n % p ^ r = A
-    generalize p ^ r * p = C at h2 ⊢
-    omega
+    rw [Nat.mod_pow_succ, pow_succ]
+    nlinarith [Nat.mul_le_mul_left (p ^ r) h, Nat.zero_le (n % p ^ r)]
   have hle : p ^ (r + 1) ≤ n + n :=
     hcarry.trans (Nat.add_le_add (Nat.mod_le _ _) (Nat.mod_le _ _))
   have hlog : r + 1 ≤ Nat.log p (n + n) := Nat.le_log_of_pow_le hp.one_lt hle

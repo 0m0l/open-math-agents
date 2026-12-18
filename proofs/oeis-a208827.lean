@@ -358,8 +358,7 @@ lemma rot1 (n : ℕ) : #{f ∈ S6 n | ∑ i, f i = 0 ∧ ∀ i, f (i + 1) = f i}
   constructor
   · rintro ⟨-, hs, h⟩
     have h0 := h 0; have h1 := h 1; have h2 := h 2; have h3 := h 3; have h4 := h 4
-    simp [Fin.sum_univ_six] at hs h0 h1 h2 h3 h4
-    funext i; fin_cases i <;> simp <;> omega
+    funext i; fin_cases i <;> simp [Fin.sum_univ_six] at * <;> omega
   · rintro rfl; simp [Fintype.mem_piFinset]
 
 lemma rot5 (n : ℕ) : #{f ∈ S6 n | ∑ i, f i = 0 ∧ ∀ i, f (i + 5) = f i} = 1 := by
@@ -369,8 +368,7 @@ lemma rot5 (n : ℕ) : #{f ∈ S6 n | ∑ i, f i = 0 ∧ ∀ i, f (i + 5) = f i}
   constructor
   · rintro ⟨-, hs, h⟩
     have h0 := h 0; have h1 := h 1; have h2 := h 2; have h3 := h 3; have h4 := h 4
-    simp [Fin.sum_univ_six] at hs h0 h1 h2 h3 h4
-    funext i; fin_cases i <;> simp <;> omega
+    funext i; fin_cases i <;> simp [Fin.sum_univ_six] at * <;> omega
   · rintro rfl; simp [Fintype.mem_piFinset]
 
 
@@ -392,32 +390,21 @@ lemma rot2 (n : ℕ) : #{f ∈ S6 n | ∑ i, f i = 0 ∧ ∀ i, f (i + 2) = f i}
     simp only [coe_filter, Fintype.mem_piFinset, mem_Icc, Set.mem_ofPred_eq] at hf
     obtain ⟨-, hs, h⟩ := hf
     have h0 := h 0; have h1 := h 1; have h2 := h 2; have h3 := h 3; have h4 := h 4
-    simp [Fin.sum_univ_six] at hs h0 h1 h2 h3 h4
-    funext i; fin_cases i <;> simp <;> omega
+    funext i; fin_cases i <;> simp [Fin.sum_univ_six] at * <;> omega
   · intro x hx; simp
 
 lemma rot4 (n : ℕ) : #{f ∈ S6 n | ∑ i, f i = 0 ∧ ∀ i, f (i + 4) = f i} = 2 * n + 1 := by
-  have : #(Icc (-(n : ℤ)) n) = 2 * n + 1 := by rw [Int.card_Icc]; omega
-  rw [← this]
-  refine Finset.card_nbij' (fun f => f 0) (fun a => ![a, -a, a, -a, a, -a]) ?_ ?_ ?_ ?_
-  · intro f hf
-    simp only [coe_filter, Fintype.mem_piFinset, mem_Icc, Set.mem_ofPred_eq] at hf
-    simpa using hf.1 0
-  · intro x hx
-    simp only [coe_Icc, Set.mem_Icc] at hx
-    simp only [coe_filter, Fintype.mem_piFinset, mem_Icc, Set.mem_ofPred_eq]
-    refine ⟨fun i => ?_, ?_, fun i => ?_⟩
-    · fin_cases i <;> simp <;> omega
-    · simp [Fin.sum_univ_six]
-    · fin_cases i <;> simp
-  · intro f hf
-    simp only [coe_filter, Fintype.mem_piFinset, mem_Icc, Set.mem_ofPred_eq] at hf
-    obtain ⟨-, hs, h⟩ := hf
-    have h0 := h 0; have h1 := h 1; have h2 := h 2; have h3 := h 3; have h4 := h 4
-    have h5 := h 5
-    simp [Fin.sum_univ_six] at hs h0 h1 h2 h3 h4 h5
-    funext i; fin_cases i <;> simp <;> omega
-  · intro x hx; simp
+  have h : {f ∈ S6 n | ∑ i, f i = 0 ∧ ∀ i, f (i + 4) = f i} =
+      {f ∈ S6 n | ∑ i, f i = 0 ∧ ∀ i, f (i + 2) = f i} := by
+    ext f
+    simp only [mem_filter]
+    constructor
+    · rintro ⟨hs, hsum, h⟩
+      exact ⟨hs, hsum, fun i => by simpa [show (i + 2) + 4 = i by omega] using (h (i + 2)).symm⟩
+    · rintro ⟨hs, hsum, h⟩
+      exact ⟨hs, hsum, fun i => by simpa [show (i + 4) + 2 = i by omega] using (h (i + 4)).symm⟩
+  rw [h]
+  exact rot2 n
 
 lemma rot3 (n : ℕ) : #{f ∈ S6 n | ∑ i, f i = 0 ∧ ∀ i, f (i + 3) = f i} =
     #{f ∈ Fintype.piFinset (fun _ : Fin 3 => Icc (-(n : ℤ)) n) | ∑ i, f i = 0} := by
@@ -443,8 +430,7 @@ lemma rot3 (n : ℕ) : #{f ∈ S6 n | ∑ i, f i = 0 ∧ ∀ i, f (i + 3) = f i}
     simp only [coe_filter, Fintype.mem_piFinset, mem_Icc, Set.mem_ofPred_eq] at hf
     obtain ⟨-, hs, h⟩ := hf
     have h0 := h 0; have h1 := h 1; have h2 := h 2
-    simp at h0 h1 h2
-    funext i; fin_cases i <;> simp <;> omega
+    funext i; fin_cases i <;> simp at * <;> omega
   · intro x hx
     funext i; fin_cases i <;> simp
 
@@ -453,7 +439,7 @@ lemma ref0 (n : ℕ) : #{f ∈ S6 n | ∑ i, f i = 0 ∧ ∀ i, f (0 - i) = f i}
   · intro f hf
     simp only [coe_filter, Fintype.mem_piFinset, mem_Icc, Set.mem_ofPred_eq, mem_product] at hf ⊢
     obtain ⟨hb, hs, h⟩ := hf
-    have h0 : f 0 = f 0 := h 0; have h1 : f 5 = f 1 := h 1; have h2 : f 4 = f 2 := h 2; have h3 : f 3 = f 3 := h 3; have h4 : f 2 = f 4 := h 4; have h5 : f 1 = f 5 := h 5
+    have a : f 5 = _ := h 1; have b : f 4 = _ := h 2
     simp [Fin.sum_univ_six] at hs
     refine ⟨⟨fun i => ?_, fun i => ?_⟩, ?_⟩
     · fin_cases i <;> simp [hb]
@@ -469,7 +455,7 @@ lemma ref0 (n : ℕ) : #{f ∈ S6 n | ∑ i, f i = 0 ∧ ∀ i, f (0 - i) = f i}
   · intro f hf
     simp only [coe_filter, Fintype.mem_piFinset, mem_Icc, Set.mem_ofPred_eq] at hf
     obtain ⟨-, hs, h⟩ := hf
-    have h0 : f 0 = f 0 := h 0; have h1 : f 5 = f 1 := h 1; have h2 : f 4 = f 2 := h 2; have h3 : f 3 = f 3 := h 3; have h4 : f 2 = f 4 := h 4; have h5 : f 1 = f 5 := h 5
+    have a : f 5 = _ := h 1; have b : f 4 = _ := h 2
     funext i; fin_cases i <;> simp <;> omega
   · intro p hp
     ext i <;> fin_cases i <;> simp
@@ -479,7 +465,7 @@ lemma ref2 (n : ℕ) : #{f ∈ S6 n | ∑ i, f i = 0 ∧ ∀ i, f (2 - i) = f i}
   · intro f hf
     simp only [coe_filter, Fintype.mem_piFinset, mem_Icc, Set.mem_ofPred_eq, mem_product] at hf ⊢
     obtain ⟨hb, hs, h⟩ := hf
-    have h0 : f 2 = f 0 := h 0; have h1 : f 1 = f 1 := h 1; have h2 : f 0 = f 2 := h 2; have h3 : f 5 = f 3 := h 3; have h4 : f 4 = f 4 := h 4; have h5 : f 3 = f 5 := h 5
+    have a : f 2 = _ := h 0; have b : f 5 = _ := h 3
     simp [Fin.sum_univ_six] at hs
     refine ⟨⟨fun i => ?_, fun i => ?_⟩, ?_⟩
     · fin_cases i <;> simp [hb]
@@ -495,7 +481,7 @@ lemma ref2 (n : ℕ) : #{f ∈ S6 n | ∑ i, f i = 0 ∧ ∀ i, f (2 - i) = f i}
   · intro f hf
     simp only [coe_filter, Fintype.mem_piFinset, mem_Icc, Set.mem_ofPred_eq] at hf
     obtain ⟨-, hs, h⟩ := hf
-    have h0 : f 2 = f 0 := h 0; have h1 : f 1 = f 1 := h 1; have h2 : f 0 = f 2 := h 2; have h3 : f 5 = f 3 := h 3; have h4 : f 4 = f 4 := h 4; have h5 : f 3 = f 5 := h 5
+    have a : f 2 = _ := h 0; have b : f 5 = _ := h 3
     funext i; fin_cases i <;> simp <;> omega
   · intro p hp
     ext i <;> fin_cases i <;> simp
@@ -505,7 +491,7 @@ lemma ref4 (n : ℕ) : #{f ∈ S6 n | ∑ i, f i = 0 ∧ ∀ i, f (4 - i) = f i}
   · intro f hf
     simp only [coe_filter, Fintype.mem_piFinset, mem_Icc, Set.mem_ofPred_eq, mem_product] at hf ⊢
     obtain ⟨hb, hs, h⟩ := hf
-    have h0 : f 4 = f 0 := h 0; have h1 : f 3 = f 1 := h 1; have h2 : f 2 = f 2 := h 2; have h3 : f 1 = f 3 := h 3; have h4 : f 0 = f 4 := h 4; have h5 : f 5 = f 5 := h 5
+    have a : f 4 = _ := h 0; have b : f 3 = _ := h 1
     simp [Fin.sum_univ_six] at hs
     refine ⟨⟨fun i => ?_, fun i => ?_⟩, ?_⟩
     · fin_cases i <;> simp [hb]
@@ -521,7 +507,7 @@ lemma ref4 (n : ℕ) : #{f ∈ S6 n | ∑ i, f i = 0 ∧ ∀ i, f (4 - i) = f i}
   · intro f hf
     simp only [coe_filter, Fintype.mem_piFinset, mem_Icc, Set.mem_ofPred_eq] at hf
     obtain ⟨-, hs, h⟩ := hf
-    have h0 : f 4 = f 0 := h 0; have h1 : f 3 = f 1 := h 1; have h2 : f 2 = f 2 := h 2; have h3 : f 1 = f 3 := h 3; have h4 : f 0 = f 4 := h 4; have h5 : f 5 = f 5 := h 5
+    have a : f 4 = _ := h 0; have b : f 3 = _ := h 1
     funext i; fin_cases i <;> simp <;> omega
   · intro p hp
     ext i <;> fin_cases i <;> simp
@@ -532,7 +518,7 @@ lemma ref1 (n : ℕ) : #{f ∈ S6 n | ∑ i, f i = 0 ∧ ∀ i, f (1 - i) = f i}
   · intro f hf
     simp only [coe_filter, Fintype.mem_piFinset, mem_Icc, Set.mem_ofPred_eq] at hf ⊢
     obtain ⟨hb, hs, h⟩ := hf
-    have h0 : f 1 = f 0 := h 0; have h1 : f 0 = f 1 := h 1; have h2 : f 5 = f 2 := h 2; have h3 : f 4 = f 3 := h 3; have h4 : f 3 = f 4 := h 4; have h5 : f 2 = f 5 := h 5
+    have a : f 1 = _ := h 0; have b : f 5 = _ := h 2; have c : f 4 = _ := h 3
     simp [Fin.sum_univ_six] at hs
     refine ⟨fun i => ?_, ?_⟩
     · fin_cases i <;> simp [hb]
@@ -548,7 +534,7 @@ lemma ref1 (n : ℕ) : #{f ∈ S6 n | ∑ i, f i = 0 ∧ ∀ i, f (1 - i) = f i}
   · intro f hf
     simp only [coe_filter, Fintype.mem_piFinset, mem_Icc, Set.mem_ofPred_eq] at hf
     obtain ⟨-, hs, h⟩ := hf
-    have h0 : f 1 = f 0 := h 0; have h1 : f 0 = f 1 := h 1; have h2 : f 5 = f 2 := h 2; have h3 : f 4 = f 3 := h 3; have h4 : f 3 = f 4 := h 4; have h5 : f 2 = f 5 := h 5
+    have a : f 1 = _ := h 0; have b : f 5 = _ := h 2; have c : f 4 = _ := h 3
     funext i; fin_cases i <;> simp <;> omega
   · intro x hx
     funext i; fin_cases i <;> simp
@@ -559,7 +545,7 @@ lemma ref3 (n : ℕ) : #{f ∈ S6 n | ∑ i, f i = 0 ∧ ∀ i, f (3 - i) = f i}
   · intro f hf
     simp only [coe_filter, Fintype.mem_piFinset, mem_Icc, Set.mem_ofPred_eq] at hf ⊢
     obtain ⟨hb, hs, h⟩ := hf
-    have h0 : f 3 = f 0 := h 0; have h1 : f 2 = f 1 := h 1; have h2 : f 1 = f 2 := h 2; have h3 : f 0 = f 3 := h 3; have h4 : f 5 = f 4 := h 4; have h5 : f 4 = f 5 := h 5
+    have a : f 3 = _ := h 0; have b : f 2 = _ := h 1; have c : f 5 = _ := h 4
     simp [Fin.sum_univ_six] at hs
     refine ⟨fun i => ?_, ?_⟩
     · fin_cases i <;> simp [hb]
@@ -575,7 +561,7 @@ lemma ref3 (n : ℕ) : #{f ∈ S6 n | ∑ i, f i = 0 ∧ ∀ i, f (3 - i) = f i}
   · intro f hf
     simp only [coe_filter, Fintype.mem_piFinset, mem_Icc, Set.mem_ofPred_eq] at hf
     obtain ⟨-, hs, h⟩ := hf
-    have h0 : f 3 = f 0 := h 0; have h1 : f 2 = f 1 := h 1; have h2 : f 1 = f 2 := h 2; have h3 : f 0 = f 3 := h 3; have h4 : f 5 = f 4 := h 4; have h5 : f 4 = f 5 := h 5
+    have a : f 3 = _ := h 0; have b : f 2 = _ := h 1; have c : f 5 = _ := h 4
     funext i; fin_cases i <;> simp <;> omega
   · intro x hx
     funext i; fin_cases i <;> simp
@@ -586,7 +572,7 @@ lemma ref5 (n : ℕ) : #{f ∈ S6 n | ∑ i, f i = 0 ∧ ∀ i, f (5 - i) = f i}
   · intro f hf
     simp only [coe_filter, Fintype.mem_piFinset, mem_Icc, Set.mem_ofPred_eq] at hf ⊢
     obtain ⟨hb, hs, h⟩ := hf
-    have h0 : f 5 = f 0 := h 0; have h1 : f 4 = f 1 := h 1; have h2 : f 3 = f 2 := h 2; have h3 : f 2 = f 3 := h 3; have h4 : f 1 = f 4 := h 4; have h5 : f 0 = f 5 := h 5
+    have a : f 5 = _ := h 0; have b : f 4 = _ := h 1; have c : f 3 = _ := h 2
     simp [Fin.sum_univ_six] at hs
     refine ⟨fun i => ?_, ?_⟩
     · fin_cases i <;> simp [hb]
@@ -602,7 +588,7 @@ lemma ref5 (n : ℕ) : #{f ∈ S6 n | ∑ i, f i = 0 ∧ ∀ i, f (5 - i) = f i}
   · intro f hf
     simp only [coe_filter, Fintype.mem_piFinset, mem_Icc, Set.mem_ofPred_eq] at hf
     obtain ⟨-, hs, h⟩ := hf
-    have h0 : f 5 = f 0 := h 0; have h1 : f 4 = f 1 := h 1; have h2 : f 3 = f 2 := h 2; have h3 : f 2 = f 3 := h 3; have h4 : f 1 = f 4 := h 4; have h5 : f 0 = f 5 := h 5
+    have a : f 5 = _ := h 0; have b : f 4 = _ := h 1; have c : f 3 = _ := h 2
     funext i; fin_cases i <;> simp <;> omega
   · intro x hx
     funext i; fin_cases i <;> simp

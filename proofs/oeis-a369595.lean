@@ -41,10 +41,6 @@ lemma c_support (n j : ℕ) (h : n + 1 < j) : c n j = 0 := by
     | zero => simp
     | succ j => simp [c, ih (j + 1) (by omega), ih j (by omega)]
 
-lemma binomial_moment (k j : ℕ) :
-    ∑ h ∈ Finset.range (k + 1), k.choose h * j ^ h = (j + 1) ^ k := by
-  simpa [mul_comm] using (add_pow j 1 k).symm
-
 lemma moment_step (n k : ℕ) :
     ∑ j ∈ Finset.range (n + 1 + 2), c (n + 1) j * j ^ k =
       (∑ j ∈ Finset.range (n + 2), j ^ 2 * c n j * j ^ k) +
@@ -68,14 +64,9 @@ lemma array_moment (n k : ℕ) :
         (∑ h ∈ Finset.range (k + 1), k.choose h *
           ∑ j ∈ Finset.range (n + 2), c n j * j ^ h) =
         ∑ j ∈ Finset.range (n + 2), c n j * (j + 1) ^ k := by
-      simp_rw [Finset.mul_sum]
+      simp only [Finset.mul_sum, add_pow, one_pow, mul_one, Nat.cast_id]
       rw [Finset.sum_comm]
-      apply Finset.sum_congr rfl
-      intro j hj
-      rw [← binomial_moment, Finset.mul_sum]
-      apply Finset.sum_congr rfl
-      intro h hh
-      ring
+      exact Finset.sum_congr rfl fun j _ => Finset.sum_congr rfl fun h _ => by ring
     simp only [A, ih]
     rw [moment_step, hb]
     congr 1
@@ -111,12 +102,7 @@ lemma series_product (j : ℕ) :
       ∏ k ∈ Finset.range (j + 2), (1 - C ((k : ℚ) ^ 2) * X)⁻¹ := by
   induction j with
   | zero =>
-    simp only [Finset.prod_range_succ, Finset.prod_range_zero, Nat.cast_zero,
-      Nat.cast_one, zero_pow (by decide : 2 ≠ 0), one_pow, map_zero, map_one,
-      zero_mul, sub_zero, inv_one, one_mul, pow_zero]
-    rw [← one_mul ((1 - X : PowerSeries ℚ)⁻¹)]
-    apply (PowerSeries.eq_mul_inv_iff_mul_eq (by simp)).2
-    simpa [mul_comm] using series_one
+    simp [Finset.prod_range_succ, PowerSeries.eq_inv_iff_mul_eq_one, mul_comm, series_one]
   | succ j ih =>
     have hs : Cs (j + 1 + 1) = (X * Cs (j + 1)) *
         (1 - C (((j + 2 : ℕ) : ℚ) ^ 2) * X)⁻¹ := by
@@ -144,11 +130,5 @@ end OMA.A369595Proof
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a369595.main := by
   intro n
-  rw [OMA.A369595Proof.array_moment]
-  simp only [pow_zero, mul_one, Nat.cast_sum]
-  unfold A135920
-  rw [map_sum]
-  apply Finset.sum_congr rfl
-  intro j hj
-  exact (OMA.A369595Proof.summand_coeff n j).symm
-
+  simp only [OMA.A369595Proof.array_moment, A135920, map_sum, OMA.A369595Proof.summand_coeff, pow_zero, mul_one,
+    Nat.cast_sum]

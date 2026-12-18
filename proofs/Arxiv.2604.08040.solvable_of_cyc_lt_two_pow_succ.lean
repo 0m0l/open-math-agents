@@ -623,26 +623,6 @@ section Richards
 open Classical ArithmeticFunction
 open scoped ArithmeticFunction
 
-private lemma totient_prime_mul_of_dvd {p n : ℕ} (hp : p.Prime) (hdvd : p ∣ n) :
-    (p * n).totient = p * n.totient := by
-  by_cases hn : n = 0
-  · subst hn; simp
-  set c := n.factorization p
-  have hc_pos : 0 < c := Nat.Prime.factorization_pos_of_dvd hp hn hdvd
-  set r := n / p ^ c
-  have hmul : p ^ c * r = n := Nat.mul_div_cancel' (Nat.ordProj_dvd n p)
-  have hcop : Nat.Coprime p r := hp.coprime_iff_not_dvd.mpr (Nat.not_dvd_ordCompl hp hn)
-  have hcop_c : Nat.Coprime (p ^ c) r := hcop.pow_left c
-  have hcop_c1 : Nat.Coprime (p ^ (c + 1)) r := hcop.pow_left (c + 1)
-  rw [← hmul, ← mul_assoc, ← pow_succ', Nat.totient_mul hcop_c1, Nat.totient_mul hcop_c,
-    Nat.totient_prime_pow_succ hp c, Nat.totient_prime_pow hp hc_pos]
-  have hc1 : c - 1 + 1 = c := Nat.sub_add_cancel hc_pos
-  calc p ^ c * (p - 1) * r.totient
-      = p * (p ^ (c - 1) * (p - 1) * r.totient) := by
-          conv_lhs => rw [← hc1, pow_succ']
-          ring
-    _ = p * (p ^ (c - 1) * (p - 1) * r.totient) := rfl
-
 private lemma totient_squarefree_mul {d m : ℕ} (hm : Squarefree m) :
     ((m * d).totient : ℚ) = (d.totient : ℚ) *
       ∏ p ∈ m.primeFactors, (if p ∣ d then (p : ℚ) else (p - 1 : ℚ)) := by
@@ -675,7 +655,7 @@ private lemma totient_squarefree_mul {d m : ℕ} (hm : Squarefree m) :
     rw [hpf, Finset.prod_insert hp_not_mem, hm_eq, mul_assoc]
     by_cases hpd : p ∣ d
     · have hpd' : p ∣ m' * d := hpd.trans (dvd_mul_left d m')
-      rw [totient_prime_mul_of_dvd hp hpd', Nat.cast_mul, ih_m', if_pos hpd]
+      rw [Nat.totient_mul_of_prime_of_dvd hp hpd', Nat.cast_mul, ih_m', if_pos hpd]
       ring
     · have hcop : Nat.Coprime p (m' * d) :=
         (hp.coprime_iff_not_dvd.mpr hp_ndvd).mul_right (hp.coprime_iff_not_dvd.mpr hpd)
@@ -683,48 +663,9 @@ private lemma totient_squarefree_mul {d m : ℕ} (hm : Squarefree m) :
         Nat.cast_sub hp.one_lt.le, Nat.cast_one]
       ring
 
-private lemma prod_primeFactors_of_squarefree {m : ℕ} (hm : Squarefree m) :
-    ∏ p ∈ m.primeFactors, p = m := by
-  induction m using Nat.strong_induction_on with
-  | h m ih =>
-    by_cases hm1 : m = 1
-    · subst hm1; simp
-    have hm0 : m ≠ 0 := hm.ne_zero
-    obtain ⟨p, hp, hpm⟩ := Nat.exists_prime_and_dvd hm1
-    set m' := m / p
-    have hm_eq : m = p * m' := (Nat.mul_div_cancel' hpm).symm
-    have hm'_lt : m' < m := Nat.div_lt_self (Nat.pos_of_ne_zero hm0) hp.one_lt
-    have hm'_sq : Squarefree m' := hm.squarefree_of_dvd (Nat.div_dvd_of_dvd hpm)
-    have hp_ndvd : ¬ p ∣ m' := fun hdiv => hp.ne_one (Nat.isUnit_iff.mp (hm p (hm_eq ▸ mul_dvd_mul_left p hdiv)))
-    have hpf : m.primeFactors = insert p m'.primeFactors := by
-      rw [hm_eq, Nat.primeFactors_mul hp.ne_zero hm'_sq.ne_zero, hp.primeFactors]
-      ext q
-      simp
-    have hp_not_mem : p ∉ m'.primeFactors := fun h =>
-      hp_ndvd (Nat.mem_primeFactors.mp h).2.1
-    rw [hpf, Finset.prod_insert hp_not_mem, ih m' hm'_lt hm'_sq, ← hm_eq]
-
 private lemma cardFactors_of_squarefree {m : ℕ} (hm : Squarefree m) :
     cardFactors m = m.primeFactors.card := by
-  induction m using Nat.strong_induction_on with
-  | h m ih =>
-    by_cases hm1 : m = 1
-    · subst hm1; simp
-    have hm0 : m ≠ 0 := hm.ne_zero
-    obtain ⟨p, hp, hpm⟩ := Nat.exists_prime_and_dvd hm1
-    set m' := m / p
-    have hm_eq : m = p * m' := (Nat.mul_div_cancel' hpm).symm
-    have hm'_lt : m' < m := Nat.div_lt_self (Nat.pos_of_ne_zero hm0) hp.one_lt
-    have hm'_sq : Squarefree m' := hm.squarefree_of_dvd (Nat.div_dvd_of_dvd hpm)
-    have hp_ndvd : ¬ p ∣ m' := fun hdiv => hp.ne_one (Nat.isUnit_iff.mp (hm p (hm_eq ▸ mul_dvd_mul_left p hdiv)))
-    have hpf : m.primeFactors = insert p m'.primeFactors := by
-      rw [hm_eq, Nat.primeFactors_mul hp.ne_zero hm'_sq.ne_zero, hp.primeFactors]
-      ext q; simp
-    have hp_not_mem : p ∉ m'.primeFactors := fun h =>
-      hp_ndvd (Nat.mem_primeFactors.mp h).2.1
-    rw [hm_eq, cardFactors_mul hp.ne_zero hm'_sq.ne_zero, cardFactors_apply_prime hp,
-      ih m' hm'_lt hm'_sq, ← hm_eq, hpf, Finset.card_insert_of_notMem hp_not_mem]
-    ring
+  rw [cardFactors_apply, ← Nat.toFinset_factors, List.toFinset_card_of_nodup hm.nodup_primeFactorsList]
 
 private lemma sum_moebius_div_totient {M d : ℕ} (hM : 0 < M) (hd : 0 < d) :
     ∑ m ∈ M.divisors, (moebius m : ℚ) / ((m * d).totient : ℚ) =
@@ -770,26 +711,19 @@ private lemma sum_moebius_div_totient {M d : ℕ} (hM : 0 < M) (hd : 0 < d) :
       simp only [Finset.mem_filter, Nat.mem_divisors] at hm₁ hm₂
       have hsq1 : Squarefree m₁ := by by_contra hc; simp [hc] at hm₁
       have hsq2 : Squarefree m₂ := by by_contra hc; simp [hc] at hm₂
-      rw [← prod_primeFactors_of_squarefree hsq1, ← prod_primeFactors_of_squarefree hsq2, h]
+      rw [← Nat.prod_primeFactors_of_squarefree hsq1, ← Nat.prod_primeFactors_of_squarefree hsq2, h]
     · intro T hT
       rw [Finset.mem_powerset] at hT
       refine ⟨∏ p ∈ T, p, ?_, ?_⟩
       · have hsqT : Squarefree (∏ p ∈ T, p) := by
-          rw [Nat.squarefree_iff_prime_squarefree]
-          intro p hp hdvd
-          have hmem : p ∈ T := by
-            have := (Prime.dvd_finsetProd_iff hp.prime _).mp (dvd_trans (dvd_mul_right p p) hdvd)
-            rcases this with ⟨q, hqT, hpq⟩
-            have hq_prime := (Nat.mem_primeFactors.mp (hT hqT)).1
-            rwa [(Nat.prime_dvd_prime_iff_eq hp hq_prime).mp hpq]
-          have hdiv_erase : p * p ∣ p * ∏ q ∈ T.erase p, q := by
-            rwa [Finset.mul_prod_erase T (fun q => q) hmem]
-          have hdiv2 : p ∣ ∏ q ∈ T.erase p, q := (Nat.mul_dvd_mul_iff_left hp.pos).mp hdiv_erase
-          obtain ⟨q, hq, hpq⟩ := (Prime.dvd_finsetProd_iff hp.prime _).mp hdiv2
-          have hq_prime := (Nat.mem_primeFactors.mp (hT (Finset.mem_of_mem_erase hq))).1
-          have heq := (Nat.prime_dvd_prime_iff_eq hp hq_prime).mp hpq
-          subst heq
-          exact Finset.notMem_erase p T hq
+          apply Finset.squarefree_prod_of_pairwise_isCoprime
+          · intro p hp q hq hpq
+            change IsRelPrime p q
+            rw [← Nat.coprime_iff_isRelPrime]
+            exact (Nat.coprime_primes (Nat.prime_of_mem_primeFactors (hT hp))
+              (Nat.prime_of_mem_primeFactors (hT hq))).mpr hpq
+          · intro p hp
+            exact (Nat.prime_of_mem_primeFactors (hT hp)).squarefree
         have hdvd_M : ∏ p ∈ T, p ∣ M := by
           have h1 : ∏ p ∈ T, p ∣ ∏ p ∈ M.primeFactors, p :=
             Finset.prod_dvd_prod_of_subset T M.primeFactors (fun p => p) hT
@@ -804,18 +738,7 @@ private lemma sum_moebius_div_totient {M d : ℕ} (hM : 0 < M) (hd : 0 < d) :
         · exact div_ne_zero (by norm_num) (Nat.cast_ne_zero.mpr hq_prime.ne_zero)
         · have : (2 : ℚ) ≤ (q : ℚ) := by exact_mod_cast hq_prime.two_le
           exact div_ne_zero (by norm_num) (by linarith)
-      · ext p
-        rw [Nat.mem_primeFactors]
-        constructor
-        · rintro ⟨hp, hp_dvd, _⟩
-          obtain ⟨q, hqT, hpq⟩ := (Prime.dvd_finsetProd_iff hp.prime _).mp hp_dvd
-          have hq_prime := (Nat.mem_primeFactors.mp (hT hqT)).1
-          rwa [(Nat.prime_dvd_prime_iff_eq hp hq_prime).mp hpq]
-        · intro hpT
-          have hp_prime := (Nat.mem_primeFactors.mp (hT hpT)).1
-          refine ⟨hp_prime, Finset.dvd_prod_of_mem _ hpT, ?_⟩
-          exact (Finset.prod_ne_zero_iff.mpr fun q hq =>
-            (Nat.mem_primeFactors.mp (hT hq)).1.ne_zero)
+      · exact Nat.primeFactors_prod fun p hp => Nat.prime_of_mem_primeFactors (hT hp)
     · intro m hm
       simp only [Finset.mem_filter] at hm
       have hsq : Squarefree m := by by_contra hc; simp [hc] at hm
@@ -1424,7 +1347,7 @@ private lemma isZGroup_of_cyc_lt_two_pow_succ {G : Type*} [Group G] [Fintype G]
       · intro e₁ he₁ e₂ he₂ h
         have hsq1 := hm_sq.squarefree_of_dvd (Nat.mem_divisors.mp he₁).1
         have hsq2 := hm_sq.squarefree_of_dvd (Nat.mem_divisors.mp he₂).1
-        rw [← prod_primeFactors_of_squarefree hsq1, ← prod_primeFactors_of_squarefree hsq2, h]
+        rw [← Nat.prod_primeFactors_of_squarefree hsq1, ← Nat.prod_primeFactors_of_squarefree hsq2, h]
       · intro T hT
         rw [Finset.mem_powerset] at hT
         refine ⟨∏ q ∈ T, q, Nat.mem_divisors.mpr ⟨?_, hm_ne⟩, ?_⟩
@@ -1446,7 +1369,7 @@ private lemma isZGroup_of_cyc_lt_two_pow_succ {G : Type*} [Group G] [Fintype G]
         have he_dvd := (Nat.mem_divisors.mp he).1
         have hsq_e := hm_sq.squarefree_of_dvd he_dvd
         have he_prod : (e : ℚ) = ∏ q ∈ e.primeFactors, (q : ℚ) := by
-          conv_lhs => rw [← prod_primeFactors_of_squarefree hsq_e]
+          conv_lhs => rw [← Nat.prod_primeFactors_of_squarefree hsq_e]
           rw [Nat.cast_prod]
         have htot_e : (e.totient : ℚ) = ∏ q ∈ e.primeFactors, ((q : ℚ) - 1) := by
           have h1 := totient_squarefree_mul (d := 1) hsq_e

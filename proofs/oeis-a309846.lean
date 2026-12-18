@@ -1,5 +1,6 @@
 import OMAStatements.S_oeis_a309846
 import Mathlib
+open Finset Polynomial
 
 open OMA.S_oeis_a309846
 
@@ -8,29 +9,29 @@ namespace OMA.S_oeis_a309846.Proof
 private noncomputable def polyOfSet (n : ℕ) (S : Finset ℕ) : Polynomial ℤ :=
   Polynomial.X ^ n + ∑ i ∈ S, Polynomial.X ^ i
 
-private lemma polyOfSet_coeff {n : ℕ} {S : Finset ℕ} (_hS : S ⊆ Finset.range n) {j : ℕ}
+private lemma polyOfSet_coeff {n : ℕ} {S : Finset ℕ} (_hS : S ⊆ range n) {j : ℕ}
     (hj : j < n) : (polyOfSet n S).coeff j = if j ∈ S then 1 else 0 := by
   unfold polyOfSet
-  rw [Polynomial.coeff_add, Polynomial.coeff_X_pow, if_neg (by omega), zero_add,
-    Polynomial.finsetSum_coeff]
+  rw [coeff_add, coeff_X_pow, if_neg (by omega), zero_add,
+    finsetSum_coeff]
   have hterm : ∀ i ∈ S, (Polynomial.X ^ i : Polynomial ℤ).coeff j = if j = i then 1 else 0 :=
-    fun i _ => by rw [Polynomial.coeff_X_pow]
-  rw [Finset.sum_congr rfl hterm]
+    fun i _ => by rw [coeff_X_pow]
+  rw [sum_congr rfl hterm]
   by_cases hjS : j ∈ S
-  · rw [if_pos hjS, Finset.sum_eq_single j]
+  · rw [if_pos hjS, sum_eq_single j]
     · simp
     · intro b _ hbj; rw [if_neg hbj.symm]
     · intro hnot; exact absurd hjS hnot
   · rw [if_neg hjS]
-    refine Finset.sum_eq_zero fun b hb => ?_
+    refine sum_eq_zero fun b hb => ?_
     rw [if_neg]
     intro heq
     exact hjS (heq ▸ hb)
 
 private lemma polyOfSet_injOn (n : ℕ) :
-    Set.InjOn (polyOfSet n) ((Finset.range n).powerset : Set (Finset ℕ)) := by
+    Set.InjOn (polyOfSet n) ((range n).powerset : Set (Finset ℕ)) := by
   intro S₁ hS₁ S₂ hS₂ heq
-  rw [Finset.mem_coe, Finset.mem_powerset] at hS₁ hS₂
+  rw [mem_coe, mem_powerset] at hS₁ hS₂
   ext j
   by_cases hj : j < n
   · have h1 := polyOfSet_coeff hS₁ hj
@@ -39,17 +40,17 @@ private lemma polyOfSet_injOn (n : ℕ) :
     rw [h1] at h2
     by_cases hj1 : j ∈ S₁ <;> by_cases hj2 : j ∈ S₂ <;> simp [hj1, hj2] at h2 ⊢
   · constructor
-    · intro h; exact absurd (Finset.mem_range.mp (hS₁ h)) hj
-    · intro h; exact absurd (Finset.mem_range.mp (hS₂ h)) hj
+    · intro h; exact absurd (mem_range.mp (hS₁ h)) hj
+    · intro h; exact absurd (mem_range.mp (hS₂ h)) hj
 
 private lemma polyOfSet_eval (n : ℕ) (S : Finset ℕ) (k : ℤ) :
     (polyOfSet n S).eval k = k ^ n + ∑ i ∈ S, k ^ i := by
   unfold polyOfSet
-  rw [Polynomial.eval_add, Polynomial.eval_pow, Polynomial.eval_X, Polynomial.eval_finsetSum]
+  rw [eval_add, eval_pow, eval_X, eval_finsetSum]
   congr 1
-  exact Finset.sum_congr rfl fun i _ => by rw [Polynomial.eval_pow, Polynomial.eval_X]
+  exact sum_congr rfl fun i _ => by rw [eval_pow, eval_X]
 
-private lemma dvd_four_iff {n : ℕ} (hn : 1 ≤ n) {S : Finset ℕ} (hS : S ⊆ Finset.range n) :
+private lemma dvd_four_iff {n : ℕ} (hn : 1 ≤ n) {S : Finset ℕ} (hS : S ⊆ range n) :
     (∀ k : ℤ, (4 : ℤ) ∣ (polyOfSet n S).eval k) ↔
     0 ∉ S ∧ 1 ∉ S ∧
       (((S.filter (fun i => i % 2 = 0)).card + (if n % 2 = 0 then 1 else 0)) % 4 = 0 ∧
@@ -59,22 +60,22 @@ private lemma dvd_four_iff {n : ℕ} (hn : 1 ≤ n) {S : Finset ℕ} (hS : S ⊆
   set E := (S.filter (fun i => i % 2 = 0)).card + (if n % 2 = 0 then 1 else 0)
   set O := (S.filter (fun i => i % 2 = 1)).card + (if n % 2 = 1 then 1 else 0)
   have hS_split : S = S.filter (fun i => i % 2 = 0) ∪ S.filter (fun i => i % 2 = 1) := by
-    ext i; simp only [Finset.mem_union, Finset.mem_filter]
+    ext i; simp only [mem_union, mem_filter]
     have : i % 2 = 0 ∨ i % 2 = 1 := by omega
     tauto
   have hS_disj : Disjoint (S.filter (fun i => i % 2 = 0)) (S.filter (fun i => i % 2 = 1)) := by
-    rw [Finset.disjoint_left]
+    rw [disjoint_left]
     intro i h0 h1
-    have := (Finset.mem_filter.mp h0).2
-    have := (Finset.mem_filter.mp h1).2
+    have := (mem_filter.mp h0).2
+    have := (mem_filter.mp h1).2
     omega
   have heval1 : (polyOfSet n S).eval 1 = (E : ℤ) + (O : ℤ) := by
     rw [polyOfSet_eval]
-    simp only [one_pow, Finset.sum_const, nsmul_eq_mul, mul_one]
+    simp only [one_pow, sum_const, nsmul_eq_mul, mul_one]
     have hcard : S.card = (S.filter (fun i => i % 2 = 0)).card +
         (S.filter (fun i => i % 2 = 1)).card := by
       conv_lhs => rw [hS_split]
-      exact Finset.card_union_of_disjoint hS_disj
+      exact card_union_of_disjoint hS_disj
     have hn_par : (1 : ℕ) = (if n % 2 = 0 then 1 else 0) + (if n % 2 = 1 then 1 else 0) := by
       split_ifs <;> omega
     have : 1 + S.card = E + O := by omega
@@ -84,21 +85,21 @@ private lemma dvd_four_iff {n : ℕ} (hn : 1 ≤ n) {S : Finset ℕ} (hS : S ⊆
     have hsum : (∑ i ∈ S, (-1 : ℤ) ^ i) =
         ((S.filter (fun i => i % 2 = 0)).card : ℤ) - ((S.filter (fun i => i % 2 = 1)).card : ℤ) := by
       conv_lhs => rw [hS_split]
-      rw [Finset.sum_union hS_disj]
+      rw [sum_union hS_disj]
       have h0 : ∑ i ∈ S.filter (fun i => i % 2 = 0), (-1 : ℤ) ^ i =
           ((S.filter (fun i => i % 2 = 0)).card : ℤ) := by
         have ht : ∀ i ∈ S.filter (fun i => i % 2 = 0), (-1 : ℤ) ^ i = 1 := by
           intro i hi
-          have hev : Even i := Nat.even_iff.mpr (Finset.mem_filter.mp hi).2
+          have hev : Even i := Nat.even_iff.mpr (mem_filter.mp hi).2
           exact hev.neg_one_pow
-        rw [Finset.sum_congr rfl ht, Finset.sum_const, nsmul_eq_mul, mul_one]
+        rw [sum_congr rfl ht, sum_const, nsmul_eq_mul, mul_one]
       have h1 : ∑ i ∈ S.filter (fun i => i % 2 = 1), (-1 : ℤ) ^ i =
           -((S.filter (fun i => i % 2 = 1)).card : ℤ) := by
         have ht : ∀ i ∈ S.filter (fun i => i % 2 = 1), (-1 : ℤ) ^ i = -1 := by
           intro i hi
-          have hodd : Odd i := Nat.odd_iff.mpr (Finset.mem_filter.mp hi).2
+          have hodd : Odd i := Nat.odd_iff.mpr (mem_filter.mp hi).2
           exact hodd.neg_one_pow
-        rw [Finset.sum_congr rfl ht, Finset.sum_const, nsmul_eq_mul]
+        rw [sum_congr rfl ht, sum_const, nsmul_eq_mul]
         ring
       rw [h0, h1]; ring
     rw [hsum]
@@ -119,7 +120,7 @@ private lemma dvd_four_iff {n : ℕ} (hn : 1 ≤ n) {S : Finset ℕ} (hS : S ⊆
         cases i with
         | zero => simp
         | succ m => simp
-      rw [Finset.sum_congr rfl ht, Finset.sum_ite_eq']
+      rw [sum_congr rfl ht, sum_ite_eq']
     rw [hsum0] at h0_dvd
     have h0not : 0 ∉ S := by
       intro h0
@@ -129,16 +130,16 @@ private lemma dvd_four_iff {n : ℕ} (hn : 1 ≤ n) {S : Finset ℕ} (hS : S ⊆
     rw [polyOfSet_eval] at h2_dvd
     have h1not : 1 ∉ S := by
       intro h1
-      have h1lt : 1 < n := Finset.mem_range.mp (hS h1)
+      have h1lt : 1 < n := mem_range.mp (hS h1)
       have h2n : (4 : ℤ) ∣ (2 : ℤ) ^ n := by
         obtain ⟨r, rfl⟩ : ∃ r, n = r + 2 := ⟨n - 2, by omega⟩
         exact ⟨2 ^ r, by ring⟩
       have h2sum : (∑ i ∈ S, (2 : ℤ) ^ i) = 2 + ∑ i ∈ S.erase 1, (2 : ℤ) ^ i := by
-        rw [← Finset.add_sum_erase S _ h1, pow_one]
+        rw [← add_sum_erase S _ h1, pow_one]
       have h4er : (4 : ℤ) ∣ ∑ i ∈ S.erase 1, (2 : ℤ) ^ i := by
-        refine Finset.dvd_sum fun i hi => ?_
-        have hi1 : i ≠ 1 := (Finset.mem_erase.mp hi).1
-        have hiS : i ∈ S := (Finset.mem_erase.mp hi).2
+        refine dvd_sum fun i hi => ?_
+        have hi1 : i ≠ 1 := (mem_erase.mp hi).1
+        have hiS : i ∈ S := (mem_erase.mp hi).2
         have hi0 : i ≠ 0 := fun h => h0not (h ▸ hiS)
         obtain ⟨r, rfl⟩ : ∃ r, i = r + 2 := ⟨i - 2, by omega⟩
         exact ⟨2 ^ r, by ring⟩
@@ -162,122 +163,97 @@ private lemma dvd_four_iff {n : ℕ} (hn : 1 ≤ n) {S : Finset ℕ} (hS : S ⊆
       have hi1 : i ≠ 1 := fun h => h1not (h ▸ hi)
       omega
     have hk_mod : k % 4 = 0 ∨ k % 4 = 1 ∨ k % 4 = 2 ∨ k % 4 = 3 := by omega
+    have key13 : ∀ x : ℤ, (4 : ℤ) ∣ (polyOfSet n S).eval x → (4 : ℤ) ∣ k - x →
+        (4 : ℤ) ∣ (polyOfSet n S).eval k := by
+      intro x hx hk
+      obtain ⟨u, hu⟩ := hx
+      obtain ⟨v, hv⟩ := hk.trans (sub_dvd_eval_sub k x (polyOfSet n S))
+      exact ⟨u + v, by linarith⟩
+    have key : (2 : ℤ) ∣ k → (4 : ℤ) ∣ (polyOfSet n S).eval k := by
+      intro hk2
+      have h4pow : ∀ j : ℕ, 2 ≤ j → (4 : ℤ) ∣ k ^ j := by
+        intro j hj
+        obtain ⟨r, rfl⟩ : ∃ r, j = r + 2 := ⟨j - 2, by omega⟩
+        obtain ⟨t, rfl⟩ := hk2
+        exact ⟨t ^ 2 * (2 * t) ^ r, by ring⟩
+      rw [polyOfSet_eval]
+      have hn2 : 2 ≤ n := by
+        by_contra hlt
+        have hn1 : n = 1 := by omega
+        subst hn1
+        have hS0 : S = ∅ := by
+          ext i; simp only [notMem_empty, iff_false]
+          intro hi
+          have := mem_range.mp (hS hi)
+          have := hpow_ge2 i hi
+          omega
+        subst hS0
+        simp [E, O] at hEO
+      exact dvd_add (h4pow n hn2) (dvd_sum fun i hi => h4pow i (hpow_ge2 i hi))
     rcases hk_mod with h0 | h1 | h2 | h3
-    · have hk2 : (2 : ℤ) ∣ k := ⟨2 * (k / 4), by omega⟩
-      have h4pow : ∀ j : ℕ, 2 ≤ j → (4 : ℤ) ∣ k ^ j := by
-        intro j hj
-        obtain ⟨r, rfl⟩ : ∃ r, j = r + 2 := ⟨j - 2, by omega⟩
-        obtain ⟨t, rfl⟩ := hk2
-        exact ⟨t ^ 2 * (2 * t) ^ r, by ring⟩
-      rw [polyOfSet_eval]
-      have hn2 : 2 ≤ n := by
-        by_contra hlt
-        have hn1 : n = 1 := by omega
-        subst hn1
-        have hS0 : S = ∅ := by
-          ext i; simp only [Finset.notMem_empty, iff_false]
-          intro hi
-          have := Finset.mem_range.mp (hS hi)
-          have := hpow_ge2 i hi
-          omega
-        subst hS0
-        simp [E, O] at hEO
-      exact dvd_add (h4pow n hn2) (Finset.dvd_sum fun i hi => h4pow i (hpow_ge2 i hi))
-    · have h1_dvd : (4 : ℤ) ∣ (polyOfSet n S).eval 1 := by
-        rw [heval1]
-        rcases hEO with ⟨hE, hO⟩ | ⟨hE, hO⟩ <;> omega
-      have hdiff : (4 : ℤ) ∣ (polyOfSet n S).eval k - (polyOfSet n S).eval 1 := by
-        have hk1 : (4 : ℤ) ∣ k - 1 := ⟨k / 4, by omega⟩
-        exact dvd_trans hk1 (Polynomial.sub_dvd_eval_sub k 1 (polyOfSet n S))
-      obtain ⟨u, hu⟩ := h1_dvd
-      obtain ⟨v, hv⟩ := hdiff
-      exact ⟨u + v, by linarith⟩
-    · have hk2 : (2 : ℤ) ∣ k := ⟨2 * (k / 4) + 1, by omega⟩
-      have h4pow : ∀ j : ℕ, 2 ≤ j → (4 : ℤ) ∣ k ^ j := by
-        intro j hj
-        obtain ⟨r, rfl⟩ : ∃ r, j = r + 2 := ⟨j - 2, by omega⟩
-        obtain ⟨t, rfl⟩ := hk2
-        exact ⟨t ^ 2 * (2 * t) ^ r, by ring⟩
-      rw [polyOfSet_eval]
-      have hn2 : 2 ≤ n := by
-        by_contra hlt
-        have hn1 : n = 1 := by omega
-        subst hn1
-        have hS0 : S = ∅ := by
-          ext i; simp only [Finset.notMem_empty, iff_false]
-          intro hi
-          have := Finset.mem_range.mp (hS hi)
-          have := hpow_ge2 i hi
-          omega
-        subst hS0
-        simp [E, O] at hEO
-      exact dvd_add (h4pow n hn2) (Finset.dvd_sum fun i hi => h4pow i (hpow_ge2 i hi))
-    · have hm1_dvd : (4 : ℤ) ∣ (polyOfSet n S).eval (-1) := by
-        rw [heval_neg1]
-        rcases hEO with ⟨hE, hO⟩ | ⟨hE, hO⟩ <;> omega
-      have hdiff : (4 : ℤ) ∣ (polyOfSet n S).eval k - (polyOfSet n S).eval (-1) := by
-        have hkm1 : (4 : ℤ) ∣ k - (-1) := ⟨k / 4 + 1, by omega⟩
-        exact dvd_trans hkm1 (Polynomial.sub_dvd_eval_sub k (-1) (polyOfSet n S))
-      obtain ⟨u, hu⟩ := hm1_dvd
-      obtain ⟨v, hv⟩ := hdiff
-      exact ⟨u + v, by linarith⟩
+    · exact key ⟨2 * (k / 4), by omega⟩
+    · refine key13 1 ?_ ⟨k / 4, by omega⟩
+      rw [heval1]; rcases hEO with ⟨hE, hO⟩ | ⟨hE, hO⟩ <;> omega
+    · exact key ⟨2 * (k / 4) + 1, by omega⟩
+    · refine key13 (-1) ?_ ⟨k / 4 + 1, by omega⟩
+      rw [heval_neg1]; rcases hEO with ⟨hE, hO⟩ | ⟨hE, hO⟩ <;> omega
 
 /-- Number of subsets of a finset of size `m` whose cardinality is `r (mod 4)`. -/
 private def cntMod4 (m r : ℕ) : ℕ :=
-  ((Finset.range m).powerset.filter (fun S => S.card % 4 = r)).card
+  ((range m).powerset.filter (fun S => S.card % 4 = r)).card
 
 private lemma cntMod4_of_card {s : Finset ℕ} {m : ℕ} (hs : s.card = m) (r : ℕ) :
     (s.powerset.filter (fun T => T.card % 4 = r)).card = cntMod4 m r := by
   unfold cntMod4
-  let e : ↥s ≃ ↥(Finset.range m) :=
-    Finset.equivOfCardEq (show s.card = (Finset.range m).card by rw [hs, Finset.card_range])
+  let e : ↥s ≃ ↥(range m) :=
+    equivOfCardEq (show s.card = (range m).card by rw [hs, card_range])
   let mapSet : Finset ℕ → Finset ℕ := fun T =>
     (s.attach.filter (fun x => x.1 ∈ T)).image (fun x => (e x).1)
   let invSet : Finset ℕ → Finset ℕ := fun U =>
-    ((Finset.range m).attach.filter (fun y => y.1 ∈ U)).image (fun y => (e.symm y).1)
-  refine Finset.card_nbij' mapSet invSet ?_ ?_ ?_ ?_
+    ((range m).attach.filter (fun y => y.1 ∈ U)).image (fun y => (e.symm y).1)
+  refine card_nbij' mapSet invSet ?_ ?_ ?_ ?_
   · intro T hT
-    simp only [Finset.mem_coe, Finset.mem_filter, Finset.mem_powerset] at hT ⊢
+    simp only [mem_coe, mem_filter, mem_powerset] at hT ⊢
     refine ⟨?_, ?_⟩
     · intro y hy
-      rcases Finset.mem_image.mp hy with ⟨x, _, rfl⟩
+      rcases mem_image.mp hy with ⟨x, _, rfl⟩
       exact (e x).2
     · have hcard : (mapSet T).card = T.card := by
         unfold mapSet
-        rw [Finset.card_image_of_injective]
+        rw [card_image_of_injective]
         · have hsub : (s.attach.filter (fun x => x.1 ∈ T)).image Subtype.val = T := by
-            ext z; simp only [Finset.mem_image, Finset.mem_filter, Finset.mem_attach, true_and,
+            ext z; simp only [mem_image, mem_filter, mem_attach, true_and,
               Subtype.exists, exists_and_right, exists_eq_right]
             exact ⟨fun ⟨_, hz⟩ => hz, fun hz => ⟨hT.1 hz, hz⟩⟩
           conv_rhs => rw [← hsub]
-          exact (Finset.card_image_of_injective _ Subtype.val_injective).symm
+          exact (card_image_of_injective _ Subtype.val_injective).symm
         · intro x₁ x₂ heq; exact e.injective (Subtype.ext heq)
       rw [hcard]; exact hT.2
   · intro U hU
-    simp only [Finset.mem_coe, Finset.mem_filter, Finset.mem_powerset] at hU ⊢
+    simp only [mem_coe, mem_filter, mem_powerset] at hU ⊢
     refine ⟨?_, ?_⟩
     · intro x hx
-      rcases Finset.mem_image.mp hx with ⟨y, _, rfl⟩
+      rcases mem_image.mp hx with ⟨y, _, rfl⟩
       exact (e.symm y).2
     · have hcard : (invSet U).card = U.card := by
         unfold invSet
-        rw [Finset.card_image_of_injective]
-        · have hsub : ((Finset.range m).attach.filter (fun y => y.1 ∈ U)).image Subtype.val = U := by
-            ext z; simp only [Finset.mem_image, Finset.mem_filter, Finset.mem_attach, true_and,
+        rw [card_image_of_injective]
+        · have hsub : ((range m).attach.filter (fun y => y.1 ∈ U)).image Subtype.val = U := by
+            ext z; simp only [mem_image, mem_filter, mem_attach, true_and,
               Subtype.exists, exists_and_right, exists_eq_right]
             exact ⟨fun ⟨_, hz⟩ => hz, fun hz => ⟨hU.1 hz, hz⟩⟩
           conv_rhs => rw [← hsub]
-          exact (Finset.card_image_of_injective _ Subtype.val_injective).symm
+          exact (card_image_of_injective _ Subtype.val_injective).symm
         · intro y₁ y₂ heq; exact e.symm.injective (Subtype.ext heq)
       rw [hcard]; exact hU.2
   · intro T hT
-    simp only [Finset.mem_coe, Finset.mem_filter, Finset.mem_powerset] at hT
+    simp only [mem_coe, mem_filter, mem_powerset] at hT
     ext z
-    simp only [invSet, mapSet, Finset.mem_image, Finset.mem_filter, Finset.mem_attach, true_and,
+    simp only [invSet, mapSet, mem_image, mem_filter, mem_attach, true_and,
       Subtype.exists]
     constructor
     · rintro ⟨y, hy, ⟨x, hx, hxT, hxy⟩, rfl⟩
-      have hy_eq : (⟨y, hy⟩ : ↥(Finset.range m)) = e ⟨x, hx⟩ := Subtype.ext hxy.symm
+      have hy_eq : (⟨y, hy⟩ : ↥(range m)) = e ⟨x, hx⟩ := Subtype.ext hxy.symm
       rw [hy_eq, Equiv.symm_apply_apply]
       exact hxT
     · intro hz
@@ -285,9 +261,9 @@ private lemma cntMod4_of_card {s : Finset ℕ} {m : ℕ} (hs : s.card = m) (r : 
       refine ⟨(e ⟨z, hzs⟩).1, (e ⟨z, hzs⟩).2, ⟨z, hzs, hz, rfl⟩, ?_⟩
       simp
   · intro U hU
-    simp only [Finset.mem_coe, Finset.mem_filter, Finset.mem_powerset] at hU
+    simp only [mem_coe, mem_filter, mem_powerset] at hU
     ext z
-    simp only [invSet, mapSet, Finset.mem_image, Finset.mem_filter, Finset.mem_attach, true_and,
+    simp only [invSet, mapSet, mem_image, mem_filter, mem_attach, true_and,
       Subtype.exists]
     constructor
     · rintro ⟨x, hx, ⟨y, hy, hyU, hyx⟩, rfl⟩
@@ -295,59 +271,59 @@ private lemma cntMod4_of_card {s : Finset ℕ} {m : ℕ} (hs : s.card = m) (r : 
       rw [hx_eq, Equiv.apply_symm_apply]
       exact hyU
     · intro hz
-      have hzm : z ∈ Finset.range m := hU.1 hz
+      have hzm : z ∈ range m := hU.1 hz
       refine ⟨(e.symm ⟨z, hzm⟩).1, (e.symm ⟨z, hzm⟩).2, ⟨z, hzm, hz, rfl⟩, ?_⟩
       simp
 
 private lemma cntMod4_succ (m r : ℕ) (hr : r < 4) :
     cntMod4 (m + 1) r = cntMod4 m r + cntMod4 m ((r + 3) % 4) := by
   unfold cntMod4
-  set S := (Finset.range (m + 1)).powerset.filter (fun T => T.card % 4 = r)
+  set S := (range (m + 1)).powerset.filter (fun T => T.card % 4 = r)
   set S0 := S.filter (fun T => m ∉ T)
   set S1 := S.filter (fun T => m ∈ T)
   have hsplit : S.card = S0.card + S1.card := by
-    rw [← Finset.card_union_of_disjoint (Finset.disjoint_filter.mpr fun _ _ h0 h1 => h0 h1)]
-    congr 1; ext T; simp only [Finset.mem_union, Finset.mem_filter]; tauto
+    rw [← card_union_of_disjoint (disjoint_filter.mpr fun _ _ h0 h1 => h0 h1)]
+    congr 1; ext T; simp only [mem_union, mem_filter]; tauto
   rw [hsplit]
-  have hS0 : S0.card = ((Finset.range m).powerset.filter (fun T => T.card % 4 = r)).card := by
+  have hS0 : S0.card = ((range m).powerset.filter (fun T => T.card % 4 = r)).card := by
     congr 1
     ext T
-    simp only [S0, S, Finset.mem_filter, Finset.mem_powerset, Finset.subset_iff, Finset.mem_range]
+    simp only [S0, S, mem_filter, mem_powerset, subset_iff, mem_range]
     constructor
     · rintro ⟨⟨hsub, hcard⟩, hnot⟩
       exact ⟨fun x hx => by have := hsub hx; have hxm : x ≠ m := fun h => hnot (h ▸ hx); omega, hcard⟩
     · rintro ⟨hsub, hcard⟩
       exact ⟨⟨fun x hx => by have := hsub hx; omega, hcard⟩, fun hm => by have := hsub hm; omega⟩
   have hS1 : S1.card =
-      ((Finset.range m).powerset.filter (fun T => T.card % 4 = (r + 3) % 4)).card := by
-    refine Finset.card_nbij' (fun T => T.erase m) (fun U => insert m U) ?_ ?_ ?_ ?_
+      ((range m).powerset.filter (fun T => T.card % 4 = (r + 3) % 4)).card := by
+    refine card_nbij' (fun T => T.erase m) (fun U => insert m U) ?_ ?_ ?_ ?_
     · intro T hT
-      simp only [Finset.mem_coe, S1, S, Finset.mem_filter, Finset.mem_powerset,
-        Finset.subset_iff, Finset.mem_range] at hT ⊢
+      simp only [mem_coe, S1, S, mem_filter, mem_powerset,
+        subset_iff, mem_range] at hT ⊢
       refine ⟨fun x hx => ?_, ?_⟩
-      · have hxm := (Finset.mem_erase.mp hx).1
-        have hxT := (Finset.mem_erase.mp hx).2
+      · have hxm := (mem_erase.mp hx).1
+        have hxT := (mem_erase.mp hx).2
         have := hT.1.1 hxT; omega
-      · have hc := Finset.card_erase_of_mem hT.2
-        have hpos : 1 ≤ T.card := Finset.card_pos.mpr ⟨m, hT.2⟩
+      · have hc := card_erase_of_mem hT.2
+        have hpos : 1 ≤ T.card := card_pos.mpr ⟨m, hT.2⟩
         omega
     · intro U hU
-      simp only [Finset.mem_coe, S1, S, Finset.mem_filter, Finset.mem_powerset,
-        Finset.subset_iff, Finset.mem_range] at hU ⊢
+      simp only [mem_coe, S1, S, mem_filter, mem_powerset,
+        subset_iff, mem_range] at hU ⊢
       have hnot : m ∉ U := fun hm => by have := hU.1 hm; omega
-      refine ⟨⟨fun x hx => ?_, ?_⟩, Finset.mem_insert_self m U⟩
-      · rcases Finset.mem_insert.mp hx with rfl | hxU
+      refine ⟨⟨fun x hx => ?_, ?_⟩, mem_insert_self m U⟩
+      · rcases mem_insert.mp hx with rfl | hxU
         · omega
         · have := hU.1 hxU; omega
-      · rw [Finset.card_insert_of_notMem hnot]; omega
+      · rw [card_insert_of_notMem hnot]; omega
     · intro T hT
-      simp only [Finset.mem_coe, S1, S, Finset.mem_filter] at hT
-      exact Finset.insert_erase hT.2
+      simp only [mem_coe, S1, S, mem_filter] at hT
+      exact insert_erase hT.2
     · intro U hU
-      simp only [Finset.mem_coe, Finset.mem_filter, Finset.mem_powerset,
-        Finset.subset_iff, Finset.mem_range] at hU
+      simp only [mem_coe, mem_filter, mem_powerset,
+        subset_iff, mem_range] at hU
       have hnot : m ∉ U := fun hm => by have := hU.1 hm; omega
-      exact Finset.erase_insert hnot
+      exact erase_insert hnot
   rw [hS0, hS1]
 
 private def Aseq (m : ℕ) : ℤ := (cntMod4 m 0 : ℤ) - (cntMod4 m 2 : ℤ)
@@ -412,13 +388,7 @@ private lemma AB_base :
     Aseq 2 = 0 ∧ Bseq 2 = 2 ∧
     Aseq 3 = -2 ∧ Bseq 3 = 2 ∧
     Aseq 4 = -4 ∧ Bseq 4 = 0 := by
-  have hz := cntMod4_zero_vals
-  have h0 : Aseq 0 = 1 ∧ Bseq 0 = 0 := by unfold Aseq Bseq; omega
-  have h1 : Aseq 1 = Aseq 0 - Bseq 0 ∧ Bseq 1 = Aseq 0 + Bseq 0 := AB_succ 0
-  have h2 : Aseq 2 = Aseq 1 - Bseq 1 ∧ Bseq 2 = Aseq 1 + Bseq 1 := AB_succ 1
-  have h3 : Aseq 3 = Aseq 2 - Bseq 2 ∧ Bseq 3 = Aseq 2 + Bseq 2 := AB_succ 2
-  have h4 : Aseq 4 = Aseq 3 - Bseq 3 ∧ Bseq 4 = Aseq 3 + Bseq 3 := AB_succ 3
-  omega
+  decide
 
 private lemma a_eq_card_subsets (n : ℕ) (hn : 2 ≤ n) :
     a n =
@@ -430,69 +400,51 @@ private lemma a_eq_card_subsets (n : ℕ) (hn : 2 ≤ n) :
         cntMod4 (n / 2) 2 * cntMod4 (n / 2 - 1) 1 := by
   classical
   unfold a zeroOnePolys
-  set valid := (Finset.range n).powerset.filter (fun S => ∀ k : ℤ, (4 : ℤ) ∣ (polyOfSet n S).eval k)
+  set valid := (range n).powerset.filter (fun S => ∀ k : ℤ, (4 : ℤ) ∣ (polyOfSet n S).eval k)
   have hcard_poly :
-      (((Finset.range n).powerset.image (polyOfSet n)).filter
+      (((range n).powerset.image (polyOfSet n)).filter
         (fun f => ∀ k : ℤ, (4 : ℤ) ∣ f.eval k)).card = valid.card := by
-    rw [Finset.filter_image]
-    exact Finset.card_image_of_injOn ((polyOfSet_injOn n).mono (Finset.filter_subset _ _))
+    rw [filter_image]
+    exact card_image_of_injOn ((polyOfSet_injOn n).mono (filter_subset _ _))
   have ha_eq :
-      ((Finset.image (fun S => Polynomial.X ^ n + ∑ i ∈ S, Polynomial.X ^ i)
-        (Finset.range n).powerset).filter (fun f => ∀ k : ℤ, (4 : ℤ) ∣ f.eval k)).card =
+      ((image (fun S => Polynomial.X ^ n + ∑ i ∈ S, Polynomial.X ^ i)
+        (range n).powerset).filter (fun f => ∀ k : ℤ, (4 : ℤ) ∣ f.eval k)).card =
       valid.card := hcard_poly
   trans valid.card
   · convert ha_eq
   set Eset := (Finset.Ico 2 n).filter (fun i => i % 2 = 0)
   set Oset := (Finset.Ico 2 n).filter (fun i => i % 2 = 1)
+  have hcnt : ∀ r : ℕ, r < 2 → ∀ m : ℕ, 2 ≤ m →
+      ((Finset.Ico 2 m).filter (fun i => i % 2 = r)).card = (m + 1 - r) / 2 - 1 := by
+    intro r hr m hm
+    induction m with
+    | zero => omega
+    | succ k ih =>
+      by_cases hk1 : k = 1
+      · subst hk1; interval_cases r <;> decide
+      · have hkge : 2 ≤ k := by omega
+        have hsplit : Finset.Ico 2 (k + 1) = insert k (Finset.Ico 2 k) := by
+          ext x; simp only [mem_Ico, mem_insert]; omega
+        have hnot : k ∉ Finset.Ico 2 k := by simp
+        rw [hsplit, filter_insert]
+        by_cases hkr : k % 2 = r
+        · rw [if_pos hkr, card_insert_of_notMem (fun hk => hnot (mem_filter.mp hk).1), ih hkge]
+          interval_cases r <;> omega
+        · rw [if_neg hkr, ih hkge]
+          interval_cases r <;> omega
   have hEcard : Eset.card = if n % 2 = 0 then n / 2 - 1 else n / 2 := by
-    have hgen : ∀ m : ℕ, 2 ≤ m →
-        ((Finset.Ico 2 m).filter (fun i => i % 2 = 0)).card =
-        if m % 2 = 0 then m / 2 - 1 else m / 2 := by
-      intro m hm
-      induction m with
-      | zero => omega
-      | succ k ih =>
-        by_cases hk2 : k = 1
-        · subst hk2; decide
-        · have hkge : 2 ≤ k := by omega
-          have hsplit : Finset.Ico 2 (k + 1) = insert k (Finset.Ico 2 k) := by
-            ext x; simp only [Finset.mem_Ico, Finset.mem_insert]; omega
-          have hnot : k ∉ Finset.Ico 2 k := by simp
-          rw [hsplit, Finset.filter_insert]
-          by_cases h1 : k % 2 = 0
-          · rw [if_pos h1,
-              Finset.card_insert_of_notMem (fun hm => hnot (Finset.mem_filter.mp hm).1), ih hkge]
-            split_ifs <;> omega
-          · rw [if_neg h1, ih hkge]
-            split_ifs <;> omega
-    exact hgen n hn
+    rw [hcnt 0 (by decide) n hn]; split_ifs <;> omega
   have hOcard : Oset.card = n / 2 - 1 := by
-    have hgen : ∀ m : ℕ, 2 ≤ m →
-        ((Finset.Ico 2 m).filter (fun i => i % 2 = 1)).card = m / 2 - 1 := by
-      intro m hm
-      induction m with
-      | zero => omega
-      | succ k ih =>
-        by_cases hk2 : k = 1
-        · subst hk2; decide
-        · have hkge : 2 ≤ k := by omega
-          have hsplit : Finset.Ico 2 (k + 1) = insert k (Finset.Ico 2 k) := by
-            ext x; simp only [Finset.mem_Ico, Finset.mem_insert]; omega
-          have hnot : k ∉ Finset.Ico 2 k := by simp
-          rw [hsplit, Finset.filter_insert]
-          split_ifs with h1
-          · rw [Finset.card_insert_of_notMem (fun hm => hnot (Finset.mem_filter.mp hm).1), ih hkge]
-            omega
-          · rw [ih hkge]; omega
-    exact hgen n hn
+    rw [hcnt 1 (by decide) n hn]; omega
+
   have hdisjEO : Disjoint Eset Oset := by
-    rw [Finset.disjoint_left]
+    rw [disjoint_left]
     intro x hxE hxO
-    have := (Finset.mem_filter.mp hxE).2
-    have := (Finset.mem_filter.mp hxO).2
+    have := (mem_filter.mp hxE).2
+    have := (mem_filter.mp hxO).2
     omega
   have hunionEO : Eset ∪ Oset = Finset.Ico 2 n := by
-    ext x; simp only [Eset, Oset, Finset.mem_union, Finset.mem_filter]
+    ext x; simp only [Eset, Oset, mem_union, mem_filter]
     have : x % 2 = 0 ∨ x % 2 = 1 := by omega
     tauto
   set rE1 := if n % 2 = 0 then 3 else 0
@@ -504,99 +456,99 @@ private lemma a_eq_card_subsets (n : ℕ) (hn : 2 ≤ n) :
   set P2 := (Eset.powerset.filter (fun A => A.card % 4 = rE2)) ×ˢ
       (Oset.powerset.filter (fun B => B.card % 4 = rO2))
   have hdisjP : Disjoint P1 P2 := by
-    rw [Finset.disjoint_left]
+    rw [disjoint_left]
     rintro ⟨A, B⟩ h1 h2
-    simp only [P1, P2, Finset.mem_product, Finset.mem_filter] at h1 h2
+    simp only [P1, P2, mem_product, mem_filter] at h1 h2
     dsimp only [rE1, rE2] at h1 h2
     split_ifs at h1 h2 <;> omega
   have hbij : valid.card = (P1 ∪ P2).card := by
-    refine Finset.card_nbij'
+    refine card_nbij'
       (fun S => (S.filter (fun i => i % 2 = 0), S.filter (fun i => i % 2 = 1)))
       (fun p => p.1 ∪ p.2) ?_ ?_ ?_ ?_
     · intro S hS
-      simp only [Finset.mem_coe, valid, Finset.mem_filter, Finset.mem_powerset] at hS
+      simp only [mem_coe, valid, mem_filter, mem_powerset] at hS
       have hcond := (dvd_four_iff (by omega) hS.1).mp hS.2
       have hsubIco : S ⊆ Finset.Ico 2 n := by
         intro i hi
-        have hlt := Finset.mem_range.mp (hS.1 hi)
+        have hlt := mem_range.mp (hS.1 hi)
         have h0 : i ≠ 0 := fun h => hcond.1 (h ▸ hi)
         have h1 : i ≠ 1 := fun h => hcond.2.1 (h ▸ hi)
-        exact Finset.mem_Ico.mpr ⟨by omega, hlt⟩
+        exact mem_Ico.mpr ⟨by omega, hlt⟩
       have hsubE : S.filter (fun i => i % 2 = 0) ⊆ Eset :=
-        Finset.filter_subset_filter _ hsubIco
+        filter_subset_filter _ hsubIco
       have hsubO : S.filter (fun i => i % 2 = 1) ⊆ Oset :=
-        Finset.filter_subset_filter _ hsubIco
-      simp only [Finset.mem_coe, Finset.mem_union, P1, P2, Finset.mem_product, Finset.mem_filter,
-        Finset.mem_powerset]
+        filter_subset_filter _ hsubIco
+      simp only [mem_coe, mem_union, P1, P2, mem_product, mem_filter,
+        mem_powerset]
       rcases hcond.2.2 with ⟨hE, hO⟩ | ⟨hE, hO⟩
       · left
         refine ⟨⟨hsubE, ?_⟩, ⟨hsubO, ?_⟩⟩ <;> (dsimp only [rE1, rO1]; split_ifs at hE hO ⊢ <;> omega)
       · right
         refine ⟨⟨hsubE, ?_⟩, ⟨hsubO, ?_⟩⟩ <;> (dsimp only [rE2, rO2]; split_ifs at hE hO ⊢ <;> omega)
     · rintro ⟨A, B⟩ hp
-      simp only [Finset.mem_coe, Finset.mem_union, P1, P2, Finset.mem_product, Finset.mem_filter,
-        Finset.mem_powerset] at hp
+      simp only [mem_coe, mem_union, P1, P2, mem_product, mem_filter,
+        mem_powerset] at hp
       have hAE : A ⊆ Eset := by rcases hp with ⟨⟨h, _⟩, _⟩ | ⟨⟨h, _⟩, _⟩ <;> exact h
       have hBO : B ⊆ Oset := by rcases hp with ⟨_, ⟨h, _⟩⟩ | ⟨_, ⟨h, _⟩⟩ <;> exact h
-      have hsub : A ∪ B ⊆ Finset.range n := by
+      have hsub : A ∪ B ⊆ range n := by
         intro i hi
-        rcases Finset.mem_union.mp hi with hiA | hiB
-        · exact Finset.mem_range.mpr (Finset.mem_Ico.mp (Finset.mem_filter.mp (hAE hiA)).1).2
-        · exact Finset.mem_range.mpr (Finset.mem_Ico.mp (Finset.mem_filter.mp (hBO hiB)).1).2
+        rcases mem_union.mp hi with hiA | hiB
+        · exact mem_range.mpr (mem_Ico.mp (mem_filter.mp (hAE hiA)).1).2
+        · exact mem_range.mpr (mem_Ico.mp (mem_filter.mp (hBO hiB)).1).2
       have h0not : 0 ∉ A ∪ B := by
         intro h0
-        rcases Finset.mem_union.mp h0 with h0A | h0B
-        · have := (Finset.mem_Ico.mp (Finset.mem_filter.mp (hAE h0A)).1).1; omega
-        · have := (Finset.mem_Ico.mp (Finset.mem_filter.mp (hBO h0B)).1).1; omega
+        rcases mem_union.mp h0 with h0A | h0B
+        · have := (mem_Ico.mp (mem_filter.mp (hAE h0A)).1).1; omega
+        · have := (mem_Ico.mp (mem_filter.mp (hBO h0B)).1).1; omega
       have h1not : 1 ∉ A ∪ B := by
         intro h1
-        rcases Finset.mem_union.mp h1 with h1A | h1B
-        · have := (Finset.mem_Ico.mp (Finset.mem_filter.mp (hAE h1A)).1).1; omega
-        · have := (Finset.mem_Ico.mp (Finset.mem_filter.mp (hBO h1B)).1).1; omega
+        rcases mem_union.mp h1 with h1A | h1B
+        · have := (mem_Ico.mp (mem_filter.mp (hAE h1A)).1).1; omega
+        · have := (mem_Ico.mp (mem_filter.mp (hBO h1B)).1).1; omega
       have hfiltE : (A ∪ B).filter (fun i => i % 2 = 0) = A := by
-        ext i; simp only [Finset.mem_filter, Finset.mem_union]
+        ext i; simp only [mem_filter, mem_union]
         constructor
         · rintro ⟨hiA | hiB, hmod⟩
           · exact hiA
-          · have := (Finset.mem_filter.mp (hBO hiB)).2; omega
-        · intro hiA; exact ⟨Or.inl hiA, (Finset.mem_filter.mp (hAE hiA)).2⟩
+          · have := (mem_filter.mp (hBO hiB)).2; omega
+        · intro hiA; exact ⟨Or.inl hiA, (mem_filter.mp (hAE hiA)).2⟩
       have hfiltO : (A ∪ B).filter (fun i => i % 2 = 1) = B := by
-        ext i; simp only [Finset.mem_filter, Finset.mem_union]
+        ext i; simp only [mem_filter, mem_union]
         constructor
         · rintro ⟨hiA | hiB, hmod⟩
-          · have := (Finset.mem_filter.mp (hAE hiA)).2; omega
+          · have := (mem_filter.mp (hAE hiA)).2; omega
           · exact hiB
-        · intro hiB; exact ⟨Or.inr hiB, (Finset.mem_filter.mp (hBO hiB)).2⟩
-      simp only [Finset.mem_coe, valid, Finset.mem_filter, Finset.mem_powerset]
+        · intro hiB; exact ⟨Or.inr hiB, (mem_filter.mp (hBO hiB)).2⟩
+      simp only [mem_coe, valid, mem_filter, mem_powerset]
       refine ⟨hsub, (dvd_four_iff (by omega) hsub).mpr ⟨h0not, h1not, ?_⟩⟩
       rw [hfiltE, hfiltO]
       rcases hp with ⟨⟨_, hA⟩, ⟨_, hB⟩⟩ | ⟨⟨_, hA⟩, ⟨_, hB⟩⟩
       · left; dsimp only [rE1, rO1] at hA hB; split_ifs at hA hB ⊢ <;> omega
       · right; dsimp only [rE2, rO2] at hA hB; split_ifs at hA hB ⊢ <;> omega
     · intro S _
-      ext i; simp only [Finset.mem_union, Finset.mem_filter]
+      ext i; simp only [mem_union, mem_filter]
       have : i % 2 = 0 ∨ i % 2 = 1 := by omega
       tauto
     · rintro ⟨A, B⟩ hp
-      simp only [Finset.mem_coe, Finset.mem_union, P1, P2, Finset.mem_product, Finset.mem_filter,
-        Finset.mem_powerset] at hp
+      simp only [mem_coe, mem_union, P1, P2, mem_product, mem_filter,
+        mem_powerset] at hp
       have hAE : A ⊆ Eset := by rcases hp with ⟨⟨h, _⟩, _⟩ | ⟨⟨h, _⟩, _⟩ <;> exact h
       have hBO : B ⊆ Oset := by rcases hp with ⟨_, ⟨h, _⟩⟩ | ⟨_, ⟨h, _⟩⟩ <;> exact h
       apply Prod.ext
-      · ext i; simp only [Finset.mem_filter, Finset.mem_union]
+      · ext i; simp only [mem_filter, mem_union]
         constructor
         · rintro ⟨hiA | hiB, hmod⟩
           · exact hiA
-          · have := (Finset.mem_filter.mp (hBO hiB)).2; omega
-        · intro hiA; exact ⟨Or.inl hiA, (Finset.mem_filter.mp (hAE hiA)).2⟩
-      · ext i; simp only [Finset.mem_filter, Finset.mem_union]
+          · have := (mem_filter.mp (hBO hiB)).2; omega
+        · intro hiA; exact ⟨Or.inl hiA, (mem_filter.mp (hAE hiA)).2⟩
+      · ext i; simp only [mem_filter, mem_union]
         constructor
         · rintro ⟨hiA | hiB, hmod⟩
-          · have := (Finset.mem_filter.mp (hAE hiA)).2; omega
+          · have := (mem_filter.mp (hAE hiA)).2; omega
           · exact hiB
-        · intro hiB; exact ⟨Or.inr hiB, (Finset.mem_filter.mp (hBO hiB)).2⟩
-  rw [hbij, Finset.card_union_of_disjoint hdisjP]
-  simp only [P1, P2, Finset.card_product]
+        · intro hiB; exact ⟨Or.inr hiB, (mem_filter.mp (hBO hiB)).2⟩
+  rw [hbij, card_union_of_disjoint hdisjP]
+  simp only [P1, P2, card_product]
   rw [cntMod4_of_card hEcard, cntMod4_of_card hEcard, cntMod4_of_card hOcard, cntMod4_of_card hOcard]
   dsimp only [rE1, rO1, rE2, rO2]
   split_ifs <;> rfl
@@ -606,25 +558,25 @@ private lemma a_small : a 1 = 0 ∧ a 2 = 0 ∧ a 3 = 0 ∧ a 4 = 0 := by
     classical
     unfold a zeroOnePolys
     have hfilt :
-        ((Finset.range 1).powerset.image (fun S => Polynomial.X ^ 1 + ∑ i ∈ S, Polynomial.X ^ i)).filter
+        ((range 1).powerset.image (fun S => Polynomial.X ^ 1 + ∑ i ∈ S, Polynomial.X ^ i)).filter
           (fun f => ∀ k : ℤ, (4 : ℤ) ∣ f.eval k) = ∅ := by
       ext f
-      simp only [Finset.mem_filter, Finset.mem_image, Finset.mem_powerset, Finset.notMem_empty,
+      simp only [mem_filter, mem_image, mem_powerset, notMem_empty,
         iff_false, not_and]
       rintro ⟨S, hS, rfl⟩ hall
       have hcond := (dvd_four_iff le_rfl hS).mp hall
       have hS0 : S = ∅ := by
-        ext i; simp only [Finset.notMem_empty, iff_false]
+        ext i; simp only [notMem_empty, iff_false]
         intro hi
-        have hlt := Finset.mem_range.mp (hS hi)
+        have hlt := mem_range.mp (hS hi)
         have : i = 0 := by omega
         exact hcond.1 (this ▸ hi)
       subst hS0
       simp at hcond
     have hcard :
-        ((Finset.range 1).powerset.image (fun S => Polynomial.X ^ 1 + ∑ i ∈ S, Polynomial.X ^ i) |>.filter
+        ((range 1).powerset.image (fun S => Polynomial.X ^ 1 + ∑ i ∈ S, Polynomial.X ^ i) |>.filter
           (fun f => ∀ k : ℤ, (4 : ℤ) ∣ f.eval k)).card = 0 := by
-      rw [hfilt, Finset.card_empty]
+      rw [hfilt, card_empty]
     convert hcard
   have ha2 : a 2 = 0 := by
     rw [a_eq_card_subsets 2 (by omega)]; decide
@@ -691,6 +643,12 @@ private lemma main_ge5 (n : ℕ) (hn : 5 ≤ n) :
   have h16 : ∀ j : ℕ, ((-4 : ℤ) ^ j) * ((-4 : ℤ) ^ j) = (2 : ℤ) ^ (4 * j) := by
     intro j
     rw [← mul_pow, show (-4 : ℤ) * (-4 : ℤ) = 2 ^ 4 by norm_num, ← pow_mul]
+  have hp2 : ((-4 : ℤ) ^ q * -2) * ((-4 : ℤ) ^ q * 2) = -(2 * (2 : ℤ) ^ (4 * q + 1)) := by
+    have hm : ((-4 : ℤ) ^ q * -2) * ((-4 : ℤ) ^ q * 2) =
+        -4 * (((-4 : ℤ) ^ q) * ((-4 : ℤ) ^ q)) := by ring
+    rw [hm, h16 q]
+    have : (2 : ℤ) ^ (4 * q + 1) = 2 * (2 : ℤ) ^ (4 * q) := by rw [pow_succ]; ring
+    linarith
   interval_cases r
   · -- n = 8*q + 2, q >= 1
     have hq1 : 1 ≤ q := by omega
@@ -776,12 +734,6 @@ private lemma main_ge5 (n : ℕ) (hn : 5 ≤ n) :
       have hp1 : (2 : ℤ) ^ (2 * (4 * q + 3) - 3) =
           2 * ((2 : ℤ) ^ (4 * q + 1) * (2 : ℤ) ^ (n - (4 * q + 1) - 5)) := by
         rw [← pow_add, ← pow_succ']; congr 1; omega
-      have hp2 : ((-4 : ℤ) ^ q * -2) * ((-4 : ℤ) ^ q * 2) = -(2 * (2 : ℤ) ^ (4 * q + 1)) := by
-        have hm : ((-4 : ℤ) ^ q * -2) * ((-4 : ℤ) ^ q * 2) =
-            -4 * (((-4 : ℤ) ^ q) * ((-4 : ℤ) ^ q)) := by ring
-        rw [hm, h16 q]
-        have : (2 : ℤ) ^ (4 * q + 1) = 2 * (2 : ℤ) ^ (4 * q) := by rw [pow_succ]; ring
-        linarith
       linarith
     exact_mod_cast hZ
   · -- n = 8*q + 8 -> k = 4*q + 1, plus
@@ -796,12 +748,6 @@ private lemma main_ge5 (n : ℕ) (hn : 5 ≤ n) :
       have hp1 : (2 : ℤ) ^ (n - 4) =
           2 * ((2 : ℤ) ^ (4 * q + 1) * (2 : ℤ) ^ (n - (4 * q + 1) - 5)) := by
         rw [← pow_add, ← pow_succ']; congr 1; omega
-      have hp2 : ((-4 : ℤ) ^ q * -2) * ((-4 : ℤ) ^ q * 2) = -(2 * (2 : ℤ) ^ (4 * q + 1)) := by
-        have hm : ((-4 : ℤ) ^ q * -2) * ((-4 : ℤ) ^ q * 2) =
-            -4 * (((-4 : ℤ) ^ q) * ((-4 : ℤ) ^ q)) := by ring
-        rw [hm, h16 q]
-        have : (2 : ℤ) ^ (4 * q + 1) = 2 * (2 : ℤ) ^ (4 * q) := by rw [pow_succ]; ring
-        linarith
       linarith
     exact_mod_cast hZ
   · -- n = 8*q + 9 -> k = 4*q + 2, plus

@@ -15,7 +15,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a263687.main := by
     | succ n ih =>
       intro N
       rw [poch, prod_range_succ, ← poch]
-      simp only [Zsqrtd.re_mul, Zsqrtd.im_mul, Zsqrtd.re_add, Zsqrtd.im_add, Zsqrtd.re_sqrtd, Zsqrtd.im_sqrtd, Zsqrtd.re_natCast, Zsqrtd.im_natCast]
+      simp
       refine ⟨fun h => ?_, fun h => ?_⟩
       · obtain ⟨M, rfl⟩ : ∃ M, N = M + 1 := ⟨N - 1, by omega⟩
         rw [(ih (M + 1)).1 (by omega), (ih M).2 (by omega)]
