@@ -3,7 +3,7 @@ import base64
 from concurrent.futures import CancelledError, ProcessPoolExecutor, ThreadPoolExecutor, TimeoutError as FutureTimeout
 from concurrent.futures.process import BrokenProcessPool
 from contextlib import contextmanager, nullcontext
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime, timezone
 import fcntl
 from functools import lru_cache
@@ -666,41 +666,202 @@ def fetch_inputs(repo, tip_refs, refs, wide=False, missed=None):
 
 
 FETCH_CHUNK = 16          # Refs per fetch for the sole publisher (checkout_inputs chunk=): a slow fetch costs its own.
-FETCH_CHUNK_TIMEOUTS = 2  # Chunks timing out in a row: the pass's other refs are not tried (their rows wait).
-# A sole publisher row whose head or checked base was not fetched because GitHub was slow or refused (a timeout, a 429)
-# is not returned to review (a whole new review and offer, and more GitHub reads): it stays undecided, keeps its place
-# on its path (scan_candidates), and is left out of selection for FETCH_DEFER_SECONDS so the next passes try the others.
-# A row still not fetched FETCH_DEFER_LIMIT seconds after its first such miss goes back to review, as before.
+FETCH_CHUNK_TIMEOUTS = 2  # Transient chunk failures (timeouts, HTTP 429, 5xx) in a pass: the pass's other refs wait.
+FETCH_TURN_CALLS = 8      # GitHub fetches of candidate refs per turn (OMA_PUBLISHER_FETCH_CALLS; the tips are apart).
+# A sole publisher row whose head or checked base GitHub did not send for a transient reason (a timeout, HTTP 429 or
+# 5xx, or not tried: the turn's budget, the publisher's backoff, a stop on 429) is not returned to review (a whole new
+# review and offer, and more GitHub reads): it stays undecided, keeps its place on its path (scan_candidates), and is
+# left out of selection for at least one gap, longer after each miss (FETCH_DEFER_SECONDS doubling, FETCH_DEFER_MAX).
+# A row still not fetched FETCH_DEFER_LIMIT seconds after its first such miss goes back to review. That deadline is
+# kept across passes, pauses and restarts (FETCH_WAITS) and cleared only by a fetch or a confirmed return.
 FETCH_DEFER_SECONDS = 30
+FETCH_DEFER_MAX = 300
 FETCH_DEFER_LIMIT = 900
+FETCH_BACKOFF_MIN = 30    # After a transient failure no candidate ref is fetched for this long, doubling ...
+FETCH_BACKOFF_MAX = 600   # ... up to this, until a pass fetches without one.
+FETCH_WAITS = 'publisher-fetch-waits.json'
+FETCH_STATUS = re.compile(r'(?:returned error:|HTTP)\s*(429|5[0-9][0-9])\b')
+FETCH_RATE = re.compile(r'too many requests|rate limit', re.IGNORECASE)
+FETCH_GONE = re.compile(r"^fatal: couldn't find remote ref (refs/pull/[1-9][0-9]*/head)$", re.MULTILINE)
+FETCH_REFUSED = re.compile(r'(?:not our ref|unadvertised object) ([0-9a-f]{40})\b')
 
 
-def fetch_in_chunks(repo, tip_refs, refs, size, wide=False):
-    """fetch_inputs over `refs` in chunks of `size` (the publication tips go with the first one, so a pass whose refs
-    fit in one chunk fetches exactly as fetch_inputs does). A chunk that times out is skipped, not raised: its rows stay
-    absent and the caller returns them to review, as after a plain fetch failure. After FETCH_CHUNK_TIMEOUTS timeouts
-    in a row the remaining chunks are skipped too. Still raised: a timeout while shallow.lock remains (the run loop
-    restarts in a fresh checkout), and a timeout of the tips themselves (nothing can be prepared without main).
-    The refs not fetched because of timeouts or of a fetch error other than a vanished ref (fetch_inputs missed=)."""
-    ordered = sorted(refs)
-    parts = [ordered[start:start + size] for start in range(0, len(ordered), size)] or [[]]
-    skipped, timeouts = [], 0
-    for number, part in enumerate(parts):
-        tips = tip_refs if number == 0 else []
-        if timeouts >= FETCH_CHUNK_TIMEOUTS:
-            skipped += part
-            continue
-        try:
-            fetch_inputs(repo, tips, set(part), wide, missed=skipped)
-            timeouts = 0
-        except subprocess.TimeoutExpired:
-            if (repo / '.git/shallow.lock').exists() or not part:
-                raise
+def fetch_calls():
+    """OMA_PUBLISHER_FETCH_CALLS: GitHub fetches of candidate refs per turn (default FETCH_TURN_CALLS)."""
+    return _knob('OMA_PUBLISHER_FETCH_CALLS', FETCH_TURN_CALLS)
+
+
+def _stderr(error):
+    text = getattr(error, 'stderr', None) or ''
+    return text.decode('utf-8', 'replace') if isinstance(text, bytes) else str(text)
+
+
+def fetch_error(error):
+    """'timeout', 'rate' (HTTP 429), 'server' (HTTP 5xx): transient, the rows wait. 'refused': any other error (a
+    vanished pull ref, a sha GitHub does not serve: "not our ref"): the rows go back at once."""
+    if isinstance(error, subprocess.TimeoutExpired):
+        return 'timeout'
+    text = _stderr(error)
+    codes = FETCH_STATUS.findall(text)
+    if '429' in codes or FETCH_RATE.search(text):
+        return 'rate'
+    return 'server' if codes else 'refused'
+
+
+def refused_refs(error, refs):
+    """The refs among `refs` that Git names as gone (a vanished pull ref) or not served (not our ref)."""
+    text = _stderr(error)
+    return (set(FETCH_GONE.findall(text)) | set(FETCH_REFUSED.findall(text))) & set(refs)
+
+
+class FetchBudget:
+    """The sole publisher's GitHub fetches of candidate refs from one turn to the next: at most `calls` fetches, none
+    before `not_before` (the publisher-wide backoff), none after a stop (HTTP 429), and one per ref: a ref tried already
+    in the window is not fetched again before the next turn (a checked base shared by many rows is fetched once)."""
+
+    def __init__(self, calls=None, not_before=0.0):
+        self.calls = fetch_calls() if calls is None else calls
+        self.not_before = not_before
+        self.used = 0
+        self.stopped = None
+        self.tried = set()
+
+    def open(self):
+        return self.stopped is None and self.used < self.calls and time.time() >= self.not_before
+
+    def spend(self, refs):
+        self.used += 1
+        self.tried.update(refs)
+
+    def stop(self, reason):
+        self.stopped = self.stopped or reason
+
+
+@dataclass
+class FetchOutcome:
+    gone: set = field(default_factory=set)       # Refused for good (vanished pull ref, not our ref, other errors).
+    waiting: set = field(default_factory=set)    # Not fetched for now (transient failure, or not tried): rows wait.
+    attempted: set = field(default_factory=set)  # The waiting refs a failed fetch did send (a row's miss count).
+    failures: list = field(default_factory=list)  # 'timeout' / 'rate' / 'server', one per failed fetch.
+    sent: int = 0                                # Fetches sent (tips aside).
+
+    def merge(self, other):
+        self.gone |= other.gone
+        self.waiting |= other.waiting - other.gone
+        self.attempted |= other.attempted
+        self.failures += other.failures
+        self.sent += other.sent
+
+
+def _fetch_refs_sized(repo, requested, wide):
+    if wide:
+        fetch_refs(repo, requested, timeout=scaled(35, len(requested)))
+    else:
+        fetch_refs(repo, requested)
+
+
+def fetch_chunk(repo, tips, part, wide, budget, outcome):
+    """One chunk of candidate refs (and the tips, with the first). None when done (each ref fetched or recorded gone in
+    outcome.gone, which no later failure of the chunk overrides), or (kind, refs left) after a transient failure.
+    A refused ref that Git names is recorded gone and the rest sent again (twice at most; then they wait for the next
+    pass). An error that names none is not transient: the tips go alone, then at most 4 refs alone (within the budget):
+    a refused single is gone, a transient one ends the chunk; the refs not tried wait."""
+    pending = list(part)
+    for _ in range(3):
+        requested = list(tips) + pending
+        if not pending:
             if tips:
-                fetch_refs(repo, tips)   # main's objects alone; a timeout here ends the pass, as before.
-            timeouts += 1
-            skipped += part
-    return list(dict.fromkeys(skipped))
+                fetch_refs(repo, tips)
+            return None
+        budget.spend(pending)
+        outcome.sent += 1
+        try:
+            _fetch_refs_sized(repo, requested, wide)
+            return None
+        except subprocess.TimeoutExpired:
+            if (repo / '.git/shallow.lock').exists():
+                raise
+            return 'timeout', pending
+        except subprocess.CalledProcessError as error:
+            if (repo / '.git/shallow.lock').exists():
+                raise
+            kind = fetch_error(error)
+            if kind != 'refused':
+                return kind, pending
+            named = refused_refs(error, pending)
+            if not named:
+                break
+            outcome.gone |= named
+            pending = [ref for ref in pending if ref not in named]
+    else:
+        outcome.waiting.update(pending)   # Named refusals kept coming: the rest are sent again by a later pass.
+        if tips:
+            fetch_refs(repo, tips)
+        return None
+    if tips:
+        fetch_refs(repo, tips)
+    if len(pending) == 1:
+        outcome.gone.update(pending)
+        return None
+    for number, ref in enumerate(pending):
+        if number >= 4 or not budget.open():
+            outcome.waiting.update(pending[number:])
+            return None
+        budget.spend([ref])
+        outcome.sent += 1
+        try:
+            fetch_refs(repo, [ref])
+        except subprocess.TimeoutExpired:
+            if (repo / '.git/shallow.lock').exists():
+                raise
+            outcome.waiting.update(pending[number + 1:])
+            return 'timeout', [ref]
+        except subprocess.CalledProcessError as error:
+            if (repo / '.git/shallow.lock').exists():
+                raise
+            kind = fetch_error(error)
+            if kind != 'refused':
+                outcome.waiting.update(pending[number + 1:])
+                return kind, [ref]
+            outcome.gone.add(ref)
+    return None
+
+
+def fetch_in_chunks(repo, tip_refs, refs, size, wide=False, budget=None, order=None):
+    """The sole publisher's fetch of `refs` in chunks of `size` (the publication tips go with the first one, so a pass
+    whose refs fit in one chunk fetches as fetch_inputs does), sorted by `order` (the caller's miss counts: refs that
+    missed before go last). Returns a FetchOutcome. A transient failure (a timeout, HTTP 429, 5xx) skips the single-ref
+    fallback; after FETCH_CHUNK_TIMEOUTS of them in the pass (never reset) the other chunks are not tried, and HTTP 429
+    stops every fetch of the budget's turn. A ref already tried in the turn (budget.tried) is not sent again: it waits.
+    Still raised: a timeout while shallow.lock remains (the run loop restarts in a fresh checkout), and any failure of
+    the tips alone (nothing can be prepared without main)."""
+    budget = budget if budget is not None else FetchBudget(calls=1 << 30)
+    outcome = FetchOutcome()
+    outcome.waiting.update(ref for ref in refs if ref in budget.tried)
+    todo = [ref for ref in refs if ref not in budget.tried]
+    ordered = sorted(todo, key=order) if order else sorted(todo)
+    parts = [ordered[start:start + size] for start in range(0, len(ordered), size)]
+    tips, failures = list(tip_refs), 0
+    for part in parts:
+        if failures >= FETCH_CHUNK_TIMEOUTS or not budget.open():
+            outcome.waiting.update(part)
+            continue
+        result = fetch_chunk(repo, tips, part, wide, budget, outcome)
+        if result is not None:
+            kind, left = result
+            failures += 1
+            outcome.failures.append(kind)
+            outcome.waiting.update(left)
+            outcome.attempted.update(left)
+            if kind == 'rate':
+                budget.stop('HTTP 429')
+            if tips:
+                fetch_refs(repo, tips)   # main's objects alone; a failure here ends the pass, as before.
+        tips = []
+    if tips:
+        fetch_refs(repo, tips)
+    outcome.waiting -= outcome.gone
+    return outcome
 
 
 def import_review_objects(repo, root, missing):
@@ -744,11 +905,12 @@ def import_review_objects(repo, root, missing):
     return local_commits(repo, found)
 
 
-def checkout_inputs(repo, tips, candidates, root=None, wide=False, chunk=None, skipped=None):
+def checkout_inputs(repo, tips, candidates, root=None, wide=False, chunk=None, report=None, budget=None, order=None):
     """Make main and the candidates' heads and checked bases local; the candidates whose inputs are all here.
     root: copy exact commits from the review checkouts under it first (import_review_objects: objects only, by sha).
-    chunk: fetch the rest from GitHub `chunk` refs at a time, and degrade on timeouts (fetch_in_chunks); the refs not
-    fetched are appended to the list `skipped`. Without chunk: one fetch (fetch_inputs), whose timeout is raised."""
+    chunk: fetch the rest from GitHub `chunk` refs at a time within `budget`, sorted by `order`, and degrade on
+    transient failures (fetch_in_chunks); what happened to each ref is merged into the FetchOutcome `report`. Without
+    chunk: one fetch (fetch_inputs), whose timeout is raised."""
     required = {oid for oid in tips.values() if oid}
     for row in candidates:
         required.update((row['head'], row['checked_base']))
@@ -780,9 +942,9 @@ def checkout_inputs(repo, tips, candidates, root=None, wide=False, chunk=None, s
         if chunk is None:
             fetch_inputs(repo, tip_refs, refs, wide)
         else:
-            missed = fetch_in_chunks(repo, tip_refs, refs, chunk, wide)
-            if skipped is not None:
-                skipped.extend(missed)
+            outcome = fetch_in_chunks(repo, tip_refs, refs, chunk, wide, budget, order)
+            if report is not None:
+                report.merge(outcome)
         present.update(local_commits(repo, required - present))
     if any(oid and oid not in present for oid in tips.values()):
         raise RuntimeError('publication refs changed during fetch')
@@ -2167,6 +2329,12 @@ class SolePublisher:
     started_at = last_status = last_push_at = last_deferral_at = None
     passes = deferrals = fetch_timeouts = fetch_refs_skipped = fetch_rows_returned = 0
     last_deferral = None
+    gap = MIN_GAP             # The last push gap (step()): a row waiting for GitHub is deferred at least one gap.
+    fetch_chunk = None        # Refs per fetch below FETCH_CHUNK: halved after a chunk timed out, doubled back after a
+                              # pass that fetched cleanly (None: FETCH_CHUNK).
+    fetch_backoff = 0         # Seconds of the publisher-wide backoff after transient fetch failures (0: none).
+    fetch_not_before = 0.0    # Wall time before which no candidate ref is fetched (the backoff).
+    fetch_budget = None       # This turn's GitHub fetches (FetchBudget, renewed by turn()).
 
     def __init__(self, root, order_directory, repo, github_repo, deadline, read, *, transport=None, pool=None,
                  heartbeat=None, clock=None, spacing=None, credit=None, main_lock=None):
@@ -2208,7 +2376,11 @@ class SolePublisher:
         self.trees = TreeCache(self.repo) if tree_cache_enabled() else None  # C1d: ls-tree answers per main SHA.
         self.byte_waits = 0       # C1e: rows that waited for a later turn under the per-turn byte cap (turn_bytes).
         self.cap_waits = {}       # C1e round 1: {lane: turns in a row a unit of it waited for the cap} (goes first).
-        self.fetch_misses = {}    # Revision -> monotonic time of its first transient fetch miss (FETCH_DEFER_LIMIT).
+        # Revision -> {id, first, last, misses, next} (wall times) of a row waiting for GitHub: its first miss starts
+        # its FETCH_DEFER_LIMIT deadline, kept on disk (FETCH_WAITS) with the backoff, so neither later misses, pauses
+        # nor restarts renew it. Cleared only once its inputs are here or its return to review is confirmed.
+        self.fetch_waits = {}
+        self.load_fetch_waits()
 
     def log(self, message):
         print(f'{datetime.now(timezone.utc):%H:%M:%S} sole publisher: {message}', flush=True)
@@ -2317,6 +2489,7 @@ class SolePublisher:
         if self.tips is None:
             self.observe()
         gap, kill = self.spacing()
+        self.gap = gap
         wait = max(self.clock.due(gap), self.not_before) - time.time()
         if wait > 0:
             # Between turns: select, fetch and check in the pool. The next turn then only stages and pushes.
@@ -2414,6 +2587,8 @@ class SolePublisher:
         lanes = [row for row in map(json.loads, undecided) if row.get('lane', 'pr') != 'pr']
         rows = [row for row in waiting() if row.get('lane', 'pr') == 'pr']
         return_to_review(self.root, rows, 'publisher-off')
+        self.fetch_waits.clear()   # Every PR row is back: a later offer of the same head starts a new wait.
+        self.save_fetch_waits()
         return_lane(lanes, 'publisher-off')  # The lanes plan again; their next offer finds admission closed.
         if current_plan() is None:
             self.barrier(False)  # Nothing staged, nothing undecided of the publisher's: ordinary publication resumes.
@@ -2424,8 +2599,111 @@ class SolePublisher:
     def return_rows(self, rows, reason=None):
         if rows:
             return_to_review(self.root, rows, reason)
+            waits = getattr(self, 'fetch_waits', {})
             for row in rows:
                 self.checks.pop((self.tips[MAIN] if self.tips else None, review_inputs(row)), None)
+                waits.pop(Revision(row['pr'], row['head']), None)   # (the return is confirmed: the wait ends)
+
+    # --- GitHub fetches: waits, deadlines, backoff, the turn's budget ------------------------------------------------
+
+    def load_fetch_waits(self):
+        """The waits, deadlines and backoff a previous process kept (FETCH_WAITS): a restart renews none of them."""
+        try:
+            state = json.loads((self.root / FETCH_WAITS).read_text())
+        except (OSError, ValueError):
+            return
+        if not isinstance(state, dict):
+            return
+        now, clock = time.time(), time.monotonic()
+        for item in state.get('rows') if isinstance(state.get('rows'), list) else []:
+            try:
+                member = Revision(int(item['pr']), str(item['head']))
+                entry = dict(id=int(item['id']), misses=max(0, int(item['misses'])),
+                             **{key: float(item[key]) for key in ('first', 'last', 'next')})
+            except (KeyError, TypeError, ValueError, AttributeError):
+                continue
+            if member.pr <= 0 or not OID.fullmatch(member.head) or entry['first'] > now:
+                continue
+            self.fetch_waits[member] = entry
+            if entry['next'] > now:
+                self.deferred[member] = clock + min(entry['next'] - now, FETCH_DEFER_MAX)
+        try:
+            self.fetch_backoff = max(0, min(FETCH_BACKOFF_MAX, int(state.get('backoff', 0))))
+            self.fetch_not_before = min(float(state.get('not_before', 0)), now + FETCH_BACKOFF_MAX)
+            chunk = state.get('chunk')
+            self.fetch_chunk = None if chunk is None else max(1, min(FETCH_CHUNK, int(chunk)))
+        except (TypeError, ValueError):
+            pass
+
+    def save_fetch_waits(self):
+        rows = [dict(entry, pr=member.pr, head=member.head)
+                for member, entry in sorted(self.fetch_waits.items(), key=lambda item: (item[0].pr, item[0].head))]
+        text = json.dumps(dict(rows=rows, backoff=self.fetch_backoff, not_before=self.fetch_not_before,
+                               chunk=self.fetch_chunk), sort_keys=True) + '\n'
+        if text == getattr(self, '_fetch_waits_saved', None):
+            return
+        try:
+            write(self.root / FETCH_WAITS, text)
+        except OSError as error:
+            self.log(f'could not keep the fetch waits ({type(error).__name__})')
+            return
+        self._fetch_waits_saved = text
+
+    def chunk(self):
+        return FETCH_CHUNK if self.fetch_chunk is None else max(1, min(FETCH_CHUNK, self.fetch_chunk))
+
+    def budget(self):
+        """This turn's FetchBudget, under the publisher-wide backoff."""
+        if self.fetch_budget is None:
+            self.fetch_budget = FetchBudget()
+        self.fetch_budget.not_before = self.fetch_not_before
+        return self.fetch_budget
+
+    def note_fetch(self, failures, sent):
+        """After fetches: a transient failure backs every candidate fetch off (FETCH_BACKOFF_MIN, at least a gap,
+        doubling up to FETCH_BACKOFF_MAX) and a timeout halves the chunk; a pass that fetched without one ends both."""
+        if failures:
+            self.fetch_backoff = min(FETCH_BACKOFF_MAX, max(FETCH_BACKOFF_MIN, self.gap, 2 * self.fetch_backoff))
+            self.fetch_not_before = time.time() + self.fetch_backoff
+            if 'timeout' in failures:
+                self.fetch_chunk = max(1, self.chunk() // 2)
+            self.log(f'GitHub fetch {"/".join(sorted(set(failures)))}: no candidate fetch for {self.fetch_backoff}s, '
+                     f'chunk {self.chunk()}' + (f', stopped for the turn ({self.fetch_budget.stopped})'
+                                                   if self.fetch_budget and self.fetch_budget.stopped else ''))
+        elif sent:
+            self.fetch_backoff = 0
+            self.fetch_chunk = None if 2 * self.chunk() >= FETCH_CHUNK else 2 * self.chunk()
+
+    def expire_fetch_waits(self, eligible):
+        """Before any fetch: a row whose wait reached FETCH_DEFER_LIMIT goes back to review now, deferred or not (unless
+        its inputs came meanwhile: its wait ends), and the wait of a row no longer offered as it was is forgotten (a new
+        offer has a new id: its wait starts afresh). The eligible rows that remain."""
+        now = time.time()
+        offered = {Revision(row['pr'], row['head']): row for row in self.frontier_rows}
+        for member, entry in list(self.fetch_waits.items()):
+            row = offered.get(member)
+            if (row is not None and row['id'] != entry['id']) or (
+                    row is None and now - entry['last'] >= 2 * FETCH_DEFER_LIMIT):
+                del self.fetch_waits[member]
+        expired = [offered[member] for member, entry in self.fetch_waits.items()
+                   if member in offered and now - entry['first'] >= FETCH_DEFER_LIMIT]
+        if not expired:
+            return eligible
+        present = local_commits(self.repo, {row[key] for row in expired for key in ('head', 'checked_base')})
+        back = []
+        for row in expired:
+            member = Revision(row['pr'], row['head'])
+            if row['head'] in present and row['checked_base'] in present:
+                self.fetch_waits.pop(member, None)
+                self.deferred.pop(member, None)
+            else:
+                back.append(row)
+        if back:
+            self.fetch_rows_returned += len(back)
+            self.log(f'{len(back)} rows not fetched within {FETCH_DEFER_LIMIT}s of their first miss: returned to review')
+            self.return_rows(back, 'fetch-missing')   # (raises unless the store confirms: their waits stay)
+        ids = {row['id'] for row in back}
+        return [row for row in eligible if row['id'] not in ids]
 
     def select(self, width, refresh):
         lanes = []
@@ -2455,41 +2733,71 @@ class SolePublisher:
         """Rows ready for the next turn at self.tips[MAIN]. Checks are cached by (main, review_inputs): only rows new
         since the last pass are checked, and only a main moved by another writer invalidates the plan."""
         eligible = self.select(width, refresh)
+        try:
+            return self._prepare(width, eligible)
+        finally:
+            self.save_fetch_waits()
+
+    def _prepare(self, width, eligible):
+        # Waits past their deadline are settled before anything is fetched again.
+        eligible = self.expire_fetch_waits(eligible)
         if not eligible:
             return []
         main = self.tips[MAIN]
         # root: heads the review checkouts already hold are copied locally (exact commits, by sha) before GitHub.
-        # chunk: a fetch timeout or error holds back only the rows it could not bring (they wait, FETCH_DEFER_SECONDS),
-        # and the pass goes on with the others.
-        skipped = []
-        fetched = checkout_inputs(self.repo, self.tips, eligible, self.root, wide=width > CHAIN_WIDTH,
-                                  chunk=FETCH_CHUNK, skipped=skipped)
+        # chunk: GitHub is asked within the turn's budget and the backoff, refs that missed before last; a transient
+        # failure holds back only the rows it could not bring (they wait), and the pass goes on with the others.
+        misses = {}
+        for row in eligible:
+            entry = self.fetch_waits.get(Revision(row['pr'], row['head']))
+            for ref in (f"refs/pull/{row['pr']}/head", row['checked_base']):
+                misses[ref] = max(misses.get(ref, 0), entry['misses'] if entry else 0)
+        report = FetchOutcome()
+        try:
+            fetched = checkout_inputs(self.repo, self.tips, eligible, self.root, wide=width > CHAIN_WIDTH,
+                                      chunk=self.chunk(), report=report, budget=self.budget(),
+                                      order=lambda ref: (misses.get(ref, 0), ref))
+        except (subprocess.TimeoutExpired, subprocess.CalledProcessError) as error:
+            # The tips alone failed (or a timeout stranded shallow.lock): the pass ends, a transient failure backs off.
+            command = error.cmd if isinstance(error.cmd, (list, tuple)) else str(error.cmd).split()
+            if 'fetch' in command and fetch_error(error) != 'refused':
+                self.note_fetch([fetch_error(error)], 1)
+            raise
+        self.note_fetch(report.failures, report.sent)
         absent = [row for row in eligible if row not in fetched]
-        # A row whose head or checked base GitHub did not send (timeout, HTTP error): it waits, undecided, and is tried
-        # again after FETCH_DEFER_SECONDS (FETCH_DEFER_LIMIT at most). Any other absent row (its pull ref vanished, or now
-        # names another head) goes back to review as before.
-        missed, now = set(skipped), time.monotonic()
-        self.fetch_misses = {member: first for member, first in self.fetch_misses.items()
-                             if now - first < 2 * FETCH_DEFER_LIMIT}
+        # A row whose head or checked base GitHub refused for good (a vanished pull ref, a sha it does not serve), or
+        # whose pull ref now names another head, goes back to review at once. A row GitHub did not send for a transient
+        # reason waits, undecided, until its deadline (FETCH_DEFER_LIMIT after its first miss, never renewed).
+        now, clock = time.time(), time.monotonic()
         waits, returned = [], []
         for row in absent:
             member = Revision(row['pr'], row['head'])
-            first = self.fetch_misses.setdefault(member, now)
-            if ({f"refs/pull/{row['pr']}/head", row['checked_base']} & missed
-                    and now - first < FETCH_DEFER_LIMIT):
-                waits.append(row)
-                self.deferred[member] = now + FETCH_DEFER_SECONDS
-            else:
+            refs = {f"refs/pull/{row['pr']}/head", row['checked_base']}
+            if refs & report.gone or not refs & report.waiting:
                 returned.append(row)
-                self.fetch_misses.pop(member, None)
+                continue
+            entry = self.fetch_waits.get(member)
+            if entry is None:
+                entry = self.fetch_waits[member] = dict(id=row['id'], first=now, last=now, misses=0, next=now)
+            if now - entry['first'] >= FETCH_DEFER_LIMIT:
+                returned.append(row)
+                continue
+            if refs & report.attempted:
+                entry['misses'] += 1
+            defer = max(self.gap, min(FETCH_DEFER_MAX, FETCH_DEFER_SECONDS << max(0, entry['misses'] - 1)))
+            entry.update(last=now, next=now + defer)
+            self.deferred[member] = clock + defer
+            waits.append(row)
         for row in fetched:
-            self.fetch_misses.pop(Revision(row['pr'], row['head']), None)
-        if skipped:
-            self.fetch_timeouts += 1
-            self.fetch_refs_skipped += len(skipped)
+            self.fetch_waits.pop(Revision(row['pr'], row['head']), None)
+        if report.waiting or report.gone:
+            self.fetch_timeouts += bool(report.failures)
+            self.fetch_refs_skipped += len(report.waiting)
             self.fetch_rows_returned += len(returned)
-            self.log(f'fetch failed or timed out for {len(skipped)} refs: {len(waits)} of {len(eligible)} rows wait '
-                     f'{FETCH_DEFER_SECONDS}s, {len(returned)} returned to review, {len(fetched)} go on')
+            why = '/'.join(sorted(set(report.failures))) or 'not tried'
+            self.log(f'fetch: {len(report.waiting)} refs not fetched ({why}), {len(report.gone)} refused: '
+                     f'{len(waits)} of {len(eligible)} rows wait, {len(returned)} returned to review, '
+                     f'{len(fetched)} go on')
         self.return_rows(returned, 'fetch-missing')
         self.checks = {key: value for key, value in self.checks.items() if key[0] == main}
         todo = [row for row in fetched if (main, review_inputs(row)) not in self.checks]
@@ -2560,6 +2868,7 @@ class SolePublisher:
         # The turn's one ls-remote of main, journal and owner. A turn that pushes nothing waits a whole gap before the
         # next one, so an idle publisher reads the remote once per gap, not on every pass.
         self.not_before = max(self.not_before, time.time() + gap)
+        self.fetch_budget = FetchBudget()   # The turn's GitHub fetches, until the next turn (budget()).
         tips = remote_tips(self.repo)
         if tips[OWNER] != self.owner:
             raise RuntimeError('publisher lost ownership')
@@ -2811,19 +3120,29 @@ class SolePublisher:
         out = lambda row: any(id(row) in {id(r) for r in group} for group in problems.values())  # noqa: E731
         bases = {row['checked_base'] for row in batch + site}
         missing = sorted(bases - local_commits(self.repo, bases))
-        timeouts = 0
+        budget, failures, sent = self.budget(), [], 0
         for base in missing:
-            if timeouts >= FETCH_CHUNK_TIMEOUTS:
-                break   # GitHub is not answering: the other bases stay missing (checked-base-missing), the turn goes on.
+            # One fetch per base a turn (one the turn tried already is not sent again), within the turn's budget and the
+            # backoff. FETCH_CHUNK_TIMEOUTS transient failures (timeouts, HTTP 429, 5xx: never reset) or one 429 end
+            # the fetches: the other bases stay missing (checked-base-missing), the turn goes on. So does a timeout
+            # that leaves shallow.lock: no more fetches this turn (run() then restarts the publisher in a fresh checkout).
+            if base in budget.tried or len(failures) >= FETCH_CHUNK_TIMEOUTS or not budget.open():
+                continue
+            budget.spend([base])
+            sent += 1
             try:
                 fetch_refs(self.repo, [base])
-                timeouts = 0
-            except subprocess.CalledProcessError:
-                timeouts = 0
-            except subprocess.TimeoutExpired:
+            except (subprocess.CalledProcessError, subprocess.TimeoutExpired) as error:
+                kind = fetch_error(error)
+                if kind != 'refused':
+                    failures.append(kind)
+                if kind == 'rate':
+                    budget.stop('HTTP 429')
                 if (self.repo / '.git/shallow.lock').exists():
-                    raise
-                timeouts += 1
+                    budget.stop('shallow.lock')
+                    self.log('a checked base fetch left shallow.lock: no more fetches this turn')
+        if sent:
+            self.note_fetch(failures, sent)
         present = local_commits(self.repo, bases)
         for row in batch + site:
             if row['checked_base'] not in present and not out(row):
