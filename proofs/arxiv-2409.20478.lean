@@ -25,179 +25,40 @@ open scoped Classical BigOperators
 
 private lemma tree_unique_path_length {V : Type*} {T : SimpleGraph V} (hT : T.IsTree)
     {u v : V} (p : T.Walk u v) (hp : p.IsPath) : p.length = T.dist u v := by
-  obtain ⟨q, hq⟩ := hT.connected.exists_walk_length_eq_dist u v
-  have hqp : q.bypass.IsPath := q.bypass_isPath
-  have heq : p = q.bypass := (hT.existsUnique_path u v).unique hp hqp
-  have hle1 : T.dist u v ≤ q.bypass.length := SimpleGraph.dist_le q.bypass
-  have hle2 : q.bypass.length ≤ q.length := q.length_bypass_le_length
-  rw [heq]
-  omega
-
-private lemma tree_adj_dist_diff {V : Type*} {T : SimpleGraph V} (hT : T.IsTree)
-    (r u v : V) (huv : T.Adj u v) :
-    T.dist r v = T.dist r u + 1 ∨ T.dist r u = T.dist r v + 1 := by
-  obtain ⟨p, hp, huniq⟩ := hT.existsUnique_path r u
-  have hplen : p.length = T.dist r u := tree_unique_path_length hT p hp
-  by_cases hv : v ∈ p.support
-  · right
-    let q := p.takeUntil v hv
-    have hq_path : q.IsPath := hp.takeUntil hv
-    have hq_len : q.length = T.dist r v := tree_unique_path_length hT q hq_path
-    have hu_not : u ∉ q.support := by
-      intro huq
-      have hne : v ≠ u := huv.ne.symm
-      have hnodup := hp.support_nodup
-      have hsplit := SimpleGraph.Walk.take_spec p hv
-      let hdrop := p.dropUntil v hv
-      have hdrop_ne : ¬ hdrop.Nil := by
-        intro hnil
-        exact hne (SimpleGraph.Walk.Nil.eq hnil)
-      have hsupp : p.support = q.support ++ hdrop.support.tail := by
-        conv_lhs => rw [← hsplit]
-        exact SimpleGraph.Walk.support_append q hdrop
-      rw [hsupp, List.nodup_append] at hnodup
-      have hu_end : u ∈ hdrop.support.tail := by
-        revert hdrop_ne
-        cases hdrop with
-        | nil => intro hnil; exact absurd SimpleGraph.Walk.Nil.nil hnil
-        | cons h w =>
-          intro _
-          simp only [SimpleGraph.Walk.support_cons, List.tail_cons]
-          exact SimpleGraph.Walk.end_mem_support w
-      exact hnodup.2.2 u huq u hu_end rfl
-    have hq'_path : (q.concat huv.symm).IsPath := hq_path.concat hu_not huv.symm
-    have hpeq : q.concat huv.symm = p := huniq (q.concat huv.symm) hq'_path
-    rw [← hplen, ← hpeq, SimpleGraph.Walk.length_concat, hq_len]
-  · left
-    have hp'_path : (p.concat huv).IsPath := hp.concat hv huv
-    have hp'_len : (p.concat huv).length = T.dist r v := tree_unique_path_length hT _ hp'_path
-    rw [SimpleGraph.Walk.length_concat, hplen] at hp'_len
-    exact hp'_len.symm
-
-private lemma tree_dist_le_of_mem_support {V : Type*} {T : SimpleGraph V} (hT : T.IsTree)
-    {r u x : V} {p : T.Walk r u} (hp : p.IsPath) (hx : x ∈ p.support) :
-    T.dist r x ≤ T.dist r u := by
-  have hq : (p.takeUntil x hx).IsPath := hp.takeUntil hx
-  have h1 : (p.takeUntil x hx).length = T.dist r x := tree_unique_path_length hT _ hq
-  have h2 : p.length = T.dist r u := tree_unique_path_length hT p hp
-  have hspec := SimpleGraph.Walk.take_spec p hx
-  have hlen : (p.takeUntil x hx).length + (p.dropUntil x hx).length = p.length := by
-    rw [← SimpleGraph.Walk.length_append, hspec]
-  omega
+  obtain ⟨q, hq, hl⟩ := hT.connected.exists_path_of_dist u v
+  rwa [(hT.existsUnique_path u v).unique hp hq]
 
 private lemma tree_existsUnique_parent {V : Type*} {T : SimpleGraph V} (hT : T.IsTree)
     (r u : V) (hu : u ≠ r) :
     ∃! p : V, T.Adj p u ∧ T.dist r p + 1 = T.dist r u := by
-  obtain ⟨w, hw, _⟩ := hT.existsUnique_path r u
-  have hwlen : w.length = T.dist r u := tree_unique_path_length hT w hw
-  have hrev_path : w.reverse.IsPath := hw.reverse
-  cases hwr : w.reverse with
-  | nil => exact absurd (SimpleGraph.Walk.Nil.eq (hwr ▸ SimpleGraph.Walk.Nil.nil)) hu
-  | @cons _ p _ hup w' =>
-    have hp_len : T.dist r p + 1 = T.dist r u := by
-      have hw'_path : w'.reverse.IsPath := by
-        have hp_cons : (SimpleGraph.Walk.cons hup w').IsPath := hwr ▸ hrev_path
-        exact hp_cons.of_cons.reverse
-      have hlen1 := tree_unique_path_length hT _ hw'_path
-      have hlen_rev : w.reverse.length = w.length := SimpleGraph.Walk.length_reverse w
-      rw [hwr, SimpleGraph.Walk.length_cons] at hlen_rev
-      rw [SimpleGraph.Walk.length_reverse] at hlen1
-      omega
-    refine ⟨p, ⟨hup.symm, hp_len⟩, ?_⟩
-    intro p' ⟨hp'u, hdist'⟩
-    obtain ⟨q1, hq1, _⟩ := hT.existsUnique_path r p
-    obtain ⟨q2, hq2, _⟩ := hT.existsUnique_path r p'
-    have hu1 : u ∉ q1.support := by
-      intro hmem
-      have hle := tree_dist_le_of_mem_support hT hq1 hmem
-      omega
-    have hu2 : u ∉ q2.support := by
-      intro hmem
-      have hle := tree_dist_le_of_mem_support hT hq2 hmem
-      omega
-    have hc1 : (q1.concat hup.symm).IsPath := hq1.concat hu1 hup.symm
-    have hc2 : (q2.concat hp'u).IsPath := hq2.concat hu2 hp'u
-    have heq : q1.concat hup.symm = q2.concat hp'u :=
-      (hT.existsUnique_path r u).unique hc1 hc2
-    have hrev := congr_arg SimpleGraph.Walk.reverse heq
-    rw [SimpleGraph.Walk.reverse_concat, SimpleGraph.Walk.reverse_concat] at hrev
-    exact (SimpleGraph.Walk.cons.inj hrev).1.symm
+  have key : ∀ a, T.Adj a u → T.dist r a + 1 = T.dist r u →
+      ∃ q : T.Walk r u, q.IsPath ∧ q.penultimate = a := fun a ha hd => by
+    obtain ⟨q, hq, hl⟩ := hT.connected.exists_path_of_dist r a
+    exact ⟨q.concat ha, hq.concat (fun h => by
+      have := (dist_le (q.takeUntil u h)).trans (q.length_takeUntil_le_length h); omega) ha, by simp⟩
+  obtain ⟨w, -, hl⟩ := hT.connected.exists_path_of_dist u r
+  cases w with
+  | nil => exact absurd rfl hu
+  | @cons _ p _ h q =>
+    have h1 := dist_le q
+    rw [Walk.length_cons, dist_comm] at hl
+    rw [dist_comm] at h1
+    refine ⟨p, ⟨h.symm, ?_⟩, fun p' ⟨h', hd⟩ => ?_⟩
+    · rcases hT.dist_eq_dist_add_one_of_adj r h with h3 | h3 <;> omega
+    · obtain ⟨q1, hq1, e1⟩ := key p' h' hd
+      obtain ⟨q2, hq2, e2⟩ := key p h.symm (by
+        rcases hT.dist_eq_dist_add_one_of_adj r h with h3 | h3 <;> omega)
+      rw [← e1, ← e2, (hT.existsUnique_path r u).unique hq1 hq2]
 
 private lemma tree_no_triangle {V : Type*} {T : SimpleGraph V} (hT : T.IsTree)
     {a b c : V} (hab : T.Adj a b) (hbc : T.Adj b c) (hac : T.Adj a c) : False := by
-  have hp1 : (SimpleGraph.Walk.cons hac SimpleGraph.Walk.nil).IsPath := by
-    rw [SimpleGraph.Walk.isPath_def]
-    simp [hac.ne]
-  have hp2 : (SimpleGraph.Walk.cons hab (SimpleGraph.Walk.cons hbc SimpleGraph.Walk.nil)).IsPath := by
-    rw [SimpleGraph.Walk.isPath_def]
-    simp [hab.ne, hbc.ne, hac.ne]
-  have heq := (hT.existsUnique_path a c).unique hp1 hp2
-  have hlen := congr_arg SimpleGraph.Walk.length heq
-  simp at hlen
-
-private lemma isAcyclic_of_le {V : Type*} {G H : SimpleGraph V}
-    (hG : G.IsAcyclic) (hle : H ≤ G) : H.IsAcyclic := by
-  intro v c hc
-  exact hG (c.mapLe hle) (hc.mapLe hle)
-
-private lemma isAcyclic_of_inj_hom {V W : Type*} {G : SimpleGraph V} {H : SimpleGraph W}
-    (hH : H.IsAcyclic) (f : G →g H) (hf : Function.Injective f) : G.IsAcyclic := by
-  intro v c hc
-  exact hH (c.map f) (hc.map hf)
-
-private lemma tree_spanning_connected_eq {n : ℕ} {G H : SimpleGraph (Fin n)}
-    (hG : G.IsTree) (hle : H ≤ G) (hconn : H.Connected) : H = G := by
-  have hH : H.IsTree := ⟨hconn, isAcyclic_of_le hG.isAcyclic hle⟩
-  have hcard : H.edgeFinset.card = G.edgeFinset.card := by
-    have h1 := hH.card_edgeFinset
-    have h2 := hG.card_edgeFinset
-    omega
-  have hsub : H.edgeFinset ⊆ G.edgeFinset := by
-    intro e he
-    rw [SimpleGraph.mem_edgeFinset] at he ⊢
-    exact SimpleGraph.edgeSet_mono hle he
-  have heq : H.edgeFinset = G.edgeFinset := Finset.eq_of_subset_of_card_le hsub (le_of_eq hcard.symm)
-  ext u v
-  have := Finset.ext_iff.mp heq s(u, v)
-  simpa [SimpleGraph.mem_edgeFinset] using this
-
-private lemma connected_degree_pos {V : Type*} [Fintype V] [Nontrivial V]
-    {G : SimpleGraph V} (hconn : G.Connected) (v : V) : 0 < G.degree v := by
-  obtain ⟨w, hne⟩ := exists_ne v
-  obtain ⟨p⟩ := hconn v w
-  cases p with
-  | nil => exact absurd rfl hne
-  | cons hadj _ =>
-    rw [← SimpleGraph.card_neighborFinset_eq_degree, Finset.card_pos]
-    exact ⟨_, (SimpleGraph.mem_neighborFinset G v _).mpr hadj⟩
+  have h1 := hT.dist_eq_dist_add_one_of_adj a hab
+  have h2 := hT.dist_eq_dist_add_one_of_adj a hbc
+  have h3 := hT.dist_eq_dist_add_one_of_adj a hac
+  rw [dist_self] at h1 h3
+  omega
 
 /-! ### Section 2: Part 1 — Forest extraction from kneserChromatic -/
-
-private lemma sum_powerset_neg_one_pow {α : Type*} (B : Finset α) :
-    ∑ S ∈ B.powerset, (-1 : ℤ) ^ S.card = if B = ∅ then 1 else 0 := by
-  induction B using Finset.induction_on with
-  | empty => simp
-  | @insert a s ha ih =>
-    rw [Finset.powerset_insert, Finset.sum_union]
-    · rw [Finset.sum_image]
-      · have h1 : ∑ x ∈ s.powerset, (-1 : ℤ) ^ (insert a x).card =
-            - ∑ x ∈ s.powerset, (-1 : ℤ) ^ x.card := by
-          rw [← Finset.sum_neg_distrib]
-          refine Finset.sum_congr rfl fun x hx => ?_
-          have hax : a ∉ x := fun h => ha (Finset.mem_powerset.mp hx h)
-          rw [Finset.card_insert_of_notMem hax, pow_succ]
-          ring
-        rw [h1, add_neg_cancel, if_neg (Finset.insert_ne_empty a s)]
-      · intro x hx y hy hxy
-        have hax : a ∉ x := fun h => ha (Finset.mem_powerset.mp hx h)
-        have hay : a ∉ y := fun h => ha (Finset.mem_powerset.mp hy h)
-        have := congr_arg (fun t => t.erase a) hxy
-        rwa [Finset.erase_insert hax, Finset.erase_insert hay] at this
-    · rw [Finset.disjoint_left]
-      intro x hx hx'
-      rw [Finset.mem_image] at hx'
-      rcases hx' with ⟨y, -, rfl⟩
-      exact ha (Finset.mem_powerset.mp hx (Finset.mem_insert_self a y))
 
 private lemma kneserChromatic_eq_of_iso {n m : ℕ} {G : SimpleGraph (Fin n)} {H : SimpleGraph (Fin m)}
     (e : G ≃g H) : kneserChromatic G = kneserChromatic H := by
@@ -484,7 +345,7 @@ private lemma kneserChromatic_eForest_ie {n : ℕ} (G : SimpleGraph (Fin n))
       rcases heq with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
       · exact hmeet
       · exact edgesMeet_symm hmeet
-  rw [hB_pow, sum_powerset_neg_one_pow]
+  rw [hB_pow, Finset.sum_powerset_neg_one_pow_card]
   have hB_empty : B = ∅ ↔ ∀ u v : Fin n, G.Adj u v → Disjoint (φ u).1.toFinset (φ v).1.toFinset := by
     simp only [B, Finset.filter_eq_empty_iff, SimpleGraph.mem_edgeFinset]
     constructor
@@ -548,7 +409,7 @@ private lemma subOfEdges_edgeFinset_card {N : ℕ} {F : SimpleGraph (Fin N)}
 private lemma subOfEdges_isTree {N : ℕ} {F : SimpleGraph (Fin N)} (hF : F.IsAcyclic)
     {E : Finset (Sym2 (Fin N))} (hE : E ⊆ F.edgeFinset) (hconn : IsEdgeConn E) :
     (subOfEdges E).IsTree := by
-  refine ⟨hconn.2, isAcyclic_of_inj_hom hF ⟨Subtype.val, fun {x y} hxy => ?_⟩ Subtype.val_injective⟩
+  refine ⟨hconn.2, hF.comap ⟨Subtype.val, fun {x y} hxy => ?_⟩ Subtype.val_injective⟩
   exact SimpleGraph.mem_edgeFinset.mp (hE hxy.1)
 
 private lemma vertsOf_card_of_isEdgeConn {N : ℕ} {F : SimpleGraph (Fin N)} (hF : F.IsAcyclic)
@@ -1075,17 +936,7 @@ private lemma exists_splitForest {n : ℕ}
       subst hv
       simp only [SimpleGraph.Walk.copy_rfl_rfl] at hq
       have hqmap_cyc : (q.map (fE E)).IsCycle := hq.symm ▸ hc
-      have hq_cyc : q.IsCycle := by
-        refine ⟨⟨⟨?_⟩, ?_⟩, ?_⟩
-        · have hnodup : (q.map (fE E)).edges.Nodup := hqmap_cyc.edges_nodup
-          rw [SimpleGraph.Walk.edges_map] at hnodup
-          exact List.Nodup.of_map _ hnodup
-        · intro hnil
-          subst hnil
-          exact hqmap_cyc.ne_nil rfl
-        · have hnodup : (q.map (fE E)).support.tail.Nodup := hqmap_cyc.support_nodup
-          rw [SimpleGraph.Walk.support_map, ← List.map_tail] at hnodup
-          exact List.Nodup.of_map _ hnodup
+      have hq_cyc : q.IsCycle := (Walk.isCycle_map_iff_of_injective (hfE_inj E)).mp hqmap_cyc
       exact (subOfEdges_isTree hF (hπ'.1 E.1 E.2).1 (hπ'.1 E.1 E.2).2).isAcyclic q hq_cyc
   have hex_block : ∀ e : F.edgeFinset, ∃ E : π, e.1 ∈ E.1 := by
     intro e
@@ -1498,15 +1349,10 @@ private lemma wTop_eq_of_kneserChromatic_eq {n : ℕ} {G H : SimpleGraph (Fin n)
 private def Admissible {n : ℕ} (G : SimpleGraph (Fin n)) (T : SimpleGraph (Fin (n + 1))) : Prop :=
   ∃ φ : Fin n ≃ T.edgeFinset, ∀ u v : Fin n, G.Adj u v → edgesMeet (φ u).1 (φ v).1
 
-private def embedGraph {m N : ℕ} (j : Fin m ↪ Fin N) (T : SimpleGraph (Fin m)) :
-    SimpleGraph (Fin N) where
-  Adj a b := ∃ x y : Fin m, j x = a ∧ j y = b ∧ T.Adj x y
-  symm := ⟨by
-    rintro a b ⟨x, y, rfl, rfl, hxy⟩
-    exact ⟨y, x, rfl, rfl, hxy.symm⟩⟩
-  loopless := ⟨by
-    rintro a ⟨x, y, hx, hy, hxy⟩
-    exact hxy.ne (j.injective (hx.trans hy.symm))⟩
+private lemma isAcyclic_of_induce {W : Type*} {H : SimpleGraph W} (s : Set W)
+    (hs : ∀ x y, H.Adj x y → x ∈ s) (h : (H.induce s).IsAcyclic) : H.IsAcyclic := fun _ c hc =>
+  h (c.induce s fun x hx => let ⟨y, _, hy⟩ := adj_of_mem_walk_support c hc.not_nil hx; hs x y hy)
+    ((Walk.isCycle_map_iff_of_injective (Embedding.induce (G := H) s).injective).mp (by rwa [Walk.map_induce]))
 
 private lemma admissible_iff_of_kneserChromatic_eq {n : ℕ} (hn : 2 ≤ n)
     {G H : SimpleGraph (Fin n)} (hG : G.IsTree) (hH : H.IsTree)
@@ -1515,81 +1361,11 @@ private lemma admissible_iff_of_kneserChromatic_eq {n : ℕ} (hn : 2 ≤ n)
     Admissible G T ↔ Admissible H T := by
   have hle : n + 1 ≤ 2 * n := by omega
   let j : Fin (n + 1) ↪ Fin (2 * n) := Fin.castLEEmb hle
-  let F : SimpleGraph (Fin (2 * n)) := embedGraph j T
-  have hF_adj : ∀ x y : Fin (n + 1), F.Adj (j x) (j y) ↔ T.Adj x y := by
-    intro x y
-    constructor
-    · rintro ⟨x', y', hx, hy, hxy⟩
-      rw [← j.injective hx, ← j.injective hy]
-      exact hxy
-    · intro hxy
-      exact ⟨x, y, rfl, rfl, hxy⟩
-  let gFun : Fin (2 * n) → Fin (n + 1) := fun a =>
-    if h : a.val < n + 1 then ⟨a.val, h⟩ else ⟨0, by omega⟩
-  have hg_left : ∀ x : Fin (n + 1), gFun (j x) = x := by
-    intro x
-    ext
-    have hval : (j x).val = x.val := rfl
-    simp only [gFun, hval, dif_pos x.isLt]
-  let gHom : F →g T :=
-    ⟨gFun, by
-      rintro a b ⟨x, y, rfl, rfl, hxy⟩
-      rwa [hg_left x, hg_left y]⟩
-  have hF_acyc : F.IsAcyclic := by
-    intro v c hc
-    have hmem_range : ∀ a ∈ c.support, ∃ x : Fin (n + 1), j x = a := by
-      have hwalk_range : ∀ {u w : Fin (2 * n)} (p : F.Walk u w), ¬ p.Nil →
-          ∀ a ∈ p.support, ∃ x : Fin (n + 1), j x = a := by
-        intro u w p
-        induction p with
-        | nil => intro hne; exact absurd SimpleGraph.Walk.Nil.nil hne
-        | @cons u d w hud p ih =>
-          intro _ a ha
-          simp only [SimpleGraph.Walk.support_cons, List.mem_cons] at ha
-          rcases ha with rfl | ha'
-          · rcases hud with ⟨x, _, rfl, _, _⟩
-            exact ⟨x, rfl⟩
-          · cases p with
-            | nil =>
-              simp only [SimpleGraph.Walk.support_nil, List.mem_singleton] at ha'
-              subst ha'
-              rcases hud with ⟨_, y, _, rfl, _⟩
-              exact ⟨y, rfl⟩
-            | cons hdp p' =>
-              exact ih (fun h => by cases h) a ha'
-      exact hwalk_range c (fun h => hc.ne_nil (SimpleGraph.Walk.eq_nil_iff_nil.mpr h))
-    have hginj : Set.InjOn gFun {a | a ∈ c.support} := by
-      intro a ha b hb hab
-      rcases hmem_range a ha with ⟨x, rfl⟩
-      rcases hmem_range b hb with ⟨y, rfl⟩
-      rw [hg_left x, hg_left y] at hab
-      rw [hab]
-    have hcycT : (c.map gHom).IsCycle := by
-      refine ⟨⟨⟨?_⟩, ?_⟩, ?_⟩
-      · rw [SimpleGraph.Walk.edges_map]
-        refine hc.edges_nodup.map_on ?_
-        intro e₁ he₁ e₂ he₂ heq
-        induction e₁ using Sym2.ind with
-        | _ a₁ b₁ =>
-          induction e₂ using Sym2.ind with
-          | _ a₂ b₂ =>
-            have ha₁ : a₁ ∈ c.support := SimpleGraph.Walk.fst_mem_support_of_mem_edges c he₁
-            have hb₁ : b₁ ∈ c.support := SimpleGraph.Walk.snd_mem_support_of_mem_edges c he₁
-            have ha₂ : a₂ ∈ c.support := SimpleGraph.Walk.fst_mem_support_of_mem_edges c he₂
-            have hb₂ : b₂ ∈ c.support := SimpleGraph.Walk.snd_mem_support_of_mem_edges c he₂
-            simp only [Sym2.map_mk, Sym2.eq_iff] at heq
-            rcases heq with ⟨hA, hB⟩ | ⟨hA, hB⟩
-            · rw [hginj ha₁ ha₂ hA, hginj hb₁ hb₂ hB]
-            · rw [hginj ha₁ hb₂ hA, hginj hb₁ ha₂ hB, Sym2.eq_swap]
-      · intro hnil
-        cases c with
-        | nil => exact hc.ne_nil rfl
-        | cons _ _ => simp at hnil
-      · rw [SimpleGraph.Walk.support_map, ← List.map_tail]
-        refine hc.support_nodup.map_on ?_
-        intro a ha b hb hab
-        exact hginj (List.mem_of_mem_tail ha) (List.mem_of_mem_tail hb) hab
-    exact hT.isAcyclic (c.map gHom) hcycT
+  obtain ⟨F, hF_acyc, hF_adj, hF_rng⟩ : ∃ F : SimpleGraph (Fin (2 * n)), F.IsAcyclic ∧
+      (∀ x y, F.Adj (j x) (j y) ↔ T.Adj x y) ∧ ∀ a b, F.Adj a b → ∃ x y, j x = a ∧ j y = b :=
+    ⟨T.map j, isAcyclic_of_induce (Set.range j) (fun x y ⟨_, u, _, _, hu, _⟩ => ⟨u, hu⟩)
+      ((Embedding.map j T).isoInduceRange.isAcyclic_iff.mp hT.isAcyclic), fun _ _ => map_adj_apply,
+      fun _ _ ⟨_, x, y, _, hx, hy⟩ => ⟨x, y, hx, hy⟩⟩
   let ψFun : T.edgeFinset → F.edgeFinset := fun e =>
     ⟨e.1.map j, by
       rcases e with ⟨e, he⟩
@@ -1603,7 +1379,8 @@ private lemma admissible_iff_of_kneserChromatic_eq {n : ℕ} (hn : 2 ≤ n)
     rintro ⟨e', he'⟩
     induction e' using Sym2.ind with
     | _ a b =>
-      rcases SimpleGraph.mem_edgeFinset.mp he' with ⟨x, y, rfl, rfl, hxy⟩
+      obtain ⟨x, y, rfl, rfl⟩ := hF_rng a b (SimpleGraph.mem_edgeFinset.mp he')
+      have hxy := (hF_adj x y).mp (SimpleGraph.mem_edgeFinset.mp he')
       exact ⟨⟨s(x, y), SimpleGraph.mem_edgeFinset.mpr hxy⟩, rfl⟩
   let ψ : T.edgeFinset ≃ F.edgeFinset := Equiv.ofBijective ψFun ⟨hψ_inj, hψ_surj⟩
   have hT_card : T.edgeFinset.card = n := by
@@ -1625,7 +1402,7 @@ private lemma admissible_iff_of_kneserChromatic_eq {n : ℕ} (hn : 2 ≤ n)
     · rintro ⟨x, hx1, hx2⟩
       exact ⟨j x, Sym2.mem_map.mpr ⟨x, hx1, rfl⟩, Sym2.mem_map.mpr ⟨x, hx2, rfl⟩⟩
   have hcomp_single : compPart F = {F.edgeFinset} := by
-    let jHom : T →g F := ⟨j, fun {x y} hxy => (hF_adj x y).mpr hxy⟩
+    let jHom : T →g F := ⟨j, (hF_adj _ _).mpr⟩
     let C₀ := F.connectedComponentMk (j ⟨0, by omega⟩)
     have hC₀_eq : compEdges F C₀ = F.edgeFinset := by
       ext e
@@ -1634,7 +1411,7 @@ private lemma admissible_iff_of_kneserChromatic_eq {n : ℕ} (hn : 2 ≤ n)
         simp only [he, iff_true]
         induction e using Sym2.ind with
         | _ a b =>
-          rcases SimpleGraph.mem_edgeFinset.mp he with ⟨x, y, rfl, rfl, hxy⟩
+          obtain ⟨x, y, rfl, rfl⟩ := hF_rng a b (SimpleGraph.mem_edgeFinset.mp he)
           intro z hz
           simp only [Sym2.mem_iff] at hz
           rcases hz with rfl | rfl
@@ -1691,7 +1468,7 @@ private lemma admissible_iff_of_kneserChromatic_eq {n : ℕ} (hn : 2 ≤ n)
           have hwu' : w = u := φ.injective (Subtype.ext hwu)
           subst hwu'
           exact SimpleGraph.ConnectedComponent.eq.mp (Finset.mem_filter.mp hw).2
-        have hsub_eq : subGraph K S = K := tree_spanning_connected_eq hK (subGraph_le K S) hconn
+        have hsub_eq : subGraph K S = K := (isTree_iff_minimal_connected.mp hK).eq_of_le hconn (subGraph_le K S)
         ext e
         induction e using Sym2.ind with
         | _ u v =>
@@ -1864,7 +1641,7 @@ private lemma minDegSeq_zero {N : ℕ} [NeZero N] (hN : 2 ≤ N)
   obtain ⟨b, -, hb⟩ := exists_minDegSeq_rvs hT
   have hpos : 0 < ofLex (minDegSeq T hT) 0 := by
     rw [← hb, degSeq, ofLex_toLex, deg_eq_degree]
-    exact connected_degree_pos hT.connected (b 0)
+    exact hT.connected.preconnected.degree_pos_of_nontrivial _
   omega
 
 private def extSeq {n : ℕ} [NeZero n] (x : Lex (Fin n → ℕ)) : Lex (Fin (n + 1) → ℕ) :=
@@ -1907,25 +1684,6 @@ private lemma le_of_extSeq_le {n : ℕ} [NeZero n] {y x : Lex (Fin n → ℕ)}
           simp only [Fin.cases_succ, if_neg hj] at hk_lt
           exact hk_lt
 
-private def attachLeafGraph {n : ℕ} [NeZero n] (G : SimpleGraph (Fin n)) (a : Equiv.Perm (Fin n)) :
-    SimpleGraph (Fin (n + 1)) where
-  Adj x y :=
-    (x = 0 ∧ y = (0 : Fin n).succ) ∨
-    (x = (0 : Fin n).succ ∧ y = 0) ∨
-    ∃ i j : Fin n, x = i.succ ∧ y = j.succ ∧ G.Adj (a i) (a j)
-  symm := ⟨by
-    rintro x y (⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨i, j, rfl, rfl, hij⟩)
-    · exact Or.inr (Or.inl ⟨rfl, rfl⟩)
-    · exact Or.inl ⟨rfl, rfl⟩
-    · exact Or.inr (Or.inr ⟨j, i, rfl, rfl, hij.symm⟩)⟩
-  loopless := ⟨by
-    rintro x (⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨i, j, h1, h2, hij⟩)
-    · exact Fin.succ_ne_zero 0 (h2.symm.trans h1)
-    · exact Fin.succ_ne_zero 0 (h1.symm.trans h2)
-    · have : i = j := Fin.succ_injective _ (h1.symm.trans h2)
-      subst this
-      exact G.loopless.irrefl _ hij⟩
-
 private lemma exists_admissible_tree_le {n : ℕ} (hn : 2 ≤ n)
     {G : SimpleGraph (Fin n)} (hG : G.IsTree) :
     letI : NeZero n := ⟨by omega⟩
@@ -1937,28 +1695,22 @@ private lemma exists_admissible_tree_le {n : ℕ} (hn : 2 ≤ n)
     have h0 := minDegSeq_zero hn hG
     rw [← ha_deg, degSeq, ofLex_toLex, deg_eq_degree] at h0
     exact h0
-  let T' : SimpleGraph (Fin (n + 1)) := attachLeafGraph G a
-  have hT'_zero_adj : ∀ z : Fin (n + 1), T'.Adj 0 z ↔ z = (0 : Fin n).succ := by
-    intro z
-    constructor
-    · rintro (⟨_, rfl⟩ | ⟨h0, _⟩ | ⟨i, _, h0, _, _⟩)
-      · rfl
-      · exact absurd h0.symm (Fin.succ_ne_zero 0)
-      · exact absurd h0.symm (Fin.succ_ne_zero i)
-    · rintro rfl
-      exact Or.inl ⟨rfl, rfl⟩
-  have hT'_succ_adj : ∀ i j : Fin n, T'.Adj i.succ j.succ ↔ G.Adj (a i) (a j) := by
-    intro i j
-    constructor
-    · rintro (⟨h0, _⟩ | ⟨_, h0⟩ | ⟨i', j', hi, hj, hij⟩)
-      · exact absurd h0 (Fin.succ_ne_zero i)
-      · exact absurd h0 (Fin.succ_ne_zero j)
-      · have hi' : i = i' := Fin.succ_injective _ hi
-        have hj' : j = j' := Fin.succ_injective _ hj
-        subst hi'; subst hj'
-        exact hij
-    · intro hij
-      exact Or.inr (Or.inr ⟨i, j, rfl, rfl, hij⟩)
+  obtain ⟨T', hT'_acyc, hT'_zero_adj, hT'_succ_adj⟩ : ∃ T' : SimpleGraph (Fin (n + 1)),
+      T'.IsAcyclic ∧ (∀ z, T'.Adj 0 z ↔ z = (0 : Fin n).succ) ∧
+        ∀ i j : Fin n, T'.Adj i.succ j.succ ↔ G.Adj (a i) (a j) := by
+    let e : Fin n ↪ Fin (n + 1) := a.symm.toEmbedding.trans (Fin.succEmb n)
+    refine ⟨G.map e ⊔ edge 0 (0 : Fin n).succ, (isAcyclic_of_induce (H := G.map e) (Set.range e)
+      (fun x y ⟨_, u, _, _, hu, _⟩ => ⟨u, hu⟩) ((Embedding.map e G).isoInduceRange.isAcyclic_iff.mp
+        hG.isAcyclic)).sup_edge_of_not_reachable ?_, fun z => ?_, fun i j => ?_⟩
+    · rintro ⟨w⟩
+      obtain ⟨_, -, _, u, _, _, hu, _⟩ :=
+        adj_of_mem_walk_support w (Walk.not_nil_of_ne (Fin.succ_ne_zero 0).symm) w.start_mem_support
+      exact Fin.succ_ne_zero _ hu
+    · simp [e, edge_adj, -Fin.succ_zero_eq_one, -Fin.succ_zero_eq_one']
+      exact ⟨fun ⟨h, _⟩ => h.resolve_right fun h => Fin.succ_ne_zero _ h.1.symm,
+        fun h => ⟨.inl h, h ▸ (Fin.succ_ne_zero _).symm⟩⟩
+    · rw [sup_adj, show i.succ = e (a i) by simp [e], show j.succ = e (a j) by simp [e], map_adj_apply]
+      simp [edge_adj, e]
   let embG : G →g T' :=
     ⟨fun v => (a.symm v).succ, fun {u v} huv => by
       rw [hT'_succ_adj, Equiv.apply_symm_apply, Equiv.apply_symm_apply]
@@ -1972,7 +1724,7 @@ private lemma exists_admissible_tree_le {n : ℕ} (hn : 2 ≤ n)
       cases z using Fin.cases with
       | zero => exact SimpleGraph.Reachable.refl 0
       | succ i =>
-        have h01a : T'.Adj 0 (0 : Fin n).succ := Or.inl ⟨rfl, rfl⟩
+        have h01a : T'.Adj 0 (0 : Fin n).succ := (hT'_zero_adj _).mpr rfl
         have h01 : T'.Reachable 0 (0 : Fin n).succ := h01a.reachable
         obtain ⟨w⟩ := hG.connected (a 0) (a i)
         have h1i : T'.Reachable (0 : Fin n).succ i.succ := by
@@ -1980,80 +1732,6 @@ private lemma exists_admissible_tree_le {n : ℕ} (hn : 2 ≤ n)
           simpa [embG] using hw.reachable
         exact h01.trans h1i
     exact (hreach0 x).symm.trans (hreach0 y)
-  have hT'_acyc : T'.IsAcyclic := by
-    intro v c hc
-    have hno0 : (0 : Fin (n + 1)) ∉ c.support := by
-      intro h0mem
-      let c0 := c.rotate 0 h0mem
-      have hc0 : c0.IsCycle := hc.rotate h0mem
-      cases hceq : c0 with
-      | nil => exact hc0.ne_nil hceq
-      | @cons _ u _ h0u w =>
-        have hu : u = (0 : Fin n).succ := (hT'_zero_adj u).mp h0u
-        subst hu
-        cases hw : w.reverse with
-        | @cons _ u' _ h0u' w' =>
-          have hu' : u' = (0 : Fin n).succ := (hT'_zero_adj u').mp h0u'
-          subst hu'
-          have hnodup := hc0.edges_nodup
-          rw [hceq, SimpleGraph.Walk.edges_cons, List.nodup_cons] at hnodup
-          have hmem_rev : s((0 : Fin (n + 1)), (0 : Fin n).succ) ∈ w.reverse.edges := by
-            rw [hw, SimpleGraph.Walk.edges_cons]
-            exact List.mem_cons_self
-          rw [SimpleGraph.Walk.edges_reverse, List.mem_reverse] at hmem_rev
-          exact hnodup.1 hmem_rev
-    have hlift : ∀ {x y : Fin (n + 1)} (p : T'.Walk x y), (0 : Fin (n + 1)) ∉ p.support →
-        ∀ (i j : Fin n) (hx : embG (a i) = x) (hy : embG (a j) = y),
-          ∃ q : G.Walk (a i) (a j), (q.map embG).copy hx hy = p := by
-      intro x y p
-      induction p with
-      | nil =>
-        intro _ i j hx hy
-        have hij : i = j := a.injective (hembG_inj (hx.trans hy.symm))
-        subst hij; subst hx
-        exact ⟨SimpleGraph.Walk.nil, rfl⟩
-      | @cons x z y hxz p ih =>
-        intro hp i j hx hy
-        have hp' : (0 : Fin (n + 1)) ∉ p.support := fun h => hp (by
-          rw [SimpleGraph.Walk.support_cons]
-          exact List.mem_cons_of_mem x h)
-        have hz0 : z ≠ 0 := fun h => hp' (h ▸ SimpleGraph.Walk.start_mem_support p)
-        cases z using Fin.cases with
-        | zero => exact absurd rfl hz0
-        | succ k =>
-          have hzk : embG (a k) = k.succ := by simp [embG]
-          have hxi : x = i.succ := by rw [← hx]; simp [embG]
-          have hik : G.Adj (a i) (a k) := (hT'_succ_adj i k).mp (hxi ▸ hxz)
-          obtain ⟨q, hq⟩ := ih hp' k j hzk hy
-          refine ⟨SimpleGraph.Walk.cons hik q, ?_⟩
-          subst hx; subst hy
-          have hcons_copy : ∀ {u₁ u₂ v : Fin (n + 1)} (hu : u₁ = u₂)
-              (h₁ : T'.Adj (embG (a i)) u₁) (h₂ : T'.Adj (embG (a i)) u₂) (p' : T'.Walk u₁ v),
-              (SimpleGraph.Walk.cons h₁ p').copy rfl rfl = SimpleGraph.Walk.cons h₂ (p'.copy hu rfl) := by
-            rintro _ _ _ rfl _ _ _; rfl
-          rw [SimpleGraph.Walk.map_cons, hcons_copy hzk _ hxz (q.map embG), hq]
-    cases v using Fin.cases with
-    | zero => exact absurd (SimpleGraph.Walk.start_mem_support c) hno0
-    | succ i =>
-      have hi : embG (a i) = i.succ := by simp [embG]
-      obtain ⟨q, hq⟩ := hlift c hno0 i i hi hi
-      have hqmap : (q.map embG).IsCycle := by
-        have : ∀ {u₁ u₂ : Fin (n + 1)} (p : T'.Walk u₁ u₁) (hu : u₁ = u₂),
-            (p.copy hu hu).IsCycle → p.IsCycle := by
-          rintro _ _ p rfl h; exact h
-        exact this (q.map embG) hi (hq.symm ▸ hc)
-      have hq_cyc : q.IsCycle := by
-        refine ⟨⟨⟨?_⟩, ?_⟩, ?_⟩
-        · have hnd := hqmap.edges_nodup
-          rw [SimpleGraph.Walk.edges_map] at hnd
-          exact List.Nodup.of_map _ hnd
-        · intro hnil
-          subst hnil
-          exact hqmap.ne_nil rfl
-        · have hnd := hqmap.support_nodup
-          rw [SimpleGraph.Walk.support_map, ← List.map_tail] at hnd
-          exact List.Nodup.of_map _ hnd
-      exact hG.isAcyclic q hq_cyc
   have hT'_tree : T'.IsTree := ⟨hT'_conn, hT'_acyc⟩
   have hT'_dist : ∀ i : Fin n, T'.dist 0 i.succ = G.dist (a 0) (a i) + 1 := by
     intro i
@@ -2076,7 +1754,7 @@ private lemma exists_admissible_tree_le {n : ℕ} (hn : 2 ≤ n)
       have hsup : hw_copy.support = (w.map embG).support := SimpleGraph.Walk.support_copy _ h1 h2
       rw [hsup]
       exact h0_not
-    have h01a : T'.Adj 0 (0 : Fin n).succ := Or.inl ⟨rfl, rfl⟩
+    have h01a : T'.Adj 0 (0 : Fin n).succ := (hT'_zero_adj _).mpr rfl
     have hcons_path : (SimpleGraph.Walk.cons h01a hw_copy).IsPath := hw_copy_path.cons h0_not'
     have hlen := tree_unique_path_length hT'_tree _ hcons_path
     have hlen1 : (SimpleGraph.Walk.cons h01a hw_copy).length = hw_copy.length + 1 := rfl
@@ -2119,7 +1797,7 @@ private lemma exists_admissible_tree_le {n : ℕ} (hn : 2 ≤ n)
           cases z using Fin.cases with
           | zero =>
             simp only [true_or, iff_true]
-            exact Or.inr (Or.inl ⟨rfl, rfl⟩)
+            exact ((hT'_zero_adj _).mpr rfl).symm
           | succ j =>
             simp only [Fin.succ_ne_zero, false_or, hT'_succ_adj]
             constructor
@@ -2174,7 +1852,7 @@ private lemma exists_admissible_tree_le {n : ℕ} (hn : 2 ≤ n)
       fun v hv p hp => (tree_existsUnique_parent hG (a 0) v hv).choose_spec.2 p hp
     let φFun : Fin n → T'.edgeFinset := fun v =>
       if hv : v = a 0 then
-        ⟨s(0, (0 : Fin n).succ), SimpleGraph.mem_edgeFinset.mpr (Or.inl ⟨rfl, rfl⟩)⟩
+        ⟨s(0, (0 : Fin n).succ), SimpleGraph.mem_edgeFinset.mpr ((hT'_zero_adj _).mpr rfl)⟩
       else
         ⟨s(embG (parG v hv), embG v),
           SimpleGraph.mem_edgeFinset.mpr (embG.map_rel (hparG_spec v hv).1)⟩
@@ -2228,7 +1906,7 @@ private lemma exists_admissible_tree_le {n : ℕ} (hn : 2 ≤ n)
     let φ : Fin n ≃ T'.edgeFinset :=
       Equiv.ofBijective φFun ((Fintype.bijective_iff_injective_and_card φFun).mpr ⟨hφ_inj, hcard⟩)
     refine ⟨φ, fun u v huv => ?_⟩
-    rcases tree_adj_dist_diff hG (a 0) u v huv with hdv | hdu
+    rcases (hG.dist_eq_dist_add_one_of_adj (a 0) huv).symm with hdv | hdu
     · have hv0 : v ≠ a 0 := by
         intro h; subst h; simp at hdv
       have hpar : u = parG v hv0 := hparG_uniq v hv0 u ⟨huv, hdv.symm⟩
@@ -2277,7 +1955,7 @@ private lemma iso_of_min_admissible_tree {n : ℕ} (hn : 2 ≤ n)
       T.Adj a i.succ → a < i.succ → a = parT i := by
     intro a i hai halt
     refine hparT_uniq i a ⟨hai, ?_⟩
-    rcases tree_adj_dist_diff hT 0 a i.succ hai with h1 | h2
+    rcases (hT.dist_eq_dist_add_one_of_adj 0 hai).symm with h1 | h2
     · exact h1.symm
     · have hle := hRVS a i.succ (le_of_lt halt)
       simp only [Equiv.Perm.coe_one, id_eq] at hle
@@ -2289,7 +1967,7 @@ private lemma iso_of_min_admissible_tree {n : ℕ} (hn : 2 ≤ n)
       simp only [degSeq, extSeq, ofLex_toLex, Equiv.Perm.coe_one, id_eq, Fin.cases_zero,
         deg_eq_degree] at h1
       exact h1
-    have hpos : 0 < T.degree 0 := connected_degree_pos hT.connected 0
+    have hpos : 0 < T.degree 0 := hT.connected.preconnected.degree_pos_of_nontrivial 0
     omega
   have hparT0 : parT 0 = 0 := by
     have hlt : (parT 0).val < (0 : Fin n).succ.val := hparT_lt 0
@@ -2362,71 +2040,12 @@ private lemma iso_of_min_admissible_tree {n : ℕ} (hn : 2 ≤ n)
     rw [← SimpleGraph.mem_neighborFinset, heq, Finset.mem_insert, Finset.mem_singleton]
   -- Properties of T₀ := T.comap Fin.succ
   let T₀ : SimpleGraph (Fin n) := T.comap Fin.succ
-  have hno0_path : ∀ {i j : Fin n} (p : T.Walk i.succ j.succ), p.IsPath → (0 : Fin (n + 1)) ∉ p.support := by
-    intro i j p hp h0
-    let htake := p.takeUntil 0 h0
-    let hdrop := p.dropUntil 0 h0
-    have hspec := SimpleGraph.Walk.take_spec p h0
-    have hsupp : p.support = htake.support ++ hdrop.support.tail := by
-      conv_lhs => rw [← hspec]
-      exact SimpleGraph.Walk.support_append htake hdrop
-    have hnodup := hp.support_nodup
-    rw [hsupp, List.nodup_append] at hnodup
-    have h1_in_take : (0 : Fin n).succ ∈ htake.support := by
-      cases htr : htake.reverse with
-      | @cons _ u _ h0u _ =>
-        have hu : u = (0 : Fin n).succ := (hT_adj0 u).mp h0u
-        subst hu
-        have hmem_rev : (0 : Fin n).succ ∈ htake.reverse.support := by
-          rw [htr, SimpleGraph.Walk.support_cons]
-          exact List.mem_cons_of_mem _ (SimpleGraph.Walk.start_mem_support _)
-        rwa [SimpleGraph.Walk.support_reverse, List.mem_reverse] at hmem_rev
-    have h1_in_drop : (0 : Fin n).succ ∈ hdrop.support.tail := by
-      cases hdrop with
-      | @cons _ u _ h0u w =>
-        have hu : u = (0 : Fin n).succ := (hT_adj0 u).mp h0u
-        subst hu
-        simp only [SimpleGraph.Walk.support_cons, List.tail_cons]
-        exact SimpleGraph.Walk.start_mem_support w
-    exact hnodup.2.2 _ h1_in_take _ h1_in_drop rfl
-  have hlift_walk : ∀ {i j : Fin n} (p : T.Walk i.succ j.succ), (0 : Fin (n + 1)) ∉ p.support →
-      ∃ q : T₀.Walk i j, q.map ⟨Fin.succ, fun h => h⟩ = p := by
-    have hrec : ∀ {a b : Fin (n + 1)} (p : T.Walk a b), (0 : Fin (n + 1)) ∉ p.support →
-        ∀ (i j : Fin n) (ha : i.succ = a) (hb : j.succ = b),
-          ∃ q : T₀.Walk i j, (q.map ⟨Fin.succ, fun h => h⟩).copy ha hb = p := by
-      intro a b p
-      induction p with
-      | nil =>
-        intro _ i j ha hb
-        have hij : i = j := Fin.succ_injective _ (ha.trans hb.symm)
-        subst hij; subst ha
-        exact ⟨SimpleGraph.Walk.nil, rfl⟩
-      | @cons a d b had p ih =>
-        intro hp i j ha hb
-        have hp' : (0 : Fin (n + 1)) ∉ p.support := fun h =>
-          hp (by rw [SimpleGraph.Walk.support_cons]; exact List.mem_cons_of_mem a h)
-        have hd0 : d ≠ 0 := fun h => hp' (h ▸ SimpleGraph.Walk.start_mem_support p)
-        cases d using Fin.cases with
-        | zero => exact absurd rfl hd0
-        | succ k =>
-          obtain ⟨q, hq⟩ := ih hp' k j rfl hb
-          have hik : T₀.Adj i k := by
-            change T.Adj i.succ k.succ
-            rwa [ha]
-          refine ⟨SimpleGraph.Walk.cons hik q, ?_⟩
-          subst ha; subst hb
-          rw [SimpleGraph.Walk.copy_rfl_rfl] at hq ⊢
-          exact congr_arg (SimpleGraph.Walk.cons had) hq
-    intro i j p hp
-    obtain ⟨q, hq⟩ := hrec p hp i j rfl rfl
-    exact ⟨q, by simpa [SimpleGraph.Walk.copy_rfl_rfl] using hq⟩
   have hT₀_conn : T₀.Connected := by
-    refine ⟨fun i j => ?_⟩
-    obtain ⟨p, hp, _⟩ := hT.existsUnique_path i.succ j.succ
-    obtain ⟨q, _⟩ := hlift_walk p (hno0_path p hp)
-    exact ⟨q⟩
+    have := hT.connected.induce_compl_singleton_of_degree_eq_one hdeg0
+    rw [← Fin.range_succ] at this
+    exact (Embedding.comap (Fin.succEmb n) T).isoInduceRange.connected_iff.mpr this
   have hT₀_acyc : T₀.IsAcyclic :=
-    isAcyclic_of_inj_hom hT.isAcyclic ⟨Fin.succ, fun h => h⟩ (Fin.succ_injective _)
+    hT.isAcyclic.comap ⟨Fin.succ, fun h => h⟩ (Fin.succ_injective _)
   have hT₀_tree : T₀.IsTree := ⟨hT₀_conn, hT₀_acyc⟩
   have hT₀_dist : ∀ i : Fin n, T.dist 0 i.succ = T₀.dist 0 i + 1 := by
     intro i
@@ -2584,7 +2203,7 @@ private lemma iso_of_min_admissible_tree {n : ℕ} (hn : 2 ≤ n)
             · exact absurd (Fin.succ_injective _ h.symm) hne0
         have hpos : 1 ≤ G.degree (v 0) := by
           have : Nontrivial (Fin n) := Fin.nontrivial_iff_two_le.mpr hn
-          exact connected_degree_pos hG.connected (v 0)
+          exact hG.connected.preconnected.degree_pos_of_nontrivial _
         have heq_nb : (G.neighborFinset (v 0)).image v.symm = T₀.neighborFinset 0 := by
           refine Finset.eq_of_subset_of_card_le hsub ?_
           rw [Finset.card_image_of_injective _ v.symm.injective,
@@ -2663,7 +2282,7 @@ private lemma iso_of_min_admissible_tree {n : ℕ} (hn : 2 ≤ n)
                 have hum : u < m := hlt_u u hdu'
                 have hGuj : G.Adj (v u) (v j) := (ih u hum j).mp huj
                 have hGu : G.dist (v 0) (v u) = d' := (ihd d' (Nat.lt_succ_self d') (by omega) u).mp hdu'
-                rcases tree_adj_dist_diff hG (v 0) (v u) (v j) hGuj with h1 | h2
+                rcases (hG.dist_eq_dist_add_one_of_adj (v 0) hGuj).symm with h1 | h2
                 · omega
                 · have hlt_j : G.dist (v 0) (v j) < d' + 1 := by omega
                   have hTj' := (ihd (G.dist (v 0) (v j)) hlt_j (by omega) j).mpr rfl
@@ -2677,7 +2296,7 @@ private lemma iso_of_min_admissible_tree {n : ℕ} (hn : 2 ≤ n)
                 have hum : u < m := hlt_u u hTu
                 have hGuj : G.Adj (v u) (v j) := by simpa [u] using hwj
                 have hTuj : T₀.Adj u j := (ih u hum j).mpr hGuj
-                rcases tree_adj_dist_diff hT₀_tree 0 u j hTuj with h1 | h2
+                rcases (hT₀_tree.dist_eq_dist_add_one_of_adj 0 hTuj).symm with h1 | h2
                 · omega
                 · have hlt_j : T₀.dist 0 j < d' + 1 := by omega
                   have hGj' := (ihd (T₀.dist 0 j) hlt_j (by omega) j).mp rfl

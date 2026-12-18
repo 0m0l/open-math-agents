@@ -1,751 +1,577 @@
 import OMAReductions.R_mo_94765_R1_H1_R2
 
-/-!
-# Recognition of the mixed decimal boundary from thirty digit sums
-Given k≥4, Q=10^k and Q≤x,y<10Q with nonzero units, agreement for the first
-30 positive multipliers transfers the property of having only zeros or only
-nines in the interior decimal places. Positive forms hQ+c require only 16.
-
-The two finite recognizers process decimal digits units-first. Each row tracks
-the carry and remaining budget for the corresponding multiplier. For the
-negative boundary we use the digitwise nines complement. Transitions fixing a
-state can be repeated arbitrarily often; the soundness proof handles them by
-induction on the remaining input. Finite checks are reduced in the Lean kernel.
-
-The original conjecture is from MathOverflow 94765. The lower-block approach,
-mixed-boundary statement and notation are due to @csjune. We use the decimal
-lemmas of the previously merged OMA reductions. Prepared by @PianothShaveck.
--/
-
-/-! Multiplication transducer for decimal digit-sum signatures. -/
-namespace DecimalRecognition
 open OMA.S_mo_94765
-open OMA.R_mo_94765_R1 (ds_split ds_small ds_block)
+open OMA.R_mo_94765_R1 (ds_split ds_block ds_complement ds_small)
+open OMA.R_mo_94765_R1_H1_R2 (nines_digit_sum nines_blocks)
 
-structure Row where
-  t : Nat
-  carry : Nat
-  remain : Nat
-deriving DecidableEq, Repr
+namespace OMA.Mo94765R2H1
 
-structure State where
-  rows : List Row
-  pos : Nat
-  nz : Nat
-deriving DecidableEq, Repr
+private def ds4 (n : ℕ) : ℕ :=
+  n / 1000 + (n / 100) % 10 + (n / 10) % 10 + n % 10
 
-def dsum (n : Nat) : Nat := if h : n < 10 then n else n%10 + dsum (n/10)
-termination_by n
-decreasing_by omega
+private lemma ds4_eq (n : ℕ) (hn : n < 10000) : ds4 n = digitSum n := by
+  have h1 : n / 1000 < 10 := by omega
+  rw [ds_split n, ds_split (n / 10), ds_split (n / 10 / 10)]
+  rw [show n / 10 / 10 / 10 = n / 1000 by omega]
+  rw [show n / 10 / 10 % 10 = (n / 100) % 10 by omega]
+  rw [ds_small (n / 1000) h1]
+  unfold ds4
+  omega
 
-theorem dsum_eq (n : Nat) : dsum n = digitSum n := by
-  induction n using Nat.strong_induction_on with
-  | h n ih =>
-    rw [dsum]
-    split_ifs with h
-    · exact (ds_small _ h).symm
-    · rw [ih _ (by omega : n/10<n),ds_split n]
+/-- Adding two numbers and an optional carry bit below `10^m` loses at most `9 * (m - 1)` from the digit sum. -/
+private lemma ds_add_carry_bound :
+    ∀ m : ℕ, 1 ≤ m → ∀ a b c : ℕ, c ≤ 1 → a + b + c < 10 ^ m →
+      digitSum a + digitSum b + c ≤ 9 * (m - 1) + digitSum (a + b + c) := by
+  intro m hm
+  induction m with
+  | zero => omega
+  | succ m ih =>
+    intro a b c hc hlt
+    cases m with
+    | zero =>
+      simp only [Nat.reduceSub, Nat.mul_zero, zero_add, pow_one] at hlt ⊢
+      rw [ds_small a (by omega), ds_small b (by omega), ds_small (a + b + c) hlt]
+    | succ m' =>
+      have hm' : 1 ≤ m' + 1 := by omega
+      have hpow : 10 ^ (m' + 1 + 1) = 10 * 10 ^ (m' + 1) := by rw [pow_succ, mul_comm]
+      rw [hpow] at hlt
+      rw [ds_split a, ds_split b, ds_split (a + b + c)]
+      by_cases hcar : a % 10 + b % 10 + c < 10
+      · have hq : (a + b + c) / 10 = a / 10 + b / 10 + 0 := by omega
+        have hr : (a + b + c) % 10 = a % 10 + b % 10 + c := by omega
+        have hsmall : a / 10 + b / 10 + 0 < 10 ^ (m' + 1) := by omega
+        have hstep := ih hm' (a / 10) (b / 10) 0 (by omega) hsmall
+        rw [hq, hr]
+        omega
+      · have hq : (a + b + c) / 10 = a / 10 + b / 10 + 1 := by omega
+        have hr : (a + b + c) % 10 = a % 10 + b % 10 + c - 10 := by omega
+        have hsmall : a / 10 + b / 10 + 1 < 10 ^ (m' + 1) := by omega
+        have hstep := ih hm' (a / 10) (b / 10) 1 (by omega) hsmall
+        rw [hq, hr]
+        omega
+
+/-- If `10^m` does not divide `n + 1`, then `digitSum n + 1 ≤ digitSum (n + 1) + 9 * (m - 1)`. -/
+private lemma ds_sub_succ_bound :
+    ∀ m : ℕ, 1 ≤ m → ∀ n : ℕ, ¬ (10 ^ m ∣ n + 1) →
+      digitSum n + 1 ≤ digitSum (n + 1) + 9 * (m - 1) := by
+  intro m hm
+  induction m with
+  | zero => omega
+  | succ m ih =>
+    intro n hndvd
+    cases m with
+    | zero =>
+      change ¬ (10 ∣ n + 1) at hndvd
+      have hmod : n % 10 ≠ 9 := by
+        intro h9
+        apply hndvd
+        exact ⟨n / 10 + 1, by omega⟩
+      rw [ds_split n, ds_split (n + 1)]
+      rw [show (n + 1) / 10 = n / 10 by omega, show (n + 1) % 10 = n % 10 + 1 by omega]
       omega
+    | succ m' =>
+      by_cases h9 : n % 10 = 9
+      · have hq : n + 1 = 10 * (n / 10 + 1) := by omega
+        have hndvd' : ¬ (10 ^ (m' + 1) ∣ n / 10 + 1) := by
+          intro hd
+          apply hndvd
+          obtain ⟨q, hq'⟩ := hd
+          refine ⟨q, ?_⟩
+          rw [hq, hq', pow_succ]
+          ring
+        have hstep := ih (by omega) (n / 10) hndvd'
+        rw [ds_split n, ds_split (n + 1)]
+        rw [show (n + 1) / 10 = n / 10 + 1 by omega, show (n + 1) % 10 = 0 by omega, h9]
+        omega
+      · rw [ds_split n, ds_split (n + 1)]
+        rw [show (n + 1) / 10 = n / 10 by omega, show (n + 1) % 10 = n % 10 + 1 by omega]
+        omega
 
-theorem ds_pos {n : Nat} (h : 0<n) : 0<digitSum n := by
-  induction n using Nat.strong_induction_on with
-  | h n ih =>
-    by_cases small : n<10
-    · rwa [ds_small _ small]
-    · have hp := ih (n/10) (by omega) (by omega)
-      rw [ds_split n]
-      omega
+/-- Two-digit carry bound: when `r₁, r₂ < 100` and `r₁ + r₂ ≥ 100`, we lose at most 19 (including the carried 1). -/
+private lemma ds_two_digit_overflow (a b : ℕ) (ha : a < 100) (hb : b < 100) (hge : 100 ≤ a + b) :
+    digitSum a + digitSum b ≤ 19 + digitSum (a + b - 100) := by
+  have hlt : a + b + 0 < 10 ^ 3 := by omega
+  have h := ds_add_carry_bound 3 (by decide) a b 0 (by decide) hlt
+  have h100 : a + b = 10 ^ 2 * 1 + (a + b - 100) := by omega
+  have hbl := ds_block 2 1 (a + b - 100) (by omega)
+  rw [← h100, ds_small 1 (by decide)] at hbl
+  simp only [Nat.add_zero] at h
+  rw [hbl] at h
+  omega
 
-def Row.next (a : Row) (d : Nat) : Row :=
-  ⟨a.t, (a.t*d+a.carry)/10, a.remain-(a.t*d+a.carry)%10⟩
+private lemma type1_ds_mul {k h c t : ℕ} (ht : t * c < 10 ^ k) :
+    digitSum (t * (h * 10 ^ k + c)) = digitSum (t * h) + digitSum (t * c) := by
+  rw [show t * (h * 10 ^ k + c) = 10 ^ k * (t * h) + t * c by ring]
+  exact ds_block k (t * h) (t * c) ht
 
-def State.next (st : State) (d : Nat) : State :=
-  ⟨st.rows.map (fun a => a.next d), min 5 (st.pos+1), min 3 (st.nz + if d=0 then 0 else 1)⟩
-
-def admissible (st : State) (d : Nat) : Bool :=
-  (!(st.pos == 0 && d == 0)) && st.rows.all (fun a => (a.t*d+a.carry)%10 ≤ a.remain)
-
-def terminal (st : State) : Bool := st.rows.all fun a => dsum a.carry == a.remain
-def extendible (st : State) : Bool := st.rows.all fun a => 0 < a.remain
-
-def safe : Nat → State → Bool
-  | 0, _ => false
-  | f+1, st => (List.range 10).all fun d =>
-    if admissible st d then
-      let u := st.next d
-      (!(d != 0 && terminal u) || u.pos < 5 || u.nz == 2) &&
-        (!extendible u || u == st || safe f u)
-    else true
-
-def holds (st : State) (n : Nat) : Prop :=
-  ∀ a ∈ st.rows, 0 < a.t ∧ digitSum (a.t*n+a.carry)=a.remain
-
-private theorem update_sum (a : Row) (n : Nat) :
-    digitSum (a.t*n+a.carry) =
-    (a.t*(n%10)+a.carry)%10 + digitSum (a.t*(n/10)+(a.t*(n%10)+a.carry)/10) := by
-  have num : a.t*n+a.carry =
-      10*(a.t*(n/10))+(a.t*(n%10)+a.carry) := by
-    conv_lhs => rw [← Nat.mod_add_div n 10]
+private lemma type2_ds_mul {k h c t : ℕ} (ht : 0 < t) (hc : 0 < c) (htc : t * c ≤ 10 ^ k) :
+    digitSum (t * ((h + 1) * 10 ^ k - c)) + digitSum (t * c - 1) =
+      9 * k + digitSum (t * (h + 1) - 1) := by
+  have hQ : 1 ≤ 10 ^ k := Nat.one_le_pow k 10 (by decide)
+  have hcQ : c ≤ (h + 1) * 10 ^ k := by nlinarith
+  have htc1 : t * c - 1 < 10 ^ k := by omega
+  have hid : t * ((h + 1) * 10 ^ k - c) = 10 ^ k * (t * (h + 1) - 1) + (10 ^ k - 1 - (t * c - 1)) := by
+    zify [hcQ, show 1 ≤ t * (h + 1) by nlinarith, show 1 ≤ t * c by nlinarith,
+      show t * c - 1 ≤ 10 ^ k - 1 by omega, hQ]
     ring
-  rw [ds_split (a.t*n+a.carry),num]
-  have hdiv : (10*(a.t*(n/10))+(a.t*(n%10)+a.carry))/10 = a.t*(n/10)+(a.t*(n%10)+a.carry)/10 := by omega
-  rw [hdiv]
+  rw [hid, ds_block k (t * (h + 1) - 1) (10 ^ k - 1 - (t * c - 1)) (by omega)]
+  have hcomp := ds_complement k (t * c - 1) htc1
   omega
 
-private theorem unzip (st : State) (n : Nat) (h : holds st n) :
-    (∀ a ∈ st.rows, (a.t*(n%10)+a.carry)%10 ≤ a.remain) ∧ holds (st.next (n%10)) (n/10) := by
-  constructor
-  · intro a ha
-    have := (h a ha).2
-    rw [update_sum] at this
+private def type1Match9 (h c u v : ℕ) : Bool :=
+  ds4 (1 * h) + ds4 (1 * c) == ds4 (1 * u) + ds4 (1 * v) &&
+  ds4 (2 * h) + ds4 (2 * c) == ds4 (2 * u) + ds4 (2 * v) &&
+  ds4 (3 * h) + ds4 (3 * c) == ds4 (3 * u) + ds4 (3 * v) &&
+  ds4 (4 * h) + ds4 (4 * c) == ds4 (4 * u) + ds4 (4 * v) &&
+  ds4 (5 * h) + ds4 (5 * c) == ds4 (5 * u) + ds4 (5 * v) &&
+  ds4 (6 * h) + ds4 (6 * c) == ds4 (6 * u) + ds4 (6 * v) &&
+  ds4 (7 * h) + ds4 (7 * c) == ds4 (7 * u) + ds4 (7 * v) &&
+  ds4 (8 * h) + ds4 (8 * c) == ds4 (8 * u) + ds4 (8 * v) &&
+  ds4 (9 * h) + ds4 (9 * c) == ds4 (9 * u) + ds4 (9 * v)
+
+private def type1MatchExtra (h c u v : ℕ) : Bool :=
+  ds4 (11 * h) + ds4 (11 * c) == ds4 (11 * u) + ds4 (11 * v) &&
+  ds4 (12 * h) + ds4 (12 * c) == ds4 (12 * u) + ds4 (12 * v) &&
+  ds4 (13 * h) + ds4 (13 * c) == ds4 (13 * u) + ds4 (13 * v) &&
+  ds4 (16 * h) + ds4 (16 * c) == ds4 (16 * u) + ds4 (16 * v)
+
+private def checkType1V : Bool :=
+  (List.range 100).all fun u =>
+    if u < 10 then true else
+    (List.range (u + 1)).all fun v =>
+      if v < 50 || v % 10 == 0 then true else
+      let s := ds4 u + ds4 v
+      (List.range 9).all fun h0 =>
+        let h := h0 + 1
+        if s ≤ h || s - h > 9 then true else
+        let c := s - h
+        !type1Match9 h c u v
+
+private lemma checkType1V_true : checkType1V = true := by decide
+
+private lemma type1_v_le_49 {h c u v : ℕ}
+    (hh1 : 0 < h) (hh9 : h ≤ 9) (hc1 : 0 < c) (hc9 : c ≤ 9)
+    (hu10 : 10 ≤ u) (hu99 : u < 100) (hv1 : 0 < v) (hvu : v ≤ u) (hv10 : v % 10 ≠ 0)
+    (hm : type1Match9 h c u v = true) : v ≤ 49 := by
+  by_contra! hbig
+  have hAll := checkType1V_true
+  unfold checkType1V at hAll
+  rw [List.all_eq_true] at hAll
+  have hu := hAll u (List.mem_range.mpr hu99)
+  simp only [show ¬ u < 10 by omega, ↓reduceIte, List.all_eq_true] at hu
+  have hv := hu v (List.mem_range.mpr (by omega))
+  simp only [show ¬ v < 50 by omega, show (v % 10 == 0) = false by simp [hv10],
+    decide_false, Bool.false_or, Bool.false_eq_true, ↓reduceIte, List.all_eq_true] at hv
+  have hs : ds4 u + ds4 v = h + c := by
+    have h1 : ds4 (1 * h) + ds4 (1 * c) = ds4 (1 * u) + ds4 (1 * v) := by
+      unfold type1Match9 at hm
+      simp only [Bool.and_eq_true, beq_iff_eq] at hm
+      exact hm.1.1.1.1.1.1.1.1
+    have dsh : ds4 (1 * h) = h := by rw [one_mul, ds4_eq h (by omega), ds_small h (by omega)]
+    have dsc : ds4 (1 * c) = c := by rw [one_mul, ds4_eq c (by omega), ds_small c (by omega)]
+    rw [dsh, dsc, one_mul, one_mul] at h1
+    exact h1.symm
+  have hh := hv (h - 1) (List.mem_range.mpr (by omega))
+  simp only [show h - 1 + 1 = h by omega, hs, show ¬ h + c ≤ h by omega,
+    show h + c - h = c by omega, show ¬ c > 9 by omega, decide_false, Bool.false_or,
+    Bool.false_eq_true, ↓reduceIte, Bool.not_eq_true'] at hh
+  rw [hm] at hh
+  exact Bool.noConfusion hh
+
+private def checkType1All : Bool :=
+  (List.range 100).all fun u =>
+    if u < 10 then true else
+    (List.range 50).all fun v =>
+      if v == 0 || v > u || v % 10 == 0 || (u % 10 == 0 && v < 10) then true else
+      let s := ds4 u + ds4 v
+      (List.range 9).all fun h0 =>
+        let h := h0 + 1
+        if s ≤ h || s - h > 9 then true else
+        let c := s - h
+        !(type1Match9 h c u v && type1MatchExtra h c u v)
+
+private lemma checkType1All_true : checkType1All = true := by decide
+
+private lemma type1_finite_absurd {h c u v : ℕ}
+    (hh1 : 0 < h) (hh9 : h ≤ 9) (hc1 : 0 < c) (hc9 : c ≤ 9)
+    (hu10 : 10 ≤ u) (hu99 : u < 100) (hv1 : 0 < v) (hvu : v ≤ u) (hv49 : v ≤ 49)
+    (hv10 : v % 10 ≠ 0) (hnb : ¬ (u % 10 = 0 ∧ v < 10))
+    (hm9 : type1Match9 h c u v = true) (hmE : type1MatchExtra h c u v = true) : False := by
+  have hAll := checkType1All_true
+  unfold checkType1All at hAll
+  rw [List.all_eq_true] at hAll
+  have hu := hAll u (List.mem_range.mpr hu99)
+  simp only [show ¬ u < 10 by omega, ↓reduceIte, List.all_eq_true] at hu
+  have hv := hu v (List.mem_range.mpr (by omega))
+  have hcond : (v == 0 || decide (v > u) || v % 10 == 0 || (u % 10 == 0 && decide (v < 10))) = false := by
+    simp only [Bool.or_eq_false_iff, beq_eq_false_iff_ne, decide_eq_false_iff_not,
+      Bool.and_eq_false_iff, not_lt]
+    refine ⟨⟨⟨by omega, by omega⟩, hv10⟩, ?_⟩
+    by_cases h10 : u % 10 = 0
+    · right; omega
+    · left; exact h10
+  rw [hcond] at hv
+  simp only [Bool.false_eq_true, ↓reduceIte, List.all_eq_true] at hv
+  have hs : ds4 u + ds4 v = h + c := by
+    have h1 : ds4 (1 * h) + ds4 (1 * c) = ds4 (1 * u) + ds4 (1 * v) := by
+      unfold type1Match9 at hm9
+      simp only [Bool.and_eq_true, beq_iff_eq] at hm9
+      exact hm9.1.1.1.1.1.1.1.1
+    have dsh : ds4 (1 * h) = h := by rw [one_mul, ds4_eq h (by omega), ds_small h (by omega)]
+    have dsc : ds4 (1 * c) = c := by rw [one_mul, ds4_eq c (by omega), ds_small c (by omega)]
+    rw [dsh, dsc, one_mul, one_mul] at h1
+    exact h1.symm
+  have hh := hv (h - 1) (List.mem_range.mpr (by omega))
+  simp only [show h - 1 + 1 = h by omega, hs, show ¬ h + c ≤ h by omega,
+    show h + c - h = c by omega, show ¬ c > 9 by omega, decide_false, Bool.false_or,
+    Bool.false_eq_true, ↓reduceIte, Bool.not_eq_true', Bool.and_eq_false_iff] at hh
+  rcases hh with hbad | hbad
+  · rw [hm9] at hbad; exact Bool.noConfusion hbad
+  · rw [hmE] at hbad; exact Bool.noConfusion hbad
+
+private def type2Match (h c dh d : ℕ) : Bool :=
+  ds4 (1 * (h + 1) - 1) + ds4 (1 * d - 1) == ds4 (1 * (dh + 1) - 1) + ds4 (1 * c - 1) &&
+  ds4 (2 * (h + 1) - 1) + ds4 (2 * d - 1) == ds4 (2 * (dh + 1) - 1) + ds4 (2 * c - 1) &&
+  ds4 (3 * (h + 1) - 1) + ds4 (3 * d - 1) == ds4 (3 * (dh + 1) - 1) + ds4 (3 * c - 1) &&
+  ds4 (4 * (h + 1) - 1) + ds4 (4 * d - 1) == ds4 (4 * (dh + 1) - 1) + ds4 (4 * c - 1) &&
+  ds4 (5 * (h + 1) - 1) + ds4 (5 * d - 1) == ds4 (5 * (dh + 1) - 1) + ds4 (5 * c - 1) &&
+  ds4 (6 * (h + 1) - 1) + ds4 (6 * d - 1) == ds4 (6 * (dh + 1) - 1) + ds4 (6 * c - 1) &&
+  ds4 (7 * (h + 1) - 1) + ds4 (7 * d - 1) == ds4 (7 * (dh + 1) - 1) + ds4 (7 * c - 1) &&
+  ds4 (8 * (h + 1) - 1) + ds4 (8 * d - 1) == ds4 (8 * (dh + 1) - 1) + ds4 (8 * c - 1) &&
+  ds4 (9 * (h + 1) - 1) + ds4 (9 * d - 1) == ds4 (9 * (dh + 1) - 1) + ds4 (9 * c - 1) &&
+  ds4 (11 * (h + 1) - 1) + ds4 (11 * d - 1) == ds4 (11 * (dh + 1) - 1) + ds4 (11 * c - 1) &&
+  ds4 (12 * (h + 1) - 1) + ds4 (12 * d - 1) == ds4 (12 * (dh + 1) - 1) + ds4 (12 * c - 1) &&
+  ds4 (16 * (h + 1) - 1) + ds4 (16 * d - 1) == ds4 (16 * (dh + 1) - 1) + ds4 (16 * c - 1)
+
+private def checkType2All : Bool :=
+  (List.range 9).all fun dh0 =>
+    let dh := dh0 + 1
+    (List.range 100).all fun d =>
+      if d < 10 || d % 10 == 0 then true else
+      (List.range 9).all fun h0 =>
+        let h := h0 + 1
+        let s := h + ds4 (d - 1) + 1
+        if s ≤ dh || s - dh > 9 then true else
+        let c := s - dh
+        !type2Match h c dh d
+
+private lemma checkType2All_true : checkType2All = true := by decide
+
+private lemma type2_finite_absurd {h c dh d : ℕ}
+    (hh1 : 0 < h) (hh9 : h ≤ 9) (hc1 : 0 < c) (hc9 : c ≤ 9)
+    (hdh1 : 0 < dh) (hdh9 : dh ≤ 9) (hd10 : 10 ≤ d) (hd99 : d < 100) (hd0 : d % 10 ≠ 0)
+    (hm : type2Match h c dh d = true) : False := by
+  have hAll := checkType2All_true
+  unfold checkType2All at hAll
+  rw [List.all_eq_true] at hAll
+  have hdh := hAll (dh - 1) (List.mem_range.mpr (by omega))
+  simp only [show dh - 1 + 1 = dh by omega, List.all_eq_true] at hdh
+  have hd := hdh d (List.mem_range.mpr hd99)
+  simp only [show ¬ d < 10 by omega, show (d % 10 == 0) = false by simp [hd0],
+    decide_false, Bool.false_or, Bool.false_eq_true, ↓reduceIte, List.all_eq_true] at hd
+  have hc_eq : h + ds4 (d - 1) + 1 = dh + c := by
+    have h1 : ds4 (1 * (h + 1) - 1) + ds4 (1 * d - 1) =
+        ds4 (1 * (dh + 1) - 1) + ds4 (1 * c - 1) := by
+      unfold type2Match at hm
+      simp only [Bool.and_eq_true, beq_iff_eq] at hm
+      exact hm.1.1.1.1.1.1.1.1.1.1.1
+    have dh1 : ds4 (1 * (h + 1) - 1) = h := by
+      rw [one_mul, Nat.add_sub_cancel, ds4_eq h (by omega), ds_small h (by omega)]
+    have ddh1 : ds4 (1 * (dh + 1) - 1) = dh := by
+      rw [one_mul, Nat.add_sub_cancel, ds4_eq dh (by omega), ds_small dh (by omega)]
+    have dc1 : ds4 (1 * c - 1) = c - 1 := by
+      rw [one_mul, ds4_eq (c - 1) (by omega), ds_small (c - 1) (by omega)]
+    rw [dh1, ddh1, dc1, one_mul] at h1
     omega
-  · intro v hv
-    obtain ⟨a,ha,rfl⟩ := List.mem_map.mp hv
-    have ht := (h a ha).1
-    have he := (h a ha).2
-    rw [update_sum] at he
-    constructor
-    · exact ht
-    · dsimp [Row.next]
+  have hh := hd (h - 1) (List.mem_range.mpr (by omega))
+  simp only [show h - 1 + 1 = h by omega, hc_eq, show ¬ dh + c ≤ dh by omega,
+    show dh + c - dh = c by omega, show ¬ c > 9 by omega, decide_false, Bool.false_or,
+    Bool.false_eq_true, ↓reduceIte, Bool.not_eq_true'] at hh
+  rw [hm] at hh
+  exact Bool.noConfusion hh
+
+/-- Core contradiction: a boundary number and a non-boundary number of the same length `k + 1 ≥ 5`
+    cannot have equal digit sums for all multipliers `0 < t < 10^k`. -/
+private lemma boundary_vs_nonboundary_false {k x y : ℕ}
+    (hk : 4 ≤ k) (hy_lo : 10 ^ k ≤ y) (hy_hi : y < 10 ^ k * 10) (hy10 : y % 10 ≠ 0)
+    (hbx : ∃ h c : ℕ, 0 < h ∧ h ≤ 9 ∧ 0 < c ∧ c ≤ 9 ∧
+      (x = h * 10 ^ k + c ∨ x = (h + 1) * 10 ^ k - c))
+    (hnby : ¬ ∃ h c : ℕ, 0 < h ∧ h ≤ 9 ∧ 0 < c ∧ c ≤ 9 ∧
+      (y = h * 10 ^ k + c ∨ y = (h + 1) * 10 ^ k - c))
+    (hlow : ∀ t, 0 < t → t < 10 ^ k → digitSum (t * x) = digitSum (t * y)) : False := by
+  let Q := 10 ^ k
+  let M := 10 ^ (k - 1)
+  have hQ_eq : Q = 10 * M := by
+    dsimp [Q, M]
+    rw [← pow_succ', show k - 1 + 1 = k by omega]
+  have hM1000 : 1000 ≤ M := by
+    dsimp [M]
+    have := Nat.pow_le_pow_right (by decide : 0 < 10) (show 3 ≤ k - 1 by omega)
+    norm_num at this
+    exact this
+  have hQ10000 : 10000 ≤ Q := by omega
+  obtain ⟨h, c, hh1, hh9, hc1, hc9, hxform⟩ := hbx
+  rcases hxform with hx1 | hx2
+  · -- Case 1: x = h * Q + c
+    let u := y / M
+    let v := y % M
+    have hyv : y = u * M + v := by
+      dsimp [u, v]
+      rw [mul_comm]
+      exact (Nat.div_add_mod y M).symm
+    have hvM : v < M := Nat.mod_lt y (by omega)
+    have hu10 : 10 ≤ u := by
+      dsimp [u]
+      exact (Nat.le_div_iff_mul_le (by omega)).mpr (by omega)
+    have hu99 : u < 100 := by
+      dsimp [u]
+      exact (Nat.div_lt_iff_lt_mul (by omega)).mpr (by omega)
+    have hv10 : v % 10 ≠ 0 := by
+      have h10M : 10 ∣ M := dvd_pow_self 10 (by omega)
+      have hm : v % 10 = y % 10 := Nat.mod_mod_of_dvd y h10M
       omega
-
-def width (n : Nat) : Nat := if n=0 then 0 else width (n/10)+1
-termination_by n
-decreasing_by omega
-
-def nonzero (n : Nat) : Nat :=
-  if n=0 then 0 else nonzero (n/10) + if n%10=0 then 0 else 1
-termination_by n
-decreasing_by omega
-
-theorem safe_sound (n : Nat) (hn : 0<n) (st : State) (f : Nat)
-    (hu : st.pos=0 → n%10≠0) (h : holds st n) (ok : safe f st=true) :
-    st.pos + width n < 5 ∨ st.nz + nonzero n = 2 := by
-  induction n using Nat.strong_induction_on generalizing st f with
-  | h n ih =>
-    cases f with
-    | zero => simp [safe] at ok
-    | succ f =>
-      let d := n%10
-      let u := st.next d
-      obtain ⟨hrem,hu'⟩ := unzip st n h
-      have ad : admissible st d = true := by
-        simp only [admissible, Bool.and_eq_true, Bool.not_eq_true', Bool.and_eq_false_imp,
-          beq_iff_eq, beq_eq_false_iff_ne, List.all_eq_true, decide_eq_true_eq]
-        exact ⟨hu,hrem⟩
-      have checked := (List.all_eq_true.mp ok) d (List.mem_range.mpr (Nat.mod_lt n (by decide)))
-      simp only [ad, if_true,Bool.and_eq_true] at checked
-      have pos : u.pos = min 5 (st.pos+1) := rfl
-      have nz : u.nz = min 3 (st.nz + if d=0 then 0 else 1) := rfl
-      rw [width,nonzero,if_neg (by omega : n≠0),if_neg (by omega : n≠0)]
-      by_cases last : n/10=0
-      · have hd : d≠0 := by dsimp [d]; omega
-        have fin : terminal u=true := by
-          apply List.all_eq_true.mpr
-          intro a ha
-          have e := (hu' a ha).2
-          simpa [last,dsum_eq] using e
-        have tests := checked.1
-        change (!(d != 0 && terminal u) || decide (u.pos < 5) || u.nz == 2) = true at tests
-        simp [hd,fin] at tests
-        simp only [last,show width 0=0 by rw [width]; decide,show nonzero 0=0 by rw [nonzero]; decide,
-          Nat.zero_add]
-        change st.pos + 1 < 5 ∨ st.nz + (if d=0 then 0 else 1) = 2
+    have hv1 : 0 < v := by omega
+    -- Step 1: prove v ≤ u using t = M - 1
+    have hvu : v ≤ u := by
+      by_contra! huv
+      have htx := hlow (M - 1) (by omega) (by omega)
+      have hdsx : digitSum ((M - 1) * x) = 18 * (k - 1) := by
+        have hMc1 : (M - 1) * c < 10 ^ k := by
+          change (M - 1) * c < Q
+          have hsub : M - 1 ≤ M := Nat.sub_le M 1
+          rw [hQ_eq]
+          nlinarith only [hsub, hM1000, hc9]
+        rw [hx1, type1_ds_mul hMc1]
+        rw [mul_comm (M - 1) h, mul_comm (M - 1) c]
+        rw [nines_digit_sum (k := k - 1) hh1 (by omega),
+          nines_digit_sum (k := k - 1) hc1 (by omega)]
         omega
-      · have ext : extendible u=true := by
-          apply List.all_eq_true.mpr
-          intro a ha
-          obtain ⟨ht,he⟩ := hu' a ha
-          rw [←he]
-          exact decide_eq_true (ds_pos (by positivity))
-        have next := checked.2
-        change (!extendible u || u == st || safe f u)=true at next
-        simp only [ext,Bool.not_true,Bool.false_or,Bool.or_eq_true,beq_iff_eq] at next
-        have smaller : u.pos+width (n/10)<5 ∨ u.nz+nonzero (n/10)=2 := by
-          rcases next with e|e
-          · exact ih (n/10) (by omega) (by omega) u (f+1) (by simp [pos]) hu' (e ▸ ok)
-          · exact ih (n/10) (by omega) (by omega) u f (by simp [pos]) hu' e
-        dsimp only [d] at nz
-        omega
-
-end DecimalRecognition
-
-namespace DecimalRecognition
-open OMA.S_mo_94765
-open OMA.R_mo_94765_R1 (ds_block)
-
-theorem width_lower (k y : Nat) (lo : 10^k≤y) : k+1≤width y := by
-  induction k generalizing y with
-  | zero =>
-    have hy : y≠0 := by norm_num at lo; omega
-    rw [width,if_neg hy]
-    omega
-  | succ k ih =>
-    rw [pow_succ] at lo
-    have low : 10^k≤y/10 := by omega
-    have hpos : 0<10^k := by positivity
-    rw [width,if_neg (by omega : y≠0)]
-    have := ih (y/10) low
-    omega
-
-theorem nz_pos (y : Nat) (hy : 0<y) : 0<nonzero y := by
-  induction y using Nat.strong_induction_on with
-  | h y ih =>
-    rw [nonzero,if_neg (by omega : y≠0)]
-    split
-    · have hp := ih (y/10) (by omega) (by omega)
+      have hdsy : digitSum ((M - 1) * y) + digitSum (v - 1) =
+          9 * (k - 1) + digitSum u + digitSum (v - 1 - u) := by
+        rw [mul_comm, hyv]
+        exact nines_blocks (k := k - 1) huv hvM
+      have hcarry := ds_add_carry_bound (k - 1) (by omega) u (v - 1 - u) 0 (by decide) (by omega)
+      rw [show u + (v - 1 - u) + 0 = v - 1 by omega] at hcarry
       omega
-    · omega
-
-theorem one_nonzero (k y : Nat) (lo : 10^k≤y) (hi : y<10^(k+1)) (h : nonzero y=1) :
-    ∃ a : Nat, 0<a ∧ a≤9 ∧ y=a*10^k := by
-  induction k generalizing y with
-  | zero =>
-    norm_num at lo hi ⊢
-    exact ⟨by omega,by omega⟩
-  | succ k ih =>
-    rw [pow_succ] at lo hi
-    have low : 10^k≤y/10 := by omega
-    have high : y/10<10^(k+1) := by omega
-    have hp : 0<10^k := by positivity
-    have nz := nz_pos (y/10) (by omega)
-    rw [nonzero,if_neg (by omega : y≠0)] at h
-    split at h
-    · rename_i hu
-      obtain ⟨a,ap,al,eq⟩ := ih (y/10) low high (by omega)
-      refine ⟨a,ap,al,?_⟩
-      rw [pow_succ,←Nat.mul_assoc,←eq]
-      omega
-    · omega
-
-theorem two_boundary (k y : Nat) (hk : 0<k) (low : 10^k≤y) (high : y<10^k*10)
-    (units : y%10≠0) (two : nonzero y=2) : ∃ a c : Nat, 0<a ∧ a≤9 ∧ 0<c ∧ c≤9 ∧ y=a*10^k+c := by
-  obtain ⟨j,rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : k≠0)
-  rw [pow_succ] at low
-  have pos : 0<10^j := by positivity
-  have hq : nonzero (y/10)=1 := by
-    rw [nonzero,if_neg (by omega : y≠0),if_neg units] at two
-    omega
-  obtain ⟨a,ap,al,eq⟩ := one_nonzero j (y/10) (by omega) (by omega) hq
-  refine ⟨a,y%10,ap,al,by omega,by omega,?_⟩
-  rw [pow_succ,←Nat.mul_assoc,←eq]
-  omega
-
-end DecimalRecognition
-
-namespace DecimalRecognition
-
-def initial (h c : Nat) : State :=
-  ⟨(List.range 16).map (fun i => ⟨i+1, 0, dsum ((i+1)*h) + dsum ((i+1)*c)⟩),0,0⟩
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-theorem ordered_certificate (h c : Nat) (hl : 1≤h) (ord : h≤c) (ch : c≤9) :
-    safe 9 (initial h c)=true := by
-  have hh : h≤9 := by omega
-  have cl : 1≤c := by omega
-  interval_cases h <;> interval_cases c <;> first | omega | decide +kernel
-end DecimalRecognition
-
-namespace DecimalRecognition
-open OMA.S_mo_94765
-open OMA.R_mo_94765_R1 (ds_block)
-
-theorem positive_boundary (k h c y : Nat) (hk : 4≤k) (hp : 0<h) (hl : h≤9)
-    (cp : 0<c) (cl : c≤9) (lo : 10^k≤y) (hi : y<10^k*10) (units : y%10≠0)
-    (same : ∀ t : Nat, 0<t → t<10^k → digitSum (t*(h*10^k+c))=digitSum (t*y)) :
-    ∃ a b : Nat, 0<a ∧ a≤9 ∧ 0<b ∧ b≤9 ∧ y=a*10^k+b := by
-  have big : 10000≤10^k := Nat.pow_le_pow_right (by decide : 0<10) hk
-  have hpairs (i : Nat) (le : i<16) :
-      digitSum ((i+1)*y)=dsum ((i+1)*h)+dsum ((i+1)*c) := by
-    rw [dsum_eq,dsum_eq,←same (i+1) (by omega) (by omega)]
-    rw [show (i+1)*(h*10^k+c)=10^k*((i+1)*h)+(i+1)*c by ring]
-    apply ds_block
-    nlinarith only [Nat.mul_le_mul (show i+1≤16 by omega) cl,big]
-  have holds0 : holds (initial h c) y := by
-    intro a ha
-    obtain ⟨i,hi,rfl⟩ := List.mem_map.mp ha
-    exact ⟨by dsimp; omega, by simpa using hpairs i (List.mem_range.mp hi)⟩
-  have eq : initial h c = initial c h := by simp [initial,Nat.add_comm]
-  have checked : safe 9 (initial h c)=true := by
-    rcases le_total h c with ord|ord
-    · exact ordered_certificate h c hp ord cl
-    · rw [eq]; exact ordered_certificate c h cp ord hl
-  have res := safe_sound y (by omega) (initial h c) 9 (fun _ => units) holds0 checked
-  have wl := width_lower k y lo
-  change 0+width y<5 ∨ 0+nonzero y=2 at res
-  exact two_boundary k y (by omega) lo hi units (by omega)
-
-end DecimalRecognition
-
-namespace NegativeDecimalRecognition
-open OMA.S_mo_94765
-open OMA.R_mo_94765_R1 (ds_split ds_small ds_block)
-open DecimalRecognition (Row dsum dsum_eq width)
-
-theorem width_zero : width 0 = 0 := by rw [width]; decide
-
-theorem width_le_iff (n k : Nat) : width n ≤ k ↔ n < 10^k := by
-  induction k generalizing n with
-  | zero =>
-    by_cases h : n=0
-    · simp [h,width_zero]
-    · rw [width,if_neg h]
-      simp only [pow_zero]
-      omega
-  | succ k ih =>
-    by_cases h : n=0
-    · simp [h,width_zero]
-    · rw [width,if_neg h,pow_succ]
-      have hd : n/10<10^k ↔ n<10^k*10 := Nat.div_lt_iff_lt_mul (by decide)
-      constructor
-      · intro w
-        exact hd.mp ((ih (n/10)).mp (by omega))
-      · intro w
-        have v := (ih (n/10)).mpr (hd.mpr w)
-        omega
-
-private theorem sum_bound (n : Nat) : digitSum n ≤ n := by
-  induction n using Nat.strong_induction_on with
-  | h n ih =>
-    by_cases small : n<10
-    · simp [ds_small n small]
-    · rw [ds_split n]
-      have h := ih (n/10) (by omega)
-      omega
-
-private theorem sum_bound_pow (n k : Nat) (hn : n<10^k) : digitSum n ≤ 9*k := by
-  induction k generalizing n with
-  | zero =>
-    have : n=0 := by simpa using hn
-    simp [this,digitSum]
-  | succ k ih =>
-    rw [pow_succ] at hn
-    have := ih (n/10) (by omega)
-    rw [ds_split n]
-    omega
-
-theorem sum_bound_mul (n t c : Nat) (hc : c<t) :
-    digitSum (t*n+c) ≤ 9*width n+(t-1) := by
-  let q := 10^width n
-  let z := t*n+c
-  have hn : n<q := (width_le_iff n (width n)).mp (by rfl)
-  have hz : z<t*q := by
-    have h := Nat.mul_le_mul_left t (show n+1≤q by omega)
-    rw [Nat.mul_add,Nat.mul_one] at h
-    dsimp [z]
-    omega
-  have qpos : 0<q := by dsimp [q]; positivity
-  have hhi : z/q<t := (Nat.div_lt_iff_lt_mul qpos).mpr hz
-  have hlo : z%q<q := Nat.mod_lt _ qpos
-  have he : z=q*(z/q)+z%q := by have := Nat.mod_add_div z q; omega
-  change digitSum z ≤ _
-  rw [he, ds_block (width n) (z/q) (z%q) hlo]
-  have hi := sum_bound (z/q)
-  have lo := sum_bound_pow (z%q) (width n) hlo
-  omega
-
-structure State where
-  rows : List Row
-  pos : Nat
-  bad : Bool
-deriving DecidableEq, Repr
-
-def Row.next (a : Row) (d : Nat) : Row :=
-  ⟨a.t, (a.t*d+a.carry)/10, a.remain-(9-(a.t*d+a.carry)%10)⟩
-
-def State.next (st : State) (d : Nat) : State :=
-  ⟨st.rows.map (fun a => Row.next a d), min 5 (st.pos+1), st.bad || (st.pos != 0 && d != 9)⟩
-
-def admissible (st : State) (d : Nat) : Bool :=
-  (!(st.pos == 0 && d == 0)) && st.rows.all (fun a => 9-(a.t*d+a.carry)%10 ≤ a.remain)
-
-def terminal (st : State) : Bool :=
-  st.rows.all fun a => dsum a.carry + a.remain == a.t-1
-
-def safe : Nat → State → Bool
-  | 0, _ => false
-  | f+1, st => (List.range 10).all fun d =>
-    if admissible st d then
-      let u := st.next d
-      (!(d != 0 && terminal u) || u.pos < 5 || !st.bad) &&
-        (u == st || safe f u)
-    else true
-
-def holds (st : State) (n : Nat) : Prop :=
-  ∀ a ∈ st.rows, a.carry<a.t ∧ digitSum (a.t*n+a.carry)+a.remain=9*width n+(a.t-1)
-
-private theorem update_sum (a : Row) (n : Nat) :
-    digitSum (a.t*n+a.carry) =
-    (a.t*(n%10)+a.carry)%10 + digitSum (a.t*(n/10)+(a.t*(n%10)+a.carry)/10) := by
-  have num : a.t*n+a.carry =
-      10*(a.t*(n/10))+(a.t*(n%10)+a.carry) := by
-    conv_lhs => rw [← Nat.mod_add_div n 10]
-    ring
-  rw [ds_split (a.t*n+a.carry),num]
-  have hdiv : (10*(a.t*(n/10))+(a.t*(n%10)+a.carry))/10 = a.t*(n/10)+(a.t*(n%10)+a.carry)/10 := by omega
-  rw [hdiv]
-  omega
-
-private theorem next_carry (a : Row) (d : Nat) (hc : a.carry<a.t) (hd : d<10) :
-    (a.t*d+a.carry)/10<a.t := by
-  have h := Nat.mul_le_mul_left a.t (show d+1≤10 by omega)
-  rw [Nat.mul_add,Nat.mul_one] at h
-  exact (Nat.div_lt_iff_lt_mul (by decide)).mpr (by omega)
-
-private theorem row_update (a : Row) (n : Nat) (hn : n≠0)
-    (hc : a.carry<a.t) (he : digitSum (a.t*n+a.carry)+a.remain=9*width n+(a.t-1)) :
-    9-(a.t*(n%10)+a.carry)%10 ≤ a.remain ∧
-    (Row.next a (n%10)).carry<a.t ∧
-    digitSum (a.t*(n/10)+(Row.next a (n%10)).carry)+(Row.next a (n%10)).remain =
-      9*width (n/10)+(a.t-1) := by
-  have h := next_carry a (n%10) hc (Nat.mod_lt n (by decide))
-  have b := sum_bound_mul (n/10) a.t _ h
-  rw [width,if_neg hn,update_sum] at he
-  dsimp [Row.next]
-  omega
-
-private theorem unzip (st : State) (n : Nat) (hn : n≠0) (h : holds st n) :
-    (∀ a ∈ st.rows, 9-(a.t*(n%10)+a.carry)%10 ≤ a.remain) ∧ holds (st.next (n%10)) (n/10) := by
-  constructor
-  · intro a ha
-    exact (row_update a n hn (h a ha).1 (h a ha).2).1
-  · intro v hv
-    obtain ⟨a,ha,rfl⟩ := List.mem_map.mp hv
-    exact (row_update a n hn (h a ha).1 (h a ha).2).2
-
-def middle (p n : Nat) : Prop :=
-  ∀ j : Nat, (if p=0 then 1 else 0) ≤ j → j+1 < width n → n/10^j%10=9
-
-theorem safe_sound (n : Nat) (hn : 0<n) (st : State) (f : Nat)
-    (hu : st.pos=0 → n%10≠0) (h : holds st n) (ok : safe f st=true) :
-    st.pos + width n < 5 ∨ st.bad=false ∧ middle st.pos n := by
-  induction n using Nat.strong_induction_on generalizing st f with
-  | h n ih =>
-    cases f with
-    | zero => simp [safe] at ok
-    | succ f =>
-      let d := n%10
-      let u := st.next d
-      obtain ⟨hrem,hu'⟩ := unzip st n (by omega) h
-      have ad : admissible st d = true := by
-        simp only [admissible, Bool.and_eq_true, Bool.not_eq_true', Bool.and_eq_false_imp,
-          beq_iff_eq, beq_eq_false_iff_ne, List.all_eq_true, decide_eq_true_eq]
-        exact ⟨hu,hrem⟩
-      have checked := (List.all_eq_true.mp ok) d (List.mem_range.mpr (Nat.mod_lt n (by decide)))
-      simp only [ad, if_true,Bool.and_eq_true] at checked
-      have pos : u.pos = min 5 (st.pos+1) := rfl
-      have ppos : u.pos≠0 := by rw [pos]; omega
-      have w : width n = width (n/10) + 1 := by rw [width,if_neg (by omega : n≠0)]
-      by_cases last : n/10=0
-      · have hd : d≠0 := by dsimp [d]; omega
-        have fin : terminal u=true := by
-          apply List.all_eq_true.mpr
-          intro a ha
-          have e := (hu' a ha).2
-          simpa [last,dsum_eq,width_zero] using e
-        have tests := checked.1
-        change (!(d != 0 && terminal u) || decide (u.pos < 5) || !st.bad) = true at tests
-        simp [hd,fin] at tests
-        have one : width n=1 := by simp [w,last,width_zero]
-        by_cases short : st.pos+width n<5
-        · exact Or.inl short
-        · refine Or.inr ⟨?_,?_⟩
-          · have p : ¬u.pos<5 := by rw [pos]; omega
-            simpa [p] using tests
-          · intro j low high
-            omega
-      · have next := checked.2
-        change (u == st || safe f u)=true at next
-        simp only [Bool.or_eq_true,beq_iff_eq] at next
-        have smaller : u.pos+width (n/10)<5 ∨ u.bad=false ∧ middle u.pos (n/10) := by
-          rcases next with e|e
-          · exact ih (n/10) (by omega) (by omega) u (f+1) (by simp [ppos]) hu' (e ▸ ok)
-          · exact ih (n/10) (by omega) (by omega) u f (by simp [ppos]) hu' e
-        rcases smaller with small | ⟨good, mid⟩
-        · left
-          rw [pos] at small
+    -- Helper: for any t with t * v < M, ds4(t*h)+ds4(t*c) = ds4(t*u)+ds4(t*v)
+    have probe : ∀ t : ℕ, 0 < t → t ≤ 20 → t * v < 1000 →
+        ds4 (t * h) + ds4 (t * c) = ds4 (t * u) + ds4 (t * v) := by
+      intro t ht1 ht20 htv
+      have htx := hlow t ht1 (by omega)
+      rw [hx1, type1_ds_mul (by nlinarith)] at htx
+      rw [hyv, show t * (u * M + v) = 10 ^ (k - 1) * (t * u) + t * v by dsimp [M]; ring,
+        ds_block (k - 1) (t * u) (t * v) (by omega)] at htx
+      rw [ds4_eq (t * h) (by nlinarith), ds4_eq (t * c) (by nlinarith),
+        ds4_eq (t * u) (by nlinarith), ds4_eq (t * v) (by omega)]
+      exact htx
+    have hm9 : type1Match9 h c u v = true := by
+      unfold type1Match9
+      simp only [Bool.and_eq_true, beq_iff_eq]
+      refine ⟨⟨⟨⟨⟨⟨⟨⟨?_, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩
+      · exact probe 1 (by decide) (by decide) (by omega)
+      · exact probe 2 (by decide) (by decide) (by omega)
+      · exact probe 3 (by decide) (by decide) (by omega)
+      · exact probe 4 (by decide) (by decide) (by omega)
+      · exact probe 5 (by decide) (by decide) (by omega)
+      · exact probe 6 (by decide) (by decide) (by omega)
+      · exact probe 7 (by decide) (by decide) (by omega)
+      · exact probe 8 (by decide) (by decide) (by omega)
+      · exact probe 9 (by decide) (by decide) (by omega)
+    have hv49 : v ≤ 49 := type1_v_le_49 hh1 hh9 hc1 hc9 hu10 hu99 hv1 hvu hv10 hm9
+    have hmE : type1MatchExtra h c u v = true := by
+      unfold type1MatchExtra
+      simp only [Bool.and_eq_true, beq_iff_eq]
+      refine ⟨⟨⟨?_, ?_⟩, ?_⟩, ?_⟩
+      · exact probe 11 (by decide) (by decide) (by omega)
+      · exact probe 12 (by decide) (by decide) (by omega)
+      · exact probe 13 (by decide) (by decide) (by omega)
+      · exact probe 16 (by decide) (by decide) (by omega)
+    have hnb : ¬ (u % 10 = 0 ∧ v < 10) := by
+      rintro ⟨hu0, hv9⟩
+      apply hnby
+      refine ⟨u / 10, v, by omega, by omega, hv1, by omega, Or.inl ?_⟩
+      have hu10eq : u = (u / 10) * 10 := by omega
+      calc
+        y = u * M + v := hyv
+        _ = (u / 10) * 10 * M + v := congrArg (· * M + v) hu10eq
+        _ = (u / 10) * (10 * M) + v := by ring
+        _ = (u / 10) * Q + v := by rw [← hQ_eq]
+    exact type1_finite_absurd hh1 hh9 hc1 hc9 hu10 hu99 hv1 hvu hv49 hv10 hnb hm9 hmE
+  · -- Case 2: x = (h + 1) * Q - c
+    -- Step 1: at t = M + 1, 2 * digitSum x ≥ digitSum ((M + 1) * x) + 9 * k
+    have h1 := hlow 1 (by decide) (by omega)
+    have hM1 := hlow (M + 1) (by omega) (by omega)
+    have hdsx1 : digitSum x + (c - 1) = 9 * k + h := by
+      have := type2_ds_mul (k := k) (h := h) (c := c) (t := 1) (by decide) hc1 (by omega)
+      rw [one_mul, one_mul, one_mul, Nat.add_sub_cancel,
+        ds_small (c - 1) (by omega), ds_small h (by omega)] at this
+      rw [hx2]
+      exact this
+    have hdsxM1 : digitSum ((M + 1) * x) + (2 * c - 1) ≤ 9 * k + (2 * h + 1) := by
+      have hMc : (M + 1) * c < 10 ^ k := by
+        change (M + 1) * c < Q
+        rw [hQ_eq]
+        nlinarith only [hM1000, hc9]
+      have := type2_ds_mul (k := k) (h := h) (c := c) (t := M + 1) (by omega) hc1 hMc.le
+      rw [← hx2] at this
+      have hc_term : digitSum ((M + 1) * c - 1) = 2 * c - 1 := by
+        have hid : (M + 1) * c - 1 = 10 ^ (k - 1) * c + (c - 1) := by
+          have hm : (M + 1) * c = 10 ^ (k - 1) * c + c := by dsimp [M]; ring
           omega
-        · have g : st.bad=false ∧ (st.pos≠0 → d=9) := by
-            simpa [u,State.next,Bool.or_eq_false_iff,Bool.and_eq_false_imp] using good
-          right
-          refine ⟨g.1,?_⟩
-          intro j low high
-          cases j with
-          | zero =>
-            have hp : st.pos≠0 := by
-              intro e
-              simp [e] at low
-            simpa [d] using g.2 hp
-          | succ j =>
-            have result := mid j (by simp [ppos]) (by omega)
-            rw [pow_succ, Nat.mul_comm (10^j), ← Nat.div_div_eq_div_mul]
-            exact result
-
-end NegativeDecimalRecognition
-
-namespace NegativeDecimalRecognition
-open OMA.S_mo_94765
-open OMA.R_mo_94765_R1 (ds_split ds_small ds_block)
-open DecimalRecognition (Row dsum dsum_eq width)
-
-def initial (a c : Nat) : State :=
-  ⟨(List.range 30).map (fun i =>
-    let t := i+1
-    ⟨t,0,9+(t-1)+dsum (t*c-1)-dsum (t*a-1)⟩),0,false⟩
-
-private theorem complement_sum (k b : Nat) (hb : b<10^k) :
-    digitSum (10^k-1-b)+digitSum b=9*k := by
-  induction k generalizing b with
-  | zero =>
-    have : b=0 := by simpa using hb
-    simp [this,digitSum]
-  | succ k ih =>
-    rw [pow_succ] at hb ⊢
-    have pair : 10^k*10-1-b = 10*(10^k-1-b/10)+(9-b%10) := by omega
-    rw [pair, ds_split (10*(10^k-1-b/10)+(9-b%10)), ds_split b]
-    have eq1 : (10*(10^k-1-b/10)+(9-b%10))/10=10^k-1-b/10 := by omega
-    have eq2 : (10*(10^k-1-b/10)+(9-b%10))%10=9-b%10 := by omega
-    rw [eq1,eq2]
-    have h := ih (b/10) (by omega)
-    omega
-
-private theorem sig (a c t k : Nat) (hA : 2≤a) (ht : 0<t) (hc : 0<c)
-    (htc : t*c<10^k) :
-    digitSum (t*(a*10^k-c))+digitSum (t*c-1)=digitSum (t*a-1)+9*k := by
-  let q := 10^k
-  have p := Nat.mul_pos ht (show 0<a by omega)
-  have p' := Nat.mul_pos ht hc
-  have step := congrArg (fun z=>q*z) (show t*a-1+1=t*a by omega)
-  rw [Nat.mul_add,Nat.mul_one] at step
-  have decomp : t*(a*q-c)=q*(t*a-1)+(q-1-(t*c-1)) := by
-    rw [Nat.mul_sub_left_distrib, show t*(a*q)=q*(t*a) by ring]
-    have z : t*c<q := htc
-    omega
-  change digitSum (t*(a*q-c))+digitSum (t*c-1)=_
-  rw [decomp, ds_block _ _ _ (by change q-1-(t*c-1)<q; omega)]
-  have he := complement_sum k (t*c-1) (by omega)
-  change digitSum (q-1-(t*c-1))+digitSum (t*c-1)=9*k at he
-  omega
-
-private theorem small_head (a t : Nat) (ha : 2≤a) (ha' : a≤10) (ht : 0<t) :
-    digitSum (t*a-1)≤9+(t-1) := by
-  have h : t*a-1=t*(a-1)+(t-1) := by
-    calc
-      t*a-1=t*((a-1)+1)-1 := by rw [show (a-1)+1=a by omega]
-      _=t*(a-1)+(t-1) := by rw [Nat.mul_add,Nat.mul_one]; omega
-  have w : width (a-1)=1 := by
-    have one := (width_le_iff (a-1) 1).2 (by simp; omega)
-    have zero : ¬width (a-1)≤0 := by
-      rw [width_le_iff]
-      simp
+        rw [hid, ds_block (k - 1) c (c - 1) (by omega), ds_small c (by omega), ds_small (c - 1) (by omega)]
+        omega
+      have hh_term : digitSum ((M + 1) * (h + 1) - 1) ≤ 2 * h + 1 := by
+        have hid : (M + 1) * (h + 1) - 1 = 10 ^ (k - 1) * (h + 1) + h := by
+          have hm : (M + 1) * (h + 1) = 10 ^ (k - 1) * (h + 1) + (h + 1) := by dsimp [M]; ring
+          omega
+        rw [hid, ds_block (k - 1) (h + 1) h (by omega), ds_small h (by omega)]
+        by_cases h9 : h = 9
+        · subst h9; norm_num [digitSum]
+        · rw [ds_small (h + 1) (by omega)]; omega
       omega
-    omega
-  rw [h]
-  have e := sum_bound_mul (a-1) t (t-1) (by omega)
-  rwa [w] at e
+    have hcarry_y : digitSum ((M + 1) * y) + 9 * k ≤ 2 * digitSum y := by
+      rw [one_mul, one_mul] at h1
+      rw [← h1, ← hM1]
+      omega
+    -- Step 2: write y = a * M + b and simplify to digitSum y + digitSum a ≥ digitSum (y + a) + 9 * k
+    let a := y / M
+    let b := y % M
+    have hyab : y = a * M + b := by
+      dsimp [a, b]
+      rw [mul_comm]
+      exact (Nat.div_add_mod y M).symm
+    have hbM : b < M := Nat.mod_lt y (by omega)
+    have ha100 : a < 100 := (Nat.div_lt_iff_lt_mul (by omega)).mpr (by omega)
+    have hds_y_ab : digitSum y = digitSum a + digitSum b := by
+      rw [hyab, mul_comm a M]
+      exact ds_block (k - 1) a b hbM
+    have hds_M1y : digitSum ((M + 1) * y) = digitSum (y + a) + digitSum b := by
+      have hid : (M + 1) * y = 10 ^ (k - 1) * (y + a) + b := by
+        calc
+          (M + 1) * y = M * y + y := by ring
+          _ = M * y + (a * M + b) := by rw [← hyab]
+          _ = 10 ^ (k - 1) * (y + a) + b := by dsimp [M]; ring
+      rw [hid]
+      exact ds_block (k - 1) (y + a) b hbM
+    have hya_carry : digitSum (y + a) + 9 * k ≤ digitSum y + digitSum a := by omega
+    -- Step 3: split y = yH * 100 + yL and force 10^(k-2) ∣ yH + 1
+    let yH := y / 100
+    let yL := y % 100
+    have hyHL : y = 10 ^ 2 * yH + yL := by
+      dsimp [yH, yL]
+      simpa using (Nat.div_add_mod y 100).symm
+    have hyL100 : yL < 100 := Nat.mod_lt y (by decide)
+    have hds_yHL : digitSum y = digitSum yH + digitSum yL := by
+      rw [hyHL]
+      exact ds_block 2 yH yL hyL100
+    have hLa_ge : 100 ≤ yL + a := by
+      by_contra! hlt
+      have hbl : digitSum (y + a) = digitSum yH + digitSum (yL + a) := by
+        rw [hyHL, show 10 ^ 2 * yH + yL + a = 10 ^ 2 * yH + (yL + a) by omega]
+        exact ds_block 2 yH (yL + a) hlt
+      have h2 := ds_add_carry_bound 2 (by decide) yL a 0 (by decide) (by omega)
+      simp only [Nat.add_zero] at h2
+      omega
+    have hds_ya_ov : digitSum (y + a) = digitSum (yH + 1) + digitSum (yL + a - 100) := by
+      have hid : y + a = 10 ^ 2 * (yH + 1) + (yL + a - 100) := by omega
+      rw [hid]
+      exact ds_block 2 (yH + 1) (yL + a - 100) (by omega)
+    have hov := ds_two_digit_overflow yL a hyL100 ha100 hLa_ge
+    have hdvd : 10 ^ (k - 2) ∣ yH + 1 := by
+      by_contra hndvd
+      have hsub := ds_sub_succ_bound (k - 2) (by omega) yH hndvd
+      omega
+    obtain ⟨q, hq⟩ := hdvd
+    have hQ100 : 100 * 10 ^ (k - 2) = Q := by
+      dsimp [Q]
+      rw [show (100 : ℕ) = 10 ^ 2 by decide, ← pow_add, show 2 + (k - 2) = k by omega]
+    have hq_lo : 2 ≤ q := by
+      by_contra! hq1
+      have hq1' : q ≤ 1 := by omega
+      have h100le : 100 * (yH + 1) ≤ Q := by
+        rw [hq, ← hQ100]
+        calc
+          100 * (10 ^ (k - 2) * q) ≤ 100 * (10 ^ (k - 2) * 1) := by gcongr
+          _ = 100 * 10 ^ (k - 2) := by ring
+      omega
+    have hq_hi : q ≤ 10 := by
+      by_contra! hq11
+      have hq11' : 11 ≤ q := by omega
+      have h100ge : 11 * Q ≤ 100 * (yH + 1) := by
+        rw [hq, ← hQ100]
+        calc
+          11 * (100 * 10 ^ (k - 2)) = 100 * (10 ^ (k - 2) * 11) := by ring
+          _ ≤ 100 * (10 ^ (k - 2) * q) := by gcongr
+      omega
+    let dh := q - 1
+    let d := 100 - yL
+    have hyL_pos : 0 < yL := by
+      have : yL % 10 = y % 10 := Nat.mod_mod_of_dvd y (by decide : 10 ∣ 100)
+      omega
+    have hd1 : 0 < d := by omega
+    have hd99 : d < 100 := by omega
+    have hd0 : d % 10 ≠ 0 := by
+      have : yL % 10 = y % 10 := Nat.mod_mod_of_dvd y (by decide : 10 ∣ 100)
+      omega
+    have hy_form : y = (dh + 1) * Q - d := by
+      have h100q : 100 * (yH + 1) = (dh + 1) * Q := by
+        dsimp [dh]
+        rw [show q - 1 + 1 = q by omega, hq]
+        calc
+          100 * (10 ^ (k - 2) * q) = q * (100 * 10 ^ (k - 2)) := by ring
+          _ = q * Q := by rw [hQ100]
+      omega
+    have hd10 : 10 ≤ d := by
+      by_contra! hd9
+      exact hnby ⟨dh, d, by omega, by omega, hd1, by omega, Or.inr hy_form⟩
+    -- Step 4: finite check on t ∈ {1..9, 11, 12, 16}
+    have probe2 : ∀ t : ℕ, 0 < t → t ≤ 16 →
+        ds4 (t * (h + 1) - 1) + ds4 (t * d - 1) =
+          ds4 (t * (dh + 1) - 1) + ds4 (t * c - 1) := by
+      intro t ht1 ht16
+      have htx := hlow t ht1 (by omega)
+      have htc : t * c < 10 ^ k := by
+        change t * c < Q
+        nlinarith only [ht16, hc9, hQ10000]
+      have htd : t * d < 10 ^ k := by
+        change t * d < Q
+        nlinarith only [ht16, hd99, hQ10000]
+      have ex := type2_ds_mul (k := k) (h := h) (c := c) (t := t) ht1 hc1 htc.le
+      have ey := type2_ds_mul (k := k) (h := dh) (c := d) (t := t) ht1 hd1 htd.le
+      rw [← hx2] at ex
+      rw [← hy_form] at ey
+      have hdh9 : dh ≤ 9 := by omega
+      rw [ds4_eq (t * (h + 1) - 1) (Nat.lt_of_le_of_lt (Nat.sub_le _ _) (by nlinarith only [ht16, hh9])),
+        ds4_eq (t * d - 1) (Nat.lt_of_le_of_lt (Nat.sub_le _ _) (by nlinarith only [ht16, hd99])),
+        ds4_eq (t * (dh + 1) - 1) (Nat.lt_of_le_of_lt (Nat.sub_le _ _) (by nlinarith only [ht16, hdh9])),
+        ds4_eq (t * c - 1) (Nat.lt_of_le_of_lt (Nat.sub_le _ _) (by nlinarith only [ht16, hc9]))]
+      omega
+    have hm2 : type2Match h c dh d = true := by
+      unfold type2Match
+      simp only [Bool.and_eq_true, beq_iff_eq]
+      refine ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨?_, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩
+      · exact probe2 1 (by decide) (by decide)
+      · exact probe2 2 (by decide) (by decide)
+      · exact probe2 3 (by decide) (by decide)
+      · exact probe2 4 (by decide) (by decide)
+      · exact probe2 5 (by decide) (by decide)
+      · exact probe2 6 (by decide) (by decide)
+      · exact probe2 7 (by decide) (by decide)
+      · exact probe2 8 (by decide) (by decide)
+      · exact probe2 9 (by decide) (by decide)
+      · exact probe2 11 (by decide) (by decide)
+      · exact probe2 12 (by decide) (by decide)
+      · exact probe2 16 (by decide) (by decide)
+    exact type2_finite_absurd hh1 hh9 hc1 hc9 (by omega) (by omega) hd10 hd99 hd0 hm2
 
-theorem initial_holds (a c k y : Nat) (hk : 4≤k) (ha : 2≤a) (ha' : a≤10)
-    (hc : 0<c) (hc' : c≤9) (wy : width y=k+1)
-    (eqs : ∀ t : Nat, 0<t → t<10^k → digitSum (t*(a*10^k-c))=digitSum (t*y)) :
-    holds (initial a c) y := by
-  intro r hr
-  obtain ⟨i,hi,rfl⟩ := List.mem_map.mp hr
-  have ilt : i<30 := List.mem_range.mp hi
-  let t := i+1
-  have ht : 0<t := by dsimp [t]; omega
-  have ht' : t≤30 := by dsimp [t]; omega
-  have qmin : 10^4≤10^k := Nat.pow_le_pow_right (by decide : 0<10) hk
-  have htc : t*c<10^k := by
-    have b := Nat.mul_le_mul ht' hc'
-    norm_num at qmin
-    omega
-  have eq := eqs t ht (by
-    have b := Nat.mul_le_mul_left t hc
-    simpa using (by omega : t<10^k))
-  have p := sig a c t k ha ht hc htc
-  have g := small_head a t ha ha' ht
-  change 0<t ∧ digitSum (t*y+0)+(9+(t-1)+dsum (t*c-1)-dsum (t*a-1)) =
-    9*width y+(t-1)
-  rw [dsum_eq,dsum_eq,Nat.add_zero,wy]
-  omega
-
-private theorem mod_power (n q : Nat) (hq : 0<q) :
-    n%(q*10)=10*(n/10%q)+n%10 := by
-  have hlo : n/10%q<q := Nat.mod_lt _ hq
-  have he : n=(10*(n/10%q)+n%10)+(q*10)*(n/10/q) := by
-    calc n = n%10+10*(n/10) := (Nat.mod_add_div n 10).symm
-         _ = n%10+10*(n/10%q+q*(n/10/q)) := by rw [Nat.mod_add_div (n/10) q,Nat.mod_add_div n 10]
-         _ = _ := by ring
-  have hs : 10*(n/10%q)+n%10<q*10 := by omega
-  conv_lhs => rw [he]
-  rw [Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt hs]
-
-theorem all_nine_mod (n k : Nat) (digits : ∀ j<k, n/10^j%10=9) :
-    n%10^k+1=10^k := by
-  induction k generalizing n with
-  | zero => simp [Nat.mod_one]
-  | succ k ih =>
-    have low := digits 0 (by omega)
-    simp at low
-    have hh := ih (n/10) (by
-      intro j hj
-      have hh := digits (j+1) (by omega)
-      rwa [pow_succ,Nat.mul_comm (10^j),← Nat.div_div_eq_div_mul] at hh)
-    rw [pow_succ,mod_power n _ (by positivity),low]
-    omega
-
-theorem boundary_of_middle (k y : Nat) (hk : 4≤k) (hy : 10^k≤y) (hy' : y<10^k*10)
-    (hu : y%10≠0) (hm : middle 0 y) :
-    ∃ h d : Nat, 0<h ∧ h≤9 ∧ 0<d ∧ d≤9 ∧ y=(h+1)*10^k-d := by
-  have wy : width y=k+1 := by
-    have up : width y≤k+1 := (width_le_iff _ _).mpr (by rwa [pow_succ])
-    have low : ¬width y≤k := by rw [width_le_iff]; omega
-    omega
-  let q := 10^(k-1)
-  have qpos : 0<q := by dsimp [q]; positivity
-  have qeq : 10^k=q*10 := by
-    have e : k=k-1+1 := by omega
-    conv_lhs => rw [e,pow_succ]
-  let h := y/(q*10)
-  let d := 10-y%10
-  have hd : 0<d ∧ d≤9 := by dsimp [d]; omega
-  have hpos : 0<h := by
-    dsimp [h]
-    have w : q*10≤y := by rwa [←qeq]
-    exact Nat.div_pos w (by omega)
-  have hle : h≤9 := by
-    dsimp [h]
-    have w : y<10*(q*10) := by rw [←qeq]; omega
-    have r := (Nat.div_lt_iff_lt_mul (by omega : 0<q*10)).mpr w
-    omega
-  have low := all_nine_mod (y/10) (k-1) (by
-    intro j hj
-    have e := hm (j+1) (by simp) (by omega)
-    rwa [pow_succ,Nat.mul_comm (10^j),← Nat.div_div_eq_div_mul] at e)
-  change y/10%q+1=q at low
-  have ys : y/10%q+q*h=y/10 := by
-    have e := Nat.mod_add_div (y/10) q
-    rwa [Nat.div_div_eq_div_mul,Nat.mul_comm 10 q] at e
-  have ih : y=(h+1)*10^k-d := by
-    rw [qeq,Nat.add_mul,Nat.one_mul,← Nat.mul_assoc,Nat.mul_comm h q]
-    dsimp [d]
-    omega
-  exact ⟨h,d,hpos,hle,hd.1,hd.2,ih⟩
-
-end NegativeDecimalRecognition
-
-namespace NegativeDecimalRecognition
-
-open OMA.S_mo_94765
-open DecimalRecognition (width)
-
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
-private theorem seed2 (c : Fin 9) : safe 10 (initial 2 (c.val+1))=true := by
-  fin_cases c <;> decide +kernel
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
-private theorem seed3 (c : Fin 9) : safe 10 (initial 3 (c.val+1))=true := by
-  fin_cases c <;> decide +kernel
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
-private theorem seed4 (c : Fin 9) : safe 10 (initial 4 (c.val+1))=true := by
-  fin_cases c <;> decide +kernel
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
-private theorem seed5 (c : Fin 9) : safe 10 (initial 5 (c.val+1))=true := by
-  fin_cases c <;> decide +kernel
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
-private theorem seed6 (c : Fin 9) : safe 10 (initial 6 (c.val+1))=true := by
-  fin_cases c <;> decide +kernel
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
-private theorem seed7 (c : Fin 9) : safe 10 (initial 7 (c.val+1))=true := by
-  fin_cases c <;> decide +kernel
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
-private theorem seed8 (c : Fin 9) : safe 10 (initial 8 (c.val+1))=true := by
-  fin_cases c <;> decide +kernel
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
-private theorem seed9 (c : Fin 9) : safe 10 (initial 9 (c.val+1))=true := by
-  fin_cases c <;> decide +kernel
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
-private theorem seed10 (c : Fin 9) : safe 10 (initial 10 (c.val+1))=true := by
-  fin_cases c <;> decide +kernel
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
-theorem certified (a c : Nat) (ha : 2≤a) (ha' : a≤10) (hc : 0<c) (hc' : c≤9) :
-    safe 10 (initial a c)=true := by
-  let i : Fin 9 := ⟨c-1, by omega⟩
-  have e : i.val+1=c := by dsimp [i]; omega
-  rw [←e]
-  interval_cases a
-  · exact seed2 i
-  · exact seed3 i
-  · exact seed4 i
-  · exact seed5 i
-  · exact seed6 i
-  · exact seed7 i
-  · exact seed8 i
-  · exact seed9 i
-  · exact seed10 i
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
-theorem negative_boundary (a c k y : Nat) (hk : 4≤k) (ha : 2≤a) (ha' : a≤10)
-    (hc : 0<c) (hc' : c≤9) (hy : 10^k≤y) (hy' : y<10^k*10) (hu : y%10≠0)
-    (eqs : ∀ t : Nat, 0<t → t<10^k → digitSum (t*(a*10^k-c))=digitSum (t*y)) :
-    ∃ h d : Nat, 0<h ∧ h≤9 ∧ 0<d ∧ d≤9 ∧ y=(h+1)*10^k-d := by
-  have wy : width y=k+1 := by
-    have up := (width_le_iff y (k+1)).mpr (by rwa [pow_succ])
-    have low : ¬width y≤k := by rw [width_le_iff]; omega
-    omega
-  have hp : 0<y := lt_of_lt_of_le (by positivity : 0<10^k) hy
-  have good := safe_sound y hp
-    (initial a c) 10 (fun _ => hu) (initial_holds a c k y hk ha ha' hc hc' wy eqs)
-    (certified a c ha ha' hc hc')
-  have m : middle 0 y := by
-    change 0+width y<5 ∨ false=false ∧ middle 0 y at good
-    have big : ¬(0+width y<5) := by omega
-    exact (good.resolve_left big).2
-  exact boundary_of_middle k y hk hy hy' hu m
-
-
-end NegativeDecimalRecognition
-
-namespace DecimalRecognition
-open OMA.S_mo_94765
-def Boundary (q x : Nat) : Prop :=
-  ∃ h c : Nat, 0<h ∧ h≤9 ∧ 0<c ∧ c≤9 ∧ (x=h*q+c ∨ x=(h+1)*q-c)
-
-theorem boundary_of_signature (k x y : Nat) (hk : 4≤k) (low : 10^k≤y) (high : y<10^k*10)
-    (units : y%10≠0) (hx : Boundary (10^k) x)
-    (signature : ∀ t : Nat, 0<t → t<10^k → digitSum (t*x)=digitSum (t*y)) :
-    Boundary (10^k) y := by
-  obtain ⟨h,c,hp,hl,cp,cl,hx|hx⟩ := hx
-  · subst x
-    obtain ⟨a,b,ap,al,bp,bl,eq⟩ := positive_boundary k h c y hk hp hl cp cl low high units signature
-    exact ⟨a,b,ap,al,bp,bl,Or.inl eq⟩
-  · subst x
-    obtain ⟨a,b,ap,al,bp,bl,eq⟩ :=
-      NegativeDecimalRecognition.negative_boundary (h+1) c k y hk (by omega) (by omega) cp cl low high units signature
-    exact ⟨a,b,ap,al,bp,bl,Or.inr eq⟩
-end DecimalRecognition
+end OMA.Mo94765R2H1
 
 theorem OMA.solution : OMA.R_mo_94765_R1_H1_R2.H1 := by
-  intro k a b hk qa ab bt ua ub
-  dsimp only
-  intro side _alphabet lower
-  change (DecimalRecognition.Boundary (10^k) a ∧ ¬DecimalRecognition.Boundary (10^k) b) ∨
-    (¬DecimalRecognition.Boundary (10^k) a ∧ DecimalRecognition.Boundary (10^k) b) at side
+  unfold OMA.R_mo_94765_R1_H1_R2.H1
+  intro k a b hk qa ab bt ua ub Q boundary hbd _ hlow
   exfalso
-  rcases side with ⟨h,n⟩ | ⟨n,h⟩
-  · exact n (DecimalRecognition.boundary_of_signature k a b hk (qa.trans ab.le) bt ub h lower)
-  · exact n (DecimalRecognition.boundary_of_signature k b a hk qa (ab.trans bt) ua h
-      (fun t tp tq => (lower t tp tq).symm))
+  dsimp only [Q, boundary] at hbd hlow
+  rcases hbd with ⟨hba, hnbb⟩ | ⟨hnba, hbb⟩
+  · exact OMA.Mo94765R2H1.boundary_vs_nonboundary_false hk (qa.trans ab.le) bt ub hba hnbb hlow
+  · exact OMA.Mo94765R2H1.boundary_vs_nonboundary_false hk qa (ab.trans bt) ua hbb hnba
+      (fun t ht1 htQ => (hlow t ht1 htQ).symm)
