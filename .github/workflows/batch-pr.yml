@@ -26,7 +26,7 @@ on:
       dry_run: { description: "Check and report in the job log only (no merge, credit or comment)", type: boolean, default: false }
       credit_only: { description: "Send the credit of a batch already merged again (e.g. once the site lists statements it added); without a pull request, the held credit that became due", type: boolean, default: false }
       site_release: { description: "Receipt number of a site submission quarantined for lapsed claims: release it to the queue (docs/site-submissions.md); nothing else runs", required: false }
-      lane: { description: "A site lane alone (site-0 or site-1, tools/site_lane.sh) in its own concurrency group; started by the loop's shard 0 and by the lane's previous run", required: false }
+      lane: { description: "A site lane alone (site-<n>, n below the variable SITE_LANE_COUNT: site-0 or site-1 by default; tools/site_lane.sh) in its own concurrency group; started by the loop's shard 0 and by the lane's previous run", required: false }
       empties: { description: "A site lane's run under the site lane split: how many of the lane's runs in a row before it found nothing for the checking server (set by the lane's previous run; from 3 the lane's next run starts after a pause, and at SITE_LANE_MAX_EMPTIES (8) the lane stops starting itself)", required: false }
 permissions:
   contents: write        # one push to main per batch
@@ -82,6 +82,10 @@ jobs:
       # filled every claim (4 Dec: about a third of the queue, most claims landing 1-2 files)
       SITE_ORDER_RETRY_SECONDS: "21600"
       SITE_LANES: "site-0 site-1"   # the lanes the loop's shard 0 starts, and the only values of the input lane
+      # more lanes (the repository variable SITE_LANE_COUNT, 3 to 8: site-0 .. site-<n-1>, read by each step that reads
+      # SITE_LANES; unset, 2 or anything else: the two above). Each lane checks on its own hosted runner; under
+      # .github/publisher-lanes their accepted files reach main in the sole publisher's one [site] commit per turn
+      SITE_LANE_COUNT: ${{ vars.SITE_LANE_COUNT || '' }}
     steps:
       # A runner that is not GitHub-hosted (a rented one) takes only this repository's own runs from main: a schedule, a
       # dispatch or a push, on refs/heads/main, in lefttosolve2/open-math-agents; anything else stops here (a fork, a
@@ -144,6 +148,9 @@ jobs:
           LANE: ${{ inputs.lane }}
           OTHER: ${{ (inputs.pr || inputs.dry_run || inputs.credit_only || inputs.site_release) && '1' || '' }}
         run: |
+          # SITE_LANE_COUNT (the repository variable): 3 to 8 runs that many lanes, site-0 .. site-<n-1>; unset, 2, junk
+          # or out of range: site-0 and site-1, as before
+          if [[ ${SITE_LANE_COUNT:-} =~ ^[3-8]$ ]]; then SITE_LANES=""; for (( i = 0; i < SITE_LANE_COUNT; i++ )); do SITE_LANES+="${SITE_LANES:+ }site-$i"; done; fi
           ok=0; for l in $SITE_LANES; do [[ $LANE == "$l" ]] && ok=1; done
           (( ok )) || { echo "::error title=batch-pr::input lane: '$LANE' is not one of: $SITE_LANES"; exit 1; }
           if [[ -n $OTHER ]]; then echo "::error title=batch-pr::input lane: a lane runs alone (no pr, dry_run, credit_only or site_release)"; exit 1; fi
@@ -163,6 +170,9 @@ jobs:
             '.[] | select(.status != "completed") | .displayTitle'); then
             echo "could not list the runs of batch-pr: the site lanes are left to the next loop run" >&2; exit 0
           fi
+          # SITE_LANE_COUNT (the repository variable): 3 to 8 runs that many lanes, site-0 .. site-<n-1>; unset, 2, junk
+          # or out of range: site-0 and site-1, as before
+          if [[ ${SITE_LANE_COUNT:-} =~ ^[3-8]$ ]]; then SITE_LANES=""; for (( i = 0; i < SITE_LANE_COUNT; i++ )); do SITE_LANES+="${SITE_LANES:+ }site-$i"; done; fi
           for lane in $SITE_LANES; do
             if grep -qxF "batch-pr site lane $lane" <<< "$runs"; then echo "$lane: a run is queued or running"; continue; fi
             for t in 1 2; do
@@ -225,6 +235,8 @@ jobs:
             [0-9]) d=$(( SHARD * STEP )) ;;
             site-0) d=$(( STEP * 5 / 2 )) ;;
             site-1) d=$(( STEP * 11 / 2 )) ;;
+            # (more lanes, SITE_LANE_COUNT: site-n waits 6 + n steps and 30 s, at most 840 s, inside this step's 15 minutes)
+            site-[2-7]) d=0; (( STEP == 0 )) || d=$(( STEP * (6 + ${SHARD#site-}) + 30 )); (( d <= 840 )) || d=840 ;;
             *) d=0 ;;
           esac
           echo "LOOP_START_DELAY=$d" >> "$GITHUB_ENV"
@@ -436,6 +448,11 @@ jobs:
           why=$(cat "$RUNNER_TEMP/lane-end" 2>/dev/null) || why=""   # none: the lane did not stop by itself
           if [[ $why != time ]]; then echo "the lane stopped (${why:-no reason written}): its next run is left to the loop"; exit 0; fi
           [[ $LANE =~ ^site-[0-9]+$ ]] || { echo "::error title=batch-pr::lane $LANE"; exit 1; }
+          # SITE_LANE_COUNT (the repository variable): 3 to 8 runs that many lanes, site-0 .. site-<n-1>; unset, 2, junk
+          # or out of range: site-0 and site-1, as before
+          if [[ ${SITE_LANE_COUNT:-} =~ ^[3-8]$ ]]; then SITE_LANES=""; for (( i = 0; i < SITE_LANE_COUNT; i++ )); do SITE_LANES+="${SITE_LANES:+ }site-$i"; done; fi
+          ok=0; for l in $SITE_LANES; do [[ $LANE == "$l" ]] && ok=1; done
+          (( ok )) || { echo "the lane $LANE is not one of $SITE_LANES now (SITE_LANE_COUNT): its next run is not started"; exit 0; }
           js=$(cat "$RUNNER_TEMP/job-start" 2>/dev/null) && [[ $js =~ ^[0-9]+$ ]] || js=$(( $(date +%s) - 280 * 60 ))
           deadline=$(( js + 293 * 60 )); t=0
           while :; do
@@ -577,6 +594,7 @@ jobs:
       correlation: ${{ steps.claim.outputs.correlation }}
     env:
       SITE_LANES: "site-0 site-1"
+      SITE_LANE_COUNT: ${{ vars.SITE_LANE_COUNT || '' }}   # (as the batch job: 3 to 8 lanes)
       SITE_ORDER_RETRY_SECONDS: "21600"
       BATCH_MAP_KEEP: /mnt/oma/open-map
     steps:
@@ -588,6 +606,9 @@ jobs:
           LANE: ${{ inputs.lane }}
           OTHER: ${{ (inputs.pr || inputs.dry_run || inputs.credit_only || inputs.site_release) && '1' || '' }}
         run: |
+          # SITE_LANE_COUNT (the repository variable): 3 to 8 runs that many lanes, site-0 .. site-<n-1>; unset, 2, junk
+          # or out of range: site-0 and site-1, as before
+          if [[ ${SITE_LANE_COUNT:-} =~ ^[3-8]$ ]]; then SITE_LANES=""; for (( i = 0; i < SITE_LANE_COUNT; i++ )); do SITE_LANES+="${SITE_LANES:+ }site-$i"; done; fi
           ok=0; for l in $SITE_LANES; do [[ $LANE == "$l" ]] && ok=1; done
           (( ok )) || { echo "::error title=batch-pr::input lane: '$LANE' is not one of: $SITE_LANES"; exit 1; }
           if [[ -n $OTHER ]]; then echo "::error title=batch-pr::input lane: a lane runs alone (no pr, dry_run, credit_only or site_release)"; exit 1; fi

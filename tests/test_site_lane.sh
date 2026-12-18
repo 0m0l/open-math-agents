@@ -130,6 +130,12 @@ assert w["run-name"] == "${{ inputs.lane && format('batch-pr site lane {0}', inp
 assert "lane" in w[True]["workflow_dispatch"]["inputs"]   # "on" reads as True
 job = w["jobs"]["batch"]
 assert job["env"]["SITE_LANES"] == "site-0 site-1"
+# more lanes: the repository variable SITE_LANE_COUNT, read by the steps (unset: the two lanes above), in the split's
+# claim job too
+assert job["env"]["SITE_LANE_COUNT"] == "${{ vars.SITE_LANE_COUNT || '' }}", job["env"]
+sc = w["jobs"]["site_claim"]
+assert sc["env"]["SITE_LANES"] == "site-0 site-1" and sc["env"]["SITE_LANE_COUNT"] == job["env"]["SITE_LANE_COUNT"], sc["env"]
+split_check = {s.get("name"): s for s in sc["steps"]}["The site lane asked for"]
 m = job["strategy"]["matrix"]["shard"]
 assert "inputs.lane && format('[{0}]', toJSON(inputs.lane))" in m and "'[0]'" in m and "'[0, 1, 2, 3, 4, 5]'" in m and "site-" not in m, m
 steps = {s.get("name"): s for s in job["steps"]}
@@ -180,7 +186,7 @@ sub = lambda r: r.replace("${{ github.repository }}", "o/r").replace("${{ github
 # the merger (backlog.yml): the same guard, first, with the same script
 b = yaml.safe_load(open(sys.argv[1].replace("batch-pr.yml", "backlog.yml")))["jobs"]["merge"]
 assert b["steps"][0] == guard, b["steps"][0]
-for n, f in ((check, "check"), (start, "start"), (nxt, "next"), (again, "again"), (nolocal, "nolocal"), (guard, "guard"), (workdir, "workdir"), (stagger, "stagger")):
+for n, f in ((split_check, "check_split"), (check, "check"), (start, "start"), (nxt, "next"), (again, "again"), (nolocal, "nolocal"), (guard, "guard"), (workdir, "workdir"), (stagger, "stagger")):
     assert "${{" not in sub(n["run"]), n["run"]
     open(f"{sys.argv[2]}/{f}.sh", "w").write(sub(n["run"]).replace("/mnt/oma", "${MNT_OMA:?}"))
 EOF
@@ -203,7 +209,7 @@ mkdir -p "$fx/rt"
 # Stagger the loop's start: shard s waits s steps (BATCH_STAGGER_SECONDS, 60; junk: 60; at most 120; 0: none), site-0 2.5
 # and site-1 5.5 steps; the wait is handed to the work step (LOOP_START_DELAY). (sleep stubbed: it records its seconds)
 mkdir -p "$fx/nosleep"; printf '#!/usr/bin/env bash\necho "$1" >> "%s"\n' "$fx/slept" > "$fx/nosleep/sleep"; chmod +x "$fx/nosleep/sleep"
-for c in "0 60 0" "3 60 180" "5 60 300" "site-0 60 150" "site-1 60 330" "4 0 0" "2 junk 120" "1 999 120" "site-1 30 165" "site-7 60 0"; do
+for c in "0 60 0" "3 60 180" "5 60 300" "site-0 60 150" "site-1 60 330" "4 0 0" "2 junk 120" "1 999 120" "site-1 30 165" "site-7 60 810" "site-2 60 510" "site-3 0 0" "site-5 120 840" "site-8 60 0"; do
   read -r sh st want <<< "$c"; rm -f "$fx/slept"; : > "$fx/rt/env"
   step stagger PATH="$fx/nosleep:$PATH" GITHUB_ENV="$fx/rt/env" SHARD="$sh" STEP="$st"
   got=$(cat "$fx/slept" 2> /dev/null || echo 0)
@@ -423,6 +429,26 @@ for bad in site-2 SITE-0 "site-0 site-1" site- ""; do
   step check LANE="$bad" OTHER=; (( RC != 0 )) && grep -q '^::error' "$fx/out" || fail "lane '$bad' accepted: $(cat "$fx/out")"
 done
 step check LANE=site-0 OTHER=1; (( RC != 0 )) || fail "a lane with a pull request's number accepted"
+# SITE_LANE_COUNT (3 to 8): lanes site-0 .. site-<n-1>; unset, 2, junk or out of range: site-0 and site-1 alone (the
+# split's claim job checks the same way)
+for f in check check_split; do
+  step $f LANE=site-3 OTHER= SITE_LANE_COUNT=4; (( RC == 0 )) || fail "$f: lane site-3 refused with 4 lanes: $(cat "$fx/out")"
+  step $f LANE=site-0 OTHER= SITE_LANE_COUNT=8; (( RC == 0 )) || fail "$f: lane site-0 refused with 8 lanes: $(cat "$fx/out")"
+  step $f LANE=site-1 OTHER= SITE_LANE_COUNT=; (( RC == 0 )) || fail "$f: lane site-1 refused by default: $(cat "$fx/out")"
+  for c in "site-4 4" "site-2 2" "site-2 9" "site-2 junk" "site-2 03" "site-2 " "site-8 8" "site-2 -3"; do
+    read -r l n <<< "$c"
+    step $f LANE="$l" OTHER= SITE_LANE_COUNT="$n"; (( RC != 0 )) && grep -q '^::error' "$fx/out" || fail "$f: lane $l accepted with SITE_LANE_COUNT '$n': $(cat "$fx/out")"
+  done
+done
+runs "$(run 3 in_progress batch-pr)"
+step start SITE_LANE_COUNT=3
+(( RC == 0 )) && [[ $(dispatched) == "workflow run batch-pr.yml -R o/r --ref main -f lane=site-0
+workflow run batch-pr.yml -R o/r --ref main -f lane=site-1
+workflow run batch-pr.yml -R o/r --ref main -f lane=site-2" ]] || fail "three lanes started: rc $RC, $(dispatched) ($(cat "$fx/out"))"
+runs "$(run 1 in_progress 'batch-pr site lane site-2')"
+step start SITE_LANE_COUNT=junk
+(( RC == 0 )) && [[ $(dispatched) == "workflow run batch-pr.yml -R o/r --ref main -f lane=site-0
+workflow run batch-pr.yml -R o/r --ref main -f lane=site-1" ]] || fail "SITE_LANE_COUNT junk: not the two lanes: $(dispatched)"
 # shard 0 starts the lanes that have no run queued or running (completed runs and the loop's own runs do not count)
 runs "$(run 1 in_progress 'batch-pr site lane site-1')" "$(run 2 completed 'batch-pr site lane site-0')" "$(run 3 in_progress batch-pr)"
 step start
@@ -460,6 +486,13 @@ for w in short halted; do
 done
 rm -f "$fx/rt/lane-end"; step again LANE=site-0
 (( RC == 0 )) && [[ -z $(dispatched) ]] || fail "the lane restarted with no reason written: rc $RC, $(dispatched) ($(cat "$fx/out"))"
+# a lane above SITE_LANE_COUNT (the variable lowered while it ran) does not start its next run; within it, it does
+echo time > "$fx/rt/lane-end"; runs "$(run 9 in_progress 'batch-pr site lane site-3')"
+step again LANE=site-3 SITE_LANE_COUNT=
+(( RC == 0 )) && [[ -z $(dispatched) ]] && grep -q 'is not one of site-0 site-1 now' "$fx/out" || fail "a lane above the count restarted: rc $RC, $(dispatched) ($(cat "$fx/out"))"
+step again LANE=site-3 SITE_LANE_COUNT=4
+(( RC == 0 )) && [[ $(dispatched) == "workflow run batch-pr.yml -R o/r --ref main -f lane=site-3" ]] || fail "lane site-3 of 4 not restarted: rc $RC, $(dispatched) ($(cat "$fx/out"))"
+rm -f "$fx/rt/lane-end"
 
 (( FAILS == 0 )) || { echo "$FAILS failures" >&2; exit 1; }
 echo "site lane: all checks passed"
