@@ -5,70 +5,70 @@ open scoped ENNReal NNReal
 
 namespace D7Cap475915
 
-abbrev E := EuclideanSpace ℝ (Fin 3)
+abbrev q0 := EuclideanSpace ℝ (Fin 3)
 
-def K : Set E := closedBall 0 1
+def q1 : Set q0 := closedBall 0 1
 
-noncomputable def SC : ℝ≥0 :=
-  eLpNormLESNormFDerivOfEqInnerConst (volume : Measure E) 2 + 1
+noncomputable def q2 : ℝ≥0 :=
+  eLpNormLESNormFDerivOfEqInnerConst (volume : Measure q0) 2 + 1
 
-noncomputable def lower : ℝ≥0∞ :=
-  ((volume K) ^ (1 / (6 : ℝ)) / (SC : ℝ≥0∞)) ^ 2
+noncomputable def q3 : ℝ≥0∞ :=
+  ((volume q1) ^ (1 / (6 : ℝ)) / (q2 : ℝ≥0∞)) ^ 2
 
-lemma lower_pos : 0 < lower := by
-  have hK : 0 < volume K := measure_closedBall_pos volume (0 : E) (by norm_num)
-  have hS : (SC : ℝ≥0∞) ≠ ∞ := ENNReal.coe_ne_top
-  unfold lower
+lemma q4 : 0 < q3 := by
+  have hK : 0 < volume q1 := measure_closedBall_pos volume (0 : q0) (by norm_num)
+  have hS : (q2 : ℝ≥0∞) ≠ ∞ := ENNReal.coe_ne_top
+  unfold q3
   exact pos_iff_ne_zero.mpr (pow_ne_zero 2 (ne_of_gt
     (ENNReal.div_pos (ne_of_gt (ENNReal.rpow_pos hK measure_closedBall_lt_top.ne)) hS)))
 
-lemma lower_ne_top : lower ≠ ∞ := by
-  have hK : volume K ≠ ∞ := measure_closedBall_lt_top.ne
-  have hS : (SC : ℝ≥0∞) ≠ 0 := by
-    exact_mod_cast (show SC ≠ 0 by unfold SC; positivity)
-  unfold lower
+lemma q5 : q3 ≠ ∞ := by
+  have hK : volume q1 ≠ ∞ := measure_closedBall_lt_top.ne
+  have hS : (q2 : ℝ≥0∞) ≠ 0 := by
+    exact_mod_cast (show q2 ≠ 0 by unfold q2; positivity)
+  unfold q3
   finiteness
 
-lemma lower_energy {u : E → ℝ} (hu : ContDiff ℝ (⊤ : ℕ∞) u)
-    (hc : HasCompactSupport u) (hA : ∀ x ∈ K, 1 ≤ u x) :
-    lower ≤ ∫⁻ x, ENNReal.ofReal (‖fderiv ℝ u x‖ ^ (2 : ℝ)) := by
+lemma q6 {u : q0 → ℝ} (hu : ContDiff ℝ (⊤ : ℕ∞) u)
+    (hc : HasCompactSupport u) (hA : ∀ x ∈ q1, 1 ≤ u x) :
+    q3 ≤ ∫⁻ x, ENNReal.ofReal (‖fderiv ℝ u x‖ ^ (2 : ℝ)) := by
   have h1 : ContDiff ℝ 1 u := hu.of_le (by simp)
-  have hsob := eLpNorm_le_eLpNorm_fderiv_of_eq_inner (volume : Measure E) h1 hc
-    (p := (2 : ℝ≥0)) (p' := (6 : ℝ≥0)) (by norm_num) (by simp [E]) (by simp [E]; norm_num)
+  have hsob := eLpNorm_le_eLpNorm_fderiv_of_eq_inner (volume : Measure q0) h1 hc
+    (p := (2 : ℝ≥0)) (p' := (6 : ℝ≥0)) (by norm_num) (by simp [q0]) (by simp [q0]; norm_num)
   simp only [ENNReal.coe_ofNat] at hsob
-  have hi : eLpNorm (K.indicator (fun _ : E => (1 : ℝ))) 6 volume ≤ eLpNorm u 6 volume := by
+  have hi : eLpNorm (q1.indicator (fun _ : q0 => (1 : ℝ))) 6 volume ≤ eLpNorm u 6 volume := by
     apply eLpNorm_mono
     intro x
-    by_cases hx : x ∈ K
+    by_cases hx : x ∈ q1
     · simp only [indicator_of_mem hx, norm_one, Real.norm_eq_abs]
       exact (hA x hx).trans (le_abs_self _)
     · simp [indicator_of_notMem hx]
-  have hL : (volume K) ^ (1 / (6 : ℝ)) ≤
-      (SC : ℝ≥0∞) * eLpNorm (fderiv ℝ u) 2 volume := by
-    have hh := eLpNorm_indicator_const (μ := (volume : Measure E)) (p := 6)
-      (c := (1 : ℝ)) (s := K) isClosed_closedBall.measurableSet (by norm_num) (by norm_num)
-    have hbi : (volume K) ^ (1 / (6 : ℝ)) ≤ eLpNorm u 6 volume := by
+  have hL : (volume q1) ^ (1 / (6 : ℝ)) ≤
+      (q2 : ℝ≥0∞) * eLpNorm (fderiv ℝ u) 2 volume := by
+    have hh := eLpNorm_indicator_const (μ := (volume : Measure q0)) (p := 6)
+      (c := (1 : ℝ)) (s := q1) isClosed_closedBall.measurableSet (by norm_num) (by norm_num)
+    have hbi : (volume q1) ^ (1 / (6 : ℝ)) ≤ eLpNorm u 6 volume := by
       simpa only [hh, enorm_one, one_mul, ENNReal.toReal_ofNat] using hi
     apply hbi.trans (hsob.trans _)
     gcongr
-    exact_mod_cast (show eLpNormLESNormFDerivOfEqInnerConst (volume : Measure E) 2 ≤ SC by
-      unfold SC; exact le_add_of_nonneg_right zero_le_one)
-  have hS0 : (SC : ℝ≥0∞) ≠ 0 := by
-    exact_mod_cast (show SC ≠ 0 by unfold SC; positivity)
+    exact_mod_cast (show eLpNormLESNormFDerivOfEqInnerConst (volume : Measure q0) 2 ≤ q2 by
+      unfold q2; exact le_add_of_nonneg_right zero_le_one)
+  have hS0 : (q2 : ℝ≥0∞) ≠ 0 := by
+    exact_mod_cast (show q2 ≠ 0 by unfold q2; positivity)
   have hdiv := (ENNReal.div_le_iff' hS0 ENNReal.coe_ne_top).mpr hL
   have hpow := pow_le_pow_left' hdiv 2
   have he : (eLpNorm (fderiv ℝ u) 2 volume) ^ 2 =
       ∫⁻ x, ENNReal.ofReal (‖fderiv ℝ u x‖ ^ (2 : ℝ)) := by
     have hh := eLpNorm_nnreal_pow_eq_lintegral
-      (μ := (volume : Measure E)) (f := fderiv ℝ u) (p := (2 : ℝ≥0)) (by norm_num)
+      (μ := (volume : Measure q0)) (f := fderiv ℝ u) (p := (2 : ℝ≥0)) (by norm_num)
     simpa only [NNReal.coe_ofNat, ENNReal.coe_ofNat, ENNReal.rpow_two, Real.rpow_two,
       ← ofReal_norm, ENNReal.ofReal_pow (norm_nonneg _)] using hh
   exact hpow.trans_eq he
 
-lemma lower_energy_on {u : E → ℝ} {U : Set E}
+lemma q7 {u : q0 → ℝ} {U : Set q0}
     (hu : ContDiff ℝ (⊤ : ℕ∞) u) (hc : HasCompactSupport u)
-    (hs : tsupport u ⊆ U) (hA : ∀ x ∈ K, 1 ≤ u x) :
-    lower ≤ ∫⁻ x in U, ENNReal.ofReal (‖fderiv ℝ u x‖ ^ (2 : ℝ)) := by
+    (hs : tsupport u ⊆ U) (hA : ∀ x ∈ q1, 1 ≤ u x) :
+    q3 ≤ ∫⁻ x in U, ENNReal.ofReal (‖fderiv ℝ u x‖ ^ (2 : ℝ)) := by
   have hsub : Function.support (fun x => ENNReal.ofReal (‖fderiv ℝ u x‖ ^ (2 : ℝ))) ⊆ U := by
     intro x hx
     apply hs
@@ -79,22 +79,22 @@ lemma lower_energy_on {u : E → ℝ} {U : Set E}
       simp only [norm_zero, Real.zero_rpow (by norm_num : (2 : ℝ) ≠ 0), ENNReal.ofReal_zero]
     exact hx hzero
   rw [setLIntegral_eq_of_support_subset hsub]
-  exact lower_energy hu hc hA
+  exact q6 hu hc hA
 
-def box (r h : ℝ) : Set E :=
+def q8 (r h : ℝ) : Set q0 :=
   {x | ∀ i : Fin 3, |x i| ≤ if i = 2 then h else r}
 
-lemma box_measurable (r h : ℝ) : MeasurableSet (box r h) := by
-  simp only [box, setOf_forall]
+lemma q9 (r h : ℝ) : MeasurableSet (q8 r h) := by
+  simp only [q8, setOf_forall]
   exact MeasurableSet.iInter (fun i => measurableSet_le (by fun_prop) measurable_const)
 
-lemma box_volume (r h : ℝ) (hr : 0 ≤ r) (hh : 0 ≤ h) :
-    volume (box r h) = ENNReal.ofReal (8 * r ^ 2 * h) := by
+lemma q10 (r h : ℝ) (hr : 0 ≤ r) (hh : 0 ≤ h) :
+    volume (q8 r h) = ENNReal.ofReal (8 * r ^ 2 * h) := by
   let b : Fin 3 → ℝ := fun i => if i = 2 then h else r
   have hb : MeasurableSet (Icc (-b) b) := measurableSet_Icc
-  have he : box r h = WithLp.ofLp ⁻¹' Icc (-b) b := by
+  have he : q8 r h = WithLp.ofLp ⁻¹' Icc (-b) b := by
     ext x
-    simp only [box, mem_setOf_eq, mem_preimage, mem_Icc, Pi.le_def, Pi.neg_apply]
+    simp only [q8, mem_setOf_eq, mem_preimage, mem_Icc, Pi.le_def, Pi.neg_apply]
     simp only [← forall_and, ← abs_le, b]
   rw [he, (PiLp.volume_preserving_ofLp (Fin 3)).measure_preimage hb.nullMeasurableSet, Real.volume_Icc_pi]
   simp only [Fin.prod_univ_three, b, Fin.isValue, ↓reduceIte, Pi.neg_apply]
@@ -112,15 +112,15 @@ lemma box_volume (r h : ℝ) (hr : 0 ≤ r) (hh : 0 ≤ h) :
 
 
 
-def cyl (r h : ℝ) : Set E :=
+def q11 (r h : ℝ) : Set q0 :=
   {x | Real.sqrt ((x 0)^2 + (x 1)^2) < r ∧ |x 2| < h}
 
-lemma cyl_measurable (r h : ℝ) : MeasurableSet (cyl r h) := by
-  change MeasurableSet ({x : E | Real.sqrt ((x 0)^2 + (x 1)^2) < r} ∩ {x : E | |x 2| < h})
+lemma q12 (r h : ℝ) : MeasurableSet (q11 r h) := by
+  change MeasurableSet ({x : q0 | Real.sqrt ((x 0)^2 + (x 1)^2) < r} ∩ {x : q0 | |x 2| < h})
   exact (measurableSet_lt (by fun_prop) measurable_const).inter
     (measurableSet_lt (by fun_prop) measurable_const)
 
-lemma cyl_subset_box (r h : ℝ) : cyl r h ⊆ box r h := by
+lemma q13 (r h : ℝ) : q11 r h ⊆ q8 r h := by
   intro x hx
   have h0 : |x 0| < r := calc
     |x 0| = Real.sqrt ((x 0)^2) := (Real.sqrt_sq_eq_abs _).symm
@@ -136,8 +136,8 @@ lemma cyl_subset_box (r h : ℝ) : cyl r h ⊆ box r h := by
   · simpa using h1.le
   · simpa using hx.2.le
 
-lemma half_box_subset_cyl (r h : ℝ) (hr : 0 < r) (hh : 0 < h) :
-    box (r / 2) (h / 2) ⊆ cyl r h := by
+lemma q14 (r h : ℝ) (hr : 0 < r) (hh : 0 < h) :
+    q8 (r / 2) (h / 2) ⊆ q11 r h := by
   intro x hx
   have h0 : |x 0| ≤ r / 2 := by simpa using hx 0
   have h1 : |x 1| ≤ r / 2 := by simpa using hx 1
@@ -152,57 +152,57 @@ lemma half_box_subset_cyl (r h : ℝ) (hr : 0 < r) (hh : 0 < h) :
     nlinarith [sq_pos_of_pos hr]
   · linarith
 
-lemma cyl_volume_lower (r h : ℝ) (hr : 0 < r) (hh : 0 < h) :
-    ENNReal.ofReal (r ^ 2 * h) ≤ volume (cyl r h) := by
-  have he : ENNReal.ofReal (r ^ 2 * h) = volume (box (r / 2) (h / 2)) := by
-    rw [box_volume _ _ (by positivity) (by positivity)]
+lemma q15 (r h : ℝ) (hr : 0 < r) (hh : 0 < h) :
+    ENNReal.ofReal (r ^ 2 * h) ≤ volume (q11 r h) := by
+  have he : ENNReal.ofReal (r ^ 2 * h) = volume (q8 (r / 2) (h / 2)) := by
+    rw [q10 _ _ (by positivity) (by positivity)]
     congr 1
     ring
   rw [he]
-  exact measure_mono (half_box_subset_cyl r h hr hh)
+  exact measure_mono (q14 r h hr hh)
 
-lemma cyl_volume_ne_top (r h : ℝ) (hr : 0 ≤ r) (hh : 0 ≤ h) :
-    volume (cyl r h) ≠ ∞ := by
+lemma q16 (r h : ℝ) (hr : 0 ≤ r) (hh : 0 ≤ h) :
+    volume (q11 r h) ≠ ∞ := by
   apply ne_top_of_le_ne_top (by simp : ENNReal.ofReal (8 * r ^ 2 * h) ≠ ∞)
-  rw [← box_volume r h hr hh]
-  exact measure_mono (cyl_subset_box r h)
+  rw [← q10 r h hr hh]
+  exact measure_mono (q13 r h)
 
-lemma slab_lintegral_bound {r h H M : ℝ} (hr : 0 ≤ r) (hH : 0 ≤ H) (hM : 0 ≤ M)
-    {f : E → ℝ} (hbound : ∀ x ∈ cyl r h, f x ≤ M)
-    (hzero : ∀ x ∈ cyl r h, H < |x 2| → f x = 0) :
-    (∫⁻ x in cyl r h, ENNReal.ofReal (f x)) ≤ ENNReal.ofReal (8 * M * r^2 * H) := by
-  have hi : ∀ᵐ x ∂volume.restrict (cyl r h), ENNReal.ofReal (f x) ≤
-      (box r H).indicator (fun _ => ENNReal.ofReal M) x := by
-    filter_upwards [ae_restrict_mem (cyl_measurable r h)] with x hx
+lemma q17 {r h H M : ℝ} (hr : 0 ≤ r) (hH : 0 ≤ H) (hM : 0 ≤ M)
+    {f : q0 → ℝ} (hbound : ∀ x ∈ q11 r h, f x ≤ M)
+    (hzero : ∀ x ∈ q11 r h, H < |x 2| → f x = 0) :
+    (∫⁻ x in q11 r h, ENNReal.ofReal (f x)) ≤ ENNReal.ofReal (8 * M * r^2 * H) := by
+  have hi : ∀ᵐ x ∂volume.restrict (q11 r h), ENNReal.ofReal (f x) ≤
+      (q8 r H).indicator (fun _ => ENNReal.ofReal M) x := by
+    filter_upwards [ae_restrict_mem (q12 r h)] with x hx
     by_cases hz : |x 2| ≤ H
-    · have hb : x ∈ box r H := by
+    · have hb : x ∈ q8 r H := by
         intro i
         by_cases hi : i = 2
         · simpa [hi] using hz
-        · simpa only [if_neg hi] using (cyl_subset_box r h hx i).trans_eq (if_neg hi)
+        · simpa only [if_neg hi] using (q13 r h hx i).trans_eq (if_neg hi)
       rw [indicator_of_mem hb]
       exact ENNReal.ofReal_le_ofReal (hbound x hx)
     · rw [hzero x hx (lt_of_not_ge hz)]
       simp
   calc
-    (∫⁻ x in cyl r h, ENNReal.ofReal (f x)) ≤
-        ∫⁻ x in cyl r h, (box r H).indicator (fun _ => ENNReal.ofReal M) x := lintegral_mono_ae hi
-    _ ≤ ∫⁻ x, (box r H).indicator (fun _ => ENNReal.ofReal M) x :=
+    (∫⁻ x in q11 r h, ENNReal.ofReal (f x)) ≤
+        ∫⁻ x in q11 r h, (q8 r H).indicator (fun _ => ENNReal.ofReal M) x := lintegral_mono_ae hi
+    _ ≤ ∫⁻ x, (q8 r H).indicator (fun _ => ENNReal.ofReal M) x :=
       setLIntegral_le_lintegral _ _
     _ = ENNReal.ofReal (8 * M * r^2 * H) := by
-      rw [lintegral_indicator_const (box_measurable r H), box_volume r H hr hH,
+      rw [lintegral_indicator_const (q9 r H), q10 r H hr hH,
         ← ENNReal.ofReal_mul hM]
       congr 1
       ring
 
-lemma slab_average_bound {r h ell : ℝ} (hr : 0 < r) (hh : 0 < h) (hell : 0 ≤ ell)
-    {f : E → ℝ} (hbound : ∀ x ∈ cyl r h, f x ≤ 1)
-    (hzero : ∀ x ∈ cyl r h, 2*ell < |x 2| → f x = 0) :
-    (∫⁻ x in cyl r h, ENNReal.ofReal (f x)) / volume (cyl r h) ≤
+lemma q18 {r h ell : ℝ} (hr : 0 < r) (hh : 0 < h) (hell : 0 ≤ ell)
+    {f : q0 → ℝ} (hbound : ∀ x ∈ q11 r h, f x ≤ 1)
+    (hzero : ∀ x ∈ q11 r h, 2*ell < |x 2| → f x = 0) :
+    (∫⁻ x in q11 r h, ENNReal.ofReal (f x)) / volume (q11 r h) ≤
       ENNReal.ofReal (16 * ell / h) := by
-  have hnum := slab_lintegral_bound hr.le (show 0 ≤ 2 * ell by positivity) zero_le_one hbound hzero
-  have hden := cyl_volume_lower r h hr hh
-  have hdiv : (∫⁻ x in cyl r h, ENNReal.ofReal (f x)) / volume (cyl r h) ≤
+  have hnum := q17 hr.le (show 0 ≤ 2 * ell by positivity) zero_le_one hbound hzero
+  have hden := q15 r h hr hh
+  have hdiv : (∫⁻ x in q11 r h, ENNReal.ofReal (f x)) / volume (q11 r h) ≤
       ENNReal.ofReal (8 * 1 * r^2 * (2*ell)) / ENNReal.ofReal (r^2*h) := by
     gcongr
   apply hdiv.trans_eq
@@ -213,136 +213,136 @@ lemma slab_average_bound {r h ell : ℝ} (hr : 0 < r) (hh : 0 < h) (hell : 0 ≤
 
 
 
-noncomputable def beta : ContDiffBump (0 : ℝ) where
+noncomputable def q19 : ContDiffBump (0 : ℝ) where
   rIn := 1
   rOut := 2
   rIn_pos := by norm_num
   rIn_lt_rOut := by norm_num
 
-noncomputable def zmap (ell : ℝ) : E →L[ℝ] ℝ :=
+noncomputable def q20 (ell : ℝ) : q0 →L[ℝ] ℝ :=
   ell⁻¹ • EuclideanSpace.proj 2
 
-noncomputable def profile (ell : ℝ) (x : E) : ℝ := beta (zmap ell x)
+noncomputable def q21 (ell : ℝ) (x : q0) : ℝ := q19 (q20 ell x)
 
-lemma zmap_apply (ell : ℝ) (x : E) : zmap ell x = x 2 / ell := by
-  simp only [zmap, ContinuousLinearMap.smul_apply, smul_eq_mul, EuclideanSpace.coe_proj]
+lemma q22 (ell : ℝ) (x : q0) : q20 ell x = x 2 / ell := by
+  simp only [q20, ContinuousLinearMap.smul_apply, smul_eq_mul, EuclideanSpace.coe_proj]
   ring
 
-lemma profile_smooth (ell : ℝ) : ContDiff ℝ (⊤ : ℕ∞) (profile ell) :=
-  beta.contDiff.comp (zmap ell).contDiff
+lemma q23 (ell : ℝ) : ContDiff ℝ (⊤ : ℕ∞) (q21 ell) :=
+  q19.contDiff.comp (q20 ell).contDiff
 
-lemma beta_deriv_bound : ∃ M : ℝ, 0 < M ∧ ∀ t : ℝ, ‖fderiv ℝ beta t‖ ≤ M := by
-  have hc : HasCompactSupport (fderiv ℝ (beta : ℝ → ℝ)) :=
-    HasCompactSupport.fderiv (𝕜 := ℝ) (f := (beta : ℝ → ℝ)) beta.hasCompactSupport
-  have hb : ContDiff ℝ (⊤ : ℕ∞) (beta : ℝ → ℝ) := beta.contDiff
-  have hcont : Continuous (fderiv ℝ (beta : ℝ → ℝ)) := hb.continuous_fderiv (by simp)
+lemma q24 : ∃ M : ℝ, 0 < M ∧ ∀ t : ℝ, ‖fderiv ℝ q19 t‖ ≤ M := by
+  have hc : HasCompactSupport (fderiv ℝ (q19 : ℝ → ℝ)) :=
+    HasCompactSupport.fderiv (𝕜 := ℝ) (f := (q19 : ℝ → ℝ)) q19.hasCompactSupport
+  have hb : ContDiff ℝ (⊤ : ℕ∞) (q19 : ℝ → ℝ) := q19.contDiff
+  have hcont : Continuous (fderiv ℝ (q19 : ℝ → ℝ)) := hb.continuous_fderiv (by simp)
   obtain ⟨B, hB⟩ := hc.exists_bound_of_continuous hcont
   refine ⟨|B| + 1, by positivity, fun t => (hB t).trans ?_⟩
   linarith [le_abs_self B]
 
-lemma proj_norm_le : ‖(EuclideanSpace.proj 2 : E →L[ℝ] ℝ)‖ ≤ 1 := by
+lemma q25 : ‖(EuclideanSpace.proj 2 : q0 →L[ℝ] ℝ)‖ ≤ 1 := by
   apply ContinuousLinearMap.opNorm_le_bound _ zero_le_one
   intro x
   change ‖x 2‖ ≤ 1 * ‖x‖
   simpa only [one_mul] using PiLp.norm_apply_le x (2 : Fin 3)
 
-lemma zmap_norm_le {ell : ℝ} (hell : 0 < ell) : ‖zmap ell‖ ≤ 1 / ell := by
-  rw [zmap, norm_smul, Real.norm_eq_abs, abs_inv, abs_of_pos hell, one_div]
-  simpa only [mul_one] using mul_le_mul_of_nonneg_left proj_norm_le (inv_nonneg.mpr hell.le)
+lemma q26 {ell : ℝ} (hell : 0 < ell) : ‖q20 ell‖ ≤ 1 / ell := by
+  rw [q20, norm_smul, Real.norm_eq_abs, abs_inv, abs_of_pos hell, one_div]
+  simpa only [mul_one] using mul_le_mul_of_nonneg_left q25 (inv_nonneg.mpr hell.le)
 
-lemma profile_fderiv (ell : ℝ) (x : E) :
-    fderiv ℝ (profile ell) x = (fderiv ℝ beta (zmap ell x)).comp (zmap ell) := by
-  change fderiv ℝ (fun y : E => beta (zmap ell y)) x = _
-  have hb : ContDiff ℝ (⊤ : ℕ∞) (beta : ℝ → ℝ) := beta.contDiff
+lemma q27 (ell : ℝ) (x : q0) :
+    fderiv ℝ (q21 ell) x = (fderiv ℝ q19 (q20 ell x)).comp (q20 ell) := by
+  change fderiv ℝ (fun y : q0 => q19 (q20 ell y)) x = _
+  have hb : ContDiff ℝ (⊤ : ℕ∞) (q19 : ℝ → ℝ) := q19.contDiff
   simpa only [Function.comp_def, ContinuousLinearMap.fderiv] using
-    fderiv_comp x (hb.differentiable (by simp) _) (zmap ell).differentiableAt
+    fderiv_comp x (hb.differentiable (by simp) _) (q20 ell).differentiableAt
 
-lemma profile_deriv_bound {ell M : ℝ} (hell : 0 < ell) (hM : 0 ≤ M)
-    (hbound : ∀ t : ℝ, ‖fderiv ℝ beta t‖ ≤ M) (x : E) :
-    ‖fderiv ℝ (profile ell) x‖ ≤ M / ell := by
-  rw [profile_fderiv]
+lemma q28 {ell M : ℝ} (hell : 0 < ell) (hM : 0 ≤ M)
+    (hbound : ∀ t : ℝ, ‖fderiv ℝ q19 t‖ ≤ M) (x : q0) :
+    ‖fderiv ℝ (q21 ell) x‖ ≤ M / ell := by
+  rw [q27]
   calc
-    ‖(fderiv ℝ beta (zmap ell x)).comp (zmap ell)‖ ≤
-        ‖fderiv ℝ beta (zmap ell x)‖ * ‖zmap ell‖ := ContinuousLinearMap.opNorm_comp_le _ _
-    _ ≤ M * (1 / ell) := mul_le_mul (hbound _) (zmap_norm_le hell) (norm_nonneg _) hM
+    ‖(fderiv ℝ q19 (q20 ell x)).comp (q20 ell)‖ ≤
+        ‖fderiv ℝ q19 (q20 ell x)‖ * ‖q20 ell‖ := ContinuousLinearMap.opNorm_comp_le _ _
+    _ ≤ M * (1 / ell) := mul_le_mul (hbound _) (q26 hell) (norm_nonneg _) hM
     _ = M / ell := by ring
 
-lemma profile_deriv_zero {ell : ℝ} (hell : 0 < ell) {x : E}
-    (hx : 2 * ell < |x 2|) : fderiv ℝ (profile ell) x = 0 := by
-  have hgt : 2 < |zmap ell x| := by
-    rw [zmap_apply, abs_div, abs_of_pos hell]
+lemma q29 {ell : ℝ} (hell : 0 < ell) {x : q0}
+    (hx : 2 * ell < |x 2|) : fderiv ℝ (q21 ell) x = 0 := by
+  have hgt : 2 < |q20 ell x| := by
+    rw [q22, abs_div, abs_of_pos hell]
     exact (lt_div_iff₀ hell).mpr hx
-  have hn : zmap ell x ∉ tsupport beta := by
-    rw [beta.tsupport_eq]
-    simpa only [mem_closedBall, Real.dist_eq, sub_zero, beta] using not_le_of_gt hgt
-  rw [profile_fderiv, fderiv_of_notMem_tsupport (𝕜 := ℝ) hn]
+  have hn : q20 ell x ∉ tsupport q19 := by
+    rw [q19.tsupport_eq]
+    simpa only [mem_closedBall, Real.dist_eq, sub_zero, q19] using not_le_of_gt hgt
+  rw [q27, fderiv_of_notMem_tsupport (𝕜 := ℝ) hn]
   exact ContinuousLinearMap.zero_comp _
 
-lemma profile_zero {ell : ℝ} (hell : 0 < ell) {x : E}
-    (hx : 2 * ell < |x 2|) : profile ell x = 0 := by
-  apply beta.zero_of_le_dist
-  change 2 ≤ dist (zmap ell x) 0
-  rw [Real.dist_eq, sub_zero, zmap_apply, abs_div, abs_of_pos hell]
+lemma q30 {ell : ℝ} (hell : 0 < ell) {x : q0}
+    (hx : 2 * ell < |x 2|) : q21 ell x = 0 := by
+  apply q19.zero_of_le_dist
+  change 2 ≤ dist (q20 ell x) 0
+  rw [Real.dist_eq, sub_zero, q22, abs_div, abs_of_pos hell]
   exact (le_div_iff₀ hell).mpr hx.le
 
-lemma profile_one {ell : ℝ} (hell : 1 ≤ ell) {x : E} (hx : x ∈ K) : profile ell x = 1 := by
+lemma q31 {ell : ℝ} (hell : 1 ≤ ell) {x : q0} (hx : x ∈ q1) : q21 ell x = 1 := by
   have hpos : 0 < ell := lt_of_lt_of_le zero_lt_one hell
-  have hxnorm : ‖x‖ ≤ 1 := by simpa only [K, mem_closedBall, dist_zero_right] using hx
+  have hxnorm : ‖x‖ ≤ 1 := by simpa only [q1, mem_closedBall, dist_zero_right] using hx
   have hcoord : |x 2| ≤ 1 := (PiLp.norm_apply_le x (2 : Fin 3)).trans hxnorm
-  apply beta.one_of_mem_closedBall
-  change dist (zmap ell x) 0 ≤ 1
-  rw [Real.dist_eq, sub_zero, zmap_apply, abs_div, abs_of_pos hpos]
+  apply q19.one_of_mem_closedBall
+  change dist (q20 ell x) 0 ≤ 1
+  rw [Real.dist_eq, sub_zero, q22, abs_div, abs_of_pos hpos]
   exact (div_le_one hpos).mpr (hcoord.trans hell)
 
-lemma profile_energy_bound {r h ell M : ℝ} (hr : 0 ≤ r) (hell : 0 < ell) (hM : 0 ≤ M)
-    (hbound : ∀ t : ℝ, ‖fderiv ℝ beta t‖ ≤ M) :
-    (∫⁻ x in cyl r h, ENNReal.ofReal (‖fderiv ℝ (profile ell) x‖ ^ (2 : ℝ))) ≤
+lemma q32 {r h ell M : ℝ} (hr : 0 ≤ r) (hell : 0 < ell) (hM : 0 ≤ M)
+    (hbound : ∀ t : ℝ, ‖fderiv ℝ q19 t‖ ≤ M) :
+    (∫⁻ x in q11 r h, ENNReal.ofReal (‖fderiv ℝ (q21 ell) x‖ ^ (2 : ℝ))) ≤
       ENNReal.ofReal (16 * M^2 * r^2 / ell) := by
   simp only [Real.rpow_two]
-  have hb : ∀ x ∈ cyl r h, ‖fderiv ℝ (profile ell) x‖ ^ 2 ≤ (M / ell)^2 := by
+  have hb : ∀ x ∈ q11 r h, ‖fderiv ℝ (q21 ell) x‖ ^ 2 ≤ (M / ell)^2 := by
     intro x _
-    exact pow_le_pow_left₀ (norm_nonneg _) (profile_deriv_bound hell hM hbound x) 2
-  have hz : ∀ x ∈ cyl r h, 2*ell < |x 2| → ‖fderiv ℝ (profile ell) x‖ ^ 2 = 0 := by
+    exact pow_le_pow_left₀ (norm_nonneg _) (q28 hell hM hbound x) 2
+  have hz : ∀ x ∈ q11 r h, 2*ell < |x 2| → ‖fderiv ℝ (q21 ell) x‖ ^ 2 = 0 := by
     intro x _ hx
-    rw [profile_deriv_zero hell hx]
+    rw [q29 hell hx]
     simp only [norm_zero, zero_pow (by decide : 2 ≠ 0)]
-  have he := slab_lintegral_bound hr (show 0 ≤ 2*ell by positivity) (sq_nonneg (M/ell)) hb hz
+  have he := q17 hr (show 0 ≤ 2*ell by positivity) (sq_nonneg (M/ell)) hb hz
   apply he.trans_eq
   congr 1
   field_simp
   ring
 
-lemma profile_average_bound {r h ell : ℝ} (hr : 0 < r) (hh : 0 < h) (hell : 0 < ell) :
-    (∫⁻ x in cyl r h, ENNReal.ofReal (|profile ell x| ^ (6 : ℝ))) / volume (cyl r h) ≤
+lemma q33 {r h ell : ℝ} (hr : 0 < r) (hh : 0 < h) (hell : 0 < ell) :
+    (∫⁻ x in q11 r h, ENNReal.ofReal (|q21 ell x| ^ (6 : ℝ))) / volume (q11 r h) ≤
       ENNReal.ofReal (16 * ell / h) := by
   simp only [Real.rpow_ofNat]
-  apply slab_average_bound hr hh hell.le
+  apply q18 hr hh hell.le
   · intro x _
-    have hp : |profile ell x| ≤ 1 := by
-      change |beta (zmap ell x)| ≤ 1
-      rw [abs_of_nonneg beta.nonneg]
-      exact beta.le_one
-    simpa only [one_pow] using pow_le_pow_left₀ (abs_nonneg (profile ell x)) hp 6
+    have hp : |q21 ell x| ≤ 1 := by
+      change |q19 (q20 ell x)| ≤ 1
+      rw [abs_of_nonneg q19.nonneg]
+      exact q19.le_one
+    simpa only [one_pow] using pow_le_pow_left₀ (abs_nonneg (q21 ell x)) hp 6
   · intro x _ hx
-    simp only [profile_zero hell hx, abs_zero, zero_pow (by decide : 6 ≠ 0)]
+    simp only [q30 hell hx, abs_zero, zero_pow (by decide : 6 ≠ 0)]
 
 
 
-noncomputable def capacity (U : Set E) : ℝ≥0∞ :=
-  ⨅ (u : E → ℝ) (_ : ContDiff ℝ (⊤ : ℕ∞) u ∧ HasCompactSupport u ∧ tsupport u ⊆ U ∧
-      ∀ x ∈ K, 1 ≤ u x),
+noncomputable def q34 (U : Set q0) : ℝ≥0∞ :=
+  ⨅ (u : q0 → ℝ) (_ : ContDiff ℝ (⊤ : ℕ∞) u ∧ HasCompactSupport u ∧ tsupport u ⊆ U ∧
+      ∀ x ∈ q1, 1 ≤ u x),
     ∫⁻ x in U, ENNReal.ofReal (‖fderiv ℝ u x‖ ^ (2 : ℝ))
 
-lemma lower_le_capacity (U : Set E) : lower ≤ capacity U := by
+lemma q35 (U : Set q0) : q3 ≤ q34 U := by
   apply le_iInf
   intro u
   apply le_iInf
   intro hu
-  exact lower_energy_on hu.1 hu.2.1 hu.2.2.1 hu.2.2.2
+  exact q7 hu.1 hu.2.1 hu.2.2.1 hu.2.2.2
 
-lemma K_subset_cyl {r h : ℝ} (hr : 1 < r) (hh : 1 < h) : K ⊆ cyl r h := by
+lemma q36 {r h : ℝ} (hr : 1 < r) (hh : 1 < h) : q1 ⊆ q11 r h := by
   intro x hx
-  have hn : ‖x‖ ≤ 1 := by simpa only [K, mem_closedBall, dist_zero_right] using hx
+  have hn : ‖x‖ ≤ 1 := by simpa only [q1, mem_closedBall, dist_zero_right] using hx
   have hsq : ‖x‖^2 = (x 0)^2 + (x 1)^2 + (x 2)^2 := by
     simp only [EuclideanSpace.real_norm_sq_eq, Fin.sum_univ_three]
   have hnn := norm_nonneg x
@@ -356,25 +356,25 @@ lemma K_subset_cyl {r h : ℝ} (hr : 1 < r) (hh : 1 < h) : K ⊆ cyl r h := by
 structure Counter where
   r : ℕ → ℝ
   h : ℕ → ℝ
-  u : ℕ → E → ℝ
+  u : ℕ → q0 → ℝ
   r_mono : Monotone r
   h_mono : Monotone h
   r_tendsto : Tendsto r atTop atTop
   h_tendsto : Tendsto h atTop atTop
-  contains : ∀ k, K ⊆ cyl (r k) (h k)
-  smooth : ∀ k, ContDiffOn ℝ (⊤ : ℕ∞) (u k) (cyl (r k) (h k))
-  value : ∀ k, ∀ x ∈ K, 1 ≤ u k x
-  energy : ∀ k, (∫⁻ x in cyl (r k) (h k), ENNReal.ofReal (‖fderiv ℝ (u k) x‖ ^ (2 : ℝ))) ≤
-    ENNReal.ofReal (1/2 : ℝ) * capacity (cyl (r k) (h k))
+  contains : ∀ k, q1 ⊆ q11 (r k) (h k)
+  smooth : ∀ k, ContDiffOn ℝ (⊤ : ℕ∞) (u k) (q11 (r k) (h k))
+  value : ∀ k, ∀ x ∈ q1, 1 ≤ u k x
+  energy : ∀ k, (∫⁻ x in q11 (r k) (h k), ENNReal.ofReal (‖fderiv ℝ (u k) x‖ ^ (2 : ℝ))) ≤
+    ENNReal.ofReal (1/2 : ℝ) * q34 (q11 (r k) (h k))
   average_limit : Tendsto (fun k =>
-    (∫⁻ x in cyl (r k) (h k), ENNReal.ofReal (|u k x| ^ (6 : ℝ))) /
-      volume (cyl (r k) (h k))) atTop (𝓝 0)
+    (∫⁻ x in q11 (r k) (h k), ENNReal.ofReal (|u k x| ^ (6 : ℝ))) /
+      volume (q11 (r k) (h k))) atTop (𝓝 0)
 
-lemma counter : Nonempty Counter := by
-  obtain ⟨M, hM, hMb⟩ := beta_deriv_bound
-  let c : ℝ := lower.toReal
-  have hc : 0 < c := ENNReal.toReal_pos lower_pos.ne' lower_ne_top
-  have hcoe : ENNReal.ofReal c = lower := ENNReal.ofReal_toReal lower_ne_top
+lemma q37 : Nonempty Counter := by
+  obtain ⟨M, hM, hMb⟩ := q24
+  let c : ℝ := q3.toReal
+  have hc : 0 < c := ENNReal.toReal_pos q4.ne' q5
+  have hcoe : ENNReal.ofReal c = q3 := ENNReal.ofReal_toReal q5
   let D : ℝ := 1 + 32 * M^2 / c
   have hD1 : 1 ≤ D := by dsimp [D]; exact le_add_of_nonneg_right (by positivity)
   have hD : 0 < D := zero_lt_one.trans_le hD1
@@ -415,21 +415,21 @@ lemma counter : Nonempty Counter := by
   refine ⟨{
     r := r
     h := h
-    u := fun k => profile (ell k)
+    u := fun k => q21 (ell k)
     r_mono := hrmono
     h_mono := ?_
     r_tendsto := hrt
     h_tendsto := hht
-    contains := fun k => K_subset_cyl (hr1 k) (hh1 k)
-    smooth := fun k => (profile_smooth (ell k)).contDiffOn
-    value := fun k x hx => (profile_one (hell1 k) hx).ge
+    contains := fun k => q36 (hr1 k) (hh1 k)
+    smooth := fun k => (q23 (ell k)).contDiffOn
+    value := fun k x hx => (q31 (hell1 k) hx).ge
     energy := ?_
     average_limit := ?_
   }⟩
   · intro i j hij
     exact mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (hr i).le (hrmono hij) 8) hD.le
   · intro k
-    apply (profile_energy_bound (hr k).le (hell k) hM.le hMb).trans
+    apply (q32 (hr k).le (hell k) hM.le hMb).trans
     have hsq1 : 1 ≤ (r k)^2 := by
       simpa only [one_pow] using pow_le_pow_left₀ zero_le_one (hr1 k).le 2
     have h24 : (r k)^2 ≤ (r k)^4 := by
@@ -444,17 +444,17 @@ lemma counter : Nonempty Counter := by
       simpa only [ell, mul_assoc] using hs
     apply (ENNReal.ofReal_le_ofReal he).trans
     calc
-      ENNReal.ofReal (c/2) = ENNReal.ofReal (1/2 : ℝ) * lower := by
+      ENNReal.ofReal (c/2) = ENNReal.ofReal (1/2 : ℝ) * q3 := by
         rw [← hcoe, ← ENNReal.ofReal_mul (by norm_num : (0 : ℝ) ≤ 1/2)]
         congr 1
         ring
-      _ ≤ ENNReal.ofReal (1/2 : ℝ) * capacity (cyl (r k) (h k)) :=
-        by gcongr; exact lower_le_capacity _
+      _ ≤ ENNReal.ofReal (1/2 : ℝ) * q34 (q11 (r k) (h k)) :=
+        by gcongr; exact q35 _
   · have hupper : ∀ k,
-        (∫⁻ x in cyl (r k) (h k), ENNReal.ofReal (|profile (ell k) x| ^ (6 : ℝ))) /
-          volume (cyl (r k) (h k)) ≤ ENNReal.ofReal (16 / (r k)^4) := by
+        (∫⁻ x in q11 (r k) (h k), ENNReal.ofReal (|q21 (ell k) x| ^ (6 : ℝ))) /
+          volume (q11 (r k) (h k)) ≤ ENNReal.ofReal (16 / (r k)^4) := by
       intro k
-      apply (profile_average_bound (hr k) (zero_lt_one.trans (hh1 k)) (hell k)).trans_eq
+      apply (q33 (hr k) (zero_lt_one.trans (hh1 k)) (hell k)).trans_eq
       congr 1
       dsimp [ell, h]
       field_simp
@@ -469,19 +469,19 @@ end D7Cap475915
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_475915.main) := by
   intro H
-  obtain ⟨c⟩ := D7Cap475915.counter
-  have hsets (r h : ℝ) : OMA.S_mo_475915.cyl 2 r h = D7Cap475915.cyl r h := by
+  obtain ⟨c⟩ := D7Cap475915.q37
+  have hsets (r h : ℝ) : OMA.S_mo_475915.cyl 2 r h = D7Cap475915.q11 r h := by
     ext x
-    simp [OMA.S_mo_475915.cyl, D7Cap475915.cyl, Fin.sum_univ_two]
+    simp [OMA.S_mo_475915.cyl, D7Cap475915.q11, Fin.sum_univ_two]
   have hp := H 2 (2 : ℝ) (by norm_num) (by norm_num)
-    (1/2) (by norm_num) (by norm_num) D7Cap475915.K
-    (by simpa only [D7Cap475915.K] using isCompact_closedBall (0 : D7Cap475915.E) (1 : ℝ))
-    ⟨0, by simp [D7Cap475915.K]⟩ c.r c.h c.r_mono c.h_mono c.r_tendsto c.h_tendsto
+    (1/2) (by norm_num) (by norm_num) D7Cap475915.q1
+    (by simpa only [D7Cap475915.q1] using isCompact_closedBall (0 : D7Cap475915.q0) (1 : ℝ))
+    ⟨0, by simp [D7Cap475915.q1]⟩ c.r c.h c.r_mono c.h_mono c.r_tendsto c.h_tendsto
     (by intro k; rw [hsets]; exact c.contains k) c.u
     (by intro k; rw [hsets]; exact c.smooth k) c.value
     (by
       intro k
-      simpa only [hsets, OMA.S_mo_475915.cap, D7Cap475915.capacity] using c.energy k)
+      simpa only [hsets, OMA.S_mo_475915.cap, D7Cap475915.q34] using c.energy k)
   norm_num only at hp
   simp_rw [hsets] at hp
   rw [c.average_limit.liminf_eq] at hp
