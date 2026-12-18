@@ -1,6 +1,7 @@
 import OMAStatements.S_mo_261015
 import Mathlib
--- Credit: @marcusbuffett (the asker noted in an answer that it fails even for deterministic sequences).
+-- Credit: @marcusbuffett (the asker noted in an answer that it fails even for deterministic
+-- sequences)
 
 open MeasureTheory in
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_261015.main) := fun h => by
