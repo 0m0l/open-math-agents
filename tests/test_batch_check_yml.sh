@@ -14,4 +14,8 @@ echo "batch-check.yml: matches its generator."
 # The worker hook is off by default. Check both fallback and explicitly reviewed fixtures.
 python3 -IB "$repo/tests/test_hf_gate.py"
 bash "$repo/tests/test_batch_hf_gate.sh"
-python3 -IB "$repo/tests/test_hf_receipt.py"
+# HF acceptances go only through tools/hf_gate.py and the keys in tools/hf_trusted_keys.json. The older single-key
+# lookup (tools/hf_receipt.py reading tools/hf_reviewer.pub) is gone: keep it from coming back.
+[[ ! -e $repo/tools/hf_receipt.py ]] || { echo "tools/hf_receipt.py is back: use tools/hf_gate.py" >&2; exit 1; }
+! grep -nE 'hf_reviewer\.pub|hf_receipt\.py|reuse_hf_check' "$repo/tools/batch_check.sh" "$repo/tools/hf_gate.py" ||
+  { echo "a second HF key path is wired outside tools/hf_trusted_keys.json" >&2; exit 1; }
