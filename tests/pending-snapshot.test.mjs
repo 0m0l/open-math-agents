@@ -115,3 +115,44 @@ test("a cold publisher reads immutable pages and can detect incomplete recovery"
     for await (const page of snapshotPages(kv, "status", "prs")) assert.ok(page.length);
   }, /Missing pending page/);
 });
+
+test("only complete overflow pages of the selected generation are shared, root changes take effect immediately", async () => {
+  const mem = memoryKv(), shared = new Map(), writes = [];
+  let reads = 0;
+  const kv = {
+    async get(k, opts) {
+      reads++;
+      if (opts.type === "text") return mem.values.get(k)?.value ?? null;
+      return mem.get(k);
+    },
+  };
+  const pageCache = {
+    cache: {
+      async match(req) { if (shared.has(req.url)) return new Response(shared.get(req.url)); },
+      async put(req, r) { shared.set(req.url, await r.text()); },
+    },
+    request: k => new Request("https://example.invalid/" + encodeURIComponent(k)),
+    defer: p => writes.push(p),
+  };
+  const load = async () => {
+    const result = await readSnapshot(kv,"status","prs",pageCache);
+    await Promise.all(writes.splice(0));
+    return result.prs;
+  };
+  const rows = Array.from({length:39000}, (_,i)=>i);
+  await writeSnapshot(mem,"status","prs",{at},rows);
+  assert.deepEqual(await load(),rows);
+  assert.equal(reads,6);
+  for (let i=0;i<4;i++) assert.deepEqual(await load(),rows);
+  reads=0;
+  assert.deepEqual(await load(),rows);
+  assert.equal(reads,1);
+  assert.equal(shared.size,5);
+  for (const k of shared.keys()) shared.set(k,"[]");
+  assert.deepEqual(await load(),rows);
+  const next=rows.map(x=>x+100);
+  await writeSnapshot(mem,"status","prs",{at},next);
+  assert.deepEqual(await load(),next);
+  await writeSnapshot(mem,"status","prs",{at},[4]);
+  assert.deepEqual(await load(),[4]);
+});
