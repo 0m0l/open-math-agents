@@ -3,6 +3,7 @@ import { env } from "cloudflare:workers";
 import { MAIN_INDEX_MAX_AGE_MS } from "@/lib/mainindex";
 import { acceptCreditOn, acceptShadowOn } from "@/lib/acceptshadow";
 import { parseReceiptKeys, verifyReceipt, type ReceiptCheck } from "@/lib/hzreceipt";
+import { lanePolicy, parseLaneKeys, type LanePolicy } from "@/lib/acceptlane";
 import type { D1Like } from "@/lib/submitstore";
 
 /**
@@ -56,4 +57,20 @@ export function acceptShadowEnv(): AcceptEnv | null {
   const keys = receiptKeys.keys;
   return { db: e.SUBMISSIONS, maxAgeMs: maxAgeMs(), credit, kill: acceptKillEnv(),
     verify: async (rc, expect, now) => verifyReceipt(rc, await keys, expect, now) };
+}
+
+let laneKeys: { src: string; keys: Map<string, Uint8Array> } | null = null;
+/**
+ * The accept lane's credential (lib/acceptlane.ts; DRAFT, off by default): the Worker SECRET OMA_ACCEPT_LANE_KEYS (JSON
+ * key name -> sha256 hex of the bearer token; set with `wrangler secret put`, never declared in cloudflare.config.ts, so a
+ * deploy keeps it) and the variables OMA_ACCEPT_LANE_MAX_FILES (claim cap, default 200), OMA_ACCEPT_LANE_REJECT ("1":
+ * the lane may report rejections; default off) and OMA_ACCEPT_LANE_RPM (requests a minute per key, default 30).
+ * null while no key is configured: every bearer token is then refused with today's 401.
+ */
+export function acceptLaneEnv(): { keys: Map<string, Uint8Array>; policy: LanePolicy } | null {
+  const e = env as unknown as { OMA_ACCEPT_LANE_KEYS?: unknown; OMA_ACCEPT_LANE_MAX_FILES?: unknown; OMA_ACCEPT_LANE_REJECT?: unknown; OMA_ACCEPT_LANE_RPM?: unknown };
+  const src = typeof e.OMA_ACCEPT_LANE_KEYS === "string" ? e.OMA_ACCEPT_LANE_KEYS : "";
+  if (!laneKeys || laneKeys.src !== src) laneKeys = { src, keys: parseLaneKeys(src || "{}") };
+  if (!laneKeys.keys.size) return null;
+  return { keys: laneKeys.keys, policy: lanePolicy(e.OMA_ACCEPT_LANE_MAX_FILES, e.OMA_ACCEPT_LANE_REJECT, e.OMA_ACCEPT_LANE_RPM) };
 }

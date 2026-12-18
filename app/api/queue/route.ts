@@ -6,6 +6,7 @@ import { BLOCKERS_MAX, BLOCKERS_TTL, EARLIEST_TTL, PATH_SHAPE_RE, HANDLE_RE, QUE
 import { mainIndexMaxAgeMs, submitLive, submitLiveStrict, submitRestoreGuard, submitRestoreGuardStrict, submitSeqMark, submitStore } from "@/lib/submitenv";
 import { PR_LEDGER_MAX_ROWS, acceptKillRecord, acceptRecheck, acceptShadow, acceptSummary, ensureAcceptSchema, parseAcceptFiles, parsePrLedgerPut, prLedgerPut } from "@/lib/acceptshadow";
 import { acceptHolds } from "@/lib/acceptholds";
+import { laneGate, laneKeyName, takeLaneRate } from "@/lib/acceptlane";
 import { isShorter, mainInvalidateAction, mainStateAction, mainSyncAction, normLen } from "@/lib/mainindex";
 // (the workflows whose OIDC token the queue takes: the lanes' batch-pr.yml; and, for pr_ledger_put only, the PR ingester)
 const QUEUE_FILES: readonly string[] = ["batch-pr.yml"];
@@ -111,14 +112,40 @@ async function post(req: Request) {
   let b: Record<string, unknown> | null = null;
   try { b = JSON.parse(text) as Record<string, unknown> | null; } catch { b = null; }
   if (!b || typeof b !== "object" || Array.isArray(b)) return json({ error: "bad_request" }, 400);
-  // (the lanes' batch-pr.yml on main for every action; the PR ingester's pr-ingest.yml on main for pr_ledger_put ONLY)
-  const ledgerPut = b.action === "pr_ledger_put";
-  const files = ledgerPut ? QUEUE_LEDGER_FILES : QUEUE_FILES;
-  const claims = await verifyWorkflowToken(b.oidc, files);
-  if (!claims || !files.some((w) => claims.workflow_ref === `${claims.repository}/.github/workflows/${w}@refs/heads/main`)) {
-    return json({ error: "unauthorized" }, 401);
-  }
   const now = new Date();
+  // The accept lane (lib/acceptlane.ts, tools/accept_lane.py; DRAFT, off while OMA_ACCEPT_LANE_KEYS holds no key): a
+  // bearer token instead of the OIDC token, only when the body carries no oidc. Unknown or absent: today's 401. A valid
+  // key: only claim, renew, report (defer; rejected only with OMA_ACCEPT_LANE_REJECT), accept and main_state, rate
+  // limited per key, and only while the accept is on (shadow or credit); the body passed on is the gate's, not the caller's
+  const authz = req.headers.get("authorization");
+  if (authz !== null && b.oidc === undefined) {
+    const a = await acceptEnv();
+    const le = a && typeof a.acceptLaneEnv === "function" ? a.acceptLaneEnv() : null;
+    const name = le ? await laneKeyName(authz, le.keys) : null;
+    if (!le || !name) return json({ error: "unauthorized" }, 401);
+    const gate = laneGate(b, le.policy);
+    if (!gate.ok) {
+      console.log({ event: "queue_lane_refused", key: name, error: gate.error, why: gate.why });
+      return json({ error: gate.error }, gate.status);
+    }
+    const sh = a!.acceptShadowEnv();
+    if (!sh) return json({ error: "accept_shadow_disabled" }, 404);
+    const wait = await takeLaneRate(sh.db, name, le.policy.rpm, now.getTime());
+    if (wait !== null) {
+      console.log({ event: "queue_lane_throttled", key: name, action: gate.action, retryAfter: wait });
+      return json({ error: "rate_limited", retry_after: wait }, 429);
+    }
+    console.log({ event: "queue_lane", key: name, action: gate.action });
+    b = gate.body;
+  } else {
+    // (the lanes' batch-pr.yml on main for every action; the PR ingester's pr-ingest.yml on main for pr_ledger_put ONLY)
+    const ledgerPut = b.action === "pr_ledger_put";
+    const files = ledgerPut ? QUEUE_LEDGER_FILES : QUEUE_FILES;
+    const claims = await verifyWorkflowToken(b.oidc, files);
+    if (!claims || !files.some((w) => claims.workflow_ref === `${claims.repository}/.github/workflows/${w}@refs/heads/main`)) {
+      return json({ error: "unauthorized" }, 401);
+    }
+  }
   switch (b.action) {
     case "claim": {
       if (!(await submitLive())) return json({ live: false, files: [] });
