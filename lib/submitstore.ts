@@ -6,6 +6,7 @@
 import type { MainFile, MainIndexStore, MainInvalidateRequest, MainSnapshot, MainSyncRequest, MainSyncResult, MainSyncState } from "@/lib/mainindex";
 import type { prerequisiteOf } from "@/lib/prereq";
 import type { BlobStoreMode, BodyBucket } from "@/lib/hfbucket";
+import type { Hz1Read as Hz1ReadRow } from "@/lib/hz1verdict";
 import type {
   Blob, CommitLimits, CommitOpts, CreditReceipt, CreditState, Hold, PurgeCandidate, PurgeConfirmItem, PurgeConfirmResult, PurgeOffer, QueueFile, QueueResult, QueueStore, Receipt, ReserveLimits, ReserveResult,
   SubmissionRow, SubmitStore,
@@ -157,6 +158,31 @@ export const SCHEMA = [
   // during every run (pauseDays).
   `CREATE TABLE IF NOT EXISTS sub_waste_runs (handle TEXT NOT NULL, since TEXT NOT NULL, until TEXT NOT NULL, PRIMARY KEY (handle, since)) WITHOUT ROWID`,
 ];
+/**
+ * hz1's signed verdicts (lib/hz1verdict.ts, app/api/verdict/hz1; off unless OMA_HZ1_VERDICT is "1"): created only by
+ * the hz1 methods below (hz1Init), so nothing of it exists in the database while the switch is off.
+ * sub_accepted: the ledger of accepted files, one row per receipt, written in the transaction that moves the receipt to
+ *   'accepted': the verdict's identity (digest: sha256 of the signed payload bytes, kid: the key that signed it), the
+ *   main and environment it was checked against, its timings, kind ('added' or 'shorter': a replacement under the
+ *   shortest-proof rule) and the land audit's word (audit: pending | passed | mismatch; set once, never back).
+ * sub_path_head: the serializer, one row per path: the path's latest accepted file. An acceptance writes it only if it
+ *   still names the head the decision read (compare-and-set in the same transaction), so acceptances on one path
+ *   happen one after the other; different paths never wait on each other.
+ */
+export const HZ1_SCHEMA = [
+  `CREATE TABLE IF NOT EXISTS sub_accepted (seq INTEGER PRIMARY KEY, path TEXT NOT NULL, sha256 TEXT NOT NULL, norm_len INTEGER,
+     kind TEXT NOT NULL, kid TEXT NOT NULL, digest TEXT NOT NULL, main TEXT NOT NULL, env TEXT NOT NULL, job TEXT NOT NULL,
+     timings TEXT NOT NULL, accepted_at TEXT NOT NULL, audit TEXT NOT NULL DEFAULT 'pending', audit_at TEXT)`,
+  `CREATE INDEX IF NOT EXISTS sub_accepted_audit ON sub_accepted (audit, seq)`,
+  `CREATE TABLE IF NOT EXISTS sub_path_head (path TEXT PRIMARY KEY, seq INTEGER NOT NULL, sha256 TEXT NOT NULL, norm_len INTEGER,
+     at TEXT NOT NULL) WITHOUT ROWID`,
+];
+export type Hz1AcceptInput = {
+  seq: number; path: string; sha256: string; normLen: number; prereq: string | null; kind: "added" | "shorter";
+  kid: string; digest: string; main: string; env: string; job: string; timings: string; expectHead: number | null;
+  /** the receipt's credit state from now: 'held' (until the land audit passes; due never) or 'owed' (credited at once) */
+  credit: "held" | "owed"; due: string | null;
+};
 // lib/mainindex.ts MAIN_INDEX_MAX_AGE_MS, MAIN_SYNC_STALE_MS and mainIndexUsable, restated: this module imports no values,
 // so the tests load it alone (tests/mainindex.test.mjs checks that the two agree)
 const MAIN_MAX_AGE_MS = 30 * 60_000, MAIN_STALE_MS = 15 * 60_000;
@@ -2358,6 +2384,169 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
     // a body in the bucket that cannot be read now: none (bodyUnavailable), never an empty one in its place
     const { rows: [x], missing } = await this.fillBodies([row]);
     return { ...toQueueFile(x), state: String(x.state), landedSha: x.landed_sha ?? null, landedAt: x.landed_at ?? null, ...(missing.size ? { bodyUnavailable: true as const } : {}) };
+  }
+  // --- hz1's signed verdicts (lib/hz1verdict.ts, app/api/verdict/hz1) ------------------------------------------------
+  private hz1Ready: Promise<void> | null = null;
+  private hz1Init() {
+    this.hz1Ready ??= (async () => {
+      await this.init();
+      await this.db.batch(HZ1_SCHEMA.map((s) => this.db.prepare(s)));
+    })().then(() => undefined, (e) => { this.hz1Ready = null; throw e; });
+    return this.hz1Ready;
+  }
+  /** The SQL of "an earlier receipt on this path is still undecided" (?1 seq, ?2 path): earliestOutstandingAll's order. */
+  private static readonly HZ1_EARLIER = `EXISTS (SELECT 1 FROM sub_receipts er INDEXED BY sub_receipts_path CROSS JOIN sub_queue eq ON eq.seq = er.seq
+      WHERE er.path = ?2 AND er.seq < ?1 AND eq.state IN ('queued', 'claimed'))`;
+  /** ?3 the prerequisite's path, or NULL: on main (the index) or accepted (a head). */
+  private static readonly HZ1_PREREQ = `(?3 IS NULL OR EXISTS (SELECT 1 FROM main_files pm WHERE pm.path = ?3 AND ${onMain("pm")})
+      OR EXISTS (SELECT 1 FROM sub_path_head ph WHERE ph.path = ?3))`;
+  /**
+   * What the acceptance of one verdict is decided on (lib/hz1verdict.ts decideHz1), read in ONE batch (one transaction,
+   * so one consistent view): the receipt, a verdict already recorded for it, an earlier undecided receipt on its path,
+   * its claim (sub_taken), the path's head, main's copy and the prerequisite. hz1Accept checks the same conditions
+   * again when it writes.
+   */
+  async hz1Read(seq: number, path: string, sha256: string, prereq: string | null): Promise<Hz1ReadRow> {
+    await this.hz1Init();
+    type R = { results?: Record<string, unknown>[] };
+    const res = (await this.db.batch([
+      this.db.prepare("SELECT q.state, r.path, r.sha256, r.git_blob FROM sub_queue q JOIN sub_receipts r ON r.seq = q.seq WHERE q.seq = ?").bind(seq),
+      this.db.prepare("SELECT digest FROM sub_accepted WHERE seq = ?").bind(seq),
+      this.db.prepare(`SELECT ${D1SubmitStore.HZ1_EARLIER} AS x`).bind(seq, path),
+      this.db.prepare("SELECT seq FROM sub_taken WHERE sha256 = ? AND path = ?").bind(sha256, path),
+      this.db.prepare("SELECT seq, sha256, norm_len FROM sub_path_head WHERE path = ?").bind(path),
+      this.db.prepare(`SELECT m.blob, m.norm_len FROM main_files m WHERE m.path = ? AND ${onMain("m")}`).bind(path),
+      this.db.prepare(`SELECT ${D1SubmitStore.HZ1_PREREQ} AS x`).bind(null, null, prereq),
+    ])) as R[];
+    const row = (i: number) => res[i]?.results?.[0] as Record<string, unknown> | undefined;
+    const rc = row(0), ac = row(1), tk = row(3), hd = row(4), mn = row(5);
+    const len = (v: unknown) => (v === null || v === undefined ? null : Number(v));
+    return {
+      receipt: rc ? { state: String(rc.state), path: String(rc.path), sha256: String(rc.sha256), gitBlob: String(rc.git_blob) } : null,
+      accepted: ac ? { digest: String(ac.digest) } : null,
+      earlierUndecided: Number(row(2)?.x ?? 0) === 1,
+      takenBy: tk ? Number(tk.seq) : null,
+      head: hd ? { seq: Number(hd.seq), sha256: String(hd.sha256), normLen: len(hd.norm_len) } : null,
+      main: mn ? { blob: String(mn.blob), normLen: len(mn.norm_len) } : null,
+      prereqPresent: Number(row(6)?.x ?? 0) === 1,
+    };
+  }
+  /**
+   * Records one accepted verdict, in ONE transaction: a guard (sub_guard row 3, whose CHECK fails the whole batch) that
+   * the receipt is still claimed, no earlier receipt on its path is undecided, no verdict is recorded for it, the
+   * prerequisite is still present and the path's head is still the one the decision read (the per-path serializer);
+   * then the ledger row, the new head and the receipt's state 'accepted' with its credit state. "conflict": something
+   * changed since the read (nothing written): read and decide again.
+   */
+  async hz1Accept(a: Hz1AcceptInput, now: Date): Promise<"ok" | "conflict"> {
+    await this.hz1Init();
+    const nowIso = now.toISOString();
+    try {
+      await this.db.batch([
+        this.db.prepare(
+          `INSERT OR REPLACE INTO sub_guard (id, ok) VALUES (3, CASE WHEN
+             (SELECT state FROM sub_queue WHERE seq = ?1) = 'claimed'
+             AND NOT ${D1SubmitStore.HZ1_EARLIER}
+             AND NOT EXISTS (SELECT 1 FROM sub_accepted WHERE seq = ?1)
+             AND ${D1SubmitStore.HZ1_PREREQ}
+             AND (SELECT seq FROM sub_path_head WHERE path = ?2) IS ?4
+           THEN 1 ELSE 0 END)`,
+        ).bind(a.seq, a.path, a.prereq, a.expectHead),
+        this.db.prepare(
+          `INSERT INTO sub_accepted (seq, path, sha256, norm_len, kind, kid, digest, main, env, job, timings, accepted_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        ).bind(a.seq, a.path, a.sha256, a.normLen, a.kind, a.kid, a.digest, a.main, a.env, a.job, a.timings, nowIso),
+        this.db.prepare(
+          `INSERT INTO sub_path_head (path, seq, sha256, norm_len, at) VALUES (?, ?, ?, ?, ?)
+           ON CONFLICT (path) DO UPDATE SET seq = excluded.seq, sha256 = excluded.sha256, norm_len = excluded.norm_len, at = excluded.at`,
+        ).bind(a.path, a.seq, a.sha256, a.normLen, nowIso),
+        this.db.prepare(
+          `UPDATE sub_queue SET state = 'accepted', credit = ?, credit_due = ?, claim_until = NULL, retry_at = NULL, updated_at = ?
+           WHERE seq = ? AND state = 'claimed'`,
+        ).bind(a.credit, a.due, nowIso, a.seq),
+        // (decided: the filed-early rule's row goes, as when a receipt lands)
+        this.db.prepare("DELETE FROM sub_prereq WHERE seq = ?").bind(a.seq),
+      ]);
+    } catch (e) {
+      if (/CHECK constraint|constraint failed|UNIQUE/i.test(String((e as Error)?.message ?? e))) return "conflict";
+      throw e;
+    }
+    this.countsMem = null;
+    return "ok";
+  }
+  /** A claimed receipt the ledger's rules refuse after hz1 accepted it (duplicate, already on main, not shorter):
+   * rejected with the reason, its claim on the bytes given up (release), as a job's rejection. */
+  async hz1Reject(seq: number, reason: string, now: Date): Promise<boolean> {
+    await this.hz1Init();
+    const nowIso = now.toISOString();
+    const out = await this.db.batch([
+      this.db.prepare(
+        "UPDATE sub_queue SET state = 'rejected', reason = ?, claim_until = NULL, updated_at = ? WHERE seq = ? AND state = 'claimed'",
+      ).bind(reason.slice(0, 300), nowIso, seq),
+      this.release(seq),
+    ]);
+    if (changes(out[0]) > 0) this.countsMem = null;
+    return changes(out[0]) > 0;
+  }
+  /**
+   * The land audit's word on accepted files (land-audit.yml): pending -> passed or mismatch, once, only for the verdict
+   * named (digest). Returns each named receipt's audit, credit and whether the row exists, after the update.
+   */
+  async hz1Audit(results: { seq: number; digest: string; outcome: "passed" | "mismatch" }[], now: Date) {
+    await this.hz1Init();
+    const nowIso = now.toISOString();
+    const out: { seq: number; found: boolean; audit: string | null; credit: string | null }[] = [];
+    for (const r of results) {
+      await this.db.prepare("UPDATE sub_accepted SET audit = ?, audit_at = ? WHERE seq = ? AND digest = ? AND audit = 'pending'")
+        .bind(r.outcome, nowIso, r.seq, r.digest).run();
+      const x = await this.db.prepare(
+        "SELECT a.audit, q.credit FROM sub_accepted a JOIN sub_queue q ON q.seq = a.seq WHERE a.seq = ? AND a.digest = ?",
+      ).bind(r.seq, r.digest).first<{ audit: string; credit: string | null }>();
+      out.push({ seq: r.seq, found: Boolean(x), audit: x?.audit ?? null, credit: x?.credit ?? null });
+    }
+    return out;
+  }
+  /** One accepted receipt as the ledger credits it: the receipt (its body: the site's own bytes) and its ledger row. */
+  async hz1ForCredit(seq: number): Promise<(CreditReceipt & { kind: string; acceptedAt: string; audit: string; credit: string | null }) | null> {
+    await this.hz1Init();
+    const a = await this.db.prepare("SELECT a.kind, a.accepted_at, a.audit, q.credit FROM sub_accepted a JOIN sub_queue q ON q.seq = a.seq WHERE a.seq = ?")
+      .bind(seq).first<{ kind: string; accepted_at: string; audit: string; credit: string | null }>();
+    if (!a) return null;
+    const rec = await this.receiptForCredit(seq);
+    return rec ? { ...rec, kind: a.kind, acceptedAt: a.accepted_at, audit: a.audit, credit: a.credit } : null;
+  }
+  /** The credit of an accepted (or since mirrored) receipt: 'ok' once the ledger recorded it (never changed after), or
+   * 'refused' (the ledger's final no). Never touches a credit already 'ok'. */
+  async hz1Credited(seq: number, credit: "ok" | "refused", now: Date): Promise<boolean> {
+    await this.hz1Init();
+    return changes(await this.db.prepare(
+      `UPDATE sub_queue SET credit = ?, credit_due = NULL, updated_at = ? WHERE seq = ? AND state IN ('accepted', 'landed')
+         AND (credit IS NULL OR credit != 'ok') AND EXISTS (SELECT 1 FROM sub_accepted WHERE seq = ?)`,
+    ).bind(credit, now.toISOString(), seq, seq).run()) > 0;
+  }
+  /** Accepted receipts whose credit is due and not recorded yet: the audit passed (or any audit but a mismatch, when
+   * credited at once), credit neither 'ok' nor 'refused'; oldest first. */
+  async hz1CreditDue(atOnce: boolean, limit: number): Promise<number[]> {
+    await this.hz1Init();
+    const r = await this.db.prepare(
+      `SELECT a.seq FROM sub_accepted a JOIN sub_queue q ON q.seq = a.seq
+       WHERE ${atOnce ? "a.audit != 'mismatch'" : "a.audit = 'passed'"} AND (q.credit IS NULL OR q.credit NOT IN ('ok', 'refused'))
+       ORDER BY a.seq LIMIT ?`,
+    ).bind(limit).all<{ seq: number }>();
+    return r.results.map((x) => Number(x.seq));
+  }
+  /** The bulk mirror's landing of accepted receipts on main (its commit): 'accepted' -> 'landed'; credit left as it is. */
+  async mirrorAccepted(items: { seq: number; sha: string }[], now: Date): Promise<number> {
+    await this.hz1Init();
+    const nowIso = now.toISOString();
+    let n = 0;
+    for (const x of items) {
+      n += changes(await this.db.prepare(
+        "UPDATE sub_queue SET state = 'landed', landed_sha = ?, landed_at = ?, updated_at = ? WHERE seq = ? AND state = 'accepted'",
+      ).bind(x.sha, nowIso, nowIso, x.seq).run());
+    }
+    if (n) this.countsMem = null;
+    return n;
   }
   // --- the index of main (lib/mainindex.ts) ---------------------------------------------------------------------------
   /** The recorded index from one row (null: none, or a full load in progress); `pending` while a sync is in progress. */

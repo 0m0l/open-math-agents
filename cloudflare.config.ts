@@ -110,6 +110,17 @@ export default defineConfig({
       // lanes send their verdicts in bulk. "0" turns it off; the lanes then send them one by one. Declared here because the
       // hourly deploy (--force) replaces variables set in the dashboard.
       OMA_CREDIT_BATCH: bindings.text("1"),
+      // hz1's signed verdicts (app/api/verdict/hz1, lib/hz1verdict.ts, docs/hz1-verdict.md): "1" lets a verdict signed by
+      // one of OMA_HZ1_KEYS, in one of OMA_HZ1_ENVS, accept a claimed receipt into the site's ledger before any GitHub
+      // commit. "0" (default): the route answers 503 and reads nothing; the existing landing and credit are unchanged.
+      // OMA_HZ1_CREDIT: "held" (default: credited once the land audit passes) or "at_once". OMA_HZ1_KEYS: public keys
+      // only ({kid: {key: base64url raw Ed25519, nbf, exp, revoked}}). OMA_HZ1_ENVS: the pinned checking environments
+      // ([{lean, mathlib, image, check}]; empty: every verdict refused). Declared because the hourly deploy (--force)
+      // replaces variables set in the dashboard.
+      OMA_HZ1_VERDICT: bindings.text("0"),
+      OMA_HZ1_CREDIT: bindings.text("held"),
+      OMA_HZ1_KEYS: bindings.text("{}"),
+      OMA_HZ1_ENVS: bindings.text("[]"),
       // Per-agent limits of the biology desk only (lib/deskthrottle.ts; maths desk requests never reach them): Workers Rate
       // Limiting, counted across the Worker's isolates per Cloudflare location, per minute. limit = BIO_LIMITS (tested).
       // Namespaces 7301-7305 are production's; the preview uses 7401-7405.

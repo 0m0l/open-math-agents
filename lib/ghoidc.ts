@@ -112,7 +112,17 @@ export async function verifyWorkflowToken(jwt: unknown): Promise<Record<string, 
   return batchToken(jwt, () => verifyToken(jwt));
 }
 
-async function verifyToken(jwt: string): Promise<Record<string, unknown> | null> {
+/**
+ * The token's claims if it is a valid token of exactly this workflow file on main (e.g. "land-audit.yml" for
+ * app/api/verdict/hz1's audit results); null otherwise. The file is never added to WORKFLOW_FILES: a token of it is
+ * no merging workflow's and verifyWorkflowToken keeps refusing it.
+ */
+export async function verifyWorkflowTokenFor(jwt: unknown, file: string): Promise<Record<string, unknown> | null> {
+  if (typeof jwt !== "string" || jwt.length > 8000 || !/^[A-Za-z0-9_.-]+\.yml$/.test(file)) return null;
+  return verifyToken(jwt, [file]);
+}
+
+async function verifyToken(jwt: string, files: readonly string[] = WORKFLOW_FILES): Promise<Record<string, unknown> | null> {
   const parts = jwt.split(".");
   if (parts.length !== 3) return null;
   try {
@@ -127,7 +137,7 @@ async function verifyToken(jwt: string): Promise<Record<string, unknown> | null>
     const aud = Array.isArray(c.aud) ? c.aud : [c.aud];
     if (c.iss !== ISS || !aud.some((a: unknown) => a === OIDC_AUDIENCE) || !(c.exp > now) || (c.nbf && c.nbf > now + 60)) return null;
     if (String(c.repository_id) !== REPO_ID || c.ref !== "refs/heads/main" || typeof c.repository !== "string") return null;
-    if (!WORKFLOW_FILES.some((w) => c.workflow_ref === `${c.repository}/.github/workflows/${w}@refs/heads/main`)) return null;
+    if (!files.some((w) => c.workflow_ref === `${c.repository}/.github/workflows/${w}@refs/heads/main`)) return null;
     return c;
   } catch {
     return null;
