@@ -128,6 +128,25 @@ def toolchain_prefix():
                                    check=True).stdout.strip())
 
 
+def olean_pins(modules, module_file):
+    """H3 (DESIGN.md §8 item 4): context.oleans, {module: sha256 of its olean}. In production tools/hf/campaign.py builds
+    these on the GitHub runner; this self-test has no trusted side, so it hashes the oleans of the restored cache the
+    way the witness resolves them (the `lake env` LEAN_PATH of /w/fc, then the toolchain's lib/lean)."""
+    env = {'PATH': '/w/elan/bin:/usr/local/bin:/usr/bin:/bin', 'ELAN_HOME': '/w/elan', 'HOME': '/w/home-warm',
+           'LANG': 'C.UTF-8'}
+    os.makedirs('/w/home-warm', exist_ok=True)
+    run = lambda *a: sp.run(list(a), cwd='/w/fc', env=env, capture_output=True, text=True, check=True).stdout.strip()
+    roots = [p for p in run('lake', 'env', 'printenv', 'LEAN_PATH').split(os.pathsep) if p] + [run('lean', '--print-libdir')]
+    pins = {}
+    for m in modules:
+        for root in roots:
+            f = os.path.join(root, module_file(m))
+            if os.path.isfile(f):
+                pins[m] = sha(Path(f).read_bytes())
+                break
+    return pins
+
+
 def git_shim():
     """hf_gate.py calls `git --no-lazy-fetch ...` (git >= 2.44, as on the runners). The python:3.12 image's git may be
     older: a job-local wrapper drops that one flag (the gate's repository here is a plain local one, never partial)."""
@@ -224,7 +243,9 @@ def main(commit):
     prefix = toolchain_prefix()
     python = os.path.realpath(sys.executable)
     context = dict(base=commit, cache=CACHE_INDEX, image='python:3.12', selftest=True, expiry=W['EXPIRY'],
-                   controls=H['control_pins'](files[POSITIVE], H['NEGATIVE_BODY']))
+                   controls=H['control_pins'](files[POSITIVE], H['NEGATIVE_BODY']),
+                   oleans=olean_pins(['FormalConjectures.ErdosProblems.\u00ab1048\u00bb',
+                                      'FormalConjectures.ErdosProblems.\u00ab501\u00bb'], W['module_file']))
 
     # runtime: the root-owned copies the harness makes (hfw/, sbx/) are these bytes; measured again by the witness
     runtime = dict(files={'hf_witness.py': str(WORK / 'hfw/hf_witness.py'), 'hf_replay.lean': str(WORK / 'hfw/hf_replay.lean'),

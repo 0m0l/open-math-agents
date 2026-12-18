@@ -1,0 +1,257 @@
+# HF campaign (tools/hf/DESIGN.md §13): one Hugging Face witness job over the oldest pending pull requests that the
+# worker's gate (tools/hf_gate.py match()) could accept. OFF unless the repository variable BATCH_HF_MODE is 'reuse' AND
+# tools/hf_trusted_keys.json on main lists a witness and a reviewer key; only on main of lefttosolve2/open-math-agents.
+# It never touches main and never accepts anything itself: it publishes the signed witness part and its records on the
+# branch hf-receipts (witness/<pin>/); the second key (tools/hf/hf_review.py, DESIGN.md §5, D1) turns them into the
+# packet campaigns/<pin>.json that batch-check.yml reads (hf_gate.fetch_packet) once BATCH_HF_CAMPAIGN_SHA256 and
+# BATCH_HF_HOLD are set.
+# Jobs (least privilege; no job holds a secret it does not use):
+#   build    contents/pull-requests read. Lists open pull requests (GH_TOKEN, that step only), reads their files as data
+#            (never runs them), builds the statement oleans they import from main and the pinned formal-conjectures (H3,
+#            no pull request file involved) and pins their sha256, the runtime and the job spec in the campaign.
+#   stage    contents write, no other secret: bundle.json -> hf-receipts jobs/<ticket>.json (the job reads it there;
+#            the random ticket is the last argument of the job command the campaign pins, so the job has no env).
+#   launch   environment hf-campaign (secrets HF_CAMPAIGN_TOKEN, LTS_WITNESS_KEY), contents read. Starts the HF job
+#            (namespace Left-To-Solve, cpu-upgrade, 4 h timeout, at most 48 cases, the key only as the job secret
+#            LTS_WITNESS_KEY: by name in the spec the campaign pins; image by digest; no env), waits; then a SEPARATE
+#            step without the key reads the job log (the harness refuses any token, so the job uploads nothing), checks
+#            the witness output and uploads the artifact hf-witness (campaign.json, context.json, witness.wire,
+#            records.jsonl, job_id, job.json, hold.txt) for the reviewer.
+#   publish  contents write, no other secret: the same files ->
+#            hf-receipts witness/<pin>/.
+name: hf-campaign
+on:
+  schedule:
+    - cron: "41 */6 * * *"
+  workflow_dispatch:
+    inputs:
+      max_cases:
+        description: "Cases in this campaign (1-48: the cost cap of one cpu-upgrade job)"
+        default: "24"
+permissions: {}
+concurrency:
+  group: hf-campaign
+  cancel-in-progress: false
+env:
+  ELAN_HOME: /mnt/oma/elan
+  OMA_FC: /mnt/oma/fc
+jobs:
+  build:
+    if: vars.BATCH_HF_MODE == 'reuse' && github.repository == 'lefttosolve2/open-math-agents' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      pin: ${{ steps.build.outputs.pin }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262   # v4
+        with:
+          ref: main
+          fetch-depth: 1
+          filter: blob:none
+          persist-credentials: false
+          sparse-checkout: |
+            tools
+            data
+            statements
+            reductions
+      - name: Listed keys
+        id: keys
+        run: |
+          ready=$(python3 -I -c 'import json; d = json.load(open("tools/hf_trusted_keys.json")); print("true" if d["witness"] and d["reviewer"] else "false")')
+          echo "ready=$ready" >> "$GITHUB_OUTPUT"
+          [ "$ready" = true ] || echo "tools/hf_trusted_keys.json lists no witness or no reviewer key: nothing to do"
+      - name: Work directory
+        if: steps.keys.outputs.ready == 'true'
+        run: sudo mkdir -p /mnt/oma && sudo chown "$(id -u):$(id -g)" /mnt/oma
+      - name: Pinned formal-conjectures
+        if: steps.keys.outputs.ready == 'true'
+        id: fc
+        run: |
+          C=$(python3 -I -c 'import json;print(json.load(open("data/catalog.json"))["meta"]["upstreamCommit"])')
+          [[ $C =~ ^[0-9a-f]{40}$ ]] || { echo "::error::bad upstream commit"; exit 1; }
+          echo "commit=$C" >> "$GITHUB_OUTPUT"
+          git init -q "$OMA_FC" && cd "$OMA_FC"
+          git remote add origin https://github.com/google-deepmind/formal-conjectures
+          for i in 1 2 3 4; do timeout 300 git fetch -q --depth 1 origin "$C" && break; sleep $((i * 20)); done
+          git checkout -q FETCH_HEAD
+      - name: Lean toolchain, Mathlib, formal-conjectures (warm-lean-cache.yml)
+        if: steps.keys.outputs.ready == 'true'
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830   # v4
+        with:
+          path: |
+            /mnt/oma/elan
+            /mnt/oma/fc/.lake
+          key: lean-mnt-v1-${{ steps.fc.outputs.commit }}
+          fail-on-cache-miss: true
+      - name: Job image and its python3
+        if: steps.keys.outputs.ready == 'true'
+        id: image
+        env:
+          IMAGE: ${{ vars.HF_CAMPAIGN_IMAGE || 'python:3.12' }}
+        run: |
+          for i in 1 2 3; do timeout 600 docker pull -q "$IMAGE" && break; sleep $((i * 20)); done
+          ref=$(docker inspect --format '{{index .RepoDigests 0}}' "$IMAGE")
+          [[ $ref =~ ^[a-z0-9./_-]+@sha256:[0-9a-f]{64}$ ]] || { echo "::error::no image digest: $ref"; exit 1; }
+          read -r path digest < <(docker run --rm --network none --entrypoint python3 "$ref" -I -c \
+            'import hashlib,os,sys; p=os.path.realpath(sys.executable); print(p, hashlib.sha256(open(p,"rb").read()).hexdigest())')
+          [[ $path == /* && $digest =~ ^[0-9a-f]{64}$ ]] || { echo "::error::python3 of $ref not measured"; exit 1; }
+          { echo "ref=$ref"; echo "python_path=$path"; echo "python_sha256=$digest"; } >> "$GITHUB_OUTPUT"
+      - name: Pending pull requests
+        if: steps.keys.outputs.ready == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: timeout 900 python3 -I tools/hf/campaign.py list --repo "$REPO" --scan 1000 --out "$RUNNER_TEMP/prs.json"
+      - name: Build the campaign
+        if: steps.keys.outputs.ready == 'true'
+        id: build
+        env:
+          REPO: ${{ github.repository }}
+          IMAGE: ${{ steps.image.outputs.ref }}
+          PYTHON_PATH: ${{ steps.image.outputs.python_path }}
+          PYTHON_SHA256: ${{ steps.image.outputs.python_sha256 }}
+          MAX_CASES: ${{ inputs.max_cases || vars.HF_CAMPAIGN_MAX_CASES || '24' }}
+          WITNESS_KEY: ${{ vars.HF_WITNESS_PUBLIC_KEY || '' }}
+          REVIEWER_KEY: ${{ vars.HF_REVIEWER_PUBLIC_KEY || '' }}
+        run: |
+          [[ $MAX_CASES =~ ^[0-9]{1,2}$ ]] || { echo "::error::max_cases must be 1-48"; exit 1; }
+          out="$RUNNER_TEMP/hfc"
+          timeout 4800 python3 -I tools/hf/campaign.py build --main "$GITHUB_WORKSPACE" --fc "$OMA_FC" --elan "$ELAN_HOME" \
+            --repo "$REPO" --prs "$RUNNER_TEMP/prs.json" --image "$IMAGE" --python-path "$PYTHON_PATH" \
+            --python-sha256 "$PYTHON_SHA256" --max-cases "$MAX_CASES" --witness-key "$WITNESS_KEY" \
+            --reviewer-key "$REVIEWER_KEY" --out "$out"
+          python3 -I -c 'import json,sys; s=json.load(open(sys.argv[1])); print(json.dumps(s, indent=1, sort_keys=True))' \
+            "$out/summary.json" >> "$GITHUB_STEP_SUMMARY"
+          if [ -s "$out/campaign.json" ]; then
+            echo "pin=$(sha256sum < "$out/campaign.json" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+          else
+            echo "no case the gate could accept: nothing to launch"
+          fi
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02   # v4
+        if: steps.build.outputs.pin != ''
+        with:
+          name: hf-campaign
+          path: |
+            ${{ runner.temp }}/hfc/campaign.json
+            ${{ runner.temp }}/hfc/bundle.json
+            ${{ runner.temp }}/hfc/launch.json
+            ${{ runner.temp }}/hfc/summary.json
+          retention-days: 7
+  stage:
+    needs: build
+    if: needs.build.outputs.pin != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write   # the branch hf-receipts only (campaign.py push refuses main)
+    outputs:
+      commit: ${{ steps.stage.outputs.commit }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262   # v4
+        with:
+          ref: main
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout: tools
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093   # v4
+        with:
+          name: hf-campaign
+          path: ${{ runner.temp }}/hfc
+      - name: Bundle to hf-receipts
+        id: stage
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PIN: ${{ needs.build.outputs.pin }}
+        run: |
+          [ "$(sha256sum < "$RUNNER_TEMP/hfc/campaign.json" | cut -d' ' -f1)" = "$PIN" ] || { echo "::error::artifact is not campaign $PIN"; exit 1; }
+          commit=$(timeout 900 python3 -I tools/hf/campaign.py stage --dir "$RUNNER_TEMP/hfc")
+          [[ $commit =~ ^[0-9a-f]{40}$ ]] || { echo "::error::no bundle commit"; exit 1; }
+          echo "commit=$commit" >> "$GITHUB_OUTPUT"
+  launch:
+    needs: [build, stage]
+    if: needs.stage.outputs.commit != ''
+    runs-on: ubuntu-latest
+    environment: hf-campaign
+    timeout-minutes: 300
+    permissions:
+      contents: read
+    outputs:
+      collected: ${{ steps.collect.outputs.collected }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262   # v4
+        with:
+          ref: main
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout: tools
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093   # v4
+        with:
+          name: hf-campaign
+          path: ${{ runner.temp }}/hfc
+      - name: HF client
+        run: |
+          python3 -m venv "$RUNNER_TEMP/hfvenv"
+          "$RUNNER_TEMP/hfvenv/bin/pip" install -q "huggingface_hub==2.8.0"
+      - name: Launch the HF job and wait
+        id: launch
+        timeout-minutes: 285
+        env:
+          HF_TOKEN: ${{ secrets.HF_CAMPAIGN_TOKEN }}
+          LTS_WITNESS_KEY: ${{ secrets.LTS_WITNESS_KEY }}
+          PIN: ${{ needs.build.outputs.pin }}
+        run: |
+          [ "$(sha256sum < "$RUNNER_TEMP/hfc/campaign.json" | cut -d' ' -f1)" = "$PIN" ] || { echo "::error::artifact is not campaign $PIN"; exit 1; }
+          rc=0
+          "$RUNNER_TEMP/hfvenv/bin/python" -I tools/hf/campaign.py launch --dir "$RUNNER_TEMP/hfc" \
+            --out "$RUNNER_TEMP/hfjob" || rc=$?
+          if [ -s "$RUNNER_TEMP/hfjob/job_id" ]; then echo "job=$(cat "$RUNNER_TEMP/hfjob/job_id")" >> "$GITHUB_OUTPUT"; fi
+          exit "$rc"
+      # a separate step after the job (and so the harness) ended: no witness key here, a read of the job log only
+      - name: Collect the witness output
+        id: collect
+        if: steps.launch.outcome == 'success' && steps.launch.outputs.job != ''
+        timeout-minutes: 15
+        env:
+          HF_TOKEN: ${{ secrets.HF_CAMPAIGN_TOKEN }}
+          JOB: ${{ steps.launch.outputs.job }}
+        run: |
+          "$RUNNER_TEMP/hfvenv/bin/python" -I tools/hf/campaign.py collect --dir "$RUNNER_TEMP/hfc" --job "$JOB" \
+            --out "$RUNNER_TEMP/hfw" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "collected=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02   # v4
+        if: steps.collect.outputs.collected == 'true'
+        with:
+          name: hf-witness
+          path: ${{ runner.temp }}/hfw/
+          retention-days: 30
+  publish:
+    needs: [build, launch]
+    if: needs.launch.outputs.collected == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write   # the branch hf-receipts only (campaign.py push refuses main)
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262   # v4
+        with:
+          ref: main
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout: tools
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093   # v4
+        with:
+          name: hf-witness
+          path: ${{ runner.temp }}/hfw
+      - name: Witness output to hf-receipts
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PIN: ${{ needs.build.outputs.pin }}
+        run: |
+          [[ $PIN =~ ^[0-9a-f]{64}$ ]] || exit 1
+          [ "$(sha256sum < "$RUNNER_TEMP/hfw/campaign.json" | cut -d' ' -f1)" = "$PIN" ] || { echo "::error::artifact is not campaign $PIN"; exit 1; }
+          timeout 900 python3 -I tools/hf/campaign.py push --src "$RUNNER_TEMP/hfw" --dest "witness/$PIN" \
+            --message "hf campaign $PIN: witness output"
+          echo "published witness/$PIN on hf-receipts: next, the reviewer (tools/hf/hf_review.py review)" >> "$GITHUB_STEP_SUMMARY"

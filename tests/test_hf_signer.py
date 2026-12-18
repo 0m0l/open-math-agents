@@ -118,7 +118,8 @@ class Fixture(unittest.TestCase):
             self.addCleanup(chown.stop)
         self.control_bodies = {W['CONTROL'][0]: b'good', W['CONTROL'][1]: b'bad'}
         self.context = dict(base='1' * 40, cache='c' * 64, image=self.runtime['values']['image'],
-                            controls={n: [blob(b), sha(b)] for n, b in self.control_bodies.items()})
+                            controls={n: [blob(b), sha(b)] for n, b in self.control_bodies.items()},
+                            oleans={'Mathlib': sha(b'mathlib olean')})
         self.now = int(time.time())
         self.cases, self.bodies = {}, {}
         for pr in ('42', '43', '44'):
@@ -506,6 +507,7 @@ class MustFix(Fixture):
         stmt = b'import Mathlib\ndef S : Prop := True\n'
         self.cases['44'] = dict(self.cases['44'], files=self.cases['44']['files'] + [['statements/s.lean', blob(stmt),
                                                                                       sha(stmt)]])
+        self.context['oleans']['OMAStatements.S_s'] = sha(b'olean')  # the trusted builder's hash (H3)
         self.recampaign()
         src = self.d / 'prebuilt-s.lean'
         src.write_bytes(stmt)
@@ -710,6 +712,9 @@ class MustFixR3(Fixture):
         src = self.d / 'prebuilt-s.lean'
         src.write_bytes(stmt)
         dep = [dict(source=str(src), olean=str(self.lib / 'OMAStatements' / 'S_s.olean'))]
+        self.context['oleans'].update({'FormalConjectures.ErdosProblems.«501»': sha(b'fc 501'),
+                                       'OMAStatements.S_s': sha(b'olean s'), 'OMAStatements.S_t': sha(b'olean t')})
+        self.recampaign()
         w = self.witness()
         self.controls(w)
         name, data = self.bodies['42']
@@ -971,6 +976,54 @@ class MustFixR4(Fixture):
         os.symlink(PYTHON, link)  # a link names the file it resolves to (as /usr/local/bin/python3)
         self.assertEqual(W['measure'](dict(files={'p': str(link)}, values={})),
                          W['measure'](dict(files={'p': PYTHON}, values={})))
+
+
+class OleanPins(Fixture):
+    """DESIGN.md H3 / §8 item 4: the statement oleans are pinned by the trusted builder through the context hash."""
+
+    def test_context_must_pin_the_statement_oleans(self):
+        Err = W['WitnessError']
+        for bad in (None, [], {'Mathlib': 'x'}, {'not a name!': sha(b'x')}):
+            with self.subTest(bad=bad):
+                ctx = dict(self.context)
+                if bad is None:
+                    del ctx['oleans']
+                else:
+                    ctx['oleans'] = bad
+                self.context = ctx
+                self.recampaign()
+                with self.assertRaises(Err):
+                    self.witness()
+
+    def test_a_statement_olean_other_than_the_pinned_one_is_never_positive(self):
+        stmt = b'import Mathlib\ndef S : Prop := True\n'
+        f = self.lib / 'OMAStatements' / 'S_s.olean'
+        f.write_bytes(b'prebuilt in the job')
+        src = self.d / 'prebuilt-s.lean'
+        src.write_bytes(stmt)
+        self.cases['44'] = dict(self.cases['44'], files=self.cases['44']['files'] + [['statements/s.lean', blob(stmt),
+                                                                                      sha(stmt)]])
+        imp = dict(imports='OMAStatements.S_s')
+        for pins, want in (({'Mathlib': sha(b'mathlib olean')}, 'statement pin'),  # not pinned at all
+                           ({'Mathlib': sha(b'mathlib olean'), 'OMAStatements.S_s': sha(b'built on GitHub')},
+                            'statement pin'),  # pinned, another hash
+                           ({'Mathlib': sha(b'other mathlib'), 'OMAStatements.S_s': sha(b'prebuilt in the job')},
+                            '')):
+            with self.subTest(pins=pins):
+                self.context = dict(self.context, oleans=pins)
+                self.recampaign()
+                w = self.witness()
+                self.controls(w)
+                name, data = self.bodies['44']
+                o = dict(self.obs('pin', name, data, lint_extra=imp), deps=[dict(source=str(src), olean=str(f))])
+                self.assertEqual(w.observe('44', o), want == '')
+                self.assertEqual(w.records['44']['why'], want)
+                self.assertEqual(w.records['44']['statement'], ['OMAStatements.S_s', sha(b'prebuilt in the job')])
+                name, data = self.bodies['42']  # imports Mathlib: positive only with Mathlib's pinned hash
+                self.assertEqual(w.observe('42', self.obs('m', name, data)), pins['Mathlib'] == sha(b'mathlib olean'))
+                part, records = w.finish()
+                if want:
+                    self.assertNotIn('44', [str(r['pr']) for r in records if r['observed'] == 'positive'])
 
 
 class ReplaySelftestCases(unittest.TestCase):
