@@ -4,25 +4,25 @@ namespace OMA.A386608Proof
 
 open OMA.S_oeis_a386608
 
-private def sortedDivisors (n : ℕ) : List ℕ :=
+private def q0 (n : ℕ) : List ℕ :=
   (List.range (n + 1)).filter fun d => 1 ≤ d ∧ d ∣ n
 
-private def splitDenseAux (B : ℕ) (cur : List ℕ) (last : ℕ) : List ℕ → List (List ℕ)
+private def q3 (B : ℕ) (cur : List ℕ) (last : ℕ) : List ℕ → List (List ℕ)
   | [] => [cur.reverse]
   | d :: ds =>
       if B * last < d then
-        cur.reverse :: splitDenseAux B [d] d ds
+        cur.reverse :: q3 B [d] d ds
       else
-        splitDenseAux B (d :: cur) d ds
+        q3 B (d :: cur) d ds
 
-private def splitDense (B : ℕ) : List ℕ → List (List ℕ)
+private def q4 (B : ℕ) : List ℕ → List (List ℕ)
   | [] => []
-  | d :: ds => splitDenseAux B [d] d ds
+  | d :: ds => q3 B [d] d ds
 
-private def a384149Row (n : ℕ) : List ℕ :=
-  (splitDense 2 (sortedDivisors n)).map List.sum
+private def q5 (n : ℕ) : List ℕ :=
+  (q4 2 (q0 n)).map List.sum
 
-private lemma exists_two_pow_mul_odd (k : ℕ) (hk : 1 ≤ k) :
+private lemma q6 (k : ℕ) (hk : 1 ≤ k) :
     ∃ m q : ℕ, Odd q ∧ k = 2 ^ m * q := by
   induction k using Nat.strong_induction_on with
   | h k ih =>
@@ -33,7 +33,7 @@ private lemma exists_two_pow_mul_odd (k : ℕ) (hk : 1 ≤ k) :
       omega
     · exact ⟨0, k, ⟨k / 2, by omega⟩, by simp⟩
 
-private lemma two_pow_mul_odd_inj {a b q1 q2 : ℕ} (h1 : Odd q1) (h2 : Odd q2)
+private lemma q7 {a b q1 q2 : ℕ} (h1 : Odd q1) (h2 : Odd q2)
     (heq : 2 ^ a * q1 = 2 ^ b * q2) : a = b ∧ q1 = q2 := by
   induction a generalizing b with
   | zero =>
@@ -52,7 +52,7 @@ private lemma two_pow_mul_odd_inj {a b q1 q2 : ℕ} (h1 : Odd q1) (h2 : Odd q2)
       rcases ih (b := b') (by omega) with ⟨hab, hq⟩
       exact ⟨by omega, hq⟩
 
-private lemma srsRowLen_spec {j : ℕ} (hj : 1 ≤ j) :
+private lemma q8 {j : ℕ} (hj : 1 ≤ j) :
     1 ≤ srsRowLen j ∧ srsRowLen j * (srsRowLen j + 1) ≤ 2 * j ∧
     2 * j < (srsRowLen j + 1) * (srsRowLen j + 2) := by
   unfold srsRowLen
@@ -71,10 +71,10 @@ private lemma srsRowLen_spec {j : ℕ} (hj : 1 ≤ j) :
   · nlinarith only [hs1, hsc1]
   · nlinarith only [hs2, hsc2]
 
-private lemma srsRowLen_eq_of {j c : ℕ} (hj : 1 ≤ j)
+private lemma q9 {j c : ℕ} (hj : 1 ≤ j)
     (h1 : c * (c + 1) ≤ 2 * j) (h2 : 2 * j < (c + 1) * (c + 2)) :
     srsRowLen j = c := by
-  rcases srsRowLen_spec hj with ⟨_, ha, hb⟩
+  rcases q8 hj with ⟨_, ha, hb⟩
   by_contra hne
   rcases lt_or_gt_of_ne hne with hlt | hgt
   · have : (srsRowLen j + 1) * (srsRowLen j + 2) ≤ c * (c + 1) :=
@@ -84,24 +84,24 @@ private lemma srsRowLen_eq_of {j c : ℕ} (hj : 1 ≤ j)
       Nat.mul_le_mul (by omega) (by omega)
     omega
 
-private lemma srsLegTail_one {j : ℕ} (hj : 1 ≤ j) : srsLegTail j 1 = j := by
+private lemma q10 {j : ℕ} (hj : 1 ≤ j) : srsLegTail j 1 = j := by
   unfold srsLegTail
   have h : 1 ≤ 1 ∧ 1 * (1 + 1) ≤ 2 * j := by omega
   simp only [h, and_self, ↓reduceIte]
   omega
 
-private lemma srsLegTail_succ_rowLen {j : ℕ} (hj : 1 ≤ j) :
+private lemma q11 {j : ℕ} (hj : 1 ≤ j) :
     srsLegTail j (srsRowLen j + 1) = 0 := by
-  rcases srsRowLen_spec hj with ⟨_, _, hlt⟩
+  rcases q8 hj with ⟨_, _, hlt⟩
   unfold srsLegTail
   have hnot : ¬ (1 ≤ srsRowLen j + 1 ∧ (srsRowLen j + 1) * (srsRowLen j + 1 + 1) ≤ 2 * j) := by
     rw [show srsRowLen j + 1 + 1 = srsRowLen j + 2 by omega]
     omega
   rw [if_neg hnot]
 
-private lemma srsLegTail_pos {j k : ℕ} (hj : 1 ≤ j) (hk1 : 1 ≤ k) (hkc : k ≤ srsRowLen j) :
+private lemma q12 {j k : ℕ} (hj : 1 ≤ j) (hk1 : 1 ≤ k) (hkc : k ≤ srsRowLen j) :
     1 ≤ srsLegTail j k := by
-  rcases srsRowLen_spec hj with ⟨_, hle, _⟩
+  rcases q8 hj with ⟨_, hle, _⟩
   have hkle : k * (k + 1) ≤ 2 * j :=
     le_trans (Nat.mul_le_mul hkc (by omega)) hle
   unfold srsLegTail
@@ -109,9 +109,9 @@ private lemma srsLegTail_pos {j k : ℕ} (hj : 1 ≤ j) (hk1 : 1 ≤ k) (hkc : k
   have hnum : 2 * k ≤ 2 * (j + 1) - k * (k + 1) + 2 * k - 1 := by omega
   exact (Nat.le_div_iff_mul_le (by omega : 0 < 2 * k)).mpr (by omega)
 
-private lemma srsLegTail_strict_anti {j k : ℕ} (hj : 1 ≤ j) (hk1 : 1 ≤ k) (hkc : k < srsRowLen j) :
+private lemma q13 {j k : ℕ} (hj : 1 ≤ j) (hk1 : 1 ≤ k) (hkc : k < srsRowLen j) :
     srsLegTail j (k + 1) < srsLegTail j k := by
-  rcases srsRowLen_spec hj with ⟨_, hle, _⟩
+  rcases q8 hj with ⟨_, hle, _⟩
   have hkle1 : k * (k + 1) ≤ 2 * j :=
     le_trans (Nat.mul_le_mul (by omega) (by omega)) hle
   have hkle2 : (k + 1) * (k + 1 + 1) ≤ 2 * j :=
@@ -144,17 +144,17 @@ private lemma srsLegTail_strict_anti {j k : ℕ} (hj : 1 ≤ j) (hk1 : 1 ≤ k) 
   have hdiv := (Nat.le_div_iff_mul_le (by omega : 0 < 2 * k)).mpr hstep
   omega
 
-private lemma srsLegTail_sub_pos {j k : ℕ} (hj : 1 ≤ j) (hk1 : 1 ≤ k) (hkc : k ≤ srsRowLen j) :
+private lemma q14 {j k : ℕ} (hj : 1 ≤ j) (hk1 : 1 ≤ k) (hkc : k ≤ srsRowLen j) :
     1 ≤ srsLegTail j k - srsLegTail j (k + 1) := by
   by_cases hlt : k < srsRowLen j
-  · have := srsLegTail_strict_anti hj hk1 hlt; omega
+  · have := q13 hj hk1 hlt; omega
   · have heq : k = srsRowLen j := by omega
     subst heq
-    rw [srsLegTail_succ_rowLen hj]
-    have := srsLegTail_pos hj hk1 le_rfl
+    rw [q11 hj]
+    have := q12 hj hk1 le_rfl
     omega
 
-private lemma srsWidthsHalf_len {j : ℕ} (hj : 1 ≤ j) :
+private lemma q15 {j : ℕ} (hj : 1 ≤ j) :
     (srsWidthsHalf j).length = j := by
   unfold srsWidthsHalf
   rw [List.length_flatten, List.map_map]
@@ -170,23 +170,23 @@ private lemma srsWidthsHalf_len {j : ℕ} (hj : 1 ≤ j) :
       rw [List.range_succ, List.map_append, List.sum_append, ih (by omega)]
       simp only [List.map_singleton, List.sum_singleton, List.length_replicate]
       have hmono1 : srsLegTail j (n + 1 + 1) ≤ srsLegTail j (n + 1) := by
-        have := srsLegTail_sub_pos hj (by omega) hn
+        have := q14 hj (by omega) hn
         omega
       have hmono2 : srsLegTail j (n + 1) ≤ srsLegTail j 1 := by
         clear ih hmono1
         induction n with
         | zero => exact le_rfl
         | succ m ihm =>
-          have h1 := srsLegTail_strict_anti hj (by omega) (by omega : m + 1 < srsRowLen j)
+          have h1 := q13 hj (by omega) (by omega : m + 1 < srsRowLen j)
           exact le_trans (le_of_lt h1) (ihm (by omega))
       omega
   simp only [Function.comp_def]
-  rw [htel (srsRowLen j) le_rfl, srsLegTail_one hj, srsLegTail_succ_rowLen hj, Nat.sub_zero]
+  rw [htel (srsRowLen j) le_rfl, q10 hj, q11 hj, Nat.sub_zero]
 
 
 /-! ### Part 2: Exact formula for `srsLegWidth` and center-meeting equivalence -/
 
-private lemma a237048_odd {j m q i : ℕ} (hq : Odd q) (hj : j = 2 ^ m * q) (hi_odd : i % 2 = 1) :
+private lemma q16 {j m q i : ℕ} (hq : Odd q) (hj : j = 2 ^ m * q) (hi_odd : i % 2 = 1) :
     a237048 j i = if i ∣ q then 1 else 0 := by
   unfold a237048
   simp only [hi_odd, ↓reduceIte]
@@ -202,7 +202,7 @@ private lemma a237048_odd {j m q i : ℕ} (hq : Odd q) (hj : j = 2 ^ m * q) (hi_
   · simp [h, hiff.mpr h]
   · simp [h, mt hiff.mp h]
 
-private lemma a237048_even {j m q i : ℕ} (hq : Odd q) (hj : j = 2 ^ m * q)
+private lemma q17 {j m q i : ℕ} (hq : Odd q) (hj : j = 2 ^ m * q)
     (hi1 : 1 ≤ i) (hi_even : i % 2 = 0) (hi_le : i ≤ 2 * j) :
     a237048 j i = if (2 ^ (m + 1) ∣ i ∧ (i / 2 ^ (m + 1)) ∣ q) then 1 else 0 := by
   unfold a237048
@@ -221,11 +221,11 @@ private lemma a237048_even {j m q i : ℕ} (hq : Odd q) (hj : j = 2 ^ m * q)
         have h1 : j - r = 2 * r * u := by change j - r = i * u at hu; rw [hir] at hu; exact hu
         have h2 : r * (2 * u + 1) = 2 * r * u + r := by ring
         omega
-      rcases exists_two_pow_mul_odd r hr1 with ⟨a, d, hd_odd, hr_eq⟩
+      rcases q6 r hr1 with ⟨a, d, hd_odd, hr_eq⟩
       have hprod_odd : Odd (d * (2 * u + 1)) := Odd.mul hd_odd ⟨u, rfl⟩
       have hcomb : 2 ^ m * q = 2 ^ a * (d * (2 * u + 1)) := by
         rw [← hj, hjeq, hr_eq]; ring
-      rcases two_pow_mul_odd_inj hq hprod_odd hcomb with ⟨hma, hqeq⟩
+      rcases q7 hq hprod_odd hcomb with ⟨hma, hqeq⟩
       have hi_eq : i = B * d := by rw [hir, hr_eq, ← hma]; dsimp only [B]; rw [pow_succ']; ring
       refine ⟨⟨d, hi_eq⟩, ?_⟩
       rw [hi_eq, Nat.mul_div_right d hB_pos]
@@ -253,7 +253,7 @@ private lemma a237048_even {j m q i : ℕ} (hq : Odd q) (hj : j = 2 ^ m * q)
   · simp [h, hiff.mpr h]
   · simp [h, mt hiff.mp h]
 
-private lemma srsLegWidth_eq_card_sub {j m q k : ℕ} (hq : Odd q) (hj : j = 2 ^ m * q)
+private lemma q18 {j m q k : ℕ} (hq : Odd q) (hj : j = 2 ^ m * q)
     (hk : k ≤ 2 * j) :
     srsLegWidth j k =
       ((q.divisors.filter (· ≤ k)).card : ℤ) -
@@ -305,7 +305,7 @@ private lemma srsLegWidth_eq_card_sub {j m q k : ℕ} (hq : Odd q) (hj : j = 2 ^
         ∑ i ∈ (Finset.Icc 1 k).filter (fun i => i % 2 = 1), if i ∣ q then (1 : ℤ) else 0 := by
       refine Finset.sum_congr rfl fun i hi => ?_
       rw [Finset.mem_filter] at hi
-      exact a237048_odd hq hj hi.2
+      exact q16 hq hj hi.2
     rw [h1, Finset.sum_boole]
     congr 2
     ext d
@@ -329,7 +329,7 @@ private lemma srsLegWidth_eq_card_sub {j m q k : ℕ} (hq : Odd q) (hj : j = 2 ^
           if (B ∣ i ∧ (i / B) ∣ q) then (1 : ℤ) else 0 := by
       refine Finset.sum_congr rfl fun i hi => ?_
       rw [Finset.mem_filter, Finset.mem_Icc] at hi
-      exact a237048_even hq hj hi.1.1 hi.2 (by omega)
+      exact q17 hq hj hi.1.1 hi.2 (by omega)
     rw [h1, Finset.sum_boole]
     congr 1
     symm
@@ -349,10 +349,10 @@ private lemma srsLegWidth_eq_card_sub {j m q k : ℕ} (hq : Odd q) (hj : j = 2 ^
       rw [Nat.mul_div_cancel' hi.2.1]
       exact hi.1.1.2
 
-private lemma srsLegWidth_nonneg {j k : ℕ} (hj : 1 ≤ j) (hk : k ≤ 2 * j) :
+private lemma q19 {j k : ℕ} (hj : 1 ≤ j) (hk : k ≤ 2 * j) :
     0 ≤ srsLegWidth j k := by
-  rcases exists_two_pow_mul_odd j hj with ⟨m, q, hq, hjeq⟩
-  rw [srsLegWidth_eq_card_sub hq hjeq hk]
+  rcases q6 j hj with ⟨m, q, hq, hjeq⟩
+  rw [q18 hq hjeq hk]
   have hsub : q.divisors.filter (fun e => 2 ^ (m + 1) * e ≤ k) ⊆ q.divisors.filter (· ≤ k) := by
     intro e he
     simp only [Finset.mem_filter] at he ⊢
@@ -363,10 +363,10 @@ private lemma srsLegWidth_nonneg {j k : ℕ} (hj : 1 ≤ j) (hk : k ≤ 2 * j) :
   have hle := Finset.card_le_card hsub
   omega
 
-private lemma srsLegWidth_eq_zero_iff {j m q k : ℕ} (hq : Odd q) (hj : j = 2 ^ m * q)
+private lemma q20 {j m q k : ℕ} (hq : Odd q) (hj : j = 2 ^ m * q)
     (hk : k ≤ 2 * j) :
     srsLegWidth j k = 0 ↔ ∀ d ∈ q.divisors, d ≤ k → 2 ^ (m + 1) * d ≤ k := by
-  rw [srsLegWidth_eq_card_sub hq hj hk]
+  rw [q18 hq hj hk]
   set S1 := q.divisors.filter (fun e => 2 ^ (m + 1) * e ≤ k)
   set S2 := q.divisors.filter (· ≤ k)
   have hsub : S1 ⊆ S2 := by
@@ -394,15 +394,15 @@ private lemma srsLegWidth_eq_zero_iff {j m q k : ℕ} (hq : Odd q) (hj : j = 2 ^
 
 
 
-/-! ### Part 2: Universal characterization of `splitDense` and 2-dense block lifting -/
+/-! ### Part 2: Universal characterization of `q4` and 2-dense block lifting -/
 
-private lemma head_eq_of_append_eq {α : Type*} :
+private lemma q21 {α : Type*} :
     ∀ {l1 l2 : List α} {a : α} {as : List α} (h : l1 ≠ []),
       l1 ++ l2 = a :: as → l1.head h = a
   | [], _, _, _, h, _ => absurd rfl h
   | x :: _, _, _, _, _, heq => by simp at heq; exact heq.1
 
-private lemma pairwise_lt_head_le :
+private lemma q22 :
     ∀ {l : List ℕ} (_ : l.Pairwise (· < ·)) (h : l ≠ []), ∀ x ∈ l, l.head h ≤ x
   | [], _, h, _, _ => absurd rfl h
   | a :: as, hpw, _, x, hx => by
@@ -410,7 +410,7 @@ private lemma pairwise_lt_head_le :
       · exact le_rfl
       · exact le_of_lt ((List.pairwise_cons.mp hpw).1 x hmem)
 
-private lemma pairwise_lt_le_getLast {l : List ℕ} (hpw : l.Pairwise (· < ·)) (h : l ≠ []) :
+private lemma q23 {l : List ℕ} (hpw : l.Pairwise (· < ·)) (h : l ≠ []) :
     ∀ x ∈ l, x ≤ l.getLast h := by
   intro x hx
   obtain ⟨p, u, heq⟩ : ∃ p u, l = p ++ [u] := ⟨l.dropLast, l.getLast h, (List.dropLast_append_getLast h).symm⟩
@@ -420,7 +420,7 @@ private lemma pairwise_lt_le_getLast {l : List ℕ} (hpw : l.Pairwise (· < ·))
   · exact le_of_lt ((List.pairwise_append.mp hpw).2.2 x hp u (by simp))
   · simp at hu; omega
 
-private lemma list_sum_eq_toFinset_sum (L : List ℕ) (hnd : L.Nodup) :
+private lemma q24 (L : List ℕ) (hnd : L.Nodup) :
     L.sum = ∑ x ∈ L.toFinset, x := by
   induction L with
   | nil => simp
@@ -429,64 +429,64 @@ private lemma list_sum_eq_toFinset_sum (L : List ℕ) (hnd : L.Nodup) :
       simp only [List.sum_cons, List.toFinset_cons]
       rw [Finset.sum_insert (by simp [ha]), ih has]
 
-private def IsBlockDense (B : ℕ) : List ℕ → Prop
+private def q25 (B : ℕ) : List ℕ → Prop
   | [] => True
   | [_] => True
-  | a :: b :: rest => b ≤ B * a ∧ IsBlockDense B (b :: rest)
+  | a :: b :: rest => b ≤ B * a ∧ q25 B (b :: rest)
 
-private def HasBlockGaps (B : ℕ) : List (List ℕ) → Prop
+private def q26 (B : ℕ) : List (List ℕ) → Prop
   | [] => True
   | [_] => True
   | l1 :: l2 :: rest =>
       (∀ (h1 : l1 ≠ []) (h2 : l2 ≠ []), B * l1.getLast h1 < l2.head h2) ∧
-      HasBlockGaps B (l2 :: rest)
+      q26 B (l2 :: rest)
 
-private lemma isBlockDense_append_singleton {B : ℕ} :
-    ∀ (l : List ℕ) (x : ℕ), IsBlockDense B l →
-      (∀ h : l ≠ [], x ≤ B * l.getLast h) → IsBlockDense B (l ++ [x])
+private lemma q27 {B : ℕ} :
+    ∀ (l : List ℕ) (x : ℕ), q25 B l →
+      (∀ h : l ≠ [], x ≤ B * l.getLast h) → q25 B (l ++ [x])
   | [], _, _, _ => trivial
   | [a], x, _, h => ⟨by simpa using h (by simp), trivial⟩
   | a :: b :: rest, x, ⟨h1, h2⟩, hlast => by
-      refine ⟨h1, isBlockDense_append_singleton (b :: rest) x h2 ?_⟩
+      refine ⟨h1, q27 (b :: rest) x h2 ?_⟩
       intro hne
       have := hlast (by simp)
       rwa [List.getLast_cons hne] at this
 
-private lemma isBlockDense_junction {B : ℕ} :
+private lemma q28 {B : ℕ} :
     ∀ (l1 l2 : List ℕ) (h1 : l1 ≠ []) (h2 : l2 ≠ []),
-      IsBlockDense B (l1 ++ l2) → l2.head h2 ≤ B * l1.getLast h1
+      q25 B (l1 ++ l2) → l2.head h2 ≤ B * l1.getLast h1
   | [], _, h1, _, _ => absurd rfl h1
   | [a], b :: bs, _, _, ⟨hab, _⟩ => by simpa using hab
   | a :: b :: rest, l2, _, h2, ⟨_, hrest⟩ => by
       have hne : b :: rest ≠ [] := by simp
-      have ih := isBlockDense_junction (b :: rest) l2 hne h2 hrest
+      have ih := q28 (b :: rest) l2 hne h2 hrest
       simpa [List.getLast_cons hne] using ih
 
-private lemma isBlockDense_of_append_left {B : ℕ} :
-    ∀ (l1 l2 : List ℕ), IsBlockDense B (l1 ++ l2) → IsBlockDense B l1
+private lemma q29 {B : ℕ} :
+    ∀ (l1 l2 : List ℕ), q25 B (l1 ++ l2) → q25 B l1
   | [], _, _ => trivial
   | [_], _, _ => trivial
-  | a :: b :: rest, l2, ⟨hab, hrest⟩ => ⟨hab, isBlockDense_of_append_left (b :: rest) l2 hrest⟩
+  | a :: b :: rest, l2, ⟨hab, hrest⟩ => ⟨hab, q29 (b :: rest) l2 hrest⟩
 
-private lemma splitDenseAux_spec (B : ℕ) :
+private lemma q30 (B : ℕ) :
     ∀ (rest cur : List ℕ) (last : ℕ) (hcur : cur ≠ []),
       cur.head hcur = last →
-      IsBlockDense B cur.reverse →
-      let res := splitDenseAux B cur last rest
+      q25 B cur.reverse →
+      let res := q3 B cur last rest
       (∀ O ∈ res, O ≠ []) ∧
       res.flatten = cur.reverse ++ rest ∧
-      (∀ O ∈ res, IsBlockDense B O) ∧
-      HasBlockGaps B res
+      (∀ O ∈ res, q25 B O) ∧
+      q26 B res
   | [], cur, _, hcur, _, hdense => by
       refine ⟨?_, ?_, ?_, trivial⟩
-      · intro O hO; simp only [splitDenseAux, List.mem_singleton] at hO; subst hO; simp [hcur]
-      · simp [splitDenseAux]
-      · intro O hO; simp only [splitDenseAux, List.mem_singleton] at hO; subst hO; exact hdense
+      · intro O hO; simp only [q3, List.mem_singleton] at hO; subst hO; simp [hcur]
+      · simp [q3]
+      · intro O hO; simp only [q3, List.mem_singleton] at hO; subst hO; exact hdense
   | d :: ds, cur, last, hcur, hhead, hdense => by
-      simp only [splitDenseAux]
+      simp only [q3]
       by_cases hgap : B * last < d
       · rw [if_pos hgap]
-        rcases splitDenseAux_spec B ds [d] d (by simp) rfl trivial with ⟨hne, hflat, hbd, hbg⟩
+        rcases q30 B ds [d] d (by simp) rfl trivial with ⟨hne, hflat, hbd, hbg⟩
         refine ⟨?_, ?_, ?_, ?_⟩
         · intro O hO
           rcases List.mem_cons.mp hO with rfl | hO'
@@ -497,7 +497,7 @@ private lemma splitDenseAux_spec (B : ℕ) :
           rcases List.mem_cons.mp hO with rfl | hO'
           · exact hdense
           · exact hbd O hO'
-        · cases hres : splitDenseAux B [d] d ds with
+        · cases hres : q3 B [d] d ds with
           | nil =>
               rw [hres] at hflat
               simp at hflat
@@ -509,36 +509,36 @@ private lemma splitDenseAux_spec (B : ℕ) :
               have hO2_head : O2.head h2 = d := by
                 have hf := hflat
                 rw [hres, List.flatten_cons] at hf
-                exact head_eq_of_append_eq h2 (by simpa using hf)
+                exact q21 h2 (by simpa using hf)
               rw [hgl, hO2_head]; exact hgap
       · rw [if_neg hgap]
-        have hdense' : IsBlockDense B (d :: cur).reverse := by
+        have hdense' : q25 B (d :: cur).reverse := by
           rw [List.reverse_cons]
-          apply isBlockDense_append_singleton cur.reverse d hdense
+          apply q27 cur.reverse d hdense
           intro hrev
           rw [List.getLast_reverse, hhead]
           omega
-        rcases splitDenseAux_spec B ds (d :: cur) d (by simp) rfl hdense' with ⟨hne, hflat, hbd, hbg⟩
+        rcases q30 B ds (d :: cur) d (by simp) rfl hdense' with ⟨hne, hflat, hbd, hbg⟩
         refine ⟨hne, ?_, hbd, hbg⟩
         rw [hflat, List.reverse_cons, List.append_assoc]
         rfl
 
-private lemma splitDense_spec (B : ℕ) (L : List ℕ) :
-    let res := splitDense B L
+private lemma q31 (B : ℕ) (L : List ℕ) :
+    let res := q4 B L
     (∀ O ∈ res, O ≠ []) ∧
     res.flatten = L ∧
-    (∀ O ∈ res, IsBlockDense B O) ∧
-    HasBlockGaps B res := by
+    (∀ O ∈ res, q25 B O) ∧
+    q26 B res := by
   cases L with
-  | nil => simp [splitDense, HasBlockGaps]
+  | nil => simp [q4, q26]
   | cons d ds =>
-      simpa [splitDense] using splitDenseAux_spec B ds [d] d (by simp) rfl trivial
+      simpa [q4] using q30 B ds [d] d (by simp) rfl trivial
 
-private lemma splitDense_unique (B : ℕ) :
+private lemma q32 (B : ℕ) :
     ∀ (Bs1 Bs2 : List (List ℕ)),
       (∀ O ∈ Bs1, O ≠ []) → (∀ O ∈ Bs2, O ≠ []) →
-      (∀ O ∈ Bs1, IsBlockDense B O) → (∀ O ∈ Bs2, IsBlockDense B O) →
-      HasBlockGaps B Bs1 → HasBlockGaps B Bs2 →
+      (∀ O ∈ Bs1, q25 B O) → (∀ O ∈ Bs2, q25 B O) →
+      q26 B Bs1 → q26 B Bs2 →
       Bs1.flatten = Bs2.flatten → Bs1 = Bs2
   | [], [], _, _, _, _, _, _, _ => rfl
   | [], O2 :: R2, _, hne2, _, _, _, _, hflat => by
@@ -561,7 +561,7 @@ private lemma splitDense_unique (B : ℕ) :
           | nil => simpa using hO2eq.symm
           | cons x xs =>
               have hle : x ≤ B * O1.getLast hO1 := by
-                have h := isBlockDense_junction O1 (x :: xs) hO1 (by simp) (hO2eq ▸ hbd2 O2 (by simp))
+                have h := q28 O1 (x :: xs) hO1 (by simp) (hO2eq ▸ hbd2 O2 (by simp))
                 simpa using h
               cases hR1 : R1 with
               | nil => rw [hR1] at hR1eq; simp at hR1eq
@@ -569,7 +569,7 @@ private lemma splitDense_unique (B : ℕ) :
                   have hO1' : O1' ≠ [] := hne1 O1' (by simp [hR1])
                   have hx_eq : x = O1'.head hO1' := by
                     rw [hR1, List.flatten_cons] at hR1eq
-                    exact (head_eq_of_append_eq hO1' (by simpa using hR1eq)).symm
+                    exact (q21 hO1' (by simpa using hR1eq)).symm
                   rw [hR1] at hbg1
                   have hgt := hbg1.1 hO1 hO1'
                   omega
@@ -577,7 +577,7 @@ private lemma splitDense_unique (B : ℕ) :
           | nil => simpa using hO1eq
           | cons x xs =>
               have hle : x ≤ B * O2.getLast hO2 := by
-                have h := isBlockDense_junction O2 (x :: xs) hO2 (by simp) (hO1eq ▸ hbd1 O1 (by simp))
+                have h := q28 O2 (x :: xs) hO2 (by simp) (hO1eq ▸ hbd1 O1 (by simp))
                 simpa using h
               cases hR2 : R2 with
               | nil => rw [hR2] at hR2eq; simp at hR2eq
@@ -585,38 +585,38 @@ private lemma splitDense_unique (B : ℕ) :
                   have hO2' : O2' ≠ [] := hne2 O2' (by simp [hR2])
                   have hx_eq : x = O2'.head hO2' := by
                     rw [hR2, List.flatten_cons] at hR2eq
-                    exact (head_eq_of_append_eq hO2' (by simpa using hR2eq)).symm
+                    exact (q21 hO2' (by simpa using hR2eq)).symm
                   rw [hR2] at hbg2
                   have hgt := hbg2.1 hO2 hO2'
                   omega
       subst hOeq
       have hflat' : R1.flatten = R2.flatten := List.append_cancel_left hflat
-      have hbg1' : HasBlockGaps B R1 := by cases R1 <;> [trivial; exact hbg1.2]
-      have hbg2' : HasBlockGaps B R2 := by cases R2 <;> [trivial; exact hbg2.2]
+      have hbg1' : q26 B R1 := by cases R1 <;> [trivial; exact hbg1.2]
+      have hbg2' : q26 B R2 := by cases R2 <;> [trivial; exact hbg2.2]
       congr 1
-      exact splitDense_unique B R1 R2
+      exact q32 B R1 R2
         (fun O hO => hne1 O (List.mem_cons_of_mem _ hO))
         (fun O hO => hne2 O (List.mem_cons_of_mem _ hO))
         (fun O hO => hbd1 O (List.mem_cons_of_mem _ hO))
         (fun O hO => hbd2 O (List.mem_cons_of_mem _ hO))
         hbg1' hbg2' hflat'
 
-private lemma sortedDivisors_pairwise_lt (n : ℕ) : (sortedDivisors n).Pairwise (· < ·) :=
+private lemma q33 (n : ℕ) : (q0 n).Pairwise (· < ·) :=
   List.pairwise_lt_range.filter _
 
-private lemma mem_sortedDivisors {n d : ℕ} (hn : 1 ≤ n) :
-    d ∈ sortedDivisors n ↔ d ∈ n.divisors := by
-  simp only [sortedDivisors, List.mem_filter, List.mem_range, decide_eq_true_eq, Nat.mem_divisors]
+private lemma q34 {n d : ℕ} (hn : 1 ≤ n) :
+    d ∈ q0 n ↔ d ∈ n.divisors := by
+  simp only [q0, List.mem_filter, List.mem_range, decide_eq_true_eq, Nat.mem_divisors]
   constructor
   · rintro ⟨_, _, hdn⟩; exact ⟨hdn, by omega⟩
   · rintro ⟨hdn, _⟩
     exact ⟨by have := Nat.le_of_dvd (by omega) hdn; omega,
       Nat.pos_of_dvd_of_pos hdn (by omega), hdn⟩
 
-private lemma sortedDivisors_nodup (n : ℕ) : (sortedDivisors n).Nodup :=
+private lemma q35 (n : ℕ) : (q0 n).Nodup :=
   (List.nodup_range (n := n + 1)).filter _
 
-private lemma list_eq_of_pairwise_lt {l1 l2 : List ℕ}
+private lemma q36 {l1 l2 : List ℕ}
     (h1 : l1.Pairwise (· < ·)) (h2 : l2.Pairwise (· < ·))
     (hmem : ∀ x, x ∈ l1 ↔ x ∈ l2) : l1 = l2 := by
   induction l1 generalizing l2 with
@@ -658,23 +658,23 @@ private lemma list_eq_of_pairwise_lt {l1 l2 : List ℕ}
             · omega
             · exact h
 
-private lemma sortedDivisors_conj_reverse {q : ℕ} (hq : 1 ≤ q) :
-    ((sortedDivisors q).map (fun d => q / d)).reverse = sortedDivisors q := by
-  apply list_eq_of_pairwise_lt
+private lemma q37 {q : ℕ} (hq : 1 ≤ q) :
+    ((q0 q).map (fun d => q / d)).reverse = q0 q := by
+  apply q36
   · rw [List.pairwise_reverse, List.pairwise_map]
-    refine (sortedDivisors_pairwise_lt q).imp_of_mem ?_
+    refine (q33 q).imp_of_mem ?_
     intro a b ha hb hab
-    have had : a ∣ q := (Nat.mem_divisors.mp ((mem_sortedDivisors hq).mp ha)).1
-    have hbd : b ∣ q := (Nat.mem_divisors.mp ((mem_sortedDivisors hq).mp hb)).1
+    have had : a ∣ q := (Nat.mem_divisors.mp ((q34 hq).mp ha)).1
+    have hbd : b ∣ q := (Nat.mem_divisors.mp ((q34 hq).mp hb)).1
     have hm1 := Nat.mul_div_cancel' had
     have hm2 := Nat.mul_div_cancel' hbd
     have ha_pos : 0 < a := Nat.pos_of_dvd_of_pos had (by omega)
     have hb_pos : 0 < b := Nat.pos_of_dvd_of_pos hbd (by omega)
     have hq_pos : 0 < q / b := Nat.pos_of_ne_zero fun h0 => by rw [h0, mul_zero] at hm2; omega
     nlinarith only [hab, hm1, hm2, ha_pos, hb_pos, hq_pos]
-  · exact sortedDivisors_pairwise_lt q
+  · exact q33 q
   · intro x
-    simp only [List.mem_reverse, List.mem_map, mem_sortedDivisors hq, Nat.mem_divisors]
+    simp only [List.mem_reverse, List.mem_map, q34 hq, Nat.mem_divisors]
     constructor
     · rintro ⟨d, ⟨hdq, _⟩, rfl⟩
       exact ⟨⟨d, by rw [mul_comm, Nat.mul_div_cancel' hdq]⟩, by omega⟩
@@ -682,16 +682,16 @@ private lemma sortedDivisors_conj_reverse {q : ℕ} (hq : 1 ≤ q) :
       have hmul := Nat.mul_div_cancel' hxq
       refine ⟨q / x, ⟨⟨x, by rw [mul_comm, hmul]⟩, by omega⟩, Nat.div_div_self hxq (by omega)⟩
 
-private lemma isBlockDense_conj_reverse {q B : ℕ} (hq : 1 ≤ q) :
-    ∀ (O : List ℕ), (∀ d ∈ O, d ∣ q) → IsBlockDense B O →
-      IsBlockDense B (O.map (fun d => q / d)).reverse
+private lemma q38 {q B : ℕ} (hq : 1 ≤ q) :
+    ∀ (O : List ℕ), (∀ d ∈ O, d ∣ q) → q25 B O →
+      q25 B (O.map (fun d => q / d)).reverse
   | [], _, _ => trivial
   | [_], _, _ => trivial
   | a :: b :: rest, hdvd, ⟨hab, hrest⟩ => by
-      have ih := isBlockDense_conj_reverse hq (b :: rest)
+      have ih := q38 hq (b :: rest)
         (fun d hd => hdvd d (List.mem_cons_of_mem a hd)) hrest
       rw [List.map_cons, List.reverse_cons]
-      apply isBlockDense_append_singleton _ (q / a) ih
+      apply q27 _ (q / a) ih
       intro hne
       have hgl : ((b :: rest).map (fun d => q / d)).reverse.getLast hne = q / b := by
         rw [List.getLast_reverse]; rfl
@@ -708,21 +708,21 @@ private lemma isBlockDense_conj_reverse {q B : ℕ} (hq : 1 ≤ q) :
           _ = a * (B * (q / b)) := by ring
       exact Nat.le_of_mul_le_mul_left this ha_pos
 
-private lemma hasBlockGaps_conj_reverse {q B : ℕ} (hq : 1 ≤ q) :
-    ∀ (Bs : List (List ℕ)), (∀ O ∈ Bs, O ≠ [] ∧ ∀ d ∈ O, d ∣ q) → HasBlockGaps B Bs →
-      HasBlockGaps B (Bs.map (fun O => (O.map (fun d => q / d)).reverse)).reverse
+private lemma q39 {q B : ℕ} (hq : 1 ≤ q) :
+    ∀ (Bs : List (List ℕ)), (∀ O ∈ Bs, O ≠ [] ∧ ∀ d ∈ O, d ∣ q) → q26 B Bs →
+      q26 B (Bs.map (fun O => (O.map (fun d => q / d)).reverse)).reverse
   | [], _, _ => trivial
   | [_], _, _ => trivial
   | O1 :: O2 :: rest, hspec, ⟨hgap, hrest⟩ => by
-      have ih := hasBlockGaps_conj_reverse hq (O2 :: rest)
+      have ih := q39 hq (O2 :: rest)
         (fun O hO => hspec O (List.mem_cons_of_mem O1 hO)) hrest
       have hO1_ne : O1 ≠ [] := (hspec O1 (by simp)).1
       have hO2_ne : O2 ≠ [] := (hspec O2 (by simp)).1
-      -- Prove helper: appending a single block with a gap to a HasBlockGaps list preserves HasBlockGaps
-      have hstep : ∀ (L : List (List ℕ)) (X : List ℕ), HasBlockGaps B L →
+      -- Prove helper: appending a single block with a gap to a q26 list preserves q26
+      have hstep : ∀ (L : List (List ℕ)) (X : List ℕ), q26 B L →
           (∀ (hL : L ≠ []) (h1 : L.getLast hL ≠ []) (h2 : X ≠ []),
             B * (L.getLast hL).getLast h1 < X.head h2) →
-          HasBlockGaps B (L ++ [X]) := by
+          q26 B (L ++ [X]) := by
         intro L X hL hcond
         induction L with
         | nil => trivial
@@ -768,18 +768,18 @@ private lemma hasBlockGaps_conj_reverse {q B : ℕ} (hq : 1 ≤ q) :
           _ = O1.getLast hO1_ne * (q / O1.getLast hO1_ne) := hm1.symm
       exact Nat.lt_of_mul_lt_mul_left this
 
-/-- Conjugate symmetry of `splitDense B (sortedDivisors q)`. -/
-private lemma oddBlocks_conj_reverse {q B : ℕ} (hq : 1 ≤ q) :
-    let Bs := splitDense B (sortedDivisors q)
+/-- Conjugate symmetry of `q4 B (q0 q)`. -/
+private lemma q40 {q B : ℕ} (hq : 1 ≤ q) :
+    let Bs := q4 B (q0 q)
     (Bs.map (fun O => (O.map (fun d => q / d)).reverse)).reverse = Bs := by
-  set Bs := splitDense B (sortedDivisors q)
-  rcases splitDense_spec B (sortedDivisors q) with ⟨hne, hflat, hbd, hbg⟩
+  set Bs := q4 B (q0 q)
+  rcases q31 B (q0 q) with ⟨hne, hflat, hbd, hbg⟩
   have hdvd : ∀ O ∈ Bs, ∀ d ∈ O, d ∣ q := by
     intro O hO d hd
-    have hmem : d ∈ sortedDivisors q := by
+    have hmem : d ∈ q0 q := by
       rw [← hflat, List.mem_flatten]; exact ⟨O, hO, hd⟩
-    exact (Nat.mem_divisors.mp ((mem_sortedDivisors hq).mp hmem)).1
-  apply splitDense_unique B
+    exact (Nat.mem_divisors.mp ((q34 hq).mp hmem)).1
+  apply q32 B
   · intro O hO
     simp only [List.mem_reverse, List.mem_map] at hO
     rcases hO with ⟨O', hO', rfl⟩
@@ -788,11 +788,11 @@ private lemma oddBlocks_conj_reverse {q B : ℕ} (hq : 1 ≤ q) :
   · intro O hO
     simp only [List.mem_reverse, List.mem_map] at hO
     rcases hO with ⟨O', hO', rfl⟩
-    exact isBlockDense_conj_reverse hq O' (hdvd O' hO') (hbd O' hO')
+    exact q38 hq O' (hdvd O' hO') (hbd O' hO')
   · exact hbd
-  · exact hasBlockGaps_conj_reverse hq Bs (fun O hO => ⟨hne O hO, hdvd O hO⟩) hbg
+  · exact q39 hq Bs (fun O hO => ⟨hne O hO, hdvd O hO⟩) hbg
   · exact hbg
-  · -- flatten of conjugate-reversed blocks = sortedDivisors q
+  · -- flatten of conjugate-reversed blocks = q0 q
     have hfl : ∀ L : List (List ℕ),
         ((L.map (fun O => (O.map (fun d => q / d)).reverse)).reverse).flatten =
         ((L.flatten).map (fun d => q / d)).reverse := by
@@ -802,13 +802,13 @@ private lemma oddBlocks_conj_reverse {q B : ℕ} (hq : 1 ≤ q) :
       | cons A As ih =>
           rw [List.map_cons, List.reverse_cons, List.flatten_append, List.flatten_singleton,
             List.flatten_cons, List.map_append, List.reverse_append, ih]
-    rw [hfl, hflat, sortedDivisors_conj_reverse hq]
+    rw [hfl, hflat, q37 hq]
 
 /-- Lifting an odd block `O` of `q` to all `2^a * d` (`0 <= a <= m`, `d ∈ O`), sorted. -/
-private def liftBlock (j : ℕ) (O : List ℕ) : List ℕ :=
-  (sortedDivisors j).filter fun x => x / 2 ^ padicValNat 2 x ∈ O
+private def q41 (j : ℕ) (O : List ℕ) : List ℕ :=
+  (q0 j).filter fun x => x / 2 ^ padicValNat 2 x ∈ O
 
-private lemma oddPart_two_pow_mul {a d : ℕ} (hd : Odd d) :
+private lemma q42 {a d : ℕ} (hd : Odd d) :
     (2 ^ a * d) / 2 ^ padicValNat 2 (2 ^ a * d) = d := by
   have hd_pos : 0 < d := by rcases hd with ⟨t, rfl⟩; omega
   have : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
@@ -818,7 +818,7 @@ private lemma oddPart_two_pow_mul {a d : ℕ} (hd : Odd d) :
     omega
   rw [hval, Nat.mul_div_right d (by positivity)]
 
-private lemma oddPart_spec {x : ℕ} (hx : 1 ≤ x) :
+private lemma q43 {x : ℕ} (hx : 1 ≤ x) :
     Odd (x / 2 ^ padicValNat 2 x) ∧ x = 2 ^ padicValNat 2 x * (x / 2 ^ padicValNat 2 x) := by
   have hdvd : 2 ^ padicValNat 2 x ∣ x := pow_padicValNat_dvd
   have heq : x = 2 ^ padicValNat 2 x * (x / 2 ^ padicValNat 2 x) := (Nat.mul_div_cancel' hdvd).symm
@@ -831,39 +831,39 @@ private lemma oddPart_spec {x : ℕ} (hx : 1 ≤ x) :
     omega
   exact ⟨Nat.odd_iff.mpr (by omega), heq⟩
 
-private lemma twoDenseSublists_eq_lift {j m q : ℕ} (hq : Odd q) (hj : j = 2 ^ m * q) :
-    splitDense 2 (sortedDivisors j) = (splitDense (2 ^ (m + 1)) (sortedDivisors q)).map (liftBlock j) := by
+private lemma q44 {j m q : ℕ} (hq : Odd q) (hj : j = 2 ^ m * q) :
+    q4 2 (q0 j) = (q4 (2 ^ (m + 1)) (q0 q)).map (q41 j) := by
   have hq1 : 1 ≤ q := by rcases hq with ⟨t, rfl⟩; omega
   have hj1 : 1 ≤ j := by
     have : 1 ≤ 2 ^ m := Nat.one_le_pow m 2 (by omega)
     rw [hj]; nlinarith only [this, hq1]
   set B := 2 ^ (m + 1)
-  set Bs := splitDense B (sortedDivisors q)
-  rcases splitDense_spec B (sortedDivisors q) with ⟨hne, hflat, hbd, hbg⟩
+  set Bs := q4 B (q0 q)
+  rcases q31 B (q0 q) with ⟨hne, hflat, hbd, hbg⟩
   have hBs_pw : ∀ O ∈ Bs, O.Pairwise (· < ·) := by
-    have hp := sortedDivisors_pairwise_lt q
+    have hp := q33 q
     rw [← hflat] at hp
     intro O hO
     have hsub : O.Sublist Bs.flatten := List.sublist_flatten_of_mem hO
     exact hp.sublist hsub
   have hO_odd : ∀ O ∈ Bs, ∀ d ∈ O, Odd d ∧ d ∣ q := by
     intro O hO d hd
-    have hmem : d ∈ sortedDivisors q := by rw [← hflat, List.mem_flatten]; exact ⟨O, hO, hd⟩
-    have hdq : d ∣ q := (Nat.mem_divisors.mp ((mem_sortedDivisors hq1).mp hmem)).1
+    have hmem : d ∈ q0 q := by rw [← hflat, List.mem_flatten]; exact ⟨O, hO, hd⟩
+    have hdq : d ∣ q := (Nat.mem_divisors.mp ((q34 hq1).mp hmem)).1
     have hd_odd : Odd d := by
       rcases hdq with ⟨u, hu⟩; rcases hq with ⟨w, hw⟩
       by_contra h; rw [Nat.not_odd_iff_even] at h; rcases h with ⟨v, hv⟩
       have : (d * u) % 2 = 0 := by rw [hv, show (v + v) * u = 2 * (v * u) by ring, Nat.mul_mod_right]
       omega
     exact ⟨hd_odd, hdq⟩
-  have hlift_mem : ∀ O ∈ Bs, ∀ x, x ∈ liftBlock j O ↔
+  have hlift_mem : ∀ O ∈ Bs, ∀ x, x ∈ q41 j O ↔
       ∃ a ≤ m, ∃ d ∈ O, x = 2 ^ a * d := by
     intro O hO x
-    simp only [liftBlock, List.mem_filter, decide_eq_true_eq, mem_sortedDivisors hj1, Nat.mem_divisors]
+    simp only [q41, List.mem_filter, decide_eq_true_eq, q34 hj1, Nat.mem_divisors]
     constructor
     · rintro ⟨⟨hxj, _⟩, hop⟩
       have hx1 : 1 ≤ x := Nat.pos_of_dvd_of_pos hxj (by omega)
-      rcases oddPart_spec hx1 with ⟨_, hxeq⟩
+      rcases q43 hx1 with ⟨_, hxeq⟩
       have ha_le : padicValNat 2 x ≤ m := by
         have h2a_dvd : 2 ^ padicValNat 2 x ∣ 2 ^ m * q := by
           rw [← hj]; exact dvd_trans ⟨_, hxeq⟩ hxj
@@ -873,51 +873,51 @@ private lemma twoDenseSublists_eq_lift {j m q : ℕ} (hq : Odd q) (hj : j = 2 ^ 
     · rintro ⟨a, ham, d, hdO, rfl⟩
       rcases hO_odd O hO d hdO with ⟨hd_odd, hdq⟩
       refine ⟨⟨by rw [hj]; exact mul_dvd_mul (Nat.pow_dvd_pow 2 ham) hdq, by omega⟩, ?_⟩
-      rw [oddPart_two_pow_mul hd_odd]; exact hdO
-  -- Helper: head and getLast of liftBlock j O
+      rw [q42 hd_odd]; exact hdO
+  -- Helper: head and getLast of q41 j O
   have hlift_head_last : ∀ O (hO : O ∈ Bs) (hOne : O ≠ []),
-      ∃ hneL : liftBlock j O ≠ [],
-        (liftBlock j O).head hneL = O.head hOne ∧
-        (liftBlock j O).getLast hneL = 2 ^ m * O.getLast hOne := by
+      ∃ hneL : q41 j O ≠ [],
+        (q41 j O).head hneL = O.head hOne ∧
+        (q41 j O).getLast hneL = 2 ^ m * O.getLast hOne := by
     intro O hO hOne
-    have hOhead_mem : O.head hOne ∈ liftBlock j O :=
+    have hOhead_mem : O.head hOne ∈ q41 j O :=
       (hlift_mem O hO _).mpr ⟨0, Nat.zero_le m, O.head hOne, List.head_mem hOne, by simp⟩
-    have hneL : liftBlock j O ≠ [] := List.ne_nil_of_mem hOhead_mem
-    have hpwL : (liftBlock j O).Pairwise (· < ·) := (sortedDivisors_pairwise_lt j).filter _
+    have hneL : q41 j O ≠ [] := List.ne_nil_of_mem hOhead_mem
+    have hpwL : (q41 j O).Pairwise (· < ·) := (q33 j).filter _
     have hpwO : O.Pairwise (· < ·) := hBs_pw O hO
-    have hOmin : ∀ d ∈ O, O.head hOne ≤ d := pairwise_lt_head_le hpwO hOne
-    have hOmax : ∀ d ∈ O, d ≤ O.getLast hOne := pairwise_lt_le_getLast hpwO hOne
-    have hhead : (liftBlock j O).head hneL = O.head hOne := by
+    have hOmin : ∀ d ∈ O, O.head hOne ≤ d := q22 hpwO hOne
+    have hOmax : ∀ d ∈ O, d ≤ O.getLast hOne := q23 hpwO hOne
+    have hhead : (q41 j O).head hneL = O.head hOne := by
       apply le_antisymm
-      · exact pairwise_lt_head_le hpwL hneL _ hOhead_mem
+      · exact q22 hpwL hneL _ hOhead_mem
       · rcases (hlift_mem O hO _).mp (List.head_mem hneL) with ⟨a, _, d, hdO, hEq⟩
         have h1 : 1 ≤ 2 ^ a := Nat.one_le_pow a 2 (by omega)
         have hle := hOmin d hdO
         nlinarith only [hEq, h1, hle]
-    have hlast : (liftBlock j O).getLast hneL = 2 ^ m * O.getLast hOne := by
-      have htop_mem : 2 ^ m * O.getLast hOne ∈ liftBlock j O :=
+    have hlast : (q41 j O).getLast hneL = 2 ^ m * O.getLast hOne := by
+      have htop_mem : 2 ^ m * O.getLast hOne ∈ q41 j O :=
         (hlift_mem O hO _).mpr ⟨m, le_rfl, O.getLast hOne, List.getLast_mem hOne, rfl⟩
       apply le_antisymm
       · rcases (hlift_mem O hO _).mp (List.getLast_mem hneL) with ⟨a, ham, d, hdO, hEq⟩
         rw [hEq]
         exact Nat.mul_le_mul (Nat.pow_le_pow_right (by omega) ham) (hOmax d hdO)
-      · exact pairwise_lt_le_getLast hpwL hneL _ htop_mem
+      · exact q23 hpwL hneL _ htop_mem
     exact ⟨hneL, hhead, hlast⟩
   symm
-  apply splitDense_unique 2
+  apply q32 2
   · intro L hL
     rcases List.mem_map.mp hL with ⟨O, hO, rfl⟩
     exact (hlift_head_last O hO (hne O hO)).1
-  · exact (splitDense_spec 2 (sortedDivisors j)).1
-  · -- Each liftBlock j O is 2-dense!
+  · exact (q31 2 (q0 j)).1
+  · -- Each q41 j O is 2-dense!
     intro L hL
     rcases List.mem_map.mp hL with ⟨O, hO, rfl⟩
-    have hpwL : (liftBlock j O).Pairwise (· < ·) := (sortedDivisors_pairwise_lt j).filter _
-    have hbdO : IsBlockDense B O := hbd O hO
-    -- Equivalent characterization: for every x ∈ liftBlock j O that is not the last element,
-    -- there exists y ∈ liftBlock j O with x < y ≤ 2 * x!
-    have hex_next : ∀ x ∈ liftBlock j O, x < 2 ^ m * O.getLast (hne O hO) →
-        ∃ y ∈ liftBlock j O, x < y ∧ y ≤ 2 * x := by
+    have hpwL : (q41 j O).Pairwise (· < ·) := (q33 j).filter _
+    have hbdO : q25 B O := hbd O hO
+    -- Equivalent characterization: for every x ∈ q41 j O that is not the last element,
+    -- there exists y ∈ q41 j O with x < y ≤ 2 * x!
+    have hex_next : ∀ x ∈ q41 j O, x < 2 ^ m * O.getLast (hne O hO) →
+        ∃ y ∈ q41 j O, x < y ∧ y ≤ 2 * x := by
       intro x hx hxlt
       rcases (hlift_mem O hO x).mp hx with ⟨a, ham, d, hdO, rfl⟩
       by_cases ham' : a < m
@@ -933,7 +933,7 @@ private lemma twoDenseSublists_eq_lift {j m q : ℕ} (hq : Odd q) (hj : j = 2 ^ 
           have h2m_pos : 0 < 2 ^ m := by positivity
           exact Nat.lt_of_mul_lt_mul_left hxlt
         -- Find the immediate successor d' of d in O (with d < d' ≤ B * d)
-        have hnext_O : ∀ (L' : List ℕ), L'.Pairwise (· < ·) → IsBlockDense B L' →
+        have hnext_O : ∀ (L' : List ℕ), L'.Pairwise (· < ·) → q25 B L' →
             ∀ u ∈ L', (∃ w ∈ L', u < w) → ∃ d' ∈ L', u < d' ∧ d' ≤ B * u := by
           intro L' hpw' hbd'
           induction L' with
@@ -972,9 +972,9 @@ private lemma twoDenseSublists_eq_lift {j m q : ℕ} (hq : Odd q) (hj : j = 2 ^ 
         have h2md' : 2 ^ m * d < 2 ^ m * d' := Nat.mul_lt_mul_of_pos_left hdd' (by positivity)
         rcases hcross m le_rfl h2md' with ⟨b, hbm, h1, h2⟩
         exact ⟨2 ^ b * d', (hlift_mem O hO _).mpr ⟨b, hbm, d', hd'O, rfl⟩, h1, h2⟩
-    -- Deduce IsBlockDense 2 (liftBlock j O) from pairwise < and hex_next!
+    -- Deduce q25 2 (q41 j O) from pairwise < and hex_next!
     have hdense_of_next : ∀ (l : List ℕ), l.Pairwise (· < ·) →
-        (∀ x ∈ l, (∃ z ∈ l, x < z) → ∃ y ∈ l, x < y ∧ y ≤ 2 * x) → IsBlockDense 2 l := by
+        (∀ x ∈ l, (∃ z ∈ l, x < z) → ∃ y ∈ l, x < y ∧ y ≤ 2 * x) → q25 2 l := by
       intro l
       induction l with
       | nil => intro _ _; trivial
@@ -1013,10 +1013,10 @@ private lemma twoDenseSublists_eq_lift {j m q : ℕ} (hq : Odd q) (hj : j = 2 ^ 
         · simp at hu; omega
       exact Nat.mul_le_mul (Nat.pow_le_pow_right (by omega) ham) hd_le
     exact hex_next x hx (lt_of_lt_of_le hxz hz_le)
-  · exact (splitDense_spec 2 (sortedDivisors j)).2.2.1
-  · -- HasBlockGaps 2 (Bs.map (liftBlock j))
-    have hbg_map : ∀ (L : List (List ℕ)), (∀ O ∈ L, O ∈ Bs) → HasBlockGaps B L →
-        HasBlockGaps 2 (L.map (liftBlock j)) := by
+  · exact (q31 2 (q0 j)).2.2.1
+  · -- q26 2 (Bs.map (q41 j))
+    have hbg_map : ∀ (L : List (List ℕ)), (∀ O ∈ L, O ∈ Bs) → q26 B L →
+        q26 2 (L.map (q41 j)) := by
       intro L
       induction L with
       | nil => intro _ _; trivial
@@ -1037,20 +1037,20 @@ private lemma twoDenseSublists_eq_lift {j m q : ℕ} (hq : Odd q) (hj : j = 2 ^ 
                 dsimp only [B]; rw [pow_succ']; ring
               omega
     exact hbg_map Bs (fun _ h => h) hbg
-  · exact (splitDense_spec 2 (sortedDivisors j)).2.2.2
-  · -- Flatten equality: (Bs.map (liftBlock j)).flatten = sortedDivisors j
-    rw [(splitDense_spec 2 (sortedDivisors j)).2.1]
-    apply list_eq_of_pairwise_lt
+  · exact (q31 2 (q0 j)).2.2.2
+  · -- Flatten equality: (Bs.map (q41 j)).flatten = q0 j
+    rw [(q31 2 (q0 j)).2.1]
+    apply q36
     · -- Pairwise < on flattened liftBlocks: each block is pairwise < and between blocks max < min!
-      have hpw_flat : ∀ (L : List (List ℕ)), (∀ O ∈ L, O ∈ Bs) → HasBlockGaps B L →
-          (L.map (liftBlock j)).flatten.Pairwise (· < ·) := by
+      have hpw_flat : ∀ (L : List (List ℕ)), (∀ O ∈ L, O ∈ Bs) → q26 B L →
+          (L.map (q41 j)).flatten.Pairwise (· < ·) := by
         intro L
         induction L with
         | nil => intro _ _; simp
         | cons O1 rest ih =>
             intro hmem hbgL
             simp only [List.map_cons, List.flatten_cons, List.pairwise_append]
-            refine ⟨(sortedDivisors_pairwise_lt j).filter _, ?_, ?_⟩
+            refine ⟨(q33 j).filter _, ?_, ?_⟩
             · cases rest with
               | nil => simp
               | cons O2 rest' =>
@@ -1058,7 +1058,7 @@ private lemma twoDenseSublists_eq_lift {j m q : ℕ} (hq : Odd q) (hj : j = 2 ^ 
             · intro x hx y hy
               have hO1 : O1 ∈ Bs := hmem O1 (by simp)
               rcases hlift_head_last O1 hO1 (hne O1 hO1) with ⟨hne1, _, hlast1⟩
-              -- x <= max(liftBlock j O1) = 2^m * O1.getLast
+              -- x <= max(q41 j O1) = 2^m * O1.getLast
               have hx_le : x ≤ 2 ^ m * O1.getLast (hne O1 hO1) := by
                 rcases (hlift_mem O1 hO1 x).mp hx with ⟨a, ham, d, hdO, rfl⟩
                 have hd_le : d ≤ O1.getLast (hne O1 hO1) := by
@@ -1069,13 +1069,13 @@ private lemma twoDenseSublists_eq_lift {j m q : ℕ} (hq : Odd q) (hj : j = 2 ^ 
                   · exact le_of_lt ((List.pairwise_append.mp hpwO).2.2 d hl u (by simp))
                   · simp at hu; omega
                 exact Nat.mul_le_mul (Nat.pow_le_pow_right (by omega) ham) hd_le
-              -- y is in liftBlock j O' for some O' in rest; show 2^m * O1.getLast < O'.head <= y
+              -- y is in q41 j O' for some O' in rest; show 2^m * O1.getLast < O'.head <= y
               rw [List.mem_flatten] at hy
               rcases hy with ⟨_, hmem_m, hy_in⟩
               rcases List.mem_map.mp hmem_m with ⟨O', hO'_rest, rfl⟩
               have hO' : O' ∈ Bs := hmem O' (List.mem_cons_of_mem _ hO'_rest)
               have hlt_chain : ∀ (A : List ℕ) (R : List (List ℕ))
-                  (hm : ∀ O ∈ A :: R, O ∈ Bs), HasBlockGaps B (A :: R) →
+                  (hm : ∀ O ∈ A :: R, O ∈ Bs), q26 B (A :: R) →
                   ∀ O' (hO'R : O' ∈ R),
                     B * A.getLast (hne A (hm A (by simp))) <
                     O'.head (hne O' (hm O' (List.mem_cons_of_mem _ hO'R))) := by
@@ -1089,56 +1089,56 @@ private lemma twoDenseSublists_eq_lift {j m q : ℕ} (hq : Odd q) (hj : j = 2 ^ 
                     · exact h1
                     · have h2 := ihR A2 (fun O hO => hm O (List.mem_cons_of_mem _ hO)) hbg'.2 O'' hO''R
                       have hA2_le : A2.head (hne A2 (hm A2 (by simp))) ≤ A2.getLast (hne A2 (hm A2 (by simp))) :=
-                        pairwise_lt_le_getLast (hBs_pw A2 (hm A2 (by simp))) _ _ (List.head_mem _)
+                        q23 (hBs_pw A2 (hm A2 (by simp))) _ _ (List.head_mem _)
                       have hB1 : 1 ≤ B := Nat.one_le_pow (m + 1) 2 (by omega)
                       nlinarith only [h1, h2, hA2_le, hB1]
               have hgt := hlt_chain O1 rest hmem hbgL O' hO'_rest
               rcases (hlift_mem O' hO' y).mp hy_in with ⟨b, _, e, heO', rfl⟩
               have he_ge : O'.head (hne O' hO') ≤ e :=
-                pairwise_lt_head_le (hBs_pw O' hO') (hne O' hO') e heO'
+                q22 (hBs_pw O' hO') (hne O' hO') e heO'
               have h1 : 1 ≤ 2 ^ b := Nat.one_le_pow b 2 (by omega)
               have hB : B * O1.getLast (hne O1 hO1) = 2 * (2 ^ m * O1.getLast (hne O1 hO1)) := by
                 dsimp only [B]; rw [pow_succ']; ring
               nlinarith only [hx_le, hgt, he_ge, h1, hB]
       exact hpw_flat Bs (fun _ h => h) hbg
-    · exact sortedDivisors_pairwise_lt j
+    · exact q33 j
     · intro x
       simp only [List.mem_flatten, List.mem_map]
       constructor
       · rintro ⟨_, ⟨O, _, rfl⟩, hx⟩
         exact (List.mem_filter.mp hx).1
       · intro hx
-        have hxj : x ∣ j := (Nat.mem_divisors.mp ((mem_sortedDivisors hj1).mp hx)).1
+        have hxj : x ∣ j := (Nat.mem_divisors.mp ((q34 hj1).mp hx)).1
         have hx1 : 1 ≤ x := Nat.pos_of_dvd_of_pos hxj (by omega)
-        rcases oddPart_spec hx1 with ⟨hop_odd, hxeq⟩
+        rcases q43 hx1 with ⟨hop_odd, hxeq⟩
         have hop_dvd_q : (x / 2 ^ padicValNat 2 x) ∣ q := by
           have h1 : (x / 2 ^ padicValNat 2 x) ∣ 2 ^ m * q := by
             rw [← hj]; exact dvd_trans ⟨2 ^ padicValNat 2 x, by rw [mul_comm]; exact hxeq⟩ hxj
           exact ((Nat.coprime_two_right.mpr hop_odd).pow_right m).dvd_of_dvd_mul_left h1
         have hop_mem : x / 2 ^ padicValNat 2 x ∈ Bs.flatten := by
-          rw [hflat, mem_sortedDivisors hq1]; exact Nat.mem_divisors.mpr ⟨hop_dvd_q, by omega⟩
+          rw [hflat, q34 hq1]; exact Nat.mem_divisors.mpr ⟨hop_dvd_q, by omega⟩
         rcases List.mem_flatten.mp hop_mem with ⟨O, hO, hop_in⟩
-        exact ⟨liftBlock j O, ⟨O, hO, rfl⟩, List.mem_filter.mpr ⟨hx, decide_eq_true hop_in⟩⟩
+        exact ⟨q41 j O, ⟨O, hO, rfl⟩, List.mem_filter.mpr ⟨hx, decide_eq_true hop_in⟩⟩
 
-private lemma liftBlock_sum {j m q : ℕ} (hq : Odd q) (hj : j = 2 ^ m * q)
+private lemma q45 {j m q : ℕ} (hq : Odd q) (hj : j = 2 ^ m * q)
     {O : List ℕ} (hO_nodup : O.Nodup) (hO_dvd : ∀ d ∈ O, Odd d ∧ d ∣ q) :
-    (liftBlock j O).sum = (2 ^ (m + 1) - 1) * O.sum := by
+    (q41 j O).sum = (2 ^ (m + 1) - 1) * O.sum := by
   have hq1 : 1 ≤ q := by rcases hq with ⟨t, rfl⟩; omega
   have hj1 : 1 ≤ j := by
     have : 1 ≤ 2 ^ m := Nat.one_le_pow m 2 (by omega)
     rw [hj]; nlinarith only [this, hq1]
-  have hnodup_L : (liftBlock j O).Nodup := (sortedDivisors_nodup j).filter _
-  rw [list_sum_eq_toFinset_sum _ hnodup_L, list_sum_eq_toFinset_sum _ hO_nodup]
-  have hfin : (liftBlock j O).toFinset =
+  have hnodup_L : (q41 j O).Nodup := (q35 j).filter _
+  rw [q24 _ hnodup_L, q24 _ hO_nodup]
+  have hfin : (q41 j O).toFinset =
       (Finset.range (m + 1) ×ˢ O.toFinset).image (fun p => 2 ^ p.1 * p.2) := by
     ext x
-    simp only [List.mem_toFinset, liftBlock, List.mem_filter, decide_eq_true_eq,
-      mem_sortedDivisors hj1, Nat.mem_divisors, Finset.mem_image, Finset.mem_product,
+    simp only [List.mem_toFinset, q41, List.mem_filter, decide_eq_true_eq,
+      q34 hj1, Nat.mem_divisors, Finset.mem_image, Finset.mem_product,
       Finset.mem_range, Prod.exists]
     constructor
     · rintro ⟨⟨hxj, _⟩, hop⟩
       have hx1 : 1 ≤ x := Nat.pos_of_dvd_of_pos hxj (by omega)
-      rcases oddPart_spec hx1 with ⟨_, hxeq⟩
+      rcases q43 hx1 with ⟨_, hxeq⟩
       have ha_le : padicValNat 2 x ≤ m := by
         have h2a_dvd : 2 ^ padicValNat 2 x ∣ 2 ^ m * q := by
           rw [← hj]; exact dvd_trans ⟨_, hxeq⟩ hxj
@@ -1148,7 +1148,7 @@ private lemma liftBlock_sum {j m q : ℕ} (hq : Odd q) (hj : j = 2 ^ m * q)
     · rintro ⟨a, d, ⟨ha, hdO⟩, rfl⟩
       rcases hO_dvd d hdO with ⟨hd_odd, hdq⟩
       refine ⟨⟨by rw [hj]; exact mul_dvd_mul (Nat.pow_dvd_pow 2 (by omega)) hdq, by omega⟩, ?_⟩
-      rw [oddPart_two_pow_mul hd_odd]; exact hdO
+      rw [q42 hd_odd]; exact hdO
   rw [hfin, Finset.sum_image]
   · rw [Finset.sum_product, ← Finset.sum_mul_sum]
     congr 1
@@ -1165,19 +1165,19 @@ private lemma liftBlock_sum {j m q : ℕ} (hq : Odd q) (hj : j = 2 ^ m * q)
     simp only [Finset.mem_coe, Finset.mem_product, List.mem_toFinset] at hp1 hp2
     have h1 := (hO_dvd p1.2 hp1.2).1
     have h2 := (hO_dvd p2.2 hp2.2).1
-    rcases two_pow_mul_odd_inj h1 h2 hEq with ⟨ha, hd⟩
+    rcases q7 h1 h2 hEq with ⟨ha, hd⟩
     exact Prod.ext ha hd
 
 /-! ### Part 3: Summation by parts for leg areas -/
 
-private lemma srsLegTail_odd_dvd {j m q d : ℕ} (hq : Odd q) (hj : j = 2 ^ m * q)
+private lemma q46 {j m q d : ℕ} (hq : Odd q) (hj : j = 2 ^ m * q)
     (hdq : d ∣ q) (hdc : d ≤ srsRowLen j) :
     srsLegTail j d = 2 ^ m * (q / d) - (d - 1) / 2 := by
   have hq1 : 1 ≤ q := by rcases hq with ⟨t, rfl⟩; omega
   have hj1 : 1 ≤ j := by
     have : 1 ≤ 2 ^ m := Nat.one_le_pow m 2 (by omega)
     rw [hj]; nlinarith only [this, hq1]
-  have hspec := srsRowLen_spec hj1
+  have hspec := q8 hj1
   have hd1 : 1 ≤ d := Nat.pos_of_dvd_of_pos hdq (by omega)
   have hd_odd : Odd d := by
     rcases hdq with ⟨u, hu⟩; rcases hq with ⟨w, hw⟩
@@ -1217,14 +1217,14 @@ private lemma srsLegTail_odd_dvd {j m q d : ℕ} (hq : Odd q) (hj : j = 2 ^ m * 
   rw [hnum, hu_eq, Nat.add_mul_div_left _ _ (by omega), Nat.div_eq_of_lt (by omega)]
   omega
 
-private lemma srsLegTail_even_drop {j m q d : ℕ} (hq : Odd q) (hj : j = 2 ^ m * q)
+private lemma q47 {j m q d : ℕ} (hq : Odd q) (hj : j = 2 ^ m * q)
     (hdq : d ∣ q) (hBdc : 2 ^ (m + 1) * d ≤ srsRowLen j) :
     srsLegTail j (2 ^ (m + 1) * d) = (q / d - 2 ^ (m + 1) * d + 1) / 2 := by
   have hq1 : 1 ≤ q := by rcases hq with ⟨t, rfl⟩; omega
   have hj1 : 1 ≤ j := by
     have : 1 ≤ 2 ^ m := Nat.one_le_pow m 2 (by omega)
     rw [hj]; nlinarith only [this, hq1]
-  have hspec := srsRowLen_spec hj1
+  have hspec := q8 hj1
   set B := 2 ^ (m + 1)
   have hB2 : 2 ≤ B := by
     have : 1 ≤ 2 ^ m := Nat.one_le_pow m 2 (by omega)
@@ -1271,7 +1271,7 @@ private lemma srsLegTail_even_drop {j m q d : ℕ} (hq : Odd q) (hj : j = 2 ^ m 
   rw [hnum, Nat.add_mul_div_left _ _ (by omega), Nat.div_eq_of_lt (by omega)]
   omega
 
-private lemma two_mul_tail_sub {j m q d : ℕ} (hq : Odd q) (hj : j = 2 ^ m * q)
+private lemma q48 {j m q d : ℕ} (hq : Odd q) (hj : j = 2 ^ m * q)
     (hdq : d ∣ q) (hBdc : 2 ^ (m + 1) * d ≤ srsRowLen j) :
     2 * ((srsLegTail j d : ℤ) - (srsLegTail j (2 ^ (m + 1) * d) : ℤ)) =
       ((2 ^ (m + 1) - 1 : ℕ) : ℤ) * ((d : ℤ) + (q / d : ℤ)) := by
@@ -1279,7 +1279,7 @@ private lemma two_mul_tail_sub {j m q d : ℕ} (hq : Odd q) (hj : j = 2 ^ m * q)
   have hj1 : 1 ≤ j := by
     have : 1 ≤ 2 ^ m := Nat.one_le_pow m 2 (by omega)
     rw [hj]; nlinarith only [this, hq1]
-  have hspec := srsRowLen_spec hj1
+  have hspec := q8 hj1
   set B := 2 ^ (m + 1)
   have hB2 : 2 ≤ B := by
     have : 1 ≤ 2 ^ m := Nat.one_le_pow m 2 (by omega)
@@ -1287,7 +1287,7 @@ private lemma two_mul_tail_sub {j m q d : ℕ} (hq : Odd q) (hj : j = 2 ^ m * q)
   have hBeven : B % 2 = 0 := by dsimp only [B]; rw [pow_succ']; omega
   have hd1 : 1 ≤ d := Nat.pos_of_dvd_of_pos hdq (by omega)
   have hdc : d ≤ srsRowLen j := by nlinarith only [hBdc, hB2, hd1]
-  rw [srsLegTail_odd_dvd hq hj hdq hdc, srsLegTail_even_drop hq hj hdq hBdc]
+  rw [q46 hq hj hdq hdc, q47 hq hj hdq hBdc]
   have hd_odd : d % 2 = 1 := by
     rcases hdq with ⟨u, hu⟩; rcases hq with ⟨w, hw⟩
     by_contra h; have h2 : d % 2 = 0 := by omega
@@ -1336,21 +1336,21 @@ private lemma two_mul_tail_sub {j m q d : ℕ} (hq : Odd q) (hj : j = 2 ^ m * q)
   rw [h2m_cast, hB1Z]
   nlinarith only [h1Z, h2Z, hBpowZ]
 
-private lemma two_mul_tail_odd_sub_one {j m q d : ℕ} (hq : Odd q) (hj : j = 2 ^ m * q)
+private lemma q49 {j m q d : ℕ} (hq : Odd q) (hj : j = 2 ^ m * q)
     (hdq : d ∣ q) (hdc : d ≤ srsRowLen j) :
     2 * (srsLegTail j d : ℤ) - 1 = (2 ^ (m + 1) : ℤ) * (q / d : ℤ) - (d : ℤ) := by
   have hq1 : 1 ≤ q := by rcases hq with ⟨t, rfl⟩; omega
   have hj1 : 1 ≤ j := by
     have : 1 ≤ 2 ^ m := Nat.one_le_pow m 2 (by omega)
     rw [hj]; nlinarith only [this, hq1]
-  have hspec := srsRowLen_spec hj1
+  have hspec := q8 hj1
   have hd1 : 1 ≤ d := Nat.pos_of_dvd_of_pos hdq (by omega)
   have hd_odd : d % 2 = 1 := by
     rcases hdq with ⟨u, hu⟩; rcases hq with ⟨w, hw⟩
     by_contra h; have h2 : d % 2 = 0 := by omega
     have : (d * u) % 2 = 0 := by rw [Nat.mul_mod, h2, zero_mul, Nat.zero_mod]
     omega
-  rw [srsLegTail_odd_dvd hq hj hdq hdc]
+  rw [q46 hq hj hdq hdc]
   have hdmul : d * (q / d) = q := Nat.mul_div_cancel' hdq
   have h2j : 2 * j = d * (2 ^ (m + 1) * (q / d)) := by
     calc 2 * j = 2 * (2 ^ m * q) := by rw [hj]
@@ -1376,7 +1376,7 @@ private lemma two_mul_tail_odd_sub_one {j m q d : ℕ} (hq : Odd q) (hj : j = 2 
   nlinarith only [h1Z, hBpowZ]
 
 /-- Summation by parts on consecutive legs `[u, v]` (`1 <= u <= v <= srsRowLen j`). -/
-private lemma sum_by_parts_legs {j u v : ℕ} (hj : 1 ≤ j) (hu : 1 ≤ u) (huv : u ≤ v)
+private lemma q50 {j u v : ℕ} (hj : 1 ≤ j) (hu : 1 ≤ u) (huv : u ≤ v)
     (hvc : v ≤ srsRowLen j) :
     ∑ t ∈ Finset.Icc u v, ((srsLegTail j t - srsLegTail j (t + 1) : ℕ) : ℤ) * srsLegWidth j t =
       (srsLegTail j u : ℤ) * srsLegWidth j (u - 1) -
@@ -1385,9 +1385,9 @@ private lemma sum_by_parts_legs {j u v : ℕ} (hj : 1 ≤ j) (hu : 1 ≤ u) (huv
   have hanti : ∀ t, 1 ≤ t → t ≤ srsRowLen j → srsLegTail j (t + 1) ≤ srsLegTail j t := by
     intro t ht1 htc
     by_cases hlt : t < srsRowLen j
-    · exact le_of_lt (srsLegTail_strict_anti hj ht1 hlt)
+    · exact le_of_lt (q13 hj ht1 hlt)
     · have heq : t = srsRowLen j := by omega
-      rw [heq, srsLegTail_succ_rowLen hj]; exact Nat.zero_le _
+      rw [heq, q11 hj]; exact Nat.zero_le _
   induction v with
   | zero => omega
   | succ v ih =>
@@ -1408,7 +1408,7 @@ private lemma sum_by_parts_legs {j u v : ℕ} (hj : 1 ≤ j) (hu : 1 ≤ u) (huv
         ring
 
 /-- Step difference `W_t - W_{t-1}` for `1 <= t <= 2 * j`. -/
-private lemma srsLegWidth_step {j m q t : ℕ} (hq : Odd q) (hj : j = 2 ^ m * q)
+private lemma q51 {j m q t : ℕ} (hq : Odd q) (hj : j = 2 ^ m * q)
     (ht1 : 1 ≤ t) (ht2 : t ≤ 2 * j) :
     srsLegWidth j t - srsLegWidth j (t - 1) =
       (if t ∣ q then (1 : ℤ) else 0) -
@@ -1422,13 +1422,13 @@ private lemma srsLegWidth_step {j m q t : ℕ} (hq : Odd q) (hj : j = 2 ^ m * q)
     ring
   rw [hstep]
   by_cases hodd : t % 2 = 1
-  · rw [if_pos hodd, a237048_odd hq hj hodd]
+  · rw [if_pos hodd, q16 hq hj hodd]
     have hndvd : ¬ (2 ^ (m + 1) ∣ t ∧ (t / 2 ^ (m + 1)) ∣ q) := by
       rintro ⟨hdvd, _⟩
       have h2 : 2 ∣ t := dvd_trans (by rw [pow_succ']; exact dvd_mul_right 2 (2 ^ m)) hdvd
       omega
     rw [if_neg hndvd, sub_zero]
-  · rw [if_neg hodd, a237048_even hq hj ht1 (by omega) ht2]
+  · rw [if_neg hodd, q17 hq hj ht1 (by omega) ht2]
     have hndvd : ¬ t ∣ q := by
       intro hdvd
       rcases hdvd with ⟨u, hu⟩; rcases hq with ⟨w, hw⟩
@@ -1438,7 +1438,7 @@ private lemma srsLegWidth_step {j m q t : ℕ} (hq : Odd q) (hj : j = 2 ^ m * q)
     rw [if_neg hndvd, zero_sub]
 
 /-- Summation of `T_t * (W_t - W_{t-1})` over `[u, v]` splits into odd starts minus even drops! -/
-private lemma sum_tail_mul_width_step {j m q u v : ℕ} (hq : Odd q) (hj : j = 2 ^ m * q)
+private lemma q52 {j m q u v : ℕ} (hq : Odd q) (hj : j = 2 ^ m * q)
     (hu : 1 ≤ u) (hvc : v ≤ srsRowLen j) :
     ∑ t ∈ Finset.Icc u v, (srsLegTail j t : ℤ) * (srsLegWidth j t - srsLegWidth j (t - 1)) =
       (∑ d ∈ q.divisors.filter (fun d => u ≤ d ∧ d ≤ v), (srsLegTail j d : ℤ)) -
@@ -1449,7 +1449,7 @@ private lemma sum_tail_mul_width_step {j m q u v : ℕ} (hq : Odd q) (hj : j = 2
   have hj1 : 1 ≤ j := by
     have : 1 ≤ 2 ^ m := Nat.one_le_pow m 2 (by omega)
     rw [hj]; nlinarith only [this, hq1]
-  have hspec := srsRowLen_spec hj1
+  have hspec := q8 hj1
   have hc_le : srsRowLen j ≤ 2 * j := by
     by_contra hgt
     have hge : 2 * j + 1 ≤ srsRowLen j := by omega
@@ -1462,7 +1462,7 @@ private lemma sum_tail_mul_width_step {j m q u v : ℕ} (hq : Odd q) (hj : j = 2
     rw [← Finset.sum_sub_distrib]
     refine Finset.sum_congr rfl fun t ht => ?_
     simp only [Finset.mem_Icc] at ht
-    rw [srsLegWidth_step hq hj (by omega) (by omega)]
+    rw [q51 hq hj (by omega) (by omega)]
     split_ifs <;> ring
   rw [hrew]
   congr 1
@@ -1487,15 +1487,15 @@ private lemma sum_tail_mul_width_step {j m q u v : ℕ} (hq : Odd q) (hj : j = 2
 
 /-! ### Part 4: `posRunSumsAux` block decomposition and main theorem -/
 
-private lemma posRunSumsAux_all_zero :
+private lemma q53 :
     ∀ (l : List ℤ), (∀ x ∈ l, x = 0) → posRunSumsAux 0 l = []
   | [], _ => by simp [posRunSumsAux]
   | x :: xs, hall => by
       have hx : x = 0 := hall x (by simp)
       simp only [posRunSumsAux, hx, lt_irrefl, ↓reduceIte, List.nil_append]
-      exact posRunSumsAux_all_zero xs (fun y hy => hall y (List.mem_cons_of_mem x hy))
+      exact q53 xs (fun y hy => hall y (List.mem_cons_of_mem x hy))
 
-private lemma posRunSumsAux_all_pos :
+private lemma q54 :
     ∀ (l : List ℤ) (acc : ℤ), l ≠ [] → 0 ≤ acc → (∀ x ∈ l, 0 < x) →
       posRunSumsAux acc l = [acc + l.sum]
   | [], _, hne, _, _ => absurd rfl hne
@@ -1504,12 +1504,12 @@ private lemma posRunSumsAux_all_pos :
       simp only [posRunSumsAux, if_pos hx, if_pos (show 0 < acc + x by omega), List.sum_singleton]
   | x :: y :: xs, acc, _, hacc, hall => by
       have hx : 0 < x := hall x (by simp)
-      have ih := posRunSumsAux_all_pos (y :: xs) (acc + x) (by simp) (by omega)
+      have ih := q54 (y :: xs) (acc + x) (by simp) (by omega)
         (fun z hz => hall z (List.mem_cons_of_mem x hz))
       rw [posRunSumsAux, if_pos hx, ih]
       simp only [List.sum_cons, List.cons.injEq, and_true]; ring
 
-private lemma posRunSumsAux_append_of_head_zero (l1 l2 : List ℤ) (acc : ℤ)
+private lemma q55 (l1 l2 : List ℤ) (acc : ℤ)
     (hl2 : l2 = [] ∨ ∃ l2', l2 = 0 :: l2') :
     posRunSumsAux acc (l1 ++ l2) = posRunSumsAux acc l1 ++ posRunSumsAux 0 l2 := by
   induction l1 generalizing acc with
@@ -1523,12 +1523,12 @@ private lemma posRunSumsAux_append_of_head_zero (l1 l2 : List ℤ) (acc : ℤ)
       · rw [if_pos hx, if_pos hx]; exact ih (acc + x)
       · rw [if_neg hx, if_neg hx, ih 0, List.append_assoc]
 
-private lemma posRunSumsAux_append_zero_sep (l1 l2 : List ℤ) (acc : ℤ) :
+private lemma q56 (l1 l2 : List ℤ) (acc : ℤ) :
     posRunSumsAux acc (l1 ++ 0 :: l2) = posRunSumsAux acc l1 ++ posRunSumsAux 0 l2 := by
-  rw [posRunSumsAux_append_of_head_zero l1 (0 :: l2) acc (Or.inr ⟨l2, rfl⟩)]
+  rw [q55 l1 (0 :: l2) acc (Or.inr ⟨l2, rfl⟩)]
   simp [posRunSumsAux]
 
-private lemma posRunSumsAux_reverse :
+private lemma q57 :
     ∀ (l : List ℤ), (∀ x ∈ l, 0 ≤ x) → posRunSumsAux 0 l.reverse = (posRunSumsAux 0 l).reverse := by
   have hgen : ∀ n (l : List ℤ), l.length ≤ n → (∀ x ∈ l, 0 ≤ x) →
       posRunSumsAux 0 l.reverse = (posRunSumsAux 0 l).reverse := by
@@ -1544,8 +1544,8 @@ private lemma posRunSumsAux_reverse :
         · cases l with
           | nil => simp [posRunSumsAux]
           | cons a as =>
-              rw [posRunSumsAux_all_pos (a :: as) 0 (by simp) le_rfl hall,
-                posRunSumsAux_all_pos (a :: as).reverse 0 (by simp) le_rfl
+              rw [q54 (a :: as) 0 (by simp) le_rfl hall,
+                q54 (a :: as).reverse 0 (by simp) le_rfl
                   (fun x hx => hall x (List.mem_reverse.mp hx))]
               simp only [List.reverse_singleton, List.sum_reverse]
         · push Not at hall
@@ -1559,19 +1559,19 @@ private lemma posRunSumsAux_reverse :
           have ih1 := ih l1 (by omega) hnn1
           have ih2 := ih l2 (by omega) hnn2
           rw [List.reverse_append, List.reverse_cons, List.append_assoc, List.singleton_append,
-            posRunSumsAux_append_zero_sep, posRunSumsAux_append_zero_sep, ih1, ih2, List.reverse_append]
+            q56, q56, ih1, ih2, List.reverse_append]
   intro l hnn
   exact hgen l.length l le_rfl hnn
 
-private def legSlice (j u v : ℕ) : List ℤ :=
+private def q58 (j u v : ℕ) : List ℤ :=
   ((List.range (v + 1 - u)).map fun idx =>
     let t := idx + u
     List.replicate (srsLegTail j t - srsLegTail j (t + 1)) (srsLegWidth j t)).flatten
 
-private lemma legSlice_sum {j u v : ℕ} (hj : 1 ≤ j) (hu : 1 ≤ u) (hvc : v ≤ srsRowLen j) :
-    (legSlice j u v).sum =
+private lemma q59 {j u v : ℕ} (hj : 1 ≤ j) (hu : 1 ≤ u) (hvc : v ≤ srsRowLen j) :
+    (q58 j u v).sum =
       ∑ t ∈ Finset.Icc u v, ((srsLegTail j t - srsLegTail j (t + 1) : ℕ) : ℤ) * srsLegWidth j t := by
-  unfold legSlice
+  unfold q58
   by_cases huv : u ≤ v
   · have hlen : ∀ m, u + m ≤ srsRowLen j + 1 →
         (((List.range m).map (fun idx =>
@@ -1601,9 +1601,9 @@ private lemma legSlice_sum {j u v : ℕ} (hj : 1 ≤ j) (hu : 1 ≤ u) (hvc : v 
       ext x; simp only [Finset.mem_Icc, Finset.notMem_empty, iff_false]; omega
     rw [hE, Finset.sum_empty]
 
-private lemma legSlice_append {j u m v : ℕ} (hum : u ≤ m + 1) (hmv : m ≤ v) :
-    legSlice j u v = legSlice j u m ++ legSlice j (m + 1) v := by
-  unfold legSlice
+private lemma q60 {j u m v : ℕ} (hum : u ≤ m + 1) (hmv : m ≤ v) :
+    q58 j u v = q58 j u m ++ q58 j (m + 1) v := by
+  unfold q58
   have h1 : v + 1 - u = (m + 1 - u) + (v + 1 - (m + 1)) := by omega
   rw [h1, List.range_add, List.map_append, List.flatten_append]
   congr 1
@@ -1615,125 +1615,125 @@ private lemma legSlice_append {j u m v : ℕ} (hum : u ≤ m + 1) (hmv : m ≤ v
   have h2 : (m + 1 - u) + idx + u = idx + (m + 1) := by omega
   rw [h2]
 
-private lemma legSlice_eq_srsWidthsHalf {j : ℕ} (hj : 1 ≤ j) :
-    legSlice j 1 (srsRowLen j) = srsWidthsHalf j := by
-  unfold legSlice srsWidthsHalf
+private lemma q61 {j : ℕ} (hj : 1 ≤ j) :
+    q58 j 1 (srsRowLen j) = srsWidthsHalf j := by
+  unfold q58 srsWidthsHalf
   rw [show srsRowLen j + 1 - 1 = srsRowLen j by omega]
 
-private lemma mem_legSlice_iff {j u v : ℕ} (hj : 1 ≤ j) (hu : 1 ≤ u) (hvc : v ≤ srsRowLen j) (x : ℤ) :
-    x ∈ legSlice j u v ↔ ∃ t, u ≤ t ∧ t ≤ v ∧ x = srsLegWidth j t := by
-  unfold legSlice
+private lemma q62 {j u v : ℕ} (hj : 1 ≤ j) (hu : 1 ≤ u) (hvc : v ≤ srsRowLen j) (x : ℤ) :
+    x ∈ q58 j u v ↔ ∃ t, u ≤ t ∧ t ≤ v ∧ x = srsLegWidth j t := by
+  unfold q58
   simp only [List.mem_flatten, List.mem_map, List.mem_range]
   constructor
   · rintro ⟨_, ⟨idx, hidx, rfl⟩, hrep⟩
     exact ⟨idx + u, by omega, by omega, (List.mem_replicate.mp hrep).2⟩
   · rintro ⟨t, hut, htv, rfl⟩
     have hpos : 1 ≤ srsLegTail j t - srsLegTail j (t + 1) :=
-      srsLegTail_sub_pos hj (by omega) (by omega)
+      q14 hj (by omega) (by omega)
     refine ⟨List.replicate (srsLegTail j t - srsLegTail j (t + 1)) (srsLegWidth j t),
       ⟨t - u, by omega, by simp [show t - u + u = t by omega]⟩,
       List.mem_replicate.mpr ⟨by omega, rfl⟩⟩
 
-private lemma legSlice_ne_nil {j u v : ℕ} (hj : 1 ≤ j) (hu : 1 ≤ u) (huv : u ≤ v)
-    (hvc : v ≤ srsRowLen j) : legSlice j u v ≠ [] := by
-  have hmem : srsLegWidth j u ∈ legSlice j u v :=
-    (mem_legSlice_iff hj hu hvc _).mpr ⟨u, le_rfl, huv, rfl⟩
+private lemma q63 {j u v : ℕ} (hj : 1 ≤ j) (hu : 1 ≤ u) (huv : u ≤ v)
+    (hvc : v ≤ srsRowLen j) : q58 j u v ≠ [] := by
+  have hmem : srsLegWidth j u ∈ q58 j u v :=
+    (q62 hj hu hvc _).mpr ⟨u, le_rfl, huv, rfl⟩
   exact List.ne_nil_of_mem hmem
 
-private lemma legSlice_head {j u v : ℕ} (hj : 1 ≤ j) (hu : 1 ≤ u) (huv : u ≤ v)
+private lemma q64 {j u v : ℕ} (hj : 1 ≤ j) (hu : 1 ≤ u) (huv : u ≤ v)
     (hvc : v ≤ srsRowLen j) :
-    (legSlice j u v).head (legSlice_ne_nil hj hu huv hvc) = srsLegWidth j u := by
-  have hsplit : legSlice j u v =
+    (q58 j u v).head (q63 hj hu huv hvc) = srsLegWidth j u := by
+  have hsplit : q58 j u v =
       List.replicate (srsLegTail j u - srsLegTail j (u + 1)) (srsLegWidth j u) ++
-      legSlice j (u + 1) v := by
+      q58 j (u + 1) v := by
     by_cases hEq : u = v
     · subst hEq
-      unfold legSlice
+      unfold q58
       simp [show u + 1 - u = 1 by omega, show u + 1 - (u + 1) = 0 by omega]
-    · have := legSlice_append (j := j) (u := u) (m := u) (v := v) (by omega) (by omega)
+    · have := q60 (j := j) (u := u) (m := u) (v := v) (by omega) (by omega)
       rw [this]
       congr 1
-      unfold legSlice
+      unfold q58
       simp [show u + 1 - u = 1 by omega]
-  have hpos := srsLegTail_sub_pos hj hu (by omega)
+  have hpos := q14 hj hu (by omega)
   have hrep_ne : List.replicate (srsLegTail j u - srsLegTail j (u + 1)) (srsLegWidth j u) ≠ [] := by
     simp; omega
-  have h1 : (legSlice j u v).head? = some (srsLegWidth j u) := by
+  have h1 : (q58 j u v).head? = some (srsLegWidth j u) := by
     rw [hsplit, List.head?_append_of_ne_nil _ hrep_ne]
     cases hm : srsLegTail j u - srsLegTail j (u + 1) with
     | zero => omega
     | succ m => rfl
-  rw [List.head?_eq_some_head (legSlice_ne_nil hj hu huv hvc)] at h1
+  rw [List.head?_eq_some_head (q63 hj hu huv hvc)] at h1
   exact Option.some.inj h1
 
-private lemma legSlice_getLast {j u v : ℕ} (hj : 1 ≤ j) (hu : 1 ≤ u) (huv : u ≤ v)
+private lemma q65 {j u v : ℕ} (hj : 1 ≤ j) (hu : 1 ≤ u) (huv : u ≤ v)
     (hvc : v ≤ srsRowLen j) :
-    (legSlice j u v).getLast (legSlice_ne_nil hj hu huv hvc) = srsLegWidth j v := by
-  have hsplit : legSlice j u v =
-      legSlice j u (v - 1) ++
+    (q58 j u v).getLast (q63 hj hu huv hvc) = srsLegWidth j v := by
+  have hsplit : q58 j u v =
+      q58 j u (v - 1) ++
       List.replicate (srsLegTail j v - srsLegTail j (v + 1)) (srsLegWidth j v) := by
     by_cases hEq : u = v
     · subst hEq
-      unfold legSlice
+      unfold q58
       simp [show u + 1 - u = 1 by omega, show u - 1 + 1 - u = 0 by omega]
-    · have := legSlice_append (j := j) (u := u) (m := v - 1) (v := v) (by omega) (by omega)
+    · have := q60 (j := j) (u := u) (m := v - 1) (v := v) (by omega) (by omega)
       rw [this, show v - 1 + 1 = v by omega]
       congr 1
-      unfold legSlice
+      unfold q58
       simp [show v + 1 - v = 1 by omega]
-  have hpos := srsLegTail_sub_pos hj (by omega) hvc
+  have hpos := q14 hj (by omega) hvc
   have hrep_ne : List.replicate (srsLegTail j v - srsLegTail j (v + 1)) (srsLegWidth j v) ≠ [] := by
     simp; omega
-  have h1 : (legSlice j u v).getLast? = some (srsLegWidth j v) := by
+  have h1 : (q58 j u v).getLast? = some (srsLegWidth j v) := by
     rw [hsplit, List.getLast?_append_of_ne_nil _ hrep_ne, List.getLast?_replicate, if_neg (by omega)]
-  rw [List.getLast?_eq_some_getLast (legSlice_ne_nil hj hu huv hvc)] at h1
+  rw [List.getLast?_eq_some_getLast (q63 hj hu huv hvc)] at h1
   exact Option.some.inj h1
 
-theorem main_proof :
+theorem q66 :
     ∀ n : ℕ, 1 ≤ n →
       (srsPartsList n).map (2 * ·) =
-        List.zipWith (fun (a b : ℕ) => (a : ℤ) + (b : ℤ)) (a384149Row n) (a384149Row n).reverse := by
+        List.zipWith (fun (a b : ℕ) => (a : ℤ) + (b : ℤ)) (q5 n) (q5 n).reverse := by
   intro j hj
-  rcases exists_two_pow_mul_odd j hj with ⟨m, q, hq, hjeq⟩
+  rcases q6 j hj with ⟨m, q, hq, hjeq⟩
   have hq1 : 1 ≤ q := by rcases hq with ⟨t, rfl⟩; omega
   have hq0 : q ≠ 0 := by omega
   set B := 2 ^ (m + 1)
   have hB2 : 2 ≤ B := by
     have : 1 ≤ 2 ^ m := Nat.one_le_pow m 2 (by omega)
     dsimp only [B]; rw [pow_succ']; omega
-  have hspec := srsRowLen_spec hj
+  have hspec := q8 hj
   set c := srsRowLen j
   have hc1 : 1 ≤ c := hspec.1
   have hc_le_2j : c ≤ 2 * j := by
     by_contra hgt
     have hge : 2 * j + 1 ≤ c := by omega
     nlinarith only [hge, hspec.2.1, hj]
-  set Bs := splitDense B (sortedDivisors q)
-  rcases splitDense_spec B (sortedDivisors q) with ⟨hBs_ne, hBs_flat, hBs_bd, hBs_bg⟩
+  set Bs := q4 B (q0 q)
+  rcases q31 B (q0 q) with ⟨hBs_ne, hBs_flat, hBs_bd, hBs_bg⟩
   have hBs_pw : ∀ O ∈ Bs, O.Pairwise (· < ·) := by
-    have hp := sortedDivisors_pairwise_lt q; rw [← hBs_flat] at hp
+    have hp := q33 q; rw [← hBs_flat] at hp
     intro O hO; exact hp.sublist (List.sublist_flatten_of_mem hO)
   have hBs_nodup : ∀ O ∈ Bs, O.Nodup := fun O hO => (hBs_pw O hO).imp (fun h => ne_of_lt h)
   have hBs_odd : ∀ O ∈ Bs, ∀ d ∈ O, Odd d ∧ d ∣ q := by
     intro O hO d hd
-    have hmem : d ∈ sortedDivisors q := by rw [← hBs_flat, List.mem_flatten]; exact ⟨O, hO, hd⟩
-    have hdq : d ∣ q := (Nat.mem_divisors.mp ((mem_sortedDivisors hq1).mp hmem)).1
+    have hmem : d ∈ q0 q := by rw [← hBs_flat, List.mem_flatten]; exact ⟨O, hO, hd⟩
+    have hdq : d ∣ q := (Nat.mem_divisors.mp ((q34 hq1).mp hmem)).1
     have hd_odd : Odd d := by
       rcases hdq with ⟨u, hu⟩; rcases hq with ⟨w, hw⟩
       by_contra h; rw [Nat.not_odd_iff_even] at h; rcases h with ⟨v, hv⟩
       have : (d * u) % 2 = 0 := by rw [hv, show (v + v) * u = 2 * (v * u) by ring, Nat.mul_mod_right]
       omega
     exact ⟨hd_odd, hdq⟩
-  -- Express a384149Row j and its reverse in terms of Bs!
-  have ha384_eq : a384149Row j = Bs.map (fun O => (B - 1) * O.sum) := by
-    unfold a384149Row
-    rw [twoDenseSublists_eq_lift hq hjeq, List.map_map]
+  -- Express q5 j and its reverse in terms of Bs!
+  have ha384_eq : q5 j = Bs.map (fun O => (B - 1) * O.sum) := by
+    unfold q5
+    rw [q44 hq hjeq, List.map_map]
     apply List.map_congr_left
     intro O hO
-    exact liftBlock_sum hq hjeq (hBs_nodup O hO) (hBs_odd O hO)
-  have hconj := oddBlocks_conj_reverse (B := B) hq1
+    exact q45 hq hjeq (hBs_nodup O hO) (hBs_odd O hO)
+  have hconj := q40 (B := B) hq1
   change (Bs.map (fun O => (O.map (fun d => q / d)).reverse)).reverse = Bs at hconj
-  have ha384_rev : (a384149Row j).reverse = Bs.map (fun O => (B - 1) * (O.map (fun d => q / d)).sum) := by
+  have ha384_rev : (q5 j).reverse = Bs.map (fun O => (B - 1) * (O.map (fun d => q / d)).sum) := by
     rw [ha384_eq]
     conv_lhs => rw [← hconj]
     rw [List.map_reverse, List.reverse_reverse, List.map_map]
@@ -1741,7 +1741,7 @@ theorem main_proof :
     intro O _
     simp only [Function.comp_apply, List.sum_reverse]
   have hzip_rhs :
-      List.zipWith (fun (a b : ℕ) => (a : ℤ) + (b : ℤ)) (a384149Row j) (a384149Row j).reverse =
+      List.zipWith (fun (a b : ℕ) => (a : ℤ) + (b : ℤ)) (q5 j) (q5 j).reverse =
         Bs.map (fun O => ((B - 1 : ℕ) : ℤ) * ((O.sum : ℤ) + ((O.map (fun d => q / d)).sum : ℤ))) := by
     rw [ha384_rev, ha384_eq]
     have hzw : ∀ (L : List (List ℕ)) (f g : List ℕ → ℕ),
@@ -1756,10 +1756,10 @@ theorem main_proof :
   -- Helper: min and max of any O ∈ Bs
   have hO_bounds : ∀ O (hO : O ∈ Bs) (hOne : O ≠ []),
       ∀ d ∈ O, O.head hOne ≤ d ∧ d ≤ O.getLast hOne := fun O hO hOne d hd =>
-    ⟨pairwise_lt_head_le (hBs_pw O hO) hOne d hd, pairwise_lt_le_getLast (hBs_pw O hO) hOne d hd⟩
+    ⟨q22 (hBs_pw O hO) hOne d hd, q23 (hBs_pw O hO) hOne d hd⟩
   -- Helper: B-gap between ANY two distinct blocks in Bs (in order)
   have hchain : ∀ (X : List ℕ) (R : List (List ℕ)) (hm : ∀ O ∈ X :: R, O ∈ Bs),
-      HasBlockGaps B (X :: R) →
+      q26 B (X :: R) →
       ∀ Y (hY : Y ∈ R),
         B * X.getLast (hBs_ne X (hm X (by simp))) < Y.head (hBs_ne Y (hm Y (List.mem_cons_of_mem _ hY))) := by
     intro X R
@@ -1778,7 +1778,7 @@ theorem main_proof :
       (hEq : Bs = L1 ++ [O1] ++ L2) (hO2 : O2 ∈ L2),
       B * O1.getLast (hBs_ne O1 (by change O1 ∈ Bs; rw [hEq]; simp)) <
       O2.head (hBs_ne O2 (by change O2 ∈ Bs; rw [hEq]; simp [hO2])) := by
-    have hgen : ∀ (L : List (List ℕ)) (hmem : ∀ O ∈ L, O ∈ Bs), HasBlockGaps B L →
+    have hgen : ∀ (L : List (List ℕ)) (hmem : ∀ O ∈ L, O ∈ Bs), q26 B L →
         ∀ L1 O1 L2 (hEq : L = L1 ++ [O1] ++ L2) O2 (hO2 : O2 ∈ L2),
           B * O1.getLast (hBs_ne O1 (hmem O1 (by rw [hEq]; simp))) <
           O2.head (hBs_ne O2 (hmem O2 (by rw [hEq]; simp [hO2]))) := by
@@ -1795,7 +1795,7 @@ theorem main_proof :
           | cons A' L1' =>
               simp only [List.cons_append, List.cons.injEq] at hEq
               rcases hEq with ⟨rfl, hAs⟩
-              have hbg' : HasBlockGaps B As := by cases As <;> [trivial; exact hbg.2]
+              have hbg' : q26 B As := by cases As <;> [trivial; exact hbg.2]
               exact ih (fun O hO => hmem O (List.mem_cons_of_mem _ hO)) hbg' L1' O1 L2 hAs O2 hO2
     intro L1 L2 O1 O2 hEq hO2
     exact hgen Bs (fun _ h => h) hBs_bg L1 O1 L2 hEq O2 hO2
@@ -1804,13 +1804,13 @@ theorem main_proof :
   have hW_pos_in_block : ∀ O (hO : O ∈ Bs) (hOne : O ≠ []),
       ∀ t, O.head hOne ≤ t → t < B * O.getLast hOne → t ≤ c → 0 < srsLegWidth j t := by
     intro O hO hOne t hlo hhi htc
-    have hnn := srsLegWidth_nonneg hj (le_trans htc hc_le_2j)
+    have hnn := q19 hj (le_trans htc hc_le_2j)
     suffices hne0 : srsLegWidth j t ≠ 0 by omega
     intro h0
-    have hall := (srsLegWidth_eq_zero_iff hq hjeq (le_trans htc hc_le_2j)).mp h0
+    have hall := (q20 hq hjeq (le_trans htc hc_le_2j)).mp h0
     -- Take maximal d ∈ O with d <= t; show t < B * d!
     have hex_le : ∃ d ∈ O, d ≤ t := ⟨O.head hOne, List.head_mem hOne, hlo⟩
-    have hfind : ∀ (L : List ℕ), L.Pairwise (· < ·) → IsBlockDense B L →
+    have hfind : ∀ (L : List ℕ), L.Pairwise (· < ·) → q25 B L →
         ∀ (hL : L ≠ []), L.head hL ≤ t → t < B * L.getLast hL →
         ∃ d ∈ L, d ≤ t ∧ t < B * d := by
       intro L
@@ -1838,9 +1838,9 @@ theorem main_proof :
   have hW_zero_gap : ∀ t, t ≤ c → (∀ O ∈ Bs, ∀ hOne : O ≠ [],
       O.head hOne ≤ t → B * O.getLast hOne ≤ t) → srsLegWidth j t = 0 := by
     intro t htc hgap
-    rw [srsLegWidth_eq_zero_iff hq hjeq (le_trans htc hc_le_2j)]
+    rw [q20 hq hjeq (le_trans htc hc_le_2j)]
     intro d hd hdt
-    have hd_mem : d ∈ Bs.flatten := by rw [hBs_flat, mem_sortedDivisors hq1]; exact hd
+    have hd_mem : d ∈ Bs.flatten := by rw [hBs_flat, q34 hq1]; exact hd
     rcases List.mem_flatten.mp hd_mem with ⟨O, hO, hdO⟩
     have hOne := hBs_ne O hO
     have hb := hO_bounds O hO hOne d hdO
@@ -1908,13 +1908,13 @@ theorem main_proof :
   -- Define leftArea O for any O ∈ Bs with B * O.getLast <= c
   let leftArea : List ℕ → ℤ := fun O =>
     if hOne : O ≠ [] then
-      (legSlice j (O.head hOne) (B * O.getLast hOne - 1)).sum
+      (q58 j (O.head hOne) (B * O.getLast hOne - 1)).sum
     else 0
   -- Key Area Formula 1: for any left block O (B * max O <= c),
   -- 2 * leftArea O = (B - 1) * (O.sum + (O.map (q / ·)).sum)!
   have hLeftArea_eq : ∀ O (hO : O ∈ Bs) (hOne : O ≠ []),
       B * O.getLast hOne ≤ c →
-      2 * (legSlice j (O.head hOne) (B * O.getLast hOne - 1)).sum =
+      2 * (q58 j (O.head hOne) (B * O.getLast hOne - 1)).sum =
         ((B - 1 : ℕ) : ℤ) * ((O.sum : ℤ) + ((O.map (fun d => q / d)).sum : ℤ)) := by
     intro O hO hOne hBc
     set a := O.head hOne
@@ -1957,21 +1957,21 @@ theorem main_proof :
         · have hgt : B * b < O'.head hO'ne := hBs_gap_order L1 L2 O O' (by simpa [List.append_assoc] using hBs_eq) h2'
           omega
     -- Extend sum from [a, B*b - 1] to [a, B*b] (since W_{B*b} = 0!)
-    rw [legSlice_sum hj ha1 (by omega)]
+    rw [q59 hj ha1 (by omega)]
     have hext : ∑ t ∈ Finset.Icc a (B * b - 1), ((srsLegTail j t - srsLegTail j (t + 1) : ℕ) : ℤ) * srsLegWidth j t =
         ∑ t ∈ Finset.Icc a (B * b), ((srsLegTail j t - srsLegTail j (t + 1) : ℕ) : ℤ) * srsLegWidth j t := by
       have hIcc : Finset.Icc a (B * b) = insert (B * b) (Finset.Icc a (B * b - 1)) := by
         ext x; simp only [Finset.mem_Icc, Finset.mem_insert]; omega
       rw [hIcc, Finset.sum_insert (by simp only [Finset.mem_Icc]; omega), hWBb, mul_zero, zero_add]
-    rw [hext, sum_by_parts_legs hj ha1 (by omega) hBc, hWa_prev, hWBb, mul_zero, mul_zero, sub_zero, zero_add,
-      sum_tail_mul_width_step hq hjeq ha1 hBc]
+    rw [hext, q50 hj ha1 (by omega) hBc, hWa_prev, hWBb, mul_zero, mul_zero, sub_zero, zero_add,
+      q52 hq hjeq ha1 hBc]
     -- Both filtered divisor sets equal O.toFinset!
     have hset1 : q.divisors.filter (fun d => a ≤ d ∧ d ≤ B * b) = O.toFinset := by
       ext d
       simp only [Finset.mem_filter, List.mem_toFinset]
       constructor
       · rintro ⟨hdq, hda, hdBb⟩
-        have hd_mem : d ∈ Bs.flatten := by rw [hBs_flat, mem_sortedDivisors hq1]; exact hdq
+        have hd_mem : d ∈ Bs.flatten := by rw [hBs_flat, q34 hq1]; exact hdq
         rcases List.mem_flatten.mp hd_mem with ⟨O', hO', hdO'⟩
         have hO'ne := hBs_ne O' hO'
         have hb' := hO_bounds O' hO' hO'ne d hdO'
@@ -1993,7 +1993,7 @@ theorem main_proof :
       constructor
       · rintro ⟨hdq, haBd, hBdBb⟩
         have hd_le_b : d ≤ b := Nat.le_of_mul_le_mul_left hBdBb (by omega)
-        have hd_mem : d ∈ Bs.flatten := by rw [hBs_flat, mem_sortedDivisors hq1]; exact hdq
+        have hd_mem : d ∈ Bs.flatten := by rw [hBs_flat, q34 hq1]; exact hdq
         rcases List.mem_flatten.mp hd_mem with ⟨O', hO', hdO'⟩
         have hO'ne := hBs_ne O' hO'
         have hb' := hO_bounds O' hO' hO'ne d hdO'
@@ -2018,11 +2018,11 @@ theorem main_proof :
       have hdO : d ∈ O := List.mem_toFinset.mp hd
       have hbO := hO_bounds O hO hOne d hdO
       have hBdc : B * d ≤ c := le_trans (Nat.mul_le_mul_left B hbO.2) hBc
-      exact two_mul_tail_sub hq hjeq (hBs_odd O hO d hdO).2 hBdc
+      exact q48 hq hjeq (hBs_odd O hO d hdO).2 hBdc
     rw [hsum_eq, ← Finset.mul_sum, Finset.sum_add_distrib]
     congr 1
     have h1 : ∑ d ∈ O.toFinset, (d : ℤ) = (O.sum : ℤ) := by
-      rw [list_sum_eq_toFinset_sum O (hBs_nodup O hO)]; push_cast; rfl
+      rw [q24 O (hBs_nodup O hO)]; push_cast; rfl
 
     have hsum_map : ∀ (L : List ℕ) (f : ℕ → ℕ), L.Nodup →
         ((L.map f).sum : ℤ) = ∑ d ∈ L.toFinset, (f d : ℤ) := by
@@ -2041,7 +2041,7 @@ theorem main_proof :
   have hMidBlock_spec : ∀ O (hO : O ∈ Bs) (hOne : O ≠ []),
       O.head hOne ≤ c → c < B * O.getLast hOne →
       (O.map (fun d => q / d)).reverse = O ∧
-      2 * (legSlice j (O.head hOne) c).sum - srsLegWidth j c =
+      2 * (q58 j (O.head hOne) c).sum - srsLegWidth j c =
         ((B - 1 : ℕ) : ℤ) * (O.sum : ℤ) := by
     intro O hO hOne ha_le hc_lt
     set a := O.head hOne
@@ -2056,7 +2056,7 @@ theorem main_proof :
       exact List.mem_reverse.mpr (List.mem_map.mpr ⟨O, hO, rfl⟩)
     have hO'_ne : O' ≠ [] := hBs_ne O' hO'_mem
     -- Find d ∈ O with d <= c < B * d
-    have hfind : ∀ (L : List ℕ), L.Pairwise (· < ·) → IsBlockDense B L →
+    have hfind : ∀ (L : List ℕ), L.Pairwise (· < ·) → q25 B L →
         ∀ (hL : L ≠ []), L.head hL ≤ c → c < B * L.getLast hL →
         ∃ d ∈ L, d ≤ c ∧ c < B * d := by
       intro L
@@ -2124,17 +2124,17 @@ theorem main_proof :
         have hgt := hBs_gap_order L1a (L1b ++ O :: L2) O2 O (by rw [hBs_eq, hL1eq]; simp [List.append_assoc]) (by simp)
         omega
     -- 3. Apply summation by parts on [a, c]
-    have hleg_eq : (legSlice j a c).sum =
+    have hleg_eq : (q58 j a c).sum =
         (∑ d ∈ O.toFinset.filter (· ≤ c), (srsLegTail j d : ℤ)) -
         (∑ d ∈ O.toFinset.filter (fun d => B * d ≤ c), (srsLegTail j (B * d) : ℤ)) := by
-      rw [legSlice_sum hj ha1 le_rfl, sum_by_parts_legs hj ha1 ha_le le_rfl,
-        hWa_prev, srsLegTail_succ_rowLen hj, Nat.cast_zero, mul_zero, zero_mul, sub_zero, zero_add,
-        sum_tail_mul_width_step hq hjeq ha1 le_rfl]
+      rw [q59 hj ha1 le_rfl, q50 hj ha1 ha_le le_rfl,
+        hWa_prev, q11 hj, Nat.cast_zero, mul_zero, zero_mul, sub_zero, zero_add,
+        q52 hq hjeq ha1 le_rfl]
       have hset1 : q.divisors.filter (fun d => a ≤ d ∧ d ≤ c) = O.toFinset.filter (· ≤ c) := by
         ext d; simp only [Finset.mem_filter, List.mem_toFinset]
         constructor
         · rintro ⟨hdq, hda, hdc⟩
-          have hd_mem : d ∈ Bs.flatten := by rw [hBs_flat, mem_sortedDivisors hq1]; exact hdq
+          have hd_mem : d ∈ Bs.flatten := by rw [hBs_flat, q34 hq1]; exact hdq
           rcases List.mem_flatten.mp hd_mem with ⟨O2, hO2, hdO2⟩
           have hO2ne := hBs_ne O2 hO2
           have hb2 := hO_bounds O2 hO2 hO2ne d hdO2
@@ -2154,7 +2154,7 @@ theorem main_proof :
         ext d; simp only [Finset.mem_filter, List.mem_toFinset]
         constructor
         · rintro ⟨hdq, haBd, hBdc⟩
-          have hd_mem : d ∈ Bs.flatten := by rw [hBs_flat, mem_sortedDivisors hq1]; exact hdq
+          have hd_mem : d ∈ Bs.flatten := by rw [hBs_flat, q34 hq1]; exact hdq
           rcases List.mem_flatten.mp hd_mem with ⟨O2, hO2, hdO2⟩
           have hO2ne := hBs_ne O2 hO2
           have hb2 := hO_bounds O2 hO2 hO2ne d hdO2
@@ -2175,7 +2175,7 @@ theorem main_proof :
     -- 4. Express W_c as (O.toFinset.filter (fun d => d ≤ c ∧ c < B * d)).card
     have hWc_eq : srsLegWidth j c =
         ((O.toFinset.filter (fun d => d ≤ c ∧ c < B * d)).card : ℤ) := by
-      rw [srsLegWidth_eq_card_sub hq hjeq hc_le_2j]
+      rw [q18 hq hjeq hc_le_2j]
       have hsub : q.divisors.filter (fun e => B * e ≤ c) ⊆ q.divisors.filter (· ≤ c) := by
         intro e he; simp only [Finset.mem_filter] at he ⊢; exact ⟨he.1, by nlinarith only [hB2, he.2]⟩
       have hsdiff : (q.divisors.filter (· ≤ c)) \ (q.divisors.filter (fun e => B * e ≤ c)) =
@@ -2185,7 +2185,7 @@ theorem main_proof :
         constructor
         · rintro ⟨⟨hdq, hdc⟩, hgt⟩
           have hcBd : c < B * d := hgt hdq
-          have hd_mem : d ∈ Bs.flatten := by rw [hBs_flat, mem_sortedDivisors hq1]; exact hdq
+          have hd_mem : d ∈ Bs.flatten := by rw [hBs_flat, q34 hq1]; exact hdq
           rcases List.mem_flatten.mp hd_mem with ⟨O2, hO2, hdO2⟩
           have hO2ne := hBs_ne O2 hO2
           have hb2 := hO_bounds O2 hO2 hO2ne d hdO2
@@ -2234,7 +2234,7 @@ theorem main_proof :
       intro d hd
       rw [← hO'_eq]
       exact List.mem_reverse.mpr (List.mem_map.mpr ⟨d, hd, rfl⟩)
-    -- Evaluate 2 * (legSlice j a c).sum - W_c
+    -- Evaluate 2 * (q58 j a c).sum - W_c
     refine ⟨hO'_eq, ?_⟩
     rw [hleg_eq, hWc_eq, ← hunion_sm, Finset.sum_union hdisj_sm]
     have hcard_sum : (S_mid.card : ℤ) = ∑ _ ∈ S_mid, (1 : ℤ) := by simp
@@ -2255,7 +2255,7 @@ theorem main_proof :
         refine Finset.sum_congr rfl fun d hd => ?_
         have hd_f := Finset.mem_filter.mp hd
         have hdO := List.mem_toFinset.mp hd_f.1
-        exact two_mul_tail_sub hq hjeq (hBs_odd O hO d hdO).2 hd_f.2
+        exact q48 hq hjeq (hBs_odd O hO d hdO).2 hd_f.2
       rw [h1, ← Finset.mul_sum, Finset.sum_add_distrib]
       congr 2
       -- Bijection d ↦ q / d from S_small to S_large
@@ -2294,7 +2294,7 @@ theorem main_proof :
         refine Finset.sum_congr rfl fun d hd => ?_
         have hd_f := Finset.mem_filter.mp hd
         have hdO := List.mem_toFinset.mp hd_f.1
-        exact two_mul_tail_odd_sub_one hq hjeq (hBs_odd O hO d hdO).2 hd_f.2.1
+        exact q49 hq hjeq (hBs_odd O hO d hdO).2 hd_f.2.1
       have hbij_mid : ∑ d ∈ S_mid, (q / d : ℤ) = ∑ d ∈ S_mid, (d : ℤ) := by
         refine Finset.sum_bij (fun d _ => q / d) ?_ ?_ ?_ ?_
         · intro d hd
@@ -2344,28 +2344,28 @@ theorem main_proof :
       ring
     rw [hpart_small, hpart_mid]
     have hO_sum_fin : (O.sum : ℤ) = ∑ d ∈ O.toFinset, (d : ℤ) := by
-      rw [list_sum_eq_toFinset_sum O (hBs_nodup O hO)]; push_cast; rfl
+      rw [q24 O (hBs_nodup O hO)]; push_cast; rfl
     rw [hO_sum_fin, ← hunion_all, Finset.sum_union hdisj_sml, Finset.sum_union hdisj_sm]
     ring
-  -- Now evaluate posRunSumsAux 0 (legSlice j u v) on ANY prefix of left blocks!
+  -- Now evaluate posRunSumsAux 0 (q58 j u v) on ANY prefix of left blocks!
   -- General lemma: given L ⊆ Bs (all left blocks) such that blocks in L are ordered with B-gaps
   -- and lie inside [u, v] (with all other blocks of Bs outside [u, v]):
   have hposRuns_left : ∀ (L : List (List ℕ)) (u v : ℕ)
-      (hmem : ∀ O ∈ L, O ∈ Bs), HasBlockGaps B L →
+      (hmem : ∀ O ∈ L, O ∈ Bs), q26 B L →
       1 ≤ u → u ≤ v + 1 → v ≤ c →
       (∀ O (hO : O ∈ L), u ≤ O.head (hBs_ne O (hmem O hO)) ∧
         B * O.getLast (hBs_ne O (hmem O hO)) ≤ v) →
       (∀ O (hO : O ∈ Bs), O ∉ L →
         B * O.getLast (hBs_ne O hO) < u ∨ v < O.head (hBs_ne O hO)) →
-      posRunSumsAux 0 (legSlice j u v) = L.map leftArea := by
+      posRunSumsAux 0 (q58 j u v) = L.map leftArea := by
     intro L
     induction L with
     | nil =>
         intro u v _ _ hu huv hvc _ hout
         simp only [List.map_nil]
-        apply posRunSumsAux_all_zero
+        apply q53
         intro x hx
-        rcases (mem_legSlice_iff hj hu hvc x).mp hx with ⟨t, hut, htv, rfl⟩
+        rcases (q62 hj hu hvc x).mp hx with ⟨t, hut, htv, rfl⟩
         apply hW_zero_gap t (le_trans htv hvc)
         intro O hO hOne hhead_le
         rcases hout O hO (by simp) with hlt | hgt
@@ -2385,17 +2385,17 @@ theorem main_proof :
         have ha_add1_Bb : a + 1 ≤ B * b := by nlinarith only [hab, hB2, hb1]
         have ha_lt_Bb : a ≤ B * b - 1 := by omega
         have hBb_le_c : B * b ≤ c := le_trans hBb_in hvc
-        -- Split legSlice j u v = legSlice j u (a - 1) ++ legSlice j a (B*b - 1) ++ legSlice j (B*b) v!
-        have hsplit1 : legSlice j u v = legSlice j u (a - 1) ++ legSlice j a v := by
-          have := legSlice_append (j := j) (u := u) (m := a - 1) (v := v) (by omega) (by omega)
+        -- Split q58 j u v = q58 j u (a - 1) ++ q58 j a (B*b - 1) ++ q58 j (B*b) v!
+        have hsplit1 : q58 j u v = q58 j u (a - 1) ++ q58 j a v := by
+          have := q60 (j := j) (u := u) (m := a - 1) (v := v) (by omega) (by omega)
           rwa [show a - 1 + 1 = a by omega] at this
-        have hsplit2 : legSlice j a v = legSlice j a (B * b - 1) ++ legSlice j (B * b) v := by
-          have := legSlice_append (j := j) (u := a) (m := B * b - 1) (v := v) (by omega) (by omega)
+        have hsplit2 : q58 j a v = q58 j a (B * b - 1) ++ q58 j (B * b) v := by
+          have := q60 (j := j) (u := a) (m := B * b - 1) (v := v) (by omega) (by omega)
           rwa [show B * b - 1 + 1 = B * b by omega] at this
-        -- 1. legSlice j u (a - 1) is all zeros
-        have hZ1 : ∀ x ∈ legSlice j u (a - 1), x = 0 := by
+        -- 1. q58 j u (a - 1) is all zeros
+        have hZ1 : ∀ x ∈ q58 j u (a - 1), x = 0 := by
           intro x hx
-          rcases (mem_legSlice_iff hj hu (by omega) x).mp hx with ⟨t, hut, hta, rfl⟩
+          rcases (q62 hj hu (by omega) x).mp hx with ⟨t, hut, hta, rfl⟩
           apply hW_zero_gap t (by omega)
           intro O' hO' hO'ne hhead_le
           by_cases hO'L : O' ∈ O :: rest
@@ -2408,14 +2408,14 @@ theorem main_proof :
           · rcases hout O' hO' hO'L with hlt | hgt
             · omega
             · omega
-        -- 2. legSlice j a (B*b - 1) is nonempty and all > 0
-        have hP_ne : legSlice j a (B * b - 1) ≠ [] := legSlice_ne_nil hj ha1 ha_lt_Bb (by omega)
-        have hP_pos : ∀ x ∈ legSlice j a (B * b - 1), 0 < x := by
+        -- 2. q58 j a (B*b - 1) is nonempty and all > 0
+        have hP_ne : q58 j a (B * b - 1) ≠ [] := q63 hj ha1 ha_lt_Bb (by omega)
+        have hP_pos : ∀ x ∈ q58 j a (B * b - 1), 0 < x := by
           intro x hx
-          rcases (mem_legSlice_iff hj ha1 (by omega) x).mp hx with ⟨t, hat, htb, rfl⟩
+          rcases (q62 hj ha1 (by omega) x).mp hx with ⟨t, hat, htb, rfl⟩
           exact hW_pos_in_block O hO hOne t hat (show t < B * b by omega) (by omega)
-        -- 3. legSlice j (B*b) v starts with W_{B*b} = 0!
-        have hTail_ne : legSlice j (B * b) v ≠ [] := legSlice_ne_nil hj (by omega) hBb_in hvc
+        -- 3. q58 j (B*b) v starts with W_{B*b} = 0!
+        have hTail_ne : q58 j (B * b) v ≠ [] := q63 hj (by omega) hBb_in hvc
         have hWBb0 : srsLegWidth j (B * b) = 0 := by
           apply hW_zero_gap (B * b) hBb_le_c
           intro O' hO' hO'ne hhead_le
@@ -2427,10 +2427,10 @@ theorem main_proof :
           · rcases hout O' hO' hO'L with hlt | hgt
             · omega
             · omega
-        have hTail_head0 : ∃ tl, legSlice j (B * b) v = 0 :: tl := by
+        have hTail_head0 : ∃ tl, q58 j (B * b) v = 0 :: tl := by
           obtain ⟨hd, tl, hEq⟩ := List.exists_cons_of_ne_nil hTail_ne
           have hhd : hd = 0 := by
-            have := legSlice_head hj (show 1 ≤ B * b by omega) hBb_in hvc
+            have := q64 hj (show 1 ≤ B * b by omega) hBb_in hvc
             rw [hWBb0] at this
             simpa [hEq] using this
           exact ⟨tl, by rw [hEq, hhd]⟩
@@ -2445,19 +2445,19 @@ theorem main_proof :
               simp only [List.cons_append, posRunSumsAux, hy, lt_irrefl, ↓reduceIte, List.nil_append]
               exact ihz (fun w hw => hz w (List.mem_cons_of_mem y hw))
         rw [hsplit1, hpos_app_zero _ _ hZ1, hsplit2,
-          posRunSumsAux_append_of_head_zero _ _ 0 (Or.inr hTail_head0),
-          posRunSumsAux_all_pos _ 0 hP_ne le_rfl hP_pos]
-        -- Note legSlice j (B*b) v = legSlice j (B*b) (B*b) ++ legSlice j (B*b + 1) v, first piece all 0
-        have hsplit3 : legSlice j (B * b) v = legSlice j (B * b) (B * b) ++ legSlice j (B * b + 1) v :=
-          legSlice_append (by omega) hBb_in
-        have hZ3 : ∀ x ∈ legSlice j (B * b) (B * b), x = 0 := by
+          q55 _ _ 0 (Or.inr hTail_head0),
+          q54 _ 0 hP_ne le_rfl hP_pos]
+        -- Note q58 j (B*b) v = q58 j (B*b) (B*b) ++ q58 j (B*b + 1) v, first piece all 0
+        have hsplit3 : q58 j (B * b) v = q58 j (B * b) (B * b) ++ q58 j (B * b + 1) v :=
+          q60 (by omega) hBb_in
+        have hZ3 : ∀ x ∈ q58 j (B * b) (B * b), x = 0 := by
           intro x hx
-          rcases (mem_legSlice_iff hj (by omega) hBb_le_c x).mp hx with ⟨t, h1, h2, rfl⟩
+          rcases (q62 hj (by omega) hBb_le_c x).mp hx with ⟨t, h1, h2, rfl⟩
           have : t = B * b := by omega
           rw [this, hWBb0]
         rw [hsplit3, hpos_app_zero _ _ hZ3]
         -- Apply IH to rest on [B*b + 1, v]
-        have hbg_rest : HasBlockGaps B rest := by cases rest <;> [trivial; exact hbg.2]
+        have hbg_rest : q26 B rest := by cases rest <;> [trivial; exact hbg.2]
         have hrest_in : ∀ O' (hO' : O' ∈ rest),
             B * b + 1 ≤ O'.head (hBs_ne O' (hmem O' (List.mem_cons_of_mem O hO'))) ∧
             B * O'.getLast (hBs_ne O' (hmem O' (List.mem_cons_of_mem O hO'))) ≤ v := by
@@ -2531,7 +2531,7 @@ theorem main_proof :
         · simp only [decide_eq_false_iff_not, not_forall]; exact ⟨hOne, by have := (hO_bounds O hO hOne _ (List.head_mem hOne)).2; nlinarith only [hR, this, hB2]⟩
         · simp only [decide_eq_false_iff_not, not_forall]; exact ⟨hOne, by omega⟩
     · -- Pairwise monotonicity follows from hBs_gap_order!
-      have hpw_gen : ∀ (L : List (List ℕ)), (∀ O ∈ L, O ∈ Bs) → HasBlockGaps B L →
+      have hpw_gen : ∀ (L : List (List ℕ)), (∀ O ∈ L, O ∈ Bs) → q26 B L →
           L.Pairwise (fun O1 O2 =>
             (decide (∀ h : O1 ≠ [], O1.head h ≤ c ∧ c < B * O1.getLast h) = true →
               decide (∀ h : O2 ≠ [], B * O2.getLast h ≤ c) = false) ∧
@@ -2600,9 +2600,9 @@ theorem main_proof :
     · intro h _
       rw [hhead_conj]
       exact (hBd_le_c_iff _ hb_mem).mp (h hOne)
-  -- Helper: HasBlockGaps on leftBs (sublist of Bs, wait: leftBs is a prefix of Bs!)
-  have hbg_left : HasBlockGaps B leftBs := by
-    have hbg_pref : ∀ (L1 L2 : List (List ℕ)), HasBlockGaps B (L1 ++ L2) → HasBlockGaps B L1 := by
+  -- Helper: q26 on leftBs (sublist of Bs, wait: leftBs is a prefix of Bs!)
+  have hbg_left : q26 B leftBs := by
+    have hbg_pref : ∀ (L1 L2 : List (List ℕ)), q26 B (L1 ++ L2) → q26 B L1 := by
       intro L1
       induction L1 with
       | nil => intro _ _; trivial
@@ -2638,9 +2638,9 @@ theorem main_proof :
   -- Helper: nonnegativity of srsWidthsHalf j
   have hhalf_nn : ∀ x ∈ srsWidthsHalf j, 0 ≤ x := by
     intro x hx
-    rw [← legSlice_eq_srsWidthsHalf hj] at hx
-    rcases (mem_legSlice_iff hj le_rfl le_rfl x).mp hx with ⟨t, _, htc, rfl⟩
-    exact srsLegWidth_nonneg hj (le_trans htc hc_le_2j)
+    rw [← q61 hj] at hx
+    rcases (q62 hj le_rfl le_rfl x).mp hx with ⟨t, _, htc, rfl⟩
+    exact q19 hj (le_trans htc hc_le_2j)
   -- Helper: mapping (2 * ·) over leftBs.map leftArea and its reverse!
   have hmap_left : (leftBs.map leftArea).map (2 * ·) =
       leftBs.map (fun O => ((B - 1 : ℕ) : ℤ) * ((O.sum : ℤ) + ((O.map (fun d => q / d)).sum : ℤ))) := by
@@ -2680,7 +2680,7 @@ theorem main_proof :
         · exact (decide_eq_true_eq.mp (List.mem_filter.mp hL).2) hOne
         · have := (decide_eq_true_eq.mp (List.mem_filter.mp hR).2) hOne; omega
       have hhalf_runs : posRunSumsAux 0 (srsWidthsHalf j) = leftBs.map leftArea := by
-        rw [← legSlice_eq_srsWidthsHalf hj]
+        rw [← q61 hj]
         apply hposRuns_left leftBs 1 c (fun O hO => (List.mem_filter.mp hO).1) hbg_left
           le_rfl (by omega) le_rfl
         · intro O hO
@@ -2696,12 +2696,12 @@ theorem main_proof :
           · right; exact (decide_eq_true_eq.mp (List.mem_filter.mp hR).2) (hBs_ne O hO)
       -- Since srsWidthsHalf j ends with W_c = 0, srsWidthsFull j = h ++ h.reverse.tail splits at 0!
       have hne_half : srsWidthsHalf j ≠ [] := by
-        rw [← legSlice_eq_srsWidthsHalf hj]; exact legSlice_ne_nil hj le_rfl hc1 le_rfl
+        rw [← q61 hj]; exact q63 hj le_rfl hc1 le_rfl
       have hlast0 : (srsWidthsHalf j).getLast hne_half = 0 := by
         have hgl_eq : ∀ {l1 l2 : List ℤ} (h1 : l1 ≠ []) (h2 : l2 ≠ []), l1 = l2 → l1.getLast h1 = l2.getLast h2 := by
           rintro l1 _ h1 _ rfl; rfl
-        rw [hgl_eq hne_half (legSlice_ne_nil hj le_rfl hc1 le_rfl) (legSlice_eq_srsWidthsHalf hj).symm,
-          legSlice_getLast hj le_rfl hc1 le_rfl, hWc0]
+        rw [hgl_eq hne_half (q63 hj le_rfl hc1 le_rfl) (q61 hj).symm,
+          q65 hj le_rfl hc1 le_rfl, hWc0]
       obtain ⟨h', hh'⟩ : ∃ h', srsWidthsHalf j = h' ++ [0] :=
         ⟨(srsWidthsHalf j).dropLast, by rw [← hlast0, List.dropLast_append_getLast hne_half]⟩
       have hparts_eq : srsPartsList j = leftBs.map leftArea ++ (leftBs.map leftArea).reverse := by
@@ -2709,12 +2709,12 @@ theorem main_proof :
         dsimp only
         have hrev_tail : (srsWidthsHalf j).reverse.tail = h'.reverse := by
           rw [hh', List.reverse_append, List.reverse_singleton, List.singleton_append, List.tail_cons]
-        rw [hrev_tail, hh', List.append_assoc, List.singleton_append, posRunSumsAux_append_zero_sep]
+        rw [hrev_tail, hh', List.append_assoc, List.singleton_append, q56]
         have hh'_runs : posRunSumsAux 0 h' = leftBs.map leftArea := by
-          rw [← hhalf_runs, hh', posRunSumsAux_append_zero_sep]
+          rw [← hhalf_runs, hh', q56]
           simp [posRunSumsAux]
         have hh'_nn : ∀ x ∈ h', 0 ≤ x := fun x hx => hhalf_nn x (by rw [hh']; simp [hx])
-        rw [posRunSumsAux_reverse h' hh'_nn, hh'_runs]
+        rw [q57 h' hh'_nn, hh'_runs]
       rw [hparts_eq, List.map_append, hmap_left, hmap_right]
       rw [hBs_partition, hmid, List.append_nil, List.map_append]
   | cons O_mid midRest =>
@@ -2734,19 +2734,19 @@ theorem main_proof :
       have ha_mid1 : 1 ≤ a_mid :=
         Nat.pos_of_dvd_of_pos (hBs_odd O_mid hOmidB a_mid (List.head_mem hOmid_ne)).2 (by omega)
       rcases hMidBlock_spec O_mid hOmidB hOmid_ne hOmid_cond.1 hOmid_cond.2 with ⟨hOmid_conj, hOmid_area⟩
-      -- Split srsWidthsHalf j = A ++ P where A = legSlice j 1 (a_mid - 1), P = legSlice j a_mid c
-      have hhalf_split : srsWidthsHalf j = legSlice j 1 (a_mid - 1) ++ legSlice j a_mid c := by
-        rw [← legSlice_eq_srsWidthsHalf hj]
-        have := legSlice_append (j := j) (u := 1) (m := a_mid - 1) (v := c) (by omega) (by omega)
+      -- Split srsWidthsHalf j = A ++ P where A = q58 j 1 (a_mid - 1), P = q58 j a_mid c
+      have hhalf_split : srsWidthsHalf j = q58 j 1 (a_mid - 1) ++ q58 j a_mid c := by
+        rw [← q61 hj]
+        have := q60 (j := j) (u := 1) (m := a_mid - 1) (v := c) (by omega) (by omega)
         rwa [show a_mid - 1 + 1 = a_mid by omega] at this
-      set A := legSlice j 1 (a_mid - 1)
-      set P := legSlice j a_mid c
-      have hP_ne : P ≠ [] := legSlice_ne_nil hj ha_mid1 hOmid_cond.1 le_rfl
+      set A := q58 j 1 (a_mid - 1)
+      set P := q58 j a_mid c
+      have hP_ne : P ≠ [] := q63 hj ha_mid1 hOmid_cond.1 le_rfl
       have hP_pos : ∀ x ∈ P, 0 < x := by
         intro x hx
-        rcases (mem_legSlice_iff hj ha_mid1 le_rfl x).mp hx with ⟨t, hat, htc, rfl⟩
+        rcases (q62 hj ha_mid1 le_rfl x).mp hx with ⟨t, hat, htc, rfl⟩
         exact hW_pos_in_block O_mid hOmidB hOmid_ne t hat (by omega) htc
-      have hP_last : P.getLast hP_ne = srsLegWidth j c := legSlice_getLast hj ha_mid1 hOmid_cond.1 le_rfl
+      have hP_last : P.getLast hP_ne = srsLegWidth j c := q65 hj ha_mid1 hOmid_cond.1 le_rfl
       -- Compute posRunSumsAux 0 A = leftBs.map leftArea!
       have hA_runs : posRunSumsAux 0 A = leftBs.map leftArea := by
         apply hposRuns_left leftBs 1 (a_mid - 1) (fun O hO => (List.mem_filter.mp hO).1) hbg_left
@@ -2794,7 +2794,7 @@ theorem main_proof :
         rw [hfull_split]
         by_cases hA_nil : A = []
         · rw [hA_nil, List.reverse_nil, List.nil_append, List.append_nil,
-            posRunSumsAux_all_pos _ 0 hmid_run_ne le_rfl hmid_run_pos, zero_add, hmid_run_sum]
+            q54 _ 0 hmid_run_ne le_rfl hmid_run_pos, zero_add, hmid_run_sum]
           have hLnil : leftBs.map leftArea = [] := by rw [← hA_runs, hA_nil]; rfl
           rw [hLnil]; simp
         · -- A is nonempty, so a_mid >= 2 and A ends with W_{a_mid - 1} = 0!
@@ -2802,7 +2802,7 @@ theorem main_proof :
             by_contra hlt
             have : a_mid = 1 := by omega
             have hA0 : A = [] := by
-              dsimp only [A]; unfold legSlice; rw [show a_mid - 1 + 1 - 1 = 0 by omega]; simp
+              dsimp only [A]; unfold q58; rw [show a_mid - 1 + 1 - 1 = 0 by omega]; simp
             exact hA_nil hA0
           have hWa0 : srsLegWidth j (a_mid - 1) = 0 := by
             apply hW_zero_gap (a_mid - 1) (by omega)
@@ -2818,17 +2818,17 @@ theorem main_proof :
             · omega
             · have := (decide_eq_true_eq.mp (List.mem_filter.mp hR).2) hOne; omega
           have hA_last0 : A.getLast hA_nil = 0 := by
-            dsimp only [A]; rw [legSlice_getLast hj le_rfl (by omega) (by omega), hWa0]
+            dsimp only [A]; rw [q65 hj le_rfl (by omega) (by omega), hWa0]
           obtain ⟨A', hA'⟩ : ∃ A', A = A' ++ [0] :=
             ⟨A.dropLast, by rw [← hA_last0, List.dropLast_append_getLast hA_nil]⟩
           have hA'_runs : posRunSumsAux 0 A' = leftBs.map leftArea := by
-            rw [← hA_runs, hA', posRunSumsAux_append_zero_sep]; simp [posRunSumsAux]
+            rw [← hA_runs, hA', q56]; simp [posRunSumsAux]
           have hA'_nn : ∀ x ∈ A', 0 ≤ x := fun x hx => hA_nn x (by rw [hA']; simp [hx])
           rw [hA', List.reverse_append, List.reverse_singleton, List.singleton_append,
             List.append_assoc, List.append_assoc, List.singleton_append,
-            posRunSumsAux_append_zero_sep, posRunSumsAux_append_zero_sep,
-            posRunSumsAux_all_pos _ 0 hmid_run_ne le_rfl hmid_run_pos, zero_add, hmid_run_sum,
-            posRunSumsAux_reverse A' hA'_nn, hA'_runs]
+            q56, q56,
+            q54 _ 0 hmid_run_ne le_rfl hmid_run_pos, zero_add, hmid_run_sum,
+            q57 A' hA'_nn, hA'_runs]
           simp [List.append_assoc]
       rw [hparts_eq, List.map_append, List.map_append, hmap_left, hmap_right]
       rw [hBs_partition, hmid, List.map_append, List.map_append]
@@ -2841,33 +2841,33 @@ theorem main_proof :
 
 
 /-- Splitting a list where every consecutive pair satisfies `2 * x < y` gives singletons. -/
-private lemma splitDenseAux_singletons (B : ℕ) :
+private lemma q67 (B : ℕ) :
     ∀ (d : ℕ) (ds : List ℕ),
       (d :: ds).Pairwise (fun x y => B * x < y) →
-      splitDenseAux B [d] d ds = (d :: ds).map (fun x => [x])
+      q3 B [d] d ds = (d :: ds).map (fun x => [x])
   | d, [], _ => rfl
   | d, d2 :: ds, hpw => by
       have hpw' := List.pairwise_cons.mp hpw
       have hgap : B * d < d2 := hpw'.1 d2 (by simp)
-      simp only [splitDenseAux, if_pos hgap, List.reverse_singleton, List.map_cons]
+      simp only [q3, if_pos hgap, List.reverse_singleton, List.map_cons]
       congr 1
-      exact splitDenseAux_singletons B d2 ds hpw'.2
+      exact q67 B d2 ds hpw'.2
 
-private lemma splitDense_singletons (B : ℕ) :
-    ∀ (l : List ℕ), l.Pairwise (fun x y => B * x < y) → splitDense B l = l.map (fun x => [x])
+private lemma q68 (B : ℕ) :
+    ∀ (l : List ℕ), l.Pairwise (fun x y => B * x < y) → q4 B l = l.map (fun x => [x])
   | [], _ => rfl
-  | d :: ds, hpw => splitDenseAux_singletons B d ds hpw
+  | d :: ds, hpw => q67 B d ds hpw
 
 /-- Sorted divisors of `p^r` (`p` prime) is `[1, p, ..., p^r]`. -/
-private lemma sortedDivisors_prime_pow {p : ℕ} (hp : Nat.Prime p) (r : ℕ) :
-    sortedDivisors (p ^ r) = (List.range (r + 1)).map (fun i => p ^ i) := by
+private lemma q69 {p : ℕ} (hp : Nat.Prime p) (r : ℕ) :
+    q0 (p ^ r) = (List.range (r + 1)).map (fun i => p ^ i) := by
   have hp2 : 2 ≤ p := hp.two_le
   have hpr1 : 1 ≤ p ^ r := Nat.one_le_pow r p (by omega)
-  apply list_eq_of_pairwise_lt (sortedDivisors_pairwise_lt (p ^ r))
+  apply q36 (q33 (p ^ r))
   · rw [List.pairwise_map]
     exact List.pairwise_lt_range.imp fun h => Nat.pow_lt_pow_right (by omega) h
   · intro x
-    rw [mem_sortedDivisors hpr1, Nat.mem_divisors]
+    rw [q34 hpr1, Nat.mem_divisors]
     simp only [List.mem_map, List.mem_range, ne_eq, Nat.pow_eq_zero, hp.ne_zero, false_and,
       not_false_eq_true, and_true]
     constructor
@@ -2878,48 +2878,48 @@ private lemma sortedDivisors_prime_pow {p : ℕ} (hp : Nat.Prime p) (r : ℕ) :
       exact Nat.pow_dvd_pow p (by omega)
 
 /-- Part 1 of OEIS A386608: every part `P` of `SRS(k)` satisfies `k <= P^2` (via AM-GM!). -/
-private lemma le_part_sq {k : ℕ} (hk : 1 ≤ k) {P : ℤ} (hP : P ∈ srsPartsList k) :
+private lemma q70 {k : ℕ} (hk : 1 ≤ k) {P : ℤ} (hP : P ∈ srsPartsList k) :
     (k : ℤ) ≤ P ^ 2 := by
-  rcases exists_two_pow_mul_odd k hk with ⟨m, q, hq, hkeq⟩
+  rcases q6 k hk with ⟨m, q, hq, hkeq⟩
   have hq1 : 1 ≤ q := by rcases hq with ⟨t, rfl⟩; omega
   have hq0 : q ≠ 0 := by omega
   set B := 2 ^ (m + 1)
   have h2m1 : 1 ≤ 2 ^ m := Nat.one_le_pow m 2 (by omega)
   have hB_eq : B = 2 * 2 ^ m := by dsimp only [B]; rw [pow_succ']
-  set Bs := splitDense B (sortedDivisors q)
-  rcases splitDense_spec B (sortedDivisors q) with ⟨hBs_ne, hBs_flat, _, _⟩
+  set Bs := q4 B (q0 q)
+  rcases q31 B (q0 q) with ⟨hBs_ne, hBs_flat, _, _⟩
   have hBs_nodup : ∀ O ∈ Bs, O.Nodup := by
-    have hp := sortedDivisors_pairwise_lt q; rw [← hBs_flat] at hp
+    have hp := q33 q; rw [← hBs_flat] at hp
     intro O hO; exact (hp.sublist (List.sublist_flatten_of_mem hO)).imp (fun h => ne_of_lt h)
   have hBs_odd : ∀ O ∈ Bs, ∀ d ∈ O, Odd d ∧ d ∣ q := by
     intro O hO d hd
-    have hmem : d ∈ sortedDivisors q := by rw [← hBs_flat, List.mem_flatten]; exact ⟨O, hO, hd⟩
-    have hdq : d ∣ q := (Nat.mem_divisors.mp ((mem_sortedDivisors hq1).mp hmem)).1
+    have hmem : d ∈ q0 q := by rw [← hBs_flat, List.mem_flatten]; exact ⟨O, hO, hd⟩
+    have hdq : d ∣ q := (Nat.mem_divisors.mp ((q34 hq1).mp hmem)).1
     have hd_odd : Odd d := by
       rcases hdq with ⟨u, hu⟩; rcases hq with ⟨w, hw⟩
       by_contra h; rw [Nat.not_odd_iff_even] at h; rcases h with ⟨v, hv⟩
       have : 2 * (v * u) = 2 * w + 1 := by nlinarith only [hu, hv, hw]
       omega
     exact ⟨hd_odd, hdq⟩
-  have ha384_eq : a384149Row k = Bs.map (fun O => (B - 1) * O.sum) := by
-    unfold a384149Row
-    rw [twoDenseSublists_eq_lift hq hkeq, List.map_map]
+  have ha384_eq : q5 k = Bs.map (fun O => (B - 1) * O.sum) := by
+    unfold q5
+    rw [q44 hq hkeq, List.map_map]
     apply List.map_congr_left
     intro O hO
-    exact liftBlock_sum hq hkeq (hBs_nodup O hO) (hBs_odd O hO)
+    exact q45 hq hkeq (hBs_nodup O hO) (hBs_odd O hO)
   have hconj : (Bs.map (fun O => (O.map (fun d => q / d)).reverse)).reverse = Bs :=
-    oddBlocks_conj_reverse (B := B) hq1
-  have ha384_rev : (a384149Row k).reverse = Bs.map (fun O => (B - 1) * (O.map (fun d => q / d)).sum) := by
+    q40 (B := B) hq1
+  have ha384_rev : (q5 k).reverse = Bs.map (fun O => (B - 1) * (O.map (fun d => q / d)).sum) := by
     rw [ha384_eq, ← List.map_reverse]
     conv_lhs => rw [← hconj]
     rw [List.reverse_reverse, List.map_map]
     apply List.map_congr_left
     intro O _; simp only [Function.comp_apply, List.sum_reverse]
-  have hmaster := main_proof k hk
-  have h2P_mem : 2 * P ∈ List.zipWith (fun (a b : ℕ) => (a : ℤ) + (b : ℤ)) (a384149Row k) (a384149Row k).reverse := by
+  have hmaster := q66 k hk
+  have h2P_mem : 2 * P ∈ List.zipWith (fun (a b : ℕ) => (a : ℤ) + (b : ℤ)) (q5 k) (q5 k).reverse := by
     rw [← hmaster]; exact List.mem_map_of_mem hP
   have hzip_rhs :
-      List.zipWith (fun (a b : ℕ) => (a : ℤ) + (b : ℤ)) (a384149Row k) (a384149Row k).reverse =
+      List.zipWith (fun (a b : ℕ) => (a : ℤ) + (b : ℤ)) (q5 k) (q5 k).reverse =
         Bs.map (fun O => ((B - 1 : ℕ) : ℤ) * ((O.sum : ℤ) + ((O.map (fun d => q / d)).sum : ℤ))) := by
     rw [ha384_rev, ha384_eq]
     have hzw : ∀ (L : List (List ℕ)) (f g : List ℕ → ℕ),
@@ -2963,12 +2963,12 @@ private lemma le_part_sq {k : ℕ} (hk : 1 ≤ k) {P : ℤ} (hP : P ∈ srsParts
   have hB1_sq_nn : (0 : ℤ) ≤ ((B - 1 : ℕ) : ℤ) ^ 2 := by positivity
   nlinarith only [h4P2, hamgm, hB1_sqZ, hkZ, hqnn, hB1_sq_nn]
 
-theorem main_proof_a386608 :
+theorem q71 :
     (∀ n k : ℕ, 1 ≤ n → 1 ≤ k → isMinSRSPart k n → k ≤ n ^ 2) ∧
     (∀ p a : ℕ, Nat.Prime p → Odd p → 1 ≤ a → isMinSRSPart ((p ^ a) ^ 2) (p ^ a)) := by
   constructor
   · intro n k hn hk hmin
-    have hle := le_part_sq hk hmin.1
+    have hle := q70 hk hmin.1
     exact_mod_cast hle
   · intro p a hp hp_odd ha
     have hp3 : 3 ≤ p := by
@@ -2984,13 +2984,13 @@ theorem main_proof_a386608 :
       have h2 : p ^ (i + 1) = p * p ^ i := by rw [pow_succ']
       have h3 : 1 ≤ p ^ i := Nat.one_le_pow i p (by omega)
       nlinarith only [h1, h2, h3, hp3]
-    have ha384 : a384149Row (p ^ r) = (List.range (r + 1)).map (fun i => p ^ i) := by
-      unfold a384149Row
-      rw [sortedDivisors_prime_pow hp r, splitDense_singletons 2 _ hpw_gap, List.map_map]
+    have ha384 : q5 (p ^ r) = (List.range (r + 1)).map (fun i => p ^ i) := by
+      unfold q5
+      rw [q69 hp r, q68 2 _ hpw_gap, List.map_map]
       conv_rhs => rw [← List.map_id ((List.range (r + 1)).map (fun i => p ^ i))]
       apply List.map_congr_left
       intro x _; simp
-    have hmaster := main_proof (p ^ r) hpr1
+    have hmaster := q66 (p ^ r) hpr1
     rw [ha384] at hmaster
     have hrev : ((List.range (r + 1)).map (fun i => p ^ i)).reverse =
         (List.range (r + 1)).map (fun i => p ^ (r - i)) := by
@@ -3046,6 +3046,6 @@ theorem main_proof_a386608 :
 end OMA.A386608Proof
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a386608.main :=
-  OMA.A386608Proof.main_proof_a386608
+  OMA.A386608Proof.q71
 
 

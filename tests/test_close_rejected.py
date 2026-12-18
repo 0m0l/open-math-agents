@@ -137,6 +137,27 @@ class DecideTest(unittest.TestCase):
         self.assertEqual(self.d(file={"path": "statements/S.lean"})[:2], ("close", "A"))
         self.assertEqual(self.d(file={"path": "statements/S.lean", "status": "modified"})[0], "keep")
 
+    def test_historical_size_refusal(self):
+        for path in ("proofs/X.lean", "proofs/X.R1.H2.lean"):
+            for reason in ("lint: file larger than 512 KiB", "lint (trusted re-check): file larger than 1024 KiB",
+                           "lint: file larger than 512 KiB ; forbidden: x",
+                           " LINT: file   larger than 512 KiB", "lint: forbidden: 'sorry'; file larger than 1024 KiB"):
+                self.assertEqual(self.d(row={"reason": reason}, file={"path": path, "on_main": False})[0], "keep")
+        row = {"reason": "lint: file larger than 512 KiB"}
+        self.assertEqual(self.d(row=row)[:2], ("close", "A"))
+        self.assertEqual(self.d(row=row, file={"not_shorter": False})[0], "keep")
+        for path in ("statements/X.lean", "reductions/X.R1.lean"):
+            self.assertEqual(self.d(row=row, file={"path": path, "on_main": False})[:2], ("close", "B"))
+        compiler = {"reason": "compiler reported errors: file larger than expected"}
+        self.assertEqual(self.d(row=compiler, file={"on_main": False})[:2], ("close", "B"))
+
+    def test_size_text_in_quoted_import(self):
+        for text in ("import Bad file larger than 512 KiB", "import Bad; file larger than 512 KiB",
+                     "import Bad; file larger than 512 KiB; forbidden: x",
+                     "import Bad'; file larger than 512 KiB; forbidden: x"):
+            row = {"reason": f"lint: only Mathlib imports may follow the first import: {text!r}"}
+            self.assertEqual(self.d(row=row, file={"on_main": False})[:2], ("close", "B"))
+
     def test_close_b(self):
         row = {"reason": "compiler reported errors"}
         self.assertEqual(self.d(row=row, file={"on_main": False})[:2], ("close", "B"))
