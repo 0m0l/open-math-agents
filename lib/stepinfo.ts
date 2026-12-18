@@ -55,6 +55,45 @@ function pointsOf(target: string, list: Step[]): number {
   return up ? pointsOf(up.parent, list) : 1;
 }
 
+// Per shared list: each id's first position and each parent's children (built once per list, not per request: 16 Dec,
+// sorting the ~60k steps on every step lookup was a large part of /api/problems/<step>'s CPU).
+type StepIndex = { first: Map<string, number>; children: Map<string, number[]> };
+const STEP_INDEX = new WeakMap<Step[], StepIndex>();
+function stepIndex(all: Step[]): StepIndex {
+  let ix = STEP_INDEX.get(all);
+  if (!ix || ix.first.size === 0 && all.length) {
+    const first = new Map<string, number>(), children = new Map<string, number[]>();
+    for (let i = 0; i < all.length; i++) {
+      const s = all[i];
+      if (!first.has(s.id)) first.set(s.id, i);
+      const c = children.get(s.parent);
+      if (c) c.push(i);
+      else children.set(s.parent, [i]);
+    }
+    ix = { first, children };
+    STEP_INDEX.set(all, ix);
+  }
+  return ix;
+}
+/** The step listed under id (first match) and every step below it, shortest id first (ties in list order): the same
+ * result as filtering the list sorted by id length, without sorting it. */
+export function subtreeOf(all: Step[], id: string): { listed: Step | undefined; tree: Step[] } {
+  const { first, children } = stepIndex(all);
+  const at = first.get(id);
+  const seen = new Set<string>([id]);
+  const found: number[] = [];
+  for (let q = [id]; q.length; ) {
+    const next: string[] = [];
+    for (const p of q) for (const i of children.get(p) ?? []) {
+      found.push(i);
+      if (!seen.has(all[i].id)) { seen.add(all[i].id); next.push(all[i].id); }
+    }
+    q = next;
+  }
+  found.sort((a, b) => all[a].id.length - all[b].id.length || a - b);
+  return { listed: at === undefined ? undefined : all[at], tree: found.map((i) => all[i]) };
+}
+
 export async function findStep(id: string): Promise<StepFound | null> {
   const st = parseStep(id);
   if (!st || !rootProblem(id)) return null;
@@ -64,10 +103,7 @@ export async function findStep(id: string): Promise<StepFound | null> {
 
   // Every step, without statements (one shared read, kept in KV): the subtree below id comes from it too.
   const all = await getSteps();
-  const listed = all.find((s) => s.id === id);
-  const below = new Set([id]);
-  const tree: Step[] = [];
-  for (const s of [...all].sort((a, b) => a.id.length - b.id.length)) if (below.has(s.parent)) { below.add(s.id); tree.push(s); }
+  const { listed, tree } = subtreeOf(all, id);
 
   const file = await reductionFile(st.reduction);
   const statement = file.ok ? reductionHypotheses(file.src, reductionNamespace(st.reduction))[st.k - 1] : undefined;
