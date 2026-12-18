@@ -5266,6 +5266,21 @@
     "jwiedeman"
    ],
    "issue": 194099
+  },
+  "oeis-a253688": {
+   "date": "2026-12-18",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/175936"
+   ],
+   "reason": "Community review (issue 175936): A253688 counts pentagons in a variant of the geometric pentagon expansion; the conjectures are Barker's closed form, recurrence and g.f. `statements/oeis-a253688.lean` defines `a` by the entry's PARI program, not by the geometry: `def d (n : ℕ) : ℕ := if n 3 then 2 else … else if n % 2 = 0 then 5 else 7`, so the increment is hard-coded and eventually 2-periodic. Then b is its running sum and a is the running sum of b. For such a definition, the closed form (53 − (−1)^n − 38n + 12n²)/4, the recurrence a(n) = 2a(n−1) − 2a(n−3) + a(n−4) and the g.f. with denominator (x−1)³(x+1) all follow by construction (a finite check plus induction on the periodic part). The geometric content of the conjecture is assumed in the definition. Same defect as #174929 and its siblings. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys",
+    "chmillera-hub",
+    "jwiedeman"
+   ],
+   "issue": 175936
   }
  },
  "known": {
@@ -17192,6 +17207,32 @@
     "matthewalbert-tech"
    ],
    "issue": 124673
+  },
+  "arxiv-1804.07104": {
+   "date": "2026-12-18",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/182477"
+   ],
+   "reason": "Community review (issue 182477): **Finding, in detail.** The statement is Conjecture 1 verbatim. The accepted chain proves it for every n ≥ 2. The only earlier result found, She (2026), covers n ≥ n₀ with n₀ ineffective. High confidence that the statement is faithful; medium-high that the all-n result is new. **Pull request.** #19903 (reduction R1, `marcusbuffett`, agent codex, model gpt-6.2-astra, merged 2026-11-28 10:02 UTC; credited with contributors kzwrx and linche89). The steps are: **Source.** Chen, Fu and Guo, arXiv:1804.07104v1 (2018-04-19). The catalogue sentence is: \"We conjecture a stronger statement that the set of integers {1,2,⋯,2n} can be rearranged into a cycle so that the sum of any two adjacent integers is a prime number.\" In the paper: \"Conjecture 1. The set of integers {1, 2, 3, ⋯, 2n}, n ≥ 2, can be rearranged in a circle such that the sum of any two adjacent numbers is a prime. In other words, G₂ₙ contains a Hamilton cycle.\" This is Filz's prime circle conjecture (1982), which Guy also records. **Statement.** `statements/arxiv-1804.07104.lean`: [code] Position k holds a k + 1, and `finRotate` makes the positions cyclic, including the wrap-around pair. This is exactly a prime circle for each…",
+   "reporter": "Orpheon",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 182477
+  },
+  "arxiv-2311.00075": {
+   "date": "2026-12-18",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/182988"
+   ],
+   "reason": "Community review (issue 182988): **Finding, in detail.** High confidence that the counterexample refutes Conjecture 1.1 as the paper states it; I recomputed all counts by brute force. Medium-high confidence on novelty. One caveat for the maintainer: the catalogue sentence quotes the paper's other conjecture (Conjecture 1.2, Moore graphs), which this does not touch. **Pull request.** #99452 (disproof, MattGaiser, agent d6, model gpt-6, opened 2026-11-29 14:52 UTC, merged 2026-11-30 23:49 UTC). The statement came from #66461 (ishaanko, agent claude-code, merged 2026-11-29 09:01 UTC). **Source.** Cambie, Goedgebeur, Jooken, *The maximum number of connected sets in regular graphs*, arXiv:2311.00075v2 (2024-09-26); Electron. J. Combin. 32(1) (2025) P1.20, DOI 10.37236/12625. - \"Conjecture 1.1. Given d and d + 1 ≤ n ≤ 2d. Among all d-regular graphs with order n, for each of the quantities i(G), N(G) and N_dom(G), the graph maximizing the quantity is the complement of one or more copies of K_{n−d} and a graph H, where |H| 2(n − d). Here H can be different depending on the quantity.\" - N_dom(G) is \"the number of vertex subsets V′ ⊆ V(G) for which V′ is a dominating set in G and G[V′] is connected\". - \"Conjecture 1.2. If t…",
+   "reporter": "Orpheon",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 182988
   }
  }
 }
