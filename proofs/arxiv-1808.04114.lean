@@ -1,4 +1,16 @@
 import OMAStatements.S_arxiv_1808_04114
+open Bool renaming false_eq_true → 𝔄
+open Finset renaming mem_filter → 𝒜,mem_univ → 𝒝,univ → 𝒠,mem_range → 𝒦,range → 𝒪,sup_le → 𝒸,mem_image → 𝒺,mem_Ico → 𝓁,card_image_of_injective → 𝓂,le_sup → 𝓄,card_le_card → 𝓅,range_orderEmbOfFin → 𝓉,image_val_of_injOn → 𝓊,mem_Icc → 𝓍,Icc → 𝓒,sum_congr → 𝓗,orderEmbOfFin_mem → 𝓚,sum_eq_single → 𝓠,ssubset_iff_subset_ne → 𝓣,Ico → 𝓧,max'_mem → 𝓫,card_bij → 𝓬,card_range → 𝓭,card_erase_of_mem → 𝓰,card_lt_card → 𝓲,le_max' → 𝓳,sum_add_distrib → 𝓴,sum_range_add_sum_Ico → 𝓶,min'_le → 𝓸,mem_singleton → 𝓹,mem_erase → 𝓺,mem_image_of_mem → 𝔃,not_nonempty_iff_eq_empty → 𝔇,min'_mem → 𝔎,card_fin → 𝔏,notMem_empty → 𝔑,mem_coe → 𝔔,exists_mem_eq_sup → 𝔙,univ_nonempty → 𝔢,disjoint_left → 𝔣,sum_eq_zero → 𝔭,mem_insert → 𝔴,mem_attach → 𝔵,disjoint_singleton_right → 𝔷,card_union_of_disjoint → 𝔺,map_val → 𝔿,filter_eq_empty_iff → 𝕀,disjUnion_eq_union → 𝕂,disjUnion_val → 𝕓,card_eq_zero → 𝕙,sum_ite_eq' → 𝕜,mem_biUnion → 𝕝,sum_filter → 𝕢,attach_val → 𝕣,mem_union → 𝕧,card_pair → 𝕨,sum_nbij → 𝕫,card_pos → 𝕬,sum_range_succ → 𝖎,sum_eq_zero_iff → 𝖏,sum_empty → 𝖐,sum_bij → 𝖑,ssubset_univ_iff → 𝖒,range_zero → 𝖓,range_val → 𝖔,range_add_one → 𝖕,mul_sum → 𝖖,mem_map → 𝖗,le_min'_iff → 𝖘,insert_val_of_notMem → 𝖙,induction → 𝖚,filter_insert → 𝖛,ext_iff → 𝖜,eq_of_subset_of_card_le → 𝖝,card_singleton → 𝖞,card_insert_of_notMem → 𝖟,card_filter_le → Ā,card_erase_add_one → ā,card_empty → Ă,card_attach → ă,biUnion_insert → Ą
+open Finset.Nonempty renaming image → 𝓢
+open Fintype renaming card_fin → 𝕡,ofEquiv → 𝕦,card → 𝕶,card_subtype → 𝖉,card_pi → 𝖊,card_perm → 𝖋,card_congr → 𝖌,bijective_iff_injective_and_card → 𝖍
+open Function renaming Injective → 𝓦,comp_apply → 𝔡,comp_def → 𝔬
+open List renaming length_pos_of_ne_nil → 𝒞,getElem_append_left → 𝒡,append_assoc → 𝒢,getElem?_eq_getElem → 𝒣,getElem_append_right → 𝒤,range → 𝒥,getElem_take → 𝒧,getElem?_append_right → 𝒨,getElem_range → 𝒩,take_succ_eq_append_getElem → 𝒬,length_nil → 𝒭,getElem?_append_left → 𝒯,getElem_map → 𝒰,length_append → 𝒲,ext_getElem → 𝒳,take_append_of_le_length → 𝒴,replicate → 𝒵,length_range → 𝒹,length_take → 𝒻,length_map → 𝒿,mem_range → 𝓀,length_replicate → 𝓃,append_cancel_left → 𝓆,count_append → 𝓋,length_singleton → 𝓎,getElem?_replicate → 𝓑,getElem_attach → 𝓔,map_append → 𝓖,take_length → 𝓘,length_drop → 𝓙,count_replicate → 𝓡,take_take → 𝓨,map_singleton → 𝓩,getLast?_eq_getElem? → 𝓮,getElem_drop → 𝓯,sum_singleton → 𝓵,sum_append → 𝓷,getElem_reverse → 𝓻,count_singleton → 𝓼,range_succ → 𝔀,length → 𝔆,reverse_perm → 𝔈,length_take_of_le → 𝔉,getElem_cons_succ → 𝔊,count_cons → 𝔒,count_pos_iff → 𝔘,mem_map → 𝔜,take_append_drop → 𝔞,perm_append_comm → 𝔟,take_left → 𝔤,count_eq_countP → 𝔦,take_replicate → 𝔪,map_congr_left → 𝔫,sum_replicate → 𝔱,map_replicate → 𝔲,count_flatMap → 𝔳,filter_congr → 𝔸,length_cons → 𝔾,range_add → 𝕃,getElem?_cons_zero → 𝕊,map_map → 𝕌,take_of_length_le → 𝕒,getElem?_eq_none → 𝕘,mem_of_getElem? → 𝕛,replicate_succ → 𝕠,length_attach → 𝕤,filter_append → 𝕥,take_sublist → 𝕪,take → 𝕭,take_append → 𝕰,nodup_range → 𝕱,filter_cons → 𝕲,mem_append → 𝕴,filter_nil → 𝕵,count_nil → 𝕸,sum_cons → 𝕹,map_cons → 𝕺
+open List.Perm renaming append_right → 𝔂
+open Multiset renaming map_map → 𝓏,coe_eq_coe → 𝓱,mem_cons_of_mem → 𝓾,mem_cons_self → 𝔅,count_cons → 𝔍,coe_count → 𝔓,induction_on → 𝔛,count_map → 𝔥,map_cons → 𝔩,mem_coe → 𝔮,map_coe → 𝔯,map_add → 𝔰,attach_map_val → 𝕁,mem_singleton → 𝕄,count_eq_zero → 𝕅,map_congr → 𝕍,induction → 𝕎,count_pos → 𝕏,cons_bind → 𝕐,card_cons → 𝕑,sum_cons → 𝕕,mem_bind → 𝕖,card_map → 𝕗,coe_add → 𝕚,filter → 𝕟,ext → 𝕯,map_bind → 𝖂,count_singleton → 𝖃,count_bind → 𝖄,count_add → 𝖅,bind_map → 𝖆,bind_congr → 𝖇
+open Nat renaming add_sub_cancel_left → 𝒱,zero_lt_one → 𝒶,zero_le → 𝒷,choose → 𝒼,le_add_right → 𝒾,sub_lt → 𝓇,succ_eq_add_one → 𝓌,min_eq_left → 𝓐,zero_lt_succ → 𝓛,le_of_not_lt → 𝓜,add_eq_zero_iff → 𝓥,add_sub_cancel → 𝓪,le_of_mul_le_mul_right → 𝓽,choose_succ_right_eq → 𝔁,lt_succ_of_le → 𝔋,eq_zero_of_le_zero → 𝔌,choose_succ_succ → 𝔐,mul_le_mul_left → 𝔕,min_self → 𝔖,add_comm → 𝔗,choose_eq_zero_of_lt → 𝔚,sub_self → 𝔝,add_le_add_right → 𝔨,pos_of_ne_zero → 𝔶,le_of_lt_succ → 𝔹,card → 𝕆,cast_zero → 𝕈,card_eq_fintype_card → 𝕉,add_zero → 𝕔,add_lt_add_right → 𝕞,lt_of_le_of_lt → 𝕩,lt_succ_iff → 𝕷,lt_irrefl → 𝕻,succ_pos → 𝕼,le_zero → 𝕽
+open Option.some renaming inj → 𝓈,injEq → 𝕇
+open Set renaming mem_range → 𝒽
+
 
 open scoped BigOperators
 open OMA.S_arxiv_1808_04114
@@ -34,7 +46,7 @@ private lemma labels_of_grows {L : Type} {F : ℕ → Type} {Ω : SuccessionRule
   intro n
   induction n with
   | zero =>
-    refine ⟨{x₀}, fun x => Finset.mem_singleton.mpr (huniq1 x x₀), ?_⟩
+    refine ⟨{x₀}, fun x => 𝓹.mpr (huniq1 x x₀), ?_⟩
     simp [ruleLevel, hx0_lbl]
   | succ n ih =>
     obtain ⟨U, hUall, hUmap⟩ := ih
@@ -42,23 +54,23 @@ private lemma labels_of_grows {L : Type} {F : ℕ → Type} {Ω : SuccessionRule
     have hfib_mem : ∀ x y, y ∈ fib x ↔ par n y = x := fun x => (Classical.choose_spec (hfib n x)).1
     have hfib_map : ∀ x, (fib x).val.map (lbl (n + 1)) = Ω.prod (lbl n x) :=
       fun x => (Classical.choose_spec (hfib n x)).2
-    refine ⟨U.biUnion fib, fun y => Finset.mem_biUnion.mpr ⟨par n y, hUall _, (hfib_mem _ _).mpr rfl⟩, ?_⟩
+    refine ⟨U.biUnion fib, fun y => 𝕝.mpr ⟨par n y, hUall _, (hfib_mem _ _).mpr rfl⟩, ?_⟩
     have hmap : ∀ (S : Finset (F (n + 1))),
         (S.biUnion fib).val.map (lbl (n + 1)) = (S.val.map (lbl n)).bind Ω.prod := by
       intro S
-      induction S using Finset.induction with
+      induction S using 𝖚 with
       | empty => simp
       | @insert a S ha ihS =>
         have hdisj_a : Disjoint (fib a) (S.biUnion fib) := by
-          rw [Finset.disjoint_left]
+          rw [𝔣]
           intro y hy1 hy2
-          obtain ⟨b, hbS, hyb⟩ := Finset.mem_biUnion.mp hy2
+          obtain ⟨b, hbS, hyb⟩ := 𝕝.mp hy2
           have hab : a = b := ((hfib_mem a y).mp hy1).symm.trans ((hfib_mem b y).mp hyb)
           exact ha (hab ▸ hbS)
         have hunion_val : (fib a ∪ S.biUnion fib).val = (fib a).val + (S.biUnion fib).val := by
-          rw [← Finset.disjUnion_eq_union (fib a) (S.biUnion fib) hdisj_a]; rfl
-        rw [Finset.biUnion_insert, hunion_val, Multiset.map_add,
-            hfib_map a, ihS, Finset.insert_val_of_notMem ha, Multiset.map_cons, Multiset.cons_bind]
+          rw [← 𝕂 (fib a) (S.biUnion fib) hdisj_a]; rfl
+        rw [Ą, hunion_val, 𝔰,
+            hfib_map a, ihS, 𝖙 ha, 𝔩, 𝕐]
     rw [hmap U, hUmap]; rfl
 
 private lemma card_and_labels_of_growsByRule {L : Type} {F : ℕ → Type} {Ω : SuccessionRule L}
@@ -72,16 +84,16 @@ private lemma card_and_labels_of_growsByRule {L : Type} {F : ℕ → Type} {Ω :
 
 private lemma card_eq_ruleCount_of_growsByRule {L : Type} {F : ℕ → Type} {Ω : SuccessionRule L}
     (hgrow : GrowsByRule F Ω) (n : ℕ) (hn : 1 ≤ n) :
-    Nat.card (F n) = ruleCount Ω n := by
+    𝕆 (F n) = ruleCount Ω n := by
   classical
   obtain ⟨lbl, hU⟩ := card_and_labels_of_growsByRule hgrow
   cases n with
   | zero => omega
   | succ m =>
     obtain ⟨U, hUall, hUmap⟩ := hU m
-    rw [@Nat.card_eq_fintype_card (F (m + 1)) ⟨U, hUall⟩]
+    rw [@𝕉 (F (m + 1)) ⟨U, hUall⟩]
     change U.card = ruleCount Ω (m + 1)
-    rw [ruleCount, ← hUmap, Multiset.card_map]; rfl
+    rw [ruleCount, ← hUmap, 𝕗]; rfl
 
 /-! ### Section 2: Catalan Inversion Sequences `I(≥, -, ≥)` -/
 
@@ -94,7 +106,7 @@ private lemma isCatInvSeq_iff {n : ℕ} (e : InvSeq n) :
   constructor
   · intro h i hi hwd j hj
     by_contra hle
-    exact h i ⟨i.val + 1, hi⟩ j (by simp only [Fin.lt_def]; omega) (by simp only [Fin.lt_def]; exact hj) ⟨hwd, Nat.le_of_not_lt hle⟩
+    exact h i ⟨i.val + 1, hi⟩ j (by simp only [Fin.lt_def]; omega) (by simp only [Fin.lt_def]; exact hj) ⟨hwd, 𝓜 hle⟩
   · intro h i j k hij hjk ⟨hij_ge, hik_ge⟩
     have hij' : i.val < j.val := hij
     have hjk' : j.val < k.val := hjk
@@ -115,7 +127,7 @@ private lemma isCatInvSeq_iff {n : ℕ} (e : InvSeq n) :
             by_cases him : i.val = m
             · subst him
               by_contra hle
-              exact hno ⟨i.val, le_rfl, by omega, Nat.le_of_not_lt hle, le_rfl⟩
+              exact hno ⟨i.val, le_rfl, by omega, 𝓜 hle, le_rfl⟩
             · have hm_lt := ih (by omega) (by omega) (by omega)
               by_contra hle
               have hstep : e.val ⟨m, by omega⟩ ≥ e.val ⟨m + 1, by omega⟩ := by omega
@@ -143,24 +155,24 @@ private def insCat {n : ℕ} (e : InvSeq n) (pos : Fin (n + 1)) : InvSeq (n + 1)
 
 /-- Rightmost index `i` where `e i = i` (exists for every `e : InvSeq (n + 1)` since `e 0 = 0`). -/
 private def rightmostMaxIdx {n : ℕ} (e : InvSeq (n + 1)) : Fin (n + 1) :=
-  let S := (Finset.univ : Finset (Fin (n + 1))).filter fun i => e.val i = i.val
-  have hS : S.Nonempty := ⟨⟨0, Nat.zero_lt_succ n⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _,
-    Nat.le_zero.mp (e.prop ⟨0, Nat.zero_lt_succ n⟩)⟩⟩
+  let S := (𝒠 : Finset (Fin (n + 1))).filter fun i => e.val i = i.val
+  have hS : S.Nonempty := ⟨⟨0, 𝓛 n⟩, 𝒜.mpr ⟨𝒝 _,
+    𝕽.mp (e.prop ⟨0, 𝓛 n⟩)⟩⟩
   S.max' hS
 
 private lemma rightmostMaxIdx_spec {n : ℕ} (e : InvSeq (n + 1)) :
     e.val (rightmostMaxIdx e) = (rightmostMaxIdx e).val ∧
     ∀ j : Fin (n + 1), rightmostMaxIdx e < j → e.val j < j.val := by
-  let S := (Finset.univ : Finset (Fin (n + 1))).filter fun i => e.val i = i.val
-  have hS : S.Nonempty := ⟨⟨0, Nat.zero_lt_succ n⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _,
-    Nat.le_zero.mp (e.prop ⟨0, Nat.zero_lt_succ n⟩)⟩⟩
-  have hmem : rightmostMaxIdx e ∈ S := Finset.max'_mem S hS
-  refine ⟨(Finset.mem_filter.mp hmem).2, fun j hj => ?_⟩
+  let S := (𝒠 : Finset (Fin (n + 1))).filter fun i => e.val i = i.val
+  have hS : S.Nonempty := ⟨⟨0, 𝓛 n⟩, 𝒜.mpr ⟨𝒝 _,
+    𝕽.mp (e.prop ⟨0, 𝓛 n⟩)⟩⟩
+  have hmem : rightmostMaxIdx e ∈ S := 𝓫 S hS
+  refine ⟨(𝒜.mp hmem).2, fun j hj => ?_⟩
   have hle := e.prop j
   by_contra hge
   have heq : e.val j = j.val := by omega
-  have hjS : j ∈ S := Finset.mem_filter.mpr ⟨Finset.mem_univ _, heq⟩
-  have hle_max := Finset.le_max' S j hjS
+  have hjS : j ∈ S := 𝒜.mpr ⟨𝒝 _, heq⟩
+  have hle_max := 𝓳 S j hjS
   exact not_lt_of_ge hle_max hj
 
 /-- Delete entry at `rightmostMaxIdx e` from `e : InvSeq (n + 2)` to get `InvSeq (n + 1)`. -/
@@ -295,7 +307,7 @@ private lemma isCat_insCat_iff {n : ℕ} {e : InvSeq (n + 1)} (he : IsCatInvSeq 
 private lemma catInvSeq_grows_ruleCat : GrowsByRule CatInvSeq ruleCat := by
   classical
   let actSet : ∀ n, CatInvSeq (n + 1) → Finset (Fin (n + 2)) := fun n e =>
-    Finset.univ.filter fun pos : Fin (n + 2) => IsCatInvSeq (insCat e.val pos)
+    𝒠.filter fun pos : Fin (n + 2) => IsCatInvSeq (insCat e.val pos)
   let lbl : ∀ n, CatInvSeq (n + 1) → ℕ := fun n e => (actSet n e).card - 1
   let par : ∀ n, CatInvSeq (n + 2) → CatInvSeq (n + 1) := fun _ e =>
     ⟨delRightmost e.val, delRightmost_isCat e.prop⟩
@@ -304,11 +316,11 @@ private lemma catInvSeq_grows_ruleCat : GrowsByRule CatInvSeq ruleCat := by
     have hi : i.val = 0 := by have := i.isLt; omega
     omega))
   have hroot_ex : ∃ x : CatInvSeq 1, lbl 0 x = ruleCat.root := by
-    let e0 : CatInvSeq 1 := ⟨⟨fun _ => 0, fun i => Nat.zero_le _⟩, fun i j k hij hjk => by
+    let e0 : CatInvSeq 1 := ⟨⟨fun _ => 0, fun i => 𝒷 _⟩, fun i j k hij hjk => by
       have : i.val < j.val := hij; have : j.val < k.val := hjk; have := k.isLt; omega⟩
     refine ⟨e0, ?_⟩
-    have hact0 : actSet 0 e0 = Finset.univ := by
-      ext pos; simp only [actSet, Finset.mem_filter, Finset.mem_univ, true_and, iff_true]
+    have hact0 : actSet 0 e0 = 𝒠 := by
+      ext pos; simp only [actSet, 𝒜, 𝒝, true_and, iff_true]
       rw [isCat_insCat_iff e0.prop]; intro j hj; have := j.isLt; omega
     simp [lbl, hact0, ruleCat]
   refine ⟨lbl, par, ?_, huniq1, ?_⟩
@@ -316,33 +328,32 @@ private lemma catInvSeq_grows_ruleCat : GrowsByRule CatInvSeq ruleCat := by
     exact ⟨x0, hx0, fun y _ => huniq1 y x0⟩
   · intro n e
     have hn_mem : (⟨n, by omega⟩ : Fin (n + 2)) ∈ actSet n e := by
-      simp only [actSet, Finset.mem_filter, Finset.mem_univ, true_and]
+      simp only [actSet, 𝒜, 𝒝, true_and]
       rw [isCat_insCat_iff e.prop]; intro j hj; have := j.isLt; simp only at hj; omega
     have hn1_mem : (⟨n + 1, by omega⟩ : Fin (n + 2)) ∈ actSet n e := by
-      simp only [actSet, Finset.mem_filter, Finset.mem_univ, true_and]
+      simp only [actSet, 𝒜, 𝒝, true_and]
       rw [isCat_insCat_iff e.prop]; intro j hj; have := j.isLt; simp only at hj; omega
     have hcard_ge2 : 2 ≤ (actSet n e).card := by
       have hsub : ({⟨n, by omega⟩, ⟨n + 1, by omega⟩} : Finset (Fin (n + 2))) ⊆ actSet n e := by
-        intro x hx; simp only [Finset.mem_insert, Finset.mem_singleton] at hx
+        intro x hx; simp only [𝔴, 𝓹] at hx
         rcases hx with rfl | rfl; exact hn_mem; exact hn1_mem
       have hne : (⟨n, by omega⟩ : Fin (n + 2)) ≠ ⟨n + 1, by omega⟩ := by intro h; simp at h
-      calc 2 = ({⟨n, by omega⟩, ⟨n + 1, by omega⟩} : Finset (Fin (n + 2))).card := (Finset.card_pair hne).symm
-        _ ≤ (actSet n e).card := Finset.card_le_card hsub
+      calc 2 = ({⟨n, by omega⟩, ⟨n + 1, by omega⟩} : Finset (Fin (n + 2))).card := (𝕨 hne).symm
+        _ ≤ (actSet n e).card := 𝓅 hsub
     -- Fiber of `par n` over `e` is `{ ⟨insCat e pos, hpos⟩ | pos ∈ actSet n e }`!
     let S : Finset (CatInvSeq (n + 2)) :=
-      (actSet n e).attach.image fun p => ⟨insCat e.val p.val, (Finset.mem_filter.mp (show p.val ∈ Finset.univ.filter _ from p.prop)).2⟩
+      (actSet n e).attach.image fun p => ⟨insCat e.val p.val, (𝒜.mp (show p.val ∈ 𝒠.filter _ from p.prop)).2⟩
     refine ⟨S, fun y => ?_, ?_⟩
     · constructor
       · intro hy
-        obtain ⟨p, _, hp⟩ := Finset.mem_image.mp hy
+        obtain ⟨p, _, hp⟩ := 𝒺.mp hy
         rw [← hp]
         exact Subtype.ext (delRightmost_insCat e.val p.val)
       · intro hpar
         have hy_eq : y.val = insCat e.val (rightmostMaxIdx y.val) := by
           have : delRightmost y.val = e.val := congrArg Subtype.val hpar
           rw [← this]; exact (insCat_delRightmost y.val).symm
-        exact Finset.mem_image.mpr ⟨⟨rightmostMaxIdx y.val, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hy_eq ▸ y.prop⟩⟩,
-          Finset.mem_attach _ _, Subtype.ext hy_eq.symm⟩
+        exact 𝒺.mpr ⟨⟨rightmostMaxIdx y.val, 𝒜.mpr ⟨𝒝 _, hy_eq ▸ y.prop⟩⟩, 𝔵 _ _, Subtype.ext hy_eq.symm⟩
     · -- Compute `actSet (n + 1) ⟨insCat e pos, _⟩` for each `pos ∈ actSet n e`!
       -- It equals `{q ∈ actSet n e | q < pos} ∪ {n + 1, n + 2}`!
       have hact_child : ∀ (pos : Fin (n + 2)) (hpos : IsCatInvSeq (insCat e.val pos)),
@@ -354,8 +365,7 @@ private lemma catInvSeq_grows_ruleCat : GrowsByRule CatInvSeq ruleCat := by
             {⟨n + 1, by omega⟩, ⟨n + 2, by omega⟩} := by
           ext r
           have hr_lt : r.val < n + 3 := r.isLt
-          simp only [actSet, Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_union,
-            Finset.mem_image, Finset.mem_insert, Finset.mem_singleton]
+          simp only [actSet, 𝒜, 𝒝, true_and, 𝕧, 𝒺, 𝔴, 𝓹]
           rw [isCat_insCat_iff hpos]
           constructor
           · intro hr
@@ -410,24 +420,23 @@ private lemma catInvSeq_grows_ruleCat : GrowsByRule CatInvSeq ruleCat := by
             · intro j hj; have := j.isLt; dsimp only at hj; omega
             · intro j hj; have := j.isLt; dsimp only at hj; omega
         dsimp only [lbl]
-        rw [hEq, Finset.card_union_of_disjoint]
-        · have hinj_emb : Function.Injective (fun q : Fin (n + 2) => (⟨q.val, by omega⟩ : Fin (n + 3))) :=
+        rw [hEq, 𝔺]
+        · have hinj_emb : 𝓦 (fun q : Fin (n + 2) => (⟨q.val, by omega⟩ : Fin (n + 3))) :=
             fun a b h => Fin.ext (congrArg (fun x : Fin (n + 3) => x.val) h)
-          rw [Finset.card_image_of_injective _ hinj_emb,
-              Finset.card_pair (by intro h; have := congrArg Fin.val h; dsimp only at this; omega)]
+          rw [𝓂 _ hinj_emb, 𝕨 (by intro h; have := congrArg Fin.val h; dsimp only at this; omega)]
           omega
-        · rw [Finset.disjoint_left]
+        · rw [𝔣]
           intro r hr1 hr2
-          obtain ⟨q, hq_mem, hqeq⟩ := Finset.mem_image.mp hr1
-          have hq_lt : q < pos := (Finset.mem_filter.mp hq_mem).2
+          obtain ⟨q, hq_mem, hqeq⟩ := 𝒺.mp hr1
+          have hq_lt : q < pos := (𝒜.mp hq_mem).2
           have hqv : q.val = r.val := congrArg Fin.val hqeq
-          simp only [Finset.mem_insert, Finset.mem_singleton] at hr2
+          simp only [𝔴, 𝓹] at hr2
           rcases hr2 with h | h <;> { have := congrArg Fin.val h; dsimp only at this; omega }
       -- Now `S.val.map (lbl (n + 1))` = `(actSet n e).val.map (fun pos => #(< pos in actSet) + 1)`
       -- = `{1, 2, ..., (actSet n e).card}` = `ruleCat.prod (lbl n e)`!
       have hinj_S : ∀ p₁ ∈ (actSet n e).attach, ∀ p₂ ∈ (actSet n e).attach,
-          (⟨insCat e.val p₁.val, (Finset.mem_filter.mp (show p₁.val ∈ Finset.univ.filter _ from p₁.prop)).2⟩ : CatInvSeq (n + 2)) =
-          ⟨insCat e.val p₂.val, (Finset.mem_filter.mp (show p₂.val ∈ Finset.univ.filter _ from p₂.prop)).2⟩ → p₁ = p₂ := by
+          (⟨insCat e.val p₁.val, (𝒜.mp (show p₁.val ∈ 𝒠.filter _ from p₁.prop)).2⟩ : CatInvSeq (n + 2)) =
+          ⟨insCat e.val p₂.val, (𝒜.mp (show p₂.val ∈ 𝒠.filter _ from p₂.prop)).2⟩ → p₁ = p₂ := by
         intro p₁ _ p₂ _ heq
         have h1 : insCat e.val p₁.val = insCat e.val p₂.val := congrArg Subtype.val heq
         have h2 := congrArg rightmostMaxIdx h1
@@ -436,35 +445,33 @@ private lemma catInvSeq_grows_ruleCat : GrowsByRule CatInvSeq ruleCat := by
       have hS_map : S.val.map (lbl (n + 1)) =
           (actSet n e).val.map (fun pos => ((actSet n e).filter fun q => q < pos).card + 1) := by
         have h1 : S.val = (actSet n e).attach.val.map
-            (fun p => (⟨insCat e.val p.val, (Finset.mem_filter.mp (show p.val ∈ Finset.univ.filter _ from p.prop)).2⟩ : CatInvSeq (n + 2))) :=
-          Finset.image_val_of_injOn (fun a ha b hb h => hinj_S a ha b hb h)
+            (fun p => (⟨insCat e.val p.val, (𝒜.mp (show p.val ∈ 𝒠.filter _ from p.prop)).2⟩ : CatInvSeq (n + 2))) := 𝓊 (fun a ha b hb h => hinj_S a ha b hb h)
         rw [h1]
         have hmm : ((actSet n e).attach.val.map
-            (fun p => (⟨insCat e.val p.val, (Finset.mem_filter.mp (show p.val ∈ Finset.univ.filter _ from p.prop)).2⟩ : CatInvSeq (n + 2)))).map (lbl (n + 1)) =
+            (fun p => (⟨insCat e.val p.val, (𝒜.mp (show p.val ∈ 𝒠.filter _ from p.prop)).2⟩ : CatInvSeq (n + 2)))).map (lbl (n + 1)) =
             (actSet n e).attach.val.map
-              (lbl (n + 1) ∘ fun p => (⟨insCat e.val p.val, (Finset.mem_filter.mp (show p.val ∈ Finset.univ.filter _ from p.prop)).2⟩ : CatInvSeq (n + 2))) :=
-          Multiset.map_map _ _ _
+              (lbl (n + 1) ∘ fun p => (⟨insCat e.val p.val, (𝒜.mp (show p.val ∈ 𝒠.filter _ from p.prop)).2⟩ : CatInvSeq (n + 2))) := 𝓏 _ _ _
         rw [hmm]
         have h2 : (actSet n e).attach.val.map
-            (lbl (n + 1) ∘ fun p => (⟨insCat e.val p.val, (Finset.mem_filter.mp (show p.val ∈ Finset.univ.filter _ from p.prop)).2⟩ : CatInvSeq (n + 2))) =
+            (lbl (n + 1) ∘ fun p => (⟨insCat e.val p.val, (𝒜.mp (show p.val ∈ 𝒠.filter _ from p.prop)).2⟩ : CatInvSeq (n + 2))) =
             (actSet n e).attach.val.map (fun p => ((actSet n e).filter fun q => q < p.val).card + 1) := by
-          refine Multiset.map_congr rfl fun p _ => hact_child p.val (Finset.mem_filter.mp (show p.val ∈ Finset.univ.filter _ from p.prop)).2
+          refine 𝕍 rfl fun p _ => hact_child p.val (𝒜.mp (show p.val ∈ 𝒠.filter _ from p.prop)).2
         have h3 : (actSet n e).attach.val.map (fun p => ((actSet n e).filter fun q => q < p.val).card + 1) =
             ((actSet n e).attach.val.map Subtype.val).map (fun pos => ((actSet n e).filter fun q => q < pos).card + 1) :=
-          (Multiset.map_map (fun pos => ((actSet n e).filter fun q => q < pos).card + 1) Subtype.val _).symm
-        rw [h2, h3, Finset.attach_val, Multiset.attach_map_val]
+          (𝓏 (fun pos => ((actSet n e).filter fun q => q < pos).card + 1) Subtype.val _).symm
+        rw [h2, h3, 𝕣, 𝕁]
       rw [hS_map]
       have hrank_map : ∀ (T : Finset (Fin (n + 2))),
           T.val.map (fun x => (T.filter fun q => q < x).card + 1) =
-            ((List.range T.card).map (· + 1) : Multiset ℕ) := by
+            ((𝒥 T.card).map (· + 1) : Multiset ℕ) := by
         intro T
         let hIso := T.orderIsoOfFin rfl
         let hbij : T ≃ Fin T.card := hIso.toEquiv.symm
         have hrank_eq : ∀ x : T, (T.filter fun q => q < x.val).card = (hbij x).val := fun x => by
           have h1 : T.filter (fun q => q < x.val) =
-              (Finset.univ.filter fun j : Fin T.card => j < hbij x).image (fun j => (hIso j).val) := by
+              (𝒠.filter fun j : Fin T.card => j < hbij x).image (fun j => (hIso j).val) := by
             ext q
-            simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_image]
+            simp only [𝒜, 𝒝, true_and, 𝒺]
             constructor
             · intro ⟨hqT, hqx⟩
               refine ⟨hIso.symm ⟨q, hqT⟩, ?_, by simp⟩
@@ -479,45 +486,41 @@ private lemma catInvSeq_grows_ruleCat : GrowsByRule CatInvSeq ruleCat := by
               change hIso j < hIso (hIso.symm x) at hlt
               rw [OrderIso.apply_symm_apply] at hlt
               exact hlt
-          rw [h1, Finset.card_image_of_injective _ (fun a b h => hIso.injective (Subtype.ext h))]
-          have hfin : (Finset.univ.filter fun j : Fin T.card => j < hbij x).card = (hbij x).val := by
-            have hEq : (Finset.univ.filter fun j : Fin T.card => j < hbij x) =
-                (Finset.range (hbij x).val).attach.image fun k =>
-                  ⟨k.val, lt_trans (Finset.mem_range.mp k.prop) (hbij x).isLt⟩ := by
-              ext j; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_image,
-                Finset.mem_attach, Subtype.exists, Finset.mem_range]
+          rw [h1, 𝓂 _ (fun a b h => hIso.injective (Subtype.ext h))]
+          have hfin : (𝒠.filter fun j : Fin T.card => j < hbij x).card = (hbij x).val := by
+            have hEq : (𝒠.filter fun j : Fin T.card => j < hbij x) =
+                (𝒪 (hbij x).val).attach.image fun k =>
+                  ⟨k.val, lt_trans (𝒦.mp k.prop) (hbij x).isLt⟩ := by
+              ext j; simp only [𝒜, 𝒝, true_and, 𝒺, 𝔵, Subtype.exists, 𝒦]
               exact ⟨fun hj => ⟨j.val, hj, Fin.ext rfl⟩, by rintro ⟨k, hk, rfl⟩; exact hk⟩
-            rw [hEq, Finset.card_image_of_injective _ (fun a b h => Subtype.ext (congrArg Fin.val h)),
-                Finset.card_attach, Finset.card_range]
+            rw [hEq, 𝓂 _ (fun a b h => Subtype.ext (congrArg Fin.val h)), ă, 𝓭]
           exact hfin
         have hLHS : T.val.map (fun x => (T.filter fun q => q < x).card + 1) =
-            (Finset.univ : Finset (Fin T.card)).val.map (fun j => j.val + 1) := by
+            (𝒠 : Finset (Fin T.card)).val.map (fun j => j.val + 1) := by
           have h1 : T.val = T.attach.val.map Subtype.val := by
-            rw [Finset.attach_val]; exact (Multiset.attach_map_val T.val).symm
-          rw [h1, Multiset.map_map]
+            rw [𝕣]; exact (𝕁 T.val).symm
+          rw [h1, 𝓏]
           have h2 : T.attach.val.map ((fun x => (T.filter fun q => q < x).card + 1) ∘ Subtype.val) =
-              T.attach.val.map ((fun j : Fin T.card => j.val + 1) ∘ hbij) :=
-            Multiset.map_congr rfl fun x _ => by simp [hrank_eq x]
-          rw [h2, ← Multiset.map_map (fun j : Fin T.card => j.val + 1) hbij]
+              T.attach.val.map ((fun j : Fin T.card => j.val + 1) ∘ hbij) := 𝕍 rfl fun x _ => by simp [hrank_eq x]
+          rw [h2, ← 𝓏 (fun j : Fin T.card => j.val + 1) hbij]
           congr 1
           have h3 : T.attach.val.map hbij = (T.attach.image hbij).val :=
-            (Finset.image_val_of_injOn (fun a _ b _ h => hbij.injective h)).symm
+            (𝓊 (fun a _ b _ h => hbij.injective h)).symm
           rw [h3]
           congr 1; ext j
-          simp only [Finset.mem_image, Finset.mem_attach, true_and, Finset.mem_univ, iff_true]
+          simp only [𝒺, 𝔵, true_and, 𝒝, iff_true]
           exact ⟨hbij.symm j, hbij.apply_symm_apply j⟩
         rw [hLHS]
-        have hIm : (Finset.univ : Finset (Fin T.card)).image (fun j => j.val + 1) =
-            (Finset.range T.card).image (· + 1) := by
-          ext x; simp only [Finset.mem_image, Finset.mem_univ, true_and, Finset.mem_range]
+        have hIm : (𝒠 : Finset (Fin T.card)).image (fun j => j.val + 1) =
+            (𝒪 T.card).image (· + 1) := by
+          ext x; simp only [𝒺, 𝒝, true_and, 𝒦]
           exact ⟨fun ⟨j, hj⟩ => ⟨j.val, j.isLt, hj⟩, fun ⟨a, ha, hx⟩ => ⟨⟨a, ha⟩, hx⟩⟩
-        have hval1 : (Finset.univ : Finset (Fin T.card)).val.map (fun j => j.val + 1) =
-            ((Finset.univ : Finset (Fin T.card)).image (fun j => j.val + 1)).val :=
-          (Finset.image_val_of_injOn fun a _ b _ h => Fin.ext (Nat.succ.inj h)).symm
-        have hval2 : ((Finset.range T.card).image (· + 1)).val =
-            (Finset.range T.card).val.map (· + 1) :=
-          Finset.image_val_of_injOn fun a _ b _ h => Nat.succ.inj h
-        rw [hval1, hIm, hval2, Finset.range_val]; rfl
+        have hval1 : (𝒠 : Finset (Fin T.card)).val.map (fun j => j.val + 1) =
+            ((𝒠 : Finset (Fin T.card)).image (fun j => j.val + 1)).val :=
+          (𝓊 fun a _ b _ h => Fin.ext (Nat.succ.inj h)).symm
+        have hval2 : ((𝒪 T.card).image (· + 1)).val =
+            (𝒪 T.card).val.map (· + 1) := 𝓊 fun a _ b _ h => Nat.succ.inj h
+        rw [hval1, hIm, hval2, 𝖔]; rfl
       rw [hrank_map (actSet n e)]
       simp only [ruleCat, lbl]
       rw [show (actSet n e).card - 1 + 1 = (actSet n e).card by omega]
@@ -528,68 +531,68 @@ private lemma ruleCount_ruleCat_eq_catalan (n : ℕ) (hn : 1 ≤ n) :
     ruleCount ruleCat n = catalan n := by
   -- Define ballot triangle `B n k := (2*n - 1 - k).choose (n - 1) - (2*n - 1 - k).choose n` for `1 ≤ k ≤ n`.
   let B : ℕ → ℕ → ℕ := fun n k =>
-    if 1 ≤ k ∧ k ≤ n then Nat.choose (2 * n - 1 - k) (n - 1) - Nat.choose (2 * n - 1 - k) n else 0
-  have hB_le : ∀ m k, k ≤ m → Nat.choose (2 * m - 1 - k) m ≤ Nat.choose (2 * m - 1 - k) (m - 1) := by
+    if 1 ≤ k ∧ k ≤ n then 𝒼 (2 * n - 1 - k) (n - 1) - 𝒼 (2 * n - 1 - k) n else 0
+  have hB_le : ∀ m k, k ≤ m → 𝒼 (2 * m - 1 - k) m ≤ 𝒼 (2 * m - 1 - k) (m - 1) := by
     intro m k hk
     by_cases hm0 : m = 0
     · subst hm0; simp
     · by_cases h2 : 2 * m - 1 - k < m
-      · rw [Nat.choose_eq_zero_of_lt h2]; exact Nat.zero_le _
+      · rw [𝔚 h2]; exact 𝒷 _
       · -- `m - 1` is closer to `(2m - 1 - k)/2` than `m` since `2m - 1 - k ≤ 2m - 1`, so `m - 1 ≤ (2m - 1 - k) / 2`?
         -- Actually `C(N, m) = C(N, m - 1) * (N - m + 1) / m` and `N = 2m - 1 - k ≤ 2m - 1`, so `N - m + 1 = m - k ≤ m`!
-        have hmul := Nat.choose_succ_right_eq (2 * m - 1 - k) (m - 1)
+        have hmul := 𝔁 (2 * m - 1 - k) (m - 1)
         rw [show m - 1 + 1 = m by omega] at hmul
         have hle : 2 * m - 1 - k - (m - 1) ≤ m := by omega
-        have h1 : Nat.choose (2 * m - 1 - k) m * m ≤ Nat.choose (2 * m - 1 - k) (m - 1) * m := by
-          rw [hmul]; exact Nat.mul_le_mul_left _ hle
-        exact Nat.le_of_mul_le_mul_right h1 (by omega)
+        have h1 : 𝒼 (2 * m - 1 - k) m * m ≤ 𝒼 (2 * m - 1 - k) (m - 1) * m := by
+          rw [hmul]; exact 𝔕 _ hle
+        exact 𝓽 h1 (by omega)
   have hB_rec : ∀ m ≥ 1, ∀ k, 1 ≤ k → k ≤ m + 1 →
-      B (m + 1) k = ∑ j ∈ Finset.Icc (max 1 (k - 1)) m, B m j := by
+      B (m + 1) k = ∑ j ∈ 𝓒 (max 1 (k - 1)) m, B m j := by
     intro m hm k hk1 hkm1
-    let F : ℕ → ℕ := fun N => Nat.choose N m - Nat.choose N (m + 1)
-    have hF_le : ∀ N ≤ 2 * m, Nat.choose N (m + 1) ≤ Nat.choose N m := fun N hN => by
-      have hmul := Nat.choose_succ_right_eq N m
-      have h1 : Nat.choose N (m + 1) * (m + 1) ≤ Nat.choose N m * (m + 1) := by
-        rw [hmul]; exact Nat.mul_le_mul_left _ (by omega)
-      exact Nat.le_of_mul_le_mul_right h1 (by omega)
-    have hstep : ∀ N < 2 * m, Nat.choose N (m - 1) - Nat.choose N m + F N = F (N + 1) := by
+    let F : ℕ → ℕ := fun N => 𝒼 N m - 𝒼 N (m + 1)
+    have hF_le : ∀ N ≤ 2 * m, 𝒼 N (m + 1) ≤ 𝒼 N m := fun N hN => by
+      have hmul := 𝔁 N m
+      have h1 : 𝒼 N (m + 1) * (m + 1) ≤ 𝒼 N m * (m + 1) := by
+        rw [hmul]; exact 𝔕 _ (by omega)
+      exact 𝓽 h1 (by omega)
+    have hstep : ∀ N < 2 * m, 𝒼 N (m - 1) - 𝒼 N m + F N = F (N + 1) := by
       intro N hN
-      have h1 := Nat.choose_succ_succ N (m - 1)
-      rw [Nat.succ_eq_add_one, Nat.succ_eq_add_one, show m - 1 + 1 = m by omega] at h1
-      have h2 := Nat.choose_succ_succ N m
-      rw [Nat.succ_eq_add_one, Nat.succ_eq_add_one] at h2
-      have hl1 : Nat.choose N m ≤ Nat.choose N (m - 1) := by
-        have hmul := Nat.choose_succ_right_eq N (m - 1)
+      have h1 := 𝔐 N (m - 1)
+      rw [𝓌, 𝓌, show m - 1 + 1 = m by omega] at h1
+      have h2 := 𝔐 N m
+      rw [𝓌, 𝓌] at h2
+      have hl1 : 𝒼 N m ≤ 𝒼 N (m - 1) := by
+        have hmul := 𝔁 N (m - 1)
         rw [show m - 1 + 1 = m by omega] at hmul
-        have h' : Nat.choose N m * m ≤ Nat.choose N (m - 1) * m := by
-          rw [hmul]; exact Nat.mul_le_mul_left _ (by omega)
-        exact Nat.le_of_mul_le_mul_right h' (by omega)
+        have h' : 𝒼 N m * m ≤ 𝒼 N (m - 1) * m := by
+          rw [hmul]; exact 𝔕 _ (by omega)
+        exact 𝓽 h' (by omega)
       have hl2 := hF_le N (by omega)
       have hl3 := hF_le (N + 1) (by omega)
       dsimp only [F]; omega
-    have htele : ∀ d ≤ m, ∑ t ∈ Finset.range d, (Nat.choose (m - 1 + t) (m - 1) - Nat.choose (m - 1 + t) m) =
+    have htele : ∀ d ≤ m, ∑ t ∈ 𝒪 d, (𝒼 (m - 1 + t) (m - 1) - 𝒼 (m - 1 + t) m) =
         F (m - 1 + d) := by
       intro d hd
       induction d with
       | zero =>
-        simp only [Finset.range_zero, Finset.sum_empty, add_zero, F]
-        rw [Nat.choose_eq_zero_of_lt (by omega), Nat.choose_eq_zero_of_lt (by omega)]
+        simp only [𝖓, 𝖐, add_zero, F]
+        rw [𝔚 (by omega), 𝔚 (by omega)]
         rfl
       | succ d ih =>
-        rw [Finset.sum_range_succ, ih (by omega), show m - 1 + (d + 1) = (m - 1 + d) + 1 by omega]
+        rw [𝖎, ih (by omega), show m - 1 + (d + 1) = (m - 1 + d) + 1 by omega]
         rw [add_comm]; exact hstep (m - 1 + d) (by omega)
     set a := max 1 (k - 1)
     have ha1 : 1 ≤ a := le_max_left _ _
     have ham : a ≤ m := by omega
-    have hbij_sum : ∑ j ∈ Finset.Icc a m, B m j =
-        ∑ t ∈ Finset.range (m + 1 - a), (Nat.choose (m - 1 + t) (m - 1) - Nat.choose (m - 1 + t) m) := by
-      refine Finset.sum_bij (fun j _ => m - j) ?_ ?_ ?_ ?_
-      · intro j hj; simp only [Finset.mem_Icc] at hj; simp only [Finset.mem_range]; omega
-      · intro j₁ h1 j₂ h2 heq; simp only [Finset.mem_Icc] at h1 h2; omega
-      · intro t ht; simp only [Finset.mem_range] at ht
-        exact ⟨m - t, Finset.mem_Icc.mpr ⟨by omega, by omega⟩, by omega⟩
+    have hbij_sum : ∑ j ∈ 𝓒 a m, B m j =
+        ∑ t ∈ 𝒪 (m + 1 - a), (𝒼 (m - 1 + t) (m - 1) - 𝒼 (m - 1 + t) m) := by
+      refine 𝖑 (fun j _ => m - j) ?_ ?_ ?_ ?_
+      · intro j hj; simp only [𝓍] at hj; simp only [𝒦]; omega
+      · intro j₁ h1 j₂ h2 heq; simp only [𝓍] at h1 h2; omega
+      · intro t ht; simp only [𝒦] at ht
+        exact ⟨m - t, 𝓍.mpr ⟨by omega, by omega⟩, by omega⟩
       · intro j hj
-        simp only [Finset.mem_Icc] at hj
+        simp only [𝓍] at hj
         simp only [B, if_pos (show 1 ≤ j ∧ j ≤ m by omega)]
         rw [show 2 * m - 1 - j = m - 1 + (m - j) by omega]
     rw [hbij_sum, htele (m + 1 - a) (by omega)]
@@ -599,13 +602,13 @@ private lemma ruleCount_ruleCat_eq_catalan (n : ℕ) (hn : 1 ≤ n) :
       have ha_eq : a = 1 := rfl
       rw [ha_eq, show m - 1 + (m + 1 - 1) = 2 * m - 1 by omega, show 2 * (m + 1) - 1 - 1 = 2 * m by omega,
           show m + 1 - 1 = m by omega]
-      have hsym : Nat.choose (2 * m - 1) (m - 1) = Nat.choose (2 * m - 1) m := by
+      have hsym : 𝒼 (2 * m - 1) (m - 1) = 𝒼 (2 * m - 1) m := by
         rw [← Nat.choose_symm (show m ≤ 2 * m - 1 by omega)]
         congr 1; omega
-      have h1 := Nat.choose_succ_succ (2 * m - 1) (m - 1)
-      rw [Nat.succ_eq_add_one, Nat.succ_eq_add_one, show 2 * m - 1 + 1 = 2 * m by omega, show m - 1 + 1 = m by omega, hsym] at h1
-      have h2 := Nat.choose_succ_succ (2 * m - 1) m
-      rw [Nat.succ_eq_add_one, Nat.succ_eq_add_one, show 2 * m - 1 + 1 = 2 * m by omega] at h2
+      have h1 := 𝔐 (2 * m - 1) (m - 1)
+      rw [𝓌, 𝓌, show 2 * m - 1 + 1 = 2 * m by omega, show m - 1 + 1 = m by omega, hsym] at h1
+      have h2 := 𝔐 (2 * m - 1) m
+      rw [𝓌, 𝓌, show 2 * m - 1 + 1 = 2 * m by omega] at h2
       have hl1 := hF_le (2 * m - 1) (by omega)
       have hl2 := hF_le (2 * m) le_rfl
       omega
@@ -626,114 +629,112 @@ private lemma ruleCount_ruleCat_eq_catalan (n : ℕ) (hn : 1 ≤ n) :
         · simp [hk, show ¬ (1 ≤ k ∧ k ≤ 1) by omega]
       | succ m =>
         intro k
-        rw [ruleLevel, Multiset.count_bind]
+        rw [ruleLevel, 𝖄]
         -- Each label `j` in `ruleLevel ruleCat (m + 1)` produces `1, ..., j + 1` (each with count 1),
         -- so `k` appears in `ruleCat.prod j` iff `1 ≤ k ∧ k ≤ j + 1`, i.e. `k - 1 ≤ j`!
         have hprod_cnt : ∀ j, (ruleCat.prod j).count k = if 1 ≤ k ∧ k ≤ j + 1 then 1 else 0 := fun j => by
-          simp only [ruleCat, Multiset.coe_count, List.count_eq_countP]
+          simp only [ruleCat, 𝔓, 𝔦]
           by_cases hk : 1 ≤ k ∧ k ≤ j + 1
           · rw [if_pos hk]
-            have hnodup : ((List.range (j + 1)).map (· + 1)).Nodup :=
-              List.nodup_range.map (fun a b h => by omega)
-            have hmem : k ∈ (List.range (j + 1)).map (· + 1) :=
-              List.mem_map.mpr ⟨k - 1, List.mem_range.mpr (by omega), by omega⟩
-            rw [← List.count_eq_countP, List.count_eq_one_of_mem hnodup hmem]
-          · rw [if_neg hk, ← List.count_eq_countP, List.count_eq_zero]
+            have hnodup : ((𝒥 (j + 1)).map (· + 1)).Nodup :=
+              𝕱.map (fun a b h => by omega)
+            have hmem : k ∈ (𝒥 (j + 1)).map (· + 1) :=
+              𝔜.mpr ⟨k - 1, 𝓀.mpr (by omega), by omega⟩
+            rw [← 𝔦, List.count_eq_one_of_mem hnodup hmem]
+          · rw [if_neg hk, ← 𝔦, List.count_eq_zero]
             intro hmem
-            obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hmem
-            rw [List.mem_range] at hi; exact hk ⟨by omega, by omega⟩
+            obtain ⟨i, hi, rfl⟩ := 𝔜.mp hmem
+            rw [𝓀] at hi; exact hk ⟨by omega, by omega⟩
         simp_rw [hprod_cnt]
         -- Sum over `ruleLevel ruleCat (m + 1)` = sum over `j ∈ Icc 1 (m + 1)` of `(count j) * (if 1 ≤ k ∧ k ≤ j + 1 then 1 else 0)`!
-        have hsupp : ∀ j ∈ ruleLevel ruleCat (m + 1), j ∈ Finset.Icc 1 (m + 1) := by
+        have hsupp : ∀ j ∈ ruleLevel ruleCat (m + 1), j ∈ 𝓒 1 (m + 1) := by
           intro j hj
-          have hc_pos : 0 < (ruleLevel ruleCat (m + 1)).count j := Multiset.count_pos.mpr hj
+          have hc_pos : 0 < (ruleLevel ruleCat (m + 1)).count j := 𝕏.mpr hj
           rw [ih (by omega) j] at hc_pos
           by_contra hnot
-          simp only [Finset.mem_Icc] at hnot
+          simp only [𝓍] at hnot
           simp [B, hnot] at hc_pos
         have hsum_eq : ((ruleLevel ruleCat (m + 1)).map fun j => if 1 ≤ k ∧ k ≤ j + 1 then 1 else 0).sum =
-            ∑ j ∈ Finset.Icc 1 (m + 1), (ruleLevel ruleCat (m + 1)).count j * (if 1 ≤ k ∧ k ≤ j + 1 then 1 else 0) := by
+            ∑ j ∈ 𝓒 1 (m + 1), (ruleLevel ruleCat (m + 1)).count j * (if 1 ≤ k ∧ k ≤ j + 1 then 1 else 0) := by
           clear ih
           generalize hM : ruleLevel ruleCat (m + 1) = M at hsupp ⊢
           clear hM
-          induction M using Multiset.induction with
+          induction M using 𝕎 with
           | empty => simp
           | @cons a M ihM =>
-            have ha : a ∈ Finset.Icc 1 (m + 1) := hsupp a (Multiset.mem_cons_self a M)
-            rw [Multiset.map_cons, Multiset.sum_cons, ihM (fun j hj => hsupp j (Multiset.mem_cons_of_mem hj))]
-            simp_rw [Multiset.count_cons, add_mul, Finset.sum_add_distrib]
+            have ha : a ∈ 𝓒 1 (m + 1) := hsupp a (𝔅 a M)
+            rw [𝔩, 𝕕, ihM (fun j hj => hsupp j (𝓾 hj))]
+            simp_rw [𝔍, add_mul, 𝓴]
             rw [add_comm]
             congr 1
-            rw [Finset.sum_eq_single a]
+            rw [𝓠 a]
             · simp
             · intro b _ hba; simp [hba]
             · intro hna; exact absurd ha hna
         rw [hsum_eq]
         by_cases hk : 1 ≤ k ∧ k ≤ m + 2
         · rw [hB_rec (m + 1) (by omega) k hk.1 hk.2]
-          have hflt : (Finset.Icc 1 (m + 1)).filter (fun j => 1 ≤ k ∧ k ≤ j + 1) =
-              Finset.Icc (max 1 (k - 1)) (m + 1) := by
-            ext j; simp only [Finset.mem_filter, Finset.mem_Icc]; omega
-          have hsum_ite : ∑ j ∈ Finset.Icc 1 (m + 1),
+          have hflt : (𝓒 1 (m + 1)).filter (fun j => 1 ≤ k ∧ k ≤ j + 1) = 𝓒 (max 1 (k - 1)) (m + 1) := by
+            ext j; simp only [𝒜, 𝓍]; omega
+          have hsum_ite : ∑ j ∈ 𝓒 1 (m + 1),
               (ruleLevel ruleCat (m + 1)).count j * (if 1 ≤ k ∧ k ≤ j + 1 then 1 else 0) =
-              ∑ j ∈ (Finset.Icc 1 (m + 1)).filter (fun j => 1 ≤ k ∧ k ≤ j + 1),
+              ∑ j ∈ (𝓒 1 (m + 1)).filter (fun j => 1 ≤ k ∧ k ≤ j + 1),
                 (ruleLevel ruleCat (m + 1)).count j := by
-            rw [Finset.sum_filter]
-            refine Finset.sum_congr rfl fun j _ => by split_ifs <;> simp
+            rw [𝕢]
+            refine 𝓗 rfl fun j _ => by split_ifs <;> simp
           rw [hsum_ite, hflt]
-          refine Finset.sum_congr rfl fun j _ => ih (by omega) j
+          refine 𝓗 rfl fun j _ => ih (by omega) j
         · simp only [B, if_neg hk]
-          apply Finset.sum_eq_zero
+          apply 𝔭
           intro j hj
-          simp only [Finset.mem_Icc] at hj
+          simp only [𝓍] at hj
           rw [if_neg (by omega), mul_zero]
   -- Finally `ruleCount ruleCat n = ∑_{k=1}^n B n k = B (n + 1) 1 = C(2n, n) - C(2n, n+1) = catalan n`!
-  have hsum_card : ruleCount ruleCat n = ∑ k ∈ Finset.Icc 1 n, (ruleLevel ruleCat n).count k := by
-    have hsupp : ∀ j ∈ ruleLevel ruleCat n, j ∈ Finset.Icc 1 n := by
+  have hsum_card : ruleCount ruleCat n = ∑ k ∈ 𝓒 1 n, (ruleLevel ruleCat n).count k := by
+    have hsupp : ∀ j ∈ ruleLevel ruleCat n, j ∈ 𝓒 1 n := by
       intro j hj
-      have hc := Multiset.count_pos.mpr hj
+      have hc := 𝕏.mpr hj
       rw [hcount n hn j] at hc
-      by_contra hnot; simp only [Finset.mem_Icc] at hnot; simp [B, hnot] at hc
+      by_contra hnot; simp only [𝓍] at hnot; simp [B, hnot] at hc
     rw [ruleCount]
     generalize hM : ruleLevel ruleCat n = M at hsupp ⊢
     clear hM
-    induction M using Multiset.induction with
+    induction M using 𝕎 with
     | empty => simp
     | @cons a M ihM =>
-      have ha := hsupp a (Multiset.mem_cons_self a M)
-      rw [Multiset.card_cons, ihM (fun j hj => hsupp j (Multiset.mem_cons_of_mem hj))]
-      simp_rw [Multiset.count_cons, Finset.sum_add_distrib]
-      have h1 : ∑ x ∈ Finset.Icc 1 n, (if x = a then 1 else 0) = 1 := by
-        rw [Finset.sum_eq_single a]
+      have ha := hsupp a (𝔅 a M)
+      rw [𝕑, ihM (fun j hj => hsupp j (𝓾 hj))]
+      simp_rw [𝔍, 𝓴]
+      have h1 : ∑ x ∈ 𝓒 1 n, (if x = a then 1 else 0) = 1 := by
+        rw [𝓠 a]
         · simp
         · intro b _ hba; simp [hba]
         · intro hna; exact absurd ha hna
       rw [h1]
   rw [hsum_card]
-  have hB1 : ∑ k ∈ Finset.Icc 1 n, (ruleLevel ruleCat n).count k = B (n + 1) 1 := by
+  have hB1 : ∑ k ∈ 𝓒 1 n, (ruleLevel ruleCat n).count k = B (n + 1) 1 := by
     rw [hB_rec n hn 1 le_rfl (by omega)]
-    simp only [Nat.sub_self, max_eq_left (Nat.zero_le 1)]
-    refine Finset.sum_congr rfl fun k _ => hcount n hn k
+    simp only [𝔝, max_eq_left (𝒷 1)]
+    refine 𝓗 rfl fun k _ => hcount n hn k
   rw [hB1]
-  simp only [B, if_pos (show 1 ≤ 1 ∧ 1 ≤ n + 1 by omega), show 2 * (n + 1) - 1 - 1 = 2 * n by omega,
-    Nat.add_sub_cancel]
+  simp only [B, if_pos (show 1 ≤ 1 ∧ 1 ≤ n + 1 by omega), show 2 * (n + 1) - 1 - 1 = 2 * n by omega, 𝓪]
   -- Show `C(2n, n) - C(2n, n + 1) = catalan n` via `(n + 1) * catalan n = C(2n, n)` and `(n + 1) * C(2n, n+1) = n * C(2n, n)`!
   have hcat := catalan_eq_centralBinom_div n
   have hdvd : n + 1 ∣ Nat.centralBinom n := Nat.succ_dvd_centralBinom n
-  have hmul_cat : catalan n * (n + 1) = Nat.choose (2 * n) n := by
+  have hmul_cat : catalan n * (n + 1) = 𝒼 (2 * n) n := by
     rw [hcat, Nat.div_mul_cancel hdvd, Nat.centralBinom_eq_two_mul_choose]
-  have hmul_c1 := Nat.choose_succ_right_eq (2 * n) n
+  have hmul_c1 := 𝔁 (2 * n) n
   rw [show 2 * n - n = n by omega] at hmul_c1
-  have hle : Nat.choose (2 * n) (n + 1) ≤ Nat.choose (2 * n) n := by
-    have : Nat.choose (2 * n) (n + 1) * (n + 1) ≤ Nat.choose (2 * n) n * (n + 1) := by
-      rw [hmul_c1]; exact Nat.mul_le_mul_left _ (by omega)
-    exact Nat.le_of_mul_le_mul_right this (Nat.succ_pos n)
-  apply Nat.eq_of_mul_eq_mul_right (Nat.succ_pos n)
-  rw [Nat.succ_eq_add_one, Nat.sub_mul, hmul_cat, hmul_c1]
-  have : Nat.choose (2 * n) n * (n + 1) = Nat.choose (2 * n) n * n + Nat.choose (2 * n) n := by ring
+  have hle : 𝒼 (2 * n) (n + 1) ≤ 𝒼 (2 * n) n := by
+    have : 𝒼 (2 * n) (n + 1) * (n + 1) ≤ 𝒼 (2 * n) n * (n + 1) := by
+      rw [hmul_c1]; exact 𝔕 _ (by omega)
+    exact 𝓽 this (𝕼 n)
+  apply Nat.eq_of_mul_eq_mul_right (𝕼 n)
+  rw [𝓌, Nat.sub_mul, hmul_cat, hmul_c1]
+  have : 𝒼 (2 * n) n * (n + 1) = 𝒼 (2 * n) n * n + 𝒼 (2 * n) n := by ring
   omega
 
-private lemma card_catInvSeq (n : ℕ) (hn : 1 ≤ n) : Nat.card (CatInvSeq n) = catalan n :=
+private lemma card_catInvSeq (n : ℕ) (hn : 1 ≤ n) : 𝕆 (CatInvSeq n) = catalan n :=
   (card_eq_ruleCount_of_growsByRule catInvSeq_grows_ruleCat n hn).trans (ruleCount_ruleCat_eq_catalan n hn)
 
 /-! ### Section 2B: Rightmost-Extension Framework (`Ω_{Cat_2}`, `Ω_{I(≥,≥,≥)}`, `Ω_Bax`, `Ω_semi`) -/
@@ -762,23 +763,22 @@ private lemma snocInv_dropRight {n : ℕ} (e : InvSeq (n + 2)) :
 
 /-- Maximum value of `e : InvSeq (n + 1)`. -/
 private def invMax {n : ℕ} (e : InvSeq (n + 1)) : ℕ :=
-  (Finset.univ : Finset (Fin (n + 1))).sup e.val
+  (𝒠 : Finset (Fin (n + 1))).sup e.val
 
-private lemma le_invMax {n : ℕ} (e : InvSeq (n + 1)) (i : Fin (n + 1)) : e.val i ≤ invMax e :=
-  Finset.le_sup (f := e.val) (Finset.mem_univ i)
+private lemma le_invMax {n : ℕ} (e : InvSeq (n + 1)) (i : Fin (n + 1)) : e.val i ≤ invMax e := 𝓄 (f := e.val) (𝒝 i)
 
 private lemma invMax_le {n : ℕ} (e : InvSeq (n + 1)) : invMax e ≤ n := by
-  refine Finset.sup_le fun i _ => ?_
+  refine 𝒸 fun i _ => ?_
   have := e.prop i; omega
 
 private lemma invMax_snoc {n : ℕ} (e : InvSeq (n + 1)) (p : ℕ) (hp : p ≤ n + 1) :
     invMax (snocInv e p hp) = max (invMax e) p := by
   apply le_antisymm
-  · refine Finset.sup_le fun i _ => ?_
+  · refine 𝒸 fun i _ => ?_
     simp only [snocInv]; split_ifs with h
     · exact le_trans (le_invMax e ⟨i.val, h⟩) (le_max_left _ _)
     · exact le_max_right _ _
-  · refine max_le (Finset.sup_le fun i _ => ?_) ?_
+  · refine max_le (𝒸 fun i _ => ?_) ?_
     · have := le_invMax (snocInv e p hp) ⟨i.val, by omega⟩
       simp only [snocInv, dif_pos i.isLt] at this
       exact this
@@ -787,7 +787,7 @@ private lemma invMax_snoc {n : ℕ} (e : InvSeq (n + 1)) (p : ℕ) (hp : p ≤ n
       exact this
 
 private lemma exists_eq_invMax {n : ℕ} (e : InvSeq (n + 1)) : ∃ i : Fin (n + 1), e.val i = invMax e := by
-  obtain ⟨i, _, hi⟩ := Finset.exists_mem_eq_sup Finset.univ (Finset.univ_nonempty : (Finset.univ : Finset (Fin (n + 1))).Nonempty) e.val
+  obtain ⟨i, _, hi⟩ := 𝔙 𝒠 (𝔢 : (𝒠 : Finset (Fin (n + 1))).Nonempty) e.val
   exact ⟨i, hi.symm⟩
 
 /-- Helper: multiset of values of `f` over `p ∈ [a, b]` (as `List.range (b + 1 - a)`). -/
@@ -800,24 +800,24 @@ private lemma fiber_snoc_multiset {n : ℕ} {P : ∀ m, InvSeq m → Prop}
     ∃ (S : Finset { e : InvSeq (n + 2) // P (n + 2) e }),
       (∀ y, y ∈ S ↔ (⟨dropRight y.val, hdrop y⟩ : { e : InvSeq (n + 1) // P (n + 1) e }) = e) ∧
       S.val.map (lbl (n + 2)) =
-        ((List.range (n + 2 - a)).attach.map fun t =>
-          lbl (n + 2) ⟨snocInv e.val (a + t.val) (by have := List.mem_range.mp t.prop; omega),
-            (hiff (a + t.val) (by have := List.mem_range.mp t.prop; omega)).mpr (by omega)⟩ : List L) := by
+        ((𝒥 (n + 2 - a)).attach.map fun t =>
+          lbl (n + 2) ⟨snocInv e.val (a + t.val) (by have := 𝓀.mp t.prop; omega),
+            (hiff (a + t.val) (by have := 𝓀.mp t.prop; omega)).mpr (by omega)⟩ : List L) := by
   classical
-  let mkChild : { t : ℕ // t ∈ List.range (n + 2 - a) } → { e : InvSeq (n + 2) // P (n + 2) e } :=
-    fun t => ⟨snocInv e.val (a + t.val) (by have := List.mem_range.mp t.prop; omega),
-      (hiff (a + t.val) (by have := List.mem_range.mp t.prop; omega)).mpr (by omega)⟩
-  have hinj : Function.Injective mkChild := by
+  let mkChild : { t : ℕ // t ∈ 𝒥 (n + 2 - a) } → { e : InvSeq (n + 2) // P (n + 2) e } :=
+    fun t => ⟨snocInv e.val (a + t.val) (by have := 𝓀.mp t.prop; omega),
+      (hiff (a + t.val) (by have := 𝓀.mp t.prop; omega)).mpr (by omega)⟩
+  have hinj : 𝓦 mkChild := by
     intro t₁ t₂ heq
     have hval := congrFun (congrArg (fun z => z.val.val) heq) ⟨n + 1, by omega⟩
     simp only [mkChild, snocInv, show ¬ (n + 1 < n + 1) by omega, ↓reduceDIte] at hval
     exact Subtype.ext (by omega)
   let S : Finset { e : InvSeq (n + 2) // P (n + 2) e } :=
-    ((List.range (n + 2 - a)).attach.map mkChild).toFinset
-  have hnodup : ((List.range (n + 2 - a)).attach.map mkChild).Nodup :=
-    (List.nodup_range.attach).map hinj
+    ((𝒥 (n + 2 - a)).attach.map mkChild).toFinset
+  have hnodup : ((𝒥 (n + 2 - a)).attach.map mkChild).Nodup :=
+    (𝕱.attach).map hinj
   refine ⟨S, fun y => ?_, ?_⟩
-  · simp only [S, List.mem_toFinset, List.mem_map, List.mem_attach, true_and, Subtype.exists, List.mem_range]
+  · simp only [S, List.mem_toFinset, 𝔜, List.mem_attach, true_and, Subtype.exists, 𝓀]
     constructor
     · rintro ⟨t, ht, rfl⟩
       exact Subtype.ext (dropRight_snocInv e.val (a + t) (by omega))
@@ -833,37 +833,35 @@ private lemma fiber_snoc_multiset {n : ℕ} {P : ∀ m, InvSeq m → Prop}
       refine Eq.trans ?_ hy_snoc.symm
       apply Subtype.ext; funext i
       simp only [snocInv]; split_ifs <;> omega
-  · have hSval : S.val = ((List.range (n + 2 - a)).attach.map mkChild : List _) := by
+  · have hSval : S.val = ((𝒥 (n + 2 - a)).attach.map mkChild : List _) := by
       simp only [S, List.toFinset_val, List.dedup_eq_self.mpr hnodup]
     rw [hSval]
-    change ((((List.range (n + 2 - a)).attach.map mkChild).map (lbl (n + 2)) : List L) : Multiset L) = _
-    rw [List.map_map]; rfl
+    change ((((𝒥 (n + 2 - a)).attach.map mkChild).map (lbl (n + 2)) : List L) : Multiset L) = _
+    rw [𝕌]; rfl
 
 /-- Proposition 4 (`prop:catinvseq`): `CatInvSeq` grows according to `Ω_{Cat_2}`. -/
 private lemma catInvSeq_grows_ruleCat2 : GrowsByRule CatInvSeq ruleCat2 := by
   classical
   -- `mwdPlus e`: `1 + mwd(e)` (`0` if no weak descents, else `1 + max { e i | e i ≥ e (i+1) }`).
   let mwdPlus : ∀ n, InvSeq (n + 1) → ℕ := fun n e =>
-    ((Finset.univ : Finset (Fin (n + 1))).filter fun i =>
+    ((𝒠 : Finset (Fin (n + 1))).filter fun i =>
       ∃ hi : i.val + 1 < n + 1, e.val i ≥ e.val ⟨i.val + 1, hi⟩).sup fun i => e.val i + 1
-  have hmwd_le_max : ∀ n (e : InvSeq (n + 1)), mwdPlus n e ≤ invMax e + 1 := fun n e =>
-    Finset.sup_le fun i _ => Nat.add_le_add_right (le_invMax e i) 1
+  have hmwd_le_max : ∀ n (e : InvSeq (n + 1)), mwdPlus n e ≤ invMax e + 1 := fun n e => 𝒸 fun i _ => 𝔨 (le_invMax e i) 1
   have hmwd_mem : ∀ n (e : InvSeq (n + 1)) (i : Fin (n + 1)) (hi : i.val + 1 < n + 1),
-      e.val i ≥ e.val ⟨i.val + 1, hi⟩ → e.val i + 1 ≤ mwdPlus n e := fun n e i hi hwd =>
-    Finset.le_sup (f := fun j => e.val j + 1) (Finset.mem_filter.mpr ⟨Finset.mem_univ i, hi, hwd⟩)
+      e.val i ≥ e.val ⟨i.val + 1, hi⟩ → e.val i + 1 ≤ mwdPlus n e := fun n e i hi hwd => 𝓄 (f := fun j => e.val j + 1) (𝒜.mpr ⟨𝒝 i, hi, hwd⟩)
   have hmwd_ex : ∀ n (e : InvSeq (n + 1)), 0 < mwdPlus n e →
       ∃ (i : Fin (n + 1)) (hi : i.val + 1 < n + 1),
         e.val i ≥ e.val ⟨i.val + 1, hi⟩ ∧ e.val i + 1 = mwdPlus n e := by
     intro n e hpos
-    set S := (Finset.univ : Finset (Fin (n + 1))).filter fun i =>
+    set S := (𝒠 : Finset (Fin (n + 1))).filter fun i =>
       ∃ hi : i.val + 1 < n + 1, e.val i ≥ e.val ⟨i.val + 1, hi⟩
     have hSne : S.Nonempty := by
       by_contra hem
       change 0 < S.sup (fun i => e.val i + 1) at hpos
-      rw [Finset.not_nonempty_iff_eq_empty.mp hem] at hpos
+      rw [𝔇.mp hem] at hpos
       simp at hpos
-    obtain ⟨i, hiS, hiEq⟩ := Finset.exists_mem_eq_sup S hSne (fun j => e.val j + 1)
-    obtain ⟨_, hi, hwd⟩ := Finset.mem_filter.mp hiS
+    obtain ⟨i, hiS, hiEq⟩ := 𝔙 S hSne (fun j => e.val j + 1)
+    obtain ⟨_, hi, hwd⟩ := 𝒜.mp hiS
     exact ⟨i, hi, hwd, hiEq.symm⟩
   -- For `e : CatInvSeq (n + 1)`, if `i < n` and `e i ≥ e (i + 1)` then `e i < e j` for all `j > i + 1`,
   -- so `invMax e = e n` OR (`n ≥ 1 ∧ invMax e = e (n - 1) ∧ e (n - 1) ≥ e n`).
@@ -921,17 +919,16 @@ private lemma catInvSeq_grows_ruleCat2 : GrowsByRule CatInvSeq ruleCat2 := by
         simp only [snocInv, i.isLt, hi, ↓reduceDIte]; exact hwd)
       simp only [snocInv, i.isLt, ↓reduceDIte] at h
       exact h
-    have hge_old : mwdPlus n e ≤ mwdPlus (n + 1) (snocInv e p hp) :=
-      Finset.sup_le fun i hi => by
-        obtain ⟨_, hi1, hwd⟩ := Finset.mem_filter.mp hi
+    have hge_old : mwdPlus n e ≤ mwdPlus (n + 1) (snocInv e p hp) := 𝒸 fun i hi => by
+        obtain ⟨_, hi1, hwd⟩ := 𝒜.mp hi
         exact hbase i hi1 hwd
     split_ifs with hle_max
     · apply le_antisymm
-      · refine Finset.sup_le fun i hi => ?_
-        obtain ⟨_, hi1, hwd⟩ := Finset.mem_filter.mp hi
+      · refine 𝒸 fun i hi => ?_
+        obtain ⟨_, hi1, hwd⟩ := 𝒜.mp hi
         have hin : i.val < n + 1 := by omega
         simp only [snocInv, hin, ↓reduceDIte]
-        exact Nat.add_le_add_right (le_invMax e ⟨i.val, hin⟩) 1
+        exact 𝔨 (le_invMax e ⟨i.val, hin⟩) 1
       · rcases hmax_last n e hcat with hen | hm_eq
         · have hwd_n : (snocInv e p hp).val ⟨n, by omega⟩ ≥ (snocInv e p hp).val ⟨(⟨n, by omega⟩ : Fin (n + 2)).val + 1, by dsimp only; omega⟩ := by
             simp only [snocInv, show n < n + 1 by omega, ↓reduceDIte, lt_irrefl]
@@ -941,8 +938,8 @@ private lemma catInvSeq_grows_ruleCat2 : GrowsByRule CatInvSeq ruleCat2 := by
           exact h
         · omega
     · apply le_antisymm
-      · refine Finset.sup_le fun i hi => ?_
-        obtain ⟨_, hi1, hwd⟩ := Finset.mem_filter.mp hi
+      · refine 𝒸 fun i hi => ?_
+        obtain ⟨_, hi1, hwd⟩ := 𝒜.mp hi
         by_cases hin : i.val + 1 < n + 1
         · have hwd_e : e.val ⟨i.val, by omega⟩ ≥ e.val ⟨i.val + 1, hin⟩ := by
             simp only [snocInv, show i.val < n + 1 by omega, hin, ↓reduceDIte] at hwd
@@ -966,14 +963,14 @@ private lemma catInvSeq_grows_ruleCat2 : GrowsByRule CatInvSeq ruleCat2 := by
     have hi : i.val = 0 := by have := i.isLt; omega
     omega))
   refine ⟨lbl, par, ?_, huniq1, ?_⟩
-  · let e0 : CatInvSeq 1 := ⟨⟨fun _ => 0, fun i => Nat.zero_le _⟩, fun i j k hij hjk => by
+  · let e0 : CatInvSeq 1 := ⟨⟨fun _ => 0, fun i => 𝒷 _⟩, fun i j k hij hjk => by
       have : i.val < j.val := hij; have : j.val < k.val := hjk; have := k.isLt; omega⟩
     refine ⟨e0, ?_, fun y _ => huniq1 y e0⟩
-    have hm0 : invMax e0.val = 0 := le_antisymm (invMax_le e0.val) (Nat.zero_le _)
+    have hm0 : invMax e0.val = 0 := le_antisymm (invMax_le e0.val) (𝒷 _)
     have hmw0 : mwdPlus 0 e0.val = 0 := by
-      have hemp : ((Finset.univ : Finset (Fin 1)).filter fun i =>
+      have hemp : ((𝒠 : Finset (Fin 1)).filter fun i =>
         ∃ hi : i.val + 1 < 1, e0.val.val i ≥ e0.val.val ⟨i.val + 1, hi⟩) = ∅ := by
-        ext i; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.notMem_empty, iff_false]
+        ext i; simp only [𝒜, 𝒝, true_and, 𝔑, iff_false]
         rintro ⟨hi, _⟩; omega
       change _ = 0
       dsimp only [mwdPlus]; rw [hemp]; rfl
@@ -993,13 +990,13 @@ private lemma catInvSeq_grows_ruleCat2 : GrowsByRule CatInvSeq ruleCat2 := by
     set h := m + 1 - w
     set k := n + 1 - m
     have hlen : n + 2 - w = h + k := by omega
-    have hlist_eq : ((List.range (n + 2 - w)).attach.map fun t =>
-        lbl (n + 1) ⟨snocInv e.val (w + t.val) (by have := List.mem_range.mp t.prop; omega),
+    have hlist_eq : ((𝒥 (n + 2 - w)).attach.map fun t =>
+        lbl (n + 1) ⟨snocInv e.val (w + t.val) (by have := 𝓀.mp t.prop; omega),
           (hsnoc_iff n e.val e.prop _ _).mpr (by omega)⟩) =
-        ((List.range (h + k)).map fun t =>
+        ((𝒥 (h + k)).map fun t =>
           if t < h then (0, k + 1) else (h + (t - h) + 1, k - (t - h))) := by
-      refine List.ext_getElem (by simp [hlen]) fun idx h1 h2 => ?_
-      simp only [List.getElem_map, List.getElem_attach, List.getElem_range] at h1 h2 ⊢
+      refine 𝒳 (by simp [hlen]) fun idx h1 h2 => ?_
+      simp only [𝒰, 𝓔, 𝒩] at h1 h2 ⊢
       have hidx : idx < h + k := by simpa using h2
       have hmax' := invMax_snoc e.val (w + idx) (by omega)
       have hmwd' := hmwd_snoc n e.val e.prop (w + idx) (by omega) (by omega)
@@ -1012,17 +1009,16 @@ private lemma catInvSeq_grows_ruleCat2 : GrowsByRule CatInvSeq ruleCat2 := by
         rw [max_eq_right (show m ≤ w + idx by omega)]
         ext <;> dsimp only <;> omega
     rw [hlist_eq]
-    have hsplit : ((List.range (h + k)).map fun t =>
-        if t < h then (0, k + 1) else (h + (t - h) + 1, k - (t - h))) =
-        List.replicate h (0, k + 1) ++ (List.range k).map fun i => (h + i + 1, k - i) := by
-      rw [List.range_add, List.map_append]
+    have hsplit : ((𝒥 (h + k)).map fun t =>
+        if t < h then (0, k + 1) else (h + (t - h) + 1, k - (t - h))) = 𝒵 h (0, k + 1) ++ (𝒥 k).map fun i => (h + i + 1, k - i) := by
+      rw [𝕃, 𝓖]
       congr 1
-      · refine List.ext_getElem (by simp) fun i hi1 hi2 => ?_
-        simp only [List.getElem_map, List.getElem_range, List.getElem_replicate]
+      · refine 𝒳 (by simp) fun i hi1 hi2 => ?_
+        simp only [𝒰, 𝒩, List.getElem_replicate]
         rw [if_pos (by simpa using hi2)]
-      · rw [List.map_map]
-        refine List.map_congr_left fun i hi => ?_
-        simp only [Function.comp_apply, show ¬ (h + i < h) by omega, ↓reduceIte, Nat.add_sub_cancel_left]
+      · rw [𝕌]
+        refine 𝔫 fun i hi => ?_
+        simp only [𝔡, show ¬ (h + i < h) by omega, ↓reduceIte, 𝒱]
     rw [hsplit]; rfl
 
 /-- Left-to-right maximum predicate for an inversion sequence `e`. -/
@@ -1036,9 +1032,9 @@ private lemma isThreeCross_iff {n : ℕ} (e : InvSeq n) :
   constructor
   · intro h i j hij hni hnj
     by_contra hle
-    have hge : e.val i ≥ e.val j := Nat.le_of_not_lt hle
+    have hge : e.val i ≥ e.val j := 𝓜 hle
     have hex : ∃ a : Fin n, a < i ∧ e.val a ≥ e.val i := by
-      by_contra hall; apply hni; intro a ha; by_contra h'; exact hall ⟨a, ha, Nat.le_of_not_lt h'⟩
+      by_contra hall; apply hni; intro a ha; by_contra h'; exact hall ⟨a, ha, 𝓜 h'⟩
     obtain ⟨a, hai, ha_ge⟩ := hex
     exact h a i j hai hij ⟨ha_ge, hge⟩
   · intro h i j k hij hjk ⟨h1, h2⟩
@@ -1051,21 +1047,20 @@ private lemma threeCross_grows_rule3Cros : GrowsByRule ThreeCrossInvSeq rule3Cro
   classical
   -- `lastBotPlus e`: `0` if all entries are LTR maxima, else `1 + max { e i | ¬ isLTRMax e i }`.
   let lastBotPlus : ∀ n, InvSeq (n + 1) → ℕ := fun n e =>
-    ((Finset.univ : Finset (Fin (n + 1))).filter fun i => ¬ isLTRMax e i).sup fun i => e.val i + 1
-  have hlb_le : ∀ n (e : InvSeq (n + 1)), lastBotPlus n e ≤ invMax e + 1 := fun _ e =>
-    Finset.sup_le fun i _ => Nat.add_le_add_right (le_invMax e i) 1
+    ((𝒠 : Finset (Fin (n + 1))).filter fun i => ¬ isLTRMax e i).sup fun i => e.val i + 1
+  have hlb_le : ∀ n (e : InvSeq (n + 1)), lastBotPlus n e ≤ invMax e + 1 := fun _ e => 𝒸 fun i _ => 𝔨 (le_invMax e i) 1
   have hlb_mem : ∀ n (e : InvSeq (n + 1)) (i : Fin (n + 1)), ¬ isLTRMax e i → e.val i + 1 ≤ lastBotPlus n e :=
-    fun _ e i hni => Finset.le_sup (f := fun j => e.val j + 1) (Finset.mem_filter.mpr ⟨Finset.mem_univ i, hni⟩)
+    fun _ e i hni => 𝓄 (f := fun j => e.val j + 1) (𝒜.mpr ⟨𝒝 i, hni⟩)
   have hlb_ex : ∀ n (e : InvSeq (n + 1)), 0 < lastBotPlus n e →
       ∃ i : Fin (n + 1), ¬ isLTRMax e i ∧ e.val i + 1 = lastBotPlus n e := by
     intro n e hpos
-    set S := (Finset.univ : Finset (Fin (n + 1))).filter fun i => ¬ isLTRMax e i
+    set S := (𝒠 : Finset (Fin (n + 1))).filter fun i => ¬ isLTRMax e i
     have hSne : S.Nonempty := by
       by_contra hem
       change 0 < S.sup (fun i => e.val i + 1) at hpos
-      rw [Finset.not_nonempty_iff_eq_empty.mp hem] at hpos; simp at hpos
-    obtain ⟨i, hiS, hiEq⟩ := Finset.exists_mem_eq_sup S hSne (fun j => e.val j + 1)
-    exact ⟨i, (Finset.mem_filter.mp hiS).2, hiEq.symm⟩
+      rw [𝔇.mp hem] at hpos; simp at hpos
+    obtain ⟨i, hiS, hiEq⟩ := 𝔙 S hSne (fun j => e.val j + 1)
+    exact ⟨i, (𝒜.mp hiS).2, hiEq.symm⟩
   have hsnoc_ltr : ∀ n (e : InvSeq (n + 1)) (p : ℕ) (hp : p ≤ n + 1) (i : Fin (n + 2)),
       isLTRMax (snocInv e p hp) i ↔
         if h : i.val < n + 1 then isLTRMax e ⟨i.val, h⟩ else invMax e < p := by
@@ -1127,8 +1122,8 @@ private lemma threeCross_grows_rule3Cros : GrowsByRule ThreeCrossInvSeq rule3Cro
     intro n e p hp hge
     split_ifs with hle_max
     · apply le_antisymm
-      · refine Finset.sup_le fun i hi => ?_
-        have hni := (Finset.mem_filter.mp hi).2
+      · refine 𝒸 fun i hi => ?_
+        have hni := (𝒜.mp hi).2
         rw [hsnoc_ltr] at hni
         by_cases hin : i.val < n + 1
         · simp only [hin, ↓reduceDIte] at hni
@@ -1140,16 +1135,16 @@ private lemma threeCross_grows_rule3Cros : GrowsByRule ThreeCrossInvSeq rule3Cro
         have h1 := hlb_mem (n + 1) (snocInv e p hp) ⟨n + 1, by omega⟩ hnp
         simp only [snocInv, dif_neg (show ¬ (n + 1 < n + 1) by omega)] at h1; exact h1
     · apply le_antisymm
-      · refine Finset.sup_le fun i hi => ?_
-        have hni := (Finset.mem_filter.mp hi).2
+      · refine 𝒸 fun i hi => ?_
+        have hni := (𝒜.mp hi).2
         rw [hsnoc_ltr] at hni
         by_cases hin : i.val < n + 1
         · simp only [hin, ↓reduceDIte] at hni
           simp only [snocInv, dif_pos hin]
           exact hlb_mem n e ⟨i.val, hin⟩ hni
         · simp only [hin, ↓reduceDIte] at hni; omega
-      · refine Finset.sup_le fun i hi => ?_
-        have hni := (Finset.mem_filter.mp hi).2
+      · refine 𝒸 fun i hi => ?_
+        have hni := (𝒜.mp hi).2
         have hni' : ¬ isLTRMax (snocInv e p hp) ⟨i.val, by omega⟩ := by
           rw [hsnoc_ltr]; simpa [i.isLt] using hni
         have h1 := hlb_mem (n + 1) (snocInv e p hp) ⟨i.val, by omega⟩ hni'
@@ -1165,12 +1160,12 @@ private lemma threeCross_grows_rule3Cros : GrowsByRule ThreeCrossInvSeq rule3Cro
     have hi : i.val = 0 := by omega
     omega))
   refine ⟨lbl, par, ?_, huniq1, ?_⟩
-  · let e0 : ThreeCrossInvSeq 1 := ⟨⟨fun _ => 0, fun _ => Nat.zero_le _⟩, fun i j k hij hjk => by omega⟩
+  · let e0 : ThreeCrossInvSeq 1 := ⟨⟨fun _ => 0, fun _ => 𝒷 _⟩, fun i j k hij hjk => by omega⟩
     refine ⟨e0, ?_, fun y _ => huniq1 y e0⟩
-    have hm0 : invMax e0.val = 0 := le_antisymm (invMax_le e0.val) (Nat.zero_le _)
+    have hm0 : invMax e0.val = 0 := le_antisymm (invMax_le e0.val) (𝒷 _)
     have hlb0 : lastBotPlus 0 e0.val = 0 := by
-      have : ((Finset.univ : Finset (Fin 1)).filter fun i => ¬ isLTRMax e0.val i) = ∅ := by
-        ext i; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.notMem_empty, iff_false, not_not]
+      have : ((𝒠 : Finset (Fin 1)).filter fun i => ¬ isLTRMax e0.val i) = ∅ := by
+        ext i; simp only [𝒜, 𝒝, true_and, 𝔑, iff_false, not_not]
         intro j hj; omega
       simp [lastBotPlus, this]
     simp [lbl, hm0, hlb0, rule3Cros]
@@ -1188,13 +1183,13 @@ private lemma threeCross_grows_rule3Cros : GrowsByRule ThreeCrossInvSeq rule3Cro
     set h := m + 1 - w
     set k := n + 1 - m
     have hlen : n + 2 - w = h + k := by omega
-    have hlist_eq : ((List.range (n + 2 - w)).attach.map fun t =>
-        lbl (n + 1) ⟨snocInv e.val (w + t.val) (by have := List.mem_range.mp t.prop; omega),
+    have hlist_eq : ((𝒥 (n + 2 - w)).attach.map fun t =>
+        lbl (n + 1) ⟨snocInv e.val (w + t.val) (by have := 𝓀.mp t.prop; omega),
           (hsnoc_iff n e.val e.prop _ _).mpr (by omega)⟩) =
-        ((List.range (h + k)).map fun t =>
+        ((𝒥 (h + k)).map fun t =>
           if t < h then (h - 1 - t, k + 1) else (h + (t - h) + 1, k - (t - h))) := by
-      refine List.ext_getElem (by simp [hlen]) fun idx h1 h2 => ?_
-      simp only [List.getElem_map, List.getElem_attach, List.getElem_range] at h1 h2 ⊢
+      refine 𝒳 (by simp [hlen]) fun idx h1 h2 => ?_
+      simp only [𝒰, 𝓔, 𝒩] at h1 h2 ⊢
       have hidx : idx < h + k := by simpa using h2
       have hmax' := invMax_snoc e.val (w + idx) (by omega)
       have hlb' := hlb_snoc n e.val (w + idx) (by omega) (by omega)
@@ -1205,26 +1200,26 @@ private lemma threeCross_grows_rule3Cros : GrowsByRule ThreeCrossInvSeq rule3Cro
       · rw [if_neg ht, if_neg (show ¬ (w + idx ≤ m) by omega), max_eq_right (show m ≤ w + idx by omega)]
         ext <;> dsimp only <;> omega
     rw [hlist_eq]
-    have hsplit : ((List.range (h + k)).map fun t =>
+    have hsplit : ((𝒥 (h + k)).map fun t =>
         if t < h then (h - 1 - t, k + 1) else (h + (t - h) + 1, k - (t - h))) =
-        ((List.range h).map fun t => (h - 1 - t, k + 1)) ++
-        ((List.range k).map fun i => (h + i + 1, k - i)) := by
-      rw [List.range_add, List.map_append]
+        ((𝒥 h).map fun t => (h - 1 - t, k + 1)) ++
+        ((𝒥 k).map fun i => (h + i + 1, k - i)) := by
+      rw [𝕃, 𝓖]
       congr 1
-      · refine List.map_congr_left fun t ht => by rw [if_pos (List.mem_range.mp ht)]
-      · rw [List.map_map]
-        refine List.map_congr_left fun i _ => by
-          simp only [Function.comp_apply, show ¬ (h + i < h) by omega, ↓reduceIte, Nat.add_sub_cancel_left]
+      · refine 𝔫 fun t ht => by rw [if_pos (𝓀.mp ht)]
+      · rw [𝕌]
+        refine 𝔫 fun i _ => by
+          simp only [𝔡, show ¬ (h + i < h) by omega, ↓reduceIte, 𝒱]
     rw [hsplit]
     -- Reversing `h - 1 - t` over `range h` is a permutation of `range h`!
-    simp only [rule3Cros, Multiset.coe_eq_coe]
-    refine List.Perm.append_right _ ?_
-    have hrev : ((List.range h).map fun t => (h - 1 - t, k + 1)) =
-        (((List.range h).map fun i => (i, k + 1)).reverse) := by
-      refine List.ext_getElem (by simp) fun i hi1 hi2 => ?_
-      simp only [List.getElem_map, List.getElem_reverse, List.length_map, List.length_range, List.getElem_range]
+    simp only [rule3Cros, 𝓱]
+    refine 𝔂 _ ?_
+    have hrev : ((𝒥 h).map fun t => (h - 1 - t, k + 1)) =
+        (((𝒥 h).map fun i => (i, k + 1)).reverse) := by
+      refine 𝒳 (by simp) fun i hi1 hi2 => ?_
+      simp only [𝒰, 𝓻, 𝒿, 𝒹, 𝒩]
     rw [hrev]
-    exact List.reverse_perm _
+    exact 𝔈 _
 
 /-- Proposition 9 (`rem:baxinvseq`) & Proposition 10 (`prop:baxinvseq`):
 `BaxInvSeq` grows according to `Ω_Bax`. -/
@@ -1238,8 +1233,8 @@ private lemma baxInvSeq_grows_ruleBax : GrowsByRule BaxInvSeq ruleBax := by
     intro n e; constructor
     · intro hb i j hij hgt
       refine ⟨fun a ha => ?_, fun k hjk => ?_⟩
-      · by_contra hle; exact hb a i j ha hij ⟨Nat.le_of_not_lt hle, le_of_lt hgt, lt_of_lt_of_le hgt (Nat.le_of_not_lt hle)⟩
-      · by_contra hle; exact hb i j k hij hjk ⟨le_of_lt hgt, Nat.le_of_not_lt hle, lt_of_le_of_lt (Nat.le_of_not_lt hle) hgt⟩
+      · by_contra hle; exact hb a i j ha hij ⟨𝓜 hle, le_of_lt hgt, lt_of_lt_of_le hgt (𝓜 hle)⟩
+      · by_contra hle; exact hb i j k hij hjk ⟨le_of_lt hgt, 𝓜 hle, lt_of_le_of_lt (𝓜 hle) hgt⟩
     · intro h i j k hij hjk ⟨h1, h2, h3⟩
       by_cases hgt : e.val i > e.val j
       · exact not_lt_of_ge h2 ((h i j hij hgt).2 k hjk)
@@ -1278,21 +1273,20 @@ private lemma baxInvSeq_grows_ruleBax : GrowsByRule BaxInvSeq ruleBax := by
     else if ∃ i : Fin (n + 1), i < j ∧ e.val i ≥ e.val j then e.val j
     else 0
   let minBax : ∀ n, InvSeq (n + 1) → ℕ := fun n e =>
-    (Finset.univ : Finset (Fin (n + 1))).sup (gBax n e)
-  have hmb_le : ∀ n (e : InvSeq (n + 1)), minBax n e ≤ invMax e := fun n e =>
-    Finset.sup_le fun j _ => by
+    (𝒠 : Finset (Fin (n + 1))).sup (gBax n e)
+  have hmb_le : ∀ n (e : InvSeq (n + 1)), minBax n e ≤ invMax e := fun n e => 𝒸 fun j _ => by
       dsimp only [gBax]
       split_ifs with h1 h2
       · obtain ⟨i, _, hi⟩ := h1; have := le_invMax e i; omega
       · exact le_invMax e j
-      · exact Nat.zero_le _
+      · exact 𝒷 _
   have hsnoc_iff : ∀ n (e : InvSeq (n + 1)), IsBaxInvSeq e →
       ∀ (p : ℕ) (hp : p ≤ n + 1), IsBaxInvSeq (snocInv e p hp) ↔ minBax n e ≤ p := by
     intro n e hb p hp
     rw [hbax_iff]
     constructor
     · intro hb'
-      refine Finset.sup_le fun j _ => ?_
+      refine 𝒸 fun j _ => ?_
       dsimp only [gBax]
       split_ifs with h1 h2
       · obtain ⟨i, hij, hgt⟩ := h1
@@ -1310,7 +1304,7 @@ private lemma baxInvSeq_grows_ruleBax : GrowsByRule BaxInvSeq ruleBax := by
           ⟨i.val, by omega⟩ (by simp only [Fin.lt_def]; exact hij)
         simp only [snocInv, dif_pos i.isLt, dif_pos j.isLt, Fin.eta] at hltr
         omega
-      · exact Nat.zero_le p
+      · exact 𝒷 p
     · intro hge i j hij hgt
       by_cases hjn : j.val < n + 1
       · have hin : i.val < n + 1 := by simp only [Fin.lt_def] at hij; omega
@@ -1324,8 +1318,7 @@ private lemma baxInvSeq_grows_ruleBax : GrowsByRule BaxInvSeq ruleBax := by
         · by_cases hkn : k.val < n + 1
           · simp only [snocInv, dif_pos hjn, dif_pos hkn]
             exact hrtl ⟨k.val, hkn⟩ hjk
-          · have h1 : gBax n e ⟨j.val, hjn⟩ ≤ minBax n e :=
-              Finset.le_sup (f := gBax n e) (Finset.mem_univ (⟨j.val, hjn⟩ : Fin (n + 1)))
+          · have h1 : gBax n e ⟨j.val, hjn⟩ ≤ minBax n e := 𝓄 (f := gBax n e) (𝒝 (⟨j.val, hjn⟩ : Fin (n + 1)))
             dsimp only [gBax] at h1
             rw [if_pos ⟨⟨i.val, hin⟩, hij, hgt_e⟩] at h1
             simp only [snocInv, dif_pos hjn, dif_neg hkn]; omega
@@ -1335,8 +1328,7 @@ private lemma baxInvSeq_grows_ruleBax : GrowsByRule BaxInvSeq ruleBax := by
         by_contra hle
         have ha_ge : e.val ⟨a.val, han⟩ ≥ e.val ⟨i.val, hin⟩ := by
           simp only [snocInv, dif_pos han, dif_pos hin] at hle; omega
-        have h1 : gBax n e ⟨i.val, hin⟩ ≤ minBax n e :=
-          Finset.le_sup (f := gBax n e) (Finset.mem_univ (⟨i.val, hin⟩ : Fin (n + 1)))
+        have h1 : gBax n e ⟨i.val, hin⟩ ≤ minBax n e := 𝓄 (f := gBax n e) (𝒝 (⟨i.val, hin⟩ : Fin (n + 1)))
         dsimp only [gBax] at h1
         simp only [snocInv, dif_pos hin, dif_neg hjn] at hgt
         split_ifs at h1 with hlt' hge'
@@ -1409,16 +1401,16 @@ private lemma baxInvSeq_grows_ruleBax : GrowsByRule BaxInvSeq ruleBax := by
     have hsup_eq : minBax (n + 1) (snocInv e p hp) =
         max (minBax n e) (if p < invMax e then p + 1 else if p = invMax e then p else 0) := by
       apply le_antisymm
-      · refine Finset.sup_le fun j _ => ?_
+      · refine 𝒸 fun j _ => ?_
         by_cases hjn : j.val < n + 1
         · have hj_eq : j = ⟨j.val, by omega⟩ := Fin.ext rfl
           rw [hj_eq, hterm_old ⟨j.val, hjn⟩]
-          exact le_trans (Finset.le_sup (f := gBax n e) (Finset.mem_univ (⟨j.val, hjn⟩ : Fin (n + 1)))) (le_max_left _ _)
+          exact le_trans (𝓄 (f := gBax n e) (𝒝 (⟨j.val, hjn⟩ : Fin (n + 1)))) (le_max_left _ _)
         · have hj_eq : j = ⟨n + 1, by omega⟩ := Fin.ext (by have := j.isLt; dsimp only; omega)
           rw [hj_eq, hterm_last]; exact le_max_right _ _
-      · refine max_le (Finset.sup_le fun j _ => ?_) ?_
-        · rw [← hterm_old j]; exact Finset.le_sup (f := gBax (n + 1) (snocInv e p hp)) (Finset.mem_univ (⟨j.val, by omega⟩ : Fin (n + 2)))
-        · rw [← hterm_last]; exact Finset.le_sup (f := gBax (n + 1) (snocInv e p hp)) (Finset.mem_univ (⟨n + 1, by omega⟩ : Fin (n + 2)))
+      · refine max_le (𝒸 fun j _ => ?_) ?_
+        · rw [← hterm_old j]; exact 𝓄 (f := gBax (n + 1) (snocInv e p hp)) (𝒝 (⟨j.val, by omega⟩ : Fin (n + 2)))
+        · rw [← hterm_last]; exact 𝓄 (f := gBax (n + 1) (snocInv e p hp)) (𝒝 (⟨n + 1, by omega⟩ : Fin (n + 2)))
     rw [hsup_eq]
     split_ifs <;> omega
   have hdrop : ∀ n (f : BaxInvSeq (n + 2)), IsBaxInvSeq (dropRight f.val) := fun _ f i j k hij hjk =>
@@ -1432,9 +1424,9 @@ private lemma baxInvSeq_grows_ruleBax : GrowsByRule BaxInvSeq ruleBax := by
     have hi : i.val = 0 := by omega
     omega))
   refine ⟨lbl, par, ?_, huniq1, ?_⟩
-  · let e0 : BaxInvSeq 1 := ⟨⟨fun _ => 0, fun _ => Nat.zero_le _⟩, fun i j k hij hjk => by omega⟩
+  · let e0 : BaxInvSeq 1 := ⟨⟨fun _ => 0, fun _ => 𝒷 _⟩, fun i j k hij hjk => by omega⟩
     refine ⟨e0, ?_, fun y _ => huniq1 y e0⟩
-    have hm0 : invMax e0.val = 0 := le_antisymm (invMax_le e0.val) (Nat.zero_le _)
+    have hm0 : invMax e0.val = 0 := le_antisymm (invMax_le e0.val) (𝒷 _)
     have hmb0 : minBax 0 e0.val = 0 := by have := hmb_le 0 e0.val; omega
     simp [lbl, hm0, hmb0, ruleBax]
   · intro n e
@@ -1452,45 +1444,44 @@ private lemma baxInvSeq_grows_ruleBax : GrowsByRule BaxInvSeq ruleBax := by
     set k := n + 1 - m
     have hh1 : 1 ≤ h := by omega
     have hlen : n + 2 - w = (h - 1) + 1 + k := by omega
-    have hlist_eq : ((List.range (n + 2 - w)).attach.map fun t =>
-        lbl (n + 1) ⟨snocInv e.val (w + t.val) (by have := List.mem_range.mp t.prop; omega),
+    have hlist_eq : ((𝒥 (n + 2 - w)).attach.map fun t =>
+        lbl (n + 1) ⟨snocInv e.val (w + t.val) (by have := 𝓀.mp t.prop; omega),
           (hsnoc_iff n e.val e.prop _ _).mpr (by omega)⟩) =
-        (((List.range (h - 1)).map fun t => (h - 1 - t, k + 1)) ++ [(1, k + 1)]) ++
-          ((List.range k).map fun i => (h + i + 1, k - i)) := by
-      refine List.ext_getElem (by simp; omega) fun idx h1 h2 => ?_
-      simp only [List.length_map, List.length_attach, List.length_range] at h1
+        (((𝒥 (h - 1)).map fun t => (h - 1 - t, k + 1)) ++ [(1, k + 1)]) ++
+          ((𝒥 k).map fun i => (h + i + 1, k - i)) := by
+      refine 𝒳 (by simp; omega) fun idx h1 h2 => ?_
+      simp only [𝒿, 𝕤, 𝒹] at h1
       have hidx : idx < n + 2 - w := h1
       have hmax' := invMax_snoc e.val (w + idx) (by omega)
       have hmb' := hmb_snoc n e.val (w + idx) (by omega) (by omega)
-      simp only [List.getElem_map, List.getElem_attach, List.getElem_range, lbl, hmax', hmb']
+      simp only [𝒰, 𝓔, 𝒩, lbl, hmax', hmb']
       by_cases ht1 : idx < h - 1
       · have hlt : w + idx < m := by omega
         rw [if_pos hlt, max_eq_left (le_of_lt hlt)]
-        rw [List.getElem_append_left (by simp; omega), List.getElem_append_left (by simp; omega),
-            List.getElem_map, List.getElem_range]
+        rw [𝒡 (by simp; omega), 𝒡 (by simp; omega), 𝒰, 𝒩]
         ext <;> dsimp only <;> omega
       · by_cases ht2 : idx = h - 1
         · have heq : w + idx = m := by omega
           rw [if_neg (by omega), if_pos heq, max_eq_left (le_of_eq heq)]
-          rw [List.getElem_append_left (by simp; omega), List.getElem_append_right (by simp; omega)]
+          rw [𝒡 (by simp; omega), 𝒤 (by simp; omega)]
           simp [show idx - (h - 1) = 0 by omega]
           omega
         · have hgt : m < w + idx := by omega
           rw [if_neg (by omega), if_neg (by omega), max_eq_right (le_of_lt hgt)]
-          rw [List.getElem_append_right (by simp; omega), List.getElem_map, List.getElem_range]
-          simp only [List.length_append, List.length_map, List.length_range, List.length_singleton]
+          rw [𝒤 (by simp; omega), 𝒰, 𝒩]
+          simp only [𝒲, 𝒿, 𝒹, 𝓎]
           ext <;> dsimp only <;> omega
     rw [hlist_eq]
-    simp only [ruleBax, Multiset.coe_eq_coe]
-    refine List.Perm.append_right _ (List.Perm.append_right _ ?_)
-    have hrev : ((List.range (h - 1)).map fun t => (h - 1 - t, k + 1)) =
-        (((List.range (h - 1)).map fun i => (i + 1, k + 1)).reverse) := by
-      refine List.ext_getElem (by simp) fun i hi1 hi2 => ?_
-      simp only [List.length_map, List.length_range] at hi1
-      simp only [List.getElem_map, List.getElem_reverse, List.length_map, List.length_range, List.getElem_range]
+    simp only [ruleBax, 𝓱]
+    refine 𝔂 _ (𝔂 _ ?_)
+    have hrev : ((𝒥 (h - 1)).map fun t => (h - 1 - t, k + 1)) =
+        (((𝒥 (h - 1)).map fun i => (i + 1, k + 1)).reverse) := by
+      refine 𝒳 (by simp) fun i hi1 hi2 => ?_
+      simp only [𝒿, 𝒹] at hi1
+      simp only [𝒰, 𝓻, 𝒿, 𝒹, 𝒩]
       refine Prod.ext ?_ ?_ <;> omega
     rw [hrev]
-    exact List.reverse_perm _
+    exact 𝔈 _
 
 /-- Proposition 12 (`prop:finalinvseq`): `SemiBaxInvSeq` grows according to `Ω_semi`. -/
 private lemma semiBax_grows_ruleSemi : GrowsByRule SemiBaxInvSeq ruleSemi := by
@@ -1500,22 +1491,21 @@ private lemma semiBax_grows_ruleSemi : GrowsByRule SemiBaxInvSeq ruleSemi := by
       ∀ i j : Fin n, i < j → e.val i > e.val j → isLTRMax e i := by
     intro n e; constructor
     · intro hs i j hij hgt a ha
-      by_contra hle; exact hs a i j ha hij ⟨Nat.le_of_not_lt hle, hgt⟩
+      by_contra hle; exact hs a i j ha hij ⟨𝓜 hle, hgt⟩
     · intro h i j k hij hjk ⟨h1, h2⟩
       exact not_lt_of_ge h1 (h j k hjk h2 i hij)
   -- `maxNonLTR e`: max of `e j` over non-LTR-max `j` (or `0` if none).
   let maxNonLTR : ∀ n, InvSeq (n + 1) → ℕ := fun n e =>
-    ((Finset.univ : Finset (Fin (n + 1))).filter fun j => ¬ isLTRMax e j).sup e.val
-  have hmn_le : ∀ n (e : InvSeq (n + 1)), maxNonLTR n e ≤ invMax e := fun _ e =>
-    Finset.sup_le fun j _ => le_invMax e j
+    ((𝒠 : Finset (Fin (n + 1))).filter fun j => ¬ isLTRMax e j).sup e.val
+  have hmn_le : ∀ n (e : InvSeq (n + 1)), maxNonLTR n e ≤ invMax e := fun _ e => 𝒸 fun j _ => le_invMax e j
   have hsnoc_iff : ∀ n (e : InvSeq (n + 1)), IsSemiBaxInvSeq e →
       ∀ (p : ℕ) (hp : p ≤ n + 1), IsSemiBaxInvSeq (snocInv e p hp) ↔ maxNonLTR n e ≤ p := by
     intro n e hs p hp
     rw [hsemi_iff]
     constructor
     · intro hs'
-      refine Finset.sup_le fun j hj => ?_
-      have hnj := (Finset.mem_filter.mp hj).2
+      refine 𝒸 fun j hj => ?_
+      have hnj := (𝒜.mp hj).2
       by_contra hlt
       have hgt : (snocInv e p hp).val ⟨j.val, by omega⟩ > (snocInv e p hp).val ⟨n + 1, by omega⟩ := by
         simp only [snocInv, dif_pos j.isLt, dif_neg (show ¬ (n + 1 < n + 1) by omega), Fin.eta]; omega
@@ -1539,8 +1529,7 @@ private lemma semiBax_grows_ruleSemi : GrowsByRule SemiBaxInvSeq ruleSemi := by
         have hni : ¬ isLTRMax e ⟨i.val, hin⟩ := fun h => by
           have := h ⟨a.val, han⟩ ha
           simp only [snocInv, dif_pos han, dif_pos hin] at hle; omega
-        have hle_m : e.val ⟨i.val, hin⟩ ≤ maxNonLTR n e :=
-          Finset.le_sup (f := e.val) (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hni⟩)
+        have hle_m : e.val ⟨i.val, hin⟩ ≤ maxNonLTR n e := 𝓄 (f := e.val) (𝒜.mpr ⟨𝒝 _, hni⟩)
         simp only [snocInv, dif_pos hin, dif_neg hjn] at hgt
         omega
   have hmn_snoc : ∀ n (e : InvSeq (n + 1)), ∀ (p : ℕ) (hp : p ≤ n + 1), maxNonLTR n e ≤ p →
@@ -1568,39 +1557,39 @@ private lemma semiBax_grows_ruleSemi : GrowsByRule SemiBaxInvSeq ruleSemi := by
           exact lt_of_le_of_lt (le_invMax e ⟨j.val, hjn⟩) h
     split_ifs with hle_max
     · apply le_antisymm
-      · refine Finset.sup_le fun j hj => ?_
-        have hnj := (Finset.mem_filter.mp hj).2
+      · refine 𝒸 fun j hj => ?_
+        have hnj := (𝒜.mp hj).2
         rw [hsnoc_ltr] at hnj
         by_cases hjn : j.val < n + 1
         · simp only [hjn, ↓reduceDIte] at hnj
-          have hmem_e : (⟨j.val, hjn⟩ : Fin (n + 1)) ∈ (Finset.univ : Finset (Fin (n + 1))).filter (fun i => ¬ isLTRMax e i) :=
-            Finset.mem_filter.mpr ⟨Finset.mem_univ _, hnj⟩
-          have := Finset.le_sup (f := e.val) hmem_e
+          have hmem_e : (⟨j.val, hjn⟩ : Fin (n + 1)) ∈ (𝒠 : Finset (Fin (n + 1))).filter (fun i => ¬ isLTRMax e i) :=
+            𝒜.mpr ⟨𝒝 _, hnj⟩
+          have := 𝓄 (f := e.val) hmem_e
           simp only [snocInv, dif_pos hjn]; exact le_trans this hge
         · simp only [snocInv, dif_neg hjn]; exact le_rfl
       · have hnp : ¬ isLTRMax (snocInv e p hp) ⟨n + 1, by omega⟩ := by rw [hsnoc_ltr]; simp; omega
-        have hmem_s : (⟨n + 1, by omega⟩ : Fin (n + 2)) ∈ (Finset.univ : Finset (Fin (n + 2))).filter (fun i => ¬ isLTRMax (snocInv e p hp) i) :=
-          Finset.mem_filter.mpr ⟨Finset.mem_univ _, hnp⟩
-        have h1 := Finset.le_sup (f := (snocInv e p hp).val) hmem_s
+        have hmem_s : (⟨n + 1, by omega⟩ : Fin (n + 2)) ∈ (𝒠 : Finset (Fin (n + 2))).filter (fun i => ¬ isLTRMax (snocInv e p hp) i) :=
+          𝒜.mpr ⟨𝒝 _, hnp⟩
+        have h1 := 𝓄 (f := (snocInv e p hp).val) hmem_s
         simp only [snocInv, dif_neg (show ¬ (n + 1 < n + 1) by omega)] at h1; exact h1
     · apply le_antisymm
-      · refine Finset.sup_le fun j hj => ?_
-        have hnj := (Finset.mem_filter.mp hj).2
+      · refine 𝒸 fun j hj => ?_
+        have hnj := (𝒜.mp hj).2
         rw [hsnoc_ltr] at hnj
         by_cases hjn : j.val < n + 1
         · simp only [hjn, ↓reduceDIte] at hnj
           simp only [snocInv, dif_pos hjn]
-          have hmem_e : (⟨j.val, hjn⟩ : Fin (n + 1)) ∈ (Finset.univ : Finset (Fin (n + 1))).filter (fun i => ¬ isLTRMax e i) :=
-            Finset.mem_filter.mpr ⟨Finset.mem_univ _, hnj⟩
-          exact Finset.le_sup (f := e.val) hmem_e
+          have hmem_e : (⟨j.val, hjn⟩ : Fin (n + 1)) ∈ (𝒠 : Finset (Fin (n + 1))).filter (fun i => ¬ isLTRMax e i) :=
+            𝒜.mpr ⟨𝒝 _, hnj⟩
+          exact 𝓄 (f := e.val) hmem_e
         · simp only [hjn, ↓reduceDIte] at hnj; omega
-      · refine Finset.sup_le fun j hj => ?_
-        have hnj := (Finset.mem_filter.mp hj).2
+      · refine 𝒸 fun j hj => ?_
+        have hnj := (𝒜.mp hj).2
         have hnj' : ¬ isLTRMax (snocInv e p hp) ⟨j.val, by omega⟩ := by
           rw [hsnoc_ltr]; simpa [j.isLt] using hnj
-        have hmem_s : (⟨j.val, by omega⟩ : Fin (n + 2)) ∈ (Finset.univ : Finset (Fin (n + 2))).filter (fun i => ¬ isLTRMax (snocInv e p hp) i) :=
-          Finset.mem_filter.mpr ⟨Finset.mem_univ _, hnj'⟩
-        have h1 := Finset.le_sup (f := (snocInv e p hp).val) hmem_s
+        have hmem_s : (⟨j.val, by omega⟩ : Fin (n + 2)) ∈ (𝒠 : Finset (Fin (n + 2))).filter (fun i => ¬ isLTRMax (snocInv e p hp) i) :=
+          𝒜.mpr ⟨𝒝 _, hnj'⟩
+        have h1 := 𝓄 (f := (snocInv e p hp).val) hmem_s
         simp only [snocInv, dif_pos j.isLt, Fin.eta] at h1; exact h1
   have hdrop : ∀ n (f : SemiBaxInvSeq (n + 2)), IsSemiBaxInvSeq (dropRight f.val) := fun _ f i j k hij hjk =>
     f.prop ⟨i.val, by omega⟩ ⟨j.val, by omega⟩ ⟨k.val, by omega⟩ hij hjk
@@ -1613,9 +1602,9 @@ private lemma semiBax_grows_ruleSemi : GrowsByRule SemiBaxInvSeq ruleSemi := by
     have hi : i.val = 0 := by omega
     omega))
   refine ⟨lbl, par, ?_, huniq1, ?_⟩
-  · let e0 : SemiBaxInvSeq 1 := ⟨⟨fun _ => 0, fun _ => Nat.zero_le _⟩, fun i j k hij hjk => by omega⟩
+  · let e0 : SemiBaxInvSeq 1 := ⟨⟨fun _ => 0, fun _ => 𝒷 _⟩, fun i j k hij hjk => by omega⟩
     refine ⟨e0, ?_, fun y _ => huniq1 y e0⟩
-    have hm0 : invMax e0.val = 0 := le_antisymm (invMax_le e0.val) (Nat.zero_le _)
+    have hm0 : invMax e0.val = 0 := le_antisymm (invMax_le e0.val) (𝒷 _)
     have hmn0 : maxNonLTR 0 e0.val = 0 := by have := hmn_le 0 e0.val; omega
     simp [lbl, hm0, hmn0, ruleSemi]
   · intro n e
@@ -1632,74 +1621,71 @@ private lemma semiBax_grows_ruleSemi : GrowsByRule SemiBaxInvSeq ruleSemi := by
     set h := m + 1 - w
     set k := n + 1 - m
     have hlen : n + 2 - w = h + k := by omega
-    have hlist_eq : ((List.range (n + 2 - w)).attach.map fun t =>
-        lbl (n + 1) ⟨snocInv e.val (w + t.val) (by have := List.mem_range.mp t.prop; omega),
+    have hlist_eq : ((𝒥 (n + 2 - w)).attach.map fun t =>
+        lbl (n + 1) ⟨snocInv e.val (w + t.val) (by have := 𝓀.mp t.prop; omega),
           (hsnoc_iff n e.val e.prop _ _).mpr (by omega)⟩) =
-        ((List.range h).map fun t => (h - t, k + 1)) ++
-          ((List.range k).map fun i => (h + i + 1, k - i)) := by
-      refine List.ext_getElem (by simp; omega) fun idx h1 h2 => ?_
-      simp only [List.length_map, List.length_attach, List.length_range] at h1
+        ((𝒥 h).map fun t => (h - t, k + 1)) ++
+          ((𝒥 k).map fun i => (h + i + 1, k - i)) := by
+      refine 𝒳 (by simp; omega) fun idx h1 h2 => ?_
+      simp only [𝒿, 𝕤, 𝒹] at h1
       have hidx : idx < n + 2 - w := h1
       have hmax' := invMax_snoc e.val (w + idx) (by omega)
       have hmn' := hmn_snoc n e.val (w + idx) (by omega) (by omega)
-      simp only [List.getElem_map, List.getElem_attach, List.getElem_range, lbl, hmax', hmn']
+      simp only [𝒰, 𝓔, 𝒩, lbl, hmax', hmn']
       by_cases ht : idx < h
       · have hle : w + idx ≤ m := by omega
-        rw [if_pos hle, max_eq_left hle, List.getElem_append_left (by simp; omega),
-            List.getElem_map, List.getElem_range]
+        rw [if_pos hle, max_eq_left hle, 𝒡 (by simp; omega), 𝒰, 𝒩]
         ext <;> dsimp only <;> omega
       · have hgt : m < w + idx := by omega
-        rw [if_neg (by omega), max_eq_right (le_of_lt hgt), List.getElem_append_right (by simp; omega),
-            List.getElem_map, List.getElem_range]
-        simp only [List.length_map, List.length_range]
+        rw [if_neg (by omega), max_eq_right (le_of_lt hgt), 𝒤 (by simp; omega), 𝒰, 𝒩]
+        simp only [𝒿, 𝒹]
         ext <;> dsimp only <;> omega
     rw [hlist_eq]
-    simp only [ruleSemi, Multiset.coe_eq_coe]
-    refine List.Perm.append_right _ ?_
-    have hrev : ((List.range h).map fun t => (h - t, k + 1)) =
-        (((List.range h).map fun i => (i + 1, k + 1)).reverse) := by
-      refine List.ext_getElem (by simp) fun i hi1 hi2 => ?_
-      simp only [List.length_map, List.length_range] at hi1
-      simp only [List.getElem_map, List.getElem_reverse, List.length_map, List.length_range, List.getElem_range]
+    simp only [ruleSemi, 𝓱]
+    refine 𝔂 _ ?_
+    have hrev : ((𝒥 h).map fun t => (h - t, k + 1)) =
+        (((𝒥 h).map fun i => (i + 1, k + 1)).reverse) := by
+      refine 𝒳 (by simp) fun i hi1 hi2 => ?_
+      simp only [𝒿, 𝒹] at hi1
+      simp only [𝒰, 𝓻, 𝒿, 𝒹, 𝒩]
       refine Prod.ext ?_ ?_ <;> omega
     rw [hrev]
-    exact List.reverse_perm _
+    exact 𝔈 _
 
 /-! ### Part 3: Lehmer Code, `CatInvSeq ≃ AV_CatPerm`, `PCatInvSeq`, and `AV_1234` -/
 
 /-- Left inversion table (Lehmer code): `lehmerTable π i = |{j > i : π j < π i}|`. -/
 private def lehmerTable {n : ℕ} (π : Equiv.Perm (Fin n)) (i : Fin n) : ℕ :=
-  ((Finset.univ : Finset (Fin n)).filter fun j => i < j ∧ π j < π i).card
+  ((𝒠 : Finset (Fin n)).filter fun j => i < j ∧ π j < π i).card
 
 private lemma lehmerTable_le {n : ℕ} (π : Equiv.Perm (Fin n)) (i : Fin n) :
     lehmerTable π i ≤ n - 1 - i.val := by
   unfold lehmerTable
-  have hsub : ((Finset.univ : Finset (Fin n)).filter fun j => i < j ∧ π j < π i) ⊆
-      ((Finset.univ : Finset (Fin n)).filter fun j => i < j) := fun j hj =>
-    Finset.mem_filter.mpr ⟨Finset.mem_univ j, (Finset.mem_filter.mp hj).2.1⟩
-  have hcard : ((Finset.univ : Finset (Fin n)).filter fun j => i < j).card = n - 1 - i.val := by
-    have heq : (((Finset.univ : Finset (Fin n)).filter fun j => i < j).image Fin.val) =
-        Finset.Ico (i.val + 1) n := by
+  have hsub : ((𝒠 : Finset (Fin n)).filter fun j => i < j ∧ π j < π i) ⊆
+      ((𝒠 : Finset (Fin n)).filter fun j => i < j) := fun j hj =>
+    𝒜.mpr ⟨𝒝 j, (𝒜.mp hj).2.1⟩
+  have hcard : ((𝒠 : Finset (Fin n)).filter fun j => i < j).card = n - 1 - i.val := by
+    have heq : (((𝒠 : Finset (Fin n)).filter fun j => i < j).image Fin.val) = 𝓧 (i.val + 1) n := by
       ext m
-      simp only [Finset.mem_image, Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_Ico]
+      simp only [𝒺, 𝒜, 𝒝, true_and, 𝓁]
       constructor
       · rintro ⟨j, hij, rfl⟩; exact ⟨hij, j.isLt⟩
       · rintro ⟨h1, h2⟩; exact ⟨⟨m, h2⟩, h1, rfl⟩
-    rw [← Finset.card_image_of_injective _ Fin.val_injective, heq, Nat.card_Ico]; omega
-  exact le_trans (Finset.card_le_card hsub) (le_of_eq hcard)
+    rw [← 𝓂 _ Fin.val_injective, heq, Nat.card_Ico]; omega
+  exact le_trans (𝓅 hsub) (le_of_eq hcard)
 
 private lemma lehmerTable_lt_of_gt {n : ℕ} (π : Equiv.Perm (Fin n)) {i j : Fin n}
     (hij : i < j) (hgt : π j < π i) : lehmerTable π j < lehmerTable π i := by
   unfold lehmerTable
-  apply Finset.card_lt_card
-  rw [Finset.ssubset_iff_subset_ne]
+  apply 𝓲
+  rw [𝓣]
   refine ⟨fun l hl => ?_, fun heq => ?_⟩
-  · simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hl ⊢
+  · simp only [𝒜, 𝒝, true_and] at hl ⊢
     exact ⟨lt_trans hij hl.1, lt_trans hl.2 hgt⟩
-  · have hj : j ∈ (Finset.univ : Finset (Fin n)).filter (fun l => i < l ∧ π l < π i) := by
+  · have hj : j ∈ (𝒠 : Finset (Fin n)).filter (fun l => i < l ∧ π l < π i) := by
       simp [hij, hgt]
     rw [← heq] at hj
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hj
+    simp only [𝒜, 𝒝, true_and] at hj
     exact lt_irrefl j hj.1
 
 private lemma lt_of_lehmerTable_le {n : ℕ} (π : Equiv.Perm (Fin n)) {i j : Fin n}
@@ -1717,20 +1703,20 @@ private lemma exists_between_of_inv_and_le {n : ℕ} (π : Equiv.Perm (Fin n)) {
   push Not at hno
   have hlt : lehmerTable π k < lehmerTable π i := by
     unfold lehmerTable
-    apply Finset.card_lt_card
-    rw [Finset.ssubset_iff_subset_ne]
+    apply 𝓲
+    rw [𝓣]
     refine ⟨fun s hs => ?_, fun heq => ?_⟩
-    · simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hs ⊢
+    · simp only [𝒜, 𝒝, true_and] at hs ⊢
       have his : i < s := lt_trans (lt_of_lt_of_le hij hjk) hs.1
       refine ⟨his, ?_⟩
       rcases lt_trichotomy (π s) (π i) with h1 | h2 | h3
       · exact h1
       · exact absurd (π.injective h2) (ne_of_gt his)
       · exact absurd hs.2 (not_lt.mpr (hno s hs.1 h3))
-    · have hj : j ∈ (Finset.univ : Finset (Fin n)).filter (fun s => i < s ∧ π s < π i) := by
+    · have hj : j ∈ (𝒠 : Finset (Fin n)).filter (fun s => i < s ∧ π s < π i) := by
         simp [hij, hji]
       rw [← heq] at hj
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hj
+      simp only [𝒜, 𝒝, true_and] at hj
       exact not_lt.mpr hjk hj.1
   omega
 
@@ -1741,9 +1727,9 @@ private lemma exists_between_of_lehmerTable_lt {n : ℕ} (π : Equiv.Perm (Fin n
   push Not at hno
   have hle : lehmerTable π j ≤ lehmerTable π i := by
     unfold lehmerTable
-    apply Finset.card_le_card
+    apply 𝓅
     intro l hl
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hl ⊢
+    simp only [𝒜, 𝒝, true_and] at hl ⊢
     have hil : i < l := lt_trans hij hl.1
     refine ⟨hil, ?_⟩
     rcases lt_trichotomy (π l) (π i) with h1 | h2 | h3
@@ -1752,7 +1738,7 @@ private lemma exists_between_of_lehmerTable_lt {n : ℕ} (π : Equiv.Perm (Fin n
     · exact absurd hl.2 (not_lt.mpr (hno l hl.1 h3))
   omega
 
-private lemma lehmerTable_injective {n : ℕ} : Function.Injective (@lehmerTable n) := by
+private lemma lehmerTable_injective {n : ℕ} : 𝓦 (@lehmerTable n) := by
   intro π₁ π₂ heq
   have hfun : ∀ m (hm : m < n), π₁ ⟨m, hm⟩ = π₂ ⟨m, hm⟩ := by
     intro m
@@ -1760,23 +1746,23 @@ private lemma lehmerTable_injective {n : ℕ} : Function.Injective (@lehmerTable
     | h m ih =>
       intro hm
       let i : Fin n := ⟨m, hm⟩
-      let S : Finset (Fin n) := Finset.univ.filter fun v => ∀ j : Fin n, j < i → π₁ j ≠ v
+      let S : Finset (Fin n) := 𝒠.filter fun v => ∀ j : Fin n, j < i → π₁ j ≠ v
       have hS_eq : ∀ π : Equiv.Perm (Fin n),
           (∀ j : Fin n, j < i → π j = π₁ j) →
           lehmerTable π i = (S.filter fun v => v < π i).card := by
         intro π hagree
         unfold lehmerTable
-        refine Finset.card_bij (fun j _ => π j) ?_ (fun _ _ _ _ h => π.injective h) ?_
+        refine 𝓬 (fun j _ => π j) ?_ (fun _ _ _ _ h => π.injective h) ?_
         · intro j hj
-          simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hj
-          simp only [Finset.mem_filter, S, Finset.mem_univ, true_and]
+          simp only [𝒜, 𝒝, true_and] at hj
+          simp only [𝒜, S, 𝒝, true_and]
           refine ⟨fun a ha hEq => ?_, hj.2⟩
           rw [← hagree a ha] at hEq
           exact ne_of_lt (lt_trans ha hj.1) (π.injective hEq)
         · intro v hv
-          simp only [Finset.mem_filter, S, Finset.mem_univ, true_and] at hv
+          simp only [𝒜, S, 𝒝, true_and] at hv
           refine ⟨π.symm v, ?_, π.apply_symm_apply v⟩
-          simp only [Finset.mem_filter, Finset.mem_univ, true_and, π.apply_symm_apply]
+          simp only [𝒜, 𝒝, true_and, π.apply_symm_apply]
           refine ⟨?_, hv.2⟩
           rcases lt_trichotomy i (π.symm v) with h1 | h2 | h3
           · exact h1
@@ -1789,31 +1775,31 @@ private lemma lehmerTable_injective {n : ℕ} : Function.Injective (@lehmerTable
         rw [← hS_eq π₁ hagree1, ← hS_eq π₂ hagree2]
         exact congrFun heq i
       have hmem1 : π₁ i ∈ S := by
-        simp only [S, Finset.mem_filter, Finset.mem_univ, true_and]
+        simp only [S, 𝒜, 𝒝, true_and]
         intro j hj hEq; exact ne_of_lt hj (π₁.injective hEq)
       have hmem2 : π₂ i ∈ S := by
-        simp only [S, Finset.mem_filter, Finset.mem_univ, true_and]
+        simp only [S, 𝒜, 𝒝, true_and]
         intro j hj hEq
         rw [← hagree2 j hj] at hEq; exact ne_of_lt hj (π₂.injective hEq)
       rcases lt_trichotomy (π₁ i) (π₂ i) with hlt | hEq | hgt
       · exfalso
         have hlt_c : (S.filter fun v => v < π₁ i).card < (S.filter fun v => v < π₂ i).card := by
-          apply Finset.card_lt_card
-          rw [Finset.ssubset_iff_subset_ne]
-          refine ⟨fun v hv => by simp only [Finset.mem_filter] at hv ⊢; exact ⟨hv.1, lt_trans hv.2 hlt⟩,
+          apply 𝓲
+          rw [𝓣]
+          refine ⟨fun v hv => by simp only [𝒜] at hv ⊢; exact ⟨hv.1, lt_trans hv.2 hlt⟩,
             fun h => ?_⟩
-          have : π₁ i ∈ S.filter (fun v => v < π₂ i) := Finset.mem_filter.mpr ⟨hmem1, hlt⟩
-          rw [← h] at this; exact lt_irrefl _ (Finset.mem_filter.mp this).2
+          have : π₁ i ∈ S.filter (fun v => v < π₂ i) := 𝒜.mpr ⟨hmem1, hlt⟩
+          rw [← h] at this; exact lt_irrefl _ (𝒜.mp this).2
         omega
       · exact hEq
       · exfalso
         have hlt_c : (S.filter fun v => v < π₂ i).card < (S.filter fun v => v < π₁ i).card := by
-          apply Finset.card_lt_card
-          rw [Finset.ssubset_iff_subset_ne]
-          refine ⟨fun v hv => by simp only [Finset.mem_filter] at hv ⊢; exact ⟨hv.1, lt_trans hv.2 hgt⟩,
+          apply 𝓲
+          rw [𝓣]
+          refine ⟨fun v hv => by simp only [𝒜] at hv ⊢; exact ⟨hv.1, lt_trans hv.2 hgt⟩,
             fun h => ?_⟩
-          have : π₂ i ∈ S.filter (fun v => v < π₁ i) := Finset.mem_filter.mpr ⟨hmem2, hgt⟩
-          rw [← h] at this; exact lt_irrefl _ (Finset.mem_filter.mp this).2
+          have : π₂ i ∈ S.filter (fun v => v < π₁ i) := 𝒜.mpr ⟨hmem2, hgt⟩
+          rw [← h] at this; exact lt_irrefl _ (𝒜.mp this).2
         omega
   apply Equiv.ext; intro x
   exact hfun x.val x.isLt
@@ -1826,7 +1812,7 @@ private def revLehmer {n : ℕ} (π : Equiv.Perm (Fin n)) : InvSeq n :=
      dsimp only at h ⊢; omega⟩
 
 private noncomputable def revLehmerEquiv (n : ℕ) : Equiv.Perm (Fin n) ≃ InvSeq n := by
-  have hinj : Function.Injective (@revLehmer n) := by
+  have hinj : 𝓦 (@revLehmer n) := by
     intro π₁ π₂ h
     apply lehmerTable_injective
     funext i
@@ -1835,20 +1821,20 @@ private noncomputable def revLehmerEquiv (n : ℕ) : Equiv.Perm (Fin n) ≃ InvS
     have hidx : (⟨n - 1 - (n - 1 - i.val), by omega⟩ : Fin n) = i := Fin.ext (by dsimp only; omega)
     simpa [hidx] using hval
   have hInvEquiv : InvSeq n ≃ (∀ i : Fin n, Fin (i.val + 1)) :=
-    { toFun := fun e i => ⟨e.val i, Nat.lt_succ_of_le (e.prop i)⟩
-      invFun := fun f => ⟨fun i => (f i).val, fun i => Nat.le_of_lt_succ (f i).isLt⟩
+    { toFun := fun e i => ⟨e.val i, 𝔋 (e.prop i)⟩
+      invFun := fun f => ⟨fun i => (f i).val, fun i => 𝔹 (f i).isLt⟩
       left_inv := fun e => Subtype.ext (funext fun _ => rfl)
       right_inv := fun f => funext fun _ => Fin.ext rfl }
-  haveI : Fintype (InvSeq n) := Fintype.ofEquiv _ hInvEquiv.symm
+  haveI : Fintype (InvSeq n) := 𝕦 _ hInvEquiv.symm
   have hfact : ∀ m : ℕ, m.factorial = ∏ i : Fin m, (i.val + 1) := by
     intro m; induction m with
     | zero => simp
     | succ m ih => rw [Fin.prod_univ_castSucc, Nat.factorial_succ, ih]; simp [Nat.mul_comm]
-  have hcard : Fintype.card (Equiv.Perm (Fin n)) = Fintype.card (InvSeq n) := by
-    rw [Fintype.card_perm, Fintype.card_fin, Fintype.card_congr hInvEquiv, Fintype.card_pi]
-    simp only [Fintype.card_fin]
+  have hcard : 𝕶 (Equiv.Perm (Fin n)) = 𝕶 (InvSeq n) := by
+    rw [𝖋, 𝕡, 𝖌 hInvEquiv, 𝖊]
+    simp only [𝕡]
     exact hfact n
-  exact Equiv.ofBijective revLehmer ((Fintype.bijective_iff_injective_and_card _).mpr ⟨hinj, hcard⟩)
+  exact Equiv.ofBijective revLehmer ((𝖍 _).mpr ⟨hinj, hcard⟩)
 
 /-! ### Section 2.3: Bijection `CatInvSeq n ≃ AV_CatPerm n` -/
 
@@ -1879,15 +1865,14 @@ private theorem isCatInvSeq_revLehmer_iff {n : ℕ} (π : Equiv.Perm (Fin n)) :
   · intro hcat
     constructor
     · intro i j hj hij ⟨h1, h2⟩
-      let S := (Finset.univ : Finset (Fin n)).filter fun a => a < j ∧ π a < π j
-      have hSne : S.Nonempty := ⟨i, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hij, h1⟩⟩
+      let S := (𝒠 : Finset (Fin n)).filter fun a => a < j ∧ π a < π j
+      have hSne : S.Nonempty := ⟨i, 𝒜.mpr ⟨𝒝 _, hij, h1⟩⟩
       let i' := S.max' hSne
-      have hi'm := Finset.mem_filter.mp (Finset.max'_mem S hSne)
-      have hi'max : ∀ a : Fin n, a < j → π a < π j → a ≤ i' := fun a ha hpa =>
-        Finset.le_max' S a (Finset.mem_filter.mpr ⟨Finset.mem_univ _, ha, hpa⟩)
+      have hi'm := 𝒜.mp (𝓫 S hSne)
+      have hi'max : ∀ a : Fin n, a < j → π a < π j → a ≤ i' := fun a ha hpa => 𝓳 S a (𝒜.mpr ⟨𝒝 _, ha, hpa⟩)
       have htj : lehmerTable π j ≤ lehmerTable π ⟨j.val + 1, hj⟩ := by
-        unfold lehmerTable; apply Finset.card_le_card; intro s hs
-        simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hs ⊢
+        unfold lehmerTable; apply 𝓅; intro s hs
+        simp only [𝒜, 𝒝, true_and] at hs ⊢
         refine ⟨?_, lt_trans hs.2 h2⟩
         have hne : s ≠ ⟨j.val + 1, hj⟩ := fun heq => by
           rw [heq] at hs; exact not_lt.mpr (le_of_lt h2) hs.2
@@ -1895,8 +1880,8 @@ private theorem isCatInvSeq_revLehmer_iff {n : ℕ} (π : Equiv.Perm (Fin n)) :
         have h2s : s.val ≠ j.val + 1 := fun h => hne (Fin.ext h)
         show j.val + 1 < s.val; omega
       have hti' : lehmerTable π i' ≤ lehmerTable π ⟨j.val + 1, hj⟩ := by
-        unfold lehmerTable; apply Finset.card_le_card; intro s hs
-        simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hs ⊢
+        unfold lehmerTable; apply 𝓅; intro s hs
+        simp only [𝒜, 𝒝, true_and] at hs ⊢
         refine ⟨?_, lt_trans hs.2 (lt_trans hi'm.2.2 h2)⟩
         have hnotlt : ¬ (s < j) := fun hsj => by
           have := hi'max s hsj (lt_trans hs.2 hi'm.2.2)
@@ -1914,15 +1899,14 @@ private theorem isCatInvSeq_revLehmer_iff {n : ℕ} (π : Equiv.Perm (Fin n)) :
     · intro i j k hj hij hjk ⟨h1, h2, h3⟩
       -- If π contains 1-23, contradiction already proved; otherwise use 2-14-3
       by_cases h123 : Avoids1_23 π
-      · let S := (Finset.univ : Finset (Fin n)).filter fun a => a < j ∧ π j < π a ∧ π a < π k
-        have hSne : S.Nonempty := ⟨i, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hij, h1, h2⟩⟩
+      · let S := (𝒠 : Finset (Fin n)).filter fun a => a < j ∧ π j < π a ∧ π a < π k
+        have hSne : S.Nonempty := ⟨i, 𝒜.mpr ⟨𝒝 _, hij, h1, h2⟩⟩
         let i' := S.max' hSne
-        have hi'm := Finset.mem_filter.mp (Finset.max'_mem S hSne)
-        have hi'max : ∀ a : Fin n, a < j → π j < π a → π a < π k → a ≤ i' := fun a ha h1' h2' =>
-          Finset.le_max' S a (Finset.mem_filter.mpr ⟨Finset.mem_univ _, ha, h1', h2'⟩)
+        have hi'm := 𝒜.mp (𝓫 S hSne)
+        have hi'max : ∀ a : Fin n, a < j → π j < π a → π a < π k → a ≤ i' := fun a ha h1' h2' => 𝓳 S a (𝒜.mpr ⟨𝒝 _, ha, h1', h2'⟩)
         have htj : lehmerTable π j ≤ lehmerTable π ⟨j.val + 1, hj⟩ := by
-          unfold lehmerTable; apply Finset.card_le_card; intro s hs
-          simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hs ⊢
+          unfold lehmerTable; apply 𝓅; intro s hs
+          simp only [𝒜, 𝒝, true_and] at hs ⊢
           have hjj1 : π j < π ⟨j.val + 1, hj⟩ := lt_trans hi'm.2.2.1 (lt_trans hi'm.2.2.2 h3)
           refine ⟨?_, lt_trans hs.2 hjj1⟩
           have hne : s ≠ ⟨j.val + 1, hj⟩ := fun heq => by rw [heq] at hs; exact not_lt.mpr (le_of_lt hjj1) hs.2
@@ -1931,16 +1915,16 @@ private theorem isCatInvSeq_revLehmer_iff {n : ℕ} (π : Equiv.Perm (Fin n)) :
           show j.val + 1 < s.val; omega
         have hti' : lehmerTable π i' ≤ lehmerTable π ⟨j.val + 1, hj⟩ := by
           unfold lehmerTable
-          set A := (Finset.univ : Finset (Fin n)).filter fun s => i' < s ∧ π s < π i'
-          set B := (Finset.univ : Finset (Fin n)).filter fun s => (⟨j.val + 1, hj⟩ : Fin n) < s ∧ π s < π ⟨j.val + 1, hj⟩
-          have hjA : j ∈ A := Finset.mem_filter.mpr ⟨Finset.mem_univ _, hi'm.2.1, hi'm.2.2.1⟩
-          have hkB : k ∈ B := Finset.mem_filter.mpr ⟨Finset.mem_univ _, hjk, h3⟩
+          set A := (𝒠 : Finset (Fin n)).filter fun s => i' < s ∧ π s < π i'
+          set B := (𝒠 : Finset (Fin n)).filter fun s => (⟨j.val + 1, hj⟩ : Fin n) < s ∧ π s < π ⟨j.val + 1, hj⟩
+          have hjA : j ∈ A := 𝒜.mpr ⟨𝒝 _, hi'm.2.1, hi'm.2.2.1⟩
+          have hkB : k ∈ B := 𝒜.mpr ⟨𝒝 _, hjk, h3⟩
           have hsub : A.erase j ⊆ B.erase k := by
             intro s hs
-            have hnej := (Finset.mem_erase.mp hs).1
-            have hsA := Finset.mem_filter.mp (Finset.mem_erase.mp hs).2
+            have hnej := (𝓺.mp hs).1
+            have hsA := 𝒜.mp (𝓺.mp hs).2
             have hnek : s ≠ k := fun heq => by rw [heq] at hsA; exact not_lt.mpr (le_of_lt hi'm.2.2.2) hsA.2.2
-            refine Finset.mem_erase.mpr ⟨hnek, Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_,
+            refine 𝓺.mpr ⟨hnek, 𝒜.mpr ⟨𝒝 _, ?_,
               lt_trans hsA.2.2 (lt_trans hi'm.2.2.2 h3)⟩⟩
             have hnotlt : ¬ (s < j) := fun hsj => by
               rcases lt_trichotomy (π s) (π j) with hlt | hEq | hgt
@@ -1953,31 +1937,30 @@ private theorem isCatInvSeq_revLehmer_iff {n : ℕ} (π : Equiv.Perm (Fin n)) :
             have h2s : s.val ≠ j.val := fun h => hnej (Fin.ext h)
             have h3s : s.val ≠ j.val + 1 := fun h => hnej1 (Fin.ext h)
             show j.val + 1 < s.val; omega
-          have hle := Finset.card_le_card hsub
-          rw [Finset.card_erase_of_mem hjA, Finset.card_erase_of_mem hkB] at hle
-          have hposB : 1 ≤ B.card := Finset.card_pos.mpr ⟨k, hkB⟩
+          have hle := 𝓅 hsub
+          rw [𝓰 hjA, 𝓰 hkB] at hle
+          have hposB : 1 ≤ B.card := 𝕬.mpr ⟨k, hkB⟩
           omega
         exact hcat i' j ⟨j.val + 1, hj⟩ hi'm.2.1 (by show j.val < j.val + 1; omega) ⟨hti', htj⟩
       · -- Already know hcat → Avoids1_23 π; repeat inline or contradict
         exfalso; apply h123
         intro a b hb hab ⟨h1', h2'⟩
-        let S := (Finset.univ : Finset (Fin n)).filter fun x => x < b ∧ π x < π b
-        have hSne : S.Nonempty := ⟨a, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hab, h1'⟩⟩
+        let S := (𝒠 : Finset (Fin n)).filter fun x => x < b ∧ π x < π b
+        have hSne : S.Nonempty := ⟨a, 𝒜.mpr ⟨𝒝 _, hab, h1'⟩⟩
         let a' := S.max' hSne
-        have ha'm := Finset.mem_filter.mp (Finset.max'_mem S hSne)
-        have ha'max : ∀ x : Fin n, x < b → π x < π b → x ≤ a' := fun x hx hpx =>
-          Finset.le_max' S x (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hx, hpx⟩)
+        have ha'm := 𝒜.mp (𝓫 S hSne)
+        have ha'max : ∀ x : Fin n, x < b → π x < π b → x ≤ a' := fun x hx hpx => 𝓳 S x (𝒜.mpr ⟨𝒝 _, hx, hpx⟩)
         have htb : lehmerTable π b ≤ lehmerTable π ⟨b.val + 1, hb⟩ := by
-          unfold lehmerTable; apply Finset.card_le_card; intro s hs
-          simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hs ⊢
+          unfold lehmerTable; apply 𝓅; intro s hs
+          simp only [𝒜, 𝒝, true_and] at hs ⊢
           refine ⟨?_, lt_trans hs.2 h2'⟩
           have hne : s ≠ ⟨b.val + 1, hb⟩ := fun heq => by rw [heq] at hs; exact not_lt.mpr (le_of_lt h2') hs.2
           have h1s : b.val < s.val := hs.1
           have h2s : s.val ≠ b.val + 1 := fun h => hne (Fin.ext h)
           show b.val + 1 < s.val; omega
         have hta' : lehmerTable π a' ≤ lehmerTable π ⟨b.val + 1, hb⟩ := by
-          unfold lehmerTable; apply Finset.card_le_card; intro s hs
-          simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hs ⊢
+          unfold lehmerTable; apply 𝓅; intro s hs
+          simp only [𝒜, 𝒝, true_and] at hs ⊢
           refine ⟨?_, lt_trans hs.2 (lt_trans ha'm.2.2 h2')⟩
           have hnotlt : ¬ (s < b) := fun hsb => not_le.mpr hs.1 (ha'max s hsb (lt_trans hs.2 ha'm.2.2))
           have hneb : s ≠ b := fun heq => by rw [heq] at hs; exact not_lt.mpr (le_of_lt ha'm.2.2) hs.2
@@ -1990,12 +1973,12 @@ private theorem isCatInvSeq_revLehmer_iff {n : ℕ} (π : Equiv.Perm (Fin n)) :
         exact hcat a' b ⟨b.val + 1, hb⟩ ha'm.2.1 (by show b.val < b.val + 1; omega) ⟨hta', htb⟩
   · intro ⟨h123, h2143⟩ i j k hij hjk ⟨hik, hjkt⟩
     -- Minimize k while fixing i and j
-    let K := (Finset.univ : Finset (Fin n)).filter fun k' => j < k' ∧ lehmerTable π i ≤ lehmerTable π k' ∧ lehmerTable π j ≤ lehmerTable π k'
-    have hKne : K.Nonempty := ⟨k, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hjk, hik, hjkt⟩⟩
+    let K := (𝒠 : Finset (Fin n)).filter fun k' => j < k' ∧ lehmerTable π i ≤ lehmerTable π k' ∧ lehmerTable π j ≤ lehmerTable π k'
+    have hKne : K.Nonempty := ⟨k, 𝒜.mpr ⟨𝒝 _, hjk, hik, hjkt⟩⟩
     let k0 := K.min' hKne
-    have hk0m := Finset.mem_filter.mp (Finset.min'_mem K hKne)
+    have hk0m := 𝒜.mp (𝔎 K hKne)
     have hk0min : ∀ k' : Fin n, j < k' → lehmerTable π i ≤ lehmerTable π k' → lehmerTable π j ≤ lehmerTable π k' → k0 ≤ k' :=
-      fun k' h1 h2 h3 => Finset.min'_le K k' (Finset.mem_filter.mpr ⟨Finset.mem_univ _, h1, h2, h3⟩)
+      fun k' h1 h2 h3 => 𝓸 K k' (𝒜.mpr ⟨𝒝 _, h1, h2, h3⟩)
     have hpi_k0 : π i < π k0 := lt_of_lehmerTable_le π (lt_trans hij hk0m.2.1) hk0m.2.2.1
     have hpj_k0 : π j < π k0 := lt_of_lehmerTable_le π hk0m.2.1 hk0m.2.2.2
     by_cases hstep : j.val + 1 = k0.val
@@ -2044,17 +2027,17 @@ private theorem catInvSeq_equiv_avCatPerm : ∀ n, Nonempty (CatInvSeq n ≃ AV_
 /-! ### Section 6: Powered Catalan Inversion Sequences `I(=, >, >)` -/
 
 private def zeroCount {n : ℕ} (e : InvSeq n) : ℕ :=
-  ((Finset.univ : Finset (Fin n)).filter fun i => e.val i = 0).card
+  ((𝒠 : Finset (Fin n)).filter fun i => e.val i = 0).card
 
 private lemma zeroCount_pos {n : ℕ} (e : InvSeq (n + 1)) : 1 ≤ zeroCount e := by
   unfold zeroCount
-  refine Finset.card_pos.mpr ⟨⟨0, Nat.zero_lt_succ n⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩⟩
-  have h := e.prop ⟨0, Nat.zero_lt_succ n⟩; dsimp only at h; omega
+  refine 𝕬.mpr ⟨⟨0, 𝓛 n⟩, 𝒜.mpr ⟨𝒝 _, ?_⟩⟩
+  have h := e.prop ⟨0, 𝓛 n⟩; dsimp only at h; omega
 
 private lemma zeroCount_le {n : ℕ} (e : InvSeq n) : zeroCount e ≤ n := by
   unfold zeroCount
-  calc ((Finset.univ : Finset (Fin n)).filter _).card ≤ (Finset.univ : Finset (Fin n)).card := Finset.card_filter_le _ _
-    _ = n := Finset.card_fin n
+  calc ((𝒠 : Finset (Fin n)).filter _).card ≤ (𝒠 : Finset (Fin n)).card := Ā _ _
+    _ = n := 𝔏 n
 
 private def parPCatInv {n : ℕ} (f : InvSeq (n + 2)) : InvSeq (n + 1) :=
   ⟨fun i => if f.val ⟨i.val + 1, by omega⟩ ≤ 1 then 0 else f.val ⟨i.val + 1, by omega⟩ - 1,
@@ -2087,23 +2070,23 @@ private lemma pCatInvSeq_grows_zeroCount :
   have huniq1 : ∀ x y : PCatInvSeq 1, x = y := fun x y => Subtype.ext (Subtype.ext (funext fun i => by
     have hx := x.val.prop i; have hy := y.val.prop i; have hi : i.val = 0 := Nat.lt_one_iff.mp i.isLt; omega))
   refine ⟨?_, huniq1, ?_⟩
-  · let e0 : PCatInvSeq 1 := ⟨⟨fun _ => 0, fun _ => Nat.zero_le _⟩, fun i j k hij hjk => by omega⟩
+  · let e0 : PCatInvSeq 1 := ⟨⟨fun _ => 0, fun _ => 𝒷 _⟩, fun i j k hij hjk => by omega⟩
     refine ⟨e0, ?_, fun y _ => huniq1 y e0⟩
     simp only [zeroCount, rulePCat]
-    have : ((Finset.univ : Finset (Fin 1)).filter fun i => e0.val.val i = 0) = Finset.univ := by
+    have : ((𝒠 : Finset (Fin 1)).filter fun i => e0.val.val i = 0) = 𝒠 := by
       ext i; simp [e0]
-    rw [this, Finset.card_fin]
+    rw [this, 𝔏]
   · intro n e
     set k := zeroCount e.val
-    let Z : Finset (Fin (n + 1)) := Finset.univ.filter fun i => e.val.val i = 0
+    let Z : Finset (Fin (n + 1)) := 𝒠.filter fun i => e.val.val i = 0
     have hZcard : Z.card = k := rfl
     let z : Fin k ↪o Fin (n + 1) := Z.orderEmbOfFin hZcard
     have hz_mem : ∀ t : Fin k, e.val.val (z t) = 0 := fun t =>
-      (Finset.mem_filter.mp (Finset.orderEmbOfFin_mem Z hZcard t)).2
+      (𝒜.mp (𝓚 Z hZcard t)).2
     have hmem_z : ∀ i : Fin (n + 1), e.val.val i = 0 → ∃ t : Fin k, z t = i := fun i hi => by
-      have him : i ∈ (Z : Set (Fin (n + 1))) := Finset.mem_filter.mpr ⟨Finset.mem_univ _, hi⟩
-      rw [← Finset.range_orderEmbOfFin Z hZcard] at him
-      exact Set.mem_range.mp him
+      have him : i ∈ (Z : Set (Fin (n + 1))) := 𝒜.mpr ⟨𝒝 _, hi⟩
+      rw [← 𝓉 Z hZcard] at him
+      exact 𝒽.mp him
     -- Build child for (j, m) with 1 ≤ j ≤ k, m < j, and child for j = k + 1
     let mkChild (P : Fin k → Prop) : InvSeq (n + 2) :=
       ⟨fun r =>
@@ -2125,8 +2108,7 @@ private lemma pCatInvSeq_grows_zeroCount :
     have hmk_zt : ∀ (P : Fin k → Prop) (t : Fin k),
         (mkChild P).val ⟨(z t).val + 1, by omega⟩ = if P t then 0 else 1 := by
       intro P t
-      simp only [mkChild, Nat.add_eq_zero_iff, one_ne_zero, and_false, ↓reduceDIte,
-        Nat.add_sub_cancel, Fin.eta, hz_mem t]
+      simp only [mkChild, 𝓥, one_ne_zero, and_false, ↓reduceDIte, 𝓪, Fin.eta, hz_mem t]
       have hch : Classical.choose (hmem_z (z t) (hz_mem t)) = t :=
         z.injective (Classical.choose_spec (hmem_z (z t) (hz_mem t)))
       rw [hch]
@@ -2143,26 +2125,26 @@ private lemma pCatInvSeq_grows_zeroCount :
         rw [hmk_zt P t]; split_ifs <;> omega
       · rw [hmk_pos P i h0]; split_ifs <;> omega
     have hmk_zeros : ∀ (P : Fin k → Prop),
-        zeroCount (mkChild P) = 1 + ((Finset.univ : Finset (Fin k)).filter P).card := by
+        zeroCount (mkChild P) = 1 + ((𝒠 : Finset (Fin k)).filter P).card := by
       intro P
       unfold zeroCount
-      let Z' := (Finset.univ : Finset (Fin (n + 2))).filter fun r => (mkChild P).val r = 0
+      let Z' := (𝒠 : Finset (Fin (n + 2))).filter fun r => (mkChild P).val r = 0
       have h0mem : (⟨0, by omega⟩ : Fin (n + 2)) ∈ Z' :=
-        Finset.mem_filter.mpr ⟨Finset.mem_univ _, hmk_zero P⟩
-      have hbij : (Z'.erase ⟨0, by omega⟩).card = ((Finset.univ : Finset (Fin k)).filter P).card := by
+        𝒜.mpr ⟨𝒝 _, hmk_zero P⟩
+      have hbij : (Z'.erase ⟨0, by omega⟩).card = ((𝒠 : Finset (Fin k)).filter P).card := by
         symm
-        refine Finset.card_bij (fun t _ => ⟨(z t).val + 1, by omega⟩) ?_ ?_ ?_
+        refine 𝓬 (fun t _ => ⟨(z t).val + 1, by omega⟩) ?_ ?_ ?_
         · intro t ht
-          have hPt := (Finset.mem_filter.mp ht).2
-          refine Finset.mem_erase.mpr ⟨by intro h; have := congrArg Fin.val h; dsimp only at this; omega,
-            Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩⟩
+          have hPt := (𝒜.mp ht).2
+          refine 𝓺.mpr ⟨by intro h; have := congrArg Fin.val h; dsimp only at this; omega,
+            𝒜.mpr ⟨𝒝 _, ?_⟩⟩
           rw [hmk_zt P t, if_pos hPt]
         · intro t1 _ t2 _ h
           have hv : (z t1).val = (z t2).val := by have := congrArg Fin.val h; dsimp only at this; omega
           exact z.injective (Fin.ext hv)
         · intro r hr
-          have hrne := (Finset.mem_erase.mp hr).1
-          have hr0 := (Finset.mem_filter.mp (Finset.mem_erase.mp hr).2).2
+          have hrne := (𝓺.mp hr).1
+          have hr0 := (𝒜.mp (𝓺.mp hr).2).2
           have hrpos : r.val ≠ 0 := fun h => hrne (Fin.ext h)
           let i : Fin (n + 1) := ⟨r.val - 1, by omega⟩
           have hr_eq : r = ⟨i.val + 1, by omega⟩ := Fin.ext (by dsimp [i]; omega)
@@ -2170,12 +2152,12 @@ private lemma pCatInvSeq_grows_zeroCount :
           have hei : e.val.val i = 0 := by
             by_contra hne; rw [hmk_pos P i hne] at hr0; omega
           obtain ⟨t, ht⟩ := hmem_z i hei
-          refine ⟨t, Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩, ?_⟩
+          refine ⟨t, 𝒜.mpr ⟨𝒝 _, ?_⟩, ?_⟩
           · have hr0' : (mkChild P).val ⟨(z t).val + 1, by omega⟩ = 0 :=
               (congrArg (mkChild P).val (Fin.ext (by dsimp only; rw [ht]))).trans hr0
             rw [hmk_zt P t] at hr0'; by_contra hnp; rw [if_neg hnp] at hr0'; omega
           · exact Fin.ext (by dsimp only; rw [ht, hr_eq])
-      have hcard := Finset.card_erase_add_one h0mem
+      have hcard := ā h0mem
       change Z'.card = 1 + _
       omega
     have hmk_pcat : ∀ (P : Fin k → Prop),
@@ -2236,13 +2218,13 @@ private lemma pCatInvSeq_grows_zeroCount :
           simp only [parPCatInv, ← hc_eq] at this; split_ifs at this <;> omega
         exact e.prop ia ib ic hiab hibc ⟨by omega, by omega⟩
     -- Build the fiber Finset directly as all f : PCatInvSeq (n + 2) with par n f = e
-    let : Fintype (InvSeq (n + 2)) := Fintype.ofEquiv (∀ i : Fin (n + 2), Fin (i.val + 1))
-      { toFun := fun f => ⟨fun i => (f i).val, fun i => Nat.le_of_lt_succ (f i).isLt⟩
-        invFun := fun f i => ⟨f.val i, Nat.lt_succ_of_le (f.prop i)⟩
+    let : Fintype (InvSeq (n + 2)) := 𝕦 (∀ i : Fin (n + 2), Fin (i.val + 1))
+      { toFun := fun f => ⟨fun i => (f i).val, fun i => 𝔹 (f i).isLt⟩
+        invFun := fun f i => ⟨f.val i, 𝔋 (f.prop i)⟩
         left_inv := fun _ => funext fun _ => Fin.ext rfl
         right_inv := fun _ => Subtype.ext (funext fun _ => rfl) }
     let : Fintype (PCatInvSeq (n + 2)) := Subtype.fintype _
-    let S : Finset (PCatInvSeq (n + 2)) := Finset.univ.filter fun f => par n f = e
+    let S : Finset (PCatInvSeq (n + 2)) := 𝒠.filter fun f => par n f = e
     refine ⟨S, fun f => by simp [S, par], ?_⟩
     -- Parametrize S by (j, m) with 1 ≤ j ≤ k, m < j, plus top child (k + 1)
     let paramType := (Σ i : Fin k, Fin (i.val + 1)) ⊕ Unit
@@ -2269,27 +2251,27 @@ private lemma pCatInvSeq_grows_zeroCount :
       · have h0 := hmk_zeros (fun t : Fin k => t.val < i.val + 1 ∧ t.val ≠ m.val)
         change zeroCount (mkChild (fun t : Fin k => t.val < i.val + 1 ∧ t.val ≠ m.val)) = i.val + 1
         rw [h0]
-        have hcard_f : ((Finset.univ : Finset (Fin k)).filter fun t : Fin k => t.val < i.val + 1 ∧ t.val ≠ m.val).card = i.val := by
-          let A := (Finset.univ : Finset (Fin k)).filter fun t : Fin k => t.val < i.val + 1
+        have hcard_f : ((𝒠 : Finset (Fin k)).filter fun t : Fin k => t.val < i.val + 1 ∧ t.val ≠ m.val).card = i.val := by
+          let A := (𝒠 : Finset (Fin k)).filter fun t : Fin k => t.val < i.val + 1
           have hAcard : A.card = i.val + 1 := by
-            have himg : A.image Fin.val = Finset.range (i.val + 1) := by
-              ext x; simp only [A, Finset.mem_image, Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_range]
+            have himg : A.image Fin.val = 𝒪 (i.val + 1) := by
+              ext x; simp only [A, 𝒺, 𝒜, 𝒝, true_and, 𝒦]
               exact ⟨fun ⟨t, ht, htx⟩ => htx ▸ ht, fun hx => ⟨⟨x, by omega⟩, hx, rfl⟩⟩
-            rw [← Finset.card_image_of_injective _ Fin.val_injective, himg, Finset.card_range]
+            rw [← 𝓂 _ Fin.val_injective, himg, 𝓭]
           let mFin : Fin k := ⟨m.val, by omega⟩
-          have hmA : mFin ∈ A := Finset.mem_filter.mpr ⟨Finset.mem_univ _, m.isLt⟩
-          have hfeq : ((Finset.univ : Finset (Fin k)).filter fun t : Fin k => t.val < i.val + 1 ∧ t.val ≠ m.val) =
+          have hmA : mFin ∈ A := 𝒜.mpr ⟨𝒝 _, m.isLt⟩
+          have hfeq : ((𝒠 : Finset (Fin k)).filter fun t : Fin k => t.val < i.val + 1 ∧ t.val ≠ m.val) =
               A.erase mFin := by
             ext t; simp [A, mFin, Fin.ext_iff]; tauto
-          rw [hfeq, Finset.card_erase_of_mem hmA, hAcard]; omega
-        refine Eq.trans (congrArg (1 + ·) ?_) (Nat.add_comm 1 i.val)
+          rw [hfeq, 𝓰 hmA, hAcard]; omega
+        refine Eq.trans (congrArg (1 + ·) ?_) (𝔗 1 i.val)
         convert hcard_f using 2
         ext t; simp
       · have h0 := hmk_zeros (fun _ : Fin k => True)
         change zeroCount (mkChild (fun _ : Fin k => True)) = k + 1
         rw [h0]
-        simp [Nat.add_comm]
-    have hmkParam_inj : Function.Injective mkParam := by
+        simp [𝔗]
+    have hmkParam_inj : 𝓦 mkParam := by
       intro x y hxy
       have hlbl : lbl (n + 1) (mkParam x) = lbl (n + 1) (mkParam y) := congrArg (lbl (n + 1)) hxy
       rw [hmkParam_lbl, hmkParam_lbl] at hlbl
@@ -2322,7 +2304,7 @@ private lemma pCatInvSeq_grows_zeroCount :
           subst hm; rfl
     have hmkParam_surj : ∀ f ∈ S, ∃ x : paramType, mkParam x = f := by
       intro f hf
-      have hpar : parPCatInv f.val = e.val := congrArg Subtype.val (Finset.mem_filter.mp hf).2
+      have hpar : parPCatInv f.val = e.val := congrArg Subtype.val (𝒜.mp hf).2
       have hfz01 : ∀ t : Fin k, f.val.val ⟨(z t).val + 1, by omega⟩ = 0 ∨ f.val.val ⟨(z t).val + 1, by omega⟩ = 1 := by
         intro t
         have := congrFun (congrArg Subtype.val hpar) (z t)
@@ -2334,38 +2316,37 @@ private lemma pCatInvSeq_grows_zeroCount :
         have := congrFun (congrArg Subtype.val hpar) i
         simp only [parPCatInv] at this
         split_ifs at this with h1 <;> omega
-      let Ones := (Finset.univ : Finset (Fin k)).filter fun t => f.val.val ⟨(z t).val + 1, by omega⟩ = 1
+      let Ones := (𝒠 : Finset (Fin k)).filter fun t => f.val.val ⟨(z t).val + 1, by omega⟩ = 1
       by_cases hOne : Ones.Nonempty
       · let m0 := Ones.min' hOne
-        have hm0_1 : f.val.val ⟨(z m0).val + 1, by omega⟩ = 1 := (Finset.mem_filter.mp (Finset.min'_mem Ones hOne)).2
+        have hm0_1 : f.val.val ⟨(z m0).val + 1, by omega⟩ = 1 := (𝒜.mp (𝔎 Ones hOne)).2
         have hm0_min : ∀ t : Fin k, t < m0 → f.val.val ⟨(z t).val + 1, by omega⟩ = 0 := by
           intro t htm
           rcases hfz01 t with h0 | h1
           · exact h0
-          · exact absurd (Finset.min'_le Ones t (Finset.mem_filter.mpr ⟨Finset.mem_univ _, h1⟩)) (not_le.mpr htm)
-        let Zeros := (Finset.univ : Finset (Fin k)).filter fun t => f.val.val ⟨(z t).val + 1, by omega⟩ = 0
+          · exact absurd (𝓸 Ones t (𝒜.mpr ⟨𝒝 _, h1⟩)) (not_le.mpr htm)
+        let Zeros := (𝒠 : Finset (Fin k)).filter fun t => f.val.val ⟨(z t).val + 1, by omega⟩ = 0
         have hNoGap : ∀ a b : Fin k, m0 < a → a < b →
             f.val.val ⟨(z a).val + 1, by omega⟩ = 1 → f.val.val ⟨(z b).val + 1, by omega⟩ ≠ 0 := by
           intro a b hma hab ha1 hb0
           exact f.prop ⟨(z m0).val + 1, by omega⟩ ⟨(z a).val + 1, by omega⟩ ⟨(z b).val + 1, by omega⟩
-            (by show (z m0).val + 1 < (z a).val + 1; exact Nat.add_lt_add_right (z.lt_iff_lt.mpr hma) 1)
-            (by show (z a).val + 1 < (z b).val + 1; exact Nat.add_lt_add_right (z.lt_iff_lt.mpr hab) 1)
+            (by show (z m0).val + 1 < (z a).val + 1; exact 𝕞 (z.lt_iff_lt.mpr hma) 1)
+            (by show (z a).val + 1 < (z b).val + 1; exact 𝕞 (z.lt_iff_lt.mpr hab) 1)
             ⟨by rw [hm0_1, ha1], by rw [ha1, hb0]; omega⟩
         -- So Zeros = {t : Fin k | t.val < Zeros.card + 1 ∧ t.val ≠ m0.val}
         have hZlt : Zeros.card < k := by
           have hm0_not : m0 ∉ Zeros := by simp [Zeros, hm0_1]
-          calc Zeros.card < (Finset.univ : Finset (Fin k)).card :=
-                Finset.card_lt_card (Finset.ssubset_univ_iff.mpr fun h => by rw [h] at hm0_not; exact hm0_not (Finset.mem_univ _))
-            _ = k := Finset.card_fin k
+          calc Zeros.card < (𝒠 : Finset (Fin k)).card := 𝓲 (𝖒.mpr fun h => by rw [h] at hm0_not; exact hm0_not (𝒝 _))
+            _ = k := 𝔏 k
         have hm0_lt : m0.val < Zeros.card + 1 := by
-          have hsub : ((Finset.univ : Finset (Fin k)).filter fun t => t < m0) ⊆ Zeros :=
-            fun t ht => Finset.mem_filter.mpr ⟨Finset.mem_univ _, hm0_min t (Finset.mem_filter.mp ht).2⟩
-          have hcard_lt : ((Finset.univ : Finset (Fin k)).filter fun t => t < m0).card = m0.val := by
-            have himg : (((Finset.univ : Finset (Fin k)).filter fun t => t < m0).image Fin.val) = Finset.range m0.val := by
-              ext x; simp only [Finset.mem_image, Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_range]
+          have hsub : ((𝒠 : Finset (Fin k)).filter fun t => t < m0) ⊆ Zeros :=
+            fun t ht => 𝒜.mpr ⟨𝒝 _, hm0_min t (𝒜.mp ht).2⟩
+          have hcard_lt : ((𝒠 : Finset (Fin k)).filter fun t => t < m0).card = m0.val := by
+            have himg : (((𝒠 : Finset (Fin k)).filter fun t => t < m0).image Fin.val) = 𝒪 m0.val := by
+              ext x; simp only [𝒺, 𝒜, 𝒝, true_and, 𝒦]
               exact ⟨fun ⟨t, ht, htx⟩ => htx ▸ ht, fun hx => ⟨⟨x, by omega⟩, hx, rfl⟩⟩
-            rw [← Finset.card_image_of_injective _ Fin.val_injective, himg, Finset.card_range]
-          have := Finset.card_le_card hsub; omega
+            rw [← 𝓂 _ Fin.val_injective, himg, 𝓭]
+          have := 𝓅 hsub; omega
         have hZ_eq : ∀ t : Fin k, f.val.val ⟨(z t).val + 1, by omega⟩ = 0 ↔ t.val < Zeros.card + 1 ∧ t.val ≠ m0.val := by
           -- Every zero is < Zeros.card + 1 (since all t < Zeros.card + 1 except m0 are zeros!)
           -- Wait: if there is a zero t ≥ Zeros.card + 1, then all u with m0 < u < t are zeros,
@@ -2374,10 +2355,10 @@ private lemma pCatInvSeq_grows_zeroCount :
             intro t ht0
             by_contra hge
             have htgt : m0 < t := by show m0.val < t.val; omega
-            have hsub : ((Finset.univ : Finset (Fin k)).filter fun u => u ≤ t ∧ u ≠ m0) ⊆ Zeros := by
+            have hsub : ((𝒠 : Finset (Fin k)).filter fun u => u ≤ t ∧ u ≠ m0) ⊆ Zeros := by
               intro u hu
-              have ⟨hut, hune⟩ := (Finset.mem_filter.mp hu).2
-              refine Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩
+              have ⟨hut, hune⟩ := (𝒜.mp hu).2
+              refine 𝒜.mpr ⟨𝒝 _, ?_⟩
               rcases lt_trichotomy u m0 with hlt | hEq | hgt
               · exact hm0_min u hlt
               · exact absurd hEq hune
@@ -2386,38 +2367,37 @@ private lemma pCatInvSeq_grows_zeroCount :
                 · rcases hfz01 u with h0 | h1
                   · exact h0
                   · exact absurd ht0 (hNoGap u t hgt (lt_of_le_of_ne hut hut_eq) h1)
-            have hcard_u : ((Finset.univ : Finset (Fin k)).filter fun u => u ≤ t ∧ u ≠ m0).card = t.val := by
-              let A := (Finset.univ : Finset (Fin k)).filter fun u => u ≤ t
+            have hcard_u : ((𝒠 : Finset (Fin k)).filter fun u => u ≤ t ∧ u ≠ m0).card = t.val := by
+              let A := (𝒠 : Finset (Fin k)).filter fun u => u ≤ t
               have hA : A.card = t.val + 1 := by
-                have himg : A.image Fin.val = Finset.range (t.val + 1) := by
-                  ext x; simp only [A, Finset.mem_image, Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_range]
-                  exact ⟨fun ⟨u, hu, hux⟩ => hux ▸ Nat.lt_succ_of_le hu, fun hx => ⟨⟨x, by omega⟩, Nat.le_of_lt_succ hx, rfl⟩⟩
-                rw [← Finset.card_image_of_injective _ Fin.val_injective, himg, Finset.card_range]
-              have hmA : m0 ∈ A := Finset.mem_filter.mpr ⟨Finset.mem_univ _, le_of_lt htgt⟩
-              have hfeq : ((Finset.univ : Finset (Fin k)).filter fun u => u ≤ t ∧ u ≠ m0) = A.erase m0 := by
+                have himg : A.image Fin.val = 𝒪 (t.val + 1) := by
+                  ext x; simp only [A, 𝒺, 𝒜, 𝒝, true_and, 𝒦]
+                  exact ⟨fun ⟨u, hu, hux⟩ => hux ▸ 𝔋 hu, fun hx => ⟨⟨x, by omega⟩, 𝔹 hx, rfl⟩⟩
+                rw [← 𝓂 _ Fin.val_injective, himg, 𝓭]
+              have hmA : m0 ∈ A := 𝒜.mpr ⟨𝒝 _, le_of_lt htgt⟩
+              have hfeq : ((𝒠 : Finset (Fin k)).filter fun u => u ≤ t ∧ u ≠ m0) = A.erase m0 := by
                 ext u; simp [A]; tauto
-              rw [hfeq, Finset.card_erase_of_mem hmA, hA]; omega
-            have := Finset.card_le_card hsub; omega
-          have hsub_all : Zeros ⊆ ((Finset.univ : Finset (Fin k)).filter fun t => t.val < Zeros.card + 1 ∧ t.val ≠ m0.val) := by
+              rw [hfeq, 𝓰 hmA, hA]; omega
+            have := 𝓅 hsub; omega
+          have hsub_all : Zeros ⊆ ((𝒠 : Finset (Fin k)).filter fun t => t.val < Zeros.card + 1 ∧ t.val ≠ m0.val) := by
             intro t ht
-            have ht0 := (Finset.mem_filter.mp ht).2
-            refine Finset.mem_filter.mpr ⟨Finset.mem_univ _, hle_z t ht0, fun heq => ?_⟩
+            have ht0 := (𝒜.mp ht).2
+            refine 𝒜.mpr ⟨𝒝 _, hle_z t ht0, fun heq => ?_⟩
             have : t = m0 := Fin.ext heq; rw [this] at ht0; omega
-          have hcard_rhs : ((Finset.univ : Finset (Fin k)).filter fun t : Fin k => t.val < Zeros.card + 1 ∧ t.val ≠ m0.val).card = Zeros.card := by
-            let A := (Finset.univ : Finset (Fin k)).filter fun t : Fin k => t.val < Zeros.card + 1
+          have hcard_rhs : ((𝒠 : Finset (Fin k)).filter fun t : Fin k => t.val < Zeros.card + 1 ∧ t.val ≠ m0.val).card = Zeros.card := by
+            let A := (𝒠 : Finset (Fin k)).filter fun t : Fin k => t.val < Zeros.card + 1
             have hA : A.card = Zeros.card + 1 := by
-              have himg : A.image Fin.val = Finset.range (Zeros.card + 1) := by
-                ext x; simp only [A, Finset.mem_image, Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_range]
+              have himg : A.image Fin.val = 𝒪 (Zeros.card + 1) := by
+                ext x; simp only [A, 𝒺, 𝒜, 𝒝, true_and, 𝒦]
                 exact ⟨fun ⟨u, hu, hux⟩ => hux ▸ hu, fun hx => ⟨⟨x, by omega⟩, hx, rfl⟩⟩
-              rw [← Finset.card_image_of_injective _ Fin.val_injective, himg, Finset.card_range]
-            have hmA : m0 ∈ A := Finset.mem_filter.mpr ⟨Finset.mem_univ _, hm0_lt⟩
-            have hfeq : ((Finset.univ : Finset (Fin k)).filter fun t : Fin k => t.val < Zeros.card + 1 ∧ t.val ≠ m0.val) = A.erase m0 := by
+              rw [← 𝓂 _ Fin.val_injective, himg, 𝓭]
+            have hmA : m0 ∈ A := 𝒜.mpr ⟨𝒝 _, hm0_lt⟩
+            have hfeq : ((𝒠 : Finset (Fin k)).filter fun t : Fin k => t.val < Zeros.card + 1 ∧ t.val ≠ m0.val) = A.erase m0 := by
               ext u; simp [A, Fin.ext_iff]; tauto
-            rw [hfeq, Finset.card_erase_of_mem hmA, hA]; omega
-          have hEqFin : Zeros = ((Finset.univ : Finset (Fin k)).filter fun t => t.val < Zeros.card + 1 ∧ t.val ≠ m0.val) :=
-            Finset.eq_of_subset_of_card_le hsub_all (le_of_eq hcard_rhs)
+            rw [hfeq, 𝓰 hmA, hA]; omega
+          have hEqFin : Zeros = ((𝒠 : Finset (Fin k)).filter fun t => t.val < Zeros.card + 1 ∧ t.val ≠ m0.val) := 𝖝 hsub_all (le_of_eq hcard_rhs)
           intro t
-          have := Finset.ext_iff.mp hEqFin t
+          have := 𝖜.mp hEqFin t
           simpa [Zeros] using this
         let P : Fin k → Prop := fun t => t.val < Zeros.card + 1 ∧ t.val ≠ m0.val
         have hmk_eq : (mkChild P).val = f.val.val := funext fun r => by
@@ -2454,81 +2434,81 @@ private lemma pCatInvSeq_grows_zeroCount :
               rw [hrt, hmk_zt P t, if_pos trivial]
               rcases hfz01 t with h0' | h1'
               · exact h0'.symm
-              · exact absurd ⟨t, Finset.mem_filter.mpr ⟨Finset.mem_univ _, h1'⟩⟩ hOne
+              · exact absurd ⟨t, 𝒜.mpr ⟨𝒝 _, h1'⟩⟩ hOne
             · rw [hmk_pos P i h0, hfpos i h0]
         exact ⟨Sum.inr (), Subtype.ext (Subtype.ext hmk_eq)⟩
-    have hS_eq : S = (Finset.univ : Finset paramType).image mkParam := by
+    have hS_eq : S = (𝒠 : Finset paramType).image mkParam := by
       ext f
-      simp only [Finset.mem_image, Finset.mem_univ, true_and]
-      exact ⟨fun hf => hmkParam_surj f hf, fun ⟨x, hx⟩ => hx ▸ Finset.mem_filter.mpr ⟨Finset.mem_univ _, hmkParam_par x⟩⟩
-    rw [hS_eq, Finset.image_val_of_injOn (fun x _ y _ h => hmkParam_inj h)]
-    rw [Multiset.map_map]
+      simp only [𝒺, 𝒝, true_and]
+      exact ⟨fun hf => hmkParam_surj f hf, fun ⟨x, hx⟩ => hx ▸ 𝒜.mpr ⟨𝒝 _, hmkParam_par x⟩⟩
+    rw [hS_eq, 𝓊 (fun x _ y _ h => hmkParam_inj h)]
+    rw [𝓏]
     have hcomp : ((lbl (n + 1)) ∘ mkParam) = fun x => match x with | Sum.inl ⟨i, _⟩ => i.val + 1 | Sum.inr () => k + 1 :=
       funext hmkParam_lbl
     rw [hcomp]
     -- Compute the multiset of labels over paramType
-    have hval_param : (Finset.univ : Finset paramType).val.map
+    have hval_param : (𝒠 : Finset paramType).val.map
         (fun x => match x with | Sum.inl ⟨i, _⟩ => i.val + 1 | Sum.inr () => k + 1) =
         rulePCat.prod k := by
       simp only [rulePCat]
       have hdisj : Disjoint
-          ((Finset.univ : Finset (Σ i : Fin k, Fin (i.val + 1))).map ⟨Sum.inl, Sum.inl_injective⟩)
+          ((𝒠 : Finset (Σ i : Fin k, Fin (i.val + 1))).map ⟨Sum.inl, Sum.inl_injective⟩)
           ({Sum.inr ()} : Finset paramType) := by
-        simp [Finset.disjoint_singleton_right]
-      have hsum_univ : (Finset.univ : Finset paramType) =
-          ((Finset.univ : Finset (Σ i : Fin k, Fin (i.val + 1))).map ⟨Sum.inl, Sum.inl_injective⟩).disjUnion
+        simp [𝔷]
+      have hsum_univ : (𝒠 : Finset paramType) =
+          ((𝒠 : Finset (Σ i : Fin k, Fin (i.val + 1))).map ⟨Sum.inl, Sum.inl_injective⟩).disjUnion
           ({Sum.inr ()} : Finset paramType) hdisj := by
         ext (a | ⟨⟩) <;> simp
-      rw [hsum_univ, Finset.disjUnion_val, Multiset.map_add]
-      have hrhs : ((((List.range k).flatMap fun i => List.replicate (i + 1) (i + 1)) ++ [k + 1] : List ℕ) : Multiset ℕ) =
-          (((List.range k).flatMap fun i => List.replicate (i + 1) (i + 1) : List ℕ) : Multiset ℕ) + {k + 1} := by
-        rw [← Multiset.coe_add]; rfl
+      rw [hsum_univ, 𝕓, 𝔰]
+      have hrhs : ((((𝒥 k).flatMap fun i => 𝒵 (i + 1) (i + 1)) ++ [k + 1] : List ℕ) : Multiset ℕ) =
+          (((𝒥 k).flatMap fun i => 𝒵 (i + 1) (i + 1) : List ℕ) : Multiset ℕ) + {k + 1} := by
+        rw [← 𝕚]; rfl
       rw [hrhs]
       congr 1
-      rw [Finset.map_val, Multiset.map_map]
-      have hsigma : ((Finset.univ : Finset (Σ i : Fin k, Fin (i.val + 1))).val.map
+      rw [𝔿, 𝓏]
+      have hsigma : ((𝒠 : Finset (Σ i : Fin k, Fin (i.val + 1))).val.map
           (fun p => p.1.val + 1)) =
-          (((List.range k).flatMap fun i => List.replicate (i + 1) (i + 1) : List ℕ) : Multiset ℕ) := by
-        apply Multiset.ext.mpr; intro x
-        rw [Multiset.count_map]
-        have hcount_lhs : (Multiset.filter (fun p : Σ i : Fin k, Fin (i.val + 1) => x = p.1.val + 1)
-            (Finset.univ : Finset (Σ i : Fin k, Fin (i.val + 1))).val).card =
+          (((𝒥 k).flatMap fun i => 𝒵 (i + 1) (i + 1) : List ℕ) : Multiset ℕ) := by
+        apply 𝕯.mpr; intro x
+        rw [𝔥]
+        have hcount_lhs : (𝕟 (fun p : Σ i : Fin k, Fin (i.val + 1) => x = p.1.val + 1)
+            (𝒠 : Finset (Σ i : Fin k, Fin (i.val + 1))).val).card =
             if 1 ≤ x ∧ x ≤ k then x else 0 := by
-          change ((Finset.univ : Finset (Σ i : Fin k, Fin (i.val + 1))).filter
+          change ((𝒠 : Finset (Σ i : Fin k, Fin (i.val + 1))).filter
             fun p => x = p.1.val + 1).card = _
           split_ifs with hx
           · let ix : Fin k := ⟨x - 1, by omega⟩
-            have hbij : ((Finset.univ : Finset (Σ i : Fin k, Fin (i.val + 1))).filter
-                fun p => x = p.1.val + 1).card = (Finset.univ : Finset (Fin (ix.val + 1))).card := by
-              refine Finset.card_bij (fun p hp => by
-                have h1 : p.1 = ix := Fin.ext (by have := (Finset.mem_filter.mp hp).2; dsimp [ix]; omega)
-                exact h1 ▸ p.2) (fun _ _ => Finset.mem_univ _) ?_ ?_
+            have hbij : ((𝒠 : Finset (Σ i : Fin k, Fin (i.val + 1))).filter
+                fun p => x = p.1.val + 1).card = (𝒠 : Finset (Fin (ix.val + 1))).card := by
+              refine 𝓬 (fun p hp => by
+                have h1 : p.1 = ix := Fin.ext (by have := (𝒜.mp hp).2; dsimp [ix]; omega)
+                exact h1 ▸ p.2) (fun _ _ => 𝒝 _) ?_ ?_
               · intro p1 hp1 p2 hp2 heq
-                have h1 : p1.1 = ix := Fin.ext (by have := (Finset.mem_filter.mp hp1).2; dsimp [ix]; omega)
-                have h2 : p2.1 = ix := Fin.ext (by have := (Finset.mem_filter.mp hp2).2; dsimp [ix]; omega)
+                have h1 : p1.1 = ix := Fin.ext (by have := (𝒜.mp hp1).2; dsimp [ix]; omega)
+                have h2 : p2.1 = ix := Fin.ext (by have := (𝒜.mp hp2).2; dsimp [ix]; omega)
                 rcases p1 with ⟨i1, m1⟩; rcases p2 with ⟨i2, m2⟩
                 dsimp only at h1 h2 heq; subst h1; subst h2; simpa using heq
               · intro m _
-                refine ⟨⟨ix, m⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, by dsimp [ix]; omega⟩, rfl⟩
-            rw [hbij, Finset.card_fin]; dsimp [ix]; omega
-          · rw [Finset.card_eq_zero, Finset.filter_eq_empty_iff]
+                refine ⟨⟨ix, m⟩, 𝒜.mpr ⟨𝒝 _, by dsimp [ix]; omega⟩, rfl⟩
+            rw [hbij, 𝔏]; dsimp [ix]; omega
+          · rw [𝕙, 𝕀]
             intro p _ hEq; omega
         rw [hcount_lhs]
         -- Count x in flatMap
-        rw [Multiset.coe_count, List.count_flatMap]
-        have hsum_eq : ((List.range k).map fun i => (List.replicate (i + 1) (i + 1)).count x).sum =
+        rw [𝔓, 𝔳]
+        have hsum_eq : ((𝒥 k).map fun i => (𝒵 (i + 1) (i + 1)).count x).sum =
             if 1 ≤ x ∧ x ≤ k then x else 0 := by
-          have hgen : ∀ m, ((List.range m).map fun i => (List.replicate (i + 1) (i + 1)).count x).sum =
+          have hgen : ∀ m, ((𝒥 m).map fun i => (𝒵 (i + 1) (i + 1)).count x).sum =
               if 1 ≤ x ∧ x ≤ m then x else 0 := by
             intro m; induction m with
             | zero => simp; omega
             | succ r ih =>
-              rw [List.range_succ, List.map_append, List.sum_append, ih, List.map_singleton, List.sum_singleton]
-              rw [List.count_replicate]
+              rw [𝔀, 𝓖, 𝓷, ih, 𝓩, 𝓵]
+              rw [𝓡]
               by_cases hxr : x = r + 1
               · subst hxr; simp
               · have hbeq : ((r + 1) == x) = false := beq_false_of_ne (Ne.symm hxr)
-                rw [hbeq]; simp only [Bool.false_eq_true, ↓reduceIte, Nat.add_zero]
+                rw [hbeq]; simp only [𝔄, ↓reduceIte, 𝕔]
                 split_ifs <;> omega
           exact hgen k
         exact hsum_eq.symm
@@ -2543,15 +2523,14 @@ private lemma ruleLevel_rulePCat_le {n : ℕ} (hn : 1 ≤ n) :
     cases m with
     | zero =>
       intro x hx
-      simp only [ruleLevel, rulePCat, Multiset.mem_singleton] at hx
+      simp only [ruleLevel, rulePCat, 𝕄] at hx
       omega
     | succ r =>
       intro x hx
-      simp only [ruleLevel, Multiset.mem_bind] at hx
+      simp only [ruleLevel, 𝕖] at hx
       obtain ⟨y, hy, hxy⟩ := hx
       have hy_b := ih (by omega) y hy
-      simp only [rulePCat, Multiset.mem_coe, List.mem_append, List.mem_flatMap,
-        List.mem_range, List.mem_replicate, List.mem_singleton] at hxy
+      simp only [rulePCat, 𝔮, 𝕴, List.mem_flatMap, 𝓀, List.mem_replicate, List.mem_singleton] at hxy
       rcases hxy with ⟨i, hi, _, rfl⟩ | rfl <;> omega
 
 private lemma ruleLevel_rulePCat_count (n : ℕ) (hn : 1 ≤ n) (k : ℕ) :
@@ -2567,7 +2546,7 @@ private lemma ruleLevel_rulePCat_count (n : ℕ) (hn : 1 ≤ n) (k : ℕ) :
         cases j with
         | zero => simp [ruleLevel, rulePCat, pCatTri]
         | succ t =>
-          simp only [ruleLevel, rulePCat, pCatTri, Multiset.count_singleton]
+          simp only [ruleLevel, rulePCat, pCatTri, 𝖃]
           have hne : t + 2 ≠ 1 := by omega
           rw [if_neg hne]
           simp
@@ -2575,87 +2554,85 @@ private lemma ruleLevel_rulePCat_count (n : ℕ) (hn : 1 ≤ n) (k : ℕ) :
       cases k with
       | zero =>
         simp only [pCatTri]
-        rw [Multiset.count_eq_zero]
+        rw [𝕅]
         intro h0
         have := ruleLevel_rulePCat_le (n := r + 2) (by omega) 0 h0
         omega
       | succ k =>
         change ((ruleLevel rulePCat (r + 1)).bind rulePCat.prod).count (k + 1) =
-          pCatTri (r + 1) k + (k + 1) * ∑ j ∈ Finset.Icc (k + 1) (r + 1), pCatTri (r + 1) j
+          pCatTri (r + 1) k + (k + 1) * ∑ j ∈ 𝓒 (k + 1) (r + 1), pCatTri (r + 1) j
         have hcount_prod : ∀ y : ℕ, (rulePCat.prod y).count (k + 1) =
             (if y = k then 1 else 0) + (if k + 1 ≤ y then k + 1 else 0) := by
           intro y
-          simp only [rulePCat, Multiset.coe_count, List.count_append, List.count_flatMap,
-            List.count_singleton]
-          have h1 : ((List.range y).map fun i => (List.replicate (i + 1) (i + 1)).count (k + 1)).sum =
+          simp only [rulePCat, 𝔓, 𝓋, 𝔳, 𝓼]
+          have h1 : ((𝒥 y).map fun i => (𝒵 (i + 1) (i + 1)).count (k + 1)).sum =
               if k + 1 ≤ y then k + 1 else 0 := by
             induction y with
             | zero => simp
             | succ z ihz =>
-              rw [List.range_succ, List.map_append, List.sum_append, ihz, List.map_singleton,
-                List.sum_singleton, List.count_replicate]
+              rw [𝔀, 𝓖, 𝓷, ihz, 𝓩, 𝓵, 𝓡]
               by_cases hz : k + 1 = z + 1
               · have : z = k := by omega
                 subst this; simp
               · have hbeq : ((z + 1) == (k + 1)) = false := beq_false_of_ne (Ne.symm hz)
-                rw [hbeq]; simp only [Bool.false_eq_true, ↓reduceIte, Nat.add_zero]
+                rw [hbeq]; simp only [𝔄, ↓reduceIte, 𝕔]
                 split_ifs <;> omega
           have h2 : (if (y + 1 == k + 1) = true then 1 else 0) = if y = k then 1 else 0 := by
             by_cases hy : y = k <;> simp [hy]
-          dsimp only [Function.comp_def]
-          rw [h1, h2, Nat.add_comm]
+          dsimp only [𝔬]
+          rw [h1, h2, 𝔗]
         have hbind_count : ∀ (M : Multiset ℕ) (f : ℕ → Multiset ℕ) (x : ℕ),
             (M.bind f).count x = (M.map fun y => (f y).count x).sum := by
           intro M f x
-          refine Multiset.induction_on M (by simp) fun a s ihs => by
-            simp [Multiset.cons_bind, Multiset.count_add, ihs]
+          refine 𝔛 M (by simp) fun a s ihs => by
+            simp [𝕐, 𝖅, ihs]
         rw [hbind_count]
         have hmap : ((ruleLevel rulePCat (r + 1)).map fun y => (rulePCat.prod y).count (k + 1)).sum =
-            ∑ y ∈ Finset.range (r + 2), (ruleLevel rulePCat (r + 1)).count y * (rulePCat.prod y).count (k + 1) := by
-          have hsub : ∀ y ∈ ruleLevel rulePCat (r + 1), y ∈ Finset.range (r + 2) := fun y hy =>
-            Finset.mem_range.mpr (Nat.lt_succ_of_le (ruleLevel_rulePCat_le (by omega) y hy).2)
+            ∑ y ∈ 𝒪 (r + 2), (ruleLevel rulePCat (r + 1)).count y * (rulePCat.prod y).count (k + 1) := by
+          have hsub : ∀ y ∈ ruleLevel rulePCat (r + 1), y ∈ 𝒪 (r + 2) := fun y hy =>
+            𝒦.mpr (𝔋 (ruleLevel_rulePCat_le (by omega) y hy).2)
           have hgen : ∀ (M : Multiset ℕ) (g : ℕ → ℕ),
-              (∀ y ∈ M, y ∈ Finset.range (r + 2)) →
-              (M.map g).sum = ∑ y ∈ Finset.range (r + 2), M.count y * g y := by
+              (∀ y ∈ M, y ∈ 𝒪 (r + 2)) →
+              (M.map g).sum = ∑ y ∈ 𝒪 (r + 2), M.count y * g y := by
             intro M g
-            refine Multiset.induction_on M (by intro _; simp) fun a s ihs hM => ?_
-            have ha : a ∈ Finset.range (r + 2) := hM a (Multiset.mem_cons_self a s)
-            have hs : ∀ y ∈ s, y ∈ Finset.range (r + 2) := fun y hy => hM y (Multiset.mem_cons_of_mem hy)
-            rw [Multiset.map_cons, Multiset.sum_cons, ihs hs]
-            have hstep : ∑ y ∈ Finset.range (r + 2), (a ::ₘ s).count y * g y =
-                (∑ y ∈ Finset.range (r + 2), s.count y * g y) +
-                ∑ y ∈ Finset.range (r + 2), (if y = a then g y else 0) := by
-              rw [← Finset.sum_add_distrib]
-              refine Finset.sum_congr rfl fun y _ => ?_
-              rw [Multiset.count_cons]; split_ifs with hya <;> simp [hya, Nat.add_mul, Nat.add_comm]
-            rw [hstep, Finset.sum_ite_eq' _ _ g, if_pos ha, Nat.add_comm]
+            refine 𝔛 M (by intro _; simp) fun a s ihs hM => ?_
+            have ha : a ∈ 𝒪 (r + 2) := hM a (𝔅 a s)
+            have hs : ∀ y ∈ s, y ∈ 𝒪 (r + 2) := fun y hy => hM y (𝓾 hy)
+            rw [𝔩, 𝕕, ihs hs]
+            have hstep : ∑ y ∈ 𝒪 (r + 2), (a ::ₘ s).count y * g y =
+                (∑ y ∈ 𝒪 (r + 2), s.count y * g y) +
+                ∑ y ∈ 𝒪 (r + 2), (if y = a then g y else 0) := by
+              rw [← 𝓴]
+              refine 𝓗 rfl fun y _ => ?_
+              rw [𝔍]; split_ifs with hya <;> simp [hya, Nat.add_mul, 𝔗]
+            rw [hstep, 𝕜 _ _ g, if_pos ha, 𝔗]
           exact hgen _ _ hsub
         rw [hmap]
         simp_rw [ih (by omega), hcount_prod, Nat.mul_add]
-        rw [Finset.sum_add_distrib]
+        rw [𝓴]
         congr 1
         · by_cases hkr : k < r + 2
-          · rw [Finset.sum_eq_single k]
+          · rw [𝓠 k]
             · simp
             · intro b _ hbk; simp [hbk]
-            · intro hk; exact absurd (Finset.mem_range.mpr hkr) hk
+            · intro hk; exact absurd (𝒦.mpr hkr) hk
           · have hp0 : pCatTri (r + 1) k = 0 := by
-              rw [← ih (by omega) k, Multiset.count_eq_zero]
+              rw [← ih (by omega) k, 𝕅]
               intro hk; have := (ruleLevel_rulePCat_le (by omega) k hk).2; omega
-            rw [hp0, Finset.sum_eq_zero]
-            intro b hb; have := Finset.mem_range.mp hb; simp [show b ≠ k by omega]
-        · rw [Finset.mul_sum]
-          have hIcc_eq : Finset.Icc (k + 1) (r + 1) = (Finset.range (r + 2)).filter fun y => k + 1 ≤ y := by
-            ext y; simp only [Finset.mem_Icc, Finset.mem_filter, Finset.mem_range]; omega
-          rw [hIcc_eq, Finset.sum_filter]
-          refine Finset.sum_congr rfl fun y _ => ?_
+            rw [hp0, 𝔭]
+            intro b hb; have := 𝒦.mp hb; simp [show b ≠ k by omega]
+        · rw [𝖖]
+          have hIcc_eq : 𝓒 (k + 1) (r + 1) = (𝒪 (r + 2)).filter fun y => k + 1 ≤ y := by
+            ext y; simp only [𝓍, 𝒜, 𝒦]; omega
+          rw [hIcc_eq, 𝕢]
+          refine 𝓗 rfl fun y _ => ?_
           split_ifs <;> ring
 
 private theorem pCatInvSeq_grows_rulePCat : GrowsByRule PCatInvSeq rulePCat :=
   ⟨fun _ e => zeroCount e.val, fun _ f => ⟨parPCatInv f.val, parPCatInv_isPCat f.prop⟩, pCatInvSeq_grows_zeroCount⟩
 
 private theorem card_pCatInvSeq_zeros (n : ℕ) (hn : 1 ≤ n) (k : ℕ) (_hk : k ≤ n) :
-    Nat.card { e : PCatInvSeq n // ((Finset.univ : Finset (Fin n)).filter fun i => e.val.val i = 0).card = k } =
+    𝕆 { e : PCatInvSeq n // ((𝒠 : Finset (Fin n)).filter fun i => e.val.val i = 0).card = k } =
       pCatTri n k := by
   classical
   cases n with
@@ -2666,39 +2643,39 @@ private theorem card_pCatInvSeq_zeros (n : ℕ) (hn : 1 ≤ n) (k : ℕ) (_hk : 
       (fun _ f => ⟨parPCatInv f.val, parPCatInv_isPCat f.prop⟩)
       pCatInvSeq_grows_zeroCount.1 pCatInvSeq_grows_zeroCount.2.1 pCatInvSeq_grows_zeroCount.2.2 m
     let : Fintype (PCatInvSeq (m + 1)) := ⟨U, hUall⟩
-    rw [Nat.card_eq_fintype_card, Fintype.card_subtype]
+    rw [𝕉, 𝖉]
     have hcount_eq : (U.filter fun e => zeroCount e.val = k).card = (U.val.map fun e => zeroCount e.val).count k := by
-      rw [Multiset.count_map]
+      rw [𝔥]
       change (U.filter fun e => zeroCount e.val = k).card =
         (U.filter fun e => k = zeroCount e.val).card
       congr 1; ext e; simp [eq_comm]
     change (U.filter fun e => zeroCount e.val = k).card = pCatTri (m + 1) k
     rw [hcount_eq, hUmap, ruleLevel_rulePCat_count (m + 1) (by omega) k]
 
-private theorem card_pCatInvSeq (n : ℕ) (hn : 1 ≤ n) : Nat.card (PCatInvSeq n) = pCat n := by
+private theorem card_pCatInvSeq (n : ℕ) (hn : 1 ≤ n) : 𝕆 (PCatInvSeq n) = pCat n := by
   classical
   rw [card_eq_ruleCount_of_growsByRule pCatInvSeq_grows_rulePCat n hn]
   unfold ruleCount pCat
   have hsum : (ruleLevel rulePCat n).card =
-      ∑ k ∈ Finset.range (n + 1), (ruleLevel rulePCat n).count k := by
-    have hsub : ∀ x ∈ ruleLevel rulePCat n, x ∈ Finset.range (n + 1) := fun x hx =>
-      Finset.mem_range.mpr (Nat.lt_succ_of_le (ruleLevel_rulePCat_le hn x hx).2)
-    have hgen : ∀ (M : Multiset ℕ), (∀ x ∈ M, x ∈ Finset.range (n + 1)) →
-        M.card = ∑ k ∈ Finset.range (n + 1), M.count k := by
+      ∑ k ∈ 𝒪 (n + 1), (ruleLevel rulePCat n).count k := by
+    have hsub : ∀ x ∈ ruleLevel rulePCat n, x ∈ 𝒪 (n + 1) := fun x hx =>
+      𝒦.mpr (𝔋 (ruleLevel_rulePCat_le hn x hx).2)
+    have hgen : ∀ (M : Multiset ℕ), (∀ x ∈ M, x ∈ 𝒪 (n + 1)) →
+        M.card = ∑ k ∈ 𝒪 (n + 1), M.count k := by
       intro M
-      refine Multiset.induction_on M (by intro _; simp) fun a s ih hM => ?_
-      have ha : a ∈ Finset.range (n + 1) := hM a (Multiset.mem_cons_self a s)
-      have hs : ∀ x ∈ s, x ∈ Finset.range (n + 1) := fun x hx => hM x (Multiset.mem_cons_of_mem hx)
-      rw [Multiset.card_cons, ih hs]
-      have hstep : ∑ k ∈ Finset.range (n + 1), (a ::ₘ s).count k =
-          (∑ k ∈ Finset.range (n + 1), s.count k) + ∑ k ∈ Finset.range (n + 1), (if k = a then 1 else 0) := by
-        rw [← Finset.sum_add_distrib]
-        refine Finset.sum_congr rfl fun k _ => ?_
-        rw [Multiset.count_cons]
-      rw [hstep, Finset.sum_ite_eq', if_pos ha]
+      refine 𝔛 M (by intro _; simp) fun a s ih hM => ?_
+      have ha : a ∈ 𝒪 (n + 1) := hM a (𝔅 a s)
+      have hs : ∀ x ∈ s, x ∈ 𝒪 (n + 1) := fun x hx => hM x (𝓾 hx)
+      rw [𝕑, ih hs]
+      have hstep : ∑ k ∈ 𝒪 (n + 1), (a ::ₘ s).count k =
+          (∑ k ∈ 𝒪 (n + 1), s.count k) + ∑ k ∈ 𝒪 (n + 1), (if k = a then 1 else 0) := by
+        rw [← 𝓴]
+        refine 𝓗 rfl fun k _ => ?_
+        rw [𝔍]
+      rw [hstep, 𝕜, if_pos ha]
     exact hgen _ hsub
   rw [hsum]
-  exact Finset.sum_congr rfl fun k _ => ruleLevel_rulePCat_count n hn k
+  exact 𝓗 rfl fun k _ => ruleLevel_rulePCat_count n hn k
 
 /-! ### Section 7.2: Generating Tree `Ω_{1-23-4}` for `AV_1234` -/
 
@@ -2794,11 +2771,11 @@ private lemma succAbove_val {n : ℕ} (a : Fin (n + 2)) (x : Fin (n + 1)) :
 /-- Minimum top value `(π (j + 1)).val` among all `1-23` occurrences in `π`, or `n + 1` if none. -/
 private noncomputable def min123 {n : ℕ} (π : Equiv.Perm (Fin (n + 1))) : ℕ := by
   classical
-  let S : Finset ℕ := (Finset.univ : Finset (Fin (n + 1))).image fun j =>
+  let S : Finset ℕ := (𝒠 : Finset (Fin (n + 1))).image fun j =>
     if h : ∃ (i : Fin (n + 1)) (hj : j.val + 1 < n + 1), i < j ∧ π i < π j ∧ π j < π ⟨j.val + 1, hj⟩ then
       (π ⟨j.val + 1, h.choose_spec.choose⟩).val
     else n + 1
-  exact S.min' (Finset.Nonempty.image Finset.univ_nonempty _)
+  exact S.min' (𝓢 𝔢 _)
 
 private lemma min123_le {n : ℕ} (π : Equiv.Perm (Fin (n + 1))) : min123 π ≤ n + 1 := by
   classical
@@ -2808,9 +2785,8 @@ private lemma min123_le {n : ℕ} (π : Equiv.Perm (Fin (n + 1))) : min123 π �
     if h : ∃ (i : Fin (n + 1)) (hj : j.val + 1 < n + 1), i < j ∧ π i < π j ∧ π j < π ⟨j.val + 1, hj⟩ then
       (π ⟨j.val + 1, h.choose_spec.choose⟩).val
     else n + 1
-  have hmem : f j0 ∈ Finset.univ.image f := Finset.mem_image_of_mem f (Finset.mem_univ j0)
-  have hle : (Finset.univ.image f).min' (Finset.Nonempty.image Finset.univ_nonempty _) ≤ f j0 :=
-    Finset.min'_le _ _ hmem
+  have hmem : f j0 ∈ 𝒠.image f := 𝔃 f (𝒝 j0)
+  have hle : (𝒠.image f).min' (𝓢 𝔢 _) ≤ f j0 := 𝓸 _ _ hmem
   have hnot : ¬ ∃ (i : Fin (n + 1)) (hj : j0.val + 1 < n + 1), i < j0 ∧ π i < π j0 ∧ π j0 < π ⟨j0.val + 1, hj⟩ := by
     rintro ⟨_, hj, _⟩; simp [j0] at hj
   have hfj0 : f j0 = n + 1 := dif_neg hnot
@@ -2830,15 +2806,15 @@ private lemma le_min123_iff {n : ℕ} (π : Equiv.Perm (Fin (n + 1))) (m : ℕ) 
       if h : ∃ (i : Fin (n + 1)) (hj : j.val + 1 < n + 1), i < j ∧ π i < π j ∧ π j < π ⟨j.val + 1, hj⟩ then
         (π ⟨j.val + 1, h.choose_spec.choose⟩).val
       else n + 1
-    have hle : min123 π ≤ f j := Finset.min'_le _ _ (Finset.mem_image_of_mem f (Finset.mem_univ j))
+    have hle : min123 π ≤ f j := 𝓸 _ _ (𝔃 f (𝒝 j))
     have hfj : f j = (π ⟨j.val + 1, hj⟩).val := by
       dsimp only [f]; rw [dif_pos hex]
     exact le_trans hm (hfj ▸ hle)
   · rintro ⟨hm_n, hall⟩
     unfold min123
-    rw [Finset.le_min'_iff]
+    rw [𝖘]
     intro y hy
-    obtain ⟨j, _, rfl⟩ := Finset.mem_image.mp hy
+    obtain ⟨j, _, rfl⟩ := 𝒺.mp hy
     split_ifs with h
     · obtain ⟨i, hj, hij, h1, h2⟩ := h
       exact hall i j hj hij h1 h2
@@ -2933,18 +2909,18 @@ private theorem av1234_grows_rule1234 : GrowsByRule AV_1234 rule1234 := by
           exact hle_snoc
       · push Not at hcond
         obtain ⟨hpos, hlt_a⟩ := hcond
-        let i0 : Fin (n + 1) := π.symm ⟨0, Nat.zero_lt_succ n⟩
+        let i0 : Fin (n + 1) := π.symm ⟨0, 𝓛 n⟩
         have hi0_lt : i0 < Fin.last n := by
           by_contra hge
           have hlastv : (Fin.last n).val = n := Fin.val_last n
           have hEq : i0 = Fin.last n := Fin.ext (by have := i0.isLt; have : ¬ i0.val < (Fin.last n).val := hge; omega)
           have := congrArg (fun x => (π x).val) hEq
-          rw [show π i0 = ⟨0, Nat.zero_lt_succ n⟩ from π.apply_symm_apply _] at this
+          rw [show π i0 = ⟨0, 𝓛 n⟩ from π.apply_symm_apply _] at this
           dsimp only at this; omega
         have h1 : snocPerm π a i0.castSucc < snocPerm π a (Fin.last n).castSucc := by
           rw [snocPerm_castSucc, snocPerm_castSucc, Fin.succAbove_lt_succAbove_iff]
           show (π i0).val < (π (Fin.last n)).val
-          rw [show π i0 = ⟨0, Nat.zero_lt_succ n⟩ from π.apply_symm_apply _]
+          rw [show π i0 = ⟨0, 𝓛 n⟩ from π.apply_symm_apply _]
           dsimp only; omega
         have h2 : snocPerm π a (Fin.last n).castSucc < snocPerm π a (Fin.last (n + 1)) := by
           rw [snocPerm_castSucc, snocPerm_last, succAbove_lt_self_iff]; exact hlt_a
@@ -2997,21 +2973,21 @@ private theorem av1234_grows_rule1234 : GrowsByRule AV_1234 rule1234 := by
     have hge_last := min123_ge_last π.val π.prop
     have hle_max := min123_le π.val
     let : Fintype (AV_1234 (n + 2)) := Subtype.fintype _
-    let S : Finset (AV_1234 (n + 2)) := Finset.univ.filter fun σ => par n σ = π
+    let S : Finset (AV_1234 (n + 2)) := 𝒠.filter fun σ => par n σ = π
     refine ⟨S, fun σ => by simp [S], ?_⟩
     set h := (π.val (Fin.last n)).val + 1
     set k := min123 π.val - (π.val (Fin.last n)).val
     have hhk : h + k = min123 π.val + 1 := by omega
     let mkC (i : Fin (min123 π.val + 1)) : AV_1234 (n + 2) :=
       ⟨snocPerm π.val ⟨i.val, by omega⟩, (hsnoc_iff n π.val π.prop ⟨i.val, by omega⟩).mpr (by dsimp only; omega)⟩
-    have hmkC_inj : Function.Injective mkC := by
+    have hmkC_inj : 𝓦 mkC := by
       intro i1 i2 heq
       have hlast := congrArg (fun σ : AV_1234 (n + 2) => (σ.val (Fin.last (n + 1))).val) heq
       simp only [mkC, snocPerm_last] at hlast
       exact Fin.ext hlast
-    have hS_eq : S = (Finset.univ : Finset (Fin (min123 π.val + 1))).image mkC := by
+    have hS_eq : S = (𝒠 : Finset (Fin (min123 π.val + 1))).image mkC := by
       ext σ
-      simp only [S, Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_image]
+      simp only [S, 𝒜, 𝒝, true_and, 𝒺]
       constructor
       · intro hpar
         have hpar_v : dropRightPerm σ.val = π.val := congrArg Subtype.val hpar
@@ -3024,45 +3000,43 @@ private theorem av1234_grows_rule1234 : GrowsByRule AV_1234 rule1234 := by
         exact ⟨⟨(σ.val (Fin.last (n + 1))).val, by omega⟩, Subtype.ext (by simpa [mkC] using hsnoc_eq)⟩
       · rintro ⟨i, rfl⟩
         exact Subtype.ext (dropRightPerm_snocPerm π.val ⟨i.val, by omega⟩)
-    rw [hS_eq, Finset.image_val_of_injOn (fun x _ y _ heq => hmkC_inj heq), Multiset.map_map]
+    rw [hS_eq, 𝓊 (fun x _ y _ heq => hmkC_inj heq), 𝓏]
     -- Convert Fin (min123 π + 1) to List.range (min123 π + 1)
-    have hfin_range : ((Finset.univ : Finset (Fin (min123 π.val + 1))).val.map fun i => lbl (n + 1) (mkC i)) =
-        ((List.range (min123 π.val + 1)).attach.map fun t =>
-          lbl (n + 1) (mkC ⟨t.val, List.mem_range.mp t.prop⟩) : List (ℕ × ℕ)) := by
-      have h1 : (Finset.univ : Finset (Fin (min123 π.val + 1))).val =
+    have hfin_range : ((𝒠 : Finset (Fin (min123 π.val + 1))).val.map fun i => lbl (n + 1) (mkC i)) =
+        ((𝒥 (min123 π.val + 1)).attach.map fun t =>
+          lbl (n + 1) (mkC ⟨t.val, 𝓀.mp t.prop⟩) : List (ℕ × ℕ)) := by
+      have h1 : (𝒠 : Finset (Fin (min123 π.val + 1))).val =
           ((List.finRange (min123 π.val + 1) : List (Fin (min123 π.val + 1))) : Multiset _) := rfl
-      rw [h1, Multiset.map_coe]
+      rw [h1, 𝔯]
       congr 1
-      refine List.ext_getElem (by simp) fun idx h1' h2' => by
-        simp only [List.getElem_map, List.getElem_finRange, List.getElem_attach, List.getElem_range, Fin.cast_mk]
-    change ((Finset.univ : Finset (Fin (min123 π.val + 1))).val.map fun i => lbl (n + 1) (mkC i)) =
+      refine 𝒳 (by simp) fun idx h1' h2' => by
+        simp only [𝒰, List.getElem_finRange, 𝓔, 𝒩, Fin.cast_mk]
+    change ((𝒠 : Finset (Fin (min123 π.val + 1))).val.map fun i => lbl (n + 1) (mkC i)) =
       rule1234.prod (h, k)
     rw [hfin_range]
     simp only [rule1234]
-    have hlist_eq : ((List.range (min123 π.val + 1)).attach.map fun t =>
-        lbl (n + 1) (mkC ⟨t.val, List.mem_range.mp t.prop⟩)) =
+    have hlist_eq : ((𝒥 (min123 π.val + 1)).attach.map fun t =>
+        lbl (n + 1) (mkC ⟨t.val, 𝓀.mp t.prop⟩)) =
         if h = 1 then
-          (List.range (k + 1)).map fun i => (i + 1, k + 1 - i)
+          (𝒥 (k + 1)).map fun i => (i + 1, k + 1 - i)
         else
-          ((List.range h).map fun i => (i + 1, h + k - i)) ++
-            (List.range k).map fun i => (h + i + 1, 0) := by
+          ((𝒥 h).map fun i => (i + 1, h + k - i)) ++
+            (𝒥 k).map fun i => (h + i + 1, 0) := by
       split_ifs with hh1
-      · refine List.ext_getElem (by simp; omega) fun idx hi1 hi2 => ?_
+      · refine 𝒳 (by simp; omega) fun idx hi1 hi2 => ?_
         have hidx : idx < min123 π.val + 1 := by simpa using hi1
-        simp only [List.getElem_map, List.getElem_attach, List.getElem_range, lbl, mkC, snocPerm_last]
+        simp only [𝒰, 𝓔, 𝒩, lbl, mkC, snocPerm_last]
         rw [hmin_snoc n π.val π.prop ⟨idx, by omega⟩ (by dsimp only; omega), if_pos (Or.inl (by omega))]
         exact Prod.ext rfl (by omega)
-      · refine List.ext_getElem (by simp; omega) fun idx hi1 hi2 => ?_
+      · refine 𝒳 (by simp; omega) fun idx hi1 hi2 => ?_
         have hidx : idx < min123 π.val + 1 := by simpa using hi1
-        simp only [List.getElem_map, List.getElem_attach, List.getElem_range, lbl, mkC, snocPerm_last]
+        simp only [𝒰, 𝓔, 𝒩, lbl, mkC, snocPerm_last]
         rw [hmin_snoc n π.val π.prop ⟨idx, by omega⟩ (by dsimp only; omega)]
         by_cases hlt : idx < h
-        · rw [if_pos (Or.inr (by dsimp only; omega)), List.getElem_append_left (by simp; omega),
-              List.getElem_map, List.getElem_range]
+        · rw [if_pos (Or.inr (by dsimp only; omega)), 𝒡 (by simp; omega), 𝒰, 𝒩]
           exact Prod.ext rfl (by omega)
-        · rw [if_neg (by dsimp only; omega), List.getElem_append_right (by simp; omega),
-              List.getElem_map, List.getElem_range]
-          simp only [List.length_map, List.length_range]
+        · rw [if_neg (by dsimp only; omega), 𝒤 (by simp; omega), 𝒰, 𝒩]
+          simp only [𝒿, 𝒹]
           exact Prod.ext (by dsimp only; omega) (by dsimp only; omega)
     rw [hlist_eq]
     split_ifs <;> rfl
@@ -3073,17 +3047,16 @@ private lemma pathPos_zero (P : List PathStep) : pathPos P 0 = (0, 0) := rfl
 
 private lemma pathPos_append_left (P Q : List PathStep) {k : ℕ} (hk : k ≤ P.length) :
     pathPos (P ++ Q) k = pathPos P k := by
-  simp [pathPos, List.take_append_of_le_length hk]
+  simp [pathPos, 𝒴 hk]
 
 private lemma pathPos_append_right (P Q : List PathStep) (k : ℕ) :
     pathPos (P ++ Q) (P.length + k) =
       ((pathPos P P.length).1 + (pathPos Q k).1, (pathPos P P.length).2 + (pathPos Q k).2) := by
-  simp [pathPos, List.take_append, List.take_of_length_le (Nat.le_add_right P.length k), List.map_append, List.sum_append]
+  simp [pathPos, 𝕰, 𝕒 (𝒾 P.length k), 𝓖, 𝓷]
 
 private lemma pathPos_succ (P : List PathStep) {k : ℕ} (hk : k < P.length) :
     pathPos P (k + 1) = ((pathPos P k).1 + stepDx P[k], (pathPos P k).2 + stepDy P[k]) := by
-  simp only [pathPos, List.take_succ_eq_append_getElem hk, List.map_append, List.map_singleton,
-    List.sum_append, List.sum_singleton]
+  simp only [pathPos, 𝒬 hk, 𝓖, 𝓩, 𝓷, 𝓵]
 
 private lemma pathPos_add_eq_two_count_U (P : List PathStep) (k : ℕ) :
     (pathPos P k).1 + (pathPos P k).2 = 2 * (((P.take k).count .U : ℕ) : ℤ) := by
@@ -3092,7 +3065,7 @@ private lemma pathPos_add_eq_two_count_U (P : List PathStep) (k : ℕ) :
     intro L; induction L with
     | nil => simp
     | cons s L ih =>
-      simp only [List.map_cons, List.sum_cons, List.count_cons]
+      simp only [𝕺, 𝕹, 𝔒]
       cases s <;> simp [stepDx, stepDy] <;> omega
   exact hgen (P.take k)
 
@@ -3105,14 +3078,14 @@ private lemma pathPos_sub_eq_two_diff (P : List PathStep) (k : ℕ) :
     intro L; induction L with
     | nil => simp
     | cons s L ih =>
-      simp only [List.map_cons, List.sum_cons, List.count_cons]
+      simp only [𝕺, 𝕹, 𝔒]
       cases s <;> simp [stepDx, stepDy] <;> omega
   exact hgen (P.take k)
 
 private lemma steadyPath_count_U {n : ℕ} {P : List PathStep} (hP : IsSteadyPath n P) :
     P.count .U = n := by
   have h := pathPos_add_eq_two_count_U P P.length
-  rw [hP.1, List.take_length] at h
+  rw [hP.1, 𝓘] at h
   dsimp only at h
   omega
 
@@ -3124,7 +3097,7 @@ private def IsSteadyUpSeq {n : ℕ} (d : InvSeq n) : Prop :=
 private abbrev SteadyUpSeq (n : ℕ) : Type := { d : InvSeq n // IsSteadyUpSeq d }
 
 private def dwBlock (a b : ℕ) : List PathStep :=
-  if a ≤ b then List.replicate (b - a) .D else List.replicate (a - b) .W
+  if a ≤ b then 𝒵 (b - a) .D else 𝒵 (a - b) .W
 
 private lemma dwBlock_pos (a b : ℕ) (k : ℕ) (hk : k ≤ (dwBlock a b).length) :
     (pathPos (dwBlock a b) k).1 + (pathPos (dwBlock a b) k).2 = 0 ∧
@@ -3132,15 +3105,15 @@ private lemma dwBlock_pos (a b : ℕ) (k : ℕ) (hk : k ≤ (dwBlock a b).length
       if a ≤ b then 2 * (k : ℤ) else -(2 * (k : ℤ)) := by
   unfold dwBlock at hk ⊢
   split_ifs at hk ⊢ with hab
-  · simp only [List.length_replicate] at hk
-    have htake : (List.replicate (b - a) PathStep.D).take k = List.replicate k PathStep.D := by
-      rw [List.take_replicate, Nat.min_eq_left hk]
-    simp only [pathPos, htake, List.map_replicate, List.sum_replicate, nsmul_eq_mul, stepDx, stepDy]
+  · simp only [𝓃] at hk
+    have htake : (𝒵 (b - a) PathStep.D).take k = 𝒵 k PathStep.D := by
+      rw [𝔪, 𝓐 hk]
+    simp only [pathPos, htake, 𝔲, 𝔱, nsmul_eq_mul, stepDx, stepDy]
     omega
-  · simp only [List.length_replicate] at hk
-    have htake : (List.replicate (a - b) PathStep.W).take k = List.replicate k PathStep.W := by
-      rw [List.take_replicate, Nat.min_eq_left hk]
-    simp only [pathPos, htake, List.map_replicate, List.sum_replicate, nsmul_eq_mul, stepDx, stepDy]
+  · simp only [𝓃] at hk
+    have htake : (𝒵 (a - b) PathStep.W).take k = 𝒵 k PathStep.W := by
+      rw [𝔪, 𝓐 hk]
+    simp only [pathPos, htake, 𝔲, 𝔱, nsmul_eq_mul, stepDx, stepDy]
     omega
 
 private lemma dwBlock_full (a b : ℕ) :
@@ -3149,11 +3122,11 @@ private lemma dwBlock_full (a b : ℕ) :
   have h := dwBlock_pos a b (dwBlock a b).length le_rfl
   unfold dwBlock at h ⊢
   split_ifs at h ⊢ with hab
-  · simp only [List.length_replicate] at h ⊢; omega
-  · simp only [List.length_replicate] at h ⊢; omega
+  · simp only [𝓃] at h ⊢; omega
+  · simp only [𝓃] at h ⊢; omega
 
 private lemma dwBlock_count_U (a b : ℕ) : (dwBlock a b).count .U = 0 := by
-  unfold dwBlock; split_ifs <;> simp [List.count_replicate]
+  unfold dwBlock; split_ifs <;> simp [𝓡]
 
 private def prefixOfUpSeq {n : ℕ} (d : InvSeq n) : ∀ k, k ≤ n → List PathStep
   | 0, _ => []
@@ -3161,7 +3134,7 @@ private def prefixOfUpSeq {n : ℕ} (d : InvSeq n) : ∀ k, k ≤ n → List Pat
   | k + 2, h => prefixOfUpSeq d (k + 1) (by omega) ++ dwBlock (d.val ⟨k, by omega⟩) (d.val ⟨k + 1, by omega⟩) ++ [.U]
 
 private def pathOfUpSeq {n : ℕ} (hn : 1 ≤ n) (d : InvSeq n) : List PathStep :=
-  prefixOfUpSeq d n le_rfl ++ List.replicate (n - d.val ⟨n - 1, by omega⟩) .D
+  prefixOfUpSeq d n le_rfl ++ 𝒵 (n - d.val ⟨n - 1, by omega⟩) .D
 
 private lemma prefixOfUpSeq_end {n : ℕ} (d : InvSeq n) : ∀ k (hk : 1 ≤ k) (hkn : k ≤ n),
     pathPos (prefixOfUpSeq d k hkn) (prefixOfUpSeq d k hkn).length =
@@ -3176,13 +3149,13 @@ private lemma prefixOfUpSeq_end {n : ℕ} (d : InvSeq n) : ∀ k (hk : 1 ≤ k) 
       simp [prefixOfUpSeq, pathPos, stepDx, stepDy, hd0]
     | succ r =>
       intro _ hkn
-      simp only [prefixOfUpSeq, List.append_assoc]
+      simp only [prefixOfUpSeq, 𝒢]
       have h1 := ih (by omega) (by omega)
       have h2 := dwBlock_full (d.val ⟨r, by omega⟩) (d.val ⟨r + 1, by omega⟩)
-      rw [List.length_append, pathPos_append_right, List.length_append, pathPos_append_right, h1]
+      rw [𝒲, pathPos_append_right, 𝒲, pathPos_append_right, h1]
       dsimp only
       rw [h2.1, h2.2]
-      simp only [pathPos, List.take_length, List.map_singleton, List.sum_singleton, stepDx, stepDy]
+      simp only [pathPos, 𝓘, 𝓩, 𝓵, stepDx, stepDy]
       ext <;> dsimp only <;> push_cast <;> omega
 
 private lemma prefixOfUpSeq_count_U {n : ℕ} (d : InvSeq n) : ∀ k (hkn : k ≤ n),
@@ -3194,7 +3167,7 @@ private lemma prefixOfUpSeq_count_U {n : ℕ} (d : InvSeq n) : ∀ k (hkn : k �
     | zero => intro _; simp [prefixOfUpSeq]
     | succ r =>
       intro hkn
-      simp only [prefixOfUpSeq, List.count_append, ih (by omega), dwBlock_count_U, List.count_singleton]
+      simp only [prefixOfUpSeq, 𝓋, ih (by omega), dwBlock_count_U, 𝓼]
       simp
 
 private lemma prefixOfUpSeq_cone_and_noDW {n : ℕ} (d : InvSeq n) : ∀ k (_hk : 1 ≤ k) (hkn : k ≤ n),
@@ -3210,7 +3183,7 @@ private lemma prefixOfUpSeq_cone_and_noDW {n : ℕ} (d : InvSeq n) : ∀ k (_hk 
     | zero =>
       intro _ hkn
       refine ⟨fun j hj => ?_, fun i hi => by simp [prefixOfUpSeq] at hi, by simp [prefixOfUpSeq]⟩
-      simp only [prefixOfUpSeq, List.length_singleton] at hj
+      simp only [prefixOfUpSeq, 𝓎] at hj
       interval_cases j <;> simp [prefixOfUpSeq, pathPos, stepDx, stepDy]
     | succ r =>
       intro _ hkn
@@ -3222,7 +3195,7 @@ private lemma prefixOfUpSeq_cone_and_noDW {n : ℕ} (d : InvSeq n) : ∀ k (_hk 
       have ha : a ≤ r := d.prop ⟨r, by omega⟩
       have hb : b ≤ r + 1 := d.prop ⟨r + 1, by omega⟩
       have hP1end := prefixOfUpSeq_end d (r + 1) (by omega) (by omega)
-      simp only [Nat.add_sub_cancel] at hP1end
+      simp only [𝓪] at hP1end
       change (∀ j ≤ (P1 ++ B ++ [PathStep.U]).length,
           0 ≤ (pathPos (P1 ++ B ++ [PathStep.U]) j).2 ∧
           (pathPos (P1 ++ B ++ [PathStep.U]) j).2 ≤ (pathPos (P1 ++ B ++ [PathStep.U]) j).1) ∧
@@ -3233,7 +3206,7 @@ private lemma prefixOfUpSeq_cone_and_noDW {n : ℕ} (d : InvSeq n) : ∀ k (_hk 
       refine ⟨?_, ?_, by simp⟩
       · intro j hj
         by_cases hj1 : j ≤ P1.length
-        · rw [List.append_assoc, pathPos_append_left P1 (B ++ [PathStep.U]) hj1]
+        · rw [𝒢, pathPos_append_left P1 (B ++ [PathStep.U]) hj1]
           exact hcone j hj1
         · by_cases hj2 : j ≤ (P1 ++ B).length
           · rw [pathPos_append_left (P1 ++ B) [PathStep.U] hj2]
@@ -3257,28 +3230,27 @@ private lemma prefixOfUpSeq_cone_and_noDW {n : ℕ} (d : InvSeq n) : ∀ k (_hk 
             rw [hend]; dsimp only; omega
       · intro i hi
         have hP1ne : P1 ≠ [] := by intro h; rw [h] at hlast; simp at hlast
-        have hP1last : P1[P1.length - 1]'(Nat.sub_lt (List.length_pos_of_ne_nil hP1ne) Nat.zero_lt_one) = PathStep.U := by
-          rw [List.getLast?_eq_getElem?] at hlast
-          simpa [List.getElem?_eq_getElem (Nat.sub_lt (List.length_pos_of_ne_nil hP1ne) Nat.zero_lt_one)] using hlast
+        have hP1last : P1[P1.length - 1]'(𝓇 (𝒞 hP1ne) 𝒶) = PathStep.U := by
+          rw [𝓮] at hlast
+          simpa [𝒣 (𝓇 (𝒞 hP1ne) 𝒶)] using hlast
         by_cases hi1 : i + 1 < P1.length
         · have h1 : (P1 ++ B ++ [PathStep.U])[i]'(by omega) = P1[i]'(by omega) := by
-            rw [List.getElem_append_left (by simp; omega), List.getElem_append_left (by omega)]
+            rw [𝒡 (by simp; omega), 𝒡 (by omega)]
           have h2 : (P1 ++ B ++ [PathStep.U])[i + 1]'hi = P1[i + 1]'hi1 := by
-            rw [List.getElem_append_left (by simp; omega), List.getElem_append_left hi1]
+            rw [𝒡 (by simp; omega), 𝒡 hi1]
           rw [h1, h2]; exact hnodw i hi1
         · by_cases hi2 : i + 1 = P1.length
           · have hPi : (P1 ++ B ++ [PathStep.U])[i]'(by omega) = PathStep.U := by
-              rw [List.getElem_append_left (by simp; omega), List.getElem_append_left (by omega)]
+              rw [𝒡 (by simp; omega), 𝒡 (by omega)]
               convert hP1last using 2; omega
             rw [hPi]; simp
           · by_cases hi3 : i + 1 < (P1 ++ B).length
             · have hi_ge : P1.length ≤ i := by omega
-              rw [List.getElem_append_left (by omega), List.getElem_append_left hi3,
-                  List.getElem_append_right hi_ge, List.getElem_append_right (by omega)]
+              rw [𝒡 (by omega), 𝒡 hi3, 𝒤 hi_ge, 𝒤 (by omega)]
               unfold B dwBlock
               split_ifs <;> simp
             · have hPi1 : (P1 ++ B ++ [PathStep.U])[i + 1]'hi = PathStep.U := by
-                rw [List.getElem_append_right (by omega)]
+                rw [𝒤 (by omega)]
                 have hlen : i + 1 - (P1 ++ B).length = 0 := by simp at hi hi3 ⊢; omega
                 simp only [hlen, List.getElem_singleton]
               rw [hPi1]; simp
@@ -3288,7 +3260,7 @@ private lemma pathOfUpSeq_isSteady {n : ℕ} (hn : 1 ≤ n) (d : SteadyUpSeq n) 
     IsSteadyPath n (pathOfUpSeq hn d.val) := by
   unfold pathOfUpSeq
   set P1 := prefixOfUpSeq d.val n le_rfl
-  set Dtail := List.replicate (n - d.val.val ⟨n - 1, by omega⟩) PathStep.D
+  set Dtail := 𝒵 (n - d.val.val ⟨n - 1, by omega⟩) PathStep.D
   have hP1end : pathPos P1 P1.length = ((n : ℤ) + (d.val.val ⟨n - 1, by omega⟩ : ℤ), (n : ℤ) - (d.val.val ⟨n - 1, by omega⟩ : ℤ)) :=
     prefixOfUpSeq_end d.val n hn le_rfl
   obtain ⟨hcone1, hnodw1, hlast1⟩ := prefixOfUpSeq_cone_and_noDW d.val n hn le_rfl
@@ -3298,43 +3270,43 @@ private lemma pathOfUpSeq_isSteady {n : ℕ} (hn : 1 ≤ n) (d : SteadyUpSeq n) 
   have hdlast : d.val.val ⟨n - 1, by omega⟩ ≤ n - 1 := d.val.prop ⟨n - 1, by omega⟩
   have hDpos : ∀ j ≤ Dtail.length, pathPos Dtail j = ((j : ℤ), -(j : ℤ)) := by
     intro j hj
-    simp only [Dtail, List.length_replicate] at hj
-    have htake : Dtail.take j = List.replicate j PathStep.D := by
-      simp [Dtail, List.take_replicate, Nat.min_eq_left hj]
-    simp only [pathPos, htake, List.map_replicate, List.sum_replicate, nsmul_eq_mul, stepDx, stepDy]
+    simp only [Dtail, 𝓃] at hj
+    have htake : Dtail.take j = 𝒵 j PathStep.D := by
+      simp [Dtail, 𝔪, 𝓐 hj]
+    simp only [pathPos, htake, 𝔲, 𝔱, nsmul_eq_mul, stepDx, stepDy]
     ext <;> dsimp only <;> ring
   refine ⟨?_, ?_, ?_, ?_⟩
   · -- Endpoint `(2n, 0)`
-    rw [List.length_append, pathPos_append_right, hP1end, hDpos Dtail.length le_rfl]
-    simp only [Dtail, List.length_replicate]
+    rw [𝒲, pathPos_append_right, hP1end, hDpos Dtail.length le_rfl]
+    simp only [Dtail, 𝓃]
     ext <;> dsimp only <;> omega
   · -- Cone `0 ≤ y ≤ x`
     intro k hk
     by_cases hk1 : k ≤ P1.length
     · rw [pathPos_append_left P1 Dtail hk1]; exact hcone1 k hk1
-    · have hrem : k - P1.length ≤ Dtail.length := by rw [List.length_append] at hk; omega
+    · have hrem : k - P1.length ≤ Dtail.length := by rw [𝒲] at hk; omega
       rw [show k = P1.length + (k - P1.length) by omega, pathPos_append_right, hP1end, hDpos _ hrem]
-      simp only [Dtail, List.length_replicate] at hrem
+      simp only [Dtail, 𝓃] at hrem
       dsimp only; omega
   · -- No `WD` or `DW`
     intro i hi
     have hP1ne : P1 ≠ [] := by intro h; rw [h] at hlast1; simp at hlast1
-    have hP1last : P1[P1.length - 1]'(Nat.sub_lt (List.length_pos_of_ne_nil hP1ne) Nat.zero_lt_one) = .U := by
-      rw [List.getLast?_eq_getElem?] at hlast1
-      simpa [List.getElem?_eq_getElem (Nat.sub_lt (List.length_pos_of_ne_nil hP1ne) Nat.zero_lt_one)] using hlast1
+    have hP1last : P1[P1.length - 1]'(𝓇 (𝒞 hP1ne) 𝒶) = .U := by
+      rw [𝓮] at hlast1
+      simpa [𝒣 (𝓇 (𝒞 hP1ne) 𝒶)] using hlast1
     by_cases hi1 : i + 1 < P1.length
-    · rw [List.getElem_append_left (by omega), List.getElem_append_left hi1]
+    · rw [𝒡 (by omega), 𝒡 hi1]
       exact hnodw1 i hi1
     · by_cases hi2 : i + 1 = P1.length
       · have hPi : (P1 ++ Dtail)[i] = .U := by
-          rw [List.getElem_append_left (by omega)]
+          rw [𝒡 (by omega)]
           convert hP1last using 2; omega
         simp [hPi]
       · have hi_ge : P1.length ≤ i := by omega
         have hPi : (P1 ++ Dtail)[i] = .D := by
-          rw [List.getElem_append_right hi_ge]; simp [Dtail]
+          rw [𝒤 hi_ge]; simp [Dtail]
         have hPi1 : (P1 ++ Dtail)[i + 1] = .D := by
-          rw [List.getElem_append_right (by omega)]; simp [Dtail]
+          rw [𝒤 (by omega)]; simp [Dtail]
         simp [hPi, hPi1]
   · -- `(S1)` and `(S2)`: whenever `P[i] ∈ {U, W}` and `P[i+1] = U`, every `k ≥ i + 1` has `x_k - y_k ≥ x_{i+1} - y_{i+1}`!
     -- Prove generally for `prefixOfUpSeq d.val m hm` by induction on `m`!
@@ -3353,7 +3325,7 @@ private lemma pathOfUpSeq_isSteady {n : ℕ} (hn : 1 ≤ n) (d : SteadyUpSeq n) 
           have ht0 : t = 0 := by omega
           subst ht0
           have hd0 : d.val.val ⟨0, by omega⟩ = 0 := by have := d.val.prop ⟨0, by omega⟩; dsimp only at this; omega
-          rw [hd0]; simp only [Nat.cast_zero, mul_zero]
+          rw [hd0]; simp only [𝕈, mul_zero]
           have hc := (prefixOfUpSeq_cone_and_noDW d.val 1 (by omega) hmn).1 j hj
           change 0 ≤ (pathPos (prefixOfUpSeq d.val (0 + 1) hmn) j).2 ∧
             (pathPos (prefixOfUpSeq d.val (0 + 1) hmn) j).2 ≤ (pathPos (prefixOfUpSeq d.val (0 + 1) hmn) j).1 at hc
@@ -3364,13 +3336,13 @@ private lemma pathOfUpSeq_isSteady {n : ℕ} (hn : 1 ≤ n) (d : SteadyUpSeq n) 
           have hdef : prefixOfUpSeq d.val (q + 1 + 1) hmn = Q ++ B ++ [PathStep.U] := rfl
           rw [hdef] at hj hcnt ⊢
           by_cases hj1 : j ≤ Q.length
-          · rw [List.append_assoc, pathPos_append_left Q (B ++ [PathStep.U]) hj1]
+          · rw [𝒢, pathPos_append_left Q (B ++ [PathStep.U]) hj1]
             have hcnt' : (Q.take j).count PathStep.U ≥ t + 1 := by
               have : (Q ++ B ++ [PathStep.U]).take j = Q.take j := by
-                rw [List.append_assoc, List.take_append_of_le_length hj1]
+                rw [𝒢, 𝒴 hj1]
               rwa [this] at hcnt
             have htq : t < q + 1 := by
-              have hle := (List.take_sublist j Q).count_le PathStep.U
+              have hle := (𝕪 j Q).count_le PathStep.U
               have hQc : Q.count PathStep.U = q + 1 := prefixOfUpSeq_count_U d.val (q + 1) (by omega)
               omega
             exact ih (by omega) (by omega) t htq (fun l hl hlt => hge l (by omega) hlt) j hj1 hcnt'
@@ -3378,11 +3350,11 @@ private lemma pathOfUpSeq_isSteady {n : ℕ} (hn : 1 ≤ n) (d : SteadyUpSeq n) 
             · have hQcnt : Q.count PathStep.U = q + 1 := prefixOfUpSeq_count_U d.val (q + 1) (by omega)
               have hrem : j - Q.length ≤ B.length := by simp at hj2; omega
               have htake : (Q ++ B ++ [PathStep.U]).take j = Q ++ B.take (j - Q.length) := by
-                rw [List.take_append_of_le_length hj2, List.take_append, List.take_of_length_le (by omega)]
+                rw [𝒴 hj2, 𝕰, 𝕒 (by omega)]
               have hBcnt : (B.take (j - Q.length)).count PathStep.U = 0 := by
-                have hle := (List.take_sublist (j - Q.length) B).count_le PathStep.U
+                have hle := (𝕪 (j - Q.length) B).count_le PathStep.U
                 rw [dwBlock_count_U] at hle; omega
-              rw [htake, List.count_append, hQcnt, hBcnt, add_zero] at hcnt
+              rw [htake, 𝓋, hQcnt, hBcnt, add_zero] at hcnt
               -- Thus `t ≤ q`, so both `d_q` and `d_{q+1}` are `≥ d_t`!
               have hdq : d.val.val ⟨t, by omega⟩ ≤ d.val.val ⟨q, by omega⟩ := hge q (by omega) (by omega)
               have hdq1 : d.val.val ⟨t, by omega⟩ ≤ d.val.val ⟨q + 1, by omega⟩ := hge (q + 1) (by omega) (by omega)
@@ -3437,43 +3409,41 @@ private lemma pathOfUpSeq_isSteady {n : ℕ} (hn : 1 ≤ n) (d : SteadyUpSeq n) 
             (pathPos (Q ++ B ++ [PathStep.U]) (i + 1)).1 - (pathPos (Q ++ B ++ [PathStep.U]) (i + 1)).2 =
               2 * (d.val.val ⟨r + 1, by omega⟩ : ℤ)
           by_cases hi1 : i + 1 < Q.length
-          · rw [List.getElem_append_left (by simp; omega), List.getElem_append_left (by omega)] at hPi
-            rw [List.getElem_append_left (by simp; omega), List.getElem_append_left hi1] at hPi1
+          · rw [𝒡 (by simp; omega), 𝒡 (by omega)] at hPi
+            rw [𝒡 (by simp; omega), 𝒡 hi1] at hPi1
             obtain ⟨t, ht, hcnt, hle, hdiff⟩ := ih (by omega) (by omega) i hi1 hPi hPi1
             refine ⟨t, by omega, ?_, hle, ?_⟩
-            · rw [List.append_assoc, List.take_append_of_le_length (by omega)]; exact hcnt
-            · rw [List.append_assoc, pathPos_append_left Q (B ++ [PathStep.U]) (by omega)]; exact hdiff
+            · rw [𝒢, 𝒴 (by omega)]; exact hcnt
+            · rw [𝒢, pathPos_append_left Q (B ++ [PathStep.U]) (by omega)]; exact hdiff
           · -- Since `P[i+1] = U` and `B` has NO `U`s, `i + 1` MUST be the final `.U` at index `(Q ++ B).length`!
             have hi_end : i + 1 = (Q ++ B).length := by
               by_contra hne
               have hlt : i + 1 < (Q ++ B).length := by
-                simp only [List.length_append, List.length_singleton] at hi hne ⊢; omega
+                simp only [𝒲, 𝓎] at hi hne ⊢; omega
               have hBget : (Q ++ B ++ [PathStep.U])[i + 1]'hi = B[i + 1 - Q.length]'(by simp at hlt; omega) := by
-                rw [List.getElem_append_left hlt, List.getElem_append_right (by omega)]
+                rw [𝒡 hlt, 𝒤 (by omega)]
               rw [hBget] at hPi1
               unfold B dwBlock at hPi1; split_ifs at hPi1 <;> simp at hPi1
             -- Show `d (q + 1) ≤ d q` (if `d q < d (q + 1)`, then `B` ends in `.D`, contradicting `hPi`!)
             have hdle : d.val.val ⟨q + 1, by omega⟩ ≤ d.val.val ⟨q, by omega⟩ := by
               by_contra hgt
-              have hBeq : B = List.replicate (d.val.val ⟨q + 1, by omega⟩ - d.val.val ⟨q, by omega⟩) PathStep.D := by
+              have hBeq : B = 𝒵 (d.val.val ⟨q + 1, by omega⟩ - d.val.val ⟨q, by omega⟩) PathStep.D := by
                 unfold B dwBlock; exact if_pos (by omega)
-              have hBlen : 0 < B.length := by rw [hBeq, List.length_replicate]; omega
+              have hBlen : 0 < B.length := by rw [hBeq, 𝓃]; omega
               have hPiD : (Q ++ B ++ [PathStep.U])[i]'(by omega) = PathStep.D := by
-                rw [List.getElem_append_left (by omega), List.getElem_append_right (by simp at hi_end; omega)]
+                rw [𝒡 (by omega), 𝒤 (by simp at hi_end; omega)]
                 have hltB : i - Q.length < d.val.val ⟨q + 1, by omega⟩ - d.val.val ⟨q, by omega⟩ := by
-                  have hbl : B.length = d.val.val ⟨q + 1, by omega⟩ - d.val.val ⟨q, by omega⟩ := by rw [hBeq, List.length_replicate]
+                  have hbl : B.length = d.val.val ⟨q + 1, by omega⟩ - d.val.val ⟨q, by omega⟩ := by rw [hBeq, 𝓃]
                   simp at hi_end; omega
                 have h := congrArg (fun l => l[i - Q.length]?) hBeq
-                rw [List.getElem?_eq_getElem (by simp at hi_end; omega), List.getElem?_replicate, if_pos hltB] at h
-                exact Option.some.inj h
+                rw [𝒣 (by simp at hi_end; omega), 𝓑, if_pos hltB] at h
+                exact 𝓈 h
               rw [hPiD] at hPi; rcases hPi with h | h <;> cases h
             refine ⟨q, by omega, ?_, hdle, ?_⟩
-            · rw [hi_end, List.take_append_of_le_length le_rfl, List.take_length,
-                  List.count_append, prefixOfUpSeq_count_U d.val (q + 1) (by omega), dwBlock_count_U, add_zero]
+            · rw [hi_end, 𝒴 le_rfl, 𝓘, 𝓋, prefixOfUpSeq_count_U d.val (q + 1) (by omega), dwBlock_count_U, add_zero]
             · have hQend : pathPos Q Q.length = ((q + 1 : ℤ) + (d.val.val ⟨q, by omega⟩ : ℤ), (q + 1 : ℤ) - (d.val.val ⟨q, by omega⟩ : ℤ)) := by
                 simpa [Q] using prefixOfUpSeq_end d.val (q + 1) (by omega) (by omega)
-              rw [hi_end, pathPos_append_left (Q ++ B) [PathStep.U] le_rfl,
-                  List.length_append, pathPos_append_right, hQend]
+              rw [hi_end, pathPos_append_left (Q ++ B) [PathStep.U] le_rfl, 𝒲, pathPos_append_right, hQend]
               have hBf := dwBlock_full (d.val.val ⟨q, by omega⟩) (d.val.val ⟨q + 1, by omega⟩)
               change (pathPos B B.length).1 = _ ∧ (pathPos B B.length).2 = _ at hBf
               dsimp only; omega
@@ -3482,12 +3452,12 @@ private lemma pathOfUpSeq_isSteady {n : ℕ} (hn : 1 ≤ n) (d : SteadyUpSeq n) 
     have hi1_lt : i + 1 < P1.length := by
       by_contra hge
       have hPi1D : (P1 ++ Dtail)[i + 1] = .D := by
-        rw [List.getElem_append_right (by omega)]; simp [Dtail]
+        rw [𝒤 (by omega)]; simp [Dtail]
       rw [hPi1D] at hPi1; cases hPi1
     have hPi' : P1[i]'(by omega) = .U ∨ P1[i]'(by omega) = .W := by
-      rwa [List.getElem_append_left (by omega)] at hPi
+      rwa [𝒡 (by omega)] at hPi
     have hPi1' : P1[i + 1]'hi1_lt = .U := by
-      rwa [List.getElem_append_left hi1_lt] at hPi1
+      rwa [𝒡 hi1_lt] at hPi1
     obtain ⟨r, hr, hcnt_i, hdle, hdiff_i⟩ := hUW n hn le_rfl i hi1_lt hPi' hPi1'
     have hge_all : ∀ l (hl : l < n), l ≥ r + 1 → d.val.val ⟨r + 1, hr⟩ ≤ d.val.val ⟨l, hl⟩ := by
       intro l hl hlr
@@ -3501,10 +3471,9 @@ private lemma pathOfUpSeq_isSteady {n : ℕ} (hn : 1 ≤ n) (d : SteadyUpSeq n) 
       · rw [pathPos_append_left P1 Dtail hk1]
         have hcnt_k : (P1.take k).count .U ≥ r + 1 + 1 := by
           have hsub : (P1.take (i + 2)).Sublist (P1.take k) := List.take_sublist_take_left (by omega)
-          have htake2 : P1.take (i + 2) = P1.take (i + 1) ++ [P1[i + 1]'hi1_lt] :=
-            List.take_succ_eq_append_getElem hi1_lt
+          have htake2 : P1.take (i + 2) = P1.take (i + 1) ++ [P1[i + 1]'hi1_lt] := 𝒬 hi1_lt
           have hcnt2 : (P1.take (i + 2)).count .U = r + 2 := by
-            rw [htake2, List.count_append, hcnt_i, hPi1', List.count_singleton]; simp
+            rw [htake2, 𝓋, hcnt_i, hPi1', 𝓼]; simp
           have hle := hsub.count_le PathStep.U
           omega
         exact hlow n hn le_rfl (r + 1) hr hge_all k hk1 hcnt_k
@@ -3518,7 +3487,7 @@ private lemma list_noU_noDW_eq_replicate (L : List PathStep)
     (hnoU : ∀ i (hi : i < L.length), L[i] ≠ .U)
     (hnoDW : ∀ i (hi : i + 1 < L.length),
       ¬ (L[i] = .W ∧ L[i + 1] = .D) ∧ ¬ (L[i] = .D ∧ L[i + 1] = .W)) :
-    L = List.replicate L.length .D ∨ L = List.replicate L.length .W := by
+    L = 𝒵 L.length .D ∨ L = 𝒵 L.length .W := by
   induction L with
   | nil => left; rfl
   | cons s L ih =>
@@ -3527,8 +3496,8 @@ private lemma list_noU_noDW_eq_replicate (L : List PathStep)
       | U => exact absurd hs' (hnoU 0 (by simp))
       | D => left; rfl
       | W => right; rfl
-    have hih := ih (fun i hi => by have h := hnoU (i + 1) (by simp; omega); simpa only [List.getElem_cons_succ] using h)
-      (fun i hi => by have h := hnoDW (i + 1) (by simp; omega); simpa only [List.getElem_cons_succ] using h)
+    have hih := ih (fun i hi => by have h := hnoU (i + 1) (by simp; omega); simpa only [𝔊] using h)
+      (fun i hi => by have h := hnoDW (i + 1) (by simp; omega); simpa only [𝔊] using h)
     cases L with
     | nil =>
       rcases hs with rfl | rfl
@@ -3536,11 +3505,11 @@ private lemma list_noU_noDW_eq_replicate (L : List PathStep)
       · right; rfl
     | cons t L' =>
       have hadj := hnoDW 0 (by simp)
-      simp only [List.getElem_cons_zero, List.getElem_cons_succ] at hadj
+      simp only [List.getElem_cons_zero, 𝔊] at hadj
       rcases hs with rfl | rfl
       · left
         rcases hih with hD | hW
-        · rw [List.length_cons, List.replicate_succ]; exact congrArg (PathStep.D :: ·) hD
+        · rw [𝔾, 𝕠]; exact congrArg (PathStep.D :: ·) hD
         · have ht : t = .W := by
             have := congrArg (fun l => l[0]?) hW
             simp at this; exact this
@@ -3551,102 +3520,102 @@ private lemma list_noU_noDW_eq_replicate (L : List PathStep)
             have := congrArg (fun l => l[0]?) hD
             simp at this; exact this
           exact absurd ⟨rfl, ht⟩ hadj.1
-        · rw [List.length_cons, List.replicate_succ]; exact congrArg (PathStep.W :: ·) hW
+        · rw [𝔾, 𝕠]; exact congrArg (PathStep.W :: ·) hW
 
 private lemma count_eq_card_filter_fin (L : List PathStep) (s : PathStep) :
-    L.count s = ((Finset.univ : Finset (Fin L.length)).filter fun i => L[i.val] = s).card := by
+    L.count s = ((𝒠 : Finset (Fin L.length)).filter fun i => L[i.val] = s).card := by
   induction L with
   | nil => simp
   | cons a L ih =>
-    rw [List.count_cons, ih]
-    let S := (Finset.univ : Finset (Fin (a :: L).length)).filter fun i => (a :: L)[i.val] = s
+    rw [𝔒, ih]
+    let S := (𝒠 : Finset (Fin (a :: L).length)).filter fun i => (a :: L)[i.val] = s
     have hbij : (S.filter fun i => i.val ≠ 0).card =
-        ((Finset.univ : Finset (Fin L.length)).filter fun i => L[i.val] = s).card := by
-      refine Finset.card_bij (fun i hi => ⟨i.val - 1, by
-        have hne := (Finset.mem_filter.mp hi).2; have := i.isLt; simp at this; omega⟩) ?_ ?_ ?_
+        ((𝒠 : Finset (Fin L.length)).filter fun i => L[i.val] = s).card := by
+      refine 𝓬 (fun i hi => ⟨i.val - 1, by
+        have hne := (𝒜.mp hi).2; have := i.isLt; simp at this; omega⟩) ?_ ?_ ?_
       · intro i hi
-        have h1 := (Finset.mem_filter.mp (Finset.mem_filter.mp hi).1).2
-        have hne := (Finset.mem_filter.mp hi).2
-        refine Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩
+        have h1 := (𝒜.mp (𝒜.mp hi).1).2
+        have hne := (𝒜.mp hi).2
+        refine 𝒜.mpr ⟨𝒝 _, ?_⟩
         rcases i with ⟨_ | m, hm⟩
         · exact absurd rfl hne
         · exact h1
       · intro i1 hi1 i2 hi2 h
-        have hne1 := (Finset.mem_filter.mp hi1).2
-        have hne2 := (Finset.mem_filter.mp hi2).2
+        have hne1 := (𝒜.mp hi1).2
+        have hne2 := (𝒜.mp hi2).2
         have hv : i1.val - 1 = i2.val - 1 := congrArg Fin.val h
         exact Fin.ext (by omega)
       · intro j hj
         refine ⟨⟨j.val + 1, by simp⟩, ?_, Fin.ext (by simp)⟩
-        exact Finset.mem_filter.mpr ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_filter.mp hj).2⟩, by simp⟩
+        exact 𝒜.mpr ⟨𝒜.mpr ⟨𝒝 _, (𝒜.mp hj).2⟩, by simp⟩
     have hsplit : S.card = (S.filter fun i => i.val ≠ 0).card + (S.filter fun i => i.val = 0).card := by
       have hdisj : Disjoint (S.filter fun i => i.val ≠ 0) (S.filter fun i => i.val = 0) :=
-        Finset.disjoint_left.mpr fun x h1 h2 => (Finset.mem_filter.mp h1).2 (Finset.mem_filter.mp h2).2
-      rw [← Finset.card_union_of_disjoint hdisj]
-      congr 1; ext x; simp only [Finset.mem_union, Finset.mem_filter]; tauto
+        𝔣.mpr fun x h1 h2 => (𝒜.mp h1).2 (𝒜.mp h2).2
+      rw [← 𝔺 hdisj]
+      congr 1; ext x; simp only [𝕧, 𝒜]; tauto
     have h0 : (S.filter fun i => i.val = 0).card = if a == s then 1 else 0 := by
       by_cases has : a = s
       · subst has
         have : (S.filter fun i => i.val = 0) = {⟨0, by simp⟩} := by
-          ext i; simp only [S, Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_singleton, Fin.ext_iff]
+          ext i; simp only [S, 𝒜, 𝒝, true_and, 𝓹, Fin.ext_iff]
           constructor
           · rintro ⟨_, h0⟩; exact h0
           · intro h0; exact ⟨by simp [h0], h0⟩
-        rw [this, Finset.card_singleton]; simp
+        rw [this, 𝖞]; simp
       · have : (S.filter fun i => i.val = 0) = ∅ := by
-          ext i; simp only [S, Finset.mem_filter, Finset.mem_univ, true_and, Finset.notMem_empty, iff_false]
+          ext i; simp only [S, 𝒜, 𝒝, true_and, 𝔑, iff_false]
           rintro ⟨hget, h0⟩; simp [h0] at hget; exact has hget
-        rw [this, Finset.card_empty, beq_false_of_ne has]; simp
+        rw [this, Ă, beq_false_of_ne has]; simp
     change _ = S.card
     rw [hsplit, hbij, h0]
 
 private noncomputable def upSeqOfPath {n : ℕ} (_hn : 1 ≤ n) (P : SteadyPath n) : SteadyUpSeq n := by
   classical
-  let Uset : Finset (Fin P.val.length) := Finset.univ.filter fun i => P.val[i.val] = .U
+  let Uset : Finset (Fin P.val.length) := 𝒠.filter fun i => P.val[i.val] = .U
   have hUcard : Uset.card = n := by
     rw [← count_eq_card_filter_fin P.val .U]; exact steadyPath_count_U P.prop
   let uPos : Fin n ↪o Fin P.val.length := Uset.orderEmbOfFin hUcard
   have huPos_U : ∀ r : Fin n, P.val[(uPos r).val] = .U := fun r =>
-    (Finset.mem_filter.mp (Finset.orderEmbOfFin_mem Uset hUcard r)).2
+    (𝒜.mp (𝓚 Uset hUcard r)).2
   have huPos_cnt : ∀ r : Fin n, (P.val.take (uPos r).val).count .U = r.val := fun r => by
     rw [count_eq_card_filter_fin]
-    have hlen : (P.val.take (uPos r).val).length = (uPos r).val := List.length_take_of_le (le_of_lt (uPos r).isLt)
+    have hlen : (P.val.take (uPos r).val).length = (uPos r).val := 𝔉 (le_of_lt (uPos r).isLt)
     have hmem_range : ∀ x : Fin P.val.length, x ∈ Uset → x ∈ Set.range uPos := fun x hx => by
       have hx' : x ∈ (Uset : Set (Fin P.val.length)) := hx
-      rwa [← Finset.range_orderEmbOfFin Uset hUcard] at hx'
-    rw [← Finset.card_range r.val]
-    refine Finset.card_bij (fun (i : Fin (P.val.take (uPos r).val).length) hi =>
-      ((Set.mem_range.mp (hmem_range ⟨i.val, by omega⟩ (Finset.mem_filter.mpr ⟨Finset.mem_univ _, by
-        have h1 := (Finset.mem_filter.mp hi).2; rwa [List.getElem_take] at h1⟩))).choose).val) ?_ ?_ ?_
+      rwa [← 𝓉 Uset hUcard] at hx'
+    rw [← 𝓭 r.val]
+    refine 𝓬 (fun (i : Fin (P.val.take (uPos r).val).length) hi =>
+      ((𝒽.mp (hmem_range ⟨i.val, by omega⟩ (𝒜.mpr ⟨𝒝 _, by
+        have h1 := (𝒜.mp hi).2; rwa [𝒧] at h1⟩))).choose).val) ?_ ?_ ?_
     · intro i hi
-      have hidx_mem : (⟨i.val, by omega⟩ : Fin P.val.length) ∈ Uset := Finset.mem_filter.mpr ⟨Finset.mem_univ _, by
-        have h1 := (Finset.mem_filter.mp hi).2; rwa [List.getElem_take] at h1⟩
-      have hspec := (Set.mem_range.mp (hmem_range _ hidx_mem)).choose_spec
-      have hlt : (Set.mem_range.mp (hmem_range _ hidx_mem)).choose < r := by
+      have hidx_mem : (⟨i.val, by omega⟩ : Fin P.val.length) ∈ Uset := 𝒜.mpr ⟨𝒝 _, by
+        have h1 := (𝒜.mp hi).2; rwa [𝒧] at h1⟩
+      have hspec := (𝒽.mp (hmem_range _ hidx_mem)).choose_spec
+      have hlt : (𝒽.mp (hmem_range _ hidx_mem)).choose < r := by
         rw [← uPos.lt_iff_lt, hspec]; show i.val < (uPos r).val; omega
-      exact Finset.mem_range.mpr hlt
+      exact 𝒦.mpr hlt
     · intro i1 hi1 i2 hi2 heq
       have hm1 : (⟨i1.val, by omega⟩ : Fin P.val.length) ∈ Uset :=
-        Finset.mem_filter.mpr ⟨Finset.mem_univ _, by have := (Finset.mem_filter.mp hi1).2; rwa [List.getElem_take] at this⟩
+        𝒜.mpr ⟨𝒝 _, by have := (𝒜.mp hi1).2; rwa [𝒧] at this⟩
       have hm2 : (⟨i2.val, by omega⟩ : Fin P.val.length) ∈ Uset :=
-        Finset.mem_filter.mpr ⟨Finset.mem_univ _, by have := (Finset.mem_filter.mp hi2).2; rwa [List.getElem_take] at this⟩
-      have h1 := (Set.mem_range.mp (hmem_range _ hm1)).choose_spec
-      have h2 := (Set.mem_range.mp (hmem_range _ hm2)).choose_spec
-      have hcheq : (Set.mem_range.mp (hmem_range _ hm1)).choose =
-          (Set.mem_range.mp (hmem_range _ hm2)).choose := Fin.ext heq
+        𝒜.mpr ⟨𝒝 _, by have := (𝒜.mp hi2).2; rwa [𝒧] at this⟩
+      have h1 := (𝒽.mp (hmem_range _ hm1)).choose_spec
+      have h2 := (𝒽.mp (hmem_range _ hm2)).choose_spec
+      have hcheq : (𝒽.mp (hmem_range _ hm1)).choose =
+          (𝒽.mp (hmem_range _ hm2)).choose := Fin.ext heq
       have : (⟨i1.val, by omega⟩ : Fin P.val.length) = ⟨i2.val, by omega⟩ := by
         rw [← h1, ← h2, hcheq]
       exact Fin.ext (congrArg (Fin.val (n := P.val.length)) this)
     · intro t ht
-      have htr : t < r.val := Finset.mem_range.mp ht
+      have htr : t < r.val := 𝒦.mp ht
       let tf : Fin n := ⟨t, by omega⟩
       have hlt : (uPos tf).val < (uPos r).val := uPos.lt_iff_lt.mpr htr
-      refine ⟨⟨(uPos tf).val, by omega⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩, ?_⟩
-      · rw [List.getElem_take]; exact huPos_U tf
-      · have hspec := (Set.mem_range.mp (hmem_range (uPos tf)
-          (Finset.mem_filter.mpr ⟨Finset.mem_univ _, huPos_U tf⟩))).choose_spec
-        have hch : (Set.mem_range.mp (hmem_range (uPos tf)
-          (Finset.mem_filter.mpr ⟨Finset.mem_univ _, huPos_U tf⟩))).choose = tf :=
+      refine ⟨⟨(uPos tf).val, by omega⟩, 𝒜.mpr ⟨𝒝 _, ?_⟩, ?_⟩
+      · rw [𝒧]; exact huPos_U tf
+      · have hspec := (𝒽.mp (hmem_range (uPos tf)
+          (𝒜.mpr ⟨𝒝 _, huPos_U tf⟩))).choose_spec
+        have hch : (𝒽.mp (hmem_range (uPos tf)
+          (𝒜.mpr ⟨𝒝 _, huPos_U tf⟩))).choose = tf :=
           uPos.injective hspec
         exact congrArg Fin.val hch
   have hdiff_even : ∀ k ≤ P.val.length, ∃ m : ℕ, (pathPos P.val k).1 - (pathPos P.val k).2 = 2 * (m : ℤ) := by
@@ -3678,16 +3647,16 @@ private noncomputable def upSeqOfPath {n : ℕ} (_hn : 1 ≤ n) (P : SteadyPath 
     intro hD
     let F := (P.val.drop (i1 + 1)).take (i2 - (i1 + 1))
     have hFlen : F.length = i2 - (i1 + 1) := by
-      simp only [F, List.length_take, List.length_drop]; omega
+      simp only [F, 𝒻, 𝓙]; omega
     have hFget : ∀ t (ht : t < F.length), F[t] = P.val[i1 + 1 + t]'(by omega) := fun t ht => by
-      simp [F, List.getElem_take, List.getElem_drop]
+      simp [F, 𝒧, 𝓯]
     have hnoU : ∀ t (ht : t < F.length), F[t] ≠ .U := by
       intro t ht hU
       rw [hFget t ht] at hU
       have hmem : (⟨i1 + 1 + t, by omega⟩ : Fin P.val.length) ∈ (Uset : Set (Fin P.val.length)) :=
-        Finset.mem_filter.mpr ⟨Finset.mem_univ _, hU⟩
-      rw [← Finset.range_orderEmbOfFin Uset hUcard] at hmem
-      obtain ⟨q, hq⟩ := Set.mem_range.mp hmem
+        𝒜.mpr ⟨𝒝 _, hU⟩
+      rw [← 𝓉 Uset hUcard] at hmem
+      obtain ⟨q, hq⟩ := 𝒽.mp hmem
       have h1 : (⟨r, by omega⟩ : Fin n) < q := uPos.lt_iff_lt.mp (by rw [hq]; show i1 < i1 + 1 + t; omega)
       have h2 : q < ⟨r + 1, hr⟩ := uPos.lt_iff_lt.mp (by rw [hq]; show i1 + 1 + t < i2; omega)
       have : r < q.val := h1; have : q.val < r + 1 := h2; omega
@@ -3710,25 +3679,25 @@ private noncomputable def upSeqOfPath {n : ℕ} (_hn : 1 ≤ n) (P : SteadyPath 
     · -- `F` is all `D`s, so `d (r + 1) = d r + F.length > d r`, contradicting `hle`!
       have htake_eq : P.val.take i2 = P.val.take i1 ++ [.U] ++ F := by
         have h1 : P.val.take (i1 + 1) = P.val.take i1 ++ [.U] := by
-          rw [List.take_succ_eq_append_getElem (uPos ⟨r, by omega⟩).isLt]; simp [i1, huPos_U]
+          rw [𝒬 (uPos ⟨r, by omega⟩).isLt]; simp [i1, huPos_U]
         rw [← h1]
-        refine List.ext_getElem (by simp; omega) fun idx h1' h2' => ?_
+        refine 𝒳 (by simp; omega) fun idx h1' h2' => ?_
         by_cases hlt : idx < i1 + 1
-        · rw [List.getElem_append_left (by simp; omega), List.getElem_take, List.getElem_take]
-        · rw [List.getElem_append_right (by simp; omega), List.getElem_take]
+        · rw [𝒡 (by simp; omega), 𝒧, 𝒧]
+        · rw [𝒤 (by simp; omega), 𝒧]
           have hidx' : idx - (P.val.take (i1 + 1)).length < F.length := by simp at h1' ⊢; omega
           rw [hFget _ hidx']
           congr 1; simp; omega
       have hpos2 : pathPos P.val i2 =
           ((pathPos P.val i1).1 + 1 + (F.length : ℤ), (pathPos P.val i1).2 + 1 - (F.length : ℤ)) := by
         have hp : pathPos (P.val.take i2) (P.val.take i2).length = pathPos P.val i2 := by
-          simp only [pathPos, List.length_take, Nat.min_eq_left (le_of_lt hi2_lt), List.take_take, Nat.min_self]
-        rw [← hp, htake_eq, List.length_append, pathPos_append_right, List.length_append, pathPos_append_right]
+          simp only [pathPos, 𝒻, 𝓐 (le_of_lt hi2_lt), 𝓨, 𝔖]
+        rw [← hp, htake_eq, 𝒲, pathPos_append_right, 𝒲, pathPos_append_right]
         have hFval : pathPos F F.length = ((F.length : ℤ), -(F.length : ℤ)) := by
           conv_lhs => rw [hFD]
           simp [pathPos, stepDx, stepDy]
         rw [hFval]
-        simp only [pathPos, List.take_length, List.map_singleton, List.sum_singleton, stepDx, stepDy]
+        simp only [pathPos, 𝓘, 𝓩, 𝓵, stepDx, stepDy]
         exact Prod.ext (by omega) (by omega)
       have h2r := hd_two ⟨r, by omega⟩
       have h2r1 := hd_two ⟨r + 1, hr⟩
@@ -3738,8 +3707,7 @@ private noncomputable def upSeqOfPath {n : ℕ} (_hn : 1 ≤ n) (P : SteadyPath 
       rw [hpos2] at h2r1; dsimp only at h2r1; omega
     · have hlastW : F[F.length - 1]'(by omega) = .W := by
         have h := congrArg (fun l => l[F.length - 1]?) hFW
-        simp only [List.getElem?_eq_getElem (show F.length - 1 < F.length by omega),
-          List.getElem?_replicate, show F.length - 1 < F.length by omega, ↓reduceIte, Option.some.injEq] at h
+        simp only [𝒣 (show F.length - 1 < F.length by omega), 𝓑, show F.length - 1 < F.length by omega, ↓reduceIte, 𝕇] at h
         exact h
       rw [hFget (F.length - 1) (by omega)] at hlastW
       have : P.val[i2 - 1]'(by omega) = .W := by convert hlastW using 2; omega
@@ -3769,12 +3737,12 @@ private noncomputable def steadyPathEquivUpSeq {n : ℕ} (hn : 1 ≤ n) : Steady
     classical
     apply Subtype.ext
     set d := upSeqOfPath hn P
-    let Uset : Finset (Fin P.val.length) := Finset.univ.filter fun i => P.val[i.val] = .U
+    let Uset : Finset (Fin P.val.length) := 𝒠.filter fun i => P.val[i.val] = .U
     have hUcard : Uset.card = n := by
       rw [← count_eq_card_filter_fin P.val .U]; exact steadyPath_count_U P.prop
     let uPos : Fin n ↪o Fin P.val.length := Uset.orderEmbOfFin hUcard
     have huPos_U : ∀ r : Fin n, P.val[(uPos r).val] = .U := fun r =>
-      (Finset.mem_filter.mp (Finset.orderEmbOfFin_mem Uset hUcard r)).2
+      (𝒜.mp (𝓚 Uset hUcard r)).2
     have hd_two : ∀ r : Fin n, 2 * (d.val.val r : ℤ) =
         (pathPos P.val (uPos r).val).1 - (pathPos P.val (uPos r).val).2 := by
       intro r
@@ -3784,22 +3752,22 @@ private noncomputable def steadyPathEquivUpSeq {n : ℕ} (hn : 1 ≤ n) : Steady
       omega
     have hu0 : (uPos ⟨0, by omega⟩).val = 0 := by
       by_contra hne
-      have hpos : 0 < P.val.length := Nat.lt_of_le_of_lt (Nat.zero_le _) (uPos ⟨0, by omega⟩).isLt
+      have hpos : 0 < P.val.length := 𝕩 (𝒷 _) (uPos ⟨0, by omega⟩).isLt
       have hcone1 := P.prop.2.1 1 hpos
       rw [pathPos_succ P.val hpos, pathPos_zero] at hcone1
       cases h0 : P.val[0] with
       | U =>
-        have hmem : (⟨0, hpos⟩ : Fin P.val.length) ∈ (Uset : Set (Fin P.val.length)) := Finset.mem_filter.mpr ⟨Finset.mem_univ _, h0⟩
-        rw [← Finset.range_orderEmbOfFin Uset hUcard] at hmem
-        obtain ⟨q, hq⟩ := Set.mem_range.mp hmem
-        have hle := uPos.monotone (show (⟨0, by omega⟩ : Fin n) ≤ q from Nat.zero_le q.val)
+        have hmem : (⟨0, hpos⟩ : Fin P.val.length) ∈ (Uset : Set (Fin P.val.length)) := 𝒜.mpr ⟨𝒝 _, h0⟩
+        rw [← 𝓉 Uset hUcard] at hmem
+        obtain ⟨q, hq⟩ := 𝒽.mp hmem
+        have hle := uPos.monotone (show (⟨0, by omega⟩ : Fin n) ≤ q from 𝒷 q.val)
         have : (uPos ⟨0, by omega⟩).val ≤ (uPos q).val := hle
         rw [hq] at this; dsimp only at this; omega
       | D => simp [h0, stepDx, stepDy] at hcone1
       | W => simp [h0, stepDx, stepDy] at hcone1
     have hptake : ∀ k ≤ P.val.length, pathPos (P.val.take k) (P.val.take k).length = pathPos P.val k := by
       intro k hk
-      simp only [pathPos, List.length_take, Nat.min_eq_left hk, List.take_take, Nat.min_self]
+      simp only [pathPos, 𝒻, 𝓐 hk, 𝓨, 𝔖]
     have hpref : ∀ k (hk : 1 ≤ k) (hkn : k ≤ n),
         prefixOfUpSeq d.val k hkn = P.val.take ((uPos ⟨k - 1, by omega⟩).val + 1) := by
       intro k; induction k with
@@ -3808,28 +3776,28 @@ private noncomputable def steadyPathEquivUpSeq {n : ℕ} (hn : 1 ≤ n) : Steady
         cases m with
         | zero =>
           intro _ _
-          have hpos : 0 < P.val.length := Nat.lt_of_le_of_lt (Nat.zero_le _) (uPos ⟨0, by omega⟩).isLt
-          simp only [prefixOfUpSeq, Nat.sub_self, hu0, zero_add]
-          rw [List.take_succ_eq_append_getElem hpos, List.take_zero, List.nil_append]
+          have hpos : 0 < P.val.length := 𝕩 (𝒷 _) (uPos ⟨0, by omega⟩).isLt
+          simp only [prefixOfUpSeq, 𝔝, hu0, zero_add]
+          rw [𝒬 hpos, List.take_zero, List.nil_append]
           have := huPos_U ⟨0, by omega⟩; simp only [hu0] at this; rw [this]
         | succ r =>
           intro _ hkn
           have hih := ih (by omega) (by omega)
-          simp only [Nat.add_sub_cancel] at hih
+          simp only [𝓪] at hih
           let i1 := (uPos ⟨r, by omega⟩).val
           let i2 := (uPos ⟨r + 1, by omega⟩).val
           have hi12 : i1 < i2 := uPos.lt_iff_lt.mpr (by show r < r + 1; omega)
           have hi2_lt : i2 < P.val.length := (uPos ⟨r + 1, by omega⟩).isLt
           let F := (P.val.drop (i1 + 1)).take (i2 - (i1 + 1))
-          have hFlen : F.length = i2 - (i1 + 1) := by simp only [F, List.length_take, List.length_drop]; omega
+          have hFlen : F.length = i2 - (i1 + 1) := by simp only [F, 𝒻, 𝓙]; omega
           have hFget : ∀ t (ht : t < F.length), F[t] = P.val[i1 + 1 + t]'(by omega) := fun t ht => by
-            simp [F, List.getElem_take, List.getElem_drop]
+            simp [F, 𝒧, 𝓯]
           have hnoU : ∀ t (ht : t < F.length), F[t] ≠ .U := by
             intro t ht hU; rw [hFget t ht] at hU
             have hmem : (⟨i1 + 1 + t, by omega⟩ : Fin P.val.length) ∈ (Uset : Set (Fin P.val.length)) :=
-              Finset.mem_filter.mpr ⟨Finset.mem_univ _, hU⟩
-            rw [← Finset.range_orderEmbOfFin Uset hUcard] at hmem
-            obtain ⟨q, hq⟩ := Set.mem_range.mp hmem
+              𝒜.mpr ⟨𝒝 _, hU⟩
+            rw [← 𝓉 Uset hUcard] at hmem
+            obtain ⟨q, hq⟩ := 𝒽.mp hmem
             have h1 : (⟨r, by omega⟩ : Fin n) < q := uPos.lt_iff_lt.mp (by rw [hq]; show i1 < i1 + 1 + t; omega)
             have h2 : q < ⟨r + 1, by omega⟩ := uPos.lt_iff_lt.mp (by rw [hq]; show i1 + 1 + t < i2; omega)
             have : r < q.val := h1; have : q.val < r + 1 := h2; omega
@@ -3842,17 +3810,15 @@ private noncomputable def steadyPathEquivUpSeq {n : ℕ} (hn : 1 ≤ n) : Steady
             simp only [heq]
             exact P.prop.2.2.1 (i1 + 1 + t) hltP
           have htake_split : P.val.take (i2 + 1) = P.val.take (i1 + 1) ++ F ++ [.U] := by
-            refine List.ext_getElem (by simp; omega) fun idx h1' h2' => ?_
+            refine 𝒳 (by simp; omega) fun idx h1' h2' => ?_
             by_cases hlt1 : idx < i1 + 1
-            · rw [List.getElem_append_left (by simp; omega), List.getElem_append_left (by simp; omega),
-                  List.getElem_take, List.getElem_take]
+            · rw [𝒡 (by simp; omega), 𝒡 (by simp; omega), 𝒧, 𝒧]
             · by_cases hlt2 : idx < i2
-              · rw [List.getElem_append_left (by simp; omega), List.getElem_append_right (by simp; omega),
-                    List.getElem_take, hFget _ (by simp; omega)]
+              · rw [𝒡 (by simp; omega), 𝒤 (by simp; omega), 𝒧, hFget _ (by simp; omega)]
                 congr 1; simp; omega
               · have hidx : idx = i2 := by simp at h1'; omega
                 subst hidx
-                rw [List.getElem_take, List.getElem_append_right (by simp; omega)]
+                rw [𝒧, 𝒤 (by simp; omega)]
                 simp [i2, huPos_U]
           have hF_eq : F = dwBlock (d.val.val ⟨r, by omega⟩) (d.val.val ⟨r + 1, by omega⟩) := by
             have hpos_i2 : pathPos P.val i2 =
@@ -3860,12 +3826,11 @@ private noncomputable def steadyPathEquivUpSeq {n : ℕ} (hn : 1 ≤ n) : Steady
                  (pathPos P.val (i1 + 1)).2 + (pathPos F F.length).2) := by
               have htake2 : P.val.take i2 = P.val.take (i1 + 1) ++ F := by
                 have hlen2 : (P.val.take (i1 + 1) ++ F).length = i2 := by simp; omega
-                have := congrArg (List.take i2) htake_split
-                rw [List.take_take, Nat.min_eq_left (by omega),
-                    List.take_append_of_le_length (by omega)] at this
-                conv_rhs at this => rw [← hlen2, List.take_length]
+                have := congrArg (𝕭 i2) htake_split
+                rw [𝓨, 𝓐 (by omega), 𝒴 (by omega)] at this
+                conv_rhs at this => rw [← hlen2, 𝓘]
                 exact this
-              rw [← hptake i2 (le_of_lt hi2_lt), htake2, List.length_append, pathPos_append_right,
+              rw [← hptake i2 (le_of_lt hi2_lt), htake2, 𝒲, pathPos_append_right,
                   hptake (i1 + 1) (by omega)]
             have hpos_i1 : pathPos P.val (i1 + 1) = ((pathPos P.val i1).1 + 1, (pathPos P.val i1).2 + 1) := by
               rw [pathPos_succ P.val (uPos ⟨r, by omega⟩).isLt]; simp [i1, huPos_U, stepDx, stepDy]
@@ -3889,7 +3854,7 @@ private noncomputable def steadyPathEquivUpSeq {n : ℕ} (hn : 1 ≤ n) : Steady
                   change 2 * (d.val.val ⟨r + 1, by omega⟩ : ℤ) = (pathPos P.val i2).1 - (pathPos P.val i2).2 at h2r1
                   change 2 * (d.val.val ⟨r, by omega⟩ : ℤ) = (pathPos P.val i1).1 - (pathPos P.val i1).2 at h2r
                   rw [hpos_i2, hF0] at h2r1; dsimp only at h2r1; omega
-                rw [hFW, hF0, dwBlock, if_pos (le_of_eq hd_eq), hd_eq, Nat.sub_self]; rfl
+                rw [hFW, hF0, dwBlock, if_pos (le_of_eq hd_eq), hd_eq, 𝔝]; rfl
               · have hlen_eq : F.length = d.val.val ⟨r, by omega⟩ - d.val.val ⟨r + 1, by omega⟩ ∧
                     ¬ (d.val.val ⟨r, by omega⟩ ≤ d.val.val ⟨r + 1, by omega⟩) := by
                   change 2 * (d.val.val ⟨r + 1, by omega⟩ : ℤ) = (pathPos P.val i2).1 - (pathPos P.val i2).2 at h2r1
@@ -3903,30 +3868,30 @@ private noncomputable def steadyPathEquivUpSeq {n : ℕ} (hn : 1 ≤ n) : Steady
     let ilast := (uPos ⟨n - 1, by omega⟩).val
     have hilast_lt : ilast < P.val.length := (uPos ⟨n - 1, by omega⟩).isLt
     let T := P.val.drop (ilast + 1)
-    have hTlen : T.length = P.val.length - (ilast + 1) := List.length_drop
-    have hsplit : P.val = P.val.take (ilast + 1) ++ T := (List.take_append_drop (ilast + 1) P.val).symm
+    have hTlen : T.length = P.val.length - (ilast + 1) := 𝓙
+    have hsplit : P.val = P.val.take (ilast + 1) ++ T := (𝔞 (ilast + 1) P.val).symm
     have hnoU : ∀ t (ht : t < T.length), T[t] ≠ .U := by
       intro t ht hU
       have hU' : P.val[ilast + 1 + t]'(by omega) = .U := by simpa [T] using hU
       have hmem : (⟨ilast + 1 + t, by omega⟩ : Fin P.val.length) ∈ (Uset : Set (Fin P.val.length)) :=
-        Finset.mem_filter.mpr ⟨Finset.mem_univ _, hU'⟩
-      rw [← Finset.range_orderEmbOfFin Uset hUcard] at hmem
-      obtain ⟨q, hq⟩ := Set.mem_range.mp hmem
+        𝒜.mpr ⟨𝒝 _, hU'⟩
+      rw [← 𝓉 Uset hUcard] at hmem
+      obtain ⟨q, hq⟩ := 𝒽.mp hmem
       have h1 : (⟨n - 1, by omega⟩ : Fin n) < q := uPos.lt_iff_lt.mp (by rw [hq]; show ilast < ilast + 1 + t; omega)
       have : n - 1 < q.val := h1; omega
     have hTsum : ilast + 1 + T.length = P.val.length := by omega
     have hnoDW : ∀ t (ht : t + 1 < T.length),
         ¬ (T[t] = .W ∧ T[t + 1] = .D) ∧ ¬ (T[t] = .D ∧ T[t + 1] = .W) := fun t ht => by
-      simp only [T, List.getElem_drop]
+      simp only [T, 𝓯]
       have hltP : ilast + 1 + t + 1 < P.val.length := by omega
       have heq : ilast + 1 + (t + 1) = ilast + 1 + t + 1 := by omega
       simp only [heq]
       exact P.prop.2.2.1 (ilast + 1 + t) hltP
-    have hT_eq : T = List.replicate (n - d.val.val ⟨n - 1, by omega⟩) .D := by
+    have hT_eq : T = 𝒵 (n - d.val.val ⟨n - 1, by omega⟩) .D := by
       have hpos_end : pathPos P.val P.val.length =
           ((pathPos P.val (ilast + 1)).1 + (pathPos T T.length).1,
            (pathPos P.val (ilast + 1)).2 + (pathPos T T.length).2) := by
-        conv_lhs => rw [hsplit, List.length_append, pathPos_append_right]
+        conv_lhs => rw [hsplit, 𝒲, pathPos_append_right]
         rw [hptake (ilast + 1) (by omega)]
       have hpos_last : pathPos P.val (ilast + 1) =
           ((n : ℤ) + (d.val.val ⟨n - 1, by omega⟩ : ℤ), (n : ℤ) - (d.val.val ⟨n - 1, by omega⟩ : ℤ)) := by
@@ -3954,7 +3919,7 @@ private noncomputable def steadyPathEquivUpSeq {n : ℕ} (hn : 1 ≤ n) : Steady
     classical
     apply Subtype.ext; apply Subtype.ext; funext r
     set P : SteadyPath n := ⟨pathOfUpSeq hn d.val, pathOfUpSeq_isSteady hn d⟩
-    let Uset : Finset (Fin P.val.length) := Finset.univ.filter fun i => P.val[i.val] = .U
+    let Uset : Finset (Fin P.val.length) := 𝒠.filter fun i => P.val[i.val] = .U
     have hUcard : Uset.card = n := by
       rw [← count_eq_card_filter_fin P.val .U]; exact steadyPath_count_U P.prop
     let uPos : Fin n ↪o Fin P.val.length := Uset.orderEmbOfFin hUcard
@@ -3972,22 +3937,22 @@ private noncomputable def steadyPathEquivUpSeq {n : ℕ} (hn : 1 ≤ n) : Steady
           | succ s ihs =>
             intro hq hqn
             by_cases hmq : m = s + 1
-            · subst hmq; exact List.take_length
+            · subst hmq; exact 𝓘
             · cases s with
               | zero => omega
               | succ s' =>
                 simp only [prefixOfUpSeq]
                 have hle : (prefixOfUpSeq d.val m hmn).length ≤ (prefixOfUpSeq d.val (s' + 1) (by omega)).length := by
                   have h1 := ihs (by omega) (by omega)
-                  have := congrArg List.length h1
-                  simp only [List.length_take] at this; omega
-                rw [List.append_assoc, List.take_append_of_le_length hle]
+                  have := congrArg 𝔆 h1
+                  simp only [𝒻] at this; omega
+                rw [𝒢, 𝒴 hle]
                 exact ihs (by omega) (by omega)
         have hfull := hgen n hmn le_rfl
         have hle : (prefixOfUpSeq d.val m hmn).length ≤ (prefixOfUpSeq d.val n le_rfl).length := by
-          have := congrArg List.length hfull; simp only [List.length_take] at this; omega
+          have := congrArg 𝔆 hfull; simp only [𝒻] at this; omega
         change (prefixOfUpSeq d.val n le_rfl ++ _).take _ = _
-        rw [List.take_append_of_le_length hle]
+        rw [𝒴 hle]
         exact hfull
       intro k hk
       set len := (prefixOfUpSeq d.val (k + 1) (by omega)).length
@@ -3997,63 +3962,62 @@ private noncomputable def steadyPathEquivUpSeq {n : ℕ} (hn : 1 ≤ n) : Steady
         | nil => rw [h] at hlast; simp at hlast
         | cons _ _ => simp [len, h]
       have hlen_le : len ≤ P.val.length := by
-        have := congrArg List.length (hpre_take (k + 1) (by omega) (by omega))
-        simp only [List.length_take] at this; omega
+        have := congrArg 𝔆 (hpre_take (k + 1) (by omega) (by omega))
+        simp only [𝒻] at this; omega
       have hU_at : P.val[len - 1]'(by omega) = .U := by
         have h1 : (prefixOfUpSeq d.val (k + 1) (by omega))[len - 1]'(by omega) = .U := by
-          rw [List.getLast?_eq_getElem?] at hlast
-          simpa [len, List.getElem?_eq_getElem (by omega : len - 1 < len)] using hlast
+          rw [𝓮] at hlast
+          simpa [len, 𝒣 (by omega : len - 1 < len)] using hlast
         have h := congrArg (fun l => l[len - 1]?) (hpre_take (k + 1) (by omega) (by omega))
-        rw [List.getElem?_take, if_pos (by omega), List.getElem?_eq_getElem (by omega),
-            List.getElem?_eq_getElem (by omega)] at h
-        exact (Option.some.inj h).trans h1
+        rw [List.getElem?_take, if_pos (by omega), 𝒣 (by omega), 𝒣 (by omega)] at h
+        exact (𝓈 h).trans h1
       have hcnt_before : (P.val.take (len - 1)).count .U = k := by
         have htake1 : P.val.take len = P.val.take (len - 1) ++ [.U] := by
           conv_lhs => rw [show len = (len - 1) + 1 by omega]
-          rw [List.take_succ_eq_append_getElem (by omega), hU_at]
+          rw [𝒬 (by omega), hU_at]
         have hcnt := prefixOfUpSeq_count_U d.val (k + 1) (by omega)
-        rw [← hpre_take (k + 1) (by omega) (by omega), htake1, List.count_append, List.count_singleton] at hcnt
+        rw [← hpre_take (k + 1) (by omega) (by omega), htake1, 𝓋, 𝓼] at hcnt
         simp at hcnt; omega
       -- Since `P.val[len - 1] = .U` and there are `k` `.U`s before it, `uPos ⟨k, hk⟩ = ⟨len - 1, _⟩`!
       have hmem_range : ∀ x : Fin P.val.length, x ∈ Uset → x ∈ Set.range uPos := fun x hx => by
         have hx' : x ∈ (Uset : Set (Fin P.val.length)) := hx
-        rwa [← Finset.range_orderEmbOfFin Uset hUcard] at hx'
+        rwa [← 𝓉 Uset hUcard] at hx'
       have hmem : (⟨len - 1, by omega⟩ : Fin P.val.length) ∈ Uset :=
-        Finset.mem_filter.mpr ⟨Finset.mem_univ _, hU_at⟩
-      obtain ⟨q, hq⟩ := Set.mem_range.mp (hmem_range _ hmem)
+        𝒜.mpr ⟨𝒝 _, hU_at⟩
+      obtain ⟨q, hq⟩ := 𝒽.mp (hmem_range _ hmem)
       have hq_cnt : (P.val.take (uPos q).val).count .U = q.val := by
         rw [count_eq_card_filter_fin]
-        have hlen_t : (P.val.take (uPos q).val).length = (uPos q).val := List.length_take_of_le (le_of_lt (uPos q).isLt)
-        rw [← Finset.card_range q.val]
-        refine Finset.card_bij (fun (i : Fin (P.val.take (uPos q).val).length) hi =>
-          ((Set.mem_range.mp (hmem_range ⟨i.val, by omega⟩ (Finset.mem_filter.mpr ⟨Finset.mem_univ _, by
-            have := (Finset.mem_filter.mp hi).2; rwa [List.getElem_take] at this⟩))).choose).val) ?_ ?_ ?_
+        have hlen_t : (P.val.take (uPos q).val).length = (uPos q).val := 𝔉 (le_of_lt (uPos q).isLt)
+        rw [← 𝓭 q.val]
+        refine 𝓬 (fun (i : Fin (P.val.take (uPos q).val).length) hi =>
+          ((𝒽.mp (hmem_range ⟨i.val, by omega⟩ (𝒜.mpr ⟨𝒝 _, by
+            have := (𝒜.mp hi).2; rwa [𝒧] at this⟩))).choose).val) ?_ ?_ ?_
         · intro i hi
           have hidx_mem : (⟨i.val, by omega⟩ : Fin P.val.length) ∈ Uset :=
-            Finset.mem_filter.mpr ⟨Finset.mem_univ _, by have := (Finset.mem_filter.mp hi).2; rwa [List.getElem_take] at this⟩
-          have hspec := (Set.mem_range.mp (hmem_range _ hidx_mem)).choose_spec
-          have hlt : (Set.mem_range.mp (hmem_range _ hidx_mem)).choose < q := by
+            𝒜.mpr ⟨𝒝 _, by have := (𝒜.mp hi).2; rwa [𝒧] at this⟩
+          have hspec := (𝒽.mp (hmem_range _ hidx_mem)).choose_spec
+          have hlt : (𝒽.mp (hmem_range _ hidx_mem)).choose < q := by
             rw [← uPos.lt_iff_lt, hspec]; show i.val < (uPos q).val; omega
-          exact Finset.mem_range.mpr hlt
+          exact 𝒦.mpr hlt
         · intro i1 hi1 i2 hi2 heq
           have hm1 : (⟨i1.val, by omega⟩ : Fin P.val.length) ∈ Uset :=
-            Finset.mem_filter.mpr ⟨Finset.mem_univ _, by have := (Finset.mem_filter.mp hi1).2; rwa [List.getElem_take] at this⟩
+            𝒜.mpr ⟨𝒝 _, by have := (𝒜.mp hi1).2; rwa [𝒧] at this⟩
           have hm2 : (⟨i2.val, by omega⟩ : Fin P.val.length) ∈ Uset :=
-            Finset.mem_filter.mpr ⟨Finset.mem_univ _, by have := (Finset.mem_filter.mp hi2).2; rwa [List.getElem_take] at this⟩
-          have h1 := (Set.mem_range.mp (hmem_range _ hm1)).choose_spec
-          have h2 := (Set.mem_range.mp (hmem_range _ hm2)).choose_spec
-          have hcheq : (Set.mem_range.mp (hmem_range _ hm1)).choose =
-              (Set.mem_range.mp (hmem_range _ hm2)).choose := Fin.ext heq
+            𝒜.mpr ⟨𝒝 _, by have := (𝒜.mp hi2).2; rwa [𝒧] at this⟩
+          have h1 := (𝒽.mp (hmem_range _ hm1)).choose_spec
+          have h2 := (𝒽.mp (hmem_range _ hm2)).choose_spec
+          have hcheq : (𝒽.mp (hmem_range _ hm1)).choose =
+              (𝒽.mp (hmem_range _ hm2)).choose := Fin.ext heq
           have : (⟨i1.val, by omega⟩ : Fin P.val.length) = ⟨i2.val, by omega⟩ := by
             rw [← h1, ← h2, hcheq]
           exact Fin.ext (congrArg (Fin.val (n := P.val.length)) this)
         · intro t ht
-          let tf : Fin n := ⟨t, by have := Finset.mem_range.mp ht; omega⟩
-          have hlt : (uPos tf).val < (uPos q).val := uPos.lt_iff_lt.mpr (Finset.mem_range.mp ht)
-          refine ⟨⟨(uPos tf).val, by omega⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, by
-            rw [List.getElem_take]; exact (Finset.mem_filter.mp (Finset.orderEmbOfFin_mem Uset hUcard tf)).2⟩, ?_⟩
-          have hspec := (Set.mem_range.mp (hmem_range (uPos tf)
-            (Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_filter.mp (Finset.orderEmbOfFin_mem Uset hUcard tf)).2⟩))).choose_spec
+          let tf : Fin n := ⟨t, by have := 𝒦.mp ht; omega⟩
+          have hlt : (uPos tf).val < (uPos q).val := uPos.lt_iff_lt.mpr (𝒦.mp ht)
+          refine ⟨⟨(uPos tf).val, by omega⟩, 𝒜.mpr ⟨𝒝 _, by
+            rw [𝒧]; exact (𝒜.mp (𝓚 Uset hUcard tf)).2⟩, ?_⟩
+          have hspec := (𝒽.mp (hmem_range (uPos tf)
+            (𝒜.mpr ⟨𝒝 _, (𝒜.mp (𝓚 Uset hUcard tf)).2⟩))).choose_spec
           exact congrArg Fin.val (uPos.injective hspec)
       rw [hq] at hq_cnt
       dsimp only at hq_cnt
@@ -4063,7 +4027,7 @@ private noncomputable def steadyPathEquivUpSeq {n : ℕ} (hn : 1 ≤ n) : Steady
     -- Compute `pathPos P.val (uPos r).val` from `prefixOfUpSeq_end`!
     have hpre_end := prefixOfUpSeq_end d.val (r.val + 1) (by omega) (by omega)
     have hpos_eq := hpos_r r.val r.isLt
-    have hU_r : P.val[(uPos r).val] = .U := (Finset.mem_filter.mp (Finset.orderEmbOfFin_mem Uset hUcard r)).2
+    have hU_r : P.val[(uPos r).val] = .U := (𝒜.mp (𝓚 Uset hUcard r)).2
     have htake_eq : P.val.take ((uPos r).val + 1) = prefixOfUpSeq d.val (r.val + 1) (by omega) := by
       rw [hpos_eq]
       have hgen : ∀ q (hq : r.val + 1 ≤ q) (hqn : q ≤ n),
@@ -4075,19 +4039,19 @@ private noncomputable def steadyPathEquivUpSeq {n : ℕ} (hn : 1 ≤ n) : Steady
           intro hq hqn
           by_cases hmq : r.val + 1 = s + 1
           · have hs : s = r.val := by omega
-            subst hs; exact List.take_length
+            subst hs; exact 𝓘
           · cases s with
             | zero => omega
             | succ s' =>
               simp only [prefixOfUpSeq]
               have hle : (prefixOfUpSeq d.val (r.val + 1) (by omega)).length ≤ (prefixOfUpSeq d.val (s' + 1) (by omega)).length := by
-                have := congrArg List.length (ihs (by omega) (by omega)); simp only [List.length_take] at this; omega
-              rw [List.append_assoc, List.take_append_of_le_length hle]; exact ihs (by omega) (by omega)
+                have := congrArg 𝔆 (ihs (by omega) (by omega)); simp only [𝒻] at this; omega
+              rw [𝒢, 𝒴 hle]; exact ihs (by omega) (by omega)
       have hfull := hgen n (by omega) le_rfl
       have hle : (prefixOfUpSeq d.val (r.val + 1) (by omega)).length ≤ (prefixOfUpSeq d.val n le_rfl).length := by
-        have := congrArg List.length hfull; simp only [List.length_take] at this; omega
+        have := congrArg 𝔆 hfull; simp only [𝒻] at this; omega
       change (prefixOfUpSeq d.val n le_rfl ++ _).take _ = _
-      rw [List.take_append_of_le_length hle]; exact hfull
+      rw [𝒴 hle]; exact hfull
     have hpos_succ : pathPos P.val ((uPos r).val + 1) =
         ((pathPos P.val (uPos r).val).1 + 1, (pathPos P.val (uPos r).val).2 + 1) := by
       rw [pathPos_succ P.val (uPos r).isLt, hU_r]; rfl
@@ -4095,8 +4059,7 @@ private noncomputable def steadyPathEquivUpSeq {n : ℕ} (hn : 1 ≤ n) : Steady
         ((r.val + 1 : ℤ) + (d.val.val r : ℤ), (r.val + 1 : ℤ) - (d.val.val r : ℤ)) := by
       have : pathPos (P.val.take ((uPos r).val + 1)) (P.val.take ((uPos r).val + 1)).length =
           pathPos P.val ((uPos r).val + 1) := by
-        simp only [pathPos, List.length_take, Nat.min_eq_left (by have := (uPos r).isLt; omega : (uPos r).val + 1 ≤ P.val.length),
-          List.take_take, Nat.min_self]
+        simp only [pathPos, 𝒻, 𝓐 (by have := (uPos r).isLt; omega : (uPos r).val + 1 ≤ P.val.length), 𝓨, 𝔖]
       rw [← this, htake_eq]
       simpa using hpre_end
     have hdiff : (pathPos P.val (uPos r).val).1 - (pathPos P.val (uPos r).val).2 = 2 * (d.val.val r : ℤ) := by
@@ -4112,13 +4075,13 @@ private noncomputable def steadyPathEquivUpSeq {n : ℕ} (hn : 1 ≤ n) : Steady
 private lemma steadyUpSeq_grows_ruleSteady : GrowsByRule SteadyUpSeq ruleSteady := by
   classical
   let edgeLine (n : ℕ) (d : InvSeq (n + 1)) : ℕ :=
-    ((Finset.univ : Finset (Fin n)).filter fun r =>
+    ((𝒠 : Finset (Fin n)).filter fun r =>
       d.val ⟨r.val + 1, by omega⟩ ≤ d.val ⟨r.val, by omega⟩).sup
       fun r => d.val ⟨r.val + 1, by omega⟩
   have hedge_le_last : ∀ n (d : SteadyUpSeq (n + 1)), edgeLine n d.val ≤ d.val.val ⟨n, by omega⟩ := by
     intro n d
-    refine Finset.sup_le fun r hr => ?_
-    have hle := (Finset.mem_filter.mp hr).2
+    refine 𝒸 fun r hr => ?_
+    have hle := (𝒜.mp hr).2
     by_cases hlast : r.val + 1 = n
     · have : (⟨r.val + 1, by omega⟩ : Fin (n + 1)) = ⟨n, by omega⟩ := Fin.ext hlast
       rw [this]
@@ -4131,8 +4094,8 @@ private lemma steadyUpSeq_grows_ruleSteady : GrowsByRule SteadyUpSeq ruleSteady 
     intro n d hd p hp
     constructor
     · intro h'
-      refine Finset.sup_le fun r hr => ?_
-      have hle := (Finset.mem_filter.mp hr).2
+      refine 𝒸 fun r hr => ?_
+      have hle := (𝒜.mp hr).2
       have hres := h' r.val (by omega)
         (by simpa [snocInv, show r.val + 1 < n + 1 by omega, show r.val < n + 1 by omega] using hle)
         (n + 1) (by omega) (by omega)
@@ -4143,51 +4106,51 @@ private lemma steadyUpSeq_grows_ruleSteady : GrowsByRule SteadyUpSeq ruleSteady 
       · simp only [snocInv, hrn, show r < n + 1 by omega, hln, ↓reduceDIte] at hle ⊢
         exact hd r hrn hle l hln hrl
       · simp only [snocInv, hrn, show r < n + 1 by omega, hln, ↓reduceDIte] at hle ⊢
-        have hmem : (⟨r, by omega⟩ : Fin n) ∈ (Finset.univ : Finset (Fin n)).filter
+        have hmem : (⟨r, by omega⟩ : Fin n) ∈ (𝒠 : Finset (Fin n)).filter
             fun q => d.val ⟨q.val + 1, by omega⟩ ≤ d.val ⟨q.val, by omega⟩ :=
-          Finset.mem_filter.mpr ⟨Finset.mem_univ _, hle⟩
-        exact le_trans (Finset.le_sup (f := fun q : Fin n => d.val ⟨q.val + 1, by omega⟩) hmem) hge
+          𝒜.mpr ⟨𝒝 _, hle⟩
+        exact le_trans (𝓄 (f := fun q : Fin n => d.val ⟨q.val + 1, by omega⟩) hmem) hge
   have hedge_snoc : ∀ n (d : SteadyUpSeq (n + 1)) (p : ℕ) (hp : p ≤ n + 1), edgeLine n d.val ≤ p →
       edgeLine (n + 1) (snocInv d.val p hp) =
         if p ≤ d.val.val ⟨n, by omega⟩ then p else edgeLine n d.val := by
     intro n d p hp hge
     split_ifs with hle_last
     · apply le_antisymm
-      · refine Finset.sup_le fun r hr => ?_
-        have hle := (Finset.mem_filter.mp hr).2
+      · refine 𝒸 fun r hr => ?_
+        have hle := (𝒜.mp hr).2
         by_cases hrn : r.val < n
         · simp only [snocInv, show r.val + 1 < n + 1 by omega, show r.val < n + 1 by omega, ↓reduceDIte] at hle ⊢
-          exact le_trans (Finset.le_sup (f := fun q : Fin n => d.val.val ⟨q.val + 1, by omega⟩)
-            (Finset.mem_filter.mpr ⟨Finset.mem_univ ⟨r.val, hrn⟩, hle⟩)) hge
+          exact le_trans (𝓄 (f := fun q : Fin n => d.val.val ⟨q.val + 1, by omega⟩)
+            (𝒜.mpr ⟨𝒝 ⟨r.val, hrn⟩, hle⟩)) hge
         · have hr_eq : r.val = n := by omega
           simp only [snocInv, hr_eq, show ¬ (n + 1 < n + 1) by omega, ↓reduceDIte]; exact le_rfl
-      · have hmem : (⟨n, by omega⟩ : Fin (n + 1)) ∈ (Finset.univ : Finset (Fin (n + 1))).filter
+      · have hmem : (⟨n, by omega⟩ : Fin (n + 1)) ∈ (𝒠 : Finset (Fin (n + 1))).filter
             fun q => (snocInv d.val p hp).val ⟨q.val + 1, by omega⟩ ≤ (snocInv d.val p hp).val ⟨q.val, by omega⟩ := by
-          refine Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩
+          refine 𝒜.mpr ⟨𝒝 _, ?_⟩
           simpa [snocInv] using hle_last
         dsimp only [edgeLine]
-        simpa [snocInv] using Finset.le_sup
+        simpa [snocInv] using 𝓄
           (f := fun q : Fin (n + 1) => (snocInv d.val p hp).val ⟨q.val + 1, by omega⟩) hmem
     · apply le_antisymm
-      · refine Finset.sup_le fun r hr => ?_
-        have hle := (Finset.mem_filter.mp hr).2
+      · refine 𝒸 fun r hr => ?_
+        have hle := (𝒜.mp hr).2
         by_cases hrn : r.val < n
         · simp only [snocInv, show r.val + 1 < n + 1 by omega, show r.val < n + 1 by omega, ↓reduceDIte] at hle ⊢
-          have hm : (⟨r.val, hrn⟩ : Fin n) ∈ (Finset.univ : Finset (Fin n)).filter
+          have hm : (⟨r.val, hrn⟩ : Fin n) ∈ (𝒠 : Finset (Fin n)).filter
               fun q => d.val.val ⟨q.val + 1, by omega⟩ ≤ d.val.val ⟨q.val, by omega⟩ :=
-            Finset.mem_filter.mpr ⟨Finset.mem_univ _, hle⟩
-          exact Finset.le_sup (f := fun q : Fin n => d.val.val ⟨q.val + 1, by omega⟩) hm
+            𝒜.mpr ⟨𝒝 _, hle⟩
+          exact 𝓄 (f := fun q : Fin n => d.val.val ⟨q.val + 1, by omega⟩) hm
         · have hr_eq : r.val = n := by omega
           simp only [snocInv, hr_eq, show ¬ (n + 1 < n + 1) by omega, show n < n + 1 by omega, ↓reduceDIte] at hle
           omega
-      · refine Finset.sup_le fun r hr => ?_
-        have hle := (Finset.mem_filter.mp hr).2
-        have hmem : (⟨r.val, by omega⟩ : Fin (n + 1)) ∈ (Finset.univ : Finset (Fin (n + 1))).filter
+      · refine 𝒸 fun r hr => ?_
+        have hle := (𝒜.mp hr).2
+        have hmem : (⟨r.val, by omega⟩ : Fin (n + 1)) ∈ (𝒠 : Finset (Fin (n + 1))).filter
             fun q => (snocInv d.val p hp).val ⟨q.val + 1, by omega⟩ ≤ (snocInv d.val p hp).val ⟨q.val, by omega⟩ := by
-          refine Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩
+          refine 𝒜.mpr ⟨𝒝 _, ?_⟩
           simpa [snocInv, show r.val + 1 < n + 1 by omega, show r.val < n + 1 by omega] using hle
         dsimp only [edgeLine]
-        simpa [snocInv, show r.val + 1 < n + 1 by omega] using Finset.le_sup
+        simpa [snocInv, show r.val + 1 < n + 1 by omega] using 𝓄
           (f := fun q : Fin (n + 1) => (snocInv d.val p hp).val ⟨q.val + 1, by omega⟩) hmem
   let lbl : ∀ n, SteadyUpSeq (n + 1) → ℕ × ℕ := fun n d =>
     (d.val.val ⟨n, by omega⟩ - edgeLine n d.val, n + 2 - d.val.val ⟨n, by omega⟩)
@@ -4198,7 +4161,7 @@ private lemma steadyUpSeq_grows_ruleSteady : GrowsByRule SteadyUpSeq ruleSteady 
     have hi : i.val < 1 := i.isLt
     omega))
   refine ⟨lbl, par, ?_, huniq1, ?_⟩
-  · let d0 : SteadyUpSeq 1 := ⟨⟨fun _ => 0, fun _ => Nat.zero_le _⟩, fun _ hr => by omega⟩
+  · let d0 : SteadyUpSeq 1 := ⟨⟨fun _ => 0, fun _ => 𝒷 _⟩, fun _ hr => by omega⟩
     refine ⟨d0, ?_, fun y _ => huniq1 y d0⟩
     have he0 : edgeLine 0 d0.val = 0 := by simp [edgeLine]
     simp [lbl, d0, he0, ruleSteady]
@@ -4214,42 +4177,42 @@ private lemma steadyUpSeq_grows_ruleSteady : GrowsByRule SteadyUpSeq ruleSteady 
     set last := d.val.val ⟨n, by omega⟩
     set h := last - e
     set k := n + 2 - last
-    have hlist_eq : ((List.range (n + 2 - e)).attach.map fun t =>
-        lbl (n + 1) ⟨snocInv d.val (e + t.val) (by have := List.mem_range.mp t.prop; omega),
+    have hlist_eq : ((𝒥 (n + 2 - e)).attach.map fun t =>
+        lbl (n + 1) ⟨snocInv d.val (e + t.val) (by have := 𝓀.mp t.prop; omega),
           (hsnoc_iff n d.val d.prop _ _).mpr (by omega)⟩) =
-        ((List.range (h + 1)).map fun t => (0, h + k + 1 - t)) ++
-          ((List.range (k - 1)).map fun i => (h + 1 + i, k - i)) := by
-      refine List.ext_getElem (by simp; omega) fun idx hi1 hi2 => ?_
+        ((𝒥 (h + 1)).map fun t => (0, h + k + 1 - t)) ++
+          ((𝒥 (k - 1)).map fun i => (h + 1 + i, k - i)) := by
+      refine 𝒳 (by simp; omega) fun idx hi1 hi2 => ?_
       have hidx : idx < n + 2 - e := by simpa using hi1
       have he' := hedge_snoc n d (e + idx) (by omega) (by omega)
-      simp only [List.getElem_map, List.getElem_attach, List.getElem_range, lbl, he']
+      simp only [𝒰, 𝓔, 𝒩, lbl, he']
       have hsnoc_last : (snocInv d.val (e + idx) (by omega)).val ⟨n + 1, by omega⟩ = e + idx := by
         simp [snocInv]
       rw [hsnoc_last]
       by_cases ht : idx < h + 1
-      · rw [if_pos (by omega), List.getElem_append_left (by simp; omega), List.getElem_map, List.getElem_range]
+      · rw [if_pos (by omega), 𝒡 (by simp; omega), 𝒰, 𝒩]
         ext <;> dsimp only <;> omega
-      · rw [if_neg (by omega), List.getElem_append_right (by simp; omega), List.getElem_map, List.getElem_range]
-        simp only [List.length_map, List.length_range]
+      · rw [if_neg (by omega), 𝒤 (by simp; omega), 𝒰, 𝒩]
+        simp only [𝒿, 𝒹]
         ext <;> dsimp only <;> omega
     rw [hlist_eq]
-    simp only [ruleSteady, Multiset.coe_eq_coe]
-    refine List.Perm.trans (List.perm_append_comm) ?_
+    simp only [ruleSteady, 𝓱]
+    refine List.Perm.trans (𝔟) ?_
     refine List.Perm.append ?_ ?_
-    · have hrev1 : ((List.range (k - 1)).map fun i => (h + 1 + i, k - i)) =
-          (((List.range (k - 1)).map fun i => (h + k - 1 - i, i + 2)).reverse) := by
-        refine List.ext_getElem (by simp) fun i hi1 hi2 => ?_
-        simp only [List.length_map, List.length_range] at hi1
-        simp only [List.getElem_map, List.getElem_reverse, List.length_map, List.length_range, List.getElem_range]
+    · have hrev1 : ((𝒥 (k - 1)).map fun i => (h + 1 + i, k - i)) =
+          (((𝒥 (k - 1)).map fun i => (h + k - 1 - i, i + 2)).reverse) := by
+        refine 𝒳 (by simp) fun i hi1 hi2 => ?_
+        simp only [𝒿, 𝒹] at hi1
+        simp only [𝒰, 𝓻, 𝒿, 𝒹, 𝒩]
         exact Prod.ext (by omega) (by omega)
-      rw [hrev1]; exact List.reverse_perm _
-    · have hrev2 : ((List.range (h + 1)).map fun t => (0, h + k + 1 - t)) =
-          (((List.range (h + 1)).map fun i => (0, k + 1 + i)).reverse) := by
-        refine List.ext_getElem (by simp) fun i hi1 hi2 => ?_
-        simp only [List.length_map, List.length_range] at hi1
-        simp only [List.getElem_map, List.getElem_reverse, List.length_map, List.length_range, List.getElem_range]
+      rw [hrev1]; exact 𝔈 _
+    · have hrev2 : ((𝒥 (h + 1)).map fun t => (0, h + k + 1 - t)) =
+          (((𝒥 (h + 1)).map fun i => (0, k + 1 + i)).reverse) := by
+        refine 𝒳 (by simp) fun i hi1 hi2 => ?_
+        simp only [𝒿, 𝒹] at hi1
+        simp only [𝒰, 𝓻, 𝒿, 𝒹, 𝒩]
         exact Prod.ext rfl (by omega)
-      rw [hrev2]; exact List.reverse_perm _
+      rw [hrev2]; exact 𝔈 _
 
 private theorem steadyPath_grows_ruleSteady : GrowsByRule SteadyPath ruleSteady := by
   obtain ⟨lbl, par, hroot, huniq, hfib⟩ := steadyUpSeq_grows_ruleSteady
@@ -4262,14 +4225,14 @@ private theorem steadyPath_grows_ruleSteady : GrowsByRule SteadyPath ruleSteady 
   · intro n P
     obtain ⟨S, hSmem, hSmap⟩ := hfib n (eqv n P)
     refine ⟨S.map (eqv (n + 1)).symm.toEmbedding, fun Q => ?_, ?_⟩
-    · simp only [Finset.mem_map, Equiv.coe_toEmbedding]
+    · simp only [𝖗, Equiv.coe_toEmbedding]
       constructor
       · rintro ⟨y, hy, rfl⟩; simp [(hSmem y).mp hy]
       · intro hpar
         refine ⟨eqv (n + 1) Q, (hSmem _).mpr ?_, (eqv (n + 1)).symm_apply_apply Q⟩
         exact (eqv n).symm.injective (hpar.trans ((eqv n).symm_apply_apply P).symm)
-    · rw [Finset.map_val, Multiset.map_map]
-      simpa [Function.comp_def] using hSmap
+    · rw [𝔿, 𝓏]
+      simpa [𝔬] using hSmap
 
 /-- Proposition 19: `ruleCount ruleSteady n = ruleCount rule1234 n` for all `n ≥ 1`. -/
 private theorem ruleCount_ruleSteady_eq_rule1234 (n : ℕ) (hn : 1 ≤ n) :
@@ -4281,79 +4244,78 @@ private theorem ruleCount_ruleSteady_eq_rule1234 (n : ℕ) (hn : 1 ≤ n) :
     | succ r ih =>
       cases r with
       | zero =>
-        intro _ p hp; simp only [ruleLevel, rule1234, Multiset.mem_singleton] at hp; simp [hp]
+        intro _ p hp; simp only [ruleLevel, rule1234, 𝕄] at hp; simp [hp]
       | succ q =>
         intro _ p hp
-        simp only [ruleLevel, Multiset.mem_bind] at hp
+        simp only [ruleLevel, 𝕖] at hp
         obtain ⟨x, hx, hpx⟩ := hp
         simp only [rule1234] at hpx
         split_ifs at hpx with hx1
-        · simp only [Multiset.mem_coe, List.mem_map, List.mem_range] at hpx
+        · simp only [𝔮, 𝔜, 𝓀] at hpx
           obtain ⟨i, _, rfl⟩ := hpx; omega
-        · simp only [Multiset.mem_coe, List.mem_append, List.mem_map, List.mem_range] at hpx
+        · simp only [𝔮, 𝕴, 𝔜, 𝓀] at hpx
           rcases hpx with ⟨i, _, rfl⟩ | ⟨i, _, rfl⟩ <;> omega
   have hprod : ∀ p : ℕ × ℕ, 1 ≤ p.1 → (rule1234.prod p).map f = ruleSteady.prod (f p) := by
     rintro ⟨h, k⟩ hh
     simp only [rule1234, ruleSteady, f]
     by_cases hh1 : h = 1
     · subst hh1
-      simp only [↓reduceIte, Multiset.map_coe, Multiset.coe_eq_coe]
-      have hlhs : ((List.range (k + 1)).map fun i => (i + 1, k + 1 - i)).map
+      simp only [↓reduceIte, 𝔯, 𝓱]
+      have hlhs : ((𝒥 (k + 1)).map fun i => (i + 1, k + 1 - i)).map
           (fun p : ℕ × ℕ => if p.1 = 1 then (0, p.2 + 1) else (p.2, p.1)) =
-          [(0, k + 2)] ++ ((List.range k).map fun i => (k - i, i + 2)) := by
-        refine List.ext_getElem (by simp) fun idx hi1 hi2 => ?_
-        simp only [List.length_map, List.length_range] at hi1
+          [(0, k + 2)] ++ ((𝒥 k).map fun i => (k - i, i + 2)) := by
+        refine 𝒳 (by simp) fun idx hi1 hi2 => ?_
+        simp only [𝒿, 𝒹] at hi1
         cases idx with
         | zero => simp
         | succ t =>
-          simp only [List.singleton_append, List.getElem_map, List.getElem_range, List.getElem_cons_succ]
+          simp only [List.singleton_append, 𝒰, 𝒩, 𝔊]
           rw [if_neg (by omega)]
           exact Prod.ext (by omega) (by omega)
       rw [hlhs]
-      have hrhs : (((List.range (k + 1 - 1)).map fun i => (0 + (k + 1) - 1 - i, i + 2)) ++
-          (List.range (0 + 1)).map fun i => (0, k + 1 + 1 + i)) =
-          ((List.range k).map fun i => (k - i, i + 2)) ++ [(0, k + 2)] := by
+      have hrhs : (((𝒥 (k + 1 - 1)).map fun i => (0 + (k + 1) - 1 - i, i + 2)) ++
+          (𝒥 (0 + 1)).map fun i => (0, k + 1 + 1 + i)) =
+          ((𝒥 k).map fun i => (k - i, i + 2)) ++ [(0, k + 2)] := by
         congr 1
-        refine List.ext_getElem (by simp) fun i hi1 hi2 => ?_
-        simp only [List.length_map, List.length_range] at hi1
-        simp only [List.getElem_map, List.getElem_range]; exact Prod.ext (by omega) (by omega)
+        refine 𝒳 (by simp) fun i hi1 hi2 => ?_
+        simp only [𝒿, 𝒹] at hi1
+        simp only [𝒰, 𝒩]; exact Prod.ext (by omega) (by omega)
       rw [hrhs]
-      exact List.perm_append_comm
-    · simp only [hh1, ↓reduceIte, Multiset.map_coe, Multiset.coe_eq_coe]
+      exact 𝔟
+    · simp only [hh1, ↓reduceIte, 𝔯, 𝓱]
       have hge2 : 2 ≤ h := by omega
-      have hlhs : (((List.range h).map fun i => (i + 1, h + k - i)) ++
-            (List.range k).map fun i => (h + i + 1, 0)).map
+      have hlhs : (((𝒥 h).map fun i => (i + 1, h + k - i)) ++
+            (𝒥 k).map fun i => (h + i + 1, 0)).map
           (fun p : ℕ × ℕ => if p.1 = 1 then (0, p.2 + 1) else (p.2, p.1)) =
-          [(0, h + k + 1)] ++ ((List.range (h - 1)).map fun i => (k + h - 1 - i, i + 2)) ++
-            ((List.range k).map fun i => (0, h + 1 + i)) := by
-        refine List.ext_getElem (by simp; omega) fun idx hi1 hi2 => ?_
+          [(0, h + k + 1)] ++ ((𝒥 (h - 1)).map fun i => (k + h - 1 - i, i + 2)) ++
+            ((𝒥 k).map fun i => (0, h + 1 + i)) := by
+        refine 𝒳 (by simp; omega) fun idx hi1 hi2 => ?_
         have hidx : idx < h + k := by simpa using hi1
-        simp only [List.getElem_map]
+        simp only [𝒰]
         cases idx with
         | zero =>
-          rw [List.getElem_append_left (by simp; omega), List.getElem_map, List.getElem_range, if_pos rfl]
-          simp [Nat.add_comm]
+          rw [𝒡 (by simp; omega), 𝒰, 𝒩, if_pos rfl]
+          simp [𝔗]
         | succ t =>
           by_cases ht : t + 1 < h
-          · rw [List.getElem_append_left (by simp; omega), List.getElem_map, List.getElem_range, if_neg (by omega)]
-            rw [List.getElem_append_left (by simp; omega), List.getElem_append_right (by simp),
-                List.getElem_map, List.getElem_range]
-            simp only [List.length_singleton]
+          · rw [𝒡 (by simp; omega), 𝒰, 𝒩, if_neg (by omega)]
+            rw [𝒡 (by simp; omega), 𝒤 (by simp), 𝒰, 𝒩]
+            simp only [𝓎]
             exact Prod.ext (by omega) (by omega)
-          · rw [List.getElem_append_right (by simp; omega), List.getElem_map, List.getElem_range, if_neg (by omega)]
-            rw [List.getElem_append_right (by simp; omega), List.getElem_map, List.getElem_range]
-            simp only [List.length_append, List.length_map, List.length_range, List.length_singleton]
+          · rw [𝒤 (by simp; omega), 𝒰, 𝒩, if_neg (by omega)]
+            rw [𝒤 (by simp; omega), 𝒰, 𝒩]
+            simp only [𝒲, 𝒿, 𝒹, 𝓎]
             exact Prod.ext rfl (by omega)
       rw [hlhs]
-      have hrhs : (((List.range (h - 1)).map fun i => (k + h - 1 - i, i + 2)) ++
-          (List.range (k + 1)).map fun i => (0, h + 1 + i)) =
-          ((List.range (h - 1)).map fun i => (k + h - 1 - i, i + 2)) ++
-          ((List.range k).map fun i => (0, h + 1 + i)) ++ [(0, h + k + 1)] := by
-        rw [List.range_succ, List.map_append, List.map_singleton, ← List.append_assoc]
+      have hrhs : (((𝒥 (h - 1)).map fun i => (k + h - 1 - i, i + 2)) ++
+          (𝒥 (k + 1)).map fun i => (0, h + 1 + i)) =
+          ((𝒥 (h - 1)).map fun i => (k + h - 1 - i, i + 2)) ++
+          ((𝒥 k).map fun i => (0, h + 1 + i)) ++ [(0, h + k + 1)] := by
+        rw [𝔀, 𝓖, 𝓩, ← 𝒢]
         congr 2; exact Prod.ext rfl (by omega)
       rw [hrhs]
-      rw [List.append_assoc]
-      exact List.perm_append_comm.trans (by rw [List.append_assoc])
+      rw [𝒢]
+      exact 𝔟.trans (by rw [𝒢])
   have hlevel : ∀ m, 1 ≤ m → (ruleLevel rule1234 m).map f = ruleLevel ruleSteady m := by
     intro m; induction m with
     | zero => intro hm; omega
@@ -4364,10 +4326,10 @@ private theorem ruleCount_ruleSteady_eq_rule1234 (n : ℕ) (hn : 1 ≤ n) :
         intro _
         change ((ruleLevel rule1234 (q + 1)).bind rule1234.prod).map f =
           (ruleLevel ruleSteady (q + 1)).bind ruleSteady.prod
-        rw [← ih (by omega), Multiset.map_bind, Multiset.bind_map]
-        refine Multiset.bind_congr (fun p hp => hprod p (hpos (q + 1) (by omega) p hp))
+        rw [← ih (by omega), 𝖂, 𝖆]
+        refine 𝖇 (fun p hp => hprod p (hpos (q + 1) (by omega) p hp))
   unfold ruleCount
-  rw [← hlevel n hn, Multiset.card_map]
+  rw [← hlevel n hn, 𝕗]
 
 /-- Theorem 20: Explicit bijection `SteadyPath n ≃ AV_1342 n` for all `n ≥ 1`. -/
 private theorem isSteadyUpSeq_revLehmer_iff {n : ℕ} (π : Equiv.Perm (Fin n)) :
@@ -4398,15 +4360,14 @@ private theorem isSteadyUpSeq_revLehmer_iff {n : ℕ} (π : Equiv.Perm (Fin n)) 
   rw [hiff]
   constructor
   · intro hst i j k hj hij hjk ⟨h1, h2, h3⟩
-    let S := (Finset.univ : Finset (Fin n)).filter fun a => a < j ∧ π a < π k
-    have hSne : S.Nonempty := ⟨i, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hij, h1⟩⟩
+    let S := (𝒠 : Finset (Fin n)).filter fun a => a < j ∧ π a < π k
+    have hSne : S.Nonempty := ⟨i, 𝒜.mpr ⟨𝒝 _, hij, h1⟩⟩
     let i' := S.max' hSne
-    have hi'm := Finset.mem_filter.mp (Finset.max'_mem S hSne)
-    have hi'max : ∀ a : Fin n, a < j → π a < π k → a ≤ i' := fun a ha hpk =>
-      Finset.le_max' S a (Finset.mem_filter.mpr ⟨Finset.mem_univ _, ha, hpk⟩)
+    have hi'm := 𝒜.mp (𝓫 S hSne)
+    have hi'max : ∀ a : Fin n, a < j → π a < π k → a ≤ i' := fun a ha hpk => 𝓳 S a (𝒜.mpr ⟨𝒝 _, ha, hpk⟩)
     have htj : lehmerTable π j ≤ lehmerTable π ⟨j.val + 1, hj⟩ := by
-      unfold lehmerTable; apply Finset.card_le_card; intro s hs
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hs ⊢
+      unfold lehmerTable; apply 𝓅; intro s hs
+      simp only [𝒜, 𝒝, true_and] at hs ⊢
       refine ⟨?_, lt_trans hs.2 h3⟩
       have hne : s ≠ ⟨j.val + 1, hj⟩ := fun heq => by rw [heq] at hs; exact not_lt.mpr (le_of_lt h3) hs.2
       have h1s : j.val < s.val := hs.1
@@ -4414,20 +4375,20 @@ private theorem isSteadyUpSeq_revLehmer_iff {n : ℕ} (π : Equiv.Perm (Fin n)) 
       show j.val + 1 < s.val; omega
     have hlt_ti' : lehmerTable π i' < lehmerTable π j := by
       unfold lehmerTable
-      apply Finset.card_lt_card
-      rw [Finset.ssubset_iff_subset_ne]
+      apply 𝓲
+      rw [𝓣]
       refine ⟨fun s hs => ?_, fun heq => ?_⟩
-      · simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hs ⊢
+      · simp only [𝒜, 𝒝, true_and] at hs ⊢
         refine ⟨?_, lt_trans hs.2 (lt_trans hi'm.2.2 h2)⟩
         have hnotlt : ¬ (s < j) := fun hsj => not_le.mpr hs.1 (hi'max s hsj (lt_trans hs.2 hi'm.2.2))
         have hnej : s ≠ j := fun heq => by rw [heq] at hs; exact not_lt.mpr (le_of_lt (lt_trans hi'm.2.2 h2)) hs.2
         have : ¬ (s.val < j.val) := hnotlt
         have : s.val ≠ j.val := fun h => hnej (Fin.ext h)
         show j.val < s.val; omega
-      · have hk : k ∈ (Finset.univ : Finset (Fin n)).filter (fun s => j < s ∧ π s < π j) :=
-          Finset.mem_filter.mpr ⟨Finset.mem_univ _, by show j.val < k.val; omega, h2⟩
+      · have hk : k ∈ (𝒠 : Finset (Fin n)).filter (fun s => j < s ∧ π s < π j) :=
+          𝒜.mpr ⟨𝒝 _, by show j.val < k.val; omega, h2⟩
         rw [← heq] at hk
-        exact not_lt.mpr (le_of_lt hi'm.2.2) (Finset.mem_filter.mp hk).2.2
+        exact not_lt.mpr (le_of_lt hi'm.2.2) (𝒜.mp hk).2.2
     have hge := hst j hj htj i' hi'm.2.1
     omega
   · intro hav j hj htj i hij
@@ -4484,7 +4445,7 @@ private lemma vmDyckSeq_grows_rulePCat : GrowsByRule VMDyckSeq rulePCat := by
       rw [hi, x.m_zero_head, y.m_zero_head]
   refine ⟨lbl, par, ?_, huniq1, ?_⟩
   · let x0 : VMDyckSeq 1 :=
-      { d := ⟨fun _ => 0, fun _ => Nat.zero_le _⟩
+      { d := ⟨fun _ => 0, fun _ => 𝒷 _⟩
         mono := fun _ hr => by omega
         m := fun _ => 0
         m_zero_head := fun _ => rfl
@@ -4543,7 +4504,7 @@ private lemma vmDyckSeq_grows_rulePCat : GrowsByRule VMDyckSeq rulePCat := by
           m_le := fun r hr => by
             by_cases hrn : r + 1 < n + 1
             · simp only [snocInv, hrn, ↓reduceDIte]; exact x.m_le r hrn
-            · simp only [hrn, ↓reduceDIte]; exact Nat.zero_le _ }
+            · simp only [hrn, ↓reduceDIte]; exact 𝒷 _ }
     have hmk_par : ∀ p : paramType, par n (mkChild p) = x := by
       rintro (⟨i, mv⟩ | ⟨⟩) <;> {
         apply vmDyckSeq_ext
@@ -4552,7 +4513,7 @@ private lemma vmDyckSeq_grows_rulePCat : GrowsByRule VMDyckSeq rulePCat := by
     have hmk_lbl : ∀ p : paramType, lbl (n + 1) (mkChild p) =
         match p with | Sum.inl ⟨i, _⟩ => i.val + 1 | Sum.inr () => k + 1 := by
       rintro (⟨i, mv⟩ | ⟨⟩) <;> { simp only [lbl, mkChild, snocInv, show ¬ (n + 1 < n + 1) by omega, ↓reduceDIte]; omega }
-    have hmk_inj : Function.Injective mkChild := by
+    have hmk_inj : 𝓦 mkChild := by
       intro p1 p2 heq
       have hlbl := congrArg (lbl (n + 1)) heq
       rw [hmk_lbl, hmk_lbl] at hlbl
@@ -4574,9 +4535,9 @@ private lemma vmDyckSeq_grows_rulePCat : GrowsByRule VMDyckSeq rulePCat := by
             simp only [mkChild, show ¬ (n + 1 < n + 1) by omega, ↓reduceDIte] at hlast
             exact Fin.ext hlast
           subst hm; rfl
-    refine ⟨(Finset.univ : Finset paramType).image mkChild, ?_, ?_⟩
+    refine ⟨(𝒠 : Finset paramType).image mkChild, ?_, ?_⟩
     · intro y
-      simp only [Finset.mem_image, Finset.mem_univ, true_and]
+      simp only [𝒺, 𝒝, true_and]
       constructor
       · rintro ⟨p, rfl⟩; exact hmk_par p
       · intro hpar
@@ -4622,62 +4583,61 @@ private lemma vmDyckSeq_grows_rulePCat : GrowsByRule VMDyckSeq rulePCat := by
             · simp only [mkChild, hidx, ↓reduceDIte]; exact (hm_eq ⟨idx.val, hidx⟩).symm
             · have hEq : idx = ⟨n + 1, by omega⟩ := Fin.ext (by have := idx.isLt; dsimp only; omega)
               rw [hEq]; simp [mkChild]
-    · rw [Finset.image_val_of_injOn (fun a _ b _ h => hmk_inj h), Multiset.map_map]
+    · rw [𝓊 (fun a _ b _ h => hmk_inj h), 𝓏]
       have hcomp : ((lbl (n + 1)) ∘ mkChild) =
           fun p => match p with | Sum.inl ⟨i, _⟩ => i.val + 1 | Sum.inr () => k + 1 :=
         funext hmk_lbl
       rw [hcomp]
       simp only [rulePCat]
-      have hsum_univ : (Finset.univ : Finset paramType) =
-          (Finset.univ : Finset (Σ i : Fin k, Fin (i.val + 1))).map ⟨Sum.inl, Sum.inl_injective⟩ ∪
+      have hsum_univ : (𝒠 : Finset paramType) =
+          (𝒠 : Finset (Σ i : Fin k, Fin (i.val + 1))).map ⟨Sum.inl, Sum.inl_injective⟩ ∪
           ({Sum.inr ()} : Finset paramType) := by ext (a | ⟨⟩) <;> simp
       have hdisj : Disjoint
-          ((Finset.univ : Finset (Σ i : Fin k, Fin (i.val + 1))).map ⟨Sum.inl, Sum.inl_injective⟩)
-          ({Sum.inr ()} : Finset paramType) := by simp [Finset.disjoint_singleton_right]
-      rw [hsum_univ, ← Finset.disjUnion_eq_union _ _ hdisj, Finset.disjUnion_val, Multiset.map_add]
-      have hrhs : ((((List.range k).flatMap fun i => List.replicate (i + 1) (i + 1)) ++ [k + 1] : List ℕ) : Multiset ℕ) =
-          (((List.range k).flatMap fun i => List.replicate (i + 1) (i + 1) : List ℕ) : Multiset ℕ) + {k + 1} := by
-        rw [← Multiset.coe_add]; rfl
+          ((𝒠 : Finset (Σ i : Fin k, Fin (i.val + 1))).map ⟨Sum.inl, Sum.inl_injective⟩)
+          ({Sum.inr ()} : Finset paramType) := by simp [𝔷]
+      rw [hsum_univ, ← 𝕂 _ _ hdisj, 𝕓, 𝔰]
+      have hrhs : ((((𝒥 k).flatMap fun i => 𝒵 (i + 1) (i + 1)) ++ [k + 1] : List ℕ) : Multiset ℕ) =
+          (((𝒥 k).flatMap fun i => 𝒵 (i + 1) (i + 1) : List ℕ) : Multiset ℕ) + {k + 1} := by
+        rw [← 𝕚]; rfl
       rw [hrhs]
       congr 1
-      rw [Finset.map_val, Multiset.map_map]
-      apply Multiset.ext.mpr; intro x
-      rw [Multiset.count_map]
-      dsimp only [Function.comp_def, Function.Embedding.coeFn_mk]
-      have hcount_lhs : (Multiset.filter (fun p : Σ i : Fin k, Fin (i.val + 1) => x = p.1.val + 1)
-          (Finset.univ : Finset (Σ i : Fin k, Fin (i.val + 1))).val).card =
+      rw [𝔿, 𝓏]
+      apply 𝕯.mpr; intro x
+      rw [𝔥]
+      dsimp only [𝔬, Function.Embedding.coeFn_mk]
+      have hcount_lhs : (𝕟 (fun p : Σ i : Fin k, Fin (i.val + 1) => x = p.1.val + 1)
+          (𝒠 : Finset (Σ i : Fin k, Fin (i.val + 1))).val).card =
           if 1 ≤ x ∧ x ≤ k then x else 0 := by
-        change ((Finset.univ : Finset (Σ i : Fin k, Fin (i.val + 1))).filter
+        change ((𝒠 : Finset (Σ i : Fin k, Fin (i.val + 1))).filter
           fun p => x = p.1.val + 1).card = _
         split_ifs with hx
         · let ix : Fin k := ⟨x - 1, by omega⟩
-          have hbij : ((Finset.univ : Finset (Σ i : Fin k, Fin (i.val + 1))).filter
-              fun p => x = p.1.val + 1).card = (Finset.univ : Finset (Fin (ix.val + 1))).card := by
-            refine Finset.card_bij (fun p hp => by
-              have h1 : p.1 = ix := Fin.ext (by have := (Finset.mem_filter.mp hp).2; dsimp [ix]; omega)
-              exact h1 ▸ p.2) (fun _ _ => Finset.mem_univ _) ?_ ?_
+          have hbij : ((𝒠 : Finset (Σ i : Fin k, Fin (i.val + 1))).filter
+              fun p => x = p.1.val + 1).card = (𝒠 : Finset (Fin (ix.val + 1))).card := by
+            refine 𝓬 (fun p hp => by
+              have h1 : p.1 = ix := Fin.ext (by have := (𝒜.mp hp).2; dsimp [ix]; omega)
+              exact h1 ▸ p.2) (fun _ _ => 𝒝 _) ?_ ?_
             · intro p1 hp1 p2 hp2 heq
-              have h1 : p1.1 = ix := Fin.ext (by have := (Finset.mem_filter.mp hp1).2; dsimp [ix]; omega)
-              have h2 : p2.1 = ix := Fin.ext (by have := (Finset.mem_filter.mp hp2).2; dsimp [ix]; omega)
+              have h1 : p1.1 = ix := Fin.ext (by have := (𝒜.mp hp1).2; dsimp [ix]; omega)
+              have h2 : p2.1 = ix := Fin.ext (by have := (𝒜.mp hp2).2; dsimp [ix]; omega)
               rcases p1 with ⟨i1, m1⟩; rcases p2 with ⟨i2, m2⟩
               dsimp only at h1 h2 heq; subst h1; subst h2; simpa using heq
             · intro m _
-              refine ⟨⟨ix, m⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, by dsimp [ix]; omega⟩, rfl⟩
-          rw [hbij, Finset.card_fin]; dsimp [ix]; omega
-        · rw [Finset.card_eq_zero, Finset.filter_eq_empty_iff]
+              refine ⟨⟨ix, m⟩, 𝒜.mpr ⟨𝒝 _, by dsimp [ix]; omega⟩, rfl⟩
+          rw [hbij, 𝔏]; dsimp [ix]; omega
+        · rw [𝕙, 𝕀]
           intro p _ hEq; omega
-      rw [hcount_lhs, Multiset.coe_count, List.count_flatMap]
-      have hgen : ∀ m, ((List.range m).map fun i => (List.replicate (i + 1) (i + 1)).count x).sum =
+      rw [hcount_lhs, 𝔓, 𝔳]
+      have hgen : ∀ m, ((𝒥 m).map fun i => (𝒵 (i + 1) (i + 1)).count x).sum =
           if 1 ≤ x ∧ x ≤ m then x else 0 := by
         intro m; induction m with
         | zero => simp; omega
         | succ r ih =>
-          rw [List.range_succ, List.map_append, List.sum_append, ih, List.map_singleton, List.sum_singleton,
-              List.count_replicate]
+          rw [𝔀, 𝓖, 𝓷, ih, 𝓩, 𝓵, 𝓡]
           by_cases hxr : x = r + 1
           · subst hxr; simp
           · have hbeq : ((r + 1) == x) = false := beq_false_of_ne (Ne.symm hxr)
-            rw [hbeq]; simp only [Bool.false_eq_true, ↓reduceIte, Nat.add_zero]
+            rw [hbeq]; simp only [𝔄, ↓reduceIte, 𝕔]
             split_ifs <;> omega
       exact (hgen k).symm
 
@@ -4693,17 +4653,17 @@ private lemma dyck_iff_mono_upSeq {n : ℕ} (hn : 1 ≤ n) (d : SteadyUpSeq n) :
       | zero => intro _ _; simp [prefixOfUpSeq]
       | succ q =>
         intro _ hkn
-        simp only [prefixOfUpSeq, List.count_append, List.count_singleton]
+        simp only [prefixOfUpSeq, 𝓋, 𝓼]
         have hU_W : (PathStep.U == PathStep.W) = false := rfl
         have hlast_W : ([PathStep.U].count .W) = 0 := rfl
         have hDW : (PathStep.D == PathStep.W) = false := rfl
         have hB_W : (dwBlock (d.val.val ⟨q, by omega⟩) (d.val.val ⟨q + 1, by omega⟩)).count .W = 0 ↔
             d.val.val ⟨q, by omega⟩ ≤ d.val.val ⟨q + 1, by omega⟩ := by
           unfold dwBlock; split_ifs with hle
-          · simp [List.count_replicate, hDW, hle]
-          · simp only [List.count_replicate, beq_self_eq_true, ↓reduceIte]; omega
-        rw [Nat.add_eq_zero_iff, Nat.add_eq_zero_iff, ih (by omega) (by omega), hB_W]
-        simp only [hU_W, Bool.false_eq_true, ↓reduceIte, and_true]
+          · simp [𝓡, hDW, hle]
+          · simp only [𝓡, beq_self_eq_true, ↓reduceIte]; omega
+        rw [𝓥, 𝓥, ih (by omega) (by omega), hB_W]
+        simp only [hU_W, 𝔄, ↓reduceIte, and_true]
         constructor
         · rintro ⟨h1, h2⟩ r hr
           by_cases hlt : r + 1 < q + 1
@@ -4713,10 +4673,10 @@ private lemma dyck_iff_mono_upSeq {n : ℕ} (hn : 1 ≤ n) (d : SteadyUpSeq n) :
         · intro hall
           exact ⟨fun r hr => hall r (by omega), hall q (by omega)⟩
   unfold numW pathOfUpSeq
-  rw [List.count_append]
+  rw [𝓋]
   have hDW : (PathStep.D == PathStep.W) = false := rfl
-  have hD_W : (List.replicate (n - d.val.val ⟨n - 1, by omega⟩) PathStep.D).count .W = 0 := by
-    simp [List.count_replicate, hDW]
+  have hD_W : (𝒵 (n - d.val.val ⟨n - 1, by omega⟩) PathStep.D).count .W = 0 := by
+    simp [𝓡, hDW]
   rw [hD_W, add_zero]
   exact hpref_W n hn le_rfl
 
@@ -4737,8 +4697,8 @@ private lemma prefixOfUpSeq_length_mono {n : ℕ} (d : InvSeq n)
       intro _ hkn
       have hih := ih (by omega) (by omega)
       have hle := hmono q (by omega)
-      simp only [prefixOfUpSeq, List.length_append, List.length_singleton, hih]
-      simp only [Nat.add_sub_cancel]
+      simp only [prefixOfUpSeq, 𝒲, 𝓎, hih]
+      simp only [𝓪]
       have hBlen : (dwBlock (d.val ⟨q, by omega⟩) (d.val ⟨q + 1, by omega⟩)).length =
           d.val ⟨q + 1, by omega⟩ - d.val ⟨q, by omega⟩ := by
         unfold dwBlock; rw [if_pos hle]; simp
@@ -4763,44 +4723,44 @@ private lemma pathOfUpSeq_valleys_mono {n : ℕ} (hn : 1 ≤ n) (d : InvSeq n)
       | succ s ihs =>
         intro hq hqn
         by_cases hmq : m = s + 1
-        · subst hmq; exact List.take_length
+        · subst hmq; exact 𝓘
         · cases s with
           | zero => omega
           | succ s' =>
             simp only [prefixOfUpSeq]
             have hle : (prefixOfUpSeq d m hmn).length ≤ (prefixOfUpSeq d (s' + 1) (by omega)).length := by
               rw [prefixOfUpSeq_length_mono d hmono m hm hmn, prefixOfUpSeq_length_mono d hmono (s' + 1) (by omega) (by omega)]
-              simp only [Nat.add_sub_cancel]
+              simp only [𝓪]
               have hmon : ∀ a b (ha : a < n) (hb : b < n), a ≤ b → d.val ⟨a, ha⟩ ≤ d.val ⟨b, hb⟩ := by
                 intro a b ha hb hab
                 induction b with
                 | zero =>
-                  have ha0 : a = 0 := Nat.eq_zero_of_le_zero hab
+                  have ha0 : a = 0 := 𝔌 hab
                   subst ha0; exact le_rfl
                 | succ t iht =>
                   by_cases h : a = t + 1
                   · subst h; exact le_rfl
                   · exact le_trans (iht (by omega) (by omega)) (hmono t hb)
               have := hmon (m - 1) s' (by omega) (by omega) (by omega); omega
-            rw [List.append_assoc, List.take_append_of_le_length hle]; exact ihs (by omega) (by omega)
+            rw [𝒢, 𝒴 hle]; exact ihs (by omega) (by omega)
     have hfull := hgen n hmn le_rfl
     have hle : (prefixOfUpSeq d m hmn).length ≤ (prefixOfUpSeq d n le_rfl).length := by
-      have := congrArg List.length hfull; simp only [List.length_take] at this; omega
+      have := congrArg 𝔆 hfull; simp only [𝒻] at this; omega
     change (prefixOfUpSeq d n le_rfl ++ _).take _ = _
-    rw [List.take_append_of_le_length hle]; exact hfull
+    rw [𝒴 hle]; exact hfull
   have hP_len : P.length = 2 * n := by
-    simp only [P, pathOfUpSeq, List.length_append, List.length_replicate,
+    simp only [P, pathOfUpSeq, 𝒲, 𝓃,
       prefixOfUpSeq_length_mono d hmono n hn le_rfl]
     have := d.prop ⟨n - 1, by omega⟩; dsimp only at this; omega
   have hU_pos : ∀ (r : ℕ) (hr : r < n), P[r + d.val ⟨r, hr⟩]? = some .U := by
     intro r hr
     have hlen := prefixOfUpSeq_length_mono d hmono (r + 1) (by omega) (by omega)
-    simp only [Nat.add_sub_cancel] at hlen
+    simp only [𝓪] at hlen
     have hlast := (prefixOfUpSeq_cone_and_noDW d (r + 1) (by omega) (by omega)).2.2
     have htake := hpre_take (r + 1) (by omega) (by omega)
     have hidx : r + d.val ⟨r, hr⟩ < (prefixOfUpSeq d (r + 1) (by omega)).length := by rw [hlen]; omega
     have h1 : (prefixOfUpSeq d (r + 1) (by omega))[r + d.val ⟨r, hr⟩]? = some .U := by
-      rw [List.getLast?_eq_getElem?, hlen] at hlast
+      rw [𝓮, hlen] at hlast
       simpa [show r + 1 + d.val ⟨r, hr⟩ - 1 = r + d.val ⟨r, hr⟩ by omega] using hlast
     rw [← htake, List.getElem?_take_of_lt hidx] at h1
     exact h1
@@ -4816,14 +4776,14 @@ private lemma pathOfUpSeq_valleys_mono {n : ℕ} (hn : 1 ≤ n) (d : InvSeq n)
         (((r + 2 : ℕ) : ℤ) + (d.val ⟨r + 1, hr⟩ : ℤ), ((r + 2 : ℕ) : ℤ) - (d.val ⟨r + 1, hr⟩ : ℤ)) := by
       have : pathPos (P.take (prefixOfUpSeq d (r + 2) (by omega)).length) (prefixOfUpSeq d (r + 2) (by omega)).length =
           pathPos P (prefixOfUpSeq d (r + 2) (by omega)).length := by
-        simp only [pathPos, List.take_take, Nat.min_self]
+        simp only [pathPos, 𝓨, 𝔖]
       rw [← hlen, ← this, htake]; exact hend
     have hlt : (r + 1) + d.val ⟨r + 1, hr⟩ < P.length := by
       have := d.prop ⟨r + 1, hr⟩; dsimp only at this; omega
     have hsucc := pathPos_succ P hlt
     have hU := hU_pos (r + 1) hr
-    rw [List.getElem?_eq_getElem hlt] at hU
-    have hU' : P[(r + 1) + d.val ⟨r + 1, hr⟩]'hlt = .U := Option.some.inj hU
+    rw [𝒣 hlt] at hU
+    have hU' : P[(r + 1) + d.val ⟨r + 1, hr⟩]'hlt = .U := 𝓈 hU
     rw [show (r + 1) + d.val ⟨r + 1, hr⟩ + 1 = (r + 2) + d.val ⟨r + 1, hr⟩ by omega, hpos_full, hU'] at hsucc
     have h2 := congrArg Prod.snd hsucc; simp only [stepDy] at h2; push_cast at h2 ⊢; omega
   refine ⟨?_, hheight⟩
@@ -4849,28 +4809,28 @@ private lemma pathOfUpSeq_valleys_mono {n : ℕ} (hn : 1 ≤ n) (d : InvSeq n)
         have hBlen : B.length = d.val ⟨q + 1, by omega⟩ - d.val ⟨q, by omega⟩ := by
           unfold B dwBlock; rw [if_pos (hmono q (by omega))]; simp
         have hQBlen : (Q ++ B).length = (q + 1) + d.val ⟨q + 1, by omega⟩ := by
-          have := hmono q (by omega); simp only [List.length_append, hQlen, hBlen]; omega
+          have := hmono q (by omega); simp only [𝒲, hQlen, hBlen]; omega
         change isValley (Q ++ B ++ [.U]) idx ↔ _
         constructor
         · rintro ⟨hpos, hlt, hD, hU⟩
           by_cases hltQ : idx < Q.length
-          · rw [List.append_assoc, List.getElem?_append_left (by omega)] at hD
-            rw [List.append_assoc, List.getElem?_append_left hltQ] at hU
+          · rw [𝒢, 𝒯 (by omega)] at hD
+            rw [𝒢, 𝒯 hltQ] at hU
             obtain ⟨r, hr, hlt_d, hidx⟩ := (ih (by omega) (by omega) idx).mp ⟨hpos, hltQ, hD, hU⟩
             exact ⟨r, by omega, hlt_d, hidx⟩
           · have hidx_end : idx = (Q ++ B).length := by
               by_contra hne
               have hltQB : idx < (Q ++ B).length := by
-                simp only [List.length_append, List.length_singleton] at hlt hne ⊢; omega
-              rw [List.getElem?_append_left hltQB, List.getElem?_append_right (by omega)] at hU
+                simp only [𝒲, 𝓎] at hlt hne ⊢; omega
+              rw [𝒯 hltQB, 𝒨 (by omega)] at hU
               unfold B dwBlock at hU; rw [if_pos (hmono q (by omega))] at hU
-              rw [List.getElem?_replicate] at hU; split_ifs at hU; cases hU
+              rw [𝓑] at hU; split_ifs at hU; cases hU
             have hBpos : 0 < B.length := by
               by_contra h0
               have hB0 : B = [] := List.eq_nil_of_length_eq_zero (by omega)
-              rw [hidx_end, hB0, List.append_nil, List.getElem?_append_left (by omega)] at hD
+              rw [hidx_end, hB0, List.append_nil, 𝒯 (by omega)] at hD
               have hQlast := (prefixOfUpSeq_cone_and_noDW d (q + 1) (by omega) (by omega)).2.2
-              rw [List.getLast?_eq_getElem?] at hQlast
+              rw [𝓮] at hQlast
               rw [hQlast] at hD; cases hD
             refine ⟨q, by omega, by omega, ?_⟩
             rw [hidx_end, hQBlen]
@@ -4879,34 +4839,33 @@ private lemma pathOfUpSeq_valleys_mono {n : ℕ} (hn : 1 ≤ n) (d : InvSeq n)
           · obtain ⟨h1, h2, hD, hU⟩ := (ih (by omega) (by omega) _).mpr ⟨r, hltq, hlt_d, rfl⟩
             change r + 1 + d.val ⟨r + 1, _⟩ < Q.length at h2
             refine ⟨h1, by simp; omega, ?_, ?_⟩
-            · rw [List.append_assoc, List.getElem?_append_left (by omega)]; exact hD
-            · rw [List.append_assoc, List.getElem?_append_left h2]; exact hU
+            · rw [𝒢, 𝒯 (by omega)]; exact hD
+            · rw [𝒢, 𝒯 h2]; exact hU
           · have hr_eq : r = q := by omega
             subst r
             have hidx_eq : (q + 1) + d.val ⟨q + 1, by omega⟩ = (Q ++ B).length := hQBlen.symm
             refine ⟨by omega, by rw [hidx_eq]; simp, ?_, ?_⟩
-            · rw [hidx_eq, List.getElem?_append_left (by simp; omega),
-                  List.getElem?_append_right (by simp only [List.length_append]; omega)]
-              unfold B dwBlock; rw [if_pos (hmono q (by omega)), List.getElem?_replicate, if_pos (by simp only [List.length_append, List.length_replicate] at *; omega)]
-            · rw [hidx_eq, List.getElem?_append_right le_rfl]; simp
+            · rw [hidx_eq, 𝒯 (by simp; omega), 𝒨 (by simp only [𝒲]; omega)]
+              unfold B dwBlock; rw [if_pos (hmono q (by omega)), 𝓑, if_pos (by simp only [𝒲, 𝓃] at *; omega)]
+            · rw [hidx_eq, 𝒨 le_rfl]; simp
   intro idx
   set P1 := prefixOfUpSeq d n le_rfl
-  set Dtail := List.replicate (n - d.val ⟨n - 1, by omega⟩) PathStep.D
+  set Dtail := 𝒵 (n - d.val ⟨n - 1, by omega⟩) PathStep.D
   change isValley (P1 ++ Dtail) idx ↔ _
   constructor
   · rintro ⟨h1, h2, hD, hU⟩
     have hlt1 : idx < P1.length := by
       by_contra hge
-      rw [List.getElem?_append_right (by omega)] at hU
-      simp only [Dtail, List.getElem?_replicate] at hU; split_ifs at hU; cases hU
-    rw [List.getElem?_append_left (by omega)] at hD
-    rw [List.getElem?_append_left hlt1] at hU
+      rw [𝒨 (by omega)] at hU
+      simp only [Dtail, 𝓑] at hU; split_ifs at hU; cases hU
+    rw [𝒯 (by omega)] at hD
+    rw [𝒯 hlt1] at hU
     exact (hval_pre n hn le_rfl idx).mp ⟨h1, hlt1, hD, hU⟩
   · intro h
     obtain ⟨h1, h2, hD, hU⟩ := (hval_pre n hn le_rfl idx).mpr h
     change idx < P1.length at h2
-    exact ⟨h1, by simp; omega, by rw [List.getElem?_append_left (by omega)]; exact hD,
-           by rw [List.getElem?_append_left h2]; exact hU⟩
+    exact ⟨h1, by simp; omega, by rw [𝒯 (by omega)]; exact hD,
+           by rw [𝒯 h2]; exact hU⟩
 
 private noncomputable def vmDyckPathEquivSeq {n : ℕ} (hn : 1 ≤ n) : VMDyckPath n ≃ VMDyckSeq n := by
   classical
@@ -4924,7 +4883,7 @@ private noncomputable def vmDyckPathEquivSeq {n : ℕ} (hn : 1 ≤ n) : VMDyckPa
         m := fun r => if r.val = 0 then 0 else V.mark (r.val + d.val.val r)
         m_zero_head := fun _ => by simp
         m_zero_flat := fun r hr hflat => by
-          simp only [Nat.add_eq_zero_iff, one_ne_zero, and_false, ↓reduceIte]
+          simp only [𝓥, one_ne_zero, and_false, ↓reduceIte]
           apply V.mark_zero_of_not_valley
           rw [hval.1]
           rintro ⟨q, hq, hlt, heq⟩
@@ -4933,7 +4892,7 @@ private noncomputable def vmDyckPathEquivSeq {n : ℕ} (hn : 1 ≤ n) : VMDyckPa
             have hmon : ∀ a b (ha : a < n) (hb : b < n), a ≤ b → d.val.val ⟨a, ha⟩ ≤ d.val.val ⟨b, hb⟩ := by
               intro a b ha hb hab; induction b with
               | zero =>
-                have ha0 : a = 0 := Nat.eq_zero_of_le_zero hab
+                have ha0 : a = 0 := 𝔌 hab
                 subst ha0; exact le_rfl
               | succ t iht =>
                 by_cases h : a = t + 1
@@ -4944,19 +4903,19 @@ private noncomputable def vmDyckPathEquivSeq {n : ℕ} (hn : 1 ≤ n) : VMDyckPa
             · have := hmon (r + 1) (q + 1) hr hq (by omega); omega
           subst hqr; omega
         m_le := fun r hr => by
-          simp only [Nat.add_eq_zero_iff, one_ne_zero, and_false, ↓reduceIte]
+          simp only [𝓥, one_ne_zero, and_false, ↓reduceIte]
           by_cases hval_r : isValley V.path ((r + 1) + d.val.val ⟨r + 1, hr⟩)
           · have hle := V.mark_le_height _ hval_r
             rw [hval.2 r hr] at hle
             have := d.val.prop ⟨r + 1, hr⟩; dsimp only at this; omega
-          · rw [V.mark_zero_of_not_valley _ hval_r]; exact Nat.zero_le _ }
+          · rw [V.mark_zero_of_not_valley _ hval_r]; exact 𝒷 _ }
   let ofSeq (S : VMDyckSeq n) : VMDyckPath n := by
     have hst : IsSteadyUpSeq S.d := by
       intro r hr hle l hl hrl
       have hmon : ∀ a b (ha : a < n) (hb : b < n), a ≤ b → S.d.val ⟨a, ha⟩ ≤ S.d.val ⟨b, hb⟩ := by
         intro a b ha hb hab; induction b with
         | zero =>
-          have ha0 : a = 0 := Nat.eq_zero_of_le_zero hab
+          have ha0 : a = 0 := 𝔌 hab
           subst ha0; exact le_rfl
         | succ t iht =>
           by_cases h : a = t + 1
@@ -4993,7 +4952,7 @@ private noncomputable def vmDyckPathEquivSeq {n : ℕ} (hn : 1 ≤ n) : VMDyckPa
       ∀ a b (ha : a < n) (hb : b < n), a ≤ b → d.val ⟨a, ha⟩ ≤ d.val ⟨b, hb⟩ := by
     intro d hmono a b ha hb hab; induction b with
     | zero =>
-      have ha0 : a = 0 := Nat.eq_zero_of_le_zero hab
+      have ha0 : a = 0 := 𝔌 hab
       subst ha0; exact le_rfl
     | succ t iht =>
       by_cases h : a = t + 1
@@ -5020,7 +4979,7 @@ private noncomputable def vmDyckPathEquivSeq {n : ℕ} (hn : 1 ≤ n) : VMDyckPa
           by_cases hv : isValley path idx
           · have hv' := (hval.1 idx).mp (hpath.symm ▸ hv)
             rw [dif_pos hv']
-            simp only [Nat.add_eq_zero_iff, one_ne_zero, and_false, ↓reduceIte]
+            simp only [𝓥, one_ne_zero, and_false, ↓reduceIte]
             rw [← hv'.choose_spec.choose_spec.2]
           · have hv' : ¬ ∃ (r : ℕ) (hr : r + 1 < n), _ := fun h => hv (hpath ▸ (hval.1 idx).mpr h)
             rw [dif_neg hv', mz idx hv]
@@ -5042,7 +5001,7 @@ private noncomputable def vmDyckPathEquivSeq {n : ℕ} (hn : 1 ≤ n) : VMDyckPa
             have hr_eq : r = ⟨q + 1, hq⟩ := Fin.ext hr_val
             rw [hr_eq]
             dsimp only [toSeq, ofSeq]
-            simp only [Nat.add_eq_zero_iff, one_ne_zero, and_false, ↓reduceIte, hd_eq]
+            simp only [𝓥, one_ne_zero, and_false, ↓reduceIte, hd_eq]
             by_cases hlt : S.d.val ⟨q, by omega⟩ < S.d.val ⟨q + 1, hq⟩
             · have hex : ∃ (r' : ℕ) (hr' : r' + 1 < n),
                   S.d.val ⟨r', by omega⟩ < S.d.val ⟨r' + 1, hr'⟩ ∧
@@ -5068,7 +5027,7 @@ private noncomputable def vmDyckPathEquivSeq {n : ℕ} (hn : 1 ≤ n) : VMDyckPa
                 subst hr'q; omega
               rw [dif_neg hno, S.m_zero_flat q hq hflat] }
 
-private theorem card_vmDyckPath (n : ℕ) (hn : 1 ≤ n) : Nat.card (VMDyckPath n) = pCat n := by
+private theorem card_vmDyckPath (n : ℕ) (hn : 1 ≤ n) : 𝕆 (VMDyckPath n) = pCat n := by
   rw [Nat.card_congr (vmDyckPathEquivSeq hn),
       card_eq_ruleCount_of_growsByRule vmDyckSeq_grows_rulePCat n hn,
       ← card_eq_ruleCount_of_growsByRule pCatInvSeq_grows_rulePCat n hn,
@@ -5090,11 +5049,11 @@ private lemma vmSteadyPath_ext {n : ℕ} {X Y : VMSteadyPath n} (hp : X.path = Y
   cases X; cases Y; simp only at hp hm; subst hp; subst hm; rfl
 
 private def vmTotalMark {n : ℕ} (V : VMSteadyPath n) : ℕ :=
-  ∑ k ∈ Finset.range V.path.length, V.mark k
+  ∑ k ∈ 𝒪 V.path.length, V.mark k
 
 private noncomputable def vmReturnsToMark {n : ℕ} (V : VMSteadyPath n) : ℕ := by
   classical
-  exact ((Finset.range V.path.length).filter fun k =>
+  exact ((𝒪 V.path.length).filter fun k =>
     isValley V.path k ∧ (V.mark k : ℤ) = (pathPos V.path k).2).card
 
 private def vmOfSteady {n : ℕ} (P : SteadyPath n) : VMSteadyPath n where
@@ -5103,8 +5062,8 @@ private def vmOfSteady {n : ℕ} (P : SteadyPath n) : VMSteadyPath n where
   mark := fun _ => 0
   mark_zero_of_not_valley := fun _ _ => rfl
   mark_le_height := fun k hk => by exact (P.prop.2.1 k (le_of_lt hk.2.1)).1
-  m2 := fun _ _ _ h => absurd h (Nat.lt_irrefl 0)
-  m3 := fun _ _ _ h => absurd h (Nat.lt_irrefl 0)
+  m2 := fun _ _ _ h => absurd h (𝕻 0)
+  m3 := fun _ _ _ h => absurd h (𝕻 0)
 
 private def vmOfVMDyck {n : ℕ} (V : VMDyckPath n) : VMSteadyPath n where
   path := V.path
@@ -5115,13 +5074,13 @@ private def vmOfVMDyck {n : ℕ} (V : VMDyckPath n) : VMSteadyPath n where
   m2 := fun _ w _ _ hw => by
     exfalso
     have hcnt : V.path.count .W = 0 := V.isDyck.2
-    have hmem : PathStep.W ∈ V.path := List.mem_of_getElem? hw
-    exact absurd (List.count_pos_iff.mpr hmem) (by omega)
+    have hmem : PathStep.W ∈ V.path := 𝕛 hw
+    exact absurd (𝔘.mpr hmem) (by omega)
   m3 := fun _ w _ _ hw => by
     exfalso
     have hcnt : V.path.count .W = 0 := V.isDyck.2
-    have hmem : PathStep.W ∈ V.path := List.mem_of_getElem? hw
-    exact absurd (List.count_pos_iff.mpr hmem) (by omega)
+    have hmem : PathStep.W ∈ V.path := 𝕛 hw
+    exact absurd (𝔘.mpr hmem) (by omega)
 
 private lemma vmReturnsToMark_ofSteady {n : ℕ} (P : SteadyPath n) :
     vmReturnsToMark (vmOfSteady P) = returnsToAxis P.val := by
@@ -5141,7 +5100,7 @@ private lemma vmReturnsToMark_ofSteady {n : ℕ} (P : SteadyPath n) :
         rw [show k - 1 + 1 = k by omega] at hsucc
         have hy := congrArg Prod.snd hsucc
         rw [hy0] at hy
-        rw [List.getElem?_eq_getElem (by omega)]
+        rw [𝒣 (by omega)]
         cases hstep : P.val[k - 1]'(by omega) with
         | D => rfl
         | U => simp [hstep, stepDy] at hy; omega
@@ -5159,7 +5118,7 @@ private lemma vmReturnsToMark_ofSteady {n : ℕ} (P : SteadyPath n) :
         have hsucc := pathPos_succ P.val hk
         have hcone := P.prop.2.1 (k + 1) (by omega)
         have hy := congrArg Prod.snd hsucc; rw [hy0] at hy
-        rw [List.getElem?_eq_getElem hk]
+        rw [𝒣 hk]
         cases hstep : P.val[k]'hk with
         | U => rfl
         | D => simp [hstep, stepDy] at hy; omega
@@ -5167,19 +5126,19 @@ private lemma vmReturnsToMark_ofSteady {n : ℕ} (P : SteadyPath n) :
           have hno := P.prop.2.2.1 (k - 1) (by omega)
           have hk_eq : k - 1 + 1 = k := by omega
           exact absurd ⟨hprevD, by convert hstep using 2⟩ hno.2
-  have hcard : ((Finset.range P.val.length).filter fun k => isValley P.val k ∧ ((0 : ℕ) : ℤ) = (pathPos P.val k).2).card =
-      ((Finset.range P.val.length).filter fun k => 0 < k ∧ (pathPos P.val k).2 = 0).card := by
-    congr 1; ext k; simp only [Finset.mem_filter, Finset.mem_range]
+  have hcard : ((𝒪 P.val.length).filter fun k => isValley P.val k ∧ ((0 : ℕ) : ℤ) = (pathPos P.val k).2).card =
+      ((𝒪 P.val.length).filter fun k => 0 < k ∧ (pathPos P.val k).2 = 0).card := by
+    congr 1; ext k; simp only [𝒜, 𝒦]
     exact ⟨fun ⟨hk, h⟩ => ⟨hk, (hiff k hk).mp h⟩, fun ⟨hk, h⟩ => ⟨hk, (hiff k hk).mpr h⟩⟩
   rw [hcard]
   have hlist : ∀ m (p : ℕ → Prop) [DecidablePred p],
-      ((List.range m).filter fun k => decide (p k)).length = ((Finset.range m).filter p).card := by
+      ((𝒥 m).filter fun k => decide (p k)).length = ((𝒪 m).filter p).card := by
     intro m p _; induction m with
     | zero => simp
     | succ r ih =>
-      rw [List.range_succ, List.filter_append, List.length_append, ih, Finset.range_add_one, Finset.filter_insert]
+      rw [𝔀, 𝕥, 𝒲, ih, 𝖕, 𝖛]
       by_cases hr : p r
-      · rw [if_pos hr, Finset.card_insert_of_notMem (by simp)]; simp [hr]
+      · rw [if_pos hr, 𝖟 (by simp)]; simp [hr]
       · rw [if_neg hr]; simp [hr]
   exact (hlist P.val.length (fun k => 0 < k ∧ (pathPos P.val k).2 = 0)).symm
 
@@ -5190,15 +5149,15 @@ private def Balanced (F : List PathStep) : Prop :=
 private lemma balanced_nil : Balanced [] := ⟨rfl, fun j hj => by simp at hj; subst hj; exact le_rfl⟩
 
 private lemma balanced_first_ne_D {F : List PathStep} (hb : Balanced F) (hne : F ≠ []) :
-    F[0]'(List.length_pos_of_ne_nil hne) ≠ .D := by
+    F[0]'(𝒞 hne) ≠ .D := by
   intro hD
-  have h1 := hb.2 1 (List.length_pos_of_ne_nil hne)
-  rw [pathPos_succ F (List.length_pos_of_ne_nil hne), pathPos_zero, hD] at h1
+  have h1 := hb.2 1 (𝒞 hne)
+  rw [pathPos_succ F (𝒞 hne), pathPos_zero, hD] at h1
   simp [stepDy] at h1
 
 private lemma balanced_last_eq_D {F : List PathStep} (hb : Balanced F) (hne : F ≠ []) :
-    F[F.length - 1]'(Nat.sub_lt (List.length_pos_of_ne_nil hne) Nat.zero_lt_one) = .D := by
-  have hpos : 0 < F.length := List.length_pos_of_ne_nil hne
+    F[F.length - 1]'(𝓇 (𝒞 hne) 𝒶) = .D := by
+  have hpos : 0 < F.length := 𝒞 hne
   have hsucc := pathPos_succ F (show F.length - 1 < F.length by omega)
   rw [show F.length - 1 + 1 = F.length by omega] at hsucc
   have hy := congrArg Prod.snd hsucc
@@ -5217,22 +5176,22 @@ private lemma balanced_nonempty_delta_ge_two {F : List PathStep} (hb : Balanced 
     by_contra h0
     have hnoU : ∀ i (hi : i < F.length), F[i] ≠ .U := fun i hi hU => by
       have : PathStep.U ∈ F := by rw [← hU]; exact List.getElem_mem hi
-      have := List.count_pos_iff.mpr this; omega
-    have hpos : 0 < F.length := List.length_pos_of_ne_nil hne
+      have := 𝔘.mpr this; omega
+    have hpos : 0 < F.length := 𝒞 hne
     rcases list_noU_noDW_eq_replicate F hnoU hnoDW with hFD | hFW
     · have h0D : F[0]'hpos = .D := by
         have h := congrArg (fun l => l[0]?) hFD
-        rw [List.getElem?_eq_getElem hpos, List.getElem?_replicate, if_pos hpos] at h
-        exact Option.some.inj h
+        rw [𝒣 hpos, 𝓑, if_pos hpos] at h
+        exact 𝓈 h
       exact balanced_first_ne_D hb hne h0D
     · have hlW : F[F.length - 1]'(by omega) = .W := by
         have h := congrArg (fun l => l[F.length - 1]?) hFW
-        rw [List.getElem?_eq_getElem (by omega), List.getElem?_replicate, if_pos (by omega)] at h
-        exact Option.some.inj h
+        rw [𝒣 (by omega), 𝓑, if_pos (by omega)] at h
+        exact 𝓈 h
       have hlD := balanced_last_eq_D hb hne
       rw [hlW] at hlD; cases hlD
   have hadd := pathPos_add_eq_two_count_U F F.length
-  rw [List.take_length, hb.1] at hadd
+  rw [𝓘, hb.1] at hadd
   rw [hb.1]; omega
 
 /-- Helper: given a path `P` and an index `i` with `y(i) ≥ y0` and a later index `j > i` with `y(j) < y0`,
@@ -5242,18 +5201,18 @@ private lemma exists_first_drop (P : List PathStep) (i j : ℕ) (y0 : ℤ)
     ∃ (r : ℕ) (_hr : r < P.length), i ≤ r ∧ r < j ∧ (pathPos P r).2 = y0 ∧ P[r] = .D ∧
       (∀ t, i ≤ t → t ≤ r → y0 ≤ (pathPos P t).2) := by
   classical
-  let S := (Finset.Icc (i + 1) j).filter fun t => (pathPos P t).2 < y0
-  have hSne : S.Nonempty := ⟨j, Finset.mem_filter.mpr ⟨Finset.mem_Icc.mpr ⟨by omega, le_rfl⟩, hyj⟩⟩
+  let S := (𝓒 (i + 1) j).filter fun t => (pathPos P t).2 < y0
+  have hSne : S.Nonempty := ⟨j, 𝒜.mpr ⟨𝓍.mpr ⟨by omega, le_rfl⟩, hyj⟩⟩
   set t0 := S.min' hSne
-  have ht0m := Finset.mem_filter.mp (show t0 ∈ S from Finset.min'_mem S hSne)
-  have ht0_icc := Finset.mem_Icc.mp ht0m.1
+  have ht0m := 𝒜.mp (show t0 ∈ S from 𝔎 S hSne)
+  have ht0_icc := 𝓍.mp ht0m.1
   have hr_ge : ∀ t, i ≤ t → t ≤ t0 - 1 → y0 ≤ (pathPos P t).2 := by
     intro t ht1 ht2
     by_cases hti : t = i
     · subst hti; exact hyi
     · by_contra hlt; push Not at hlt
-      have hmem : t ∈ S := Finset.mem_filter.mpr ⟨Finset.mem_Icc.mpr ⟨by omega, by omega⟩, hlt⟩
-      have : t0 ≤ t := Finset.min'_le S t hmem; omega
+      have hmem : t ∈ S := 𝒜.mpr ⟨𝓍.mpr ⟨by omega, by omega⟩, hlt⟩
+      have : t0 ≤ t := 𝓸 S t hmem; omega
   have hsucc := pathPos_succ P (show t0 - 1 < P.length by omega)
   rw [show t0 - 1 + 1 = t0 by omega] at hsucc
   have hy_prev := hr_ge (t0 - 1) (by omega) le_rfl
@@ -5274,22 +5233,22 @@ private lemma exists_last_rise (P : List PathStep) (i : ℕ) (y0 : ℤ)
     ∃ (p : ℕ) (_hp : p < P.length), p < i ∧ (pathPos P p).2 = y0 ∧ (P[p] = .U ∨ P[p] = .W) ∧
       (∀ t, p + 1 ≤ t → t ≤ i → y0 + 1 ≤ (pathPos P t).2) := by
   classical
-  let S := (Finset.range i).filter fun t => (pathPos P t).2 ≤ y0
+  let S := (𝒪 i).filter fun t => (pathPos P t).2 ≤ y0
   have hi_pos : 0 < i := by
     by_contra h0
     have hi0 : i = 0 := by omega
     subst hi0; simp [pathPos] at hyi; omega
-  have hSne : S.Nonempty := ⟨0, Finset.mem_filter.mpr ⟨Finset.mem_range.mpr hi_pos, by simp [pathPos]; omega⟩⟩
+  have hSne : S.Nonempty := ⟨0, 𝒜.mpr ⟨𝒦.mpr hi_pos, by simp [pathPos]; omega⟩⟩
   set p := S.max' hSne
-  have hpm := Finset.mem_filter.mp (show p ∈ S from Finset.max'_mem S hSne)
-  have hpi : p < i := Finset.mem_range.mp hpm.1
+  have hpm := 𝒜.mp (show p ∈ S from 𝓫 S hSne)
+  have hpi : p < i := 𝒦.mp hpm.1
   have hge_after : ∀ t, p + 1 ≤ t → t ≤ i → y0 + 1 ≤ (pathPos P t).2 := by
     intro t ht1 ht2
     by_cases hti : t = i
     · subst hti; exact hyi
     · by_contra hlt; push Not at hlt
-      have hmem : t ∈ S := Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (by omega), by omega⟩
-      have : t ≤ p := Finset.le_max' S t hmem; omega
+      have hmem : t ∈ S := 𝒜.mpr ⟨𝒦.mpr (by omega), by omega⟩
+      have : t ≤ p := 𝓳 S t hmem; omega
   have hsucc := pathPos_succ P (show p < P.length by omega)
   have hy_eq := congrArg Prod.snd hsucc
   have hy_next := hge_after (p + 1) le_rfl (by omega)
@@ -5341,32 +5300,32 @@ private structure ThetaSplit {n : ℕ} (V : VMSteadyPath n) where
 private lemma exists_phiSplit {n : ℕ} (V : VMSteadyPath n) (hW : 0 < numW V.path) :
     Nonempty (PhiSplit V) := by
   classical
-  let Wset : Finset ℕ := (Finset.range V.path.length).filter fun i => V.path[i]? = some .W
+  let Wset : Finset ℕ := (𝒪 V.path.length).filter fun i => V.path[i]? = some .W
   have hWne : Wset.Nonempty := by
-    have hmem : PathStep.W ∈ V.path := List.count_pos_iff.mp hW
+    have hmem : PathStep.W ∈ V.path := 𝔘.mp hW
     obtain ⟨i, hi, hget⟩ := List.mem_iff_getElem.mp hmem
-    exact ⟨i, Finset.mem_filter.mpr ⟨Finset.mem_range.mpr hi, by rw [List.getElem?_eq_getElem hi, hget]⟩⟩
-  let minY : ℤ := (Wset.image fun i => (pathPos V.path i).2).min' (Finset.Nonempty.image hWne (fun i => (pathPos V.path i).2))
+    exact ⟨i, 𝒜.mpr ⟨𝒦.mpr hi, by rw [𝒣 hi, hget]⟩⟩
+  let minY : ℤ := (Wset.image fun i => (pathPos V.path i).2).min' (𝓢 hWne (fun i => (pathPos V.path i).2))
   let Wbot : Finset ℕ := Wset.filter fun i => (pathPos V.path i).2 = minY
   have hWbot_ne : Wbot.Nonempty := by
-    obtain ⟨i, hi, hEq⟩ := Finset.mem_image.mp (Finset.min'_mem _ (Finset.Nonempty.image hWne (fun i => (pathPos V.path i).2)))
-    exact ⟨i, Finset.mem_filter.mpr ⟨hi, hEq⟩⟩
+    obtain ⟨i, hi, hEq⟩ := 𝒺.mp (𝔎 _ (𝓢 hWne (fun i => (pathPos V.path i).2)))
+    exact ⟨i, 𝒜.mpr ⟨hi, hEq⟩⟩
   let w := Wbot.max' hWbot_ne
-  have hwm := Finset.mem_filter.mp (Finset.max'_mem Wbot hWbot_ne)
-  have hw_set := Finset.mem_filter.mp hwm.1
-  have hw_lt : w < V.path.length := Finset.mem_range.mp hw_set.1
-  have hw_W : V.path[w]'hw_lt = .W := Option.some.inj (by rw [← List.getElem?_eq_getElem hw_lt]; exact hw_set.2)
+  have hwm := 𝒜.mp (𝓫 Wbot hWbot_ne)
+  have hw_set := 𝒜.mp hwm.1
+  have hw_lt : w < V.path.length := 𝒦.mp hw_set.1
+  have hw_W : V.path[w]'hw_lt = .W := 𝓈 (by rw [← 𝒣 hw_lt]; exact hw_set.2)
   have hw_min : ∀ i, V.path[i]? = some .W → (pathPos V.path w).2 ≤ (pathPos V.path i).2 := by
     intro i hi
     have hilt : i < V.path.length := by
-      by_contra hge; rw [List.getElem?_eq_none (by omega)] at hi; cases hi
+      by_contra hge; rw [𝕘 (by omega)] at hi; cases hi
     rw [hwm.2]
-    exact Finset.min'_le _ _ (Finset.mem_image_of_mem _ (Finset.mem_filter.mpr ⟨Finset.mem_range.mpr hilt, hi⟩))
+    exact 𝓸 _ _ (𝔃 _ (𝒜.mpr ⟨𝒦.mpr hilt, hi⟩))
   have hw_right : ∀ i, V.path[i]? = some .W → (pathPos V.path i).2 = (pathPos V.path w).2 → i ≤ w := by
     intro i hi hy
     have hilt : i < V.path.length := by
-      by_contra hge; rw [List.getElem?_eq_none (by omega)] at hi; cases hi
-    exact Finset.le_max' Wbot i (Finset.mem_filter.mpr ⟨Finset.mem_filter.mpr ⟨Finset.mem_range.mpr hilt, hi⟩, hy.trans hwm.2⟩)
+      by_contra hge; rw [𝕘 (by omega)] at hi; cases hi
+    exact 𝓳 Wbot i (𝒜.mpr ⟨𝒜.mpr ⟨𝒦.mpr hilt, hi⟩, hy.trans hwm.2⟩)
   -- `w ≥ 1`, `P[w - 1] = .U`, `w ≥ 2`, `P[w - 2] = .D`!
   have hw_pos : 0 < w := by
     by_contra h0
@@ -5384,7 +5343,7 @@ private lemma exists_phiSplit {n : ℕ} (V : VMSteadyPath n) (hW : 0 < numW V.pa
       have hsucc := pathPos_succ V.path (show w - 1 < V.path.length by omega)
       rw [show w - 1 + 1 = w by omega, h] at hsucc
       have hy := congrArg Prod.snd hsucc; simp [stepDy] at hy
-      have hle := hw_min (w - 1) (by rw [List.getElem?_eq_getElem (by omega), h])
+      have hle := hw_min (w - 1) (by rw [𝒣 (by omega), h])
       omega
   have hw_ge2 : 2 ≤ w := by
     by_contra hlt; have hw1 : w = 1 := by omega
@@ -5441,7 +5400,7 @@ private lemma exists_phiSplit {n : ℕ} (V : VMSteadyPath n) (hW : 0 < numW V.pa
     rcases hp_UW with hU | hW'
     · exact hU
     · exfalso
-      have hle := hw_min p (by rw [List.getElem?_eq_getElem hp_len, hW'])
+      have hle := hw_min p (by rw [𝒣 hp_len, hW'])
       omega
   have hy_end : (pathPos V.path V.path.length).2 = 0 := by rw [V.isSteady.1]
   have hw1_lt : w + 1 < V.path.length := by
@@ -5467,54 +5426,54 @@ private lemma exists_phiSplit {n : ℕ} (V : VMSteadyPath n) (hW : 0 < numW V.pa
   let B := (V.path.drop (w + 1)).take (b - (w + 1))
   let C := (V.path.drop (b + 1)).take (c - (b + 1))
   let S := V.path.drop (c + 1)
-  have hPr_len : Pr.length = p := List.length_take_of_le (by omega)
-  have hA_len : A.length = w - 2 - (p + 1) := by simp only [A, List.length_take, List.length_drop]; omega
-  have hB_len : B.length = b - (w + 1) := by simp only [B, List.length_take, List.length_drop]; omega
-  have hC_len : C.length = c - (b + 1) := by simp only [C, List.length_take, List.length_drop]; omega
+  have hPr_len : Pr.length = p := 𝔉 (by omega)
+  have hA_len : A.length = w - 2 - (p + 1) := by simp only [A, 𝒻, 𝓙]; omega
+  have hB_len : B.length = b - (w + 1) := by simp only [B, 𝒻, 𝓙]; omega
+  have hC_len : C.length = c - (b + 1) := by simp only [C, 𝒻, 𝓙]; omega
   have hS_len : S.length = V.path.length - (c + 1) := by simp [S]
   have hEq : V.path = Pr ++ [.U] ++ A ++ [.D, .U, .W] ++ B ++ [.D] ++ C ++ [.D] ++ S := by
     have hslice : ∀ (a d : ℕ), a ≤ d → d ≤ V.path.length →
         V.path.take d = V.path.take a ++ (V.path.drop a).take (d - a) := by
       intro a d had hdl
-      refine List.ext_getElem (by simp; omega) fun idx h1 h2 => ?_
+      refine 𝒳 (by simp; omega) fun idx h1 h2 => ?_
       by_cases hlt : idx < a
-      · rw [List.getElem_append_left (by simp; omega), List.getElem_take, List.getElem_take]
-      · rw [List.getElem_append_right (by simp; omega), List.getElem_take, List.getElem_take, List.getElem_drop]
+      · rw [𝒡 (by simp; omega), 𝒧, 𝒧]
+      · rw [𝒤 (by simp; omega), 𝒧, 𝒧, 𝓯]
         congr 1; simp; omega
     have h1 : V.path.take (p + 1) = Pr ++ [.U] := by
-      rw [List.take_succ_eq_append_getElem hp_len, hp_U]
+      rw [𝒬 hp_len, hp_U]
     have h2 : V.path.take (w - 2) = Pr ++ [.U] ++ A := by
       rw [hslice (p + 1) (w - 2) (by omega) (by omega), h1]
     have h3 : V.path.take (w + 1) = Pr ++ [.U] ++ A ++ [.D, .U, .W] := by
-      rw [List.take_succ_eq_append_getElem hw_lt, hw_W]
-      rw [show w = (w - 1) + 1 by omega, List.take_succ_eq_append_getElem (by omega), hw_prev_U]
-      rw [show w - 1 = (w - 2) + 1 by omega, List.take_succ_eq_append_getElem (by omega), hw_prev2_D, h2]
-      simp [List.append_assoc]
+      rw [𝒬 hw_lt, hw_W]
+      rw [show w = (w - 1) + 1 by omega, 𝒬 (by omega), hw_prev_U]
+      rw [show w - 1 = (w - 2) + 1 by omega, 𝒬 (by omega), hw_prev2_D, h2]
+      simp [𝒢]
     have h4 : V.path.take b = Pr ++ [.U] ++ A ++ [.D, .U, .W] ++ B := by
       rw [hslice (w + 1) b (by omega) (by omega), h3]
     have h5 : V.path.take (b + 1) = Pr ++ [.U] ++ A ++ [.D, .U, .W] ++ B ++ [.D] := by
-      rw [List.take_succ_eq_append_getElem hb_len, hb_D, h4]
+      rw [𝒬 hb_len, hb_D, h4]
     have h6 : V.path.take c = Pr ++ [.U] ++ A ++ [.D, .U, .W] ++ B ++ [.D] ++ C := by
       rw [hslice (b + 1) c (by omega) (by omega), h5]
     have h7 : V.path.take (c + 1) = Pr ++ [.U] ++ A ++ [.D, .U, .W] ++ B ++ [.D] ++ C ++ [.D] := by
-      rw [List.take_succ_eq_append_getElem hc_len, hc_D, h6]
-    rw [← h7]; exact (List.take_append_drop (c + 1) V.path).symm
+      rw [𝒬 hc_len, hc_D, h6]
+    rw [← h7]; exact (𝔞 (c + 1) V.path).symm
   have hsub_pos : ∀ (L : List PathStep) (s len : ℕ), s + len ≤ L.length →
       ∀ j ≤ len, (pathPos ((L.drop s).take len) j).2 = (pathPos L (s + j)).2 - (pathPos L s).2 := by
     intro L s len hsl j hj
     have htake : L.take (s + j) = L.take s ++ ((L.drop s).take len).take j := by
-      rw [List.take_take, Nat.min_eq_left hj]
-      refine List.ext_getElem (by simp; omega) fun idx h1 h2 => ?_
+      rw [𝓨, 𝓐 hj]
+      refine 𝒳 (by simp; omega) fun idx h1 h2 => ?_
       by_cases hlt : idx < s
-      · rw [List.getElem_append_left (by simp; omega), List.getElem_take, List.getElem_take]
-      · rw [List.getElem_append_right (by simp; omega), List.getElem_take, List.getElem_take, List.getElem_drop]
+      · rw [𝒡 (by simp; omega), 𝒧, 𝒧]
+      · rw [𝒤 (by simp; omega), 𝒧, 𝒧, 𝓯]
         congr 1; simp; omega
     have h := congrArg (fun M => (M.map stepDy).sum) htake
-    simp only [List.map_append, List.sum_append] at h
+    simp only [𝓖, 𝓷] at h
     change (pathPos L (s + j)).2 = (pathPos L s).2 + (pathPos ((L.drop s).take len) j).2 at h
     omega
   refine ⟨⟨Pr, A, B, C, S, k, hEq, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩⟩
-  · simp only [Pr, pathPos, List.length_take, Nat.min_eq_left (by omega : p ≤ V.path.length), List.take_take, Nat.min_self]
+  · simp only [Pr, pathPos, 𝒻, 𝓐 (by omega : p ≤ V.path.length), 𝓨, 𝔖]
     exact hp_y
   · refine ⟨?_, fun j hj => ?_⟩
     · rw [hA_len, hsub_pos V.path (p + 1) (w - 2 - (p + 1)) (by omega) _ le_rfl]
@@ -5534,7 +5493,7 @@ private lemma exists_phiSplit {n : ℕ} (V : VMSteadyPath n) (hW : 0 < numW V.pa
       rw [hsub_pos V.path (w + 1) (b - (w + 1)) (by omega) j hj]
       have hge := hb_above (w + 1 + j) (by omega) (by omega)
       omega
-  · intro h0; have := congrArg List.length h0; rw [hB_len] at this; simp at this; omega
+  · intro h0; have := congrArg 𝔆 h0; rw [hB_len] at this; simp at this; omega
   · refine ⟨?_, fun j hj => ?_⟩
     · rw [hC_len, hsub_pos V.path (b + 1) (c - (b + 1)) (by omega) _ le_rfl]
       rw [show b + 1 + (c - (b + 1)) = c by omega, hc_y, hy_b1]; omega
@@ -5549,45 +5508,43 @@ private lemma exists_phiSplit {n : ℕ} (V : VMSteadyPath n) (hW : 0 < numW V.pa
 private lemma exists_thetaSplit {n : ℕ} (V : VMSteadyPath n) (hM : 0 < vmTotalMark V) :
     Nonempty (ThetaSplit V) := by
   classical
-  let Mset : Finset ℕ := (Finset.range V.path.length).filter fun v => 0 < V.mark v
+  let Mset : Finset ℕ := (𝒪 V.path.length).filter fun v => 0 < V.mark v
   have hMne : Mset.Nonempty := by
     by_contra hemp
-    rw [Finset.not_nonempty_iff_eq_empty] at hemp
+    rw [𝔇] at hemp
     have h0 : vmTotalMark V = 0 := by
       unfold vmTotalMark
-      refine Finset.sum_eq_zero fun v hv => ?_
+      refine 𝔭 fun v hv => ?_
       by_contra hne
-      have hmem : v ∈ Mset := Finset.mem_filter.mpr ⟨hv, Nat.pos_of_ne_zero hne⟩
-      rw [hemp] at hmem; exact Finset.notMem_empty v hmem
+      have hmem : v ∈ Mset := 𝒜.mpr ⟨hv, 𝔶 hne⟩
+      rw [hemp] at hmem; exact 𝔑 v hmem
     omega
-  let maxY : ℤ := (Mset.image fun v => (pathPos V.path v).2).max' (Finset.Nonempty.image hMne (fun v => (pathPos V.path v).2))
+  let maxY : ℤ := (Mset.image fun v => (pathPos V.path v).2).max' (𝓢 hMne (fun v => (pathPos V.path v).2))
   let Mtop : Finset ℕ := Mset.filter fun v => (pathPos V.path v).2 = maxY
   have hMtop_ne : Mtop.Nonempty := by
-    obtain ⟨v, hv, hEq⟩ := Finset.mem_image.mp (Finset.max'_mem _ (Finset.Nonempty.image hMne (fun v => (pathPos V.path v).2)))
-    exact ⟨v, Finset.mem_filter.mpr ⟨hv, hEq⟩⟩
+    obtain ⟨v, hv, hEq⟩ := 𝒺.mp (𝓫 _ (𝓢 hMne (fun v => (pathPos V.path v).2)))
+    exact ⟨v, 𝒜.mpr ⟨hv, hEq⟩⟩
   set v := Mtop.min' hMtop_ne
-  have hvm := Finset.mem_filter.mp (show v ∈ Mtop from Finset.min'_mem Mtop hMtop_ne)
-  have hv_set := Finset.mem_filter.mp hvm.1
-  have hv_lt : v < V.path.length := Finset.mem_range.mp hv_set.1
+  have hvm := 𝒜.mp (show v ∈ Mtop from 𝔎 Mtop hMtop_ne)
+  have hv_set := 𝒜.mp hvm.1
+  have hv_lt : v < V.path.length := 𝒦.mp hv_set.1
   have hv_mpos : 0 < V.mark v := hv_set.2
   have hv_val : isValley V.path v := by
     by_contra hnv
     have := V.mark_zero_of_not_valley v hnv
     omega
   have hv_pos : 0 < v := hv_val.1
-  have hv_prevD : V.path[v - 1]'(by omega) = .D :=
-    Option.some.inj (by rw [← List.getElem?_eq_getElem (by omega)]; exact hv_val.2.2.1)
-  have hv_U : V.path[v]'hv_lt = .U :=
-    Option.some.inj (by rw [← List.getElem?_eq_getElem hv_lt]; exact hv_val.2.2.2)
+  have hv_prevD : V.path[v - 1]'(by omega) = .D := 𝓈 (by rw [← 𝒣 (by omega)]; exact hv_val.2.2.1)
+  have hv_U : V.path[v]'hv_lt = .U := 𝓈 (by rw [← 𝒣 hv_lt]; exact hv_val.2.2.2)
   have hv_max : ∀ u, isValley V.path u → 0 < V.mark u → (pathPos V.path u).2 ≤ (pathPos V.path v).2 := by
     intro u hu hum
     rw [hvm.2]
-    have hm : u ∈ Mset := Finset.mem_filter.mpr ⟨Finset.mem_range.mpr hu.2.1, hum⟩
-    exact Finset.le_max' _ _ (Finset.mem_image_of_mem (fun u => (pathPos V.path u).2) hm)
+    have hm : u ∈ Mset := 𝒜.mpr ⟨𝒦.mpr hu.2.1, hum⟩
+    exact 𝓳 _ _ (𝔃 (fun u => (pathPos V.path u).2) hm)
   have hv_left : ∀ u, isValley V.path u → 0 < V.mark u → (pathPos V.path u).2 = (pathPos V.path v).2 → v ≤ u := by
     intro u hu hum hy
-    have hm : u ∈ Mset := Finset.mem_filter.mpr ⟨Finset.mem_range.mpr hu.2.1, hum⟩
-    exact Finset.min'_le Mtop u (Finset.mem_filter.mpr ⟨hm, hy.trans hvm.2⟩)
+    have hm : u ∈ Mset := 𝒜.mpr ⟨𝒦.mpr hu.2.1, hum⟩
+    exact 𝓸 Mtop u (𝒜.mpr ⟨hm, hy.trans hvm.2⟩)
   have hy_v_ge1 : 1 ≤ (pathPos V.path v).2 := by
     have := V.mark_le_height v hv_val; omega
   let k : ℕ := ((pathPos V.path v).2 - 1).toNat
@@ -5601,7 +5558,7 @@ private lemma exists_thetaSplit {n : ℕ} (V : VMSteadyPath n) (hM : 0 < vmTotal
     rcases hp_UW with hU | hW'
     · exact hU
     · exfalso
-      have hle := V.m2 v p hv_val hv_mpos (by rw [List.getElem?_eq_getElem hp_len, hW'])
+      have hle := V.m2 v p hv_val hv_mpos (by rw [𝒣 hp_len, hW'])
       omega
   have hp1_lt_v : p + 1 < v := by
     by_contra hge
@@ -5627,44 +5584,44 @@ private lemma exists_thetaSplit {n : ℕ} (V : VMSteadyPath n) (hM : 0 < vmTotal
   let B := (V.path.drop (v + 1)).take (b - (v + 1))
   let C := (V.path.drop (b + 1)).take (c - (b + 1))
   let S := V.path.drop (c + 1)
-  have hPr_len : Pr.length = p := List.length_take_of_le (by omega)
-  have hA_len : A.length = v - (p + 1) := by simp only [A, List.length_take, List.length_drop]; omega
-  have hB_len : B.length = b - (v + 1) := by simp only [B, List.length_take, List.length_drop]; omega
-  have hC_len : C.length = c - (b + 1) := by simp only [C, List.length_take, List.length_drop]; omega
+  have hPr_len : Pr.length = p := 𝔉 (by omega)
+  have hA_len : A.length = v - (p + 1) := by simp only [A, 𝒻, 𝓙]; omega
+  have hB_len : B.length = b - (v + 1) := by simp only [B, 𝒻, 𝓙]; omega
+  have hC_len : C.length = c - (b + 1) := by simp only [C, 𝒻, 𝓙]; omega
   have hS_len : S.length = V.path.length - (c + 1) := by simp [S]
   have hEq : V.path = Pr ++ [.U] ++ A ++ [.U] ++ B ++ [.D] ++ C ++ [.D] ++ S := by
     have hslice : ∀ (a d : ℕ), a ≤ d → d ≤ V.path.length →
         V.path.take d = V.path.take a ++ (V.path.drop a).take (d - a) := by
       intro a d had hdl
-      refine List.ext_getElem (by simp; omega) fun idx h1 h2 => ?_
+      refine 𝒳 (by simp; omega) fun idx h1 h2 => ?_
       by_cases hlt : idx < a
-      · rw [List.getElem_append_left (by simp; omega), List.getElem_take, List.getElem_take]
-      · rw [List.getElem_append_right (by simp; omega), List.getElem_take, List.getElem_take, List.getElem_drop]
+      · rw [𝒡 (by simp; omega), 𝒧, 𝒧]
+      · rw [𝒤 (by simp; omega), 𝒧, 𝒧, 𝓯]
         congr 1; simp; omega
-    have h1 : V.path.take (p + 1) = Pr ++ [.U] := by rw [List.take_succ_eq_append_getElem hp_len, hp_U]
+    have h1 : V.path.take (p + 1) = Pr ++ [.U] := by rw [𝒬 hp_len, hp_U]
     have h2 : V.path.take v = Pr ++ [.U] ++ A := by rw [hslice (p + 1) v (by omega) (by omega), h1]
-    have h3 : V.path.take (v + 1) = Pr ++ [.U] ++ A ++ [.U] := by rw [List.take_succ_eq_append_getElem hv_lt, hv_U, h2]
+    have h3 : V.path.take (v + 1) = Pr ++ [.U] ++ A ++ [.U] := by rw [𝒬 hv_lt, hv_U, h2]
     have h4 : V.path.take b = Pr ++ [.U] ++ A ++ [.U] ++ B := by rw [hslice (v + 1) b (by omega) (by omega), h3]
-    have h5 : V.path.take (b + 1) = Pr ++ [.U] ++ A ++ [.U] ++ B ++ [.D] := by rw [List.take_succ_eq_append_getElem hb_len, hb_D, h4]
+    have h5 : V.path.take (b + 1) = Pr ++ [.U] ++ A ++ [.U] ++ B ++ [.D] := by rw [𝒬 hb_len, hb_D, h4]
     have h6 : V.path.take c = Pr ++ [.U] ++ A ++ [.U] ++ B ++ [.D] ++ C := by rw [hslice (b + 1) c (by omega) (by omega), h5]
-    have h7 : V.path.take (c + 1) = Pr ++ [.U] ++ A ++ [.U] ++ B ++ [.D] ++ C ++ [.D] := by rw [List.take_succ_eq_append_getElem hc_len, hc_D, h6]
-    rw [← h7]; exact (List.take_append_drop (c + 1) V.path).symm
+    have h7 : V.path.take (c + 1) = Pr ++ [.U] ++ A ++ [.U] ++ B ++ [.D] ++ C ++ [.D] := by rw [𝒬 hc_len, hc_D, h6]
+    rw [← h7]; exact (𝔞 (c + 1) V.path).symm
   have hsub_pos : ∀ (L : List PathStep) (s len : ℕ), s + len ≤ L.length →
       ∀ j ≤ len, (pathPos ((L.drop s).take len) j).2 = (pathPos L (s + j)).2 - (pathPos L s).2 := by
     intro L s len hsl j hj
     have htake : L.take (s + j) = L.take s ++ ((L.drop s).take len).take j := by
-      rw [List.take_take, Nat.min_eq_left hj]
-      refine List.ext_getElem (by simp; omega) fun idx h1 h2 => ?_
+      rw [𝓨, 𝓐 hj]
+      refine 𝒳 (by simp; omega) fun idx h1 h2 => ?_
       by_cases hlt : idx < s
-      · rw [List.getElem_append_left (by simp; omega), List.getElem_take, List.getElem_take]
-      · rw [List.getElem_append_right (by simp; omega), List.getElem_take, List.getElem_take, List.getElem_drop]
+      · rw [𝒡 (by simp; omega), 𝒧, 𝒧]
+      · rw [𝒤 (by simp; omega), 𝒧, 𝒧, 𝓯]
         congr 1; simp; omega
     have h := congrArg (fun M => (M.map stepDy).sum) htake
-    simp only [List.map_append, List.sum_append] at h
+    simp only [𝓖, 𝓷] at h
     change (pathPos L (s + j)).2 = (pathPos L s).2 + (pathPos ((L.drop s).take len) j).2 at h
     omega
   refine ⟨⟨Pr, A, B, C, S, k, hEq, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩⟩
-  · simp only [Pr, pathPos, List.length_take, Nat.min_eq_left (by omega : p ≤ V.path.length), List.take_take, Nat.min_self]
+  · simp only [Pr, pathPos, 𝒻, 𝓐 (by omega : p ≤ V.path.length), 𝓨, 𝔖]
     exact hp_y
   · refine ⟨?_, fun j hj => ?_⟩
     · rw [hA_len, hsub_pos V.path (p + 1) (v - (p + 1)) (by omega) _ le_rfl]
@@ -5676,7 +5633,7 @@ private lemma exists_thetaSplit {n : ℕ} (V : VMSteadyPath n) (hM : 0 < vmTotal
       have hs := pathPos_succ V.path (show p < V.path.length by omega)
       rw [hp_U] at hs; have := congrArg Prod.snd hs; simp [stepDy] at this
       have hge := hp_above (p + 1 + j) (by omega) (by omega); omega
-  · intro h0; have := congrArg List.length h0; rw [hA_len] at this; simp at this; omega
+  · intro h0; have := congrArg 𝔆 h0; rw [hA_len] at this; simp at this; omega
   · refine ⟨?_, fun j hj => ?_⟩
     · rw [hB_len, hsub_pos V.path (v + 1) (b - (v + 1)) (by omega) _ le_rfl]
       rw [show v + 1 + (b - (v + 1)) = b by omega, hb_y, hy_v1]; omega
@@ -5715,11 +5672,11 @@ private lemma deltaPos_append_right (P Q : List PathStep) (j : ℕ) :
 private lemma pathPos_append_len (P Q : List PathStep) :
     pathPos (P ++ Q) (P ++ Q).length =
       ((pathPos P P.length).1 + (pathPos Q Q.length).1, (pathPos P P.length).2 + (pathPos Q Q.length).2) := by
-  rw [List.length_append, pathPos_append_right]
+  rw [𝒲, pathPos_append_right]
 
 private lemma deltaPos_append_len (P Q : List PathStep) :
     deltaPos (P ++ Q) (P ++ Q).length = deltaPos P P.length + deltaPos Q Q.length := by
-  rw [List.length_append, deltaPos_append_right]
+  rw [𝒲, deltaPos_append_right]
 
 private lemma pathPos_U_len : pathPos [.U] 1 = (1, 1) := by decide
 private lemma pathPos_D_len : pathPos [.D] 1 = (1, -1) := by decide
@@ -5735,61 +5692,58 @@ private lemma deltaPos_DUW_len : deltaPos [PathStep.D, PathStep.U, PathStep.W] [
 
 /-- Shifted count of diagonal `U` steps: `U` steps at `i` with `d + δ(L, i) = 0`. -/
 private def diagCountShift (d : ℤ) (L : List PathStep) : ℕ :=
-  ((List.range L.length).filter fun i => L[i]? = some .U ∧ d + deltaPos L i = 0).length
+  ((𝒥 L.length).filter fun i => L[i]? = some .U ∧ d + deltaPos L i = 0).length
 
 private lemma diagCountShift_zero (L : List PathStep) : diagCountShift 0 L = diagSteps L := by
   unfold diagCountShift diagSteps
-  congr 1; apply List.filter_congr
+  congr 1; apply 𝔸
   intro i _
   simp only [deltaPos, zero_add, sub_eq_zero]
 
 private lemma diagCountShift_append (d : ℤ) (L₁ L₂ : List PathStep) :
     diagCountShift d (L₁ ++ L₂) = diagCountShift d L₁ + diagCountShift (d + deltaPos L₁ L₁.length) L₂ := by
   unfold diagCountShift
-  rw [List.length_append, List.range_add, List.filter_append, List.length_append]
+  rw [𝒲, 𝕃, 𝕥, 𝒲]
   congr 1
-  · congr 1; apply List.filter_congr
+  · congr 1; apply 𝔸
     intro i hi
-    have hlt : i < L₁.length := List.mem_range.mp hi
-    rw [List.getElem?_append_left hlt, deltaPos_append_left L₁ L₂ (le_of_lt hlt)]
-  · rw [List.filter_map, List.length_map]
-    congr 1; apply List.filter_congr
+    have hlt : i < L₁.length := 𝓀.mp hi
+    rw [𝒯 hlt, deltaPos_append_left L₁ L₂ (le_of_lt hlt)]
+  · rw [List.filter_map, 𝒿]
+    congr 1; apply 𝔸
     intro i hi
-    have hlt : i < L₂.length := List.mem_range.mp hi
-    simp only [Function.comp_apply, List.getElem?_append_right (Nat.le_add_right L₁.length i),
-      Nat.add_sub_cancel_left, deltaPos_append_right, add_assoc]
+    have hlt : i < L₂.length := 𝓀.mp hi
+    simp only [𝔡, 𝒨 (𝒾 L₁.length i), 𝒱, deltaPos_append_right, add_assoc]
 
 private lemma diagCountShift_nil (d : ℤ) : diagCountShift d [] = 0 := rfl
 private lemma diagCountShift_U (d : ℤ) : diagCountShift d [.U] = if d = 0 then 1 else 0 := by
   unfold diagCountShift
-  have hr : List.range 1 = [0] := rfl
+  have hr : 𝒥 1 = [0] := rfl
   have h0 : deltaPos [.U] 0 = 0 := rfl
-  simp only [List.length_singleton, hr, List.filter_cons, List.filter_nil,
-    List.getElem?_cons_zero, h0, add_zero, true_and, decide_eq_true_eq]
+  simp only [𝓎, hr, 𝕲, 𝕵, 𝕊, h0, add_zero, true_and, decide_eq_true_eq]
   split_ifs <;> rfl
 private lemma diagCountShift_D (d : ℤ) : diagCountShift d [.D] = 0 := by
-  unfold diagCountShift; simp [List.range_succ]
+  unfold diagCountShift; simp [𝔀]
 private lemma diagCountShift_DUW (d : ℤ) : diagCountShift d [.D, .U, .W] = if d + 2 = 0 then 1 else 0 := by
   unfold diagCountShift
-  have hr : List.range 3 = [0, 1, 2] := rfl
+  have hr : 𝒥 3 = [0, 1, 2] := rfl
   have h1 : deltaPos [.D, .U, .W] 1 = 2 := by decide
-  simp only [List.length_cons, List.length_nil, hr, List.filter_cons, List.filter_nil,
-    List.getElem?_cons_zero, List.getElem?_cons_succ, h1, Option.some.injEq, reduceCtorEq,
-    false_and, true_and, decide_false, Bool.false_eq_true, ↓reduceIte, decide_eq_true_eq]
+  simp only [𝔾, 𝒭, hr, 𝕲, 𝕵, 𝕊, List.getElem?_cons_succ, h1, 𝕇, reduceCtorEq,
+    false_and, true_and, decide_false, 𝔄, ↓reduceIte, decide_eq_true_eq]
   split_ifs <;> rfl
 
 /-- Exact `pathPos` formulas in all regions of `phiPath Pr A B C S`. -/
 private lemma phiPath_pos_Pr (Pr A B C S : List PathStep) {j : ℕ} (hj : j ≤ Pr.length) :
     pathPos (phiPath Pr A B C S) j = pathPos Pr j := by
   unfold phiPath
-  simp only [List.append_assoc]
+  simp only [𝒢]
   exact pathPos_append_left Pr _ hj
 
 private lemma phiPath_pos_A (Pr A B C S : List PathStep) {r : ℕ} (hr : r ≤ A.length) :
     pathPos (phiPath Pr A B C S) (Pr.length + 1 + r) =
       ((pathPos Pr Pr.length).1 + 1 + (pathPos A r).1, (pathPos Pr Pr.length).2 + 1 + (pathPos A r).2) := by
   have heq : phiPath Pr A B C S = (Pr ++ [PathStep.U] ++ A) ++ ([PathStep.D, PathStep.U, PathStep.W] ++ B ++ [PathStep.D] ++ C ++ [PathStep.D] ++ S) := by
-    unfold phiPath; simp only [List.append_assoc]
+    unfold phiPath; simp only [𝒢]
   rw [heq, pathPos_append_left (Pr ++ [PathStep.U] ++ A) _ (by simp; omega)]
   have h1 : Pr.length + 1 + r = (Pr ++ [PathStep.U]).length + r := by simp
   rw [h1, pathPos_append_right (Pr ++ [PathStep.U]) A r, pathPos_append_len Pr [PathStep.U], pathPos_U_len']
@@ -5799,7 +5753,7 @@ private lemma phiPath_pos_mid1 (Pr A B C S : List PathStep) :
       ((pathPos Pr Pr.length).1 + 1 + (pathPos A A.length).1 + 1,
        (pathPos Pr Pr.length).2 + 1 + (pathPos A A.length).2 - 1) := by
   have heq : phiPath Pr A B C S = (Pr ++ [PathStep.U] ++ A) ++ ([PathStep.D, PathStep.U, PathStep.W] ++ (B ++ [PathStep.D] ++ C ++ [PathStep.D] ++ S)) := by
-    unfold phiPath; simp only [List.append_assoc]
+    unfold phiPath; simp only [𝒢]
   have h1 : Pr.length + 1 + A.length + 1 = (Pr ++ [PathStep.U] ++ A).length + 1 := by simp; omega
   rw [heq, h1, pathPos_append_right (Pr ++ [PathStep.U] ++ A),
       pathPos_append_left [PathStep.D, PathStep.U, PathStep.W] _ (by decide),
@@ -5812,7 +5766,7 @@ private lemma phiPath_pos_mid2 (Pr A B C S : List PathStep) :
       ((pathPos Pr Pr.length).1 + 1 + (pathPos A A.length).1 + 2,
        (pathPos Pr Pr.length).2 + 1 + (pathPos A A.length).2) := by
   have heq : phiPath Pr A B C S = (Pr ++ [PathStep.U] ++ A) ++ ([PathStep.D, PathStep.U, PathStep.W] ++ (B ++ [PathStep.D] ++ C ++ [PathStep.D] ++ S)) := by
-    unfold phiPath; simp only [List.append_assoc]
+    unfold phiPath; simp only [𝒢]
   have h1 : Pr.length + 1 + A.length + 2 = (Pr ++ [PathStep.U] ++ A).length + 2 := by simp; omega
   rw [heq, h1, pathPos_append_right (Pr ++ [PathStep.U] ++ A),
       pathPos_append_left [PathStep.D, PathStep.U, PathStep.W] _ (by decide),
@@ -5825,7 +5779,7 @@ private lemma phiPath_pos_B (Pr A B C S : List PathStep) {r : ℕ} (hr : r ≤ B
       ((pathPos Pr Pr.length).1 + 1 + (pathPos A A.length).1 + 1 + (pathPos B r).1,
        (pathPos Pr Pr.length).2 + 1 + (pathPos A A.length).2 + 1 + (pathPos B r).2) := by
   have heq : phiPath Pr A B C S = (Pr ++ [PathStep.U] ++ A ++ [PathStep.D, PathStep.U, PathStep.W]) ++ (B ++ ([PathStep.D] ++ C ++ [PathStep.D] ++ S)) := by
-    unfold phiPath; simp only [List.append_assoc]
+    unfold phiPath; simp only [𝒢]
   have h1 : Pr.length + 1 + A.length + 3 + r = (Pr ++ [PathStep.U] ++ A ++ [PathStep.D, PathStep.U, PathStep.W]).length + r := by simp; omega
   rw [heq, h1, pathPos_append_right (Pr ++ [PathStep.U] ++ A ++ [PathStep.D, PathStep.U, PathStep.W]),
       pathPos_append_left B _ hr,
@@ -5837,7 +5791,7 @@ private lemma phiPath_pos_tail (Pr A B C S : List PathStep) (t : ℕ) :
       ((pathPos Pr Pr.length).1 + 1 + (pathPos A A.length).1 + 1 + (pathPos B B.length).1 + 1 + (pathPos (C ++ [.D] ++ S) t).1,
        (pathPos Pr Pr.length).2 + 1 + (pathPos A A.length).2 + 1 + (pathPos B B.length).2 - 1 + (pathPos (C ++ [.D] ++ S) t).2) := by
   have heq : phiPath Pr A B C S = (Pr ++ [PathStep.U] ++ A ++ [PathStep.D, PathStep.U, PathStep.W] ++ B ++ [PathStep.D]) ++ (C ++ [PathStep.D] ++ S) := by
-    unfold phiPath; simp only [List.append_assoc]
+    unfold phiPath; simp only [𝒢]
   have h1 : Pr.length + A.length + B.length + 5 + t = (Pr ++ [PathStep.U] ++ A ++ [PathStep.D, PathStep.U, PathStep.W] ++ B ++ [PathStep.D]).length + t := by simp; omega
   rw [heq, h1, pathPos_append_right,
       pathPos_append_len (Pr ++ [PathStep.U] ++ A ++ [PathStep.D, PathStep.U, PathStep.W] ++ B) [PathStep.D],
@@ -5851,14 +5805,14 @@ private lemma phiPath_pos_tail (Pr A B C S : List PathStep) (t : ℕ) :
 private lemma thetaPath_pos_Pr (Pr A' B' C S : List PathStep) {j : ℕ} (hj : j ≤ Pr.length) :
     pathPos (thetaPath Pr A' B' C S) j = pathPos Pr j := by
   unfold thetaPath
-  simp only [List.append_assoc]
+  simp only [𝒢]
   exact pathPos_append_left Pr _ hj
 
 private lemma thetaPath_pos_A (Pr A' B' C S : List PathStep) {r : ℕ} (hr : r ≤ A'.length) :
     pathPos (thetaPath Pr A' B' C S) (Pr.length + 1 + r) =
       ((pathPos Pr Pr.length).1 + 1 + (pathPos A' r).1, (pathPos Pr Pr.length).2 + 1 + (pathPos A' r).2) := by
   have heq : thetaPath Pr A' B' C S = (Pr ++ [PathStep.U] ++ A') ++ ([PathStep.U] ++ B' ++ [PathStep.D] ++ C ++ [PathStep.D] ++ S) := by
-    unfold thetaPath; simp only [List.append_assoc]
+    unfold thetaPath; simp only [𝒢]
   rw [heq, pathPos_append_left (Pr ++ [PathStep.U] ++ A') _ (by simp; omega)]
   have h1 : Pr.length + 1 + r = (Pr ++ [PathStep.U]).length + r := by simp
   rw [h1, pathPos_append_right (Pr ++ [PathStep.U]) A' r, pathPos_append_len Pr [PathStep.U], pathPos_U_len']
@@ -5868,7 +5822,7 @@ private lemma thetaPath_pos_B (Pr A' B' C S : List PathStep) {r : ℕ} (hr : r �
       ((pathPos Pr Pr.length).1 + 1 + (pathPos A' A'.length).1 + 1 + (pathPos B' r).1,
        (pathPos Pr Pr.length).2 + 1 + (pathPos A' A'.length).2 + 1 + (pathPos B' r).2) := by
   have heq : thetaPath Pr A' B' C S = (Pr ++ [PathStep.U] ++ A' ++ [PathStep.U]) ++ (B' ++ ([PathStep.D] ++ C ++ [PathStep.D] ++ S)) := by
-    unfold thetaPath; simp only [List.append_assoc]
+    unfold thetaPath; simp only [𝒢]
   have h1 : Pr.length + 1 + A'.length + 1 + r = (Pr ++ [PathStep.U] ++ A' ++ [PathStep.U]).length + r := by simp; omega
   rw [heq, h1, pathPos_append_right (Pr ++ [PathStep.U] ++ A' ++ [PathStep.U]),
       pathPos_append_left B' _ hr,
@@ -5880,7 +5834,7 @@ private lemma thetaPath_pos_tail (Pr A' B' C S : List PathStep) (t : ℕ) :
       ((pathPos Pr Pr.length).1 + 1 + (pathPos A' A'.length).1 + 1 + (pathPos B' B'.length).1 + 1 + (pathPos (C ++ [.D] ++ S) t).1,
        (pathPos Pr Pr.length).2 + 1 + (pathPos A' A'.length).2 + 1 + (pathPos B' B'.length).2 - 1 + (pathPos (C ++ [.D] ++ S) t).2) := by
   have heq : thetaPath Pr A' B' C S = (Pr ++ [PathStep.U] ++ A' ++ [PathStep.U] ++ B' ++ [PathStep.D]) ++ (C ++ [PathStep.D] ++ S) := by
-    unfold thetaPath; simp only [List.append_assoc]
+    unfold thetaPath; simp only [𝒢]
   have h1 : Pr.length + A'.length + B'.length + 3 + t = (Pr ++ [PathStep.U] ++ A' ++ [PathStep.U] ++ B' ++ [PathStep.D]).length + t := by simp; omega
   rw [heq, h1, pathPos_append_right,
       pathPos_append_len (Pr ++ [PathStep.U] ++ A' ++ [PathStep.U] ++ B') [PathStep.D],
@@ -5894,22 +5848,22 @@ private lemma phiPath_pos_C (Pr A B C S : List PathStep) {r : ℕ} (hr : r ≤ C
     pathPos (phiPath Pr A B C S) (Pr.length + A.length + B.length + 5 + r) =
       ((pathPos Pr Pr.length).1 + 1 + (pathPos A A.length).1 + 1 + (pathPos B B.length).1 + 1 + (pathPos C r).1,
        (pathPos Pr Pr.length).2 + 1 + (pathPos A A.length).2 + 1 + (pathPos B B.length).2 - 1 + (pathPos C r).2) := by
-  rw [phiPath_pos_tail, List.append_assoc C [.D] S, pathPos_append_left C _ hr]
+  rw [phiPath_pos_tail, 𝒢 C [.D] S, pathPos_append_left C _ hr]
 
 private lemma thetaPath_pos_C (Pr A' B' C S : List PathStep) {r : ℕ} (hr : r ≤ C.length) :
     pathPos (thetaPath Pr A' B' C S) (Pr.length + A'.length + B'.length + 3 + r) =
       ((pathPos Pr Pr.length).1 + 1 + (pathPos A' A'.length).1 + 1 + (pathPos B' B'.length).1 + 1 + (pathPos C r).1,
        (pathPos Pr Pr.length).2 + 1 + (pathPos A' A'.length).2 + 1 + (pathPos B' B'.length).2 - 1 + (pathPos C r).2) := by
-  rw [thetaPath_pos_tail, List.append_assoc C [.D] S, pathPos_append_left C _ hr]
+  rw [thetaPath_pos_tail, 𝒢 C [.D] S, pathPos_append_left C _ hr]
 
 /-- Uniqueness of `PhiSplit`. -/
 private lemma phiSplit_unique {n : ℕ} {V : VMSteadyPath n} (s1 s2 : PhiSplit V) :
     s1.Pr = s2.Pr ∧ s1.A = s2.A ∧ s1.B = s2.B ∧ s1.C = s2.C ∧ s1.S = s2.S := by
   have hw_get : ∀ s : PhiSplit V, V.path[s.Pr.length + 1 + s.A.length + 2]? = some .W := fun s => by
     have heq : V.path = (s.Pr ++ [PathStep.U] ++ s.A) ++ ([PathStep.D, PathStep.U, PathStep.W] ++ s.B ++ [PathStep.D] ++ s.C ++ [PathStep.D] ++ s.S) := by
-      rw [s.hEq]; simp only [List.append_assoc]
+      rw [s.hEq]; simp only [𝒢]
     have h1 : s.Pr.length + 1 + s.A.length + 2 = (s.Pr ++ [PathStep.U] ++ s.A).length + 2 := by simp; omega
-    rw [heq, h1, List.getElem?_append_right (Nat.le_add_right _ _), Nat.add_sub_cancel_left]; rfl
+    rw [heq, h1, 𝒨 (𝒾 _ _), 𝒱]; rfl
   have hw_y : ∀ s : PhiSplit V, (pathPos V.path (s.Pr.length + 1 + s.A.length + 2)).2 = (s.k : ℤ) + 1 := fun s => by
     rw [s.hEq]; change (pathPos (phiPath s.Pr s.A s.B s.C s.S) _).2 = _
     rw [phiPath_pos_mid2, s.hPr_y, s.hBalA.1]; ring
@@ -5945,7 +5899,7 @@ private lemma phiSplit_unique {n : ℕ} {V : VMSteadyPath n} (s1 s2 : PhiSplit V
     -- At `j = a.Pr.length + a.A.length + b.B.length + 5`, `y` in `b` is `k + 1` (start of `b.C`), while in `a` it's inside `a.B` (`y ≥ k + 2`)!
     have hb_y : (pathPos V.path (b.Pr.length + b.A.length + b.B.length + 5)).2 = (b.k : ℤ) + 1 := by
       rw [b.hEq]; change (pathPos (phiPath b.Pr b.A b.B b.C b.S) _).2 = _
-      have := phiPath_pos_C b.Pr b.A b.B b.C b.S (Nat.zero_le _)
+      have := phiPath_pos_C b.Pr b.A b.B b.C b.S (𝒷 _)
       simp only [add_zero, pathPos_zero] at this
       rw [this, b.hPr_y, b.hBalA.1, b.hBalB.1]; ring
     have ha_ge : (a.k : ℤ) + 2 ≤ (pathPos V.path (b.Pr.length + b.A.length + b.B.length + 5)).2 := by
@@ -5982,39 +5936,37 @@ private lemma phiSplit_unique {n : ℕ} {V : VMSteadyPath n} (s1 s2 : PhiSplit V
   have htake_eq : ∀ (P1 Q1 P2 Q2 : List PathStep), P1 ++ Q1 = P2 ++ Q2 → P1.length = P2.length → P1 = P2 ∧ Q1 = Q2 := by
     intro P1 Q1 P2 Q2 heq hlen
     have hP : P1 = P2 := by
-      have := congrArg (List.take P1.length) heq
-      rwa [List.take_left, hlen, List.take_left] at this
-    subst hP; exact ⟨rfl, List.append_cancel_left heq⟩
+      have := congrArg (𝕭 P1.length) heq
+      rwa [𝔤, hlen, 𝔤] at this
+    subst hP; exact ⟨rfl, 𝓆 heq⟩
   unfold phiPath at h12
-  simp only [List.append_assoc] at h12
+  simp only [𝒢] at h12
   obtain ⟨hPr, h12⟩ := htake_eq _ _ _ _ h12 hp_eq
-  have h12 := List.append_cancel_left h12
+  have h12 := 𝓆 h12
   obtain ⟨hA, h12⟩ := htake_eq _ _ _ _ h12 ha_eq
-  have h12 := List.append_cancel_left h12
+  have h12 := 𝓆 h12
   obtain ⟨hB, h12⟩ := htake_eq _ _ _ _ h12 hb_eq
-  have h12 := List.append_cancel_left h12
+  have h12 := 𝓆 h12
   obtain ⟨hC, h12⟩ := htake_eq _ _ _ _ h12 hc_eq
-  have hS := List.append_cancel_left h12
+  have hS := 𝓆 h12
   exact ⟨hPr, hA, hB, hC, hS⟩
 
 /-- Uniqueness of `ThetaSplit`. -/
 private lemma thetaSplit_unique {n : ℕ} {V : VMSteadyPath n} (s1 s2 : ThetaSplit V) :
     s1.Pr = s2.Pr ∧ s1.A = s2.A ∧ s1.B = s2.B ∧ s1.C = s2.C ∧ s1.S = s2.S := by
   have hv_val : ∀ s : ThetaSplit V, isValley V.path (s.Pr.length + 1 + s.A.length) := fun s => by
-    have hlast : s.A[s.A.length - 1]'(Nat.sub_lt (List.length_pos_of_ne_nil s.hAne) Nat.zero_lt_one) = .D :=
+    have hlast : s.A[s.A.length - 1]'(𝓇 (𝒞 s.hAne) 𝒶) = .D :=
       balanced_last_eq_D s.hBalA s.hAne
-    have hApos : 0 < s.A.length := List.length_pos_of_ne_nil s.hAne
+    have hApos : 0 < s.A.length := 𝒞 s.hAne
     refine ⟨by omega, by rw [s.hEq]; simp; omega, ?_, ?_⟩
     · have heq : V.path = (s.Pr ++ [PathStep.U] ++ s.A) ++ ([PathStep.U] ++ s.B ++ [PathStep.D] ++ s.C ++ [PathStep.D] ++ s.S) := by
-        rw [s.hEq]; simp only [List.append_assoc]
+        rw [s.hEq]; simp only [𝒢]
       have h1 : s.Pr.length + 1 + s.A.length - 1 = (s.Pr ++ [PathStep.U]).length + (s.A.length - 1) := by simp; omega
-      rw [heq, List.getElem?_append_left (by simp), h1,
-          List.getElem?_append_right (Nat.le_add_right _ _), Nat.add_sub_cancel_left,
-          List.getElem?_eq_getElem (by omega), hlast]
+      rw [heq, 𝒯 (by simp), h1, 𝒨 (𝒾 _ _), 𝒱, 𝒣 (by omega), hlast]
     · have heq : V.path = (s.Pr ++ [PathStep.U] ++ s.A) ++ ([PathStep.U] ++ s.B ++ [PathStep.D] ++ s.C ++ [PathStep.D] ++ s.S) := by
-        rw [s.hEq]; simp only [List.append_assoc]
+        rw [s.hEq]; simp only [𝒢]
       have h1 : s.Pr.length + 1 + s.A.length = (s.Pr ++ [PathStep.U] ++ s.A).length + 0 := by simp; omega
-      rw [heq, h1, List.getElem?_append_right (Nat.le_add_right _ _), Nat.add_sub_cancel_left]; rfl
+      rw [heq, h1, 𝒨 (𝒾 _ _), 𝒱]; rfl
   have hv_y : ∀ s : ThetaSplit V, (pathPos V.path (s.Pr.length + 1 + s.A.length)).2 = (s.k : ℤ) + 1 := fun s => by
     rw [s.hEq]; change (pathPos (thetaPath s.Pr s.A s.B s.C s.S) _).2 = _
     rw [thetaPath_pos_A _ _ _ _ _ le_rfl, s.hPr_y, s.hBalA.1]; ring
@@ -6049,7 +6001,7 @@ private lemma thetaSplit_unique {n : ℕ} {V : VMSteadyPath n} (s1 s2 : ThetaSpl
     by_contra hgt
     have hb_y : (pathPos V.path (b.Pr.length + b.A.length + b.B.length + 3)).2 = (b.k : ℤ) + 1 := by
       rw [b.hEq]; change (pathPos (thetaPath b.Pr b.A b.B b.C b.S) _).2 = _
-      have := thetaPath_pos_C b.Pr b.A b.B b.C b.S (Nat.zero_le _)
+      have := thetaPath_pos_C b.Pr b.A b.B b.C b.S (𝒷 _)
       simp only [add_zero, pathPos_zero] at this
       rw [this, b.hPr_y, b.hBalA.1, b.hBalB.1]; ring
     have ha_ge : (a.k : ℤ) + 2 ≤ (pathPos V.path (b.Pr.length + b.A.length + b.B.length + 3)).2 := by
@@ -6086,19 +6038,19 @@ private lemma thetaSplit_unique {n : ℕ} {V : VMSteadyPath n} (s1 s2 : ThetaSpl
   have htake_eq : ∀ (P1 Q1 P2 Q2 : List PathStep), P1 ++ Q1 = P2 ++ Q2 → P1.length = P2.length → P1 = P2 ∧ Q1 = Q2 := by
     intro P1 Q1 P2 Q2 heq hlen
     have hP : P1 = P2 := by
-      have := congrArg (List.take P1.length) heq
-      rwa [List.take_left, hlen, List.take_left] at this
-    subst hP; exact ⟨rfl, List.append_cancel_left heq⟩
+      have := congrArg (𝕭 P1.length) heq
+      rwa [𝔤, hlen, 𝔤] at this
+    subst hP; exact ⟨rfl, 𝓆 heq⟩
   unfold thetaPath at h12
-  simp only [List.append_assoc] at h12
+  simp only [𝒢] at h12
   obtain ⟨hPr, h12⟩ := htake_eq _ _ _ _ h12 hp_eq
-  have h12 := List.append_cancel_left h12
+  have h12 := 𝓆 h12
   obtain ⟨hA, h12⟩ := htake_eq _ _ _ _ h12 ha_eq
-  have h12 := List.append_cancel_left h12
+  have h12 := 𝓆 h12
   obtain ⟨hB, h12⟩ := htake_eq _ _ _ _ h12 hb_eq
-  have h12 := List.append_cancel_left h12
+  have h12 := 𝓆 h12
   obtain ⟨hC, h12⟩ := htake_eq _ _ _ _ h12 hc_eq
-  have hS := List.append_cancel_left h12
+  have hS := 𝓆 h12
   exact ⟨hPr, hA, hB, hC, hS⟩
 
 /-- Step lookup helpers for `phiPath` and `thetaPath`. -/
@@ -6112,119 +6064,103 @@ private lemma thetaPath_len (Pr A' B' C S : List PathStep) :
 
 private lemma phiPath_get?_Pr (Pr A B C S : List PathStep) {i : ℕ} (hi : i < Pr.length) :
     (phiPath Pr A B C S)[i]? = Pr[i]? := by
-  unfold phiPath; simp only [List.append_assoc]; exact List.getElem?_append_left hi
+  unfold phiPath; simp only [𝒢]; exact 𝒯 hi
 
 private lemma phiPath_get?_U0 (Pr A B C S : List PathStep) :
     (phiPath Pr A B C S)[Pr.length]? = some .U := by
-  unfold phiPath; simp only [List.append_assoc]
-  rw [List.getElem?_append_right le_rfl, Nat.sub_self]; rfl
+  unfold phiPath; simp only [𝒢]
+  rw [𝒨 le_rfl, 𝔝]; rfl
 
 private lemma phiPath_get?_A (Pr A B C S : List PathStep) {r : ℕ} (hr : r < A.length) :
     (phiPath Pr A B C S)[Pr.length + 1 + r]? = A[r]? := by
   have heq : phiPath Pr A B C S = (Pr ++ [PathStep.U]) ++ (A ++ ([PathStep.D, PathStep.U, PathStep.W] ++ B ++ [PathStep.D] ++ C ++ [PathStep.D] ++ S)) := by
-    unfold phiPath; simp only [List.append_assoc]
-  rw [heq, show Pr.length + 1 + r = (Pr ++ [PathStep.U]).length + r by simp,
-      List.getElem?_append_right (Nat.le_add_right _ _), Nat.add_sub_cancel_left,
-      List.getElem?_append_left hr]
+    unfold phiPath; simp only [𝒢]
+  rw [heq, show Pr.length + 1 + r = (Pr ++ [PathStep.U]).length + r by simp, 𝒨 (𝒾 _ _), 𝒱, 𝒯 hr]
 
 private lemma phiPath_get?_D1 (Pr A B C S : List PathStep) :
     (phiPath Pr A B C S)[Pr.length + 1 + A.length]? = some .D := by
   have heq : phiPath Pr A B C S = (Pr ++ [PathStep.U] ++ A) ++ ([PathStep.D, PathStep.U, PathStep.W] ++ B ++ [PathStep.D] ++ C ++ [PathStep.D] ++ S) := by
-    unfold phiPath; simp only [List.append_assoc]
-  rw [heq, show Pr.length + 1 + A.length = (Pr ++ [PathStep.U] ++ A).length + 0 by simp; omega,
-      List.getElem?_append_right (Nat.le_add_right _ _), Nat.add_sub_cancel_left]; rfl
+    unfold phiPath; simp only [𝒢]
+  rw [heq, show Pr.length + 1 + A.length = (Pr ++ [PathStep.U] ++ A).length + 0 by simp; omega, 𝒨 (𝒾 _ _), 𝒱]; rfl
 
 private lemma phiPath_get?_U1 (Pr A B C S : List PathStep) :
     (phiPath Pr A B C S)[Pr.length + 1 + A.length + 1]? = some .U := by
   have heq : phiPath Pr A B C S = (Pr ++ [PathStep.U] ++ A) ++ ([PathStep.D, PathStep.U, PathStep.W] ++ B ++ [PathStep.D] ++ C ++ [PathStep.D] ++ S) := by
-    unfold phiPath; simp only [List.append_assoc]
-  rw [heq, show Pr.length + 1 + A.length + 1 = (Pr ++ [PathStep.U] ++ A).length + 1 by simp; omega,
-      List.getElem?_append_right (Nat.le_add_right _ _), Nat.add_sub_cancel_left]; rfl
+    unfold phiPath; simp only [𝒢]
+  rw [heq, show Pr.length + 1 + A.length + 1 = (Pr ++ [PathStep.U] ++ A).length + 1 by simp; omega, 𝒨 (𝒾 _ _), 𝒱]; rfl
 
 private lemma phiPath_get?_W1 (Pr A B C S : List PathStep) :
     (phiPath Pr A B C S)[Pr.length + 1 + A.length + 2]? = some .W := by
   have heq : phiPath Pr A B C S = (Pr ++ [PathStep.U] ++ A) ++ ([PathStep.D, PathStep.U, PathStep.W] ++ B ++ [PathStep.D] ++ C ++ [PathStep.D] ++ S) := by
-    unfold phiPath; simp only [List.append_assoc]
-  rw [heq, show Pr.length + 1 + A.length + 2 = (Pr ++ [PathStep.U] ++ A).length + 2 by simp; omega,
-      List.getElem?_append_right (Nat.le_add_right _ _), Nat.add_sub_cancel_left]; rfl
+    unfold phiPath; simp only [𝒢]
+  rw [heq, show Pr.length + 1 + A.length + 2 = (Pr ++ [PathStep.U] ++ A).length + 2 by simp; omega, 𝒨 (𝒾 _ _), 𝒱]; rfl
 
 private lemma phiPath_get?_B (Pr A B C S : List PathStep) {r : ℕ} (hr : r < B.length) :
     (phiPath Pr A B C S)[Pr.length + 1 + A.length + 3 + r]? = B[r]? := by
   have heq : phiPath Pr A B C S = (Pr ++ [PathStep.U] ++ A ++ [PathStep.D, PathStep.U, PathStep.W]) ++ (B ++ ([PathStep.D] ++ C ++ [PathStep.D] ++ S)) := by
-    unfold phiPath; simp only [List.append_assoc]
-  rw [heq, show Pr.length + 1 + A.length + 3 + r = (Pr ++ [PathStep.U] ++ A ++ [PathStep.D, PathStep.U, PathStep.W]).length + r by simp; omega,
-      List.getElem?_append_right (Nat.le_add_right _ _), Nat.add_sub_cancel_left,
-      List.getElem?_append_left hr]
+    unfold phiPath; simp only [𝒢]
+  rw [heq, show Pr.length + 1 + A.length + 3 + r = (Pr ++ [PathStep.U] ++ A ++ [PathStep.D, PathStep.U, PathStep.W]).length + r by simp; omega, 𝒨 (𝒾 _ _), 𝒱, 𝒯 hr]
 
 private lemma phiPath_get?_D2 (Pr A B C S : List PathStep) :
     (phiPath Pr A B C S)[Pr.length + A.length + B.length + 4]? = some .D := by
   have heq : phiPath Pr A B C S = (Pr ++ [PathStep.U] ++ A ++ [PathStep.D, PathStep.U, PathStep.W] ++ B) ++ ([PathStep.D] ++ C ++ [PathStep.D] ++ S) := by
-    unfold phiPath; simp only [List.append_assoc]
-  rw [heq, show Pr.length + A.length + B.length + 4 = (Pr ++ [PathStep.U] ++ A ++ [PathStep.D, PathStep.U, PathStep.W] ++ B).length + 0 by simp; omega,
-      List.getElem?_append_right (Nat.le_add_right _ _), Nat.add_sub_cancel_left]; rfl
+    unfold phiPath; simp only [𝒢]
+  rw [heq, show Pr.length + A.length + B.length + 4 = (Pr ++ [PathStep.U] ++ A ++ [PathStep.D, PathStep.U, PathStep.W] ++ B).length + 0 by simp; omega, 𝒨 (𝒾 _ _), 𝒱]; rfl
 
 private lemma phiPath_get?_tail (Pr A B C S : List PathStep) (t : ℕ) :
     (phiPath Pr A B C S)[Pr.length + A.length + B.length + 5 + t]? = (C ++ [.D] ++ S)[t]? := by
   have heq : phiPath Pr A B C S = (Pr ++ [PathStep.U] ++ A ++ [PathStep.D, PathStep.U, PathStep.W] ++ B ++ [PathStep.D]) ++ (C ++ [PathStep.D] ++ S) := by
-    unfold phiPath; simp only [List.append_assoc]
-  rw [heq, show Pr.length + A.length + B.length + 5 + t = (Pr ++ [PathStep.U] ++ A ++ [PathStep.D, PathStep.U, PathStep.W] ++ B ++ [PathStep.D]).length + t by simp; omega,
-      List.getElem?_append_right (Nat.le_add_right _ _), Nat.add_sub_cancel_left]
+    unfold phiPath; simp only [𝒢]
+  rw [heq, show Pr.length + A.length + B.length + 5 + t = (Pr ++ [PathStep.U] ++ A ++ [PathStep.D, PathStep.U, PathStep.W] ++ B ++ [PathStep.D]).length + t by simp; omega, 𝒨 (𝒾 _ _), 𝒱]
 
 private lemma thetaPath_get?_Pr (Pr A' B' C S : List PathStep) {i : ℕ} (hi : i < Pr.length) :
     (thetaPath Pr A' B' C S)[i]? = Pr[i]? := by
-  unfold thetaPath; simp only [List.append_assoc]; exact List.getElem?_append_left hi
+  unfold thetaPath; simp only [𝒢]; exact 𝒯 hi
 
 private lemma thetaPath_get?_U0 (Pr A' B' C S : List PathStep) :
     (thetaPath Pr A' B' C S)[Pr.length]? = some .U := by
-  unfold thetaPath; simp only [List.append_assoc]
-  rw [List.getElem?_append_right le_rfl, Nat.sub_self]; rfl
+  unfold thetaPath; simp only [𝒢]
+  rw [𝒨 le_rfl, 𝔝]; rfl
 
 private lemma thetaPath_get?_A (Pr A' B' C S : List PathStep) {r : ℕ} (hr : r < A'.length) :
     (thetaPath Pr A' B' C S)[Pr.length + 1 + r]? = A'[r]? := by
   have heq : thetaPath Pr A' B' C S = (Pr ++ [PathStep.U]) ++ (A' ++ ([PathStep.U] ++ B' ++ [PathStep.D] ++ C ++ [PathStep.D] ++ S)) := by
-    unfold thetaPath; simp only [List.append_assoc]
-  rw [heq, show Pr.length + 1 + r = (Pr ++ [PathStep.U]).length + r by simp,
-      List.getElem?_append_right (Nat.le_add_right _ _), Nat.add_sub_cancel_left,
-      List.getElem?_append_left hr]
+    unfold thetaPath; simp only [𝒢]
+  rw [heq, show Pr.length + 1 + r = (Pr ++ [PathStep.U]).length + r by simp, 𝒨 (𝒾 _ _), 𝒱, 𝒯 hr]
 
 private lemma thetaPath_get?_U1 (Pr A' B' C S : List PathStep) :
     (thetaPath Pr A' B' C S)[Pr.length + 1 + A'.length]? = some .U := by
   have heq : thetaPath Pr A' B' C S = (Pr ++ [PathStep.U] ++ A') ++ ([PathStep.U] ++ B' ++ [PathStep.D] ++ C ++ [PathStep.D] ++ S) := by
-    unfold thetaPath; simp only [List.append_assoc]
-  rw [heq, show Pr.length + 1 + A'.length = (Pr ++ [PathStep.U] ++ A').length + 0 by simp; omega,
-      List.getElem?_append_right (Nat.le_add_right _ _), Nat.add_sub_cancel_left]; rfl
+    unfold thetaPath; simp only [𝒢]
+  rw [heq, show Pr.length + 1 + A'.length = (Pr ++ [PathStep.U] ++ A').length + 0 by simp; omega, 𝒨 (𝒾 _ _), 𝒱]; rfl
 
 private lemma thetaPath_get?_B (Pr A' B' C S : List PathStep) {r : ℕ} (hr : r < B'.length) :
     (thetaPath Pr A' B' C S)[Pr.length + 1 + A'.length + 1 + r]? = B'[r]? := by
   have heq : thetaPath Pr A' B' C S = (Pr ++ [PathStep.U] ++ A' ++ [PathStep.U]) ++ (B' ++ ([PathStep.D] ++ C ++ [PathStep.D] ++ S)) := by
-    unfold thetaPath; simp only [List.append_assoc]
-  rw [heq, show Pr.length + 1 + A'.length + 1 + r = (Pr ++ [PathStep.U] ++ A' ++ [PathStep.U]).length + r by simp; omega,
-      List.getElem?_append_right (Nat.le_add_right _ _), Nat.add_sub_cancel_left,
-      List.getElem?_append_left hr]
+    unfold thetaPath; simp only [𝒢]
+  rw [heq, show Pr.length + 1 + A'.length + 1 + r = (Pr ++ [PathStep.U] ++ A' ++ [PathStep.U]).length + r by simp; omega, 𝒨 (𝒾 _ _), 𝒱, 𝒯 hr]
 
 private lemma thetaPath_get?_D2 (Pr A' B' C S : List PathStep) :
     (thetaPath Pr A' B' C S)[Pr.length + A'.length + B'.length + 2]? = some .D := by
   have heq : thetaPath Pr A' B' C S = (Pr ++ [PathStep.U] ++ A' ++ [PathStep.U] ++ B') ++ ([PathStep.D] ++ C ++ [PathStep.D] ++ S) := by
-    unfold thetaPath; simp only [List.append_assoc]
-  rw [heq, show Pr.length + A'.length + B'.length + 2 = (Pr ++ [PathStep.U] ++ A' ++ [PathStep.U] ++ B').length + 0 by simp; omega,
-      List.getElem?_append_right (Nat.le_add_right _ _), Nat.add_sub_cancel_left]; rfl
+    unfold thetaPath; simp only [𝒢]
+  rw [heq, show Pr.length + A'.length + B'.length + 2 = (Pr ++ [PathStep.U] ++ A' ++ [PathStep.U] ++ B').length + 0 by simp; omega, 𝒨 (𝒾 _ _), 𝒱]; rfl
 
 private lemma thetaPath_get?_tail (Pr A' B' C S : List PathStep) (t : ℕ) :
     (thetaPath Pr A' B' C S)[Pr.length + A'.length + B'.length + 3 + t]? = (C ++ [.D] ++ S)[t]? := by
   have heq : thetaPath Pr A' B' C S = (Pr ++ [PathStep.U] ++ A' ++ [PathStep.U] ++ B' ++ [PathStep.D]) ++ (C ++ [PathStep.D] ++ S) := by
-    unfold thetaPath; simp only [List.append_assoc]
-  rw [heq, show Pr.length + A'.length + B'.length + 3 + t = (Pr ++ [PathStep.U] ++ A' ++ [PathStep.U] ++ B' ++ [PathStep.D]).length + t by simp; omega,
-      List.getElem?_append_right (Nat.le_add_right _ _), Nat.add_sub_cancel_left]
+    unfold thetaPath; simp only [𝒢]
+  rw [heq, show Pr.length + A'.length + B'.length + 3 + t = (Pr ++ [PathStep.U] ++ A' ++ [PathStep.U] ++ B' ++ [PathStep.D]).length + t by simp; omega, 𝒨 (𝒾 _ _), 𝒱]
 
 private lemma numW_phiPath_eq (Pr A B C S : List PathStep) :
     numW (phiPath Pr A B C S) =
       numW (if A = [] then thetaPath Pr B [] C S else thetaPath Pr A B C S) + 1 := by
   split_ifs with hA
   · subst hA; unfold numW phiPath thetaPath
-    simp only [List.count_append, List.count_cons, List.count_nil, beq_iff_eq, reduceCtorEq, ↓reduceIte]
+    simp only [𝓋, 𝔒, 𝕸, beq_iff_eq, reduceCtorEq, ↓reduceIte]
     omega
   · unfold numW phiPath thetaPath
-    simp only [List.count_append, List.count_cons, List.count_nil, beq_iff_eq, reduceCtorEq, ↓reduceIte]
+    simp only [𝓋, 𝔒, 𝕸, beq_iff_eq, reduceCtorEq, ↓reduceIte]
     omega
 
 private lemma isSteady_phi_to_theta {n : ℕ} {Pr A B C S : List PathStep} {k : ℕ}
@@ -6289,21 +6225,21 @@ private lemma isSteady_phi_to_theta {n : ℕ} {Pr A B C S : List PathStep} {k : 
           have hj2 : j + 3 = Pr.length + 1 + ([] : List PathStep).length + 3 + r := by simp; omega
           have hq := thetaPath_pos_A Pr A' B' C S (show r ≤ A'.length by simp [hA']; exact hr)
           have hp := phiPath_pos_B Pr [] B C S hr
-          simp only [hA', pathPos_zero, List.length_nil] at hq hp
-          rw [deltaPos, deltaPos, hj1]; simp only [Q, P, hA']; rw [hq, ← hj1, hj2]; simp only [List.length_nil]; rw [hp]; simp; ring
+          simp only [hA', pathPos_zero, 𝒭] at hq hp
+          rw [deltaPos, deltaPos, hj1]; simp only [Q, P, hA']; rw [hq, ← hj1, hj2]; simp only [𝒭]; rw [hp]; simp; ring
         · by_cases h3 : j = Pr.length + 2 + B.length
           · have hf3 : f j = Pr.length + 4 + B.length := by simp [f, h3]; omega
             rw [hf3, h3]
             have hq := thetaPath_pos_B Pr A' B' C S (show 0 ≤ B'.length by omega)
             have hp := phiPath_pos_B Pr [] B C S le_rfl
-            simp only [hA', hB', pathPos_zero, List.length_nil] at hq hp
+            simp only [hA', hB', pathPos_zero, 𝒭] at hq hp
             rw [show Pr.length + 2 + B.length = Pr.length + 1 + B.length + 1 + 0 by omega,
                 show Pr.length + 4 + B.length = Pr.length + 1 + 0 + 3 + B.length by omega]
             rw [deltaPos, deltaPos]; simp only [Q, P, hA', hB']; rw [hq, hp]; simp; ring
           · have hf4 : f j = j + 2 := by simp [f, h1, h2, h3]
             rw [hf4]
             have ht := htail_pos (j - (Pr.length + 3 + B.length))
-            simp only [List.length_nil] at ht
+            simp only [𝒭] at ht
             rw [show Pr.length + 0 + B.length + 3 + (j - (Pr.length + 3 + B.length)) = j by omega,
                 show Pr.length + 0 + B.length + 5 + (j - (Pr.length + 3 + B.length)) = j + 2 by omega] at ht
             simp [deltaPos, ht]
@@ -6339,13 +6275,13 @@ private lemma isSteady_phi_to_theta {n : ℕ} {Pr A B C S : List PathStep} {k : 
             rw [show Pr.length + A.length + B.length + 3 + (j - (Pr.length + A.length + B.length + 3)) = j by omega,
                 show Pr.length + A.length + B.length + 5 + (j - (Pr.length + A.length + B.length + 3)) = j + 2 by omega] at ht
             simp [deltaPos, ht]
-  have hB_first : B[0]'(List.length_pos_of_ne_nil hBne) ≠ .D := balanced_first_ne_D hBalB hBne
-  have hB_last : B[B.length - 1]'(Nat.sub_lt (List.length_pos_of_ne_nil hBne) Nat.zero_lt_one) = .D :=
+  have hB_first : B[0]'(𝒞 hBne) ≠ .D := balanced_first_ne_D hBalB hBne
+  have hB_last : B[B.length - 1]'(𝓇 (𝒞 hBne) 𝒶) = .D :=
     balanced_last_eq_D hBalB hBne
   have hget_eq : ∀ (L : List PathStep) (i : ℕ) (hi : i < L.length) (s : PathStep), L[i]? = some s → L[i]'hi = s :=
-    fun L i hi s h => Option.some.inj (by rwa [← List.getElem?_eq_getElem hi])
+    fun L i hi s h => 𝓈 (by rwa [← 𝒣 hi])
   have hget?_of : ∀ (L : List PathStep) (i : ℕ) (hi : i < L.length), L[i]? = some (L[i]'hi) :=
-    fun L i hi => List.getElem?_eq_getElem hi
+    fun L i hi => 𝒣 hi
   intro hP
   refine ⟨hend_eq.trans hP.1, ?_, ?_, ?_⟩
   · -- Cone `0 ≤ y ≤ x` for `Q`
@@ -6373,7 +6309,7 @@ private lemma isSteady_phi_to_theta {n : ℕ} {Pr A B C S : List PathStep} {k : 
               by_cases hA : A = [] <;> simp [A', hA, hBalA.1, hBalB.1]
             have hbb : 0 ≤ (pathPos B' r).2 := by
               by_cases hA : A = []
-              · simp only [B', if_pos hA, List.length_nil] at hr ⊢; rw [show r = 0 by omega]; simp [pathPos]
+              · simp only [B', if_pos hA, 𝒭] at hr ⊢; rw [show r = 0 by omega]; simp [pathPos]
               · simp only [B', if_neg hA] at hr ⊢; exact hBalB.2 r hr
             omega
           · have ht := htail_pos (j - (Pr.length + A.length + B.length + 3))
@@ -6406,10 +6342,10 @@ private lemma isSteady_phi_to_theta {n : ℕ} {Pr A B C S : List PathStep} {k : 
               exact hpair_from_P (Pr.length + 4 + r) (by omega)
                 (by rw [show i = Pr.length + 1 + r by omega, thetaPath_get?_A _ _ _ _ _ (by simp [A']; omega)]
                     have := phiPath_get?_B Pr [] B C S (show r < B.length by omega)
-                    simp only [List.length_nil] at this; rw [show Pr.length + 4 + r = Pr.length + 1 + 0 + 3 + r by omega, this]; simp [A'])
+                    simp only [𝒭] at this; rw [show Pr.length + 4 + r = Pr.length + 1 + 0 + 3 + r by omega, this]; simp [A'])
                 (by rw [show i + 1 = Pr.length + 1 + (r + 1) by omega, thetaPath_get?_A _ _ _ _ _ (by simp [A']; omega)]
                     have := phiPath_get?_B Pr [] B C S (show r + 1 < B.length by omega)
-                    simp only [List.length_nil] at this; rw [show Pr.length + 4 + r + 1 = Pr.length + 1 + 0 + 3 + (r + 1) by omega, this]; simp [A'])
+                    simp only [𝒭] at this; rw [show Pr.length + 4 + r + 1 = Pr.length + 1 + 0 + 3 + (r + 1) by omega, this]; simp [A'])
             · simp only [A', if_neg hA] at h4
               let r := i - (Pr.length + 1)
               exact hpair_from_P i (by omega)
@@ -6443,14 +6379,14 @@ private lemma isSteady_phi_to_theta {n : ℕ} {Pr A B C S : List PathStep} {k : 
                 · by_cases h8 : i + 1 = Pr.length + A'.length + B'.length + 2
                   · have hA : A ≠ [] := by intro h0; simp [B', h0] at h6 h8; omega
                     have hB' : B' = B := if_neg hA
-                    have hBpos : 0 < B.length := List.length_pos_of_ne_nil hBne
+                    have hBpos : 0 < B.length := 𝒞 hBne
                     have hQ1 : Q[i + 1]'hi = .D := hget_eq Q (i + 1) hi .D (by rw [h8, thetaPath_get?_D2])
                     have hQi : Q[i]'(by omega) = .D := by
                       apply hget_eq Q i (by omega) .D
                       dsimp only [Q]
                       rw [show i = Pr.length + 1 + A'.length + 1 + (B'.length - 1) by rw [hB'] at h8 ⊢; omega,
-                          thetaPath_get?_B _ _ _ _ _ (by rw [hB']; exact Nat.sub_lt hBpos Nat.zero_lt_one)]
-                      simp only [hB', List.getElem?_eq_getElem (Nat.sub_lt hBpos Nat.zero_lt_one), hB_last]
+                          thetaPath_get?_B _ _ _ _ _ (by rw [hB']; exact 𝓇 hBpos 𝒶)]
+                      simp only [hB', 𝒣 (𝓇 hBpos 𝒶), hB_last]
                     rw [hQi, hQ1]; simp
                   · by_cases h9 : i = Pr.length + A'.length + B'.length + 2
                     · exact hpair_from_P (i + 2) (by omega)
@@ -6488,30 +6424,30 @@ private lemma isSteady_phi_to_theta {n : ℕ} {Pr A B C S : List PathStep} {k : 
           · -- `Q[i] = .U`, `Q[i+1] = A'[0] = .U`
             by_cases hA : A = []
             · subst hA
-              have hB0 : B[0]'(List.length_pos_of_ne_nil hBne) = .U := by
-                have h := thetaPath_get?_A Pr A' B' C S (show 0 < A'.length by simp [A']; exact List.length_pos_of_ne_nil hBne)
+              have hB0 : B[0]'(𝒞 hBne) = .U := by
+                have h := thetaPath_get?_A Pr A' B' C S (show 0 < A'.length by simp [A']; exact 𝒞 hBne)
                 simp only [add_zero] at h; rw [← h3] at h
                 have h' : Q[i + 1]? = A'[0]? := h
                 rw [hQi1_get] at h'; simp only [A', if_pos rfl] at h'
-                exact hget_eq B 0 (List.length_pos_of_ne_nil hBne) .U h'.symm
+                exact hget_eq B 0 (𝒞 hBne) .U h'.symm
               refine ⟨Pr.length + 3, by omega, by simp [f, h3], Or.inr ?_, ?_⟩
               · exact hget_eq P (Pr.length + 3) (by omega) .W (by have := phiPath_get?_W1 Pr [] B C S; simpa using this)
               · exact hget_eq P (Pr.length + 4) (by omega) .U (by
-                  have := phiPath_get?_B Pr [] B C S (List.length_pos_of_ne_nil hBne)
-                  simp only [List.length_nil, add_zero] at this
-                  rw [show Pr.length + 3 + 1 = Pr.length + 1 + 3 by omega, this, hget?_of B 0 (List.length_pos_of_ne_nil hBne), hB0])
+                  have := phiPath_get?_B Pr [] B C S (𝒞 hBne)
+                  simp only [𝒭, add_zero] at this
+                  rw [show Pr.length + 3 + 1 = Pr.length + 1 + 3 by omega, this, hget?_of B 0 (𝒞 hBne), hB0])
             · have hAne : A ≠ [] := hA
-              have hA0 : A[0]'(List.length_pos_of_ne_nil hAne) = .U := by
-                have h := thetaPath_get?_A Pr A' B' C S (show 0 < A'.length by simp [A', hA]; exact List.length_pos_of_ne_nil hAne)
+              have hA0 : A[0]'(𝒞 hAne) = .U := by
+                have h := thetaPath_get?_A Pr A' B' C S (show 0 < A'.length by simp [A', hA]; exact 𝒞 hAne)
                 simp only [add_zero] at h; rw [← h3] at h
                 have h' : Q[i + 1]? = A'[0]? := h
                 rw [hQi1_get] at h'; simp only [A', if_neg hA] at h'
-                exact hget_eq A 0 (List.length_pos_of_ne_nil hAne) .U h'.symm
+                exact hget_eq A 0 (𝒞 hAne) .U h'.symm
               refine ⟨Pr.length, by omega, by simp [f, hA, h3], Or.inl ?_, ?_⟩
               · exact hget_eq P Pr.length (by omega) .U (phiPath_get?_U0 _ _ _ _ _)
               · exact hget_eq P (Pr.length + 1) (by omega) .U (by
-                  have := phiPath_get?_A Pr A B C S (List.length_pos_of_ne_nil hAne)
-                  simp only [add_zero] at this; rw [this, hget?_of A 0 (List.length_pos_of_ne_nil hAne), hA0])
+                  have := phiPath_get?_A Pr A B C S (𝒞 hAne)
+                  simp only [add_zero] at this; rw [this, hget?_of A 0 (𝒞 hAne), hA0])
           · by_cases h4 : i + 1 < Pr.length + 1 + A'.length
             · by_cases hA : A = []
               · subst hA
@@ -6522,7 +6458,7 @@ private lemma isSteady_phi_to_theta {n : ℕ} {Pr A B C S : List PathStep} {k : 
                 · have he : P[Pr.length + 4 + r]'(by omega) = Q[i]'(by omega) := by
                     apply hget_eq P _ (by omega) _
                     have h1' := phiPath_get?_B Pr [] B C S (show r < B.length by omega)
-                    simp only [List.length_nil] at h1'
+                    simp only [𝒭] at h1'
                     rw [show Pr.length + 4 + r = Pr.length + 1 + 0 + 3 + r by omega, h1']
                     have h2' := thetaPath_get?_A Pr A' B' C S (show r < A'.length by rw [hA']; omega)
                     rw [show Pr.length + 1 + r = i by omega] at h2'
@@ -6530,7 +6466,7 @@ private lemma isSteady_phi_to_theta {n : ℕ} {Pr A B C S : List PathStep} {k : 
                   rwa [he]
                 · apply hget_eq P _ (by omega) .U
                   have h1' := phiPath_get?_B Pr [] B C S (show r + 1 < B.length by omega)
-                  simp only [List.length_nil] at h1'
+                  simp only [𝒭] at h1'
                   rw [show Pr.length + 4 + r + 1 = Pr.length + 1 + 0 + 3 + (r + 1) by omega, h1']
                   have h2' := thetaPath_get?_A Pr A' B' C S (show r + 1 < A'.length by rw [hA']; omega)
                   rw [show Pr.length + 1 + (r + 1) = i + 1 by omega] at h2'
@@ -6556,14 +6492,14 @@ private lemma isSteady_phi_to_theta {n : ℕ} {Pr A B C S : List PathStep} {k : 
             · by_cases h5 : i + 1 = Pr.length + 1 + A'.length
               · exfalso
                 have hA'ne : A' ≠ [] := by by_cases hA : A = [] <;> simp [A', hA, hBne]
-                have hA'lt : A'.length - 1 < A'.length := Nat.sub_lt (List.length_pos_of_ne_nil hA'ne) Nat.zero_lt_one
+                have hA'lt : A'.length - 1 < A'.length := 𝓇 (𝒞 hA'ne) 𝒶
                 have hA'last : A'[A'.length - 1]'hA'lt = .D := by
                   by_cases hA : A = []
                   · simp only [A', if_pos hA]; exact hB_last
                   · simp only [A', if_neg hA]; exact balanced_last_eq_D hBalA hA
                 have hQiD : Q[i]'(by omega) = .D := by
                   apply hget_eq Q i (by omega) .D
-                  rw [show i = Pr.length + 1 + (A'.length - 1) by have := List.length_pos_of_ne_nil hA'ne; omega,
+                  rw [show i = Pr.length + 1 + (A'.length - 1) by have := 𝒞 hA'ne; omega,
                       thetaPath_get?_A _ _ _ _ _ hA'lt, hget?_of A' (A'.length - 1) hA'lt, hA'last]
                 rcases hUW with h | h <;> rw [hQiD] at h <;> cases h
               · by_cases h6 : i = Pr.length + 1 + A'.length
@@ -6575,20 +6511,20 @@ private lemma isSteady_phi_to_theta {n : ℕ} {Pr A B C S : List PathStep} {k : 
                     rw [hQi1_get] at hD; cases hD
                   have hA' : A' = A := if_neg hA
                   have hB' : B' = B := if_neg hA
-                  have hB0 : B[0]'(List.length_pos_of_ne_nil hBne) = .U := by
-                    have h := thetaPath_get?_B Pr A' B' C S (show 0 < B'.length by rw [hB']; exact List.length_pos_of_ne_nil hBne)
+                  have hB0 : B[0]'(𝒞 hBne) = .U := by
+                    have h := thetaPath_get?_B Pr A' B' C S (show 0 < B'.length by rw [hB']; exact 𝒞 hBne)
                     simp only [add_zero] at h
                     rw [show Pr.length + 1 + A'.length + 1 = i + 1 by omega] at h
                     have h' : Q[i + 1]? = B[0]? := (h : Q[i + 1]? = B'[0]?).trans (by rw [hB'])
                     rw [hQi1_get] at h'
-                    exact hget_eq B 0 (List.length_pos_of_ne_nil hBne) .U h'.symm
+                    exact hget_eq B 0 (𝒞 hBne) .U h'.symm
                   refine ⟨Pr.length + 1 + A.length + 2, by omega, by dsimp only [f]; rw [if_neg hA]; rw [hA'] at h6; split_ifs <;> omega, Or.inr ?_, ?_⟩
                   · exact hget_eq P _ (by omega) .W (phiPath_get?_W1 _ _ _ _ _)
                   · exact hget_eq P _ (by omega) .U (by
-                      have := phiPath_get?_B Pr A B C S (List.length_pos_of_ne_nil hBne)
+                      have := phiPath_get?_B Pr A B C S (𝒞 hBne)
                       simp only [add_zero] at this
                       rw [show Pr.length + 1 + A.length + 2 + 1 = Pr.length + 1 + A.length + 3 by omega,
-                          this, hget?_of B 0 (List.length_pos_of_ne_nil hBne), hB0])
+                          this, hget?_of B 0 (𝒞 hBne), hB0])
                 · by_cases h7 : i + 1 < Pr.length + 1 + A'.length + 1 + B'.length
                   · have hA : A ≠ [] := by intro h0; simp [B', h0] at h7; omega
                     have hA' : A' = A := if_neg hA
@@ -6707,18 +6643,18 @@ private lemma phi_theta_g_map {Pr A B C S : List PathStep} :
       · by_cases h2 : j ≤ Pr.length + 3
         · have hg2 : g j = Pr.length + 1 := by simp [g, h1, h2]
           rw [hg2]
-          have hq := thetaPath_pos_A Pr A' B' C S (Nat.zero_le _)
+          have hq := thetaPath_pos_A Pr A' B' C S (𝒷 _)
           simp only [add_zero, pathPos_zero] at hq
           have hcases : j = Pr.length + 1 ∨ j = Pr.length + 2 ∨ j = Pr.length + 3 := by omega
           rcases hcases with rfl | rfl | rfl
-          · have hp := phiPath_pos_A Pr [] B C S (Nat.zero_le _)
+          · have hp := phiPath_pos_A Pr [] B C S (𝒷 _)
             simp only [add_zero, pathPos_zero] at hp
             rw [deltaPos, deltaPos, hq, hp]
           · have hp := phiPath_pos_mid1 Pr [] B C S
-            simp only [List.length_nil, add_zero, pathPos_zero] at hp
+            simp only [𝒭, add_zero, pathPos_zero] at hp
             rw [show Pr.length + 2 = Pr.length + 1 + 1 by omega, deltaPos, deltaPos, hq, hp]; dsimp; omega
           · have hp := phiPath_pos_mid2 Pr [] B C S
-            simp only [List.length_nil, add_zero, pathPos_zero] at hp
+            simp only [𝒭, add_zero, pathPos_zero] at hp
             rw [show Pr.length + 3 = Pr.length + 1 + 2 by omega, deltaPos, deltaPos, hq, hp]; dsimp; omega
         · by_cases h3 : j ≤ Pr.length + 4 + B.length
           · have hg3 : g j = j - 3 := by simp [g, h1, h2, h3]
@@ -6727,14 +6663,14 @@ private lemma phi_theta_g_map {Pr A B C S : List PathStep} :
             have hr : r ≤ B.length := by omega
             have hq := thetaPath_pos_A Pr A' B' C S (show r ≤ A'.length by simp [hA']; exact hr)
             have hp := phiPath_pos_B Pr [] B C S hr
-            simp only [hA', List.length_nil, pathPos_zero] at hq hp
+            simp only [hA', 𝒭, pathPos_zero] at hq hp
             rw [show j - 3 = Pr.length + 1 + r by omega,
                 show j = Pr.length + 1 + 0 + 3 + r by omega, deltaPos, deltaPos]
             simp only [Q, P, hA']; rw [hq, hp]; simp; omega
           · have hg4 : g j = j - 2 := by simp [g, h1, h2, h3]
             rw [hg4]
             have ht := htail_pos (j - (Pr.length + 5 + B.length))
-            simp only [List.length_nil] at ht
+            simp only [𝒭] at ht
             rw [show Pr.length + 0 + B.length + 3 + (j - (Pr.length + 5 + B.length)) = j - 2 by omega,
                 show Pr.length + 0 + B.length + 5 + (j - (Pr.length + 5 + B.length)) = j by omega] at ht
             simp [deltaPos, ht]
@@ -6816,9 +6752,9 @@ private lemma isSteady_theta_to_phi_S1S2 {n : ℕ} {Pr A B C S : List PathStep} 
     exact Prod.ext (by omega) (by omega)
   obtain ⟨g, hg_le, hg_mono, hg_delta, hg_def⟩ := @phi_theta_g_map Pr A B C S
   have hget_eq : ∀ (L : List PathStep) (i : ℕ) (hi : i < L.length) (s : PathStep), L[i]? = some s → L[i]'hi = s :=
-    fun L i hi s h => Option.some.inj (by rwa [← List.getElem?_eq_getElem hi])
+    fun L i hi s h => 𝓈 (by rwa [← 𝒣 hi])
   have hget?_of : ∀ (L : List PathStep) (i : ℕ) (hi : i < L.length), L[i]? = some (L[i]'hi) :=
-    fun L i hi => List.getElem?_eq_getElem hi
+    fun L i hi => 𝒣 hi
   intro hQ i hi hUW hU j hij hjP
   change i + 1 < P.length at hi
   change j ≤ P.length at hjP
@@ -6851,24 +6787,24 @@ private lemma isSteady_theta_to_phi_S1S2 {n : ℕ} {Pr A B C S : List PathStep} 
             intro h0
             have hD : P[i + 1]? = some .D := by
               have h := phiPath_get?_D1 Pr A B C S
-              rwa [show Pr.length + 1 + A.length = i + 1 by rw [h0, List.length_nil]; omega] at h
+              rwa [show Pr.length + 1 + A.length = i + 1 by rw [h0, 𝒭]; omega] at h
             rw [hPi1_get] at hD; cases hD
-          have hA0 : A[0]'(List.length_pos_of_ne_nil hA) = .U := by
-            have h := phiPath_get?_A Pr A B C S (List.length_pos_of_ne_nil hA)
+          have hA0 : A[0]'(𝒞 hA) = .U := by
+            have h := phiPath_get?_A Pr A B C S (𝒞 hA)
             simp only [add_zero] at h; rw [← h3, hPi1_get] at h
-            exact hget_eq A 0 (List.length_pos_of_ne_nil hA) .U h.symm
+            exact hget_eq A 0 (𝒞 hA) .U h.symm
           have hA' : A' = A := if_neg hA
           refine ⟨Pr.length, by omega, by rw [hg_def]; rw [if_neg hA]; split_ifs <;> omega,
             by have hg1 : g (i + 1) = Pr.length + 1 := by rw [hg_def]; rw [if_neg hA]; split_ifs <;> omega
                rw [hg1, h3]
-               have hp := phiPath_pos_A Pr A B C S (Nat.zero_le _)
-               have hq := thetaPath_pos_A Pr A' B' C S (Nat.zero_le _)
+               have hp := phiPath_pos_A Pr A B C S (𝒷 _)
+               have hq := thetaPath_pos_A Pr A' B' C S (𝒷 _)
                simp only [add_zero] at hp hq; unfold deltaPos; dsimp only [P, Q]; rw [hp, hq, hA'], Or.inl ?_, ?_⟩
           · exact hget_eq Q Pr.length (by omega) .U (thetaPath_get?_U0 _ _ _ _ _)
           · exact hget_eq Q (Pr.length + 1) (by omega) .U (by
-              have h := thetaPath_get?_A Pr A' B' C S (show 0 < A'.length by rw [hA']; exact List.length_pos_of_ne_nil hA)
+              have h := thetaPath_get?_A Pr A' B' C S (show 0 < A'.length by rw [hA']; exact 𝒞 hA)
               simp only [add_zero] at h
-              exact ((h : Q[Pr.length + 1]? = A'[0]?).trans (by rw [hA'])).trans (by rw [hget?_of A 0 (List.length_pos_of_ne_nil hA), hA0]))
+              exact ((h : Q[Pr.length + 1]? = A'[0]?).trans (by rw [hA'])).trans (by rw [hget?_of A 0 (𝒞 hA), hA0]))
         · by_cases h4 : i + 1 < Pr.length + 1 + A.length
           · have hA : A ≠ [] := by intro h0; rw [h0] at h4; simp at h4; omega
             have hA' : A' = A := if_neg hA
@@ -6903,38 +6839,38 @@ private lemma isSteady_theta_to_phi_S1S2 {n : ℕ} {Pr A B C S : List PathStep} 
                   rw [show Pr.length + 1 + A.length + 2 = i + 1 by omega, hPi1_get] at hW; cases hW
                 · by_cases h8 : i = Pr.length + 1 + A.length + 2
                   · -- `P[i] = .W`, `P[i+1] = B[0] = .U`!
-                    have hB0 : B[0]'(List.length_pos_of_ne_nil hBne) = .U := by
-                      have h := phiPath_get?_B Pr A B C S (List.length_pos_of_ne_nil hBne)
+                    have hB0 : B[0]'(𝒞 hBne) = .U := by
+                      have h := phiPath_get?_B Pr A B C S (𝒞 hBne)
                       simp only [add_zero] at h
                       rw [show Pr.length + 1 + A.length + 3 = i + 1 by omega, hPi1_get] at h
-                      exact hget_eq B 0 (List.length_pos_of_ne_nil hBne) .U h.symm
+                      exact hget_eq B 0 (𝒞 hBne) .U h.symm
                     by_cases hA : A = []
-                    · subst hA; simp only [List.length_nil] at h8 hlenP
+                    · subst hA; simp only [𝒭] at h8 hlenP
                       have hA' : A' = B := if_pos rfl
                       have hg1 : g (i + 1) = Pr.length + 1 := by
-                        rw [hg_def, if_pos rfl, if_neg (by omega), if_neg (by omega), if_pos (by have := List.length_pos_of_ne_nil hBne; omega)]; omega
-                      refine ⟨Pr.length, by rw [hA'] at hlenQ; have := List.length_pos_of_ne_nil hBne; omega,
+                        rw [hg_def, if_pos rfl, if_neg (by omega), if_neg (by omega), if_pos (by have := 𝒞 hBne; omega)]; omega
+                      refine ⟨Pr.length, by rw [hA'] at hlenQ; have := 𝒞 hBne; omega,
                         hg1.symm,
                         by rw [hg1, h8]
-                           have hp := phiPath_pos_B Pr [] B C S (Nat.zero_le _)
-                           have hq := thetaPath_pos_A Pr A' B' C S (Nat.zero_le _)
-                           simp only [List.length_nil, add_zero, pathPos_zero] at hp hq
+                           have hp := phiPath_pos_B Pr [] B C S (𝒷 _)
+                           have hq := thetaPath_pos_A Pr A' B' C S (𝒷 _)
+                           simp only [𝒭, add_zero, pathPos_zero] at hp hq
                            rw [show Pr.length + 1 + 0 + 2 + 1 = Pr.length + 1 + 0 + 3 by omega,
                                deltaPos, deltaPos]; dsimp only [P, Q]; rw [hp, hq]; dsimp; omega, Or.inl ?_, ?_⟩
                       · exact hget_eq Q Pr.length (by omega) .U (thetaPath_get?_U0 _ _ _ _ _)
                       · exact hget_eq Q (Pr.length + 1) (by omega) .U (by
-                          have h := thetaPath_get?_A Pr A' B' C S (show 0 < A'.length by rw [hA']; exact List.length_pos_of_ne_nil hBne)
+                          have h := thetaPath_get?_A Pr A' B' C S (show 0 < A'.length by rw [hA']; exact 𝒞 hBne)
                           simp only [add_zero] at h
-                          exact ((h : Q[Pr.length + 1]? = A'[0]?).trans (by rw [hA'])).trans (by rw [hget?_of B 0 (List.length_pos_of_ne_nil hBne), hB0]))
+                          exact ((h : Q[Pr.length + 1]? = A'[0]?).trans (by rw [hA'])).trans (by rw [hget?_of B 0 (𝒞 hBne), hB0]))
                     · have hA' : A' = A := if_neg hA
                       have hB' : B' = B := if_neg hA
                       have hg1 : g (i + 1) = Pr.length + 1 + A.length + 1 := by
                         rw [hg_def, if_neg hA, if_neg (by omega), if_neg (by omega)]; omega
-                      refine ⟨Pr.length + 1 + A.length, by rw [hA', hB'] at hlenQ; have := List.length_pos_of_ne_nil hBne; omega,
+                      refine ⟨Pr.length + 1 + A.length, by rw [hA', hB'] at hlenQ; have := 𝒞 hBne; omega,
                         hg1.symm,
                         by rw [hg1, h8]
-                           have hp := phiPath_pos_B Pr A B C S (Nat.zero_le _)
-                           have hq := thetaPath_pos_B Pr A' B' C S (Nat.zero_le _)
+                           have hp := phiPath_pos_B Pr A B C S (𝒷 _)
+                           have hq := thetaPath_pos_B Pr A' B' C S (𝒷 _)
                            simp only [add_zero, hA', hB'] at hp hq
                            rw [show Pr.length + 1 + A.length + 2 + 1 = Pr.length + 1 + A.length + 3 by omega,
                                deltaPos, deltaPos]; dsimp only [P, Q]; rw [hA', hB', hp, hq], Or.inl ?_, ?_⟩
@@ -6942,12 +6878,12 @@ private lemma isSteady_theta_to_phi_S1S2 {n : ℕ} {Pr A B C S : List PathStep} 
                           have h := thetaPath_get?_U1 Pr A' B' C S
                           rw [show Pr.length + 1 + A.length = Pr.length + 1 + A'.length by rw [hA']]; exact h)
                       · exact hget_eq Q (Pr.length + 1 + A.length + 1) (by omega) .U (by
-                          have h := thetaPath_get?_B Pr A' B' C S (show 0 < B'.length by rw [hB']; exact List.length_pos_of_ne_nil hBne)
+                          have h := thetaPath_get?_B Pr A' B' C S (show 0 < B'.length by rw [hB']; exact 𝒞 hBne)
                           simp only [add_zero] at h; rw [show Pr.length + 1 + A'.length + 1 = Pr.length + 1 + A.length + 1 by rw [hA']] at h
-                          exact ((h : Q[Pr.length + 1 + A.length + 1]? = B'[0]?).trans (by rw [hB'])).trans (by rw [hget?_of B 0 (List.length_pos_of_ne_nil hBne), hB0]))
+                          exact ((h : Q[Pr.length + 1 + A.length + 1]? = B'[0]?).trans (by rw [hB'])).trans (by rw [hget?_of B 0 (𝒞 hBne), hB0]))
                   · by_cases h9 : i + 1 < Pr.length + 1 + A.length + 3 + B.length
                     · by_cases hA : A = []
-                      · subst hA; simp only [List.length_nil] at h8 h9 hlenP
+                      · subst hA; simp only [𝒭] at h8 h9 hlenP
                         let r := i - (Pr.length + 1 + 0 + 3)
                         have hA' : A' = B := if_pos rfl
                         have hr1 : r < B.length := by omega
@@ -6959,14 +6895,14 @@ private lemma isSteady_theta_to_phi_S1S2 {n : ℕ} {Pr A B C S : List PathStep} 
                           by rw [hg1]
                              have hp := phiPath_pos_B Pr [] B C S (le_of_lt hr2)
                              have hq := thetaPath_pos_A Pr A' B' C S (show r + 1 ≤ A'.length by rw [hA']; omega)
-                             simp only [List.length_nil, pathPos_zero, hA'] at hp hq
+                             simp only [𝒭, pathPos_zero, hA'] at hp hq
                              rw [show i + 1 = Pr.length + 1 + 0 + 3 + (r + 1) by omega, deltaPos, deltaPos]
                              dsimp only [P, Q]; rw [hA', hp, hq]; dsimp; omega, ?_, ?_⟩
                         · have he : Q[Pr.length + 1 + r]'(by rw [hA'] at hlenQ; omega) = P[i]'(by omega) := by
                             apply hget_eq Q _ (by rw [hA'] at hlenQ; omega) _
                             have h2' := thetaPath_get?_A Pr A' B' C S (show r < A'.length by rw [hA']; exact hr1)
                             have h1' := phiPath_get?_B Pr [] B C S hr1
-                            simp only [List.length_nil] at h1'
+                            simp only [𝒭] at h1'
                             rw [show Pr.length + 1 + 0 + 3 + r = i by omega] at h1'
                             exact ((h2' : Q[Pr.length + 1 + r]? = A'[r]?).trans (by rw [hA'])).trans ((h1' : P[i]? = B[r]?).symm.trans hPi_get)
                           rwa [he]
@@ -6974,7 +6910,7 @@ private lemma isSteady_theta_to_phi_S1S2 {n : ℕ} {Pr A B C S : List PathStep} 
                           have h2' := thetaPath_get?_A Pr A' B' C S (show r + 1 < A'.length by rw [hA']; exact hr2)
                           rw [show Pr.length + 1 + (r + 1) = Pr.length + 1 + r + 1 by omega] at h2'
                           have h1' := phiPath_get?_B Pr [] B C S hr2
-                          simp only [List.length_nil] at h1'
+                          simp only [𝒭] at h1'
                           rw [show Pr.length + 1 + 0 + 3 + (r + 1) = i + 1 by omega] at h1'
                           exact ((h2' : Q[Pr.length + 1 + r + 1]? = A'[r + 1]?).trans (by rw [hA'])).trans ((h1' : P[i + 1]? = B[r + 1]?).symm.trans hPi1_get)
                       · let r := i - (Pr.length + 1 + A.length + 3)
@@ -7013,7 +6949,7 @@ private lemma isSteady_theta_to_phi_S1S2 {n : ℕ} {Pr A B C S : List PathStep} 
                         · let t := i - (Pr.length + A.length + B.length + 5)
                           have hg1 : g (i + 1) = i - 1 := by
                             rw [hg_def]; by_cases hA : A = []
-                            · rw [if_pos hA, if_neg (by omega), if_neg (by omega), if_neg (by rw [hA, List.length_nil] at h10 h11; omega)]; omega
+                            · rw [if_pos hA, if_neg (by omega), if_neg (by omega), if_neg (by rw [hA, 𝒭] at h10 h11; omega)]; omega
                             · rw [if_neg hA, if_neg (by omega), if_neg (by omega)]; omega
                           refine ⟨i - 2, by omega, by rw [hg1]; omega,
                             by
@@ -7070,13 +7006,13 @@ private lemma isSteady_theta_to_phi {n : ℕ} {Pr A B C S : List PathStep} {k : 
     rwa [show Pr.length + A.length + B.length + 3 + (C.length + 1 + S.length) = Q.length by omega,
          show Pr.length + A.length + B.length + 5 + (C.length + 1 + S.length) = P.length by omega] at this
   obtain ⟨g, hg_le, hg_mono, hg_delta, hg_def⟩ := @phi_theta_g_map Pr A B C S
-  have hB_first : B[0]'(List.length_pos_of_ne_nil hBne) ≠ .D := balanced_first_ne_D hBalB hBne
-  have hB_last : B[B.length - 1]'(Nat.sub_lt (List.length_pos_of_ne_nil hBne) Nat.zero_lt_one) = .D :=
+  have hB_first : B[0]'(𝒞 hBne) ≠ .D := balanced_first_ne_D hBalB hBne
+  have hB_last : B[B.length - 1]'(𝓇 (𝒞 hBne) 𝒶) = .D :=
     balanced_last_eq_D hBalB hBne
   have hget_eq : ∀ (L : List PathStep) (i : ℕ) (hi : i < L.length) (s : PathStep), L[i]? = some s → L[i]'hi = s :=
-    fun L i hi s h => Option.some.inj (by rwa [← List.getElem?_eq_getElem hi])
+    fun L i hi s h => 𝓈 (by rwa [← 𝒣 hi])
   have hget?_of : ∀ (L : List PathStep) (i : ℕ) (hi : i < L.length), L[i]? = some (L[i]'hi) :=
-    fun L i hi => List.getElem?_eq_getElem hi
+    fun L i hi => 𝒣 hi
   intro hQ
   refine ⟨hend_eq.symm.trans hQ.1, ?_, ?_, ?_⟩
   · -- Cone `0 ≤ y ≤ x` for `P`
@@ -7141,12 +7077,12 @@ private lemma isSteady_theta_to_phi {n : ℕ} {Pr A B C S : List PathStep} {k : 
                   exact (h1' : P[i + 1]? = A[r + 1]?).trans (((h2' : Q[i + 1]? = A'[r + 1]?).trans (by rw [hA'])).symm))
           · by_cases h5 : i + 1 = Pr.length + 1 + A.length
             · have hA : A ≠ [] := by intro h0; rw [h0] at h5; simp at h5; omega
-              have hAlast : A[A.length - 1]'(Nat.sub_lt (List.length_pos_of_ne_nil hA) Nat.zero_lt_one) = .D :=
+              have hAlast : A[A.length - 1]'(𝓇 (𝒞 hA) 𝒶) = .D :=
                 balanced_last_eq_D hBalA hA
               have hPi : P[i]'(by omega) = .D := by
                 apply hget_eq P i (by omega) .D
-                have hAlt : A.length - 1 < A.length := Nat.sub_lt (List.length_pos_of_ne_nil hA) Nat.zero_lt_one
-                rw [show i = Pr.length + 1 + (A.length - 1) by have := List.length_pos_of_ne_nil hA; omega,
+                have hAlt : A.length - 1 < A.length := 𝓇 (𝒞 hA) 𝒶
+                rw [show i = Pr.length + 1 + (A.length - 1) by have := 𝒞 hA; omega,
                     phiPath_get?_A _ _ _ _ _ hAlt, hget?_of A (A.length - 1) hAlt, hAlast]
               have hP1 : P[i + 1]'hi = .D := hget_eq P (i + 1) hi .D (by rw [h5, phiPath_get?_D1])
               rw [hPi, hP1]; simp
@@ -7160,24 +7096,24 @@ private lemma isSteady_theta_to_phi {n : ℕ} {Pr A B C S : List PathStep} {k : 
                   · have hPi : P[i]'(by omega) = .W := hget_eq P i (by omega) .W (by rw [h8, phiPath_get?_W1])
                     have hP1 : P[i + 1]'hi ≠ .D := by
                       intro hD
-                      have hget := phiPath_get?_B Pr A B C S (List.length_pos_of_ne_nil hBne)
+                      have hget := phiPath_get?_B Pr A B C S (𝒞 hBne)
                       simp only [add_zero] at hget
-                      rw [show Pr.length + 1 + A.length + 3 = i + 1 by omega, hget?_of P (i + 1) hi, hD, hget?_of B 0 (List.length_pos_of_ne_nil hBne)] at hget
-                      exact hB_first (Option.some.inj hget.symm)
+                      rw [show Pr.length + 1 + A.length + 3 = i + 1 by omega, hget?_of P (i + 1) hi, hD, hget?_of B 0 (𝒞 hBne)] at hget
+                      exact hB_first (𝓈 hget.symm)
                     rw [hPi]; exact ⟨fun h => hP1 h.2, by simp⟩
                   · by_cases h9 : i + 1 < Pr.length + 1 + A.length + 3 + B.length
                     · by_cases hA : A = []
-                      · subst hA; simp only [List.length_nil] at h8 h9 hlenP
+                      · subst hA; simp only [𝒭] at h8 h9 hlenP
                         let r := i - (Pr.length + 1 + 0 + 3)
                         have hA' : A' = B := if_pos rfl
                         exact hpair_from_Q (Pr.length + 1 + r) (by rw [hA'] at hlenQ; omega)
                           (by have h1' := phiPath_get?_B Pr [] B C S (show r < B.length by omega)
-                              simp only [List.length_nil] at h1'
+                              simp only [𝒭] at h1'
                               rw [show Pr.length + 1 + 0 + 3 + r = i by omega] at h1'
                               have h2' := thetaPath_get?_A Pr A' B' C S (show r < A'.length by rw [hA']; omega)
                               exact (h1' : P[i]? = B[r]?).trans (((h2' : Q[Pr.length + 1 + r]? = A'[r]?).trans (by rw [hA'])).symm))
                           (by have h1' := phiPath_get?_B Pr [] B C S (show r + 1 < B.length by omega)
-                              simp only [List.length_nil] at h1'
+                              simp only [𝒭] at h1'
                               rw [show Pr.length + 1 + 0 + 3 + (r + 1) = i + 1 by omega] at h1'
                               have h2' := thetaPath_get?_A Pr A' B' C S (show r + 1 < A'.length by rw [hA']; omega)
                               rw [show Pr.length + 1 + (r + 1) = Pr.length + 1 + r + 1 by omega] at h2'
@@ -7199,8 +7135,8 @@ private lemma isSteady_theta_to_phi {n : ℕ} {Pr A B C S : List PathStep} {k : 
                     · by_cases h10 : i + 1 = Pr.length + A.length + B.length + 4
                       · have hPi : P[i]'(by omega) = .D := by
                           apply hget_eq P i (by omega) .D
-                          have hBlt : B.length - 1 < B.length := Nat.sub_lt (List.length_pos_of_ne_nil hBne) Nat.zero_lt_one
-                          rw [show i = Pr.length + 1 + A.length + 3 + (B.length - 1) by have := List.length_pos_of_ne_nil hBne; omega,
+                          have hBlt : B.length - 1 < B.length := 𝓇 (𝒞 hBne) 𝒶
+                          rw [show i = Pr.length + 1 + A.length + 3 + (B.length - 1) by have := 𝒞 hBne; omega,
                               phiPath_get?_B _ _ _ _ _ hBlt, hget?_of B (B.length - 1) hBlt, hB_last]
                         have hP1 : P[i + 1]'hi = .D := hget_eq P (i + 1) hi .D (by rw [h10, phiPath_get?_D2])
                         rw [hPi, hP1]; simp
@@ -7241,10 +7177,10 @@ private lemma diagSteps_phi_eq_theta {n : ℕ} {Pr A B C S : List PathStep}
     intro L₁ L₂ L₃ hno i hi
     have h := hno (L₁.length + i) (by simp; omega)
     have h0 : (L₁ ++ L₂ ++ L₃)[L₁.length + i]'(by simp; omega) = L₂[i]'(by omega) := by
-      rw [List.getElem_append_left (by simp; omega), List.getElem_append_right (Nat.le_add_right _ _)]
+      rw [𝒡 (by simp; omega), 𝒤 (𝒾 _ _)]
       simp
     have h1 : (L₁ ++ L₂ ++ L₃)[L₁.length + i + 1]'(by simp; omega) = L₂[i + 1]'hi := by
-      rw [List.getElem_append_left (by simp; omega), List.getElem_append_right (by omega)]
+      rw [𝒡 (by simp; omega), 𝒤 (by omega)]
       congr 1; omega
     rwa [h0, h1] at h
   have hd0_ge0 : 0 ≤ deltaPos Pr Pr.length := by
@@ -7255,10 +7191,10 @@ private lemma diagSteps_phi_eq_theta {n : ℕ} {Pr A B C S : List PathStep}
     rw [phiPath_pos_A _ _ _ _ _ le_rfl] at this; unfold deltaPos; dsimp at this; omega
   have hnoDW_A : ∀ i (hi : i + 1 < A.length), ¬ (A[i] = .W ∧ A[i + 1] = .D) ∧ ¬ (A[i] = .D ∧ A[i + 1] = .W) := by
     apply hnoDW_sub (Pr ++ [.U]) A ([.D, .U, .W] ++ B ++ [.D] ++ C ++ [.D] ++ S)
-    simpa [phiPath, List.append_assoc] using hP.2.2.1
+    simpa [phiPath, 𝒢] using hP.2.2.1
   have hnoDW_B : ∀ i (hi : i + 1 < B.length), ¬ (B[i] = .W ∧ B[i + 1] = .D) ∧ ¬ (B[i] = .D ∧ B[i + 1] = .W) := by
     apply hnoDW_sub (Pr ++ [.U] ++ A ++ [.D, .U, .W]) B ([.D] ++ C ++ [.D] ++ S)
-    simpa [phiPath, List.append_assoc] using hP.2.2.1
+    simpa [phiPath, 𝒢] using hP.2.2.1
   have hB_d : 2 ≤ deltaPos B B.length := balanced_nonempty_delta_ge_two hBalB hBne hnoDW_B
   rw [← diagCountShift_zero, ← diagCountShift_zero]
   unfold phiPath
@@ -7289,7 +7225,7 @@ private lemma phiSplit_mark_zero_mid {n : ℕ} {V : VMSteadyPath n} (s : PhiSpli
       j ≠ s.Pr.length + 1 + s.A.length + 1 → V.mark j = 0 := by
   intro j hj1 hj2 hjne
   by_contra hpos
-  have hpos' : 0 < V.mark j := Nat.pos_of_ne_zero hpos
+  have hpos' : 0 < V.mark j := 𝔶 hpos
   have hval : isValley V.path j := by
     by_contra hnv; exact hpos (V.mark_zero_of_not_valley j hnv)
   have hw_get : V.path[s.Pr.length + 1 + s.A.length + 2]? = some .W := by
@@ -7341,7 +7277,7 @@ private lemma thetaSplit_mark_zero_mid {n : ℕ} {V : VMSteadyPath n} (s : Theta
       j ≠ s.Pr.length + 1 + s.A.length → V.mark j = 0 := by
   intro j hj1 hj2 hjne
   by_contra hpos
-  have hpos' : 0 < V.mark j := Nat.pos_of_ne_zero hpos
+  have hpos' : 0 < V.mark j := 𝔶 hpos
   have hval : isValley V.path j := by
     by_contra hnv; exact hpos (V.mark_zero_of_not_valley j hnv)
   have hmax := s.hMark_max j hval hpos'
@@ -7398,11 +7334,10 @@ private def phiFromSplit {n : ℕ} (V : VMSteadyPath n) (s : PhiSplit V) : VMSte
     · simp only [Q, A', B', if_pos hA] at h ⊢; exact h
     · simp only [Q, A', B', if_neg hA] at h ⊢; exact h
   have hvNew_val : isValley Q vNew := by
-    have hA'pos : 0 < A'.length := List.length_pos_of_ne_nil hA'ne
+    have hA'pos : 0 < A'.length := 𝒞 hA'ne
     refine ⟨by omega, by rw [thetaPath_len]; omega, ?_, ?_⟩
     · rw [show vNew - 1 = p0 + 1 + (A'.length - 1) by omega,
-          thetaPath_get?_A _ _ _ _ _ (Nat.sub_lt hA'pos Nat.zero_lt_one),
-          List.getElem?_eq_getElem (Nat.sub_lt hA'pos Nat.zero_lt_one),
+          thetaPath_get?_A _ _ _ _ _ (𝓇 hA'pos 𝒶), 𝒣 (𝓇 hA'pos 𝒶),
           balanced_last_eq_D hBalA' hA'ne]
     · exact thetaPath_get?_U1 _ _ _ _ _
   have hvOld_val : isValley V.path vOld := by
@@ -7417,7 +7352,7 @@ private def phiFromSplit {n : ℕ} (V : VMSteadyPath n) (s : PhiSplit V) : VMSte
     rw [show s.Pr.length + s.A.length + s.B.length + 5 + t = L + 5 + t by omega] at h2
     rw [h1, h2]
     by_cases hA : s.A = []
-    · simp only [A', B', if_pos hA, hA, pathPos_zero, List.length_nil]; ext <;> dsimp <;> ring
+    · simp only [A', B', if_pos hA, hA, pathPos_zero, 𝒭]; ext <;> dsimp <;> ring
     · simp only [A', B', if_neg hA]
   have hval_Pr : ∀ j ≤ p0, isValley Q j ↔ isValley V.path j := fun j hj => by
     unfold isValley
@@ -7696,7 +7631,7 @@ private def phiFromSplit_thetaSplit {n : ℕ} (V : VMSteadyPath n) (s : PhiSplit
               rw [show s.Pr.length + s.A.length + s.B.length + 5 + t = v + 2 by omega] at h2'
               rw [h1', h2']
               by_cases hA : s.A = []
-              · simp only [A', B', if_pos hA, hA, pathPos_zero, List.length_nil]; ext <;> dsimp <;> ring
+              · simp only [A', B', if_pos hA, hA, pathPos_zero, 𝒭]; ext <;> dsimp <;> ring
               · simp only [A', B', if_neg hA]
             change (pathPos (thetaPath s.Pr A' B' s.C s.S) v).2 ≤ _
             rw [ht]
@@ -7762,39 +7697,39 @@ private lemma phiFromSplit_stats {n : ℕ} (V : VMSteadyPath n) (s : PhiSplit V)
     unfold vmTotalMark
     -- Split both sums into `[0, p0]`, middle, and tail `[L+3, lenQ)` / `[L+5, lenP)`!
     have hsplit_sum : ∀ (f : ℕ → ℕ) (a b c : ℕ), a ≤ b → b ≤ c →
-        (∑ j ∈ Finset.range c, f j) =
-          (∑ j ∈ Finset.range a, f j) + (∑ j ∈ Finset.Ico a b, f j) + (∑ j ∈ Finset.Ico b c, f j) := by
+        (∑ j ∈ 𝒪 c, f j) =
+          (∑ j ∈ 𝒪 a, f j) + (∑ j ∈ 𝓧 a b, f j) + (∑ j ∈ 𝓧 b c, f j) := by
       intro f a b c hab hbc
-      rw [Finset.sum_range_add_sum_Ico f hab, Finset.sum_range_add_sum_Ico f hbc]
+      rw [𝓶 f hab, 𝓶 f hbc]
     rw [hsplit_sum _ (p0 + 1) (L + 3) (phiFromSplit V s).path.length (by omega) (by omega),
         hsplit_sum _ (p0 + 1) (L + 5) V.path.length (by omega) (by omega)]
-    have hPr_sum : (∑ j ∈ Finset.range (p0 + 1), (phiFromSplit V s).mark j) =
-        ∑ j ∈ Finset.range (p0 + 1), V.mark j := by
-      refine Finset.sum_congr rfl fun j hj => ?_
-      have hjle : j ≤ p0 := Nat.lt_succ_iff.mp (Finset.mem_range.mp hj)
+    have hPr_sum : (∑ j ∈ 𝒪 (p0 + 1), (phiFromSplit V s).mark j) =
+        ∑ j ∈ 𝒪 (p0 + 1), V.mark j := by
+      refine 𝓗 rfl fun j hj => ?_
+      have hjle : j ≤ p0 := 𝕷.mp (𝒦.mp hj)
       dsimp only [phiFromSplit]; rw [if_pos hjle]
-    have hMidQ : (∑ j ∈ Finset.Ico (p0 + 1) (L + 3), (phiFromSplit V s).mark j) = V.mark vOld + 1 := by
-      rw [Finset.sum_eq_single vNew]
+    have hMidQ : (∑ j ∈ 𝓧 (p0 + 1) (L + 3), (phiFromSplit V s).mark j) = V.mark vOld + 1 := by
+      rw [𝓠 vNew]
       · dsimp only [phiFromSplit]; rw [if_neg (by omega), if_pos rfl]
       · intro j hj hne
-        have := Finset.mem_Ico.mp hj
+        have := 𝓁.mp hj
         dsimp only [phiFromSplit]; rw [if_neg (by omega), if_neg hne, if_neg (by omega)]
-      · intro hnot; exfalso; apply hnot; exact Finset.mem_Ico.mpr ⟨by omega, by have := List.length_pos_of_ne_nil hA'ne; omega⟩
-    have hMidP : (∑ j ∈ Finset.Ico (p0 + 1) (L + 5), V.mark j) = V.mark vOld := by
-      rw [Finset.sum_eq_single vOld]
+      · intro hnot; exfalso; apply hnot; exact 𝓁.mpr ⟨by omega, by have := 𝒞 hA'ne; omega⟩
+    have hMidP : (∑ j ∈ 𝓧 (p0 + 1) (L + 5), V.mark j) = V.mark vOld := by
+      rw [𝓠 vOld]
       · intro j hj hne
-        have := Finset.mem_Ico.mp hj
+        have := 𝓁.mp hj
         exact phiSplit_mark_zero_mid s j (by omega) (by omega) hne
-      · intro hnot; exfalso; apply hnot; exact Finset.mem_Ico.mpr ⟨by omega, by omega⟩
+      · intro hnot; exfalso; apply hnot; exact 𝓁.mpr ⟨by omega, by omega⟩
     have hvNew_lt : p0 + 1 + (if s.A = [] then s.B else s.A).length < L + 3 := by change vNew < L + 3; omega
-    have hTail : (∑ j ∈ Finset.Ico (L + 3) (phiFromSplit V s).path.length, (phiFromSplit V s).mark j) =
-        ∑ j ∈ Finset.Ico (L + 5) V.path.length, V.mark j := by
-      refine Finset.sum_nbij (· + 2) ?_ ?_ ?_ ?_
-      · intro j hj; simp only [Finset.mem_Ico] at hj ⊢; omega
+    have hTail : (∑ j ∈ 𝓧 (L + 3) (phiFromSplit V s).path.length, (phiFromSplit V s).mark j) =
+        ∑ j ∈ 𝓧 (L + 5) V.path.length, V.mark j := by
+      refine 𝕫 (· + 2) ?_ ?_ ?_ ?_
+      · intro j hj; simp only [𝓁] at hj ⊢; omega
       · intro a _ b _ h; dsimp only at h; omega
-      · intro j hj; simp only [Finset.mem_coe, Finset.mem_Ico] at hj
-        exact ⟨j - 2, Finset.mem_coe.mpr (Finset.mem_Ico.mpr ⟨by omega, by omega⟩), by dsimp only; omega⟩
-      · intro j hj; simp only [Finset.mem_Ico] at hj
+      · intro j hj; simp only [𝔔, 𝓁] at hj
+        exact ⟨j - 2, 𝔔.mpr (𝓁.mpr ⟨by omega, by omega⟩), by dsimp only; omega⟩
+      · intro j hj; simp only [𝓁] at hj
         dsimp only [phiFromSplit]; rw [if_neg (by omega), if_neg (by omega), if_pos hj.1]
     rw [hPr_sum, hMidQ, hMidP, hTail]; omega
   have hret : vmReturnsToMark (phiFromSplit V s) = vmReturnsToMark V := by
@@ -7806,7 +7741,7 @@ private lemma phiFromSplit_stats {n : ℕ} (V : VMSteadyPath n) (s : PhiSplit V)
       intro j hj1 hj2 hne ⟨hv, hyeq⟩
       have hm0 : (phiFromSplit V s).mark j = 0 := by
         dsimp only [phiFromSplit]; rw [if_neg (by omega), if_neg hne, if_neg (by omega)]
-      rw [hm0] at hyeq; simp only [Nat.cast_zero] at hyeq
+      rw [hm0] at hyeq; simp only [𝕈] at hyeq
       by_cases h1 : j ≤ p0 + 1 + A'.length
       · let r := j - (p0 + 1)
         have hy : (pathPos (phiFromSplit V s).path j).2 = (s.k : ℤ) + 1 + (pathPos A' r).2 := by
@@ -7823,7 +7758,7 @@ private lemma phiFromSplit_stats {n : ℕ} (V : VMSteadyPath n) (s : PhiSplit V)
         ¬ (isValley V.path j ∧ ((V.mark j : ℤ) = (pathPos V.path j).2)) := by
       intro j hj1 hj2 hne ⟨hv, hyeq⟩
       have hm0 := phiSplit_mark_zero_mid s j hj1 hj2 hne
-      rw [hm0] at hyeq; simp only [Nat.cast_zero] at hyeq
+      rw [hm0] at hyeq; simp only [𝕈] at hyeq
       by_cases h1 : j ≤ p0 + 1 + s.A.length
       · let r := j - (p0 + 1)
         have hy : (pathPos V.path j).2 = (s.k : ℤ) + 1 + (pathPos s.A r).2 := by
@@ -7889,12 +7824,12 @@ private lemma phiFromSplit_stats {n : ℕ} (V : VMSteadyPath n) (s : PhiSplit V)
       rw [show s.Pr.length + s.A.length + s.B.length + 5 + t = j + 2 by omega] at h2
       rw [h1, h2]
       by_cases hA : s.A = []
-      · simp only [A', B', if_pos hA, hA, pathPos_zero, List.length_nil]; ext <;> dsimp <;> ring
+      · simp only [A', B', if_pos hA, hA, pathPos_zero, 𝒭]; ext <;> dsimp <;> ring
       · simp only [A', B', if_neg hA]
     let mapIdx : ℕ → ℕ := fun j => if j ≤ p0 then j else if j = vNew then vOld else j + 2
-    refine Finset.card_bij (fun j _ => mapIdx j) ?_ ?_ ?_
+    refine 𝓬 (fun j _ => mapIdx j) ?_ ?_ ?_
     · intro j hj
-      simp only [Finset.mem_filter, Finset.mem_range] at hj ⊢
+      simp only [𝒜, 𝒦] at hj ⊢
       rcases hj with ⟨hjlt, hv, hyeq⟩
       by_cases h1 : j ≤ p0
       · have hm : mapIdx j = j := if_pos h1
@@ -7930,12 +7865,12 @@ private lemma phiFromSplit_stats {n : ℕ} (V : VMSteadyPath n) (s : PhiSplit V)
             exact ⟨by omega, (hval_tail j h3).mp hv, hyeq⟩
           · exact absurd ⟨hv, hyeq⟩ (hno_ret_midQ j (by omega) (by omega) h2)
     · intro a ha b hb heq
-      simp only [Finset.mem_filter, Finset.mem_range] at ha hb
+      simp only [𝒜, 𝒦] at ha hb
       have hmid_a : a ≤ p0 ∨ a = vNew ∨ L + 3 ≤ a := by
         by_contra h; push Not at h; exact hno_ret_midQ a (by omega) (by omega) h.2.1 ha.2
       have hmid_b : b ≤ p0 ∨ b = vNew ∨ L + 3 ≤ b := by
         by_contra h; push Not at h; exact hno_ret_midQ b (by omega) (by omega) h.2.1 hb.2
-      have hA'pos : 0 < A'.length := List.length_pos_of_ne_nil hA'ne
+      have hA'pos : 0 < A'.length := 𝒞 hA'ne
       have hvNew_gt : ¬ vNew ≤ p0 := by omega
       have hvNew_lt : vNew < L + 3 := by omega
       have hvOld_gt : p0 < vOld := by omega
@@ -7952,10 +7887,10 @@ private lemma phiFromSplit_stats {n : ℕ} (V : VMSteadyPath n) (s : PhiSplit V)
       · rw [if_neg (show ¬ a ≤ p0 by omega), if_neg (show a ≠ vNew by omega), if_neg hvNew_gt, if_pos rfl] at heq; omega
       · rw [if_neg (show ¬ a ≤ p0 by omega), if_neg (show a ≠ vNew by omega), if_neg (show ¬ b ≤ p0 by omega), if_neg (show b ≠ vNew by omega)] at heq; omega
     · intro j hj
-      simp only [Finset.mem_filter, Finset.mem_range] at hj
+      simp only [𝒜, 𝒦] at hj
       rcases hj with ⟨hjlt, hv, hyeq⟩
       by_cases h1 : j ≤ p0
-      · refine ⟨j, Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (by omega), (hval_Pr j h1).mpr hv, ?_⟩, if_pos h1⟩
+      · refine ⟨j, 𝒜.mpr ⟨𝒦.mpr (by omega), (hval_Pr j h1).mpr hv, ?_⟩, if_pos h1⟩
         have hpos : pathPos (phiFromSplit V s).path j = pathPos V.path j := by
           rw [s.hEq']; change pathPos (thetaPath s.Pr A' B' s.C s.S) j = pathPos (phiPath s.Pr s.A s.B s.C s.S) j
           rw [thetaPath_pos_Pr _ _ _ _ _ h1, phiPath_pos_Pr _ _ _ _ _ h1]
@@ -7964,12 +7899,11 @@ private lemma phiFromSplit_stats {n : ℕ} (V : VMSteadyPath n) (s : PhiSplit V)
       · by_cases h2 : j = vOld
         · subst h2
           have hvNew_val : isValley (phiFromSplit V s).path vNew := by
-            have hA'pos : 0 < A'.length := List.length_pos_of_ne_nil hA'ne
+            have hA'pos : 0 < A'.length := 𝒞 hA'ne
             refine ⟨by omega, by omega, ?_, ?_⟩
             · change (thetaPath s.Pr A' B' s.C s.S)[vNew - 1]? = some .D
               rw [show vNew - 1 = p0 + 1 + (A'.length - 1) by omega,
-                  thetaPath_get?_A _ _ _ _ _ (Nat.sub_lt hA'pos Nat.zero_lt_one),
-                  List.getElem?_eq_getElem (Nat.sub_lt hA'pos Nat.zero_lt_one),
+                  thetaPath_get?_A _ _ _ _ _ (𝓇 hA'pos 𝒶), 𝒣 (𝓇 hA'pos 𝒶),
                   balanced_last_eq_D hBalA' hA'ne]
             · exact thetaPath_get?_U1 _ _ _ _ _
           have hmk : (phiFromSplit V s).mark vNew = V.mark vOld + 1 := by
@@ -7981,11 +7915,11 @@ private lemma phiFromSplit_stats {n : ℕ} (V : VMSteadyPath n) (s : PhiSplit V)
             rw [s.hEq']
             rw [phiPath_pos_mid1, s.hPr_y, s.hBalA.1]; ring
           rw [hyOld] at hyeq
-          refine ⟨vNew, Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (by omega), hvNew_val, ?_⟩,
+          refine ⟨vNew, 𝒜.mpr ⟨𝒦.mpr (by omega), hvNew_val, ?_⟩,
             by dsimp [mapIdx]; rw [if_neg (by omega), if_pos rfl]⟩
           rw [hmk, hyNew]; push_cast; omega
         · by_cases h3 : L + 5 ≤ j
-          · refine ⟨j - 2, Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (by omega),
+          · refine ⟨j - 2, 𝒜.mpr ⟨𝒦.mpr (by omega),
               (hval_tail (j - 2) (by omega)).mpr (by rwa [show j - 2 + 2 = j by omega]), ?_⟩,
               by dsimp [mapIdx]; rw [if_neg (by omega), if_neg (by omega)]; omega⟩
             have hvNew_lt : p0 + 1 + (if s.A = [] then s.B else s.A).length < L + 3 := by change vNew < L + 3; omega
@@ -8027,11 +7961,10 @@ private def thetaFromSplit {n : ℕ} (V : VMSteadyPath n) (s : ThetaSplit V) : V
     · rw [show vNew - 1 = p0 + 1 + A0.length by omega]; exact phiPath_get?_D1 _ _ _ _ _
     · exact phiPath_get?_U1 _ _ _ _ _
   have hvOld_val : isValley V.path vOld := by
-    have hApos : 0 < s.A.length := List.length_pos_of_ne_nil s.hAne
+    have hApos : 0 < s.A.length := 𝒞 s.hAne
     refine ⟨by omega, by rw [s.hEq', thetaPath_len]; omega, ?_, ?_⟩
     · rw [s.hEq', show vOld - 1 = p0 + 1 + (s.A.length - 1) by omega,
-          thetaPath_get?_A _ _ _ _ _ (Nat.sub_lt hApos Nat.zero_lt_one),
-          List.getElem?_eq_getElem (Nat.sub_lt hApos Nat.zero_lt_one),
+          thetaPath_get?_A _ _ _ _ _ (𝓇 hApos 𝒶), 𝒣 (𝓇 hApos 𝒶),
           balanced_last_eq_D s.hBalA s.hAne]
     · rw [s.hEq']; exact thetaPath_get?_U1 _ _ _ _ _
   have hP_pos_tail : ∀ t, pathPos P (L + 5 + t) = pathPos V.path (L + 3 + t) := fun t => by
@@ -8042,7 +7975,7 @@ private def thetaFromSplit {n : ℕ} (V : VMSteadyPath n) (s : ThetaSplit V) : V
     rw [show s.Pr.length + s.A.length + s.B.length + 3 + t = L + 3 + t by omega] at h2
     rw [h1, h2]
     by_cases hB : s.B = []
-    · simp only [A0, B0, if_pos hB, hB, pathPos_zero, List.length_nil]; ext <;> dsimp <;> ring
+    · simp only [A0, B0, if_pos hB, hB, pathPos_zero, 𝒭]; ext <;> dsimp <;> ring
     · simp only [A0, B0, if_neg hB]
   have hval_Pr : ∀ j ≤ p0, isValley P j ↔ isValley V.path j := fun j hj => by
     unfold isValley
@@ -8204,11 +8137,10 @@ private def thetaFromSplit_phiSplit {n : ℕ} (V : VMSteadyPath n) (s : ThetaSpl
   have hBalA0 : Balanced A0 := by by_cases hB : s.B = [] <;> simp [A0, hB, s.hBalA, balanced_nil]
   have hBalB0 : Balanced B0 := by by_cases hB : s.B = [] <;> simp [B0, hB, s.hBalA, s.hBalB]
   have hvOld_val : isValley V.path (p0 + 1 + s.A.length) := by
-    have hApos : 0 < s.A.length := List.length_pos_of_ne_nil s.hAne
+    have hApos : 0 < s.A.length := 𝒞 s.hAne
     refine ⟨by omega, by rw [s.hEq', thetaPath_len]; omega, ?_, ?_⟩
     · rw [s.hEq', show p0 + 1 + s.A.length - 1 = p0 + 1 + (s.A.length - 1) by omega,
-          thetaPath_get?_A _ _ _ _ _ (Nat.sub_lt hApos Nat.zero_lt_one),
-          List.getElem?_eq_getElem (Nat.sub_lt hApos Nat.zero_lt_one),
+          thetaPath_get?_A _ _ _ _ _ (𝓇 hApos 𝒶), 𝒣 (𝓇 hApos 𝒶),
           balanced_last_eq_D s.hBalA s.hAne]
     · rw [s.hEq']; exact thetaPath_get?_U1 _ _ _ _ _
   have hy_vOld : (pathPos V.path (p0 + 1 + s.A.length)).2 = (s.k : ℤ) + 1 := by
@@ -8262,7 +8194,7 @@ private def thetaFromSplit_phiSplit {n : ℕ} (V : VMSteadyPath n) (s : ThetaSpl
                       rw [show s.Pr.length + s.A.length + s.B.length + 3 + t = w - 2 by omega] at h2'
                       rw [h1', h2']
                       by_cases hB : s.B = []
-                      · simp only [A0, B0, if_pos hB, hB, pathPos_zero, List.length_nil]; ext <;> dsimp <;> ring
+                      · simp only [A0, B0, if_pos hB, hB, pathPos_zero, 𝒭]; ext <;> dsimp <;> ring
                       · simp only [A0, B0, if_neg hB]
                     have hle := V.m2 _ (w - 2) hvOld_val s.hMark_pos hwV
                     rw [hy_vOld] at hle
@@ -8311,38 +8243,38 @@ private lemma thetaFromSplit_stats {n : ℕ} (V : VMSteadyPath n) (s : ThetaSpli
   have htot : vmTotalMark (thetaFromSplit V s) + 1 = vmTotalMark V := by
     unfold vmTotalMark
     have hsplit_sum : ∀ (f : ℕ → ℕ) (a b c : ℕ), a ≤ b → b ≤ c →
-        (∑ j ∈ Finset.range c, f j) =
-          (∑ j ∈ Finset.range a, f j) + (∑ j ∈ Finset.Ico a b, f j) + (∑ j ∈ Finset.Ico b c, f j) := by
+        (∑ j ∈ 𝒪 c, f j) =
+          (∑ j ∈ 𝒪 a, f j) + (∑ j ∈ 𝓧 a b, f j) + (∑ j ∈ 𝓧 b c, f j) := by
       intro f a b c hab hbc
-      rw [Finset.sum_range_add_sum_Ico f hab, Finset.sum_range_add_sum_Ico f hbc]
+      rw [𝓶 f hab, 𝓶 f hbc]
     rw [hsplit_sum _ (p0 + 1) (L + 5) (thetaFromSplit V s).path.length (by omega) (by omega),
         hsplit_sum _ (p0 + 1) (L + 3) V.path.length (by omega) (by omega)]
-    have hPr_sum : (∑ j ∈ Finset.range (p0 + 1), (thetaFromSplit V s).mark j) =
-        ∑ j ∈ Finset.range (p0 + 1), V.mark j := by
-      refine Finset.sum_congr rfl fun j hj => ?_
-      dsimp only [thetaFromSplit]; rw [if_pos (Nat.lt_succ_iff.mp (Finset.mem_range.mp hj))]
-    have hMidP : (∑ j ∈ Finset.Ico (p0 + 1) (L + 5), (thetaFromSplit V s).mark j) = V.mark vOld - 1 := by
-      rw [Finset.sum_eq_single vNew]
+    have hPr_sum : (∑ j ∈ 𝒪 (p0 + 1), (thetaFromSplit V s).mark j) =
+        ∑ j ∈ 𝒪 (p0 + 1), V.mark j := by
+      refine 𝓗 rfl fun j hj => ?_
+      dsimp only [thetaFromSplit]; rw [if_pos (𝕷.mp (𝒦.mp hj))]
+    have hMidP : (∑ j ∈ 𝓧 (p0 + 1) (L + 5), (thetaFromSplit V s).mark j) = V.mark vOld - 1 := by
+      rw [𝓠 vNew]
       · dsimp only [thetaFromSplit]; rw [if_neg (by omega), if_pos rfl]
-      · intro j hj hne; have := Finset.mem_Ico.mp hj
+      · intro j hj hne; have := 𝓁.mp hj
         dsimp only [thetaFromSplit]; rw [if_neg (by omega), if_neg hne, if_neg (by omega)]
-      · intro hnot; exfalso; apply hnot; exact Finset.mem_Ico.mpr ⟨by omega, by omega⟩
-    have hMidV : (∑ j ∈ Finset.Ico (p0 + 1) (L + 3), V.mark j) = V.mark vOld := by
-      rw [Finset.sum_eq_single vOld]
-      · intro j hj hne; have := Finset.mem_Ico.mp hj
+      · intro hnot; exfalso; apply hnot; exact 𝓁.mpr ⟨by omega, by omega⟩
+    have hMidV : (∑ j ∈ 𝓧 (p0 + 1) (L + 3), V.mark j) = V.mark vOld := by
+      rw [𝓠 vOld]
+      · intro j hj hne; have := 𝓁.mp hj
         exact thetaSplit_mark_zero_mid s j (by omega) (by omega) hne
       · intro hnot; exfalso; apply hnot
-        have := List.length_pos_of_ne_nil s.hAne
-        exact Finset.mem_Ico.mpr ⟨by omega, by omega⟩
+        have := 𝒞 s.hAne
+        exact 𝓁.mpr ⟨by omega, by omega⟩
     have hvNew_lt : p0 + 1 + (if s.B = [] then [] else s.A).length + 1 < L + 5 := by change vNew < L + 5; omega
-    have hTail : (∑ j ∈ Finset.Ico (L + 5) (thetaFromSplit V s).path.length, (thetaFromSplit V s).mark j) =
-        ∑ j ∈ Finset.Ico (L + 3) V.path.length, V.mark j := by
-      refine Finset.sum_nbij (· - 2) ?_ ?_ ?_ ?_
-      · intro j hj; simp only [Finset.mem_Ico] at hj ⊢; omega
-      · intro a ha b hb h; simp only [Finset.mem_coe, Finset.mem_Ico] at ha hb; dsimp only at h; omega
-      · intro j hj; simp only [Finset.mem_coe, Finset.mem_Ico] at hj
-        exact ⟨j + 2, Finset.mem_coe.mpr (Finset.mem_Ico.mpr ⟨by omega, by omega⟩), by dsimp only; omega⟩
-      · intro j hj; simp only [Finset.mem_Ico] at hj
+    have hTail : (∑ j ∈ 𝓧 (L + 5) (thetaFromSplit V s).path.length, (thetaFromSplit V s).mark j) =
+        ∑ j ∈ 𝓧 (L + 3) V.path.length, V.mark j := by
+      refine 𝕫 (· - 2) ?_ ?_ ?_ ?_
+      · intro j hj; simp only [𝓁] at hj ⊢; omega
+      · intro a ha b hb h; simp only [𝔔, 𝓁] at ha hb; dsimp only at h; omega
+      · intro j hj; simp only [𝔔, 𝓁] at hj
+        exact ⟨j + 2, 𝔔.mpr (𝓁.mpr ⟨by omega, by omega⟩), by dsimp only; omega⟩
+      · intro j hj; simp only [𝓁] at hj
         dsimp only [thetaFromSplit]; rw [if_neg (by omega), if_neg (by omega), if_pos hj.1]
     have hmpos : 0 < V.mark vOld := s.hMark_pos
     rw [hPr_sum, hMidP, hMidV, hTail]; omega
@@ -8386,7 +8318,7 @@ private lemma thetaStep_phiStep {n : ℕ} (V : VMSteadyPath n) (hW : 0 < numW V.
     rw [hPr, hA, hB]
     dsimp only [t1, phiFromSplit_thetaSplit, phiFromSplit]
     by_cases hA0 : s.A = []
-    · simp only [hA0, ↓reduceIte, List.length_nil, add_zero]
+    · simp only [hA0, ↓reduceIte, 𝒭, add_zero]
       by_cases h1 : j ≤ s.Pr.length
       · rw [if_pos h1, if_pos h1]
       · by_cases h2 : j = s.Pr.length + 1 + 1
@@ -8428,7 +8360,7 @@ private lemma phiStep_thetaStep {n : ℕ} (V : VMSteadyPath n) (hM : 0 < vmTotal
     dsimp only [p1, thetaFromSplit_phiSplit, thetaFromSplit]
     have hmp := s.hMark_pos
     by_cases hB0 : s.B = []
-    · simp only [hB0, ↓reduceIte, List.length_nil, add_zero]
+    · simp only [hB0, ↓reduceIte, 𝒭, add_zero]
       by_cases h1 : j ≤ s.Pr.length
       · rw [if_pos h1, if_pos h1]
       · by_cases h2 : j = s.Pr.length + 1 + s.A.length
@@ -8572,7 +8504,7 @@ private theorem steadyPath_equiv_vmDyckPath (n : ℕ) (_hn : 1 ≤ n) :
     by_cases hlt : k < (thetaSteps (totalMark V) (vmOfVMDyck V) le_rfl).path.length
     · have hk0 : (thetaSteps (totalMark V) (vmOfVMDyck V) le_rfl).mark k = 0 := by
         unfold vmTotalMark at htot0
-        exact (Finset.sum_eq_zero_iff.mp htot0) k (Finset.mem_range.mpr hlt)
+        exact (𝖏.mp htot0) k (𝒦.mpr hlt)
       exact hk0.symm
     · exact ((thetaSteps (totalMark V) (vmOfVMDyck V) le_rfl).mark_zero_of_not_valley k (fun hv => hlt hv.2.1)).symm
   have htot_to : ∀ P : SteadyPath n, totalMark (toVM P) = numW P.val := fun P => by
