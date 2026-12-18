@@ -270,8 +270,13 @@ jobs:
         continue-on-error: true
         run: cp -a /mnt/oma/fc-pinned-build/. "$OMA_FC/.lake/build/"
       - name: Main with history, for the checks and the batch commit
+        # 18 Dec: the clone took 25-30 min (a slow GitHub); with no limit it could take the job past its 300 min. A cap,
+        # and one more try after a failed or stuck clone (an HTTP 429, say)
+        timeout-minutes: 45
         run: |
-          git clone -q --single-branch --branch main --no-tags --filter=blob:none --no-checkout "https://github.com/${{ github.repository }}" "$WS"
+          timeout -k 30 1800 git clone -q --single-branch --branch main --no-tags --filter=blob:none --no-checkout "https://github.com/${{ github.repository }}" "$WS" ||
+            { echo "::warning title=batch-pr::the clone of main failed or took over 30 min; one more try"; rm -rf "$WS"
+              timeout -k 30 600 git clone -q --single-branch --branch main --no-tags --filter=blob:none --no-checkout "https://github.com/${{ github.repository }}" "$WS"; }
           git -C "$WS" sparse-checkout set tools data reductions statements .github
           git -C "$WS" checkout -q main
       # The shared open-batch map (tools/batch_lib.sh build_open_paths): the file lists of the batch heads read by the
@@ -386,7 +391,13 @@ jobs:
           elif [[ $SHARD == site-* ]]; then   # the site's queue only, claim after claim; why it stopped: Start this lane again
             # (files per claim: 200, the site's most for one claim (app/api/queue: 200 files, 8 MB), not site_batch.sh's
             # default 100; the claim never asks for more than the checking server has room for. Throughput step 1)
-            SITE_BATCH_MAX=200 SITE_LANE_MINUTES=200 SITE_LANE_END_FILE="$RUNNER_TEMP/lane-end" bash tools/site_lane.sh 2>&1 | tee batch-report.txt
+            # The 200 minutes count from the job's start (Work directory writes job-start), so a slow setup (18 Dec: a
+            # 25-30 min clone) shortens the lane instead of taking the job past its 300 min: lane end + 70 min (the last
+            # claim's deadline) = job start + 270, and "Start this lane again" still runs. 600 s at least (a value under 0
+            # would read as the full 200 min)
+            js=$(cat "$RUNNER_TEMP/job-start" 2>/dev/null) && [[ $js =~ ^[0-9]+$ ]] || js=$(date +%s)
+            lane_s=$(( js + 12000 - $(date +%s) )); (( lane_s > 600 )) || lane_s=600
+            SITE_BATCH_MAX=200 SITE_LANE_MINUTES=200 SITE_LANE_SECONDS=$lane_s SITE_LANE_END_FILE="$RUNNER_TEMP/lane-end" bash tools/site_lane.sh 2>&1 | tee batch-report.txt
           else
             # site claims per pass (SITE_CLAIMS_PER_PASS, tools/batch_pr.sh site_pass; the variable SITE_CLAIMS_PER_PASS,
             # default 1), each of SHARD_SITE_BATCH_MAX files (the variable, default 10; was the lanes' 100; a soft cap: the
