@@ -13,6 +13,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import zlib from "node:zlib";
+import { levels } from "../lib/levelcore.ts";
 
 // fileURLToPath, not URL.pathname: on Windows pathname is "/C:/..." and path.join
 // then looks for "C:\C:\...".
@@ -285,8 +286,13 @@ function prefix(text, limit) {
 }
 
 // ---- public/map-data.json (static: the map's layout never depends on live data) -----------------------
-const solvedNow = new Set(overrides.filter((o) => o.status === "solved").map((o) => o.id));
-const mapRows = all.filter((p) => !solvedNow.has(p.id)).map((p) => [p.id, prefix(p.title, 70), sources.indexOf(p.source), KINDS.indexOf(p.kind), p.difficulty]);
+// Rank the full catalogue before filtering solved overrides, as in lib/catalog.ts.
+const mapLevels = levels(all);
+const mapRows = [];
+for (const [i, p] of all.entries()) {
+  if (OVERRIDE_SOLVED.has(p.id)) continue;
+  mapRows.push([p.id, prefix(p.title, 70), sources.indexOf(p.source), KINDS.indexOf(p.kind), mapLevels[i]]);
+}
 fs.writeFileSync(path.join(ROOT, "public", "map-data.json"), JSON.stringify({ sources, rows: mapRows }));
 
 // ---- catalog.sql ---------------------------------------------------------------------------------------

@@ -202,32 +202,13 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a246695.main := by
       show j + 6 - 3 = j + 3 from by omega, show j + 6 - 4 = j + 2 from by omega,
       show j + 6 - 5 = j + 1 from by omega, show j + 6 - 6 = j from by omega]
     exact arec j
-  · have hD : ((X - 1) ^ 4 * (X + 1) ^ 2 : PowerSeries ℤ) =
-        C (1 : ℤ) * X ^ 0 + C (-2 : ℤ) * X ^ 1 + C (-1 : ℤ) * X ^ 2 + C (4 : ℤ) * X ^ 3 +
-        C (-1 : ℤ) * X ^ 4 + C (-2 : ℤ) * X ^ 5 + C (1 : ℤ) * X ^ 6 := by
-      simp only [map_one, map_ofNat, map_neg]
-      ring
-    have hN : (1 + X + 2 * X ^ 2 + X ^ 3 + X ^ 4 : PowerSeries ℤ) =
-        C (1 : ℤ) * X ^ 0 + C (1 : ℤ) * X ^ 1 + C (2 : ℤ) * X ^ 2 + C (1 : ℤ) * X ^ 3 +
-        C (1 : ℤ) * X ^ 4 := by
-      simp only [map_one, map_ofNat]
-      ring
-    rw [hD, hN]
+  · have e : ∀ (c : ℕ) [c.AtLeastTwo] k (p : PowerSeries ℤ), PowerSeries.coeff k (OfNat.ofNat c * p) = OfNat.ofNat c * PowerSeries.coeff k p :=
+      fun c _ k p => by rw [← map_ofNat PowerSeries.C, PowerSeries.coeff_C_mul]
     ext n
-    simp only [mul_add, map_add, coeff_term, PowerSeries.coeff_C_mul_X_pow]
-    rcases Nat.lt_or_ge n 6 with hs | hs
-    · interval_cases n <;> norm_num [v0, v1, v2, v3, v4, v5]
+    rw [show ∀ g : PowerSeries ℤ, g * ((X - 1) ^ 4 * (X + 1) ^ 2 : PowerSeries ℤ) = g - 2 * (g * X) - g * X ^ 2 + 4 * (g * X ^ 3) - g * X ^ 4 - 2 * (g * X ^ 5) + g * X ^ 6 by intro; ring]
+    rcases Nat.lt_or_ge n 6 with h | h
+    · interval_cases n <;> simp [e, PowerSeries.coeff_mul_X_pow', PowerSeries.coeff_X_pow, PowerSeries.coeff_X, PowerSeries.coeff_zero_mul_X, v0, v1, v2, v3, v4, v5] <;> norm_num
     · obtain ⟨m, rfl⟩ : ∃ m, n = m + 6 := ⟨n - 6, by omega⟩
-      rw [if_pos (show 0 ≤ m + 6 by omega), if_pos (show 1 ≤ m + 6 by omega),
-        if_pos (show 2 ≤ m + 6 by omega), if_pos (show 3 ≤ m + 6 by omega),
-        if_pos (show 4 ≤ m + 6 by omega), if_pos (show 5 ≤ m + 6 by omega),
-        if_pos (show 6 ≤ m + 6 by omega),
-        if_neg (show ¬ (m + 6 = 0) by omega), if_neg (show ¬ (m + 6 = 1) by omega),
-        if_neg (show ¬ (m + 6 = 2) by omega), if_neg (show ¬ (m + 6 = 3) by omega),
-        if_neg (show ¬ (m + 6 = 4) by omega)]
-      rw [show m + 6 - 1 = m + 5 from by omega, show m + 6 - 2 = m + 4 from by omega,
-        show m + 6 - 3 = m + 3 from by omega, show m + 6 - 4 = m + 2 from by omega,
-        show m + 6 - 5 = m + 1 from by omega, show m + 6 - 6 = m from by omega,
-        show m + 6 - 0 = m + 6 from by omega]
+      simp [e, PowerSeries.coeff_mul_X_pow', PowerSeries.coeff_X_pow, PowerSeries.coeff_X, PowerSeries.coeff_zero_mul_X]
       have hrec := arec m
       linarith
