@@ -325,7 +325,10 @@ if [[ ${1:-} == --main-sync ]]; then
   "${fetch_t[@]}" "${G[@]}" "${SYNC_FETCH[@]}" origin "+refs/heads/main:$MAIN_REF" || die "cannot fetch main"
 else
   MAIN_OBSERVED=$(date -u +%s)   # (main is at least as new as this once fetched: the index's observedAt, lib/mainindex.ts)
-  "${G[@]}" fetch -q --no-tags origin "+refs/heads/main:$MAIN_REF" || die "cannot fetch main"
+  # (the lane's overlap, SITE_LAND_AFTER below: the claim before, landing in the same checkout, may hold the ref's lock
+  # for its own fetch: tried again once, 5 s later)
+  "${G[@]}" fetch -q --no-tags origin "+refs/heads/main:$MAIN_REF" ||
+    { [[ -n ${SITE_LAND_AFTER:-} ]] && sleep 5 && "${G[@]}" fetch -q --no-tags origin "+refs/heads/main:$MAIN_REF"; } || die "cannot fetch main"
 fi
 
 # --- the first addition of each statement and reduction on main ------------------------------------------------------
@@ -1044,6 +1047,19 @@ hold_until() {
 land_wait_max=${SITE_LAND_WAIT_MAX:-1800}; [[ $land_wait_max =~ ^[0-9]{1,6}$ ]] || land_wait_max=1800; land_wait_max=$(( 10#$land_wait_max ))
 LAND_WAIT_T0=0
 land_wait_over() { (( LAND_WAIT_T0 > 0 && land_wait_max > 0 && land_until == 0 && $(date +%s) - LAND_WAIT_T0 >= land_wait_max )); }
+# The lane's overlap (tools/site_lane.sh SITE_LANE_OVERLAP=1; never under SITE_SPLIT): this claim's checks may run while
+# the lane's previous claim still lands. SITE_CHECKED_FILE (written when the checks end, right before the landing) tells
+# the lane it may claim the next; SITE_LANDED_FILE (written once the landing is over, landed or given back) tells the
+# next claim it may land. SITE_LAND_AFTER: the previous claim's SITE_LANDED_FILE (the lane also writes it when that
+# claim's process ends, however it ended): until it exists this claim lands nothing (FIFO: the lane's claims land in
+# the order they were claimed). A wave (site_batch_remote.sh) lands nothing then (its files land in a later wave or at
+# the end); the landing at the end waits for it, renewing the lease as always, within its own bounds (the run's
+# deadline, SITE_LAND_WAIT_MAX counted from the end of the checks, a lapsed lease): one reached, the push loop below
+# stops exactly as it does for it (accepted files not on main go back keeping their place, no keep). Unset: as before.
+OVL_AFTER=""; [[ -z $SPLIT && -n ${SITE_LAND_AFTER:-} ]] && OVL_AFTER=$SITE_LAND_AFTER
+prev_landing() { [[ -n $OVL_AFTER && ! -e $OVL_AFTER ]]; }
+ovl_mark() { [[ -z $SPLIT && -n ${1:-} ]] || return 0; : > "$1" 2> /dev/null || log "the lane's marker $1 could not be written"; }
+LAND_FINAL=0
 # The lease (an hour) is renewed every SITE_RENEW_SECONDS (600) while this run lasts, not only between phases and before
 # each push: one Lean check may take most of an hour (LANES at a time, up to SITE_BATCH_MAX files), and a lapsed lease
 # hands the files to another job, which checks them all again. Not a child of this shell (the checks' `wait` must not
@@ -2822,6 +2838,13 @@ lane_land_site() {
 land_accepted() {
 [[ $SPLIT != work ]] || split_forbidden "a landing was about to start"
 has_accepted=0; for (( i = 0; i < N; i++ )); do [[ ${VERDICT[$i]} == accepted && -z ${LANDED_AT[$i]:-} ]] && has_accepted=1; done
+# (the lane's overlap: the previous claim still landing, above)
+if (( has_accepted )) && prev_landing; then
+  if (( ! LAND_FINAL )); then log "wave: the lane's previous claim is still landing: this claim's accepted files land after it (FIFO)"; return 0; fi
+  log "the lane's previous claim is still landing: this claim lands after it (FIFO)"
+  while prev_landing && (( ! lapsed )) && time_left 0 && ! land_wait_over; do sleep "${SITE_LAND_AFTER_POLL:-5}"; done
+  prev_landing && log "the lane's previous claim is still landing, and this landing's time is up: no push"
+fi
 if (( has_accepted )); then
   lane_restore_pending
   # (the push gap's 40 waits, and the merger's turn's 90, are per landing (one wave), not per claim, and the gap's start
@@ -3094,7 +3117,10 @@ fi
 if [[ $SPLIT == land ]] && (( deadline > SPLIT_SETTLE )); then land_until=$(( deadline - SPLIT_SETTLE )); fi
 # (SITE_LAND_WAIT_MAX: the landing's bound from here, the end of the checks; land_wait_over)
 [[ -n $SPLIT ]] || LAND_WAIT_T0=$(date +%s)
-land_accepted
+# (the lane's overlap: the checks are over, the lane may claim its next; this landing waits for the previous claim's)
+ovl_mark "${SITE_CHECKED_FILE:-}"
+LAND_FINAL=1; land_accepted; LAND_FINAL=0
+ovl_mark "${SITE_LANDED_FILE:-}"   # (the next claim of the lane may land now: this landing pushes nothing more)
 LAND_WAIT_T0=0
 if [[ $SPLIT == land ]]; then land_until=$(( $(date +%s) + 150 )); land_finish; land_until=0; fi
 for (( i = 0; i < N; i++ )); do   # filing order not decidable yet: in a quarter of an hour
