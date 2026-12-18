@@ -12,8 +12,9 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a070297.main := by
   · interval_cases m <;> decide
   by_cases hm : m.Prime
   · suffices unrelated m = 0 by omega
-    simp only [unrelated, Finset.card_eq_zero, Finset.filter_eq_empty_iff, Finset.mem_Ico]
-    exact fun k hk h => h.1 (Nat.coprime_of_lt_prime (by omega) hk.2 hm).symm
+    simp [unrelated]
+    intro k hk hkm hn
+    exact (hn ((Nat.coprime_of_lt_prime (by omega) hkm hm).symm)).elim
   let p := m.minFac
   have hp : p.Prime := Nat.minFac_prime (by omega)
   obtain ⟨M, hM⟩ : p ∣ m := Nat.minFac_dvd m
@@ -33,7 +34,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a070297.main := by
     have := Nat.eq_of_dvd_of_lt_two_mul (by omega) dvd (by omega)
     omega
   rcases lt_or_ge (unrelated m) 14 with small | large
-  · simp only [Nat.card_Ioo] at lower
+  · simp at lower
     have : M ≤ 28 := by omega
     have := hp.two_le
     rw [hM]
