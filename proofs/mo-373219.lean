@@ -15,11 +15,8 @@ theorem OMA.solution : type_of% @OMA.S_mo_373219.main := by
   · unfold vel
     fun_prop
   · intro p h
-    have h₁ := congrArg Prod.fst h
-    have h₂ := congrArg Prod.snd h
-    simp [vel, I_ne_zero] at h₁ h₂
     have := p.property
-    simp_all
+    simp_all [vel, Prod.ext_iff]
   · intro p
     simp [vel, mul_re, mul_im]
     ring
@@ -37,24 +34,11 @@ theorem OMA.solution : type_of% @OMA.S_mo_373219.main := by
       convert (((hasDerivAt_id ((t : ℂ))).mul_const I).cexp.comp_ofReal) using 1 <;> simp
     simpa [orbit, vel, mul_left_comm, mul_comm, mul_assoc] using ((hd.mul_const p.val.1).prodMk (hd.mul_const p.val.2))
   · intro t p
-    have h : rot (2 * Real.pi) = 1 := by simpa [rot] using exp_two_pi_mul_I
     apply Subtype.ext
-    simp only [orbit, rot_add, h, mul_one]
-  · let A : Set S := {p | ‖p.val.1‖ < 1/2}
-    let B : Set S := {p | 1/2 < ‖p.val.1‖}
-    have hc : Continuous (fun p : S => ‖p.val.1‖) := by fun_prop
-    have ha : IsOpen A := isOpen_lt hc continuous_const
-    have hb : IsOpen B := isOpen_lt continuous_const hc
-    refine ⟨A, ha.measurableSet, ?_, ?_⟩
-    · intro t
-      ext p
-      simp [A, orbit, rot_norm]
-    · intro μ inst
-      have hnA : A.Nonempty := ⟨⟨(0,1), by norm_num⟩, by change ‖(0 : ℂ)‖ < 1/2; norm_num⟩
-      have hnB : B.Nonempty := ⟨⟨(1,0), by norm_num⟩, by change 1/2 < ‖(1 : ℂ)‖; norm_num⟩
-      have hsub : B ⊆ Aᶜ := by
-        intro p hp
-        change 1/2 < ‖p.val.1‖ at hp
-        change ¬ ‖p.val.1‖ < 1/2
-        exact not_lt.mpr hp.le
-      exact ⟨ha.measure_ne_zero μ hnA, ne_of_gt (lt_of_lt_of_le (pos_iff_ne_zero.mpr (hb.measure_ne_zero μ hnB)) (measure_mono hsub))⟩
+    simp [orbit, rot_add, show rot (2 * Real.pi) = 1 by simpa [rot] using exp_two_pi_mul_I]
+  · have hc : Continuous (fun p : S => ‖p.val.1‖) := by fun_prop
+    refine ⟨{p | ‖p.val.1‖ < 1/2}, (isOpen_lt hc continuous_const).measurableSet, fun t => by ext p; simp [orbit, rot_norm],
+      fun μ _ => ⟨(isOpen_lt hc continuous_const).measure_ne_zero μ ⟨⟨(0,1), by norm_num⟩, by change ‖(0 : ℂ)‖ < 1/2; norm_num⟩,
+        fun h => (isOpen_lt continuous_const hc).measure_ne_zero μ (U := {p : S | 1/2 < ‖p.val.1‖})
+          ⟨⟨(1,0), by norm_num⟩, by change 1/2 < ‖(1 : ℂ)‖; norm_num⟩
+          (measure_mono_null (fun p (hp : 1/2 < ‖p.val.1‖) => not_lt.2 hp.le : _ ⊆ {p : S | ‖p.val.1‖ < 1/2}ᶜ) h)⟩⟩
