@@ -3,32 +3,31 @@ import Mathlib
 
 open OMA.S_oeis_a207118
 
-namespace OMA.P_oeis_a207118
+namespace OMA.P
 
 def Q (k : ℕ) : ℤ := (k : ℤ) ^ 3 + 6 * (k : ℤ) ^ 2 + 8 * k + 3
 
-theorem ch (m : ℕ) : chains m 0 = 1 ∧ chains m 3 = m + 1 ∧ chains m 4 = m + 1 ∧
+theorem c (m : ℕ) : chains m 0 = 1 ∧ chains m 3 = m + 1 ∧ chains m 4 = m + 1 ∧
     2 * chains m 5 = (m + 1) * (m + 2) ∧ 2 * chains m 6 = (m + 1) * (m + 2) ∧
     3 * chains m 7 = Q m := by
   induction m with
   | zero => decide
   | succ m ih =>
-    simp only [chains, show options 0 = [0] by decide, show options 3 = [0, 3] by decide,
-      show options 4 = [0, 4] by decide, show options 5 = [0, 4, 5] by decide,
-      show options 6 = [0, 4, 6] by decide, show options 7 = [0, 3, 4, 5, 6, 7] by decide,
+    simp only [chains, show options 0 = [0] ∧ options 3 = [0, 3] ∧ options 4 = [0, 4] ∧
+      options 5 = [0, 4, 5] ∧ options 6 = [0, 4, 6] ∧ options 7 = [0, 3, 4, 5, 6, 7] by decide,
       List.map, List.sum_cons, List.sum_nil, Q] at *
     push_cast at *
     obtain ⟨_, _, _, _, _, _⟩ := ih
     refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩ <;> linarith
 
 theorem A (m : ℕ) (h : 0 < m) : (arrays m : ℚ) = Q ((m + 1) / 2) * Q (m / 2) / 9 := by
-  simp only [arrays, if_neg h.ne', ← (ch _).2.2.2.2.2]
+  simp only [arrays, if_neg h.ne', ← (c _).2.2.2.2.2]
   push_cast
   ring
 
-end OMA.P_oeis_a207118
+end OMA.P
 
-open OMA.P_oeis_a207118 in
+open OMA.P in
 theorem OMA.solution : type_of% @OMA.S_oeis_a207118.main := by
   refine ⟨fun k _ => ?_, fun k => ?_, fun n => ?_⟩
   rotate_right
@@ -45,3 +44,4 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a207118.main := by
       Nat.reduceSub, Nat.reduceAdd, Nat.reduceDiv, Q]
     push_cast
     ring
+
