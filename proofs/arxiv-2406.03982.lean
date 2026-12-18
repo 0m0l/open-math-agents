@@ -1,72 +1,53 @@
 import OMAStatements.S_arxiv_2406_03982
 import Mathlib
 
-open OMA.S_arxiv_2406_03982 ContinuousLinearMap
-open scoped NNReal
-
+open ContinuousLinearMap OMA.S_arxiv_2406_03982 in
+open scoped NNReal in
 theorem OMA.solution : type_of% @OMA.S_arxiv_2406_03982.main := by
   intro X Y Z W _ _ _ _ _ _ _ _ _ _ _ _ d Q T hd hQ hex
-  have hclosed : IsClosed (pullback Q T : Set (Y × W)) :=
+  have mem : ∀ v : Y × W, v ∈ pullback Q T ↔ Q v.1 = T v.2 := by
+    intro v; simp [pullback, sub_eq_zero]
+  have hcl : IsClosed (pullback Q T : Set (Y × W)) :=
     ContinuousLinearMap.isClosed_ker _
-  refine ⟨hclosed.completeSpace_coe, ?_⟩
-  have hmem_s : ∀ x : X, (d.prod (0 : X →L[ℝ] W)) x ∈ pullback Q T := by
-    intro x
-    change Q (d x) - T 0 = 0
-    have hdx : d x ∈ Q.ker := by rw [hex]; exact ⟨x, rfl⟩
-    have hQdx : Q (d x) = 0 := hdx
-    rw [hQdx, map_zero, sub_self]
-  let s : X →L[ℝ] pullback Q T := (d.prod 0).codRestrict (pullback Q T) hmem_s
-  let p : pullback Q T →L[ℝ] W := (snd ℝ Y W).comp (pullback Q T).subtypeL
-  refine ⟨s, p, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · intro x₁ x₂ h
-    have h1 : (s x₁).val.1 = (s x₂).val.1 := congrArg (fun z => z.val.1) h
-    exact hd h1
+  refine ⟨hcl.completeSpace_coe, ?_⟩
+  let s : X →L[ℝ] pullback Q T :=
+    ((ContinuousLinearMap.inl ℝ Y W).comp d).codRestrict (pullback Q T) (fun x => by
+      rw [mem]
+      have : d x ∈ Q.ker := by rw [hex]; exact ⟨x, rfl⟩
+      simpa using this)
+  let p : pullback Q T →L[ℝ] W := (ContinuousLinearMap.snd ℝ Y W).comp (Submodule.subtypeL _)
+  have hp : ∀ z : pullback Q T, p z = z.val.2 := fun z => rfl
+  refine ⟨s, p, ?_, ?_, ?_, fun x => rfl, fun z => ⟨rfl, (mem z.val).mp z.property⟩, ?_, ?_⟩
+  · intro x y h
+    apply hd
+    have := congrArg (fun z : pullback Q T => z.val.1) h
+    simpa [s] using this
   · intro w
     obtain ⟨y, hy⟩ := hQ (T w)
-    have hmem : (y, w) ∈ pullback Q T := by
-      change Q y - T w = 0
-      rw [hy, sub_self]
-    exact ⟨⟨(y, w), hmem⟩, rfl⟩
+    exact ⟨⟨(y, w), (mem _).mpr hy⟩, rfl⟩
   · ext z
-    simp only [LinearMap.mem_ker, LinearMap.mem_range, coe_coe]
+    simp only [LinearMap.mem_ker, LinearMap.mem_range]
     constructor
     · intro hz
-      have hz2 : z.val.2 = 0 := hz
-      have hQ1 : Q z.val.1 = 0 := by
-        have hmem : Q z.val.1 - T z.val.2 = 0 := z.2
-        rw [hz2, map_zero, sub_zero] at hmem
-        exact hmem
-      have hmem_ker : z.val.1 ∈ Q.ker := hQ1
-      rw [hex] at hmem_ker
-      obtain ⟨x, hx⟩ := hmem_ker
+      change p z = 0 at hz
+      rw [hp] at hz
+      have h1 : Q z.val.1 = 0 := by rw [(mem z.val).mp z.property, hz, map_zero]
+      have : z.val.1 ∈ d.range := by
+        rw [← hex]; exact h1
+      obtain ⟨x, hx⟩ := this
       refine ⟨x, ?_⟩
-      ext
-      · exact hx
-      · exact hz2.symm
+      apply Subtype.ext
+      apply Prod.ext
+      · simpa [s] using hx
+      · simp [s, hz]
     · rintro ⟨x, rfl⟩
       rfl
-  · intro x; rfl
-  · intro z
-    refine ⟨rfl, ?_⟩
-    have hmem : Q z.val.1 - T z.val.2 = 0 := z.2
-    exact sub_eq_zero.mp hmem
-  · rintro ⟨K, f, hf, hfinv⟩
-    let g : W → pullback Q T := fun w =>
-      ⟨(f (T w), w), by
-        change Q (f (T w)) - T w = 0
-        rw [hfinv (T w), sub_self]⟩
-    have hlip : LipschitzWith (max (K * ‖T‖₊) 1) g := by
-      have h1 : LipschitzWith (K * ‖T‖₊) (fun w => f (T w)) := hf.comp T.lipschitz
-      have h2 : LipschitzWith 1 (id : W → W) := LipschitzWith.id
-      have hprod : LipschitzWith (max (K * ‖T‖₊) 1) (fun w => (f (T w), w)) := h1.prodMk h2
-      intro w₁ w₂
-      exact hprod w₁ w₂
-    exact ⟨max (K * ‖T‖₊) 1, g, hlip, fun w => rfl⟩
-  · rintro ⟨f, hfinv⟩
-    have hmem_g : ∀ w : W, ((f.comp T).prod (ContinuousLinearMap.id ℝ W)) w ∈ pullback Q T := by
-      intro w
-      change Q (f (T w)) - T w = 0
-      rw [hfinv (T w), sub_self]
-    let g : W →L[ℝ] pullback Q T :=
-      ((f.comp T).prod (ContinuousLinearMap.id ℝ W)).codRestrict (pullback Q T) hmem_g
-    exact ⟨g, fun w => rfl⟩
+  · rintro ⟨K, f, hf, hrf⟩
+    refine ⟨max (K * ‖T‖₊) 1, fun w => ⟨(f (T w), w), (mem _).mpr (hrf (T w))⟩, ?_, fun w => rfl⟩
+    have h1 : LipschitzWith (K * ‖T‖₊) (fun w => f (T w)) := hf.comp T.lipschitz
+    have h2 : LipschitzWith 1 (fun w : W => w) := LipschitzWith.id
+    have h3 := h1.prodMk h2
+    exact LipschitzWith.subtype_mk h3 _
+  · rintro ⟨f, hrf⟩
+    refine ⟨((f.comp T).prod (ContinuousLinearMap.id ℝ W)).codRestrict (pullback Q T)
+      (fun w => (mem _).mpr (by simpa using hrf (T w))), fun w => rfl⟩
