@@ -6,7 +6,8 @@
 #   2. LEANFAST_URLS "A,B": a claim's box is its slot (SHARD's number, LEANFAST_SLOT first) mod 2, every call of the
 #      claim on that box: site-0 on A, site-1 on B, slot 3 on B; LEANFAST_URLS of one URL: that URL
 #   3. the lane's box down: B unreachable, or B answering 503 to its capacity: this claim on A; both down: the lane's
-#      own box kept (no claim sent anywhere); 4. LEANFAST_URLS parsing (spaces, a trailing /, twice, not a URL)
+#      own box kept (no claim sent anywhere); 3b. a 429 (box check or the claim's capacity): busy, not down, its
+#      Retry-After waited out (bounded) and the same box kept; 4. LEANFAST_URLS parsing (spaces, a trailing /, twice, not a URL)
 #   5. the site lane split: the claim job's box (lane site-1: B) in claim.json (lfBox), the work job's checks and the
 #      land job's lookups on that box; without LEANFAST_URLS claim.json is as before (no lfBox); a work job whose
 #      LEANFAST_URLS does not list the box (rented-lane's copy of rented-lane.yml before it passes the variable): nothing
@@ -165,6 +166,25 @@ setup; two; : > "$LFA/capdown"; : > "$LFB/capdown"; LEANFAST_URLS="$A,$B" SHARD=
 grep -q 'checking server: no box answered: box 2 (this lane.s own) kept' "$fx/err" || fail "3 all down: not logged: $(grep 'checking server' "$fx/err")"
 (( $(posts "$LFA") == 0 && $(posts "$LFB") == 0 && $(landed) == 0 )) || fail "3 all down: sent or landed: A $(posts "$LFA") B $(posts "$LFB") landed $(landed)"
 (( $(calls "$LFA" GET /v1/capacity) == 1 && $(calls "$LFB" GET /v1/capacity) >= 2 )) || fail "3 all down: capacity calls A $(calls "$LFA" GET /v1/capacity) B $(calls "$LFB" GET /v1/capacity)"
+
+# 3b. a 429 is a busy box, never a down one: its Retry-After waited out (LEANFAST_429_WAIT at most), the same box kept.
+# On the box check: site-1's box B answers 429 (Retry-After 2): the claim on B after the wait, nothing on A
+setup; two; echo 1 > "$LFB/cap429"; echo 2 > "$LFB/retryafter"; t0=$SECONDS; LEANFAST_URLS="$A,$B" SHARD=site-1 run
+all_on "3b 429 box check" "$LFB" "$LFA"
+grep -q 'HTTP 429 to its capacity (busy, not down): its Retry-After waited out (2s), the same box kept' "$fx/err" || fail "3b: the wait not logged: $(grep 'checking server' "$fx/err")"
+(( SECONDS - t0 >= 2 )) || fail "3b: the Retry-After not waited out ($(( SECONDS - t0 )) s)"
+# (on the claim's own capacity call, after a box check that passed: waited out, the same box asked again, the claim on B)
+setup; two; echo 1 > "$LFB/cap429"; echo 1 > "$LFB/cap429skip"; echo 1 > "$LFB/retryafter"; LEANFAST_URLS="$A,$B" SHARD=site-1 run
+all_on "3b 429 claim's capacity" "$LFB" "$LFA"
+grep -q "HTTP 429 to the claim's capacity (busy, not down): its Retry-After waited out (1s), the same box asked again" "$fx/err" || fail "3b claim: not logged: $(grep 'checking server' "$fx/err")"
+(( $(calls "$LFB" GET /v1/capacity) >= 3 )) || fail "3b claim: B asked $(calls "$LFB" GET /v1/capacity) times"
+# (a long Retry-After: LEANFAST_429_WAIT bounds the wait)
+setup; two; echo 1 > "$LFB/cap429"; echo 500 > "$LFB/retryafter"; t0=$SECONDS; LEANFAST_429_WAIT=1 LEANFAST_URLS="$A,$B" SHARD=site-1 run
+all_on "3b bounded" "$LFB" "$LFA"
+grep -q 'Retry-After waited out (1s)' "$fx/err" && (( SECONDS - t0 < 120 )) || fail "3b bounded: $(grep 'checking server' "$fx/err")"
+# (one server, LEANFAST_URLS unset: as before, no wait of this file's, one capacity call)
+setup; two; echo 1 > "$LFA/cap429"; rm -f "$fx/repo/tools/leanfast_boxes.sh"; run
+! grep -q 'busy, not down' "$fx/err" && (( $(calls "$LFA" GET /v1/capacity) == 1 && $(calls "$LFB") == 0 )) || fail "3b one server: $(grep 'checking server' "$fx/err"), A capacity $(calls "$LFA" GET /v1/capacity)"
 
 # 4. LEANFAST_URLS parsing: commas and spaces, a trailing /, a URL twice, an entry that is not a URL (left out, logged)
 out=$(log() { echo "log: $*"; }; LEANFAST_URLS=" $A/ ,, $B $A not-a-url;rm http://x/\$(id)" ; source "$here/tools/leanfast_boxes.sh"; lf_boxes)

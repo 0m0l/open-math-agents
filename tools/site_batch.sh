@@ -1175,7 +1175,8 @@ if (( REMOTE )); then
   r_lease=$(r_num "${SITE_REMOTE_LEASE:-}" 900 60 7200)
   room=""
   [[ $SPLIT == work || $SPLIT == land ]] ||
-  room=$(r_lf 35 capacity 2>/dev/null | jq -r 'if .status == 200 and (.body.room | type) == "number" and .body.room >= 0 then .body.room | floor else "" end' 2>/dev/null) || room=""
+  room=$(r_lf 35 capacity 2>/dev/null | { [[ -z ${LF_BOX_ID:-} ]] && cat || lf_cap_429; } |   # (more than one box: a 429 waited out, tools/leanfast_boxes.sh)
+    jq -r 'if .status == 200 and (.body.room | type) == "number" and .body.room >= 0 then .body.room | floor else "" end' 2>/dev/null) || room=""
   if [[ $SPLIT == work || $SPLIT == land ]]; then :   # (the claim, sized by the claim job, is read from claim.json)
   elif [[ ! $room =~ ^[0-9]+$ ]] && [[ ${SITE_REMOTE_FAULT:-defer} == local ]] && (( ! NOLOCAL )); then
     log "the checking server did not answer (capacity): this claim is checked here"; REMOTE=0
