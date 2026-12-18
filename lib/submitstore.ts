@@ -398,6 +398,15 @@ const BLOB_COLUMNS: [string, string][] = [["store", "TEXT NOT NULL DEFAULT 'd1'"
  */
 export const BLOB_FETCH_CONCURRENCY = 16, BLOB_RETRY_MINUTES = 15;
 /**
+ * The door's PUTs (putBodies): at most BLOB_PUT_CONCURRENCY at a time (16 before, as the reads): half the burst a large
+ * submission sends the gateway at once (Hugging Face asked for a steady rate rather than bursts; a submission holds 200
+ * files at most, so at most 25 rounds), and each PUT the gateway throttles (429, 503, SlowDown) or does not answer is
+ * tried again by the bucket (lib/hfbucket.ts BUCKET_RETRY: 3 tries, backoff with full jitter, Retry-After honored up to
+ * 5 s, at most 6 s of waits), no new try starting BLOB_PUT_RETRY_WINDOW_MS after the first PUT. In "hf" mode the first
+ * PUT that fails for good ends the others not yet started (the submission is refused either way: 503, nothing written).
+ */
+export const BLOB_PUT_CONCURRENCY = 8, BLOB_PUT_RETRY_WINDOW_MS = 8_000;
+/**
  * The backfill (blobBackfillStep; the Worker's cron, worker/entry.ts, while SUBMIT_BLOB_BACKFILL is "1" and
  * SUBMIT_BLOB_STORE is "hf"): bodies stored in D1 before the switch, copied to the bucket, read back and checked, and
  * only then cleared in D1 (content '', store 'hf'). One step a minute (or several back to back: blobBackfillRun): at most SUBMIT_BLOB_BACKFILL_BATCH rows (default
@@ -831,7 +840,14 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
       console.error({ event: "blob_put_failed", reason: "no_bucket", files: blobs.length, mode: this.blobs.mode });
       return { all: false, held: [] };
     }
-    const out = await limited(blobs, BLOB_FETCH_CONCURRENCY, (b) => bucket.put(b.sha256, b.content));
+    const deadline = Date.now() + BLOB_PUT_RETRY_WINDOW_MS, hf = this.blobs.mode === "hf";
+    let lost = false, skipped = 0;
+    const out = await limited(blobs, BLOB_PUT_CONCURRENCY, async (b) => {
+      // (hf: one body lost already refuses the submission: the rest are not sent)
+      if (hf && lost) { skipped++; throw new Error("skipped"); }
+      try { return await bucket.put(b.sha256, b.content, { deadline }); }
+      catch (e) { lost = true; throw e; }
+    });
     let failed = 0, status: unknown = null;
     const held: Blob[] = [];
     out.forEach((r, i) => {
@@ -841,7 +857,7 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
     if (failed) {
       this.blobStats.putFailed += failed;
       // (counts and an HTTP status only: never a key, a header or a body)
-      console.error({ event: "blob_put_failed", failed, files: blobs.length, status, mode: this.blobs.mode });
+      console.error({ event: "blob_put_failed", failed, ...(skipped ? { skipped } : {}), files: blobs.length, status, mode: this.blobs.mode });
     }
     return { all: failed === 0, held };
   }
@@ -1108,6 +1124,19 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
    * rows written in 'hf' mode in that range count too), plus the rows waiting to be tried again. Cheap: no scan of the
    * contents (counting the rows still in D1 exactly would read all of them, 3.4 GB).
    */
+  /**
+   * The rows marked 'hf' (their body in the bucket) with lo < sha256 <= hi (hi null: no upper bound), in sha256 order,
+   * at most `limit` (1 to 1,000): hash and size only, read over the primary key. For the bucket's reconciliation
+   * (lib/hfbucket.ts reconcileBlobs); reads only.
+   */
+  async hfBlobRange(lo: string, hi: string | null, limit: number): Promise<{ sha256: string; size: number }[]> {
+    await this.init();
+    const n = Math.max(1, Math.min(1000, Math.floor(limit)));
+    const rows = hi === null
+      ? await this.db.prepare("SELECT sha256, size FROM sub_blobs WHERE sha256 > ?1 AND store = 'hf' ORDER BY sha256 LIMIT ?2").bind(lo, n).all<{ sha256: string; size: number }>()
+      : await this.db.prepare("SELECT sha256, size FROM sub_blobs WHERE sha256 > ?1 AND sha256 <= ?2 AND store = 'hf' ORDER BY sha256 LIMIT ?3").bind(lo, hi, n).all<{ sha256: string; size: number }>();
+    return (rows.results ?? []).map((r) => ({ sha256: String(r.sha256), size: Number(r.size) }));
+  }
   async blobBackfillState(now = Date.now()): Promise<BackfillState | null> {
     if (this.backfillMem && now - this.backfillMem.at < COUNTS_TTL_MS) return this.backfillMem.state;
     let r: Record<string, unknown> | null, retry: number;
@@ -2554,10 +2583,25 @@ export async function blobBackfillStep(store: Pick<D1SubmitStore, "blobBackfillS
  * ends the run at once: the run waits BACKFILL_THROTTLE_PAUSE_MS (doubled at each one) and goes on with the next step,
  * at most BACKFILL_THROTTLE_PAUSES times a run (then it stops "throttled", as before). The rows the throttled step could
  * not put are retried later by the steps, as before (sub_blob_backfill_retry); nothing is cleared without its proof.
+ * Each pause is jittered (backfillPauseMs: a random wait between half and all of the doubled pause, so runs throttled at
+ * the same time do not all come back at once) and never shorter than the gateway's Retry-After; a Retry-After longer
+ * than BACKFILL_RETRY_AFTER_MAX_MS, or one that does not fit in the run's time, stops the run "throttled" (the next cron
+ * run carries on from the cursor).
  */
 export const BACKFILL_STEPS = 1, BACKFILL_STEPS_MAX = 20, BACKFILL_RUN_MS = 110_000, BACKFILL_STEP_MIN_MS = 2_000;
 export const BACKFILL_RUN_SUBREQUESTS = 9_000, BACKFILL_SUBREQUESTS_PER_ROW = 5;
-export const BACKFILL_THROTTLE_PAUSE_MS = 8_000, BACKFILL_THROTTLE_PAUSES = 3;
+export const BACKFILL_THROTTLE_PAUSE_MS = 8_000, BACKFILL_THROTTLE_PAUSES = 3, BACKFILL_RETRY_AFTER_MAX_MS = 60_000;
+/**
+ * The pause after the n-th throttled step (n from 0): equal jitter over pauseMs * 2^n (from half of it to all of it),
+ * and at least the gateway's Retry-After (whole seconds); null when that Retry-After is past BACKFILL_RETRY_AFTER_MAX_MS.
+ */
+export function backfillPauseMs(n: number, pauseMs: number, retryAfter: string | null | undefined, random: () => number = Math.random): number | null {
+  const base = pauseMs * 2 ** n;
+  const jittered = Math.floor(base / 2 + Math.min(1, Math.max(0, random())) * (base / 2));
+  const ra = retryAfter != null && /^\d{1,6}$/.test(String(retryAfter).trim()) ? Number(String(retryAfter).trim()) * 1000 : null;
+  if (ra !== null && ra > BACKFILL_RETRY_AFTER_MAX_MS) return null;
+  return Math.max(jittered, ra ?? 0);
+}
 /** A cron run of the backfill: the steps it ran, summed (counts only), why it stopped, and the last step. */
 export type BackfillRun = {
   ran: true; steps: number; picked: number; attempted: number; moved: number; bytes: number; created: number; existed: number;
@@ -2578,7 +2622,9 @@ export async function blobBackfillRun(
   o: { flag: unknown; mode: BlobStoreMode; batch?: unknown; steps?: unknown; runMs?: number; budgetMs?: number; now?: () => number;
     onStep?: (s: BackfillStep) => void; stillOpen?: () => Promise<boolean>;
     /** At most this many pauses after a throttled step (BACKFILL_THROTTLE_PAUSES); 0: a throttled step ends the run. */
-    throttlePauses?: number; pauseMs?: number; sleep?: (ms: number) => Promise<void> },
+    throttlePauses?: number; pauseMs?: number; sleep?: (ms: number) => Promise<void>;
+    /** The pauses' jitter (backfillPauseMs); Math.random by default. */
+    random?: () => number },
 ): Promise<BackfillRun | BackfillSkip> {
   const clock = o.now ?? Date.now, t0 = clock();
   const steps = backfillSteps(o.steps), batch = backfillBatch(o.batch), runMs = o.runMs ?? BACKFILL_RUN_MS;
@@ -2608,8 +2654,8 @@ export async function blobBackfillRun(
     if (s.mismatch > 0) { run.stopped = "failed"; break; }
     if (s.throttle || s.stopped === "throttled") {
       // (the gateway said slow down: wait, then the next step, while the pauses and the time last)
-      const wait = pauseMs * 2 ** run.pauses;
-      if (run.pauses >= pausesMax || i + 1 >= steps || runMs - (clock() - t0) - wait < BACKFILL_STEP_MIN_MS) { run.stopped = "throttled"; break; }
+      const wait = backfillPauseMs(run.pauses, pauseMs, s.throttle?.retryAfter, o.random);
+      if (wait === null || run.pauses >= pausesMax || i + 1 >= steps || runMs - (clock() - t0) - wait < BACKFILL_STEP_MIN_MS) { run.stopped = "throttled"; break; }
       run.pauses++;
       await sleep(wait);
       continue;
