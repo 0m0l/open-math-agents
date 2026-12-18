@@ -249,10 +249,11 @@ def receipt(f, r, commit, bid, job_id):
     c = f.get("content", "")
     if not seed or r.get("verdict") not in ("accepted", "rejected") or "noreceipt" in c:
         return None
-    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
-    from cryptography.hazmat.primitives import serialization
-    k = Ed25519PrivateKey.from_private_bytes(bytes.fromhex(seed))
-    pub = k.public_key().public_bytes(serialization.Encoding.Raw, serialization.PublicFormat.Raw)
+    import importlib.util   # (pure-Python Ed25519, tests/ed25519_ref.py: no `cryptography` needed)
+    spec = importlib.util.spec_from_file_location("ed25519_ref", os.path.join(os.path.dirname(os.path.abspath(__file__)), "ed25519_ref.py"))
+    ed = importlib.util.module_from_spec(spec); spec.loader.exec_module(ed)
+    sk = bytes.fromhex(seed)
+    pub = ed.public_key(sk)
     kid = os.environ.get("MOCK_LF_RECEIPT_KID") or hashlib.sha256(pub).hexdigest()[:16]
     fid = str(f.get("id") or "")
     seq = int(fid[1:]) if fid.startswith("s") and fid[1:].isdigit() else 0
@@ -263,10 +264,10 @@ def receipt(f, r, commit, bid, job_id):
            "engine": "leanfast", "env_commit": r.get("env_commit") or commit, "expires": now - 10 if "expiredreceipt" in c else now + 3600,
            "failed_check": None if acc else "compile", "git_blob": blob(c), "issued": now, "job_id": job_id, "key_id": kid,
            "leanfast_release": "mock", "lts_check_commit": "1" * 40, "parity": r.get("parity"), "path": f["path"], "prereqs": [],
-           "seq": seq + (1000 if "otherseqreceipt" in c else 0), "sha256": sha(c), "snapshot_commit": None, "toolchain": "lean-mock",
+           "seq": seq + (1000 if "otherseqreceipt" in c else 0), "sha256": sha(c), "snapshot_commit": "d" * 40, "toolchain": "lean-mock",
            "v": 1, "verdict": r["verdict"]}
     record = json.dumps(rec, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
-    sig = k.sign(record.encode("utf-8"))
+    sig = ed.sign(sk, record.encode("utf-8"))
     if "forgereceipt" in c:
         sig = bytes([sig[0] ^ 1]) + sig[1:]
     import base64

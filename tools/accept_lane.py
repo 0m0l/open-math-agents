@@ -4,11 +4,18 @@ run under systemd on the checking box as its own Unix user (docs/accept-lane.md)
 
   capacity  GET /v1/health (hz1's busy %: running / workers, queued; logged every cycle) and GET /v1/capacity (room)
             through the PUBLIC HTTPS gateway (LEANFAST_URL), signed with the lane's own gateway key (tools/leanfast.py:
-            the same request signing and answer handling as tools/site_batch_remote.sh). Claim size = min(200, room,
-            ACCEPT_LANE_MAX_FILES); no room: wait.
-  claim     the site's queue ('claim', a bearer token scoped to the lane: lib/acceptlane.ts), after 'main_state' gives the
-            commit of main the site's index holds (sent as oma_commit). The site caps the claim (200 files, MAX_BYTES,
-            its own lease of an hour) and forces noLocal. Nothing here touches the desk or its lease cap.
+            the same request signing and answer handling as tools/site_batch_remote.sh). No room: wait.
+  mode      'main_state' gives the commit of main the site's index holds (sent as oma_commit) and the site's acceptMode,
+            which the site's gate enforces (lib/acceptlane.ts):
+              shadow (the site's OMA_ACCEPT_CREDIT off): a SAMPLE only (the GitHub lanes already record their own
+                     receipts; hz1's hours are the limit): one claim of min(ACCEPT_LANE_SHADOW_FILES (10), room) every
+                     ACCEPT_LANE_SHADOW_INTERVAL (600 s), one slot; every file released at once afterwards (defer with
+                     retryAt now, no mark), never rejected, and never sent to hz1 again (ACCEPT_LANE_SHADOW_MAX_CHECKS 1)
+              live:  claim size = min(200, room, ACCEPT_LANE_MAX_FILES), ACCEPT_LANE_INFLIGHT claims
+  claim     the site's queue ('claim', a bearer token scoped to the lane), claim id c<UTC YYYYmmddHHMMSS>hzl<8 hex> (the
+            site's claim-time form, so the filing-order holds apply; letters, so it never names a GitHub lane's claim).
+            The site caps it (live 200, shadow 20, MAX_BYTES, a lease of an hour) and forces noLocal (hz1's verdict is
+            final on this path). Nothing here touches the desk or its lease cap.
   check     each file's bytes, IN MEMORY only (never written to disk), checked against the claim's git blob, then one
             POST /v1/batches (id "s<seq>", order receivedAt ms * 1000 + seq mod 1000, client_batch_id "<claim>-p1",
             try_timeout_s, lease_s), as site_batch_remote.sh sends them; a file whose prerequisite (tools/batch_lib.sh
@@ -20,19 +27,30 @@ run under systemd on the checking box as its own Unix user (docs/accept-lane.md)
             in canonical form, a production key id (first 16 hex of sha256 of the key; hz1-test* refused unless
             ACCEPT_LANE_ALLOW_TEST_KEYS=1, tests only), Ed25519 over the record's exact bytes, v 1, alg ed25519, not
             expired, verdict accepted, and seq, path, sha256 and git_blob those of the claimed file. The site checks all
-            of it again itself (lib/hzreceipt.ts, lib/acceptshadow.ts): this check only keeps junk off the wire.
-  accept    the verified accepts in ONE 'accept' call: a file the site answers credited is done (state 'accepted' there,
-            mirrored to main later by tools/accept_mirror.sh). Shadow (the site's OMA_ACCEPT_CREDIT off): nothing is
-            credited, every file goes back.
-  report    every file not credited goes back with 'report' outcome "defer" (no attempt spent; retryAt now +
-            ACCEPT_LANE_RETRY_SECONDS) and a reason "accept lane: ...": a Lean timeout on the server with "slow" (the
-            site's second-try rule), a check that ran and ended with no verdict with "runnerFault"; a rejection by the
-            server is given back too (left to a lane's own check), or reported "rejected" with the server's reason only
-            with ACCEPT_LANE_REJECT=report (needs the site's OMA_ACCEPT_LANE_REJECT "1") and a verified signed rejection.
-            The server batch is cancelled if still open.
-Stops: SIGTERM/SIGINT (the claim's files given back, the batch cancelled, exit 0); the site's kill switch (accept_killed,
-accept_credit_off, accept_shadow_disabled: files given back, exit 0, systemd leaves it down); the site refusing the
-key (401/403: exit 2, no restart). ACCEPT_LANE_ONCE=1: one claim, then exit (tests, a manual try).
+            of it again itself (lib/hzreceipt.ts, lib/acceptshadow.ts): this check only keeps junk off the wire. It
+            does NOT compare snapshot_commit with env_commit, nor judge env_commit or the prerequisites' blobs against
+            main: that is the site's rule alone (claude/shadow-accept-r2: env_commit an ancestor of main_state's main,
+            every prereq blob equal to main_files), which the lane cannot see without a clone. It only holds back a
+            file whose prerequisite is in the same claim (not on main yet: the site would refuse it).
+  accept    the verified accepts in 'accept' calls of at most ACCEPT_LANE_ACCEPT_CHUNK_BYTES (256 KiB; the site reads
+            512 KB at most) and 100 files: a file the site answers credited is done (state 'accepted' there, mirrored
+            to main later by tools/accept_mirror.sh). Shadow: nothing is credited (would_accept counted), all go back.
+  report    every file not credited goes back with 'report' outcome "defer" (no attempt spent), reason "accept lane: ...".
+            Live: retryAt now + ACCEPT_LANE_RETRY_SECONDS doubled for each earlier check of that receipt by the lane
+            (at most ~6 h); a Lean timeout on the server with "slow" (the site's second-try rule), a check that ran and
+            ended with no verdict with "runnerFault"; a rejection whose signed receipt verifies here is reported
+            "rejected" with the server's reason (unless ACCEPT_LANE_REJECT=defer or the site's OMA_ACCEPT_LANE_REJECT
+            "0"); an unsigned one goes back. Shadow: retryAt now, no mark, no rejection. A receipt the lane has checked
+            ACCEPT_LANE_MAX_CHECKS (3; shadow 1) times is never sent to hz1 again: given back at once (shadow) or with
+            the longest retryAt (live) for the other lanes (the counts, receipt numbers only, in ACCEPT_LANE_STATE_DIR,
+            default systemd's $STATE_DIRECTORY; none: in memory). A report the site refuses for its mode (it changed
+            meanwhile, or the accept was turned off: renew and report stay open for a claim in flight) is sent again
+            without rejections, then in the other mode's form.
+Stops: SIGTERM/SIGINT: the claim's files given back FIRST (429/5xx retried within ACCEPT_LANE_STOP_BUDGET, 90 s), then
+the server batch cancelled, exit 0 (the unit's TimeoutStopSec, 180 s, covers a long poll, the give-back and the
+cancel); the site's kill switch (accept_killed, accept_credit_off, accept_shadow_disabled: files given back, exit 0,
+systemd leaves it down); the site refusing the key (401/403: exit 2, no restart). ACCEPT_LANE_ONCE=1: one claim, then
+exit (tests, a manual try).
 
 Config, environment only (no secret in the environment: both keys are read from files):
   ACCEPT_LANE_ENABLED          "1" or the lane exits at once (off by default)
@@ -44,9 +62,15 @@ Config, environment only (no secret in the environment: both keys are read from 
   ACCEPT_LANE_RECEIPT_KEYS     JSON key_id -> base64 raw Ed25519 public key (pinned; "{}": every accept refused here)
   ACCEPT_LANE_MAX_FILES (200, 1..200), ACCEPT_LANE_INFLIGHT (1, 1..2), ACCEPT_LANE_IDLE_SECONDS (60),
   ACCEPT_LANE_ERROR_SECONDS (300), ACCEPT_LANE_WAIT_MAX (2400), ACCEPT_LANE_TRY_TIMEOUT (1800), ACCEPT_LANE_LEASE (900),
-  ACCEPT_LANE_RENEW_SECONDS (600), ACCEPT_LANE_RETRY_SECONDS (900), ACCEPT_LANE_REJECT (defer | report; defer),
+  ACCEPT_LANE_RENEW_SECONDS (600), ACCEPT_LANE_RETRY_SECONDS (900, 120..3600), ACCEPT_LANE_REJECT (auto | defer;
+  auto: reported in live), ACCEPT_LANE_SHADOW_FILES (10, 1..20), ACCEPT_LANE_SHADOW_INTERVAL (600, 60..86400),
+  ACCEPT_LANE_MAX_CHECKS (3, 1..10), ACCEPT_LANE_SHADOW_MAX_CHECKS (1, 1..3), ACCEPT_LANE_STATE_DIR,
+  ACCEPT_LANE_ACCEPT_CHUNK_BYTES (262144, 4096..450000), ACCEPT_LANE_STOP_BUDGET (90, 10..600),
   ACCEPT_LANE_STATUS_FILE (optional: a JSON status line, counts and hz1 busy %, rewritten each cycle), ACCEPT_LANE_ONCE.
-  Tests only: ACCEPT_LANE_ALLOW_HTTP=1 (http and loopback URLs), ACCEPT_LANE_ALLOW_TEST_KEYS=1.
+  Tests only: ACCEPT_LANE_ALLOW_HTTP=1 (http and loopback URLs), ACCEPT_LANE_ALLOW_TEST_KEYS=1, ACCEPT_LANE_ED25519=ref
+  (the built-in verifier even with `cryptography` installed).
+Every 429 from the site is logged on its own line, "site 429 rate_limited #<count> ...", and counted (site_429 in
+the status file).
 Logs: ids, paths, hashes, counts and status codes only; never a token, a file's text, or the server's reasons (they
 can quote the file); the reasons go to the site in the report, as every lane sends them.
 """
@@ -54,6 +78,8 @@ import base64, calendar, hashlib, importlib.util, json, os, re, secrets, signal,
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 STOP = threading.Event()
+STOP_AT = {"t": None, "budget": 90}
+LIVE_RETRY_MAX = 21000   # (the site refuses a lane's retryAt past 6 h)
 EXIT = {"code": 0}
 CLAIM_LOCK = threading.Lock()
 LOG_LOCK = threading.Lock()
@@ -152,6 +178,8 @@ def ed25519_verify_ref(pub: bytes, msg: bytes, sig: bytes) -> bool:
 
 
 def ed25519_verify(pub: bytes, msg: bytes, sig: bytes) -> bool:
+    if os.environ.get("ACCEPT_LANE_ED25519") == "ref":   # (tests: the box without `cryptography`)
+        return ed25519_verify_ref(pub, msg, sig)
     try:
         from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
         from cryptography.exceptions import InvalidSignature
@@ -297,7 +325,32 @@ def git_blob(data: bytes) -> str:
 
 # --- the site -------------------------------------------------------------------------------------------------------
 class SiteRefused(Exception):
-    """The site refused the lane's key or scope (401/403): stop, never retry."""
+    """The site refused the lane's key or scope (401/403): stop, never retry (a report refused for the mode: reshaped)."""
+    def __init__(self, msg, error=""):
+        super().__init__(msg)
+        self.error = error
+
+
+def stop_left() -> float:
+    """Seconds left of the stop budget (from the first time a stop was seen)."""
+    if STOP_AT["t"] is None:
+        STOP_AT["t"] = time.time()
+    return STOP_AT["t"] + STOP_AT["budget"] - time.time()
+
+
+def pause(sec, must=False) -> bool:
+    """Wait before a retry; False: give up. must (a give-back): retried within the stop budget even once stopping."""
+    if not STOP.is_set():
+        STOP.wait(sec)
+        if not STOP.is_set():
+            return True
+    if not must:
+        return False
+    left = stop_left()
+    if left <= 2:
+        return False
+    time.sleep(min(sec, left - 2, 10))
+    return True
 
 
 class SiteKilled(Exception):
@@ -308,25 +361,36 @@ KILL_ERRORS = ("accept_killed", "accept_credit_off", "accept_shadow_disabled")
 
 
 class Site:
-    def __init__(self, base: str, token_file: str):
+    def __init__(self, base: str, token_file: str, stats: dict = None):
         self.base = base.rstrip("/")
         self.token_file = token_file
+        self.stats = stats if stats is not None else {}
+        self.lock = threading.Lock()
 
     def _token(self) -> str:
         with open(self.token_file, encoding="utf-8") as f:
             return f.read().strip()
 
-    def post(self, body: dict, timeout=60, tries=3):
-        """(status, answer) of POST /api/queue; 429 waits its retry_after, no answer or a 5xx is tried again (3 tries).
-        401/403 raise SiteRefused; the kill switch's errors raise SiteKilled."""
+    def _on_429(self, action, ans):
+        ra = ans.get("retry_after") if isinstance(ans, dict) else None
+        with self.lock:
+            self.stats["site_429"] = self.stats.get("site_429", 0) + 1
+            n = self.stats["site_429"]
+        log(f"site 429 rate_limited #{n} (action {action}, retry_after {ra if isinstance(ra, int) else '?'} s)")
+        return ra if isinstance(ra, int) and ra > 0 else 30
+
+    def post(self, body: dict, timeout=60, tries=3, must=False):
+        """(status, answer) of POST /api/queue; 429 waits its retry_after, no answer or a 5xx is tried again (3 tries;
+        must, a give-back: 8, and within the stop budget once stopping). 401/403 raise SiteRefused; the kill switch's
+        errors raise SiteKilled."""
         data = json.dumps(body, separators=(",", ":")).encode()
         st, ans = 0, None
-        for t in range(tries):
+        for t in range(8 if must else tries):
             req = urllib.request.Request(self.base + "/api/queue", data=data, method="POST")
             req.add_header("Content-Type", "application/json")
             req.add_header("Authorization", "Bearer " + self._token())
             try:
-                with urllib.request.urlopen(req, timeout=timeout) as r:
+                with urllib.request.urlopen(req, timeout=min(timeout, max(5, stop_left())) if STOP.is_set() else timeout) as r:
                     st, raw = r.status, r.read()
             except urllib.error.HTTPError as e:
                 st, raw = e.code, (e.read() or b"")
@@ -340,16 +404,56 @@ class Site:
             if err in KILL_ERRORS:
                 raise SiteKilled(err)
             if st in (401, 403):
-                raise SiteRefused(f"HTTP {st} {err[:40]}")
-            if st == 429 and t + 1 < tries:
-                ra = ans.get("retry_after") if isinstance(ans, dict) else None
-                STOP.wait(min(120, ra if isinstance(ra, int) and ra > 0 else 30))
-                continue
-            if (st == 0 or st >= 500) and t + 1 < tries and not STOP.is_set():
-                STOP.wait(5 * (t + 1))
-                continue
-            break
+                raise SiteRefused(f"HTTP {st} {err[:40]}", err)
+            if st == 429:
+                wait = min(120, self._on_429(body.get("action"), ans))
+            elif st == 0 or st >= 500:
+                wait = 5 * (t + 1)
+            else:
+                break
+            if t + 1 >= (8 if must else tries) or not pause(wait, must):
+                break
         return st, ans
+
+
+class Checks:
+    """How many times the lane sent each receipt to hz1 (receipt numbers and times only; no path, no text): the bound
+    on re-checks. Kept in <state dir>/checks.json (0600) when there is one, entries older than 7 days dropped."""
+    def __init__(self, state_dir: str):
+        self.path = os.path.join(state_dir, "checks.json") if state_dir else ""
+        self.lock = threading.Lock()
+        self.d = {}
+        if self.path:
+            try:
+                with open(self.path, encoding="utf-8") as f:
+                    raw = json.load(f)
+                self.d = {int(k): [int(v[0]), int(v[1])] for k, v in raw.items()} if isinstance(raw, dict) else {}
+            except (OSError, ValueError, TypeError, IndexError):
+                self.d = {}
+
+    def count(self, seq: int) -> int:
+        with self.lock:
+            return self.d.get(seq, [0, 0])[0]
+
+    def add(self, seqs):
+        now = int(time.time())
+        with self.lock:
+            for q in seqs:
+                self.d[q] = [self.d.get(q, [0, 0])[0] + 1, now]
+            old = now - 7 * 86400
+            self.d = {k: v for k, v in self.d.items() if v[1] >= old}
+            if len(self.d) > 50000:
+                self.d = dict(sorted(self.d.items(), key=lambda kv: kv[1][1])[-50000:])
+            if not self.path:
+                return
+            try:
+                tmp = self.path + ".tmp"
+                fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+                with os.fdopen(fd, "w", encoding="utf-8") as f:
+                    json.dump({str(k): v for k, v in self.d.items()}, f)
+                os.replace(tmp, self.path)
+            except OSError:
+                log("checks: the state file cannot be written (counts kept in memory)")
 
 
 # --- one claim ----------------------------------------------------------------------------------------------------
@@ -358,8 +462,15 @@ class Cfg:
 
 
 def defer(seq, reason, retry_s, **flags):
+    """A give-back; retry_s 0: released at once (retryAt now: claimable again at once; never a mark)."""
     at = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(time.time() + retry_s))
-    return {"seq": seq, "outcome": "defer", "reason": ("accept lane: " + reason)[:300], "retryAt": at, **{k: True for k, v in flags.items() if v}}
+    marks = {k: True for k, v in flags.items() if v} if retry_s > 0 else {}
+    return {"seq": seq, "outcome": "defer", "reason": ("accept lane: " + reason)[:300], "retryAt": at, **marks}
+
+
+def retry_for(cfg, mode, prior=0):
+    """The give-back delay: shadow 0 (released at once); live the retry doubled per earlier check, at most ~6 h."""
+    return 0 if mode != "live" else min(LIVE_RETRY_MAX, cfg.retry_s * (2 ** min(prior, 10)))
 
 
 def busy_of(h: dict):
@@ -400,7 +511,7 @@ def classify(res: dict):
 
 
 def run_claim(cfg, site: Site, slot: int, stats: dict) -> str:
-    """One cycle; returns "idle", "busy" (worked), "error" (back off)."""
+    """One cycle; returns "idle", "busy" (worked), "shadow" (a sample taken: wait the shadow interval), "error"."""
     h = LF.call("GET", "/v1/health", timeout=30)
     pct, txt = busy_of(h)
     stats["busy_pct"] = pct
@@ -419,7 +530,16 @@ def run_claim(cfg, site: Site, slot: int, stats: dict) -> str:
         if st != 200 or not isinstance(commit, str) or not HEX40.match(commit):
             log(f"slot {slot}: the site's index of main: HTTP {st}, no commit: nothing claimed")
             return "error"
-        claim = "hzl" + time.strftime("%Y%m%d%H%M%S", time.gmtime()) + secrets.token_hex(4)
+        mode = "live" if ms.get("acceptMode") == "live" else "shadow"   # (anything else: shadow, the smaller)
+        if stats.get("mode") != mode:
+            log(f"slot {slot}: the site's accept mode: {mode}")
+            stats["mode"] = mode
+        if mode == "shadow":
+            if slot > 1:
+                return "idle"   # (shadow: one sample at a time)
+            n = min(n, cfg.shadow_files)
+        # (the site's claim-time form c<14 digits>, so holdBlocked applies; "hzl" + hex: never a GitHub lane's id)
+        claim = "c" + time.strftime("%Y%m%d%H%M%S", time.gmtime()) + "hzl" + secrets.token_hex(4)
         st, ans = site.post({"action": "claim", "claim": claim, "n": n})
     files = (ans or {}).get("files") if isinstance(ans, dict) else None
     if st != 200 or not isinstance(files, list):
@@ -428,11 +548,16 @@ def run_claim(cfg, site: Site, slot: int, stats: dict) -> str:
     if not files:
         log(f"slot {slot}: claim {claim}: empty ({(ans or {}).get('claimState', '?')})")
         return "idle"
-    log(f"slot {slot}: claim {claim}: {len(files)} files (receipts {files[0].get('seq')}..{files[-1].get('seq')}), oma_commit {commit[:12]}")
-    return check_claim(cfg, site, slot, claim, commit, files, stats)
+    log(f"slot {slot}: claim {claim} ({mode}): {len(files)} files (receipts {files[0].get('seq')}..{files[-1].get('seq')}), oma_commit {commit[:12]}")
+    r = check_claim(cfg, site, slot, claim, commit, files, stats, mode)
+    return "shadow" if mode == "shadow" and r != "error" else r
 
 
-def check_claim(cfg, site, slot, claim, commit, files, stats) -> str:
+def check_claim(cfg, site, slot, claim, commit, files, stats, mode="shadow") -> str:
+    limit = cfg.max_checks if mode == "live" else cfg.shadow_max_checks
+    prior = {}        # seq -> the lane's earlier checks of it (the bound, and live's growing retryAt)
+    def rs(q):
+        return retry_for(cfg, mode, prior.get(q, 0))
     out = {}          # seq -> report row (a give-back or a rejection); absent and not credited at the end: given back
     credited = set()
     rows = {}         # seq -> {path, sha, blob, bytes (in memory), order}
@@ -444,18 +569,23 @@ def check_claim(cfg, site, slot, claim, commit, files, stats) -> str:
             seq, path = f.get("seq"), f.get("path")
             if not isinstance(seq, int) or not isinstance(path, str):
                 continue
+            prior[seq] = cfg.checks.count(seq)
+            if prior[seq] >= limit:   # (never sent to hz1 again: left to the other lanes)
+                out[seq] = defer(seq, f"checked {prior[seq]} times by the accept lane: left to the other lanes",
+                                 0 if mode != "live" else LIVE_RETRY_MAX)
+                continue
             try:
                 data = f.get("content").encode("utf-8")
             except (AttributeError, UnicodeEncodeError):
-                out[seq] = defer(seq, "the content could not be read as UTF-8 here", cfg.retry_s)
+                out[seq] = defer(seq, "the content could not be read as UTF-8 here", rs(seq))
                 continue
             b = git_blob(data)
             if b != f.get("gitBlob"):
-                out[seq] = defer(seq, "the content does not match its receipt's git blob here", cfg.retry_s)
+                out[seq] = defer(seq, "the content does not match its receipt's git blob here", rs(seq))
                 continue
             pre = prerequisite_of(path)
             if pre and pre in paths:
-                out[seq] = defer(seq, f"its prerequisite {pre} is in this claim", cfg.retry_s)
+                out[seq] = defer(seq, f"its prerequisite {pre} is in this claim", rs(seq))
                 continue
             try:   # (the server's order key: receipt time in ms, as site_batch_remote.sh)
                 ra = str(f.get("receivedAt", ""))
@@ -480,10 +610,12 @@ def check_claim(cfg, site, slot, claim, commit, files, stats) -> str:
         for r in rows.values():
             r["data"] = None   # (the bytes are not kept past the POST)
         bid = (ans.get("body") or {}).get("batch_id") if ans.get("status") in (200, 202) else None
+        if isinstance(bid, str):
+            cfg.checks.add(list(rows))   # (hz1's time is spent on them: counted for the bound)
         if not isinstance(bid, str):
             log(f"slot {slot}: claim {claim}: the checking server took no batch (HTTP {ans.get('status')}): {len(rows)} files given back")
             for s in rows:
-                out[s] = defer(s, "the checking server took no batch", cfg.retry_s)
+                out[s] = defer(s, "the checking server took no batch", rs(s))
             return "error"
         results, after = {}, 0
         start = last_renew = last_lease = time.time()
@@ -499,7 +631,7 @@ def check_claim(cfg, site, slot, claim, commit, files, stats) -> str:
             if now - last_lease >= cfg.lease / 3:
                 LF.call("POST", f"/v1/batches/{urllib.parse.quote(bid, safe='')}/renew", {}, timeout=10)
                 last_lease = now
-            ev = LF.call("GET", f"/v1/batches/{urllib.parse.quote(bid, safe='')}/events?after={after}&wait=20", timeout=40)
+            ev = LF.call("GET", f"/v1/batches/{urllib.parse.quote(bid, safe='')}/events?after={after}&wait=20", timeout=30)
             body = ev.get("body") if isinstance(ev.get("body"), dict) else {}
             if ev.get("status") != 200:
                 STOP.wait(5)
@@ -519,13 +651,13 @@ def check_claim(cfg, site, slot, claim, commit, files, stats) -> str:
         for s, r in rows.items():
             res = results.get(s)
             if res is None:
-                out[s] = defer(s, "no verdict from the checking server in time" if not STOP.is_set() else "stopped", cfg.retry_s)
+                out[s] = defer(s, "no verdict from the checking server in time" if not STOP.is_set() else "stopped", rs(s))
                 continue
             if res.get("verdict") == "accepted":
                 ok, why, rec = verify_receipt(res.get("receipt"), cfg.keys, s, r["path"], r["sha"], r["blob"], now)
                 if not ok:
                     refused[why] = refused.get(why, 0) + 1
-                    out[s] = defer(s, f"receipt refused here ({why})", cfg.retry_s)
+                    out[s] = defer(s, f"receipt refused here ({why})", rs(s))
                     continue
                 sendable.append({"seq": s, "path": r["path"], "sha256": r["sha"], "gitBlob": r["blob"], "envCommit": rec.get("env_commit"),
                                  "snapshotCommit": rec.get("snapshot_commit"), "ltsCheckCommit": rec.get("lts_check_commit"),
@@ -535,30 +667,52 @@ def check_claim(cfg, site, slot, claim, commit, files, stats) -> str:
                 continue
             kind, flags = classify(res)
             reason = res.get("reason") if isinstance(res.get("reason"), str) else ""
-            if kind == "rejected" and cfg.reject == "report":
+            if kind == "rejected" and mode == "live" and cfg.reject == "auto":
                 ok, why, _ = verify_receipt(res.get("receipt"), cfg.keys, s, r["path"], r["sha"], r["blob"], now, verdict="rejected")
                 if ok and reason.strip():
                     out[s] = {"seq": s, "outcome": "rejected", "reason": ("checking server: " + reason.strip())[:300]}
                     continue
-            out[s] = defer(s, f"{kind}: {reason.strip()[:200]}" if reason.strip() else kind, cfg.retry_s, **flags)
+            out[s] = defer(s, f"{kind}: {reason.strip()[:200]}" if reason.strip() else kind, rs(s), **flags)
         if refused:
             log(f"slot {slot}: claim {claim}: receipts refused here: {json.dumps(refused, sort_keys=True)}")
         if sendable and not STOP.is_set():
-            st, ans = site.post({"action": "accept", "claim": claim, "files": sendable}, timeout=60)
-            got = {x.get("seq"): x for x in (ans or {}).get("results", []) if isinstance(x, dict)} if st == 200 else {}
+            # (in chunks: the site reads a body of 512 KB at most; one 413 would defer every file)
+            chunks, cur, size = [], [], 64
             for f in sendable:
-                x = got.get(f["seq"])
-                if x and x.get("credited") is True:
-                    credited.add(f["seq"])
-                else:
-                    why = ",".join(x.get("refuse") or [])[:150] if x else f"HTTP {st}"
-                    out[f["seq"]] = defer(f["seq"], ("shadow: not credited at acceptance" if (ans or {}).get("shadow") else "not credited at acceptance")
-                                          + (f" ({why})" if why else ""), cfg.retry_s)
-            log(f"slot {slot}: claim {claim}: accept HTTP {st}: {len(credited)} of {len(sendable)} credited"
-                + (" (shadow)" if isinstance(ans, dict) and ans.get("shadow") else ""))
+                b = len(json.dumps(f, separators=(",", ":"))) + 1
+                if cur and (size + b > cfg.accept_chunk or len(cur) >= 100):
+                    chunks.append(cur)
+                    cur, size = [], 64
+                cur.append(f)
+                size += b
+            if cur:
+                chunks.append(cur)
+            would, shadow, codes = 0, False, []
+            for part in chunks:
+                if STOP.is_set():
+                    for f in part:
+                        out[f["seq"]] = defer(f["seq"], "stopped", rs(f["seq"]))
+                    continue
+                st, ans = site.post({"action": "accept", "claim": claim, "files": part}, timeout=60)
+                codes.append(st)
+                shadow = shadow or (isinstance(ans, dict) and ans.get("shadow") is True)
+                got = {x.get("seq"): x for x in (ans or {}).get("results", []) if isinstance(x, dict)} if st == 200 else {}
+                for f in part:
+                    x = got.get(f["seq"])
+                    if x and x.get("wouldCredit") is True:
+                        would += 1
+                    if x and x.get("credited") is True:
+                        credited.add(f["seq"])
+                    else:
+                        why = ",".join(x.get("refuse") or [])[:150] if x else f"HTTP {st}"
+                        out[f["seq"]] = defer(f["seq"], ("shadow: not credited at acceptance" if shadow else "not credited at acceptance")
+                                              + (f" ({why})" if why else ""), rs(f["seq"]))
+            stats["would_accept"] = stats.get("would_accept", 0) + would
+            log(f"slot {slot}: claim {claim}: accept in {len(chunks)} call(s) (HTTP {','.join(map(str, sorted(set(codes))))}): "
+                f"{len(credited)} of {len(sendable)} credited, {would} would credit" + (" (shadow)" if shadow else ""))
         elif sendable:
             for f in sendable:
-                out[f["seq"]] = defer(f["seq"], "stopped", cfg.retry_s)
+                out[f["seq"]] = defer(f["seq"], "stopped", rs(f["seq"]))
         return "busy"
     except SiteKilled as e:
         log(f"slot {slot}: claim {claim}: the site's kill switch ({e}): giving back and stopping")
@@ -566,39 +720,68 @@ def check_claim(cfg, site, slot, claim, commit, files, stats) -> str:
         raise
     finally:
         rows = None
-        if bid and not done_batch:
-            for _ in range(3):
-                c = LF.call("DELETE", f"/v1/batches/{urllib.parse.quote(bid, safe='')}", timeout=30)
-                if c.get("status") in (200, 202, 204, 404):
-                    break
-        give_back(cfg, site, slot, claim, files, held, out, credited, stats)
+        try:   # (the give-back first: it is what the stop budget is for; then the server batch)
+            give_back(cfg, site, slot, claim, files, held, out, credited, stats, mode)
+        finally:
+            if bid and not done_batch:
+                for _ in range(3):
+                    c = LF.call("DELETE", f"/v1/batches/{urllib.parse.quote(bid, safe='')}", timeout=10)
+                    if c.get("status") in (200, 202, 204, 404) or (STOP.is_set() and stop_left() <= 2):
+                        break
 
 
-def give_back(cfg, site, slot, claim, files, held, out, credited, stats):
+def reshape(rows, step, mode, cfg):
+    """A report the site refused for its mode (it changed since main_state, or the accept went off mid-claim): step 1,
+    rejections given back instead; step 2, every row in the other mode's form (shadow and off: released at once)."""
+    other = "shadow" if mode == "live" else "live"
+    out = []
+    for r in rows:
+        why = r.get("reason", "")
+        why = why[len("accept lane: "):] if why.startswith("accept lane: ") else why
+        if r["outcome"] == "rejected":
+            out.append(defer(r["seq"], "rejected by the checking server (not reported now): " + why, retry_for(cfg, mode if step == 1 else other)))
+        elif step == 2:
+            out.append(defer(r["seq"], why, retry_for(cfg, other), **{k: True for k in ("slow", "runnerFault") if r.get(k)}))
+        else:
+            out.append(r)
+    return out
+
+
+def give_back(cfg, site, slot, claim, files, held, out, credited, stats, mode="shadow"):
     rows = []
     for f in files:
         s = f.get("seq")
         if not isinstance(s, int) or s in credited:
             continue
-        rows.append(out.get(s) or defer(s, "stopped" if STOP.is_set() else "not decided", cfg.retry_s))
-    rej = sum(1 for r in rows if r["outcome"] == "rejected")
-    stats["credited"] += len(credited)
-    stats["given_back"] += len(rows) - rej
-    stats["rejected"] += rej
+        rows.append(out.get(s) or defer(s, "stopped" if STOP.is_set() else "not decided", retry_for(cfg, mode)))
+    rej = given = 0
     for i in range(0, len(rows), 200):
         part = rows[i:i + 200]
-        try:
-            st, ans = site.post({"action": "report", "claim": claim, "results": part}, timeout=60)
-        except SiteKilled as e:   # (a report is never refused by the kill switch; an older site might: the lease returns them)
-            log(f"slot {slot}: claim {claim}: report refused ({e}): {len(part)} files return when the claim's lease ends")
-            continue
-        except SiteRefused as e:
-            log(f"slot {slot}: claim {claim}: report refused ({e}): {len(part)} files return when the claim's lease ends")
-            raise
+        st, ans = 0, None
+        for step in (0, 1, 2):
+            try:
+                st, ans = site.post({"action": "report", "claim": claim, "results": part}, timeout=60, must=True)
+            except SiteKilled as e:   # (an older site; this one keeps report open: the lease returns them)
+                log(f"slot {slot}: claim {claim}: report refused ({e}): {len(part)} files return when the claim's lease ends")
+            except SiteRefused as e:
+                if e.error == "lane_outcome_refused" and step < 2:
+                    log(f"slot {slot}: claim {claim}: report refused for the {mode} mode: sent again "
+                        + ("without rejections" if step == 0 else "in the other mode's form"))
+                    part = reshape(part, step + 1, mode, cfg)
+                    continue
+                log(f"slot {slot}: claim {claim}: report refused ({e}): {len(part)} files return when the claim's lease ends")
+                raise
+            break
         okn = sum(1 for x in (ans or {}).get("results", []) if isinstance(x, dict) and x.get("ok") is True) if st == 200 else 0
         if okn < len(part):
             log(f"slot {slot}: claim {claim}: report HTTP {st}: {okn} of {len(part)} recorded (the rest return when the lease ends)")
-    log(f"slot {slot}: claim {claim}: done: {len(credited)} credited, {len(rows) - rej} given back, {rej} rejected")
+        k = sum(1 for r in part if r["outcome"] == "rejected")
+        rej, given = rej + k, given + len(part) - k
+    stats["credited"] += len(credited)
+    stats["given_back"] += given
+    stats["rejected"] += rej
+    log(f"slot {slot}: claim {claim}: done: {len(credited)} credited, {given} given back"
+        + (" (released at once)" if mode != "live" else "") + f", {rej} rejected")
     write_status(cfg, stats)
 
 
@@ -618,7 +801,9 @@ def slot_loop(cfg, site, slot, stats):
     while not STOP.is_set():
         try:
             r = run_claim(cfg, site, slot, stats)
-        except SiteKilled:
+        except SiteKilled as e:
+            log(f"slot {slot}: the site's kill switch ({e}): stopping")
+            stop_left()
             STOP.set()
             return
         except SiteRefused as e:
@@ -632,7 +817,7 @@ def slot_loop(cfg, site, slot, stats):
         if cfg.once:
             STOP.set()
             return
-        STOP.wait({"idle": cfg.idle_s, "error": cfg.error_s}.get(r, 0))
+        STOP.wait({"idle": cfg.idle_s, "error": cfg.error_s, "shadow": cfg.shadow_interval}.get(r, 0))
 
 
 def config() -> "Cfg | None":
@@ -665,9 +850,9 @@ def config() -> "Cfg | None":
     c.keys = parse_receipt_keys(e.get("ACCEPT_LANE_RECEIPT_KEYS", "{}"), allow_test=e.get("ACCEPT_LANE_ALLOW_TEST_KEYS") == "1")
     if not c.keys:
         errs.append("ACCEPT_LANE_RECEIPT_KEYS pins no usable key")
-    c.reject = e.get("ACCEPT_LANE_REJECT", "defer").strip()
-    if c.reject not in ("defer", "report"):
-        errs.append("ACCEPT_LANE_REJECT: defer or report")
+    c.reject = e.get("ACCEPT_LANE_REJECT", "auto").strip()
+    if c.reject not in ("auto", "defer"):
+        errs.append("ACCEPT_LANE_REJECT: auto (reported in live) or defer")
     c.max_files = num("ACCEPT_LANE_MAX_FILES", 200, 1, 200)
     c.inflight = num("ACCEPT_LANE_INFLIGHT", 1, 1, 2)
     c.idle_s = num("ACCEPT_LANE_IDLE_SECONDS", 60, 1, 3600)
@@ -676,7 +861,17 @@ def config() -> "Cfg | None":
     c.try_timeout = num("ACCEPT_LANE_TRY_TIMEOUT", 1800, 60, 3600)
     c.lease = num("ACCEPT_LANE_LEASE", 900, 60, 7200)
     c.renew_s = num("ACCEPT_LANE_RENEW_SECONDS", 600, 1, 1800)
-    c.retry_s = num("ACCEPT_LANE_RETRY_SECONDS", 900, 0, 86400)
+    c.retry_s = num("ACCEPT_LANE_RETRY_SECONDS", 900, 120, 3600)   # (live; the site: more than 60 s, at most 6 h)
+    c.shadow_files = num("ACCEPT_LANE_SHADOW_FILES", 10, 1, 20)
+    c.shadow_interval = num("ACCEPT_LANE_SHADOW_INTERVAL", 600, 60, 86400)
+    c.max_checks = num("ACCEPT_LANE_MAX_CHECKS", 3, 1, 10)
+    c.shadow_max_checks = num("ACCEPT_LANE_SHADOW_MAX_CHECKS", 1, 1, 3)
+    c.accept_chunk = num("ACCEPT_LANE_ACCEPT_CHUNK_BYTES", 262144, 4096, 450000)
+    STOP_AT["budget"] = num("ACCEPT_LANE_STOP_BUDGET", 90, 10, 600)
+    sd = e.get("ACCEPT_LANE_STATE_DIR", e.get("STATE_DIRECTORY", "").split(":")[0]).strip()
+    if sd and not os.path.isdir(sd):
+        errs.append("ACCEPT_LANE_STATE_DIR is not a directory")
+    c.checks = Checks(sd if sd and os.path.isdir(sd) else "")
     c.status_file = e.get("ACCEPT_LANE_STATUS_FILE", "").strip()
     c.once = e.get("ACCEPT_LANE_ONCE") == "1"
     if errs:
@@ -693,11 +888,16 @@ def main() -> int:
     cfg = config()
     if cfg is None:
         return 2
+    def on_stop(*_):
+        stop_left()   # (the stop budget starts now)
+        STOP.set()
     for s in (signal.SIGTERM, signal.SIGINT):
-        signal.signal(s, lambda *_: STOP.set())
-    site = Site(cfg.site, cfg.site_key)
-    stats = {"credited": 0, "given_back": 0, "rejected": 0, "busy_pct": None}
-    log(f"on: {cfg.inflight} claim(s) in flight, at most {cfg.max_files} files a claim, {len(cfg.keys)} pinned receipt key(s), rejections {cfg.reject}")
+        signal.signal(s, on_stop)
+    stats = {"credited": 0, "given_back": 0, "rejected": 0, "would_accept": 0, "site_429": 0, "busy_pct": None, "mode": None}
+    site = Site(cfg.site, cfg.site_key, stats)
+    log(f"on: live {cfg.inflight} claim(s) of at most {cfg.max_files} files; shadow {cfg.shadow_files} files every "
+        f"{cfg.shadow_interval} s; {len(cfg.keys)} pinned receipt key(s); rejections {cfg.reject}; checks state "
+        + ("kept" if cfg.checks.path else "in memory"))
     threads = [threading.Thread(target=slot_loop, args=(cfg, site, k + 1, stats), daemon=True) for k in range(cfg.inflight)]
     for t in threads:
         t.start()
@@ -706,7 +906,7 @@ def main() -> int:
     while any(t.is_alive() for t in threads):
         for t in threads:
             t.join(timeout=1)
-    log(f"stopped: {stats['credited']} credited, {stats['given_back']} given back, {stats['rejected']} rejected")
+    log(f"stopped: {stats['credited']} credited, {stats['given_back']} given back, {stats['rejected']} rejected, {stats['site_429']} site 429s")
     return EXIT["code"]
 
 
