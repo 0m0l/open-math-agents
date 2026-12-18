@@ -48,21 +48,13 @@ lemma sum2 (n : ℕ) :
 
 lemma sumP (n : ℕ) :
     ∑ k ∈ range (n + 1), (if k = n - k + 1 then 1 else 0) = if n % 2 = 1 then 1 else 0 := by
-  have h : ∀ k ∈ range (n + 1), (if k = n - k + 1 then 1 else 0) =
-      (if n % 2 = 1 then (if k = (n + 1) / 2 then 1 else 0) else 0) := by
-    intro k hk
-    rw [mem_range] at hk
-    by_cases ho : n % 2 = 1
-    · rw [if_pos ho]
-      by_cases hk2 : k = (n + 1) / 2
-      · rw [if_pos hk2, if_pos (by omega)]
-      · rw [if_neg hk2, if_neg (by omega)]
-    · rw [if_neg ho, if_neg (by omega)]
-  rw [sum_congr rfl h]
-  by_cases ho : n % 2 = 1
-  · simp only [if_pos ho]
-    rw [sum_ite_eq', if_pos (by rw [mem_range]; omega)]
-  · simp [ho]
+  calc
+    _ = ∑ k ∈ range (n + 1), if k = (n + 1) / 2 then
+        (if n % 2 = 1 then 1 else 0) else 0 := by
+      refine sum_congr rfl fun k hk => ?_
+      rw [mem_range] at hk
+      split_ifs <;> omega
+    _ = _ := by rw [sum_ite_eq', if_pos (by rw [mem_range]; omega)]
 
 lemma diag (n : ℕ) :
     ∑ k ∈ range (n + 1), T (n - k) k + (if n % 2 = 1 then 1 else 0) + 1 =
