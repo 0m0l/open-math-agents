@@ -745,7 +745,9 @@ assert ld["if"] == "${{ !cancelled() && needs.site_claim.result == 'success' && 
 clr = [s for s in J["site_claim"]["steps"] if s.get("id") == "claim"][0]["run"]
 assert "if (( rc == 0 )) && ! grep -qE '^(work|emptynote)=' \"$SITE_SPLIT_OUT\" 2> /dev/null; then printf 'claimed=0\\nwork=0\\n' >> \"$GITHUB_OUTPUT\"; fi" in clr, clr
 # (the tries' time gate, read once as "more": no other try without it, after an emptynote answer or a plain empty one)
-assert "more=0; (( try < 4 && $(date +%s) + 300 + 55 * 60 <= CLAIM_T0 + 100 * 60 )) && more=1" in clr and cl["timeout-minutes"] == 100, clr
+assert "more=0; (( try < 4 && $(date +%s) + 300 + 55 * 60 <= CLAIM_T0 + 100 * 60 )) && more=1" in clr and cl["timeout-minutes"] == "${{ (inputs.lane == 'site-0' || inputs.lane == 'site-1') && 100 || 135 }}", clr
+slot = [s for s in cl["steps"] if s.get("id") == "slot"][0]["run"]   # (site-2 and up: the clone slot's wait has its own reserve)
+assert '(( d <= 2100 )) || d=2100' in slot and 'echo "CLAIM_T0=$(( CLAIM_T0 + d ))" >> "$GITHUB_ENV"' in slot, slot
 assert "--single-branch --branch main --no-tags --filter=blob:none --no-checkout" in st["Main with history, for the rules"]["run"]
 assert "::warning title=Unconfirmed site claim::" in clr
 assert "if (( ! more )); then echo" in clr and "(( more )) || break" in clr, clr

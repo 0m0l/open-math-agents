@@ -88,9 +88,10 @@ jobs:
       # variable, default 2: site-0 and site-1, as before; 1 to 6). Throughput step 2: the owner sets it to 6 for a
       # measured window (each lane holds a hosted runner for its 200 minutes: site-gate.yml's runner reserve counts them);
       # rollback: the variable back to 2, or revert the commit. A lane past the count winds down, never cancelled (a
-      # cancelled lane leaves a leased claim): it ends before its clone, between two claims or at its restart, its
-      # claim landed or reported (tools/site_lanes.sh past). site-gate.yml's reserve with 6 lanes: 25 (21 with 2), 29
-      # under the site lane split, of the account's limit SITE_GATE_RUNNER_LIMIT (60, Team)
+      # cancelled lane leaves a leased claim): its run ends at its time, its claims landed or reported, and its next
+      # run ends at its start, before its clone (the variable is read at each run's start: tools/site_lanes.sh past).
+      # site-gate.yml's reserve with 6 lanes: 25 (21 with 2), 29 under the site lane split, of the account's limit
+      # SITE_GATE_RUNNER_LIMIT (60, Team)
       SITE_LANES: "site-0 site-1 site-2 site-3 site-4 site-5"
       # Landings (every job here: the loop's [batch] groups and the site lanes' [site] claims) keep the shared push gap
       # alone (BATCH_PUSH_GAP, 150 s), not the 480 s starved gap while the merger's newest group on main is over
@@ -234,7 +235,7 @@ jobs:
       # after shard 0 has dispatched them). The lanes past two (SITE_LANE_COUNT) restart at times of their own, so a
       # fixed delay would drift them back together: each waits for its own clone slot on the wall clock instead, 5 steps
       # wide in a cycle of 20 (tools/site_lanes.sh slot: at most 17.5 steps, 35 min at a 120 s step), and a lane past
-      # the count ends here, before its clone and its first claim (looked at again after the wait). A step is the
+      # the count ends here, before its clone and its first claim. A step is the
       # repository variable BATCH_STAGGER_SECONDS (60, at most 120; 0: no wait, as before). A shard's loop is shortened
       # by its wait (BATCH_LOOP_MINUTES, below), so the run still ends when it did and the next loop does not start later. A maintainer's run (pr, dry_run, credit_only, site_release)
       # does not wait. After the work directory: the restarts' time budget still counts from the job's start.
@@ -246,8 +247,6 @@ jobs:
           SHARD: ${{ matrix.shard }}
           STEP: ${{ vars.BATCH_STAGGER_SECONDS || '60' }}
           LANE_COUNT: ${{ vars.SITE_LANE_COUNT || '2' }}
-          GH_TOKEN: ${{ github.token }}
-          REPO: ${{ github.repository }}
         run: |
           # (a lane past SITE_LANE_COUNT: no clone, no claim, not started again; its run ends green)
           if [[ $SHARD == site-* ]] && bash tools/site_lanes.sh past "$SHARD"; then echo "past=1" >> "$GITHUB_OUTPUT"; exit 0; fi
@@ -262,7 +261,6 @@ jobs:
           esac
           echo "LOOP_START_DELAY=$d" >> "$GITHUB_ENV"
           if (( d > 0 )); then echo "loop start spread out: $SHARD waits ${d}s before reading GitHub"; sleep "$d"; fi
-          if [[ $SHARD == site-[2-5] ]] && (( d > 0 )) && bash tools/site_lanes.sh past "$SHARD"; then echo "past=1" >> "$GITHUB_OUTPUT"; fi
       - name: Pinned formal-conjectures
         id: fc
         if: ${{ steps.nolocal.outputs.nolocal != '1' && steps.stagger.outputs.past != '1' }}
@@ -337,7 +335,6 @@ jobs:
         timeout-minutes: 280   # the loop starts no batch after 200 minutes; a big one may still take a while
         env:
           GH_TOKEN: ${{ github.token }}
-          LANE_COUNT: ${{ vars.SITE_LANE_COUNT || '2' }}   # (a lane's run: it stops between claims once past it, tools/site_lane.sh)
           REPO: ${{ github.repository }}
           PR: ${{ inputs.pr || '' }}
           DRY_RUN: ${{ inputs.dry_run && '1' || '0' }}
@@ -422,7 +419,7 @@ jobs:
             # would read as the full 200 min)
             js=$(cat "$RUNNER_TEMP/job-start" 2>/dev/null) && [[ $js =~ ^[0-9]+$ ]] || js=$(date +%s)
             lane_s=$(( js + 12000 - $(date +%s) )); (( lane_s > 600 )) || lane_s=600
-            SITE_LANE_NAME="$SHARD" SITE_BATCH_MAX=200 SITE_LANE_MINUTES=200 SITE_LANE_SECONDS=$lane_s SITE_LANE_END_FILE="$RUNNER_TEMP/lane-end" bash tools/site_lane.sh 2>&1 | tee batch-report.txt
+            SITE_BATCH_MAX=200 SITE_LANE_MINUTES=200 SITE_LANE_SECONDS=$lane_s SITE_LANE_END_FILE="$RUNNER_TEMP/lane-end" bash tools/site_lane.sh 2>&1 | tee batch-report.txt
           else
             # site claims per pass (SITE_CLAIMS_PER_PASS, tools/batch_pr.sh site_pass; the variable SITE_CLAIMS_PER_PASS,
             # default 1), each of SHARD_SITE_BATCH_MAX files (the variable, default 10; was the lanes' 100; a soft cap: the
@@ -483,12 +480,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           LANE: ${{ matrix.shard }}
           LANE_COUNT: ${{ vars.SITE_LANE_COUNT || '2' }}
-          REPO: ${{ github.repository }}
         run: |
           why=$(cat "$RUNNER_TEMP/lane-end" 2>/dev/null) || why=""   # none: the lane did not stop by itself
           if [[ $why != time ]]; then echo "the lane stopped (${why:-no reason written}): its next run is left to the loop"; exit 0; fi
           [[ $LANE =~ ^site-[0-9]+$ ]] || { echo "::error title=batch-pr::lane $LANE"; exit 1; }
-          # (a lane past SITE_LANE_COUNT, the variable lowered while it ran, is not started again: tools/site_lanes.sh)
+          # (a lane past SITE_LANE_COUNT is not started again, tools/site_lanes.sh; lowered while it ran: its next run
+          # reads it at its start and ends there, before its clone)
           if bash tools/site_lanes.sh past "$LANE"; then echo "the lane $LANE: not started again"; exit 0; fi
           js=$(cat "$RUNNER_TEMP/job-start" 2>/dev/null) && [[ $js =~ ^[0-9]+$ ]] || js=$(( $(date +%s) - 280 * 60 ))
           deadline=$(( js + 293 * 60 )); t=0
@@ -628,7 +625,9 @@ jobs:
   site_claim:
     if: ${{ inputs.lane && inputs.lane != 'gate' && vars.SITE_LANE_SPLIT == '1' && vars.RENTED_RUNNER_LABEL }}
     runs-on: ubuntu-latest
-    timeout-minutes: 100   # (the claim's tries for an empty answer, 300 s apart: below)
+    # (the claim's tries for an empty answer, 300 s apart: below; site-2 and up: 35 more, the longest clone slot wait,
+    # which the claim's 100 minutes do not count: CLAIM_T0 moves by the wait)
+    timeout-minutes: ${{ (inputs.lane == 'site-0' || inputs.lane == 'site-1') && 100 || 135 }}
     permissions:
       contents: read        # main, for the rules
       pull-requests: read   # the open batches, for the filing order (GitHub's search)
@@ -691,22 +690,21 @@ jobs:
             data
             .github
       # (a lane past SITE_LANE_COUNT ends here, before its clone and its claim: nothing claimed, nothing given back, not
-      # started again; site-2 and up wait for their clone slot first and look at the count again after it, as the batch
-      # job's lanes: tools/site_lanes.sh. The wait counts against the claim job's 100 minutes, CLAIM_T0)
+      # started again; site-2 and up then wait for their clone slot, as the batch job's lanes: tools/site_lanes.sh. The
+      # wait has its own reserve: CLAIM_T0 moves by it, so a claim's retry after an empty answer still fits its 100 min)
       - name: The lane within SITE_LANE_COUNT, and its clone slot
         id: slot
         env:
           LANE: ${{ inputs.lane }}
           STEP: ${{ vars.BATCH_STAGGER_SECONDS || '60' }}
           LANE_COUNT: ${{ vars.SITE_LANE_COUNT || '2' }}
-          GH_TOKEN: ${{ github.token }}
-          REPO: ${{ github.repository }}
         run: |
           if bash tools/site_lanes.sh past "$LANE"; then echo "past=1" >> "$GITHUB_OUTPUT"; exit 0; fi
           d=$(bash tools/site_lanes.sh slot "$LANE") && [[ $d =~ ^[0-9]+$ ]] || d=0
+          (( d <= 2100 )) || d=2100   # (the job's 35 extra minutes)
           if (( d > 0 )); then
             echo "the lane $LANE waits ${d}s for its clone slot"; sleep "$d"
-            if bash tools/site_lanes.sh past "$LANE"; then echo "past=1" >> "$GITHUB_OUTPUT"; fi
+            [[ $CLAIM_T0 =~ ^[0-9]{10}$ ]] && echo "CLAIM_T0=$(( CLAIM_T0 + d ))" >> "$GITHUB_ENV"
           fi
       - name: Main with history, for the rules
         if: ${{ steps.slot.outputs.past != '1' }}
@@ -981,7 +979,6 @@ jobs:
           MAX_EMPTIES: ${{ vars.SITE_LANE_MAX_EMPTIES || '8' }}
           PAUSE: ${{ vars.SITE_LANE_EMPTY_PAUSE || '600' }}
           LANE_COUNT: ${{ vars.SITE_LANE_COUNT || '2' }}
-          REPO: ${{ github.repository }}
         run: |
           [[ $LANE =~ ^site-[0-9]+$ ]] || { echo "::error title=batch-pr::lane $LANE"; exit 1; }
           # (a lane past SITE_LANE_COUNT is not started again, as the hosted lane's restart: tools/site_lanes.sh)
