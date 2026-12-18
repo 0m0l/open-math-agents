@@ -1,20 +1,18 @@
 import OMAReductions.R_Erdos1072_erdos_1072_parts_i_R2
-import Mathlib
-open scoped Nat
 
-namespace OMA.P_Erdos1072PartsIR2H1
+-- Step Erdos1072.erdos_1072.parts.i.R2.H1: hypothesis H1 of reduction Erdos1072.erdos_1072.parts.i.R2
+-- Credit: @mkahugu
+-- H1 := ∃ p : ℕ, p ∈ {p | p.Prime ∧ Erdos1072.f p = p - 1}
 
-theorem h1 : OMA.R_Erdos1072_erdos_1072_parts_i_R2.H1 := by
+-- Witness p = 3: 0! + 1 = 2 and 1! + 1 = 2 are not divisible by 3, while 2! + 1 = 3 is, so f 3 = 2 = 3 - 1.
+theorem OMA.solution : OMA.R_Erdos1072_erdos_1072_parts_i_R2.H1 := by
   refine ⟨3, Nat.prime_three, ?_⟩
-  have h2 : (2 : ℕ) ∈ {n : ℕ | (n)! + 1 ≡ 0 [MOD 3]} := by decide
-  show sInf {n : ℕ | (n)! + 1 ≡ 0 [MOD 3]} = 3 - 1
-  apply le_antisymm (Nat.sInf_le h2)
-  apply le_csInf ⟨2, h2⟩
-  intro n hn
-  by_contra hlt
-  interval_cases n <;> simp_all [Nat.ModEq]
+  show Erdos1072.f 3 = 3 - 1
+  unfold Erdos1072.f
+  apply le_antisymm
+  · exact Nat.sInf_le (show (2 : ℕ).factorial + 1 ≡ 0 [MOD 3] by decide)
+  · refine le_csInf ⟨2, show (2 : ℕ).factorial + 1 ≡ 0 [MOD 3] by decide⟩ fun n hn => ?_
+    rw [Set.mem_setOf_eq] at hn
+    by_contra h
+    interval_cases n <;> revert hn <;> decide
 
-end OMA.P_Erdos1072PartsIR2H1
-
-theorem OMA.solution : OMA.R_Erdos1072_erdos_1072_parts_i_R2.H1 :=
-  OMA.P_Erdos1072PartsIR2H1.h1
