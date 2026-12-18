@@ -1,5 +1,21 @@
 import OMAReductions.R_RiemannZetaValues_irrational_odd_R1
 import Mathlib
+open Algebra renaming mul_smul_comm → 𝓥,smul_def → 𝔮
+open Complex renaming ofReal_natCast → 𝔙,ofReal_tsum → 𝕯,cpow_natCast → 𝕰
+open ENNReal renaming ofReal → 𝒜,ofReal_mul → 𝒳,ofReal_eq_ofReal_iff → 𝓆,ofReal_lt_top → 𝓋,ofReal_le_ofReal_iff → 𝓐,ofReal_tsum_of_nonneg → 𝓧,ofReal_add → 𝓭,tendsto_atTop_zero → 𝓮,toReal_ofReal_eq_iff → 𝔏,ofReal_ne_top → 𝔜,toReal_pos → 𝕡,toReal_ofReal → 𝕢,toReal_mono → 𝕣,tendsto_pow_atTop_nhds_zero_of_lt_one → 𝕤,ofReal_toReal_eq_iff → 𝕥,ofReal_pow → 𝕦,ofReal_one → 𝕧,ofReal_natCast → 𝕨,ofReal_mul' → 𝕩,ofReal_lt_one → 𝕪,ofReal_lt_ofReal_iff → 𝕫,ofReal_le_ofReal → 𝕬,ofReal_div_of_pos → 𝕭,div_pos_iff → 𝕮
+open Filter renaming atTop → 𝓿,eventually_atTop → 𝔘
+open Filter.Tendsto renaming div_const → 𝔂,sub → 𝕄,rpow_const → 𝕆,mul_const → 𝕊
+open Finset renaming Icc → 𝒲,range → 𝒵,mem_Icc → 𝓎,sum_range_add_sum_Ico → 𝓘,mul_sum → 𝓛,sum_mul → 𝓣,sum_congr → 𝓦,sum_Ico_eq_sum_range → 𝓫,sum_le_sum → 𝓴,Ioc → 𝓵,sum_empty → 𝔅,mem_sdiff → 𝔇,mem_range → 𝔈,Ico → 𝔒,Icc_eq_empty_of_lt → 𝔓,sum_add_distrib → 𝔛,sum_Ico_eq_sub → 𝔡,induction_on → 𝔨,image_insert → 𝔩,sum_eq_zero → 𝔬,sum_range → 𝔱,sum_sdiff_eq_sub → 𝕱,sum_mul_sum → 𝕲,sum_div → 𝕳,sum_Ico_add' → 𝕴,sum_Ico_add → 𝕵,sum → 𝕶,range_zero → 𝕷,mem_image → 𝕸,mem_Ioc → 𝕹,lcm_insert → 𝕺,lcm_dvd → 𝕻,ext_iff → 𝕼,dvd_lcm → 𝕽,card_range → 𝕾,abs_sum_le_sum_abs → 𝕿,Icc_subset_Icc_right → 𝖀
+open Function renaming iterate_succ_apply' → 𝓀,uncurry_apply_pair → 𝓪,eval → 𝓱,uncurry → 𝔁,support → 𝔫,iterate_zero → 𝕟,comp_apply → 𝕠
+open Int renaming cast_natCast → 𝓒,cast_pow → 𝓠,cast_mul → 𝔉,cast_div → 𝔊,cast_sum → 𝔦,cast_ofNat → 𝔹,cast_zero → 𝕃,cast_sub → 𝕏,cast_add → 𝕐
+open MeasureTheory renaming lintegral_indicator → 𝒢,integral_Ioc_eq_integral_Ioo → 𝒦,setIntegral_congr_fun → 𝒩,volume → 𝒬,ae_nonneg_restrict_of_forall_setIntegral_nonneg_inter → 𝒰,hasFiniteIntegral_iff_norm → 𝒶,lintegral_const_mul → 𝒽,setIntegral_nonneg → 𝒾,setLIntegral_congr_fun → 𝒿,integral_eq_lintegral_of_nonneg_ae → 𝓂,integral_integral_swap → 𝓍,integral_prod → 𝓏,ofReal_integral_eq_lintegral_ofReal → 𝓑,lintegral_mono → 𝓔,integral_Icc_eq_integral_Ioc → 𝓰,lintegral_mul_const → 𝓷,lintegral_add_left' → 𝓸,integral_finsetSum → 𝓺,lintegral_prod → 𝓽,lintegral_tsum → 𝕒,lintegral_lintegral_swap → 𝕓,integral_pos_iff_support_of_nonneg_ae → 𝕔,integral_indicator → 𝕕,integrable_finsetSum → 𝕖,integrableOn_Ioc_of_intervalIntegral_norm_bounded_left → 𝕗,ae_restrict_mem → 𝕘,ae_nonneg_of_forall_setIntegral_nonneg_of_sigmaFinite → 𝕙
+open MeasureTheory.IntegrableOn renaming integrable → 𝒹,mono_set → 𝓊,integrable_indicator → 𝓢,intervalIntegrable → 𝔞
+open MeasureTheory.Measure renaming volume_eq_prod → 𝒞,prod_restrict → 𝒥,restrict_apply' → 𝔯,prod_prod → 𝔰
+open Nat renaming cast_eq_zero → 𝓅,cast_pow → 𝓓,succ_eq_add_one → 𝓖,cast_add → 𝓙,factorial_ne_zero → 𝓚,floor_le → 𝓜,cast_one → 𝓯,one_le_iff_ne_zero → 𝓹,factorization_pow → 𝓻,lt_floor_add_one → 𝓼,floor_eq_zero → 𝔍,descFactorial_eq_zero_iff_lt → 𝔎,lcmUpto → 𝔐,cast_le → 𝔑,choose → 𝔗,floor_pos → 𝔟,cast_sub → 𝔥,factorization_lcm → 𝔪,factorial_succ → 𝔲,lcm_ne_zero → 𝔷,cast_nonneg → 𝔸,floor_lt' → 𝕂,le_floor → 𝕌,floor_lt → 𝕍,cast_div → 𝕎
+open Polynomial renaming iterate_derivative_X_pow_eq_smul → 𝒯,iterate_derivative_comp_one_sub_X → 𝓇,iterate_derivative_mul → 𝓈,eval_finsetSum → 𝓉,iterate_derivative_smul → 𝕜,derivative_comp_one_sub_X → 𝕝,derivative_X_pow → 𝕞
+open Real renaming log → 𝒴,log_nonpos → 𝒻,norm_eq_abs → 𝓌,summable_one_div_nat_pow → 𝓗,exp → 𝓨,log_three_gt_d9 → 𝓩,log_five_gt_d9 → 𝓬,log_two_gt_d9 → 𝓲,mul_self_sqrt → 𝔀,sq_sqrt → 𝔄,zero_rpow → 𝔔,hasDerivAt_rpow_const → 𝔖,sqrt_mul → 𝔚,log_mul → 𝔢,log_le_iff_le_exp → 𝔣,exp_one_lt_three → 𝔧,rpow_nonneg → 𝔴,exp_nat_mul → 𝔵,log_div → 𝕁,volume_Ioo → 𝖁,sqrt_le_one → 𝖂,rpow_sub_one → 𝖃,rpow_pos_of_pos → 𝖄,rpow_one → 𝖅,rpow_add → 𝖆,lt_log_iff_exp_lt → 𝖇,log_zero → 𝖈,log_two_lt_d9 → 𝖉,log_three_lt_d9 → 𝖊,log_five_lt_d9 → 𝖋,isLittleO_pow_log_id_atTop → 𝖌,exp_one_gt_two → 𝖍,exp_add → 𝖎,div_sqrt → 𝖏,dist_eq → 𝖐
+open Set renaming indicator_apply → 𝒪,mem_Ioo → 𝒱,mem_prod → 𝒷,mem_Icc → 𝒸,uIcc_of_le → 𝓁,Ioo_subset_Icc_self → 𝓃,uIoc_of_le → 𝓳,Icc_prod_Icc → 𝓶,prod_mono → 𝓾,mem_Icc_of_Ioo → 𝔃,uIcc → 𝔭,mem_inter_iff → 𝔳,nonempty_Iio → 𝔶,mem_image → 𝕀,mem_Ioi → 𝕚,mem_Ici → 𝕛
+
 
 -- Problem: Particular values of the Riemann zeta function — irrational three
 -- Upstream: formal-conjectures FormalConjectures/Wikipedia/RiemannZetaValues.lean:82 (declaration RiemannZetaValues.irrational_three)
@@ -53,14 +69,14 @@ open BigOperators
 def d (s : Finset ℕ) : ℕ := s.lcm id
 
 theorem d_insert (s : Finset ℕ) (n : ℕ) : d (insert n s) = Nat.lcm n (d s) := by
-  simp only [d, Finset.lcm_insert, id_eq]
+  simp only [d, 𝕺                , id_eq]
   rfl
 
 theorem dvd_d_of_mem (s : Finset ℕ) (n : ℕ) (h : n ∈ s) : n ∣ d s :=
-  Finset.dvd_lcm h
+  𝕽              h
 
 theorem d_dvd_d_of_le (s t : Finset ℕ) (h : s ≤ t) : d s ∣ d t := by
-  apply Finset.lcm_dvd
+  apply 𝕻             
   intro n hn
   exact dvd_d_of_mem t n (h hn)
 
@@ -71,12 +87,12 @@ theorem d_ne_zero (s : Finset ℕ) (hs : 0 ∉ s) : d s ≠ 0 := by
 private lemma Nat_lcm_pow_n (n a b : ℕ) (ha : a ≠ 0) (hb : b ≠ 0) :
     (Nat.lcm a b) ^ n = Nat.lcm (a ^ n) (b ^ n) := by
   apply Nat.eq_of_factorization_eq
-  · exact pow_ne_zero n (Nat.lcm_ne_zero ha hb)
-  · exact Nat.lcm_ne_zero (pow_ne_zero n ha) (pow_ne_zero n hb)
+  · exact pow_ne_zero n (𝔷               ha hb)
+  · exact 𝔷               (pow_ne_zero n ha) (pow_ne_zero n hb)
   intro p
-  rw [Nat.factorization_pow, Nat.factorization_lcm ha hb,
-    Nat.factorization_lcm (pow_ne_zero n ha) (pow_ne_zero n hb), Nat.factorization_pow,
-    Nat.factorization_pow]
+  rw [𝓻                    , 𝔪                     ha hb,
+    𝔪                     (pow_ne_zero n ha) (pow_ne_zero n hb), 𝓻                    ,
+    𝓻                    ]
   simp only [Finsupp.smul_apply, Finsupp.sup_apply, nsmul_eq_mul, Nat.mul_max_mul_left]
 
 theorem Nat_lcm_pow_two (a b : ℕ) : (Nat.lcm a b) ^ 2 = Nat.lcm (a ^ 2) (b ^ 2) := by
@@ -95,27 +111,27 @@ theorem Nat_lcm_pow_three (a b : ℕ) :
   exact Nat_lcm_pow_n 3 a b ha hb
 
 theorem d_sq (s : Finset ℕ) : (d s)^2 = d (s.image (· ^ 2)) := by
-  induction s using Finset.induction_on with
+  induction s using 𝔨                   with
   | empty => simp [d]
   | @insert i s hi ih =>
-    rw [d_insert, Finset.image_insert, d_insert, ← ih, Nat_lcm_pow_two]
+    rw [d_insert, 𝔩                  , d_insert, ← ih, Nat_lcm_pow_two]
 
 theorem d_cube (s : Finset ℕ) : (d s)^3 = d (s.image (· ^ 3)) := by
-  induction s using Finset.induction_on with
+  induction s using 𝔨                   with
   | empty => simp [d]
   | @insert i s hi ih =>
-    rw [d_insert, Finset.image_insert, d_insert, ← ih, Nat_lcm_pow_three]
+    rw [d_insert, 𝔩                  , d_insert, ← ih, Nat_lcm_pow_three]
 
 theorem d_sq' (n : ℕ) :
-    d (Finset.Icc 1 n)^2 = d (Finset.Icc 1 n |>.image (· ^ 2))  := d_sq _
+    d (𝒲          1 n)^2 = d (𝒲          1 n |>.image (· ^ 2))  := d_sq _
 
 theorem d_cube' (n : ℕ) :
-    d (Finset.Icc 1 n)^3 = d (Finset.Icc 1 n |>.image (· ^ 3))  := d_cube _
+    d (𝒲          1 n)^3 = d (𝒲          1 n |>.image (· ^ 3))  := d_cube _
 
-theorem fin_d_neq_zero (n : ℕ) : d (Finset.Icc 1 n) > 0 := by
-  suffices d (Finset.Icc 1 n) ≠ 0 by omega
+theorem fin_d_neq_zero (n : ℕ) : d (𝒲          1 n) > 0 := by
+  suffices d (𝒲          1 n) ≠ 0 by omega
   apply d_ne_zero
-  simp only [Finset.mem_Icc, nonpos_iff_eq_zero, one_ne_zero, zero_le, and_true, not_false_eq_true]
+  simp only [𝓎             , nonpos_iff_eq_zero, one_ne_zero, zero_le, and_true, not_false_eq_true]
 
 end LeanPool.Zeta3Irrational
 -- ===== from LeanPool/Zeta3Irrational/Bound.lean =====
@@ -137,13 +153,13 @@ open scoped Nat
 open BigOperators
 
 lemma max_value {x : ℝ} (x0 : 0 < x) (x1 : x < 1) : √x * √(1 - x) ≤ ((1 / 2) : ℝ) := by
-  nlinarith only [sq_nonneg (√x - √(1 - x)), Real.sq_sqrt x0.le,
-    Real.sq_sqrt (sub_pos.mpr x1).le]
+  nlinarith only [sq_nonneg (√x - √(1 - x)), 𝔄            x0.le,
+    𝔄            (sub_pos.mpr x1).le]
 
 lemma bound_aux (x z : ℝ) (x0 : 0 < x) (x1 : x < 1) (z0 : 0 < z) (_ : z < 1) :
     2 * √(1 - x) * √(x * z) ≤ 1 - (1 - z) * x := by
   nlinarith only [sq_nonneg (√(1 - x) - √(x * z)),
-    Real.sq_sqrt (sub_pos.mpr x1).le, Real.sq_sqrt (mul_pos x0 z0).le]
+    𝔄            (sub_pos.mpr x1).le, 𝔄            (mul_pos x0 z0).le]
 
 lemma bound (x y z : ℝ) (x0 : 0 < x) (x1 : x < 1) (y0 : 0 < y) (y1 : y < 1)
     (z0 : 0 < z) (z1 : z < 1) :
@@ -166,7 +182,7 @@ lemma bound (x y z : ℝ) (x0 : 0 < x) (x1 : x < 1) (y0 : 0 < y) (y1 : y < 1)
       simpa only [mul_assoc] using
         mul_le_mul h1 h2 (by positivity) hden
     _ = √x * √(1 -x) * (√y * √(1 - y)) * (√z * √(1 - z)) / 4 := by
-      rw [Real.sqrt_mul (le_of_lt x0) z, Real.sqrt_mul hz.le y]
+      rw [𝔚             (le_of_lt x0) z, 𝔚             hz.le y]
       calc _
         _ =
             ((x * (1 - x)) * (y * (1 - y)) * (z * (1 - z))) /
@@ -177,7 +193,7 @@ lemma bound (x y z : ℝ) (x0 : 0 < x) (x1 : x < 1) (y0 : 0 < y) (y1 : y < 1)
               ((1 - y) / √(1 -y)) * (z / √z) * ((1 - z) / √(1 - z)) / 4 := by
           ring
         _ = _ := by
-          simpa only [Real.div_sqrt] using (by ring)
+          simpa only [𝖏            ] using (by ring)
     _ ≤ (1 / 2) * (1 / 2) * (1 / 2) / 4 := by
       gcongr
       · exact max_value x0 x1
@@ -193,19 +209,19 @@ lemma bound'' (x y z : ℝ) (x0 : 0 < x) (x1 : x < 1) (y0 : 0 < y) (y1 : y < 1)
   have hs0 : 0 ≤ s := by positivity
   have hs1 : s ≤ 1 := by
     change √(x * y) ≤ 1
-    rw [Real.sqrt_le_one]
+    rw [𝖂               ]
     nlinarith
   have hs_sq : s ^ 2 = x * y := by
     change (√(x * y)) ^ 2 = x * y
-    rw [pow_two, Real.mul_self_sqrt]
+    rw [pow_two, 𝔀                 ]
     positivity
   have hxy_le : (1 - x) * (1 - y) ≤ (1 - s) ^ 2 := by
     have h_amgm : 2 * s ≤ x + y := by
-      have hsqrtx : √x * √x = x := Real.mul_self_sqrt (le_of_lt x0)
-      have hsqrty : √y * √y = y := Real.mul_self_sqrt (le_of_lt y0)
+      have hsqrtx : √x * √x = x := 𝔀                  (le_of_lt x0)
+      have hsqrty : √y * √y = y := 𝔀                  (le_of_lt y0)
       have hsqrtxy : √x * √y = s := by
         change √x * √y = √(x * y)
-        rw [← Real.sqrt_mul (le_of_lt x0) y]
+        rw [← 𝔚             (le_of_lt x0) y]
       nlinarith only [sq_nonneg (√x - √y), hsqrtx, hsqrty, hsqrtxy]
     nlinarith only [h_amgm, hs_sq]
   have hden_pos : 0 < 1 - (1 - x * y) * z := by
@@ -280,37 +296,37 @@ open scoped Chebyshev
 
 -- (removed: attribute local fun_prop DifferentiableAt.differentiableWithinAt)
 
-private lemma Finset.Ioc_eq_Icc (M N : ℕ) : Finset.Ioc N M = Finset.Icc (N + 1) M := by
+private lemma Finset.Ioc_eq_Icc (M N : ℕ) : 𝓵          N M = 𝒲          (N + 1) M := by
   ext n
   simp_all
 
-private lemma Ioc_eq_Icc (M N : ℕ) : Finset.Ioc N M = Finset.Icc (N + 1) M :=
+private lemma Ioc_eq_Icc (M N : ℕ) : 𝓵          N M = 𝒲          (N + 1) M :=
   Finset.Ioc_eq_Icc M N
 
 /-- The logarithm of `⌊x⌋₊!`, written as a sum of `log n` for `1 ≤ n ≤ x`. -/
 noncomputable def T (x : ℝ) : ℝ :=
-  ∑ n ∈ Finset.Icc 1 ⌊x⌋₊, log n
+  ∑ n ∈ 𝒲          1 ⌊x⌋₊, log n
 
 theorem T.le (x : ℝ) (hx : 1 ≤ x) : T x ≤ x * log x - x + 1 + log x := by
-  rw [T, ← Ico_insert_right <| Nat.one_le_iff_ne_zero.mpr (Nat.floor_pos.mpr hx).ne',
+  rw [T, ← Ico_insert_right <| 𝓹.mpr                      (𝔟.mpr             hx).ne',
     sum_insert right_notMem_Ico]
   have : MonotoneOn log (Set.Icc (1 : ℕ) ⌊x⌋₊) :=
     fun a ha _ _ hab ↦ log_le_log (lt_of_lt_of_le one_pos (by grind)) hab
-  have : ∑ n ∈ Finset.Ico 1 ⌊x⌋₊, log n ≤ ⌊x⌋₊ * log ⌊x⌋₊ - ⌊x⌋₊ + 1 :=
-    calc ∑ n ∈ Finset.Ico 1 ⌊x⌋₊, log n
+  have : ∑ n ∈ 𝔒          1 ⌊x⌋₊, log n ≤ ⌊x⌋₊ * log ⌊x⌋₊ - ⌊x⌋₊ + 1 :=
+    calc ∑ n ∈ 𝔒          1 ⌊x⌋₊, log n
         ≤ ∫ t in (1 : ℕ)..(⌊x⌋₊ : ℕ), log t := this.sum_le_integral_Ico <|
-          Nat.one_le_iff_ne_zero.mpr (Nat.floor_pos.mpr hx).ne'
+          𝓹.mpr                      (𝔟.mpr             hx).ne'
       _ = ⌊x⌋₊ * log ⌊x⌋₊ - ⌊x⌋₊ + 1 := by simp
   have h1 : (1 : ℝ) ≤ ⌊x⌋₊ := by simp_all
   have h3 : ∀ t ∈ interior (Set.Ici 1),
       DifferentiableWithinAt ℝ (_root_.id * log - _root_.id) (interior (Set.Ici 1)) t := by
     intro t ht
-    simp only [Set.nonempty_Iio, interior_Ici', Set.mem_Ioi] at ht
+    simp only [𝔶               , interior_Ici', 𝕚          ] at ht
     apply DifferentiableAt.differentiableWithinAt
     fun_prop (disch := exact ne_of_gt (by linarith))
   have h4 : ∀ t ∈ interior (Set.Ici 1), 0 ≤ deriv (fun t ↦ t * log t - t) t := by
     intro t ht
-    simp only [Set.nonempty_Iio, interior_Ici', Set.mem_Ioi] at ht
+    simp only [𝔶               , interior_Ici', 𝕚          ] at ht
     have : DifferentiableAt ℝ (fun t ↦ t * log t) t := by fun_prop (disch := positivity)
     have hderiv : deriv (fun t ↦ t * log t - t) t = log t := by
       simp [show (fun t ↦ t * log t - t) = (fun t ↦ t * log t) - _root_.id by rfl,
@@ -320,11 +336,11 @@ theorem T.le (x : ℝ) (hx : 1 ≤ x) : T x ≤ x * log x - x + 1 + log x := by
   have h2 : MonotoneOn (fun t ↦ t * log t - t) (Set.Ici 1) :=
     monotoneOn_of_deriv_nonneg (convex_Ici 1) h5 h3 h4
   have : (⌊x⌋₊ : ℝ) * log ⌊x⌋₊ - ⌊x⌋₊ ≤ x * log x - x := by
-    exact h2 (Set.mem_Ici.mpr h1) (Set.mem_Ici.mpr hx) <| Nat.floor_le (by grind)
-  linarith [log_le_log (by positivity) <| Nat.floor_le (by linarith)]
+    exact h2 (𝕛.mpr           h1) (𝕛.mpr           hx) <| 𝓜            (by grind)
+  linarith [log_le_log (by positivity) <| 𝓜            (by linarith)]
 
 theorem T.ge (x : ℝ) (hx : 1 ≤ x) : T x ≥ x * log x - x + 1 - log x := by
-  have hone_le_floor : 1 ≤ ⌊x⌋₊ := Nat.one_le_iff_ne_zero.mpr (Nat.floor_pos.mpr hx).ne'
+  have hone_le_floor : 1 ≤ ⌊x⌋₊ := 𝓹.mpr                      (𝔟.mpr             hx).ne'
   simp only [T, ← Ico_insert_right hone_le_floor, sum_insert right_notMem_Ico]
   have mono_log : MonotoneOn log (Set.Icc (1 : ℕ) ⌊x⌋₊) := fun a ha _ _ hab ↦
     log_le_log (lt_of_lt_of_le one_pos (by simpa using ha.1)) hab
@@ -345,7 +361,7 @@ theorem T.ge (x : ℝ) (hx : 1 ≤ x) : T x ≥ x * log x - x + 1 - log x := by
   have h2 : ∫ t in (⌊x⌋₊ : ℝ)..x, log t ≤ (x - ⌊x⌋₊) * log x := by
     calc ∫ t in (⌊x⌋₊ : ℝ)..x, log t
       ≤ ∫ _ in (⌊x⌋₊ : ℝ)..x, log x :=
-          intervalIntegral.integral_mono_on (Nat.floor_le <| by linarith)
+          intervalIntegral.integral_mono_on (𝓜            <| by linarith)
             intervalIntegral.intervalIntegrable_log' intervalIntegrable_const fun t ht ↦
               log_le_log (lt_of_lt_of_le (by positivity) ht.1) ht.2
       _ = (x - ⌊x⌋₊) * log x := by simp
@@ -353,7 +369,7 @@ theorem T.ge (x : ℝ) (hx : 1 ≤ x) : T x ≥ x * log x - x + 1 - log x := by
       ⌊x⌋₊ * log ⌊x⌋₊ - ⌊x⌋₊ + 1 := by
     calc x * log x - x + 1 - log x
         ≤ (x * log x - x + 1) - (x - ⌊x⌋₊) * log x := by
-          nlinarith [log_nonneg hx, Nat.lt_floor_add_one x]
+          nlinarith [log_nonneg hx, 𝓼                    x]
       _ ≤ (x * log x - x + 1) - ∫ t in (⌊x⌋₊ : ℝ)..x, log t := by grind
       _ = ⌊x⌋₊ * log ⌊x⌋₊ - ⌊x⌋₊ + 1 := by grind [integral_log]
   linarith
@@ -373,7 +389,7 @@ theorem T.weighted_eq_sum (ν : ℕ →₀ ℝ) (x : ℝ) :
   simp_rw [T.eq_sum_Lambda, E, Finsupp.mul_sum]
   rw [← sum_finsetSum_comm]
   apply Finsupp.sum_congr fun y hy ↦ ?_
-  rw [Finset.mul_sum]
+  rw [𝓛             ]
   by_cases hy : y = 0
   · simp [hy]
   have one_le_y : 1 ≤ (y : ℝ) := by grind [Nat.one_le_cast]
@@ -384,14 +400,14 @@ theorem T.weighted_eq_sum (ν : ℕ →₀ ℝ) (x : ℝ) :
     gcongr
     exact div_le_self (by linarith) one_le_y
   · intro t ht
-    simp only [Finset.mem_sdiff, Finset.mem_Icc, not_and, not_le] at ht
-    simp only [mul_eq_zero, Nat.cast_eq_zero, Nat.floor_eq_zero]
+    simp only [𝔇               , 𝓎             , not_and, not_le] at ht
+    simp only [mul_eq_zero, 𝓅               , 𝔍                ]
     right
     right
     apply div_lt_one (by linarith) |>.mpr
     have := ht.2 ht.1.1
     apply div_lt_iff₀ (by simp; grind) |>.mpr
-    rw [Nat.floor_lt <| div_nonneg (by linarith) (by linarith)] at this
+    rw [𝕍            <| div_nonneg (by linarith) (by linarith)] at this
     have := div_lt_iff₀ (by linarith) |>.mp this
     rwa [mul_comm] at this
   · grind
@@ -402,7 +418,7 @@ noncomputable def ν : ℕ →₀ ℝ :=
   single 1 1 - single 2 1 - single 3 1 - single 5 1 + single 30 1
 
 private lemma ν_support : ν.support = {1, 2, 3, 5, 30} := by
-  norm_num [ν, Finset.ext_iff]
+  norm_num [ν, 𝕼             ]
   grind
 
 private lemma ν_sum_mul (f : ℕ → ℝ) :
@@ -419,22 +435,22 @@ private lemma floor_div_bounds {y : ℝ} (hy : 0 ≤ y) {k : ℕ} (hk : 1 ≤ k)
     k * ⌊y / k⌋₊ ≤ ⌊y⌋₊ ∧ ⌊y⌋₊ < k * ⌊y / k⌋₊ + k := by
   have hk' : (0 : ℝ) < k := by exact_mod_cast hk
   have hdivnn : 0 ≤ y / k := div_nonneg hy hk'.le
-  refine ⟨Nat.le_floor ?_, ?_⟩
+  refine ⟨𝕌            ?_, ?_⟩
   · push_cast
-    exact (mul_le_mul_of_nonneg_left (Nat.floor_le hdivnn) hk'.le).trans_eq
+    exact (mul_le_mul_of_nonneg_left (𝓜            hdivnn) hk'.le).trans_eq
       (mul_div_cancel₀ _ hk'.ne')
-  · have hlt : y / k < ⌊y / k⌋₊ + 1 := Nat.lt_floor_add_one (y / k)
+  · have hlt : y / k < ⌊y / k⌋₊ + 1 := 𝓼                    (y / k)
     have hy_lt : y < (k : ℝ) * (⌊y / k⌋₊ + 1) := by
       simpa only [mul_comm] using (div_lt_iff₀ hk').mp hlt
-    have : (⌊y⌋₊ : ℝ) < (k : ℝ) * (⌊y / k⌋₊ + 1) := (Nat.floor_le hy).trans_lt hy_lt
+    have : (⌊y⌋₊ : ℝ) < (k : ℝ) * (⌊y / k⌋₊ + 1) := (𝓜            hy).trans_lt hy_lt
     exact_mod_cast this
 
 theorem E_nu_eq_one (x : ℝ) (hx : x ∈ Set.Ico 1 6) : E ν x = 1 := by
   obtain ⟨h1, h6⟩ := hx
   have hx0 : (0 : ℝ) ≤ x := by linarith
-  simp only [E_nu_expand, Nat.floor_eq_zero.mpr (by linarith : x / 30 < 1)]
+  simp only [E_nu_expand, 𝔍.mpr                 (by linarith : x / 30 < 1)]
   have hflb : 1 ≤ ⌊x⌋₊ := by rwa [Nat.one_le_floor_iff]
-  have hfub : ⌊x⌋₊ ≤ 5 := Nat.lt_succ_iff.mp (Nat.floor_lt' (by grind) |>.mpr h6)
+  have hfub : ⌊x⌋₊ ≤ 5 := Nat.lt_succ_iff.mp (𝕂             (by grind) |>.mpr h6)
   have h2 := floor_div_bounds hx0 (k := 2) (by norm_num)
   have h3 := floor_div_bounds hx0 (k := 3) (by norm_num)
   have h5 := floor_div_bounds hx0 (k := 5) (by norm_num)
@@ -452,13 +468,13 @@ theorem E_nu_period (x : ℝ) (hx : x ≥ 0) : E ν (x + 30) = E ν x := by
 
 theorem E_nu_bound (x : ℝ) (hx : x ≥ 0) : 0 ≤ E ν x ∧ E ν x ≤ 1 := by
   have base (y : ℝ) (hy0 : 0 ≤ y) (hy30 : y < 30) : 0 ≤ E ν y ∧ E ν y ≤ 1 := by
-    simp only [E_nu_expand, Nat.floor_eq_zero.mpr (by linarith : y / 30 < 1), Nat.cast_zero,
+    simp only [E_nu_expand, 𝔍.mpr                 (by linarith : y / 30 < 1), Nat.cast_zero,
       add_zero]
     have h2 := floor_div_bounds hy0 (k := 2) (by norm_num)
     have h3 := floor_div_bounds hy0 (k := 3) (by norm_num)
     have h5 := floor_div_bounds hy0 (k := 5) (by norm_num)
     push_cast at h2 h3 h5
-    have hfy : ⌊y⌋₊ < 30 := Nat.floor_lt' (by norm_num) |>.mpr (by exact_mod_cast hy30)
+    have hfy : ⌊y⌋₊ < 30 := 𝕂             (by norm_num) |>.mpr (by exact_mod_cast hy30)
     have hlb : ⌊y / 2⌋₊ + ⌊y / 3⌋₊ + ⌊y / 5⌋₊ ≤ ⌊y⌋₊ := by omega
     have hub : ⌊y⌋₊ ≤ ⌊y / 2⌋₊ + ⌊y / 3⌋₊ + ⌊y / 5⌋₊ + 1 := by omega
     have hlb' : ((⌊y / 2⌋₊ + ⌊y / 3⌋₊ + ⌊y / 5⌋₊ : ℕ) : ℝ) ≤ (⌊y⌋₊ : ℝ) := by
@@ -468,8 +484,8 @@ theorem E_nu_bound (x : ℝ) (hx : x ≥ 0) : 0 ≤ E ν x ∧ E ν x ≤ 1 := b
     push_cast at hlb' hub'
     refine ⟨by linarith, by linarith⟩
   let y := x - ⌊x / 30⌋₊ * 30
-  have hy : 0 ≤ y ∧ y < 30 := ⟨by linarith [Nat.floor_le (by positivity : 0 ≤ x / 30)], by
-    linarith [Nat.lt_floor_add_one (x / 30)]⟩
+  have hy : 0 ≤ y ∧ y < 30 := ⟨by linarith [𝓜            (by positivity : 0 ≤ x / 30)], by
+    linarith [𝓼                    (x / 30)]⟩
   have hxy : E ν x = E ν y := by
     have : x = y + ⌊x / 30⌋₊ * 30 := by ring
     rw [this]
@@ -494,11 +510,11 @@ theorem psi_diff_le_weighted (x : ℝ) (hx : x > 0) : ψ x - ψ (x / 6) ≤ U x 
   refine le_add_of_le_of_nonneg (sum_le_sum fun n hn ↦ ?_)
     (sum_nonneg fun n hn ↦ mul_nonneg vonMangoldt_nonneg ?_)
   · rw [E_nu_eq_one, mul_one]
-    simp_all only [gt_iff_lt, Finset.mem_sdiff, Finset.mem_Ioc, not_and, not_le, Set.mem_Ico]
+    simp_all only [gt_iff_lt, 𝔇               , 𝕹             , not_and, not_le, Set.mem_Ico]
     refine ⟨one_le_div (by simp; grind) |>.mpr <| Nat.le_floor_iff hx.le |>.mp hn.1.2, ?_⟩
     have := hn.2 hn.1.1
     apply div_lt_iff₀ (by simp; grind) |>.mpr
-    rw [Nat.floor_lt <| div_nonneg (by linarith) (by linarith)] at this
+    rw [𝕍            <| div_nonneg (by linarith) (by linarith)] at this
     have := div_lt_iff₀ (by linarith) |>.mp this
     rwa [mul_comm] at this
   · exact E_nu_bound _ (div_nonneg hx.le (by simp)) |>.1
@@ -507,16 +523,16 @@ theorem psi_diff_le_weighted (x : ℝ) (hx : x > 0) : ψ x - ψ (x / 6) ≤ U x 
 noncomputable def a : ℝ :=
   -ν.sum (fun m w ↦ w * log m / m)
 
-lemma a_simpl : a = (7 / 15) * Real.log 2 + (3 / 10) * Real.log 3 + (1 / 6) * Real.log 5 := by
+lemma a_simpl : a = (7 / 15) * 𝒴        2 + (3 / 10) * 𝒴        3 + (1 / 6) * 𝒴        5 := by
   norm_num [a, Finsupp.sum, single_apply, ν_support]
-  norm_num [Finset.sum, ν]
+  norm_num [𝕶         , ν]
   grind [show (30 : ℝ) = 2 * 3 * 5 by ring, log_mul, log_mul]
 
 theorem a_bound : a ∈ Set.Icc 0.92129 0.92130 := by
   norm_num [ChebyshevAux.a_simpl]
   constructor
-  · linarith only [Real.log_two_gt_d9, Real.log_three_gt_d9, Real.log_five_gt_d9]
-  · linarith only [Real.log_two_lt_d9, Real.log_three_lt_d9, Real.log_five_lt_d9]
+  · linarith only [𝓲                 , 𝓩                   , 𝓬                  ]
+  · linarith only [𝖉                 , 𝖊                   , 𝖋                  ]
 
 /-- The error term in Stirling's integral approximation for `T x`. -/
 noncomputable def e (x : ℝ) : ℝ :=
@@ -546,7 +562,7 @@ lemma U_bound.lemma_4 (x : ℝ) (hx : 0 < x) :
     rw [ν_sum_mul (fun m ↦ log m / m)]
     simp_all
   rw [ν_sum_mul (fun m ↦ (x / m) * log (x / m)), ha]
-  simp [Real.log_div hx0]
+  simp [𝕁            hx0]
   ring
 
 lemma U_bound.lemma_5 (x : ℝ) : ν.sum (fun m w ↦ w * (x / m)) = 0 := by
@@ -565,7 +581,7 @@ lemma Finsupp.abs_sum_le (A : Type*) (ν : A →₀ ℝ) (g : A → ℝ → ℝ)
 private lemma log_30_gt : (3.401197 : ℝ) < log 30 := by
   have h30 : log (30 : ℝ) = log 2 + log 3 + log 5 := by
     rw [show (30 : ℝ) = (2 * 3) * 5 by norm_num, log_mul, log_mul] <;> norm_num
-  linarith only [h30, Real.log_two_gt_d9, Real.log_three_gt_d9, Real.log_five_gt_d9]
+  linarith only [h30, 𝓲                 , 𝓩                   , 𝓬                  ]
 
 theorem U_bound (x : ℝ) (hx : 30 ≤ x) : |U x - a * x| ≤ 5 * log x - 5 := by
   have hxpos : 0 < x := lt_of_lt_of_le (by norm_num) hx
@@ -598,11 +614,11 @@ theorem U_bound (x : ℝ) (hx : 30 ≤ x) : |U x - a * x| ≤ 5 * log x - 5 := b
   have hlog_split : ν.sum (fun m w ↦ |w| * log (x * (m : ℝ)⁻¹)) =
       log x * ν.sum (fun m w ↦ |w|) - ν.sum (fun m w ↦ |w| * log (↑m : ℝ)) := by
     simp only [Finsupp.sum]
-    conv_rhs => rw [Finset.mul_sum, ← sum_sub_distrib]
-    apply Finset.sum_congr rfl
+    conv_rhs => rw [𝓛             , ← sum_sub_distrib]
+    apply 𝓦                rfl
     intro m hm
     have hm_pos : (0 : ℝ) < m := by exact_mod_cast (hmem_of_supp m hm).1
-    rw [← div_eq_mul_inv, Real.log_div (ne_of_gt hxpos) (ne_of_gt hm_pos)]
+    rw [← div_eq_mul_inv, 𝕁            (ne_of_gt hxpos) (ne_of_gt hm_pos)]
     ring
   rw [hlog_split]
   have expand_sum : ∀ f : ℕ → ℝ → ℝ, (∀ n, f n 0 = 0) →
@@ -623,7 +639,7 @@ theorem U_bound (x : ℝ) (hx : 30 ≤ x) : |U x - a * x| ≤ 5 * log x - 5 := b
     have hsum_eq : ν.sum (fun m w ↦ |w| * log (m : ℝ)) =
         log 2 + log 3 + log 5 + log 30 := by
       simp_all
-    linarith [Real.log_two_gt_d9, Real.log_three_gt_d9, Real.log_five_gt_d9, log_30_gt]
+    linarith [𝓲                 , 𝓩                   , 𝓬                  , log_30_gt]
   grw [hgeq6]
   rw [habs]
   linarith
@@ -650,14 +666,14 @@ theorem psi_upper_coarse (x : ℝ) (hx : 30 ≤ x) :
       ψ x - ψ (x / 6 ^ n) ≤
         ∑ i ∈ Ico 0 n, (a * x / 6 ^ i + 5 * log (x / 6 ^ i) - 5) := by
     rw [telescope]
-    refine Finset.sum_le_sum fun i hi ↦ ?_
+    refine 𝓴                 fun i hi ↦ ?_
     convert! psi_diff_upper (x / 6 ^ i) (by grind) using 3
     · field
     · ring
   replace bound (n : ℕ) (h : ∀ i < n, 30 ≤ x / 6 ^ i) :
       ψ x - ψ (x / 6 ^ n) ≤ ∑ i ∈ Ico 0 n, (a * x / 6 ^ i + 5 * log x - 5) := by
     grw [bound n h]
-    apply Finset.sum_le_sum fun i hi ↦ ?_
+    apply 𝓴                 fun i hi ↦ ?_
     gcongr
     bound
   let n := ⌊log (x / 5) / log 6⌋₊
@@ -667,23 +683,23 @@ theorem psi_upper_coarse (x : ℝ) (hx : 30 ≤ x) :
     trans (30 * 6 ^ (n - 1))
     · gcongr <;> grind
     · trans (30 * 6 ^ (log (x / 5) / log 6 - 1))
-      · rw [← rpow_natCast, Nat.cast_sub]
+      · rw [← rpow_natCast, 𝔥           ]
         · gcongr
           · norm_num
-          · refine Nat.floor_le <| div_nonneg ?_ ?_ <;> apply log_nonneg <;> linarith
+          · refine 𝓜            <| div_nonneg ?_ ?_ <;> apply log_nonneg <;> linarith
           · norm_cast
-        · apply Nat.le_floor
+        · apply 𝕌           
           norm_cast
           apply le_div_iff₀ (log_pos (by norm_num : (1 : ℝ) < 6)) |>.mpr
           rw [one_mul]
           gcongr
           linarith
       · exact rpow_key.le
-  simp_rw [← add_sub, sum_add_distrib, sum_const, Nat.Ico_zero_eq_range, Finset.card_range,
+  simp_rw [← add_sub, sum_add_distrib, sum_const, Nat.Ico_zero_eq_range, 𝕾                ,
     nsmul_eq_mul, tsub_le_iff_right] at bound
   apply bound.trans
   conv => lhs; arg 1; arg 1; arg 2; ext i; rw [← mul_one_div, ← one_div_pow]
-  rw [← Finset.mul_sum, geom_sum_eq (by norm_num)]
+  rw [← 𝓛             , geom_sum_eq (by norm_num)]
   norm_num
   have h_tail : x / 6 ^ n ≤ 30 := by
     apply div_le_iff₀ (by simp) |>.mpr
@@ -705,10 +721,10 @@ theorem psi_upper_coarse (x : ℝ) (hx : 30 ≤ x) :
           gcongr
           exact (Chebyshev.psi_le_const_mul_self h_tail_nonneg).trans (by
             have : log 4 ≤ (2 : ℝ) := by
-              rw [Real.log_le_iff_le_exp (by norm_num : (0 : ℝ) < 4)]
-              have h : (4 : ℝ) < Real.exp 2 := by
-                rw [show (2 : ℝ) = 1 + 1 by norm_num, Real.exp_add]
-                nlinarith [Real.exp_one_gt_two]
+              rw [𝔣                      (by norm_num : (0 : ℝ) < 4)]
+              have h : (4 : ℝ) < 𝓨        2 := by
+                rw [show (2 : ℝ) = 1 + 1 by norm_num, 𝖎           ]
+                nlinarith [𝖍                  ]
               exact h.le
             nlinarith)
     _ ≤ 6 * a * x / 5 + ↑n * (5 * log x - 5) + 180 := by
@@ -725,7 +741,7 @@ theorem psi_upper_coarse (x : ℝ) (hx : 30 ≤ x) :
 theorem eventually_psi_le_mul :
     ∀ᶠ x : ℝ in atTop, ψ x ≤ (113 / 100 : ℝ) * x := by
   have h_logsq : (fun x : ℝ ↦ 5 * (log x) ^ 2 + 180) =o[atTop] (fun x : ℝ ↦ x) :=
-    ((Real.isLittleO_pow_log_id_atTop (n := 2)).const_mul_left (5 : ℝ)).add
+    ((𝖌                               (n := 2)).const_mul_left (5 : ℝ)).add
       (isLittleO_const_id_atTop (180 : ℝ))
   have hsmall := h_logsq.bound (c := 1 / 50) (by norm_num)
   filter_upwards [hsmall, eventually_ge_atTop (30 : ℝ), eventually_ge_atTop (5 : ℝ),
@@ -734,16 +750,16 @@ theorem eventually_psi_le_mul :
   have hlog_nonneg : 0 ≤ log x := log_nonneg (by linarith)
   have hlog1 : 1 ≤ log x := by
     rw [le_log_iff_exp_le hxpos]
-    exact le_trans Real.exp_one_lt_three.le hx3
+    exact le_trans 𝔧.le                     hx3
   have hlog6 : 1 ≤ log 6 := by
     rw [le_log_iff_exp_le (by norm_num : (0 : ℝ) < 6)]
-    exact le_trans Real.exp_one_lt_three.le (by norm_num)
+    exact le_trans 𝔧.le                     (by norm_num)
   have hrem_small : 5 * (log x) ^ 2 + 180 ≤ (1 / 50 : ℝ) * x := by
     have hnonneg : 0 ≤ 5 * (log x) ^ 2 + 180 := by positivity
-    simpa [Real.norm_eq_abs, abs_of_nonneg hnonneg, abs_of_nonneg hxpos.le] using hxsmall
+    simpa [𝓌               , abs_of_nonneg hnonneg, abs_of_nonneg hxpos.le] using hxsmall
   have hfloor_le :
       (⌊log (x / 5) / log 6⌋₊ : ℝ) ≤ log (x / 5) / log 6 := by
-    apply Nat.floor_le
+    apply 𝓜           
     apply div_nonneg
     · apply log_nonneg
       exact one_le_div (by norm_num : (0 : ℝ) < 5) |>.mpr hx5
@@ -804,23 +820,23 @@ noncomputable def bkShiftedLegendre (n : ℕ) : ℝ[X] :=
   C (n ! : ℝ)⁻¹ * derivative^[n] (X ^ n * (1 - X) ^ n)
 
 lemma Finsum_iterate_deriv [CommRing R] (k : ℕ) (h : ℕ → ℕ) :
-    derivative^[k] (∑ m ∈ Finset.range (k + 1), (h m) • ((-1) ^ m : R[X]) * X ^ (k + m)) =
-    ∑ m ∈ Finset.range (k + 1), (h m) • (-1) ^ m * derivative^[k] (X ^ (k + m)) := by
+    derivative^[k] (∑ m ∈ 𝒵            (k + 1), (h m) • ((-1) ^ m : R[X]) * X ^ (k + m)) =
+    ∑ m ∈ 𝒵            (k + 1), (h m) • (-1) ^ m * derivative^[k] (X ^ (k + m)) := by
   induction k + 1 with
   | zero =>
-    simp only [Finset.range_zero, Finset.sum_empty, iterate_map_zero]
+    simp only [𝕷                , 𝔅               , iterate_map_zero]
   | succ n hn =>
-    rw[Finset.sum_range, Finset.sum_range, Fin.sum_univ_castSucc, Fin.sum_univ_castSucc] at *
+    rw[𝔱               , 𝔱               , Fin.sum_univ_castSucc, Fin.sum_univ_castSucc] at *
     simp only [Fin.val_castSucc, Fin.val_last, iterate_map_add, hn, add_right_inj]
-    rw [nsmul_eq_mul, mul_assoc, ← nsmul_eq_mul, Polynomial.iterate_derivative_smul, nsmul_eq_mul,
+    rw [nsmul_eq_mul, mul_assoc, ← nsmul_eq_mul, 𝕜                                 , nsmul_eq_mul,
       mul_assoc]
     rcases n.even_or_odd with (hn1 | hn2)
     · simp_all only [nsmul_eq_mul, Even.neg_pow, one_pow, one_mul]
     · simp_all
 
 /-- The expand of `bkShiftedLegendre n`. -/
-theorem bkShiftedLegendre_eq_sum (n : ℕ) : bkShiftedLegendre n = ∑ k ∈ Finset.range (n + 1),
-  C ((-1) ^ k : ℝ) * (Nat.choose n k : ℝ[X]) * (Nat.choose (n + k) n : ℝ[X]) * X ^ k := by
+theorem bkShiftedLegendre_eq_sum (n : ℕ) : bkShiftedLegendre n = ∑ k ∈ 𝒵            (n + 1),
+  C ((-1) ^ k : ℝ) * (𝔗          n k : ℝ[X]) * (𝔗          (n + k) n : ℝ[X]) * X ^ k := by
   have h : ((X : ℝ[X]) - X ^ 2) ^ n =
     ∑ m ∈ range (n + 1), n.choose m • (- 1) ^ m * X ^ (n + m) := by
     rw[sub_eq_add_neg, add_comm, add_pow]
@@ -829,13 +845,13 @@ theorem bkShiftedLegendre_eq_sum (n : ℕ) : bkShiftedLegendre n = ∑ k ∈ Fin
       ← pow_add, ← mul_assoc, nsmul_eq_mul, add_comm]
     simp_all
   rw [bkShiftedLegendre, ← mul_pow, mul_one_sub, ← pow_two, h, Finsum_iterate_deriv,
-    Finset.mul_sum]
+    𝓛             ]
   congr! 1 with x _
-  rw [← mul_assoc, Polynomial.iterate_derivative_X_pow_eq_smul, Nat.descFactorial_eq_div
+  rw [← mul_assoc, 𝒯                                          , Nat.descFactorial_eq_div
     (by omega), show n + x - n = x by omega, nsmul_eq_mul, ← mul_assoc, mul_assoc,
     mul_comm]
   simp only [map_pow, map_neg, map_one]
-  rw [Algebra.smul_def, algebraMap_eq, map_natCast, ← mul_assoc, ← mul_assoc, add_comm,
+  rw [𝔮               , algebraMap_eq, map_natCast, ← mul_assoc, ← mul_assoc, add_comm,
     Nat.add_choose, mul_assoc, mul_assoc, mul_assoc, mul_assoc, mul_assoc, mul_comm]
   nth_rewrite 5 [mul_comm]
   congr 1
@@ -850,22 +866,22 @@ theorem bkShiftedLegendre_eq_sum (n : ℕ) : bkShiftedLegendre n = ∑ k ∈ Fin
   by_cases h : m = 0
   · subst m
     simp only [↓reduceIte]
-    rw [Nat.cast_div]
+    rw [𝕎           ]
     · rw [← one_div, ← div_mul_eq_div_mul_one_div]
       norm_cast
-      rw [Nat.cast_div]
+      rw [𝕎           ]
       · exact Nat.factorial_mul_factorial_dvd_factorial_add x n
       · norm_cast
-        apply mul_ne_zero (Nat.factorial_ne_zero x) (Nat.factorial_ne_zero n)
+        apply mul_ne_zero (𝓚                     x) (𝓚                     n)
     · exact Nat.factorial_dvd_factorial (by omega)
-    · norm_cast; exact Nat.factorial_ne_zero x
+    · norm_cast; exact 𝓚                     x
   · simp only [h, ↓reduceIte]
 
 /-- `bkShiftedLegendre n` is an integer polynomial. -/
 lemma bkShiftedLegendre_eq_int_poly (n : ℕ) : ∃ a : ℕ → ℤ, bkShiftedLegendre n =
-    ∑ k ∈ Finset.range (n + 1), (a k : ℝ[X]) * X ^ k := by
+    ∑ k ∈ 𝒵            (n + 1), (a k : ℝ[X]) * X ^ k := by
   simp_rw [bkShiftedLegendre_eq_sum]
-  use fun k => (- 1) ^ k * (Nat.choose n k) * (Nat.choose (n + k) n)
+  use fun k => (- 1) ^ k * (𝔗          n k) * (𝔗          (n + k) n)
   simp_all
 
 theorem differentiableAt_inv_special' (c x y z : ℝ) (n : ℕ) (hc : c ≠ 0)
@@ -874,9 +890,9 @@ theorem differentiableAt_inv_special' (c x y z : ℝ) (n : ℕ) (hc : c ≠ 0)
     ¬DifferentiableAt ℝ (fun y ↦ c / (1 - (1 - x * y) * z) ^ (n + 1)) y := by
   intro h
   obtain q := h.continuousAt
-  simp only [Metric.continuousAt_iff, Real.dist_eq, h1, ne_eq, Nat.succ_ne_zero,
+  simp only [Metric.continuousAt_iff, 𝖐           , h1, ne_eq, Nat.succ_ne_zero,
     not_false_eq_true, zero_pow, div_zero, sub_zero, abs_div, abs_pow] at q
-  simp only [Set.mem_Ioo] at hx hz
+  simp only [𝒱          ] at hx hz
   have h₁ : |c| > 0 := by simp [hc]
   specialize q (|c|) h₁
   rcases q with ⟨q, ⟨qq, qqq⟩⟩
@@ -936,19 +952,19 @@ lemma n_derivative' {x z : ℝ} (n : ℕ) (hx : x ∈ Set.Ioo 0 1) (hz : z ∈ S
     rcases eq_or_ne (1 - (1 - x * y) * z) 0 with (h | hne)
     · simp only [h, ne_eq, add_eq_zero, one_ne_zero, and_false, not_false_eq_true,
       zero_pow, div_zero]
-      simp only [Set.mem_Ioo] at hx hz
-      rw [Function.iterate_succ_apply', hn]
+      simp only [𝒱          ] at hx hz
+      rw [𝓀                           , hn]
       apply deriv_zero_of_not_differentiableAt
       set c := (-1) ^ n * ↑n ! * (x * z) ^ n
       have hc : c ≠ 0 := by
         simp only [c]
         apply mul_ne_zero
         · simp only [ne_eq, mul_eq_zero, pow_eq_zero_iff', neg_eq_zero, one_ne_zero, false_and,
-            Nat.cast_eq_zero, Nat.factorial_ne_zero, or_self, not_false_eq_true]
+            𝓅               , 𝓚                    , or_self, not_false_eq_true]
         · apply pow_ne_zero
           nlinarith
       exact differentiableAt_inv_special' c x y z n hc hx hz h
-    · rw [Function.iterate_succ_apply', hn, deriv_fun_div]
+    · rw [𝓀                           , hn, deriv_fun_div]
       · simp only [deriv_const', zero_mul, zero_sub]
         have h :
             (fun y ↦ (1 - (1 - x * y) * z) ^ (n + 1)) =
@@ -956,11 +972,11 @@ lemma n_derivative' {x z : ℝ} (n : ℕ) (hx : x ∈ Set.Ioo 0 1) (hz : z ∈ S
           ext _; ring
         rw [div_eq_div_iff]
         · rw [h, deriv_fun_pow, deriv_const_add, deriv_const_mul]
-          · simp only [Nat.cast_add, Nat.cast_one, add_tsub_cancel_right, deriv_id'', mul_one,
+          · simp only [𝓙           , 𝓯           , add_tsub_cancel_right, deriv_id'', mul_one,
               ← neg_mul]
             rw [show -(-1) ^ n = (-1 : ℝ) ^ (n + 1) by ring,
               show ((n + 1)! : ℝ) = (((n : ℕ) + 1) : ℝ) * (n !) by
-                rw [Nat.factorial_succ]
+                rw [𝔲                 ]
                 norm_cast]
             ring
           · apply differentiableAt_id
@@ -981,14 +997,14 @@ lemma n_derivative' {x z : ℝ} (n : ℕ) (hx : x ∈ Set.Ioo 0 1) (hz : z ∈ S
 
 lemma bkShiftedLegendre_poly_eval_zero_eq_zero {m : ℕ} (h : m < n) :
     eval 0 ((⇑derivative)^[m] (X ^ n * (1 - X) ^ n) : ℝ[X]) = 0 := by
-  rw [Polynomial.iterate_derivative_mul, Polynomial.eval_finsetSum]
-  apply Finset.sum_eq_zero
+  rw [𝓈                                , 𝓉                        ]
+  apply 𝔬                 
   intro x hx
-  simp_all only [Nat.succ_eq_add_one, Finset.mem_range, nsmul_eq_mul, eval_mul, eval_natCast,
-    mul_eq_zero, Nat.cast_eq_zero]
+  simp_all only [𝓖                  , 𝔈               , nsmul_eq_mul, eval_mul, eval_natCast,
+    mul_eq_zero, 𝓅               ]
   right; left
-  simp only [Polynomial.iterate_derivative_X_pow_eq_smul, eval_smul, eval_pow, eval_X,
-    smul_eq_mul, mul_eq_zero, Nat.cast_eq_zero, Nat.descFactorial_eq_zero_iff_lt,
+  simp only [𝒯                                          , eval_smul, eval_pow, eval_X,
+    smul_eq_mul, mul_eq_zero, 𝓅               , 𝔎                               ,
     pow_eq_zero_iff', ne_eq, true_and]
   right
   suffices n - (m - x) > 0 by linarith
@@ -1000,18 +1016,18 @@ lemma bkShiftedLegendre_poly_eval_zero_eq_zero {m : ℕ} (h : m < n) :
 
 lemma bkShiftedLegendre_poly_eval_one_eq_zero {m : ℕ} (h : m < n) :
     eval 1 ((⇑derivative)^[m] (X ^ n * (1 - X) ^ n) : ℝ[X]) = 0 := by
-  rw [Polynomial.iterate_derivative_mul, Polynomial.eval_finsetSum]
-  apply Finset.sum_eq_zero
+  rw [𝓈                                , 𝓉                        ]
+  apply 𝔬                 
   intro x hx
-  simp_all only [Nat.succ_eq_add_one, Finset.mem_range, nsmul_eq_mul, eval_mul, eval_natCast,
-    mul_eq_zero, Nat.cast_eq_zero]
+  simp_all only [𝓖                  , 𝔈               , nsmul_eq_mul, eval_mul, eval_natCast,
+    mul_eq_zero, 𝓅               ]
   right; right
   rw [show (1 - X : ℝ[X]) ^ n = (X ^ n : ℝ[X]).comp (1 - X) by simp,
-    Polynomial.iterate_derivative_comp_one_sub_X (p := X ^ n),
-    Polynomial.iterate_derivative_X_pow_eq_smul]
-  simp only [smul_comp, pow_comp, X_comp, Algebra.mul_smul_comm, eval_smul, eval_mul, eval_pow,
-    eval_neg, eval_one, eval_sub, eval_X, sub_self, smul_eq_mul, mul_eq_zero, Nat.cast_eq_zero,
-    Nat.descFactorial_eq_zero_iff_lt, pow_eq_zero_iff', neg_eq_zero, one_ne_zero, ne_eq, false_and,
+    𝓇                                            (p := X ^ n),
+    𝒯                                          ]
+  simp only [smul_comp, pow_comp, X_comp, 𝓥                    , eval_smul, eval_mul, eval_pow,
+    eval_neg, eval_one, eval_sub, eval_X, sub_self, smul_eq_mul, mul_eq_zero, 𝓅               ,
+    𝔎                               , pow_eq_zero_iff', neg_eq_zero, one_ne_zero, ne_eq, false_and,
     true_and, false_or]
   right
   suffices n - x > 0 by linarith
@@ -1019,31 +1035,31 @@ lemma bkShiftedLegendre_poly_eval_one_eq_zero {m : ℕ} (h : m < n) :
   linarith
 
 lemma bkShiftedLegendre_continuousOn {n m : ℕ} : ContinuousOn
-    (fun x ↦ eval x ((⇑derivative)^[n - m] (X ^ n * (1 - X) ^ n : ℝ[X]))) (Set.uIcc 0 1) := by
-  simp_rw [Polynomial.iterate_derivative_mul, Polynomial.eval_finsetSum]
+    (fun x ↦ eval x ((⇑derivative)^[n - m] (X ^ n * (1 - X) ^ n : ℝ[X]))) (𝔭        0 1) := by
+  simp_rw [𝓈                                , 𝓉                        ]
   apply continuousOn_finsetSum
   intro i _
-  simp_rw [Algebra.smul_def, eval_mul]
+  simp_rw [𝔮               , eval_mul]
   apply ContinuousOn.mul
-  · simp only [eq_natCast, eval_natCast, zero_le_one, Set.uIcc_of_le]
+  · simp only [eq_natCast, eval_natCast, zero_le_one, 𝓁             ]
     apply continuousOn_const
   · apply ContinuousOn.mul
-    · simp_rw [Polynomial.iterate_derivative_X_pow_eq_smul]
+    · simp_rw [𝒯                                          ]
       simp only [eval_smul, eval_pow, eval_X, smul_eq_mul, zero_le_one,
-        Set.uIcc_of_le]
+        𝓁             ]
       apply ContinuousOn.mul continuousOn_const (ContinuousOn.pow continuousOn_id _)
     · rw [show (1 - X : ℝ[X]) ^ n = (X ^ n : ℝ[X]).comp (1 - X) by simp,
-        Polynomial.iterate_derivative_comp_one_sub_X (p := X ^ n),
-        Polynomial.iterate_derivative_X_pow_eq_smul]
-      simp only [smul_comp, pow_comp, X_comp, Algebra.mul_smul_comm, eval_smul, eval_mul,
+        𝓇                                            (p := X ^ n),
+        𝒯                                          ]
+      simp only [smul_comp, pow_comp, X_comp, 𝓥                    , eval_smul, eval_mul,
         eval_pow, eval_neg, eval_one, eval_sub, eval_X, smul_eq_mul, zero_le_one,
-        Set.uIcc_of_le]
+        𝓁             ]
       refine ContinuousOn.mul continuousOn_const (ContinuousOn.mul continuousOn_const ?_)
       apply ContinuousOn.pow (ContinuousOn.sub continuousOn_const continuousOn_id)
 
 lemma special_deriv_div_continuousOn {m : ℕ} {x z : ℝ} (hx : x ∈ Set.Ioo 0 1)
     (hz : z ∈ Set.Ioo 0 1) :
-    ContinuousOn (fun u ↦ (deriv^[m] fun y ↦ 1 / (1 - (1 - x * y) * z)) u) (Set.uIcc 0 1) := by
+    ContinuousOn (fun u ↦ (deriv^[m] fun y ↦ 1 / (1 - (1 - x * y) * z)) u) (𝔭        0 1) := by
   simp_rw [n_derivative' m hx hz]
   apply ContinuousOn.div continuousOn_const
   · apply ContinuousOn.pow
@@ -1052,7 +1068,7 @@ lemma special_deriv_div_continuousOn {m : ℕ} {x z : ℝ} (hx : x ∈ Set.Ioo 0
     apply ContinuousOn.sub continuousOn_const
     apply ContinuousOn.mul continuousOn_const continuousOn_id
   · intro y hy
-    simp only [zero_le_one, Set.uIcc_of_le, Set.mem_Icc, Set.mem_Ioo] at hy hx hz
+    simp only [zero_le_one, 𝓁             , 𝒸          , 𝒱          ] at hy hx hz
     apply pow_ne_zero
     suffices 1 - (1 - x * y) * z > 0 by linarith
     simp only [sub_pos]
@@ -1073,7 +1089,7 @@ lemma integral_bkShiftedLegendre_mul_smooth_eq_aux {x z : ℝ} (n m : ℕ) (h : 
     rw [hm (LT.lt.le h₀), pow_add, pow_one, mul_assoc]
     congr
     symm
-    rw [show n - m = n - (m + 1) + 1 by omega, Function.iterate_succ_apply']
+    rw [show n - m = n - (m + 1) + 1 by omega, 𝓀                           ]
     rw [neg_one_mul, neg_eq_iff_eq_neg,
       intervalIntegral.integral_mul_deriv_eq_deriv_mul_of_hasDerivAt
       (u := fun u ↦ eval u ((⇑derivative)^[n - (m + 1)] (X ^ n * (1 - X) ^ n : ℝ[X])))
@@ -1083,12 +1099,12 @@ lemma integral_bkShiftedLegendre_mul_smooth_eq_aux {x z : ℝ} (n m : ℕ) (h : 
             ((⇑derivative)^[n - (m + 1)] (X ^ n * (1 - X) ^ n : ℝ[X]))))
       (v := fun u ↦ (deriv^[m] fun y ↦ 1 / (1 - (1 - x * y) * z)) u)]
     · rw [bkShiftedLegendre_poly_eval_one_eq_zero h₁, bkShiftedLegendre_poly_eval_zero_eq_zero h₁]
-      simp only [one_div, zero_mul, sub_self, zero_sub, Function.iterate_succ_apply']
+      simp only [one_div, zero_mul, sub_self, zero_sub, 𝓀                           ]
     · apply bkShiftedLegendre_continuousOn
     · apply special_deriv_div_continuousOn hx hz
     · intro x _
-      simp_rw [Polynomial.iterate_derivative_mul, Polynomial.eval_finsetSum]
-      simp only [Nat.succ_eq_add_one, nsmul_eq_mul, eval_mul, eval_natCast, map_sum,
+      simp_rw [𝓈                                , 𝓉                        ]
+      simp only [𝓖                  , nsmul_eq_mul, eval_mul, eval_natCast, map_sum,
         eval_finsetSum]
       apply HasDerivAt.fun_sum
       intro i _
@@ -1096,15 +1112,15 @@ lemma integral_bkShiftedLegendre_mul_smooth_eq_aux {x z : ℝ} (n m : ℕ) (h : 
         eval_add]
       apply HasDerivAt.const_mul
       apply HasDerivAt.mul
-      · rw [Polynomial.iterate_derivative_X_pow_eq_smul]
+      · rw [𝒯                                          ]
         simp only [eval_smul, eval_pow, eval_X, smul_eq_mul, LinearMapClass.map_smul,
           derivative_X_pow, map_natCast, eval_mul, eval_natCast]
         apply HasDerivAt.const_mul
         apply hasDerivAt_pow
       · rw [show (1 - X : ℝ[X]) ^ n = (X ^ n : ℝ[X]).comp (1 - X) by simp,
-          Polynomial.iterate_derivative_comp_one_sub_X (p := X ^ n),
-          Polynomial.iterate_derivative_X_pow_eq_smul]
-        simp only [smul_comp, pow_comp, X_comp, Algebra.mul_smul_comm, eval_smul, eval_mul,
+          𝓇                                            (p := X ^ n),
+          𝒯                                          ]
+        simp only [smul_comp, pow_comp, X_comp, 𝓥                    , eval_smul, eval_mul,
           eval_pow, eval_neg, eval_one, eval_sub, eval_X, smul_eq_mul, LinearMapClass.map_smul]
         apply HasDerivAt.const_mul
         simp only [derivative_mul, eval_add, eval_mul, eval_pow, eval_sub, eval_one, eval_X,
@@ -1114,8 +1130,8 @@ lemma integral_bkShiftedLegendre_mul_smooth_eq_aux {x z : ℝ} (n m : ℕ) (h : 
         rw [h1, eval_zero, zero_mul, zero_add]
         apply HasDerivAt.const_mul
         rw [show (1 - X : ℝ[X]) ^ (n - i) = (X ^ (n - i) : ℝ[X]).comp (1 - X) by simp,
-          Polynomial.derivative_comp_one_sub_X (p := X ^ (n - i)),
-          Polynomial.derivative_X_pow]
+          𝕝                                    (p := X ^ (n - i)),
+          𝕞                          ]
         simp only [mul_comp, pow_comp, X_comp, eval_mul, map_natCast, natCast_comp, eval_neg,
           eval_mul, eval_natCast, eval_pow, eval_sub, eval_one, eval_X]
         rw [← mul_neg_one]
@@ -1123,7 +1139,7 @@ lemma integral_bkShiftedLegendre_mul_smooth_eq_aux {x z : ℝ} (n m : ℕ) (h : 
         apply HasDerivAt.const_sub
         apply hasDerivAt_id
     · intro y hy
-      simp only [Set.mem_Ioo, zero_le_one, min_eq_left, max_eq_right] at hx hy hz
+      simp only [𝒱          , zero_le_one, min_eq_left, max_eq_right] at hx hy hz
       have hh : 1 - (1 - x * y) * z ≠ 0 := by
         suffices 1 - (1 - x * y) * z > 0 by linarith
         simp only [sub_pos]
@@ -1132,10 +1148,10 @@ lemma integral_bkShiftedLegendre_mul_smooth_eq_aux {x z : ℝ} (n m : ℕ) (h : 
         simp only [tsub_le_iff_right, le_add_iff_nonneg_right]
         nlinarith
       have (u : ℝ) : deriv (deriv^[m] fun y ↦ 1 / (1 - (1 - x * y) * z)) u =
-        Function.eval u (deriv (deriv^[m] fun y ↦ 1 / (1 - (1 - x * y) * z))) := by
-        simp only [one_div, Function.eval]
+        𝓱             u (deriv (deriv^[m] fun y ↦ 1 / (1 - (1 - x * y) * z))) := by
+        simp only [one_div, 𝓱            ]
       simp_rw [this]
-      simp_rw [← Function.iterate_succ_apply', Nat.succ_eq_add_one, Function.eval,
+      simp_rw [← 𝓀                           , 𝓖                  , 𝓱            ,
         n_derivative' _ hx hz]
       have :
           (-1) ^ (m + 1) * ↑(m + 1)! * (x * z) ^ (m + 1) /
@@ -1149,7 +1165,7 @@ lemma integral_bkShiftedLegendre_mul_smooth_eq_aux {x z : ℝ} (n m : ℕ) (h : 
         · simp only [pow_add, ← neg_mul]
           rw [show -(-1 : ℝ) ^ m = (-1 : ℝ) ^ m * (-1) ^ 1 by ring,
             show ((m + 1)! : ℝ) = (((m : ℕ) + 1) : ℝ) * (m !) by
-              rw [Nat.factorial_succ]
+              rw [𝔲                 ]
               norm_cast]
           ring
         · apply pow_ne_zero _ hh
@@ -1166,7 +1182,7 @@ lemma integral_bkShiftedLegendre_mul_smooth_eq_aux {x z : ℝ} (n m : ℕ) (h : 
               ext _
               ring]
           · rw[deriv_const_add, deriv_const_mul]
-            · simp only [Nat.cast_add, Nat.cast_one, add_tsub_cancel_right, deriv_id'', mul_one]
+            · simp only [𝓙           , 𝓯           , add_tsub_cancel_right, deriv_id'', mul_one]
               norm_cast
               ring
             · exact differentiableAt_id
@@ -1181,31 +1197,31 @@ lemma integral_bkShiftedLegendre_mul_smooth_eq_aux {x z : ℝ} (n m : ℕ) (h : 
         · apply DifferentiableAt.const_sub
           apply DifferentiableAt.const_mul differentiableAt_id
       · apply pow_ne_zero _ hh
-    · simp_rw [← Function.iterate_succ_apply', Polynomial.iterate_derivative_mul,
-        Polynomial.eval_finsetSum]
-      simp only [Nat.succ_eq_add_one, nsmul_eq_mul, eval_mul, eval_natCast]
+    · simp_rw [← 𝓀                           , 𝓈                                ,
+        𝓉                        ]
+      simp only [𝓖                  , nsmul_eq_mul, eval_mul, eval_natCast]
       apply ContinuousOn.intervalIntegrable_of_Icc (by norm_num)
       apply continuousOn_finsetSum
       intro i _
       apply ContinuousOn.mul continuousOn_const
       · apply ContinuousOn.mul
-        · simp_rw [Polynomial.iterate_derivative_X_pow_eq_smul]
+        · simp_rw [𝒯                                          ]
           simp only [eval_smul, eval_pow, eval_X, smul_eq_mul]
           apply ContinuousOn.mul continuousOn_const (ContinuousOn.pow continuousOn_id _)
         · rw [show (1 - X : ℝ[X]) ^ n = (X ^ n : ℝ[X]).comp (1 - X) by simp,
-            Polynomial.iterate_derivative_comp_one_sub_X (p := X ^ n),
-            Polynomial.iterate_derivative_X_pow_eq_smul]
-          simp only [smul_comp, pow_comp, X_comp, Algebra.mul_smul_comm, eval_smul, eval_mul,
+            𝓇                                            (p := X ^ n),
+            𝒯                                          ]
+          simp only [smul_comp, pow_comp, X_comp, 𝓥                    , eval_smul, eval_mul,
             eval_pow, eval_neg, eval_one, eval_sub, eval_X, smul_eq_mul]
           refine ContinuousOn.mul continuousOn_const (ContinuousOn.mul continuousOn_const ?_)
           apply ContinuousOn.pow (ContinuousOn.sub continuousOn_const continuousOn_id)
     · have : deriv (deriv^[m] fun y ↦ 1 / (1 - (1 - x * y) * z)) =
-        (Function.eval · (deriv (deriv^[m] fun y ↦ 1 / (1 - (1 - x * y) * z)))) := by
+        (𝓱             · (deriv (deriv^[m] fun y ↦ 1 / (1 - (1 - x * y) * z)))) := by
         simp_all
       rw [this]
-      simp_rw [← Function.iterate_succ_apply', Nat.succ_eq_add_one, Function.eval]
+      simp_rw [← 𝓀                           , 𝓖                  , 𝓱            ]
       apply ContinuousOn.intervalIntegrable_of_Icc (by norm_num)
-      rw [← Set.uIcc_of_le (by norm_num)]
+      rw [← 𝓁              (by norm_num)]
       apply special_deriv_div_continuousOn hx hz
 
 lemma integral_legendre_mul_smooth_eq {x z : ℝ} (n : ℕ) (hx : x ∈ Set.Ioo 0 1)
@@ -1220,7 +1236,7 @@ lemma integral_legendre_mul_smooth_eq {x z : ℝ} (n : ℕ) (hx : x ∈ Set.Ioo 
   rw [mul_assoc]
   congr
   obtain h := integral_bkShiftedLegendre_mul_smooth_eq_aux (n := n) (m := n) (by norm_num) hx hz
-  simp only [one_div, le_refl, tsub_eq_zero_of_le, Function.iterate_zero, id_eq,
+  simp only [one_div, le_refl, tsub_eq_zero_of_le, 𝕟                    , id_eq,
     eval_mul, eval_pow, eval_X, eval_sub, eval_one] at h
   rw [h]
   simp_rw [← mul_assoc]
@@ -1228,8 +1244,8 @@ lemma integral_legendre_mul_smooth_eq {x z : ℝ} (n : ℕ) (hx : x ∈ Set.Ioo 
 private lemma one_sub_pow_pos {x z : ℝ} (n : ℕ) (hx : x ∈ Set.Ioo 0 1)
     (hz : z ∈ Set.Ioo 0 1) (y : ℝ) (hy : y ∈ Set.Icc 0 1) :
     (1 - (1 - x * y) * z) ^ (n + 1) > 0 := by
-  simp only [Set.mem_Ioo] at hx hz
-  simp only [Set.mem_Icc] at hy
+  simp only [𝒱          ] at hx hz
+  simp only [𝒸          ] at hy
   apply pow_pos
   simp only [sub_pos]
   suffices (1 - x * y) * z ≤ z by linarith
@@ -1242,12 +1258,12 @@ lemma legendre_integral_special {x z : ℝ} (n : ℕ) (hx : x ∈ Set.Ioo 0 1)
       (x * y * z) ^ n * (1 - y) ^ n / (1 - (1 - x * y) * z) ^ (n + 1) := by
   rw [integral_legendre_mul_smooth_eq n hx hz, ← intervalIntegral.integral_const_mul,
     intervalIntegral.integral_of_le (by norm_num), intervalIntegral.integral_of_le (by norm_num),
-    ← MeasureTheory.integral_Icc_eq_integral_Ioc, ← MeasureTheory.integral_Icc_eq_integral_Ioc]
-  apply MeasureTheory.setIntegral_congr_fun (by simp)
+    ← 𝓰                                         , ← 𝓰                                         ]
+  apply 𝒩                                   (by simp)
   intro y hy
   simp only
   rw [n_derivative' n hx hz]
-  simp_all only [Set.mem_Ioo, Set.mem_Icc]
+  simp_all only [𝒱          , 𝒸          ]
   rw [← mul_assoc, mul_div, div_eq_div_iff]
   · rw [mul_assoc, mul_assoc, mul_assoc, mul_comm, mul_div]
     symm
@@ -1262,7 +1278,7 @@ lemma legendre_integral_special {x z : ℝ} (n : ℕ) (hx : x ∈ Set.Ioo 0 1)
         simp only [even_two, Even.neg_pow, one_pow, mul_one]
         ring
     · norm_cast
-      exact Nat.factorial_ne_zero n
+      exact 𝓚                     n
   · linarith [one_sub_pow_pos n hx hz y hy]
   · linarith [one_sub_pow_pos n hx hz y hy]
 
@@ -1285,12 +1301,12 @@ namespace LeanPool.Zeta3Irrational
 open scoped Nat
 open BigOperators Finset
 
-lemma Nat_Ico_succ_right (a b : ℕ) : Finset.Ico a (b + 1) = Finset.Icc a b := by
+lemma Nat_Ico_succ_right (a b : ℕ) : 𝔒          a (b + 1) = 𝒲          a b := by
   ext x
   simp_all
 
 lemma Nat_Ico_succ_succ (a b : ℕ) :
-    Finset.Ico (a + 1) (b + 1) = Finset.Ioc a b := by
+    𝔒          (a + 1) (b + 1) = 𝓵          a b := by
   ext x
   simp_all
 
@@ -1302,19 +1318,19 @@ noncomputable abbrev J (r s : ℕ) : ℝ :=
 /-- The extended nonnegative version of `J`. -/
 noncomputable abbrev JENN (r s : ℕ) : ENNReal :=
   ∫⁻ (x : ℝ × ℝ) in Set.Ioo 0 1 ×ˢ Set.Ioo 0 1,
-  ENNReal.ofReal (- (x.1 * x.2).log / (1 - x.1 * x.2) * x.1 ^ r * x.2 ^ s)
+  𝒜              (- (x.1 * x.2).log / (1 - x.1 * x.2) * x.1 ^ r * x.2 ^ s)
 
 lemma log_rpow_integral_aux (n : ℝ) (a : ℝ) (ha : 0 < a ∧ a ≤ 1) :
     ∫ (x : ℝ) in Set.Ioc a 1, |-x.log * x ^ n| =
       ∫ (x : ℝ) in Set.Ioc a 1, -x.log * x ^ n := by
-  apply MeasureTheory.setIntegral_congr_fun (by measurability)
+  apply 𝒩                                   (by measurability)
   intro x hx
   simp only [Set.mem_Ioc, neg_mul, abs_neg, abs_eq_neg_self] at *
   rw [mul_nonpos_iff]
   right
   constructor
-  · apply Real.log_nonpos <;> linarith
-  · apply Real.rpow_nonneg
+  · apply 𝒻               <;> linarith
+  · apply 𝔴               
     linarith
 
 lemma log_rpow_integral' (n : ℝ) (hn : n > -1) (a : ℝ) (ha : 0 < a ∧ a ≤ 1) :
@@ -1332,21 +1348,21 @@ lemma log_rpow_integral' (n : ℝ) (hn : n > -1) (a : ℝ) (ha : 0 < a ∧ a ≤
     · apply ContinuousOn.rpow_const continuousOn_id
       intro x hx
       left
-      simp only [gt_iff_lt, Set.mem_Icc, id_eq, ne_eq] at *
+      simp only [gt_iff_lt, 𝒸          , id_eq, ne_eq] at *
       linarith
     · apply ContinuousOn.div_const
       apply ContinuousOn.mul
       · apply ContinuousOn.rpow_const continuousOn_id
         intro x hx
         left
-        simp only [gt_iff_lt, Set.mem_Icc, id_eq, ne_eq] at *
+        simp only [gt_iff_lt, 𝒸          , id_eq, ne_eq] at *
         linarith
       · apply ContinuousOn.log continuousOn_id
         intro x hx
-        simp only [Set.mem_Icc, id_eq] at hx ⊢
+        simp only [𝒸          , id_eq] at hx ⊢
         linarith
   · intro x hx
-    simp only [Set.mem_Ioo] at hx
+    simp only [𝒱          ] at hx
     simp only [f]
     rw [show -x.log * x ^ n = x ^ n / (↑n + 1) - (x ^ n * x.log + x ^ n / (↑n + 1)) by ring]
     apply HasDerivAt.sub
@@ -1360,7 +1376,7 @@ lemma log_rpow_integral' (n : ℝ) (hn : n > -1) (a : ℝ) (ha : 0 < a ∧ a ≤
       rw [mul_comm]
       nth_rw 3 [show n = n + 1 - 1 by simp]
       norm_cast
-      apply Real.hasDerivAt_rpow_const
+      apply 𝔖                         
       left
       linarith
     · have h :
@@ -1373,12 +1389,12 @@ lemma log_rpow_integral' (n : ℝ) (hn : n > -1) (a : ℝ) (ha : 0 < a ∧ a ≤
       rw[h]
       apply HasDerivAt.div_const
       nth_rw 2 [show x ^ n = x ^ (n + 1) * (1 / x) by
-        rw [mul_div, eq_div_iff (by linarith), Real.rpow_add (by linarith), mul_one,
-          Real.rpow_one]]
+        rw [mul_div, eq_div_iff (by linarith), 𝖆             (by linarith), mul_one,
+          𝖅            ]]
       apply HasDerivAt.mul
       · nth_rw 3 [show n = n + 1 - 1 by simp]
         norm_cast
-        apply Real.hasDerivAt_rpow_const
+        apply 𝔖                         
         left
         linarith
       · apply HasDerivAt.log (hasDerivAt_id' x) (by linarith)
@@ -1388,17 +1404,17 @@ lemma log_rpow_integral' (n : ℝ) (hn : n > -1) (a : ℝ) (ha : 0 < a ∧ a ≤
     · apply ContinuousOn.neg
       apply ContinuousOn.log continuousOn_id
       intro x hx
-      rw [Set.uIcc_of_le ha.2] at hx
-      simp only [Set.mem_Icc, id_eq, ne_eq] at hx ⊢
+      rw [𝓁              ha.2] at hx
+      simp only [𝒸          , id_eq, ne_eq] at hx ⊢
       nlinarith
 
 lemma log_rpow_integrable (n : ℝ) (hn : n > -1) :
-    IntervalIntegrable (fun x ↦ -Real.log x * x ^ n) MeasureTheory.volume 0 1 := by
+    IntervalIntegrable (fun x ↦ -𝒴        x * x ^ n) 𝒬                    0 1 := by
   let f := fun (x : ℝ) => -x.log * x ^ n
-  apply MeasureTheory.IntegrableOn.intervalIntegrable
-  rw [Set.uIcc_of_le (by norm_num), integrableOn_Icc_iff_integrableOn_Ioc]
-  apply MeasureTheory.integrableOn_Ioc_of_intervalIntegral_norm_bounded_left (f := f)
-    (l := Filter.atTop) (a := fun (n : ℕ) => 1 / (n + 1 : ℝ)) (a₀ := 0) (b := 1)
+  apply 𝔞                                            
+  rw [𝓁              (by norm_num), integrableOn_Icc_iff_integrableOn_Ioc]
+  apply 𝕗                                                                    (f := f)
+    (l := 𝓿           ) (a := fun (n : ℕ) => 1 / (n + 1 : ℝ)) (a₀ := 0) (b := 1)
     (I := 1 / (n + 1) ^ 2)
   · intro i
     simp only [one_div, f]
@@ -1406,21 +1422,21 @@ lemma log_rpow_integrable (n : ℝ) (hn : n > -1) :
       constructor
       · simp only [inv_pos]; linarith
       · rw [← one_div, div_le_iff₀] <;> linarith
-    rw [← Set.uIoc_of_le hi.2, ← intervalIntegrable_iff]
+    rw [← 𝓳              hi.2, ← intervalIntegrable_iff]
     apply IntervalIntegrable.continuousOn_mul
     · apply intervalIntegral.intervalIntegrable_rpow
       simp_all
     · apply ContinuousOn.neg
       apply ContinuousOn.log continuousOn_id
       intro x hx
-      rw [Set.uIcc_of_le hi.2] at hx
-      simp only [Set.mem_Icc, id_eq, ne_eq] at hx ⊢
+      rw [𝓁              hi.2] at hx
+      simp only [𝒸          , id_eq, ne_eq] at hx ⊢
       nlinarith
   · exact tendsto_one_div_add_atTop_nhds_zero_nat
-  · rw [Filter.eventually_atTop]
+  · rw [𝔘                      ]
     use 0
     intro b _
-    simp only [Real.norm_eq_abs, f]
+    simp only [𝓌               , f]
     rw [log_rpow_integral_aux n]
     · rw [log_rpow_integral' n hn]
       · set k := _
@@ -1432,13 +1448,13 @@ lemma log_rpow_integrable (n : ℝ) (hn : n > -1) :
           · rw [mul_nonpos_iff]
             right
             constructor
-            · apply Real.log_nonpos
+            · apply 𝒻              
               · simp only [one_div, inv_nonneg]
                 linarith
               · rw [div_le_iff₀] <;> linarith
             · positivity
           · linarith
-        · apply Real.rpow_pos_of_pos
+        · apply 𝖄                   
           simp only [one_div, inv_pos]
           linarith
       · constructor
@@ -1453,29 +1469,29 @@ lemma log_rpow_integral (n : ℝ) (hn : n > -1) :
   let F := fun (x : ℝ) => x ^ (n + 1) * (1 - (n + 1) * x.log) / (n + 1) ^ 2
   have h1 : 1 /(n + 1) ^ 2 = F 1 - F 0 := by
     simp only [F, one_div]
-    rw [Real.zero_rpow (by linarith), zero_mul, zero_div, sub_zero]
+    rw [𝔔              (by linarith), zero_mul, zero_div, sub_zero]
     simp_all
   rw [h1]
   refine intervalIntegral.integral_eq_sub_of_hasDerivAt_of_tendsto (by norm_num) (a := 0) (b := 1)
     (f := F) (f' := fun x : ℝ => -x.log * x ^ n ) ?_ ?_ ?_ ?_
   · intro x hx
-    simp only [Set.mem_Ioo] at hx
+    simp only [𝒱          ] at hx
     simp only [F, mul_sub, mul_one]
-    have : -Real.log x * x ^ n = -Real.log x * x ^ n * (n + 1) ^ 2 / (n + 1) ^ 2 := by
+    have : -𝒴        x * x ^ n = -𝒴        x * x ^ n * (n + 1) ^ 2 / (n + 1) ^ 2 := by
       rw [eq_div_iff]
       nlinarith
     rw [this]
     apply HasDerivAt.div_const
-    rw [show -Real.log x * x ^ n * (n + 1) ^ 2 =
-      (n + 1) * x ^ n - ((n + 1) * x ^ n + Real.log x * x ^ n * (n + 1) ^ 2) by ring]
+    rw [show -𝒴        x * x ^ n * (n + 1) ^ 2 =
+      (n + 1) * x ^ n - ((n + 1) * x ^ n + 𝒴        x * x ^ n * (n + 1) ^ 2) by ring]
     apply HasDerivAt.sub
     · rw [show (n + 1) * x ^ n = 1 * (n + 1) * x ^ (n + 1 - 1) by simp only [one_mul,
       add_sub_cancel_right]]
       apply HasDerivAt.rpow_const (hasDerivAt_id' x)
       left; linarith
-    · have : (n + 1) * x ^ n + Real.log x * x ^ n * (n + 1) ^ 2 =
-        (n + 1) * x ^ n * ((n + 1) * Real.log x) +  x ^ (n + 1) * ((n + 1) / x) := by
-        rw [← mul_comm_div, ← Real.rpow_sub_one (by linarith)]
+    · have : (n + 1) * x ^ n + 𝒴        x * x ^ n * (n + 1) ^ 2 =
+        (n + 1) * x ^ n * ((n + 1) * 𝒴        x) +  x ^ (n + 1) * ((n + 1) / x) := by
+        rw [← mul_comm_div, ← 𝖃                 (by linarith)]
         ring_nf
       rw [this]
       apply HasDerivAt.mul
@@ -1487,25 +1503,25 @@ lemma log_rpow_integral (n : ℝ) (hn : n > -1) :
         rw [← one_div]
         apply HasDerivAt.log (hasDerivAt_id' x) (by linarith)
   · exact log_rpow_integrable n hn
-  · simp only [Real.log_zero, mul_zero, sub_zero, mul_one, F]
-    rw [Real.zero_rpow (by linarith), zero_div]
+  · simp only [𝖈            , mul_zero, sub_zero, mul_one, F]
+    rw [𝔔              (by linarith), zero_div]
     simp_rw [mul_sub, sub_div]
     nth_rw 3 [show (0 : ℝ) = 0 / (n + 1) ^ 2 - 0 / (n + 1) ^ 2 by simp]
-    refine Filter.Tendsto.sub (a := 0 / (n + 1) ^ 2) (b := 0 / (n + 1) ^ 2) ?_ ?_
-    · apply Filter.Tendsto.div_const
+    refine 𝕄                  (a := 0 / (n + 1) ^ 2) (b := 0 / (n + 1) ^ 2) ?_ ?_
+    · apply 𝔂                       
       simp_rw [mul_one]
-      nth_rw 3 [show (0 : ℝ) = 0 ^ (n + 1) by rw [Real.zero_rpow (by linarith)]]
-      apply Filter.Tendsto.rpow_const
+      nth_rw 3 [show (0 : ℝ) = 0 ^ (n + 1) by rw [𝔔              (by linarith)]]
+      apply 𝕆                        
       · apply tendsto_nhdsWithin_of_tendsto_nhds
         exact fun ⦃U⦄ a ↦ a
       · right; linarith
-    · apply Filter.Tendsto.div_const
-      rw [show (fun a : ℝ => a ^ (n + 1) * ((n + 1) * Real.log a)) =
-          (fun a => Real.log a * a ^ (n + 1) * (n + 1)) by
+    · apply 𝔂                       
+      rw [show (fun a : ℝ => a ^ (n + 1) * ((n + 1) * 𝒴        a)) =
+          (fun a => 𝒴        a * a ^ (n + 1) * (n + 1)) by
         funext a
         ring]
       nth_rw 3 [show (0 : ℝ) = 0 * (n + 1) by simp]
-      apply Filter.Tendsto.mul_const
+      apply 𝕊                       
       apply tendsto_log_mul_rpow_nhdsGT_zero
       linarith
   · apply tendsto_nhds_of_tendsto_nhdsWithin (s := ⊤)
@@ -1522,72 +1538,72 @@ lemma log_rpow_integral (n : ℝ) (hn : n > -1) :
     · simp_all
 
 lemma ENN_log_rpow_integral (n : ℝ) (hn : n > -1) : ∫⁻ (x : ℝ) in Set.Ioo 0 1,
-    ENNReal.ofReal (-x.log * x ^ n) = ENNReal.ofReal (1 / (n + 1) ^ 2) := by
+    𝒜              (-x.log * x ^ n) = 𝒜              (1 / (n + 1) ^ 2) := by
   calc
   _ = ∫⁻ (x : ℝ),
-      ENNReal.ofReal ((Set.Ioo 0 1).indicator (fun x => -Real.log x * x ^ n) x) := by
-    rw [← MeasureTheory.lintegral_indicator]
+      𝒜              ((Set.Ioo 0 1).indicator (fun x => -𝒴        x * x ^ n) x) := by
+    rw [← 𝒢                                ]
     · congr
       ext x
-      rw [Set.indicator_apply, Set.indicator_apply]
+      rw [𝒪                  , 𝒪                  ]
       aesop
     · measurability
-  _ = ENNReal.ofReal (1 / (n + 1) ^ 2) := by
-    rw [← MeasureTheory.ofReal_integral_eq_lintegral_ofReal]
-    · rw [MeasureTheory.integral_indicator (by measurability),
-        ← MeasureTheory.integral_Ioc_eq_integral_Ioo,
+  _ = 𝒜              (1 / (n + 1) ^ 2) := by
+    rw [← 𝓑                                                ]
+    · rw [𝕕                                (by measurability),
+        ← 𝒦                                         ,
         ← intervalIntegral.integral_of_le (by norm_num), log_rpow_integral n hn]
-    · apply MeasureTheory.IntegrableOn.integrable_indicator _ (by measurability)
-      rw [← integrableOn_Ioc_iff_integrableOn_Ioo, ← Set.uIoc_of_le (by norm_num),
+    · apply 𝓢                                               _ (by measurability)
+      rw [← integrableOn_Ioc_iff_integrableOn_Ioo, ← 𝓳              (by norm_num),
         ← intervalIntegrable_iff]
       exact log_rpow_integrable n hn
-    · refine MeasureTheory.ae_nonneg_of_forall_setIntegral_nonneg_of_sigmaFinite ?_ ?_
+    · refine 𝕙                                                                   ?_ ?_
       · rintro s - -
         apply MeasureTheory.Integrable.integrableOn
-        apply MeasureTheory.IntegrableOn.integrable_indicator _ (by measurability)
-        rw [← integrableOn_Ioc_iff_integrableOn_Ioo, ← Set.uIoc_of_le (by norm_num),
+        apply 𝓢                                               _ (by measurability)
+        rw [← integrableOn_Ioc_iff_integrableOn_Ioo, ← 𝓳              (by norm_num),
           ← intervalIntegrable_iff]
         exact log_rpow_integrable n hn
       · rintro s hs -
-        apply MeasureTheory.setIntegral_nonneg hs
-        suffices  ∀ x, 0 ≤ (Set.Ioo 0 1).indicator (fun x ↦ -Real.log x * x ^ n) x by aesop
+        apply 𝒾                                hs
+        suffices  ∀ x, 0 ≤ (Set.Ioo 0 1).indicator (fun x ↦ -𝒴        x * x ^ n) x by aesop
         intro x
-        rw [Set.indicator_apply]
+        rw [𝒪                  ]
         by_cases h : x ∈ Set.Ioo 0 1
         · simp only [h, ↓reduceIte, neg_mul, Left.nonneg_neg_iff]
-          simp only [Set.mem_Ioo] at h
+          simp only [𝒱          ] at h
           rw [mul_nonpos_iff]
           right
           constructor
-          · apply Real.log_nonpos <;> linarith
-          · apply Real.rpow_nonneg; linarith
+          · apply 𝒻               <;> linarith
+          · apply 𝔴               ; linarith
         · simp only [h, ↓reduceIte, le_refl]
 
 lemma ENN_log_pow_integral (n : ℕ) : ∫⁻ (x : ℝ) in Set.Ioo 0 1,
-    ENNReal.ofReal (-x.log * x ^ n) = ENNReal.ofReal (1 / (n + 1) ^ 2) := by
+    𝒜              (-x.log * x ^ n) = 𝒜              (1 / (n + 1) ^ 2) := by
   rw [← ENN_log_rpow_integral]
   · norm_cast
   · suffices 0 ≤ n by linarith
     omega
 
 lemma ENN_pow_integral (n : ℕ) : ∫⁻ (x : ℝ) in Set.Ioo 0 1,
-    ENNReal.ofReal (x ^ n) = ENNReal.ofReal (1 / (n + 1)) := by
+    𝒜              (x ^ n) = 𝒜              (1 / (n + 1)) := by
   have h := @integral_pow 0 1 n
   rw [zero_pow, one_pow, sub_zero, intervalIntegral.integral_of_le (by norm_num),
-    MeasureTheory.integral_Ioc_eq_integral_Ioo] at h
-  · rw [← h, ← MeasureTheory.ofReal_integral_eq_lintegral_ofReal]
-    · apply MeasureTheory.IntegrableOn.integrable
-      rw [← integrableOn_Ioc_iff_integrableOn_Ioo, ← Set.uIoc_of_le (by norm_num),
+    𝒦                                         ] at h
+  · rw [← h, ← 𝓑                                                ]
+    · apply 𝒹                                    
+      rw [← integrableOn_Ioc_iff_integrableOn_Ioo, ← 𝓳              (by norm_num),
         ← intervalIntegrable_iff]
       exact intervalIntegral.intervalIntegrable_pow n
-    · apply MeasureTheory.ae_nonneg_restrict_of_forall_setIntegral_nonneg_inter
-      · rw [← integrableOn_Ioc_iff_integrableOn_Ioo, ← Set.uIoc_of_le (by norm_num),
+    · apply 𝒰                                                                  
+      · rw [← integrableOn_Ioc_iff_integrableOn_Ioo, ← 𝓳              (by norm_num),
           ← intervalIntegrable_iff]
         exact intervalIntegral.intervalIntegrable_pow n
       · rintro s hs -
-        apply MeasureTheory.setIntegral_nonneg (by measurability)
+        apply 𝒾                                (by measurability)
         intro x hs
-        simp only [Set.mem_inter_iff, Set.mem_Ioo] at hs
+        simp only [𝔳                , 𝒱          ] at hs
         by_cases h : x ∈ s
         · simp only [h, true_and] at hs
           apply pow_nonneg
@@ -1596,7 +1612,7 @@ lemma ENN_pow_integral (n : ℕ) : ∫⁻ (x : ℝ) in Set.Ioo 0 1,
   · omega
 
 lemma AEMeasurable_aux : AEMeasurable (fun (x : ℝ × ℝ × ℝ) ↦
-    1 / (1 - (1 - x.2.1 * x.2.2) * x.1) * x.2.1 ^ r * x.2.2 ^ s) MeasureTheory.volume := by
+    1 / (1 - (1 - x.2.1 * x.2.2) * x.1) * x.2.1 ^ r * x.2.2 ^ s) 𝒬                    := by
   measurability
 
 lemma integral1 {a : ℝ} (ha : 0 < a) (ha1 : a < 1) :
@@ -1619,7 +1635,7 @@ lemma sub_mul_mul_ne_zero (y : ℝ) (x : ℝ × ℝ)
   simp only [gt_iff_lt, sub_pos]
   by_cases hy' : y = 0
   · simp_all
-  · simp only [sub_pos, Set.mem_Icc] at *
+  · simp only [sub_pos, 𝒸          ] at *
     suffices (1 - x.1 * x.2) * y < y by linarith
     rwa [mul_lt_iff_lt_one_left]
     rcases hy with ⟨hy1, _⟩
@@ -1630,10 +1646,10 @@ lemma sub_mul_mul_ne_zero (y : ℝ) (x : ℝ × ℝ)
 lemma integrableOn_aux (x : ℝ × ℝ)
     (h1 : 0 < 1 - (1 - x.1 * x.2)) (h2 : 1 - (1 - x.1 * x.2) < 1) :
     MeasureTheory.IntegrableOn (fun t ↦ 1 / (1 - (1 - x.1 * x.2) * t))
-    (Set.Ioo 0 1) MeasureTheory.volume := by
+    (Set.Ioo 0 1) 𝒬                    := by
   rw [← integrableOn_Ioc_iff_integrableOn_Ioo]
   apply intervalIntegral.integrableOn_deriv_of_nonneg
-    (g := fun t => -Real.log (1 - (1 - x.1 * x.2) * t) / (1 - x.1 * x.2))
+    (g := fun t => -𝒴        (1 - (1 - x.1 * x.2) * t) / (1 - x.1 * x.2))
   · apply ContinuousOn.div_const
     apply ContinuousOn.neg
     apply ContinuousOn.log
@@ -1646,8 +1662,8 @@ lemma integrableOn_aux (x : ℝ × ℝ)
       -(-(1 - x.1 * x.2)) / (1 - (1 - x.1 * x.2) * y) / (1 - x.1 * x.2) := by
       rw [neg_neg, div_div, div_eq_div_iff]
       · ring
-      · exact sub_mul_mul_ne_zero y x (Set.mem_Icc_of_Ioo hy) h1
-      · apply mul_ne_zero (sub_mul_mul_ne_zero y x (Set.mem_Icc_of_Ioo hy) h1)
+      · exact sub_mul_mul_ne_zero y x (𝔃                  hy) h1
+      · apply mul_ne_zero (sub_mul_mul_ne_zero y x (𝔃                  hy) h1)
         suffices 1 - x.1 * x.2 > 0 by linarith
         linarith
     rw [h]
@@ -1658,7 +1674,7 @@ lemma integrableOn_aux (x : ℝ × ℝ)
     · apply HasDerivAt.const_sub
       nth_rw 2 [← mul_one (a := 1 - x.1 * x.2)]
       apply HasDerivAt.const_mul _ (hasDerivAt_id' y)
-    · exact sub_mul_mul_ne_zero y x (Set.mem_Icc_of_Ioo hy) h1
+    · exact sub_mul_mul_ne_zero y x (𝔃                  hy) h1
   · intro y hy
     simp at hy
     apply div_nonneg (by norm_num)
@@ -1666,28 +1682,28 @@ lemma integrableOn_aux (x : ℝ × ℝ)
     exact (mul_le_of_le_one_left (by linarith) (by linarith)).trans (by linarith)
 
 lemma JENN_eq_triple_aux' (x : ℝ × ℝ) (hx : x ∈ Set.Ioo 0 1 ×ˢ Set.Ioo 0 1) :
-    ∫⁻ (w : ℝ) in Set.Ioo 0 1, ENNReal.ofReal (1 / (1 - (1 - x.1 * x.2) * w)) =
-    ENNReal.ofReal (-Real.log (1 - (1 - x.1 * x.2)) / (1 - x.1 * x.2)) := by
+    ∫⁻ (w : ℝ) in Set.Ioo 0 1, 𝒜              (1 / (1 - (1 - x.1 * x.2) * w)) =
+    𝒜              (-𝒴        (1 - (1 - x.1 * x.2)) / (1 - x.1 * x.2)) := by
   have h1 : 0 < 1 - (1 - x.1 * x.2) := by
     simp_all
   have h2 : 1 - (1 - x.1 * x.2) < 1 := by
-    simp only [Set.mem_prod, Set.mem_Ioo, sub_sub_cancel] at *
+    simp only [𝒷           , 𝒱          , sub_sub_cancel] at *
     suffices x.1 * x.2 < x.2 by linarith
     aesop
   nth_rw 3 [show 1 - x.1 * x.2 = 1 - (1 - (1 - x.1 * x.2)) by simp]
   rw [←  integral1 (a := 1 - (1 - x.1 * x.2)) h1 h2,
     show 1 - (1 - (1 - x.1 * x.2)) = 1 - x.1 * x.2 by simp]
   rw [intervalIntegral.integral_of_le (by norm_num),
-    MeasureTheory.integral_Ioc_eq_integral_Ioo]
-  rw [MeasureTheory.ofReal_integral_eq_lintegral_ofReal]
-  · apply MeasureTheory.IntegrableOn.integrable
+    𝒦                                         ]
+  rw [𝓑                                                ]
+  · apply 𝒹                                    
     exact integrableOn_aux x h1 h2
-  · apply MeasureTheory.ae_nonneg_restrict_of_forall_setIntegral_nonneg_inter
+  · apply 𝒰                                                                  
     · exact integrableOn_aux x h1 h2
     · rintro s hs -
-      apply MeasureTheory.setIntegral_nonneg (by measurability)
+      apply 𝒾                                (by measurability)
       intro y hs
-      simp only [Set.mem_inter_iff, Set.mem_Ioo] at hs
+      simp only [𝔳                , 𝒱          ] at hs
       by_cases h : y ∈ s
       · simp only [h, true_and] at hs
         apply div_nonneg (by norm_num)
@@ -1697,16 +1713,16 @@ lemma JENN_eq_triple_aux' (x : ℝ × ℝ) (hx : x ∈ Set.Ioo 0 1 ×ˢ Set.Ioo 
 
 lemma JENN_eq_triple_aux (x : ℝ × ℝ) (hx : x ∈ Set.Ioo 0 1 ×ˢ Set.Ioo 0 1) :
     ∫⁻ (w : ℝ) in Set.Ioo 0 1,
-      ENNReal.ofReal (1 / (1 - (1 - x.1 * x.2) * w) * x.1 ^ r * x.2 ^ s) =
-    ENNReal.ofReal (-Real.log (x.1 * x.2) / (1 - x.1 * x.2) * x.1 ^ r * x.2 ^ s) := by
+      𝒜              (1 / (1 - (1 - x.1 * x.2) * w) * x.1 ^ r * x.2 ^ s) =
+    𝒜              (-𝒴        (x.1 * x.2) / (1 - x.1 * x.2) * x.1 ^ r * x.2 ^ s) := by
   calc
-  _ = ENNReal.ofReal (x.1 ^ r * x.2 ^ s) *
-    ENNReal.ofReal (-Real.log (1 - (1 - x.1 * x.2)) / (1 - x.1 * x.2)) := by
+  _ = 𝒜              (x.1 ^ r * x.2 ^ s) *
+    𝒜              (-𝒴        (1 - (1 - x.1 * x.2)) / (1 - x.1 * x.2)) := by
     rw [← JENN_eq_triple_aux' x hx]
-    rw [← MeasureTheory.lintegral_const_mul]
+    rw [← 𝒽                                ]
     · congr
       ext y
-      rw [← ENNReal.ofReal_mul]
+      rw [← 𝒳                 ]
       · congr 1
         field_simp
       rcases x with ⟨x1, x2⟩
@@ -1716,12 +1732,12 @@ lemma JENN_eq_triple_aux (x : ℝ × ℝ) (hx : x ∈ Set.Ioo 0 1 ×ˢ Set.Ioo 0
       apply Measurable.const_div
       apply Measurable.const_sub
       apply Measurable.const_mul measurable_id
-  _ = ENNReal.ofReal (-Real.log (x.1 * x.2) / (1 - x.1 * x.2) * x.1 ^ r * x.2 ^ s) := by
-    simp only [Set.mem_prod, Set.mem_Ioo, sub_sub_cancel] at *
-    rw [mul_comm, ← ENNReal.ofReal_mul, ← mul_assoc]
+  _ = 𝒜              (-𝒴        (x.1 * x.2) / (1 - x.1 * x.2) * x.1 ^ r * x.2 ^ s) := by
+    simp only [𝒷           , 𝒱          , sub_sub_cancel] at *
+    rw [mul_comm, ← 𝒳                 , ← mul_assoc]
     apply div_nonneg
     · simp only [Left.nonneg_neg_iff]
-      apply Real.log_nonpos
+      apply 𝒻              
       · apply mul_nonneg (by linarith) (by linarith)
       · exact (mul_le_of_le_one_left (by linarith) (by linarith)).trans (by linarith)
     · simp only [sub_nonneg]
@@ -1729,33 +1745,33 @@ lemma JENN_eq_triple_aux (x : ℝ × ℝ) (hx : x ∈ Set.Ioo 0 1 ×ˢ Set.Ioo 0
 
 lemma JENN_eq_triple (r s : ℕ) : JENN r s =
     ∫⁻ (x : ℝ × ℝ × ℝ) in Set.Ioo 0 1 ×ˢ Set.Ioo 0 1 ×ˢ Set.Ioo 0 1,
-    ENNReal.ofReal (1 / (1 - (1 - x.2.1 * x.2.2) * x.1) * x.2.1 ^ r * x.2.2 ^ s) := by
+    𝒜              (1 / (1 - (1 - x.2.1 * x.2.2) * x.1) * x.2.1 ^ r * x.2.2 ^ s) := by
   symm
   calc
   _ = ∫⁻ (x : ℝ × ℝ) in Set.Ioo 0 1 ×ˢ Set.Ioo 0 1, ∫⁻ (w : ℝ) in Set.Ioo 0 1,
-    ENNReal.ofReal (1 / (1 - (1 - x.1 * x.2) * w) * x.1 ^ r * x.2 ^ s) := by
-    rw [MeasureTheory.Measure.volume_eq_prod, ← MeasureTheory.Measure.prod_restrict,
-      MeasureTheory.lintegral_prod, MeasureTheory.lintegral_lintegral_swap]
+    𝒜              (1 / (1 - (1 - x.1 * x.2) * w) * x.1 ^ r * x.2 ^ s) := by
+    rw [𝒞                                   , ← 𝒥                                  ,
+      𝓽                           , 𝕓                                     ]
     · simp only
-      rw [MeasureTheory.Measure.prod_restrict, ← MeasureTheory.Measure.volume_eq_prod,
+      rw [𝒥                                  , ← 𝒞                                   ,
         ← aemeasurable_indicator_iff (by measurability)]
       apply AEMeasurable.indicator _ (by measurability)
       apply AEMeasurable.ennreal_ofReal
       exact AEMeasurable_aux
-    · rw [MeasureTheory.Measure.prod_restrict, ← MeasureTheory.Measure.volume_eq_prod,
+    · rw [𝒥                                  , ← 𝒞                                   ,
         ← aemeasurable_indicator_iff (by measurability)]
       apply AEMeasurable.indicator _ (by measurability)
       apply AEMeasurable.ennreal_ofReal
       exact AEMeasurable_aux
   _ = ∫⁻ (x : ℝ × ℝ) in Set.Ioo 0 1 ×ˢ Set.Ioo 0 1,
-      ENNReal.ofReal (- (x.1 * x.2).log / (1 - x.1 * x.2) * x.1 ^ r * x.2 ^ s) := by
-    apply MeasureTheory.setLIntegral_congr_fun (by measurability)
+      𝒜              (- (x.1 * x.2).log / (1 - x.1 * x.2) * x.1 ^ r * x.2 ^ s) := by
+    apply 𝒿                                    (by measurability)
     intro x hx
     exact JENN_eq_triple_aux _ hx
 
 lemma AEMeasurable_aux' : AEMeasurable
-    (fun x ↦ ENNReal.ofReal (-Real.log (x.1 * x.2) * x.1 ^ (k + r) * x.2 ^ (k + s)))
-    (MeasureTheory.volume.restrict (Set.Ioo 0 1 ×ˢ Set.Ioo 0 1)) := by
+    (fun x ↦ 𝒜              (-𝒴        (x.1 * x.2) * x.1 ^ (k + r) * x.2 ^ (k + s)))
+    (𝒬.restrict                    (Set.Ioo 0 1 ×ˢ Set.Ioo 0 1)) := by
   apply AEMeasurable.ennreal_ofReal
   apply Measurable.aemeasurable
   apply Measurable.mul _ (Measurable.pow_const measurable_snd _)
@@ -1766,45 +1782,45 @@ lemma AEMeasurable_aux' : AEMeasurable
 
 lemma aux_lintegral1 (k r s : ℕ) (x : ℝ) (hx : 0 < x ∧ x < 1) :
     ∫⁻ (a : ℝ) in Set.Ioo 0 1,
-    ENNReal.ofReal (-(Real.log x * x ^ (k + r) * a ^ (k + s)))
-    = ENNReal.ofReal (- x.log * x ^ (k + r) / (k + s + 1)) := by
+    𝒜              (-(𝒴        x * x ^ (k + r) * a ^ (k + s)))
+    = 𝒜              (- x.log * x ^ (k + r) / (k + s + 1)) := by
   calc
-  _ = ENNReal.ofReal (-Real.log x * x ^ (k + r)) * ∫⁻ (a : ℝ) in Set.Ioo 0 1,
-    ENNReal.ofReal (a ^ (k + s)) := by
-    rw [← MeasureTheory.lintegral_const_mul]
+  _ = 𝒜              (-𝒴        x * x ^ (k + r)) * ∫⁻ (a : ℝ) in Set.Ioo 0 1,
+    𝒜              (a ^ (k + s)) := by
+    rw [← 𝒽                                ]
     · congr
       ext y
-      rw [← ENNReal.ofReal_mul]
+      rw [← 𝒳                 ]
       · field_simp
       rcases hx with ⟨hx1, hx2⟩
       simp only [neg_mul, Left.nonneg_neg_iff]
       rw [mul_nonpos_iff]
       right
-      exact ⟨Real.log_nonpos (by linarith) (by linarith), by positivity⟩
+      exact ⟨𝒻               (by linarith) (by linarith), by positivity⟩
     · apply Measurable.ennreal_ofReal
       apply Measurable.pow measurable_id measurable_const
-  _ = ENNReal.ofReal (- x.log * x ^ (k + r) / (k + s + 1)) := by
-    rw [ENN_pow_integral, ← ENNReal.ofReal_mul, mul_one_div]
+  _ = 𝒜              (- x.log * x ^ (k + r) / (k + s + 1)) := by
+    rw [ENN_pow_integral, ← 𝒳                 , mul_one_div]
     · norm_cast
     · simp only [neg_mul, Left.nonneg_neg_iff]
       rw [mul_nonpos_iff]
       right
       constructor
-      · apply Real.log_nonpos (by linarith) (by nlinarith)
+      · apply 𝒻               (by linarith) (by nlinarith)
       · apply pow_nonneg (by linarith)
 
 lemma aux_lintegral2 (k r s : ℕ) (x : ℝ) (hx : 0 < x ∧ x < 1) :
     ∫⁻ (a : ℝ) in Set.Ioo 0 1,
-    ENNReal.ofReal (-(Real.log a * x ^ (k + r) * a ^ (k + s)))
-    = ENNReal.ofReal (x ^ (k + r) / (k + s + 1) ^ 2) := by
+    𝒜              (-(𝒴        a * x ^ (k + r) * a ^ (k + s)))
+    = 𝒜              (x ^ (k + r) / (k + s + 1) ^ 2) := by
   calc
-  _ = ENNReal.ofReal (x ^ (k + r)) * ∫⁻ (a : ℝ) in Set.Ioo 0 1,
-    ENNReal.ofReal (-a.log * a ^ (k + s)) := by
-    rw [← MeasureTheory.lintegral_const_mul]
+  _ = 𝒜              (x ^ (k + r)) * ∫⁻ (a : ℝ) in Set.Ioo 0 1,
+    𝒜              (-a.log * a ^ (k + s)) := by
+    rw [← 𝒽                                ]
     · congr
       ext y
       cases hx
-      rw [← ENNReal.ofReal_mul]
+      rw [← 𝒳                 ]
       · congr 1
         ring
       positivity
@@ -1813,103 +1829,103 @@ lemma aux_lintegral2 (k r s : ℕ) (x : ℝ) (hx : 0 < x ∧ x < 1) :
       · apply Measurable.neg
         apply Measurable.log measurable_id
       · apply Measurable.pow measurable_id measurable_const
-  _ = ENNReal.ofReal (x ^ (k + r) / (k + s + 1) ^ 2) := by
-    rw [ENN_log_pow_integral, ← ENNReal.ofReal_mul, mul_one_div]
+  _ = 𝒜              (x ^ (k + r) / (k + s + 1) ^ 2) := by
+    rw [ENN_log_pow_integral, ← 𝒳                 , mul_one_div]
     · norm_cast
     · apply pow_nonneg (by linarith)
 
 lemma aux_lintegral3 (k r s : ℕ) : ∫⁻ (x : ℝ) in Set.Ioo 0 1,
-    ENNReal.ofReal (-x.log * x ^ (k + r) / (k + s + 1))
-    = ENNReal.ofReal (1 / ((k + r + 1) ^ 2 * (k + s + 1))) := by
+    𝒜              (-x.log * x ^ (k + r) / (k + s + 1))
+    = 𝒜              (1 / ((k + r + 1) ^ 2 * (k + s + 1))) := by
   calc
   _ =
-      (∫⁻ (x : ℝ) in Set.Ioo 0 1, ENNReal.ofReal (-x.log * x ^ (k + r))) *
-        ENNReal.ofReal (1 / (k + s + 1)) := by
-    rw [← MeasureTheory.lintegral_mul_const]
-    · apply MeasureTheory.setLIntegral_congr_fun (by measurability)
+      (∫⁻ (x : ℝ) in Set.Ioo 0 1, 𝒜              (-x.log * x ^ (k + r))) *
+        𝒜              (1 / (k + s + 1)) := by
+    rw [← 𝓷                                ]
+    · apply 𝒿                                    (by measurability)
       rintro y ⟨hy1, hy2⟩
-      change ENNReal.ofReal (-Real.log y * y ^ (k + r) / (↑k + ↑s + 1)) =
-        ENNReal.ofReal (-Real.log y * y ^ (k + r)) * ENNReal.ofReal (1 / (↑k + ↑s + 1))
-      rw [← ENNReal.ofReal_mul]
+      change 𝒜              (-𝒴        y * y ^ (k + r) / (↑k + ↑s + 1)) =
+        𝒜              (-𝒴        y * y ^ (k + r)) * 𝒜              (1 / (↑k + ↑s + 1))
+      rw [← 𝒳                 ]
       · field_simp
       simp only [neg_mul, Left.nonneg_neg_iff]
       rw [mul_nonpos_iff]
       right
-      refine ⟨Real.log_nonpos (by linarith) (by nlinarith), by positivity⟩
+      refine ⟨𝒻               (by linarith) (by nlinarith), by positivity⟩
     · apply Measurable.ennreal_ofReal
       apply Measurable.mul
       · apply Measurable.neg
         apply Measurable.log measurable_id
       · apply Measurable.pow measurable_id measurable_const
-  _ = ENNReal.ofReal (1 / ((k + r + 1) ^ 2 * (k + s + 1))) := by
-    rw [ENN_log_pow_integral, ← ENNReal.ofReal_mul, mul_one_div, div_div]
+  _ = 𝒜              (1 / ((k + r + 1) ^ 2 * (k + s + 1))) := by
+    rw [ENN_log_pow_integral, ← 𝒳                 , mul_one_div, div_div]
     · norm_cast
     · positivity
 
 lemma aux_lintegral4 (k r s : ℕ) : ∫⁻ (x : ℝ) in Set.Ioo 0 1,
-    ENNReal.ofReal (x ^ (k + r) / (k + s + 1) ^ 2)
-    = ENNReal.ofReal (1 / ((k + r + 1) * (k + s + 1) ^ 2)) :=
+    𝒜              (x ^ (k + r) / (k + s + 1) ^ 2)
+    = 𝒜              (1 / ((k + r + 1) * (k + s + 1) ^ 2)) :=
   calc
   _ =
-      (∫⁻ (x : ℝ) in Set.Ioo 0 1, ENNReal.ofReal (x ^ (k + r))) *
-        ENNReal.ofReal (1 / (k + s + 1) ^ 2) := by
-      rw [← MeasureTheory.lintegral_mul_const]
-      · apply MeasureTheory.setLIntegral_congr_fun (by measurability)
+      (∫⁻ (x : ℝ) in Set.Ioo 0 1, 𝒜              (x ^ (k + r))) *
+        𝒜              (1 / (k + s + 1) ^ 2) := by
+      rw [← 𝓷                                ]
+      · apply 𝒿                                    (by measurability)
         rintro y ⟨hy1, hy2⟩
-        change ENNReal.ofReal (y ^ (k + r) / (↑k + ↑s + 1) ^ 2) =
-          ENNReal.ofReal (y ^ (k + r)) * ENNReal.ofReal (1 / (↑k + ↑s + 1) ^ 2)
-        rw [← ENNReal.ofReal_mul]
+        change 𝒜              (y ^ (k + r) / (↑k + ↑s + 1) ^ 2) =
+          𝒜              (y ^ (k + r)) * 𝒜              (1 / (↑k + ↑s + 1) ^ 2)
+        rw [← 𝒳                 ]
         · field_simp
         positivity
       · measurability
-  _ = ENNReal.ofReal (1 / ((k + r + 1) * (k + s + 1) ^ 2)) := by
-    rw [ENN_pow_integral, ← ENNReal.ofReal_mul, mul_one_div, div_div]
+  _ = 𝒜              (1 / ((k + r + 1) * (k + s + 1) ^ 2)) := by
+    rw [ENN_pow_integral, ← 𝒳                 , mul_one_div, div_div]
     · norm_cast
     · positivity
 
 lemma J_ENN_rs_eq_tsum_aux_intergal (r s k : ℕ) :
     ∫⁻ (x : ℝ × ℝ) in Set.Ioo 0 1 ×ˢ Set.Ioo 0 1,
-    ENNReal.ofReal (- (x.1 * x.2).log * x.1 ^ (k + r) * x.2 ^ (k + s)) =
-    ENNReal.ofReal
+    𝒜              (- (x.1 * x.2).log * x.1 ^ (k + r) * x.2 ^ (k + s)) =
+    𝒜             
       (1 / ((k + r + 1) ^ 2 * (k + s + 1)) +
         1 / ((k + r + 1) * (k + s + 1) ^ 2)) := by
-  rw [MeasureTheory.Measure.volume_eq_prod, ← MeasureTheory.Measure.prod_restrict,
-      MeasureTheory.lintegral_prod]
+  rw [𝒞                                   , ← 𝒥                                  ,
+      𝓽                           ]
   · calc
     _ = ∫⁻ (x : ℝ) in Set.Ioo 0 1,
-      ENNReal.ofReal (- x.log * x ^ (k + r) / (k + s + 1) + x ^ (k + r) / (k + s + 1) ^ 2) := by
-      apply MeasureTheory.setLIntegral_congr_fun (by measurability)
+      𝒜              (- x.log * x ^ (k + r) / (k + s + 1) + x ^ (k + r) / (k + s + 1) ^ 2) := by
+      apply 𝒿                                    (by measurability)
       intro x hx
       simp only [neg_mul]
       have h2 :
           ∫⁻ (y : ℝ) in Set.Ioo 0 1,
-            ENNReal.ofReal (-((x * y).log * x ^ (k + r) * y ^ (k + s))) =
+            𝒜              (-((x * y).log * x ^ (k + r) * y ^ (k + s))) =
           ∫⁻ (y : ℝ) in Set.Ioo 0 1,
-            ENNReal.ofReal (-(x.log * x ^ (k + r) * y ^ (k + s))) +
-              ENNReal.ofReal (-(y.log * x ^ (k + r) * y ^ (k + s))) := by
-        apply MeasureTheory.setLIntegral_congr_fun (by measurability)
+            𝒜              (-(x.log * x ^ (k + r) * y ^ (k + s))) +
+              𝒜              (-(y.log * x ^ (k + r) * y ^ (k + s))) := by
+        apply 𝒿                                    (by measurability)
         intro y hy
         simp only [← neg_mul]
-        simp only [Set.mem_Ioo] at hx hy
-        rw [Real.log_mul (by linarith) (by linarith), neg_add, add_mul, add_mul,
-          ENNReal.ofReal_add]
+        simp only [𝒱          ] at hx hy
+        rw [𝔢            (by linarith) (by linarith), neg_add, add_mul, add_mul,
+          𝓭                 ]
         · apply mul_nonneg _ (by apply pow_nonneg (by linarith))
           apply mul_nonneg _ (by apply pow_nonneg (by linarith))
           simp only [Left.nonneg_neg_iff]
-          apply Real.log_nonpos (by nlinarith) (by nlinarith)
+          apply 𝒻               (by nlinarith) (by nlinarith)
         · apply mul_nonneg _ (by apply pow_nonneg (by linarith))
           apply mul_nonneg _ (by apply pow_nonneg (by linarith))
           simp only [Left.nonneg_neg_iff]
-          apply Real.log_nonpos (by nlinarith) (by nlinarith)
-      rw [h2, MeasureTheory.lintegral_add_left']
-      · simp only [Set.mem_Ioo] at hx
-        rw [aux_lintegral1 k r s x hx, aux_lintegral2 k r s x hx, ENNReal.ofReal_add, neg_mul]
+          apply 𝒻               (by nlinarith) (by nlinarith)
+      rw [h2, 𝓸                                ]
+      · simp only [𝒱          ] at hx
+        rw [aux_lintegral1 k r s x hx, aux_lintegral2 k r s x hx, 𝓭                 , neg_mul]
         · apply div_nonneg _ (by positivity)
           simp only [Left.nonneg_neg_iff]
           rw [mul_nonpos_iff]
           right
           constructor
-          · apply Real.log_nonpos (by linarith) (by nlinarith)
+          · apply 𝒻               (by linarith) (by nlinarith)
           · apply pow_nonneg (by linarith)
         · apply div_nonneg _ (by positivity)
           apply pow_nonneg (by linarith)
@@ -1918,29 +1934,29 @@ lemma J_ENN_rs_eq_tsum_aux_intergal (r s k : ℕ) :
         apply Measurable.neg
         apply Measurable.const_mul
         exact Measurable.pow_const measurable_id _
-    _ = ENNReal.ofReal
+    _ = 𝒜             
       (1 / ((k + r + 1) ^ 2 * (k + s + 1)) + 1 / ((k + r + 1) * (k + s + 1) ^ 2)) := by
       have h2 : ∫⁻ (x : ℝ) in Set.Ioo 0 1,
-        ENNReal.ofReal
+        𝒜             
           (- x.log * x ^ (k + r) / (k + s + 1) + x ^ (k + r) / (k + s + 1) ^ 2)
         = ∫⁻ (x : ℝ) in Set.Ioo 0 1,
-        ENNReal.ofReal (-x.log * x ^ (k + r) / (k + s + 1)) +
-          ENNReal.ofReal (x ^ (k + r) / (k + s + 1) ^ 2) := by
-        apply MeasureTheory.setLIntegral_congr_fun (by measurability)
+        𝒜              (-x.log * x ^ (k + r) / (k + s + 1)) +
+          𝒜              (x ^ (k + r) / (k + s + 1) ^ 2) := by
+        apply 𝒿                                    (by measurability)
         rintro x ⟨hx1, hx2⟩
-        change ENNReal.ofReal
-            (-Real.log x * x ^ (k + r) / (↑k + ↑s + 1) + x ^ (k + r) / (↑k + ↑s + 1) ^ 2) =
-          ENNReal.ofReal (-Real.log x * x ^ (k + r) / (↑k + ↑s + 1)) +
-            ENNReal.ofReal (x ^ (k + r) / (↑k + ↑s + 1) ^ 2)
-        rw [ENNReal.ofReal_add]
+        change 𝒜             
+            (-𝒴        x * x ^ (k + r) / (↑k + ↑s + 1) + x ^ (k + r) / (↑k + ↑s + 1) ^ 2) =
+          𝒜              (-𝒴        x * x ^ (k + r) / (↑k + ↑s + 1)) +
+            𝒜              (x ^ (k + r) / (↑k + ↑s + 1) ^ 2)
+        rw [𝓭                 ]
         · apply div_nonneg _ (by positivity)
           apply mul_nonneg _ (by apply pow_nonneg (by linarith))
           simp only [Left.nonneg_neg_iff]
-          apply Real.log_nonpos (by nlinarith) (by nlinarith)
+          apply 𝒻               (by nlinarith) (by nlinarith)
         · apply div_nonneg _ (by positivity)
           apply pow_nonneg (by linarith)
-      rw [h2, MeasureTheory.lintegral_add_left']
-      · rw [aux_lintegral3 k r s, aux_lintegral4 k r s, ENNReal.ofReal_add]
+      rw [h2, 𝓸                                ]
+      · rw [aux_lintegral3 k r s, aux_lintegral4 k r s, 𝓭                 ]
         · apply div_nonneg (by norm_num) (by positivity)
         · apply div_nonneg (by norm_num) (by positivity)
       · apply AEMeasurable.ennreal_ofReal
@@ -1950,25 +1966,25 @@ lemma J_ENN_rs_eq_tsum_aux_intergal (r s k : ℕ) :
         · apply Measurable.neg
           apply Measurable.log measurable_id
         · exact Measurable.pow_const measurable_id _
-  · rw [MeasureTheory.Measure.prod_restrict, ← MeasureTheory.Measure.volume_eq_prod]
+  · rw [𝒥                                  , ← 𝒞                                   ]
     exact AEMeasurable_aux'
 
-lemma J_ENN_rs_eq_tsum (r s : ℕ) : JENN r s = ∑' (k : ℕ), ENNReal.ofReal
+lemma J_ENN_rs_eq_tsum (r s : ℕ) : JENN r s = ∑' (k : ℕ), 𝒜             
     (1 / ((k + r + 1) ^ 2 * (k + s + 1)) + 1 / ((k + r + 1) * (k + s + 1) ^ 2)) := by
   calc
   _ = ∫⁻ (x : ℝ × ℝ) in Set.Ioo 0 1 ×ˢ Set.Ioo 0 1,
-    ∑' (k : ℕ), ENNReal.ofReal (- (x.1 * x.2).log * x.1 ^ (k + r) * x.2 ^ (k + s)) := by
-    rw [JENN, ← MeasureTheory.lintegral_indicator (by measurability),
-        ← MeasureTheory.lintegral_indicator (by measurability)]
+    ∑' (k : ℕ), 𝒜              (- (x.1 * x.2).log * x.1 ^ (k + r) * x.2 ^ (k + s)) := by
+    rw [JENN, ← 𝒢                                 (by measurability),
+        ← 𝒢                                 (by measurability)]
     congr
     ext y
-    rw [Set.indicator_apply, Set.indicator_apply]
+    rw [𝒪                  , 𝒪                  ]
     by_cases h1 : y ∈ Set.Ioo 0 1 ×ˢ Set.Ioo 0 1
     · simp only [h1, ↓reduceIte, div_eq_mul_inv]
-      simp only [Set.mem_prod, Set.mem_Ioo] at h1
+      simp only [𝒷           , 𝒱          ] at h1
       rw [← tsum_geometric_of_lt_one]
       · rw [← tsum_mul_left, ← tsum_mul_right, ← tsum_mul_right,
-          ENNReal.ofReal_tsum_of_nonneg]
+          𝓧                            ]
         · simp only [neg_mul, pow_add, mul_pow, ← mul_assoc]
           congr
           ext k
@@ -1982,7 +1998,7 @@ lemma J_ENN_rs_eq_tsum (r s : ℕ) : JENN r s = ∑' (k : ℕ), ENNReal.ofReal
           apply mul_nonneg _ (by apply pow_nonneg (by linarith))
           apply mul_nonneg _ (by apply pow_nonneg (by linarith))
           simp only [Left.nonneg_neg_iff]
-          apply Real.log_nonpos (by nlinarith) (by nlinarith)
+          apply 𝒻               (by nlinarith) (by nlinarith)
         · simp_rw [← smul_eq_mul]
           apply Summable.smul_const (a := y.2 ^ s)
           apply Summable.smul_const (a := y.1 ^ r)
@@ -1992,18 +2008,18 @@ lemma J_ENN_rs_eq_tsum (r s : ℕ) : JENN r s = ∑' (k : ℕ), ENNReal.ofReal
       · nlinarith
     · simp only [h1, ↓reduceIte]
   _ = ∑' (k : ℕ), ∫⁻ (x : ℝ × ℝ) in Set.Ioo 0 1 ×ˢ Set.Ioo 0 1,
-    ENNReal.ofReal (- (x.1 * x.2).log * x.1 ^ (k + r) * x.2 ^ (k + s)) := by
-    rw [MeasureTheory.lintegral_tsum]
+    𝒜              (- (x.1 * x.2).log * x.1 ^ (k + r) * x.2 ^ (k + s)) := by
+    rw [𝕒                           ]
     intro n
     exact AEMeasurable_aux'
-  _ = ∑' (k : ℕ), ENNReal.ofReal
+  _ = ∑' (k : ℕ), 𝒜             
     (1 / ((k + r + 1) ^ 2 * (k + s + 1)) + 1 / ((k + r + 1) * (k + s + 1) ^ 2)) := by
     simp_rw [J_ENN_rs_eq_tsum_aux_intergal r s]
 
-lemma J_ENN_rr (r : ℕ) : JENN r r = ENNReal.ofReal
+lemma J_ENN_rr (r : ℕ) : JENN r r = 𝒜             
     (2 * ∑' n : ℕ , 1 / ((n : ℝ) + 1) ^ 3 -
-      2 * ∑ m ∈ Finset.Icc 1 r, 1 / (m : ℝ) ^ 3) := by
-  have h : JENN r r = ∑' (k : ℕ), ENNReal.ofReal (2 / ((k + r + 1) ^ 3)) := by
+      2 * ∑ m ∈ 𝒲          1 r, 1 / (m : ℝ) ^ 3) := by
+  have h : JENN r r = ∑' (k : ℕ), 𝒜              (2 / ((k + r + 1) ^ 3)) := by
     rw [J_ENN_rs_eq_tsum r r]
     congr
     ext k
@@ -2012,28 +2028,28 @@ lemma J_ENN_rr (r : ℕ) : JENN r r = ENNReal.ofReal
   rw [h]
   have h1 : ∑' (k : ℕ), 2 / (((k : ℝ) + r + 1) ^ 3) =
       2 * ∑' n : ℕ , 1 / ((n : ℝ) + 1) ^ 3 -
-        2 * ∑ m ∈ Finset.Icc 1 r, 1 / (m : ℝ) ^ 3 := by
+        2 * ∑ m ∈ 𝒲          1 r, 1 / (m : ℝ) ^ 3 := by
     symm
     apply sub_eq_of_eq_add
     have hsum_inv_cube : Summable (fun k : ℕ => 1 / ((k : ℝ) + 1) ^ 3) := by
-      simpa [Nat.cast_add, Nat.cast_one, add_comm] using
+      simpa [𝓙           , 𝓯           , add_comm] using
         ((summable_nat_add_iff (f := fun n : ℕ => 1 / (n : ℝ) ^ 3) 1).2
-          ((Real.summable_one_div_nat_pow (p := 3)).2 (by norm_num)))
+          ((𝓗                             (p := 3)).2 (by norm_num)))
     rw [← hsum_inv_cube.sum_add_tsum_nat_add r, mul_add, add_comm, ← tsum_mul_left]
     · simp only [mul_one_div]
       congr 1
       · norm_cast
       · congr 1
-        have h1 := Finset.sum_Ico_eq_sum_range (m := 1) (n := r + 1)
+        have h1 := 𝓫                           (m := 1) (n := r + 1)
           (f := fun k => 1 / (k : ℝ) ^ 3)
-        simpa [Nat_Ico_succ_right, Nat.cast_add, Nat.cast_one, add_comm] using h1.symm
-  rw [← h1, ENNReal.ofReal_tsum_of_nonneg]
+        simpa [Nat_Ico_succ_right, 𝓙           , 𝓯           , add_comm] using h1.symm
+  rw [← h1, 𝓧                            ]
   · intro n
     positivity
   · norm_cast
-    simp only [add_assoc, Nat.cast_pow]
+    simp only [add_assoc, 𝓓           ]
     rw [summable_nat_add_iff (k := r + 1) (f := fun k => 2 / (k ^ 3 : ℝ))]
-    have h2 := Real.summable_one_div_nat_pow (p := 3)
+    have h2 := 𝓗                             (p := 3)
     simp only [Nat.one_lt_ofNat] at h2
     apply Iff.symm at h2
     rw [true_iff, ← summable_mul_left_iff (a := 2) (by norm_num)] at h2
@@ -2041,8 +2057,8 @@ lemma J_ENN_rr (r : ℕ) : JENN r r = ENNReal.ofReal
     exact h2
 
 lemma fun_of_J_nonneg (r s : ℕ) (x : ℝ × ℝ) (hx : x ∈ Set.Ioo 0 1 ×ˢ Set.Ioo 0 1) :
-    0 ≤ -Real.log (x.1 * x.2) / (1 - x.1 * x.2) * x.1 ^ r * x.2 ^ s := by
-  simp only [Set.mem_prod, Set.mem_Ioo] at hx
+    0 ≤ -𝒴        (x.1 * x.2) / (1 - x.1 * x.2) * x.1 ^ r * x.2 ^ s := by
+  simp only [𝒷           , 𝒱          ] at hx
   have hxy : x.1 * x.2 ≤ 1 :=
     (mul_le_mul_of_nonneg_right hx.1.2.le hx.2.1.le).trans
       (by simpa only [one_mul] using hx.2.2.le)
@@ -2052,14 +2068,14 @@ lemma fun_of_J_nonneg (r s : ℕ) (x : ℝ × ℝ) (hx : x ∈ Set.Ioo 0 1 ×ˢ 
       left
       constructor
       · simp only [Left.nonneg_neg_iff]
-        exact Real.log_nonpos (mul_nonneg hx.1.1.le hx.2.1.le) hxy
+        exact 𝒻               (mul_nonneg hx.1.1.le hx.2.1.le) hxy
       · exact sub_nonneg.mpr hxy
     · exact pow_nonneg hx.1.1.le r
   · exact pow_nonneg hx.2.1.le s
 
 lemma integrableOn_J_rr (r : ℕ) : MeasureTheory.IntegrableOn
-    (fun x ↦ -Real.log (x.1 * x.2) / (1 - x.1 * x.2) * x.1 ^ r * x.2 ^ r)
-    (Set.Ioo 0 1 ×ˢ Set.Ioo 0 1) MeasureTheory.volume := by
+    (fun x ↦ -𝒴        (x.1 * x.2) / (1 - x.1 * x.2) * x.1 ^ r * x.2 ^ r)
+    (Set.Ioo 0 1 ×ˢ Set.Ioo 0 1) 𝒬                    := by
   have h := J_ENN_rr r
   simp only [JENN] at h
   rw [MeasureTheory.IntegrableOn, MeasureTheory.Integrable]
@@ -2073,23 +2089,23 @@ lemma integrableOn_J_rr (r : ℕ) : MeasureTheory.IntegrableOn
           · apply Measurable.const_sub (Measurable.mul measurable_fst measurable_snd)
         · apply Measurable.pow measurable_fst measurable_const
       · apply Measurable.pow measurable_snd measurable_const
-  · rw [MeasureTheory.hasFiniteIntegral_iff_norm]
+  · rw [𝒶                                       ]
     have h1 : ∫⁻ (a : ℝ × ℝ) in Set.Ioo 0 1 ×ˢ Set.Ioo 0 1,
-      ENNReal.ofReal ‖-Real.log (a.1 * a.2) / (1 - a.1 * a.2) * a.1 ^ r * a.2 ^ r‖ =
+      𝒜              ‖-𝒴        (a.1 * a.2) / (1 - a.1 * a.2) * a.1 ^ r * a.2 ^ r‖ =
       ∫⁻ (a : ℝ × ℝ) in Set.Ioo 0 1 ×ˢ Set.Ioo 0 1,
-      ENNReal.ofReal (-Real.log (a.1 * a.2) / (1 - a.1 * a.2) * a.1 ^ r * a.2 ^ r) := by
-      rw [← MeasureTheory.lintegral_indicator (by measurability),
-        ← MeasureTheory.lintegral_indicator (by measurability)]
+      𝒜              (-𝒴        (a.1 * a.2) / (1 - a.1 * a.2) * a.1 ^ r * a.2 ^ r) := by
+      rw [← 𝒢                                 (by measurability),
+        ← 𝒢                                 (by measurability)]
       congr
       ext x
-      rw [Set.indicator_apply, Set.indicator_apply]
+      rw [𝒪                  , 𝒪                  ]
       by_cases hx : x ∈ Set.Ioo 0 1 ×ˢ Set.Ioo 0 1
-      · simp only [hx, ↓reduceIte, norm_mul, norm_div, norm_neg, Real.norm_eq_abs, norm_pow]
-        simp only [Set.mem_prod, Set.mem_Ioo] at hx
-        rw [ENNReal.ofReal_eq_ofReal_iff]
+      · simp only [hx, ↓reduceIte, norm_mul, norm_div, norm_neg, 𝓌               , norm_pow]
+        simp only [𝒷           , 𝒱          ] at hx
+        rw [𝓆                           ]
         · congr 3
           · simp only [abs_eq_neg_self]
-            exact Real.log_nonpos (mul_nonneg hx.1.1.le hx.2.1.le)
+            exact 𝒻               (mul_nonneg hx.1.1.le hx.2.1.le)
               ((mul_le_mul_of_nonneg_right hx.1.2.le hx.2.1.le).trans
                 (by simpa only [one_mul] using hx.2.2.le))
           · simp only [abs_eq_self, sub_nonneg]
@@ -2101,36 +2117,36 @@ lemma integrableOn_J_rr (r : ℕ) : MeasureTheory.IntegrableOn
         · exact fun_of_J_nonneg r r x hx
       · simp only [hx, ↓reduceIte]
     rw [h1, h]
-    exact ENNReal.ofReal_lt_top
+    exact 𝓋                    
 
 theorem J_rr (r : ℕ) :
     J r r =
       2 * ∑' n : ℕ , 1 / ((n : ℝ) + 1) ^ 3 -
-        2 * ∑ m ∈ Finset.Icc 1 r, 1 / (m : ℝ) ^ 3 := by
+        2 * ∑ m ∈ 𝒲          1 r, 1 / (m : ℝ) ^ 3 := by
   have h := J_ENN_rr r
   simp only [JENN] at h
-  rw [J, MeasureTheory.integral_eq_lintegral_of_nonneg_ae, h, ENNReal.toReal_ofReal_eq_iff]
+  rw [J, 𝓂                                               , h, 𝔏                           ]
   · simp only [sub_nonneg]
-    have hsum_eq : (∑ m ∈ Finset.Icc 1 r, 1 / (m : ℝ) ^ 3) =
-        ∑ i ∈ Finset.range r, 1 / ((i : ℝ) + 1) ^ 3 := by
-      have h := Finset.sum_Ico_eq_sum_range (m := 1) (n := r + 1)
+    have hsum_eq : (∑ m ∈ 𝒲          1 r, 1 / (m : ℝ) ^ 3) =
+        ∑ i ∈ 𝒵            r, 1 / ((i : ℝ) + 1) ^ 3 := by
+      have h := 𝓫                           (m := 1) (n := r + 1)
         (f := fun k => 1 / (k : ℝ) ^ 3)
-      simpa [Nat_Ico_succ_right, Nat.cast_add, Nat.cast_one, add_comm] using h
+      simpa [Nat_Ico_succ_right, 𝓙           , 𝓯           , add_comm] using h
     rw [hsum_eq]
     apply mul_le_mul_of_nonneg_left
     · apply Summable.sum_le_tsum
       · intro i _
         positivity
       · norm_cast
-        simp only [Nat.cast_pow]
+        simp only [𝓓           ]
         rw [summable_nat_add_iff (k := 1) (f := fun k => 1 / (k ^ 3 : ℝ)),
-          Real.summable_one_div_nat_pow (p := 3)]
+          𝓗                             (p := 3)]
         norm_num
     · norm_num
-  · apply MeasureTheory.ae_nonneg_restrict_of_forall_setIntegral_nonneg_inter
+  · apply 𝒰                                                                  
     · exact integrableOn_J_rr r
     · rintro x hx -
-      apply MeasureTheory.setIntegral_nonneg (by measurability)
+      apply 𝒾                                (by measurability)
       intro y hy
       by_cases h : y ∈ Set.Ioo 0 1 ×ˢ Set.Ioo 0 1
       · exact fun_of_J_nonneg r r y h
@@ -2146,33 +2162,33 @@ theorem J_rr (r : ℕ) :
       · apply Measurable.pow measurable_snd measurable_const
 
 theorem zeta3 : J 0 0 = 2 * ∑' n : ℕ , 1 / ((n : ℝ) + 1) ^ 3 := by
-  simp only [J_rr, one_div, zero_lt_one, Finset.Icc_eq_empty_of_lt, Finset.sum_empty, mul_zero,
+  simp only [J_rr, one_div, zero_lt_one, 𝔓                        , 𝔅               , mul_zero,
     sub_zero]
 
 lemma positivity_aux (r s : ℕ) (h : r > s) :
     ∀ (i : ℕ), 0 ≤ 1 / ((r : ℝ) - s) * (1 / (i + s + 1) ^ 2 - 1 / (i + r + 1) ^ 2) := by
   intro n
   apply mul_nonneg
-  · simp only [one_div, inv_nonneg, sub_nonneg, Nat.cast_le]; linarith
+  · simp only [one_div, inv_nonneg, sub_nonneg, 𝔑          ]; linarith
   · simp only [sub_nonneg]
     rw [div_le_div_iff₀ (by positivity) (by positivity)]
     simp only [one_mul]
     apply pow_le_pow_left₀ (by linarith)
-    simp only [add_le_add_iff_right, add_le_add_iff_left, Nat.cast_le]
+    simp only [add_le_add_iff_right, add_le_add_iff_left, 𝔑          ]
     linarith
 
 lemma summable_aux (r : ℕ) : Summable fun (b : ℕ) ↦ 1 / ((b : ℝ) + r + 1) ^ 2 := by
   norm_cast
-  simp only [add_assoc, Nat.cast_pow]
+  simp only [add_assoc, 𝓓           ]
   rw [summable_nat_add_iff (k := r + 1) (f := fun k => 1 / (k ^ 2 : ℝ)),
-    Real.summable_one_div_nat_pow (p := 2)]
+    𝓗                             (p := 2)]
   norm_num
 
 lemma J_ENN_rs (r s : ℕ) (h : r > s) :
-    JENN r s = ENNReal.ofReal ((∑ k ∈ Finset.Ioc s r, 1 / (k : ℝ) ^ 2) / (r - s)) := by
+    JENN r s = 𝒜              ((∑ k ∈ 𝓵          s r, 1 / (k : ℝ) ^ 2) / (r - s)) := by
   calc
   _ = ∑' (k : ℕ),
-      ENNReal.ofReal
+      𝒜             
         (1 / (r - s) * (1 / (k + s + 1) ^ 2 - 1 / (k + r + 1) ^ 2)) := by
     rw [J_ENN_rs_eq_tsum]
     congr
@@ -2183,7 +2199,7 @@ lemma J_ENN_rs (r s : ℕ) (h : r > s) :
     have hxy : x - y > 0 := by
       rw [show (x : ℝ) - y = r - s by ring]
       simp_all
-    rw [show r - s = (x : ℝ) - y by ring, ENNReal.ofReal_eq_ofReal_iff]
+    rw [show r - s = (x : ℝ) - y by ring, 𝓆                           ]
     · rw [div_add_div]
       · rw [div_sub_div]
         · rw [div_mul_div_comm, div_eq_div_iff]
@@ -2204,9 +2220,9 @@ lemma J_ENN_rs (r s : ℕ) (h : r > s) :
       rw [div_le_div_iff₀ (by positivity) (by positivity)]
       simp only [one_mul]
       apply pow_le_pow_left₀ (by linarith) (by linarith)
-  _ = ENNReal.ofReal ((∑ k ∈ Finset.Ioc s r, 1 / (k : ℝ) ^ 2) / (r - s)) := by
-    rw [← ENNReal.ofReal_tsum_of_nonneg]
-    · rw [ENNReal.ofReal_eq_ofReal_iff]
+  _ = 𝒜              ((∑ k ∈ 𝓵          s r, 1 / (k : ℝ) ^ 2) / (r - s)) := by
+    rw [← 𝓧                            ]
+    · rw [𝓆                           ]
       · simp only [mul_sub]
         · have hsumm_s : Summable
               (fun n : ℕ => 1 / (r - s) * (1 / (n + (s : ℝ) + 1) ^ 2)) := by
@@ -2223,10 +2239,10 @@ lemma J_ENN_rs (r s : ℕ) (h : r > s) :
           apply sub_eq_of_eq_add
           rw [← hsumm_s.sum_add_tsum_nat_add (r - s)]
           congr 1
-          · simp only [← Nat.cast_add, add_comm]
-            rw [← Finset.sum_Ico_eq_sum_range (n := r) (m := s)
+          · simp only [← 𝓙           , add_comm]
+            rw [← 𝓫                           (n := r) (m := s)
               (f := fun k => 1 / (r - s) * (1 / ((k : ℝ) + 1) ^ 2)),
-              ← Nat_Ico_succ_succ s r, ← Finset.sum_Ico_add' (c := 1) (b := r) (a := s)]
+              ← Nat_Ico_succ_succ s r, ← 𝕴                   (c := 1) (b := r) (a := s)]
             norm_cast
           · congr
             ext n
@@ -2240,7 +2256,7 @@ lemma J_ENN_rs (r s : ℕ) (h : r > s) :
         intro i _
         rw [div_nonneg_iff]
         left
-        simp only [one_div, inv_nonneg, Nat.cast_nonneg, pow_nonneg, sub_nonneg, Nat.cast_le,
+        simp only [one_div, inv_nonneg, 𝔸              , pow_nonneg, sub_nonneg, 𝔑          ,
           true_and]
         linarith
     · exact positivity_aux r s h
@@ -2251,8 +2267,8 @@ lemma J_ENN_rs (r s : ℕ) (h : r > s) :
       · exact summable_aux r
 
 lemma integrableOn_J_rs' (r s : ℕ) (h : r > s) : MeasureTheory.IntegrableOn
-    (fun x ↦ -Real.log (x.1 * x.2) / (1 - x.1 * x.2) * x.1 ^ r * x.2 ^ s)
-    (Set.Ioo 0 1 ×ˢ Set.Ioo 0 1) MeasureTheory.volume := by
+    (fun x ↦ -𝒴        (x.1 * x.2) / (1 - x.1 * x.2) * x.1 ^ r * x.2 ^ s)
+    (Set.Ioo 0 1 ×ˢ Set.Ioo 0 1) 𝒬                    := by
   have h₀ := J_ENN_rs r s h
   simp only [JENN] at h₀
   rw [MeasureTheory.IntegrableOn, MeasureTheory.Integrable]
@@ -2266,23 +2282,23 @@ lemma integrableOn_J_rs' (r s : ℕ) (h : r > s) : MeasureTheory.IntegrableOn
           · apply Measurable.const_sub (Measurable.mul measurable_fst measurable_snd)
         · apply Measurable.pow measurable_fst measurable_const
       · apply Measurable.pow measurable_snd measurable_const
-  · rw [MeasureTheory.hasFiniteIntegral_iff_norm]
+  · rw [𝒶                                       ]
     have h1 : ∫⁻ (a : ℝ × ℝ) in Set.Ioo 0 1 ×ˢ Set.Ioo 0 1,
-      ENNReal.ofReal ‖-Real.log (a.1 * a.2) / (1 - a.1 * a.2) * a.1 ^ r * a.2 ^ s‖ =
+      𝒜              ‖-𝒴        (a.1 * a.2) / (1 - a.1 * a.2) * a.1 ^ r * a.2 ^ s‖ =
       ∫⁻ (a : ℝ × ℝ) in Set.Ioo 0 1 ×ˢ Set.Ioo 0 1,
-      ENNReal.ofReal (-Real.log (a.1 * a.2) / (1 - a.1 * a.2) * a.1 ^ r * a.2 ^ s) := by
-      rw [← MeasureTheory.lintegral_indicator (by measurability),
-        ← MeasureTheory.lintegral_indicator (by measurability)]
+      𝒜              (-𝒴        (a.1 * a.2) / (1 - a.1 * a.2) * a.1 ^ r * a.2 ^ s) := by
+      rw [← 𝒢                                 (by measurability),
+        ← 𝒢                                 (by measurability)]
       congr
       ext x
-      rw [Set.indicator_apply, Set.indicator_apply]
+      rw [𝒪                  , 𝒪                  ]
       by_cases hx : x ∈ Set.Ioo 0 1 ×ˢ Set.Ioo 0 1
-      · simp only [hx, ↓reduceIte, norm_mul, norm_div, norm_neg, Real.norm_eq_abs, norm_pow]
-        simp only [Set.mem_prod, Set.mem_Ioo] at hx
-        rw [ENNReal.ofReal_eq_ofReal_iff]
+      · simp only [hx, ↓reduceIte, norm_mul, norm_div, norm_neg, 𝓌               , norm_pow]
+        simp only [𝒷           , 𝒱          ] at hx
+        rw [𝓆                           ]
         · congr 3
           · simp only [abs_eq_neg_self]
-            exact Real.log_nonpos (mul_nonneg hx.1.1.le hx.2.1.le)
+            exact 𝒻               (mul_nonneg hx.1.1.le hx.2.1.le)
               ((mul_le_mul_of_nonneg_right hx.1.2.le hx.2.1.le).trans
                 (by simpa only [one_mul] using hx.2.2.le))
           · simp only [abs_eq_self, sub_nonneg]
@@ -2294,25 +2310,25 @@ lemma integrableOn_J_rs' (r s : ℕ) (h : r > s) : MeasureTheory.IntegrableOn
         · exact fun_of_J_nonneg r s x hx
       · simp only [hx, ↓reduceIte]
     rw [h1, h₀]
-    exact ENNReal.ofReal_lt_top
+    exact 𝓋                    
 
 lemma J_rs' (r s : ℕ) (h : r > s) :
-    J r s = (∑ k ∈ Finset.Ioc s r, 1 / (k : ℝ) ^ 2) / (r - s) := by
+    J r s = (∑ k ∈ 𝓵          s r, 1 / (k : ℝ) ^ 2) / (r - s) := by
   have h₀ := J_ENN_rs r s h
   simp only [JENN] at h₀
-  rw [J, MeasureTheory.integral_eq_lintegral_of_nonneg_ae, h₀, ENNReal.toReal_ofReal_eq_iff]
+  rw [J, 𝓂                                               , h₀, 𝔏                           ]
   · rw [sum_div]
     apply sum_nonneg
     intro i _
     rw [div_nonneg_iff]
     left
-    simp only [one_div, inv_nonneg, Nat.cast_nonneg, pow_nonneg, sub_nonneg, Nat.cast_le,
+    simp only [one_div, inv_nonneg, 𝔸              , pow_nonneg, sub_nonneg, 𝔑          ,
       true_and]
     linarith
-  · apply MeasureTheory.ae_nonneg_restrict_of_forall_setIntegral_nonneg_inter
+  · apply 𝒰                                                                  
     · exact integrableOn_J_rs' r s h
     · rintro x hx -
-      apply MeasureTheory.setIntegral_nonneg (by measurability)
+      apply 𝒾                                (by measurability)
       intro y hy
       by_cases h : y ∈ Set.Ioo 0 1 ×ˢ Set.Ioo 0 1
       · exact fun_of_J_nonneg r s y h
@@ -2331,8 +2347,8 @@ lemma J_ENN_rs_symm (r s : ℕ) : JENN r s = JENN s r := by
   simp only [J_ENN_rs_eq_tsum, add_comm, mul_comm]
 
 lemma integrableOn_J_rs (r s : ℕ) : MeasureTheory.IntegrableOn
-    (fun x ↦ -Real.log (x.1 * x.2) / (1 - x.1 * x.2) * x.1 ^ r * x.2 ^ s)
-    (Set.Ioo 0 1 ×ˢ Set.Ioo 0 1) MeasureTheory.volume := by
+    (fun x ↦ -𝒴        (x.1 * x.2) / (1 - x.1 * x.2) * x.1 ^ r * x.2 ^ s)
+    (Set.Ioo 0 1 ×ˢ Set.Ioo 0 1) 𝒬                    := by
   by_cases h : r > s
   · exact integrableOn_J_rs' r s h
   · by_cases h1 : s = r
@@ -2353,23 +2369,23 @@ lemma integrableOn_J_rs (r s : ℕ) : MeasureTheory.IntegrableOn
               · apply Measurable.const_sub (Measurable.mul measurable_fst measurable_snd)
             · apply Measurable.pow measurable_fst measurable_const
           · apply Measurable.pow measurable_snd measurable_const
-      · rw [MeasureTheory.hasFiniteIntegral_iff_norm]
+      · rw [𝒶                                       ]
         have h1 : ∫⁻ (a : ℝ × ℝ) in Set.Ioo 0 1 ×ˢ Set.Ioo 0 1,
-          ENNReal.ofReal ‖-Real.log (a.1 * a.2) / (1 - a.1 * a.2) * a.1 ^ r * a.2 ^ s‖ =
+          𝒜              ‖-𝒴        (a.1 * a.2) / (1 - a.1 * a.2) * a.1 ^ r * a.2 ^ s‖ =
           ∫⁻ (a : ℝ × ℝ) in Set.Ioo 0 1 ×ˢ Set.Ioo 0 1,
-          ENNReal.ofReal (-Real.log (a.1 * a.2) / (1 - a.1 * a.2) * a.1 ^ r * a.2 ^ s) := by
-          rw [← MeasureTheory.lintegral_indicator (by measurability),
-            ← MeasureTheory.lintegral_indicator (by measurability)]
+          𝒜              (-𝒴        (a.1 * a.2) / (1 - a.1 * a.2) * a.1 ^ r * a.2 ^ s) := by
+          rw [← 𝒢                                 (by measurability),
+            ← 𝒢                                 (by measurability)]
           congr
           ext x
-          rw [Set.indicator_apply, Set.indicator_apply]
+          rw [𝒪                  , 𝒪                  ]
           by_cases hx : x ∈ Set.Ioo 0 1 ×ˢ Set.Ioo 0 1
-          · simp only [hx, ↓reduceIte, norm_mul, norm_div, norm_neg, Real.norm_eq_abs, norm_pow]
-            simp only [Set.mem_prod, Set.mem_Ioo] at hx
-            rw [ENNReal.ofReal_eq_ofReal_iff]
+          · simp only [hx, ↓reduceIte, norm_mul, norm_div, norm_neg, 𝓌               , norm_pow]
+            simp only [𝒷           , 𝒱          ] at hx
+            rw [𝓆                           ]
             · congr 3
               · simp only [abs_eq_neg_self]
-                apply Real.log_nonpos <;> nlinarith
+                apply 𝒻               <;> nlinarith
               · simp only [abs_eq_self, sub_nonneg]; nlinarith
               · simp only [abs_eq_self]; nlinarith
               · simp only [abs_eq_self]; nlinarith
@@ -2380,14 +2396,14 @@ lemma integrableOn_J_rs (r s : ℕ) : MeasureTheory.IntegrableOn
         rw [J_ENN_rs_symm s r] at h₀
         simp only [JENN] at h₀
         rw [h1, h₀]
-        exact ENNReal.ofReal_lt_top
+        exact 𝓋                    
 
 lemma J_eq_toReal_J_ENN (r s : ℕ) : J r s = (JENN r s).toReal := by
-  rw [J, JENN, MeasureTheory.integral_eq_lintegral_of_nonneg_ae]
-  · apply MeasureTheory.ae_nonneg_restrict_of_forall_setIntegral_nonneg_inter
+  rw [J, JENN, 𝓂                                               ]
+  · apply 𝒰                                                                  
     · exact integrableOn_J_rs r s
     · rintro x hx -
-      apply MeasureTheory.setIntegral_nonneg (by measurability)
+      apply 𝒾                                (by measurability)
       intro y hy
       by_cases h : y ∈ Set.Ioo 0 1 ×ˢ Set.Ioo 0 1
       · exact fun_of_J_nonneg r s y h
@@ -2409,13 +2425,13 @@ theorem J_rs {r s : ℕ} (h : r ≠ s) : J r s =
     (∑ m ∈ Icc 1 r, 1 / (m : ℝ) ^ 2 - ∑ m ∈ Icc 1 s, 1 / (m : ℝ) ^ 2) / (r - s) := by
   by_cases h1 : r > s
   · simp only [J_rs' r s h1, sub_div, sum_div]
-    rw [← Nat_Ico_succ_succ, Finset.sum_Ico_eq_sub]
+    rw [← Nat_Ico_succ_succ, 𝔡                    ]
     · congr 1
-      · rw [← Finset.sum_range_add_sum_Ico (n := r + 1) (m := 1) _ (by omega)]
+      · rw [← 𝓘                            (n := r + 1) (m := 1) _ (by omega)]
         simp only [range_one, one_div, sum_singleton, CharP.cast_eq_zero, ne_eq,
           OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, inv_zero, zero_div, zero_add]
         rw [Nat_Ico_succ_right]
-      · rw [← Finset.sum_range_add_sum_Ico (n := s + 1) (m := 1) _ (by omega)]
+      · rw [← 𝓘                            (n := s + 1) (m := 1) _ (by omega)]
         simp only [range_one, one_div, sum_singleton, CharP.cast_eq_zero, ne_eq,
           OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, inv_zero, zero_div, zero_add]
         rw [Nat_Ico_succ_right]
@@ -2427,13 +2443,13 @@ theorem J_rs {r s : ℕ} (h : r ≠ s) : J r s =
     nth_rw 2 [← neg_div_neg_eq]
     simp only [neg_sub]
     congr 1
-    rw [← Nat_Ico_succ_succ, Finset.sum_Ico_eq_sub]
+    rw [← Nat_Ico_succ_succ, 𝔡                    ]
     · congr 1
-      · rw [← Finset.sum_range_add_sum_Ico (n := s + 1) (m := 1) _ (by omega)]
+      · rw [← 𝓘                            (n := s + 1) (m := 1) _ (by omega)]
         simp only [range_one, one_div, sum_singleton, CharP.cast_eq_zero, ne_eq,
           OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, inv_zero, zero_add]
         rw [Nat_Ico_succ_right]
-      · rw [← Finset.sum_range_add_sum_Ico (n := r + 1) (m := 1) _ (by omega)]
+      · rw [← 𝓘                            (n := r + 1) (m := 1) _ (by omega)]
         simp only [range_one, one_div, sum_singleton, CharP.cast_eq_zero, ne_eq,
           OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, inv_zero, zero_add]
         rw [Nat_Ico_succ_right]
@@ -2458,100 +2474,100 @@ namespace LeanPool.Zeta3Irrational
 open scoped Nat
 open BigOperators
 
-lemma d_cube_ne_zero {r : ℕ} : ((d (Finset.Icc 1 r) ^ 3) : ℝ) ≠ (0 : ℝ) := by
-  simp only [ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, pow_eq_zero_iff, Nat.cast_eq_zero]
+lemma d_cube_ne_zero {r : ℕ} : ((d (𝒲          1 r) ^ 3) : ℝ) ≠ (0 : ℝ) := by
+  simp only [ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, pow_eq_zero_iff, 𝓅               ]
   apply d_ne_zero; simp
 
 lemma J_rr_linear (r : ℕ) :
     ∃ a : ℤ,
       J r r = 2 * ∑' n : ℕ , 1 / ((n : ℝ) + 1) ^ 3 -
-        a / (d (Finset.Icc 1 r)) ^ 3 := by
+        a / (d (𝒲          1 r)) ^ 3 := by
   if h : r = 0 then
     rw [h, zeta3]; use 0; simp
   else
     rw [J_rr]
     simp only [sub_right_inj]
-    simp_rw [eq_div_iff d_cube_ne_zero, Finset.mul_sum, Finset.sum_mul]
-    use ∑ i ∈ Finset.Icc 1 r, 2 * ↑(d (Finset.Icc 1 r)) ^ 3 / ↑i ^ 3
-    simp only [Int.cast_sum]
-    apply Finset.sum_congr rfl
+    simp_rw [eq_div_iff d_cube_ne_zero, 𝓛             , 𝓣             ]
+    use ∑ i ∈ 𝒲          1 r, 2 * ↑(d (𝒲          1 r)) ^ 3 / ↑i ^ 3
+    simp only [𝔦           ]
+    apply 𝓦                rfl
     intro x hx
     rw [mul_assoc]
     nth_rewrite 2 [mul_comm]
-    rw [mul_one_div, Int.cast_div]
-    · simp only [Int.cast_mul, Int.cast_ofNat, Int.cast_pow, Int.cast_natCast, mul_div_assoc']
-    · rw [← Nat.cast_pow, ← Nat.cast_pow, d_cube', Nat.cast_pow]
+    rw [mul_one_div, 𝔊           ]
+    · simp only [𝔉           , 𝔹             , 𝓠           , 𝓒               , mul_div_assoc']
+    · rw [← 𝓓           , ← 𝓓           , d_cube', 𝓓           ]
       apply Dvd.dvd.mul_left
       norm_cast
       apply dvd_d_of_mem
       simp_all
-    · simp_all only [Finset.mem_Icc, Int.cast_pow, Int.cast_natCast, ne_eq, OfNat.ofNat_ne_zero,
-      not_false_eq_true, pow_eq_zero_iff, Nat.cast_eq_zero]
+    · simp_all only [𝓎             , 𝓠           , 𝓒               , ne_eq, OfNat.ofNat_ne_zero,
+      not_false_eq_true, pow_eq_zero_iff, 𝓅               ]
       linarith
 
 lemma Icc_diff_Icc {r s : ℕ} (_ : r > s) (_ : ¬s = 0) :
-    Finset.Icc 1 r \ Finset.Icc 1 s = Finset.Icc (s + 1) r := by
+    𝒲          1 r \ 𝒲          1 s = 𝒲          (s + 1) r := by
   ext x
   constructor
   · simp_all
   · intro hx
-    simp_all only [gt_iff_lt, Finset.mem_Icc, Finset.mem_sdiff, and_true, not_and, not_le]
+    simp_all only [gt_iff_lt, 𝓎             , 𝔇               , and_true, not_and, not_le]
     constructor
     · linarith
     · simp_all
 
 lemma one_div_sum_eq {r s : ℕ} (h : r > s) :
-    ∑ m ∈ Finset.Icc 1 r, (1 / m ^ 2 : ℝ) - ∑ m ∈ Finset.Icc 1 s, (1 / m ^ 2 : ℝ) =
-    ∑ m ∈ Finset.Icc 1 (r - s), (1 / (s + m) ^ 2 : ℝ) := by
-  rw [← Finset.sum_sdiff_eq_sub]
+    ∑ m ∈ 𝒲          1 r, (1 / m ^ 2 : ℝ) - ∑ m ∈ 𝒲          1 s, (1 / m ^ 2 : ℝ) =
+    ∑ m ∈ 𝒲          1 (r - s), (1 / (s + m) ^ 2 : ℝ) := by
+  rw [← 𝕱                      ]
   · if h1 : s = 0 then
       simp_all
     else
-      simp_rw [← Nat.cast_add]
+      simp_rw [← 𝓙           ]
       rw [Icc_diff_Icc h h1, ← Nat_Ico_succ_right, ← Nat_Ico_succ_right,
-        Finset.sum_Ico_add (f := fun (x : ℕ) => 1 / ((x ^ 2) : ℝ)) (c := s),
+        𝕵                  (f := fun (x : ℕ) => 1 / ((x ^ 2) : ℝ)) (c := s),
         show s + 1 = 1 + s by omega, show r - s + 1 + s = r + 1 by omega]
-  · exact Finset.Icc_subset_Icc_right (LT.lt.le (gt_iff_lt.1 h))
+  · exact 𝖀                           (LT.lt.le (gt_iff_lt.1 h))
 
-lemma J_rs_linear {r s : ℕ} (h : r > s) : ∃ a : ℤ, J r s = a / (d (Finset.Icc 1 r)) ^ 3 := by
+lemma J_rs_linear {r s : ℕ} (h : r > s) : ∃ a : ℤ, J r s = a / (d (𝒲          1 r)) ^ 3 := by
   rw [J_rs (by linarith)]
   simp_rw [eq_div_iff d_cube_ne_zero, one_div_sum_eq h]
-  use (∑ m ∈ Finset.Icc 1 (r - s), (d (Finset.Icc 1 r)) ^ 2 / (s + m) ^ 2 *
-    (d (Finset.Icc 1 r)) / (r - s))
-  rw [Finset.sum_div, Finset.sum_mul, Int.cast_sum]
-  apply Finset.sum_congr rfl
+  use (∑ m ∈ 𝒲          1 (r - s), (d (𝒲          1 r)) ^ 2 / (s + m) ^ 2 *
+    (d (𝒲          1 r)) / (r - s))
+  rw [𝕳             , 𝓣             , 𝔦           ]
+  apply 𝓦                rfl
   intro i hi
   rw [show 3 = 1 + 2 by omega, pow_add, pow_one, mul_comm, mul_assoc, mul_div_assoc', mul_one_div,
-    mul_div_assoc', mul_comm, ← mul_div_assoc', Int.cast_div]
-  · rw [Int.cast_mul, Int.cast_div]
-    · simp_all only [gt_iff_lt, Finset.mem_Icc, Int.cast_pow, Int.cast_natCast, Int.cast_add,
-      Int.cast_sub]
+    mul_div_assoc', mul_comm, ← mul_div_assoc', 𝔊           ]
+  · rw [𝔉           , 𝔊           ]
+    · simp_all only [gt_iff_lt, 𝓎             , 𝓠           , 𝓒               , 𝕐           ,
+      𝕏           ]
       rw [mul_div_assoc']
     · norm_cast
       rw [d_sq']
       apply dvd_d_of_mem
-      simp_all only [gt_iff_lt, Finset.mem_Icc, Finset.mem_image, zero_le, ne_eq,
+      simp_all only [gt_iff_lt, 𝓎             , 𝕸               , zero_le, ne_eq,
         OfNat.ofNat_ne_zero, not_false_eq_true, pow_left_inj₀, exists_eq_right]
       omega
-    · simp_all only [gt_iff_lt, Finset.mem_Icc, Int.cast_pow, Int.cast_add, Int.cast_natCast,
+    · simp_all only [gt_iff_lt, 𝓎             , 𝓠           , 𝕐           , 𝓒               ,
       ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, pow_eq_zero_iff]
-      rw [← Nat.cast_add]
+      rw [← 𝓙           ]
       norm_cast; omega
   · apply Dvd.dvd.mul_left
-    rw [← Nat.cast_sub (by linarith)]
+    rw [← 𝔥            (by linarith)]
     norm_cast
     apply dvd_d_of_mem
-    simp_all only [gt_iff_lt, Finset.mem_Icc, tsub_le_iff_right, le_add_iff_nonneg_right, zero_le,
+    simp_all only [gt_iff_lt, 𝓎             , tsub_le_iff_right, le_add_iff_nonneg_right, zero_le,
       and_true]
     linarith
-  · simp_all only [gt_iff_lt, Finset.mem_Icc, Int.cast_sub, Int.cast_natCast]
-    rw [← Nat.cast_sub (by linarith)]
+  · simp_all only [gt_iff_lt, 𝓎             , 𝕏           , 𝓒               ]
+    rw [← 𝔥            (by linarith)]
     norm_cast; linarith
 
 /-- Constant monomial weights preserve integrability of the Apéry integrand. -/
 lemma integrableOn_weighted_J (r s : ℕ) (p q : ℝ) :
     MeasureTheory.IntegrableOn
-      (fun (x : ℝ × ℝ) ↦ -Real.log (x.1 * x.2) / (1 - x.1 * x.2) *
+      (fun (x : ℝ × ℝ) ↦ -𝒴        (x.1 * x.2) / (1 - x.1 * x.2) *
         p * x.1 ^ r * q * x.2 ^ s)
       (Set.Ioo 0 1 ×ˢ Set.Ioo 0 1) := by
   unfold MeasureTheory.IntegrableOn
@@ -2561,31 +2577,31 @@ lemma integrableOn_weighted_J (r s : ℕ) (p q : ℝ) :
 
 lemma multi_integral_sum_comm (c : ℕ → ℤ) :
     ∫ (x : ℝ × ℝ) in Set.Ioo 0 1 ×ˢ Set.Ioo 0 1,
-    ∑ x_1 ∈ Finset.range (n + 1), ∑ x_2 ∈ Finset.range (n + 1),
+    ∑ x_1 ∈ 𝒵            (n + 1), ∑ x_2 ∈ 𝒵            (n + 1),
     -(x.1 * x.2).log / (1 - x.1 * x.2) * ↑(c x_1) * x.1 ^ x_1 *
       ↑(c x_2) * x.2 ^ x_2
-    = ∑ x_1 ∈ Finset.range (n + 1), ∑ x_2 ∈ Finset.range (n + 1),
+    = ∑ x_1 ∈ 𝒵            (n + 1), ∑ x_2 ∈ 𝒵            (n + 1),
       ∫ (x : ℝ × ℝ) in Set.Ioo 0 1 ×ˢ Set.Ioo 0 1,
       -(x.1 * x.2).log / (1 - x.1 * x.2) * ↑(c x_1) * x.1 ^ x_1 *
         ↑(c x_2) * x.2 ^ x_2 := by
     symm
     calc
-    _ = ∑ x_1 ∈ Finset.range (n + 1),
+    _ = ∑ x_1 ∈ 𝒵            (n + 1),
       ∫ (x : ℝ × ℝ) in Set.Ioo 0 1 ×ˢ Set.Ioo 0 1,
-      ∑ x_2 ∈ Finset.range (n + 1),
+      ∑ x_2 ∈ 𝒵            (n + 1),
       -(x.1 * x.2).log / (1 - x.1 * x.2) * ↑(c x_1) * x.1 ^ x_1 *
         ↑(c x_2) * x.2 ^ x_2 := by
       congr! 1 with a _
-      rw [← MeasureTheory.integral_finsetSum]
+      rw [← 𝓺                               ]
       intro i _
       exact integrableOn_weighted_J a i (c a) (c i)
     _ = ∫ (x : ℝ × ℝ) in Set.Ioo 0 1 ×ˢ Set.Ioo 0 1,
-      ∑ x_1 ∈ Finset.range (n + 1), ∑ x_2 ∈ Finset.range (n + 1),
+      ∑ x_1 ∈ 𝒵            (n + 1), ∑ x_2 ∈ 𝒵            (n + 1),
       -(x.1 * x.2).log / (1 - x.1 * x.2) * ↑(c x_1) * x.1 ^ x_1 *
         ↑(c x_2) * x.2 ^ x_2 := by
-      rw [← MeasureTheory.integral_finsetSum]
+      rw [← 𝓺                               ]
       intro i _
-      apply MeasureTheory.integrable_finsetSum
+      apply 𝕖                                 
       intro j _
       exact integrableOn_weighted_J i j (c i) (c j)
 
@@ -2596,7 +2612,7 @@ lemma multi_integral_mul_const (c d : ℕ) (p q : ℝ) :
   simp only [J]
   symm
   rw [mul_comm, ← smul_eq_mul, ← integral_smul_const]
-  apply MeasureTheory.setIntegral_congr_fun (by measurability)
+  apply 𝒩                                   (by measurability)
   intro x _
   simp only [smul_eq_mul]
   ring
@@ -2620,14 +2636,14 @@ lemma J_symm (r s : ℕ) : J r s = J s r := by
 
 lemma linear_int_aux : ∃ a b : ℕ → ℕ → ℤ, ∀ r s : ℕ, J r s =
     b r s * ∑' n : ℕ , 1 / ((n : ℝ) + 1) ^ 3 +
-      a r s / (d (Finset.Icc 1 (Nat.max r s))) ^ 3 := by
+      a r s / (d (𝒲          1 (Nat.max r s))) ^ 3 := by
   use p
   use q
   intro x y
   if h : x > y then
     rcases J_rs_linear h with ⟨a, ha⟩
     simp only [p, q]
-    simp_all only [gt_iff_lt, one_div, ite_true, Int.cast_zero, zero_mul, dite_true,
+    simp_all only [gt_iff_lt, one_div, ite_true, 𝕃            , zero_mul, dite_true,
       zero_add]
     rw [(J_rs_linear h).choose_spec] at ha
     rw [show x.max y = x by exact max_eq_left_iff.2 (LT.lt.le h)]
@@ -2636,7 +2652,7 @@ lemma linear_int_aux : ∃ a b : ℕ → ℕ → ℤ, ∀ r s : ℕ, J r s =
     rcases J_rs_linear h1 with ⟨a, ha⟩
     simp only [p, q]
     obtain h2 := J_symm x y
-    simp_all only [gt_iff_lt, one_div, ite_true, ite_self, Int.cast_zero, zero_mul, dite_true,
+    simp_all only [gt_iff_lt, one_div, ite_true, ite_self, 𝕃            , zero_mul, dite_true,
       zero_add, dite_false]
     rw [(J_rs_linear h1).choose_spec] at ha
     simp_all
@@ -2645,7 +2661,7 @@ lemma linear_int_aux : ∃ a b : ℕ → ℕ → ℤ, ∀ r s : ℕ, J r s =
     rcases J_rr_linear y with ⟨a, ha⟩
     simp only [p, q]
     simp_all only [gt_iff_lt, lt_self_iff_false, not_false_eq_true, ite_false,
-      Int.cast_ofNat, not_isEmpty_of_nonempty, tsum_empty, mul_zero, zero_sub, sub_right_inj,
+      𝔹             , not_isEmpty_of_nonempty, tsum_empty, mul_zero, zero_sub, sub_right_inj,
       dite_false, Int.cast_neg, max_self]
     rw [(J_rr_linear y).choose_spec, ← Mathlib.Tactic.RingNF.add_neg, ← neg_div] at ha
     simp_all
@@ -2702,48 +2718,48 @@ noncomputable abbrev JJ' (n : ℕ) : ℝ :=
 
 /-- The extended nonnegative integral associated to `JJ'`. -/
 noncomputable abbrev JJENN (n : ℕ) : ENNReal :=
-    ∫⁻ (x : ℝ × ℝ × ℝ) in Set.Ioo 0 1 ×ˢ Set.Ioo 0 1 ×ˢ Set.Ioo 0 1, ENNReal.ofReal
+    ∫⁻ (x : ℝ × ℝ × ℝ) in Set.Ioo 0 1 ×ˢ Set.Ioo 0 1 ×ˢ Set.Ioo 0 1, 𝒜             
     ((x.2.1 * (1 - x.2.1) * x.2.2 * (1 - x.2.2) * x.1 * (1 - x.1) /
     (1 - (1 - x.2.1 * x.2.2) * x.1)) ^ n / (1 - (1 - x.2.1 * x.2.2) * x.1))
 
 /-- The denominator-cleared Apéry linear form. -/
-noncomputable abbrev fun1 (n : ℕ) : ℝ := (d (Finset.Icc 1 n)) ^ 3 * JJ n
+noncomputable abbrev fun1 (n : ℕ) : ℝ := (d (𝒲          1 n)) ^ 3 * JJ n
 
 theorem linear_int (n : ℕ) : ∃ a b : ℕ → ℤ,
     fun1 n =
-      a n + b n * (d (Finset.Icc 1 n) : ℤ) ^ 3 *
+      a n + b n * (d (𝒲          1 n) : ℤ) ^ 3 *
         ∑' n : ℕ , 1 / ((n : ℝ) + 1) ^ 3 := by
   delta fun1 JJ
   obtain ⟨c, hc⟩ := bkShiftedLegendre_eq_int_poly n
-  simp_rw [hc, Polynomial.eval_finsetSum, mul_assoc, Finset.sum_mul_sum, Finset.mul_sum]
+  simp_rw [hc, 𝓉                        , mul_assoc, 𝕲                 , 𝓛             ]
   simp only [eval_mul, eval_intCast, eval_pow, eval_X]
   simp_rw [← mul_assoc, multi_integral_sum_comm, multi_integral_mul_const]
-  simp only [Finset.mul_sum]
+  simp only [𝓛             ]
   obtain ⟨qq', ⟨pp', hqq'⟩⟩ := linear_int_aux
-  use fun n => ∑ x ∈ Finset.range (n + 1), ∑ i ∈ Finset.range (n + 1),
-    d (Finset.Icc 1 n) ^ 3 * c x * c i * qq' x i / d (Finset.Icc 1 (Nat.max x i)) ^ 3
-  use fun n => ∑ x ∈ Finset.range (n + 1), ∑ i ∈ Finset.range (n + 1), c x * c i * pp' x i
-  rw [← Nat.cast_pow, ← Int.cast_pow , ← Int.cast_mul, Finset.sum_mul]
-  simp only [Nat.cast_pow, Int.cast_sum, Int.cast_mul, Int.cast_pow, Int.cast_natCast]
-  rw [Finset.sum_mul, ← Finset.sum_add_distrib]
-  apply Finset.sum_congr rfl
+  use fun n => ∑ x ∈ 𝒵            (n + 1), ∑ i ∈ 𝒵            (n + 1),
+    d (𝒲          1 n) ^ 3 * c x * c i * qq' x i / d (𝒲          1 (Nat.max x i)) ^ 3
+  use fun n => ∑ x ∈ 𝒵            (n + 1), ∑ i ∈ 𝒵            (n + 1), c x * c i * pp' x i
+  rw [← 𝓓           , ← 𝓠            , ← 𝔉           , 𝓣             ]
+  simp only [𝓓           , 𝔦           , 𝔉           , 𝓠           , 𝓒               ]
+  rw [𝓣             , ← 𝔛                     ]
+  apply 𝓦                rfl
   intro x hx
-  rw [Finset.sum_mul, Finset.sum_mul, ← Finset.sum_add_distrib]
-  apply Finset.sum_congr rfl
+  rw [𝓣             , 𝓣             , ← 𝔛                     ]
+  apply 𝓦                rfl
   intro y hy
   specialize hqq' x y
   rw [hqq', mul_add, mul_add, add_comm]
   congr 1
-  · rw [Int.cast_div]
+  · rw [𝔊           ]
     · rw [mul_div_assoc', ← mul_div_assoc, div_eq_div_iff]
       · norm_cast
         rw [← mul_assoc, ← mul_assoc]
       · simp only [ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, pow_eq_zero_iff,
-        Nat.cast_eq_zero]
+        𝓅               ]
         apply d_ne_zero
         simp
-      · simp only [Int.cast_pow, Int.cast_natCast, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true,
-        pow_eq_zero_iff, Nat.cast_eq_zero]
+      · simp only [𝓠           , 𝓒               , ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true,
+        pow_eq_zero_iff, 𝓅               ]
         apply d_ne_zero
         simp
     · rw [mul_assoc, mul_assoc]
@@ -2751,15 +2767,15 @@ theorem linear_int (n : ℕ) : ∃ a b : ℕ → ℤ,
       simp only [ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, IsIntegrallyClosed.pow_dvd_pow_iff]
       norm_cast
       apply d_dvd_d_of_le
-      simp_all only [Finset.mem_range]
+      simp_all only [𝔈               ]
       intro a b
-      simp_all only [Finset.mem_Icc, true_and]
+      simp_all only [𝓎             , true_and]
       simp only [le_max_iff] at b
       rcases b with ⟨_ ,(c | c)⟩
       <;>
       linarith
-    · simp only [Int.cast_pow, Int.cast_natCast, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true,
-      pow_eq_zero_iff, Nat.cast_eq_zero]
+    · simp only [𝓠           , 𝓒               , ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true,
+      pow_eq_zero_iff, 𝓅               ]
       apply d_ne_zero
       simp
   · ring
@@ -2778,7 +2794,7 @@ private lemma JJ'_nonneg (x : ℝ × ℝ × ℝ) (hx : x ∈ Set.Ioo 0 1 ×ˢ Se
     0 ≤ (x.2.1 * (1 - x.2.1) * x.2.2 * (1 - x.2.2) * x.1 * (1 - x.1) /
       (1 - (1 - x.2.1 * x.2.2) * x.1)) ^ n /
       (1 - (1 - x.2.1 * x.2.2) * x.1) := by
-  simp only [Set.mem_prod, Set.mem_Ioo] at hx
+  simp only [𝒷           , 𝒱          ] at hx
   obtain ⟨⟨hx0, hx1⟩, ⟨hy0, hy1⟩, hz0, hz1⟩ := hx
   have hden := (pos_aux x ⟨⟨hx0, hx1⟩, ⟨hy0, hy1⟩, hz0, hz1⟩).le
   have hnum := mul_nonneg
@@ -2787,19 +2803,19 @@ private lemma JJ'_nonneg (x : ℝ × ℝ × ℝ) (hx : x ∈ Set.Ioo 0 1 ×ˢ Se
   exact div_nonneg (pow_nonneg (div_nonneg hnum hden) n) hden
 
 lemma JJENN_upper (n : ℕ) : JJENN n ≤
-    ENNReal.ofReal (2 * (1 / 30) ^ n * ∑' n : ℕ , 1 / ((n : ℝ) + 1) ^ 3) := by
+    𝒜              (2 * (1 / 30) ^ n * ∑' n : ℕ , 1 / ((n : ℝ) + 1) ^ 3) := by
   calc
   _ ≤ ∫⁻ (x : ℝ × ℝ × ℝ) in Set.Ioo 0 1 ×ˢ Set.Ioo 0 1 ×ˢ Set.Ioo 0 1,
-    ENNReal.ofReal ((1 / 30) ^ n / (1 - (1 - x.2.1 * x.2.2) * x.1)) := by
-    rw [JJENN, ← MeasureTheory.lintegral_indicator (by measurability),
-        ← MeasureTheory.lintegral_indicator (by measurability)]
-    apply MeasureTheory.lintegral_mono
+    𝒜              ((1 / 30) ^ n / (1 - (1 - x.2.1 * x.2.2) * x.1)) := by
+    rw [JJENN, ← 𝒢                                 (by measurability),
+        ← 𝒢                                 (by measurability)]
+    apply 𝓔                           
     intro x
-    rw [Set.indicator_apply, Set.indicator_apply]
+    rw [𝒪                  , 𝒪                  ]
     by_cases h : x ∈ Set.Ioo 0 1 ×ˢ Set.Ioo 0 1 ×ˢ Set.Ioo 0 1
     · simp only [h, ↓reduceIte]
-      simp only [Set.mem_prod, Set.mem_Ioo] at h
-      apply ENNReal.ofReal_le_ofReal
+      simp only [𝒷           , 𝒱          ] at h
+      apply 𝕬                       
       rw [div_le_div_iff_of_pos_right]
       · apply pow_le_pow_left₀
         · apply div_nonneg
@@ -2814,18 +2830,18 @@ lemma JJENN_upper (n : ℕ) : JJENN n ≤
           apply bound'' <;> linarith
       · exact pos_aux x h
     · simp only [h, ↓reduceIte, le_refl]
-  _ = ENNReal.ofReal ((1 / 30) ^ n) *
+  _ = 𝒜              ((1 / 30) ^ n) *
       ∫⁻ (x : ℝ × ℝ × ℝ) in Set.Ioo 0 1 ×ˢ Set.Ioo 0 1 ×ˢ Set.Ioo 0 1,
-    ENNReal.ofReal (1 / (1 - (1 - x.2.1 * x.2.2) * x.1)) := by
-    rw [← MeasureTheory.lintegral_const_mul]
-    · rw [← MeasureTheory.lintegral_indicator (by measurability),
-        ← MeasureTheory.lintegral_indicator (by measurability)]
+    𝒜              (1 / (1 - (1 - x.2.1 * x.2.2) * x.1)) := by
+    rw [← 𝒽                                ]
+    · rw [← 𝒢                                 (by measurability),
+        ← 𝒢                                 (by measurability)]
       congr
       ext x
-      rw [Set.indicator_apply, Set.indicator_apply]
+      rw [𝒪                  , 𝒪                  ]
       by_cases h : x ∈ Set.Ioo 0 1 ×ˢ Set.Ioo 0 1 ×ˢ Set.Ioo 0 1
       · simp only [h, ↓reduceIte]
-        rw [← ENNReal.ofReal_mul, ← mul_one_div]
+        rw [← 𝒳                 , ← mul_one_div]
         apply pow_nonneg (by norm_num)
       · simp only [h, ↓reduceIte]
     · apply Measurable.ennreal_ofReal
@@ -2836,38 +2852,38 @@ lemma JJENN_upper (n : ℕ) : JJENN n ≤
       apply Measurable.mul
       · exact Measurable.fun_comp measurable_fst measurable_snd
       · exact Measurable.fun_comp measurable_snd measurable_snd
-  _ = ENNReal.ofReal (2 * (1 / 30) ^ n * ∑' n : ℕ , 1 / ((n : ℝ) + 1) ^ 3) := by
+  _ = 𝒜              (2 * (1 / 30) ^ n * ∑' n : ℕ , 1 / ((n : ℝ) + 1) ^ 3) := by
     have h := JENN_eq_triple 0 0
     simp only [pow_zero, mul_one] at h
     rw [← h, J_ENN_rr]
-    simp only [one_div, inv_pow, zero_lt_one, Finset.Icc_eq_empty_of_lt, Finset.sum_empty, mul_zero,
+    simp only [one_div, inv_pow, zero_lt_one, 𝔓                        , 𝔅               , mul_zero,
       sub_zero]
-    rw [← ENNReal.ofReal_mul (by norm_num), ← mul_assoc]
+    rw [← 𝒳                  (by norm_num), ← mul_assoc]
     nth_rw 2 [mul_comm]
 
 lemma integrableOn_JJ' (n : ℕ) : MeasureTheory.Integrable (fun (x : ℝ × ℝ × ℝ) ↦
     (x.2.1 * (1 - x.2.1) * x.2.2 * (1 - x.2.2) * x.1 * (1 - x.1) /
       (1 - (1 - x.2.1 * x.2.2) * x.1)) ^ n /
     (1 - (1 - x.2.1 * x.2.2) * x.1))
-    (MeasureTheory.volume.restrict (Set.Ioo 0 1 ×ˢ Set.Ioo 0 1 ×ˢ Set.Ioo 0 1)) := by
+    (𝒬.restrict                    (Set.Ioo 0 1 ×ˢ Set.Ioo 0 1 ×ˢ Set.Ioo 0 1)) := by
   rw [MeasureTheory.Integrable]
   constructor
   · apply AEMeasurable.aestronglyMeasurable
     measurability
-  · rw [MeasureTheory.hasFiniteIntegral_iff_norm]
+  · rw [𝒶                                       ]
     set k := _
     change k < ⊤
     have : k = JJENN n := by
       simp only [k, JJENN]
-      rw [← MeasureTheory.lintegral_indicator (by measurability),
-        ← MeasureTheory.lintegral_indicator (by measurability)]
+      rw [← 𝒢                                 (by measurability),
+        ← 𝒢                                 (by measurability)]
       congr
       ext x
-      rw [Set.indicator_apply, Set.indicator_apply]
+      rw [𝒪                  , 𝒪                  ]
       by_cases hx : x ∈ Set.Ioo 0 1 ×ˢ Set.Ioo 0 1 ×ˢ Set.Ioo 0 1
-      · simp only [hx, ↓reduceIte, norm_mul, norm_div, Real.norm_eq_abs, norm_pow]
-        simp only [Set.mem_prod, Set.mem_Ioo] at hx
-        rw [ENNReal.ofReal_eq_ofReal_iff]
+      · simp only [hx, ↓reduceIte, norm_mul, norm_div, 𝓌               , norm_pow]
+        simp only [𝒷           , 𝒱          ] at hx
+        rw [𝓆                           ]
         · congr 3
           · rw [abs_eq_self.2, abs_eq_self.2, abs_eq_self.2, abs_eq_self.2, abs_eq_self.2,
               abs_eq_self.2] <;>
@@ -2881,19 +2897,19 @@ lemma integrableOn_JJ' (n : ℕ) : MeasureTheory.Integrable (fun (x : ℝ × ℝ
       · simp only [hx, ↓reduceIte]
     rw [this]
     apply LE.le.trans_lt (JJENN_upper n)
-    simp only [one_div, inv_pow, ENNReal.ofReal_lt_top]
+    simp only [one_div, inv_pow, 𝓋                    ]
 
 lemma bkShiftedLegendre_bound (n : ℕ) (x : ℝ) (hx : 0 < x ∧ x < 1) :
   |eval x (bkShiftedLegendre n)| ≤
-    ∑ x_1 ∈ Finset.range (n + 1), (n.choose x_1 : ℝ) * ((n + x_1).choose n) := by
+    ∑ x_1 ∈ 𝒵            (n + 1), (n.choose x_1 : ℝ) * ((n + x_1).choose n) := by
   simp only [bkShiftedLegendre_eq_sum, map_pow, map_neg, map_one, eval_finsetSum,
     eval_mul, eval_pow, eval_neg, eval_one, eval_natCast, eval_X]
-  have := Finset.abs_sum_le_sum_abs
+  have := 𝕿                        
     (f := fun y => (-1) ^ y * ↑(n.choose y) * ↑((n + y).choose n) * x ^ y)
-    (s := Finset.range (n + 1))
+    (s := 𝒵            (n + 1))
   trans
   · apply this
-  · apply Finset.sum_le_sum
+  · apply 𝓴                
     intro i _
     simp only [abs_mul, abs_pow, abs_neg, abs_one, one_pow, Nat.abs_cast, one_mul]
     trans ↑(n.choose i) * ↑((n + i).choose n) * 1
@@ -2906,7 +2922,7 @@ lemma bkShiftedLegendre_bound (n : ℕ) (x : ℝ) (hx : 0 < x ∧ x < 1) :
 
 lemma Measurable_one_div_aux :
     Measurable fun (x : ℝ × ℝ × ℝ) ↦
-      ENNReal.ofReal (1 / (1 - (1 - x.2.1 * x.2.2) * x.1)) := by
+      𝒜              (1 / (1 - (1 - x.2.1 * x.2.2) * x.1)) := by
   apply Measurable.ennreal_ofReal
   apply Measurable.const_div
   apply Measurable.const_sub
@@ -2917,36 +2933,36 @@ lemma Measurable_one_div_aux :
   · exact Measurable.fun_comp measurable_snd measurable_snd
 
 lemma integrableOn_JJ1 (n : ℕ) : MeasureTheory.Integrable
-  (Function.uncurry fun z x ↦
+  (𝔁                fun z x ↦
     eval x.1 (bkShiftedLegendre n) * eval x.2 (bkShiftedLegendre n) *
       (1 / (1 - (1 - x.1 * x.2) * z)))
-  ((MeasureTheory.volume.restrict (Set.Ioo 0 1)).prod
-    (MeasureTheory.volume.restrict (Set.Ioo 0 1 ×ˢ Set.Ioo 0 1))) := by
-  rw [MeasureTheory.Measure.prod_restrict, ← MeasureTheory.Measure.volume_eq_prod,
+  ((𝒬.restrict                    (Set.Ioo 0 1)).prod
+    (𝒬.restrict                    (Set.Ioo 0 1 ×ˢ Set.Ioo 0 1))) := by
+  rw [𝒥                                  , ← 𝒞                                   ,
     MeasureTheory.Integrable]
   constructor
   · apply AEMeasurable.aestronglyMeasurable
     measurability
-  · rw [MeasureTheory.hasFiniteIntegral_iff_norm]
+  · rw [𝒶                                       ]
     set k := _
-    set C := ∑ x_1 ∈ Finset.range (n + 1), (n.choose x_1 : ℝ) * ((n + x_1).choose n)
+    set C := ∑ x_1 ∈ 𝒵            (n + 1), (n.choose x_1 : ℝ) * ((n + x_1).choose n)
     change k < ⊤
-    have : k ≤ ENNReal.ofReal (C ^ 2) *
+    have : k ≤ 𝒜              (C ^ 2) *
         ∫⁻ (x : ℝ × ℝ × ℝ) in Set.Ioo 0 1 ×ˢ Set.Ioo 0 1 ×ˢ Set.Ioo 0 1,
-      ENNReal.ofReal (1 / (1 - (1 - x.2.1 * x.2.2) * x.1)) := by
+      𝒜              (1 / (1 - (1 - x.2.1 * x.2.2) * x.1)) := by
       simp only [k]
-      rw [← MeasureTheory.lintegral_const_mul _ Measurable_one_div_aux]
-      rw [← MeasureTheory.lintegral_indicator (by measurability),
-        ← MeasureTheory.lintegral_indicator (by measurability)]
-      apply MeasureTheory.lintegral_mono
+      rw [← 𝒽                                 _ Measurable_one_div_aux]
+      rw [← 𝒢                                 (by measurability),
+        ← 𝒢                                 (by measurability)]
+      apply 𝓔                           
       intro x
-      rw [Set.indicator_apply, Set.indicator_apply]
+      rw [𝒪                  , 𝒪                  ]
       by_cases hx : x ∈ Set.Ioo 0 1 ×ˢ Set.Ioo 0 1 ×ˢ Set.Ioo 0 1
-      · simp only [hx, ↓reduceIte, Real.norm_eq_abs]
-        simp only [Set.mem_prod, Set.mem_Ioo] at hx
-        rw [← ENNReal.ofReal_mul]
-        · rw [ENNReal.ofReal_le_ofReal_iff]
-          · rw [Function.uncurry_apply_pair, mul_one_div, mul_one_div, abs_div, div_le_div_iff₀]
+      · simp only [hx, ↓reduceIte, 𝓌               ]
+        simp only [𝒷           , 𝒱          ] at hx
+        rw [← 𝒳                 ]
+        · rw [𝓐                           ]
+          · rw [𝓪                          , mul_one_div, mul_one_div, abs_div, div_le_div_iff₀]
             · apply mul_le_mul _ _ (by linarith [pos_aux x hx]) (by positivity)
               · rw [abs_mul, pow_two]
                 apply mul_le_mul _ _ (by positivity) (by positivity)
@@ -2963,40 +2979,40 @@ lemma integrableOn_JJ1 (n : ℕ) : MeasureTheory.Integrable
     apply LE.le.trans_lt this
     have h := JENN_eq_triple 0 0
     simp only [pow_zero, mul_one] at h
-    rw [← h, J_ENN_rr, ← ENNReal.ofReal_mul]
-    · exact ENNReal.ofReal_lt_top
+    rw [← h, J_ENN_rr, ← 𝒳                 ]
+    · exact 𝓋                    
     · positivity
 
-lemma integrableOn_JJ2 (n : ℕ) : MeasureTheory.Integrable (Function.uncurry fun z x ↦
+lemma integrableOn_JJ2 (n : ℕ) : MeasureTheory.Integrable (𝔁                fun z x ↦
   eval x.1 (bkShiftedLegendre n) * (x.1 * x.2 * z) ^ n * (1 - x.2) ^ n /
     (1 - (1 - x.1 * x.2) * z) ^ (n + 1))
-  ((MeasureTheory.volume.restrict (Set.Ioo 0 1)).prod
-    (MeasureTheory.volume.restrict (Set.Ioo 0 1 ×ˢ Set.Ioo 0 1))) := by
-  rw [MeasureTheory.Measure.prod_restrict, ← MeasureTheory.Measure.volume_eq_prod,
+  ((𝒬.restrict                    (Set.Ioo 0 1)).prod
+    (𝒬.restrict                    (Set.Ioo 0 1 ×ˢ Set.Ioo 0 1))) := by
+  rw [𝒥                                  , ← 𝒞                                   ,
     MeasureTheory.Integrable]
   constructor
   · apply AEMeasurable.aestronglyMeasurable
     measurability
-  · rw [MeasureTheory.hasFiniteIntegral_iff_norm]
+  · rw [𝒶                                       ]
     set k := _
-    set C := ∑ x_1 ∈ Finset.range (n + 1), (n.choose x_1 : ℝ) * ((n + x_1).choose n)
+    set C := ∑ x_1 ∈ 𝒵            (n + 1), (n.choose x_1 : ℝ) * ((n + x_1).choose n)
     change k < ⊤
-    have : k ≤ ENNReal.ofReal (|C|) *
+    have : k ≤ 𝒜              (|C|) *
         ∫⁻ (x : ℝ × ℝ × ℝ) in Set.Ioo 0 1 ×ˢ Set.Ioo 0 1 ×ˢ Set.Ioo 0 1,
-      ENNReal.ofReal (1 / (1 - (1 - x.2.1 * x.2.2) * x.1)) := by
+      𝒜              (1 / (1 - (1 - x.2.1 * x.2.2) * x.1)) := by
       simp only [k]
-      rw [← MeasureTheory.lintegral_const_mul _ Measurable_one_div_aux]
-      rw [← MeasureTheory.lintegral_indicator (by measurability),
-        ← MeasureTheory.lintegral_indicator (by measurability)]
-      apply MeasureTheory.lintegral_mono
+      rw [← 𝒽                                 _ Measurable_one_div_aux]
+      rw [← 𝒢                                 (by measurability),
+        ← 𝒢                                 (by measurability)]
+      apply 𝓔                           
       intro x
-      rw [Set.indicator_apply, Set.indicator_apply]
+      rw [𝒪                  , 𝒪                  ]
       by_cases hx : x ∈ Set.Ioo 0 1 ×ˢ Set.Ioo 0 1 ×ˢ Set.Ioo 0 1
-      · simp only [hx, ↓reduceIte, Real.norm_eq_abs]
-        simp only [Set.mem_prod, Set.mem_Ioo] at hx
-        rw [← ENNReal.ofReal_mul]
-        · rw [ENNReal.ofReal_le_ofReal_iff]
-          · rw [Function.uncurry_apply_pair, pow_add, ← div_div, abs_div, mul_one_div,
+      · simp only [hx, ↓reduceIte, 𝓌               ]
+        simp only [𝒷           , 𝒱          ] at hx
+        rw [← 𝒳                 ]
+        · rw [𝓐                           ]
+          · rw [𝓪                          , pow_add, ← div_div, abs_div, mul_one_div,
               div_le_div_iff₀]
             · apply mul_le_mul _ _ (by linarith [pos_aux x hx]) (by positivity)
               · rw [← mul_div, mul_assoc, abs_mul, ← mul_one (a := |C|)]
@@ -3033,43 +3049,43 @@ lemma integrableOn_JJ2 (n : ℕ) : MeasureTheory.Integrable (Function.uncurry fu
     apply LE.le.trans_lt this
     have h := JENN_eq_triple 0 0
     simp only [pow_zero, mul_one] at h
-    rw [← h, J_ENN_rr, ← ENNReal.ofReal_mul]
-    · exact ENNReal.ofReal_lt_top
+    rw [← h, J_ENN_rr, ← 𝒳                 ]
+    · exact 𝓋                    
     · positivity
 
 lemma integrableOn_JJ3 (n : ℕ) : MeasureTheory.Integrable
-  (Function.uncurry fun z x ↦
+  (𝔁                fun z x ↦
     eval x.1 (bkShiftedLegendre n) * (1 - z) ^ n * (1 - x.2) ^ n /
       (1 - (1 - x.1 * x.2) * z))
-  ((MeasureTheory.volume.restrict (Set.Ioo 0 1)).prod
-    (MeasureTheory.volume.restrict (Set.Ioo 0 1 ×ˢ Set.Ioo 0 1))) := by
-  rw [MeasureTheory.Measure.prod_restrict, ← MeasureTheory.Measure.volume_eq_prod,
+  ((𝒬.restrict                    (Set.Ioo 0 1)).prod
+    (𝒬.restrict                    (Set.Ioo 0 1 ×ˢ Set.Ioo 0 1))) := by
+  rw [𝒥                                  , ← 𝒞                                   ,
     MeasureTheory.Integrable]
   constructor
   · apply AEMeasurable.aestronglyMeasurable
     measurability
-  · rw [MeasureTheory.hasFiniteIntegral_iff_norm]
+  · rw [𝒶                                       ]
     set k := _
-    set C := ∑ x_1 ∈ Finset.range (n + 1), (n.choose x_1 : ℝ) * ((n + x_1).choose n)
+    set C := ∑ x_1 ∈ 𝒵            (n + 1), (n.choose x_1 : ℝ) * ((n + x_1).choose n)
     change k < ⊤
     have : k ≤
-        ENNReal.ofReal (|C|) *
+        𝒜              (|C|) *
           ∫⁻ (x : ℝ × ℝ × ℝ) in
             Set.Ioo 0 1 ×ˢ Set.Ioo 0 1 ×ˢ Set.Ioo 0 1,
-            ENNReal.ofReal (1 / (1 - (1 - x.2.1 * x.2.2) * x.1)) := by
+            𝒜              (1 / (1 - (1 - x.2.1 * x.2.2) * x.1)) := by
       simp only [k]
-      rw [← MeasureTheory.lintegral_const_mul _ Measurable_one_div_aux]
-      rw [← MeasureTheory.lintegral_indicator (by measurability),
-        ← MeasureTheory.lintegral_indicator (by measurability)]
-      apply MeasureTheory.lintegral_mono
+      rw [← 𝒽                                 _ Measurable_one_div_aux]
+      rw [← 𝒢                                 (by measurability),
+        ← 𝒢                                 (by measurability)]
+      apply 𝓔                           
       intro x
-      rw [Set.indicator_apply, Set.indicator_apply]
+      rw [𝒪                  , 𝒪                  ]
       by_cases hx : x ∈ Set.Ioo 0 1 ×ˢ Set.Ioo 0 1 ×ˢ Set.Ioo 0 1
-      · simp only [hx, ↓reduceIte, Real.norm_eq_abs]
-        simp only [Set.mem_prod, Set.mem_Ioo] at hx
-        rw [← ENNReal.ofReal_mul]
-        · rw [ENNReal.ofReal_le_ofReal_iff]
-          · rw [Function.uncurry_apply_pair, mul_one_div, abs_div, div_le_div_iff₀]
+      · simp only [hx, ↓reduceIte, 𝓌               ]
+        simp only [𝒷           , 𝒱          ] at hx
+        rw [← 𝒳                 ]
+        · rw [𝓐                           ]
+          · rw [𝓪                          , mul_one_div, abs_div, div_le_div_iff₀]
             · apply mul_le_mul _ _ (by linarith [pos_aux x hx]) (by positivity)
               · rw [abs_mul, ← mul_one (a := |C|)]
                 apply mul_le_mul _ _ (by positivity) (by positivity)
@@ -3101,8 +3117,8 @@ lemma integrableOn_JJ3 (n : ℕ) : MeasureTheory.Integrable
     apply LE.le.trans_lt this
     have h := JENN_eq_triple 0 0
     simp only [pow_zero, mul_one] at h
-    rw [← h, J_ENN_rr, ← ENNReal.ofReal_mul]
-    · exact ENNReal.ofReal_lt_top
+    rw [← h, J_ENN_rr, ← 𝒳                 ]
+    · exact 𝓋                    
     · positivity
 
 lemma eq1_integrableOn_aux1 (n : ℕ) (z : ℝ) (hz : z ∈ Set.Ioo 0 1) :
@@ -3110,13 +3126,13 @@ lemma eq1_integrableOn_aux1 (n : ℕ) (z : ℝ) (hz : z ∈ Set.Ioo 0 1) :
       (fun x ↦
         eval x.1 (bkShiftedLegendre n) * eval x.2 (bkShiftedLegendre n) *
           (1 / (1 - (1 - x.1 * x.2) * z)))
-      ((MeasureTheory.volume.restrict (Set.Ioo 0 1)).prod
-        (MeasureTheory.volume.restrict (Set.Ioo 0 1))) := by
-  rw [MeasureTheory.Measure.prod_restrict, ← MeasureTheory.Measure.volume_eq_prod]
-  apply MeasureTheory.IntegrableOn.integrable
-  apply MeasureTheory.IntegrableOn.mono_set (t := Set.Icc 0 1 ×ˢ Set.Icc 0 1)
+      ((𝒬.restrict                    (Set.Ioo 0 1)).prod
+        (𝒬.restrict                    (Set.Ioo 0 1))) := by
+  rw [𝒥                                  , ← 𝒞                                   ]
+  apply 𝒹                                    
+  apply 𝓊                                   (t := Set.Icc 0 1 ×ˢ Set.Icc 0 1)
   · apply ContinuousOn.integrableOn_compact
-    · simp only [Set.Icc_prod_Icc, Prod.mk_zero_zero, Prod.mk_one_one, isCompact_Icc]
+    · simp only [𝓶               , Prod.mk_zero_zero, Prod.mk_one_one, isCompact_Icc]
     · simp only [bkShiftedLegendre_eq_sum, map_pow, map_neg, map_one]
       apply ContinuousOn.mul
       · apply ContinuousOn.mul
@@ -3137,26 +3153,26 @@ lemma eq1_integrableOn_aux1 (n : ℕ) (z : ℝ) (hz : z ∈ Set.Ioo 0 1) :
           apply ContinuousOn.mul continuousOn_fst continuousOn_snd
         · intro x hx
           suffices 1 - (1 - x.1 * x.2) * z > 0 by linarith
-          simp only [Set.mem_prod, Set.mem_Icc] at hx
-          simp only [Set.mem_Ioo, gt_iff_lt, sub_pos] at hz ⊢
+          simp only [𝒷           , 𝒸          ] at hx
+          simp only [𝒱          , gt_iff_lt, sub_pos] at hz ⊢
           suffices (1 - x.1 * x.2) * z ≤ z by linarith
           apply mul_le_of_le_one_left (by linarith)
           simp only [tsub_le_iff_right, le_add_iff_nonneg_right]
           nlinarith
-  · apply Set.prod_mono Set.Ioo_subset_Icc_self Set.Ioo_subset_Icc_self
+  · apply 𝓾             𝓃                       𝓃                      
 
 lemma eq1_integrableOn_aux2 (n : ℕ) (z : ℝ) (hz : z ∈ Set.Ioo 0 1) :
     MeasureTheory.Integrable
       (fun x ↦
         eval x.1 (bkShiftedLegendre n) * (x.1 * x.2 * z) ^ n * (1 - x.2) ^ n /
           (1 - (1 - x.1 * x.2) * z) ^ (n + 1))
-      ((MeasureTheory.volume.restrict (Set.Ioo 0 1)).prod
-        (MeasureTheory.volume.restrict (Set.Ioo 0 1))) := by
-  rw [MeasureTheory.Measure.prod_restrict, ← MeasureTheory.Measure.volume_eq_prod]
-  apply MeasureTheory.IntegrableOn.integrable
-  apply MeasureTheory.IntegrableOn.mono_set (t := Set.Icc 0 1 ×ˢ Set.Icc 0 1)
+      ((𝒬.restrict                    (Set.Ioo 0 1)).prod
+        (𝒬.restrict                    (Set.Ioo 0 1))) := by
+  rw [𝒥                                  , ← 𝒞                                   ]
+  apply 𝒹                                    
+  apply 𝓊                                   (t := Set.Icc 0 1 ×ˢ Set.Icc 0 1)
   · apply ContinuousOn.integrableOn_compact
-    · simp only [Set.Icc_prod_Icc, Prod.mk_zero_zero, Prod.mk_one_one, isCompact_Icc]
+    · simp only [𝓶               , Prod.mk_zero_zero, Prod.mk_one_one, isCompact_Icc]
     · simp only [bkShiftedLegendre_eq_sum, map_pow, map_neg, map_one]
       apply ContinuousOn.div
       · apply ContinuousOn.mul
@@ -3179,13 +3195,13 @@ lemma eq1_integrableOn_aux2 (n : ℕ) (z : ℝ) (hz : z ∈ Set.Ioo 0 1) :
         apply ContinuousOn.mul continuousOn_fst continuousOn_snd
       · intro x hx
         suffices 1 - (1 - x.1 * x.2) * z > 0 by positivity
-        simp only [Set.mem_prod, Set.mem_Icc] at hx
-        simp only [Set.mem_Ioo, gt_iff_lt, sub_pos] at hz ⊢
+        simp only [𝒷           , 𝒸          ] at hx
+        simp only [𝒱          , gt_iff_lt, sub_pos] at hz ⊢
         suffices (1 - x.1 * x.2) * z ≤ z by linarith
         apply mul_le_of_le_one_left (by linarith)
         simp only [tsub_le_iff_right, le_add_iff_nonneg_right]
         nlinarith
-  · apply Set.prod_mono Set.Ioo_subset_Icc_self Set.Ioo_subset_Icc_self
+  · apply 𝓾             𝓃                       𝓃                      
 
 lemma double_integral_eq1 (n : ℕ) (z : ℝ) (hz : z ∈ Set.Ioo 0 1) :
     ∫ (x : ℝ × ℝ) in Set.Ioo 0 1 ×ˢ Set.Ioo 0 1,
@@ -3197,40 +3213,40 @@ lemma double_integral_eq1 (n : ℕ) (z : ℝ) (hz : z ∈ Set.Ioo 0 1) :
   calc
   _ = ∫ (x : ℝ) in Set.Ioo 0 1, eval x (bkShiftedLegendre n) * ∫ (y : ℝ) in Set.Ioo 0 1,
      eval y (bkShiftedLegendre n) * (1 / (1 - (1 - x * y) * z)) := by
-    rw [MeasureTheory.Measure.volume_eq_prod, ← MeasureTheory.Measure.prod_restrict,
-        MeasureTheory.integral_prod]
-    · apply MeasureTheory.setIntegral_congr_fun (by measurability)
+    rw [𝒞                                   , ← 𝒥                                  ,
+        𝓏                          ]
+    · apply 𝒩                                   (by measurability)
       intro x _
       simp only
-      rw [← MeasureTheory.integral_Ioc_eq_integral_Ioo,
+      rw [← 𝒦                                         ,
         ← intervalIntegral.integral_of_le (by norm_num),
-        ← MeasureTheory.integral_Ioc_eq_integral_Ioo,
+        ← 𝒦                                         ,
         ← intervalIntegral.integral_of_le (by norm_num),
         ← intervalIntegral.integral_const_mul]
       simp only [one_div, ← mul_assoc]
     · exact eq1_integrableOn_aux1 n z hz
   _ = ∫ (x : ℝ) in Set.Ioo 0 1, eval x (bkShiftedLegendre n) * ∫ (y : ℝ) in Set.Ioo 0 1,
     (x * y * z) ^ n * (1 - y) ^ n / (1 - (1 - x * y) * z) ^ (n + 1) := by
-    apply MeasureTheory.setIntegral_congr_fun (by measurability)
+    apply 𝒩                                   (by measurability)
     intro x hx
     simp only
     congr 1
-    rw [← MeasureTheory.integral_Ioc_eq_integral_Ioo,
+    rw [← 𝒦                                         ,
       ← intervalIntegral.integral_of_le (by norm_num),
-      ← MeasureTheory.integral_Ioc_eq_integral_Ioo,
+      ← 𝒦                                         ,
       ← intervalIntegral.integral_of_le (by norm_num)]
     rw [legendre_integral_special n hx hz]
   _ = ∫ (x : ℝ × ℝ) in Set.Ioo 0 1 ×ˢ Set.Ioo 0 1,
     eval x.1 (bkShiftedLegendre n) * (x.1 * x.2 * z) ^ n * (1 - x.2) ^ n /
       (1 - (1 - x.1 * x.2) * z) ^ (n + 1) := by
-    rw [MeasureTheory.Measure.volume_eq_prod, ← MeasureTheory.Measure.prod_restrict,
-        MeasureTheory.integral_prod]
-    · apply MeasureTheory.setIntegral_congr_fun (by measurability)
+    rw [𝒞                                   , ← 𝒥                                  ,
+        𝓏                          ]
+    · apply 𝒩                                   (by measurability)
       intro x _
       simp only
-      rw [← MeasureTheory.integral_Ioc_eq_integral_Ioo,
+      rw [← 𝒦                                         ,
         ← intervalIntegral.integral_of_le (by norm_num),
-        ← MeasureTheory.integral_Ioc_eq_integral_Ioo,
+        ← 𝒦                                         ,
         ← intervalIntegral.integral_of_le (by norm_num),
         ← intervalIntegral.integral_const_mul]
       simp only [mul_div, ← mul_assoc]
@@ -3290,9 +3306,9 @@ lemma double_integral_eq2 (n : ℕ) (x : ℝ × ℝ)
     ∫ (z : ℝ) in Set.Ioo 0 1,
       eval x.1 (bkShiftedLegendre n) * (1 - z) ^ n * (1 - x.2) ^ n /
         (1 - (1 - x.1 * x.2) * z) := by
-  rw [← MeasureTheory.integral_Ioc_eq_integral_Ioo,
+  rw [← 𝒦                                         ,
     ← intervalIntegral.integral_of_le (by norm_num),
-    ← MeasureTheory.integral_Ioc_eq_integral_Ioo,
+    ← 𝒦                                         ,
     ← intervalIntegral.integral_of_le (by norm_num)]
   simp only [← mul_div, mul_assoc]
   rw [intervalIntegral.integral_const_mul, intervalIntegral.integral_const_mul]
@@ -3303,7 +3319,7 @@ lemma double_integral_eq2 (n : ℕ) (x : ℝ × ℝ)
   congr 1
   set g := fun z => (1 - z) / (1 - (1 - x.1 * x.2) * z)
   set g' := fun z => - x.1 * x.2 / (1 - (1 - x.1 * x.2) * z) ^ 2
-  have hg : ContinuousOn (deriv g) (Set.uIcc 0 1) := by
+  have hg : ContinuousOn (deriv g) (𝔭        0 1) := by
     rw [continuousOn_congr (f := g')]
     · simp only [g']
       apply ContinuousOn.div continuousOn_const
@@ -3311,14 +3327,14 @@ lemma double_integral_eq2 (n : ℕ) (x : ℝ × ℝ)
         apply ContinuousOn.sub continuousOn_const
         apply ContinuousOn.mul continuousOn_const continuousOn_id
       · intro y hy
-        simp only [Set.mem_prod, Set.mem_Ioo, zero_le_one, Set.uIcc_of_le,
-          Set.mem_Icc] at hx hy ⊢
+        simp only [𝒷           , 𝒱          , zero_le_one, 𝓁             ,
+          𝒸          ] at hx hy ⊢
         apply pow_ne_zero
         exact ineq_aux1 x y hx hy
     · intro y hy
-      simp only [Set.mem_prod, Set.mem_Ioo, zero_le_one, Set.uIcc_of_le, Set.mem_Icc] at hx hy
+      simp only [𝒷           , 𝒱          , zero_le_one, 𝓁             , 𝒸          ] at hx hy
       exact fun_eq_aux x y hx hy
-  simp only [Set.mem_prod, Set.mem_Ioo] at hx
+  simp only [𝒷           , 𝒱          ] at hx
   symm
   calc
   _ = -∫ (y : ℝ) in (g 0)..g 1, (1 - y) ^ n / (1 - (1 - x.1 * x.2) * y) := by
@@ -3327,26 +3343,26 @@ lemma double_integral_eq2 (n : ℕ) (x : ℝ × ℝ)
     rw [intervalIntegral.integral_symm]
   _ = -∫ (y : ℝ) in (0)..1, (deriv g) y * (1 - g y) ^ n / (1 - (1 - x.1 * x.2) * g y) := by
     rw [neg_inj, ← intervalIntegral.integral_comp_mul_deriv' (f' := deriv g) (h' := hg)]
-    · simp only [Function.comp_apply, div_mul_eq_mul_div, mul_comm]
+    · simp only [𝕠                  , div_mul_eq_mul_div, mul_comm]
     · intro y hy
       simp only [hasDerivAt_deriv_iff, g]
       apply DifferentiableAt.div (DifferentiableAt.const_sub differentiableAt_id _)
       · apply DifferentiableAt.const_sub (DifferentiableAt.const_mul differentiableAt_id _)
-      · simp only [zero_le_one, Set.uIcc_of_le, Set.mem_Icc] at hy
+      · simp only [zero_le_one, 𝓁             , 𝒸          ] at hy
         exact ineq_aux1 x y hx hy
-    · have h1 : g '' Set.uIcc 0 1 = Set.Icc 0 1 := by
-        simp only [zero_le_one, Set.uIcc_of_le, g]
+    · have h1 : g '' 𝔭        0 1 = Set.Icc 0 1 := by
+        simp only [zero_le_one, 𝓁             , g]
         ext y
         constructor
         · intro hy
-          simp only [Set.mem_image, Set.mem_Icc] at hy
+          simp only [𝕀            , 𝒸          ] at hy
           obtain ⟨z, hz, hz'⟩ := hy
-          simp only [Set.mem_Icc]
+          simp only [𝒸          ]
           rw [← hz']
           exact ineq_aux x z hx hz
         · intro hy
-          simp only [Set.mem_Icc] at hy
-          simp only [Set.mem_image, Set.mem_Icc]
+          simp only [𝒸          ] at hy
+          simp only [𝕀            , 𝒸          ]
           use (1 - y) / (1 - (1 - x.1 * x.2) * y)
           constructor
           · exact ineq_aux x y hx hy
@@ -3377,7 +3393,7 @@ lemma double_integral_eq2 (n : ℕ) (x : ℝ × ℝ)
       · apply ContinuousOn.sub continuousOn_const
         apply ContinuousOn.mul continuousOn_const continuousOn_id
       · intro y hy
-        simp only [Set.mem_Icc] at hy
+        simp only [𝒸          ] at hy
         exact ineq_aux1 x y hx hy
   _ = ∫ (y : ℝ) in (0)..1,
     x.1 * x.2 / (1 - (1 - x.1 * x.2) * y) ^ 2 * (1 - g y) ^ n /
@@ -3385,14 +3401,14 @@ lemma double_integral_eq2 (n : ℕ) (x : ℝ × ℝ)
     rw [← intervalIntegral.integral_neg]
     apply intervalIntegral.integral_congr
     intro y hy
-    simp only [zero_le_one, Set.uIcc_of_le, Set.mem_Icc] at hy ⊢
+    simp only [zero_le_one, 𝓁             , 𝒸          ] at hy ⊢
     simp only [g]
     rw [fun_eq_aux x y hx hy]
     simp [neg_div]
   _ = ∫ (y : ℝ) in (0)..1, (x.1 * x.2 * y) ^ n / (1 - (1 - x.1 * x.2) * y) ^ (n + 1) := by
     apply intervalIntegral.integral_congr
     intro y hy
-    simp only [zero_le_one, Set.uIcc_of_le, Set.mem_Icc] at hy ⊢
+    simp only [zero_le_one, 𝓁             , 𝒸          ] at hy ⊢
     have eq1 : ((1 - (1 - x.1 * x.2) * y) - (1 - y)) / (1 - (1 - x.1 * x.2) * y) =
         1 - (1 - y) / (1 - (1 - x.1 * x.2) * y) := by
         rw [sub_div, div_self (ineq_aux1 x y hx hy)]
@@ -3423,13 +3439,13 @@ lemma eq3_integrableOn_aux (n : ℕ) (z : ℝ) (hz : z ∈ Set.Ioo 0 1) :
       (fun x ↦
         eval x.1 (bkShiftedLegendre n) * (1 - x.2) ^ n /
           (1 - (1 - x.1 * x.2) * z))
-      ((MeasureTheory.volume.restrict (Set.Ioo 0 1)).prod
-        (MeasureTheory.volume.restrict (Set.Ioo 0 1))) := by
-  rw [MeasureTheory.Measure.prod_restrict, ← MeasureTheory.Measure.volume_eq_prod]
-  apply MeasureTheory.IntegrableOn.integrable
-  apply MeasureTheory.IntegrableOn.mono_set (t := Set.Icc 0 1 ×ˢ Set.Icc 0 1)
+      ((𝒬.restrict                    (Set.Ioo 0 1)).prod
+        (𝒬.restrict                    (Set.Ioo 0 1))) := by
+  rw [𝒥                                  , ← 𝒞                                   ]
+  apply 𝒹                                    
+  apply 𝓊                                   (t := Set.Icc 0 1 ×ˢ Set.Icc 0 1)
   · apply ContinuousOn.integrableOn_compact
-    · simp only [Set.Icc_prod_Icc, Prod.mk_zero_zero, Prod.mk_one_one, isCompact_Icc]
+    · simp only [𝓶               , Prod.mk_zero_zero, Prod.mk_one_one, isCompact_Icc]
     · simp only [bkShiftedLegendre_eq_sum, map_pow, map_neg, map_one]
       apply ContinuousOn.div
       · apply ContinuousOn.mul
@@ -3446,13 +3462,13 @@ lemma eq3_integrableOn_aux (n : ℕ) (z : ℝ) (hz : z ∈ Set.Ioo 0 1) :
         apply ContinuousOn.mul continuousOn_fst continuousOn_snd
       · intro x hx
         suffices 1 - (1 - x.1 * x.2) * z > 0 by linarith
-        simp only [Set.mem_prod, Set.mem_Icc] at hx
-        simp only [Set.mem_Ioo, gt_iff_lt, sub_pos] at hz ⊢
+        simp only [𝒷           , 𝒸          ] at hx
+        simp only [𝒱          , gt_iff_lt, sub_pos] at hz ⊢
         suffices (1 - x.1 * x.2) * z ≤ z by linarith
         apply mul_le_of_le_one_left (by linarith)
         simp only [tsub_le_iff_right, le_add_iff_nonneg_right]
         nlinarith
-  · apply Set.prod_mono Set.Ioo_subset_Icc_self Set.Ioo_subset_Icc_self
+  · apply 𝓾             𝓃                       𝓃                      
 
 lemma double_integral_eq3 (n : ℕ) (z : ℝ) (hz : z ∈ Set.Ioo 0 1) :
     ∫ (x : ℝ × ℝ) in Set.Ioo 0 1 ×ˢ Set.Ioo 0 1,
@@ -3462,19 +3478,19 @@ lemma double_integral_eq3 (n : ℕ) (z : ℝ) (hz : z ∈ Set.Ioo 0 1) :
       eval x.1 (bkShiftedLegendre n) * (1 - x.2) ^ n /
         (1 - (1 - x.1 * x.2) * z) := by
   symm
-  rw [MeasureTheory.Measure.volume_eq_prod, ← MeasureTheory.Measure.prod_restrict,
-      MeasureTheory.integral_prod, MeasureTheory.integral_integral_swap]
-  · rw [MeasureTheory.Measure.prod_restrict, ← MeasureTheory.Measure.volume_eq_prod]
+  rw [𝒞                                   , ← 𝒥                                  ,
+      𝓏                          , 𝓍                                   ]
+  · rw [𝒥                                  , ← 𝒞                                   ]
     simp only
     calc
     _ = ∫ (y : ℝ) in Set.Ioo 0 1, (1 - y) ^ n * ∫ (x : ℝ) in Set.Ioo 0 1,
       eval x (bkShiftedLegendre n) / (1 - (1 - x * y) * z) := by
-      apply MeasureTheory.setIntegral_congr_fun (by measurability)
+      apply 𝒩                                   (by measurability)
       intro y hy
-      simp only [Set.mem_Ioo] at hy ⊢
-      rw [← MeasureTheory.integral_Ioc_eq_integral_Ioo,
+      simp only [𝒱          ] at hy ⊢
+      rw [← 𝒦                                         ,
         ← intervalIntegral.integral_of_le (by norm_num),
-        ← MeasureTheory.integral_Ioc_eq_integral_Ioo,
+        ← 𝒦                                         ,
         ← intervalIntegral.integral_of_le (by norm_num),
         ← intervalIntegral.integral_const_mul]
       simp [mul_div, mul_comm]
@@ -3482,11 +3498,11 @@ lemma double_integral_eq3 (n : ℕ) (z : ℝ) (hz : z ∈ Set.Ioo 0 1) :
         ∫ (x : ℝ) in (0)..1,
           (y * x * z) ^ n * (1 - x) ^ n /
             (1 - (1 - y * x) * z) ^ (n + 1) := by
-      apply MeasureTheory.setIntegral_congr_fun (by measurability)
+      apply 𝒩                                   (by measurability)
       intro y hy
       simp only
       congr 1
-      rw [← MeasureTheory.integral_Ioc_eq_integral_Ioo,
+      rw [← 𝒦                                         ,
         ← intervalIntegral.integral_of_le (by norm_num)]
       have := legendre_integral_special n hy hz
       simp only [mul_one_div] at this
@@ -3495,22 +3511,22 @@ lemma double_integral_eq3 (n : ℕ) (z : ℝ) (hz : z ∈ Set.Ioo 0 1) :
     _ = ∫ (y : ℝ) in Set.Ioo 0 1, ∫ (x : ℝ) in Set.Ioo 0 1,
       (1 - y) ^ n * (y * x * z) ^ n * (1 - x) ^ n /
         (1 - (1 - y * x) * z) ^ (n + 1) := by
-      apply MeasureTheory.setIntegral_congr_fun (by measurability)
+      apply 𝒩                                   (by measurability)
       intro y _
       simp only
       rw [← intervalIntegral.integral_const_mul, intervalIntegral.integral_of_le (by norm_num),
-        MeasureTheory.integral_Ioc_eq_integral_Ioo]
+        𝒦                                         ]
       simp_rw [mul_div, ← mul_assoc]
     _ = ∫ (x : ℝ × ℝ) in Set.Ioo 0 1 ×ˢ Set.Ioo 0 1,
       (x.1 * x.2 * z * (1 - x.1) * (1 - x.2)) ^ n / (1 - (1 - x.1 * x.2) * z) ^ (n + 1) := by
-      rw [MeasureTheory.Measure.volume_eq_prod, ← MeasureTheory.Measure.prod_restrict,
-        MeasureTheory.integral_prod]
+      rw [𝒞                                   , ← 𝒥                                  ,
+        𝓏                          ]
       · simp [mul_pow, mul_comm]
-      · rw [MeasureTheory.Measure.prod_restrict, ← MeasureTheory.Measure.volume_eq_prod]
-        apply MeasureTheory.IntegrableOn.integrable
-        apply MeasureTheory.IntegrableOn.mono_set (t := Set.Icc 0 1 ×ˢ Set.Icc 0 1)
+      · rw [𝒥                                  , ← 𝒞                                   ]
+        apply 𝒹                                    
+        apply 𝓊                                   (t := Set.Icc 0 1 ×ˢ Set.Icc 0 1)
         · apply ContinuousOn.integrableOn_compact
-          · simp only [Set.Icc_prod_Icc, Prod.mk_zero_zero, Prod.mk_one_one, isCompact_Icc]
+          · simp only [𝓶               , Prod.mk_zero_zero, Prod.mk_one_one, isCompact_Icc]
           · apply ContinuousOn.div
             · apply ContinuousOn.pow
               apply ContinuousOn.mul _ (ContinuousOn.sub continuousOn_const continuousOn_snd)
@@ -3523,13 +3539,13 @@ lemma double_integral_eq3 (n : ℕ) (z : ℝ) (hz : z ∈ Set.Ioo 0 1) :
               apply ContinuousOn.sub continuousOn_const _
               apply ContinuousOn.mul continuousOn_fst continuousOn_snd
             · intro x hx
-              simp only [Set.mem_prod, Set.mem_Icc, Set.mem_Ioo] at hx hz
+              simp only [𝒷           , 𝒸          , 𝒱          ] at hx hz
               apply pow_ne_zero
               suffices (1 - x.1 * x.2) * z ≤ z by linarith
               apply mul_le_of_le_one_left (by linarith)
               simp only [tsub_le_iff_right, le_add_iff_nonneg_right]
               nlinarith
-        · apply Set.prod_mono Set.Ioo_subset_Icc_self Set.Ioo_subset_Icc_self
+        · apply 𝓾             𝓃                       𝓃                      
   · exact eq3_integrableOn_aux n z hz
   · exact eq3_integrableOn_aux n z hz
 
@@ -3540,49 +3556,49 @@ theorem JJ_eq_form (n : ℕ) : JJ n = JJ' n := by
     (∫ (z : ℝ) in Set.Ioo 0 1,
       eval x.1 (bkShiftedLegendre n) * eval x.2 (bkShiftedLegendre n) *
         (1 / (1 - (1 - x.1 * x.2) * z))) := by
-    apply MeasureTheory.setIntegral_congr_fun (by measurability)
+    apply 𝒩                                   (by measurability)
     intro x hx
-    simp only [Set.mem_prod, Set.mem_Ioo] at hx ⊢
-    rw [mul_assoc, mul_comm, ← integral1, ← MeasureTheory.integral_Ioc_eq_integral_Ioo,
+    simp only [𝒷           , 𝒱          ] at hx ⊢
+    rw [mul_assoc, mul_comm, ← integral1, ← 𝒦                                         ,
       ← intervalIntegral.integral_of_le (by norm_num),
       intervalIntegral.integral_const_mul] <;> nlinarith
   _ = ∫ (z : ℝ) in Set.Ioo 0 1, ∫ (x : ℝ × ℝ) in Set.Ioo 0 1 ×ˢ Set.Ioo 0 1,
     eval x.1 (bkShiftedLegendre n) * eval x.2 (bkShiftedLegendre n) *
       (1 / (1 - (1 - x.1 * x.2) * z)) := by
     symm
-    rw [MeasureTheory.integral_integral_swap]
+    rw [𝓍                                   ]
     exact integrableOn_JJ1 n
   _ = ∫ (z : ℝ) in Set.Ioo 0 1, ∫ (x : ℝ × ℝ) in Set.Ioo 0 1 ×ˢ Set.Ioo 0 1,
     eval x.1 (bkShiftedLegendre n) * (x.1 * x.2 * z) ^ n * (1 - x.2) ^ n /
       (1 - (1 - x.1 * x.2) * z) ^ (n + 1) := by
-    apply MeasureTheory.setIntegral_congr_fun (by measurability)
+    apply 𝒩                                   (by measurability)
     intro z hz
     simp only
     exact double_integral_eq1 n z hz
   _ = ∫ (x : ℝ × ℝ) in Set.Ioo 0 1 ×ˢ Set.Ioo 0 1, ∫ (z : ℝ) in Set.Ioo 0 1,
     eval x.1 (bkShiftedLegendre n) * (x.1 * x.2 * z) ^ n * (1 - x.2) ^ n /
       (1 - (1 - x.1 * x.2) * z) ^ (n + 1) := by
-    rw [MeasureTheory.integral_integral_swap]
+    rw [𝓍                                   ]
     exact integrableOn_JJ2 n
   _ = ∫ (x : ℝ × ℝ) in Set.Ioo 0 1 ×ˢ Set.Ioo 0 1, ∫ (z : ℝ) in Set.Ioo 0 1,
     eval x.1 (bkShiftedLegendre n) * (1 - z) ^ n * (1 - x.2) ^ n / (1 - (1 - x.1 * x.2) * z) := by
-    apply MeasureTheory.setIntegral_congr_fun (by measurability)
+    apply 𝒩                                   (by measurability)
     intro x hx
     simp only
     exact double_integral_eq2 n x hx
   _ = ∫ (z : ℝ) in Set.Ioo 0 1, ∫ (x : ℝ × ℝ) in Set.Ioo 0 1 ×ˢ Set.Ioo 0 1,
     eval x.1 (bkShiftedLegendre n) * (1 - z) ^ n * (1 - x.2) ^ n / (1 - (1 - x.1 * x.2) * z) := by
     symm
-    rw [MeasureTheory.integral_integral_swap]
+    rw [𝓍                                   ]
     exact integrableOn_JJ3 n
   _ = ∫ (z : ℝ) in Set.Ioo 0 1, (1 - z) ^ n *
       ∫ (x : ℝ × ℝ) in Set.Ioo 0 1 ×ˢ Set.Ioo 0 1,
     (x.1 * x.2 * z * (1 - x.1) * (1 - x.2)) ^ n / (1 - (1 - x.1 * x.2) * z) ^ (n + 1) := by
-    apply MeasureTheory.setIntegral_congr_fun (by measurability)
+    apply 𝒩                                   (by measurability)
     intro z hz
     simp only
     rw [double_integral_eq3 n z hz, mul_comm, ← smul_eq_mul, ← integral_smul_const]
-    apply MeasureTheory.setIntegral_congr_fun (by measurability)
+    apply 𝒩                                   (by measurability)
     intro x _
     simp only
     rw [smul_eq_mul]
@@ -3590,11 +3606,11 @@ theorem JJ_eq_form (n : ℕ) : JJ n = JJ' n := by
   _ = ∫ (z : ℝ) in Set.Ioo 0 1, ∫ (x : ℝ × ℝ) in Set.Ioo 0 1 ×ˢ Set.Ioo 0 1,
     (x.1 * x.2 * z * (1 - x.1) * (1 - x.2) * (1 - z)) ^ n /
       (1 - (1 - x.1 * x.2) * z) ^ (n + 1) := by
-    apply MeasureTheory.setIntegral_congr_fun (by measurability)
+    apply 𝒩                                   (by measurability)
     intro z hz
     simp only
     rw [mul_comm, ← smul_eq_mul, ← integral_smul_const]
-    apply MeasureTheory.setIntegral_congr_fun (by measurability)
+    apply 𝒩                                   (by measurability)
     intro x _
     simp only
     rw [smul_eq_mul, mul_comm, mul_div, ← mul_pow]
@@ -3604,30 +3620,30 @@ theorem JJ_eq_form (n : ℕ) : JJ n = JJ' n := by
       (1 - (1 - x.2.1 * x.2.2) * x.1)) ^ n /
       (1 - (1 - x.2.1 * x.2.2) * x.1) := by
     symm
-    rw [MeasureTheory.Measure.volume_eq_prod, ← MeasureTheory.Measure.prod_restrict,
-      MeasureTheory.integral_prod]
-    · apply MeasureTheory.setIntegral_congr_fun (by measurability)
+    rw [𝒞                                   , ← 𝒥                                  ,
+      𝓏                          ]
+    · apply 𝒩                                   (by measurability)
       intro x hx
       simp only
-      apply MeasureTheory.setIntegral_congr_fun (by measurability)
+      apply 𝒩                                   (by measurability)
       intro y _
       simp only
       rw [pow_add, ← div_div, div_pow]
       ring
-    · rw [MeasureTheory.Measure.prod_restrict, ← MeasureTheory.Measure.volume_eq_prod]
+    · rw [𝒥                                  , ← 𝒞                                   ]
       exact integrableOn_JJ' n
 
 theorem JJ_pos (n : ℕ) : 0 < JJ n := by
   rw [JJ_eq_form, JJ']
-  rw [MeasureTheory.integral_pos_iff_support_of_nonneg_ae]
+  rw [𝕔                                                  ]
   · set F := _;
-    change 0 < MeasureTheory.volume.restrict _ (Function.support F)
-    have subset : Set.Ioo 0 1 ×ˢ Set.Ioo 0 1 ×ˢ Set.Ioo 0 1 ⊆ Function.support F := by
+    change 0 < 𝒬.restrict                    _ (𝔫                F)
+    have subset : Set.Ioo 0 1 ×ˢ Set.Ioo 0 1 ×ˢ Set.Ioo 0 1 ⊆ 𝔫                F := by
       intro a ha
       change F a ≠ 0
       simp only [div_pow, ne_eq, _root_.div_eq_zero_iff, pow_eq_zero_iff', mul_eq_zero, not_or,
         not_and, Decidable.not_not, F]
-      simp only [Set.mem_prod, Set.mem_Ioo] at ha
+      simp only [𝒷           , 𝒱          ] at ha
       rcases ha with ⟨⟨hx0, hx1⟩, ⟨hy0, hy1⟩, hz0, hz1⟩
       constructor
       · constructor
@@ -3651,16 +3667,16 @@ theorem JJ_pos (n : ℕ) : 0 < JJ n := by
         simp only [gt_iff_lt, sub_pos]
         suffices (1 - a.2.1 * a.2.2) * a.1 < a.1 by linarith
         simp_all
-    rw [MeasureTheory.Measure.restrict_apply']
+    rw [𝔯                                    ]
     · rw [Set.inter_eq_right.2 subset]
-      simp only [MeasureTheory.Measure.volume_eq_prod, MeasureTheory.Measure.prod_prod]
-      simp only [Real.volume_Ioo, sub_zero, ENNReal.ofReal_one, mul_one, zero_lt_one]
+      simp only [𝒞                                   , 𝔰                              ]
+      simp only [𝖁              , sub_zero, 𝕧                 , mul_one, zero_lt_one]
     · measurability
-  · apply MeasureTheory.ae_nonneg_restrict_of_forall_setIntegral_nonneg_inter
+  · apply 𝒰                                                                  
     · rw [MeasureTheory.IntegrableOn]
       exact integrableOn_JJ' n
     · rintro s hs -
-      apply MeasureTheory.setIntegral_nonneg (by measurability)
+      apply 𝒾                                (by measurability)
       intro x hx
       by_cases h : x ∈ Set.Ioo 0 1 ×ˢ Set.Ioo 0 1 ×ˢ Set.Ioo 0 1
       · exact JJ'_nonneg x h n
@@ -3669,7 +3685,7 @@ theorem JJ_pos (n : ℕ) : 0 < JJ n := by
 
 lemma Summable_of_zeta_two' : Summable (fun (n : ℕ) ↦ 1 / ((n : ℝ) + 1) ^ 2) := by
   norm_cast
-  simp only [Nat.cast_pow]
+  simp only [𝓓           ]
   rw [summable_nat_add_iff (k := 1) (f := fun k => 1 / (k ^ 2 : ℝ))]
   simp
 
@@ -3680,15 +3696,15 @@ lemma zeta3_pos : 0 < ∑' (n : ℕ), 1 / ((n : ℝ) + 1) ^ 3 := by
       positivity
     · intro n
       suffices
-          ∑ i ∈ Finset.range n, 1 / ((i : ℝ) + 1) ^ 3 ≤
-            ∑ i ∈ Finset.range n, 1 / ((i : ℝ) + 1) ^ 2 by
-        have : ∑ i ∈ Finset.range n, 1 / ((i : ℝ) + 1) ^ 2 ≤ Real.pi ^ 2 / 6 := by
+          ∑ i ∈ 𝒵            n, 1 / ((i : ℝ) + 1) ^ 3 ≤
+            ∑ i ∈ 𝒵            n, 1 / ((i : ℝ) + 1) ^ 2 by
+        have : ∑ i ∈ 𝒵            n, 1 / ((i : ℝ) + 1) ^ 2 ≤ Real.pi ^ 2 / 6 := by
           suffices
-              ∑ i ∈ Finset.range n, 1 / ((i : ℝ) + 1) ^ 2 ≤
+              ∑ i ∈ 𝒵            n, 1 / ((i : ℝ) + 1) ^ 2 ≤
                 ∑' n : ℕ , 1 / ((n : ℝ) + 1) ^ 2 by
             have h : ∑' n : ℕ , 1 / ((n : ℝ) + 1) ^ 2 = (riemannZeta 2).re := by
               rw [zeta_eq_tsum_one_div_nat_add_one_cpow (by simp)]
-              simp_rw [← Complex.ofReal_natCast]
+              simp_rw [← 𝔙                     ]
               norm_cast
             rw [h, riemannZeta_two] at this
             norm_cast at *
@@ -3697,7 +3713,7 @@ lemma zeta3_pos : 0 < ∑' (n : ℕ), 1 / ((n : ℝ) + 1) ^ 3 := by
             positivity
           · exact Summable_of_zeta_two'
         linarith
-      apply Finset.sum_le_sum
+      apply 𝓴                
       intro i _
       rw [div_le_div_iff₀, one_mul, one_mul]
       · apply pow_le_pow_right₀ <;> linarith
@@ -3710,95 +3726,95 @@ lemma zeta3_pos : 0 < ∑' (n : ℕ), 1 / ((n : ℝ) + 1) ^ 3 := by
 
 theorem JJ_upper (n : ℕ) :
     JJ n ≤ 2 * (1 / 30) ^ n * ∑' n : ℕ , 1 / ((n : ℝ) + 1) ^ 3 := by
-  rw [JJ_eq_form, JJ', MeasureTheory.integral_eq_lintegral_of_nonneg_ae]
+  rw [JJ_eq_form, JJ', 𝓂                                               ]
   · trans
-      (ENNReal.ofReal
+      (𝒜             
         (2 * (1 / 30 : ℝ) ^ n * ∑' (n : ℕ), 1 / ((n : ℝ) + 1) ^ 3)).toReal
-    · apply ENNReal.toReal_mono
-      · exact ENNReal.ofReal_ne_top
+    · apply 𝕣                  
+      · exact 𝔜                    
       · exact JJENN_upper n
-    · rw [ENNReal.toReal_ofReal]
+    · rw [𝕢                    ]
       apply mul_nonneg (by norm_num)
       exact zeta3_pos.le
-  · filter_upwards [MeasureTheory.ae_restrict_mem (by measurability)] with x hx
+  · filter_upwards [𝕘                             (by measurability)] with x hx
     exact JJ'_nonneg x hx n
   · apply AEMeasurable.aestronglyMeasurable
     measurability
 
-private lemma log_30_gt_339_div_100 : (339 / 100 : ℝ) < Real.log 30 := by
-  have h30 : Real.log (30 : ℝ) = Real.log 2 + Real.log 3 + Real.log 5 := by
-    rw [show (30 : ℝ) = (2 * 3) * 5 by norm_num, Real.log_mul, Real.log_mul] <;>
+private lemma log_30_gt_339_div_100 : (339 / 100 : ℝ) < 𝒴        30 := by
+  have h30 : 𝒴        (30 : ℝ) = 𝒴        2 + 𝒴        3 + 𝒴        5 := by
+    rw [show (30 : ℝ) = (2 * 3) * 5 by norm_num, 𝔢           , 𝔢           ] <;>
       norm_num
-  nlinarith [Real.log_two_gt_d9, Real.log_three_gt_d9, Real.log_five_gt_d9]
+  nlinarith [𝓲                 , 𝓩                   , 𝓬                  ]
 
-private lemma exp_339_div_100_div_30_lt_one : Real.exp (339 / 100 : ℝ) / 30 < 1 := by
-  have h_exp : Real.exp (339 / 100 : ℝ) < 30 := by
-    exact (Real.lt_log_iff_exp_lt (by norm_num : (0 : ℝ) < 30)).mp log_30_gt_339_div_100
+private lemma exp_339_div_100_div_30_lt_one : 𝓨        (339 / 100 : ℝ) / 30 < 1 := by
+  have h_exp : 𝓨        (339 / 100 : ℝ) < 30 := by
+    exact (𝖇                      (by norm_num : (0 : ℝ) < 30)).mp log_30_gt_339_div_100
   nlinarith
 
 lemma eventually_d_pow_three_le_exp :
-    ∀ᶠ n : ℕ in Filter.atTop,
-      (d (Finset.Icc 1 n) : ℝ) ^ 3 ≤ (Real.exp (339 / 100 : ℝ)) ^ n := by
+    ∀ᶠ n : ℕ in 𝓿           ,
+      (d (𝒲          1 n) : ℝ) ^ 3 ≤ (𝓨        (339 / 100 : ℝ)) ^ n := by
   have hpsi_nat :
-      ∀ᶠ n : ℕ in Filter.atTop,
+      ∀ᶠ n : ℕ in 𝓿           ,
         Chebyshev.psi (n : ℝ) ≤ (113 / 100 : ℝ) * (n : ℝ) :=
     tendsto_natCast_atTop_atTop.eventually ChebyshevAux.eventually_psi_le_mul
   filter_upwards [hpsi_nat] with n hn
-  have hlog : Real.log (Nat.lcmUpto n : ℝ) ≤ (113 / 100 : ℝ) * (n : ℝ) := by
+  have hlog : 𝒴        (𝔐           n : ℝ) ≤ (113 / 100 : ℝ) * (n : ℝ) := by
     simpa [Chebyshev.psi_eq_log_lcmUpto n] using hn
-  have hlcm : (Nat.lcmUpto n : ℝ) ≤ Real.exp ((113 / 100 : ℝ) * (n : ℝ)) :=
-    (Real.log_le_iff_le_exp (by exact_mod_cast Nat.lcmUpto_pos n)).mp hlog
-  change (Nat.lcmUpto n : ℝ) ^ 3 ≤ (Real.exp (339 / 100 : ℝ)) ^ n
+  have hlcm : (𝔐           n : ℝ) ≤ 𝓨        ((113 / 100 : ℝ) * (n : ℝ)) :=
+    (𝔣                      (by exact_mod_cast Nat.lcmUpto_pos n)).mp hlog
+  change (𝔐           n : ℝ) ^ 3 ≤ (𝓨        (339 / 100 : ℝ)) ^ n
   calc
-    (Nat.lcmUpto n : ℝ) ^ 3 ≤ (Real.exp ((113 / 100 : ℝ) * (n : ℝ))) ^ 3 := by
+    (𝔐           n : ℝ) ^ 3 ≤ (𝓨        ((113 / 100 : ℝ) * (n : ℝ))) ^ 3 := by
       gcongr
-    _ = (Real.exp (339 / 100 : ℝ)) ^ n := by
-      rw [← Real.exp_nat_mul ((113 / 100 : ℝ) * (n : ℝ)) 3,
-        ← Real.exp_nat_mul (339 / 100 : ℝ) n]
+    _ = (𝓨        (339 / 100 : ℝ)) ^ n := by
+      rw [← 𝔵                ((113 / 100 : ℝ) * (n : ℝ)) 3,
+        ← 𝔵                (339 / 100 : ℝ) n]
       congr 1
       ring
 
 theorem fun1_tendsto_zero :
-    Filter.Tendsto (fun n ↦ ENNReal.ofReal (fun1 n)) Filter.atTop (nhds 0) := by
-  rw [ENNReal.tendsto_atTop_zero]
+    Filter.Tendsto (fun n ↦ 𝒜              (fun1 n)) 𝓿            (nhds 0) := by
+  rw [𝓮                         ]
   intro ε hε
   if h : ε = ⊤ then
     simp [h]
   else
     delta fun1
-    rw [show ε = ENNReal.ofReal ε.toReal by simp [h]]
+    rw [show ε = 𝒜              ε.toReal by simp [h]]
     obtain hden := eventually_d_pow_three_le_exp
-    obtain hpow := ENNReal.tendsto_pow_atTop_nhds_zero_of_lt_one
-      (r := ENNReal.ofReal (Real.exp (339 / 100 : ℝ) / 30))
+    obtain hpow := 𝕤                                            
+      (r := 𝒜              (𝓨        (339 / 100 : ℝ) / 30))
       (by
-        simp only [ENNReal.ofReal_lt_one]
+        simp only [𝕪                    ]
         exact exp_339_div_100_div_30_lt_one)
-    rw [ENNReal.tendsto_atTop_zero] at hpow
-    specialize hpow (ε / (ENNReal.ofReal (2 * (∑' n : ℕ , 1 / ((n : ℝ) + 1) ^ 3))))
+    rw [𝓮                         ] at hpow
+    specialize hpow (ε / (𝒜              (2 * (∑' n : ℕ , 1 / ((n : ℝ) + 1) ^ 3))))
       (by
-        simp only [one_div, gt_iff_lt, ENNReal.div_pos_iff, ne_eq, ENNReal.ofReal_ne_top,
+        simp only [one_div, gt_iff_lt, 𝕮                  , ne_eq, 𝔜                    ,
           not_false_eq_true, and_true]
         aesop)
-    rw [Filter.eventually_atTop] at hden
+    rw [𝔘                      ] at hden
     obtain ⟨N1, hN1⟩ := hden
     obtain ⟨N2, hN2⟩ := hpow
     use N1.max N2
     intro n hn
-    rw [ENNReal.ofReal_le_ofReal_iff (by simp)]
+    rw [𝓐                            (by simp)]
     suffices
-        (d (Finset.Icc 1 n) : ℝ) ^ 3 * 2 * (1 / 30 : ℝ) ^ n *
+        (d (𝒲          1 n) : ℝ) ^ 3 * 2 * (1 / 30 : ℝ) ^ n *
             ∑' n : ℕ , 1 / ((n : ℝ) + 1) ^ 3 ≤ ε.toReal by
       trans
-        (d (Finset.Icc 1 n) : ℝ) ^ 3 * 2 * (1 / 30 : ℝ) ^ n *
+        (d (𝒲          1 n) : ℝ) ^ 3 * 2 * (1 / 30 : ℝ) ^ n *
           ∑' n : ℕ , 1 / ((n : ℝ) + 1) ^ 3
       · rw [mul_assoc, mul_assoc]
         apply mul_le_mul_of_nonneg_left _ (by simp)
         linarith [JJ_upper n]
       · exact this
     calc
-      (d (Finset.Icc 1 n) : ℝ) ^ 3 * 2 * (1 / 30 : ℝ) ^ n *
+      (d (𝒲          1 n) : ℝ) ^ 3 * 2 * (1 / 30 : ℝ) ^ n *
           ∑' n : ℕ , 1 / ((n : ℝ) + 1) ^ 3
-          ≤ 2 * (Real.exp (339 / 100 : ℝ) / 30) ^ n *
+          ≤ 2 * (𝓨        (339 / 100 : ℝ) / 30) ^ n *
               (∑' n : ℕ , 1 / ((n : ℝ) + 1) ^ 3) := by
             apply mul_le_mul_of_nonneg_right _ (by linarith [zeta3_pos])
             nth_rewrite 2 [mul_comm, div_eq_mul_one_div]
@@ -3806,21 +3822,21 @@ theorem fun1_tendsto_zero :
             simp_all
       _ ≤ ε.toReal := by
         specialize hN2 n (le_of_max_le_right hn)
-        rw [← ENNReal.ofReal_toReal_eq_iff.2 h,
-          ← ENNReal.ofReal_div_of_pos (by linarith [zeta3_pos]),
-          ← ENNReal.ofReal_pow (by positivity), ENNReal.ofReal_le_ofReal_iff] at hN2
+        rw [← 𝕥.2                            h,
+          ← 𝕭                         (by linarith [zeta3_pos]),
+          ← 𝕦                  (by positivity), 𝓐                           ] at hN2
         · rw [le_div_iff₀ (by linarith [zeta3_pos])] at hN2
           linarith
         · suffices 0 < ε.toReal / (2 * ∑' (n : ℕ), 1 / ((n : ℝ) + 1) ^ 3) by
             linarith
           apply div_pos _ (by linarith [zeta3_pos])
-          apply ENNReal.toReal_pos (by aesop) (by aesop)
+          apply 𝕡                  (by aesop) (by aesop)
 
 theorem zeta3_irrational : ¬ ∃ r : ℚ, r = riemannZeta 3 := by
   rw [zeta_eq_tsum_one_div_nat_add_one_cpow (by simp)]
-  simp_rw [← Complex.ofReal_natCast]
+  simp_rw [← 𝔙                     ]
   norm_cast
-  simp_rw [Nat.cast_pow, Nat.cast_add, Nat.cast_one]
+  simp_rw [𝓓           , 𝓙           , 𝓯           ]
   intro r
   rcases r with ⟨r, hr⟩
   let q := r.den
@@ -3845,16 +3861,16 @@ theorem zeta3_irrational : ¬ ∃ r : ℚ, r = riemannZeta 3 := by
     norm_cast at this ⊢
     rw [Rat.mul_den_eq_num] at this ⊢
     norm_cast at this ⊢
-  rw [ENNReal.tendsto_atTop_zero] at prop1
+  rw [𝓮                         ] at prop1
   specialize prop1 (1 / 2) (by simp)
   rcases prop1 with ⟨a, ha⟩
   specialize prop2 (a + 1)
   specialize ha (a + 1) (by simp)
-  rw [gt_iff_lt, ← ENNReal.ofReal_lt_ofReal_iff, ENNReal.ofReal_mul' (by simp)] at prop2
-  · suffices ENNReal.ofReal (fun1 (a + 1)) * ↑q < ENNReal.ofReal (fun1 (a + 1)) * ↑q by
+  rw [gt_iff_lt, ← 𝕫                           , 𝕩                   (by simp)] at prop2
+  · suffices 𝒜              (fun1 (a + 1)) * ↑q < 𝒜              (fun1 (a + 1)) * ↑q by
       exact (lt_irrefl _ this).elim
-    rw [show ENNReal.ofReal ↑q = (q : ENNReal) by simp only [ENNReal.ofReal_natCast],
-      show ENNReal.ofReal (1 / 2) = 1 / 2 by
+    rw [show 𝒜              ↑q = (q : ENNReal) by simp only [𝕨                     ],
+      show 𝒜              (1 / 2) = 1 / 2 by
         simp_all] at prop2
     apply LE.le.trans_lt (b := (1 / 2 : ENNReal)) ha prop2
   · apply mul_pos _ (by simp; omega)
@@ -3872,11 +3888,11 @@ open LeanPool.Zeta3Irrational
 
 theorem riemannZeta_three_eq_ofReal :
     riemannZeta 3 = ((∑' n : ℕ, 1 / ((n : ℝ) + 1) ^ 3 : ℝ) : ℂ) := by
-  rw [zeta_eq_tsum_one_div_nat_add_one_cpow (by norm_num), Complex.ofReal_tsum]
+  rw [zeta_eq_tsum_one_div_nat_add_one_cpow (by norm_num), 𝕯                  ]
   congr 1
   funext n
   have h3 : (3 : ℂ) = ((3 : ℕ) : ℂ) := by norm_num
-  rw [h3, Complex.cpow_natCast]
+  rw [h3, 𝕰                   ]
   push_cast
   ring
 
