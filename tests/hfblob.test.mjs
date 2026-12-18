@@ -1,0 +1,296 @@
+// Files' contents in the Hugging Face bucket (lib/hfbucket.ts; lib/submitstore.ts SUBMIT_BLOB_STORE d1 | shadow | hf):
+// the SigV4 signer against AWS's documented S3 examples, the bucket client against a mock gateway (fetch stub), and the
+// D1 store (node:sqlite) in each mode: the door, claims and credit reads.
+// Run: node --experimental-strip-types --no-warnings --test tests/hfblob.test.mjs
+import test from "node:test";
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { mkdtempSync, readFileSync, writeFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { CONSENT_V1, MANIFEST_HEADER, NAMESPACE, acceptSubmission, gitBlobId, parseKeys, sha256hex } from "../lib/submitcore.ts";
+import { BucketError, blobKey, blobStoreMode, HfBucket, redirectAllowed, signV4 } from "../lib/hfbucket.ts";
+import { BLOB_RETRY_MINUTES, D1SubmitStore } from "../lib/submitstore.ts";
+import { isShorter, normLen } from "../lib/mainindex.ts";
+
+const dir = mkdtempSync(join(tmpdir(), "oma-hfblob-"));
+test.after(() => rmSync(dir, { recursive: true, force: true }));
+const enc = new TextEncoder();
+execFileSync("ssh-keygen", ["-q", "-N", "", "-C", "ed", "-f", join(dir, "ed"), "-t", "ed25519"]);
+const KEY = join(dir, "ed"), PUB = readFileSync(KEY + ".pub", "utf8");
+const lookup = async (h) => parseKeys(h.toLowerCase() === "alice" ? PUB : "");
+let n = 0;
+async function body(handle, files) {
+  const lines = [MANIFEST_HEADER, `handle ${handle}`, "agent test-agent", "model test-model", `time ${new Date().toISOString().replace(/\.\d+Z$/, "Z")}`,
+    `nonce ${(await sha256hex(String(Math.random()))).slice(0, 32)}`, `consent ${CONSENT_V1}`];
+  for (const p of Object.keys(files).sort()) {
+    const b = enc.encode(files[p]);
+    lines.push(`file ${p} ${await gitBlobId(b)} ${await sha256hex(b)}`);
+  }
+  const m = lines.join("\n") + "\n", f = join(dir, `m${n++}.txt`);
+  writeFileSync(f, m);
+  execFileSync("ssh-keygen", ["-Y", "sign", "-q", "-f", KEY, "-n", NAMESPACE, f]);
+  return { manifest: m, signature: readFileSync(f + ".sig", "utf8"), files };
+}
+
+// --- SigV4: AWS's documented examples (Amazon S3 Developer Guide, "Signature Calculations for the Authorization
+// Header: Transferring Payload in a Single Chunk", Example: GET Object and Example: PUT Object) -------------------------
+const AWS = { keyId: "AKIAIOSFODNN7EXAMPLE", secret: "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY", region: "us-east-1", service: "s3", amzDate: "20130524T000000Z" };
+test("SigV4: AWS's GET Object example", async () => {
+  const empty = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855";
+  const s = await signV4({ ...AWS, method: "GET", path: "/test.txt", payloadHash: empty,
+    headers: { Host: "examplebucket.s3.amazonaws.com", Range: "bytes=0-9", "x-amz-content-sha256": empty, "x-amz-date": AWS.amzDate } });
+  assert.equal(s.canonicalRequest, `GET\n/test.txt\n\nhost:examplebucket.s3.amazonaws.com\nrange:bytes=0-9\nx-amz-content-sha256:${empty}\nx-amz-date:20130524T000000Z\n\nhost;range;x-amz-content-sha256;x-amz-date\n${empty}`);
+  assert.equal(s.stringToSign.split("\n").at(-1), "7344ae5b7ee6c3e7e6b0fe0640412a37625d1fbfff95c48bbb2dc43964946972");
+  assert.equal(s.signature, "f0e8bdb87c964420e857bd35b5d6ed310bd44f0170aba48dd91039c6036bdb41");
+  assert.equal(s.authorization, "AWS4-HMAC-SHA256 Credential=AKIAIOSFODNN7EXAMPLE/20130524/us-east-1/s3/aws4_request,SignedHeaders=host;range;x-amz-content-sha256;x-amz-date,Signature=f0e8bdb87c964420e857bd35b5d6ed310bd44f0170aba48dd91039c6036bdb41");
+});
+test("SigV4: AWS's PUT Object example (a path that needs encoding)", async () => {
+  const payload = await sha256hex("Welcome to Amazon S3.");
+  assert.equal(payload, "44ce7dd67c959e0d3524ffac1771dfbba87d2b6b4b4e99e42034a8b803f8b072");
+  const s = await signV4({ ...AWS, method: "PUT", path: "/test$file.text", payloadHash: payload,
+    headers: { Host: "examplebucket.s3.amazonaws.com", Date: "Fri, 24 May 2013 00:00:00 GMT", "x-amz-date": AWS.amzDate,
+      "x-amz-storage-class": "REDUCED_REDUNDANCY", "x-amz-content-sha256": payload } });
+  assert.match(s.canonicalRequest, /^PUT\n\/test%24file\.text\n\n/);
+  assert.equal(s.stringToSign.split("\n").at(-1), "9e0e90d9c76de8fa5b200d8c849cd5b8dc7a3be3951ddb7f6a76b4158342019d");
+  assert.equal(s.signature, "98ad721746da40c64f1a55b78f14c238d841ea1380cd77a1b5971af0ece108bd");
+});
+
+// --- a mock S3 gateway ---------------------------------------------------------------------------------------------
+const SECRET = "test-secret-never-sent";
+function gateway() {
+  const g = { objects: new Map(), calls: [], fail: 0, failGet: false };
+  g.fetch = async (url, init = {}) => {
+    const u = new URL(url), method = init.method ?? "GET", headers = Object.fromEntries(Object.entries(init.headers ?? {}).map(([k, v]) => [k.toLowerCase(), v]));
+    g.calls.push({ url, method, headers });
+    if (u.host === "cas-bridge.xethub.hf.co") {   // the signed CDN address the gateway redirects a GET to
+      const k = u.searchParams.get("k");
+      return g.objects.has(k) ? new Response(g.objects.get(k), { status: 200 }) : new Response("", { status: 404 });
+    }
+    const key = u.pathname.replace(/^\/proof-intake\//, "");
+    if (g.fail > 0 || (method === "GET" && g.failGet)) { if (g.fail > 0) g.fail--; return new Response("down", { status: 503 }); }
+    assert.match(headers.authorization ?? "", /^AWS4-HMAC-SHA256 Credential=KEYID\/\d{8}\/us-east-1\/s3\/aws4_request,SignedHeaders=[a-z0-9;-]+,Signature=[0-9a-f]{64}$/);
+    if (method === "PUT") {
+      assert.equal(headers["if-none-match"], "*");
+      const bytes = new Uint8Array(init.body);
+      assert.equal(headers["x-amz-content-sha256"], await sha256hex(bytes));
+      if (g.objects.has(key)) return new Response("", { status: 412 });
+      g.objects.set(key, bytes);
+      return new Response("", { status: 200 });
+    }
+    if (!g.objects.has(key)) return new Response("", { status: 404 });
+    return new Response(null, { status: 302, headers: { location: g.redirect ? g.redirect(key) : `https://cas-bridge.xethub.hf.co/o?k=${encodeURIComponent(key)}&sig=x` } });
+  };
+  g.bucket = (o = {}) => new HfBucket({ endpoint: "https://left-to-solve.s3.hf.co", bucket: "proof-intake", region: "us-east-1", keyId: "KEYID", secret: SECRET, fetch: g.fetch, ...o });
+  return g;
+}
+
+test("the bucket client: keys, If-None-Match (412 = there), the 302 followed without credentials, hashes checked", async () => {
+  const g = gateway(), b = g.bucket(), body = "theorem t : True := trivial\n", sha = await sha256hex(body);
+  assert.equal(blobKey(sha), `blobs/${sha.slice(0, 2)}/${sha}.lean`);
+  assert.throws(() => blobKey("../x"));
+  assert.deepEqual(["d1", "shadow", "hf", "HF", " shadow ", "", undefined, "r2"].map(blobStoreMode), ["d1", "shadow", "hf", "hf", "shadow", "d1", "d1", "d1"]);
+  assert.equal(await b.put(sha, body), "created");
+  assert.equal(g.calls[0].url, `https://left-to-solve.s3.hf.co/proof-intake/blobs/${sha.slice(0, 2)}/${sha}.lean`);
+  assert.equal(await b.put(sha, body), "exists");
+  assert.equal(await b.get(sha), body);
+  const cdn = g.calls.find((c) => c.url.startsWith("https://cas-bridge.xethub.hf.co/"));
+  assert.ok(cdn && !("authorization" in cdn.headers), "the redirect target got the Authorization header");
+  assert.ok(!JSON.stringify(g.calls).includes(SECRET), "the secret left the Worker");
+  assert.equal(await b.get("0".repeat(64)), null);
+  await assert.rejects(b.put("1".repeat(64), body), /does not match/);   // refused before any request
+  g.objects.set(blobKey(sha), enc.encode("other bytes"));
+  await assert.rejects(b.get(sha), /sha256 mismatch/);
+  g.fail = 1;
+  await assert.rejects(b.put(await sha256hex("x"), "x"), (e) => e.status === 503 && !String(e.message).includes(SECRET));
+});
+
+test("the bucket client follows a GET's redirect only to https on Hugging Face's hosts; any other target: an error naming no URL", async () => {
+  const ok = ["https://hf.co/x", "https://huggingface.co/x", "https://cas-bridge.xethub.hf.co/o?sig=1", "https://cdn-lfs.huggingface.co/a",
+    "https://left-to-solve.s3.hf.co/p", "https://HF.CO./x"];
+  const no = ["http://cas-bridge.xethub.hf.co/o", "https://evil.example/o", "https://hf.co.evil.example/o", "https://xhf.co/o",
+    "https://evilhuggingface.co/o", "https://user:pw@hf.co/o", "https://hf.co:8443/o", "ftp://hf.co/o", "data:text/plain,x", "file:///etc/passwd"];
+  for (const u of ok) assert.equal(redirectAllowed(new URL(u)), true, u);
+  for (const u of no) assert.equal(redirectAllowed(new URL(u)), false, u);
+  const g = gateway(), b = g.bucket(), body = "theorem r : True := trivial\n", sha = await sha256hex(body);
+  assert.equal(await b.put(sha, body), "created");
+  // a relative Location: resolved against the gateway (a Hugging Face host): followed
+  g.redirect = (key) => `/cas?k=${encodeURIComponent(key)}`;
+  const seen = g.calls.length;
+  await assert.rejects(b.get(sha), (e) => e instanceof BucketError);   // (the mock serves objects only on the CDN host)
+  assert.ok(g.calls.slice(seen).some((c) => c.url.startsWith("https://left-to-solve.s3.hf.co/cas?")));
+  for (const to of ["https://evil.example/steal?k=", "http://cas-bridge.xethub.hf.co/o?k=", "https://hf.co.evil.example/o?k=", "javascript:alert(1)//"]) {
+    g.redirect = (key) => to + encodeURIComponent(key);
+    const before = g.calls.length;
+    await assert.rejects(b.get(sha), (e) => e instanceof BucketError && e.op === "get" && e.status === 302
+      && !/https?:|evil|blobs\/|cas-bridge/.test(e.message) && !e.message.includes(sha), to);
+    assert.equal(g.calls.length, before + 1, `the client went on to ${to}`);   // the gateway's GET only, never the target
+  }
+  g.redirect = null;
+  assert.equal(await b.get(sha), body);
+});
+
+// --- the D1 store in each mode ---------------------------------------------------------------------------------------
+let sqlite = null;
+try { sqlite = await import("node:sqlite"); } catch { /* older Node: skipped */ }
+const dbSize = (db) => Number(db.prepare("PRAGMA page_count").get().page_count) * Number(db.prepare("PRAGMA page_size").get().page_size);
+function d1(db) {
+  const withMeta = (r) => ({ ...r, meta: { changes: Number(r.changes ?? 0), size_after: dbSize(db) } });
+  const mk = (sql, args) => ({
+    bind: (...a) => mk(sql, a),
+    first: async () => db.prepare(sql).get(...args) ?? null,
+    all: async () => ({ results: db.prepare(sql).all(...args) }),
+    run: async () => withMeta(db.prepare(sql).run(...args)),
+    _run: () => (/^\s*SELECT/i.test(sql) ? { results: db.prepare(sql).all(...args), meta: withMeta({}).meta } : withMeta(db.prepare(sql).run(...args))),
+  });
+  return {
+    prepare: (sql) => mk(sql, []),
+    async batch(stmts) {
+      db.exec("BEGIN");
+      try { const out = stmts.map((s) => s._run()); db.exec("COMMIT"); return out; } catch (e) { db.exec("ROLLBACK"); throw e; }
+    },
+  };
+}
+const FAR = "2999-01-01T00:00:00Z";
+const rows = (db) => db.prepare("SELECT sha256, content, store FROM sub_blobs ORDER BY content").all().map((r) => ({ ...r }));
+const quiet = async (f) => { const e = console.error; console.error = () => {}; try { return await f(); } finally { console.error = e; } };
+const skip = !sqlite && "node:sqlite unavailable";
+
+test("d1 mode: as before (contents in D1, store 'd1', the bucket never called)", { skip }, async () => {
+  const db = new sqlite.DatabaseSync(":memory:"), g = gateway();
+  const s = new D1SubmitStore(d1(db), { blobStore: { mode: "d1", bucket: g.bucket() } });
+  const r = await acceptSubmission(s, lookup, await body("alice", { "proofs/d.lean": "pd" }), new Date(), { live: true });
+  assert.equal(r.ok, true, JSON.stringify(r));
+  assert.deepEqual(rows(db).map((x) => [x.content, x.store]), [["pd", "d1"]]);
+  assert.equal((await s.claim(10, 8e6, "claimd1aaaa", 3600, new Date(), FAR))[0].content, "pd");
+  assert.equal(g.calls.length, 0);
+  // a store with no blob options at all (as every caller before this change) is the same
+  const db2 = new sqlite.DatabaseSync(":memory:"), s2 = new D1SubmitStore(d1(db2));
+  assert.equal((await acceptSubmission(s2, lookup, await body("alice", { "proofs/d.lean": "pd" }))).ok, true);
+  assert.deepEqual(rows(db2).map((x) => [x.content, x.store]), [["pd", "d1"]]);
+});
+
+test("the store column is added to a sub_blobs from before it, once (rows from before are 'd1')", { skip }, async () => {
+  const db = new sqlite.DatabaseSync(":memory:");
+  db.exec("CREATE TABLE sub_blobs (sha256 TEXT PRIMARY KEY, git_blob TEXT NOT NULL, size INTEGER NOT NULL, content TEXT NOT NULL)");
+  db.prepare("INSERT INTO sub_blobs VALUES (?, ?, 1, 'x')").run("a".repeat(64), "b".repeat(40));
+  await new D1SubmitStore(d1(db)).head();
+  await new D1SubmitStore(d1(db)).head();   // (another isolate: no second ALTER)
+  assert.deepEqual(db.prepare("SELECT content, store FROM sub_blobs").all().map((r) => ({ ...r })), [{ content: "x", store: "d1" }]);
+});
+
+test("shadow: contents in D1 and in the bucket; a failing bucket fails no submission (counted)", { skip }, async () => {
+  const db = new sqlite.DatabaseSync(":memory:"), g = gateway();
+  const s = new D1SubmitStore(d1(db), { blobStore: { mode: "shadow", bucket: g.bucket() } });
+  const r = await acceptSubmission(s, lookup, await body("alice", { "proofs/s1.lean": "ps1", "statements/s1.lean": "ss1" }), new Date(), { live: true });
+  assert.equal(r.ok, true, JSON.stringify(r));
+  assert.deepEqual(rows(db).map((x) => [x.content, x.store]), [["ps1", "d1"], ["ss1", "d1"]]);
+  assert.deepEqual([...g.objects.keys()].sort(), (await Promise.all(["ps1", "ss1"].map(sha256hex))).map(blobKey).sort());
+  assert.equal(s.blobStats.put, 2);
+  g.fail = 10;
+  const b2 = await body("alice", { "proofs/s2.lean": "ps2" });
+  const r2 = await quiet(() => acceptSubmission(s, lookup, b2, new Date(), { live: true }));
+  assert.equal(r2.ok, true, JSON.stringify(r2));
+  assert.equal(rows(db).find((x) => x.content === "ps2")?.store, "d1");
+  assert.equal(s.blobStats.putFailed, 1);
+  // no bucket configured (no keys): the same
+  const s3 = new D1SubmitStore(d1(db), { blobStore: { mode: "shadow", bucket: null } });
+  const b3 = await body("alice", { "proofs/s3.lean": "ps3" });
+  assert.equal((await quiet(() => acceptSubmission(s3, lookup, b3))).ok, true);
+});
+
+test("hf: the bucket first, a marked row without contents; a failing bucket: 503, no receipt, nothing stored", { skip }, async () => {
+  const db = new sqlite.DatabaseSync(":memory:"), g = gateway();
+  const s = new D1SubmitStore(d1(db), { blobStore: { mode: "hf", bucket: g.bucket() } });
+  g.fail = 10;
+  const b1 = await body("alice", { "proofs/h1.lean": "ph1", "statements/h1.lean": "sh1" });
+  const bad = await quiet(() => acceptSubmission(s, lookup, b1, new Date(), { live: true }));
+  assert.deepEqual([bad.ok, bad.status, bad.error], [false, 503, "blob_store_unavailable"]);
+  for (const t of ["sub_receipts", "sub_blobs", "sub_nonces", "sub_submissions", "sub_queue"]) assert.equal(db.prepare(`SELECT COUNT(*) AS n FROM ${t}`).get().n, 0, t);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM sub_reserve").get().n, 0, "the reservation was not given back");
+  assert.equal(s.blobStats.putFailed > 0, true);
+  // the bucket back: the same manifest is received (its nonce was never used)
+  g.fail = 0;
+  const ok = await acceptSubmission(s, lookup, b1, new Date(), { live: true });
+  assert.equal(ok.ok, true, JSON.stringify(ok));
+  assert.deepEqual(rows(db).map((x) => [x.content, x.store]), [["", "hf"], ["", "hf"]]);
+  assert.equal(new TextDecoder().decode(g.objects.get(blobKey(await sha256hex("ph1")))), "ph1");
+  // the claim hands the contents out as before, read from the bucket
+  const files = await s.claim(10, 8e6, "claimhfaaaa", 3600, new Date(), FAR);
+  assert.deepEqual(files.map((f) => [f.path, f.content]).sort(), [["proofs/h1.lean", "ph1"], ["statements/h1.lean", "sh1"]]);
+  assert.ok(files.every((f) => !("blob_store" in f)));
+  // credit reads the body too
+  const rc = await s.receiptForCredit(files[0].seq);
+  assert.equal(rc.content, files[0].content);
+  assert.equal(rc.bodyUnavailable, undefined);
+  // a body already in D1 keeps its row (and its contents) when sent again in hf mode
+  const db2 = new sqlite.DatabaseSync(":memory:"), sd = new D1SubmitStore(d1(db2));
+  await acceptSubmission(sd, lookup, await body("alice", { "proofs/k.lean": "pk" }));
+  const sh = new D1SubmitStore(d1(db2), { blobStore: { mode: "hf", bucket: g.bucket() } });
+  assert.equal((await acceptSubmission(sh, lookup, await body("alice", { "proofs/k2.lean": "pk" }))).ok, true);
+  assert.deepEqual(rows(db2).map((x) => [x.content, x.store]), [["pk", "d1"]]);
+});
+
+test("hf: a body already in the bucket (412 on If-None-Match) is taken as stored", { skip }, async () => {
+  const db = new sqlite.DatabaseSync(":memory:"), g = gateway();
+  g.objects.set(blobKey(await sha256hex("p412")), enc.encode("p412"));
+  const s = new D1SubmitStore(d1(db), { blobStore: { mode: "hf", bucket: g.bucket() } });
+  const r = await acceptSubmission(s, lookup, await body("alice", { "proofs/e.lean": "p412" }));
+  assert.equal(r.ok, true, JSON.stringify(r));
+  assert.equal(s.blobStats.exists, 1);
+  assert.equal(g.calls.filter((c) => c.method === "PUT").length, 1);
+  assert.deepEqual(rows(db).map((x) => [x.content, x.store]), [["", "hf"]]);
+});
+
+test("claims: a body the bucket cannot serve (other bytes, missing, down) is never handed out; its submission goes back", { skip }, async () => {
+  const db = new sqlite.DatabaseSync(":memory:"), g = gateway();
+  const s = new D1SubmitStore(d1(db), { blobStore: { mode: "hf", bucket: g.bucket() } });
+  const t0 = new Date();
+  const a = await acceptSubmission(s, lookup, await body("alice", { "statements/m.lean": "sm", "proofs/m.lean": "pm" }), t0, { live: true });
+  const b = await acceptSubmission(s, lookup, await body("alice", { "proofs/n.lean": "pn" }), t0, { live: true });
+  assert.ok(a.ok && b.ok);
+  // the proof's bytes in the bucket are not what its hash says: its whole submission is left out
+  g.objects.set(blobKey(await sha256hex("pm")), enc.encode("tampered"));
+  let unserved = 0;
+  const got = await quiet(() => s.claim(10, 8e6, "claimmmmmmm", 3600, t0, FAR, { onUnserved: (k) => { unserved += k; } }));
+  assert.deepEqual(got.map((f) => [f.path, f.content]), [["proofs/n.lean", "pn"]]);
+  assert.equal(unserved, 2);
+  const back = db.prepare("SELECT seq, state, claim, attempts, retry_at FROM sub_queue WHERE submission = ? ORDER BY seq").all(a.submission).map((r) => ({ ...r }));
+  assert.deepEqual(back.map((r) => [r.state, r.claim, r.attempts]), [["queued", null, 0], ["queued", null, 0]]);
+  assert.ok(back.every((r) => r.retry_at === new Date(t0.getTime() + BLOB_RETRY_MINUTES * 60_000).toISOString()));
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM sub_claim_files WHERE claim = 'claimmmmmmm' AND seq IN (1, 2)").get().n, 0);
+  // a retry of the same claim: what it holds, nothing more
+  assert.deepEqual((await s.claim(10, 8e6, "claimmmmmmm", 3600, t0, FAR)).map((f) => f.path), ["proofs/n.lean"]);
+  // not claimable before its retry time; afterwards, with the right bytes back, served whole
+  assert.deepEqual(await s.claim(10, 8e6, "claimearlyy", 3600, new Date(t0.getTime() + 60_000), FAR), []);
+  g.objects.set(blobKey(await sha256hex("pm")), enc.encode("pm"));
+  const later = new Date(t0.getTime() + (BLOB_RETRY_MINUTES + 1) * 60_000);
+  assert.deepEqual((await s.claim(10, 8e6, "claimlatera", 3600, later, FAR)).map((f) => [f.path, f.content]).sort(), [["proofs/m.lean", "pm"], ["statements/m.lean", "sm"]]);
+  // the bucket down: credit gets no body (bodyUnavailable), never an empty one
+  g.failGet = true;
+  const rc = await quiet(() => s.receiptForCredit(1));
+  assert.equal(rc.bodyUnavailable, true);
+  // and no bucket at all (keys removed after a switch back to d1): rows marked 'hf' are not served either
+  g.failGet = false;
+  const s2 = new D1SubmitStore(d1(db), { blobStore: { mode: "d1", bucket: null } });
+  const t2 = new Date(later.getTime() + 2 * 3600_000);   // (every lease ran out)
+  assert.deepEqual(await quiet(() => s2.claim(10, 8e6, "claimnobuck", 3600, t2, FAR)), []);
+});
+
+test("the purge's offer measures a proof kept in the bucket; one it cannot read is left alone", { skip }, async () => {
+  const db = new sqlite.DatabaseSync(":memory:"), g = gateway();
+  const s = new D1SubmitStore(d1(db), { blobStore: { mode: "hf", bucket: g.bucket() } });
+  const t0 = new Date("2026-12-04T00:00:00Z"), long = "theorem t : 1 + 1 = 2 := by\n  simp <;> simp <;> rfl\n";
+  const r = await acceptSubmission(s, lookup, await body("alice", { "proofs/ns.lean": long + "-- mine\n" }), new Date(), { live: true });
+  assert.equal(r.ok, true, JSON.stringify(r));
+  // main holds a proof of the same length at that path (index load 7, observed now)
+  db.prepare("INSERT OR REPLACE INTO main_files (path, blob, norm_len, added_at, load_gen) VALUES (?, ?, ?, ?, 7)")
+    .run("proofs/ns.lean", await gitBlobId(enc.encode(long)), normLen(long), "2026-12-01T00:00:00Z");
+  const now = new Date(Date.now() + 1000);
+  db.prepare("INSERT OR REPLACE INTO main_sync (k, commit_sha, synced_at, observed_at, pending, pending_at, gen, load_gen) VALUES (1, ?, ?, ?, NULL, NULL, 1, 7)")
+    .run("a".repeat(40), now.toISOString(), now.toISOString());
+  const offer = (await s.purgeCandidates(now, { normLen, shorter: isShorter, paths: ["proofs/ns.lean"] })).candidates;
+  assert.deepEqual(offer.map((c) => [c.path, c.reason, c.normLen]), [["proofs/ns.lean", "not_shorter", normLen(long + "-- mine\n")]]);
+  g.failGet = true;
+  assert.deepEqual((await quiet(() => s.purgeCandidates(now, { normLen, shorter: isShorter, paths: ["proofs/ns.lean"] }))).candidates, []);
+});
