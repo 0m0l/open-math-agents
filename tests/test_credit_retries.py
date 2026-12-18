@@ -284,6 +284,34 @@ class RetryRecovery(unittest.TestCase):
                              ("theorem OMA.disproof : False := sorry\n", blob, "f" * 40))
             self.assertFalse((root / "calls").exists())
 
+    def test_intake_credit_reads_the_checked_blob_locally(self):
+        # Merger intake (tools/merger_intake.sh): a slot that did not lead the group commit has neither the merge
+        # commit nor the head, only the checked blob its review wrote (CREDIT_SOURCE_BLOB). No GitHub call.
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            base = root / "base"
+            (base / "tools").mkdir(parents=True)
+            (base / "tools/credit.sh").write_text(HELPER.with_name("credit.sh").read_text())
+            subprocess.run(["git", "-C", str(base), "init", "-q"], check=True)
+            text = "theorem OMA.h : True := trivial\n"
+            blob = subprocess.run(["git", "-C", str(base), "hash-object", "-w", "--stdin"], input=text,
+                                  capture_output=True, text=True, check=True).stdout.strip()
+            (root / "gh").write_text("#!/bin/sh\necho called >> \"$CALLS\"\nexit 1\n")
+            (root / "curl").write_text("#!/bin/sh\ncp credit.json \"$POSTED\"\necho '{\"ok\":true}'\n")
+            for name in ("gh", "curl"):
+                (root / name).chmod(0o755)
+            (root / "pr.json").write_text(json.dumps(dict(number=17, merged=True, base={"ref": "main"},
+                head={"sha": "c" * 40}, user={"login": "author"}, html_url="https://github.com/owner/repo/pull/17")))
+            (root / "files.json").write_text('[{"filename":"proofs/Demo.lean","status":"added"}]')
+            env = {**os.environ, "PATH": f"{root}:{os.environ['PATH']}", "REPO": "owner/repo",
+                   "CREDIT_RETRY_FILE": os.devnull, "CREDIT_PR": str(root / "pr.json"),
+                   "CREDIT_FILES": str(root / "files.json"), "MERGE_SHA": "f" * 40, "CREDIT_SOURCE_BLOB": blob,
+                   "POSTED": str(root / "posted"), "CALLS": str(root / "calls")}
+            subprocess.run(["bash", base / "tools/credit.sh", "17"], cwd=root, env=env, check=True, capture_output=True)
+            sent = json.loads((root / "posted").read_text())
+            self.assertEqual((sent["source"], sent["sourceBlob"]), (text, blob))
+            self.assertFalse((root / "calls").exists())
+
     def test_credit_carries_the_merge_time(self):
         # The site scores a credit at its merge time (lib/points.ts pointsAtMerge), as the ledger does: a proof merged
         # just before a reclassification keeps its points even when its credit arrives after it. The merger passes the
@@ -426,6 +454,96 @@ class RetryRecovery(unittest.TestCase):
                 lookup.reset_mock()
                 module.retry(root, numbers)
                 lookup.assert_not_called()
+
+
+class BulkPolicy(unittest.TestCase):
+    def run_pass(self, control=None, *, low=False, failures=(), missing=(), stop_at=None, expire=False, exact=False):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            flag = root / "base/.github/merger-credit-retries"
+            flag.parent.mkdir(parents=True)
+            if control:
+                flag.write_text(control)
+            if low:
+                (root / "budget_low").touch()
+            numbers = [str(n).encode() for n in range(1, 501)]
+            receipts = [f"{n} {'a' * 40} {'b' * 40}".encode() for n in range(501, 508)] if exact else []
+            waiting = dict.fromkeys(numbers + receipts, 0)
+            inbox = root / "credit_retry.txt"
+            inbox.write_bytes(b"\n".join(waiting) + b"\n")
+            prepared, sizes, lookups = [], [], []
+
+            def inputs(chunk):
+                lookups.append(chunk)
+                return {n: ({"number": int(n), "merge_commit_sha": "b" * 40},
+                            [{"filename": f"proofs/{int(n)}.lean", "status": "added"}])
+                        for n in chunk if int(n) not in missing}
+
+            def run(args, **kw):
+                if args[2] == "--batch":
+                    entries = [json.loads(line) for line in Path(args[3]).read_text().splitlines()]
+                    sizes.append(len(entries))
+                    Path(args[4]).write_text("".join(json.dumps({"id": row["id"],
+                        "state": "refused" if row["item"]["pr"] in failures else "ok"}) + "\n" for row in entries))
+                    if stop_at is not None and len(prepared) >= stop_at:
+                        if expire:
+                            flag.write_text("batch 60 1000000000\n")
+                        else:
+                            (root / "budget_low").touch()
+                else:
+                    n = int(args[2]); env = kw["env"]
+                    prepared.append(n)
+                    if "CREDIT_EXPECT_HEAD" in env:
+                        self.assertEqual(env["CREDIT_EXPECT_HEAD"], "a" * 40)
+                        self.assertEqual(env["CREDIT_EXPECT_MERGE"], "b" * 40)
+                    elif lookups and args[2] in lookups[-1] and n not in missing:
+                        # The real credit.sh takes these files instead of re-reading the PR/file list via REST.
+                        self.assertEqual(json.loads(Path(env["CREDIT_PR"]).read_text())["number"], n)
+                        self.assertEqual(json.loads(Path(env["CREDIT_FILES"]).read_text())[0]["filename"], f"proofs/{n}.lean")
+                        self.assertEqual(env["MERGE_SHA"], "b" * 40)
+                    else:
+                        self.assertNotIn("CREDIT_PR", env)
+                    Path(env["CREDIT_PREPARE"]).write_text(json.dumps({"pr": n}))
+                return subprocess.CompletedProcess(args, 0, stdout=b'{"prepared":true}')
+
+            with mock.patch.dict(os.environ, {"OMA_CREDIT_BATCH": "1", "CREDIT_RETRY_FILE": str(inbox)}), \
+                    mock.patch.object(module, "batch_inputs", side_effect=inputs), \
+                    mock.patch.object(module.subprocess, "run", side_effect=run), mock.patch.object(module.time, "sleep"):
+                module.retry(root, waiting)
+                pending = set(module.pending(root))
+            return prepared, sizes, lookups, pending
+
+    def test_bulk_cap_budget_low_expiry_and_graphql_reuse_match_single_policy(self):
+        for control, low, count, lookups in [(None, False, 30, 0), ("batch 30 4102444800", False, 30, 3),
+                ("batch 60 4102444800", False, 60, 6), ("batch 60 4102444800", True, 30, 0),
+                ("batch 60 1000000000", False, 30, 0)]:
+            with self.subTest(control=control, low=low):
+                prepared, sizes, reads, _ = self.run_pass(control, low=low)
+                self.assertEqual(prepared, list(range(1, count + 1)))
+                self.assertEqual(len(reads), lookups)
+                self.assertEqual(sizes[:3], [10] * 3)
+                self.assertTrue(all(size == 1 for size in sizes[3:]))
+
+    def test_bulk_extra_attempts_need_24_successes_and_stop_on_first_failure_or_missing_input(self):
+        for failures, missing, count in [(range(1, 8), (), 30), (range(1, 7), (), 60),
+                                        ((32,), (), 32), ((), (31,), 30), ((), (8,), 60)]:
+            with self.subTest(failures=failures, missing=missing):
+                prepared, _, _, _ = self.run_pass("batch 60 4102444800", failures=failures, missing=missing)
+                self.assertEqual(len(prepared), count)
+
+    def test_bulk_rechecks_budget_and_expiry_during_pass(self):
+        for expire in [False, True]:
+            for stop_at in [30, 31]:
+                with self.subTest(expire=expire, stop_at=stop_at):
+                    prepared, _, _, _ = self.run_pass("batch 60 4102444800", stop_at=stop_at, expire=expire)
+                    self.assertEqual(len(prepared), stop_at)
+
+    def test_bulk_reserves_only_five_exact_receipts_within_the_same_total_cap(self):
+        prepared, _, reads, pending = self.run_pass("batch 30 4102444800", exact=True, failures=(501,))
+        self.assertEqual(prepared, list(range(501, 506)) + list(range(1, 26)))
+        self.assertEqual([int(n) for chunk in reads for n in chunk], list(range(1, 26)))
+        self.assertIn(f"501 {'a' * 40} {'b' * 40}".encode(), pending)
+        self.assertNotIn(f"502 {'a' * 40} {'b' * 40}".encode(), pending)
 
 
 class CarriedTries(unittest.TestCase):
