@@ -13,10 +13,10 @@ def L : ℕ → ℤ
   | k + 2 => L (k + 1) + L k
 
 lemma L_cast (k : ℕ) : (L k : ℝ) = Real.goldenRatio ^ k + Real.goldenConj ^ k := by
-  induction k using Nat.twoStepInduction
-  · norm_num [L]
-  · simpa only [L, pow_one, Int.cast_one] using Real.goldenRatio_add_goldenConj.symm
-  · rename_i k h0 h1
+  induction k using Nat.twoStepInduction with
+  | zero => norm_num [L]
+  | one => simpa only [L, pow_one, Int.cast_one] using Real.goldenRatio_add_goldenConj.symm
+  | more k h0 h1 =>
     rw [L, Int.cast_add, h0, h1, pow_add _ k 2, pow_add _ k 2,
       Real.goldenRatio_sq, Real.goldenConj_sq]
     ring
@@ -58,8 +58,7 @@ lemma s_pos (k : ℕ) (hk : 1 ≤ k) : s k = (L k : ℚ) - (if k % 2 = 0 then 1 
 lemma s_vals : s 1 = 1 ∧ s 2 = 2 ∧ s 3 = 4 ∧ s 4 = 6 := by
   refine ⟨?_, ?_, ?_, ?_⟩ <;> rw [s_pos _ (by norm_num)] <;> norm_num [L]
 
-private lemma s_difference (m : ℕ) :
-    s (m + 3) - s (m + 1) = (L (m + 2) : ℚ) := by
+private lemma s_difference (m : ℕ) : s (m + 3) - s (m + 1) = (L (m + 2) : ℚ) := by
   simp (disch := omega) only [s_pos, show (m + 3) % 2 = (m + 1) % 2 by omega, L, Int.cast_add]
   ring
 
@@ -73,11 +72,9 @@ lemma s_rec (n : ℕ) (hn : 5 ≤ n) :
 /-- S * (1 - x - 2x^2 + x^3 + x^4) = x + x^2 - x^4. -/
 lemma S_mul : S * (1 - X ^ 1 - C (2 : ℚ) * X ^ 2 + X ^ 3 + X ^ 4) = X ^ 1 + X ^ 2 - X ^ 4 := by
   obtain ⟨v1, v2, v3, v4⟩ := s_vals
-  have e : S * (1 - X ^ 1 - C (2 : ℚ) * X ^ 2 + X ^ 3 + X ^ 4) =
-      S - S * X ^ 1 - C (2 : ℚ) * (S * X ^ 2) + S * X ^ 3 + S * X ^ 4 := by ring
-  rw [e]
   ext n
-  simp only [map_sub, map_add, coeff_C_mul, coeff_mul_X_pow', coeff_X_pow, coeff_S]
+  simp only [mul_sub, mul_add, mul_one, ← mul_assoc, map_sub, map_add,
+    coeff_mul_X_pow', coeff_mul_C, coeff_X_pow, coeff_S]
   rcases Nat.lt_or_ge n 5 with hn | hn
   · have v0 : s 0 = 0 := by simp [s]
     interval_cases n <;> norm_num [v0, v1, v2, v3, v4]
@@ -85,21 +82,14 @@ lemma S_mul : S * (1 - X ^ 1 - C (2 : ℚ) * X ^ 2 + X ^ 3 + X ^ 4) = X ^ 1 + X 
     simp (disch := omega) [if_pos, if_neg]
     linarith
 
-lemma constCoeff_F : constantCoeff (1 - S - S ^ 2) = 1 := by
-  have h0 : constantCoeff S = 0 := by
-    rw [← coeff_zero_eq_constantCoeff_apply, coeff_S]; simp [s]
-  simp [h0]
-
 /-- Barker's g.f. -/
 theorem gf : PowerSeries.mk a * (1 - 3 * X - 4 * X ^ 2 + 7 * X ^ 3 + 5 * X ^ 4 - 7 * X ^ 5 -
       4 * X ^ 6 + 3 * X ^ 7 + X ^ 8) = (1 - X ^ 2 + X ^ 3) * (1 + X - X ^ 3) := by
   set F := 1 - S - S ^ 2 with hF
   set I := F⁻¹ with hI
-  have hFI : F * I = 1 := PowerSeries.mul_inv_cancel F (by rw [constCoeff_F]; norm_num)
-  have hI0 : constantCoeff I = 1 := by
-    have := congrArg constantCoeff hFI
-    rw [map_mul, constCoeff_F, one_mul, map_one] at this
-    exact this
+  have hF0 : constantCoeff F = 1 := by simp [hF, S]
+  have hFI : F * I = 1 := PowerSeries.mul_inv_cancel F (by simp [hF0])
+  have hI0 : constantCoeff I = 1 := by simp [hI, constantCoeff_inv, hF0]
   have hAX : PowerSeries.mk a * X = I - 1 := by
     ext n
     rcases n with _ | n
@@ -128,19 +118,13 @@ theorem recurrence (n : ℕ) (hn : 7 < n) :
     a n = 3 * a (n - 1) + 4 * a (n - 2) - 7 * a (n - 3) - 5 * a (n - 4) + 7 * a (n - 5) +
       4 * a (n - 6) - 3 * a (n - 7) - a (n - 8) := by
   have h := congrArg (coeff n) gf
-  have eD : PowerSeries.mk a * (1 - 3 * X - 4 * X ^ 2 + 7 * X ^ 3 + 5 * X ^ 4 - 7 * X ^ 5 -
-      4 * X ^ 6 + 3 * X ^ 7 + X ^ 8) = PowerSeries.mk a - C (3 : ℚ) * (PowerSeries.mk a * X ^ 1) -
-      C (4 : ℚ) * (PowerSeries.mk a * X ^ 2) + C (7 : ℚ) * (PowerSeries.mk a * X ^ 3) +
-      C (5 : ℚ) * (PowerSeries.mk a * X ^ 4) - C (7 : ℚ) * (PowerSeries.mk a * X ^ 5) -
-      C (4 : ℚ) * (PowerSeries.mk a * X ^ 6) + C (3 : ℚ) * (PowerSeries.mk a * X ^ 7) +
-      PowerSeries.mk a * X ^ 8 := by
-    simp only [map_ofNat]
-    ring
-
-  have eN : ((1 - X ^ 2 + X ^ 3) * (1 + X - X ^ 3) : ℚ⟦X⟧) =
-      1 + X ^ 1 - X ^ 2 - X ^ 3 + X ^ 4 + X ^ 5 - X ^ 6 := by ring
-  rw [eD, eN] at h
-  simp only [map_sub, map_add, coeff_C_mul, coeff_mul_X_pow', coeff_mk, coeff_one, coeff_X_pow] at h
+  have coeff_mul_num {p : ℚ⟦X⟧} {k d : ℕ} [Nat.AtLeastTwo k] :
+      coeff d (p * ofNat(k)) = coeff d p * ofNat(k) := coeff_mul_C _ _ _
+  have hX (p : ℚ⟦X⟧) : coeff n (p * X) = coeff (n-1) p := by
+    simpa only [pow_one, if_pos (show 1 ≤ n by omega)] using coeff_mul_X_pow' p 1 n
+  simp only [mul_sub, mul_add, sub_mul, add_mul, mul_one, one_mul, ← mul_assoc, ← pow_add,
+    ← pow_succ, map_sub, map_add, hX, coeff_mul_X_pow', coeff_mul_num,
+    coeff_mk, coeff_one, coeff_X, coeff_X_pow] at h
   simp (disch := omega) [if_pos, if_neg] at h
   linarith
 
