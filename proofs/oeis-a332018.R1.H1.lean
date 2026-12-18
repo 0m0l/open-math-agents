@@ -2,7 +2,7 @@ import OMAReductions.R_oeis_a332018_R1
 
 open OMA.S_oeis_a332018
 
-private def strip (p : ℕ) : ℕ → ℕ → ℕ × ℕ
+def strip (p : ℕ) : ℕ → ℕ → ℕ × ℕ
   | 0, n => (0, n)
   | fuel + 1, n =>
     if n % p = 0 then
@@ -10,15 +10,15 @@ private def strip (p : ℕ) : ℕ → ℕ → ℕ × ℕ
       (exponent + 1, remainder)
     else (0, n)
 
-private def raw (n : ℕ) : ℕ :=
+def raw (n : ℕ) : ℕ :=
   if n % 2 = 0 ∨ n % 3 = 0 then n else 5 * n + 1
 
-private def checkedStep (n : ℕ) : Option ℕ :=
+def checkedStep (n : ℕ) : Option ℕ :=
   let (e, u) := strip 2 32 (raw n)
   let (f, v) := strip 3 32 u
   if raw n = 2 ^ e * 3 ^ f * v ∧ v % 2 ≠ 0 ∧ v % 3 ≠ 0 then some v else none
 
-private theorem remove_of_factors {n e f v : ℕ}
+theorem remove_of_factors {n e f v : ℕ}
     (hn : n = 2 ^ e * 3 ^ f * v) (h2 : v % 2 ≠ 0) (h3 : v % 3 ≠ 0) :
     removeTwoThree n = v := by
   letI : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
@@ -36,7 +36,7 @@ private theorem remove_of_factors {n e f v : ℕ}
   unfold removeTwoThree
   rw [he, hf, hn, Nat.mul_div_cancel_left _ (Nat.pos_of_ne_zero ha)]
 
-private theorem checkedStep_sound {n v : ℕ} (h : checkedStep n = some v) : a n = v := by
+theorem checkedStep_sound {n v : ℕ} (h : checkedStep n = some v) : a n = v := by
   unfold checkedStep at h
   obtain ⟨e, u, h2⟩ : ∃ e u, strip 2 32 (raw n) = (e, u) := ⟨_, _, rfl⟩
   obtain ⟨f, w, h3⟩ : ∃ f w, strip 3 32 u = (f, w) := ⟨_, _, rfl⟩
@@ -56,11 +56,11 @@ private theorem checkedStep_sound {n v : ℕ} (h : checkedStep n = some v) : a n
     exact remove_of_factors hv.1 hv.2.1 hv.2.2
   next => contradiction
 
-private def settles : ℕ → ℕ → Bool
+def settles : ℕ → ℕ → Bool
   | 0, n => n == 1
   | fuel + 1, n => n == 1 || ((checkedStep n).any (settles fuel))
 
-private theorem settles_sound (fuel n : ℕ) (h : settles fuel n = true) :
+theorem settles_sound (fuel n : ℕ) (h : settles fuel n = true) :
     ∃ k : ℕ, a^[k] n = 1 := by
   induction fuel generalizing n with
   | zero =>
@@ -75,413 +75,313 @@ private theorem settles_sound (fuel n : ℕ) (h : settles fuel n = true) :
         obtain ⟨k, hk⟩ := ih v (by simpa [hs] using h)
         exact ⟨k + 1, by rwa [Function.iterate_succ_apply, hv]⟩
 
-private theorem fixed : a 1 = 1 := checkedStep_sound (by decide : checkedStep 1 = some 1)
+theorem fixed : a 1 = 1 := checkedStep_sound (by decide : checkedStep 1 = some 1)
 
-private def checkedBlock (b : ℕ) : Bool :=
+def checkedBlock (b : ℕ) : Bool :=
   (List.range 100).all (fun i => settles 36 (100 * b + 1 + i))
 
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem b0 : checkedBlock 0 = true := by decide
+theorem b0 : checkedBlock 0 = true := by decide
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem b1 : checkedBlock 1 = true := by decide
+theorem b1 : checkedBlock 1 = true := by decide
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem b2 : checkedBlock 2 = true := by decide
+theorem b2 : checkedBlock 2 = true := by decide
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem b3 : checkedBlock 3 = true := by decide
+theorem b3 : checkedBlock 3 = true := by decide
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem b4 : checkedBlock 4 = true := by decide
+theorem b4 : checkedBlock 4 = true := by decide
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem b5 : checkedBlock 5 = true := by decide
+theorem b5 : checkedBlock 5 = true := by decide
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem b6 : checkedBlock 6 = true := by decide
+theorem b6 : checkedBlock 6 = true := by decide
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem b7 : checkedBlock 7 = true := by decide
+theorem b7 : checkedBlock 7 = true := by decide
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem b8 : checkedBlock 8 = true := by decide
+theorem b8 : checkedBlock 8 = true := by decide
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem b9 : checkedBlock 9 = true := by decide
+theorem b9 : checkedBlock 9 = true := by decide
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem b10 : checkedBlock 10 = true := by decide
+theorem b10 : checkedBlock 10 = true := by decide
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem b11 : checkedBlock 11 = true := by decide
+theorem b11 : checkedBlock 11 = true := by decide
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem b12 : checkedBlock 12 = true := by decide
+theorem b12 : checkedBlock 12 = true := by decide
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem b13 : checkedBlock 13 = true := by decide
+theorem b13 : checkedBlock 13 = true := by decide
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem b14 : checkedBlock 14 = true := by decide
+theorem b14 : checkedBlock 14 = true := by decide
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem b15 : checkedBlock 15 = true := by decide
+theorem b15 : checkedBlock 15 = true := by decide
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem b16 : checkedBlock 16 = true := by decide
+theorem b16 : checkedBlock 16 = true := by decide
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem b17 : checkedBlock 17 = true := by decide
+theorem b17 : checkedBlock 17 = true := by decide
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem b18 : checkedBlock 18 = true := by decide
+theorem b18 : checkedBlock 18 = true := by decide
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem b19 : checkedBlock 19 = true := by decide
+theorem b19 : checkedBlock 19 = true := by decide
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem b20 : checkedBlock 20 = true := by decide
+theorem b20 : checkedBlock 20 = true := by decide
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem b21 : checkedBlock 21 = true := by decide
+theorem b21 : checkedBlock 21 = true := by decide
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem b22 : checkedBlock 22 = true := by decide
+theorem b22 : checkedBlock 22 = true := by decide
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem b23 : checkedBlock 23 = true := by decide
+theorem b23 : checkedBlock 23 = true := by decide
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem b24 : checkedBlock 24 = true := by decide
+theorem b24 : checkedBlock 24 = true := by decide
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem b25 : checkedBlock 25 = true := by decide
+theorem b25 : checkedBlock 25 = true := by decide
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem b26 : checkedBlock 26 = true := by decide
+theorem b26 : checkedBlock 26 = true := by decide
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem b27 : checkedBlock 27 = true := by decide
+theorem b27 : checkedBlock 27 = true := by decide
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem b28 : checkedBlock 28 = true := by decide
+theorem b28 : checkedBlock 28 = true := by decide
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem b29 : checkedBlock 29 = true := by decide
+theorem b29 : checkedBlock 29 = true := by decide
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem b30 : checkedBlock 30 = true := by decide
+theorem b30 : checkedBlock 30 = true := by decide
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem b31 : checkedBlock 31 = true := by decide
+theorem b31 : checkedBlock 31 = true := by decide
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem b32 : checkedBlock 32 = true := by decide
+theorem b32 : checkedBlock 32 = true := by decide
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem b33 : checkedBlock 33 = true := by decide
+theorem b33 : checkedBlock 33 = true := by decide
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem b34 : checkedBlock 34 = true := by decide
+theorem b34 : checkedBlock 34 = true := by decide
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem b35 : checkedBlock 35 = true := by decide
+theorem b35 : checkedBlock 35 = true := by decide
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem b36 : checkedBlock 36 = true := by decide
+theorem b36 : checkedBlock 36 = true := by decide
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem b37 : checkedBlock 37 = true := by decide
+theorem b37 : checkedBlock 37 = true := by decide
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem b38 : checkedBlock 38 = true := by decide
+theorem b38 : checkedBlock 38 = true := by decide
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem b39 : checkedBlock 39 = true := by decide
+theorem b39 : checkedBlock 39 = true := by decide
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem b40 : checkedBlock 40 = true := by decide
+theorem b40 : checkedBlock 40 = true := by decide
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem b41 : checkedBlock 41 = true := by decide
+theorem b41 : checkedBlock 41 = true := by decide
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem b42 : checkedBlock 42 = true := by decide
+theorem b42 : checkedBlock 42 = true := by decide
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem b43 : checkedBlock 43 = true := by decide
+theorem b43 : checkedBlock 43 = true := by decide
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem b44 : checkedBlock 44 = true := by decide
+theorem b44 : checkedBlock 44 = true := by decide
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem b45 : checkedBlock 45 = true := by decide
+theorem b45 : checkedBlock 45 = true := by decide
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem b46 : checkedBlock 46 = true := by decide
+theorem b46 : checkedBlock 46 = true := by decide
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem b47 : checkedBlock 47 = true := by decide
+theorem b47 : checkedBlock 47 = true := by decide
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem b48 : checkedBlock 48 = true := by decide
+theorem b48 : checkedBlock 48 = true := by decide
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem b49 : checkedBlock 49 = true := by decide
+theorem b49 : checkedBlock 49 = true := by decide
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem b50 : checkedBlock 50 = true := by decide
+theorem b50 : checkedBlock 50 = true := by decide
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem b51 : checkedBlock 51 = true := by decide
+theorem b51 : checkedBlock 51 = true := by decide
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem b52 : checkedBlock 52 = true := by decide
+theorem b52 : checkedBlock 52 = true := by decide
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem b53 : checkedBlock 53 = true := by decide
+theorem b53 : checkedBlock 53 = true := by decide
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem b54 : checkedBlock 54 = true := by decide
+theorem b54 : checkedBlock 54 = true := by decide
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem b55 : checkedBlock 55 = true := by decide
+theorem b55 : checkedBlock 55 = true := by decide
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem b56 : checkedBlock 56 = true := by decide
+theorem b56 : checkedBlock 56 = true := by decide
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem b57 : checkedBlock 57 = true := by decide
+theorem b57 : checkedBlock 57 = true := by decide
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem b58 : checkedBlock 58 = true := by decide
+theorem b58 : checkedBlock 58 = true := by decide
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem b59 : checkedBlock 59 = true := by decide
+theorem b59 : checkedBlock 59 = true := by decide
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem b60 : checkedBlock 60 = true := by decide
+theorem b60 : checkedBlock 60 = true := by decide
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem b61 : checkedBlock 61 = true := by decide
+theorem b61 : checkedBlock 61 = true := by decide
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem b62 : checkedBlock 62 = true := by decide
+theorem b62 : checkedBlock 62 = true := by decide
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem b63 : checkedBlock 63 = true := by decide
+theorem b63 : checkedBlock 63 = true := by decide
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem b64 : checkedBlock 64 = true := by decide
+theorem b64 : checkedBlock 64 = true := by decide
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem b65 : checkedBlock 65 = true := by decide
+theorem b65 : checkedBlock 65 = true := by decide
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem b66 : checkedBlock 66 = true := by decide
+theorem b66 : checkedBlock 66 = true := by decide
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem b67 : checkedBlock 67 = true := by decide
+theorem b67 : checkedBlock 67 = true := by decide
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem b68 : checkedBlock 68 = true := by decide
+theorem b68 : checkedBlock 68 = true := by decide
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem b69 : checkedBlock 69 = true := by decide
+theorem b69 : checkedBlock 69 = true := by decide
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem b70 : checkedBlock 70 = true := by decide
+theorem b70 : checkedBlock 70 = true := by decide
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem b71 : checkedBlock 71 = true := by decide
+theorem b71 : checkedBlock 71 = true := by decide
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem b72 : checkedBlock 72 = true := by decide
+theorem b72 : checkedBlock 72 = true := by decide
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem b73 : checkedBlock 73 = true := by decide
+theorem b73 : checkedBlock 73 = true := by decide
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem b74 : checkedBlock 74 = true := by decide
+theorem b74 : checkedBlock 74 = true := by decide
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem b75 : checkedBlock 75 = true := by decide
+theorem b75 : checkedBlock 75 = true := by decide
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem b76 : checkedBlock 76 = true := by decide
+theorem b76 : checkedBlock 76 = true := by decide
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem b77 : checkedBlock 77 = true := by decide
+theorem b77 : checkedBlock 77 = true := by decide
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem b78 : checkedBlock 78 = true := by decide
+theorem b78 : checkedBlock 78 = true := by decide
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem b79 : checkedBlock 79 = true := by decide
+theorem b79 : checkedBlock 79 = true := by decide
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem b80 : checkedBlock 80 = true := by decide
+theorem b80 : checkedBlock 80 = true := by decide
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem b81 : checkedBlock 81 = true := by decide
+theorem b81 : checkedBlock 81 = true := by decide
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem b82 : checkedBlock 82 = true := by decide
+theorem b82 : checkedBlock 82 = true := by decide
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem b83 : checkedBlock 83 = true := by decide
+theorem b83 : checkedBlock 83 = true := by decide
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem b84 : checkedBlock 84 = true := by decide
+theorem b84 : checkedBlock 84 = true := by decide
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem b85 : checkedBlock 85 = true := by decide
+theorem b85 : checkedBlock 85 = true := by decide
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem b86 : checkedBlock 86 = true := by decide
+theorem b86 : checkedBlock 86 = true := by decide
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem b87 : checkedBlock 87 = true := by decide
+theorem b87 : checkedBlock 87 = true := by decide
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem b88 : checkedBlock 88 = true := by decide
+theorem b88 : checkedBlock 88 = true := by decide
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem b89 : checkedBlock 89 = true := by decide
+theorem b89 : checkedBlock 89 = true := by decide
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem b90 : checkedBlock 90 = true := by decide
+theorem b90 : checkedBlock 90 = true := by decide
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem b91 : checkedBlock 91 = true := by decide
+theorem b91 : checkedBlock 91 = true := by decide
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem b92 : checkedBlock 92 = true := by decide
+theorem b92 : checkedBlock 92 = true := by decide
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem b93 : checkedBlock 93 = true := by decide
+theorem b93 : checkedBlock 93 = true := by decide
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem b94 : checkedBlock 94 = true := by decide
+theorem b94 : checkedBlock 94 = true := by decide
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem b95 : checkedBlock 95 = true := by decide
+theorem b95 : checkedBlock 95 = true := by decide
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem b96 : checkedBlock 96 = true := by decide
+theorem b96 : checkedBlock 96 = true := by decide
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem b97 : checkedBlock 97 = true := by decide
+theorem b97 : checkedBlock 97 = true := by decide
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem b98 : checkedBlock 98 = true := by decide
+theorem b98 : checkedBlock 98 = true := by decide
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem b99 : checkedBlock 99 = true := by decide
+theorem b99 : checkedBlock 99 = true := by decide
 
-private theorem g0 (b : ℕ) (hl : 0 ≤ b) (hu : b ≤ 9) :
+theorem g0 (b : ℕ) (hl : 0 ≤ b) (hu : b ≤ 9) :
     checkedBlock b = true := by
   interval_cases b
   · exact b0
@@ -495,7 +395,7 @@ private theorem g0 (b : ℕ) (hl : 0 ≤ b) (hu : b ≤ 9) :
   · exact b8
   · exact b9
 
-private theorem g1 (b : ℕ) (hl : 10 ≤ b) (hu : b ≤ 19) :
+theorem g1 (b : ℕ) (hl : 10 ≤ b) (hu : b ≤ 19) :
     checkedBlock b = true := by
   interval_cases b
   · exact b10
@@ -509,7 +409,7 @@ private theorem g1 (b : ℕ) (hl : 10 ≤ b) (hu : b ≤ 19) :
   · exact b18
   · exact b19
 
-private theorem g2 (b : ℕ) (hl : 20 ≤ b) (hu : b ≤ 29) :
+theorem g2 (b : ℕ) (hl : 20 ≤ b) (hu : b ≤ 29) :
     checkedBlock b = true := by
   interval_cases b
   · exact b20
@@ -523,7 +423,7 @@ private theorem g2 (b : ℕ) (hl : 20 ≤ b) (hu : b ≤ 29) :
   · exact b28
   · exact b29
 
-private theorem g3 (b : ℕ) (hl : 30 ≤ b) (hu : b ≤ 39) :
+theorem g3 (b : ℕ) (hl : 30 ≤ b) (hu : b ≤ 39) :
     checkedBlock b = true := by
   interval_cases b
   · exact b30
@@ -537,7 +437,7 @@ private theorem g3 (b : ℕ) (hl : 30 ≤ b) (hu : b ≤ 39) :
   · exact b38
   · exact b39
 
-private theorem g4 (b : ℕ) (hl : 40 ≤ b) (hu : b ≤ 49) :
+theorem g4 (b : ℕ) (hl : 40 ≤ b) (hu : b ≤ 49) :
     checkedBlock b = true := by
   interval_cases b
   · exact b40
@@ -551,7 +451,7 @@ private theorem g4 (b : ℕ) (hl : 40 ≤ b) (hu : b ≤ 49) :
   · exact b48
   · exact b49
 
-private theorem g5 (b : ℕ) (hl : 50 ≤ b) (hu : b ≤ 59) :
+theorem g5 (b : ℕ) (hl : 50 ≤ b) (hu : b ≤ 59) :
     checkedBlock b = true := by
   interval_cases b
   · exact b50
@@ -565,7 +465,7 @@ private theorem g5 (b : ℕ) (hl : 50 ≤ b) (hu : b ≤ 59) :
   · exact b58
   · exact b59
 
-private theorem g6 (b : ℕ) (hl : 60 ≤ b) (hu : b ≤ 69) :
+theorem g6 (b : ℕ) (hl : 60 ≤ b) (hu : b ≤ 69) :
     checkedBlock b = true := by
   interval_cases b
   · exact b60
@@ -579,7 +479,7 @@ private theorem g6 (b : ℕ) (hl : 60 ≤ b) (hu : b ≤ 69) :
   · exact b68
   · exact b69
 
-private theorem g7 (b : ℕ) (hl : 70 ≤ b) (hu : b ≤ 79) :
+theorem g7 (b : ℕ) (hl : 70 ≤ b) (hu : b ≤ 79) :
     checkedBlock b = true := by
   interval_cases b
   · exact b70
@@ -593,7 +493,7 @@ private theorem g7 (b : ℕ) (hl : 70 ≤ b) (hu : b ≤ 79) :
   · exact b78
   · exact b79
 
-private theorem g8 (b : ℕ) (hl : 80 ≤ b) (hu : b ≤ 89) :
+theorem g8 (b : ℕ) (hl : 80 ≤ b) (hu : b ≤ 89) :
     checkedBlock b = true := by
   interval_cases b
   · exact b80
@@ -607,7 +507,7 @@ private theorem g8 (b : ℕ) (hl : 80 ≤ b) (hu : b ≤ 89) :
   · exact b88
   · exact b89
 
-private theorem g9 (b : ℕ) (hl : 90 ≤ b) (hu : b ≤ 99) :
+theorem g9 (b : ℕ) (hl : 90 ≤ b) (hu : b ≤ 99) :
     checkedBlock b = true := by
   interval_cases b
   · exact b90
@@ -621,7 +521,7 @@ private theorem g9 (b : ℕ) (hl : 90 ≤ b) (hu : b ≤ 99) :
   · exact b98
   · exact b99
 
-private theorem blocks (b : ℕ) (hb : b < 100) : checkedBlock b = true := by
+theorem blocks (b : ℕ) (hb : b < 100) : checkedBlock b = true := by
   let g := b / 10
   have hg : g < 10 := by dsimp [g]; omega
   have hl : 10 * g ≤ b := by dsimp [g]; omega
