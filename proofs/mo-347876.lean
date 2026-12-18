@@ -6,7 +6,7 @@ open OMA.S_mo_347876
 
 section Helpers
 
-private lemma sumRange_eq_zero (n : ℕ) (h : ℕ → ℤ) (hz : ∀ k ≤ n, h k = 0) :
+private lemma q0 (n : ℕ) (h : ℕ → ℤ) (hz : ∀ k ≤ n, h k = 0) :
     sumRange n h = 0 := by
   induction n with
   | zero => exact hz 0 (le_refl 0)
@@ -14,7 +14,7 @@ private lemma sumRange_eq_zero (n : ℕ) (h : ℕ → ℤ) (hz : ∀ k ≤ n, h 
     simp only [sumRange, ih (fun k hk => hz k (Nat.le_succ_of_le hk)), hz (n + 1) (le_refl _)]
     rfl
 
-private lemma sumRange_single (n m : ℕ) (h : ℕ → ℤ)
+private lemma q1 (n m : ℕ) (h : ℕ → ℤ)
     (hm : m ≤ n) (hother : ∀ k ≤ n, k ≠ m → h k = 0) :
     sumRange n h = h m := by
   induction n with
@@ -26,27 +26,27 @@ private lemma sumRange_single (n m : ℕ) (h : ℕ → ℤ)
     simp only [sumRange]
     by_cases hmn : m = n + 1
     · subst hmn
-      rw [sumRange_eq_zero n h (fun k hk => hother k (Nat.le_succ_of_le hk) (by omega))]
+      rw [q0 n h (fun k hk => hother k (Nat.le_succ_of_le hk) (by omega))]
       ring
     · have hmle : m ≤ n := by omega
       rw [ih hmle (fun k hk hne => hother k (Nat.le_succ_of_le hk) hne),
         hother (n + 1) (le_refl _) (by omega)]
       ring
 
-private def findMinBool (f : ℕ → Bool) : ℕ → Option ℕ
+private def q2 (f : ℕ → Bool) : ℕ → Option ℕ
   | 0 => if f 0 then some 0 else none
   | n + 1 =>
-    match findMinBool f n with
+    match q2 f n with
     | some m => some m
     | none => if f (n + 1) then some (n + 1) else none
 
-private lemma findMinBool_spec (f : ℕ → Bool) (n : ℕ) :
-    match findMinBool f n with
+private lemma q3 (f : ℕ → Bool) (n : ℕ) :
+    match q2 f n with
     | some m => m ≤ n ∧ f m = true ∧ ∀ k < m, f k = false
     | none => ∀ k ≤ n, f k = false := by
   induction n with
   | zero =>
-    simp only [findMinBool]
+    simp only [q2]
     cases hf0 : f 0
     · intro k hk
       have hk0 : k = 0 := by omega
@@ -54,8 +54,8 @@ private lemma findMinBool_spec (f : ℕ → Bool) (n : ℕ) :
       exact hf0
     · exact ⟨le_refl 0, hf0, fun k hk => by omega⟩
   | succ n ih =>
-    simp only [findMinBool]
-    cases hrec : findMinBool f n with
+    simp only [q2]
+    cases hrec : q2 f n with
     | some m =>
       rw [hrec] at ih
       exact ⟨Nat.le_succ_of_le ih.1, ih.2.1, ih.2.2⟩
@@ -72,10 +72,10 @@ private lemma findMinBool_spec (f : ℕ → Bool) (n : ℕ) :
         intro k hk
         exact ih k (by omega)
 
-private lemma exists_min_bool (f : ℕ → Bool) (n : ℕ) (hex : ∃ k ≤ n, f k = true) :
+private lemma q4 (f : ℕ → Bool) (n : ℕ) (hex : ∃ k ≤ n, f k = true) :
     ∃ m ≤ n, f m = true ∧ ∀ k < m, f k = false := by
-  have hspec := findMinBool_spec f n
-  cases hres : findMinBool f n with
+  have hspec := q3 f n
+  cases hres : q2 f n with
   | some m =>
     rw [hres] at hspec
     exact ⟨m, hspec⟩
@@ -86,15 +86,15 @@ private lemma exists_min_bool (f : ℕ → Bool) (n : ℕ) (hex : ∃ k ≤ n, f
     rw [hfk] at hfalse
     cases hfalse
 
-private def rowHasNonzero {d : ℕ} (f : HomogPoly d) (i : ℕ) : ℕ → Bool
+private def q5 {d : ℕ} (f : HomogPoly d) (i : ℕ) : ℕ → Bool
   | 0 => decide (f.coeff i 0 ≠ 0)
-  | n + 1 => rowHasNonzero f i n || decide (f.coeff i (n + 1) ≠ 0)
+  | n + 1 => q5 f i n || decide (f.coeff i (n + 1) ≠ 0)
 
-private lemma rowHasNonzero_eq_true {d : ℕ} (f : HomogPoly d) (i n : ℕ) :
-    rowHasNonzero f i n = true ↔ ∃ j ≤ n, f.coeff i j ≠ 0 := by
+private lemma q6 {d : ℕ} (f : HomogPoly d) (i n : ℕ) :
+    q5 f i n = true ↔ ∃ j ≤ n, f.coeff i j ≠ 0 := by
   induction n with
   | zero =>
-    simp only [rowHasNonzero, decide_eq_true_eq]
+    simp only [q5, decide_eq_true_eq]
     constructor
     · intro h; exact ⟨0, le_refl 0, h⟩
     · rintro ⟨j, hj, hne⟩
@@ -102,7 +102,7 @@ private lemma rowHasNonzero_eq_true {d : ℕ} (f : HomogPoly d) (i n : ℕ) :
       subst hj0
       exact hne
   | succ n ih =>
-    simp only [rowHasNonzero, Bool.or_eq_true, decide_eq_true_eq, ih]
+    simp only [q5, Bool.or_eq_true, decide_eq_true_eq, ih]
     constructor
     · rintro (⟨j, hj, hne⟩ | hne)
       · exact ⟨j, Nat.le_succ_of_le hj, hne⟩
@@ -115,14 +115,14 @@ private lemma rowHasNonzero_eq_true {d : ℕ} (f : HomogPoly d) (i n : ℕ) :
         subst hjeq
         exact hne
 
-private lemma flagVal_le_deg {d : ℕ} {f : HomogPoly d} {v : ℕ × ℕ}
+private lemma q7 {d : ℕ} {f : HomogPoly d} {v : ℕ × ℕ}
     (hv : IsFlagVal f v) : v.1 + v.2 ≤ d := by
   by_cases h : d < v.1 + v.2
   · exfalso
     exact hv.2.2 (f.support v.1 v.2 h)
   · omega
 
-private lemma flagVal_unique {d : ℕ} {f : HomogPoly d} {v w : ℕ × ℕ}
+private lemma q8 {d : ℕ} {f : HomogPoly d} {v w : ℕ × ℕ}
     (hv : IsFlagVal f v) (hw : IsFlagVal f w) : w = v := by
   have h1 : w.1 = v.1 := by
     by_cases hlt : w.1 < v.1
@@ -146,7 +146,7 @@ private lemma flagVal_unique {d : ℕ} {f : HomogPoly d} {v w : ℕ × ℕ}
   simp only at h1 h2
   rw [h1, h2]
 
-private lemma flagVal_monom (d a b : ℕ) (h : a + b ≤ d) :
+private lemma q9 (d a b : ℕ) (h : a + b ≤ d) :
     IsFlagVal (polyMonom d a b) (a, b) := by
   refine ⟨?_, ?_, ?_⟩
   · intro i j hi
@@ -164,7 +164,7 @@ private lemma flagVal_monom (d a b : ℕ) (h : a + b ≤ d) :
 
 end Helpers
 
-theorem prove_part1 : Part1 := by
+theorem q10 : Part1 := by
   refine ⟨?_, ?_, ?_, ?_⟩
   · -- Existence, degree bound, and uniqueness of flag valuation
     intro d f ⟨i₀, j₀, hne₀⟩
@@ -176,13 +176,13 @@ theorem prove_part1 : Part1 := by
       by_cases h : d < i₀ + j₀
       · exfalso; exact hne₀ (f.support i₀ j₀ h)
       · omega
-    have hexRow : ∃ i ≤ d, rowHasNonzero f i d = true :=
-      ⟨i₀, hi₀, (rowHasNonzero_eq_true f i₀ d).mpr ⟨j₀, hj₀, hne₀⟩⟩
-    rcases exists_min_bool (fun i => rowHasNonzero f i d) d hexRow with ⟨a, _, ha_true, ha_min⟩
+    have hexRow : ∃ i ≤ d, q5 f i d = true :=
+      ⟨i₀, hi₀, (q6 f i₀ d).mpr ⟨j₀, hj₀, hne₀⟩⟩
+    rcases q4 (fun i => q5 f i d) d hexRow with ⟨a, _, ha_true, ha_min⟩
     have hexCol : ∃ j ≤ d, decide (f.coeff a j ≠ 0) = true := by
-      rcases (rowHasNonzero_eq_true f a d).mp ha_true with ⟨j, hj, hne⟩
+      rcases (q6 f a d).mp ha_true with ⟨j, hj, hne⟩
       exact ⟨j, hj, decide_eq_true hne⟩
-    rcases exists_min_bool (fun j => decide (f.coeff a j ≠ 0)) d hexCol with ⟨b, _, hb_true, hb_min⟩
+    rcases q4 (fun j => decide (f.coeff a j ≠ 0)) d hexCol with ⟨b, _, hb_true, hb_min⟩
     have hfv : IsFlagVal f (a, b) := by
       refine ⟨?_, ?_, ?_⟩
       · intro i j hi
@@ -191,8 +191,8 @@ theorem prove_part1 : Part1 := by
           by_cases hne : f.coeff i j = 0
           · exact hne
           · exfalso
-            have htrue : rowHasNonzero f i d = true :=
-              (rowHasNonzero_eq_true f i d).mpr ⟨j, hjle, hne⟩
+            have htrue : q5 f i d = true :=
+              (q6 f i d).mpr ⟨j, hjle, hne⟩
             rw [htrue] at hfalse
             cases hfalse
         · exact f.support i j (by omega)
@@ -201,7 +201,7 @@ theorem prove_part1 : Part1 := by
         simp only [decide_eq_false_iff_not, not_not] at hfalse
         exact hfalse
       · exact of_decide_eq_true hb_true
-    exact ⟨(a, b), hfv, flagVal_le_deg hfv, fun w hw => flagVal_unique hfv hw⟩
+    exact ⟨(a, b), hfv, q7 hfv, fun w hw => q8 hfv hw⟩
   · -- Equivalence with lexicographically smallest exponent pair
     intro d f v
     constructor
@@ -237,9 +237,9 @@ theorem prove_part1 : Part1 := by
     refine ⟨?_, ?_, ?_⟩
     · intro i j hi
       simp only [polyMul]
-      apply sumRange_eq_zero i
+      apply q0 i
       intro p hp
-      apply sumRange_eq_zero j
+      apply q0 j
       intro q hq
       by_cases hp1 : p < v₁.1
       · rw [hf.1 p q hp1]; ring
@@ -247,9 +247,9 @@ theorem prove_part1 : Part1 := by
         rw [hg.1 (i - p) (j - q) hq1]; ring
     · intro j hj
       simp only [polyMul]
-      apply sumRange_eq_zero (v₁.1 + v₂.1)
+      apply q0 (v₁.1 + v₂.1)
       intro p hp
-      apply sumRange_eq_zero j
+      apply q0 j
       intro q hq
       by_cases hp1 : p < v₁.1
       · rw [hf.1 p q hp1]; ring
@@ -271,9 +271,9 @@ theorem prove_part1 : Part1 := by
               (fun q => f.coeff p q * g.coeff (v₁.1 + v₂.1 - p) (v₁.2 + v₂.2 - q))) =
           sumRange (v₁.2 + v₂.2)
             (fun q => f.coeff v₁.1 q * g.coeff (v₁.1 + v₂.1 - v₁.1) (v₁.2 + v₂.2 - q)) := by
-        apply sumRange_single (v₁.1 + v₂.1) v₁.1 _ (by omega)
+        apply q1 (v₁.1 + v₂.1) v₁.1 _ (by omega)
         intro p hp hne
-        apply sumRange_eq_zero (v₁.2 + v₂.2)
+        apply q0 (v₁.2 + v₂.2)
         intro q _
         by_cases hlt : p < v₁.1
         · rw [hf.1 p q hlt]; ring
@@ -285,7 +285,7 @@ theorem prove_part1 : Part1 := by
           sumRange (v₁.2 + v₂.2)
             (fun q => f.coeff v₁.1 q * g.coeff (v₁.1 + v₂.1 - v₁.1) (v₁.2 + v₂.2 - q)) =
           f.coeff v₁.1 v₁.2 * g.coeff (v₁.1 + v₂.1 - v₁.1) (v₁.2 + v₂.2 - v₁.2) := by
-        apply sumRange_single (v₁.2 + v₂.2) v₁.2 _ (by omega)
+        apply q1 (v₁.2 + v₂.2) v₁.2 _ (by omega)
         intro q hq hne
         rw [hsub1]
         by_cases hlt : q < v₁.2
@@ -349,17 +349,17 @@ theorem prove_part1 : Part1 := by
             · rw [h]; exact hg.2.1 v₁.2 h2
           rw [hg0, add_zero]
           exact hf.2.2
-      exact flagVal_unique hfg1 hfg
+      exact q8 hfg1 hfg
 
-theorem prove_part2 : Part2 := by
+theorem q11 : Part2 := by
   refine ⟨?_, ?_, ?_, ?_, ?_⟩
   · -- Degree-d slice of Γ(O(1)) is {(a, b) | a + b ≤ d}
     intro d a b
     constructor
     · rintro ⟨f, hf⟩
-      exact flagVal_le_deg hf
+      exact q7 hf
     · intro h
-      exact ⟨polyMonom d a b, flagVal_monom d a b h⟩
+      exact ⟨polyMonom d a b, q9 d a b h⟩
   · -- Generation in degree 1 by (1,0,0), (1,1,0), (1,0,1)
     intro d a b h
     exact ⟨d - a - b, a, b, by omega, rfl, rfl⟩
@@ -367,14 +367,14 @@ theorem prove_part2 : Part2 := by
     intro k p q hk
     constructor
     · rintro ⟨m, hm, f, hf⟩
-      have hle := flagVal_le_deg hf
+      have hle := q7 hf
       have hmul : m * (p + q) ≤ m * k := by
         have h1 : m * (p + q) = m * p + m * q := by ring
         omega
       exact Nat.le_of_mul_le_mul_left hmul hm
     · intro hle
       exact ⟨1, Nat.zero_lt_one, polyMonom (1 * k) (1 * p) (1 * q),
-        flagVal_monom (1 * k) (1 * p) (1 * q) (by omega)⟩
+        q9 (1 * k) (1 * p) (1 * q) (by omega)⟩
   · -- Lattice-point count 2 * simplexCount d = (d + 1) * (d + 2)
     intro d
     induction d with
@@ -396,7 +396,7 @@ theorem prove_part2 : Part2 := by
       decide
     · decide
 
-theorem prove_part3 : Part3 := by
+theorem q12 : Part3 := by
   refine ⟨?_, ?_, ?_, ?_⟩
   · -- {Z, Z + X, Z + Y} is a ℤ-basis of H^0(P^2, O(1))
     intro f
@@ -424,7 +424,7 @@ theorem prove_part3 : Part3 := by
   · -- ν(Z + Y) = (0, 0)
     refine ⟨fun i _ hi => by omega, fun j hj => by omega, by decide⟩
 
-theorem prove_part4 : Part4 := by
+theorem q13 : Part4 := by
   refine ⟨?_, ?_, ?_⟩
   · -- Semigroup closure of ellipticValSet
     intro k₁ k₂ v₁ v₂ ⟨hle₁, hne₁⟩ ⟨hle₂, hne₂⟩
@@ -473,5 +473,5 @@ theorem prove_part4 : Part4 := by
 end OMA_mo_347876
 
 theorem OMA.solution : type_of% @OMA.S_mo_347876.main :=
-  ⟨OMA_mo_347876.prove_part1, OMA_mo_347876.prove_part2,
-   OMA_mo_347876.prove_part3, OMA_mo_347876.prove_part4⟩
+  ⟨OMA_mo_347876.q10, OMA_mo_347876.q11,
+   OMA_mo_347876.q12, OMA_mo_347876.q13⟩
