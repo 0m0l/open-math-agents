@@ -202,6 +202,15 @@ nxt, again = steps["Start the next loop"], steps["Start this lane again"]
 assert "!inputs.lane && !startsWith(format('{0}', matrix.shard), 'site-')" in nxt["if"]
 assert "inputs.lane && startsWith(format('{0}', matrix.shard), 'site-')" in again["if"] and "!cancelled()" in again["if"]
 assert again["env"]["LANE"] == "${{ matrix.shard }}"
+# (also after a run that failed before its work, a clone say: the step is not skipped then, and knows the work's outcome,
+# the job's status and whether this run was itself started after such a failure)
+assert "steps.work.outcome" not in again["if"], again["if"]
+assert again["env"]["WORK"] == "${{ steps.work.outcome }}" and again["env"]["JOB"] == "${{ job.status }}" and again["env"]["AFTER_FAILURE"] == "${{ inputs.after_failure }}", again["env"]
+assert "after_failure" in w[True]["workflow_dispatch"]["inputs"]
+# main's clone saved for the next jobs by the loop's shard 0 and by a site lane's run, today's key not restored
+room = steps["Room for main's cached clone"]
+assert "(format('{0}', matrix.shard) == '0' && !inputs.lane || startsWith(format('{0}', matrix.shard), 'site-'))" in room["if"] and "cache-hit != 'true'" in room["if"] and room["continue-on-error"] is True, room["if"]
+assert steps["Room for main's cached clone"]["id"] == "ws_room" and [s for s in job["steps"] if s.get("id") == "ws_cache_save"][0]["if"] == "${{ steps.ws_room.outputs.save == '1' }}"
 # the step scripts, for the stub gh below
 root = sys.argv[1].rsplit("/.github/", 1)[0]
 sub = lambda r: r.replace("${{ github.repository }}", "o/r").replace("${{ github.run_id }}", "9").replace("bash tools/site_lanes.sh", f"bash {root}/tools/site_lanes.sh").replace("bash tools/lane_dispatch.sh", f"bash {root}/tools/lane_dispatch.sh")
@@ -214,7 +223,7 @@ assert "bash tools/lane_dispatch.sh check" in again["run"] and "|| true" in agai
 # the merger (backlog.yml): the same guard, first, with the same script
 b = yaml.safe_load(open(sys.argv[1].replace("batch-pr.yml", "backlog.yml")))["jobs"]["merge"]
 assert b["steps"][0] == guard, b["steps"][0]
-for n, f in ((check, "check"), (start, "start"), (started, "started"), (nxt, "next"), (again, "again"), (nolocal, "nolocal"), (guard, "guard"), (workdir, "workdir"), (stagger, "stagger")):
+for n, f in ((check, "check"), (start, "start"), (started, "started"), (nxt, "next"), (again, "again"), (nolocal, "nolocal"), (guard, "guard"), (workdir, "workdir"), (stagger, "stagger"), (room, "room")):
     assert "${{" not in sub(n["run"]), n["run"]
     open(f"{sys.argv[2]}/{f}.sh", "w").write(sub(n["run"]).replace("/mnt/oma", "${MNT_OMA:?}"))
 EOF
@@ -568,6 +577,44 @@ runs "$(run2 10 completed startup_failure 'batch-pr site lane site-1')" "$(run2 
 step started
 (( RC == 0 )) && [[ $(dispatched) == "workflow run batch-pr.yml -R o/r --ref main -f lane=site-1" ]] || fail "shard 0's check: rc $RC, $(dispatched) ($(cat "$fx/out"))"
 rm -f "$fx/rt/lanes-started"; step started; (( RC == 0 )) && [[ -z $(dispatched) ]] || fail "shard 0's check, nothing started: rc $RC"
+
+# (18 Dec, site-0 run 50399548144: the clone of main timed out twice) a lane's run that failed before its work (the work
+# step skipped: no claim taken) starts the lane's next run once, ~60 s on (LANE_FAILURE_WAIT), marked after_failure=1;
+# a run so started that fails so too: not again (a warning); the work skipped on a run that did not fail (past
+# SITE_LANE_COUNT, its clone slot): not; the work failed (no reason written): left to the loop, as before
+rm -f "$fx/rt/lane-end" "$fx/runs2.json"
+runs "$(run 9 in_progress 'batch-pr site lane site-0')"
+step again LANE=site-0 WORK=skipped JOB=failure AFTER_FAILURE= LANE_FAILURE_WAIT=0
+(( RC == 0 )) && [[ $(dispatched) == "workflow run batch-pr.yml -R o/r --ref main -f lane=site-0 -f after_failure=1" ]] && grep -q 'failed before its work (no claim taken)' "$fx/out" ||
+  fail "a run failed before its work: rc $RC, $(dispatched) ($(cat "$fx/out"))"
+step again LANE=site-0 WORK=skipped JOB=failure AFTER_FAILURE=1 LANE_FAILURE_WAIT=0
+(( RC == 0 )) && [[ -z $(dispatched) ]] && grep -q '::warning title=batch-pr::the lane site-0 failed before its work again' "$fx/out" || fail "a second early failure in a row restarted: rc $RC, $(dispatched)"
+step again LANE=site-0 WORK=skipped JOB=success AFTER_FAILURE= LANE_FAILURE_WAIT=0
+(( RC == 0 )) && [[ -z $(dispatched) ]] || fail "the work skipped on a run that did not fail: restarted ($(dispatched))"
+step again LANE=site-0 WORK=failure JOB=failure AFTER_FAILURE= LANE_FAILURE_WAIT=0
+(( RC == 0 )) && [[ -z $(dispatched) ]] || fail "the work failed, no reason: restarted ($(dispatched))"
+step again LANE=site-3 WORK=skipped JOB=failure AFTER_FAILURE= LANE_FAILURE_WAIT=0
+(( RC == 0 )) && [[ -z $(dispatched) ]] || fail "an early failure past SITE_LANE_COUNT: restarted ($(dispatched))"
+runs "$(run 9 in_progress 'batch-pr site lane site-0')" "$(run 5 pending 'batch-pr site lane site-0')"
+step again LANE=site-0 WORK=skipped JOB=failure AFTER_FAILURE= LANE_FAILURE_WAIT=0
+(( RC == 0 )) && [[ -z $(dispatched) ]] || fail "an early failure beside a queued run of the lane: restarted ($(dispatched))"
+echo time > "$fx/rt/lane-end"; runs "$(run 9 in_progress 'batch-pr site lane site-0')"
+step again LANE=site-0 WORK=success JOB=success AFTER_FAILURE=1
+[[ $(dispatched) == "workflow run batch-pr.yml -R o/r --ref main -f lane=site-0" ]] || fail "a run that ran its work: the chain not reset: $(dispatched)"
+# main's clone saved by the first job to finish it (the room step): today's key there already, not saved again
+mkdir -p "$fx/room/bin" "$fx/room/ws/.git/objects/pack"; echo x > "$fx/room/ws/.git/HEAD"
+cat > "$fx/room/bin/gh" <<EOF
+#!/usr/bin/env bash
+[[ \$1 == api ]] || exit 1
+cat "$fx/room/caches"
+EOF
+chmod +x "$fx/room/bin/gh"
+printf '1 1000 2026-12-18T00:00:00Z refs/heads/main oma-ws-v1-20261217\n' > "$fx/room/caches"
+: > "$fx/room/out"; step room PATH="$fx/room/bin:$PATH" WS="$fx/room/ws" KEY=oma-ws-v1-20261218 MAX_GB=7 GITHUB_OUTPUT="$fx/room/out"
+(( RC == 0 )) && grep -qx 'save=1' "$fx/room/out" || fail "room: today's key not there: not saved ($(cat "$fx/out"))"
+printf '2 1000 2026-12-18T01:00:00Z refs/heads/main oma-ws-v1-20261218\n' >> "$fx/room/caches"
+: > "$fx/room/out"; step room PATH="$fx/room/bin:$PATH" WS="$fx/room/ws" KEY=oma-ws-v1-20261218 MAX_GB=7 GITHUB_OUTPUT="$fx/room/out"
+(( RC == 0 )) && ! grep -q 'save=1' "$fx/room/out" && grep -q 'saved already by another job' "$fx/out" || fail "room: today's key there: saved again ($(cat "$fx/out"))"
 
 (( FAILS == 0 )) || { echo "$FAILS failures" >&2; exit 1; }
 echo "site lane: all checks passed"
