@@ -261,12 +261,98 @@ class AdmissionTest(Fixture):
         with self.assertRaisesRegex(ValueError, 'saved queue row disagree'):
             snapshot(cold, restore=True)
         self.assertEqual((cold / 'review-rows/50.1').read_text(), 'existing row\n')
+        # A restart in place (resume) refuses it too: not a queue row of this review. The dispatcher's later queue form
+        # of the same review (same run, head and attempt) is restored from the store on resume only (18 Dec outage).
+        with self.assertRaisesRegex(ValueError, 'saved queue row disagree'):
+            snapshot(cold, restore=True, resume=True)
+        later = request['queue_row'].replace('\turl\ttime\t', '\turl2\t2026-12-18T14:40:00Z\t') + '\t'
+        (cold / 'review-rows/50.1').write_text(later + '\n')
+        with self.assertRaisesRegex(ValueError, 'saved queue row disagree'):
+            snapshot(cold, restore=True)
+        snapshot(cold, restore=True, resume=True)
+        self.assertEqual((cold / 'review-rows/50.1').read_text(), request['queue_row'] + '\n')
         self.assertEqual(offer(dict(sibling, pr=21), 2), 'full')
         subprocess.run(psql, input="UPDATE merger_handoff.review SET disposition = 'retry' WHERE pr = 19;",
                        text=True, check=True)
         self.assertEqual(offer(request, 2), 'retry')
         self.assertEqual(review_state(19, self.head, self.path), 'ordinary')
         self.assertEqual([r['pr'] for r in waiting()], [20])
+        # A returned review stays in replay(): a warm restart restores it over a later form, a cold one refuses.
+        (cold / 'review-rows/50.1').write_text(later + '\n')
+        with self.assertRaisesRegex(ValueError, 'saved queue row disagree'):
+            snapshot(cold, restore=True)
+        snapshot(cold, restore=True, resume=True)
+        self.assertEqual((cold / 'review-rows/50.1').read_text(), request['queue_row'] + '\n')
+        self.assertEqual((cold / 'writer-turns/50.1').read_text(), f'19\t{self.path}\n')
+
+
+class WarmRestoreTest(unittest.TestCase):
+    """restore_request on a restart in place (no database). 18 Dec, 15:07Z: the new version, exec'd by the old one,
+    found review-rows/<run>.<attempt> rewritten by the dispatcher with a later queue form of a stored review and exited
+    (writer admission deferred (ValueError)); no merger ran for 80 minutes."""
+
+    def setUp(self):
+        temporary = TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.root = Path(temporary.name)
+        (self.root / 'review-rows').mkdir()
+        self.head = oid(7)
+        self.stored = f'b19-{"0" * 12}\t{self.head}\t3\thttps://x/runs/101#pr-19\t2026-12-18T14:00:00Z\tsuccess\tbatch #19\tbatch'
+        self.row = dict(pr=19, head=self.head, path='proofs/x.lean', queue_row=self.stored)
+        self.file = self.root / 'review-rows' / f'b19-{"0" * 12}.3'
+
+    def later(self, **changes):
+        fields = dict(zip(('run', 'head', 'attempt', 'url', 'updated', 'conclusion', 'title', 'mode'),
+                          self.stored.split('\t')))
+        fields.update(url='https://x/runs/202#pr-19', updated='2026-12-18T14:40:00Z', **changes)
+        return '\t'.join(fields.values())
+
+    def test_a_later_queue_form_of_the_same_review_is_restored_from_the_store_on_resume_only(self):
+        for live in (self.later(), self.later(conclusion='failure'), self.later(mode=''),
+                     '\t'.join(self.later().split('\t')[:7])):
+            self.file.write_text(live + '\n')
+            (self.root / 'writer-turns' / self.file.name).unlink(missing_ok=True)
+            with self.assertRaisesRegex(ValueError, 'saved queue row disagree'):
+                restore_request(self.root, self.row)
+            self.assertEqual(self.file.read_text(), live + '\n')
+            self.assertFalse((self.root / 'writer-turns' / self.file.name).exists())
+            restore_request(self.root, self.row, resume=True)
+            self.assertEqual(self.file.read_text(), self.stored + '\n')
+            self.assertEqual((self.root / 'writer-turns' / self.file.name).read_text(), '19\tproofs/x.lean\n')
+
+    def test_another_review_or_a_malformed_file_is_refused_on_resume_too(self):
+        for live in (self.later(head=oid(8)) + '\n', self.later(run='b19-111111111111') + '\n',
+                     self.later(attempt='4') + '\n', self.later(), self.later() + '\n\n',
+                     self.later() + '\n' + self.stored + '\n', 'existing row\n', '',
+                     '\t'.join(self.later().split('\t')[:6]) + '\n', self.later() + '\textra\n'):
+            self.file.write_text(live)
+            with self.assertRaisesRegex(writer_admission.Refusal, '^durable request and saved queue row disagree$'):
+                restore_request(self.root, self.row, resume=True)
+            self.assertEqual(self.file.read_text(), live)
+
+    def test_no_live_file_or_the_identical_row(self):
+        restore_request(self.root, self.row)
+        self.assertEqual(self.file.read_text(), self.stored + '\n')
+        restore_request(self.root, self.row, resume=True)
+        restore_request(self.root, self.row)
+        self.assertEqual(self.file.read_text(), self.stored + '\n')
+
+    def test_only_fixed_refusals_are_printed(self):
+        def cli(*args, env=None):
+            return subprocess.run([sys.executable, '-I', str(ROOT / 'tools/writer_admission.py'), *args],
+                                  capture_output=True, text=True, env=env)
+        answer = cli('restore', str(self.root), '--warm')
+        self.assertEqual((answer.returncode, answer.stderr),
+                         (1, 'writer admission deferred (ValueError): invalid admission command\n'))
+        self.assertEqual(cli('snapshot', str(self.root), '--resume').returncode, 1)
+        # An error that can carry connection details is still named by its type only.
+        url = 'postgresql://user:s3cret@db.invalid:notaport/db'
+        answer = cli('restore', str(self.root), env=dict(os.environ, OMA_WRITER_PG_URL=url))
+        self.assertEqual(answer.returncode, 1)
+        self.assertNotIn('s3cret', answer.stderr)
+        self.assertNotIn('notaport', answer.stderr)
+        self.assertRegex(answer.stderr, r'^writer admission deferred \((?!ValueError\))[A-Za-z]+\)\n$|'
+                                        r'^writer admission deferred \(ValueError\)\n$')
 
 
 class LaneContractTest(unittest.TestCase):
@@ -359,6 +445,24 @@ class LaneContractTest(unittest.TestCase):
                                     capture_output=True, text=True, env=dict(os.environ, PATH='/nonexistent'))
             self.assertEqual(result.returncode, 1, options)
             self.assertEqual(result.stdout, '')
+
+    def test_site_offered_answer_ends_with_done(self):
+        # Review round 6: the site-offered answer always ends with the line done, also when nothing is pending, so
+        # that the site gate can tell "nothing pending" from an answer lost or cut short (the store itself mocked).
+        import io
+        asked = f'5 statements/x.lean {oid(1)}\n7 proofs/y.lean {oid(2)}\n'
+        for answer, lines in (('', ['done']), ('5', ['5', 'done']), ('5 7', ['5', '7', 'done'])):
+            out = io.StringIO()
+            with patch.object(writer_admission, 'store', return_value=answer), \
+                    patch('sys.stdin', io.StringIO(asked)), patch('sys.stdout', out):
+                writer_admission.main(['site-offered', 'c2'])
+            self.assertEqual(out.getvalue().splitlines(), lines, answer)
+        # (an answer the store did not give as it should: no line at all, not even done)
+        out = io.StringIO()
+        with patch.object(writer_admission, 'store', return_value='5 x'), \
+                patch('sys.stdin', io.StringIO(asked)), patch('sys.stdout', out), self.assertRaises(RuntimeError):
+            writer_admission.main(['site-offered', 'c2'])
+        self.assertEqual(out.getvalue(), '')
 
 
 @unittest.skipUnless(has_035(), 'requires isolated Postgres fixture with migration 035')
@@ -1033,6 +1137,25 @@ class PublisherStoreTest(Fixture):
         self.assertEqual(self.stage_gap((c, oid(0x742), merge)), 't')
         self.assertEqual(self.site('c3', oid(0x9001), '2026-12-13T10:00:00Z', [(x, oid(0x741))]), 'closed')
         self.assertEqual(sql("SELECT count(*) FROM merger_handoff.review WHERE landing->>'claim' = 'c3';"), '0')
+
+    def test_site_offered_answers_by_receipt_not_claim(self):
+        # Review round 3 (the site gate): a receipt offered under one claim and not decided yet is named to any other
+        # claim that holds it (same seq, path and blob), never to its own claim, and no longer once decided.
+        self.open_admission()
+        x = 'statements/x.lean'
+        self.assertEqual(self.site('c1', oid(0x781), '2026-12-13T10:00:00Z', [(x, oid(0x791))], seqs=[5]), 'acknowledged')
+        def ask(claim, *lines):   # (round 6: the answer always ends with the line done)
+            out = subprocess.run(
+                [sys.executable, '-I', str(ROOT / 'tools/writer_admission.py'), 'site-offered', claim],
+                input=''.join(f'{line}\n' for line in lines), text=True, capture_output=True, check=True).stdout
+            self.assertEqual(out.splitlines()[-1:], ['done'])
+            return out.splitlines()[:-1]
+        self.assertEqual(ask('c2', f'5 {x} {oid(0x791)}', f'6 proofs/y.lean {oid(0x792)}'), ['5'])
+        self.assertEqual(ask('c1', f'5 {x} {oid(0x791)}'), [])
+        self.assertEqual(ask('c2', f'5 {x} {oid(0x793)}'), [])   # (another blob: another receipt)
+        self.assertEqual(ask('c2', f'7 {x} {oid(0x791)}'), [])
+        sql(f"SELECT merger_handoff.return_lane(ARRAY[{self.site_ids('c1')[x]}]::bigint[], 'check-error');")
+        self.assertEqual(ask('c2', f'5 {x} {oid(0x791)}'), [])
 
     def test_a_site_set_is_offered_whole_and_answered_as_a_set(self):
         # Round 11: the lane's receipt set is stored as one row per file in one transaction (offer_site), and answered
