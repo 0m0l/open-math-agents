@@ -6,16 +6,6 @@ namespace OMA.R_oeis_a330005_R1
 
 open OMA.S_oeis_a330005
 
-def H1 : Prop :=
-  ∀ n : ℕ, a (n + 2) = OMA.S_oeis_a330005.next (terms (n + 1))
-
-def H2 : Prop :=
-  ∀ b : ℕ, ∃ n : ℕ, ∃ S : Finset ℕ, b ≤ S.card ∧
-    ∀ L ∈ S, EndsWithSquare (terms (n + 1)) L
-
-def H3 : Prop :=
-  ∀ n : ℕ, 1 < n → ∃ j : ℕ, 1 ≤ j ∧ j < n ∧ a n ≤ a j + 1
-
 private theorem lower (w : List ℕ) (S : Finset ℕ)
     (hs : ∀ L ∈ S, EndsWithSquare w L) :
     S.card ≤ OMA.S_oeis_a330005.next w := by
@@ -26,8 +16,8 @@ private theorem lower (w : List ℕ) (S : Finset ℕ)
     have hp := h.1
     have hl := h.2.1
     apply Finset.mem_filter.mpr
-    refine ⟨Finset.mem_product.mpr ⟨Finset.mem_Icc.mpr ⟨hp, by omega⟩,
-      Finset.mem_Icc.mpr ⟨le_rfl, by omega⟩⟩, ?_⟩
+    refine ⟨Finset.mem_product.mpr ⟨Finset.mem_Icc.mpr ⟨hp, show L ≤ w.length by omega⟩,
+      Finset.mem_Icc.mpr ⟨le_rfl, show 1 ≤ w.length by omega⟩⟩, ?_⟩
     change EndsWithChain w L 1
     intro i hi
     have hi0 : i = 0 := by omega
@@ -35,6 +25,16 @@ private theorem lower (w : List ℕ) (S : Finset ℕ)
     simpa [List.rdrop] using h
   · intro x _ y _ he
     exact congrArg Prod.fst he
+
+def H1 : Prop :=
+  ∀ n : ℕ, a (n + 2) = OMA.S_oeis_a330005.next (terms (n + 1))
+
+def H2 : Prop :=
+  ∀ b : ℕ, ∃ n : ℕ, ∃ S : Finset ℕ, b ≤ S.card ∧
+    ∀ L ∈ S, EndsWithSquare (terms (n + 1)) L
+
+def H3 : Prop :=
+  ∀ n : ℕ, 1 < n → ∃ j : ℕ, 1 ≤ j ∧ j < n ∧ a n ≤ a j + 1
 
 theorem main : H1 → H2 → H3 → type_of% @OMA.S_oeis_a330005.main := by
   intro h1 h2 h3 m
