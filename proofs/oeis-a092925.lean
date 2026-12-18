@@ -1,4 +1,8 @@
 import OMAStatements.S_oeis_a092925
+set_option maxHeartbeats 0 in
+section
+set_option maxRecDepth 1000000 in
+section
 
 /-
 Disproof of the OEIS A092925 conjecture at n = 1728.
@@ -169,7 +173,6 @@ namespace A092925Certificate
 open A092925PowMod A092925Compositeness
 
 /- Zero requests a Fermat certificate to base two; a positive entry is a proper divisor. -/
-set_option maxRecDepth 1000000 in
 def certificates : List ℕ := [
   11, 5, 5, 127, 181, 17, 37, 47527, 19, 17, 17, 127, 227, 2399, 0, 373,
   6961, 566311, 880907, 461, 0, 139, 11351, 41771, 53, 2748439, 719, 0, 1970599, 137, 1471, 0,
@@ -286,7 +289,6 @@ def localCheck (fuel n d : ℕ) : Bool :=
     decide (n < (1 <<< fuel)) && decide (fastModPow fuel 2 n n 1 ≠ 2 % n)
   else decide (1 < d ∧ d < n ∧ n % d = 0)
 
-set_option maxRecDepth 1000000 in
 lemma certificates_length : certificates.length = 1727 := by decide
 
 def Block (j : ℕ) : Prop :=
@@ -297,8 +299,6 @@ end A092925Certificate
 
 namespace A092925Certificate
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 lemma block_000 : Block 0 := by
   iterate 20
     constructor
@@ -306,8 +306,6 @@ lemma block_000 : Block 0 := by
   trivial
 
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 lemma block_001 : Block 1 := by
   iterate 20
     constructor
@@ -315,8 +313,6 @@ lemma block_001 : Block 1 := by
   trivial
 
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 lemma block_002 : Block 2 := by
   iterate 20
     constructor
@@ -324,8 +320,6 @@ lemma block_002 : Block 2 := by
   trivial
 
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 lemma block_003 : Block 3 := by
   iterate 20
     constructor
@@ -333,8 +327,6 @@ lemma block_003 : Block 3 := by
   trivial
 
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 lemma block_004 : Block 4 := by
   iterate 20
     constructor
@@ -342,8 +334,6 @@ lemma block_004 : Block 4 := by
   trivial
 
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 lemma block_005 : Block 5 := by
   iterate 20
     constructor
@@ -351,8 +341,6 @@ lemma block_005 : Block 5 := by
   trivial
 
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 lemma block_006 : Block 6 := by
   iterate 20
     constructor
@@ -360,8 +348,6 @@ lemma block_006 : Block 6 := by
   trivial
 
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 lemma block_007 : Block 7 := by
   iterate 20
     constructor
@@ -369,8 +355,6 @@ lemma block_007 : Block 7 := by
   trivial
 
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 lemma block_008 : Block 8 := by
   iterate 20
     constructor
@@ -378,8 +362,6 @@ lemma block_008 : Block 8 := by
   trivial
 
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 lemma block_009 : Block 9 := by
   iterate 20
     constructor
@@ -387,8 +369,6 @@ lemma block_009 : Block 9 := by
   trivial
 
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 lemma block_010 : Block 10 := by
   iterate 20
     constructor
@@ -396,8 +376,6 @@ lemma block_010 : Block 10 := by
   trivial
 
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 lemma block_011 : Block 11 := by
   iterate 20
     constructor
@@ -405,8 +383,6 @@ lemma block_011 : Block 11 := by
   trivial
 
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 lemma block_012 : Block 12 := by
   iterate 20
     constructor
@@ -414,8 +390,6 @@ lemma block_012 : Block 12 := by
   trivial
 
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 lemma block_013 : Block 13 := by
   iterate 20
     constructor
@@ -423,8 +397,6 @@ lemma block_013 : Block 13 := by
   trivial
 
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 lemma block_014 : Block 14 := by
   iterate 20
     constructor
@@ -432,8 +404,6 @@ lemma block_014 : Block 14 := by
   trivial
 
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 lemma block_015 : Block 15 := by
   iterate 20
     constructor
@@ -441,8 +411,6 @@ lemma block_015 : Block 15 := by
   trivial
 
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 lemma block_016 : Block 16 := by
   iterate 20
     constructor
@@ -450,8 +418,6 @@ lemma block_016 : Block 16 := by
   trivial
 
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 lemma block_017 : Block 17 := by
   iterate 20
     constructor
@@ -459,8 +425,6 @@ lemma block_017 : Block 17 := by
   trivial
 
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 lemma block_018 : Block 18 := by
   iterate 20
     constructor
@@ -468,8 +432,6 @@ lemma block_018 : Block 18 := by
   trivial
 
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 lemma block_019 : Block 19 := by
   iterate 20
     constructor
@@ -477,8 +439,6 @@ lemma block_019 : Block 19 := by
   trivial
 
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 lemma block_020 : Block 20 := by
   iterate 20
     constructor
@@ -486,8 +446,6 @@ lemma block_020 : Block 20 := by
   trivial
 
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 lemma block_021 : Block 21 := by
   iterate 20
     constructor
@@ -495,8 +453,6 @@ lemma block_021 : Block 21 := by
   trivial
 
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 lemma block_022 : Block 22 := by
   iterate 20
     constructor
@@ -504,8 +460,6 @@ lemma block_022 : Block 22 := by
   trivial
 
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 lemma block_023 : Block 23 := by
   iterate 20
     constructor
@@ -513,8 +467,6 @@ lemma block_023 : Block 23 := by
   trivial
 
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 lemma block_024 : Block 24 := by
   iterate 20
     constructor
@@ -522,8 +474,6 @@ lemma block_024 : Block 24 := by
   trivial
 
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 lemma block_025 : Block 25 := by
   iterate 20
     constructor
@@ -531,8 +481,6 @@ lemma block_025 : Block 25 := by
   trivial
 
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 lemma block_026 : Block 26 := by
   iterate 20
     constructor
@@ -540,8 +488,6 @@ lemma block_026 : Block 26 := by
   trivial
 
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 lemma block_027 : Block 27 := by
   iterate 20
     constructor
@@ -549,8 +495,6 @@ lemma block_027 : Block 27 := by
   trivial
 
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 lemma block_028 : Block 28 := by
   iterate 20
     constructor
@@ -558,8 +502,6 @@ lemma block_028 : Block 28 := by
   trivial
 
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 lemma block_029 : Block 29 := by
   iterate 20
     constructor
@@ -567,8 +509,6 @@ lemma block_029 : Block 29 := by
   trivial
 
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 lemma block_030 : Block 30 := by
   iterate 20
     constructor
@@ -576,8 +516,6 @@ lemma block_030 : Block 30 := by
   trivial
 
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 lemma block_031 : Block 31 := by
   iterate 20
     constructor
@@ -585,8 +523,6 @@ lemma block_031 : Block 31 := by
   trivial
 
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 lemma block_032 : Block 32 := by
   iterate 20
     constructor
@@ -594,8 +530,6 @@ lemma block_032 : Block 32 := by
   trivial
 
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 lemma block_033 : Block 33 := by
   iterate 20
     constructor
@@ -603,8 +537,6 @@ lemma block_033 : Block 33 := by
   trivial
 
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 lemma block_034 : Block 34 := by
   iterate 20
     constructor
@@ -612,8 +544,6 @@ lemma block_034 : Block 34 := by
   trivial
 
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 lemma block_035 : Block 35 := by
   iterate 20
     constructor
@@ -621,8 +551,6 @@ lemma block_035 : Block 35 := by
   trivial
 
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 lemma block_036 : Block 36 := by
   iterate 20
     constructor
@@ -630,8 +558,6 @@ lemma block_036 : Block 36 := by
   trivial
 
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 lemma block_037 : Block 37 := by
   iterate 20
     constructor
@@ -639,8 +565,6 @@ lemma block_037 : Block 37 := by
   trivial
 
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 lemma block_038 : Block 38 := by
   iterate 20
     constructor
@@ -648,8 +572,6 @@ lemma block_038 : Block 38 := by
   trivial
 
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 lemma block_039 : Block 39 := by
   iterate 20
     constructor
@@ -657,8 +579,6 @@ lemma block_039 : Block 39 := by
   trivial
 
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 lemma block_040 : Block 40 := by
   iterate 20
     constructor
@@ -666,8 +586,6 @@ lemma block_040 : Block 40 := by
   trivial
 
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 lemma block_041 : Block 41 := by
   iterate 20
     constructor
@@ -675,8 +593,6 @@ lemma block_041 : Block 41 := by
   trivial
 
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 lemma block_042 : Block 42 := by
   iterate 20
     constructor
@@ -684,8 +600,6 @@ lemma block_042 : Block 42 := by
   trivial
 
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 lemma block_043 : Block 43 := by
   iterate 20
     constructor
@@ -693,8 +607,6 @@ lemma block_043 : Block 43 := by
   trivial
 
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 lemma block_044 : Block 44 := by
   iterate 20
     constructor
@@ -702,8 +614,6 @@ lemma block_044 : Block 44 := by
   trivial
 
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 lemma block_045 : Block 45 := by
   iterate 20
     constructor
@@ -711,8 +621,6 @@ lemma block_045 : Block 45 := by
   trivial
 
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 lemma block_046 : Block 46 := by
   iterate 20
     constructor
@@ -720,8 +628,6 @@ lemma block_046 : Block 46 := by
   trivial
 
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 lemma block_047 : Block 47 := by
   iterate 20
     constructor
@@ -729,8 +635,6 @@ lemma block_047 : Block 47 := by
   trivial
 
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 lemma block_048 : Block 48 := by
   iterate 20
     constructor
@@ -738,8 +642,6 @@ lemma block_048 : Block 48 := by
   trivial
 
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 lemma block_049 : Block 49 := by
   iterate 20
     constructor
@@ -747,8 +649,6 @@ lemma block_049 : Block 49 := by
   trivial
 
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 lemma block_050 : Block 50 := by
   iterate 20
     constructor
@@ -756,8 +656,6 @@ lemma block_050 : Block 50 := by
   trivial
 
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 lemma block_051 : Block 51 := by
   iterate 20
     constructor
@@ -765,8 +663,6 @@ lemma block_051 : Block 51 := by
   trivial
 
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 lemma block_052 : Block 52 := by
   iterate 20
     constructor
@@ -774,8 +670,6 @@ lemma block_052 : Block 52 := by
   trivial
 
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 lemma block_053 : Block 53 := by
   iterate 20
     constructor
@@ -783,8 +677,6 @@ lemma block_053 : Block 53 := by
   trivial
 
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 lemma block_054 : Block 54 := by
   iterate 20
     constructor
@@ -792,8 +684,6 @@ lemma block_054 : Block 54 := by
   trivial
 
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 lemma block_055 : Block 55 := by
   iterate 20
     constructor
@@ -801,8 +691,6 @@ lemma block_055 : Block 55 := by
   trivial
 
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 lemma block_056 : Block 56 := by
   iterate 20
     constructor
@@ -810,8 +698,6 @@ lemma block_056 : Block 56 := by
   trivial
 
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 lemma block_057 : Block 57 := by
   iterate 20
     constructor
@@ -819,8 +705,6 @@ lemma block_057 : Block 57 := by
   trivial
 
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 lemma block_058 : Block 58 := by
   iterate 20
     constructor
@@ -828,8 +712,6 @@ lemma block_058 : Block 58 := by
   trivial
 
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 lemma block_059 : Block 59 := by
   iterate 20
     constructor
@@ -837,8 +719,6 @@ lemma block_059 : Block 59 := by
   trivial
 
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 lemma block_060 : Block 60 := by
   iterate 20
     constructor
@@ -846,8 +726,6 @@ lemma block_060 : Block 60 := by
   trivial
 
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 lemma block_061 : Block 61 := by
   iterate 20
     constructor
@@ -855,8 +733,6 @@ lemma block_061 : Block 61 := by
   trivial
 
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 lemma block_062 : Block 62 := by
   iterate 20
     constructor
@@ -864,8 +740,6 @@ lemma block_062 : Block 62 := by
   trivial
 
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 lemma block_063 : Block 63 := by
   iterate 20
     constructor
@@ -873,8 +747,6 @@ lemma block_063 : Block 63 := by
   trivial
 
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 lemma block_064 : Block 64 := by
   iterate 20
     constructor
@@ -882,8 +754,6 @@ lemma block_064 : Block 64 := by
   trivial
 
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 lemma block_065 : Block 65 := by
   iterate 20
     constructor
@@ -891,8 +761,6 @@ lemma block_065 : Block 65 := by
   trivial
 
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 lemma block_066 : Block 66 := by
   iterate 20
     constructor
@@ -900,8 +768,6 @@ lemma block_066 : Block 66 := by
   trivial
 
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 lemma block_067 : Block 67 := by
   iterate 20
     constructor
@@ -909,8 +775,6 @@ lemma block_067 : Block 67 := by
   trivial
 
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 lemma block_068 : Block 68 := by
   iterate 20
     constructor
@@ -918,8 +782,6 @@ lemma block_068 : Block 68 := by
   trivial
 
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 lemma block_069 : Block 69 := by
   iterate 20
     constructor
@@ -927,8 +789,6 @@ lemma block_069 : Block 69 := by
   trivial
 
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 lemma block_070 : Block 70 := by
   iterate 20
     constructor
@@ -936,8 +796,6 @@ lemma block_070 : Block 70 := by
   trivial
 
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 lemma block_071 : Block 71 := by
   iterate 20
     constructor
@@ -945,8 +803,6 @@ lemma block_071 : Block 71 := by
   trivial
 
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 lemma block_072 : Block 72 := by
   iterate 20
     constructor
@@ -954,8 +810,6 @@ lemma block_072 : Block 72 := by
   trivial
 
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 lemma block_073 : Block 73 := by
   iterate 20
     constructor
@@ -963,8 +817,6 @@ lemma block_073 : Block 73 := by
   trivial
 
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 lemma block_074 : Block 74 := by
   iterate 20
     constructor
@@ -972,8 +824,6 @@ lemma block_074 : Block 74 := by
   trivial
 
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 lemma block_075 : Block 75 := by
   iterate 20
     constructor
@@ -981,8 +831,6 @@ lemma block_075 : Block 75 := by
   trivial
 
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 lemma block_076 : Block 76 := by
   iterate 20
     constructor
@@ -990,8 +838,6 @@ lemma block_076 : Block 76 := by
   trivial
 
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 lemma block_077 : Block 77 := by
   iterate 20
     constructor
@@ -999,8 +845,6 @@ lemma block_077 : Block 77 := by
   trivial
 
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 lemma block_078 : Block 78 := by
   iterate 20
     constructor
@@ -1008,8 +852,6 @@ lemma block_078 : Block 78 := by
   trivial
 
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 lemma block_079 : Block 79 := by
   iterate 20
     constructor
@@ -1017,8 +859,6 @@ lemma block_079 : Block 79 := by
   trivial
 
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 lemma block_080 : Block 80 := by
   iterate 20
     constructor
@@ -1026,8 +866,6 @@ lemma block_080 : Block 80 := by
   trivial
 
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 lemma block_081 : Block 81 := by
   iterate 20
     constructor
@@ -1035,8 +873,6 @@ lemma block_081 : Block 81 := by
   trivial
 
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 lemma block_082 : Block 82 := by
   iterate 20
     constructor
@@ -1044,8 +880,6 @@ lemma block_082 : Block 82 := by
   trivial
 
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 lemma block_083 : Block 83 := by
   iterate 20
     constructor
@@ -1053,8 +887,6 @@ lemma block_083 : Block 83 := by
   trivial
 
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 lemma block_084 : Block 84 := by
   iterate 20
     constructor
@@ -1062,8 +894,6 @@ lemma block_084 : Block 84 := by
   trivial
 
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 lemma block_085 : Block 85 := by
   iterate 20
     constructor
@@ -1071,8 +901,6 @@ lemma block_085 : Block 85 := by
   trivial
 
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 lemma block_086 : Block 86 := by
   iterate 7
     constructor
@@ -1109,8 +937,6 @@ lemma block_sound (j k : ℕ) (h : Block j)
   exact checkDesc_at_offset (localCheck 17000) (localCheck_sound 17000)
     1728 (20 * j) 20 certificates hcheck k hstart hcount hlen
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 lemma all_not_prime : ∀ k < 1727, ¬ (Nat.descFactorial 1728 (k + 1) - 1).Prime := by
   intro k hk
   have hdiv : k / 20 < 87 := by omega
