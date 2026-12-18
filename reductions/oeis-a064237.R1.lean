@@ -25,9 +25,12 @@ theorem main : H1 → H2 → type_of% @OMA.S_oeis_a064237.main := by
     exact_mod_cast Nat.add_choose_mul_factorial_mul_factorial m m
   have hd : ((m + m + 1 : ℕ) : ℤ) ^ 2 ∣ ((m + m).factorial : ℤ) + 1 := by
     have hu := dvd_add (dvd_mul_of_dvd_left (h1 m hp h2m) ((m.factorial : ℤ) ^ 2)) hs
-    rw [← hc]
-    rw [pow_add] at hu
-    convert hu using 1 <;> ring
+    have factor (a b x y : ℤ) :
+        a * y * y + 1 = (a - b * (x * x)) * y ^ 2 + (b * (x * y) ^ 2 + 1) := by
+      ring
+    rw [pow_add (4 : ℤ) m m] at hu
+    rw [← hc, factor _ ((-1 : ℤ) ^ m) ((4 : ℤ) ^ m) _]
+    exact hu
   have hnat : (m + m + 1) ^ 2 ∣ (m + m).factorial + 1 := by exact_mod_cast hd
   have hns : ¬ Squarefree ((m + m).factorial + 1) := by
     intro hsquare
