@@ -5206,3 +5206,4 @@ theorem main : H1 → H2 → H3 → H4 → OMA.R_Erdos19_erdos_19_R2_H2_R1_H2_R1
     · exact h2 L hsize hlin hcov hMpack h14 hL3_5 hle4 (by omega) hw11
 
 end OMA.R_Erdos19_erdos_19_R2_H2_R1_H2_R1_H1_R1_H1_R1_H3_R1_H2_R1_H4_R1
+-- ci rerun bump
