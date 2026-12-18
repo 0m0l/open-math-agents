@@ -294,6 +294,9 @@ bpj = yaml.safe_load(open(sys.argv[1]))["jobs"]
 bl = yaml.safe_load(open(sys.argv[2]))["jobs"]["merge"]["runs-on"]
 assert bl == "ubuntu-latest", ("the merger must always be GitHub-hosted", bl)
 for job, spec in bpj.items():
+    if job == "gate":   # (the site gate: a call of site-gate.yml, every job of which is checked below)
+        assert spec.get("uses") == "./.github/workflows/site-gate.yml" and "runs-on" not in spec, spec
+        continue
     assert spec["runs-on"] == "ubuntu-latest", ("every job of batch-pr.yml GitHub-hosted", job, spec["runs-on"])
 lbl = {"RENTED_RUNNER_LABEL": "lts-rented"}
 # (the split's work job, rented-lane.yml: the rented label; its own checks: tests/test_site_lane_split.sh)
@@ -336,7 +339,9 @@ for w in ws:
     # (every job of every workflow GitHub-hosted, as parsed: a runs-on in any YAML form, a list or a block, included;
     # the one exception rented-lane.yml's work job, checked above)
     for job, spec in (yaml.safe_load(t).get("jobs") or {}).items():
-        if (os.path.basename(w), job) != ("rented-lane.yml", "work"):
+        if (os.path.basename(w), job) == ("batch-pr.yml", "gate"):   # (a call of site-gate.yml, in this loop too)
+            assert spec.get("uses") == "./.github/workflows/site-gate.yml", spec
+        elif (os.path.basename(w), job) != ("rented-lane.yml", "work"):
             assert spec.get("runs-on") == "ubuntu-latest", ("every job but rented-lane.yml's work runs on ubuntu-latest", w, job, spec.get("runs-on"))
 PY
 # OMA_NO_LOCAL_CHECKS comes from the runner's own environment: no workflow sets, clears or overrides it (no env: key of
