@@ -175,10 +175,10 @@ universe u v
 namespace aD.HomologicalComplex
 variable {k:Type u} [Ring k]
  {A K:ChainComplex (ModuleCat.{v} k) ℕ} (i:A ⟶ K)
-variable (a:A ⟶ A) (b:K ⟶ K) (hab:i ≫ b= a ≫ i)
+variable (a:A ⟶ A) (b:K ⟶ K) (hab:CategoryTheory.CategoryStruct.comp (i) (b)= CategoryTheory.CategoryStruct.comp (a) (i))
 variable (H:Homotopy b (𝟙 K))
  (hA:∀ n:ℕ,A.X n ⟶ A.X (n+1))
- (Dk:∀ n,i.f n ≫ H.hom n (n+1)= hA n ≫ i.f (n+1))
+ (Dk:∀ n,CategoryTheory.CategoryStruct.comp (i.f n) (H.hom n (n+1))= CategoryTheory.CategoryStruct.comp (hA n) (i.f (n+1)))
 end aD.HomologicalComplex
 end
 end
@@ -222,7 +222,7 @@ universe u v
 namespace aD.HomologicalComplex
 variable {k:Type u} [Ring k]
  {A K:ChainComplex (ModuleCat.{v} k) ℕ} (i:A ⟶ K)
-variable (a:A ⟶ A) (b:End K) (hab:i ≫ b= a ≫ i)
+variable (a:A ⟶ A) (b:End K) (hab:CategoryTheory.CategoryStruct.comp (i) (b)= CategoryTheory.CategoryStruct.comp (a) (i))
 end aD.HomologicalComplex
 end
 end
@@ -4099,7 +4099,7 @@ namespace aD.SSet
 variable {A B X Y:_root_.SSet.{u}}
 variable {k:Type u} [Ring k] (R:ModuleCat.{u} k)
 variable {f:A ⟶ X} {g:B ⟶ Y} {a:A ⟶ B} {b:X ⟶ Y}
- (w:f ≫ b= a ≫ g)
+ (w:CategoryTheory.CategoryStruct.comp (f) (b)= CategoryTheory.CategoryStruct.comp (a) (g))
 include w
 end aD.SSet
 end
