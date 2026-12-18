@@ -1,22 +1,34 @@
 #!/usr/bin/env bash
 # tools/accept_lane.py (the accept lane on the checking box) against the mock site (tests/mock_site.py, its lane bearer
-# token: MOCK_SITE_LANE_TOKEN) and the mock checking server (tests/mock_leanfast.py: signed requests, /v1/health, signed
-# Ed25519 receipts with MOCK_LF_RECEIPT_SEED). Each case is one claim (ACCEPT_LANE_ONCE=1):
-#   1 the full loop: health and capacity, main_state, claim, one POST, events, receipts verified here, accept (one file
-#     credited), the rest given back (report defer): a rejection (default: given back), a Lean timeout (slow)
-#   2 ACCEPT_LANE_REJECT=report: a signed rejection reported "rejected" with the server's reason
-#   3 a timeout: no verdict within ACCEPT_LANE_WAIT_MAX: given back, the server batch cancelled
-#   4 receipts refused here (forged signature, another seq's receipt, expired, none): never sent to accept, given back
-#   5 the kill switch: accept_killed -> given back, exit 0; accept off (404 at main_state) -> nothing claimed, exit 0
-#   6 the site refuses the key -> exit 2, nothing claimed; the lane's key refused for an action outside its scope (403)
+# token: MOCK_SITE_LANE_TOKEN, its modes accept_mode/accept_off) and the mock checking server (tests/mock_leanfast.py:
+# signed requests, /v1/health, Ed25519 receipts signed in pure Python, tests/ed25519_ref.py). No `cryptography`
+# needed: the lane runs with its built-in verifier (ACCEPT_LANE_ED25519=ref); case 0 cross-checks with `cryptography`
+# when it is installed. Each case is one claim (ACCEPT_LANE_ONCE=1) unless it says otherwise:
+#   0 the pure-Python signer: RFC 8032 vector 1; the same signatures as `cryptography` (when installed)
+#   1 live, the full loop: health and capacity, main_state (acceptMode live), claim (lane id c<14>hzl<hex>, n = room),
+#     one POST, events, receipts verified here (snapshot_commit != env_commit: still sent), accept (one credited), a
+#     signed rejection reported "rejected", a Lean timeout given back (slow, delayed)
+#   2 live: ACCEPT_LANE_REJECT=defer gives a rejection back; the site's rejection switch off: the report is refused,
+#     sent again without rejections; an unsigned rejection is given back
+#   3 live, a timeout: no verdict within ACCEPT_LANE_WAIT_MAX: given back (delayed), the server batch cancelled
+#   4 receipts refused here (forged signature, another seq's receipt, expired, none, unpinned): never sent to accept
+#   5 the kill switch (accept_killed): given back, exit 0; accept off (404 at main_state): nothing claimed, exit 0; the
+#     accept turned off mid-claim (live): the report, refused in live form, is sent again released at once and recorded
+#   6 the site refuses the key -> exit 2, nothing claimed; outside the scope 403; a GitHub lane's claim id 403
 #   7 config refused: a loopback gateway without the test switch, LEANFAST_SECRET in the environment, no pinned key,
 #     ACCEPT_LANE_ENABLED unset (off: exit 0, no request)
-#   8 SIGTERM while waiting: the files given back ("stopped"), the batch cancelled, exit 0
+#   8 SIGTERM while waiting: the files given back FIRST (a 429 on the report retried within the stop budget), then the
+#     batch cancelled, exit 0
 #   9 a proof whose statement is in the same claim is not sent; a content that does not match its git blob is not sent
+#  10 shadow: a sample (10 files of a room of 120), every file released at once (retryAt now, no mark), would-credit
+#     logged; claimed again (the state dir): not sent to hz1 again (the check bound), released at once
+#  11 accept in chunks under the site's body cap (a cap lowered for the test): every file credited, no 413; one
+#     unchunked call (a chunk as large as the cap allows) would have met the 413
+#  12 every site 429 logged on its own line with a count, and counted in the status file
+#  13 live: the check bound: a second check's retryAt doubled; past ACCEPT_LANE_MAX_CHECKS not sent to hz1 again
 # Logs never carry the site token, the gateway secret or a file's text. Run: bash tests/test_accept_lane.sh
 set -uo pipefail
 here=$(cd "$(dirname "$0")/.." && pwd)
-python3 -c 'import cryptography' 2> /dev/null || { echo "SKIP: python3 cryptography is needed for the mock's receipts"; exit 0; }
 fx=$(mktemp -d)
 export MOCK_SITE="$fx/site" MOCK_LF="$fx/lf" MOCK_LF_SECRET=00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff
 export MOCK_SITE_LANE_TOKEN=lane-token-0123456789abcdefghijklmnopqrstuvwxyz
@@ -36,16 +48,17 @@ ok() { echo "ok: $*"; }
 # the lane's key files (0400, as on the box) and its pinned receipt key (the mock's public key)
 printf '%s\n' "$MOCK_SITE_LANE_TOKEN" > "$fx/site-lane.key"; printf '%s\n' "$MOCK_LF_SECRET" > "$fx/gateway-lane.key"
 chmod 0400 "$fx/site-lane.key" "$fx/gateway-lane.key"
-PINNED=$(python3 -I -c '
-import base64, hashlib, json, sys
-from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
-from cryptography.hazmat.primitives import serialization
-p = Ed25519PrivateKey.from_private_bytes(bytes.fromhex(sys.argv[1])).public_key().public_bytes(serialization.Encoding.Raw, serialization.PublicFormat.Raw)
+ref() { python3 -I -c '
+import importlib.util, sys
+spec = importlib.util.spec_from_file_location("r", sys.argv[1]); r = importlib.util.module_from_spec(spec); spec.loader.exec_module(r)
+exec(sys.argv[2])' "$here/tests/ed25519_ref.py" "$@"; }
+PINNED=$(ref 'import base64, hashlib, json
+p = r.public_key(bytes.fromhex(sys.argv[3]))
 print(json.dumps({hashlib.sha256(p).hexdigest()[:16]: base64.b64encode(p).decode()}))' "$MOCK_LF_RECEIPT_SEED")
 lane_env=(ACCEPT_LANE_ENABLED=1 ACCEPT_LANE_ONCE=1 ACCEPT_LANE_ALLOW_HTTP=1 ACCEPT_LANE_SITE="http://127.0.0.1:$PORT"
   ACCEPT_LANE_SITE_KEY_FILE="$fx/site-lane.key" LEANFAST_URL="http://127.0.0.1:$LPORT" LEANFAST_KEY_ID=test-key
   LEANFAST_SECRET_FILE="$fx/gateway-lane.key" ACCEPT_LANE_RECEIPT_KEYS="$PINNED" ACCEPT_LANE_RETRY_SECONDS=600
-  ACCEPT_LANE_ERROR_SECONDS=1 ACCEPT_LANE_IDLE_SECONDS=1)
+  ACCEPT_LANE_ERROR_SECONDS=1 ACCEPT_LANE_IDLE_SECONDS=1 ACCEPT_LANE_ED25519=ref ACCEPT_LANE_STATE_DIR= STATE_DIRECTORY=)
 lane() { env -u LEANFAST_SECRET "${lane_env[@]}" "$@" python3 -I "$here/tools/accept_lane.py" > "$fx/out" 2>&1; }
 
 # claim <seq:path:content>...: the next claim's files (claim.json), each with its git blob and a receipt time
@@ -67,7 +80,9 @@ reset() {
   curl -s -o /dev/null -X POST "http://127.0.0.1:$LPORT/mock/reset"
   echo '{"commit": "'"$(printf 'a%.0s' {1..40})"'"}' > "$MOCK_SITE/main.json"
   echo true > "$MOCK_SITE/live"
+  echo live > "$MOCK_SITE/accept_mode"
 }
+at_most() { [[ $(python3 -I -c 'import calendar,sys,time; print(calendar.timegm(time.strptime(sys.argv[1], "%Y-%m-%dT%H:%M:%SZ")) - int(time.time()) <= int(sys.argv[2]))' "$1" "$2") == True ]]; }
 reports() { jq -c "select(.seq == $1)" "$MOCK_SITE/reports.log" 2> /dev/null; }
 no_secrets() {
   ! grep -qF "$MOCK_SITE_LANE_TOKEN" "$fx/out" "$MOCK_SITE"/*.log 2> /dev/null || fail "$1: the site token in a log"
@@ -75,7 +90,19 @@ no_secrets() {
   ! grep -q "theorem" "$fx/out" || fail "$1: a file's text in the log"
 }
 
-# --- 1 the full loop ----------------------------------------------------------------------------------------------
+# --- 0 the pure-Python signer ------------------------------------------------------------------------------------
+f0=$FAILS
+[[ $(ref 'print(r.public_key(bytes.fromhex("9d61b19deffd5a60ba844af492ec2cc44449c5697b326919703bac031cae7f60")).hex(), r.sign(bytes.fromhex("9d61b19deffd5a60ba844af492ec2cc44449c5697b326919703bac031cae7f60"), b"").hex()[:32])') \
+  == "d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a e5564300c360ac729086e2cc806e828a" ]] || fail "0: RFC 8032 vector 1"
+if python3 -c 'import cryptography' 2> /dev/null; then
+  ref 'from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+k = bytes.fromhex(sys.argv[3])
+assert all(Ed25519PrivateKey.from_private_bytes(k).sign(m) == r.sign(k, m) for m in (b"", b"x", "\u00e9".encode() * 300))' "$MOCK_LF_RECEIPT_SEED" || fail "0: differs from cryptography"
+  c0="(and the same as cryptography)"
+else c0="(cryptography not installed: not compared)"; fi
+(( FAILS == f0 )) && ok "0 pure-Python Ed25519 signer: RFC 8032 vector 1 $c0; the lane verifies with its built-in verifier"
+
+# --- 1 live, the full loop -----------------------------------------------------------------------------------------
 reset
 claim "101:proofs/good-1.lean:theorem good : True := trivial" "102:proofs/bad-1.lean:theorem bad rejectme" \
   "103:proofs/slow-1.lean:theorem slow slowpoke"
@@ -84,31 +111,41 @@ lane; st=$?
 [[ $st == 0 ]] || fail "1: exit $st: $(tail -5 "$fx/out")"
 [[ $(jq -r .action "$MOCK_SITE/lane.log" | tr '\n' ' ') == "main_state claim accept report " ]] || fail "1: lane actions $(jq -r .action "$MOCK_SITE/lane.log" | tr '\n' ' ')"
 [[ $(jq -r 'select(.action == "claim") | .n' "$MOCK_SITE/lane.log") == 120 ]] || fail "1: claim size not the server's room (120)"
+[[ $(jq -r 'select(.action == "claim") | .claim' "$MOCK_SITE/lane.log") =~ ^c[0-9]{14}hzl[0-9a-f]{8}$ ]] || fail "1: claim id"
+grep -q "the site's accept mode: live" "$fx/out" || fail "1: mode not logged"
 [[ $(jq -c '[.files[].id]' "$MOCK_LF/posts.log") == '["s101","s102","s103"]' ]] || fail "1: posted $(jq -c '[.files[].id]' "$MOCK_LF/posts.log")"
 [[ $(jq -r '.oma_commit' "$MOCK_LF/posts.log") == "$(printf 'a%.0s' {1..40})" ]] || fail "1: oma_commit"
-[[ $(jq -r '.client_batch_id' "$MOCK_LF/posts.log") =~ ^hzl[0-9]{14}[0-9a-f]{8}-p1$ ]] || fail "1: client_batch_id"
+[[ $(jq -r '.client_batch_id' "$MOCK_LF/posts.log") =~ ^c[0-9]{14}hzl[0-9a-f]{8}-p1$ ]] || fail "1: client_batch_id"
 grep -q '"path": "/v1/health' "$MOCK_LF/calls.log" || fail "1: no health call"
 grep -q 'hz1 busy [0-9]*% (running' "$fx/out" || fail "1: no busy % logged"
-acc=$(jq -c '[.files[] | {seq, sig: (.receipt.sig | length > 0), sha256}]' "$MOCK_SITE/accepts.log")
+acc=$(jq -c '[.files[] | {seq, sig: (.receipt.sig | length > 0), snap: .snapshotCommit, env: .envCommit}]' "$MOCK_SITE/accepts.log")
 [[ $(jq -c '[.[].seq]' <<< "$acc") == '[101]' ]] || fail "1: accept sent $acc"
+[[ $(jq -r '.[0].snap != .[0].env' <<< "$acc") == true ]] || fail "1: the receipt's snapshot_commit should differ from env_commit here: $acc"
 [[ -z $(reports 101) ]] || fail "1: the credited file reported"
-r=$(reports 102); [[ $(jq -r '.outcome + " " + (.reason | test("^accept lane: rejected: Lean error") | tostring)' <<< "$r") == "defer true" ]] || fail "1: the rejection: $r"
+r=$(reports 102); [[ $(jq -r '.outcome + "|" + .reason' <<< "$r") == "rejected|checking server: Lean error" ]] || fail "1: the signed rejection: $r"
 r=$(reports 103); [[ $(jq -r '.outcome + " " + (.slow | tostring)' <<< "$r") == "defer true" ]] || fail "1: the Lean timeout: $r"
 [[ $(jq -r '.retryAt' <<< "$r") > $(date -u -d '+500 seconds' +%Y-%m-%dT%H:%M:%SZ) ]] || fail "1: retryAt"
-grep -q "done: 1 credited, 2 given back, 0 rejected" "$fx/out" || fail "1: summary $(grep done: "$fx/out")"
+grep -q "done: 1 credited, 1 given back, 1 rejected" "$fx/out" || fail "1: summary $(grep done: "$fx/out")"
 no_secrets 1
-(( FAILS == 0 )) && ok "1 claim -> batch -> accept (credited), a rejection and a Lean timeout given back"
+(( FAILS == 0 )) && ok "1 live: claim -> batch -> accept (credited; snapshot != env sent), a signed rejection reported, a Lean timeout given back"
 
-# --- 2 rejections reported --------------------------------------------------------------------------------------
+# --- 2 live rejections: switched off ----------------------------------------------------------------------------
 reset; f0=$FAILS
 claim "201:proofs/bad-2.lean:theorem bad rejectme" "202:proofs/bad-3.lean:theorem bad rejectme noreceipt"
-touch "$MOCK_SITE/lane_reject"
-lane ACCEPT_LANE_REJECT=report; st=$?
+lane ACCEPT_LANE_REJECT=defer; st=$?
 [[ $st == 0 ]] || fail "2: exit $st"
-r=$(reports 201); [[ $(jq -r '.outcome + "|" + .reason' <<< "$r") == "rejected|checking server: Lean error" ]] || fail "2: $r"
+r=$(reports 201); [[ $(jq -r '.outcome + "|" + (.reason | startswith("accept lane: rejected: Lean error") | tostring)' <<< "$r") == "defer|true" ]] || fail "2: REJECT=defer: $r"
 r=$(reports 202); [[ $(jq -r .outcome <<< "$r") == defer ]] || fail "2: an unsigned rejection must be given back: $r"
 [[ ! -e $MOCK_SITE/accepts.log ]] || fail "2: accept called with no accept"
-(( FAILS == f0 )) && ok "2 a signed rejection reported (ACCEPT_LANE_REJECT=report); an unsigned one given back"
+reset
+claim "203:proofs/bad-4.lean:theorem bad rejectme" "204:proofs/slow-4.lean:theorem slow slowpoke"
+touch "$MOCK_SITE/lane_reject_off"
+lane; st=$?
+[[ $st == 0 ]] || fail "2: rejection switch off: exit $st"
+grep -q "report refused for the live mode: sent again without rejections" "$fx/out" || fail "2: not reshaped: $(grep report "$fx/out")"
+r=$(reports 203); [[ $(jq -r '.outcome + "|" + (.reason | startswith("accept lane: rejected by the checking server (not reported now)") | tostring)' <<< "$r") == "defer|true" ]] || fail "2: $r"
+r=$(reports 204); [[ $(jq -r '.outcome + " " + (.slow | tostring)' <<< "$r") == "defer true" ]] || fail "2: the rest of the report: $r"
+(( FAILS == f0 )) && ok "2 live: ACCEPT_LANE_REJECT=defer and the site's switch off give rejections back; an unsigned one given back"
 
 # --- 3 a timeout: no verdict in time -------------------------------------------------------------------------------
 reset; f0=$FAILS
@@ -117,9 +154,9 @@ echo 30 > "$MOCK_LF/delay"
 lane ACCEPT_LANE_WAIT_MAX=3; st=$?
 [[ $st == 0 ]] || fail "3: exit $st"
 r=$(reports 301); [[ $(jq -r '.outcome + "|" + .reason + "|" + (.slow // false | tostring)' <<< "$r") == "defer|accept lane: no verdict from the checking server in time|false" ]] || fail "3: $r"
-r=$(reports 302); [[ $(jq -r '.outcome + "|" + .reason' <<< "$r") == "defer|accept lane: shadow: not credited at acceptance" ]] || fail "3: shadow give-back: $r"
+r=$(reports 302); [[ $(jq -r '.outcome + "|" + .reason' <<< "$r") == "defer|accept lane: not credited at acceptance" ]] || fail "3: give-back: $r"
 grep -q '"method": "DELETE"' "$MOCK_LF/calls.log" || fail "3: the batch not cancelled"
-(( FAILS == f0 )) && ok "3 no verdict within ACCEPT_LANE_WAIT_MAX: given back, batch cancelled; shadow: not credited, given back"
+(( FAILS == f0 )) && ok "3 live: no verdict within ACCEPT_LANE_WAIT_MAX: given back, batch cancelled; not credited: given back"
 
 # --- 4 receipts refused here ----------------------------------------------------------------------------------------
 reset; f0=$FAILS
@@ -141,24 +178,31 @@ lane ACCEPT_LANE_RECEIPT_KEYS='{"748a0fabf475b93f":"QoWIuWenDf9qNkxUM2XnDKtuJqvv
 [[ $(jq -r .reason <<< "$(reports 406)") == "accept lane: receipt refused here (unknown_key)" ]] || fail "4: unknown key: $(reports 406)"
 (( FAILS == f0 )) && ok "4 forged, other-seq, expired, unsigned and unpinned receipts never reach accept"
 
-# --- 5 the kill switch ------------------------------------------------------------------------------------------
+# --- 5 the kill switch; the accept off ---------------------------------------------------------------------------
 reset; f0=$FAILS
 claim "501:proofs/k-1.lean:theorem k" "502:proofs/k-2.lean:theorem k rejectme"
 touch "$MOCK_SITE/accept_killed"
 lane ACCEPT_LANE_ONCE=0; st=$?
 [[ $st == 0 ]] || fail "5: exit $st (the kill switch is a clean stop)"
 grep -q "kill switch (accept_killed)" "$fx/out" || fail "5: not logged: $(tail -3 "$fx/out")"
-[[ $(jq -s 'length' "$MOCK_SITE/reports.log") == 2 ]] || fail "5: not given back"
+[[ $(jq -s 'length' "$MOCK_SITE/reports.log") == 2 ]] || fail "5: not given back: $(cat "$MOCK_SITE/reports.log" 2>/dev/null)"
+[[ $(jq -r 'select(.seq == 502) | .outcome' "$MOCK_SITE/reports.log") == defer ]] || fail "5: killed: a rejection must not be reported"
 [[ $(grep -c '"action": "claim"' "$MOCK_SITE/lane.log") == 1 ]] || fail "5: claimed again after the kill switch"
 reset
 touch "$MOCK_SITE/accept_off"; claim "503:proofs/k-3.lean:theorem k"
-# (the mock answers main_state regardless of accept_off: the real site answers 404 for every lane action; the lane
-# then stops at main_state. Here: accept_off at accept, as the site whose switch went off mid-claim)
 lane ACCEPT_LANE_ONCE=0; st=$?
 [[ $st == 0 ]] || fail "5: accept off: exit $st"
 grep -q "kill switch (accept_shadow_disabled)" "$fx/out" || fail "5: accept off not logged"
-[[ $(jq -s 'length' "$MOCK_SITE/reports.log") == 1 ]] || fail "5: accept off: not given back"
-(( FAILS == f0 )) && ok "5 kill switch (accept_killed, accept_shadow_disabled): files given back, clean stop, no new claim"
+[[ -e $MOCK_SITE/claim.json && ! -e $MOCK_SITE/reports.log ]] || fail "5: accept off: claimed"
+reset
+claim "504:proofs/k-4.lean:theorem k" "505:proofs/k-5.lean:theorem k slowpoke"
+touch "$MOCK_SITE/accept_off_at_accept"
+lane ACCEPT_LANE_ONCE=0; st=$?
+[[ $st == 0 ]] || fail "5: off mid-claim: exit $st"
+grep -q "report refused for the live mode: sent again in the other mode's form" "$fx/out" || fail "5: off mid-claim: not reshaped: $(grep report "$fx/out")"
+[[ $(jq -s 'length' "$MOCK_SITE/reports.log") == 2 ]] || fail "5: off mid-claim: not given back"
+for q in 504 505; do r=$(reports $q); at_most "$(jq -r .retryAt <<< "$r")" 60 && [[ $(jq -r '.slow // false' <<< "$r") == false ]] || fail "5: off mid-claim: $r"; done
+(( FAILS == f0 )) && ok "5 kill switch and accept off: clean stop, no new claim; off mid-claim: the files still given back (released at once)"
 
 # --- 6 the site refuses the key; scope -----------------------------------------------------------------------------
 reset; f0=$FAILS
@@ -176,7 +220,10 @@ done
 c=$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $MOCK_SITE_LANE_TOKEN" -H 'Content-Type: application/json' \
   --data '{"action": "report", "claim": "x", "results": [{"seq": 1, "outcome": "landed", "sha": "aaaa"}]}' "http://127.0.0.1:$PORT/api/queue")
 [[ $c == 403 ]] || fail "6: report landed with the lane key: HTTP $c"
-(( FAILS == f0 )) && ok "6 a refused key stops the lane (exit 2), nothing claimed; actions outside the scope 403"
+c=$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $MOCK_SITE_LANE_TOKEN" -H 'Content-Type: application/json' \
+  --data '{"action": "claim", "claim": "c20261218120000123456789", "n": 5}' "http://127.0.0.1:$PORT/api/queue")
+[[ $c == 403 ]] || fail "6: a GitHub lane's claim id with the lane key: HTTP $c"
+(( FAILS == f0 )) && ok "6 a refused key stops the lane (exit 2), nothing claimed; actions outside the scope and other claim ids 403"
 
 # --- 7 config refusals ---------------------------------------------------------------------------------------------
 reset; f0=$FAILS
@@ -199,13 +246,16 @@ lane ACCEPT_LANE_ENABLED=0; st=$?; [[ $st == 0 ]] && grep -q "off (ACCEPT_LANE_E
 reset; f0=$FAILS
 claim "801:proofs/t-1.lean:theorem t straggler" "802:proofs/t-2.lean:theorem t straggler"
 echo 60 > "$MOCK_LF/delay"
-env -u LEANFAST_SECRET "${lane_env[@]}" python3 -I "$here/tools/accept_lane.py" > "$fx/out" 2>&1 & lp=$!
+env -u LEANFAST_SECRET "${lane_env[@]}" ACCEPT_LANE_STOP_BUDGET=30 python3 -I "$here/tools/accept_lane.py" > "$fx/out" 2>&1 & lp=$!
 for _ in $(seq 1 100); do [[ -s $MOCK_LF/posts.log ]] && break; sleep 0.1; done
-sleep 0.5; kill -TERM "$lp"; wait "$lp"; st=$?
+sleep 0.5; echo 1 > "$MOCK_SITE/lane_429"; t0=$(date +%s); kill -TERM "$lp"; wait "$lp"; st=$?
 [[ $st == 0 ]] || fail "8: exit $st"
+(( $(date +%s) - t0 < 60 )) || fail "8: the stop took $(( $(date +%s) - t0 )) s"
 [[ $(jq -r 'select(.seq == 801 or .seq == 802) | .reason' "$MOCK_SITE/reports.log" | sort -u) == "accept lane: stopped" ]] || fail "8: $(cat "$MOCK_SITE/reports.log" 2>/dev/null)"
-grep -q '"method": "DELETE"' "$MOCK_LF/calls.log" || fail "8: the batch not cancelled"
-(( FAILS == f0 )) && ok "8 SIGTERM: files given back (stopped), batch cancelled, exit 0"
+grep -q "site 429 rate_limited #1 (action report" "$fx/out" || fail "8: the 429 on the give-back not retried: $(tail -5 "$fx/out")"
+tr=$(jq -r 'select(.action == "report") | .t' "$MOCK_SITE/requests.log" | tail -1); td=$(jq -r 'select(.method == "DELETE") | .t' "$MOCK_LF/calls.log" | head -1)
+[[ -n $tr && -n $td ]] && python3 -c "import sys; sys.exit(0 if float('$tr') < float('$td') else 1)" || fail "8: the batch cancelled before the give-back ($tr, $td)"
+(( FAILS == f0 )) && ok "8 SIGTERM: files given back first (a 429 retried within the stop budget), then the batch cancelled, exit 0"
 
 # --- 9 prerequisite in the claim; content not matching its blob -----------------------------------------------------
 reset; f0=$FAILS
@@ -216,6 +266,75 @@ lane; st=$?
 [[ $(jq -r .reason <<< "$(reports 902)") == "accept lane: its prerequisite statements/x-9.lean is in this claim" ]] || fail "9: $(reports 902)"
 [[ $(jq -r .reason <<< "$(reports 903)") == "accept lane: the content does not match its receipt's git blob here" ]] || fail "9: $(reports 903)"
 (( FAILS == f0 )) && ok "9 a proof waits for its statement in the same claim; a content not matching its blob is not sent"
+
+# --- 10 shadow: a sample, released at once, never re-checked ------------------------------------------------------
+reset; f0=$FAILS
+echo shadow > "$MOCK_SITE/accept_mode"
+mkdir -p "$fx/state"; rm -f "$fx/state/"*
+claim "1001:proofs/s-1.lean:theorem s" "1002:proofs/s-2.lean:theorem s rejectme" "1003:proofs/s-3.lean:theorem s slowpoke"
+cp "$MOCK_SITE/claim.json" "$fx/claim10.json"
+lane ACCEPT_LANE_STATE_DIR="$fx/state"; st=$?
+[[ $st == 0 ]] || fail "10: exit $st: $(tail -3 "$fx/out")"
+[[ $(jq -r 'select(.action == "claim") | .n' "$MOCK_SITE/lane.log") == 10 ]] || fail "10: shadow claim size $(jq -r 'select(.action == "claim") | .n' "$MOCK_SITE/lane.log")"
+[[ $(jq -s 'length' "$MOCK_SITE/reports.log") == 3 ]] || fail "10: not all given back"
+for q in 1001 1002 1003; do r=$(reports $q)
+  [[ $(jq -r '.outcome + " " + (.slow // false | tostring) + " " + (.runnerFault // false | tostring)' <<< "$r") == "defer false false" ]] && at_most "$(jq -r .retryAt <<< "$r")" 60 || fail "10: $q: $r"
+done
+grep -q "accept in 1 call(s) (HTTP 200): 0 of 1 credited, 1 would credit (shadow)" "$fx/out" || fail "10: would-credit not logged: $(grep accept "$fx/out")"
+grep -q "released at once" "$fx/out" || fail "10: summary"
+[[ $(jq -r 'keys | sort | join(",")' "$fx/state/checks.json") == "1001,1002,1003" ]] || fail "10: checks state $(cat "$fx/state/checks.json")"
+! grep -q "proofs/" "$fx/state/checks.json" || fail "10: a path in the state file"
+# the same receipts claimed again: never sent to hz1 again, released at once
+rm -f "$MOCK_SITE/reports.log" "$MOCK_LF/posts.log" "$MOCK_SITE/claimid"; cp "$fx/claim10.json" "$MOCK_SITE/claim.json"
+lane ACCEPT_LANE_STATE_DIR="$fx/state"; st=$?
+[[ $st == 0 && ! -e $MOCK_LF/posts.log ]] || fail "10: re-checked on hz1 ($st)"
+[[ $(jq -r .reason "$MOCK_SITE/reports.log" | sort -u) == "accept lane: checked 1 times by the accept lane: left to the other lanes" ]] || fail "10: second claim $(cat "$MOCK_SITE/reports.log")"
+(( FAILS == f0 )) && ok "10 shadow: a sample of 10, released at once (no mark, no rejection), would-credit logged; never re-checked on hz1"
+
+# --- 11 accept in chunks under the site's body cap ------------------------------------------------------------
+reset; f0=$FAILS
+args=(); for q in $(seq 1101 1112); do args+=("$q:proofs/c-$q.lean:theorem c$q"); done
+claim "${args[@]}"; seq 1101 1112 | tr '\n' ' ' > "$MOCK_SITE/accept_credit"; echo 6000 > "$MOCK_SITE/body_max"
+lane ACCEPT_LANE_ACCEPT_CHUNK_BYTES=4096; st=$?
+[[ $st == 0 ]] || fail "11: exit $st"
+[[ ! -e $MOCK_SITE/toolarge.log ]] || fail "11: a 413: $(cat "$MOCK_SITE/toolarge.log")"
+calls=$(jq -s '[.[] | select(.action == "accept")] | length' "$MOCK_SITE/lane.log")
+(( calls > 1 )) || fail "11: $calls accept call(s)"
+[[ $(jq -s '[.[] | select(.action == "accept") | .bytes] | max' "$MOCK_SITE/lane.log") -le 6000 ]] || fail "11: an accept body over the cap"
+grep -q "done: 12 credited, 0 given back" "$fx/out" || fail "11: $(grep done: "$fx/out")"
+(( FAILS == f0 )) && ok "11 accept in $calls chunks under the site's body cap: all 12 credited, no 413"
+# (r1's single call: the whole accept in one body over the cap -> 413, every file given back)
+reset; f0=$FAILS
+claim "${args[@]}"; seq 1101 1112 | tr '\n' ' ' > "$MOCK_SITE/accept_credit"; echo 6000 > "$MOCK_SITE/body_max"
+lane ACCEPT_LANE_ACCEPT_CHUNK_BYTES=450000; st=$?
+[[ -s $MOCK_SITE/toolarge.log ]] && grep -q "done: 0 credited, 12 given back" "$fx/out" || fail "11: an unchunked accept over the cap should meet the 413: $(cat "$MOCK_SITE/toolarge.log" 2>/dev/null) $(grep -E "accept|done" "$fx/out")"
+(( FAILS == f0 )) && ok "11 one unchunked accept over the cap: 413, nothing credited (what r1 did)"
+
+# --- 12 site 429s visible ----------------------------------------------------------------------------------------
+reset; f0=$FAILS
+claim "1201:proofs/r-1.lean:theorem r"
+echo 2 > "$MOCK_SITE/lane_429"
+lane ACCEPT_LANE_STATUS_FILE="$fx/status.json"; st=$?
+[[ $st == 0 ]] || fail "12: exit $st"
+grep -q "site 429 rate_limited #1 (action main_state, retry_after 1 s)" "$fx/out" && grep -q "site 429 rate_limited #2 (action main_state" "$fx/out" || fail "12: $(grep 429 "$fx/out")"
+[[ $(jq -r .site_429 "$fx/status.json") == 2 ]] || fail "12: status $(cat "$fx/status.json")"
+[[ -n $(reports 1201) || -s $MOCK_SITE/accepts.log ]] || fail "12: the cycle did not go on after the 429s"
+(( FAILS == f0 )) && ok "12 every site 429 logged on its own line with its count; site_429 in the status file"
+
+# --- 13 live: the check bound --------------------------------------------------------------------------------------
+reset; f0=$FAILS
+rm -f "$fx/state/"*
+claim "1301:proofs/b-1.lean:theorem b straggler"; cp "$MOCK_SITE/claim.json" "$fx/claim13.json"
+echo 30 > "$MOCK_LF/delay"
+lane ACCEPT_LANE_STATE_DIR="$fx/state" ACCEPT_LANE_WAIT_MAX=2 ACCEPT_LANE_MAX_CHECKS=2; a1=$(jq -r .retryAt <<< "$(reports 1301)")
+rm -f "$MOCK_SITE/reports.log" "$MOCK_SITE/claimid"; cp "$fx/claim13.json" "$MOCK_SITE/claim.json"
+lane ACCEPT_LANE_STATE_DIR="$fx/state" ACCEPT_LANE_WAIT_MAX=2 ACCEPT_LANE_MAX_CHECKS=2; a2=$(jq -r .retryAt <<< "$(reports 1301)")
+at_most "$a1" 700 && ! at_most "$a2" 1100 && at_most "$a2" 1300 || fail "13: retryAt not doubled: $a1 then $a2"
+rm -f "$MOCK_SITE/reports.log" "$MOCK_SITE/claimid" "$MOCK_LF/posts.log"; cp "$fx/claim13.json" "$MOCK_SITE/claim.json"
+lane ACCEPT_LANE_STATE_DIR="$fx/state" ACCEPT_LANE_WAIT_MAX=2 ACCEPT_LANE_MAX_CHECKS=2
+[[ ! -e $MOCK_LF/posts.log ]] || fail "13: checked a third time"
+r=$(reports 1301); [[ $(jq -r .reason <<< "$r") == "accept lane: checked 2 times by the accept lane: left to the other lanes" ]] && ! at_most "$(jq -r .retryAt <<< "$r")" 20000 || fail "13: $r"
+(( FAILS == f0 )) && ok "13 live: a second check's retryAt doubled; past ACCEPT_LANE_MAX_CHECKS never sent to hz1 again (longest retryAt)"
 
 if (( FAILS )); then echo "accept lane: $FAILS FAILED"; exit 1; fi
 echo "accept lane: all cases passed"

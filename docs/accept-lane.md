@@ -1,68 +1,129 @@
 # The accept lane on the checking box (DRAFT, off by default)
 
-Status: on branch `claude/hz-accept-lane-r1`, for Julian's review. Nothing is installed, deployed or switched on.
-Every switch is off: the site refuses every bearer token until the Worker secret `OMA_ACCEPT_LANE_KEYS` holds a key,
-and `tools/accept_lane.py` exits at once unless `ACCEPT_LANE_ENABLED=1`.
+Status: branch `claude/hz-accept-lane-r2` (r1 + Julian's review of f31b1b4 and his answers), for review. Nothing is
+installed, deployed or switched on. Every switch is off: the site refuses every bearer token until the Worker secret
+`OMA_ACCEPT_LANE_KEYS` holds a key, and `tools/accept_lane.py` exits at once unless `ACCEPT_LANE_ENABLED=1`.
 
-## What it does
+**Rebase note.** r2 is built on `claude/shadow-accept-r1` (08045ec). `claude/shadow-accept-r2` (C1/C2/C3) changes the
+site's accept rule: `env_commit` must be an ancestor of main_state's main, and every prereq blob must equal
+`main_files`; it no longer requires snapshot == env. This branch does not touch that logic and must be rebased onto
+shadow-accept-r2 once that lands (the lane's files do not overlap it: lib/acceptlane.ts, route.ts's lane block and
+main_state case, lib/acceptenv.ts `acceptLaneEnv`). The lane's own checks are already consistent with it: the lane
+never compares snapshot_commit with env_commit, nor judges env_commit or prereq blobs against main (it cannot without
+a clone); it only holds back a proof whose prerequisite is in the same claim, which the site would refuse anyway.
 
-`tools/accept_lane.py` processes the site's queue without a git clone, so it can run as a small service on the
-checking box. One cycle (one claim; `ACCEPT_LANE_INFLIGHT` claims at a time, 1 by default, 2 at most):
+## Modes
+
+The site decides the mode and its gate enforces it; the lane reads it from `main_state`'s `acceptMode`.
+
+| | shadow (`OMA_ACCEPT_SHADOW=1`, credit off) | live (`OMA_ACCEPT_CREDIT=1`) | off (neither) |
+|---|---|---|---|
+| claim | one sample: min(`ACCEPT_LANE_SHADOW_FILES` 10, room) every `ACCEPT_LANE_SHADOW_INTERVAL` (600 s), one slot; site cap `OMA_ACCEPT_LANE_SHADOW_FILES` (20, ≤ 50) | min(200, room, `ACCEPT_LANE_MAX_FILES`), `ACCEPT_LANE_INFLIGHT` (1, ≤ 2) claims; site cap `OMA_ACCEPT_LANE_MAX_FILES` (200) | refused (404) |
+| accept | records `would_credit` (logged: "N would credit (shadow)"), credits nothing | credits signed, verified receipts | refused (404) |
+| give-back | released at once: `defer` with `retryAt` ≤ now + 60 s, no `slow`/`runnerFault` mark | `defer` with `retryAt` > now + 60 s and ≤ now + 6 h, marks allowed | released at once (as shadow) |
+| rejected | never | signed rejections reported (below) | never |
+| re-check bound | each receipt sent to hz1 at most once (`ACCEPT_LANE_SHADOW_MAX_CHECKS` 1) | at most `ACCEPT_LANE_MAX_CHECKS` (3); retryAt doubles each time | — |
+
+**Why shadow costs hz1 almost nothing.** The GitHub lanes already call `accept_shadow` on their own receipts, so the
+accept lane only needs to exercise its own path: about 10 files every 10 minutes (~60/h, ~12% of hz1's ~520/h
+ceiling at the most, and only while there is room), each sent to hz1 once ever. It never delays a file: everything it
+claims goes straight back to the queue.
+
+**Release: a defer with retryAt now, not the `release` action.** `release` on POST /api/queue is a maintainer's
+*quarantine* release (`releaseQuarantine`), nothing to do with a claim, and stays out of the lane's scope. A defer
+needs a `retryAt` (parseResults drops one without it); with `retryAt` ≤ now the file is claimable again at once
+(`rowClaimable`: `retry_at IS NULL OR retry_at <= now`). Why it is safe (lib/submitstore.ts `deferStmts`): the claim's
+attempt is given back (`attempts - 1`), no keep, lapse or backstop clock starts, and only the claim that holds the
+file can defer it (`claim = ? AND state = 'claimed'`). The gate allows it only while credit is off (shadow, or the
+accept turned off), and forbids `slow`/`runnerFault` then, so shadow writes no second-try count. Side effects: the
+row's `reason` becomes the lane's ("accept lane: …"), and a `sub_needs_local` mark would be cleared, but a lane claim
+is `noLocal`, so it never holds a marked file. In live an immediate release is refused (the lane's give-backs wait at
+least 60 s and at most 6 h, so a lane key can neither churn a file nor park it).
+
+**The bound (Julian Q1/Q4).** The lane counts how many times it has sent each receipt to hz1, in
+`$STATE_DIRECTORY/checks.json` (receipt numbers and times only, 0600, entries older than 7 days dropped). Past the
+bound a claimed file is not sent to hz1 again: given back at once (shadow) or with the longest retryAt (~5.8 h, live),
+for the other lanes. In live each re-check's retryAt doubles (900 s, 1800 s, 3600 s). A rejected file in live is
+reported (terminal), so it is not re-claimed.
+
+## What it does (one cycle)
 
 1. **Room.** `GET /v1/health` (logged: `hz1 busy N% (running r/w, queued q)`) and `GET /v1/capacity` through the
    **public HTTPS gateway** (`LEANFAST_URL`), signed with the lane's own gateway key (`tools/leanfast.py`, the same
-   signing and answer handling as `tools/site_batch_remote.sh`). Claim size = min(200, room, `ACCEPT_LANE_MAX_FILES`).
-   No room: wait `ACCEPT_LANE_IDLE_SECONDS`.
-2. **Claim.** The site's `main_state` (the commit of main the site's index holds, sent to the checker as `oma_commit`),
-   then `claim`. The site caps it (200 files, its byte cap, a one-hour lease) and forces `noLocal`.
-3. **Check.** The files' bytes stay in memory (never written to disk) and must hash to the claim's git blob. One
-   `POST /v1/batches` (`id` `s<seq>`, `order` = receipt time in ms × 1000 + seq mod 1000, `client_batch_id`
-   `<claim>-p1`, retried with the same id). A proof whose statement (or reduction) is in the same claim is not sent: it
-   goes back and waits for the prerequisite to reach main. Events are polled until every file has a result or
-   `ACCEPT_LANE_WAIT_MAX` (2400 s) passes; the site claim is renewed every `ACCEPT_LANE_RENEW_SECONDS` (600) and the
-   server batch every lease / 3. The bytes are dropped once the POST is sent.
-4. **Verify here.** Each accept's receipt is checked against the pinned keys (`ACCEPT_LANE_RECEIPT_KEYS`, the same JSON
-   as the Worker's `OMA_HZ1_RECEIPT_KEYS`): canonical record, production key id (first 16 hex of sha256 of the key;
-   `hz1-test*` refused), Ed25519 over the exact record bytes, v 1, alg ed25519, not expired, verdict accepted, and
-   seq, path, sha256 and git_blob equal to the claimed file. A refused receipt is never sent; the file goes back.
-5. **Accept.** One `accept` call with the verified files. Credited files are done (state `accepted`; mirrored to main
-   later by `tools/accept_mirror.sh`). In shadow (`OMA_ACCEPT_CREDIT` off) nothing is credited.
-6. **Give back.** Every file not credited is reported `defer` (no attempt spent, `retryAt` now +
-   `ACCEPT_LANE_RETRY_SECONDS`, 900), reason `accept lane: ...`; a Lean timeout with `slow` (the site's second-try
-   rule), a check that ran and ended with no verdict with `runnerFault`. A rejection is given back too (a lane's own
-   check decides it), unless `ACCEPT_LANE_REJECT=report` and the site's `OMA_ACCEPT_LANE_REJECT` is `"1"`: then a
-   **signed** rejection is reported `rejected` with the server's reason. The server batch is cancelled if still open.
+   signing as `tools/site_batch_remote.sh`). No room: wait `ACCEPT_LANE_IDLE_SECONDS`.
+2. **Mode and claim.** `main_state` (main's commit, sent as `oma_commit`, and `acceptMode`), then `claim` with id
+   `c<UTC YYYYmmddHHMMSS>hzl<8 hex>`: the site's claim-time form, so `holdBlocked` applies the filing-order holds to the
+   lane's files, with letters a GitHub lane's id (`c<14 digits><digits>`) never has; the site refuses a lane key any
+   other id, so it can never replay or report on a GitHub lane's claim. The site forces `noLocal`.
+3. **Check.** The bytes stay in memory and must hash to the claim's git blob; a proof whose prerequisite is in the
+   same claim, or a receipt past the bound, is not sent. One `POST /v1/batches` (`id` `s<seq>`, `order`, `client_batch_id`
+   `<claim>-p1`, retried with the same id); the bytes are dropped once it is sent. Events polled until every file has a
+   result or `ACCEPT_LANE_WAIT_MAX` (2400 s); the site claim renewed every 600 s, the batch every lease / 3
+   (verified safe at hz1's p99 of 1,780 s).
+4. **Verify here.** Every receipt against the pinned keys (`ACCEPT_LANE_RECEIPT_KEYS`): canonical record, production
+   key id (`hz1-test*` refused), Ed25519 over the exact bytes, v 1, alg ed25519, not expired, verdict, seq, path, sha256
+   and git_blob. Refused: never sent, given back.
+5. **Accept, in chunks.** `accept` calls of at most `ACCEPT_LANE_ACCEPT_CHUNK_BYTES` (256 KiB) and 100 files each, since
+   the site reads 512 KB of a body at most (r1 sent one call: 200 receipts could pass the cap, a 413, and every file
+   deferred).
+6. **Give back** everything not credited (`report`, chunks of 200), as in the table. A report the site refuses for its
+   mode (the mode changed since `main_state`, or the accept was turned off mid-claim) is sent again without
+   rejections, then in the other mode's form; while the accept is off the site still takes the lane's `renew` and
+   `report`, so an in-flight claim is never stranded.
 
-Stops: SIGTERM/SIGINT (files given back as `stopped`, batch cancelled, exit 0); the site's kill switch
-(`accept_killed`, `accept_credit_off`, `accept_shadow_disabled`: files given back, exit 0, systemd does not restart);
-the site refusing the key (401/403: exit 2, no restart).
+### Rejections in live (Julian Q4)
 
-Logs carry ids, paths, hashes, counts and HTTP statuses only: never a token, a file's text, or the server's reasons
-(they can quote the file; they go to the site in the report, as every lane sends them).
+Live needs them on, or rejected submitters sit in limbo; they turn on with live and are off in shadow:
+
+- **A signed checker rejection** (verdict `rejected`, its receipt verified here against the pinned keys, a reason
+  present): reported `outcome: "rejected"`, reason `checking server: <the server's reason>`. Terminal on the site, as a
+  GitHub lane's rejection. Site gate: only in live, not while `OMA_ACCEPT_KILL` is on, and `OMA_ACCEPT_LANE_REJECT="0"`
+  switches it off (the lane then gives rejections back). Lane side: `ACCEPT_LANE_REJECT=auto` (default; `defer` gives
+  them back).
+- **A rejection without a valid signature**: given back (`defer`, delayed), never reported.
+- **A Lean timeout** on the server (timeout phase lean, ≥ 1500 s): `defer` with `slow` (the site counts it in
+  `sub_slow` and shows "waiting for a check alone"; the GitHub lanes' second-try rule takes it from there).
+- **A check that ran with no verdict** (fault in compile, not a server/gateway error): `defer` with `runnerFault`.
+- **No verdict in time, the server took no batch, a server-side error**: plain `defer`.
+All defers are bounded by the re-check bound above.
+
+### Stops
+
+- SIGTERM/SIGINT: the claim's files are given back **first** (a 429/5xx retried within `ACCEPT_LANE_STOP_BUDGET`,
+  90 s), then the server batch is cancelled; exit 0. `TimeoutStopSec=180` covers a long poll (≤ 30 s), the give-back
+  and the cancel.
+- The kill switch (`accept_killed`, `accept_credit_off`, `accept_shadow_disabled`): files given back, exit 0, systemd
+  leaves it down.
+- The site refusing the key (401/403): exit 2, no restart.
+
+### Logs
+
+Ids, paths, hashes, counts and HTTP statuses only: never a token, a file's text, or the server's reasons. **Every 429
+from the site** is logged on its own line, `site 429 rate_limited #<count> (action <a>, retry_after <s> s)`, and
+counted as `site_429` in the status file (`ACCEPT_LANE_STATUS_FILE`, with credited, given back, rejected,
+would_accept, busy %, mode).
 
 ## The site credential (lib/acceptlane.ts, app/api/queue/route.ts)
 
 - Worker **secret** `OMA_ACCEPT_LANE_KEYS` (`wrangler secret put`; not declared in cloudflare.config.ts, so a deploy
-  keeps it): JSON `{"<key name>": "<sha256 hex of the token>"}`. Absent or `{}`: off. The site never stores the token.
-- A request with `Authorization: Bearer <token>` and **no** `oidc` in its body takes the lane path; a body with `oidc`
-  is checked exactly as today. The token's sha256 is compared with every configured hash, byte by byte, with no early
-  exit. Unknown, malformed (under 32 characters) or no key configured: the same `401 {"error": "unauthorized"}` as today.
-- Scope: `claim` (capped by `OMA_ACCEPT_LANE_MAX_FILES`, default and max 200; `noLocal` forced; `needsLocalOnly`,
-  `dead`, `main` dropped), `renew`, `report` (`defer` only, no `keep`/`needsLocal`/`slowPassed`; `rejected` only with
-  `OMA_ACCEPT_LANE_REJECT` `"1"`; never `landed` or `fault`), `accept`, `main_state` (read only). Everything else,
-  including `release`, `credit`, `owed`, `main_sync`, `purge_*`, `mirror_*`, `pr_ledger_put`, `recheck`,
-  `accept_summary`: `403 lane_action_refused` / `lane_outcome_refused`. `release` is not needed: the lane gives files
-  back with `report`/`defer`, and an unreported claim returns when its lease ends.
-- Only while the accept is on (`OMA_ACCEPT_SHADOW` or `OMA_ACCEPT_CREDIT` `"1"`): else `404 accept_shadow_disabled`.
-- Rate limit per key in D1 (`sub_lane_rate`, migration `0004`, also created on first use): `OMA_ACCEPT_LANE_RPM`
-  (default 30) requests a minute, `429 rate_limited` over it; an unreadable counter also answers 429 (fail closed).
-- Every lane request is logged with its key name (`queue_lane`, `queue_lane_refused`, `queue_lane_throttled`).
-- Revoke: remove the entry from the secret (immediate, no deploy). The kill switch (`OMA_ACCEPT_KILL`) stops all
-  accept writes as before.
+  keeps it): JSON `{"<key name>": "<sha256 hex of the token>"}`. Absent or `{}`: off.
+- A request with `Authorization: Bearer <token>` and no `oidc` in its body takes the lane path; a body with `oidc` is
+  checked exactly as today. The token's hash is compared with every configured hash with no early exit. Unknown,
+  malformed or none configured: today's `401 {"error": "unauthorized"}`.
+- Scope: `claim`, `renew`, `report` (as in the table; never `landed`/`fault`, never `keep`/`needsLocal`/`slowPassed`),
+  `accept`, `main_state` (read only, with `acceptMode`), each with a lane claim id. Everything else 403
+  (`lane_action_refused`, `lane_outcome_refused`, `lane_claim_refused`); with the accept off, everything but
+  `renew`/`report` 404.
+- Rate limit per key in D1 (`sub_lane_rate`, migration 0004): `OMA_ACCEPT_LANE_RPM` (default 30) a minute, then `429
+  rate_limited`; fails closed. Only a later window resets the count (`excluded.w > w`): a request with an earlier
+  clock counts in the current window and never rolls it back.
+- Logged with the key name and mode (`queue_lane`, `queue_lane_refused`, `queue_lane_throttled`). Revoke: remove the
+  entry from the secret.
 
 ## Trust: the site credits only signed receipts
 
-A stolen lane key can only forward receipts the checker already signed. On `claude/shadow-accept-r1` (unchanged here):
+A stolen lane key can only forward receipts the checker already signed (and, in live, report rejections: see open
+questions). On `claude/shadow-accept-r1` (unchanged here):
 
 - `lib/acceptenv.ts:44-46`: the keys come only from `OMA_HZ1_RECEIPT_KEYS`; test keys only with `OMA_HZ1_RECEIPT_TEST`.
 - `lib/hzreceipt.ts:54` a test key id is dropped unless allowed; a production key is kept only if its id is the first
@@ -82,7 +143,8 @@ key, a receipt for other bytes, no receipt, and a test-key receipt: only the goo
 
 ## Install on the checking box (Julian's call, after review)
 
-Pinned commit: the head of `claude/hz-accept-lane-r1` named in the review message. Only two files run:
+Pinned commit: the head of `claude/hz-accept-lane-r2` named in the review message (after the rebase onto
+shadow-accept-r2). Only two files run:
 `tools/accept_lane.py` and `tools/leanfast.py` (Python 3.10+, standard library; `cryptography` is used if installed,
 else a built-in Ed25519 verifier).
 
@@ -119,7 +181,9 @@ LEANFAST_KEY_ID=<the lane's gateway key id>
 LEANFAST_SECRET_FILE=/etc/lts/gateway-lane.key
 ACCEPT_LANE_RECEIPT_KEYS={"748a0fabf475b93f":"QoWIuWenDf9qNkxUM2XnDKtuJqvvPGZEjDzvmbzJ6J8="}
 ACCEPT_LANE_INFLIGHT=1
-ACCEPT_LANE_REJECT=defer
+ACCEPT_LANE_SHADOW_FILES=10
+ACCEPT_LANE_SHADOW_INTERVAL=600
+ACCEPT_LANE_REJECT=auto
 ACCEPT_LANE_STATUS_FILE=/run/lts-lane/status.json
 ```
 
@@ -139,9 +203,13 @@ EnvironmentFile=/etc/lts/accept-lane.env
 ExecStart=/usr/bin/python3 -I /opt/lts-lane/accept_lane.py
 Restart=on-failure
 RestartSec=120
+# receipt numbers checked (the re-check bound): /var/lib/lts-lane/checks.json, $STATE_DIRECTORY
+StateDirectory=lts-lane
+StateDirectoryMode=0700
 # exit 2: config refused or the site refused the key: stay down
 RestartPreventExitStatus=2
-TimeoutStopSec=120
+# the give-back first (ACCEPT_LANE_STOP_BUDGET 90 s) after a poll of <= 30 s, then the batch cancel
+TimeoutStopSec=180
 KillSignal=SIGTERM
 MemoryMax=1G
 CPUQuota=50%
@@ -183,6 +251,20 @@ revoke: remove the key from `OMA_ACCEPT_LANE_KEYS`.
 
 - `node --experimental-strip-types --no-warnings --test tests/acceptlane.test.mjs`: keys, constant-time match, scope,
   rate limit, the route (401 unchanged, 403 out of scope with nothing written, in-scope actions), the trust rule.
-- `bash tests/test_accept_lane.sh`: the lane against `tests/mock_site.py` and `tests/mock_leanfast.py` (signed
-  receipts): the full loop, a reported rejection, a timeout, refused receipts, the kill switch, a refused key, config
-  refusals, SIGTERM, a prerequisite in the claim.
+- `bash tests/test_accept_lane.sh`: the lane against `tests/mock_site.py` and `tests/mock_leanfast.py`. No
+  `cryptography` needed: the mock signs with `tests/ed25519_ref.py` (pure Python, RFC 8032 vector checked) and the lane
+  verifies with its built-in verifier (`ACCEPT_LANE_ED25519=ref`); case 0 compares with `cryptography` when installed.
+  Cases: live loop (snapshot != env still sent), rejections (reported, switched off, unsigned), timeout, refused
+  receipts, kill switch / accept off / off mid-claim, refused key and claim ids, config, SIGTERM (give-back first, 429
+  retried), prerequisite in the claim, shadow sample + bound, chunked accept vs the 413, 429 log lines, live bound.
+
+## Open questions
+
+- **Rejections are on the lane's word.** In live the site takes a lane key's `rejected` report the same way it takes a
+  GitHub lane's: it does not verify the signed rejection receipt itself (the lane does, before reporting). So a stolen
+  lane key could reject files in its own claims while live, though it could never credit anything. Closing that
+  would mean the site verifying the rejection receipt in `report` (as `accept` does), which belongs with
+  shadow-accept-r2's site rules, not here.
+- The shadow sample takes the queue's oldest claimable files. If those stay stuck (held behind something), the lane
+  keeps claiming the same ones and, past the bound, gives them straight back without using hz1: a claim and a report
+  every 10 minutes and nothing learned until the queue moves.

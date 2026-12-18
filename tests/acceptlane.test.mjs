@@ -1,7 +1,9 @@
 // The accept lane's site credential (lib/acceptlane.ts) and its use by POST /api/queue (app/api/queue/route.ts) over real
 // tables (node:sqlite), the Worker's settings stubbed (lib/acceptenv.ts): no key configured -> every bearer token 401;
-// an unknown token -> the same 401; a valid key -> only claim, renew, report (defer; rejected only when allowed), accept
-// and main_state; everything else 403 with nothing written; a per-key rate limit; and the trust rule: a lane-key caller
+// an unknown token -> the same 401; a valid key -> only claim, renew, report, accept and main_state, by mode (shadow: a
+// small claim, give-backs released at once, no rejection; live: give-backs delayed, signed rejections; off: renew and
+// report only), with its own claim ids; everything else 403 with nothing written; a per-key rate limit that never rolls
+// back; and the trust rule: a lane-key caller
 // gets credit ONLY for a receipt signed by a pinned production key over the exact record bytes and bound to the queued
 // row (seq, path, sha256, git blob): forged, unsigned, mismatched or test-key receipts credit nothing.
 // Run: node --experimental-strip-types --no-warnings --test tests/acceptlane.test.mjs   (Node 22.15+, module.registerHooks)
@@ -13,7 +15,7 @@ import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import { D1SubmitStore } from "../lib/submitstore.ts";
 import { resetAcceptSchema } from "../lib/acceptshadow.ts";
-import { LANE_ACTIONS, LANE_RATE_TABLE, laneGate, laneKeyName, lanePolicy, parseLaneKeys, takeLaneRate } from "../lib/acceptlane.ts";
+import { LANE_ACTIONS, LANE_RATE_TABLE, laneGate, laneKeyName, laneMode, lanePolicy, parseLaneKeys, takeLaneRate } from "../lib/acceptlane.ts";
 import { canonicalJson, parseReceiptKeys, verifyReceipt } from "../lib/hzreceipt.ts";
 
 function d1(db) {
@@ -62,7 +64,7 @@ const ISO = (ms) => new Date(NOW.getTime() + ms).toISOString();
 const TOKEN = "lane-token-0123456789abcdefghijklmnopqrstuvwxyzABCDEF";
 const OTHER = "lane-token-ZZZZ456789abcdefghijklmnopqrstuvwxyzABCDEF";
 const H = (t) => createHash("sha256").update(t).digest("hex");
-const CLAIM = "cLANE0000001", ENV = "e".repeat(40), STMT = "statements/s1.lean", STMT_BLOB = "5".repeat(40);
+const CLAIM = "c20261218120000hzl0a1b2c3d", ENV = "e".repeat(40), STMT = "statements/s1.lean", STMT_BLOB = "5".repeat(40);
 const sha = (n) => String(n % 10).repeat(64), blob = (n) => String(n % 10).repeat(40);
 
 async function setup(rows = [[60, "proofs/a.lean"], [61, "proofs/b.lean"], [62, "proofs/c.lean"], [63, "proofs/d.lean"], [64, "proofs/e.lean"], [65, "proofs/f.lean"], [66, "proofs/g.lean"]]) {
@@ -98,7 +100,7 @@ const record = (seq, path, o = {}) => ({
 });
 const accFor = (dbx, keys, o = {}) => ({ db: dbx, maxAgeMs: 1800000, credit: true, kill: false,
   prLedger: async (ps) => new Map(ps.map((p) => [p, null])), verify: (rc, e, now) => verifyReceipt(rc, keys, e, now), ...o });
-const laneOn = (o = {}) => ({ keys: parseLaneKeys({ "hz1-lane-1": H(TOKEN) }), policy: lanePolicy(o.max, o.reject, o.rpm ?? "600") });
+const laneOn = (o = {}) => ({ keys: parseLaneKeys({ "hz1-lane-1": H(TOKEN) }), policy: lanePolicy(o.max, o.reject, o.rpm ?? "600", o.shadow), db: null });
 async function poster() {
   const { POST } = await import("../app/api/queue/route.ts");
   return async (b, token = TOKEN) => {
@@ -123,31 +125,58 @@ test("keys: only well-formed entries; a token matches its own entry only; short,
   assert.equal(await laneKeyName(`Bearer ${"s".repeat(31)}`, parseLaneKeys({ k: H("s".repeat(31)) })), null);
 });
 
-test("policy and gate: the five actions only; the claim capped and noLocal; report defer only (rejected when allowed)", () => {
-  assert.deepEqual(lanePolicy(undefined, undefined, undefined), { maxFiles: 200, reject: false, rpm: 30 });
-  assert.deepEqual(lanePolicy("500", "1", "0"), { maxFiles: 200, reject: true, rpm: 30 });
-  assert.deepEqual(lanePolicy("50", "true", "120"), { maxFiles: 50, reject: false, rpm: 120 });
-  const p = lanePolicy("50", "0", "30");
+test("policy and gate: the five actions only, lane claim ids only; the claim capped by mode and noLocal; report by mode", () => {
+  assert.deepEqual(lanePolicy(undefined, undefined, undefined), { maxFiles: 200, shadowFiles: 20, reject: true, rpm: 30 });
+  assert.deepEqual(lanePolicy("500", "1", "0", "99"), { maxFiles: 200, shadowFiles: 50, reject: true, rpm: 30 });
+  assert.deepEqual(lanePolicy("50", "0", "120", "5"), { maxFiles: 50, shadowFiles: 5, reject: false, rpm: 120 });
+  assert.deepEqual([laneMode(null), laneMode({ credit: false }), laneMode({ credit: true })], ["off", "shadow", "live"]);
+  const p = lanePolicy("50", "", "30", "8"), now = NOW.getTime();
+  const G = (b, mode = "live", killed = false) => laneGate(b, p, mode, killed, now);
   assert.deepEqual([...LANE_ACTIONS], ["claim", "renew", "report", "accept", "main_state"]);
-  const g = laneGate({ action: "claim", claim: CLAIM, n: 9999, needsLocalOnly: true, dead: ["x"], main: ENV, oidc: "x" }, p);
+  const g = G({ action: "claim", claim: CLAIM, n: 9999, needsLocalOnly: true, dead: ["x"], main: ENV, oidc: "x" });
   assert.deepEqual(g, { ok: true, action: "claim", body: { action: "claim", claim: CLAIM, n: 50, noLocal: true } });
-  assert.equal(laneGate({ action: "claim", claim: CLAIM }, p).body.n, 50);
-  assert.equal(laneGate({ action: "claim", claim: CLAIM, n: 7 }, p).body.n, 7);
+  assert.equal(G({ action: "claim", claim: CLAIM }).body.n, 50);
+  assert.equal(G({ action: "claim", claim: CLAIM, n: 7 }).body.n, 7);
+  assert.equal(G({ action: "claim", claim: CLAIM, n: 200 }, "shadow").body.n, 8, "shadow: a sample");
+  // (a GitHub lane's claim id, or anything not c<14 digits>hzl<hex>: never, so no replay of another lane's claim)
+  for (const c of ["c20261218120000123456789", "cLANE0000001", "c2026121812000hzl0a1b2c3d", "c20261218120000hzlXYZ12345", undefined, 5]) {
+    for (const a of ["claim", "renew", "report", "accept"]) {
+      const r = G({ action: a, claim: c, results: [], files: [] });
+      assert.deepEqual([r.ok, r.status, r.error], [false, 403, "lane_claim_refused"], `${a} ${c}`);
+    }
+  }
   for (const a of ["release", "credit", "owed", "verdict", "main_sync", "main_invalidate", "purge_candidates", "purge_confirm", "blockers",
     "mirror_pending", "mirrored", "pr_ledger_put", "recheck", "accept_summary", "", undefined, 5]) {
-    const r = laneGate({ action: a }, p);
+    const r = G({ action: a, claim: CLAIM });
     assert.deepEqual([r.ok, r.status, r.error], [false, 403, "lane_action_refused"], String(a));
   }
-  const rep = (r, pol = p) => laneGate({ action: "report", claim: CLAIM, results: r }, pol);
-  assert.equal(rep([{ seq: 1, outcome: "defer", retryAt: ISO(0), reason: "x", slow: true }]).ok, true);
-  assert.equal(rep([{ seq: 1, outcome: "defer", retryAt: ISO(0), reason: "x", runnerFault: true }]).ok, true);
-  for (const bad of [{ outcome: "landed", sha: ENV }, { outcome: "fault" }, { outcome: "rejected" }, { outcome: "defer", keep: "count" },
-    { outcome: "defer", needsLocal: true }, { outcome: "defer", slowPassed: true }, {}]) {
-    assert.deepEqual([rep([{ seq: 1, retryAt: ISO(0), ...bad }]).ok, rep([{ seq: 1, ...bad }]).error], [false, "lane_outcome_refused"], JSON.stringify(bad));
+  const rep = (r, mode = "live", killed = false, pol = p) => laneGate({ action: "report", claim: CLAIM, results: r }, pol, mode, killed, now);
+  const ok = (x) => x.ok, err = (x) => x.ok ? "ok" : x.why;
+  // live: delayed give-backs (marks allowed), never immediate, never past 6 h; signed rejections unless switched off or killed
+  assert.equal(ok(rep([{ seq: 1, outcome: "defer", retryAt: ISO(900_000), reason: "x", slow: true }])), true);
+  assert.equal(ok(rep([{ seq: 1, outcome: "defer", retryAt: ISO(900_000), reason: "x", runnerFault: true }])), true);
+  assert.equal(err(rep([{ seq: 1, outcome: "defer", retryAt: ISO(0), reason: "x" }])), "live: immediate release");
+  assert.equal(err(rep([{ seq: 1, outcome: "defer", retryAt: ISO(7 * 3600_000), reason: "x" }])), "defer past 6 h");
+  assert.equal(err(rep([{ seq: 1, outcome: "defer", reason: "x" }])), "defer without retryAt");
+  assert.equal(ok(rep([{ seq: 1, outcome: "rejected", reason: "Lean error" }])), true);
+  assert.equal(ok(rep([{ seq: 1, outcome: "rejected", reason: "x" }], "live", true)), false, "killed");
+  assert.equal(ok(rep([{ seq: 1, outcome: "rejected", reason: "x" }], "live", false, lanePolicy("50", "0", "30"))), false, "OMA_ACCEPT_LANE_REJECT 0");
+  // shadow and off: released at once only, no marks, no rejection (the sample is given back as it was)
+  for (const m of ["shadow", "off"]) {
+    assert.equal(ok(rep([{ seq: 1, outcome: "defer", retryAt: ISO(0), reason: "x" }], m)), true, m);
+    assert.equal(err(rep([{ seq: 1, outcome: "defer", retryAt: ISO(900_000), reason: "x" }], m)), "shadow: defer with a delay (give back at once)", m);
+    assert.equal(err(rep([{ seq: 1, outcome: "defer", retryAt: ISO(0), reason: "x", slow: true }], m)), "shadow: slow or runnerFault", m);
+    assert.equal(ok(rep([{ seq: 1, outcome: "rejected", reason: "x" }], m)), false, m);
   }
-  assert.equal(rep([{ seq: 1, outcome: "rejected", reason: "Lean error" }], lanePolicy("50", "1", "30")).ok, true);
-  assert.deepEqual(laneGate({ action: "main_state", junk: 1 }, p).body, { action: "main_state" });
-  assert.deepEqual(laneGate({ action: "renew", claim: CLAIM, detail: true, n: 3 }, p).body, { action: "renew", claim: CLAIM, detail: true });
+  for (const bad of [{ outcome: "landed", sha: ENV }, { outcome: "fault" }, { outcome: "defer", keep: "count" },
+    { outcome: "defer", needsLocal: true }, { outcome: "defer", slowPassed: true }, {}]) {
+    assert.deepEqual([rep([{ seq: 1, retryAt: ISO(900_000), ...bad }]).ok, rep([{ seq: 1, ...bad }]).error], [false, "lane_outcome_refused"], JSON.stringify(bad));
+  }
+  // off: renew and report only
+  assert.equal(G({ action: "renew", claim: CLAIM }, "off").ok, true);
+  for (const a of ["claim", "accept", "main_state"]) assert.deepEqual([G({ action: a, claim: CLAIM }, "off").status, G({ action: a, claim: CLAIM }, "off").error], [404, "accept_shadow_disabled"], a);
+  assert.deepEqual(G({ action: "main_state", junk: 1 }).body, { action: "main_state" });
+  assert.deepEqual(G({ action: "renew", claim: CLAIM, detail: true, n: 3 }).body, { action: "renew", claim: CLAIM, detail: true });
 });
 
 test("rate: fixed windows of a minute per key in D1; over the limit the seconds left; an unreadable counter refuses (fail closed)", async () => {
@@ -158,6 +187,10 @@ test("rate: fixed windows of a minute per key in D1; over the limit the seconds 
   assert.equal(await takeLaneRate(dbx, "k", 2, t0 + 2000), 48);
   assert.equal(await takeLaneRate(dbx, "other", 2, t0 + 2000), null, "per key");
   assert.equal(await takeLaneRate(dbx, "k", 2, t0 + 60_000), null, "the next window");
+  assert.equal(await takeLaneRate(dbx, "k", 2, t0 + 61_000), null);
+  // (a request with an earlier clock, another isolate's: counted in the current window, never rolling it back)
+  assert.equal(await takeLaneRate(dbx, "k", 2, t0 + 5_000), 60, "no roll-back: the current window is full");
+  assert.equal(db.prepare("SELECT w FROM sub_lane_rate WHERE k = 'lane:k'").get().w, t0 - 10_000 + 60_000);
   const cols = (sql) => { const x = new DatabaseSync(":memory:"); x.exec(sql); return x.prepare("PRAGMA table_info(sub_lane_rate)").all(); };
   assert.deepEqual(cols(readFileSync(new URL("../migrations/submissions/0004_sub_lane_rate.sql", import.meta.url), "utf8")), cols(LANE_RATE_TABLE));
   const broken = { prepare: () => ({ bind: () => ({ first: async () => { throw new Error("D1_ERROR: overloaded"); }, run: async () => { throw new Error("x"); } }) }) };
@@ -193,39 +226,61 @@ test("route: a valid lane key is refused every action outside its scope, logged 
     out.push(["report landed", ...(await post({ action: "report", claim: CLAIM, results: [{ seq: 60, outcome: "landed", sha: ENV }] }))]);
     out.push(["report fault", ...(await post({ action: "report", claim: CLAIM, results: [{ seq: 60, outcome: "fault", reason: "x" }] }))]);
     out.push(["report rejected", ...(await post({ action: "report", claim: CLAIM, results: [{ seq: 60, outcome: "rejected", reason: "x" }] }))]);
+    out.push(["report delayed (shadow)", ...(await post({ action: "report", claim: CLAIM, results: [{ seq: 60, outcome: "defer", retryAt: ISO(900_000), reason: "x" }] }))]);
+    // (a GitHub lane's claim id: no replay, no report on it)
+    out.push(["claim replay", ...(await post({ action: "claim", claim: "c20261218120000123456789", n: 5 }))]);
+    out.push(["renew other", ...(await post({ action: "renew", claim: "c20261218120000123456789" }))]);
     return out;
   });
   for (const [what, st, body] of res) {
     assert.equal(st, 403, what);
-    assert.match(body.error, /^lane_(action|outcome)_refused$/, what);
+    assert.match(body.error, /^lane_(action|outcome|claim)_refused$/, what);
   }
   assert.deepEqual(db.prepare("SELECT seq, state, claim, credit FROM sub_queue ORDER BY seq").all(), before, "nothing changed");
   assert.equal(db.prepare("SELECT COUNT(*) AS n FROM sub_meta WHERE k = 'accept_kill'").get().n, 0, "no recheck written");
   assert.ok(logs.length >= res.length && logs.every((l) => l.includes('"key":"hz1-lane-1"') && !l.includes(TOKEN)), logs.join("\n"));
 });
 
-test("route: in scope -> main_state, renew, claim (forced noLocal, capped), report defer; rejected only with OMA_ACCEPT_LANE_REJECT; rate limit", async () => {
+test("route: in scope by mode -> main_state (acceptMode), renew, claim (noLocal, capped), report; off: renew and report only; rate limit", async () => {
   const { db, dbx } = await setup();
   globalThis.__acc = accFor(dbx, new Map(), { credit: false });
   globalThis.__lane = laneOn({ max: "20" });
   const post = await poster();
   const [st, logs] = await quietly(async () => {
     const ms = await post({ action: "main_state" });
-    assert.deepEqual([ms[0], ms[1].ok, ms[1].state.commit], [200, true, ENV]);
+    assert.deepEqual([ms[0], ms[1].ok, ms[1].state.commit, ms[1].acceptMode], [200, true, ENV, "shadow"]);
     assert.deepEqual(await post({ action: "renew", claim: CLAIM }), [200, { ok: true, held: [60, 61, 62, 63, 64, 65, 66] }]);
     // (no list of open pull requests in this fixture: the claim answers nothing, past the gate)
-    const c = await post({ action: "claim", claim: "cLANE0000002", n: 500, needsLocalOnly: true });
+    const c = await post({ action: "claim", claim: "c20261218120001hzl0a1b2c3e", n: 500, needsLocalOnly: true });
     assert.deepEqual([c[0], c[1].live, c[1].files], [200, true, []]);
-    const d = await post({ action: "report", claim: CLAIM, results: [{ seq: 61, outcome: "defer", retryAt: ISO(600_000), reason: "accept lane: not credited", runnerFault: true }] });
+    // shadow: released at once (claimable now, attempt given back, no second-try mark); a delay or a rejection refused
+    const d = await post({ action: "report", claim: CLAIM, results: [{ seq: 61, outcome: "defer", retryAt: ISO(0), reason: "accept lane: shadow sample" }] });
     assert.deepEqual(d, [200, { ok: true, results: [{ seq: 61, ok: true }] }]);
-    assert.equal(db.prepare("SELECT state FROM sub_queue WHERE seq = 61").get().state, "queued");
+    assert.deepEqual({ ...db.prepare("SELECT state, retry_at <= ? AS now FROM sub_queue WHERE seq = 61").get(ISO(1000)) }, { state: "queued", now: 1 });
+    assert.equal(db.prepare("SELECT COUNT(*) AS n FROM sub_slow").get().n, 0);
+    assert.equal((await post({ action: "report", claim: CLAIM, results: [{ seq: 62, outcome: "defer", retryAt: ISO(900_000), reason: "x" }] }))[0], 403);
     assert.equal((await post({ action: "report", claim: CLAIM, results: [{ seq: 62, outcome: "rejected", reason: "Lean error" }] }))[0], 403);
-    globalThis.__lane = laneOn({ reject: "1" });
+    // live: a delayed give-back with its mark, a signed rejection reported; an immediate release refused
+    globalThis.__acc = accFor(dbx, new Map(), { credit: true });
+    assert.equal((await post({ action: "main_state" }))[1].acceptMode, "live");
+    assert.equal((await post({ action: "report", claim: CLAIM, results: [{ seq: 63, outcome: "defer", retryAt: ISO(0), reason: "x" }] }))[0], 403);
+    assert.deepEqual(await post({ action: "report", claim: CLAIM, results: [{ seq: 63, outcome: "defer", retryAt: ISO(900_000), reason: "accept lane: x", runnerFault: true }] }),
+      [200, { ok: true, results: [{ seq: 63, ok: true }] }]);
     assert.deepEqual(await post({ action: "report", claim: CLAIM, results: [{ seq: 62, outcome: "rejected", reason: "Lean error" }] }), [200, { ok: true, results: [{ seq: 62, ok: true }] }]);
     assert.equal(db.prepare("SELECT state FROM sub_queue WHERE seq = 62").get().state, "rejected");
-    // accept off: the lane's every action answers 404 (the lane stops)
+    globalThis.__lane = laneOn({ reject: "0" });
+    assert.equal((await post({ action: "report", claim: CLAIM, results: [{ seq: 64, outcome: "rejected", reason: "x" }] }))[0], 403, "OMA_ACCEPT_LANE_REJECT 0");
+    globalThis.__acc = accFor(dbx, new Map(), { credit: true, kill: true });
+    assert.equal((await post({ action: "report", claim: CLAIM, results: [{ seq: 64, outcome: "rejected", reason: "x" }] }))[0], 403, "killed");
+    // accept turned off mid-claim: main_state, claim and accept 404 (the lane stops), but renew and report still give back
     globalThis.__acc = null;
+    globalThis.__lane = { ...laneOn(), db: dbx };
     assert.deepEqual(await post({ action: "main_state" }), [404, { error: "accept_shadow_disabled" }]);
+    assert.equal((await post({ action: "accept", claim: CLAIM, files: [] }))[0], 404);
+    assert.equal((await post({ action: "renew", claim: CLAIM }))[0], 200);
+    assert.deepEqual(await post({ action: "report", claim: CLAIM, results: [{ seq: 65, outcome: "defer", retryAt: ISO(0), reason: "accept lane: stopped" }] }),
+      [200, { ok: true, results: [{ seq: 65, ok: true }] }]);
+    assert.equal(db.prepare("SELECT state FROM sub_queue WHERE seq = 65").get().state, "queued");
     // the rate limit, per key, in D1
     globalThis.__acc = accFor(dbx, new Map(), { credit: false });
     globalThis.__lane = laneOn({ rpm: "1" });
