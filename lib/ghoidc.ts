@@ -17,7 +17,13 @@ const REPO_ID = "1471973920";
 void REPO;
 // The trusted workflows that merge and credit (none ever runs pull request code); batch-pr.yml credits each file of a
 // [batch] pull request it merged (tools/batch_pr.sh).
-const WORKFLOW_FILES = ["verdict.yml", "backlog.yml", "batch-pr.yml"];
+export const WORKFLOW_FILES: readonly string[] = ["verdict.yml", "backlog.yml", "batch-pr.yml"];
+// The PR ingester (tools/pr_ledger.py; it reads the pull request listing only, never pull request code). Accepted only
+// where a caller names it in verifyWorkflowToken's allowed list: today the queue's pr_ledger_put alone
+export const PR_INGEST_FILE = "pr-ingest.yml";
+const KNOWN_FILES: readonly string[] = [...WORKFLOW_FILES, PR_INGEST_FILE];
+const workflowIs = (c: Record<string, unknown>, files: readonly string[]) =>
+  files.some((w) => c.workflow_ref === `${c.repository}/.github/workflows/${w}@refs/heads/main`);
 
 const unb64u = (s: string) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((s.length + 3) % 4)), (c) => c.charCodeAt(0));
 // GitHub's signing keys, by kid, as last fetched (a fetch replaces them all: a key GitHub dropped is dropped here too)
@@ -106,10 +112,16 @@ function held(kid: string): CryptoKey | null {
   return keys.get(kid)!;
 }
 
-/** The token's claims if it is a valid token of the verdict workflow on main; null otherwise. */
-export async function verifyWorkflowToken(jwt: unknown): Promise<Record<string, unknown> | null> {
+/**
+ * The token's claims if it is a valid token, on main, of one of the workflows in `allowed` (default: the trusted
+ * workflows that merge and credit, WORKFLOW_FILES, exactly as before); null otherwise. A caller widens it only for
+ * itself (the queue's pr_ledger_put: [...WORKFLOW_FILES, PR_INGEST_FILE]); every other route keeps the default.
+ */
+export async function verifyWorkflowToken(jwt: unknown, allowed: readonly string[] = WORKFLOW_FILES): Promise<Record<string, unknown> | null> {
   if (typeof jwt !== "string" || jwt.length > 8000) return null;
-  return batchToken(jwt, () => verifyToken(jwt));
+  // (the signature and claims are verified once per token and request (batchToken); the workflow, per caller here)
+  const c = await batchToken(jwt, () => verifyToken(jwt));
+  return c && workflowIs(c, allowed) ? c : null;
 }
 
 async function verifyToken(jwt: string): Promise<Record<string, unknown> | null> {
@@ -127,7 +139,7 @@ async function verifyToken(jwt: string): Promise<Record<string, unknown> | null>
     const aud = Array.isArray(c.aud) ? c.aud : [c.aud];
     if (c.iss !== ISS || !aud.some((a: unknown) => a === OIDC_AUDIENCE) || !(c.exp > now) || (c.nbf && c.nbf > now + 60)) return null;
     if (String(c.repository_id) !== REPO_ID || c.ref !== "refs/heads/main" || typeof c.repository !== "string") return null;
-    if (!WORKFLOW_FILES.some((w) => c.workflow_ref === `${c.repository}/.github/workflows/${w}@refs/heads/main`)) return null;
+    if (!workflowIs(c, KNOWN_FILES)) return null;   // (which of them a caller takes: verifyWorkflowToken)
     return c;
   } catch {
     return null;

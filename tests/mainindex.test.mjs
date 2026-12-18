@@ -457,7 +457,7 @@ test("main_sync bodies are validated", () => {
 // --- the route ---------------------------------------------------------------------------------------------------------
 const STUBS = {
   "@/lib/desk": `export const json = (b, status = 200) => new Response(JSON.stringify(b), { status }); export const guarded = (f) => f;`,
-  "@/lib/ghoidc": `export const verifyWorkflowToken = async (t) => t === "good" ? { repository: "o/r", workflow_ref: "o/r/.github/workflows/batch-pr.yml@refs/heads/main" }
+  "@/lib/ghoidc": `export const PR_INGEST_FILE = "pr-ingest.yml"; export const verifyWorkflowToken = async (t) => t === "good" ? { repository: "o/r", workflow_ref: "o/r/.github/workflows/batch-pr.yml@refs/heads/main" }
     : t === "other" ? { repository: "o/r", workflow_ref: "o/r/.github/workflows/check-proof.yml@refs/heads/main" } : null;`,
   "@/lib/submissions": "export const getPrList = async () => null;",
   "@/lib/edgecache": "export const cachedJSON = async (k, t, f) => f();",

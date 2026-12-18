@@ -27,7 +27,14 @@ function d1(db) {
 }
 const STUBS = {
   "@/lib/desk": `export const json = (b, status = 200) => new Response(JSON.stringify(b), { status }); export const guarded = (f) => f;`,
-  "@/lib/ghoidc": `export const verifyWorkflowToken = async (t) => t === "good" ? { repository: "o/r", workflow_ref: "o/r/.github/workflows/batch-pr.yml@refs/heads/main" } : null;`,
+  // (as lib/ghoidc.ts: a token's workflow taken only when the caller's allowed list names it; default the three
+  // trusted workflows. "good": the lanes' batch-pr.yml; "ingest": the PR ingester's pr-ingest.yml)
+  "@/lib/ghoidc": `export const PR_INGEST_FILE = "pr-ingest.yml";
+    export const verifyWorkflowToken = async (t, allowed = ["verdict.yml", "backlog.yml", "batch-pr.yml"]) => {
+      globalThis.__allowed = [...(globalThis.__allowed ?? []), allowed];
+      const w = { good: "batch-pr.yml", ingest: "pr-ingest.yml" }[t];
+      return w && allowed.includes(w) ? { repository: "o/r", workflow_ref: "o/r/.github/workflows/" + w + "@refs/heads/main" } : null;
+    };`,
   "@/lib/submissions": "export const getPrList = async () => null;",
   "@/lib/edgecache": "export const cachedJSON = async (k, t, f) => f();",
   "@/lib/submitenv": `export const submitStore = () => globalThis.__store; export const submitLive = async () => true;
@@ -144,6 +151,29 @@ test("pr_ledger_put: the lanes' OIDC identity only; a delta before a seed refuse
   // the same put again as a delta: nothing replaced (through_at did not advance)
   assert.deepEqual(await post({ ...put, oidc: "good" }), [200, { ok: true, applied: 0, throughAt: ISO(-60_000), gen: "s1", seeded: true }]);
   assert.equal((await post({ ...put, oidc: "good", rows: [{ path: "proofs/a.lean", filing_at: "soon", pr: 1 }] }))[0], 400);
+});
+
+test("C3: the PR ingester's pr-ingest.yml@main token is taken for pr_ledger_put ONLY; every other action keeps batch-pr.yml alone", async () => {
+  const { db, dbx } = await setup();
+  const { POST } = await import("../app/api/queue/route.ts");
+  const post = async (b) => { const r = await POST(new Request("https://x.y/api/queue", { method: "POST", body: JSON.stringify(b) })); return [r.status, await r.json()]; };
+  globalThis.__acc = acc(dbx);
+  const put = { action: "pr_ledger_put", through_at: ISO(-60_000), rows: [{ path: "proofs/a.lean", filing_at: ISO(-7200_000), pr: 12 }], seed: { gen: "s1", final: true } };
+  globalThis.__allowed = [];
+  assert.deepEqual(await post({ ...put, oidc: "ingest" }), [200, { ok: true, applied: 1, throughAt: ISO(-60_000), gen: "s1", seeded: true }]);
+  assert.deepEqual(globalThis.__allowed, [["batch-pr.yml", "pr-ingest.yml"]], "pr_ledger_put names both");
+  // every other action: the ingester's token refused (401) before anything is read or written; the lanes' still taken
+  const before = db.prepare("SELECT (SELECT COUNT(*) FROM sub_queue WHERE state = 'claimed') AS q, (SELECT COUNT(*) FROM sqlite_master) AS t").get();
+  const others = [accept, { action: "recheck", results: [{ seq: 5, match: false }] }, { action: "accept_summary" }, { action: "owed" },
+    { action: "claim", claim: "cINGEST0001" }, { action: "renew", claim: "cROUTE00001" }, { action: "report", claim: "cROUTE00001", results: [] },
+    { action: "mirror_pending", limit: 10 }, { action: "mirrored", seqs: [5], mirror_sha: "a".repeat(40) }, { action: "main_state" }];
+  for (const b of others) {
+    globalThis.__allowed = [];
+    assert.deepEqual(await post({ ...b, oidc: "ingest" }), [401, { error: "unauthorized" }], `${b.action}: the ingester's token refused`);
+    assert.deepEqual(globalThis.__allowed, [["batch-pr.yml"]], `${b.action}: batch-pr.yml alone`);
+  }
+  assert.deepEqual({ ...db.prepare("SELECT (SELECT COUNT(*) FROM sub_queue WHERE state = 'claimed') AS q, (SELECT COUNT(*) FROM sqlite_master) AS t").get() }, { ...before }, "nothing written");
+  assert.deepEqual(await post({ action: "owed", oidc: "good" }), [200, { ok: true, files: [] }], "the lanes' token still taken");
 });
 
 test("P1-3 (reproduced first): the documented rollback (CREDIT 0, KILL 1, SHADOW 0) keeps every accepted, unmirrored path held; so do rows still pending with every switch off", async () => {

@@ -57,13 +57,15 @@ pushes the earliest OPEN pull request per path into D1: table `pr_ledger_g`, one
 (migration `0006_pr_ledger_gen.sql`; also created on first use). The old `pr_ledger` table (0003) is no longer read.
 
 ```json
-{"action": "pr_ledger_put", "oidc": "<batch-pr.yml OIDC token on main>", "through_at": "2026-12-18T21:00:00Z",
+{"action": "pr_ledger_put", "oidc": "<pr-ingest.yml or batch-pr.yml OIDC token on main>", "through_at": "2026-12-18T21:00:00Z",
  "seed": {"gen": "2026-12-18T20:00:00Z", "final": false},
  "rows": [{"path": "proofs/x.lean", "filing_at": "2026-12-18T10:00:00Z", "pr": 123},
           {"path": "proofs/y.lean", "filing_at": null, "pr": null, "merged_at": "2026-12-18T20:55:00Z"}]}
 ```
 
-- Identity: the lanes' `batch-pr.yml@main` token. 401 without it.
+- Identity: the PR ingester's `pr-ingest.yml@main` token (taken for this action ONLY: `verifyWorkflowToken`'s
+  allowed list, lib/ghoidc.ts) or the lanes' `batch-pr.yml@main`. Every other action and route refuses a pr-ingest.yml
+  token. 401 without one.
   404 while shadow and credit are off. 400 for a bad body; 409 `pr_ledger_not_seeded` (a delta before any complete
   seed) or `pr_ledger_seed_stale` (a seed whose `gen` is not above the complete one).
 - Seed (review P1-1): a full sweep is sent as chunks with the same `seed.gen` (`[A-Za-z0-9_.:-]{1,64}`, compared as a

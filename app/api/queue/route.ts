@@ -1,5 +1,5 @@
 import { guarded, json } from "@/lib/desk";
-import { verifyWorkflowToken } from "@/lib/ghoidc";
+import { verifyWorkflowToken, PR_INGEST_FILE } from "@/lib/ghoidc";
 import { getPrList } from "@/lib/submissions";
 import { cachedJSON } from "@/lib/edgecache";
 import { BLOCKERS_MAX, BLOCKERS_TTL, EARLIEST_TTL, PATH_SHAPE_RE, HANDLE_RE, QUEUE_BODY_MAX, deadBatchSet, earliestCacheKey, earliestView, openPrSet, parseCredits, parseResults, readLimited, restoreGate } from "@/lib/submitcore";
@@ -7,6 +7,9 @@ import { mainIndexMaxAgeMs, submitLive, submitLiveStrict, submitRestoreGuard, su
 import { PR_LEDGER_MAX_ROWS, acceptKillRecord, acceptRecheck, acceptShadow, acceptSummary, ensureAcceptSchema, parseAcceptFiles, parsePrLedgerPut, prLedgerPut } from "@/lib/acceptshadow";
 import { acceptHolds } from "@/lib/acceptholds";
 import { isShorter, mainInvalidateAction, mainStateAction, mainSyncAction, normLen } from "@/lib/mainindex";
+// (the workflows whose OIDC token the queue takes: the lanes' batch-pr.yml; and, for pr_ledger_put only, the PR ingester)
+const QUEUE_FILES: readonly string[] = ["batch-pr.yml"];
+const QUEUE_LEDGER_FILES: readonly string[] = ["batch-pr.yml", PR_INGEST_FILE];
 import { purgeCandidatesAction, purgeConfirmAction, purgeGate } from "@/lib/mainpurge";
 
 /** A receipt is claimed only once the merger's list of open pull requests is this much newer than it: the batch job then
@@ -95,6 +98,7 @@ async function get(req: Request) {
  *          'done'); idempotent, never a credit: {ok, updated}. Both: 409 accept_killed (the kill switch) or
  *          accept_credit_off (OMA_ACCEPT_CREDIT off)
  *   pr_ledger_put {through_at, rows: [{path, filing_at, pr, merged_at?}], seed?: {gen, final}}: the PR ledger bridge
+ *          (the one action that also takes the PR ingester's pr-ingest.yml@main token)
  *          (lib/acceptshadow.ts prLedgerPut): per path the earliest open pull request (filing_at and pr null: none open
  *          now) and the latest merge, in generations (a seed's chunks, then deltas): {ok, applied, throughAt, gen,
  *          seeded}; 409 pr_ledger_not_seeded (a delta before a seed is complete) or pr_ledger_seed_stale
@@ -108,8 +112,11 @@ async function post(req: Request) {
   let b: Record<string, unknown> | null = null;
   try { b = JSON.parse(text) as Record<string, unknown> | null; } catch { b = null; }
   if (!b || typeof b !== "object" || Array.isArray(b)) return json({ error: "bad_request" }, 400);
-  const claims = await verifyWorkflowToken(b.oidc);
-  if (!claims || claims.workflow_ref !== `${claims.repository}/.github/workflows/batch-pr.yml@refs/heads/main`) {
+  // (the lanes' batch-pr.yml on main for every action; the PR ingester's pr-ingest.yml on main for pr_ledger_put ONLY)
+  const ledgerPut = b.action === "pr_ledger_put";
+  const files = ledgerPut ? QUEUE_LEDGER_FILES : QUEUE_FILES;
+  const claims = await verifyWorkflowToken(b.oidc, files);
+  if (!claims || !files.some((w) => claims.workflow_ref === `${claims.repository}/.github/workflows/${w}@refs/heads/main`)) {
     return json({ error: "unauthorized" }, 401);
   }
   const now = new Date();
