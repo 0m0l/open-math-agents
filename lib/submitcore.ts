@@ -396,9 +396,10 @@ export interface SubmitStore extends Partial<MainIndexReader> {
    * one transaction, which also re-checks the handle's limits and that `hold` still holds its reservation (which it marks
    * committed): nothing of a refused submission is stored. "conflict" when the chain moved or another submission claimed
    * one of the files meanwhile, "quota" when the limits are reached, "replay" when this nonce was used, "lost" when the
-   * reservation is no longer this request's.
+   * reservation is no longer this request's, "blob_store" when the files' bucket (lib/hfbucket.ts, SUBMIT_BLOB_STORE
+   * "hf") did not take them all: nothing written.
    */
-  commit(sub: SubmissionRow, nonce: string, receipts: Receipt[], limits: CommitLimits, blobs: Blob[], hold: Hold): Promise<"ok" | "conflict" | "replay" | "quota" | "lost">;
+  commit(sub: SubmissionRow, nonce: string, receipts: Receipt[], limits: CommitLimits, blobs: Blob[], hold: Hold): Promise<"ok" | "conflict" | "replay" | "quota" | "lost" | "blob_store">;
 }
 export type CommitLimits = { sinceHour: string; sinceDay: string; perHour: number; perDay: number };
 /** A request's reservation: its submission id, and a token of this request alone. */
@@ -746,6 +747,7 @@ async function receipt(
     }
     const out = await store.commit(row, m.nonce, receipts, limits, fresh.map((x) => x.blob), hold);
     if (out === "lost") return fail(503, "busy", "the receipt log is busy; send again (nothing was received)");
+    if (out === "blob_store") return fail(503, "blob_store_unavailable", "the site could not store the files; send again later (nothing was received)");
     if (out === "ok" && receipts.length) { try { await seqMark?.seen(prev.seq); } catch { /* a guard only */ } }
     if (out === "replay") return fail(409, "replay", "this manifest was received already");
     if (out === "quota") return fail(429, "rate_limited", `at most ${LIMITS.submissionsPerHour} submissions an hour and ${LIMITS.filesPerDay} files a day`);
@@ -846,7 +848,9 @@ export type QueueResult = {
  * as final, tools/site_batch.sh credit_one): never sent again. owed: not recorded yet, sent again by the sweep. */
 export type CreditState = { seq: number; credit: "ok" | "held" | "withheld" | "owed" | "refused"; due?: string };
 /** A landed receipt as the ledger credits it; landedAt: when the site recorded the landing (ISO). */
-export type CreditReceipt = QueueFile & { state: string; landedSha: string | null; landedAt?: string | null };
+export type CreditReceipt = QueueFile & { state: string; landedSha: string | null; landedAt?: string | null;
+  /** its body is in the files' bucket (lib/hfbucket.ts) and could not be read now: content is empty, not the file */
+  bodyUnavailable?: true };
 export interface QueueStore {
   /**
    * Claims up to `n` claimable files (queued, or claimed by a job whose lease ran out), oldest receipt first, whole
@@ -854,7 +858,7 @@ export interface QueueStore {
    * `receivedBefore`: for `leaseSeconds` they are this claim's. Two claims never get the same file. opts.main: the commit
    * of main the job fetched (filed early: lib/submitstore.ts PREREQ_HOLD_MAX_HOURS).
    */
-  claim(n: number, maxBytes: number, claim: string, leaseSeconds: number, now: Date, receivedBefore: string, opts?: { main?: string; noLocal?: boolean; needsLocalOnly?: boolean; openPrs?: ReadonlySet<number> }): Promise<QueueFile[]>;
+  claim(n: number, maxBytes: number, claim: string, leaseSeconds: number, now: Date, receivedBefore: string, opts?: { main?: string; noLocal?: boolean; needsLocalOnly?: boolean; openPrs?: ReadonlySet<number>; onUnserved?: (files: number) => void }): Promise<QueueFile[]>;
   /**
    * Each file's outcome, only from the claim that holds it: landed, rejected, fault (back to the queue) and defer (back to
    * the queue, claimable from retryAt). A lapsed claim's landing is recognised on main by the claim that holds the file
@@ -1015,9 +1019,31 @@ export function openPrNumbers(prs: unknown[]): number[] {
   }
   return [...out].sort((a, b) => a - b);
 }
-/** The set app/api/queue/route.ts hands the claim from a published list's `open` (none on an older list: no hold). */
-export function openPrSet(open: unknown): Set<number> {
+/**
+ * The set app/api/queue/route.ts hands the claim from a published list's `open` (none on an older list: no hold), less
+ * the claim's `dead` (deadBatchSet): open batches the job's map found cannot land, which hold nothing at the claim.
+ */
+export function openPrSet(open: unknown, dead: ReadonlySet<number> = new Set()): Set<number> {
   const out = new Set<number>();
-  if (Array.isArray(open)) for (const n of open) if (Number.isSafeInteger(n) && (n as number) > 0) out.add(n as number);
+  if (Array.isArray(open)) for (const n of open) if (Number.isSafeInteger(n) && (n as number) > 0 && !dead.has(n as number)) out.add(n as number);
+  return out;
+}
+/** At most this many batches in a claim's `dead` (more: the whole list is ignored, every hold stands). */
+export const DEAD_BATCHES_MAX = 5000;
+/**
+ * A claim's `dead` (tools/site_batch.sh dead_batches, from tools/batch_lib.sh build_open_paths' <map>.nohead): the open
+ * batches whose head is not on GitHub, or shares no history with main, so they can never land. A receipt deferred behind
+ * one ("an earlier open batch ... (#N)") is then not held at the claim (lib/submitstore.ts holdBlocked): it is handed
+ * out, and the job's own map, read at that claim, decides (a batch that can land again holds it there, as before). Only
+ * the hold is skipped, never the job's filing order. Anything but an array of whole numbers > 0, or over
+ * DEAD_BATCHES_MAX of them: none (fail closed: every hold stands).
+ */
+export function deadBatchSet(dead: unknown): Set<number> {
+  const out = new Set<number>();
+  if (!Array.isArray(dead) || dead.length > DEAD_BATCHES_MAX) return out;
+  for (const n of dead) {
+    if (!Number.isSafeInteger(n) || (n as number) <= 0) return new Set();
+    out.add(n as number);
+  }
   return out;
 }

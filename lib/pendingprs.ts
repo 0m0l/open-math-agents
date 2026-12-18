@@ -10,7 +10,7 @@
  * How the two combine, and when a problem is free again: lib/taken-core.ts.
  */
 import { env as cfEnv } from "cloudflare:workers";
-import { getEvents, type Event } from "@/lib/db";
+import { getEvents, priorSubmissions, type SubmitRow } from "@/lib/db";
 
 import { readSnapshot, type PendingKv } from "@/lib/pending-snapshot";
 import { buildTaken, overCap, takenRows, SUBMIT_HOURS, type Taken } from "@/lib/taken-core";
@@ -32,14 +32,14 @@ export function pendingKv(): PendingKv | null {
 let mem: { at: number; publishedAt: number; map: Map<string, Pending>; capped: Set<string> } | null = null;
 
 /** The desk's submit events of the last SUBMIT_HOURS, newest first (a failed page keeps what was read). */
-async function recentSubmits(now: number): Promise<Event[]> {
+async function recentSubmits(now: number): Promise<SubmitRow[]> {
   const cutoff = now - SUBMIT_HOURS * 3600_000;
-  const out: Event[] = [];
+  const out: SubmitRow[] = [];
   let before: number | undefined;
   for (let page = 0; page < SUBMIT_PAGES; page++) {
-    let rows: Event[];
+    let rows: SubmitRow[];
     try {
-      rows = await getEvents(200, undefined, "submit", before);
+      rows = before === undefined ? await getEvents(200, undefined, "submit") : await priorSubmissions(before);
     } catch {
       break;
     }
