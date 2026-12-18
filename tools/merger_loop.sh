@@ -1991,6 +1991,7 @@ while [ "$(date -u +%s)" -lt "$END" ]; do
     trim_git_reads
   fi
   if declare -F intake_batch >/dev/null; then intake_batch "$NOW" || :; fi
+  if declare -F pr_ingest_batch >/dev/null; then pr_ingest_batch "$NOW" || :; fi
   NEW_CHECKOUT=0
   for (( i=1; i<=HIGH_SLOT; i++ )); do
     if [ -n "${SPID[$i]:-}" ] && kill -0 "${SPID[$i]}" 2>/dev/null; then continue; fi

@@ -169,13 +169,14 @@ intake_graphql() {  # $1 root, $2 query file, $3 answer file. GraphQL answers wi
   jq -e '.data.repository | type == "object"' "$3" >/dev/null 2>&1
 }
 
-intake_every() {  # $1 root, $2 now: seconds between intake reads, 60 at least, doubled per limited read in 30 min
-  local every=${MERGER_INTAKE_EVERY:-60} t k=0
+intake_every() {  # $1 root, $2 now[, $3 file]: seconds between intake reads, 60 at least, doubled per limited read
+  # in 30 min ($3: the limited reads to count, intake-429 by default; PR intake's own are in pr-ingest-429)
+  local every=${MERGER_INTAKE_EVERY:-60} t k=0 file=$1/${3:-intake-429}
   [[ $every =~ ^[1-9][0-9]{0,3}$ ]] && (( every >= 60 )) || every=60
-  if [[ -s $1/intake-429 ]]; then
+  if [[ -s $file ]]; then
     while read -r t; do
       [[ $t =~ ^[1-9][0-9]{9}$ ]] && (( t <= $2 + 5 && $2 - t < 1800 )) && k=$(( k + 1 ))
-    done < <(tail -n 50 "$1/intake-429")
+    done < <(tail -n 50 "$file")
   fi
   (( k <= 4 )) || k=4
   printf '%s\n' "$(( every << k ))"
@@ -369,6 +370,38 @@ intake_batch() {  # $1 now. The dispatcher's queue (QL from QI on): the next pul
   INTAKE_LAST=$now
   ( intake_fetch "$ROOT" "$rows" ) >> "$ROOT/merger_out.txt" 2>&1 &
   INTAKE_PID=$!
+}
+
+# 17 Dec 2026: PR intake ledger (tools/pr_ingest.py, migration 039), shadow only. Up to 5 ascending pages per turn,
+# resuming the store's cursor, at most one run at a time, at the review intake's interval. Only .github/pr-ingest
+# 'blobs' runs it ('shadow' is r6's listing-only ledger in .github/workflows/pr-ingest.yml, never both): off (or absent, or anything else) starts nothing and reads no remote; 'use' is refused (no consumer
+# of the ledger exists yet) and logged once. Gated on budget_low and the GitHub pause timers only (worker-read backoff
+# and gitmon fail-fast), never on the review-slot cap: full slots must not stall the listing. Its own rate limits and
+# refusals go to pr-ingest-429 / pr-ingest-failfast.tsv (spacing its runs here), never to the files that throttle
+# review admissions; it only reads those.
+PR_INGEST_PID="" PR_INGEST_LAST=0 PR_INGEST_USE_NOTED=0
+pr_ingest_batch() {
+  local now=$1 mode="" control="$ROOT/base/.github/pr-ingest"
+  [[ -z $PR_INGEST_PID ]] || ! kill -0 "$PR_INGEST_PID" 2>/dev/null || return 0
+  [[ -z $PR_INGEST_PID ]] || wait "$PR_INGEST_PID" 2>/dev/null || :
+  PR_INGEST_PID=""
+  [[ -r "$ROOT/base/tools/pr_ingest.py" && -n ${REPO:-} ]] || return 0
+  # Python's grammar: one word, surrounding whitespace allowed. A builtin read: off costs no process.
+  [[ ! -r $control ]] || IFS=$' \t\n' read -r -d '' mode < "$control" 2>/dev/null || :
+  if [[ $mode == use ]]; then
+    (( PR_INGEST_USE_NOTED )) ||
+      echo "$(date -u +%H:%M:%S) PR intake: 'use' refused (no consumer yet); nothing runs" >> "$ROOT/merger_out.txt"
+    PR_INGEST_USE_NOTED=1
+    return 0
+  fi
+  [[ $mode == blobs ]] || return 0
+  [[ ! -e $ROOT/budget_low ]] || return 0
+  (( now - PR_INGEST_LAST >= $(intake_every "$ROOT" "$now") )) || return 0
+  (( now - PR_INGEST_LAST >= $(intake_every "$ROOT" "$now" pr-ingest-429) )) || return 0
+  (( now >= ${GH_BACKOFF_UNTIL:-0} && now >= ${GH_FF_UNTIL:-0} )) || return 0
+  PR_INGEST_LAST=$now
+  python3 -I "$ROOT/base/tools/pr_ingest.py" "$ROOT" "$REPO" --pages 5 >> "$ROOT/merger_out.txt" 2>&1 &
+  PR_INGEST_PID=$!
 }
 
 # --- review (tools/verdict_one.sh, in work_<slot>; PR, HEAD_SHA, GITHUB_WORKSPACE) ---

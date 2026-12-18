@@ -1,0 +1,89 @@
+name: pr-ingest
+# PR ledger, listing only (tools/pr_ledger.py, r6): every open PR's proofs/statements/reductions paths, from the
+# GraphQL listing alone (no git, no blob), recorded in the writer Postgres (migration 039), and the earliest open PR
+# per path put to the site's queue (action pr_ledger_put), which the credit-at-acceptance path reads ('earlier_pr',
+# 'pr_ledger_unknown'). Gated on .github/pr-ingest on main: shadow = record + put; anything else = nothing runs
+# ('blobs' is the merger's blob mode, tools/merger_intake.sh; never both). Separate from the merger: its own
+# concurrency group, its own GraphQL budget (tools/pr_ledger.py REQUESTS, POINTS_RESERVE); a 429, a secondary limit
+# or a gitmon refusal stops the run and the next one waits 5 min. One run at a time, ~50 min each, re-dispatched at
+# its end (the half-hourly schedule is the backstop), so the site's through_at stays under its 60 min.
+on:
+  schedule:
+    - cron: "7,37 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: pr-ingest
+  cancel-in-progress: false
+jobs:
+  ledger:
+    if: github.repository == 'lefttosolve2/open-math-agents' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 62
+    permissions:
+      contents: read
+      id-token: write   # pr_ledger_put: the site checks this workflow's OIDC token on main (lib/ghoidc.ts, audience lefttosolve.com)
+      actions: write    # the next run (workflow_dispatch)
+    env:
+      HAS_APP: ${{ secrets.OMA_APP_ID != '' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: false
+          sparse-checkout: |
+            /tools/
+            /.github/pr-ingest
+          sparse-checkout-cone-mode: false
+      - name: Switch
+        id: switch
+        run: |
+          set -euo pipefail
+          ROOT="$RUNNER_TEMP/pr-ledger"; mkdir -p "$ROOT"; ln -sfn "$GITHUB_WORKSPACE" "$ROOT/base"
+          m=$(python3 -I -c 'import sys; sys.path.insert(0, "tools"); import pr_ingest; print(pr_ingest.mode(sys.argv[1]))' "$ROOT" 2>/dev/null) || m=off
+          echo "mode=$m" >> "$GITHUB_OUTPUT"; echo "root=$ROOT" >> "$GITHUB_OUTPUT"
+          echo "PR ledger: .github/pr-ingest is $m$([ "$m" = shadow ] || echo ': nothing runs')"
+      # The App's installation token: its own GraphQL points (5,000+/h), not the repository's GITHUB_TOKEN (1,000/h).
+      - name: GitHub App token
+        id: app
+        if: steps.switch.outputs.mode == 'shadow' && env.HAS_APP == 'true'
+        uses: actions/create-github-app-token@v1
+        with:
+          app-id: ${{ secrets.OMA_APP_ID }}
+          private-key: ${{ secrets.OMA_APP_PRIVATE_KEY }}
+      - name: Record and put
+        id: run
+        if: steps.switch.outputs.mode == 'shadow'
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token || github.token }}
+          OMA_WRITER_PG_URL: ${{ secrets.OMA_WRITER_PG_URL }}
+          OMA_WRITER_PG_CA_PEM: ${{ vars.OMA_WRITER_PG_CA_PEM }}
+          OMA_SITE: ${{ vars.OMA_SITE }}
+          ROOT: ${{ steps.switch.outputs.root }}
+        run: |
+          set -uo pipefail
+          command -v psql > /dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client > /dev/null; }
+          if [[ -n "$OMA_WRITER_PG_CA_PEM" ]]; then
+            OMA_WRITER_PG_CA_FILE=$(mktemp "$RUNNER_TEMP/oma-writer-ca.XXXXXXXX")
+            trap 'rm -f -- "$OMA_WRITER_PG_CA_FILE"' EXIT
+            printf '%s\n' "$OMA_WRITER_PG_CA_PEM" > "$OMA_WRITER_PG_CA_FILE"
+            export OMA_WRITER_PG_CA_FILE
+          fi
+          unset OMA_WRITER_PG_CA_PEM
+          rc=0; python3 -I tools/pr_ledger.py "$ROOT" "$GITHUB_REPOSITORY" --minutes 50 --main "$GITHUB_SHA" || rc=$?
+          echo "rc=$rc" >> "$GITHUB_OUTPUT"
+          case $rc in
+            0) ;;
+            3) echo "::warning title=PR ledger::GitHub limited the listing (429, secondary limit or gitmon): the next run waits 5 min" ;;
+            *) echo "::error title=PR ledger::stopped (exit $rc)"; exit 1 ;;
+          esac
+      - name: Next run
+        if: always() && steps.switch.outputs.mode == 'shadow'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RC: ${{ steps.run.outputs.rc }}
+        run: |
+          [ "$RC" = 0 ] || sleep 300   # limited (3) or failed: no tight loop of runs
+          gh workflow run pr-ingest.yml --ref main -R "$GITHUB_REPOSITORY" ||
+            echo "::warning title=PR ledger::the next run was not dispatched (the schedule starts one within 30 min)"
