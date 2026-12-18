@@ -59,36 +59,6 @@ theorem realBetaIntegral_pos (s t : ℝ) (hs : 0 < s) (ht : 0 < t) :
   exact div_pos (mul_pos (Real.Gamma_pos_of_pos hs) (Real.Gamma_pos_of_pos ht))
     (Real.Gamma_pos_of_pos (add_pos hs ht))
 
-theorem realBetaIntegral_add_one_left (s t : ℝ) (hs : 0 < s) (ht : 0 < t) :
-    realBetaIntegral (s + 1) t = s / (s + t) * realBetaIntegral s t := by
-  rw [realBetaIntegral_eq_gamma (s + 1) t (by linarith) ht,
-    realBetaIntegral_eq_gamma s t hs ht,
-    show s + 1 + t = (s + t) + 1 by ring,
-    Real.Gamma_add_one hs.ne', Real.Gamma_add_one (add_pos hs ht).ne']
-  simp only [div_eq_mul_inv, mul_inv_rev]
-  ring
-
-theorem realBetaIntegral_add_nat (s t : ℝ) (hs : 0 < s) (ht : 0 < t) (k : ℕ) :
-    realBetaIntegral (s + k) t =
-      (ascPochhammer ℝ k).eval s / (ascPochhammer ℝ k).eval (s + t) * realBetaIntegral s t := by
-  induction k with
-  | zero => simp
-  | succ k ih =>
-    rw [Nat.cast_add, Nat.cast_one, ← add_assoc,
-      realBetaIntegral_add_one_left (s + k) t (by positivity) ht, ih,
-      ascPochhammer_succ_eval, ascPochhammer_succ_eval]
-    have h₁ : s + (k : ℝ) + t ≠ 0 := by positivity
-    have h₂ : s + t + (k : ℝ) ≠ 0 := by positivity
-    have h₃ := (ascPochhammer_pos k (s + t) (add_pos hs ht)).ne'
-    field_simp
-    ring
-
-theorem realBetaIntegral_unit_sum_moment (a : ℝ) (ha : 0 < a) (ha1 : a < 1) (k : ℕ) :
-    realBetaIntegral (a + k) (1 - a) =
-      (ascPochhammer ℝ k).eval a / (k.factorial : ℝ) * realBetaIntegral a (1 - a) := by
-  rw [realBetaIntegral_add_nat a (1 - a) ha (by linarith) k]
-  simp only [add_sub_cancel, ascPochhammer_eval_one]
-
 theorem choose_shift_eq_pochhammer (a : ℝ) (k : ℕ) :
     Ring.choose (a + k - 1) k = (ascPochhammer ℝ k).eval a / (k.factorial : ℝ) := by
   rw [← Ring.multichoose_eq]

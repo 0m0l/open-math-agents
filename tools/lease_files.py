@@ -58,7 +58,12 @@ if __name__ == "__main__":
         sys.exit(int(failed))
     elif sys.argv[1] == "save":
         import json
-        update(sys.argv[2], json.load(sys.stdin.buffer)["lease"].encode(), True)
+        reply = json.load(sys.stdin.buffer)
+        problem = reply["problem"]["id"]
+        if "\n" in problem or "\r" in problem:
+            sys.exit("invalid problem id")
+        update(problem, reply["lease"].encode(), True)
+        print(problem, end="")
     elif sys.argv[1] == "clear":
         update(sys.argv[2], sys.stdin.buffer.read(), False)
     else:
