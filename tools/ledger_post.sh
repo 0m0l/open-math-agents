@@ -28,9 +28,26 @@ OIDC=""
 if [ -n "${ACTIONS_ID_TOKEN_REQUEST_URL:-}" ] && [ -n "${ACTIONS_ID_TOKEN_REQUEST_TOKEN:-}" ]; then
   OIDC=$(curl -sS -m 30 -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=lefttosolve.com" | jq -r '.value // ""')
 fi
+# A final upload can overlap the periodic one. Its reply must acknowledge its own page.
+UPLOAD_DIR=$(mktemp -d "$D/ledger-upload.XXXXXX") || exit 0
+trap 'rm -rf -- "$UPLOAD_DIR"' EXIT
+REPLY_FILE="$UPLOAD_DIR/reply.json"
 sed -n "${FROM},${TO}p" "$LEDGER_FILE" | jq -cR 'fromjson? | select(type == "object")' \
-  | jq -sc --arg oidc "$OIDC" '{oidc: $oidc, entries: .}' > "$D/ledger_post.json" || exit 0
-OUT=$(curl -sS -m 60 -X POST "${OMA_SITE:-https://lefttosolve.com}/api/ledger" -H 'Content-Type: application/json' --data @"$D/ledger_post.json" 2>&1 | head -c 200)
-echo "merger: ledger lines $FROM-$TO of $N: $OUT"
-if printf '%s' "$OUT" | grep -qE '"ok": ?true' && [ "$TO" -gt "$S" ]; then echo "$TO" > "$D/ledger.sent"; fi
+  | jq -sc --arg oidc "$OIDC" '{oidc: $oidc, entries: .}' > "$UPLOAD_DIR/request.json" || exit 0
+STATUS=$(curl -sS -m 60 --max-filesize 65536 -o "$REPLY_FILE" -w '%{http_code}' \
+  -X POST "${OMA_SITE:-https://lefttosolve.com}/api/ledger" -H 'Content-Type: application/json' \
+  --data @"$UPLOAD_DIR/request.json") || exit 0
+if [[ $STATUS == 2[0-9][0-9] ]] && COUNTS=$(jq -res '
+  def count: type == "number" and . >= 0 and . == floor;
+  if length == 1 and (.[0] | type == "object" and .ok == true and .error == null
+                            and (.accepted | count) and (.rejected | count))
+  then .[0] | "accepted=\(.accepted) rejected=\(.rejected)" else empty end
+' "$REPLY_FILE"); then
+  # The endpoint acknowledges the page and reports the rows it accepted.
+  # Keep the existing overlap; this checkpoint is not a receipt for each row.
+  echo "merger: ledger page $FROM-$TO of $N acknowledged (HTTP $STATUS; $COUNTS)"
+  if [ "$TO" -gt "$S" ]; then echo "$TO" > "$D/ledger.sent"; fi
+else
+  echo "merger: ledger page $FROM-$TO of $N not acknowledged (HTTP $STATUS): $(head -c 200 "$REPLY_FILE")"
+fi
 exit 0

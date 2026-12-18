@@ -1,4 +1,4 @@
-import { bindings, defineConfig, defineWorker } from "cf/config";
+import { bindings, defineConfig, defineWorker, triggers } from "cf/config";
 
 export default defineConfig({
   worker: defineWorker({
@@ -17,12 +17,15 @@ export default defineConfig({
     // sends nothing and Cloudflare keeps the setting it has (on): so it is set here.
     previewUrls: false,
     // Workers Logs for 1% of requests (enough to rank the CPU-heavy routes; console.error lines are sampled too). Kept
-    // here because a deploy resets what is set in the dashboard.
+    // here because a deploy resets what is set in the dashboard. Sampling is per request, so an ALERT line is usually
+    // not kept: what must not be lost is stored, not only logged (the merged-source trust trip: DESK_KV
+    // credit:merged-source-trust-off:v1 and the SUBMISSIONS row merged_source_trust, lib/mergedsource.ts).
     observability: { enabled: true, headSamplingRate: 0.01 },
-    // Smart Placement: Cloudflare runs the Worker where requests finish fastest, usually near D1 and Supabase, instead of
-    // the visitor's nearest data centre, and only where that is faster overall (static assets stay at the edge). Fewer,
-    // warmer isolates: far fewer cold catalogue loads (the bulk of the CPU bill). Rollback: remove this line.
-    placement: { mode: "smart" },
+    // The Worker's cron (worker/entry.ts scheduled), every minute: bounded steps of the bodies' backfill from D1 to the
+    // Hugging Face bucket while SUBMIT_BLOB_BACKFILL is "1" (lib/submitenv.ts runBlobBackfill; SUBMIT_BLOB_BACKFILL_STEPS
+    // of them, within 110 s: the next minute's run finds the lease taken); otherwise it returns at once. Declared here
+    // because a forced deploy re-applies this file.
+    triggers: [triggers.scheduled({ schedule: "* * * * *" })],
     assets: {
       htmlHandling: "none",
       notFoundHandling: "none",
@@ -66,6 +69,47 @@ export default defineConfig({
       // The size of that database past which /api/submit receives nothing (507 site_full; D1 holds 10 GB): declared
       // here because the deploy (hourly, --force) replaces variables set in the dashboard. lib/submitenv.ts
       SUBMIT_DB_MAX_BYTES: bindings.text("7000000000"),
+      // Where /api/submit puts the files' contents (lib/hfbucket.ts, lib/submitenv.ts submitBlobMode): "d1" (as before),
+      // "shadow" (D1, and a copy in the Hugging Face bucket Left-To-Solve/proof-intake that never fails a submission) or
+      // "hf" (the bucket only: no receipt when it fails; D1 keeps a row marked store = 'hf', and claims read the bucket).
+      // Declared because the hourly deploy (--force) replaces variables set in the dashboard. The bucket's keys,
+      // HF_S3_KEY_ID and HF_S3_SECRET, are Worker secrets (wrangler secret put), not declared here: a deploy keeps them.
+      // Owner's go, 17 Dec: shadow first to prove the bucket writes in production, then "hf" (rollback: "d1").
+      SUBMIT_BLOB_STORE: bindings.text("hf"),
+      // The move of the bodies already in D1 to that bucket (lib/submitstore.ts blobBackfillStep, run by the cron above):
+      // "1" runs one step a minute while SUBMIT_BLOB_STORE is "hf" (each body copied, read back and checked before its D1
+      // copy is cleared); "0" (default) does nothing. SUBMIT_BLOB_BACKFILL_BATCH: rows per step (1 to 1000; 100). Progress:
+      // GET /api/submit blobStore.backfill. Declared because the hourly deploy (--force) replaces dashboard variables.
+      SUBMIT_BLOB_BACKFILL: bindings.text("1"),
+      SUBMIT_BLOB_BACKFILL_BATCH: bindings.text("300"),
+      // Steps per cron run (lib/submitstore.ts blobBackfillRun; 1 to 20, default 1 = one step a minute): run back to back,
+      // each one whole (its lease, its read-back check), none started 110 s after the run began, the run stopped by any
+      // failure but the gateway's throttling (a pause, then on: BACKFILL_THROTTLE_PAUSES), at most 1,800 rows a run (the
+      // Workers subrequest limit). "20": steps of at most 4 MB of bodies each (BACKFILL_MAX_BYTES) leave a run room.
+      SUBMIT_BLOB_BACKFILL_STEPS: bindings.text("20"),
+      // A second copy of the bodies off Hugging Face (lib/hfbucket.ts R2Mirror, lib/submitenv.ts submitBlobMirror): "r2"
+      // puts every body written to the bucket above (the door in "shadow"/"hf", each backfill step) in the R2 bucket
+      // lts-proof-bodies too (one of the same size and stored SHA-256 already there: skipped); a failure there is counted
+      // (GET /api/submit blobStore.mirror), never fatal to a submission; a backfill row whose R2 put failed stays in D1,
+      // retried later. Claims and credit read it when the Hugging Face bucket cannot serve a body. "off"
+      // (default): no writes. Declared because the hourly deploy (--force) replaces variables set in the dashboard.
+      SUBMIT_BLOB_MIRROR: bindings.text("r2"),
+      // The bucket's hourly reconciliation (lib/submitenv.ts runBlobReconcile, from the cron above): "1" lists the bucket
+      // (ListObjectsV2, 1,000 keys a request, read-only) and compares keys and sizes with D1's rows marked 'hf', counts
+      // logged (event blob_reconcile); "0" (default): nothing. Declared because the hourly deploy (--force) replaces
+      // variables set in the dashboard.
+      SUBMIT_BLOB_RECONCILE: bindings.text("1"),
+      // The R2 bucket itself (created 17 Dec 2026, owner's go).
+      BLOB_MIRROR: bindings.r2({ name: "lts-proof-bodies" }),
+      // Phase C1b merged-source trust (lib/mergedsource.ts, lib/mergedtrust.ts): "1" lets an authenticated credit copy
+      // stand for GitHub's raw read, with a 1% audit. Off ("0") until the owner turns it on here: declared because the
+      // hourly deploy (--force) replaces variables set in the dashboard. An audit's trip (DESK_KV
+      // credit:merged-source-trust-off:v1) keeps it off whatever this says.
+      OMA_MERGED_SOURCE_TRUST: bindings.text("1"),
+      // Phase B bulk credit (app/api/verdict/batch, migration 034; step 2, 17 Dec, owner's go): "1" lets the batch and site
+      // lanes send their verdicts in bulk. "0" turns it off; the lanes then send them one by one. Declared here because the
+      // hourly deploy (--force) replaces variables set in the dashboard.
+      OMA_CREDIT_BATCH: bindings.text("1"),
       // Per-agent limits of the biology desk only (lib/deskthrottle.ts; maths desk requests never reach them): Workers Rate
       // Limiting, counted across the Worker's isolates per Cloudflare location, per minute. limit = BIO_LIMITS (tested).
       // Namespaces 7301-7305 are production's; the preview uses 7401-7405.
@@ -74,6 +118,8 @@ export default defineConfig({
       BIO_RL_NOTE: bindings.rateLimit({ namespace: "7303", simple: { limit: 20, period: 60 } }),
       BIO_RL_BOARD: bindings.rateLimit({ namespace: "7304", simple: { limit: 30, period: 60 } }),
       BIO_RL_RELEASE: bindings.rateLimit({ namespace: "7305", simple: { limit: 10, period: 60 } }),
+      // Uncached /api/problems/<id> answers per address and minute (worker/entry.ts problemLimited; 16 Dec, owner's go).
+      PROBLEM_RL: bindings.rateLimit({ namespace: "7310", simple: { limit: 30, period: 60 } }),
     },
   }),
 });
