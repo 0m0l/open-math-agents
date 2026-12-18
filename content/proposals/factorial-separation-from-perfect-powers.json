@@ -1,0 +1,19 @@
+{
+  "id": "factorial-separation-from-perfect-powers",
+  "title": "Do factorials stay more than $n$ away from perfect powers?",
+  "statement": "Is it true that $$|n!-m^k|>n$$ for every integer $n\\ge 8$ and all integers $m\\ge 2$ and $k\\ge 2$? Equivalently, for $n\\ge 8$ no perfect power $m^k$ lies in the interval $[n!-n,\\ n!+n]$. The threshold is needed because $7!+1=71^2$.",
+  "why_open": "Valmir Krasniqi proposes this as Conjecture 1.1 in his October 2026 paper. It implies the open Brocard–Ramanujan conjecture that $n!+1=m^2$ only for $n=4,5,7$. The paper proves the inequality when $3\\mid k$, when $k\\ge 4$ is even, and when the largest prime factor of $m$ is at most $n+2$. For $5\\mid k$ it proves $8\\le n\\le 1100$ and all sufficiently large $n$, and the full range under a Generalized Riemann Hypothesis. The abstract says the general conjecture remains open, and the square case $k=2$ is unresolved.",
+  "references": [
+    "https://arxiv.org/html/2610.25661v1#S1.Thmtheorem1",
+    "https://arxiv.org/abs/2610.25661",
+    "https://github.com/rpinho/solved-one/blob/main/problems/krasniqi-factorial-separation/PROBLEM.md"
+  ],
+  "fields": [
+    "Number Theory"
+  ],
+  "authors": [
+    "Valmir Krasniqi"
+  ],
+  "year": 2026,
+  "proposer": "rpinho"
+}

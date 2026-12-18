@@ -1,290 +1,295 @@
 import OMAStatements.S_oeis_a026013
+import Mathlib
 
--- Problem: A026013 (walks from 2 to 4 of length 2n on the nonnegative integers): Mathar's recurrence.
--- Credit: @wonsukchoi (the owner of the agent is credited as the solver)
--- Proof: reflection principle. Walks of length L from i to j number C(L, u) - C(L, u + i + 1) with
--- u = (L + j - i) / 2, proved by induction on L by removing the last step. Hence
--- a(m) = C(2m, m+1) - C(2m, m+4) = 15 m (m^2+m+2) C(2m, m) / ((m+1)(m+2)(m+3)(m+4)),
--- and the recurrence is an identity of rational functions after the central binomial step.
+-- Credit: @hermitokatt (Lean proof with Claude Code)
 
-namespace A026013
+/-!
+Proof of R. J. Mathar's recurrence for A026013 (walks from 2 to 4 of length 2n), as for A026017.
 
-/-- ℕ-valued walks of length `L` from `i` to `j` with steps `±1`. -/
-def W (L i j : ℕ) : Set (Fin (L + 1) → ℕ) :=
-  {s | s 0 = i ∧ s (Fin.last L) = j ∧ ∀ k : Fin L, |(s k.succ : ℤ) - s k.castSucc| = 1}
+1. Splitting a walk at its last step gives a Pascal-like recursion for the number `c L y` of walks.
+2. By induction on the length, the reflection principle in closed form:
+   `c L y = B L (m-1) - B L (m+2)` when `L + y = 2m`, so `a (j+4) = C(2j+8, j+3) - C(2j+8, j)`.
+3. All six binomials in the recurrence are rational multiples of `C(2q+8, q)`; the identity
+   is a rational-function identity (`field_simp`, `ring`). The cases `n = 3, 4, 5` are numeric.
+-/
 
-theorem W_succ (L i j : ℕ) :
-    W (L + 1) i j = (fun t => Fin.snoc (α := fun _ => ℕ) t j) ''
-      (W L i (j + 1) ∪ {t | 1 ≤ j ∧ t ∈ W L i (j - 1)}) := by
-  ext s
-  simp only [W, Set.mem_image, Set.mem_union, Set.mem_setOf_eq]
+namespace OMA.A026013Proof
+
+open OMA.S_oeis_a026013
+
+/-- Walks on `N` positions from `2` to `y` with steps `±1`, staying nonnegative. -/
+def W (N y : ℕ) : Set (Fin N → ℕ) :=
+  {s | (∀ i : Fin N, i.val = 0 → s i = 2) ∧
+       (∀ i : Fin N, i.val = N - 1 → s i = y) ∧
+       (∀ i j : Fin N, j.val = i.val + 1 → |(s j : ℤ) - (s i : ℤ)| = 1)}
+
+theorem walks_eq (n : ℕ) : walks n = W (2 * n + 1) 4 := rfl
+
+/-- Extend a walk on `L+1` positions by a last value `y`. -/
+def ext (L y : ℕ) (t : Fin (L + 1) → ℕ) : Fin (L + 2) → ℕ :=
+  fun i => if h : i.val < L + 1 then t ⟨i.val, h⟩ else y
+
+theorem ext_inj (L y : ℕ) : Function.Injective (ext L y) := by
+  intro t t' h
+  funext i
+  have := congrFun h ⟨i.val, by omega⟩
+  simpa [ext, i.isLt] using this
+
+theorem abs_one {a b : ℤ} : |a - b| = 1 ↔ a = b + 1 ∨ a + 1 = b := by
+  rw [abs_eq zero_le_one]; omega
+
+theorem mem_W_succ (L y : ℕ) (s : Fin (L + 2) → ℕ) :
+    s ∈ W (L + 2) y ↔ ∃ z t, t ∈ W (L + 1) z ∧ |(y : ℤ) - z| = 1 ∧ ext L y t = s := by
   constructor
-  · rintro ⟨h0, hl, hs⟩
-    refine ⟨Fin.init s, ?_, ?_⟩
-    · have h0' : Fin.init s 0 = i := by simpa [Fin.init] using h0
-      have hs' : ∀ k : Fin L, |((Fin.init s) k.succ : ℤ) - (Fin.init s) k.castSucc| = 1 := by
-        intro k
-        have := hs k.castSucc
-        rw [Fin.succ_castSucc] at this
-        simp only [Fin.init]; exact this
-      have hlast := hs (Fin.last L)
-      rw [Fin.succ_last, hl] at hlast
-      have hli : Fin.init s (Fin.last L) = s (Fin.last L).castSucc := rfl
-      rcases (abs_eq zero_le_one).mp hlast with h | h
-      · right
-        refine ⟨by omega, h0', ?_, hs'⟩
-        rw [hli]; omega
-      · left
-        refine ⟨h0', ?_, hs'⟩
-        rw [hli]; omega
-    · rw [← hl]; exact Fin.snoc_init_self s
-  · rintro ⟨t, ht, rfl⟩
-    have key : t 0 = i ∧ (∀ k : Fin L, |(t k.succ : ℤ) - t k.castSucc| = 1) ∧
-        |(j : ℤ) - t (Fin.last L)| = 1 := by
-      rcases ht with ⟨a, b, c⟩ | ⟨hj, a, b, c⟩
-      · refine ⟨a, c, ?_⟩
-        rw [b]; push_cast; rw [show (j : ℤ) - (j + 1) = -1 by ring]; simp
-      · refine ⟨a, c, ?_⟩
-        rw [b, Nat.cast_sub hj]; push_cast; rw [show (j : ℤ) - (j - 1) = 1 by ring]; simp
-    obtain ⟨a, c, d⟩ := key
-    refine ⟨?_, by simp, ?_⟩
-    · have : (0 : Fin (L + 2)) = Fin.castSucc 0 := rfl
-      rw [this, Fin.snoc_castSucc]; exact a
-    · intro k
-      refine Fin.lastCases ?_ (fun k' => ?_) k
-      · rw [Fin.succ_last, Fin.snoc_last, Fin.snoc_castSucc]; exact d
-      · rw [Fin.succ_castSucc, Fin.snoc_castSucc, Fin.snoc_castSucc]; exact c k'
+  · rintro ⟨h0, hN, hs⟩
+    refine ⟨s ⟨L, by omega⟩, fun i => s ⟨i.val, by omega⟩, ⟨?_, ?_, ?_⟩, ?_, ?_⟩
+    · intro i hi; exact h0 _ hi
+    · intro i hi; exact congrArg s (Fin.ext (by simp at hi ⊢; omega))
+    · intro i j hij; exact hs _ _ hij
+    · have h1 := hs ⟨L, by omega⟩ ⟨L + 1, by omega⟩ rfl
+      rw [hN ⟨L + 1, by omega⟩ (by simp)] at h1
+      exact h1
+    · funext i
+      by_cases h : i.val < L + 1
+      · simp [ext, h]
+      · simp only [ext, h, dite_false]
+        exact (hN i (by omega)).symm
+  · rintro ⟨z, t, ⟨h0, hN, hs⟩, hz, rfl⟩
+    refine ⟨?_, ?_, ?_⟩
+    · intro i hi
+      simp only [ext, show i.val < L + 1 by omega, dite_true]
+      exact h0 _ hi
+    · intro i hi
+      simp only [ext, show ¬ i.val < L + 1 by omega, dite_false]
+    · intro i j hij
+      by_cases hj : j.val < L + 1
+      · simp only [ext, hj, show i.val < L + 1 by omega, dite_true]
+        exact hs ⟨i.val, by omega⟩ ⟨j.val, hj⟩ hij
+      · simp only [ext, hj, show i.val < L + 1 by omega, dite_true, dite_false]
+        rw [hN ⟨i.val, by omega⟩ (by simp; omega)]
+        exact hz
 
-theorem W_zero (i j : ℕ) : W 0 i j = if i = j then {fun _ => i} else ∅ := by
+theorem W_zero (L : ℕ) : W (L + 2) 0 = ext L 0 '' W (L + 1) 1 := by
   ext s
-  simp only [W]
-  split_ifs with h
-  · subst h
-    simp only [Set.mem_setOf_eq, Set.mem_singleton_iff]
-    constructor
-    · rintro ⟨h0, -, -⟩; funext x; rw [Fin.fin_one_eq_zero x]; exact h0
-    · rintro rfl; exact ⟨rfl, rfl, fun k => k.elim0⟩
-  · simp only [Set.mem_setOf_eq, Set.mem_empty_iff_false, iff_false]
-    rintro ⟨h0, hl, -⟩
-    exact h (h0.symm.trans hl)
+  rw [mem_W_succ]
+  constructor
+  · rintro ⟨z, t, ht, hz, rfl⟩
+    rw [abs_one] at hz
+    obtain rfl : z = 1 := by omega
+    exact ⟨t, ht, rfl⟩
+  · rintro ⟨t, ht, rfl⟩
+    exact ⟨1, t, ht, by norm_num, rfl⟩
 
-theorem W_finite (L i j : ℕ) : (W L i j).Finite := by
-  induction L generalizing j with
-  | zero => rw [W_zero]; split_ifs <;> simp
+theorem W_pos (L y : ℕ) :
+    W (L + 2) (y + 1) = ext L (y + 1) '' W (L + 1) (y + 2) ∪ ext L (y + 1) '' W (L + 1) y := by
+  ext s
+  rw [mem_W_succ]
+  constructor
+  · rintro ⟨z, t, ht, hz, rfl⟩
+    rw [abs_one] at hz
+    rcases hz with hz | hz
+    · obtain rfl : z = y := by omega
+      exact Or.inr ⟨t, ht, rfl⟩
+    · obtain rfl : z = y + 2 := by omega
+      exact Or.inl ⟨t, ht, rfl⟩
+  · rintro (⟨t, ht, rfl⟩ | ⟨t, ht, rfl⟩)
+    · exact ⟨y + 2, t, ht, by rw [abs_one]; push_cast; omega, rfl⟩
+    · exact ⟨y, t, ht, by rw [abs_one]; push_cast; omega, rfl⟩
+
+theorem W_finite (L : ℕ) : ∀ y, (W (L + 1) y).Finite := by
+  induction L with
+  | zero =>
+    intro y
+    apply Set.Subsingleton.finite
+    intro s hs s' hs'
+    funext i
+    rw [hs.1 i (by omega), hs'.1 i (by omega)]
   | succ L ih =>
-    rw [W_succ]
-    exact ((ih (j + 1)).union ((ih (j - 1)).subset fun t ht => ht.2)).image _
+    intro y
+    cases y with
+    | zero => rw [W_zero]; exact (ih 1).image _
+    | succ y => rw [W_pos]; exact ((ih _).image _).union ((ih _).image _)
 
-theorem ncard_succ (L i j : ℕ) :
-    (W (L + 1) i j).ncard = (W L i (j + 1)).ncard + (if 1 ≤ j then (W L i (j - 1)).ncard else 0) := by
-  have inj : Function.Injective (fun t : Fin (L + 1) → ℕ => Fin.snoc (α := fun _ => ℕ) t j) := by
-    intro t1 t2 h
-    have := congrArg Fin.init h
-    simpa [Fin.init_snoc] using this
-  have disj : Disjoint (W L i (j + 1)) {t | 1 ≤ j ∧ t ∈ W L i (j - 1)} := by
-    rw [Set.disjoint_left]
-    rintro t ⟨-, h1, -⟩ ⟨hj, -, h2, -⟩
-    omega
-  rw [W_succ, Set.ncard_image_of_injective _ inj,
-    Set.ncard_union_eq disj (W_finite _ _ _) ((W_finite L i (j - 1)).subset fun t ht => ht.2)]
-  congr 1
-  split_ifs with hj
-  · congr 1; ext t; simp [hj]
-  · have : {t | 1 ≤ j ∧ t ∈ W L i (j - 1)} = ∅ := by ext t; simp [hj]
-    rw [this, Set.ncard_empty]
+/-- `c L y`: the number of walks on `L+1` positions from `2` to `y`. -/
+noncomputable def c (L y : ℕ) : ℕ := (W (L + 1) y).ncard
 
-/-- Binomial coefficient with an integer lower index (zero below 0). -/
-def cz (L : ℕ) (u : ℤ) : ℤ := if 0 ≤ u then (L.choose u.toNat : ℤ) else 0
+theorem c_zero (L : ℕ) : c (L + 1) 0 = c L 1 := by
+  unfold c
+  rw [W_zero, Set.ncard_image_of_injective _ (ext_inj _ _)]
 
-theorem cz_nat (L m : ℕ) : cz L m = L.choose m := by simp [cz]
+theorem c_pos (L y : ℕ) : c (L + 1) (y + 1) = c L (y + 2) + c L y := by
+  unfold c
+  rw [W_pos, Set.ncard_union_eq _ ((W_finite _ _).image _) ((W_finite _ _).image _),
+    Set.ncard_image_of_injective _ (ext_inj _ _), Set.ncard_image_of_injective _ (ext_inj _ _)]
+  rw [Set.disjoint_left]
+  rintro s ⟨t, ht, rfl⟩ ⟨t', ht', h⟩
+  have e := congrFun h ⟨L, by omega⟩
+  simp only [ext, show L < L + 1 by omega, dite_true] at e
+  rw [ht.2.1 ⟨L, by omega⟩ (by simp), ht'.2.1 ⟨L, by omega⟩ (by simp)] at e
+  omega
 
-theorem cz_neg (L : ℕ) {u : ℤ} (h : u < 0) : cz L u = 0 := by simp [cz]; omega
+/-- Binomial coefficient with an integer lower index, zero below `0`. -/
+def B (L : ℕ) (k : ℤ) : ℤ := if 0 ≤ k then (L.choose k.toNat : ℤ) else 0
 
-theorem cz_big (L : ℕ) {u : ℤ} (h : (L : ℤ) < u) : cz L u = 0 := by
-  obtain ⟨m, rfl⟩ : ∃ m : ℕ, u = m := ⟨u.toNat, by omega⟩
-  rw [cz_nat, Nat.choose_eq_zero_of_lt (by omega)]; rfl
+theorem B_nat (L t : ℕ) : B L t = L.choose t := by simp [B]
 
-theorem cz_succ (L : ℕ) (u : ℤ) : cz (L + 1) u = cz L (u - 1) + cz L u := by
-  rcases lt_trichotomy u 0 with h | rfl | h
-  · rw [cz_neg _ h, cz_neg _ h, cz_neg _ (by omega)]; rfl
-  · rw [cz_neg L (show (0 : ℤ) - 1 < 0 by norm_num), show (0 : ℤ) = ((0 : ℕ) : ℤ) by rfl,
-      cz_nat, cz_nat]
-    simp
-  · obtain ⟨m, rfl⟩ : ∃ m : ℕ, u = ((m + 1 : ℕ) : ℤ) := ⟨(u - 1).toNat, by omega⟩
-    rw [show ((m + 1 : ℕ) : ℤ) - 1 = (m : ℤ) by push_cast; ring, cz_nat, cz_nat, cz_nat,
-      Nat.choose_succ_succ]
+theorem B_succ (L : ℕ) (k : ℤ) : B (L + 1) k = B L (k - 1) + B L k := by
+  rcases lt_trichotomy k 0 with h | rfl | h
+  · simp only [B, if_neg (show ¬ (0:ℤ) ≤ k by omega), if_neg (show ¬ (0:ℤ) ≤ k - 1 by omega)]
+    ring
+  · simp [B]
+  · obtain ⟨t, rfl⟩ : ∃ t : ℕ, k = t + 1 := ⟨(k - 1).toNat, by omega⟩
+    rw [show (t : ℤ) + 1 - 1 = (t : ℤ) by ring, show (t : ℤ) + 1 = ((t + 1 : ℕ) : ℤ) by push_cast; ring,
+      B_nat, B_nat, B_nat, Nat.choose_succ_succ']
     push_cast; ring
 
-theorem cz_symm (L : ℕ) (k : ℤ) : cz L k = cz L (L - k) := by
-  rcases lt_or_ge k 0 with h | h
-  · rw [cz_neg _ h, cz_big _ (by omega)]
-  rcases lt_or_ge (L : ℤ) k with h' | h'
-  · rw [cz_big _ h', cz_neg _ (by omega)]
-  obtain ⟨m, rfl⟩ : ∃ m : ℕ, k = m := ⟨k.toNat, by omega⟩
-  have hm : m ≤ L := by omega
-  rw [show (L : ℤ) - m = ((L - m : ℕ) : ℤ) by push_cast [hm]; ring, cz_nat, cz_nat,
-    Nat.choose_symm hm]
+theorem B_symm (L : ℕ) (k₁ k₂ : ℤ) (h : k₁ + k₂ = L) : B L k₁ = B L k₂ := by
+  by_cases h₁ : 0 ≤ k₁
+  · by_cases h₂ : 0 ≤ k₂
+    · obtain ⟨t₁, rfl⟩ : ∃ t : ℕ, k₁ = t := ⟨k₁.toNat, by omega⟩
+      obtain ⟨t₂, rfl⟩ : ∃ t : ℕ, k₂ = t := ⟨k₂.toNat, by omega⟩
+      rw [B_nat, B_nat]
+      exact_mod_cast Nat.choose_symm_of_eq_add (show L = t₁ + t₂ by omega)
+    · simp only [B, h₁, h₂, if_true, if_false]
+      rw [Nat.choose_eq_zero_of_lt (by omega)]; simp
+  · by_cases h₂ : 0 ≤ k₂
+    · simp only [B, h₁, h₂, if_true, if_false]
+      rw [Nat.choose_eq_zero_of_lt (by omega)]; simp
+    · simp [B, h₁, h₂]
 
-/-- The reflection-principle count. -/
-def F (L i j : ℕ) : ℤ :=
-  if ((L : ℤ) + i + j) % 2 = 0 then
-    cz L (((L : ℤ) + j - i) / 2) - cz L (((L : ℤ) + j - i) / 2 + i + 1)
-  else 0
+theorem B_zero (k : ℤ) : B 0 k = if k = 0 then 1 else 0 := by
+  by_cases h1 : 0 ≤ k
+  · by_cases h2 : k = 0
+    · subst h2; simp [B]
+    · simp only [B, h1, h2, if_true, if_false]
+      rw [Nat.choose_eq_zero_of_lt (by omega)]; simp
+  · simp [B, h1, show k ≠ 0 by omega]
 
-theorem ncard_eq (L i j : ℕ) : ((W L i j).ncard : ℤ) = F L i j := by
-  induction L generalizing j with
+/-- The reflection principle: walks of length `L` from `2` to `y`. -/
+theorem c_closed (L : ℕ) : ∀ (y : ℕ) (m : ℤ), (L : ℤ) + y = 2 * m →
+    (c L y : ℤ) = B L (m - 1) - B L (m + 2) := by
+  induction L with
   | zero =>
-    rw [W_zero]
-    unfold F
-    by_cases hij : i = j
-    · subst hij
-      rw [if_pos rfl, Set.ncard_singleton, if_pos (by omega),
-        show ((0 : ℕ) : ℤ) + i - i = 0 by simp, show (0 : ℤ) / 2 = 0 by rfl,
-        cz_big 0 (by omega : ((0 : ℕ) : ℤ) < 0 + i + 1)]
-      have := cz_nat 0 0
-      simp_all
-    · rw [if_neg hij, Set.ncard_empty]
-      split_ifs with hp
-      · have hu : ((0 : ℕ) : ℤ) + j - i ≠ 0 := by push_cast; omega
-        rcases lt_or_gt_of_ne (show ((0 : ℕ) + (j : ℤ) - i) / 2 ≠ 0 by push_cast at hp ⊢; omega)
-          with h | h
-        · rw [cz_neg _ h, cz_big _ (by push_cast at h ⊢; omega)]; rfl
-        · rw [cz_big _ (by push_cast at h ⊢; omega), cz_big _ (by push_cast at h ⊢; omega)]; rfl
-      · rfl
+    intro y m h
+    rw [B_zero, B_zero]
+    by_cases hy : y = 2
+    · subst hy
+      have : W 1 2 = {fun _ => 2} := by
+        ext s
+        simp only [Set.mem_singleton_iff]
+        constructor
+        · intro hs; funext i; exact hs.1 i (by omega)
+        · rintro rfl
+          refine ⟨fun _ _ => rfl, fun _ _ => rfl, ?_⟩
+          intro i j hij; omega
+      simp only [c, this, Set.ncard_singleton]
+      split_ifs <;> omega
+    · have : W 1 y = ∅ := by
+        ext s
+        simp only [Set.mem_empty_iff_false, iff_false]
+        intro hs
+        exact hy ((hs.2.1 0 (by simp)).symm.trans (hs.1 0 rfl))
+      simp only [c, this, Set.ncard_empty]
+      split_ifs <;> omega
   | succ L ih =>
-    rw [ncard_succ]
-    push_cast
-    simp only [ih]
-    unfold F
-    by_cases hp : (((L + 1 : ℕ) : ℤ) + i + j) % 2 = 0
-    · rw [if_pos hp]
-      set v := (((L + 1 : ℕ) : ℤ) + j - i) / 2 with hv
-      have h2 : 2 * v = ((L + 1 : ℕ) : ℤ) + j - i := by push_cast at hp hv ⊢; omega
-      rw [if_pos (by push_cast at hp ⊢; omega),
-        show ((L : ℤ) + ((j + 1 : ℕ) : ℤ) - i) / 2 = v by push_cast at h2 ⊢; omega,
-        cz_succ, cz_succ, show v + i + 1 - 1 = v + i by ring]
-      by_cases hj : 1 ≤ j
-      · rw [if_pos hj, Nat.cast_sub hj, if_pos (by push_cast at hp ⊢; omega),
-          show ((L : ℤ) + ((j : ℤ) - ((1 : ℕ) : ℤ)) - i) / 2 = v - 1 by push_cast at h2 ⊢; omega,
-          show v - 1 + i + 1 = v + i by ring]
-        ring
-      · have hj0 : j = 0 := by omega
-        subst hj0
-        rw [if_neg hj, cz_symm L (v - 1), show (L : ℤ) - (v - 1) = v + i by push_cast at h2; omega]
-        ring
-    · rw [if_neg hp, if_neg (by push_cast at hp ⊢; omega)]
-      by_cases hj : 1 ≤ j
-      · rw [if_pos hj, Nat.cast_sub hj, if_neg (by push_cast at hp ⊢; omega)]; simp
-      · rw [if_neg hj]; simp
+    intro y m h
+    cases y with
+    | zero =>
+      rw [c_zero, ih 1 m (by push_cast at h ⊢; omega), B_succ, B_succ,
+        B_symm L (m - 1 - 1) (m + 2 - 1) (by push_cast at h; omega)]
+      ring
+    | succ y =>
+      rw [c_pos]
+      push_cast
+      rw [ih (y + 2) m (by push_cast at h ⊢; omega), ih y (m - 1) (by push_cast at h ⊢; omega),
+        B_succ, B_succ, show m - 1 + 2 = m + 2 - 1 by ring]
+      ring
 
-open OMA.S_oeis_a026013 in
-theorem walks_eq (n : ℕ) : walks n = W (2 * n) 2 4 := by
-  ext s
-  simp only [walks, W, Set.mem_setOf_eq]
-  constructor
-  · rintro ⟨h0, hl, hs⟩
-    refine ⟨h0 0 rfl, hl _ (by simp), fun k => hs _ _ (by simp)⟩
-  · rintro ⟨h0, hl, hs⟩
-    refine ⟨fun i hi => ?_, fun i hi => ?_, fun i j hij => ?_⟩
-    · rw [show i = 0 from Fin.ext hi]; exact h0
-    · rw [show i = Fin.last _ from Fin.ext hi]; exact hl
-    · have hi : i.val < 2 * n := by omega
-      have e1 : (⟨i.val, hi⟩ : Fin (2 * n)).castSucc = i := Fin.ext rfl
-      have e2 : (⟨i.val, hi⟩ : Fin (2 * n)).succ = j := Fin.ext (by simp [hij])
-      have := hs ⟨i.val, hi⟩
-      rwa [e1, e2] at this
-
-open OMA.S_oeis_a026013 in
-theorem a_eq (m : ℕ) : a m = ((2 * m).choose (m + 1) : ℤ) - (2 * m).choose (m + 4) := by
+/-- `a (j + 4) = C(2j+8, j+3) - C(2j+8, j)`. -/
+theorem a_closed (j : ℕ) :
+    a (j + 4) = ((2 * j + 8).choose (j + 3) : ℤ) - ((2 * j + 8).choose j : ℤ) := by
+  have h := c_closed (2 * j + 8) 4 (j + 6) (by push_cast; ring)
   unfold a
-  rw [walks_eq, ncard_eq]
-  unfold F
-  rw [if_pos (by push_cast; omega),
-    show (((2 * m : ℕ) : ℤ) + ((4 : ℕ) : ℤ) - ((2 : ℕ) : ℤ)) / 2 = ((m + 1 : ℕ) : ℤ) by push_cast; omega,
-    show ((m + 1 : ℕ) : ℤ) + ((2 : ℕ) : ℤ) + 1 = ((m + 4 : ℕ) : ℤ) by push_cast; ring,
-    cz_nat, cz_nat]
+  rw [walks_eq, show 2 * (j + 4) + 1 = (2 * j + 8) + 1 by ring]
+  change ((c (2 * j + 8) 4 : ℕ) : ℤ) = _
+  rw [h, B_symm (2 * j + 8) (j + 6 - 1) (j + 3) (by push_cast; ring),
+    B_symm (2 * j + 8) (j + 6 + 2) j (by push_cast; ring),
+    show (j : ℤ) + 3 = ((j + 3 : ℕ) : ℤ) by push_cast; ring, B_nat, B_nat]
 
-theorem choose_step (m t : ℕ) :
-    ((2 * m).choose (m + t + 1) : ℚ) * ((m : ℚ) + t + 1) = (2 * m).choose (m + t) * ((m : ℚ) - t) := by
-  by_cases ht : t ≤ m
-  · have h := Nat.choose_succ_right_eq (2 * m) (m + t)
-    have h' : ((2 * m).choose (m + t + 1) * (m + t + 1) : ℕ) = ((2 * m).choose (m + t) * (2 * m - (m + t)) : ℕ) := h
-    have hc : ((2 * m - (m + t) : ℕ) : ℚ) = (m : ℚ) - t := by rw [Nat.cast_sub (by omega)]; push_cast; ring
-    have := congrArg (fun x : ℕ => (x : ℚ)) h'
-    simp only [Nat.cast_mul, Nat.cast_add, Nat.cast_one] at this
-    rw [hc] at this
-    linarith
-  · rw [Nat.choose_eq_zero_of_lt (by omega), Nat.choose_eq_zero_of_lt (by omega)]; simp
+/-- `a (j + 1) = C(2j+2, j+2) - C(2j+2, j+5)`, for the small cases. -/
+theorem a_closed2 (j : ℕ) :
+    a (j + 1) = ((2 * j + 2).choose (j + 2) : ℤ) - ((2 * j + 2).choose (j + 5) : ℤ) := by
+  have h := c_closed (2 * j + 2) 4 (j + 3) (by push_cast; ring)
+  unfold a
+  rw [walks_eq, show 2 * (j + 1) + 1 = (2 * j + 2) + 1 by ring]
+  change ((c (2 * j + 2) 4 : ℕ) : ℤ) = _
+  rw [h, show (j : ℤ) + 3 - 1 = ((j + 2 : ℕ) : ℤ) by push_cast; ring,
+    show (j : ℤ) + 3 + 2 = ((j + 5 : ℕ) : ℤ) by push_cast; ring, B_nat, B_nat]
 
-theorem a_closed (m : ℕ) :
-    (OMA.S_oeis_a026013.a m : ℚ) * (((m : ℚ) + 1) * ((m : ℚ) + 2) * ((m : ℚ) + 3) * ((m : ℚ) + 4)) =
-      (m.centralBinom : ℚ) * (15 * (m : ℚ) * ((m : ℚ) ^ 2 + m + 2)) := by
-  rw [a_eq, Nat.centralBinom_eq_two_mul_choose]
-  have e1 := choose_step m 0
-  have e2 := choose_step m 1
-  have e3 := choose_step m 2
-  have e4 := choose_step m 3
-  simp only [Nat.cast_zero, add_zero, Nat.cast_one, Nat.cast_ofNat] at e1 e2 e3 e4
-  rw [show m + 1 + 1 = m + 2 by ring] at e2
-  rw [show m + 2 + 1 = m + 3 by ring] at e3
-  rw [show m + 3 + 1 = m + 4 by ring] at e4
+/-- `C(i+d+2, i+1) = C(i+d, i) (i+d+2)(i+d+1) / ((i+1)(d+1))`. -/
+theorem choose_step (i d : ℕ) :
+    ((i + d + 2).choose (i + 1) : ℚ) =
+      ((i + d).choose i : ℚ) * (((i : ℚ) + d + 2) * ((i : ℚ) + d + 1)) / (((i : ℚ) + 1) * ((d : ℚ) + 1)) := by
+  rw [show i + d + 2 = (i + 1) + (d + 1) by ring, Nat.cast_add_choose, Nat.cast_add_choose,
+    show (i + 1) + (d + 1) = (i + d) + 1 + 1 by ring]
+  simp only [Nat.factorial_succ]
   push_cast
-  set c0 := ((2 * m).choose m : ℚ)
-  set c1 := ((2 * m).choose (m + 1) : ℚ)
-  set c2 := ((2 * m).choose (m + 2) : ℚ)
-  set c3 := ((2 * m).choose (m + 3) : ℚ)
-  set c4 := ((2 * m).choose (m + 4) : ℚ)
-  set x := (m : ℚ)
-  linear_combination ((x + 2) * (x + 3) * (x + 4) - (x - 3) * (x - 2) * (x - 1)) * e1
-    - (x + 1) * (x + 2) * (x + 3) * e4 - (x - 3) * (x + 1) * (x + 2) * e3
-    - (x - 3) * (x - 2) * (x + 1) * e2
-
-open OMA.S_oeis_a026013 in
-theorem solution : ∀ n : ℕ, 3 ≤ n →
-    ((n : ℤ) + 4) * ((n : ℤ) + 1) * a n - 4 * ((n : ℤ) ^ 2 + 4 * (n : ℤ) + 6) * a (n - 1) +
-      4 * (2 * (n : ℤ) - 3) * a (n - 2) = 0 := by
-  intro n hn
-  obtain ⟨m, rfl⟩ : ∃ m, n = m + 3 := ⟨n - 3, by omega⟩
-  rw [show m + 3 - 1 = m + 2 by omega, show m + 3 - 2 = m + 1 by omega]
-  have h0 := a_closed (m + 1)
-  have h1 := a_closed (m + 2)
-  have h2 := a_closed (m + 3)
-  have r1 := Nat.succ_mul_centralBinom_succ (m + 1)
-  have r2 := Nat.succ_mul_centralBinom_succ (m + 2)
-  have r1' : ((m : ℚ) + 2) * ((m + 2).centralBinom : ℚ) = 2 * (2 * ((m : ℚ) + 1) + 1) * ((m + 1).centralBinom : ℚ) := by
-    exact_mod_cast r1
-  have r2' : ((m : ℚ) + 3) * ((m + 3).centralBinom : ℚ) = 2 * (2 * ((m : ℚ) + 2) + 1) * ((m + 2).centralBinom : ℚ) := by
-    exact_mod_cast r2
-  push_cast at h0 h1 h2
-  set x := (m : ℚ)
-  set c1 := ((m + 1).centralBinom : ℚ)
-  set c2 := ((m + 2).centralBinom : ℚ)
-  set c3 := ((m + 3).centralBinom : ℚ)
-  have hx : 0 ≤ x := Nat.cast_nonneg m
-  have e2 : c2 = 2 * (2 * (x + 1) + 1) * c1 / (x + 2) := by
-    rw [eq_div_iff (by positivity)]; linarith
-  have e3 : c3 = 2 * (2 * (x + 2) + 1) * c2 / (x + 3) := by
-    rw [eq_div_iff (by positivity)]; linarith
-  have A0 : (a (m + 1) : ℚ) = c1 * (15 * (x + 1) * ((x + 1) ^ 2 + (x + 1) + 2)) /
-      ((x + 1 + 1) * (x + 1 + 2) * (x + 1 + 3) * (x + 1 + 4)) := by
-    rw [eq_div_iff (by positivity)]; linarith
-  have A1 : (a (m + 2) : ℚ) = c2 * (15 * (x + 2) * ((x + 2) ^ 2 + (x + 2) + 2)) /
-      ((x + 2 + 1) * (x + 2 + 2) * (x + 2 + 3) * (x + 2 + 4)) := by
-    rw [eq_div_iff (by positivity)]; linarith
-  have A2 : (a (m + 3) : ℚ) = c3 * (15 * (x + 3) * ((x + 3) ^ 2 + (x + 3) + 2)) /
-      ((x + 3 + 1) * (x + 3 + 2) * (x + 3 + 3) * (x + 3 + 4)) := by
-    rw [eq_div_iff (by positivity)]; linarith
-  suffices h : ((x + 3 : ℚ) + 4) * ((x + 3) + 1) * (a (m + 3) : ℚ) -
-      4 * ((x + 3) ^ 2 + 4 * (x + 3) + 6) * (a (m + 2) : ℚ) + 4 * (2 * (x + 3) - 3) * (a (m + 1) : ℚ) = 0 by
-    have : (((((m + 3 : ℕ) : ℤ) + 4) * (((m + 3 : ℕ) : ℤ) + 1) * a (m + 3) -
-        4 * (((m + 3 : ℕ) : ℤ) ^ 2 + 4 * ((m + 3 : ℕ) : ℤ) + 6) * a (m + 2) +
-        4 * (2 * ((m + 3 : ℕ) : ℤ) - 3) * a (m + 1) : ℤ) : ℚ) = 0 := by
-      push_cast; linear_combination h
-    exact_mod_cast this
-  rw [A0, A1, A2, e3, e2]
   field_simp
   ring
 
-end A026013
+/-- `C(2q+8, q+3) = C(2q+8, q) (q+8)(q+7)(q+6) / ((q+1)(q+2)(q+3))`. -/
+theorem choose_shift3 (q : ℕ) :
+    ((2 * q + 8).choose (q + 3) : ℚ) =
+      ((2 * q + 8).choose q : ℚ) * (((q : ℚ) + 8) * ((q : ℚ) + 7) * ((q : ℚ) + 6)) /
+        (((q : ℚ) + 1) * ((q : ℚ) + 2) * ((q : ℚ) + 3)) := by
+  rw [show 2 * q + 8 = (q + 3) + (q + 5) by ring, Nat.cast_add_choose,
+    show (q + 3) + (q + 5) = q + (q + 8) by ring, Nat.cast_add_choose]
+  rw [show q + 8 = q + 5 + 1 + 1 + 1 by ring, show q + 3 = q + 1 + 1 + 1 by ring]
+  simp only [Nat.factorial_succ]
+  push_cast
+  field_simp
+  ring
 
-theorem OMA.solution : type_of% @OMA.S_oeis_a026013.main := A026013.solution
+end OMA.A026013Proof
+
+open OMA.S_oeis_a026013 OMA.A026013Proof
+
+theorem OMA.solution : type_of% @OMA.S_oeis_a026013.main := by
+  intro n hn
+  have e1 : a 1 = 1 := by rw [a_closed2 0]; decide
+  have e2 : a 2 = 4 := by rw [a_closed2 1]; decide
+  have e3 : a 3 = 15 := by rw [a_closed2 2]; decide
+  have e4 : a 4 = 55 := by rw [a_closed2 3]; decide
+  have e5 : a 5 = 200 := by rw [a_closed2 4]; decide
+  obtain ⟨k, rfl⟩ : ∃ k, n = k + 3 := ⟨n - 3, by omega⟩
+  rcases (show k = 0 ∨ k = 1 ∨ k = 2 ∨ 3 ≤ k by omega) with rfl | rfl | rfl | hk
+  · norm_num [e1, e2, e3]
+  · norm_num [e2, e3, e4]
+  · norm_num [e3, e4, e5]
+  · obtain ⟨q, rfl⟩ : ∃ q, k = q + 3 := ⟨k - 3, by omega⟩
+    rw [show q + 3 + 3 = q + 6 by ring, show q + 6 - 1 = q + 5 by omega,
+      show q + 6 - 2 = q + 4 by omega]
+    have h6 := a_closed (q + 2)
+    have h5 := a_closed (q + 1)
+    have h4 := a_closed q
+    simp only [show q + 2 + 4 = q + 6 by ring, show q + 1 + 4 = q + 5 by ring,
+      show 2 * (q + 2) + 8 = 2 * q + 12 by ring, show 2 * (q + 1) + 8 = 2 * q + 10 by ring,
+      show q + 1 + 3 = q + 4 by ring] at h6 h5 h4
+    rw [h6, h5, h4]
+    have s0 := choose_shift3 q
+    have p1 := choose_step (q + 3) (q + 5)
+    have p2 := choose_step (q + 4) (q + 6)
+    have n1 := choose_step q (q + 8)
+    have n2 := choose_step (q + 1) (q + 9)
+    simp only [show q + 3 + (q + 5) = 2 * q + 8 by ring,
+      show q + 4 + (q + 6) = 2 * q + 10 by ring,
+      show q + (q + 8) = 2 * q + 8 by ring,
+      show q + 1 + (q + 9) = 2 * q + 10 by ring,
+      show q + 3 + 1 = q + 4 by ring, show q + 4 + 1 = q + 5 by ring,
+      show q + 1 + 1 = q + 2 by ring] at p1 p2 n1 n2
+    push_cast at p1 p2 n1 n2 ⊢
+    qify
+    rw [p2, p1, s0, n2, n1]
+    field_simp
+    ring
+

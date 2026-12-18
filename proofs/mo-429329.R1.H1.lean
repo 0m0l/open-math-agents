@@ -8,7 +8,6 @@ over `Laurent p = AddMonoidAlgebra (ZMod p) (ℤ × ℤ)`, verify both the dista
 relations (`i + 2 ≤ j`) and the adjacent Artin braid relations (`i + 1 = j`) on basis vectors,
 and lift to a group homomorphism `BraidGroup n →* (Matrices n p)ˣ` via `PresentedGroup.toGroup`.
 
-Credit: @IvanWest33
 -/
 
 namespace OMA.MO429329LKB
@@ -99,7 +98,7 @@ private def generatorMatrixInv {n : ℕ} (p : ℕ) (g : Generator n) : Matrices 
 
 -- Action of `generatorMatrix p g` on basis vectors `eVec p j k` (with `j < k < n`).
 private lemma gen_eVec_c1 {n : ℕ} (p : ℕ) (g : Generator n) {j k : ℕ}
-    (hjk : j < k) (hk : k < n) (h1 : g.val + 1 = j) :
+    (hjk : j < k := by omega) (hk : k < n := by omega) (h1 : g.val + 1 = j := by omega) :
     generatorMatrix p g *ᵥ eVec p j k =
       qL p • eVec p g.val k + (qL p ^ 2 - qL p) • eVec p g.val j + (1 - qL p) • eVec p j k := by
   rw [mulVec_eVec_nat p _ hjk hk]
@@ -108,7 +107,7 @@ private lemma gen_eVec_c1 {n : ℕ} (p : ℕ) (g : Generator n) {j k : ℕ}
   simp [generatorMatrix, eVec, qL]
 
 private lemma gen_eVec_c2 {n : ℕ} (p : ℕ) (g : Generator n) {j k : ℕ}
-    (hjk : j < k) (hk : k < n) (h1 : g.val = j) (h2 : g.val + 1 = k) :
+    (hjk : j < k := by omega) (hk : k < n := by omega) (h1 : g.val = j := by omega) (h2 : g.val + 1 = k := by omega) :
     generatorMatrix p g *ᵥ eVec p j k = -(tL p * qL p ^ 2) • eVec p j k := by
   rw [mulVec_eVec_nat p _ hjk hk]
   funext r
@@ -116,7 +115,7 @@ private lemma gen_eVec_c2 {n : ℕ} (p : ℕ) (g : Generator n) {j k : ℕ}
   simp [generatorMatrix, eVec, qL, tL]
 
 private lemma gen_eVec_c3 {n : ℕ} (p : ℕ) (g : Generator n) {j k : ℕ}
-    (hjk : j < k) (hk : k < n) (h1 : g.val = j) (h2 : g.val + 1 ≠ k) :
+    (hjk : j < k := by omega) (hk : k < n := by omega) (h1 : g.val = j := by omega) (h2 : g.val + 1 ≠ k := by omega) :
     generatorMatrix p g *ᵥ eVec p j k = eVec p (j + 1) k := by
   rw [mulVec_eVec_nat p _ hjk hk]
   funext r
@@ -124,7 +123,7 @@ private lemma gen_eVec_c3 {n : ℕ} (p : ℕ) (g : Generator n) {j k : ℕ}
   simp [generatorMatrix, eVec, h2]
 
 private lemma gen_eVec_c4 {n : ℕ} (p : ℕ) (g : Generator n) {j k : ℕ}
-    (hjk : j < k) (hk : k < n) (h1 : g.val + 1 = k) (h2 : g.val ≠ j) :
+    (hjk : j < k := by omega) (hk : k < n := by omega) (h1 : g.val + 1 = k := by omega) (h2 : g.val ≠ j := by omega) :
     generatorMatrix p g *ᵥ eVec p j k =
       qL p • eVec p j g.val + (1 - qL p) • eVec p j k - ((qL p ^ 2 - qL p) * tL p) • eVec p g.val k := by
   rw [mulVec_eVec_nat p _ hjk hk]
@@ -134,7 +133,7 @@ private lemma gen_eVec_c4 {n : ℕ} (p : ℕ) (g : Generator n) {j k : ℕ}
   simp [generatorMatrix, eVec, qL, tL, hne, h2, mul_assoc]
 
 private lemma gen_eVec_c5 {n : ℕ} (p : ℕ) (g : Generator n) {j k : ℕ}
-    (hjk : j < k) (hk : k < n) (h1 : g.val = k) :
+    (hjk : j < k := by omega) (hk : k < n := by omega) (h1 : g.val = k := by omega) :
     generatorMatrix p g *ᵥ eVec p j k = eVec p j (k + 1) := by
   rw [mulVec_eVec_nat p _ hjk hk]
   funext r
@@ -144,8 +143,8 @@ private lemma gen_eVec_c5 {n : ℕ} (p : ℕ) (g : Generator n) {j k : ℕ}
   simp [generatorMatrix, eVec, hne1, hne2]
 
 private lemma gen_eVec_c6 {n : ℕ} (p : ℕ) (g : Generator n) {j k : ℕ}
-    (hjk : j < k) (hk : k < n)
-    (h1 : g.val + 1 ≠ j) (h2 : g.val ≠ j) (h3 : g.val + 1 ≠ k) (h4 : g.val ≠ k) :
+    (hjk : j < k := by omega) (hk : k < n := by omega)
+    (h1 : g.val + 1 ≠ j := by omega) (h2 : g.val ≠ j := by omega) (h3 : g.val + 1 ≠ k := by omega) (h4 : g.val ≠ k := by omega) :
     generatorMatrix p g *ᵥ eVec p j k = eVec p j k := by
   rw [mulVec_eVec_nat p _ hjk hk]
   funext r
@@ -229,7 +228,7 @@ private lemma gen_mul_inv {n : ℕ} (p : ℕ) (g : Generator n) :
   have hq := qL_mul_qiL p
   have ht := tL_mul_tiL p
   by_cases h1 : i + 1 = j
-  · rw [inv_eVec_c1 p g hjk hk h1, gen_eVec_c3 p g (by omega) hk rfl (by omega), h1]
+  · rw [inv_eVec_c1 p g hjk hk h1, gen_eVec_c3 p g (by omega) hk rfl, h1]
   · by_cases h2 : i = j ∧ i + 1 = k
     · rw [inv_eVec_c2 p g hjk hk h2.1 h2.2, Matrix.mulVec_smul,
         gen_eVec_c2 p g hjk hk h2.1 h2.2, smul_smul, mul_comm, laurent_cancel_1, one_smul]
@@ -237,7 +236,7 @@ private lemma gen_mul_inv {n : ℕ} (p : ℕ) (g : Generator n) :
       · have h3' : i + 1 ≠ k := fun h => h2 ⟨h3, h⟩
         rw [inv_eVec_c3 p g hjk hk h3 h3', Matrix.mulVec_add, Matrix.mulVec_add,
           Matrix.mulVec_smul, Matrix.mulVec_smul, Matrix.mulVec_smul,
-          gen_eVec_c1 p g (by omega) hk (by omega),
+          gen_eVec_c1 p g (by omega) hk,
           gen_eVec_c3 p g hjk hk h3 h3',
           gen_eVec_c2 p g (by omega) hg rfl rfl]
         funext r
@@ -381,17 +380,17 @@ private lemma gen_comm_far {n : ℕ} (p : ℕ) (a b : Generator n) (hab : a.val 
   by_cases ha1 : i + 1 = j
   · by_cases hb4 : l + 1 = k
     · conv_lhs =>
-        rw [gen_eVec_c4 p b hjk hk hb4 (by omega)]
+        rw [gen_eVec_c4 p b hjk hk hb4]
         simp only [Matrix.mulVec_sub, Matrix.mulVec_add, Matrix.mulVec_smul]
         rw [gen_eVec_c1 p a (by omega) (by omega) ha1,
           gen_eVec_c1 p a hjk hk ha1,
-          gen_eVec_c6 p a (by omega) hk (by omega) (by omega) (by omega) (by omega)]
+          gen_eVec_c6 p a (by omega) hk]
       conv_rhs =>
         rw [gen_eVec_c1 p a hjk hk ha1]
         simp only [Matrix.mulVec_add, Matrix.mulVec_smul]
-        rw [gen_eVec_c4 p b (by omega) hk hb4 (by omega),
-          gen_eVec_c6 p b (by omega) (by omega) (by omega) (by omega) (by omega) (by omega),
-          gen_eVec_c4 p b hjk hk hb4 (by omega)]
+        rw [gen_eVec_c4 p b (by omega) hk hb4,
+          gen_eVec_c6 p b,
+          gen_eVec_c4 p b hjk hk hb4]
       funext r
       simp only [Pi.sub_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul]
       ring
@@ -401,55 +400,55 @@ private lemma gen_comm_far {n : ℕ} (p : ℕ) (a b : Generator n) (hab : a.val 
           gen_eVec_c1 p a hjk hk ha1,
           Matrix.mulVec_add, Matrix.mulVec_add, Matrix.mulVec_smul, Matrix.mulVec_smul, Matrix.mulVec_smul,
           gen_eVec_c5 p b (by omega) hk hb5,
-          gen_eVec_c6 p b (by omega) (by omega) (by omega) (by omega) (by omega) (by omega),
+          gen_eVec_c6 p b,
           gen_eVec_c5 p b hjk hk hb5]
       · rw [gen_eVec_c6 p b hjk hk (by omega) (by omega) hb4 hb5,
           gen_eVec_c1 p a hjk hk ha1,
           Matrix.mulVec_add, Matrix.mulVec_add, Matrix.mulVec_smul, Matrix.mulVec_smul, Matrix.mulVec_smul,
           gen_eVec_c6 p b (by omega) hk (by omega) (by omega) hb4 hb5,
-          gen_eVec_c6 p b (by omega) (by omega) (by omega) (by omega) (by omega) (by omega),
+          gen_eVec_c6 p b,
           gen_eVec_c6 p b hjk hk (by omega) (by omega) hb4 hb5]
   · by_cases ha2 : i = j ∧ i + 1 = k
-    · rw [gen_eVec_c6 p b hjk hk (by omega) (by omega) (by omega) (by omega),
+    · rw [gen_eVec_c6 p b hjk hk,
         gen_eVec_c2 p a hjk hk ha2.1 ha2.2, Matrix.mulVec_smul,
-        gen_eVec_c6 p b hjk hk (by omega) (by omega) (by omega) (by omega)]
+        gen_eVec_c6 p b hjk hk]
     · by_cases ha3 : i = j
       · have ha3' : i + 1 ≠ k := fun h => ha2 ⟨ha3, h⟩
         by_cases hb4 : l + 1 = k
         · conv_lhs =>
-            rw [gen_eVec_c4 p b hjk hk hb4 (by omega)]
+            rw [gen_eVec_c4 p b hjk hk hb4]
             simp only [Matrix.mulVec_sub, Matrix.mulVec_add, Matrix.mulVec_smul]
-            rw [gen_eVec_c3 p a (by omega) (by omega) ha3 (by omega),
+            rw [gen_eVec_c3 p a (by omega) (by omega) ha3,
               gen_eVec_c3 p a hjk hk ha3 ha3',
-              gen_eVec_c6 p a (by omega) hk (by omega) (by omega) (by omega) (by omega)]
+              gen_eVec_c6 p a (by omega) hk]
           conv_rhs =>
             rw [gen_eVec_c3 p a hjk hk ha3 ha3',
-              gen_eVec_c4 p b (by omega) hk hb4 (by omega)]
+              gen_eVec_c4 p b (by omega) hk hb4]
         · by_cases hb5 : l = k
           · rw [gen_eVec_c5 p b hjk hk hb5,
-              gen_eVec_c3 p a (by omega) (by omega) ha3 (by omega),
+              gen_eVec_c3 p a (by omega) (by omega) ha3,
               gen_eVec_c3 p a hjk hk ha3 ha3',
               gen_eVec_c5 p b (by omega) hk hb5]
           · rw [gen_eVec_c6 p b hjk hk (by omega) (by omega) hb4 hb5,
               gen_eVec_c3 p a hjk hk ha3 ha3',
               gen_eVec_c6 p b (by omega) hk (by omega) (by omega) hb4 hb5]
       · by_cases ha4 : i + 1 = k
-        · rw [gen_eVec_c6 p b hjk hk (by omega) (by omega) (by omega) (by omega),
+        · rw [gen_eVec_c6 p b hjk hk,
             gen_eVec_c4 p a hjk hk ha4 ha3,
             Matrix.mulVec_sub, Matrix.mulVec_add, Matrix.mulVec_smul, Matrix.mulVec_smul, Matrix.mulVec_smul,
-            gen_eVec_c6 p b (by omega) (by omega) (by omega) (by omega) (by omega) (by omega),
-            gen_eVec_c6 p b hjk hk (by omega) (by omega) (by omega) (by omega),
-            gen_eVec_c6 p b (by omega) hk (by omega) (by omega) (by omega) (by omega)]
+            gen_eVec_c6 p b,
+            gen_eVec_c6 p b hjk hk,
+            gen_eVec_c6 p b (by omega) hk]
         · by_cases ha5 : i = k
-          · rw [gen_eVec_c6 p b hjk hk (by omega) (by omega) (by omega) (by omega),
+          · rw [gen_eVec_c6 p b hjk hk,
               gen_eVec_c5 p a hjk hk ha5,
-              gen_eVec_c6 p b (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)]
+              gen_eVec_c6 p b]
           · rw [gen_eVec_c6 p a hjk hk ha1 ha3 ha4 ha5]
             by_cases hb1 : l + 1 = j
             · rw [gen_eVec_c1 p b hjk hk hb1,
                 Matrix.mulVec_add, Matrix.mulVec_add, Matrix.mulVec_smul, Matrix.mulVec_smul, Matrix.mulVec_smul,
-                gen_eVec_c6 p a (by omega) hk (by omega) (by omega) (by omega) (by omega),
-                gen_eVec_c6 p a (by omega) (by omega) (by omega) (by omega) (by omega) (by omega),
+                gen_eVec_c6 p a (by omega) hk,
+                gen_eVec_c6 p a,
                 gen_eVec_c6 p a hjk hk ha1 ha3 ha4 ha5]
             · by_cases hb2 : l = j ∧ l + 1 = k
               · rw [gen_eVec_c2 p b hjk hk hb2.1 hb2.2, Matrix.mulVec_smul,
@@ -457,16 +456,16 @@ private lemma gen_comm_far {n : ℕ} (p : ℕ) (a b : Generator n) (hab : a.val 
               · by_cases hb3 : l = j
                 · have hb3' : l + 1 ≠ k := fun h => hb2 ⟨hb3, h⟩
                   rw [gen_eVec_c3 p b hjk hk hb3 hb3',
-                    gen_eVec_c6 p a (by omega) hk (by omega) (by omega) (by omega) (by omega)]
+                    gen_eVec_c6 p a (by omega) hk]
                 · by_cases hb4 : l + 1 = k
                   · rw [gen_eVec_c4 p b hjk hk hb4 hb3,
                       Matrix.mulVec_sub, Matrix.mulVec_add, Matrix.mulVec_smul, Matrix.mulVec_smul, Matrix.mulVec_smul,
-                      gen_eVec_c6 p a (by omega) (by omega) ha1 ha3 (by omega) (by omega),
+                      gen_eVec_c6 p a (by omega) (by omega) ha1 ha3,
                       gen_eVec_c6 p a hjk hk ha1 ha3 ha4 ha5,
-                      gen_eVec_c6 p a (by omega) hk (by omega) (by omega) (by omega) (by omega)]
+                      gen_eVec_c6 p a (by omega) hk]
                   · by_cases hb5 : l = k
                     · rw [gen_eVec_c5 p b hjk hk hb5,
-                        gen_eVec_c6 p a (by omega) (by omega) ha1 ha3 (by omega) (by omega)]
+                        gen_eVec_c6 p a (by omega) (by omega) ha1 ha3]
                     · rw [gen_eVec_c6 p b hjk hk hb1 hb3 hb4 hb5,
                         gen_eVec_c6 p a hjk hk ha1 ha3 ha4 ha5]
 
@@ -488,24 +487,24 @@ private lemma gen_braid_adj {n : ℕ} (p : ℕ) (a b : Generator n) (hab : a.val
     · -- Case (i, i+1)
       conv_lhs =>
         rw [gen_eVec_c2 p a hjk hk hj0.symm hk1.symm, Matrix.mulVec_smul, Matrix.mulVec_smul,
-          gen_eVec_c5 p b hjk hk (by omega),
+          gen_eVec_c5 p b hjk hk,
           gen_eVec_c3 p a (by omega) (by omega) hj0.symm (by omega)]
       conv_rhs =>
-        rw [gen_eVec_c5 p b hjk hk (by omega),
+        rw [gen_eVec_c5 p b hjk hk,
           gen_eVec_c3 p a (by omega) (by omega) hj0.symm (by omega),
-          gen_eVec_c2 p b (by omega) (by omega) (by omega) (by omega)]
+          gen_eVec_c2 p b]
     · by_cases hk2 : k = i + 2
       · -- Case (i, i+2)
         conv_lhs =>
           rw [gen_eVec_c3 p a hjk hk hj0.symm (by omega),
-            gen_eVec_c2 p b (by omega) hk (by omega) (by omega), Matrix.mulVec_smul,
-            gen_eVec_c1 p a (by omega) hk (by omega)]
+            gen_eVec_c2 p b (by omega) hk, Matrix.mulVec_smul,
+            gen_eVec_c1 p a (by omega) hk]
         conv_rhs =>
-          rw [gen_eVec_c4 p b hjk hk (by omega) (by omega)]
+          rw [gen_eVec_c4 p b hjk hk]
           simp only [Matrix.mulVec_sub, Matrix.mulVec_add, Matrix.mulVec_smul]
           rw [gen_eVec_c2 p a (by omega) (by omega) hj0.symm (by omega),
             gen_eVec_c3 p a hjk hk hj0.symm (by omega),
-            gen_eVec_c1 p a (by omega) hk (by omega)]
+            gen_eVec_c1 p a (by omega) hk]
           simp only [Matrix.mulVec_sub, Matrix.mulVec_add, Matrix.mulVec_smul]
           rw [gen_eVec_c5 p b (j := j) (k := b.val) (by omega) (by omega) rfl,
             gen_eVec_c2 p b (j := j + 1) (k := k) (by omega) hk (by omega) (by omega),
@@ -518,21 +517,21 @@ private lemma gen_braid_adj {n : ℕ} (p : ℕ) (a b : Generator n) (hab : a.val
       · -- Case (i, k) with k > i + 2
         conv_lhs =>
           rw [gen_eVec_c3 p a hjk hk hj0.symm (by omega),
-            gen_eVec_c3 p b (by omega) hk (by omega) (by omega),
-            gen_eVec_c6 p a (by omega) hk (by omega) (by omega) (by omega) (by omega)]
+            gen_eVec_c3 p b (by omega) hk,
+            gen_eVec_c6 p a (by omega) hk]
         conv_rhs =>
-          rw [gen_eVec_c6 p b hjk hk (by omega) (by omega) (by omega) (by omega),
+          rw [gen_eVec_c6 p b hjk hk,
             gen_eVec_c3 p a hjk hk hj0.symm (by omega),
-            gen_eVec_c3 p b (by omega) hk (by omega) (by omega)]
+            gen_eVec_c3 p b (by omega) hk]
   · by_cases hj1 : j = i + 1
     · by_cases hk2 : k = i + 2
       · -- Case (i+1, i+2)
         conv_lhs =>
           rw [gen_eVec_c1 p a hjk hk hj1.symm]
           simp only [Matrix.mulVec_sub, Matrix.mulVec_add, Matrix.mulVec_smul]
-          rw [gen_eVec_c4 p b (by omega) hk (by omega) (by omega),
-            gen_eVec_c5 p b (by omega) (by omega) (by omega),
-            gen_eVec_c2 p b hjk hk (by omega) (by omega)]
+          rw [gen_eVec_c4 p b (by omega) hk,
+            gen_eVec_c5 p b,
+            gen_eVec_c2 p b hjk hk]
           simp only [Matrix.mulVec_sub, Matrix.mulVec_add, Matrix.mulVec_smul]
           rw [gen_eVec_c2 p a (j := a.val) (k := b.val) (by omega) (by omega) rfl (by omega),
             gen_eVec_c3 p a (j := a.val) (k := k) (by omega) hk rfl (by omega),
@@ -540,13 +539,13 @@ private lemma gen_braid_adj {n : ℕ} (p : ℕ) (a b : Generator n) (hab : a.val
             gen_eVec_c3 p a (j := a.val) (k := j + 1) (by omega) (by omega) rfl (by omega),
             gen_eVec_c1 p a (j := j) (k := k) hjk hk hj1.symm]
         conv_rhs =>
-          rw [gen_eVec_c2 p b hjk hk (by omega) (by omega)]
+          rw [gen_eVec_c2 p b hjk hk]
           simp only [Matrix.mulVec_smul]
           rw [gen_eVec_c1 p a hjk hk hj1.symm]
           simp only [Matrix.mulVec_sub, Matrix.mulVec_add, Matrix.mulVec_smul]
-          rw [gen_eVec_c4 p b (by omega) hk (by omega) (by omega),
-            gen_eVec_c5 p b (by omega) (by omega) (by omega),
-            gen_eVec_c2 p b hjk hk (by omega) (by omega)]
+          rw [gen_eVec_c4 p b (by omega) hk,
+            gen_eVec_c5 p b,
+            gen_eVec_c2 p b hjk hk]
         funext r
         simp only [Pi.sub_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul, hj1, hk2, ← hab, i]
         ring
@@ -554,41 +553,41 @@ private lemma gen_braid_adj {n : ℕ} (p : ℕ) (a b : Generator n) (hab : a.val
         conv_lhs =>
           rw [gen_eVec_c1 p a hjk hk hj1.symm]
           simp only [Matrix.mulVec_sub, Matrix.mulVec_add, Matrix.mulVec_smul]
-          rw [gen_eVec_c6 p b (by omega) hk (by omega) (by omega) (by omega) (by omega),
-            gen_eVec_c5 p b (by omega) (by omega) (by omega),
-            gen_eVec_c3 p b hjk hk (by omega) (by omega)]
+          rw [gen_eVec_c6 p b (by omega) hk,
+            gen_eVec_c5 p b,
+            gen_eVec_c3 p b hjk hk]
           simp only [Matrix.mulVec_sub, Matrix.mulVec_add, Matrix.mulVec_smul]
-          rw [gen_eVec_c3 p a (by omega) hk rfl (by omega),
-            gen_eVec_c3 p a (by omega) (by omega) rfl (by omega),
-            gen_eVec_c6 p a (by omega) hk (by omega) (by omega) (by omega) (by omega)]
+          rw [gen_eVec_c3 p a (by omega) hk rfl,
+            gen_eVec_c3 p a (by omega) (by omega) rfl,
+            gen_eVec_c6 p a (by omega) hk]
         conv_rhs =>
-          rw [gen_eVec_c3 p b hjk hk (by omega) (by omega),
-            gen_eVec_c6 p a (by omega) hk (by omega) (by omega) (by omega) (by omega),
-            gen_eVec_c1 p b (by omega) hk (by omega)]
+          rw [gen_eVec_c3 p b hjk hk,
+            gen_eVec_c6 p a (by omega) hk,
+            gen_eVec_c1 p b (by omega) hk]
         funext r
         simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, hj1, ← hab, i]
     · by_cases hj2 : j = i + 2
       · -- Case (i+2, k) with k > i + 2
         conv_lhs =>
-          rw [gen_eVec_c6 p a hjk hk (by omega) (by omega) (by omega) (by omega),
-            gen_eVec_c1 p b hjk hk (by omega)]
+          rw [gen_eVec_c6 p a hjk hk,
+            gen_eVec_c1 p b hjk hk]
           simp only [Matrix.mulVec_sub, Matrix.mulVec_add, Matrix.mulVec_smul]
-          rw [gen_eVec_c1 p a (by omega) hk (by omega),
-            gen_eVec_c1 p a (by omega) (by omega) (by omega),
-            gen_eVec_c6 p a hjk hk (by omega) (by omega) (by omega) (by omega)]
+          rw [gen_eVec_c1 p a (by omega) hk,
+            gen_eVec_c1 p a,
+            gen_eVec_c6 p a hjk hk]
         conv_rhs =>
-          rw [gen_eVec_c1 p b hjk hk (by omega)]
+          rw [gen_eVec_c1 p b hjk hk]
           simp only [Matrix.mulVec_sub, Matrix.mulVec_add, Matrix.mulVec_smul]
-          rw [gen_eVec_c1 p a (by omega) hk (by omega),
-            gen_eVec_c1 p a (by omega) (by omega) (by omega),
-            gen_eVec_c6 p a hjk hk (by omega) (by omega) (by omega) (by omega)]
+          rw [gen_eVec_c1 p a (by omega) hk,
+            gen_eVec_c1 p a,
+            gen_eVec_c6 p a hjk hk]
           simp only [Matrix.mulVec_sub, Matrix.mulVec_add, Matrix.mulVec_smul]
-          rw [gen_eVec_c6 p b (by omega) hk (by omega) (by omega) (by omega) (by omega),
-            gen_eVec_c5 p b (by omega) (by omega) (by omega),
-            gen_eVec_c3 p b (by omega) hk (by omega) (by omega),
-            gen_eVec_c4 p b (by omega) (by omega) (by omega) (by omega),
-            gen_eVec_c2 p b (by omega) (by omega) (by omega) (by omega),
-            gen_eVec_c1 p b hjk hk (by omega)]
+          rw [gen_eVec_c6 p b (by omega) hk,
+            gen_eVec_c5 p b,
+            gen_eVec_c3 p b (by omega) hk,
+            gen_eVec_c4 p b,
+            gen_eVec_c2 p b,
+            gen_eVec_c1 p b hjk hk]
         funext r
         simp only [Pi.sub_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul, hj2, ← hab, i]
         ring
@@ -597,64 +596,64 @@ private lemma gen_braid_adj {n : ℕ} (p : ℕ) (a b : Generator n) (hab : a.val
         · -- Case (j, i) with j < i
           conv_lhs =>
             rw [gen_eVec_c5 p a hjk hk hk0.symm,
-              gen_eVec_c5 p b (by omega) (by omega) (by omega),
-              gen_eVec_c6 p a (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)]
+              gen_eVec_c5 p b,
+              gen_eVec_c6 p a]
           conv_rhs =>
-            rw [gen_eVec_c6 p b hjk hk (by omega) (by omega) (by omega) (by omega),
+            rw [gen_eVec_c6 p b hjk hk,
               gen_eVec_c5 p a hjk hk hk0.symm,
-              gen_eVec_c5 p b (by omega) (by omega) (by omega)]
+              gen_eVec_c5 p b]
         · by_cases hk1 : k = i + 1
           · -- Case (j, i+1) with j < i
             conv_lhs =>
               rw [gen_eVec_c4 p a hjk hk hk1.symm (Ne.symm hj0)]
               simp only [Matrix.mulVec_sub, Matrix.mulVec_add, Matrix.mulVec_smul]
-              rw [gen_eVec_c6 p b (by omega) (by omega) (by omega) (by omega) (by omega) (by omega),
-                gen_eVec_c5 p b hjk hk (by omega),
-                gen_eVec_c5 p b (by omega) hk (by omega)]
+              rw [gen_eVec_c6 p b,
+                gen_eVec_c5 p b hjk hk,
+                gen_eVec_c5 p b (by omega) hk]
               simp only [Matrix.mulVec_sub, Matrix.mulVec_add, Matrix.mulVec_smul]
               rw [gen_eVec_c5 p a (by omega) (by omega) rfl,
-                gen_eVec_c6 p a (by omega) (by omega) (by omega) (by omega) (by omega) (by omega),
-                gen_eVec_c3 p a (by omega) (by omega) rfl (by omega)]
+                gen_eVec_c6 p a,
+                gen_eVec_c3 p a (by omega) (by omega) rfl]
             conv_rhs =>
-              rw [gen_eVec_c5 p b hjk hk (by omega),
-                gen_eVec_c6 p a (by omega) (by omega) (by omega) (by omega) (by omega) (by omega),
-                gen_eVec_c4 p b (by omega) (by omega) (by omega) (by omega)]
+              rw [gen_eVec_c5 p b hjk hk,
+                gen_eVec_c6 p a,
+                gen_eVec_c4 p b]
             funext r
             simp only [Pi.sub_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul, hk1, ← hab, i]
           · by_cases hk2 : k = i + 2
             · -- Case (j, i+2) with j < i
               conv_lhs =>
                 rw [gen_eVec_c6 p a hjk hk (by omega) (Ne.symm hj0) (by omega) (Ne.symm hk0),
-                  gen_eVec_c4 p b hjk hk (by omega) (by omega)]
+                  gen_eVec_c4 p b hjk hk]
                 simp only [Matrix.mulVec_sub, Matrix.mulVec_add, Matrix.mulVec_smul]
                 rw [gen_eVec_c4 p a (by omega) (by omega) (by omega) (Ne.symm hj0),
                   gen_eVec_c6 p a hjk hk (by omega) (Ne.symm hj0) (by omega) (Ne.symm hk0),
-                  gen_eVec_c1 p a (by omega) hk (by omega)]
+                  gen_eVec_c1 p a (by omega) hk]
               conv_rhs =>
-                rw [gen_eVec_c4 p b hjk hk (by omega) (by omega)]
+                rw [gen_eVec_c4 p b hjk hk]
                 simp only [Matrix.mulVec_sub, Matrix.mulVec_add, Matrix.mulVec_smul]
                 rw [gen_eVec_c4 p a (by omega) (by omega) (by omega) (Ne.symm hj0),
                   gen_eVec_c6 p a hjk hk (by omega) (Ne.symm hj0) (by omega) (Ne.symm hk0),
-                  gen_eVec_c1 p a (by omega) hk (by omega)]
+                  gen_eVec_c1 p a (by omega) hk]
                 simp only [Matrix.mulVec_sub, Matrix.mulVec_add, Matrix.mulVec_smul]
-                rw [gen_eVec_c6 p b (by omega) (by omega) (by omega) (by omega) (by omega) (by omega),
-                  gen_eVec_c5 p b (by omega) (by omega) (by omega),
-                  gen_eVec_c5 p b (by omega) (by omega) (by omega),
-                  gen_eVec_c4 p b hjk hk (by omega) (by omega),
-                  gen_eVec_c4 p b (by omega) hk (by omega) (by omega),
-                  gen_eVec_c2 p b (by omega) hk (by omega) (by omega)]
+                rw [gen_eVec_c6 p b,
+                  gen_eVec_c5 p b,
+                  gen_eVec_c5 p b,
+                  gen_eVec_c4 p b hjk hk,
+                  gen_eVec_c4 p b (by omega) hk,
+                  gen_eVec_c2 p b (by omega) hk]
               funext r
               simp only [Pi.sub_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul, hk2, ← hab, i]
               ring
             · -- Case disjoint from {i, i+1, i+2}
               conv_lhs =>
                 rw [gen_eVec_c6 p a hjk hk (by omega) (Ne.symm hj0) (by omega) (Ne.symm hk0),
-                  gen_eVec_c6 p b hjk hk (by omega) (by omega) (by omega) (by omega),
+                  gen_eVec_c6 p b hjk hk,
                   gen_eVec_c6 p a hjk hk (by omega) (Ne.symm hj0) (by omega) (Ne.symm hk0)]
               conv_rhs =>
-                rw [gen_eVec_c6 p b hjk hk (by omega) (by omega) (by omega) (by omega),
+                rw [gen_eVec_c6 p b hjk hk,
                   gen_eVec_c6 p a hjk hk (by omega) (Ne.symm hj0) (by omega) (Ne.symm hk0),
-                  gen_eVec_c6 p b hjk hk (by omega) (by omega) (by omega) (by omega)]
+                  gen_eVec_c6 p b hjk hk]
 
 private def genUnit {n : ℕ} (p : ℕ) (g : Generator n) : (Matrices n p)ˣ :=
   { val := generatorMatrix p g
