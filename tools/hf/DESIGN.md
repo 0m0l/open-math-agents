@@ -242,6 +242,13 @@ statement. The only other route is to exploit the olean loader of the replay pro
   - rejected by the guard: `syn_stmt` (statement changed) and `syn_shadow` (statement declared by the file);
   - no replay: `syn_forged` (kernel TC skipped at elaboration; the kernel replay refuses it) and
     `tampered_syn_ok` (bytes flipped; replay hung, timed out).
+  Re-run after the §10 fixes (HF Job 6b24f8410b2303e815912dd8, same setup, files fetched at the fork commit
+  0891c630 and sha256-checked, about 6 min): all 11 cases as expected (`all_ok`), with the new `syn_import` (an
+  `import Lean` the lint does not allow) refused by the replay, `syn_forged` (now declared as importing `Lean`) still
+  refused by the kernel replay, and `replay_rejects` true for syn_sorry/axiom/native/stmt/shadow. The merged proofs'
+  imports (`Init`, `FormalConjectures.ErdosProblems.«501»`/`«1048»`) pass the allow-list. Under `lake env` the
+  replay's search path is every package's `.lake/build/lib/lean`, the project's own and the toolchain's: H6 must list
+  all of them, root-owned and read-only.
   Still to do: one shadow campaign with HF mode off, comparing its records with native verdicts.
 
 ## 10. Review of f75f819: the six items to fix before a first key
