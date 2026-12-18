@@ -1,5 +1,14 @@
 import FormalConjectures.ErdosProblems.«566»
 import Mathlib
+open Filter renaming atTop → za,Tendsto → zi,eventually_ge_atTop → zr,tendsto_atTop → q3
+open Finset renaming mem_filter → z2,univ → z5,sum_congr → z6,sum_le_sum → z7,mem_univ → z8,range → zd,mem_powersetCard → zf,sum_filter → zj,sum_range_succ → zn,card_filter_add_card_filter_not → zt,card_le_card → zu,mul_sum → zv,mem_map → zw,card_filter_le → zz,card_pos → x0,sum_const → x3,sum_comm → x9,sum_nonneg → xa,mem_insert → xb,card_univ → xg,card_eq_sum_card_fiberwise → xj,sum_mul → xk,mem_union_left → xm,disjoint_left → xn,card_insert_of_notMem → xo,subset_univ → xq,prod_congr → xs,mem_range → xw,prod_mul_distrib → xx,sum_add_distrib → xz,mem_union_right → q0,mem_union → q8,mem_sdiff → q9,mem_image → qa,card_image_of_injective → qb,sum_div → qd,card_erase_of_mem → qg,sum_sub_distrib → qi,mem_powerset → qm,erase_subset → qn,sum_ite_eq → qr,sum_boole → qv,mem_erase → qw,card_map → qx,card_bij → qy
+open Fintype renaming card → z4,card_coe → ze,univ_bool → zg,card_fin → q7,sum_prod_type → qj,sum_equiv → qq,prod_sum → qt,card_pos → qu
+open Function renaming Injective → zk,comp_apply → xp
+open MeasureTheory renaming IsProbabilityMeasure → zh,measureReal_iUnion_fintype_le → x4,measureReal_union_le → xi,integral_finsetSum → xl,Measure → q2,Integrable → qf
+open Nat renaming cast_sub → zm,cast_choose_two → zs,pow_le_pow_right → x2,cast_add → x7,cast_nonneg → x8,choose_pos → xd,cast_one → xf,pos_of_ne_zero → xh,mul_comm → q6,twoStepInduction → qk,lt_two_pow_self → ql,choose → qo,add_left_comm → qp,le_induction → qs,cast_ofNat → qz
+open Real renaming log → z0,exp → z1,binEntropy → z3,sqrt → z9,exp_add → zb,exp_nat_mul → zc,log_inv → zl,exp_pos → zo,exp_log → zp,exp_le_exp → zq,log_mul → x1,log_pow → x5,log_div → x6,sq_sqrt → xe,log_le_sub_one_of_pos → xr,sqrt_pos → xt,sqrt_nonneg → xv,log_le_log → q1,add_one_le_exp → q4,log_sqrt → q5,log_nonneg → qc,log_pos → qh
+open Set renaming mem_iUnion → xc,mem_setOf_eq → xu,fintypeCard_eq_ncard → qe
+
 
 /-!
 # Erdős 566
@@ -70,11 +79,11 @@ theorem isTwoDegenerate_of_iso {V W : Type*}
   have ht : t.Nonempty := by
     obtain ⟨w, hw⟩ := hs
     refine ⟨e.symm w, ?_⟩
-    exact Finset.mem_map.mpr ⟨w, hw, rfl⟩
+    exact zw.mpr ⟨w, hw, rfl⟩
   obtain ⟨v, hv, hcard⟩ := hG t ht
   refine ⟨e v, ?_, ?_⟩
   · change v ∈ s.map e.symm.toEquiv.toEmbedding at hv
-    obtain ⟨w, hw, heq⟩ := Finset.mem_map.mp hv
+    obtain ⟨w, hw, heq⟩ := zw.mp hv
     have hwv : w = e v := by
       apply e.symm.toEquiv.injective
       simpa using heq
@@ -83,21 +92,21 @@ theorem isTwoDegenerate_of_iso {V W : Type*}
         neighborsWithin H s (e v) =
           (neighborsWithin G t v).map e.toEquiv.toEmbedding := by
       ext w
-      simp only [neighborsWithin, Finset.mem_filter, Finset.mem_map_equiv]
+      simp only [neighborsWithin, z2, Finset.mem_map_equiv]
       have hmembership : e.symm w ∈ t ↔ w ∈ s := by
         change e.symm w ∈ s.map e.symm.toEquiv.toEmbedding ↔ w ∈ s
         constructor
         · intro hmember
-          obtain ⟨u, hu, heq⟩ := Finset.mem_map.mp hmember
+          obtain ⟨u, hu, heq⟩ := zw.mp hmember
           have huw : u = w := e.symm.toEquiv.injective heq
           simpa [huw] using hu
         · intro hmember
-          exact Finset.mem_map.mpr ⟨w, hmember, rfl⟩
+          exact zw.mpr ⟨w, hmember, rfl⟩
       have hadjacency :
           G.Adj v (e.symm w) ↔ H.Adj (e v) w := by
         simpa using (e.map_rel_iff (a := v) (b := e.symm w)).symm
       exact (and_congr hmembership hadjacency).symm
-    rw [hneighbors, Finset.card_map]
+    rw [hneighbors, qx]
     exact hcard
 
 structure ParentSystem (V : Type*) where
@@ -131,7 +140,7 @@ theorem graph_isTwoDegenerate {V : Type*} (P : ParentSystem V) :
     · have hlevel := P.parent_level hchild
       have hle := hmax u hus.1
       omega
-  exact (Finset.card_le_card hsubset).trans (P.parent_card v)
+  exact (zu hsubset).trans (P.parent_card v)
 
 end ParentSystem
 
@@ -154,28 +163,28 @@ noncomputable instance pairLayerFintype (baseSize i : ℕ) :
 
 theorem pairLayer_card_zero (baseSize : ℕ) :
     Fintype.card (PairLayer baseSize 0) = baseSize := by
-  change Fintype.card (Fin baseSize) = baseSize
+  change z4 (Fin baseSize) = baseSize
   simp
 
 theorem pairLayer_card_succ (baseSize i : ℕ) :
     Fintype.card (PairLayer baseSize (i + 1)) =
-      (Fintype.card (PairLayer baseSize i)).choose 2 := by
+      (z4 (PairLayer baseSize i)).choose 2 := by
   classical
   let layerPairs : Finset (Finset (PairLayer baseSize i)) :=
-    (Finset.univ : Finset (PairLayer baseSize i)).powersetCard 2
+    (z5 : Finset (PairLayer baseSize i)).powersetCard 2
   let equivalence : PairLayer baseSize (i + 1) ≃ layerPairs :=
     { toFun := fun p =>
         ⟨p.val, by
-          apply Finset.mem_powersetCard.mpr
-          exact ⟨Finset.subset_univ _, p.property⟩⟩
-      invFun := fun p => ⟨p.val, (Finset.mem_powersetCard.mp p.property).2⟩
+          apply zf.mpr
+          exact ⟨xq _, p.property⟩⟩
+      invFun := fun p => ⟨p.val, (zf.mp p.property).2⟩
       left_inv := by intro p; rfl
       right_inv := by intro p; rfl }
   calc
-    Fintype.card (PairLayer baseSize (i + 1)) = Fintype.card layerPairs :=
+    Fintype.card (PairLayer baseSize (i + 1)) = z4 layerPairs :=
       Fintype.card_congr equivalence
-    _ = layerPairs.card := Fintype.card_coe layerPairs
-    _ = (Fintype.card (PairLayer baseSize i)).choose 2 := by
+    _ = layerPairs.card := ze layerPairs
+    _ = (z4 (PairLayer baseSize i)).choose 2 := by
       simp [layerPairs]
 
 theorem le_choose_two_of_four {size : ℕ} (hsize : 4 ≤ size) :
@@ -193,7 +202,7 @@ theorem le_choose_two_of_four {size : ℕ} (hsize : 4 ≤ size) :
 
 theorem zz0b
     (baseSize i : ℕ) (hbase : 4 ≤ baseSize) :
-    baseSize ≤ Fintype.card (PairLayer baseSize i) := by
+    baseSize ≤ z4 (PairLayer baseSize i) := by
   induction i with
   | zero =>
       rw [pairLayer_card_zero]
@@ -204,16 +213,16 @@ theorem zz0b
 
 noncomputable def pairLayerFinEquiv (baseSize layer : ℕ) :
     PairLayer baseSize layer ≃
-      Fin (Fintype.card (PairLayer baseSize layer)) :=
+      Fin (z4 (PairLayer baseSize layer)) :=
   Fintype.equivFin (PairLayer baseSize layer)
 
 noncomputable def pairLayerPairEquiv (baseSize layer : ℕ) :
-    PairLayer (Fintype.card (PairLayer baseSize layer)) 1 ≃
+    PairLayer (z4 (PairLayer baseSize layer)) 1 ≃
       PairLayer baseSize (layer + 1) := by
   classical
   change
     {parents : Finset
-      (Fin (Fintype.card (PairLayer baseSize layer))) //
+      (Fin (z4 (PairLayer baseSize layer))) //
         parents.card = 2} ≃
       {parents : Finset (PairLayer baseSize layer) //
         parents.card = 2}
@@ -251,7 +260,7 @@ noncomputable def pairParentSystem (baseSize depth : ℕ) :
         simp [pairParents] at hparent
     | succ i =>
         change {parents : Finset (PairLayer baseSize i) // parents.card = 2} at v
-        simp only [pairParents, Finset.mem_map] at hparent
+        simp only [pairParents, zw] at hparent
         obtain ⟨w, _, hw⟩ := hparent
         have hlevels := congrArg
           (fun z : PairVertex baseSize depth => z.1.val) hw
@@ -295,7 +304,7 @@ theorem pairGraph_parent_child_adj
       pairLayerEmbedding baseSize depth layer (by omega) parent ∈
         child.val.map
           (pairLayerEmbedding baseSize depth layer (by omega))
-    exact Finset.mem_map.mpr ⟨parent, hparent, rfl⟩
+    exact zw.mpr ⟨parent, hparent, rfl⟩
 
 theorem pairGraph_isTwoDegenerate (baseSize depth : ℕ) :
     IsTwoDegenerate (pairParentSystem baseSize depth).graph :=
@@ -306,7 +315,7 @@ def pairBaseVertex (baseSize depth : ℕ) (a : Fin baseSize) :
   pairLayerEmbedding baseSize depth 0 (by omega) a
 
 noncomputable def pairGraphOverFin (baseSize depth : ℕ) :
-    SimpleGraph (Fin (Fintype.card (PairVertex baseSize depth))) :=
+    SimpleGraph (Fin (z4 (PairVertex baseSize depth))) :=
   (pairParentSystem baseSize depth).graph.overFin rfl
 
 noncomputable def pairGraphOverFinIso (baseSize depth : ℕ) :
@@ -336,7 +345,7 @@ theorem card_edgesOn {V : Type*} [Fintype V]
     (edgesOn G S).card = (G.induce (S : Set V)).edgeSet.ncard := by
   classical
   rw [edgesOn, G.card_filter_edgeFinset_toFinset_subset]
-  exact SimpleGraph.edgeFinset_card.trans (Set.fintypeCard_eq_ncard _)
+  exact SimpleGraph.edgeFinset_card.trans (qe _)
 
 open Classical in
 theorem edgesOn_insert {V : Type*} [Fintype V]
@@ -379,7 +388,7 @@ theorem card_edgesOn_insert {V : Type*} [Fintype V]
     rcases Sym2.eq_iff.mp hxy with h | h
     · exact h.2
     · exact h.2.trans h.1
-  · apply Finset.disjoint_left.mpr
+  · apply xn.mpr
     intro e he hf
     obtain ⟨w, hw, rfl⟩ := mem_image.mp hf
     have hs := (mem_filter.mp he).2
@@ -447,7 +456,7 @@ theorem local_sparsity_of_two_degenerate {V : Type*} [Fintype V]
           omega
 
 theorem pairGraphOverFin_local_sparsity (baseSize depth : ℕ) :
-    ∀ S : Finset (Fin (Fintype.card (PairVertex baseSize depth))), 2 ≤ S.card →
+    ∀ S : Finset (Fin (z4 (PairVertex baseSize depth))), 2 ≤ S.card →
       ((pairGraphOverFin baseSize depth).induce (S : Set _)).edgeSet.ncard
         ≤ 2 * S.card - 3 :=
   local_sparsity_of_two_degenerate _ (pairGraphOverFin_isTwoDegenerate baseSize depth)
@@ -491,7 +500,7 @@ theorem finite_ramsey_cliques {V : Type*} (C : SimpleGraph V) :
       | succ b ihb =>
           intro S hS
           have hpos : 0 < S.card :=
-            (Nat.choose_pos (by omega : a + 1 ≤ a + 1 + (b + 1))).trans_le hS
+            (xd (by omega : a + 1 ≤ a + 1 + (b + 1))).trans_le hS
           obtain ⟨v, hv⟩ := card_pos.mp hpos
           let R := (S.erase v).filter (C.Adj v)
           let B := (S.erase v).filter (fun w => ¬C.Adj v w)
@@ -501,7 +510,7 @@ theorem finite_ramsey_cliques {V : Type*} (C : SimpleGraph V) :
             exact h ▸ he
           have hchoose : (a + 1 + (b + 1)).choose (a + 1) =
               (a + (b + 1)).choose a + (a + 1 + b).choose (a + 1) := by
-            simpa [Nat.add_assoc, Nat.add_comm, Nat.add_left_comm] using
+            simpa [Nat.add_assoc, Nat.add_comm, qp] using
               Nat.choose_succ_succ' (a + b + 1) a
           have hRsub : R ⊆ S := (filter_subset _ _).trans (erase_subset _ _)
           have hBsub : B ⊆ S := (filter_subset _ _).trans (erase_subset _ _)
@@ -564,7 +573,7 @@ theorem completeGraph_has_no_isolates {n : ℕ} (hn : 2 ≤ n) :
     ∀ v, 0 < (⊤ : SimpleGraph (Fin n)).degree v := by
   intro v
   rw [SimpleGraph.degree, SimpleGraph.neighborFinset_top, card_compl]
-  simp only [Fintype.card_fin, card_singleton]
+  simp only [q7, card_singleton]
   omega
 
 theorem completeGraph_edge_count (n : ℕ) :
@@ -573,9 +582,9 @@ theorem completeGraph_edge_count (n : ℕ) :
   calc
     (⊤ : SimpleGraph (Fin n)).edgeSet.ncard =
         (⊤ : SimpleGraph (Fin n)).edgeFinset.card := by
-      exact (SimpleGraph.edgeFinset_card.trans (Set.fintypeCard_eq_ncard _)).symm
+      exact (SimpleGraph.edgeFinset_card.trans (qe _)).symm
     _ = n.choose 2 := by
-      rw [SimpleGraph.card_edgeFinset_top_eq_card_choose_two, Fintype.card_fin]
+      rw [SimpleGraph.card_edgeFinset_top_eq_card_choose_two, q7]
 
 /-- A graph-avoidance witness with more than `c * e(K_n)` vertices defeats `c`. -/
 theorem not_ramseySizeLinear_of_clique_witnesses {p : ℕ}
@@ -603,7 +612,7 @@ namespace SparseRamseyCounterexample
 
 noncomputable section
 
-noncomputable def binaryEntropy (p : ℝ) : ℝ := Real.binEntropy p / Real.log 2
+noncomputable def binaryEntropy (p : ℝ) : ℝ := z3 p / z0 2
 def tau : ℝ := 43 / 100
 def beta : ℝ := 4857 / 5000
 def entropySlack : ℝ := 1 / 100000
@@ -611,7 +620,7 @@ noncomputable def entropyThreshold : ℝ := (1 + binaryEntropy (9 / 25)) / 2
 def baseSize : ℕ := 10000000
 def layerDepth : ℕ := 20000
 
-theorem log_two_pos : 0 < Real.log (2 : ℝ) := Real.log_pos (by norm_num)
+theorem log_two_pos : 0 < z0 (2 : ℝ) := qh (by norm_num)
 
 theorem reduced_log_bounds {y lo hi : ℝ}
     (ht : |(y - 1) / (y + 1)| < 1)
@@ -621,7 +630,7 @@ theorem reduced_log_bounds {y lo hi : ℝ}
     (hhi : 2 * ((∑ i ∈ range 12,
         ((y - 1) / (y + 1)) ^ (2 * i + 1) / (2 * i + 1)) +
       |(y - 1) / (y + 1)| ^ 25 / (1 - ((y - 1) / (y + 1)) ^ 2)) < hi)
-    (hy : y + 1 ≠ 0) : lo < Real.log y ∧ Real.log y < hi := by
+    (hy : y + 1 ≠ 0) : lo < z0 y ∧ z0 y < hi := by
   have h := Real.sum_range_sub_log_div_le ht 12
   have hid : (1 + (y - 1) / (y + 1)) / (1 - (y - 1) / (y + 1)) = y := by
     field_simp
@@ -632,71 +641,71 @@ theorem reduced_log_bounds {y lo hi : ℝ}
   constructor <;> linarith
 
 theorem log_scaled_div (y : ℝ) (k : ℕ) (hy : y ≠ 0) :
-    Real.log (y / 2 ^ k) = Real.log y - (k : ℝ) * Real.log 2 := by
-  rw [Real.log_div hy (pow_ne_zero _ (by norm_num)), Real.log_pow]
+    Real.log (y / 2 ^ k) = z0 y - (k : ℝ) * z0 2 := by
+  rw [x6 hy (pow_ne_zero _ (by norm_num)), x5]
 
 
 set_option maxHeartbeats 2000000 in
 theorem zz06 :
-    (6931471804 : ℝ) / 10000000000 < Real.log (2 : ℝ) ∧
+    (6931471804 : ℝ) / 10000000000 < z0 (2 : ℝ) ∧
     Real.log (2 : ℝ) < (6931471807 : ℝ) / 10000000000 := by
   apply reduced_log_bounds
-  all_goals norm_num [Finset.sum_range_succ]
+  all_goals norm_num [zn]
 
 set_option maxHeartbeats 2000000 in
 theorem log_scaled_36_bounds :
-    (3646431134 : ℝ) / 10000000000 < Real.log (36 / 25 : ℝ) ∧
+    (3646431134 : ℝ) / 10000000000 < z0 (36 / 25 : ℝ) ∧
     Real.log (36 / 25 : ℝ) < (3646431137 : ℝ) / 10000000000 := by
   apply reduced_log_bounds
-  all_goals norm_num [Finset.sum_range_succ]
+  all_goals norm_num [zn]
 
 set_option maxHeartbeats 2000000 in
 theorem log_scaled_64_bounds :
-    (2468600778 : ℝ) / 10000000000 < Real.log (32 / 25 : ℝ) ∧
+    (2468600778 : ℝ) / 10000000000 < z0 (32 / 25 : ℝ) ∧
     Real.log (32 / 25 : ℝ) < (2468600781 : ℝ) / 10000000000 := by
   apply reduced_log_bounds
-  all_goals norm_num [Finset.sum_range_succ]
+  all_goals norm_num [zn]
 
 set_option maxHeartbeats 2000000 in
 theorem log_scaled_43_bounds :
-    (5423242907 : ℝ) / 10000000000 < Real.log (43 / 25 : ℝ) ∧
+    (5423242907 : ℝ) / 10000000000 < z0 (43 / 25 : ℝ) ∧
     Real.log (43 / 25 : ℝ) < (5423242910 : ℝ) / 10000000000 := by
   apply reduced_log_bounds
-  all_goals norm_num [Finset.sum_range_succ]
+  all_goals norm_num [zn]
 
 set_option maxHeartbeats 2000000 in
 theorem log_scaled_57_bounds :
-    (1310282623 : ℝ) / 10000000000 < Real.log (57 / 50 : ℝ) ∧
+    (1310282623 : ℝ) / 10000000000 < z0 (57 / 50 : ℝ) ∧
     Real.log (57 / 50 : ℝ) < (1310282626 : ℝ) / 10000000000 := by
   apply reduced_log_bounds
-  all_goals norm_num [Finset.sum_range_succ]
+  all_goals norm_num [zn]
 
 set_option maxHeartbeats 2000000 in
 theorem log_scaled_0049_bounds :
-    (2266573705 : ℝ) / 10000000000 < Real.log (784 / 625 : ℝ) ∧
+    (2266573705 : ℝ) / 10000000000 < z0 (784 / 625 : ℝ) ∧
     Real.log (784 / 625 : ℝ) < (2266573708 : ℝ) / 10000000000 := by
   apply reduced_log_bounds
-  all_goals norm_num [Finset.sum_range_succ]
+  all_goals norm_num [zn]
 
 set_option maxHeartbeats 2000000 in
 theorem log_scaled_9951_bounds :
-    (6882351360 : ℝ) / 10000000000 < Real.log (9951 / 5000 : ℝ) ∧
+    (6882351360 : ℝ) / 10000000000 < z0 (9951 / 5000 : ℝ) ∧
     Real.log (9951 / 5000 : ℝ) < (6882351363 : ℝ) / 10000000000 := by
   apply reduced_log_bounds
-  all_goals norm_num [Finset.sum_range_succ]
+  all_goals norm_num [zn]
 
 theorem entropy_36_bounds :
     (94268 : ℝ) / 100000 < binaryEntropy (9 / 25) ∧
     binaryEntropy (9 / 25) < (94270 : ℝ) / 100000 := by
-  have hq : Real.log (9 / 25 : ℝ) =
-      Real.log (36 / 25 : ℝ) - 2 * Real.log 2 := by
+  have hq : z0 (9 / 25 : ℝ) =
+      Real.log (36 / 25 : ℝ) - 2 * z0 2 := by
     convert log_scaled_div (36 / 25) 2 (by norm_num) using 1 <;> norm_num
-  have hc : Real.log (16 / 25 : ℝ) =
-      Real.log (32 / 25 : ℝ) - Real.log 2 := by
+  have hc : z0 (16 / 25 : ℝ) =
+      Real.log (32 / 25 : ℝ) - z0 2 := by
     convert log_scaled_div (32 / 25) 1 (by norm_num) using 1 <;> norm_num
-  have hform : Real.binEntropy (9 / 25) =
-      -(9 / 25 : ℝ) * Real.log (9 / 25) - (16 / 25) * Real.log (16 / 25) := by
-    simp only [Real.binEntropy, Real.log_inv]
+  have hform : z3 (9 / 25) =
+      -(9 / 25 : ℝ) * z0 (9 / 25) - (16 / 25) * z0 (16 / 25) := by
+    simp only [z3, zl]
     norm_num
     <;> ring
   unfold binaryEntropy
@@ -714,16 +723,16 @@ theorem entropy_36_bounds :
 theorem entropy_43_bounds :
     (98581 : ℝ) / 100000 < binaryEntropy (43 / 100) ∧
     binaryEntropy (43 / 100) < (98582 : ℝ) / 100000 := by
-  have hq : Real.log (43 / 100 : ℝ) =
-      Real.log (43 / 25 : ℝ) - 2 * Real.log 2 := by
+  have hq : z0 (43 / 100 : ℝ) =
+      Real.log (43 / 25 : ℝ) - 2 * z0 2 := by
     convert log_scaled_div (43 / 25) 2 (by norm_num) using 1 <;> norm_num
-  have hc : Real.log (57 / 100 : ℝ) =
-      Real.log (57 / 50 : ℝ) - Real.log 2 := by
+  have hc : z0 (57 / 100 : ℝ) =
+      Real.log (57 / 50 : ℝ) - z0 2 := by
     convert log_scaled_div (57 / 50) 1 (by norm_num) using 1 <;> norm_num
-  have hform : Real.binEntropy (43 / 100) =
-      -(43 / 100 : ℝ) * Real.log (43 / 100) -
-        (57 / 100) * Real.log (57 / 100) := by
-    simp only [Real.binEntropy, Real.log_inv]
+  have hform : z3 (43 / 100) =
+      -(43 / 100 : ℝ) * z0 (43 / 100) -
+        (57 / 100) * z0 (57 / 100) := by
+    simp only [z3, zl]
     norm_num
     <;> ring
   unfold binaryEntropy
@@ -741,16 +750,16 @@ theorem entropy_43_bounds :
 theorem entropy_0049_bounds :
     (4464 : ℝ) / 100000 < binaryEntropy (49 / 10000) ∧
     binaryEntropy (49 / 10000) < (4465 : ℝ) / 100000 := by
-  have hq : Real.log (49 / 10000 : ℝ) =
-      Real.log (784 / 625 : ℝ) - 8 * Real.log 2 := by
+  have hq : z0 (49 / 10000 : ℝ) =
+      Real.log (784 / 625 : ℝ) - 8 * z0 2 := by
     convert log_scaled_div (784 / 625) 8 (by norm_num) using 1 <;> norm_num
-  have hc : Real.log (9951 / 10000 : ℝ) =
-      Real.log (9951 / 5000 : ℝ) - Real.log 2 := by
+  have hc : z0 (9951 / 10000 : ℝ) =
+      Real.log (9951 / 5000 : ℝ) - z0 2 := by
     convert log_scaled_div (9951 / 5000) 1 (by norm_num) using 1 <;> norm_num
-  have hform : Real.binEntropy (49 / 10000) =
-      -(49 / 10000 : ℝ) * Real.log (49 / 10000) -
-        (9951 / 10000) * Real.log (9951 / 10000) := by
-    simp only [Real.binEntropy, Real.log_inv]
+  have hform : z3 (49 / 10000) =
+      -(49 / 10000 : ℝ) * z0 (49 / 10000) -
+        (9951 / 10000) * z0 (9951 / 10000) := by
+    simp only [z3, zl]
     norm_num
     <;> ring
   unfold binaryEntropy
@@ -876,8 +885,8 @@ theorem finite_witnesses_of_sampled_cube (h : SampledCubeStatement) :
   let P := (cubeGraph (40000 * m)).induce (S : Set _)
   let C := P.overFin rfl
   let e : P ≃g C := P.overFinIso rfl
-  refine ⟨Fintype.card S, C, ?_, ?_, ?_⟩
-  · simpa only [Fintype.card_coe] using hS
+  refine ⟨z4 S, C, ?_, ?_, ?_⟩
+  · simpa only [ze] using hS
   · intro hc
     apply hG
     exact hc.trans e.symm.isContained
@@ -907,13 +916,13 @@ theorem not_original_of_finite_witnesses (h : FiniteWitnessStatement) :
     have hB : 2 ≤ 2 ^ (570 * m) := by
       calc
         2 = 2 ^ 1 := by norm_num
-        _ ≤ 2 ^ (570 * m) := Nat.pow_le_pow_right (by omega) (by omega)
+        _ ≤ 2 ^ (570 * m) := x2 (by omega) (by omega)
     refine ⟨2 ^ (570 * m), N, hB, ?_, C, hG, hK⟩
     have hcm : 2 * c < (m : ℝ) := hk.trans_le (by exact_mod_cast hkm)
     have hpow : (m : ℝ) < (2 : ℝ) ^ (4 * m) := by
-      have hn : m < 2 ^ m := Nat.lt_two_pow_self
+      have hn : m < 2 ^ m := ql
       have hn' : m < 2 ^ (4 * m) := hn.trans_le
-        (Nat.pow_le_pow_right (by omega) (by omega))
+        (x2 (by omega) (by omega))
       exact_mod_cast hn'
     have hscale : (2 : ℝ) ^ (1144 * m) =
         (2 : ℝ) ^ (4 * m) * ((2 : ℝ) ^ (570 * m)) ^ 2 := by
@@ -925,7 +934,7 @@ theorem not_original_of_finite_witnesses (h : FiniteWitnessStatement) :
     have hBpos : 0 < (2 : ℝ) ^ (570 * m) := by positivity
     have hchoose : ((2 ^ (570 * m)).choose 2 : ℝ) =
         ((2 : ℝ) ^ (570 * m)) * ((2 : ℝ) ^ (570 * m) - 1) / 2 := by
-      rw [Nat.cast_choose_two]
+      rw [zs]
       norm_num
     rw [hchoose]
     have hcscale : 2 * c < (2 : ℝ) ^ (4 * m) := hcm.trans hpow
@@ -956,12 +965,12 @@ open scoped Topology
 
 namespace SparseRamseyCounterexample.Retuned
 
-noncomputable def logTwo (x : ℝ) : ℝ := Real.log x / Real.log 2
+noncomputable def logTwo (x : ℝ) : ℝ := z0 x / z0 2
 
 noncomputable def binaryEntropy (x : ℝ) : ℝ :=
-  Real.binEntropy x / Real.log 2
+  Real.binEntropy x / z0 2
 
-theorem log_two_pos : 0 < Real.log (2 : ℝ) :=
+theorem log_two_pos : 0 < z0 (2 : ℝ) :=
   Real.log_pos (by norm_num)
 
 theorem binaryEntropy_nonneg {x : ℝ} (hzero : 0 ≤ x)
@@ -997,14 +1006,14 @@ theorem binaryEntropy_scale_le (probability scale : ℝ)
     hscale_zero (sub_nonneg.mpr hscale_one)
     (show scale + (1 - scale) = 1 by ring)
   have hnatural :
-      scale * Real.binEntropy probability ≤
+      scale * z3 probability ≤
         Real.binEntropy (scale * probability) := by
     simpa [smul_eq_mul] using hconcavity
   unfold binaryEntropy
   calc
-    scale * (Real.binEntropy probability / Real.log 2) =
-      (scale * Real.binEntropy probability) / Real.log 2 := by ring
-    _ ≤ Real.binEntropy (scale * probability) / Real.log 2 :=
+    scale * (z3 probability / z0 2) =
+      (scale * z3 probability) / z0 2 := by ring
+    _ ≤ z3 (scale * probability) / z0 2 :=
       (div_le_div_iff_of_pos_right log_two_pos).mpr hnatural
 
 theorem binaryEntropy_subadditive (x y : ℝ)
@@ -1093,10 +1102,10 @@ theorem binaryEntropy_mono_on_half
   exact (div_le_div_iff_of_pos_right log_two_pos).mpr hnatural
 
 noncomputable def binaryPinskerGap (q : ℝ) : ℝ :=
-  Real.log 2 - Real.binEntropy q - (2 * q - 1) ^ 2 / 2
+  Real.log 2 - z3 q - (2 * q - 1) ^ 2 / 2
 
 noncomputable def binaryPinskerGapDeriv (q : ℝ) : ℝ :=
-  Real.log q - Real.log (1 - q) - 2 * (2 * q - 1)
+  Real.log q - z0 (1 - q) - 2 * (2 * q - 1)
 
 noncomputable def binaryPinskerGapDerivTwo (q : ℝ) : ℝ :=
   q⁻¹ + (1 - q)⁻¹ - 4
@@ -1111,7 +1120,7 @@ theorem binaryPinskerGap_hasDerivAt {q : ℝ}
   have hlinear : HasDerivAt (fun x : ℝ => 2 * x - 1) 2 q := by
     simpa using (hasDerivAt_const_mul (x := q) (2 : ℝ)).sub_const 1
   have hderiv :=
-    ((Real.hasDerivAt_binEntropy hqzero hqone).const_sub (Real.log 2)).sub
+    ((Real.hasDerivAt_binEntropy hqzero hqone).const_sub (z0 2)).sub
       ((hlinear.pow 2).div_const 2)
   convert hderiv using 1
   all_goals
@@ -1221,24 +1230,24 @@ theorem binary_pinsker (q : ℝ) (hqzero : 0 ≤ q) (hqone : q ≤ 1) :
     nlinarith
 
 theorem log_le_tangent {x c : ℝ} (hx : 0 < x) (hc : 0 < c) :
-    Real.log x ≤ Real.log c + x / c - 1 := by
-  have hlog := Real.log_le_sub_one_of_pos (div_pos hx hc)
-  rw [Real.log_div hx.ne' hc.ne'] at hlog
+    Real.log x ≤ z0 c + x / c - 1 := by
+  have hlog := xr (div_pos hx hc)
+  rw [x6 hx.ne' hc.ne'] at hlog
   linarith
 
 theorem sqrt_one_add_le (x : ℝ) (hx : 0 ≤ x) :
     Real.sqrt (1 + x) ≤ 1 + x / 2 := by
-  have hroot := Real.sqrt_nonneg (1 + x)
-  have hsquare := Real.sq_sqrt (show 0 ≤ 1 + x by linarith)
+  have hroot := xv (1 + x)
+  have hsquare := xe (show 0 ≤ 1 + x by linarith)
   nlinarith [sq_nonneg x]
 
 theorem normalized_binary_cauchy (a b x y : ℝ)
     (hab : a ^ 2 + b ^ 2 = 1) :
-    a * x + b * y ≤ Real.sqrt (x ^ 2 + y ^ 2) := by
+    a * x + b * y ≤ z9 (x ^ 2 + y ^ 2) := by
   have hrad : 0 ≤ x ^ 2 + y ^ 2 :=
     add_nonneg (sq_nonneg x) (sq_nonneg y)
-  have hroot := Real.sqrt_nonneg (x ^ 2 + y ^ 2)
-  have hsquare := Real.sq_sqrt hrad
+  have hroot := xv (x ^ 2 + y ^ 2)
+  have hsquare := xe hrad
   have hidentity :
       (a * x + b * y) ^ 2 + (a * y - b * x) ^ 2 =
         (a ^ 2 + b ^ 2) * (x ^ 2 + y ^ 2) := by
@@ -1252,16 +1261,16 @@ theorem binary_log_sum_bound (probability zeroWeight oneWeight : ℝ)
     (hzeroWeight : 0 < zeroWeight)
     (honeWeight : 0 < oneWeight) :
     Real.binEntropy probability +
-        (1 - probability) * Real.log zeroWeight +
-        probability * Real.log oneWeight ≤
+        (1 - probability) * z0 zeroWeight +
+        probability * z0 oneWeight ≤
       Real.log (zeroWeight + oneWeight) := by
   by_cases hzero : probability = 0
   · subst probability
-    simpa using Real.log_le_log hzeroWeight
+    simpa using q1 hzeroWeight
       (le_add_of_nonneg_right honeWeight.le)
   by_cases hone : probability = 1
   · subst probability
-    simpa using Real.log_le_log honeWeight
+    simpa using q1 honeWeight
       (le_add_of_nonneg_left hzeroWeight.le)
   have hprobability_pos : 0 < probability :=
     lt_of_le_of_ne hprobability_zero (Ne.symm hzero)
@@ -1281,14 +1290,14 @@ theorem binary_log_sum_bound (probability zeroWeight oneWeight : ℝ)
     (show (1 - probability) + probability = 1 by ring)
   simp only [smul_eq_mul] at hjensen
   rw [hnormalize] at hjensen
-  rw [Real.log_div hzeroWeight.ne' hcomplement_pos.ne',
+  rw [x6 hzeroWeight.ne' hcomplement_pos.ne',
     Real.log_div honeWeight.ne' hprobability_pos.ne'] at hjensen
   have hentropy :
       Real.binEntropy probability =
-        -(1 - probability) * Real.log (1 - probability) -
-          probability * Real.log probability := by
-    unfold Real.binEntropy
-    rw [Real.log_inv, Real.log_inv]
+        -(1 - probability) * z0 (1 - probability) -
+          probability * z0 probability := by
+    unfold z3
+    rw [zl, zl]
     ring
   rw [hentropy]
   linarith
@@ -1314,7 +1323,7 @@ theorem independentBinaryPairMass_nonneg {q : ℝ}
 theorem independentBinaryPairMass_sum (q : ℝ) :
     (∑ left : Bool, ∑ right : Bool,
       independentBinaryPairMass q left right) = 1 := by
-  simp [Fintype.univ_bool, independentBinaryPairMass, binaryCoinMass]
+  simp [zg, independentBinaryPairMass, binaryCoinMass]
   ring
 
 structure BinaryPairKernel where
@@ -1351,9 +1360,9 @@ noncomputable def averageDisagreement (kernel : BinaryPairKernel) : ℝ :=
 theorem childMarginal_nonneg (kernel : BinaryPairKernel) :
     0 ≤ kernel.childMarginal := by
   unfold childMarginal
-  apply Finset.sum_nonneg
+  apply xa
   intro left _
-  apply Finset.sum_nonneg
+  apply xa
   intro right _
   exact mul_nonneg
     (independentBinaryPairMass_nonneg
@@ -1370,9 +1379,9 @@ theorem childMarginal_le_one (kernel : BinaryPairKernel) :
           kernel.childProbability left right) ≤
       ∑ left : Bool, ∑ right : Bool,
         independentBinaryPairMass kernel.parentProbability left right * 1 := by
-          apply Finset.sum_le_sum
+          apply z7
           intro left _
-          apply Finset.sum_le_sum
+          apply z7
           intro right _
           exact mul_le_mul_of_nonneg_left
             (kernel.childProbability_le_one left right)
@@ -1392,12 +1401,12 @@ theorem childMarginal_eq_four_outcomes (kernel : BinaryPairKernel) :
           kernel.childProbability true false +
         kernel.parentProbability ^ 2 *
           kernel.childProbability true true := by
-  simp [childMarginal, Fintype.univ_bool,
+  simp [childMarginal, zg,
     independentBinaryPairMass, binaryCoinMass]
   ring
 
 theorem conditionalEntropy_mul_log_two (kernel : BinaryPairKernel) :
-    kernel.conditionalEntropy * Real.log 2 =
+    kernel.conditionalEntropy * z0 2 =
       (1 - kernel.parentProbability) ^ 2 *
           Real.binEntropy (kernel.childProbability false false) +
         (1 - kernel.parentProbability) * kernel.parentProbability *
@@ -1406,7 +1415,7 @@ theorem conditionalEntropy_mul_log_two (kernel : BinaryPairKernel) :
           Real.binEntropy (kernel.childProbability true false) +
         kernel.parentProbability ^ 2 *
           Real.binEntropy (kernel.childProbability true true) := by
-  simp [conditionalEntropy, Fintype.univ_bool,
+  simp [conditionalEntropy, zg,
     independentBinaryPairMass, binaryCoinMass, binaryEntropy]
   field_simp [log_two_pos.ne']
   ring
@@ -1426,7 +1435,7 @@ theorem averageDisagreement_eq_four_outcomes (kernel : BinaryPairKernel) :
         kernel.parentProbability * (1 - kernel.parentProbability) +
         kernel.parentProbability ^ 2 *
           (1 - kernel.childProbability true true) := by
-  simp [averageDisagreement, Fintype.univ_bool,
+  simp [averageDisagreement, zg,
     independentBinaryPairMass, binaryCoinMass,
     bitDisagreementProbability]
   ring
@@ -1513,25 +1522,25 @@ noncomputable section
 
 def weight : ℝ := 9 / 16
 def bias : ℝ := 7 / 25
-def tangentSame : ℝ := 25 * Real.sqrt 2 / 32
-def tangentMixed : ℝ := 3 * Real.sqrt 2 / 4
+def tangentSame : ℝ := 25 * z9 2 / 32
+def tangentMixed : ℝ := 3 * z9 2 / 4
 
 def entropyConstant : ℝ :=
-  (Real.log 2 / 2 + Real.log (25 / 16) / 2 + Real.log (9 / 16) / 4) /
+  (z0 2 / 2 + z0 (25 / 16) / 2 + z0 (9 / 16) / 4) /
     Real.log 2
 
-def entropySlope : ℝ := -Real.log (9 / 16) / Real.log 2
+def entropySlope : ℝ := -z0 (9 / 16) / z0 2
 
 def logPotential (q a b : ℝ) : ℝ :=
   Real.binEntropy q / 2 +
-    (1 - q) ^ 2 * Real.log (a + weight * b) +
-    q ^ 2 * Real.log (weight * a + b) +
-    2 * q * (1 - q) * Real.log ((3 / 4) * (a + b))
+    (1 - q) ^ 2 * z0 (a + weight * b) +
+    q ^ 2 * z0 (weight * a + b) +
+    2 * q * (1 - q) * z0 ((3 / 4) * (a + b))
 
-theorem sqrt_two_pos : 0 < Real.sqrt (2 : ℝ) := by positivity
+theorem sqrt_two_pos : 0 < z9 (2 : ℝ) := by positivity
 
-theorem sqrt_two_sq : (Real.sqrt (2 : ℝ)) ^ 2 = 2 := by
-  exact Real.sq_sqrt (by norm_num)
+theorem sqrt_two_sq : (z9 (2 : ℝ)) ^ 2 = 2 := by
+  exact xe (by norm_num)
 
 theorem tangentSame_pos : 0 < tangentSame := by
   unfold tangentSame
@@ -1542,41 +1551,41 @@ theorem tangentMixed_pos : 0 < tangentMixed := by
   positivity
 
 theorem log_tangentSame :
-    Real.log tangentSame = Real.log (25 / 16) - Real.log 2 / 2 := by
-  have htwo : (Real.sqrt (2 : ℝ)) ≠ 0 := sqrt_two_pos.ne'
-  have hid : tangentSame = (25 / 16) / Real.sqrt 2 := by
+    Real.log tangentSame = z0 (25 / 16) - z0 2 / 2 := by
+  have htwo : (z9 (2 : ℝ)) ≠ 0 := sqrt_two_pos.ne'
+  have hid : tangentSame = (25 / 16) / z9 2 := by
     unfold tangentSame
     field_simp
     nlinarith [sqrt_two_sq]
-  rw [hid, Real.log_div (by norm_num) htwo, Real.log_sqrt (by norm_num)]
+  rw [hid, x6 (by norm_num) htwo, q5 (by norm_num)]
 
 theorem log_tangentMixed :
-    Real.log tangentMixed = Real.log (9 / 16) / 2 + Real.log 2 / 2 := by
-  have hthree : Real.log (9 / 16 : ℝ) = 2 * Real.log (3 / 4 : ℝ) := by
+    Real.log tangentMixed = z0 (9 / 16) / 2 + z0 2 / 2 := by
+  have hthree : z0 (9 / 16 : ℝ) = 2 * z0 (3 / 4 : ℝ) := by
     have hid : (9 / 16 : ℝ) = (3 / 4 : ℝ) ^ 2 := by norm_num
-    rw [hid, Real.log_pow]
+    rw [hid, x5]
     norm_num
   unfold tangentMixed
-  rw [Real.log_div (mul_ne_zero (by norm_num) sqrt_two_pos.ne') (by norm_num),
-    Real.log_mul (by norm_num) sqrt_two_pos.ne', Real.log_sqrt (by norm_num)]
-  have hratio := Real.log_div (show (3 : ℝ) ≠ 0 by norm_num)
+  rw [x6 (mul_ne_zero (by norm_num) sqrt_two_pos.ne') (by norm_num),
+    Real.log_mul (by norm_num) sqrt_two_pos.ne', q5 (by norm_num)]
+  have hratio := x6 (show (3 : ℝ) ≠ 0 by norm_num)
     (show (4 : ℝ) ≠ 0 by norm_num)
   rw [hratio] at hthree
   linarith
 
 theorem log_tangent_ratio :
-    Real.log tangentSame - Real.log tangentMixed = Real.log (25 / 24 : ℝ) := by
-  rw [← Real.log_div tangentSame_pos.ne' tangentMixed_pos.ne']
+    Real.log tangentSame - z0 tangentMixed = z0 (25 / 24 : ℝ) := by
+  rw [← x6 tangentSame_pos.ne' tangentMixed_pos.ne']
   congr 1
   unfold tangentSame tangentMixed
   field_simp
   ring
 
 theorem tangent_constant (q : ℝ) :
-    ((1 - q) ^ 2 + q ^ 2) * Real.log tangentSame +
-        2 * q * (1 - q) * Real.log tangentMixed =
-      Real.log (25 / 16) / 2 + Real.log (9 / 16) / 4 +
-        (2 * q - 1) ^ 2 * Real.log (25 / 24) / 2 := by
+    ((1 - q) ^ 2 + q ^ 2) * z0 tangentSame +
+        2 * q * (1 - q) * z0 tangentMixed =
+      Real.log (25 / 16) / 2 + z0 (9 / 16) / 4 +
+        (2 * q - 1) ^ 2 * z0 (25 / 24) / 2 := by
   have hratio := log_tangent_ratio
   rw [log_tangentSame, log_tangentMixed] at hratio ⊢
   linear_combination ((2 * q - 1) ^ 2 / 2) * hratio
@@ -1585,25 +1594,25 @@ theorem tangent_linear (q a b : ℝ) :
     (1 - q) ^ 2 * ((a + weight * b) / tangentSame - 1) +
         q ^ 2 * ((weight * a + b) / tangentSame - 1) +
         2 * q * (1 - q) * (((3 / 4) * (a + b)) / tangentMixed - 1) =
-      a * ((1 - bias * (2 * q - 1)) / Real.sqrt 2) +
-        b * ((1 + bias * (2 * q - 1)) / Real.sqrt 2) - 1 := by
+      a * ((1 - bias * (2 * q - 1)) / z9 2) +
+        b * ((1 + bias * (2 * q - 1)) / z9 2) - 1 := by
   unfold weight bias tangentSame tangentMixed
   field_simp
   nlinarith [sqrt_two_sq]
 
 theorem tangent_linear_bound (q a b : ℝ) (hab : a ^ 2 + b ^ 2 = 1) :
-    a * ((1 - bias * (2 * q - 1)) / Real.sqrt 2) +
-        b * ((1 + bias * (2 * q - 1)) / Real.sqrt 2) - 1 ≤
+    a * ((1 - bias * (2 * q - 1)) / z9 2) +
+        b * ((1 + bias * (2 * q - 1)) / z9 2) - 1 ≤
       bias ^ 2 * (2 * q - 1) ^ 2 / 2 := by
   have hid :
-      ((1 - bias * (2 * q - 1)) / Real.sqrt 2) ^ 2 +
-        ((1 + bias * (2 * q - 1)) / Real.sqrt 2) ^ 2 =
+      ((1 - bias * (2 * q - 1)) / z9 2) ^ 2 +
+        ((1 + bias * (2 * q - 1)) / z9 2) ^ 2 =
       1 + bias ^ 2 * (2 * q - 1) ^ 2 := by
     field_simp
     nlinarith [sqrt_two_sq]
   have hcauchy := normalized_binary_cauchy a b
-    ((1 - bias * (2 * q - 1)) / Real.sqrt 2)
-    ((1 + bias * (2 * q - 1)) / Real.sqrt 2) hab
+    ((1 - bias * (2 * q - 1)) / z9 2)
+    ((1 + bias * (2 * q - 1)) / z9 2) hab
   rw [hid] at hcauchy
   have hsqrt := sqrt_one_add_le (bias ^ 2 * (2 * q - 1) ^ 2) (by positivity)
   linarith
@@ -1611,7 +1620,7 @@ theorem tangent_linear_bound (q a b : ℝ) (hab : a ^ 2 + b ^ 2 = 1) :
 theorem logPotential_le (q a b : ℝ)
     (hqzero : 0 ≤ q) (hqone : q ≤ 1)
     (ha : 0 < a) (hb : 0 < b) (hab : a ^ 2 + b ^ 2 = 1) :
-    logPotential q a b ≤ entropyConstant * Real.log 2 := by
+    logPotential q a b ≤ entropyConstant * z0 2 := by
   have hfirst := log_le_tangent
     (x := a + weight * b) (c := tangentSame) (by unfold weight; positivity)
     tangentSame_pos
@@ -1627,31 +1636,31 @@ theorem logPotential_le (q a b : ℝ)
       (mul_le_mul_of_nonneg_left hsecond (sq_nonneg q)))
     (mul_le_mul_of_nonneg_left hthird hnonneg)
   have hcollected :
-      (1 - q) ^ 2 * (Real.log tangentSame + (a + weight * b) / tangentSame - 1) +
-        q ^ 2 * (Real.log tangentSame + (weight * a + b) / tangentSame - 1) +
+      (1 - q) ^ 2 * (z0 tangentSame + (a + weight * b) / tangentSame - 1) +
+        q ^ 2 * (z0 tangentSame + (weight * a + b) / tangentSame - 1) +
         2 * q * (1 - q) *
-          (Real.log tangentMixed + ((3 / 4) * (a + b)) / tangentMixed - 1) =
-      (((1 - q) ^ 2 + q ^ 2) * Real.log tangentSame +
-        2 * q * (1 - q) * Real.log tangentMixed) +
+          (z0 tangentMixed + ((3 / 4) * (a + b)) / tangentMixed - 1) =
+      (((1 - q) ^ 2 + q ^ 2) * z0 tangentSame +
+        2 * q * (1 - q) * z0 tangentMixed) +
       ((1 - q) ^ 2 * ((a + weight * b) / tangentSame - 1) +
         q ^ 2 * ((weight * a + b) / tangentSame - 1) +
         2 * q * (1 - q) * (((3 / 4) * (a + b)) / tangentMixed - 1)) := by ring
   rw [hcollected, tangent_constant, tangent_linear] at hsum
   have hlinear := tangent_linear_bound q a b hab
   have hpinsker := binary_pinsker q hqzero hqone
-  have hlog : Real.log (25 / 24 : ℝ) ≤ (1 : ℝ) / 24 := by
-    have h := Real.log_le_sub_one_of_pos (show (0 : ℝ) < 25 / 24 by norm_num)
+  have hlog : z0 (25 / 24 : ℝ) ≤ (1 : ℝ) / 24 := by
+    have h := xr (show (0 : ℝ) < 25 / 24 by norm_num)
     linarith
   have hlogmul := mul_le_mul_of_nonneg_left hlog (sq_nonneg (2 * q - 1))
-  have hconstant : entropyConstant * Real.log 2 =
-      Real.log 2 / 2 + Real.log (25 / 16) / 2 + Real.log (9 / 16) / 4 := by
+  have hconstant : entropyConstant * z0 2 =
+      Real.log 2 / 2 + z0 (25 / 16) / 2 + z0 (9 / 16) / 4 := by
     unfold entropyConstant
     field_simp [log_two_pos.ne']
   rw [hconstant]
   unfold logPotential
   unfold bias at hlinear hsum
   have hcurvature :
-      (2 * q - 1) ^ 2 * Real.log (25 / 24) / 2 +
+      (2 * q - 1) ^ 2 * z0 (25 / 24) / 2 +
         (7 / 25 : ℝ) ^ 2 * (2 * q - 1) ^ 2 / 2 - (2 * q - 1) ^ 2 / 4 ≤ 0 := by
     nlinarith only [hlogmul, sq_nonneg (2 * q - 1)]
   nlinarith only [hsum, hlinear, hpinsker, hcurvature]
@@ -1664,21 +1673,21 @@ theorem entropySlope_pos : 0 < entropySlope := by
 
 theorem entropyConstant_add_radius :
     entropyConstant + entropySlope * SparseRamseyCounterexample.tau = SparseRamseyCounterexample.entropyThreshold := by
-  have hcomplement : Real.log (25 / 16 : ℝ) = -Real.log (16 / 25) := by
-    rw [← Real.log_inv]
+  have hcomplement : z0 (25 / 16 : ℝ) = -z0 (16 / 25) := by
+    rw [← zl]
     congr 1
     norm_num
-  have hratio : Real.log (9 / 16 : ℝ) = Real.log (9 / 25) - Real.log (16 / 25) := by
-    rw [← Real.log_div (by norm_num : (9 / 25 : ℝ) ≠ 0)
+  have hratio : z0 (9 / 16 : ℝ) = z0 (9 / 25) - z0 (16 / 25) := by
+    rw [← x6 (by norm_num : (9 / 25 : ℝ) ≠ 0)
       (by norm_num : (16 / 25 : ℝ) ≠ 0)]
     congr 1
     norm_num
-  have hreciprocal : Real.log (25 / 9 : ℝ) = -Real.log (9 / 25) := by
-    rw [← Real.log_inv]
+  have hreciprocal : z0 (25 / 9 : ℝ) = -z0 (9 / 25) := by
+    rw [← zl]
     congr 1
     norm_num
   unfold entropyConstant entropySlope SparseRamseyCounterexample.tau
-    SparseRamseyCounterexample.entropyThreshold SparseRamseyCounterexample.binaryEntropy Real.binEntropy
+    SparseRamseyCounterexample.entropyThreshold SparseRamseyCounterexample.binaryEntropy z3
   norm_num only [show (1 - (9 / 25 : ℝ)) = 16 / 25 by norm_num]
   rw [hreciprocal, hcomplement, hratio]
   field_simp [log_two_pos.ne']
@@ -1689,17 +1698,17 @@ namespace BinaryPairKernel
 theorem conditionalEntropy_logsum_reduction (kernel : BinaryPairKernel)
     (hmarginal_zero : 0 < kernel.childMarginal)
     (hmarginal_one : kernel.childMarginal < 1) :
-    kernel.conditionalEntropy * Real.log 2 -
+    kernel.conditionalEntropy * z0 2 -
         Real.binEntropy kernel.childMarginal / 2 -
-        (-Real.log (9 / 16)) * kernel.averageDisagreement ≤
+        (-z0 (9 / 16)) * kernel.averageDisagreement ≤
       logPotential kernel.parentProbability
-          (Real.sqrt (1 - kernel.childMarginal))
-          (Real.sqrt kernel.childMarginal) -
+          (z9 (1 - kernel.childMarginal))
+          (z9 kernel.childMarginal) -
         Real.binEntropy kernel.parentProbability / 2 := by
   let q : ℝ := kernel.parentProbability
   let v : ℝ := kernel.childMarginal
-  let a : ℝ := Real.sqrt (1 - v)
-  let b : ℝ := Real.sqrt v
+  let a : ℝ := z9 (1 - v)
+  let b : ℝ := z9 v
   let z₀₀ : ℝ := kernel.childProbability false false
   let z₀₁ : ℝ := kernel.childProbability false true
   let z₁₀ : ℝ := kernel.childProbability true false
@@ -1710,10 +1719,10 @@ theorem conditionalEntropy_logsum_reduction (kernel : BinaryPairKernel)
   have hvone : v < 1 := hmarginal_one
   have ha : 0 < a := by
     dsimp [a]
-    exact Real.sqrt_pos.mpr (sub_pos.mpr hvone)
+    exact xt.mpr (sub_pos.mpr hvone)
   have hb : 0 < b := by
     dsimp [b]
-    exact Real.sqrt_pos.mpr hvzero
+    exact xt.mpr hvzero
   have hweight : 0 < weight := by norm_num [weight]
   have hrootweight : (0 : ℝ) < 3 / 4 := by norm_num
   have h₀₀ := binary_log_sum_bound z₀₀ a ((weight * b))
@@ -1754,11 +1763,11 @@ theorem conditionalEntropy_logsum_reduction (kernel : BinaryPairKernel)
     simpa [q, v, z₀₀, z₀₁, z₁₀, z₁₁] using
       childMarginal_eq_four_outcomes kernel
   have hentropy :
-      kernel.conditionalEntropy * Real.log 2 =
-        (1 - q) ^ 2 * Real.binEntropy z₀₀ +
-          (1 - q) * q * Real.binEntropy z₀₁ +
-          q * (1 - q) * Real.binEntropy z₁₀ +
-          q ^ 2 * Real.binEntropy z₁₁ := by
+      kernel.conditionalEntropy * z0 2 =
+        (1 - q) ^ 2 * z3 z₀₀ +
+          (1 - q) * q * z3 z₀₁ +
+          q * (1 - q) * z3 z₁₀ +
+          q ^ 2 * z3 z₁₁ := by
     simpa [q, z₀₀, z₀₁, z₁₀, z₁₁] using
       conditionalEntropy_mul_log_two kernel
   have hdisagreement :
@@ -1767,40 +1776,40 @@ theorem conditionalEntropy_logsum_reduction (kernel : BinaryPairKernel)
           q * (1 - q) + q ^ 2 * (1 - z₁₁) := by
     simpa [q, z₀₀, z₁₁] using
       averageDisagreement_eq_four_outcomes kernel
-  have hloga : Real.log a = Real.log (1 - v) / 2 := by
+  have hloga : z0 a = z0 (1 - v) / 2 := by
     dsimp [a]
-    exact Real.log_sqrt (sub_pos.mpr hvone).le
-  have hlogb : Real.log b = Real.log v / 2 := by
+    exact q5 (sub_pos.mpr hvone).le
+  have hlogb : z0 b = z0 v / 2 := by
     dsimp [b]
-    exact Real.log_sqrt hvzero.le
-  have hlogrootweight : Real.log (3 / 4 : ℝ) = Real.log (9 / 16) / 2 := by
+    exact q5 hvzero.le
+  have hlogrootweight : z0 (3 / 4 : ℝ) = z0 (9 / 16) / 2 := by
     have hid : (9 / 16 : ℝ) = (3 / 4 : ℝ) ^ 2 := by norm_num
-    rw [hid, Real.log_pow]
+    rw [hid, x5]
     ring
   have hchildentropy :
       Real.binEntropy v =
-        -v * Real.log v - (1 - v) * Real.log (1 - v) := by
-    unfold Real.binEntropy
-    rw [Real.log_inv, Real.log_inv]
+        -v * z0 v - (1 - v) * z0 (1 - v) := by
+    unfold z3
+    rw [zl, zl]
     ring
   have hleft :
       (((1 - q) ^ 2 *
-          (Real.binEntropy z₀₀ +
-            (1 - z₀₀) * Real.log a + z₀₀ * Real.log ((weight * b))) +
+          (z3 z₀₀ +
+            (1 - z₀₀) * z0 a + z₀₀ * z0 ((weight * b))) +
         ((1 - q) * q) *
-          (Real.binEntropy z₀₁ +
-            (1 - z₀₁) * Real.log (((3 / 4) * a)) +
-              z₀₁ * Real.log (((3 / 4) * b)))) +
+          (z3 z₀₁ +
+            (1 - z₀₁) * z0 (((3 / 4) * a)) +
+              z₀₁ * z0 (((3 / 4) * b)))) +
         (q * (1 - q)) *
-          (Real.binEntropy z₁₀ +
-            (1 - z₁₀) * Real.log (((3 / 4) * a)) +
-              z₁₀ * Real.log (((3 / 4) * b)))) +
+          (z3 z₁₀ +
+            (1 - z₁₀) * z0 (((3 / 4) * a)) +
+              z₁₀ * z0 (((3 / 4) * b)))) +
         q ^ 2 *
-          (Real.binEntropy z₁₁ +
-            (1 - z₁₁) * Real.log ((weight * a)) + z₁₁ * Real.log b) =
-        kernel.conditionalEntropy * Real.log 2 -
+          (z3 z₁₁ +
+            (1 - z₁₁) * z0 ((weight * a)) + z₁₁ * z0 b) =
+        kernel.conditionalEntropy * z0 2 -
           Real.binEntropy v / 2 -
-          (-Real.log (9 / 16)) * kernel.averageDisagreement := by
+          (-z0 (9 / 16)) * kernel.averageDisagreement := by
     rw [hentropy, hdisagreement, hchildentropy,
       Real.log_mul hweight.ne' hb.ne',
       Real.log_mul hrootweight.ne' ha.ne',
@@ -1809,15 +1818,15 @@ theorem conditionalEntropy_logsum_reduction (kernel : BinaryPairKernel)
       hlogrootweight]
     unfold weight
     linear_combination
-      ((Real.log (1 - v) - Real.log v) / 2) * hmarginal
+      ((z0 (1 - v) - z0 v) / 2) * hmarginal
   have hright :
-      (((1 - q) ^ 2 * Real.log (a + (weight * b)) +
+      (((1 - q) ^ 2 * z0 (a + (weight * b)) +
         ((1 - q) * q) *
           Real.log (((3 / 4) * a) + ((3 / 4) * b))) +
         (q * (1 - q)) *
           Real.log (((3 / 4) * a) + ((3 / 4) * b))) +
-        q ^ 2 * Real.log ((weight * a) + b) =
-        logPotential q a b - Real.binEntropy q / 2 := by
+        q ^ 2 * z0 ((weight * a) + b) =
+        logPotential q a b - z3 q / 2 := by
     have hmixed : ((3 / 4) * a) + ((3 / 4) * b) = (3 / 4) * (a + b) := by ring
     rw [hmixed]
     unfold logPotential
@@ -1835,20 +1844,20 @@ theorem conditionalEntropy_bound_of_marginal_interior
         (binaryEntropy kernel.childMarginal -
           binaryEntropy kernel.parentProbability) / 2 := by
   have hzeroAmplitude :
-      0 < Real.sqrt (1 - kernel.childMarginal) :=
+      0 < z9 (1 - kernel.childMarginal) :=
     Real.sqrt_pos.mpr (sub_pos.mpr hmarginal_one)
-  have honeAmplitude : 0 < Real.sqrt kernel.childMarginal :=
+  have honeAmplitude : 0 < z9 kernel.childMarginal :=
     Real.sqrt_pos.mpr hmarginal_zero
   have hamplitudes :
       Real.sqrt (1 - kernel.childMarginal) ^ 2 +
           Real.sqrt kernel.childMarginal ^ 2 = 1 := by
-    rw [Real.sq_sqrt (sub_pos.mpr hmarginal_one).le,
+    rw [xe (sub_pos.mpr hmarginal_one).le,
       Real.sq_sqrt hmarginal_zero.le]
     ring
   have hpotential := logPotential_le
     kernel.parentProbability
-    (Real.sqrt (1 - kernel.childMarginal))
-    (Real.sqrt kernel.childMarginal)
+    (z9 (1 - kernel.childMarginal))
+    (z9 kernel.childMarginal)
     kernel.parentProbability_nonneg kernel.parentProbability_le_one
     hzeroAmplitude honeAmplitude hamplitudes
   have hreduction := conditionalEntropy_logsum_reduction kernel
@@ -1856,18 +1865,18 @@ theorem conditionalEntropy_bound_of_marginal_interior
   have hright :
       (entropyConstant + entropySlope * kernel.averageDisagreement +
         (binaryEntropy kernel.childMarginal -
-          binaryEntropy kernel.parentProbability) / 2) * Real.log 2 =
-        entropyConstant * Real.log 2 +
-          (-Real.log (9 / 16)) * kernel.averageDisagreement +
-          (Real.binEntropy kernel.childMarginal -
+          binaryEntropy kernel.parentProbability) / 2) * z0 2 =
+        entropyConstant * z0 2 +
+          (-z0 (9 / 16)) * kernel.averageDisagreement +
+          (z3 kernel.childMarginal -
             Real.binEntropy kernel.parentProbability) / 2 := by
     unfold binaryEntropy entropySlope
     field_simp [log_two_pos.ne']
   have hscaled :
-      kernel.conditionalEntropy * Real.log 2 ≤
+      kernel.conditionalEntropy * z0 2 ≤
         (entropyConstant + entropySlope * kernel.averageDisagreement +
           (binaryEntropy kernel.childMarginal -
-            binaryEntropy kernel.parentProbability) / 2) * Real.log 2 := by
+            binaryEntropy kernel.parentProbability) / 2) * z0 2 := by
     rw [hright]
     linarith
   exact (mul_le_mul_iff_of_pos_right log_two_pos).mp hscaled
@@ -1884,12 +1893,12 @@ theorem conditionalEntropy_bound (kernel : BinaryPairKernel) :
   have hmixing_le_one (n : ℕ) : mixing n ≤ 1 := by
     dsimp [mixing]
     apply (div_le_one (by positivity)).mpr
-    have hn : (0 : ℝ) ≤ (n : ℝ) := Nat.cast_nonneg n
+    have hn : (0 : ℝ) ≤ (n : ℝ) := x8 n
     linarith
   let approximation : ℕ → BinaryPairKernel := fun n =>
     smoothed kernel (mixing n) (hmixing_pos n).le (hmixing_le_one n)
   have hmixing_tendsto :
-      Filter.Tendsto mixing Filter.atTop (nhds 0) := by
+      Filter.Tendsto mixing za (nhds 0) := by
     simpa [mixing] using
       (tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ))
   have hmarginal_zero (n : ℕ) : 0 < (approximation n).childMarginal := by
@@ -2088,7 +2097,7 @@ theorem withoutReplacementBinaryPairMass_sum
     have htwo : (2 : ℝ) ≤ (parentCount : ℝ) := by
       exact_mod_cast hparents
     linarith
-  simp [Fintype.univ_bool,
+  simp [zg,
     withoutReplacementBinaryPairMass, empiricalBinaryOutcomeCount]
   field_simp [hparent_real.ne', hparent_minus.ne']
   ring
@@ -2117,7 +2126,7 @@ theorem withoutReplacementBinaryPairExpectation_sub
     have htwo : (2 : ℝ) ≤ (parentCount : ℝ) := by
       exact_mod_cast hparents
     linarith
-  simp [withoutReplacementBinaryPairExpectation, Fintype.univ_bool,
+  simp [withoutReplacementBinaryPairExpectation, zg,
     withoutReplacementBinaryPairMass, empiricalBinaryOutcomeCount,
     independentBinaryPairMass, binaryCoinMass]
   field_simp [hparent_real.ne', hparent_minus.ne']
@@ -2195,9 +2204,9 @@ theorem withoutReplacementBinaryPairExpectation_nonneg
     (hf : ∀ left right, 0 ≤ f left right) :
     0 ≤ withoutReplacementBinaryPairExpectation parentCount oneCount f := by
   unfold withoutReplacementBinaryPairExpectation
-  apply Finset.sum_nonneg
+  apply xa
   intro left _
-  apply Finset.sum_nonneg
+  apply xa
   intro right _
   exact mul_nonneg
     (withoutReplacementBinaryPairMass_nonneg
@@ -2217,9 +2226,9 @@ theorem withoutReplacementBinaryPairExpectation_le_one
           f left right) ≤
       ∑ left : Bool, ∑ right : Bool,
         withoutReplacementBinaryPairMass parentCount oneCount left right * 1 := by
-          apply Finset.sum_le_sum
+          apply z7
           intro left _
-          apply Finset.sum_le_sum
+          apply z7
           intro right _
           exact mul_le_mul_of_nonneg_left (hf left right)
             (withoutReplacementBinaryPairMass_nonneg
@@ -2444,22 +2453,22 @@ theorem empiricalConditionalEntropy_bound
       rw [herror]
 
 theorem binEntropy_upper {x : ℝ} (hx : 0 < x) (hxone : x < 1) :
-    Real.binEntropy x ≤ -x * Real.log x + x := by
+    Real.binEntropy x ≤ -x * z0 x + x := by
   have hc : 0 < 1 - x := sub_pos.mpr hxone
-  have hlog := Real.log_le_sub_one_of_pos (inv_pos.mpr hc)
-  rw [Real.log_inv] at hlog
+  have hlog := xr (inv_pos.mpr hc)
+  rw [zl] at hlog
   have hscaled := mul_le_mul_of_nonneg_left hlog hc.le
   have hid : (1 - x) * ((1 - x)⁻¹ - 1) = x := by
     field_simp
     ring
   rw [hid] at hscaled
-  simp only [Real.binEntropy, Real.log_inv]
+  simp only [z3, zl]
   nlinarith only [hscaled]
 
 theorem entropySlope_lt_one : entropySlope < 1 := by
-  have hpositive : 0 < Real.log (9 / 8 : ℝ) := Real.log_pos (by norm_num)
-  have hidentity : Real.log (9 / 8 : ℝ) = Real.log 2 + Real.log (9 / 16) := by
-    rw [← Real.log_mul (by norm_num : (2 : ℝ) ≠ 0)
+  have hpositive : 0 < z0 (9 / 8 : ℝ) := qh (by norm_num)
+  have hidentity : z0 (9 / 8 : ℝ) = z0 2 + z0 (9 / 16) := by
+    rw [← x1 (by norm_num : (2 : ℝ) ≠ 0)
       (by norm_num : (9 / 16 : ℝ) ≠ 0)]
     congr 1
     norm_num
@@ -2476,11 +2485,11 @@ theorem base_entropy_small :
   have hlog := Real.log_lt_log (show (0 : ℝ) < SparseRamseyCounterexample.baseSize by
     norm_num [SparseRamseyCounterexample.baseSize])
     (show (SparseRamseyCounterexample.baseSize : ℝ) < (2 : ℝ) ^ 24 by norm_num [SparseRamseyCounterexample.baseSize])
-  rw [Real.log_pow] at hlog
-  norm_num only [Nat.cast_ofNat] at hlog
+  rw [x5] at hlog
+  norm_num only [qz] at hlog
   have htwo := SparseRamseyCounterexample.zz06.1
-  have hlogrecip : Real.log (1 / (SparseRamseyCounterexample.baseSize : ℝ)) =
-      -Real.log (SparseRamseyCounterexample.baseSize : ℝ) := by simp
+  have hlogrecip : z0 (1 / (SparseRamseyCounterexample.baseSize : ℝ)) =
+      -z0 (SparseRamseyCounterexample.baseSize : ℝ) := by simp
   rw [hlogrecip] at hbound
   unfold binaryEntropy
   apply (div_lt_iff₀ log_two_pos).mpr
@@ -2580,22 +2589,22 @@ theorem coefficient_le_cap (n k j : ℕ)
 
 theorem monic_positive (n k : ℕ) (x : ℝ)
     (hkpos : 0 < k) (hk : 2 * k ≤ n + 1)
-    (hx : 2 * Real.sqrt ((k : ℝ) * ((n : ℝ) - k + 1)) ≤ x) :
+    (hx : 2 * z9 ((k : ℝ) * ((n : ℝ) - k + 1)) ≤ x) :
     0 < monic n x k := by
   have hkR : 0 < (k : ℝ) := by exact_mod_cast hkpos
   have hnR : (k : ℝ) ≤ (n : ℝ) := by exact_mod_cast (show k ≤ n by omega)
   have hcap : 0 < (k : ℝ) * ((n : ℝ) - k + 1) := by positivity
   apply recurrence_positive_above_cap
     (fun j => ((j : ℝ) + 1) * ((n : ℝ) - j)) x
-    (Real.sqrt ((k : ℝ) * ((n : ℝ) - k + 1))) k
-    (Real.sqrt_pos.mpr hcap) hx ?_ k le_rfl
+    (z9 ((k : ℝ) * ((n : ℝ) - k + 1))) k
+    (xt.mpr hcap) hx ?_ k le_rfl
   intro j hj
-  rw [Real.sq_sqrt hcap.le]
+  rw [xe hcap.le]
   exact coefficient_le_cap n k j hk (by omega)
 
 theorem recurrence_neg (coefficient : ℕ → ℝ) (x : ℝ) (k : ℕ) :
     recurrence coefficient (-x) k = (-1 : ℝ) ^ k * recurrence coefficient x k := by
-  induction k using Nat.twoStepInduction with
+  induction k using qk with
   | zero => norm_num [recurrence]
   | one => norm_num [recurrence]
   | more k ih0 ih1 =>
@@ -2611,7 +2620,7 @@ theorem monic_neg (n k : ℕ) (x : ℝ) :
 theorem negative_implies_inside (n k : ℕ) (x : ℝ)
     (hkpos : 0 < k) (hk : 2 * k ≤ n + 1) (heven : Even k)
     (hnegative : monic n x k < 0) :
-    |x| < 2 * Real.sqrt ((k : ℝ) * ((n : ℝ) - k + 1)) := by
+    |x| < 2 * z9 ((k : ℝ) * ((n : ℝ) - k + 1)) := by
   apply lt_of_not_ge
   intro houtside
   rcases le_abs.mp houtside with hright | hleft
@@ -2688,20 +2697,20 @@ theorem binomialModeRatio_le_of_lt
   have hcomplement :
       1 - (mode : ℝ) / (trialCount : ℝ) =
         ((trialCount - mode : ℕ) : ℝ) / (trialCount : ℝ) := by
-    rw [Nat.cast_sub hmode]
+    rw [zm hmode]
     field_simp
   rw [hcomplement, ← mul_div_assoc, ← mul_div_assoc,
     div_le_div_iff_of_pos_right htrials_real,
     Nat.cast_sub hmode,
     Nat.cast_sub (show successCount ≤ trialCount by omega),
-    Nat.cast_add, Nat.cast_one]
+    Nat.cast_add, xf]
   have hgap :
       0 ≤ (mode : ℝ) - (successCount : ℝ) - 1 := by
     have hcast : (successCount : ℝ) + 1 ≤ (mode : ℝ) := by
       exact_mod_cast (show successCount + 1 ≤ mode by omega)
     linarith
-  have hproduct := mul_nonneg (Nat.cast_nonneg trialCount) hgap
-  have hmode_nonneg : 0 ≤ (mode : ℝ) := Nat.cast_nonneg mode
+  have hproduct := mul_nonneg (x8 trialCount) hgap
+  have hmode_nonneg : 0 ≤ (mode : ℝ) := x8 mode
   nlinarith
 
 theorem binomialModeRatio_le_of_ge
@@ -2719,19 +2728,19 @@ theorem binomialModeRatio_le_of_ge
   have hcomplement :
       1 - (mode : ℝ) / (trialCount : ℝ) =
         ((trialCount - mode : ℕ) : ℝ) / (trialCount : ℝ) := by
-    rw [Nat.cast_sub hmode]
+    rw [zm hmode]
     field_simp
   rw [hcomplement, ← mul_div_assoc, ← mul_div_assoc,
     div_le_div_iff_of_pos_right htrials_real,
     Nat.cast_sub (Nat.le_of_lt hsuccess),
     Nat.cast_sub hmode,
-    Nat.cast_add, Nat.cast_one]
+    Nat.cast_add, xf]
   have hgap :
       0 ≤ (successCount : ℝ) - (mode : ℝ) := by
     have hcast : (mode : ℝ) ≤ (successCount : ℝ) := by
       exact_mod_cast hcount
     linarith
-  have hproduct := mul_nonneg (Nat.cast_nonneg trialCount) hgap
+  have hproduct := mul_nonneg (x8 trialCount) hgap
   have hmode_le : (mode : ℝ) ≤ (trialCount : ℝ) := by
     exact_mod_cast hmode
   nlinarith
@@ -2884,7 +2893,7 @@ theorem binomialProbabilityMass_le_mode
         index ≤ mode →
           binomialProbabilityMass trialCount successCount probability ≤
             binomialProbabilityMass trialCount index probability := by
-      induction index, hindex using Nat.le_induction with
+      induction index, hindex using qs with
       | base =>
         intro _
         exact le_rfl
@@ -2898,7 +2907,7 @@ theorem binomialProbabilityMass_le_mode
         index ≤ trialCount →
           binomialProbabilityMass trialCount index probability ≤
             binomialProbabilityMass trialCount mode probability := by
-      induction index, hindex using Nat.le_induction with
+      induction index, hindex using qs with
       | base =>
         intro _
         exact le_rfl
@@ -2910,19 +2919,19 @@ theorem binomialProbabilityMass_le_mode
 
 theorem binomialProbabilityMass_sum_eq_one
     (trialCount : ℕ) (probability : ℝ) :
-    (∑ successCount ∈ Finset.range (trialCount + 1),
+    (∑ successCount ∈ zd (trialCount + 1),
       binomialProbabilityMass trialCount successCount probability) = 1 := by
   unfold binomialProbabilityMass
   calc
-    (∑ successCount ∈ Finset.range (trialCount + 1),
+    (∑ successCount ∈ zd (trialCount + 1),
       (trialCount.choose successCount : ℝ) *
         probability ^ successCount *
         (1 - probability) ^ (trialCount - successCount)) =
-      ∑ successCount ∈ Finset.range (trialCount + 1),
+      ∑ successCount ∈ zd (trialCount + 1),
         probability ^ successCount *
           (1 - probability) ^ (trialCount - successCount) *
           (trialCount.choose successCount : ℝ) := by
-            apply Finset.sum_congr rfl
+            apply z6 rfl
             intro successCount _
             ring
     _ = (probability + (1 - probability)) ^ trialCount :=
@@ -2941,19 +2950,19 @@ theorem binomialProbabilityMass_mode_ge_inverse
   apply (div_le_iff₀ hdenominator).mpr
   calc
     (1 : ℝ) =
-      ∑ successCount ∈ Finset.range (trialCount + 1),
+      ∑ successCount ∈ zd (trialCount + 1),
         binomialProbabilityMass trialCount successCount
           ((mode : ℝ) / (trialCount : ℝ)) :=
       (binomialProbabilityMass_sum_eq_one
         trialCount ((mode : ℝ) / (trialCount : ℝ))).symm
-    _ ≤ ∑ _successCount ∈ Finset.range (trialCount + 1),
+    _ ≤ ∑ _successCount ∈ zd (trialCount + 1),
         binomialProbabilityMass trialCount mode
           ((mode : ℝ) / (trialCount : ℝ)) := by
-      apply Finset.sum_le_sum
+      apply z7
       intro successCount hsuccess
       apply binomialProbabilityMass_le_mode
         trialCount mode successCount hmode
-      have hbound := Finset.mem_range.mp hsuccess
+      have hbound := xw.mp hsuccess
       omega
     _ = binomialProbabilityMass trialCount mode
           ((mode : ℝ) / (trialCount : ℝ)) *
@@ -2977,7 +2986,7 @@ theorem binomialProbabilityMass_mode_mul_exp_entropy
     have htrials : (trialCount : ℝ) ≠ 0 := by
       exact_mod_cast hzero
     simp [binomialProbabilityMass, htrials]
-  have hmode_pos : 0 < mode := Nat.pos_of_ne_zero hzero
+  have hmode_pos : 0 < mode := xh hzero
   have hmode_lt : mode < trialCount :=
     lt_of_le_of_ne hmode hfull
   have htrials : 0 < trialCount := by omega
@@ -2998,12 +3007,12 @@ theorem binomialProbabilityMass_mode_mul_exp_entropy
         (1 - probability) ^ (trialCount - mode) := by
     positivity
   have hentropy :
-      (trialCount : ℝ) * Real.binEntropy probability =
-        -(mode : ℝ) * Real.log probability -
+      (trialCount : ℝ) * z3 probability =
+        -(mode : ℝ) * z0 probability -
           ((trialCount - mode : ℕ) : ℝ) *
             Real.log (1 - probability) := by
-    unfold Real.binEntropy
-    rw [Real.log_inv, Real.log_inv, Nat.cast_sub hmode]
+    unfold z3
+    rw [zl, zl, zm hmode]
     dsimp [probability]
     field_simp [htrials_real.ne']
     ring
@@ -3011,32 +3020,32 @@ theorem binomialProbabilityMass_mode_mul_exp_entropy
       Real.log
         (probability ^ mode *
           (1 - probability) ^ (trialCount - mode)) +
-        (trialCount : ℝ) * Real.binEntropy probability = 0 := by
-    rw [Real.log_mul
+        (trialCount : ℝ) * z3 probability = 0 := by
+    rw [x1
       (pow_pos hprobability mode).ne'
       (pow_pos hcomplement (trialCount - mode)).ne',
-      Real.log_pow, Real.log_pow, hentropy]
+      Real.log_pow, x5, hentropy]
     ring
   change
     binomialProbabilityMass trialCount mode probability *
-      Real.exp ((trialCount : ℝ) * Real.binEntropy probability) =
+      Real.exp ((trialCount : ℝ) * z3 probability) =
       (trialCount.choose mode : ℝ)
   calc
     binomialProbabilityMass trialCount mode probability *
-        Real.exp ((trialCount : ℝ) * Real.binEntropy probability) =
+        Real.exp ((trialCount : ℝ) * z3 probability) =
       (trialCount.choose mode : ℝ) *
         (probability ^ mode *
           (1 - probability) ^ (trialCount - mode) *
-          Real.exp ((trialCount : ℝ) * Real.binEntropy probability)) := by
+          Real.exp ((trialCount : ℝ) * z3 probability)) := by
         unfold binomialProbabilityMass
         ring
     _ = (trialCount.choose mode : ℝ) *
         Real.exp
-          (Real.log
+          (z0
               (probability ^ mode *
                 (1 - probability) ^ (trialCount - mode)) +
-            (trialCount : ℝ) * Real.binEntropy probability) := by
-          rw [Real.exp_add, Real.exp_log hproduct]
+            (trialCount : ℝ) * z3 probability) := by
+          rw [zb, zp hproduct]
     _ = (trialCount.choose mode : ℝ) := by
       rw [hlog]
       simp
@@ -3053,11 +3062,11 @@ theorem exp_binary_entropy_div_le_choose
   have hmode := binomialProbabilityMass_mode_ge_inverse
     trialCount successCount hcount
   have hexponential :
-      0 ≤ Real.exp
+      0 ≤ z1
         ((trialCount : ℝ) *
           Real.binEntropy
             ((successCount : ℝ) / (trialCount : ℝ))) :=
-    (Real.exp_pos _).le
+    (zo _).le
   calc
     Real.exp
         ((trialCount : ℝ) *
@@ -3092,12 +3101,12 @@ theorem binomial_probability_term_le_one
   have hcomplement : 0 ≤ 1 - probability :=
     sub_nonneg.mpr hprobability_one
   have hsum :
-      (∑ count ∈ Finset.range (trialCount + 1),
+      (∑ count ∈ zd (trialCount + 1),
         probability ^ count *
           (1 - probability) ^ (trialCount - count) *
           (trialCount.choose count : ℝ)) = 1 := by
     calc
-      (∑ count ∈ Finset.range (trialCount + 1),
+      (∑ count ∈ zd (trialCount + 1),
           probability ^ count *
             (1 - probability) ^ (trialCount - count) *
             (trialCount.choose count : ℝ)) =
@@ -3107,13 +3116,13 @@ theorem binomial_probability_term_le_one
         rw [show probability + (1 - probability) = 1 by ring]
         simp
   have hterm := Finset.single_le_sum
-    (s := Finset.range (trialCount + 1))
+    (s := zd (trialCount + 1))
     (f := fun count : ℕ =>
       probability ^ count *
         (1 - probability) ^ (trialCount - count) *
         (trialCount.choose count : ℝ))
     (fun count _ => by positivity)
-    (show successCount ∈ Finset.range (trialCount + 1) by
+    (show successCount ∈ zd (trialCount + 1) by
       simp; omega)
   rw [hsum] at hterm
   nlinarith
@@ -3134,7 +3143,7 @@ theorem log_choose_le_binary_entropy
     · have htrials_real : (trialCount : ℝ) ≠ 0 := by
         exact_mod_cast htrials
       simp [htrials_real]
-  have hsuccess : 0 < successCount := Nat.pos_of_ne_zero hzero
+  have hsuccess : 0 < successCount := xh hzero
   have hstrict : successCount < trialCount :=
     lt_of_le_of_ne hcount hfull
   have htrials : 0 < trialCount :=
@@ -3151,7 +3160,7 @@ theorem log_choose_le_binary_entropy
   have hcomplement : 0 < 1 - probability :=
     sub_pos.mpr hprobability_lt_one
   have hchoose : 0 < (trialCount.choose successCount : ℝ) := by
-    exact_mod_cast Nat.choose_pos hcount
+    exact_mod_cast xd hcount
   have hmass := binomial_probability_term_le_one
     trialCount successCount probability hcount
     hprobability_pos.le hprobability_lt_one.le
@@ -3160,27 +3169,27 @@ theorem log_choose_le_binary_entropy
         probability ^ successCount *
         (1 - probability) ^ (trialCount - successCount) := by
     positivity
-  have hlogmass := Real.log_le_log hproduct hmass
+  have hlogmass := q1 hproduct hmass
   simp only [Real.log_one] at hlogmass
-  rw [Real.log_mul
+  rw [x1
       (mul_pos hchoose (pow_pos hprobability_pos _)).ne'
       (pow_pos hcomplement _).ne',
     Real.log_mul hchoose.ne' (pow_pos hprobability_pos _).ne',
-    Real.log_pow, Real.log_pow] at hlogmass
+    Real.log_pow, x5] at hlogmass
   have htrials_real : (trialCount : ℝ) ≠ 0 := by
     exact_mod_cast htrials.ne'
   have hentropy :
-      (trialCount : ℝ) * Real.binEntropy probability =
-        -(successCount : ℝ) * Real.log probability -
+      (trialCount : ℝ) * z3 probability =
+        -(successCount : ℝ) * z0 probability -
           ((trialCount - successCount : ℕ) : ℝ) *
             Real.log (1 - probability) := by
-    unfold Real.binEntropy
-    rw [Real.log_inv, Real.log_inv, Nat.cast_sub hcount]
+    unfold z3
+    rw [zl, zl, zm hcount]
     dsimp [probability]
     field_simp [htrials_real]
     ring
-  change Real.log (trialCount.choose successCount : ℝ) ≤
-    (trialCount : ℝ) * Real.binEntropy probability
+  change z0 (trialCount.choose successCount : ℝ) ≤
+    (trialCount : ℝ) * z3 probability
   rw [hentropy]
   linarith
 
@@ -3192,7 +3201,7 @@ theorem choose_le_exp_binary_entropy
         ((trialCount : ℝ) *
           Real.binEntropy ((successCount : ℝ) / (trialCount : ℝ))) := by
   have hchoose : 0 < (trialCount.choose successCount : ℝ) := by
-    exact_mod_cast Nat.choose_pos hcount
+    exact_mod_cast xd hcount
   exact (Real.log_le_iff_le_exp hchoose).mp
     (log_choose_le_binary_entropy trialCount successCount hcount)
 
@@ -3216,10 +3225,10 @@ theorem choose_product_le_exp_binary_entropy
             Real.binEntropy
               ((success index : ℝ) / (population index : ℝ))) := by
         exact Finset.prod_le_prod
-          (fun index _ => Nat.cast_nonneg ((population index).choose (success index)))
+          (fun index _ => x8 ((population index).choose (success index)))
           (fun index _ =>
             choose_le_exp_binary_entropy (population index) (success index) (hcount index))
-    _ = Real.exp
+    _ = z1
         (∑ index : ι,
           (population index : ℝ) *
             Real.binEntropy
@@ -3233,7 +3242,7 @@ abbrev HammingWord (dimension : ℕ) := Fin dimension → Bool
 noncomputable def booleanWordOnes {ι : Type*} [Fintype ι]
     (word : ι → Bool) : Finset ι := by
   classical
-  exact Finset.univ.filter (fun index => word index = true)
+  exact z5.filter (fun index => word index = true)
 
 theorem booleanWordOnes_card_equiv
     {ι κ : Type*} [Fintype ι] [Fintype κ]
@@ -3242,33 +3251,33 @@ theorem booleanWordOnes_card_equiv
     (booleanWordOnes (fun index : ι => word (equivalence index))).card =
       (booleanWordOnes word).card := by
   classical
-  apply Finset.card_bij
+  apply qy
     (fun index _ => equivalence index)
   · intro index hindex
-    have hone := (Finset.mem_filter.mp hindex).2
+    have hone := (z2.mp hindex).2
     unfold booleanWordOnes
-    exact Finset.mem_filter.mpr
-      ⟨Finset.mem_univ _, hone⟩
+    exact z2.mpr
+      ⟨z8 _, hone⟩
   · intro first _ second _ hequal
     exact equivalence.injective hequal
   · intro index hindex
     refine ⟨equivalence.symm index, ?_, equivalence.apply_symm_apply index⟩
     unfold booleanWordOnes
-    apply Finset.mem_filter.mpr
-    refine ⟨Finset.mem_univ _, ?_⟩
-    have hone := (Finset.mem_filter.mp hindex).2
+    apply z2.mpr
+    refine ⟨z8 _, ?_⟩
+    have hone := (z2.mp hindex).2
     simpa using hone
 
 noncomputable def booleanWordsOfWeight (ι : Type*) [Fintype ι]
     (weight : ℕ) : Finset (ι → Bool) := by
   classical
-  exact Finset.univ.filter
+  exact z5.filter
     (fun word => (booleanWordOnes word).card = weight)
 
 noncomputable def booleanWordsOfWeightEquiv
     (ι : Type*) [Fintype ι] (weight : ℕ) :
     ↥(booleanWordsOfWeight ι weight) ≃
-      ↥((Finset.univ : Finset ι).powersetCard weight) := by
+      ↥((z5 : Finset ι).powersetCard weight) := by
   classical
   refine
     { toFun := fun word => ⟨booleanWordOnes word.val, ?_⟩
@@ -3276,23 +3285,23 @@ noncomputable def booleanWordsOfWeightEquiv
         ⟨fun index => decide (index ∈ support.val), ?_⟩
       left_inv := ?_
       right_inv := ?_ }
-  · apply Finset.mem_powersetCard.mpr
-    refine ⟨Finset.subset_univ _, ?_⟩
+  · apply zf.mpr
+    refine ⟨xq _, ?_⟩
     have hword :
         word.val ∈
-          (Finset.univ.filter
+          (z5.filter
             (fun candidate : ι → Bool =>
               (booleanWordOnes candidate).card = weight)) := by
       simpa only [booleanWordsOfWeight] using word.property
-    exact (Finset.mem_filter.mp hword).2
+    exact (z2.mp hword).2
   · have hsupport :=
-      (Finset.mem_powersetCard.mp support.property).2
+      (zf.mp support.property).2
     have hones :
         booleanWordOnes
           (fun index : ι => decide (index ∈ support.val)) = support.val := by
       ext index
       simp [booleanWordOnes]
-    simp only [booleanWordsOfWeight, Finset.mem_filter,
+    simp only [booleanWordsOfWeight, z2,
       Finset.mem_univ, true_and]
     rw [hones]
     exact hsupport
@@ -3309,17 +3318,17 @@ noncomputable def booleanWordsOfWeightEquiv
 theorem booleanWordsOfWeight_card
     (ι : Type*) [Fintype ι] (weight : ℕ) :
     (booleanWordsOfWeight ι weight).card =
-      (Fintype.card ι).choose weight := by
+      (z4 ι).choose weight := by
   calc
     (booleanWordsOfWeight ι weight).card =
         Fintype.card ↥(booleanWordsOfWeight ι weight) :=
-      (Fintype.card_coe _).symm
-    _ = Fintype.card
-        ↥((Finset.univ : Finset ι).powersetCard weight) :=
+      (ze _).symm
+    _ = z4
+        ↥((z5 : Finset ι).powersetCard weight) :=
       Fintype.card_congr (booleanWordsOfWeightEquiv ι weight)
-    _ = ((Finset.univ : Finset ι).powersetCard weight).card :=
+    _ = ((z5 : Finset ι).powersetCard weight).card :=
       Fintype.card_coe _
-    _ = (Fintype.card ι).choose weight := by
+    _ = (z4 ι).choose weight := by
       simp
 
 abbrev ClassificationFiber
@@ -3352,11 +3361,11 @@ noncomputable def classifiedWordSupportEquiv
   · have hbit : word index.val.val = true := by
       have hmembership :
           index.val ∈
-            (Finset.univ.filter
+            (z5.filter
               (fun candidate : ClassificationFiber classify group =>
                 word candidate.val = true)) := by
         simpa only [booleanWordOnes] using index.property
-      exact (Finset.mem_filter.mp hmembership).2
+      exact (z2.mp hmembership).2
     simp [classifiedWordOnes, classificationGroup,
       index.val.property, hbit]
   · have hmembership :
@@ -3364,14 +3373,14 @@ noncomputable def classifiedWordSupportEquiv
           (classificationGroup classify group).filter
             (fun candidate => word candidate = true) := by
       simpa only [classifiedWordOnes] using index.property
-    have hgroup := (Finset.mem_filter.mp hmembership).1
-    exact (Finset.mem_filter.mp hgroup).2
+    have hgroup := (z2.mp hmembership).1
+    exact (z2.mp hgroup).2
   · have hmembership :
         index.val ∈
           (classificationGroup classify group).filter
             (fun candidate => word candidate = true) := by
       simpa only [classifiedWordOnes] using index.property
-    have hbit := (Finset.mem_filter.mp hmembership).2
+    have hbit := (z2.mp hmembership).2
     simp [booleanWordOnes, hbit]
   · intro index
     apply Subtype.ext
@@ -3390,8 +3399,8 @@ theorem classifiedWordOnes_card
   calc
     (classifiedWordOnes classify group word).card =
         Fintype.card ↥(classifiedWordOnes classify group word) :=
-      (Fintype.card_coe _).symm
-    _ = Fintype.card
+      (ze _).symm
+    _ = z4
         ↥(booleanWordOnes
           (fun index : ClassificationFiber classify group => word index.val)) :=
       Fintype.card_congr
@@ -3404,7 +3413,7 @@ noncomputable def classifiedBooleanWords
     {ι γ : Type*} [Fintype ι] [Fintype γ] [DecidableEq γ]
     (classify : ι → γ) (counts : γ → ℕ) : Finset (ι → Bool) := by
   classical
-  exact Finset.univ.filter
+  exact z5.filter
     (fun word => ∀ group,
       (classifiedWordOnes classify group word).card = counts group)
 
@@ -3425,18 +3434,18 @@ noncomputable def classifiedBooleanWordsEquiv
       right_inv := ?_ }
   · have hmembership :
         word.val ∈
-          (Finset.univ.filter
+          (z5.filter
             (fun candidate : ι → Bool =>
               ∀ group,
                 (classifiedWordOnes classify group candidate).card =
                   counts group)) := by
       simpa only [classifiedBooleanWords] using word.property
-    have hprofile := (Finset.mem_filter.mp hmembership).2 group
-    simp only [booleanWordsOfWeight, Finset.mem_filter,
+    have hprofile := (z2.mp hmembership).2 group
+    simp only [booleanWordsOfWeight, z2,
       Finset.mem_univ, true_and]
     exact (classifiedWordOnes_card classify group word.val).symm.trans
       hprofile
-  · simp only [classifiedBooleanWords, Finset.mem_filter,
+  · simp only [classifiedBooleanWords, z2,
       Finset.mem_univ, true_and]
     intro group
     rw [classifiedWordOnes_card]
@@ -3452,7 +3461,7 @@ noncomputable def classifiedBooleanWordsEquiv
     rw [hrestriction]
     have hmembership := (pieces group).property
     unfold booleanWordsOfWeight at hmembership
-    exact (Finset.mem_filter.mp hmembership).2
+    exact (z2.mp hmembership).2
   · intro word
     apply Subtype.ext
     funext index
@@ -3470,13 +3479,13 @@ theorem classifiedBooleanWords_card
     (classify : ι → γ) (counts : γ → ℕ) :
     (classifiedBooleanWords classify counts).card =
       ∏ group : γ,
-        (Fintype.card (ClassificationFiber classify group)).choose
+        (z4 (ClassificationFiber classify group)).choose
           (counts group) := by
   calc
     (classifiedBooleanWords classify counts).card =
         Fintype.card ↥(classifiedBooleanWords classify counts) :=
-      (Fintype.card_coe _).symm
-    _ = Fintype.card
+      (ze _).symm
+    _ = z4
         (∀ group : γ,
           ↥(booleanWordsOfWeight
             (ClassificationFiber classify group) (counts group))) :=
@@ -3487,11 +3496,11 @@ theorem classifiedBooleanWords_card
               (ClassificationFiber classify group) (counts group)) := by
       rw [Fintype.card_pi]
     _ = ∏ group : γ,
-          (Fintype.card (ClassificationFiber classify group)).choose
+          (z4 (ClassificationFiber classify group)).choose
             (counts group) := by
-      apply Finset.prod_congr rfl
+      apply xs rfl
       intro group _
-      rw [Fintype.card_coe,
+      rw [ze,
         booleanWordsOfWeight_card]
 
 abbrev PairBitType := Fin 3
@@ -3502,7 +3511,7 @@ abbrev PairTypeCountProfile (parentCount dimension : ℕ) :=
 theorem pairTypeCountProfile_card (parentCount dimension : ℕ) :
     Fintype.card (PairTypeCountProfile parentCount dimension) =
       (parentCount.choose 2 + 1) ^ (3 * dimension) := by
-  simp [PairTypeCountProfile, pow_mul, Nat.mul_comm]
+  simp [PairTypeCountProfile, pow_mul, q6]
 
 noncomputable def pairCoordinateBitType
     {parentCount dimension : ℕ}
@@ -3521,7 +3530,7 @@ noncomputable def pairTypeGroup
     (coordinate : Fin dimension)
     (bitType : PairBitType) : Finset (PairLayer parentCount 1) := by
   classical
-  exact Finset.univ.filter
+  exact z5.filter
     (fun pair => pairCoordinateBitType parents coordinate pair = bitType)
 
 noncomputable def pairCoordinateClassification
@@ -3548,16 +3557,16 @@ noncomputable def pairCoordinateClassificationFiberEquiv
     have hcoordinate : index.val.2 = coordinate := by
       simpa [pairCoordinateClassification] using
         congrArg Prod.snd index.property
-    simp only [pairTypeGroup, Finset.mem_filter,
+    simp only [pairTypeGroup, z2,
       Finset.mem_univ, true_and]
     simpa [pairCoordinateClassification, hcoordinate] using htype
   · have hmembership :
         pair.val ∈
-          (Finset.univ.filter
+          (z5.filter
             (fun candidate : PairLayer parentCount 1 =>
               pairCoordinateBitType parents coordinate candidate = bitType)) := by
       simpa only [pairTypeGroup] using pair.property
-    have htype := (Finset.mem_filter.mp hmembership).2
+    have htype := (z2.mp hmembership).2
     change
       (pairCoordinateBitType parents coordinate pair.val, coordinate) =
         (bitType, coordinate)
@@ -3599,22 +3608,22 @@ theorem sum_pairTypeGroup_card
       parentCount.choose 2 := by
   classical
   have hmaps :
-      (((Finset.univ : Finset (PairLayer parentCount 1)) :
+      (((z5 : Finset (PairLayer parentCount 1)) :
         Set (PairLayer parentCount 1))).MapsTo
           (pairCoordinateBitType parents coordinate)
-          (Finset.univ : Finset PairBitType) := by
+          (z5 : Finset PairBitType) := by
     intro pair _
-    exact Finset.mem_univ _
-  have hpartition := Finset.card_eq_sum_card_fiberwise hmaps
+    exact z8 _
+  have hpartition := xj hmaps
   have hpairs :
-      (Finset.univ : Finset (PairLayer parentCount 1)).card =
+      (z5 : Finset (PairLayer parentCount 1)).card =
         parentCount.choose 2 := by
-    rw [Finset.card_univ, pairLayer_card_succ parentCount 0,
+    rw [xg, pairLayer_card_succ parentCount 0,
       pairLayer_card_zero]
   calc
     (∑ bitType : PairBitType,
         (pairTypeGroup parents coordinate bitType).card) =
-      (Finset.univ : Finset (PairLayer parentCount 1)).card := by
+      (z5 : Finset (PairLayer parentCount 1)).card := by
         simpa [pairTypeGroup] using hpartition.symm
     _ = parentCount.choose 2 := hpairs
 
@@ -3628,11 +3637,11 @@ theorem pairTypeGroup_card_le
   classical
   calc
     (pairTypeGroup parents coordinate bitType).card ≤
-      (Finset.univ : Finset (PairLayer parentCount 1)).card := by
+      (z5 : Finset (PairLayer parentCount 1)).card := by
         unfold pairTypeGroup
-        exact Finset.card_filter_le _ _
+        exact zz _ _
     _ = parentCount.choose 2 := by
-      rw [Finset.card_univ, pairLayer_card_succ parentCount 0,
+      rw [xg, pairLayer_card_succ parentCount 0,
         pairLayer_card_zero]
 
 noncomputable def pairTypeGroupChildOnes
@@ -3655,7 +3664,7 @@ theorem zz09
       (pairTypeGroup parents coordinate bitType).card := by
   classical
   unfold pairTypeGroupChildOnes
-  exact Finset.card_filter_le _ _
+  exact zz _ _
 
 def flattenPairChildArray
     {parentCount dimension : ℕ}
@@ -3673,7 +3682,7 @@ theorem pairChildClassificationOnes_card
       (flattenPairChildArray children)).card =
         (pairTypeGroupChildOnes parents children coordinate bitType).card := by
   classical
-  apply Finset.card_bij (fun index _ => index.1)
+  apply qy (fun index _ => index.1)
   · intro index hindex
     have hclassified :
         index ∈
@@ -3682,15 +3691,15 @@ theorem pairChildClassificationOnes_card
               (fun candidate =>
                 flattenPairChildArray children candidate = true) := by
       simpa only [classifiedWordOnes] using hindex
-    have hparts := Finset.mem_filter.mp hclassified
-    have hgroup := (Finset.mem_filter.mp hparts.1).2
+    have hparts := z2.mp hclassified
+    have hgroup := (z2.mp hparts.1).2
     have htype := congrArg Prod.fst hgroup
     have hcoordinate := congrArg Prod.snd hgroup
     have hcoord : index.2 = coordinate := by
       simpa [pairCoordinateClassification] using hcoordinate
-    simp only [pairTypeGroupChildOnes, Finset.mem_filter]
+    simp only [pairTypeGroupChildOnes, z2]
     constructor
-    · simp only [pairTypeGroup, Finset.mem_filter,
+    · simp only [pairTypeGroup, z2,
         Finset.mem_univ, true_and]
       simpa [pairCoordinateClassification, hcoord] using htype
     · simpa [flattenPairChildArray, hcoord] using hparts.2
@@ -3698,31 +3707,31 @@ theorem pairChildClassificationOnes_card
     apply Prod.ext
     · exact hequal
     · have hfirst_group :=
-        (Finset.mem_filter.mp hfirst).1
+        (z2.mp hfirst).1
       have hsecond_group :=
-        (Finset.mem_filter.mp hsecond).1
+        (z2.mp hsecond).1
       have hfirst_class :=
-        (Finset.mem_filter.mp hfirst_group).2
+        (z2.mp hfirst_group).2
       have hsecond_class :=
-        (Finset.mem_filter.mp hsecond_group).2
+        (z2.mp hsecond_group).2
       have hfirst_coordinate := congrArg Prod.snd hfirst_class
       have hsecond_coordinate := congrArg Prod.snd hsecond_class
       simpa [pairCoordinateClassification] using
         hfirst_coordinate.trans hsecond_coordinate.symm
   · intro pair hpair
     refine ⟨(pair, coordinate), ?_, rfl⟩
-    have hpair_parts := Finset.mem_filter.mp hpair
-    have hpair_type := (Finset.mem_filter.mp hpair_parts.1).2
+    have hpair_parts := z2.mp hpair
+    have hpair_type := (z2.mp hpair_parts.1).2
     change
       (pair, coordinate) ∈
         (classificationGroup (pairCoordinateClassification parents)
           (bitType, coordinate)).filter
             (fun index => flattenPairChildArray children index = true)
-    apply Finset.mem_filter.mpr
+    apply z2.mpr
     constructor
     · unfold classificationGroup
-      apply Finset.mem_filter.mpr
-      refine ⟨Finset.mem_univ _, ?_⟩
+      apply z2.mpr
+      refine ⟨z8 _, ?_⟩
       exact Prod.ext hpair_type rfl
     · exact hpair_parts.2
 
@@ -3744,7 +3753,7 @@ noncomputable def pairChildArraysOfProfile
     (profile : PairTypeCountProfile parentCount dimension) :
     Finset (PairLayer parentCount 1 → HammingWord dimension) := by
   classical
-  exact Finset.univ.filter
+  exact z5.filter
     (fun children => pairChildCountProfile parents children = profile)
 
 noncomputable def pairChildArraysOfProfileEquiv
@@ -3766,8 +3775,8 @@ noncomputable def pairChildArraysOfProfileEquiv
       right_inv := ?_ }
   · have hmembership := children.property
     unfold pairChildArraysOfProfile at hmembership
-    have hprofile := (Finset.mem_filter.mp hmembership).2
-    simp only [classifiedBooleanWords, Finset.mem_filter,
+    have hprofile := (z2.mp hmembership).2
+    simp only [classifiedBooleanWords, z2,
       Finset.mem_univ, true_and]
     rintro ⟨bitType, coordinate⟩
     rw [pairChildClassificationOnes_card]
@@ -3775,7 +3784,7 @@ noncomputable def pairChildArraysOfProfileEquiv
       (fun candidate : PairTypeCountProfile parentCount dimension =>
         (candidate bitType coordinate).val) hprofile
     simpa [pairChildCountProfile] using hcount
-  · simp only [pairChildArraysOfProfile, Finset.mem_filter,
+  · simp only [pairChildArraysOfProfile, z2,
       Finset.mem_univ, true_and]
     funext bitType
     funext coordinate
@@ -3787,7 +3796,7 @@ noncomputable def pairChildArraysOfProfileEquiv
     have hmembership := word.property
     unfold classifiedBooleanWords at hmembership
     have hprofile :=
-      (Finset.mem_filter.mp hmembership).2 (bitType, coordinate)
+      (z2.mp hmembership).2 (bitType, coordinate)
     rw [← pairChildClassificationOnes_card]
     have hflatten :
         flattenPairChildArray
@@ -3820,8 +3829,8 @@ theorem pairChildArraysOfProfile_card
   calc
     (pairChildArraysOfProfile parents profile).card =
       Fintype.card ↥(pairChildArraysOfProfile parents profile) :=
-        (Fintype.card_coe _).symm
-    _ = Fintype.card
+        (ze _).symm
+    _ = z4
       ↥(classifiedBooleanWords
         (pairCoordinateClassification parents)
         (fun index : PairBitType × Fin dimension =>
@@ -3834,7 +3843,7 @@ theorem pairChildArraysOfProfile_card
           (profile index.1 index.2).val)).card :=
         Fintype.card_coe _
     _ = ∏ index : PairBitType × Fin dimension,
-        (Fintype.card
+        (z4
           (ClassificationFiber
             (pairCoordinateClassification parents) index)).choose
           (profile index.1 index.2).val :=
@@ -3845,7 +3854,7 @@ theorem pairChildArraysOfProfile_card
     _ = ∏ index : PairBitType × Fin dimension,
         ((pairTypeGroup parents index.2 index.1).card).choose
           (profile index.1 index.2).val := by
-      apply Finset.prod_congr rfl
+      apply xs rfl
       rintro ⟨bitType, coordinate⟩ _
       rw [pairCoordinateClassificationFiber_card]
 
@@ -3883,10 +3892,10 @@ theorem pairParentCoordinateOneCount_le
   classical
   unfold pairParentCoordinateOneCount booleanWordOnes
   calc
-    (Finset.univ.filter
+    (z5.filter
       (fun parent : Fin parentCount =>
         parents parent coordinate = true)).card ≤
-        (Finset.univ : Finset (Fin parentCount)).card :=
+        (z5 : Finset (Fin parentCount)).card :=
       Finset.card_filter_le _ _
     _ = parentCount := by simp
 
@@ -3896,7 +3905,7 @@ noncomputable def pairParentCoordinateSupport
     (coordinate : Fin dimension)
     (outcome : Bool) : Finset (Fin parentCount) := by
   classical
-  exact Finset.univ.filter
+  exact z5.filter
     (fun parent => parents parent coordinate = outcome)
 
 theorem pairParentCoordinateSupport_true_card
@@ -3917,7 +3926,7 @@ theorem pairParentCoordinateSupport_card_add
   classical
   have hpartition :=
     Finset.card_filter_add_card_filter_not
-      (s := (Finset.univ : Finset (Fin parentCount)))
+      (s := (z5 : Finset (Fin parentCount)))
       (fun parent => parents parent coordinate = false)
   simpa [pairParentCoordinateSupport, Bool.not_eq_false] using hpartition
 
@@ -3963,30 +3972,30 @@ noncomputable def pairTypeGroupHomogeneousEquiv
       right_inv := ?_ }
   · have hmembership := pair.property
     unfold pairTypeGroup at hmembership
-    have htype := (Finset.mem_filter.mp hmembership).2
+    have htype := (z2.mp hmembership).2
     have hhomogeneous :=
       (zz03
         parents coordinate pair.val outcome).mp htype
-    apply Finset.mem_powersetCard.mpr
+    apply zf.mpr
     refine ⟨?_, pair.val.property⟩
     intro parent hparent
     unfold pairParentCoordinateSupport
-    exact Finset.mem_filter.mpr
-      ⟨Finset.mem_univ _, hhomogeneous parent hparent⟩
-  · exact (Finset.mem_powersetCard.mp support.property).2
+    exact z2.mpr
+      ⟨z8 _, hhomogeneous parent hparent⟩
+  · exact (zf.mp support.property).2
   · unfold pairTypeGroup
-    apply Finset.mem_filter.mpr
-    refine ⟨Finset.mem_univ _, ?_⟩
+    apply z2.mpr
+    refine ⟨z8 _, ?_⟩
     apply (zz03
       parents coordinate
-      ⟨support.val, (Finset.mem_powersetCard.mp support.property).2⟩
+      ⟨support.val, (zf.mp support.property).2⟩
       outcome).mpr
     intro parent hparent
     have hsubset :=
-      (Finset.mem_powersetCard.mp support.property).1
+      (zf.mp support.property).1
     have hsupport := hsubset hparent
     unfold pairParentCoordinateSupport at hsupport
-    exact (Finset.mem_filter.mp hsupport).2
+    exact (z2.mp hsupport).2
   · intro pair
     apply Subtype.ext
     apply Subtype.ext
@@ -4009,8 +4018,8 @@ theorem pairTypeGroup_homogeneous_card
       Fintype.card
         ↥(pairTypeGroup parents coordinate
           (if outcome then (1 : PairBitType) else 0)) :=
-      (Fintype.card_coe _).symm
-    _ = Fintype.card
+      (ze _).symm
+    _ = z4
       ↥((pairParentCoordinateSupport parents coordinate outcome).powersetCard 2) :=
       Fintype.card_congr
         (pairTypeGroupHomogeneousEquiv parents coordinate outcome)
@@ -4061,14 +4070,14 @@ theorem pairTypeGroup_mixed_card
         ((pairTypeGroup parents coordinate 2).card : ℝ) =
           (parentCount.choose 2 : ℝ) := by
     exact_mod_cast htotal
-  rw [Nat.cast_choose_two, Nat.cast_choose_two,
-    Nat.cast_choose_two, Nat.cast_sub hones] at htotal_real
+  rw [zs, zs,
+    Nat.cast_choose_two, zm hones] at htotal_real
   have hresult :
       ((pairTypeGroup parents coordinate 2).card : ℝ) =
         (((parentCount -
           pairParentCoordinateOneCount parents coordinate) *
             pairParentCoordinateOneCount parents coordinate : ℕ) : ℝ) := by
-    rw [Nat.cast_mul, Nat.cast_sub hones]
+    rw [Nat.cast_mul, zm hones]
     nlinarith
   exact_mod_cast hresult
 
@@ -4110,7 +4119,7 @@ noncomputable def pairCoordinateKernel
     · simp [bitType, hzero]
     · have hpositive :
           0 < ((pairTypeGroup parents coordinate bitType).card : ℝ) := by
-        exact_mod_cast Nat.pos_of_ne_zero hzero
+        exact_mod_cast xh hzero
       apply (div_le_one hpositive).mpr
       exact_mod_cast hle
 
@@ -4161,10 +4170,10 @@ theorem sum_pairTypeGroupChildOnes_card
       ((support : Finset (PairLayer parentCount 1)) :
         Set (PairLayer parentCount 1)).MapsTo
           (pairCoordinateBitType parents coordinate)
-          (Finset.univ : Finset PairBitType) := by
+          (z5 : Finset PairBitType) := by
     intro pair _
-    exact Finset.mem_univ _
-  have hpartition := Finset.card_eq_sum_card_fiberwise hmaps
+    exact z8 _
+  have hpartition := xj hmaps
   have hfiber (bitType : PairBitType) :
       support.filter
         (fun pair => pairCoordinateBitType parents coordinate pair = bitType) =
@@ -4179,7 +4188,7 @@ theorem sum_pairTypeGroupChildOnes_card
         (support.filter
           (fun pair =>
             pairCoordinateBitType parents coordinate pair = bitType)).card := by
-          apply Finset.sum_congr rfl
+          apply z6 rfl
           intro bitType _
           rw [hfiber]
     _ = support.card := by
@@ -4203,7 +4212,7 @@ theorem pairTypeGroup_probability_mul_childRatio
         coordinate bitType).card : ℝ) /
           (parentCount.choose 2 : ℝ) := by
   have hpair : 0 < (parentCount.choose 2 : ℝ) := by
-    exact_mod_cast Nat.choose_pos hparents
+    exact_mod_cast xd hparents
   by_cases hgroup : (pairTypeGroup parents coordinate bitType).card = 0
   · have hchild :
         (pairTypeGroupChildOnes parents children
@@ -4261,7 +4270,7 @@ theorem pairCoordinateKernel_empiricalConditionalEntropy
     withoutReplacementBinaryPairExpectation
   simp_rw [zz05
     hparents parents coordinate]
-  simp [Fintype.univ_bool,
+  simp [zg,
     pairCoordinateKernel_childProbability,
     pairBitTypeOfOutcomes,
     pairCoordinateConditionalEntropy,
@@ -4299,7 +4308,7 @@ theorem pairCoordinateKernel_empiricalChildMarginal
           ((pairTypeGroupChildOnes parents children
             coordinate bitType).card : ℝ) /
               (parentCount.choose 2 : ℝ) := by
-          apply Finset.sum_congr rfl
+          apply z6 rfl
           intro bitType _
           exact pairTypeGroup_probability_mul_childRatio
             hparents parents children coordinate bitType
@@ -4308,7 +4317,7 @@ theorem pairCoordinateKernel_empiricalChildMarginal
           ((pairTypeGroupChildOnes parents children
             coordinate bitType).card : ℝ)) /
             (parentCount.choose 2 : ℝ) := by
-          rw [Finset.sum_div]
+          rw [qd]
       _ = (pairChildCoordinateOneCount children coordinate : ℝ) /
           (parentCount.choose 2 : ℝ) := by
           congr 1
@@ -4328,7 +4337,7 @@ theorem pairCoordinateKernel_empiricalChildMarginal
         withoutReplacementBinaryPairExpectation
       simp_rw [zz05
         hparents parents coordinate]
-      simp [Fintype.univ_bool,
+      simp [zg,
         pairCoordinateKernel_childProbability,
         pairBitTypeOfOutcomes,
         Fin.sum_univ_succ]
@@ -4420,7 +4429,7 @@ theorem pairCoordinateKernel_empiricalAverageDisagreement
         withoutReplacementBinaryPairExpectation
       simp_rw [zz05
         hparents parents coordinate]
-      simp [Fintype.univ_bool,
+      simp [zg,
         pairCoordinateKernel_childProbability,
         pairBitTypeOfOutcomes,
         BinaryPairKernel.bitDisagreementProbability]
@@ -4481,9 +4490,9 @@ theorem pairCoordinatePairMismatchCount_homogeneous
       ext parent
       constructor
       · intro hmember
-        exact (Finset.mem_filter.mp hmember).1
+        exact (z2.mp hmember).1
       · intro hmember
-        apply Finset.mem_filter.mpr
+        apply z2.mpr
         refine ⟨hmember, ?_⟩
         intro hequal
         apply hchild
@@ -4559,14 +4568,14 @@ theorem pairCoordinatePairMismatchCount_mixed
     · refine ⟨trueParent, ?_⟩
       simp [agreements, htrueParent, htrueBit, hchild]
   have hpartition : mismatches.card + agreements.card = 2 := by
-    have hfilter := Finset.card_filter_add_card_filter_not
+    have hfilter := zt
       (s := pair.val)
       (fun parent =>
         parents parent coordinate ≠ children pair coordinate)
     change mismatches.card + agreements.card = pair.val.card at hfilter
     simpa [pair.property] using hfilter
-  have hmismatch_pos := Finset.card_pos.mpr hmismatch
-  have hagreement_pos := Finset.card_pos.mpr hagreement
+  have hmismatch_pos := x0.mpr hmismatch
+  have hagreement_pos := x0.mpr hagreement
   change mismatches.card = 1
   omega
 
@@ -4586,22 +4595,22 @@ theorem pairCoordinatePairMismatchCount_sum_false
         parents children coordinate pair) =
       ∑ pair ∈ pairTypeGroup parents coordinate 0,
         if children pair coordinate = true then 2 else 0 := by
-        apply Finset.sum_congr rfl
+        apply z6 rfl
         intro pair hpair
         have hmembership :
             pair ∈
-              (Finset.univ.filter
+              (z5.filter
                 (fun candidate : PairLayer parentCount 1 =>
                   pairCoordinateBitType parents coordinate candidate = 0)) := by
           simpa only [pairTypeGroup] using hpair
-        have hgroup := (Finset.mem_filter.mp hmembership).2
+        have hgroup := (z2.mp hmembership).2
         have hterm := pairCoordinatePairMismatchCount_homogeneous
           parents children coordinate pair false hgroup
         cases hchild : children pair coordinate <;>
           simpa [hchild] using hterm
     _ = 2 * (pairTypeGroupChildOnes parents children coordinate 0).card := by
-      rw [← Finset.sum_filter]
-      simp [pairTypeGroupChildOnes, Nat.mul_comm]
+      rw [← zj]
+      simp [pairTypeGroupChildOnes, q6]
 
 theorem pairCoordinatePairMismatchCount_sum_true
     {parentCount dimension : ℕ}
@@ -4622,7 +4631,7 @@ theorem pairCoordinatePairMismatchCount_sum_true
       (pairTypeGroupChildOnes parents children coordinate 1).card +
         zeroChildren.card =
           (pairTypeGroup parents coordinate 1).card := by
-    have hfilter := Finset.card_filter_add_card_filter_not
+    have hfilter := zt
       (s := pairTypeGroup parents coordinate 1)
       (fun pair => children pair coordinate = true)
     simpa [pairTypeGroupChildOnes, zeroChildren] using hfilter
@@ -4637,22 +4646,22 @@ theorem pairCoordinatePairMismatchCount_sum_true
         parents children coordinate pair) =
       ∑ pair ∈ pairTypeGroup parents coordinate 1,
         if children pair coordinate = false then 2 else 0 := by
-        apply Finset.sum_congr rfl
+        apply z6 rfl
         intro pair hpair
         have hmembership :
             pair ∈
-              (Finset.univ.filter
+              (z5.filter
                 (fun candidate : PairLayer parentCount 1 =>
                   pairCoordinateBitType parents coordinate candidate = 1)) := by
           simpa only [pairTypeGroup] using hpair
-        have hgroup := (Finset.mem_filter.mp hmembership).2
+        have hgroup := (z2.mp hmembership).2
         have hterm := pairCoordinatePairMismatchCount_homogeneous
           parents children coordinate pair true hgroup
         cases hchild : children pair coordinate <;>
           simpa [hchild] using hterm
     _ = 2 * zeroChildren.card := by
-      rw [← Finset.sum_filter]
-      simp [zeroChildren, Nat.mul_comm]
+      rw [← zj]
+      simp [zeroChildren, q6]
     _ = 2 *
         ((pairTypeGroup parents coordinate 1).card -
           (pairTypeGroupChildOnes parents children coordinate 1).card) := by
@@ -4673,17 +4682,17 @@ theorem pairCoordinatePairMismatchCount_sum_mixed
       pairCoordinatePairMismatchCount
         parents children coordinate pair) =
       ∑ _pair ∈ pairTypeGroup parents coordinate 2, 1 := by
-        apply Finset.sum_congr rfl
+        apply z6 rfl
         intro pair hpair
         have hmembership :
             pair ∈
-              (Finset.univ.filter
+              (z5.filter
                 (fun candidate : PairLayer parentCount 1 =>
                   pairCoordinateBitType parents coordinate candidate = 2)) := by
           simpa only [pairTypeGroup] using hpair
         exact pairCoordinatePairMismatchCount_mixed
           parents children coordinate pair
-            (Finset.mem_filter.mp hmembership).2
+            (z2.mp hmembership).2
     _ = (pairTypeGroup parents coordinate 2).card := by
       simp
 
@@ -4702,12 +4711,12 @@ theorem sum_pairCoordinatePairMismatchCount
           (pairTypeGroupChildOnes parents children coordinate 1).card) := by
   classical
   have hmaps :
-      (((Finset.univ : Finset (PairLayer parentCount 1)) :
+      (((z5 : Finset (PairLayer parentCount 1)) :
         Set (PairLayer parentCount 1))).MapsTo
           (pairCoordinateBitType parents coordinate)
-          (Finset.univ : Finset PairBitType) := by
+          (z5 : Finset PairBitType) := by
     intro pair _
-    exact Finset.mem_univ _
+    exact z8 _
   have hfiber :=
     (Finset.sum_fiberwise_of_maps_to hmaps
       (fun pair =>
@@ -4744,8 +4753,8 @@ theorem sum_pairCoordinatePairMismatchCount_eq_hammingDist
         ∑ parent ∈ pair.val,
           hammingDist (parents parent) (children pair) := by
   classical
-  rw [Finset.sum_comm]
-  apply Finset.sum_congr rfl
+  rw [x9]
+  apply z6 rfl
   intro pair _
   have hcount (coordinate : Fin dimension) :
       pairCoordinatePairMismatchCount parents children coordinate pair =
@@ -4756,19 +4765,19 @@ theorem sum_pairCoordinatePairMismatchCount_eq_hammingDist
       (pair.val.filter
         (fun parent =>
           parents parent coordinate ≠ children pair coordinate)).card = _
-    exact (Finset.sum_boole _ _).symm
+    exact (qv _ _).symm
   simp_rw [hcount]
-  rw [Finset.sum_comm]
-  apply Finset.sum_congr rfl
+  rw [x9]
+  apply z6 rfl
   intro parent _
   change
     (∑ coordinate : Fin dimension,
       if parents parent coordinate ≠ children pair coordinate
         then 1 else 0) =
-      ((Finset.univ : Finset (Fin dimension)).filter
+      ((z5 : Finset (Fin dimension)).filter
         (fun coordinate =>
           parents parent coordinate ≠ children pair coordinate)).card
-  exact Finset.sum_boole _ _
+  exact qv _ _
 
 theorem pairCoordinateKernel_empiricalAverageDisagreement_eq_mismatches
     {parentCount dimension : ℕ}
@@ -4784,7 +4793,7 @@ theorem pairCoordinateKernel_empiricalAverageDisagreement_eq_mismatches
           parents children coordinate pair : ℕ) : ℝ) /
         (2 * (parentCount.choose 2 : ℝ)) := by
   have hpair : 0 < (parentCount.choose 2 : ℝ) := by
-    exact_mod_cast Nat.choose_pos hparents
+    exact_mod_cast xd hparents
   have hone := zz09
     parents children coordinate 1
   rw [pairCoordinateKernel_empiricalAverageDisagreement
@@ -4892,7 +4901,7 @@ theorem pairChildArrayAverageDisagreement_le_radius
       (radius : ℝ) / (dimension : ℝ) := by
   classical
   have hpair : 0 < (parentCount.choose 2 : ℝ) := by
-    exact_mod_cast Nat.choose_pos (by omega : 2 ≤ parentCount)
+    exact_mod_cast xd (by omega : 2 ≤ parentCount)
   have hdimension_real : 0 < (dimension : ℝ) := by
     exact_mod_cast hdimension
   have htotal :
@@ -4913,18 +4922,18 @@ theorem pairChildArrayAverageDisagreement_le_radius
           parents children
       _ ≤ ∑ pair : PairLayer parentCount 1,
           ∑ _parent ∈ pair.val, radius := by
-        apply Finset.sum_le_sum
+        apply z7
         intro pair _
-        apply Finset.sum_le_sum
+        apply z7
         intro parent hparent
         exact hedges pair parent hparent
       _ = ∑ _pair : PairLayer parentCount 1, 2 * radius := by
-        apply Finset.sum_congr rfl
+        apply z6 rfl
         intro pair _
         simp [pair.property]
       _ = 2 * parentCount.choose 2 * radius := by
         simp [pairLayer_card_succ, pairLayer_card_zero,
-          Nat.mul_assoc, Nat.mul_comm]
+          Nat.mul_assoc, q6]
   have htotal_real :
       (∑ coordinate : Fin dimension,
         ((∑ pair : PairLayer parentCount 1,
@@ -4935,7 +4944,7 @@ theorem pairChildArrayAverageDisagreement_le_radius
   unfold pairChildArrayAverageDisagreement
   simp_rw [pairCoordinateKernel_empiricalAverageDisagreement_eq_mismatches
     (by omega : 2 ≤ parentCount) parents children]
-  rw [← Finset.sum_div]
+  rw [← qd]
   apply (div_le_div_iff_of_pos_right hdimension_real).mpr
   apply (div_le_iff₀ (mul_pos (by norm_num) hpair)).mpr
   nlinarith
@@ -4972,7 +4981,7 @@ theorem pairChildArrayEntropy_empirical_bound
               ((pairParentCoordinateOneCount parents coordinate : ℝ) /
                 (parentCount : ℝ))) / 2 +
           empiricalEntropyError parentCount) := by
-    apply Finset.sum_le_sum
+    apply z7
     intro coordinate _
     exact pairCoordinateConditionalEntropy_empirical_bound
       hparents parents children coordinate
@@ -5005,7 +5014,7 @@ theorem pairChildArrayEntropy_empirical_bound
               (parentCount : ℝ))) / 2) =
         (childEntropySum - parentEntropySum) / 2 := by
     dsimp [childEntropySum, parentEntropySum]
-    rw [← Finset.sum_div, Finset.sum_sub_distrib]
+    rw [← qd, qi]
   have hsum_formula :
       (∑ coordinate : Fin dimension,
         (entropyConstant +
@@ -5056,14 +5065,14 @@ theorem pairChildArrayEntropy_empirical_bound
                   (parentCount : ℝ))) / 2) +
           (∑ _coordinate : Fin dimension,
             empiricalEntropyError parentCount) := by
-            simp only [Finset.sum_add_distrib]
+            simp only [xz]
       _ = (dimension : ℝ) * entropyConstant +
           entropySlope * disagreementSum +
           (childEntropySum - parentEntropySum) / 2 +
           (dimension : ℝ) * empiricalEntropyError parentCount := by
         rw [hentropy_sum]
         dsimp [disagreementSum]
-        rw [← Finset.mul_sum]
+        rw [← zv]
         simp [nsmul_eq_mul]
   calc
     pairChildArrayEntropy parents children ≤
@@ -5126,10 +5135,10 @@ theorem pairCoordinateConditionalEntropy_mass
                 coordinate bitType).card : ℝ) /
               ((pairTypeGroup parents coordinate bitType).card : ℝ)) := by
   have hpair : 0 < (parentCount.choose 2 : ℝ) := by
-    exact_mod_cast Nat.choose_pos hparents
+    exact_mod_cast xd hparents
   unfold pairCoordinateConditionalEntropy
-  rw [Finset.mul_sum]
-  apply Finset.sum_congr rfl
+  rw [zv]
+  apply z6 rfl
   intro bitType _
   field_simp [hpair.ne']
 
@@ -5144,7 +5153,7 @@ theorem pairCoordinateConditionalEntropy_log_mass
           (((pairTypeGroupChildOnes parents children
               coordinate bitType).card : ℝ) /
             ((pairTypeGroup parents coordinate bitType).card : ℝ))) =
-      (parentCount.choose 2 : ℝ) * Real.log 2 *
+      (parentCount.choose 2 : ℝ) * z0 2 *
         pairCoordinateConditionalEntropy parents children coordinate := by
   calc
     (∑ bitType : PairBitType,
@@ -5160,12 +5169,12 @@ theorem pairCoordinateConditionalEntropy_log_mass
                 coordinate bitType).card : ℝ) /
               ((pairTypeGroup parents coordinate bitType).card : ℝ))) *
         Real.log 2 := by
-          rw [Finset.sum_mul]
-          apply Finset.sum_congr rfl
+          rw [xk]
+          apply z6 rfl
           intro bitType _
           unfold binaryEntropy
           field_simp [log_two_pos.ne']
-    _ = (parentCount.choose 2 : ℝ) * Real.log 2 *
+    _ = (parentCount.choose 2 : ℝ) * z0 2 *
         pairCoordinateConditionalEntropy parents children coordinate := by
       rw [← pairCoordinateConditionalEntropy_mass
         hparents parents children coordinate]
@@ -5179,7 +5188,7 @@ theorem pairChildGroup_choose_product_entropy_bound
       ((pairTypeGroup parents index.2 index.1).card).choose
         ((pairTypeGroupChildOnes parents children index.2 index.1).card) : ℝ) ≤
       Real.exp
-        ((parentCount.choose 2 : ℝ) * Real.log 2 *
+        ((parentCount.choose 2 : ℝ) * z0 2 *
           (∑ coordinate : Fin dimension,
             pairCoordinateConditionalEntropy parents children coordinate)) := by
   have hproduct := choose_product_le_exp_binary_entropy
@@ -5196,13 +5205,13 @@ theorem pairChildGroup_choose_product_entropy_bound
             (((pairTypeGroupChildOnes parents children
                 index.2 index.1).card : ℝ) /
               ((pairTypeGroup parents index.2 index.1).card : ℝ))) =
-        (parentCount.choose 2 : ℝ) * Real.log 2 *
+        (parentCount.choose 2 : ℝ) * z0 2 *
           (∑ coordinate : Fin dimension,
             pairCoordinateConditionalEntropy parents children coordinate) := by
-    rw [Fintype.sum_prod_type, Finset.sum_comm]
+    rw [qj, x9]
     simp_rw [pairCoordinateConditionalEntropy_log_mass
       hparents parents children]
-    rw [Finset.mul_sum]
+    rw [zv]
   rw [hsum] at hproduct
   exact hproduct
 
@@ -5213,7 +5222,7 @@ theorem pairChildArraysOfRealizedProfile_card_le
     ((pairChildArraysOfProfile parents
         (pairChildCountProfile parents children)).card : ℝ) ≤
       Real.exp
-        ((parentCount.choose 2 : ℝ) * Real.log 2 *
+        ((parentCount.choose 2 : ℝ) * z0 2 *
           (∑ coordinate : Fin dimension,
             pairCoordinateConditionalEntropy parents children coordinate)) := by
   have hcard :
@@ -5236,7 +5245,7 @@ noncomputable def badPairChildArrays
     (threshold : ℝ) :
     Finset (PairLayer parentCount 1 → HammingWord dimension) := by
   classical
-  exact Finset.univ.filter
+  exact z5.filter
     (fun children => pairChildArrayEntropy parents children ≤ threshold)
 
 theorem badPairChildArrays_card_le
@@ -5248,25 +5257,25 @@ theorem badPairChildArrays_card_le
     ((badPairChildArrays parents threshold).card : ℝ) ≤
       (((parentCount.choose 2 + 1) ^ (3 * dimension) : ℕ) : ℝ) *
         Real.exp
-          ((parentCount.choose 2 : ℝ) * Real.log 2 *
+          ((parentCount.choose 2 : ℝ) * z0 2 *
             (dimension : ℝ) * threshold) := by
   classical
   let bound : ℝ :=
     Real.exp
-      ((parentCount.choose 2 : ℝ) * Real.log 2 *
+      ((parentCount.choose 2 : ℝ) * z0 2 *
         (dimension : ℝ) * threshold)
   have hbound_nonneg : 0 ≤ bound := by
     dsimp [bound]
-    exact (Real.exp_pos _).le
+    exact (zo _).le
   have hmaps :
       ((badPairChildArrays parents threshold :
         Finset (PairLayer parentCount 1 → HammingWord dimension)) :
         Set (PairLayer parentCount 1 → HammingWord dimension)).MapsTo
         (pairChildCountProfile parents)
-        (Finset.univ : Finset (PairTypeCountProfile parentCount dimension)) := by
+        (z5 : Finset (PairTypeCountProfile parentCount dimension)) := by
     intro children _
-    exact Finset.mem_univ _
-  have hpartition := Finset.card_eq_sum_card_fiberwise hmaps
+    exact z8 _
+  have hpartition := xj hmaps
   have hfiber (profile : PairTypeCountProfile parentCount dimension) :
       (((badPairChildArrays parents threshold).filter
         (fun children => pairChildCountProfile parents children = profile)).card : ℝ) ≤
@@ -5276,38 +5285,38 @@ theorem badPairChildArrays_card_le
           (fun children =>
             pairChildCountProfile parents children = profile)).Nonempty
     · obtain ⟨children, hchildren⟩ := hnonempty
-      have hparts := Finset.mem_filter.mp hchildren
+      have hparts := z2.mp hchildren
       have hprofile : pairChildCountProfile parents children = profile :=
         hparts.2
       have hbad : pairChildArrayEntropy parents children ≤ threshold := by
         have hmembership :
             children ∈
-              (Finset.univ.filter
+              (z5.filter
                 (fun candidate : PairLayer parentCount 1 →
                     HammingWord dimension =>
                   pairChildArrayEntropy parents candidate ≤ threshold)) := by
           simpa only [badPairChildArrays] using hparts.1
-        exact (Finset.mem_filter.mp hmembership).2
+        exact (z2.mp hmembership).2
       have hsubset :
           (badPairChildArrays parents threshold).filter
               (fun candidate =>
                 pairChildCountProfile parents candidate = profile) ⊆
             pairChildArraysOfProfile parents profile := by
         intro candidate hcandidate
-        have hcandidate_profile := (Finset.mem_filter.mp hcandidate).2
+        have hcandidate_profile := (z2.mp hcandidate).2
         unfold pairChildArraysOfProfile
-        exact Finset.mem_filter.mpr
-          ⟨Finset.mem_univ _, hcandidate_profile⟩
+        exact z2.mpr
+          ⟨z8 _, hcandidate_profile⟩
       have hcard :
           (((badPairChildArrays parents threshold).filter
             (fun candidate =>
               pairChildCountProfile parents candidate = profile)).card : ℝ) ≤
             ((pairChildArraysOfProfile parents profile).card : ℝ) := by
-        exact_mod_cast Finset.card_le_card hsubset
+        exact_mod_cast zu hsubset
       have hrealized :
           ((pairChildArraysOfProfile parents profile).card : ℝ) ≤
             Real.exp
-              ((parentCount.choose 2 : ℝ) * Real.log 2 *
+              ((parentCount.choose 2 : ℝ) * z0 2 *
                 (∑ coordinate : Fin dimension,
                   pairCoordinateConditionalEntropy
                     parents children coordinate)) := by
@@ -5324,16 +5333,16 @@ theorem badPairChildArrays_card_le
         have hcleared := (div_le_iff₀ hdimension_real).mp hbad
         nlinarith
       have hcoefficient :
-          0 ≤ (parentCount.choose 2 : ℝ) * Real.log 2 :=
-        mul_nonneg (Nat.cast_nonneg _) log_two_pos.le
+          0 ≤ (parentCount.choose 2 : ℝ) * z0 2 :=
+        mul_nonneg (x8 _) log_two_pos.le
       have hexponential :
           Real.exp
-              ((parentCount.choose 2 : ℝ) * Real.log 2 *
+              ((parentCount.choose 2 : ℝ) * z0 2 *
                 (∑ coordinate : Fin dimension,
                   pairCoordinateConditionalEntropy
                     parents children coordinate)) ≤ bound := by
         dsimp [bound]
-        apply Real.exp_le_exp.mpr
+        apply zq.mpr
         nlinarith [mul_le_mul_of_nonneg_left hsum hcoefficient]
       exact hcard.trans (hrealized.trans hexponential)
     · have hempty :
@@ -5350,12 +5359,12 @@ theorem badPairChildArrays_card_le
               pairChildCountProfile parents children = profile)).card : ℝ) := by
       exact_mod_cast hpartition
     _ ≤ ∑ _profile : PairTypeCountProfile parentCount dimension, bound := by
-      exact Finset.sum_le_sum (fun profile _ => hfiber profile)
+      exact z7 (fun profile _ => hfiber profile)
     _ = (((parentCount.choose 2 + 1) ^ (3 * dimension) : ℕ) : ℝ) *
           Real.exp
-            ((parentCount.choose 2 : ℝ) * Real.log 2 *
+            ((parentCount.choose 2 : ℝ) * z0 2 *
               (dimension : ℝ) * threshold) := by
-      rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul,
+      rw [x3, xg, nsmul_eq_mul,
         pairTypeCountProfile_card]
 
 
@@ -5377,21 +5386,21 @@ theorem sampling_beta_pos : 0 < SparseRamseyCounterexample.beta := by norm_num [
 theorem sampling_beta_lt_one : SparseRamseyCounterexample.beta < 1 := by norm_num [SparseRamseyCounterexample.beta]
 
 noncomputable def hammingRetentionProbability (dimension : ℕ) : ℝ :=
-  Real.exp (-(SparseRamseyCounterexample.beta * (dimension : ℝ) * Real.log 2))
+  Real.exp (-(SparseRamseyCounterexample.beta * (dimension : ℝ) * z0 2))
 
 theorem zz08 (dimension : ℕ) :
     0 < hammingRetentionProbability dimension := by
   unfold hammingRetentionProbability
-  exact Real.exp_pos _
+  exact zo _
 
 theorem hammingRetentionProbability_le_one (dimension : ℕ) :
     hammingRetentionProbability dimension ≤ 1 := by
   unfold hammingRetentionProbability
   apply Real.exp_le_one_iff.mpr
   have hproduct :
-      0 ≤ SparseRamseyCounterexample.beta * (dimension : ℝ) * Real.log 2 :=
+      0 ≤ SparseRamseyCounterexample.beta * (dimension : ℝ) * z0 2 :=
     mul_nonneg
-      (mul_nonneg sampling_beta_pos.le (Nat.cast_nonneg dimension))
+      (mul_nonneg sampling_beta_pos.le (x8 dimension))
       log_two_pos.le
   linarith
 
@@ -5400,14 +5409,14 @@ theorem hammingRetentionProbability_mul_wordCount_eq_exp
     hammingRetentionProbability dimension *
         ((2 ^ dimension : ℕ) : ℝ) =
       Real.exp
-        ((1 - SparseRamseyCounterexample.beta) * (dimension : ℝ) * Real.log 2) := by
+        ((1 - SparseRamseyCounterexample.beta) * (dimension : ℝ) * z0 2) := by
   have hwords :
       ((2 ^ dimension : ℕ) : ℝ) =
-        Real.exp ((dimension : ℝ) * Real.log 2) := by
-    rw [Real.exp_nat_mul, Real.exp_log (by norm_num)]
+        Real.exp ((dimension : ℝ) * z0 2) := by
+    rw [zc, zp (by norm_num)]
     norm_cast
   unfold hammingRetentionProbability
-  rw [hwords, ← Real.exp_add]
+  rw [hwords, ← zb]
   congr 1
   ring
 
@@ -5417,18 +5426,18 @@ theorem hammingRetentionProbability_mul_wordCount_tendsto_atTop :
         hammingRetentionProbability dimension *
           ((2 ^ dimension : ℕ) : ℝ))
       atTop atTop := by
-  have hrate : 0 < (1 - SparseRamseyCounterexample.beta) * Real.log 2 :=
+  have hrate : 0 < (1 - SparseRamseyCounterexample.beta) * z0 2 :=
     mul_pos (sub_pos.mpr sampling_beta_lt_one) log_two_pos
   have hlinear :
       Tendsto
         (fun dimension : ℕ =>
-          ((1 - SparseRamseyCounterexample.beta) * Real.log 2) * (dimension : ℝ))
+          ((1 - SparseRamseyCounterexample.beta) * z0 2) * (dimension : ℝ))
         atTop atTop :=
     tendsto_natCast_atTop_atTop.const_mul_atTop hrate
   have hexponential := Real.tendsto_exp_atTop.comp hlinear
   apply hexponential.congr'
   filter_upwards [] with dimension
-  simp only [Function.comp_apply]
+  simp only [xp]
   rw [hammingRetentionProbability_mul_wordCount_eq_exp]
   congr 1
   ring
@@ -5450,27 +5459,27 @@ theorem exp_mul_div_nat_succ_tendsto_atTop
         tendsto_natCast_atTop_atTop
     refine htendsto.congr' ?_
     filter_upwards [] with dimension
-    simp [Function.comp_apply]
+    simp [xp]
   have hhalf :
       Tendsto
         (fun dimension : ℕ =>
           (1 / 2 : ℝ) *
-            (Real.exp (rate * (dimension : ℝ)) / (dimension : ℝ)))
+            (z1 (rate * (dimension : ℝ)) / (dimension : ℝ)))
         atTop atTop :=
     hquotient.const_mul_atTop (by norm_num)
   apply tendsto_atTop_mono' atTop _ hhalf
-  filter_upwards [Filter.eventually_ge_atTop 1] with dimension hdimension
+  filter_upwards [zr 1] with dimension hdimension
   have hpositive : 0 < (dimension : ℝ) := by
     exact_mod_cast (show 0 < dimension by omega)
   have hdimension_real : (1 : ℝ) ≤ (dimension : ℝ) := by
     exact_mod_cast hdimension
   calc
     (1 / 2 : ℝ) *
-        (Real.exp (rate * (dimension : ℝ)) / (dimension : ℝ)) =
+        (z1 (rate * (dimension : ℝ)) / (dimension : ℝ)) =
       Real.exp (rate * (dimension : ℝ)) /
         (2 * (dimension : ℝ)) := by
         ring
-    _ ≤ Real.exp (rate * (dimension : ℝ)) /
+    _ ≤ z1 (rate * (dimension : ℝ)) /
         ((dimension + 1 : ℕ) : ℝ) := by
       gcongr
       push_cast
@@ -5497,10 +5506,10 @@ theorem zz01
     (observable : Set (Bool × HammingWord dimension) → ℝ) :
     MeasureTheory.Integrable observable
       (hammingRetentionMeasure dimension) := by
-  letI : MeasureTheory.IsProbabilityMeasure
+  letI : zh
       (hammingRetentionMeasure dimension) :=
     zz00 dimension
-  exact MeasureTheory.Integrable.of_finite
+  exact qf.of_finite
 
 theorem hammingRetentionMeasure_memLp_two
     (dimension : ℕ)
@@ -5535,7 +5544,7 @@ theorem zz0a
           (hammingRetentionMeasure dimension).real {retained}
         else 0 := by
   classical
-  letI : MeasureTheory.IsProbabilityMeasure
+  letI : zh
       (hammingRetentionMeasure dimension) :=
     zz00 dimension
   let support : Finset (Set (Bool × HammingWord dimension)) :=
@@ -5555,7 +5564,7 @@ theorem zz0a
         if retained ∈ event then
           (hammingRetentionMeasure dimension).real {retained}
         else 0 := by
-      rw [← Finset.sum_filter]
+      rw [← zj]
 
 open Classical in
 theorem hammingRetentionMeasure_integral_event_indicator
@@ -5567,7 +5576,7 @@ theorem hammingRetentionMeasure_integral_event_indicator
       (hammingRetentionMeasure dimension).real event := by
   rw [hammingRetentionMeasure_integral_eq_sum,
     zz0a]
-  apply Finset.sum_congr rfl
+  apply z6 rfl
   intro retained _
   split_ifs <;> simp
 
@@ -5584,7 +5593,7 @@ theorem hammingRetentionMeasure_real_deviation_le
       ProbabilityTheory.variance observable
           (hammingRetentionMeasure dimension) /
         threshold ^ 2 := by
-  letI : MeasureTheory.IsProbabilityMeasure
+  letI : zh
       (hammingRetentionMeasure dimension) :=
     zz00 dimension
   have hchebyshev :=
@@ -5600,7 +5609,7 @@ theorem hammingRetentionMeasure_real_deviation_le
       (ProbabilityTheory.variance_nonneg observable
         (hammingRetentionMeasure dimension))
       (sq_nonneg threshold)
-  simpa [MeasureTheory.Measure.real, ENNReal.toReal_ofReal hnonnegative]
+  simpa [q2.real, ENNReal.toReal_ofReal hnonnegative]
     using hreal
 
 theorem zz02
@@ -5630,7 +5639,7 @@ theorem zz02
     unfold hammingRetentionMeasure
     rw [ProbabilityTheory.setBernoulli_apply']
     rw [hpreimage]
-    rw [MeasureTheory.Measure.infinitePi_pi]
+    rw [q2.infinitePi_pi]
     · simp
     · intro vertex _
       measurability
@@ -5679,7 +5688,7 @@ theorem zz04
         ((2 ^ dimension : ℕ) : ℝ) := by
   unfold hammingExpectedRetainedVertexCount
   simp_rw [hammingRetentionMeasure_real_contains_vertex]
-  rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
+  rw [x3, xg, nsmul_eq_mul]
   simp [HammingWord]
   ring
 
@@ -5709,7 +5718,7 @@ theorem hammingExpectedRetainedVertexCount_inv_tendsto_zero :
     hammingExpectedRetainedVertexCount_tendsto_atTop
   refine htendsto.congr' ?_
   filter_upwards [] with dimension
-  simp only [Function.comp_apply, one_div]
+  simp only [xp, one_div]
 
 theorem hammingRetentionMeasure_real_vertexPair
     (dimension : ℕ)
@@ -5767,7 +5776,7 @@ theorem hammingExpectedRetainedVertexSquare_eq
       simp [hequal]
   unfold hammingExpectedRetainedVertexSquare
   simp_rw [hammingRetentionMeasure_real_vertexPair,
-    hpoint, Finset.sum_add_distrib]
+    hpoint, xz]
   simp [HammingWord, nsmul_eq_mul]
   ring
 
@@ -5817,11 +5826,11 @@ theorem hammingRetainedVertexCount_integral_eq
       hammingExpectedRetainedVertexCount dimension := by
   classical
   unfold hammingRetainedVertexCount hammingExpectedRetainedVertexCount
-  rw [MeasureTheory.integral_finsetSum Finset.univ
+  rw [xl z5
     (fun vertex _ => zz01 dimension
       (fun retained : Set (Bool × HammingWord dimension) =>
         if vertex ∈ retained then (1 : ℝ) else 0))]
-  apply Finset.sum_congr rfl
+  apply z6 rfl
   intro vertex _
   exact hammingRetentionMeasure_integral_event_indicator dimension
     {retained : Set (Bool × HammingWord dimension) | vertex ∈ retained}
@@ -5837,9 +5846,9 @@ theorem hammingRetainedVertexCount_sq
   classical
   unfold hammingRetainedVertexCount
   rw [pow_two, Finset.sum_mul_sum]
-  apply Finset.sum_congr rfl
+  apply z6 rfl
   intro first _
-  apply Finset.sum_congr rfl
+  apply z6 rfl
   intro second _
   by_cases hfirst : first ∈ retained <;>
     by_cases hsecond : second ∈ retained <;>
@@ -5853,23 +5862,23 @@ theorem hammingRetainedVertexCount_sq_integral_eq
       hammingExpectedRetainedVertexSquare dimension := by
   classical
   simp_rw [hammingRetainedVertexCount_sq]
-  rw [MeasureTheory.integral_finsetSum Finset.univ
+  rw [xl z5
     (fun first _ => zz01 dimension
       (fun retained : Set (Bool × HammingWord dimension) =>
         ∑ second : Bool × HammingWord dimension,
           if first ∈ retained ∧ second ∈ retained then (1 : ℝ) else 0))]
   unfold hammingExpectedRetainedVertexSquare
-  apply Finset.sum_congr rfl
+  apply z6 rfl
   intro first _
-  rw [MeasureTheory.integral_finsetSum Finset.univ
+  rw [xl z5
     (fun second _ => zz01 dimension
       (fun retained : Set (Bool × HammingWord dimension) =>
         if first ∈ retained ∧ second ∈ retained then (1 : ℝ) else 0))]
-  apply Finset.sum_congr rfl
+  apply z6 rfl
   intro second _
   rw [hammingRetentionMeasure_integral_eq_sum,
     zz0a]
-  apply Finset.sum_congr rfl
+  apply z6 rfl
   intro retained _
   by_cases hretained : first ∈ retained ∧ second ∈ retained <;>
     simp [hretained]
@@ -5881,7 +5890,7 @@ theorem hammingRetainedVertexCount_variance_eq
         (hammingRetentionMeasure dimension) =
       hammingExpectedRetainedVertexSquare dimension -
         hammingExpectedRetainedVertexCount dimension ^ 2 := by
-  letI : MeasureTheory.IsProbabilityMeasure
+  letI : zh
       (hammingRetentionMeasure dimension) :=
     zz00 dimension
   rw [ProbabilityTheory.variance_eq_sub
@@ -5942,19 +5951,19 @@ noncomputable def pairChildVertexFinset
     (children : PairLayer parentCount 1 → HammingWord dimension) :
     Finset (Bool × HammingWord dimension) := by
   classical
-  exact (Finset.univ : Finset (PairLayer parentCount 1)).image
+  exact (z5 : Finset (PairLayer parentCount 1)).image
     (fun pair => (side, children pair))
 
 theorem pairChildVertexFinset_card
     {parentCount dimension : ℕ}
     (side : Bool)
     (children : PairLayer parentCount 1 → HammingWord dimension)
-    (hinjective : Function.Injective children) :
+    (hinjective : zk children) :
     (pairChildVertexFinset side children).card = parentCount.choose 2 := by
   classical
   unfold pairChildVertexFinset
-  rw [Finset.card_image_of_injective]
-  · rw [Finset.card_univ, pairLayer_card_succ parentCount 0,
+  rw [qb]
+  · rw [xg, pairLayer_card_succ parentCount 0,
       pairLayer_card_zero]
   · intro first second hequal
     exact hinjective (congrArg Prod.snd hequal)
@@ -5970,7 +5979,7 @@ theorem hammingRetentionMeasure_real_pairChildren
     {parentCount dimension : ℕ}
     (side : Bool)
     (children : PairLayer parentCount 1 → HammingWord dimension)
-    (hinjective : Function.Injective children) :
+    (hinjective : zk children) :
     (hammingRetentionMeasure dimension).real
         (pairChildRetentionEvent side children) =
       hammingRetentionProbability dimension ^ (parentCount.choose 2) := by
@@ -5993,7 +6002,7 @@ noncomputable def badPairChildRetentionEvent
   classical
   exact
     ⋃ children ∈
-        (badPairChildArrays parents threshold).filter Function.Injective,
+        (badPairChildArrays parents threshold).filter zk,
       pairChildRetentionEvent side children
 
 theorem badPairChildRetentionEvent_real_le
@@ -6007,14 +6016,14 @@ theorem badPairChildRetentionEvent_real_le
         (badPairChildRetentionEvent parents side threshold) ≤
       ((((parentCount.choose 2 + 1) ^ (3 * dimension) : ℕ) : ℝ) *
         Real.exp
-          ((parentCount.choose 2 : ℝ) * Real.log 2 *
+          ((parentCount.choose 2 : ℝ) * z0 2 *
             (dimension : ℝ) * threshold)) *
           hammingRetentionProbability dimension ^
             (parentCount.choose 2) := by
   classical
   let distinctBad :
       Finset (PairLayer parentCount 1 → HammingWord dimension) :=
-    (badPairChildArrays parents threshold).filter Function.Injective
+    (badPairChildArrays parents threshold).filter zk
   have hprobability_nonneg :
       0 ≤ hammingRetentionProbability dimension ^
         (parentCount.choose 2) :=
@@ -6025,7 +6034,7 @@ theorem badPairChildRetentionEvent_real_le
     dsimp [distinctBad]
     exact_mod_cast
       Finset.card_filter_le
-        (badPairChildArrays parents threshold) Function.Injective
+        (badPairChildArrays parents threshold) zk
   calc
     (hammingRetentionMeasure dimension).real
         (badPairChildRetentionEvent parents side threshold) =
@@ -6041,15 +6050,15 @@ theorem badPairChildRetentionEvent_real_le
     _ = ∑ _children ∈ distinctBad,
           hammingRetentionProbability dimension ^
             (parentCount.choose 2) := by
-        apply Finset.sum_congr rfl
+        apply z6 rfl
         intro children hchildren
-        have hinjective : Function.Injective children := by
+        have hinjective : zk children := by
           have hmembership :
               children ∈
                 (badPairChildArrays parents threshold).filter
                   Function.Injective := by
             simpa only [distinctBad] using hchildren
-          exact (Finset.mem_filter.mp hmembership).2
+          exact (z2.mp hmembership).2
         exact hammingRetentionMeasure_real_pairChildren
           side children hinjective
     _ = (distinctBad.card : ℝ) *
@@ -6063,7 +6072,7 @@ theorem badPairChildRetentionEvent_real_le
     _ ≤
       ((((parentCount.choose 2 + 1) ^ (3 * dimension) : ℕ) : ℝ) *
         Real.exp
-          ((parentCount.choose 2 : ℝ) * Real.log 2 *
+          ((parentCount.choose 2 : ℝ) * z0 2 *
             (dimension : ℝ) * threshold)) *
           hammingRetentionProbability dimension ^
             (parentCount.choose 2) :=
@@ -6094,7 +6103,7 @@ theorem badPairLayerRetentionEvent_real_le
       (((2 ^ (dimension * parentCount) : ℕ) : ℝ) *
         (((parentCount.choose 2 + 1) ^ (3 * dimension) : ℕ) : ℝ) *
         Real.exp
-          ((parentCount.choose 2 : ℝ) * Real.log 2 *
+          ((parentCount.choose 2 : ℝ) * z0 2 *
             (dimension : ℝ) * threshold)) *
           hammingRetentionProbability dimension ^
             (parentCount.choose 2) := by
@@ -6102,7 +6111,7 @@ theorem badPairLayerRetentionEvent_real_le
   let bound : ℝ :=
     ((((parentCount.choose 2 + 1) ^ (3 * dimension) : ℕ) : ℝ) *
       Real.exp
-        ((parentCount.choose 2 : ℝ) * Real.log 2 *
+        ((parentCount.choose 2 : ℝ) * z0 2 *
           (dimension : ℝ) * threshold)) *
         hammingRetentionProbability dimension ^
           (parentCount.choose 2)
@@ -6119,7 +6128,7 @@ theorem badPairLayerRetentionEvent_real_le
         MeasureTheory.measureReal_iUnion_fintype_le
           (fun parents => badPairChildRetentionEvent parents side threshold)
     _ ≤ ∑ _parents : Fin parentCount → HammingWord dimension, bound := by
-      apply Finset.sum_le_sum
+      apply z7
       intro parents _
       exact badPairChildRetentionEvent_real_le
         hparents hdimension parents side threshold
@@ -6127,11 +6136,11 @@ theorem badPairLayerRetentionEvent_real_le
       (((2 ^ (dimension * parentCount) : ℕ) : ℝ) *
         (((parentCount.choose 2 + 1) ^ (3 * dimension) : ℕ) : ℝ) *
         Real.exp
-          ((parentCount.choose 2 : ℝ) * Real.log 2 *
+          ((parentCount.choose 2 : ℝ) * z0 2 *
             (dimension : ℝ) * threshold)) *
           hammingRetentionProbability dimension ^
             (parentCount.choose 2) := by
-      rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul,
+      rw [x3, xg, nsmul_eq_mul,
         hammingParentTuple_card]
       dsimp [bound]
       ring
@@ -6141,26 +6150,26 @@ theorem badPairLayerRetentionBound_eq_exp
     ((((2 ^ (dimension * parentCount) : ℕ) : ℝ) *
       (((parentCount.choose 2 + 1) ^ (3 * dimension) : ℕ) : ℝ) *
       Real.exp
-        ((parentCount.choose 2 : ℝ) * Real.log 2 *
+        ((parentCount.choose 2 : ℝ) * z0 2 *
           (dimension : ℝ) * (SparseRamseyCounterexample.beta - entropySlack))) *
         hammingRetentionProbability dimension ^
           (parentCount.choose 2)) =
       Real.exp
-        ((dimension : ℝ) * Real.log 2 *
+        ((dimension : ℝ) * z0 2 *
           ((parentCount : ℝ) +
             3 * logTwo ((parentCount.choose 2 + 1 : ℕ) : ℝ) -
               entropySlack * (parentCount.choose 2 : ℝ))) := by
   have hparent :
       (((2 ^ (dimension * parentCount) : ℕ) : ℝ)) =
         Real.exp
-          (((dimension * parentCount : ℕ) : ℝ) * Real.log 2) := by
+          (((dimension * parentCount : ℕ) : ℝ) * z0 2) := by
     calc
       (((2 ^ (dimension * parentCount) : ℕ) : ℝ)) =
           (2 : ℝ) ^ (dimension * parentCount) := by
             norm_cast
-      _ = Real.exp
-          (((dimension * parentCount : ℕ) : ℝ) * Real.log 2) := by
-            rw [Real.exp_nat_mul, Real.exp_log (by norm_num)]
+      _ = z1
+          (((dimension * parentCount : ℕ) : ℝ) * z0 2) := by
+            rw [zc, zp (by norm_num)]
   have hprofile :
       (((parentCount.choose 2 + 1) ^ (3 * dimension) : ℕ) : ℝ) =
         Real.exp
@@ -6171,21 +6180,21 @@ theorem badPairLayerRetentionBound_eq_exp
           (((parentCount.choose 2 + 1 : ℕ) : ℝ)) ^
             (3 * dimension) := by
               norm_cast
-      _ = Real.exp
+      _ = z1
           (((3 * dimension : ℕ) : ℝ) *
             Real.log ((parentCount.choose 2 + 1 : ℕ) : ℝ)) := by
-              rw [Real.exp_nat_mul, Real.exp_log (by positivity)]
+              rw [zc, zp (by positivity)]
   have hretention :
       hammingRetentionProbability dimension ^
           (parentCount.choose 2) =
         Real.exp
           ((parentCount.choose 2 : ℝ) *
-            (-(SparseRamseyCounterexample.beta * (dimension : ℝ) * Real.log 2))) := by
+            (-(SparseRamseyCounterexample.beta * (dimension : ℝ) * z0 2))) := by
     unfold hammingRetentionProbability
-    rw [Real.exp_nat_mul]
+    rw [zc]
   rw [hparent, hprofile, hretention,
-    ← Real.exp_add, ← Real.exp_add, ← Real.exp_add]
-  apply congrArg Real.exp
+    ← zb, ← zb, ← zb]
+  apply congrArg z1
   unfold logTwo
   push_cast
   field_simp [log_two_pos.ne']
@@ -6203,7 +6212,7 @@ theorem badPairLayerRetentionEvent_real_lt_exp_neg
     (hammingRetentionMeasure dimension).real
       (badPairLayerRetentionEvent parentCount dimension side
         (SparseRamseyCounterexample.beta - entropySlack)) <
-      Real.exp (-(dimension : ℝ) * Real.log 2) := by
+      Real.exp (-(dimension : ℝ) * z0 2) := by
   have hdimension_real : 0 < (dimension : ℝ) := by
     exact_mod_cast hdimension
   calc
@@ -6213,19 +6222,19 @@ theorem badPairLayerRetentionEvent_real_lt_exp_neg
       ((((2 ^ (dimension * parentCount) : ℕ) : ℝ) *
         (((parentCount.choose 2 + 1) ^ (3 * dimension) : ℕ) : ℝ) *
         Real.exp
-          ((parentCount.choose 2 : ℝ) * Real.log 2 *
+          ((parentCount.choose 2 : ℝ) * z0 2 *
             (dimension : ℝ) * (SparseRamseyCounterexample.beta - entropySlack))) *
           hammingRetentionProbability dimension ^
             (parentCount.choose 2)) :=
         badPairLayerRetentionEvent_real_le
           (by omega) hdimension side (SparseRamseyCounterexample.beta - entropySlack)
-    _ = Real.exp
-        ((dimension : ℝ) * Real.log 2 *
+    _ = z1
+        ((dimension : ℝ) * z0 2 *
           ((parentCount : ℝ) +
             3 * logTwo ((parentCount.choose 2 + 1 : ℕ) : ℝ) -
               entropySlack * (parentCount.choose 2 : ℝ))) :=
         badPairLayerRetentionBound_eq_exp parentCount dimension
-    _ < Real.exp (-(dimension : ℝ) * Real.log 2) := by
+    _ < z1 (-(dimension : ℝ) * z0 2) := by
       apply Real.exp_lt_exp.mpr
       have hscaled := mul_lt_mul_of_pos_left hbase
         (mul_pos hdimension_real log_two_pos)
@@ -6252,9 +6261,9 @@ theorem badPairLayersRetentionEvent_real_le
     (hammingRetentionMeasure dimension).real
         (badPairLayersRetentionEvent layerSizes dimension) ≤
       (((2 * depth : ℕ) : ℝ)) *
-        Real.exp (-(dimension : ℝ) * Real.log 2) := by
+        Real.exp (-(dimension : ℝ) * z0 2) := by
   classical
-  let bound : ℝ := Real.exp (-(dimension : ℝ) * Real.log 2)
+  let bound : ℝ := z1 (-(dimension : ℝ) * z0 2)
   calc
     (hammingRetentionMeasure dimension).real
         (badPairLayersRetentionEvent layerSizes dimension) =
@@ -6278,37 +6287,37 @@ theorem badPairLayersRetentionEvent_real_le
             (badPairLayerRetentionEvent
               (layerSizes layer) dimension side
                 (SparseRamseyCounterexample.beta - entropySlack)) := by
-        apply Finset.sum_le_sum
+        apply z7
         intro side _
-        exact MeasureTheory.measureReal_iUnion_fintype_le
+        exact x4
           (fun layer =>
             badPairLayerRetentionEvent
               (layerSizes layer) dimension side
                 (SparseRamseyCounterexample.beta - entropySlack))
     _ ≤ ∑ _side : Bool, ∑ _layer : Fin depth, bound := by
-        apply Finset.sum_le_sum
+        apply z7
         intro side _
-        apply Finset.sum_le_sum
+        apply z7
         intro layer _
         exact (badPairLayerRetentionEvent_real_lt_exp_neg
           (hparents layer) hdimension (hbase layer) side).le
     _ = (((2 * depth : ℕ) : ℝ)) *
-          Real.exp (-(dimension : ℝ) * Real.log 2) := by
+          Real.exp (-(dimension : ℝ) * z0 2) := by
         simp [bound, nsmul_eq_mul]
         ring
 
 theorem exp_neg_dimension_log_two (dimension : ℕ) :
-    Real.exp (-(dimension : ℝ) * Real.log 2) =
+    Real.exp (-(dimension : ℝ) * z0 2) =
       ((1 / 2 : ℝ) ^ dimension) := by
   calc
-    Real.exp (-(dimension : ℝ) * Real.log 2) =
-        Real.exp (-((dimension : ℝ) * Real.log 2)) := by
+    Real.exp (-(dimension : ℝ) * z0 2) =
+        Real.exp (-((dimension : ℝ) * z0 2)) := by
           congr 1
           ring
-    _ = (Real.exp ((dimension : ℝ) * Real.log 2))⁻¹ :=
+    _ = (z1 ((dimension : ℝ) * z0 2))⁻¹ :=
       Real.exp_neg _
     _ = ((2 : ℝ) ^ dimension)⁻¹ := by
-      rw [Real.exp_nat_mul, Real.exp_log (by norm_num)]
+      rw [zc, zp (by norm_num)]
     _ = ((1 / 2 : ℝ) ^ dimension) := by
       rw [← inv_pow]
       norm_num
@@ -6317,7 +6326,7 @@ theorem pairLayerExclusionProbability_tendsto_zero (depth : ℕ) :
     Filter.Tendsto
       (fun dimension : ℕ =>
         (((2 * depth : ℕ) : ℝ)) *
-          Real.exp (-(dimension : ℝ) * Real.log 2))
+          Real.exp (-(dimension : ℝ) * z0 2))
       Filter.atTop (nhds 0) := by
   have hgeometric :
       Filter.Tendsto
@@ -6333,7 +6342,7 @@ theorem exists_hammingRetention_outside_event
     (event : Set (Set (Bool × HammingWord dimension)))
     (hsmall : (hammingRetentionMeasure dimension).real event < 1) :
     ∃ retained : Set (Bool × HammingWord dimension), retained ∉ event := by
-  letI : MeasureTheory.IsProbabilityMeasure
+  letI : zh
       (hammingRetentionMeasure dimension) :=
     zz00 dimension
   by_contra hnone
@@ -6379,7 +6388,7 @@ noncomputable def pairGraphCopyParentWords
       (pairParentSystem baseSize depth).graph
       (singleCubeHost dimension radius retained side))
     (layer : Fin depth) :
-    Fin (Fintype.card (PairLayer baseSize layer.val)) →
+    Fin (z4 (PairLayer baseSize layer.val)) →
       HammingWord dimension :=
   fun parent =>
     (copy
@@ -6394,7 +6403,7 @@ noncomputable def pairGraphCopyChildWords
       (pairParentSystem baseSize depth).graph
       (singleCubeHost dimension radius retained side))
     (layer : Fin depth) :
-    PairLayer (Fintype.card (PairLayer baseSize layer.val)) 1 →
+    PairLayer (z4 (PairLayer baseSize layer.val)) 1 →
       HammingWord dimension :=
   fun pair =>
     (copy
@@ -6416,7 +6425,7 @@ noncomputable def pairGraphCopyLayerPotential
           (copy
             (pairLayerEmbedding baseSize depth layer.val layer.isLt
               vertex)).val coordinate)).card : ℝ) /
-        (Fintype.card (PairLayer baseSize layer.val) : ℝ))) /
+        (z4 (PairLayer baseSize layer.val) : ℝ))) /
     (dimension : ℝ)
 
 theorem pairGraphCopy_parentPotential_eq
@@ -6434,7 +6443,7 @@ theorem pairGraphCopy_parentPotential_eq
   unfold pairParentArrayEntropyPotential
     pairGraphCopyLayerPotential
   apply congrArg (fun numerator : ℝ => numerator / (dimension : ℝ))
-  apply Finset.sum_congr rfl
+  apply z6 rfl
   intro coordinate _
   unfold pairParentCoordinateOneCount pairGraphCopyParentWords
   rw [booleanWordOnes_card_equiv
@@ -6459,7 +6468,7 @@ theorem pairGraphCopy_childPotential_eq
   unfold pairChildArrayEntropyPotential
     pairGraphCopyLayerPotential
   apply congrArg (fun numerator : ℝ => numerator / (dimension : ℝ))
-  apply Finset.sum_congr rfl
+  apply z6 rfl
   intro coordinate _
   unfold pairChildCoordinateOneCount pairGraphCopyChildWords
   rw [booleanWordOnes_card_equiv
@@ -6484,12 +6493,12 @@ theorem pairGraphCopyLayerPotential_mem_Icc
       pairGraphCopyLayerPotential retained side copy layer ≤ 1 := by
   classical
   have hlayer :
-      0 < Fintype.card (PairLayer baseSize layer.val) := by
+      0 < z4 (PairLayer baseSize layer.val) := by
     have hcard := zz0b
       baseSize layer.val hbase
     omega
   have hlayer_real :
-      0 < (Fintype.card (PairLayer baseSize layer.val) : ℝ) := by
+      0 < (z4 (PairLayer baseSize layer.val) : ℝ) := by
     exact_mod_cast hlayer
   have hdimension_real : 0 < (dimension : ℝ) := by
     exact_mod_cast hdimension
@@ -6501,14 +6510,14 @@ theorem pairGraphCopyLayerPotential_mem_Icc
               (copy
                 (pairLayerEmbedding baseSize depth layer.val layer.isLt
                   vertex)).val coordinate)).card : ℝ) /
-              (Fintype.card (PairLayer baseSize layer.val) : ℝ)) ∧
+              (z4 (PairLayer baseSize layer.val) : ℝ)) ∧
       binaryEntropy
           (((booleanWordOnes
             (fun vertex : PairLayer baseSize layer.val =>
               (copy
                 (pairLayerEmbedding baseSize depth layer.val layer.isLt
                   vertex)).val coordinate)).card : ℝ) /
-              (Fintype.card (PairLayer baseSize layer.val) : ℝ)) ≤ 1 := by
+              (z4 (PairLayer baseSize layer.val) : ℝ)) ≤ 1 := by
     have hcount :
         (booleanWordOnes
           (fun vertex : PairLayer baseSize layer.val =>
@@ -6518,8 +6527,8 @@ theorem pairGraphCopyLayerPotential_mem_Icc
           Fintype.card (PairLayer baseSize layer.val) := by
       unfold booleanWordOnes
       simpa using
-        (Finset.card_filter_le
-          (Finset.univ : Finset (PairLayer baseSize layer.val))
+        (zz
+          (z5 : Finset (PairLayer baseSize layer.val))
           (fun vertex =>
             (copy
               (pairLayerEmbedding baseSize depth layer.val layer.isLt
@@ -6531,7 +6540,7 @@ theorem pairGraphCopyLayerPotential_mem_Icc
               (copy
                 (pairLayerEmbedding baseSize depth layer.val layer.isLt
                   vertex)).val coordinate)).card : ℝ) /
-            (Fintype.card (PairLayer baseSize layer.val) : ℝ) := by
+            (z4 (PairLayer baseSize layer.val) : ℝ) := by
       positivity
     have hone :
         ((booleanWordOnes
@@ -6539,7 +6548,7 @@ theorem pairGraphCopyLayerPotential_mem_Icc
             (copy
               (pairLayerEmbedding baseSize depth layer.val layer.isLt
                 vertex)).val coordinate)).card : ℝ) /
-            (Fintype.card (PairLayer baseSize layer.val) : ℝ) ≤ 1 := by
+            (z4 (PairLayer baseSize layer.val) : ℝ) ≤ 1 := by
       apply (div_le_one hlayer_real).mpr
       exact_mod_cast hcount
     exact ⟨binaryEntropy_nonneg hzero hone,
@@ -6547,7 +6556,7 @@ theorem pairGraphCopyLayerPotential_mem_Icc
   unfold pairGraphCopyLayerPotential
   constructor
   · apply div_nonneg
-    · exact Finset.sum_nonneg
+    · exact xa
         (fun coordinate _ => (hterm coordinate).1)
     · exact hdimension_real.le
   · apply (div_le_one hdimension_real).mpr
@@ -6559,9 +6568,9 @@ theorem pairGraphCopyLayerPotential_mem_Icc
               (copy
                 (pairLayerEmbedding baseSize depth layer.val layer.isLt
                   vertex)).val coordinate)).card : ℝ) /
-              (Fintype.card (PairLayer baseSize layer.val) : ℝ))) ≤
+              (z4 (PairLayer baseSize layer.val) : ℝ))) ≤
         ∑ _coordinate : Fin dimension, (1 : ℝ) := by
-          exact Finset.sum_le_sum
+          exact z7
             (fun coordinate _ => (hterm coordinate).2)
       _ = (dimension : ℝ) := by
         simp
@@ -6591,9 +6600,9 @@ theorem pairGraphCopy_layer_entropy_upper_of_disagreement
             pairGraphCopyLayerPotential retained side copy
               ⟨layer.val, by omega⟩) / 2 +
           empiricalEntropyError
-            (Fintype.card (PairLayer baseSize layer.val)) := by
+            (z4 (PairLayer baseSize layer.val)) := by
   have hparents :
-      4 ≤ Fintype.card (PairLayer baseSize layer.val) :=
+      4 ≤ z4 (PairLayer baseSize layer.val) :=
     hbase.trans
       (zz0b baseSize layer.val hbase)
   have hbound := pairChildArrayEntropy_empirical_bound
@@ -6645,8 +6654,8 @@ theorem pairGraphCopy_parent_child_hammingDist_le
     (copy : SimpleGraph.Copy (pairParentSystem baseSize depth).graph
       (singleCubeHost dimension radius retained side))
     (layer : Fin depth)
-    (pair : PairLayer (Fintype.card (PairLayer baseSize layer.val)) 1)
-    (parent : PairLayer (Fintype.card (PairLayer baseSize layer.val)) 0)
+    (pair : PairLayer (z4 (PairLayer baseSize layer.val)) 1)
+    (parent : PairLayer (z4 (PairLayer baseSize layer.val)) 0)
     (hparent : parent ∈ pair.val) :
     hammingDist (pairGraphCopyParentWords retained side copy layer parent)
       (pairGraphCopyChildWords retained side copy layer pair) ≤ radius := by
@@ -6655,7 +6664,7 @@ theorem pairGraphCopy_parent_child_hammingDist_le
         ((pairLayerPairEquiv baseSize layer.val) pair).val := by
     change (pairLayerFinEquiv baseSize layer.val).symm parent ∈
       pair.val.map (pairLayerFinEquiv baseSize layer.val).symm.toEmbedding
-    exact Finset.mem_map.mpr ⟨parent, hparent, rfl⟩
+    exact zw.mpr ⟨parent, hparent, rfl⟩
   have hsource := pairGraph_parent_child_adj baseSize depth layer.val (by omega)
     (pairLayerPairEquiv baseSize layer.val pair)
     ((pairLayerFinEquiv baseSize layer.val).symm parent) hactualParent
@@ -6690,7 +6699,7 @@ theorem pairGraphCopy_entropy_lower_of_exclusion
       (singleCubeHost dimension radius retained side))
     (layer : Fin depth) (threshold : ℝ)
     (hexclusion : retained ∉ badPairLayerRetentionEvent
-      (Fintype.card (PairLayer baseSize layer.val)) dimension side threshold) :
+      (z4 (PairLayer baseSize layer.val)) dimension side threshold) :
     threshold < pairChildArrayEntropy
       (pairGraphCopyParentWords retained side copy layer)
       (pairGraphCopyChildWords retained side copy layer) := by
@@ -6698,13 +6707,13 @@ theorem pairGraphCopy_entropy_lower_of_exclusion
   by_contra hnot
   have hbad : pairGraphCopyChildWords retained side copy layer ∈
       (badPairChildArrays (pairGraphCopyParentWords retained side copy layer)
-        threshold).filter Function.Injective := by
-    apply Finset.mem_filter.mpr
+        threshold).filter zk := by
+    apply z2.mpr
     refine ⟨?_, pairGraphCopyChildWords_injective retained side copy layer⟩
-    apply Finset.mem_filter.mpr
-    exact ⟨Finset.mem_univ _, le_of_not_gt hnot⟩
+    apply z2.mpr
+    exact ⟨z8 _, le_of_not_gt hnot⟩
   apply hexclusion
-  exact Set.mem_iUnion.mpr ⟨pairGraphCopyParentWords retained side copy layer,
+  exact xc.mpr ⟨pairGraphCopyParentWords retained side copy layer,
     Set.mem_iUnion.mpr ⟨pairGraphCopyChildWords retained side copy layer,
       Set.mem_iUnion.mpr ⟨hbad, pairGraphCopyChildWords_retained retained side copy layer⟩⟩⟩
 
@@ -6714,7 +6723,7 @@ theorem counterexample_free_of_exclusion
     (retained : Set (Bool × HammingWord dimension)) (side : Bool)
     (hexclusion : ∀ layer : Fin SparseRamseyCounterexample.layerDepth,
       retained ∉ badPairLayerRetentionEvent
-        (Fintype.card (PairLayer SparseRamseyCounterexample.baseSize layer.val))
+        (z4 (PairLayer SparseRamseyCounterexample.baseSize layer.val))
         dimension side (SparseRamseyCounterexample.beta - SparseRamseyCounterexample.entropySlack)) :
     SparseRamseyCounterexample.counterexampleGraph.Free (singleCubeHost dimension radius retained side) := by
   classical
@@ -6734,7 +6743,7 @@ theorem counterexample_free_of_exclusion
         (pairGraphCopyChildWords retained side copy ⟨layer, hlevel⟩) else 0
   let error : ℕ → ℝ := fun layer =>
     if layer < SparseRamseyCounterexample.layerDepth then
-      empiricalEntropyError (Fintype.card (PairLayer SparseRamseyCounterexample.baseSize layer)) else 0
+      empiricalEntropyError (z4 (PairLayer SparseRamseyCounterexample.baseSize layer)) else 0
   apply SparseRamseyCounterexample.entropy_layers_impossible potential conditional error
   · intro layer hlayer
     have hrange : layer < SparseRamseyCounterexample.layerDepth + 1 := by omega
@@ -6762,7 +6771,7 @@ theorem counterexample_free_of_exclusion
 
 theorem logTwo_pairLayer_card_add_one_le (L : ℕ) (hL : 2 ≤ L) :
     logTwo ((L.choose 2 + 1 : ℕ) : ℝ) ≤
-      2 * (L : ℝ) / Real.log 2 := by
+      2 * (L : ℝ) / z0 2 := by
   let x : ℝ := ((L.choose 2 + 1 : ℕ) : ℝ)
   have hxpos : 0 < x := by
     dsimp [x]
@@ -6770,23 +6779,23 @@ theorem logTwo_pairLayer_card_add_one_le (L : ℕ) (hL : 2 ≤ L) :
   have hLreal : (2 : ℝ) ≤ L := by exact_mod_cast hL
   have hchoose : (L.choose 2 : ℝ) =
       (L : ℝ) * ((L : ℝ) - 1) / 2 := by
-    exact Nat.cast_choose_two ℝ L
+    exact zs ℝ L
   have hxle : x ≤ (L : ℝ) ^ 2 := by
     dsimp [x]
     push_cast
     rw [hchoose]
     nlinarith [sq_nonneg ((L : ℝ) - 1)]
-  have hsqrt : Real.sqrt x ≤ (L : ℝ) := by
-    have hsq := Real.sq_sqrt hxpos.le
-    have hsqrt_nonneg := Real.sqrt_nonneg x
+  have hsqrt : z9 x ≤ (L : ℝ) := by
+    have hsq := xe hxpos.le
+    have hsqrt_nonneg := xv x
     nlinarith
-  have hlog : Real.log x ≤ 2 * Real.sqrt x := by
+  have hlog : z0 x ≤ 2 * z9 x := by
     have hbound := Real.log_le_rpow_div hxpos.le
       (show (0 : ℝ) < 1 / 2 by norm_num)
     rw [← Real.sqrt_eq_rpow] at hbound
     norm_num at hbound
     linarith
-  change Real.log x / Real.log 2 ≤ 2 * (L : ℝ) / Real.log 2
+  change z0 x / z0 2 ≤ 2 * (L : ℝ) / z0 2
   apply (div_le_div_iff_of_pos_right log_two_pos).mpr
   linarith
 
@@ -6799,9 +6808,9 @@ theorem fixed_base_first_moment_bound (L : ℕ) (hL : SparseRamseyCounterexample
   have hlog := logTwo_pairLayer_card_add_one_le L (by
     change 10000000 ≤ L at hL
     omega)
-  have htwo : (1 : ℝ) / 2 < Real.log 2 := by
+  have htwo : (1 : ℝ) / 2 < z0 2 := by
     linarith [SparseRamseyCounterexample.zz06.1]
-  have hquotient : 2 * (L : ℝ) / Real.log 2 ≤ 4 * L := by
+  have hquotient : 2 * (L : ℝ) / z0 2 ≤ 4 * L := by
     apply (div_le_iff₀ log_two_pos).mpr
     nlinarith [mul_nonneg (show 0 ≤ (L : ℝ) by positivity) (sub_nonneg.mpr htwo.le)]
   have hchoose : (L.choose 2 : ℝ) = (L : ℝ) * ((L : ℝ) - 1) / 2 :=
@@ -6822,7 +6831,7 @@ def redFailure (dimension : ℕ) : Set (Set (Bool × HammingWord dimension)) :=
 
 theorem redFailure_probability_bound (dimension : ℕ) (hdimension : 0 < dimension) :
     (hammingRetentionMeasure dimension).real (redFailure dimension) ≤
-      (2 * SparseRamseyCounterexample.layerDepth : ℕ) * Real.exp (-(dimension : ℝ) * Real.log 2) := by
+      (2 * SparseRamseyCounterexample.layerDepth : ℕ) * z1 (-(dimension : ℝ) * z0 2) := by
   apply badPairLayersRetentionEvent_real_le fixedLayerSizes hdimension
   · intro layer
     have hbase := fixedLayerSizes_ge_base layer
@@ -6850,7 +6859,7 @@ theorem both_sides_free_outside_redFailure (dimension : ℕ) (hdimension : 0 < d
     retained side
   intro layer hbad
   apply hgood
-  exact Set.mem_iUnion.mpr ⟨side, Set.mem_iUnion.mpr ⟨layer, hbad⟩⟩
+  exact xc.mpr ⟨side, xc.mpr ⟨layer, hbad⟩⟩
 
 end SparseRamseyCounterexample.Retuned
 
@@ -6875,18 +6884,18 @@ theorem bitSign_mul_xor (a b c : Bool) :
 
 theorem bitSign_inner (a b : Bool) :
     (∑ x : Bool, bitSign a x * bitSign b x) = if a = b then 2 else 0 := by
-  cases a <;> cases b <;> norm_num [Fintype.univ_bool, bitSign]
+  cases a <;> cases b <;> norm_num [zg, bitSign]
 
 theorem character_comm {n : ℕ} (a b : Word n) : character a b = character b a := by
-  apply Finset.prod_congr rfl
+  apply xs rfl
   intro i _
   exact bitSign_comm _ _
 
 theorem character_mul_xor {n : ℕ} (a b c : Word n) :
     character a (fun i => b i ^^ c i) = character a b * character a c := by
   unfold character
-  rw [← Finset.prod_mul_distrib]
-  apply Finset.prod_congr rfl
+  rw [← xx]
+  apply xs rfl
   intro i _
   exact bitSign_mul_xor _ _ _
 
@@ -6900,9 +6909,9 @@ theorem character_orthogonality {n : ℕ} (a b : Word n) :
   have hterm (x : Word n) : character a x * character b x =
       ∏ i, bitSign (a i) (x i) * bitSign (b i) (x i) := by
     unfold character
-    rw [Finset.prod_mul_distrib]
+    rw [xx]
   simp_rw [hterm]
-  rw [← Fintype.prod_sum (fun i z => bitSign (a i) z * bitSign (b i) z)]
+  rw [← qt (fun i z => bitSign (a i) z * bitSign (b i) z)]
   simp_rw [bitSign_inner]
   by_cases hab : a = b
   · subst b
@@ -6912,7 +6921,7 @@ theorem character_orthogonality {n : ℕ} (a b : Word n) :
       by_contra h
       push_neg at h
       exact hab (funext h)
-    exact Finset.prod_eq_zero (Finset.mem_univ i) (by simp [hi])
+    exact Finset.prod_eq_zero (z8 i) (by simp [hi])
 
 theorem character_dual_orthogonality {n : ℕ} (x y : Word n) :
     (∑ b : Word n, character b x * character b y) =
@@ -6934,31 +6943,31 @@ theorem transform_pair {n : ℕ} (f g : Word n → ℝ) :
   calc
     (∑ b, transform f b * transform g b) =
         ∑ b, ∑ x, ∑ y, (f x * g y) * (character b x * character b y) := by
-      apply Finset.sum_congr rfl
+      apply z6 rfl
       intro b _
       unfold transform
-      rw [Finset.sum_mul]
-      apply Finset.sum_congr rfl
+      rw [xk]
+      apply z6 rfl
       intro x _
-      rw [Finset.mul_sum]
-      apply Finset.sum_congr rfl
+      rw [zv]
+      apply z6 rfl
       intro y _
       ring
     _ = ∑ x, ∑ y, (f x * g y) * (∑ b, character b x * character b y) := by
-      rw [Finset.sum_comm]
-      apply Finset.sum_congr rfl
+      rw [x9]
+      apply z6 rfl
       intro x _
-      rw [Finset.sum_comm]
-      apply Finset.sum_congr rfl
+      rw [x9]
+      apply z6 rfl
       intro y _
-      rw [Finset.mul_sum]
+      rw [zv]
     _ = ∑ x, ∑ y, (f x * g y) * (if x = y then (2 : ℝ) ^ n else 0) := by
       simp_rw [character_dual_orthogonality]
     _ = (2 : ℝ) ^ n * ∑ x, f x * g x := by
       simp only [mul_ite, mul_zero]
-      simp only [Finset.sum_ite_eq, Finset.mem_univ, if_true]
-      rw [Finset.mul_sum]
-      apply Finset.sum_congr rfl
+      simp only [qr, z8, if_true]
+      rw [zv]
+      apply z6 rfl
       intro x _
       ring
 
@@ -6985,7 +6994,7 @@ theorem transform_translate {n : ℕ} (f : Word n → ℝ) (z b : Word n) :
   calc
     (∑ x, f (xorWord z x) * character b x) =
         ∑ y, f y * character b (xorWord z y) := by
-      apply Fintype.sum_equiv (translation z)
+      apply qq (translation z)
       intro x
       change f (xorWord z x) * character b x =
         f (xorWord z x) * character b (xorWord z (xorWord z x))
@@ -6996,8 +7005,8 @@ theorem transform_translate {n : ℕ} (f : Word n → ℝ) (z b : Word n) :
         character_mul_xor b z y
       simp_rw [hcharacter]
       unfold transform
-      rw [Finset.mul_sum]
-      apply Finset.sum_congr rfl
+      rw [zv]
+      apply z6 rfl
       intro x _
       ring
 
@@ -7010,23 +7019,23 @@ theorem transform_convolution {n : ℕ} (g f : Word n → ℝ) (b : Word n) :
     transform (convolution g f) b =
         ∑ x, ∑ z, (g z * f (xorWord z x)) * character b x := by
       unfold transform convolution
-      simp_rw [Finset.sum_mul]
+      simp_rw [xk]
     _ = ∑ z, ∑ x, (g z * f (xorWord z x)) * character b x := by
-      rw [Finset.sum_comm]
+      rw [x9]
     _ =
         ∑ z, g z * (∑ x, f (xorWord z x) * character b x) := by
-      apply Finset.sum_congr rfl
+      apply z6 rfl
       intro z _
-      rw [Finset.mul_sum]
-      apply Finset.sum_congr rfl
+      rw [zv]
+      apply z6 rfl
       intro x _
       ring
     _ = ∑ z, g z * (character b z * transform f b) := by
       simp_rw [transform_translate]
     _ = transform g b * transform f b := by
       unfold transform
-      rw [Finset.sum_mul]
-      apply Finset.sum_congr rfl
+      rw [xk]
+      apply z6 rfl
       intro z _
       ring
 
@@ -7040,7 +7049,7 @@ theorem quadratic_fourier {n : ℕ} (g f : Word n → ℝ) :
     (2 : ℝ) ^ n * quadratic g f =
         ∑ b, transform f b * (transform g b * transform f b) := h.symm
     _ = ∑ b, transform g b * transform f b ^ 2 := by
-      apply Finset.sum_congr rfl
+      apply z6 rfl
       intro b _
       ring
 
@@ -7061,11 +7070,11 @@ theorem quadratic_lower_bound {n : ℕ} (g f : Word n → ℝ) (D bound : ℝ)
     · rw [if_neg hb]
       have h := mul_le_mul_of_nonneg_right (hspectrum b) (sq_nonneg (transform f b))
       linarith
-  have hsum := Finset.sum_le_sum (s := (Finset.univ : Finset (Word n)))
+  have hsum := z7 (s := (z5 : Finset (Word n)))
     (fun b _ => hpoint b)
-  rw [Finset.sum_sub_distrib] at hsum
-  simp only [Finset.sum_ite_eq', Finset.mem_univ, if_true] at hsum
-  rw [← Finset.mul_sum, parseval] at hsum
+  rw [qi] at hsum
+  simp only [Finset.sum_ite_eq', z8, if_true] at hsum
+  rw [← zv, parseval] at hsum
   rw [quadratic_fourier]
   nlinarith only [hsum]
 
@@ -7091,7 +7100,7 @@ theorem derivative_minus_power (a : ℕ) :
       simp only [map_neg] at ih
       rw [pow_succ, derivative_mul]
       simp only [derivative_sub, derivative_one, derivative_X, zero_sub,
-        Nat.cast_add, Nat.cast_one, neg_add, map_add, map_neg, map_one]
+        Nat.cast_add, xf, neg_add, map_add, map_neg, map_one]
       linear_combination (1 - X) * ih
 
 theorem derivative_plus_power (a : ℕ) :
@@ -7102,7 +7111,7 @@ theorem derivative_plus_power (a : ℕ) :
   | succ a ih =>
       rw [pow_succ, derivative_mul]
       simp only [derivative_add, derivative_one, derivative_X, zero_add,
-        Nat.cast_add, Nat.cast_one, map_add, map_one]
+        Nat.cast_add, xf, map_add, map_one]
       linear_combination (1 + X) * ih
 
 theorem generating_differential (a b : ℕ) :
@@ -7123,7 +7132,7 @@ theorem coeff_square_derivative (p : ℝ[X]) (k : ℕ) :
   | zero => simp [coeff_X_pow_mul']
   | succ k =>
       have h := coeff_X_pow_mul (derivative p) 2 k
-      simpa [coeff_derivative, Nat.add_assoc, Nat.add_comm, Nat.add_left_comm] using h
+      simpa [coeff_derivative, Nat.add_assoc, Nat.add_comm, qp] using h
 
 theorem generating_coeff_zero (a b : ℕ) : (generating a b).coeff 0 = 1 := by
   simp [coeff_zero_eq_eval_zero, generating]
@@ -7149,13 +7158,13 @@ theorem generating_coeff_recurrence (a b k : ℕ) :
     convert h using 1 <;> ring
   have hcoeff := congrArg (fun p : ℝ[X] => p.coeff (k + 1)) heq
   simp only [coeff_sub, coeff_derivative, coeff_square_derivative, coeff_C_mul,
-    coeff_X_mul, Nat.cast_add, Nat.cast_one] at hcoeff
+    coeff_X_mul, x7, xf] at hcoeff
   linear_combination hcoeff
 
 theorem generating_coeff_monic (a b k : ℕ) :
     ((k.factorial : ℕ) : ℝ) * (generating a b).coeff k =
       monic (a + b) ((b : ℝ) - a) k := by
-  induction k using Nat.twoStepInduction with
+  induction k using qk with
   | zero => simp [monic, recurrence, generating_coeff_zero]
   | one => simp [monic, recurrence, generating_coeff_one]
   | more k ih0 ih1 =>
@@ -7166,19 +7175,19 @@ theorem generating_coeff_monic (a b k : ℕ) :
           ((k : ℝ) + 1) * ((a + b : ℕ) - (k : ℝ)) *
             monic (a + b) ((b : ℝ) - a) k
       rw [← ih0, ← ih1]
-      simp only [Nat.factorial_succ, Nat.cast_mul, Nat.cast_add, Nat.cast_one] at hscaled ⊢
+      simp only [Nat.factorial_succ, Nat.cast_mul, x7, xf] at hscaled ⊢
       linear_combination hscaled
 
 theorem generating_negative_inside (a b k : ℕ)
     (hkpos : 0 < k) (hk : 2 * k ≤ a + b + 1) (heven : Even k)
     (hnegative : (generating a b).coeff k < 0) :
-    |(b : ℝ) - a| < 2 * Real.sqrt ((k : ℝ) * ((a : ℝ) + b - k + 1)) := by
+    |(b : ℝ) - a| < 2 * z9 ((k : ℝ) * ((a : ℝ) + b - k + 1)) := by
   have hfactorial : (0 : ℝ) < (k.factorial : ℕ) := by
     exact_mod_cast Nat.factorial_pos k
   have hmonic : monic (a + b) ((b : ℝ) - a) k < 0 := by
     rw [← generating_coeff_monic]
     exact mul_neg_of_pos_of_neg hfactorial hnegative
-  simpa only [Nat.cast_add] using negative_implies_inside (a + b) k
+  simpa only [x7] using negative_implies_inside (a + b) k
     ((b : ℝ) - a) hkpos hk heven hmonic
 
 end
@@ -7192,33 +7201,33 @@ namespace SparseRamseyCounterexample.CubeFourier
 noncomputable section
 
 def weight {n : ℕ} (x : Word n) : ℕ :=
-  (Finset.univ.filter (fun i => x i = true)).card
+  (z5.filter (fun i => x i = true)).card
 
 theorem weight_le {n : ℕ} (x : Word n) : weight x ≤ n := by
-  simpa [weight] using Finset.card_filter_le (Finset.univ : Finset (Fin n))
+  simpa [weight] using zz (z5 : Finset (Fin n))
     (fun i => x i = true)
 
 theorem weight_eq_sum {n : ℕ} (x : Word n) :
     weight x = ∑ i, if x i then 1 else 0 := by
   unfold weight
-  rw [Finset.card_eq_sum_ones, Finset.sum_filter]
+  rw [Finset.card_eq_sum_ones, zj]
 
 theorem weight_eq_ones {n : ℕ} (x : Word n) :
     weight x = (SparseRamseyCounterexample.Retuned.booleanWordOnes x).card := rfl
 
 theorem weight_class_card (n k : ℕ) :
-    (Finset.univ.filter (fun x : Word n => weight x = k)).card = n.choose k := by
+    (z5.filter (fun x : Word n => weight x = k)).card = n.choose k := by
   classical
-  have heq : (Finset.univ.filter (fun x : Word n => weight x = k)) =
+  have heq : (z5.filter (fun x : Word n => weight x = k)) =
       SparseRamseyCounterexample.Retuned.booleanWordsOfWeight (Fin n) k := by
     ext x
-    simp only [SparseRamseyCounterexample.Retuned.booleanWordsOfWeight, Finset.mem_filter,
-      Finset.mem_univ, true_and, Set.mem_setOf_eq, weight_eq_ones]
+    simp only [SparseRamseyCounterexample.Retuned.booleanWordsOfWeight, z2,
+      Finset.mem_univ, true_and, xu, weight_eq_ones]
     constructor
     · intro hx
-      exact (Finset.mem_filter.mp hx).2
+      exact (z2.mp hx).2
     · intro hx
-      exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, hx⟩
+      exact z2.mpr ⟨z8 _, hx⟩
   rw [heq]
   simpa using SparseRamseyCounterexample.Retuned.booleanWordsOfWeight_card (Fin n) k
 
@@ -7228,12 +7237,12 @@ def productPolynomial {n : ℕ} (b : Word n) : ℝ[X] := ∏ i, coordinateFactor
 
 theorem coordinateFactor_as_sum (b : Bool) :
     coordinateFactor b = ∑ x : Bool, C (bitSign b x) * X ^ (if x then 1 else 0) := by
-  cases b <;> norm_num [coordinateFactor, bitSign, Fintype.univ_bool] <;> ring
+  cases b <;> norm_num [coordinateFactor, bitSign, zg] <;> ring
 
 theorem product_term {n : ℕ} (b x : Word n) :
     (∏ i, C (bitSign (b i) (x i)) * X ^ (if x i then 1 else 0)) =
       C (character b x) * X ^ weight x := by
-  rw [Finset.prod_mul_distrib, Finset.prod_pow_eq_pow_sum, ← weight_eq_sum]
+  rw [xx, Finset.prod_pow_eq_pow_sum, ← weight_eq_sum]
   congr 1
   simp [character]
 
@@ -7241,8 +7250,8 @@ theorem productPolynomial_expansion {n : ℕ} (b : Word n) :
     productPolynomial b = ∑ x : Word n, C (character b x) * X ^ weight x := by
   unfold productPolynomial
   simp_rw [coordinateFactor_as_sum]
-  rw [Fintype.prod_sum]
-  apply Finset.sum_congr rfl
+  rw [qt]
+  apply z6 rfl
   intro x _
   exact product_term b x
 
@@ -7253,7 +7262,7 @@ theorem productPolynomial_coefficient {n : ℕ} (b : Word n) (k : ℕ) :
     (productPolynomial b).coeff k = transform (sphereIndicator k) b := by
   rw [productPolynomial_expansion, finset_sum_coeff]
   unfold transform sphereIndicator
-  apply Finset.sum_congr rfl
+  apply z6 rfl
   intro x _
   simp only [coeff_C_mul, coeff_X_pow]
   by_cases hweight : weight x = k
@@ -7266,10 +7275,10 @@ theorem productPolynomial_generating {n : ℕ} (b : Word n) :
   have hfactor (i : Fin n) :
       coordinateFactor (b i) = if b i = true then (1 - X : ℝ[X]) else 1 + X := by
     cases b i <;> norm_num [coordinateFactor, bitSign] <;> ring
-  have hcount : weight b + (Finset.univ.filter (fun i => b i ≠ true)).card = n := by
-    simpa [weight] using (Finset.card_filter_add_card_filter_not
-      (s := (Finset.univ : Finset (Fin n))) (fun i => b i = true))
-  have hnegative : (Finset.univ.filter (fun i => b i ≠ true)).card = n - weight b := by
+  have hcount : weight b + (z5.filter (fun i => b i ≠ true)).card = n := by
+    simpa [weight] using (zt
+      (s := (z5 : Finset (Fin n))) (fun i => b i = true))
+  have hnegative : (z5.filter (fun i => b i ≠ true)).card = n - weight b := by
     omega
   unfold productPolynomial
   simp_rw [hfactor]
@@ -7291,8 +7300,8 @@ theorem sphere_parseval (n k : ℕ) :
   have hcount := weight_class_card n k
   unfold sphereIndicator
   simp only [ite_pow, one_pow, zero_pow (by norm_num : 2 ≠ 0)]
-  rw [← Finset.sum_filter]
-  simp only [Finset.sum_const, nsmul_eq_mul, mul_one]
+  rw [← zj]
+  simp only [x3, nsmul_eq_mul, mul_one]
   exact_mod_cast hcount
 
 theorem generating_coefficient_square_bound (n v k : ℕ) (hv : v ≤ n) :
@@ -7307,11 +7316,11 @@ theorem generating_coefficient_square_bound (n v k : ℕ) (hv : v ≤ n) :
     · rw [if_pos hb, sphere_transform, hb]
     · rw [if_neg hb]
       exact sq_nonneg _
-  have hsum := Finset.sum_le_sum (s := (Finset.univ : Finset (Word n)))
+  have hsum := z7 (s := (z5 : Finset (Word n)))
     (fun b _ => hpoint b)
   rw [sphere_parseval] at hsum
-  rw [← Finset.sum_filter] at hsum
-  simp only [Finset.sum_const, nsmul_eq_mul] at hsum
+  rw [← zj] at hsum
+  simp only [x3, nsmul_eq_mul] at hsum
   rw [weight_class_card] at hsum
   exact hsum
 
@@ -7319,29 +7328,29 @@ def ballIndicator {n : ℕ} (k : ℕ) (x : Word n) : ℝ :=
   if weight x ≤ k then 1 else 0
 
 theorem ballIndicator_eq_sum {n : ℕ} (k : ℕ) (x : Word n) :
-    ballIndicator k x = ∑ j ∈ Finset.range (k + 1), sphereIndicator j x := by
-  simp [ballIndicator, sphereIndicator, Finset.sum_ite_eq, Finset.mem_range, Nat.lt_succ_iff]
+    ballIndicator k x = ∑ j ∈ zd (k + 1), sphereIndicator j x := by
+  simp [ballIndicator, sphereIndicator, qr, xw, Nat.lt_succ_iff]
 
 theorem ball_transform_eq_sum {n : ℕ} (b : Word n) (k : ℕ) :
     transform (ballIndicator k) b =
-      ∑ j ∈ Finset.range (k + 1), (productPolynomial b).coeff j := by
+      ∑ j ∈ zd (k + 1), (productPolynomial b).coeff j := by
   calc
     transform (ballIndicator k) b =
-        ∑ x : Word n, ∑ j ∈ Finset.range (k + 1), sphereIndicator j x * character b x := by
+        ∑ x : Word n, ∑ j ∈ zd (k + 1), sphereIndicator j x * character b x := by
       unfold transform
-      simp_rw [ballIndicator_eq_sum, Finset.sum_mul]
-    _ = ∑ j ∈ Finset.range (k + 1), transform (sphereIndicator j) b := by
-      rw [Finset.sum_comm]
+      simp_rw [ballIndicator_eq_sum, xk]
+    _ = ∑ j ∈ zd (k + 1), transform (sphereIndicator j) b := by
+      rw [x9]
       rfl
-    _ = ∑ j ∈ Finset.range (k + 1), (productPolynomial b).coeff j := by
+    _ = ∑ j ∈ zd (k + 1), (productPolynomial b).coeff j := by
       simp_rw [productPolynomial_coefficient]
 
 theorem sum_coeff_one_sub_X (p : ℝ[X]) (k : ℕ) :
-    (∑ j ∈ Finset.range (k + 1), ((1 - X) * p).coeff j) = p.coeff k := by
+    (∑ j ∈ zd (k + 1), ((1 - X) * p).coeff j) = p.coeff k := by
   induction k with
   | zero => simp
   | succ k ih =>
-      rw [Finset.sum_range_succ, ih]
+      rw [zn, ih]
       simp only [sub_mul, one_mul, coeff_sub, coeff_X_mul]
       ring
 
@@ -7352,8 +7361,8 @@ theorem weight_zero_iff {n : ℕ} (b : Word n) : weight b = 0 ↔ b = (fun _ => 
     cases hbit : b i with
     | false => rfl
     | true =>
-        have hi : i ∈ Finset.univ.filter (fun i => b i = true) := by simp [hbit]
-        have hp := Finset.card_pos.mpr ⟨i, hi⟩
+        have hi : i ∈ z5.filter (fun i => b i = true) := by simp [hbit]
+        have hp := x0.mpr ⟨i, hi⟩
         change 0 < weight b at hp
         omega
   · intro h
@@ -7364,7 +7373,7 @@ theorem ball_transform_nontrivial {n : ℕ} (b : Word n) (k : ℕ)
     (hb : b ≠ (fun _ => false)) :
     transform (ballIndicator k) b =
       (SparseRamseyCounterexample.Krawtchouk.generating (weight b - 1) (n - weight b)).coeff k := by
-  have hpos : 0 < weight b := Nat.pos_of_ne_zero (fun h => hb ((weight_zero_iff b).mp h))
+  have hpos : 0 < weight b := xh (fun h => hb ((weight_zero_iff b).mp h))
   have hfactor : productPolynomial b =
       (1 - X) * SparseRamseyCounterexample.Krawtchouk.generating (weight b - 1) (n - weight b) := by
     rw [productPolynomial_generating]
@@ -7392,7 +7401,7 @@ def reducedDimension (m : ℕ) : ℕ := dimension m - 1
 theorem reducedDimension_cast (m : ℕ) (hm : 0 < m) :
     (reducedDimension m : ℝ) = 40000 * (m : ℝ) - 1 := by
   unfold reducedDimension dimension
-  rw [Nat.cast_sub (by omega)]
+  rw [zm (by omega)]
   push_cast
   ring
 
@@ -7405,7 +7414,7 @@ theorem radius_reduced_le (m : ℕ) (hm : 0 < m) :
   omega
 
 theorem root_separation (m : ℕ) (hm : 0 < m) :
-    2 * Real.sqrt ((radius m : ℝ) * ((reducedDimension m : ℝ) - radius m + 1)) <
+    2 * z9 ((radius m : ℝ) * ((reducedDimension m : ℝ) - radius m + 1)) <
       (4951 : ℝ) / 5000 * reducedDimension m := by
   have hmR : (1 : ℝ) ≤ m := by exact_mod_cast hm
   have hN := reducedDimension_cast m hm
@@ -7415,8 +7424,8 @@ theorem root_separation (m : ℕ) (hm : 0 < m) :
   have hnonnegative : 0 ≤ (radius m : ℝ) * ((reducedDimension m : ℝ) - radius m + 1) := by
     rw [hcap]
     positivity
-  have hsquare := Real.sq_sqrt hnonnegative
-  have hsqrt := Real.sqrt_nonneg
+  have hsquare := xe hnonnegative
+  have hsqrt := xv
     ((radius m : ℝ) * ((reducedDimension m : ℝ) - radius m + 1))
   have hgap : (radius m : ℝ) * ((reducedDimension m : ℝ) - radius m + 1) <
       ((4951 : ℝ) / 10000 * reducedDimension m) ^ 2 := by
@@ -7440,9 +7449,9 @@ theorem negative_coefficient_index_bounds (m v : ℕ) (hm : 0 < m)
   have heven : Even (radius m) := by unfold radius; exact ⟨8600 * m, by omega⟩
   have hroot := Krawtchouk.generating_negative_inside v (reducedDimension m - v)
     (radius m) hkpos hk heven hnegative
-  rw [Nat.cast_sub hv] at hroot
+  rw [zm hv] at hroot
   have hnormalized : |(reducedDimension m : ℝ) - 2 * v| <
-      2 * Real.sqrt ((radius m : ℝ) * ((reducedDimension m : ℝ) - radius m + 1)) := by
+      2 * z9 ((radius m : ℝ) * ((reducedDimension m : ℝ) - radius m + 1)) := by
     convert hroot using 1 <;> congr 1 <;> ring
   have hsep := root_separation m hm
   have hNpos : (0 : ℝ) < reducedDimension m := by
@@ -7514,19 +7523,19 @@ theorem radius_entropy_upper (m : ℕ) (hm : 1000 ≤ m) :
   linarith
 
 theorem eventually_dimension_le_exp :
-    ∀ᶠ m : ℕ in Filter.atTop,
+    ∀ᶠ m : ℕ in za,
       (dimension m : ℝ) + 1 ≤
-        Real.exp ((dimension m : ℝ) * Real.log 2 / 100000) := by
-  have hrate : (0 : ℝ) < (2 / 5 : ℝ) * Real.log 2 := by
+        Real.exp ((dimension m : ℝ) * z0 2 / 100000) := by
+  have hrate : (0 : ℝ) < (2 / 5 : ℝ) * z0 2 := by
     positivity
   have hlimit := Retuned.exp_mul_div_nat_succ_tendsto_atTop
-    ((2 / 5 : ℝ) * Real.log 2) hrate
-  have hlarge := (Filter.tendsto_atTop.1 hlimit) 40000
+    ((2 / 5 : ℝ) * z0 2) hrate
+  have hlarge := (q3.1 hlimit) 40000
   filter_upwards [hlarge] with m hm
   have hden : (0 : ℝ) < (m + 1 : ℕ) := by positivity
   have hproduct := (le_div_iff₀ hden).mp hm
-  have hexponent : ((2 / 5 : ℝ) * Real.log 2) * m =
-      (dimension m : ℝ) * Real.log 2 / 100000 := by
+  have hexponent : ((2 / 5 : ℝ) * z0 2) * m =
+      (dimension m : ℝ) * z0 2 / 100000 := by
     norm_num [dimension]
     ring
   rw [hexponent] at hproduct
@@ -7534,7 +7543,7 @@ theorem eventually_dimension_le_exp :
   linarith
 
 theorem binEntropy_normalization (x : ℝ) :
-    Real.binEntropy x = Retuned.binaryEntropy x * Real.log 2 := by
+    Real.binEntropy x = Retuned.binaryEntropy x * z0 2 := by
   unfold Retuned.binaryEntropy
   field_simp [SparseRamseyCounterexample.log_two_pos.ne']
 
@@ -7543,71 +7552,71 @@ theorem coefficient_square_entropy_bound (n v k : ℕ) (hv : v ≤ n) (hk : k �
     (hlower : lower ≤ Retuned.binaryEntropy ((v : ℝ) / n))
     (hupper : Retuned.binaryEntropy ((k : ℝ) / n) ≤ upper) :
     (Krawtchouk.generating v (n - v)).coeff k ^ 2 ≤
-      ((n : ℝ) + 1) * Real.exp ((1 + upper - lower) * n * Real.log 2) := by
+      ((n : ℝ) + 1) * z1 ((1 + upper - lower) * n * z0 2) := by
   let value : ℝ := (Krawtchouk.generating v (n - v)).coeff k
   have hden : (0 : ℝ) < (n : ℝ) + 1 := by positivity
-  have hrate : 0 ≤ (n : ℝ) * Real.log 2 := by positivity
+  have hrate : 0 ≤ (n : ℝ) * z0 2 := by positivity
   have hlowerExp :
-      Real.exp (lower * n * Real.log 2) / ((n : ℝ) + 1) ≤ (n.choose v : ℝ) := by
+      Real.exp (lower * n * z0 2) / ((n : ℝ) + 1) ≤ (n.choose v : ℝ) := by
     calc
-      Real.exp (lower * n * Real.log 2) / ((n : ℝ) + 1) ≤
-          Real.exp ((n : ℝ) * Real.binEntropy ((v : ℝ) / n)) / ((n : ℝ) + 1) := by
+      Real.exp (lower * n * z0 2) / ((n : ℝ) + 1) ≤
+          Real.exp ((n : ℝ) * z3 ((v : ℝ) / n)) / ((n : ℝ) + 1) := by
         apply div_le_div_of_nonneg_right ?_ hden.le
-        apply Real.exp_le_exp.mpr
+        apply zq.mpr
         rw [binEntropy_normalization]
         nlinarith [mul_le_mul_of_nonneg_right hlower hrate]
       _ ≤ (n.choose v : ℝ) := by
-        simpa only [Nat.cast_add, Nat.cast_one] using
+        simpa only [x7, xf] using
           Retuned.exp_binary_entropy_div_le_choose n v hv
-  have hupperExp : (n.choose k : ℝ) ≤ Real.exp (upper * n * Real.log 2) := by
+  have hupperExp : (n.choose k : ℝ) ≤ z1 (upper * n * z0 2) := by
     calc
-      (n.choose k : ℝ) ≤ Real.exp ((n : ℝ) * Real.binEntropy ((k : ℝ) / n)) :=
+      (n.choose k : ℝ) ≤ z1 ((n : ℝ) * z3 ((k : ℝ) / n)) :=
         Retuned.choose_le_exp_binary_entropy n k hk
-      _ ≤ Real.exp (upper * n * Real.log 2) := by
-        apply Real.exp_le_exp.mpr
+      _ ≤ z1 (upper * n * z0 2) := by
+        apply zq.mpr
         rw [binEntropy_normalization]
         nlinarith [mul_le_mul_of_nonneg_right hupper hrate]
-  have htwo : (2 : ℝ) ^ n = Real.exp ((n : ℝ) * Real.log 2) := by
-    rw [Real.exp_nat_mul, Real.exp_log (by norm_num)]
-  have hbound : value ^ 2 * (Real.exp (lower * n * Real.log 2) / ((n : ℝ) + 1)) ≤
-      Real.exp ((1 + upper) * n * Real.log 2) := by
+  have htwo : (2 : ℝ) ^ n = z1 ((n : ℝ) * z0 2) := by
+    rw [zc, zp (by norm_num)]
+  have hbound : value ^ 2 * (z1 (lower * n * z0 2) / ((n : ℝ) + 1)) ≤
+      Real.exp ((1 + upper) * n * z0 2) := by
     calc
-      value ^ 2 * (Real.exp (lower * n * Real.log 2) / ((n : ℝ) + 1)) ≤
+      value ^ 2 * (z1 (lower * n * z0 2) / ((n : ℝ) + 1)) ≤
           value ^ 2 * (n.choose v : ℝ) :=
         mul_le_mul_of_nonneg_left hlowerExp (sq_nonneg value)
       _ ≤ (2 : ℝ) ^ n * (n.choose k : ℝ) := by
         simpa only [value, mul_comm] using CubeFourier.generating_coefficient_square_bound n v k hv
-      _ ≤ (2 : ℝ) ^ n * Real.exp (upper * n * Real.log 2) :=
+      _ ≤ (2 : ℝ) ^ n * z1 (upper * n * z0 2) :=
         mul_le_mul_of_nonneg_left hupperExp (by positivity)
-      _ = Real.exp ((1 + upper) * n * Real.log 2) := by
-        rw [htwo, ← Real.exp_add]
+      _ = z1 ((1 + upper) * n * z0 2) := by
+        rw [htwo, ← zb]
         congr 1
         ring
   rw [← mul_div_assoc] at hbound
   have hscaled := (div_le_iff₀ hden).mp hbound
-  apply (mul_le_mul_iff_of_pos_right (Real.exp_pos (lower * n * Real.log 2))).mp
+  apply (mul_le_mul_iff_of_pos_right (zo (lower * n * z0 2))).mp
   calc
-    value ^ 2 * Real.exp (lower * n * Real.log 2) ≤
-        Real.exp ((1 + upper) * n * Real.log 2) * ((n : ℝ) + 1) := hscaled
-    _ = (((n : ℝ) + 1) * Real.exp ((1 + upper - lower) * n * Real.log 2)) *
-        Real.exp (lower * n * Real.log 2) := by
-      have hexp : Real.exp ((1 + upper) * n * Real.log 2) =
-          Real.exp ((1 + upper - lower) * n * Real.log 2) *
-            Real.exp (lower * n * Real.log 2) := by
-        rw [← Real.exp_add]
+    value ^ 2 * z1 (lower * n * z0 2) ≤
+        Real.exp ((1 + upper) * n * z0 2) * ((n : ℝ) + 1) := hscaled
+    _ = (((n : ℝ) + 1) * z1 ((1 + upper - lower) * n * z0 2)) *
+        Real.exp (lower * n * z0 2) := by
+      have hexp : z1 ((1 + upper) * n * z0 2) =
+          Real.exp ((1 + upper - lower) * n * z0 2) *
+            Real.exp (lower * n * z0 2) := by
+        rw [← zb]
         congr 1
         ring
       rw [hexp]
       ring
 
 def negativeBound (m : ℕ) : ℝ :=
-  Real.exp ((4853 : ℝ) / 5000 * dimension m * Real.log 2)
+  Real.exp ((4853 : ℝ) / 5000 * dimension m * z0 2)
 
-theorem negativeBound_pos (m : ℕ) : 0 < negativeBound m := Real.exp_pos _
+theorem negativeBound_pos (m : ℕ) : 0 < negativeBound m := zo _
 
 theorem negative_coefficient_lower (m v : ℕ) (hm : 1000 ≤ m)
     (hv : v ≤ reducedDimension m)
-    (hpoly : (dimension m : ℝ) + 1 ≤ Real.exp ((dimension m : ℝ) * Real.log 2 / 100000))
+    (hpoly : (dimension m : ℝ) + 1 ≤ z1 ((dimension m : ℝ) * z0 2 / 100000))
     (hnegative : (Krawtchouk.generating v (reducedDimension m - v)).coeff (radius m) < 0) :
     -negativeBound m ≤ (Krawtchouk.generating v (reducedDimension m - v)).coeff (radius m) := by
   have hmpos : 0 < m := by omega
@@ -7624,30 +7633,30 @@ theorem negative_coefficient_lower (m v : ℕ) (hm : 1000 ≤ m)
   have hnorm : (1 + (98583 : ℝ) / 100000 - 4464 / 100000) = 194119 / 100000 := by
     norm_num
   rw [hnorm, hdim] at hraw
-  have hexp : Real.exp ((194119 : ℝ) / 100000 * reducedDimension m * Real.log 2) ≤
-      Real.exp ((194119 : ℝ) / 100000 * dimension m * Real.log 2) := by
-    apply Real.exp_le_exp.mpr
+  have hexp : z1 ((194119 : ℝ) / 100000 * reducedDimension m * z0 2) ≤
+      Real.exp ((194119 : ℝ) / 100000 * dimension m * z0 2) := by
+    apply zq.mpr
     exact mul_le_mul_of_nonneg_right
       (mul_le_mul_of_nonneg_left hdimle (by norm_num)) SparseRamseyCounterexample.log_two_pos.le
   have hsq : (Krawtchouk.generating v (reducedDimension m - v)).coeff (radius m) ^ 2 ≤
       negativeBound m ^ 2 := by
     calc
       (Krawtchouk.generating v (reducedDimension m - v)).coeff (radius m) ^ 2 ≤
-          (dimension m : ℝ) * Real.exp ((194119 : ℝ) / 100000 * reducedDimension m * Real.log 2) := hraw
-      _ ≤ (dimension m : ℝ) * Real.exp ((194119 : ℝ) / 100000 * dimension m * Real.log 2) :=
+          (dimension m : ℝ) * z1 ((194119 : ℝ) / 100000 * reducedDimension m * z0 2) := hraw
+      _ ≤ (dimension m : ℝ) * z1 ((194119 : ℝ) / 100000 * dimension m * z0 2) :=
         mul_le_mul_of_nonneg_left hexp (by positivity)
-      _ ≤ Real.exp ((dimension m : ℝ) * Real.log 2 / 100000) *
-          Real.exp ((194119 : ℝ) / 100000 * dimension m * Real.log 2) := by
-        apply mul_le_mul_of_nonneg_right (le_trans (by linarith) hpoly) (Real.exp_pos _).le
+      _ ≤ z1 ((dimension m : ℝ) * z0 2 / 100000) *
+          Real.exp ((194119 : ℝ) / 100000 * dimension m * z0 2) := by
+        apply mul_le_mul_of_nonneg_right (le_trans (by linarith) hpoly) (zo _).le
       _ = negativeBound m ^ 2 := by
         unfold negativeBound
-        rw [pow_two, ← Real.exp_add, ← Real.exp_add]
+        rw [pow_two, ← zb, ← zb]
         congr 1
         ring
   nlinarith [negativeBound_pos m]
 
 theorem spectrum_lower (m : ℕ) (hm : 1000 ≤ m)
-    (hpoly : (dimension m : ℝ) + 1 ≤ Real.exp ((dimension m : ℝ) * Real.log 2 / 100000))
+    (hpoly : (dimension m : ℝ) + 1 ≤ z1 ((dimension m : ℝ) * z0 2 / 100000))
     (b : CubeFourier.Word (dimension m)) :
     -negativeBound m ≤ CubeFourier.transform (CubeFourier.ballIndicator (radius m)) b := by
   by_cases hnegative : CubeFourier.transform (CubeFourier.ballIndicator (radius m)) b < 0
@@ -7656,7 +7665,7 @@ theorem spectrum_lower (m : ℕ) (hm : 1000 ≤ m)
       rw [heq, CubeFourier.transform_zero] at hnegative
       have hnonnegative : (0 : ℝ) ≤ ∑ x : CubeFourier.Word (dimension m),
           CubeFourier.ballIndicator (radius m) x := by
-        apply Finset.sum_nonneg
+        apply xa
         intro x _
         unfold CubeFourier.ballIndicator
         split_ifs <;> norm_num
@@ -7682,18 +7691,18 @@ theorem spectrum_lower (m : ℕ) (hm : 1000 ≤ m)
 def ballMass (m : ℕ) : ℝ :=
   CubeFourier.transform (CubeFourier.ballIndicator (radius m)) (fun _ : Fin (dimension m) => false)
 
-theorem choose_le_ballMass (m : ℕ) : (Nat.choose (dimension m) (radius m) : ℝ) ≤ ballMass m := by
+theorem choose_le_ballMass (m : ℕ) : (qo (dimension m) (radius m) : ℝ) ≤ ballMass m := by
   classical
   have hsum : (∑ x : CubeFourier.Word (dimension m), CubeFourier.sphereIndicator (radius m) x) =
-      (Nat.choose (dimension m) (radius m) : ℝ) := by
+      (qo (dimension m) (radius m) : ℝ) := by
     unfold CubeFourier.sphereIndicator
-    rw [← Finset.sum_filter]
-    simp only [Finset.sum_const, nsmul_eq_mul, mul_one]
+    rw [← zj]
+    simp only [x3, nsmul_eq_mul, mul_one]
     exact_mod_cast CubeFourier.weight_class_card (dimension m) (radius m)
   rw [← hsum]
   unfold ballMass
   rw [CubeFourier.transform_zero]
-  apply Finset.sum_le_sum
+  apply z7
   intro x _
   unfold CubeFourier.sphereIndicator CubeFourier.ballIndicator
   by_cases hx : CubeFourier.weight x = radius m
@@ -7702,7 +7711,7 @@ theorem choose_le_ballMass (m : ℕ) : (Nat.choose (dimension m) (radius m) : �
     split_ifs <;> norm_num
 
 theorem ballMass_lower (m : ℕ) (hm : 0 < m) :
-    Real.exp ((98581 : ℝ) / 100000 * dimension m * Real.log 2) /
+    Real.exp ((98581 : ℝ) / 100000 * dimension m * z0 2) /
         ((dimension m : ℝ) + 1) ≤ ballMass m := by
   have hk : radius m ≤ dimension m := by unfold radius dimension; omega
   have hM : (m : ℝ) ≠ 0 := by exact_mod_cast (Nat.ne_of_gt hm)
@@ -7712,61 +7721,61 @@ theorem ballMass_lower (m : ℕ) (hm : 0 < m) :
     norm_num
   have hbase : (98581 : ℝ) / 100000 ≤ Retuned.binaryEntropy SparseRamseyCounterexample.tau :=
     SparseRamseyCounterexample.entropy_43_bounds.1.le
-  have hrate : 0 ≤ (dimension m : ℝ) * Real.log 2 := by positivity
+  have hrate : 0 ≤ (dimension m : ℝ) * z0 2 := by positivity
   have hden : 0 < (dimension m : ℝ) + 1 := by positivity
   calc
-    Real.exp ((98581 : ℝ) / 100000 * dimension m * Real.log 2) / ((dimension m : ℝ) + 1) ≤
-        Real.exp ((dimension m : ℝ) * Real.binEntropy ((radius m : ℝ) / dimension m)) /
+    Real.exp ((98581 : ℝ) / 100000 * dimension m * z0 2) / ((dimension m : ℝ) + 1) ≤
+        Real.exp ((dimension m : ℝ) * z3 ((radius m : ℝ) / dimension m)) /
           ((dimension m : ℝ) + 1) := by
       apply div_le_div_of_nonneg_right ?_ hden.le
-      apply Real.exp_le_exp.mpr
+      apply zq.mpr
       rw [hratio, binEntropy_normalization]
       nlinarith [mul_le_mul_of_nonneg_right hbase hrate]
-    _ ≤ (Nat.choose (dimension m) (radius m) : ℝ) := by
-      simpa only [Nat.cast_add, Nat.cast_one] using
+    _ ≤ (qo (dimension m) (radius m) : ℝ) := by
+      simpa only [x7, xf] using
         Retuned.exp_binary_entropy_div_le_choose (dimension m) (radius m) hk
     _ ≤ ballMass m := choose_le_ballMass m
 
 theorem ballMass_pos (m : ℕ) (hm : 0 < m) : 0 < ballMass m := by
-  exact (div_pos (Real.exp_pos _) (by positivity)).trans_le (ballMass_lower m hm)
+  exact (div_pos (zo _) (by positivity)).trans_le (ballMass_lower m hm)
 
 def spectralDecay (m : ℕ) : ℝ :=
-  Real.exp (-((19 : ℝ) / 1250) * dimension m * Real.log 2)
+  Real.exp (-((19 : ℝ) / 1250) * dimension m * z0 2)
 
 theorem negativeBound_le_mass_decay (m : ℕ) (hm : 0 < m)
-    (hpoly : (dimension m : ℝ) + 1 ≤ Real.exp ((dimension m : ℝ) * Real.log 2 / 100000)) :
+    (hpoly : (dimension m : ℝ) + 1 ≤ z1 ((dimension m : ℝ) * z0 2 / 100000)) :
     negativeBound m ≤ ballMass m * spectralDecay m := by
   have hden : 0 < (dimension m : ℝ) + 1 := by positivity
   have hmiddle : negativeBound m ≤
-      Real.exp ((97061 : ℝ) / 100000 * dimension m * Real.log 2) /
+      Real.exp ((97061 : ℝ) / 100000 * dimension m * z0 2) /
         ((dimension m : ℝ) + 1) := by
     apply (le_div_iff₀ hden).mpr
     calc
       negativeBound m * ((dimension m : ℝ) + 1) ≤
-          negativeBound m * Real.exp ((dimension m : ℝ) * Real.log 2 / 100000) :=
+          negativeBound m * z1 ((dimension m : ℝ) * z0 2 / 100000) :=
         mul_le_mul_of_nonneg_left hpoly (negativeBound_pos m).le
-      _ = Real.exp ((97061 : ℝ) / 100000 * dimension m * Real.log 2) := by
+      _ = z1 ((97061 : ℝ) / 100000 * dimension m * z0 2) := by
         unfold negativeBound
-        rw [← Real.exp_add]
+        rw [← zb]
         congr 1
         ring
   calc
     negativeBound m ≤
-        Real.exp ((97061 : ℝ) / 100000 * dimension m * Real.log 2) /
+        Real.exp ((97061 : ℝ) / 100000 * dimension m * z0 2) /
           ((dimension m : ℝ) + 1) := hmiddle
-    _ = (Real.exp ((98581 : ℝ) / 100000 * dimension m * Real.log 2) /
+    _ = (z1 ((98581 : ℝ) / 100000 * dimension m * z0 2) /
         ((dimension m : ℝ) + 1)) * spectralDecay m := by
       unfold spectralDecay
-      have hexp : Real.exp ((97061 : ℝ) / 100000 * dimension m * Real.log 2) =
-          Real.exp ((98581 : ℝ) / 100000 * dimension m * Real.log 2) *
-            Real.exp (-((19 : ℝ) / 1250) * dimension m * Real.log 2) := by
-        rw [← Real.exp_add]
+      have hexp : z1 ((97061 : ℝ) / 100000 * dimension m * z0 2) =
+          Real.exp ((98581 : ℝ) / 100000 * dimension m * z0 2) *
+            Real.exp (-((19 : ℝ) / 1250) * dimension m * z0 2) := by
+        rw [← zb]
         congr 1
         ring
       rw [hexp]
       ring
     _ ≤ ballMass m * spectralDecay m :=
-      mul_le_mul_of_nonneg_right (ballMass_lower m hm) (Real.exp_pos _).le
+      mul_le_mul_of_nonneg_right (ballMass_lower m hm) (zo _).le
 
 end
 
@@ -7785,8 +7794,8 @@ theorem sum_mul_indicator {n : ℕ} (W : Finset (Word n)) (f : Word n → ℝ) :
     (∑ x, f x * setIndicator W x) = ∑ x ∈ W, f x := by
   classical
   simp only [setIndicator, mul_ite, mul_one, mul_zero]
-  rw [← Finset.sum_filter]
-  have hset : (Finset.univ.filter (fun x => x ∈ W)) = W := by ext x; simp
+  rw [← zj]
+  have hset : (z5.filter (fun x => x ∈ W)) = W := by ext x; simp
   rw [hset]
 
 theorem sum_indicator {n : ℕ} (W : Finset (Word n)) :
@@ -7811,13 +7820,13 @@ theorem hammingDist_eq_weight_xor {n : ℕ} (x y : Word n) :
   unfold hammingDist weight xorWord
   congr 1
   ext i
-  simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+  simp only [z2, z8, true_and]
   cases x i <;> cases y i <;> decide
 
 theorem convolution_change_variables {n : ℕ} (g f : Word n → ℝ) (x : Word n) :
     convolution g f x = ∑ y, g (xorWord y x) * f y := by
   unfold convolution
-  apply Fintype.sum_equiv (translation x)
+  apply qq (translation x)
   intro z
   have hcancel : xorWord (xorWord x z) x = z := by
     rw [xorWord_comm, xorWord_self_cancel]
@@ -7834,7 +7843,7 @@ theorem convolution_indicator_count {n : ℕ} (W : Finset (Word n)) (k : ℕ) (x
     unfold ballIndicator
     rw [← hammingDist_eq_weight_xor, hammingDist_comm]
   simp_rw [hpoint]
-  rw [← Finset.sum_filter]
+  rw [← zj]
   simp
 
 theorem ballGraph_adj_iff {n k : ℕ} (x y : Word n) :
@@ -7846,7 +7855,7 @@ theorem closed_ball_filter {n : ℕ} (W : Finset (Word n)) (k : ℕ) (x : Word n
       insert x (SparseRamseyCounterexample.neighborsWithin (Retuned.ballGraph n k) W x) := by
   classical
   ext y
-  simp only [Finset.mem_filter, Finset.mem_insert, SparseRamseyCounterexample.neighborsWithin,
+  simp only [z2, xb, SparseRamseyCounterexample.neighborsWithin,
     ballGraph_adj_iff]
   by_cases hxy : y = x
   · subst y
@@ -7867,7 +7876,7 @@ theorem convolution_indicator_degree {n : ℕ} (W : Finset (Word n)) (k : ℕ) (
   rw [convolution_indicator_count, closed_ball_filter W k x hx]
   have hnot : x ∉ SparseRamseyCounterexample.neighborsWithin (Retuned.ballGraph n k) W x := by
     simp [SparseRamseyCounterexample.neighborsWithin]
-  rw [Finset.card_insert_of_notMem hnot]
+  rw [xo hnot]
   push_cast
   rfl
 
@@ -7881,10 +7890,10 @@ theorem quadratic_indicator_degree_sum {n : ℕ} (W : Finset (Word n)) (k : ℕ)
   calc
     (∑ x ∈ W, convolution (ballIndicator k) (setIndicator W) x) =
         ∑ x ∈ W, ((SparseRamseyCounterexample.neighborsWithin (Retuned.ballGraph n k) W x).card + (1 : ℝ)) := by
-      apply Finset.sum_congr rfl
+      apply z6 rfl
       intro x hx
       exact convolution_indicator_degree W k x hx
-    _ = _ := by simp [Finset.sum_add_distrib]
+    _ = _ := by simp [xz]
 
 theorem exists_large_degree {n k : ℕ} (W : Finset (Word n)) (hW : W.Nonempty)
     (D bound : ℝ) (hbound : 0 ≤ bound)
@@ -7895,7 +7904,7 @@ theorem exists_large_degree {n k : ℕ} (W : Finset (Word n)) (hW : W.Nonempty)
     ∃ x ∈ W, (D / (4 * (2 : ℝ) ^ n)) * W.card ≤
       (SparseRamseyCounterexample.neighborsWithin (Retuned.ballGraph n k) W x).card := by
   classical
-  have hw : (0 : ℝ) < W.card := by exact_mod_cast Finset.card_pos.mpr hW
+  have hw : (0 : ℝ) < W.card := by exact_mod_cast x0.mpr hW
   have hQ : (0 : ℝ) < (2 : ℝ) ^ n := by positivity
   have hquadratic := quadratic_lower_bound (ballIndicator k) (setIndicator W)
     D bound hbound hzero hspectrum
@@ -7908,7 +7917,7 @@ theorem exists_large_degree {n k : ℕ} (W : Finset (Word n)) (hW : W.Nonempty)
   have hsum : (∑ y ∈ W, (degree y : ℝ)) ≤ W.card * (degree x : ℝ) := by
     calc
       (∑ y ∈ W, (degree y : ℝ)) ≤ ∑ _y ∈ W, (degree x : ℝ) := by
-        apply Finset.sum_le_sum
+        apply z7
         intro y hy
         exact_mod_cast hmax y hy
       _ = W.card * (degree x : ℝ) := by simp
@@ -7943,7 +7952,7 @@ structure State (V : Type*) where
   remaining : Finset V
   fingerprint : Finset V
 
-def initial : State V := ⟨Finset.univ, ∅⟩
+def initial : State V := ⟨z5, ∅⟩
 
 def step (G : SimpleGraph V) (threshold : ℕ) (select : Finset V → V)
     (independent : Finset V) (state : State V) : State V := by
@@ -7976,7 +7985,7 @@ theorem step_remaining_subset (G : SimpleGraph V) (threshold : ℕ) (select : Fi
     · simpa [step, hactive, hchosen] using
         (Finset.sdiff_subset : state.remaining \ insert (select state.remaining)
           (SparseRamseyCounterexample.neighborsWithin G state.remaining (select state.remaining)) ⊆ state.remaining)
-    · simpa [step, hactive, hchosen] using Finset.erase_subset (select state.remaining) state.remaining
+    · simpa [step, hactive, hchosen] using qn (select state.remaining) state.remaining
   · simp [step, hactive]
 
 theorem step_fingerprint_subset (G : SimpleGraph V) (threshold : ℕ) (select : Finset V → V)
@@ -8003,22 +8012,22 @@ theorem step_card_lt (G : SimpleGraph V) (threshold : ℕ) (select : Finset V �
           (SparseRamseyCounterexample.neighborsWithin G state.remaining (select state.remaining)) ⊆
         state.remaining.erase (select state.remaining) := by
       intro vertex hvertex
-      have hparts := Finset.mem_sdiff.mp hvertex
-      exact Finset.mem_erase.mpr
+      have hparts := q9.mp hvertex
+      exact qw.mpr
         ⟨fun heq => hparts.2 (heq ▸ Finset.mem_insert_self _ _), hparts.1⟩
-    have hcard := Finset.card_le_card hsubset
-    rw [Finset.card_erase_of_mem hselect] at hcard
-    have hpositive := Finset.card_pos.mpr ⟨select state.remaining, hselect⟩
+    have hcard := zu hsubset
+    rw [qg hselect] at hcard
+    have hpositive := x0.mpr ⟨select state.remaining, hselect⟩
     exact lt_of_le_of_lt hcard (by omega)
-  · rw [Finset.card_erase_of_mem hselect]
-    have hpositive := Finset.card_pos.mpr ⟨select state.remaining, hselect⟩
+  · rw [qg hselect]
+    have hpositive := x0.mpr ⟨select state.remaining, hselect⟩
     omega
 
 theorem active_card_bound (G : SimpleGraph V) (threshold : ℕ) (select : Finset V → V)
     (hselect : ∀ remaining : Finset V, threshold ≤ remaining.card → select remaining ∈ remaining)
     (independent : Finset V) (t : ℕ) :
     threshold ≤ (run G threshold select independent t).remaining.card →
-      (run G threshold select independent t).remaining.card + t ≤ Fintype.card V := by
+      (run G threshold select independent t).remaining.card + t ≤ z4 V := by
   classical
   induction t with
   | zero => simp [run, initial]
@@ -8029,7 +8038,7 @@ theorem active_card_bound (G : SimpleGraph V) (threshold : ℕ) (select : Finset
         have hdrop := step_card_lt G threshold select independent
           (run G threshold select independent t) hprev (hselect _ hprev)
         change (step G threshold select independent (run G threshold select independent t)).remaining.card +
-          (t + 1) ≤ Fintype.card V
+          (t + 1) ≤ z4 V
         omega
       · have hfixed := step_small G threshold select independent
           (run G threshold select independent t) hprev
@@ -8042,10 +8051,10 @@ theorem run_stops (G : SimpleGraph V) (threshold : ℕ) (hthreshold : 0 < thresh
     (select : Finset V → V)
     (hselect : ∀ remaining : Finset V, threshold ≤ remaining.card → select remaining ∈ remaining)
     (independent : Finset V) :
-    (run G threshold select independent (Fintype.card V)).remaining.card < threshold := by
+    (run G threshold select independent (z4 V)).remaining.card < threshold := by
   by_contra hnot
   have hactive := le_of_not_gt hnot
-  have hbound := active_card_bound G threshold select hselect independent (Fintype.card V) hactive
+  have hbound := active_card_bound G threshold select hselect independent (z4 V) hactive
   omega
 
 def Independent (G : SimpleGraph V) (I : Finset V) : Prop :=
@@ -8072,23 +8081,23 @@ theorem step_covers (G : SimpleGraph V) (threshold : ℕ) (select : Finset V →
   · by_cases hchosen : select state.remaining ∈ I
     · simp only [step, hactive, hchosen, if_true]
       intro y hy
-      rcases Finset.mem_union.mp (hcover hy) with hyF | hyW
-      · exact Finset.mem_union_left _ (Finset.mem_insert_of_mem hyF)
+      rcases q8.mp (hcover hy) with hyF | hyW
+      · exact xm _ (Finset.mem_insert_of_mem hyF)
       · by_cases heq : y = select state.remaining
-        · exact Finset.mem_union_left _ (Finset.mem_insert.mpr (Or.inl heq))
-        · apply Finset.mem_union_right
-          apply Finset.mem_sdiff.mpr
+        · exact xm _ (xb.mpr (Or.inl heq))
+        · apply q0
+          apply q9.mpr
           refine ⟨hyW, ?_⟩
           intro hclosed
-          rcases Finset.mem_insert.mp hclosed with heq' | hadj
+          rcases xb.mp hclosed with heq' | hadj
           · exact heq heq'
           · exact hI (select state.remaining) hchosen y hy
-              ((Finset.mem_filter.mp hadj).2)
+              ((z2.mp hadj).2)
     · simp only [step, hactive, hchosen, if_true, if_false]
       intro y hy
-      rcases Finset.mem_union.mp (hcover hy) with hyF | hyW
-      · exact Finset.mem_union_left _ hyF
-      · exact Finset.mem_union_right _ (Finset.mem_erase.mpr
+      rcases q8.mp (hcover hy) with hyF | hyW
+      · exact xm _ hyF
+      · exact q0 _ (qw.mpr
           ⟨fun heq => hchosen (heq ▸ hy), hyW⟩)
   · simpa [step, hactive] using hcover
 
@@ -8101,14 +8110,14 @@ theorem step_disjoint (G : SimpleGraph V) (threshold : ℕ) (select : Finset V �
   by_cases hactive : threshold ≤ state.remaining.card
   · by_cases hchosen : select state.remaining ∈ I
     · simp only [step, hactive, hchosen, if_true]
-      apply Finset.disjoint_left.mpr
+      apply xn.mpr
       intro y hyF hyW
-      have hyW' := Finset.mem_sdiff.mp hyW
-      rcases Finset.mem_insert.mp hyF with heq | hyF'
-      · exact hyW'.2 (Finset.mem_insert.mpr (Or.inl heq))
-      · exact Finset.disjoint_left.mp hdisjoint hyF' hyW'.1
+      have hyW' := q9.mp hyW
+      rcases xb.mp hyF with heq | hyF'
+      · exact hyW'.2 (xb.mpr (Or.inl heq))
+      · exact xn.mp hdisjoint hyF' hyW'.1
     · simp only [step, hactive, hchosen, if_true, if_false]
-      exact hdisjoint.mono_right (Finset.erase_subset _ _)
+      exact hdisjoint.mono_right (qn _ _)
   · simpa [step, hactive] using hdisjoint
 
 theorem run_fingerprint_subset_input (G : SimpleGraph V) (threshold : ℕ)
@@ -8155,21 +8164,21 @@ theorem recorded_step_bounds (G : SimpleGraph V) (threshold : ℕ) (select : Fin
   let neighbors := SparseRamseyCounterexample.neighborsWithin G state.remaining vertex
   have hnotF : vertex ∉ state.fingerprint := by
     intro hmem
-    exact Finset.disjoint_left.mp hdisjoint hmem hselect
+    exact xn.mp hdisjoint hmem hselect
   have hnotN : vertex ∉ neighbors := by simp [neighbors, SparseRamseyCounterexample.neighborsWithin]
   have hsubset : insert vertex neighbors ⊆ state.remaining := by
     intro y hy
-    rcases Finset.mem_insert.mp hy with heq | hy
+    rcases xb.mp hy with heq | hy
     · exact heq ▸ hselect
-    · exact (Finset.mem_filter.mp hy).1
-  have hcardLe := Finset.card_le_card hsubset
+    · exact (z2.mp hy).1
+  have hcardLe := zu hsubset
   have hcard : ((state.remaining \ insert vertex neighbors).card : ℝ) =
       (state.remaining.card : ℝ) - ((insert vertex neighbors).card : ℝ) := by
-    rw [Finset.card_sdiff_of_subset hsubset, Nat.cast_sub hcardLe]
-  rw [Finset.card_insert_of_notMem hnotN] at hcard
+    rw [Finset.card_sdiff_of_subset hsubset, zm hcardLe]
+  rw [xo hnotN] at hcard
   push_cast at hcard
   constructor
-  · simpa [step, hactive, hchosen, vertex] using Finset.card_insert_of_notMem hnotF
+  · simpa [step, hactive, hchosen, vertex] using xo hnotF
   · change ((step G threshold select I state).remaining.card : ℝ) ≤ _
     simpa only [step, hactive, hchosen, if_true] using
       (show ((state.remaining \ insert vertex neighbors).card : ℝ) ≤
@@ -8184,16 +8193,16 @@ theorem run_exponential_bound (G : SimpleGraph V) (threshold : ℕ) (select : Fi
       rate * W.card ≤ (SparseRamseyCounterexample.neighborsWithin G W (select W)).card)
     (I : Finset V) (t : ℕ) :
     ((run G threshold select I t).remaining.card : ℝ) ≤
-      Fintype.card V * Real.exp (-rate * (run G threshold select I t).fingerprint.card) := by
+      Fintype.card V * z1 (-rate * (run G threshold select I t).fingerprint.card) := by
   classical
   induction t with
   | zero => simp [run, initial]
   | succ t ih =>
       let state := run G threshold select I t
       change ((step G threshold select I state).remaining.card : ℝ) ≤
-        Fintype.card V * Real.exp (-rate * (step G threshold select I state).fingerprint.card)
+        Fintype.card V * z1 (-rate * (step G threshold select I state).fingerprint.card)
       change (state.remaining.card : ℝ) ≤
-        Fintype.card V * Real.exp (-rate * state.fingerprint.card) at ih
+        Fintype.card V * z1 (-rate * state.fingerprint.card) at ih
       by_cases hactive : threshold ≤ state.remaining.card
       · by_cases hchosen : select state.remaining ∈ I
         · have hrecord := recorded_step_bounds G threshold select I state rate hactive hchosen
@@ -8201,27 +8210,27 @@ theorem run_exponential_bound (G : SimpleGraph V) (threshold : ℕ) (select : Fi
           have hF : ((step G threshold select I state).fingerprint.card : ℝ) =
               (state.fingerprint.card : ℝ) + 1 := by exact_mod_cast hrecord.1
           rw [hF]
-          have hexp : 1 - rate ≤ Real.exp (-rate) := by
-            have h := Real.add_one_le_exp (-rate)
+          have hexp : 1 - rate ≤ z1 (-rate) := by
+            have h := q4 (-rate)
             linarith
-          have hexpId : Real.exp (-rate * ((state.fingerprint.card : ℝ) + 1)) =
-              Real.exp (-rate) * Real.exp (-rate * state.fingerprint.card) := by
-            rw [← Real.exp_add]
+          have hexpId : z1 (-rate * ((state.fingerprint.card : ℝ) + 1)) =
+              Real.exp (-rate) * z1 (-rate * state.fingerprint.card) := by
+            rw [← zb]
             congr 1
             ring
           calc
             ((step G threshold select I state).remaining.card : ℝ) ≤
                 (1 - rate) * state.remaining.card := hrecord.2
-            _ ≤ (1 - rate) * (Fintype.card V * Real.exp (-rate * state.fingerprint.card)) :=
+            _ ≤ (1 - rate) * (z4 V * z1 (-rate * state.fingerprint.card)) :=
               mul_le_mul_of_nonneg_left ih (sub_nonneg.mpr hrateOne)
-            _ ≤ Real.exp (-rate) * (Fintype.card V * Real.exp (-rate * state.fingerprint.card)) :=
+            _ ≤ z1 (-rate) * (z4 V * z1 (-rate * state.fingerprint.card)) :=
               mul_le_mul_of_nonneg_right hexp (by positivity)
-            _ = Fintype.card V * Real.exp (-rate * ((state.fingerprint.card : ℝ) + 1)) := by
+            _ = z4 V * z1 (-rate * ((state.fingerprint.card : ℝ) + 1)) := by
               rw [hexpId]
               ring
         · have hsubset := step_remaining_subset G threshold select I state
           have hcard : ((step G threshold select I state).remaining.card : ℝ) ≤ state.remaining.card := by
-            exact_mod_cast Finset.card_le_card hsubset
+            exact_mod_cast zu hsubset
           simpa [step, hactive, hchosen] using hcard.trans ih
       · simpa [step, hactive] using ih
 
@@ -8233,11 +8242,11 @@ theorem run_fingerprint_card_bound [Nonempty V]
       rate * W.card ≤ (SparseRamseyCounterexample.neighborsWithin G W (select W)).card)
     (I : Finset V) (t : ℕ) :
     ((run G threshold select I t).fingerprint.card : ℝ) ≤
-      1 + Real.log (Fintype.card V) / rate := by
+      1 + z0 (z4 V) / rate := by
   classical
-  have hQnat : 0 < Fintype.card V := Fintype.card_pos
-  have hQ : (0 : ℝ) < Fintype.card V := by exact_mod_cast hQnat
-  have hlog : 0 ≤ Real.log (Fintype.card V : ℝ) :=
+  have hQnat : 0 < z4 V := qu
+  have hQ : (0 : ℝ) < z4 V := by exact_mod_cast hQnat
+  have hlog : 0 ≤ z0 (z4 V : ℝ) :=
     Real.log_nonneg (by exact_mod_cast hQnat)
   induction t with
   | zero =>
@@ -8256,11 +8265,11 @@ theorem run_fingerprint_card_bound [Nonempty V]
             exact_mod_cast hnat
           have hexponential := run_exponential_bound G threshold select rate hrate hrateOne
             hselect hdegree I t
-          have hproduct : (1 : ℝ) ≤ Fintype.card V * Real.exp (-rate * state.fingerprint.card) :=
+          have hproduct : (1 : ℝ) ≤ z4 V * z1 (-rate * state.fingerprint.card) :=
             hW.trans hexponential
-          have hlogarithm := Real.log_le_log (by norm_num : (0 : ℝ) < 1) hproduct
-          rw [Real.log_one, Real.log_mul hQ.ne' (Real.exp_pos _).ne', Real.log_exp] at hlogarithm
-          have hF : (state.fingerprint.card : ℝ) ≤ Real.log (Fintype.card V) / rate := by
+          have hlogarithm := q1 (by norm_num : (0 : ℝ) < 1) hproduct
+          rw [Real.log_one, x1 hQ.ne' (zo _).ne', Real.log_exp] at hlogarithm
+          have hF : (state.fingerprint.card : ℝ) ≤ z0 (z4 V) / rate := by
             apply (le_div_iff₀ hrate).mpr
             nlinarith only [hlogarithm]
           rw [hrecord.1]
@@ -8270,11 +8279,11 @@ theorem run_fingerprint_card_bound [Nonempty V]
       · simpa [step, hactive] using ih
 
 theorem run_replay (G : SimpleGraph V) (threshold : ℕ) (select : Finset V → V)
-    (I : Finset V) (t : ℕ) (ht : t ≤ Fintype.card V) :
-    run G threshold select (run G threshold select I (Fintype.card V)).fingerprint t =
+    (I : Finset V) (t : ℕ) (ht : t ≤ z4 V) :
+    run G threshold select (run G threshold select I (z4 V)).fingerprint t =
       run G threshold select I t := by
   classical
-  let F := (run G threshold select I (Fintype.card V)).fingerprint
+  let F := (run G threshold select I (z4 V)).fingerprint
   have hFI : F ⊆ I := run_fingerprint_subset_input G threshold select I _
   induction t with
   | zero => rfl
@@ -8303,15 +8312,15 @@ theorem run_replay (G : SimpleGraph V) (threshold : ℕ) (select : Finset V → 
       · simp [step, hactive]
 
 def container (G : SimpleGraph V) (threshold : ℕ) (select : Finset V → V) (F : Finset V) : Finset V :=
-  (run G threshold select F (Fintype.card V)).remaining
+  (run G threshold select F (z4 V)).remaining
 
 theorem independent_subset_container (G : SimpleGraph V) (threshold : ℕ)
     (select : Finset V → V) (I : Finset V) (hI : Independent G I) :
-    I ⊆ (run G threshold select I (Fintype.card V)).fingerprint ∪
-      container G threshold select (run G threshold select I (Fintype.card V)).fingerprint := by
-  have hcover := run_covers G threshold select I hI (Fintype.card V)
+    I ⊆ (run G threshold select I (z4 V)).fingerprint ∪
+      container G threshold select (run G threshold select I (z4 V)).fingerprint := by
+  have hcover := run_covers G threshold select I hI (z4 V)
   unfold container
-  rw [run_replay G threshold select I (Fintype.card V) le_rfl]
+  rw [run_replay G threshold select I (z4 V) le_rfl]
   exact hcover
 
 theorem container_card_lt (G : SimpleGraph V) (threshold : ℕ) (hthreshold : 0 < threshold)
@@ -8321,34 +8330,34 @@ theorem container_card_lt (G : SimpleGraph V) (threshold : ℕ) (hthreshold : 0 
   run_stops G threshold hthreshold select hselect F
 
 def candidateFingerprints (limit : ℕ) : Finset (Finset V) :=
-  (Finset.univ : Finset V).powerset.filter (fun F => F.card ≤ limit)
+  (z5 : Finset V).powerset.filter (fun F => F.card ≤ limit)
 
 theorem candidateFingerprints_card_le [Nonempty V] (limit : ℕ) :
     (candidateFingerprints (V := V) limit).card ≤
-      (limit + 1) * Fintype.card V ^ limit := by
+      (limit + 1) * z4 V ^ limit := by
   classical
   have hsubset : candidateFingerprints (V := V) limit ⊆
-      (Finset.range (limit + 1)).biUnion (fun k => (Finset.univ : Finset V).powersetCard k) := by
+      (zd (limit + 1)).biUnion (fun k => (z5 : Finset V).powersetCard k) := by
     intro F hF
-    have hlimit : F.card ≤ limit := (Finset.mem_filter.mp hF).2
+    have hlimit : F.card ≤ limit := (z2.mp hF).2
     apply Finset.mem_biUnion.mpr
-    refine ⟨F.card, Finset.mem_range.mpr (by omega), ?_⟩
-    exact Finset.mem_powersetCard.mpr ⟨Finset.subset_univ _, rfl⟩
-  have hQ : 1 ≤ Fintype.card V := Fintype.card_pos
+    refine ⟨F.card, xw.mpr (by omega), ?_⟩
+    exact zf.mpr ⟨xq _, rfl⟩
+  have hQ : 1 ≤ z4 V := qu
   calc
     (candidateFingerprints (V := V) limit).card ≤
-        ((Finset.range (limit + 1)).biUnion (fun k => (Finset.univ : Finset V).powersetCard k)).card :=
+        ((zd (limit + 1)).biUnion (fun k => (z5 : Finset V).powersetCard k)).card :=
       Finset.card_le_card hsubset
-    _ ≤ ∑ k ∈ Finset.range (limit + 1), ((Finset.univ : Finset V).powersetCard k).card :=
+    _ ≤ ∑ k ∈ zd (limit + 1), ((z5 : Finset V).powersetCard k).card :=
       Finset.card_biUnion_le
-    _ = ∑ k ∈ Finset.range (limit + 1), (Fintype.card V).choose k := by simp
-    _ ≤ ∑ _k ∈ Finset.range (limit + 1), Fintype.card V ^ limit := by
-      apply Finset.sum_le_sum
+    _ = ∑ k ∈ zd (limit + 1), (z4 V).choose k := by simp
+    _ ≤ ∑ _k ∈ zd (limit + 1), z4 V ^ limit := by
+      apply z7
       intro k hk
-      exact (Nat.choose_le_pow _ _).trans (Nat.pow_le_pow_right hQ (by
-        have hk' := Finset.mem_range.mp hk
+      exact (Nat.choose_le_pow _ _).trans (x2 hQ (by
+        have hk' := xw.mp hk
         omega))
-    _ = (limit + 1) * Fintype.card V ^ limit := by simp
+    _ = (limit + 1) * z4 V ^ limit := by simp
 
 end
 
@@ -8361,19 +8370,19 @@ noncomputable section
 def containerThreshold (m : ℕ) : ℕ := 2 ^ (39400 * m)
 def degreeRate (m : ℕ) : ℝ := ballMass m / (4 * (2 : ℝ) ^ dimension m)
 def fingerprintBound (m : ℕ) : ℝ :=
-  1 + Real.log ((2 : ℝ) ^ dimension m) / degreeRate m
+  1 + z0 ((2 : ℝ) ^ dimension m) / degreeRate m
 
 theorem power_two_as_exp (n : ℕ) :
-    ((2 ^ n : ℕ) : ℝ) = Real.exp ((n : ℝ) * Real.log 2) := by
-  rw [Real.exp_nat_mul, Real.exp_log (by norm_num)]
+    ((2 ^ n : ℕ) : ℝ) = z1 ((n : ℝ) * z0 2) := by
+  rw [zc, zp (by norm_num)]
   norm_cast
 
 theorem cubeOrder_as_exp (m : ℕ) :
-    (2 : ℝ) ^ dimension m = Real.exp ((dimension m : ℝ) * Real.log 2) := by
-  rw [Real.exp_nat_mul, Real.exp_log (by norm_num)]
+    (2 : ℝ) ^ dimension m = z1 ((dimension m : ℝ) * z0 2) := by
+  rw [zc, zp (by norm_num)]
 
 theorem containerThreshold_as_exp (m : ℕ) :
-    (containerThreshold m : ℝ) = Real.exp ((197 : ℝ) / 200 * dimension m * Real.log 2) := by
+    (containerThreshold m : ℝ) = z1 ((197 : ℝ) / 200 * dimension m * z0 2) := by
   unfold containerThreshold
   rw [power_two_as_exp]
   congr 1
@@ -8390,7 +8399,7 @@ theorem ballMass_upper (m : ℕ) : ballMass m ≤ (2 : ℝ) ^ dimension m := by
   calc
     (∑ x : CubeFourier.Word (dimension m), CubeFourier.ballIndicator (radius m) x) ≤
         ∑ _x : CubeFourier.Word (dimension m), (1 : ℝ) := by
-      apply Finset.sum_le_sum
+      apply z7
       intro x _
       unfold CubeFourier.ballIndicator
       split_ifs <;> norm_num
@@ -8406,18 +8415,18 @@ theorem degreeRate_le_one (m : ℕ) : degreeRate m ≤ 1 := by
   nlinarith [show (0 : ℝ) < 2 ^ dimension m by positivity]
 
 theorem ballMass_clean_lower (m : ℕ) (hm : 0 < m)
-    (hpoly : (dimension m : ℝ) + 1 ≤ Real.exp ((dimension m : ℝ) * Real.log 2 / 100000)) :
-    Real.exp ((4929 : ℝ) / 5000 * dimension m * Real.log 2) ≤ ballMass m := by
+    (hpoly : (dimension m : ℝ) + 1 ≤ z1 ((dimension m : ℝ) * z0 2 / 100000)) :
+    Real.exp ((4929 : ℝ) / 5000 * dimension m * z0 2) ≤ ballMass m := by
   have hden : (0 : ℝ) < (dimension m : ℝ) + 1 := by positivity
   apply le_trans _ (ballMass_lower m hm)
   apply (le_div_iff₀ hden).mpr
   calc
-    Real.exp ((4929 : ℝ) / 5000 * dimension m * Real.log 2) * ((dimension m : ℝ) + 1) ≤
-        Real.exp ((4929 : ℝ) / 5000 * dimension m * Real.log 2) *
-          Real.exp ((dimension m : ℝ) * Real.log 2 / 100000) :=
-      mul_le_mul_of_nonneg_left hpoly (Real.exp_pos _).le
-    _ = Real.exp ((98581 : ℝ) / 100000 * dimension m * Real.log 2) := by
-      rw [← Real.exp_add]
+    Real.exp ((4929 : ℝ) / 5000 * dimension m * z0 2) * ((dimension m : ℝ) + 1) ≤
+        Real.exp ((4929 : ℝ) / 5000 * dimension m * z0 2) *
+          Real.exp ((dimension m : ℝ) * z0 2 / 100000) :=
+      mul_le_mul_of_nonneg_left hpoly (zo _).le
+    _ = z1 ((98581 : ℝ) / 100000 * dimension m * z0 2) := by
+      rw [← zb]
       congr 1
       ring
 
@@ -8426,16 +8435,16 @@ theorem decay_times_order (m : ℕ) (hm : 0 < m) :
   have hmR : (1 : ℝ) ≤ m := by exact_mod_cast hm
   rw [cubeOrder_as_exp, containerThreshold_as_exp]
   unfold spectralDecay
-  have hleft : 2 * Real.exp ((dimension m : ℝ) * Real.log 2) *
-      Real.exp (-((19 : ℝ) / 1250) * dimension m * Real.log 2) =
-      Real.exp ((1 + (1 - (19 : ℝ) / 1250) * dimension m) * Real.log 2) := by
-    rw [show (2 : ℝ) = Real.exp (Real.log 2) by rw [Real.exp_log (by norm_num)],
-      ← Real.exp_add, ← Real.exp_add]
+  have hleft : 2 * z1 ((dimension m : ℝ) * z0 2) *
+      Real.exp (-((19 : ℝ) / 1250) * dimension m * z0 2) =
+      Real.exp ((1 + (1 - (19 : ℝ) / 1250) * dimension m) * z0 2) := by
+    rw [show (2 : ℝ) = z1 (z0 2) by rw [zp (by norm_num)],
+      ← zb, ← zb]
     simp only [Real.log_exp]
     congr 1
     ring
   rw [hleft]
-  apply Real.exp_le_exp.mpr
+  apply zq.mpr
   have hcoeff : 1 + (1 - (19 : ℝ) / 1250) * dimension m ≤
       (197 : ℝ) / 200 * dimension m := by
     norm_num [dimension]
@@ -8443,35 +8452,35 @@ theorem decay_times_order (m : ℕ) (hm : 0 < m) :
   exact mul_le_mul_of_nonneg_right hcoeff SparseRamseyCounterexample.log_two_pos.le
 
 theorem mass_times_threshold (m : ℕ) (hm : 0 < m)
-    (hpoly : (dimension m : ℝ) + 1 ≤ Real.exp ((dimension m : ℝ) * Real.log 2 / 100000)) :
+    (hpoly : (dimension m : ℝ) + 1 ≤ z1 ((dimension m : ℝ) * z0 2 / 100000)) :
     4 * (2 : ℝ) ^ dimension m ≤ ballMass m * containerThreshold m := by
   have hmR : (1 : ℝ) ≤ m := by exact_mod_cast hm
   have hmass := ballMass_clean_lower m hm hpoly
   rw [cubeOrder_as_exp, containerThreshold_as_exp]
   calc
-    4 * Real.exp ((dimension m : ℝ) * Real.log 2) ≤
-        Real.exp (((4929 : ℝ) / 5000 + 197 / 200) * dimension m * Real.log 2) := by
-      have hfour : (4 : ℝ) = Real.exp (2 * Real.log 2) := by
-        rw [show (2 : ℝ) * Real.log 2 = Real.log 2 + Real.log 2 by ring,
-          Real.exp_add, Real.exp_log (by norm_num)]
+    4 * z1 ((dimension m : ℝ) * z0 2) ≤
+        Real.exp (((4929 : ℝ) / 5000 + 197 / 200) * dimension m * z0 2) := by
+      have hfour : (4 : ℝ) = z1 (2 * z0 2) := by
+        rw [show (2 : ℝ) * z0 2 = z0 2 + z0 2 by ring,
+          Real.exp_add, zp (by norm_num)]
         norm_num
-      rw [hfour, ← Real.exp_add]
-      apply Real.exp_le_exp.mpr
+      rw [hfour, ← zb]
+      apply zq.mpr
       have hcoeff : 2 + (dimension m : ℝ) ≤
           ((4929 : ℝ) / 5000 + 197 / 200) * dimension m := by
         norm_num [dimension]
         nlinarith
       nlinarith [mul_le_mul_of_nonneg_right hcoeff SparseRamseyCounterexample.log_two_pos.le]
-    _ = Real.exp ((4929 : ℝ) / 5000 * dimension m * Real.log 2) *
-        Real.exp ((197 : ℝ) / 200 * dimension m * Real.log 2) := by
-      rw [← Real.exp_add]
+    _ = z1 ((4929 : ℝ) / 5000 * dimension m * z0 2) *
+        Real.exp ((197 : ℝ) / 200 * dimension m * z0 2) := by
+      rw [← zb]
       congr 1
       ring
-    _ ≤ ballMass m * Real.exp ((197 : ℝ) / 200 * dimension m * Real.log 2) :=
-      mul_le_mul_of_nonneg_right hmass (Real.exp_pos _).le
+    _ ≤ ballMass m * z1 ((197 : ℝ) / 200 * dimension m * z0 2) :=
+      mul_le_mul_of_nonneg_right hmass (zo _).le
 
 theorem exists_degree_in_large_set (m : ℕ) (hm : 1000 ≤ m)
-    (hpoly : (dimension m : ℝ) + 1 ≤ Real.exp ((dimension m : ℝ) * Real.log 2 / 100000))
+    (hpoly : (dimension m : ℝ) + 1 ≤ z1 ((dimension m : ℝ) * z0 2 / 100000))
     (W : Finset (CubeFourier.Word (dimension m)))
     (hW : containerThreshold m ≤ W.card) :
     ∃ x ∈ W, degreeRate m * W.card ≤
@@ -8479,7 +8488,7 @@ theorem exists_degree_in_large_set (m : ℕ) (hm : 1000 ≤ m)
   have hmpos : 0 < m := by omega
   have hmasspos := ballMass_pos m hmpos
   have hWreal : (containerThreshold m : ℝ) ≤ W.card := by exact_mod_cast hW
-  have hnonempty : W.Nonempty := Finset.card_pos.mp
+  have hnonempty : W.Nonempty := x0.mp
     ((containerThreshold_pos m).trans_le hW)
   have hdecay := negativeBound_le_mass_decay m hmpos hpoly
   have hmassW := mul_le_mul_of_nonneg_left hWreal hmasspos.le
@@ -8508,14 +8517,14 @@ def selectCube (m : ℕ) (W : Finset (CubeFourier.Word (dimension m))) :
 theorem selectCube_mem (m : ℕ) (W : Finset (CubeFourier.Word (dimension m)))
     (hW : containerThreshold m ≤ W.card) : selectCube m W ∈ W := by
   classical
-  have hnonempty : W.Nonempty := Finset.card_pos.mp ((containerThreshold_pos m).trans_le hW)
+  have hnonempty : W.Nonempty := x0.mp ((containerThreshold_pos m).trans_le hW)
   simp only [selectCube, hnonempty, dif_pos]
   exact (Classical.choose_spec (W.exists_max_image
     (fun x => (SparseRamseyCounterexample.neighborsWithin (Retuned.ballGraph (dimension m) (radius m)) W x).card)
     hnonempty)).1
 
 theorem selectCube_degree (m : ℕ) (hm : 1000 ≤ m)
-    (hpoly : (dimension m : ℝ) + 1 ≤ Real.exp ((dimension m : ℝ) * Real.log 2 / 100000))
+    (hpoly : (dimension m : ℝ) + 1 ≤ z1 ((dimension m : ℝ) * z0 2 / 100000))
     (W : Finset (CubeFourier.Word (dimension m))) (hW : containerThreshold m ≤ W.card) :
     degreeRate m * W.card ≤
       (SparseRamseyCounterexample.neighborsWithin (Retuned.ballGraph (dimension m) (radius m)) W (selectCube m W)).card := by
@@ -8541,7 +8550,7 @@ theorem cubeContainer_small (m : ℕ) (F : Finset (CubeFourier.Word (dimension m
 def fingerprintLimit (m : ℕ) : ℕ := ⌈fingerprintBound m⌉₊
 
 theorem independent_container_cover (m : ℕ) (hm : 1000 ≤ m)
-    (hpoly : (dimension m : ℝ) + 1 ≤ Real.exp ((dimension m : ℝ) * Real.log 2 / 100000))
+    (hpoly : (dimension m : ℝ) + 1 ≤ z1 ((dimension m : ℝ) * z0 2 / 100000))
     (I : Finset (CubeFourier.Word (dimension m)))
     (hI : Containers.Independent (Retuned.ballGraph (dimension m) (radius m)) I) :
     ∃ F ∈ Containers.candidateFingerprints (fingerprintLimit m),
@@ -8549,19 +8558,19 @@ theorem independent_container_cover (m : ℕ) (hm : 1000 ≤ m)
   classical
   let G := Retuned.ballGraph (dimension m) (radius m)
   let F := (Containers.run G (containerThreshold m) (selectCube m) I
-    (Fintype.card (CubeFourier.Word (dimension m)))).fingerprint
+    (z4 (CubeFourier.Word (dimension m)))).fingerprint
   have hmpos : 0 < m := by omega
   have hbound := Containers.run_fingerprint_card_bound G (containerThreshold m)
     (containerThreshold_pos m) (selectCube m) (degreeRate m) (degreeRate_pos m hmpos)
     (degreeRate_le_one m) (selectCube_mem m) (selectCube_degree m hm hpoly) I
-    (Fintype.card (CubeFourier.Word (dimension m)))
+    (z4 (CubeFourier.Word (dimension m)))
   have hFreal : (F.card : ℝ) ≤ fingerprintBound m := by
     simpa only [F, fingerprintBound, CubeFourier.Word, Fintype.card_fun,
-      Fintype.card_bool, Fintype.card_fin, Nat.cast_pow, Nat.cast_ofNat] using hbound
+      Fintype.card_bool, q7, Nat.cast_pow, qz] using hbound
   have hFcard : F.card ≤ fingerprintLimit m := by
     have h := hFreal.trans (Nat.le_ceil (fingerprintBound m))
     exact_mod_cast h
-  refine ⟨F, Finset.mem_filter.mpr ⟨Finset.mem_powerset.mpr (Finset.subset_univ _), hFcard⟩, ?_, ?_⟩
+  refine ⟨F, z2.mpr ⟨qm.mpr (xq _), hFcard⟩, ?_, ?_⟩
   · exact Containers.run_fingerprint_subset_input G (containerThreshold m) (selectCube m) I _
   · exact Containers.independent_subset_container G (containerThreshold m) (selectCube m) I hI
 
@@ -8598,11 +8607,11 @@ theorem containsWords_probability {dimension : ℕ} (side : Bool) (W : Finset (H
     ext retained
     constructor
     · intro h vertex hvertex
-      obtain ⟨word, hword, rfl⟩ := Finset.mem_map.mp hvertex
+      obtain ⟨word, hword, rfl⟩ := zw.mp hvertex
       exact h word hword
     · intro h word hword
-      exact h (side, word) (Finset.mem_map.mpr ⟨word, hword, rfl⟩)
-  rw [hevent, zz02, Finset.card_map]
+      exact h (side, word) (zw.mpr ⟨word, hword, rfl⟩)
+  rw [hevent, zz02, qx]
 
 open Classical in
 theorem power_retainedWords {dimension : ℕ} (side : Bool) (W : Finset (HammingWord dimension))
@@ -8613,17 +8622,17 @@ theorem power_retainedWords {dimension : ℕ} (side : Bool) (W : Finset (Hamming
   have heq : W.powerset.filter (fun A => retained ∈ containsWords side A) =
       (retainedWords side W retained).powerset := by
     ext A
-    simp only [Finset.mem_filter, Finset.mem_powerset, containsWords, Set.mem_setOf_eq]
+    simp only [z2, qm, containsWords, xu]
     constructor
     · rintro ⟨hAW, hretained⟩ word hword
-      exact Finset.mem_filter.mpr ⟨hAW hword, hretained word hword⟩
+      exact z2.mpr ⟨hAW hword, hretained word hword⟩
     · intro hA
       constructor
       · intro word hword
-        exact (Finset.mem_filter.mp (hA hword)).1
+        exact (z2.mp (hA hword)).1
       · intro word hword
-        exact (Finset.mem_filter.mp (hA hword)).2
-  rw [← Finset.sum_filter, heq]
+        exact (z2.mp (hA hword)).2
+  rw [← zj, heq]
   simp
 
 theorem retainedWords_exponential_moment {dimension : ℕ} (side : Bool)
@@ -8647,7 +8656,7 @@ theorem retainedWords_exponential_moment {dimension : ℕ} (side : Bool)
       intro A hA
       exact zz01 dimension _
     _ = ∑ A ∈ W.powerset, (hammingRetentionMeasure dimension).real (containsWords side A) := by
-      apply Finset.sum_congr rfl
+      apply z6 rfl
       intro A hA
       exact hammingRetentionMeasure_integral_event_indicator dimension _
     _ = ∑ A ∈ W.powerset, hammingRetentionProbability dimension ^ A.card := by
@@ -8660,7 +8669,7 @@ theorem retainedWords_tail {dimension : ℕ} (side : Bool) (W : Finset (HammingW
     (limit threshold : ℕ) (hlimit : W.card ≤ limit) :
     (hammingRetentionMeasure dimension).real
         {retained | threshold ≤ (retainedWords side W retained).card} ≤
-      Real.exp (hammingRetentionProbability dimension * limit - (threshold : ℝ) * Real.log 2) := by
+      Real.exp (hammingRetentionProbability dimension * limit - (threshold : ℝ) * z0 2) := by
   classical
   have hmarkov :
       (hammingRetentionMeasure dimension).real
@@ -8668,34 +8677,34 @@ theorem retainedWords_tail {dimension : ℕ} (side : Bool) (W : Finset (HammingW
         ∫ retained, (2 : ℝ) ^ (retainedWords side W retained).card
           ∂hammingRetentionMeasure dimension := by
     rw [zz0a,
-      hammingRetentionMeasure_integral_eq_sum, Finset.sum_mul]
-    apply Finset.sum_le_sum
+      hammingRetentionMeasure_integral_eq_sum, xk]
+    apply z7
     intro retained _
     have hnonneg : 0 ≤ (hammingRetentionMeasure dimension).real {retained} := ENNReal.toReal_nonneg
     by_cases hretained : threshold ≤ (retainedWords side W retained).card
-    · simp only [Set.mem_setOf_eq, hretained, if_true]
+    · simp only [xu, hretained, if_true]
       apply mul_le_mul_of_nonneg_left _ hnonneg
-      exact_mod_cast (Nat.pow_le_pow_right (by norm_num : 1 ≤ (2 : ℕ)) hretained)
-    · simp only [Set.mem_setOf_eq, hretained, if_false, zero_mul]
+      exact_mod_cast (x2 (by norm_num : 1 ≤ (2 : ℕ)) hretained)
+    · simp only [xu, hretained, if_false, zero_mul]
       positivity
   rw [retainedWords_exponential_moment] at hmarkov
   have hp : 0 ≤ hammingRetentionProbability dimension := (zz08 dimension).le
   have hbase : 1 + hammingRetentionProbability dimension ≤
       Real.exp (hammingRetentionProbability dimension) := by
-    have h := Real.add_one_le_exp (hammingRetentionProbability dimension)
+    have h := q4 (hammingRetentionProbability dimension)
     linarith
   have hmoment : (1 + hammingRetentionProbability dimension) ^ W.card ≤
       Real.exp (hammingRetentionProbability dimension * limit) := by
     calc
       (1 + hammingRetentionProbability dimension) ^ W.card ≤
-          (Real.exp (hammingRetentionProbability dimension)) ^ W.card := by gcongr
-      _ = Real.exp ((W.card : ℝ) * hammingRetentionProbability dimension) := by
-        rw [Real.exp_nat_mul]
-      _ ≤ Real.exp (hammingRetentionProbability dimension * limit) := by
-        apply Real.exp_le_exp.mpr
+          (z1 (hammingRetentionProbability dimension)) ^ W.card := by gcongr
+      _ = z1 ((W.card : ℝ) * hammingRetentionProbability dimension) := by
+        rw [zc]
+      _ ≤ z1 (hammingRetentionProbability dimension * limit) := by
+        apply zq.mpr
         have hcard : (W.card : ℝ) ≤ limit := by exact_mod_cast hlimit
         nlinarith
-  rw [Real.exp_sub, Real.exp_nat_mul, Real.exp_log (by norm_num)]
+  rw [Real.exp_sub, zc, zp (by norm_num)]
   apply (le_div_iff₀ (by positivity)).mpr
   exact hmarkov.trans hmoment
 
@@ -8709,16 +8718,16 @@ noncomputable section
 
 theorem eventually_polynomial_le_exp (constant : ℝ) (hconstant : 0 ≤ constant)
     (power : ℕ) (rate : ℝ) (hrate : 0 < rate) :
-    ∀ᶠ m : ℕ in Filter.atTop,
-      constant * ((m : ℝ) + 1) ^ power ≤ Real.exp (rate * m) := by
-  have hlimit : Filter.Tendsto
-      (fun m : ℕ => Real.exp (rate * m) / (m : ℝ) ^ power)
-      Filter.atTop Filter.atTop := by
+    ∀ᶠ m : ℕ in za,
+      constant * ((m : ℝ) + 1) ^ power ≤ z1 (rate * m) := by
+  have hlimit : zi
+      (fun m : ℕ => z1 (rate * m) / (m : ℝ) ^ power)
+      Filter.atTop za := by
     have h := (tendsto_exp_mul_div_rpow_atTop (power : ℝ) rate hrate).comp
       tendsto_natCast_atTop_atTop
     simpa only [Function.comp_def, Real.rpow_natCast] using h
-  have hlarge := (Filter.tendsto_atTop.1 hlimit) (constant * (2 : ℝ) ^ power)
-  filter_upwards [hlarge, Filter.eventually_ge_atTop 1] with m hm hmone
+  have hlarge := (q3.1 hlimit) (constant * (2 : ℝ) ^ power)
+  filter_upwards [hlarge, zr 1] with m hm hmone
   have hmR : (1 : ℝ) ≤ m := by exact_mod_cast hmone
   have hmpos : (0 : ℝ) < m := by linarith
   have hscaled := (le_div_iff₀ (pow_pos hmpos power)).mp hm
@@ -8729,54 +8738,54 @@ theorem eventually_polynomial_le_exp (constant : ℝ) (hconstant : 0 ≤ constan
     constant * ((m : ℝ) + 1) ^ power ≤ constant * (2 * (m : ℝ)) ^ power :=
       mul_le_mul_of_nonneg_left hpower hconstant
     _ = constant * (2 : ℝ) ^ power * (m : ℝ) ^ power := by rw [mul_pow]; ring
-    _ ≤ Real.exp (rate * m) := hscaled
+    _ ≤ z1 (rate * m) := hscaled
 
 def cliqueSize (m : ℕ) : ℕ := 2 ^ (570 * m)
 
-def fingerprintConstant : ℝ := 3 + 160000 * Real.log 2
+def fingerprintConstant : ℝ := 3 + 160000 * z0 2
 
 theorem fingerprintBound_nonnegative (m : ℕ) (hm : 0 < m) : 0 ≤ fingerprintBound m := by
   unfold fingerprintBound
   have hQ : (1 : ℝ) ≤ 2 ^ dimension m := one_le_pow₀ (by norm_num)
-  have hlog := Real.log_nonneg hQ
+  have hlog := qc hQ
   exact add_nonneg (by norm_num) (div_nonneg hlog (degreeRate_pos m hm).le)
 
 theorem fingerprintBound_upper (m : ℕ) (hm : 0 < m)
-    (hpoly : (dimension m : ℝ) + 1 ≤ Real.exp ((dimension m : ℝ) * Real.log 2 / 100000)) :
-    fingerprintBound m ≤ 1 + 160000 * Real.log 2 * m * (2 : ℝ) ^ (568 * m) := by
+    (hpoly : (dimension m : ℝ) + 1 ≤ z1 ((dimension m : ℝ) * z0 2 / 100000)) :
+    fingerprintBound m ≤ 1 + 160000 * z0 2 * m * (2 : ℝ) ^ (568 * m) := by
   have hmass := ballMass_clean_lower m hm hpoly
   have hden : (0 : ℝ) < (2 : ℝ) ^ (39432 * m) := by positivity
   have hmassPower : (2 : ℝ) ^ (39432 * m) ≤ ballMass m := by
     convert hmass using 1
-    have hexponent : (4929 : ℝ) / 5000 * dimension m * Real.log 2 =
-        ((39432 * m : ℕ) : ℝ) * Real.log 2 := by
+    have hexponent : (4929 : ℝ) / 5000 * dimension m * z0 2 =
+        ((39432 * m : ℕ) : ℝ) * z0 2 := by
       norm_num [dimension]
       ring
-    rw [hexponent, Real.exp_nat_mul, Real.exp_log (by norm_num)]
+    rw [hexponent, zc, zp (by norm_num)]
   have hmasspos := ballMass_pos m hm
   have hQpos : (0 : ℝ) < (2 : ℝ) ^ dimension m := by positivity
   have hQge : (1 : ℝ) ≤ (2 : ℝ) ^ dimension m := one_le_pow₀ (by norm_num)
-  have hlog := Real.log_nonneg hQge
+  have hlog := qc hQge
   have hsplit : (2 : ℝ) ^ dimension m = (2 : ℝ) ^ (39432 * m) * (2 : ℝ) ^ (568 * m) := by
     rw [← pow_add]
     congr 1
     unfold dimension
     omega
   calc
-    fingerprintBound m = 1 + (4 * (2 : ℝ) ^ dimension m * Real.log ((2 : ℝ) ^ dimension m)) /
+    fingerprintBound m = 1 + (4 * (2 : ℝ) ^ dimension m * z0 ((2 : ℝ) ^ dimension m)) /
         ballMass m := by
       unfold fingerprintBound degreeRate
       field_simp
-    _ ≤ 1 + (4 * (2 : ℝ) ^ dimension m * Real.log ((2 : ℝ) ^ dimension m)) /
+    _ ≤ 1 + (4 * (2 : ℝ) ^ dimension m * z0 ((2 : ℝ) ^ dimension m)) /
         (2 : ℝ) ^ (39432 * m) := by
       gcongr
-    _ = 1 + 160000 * Real.log 2 * m * (2 : ℝ) ^ (568 * m) := by
-      rw [Real.log_pow, hsplit]
+    _ = 1 + 160000 * z0 2 * m * (2 : ℝ) ^ (568 * m) := by
+      rw [x5, hsplit]
       norm_num [dimension]
       field_simp
       ring
 
-def countingConstant : ℝ := fingerprintConstant * (1 + 40000 * Real.log 2)
+def countingConstant : ℝ := fingerprintConstant * (1 + 40000 * z0 2)
 
 theorem fingerprintConstant_pos : 0 < fingerprintConstant := by
   unfold fingerprintConstant
@@ -8787,7 +8796,7 @@ theorem countingConstant_pos : 0 < countingConstant := by
   exact mul_pos fingerprintConstant_pos (by positivity)
 
 theorem fingerprintLimit_upper (m : ℕ) (hm : 0 < m)
-    (hpoly : (dimension m : ℝ) + 1 ≤ Real.exp ((dimension m : ℝ) * Real.log 2 / 100000)) :
+    (hpoly : (dimension m : ℝ) + 1 ≤ z1 ((dimension m : ℝ) * z0 2 / 100000)) :
     (fingerprintLimit m : ℝ) + 1 ≤
       fingerprintConstant * ((m : ℝ) + 1) * (2 : ℝ) ^ (568 * m) := by
   have hceil := Nat.ceil_lt_add_one (fingerprintBound_nonnegative m hm)
@@ -8796,27 +8805,27 @@ theorem fingerprintLimit_upper (m : ℕ) (hm : 0 < m)
   have hmzero : (0 : ℝ) ≤ m := by positivity
   have hproduct : 1 ≤ ((m : ℝ) + 1) * (2 : ℝ) ^ (568 * m) := by
     nlinarith [mul_nonneg hmzero (sub_nonneg.mpr hpower)]
-  have hpositive : 0 ≤ (160000 * Real.log 2) * (2 : ℝ) ^ (568 * m) := by positivity
+  have hpositive : 0 ≤ (160000 * z0 2) * (2 : ℝ) ^ (568 * m) := by positivity
   change (fingerprintLimit m : ℝ) < fingerprintBound m + 1 at hceil
   unfold fingerprintConstant
   nlinarith
 
 theorem fingerprint_exponent_upper (m : ℕ) (hm : 0 < m)
-    (hpoly : (dimension m : ℝ) + 1 ≤ Real.exp ((dimension m : ℝ) * Real.log 2 / 100000)) :
-    (fingerprintLimit m : ℝ) * (1 + (dimension m : ℝ) * Real.log 2) ≤
+    (hpoly : (dimension m : ℝ) + 1 ≤ z1 ((dimension m : ℝ) * z0 2 / 100000)) :
+    (fingerprintLimit m : ℝ) * (1 + (dimension m : ℝ) * z0 2) ≤
       countingConstant * ((m : ℝ) + 1) ^ 2 * (2 : ℝ) ^ (568 * m) := by
   have hconstant := fingerprintConstant_pos
   have hlimit := fingerprintLimit_upper m hm hpoly
   have hL : (fingerprintLimit m : ℝ) ≤
       fingerprintConstant * ((m : ℝ) + 1) * (2 : ℝ) ^ (568 * m) := by linarith
-  have hcoefficient : 1 + (dimension m : ℝ) * Real.log 2 ≤
-      (1 + 40000 * Real.log 2) * ((m : ℝ) + 1) := by
+  have hcoefficient : 1 + (dimension m : ℝ) * z0 2 ≤
+      (1 + 40000 * z0 2) * ((m : ℝ) + 1) := by
     norm_num [dimension]
     nlinarith [SparseRamseyCounterexample.log_two_pos]
   calc
-    (fingerprintLimit m : ℝ) * (1 + (dimension m : ℝ) * Real.log 2) ≤
+    (fingerprintLimit m : ℝ) * (1 + (dimension m : ℝ) * z0 2) ≤
         (fingerprintConstant * ((m : ℝ) + 1) * (2 : ℝ) ^ (568 * m)) *
-          ((1 + 40000 * Real.log 2) * ((m : ℝ) + 1)) := by
+          ((1 + 40000 * z0 2) * ((m : ℝ) + 1)) := by
       exact mul_le_mul hL hcoefficient (by positivity) (by positivity)
     _ = countingConstant * ((m : ℝ) + 1) ^ 2 * (2 : ℝ) ^ (568 * m) := by
       unfold countingConstant
@@ -8825,7 +8834,7 @@ theorem fingerprint_exponent_upper (m : ℕ) (hm : 0 < m)
 theorem fingerprint_count_bound (m : ℕ) :
     ((Containers.candidateFingerprints
         (V := CubeFourier.Word (dimension m)) (fingerprintLimit m)).card : ℝ) ≤
-      Real.exp ((fingerprintLimit m : ℝ) * (1 + (dimension m : ℝ) * Real.log 2)) := by
+      Real.exp ((fingerprintLimit m : ℝ) * (1 + (dimension m : ℝ) * z0 2)) := by
   have hcount := Containers.candidateFingerprints_card_le
     (V := CubeFourier.Word (dimension m)) (fingerprintLimit m)
   have hcountR :
@@ -8833,43 +8842,43 @@ theorem fingerprint_count_bound (m : ℕ) :
           (V := CubeFourier.Word (dimension m)) (fingerprintLimit m)).card : ℝ) ≤
         ((fingerprintLimit m : ℝ) + 1) * ((2 : ℝ) ^ dimension m) ^ fingerprintLimit m := by
     exact_mod_cast (by simpa [CubeFourier.Word] using hcount)
-  have hfirst : (fingerprintLimit m : ℝ) + 1 ≤ Real.exp (fingerprintLimit m) :=
+  have hfirst : (fingerprintLimit m : ℝ) + 1 ≤ z1 (fingerprintLimit m) :=
     Real.add_one_le_exp _
   have hpower : ((2 : ℝ) ^ dimension m) ^ fingerprintLimit m =
-      Real.exp ((fingerprintLimit m : ℝ) * (dimension m : ℝ) * Real.log 2) := by
-    rw [cubeOrder_as_exp, ← Real.exp_nat_mul]
+      Real.exp ((fingerprintLimit m : ℝ) * (dimension m : ℝ) * z0 2) := by
+    rw [cubeOrder_as_exp, ← zc]
     congr 1
     ring
   calc
     ((Containers.candidateFingerprints
         (V := CubeFourier.Word (dimension m)) (fingerprintLimit m)).card : ℝ) ≤
         ((fingerprintLimit m : ℝ) + 1) * ((2 : ℝ) ^ dimension m) ^ fingerprintLimit m := hcountR
-    _ ≤ Real.exp (fingerprintLimit m) * ((2 : ℝ) ^ dimension m) ^ fingerprintLimit m :=
+    _ ≤ z1 (fingerprintLimit m) * ((2 : ℝ) ^ dimension m) ^ fingerprintLimit m :=
       mul_le_mul_of_nonneg_right hfirst (by positivity)
-    _ = Real.exp ((fingerprintLimit m : ℝ) * (1 + (dimension m : ℝ) * Real.log 2)) := by
-      rw [hpower, ← Real.exp_add]
+    _ = z1 ((fingerprintLimit m : ℝ) * (1 + (dimension m : ℝ) * z0 2)) := by
+      rw [hpower, ← zb]
       congr 1
       ring
 
 theorem eventually_fingerprint_small :
-    ∀ᶠ m : ℕ in Filter.atTop,
+    ∀ᶠ m : ℕ in za,
       (fingerprintLimit m : ℝ) ≤ (cliqueSize m : ℝ) / 2 ∧
       ((Containers.candidateFingerprints
         (V := CubeFourier.Word (dimension m)) (fingerprintLimit m)).card : ℝ) ≤
-        Real.exp ((cliqueSize m : ℝ) * Real.log 2 / 8) := by
-  have hconstant : 0 ≤ 8 * countingConstant / Real.log 2 := by
+        Real.exp ((cliqueSize m : ℝ) * z0 2 / 8) := by
+  have hconstant : 0 ≤ 8 * countingConstant / z0 2 := by
     have hpositive := countingConstant_pos
     positivity
-  have hpoly := eventually_polynomial_le_exp (8 * countingConstant / Real.log 2) hconstant 2
-    (2 * Real.log 2) (by positivity)
+  have hpoly := eventually_polynomial_le_exp (8 * countingConstant / z0 2) hconstant 2
+    (2 * z0 2) (by positivity)
   filter_upwards [hpoly, eventually_dimension_le_exp, Filter.eventually_gt_atTop 0] with m hsmall hdim hm
-  have hexp : Real.exp (2 * Real.log 2 * m) = (2 : ℝ) ^ (2 * m) := by
-    have hid : 2 * Real.log 2 * (m : ℝ) = ((2 * m : ℕ) : ℝ) * Real.log 2 := by push_cast; ring
-    rw [hid, Real.exp_nat_mul, Real.exp_log (by norm_num)]
+  have hexp : z1 (2 * z0 2 * m) = (2 : ℝ) ^ (2 * m) := by
+    have hid : 2 * z0 2 * (m : ℝ) = ((2 * m : ℕ) : ℝ) * z0 2 := by push_cast; ring
+    rw [hid, zc, zp (by norm_num)]
   rw [hexp] at hsmall
   have hscaled : countingConstant * ((m : ℝ) + 1) ^ 2 ≤
       Real.log 2 / 8 * (2 : ℝ) ^ (2 * m) := by
-    have h := mul_le_mul_of_nonneg_left hsmall (show 0 ≤ Real.log 2 / 8 by positivity)
+    have h := mul_le_mul_of_nonneg_left hsmall (show 0 ≤ z0 2 / 8 by positivity)
     field_simp [SparseRamseyCounterexample.log_two_pos.ne'] at h
     nlinarith
   have hwithPower := mul_le_mul_of_nonneg_right hscaled (show 0 ≤ (2 : ℝ) ^ (568 * m) by positivity)
@@ -8880,40 +8889,40 @@ theorem eventually_fingerprint_small :
     congr 1
     omega
   have htotal : countingConstant * ((m : ℝ) + 1) ^ 2 * (2 : ℝ) ^ (568 * m) ≤
-      (cliqueSize m : ℝ) * Real.log 2 / 8 := by
-    rw [mul_assoc (Real.log 2 / 8), hpowers] at hwithPower
+      (cliqueSize m : ℝ) * z0 2 / 8 := by
+    rw [mul_assoc (z0 2 / 8), hpowers] at hwithPower
     nlinarith
   have hbound := (fingerprint_exponent_upper m hm hdim).trans htotal
   constructor
   · have hfactor : (fingerprintLimit m : ℝ) ≤
-        (fingerprintLimit m : ℝ) * (1 + (dimension m : ℝ) * Real.log 2) := by
+        (fingerprintLimit m : ℝ) * (1 + (dimension m : ℝ) * z0 2) := by
       nlinarith [mul_nonneg (show 0 ≤ (fingerprintLimit m : ℝ) by positivity)
-        (show 0 ≤ (dimension m : ℝ) * Real.log 2 by positivity)]
+        (show 0 ≤ (dimension m : ℝ) * z0 2 by positivity)]
     have hlogtwo := SparseRamseyCounterexample.zz06.2
     have hb : (0 : ℝ) ≤ cliqueSize m := by positivity
-    have htarget : (cliqueSize m : ℝ) * Real.log 2 / 8 ≤ (cliqueSize m : ℝ) / 2 := by
-      nlinarith [mul_nonneg hb (show 0 ≤ 4 - Real.log 2 by linarith)]
+    have htarget : (cliqueSize m : ℝ) * z0 2 / 8 ≤ (cliqueSize m : ℝ) / 2 := by
+      nlinarith [mul_nonneg hb (show 0 ≤ 4 - z0 2 by linarith)]
     exact hfactor.trans (hbound.trans htarget)
-  · exact (fingerprint_count_bound m).trans (Real.exp_le_exp.mpr hbound)
+  · exact (fingerprint_count_bound m).trans (zq.mpr hbound)
 
 theorem sampled_container_mean (m : ℕ) :
     Retuned.hammingRetentionProbability (dimension m) * containerThreshold m =
       (2 : ℝ) ^ (544 * m) := by
   have hpower : (2 : ℝ) ^ (544 * m) =
-      Real.exp (((544 * m : ℕ) : ℝ) * Real.log 2) := by
-    rw [Real.exp_nat_mul, Real.exp_log (by norm_num)]
+      Real.exp (((544 * m : ℕ) : ℝ) * z0 2) := by
+    rw [zc, zp (by norm_num)]
   rw [containerThreshold_as_exp, hpower]
   unfold Retuned.hammingRetentionProbability
-  rw [← Real.exp_add]
+  rw [← zb]
   congr 1
   norm_num [dimension, SparseRamseyCounterexample.beta]
   ring
 
 theorem sampled_container_mean_small (m : ℕ) (hm : 0 < m) :
     Retuned.hammingRetentionProbability (dimension m) * containerThreshold m ≤
-      (cliqueSize m : ℝ) * Real.log 2 / 8 := by
+      (cliqueSize m : ℝ) * z0 2 / 8 := by
   have hpower : (16 : ℝ) ≤ (2 : ℝ) ^ (26 * m) := by
-    have h := Nat.pow_le_pow_right (by norm_num : 1 ≤ (2 : ℕ)) (show 4 ≤ 26 * m by omega)
+    have h := x2 (by norm_num : 1 ≤ (2 : ℕ)) (show 4 ≤ 26 * m by omega)
     norm_num only [Nat.reducePow] at h
     exact_mod_cast h
   have hsplit : (2 : ℝ) ^ (544 * m) * (2 : ℝ) ^ (26 * m) = (cliqueSize m : ℝ) := by
@@ -8925,29 +8934,29 @@ theorem sampled_container_mean_small (m : ℕ) (hm : 0 < m) :
   have hraw := mul_le_mul_of_nonneg_left hpower (show 0 ≤ (2 : ℝ) ^ (544 * m) by positivity)
   rw [hsplit] at hraw
   rw [sampled_container_mean]
-  have hlog : (1 : ℝ) / 2 ≤ Real.log 2 := by linarith [SparseRamseyCounterexample.zz06.1]
+  have hlog : (1 : ℝ) / 2 ≤ z0 2 := by linarith [SparseRamseyCounterexample.zz06.1]
   have hnonnegative : 0 ≤ (cliqueSize m : ℝ) := by positivity
   nlinarith [mul_nonneg hnonnegative (sub_nonneg.mpr hlog)]
 
 theorem clique_tail_tendsto_zero :
-    Filter.Tendsto (fun m : ℕ => Real.exp (-(cliqueSize m : ℝ) * Real.log 2 / 4))
+    Filter.Tendsto (fun m : ℕ => z1 (-(cliqueSize m : ℝ) * z0 2 / 4))
       Filter.atTop (nhds 0) := by
-  let ratio := Real.exp (-Real.log 2 / 4)
-  have hratio_nonnegative : 0 ≤ ratio := (Real.exp_pos _).le
+  let ratio := z1 (-z0 2 / 4)
+  have hratio_nonnegative : 0 ≤ ratio := (zo _).le
   have hratio_lt : ratio < 1 := by
     apply Real.exp_lt_one_iff.mpr
     linarith [SparseRamseyCounterexample.log_two_pos]
   have hgeometric := tendsto_pow_atTop_nhds_zero_of_lt_one hratio_nonnegative hratio_lt
-  have hpoint (m : ℕ) : Real.exp (-(cliqueSize m : ℝ) * Real.log 2 / 4) ≤ ratio ^ m := by
+  have hpoint (m : ℕ) : z1 (-(cliqueSize m : ℝ) * z0 2 / 4) ≤ ratio ^ m := by
     have hm : m ≤ cliqueSize m := by
-      exact (Nat.le_of_lt (show m < 2 ^ m from Nat.lt_two_pow_self)).trans
-        (Nat.pow_le_pow_right (by norm_num) (by omega))
+      exact (Nat.le_of_lt (show m < 2 ^ m from ql)).trans
+        (x2 (by norm_num) (by omega))
     have hmR : (m : ℝ) ≤ cliqueSize m := by exact_mod_cast hm
     dsimp [ratio]
-    rw [← Real.exp_nat_mul]
-    apply Real.exp_le_exp.mpr
+    rw [← zc]
+    apply zq.mpr
     nlinarith [mul_le_mul_of_nonneg_right hmR SparseRamseyCounterexample.log_two_pos.le]
-  exact squeeze_zero (fun _ => (Real.exp_pos _).le) hpoint hgeometric
+  exact squeeze_zero (fun _ => (zo _).le) hpoint hgeometric
 
 end
 
@@ -8966,7 +8975,7 @@ def blueFailure (m : ℕ) (side : Bool) :
       (Retuned.retainedWords side (cubeContainer m F) retained).card}
 
 theorem large_independent_mem_blueFailure (m : ℕ) (hm : 1000 ≤ m)
-    (hpoly : (dimension m : ℝ) + 1 ≤ Real.exp ((dimension m : ℝ) * Real.log 2 / 100000))
+    (hpoly : (dimension m : ℝ) + 1 ≤ z1 ((dimension m : ℝ) * z0 2 / 100000))
     (side : Bool) (retained : Set (Bool × CubeFourier.Word (dimension m)))
     (I : Finset (CubeFourier.Word (dimension m)))
     (hI : Containers.Independent (Retuned.ballGraph (dimension m) (radius m)) I)
@@ -8974,15 +8983,15 @@ theorem large_independent_mem_blueFailure (m : ℕ) (hm : 1000 ≤ m)
     (hretained : ∀ x ∈ I, (side, x) ∈ retained) : retained ∈ blueFailure m side := by
   classical
   obtain ⟨F, hF, hFI, hcover⟩ := independent_container_cover m hm hpoly I hI
-  have hlimit : F.card ≤ fingerprintLimit m := (Finset.mem_filter.mp hF).2
+  have hlimit : F.card ≤ fingerprintLimit m := (z2.mp hF).2
   have hsubset : I ⊆ F ∪ Retuned.retainedWords side (cubeContainer m F) retained := by
     intro x hx
-    rcases Finset.mem_union.mp (hcover hx) with hxF | hxC
-    · exact Finset.mem_union_left _ hxF
-    · exact Finset.mem_union_right _ (Finset.mem_filter.mpr ⟨hxC, hretained x hx⟩)
-  have hcard := (Finset.card_le_card hsubset).trans (Finset.card_union_le _ _)
-  apply Set.mem_iUnion.mpr
-  refine ⟨F, Set.mem_iUnion.mpr ⟨hF, ?_⟩⟩
+    rcases q8.mp (hcover hx) with hxF | hxC
+    · exact xm _ hxF
+    · exact q0 _ (z2.mpr ⟨hxC, hretained x hx⟩)
+  have hcard := (zu hsubset).trans (Finset.card_union_le _ _)
+  apply xc.mpr
+  refine ⟨F, xc.mpr ⟨hF, ?_⟩⟩
   change cliqueSize m - fingerprintLimit m ≤
     (Retuned.retainedWords side (cubeContainer m F) retained).card
   omega
@@ -8992,7 +9001,7 @@ theorem blueFailure_probability_bound (m : ℕ) (side : Bool) :
       ((Containers.candidateFingerprints
         (V := CubeFourier.Word (dimension m)) (fingerprintLimit m)).card : ℝ) *
         Real.exp (Retuned.hammingRetentionProbability (dimension m) * containerThreshold m -
-          ((cliqueSize m - fingerprintLimit m : ℕ) : ℝ) * Real.log 2) := by
+          ((cliqueSize m - fingerprintLimit m : ℕ) : ℝ) * z0 2) := by
   classical
   let candidates := Containers.candidateFingerprints
     (V := CubeFourier.Word (dimension m)) (fingerprintLimit m)
@@ -9005,25 +9014,25 @@ theorem blueFailure_probability_bound (m : ℕ) (side : Bool) :
       MeasureTheory.measureReal_biUnion_finset_le candidates events
     _ ≤ ∑ _F ∈ candidates,
         Real.exp (Retuned.hammingRetentionProbability (dimension m) * containerThreshold m -
-          ((cliqueSize m - fingerprintLimit m : ℕ) : ℝ) * Real.log 2) := by
-      apply Finset.sum_le_sum
+          ((cliqueSize m - fingerprintLimit m : ℕ) : ℝ) * z0 2) := by
+      apply z7
       intro F hF
       exact Retuned.retainedWords_tail side (cubeContainer m F) (containerThreshold m)
         (cliqueSize m - fingerprintLimit m) (cubeContainer_small m F).le
-    _ = _ := by simp only [Finset.sum_const, nsmul_eq_mul]; rfl
+    _ = _ := by simp only [x3, nsmul_eq_mul]; rfl
 
 theorem eventually_blueFailure_small :
-    ∀ᶠ m : ℕ in Filter.atTop, ∀ side : Bool,
+    ∀ᶠ m : ℕ in za, ∀ side : Bool,
       (Retuned.hammingRetentionMeasure (dimension m)).real (blueFailure m side) ≤
-        Real.exp (-(cliqueSize m : ℝ) * Real.log 2 / 4) := by
-  filter_upwards [eventually_fingerprint_small, Filter.eventually_ge_atTop 1000] with m hsmall hm
+        Real.exp (-(cliqueSize m : ℝ) * z0 2 / 4) := by
+  filter_upwards [eventually_fingerprint_small, zr 1000] with m hsmall hm
   intro side
   have hmpos : 0 < m := by omega
   have hlimit : fingerprintLimit m ≤ cliqueSize m := by
     have hnonnegative : (0 : ℝ) ≤ cliqueSize m := by positivity
     exact_mod_cast (show (fingerprintLimit m : ℝ) ≤ cliqueSize m by linarith [hsmall.1])
   have hr : (cliqueSize m : ℝ) / 2 ≤ ((cliqueSize m - fingerprintLimit m : ℕ) : ℝ) := by
-    rw [Nat.cast_sub hlimit]
+    rw [zm hlimit]
     linarith [hsmall.1]
   have hmean := sampled_container_mean_small m hmpos
   calc
@@ -9031,15 +9040,15 @@ theorem eventually_blueFailure_small :
         ((Containers.candidateFingerprints
           (V := CubeFourier.Word (dimension m)) (fingerprintLimit m)).card : ℝ) *
           Real.exp (Retuned.hammingRetentionProbability (dimension m) * containerThreshold m -
-            ((cliqueSize m - fingerprintLimit m : ℕ) : ℝ) * Real.log 2) :=
+            ((cliqueSize m - fingerprintLimit m : ℕ) : ℝ) * z0 2) :=
       blueFailure_probability_bound m side
-    _ ≤ Real.exp ((cliqueSize m : ℝ) * Real.log 2 / 8) *
+    _ ≤ z1 ((cliqueSize m : ℝ) * z0 2 / 8) *
         Real.exp (Retuned.hammingRetentionProbability (dimension m) * containerThreshold m -
-          ((cliqueSize m - fingerprintLimit m : ℕ) : ℝ) * Real.log 2) :=
-      mul_le_mul_of_nonneg_right hsmall.2 (Real.exp_pos _).le
-    _ ≤ Real.exp (-(cliqueSize m : ℝ) * Real.log 2 / 4) := by
-      rw [← Real.exp_add]
-      apply Real.exp_le_exp.mpr
+          ((cliqueSize m - fingerprintLimit m : ℕ) : ℝ) * z0 2) :=
+      mul_le_mul_of_nonneg_right hsmall.2 (zo _).le
+    _ ≤ z1 (-(cliqueSize m : ℝ) * z0 2 / 4) := by
+      rw [← zb]
+      apply zq.mpr
       nlinarith [mul_le_mul_of_nonneg_right hr SparseRamseyCounterexample.log_two_pos.le]
 
 end
@@ -9059,10 +9068,10 @@ def sizeFailure (m : ℕ) : Set (Set (Bool × CubeFourier.Word (dimension m))) :
 def totalFailure (m : ℕ) : Set (Set (Bool × CubeFourier.Word (dimension m))) :=
   Retuned.redFailure (dimension m) ∪ sizeFailure m ∪ blueFailure m false ∪ blueFailure m true
 
-theorem dimension_tendsto_atTop : Filter.Tendsto dimension Filter.atTop Filter.atTop := by
-  apply Filter.tendsto_atTop.2
+theorem dimension_tendsto_atTop : zi dimension za za := by
+  apply q3.2
   intro bound
-  filter_upwards [Filter.eventually_ge_atTop bound] with m hm
+  filter_upwards [zr bound] with m hm
   unfold dimension
   omega
 
@@ -9107,17 +9116,17 @@ theorem sizeFailure_bound_tendsto_zero :
   have hscaled := h.const_mul 4
   convert hscaled using 1
   · funext m
-    simp only [Function.comp_apply]
+    simp only [xp]
     ring
   · norm_num
 
 theorem redFailure_bound_tendsto_zero :
     Filter.Tendsto (fun m : ℕ => ((2 * SparseRamseyCounterexample.layerDepth : ℕ) : ℝ) *
-        Real.exp (-(dimension m : ℝ) * Real.log 2)) Filter.atTop (nhds 0) := by
+        Real.exp (-(dimension m : ℝ) * z0 2)) za (nhds 0) := by
   exact (Retuned.pairLayerExclusionProbability_tendsto_zero SparseRamseyCounterexample.layerDepth).comp dimension_tendsto_atTop
 
 theorem eventually_totalFailure_lt_one :
-    ∀ᶠ m : ℕ in Filter.atTop,
+    ∀ᶠ m : ℕ in za,
       (Retuned.hammingRetentionMeasure (dimension m)).real (totalFailure m) < 1 := by
   have hquarter : ∀ᶠ x : ℝ in nhds 0, x < 1 / 4 :=
     eventually_lt_nhds (by norm_num : (0 : ℝ) < 1 / 4)
@@ -9141,14 +9150,14 @@ theorem eventually_totalFailure_lt_one :
     calc
       μ.real (Retuned.redFailure (dimension m) ∪ sizeFailure m ∪ blueFailure m false ∪ blueFailure m true) ≤
           μ.real (Retuned.redFailure (dimension m) ∪ sizeFailure m ∪ blueFailure m false) +
-            μ.real (blueFailure m true) := MeasureTheory.measureReal_union_le _ _
+            μ.real (blueFailure m true) := xi _ _
       _ ≤ (μ.real (Retuned.redFailure (dimension m) ∪ sizeFailure m) +
           μ.real (blueFailure m false)) + μ.real (blueFailure m true) := by
         gcongr
-        exact MeasureTheory.measureReal_union_le _ _
+        exact xi _ _
       _ ≤ _ := by
         gcongr
-        exact MeasureTheory.measureReal_union_le _ _
+        exact xi _ _
   change (Retuned.hammingRetentionMeasure (dimension m)).real (totalFailure m) < 1
   change (Retuned.hammingRetentionMeasure (dimension m)).real (totalFailure m) ≤ _ at hunion
   dsimp [μ] at hunion
@@ -9156,7 +9165,7 @@ theorem eventually_totalFailure_lt_one :
   linarith
 
 theorem eventually_exists_good_retention :
-    ∀ᶠ m : ℕ in Filter.atTop, ∃ retained : Set (Bool × CubeFourier.Word (dimension m)),
+    ∀ᶠ m : ℕ in za, ∃ retained : Set (Bool × CubeFourier.Word (dimension m)),
       retained ∉ Retuned.redFailure (dimension m) ∧ retained ∉ sizeFailure m ∧
         retained ∉ blueFailure m false ∧ retained ∉ blueFailure m true := by
   filter_upwards [eventually_totalFailure_lt_one] with m hm
@@ -9177,7 +9186,7 @@ noncomputable section
 
 def sideSet (m : ℕ) (side : Bool)
     (retained : Set (Bool × CubeFourier.Word (dimension m))) : Finset (CubeFourier.Word (dimension m)) :=
-  Retuned.retainedWords side Finset.univ retained
+  Retuned.retainedWords side z5 retained
 
 theorem mem_sideSet (m : ℕ) (side : Bool)
     (retained : Set (Bool × CubeFourier.Word (dimension m))) (word : CubeFourier.Word (dimension m)) :
@@ -9201,15 +9210,15 @@ theorem retained_count_sides (m : ℕ)
       (∑ word : CubeFourier.Word (dimension m), if (side, word) ∈ retained then (1 : ℝ) else 0) =
         ((sideSet m side retained).card : ℝ) := by
     unfold sideSet Retuned.retainedWords
-    rw [← Finset.sum_filter]
+    rw [← zj]
     simp
   calc
     Retuned.hammingRetainedVertexCount (dimension m) retained =
         (∑ word : CubeFourier.Word (dimension m), if (false, word) ∈ retained then (1 : ℝ) else 0) +
         (∑ word : CubeFourier.Word (dimension m), if (true, word) ∈ retained then (1 : ℝ) else 0) := by
       unfold Retuned.hammingRetainedVertexCount
-      rw [Fintype.sum_prod_type]
-      rw [Fintype.univ_bool, Finset.sum_pair (by decide : (true : Bool) ≠ false)]
+      rw [qj]
+      rw [zg, Finset.sum_pair (by decide : (true : Bool) ≠ false)]
       ring
     _ = _ := by rw [hside false, hside true]
 
@@ -9271,7 +9280,7 @@ theorem side_red_free (m : ℕ) (hm : 0 < m) (side : Bool)
   exact hfree
 
 theorem side_blue_free (m : ℕ) (hm : 1000 ≤ m)
-    (hpoly : (dimension m : ℝ) + 1 ≤ Real.exp ((dimension m : ℝ) * Real.log 2 / 100000))
+    (hpoly : (dimension m : ℝ) + 1 ≤ z1 ((dimension m : ℝ) * z0 2 / 100000))
     (side : Bool) (retained : Set (Bool × CubeFourier.Word (dimension m)))
     (hblue : retained ∉ blueFailure m side) :
     (⊤ : SimpleGraph (Fin (cliqueSize m))).Free
@@ -9281,21 +9290,21 @@ theorem side_blue_free (m : ℕ) (hm : 1000 ≤ m)
   intro hcontained
   obtain ⟨copy⟩ := hcontained
   let image : Fin (cliqueSize m) → CubeFourier.Word (dimension m) := fun v => (copy v).val
-  let I : Finset (CubeFourier.Word (dimension m)) := Finset.univ.image image
-  have hinjective : Function.Injective image := by
+  let I : Finset (CubeFourier.Word (dimension m)) := z5.image image
+  have hinjective : zk image := by
     intro v w heq
     exact copy.injective (Subtype.ext heq)
   have hsize : I.card = cliqueSize m := by
-    rw [Finset.card_image_of_injective _ hinjective]
+    rw [qb _ hinjective]
     simp
   have hretained : ∀ x ∈ I, (side, x) ∈ retained := by
     intro x hx
-    obtain ⟨v, hv, rfl⟩ := Finset.mem_image.mp hx
+    obtain ⟨v, hv, rfl⟩ := qa.mp hx
     exact (mem_sideSet m side retained (image v)).mp (copy v).property
   have hindependent : Containers.Independent (Retuned.ballGraph (dimension m) (radius m)) I := by
     intro x hx y hy
-    obtain ⟨v, hv, rfl⟩ := Finset.mem_image.mp hx
-    obtain ⟨w, hw, rfl⟩ := Finset.mem_image.mp hy
+    obtain ⟨v, hv, rfl⟩ := qa.mp hx
+    obtain ⟨w, hw, rfl⟩ := qa.mp hy
     by_cases heq : v = w
     · subst w
       simp
@@ -9306,7 +9315,7 @@ theorem side_blue_free (m : ℕ) (hm : 1000 ≤ m)
   exact large_independent_mem_blueFailure m hm hpoly side retained I hindependent hsize.ge hretained
 
 theorem sampled_cube_statement : SparseRamseyCounterexample.SampledCubeStatement := by
-  have hevent : ∀ᶠ m : ℕ in Filter.atTop,
+  have hevent : ∀ᶠ m : ℕ in za,
       ∃ S : Finset (SparseRamseyCounterexample.Cube (dimension m)),
         2 ^ (1144 * m) ≤ 2 * S.card ∧
         SparseRamseyCounterexample.counterexampleGraph.Free ((SparseRamseyCounterexample.cubeGraph (dimension m)).induce (S : Set _)) ∧

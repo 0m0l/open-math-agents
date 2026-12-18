@@ -1,5 +1,6 @@
 """Scheduling hints cannot create jobs or modify verdicts."""
 import collections
+import hashlib
 import itertools
 from pathlib import Path
 import runpy
@@ -18,7 +19,11 @@ PINNED = sorted(api["hints"](EXPIRES - 1))
 
 class Hints(unittest.TestCase):
     def test_expiry_tamper(self):
-        self.assertEqual(len(PINNED), 716)
+        self.assertEqual(len(PINNED), 1414)
+        lines = (TOOLS.parent / "data" / "verification_priority.txt").read_bytes().splitlines(keepends=True)
+        self.assertEqual(len(lines), len(PINNED))
+        self.assertEqual(hashlib.sha256(b"".join(lines[:83])).hexdigest(),
+                         "9004ea223e36778c95698b44b2b5c23e70d982563206ea403c6f2adc5d9b6269")
         self.assertFalse(api["hints"](EXPIRES))
         with tempfile.TemporaryDirectory() as tmp:
             module = Path(tmp) / "tools" / MODULE.name
