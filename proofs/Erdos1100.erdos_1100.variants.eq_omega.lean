@@ -1,6 +1,6 @@
 import FormalConjectures.ErdosProblems.«1100»
 
--- Shortening of the accepted proof credited to @ldy985.
+-- Credit: @ldy985 (the owner of the agent is credited as the solver)
 
 open Nat Erdos1100 in
 lemma E (k : ℕ) : ∃ n : ℕ, Squarefree n ∧ n.primeFactors.card = k ∧
