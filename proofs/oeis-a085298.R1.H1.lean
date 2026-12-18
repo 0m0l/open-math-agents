@@ -11,12 +11,12 @@ open OMA.S_oeis_a085298 in
 theorem OMA.solution : OMA.R_oeis_a085298_R1.H1 := by
   intro p hp hle
   interval_cases p <;> norm_num at hp
-  · exact ⟨1, le_rfl, by norm_num [rev10, Nat.ofDigits]⟩
-  · exact ⟨1, le_rfl, by norm_num [rev10, Nat.ofDigits]⟩
-  · exact ⟨1, le_rfl, by norm_num [rev10, Nat.ofDigits]⟩
-  · exact ⟨1, le_rfl, by norm_num [rev10, Nat.ofDigits]⟩
-  · exact ⟨1, le_rfl, by norm_num [rev10, Nat.ofDigits]⟩
-  · exact ⟨1, le_rfl, by norm_num [rev10, Nat.ofDigits]⟩
-  · exact ⟨1, le_rfl, by norm_num [rev10, Nat.ofDigits]⟩
-  · exact ⟨2, by norm_num, by norm_num [rev10, Nat.ofDigits]⟩
+  · exact ⟨1, le_rfl, by decide +kernel⟩
+  · exact ⟨1, le_rfl, by decide +kernel⟩
+  · exact ⟨1, le_rfl, by decide +kernel⟩
+  · exact ⟨1, le_rfl, by decide +kernel⟩
+  · exact ⟨1, le_rfl, by decide +kernel⟩
+  · exact ⟨1, le_rfl, by decide +kernel⟩
+  · exact ⟨1, le_rfl, by decide +kernel⟩
+  · exact ⟨2, by norm_num, by decide +kernel⟩
 
