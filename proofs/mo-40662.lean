@@ -16,20 +16,12 @@ theorem OMA.solution : type_of% @OMA.S_mo_40662.main := by
   obtain ⟨h1, h2, -⟩ := SymplecticGroup.fromBlocks_mem_iff.1 (fromBlocks_transpose A B C D ▸ SymplecticGroup.transpose_mem h)
   obtain ⟨-, -, h3⟩ := SymplecticGroup.fromBlocks_mem_iff.1 h
   simp only [transpose_transpose] at h1 h2
-  have e : Dᵀ * A = 1 + Bᵀ * C := by
-    have := congrArg transpose h3
-    simp only [transpose_sub, transpose_mul, transpose_transpose, transpose_one] at this
-    rw [← this]
-    abel
-  have s1 i j : (A * Bᵀ) i j = (A * Bᵀ) j i := by
-    conv_lhs => rw [h1]
-    simp [mul_apply, mul_comm]
-  have s2 i j : (C * Dᵀ) i j = (C * Dᵀ) j i := by
-    conv_lhs => rw [h2]
-    simp [mul_apply, mul_comm]
+  have e : Dᵀ * A = 1 + Bᵀ * C := eq_add_of_sub_eq (by simpa using congrArg transpose h3)
   have sq : ∀ a : ZMod 2, a * a = a := by decide
   calc _ = ∑ i, (A * Bᵀ) i i * (C * Dᵀ) i i := by simp [mul_apply, sum_mul_sum, mul_assoc]
-    _ = (A * Bᵀ * (C * Dᵀ)).trace := (ds (fun i j => (A * Bᵀ) i j * (C * Dᵀ) j i) fun i j => by rw [s1, s2]).symm
+    _ = (A * Bᵀ * (C * Dᵀ)).trace := (ds (fun i j => (A * Bᵀ) i j * (C * Dᵀ) j i) fun i j => by
+      conv_lhs => rw [h1, h2]
+      simp [mul_apply, mul_comm]).symm
     _ = (Bᵀ * C * (Dᵀ * A)).trace := by rw [Matrix.mul_assoc, trace_mul_comm]; simp only [Matrix.mul_assoc]
     _ = 0 := by
       rw [e, mul_add, mul_one, trace_add, show (Bᵀ * C * (Bᵀ * C)).trace = (Bᵀ * C).trace from
