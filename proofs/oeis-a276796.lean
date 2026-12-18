@@ -8,20 +8,20 @@ namespace DSSTrib
 -- Reusable Dekking-Shallit-Sloane (2020) Greedy-Queens / Tribonacci Core
 -- =========================================================================
 
-private lemma tribWord_prefix_step : ∀ k : ℕ, tribWord k <+: tribWord (k + 1)
+private lemma q0 : ∀ k : ℕ, tribWord k <+: tribWord (k + 1)
   | 0 => ⟨[1], rfl⟩
   | k + 1 => by
-    obtain ⟨t, ht⟩ := tribWord_prefix_step k
+    obtain ⟨t, ht⟩ := q0 k
     refine ⟨t.flatMap tribStep, ?_⟩
     change (tribWord k).flatMap tribStep ++ t.flatMap tribStep = (tribWord (k + 1)).flatMap tribStep
     rw [← List.flatMap_append, ht]
 
-private lemma tribWord_prefix {j k : ℕ} (h : j ≤ k) : tribWord j <+: tribWord k := by
+private lemma q1 {j k : ℕ} (h : j ≤ k) : tribWord j <+: tribWord k := by
   induction k, h using Nat.le_induction with
   | base => exact List.prefix_rfl
-  | succ m _ ih => exact ih.trans (tribWord_prefix_step m)
+  | succ m _ ih => exact ih.trans (q0 m)
 
-private lemma flatMap_tribStep_length_ge (l : List (Fin 3)) :
+private lemma q2 (l : List (Fin 3)) :
     l.length ≤ (l.flatMap tribStep).length := by
   induction l with
   | nil => simp
@@ -30,10 +30,10 @@ private lemma flatMap_tribStep_length_ge (l : List (Fin 3)) :
     have hc : 1 ≤ (tribStep c).length := by fin_cases c <;> decide
     omega
 
-private lemma tribWord_length_ge : ∀ k : ℕ, k + 1 ≤ (tribWord k).length
+private lemma q3 : ∀ k : ℕ, k + 1 ≤ (tribWord k).length
   | 0 => by decide
   | k + 1 => by
-    have hp : [0] <+: tribWord k := tribWord_prefix (Nat.zero_le k)
+    have hp : [0] <+: tribWord k := q1 (Nat.zero_le k)
     obtain ⟨t, ht⟩ := hp
     have hlen : (tribWord k).length = 1 + t.length := by
       rw [← ht, List.length_append, List.length_singleton]
@@ -41,43 +41,43 @@ private lemma tribWord_length_ge : ∀ k : ℕ, k + 1 ≤ (tribWord k).length
       change ((tribWord k).flatMap tribStep).length = _
       rw [← ht, List.flatMap_append, List.length_append]
       rfl
-    have hge := flatMap_tribStep_length_ge t
-    have ih := tribWord_length_ge k
+    have hge := q2 t
+    have ih := q3 k
     omega
 
-private lemma getD_of_prefix {α : Type*} {l1 l2 : List α} (h : l1 <+: l2) {i : ℕ}
+private lemma q4 {α : Type*} {l1 l2 : List α} (h : l1 <+: l2) {i : ℕ}
     (hi : i < l1.length) (d : α) : l2.getD i d = l1.getD i d := by
   obtain ⟨t, rfl⟩ := h
   simp [List.getD_eq_getElem?_getD, List.getElem?_append_left hi]
 
-private lemma tribWord_getD_eq {n k : ℕ} (h : n ≤ k) : (tribWord k).getD n 0 = trib n := by
+private lemma q5 {n k : ℕ} (h : n ≤ k) : (tribWord k).getD n 0 = trib n := by
   unfold trib
-  exact getD_of_prefix (tribWord_prefix h) (by have := tribWord_length_ge n; omega) 0
+  exact q4 (q1 h) (by have := q3 n; omega) 0
 
-private def pref (m : ℕ) : List (Fin 3) :=
+private def q6 (m : ℕ) : List (Fin 3) :=
   List.ofFn fun i : Fin m => trib i.1
 
-private lemma pref_length (m : ℕ) : (pref m).length = m := by
-  simp [pref]
+private lemma q7 (m : ℕ) : (q6 m).length = m := by
+  simp [q6]
 
-private lemma pref_eq_take {m k : ℕ} (h : m ≤ k) : pref m = (tribWord k).take m := by
-  have hlen : m ≤ (tribWord k).length := by have := tribWord_length_ge k; omega
+private lemma q8 {m k : ℕ} (h : m ≤ k) : q6 m = (tribWord k).take m := by
+  have hlen : m ≤ (tribWord k).length := by have := q3 k; omega
   apply List.ext_getElem
-  · simp [pref, hlen]
+  · simp [q6, hlen]
   · intro i hi1 hi2
-    have him : i < m := by simpa [pref] using hi1
+    have him : i < m := by simpa [q6] using hi1
     have hiw : i < (tribWord k).length := by omega
-    simp only [pref, List.getElem_ofFn, List.getElem_take]
+    simp only [q6, List.getElem_ofFn, List.getElem_take]
     have hget : (tribWord k).getD i 0 = (tribWord k)[i]'hiw := by
       simp [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hiw]
-    rw [← hget, tribWord_getD_eq (by omega)]
+    rw [← hget, q5 (by omega)]
 
-private lemma pref_succ (m : ℕ) : pref (m + 1) = pref m ++ [trib m] := by
+private lemma q9 (m : ℕ) : q6 (m + 1) = q6 m ++ [trib m] := by
   apply List.ext_getElem
-  · simp [pref]
+  · simp [q6]
   · intro i hi1 hi2
-    simp only [pref, List.length_ofFn] at hi1
-    simp only [pref, List.getElem_ofFn]
+    simp only [q6, List.length_ofFn] at hi1
+    simp only [q6, List.getElem_ofFn]
     by_cases him : i < m
     · rw [List.getElem_append_left (by simp [him])]
       simp
@@ -86,47 +86,47 @@ private lemma pref_succ (m : ℕ) : pref (m + 1) = pref m ++ [trib m] := by
       rw [List.getElem_append_right (by simp)]
       simp
 
-private def L (m : ℕ) : ℕ :=
-  ((pref m).flatMap tribStep).length
+private def q10 (m : ℕ) : ℕ :=
+  ((q6 m).flatMap tribStep).length
 
-private lemma pref_flatMap_eq_pref_L (m : ℕ) : (pref m).flatMap tribStep = pref (L m) := by
-  let k := max m (L m)
+private lemma q11 (m : ℕ) : (q6 m).flatMap tribStep = q6 (q10 m) := by
+  let k := max m (q10 m)
   have hmk : m ≤ k := le_max_left _ _
-  have hLk : L m ≤ k := le_max_right _ _
-  have hpref1 : pref m <+: tribWord k := by
-    rw [pref_eq_take hmk]
+  have hLk : q10 m ≤ k := le_max_right _ _
+  have hpref1 : q6 m <+: tribWord k := by
+    rw [q8 hmk]
     exact List.take_prefix m (tribWord k)
   obtain ⟨t, ht⟩ := hpref1
-  have hpref2 : (pref m).flatMap tribStep <+: tribWord (k + 1) := by
+  have hpref2 : (q6 m).flatMap tribStep <+: tribWord (k + 1) := by
     refine ⟨t.flatMap tribStep, ?_⟩
-    change (pref m).flatMap tribStep ++ t.flatMap tribStep = (tribWord k).flatMap tribStep
+    change (q6 m).flatMap tribStep ++ t.flatMap tribStep = (tribWord k).flatMap tribStep
     rw [← List.flatMap_append, ht]
-  have htake : (pref m).flatMap tribStep = (tribWord (k + 1)).take (L m) := by
+  have htake : (q6 m).flatMap tribStep = (tribWord (k + 1)).take (q10 m) := by
     obtain ⟨s, hs⟩ := hpref2
     rw [← hs]
-    exact (List.take_left' (rfl : ((pref m).flatMap tribStep).length = L m)).symm
-  rw [htake, ← pref_eq_take (by omega : L m ≤ k + 1)]
+    exact (List.take_left' (rfl : ((q6 m).flatMap tribStep).length = q10 m)).symm
+  rw [htake, ← q8 (by omega : q10 m ≤ k + 1)]
 
-private def cnt (a : Fin 3) (m : ℕ) : ℕ :=
-  (pref m).count a
+private def q12 (a : Fin 3) (m : ℕ) : ℕ :=
+  (q6 m).count a
 
-private lemma cnt_zero (a : Fin 3) : cnt a 0 = 0 := rfl
+private lemma q13 (a : Fin 3) : q12 a 0 = 0 := rfl
 
-private lemma cnt_succ (a : Fin 3) (m : ℕ) :
-    cnt a (m + 1) = cnt a m + (if trib m = a then 1 else 0) := by
-  unfold cnt
-  rw [pref_succ, List.count_append, List.count_singleton]
+private lemma q14 (a : Fin 3) (m : ℕ) :
+    q12 a (m + 1) = q12 a m + (if trib m = a then 1 else 0) := by
+  unfold q12
+  rw [q9, List.count_append, List.count_singleton]
   by_cases h : trib m = a <;> simp [h]
 
-private lemma cnt_sum (m : ℕ) : cnt 0 m + cnt 1 m + cnt 2 m = m := by
+private lemma q15 (m : ℕ) : q12 0 m + q12 1 m + q12 2 m = m := by
   induction m with
   | zero => rfl
   | succ m ih =>
-    rw [cnt_succ, cnt_succ, cnt_succ]
+    rw [q14, q14, q14]
     generalize trib m = c
     fin_cases c <;> simp <;> omega
 
-private lemma flatMap_tribStep_stats (u : List (Fin 3)) :
+private lemma q16 (u : List (Fin 3)) :
     (u.flatMap tribStep).length = u.length + u.count 0 + u.count 1 ∧
     (u.flatMap tribStep).count 0 = u.length ∧
     (u.flatMap tribStep).count 1 = u.count 0 ∧
@@ -144,59 +144,59 @@ private lemma flatMap_tribStep_stats (u : List (Fin 3)) :
       List.count_cons, hc_len, hc_0, hc_1, hc_2]
     omega
 
-private lemma L_eq (m : ℕ) : L m = m + cnt 0 m + cnt 1 m := by
-  have h := (flatMap_tribStep_stats (pref m)).1
-  simpa [L, cnt, pref_length] using h
+private lemma q17 (m : ℕ) : q10 m = m + q12 0 m + q12 1 m := by
+  have h := (q16 (q6 m)).1
+  simpa [q10, q12, q7] using h
 
-private lemma cnt0_L (m : ℕ) : cnt 0 (L m) = m := by
-  have h := (flatMap_tribStep_stats (pref m)).2.1
-  unfold cnt
-  rw [← pref_flatMap_eq_pref_L, h, pref_length]
+private lemma q18 (m : ℕ) : q12 0 (q10 m) = m := by
+  have h := (q16 (q6 m)).2.1
+  unfold q12
+  rw [← q11, h, q7]
 
-private lemma cnt1_L (m : ℕ) : cnt 1 (L m) = cnt 0 m := by
-  have h := (flatMap_tribStep_stats (pref m)).2.2.1
-  unfold cnt
-  rw [← pref_flatMap_eq_pref_L, h]
+private lemma q19 (m : ℕ) : q12 1 (q10 m) = q12 0 m := by
+  have h := (q16 (q6 m)).2.2.1
+  unfold q12
+  rw [← q11, h]
 
-private lemma cnt2_L (m : ℕ) : cnt 2 (L m) = cnt 1 m := by
-  have h := (flatMap_tribStep_stats (pref m)).2.2.2
-  unfold cnt
-  rw [← pref_flatMap_eq_pref_L, h]
+private lemma q20 (m : ℕ) : q12 2 (q10 m) = q12 1 m := by
+  have h := (q16 (q6 m)).2.2.2
+  unfold q12
+  rw [← q11, h]
 
-private lemma pref_L_succ (m : ℕ) : pref (L (m + 1)) = pref (L m) ++ tribStep (trib m) := by
-  rw [← pref_flatMap_eq_pref_L, ← pref_flatMap_eq_pref_L, pref_succ, List.flatMap_append]
+private lemma q21 (m : ℕ) : q6 (q10 (m + 1)) = q6 (q10 m) ++ tribStep (trib m) := by
+  rw [← q11, ← q11, q9, List.flatMap_append]
   simp
 
-private lemma L_succ (m : ℕ) : L (m + 1) = L m + (tribStep (trib m)).length := by
-  have h := congrArg List.length (pref_L_succ m)
-  simpa [pref_length] using h
+private lemma q22 (m : ℕ) : q10 (m + 1) = q10 m + (tribStep (trib m)).length := by
+  have h := congrArg List.length (q21 m)
+  simpa [q7] using h
 
-private lemma tribStep_len_pos (c : Fin 3) : 1 ≤ (tribStep c).length := by
+private lemma q23 (c : Fin 3) : 1 ≤ (tribStep c).length := by
   fin_cases c <;> decide
 
-private lemma tribStep_len_le (c : Fin 3) : (tribStep c).length ≤ 2 := by
+private lemma q24 (c : Fin 3) : (tribStep c).length ≤ 2 := by
   fin_cases c <;> decide
 
-private lemma tribStep_head (c : Fin 3) : (tribStep c)[0]'(by have := tribStep_len_pos c; omega) = 0 := by
+private lemma q25 (c : Fin 3) : (tribStep c)[0]'(by have := q23 c; omega) = 0 := by
   fin_cases c <;> decide
 
-private lemma trib_L (m : ℕ) : trib (L m) = 0 := by
-  have hstep : 0 < (tribStep (trib m)).length := by have := tribStep_len_pos (trib m); omega
-  have hlt : L m < (pref (L (m + 1))).length := by
-    rw [pref_length, L_succ]; omega
-  have h1 : (pref (L (m + 1)))[L m]'hlt = trib (L m) := by simp [pref]
-  have h2 : (pref (L (m + 1)))[L m]'hlt = (tribStep (trib m))[0]'hstep := by
-    have hidx : (pref (L m) ++ tribStep (trib m))[L m]'(by simpa [pref_length, L_succ] using hlt) =
+private lemma q26 (m : ℕ) : trib (q10 m) = 0 := by
+  have hstep : 0 < (tribStep (trib m)).length := by have := q23 (trib m); omega
+  have hlt : q10 m < (q6 (q10 (m + 1))).length := by
+    rw [q7, q22]; omega
+  have h1 : (q6 (q10 (m + 1)))[q10 m]'hlt = trib (q10 m) := by simp [q6]
+  have h2 : (q6 (q10 (m + 1)))[q10 m]'hlt = (tribStep (trib m))[0]'hstep := by
+    have hidx : (q6 (q10 m) ++ tribStep (trib m))[q10 m]'(by simpa [q7, q22] using hlt) =
         (tribStep (trib m))[0]'hstep := by
-      rw [List.getElem_append_right (by simp [pref_length])]
-      simp [pref_length]
+      rw [List.getElem_append_right (by simp [q7])]
+      simp [q7]
     rw [← hidx]
     congr 1
-    exact pref_L_succ m
-  rw [← h1, h2, tribStep_head]
+    exact q21 m
+  rw [← h1, h2, q25]
 
-private lemma trib_L_add_one {m : ℕ} (hne : trib m ≠ 2) :
-    trib (L m + 1) = if trib m = 0 then 1 else 2 := by
+private lemma q27 {m : ℕ} (hne : trib m ≠ 2) :
+    trib (q10 m + 1) = if trib m = 0 then 1 else 2 := by
   have hstep_aux : ∀ c : Fin 3, c ≠ 2 → 1 < (tribStep c).length := by
     intro c hc; fin_cases c <;> simp_all [tribStep]
   have hval_aux : ∀ (c : Fin 3) (hc : c ≠ 2),
@@ -207,149 +207,149 @@ private lemma trib_L_add_one {m : ℕ} (hne : trib m ≠ 2) :
     · rfl
     · exact absurd rfl hc
   have hstep : 1 < (tribStep (trib m)).length := hstep_aux (trib m) hne
-  have hlt : L m + 1 < (pref (L (m + 1))).length := by
-    rw [pref_length, L_succ]; omega
-  have h1 : (pref (L (m + 1)))[L m + 1]'hlt = trib (L m + 1) := by simp [pref]
-  have h2 : (pref (L (m + 1)))[L m + 1]'hlt = (tribStep (trib m))[1]'hstep := by
-    have hidx : (pref (L m) ++ tribStep (trib m))[L m + 1]'(by
-        simpa [pref_length, L_succ] using hlt) = (tribStep (trib m))[1]'hstep := by
-      rw [List.getElem_append_right (by simp [pref_length])]
-      simp [pref_length]
+  have hlt : q10 m + 1 < (q6 (q10 (m + 1))).length := by
+    rw [q7, q22]; omega
+  have h1 : (q6 (q10 (m + 1)))[q10 m + 1]'hlt = trib (q10 m + 1) := by simp [q6]
+  have h2 : (q6 (q10 (m + 1)))[q10 m + 1]'hlt = (tribStep (trib m))[1]'hstep := by
+    have hidx : (q6 (q10 m) ++ tribStep (trib m))[q10 m + 1]'(by
+        simpa [q7, q22] using hlt) = (tribStep (trib m))[1]'hstep := by
+      rw [List.getElem_append_right (by simp [q7])]
+      simp [q7]
     rw [← hidx]
     congr 1
-    exact pref_L_succ m
+    exact q21 m
   rw [← h1, h2, hval_aux (trib m) hne]
 
-private lemma L_zero : L 0 = 0 := rfl
+private lemma q28 : q10 0 = 0 := rfl
 
-private lemma L_strictMono : StrictMono L := by
+private lemma q29 : StrictMono q10 := by
   refine strictMono_nat_of_lt_succ fun m => ?_
-  rw [L_succ]
-  have := tribStep_len_pos (trib m)
+  rw [q22]
+  have := q23 (trib m)
   omega
 
-private lemma le_L (m : ℕ) : m ≤ L m := by
-  rw [L_eq]; omega
+private lemma q30 (m : ℕ) : m ≤ q10 m := by
+  rw [q17]; omega
 
-private lemma exists_L_interval (i : ℕ) : ∃ m : ℕ, L m ≤ i ∧ i < L (m + 1) := by
+private lemma q31 (i : ℕ) : ∃ m : ℕ, q10 m ≤ i ∧ i < q10 (m + 1) := by
   induction i with
   | zero =>
-    refine ⟨0, by simp [L_zero], ?_⟩
-    have := L_strictMono (Nat.zero_lt_one)
-    simpa [L_zero] using this
+    refine ⟨0, by simp [q28], ?_⟩
+    have := q29 (Nat.zero_lt_one)
+    simpa [q28] using this
   | succ i ih =>
     obtain ⟨m, h1, h2⟩ := ih
-    by_cases hlt : i + 1 < L (m + 1)
+    by_cases hlt : i + 1 < q10 (m + 1)
     · exact ⟨m, by omega, hlt⟩
-    · have heq : i + 1 = L (m + 1) := by omega
-      exact ⟨m + 1, by omega, by rw [heq]; exact L_strictMono (Nat.lt_succ_self (m + 1))⟩
+    · have heq : i + 1 = q10 (m + 1) := by omega
+      exact ⟨m + 1, by omega, by rw [heq]; exact q29 (Nat.lt_succ_self (m + 1))⟩
 
-private lemma trib_eq_zero_iff (i : ℕ) : trib i = 0 ↔ ∃ m : ℕ, i = L m := by
+private lemma q32 (i : ℕ) : trib i = 0 ↔ ∃ m : ℕ, i = q10 m := by
   constructor
   · intro h0
-    obtain ⟨m, h1, h2⟩ := exists_L_interval i
-    rw [L_succ] at h2
-    have hlen : (tribStep (trib m)).length ≤ 2 := tribStep_len_le (trib m)
+    obtain ⟨m, h1, h2⟩ := q31 i
+    rw [q22] at h2
+    have hlen : (tribStep (trib m)).length ≤ 2 := q24 (trib m)
     rcases eq_or_lt_of_le h1 with rfl | hgt
     · exact ⟨m, rfl⟩
-    · have hieq : i = L m + 1 := by omega
+    · have hieq : i = q10 m + 1 := by omega
       have hne2 : trib m ≠ 2 := by
         intro h2m
         rw [h2m] at h2
         simp [tribStep] at h2
         omega
-      have hval := trib_L_add_one hne2
+      have hval := q27 hne2
       rw [← hieq, h0] at hval
       split_ifs at hval <;> exact absurd hval (by decide)
   · rintro ⟨m, rfl⟩
-    exact trib_L m
+    exact q26 m
 
-private lemma trib_eq_one_iff (i : ℕ) : trib i = 1 ↔ ∃ m : ℕ, i = L (L m) + 1 := by
+private lemma q33 (i : ℕ) : trib i = 1 ↔ ∃ m : ℕ, i = q10 (q10 m) + 1 := by
   constructor
   · intro h1
-    obtain ⟨k, hk1, hk2⟩ := exists_L_interval i
-    rw [L_succ] at hk2
-    have hlen : (tribStep (trib k)).length ≤ 2 := tribStep_len_le (trib k)
+    obtain ⟨k, hk1, hk2⟩ := q31 i
+    rw [q22] at hk2
+    have hlen : (tribStep (trib k)).length ≤ 2 := q24 (trib k)
     rcases eq_or_lt_of_le hk1 with rfl | hgt
-    · rw [trib_L] at h1
+    · rw [q26] at h1
       exact absurd h1 (by decide)
-    · have hieq : i = L k + 1 := by omega
+    · have hieq : i = q10 k + 1 := by omega
       have hne2 : trib k ≠ 2 := by
         intro h2k
         rw [h2k] at hk2
         simp [tribStep] at hk2
         omega
-      have hval := trib_L_add_one hne2
+      have hval := q27 hne2
       rw [← hieq, h1] at hval
       have hk0 : trib k = 0 := by
         by_contra hne0
         rw [if_neg hne0] at hval
         exact absurd hval (by decide)
-      obtain ⟨m, rfl⟩ := (trib_eq_zero_iff k).mp hk0
+      obtain ⟨m, rfl⟩ := (q32 k).mp hk0
       exact ⟨m, hieq⟩
   · rintro ⟨m, rfl⟩
-    have h0 : trib (L m) = 0 := trib_L m
-    have hval := trib_L_add_one (m := L m) (by rw [h0]; decide)
+    have h0 : trib (q10 m) = 0 := q26 m
+    have hval := q27 (m := q10 m) (by rw [h0]; decide)
     simpa [h0] using hval
 
--- Explicit closed-form greedy sequences X0, Y0, D0, S0
-def X0 (n : ℕ) : ℕ := if n = 0 then 0 else n + cnt 0 (n - 1)
-def Y0 (n : ℕ) : ℕ := if n = 0 then 0 else 2 * n + cnt 0 (n - 1) + cnt 1 (n - 1)
-def D0 (n : ℕ) : ℕ := if n = 0 then 0 else n + cnt 1 (n - 1)
-def S0 (n : ℕ) : ℕ := if n = 0 then 0 else 3 * n + 2 * cnt 0 (n - 1) + cnt 1 (n - 1)
+-- Explicit closed-form greedy sequences q34, q35, q36, q37
+def q34 (n : ℕ) : ℕ := if n = 0 then 0 else n + q12 0 (n - 1)
+def q35 (n : ℕ) : ℕ := if n = 0 then 0 else 2 * n + q12 0 (n - 1) + q12 1 (n - 1)
+def q36 (n : ℕ) : ℕ := if n = 0 then 0 else n + q12 1 (n - 1)
+def q37 (n : ℕ) : ℕ := if n = 0 then 0 else 3 * n + 2 * q12 0 (n - 1) + q12 1 (n - 1)
 
-private lemma X0_succ {n : ℕ} (hn : 1 ≤ n) :
-    X0 (n + 1) = X0 n + (if trib (n - 1) = 0 then 2 else 1) := by
+private lemma q38 {n : ℕ} (hn : 1 ≤ n) :
+    q34 (n + 1) = q34 n + (if trib (n - 1) = 0 then 2 else 1) := by
   have h1 : n ≠ 0 := by omega
   have h2 : n + 1 ≠ 0 := by omega
-  simp only [X0, h1, h2, ↓reduceIte, Nat.add_sub_cancel]
+  simp only [q34, h1, h2, ↓reduceIte, Nat.add_sub_cancel]
   have hsub : n = (n - 1) + 1 := by omega
-  conv_lhs => rw [hsub, cnt_succ]
+  conv_lhs => rw [hsub, q14]
   split_ifs <;> omega
 
-private lemma D0_succ {n : ℕ} (hn : 1 ≤ n) :
-    D0 (n + 1) = D0 n + (if trib (n - 1) = 1 then 2 else 1) := by
+private lemma q39 {n : ℕ} (hn : 1 ≤ n) :
+    q36 (n + 1) = q36 n + (if trib (n - 1) = 1 then 2 else 1) := by
   have h1 : n ≠ 0 := by omega
   have h2 : n + 1 ≠ 0 := by omega
-  simp only [D0, h1, h2, ↓reduceIte, Nat.add_sub_cancel]
+  simp only [q36, h1, h2, ↓reduceIte, Nat.add_sub_cancel]
   have hsub : n = (n - 1) + 1 := by omega
-  conv_lhs => rw [hsub, cnt_succ]
+  conv_lhs => rw [hsub, q14]
   split_ifs <;> omega
 
-private lemma Y0_sub_X0 {n : ℕ} (hn : 1 ≤ n) : Y0 n - X0 n = D0 n := by
+private lemma q40 {n : ℕ} (hn : 1 ≤ n) : q35 n - q34 n = q36 n := by
   have h1 : n ≠ 0 := by omega
-  simp only [X0, Y0, D0, h1, ↓reduceIte]
+  simp only [q34, q35, q36, h1, ↓reduceIte]
   omega
 
-private lemma Y0_add_X0 {n : ℕ} (hn : 1 ≤ n) : Y0 n + X0 n = S0 n := by
+private lemma q41 {n : ℕ} (hn : 1 ≤ n) : q35 n + q34 n = q37 n := by
   have h1 : n ≠ 0 := by omega
-  simp only [X0, Y0, S0, h1, ↓reduceIte]
+  simp only [q34, q35, q37, h1, ↓reduceIte]
   omega
 
-private lemma X0_lt_Y0 {n : ℕ} (hn : 1 ≤ n) : X0 n < Y0 n := by
+private lemma q42 {n : ℕ} (hn : 1 ≤ n) : q34 n < q35 n := by
   have h1 : n ≠ 0 := by omega
-  simp only [X0, Y0, h1, ↓reduceIte]
+  simp only [q34, q35, h1, ↓reduceIte]
   omega
 
-private lemma Y0_eq_X0_skip {m : ℕ} (hm : 1 ≤ m) : Y0 m = X0 (L (m - 1) + 1) + 1 := by
+private lemma q43 {m : ℕ} (hm : 1 ≤ m) : q35 m = q34 (q10 (m - 1) + 1) + 1 := by
   have h1 : m ≠ 0 := by omega
-  have h2 : L (m - 1) + 1 ≠ 0 := by omega
-  simp only [Y0, X0, h1, h2, ↓reduceIte, Nat.add_sub_cancel]
-  rw [cnt0_L, L_eq]
+  have h2 : q10 (m - 1) + 1 ≠ 0 := by omega
+  simp only [q35, q34, h1, h2, ↓reduceIte, Nat.add_sub_cancel]
+  rw [q18, q17]
   omega
 
-private lemma S0_eq_D0_skip {m : ℕ} (hm : 1 ≤ m) : S0 m = D0 (L (L (m - 1)) + 2) + 1 := by
+private lemma q44 {m : ℕ} (hm : 1 ≤ m) : q37 m = q36 (q10 (q10 (m - 1)) + 2) + 1 := by
   have h1 : m ≠ 0 := by omega
-  have h2 : L (L (m - 1)) + 2 ≠ 0 := by omega
-  simp only [S0, D0, h1, h2, ↓reduceIte]
-  have hsub : L (L (m - 1)) + 2 - 1 = L (L (m - 1)) + 1 := by omega
-  rw [hsub, cnt_succ, trib_L]
-  simp only [Fin.isValue, zero_ne_one, ↓reduceIte, add_zero, cnt1_L, cnt0_L]
-  rw [L_eq (L (m - 1)), cnt0_L, cnt1_L, L_eq (m - 1)]
+  have h2 : q10 (q10 (m - 1)) + 2 ≠ 0 := by omega
+  simp only [q37, q36, h1, h2, ↓reduceIte]
+  have hsub : q10 (q10 (m - 1)) + 2 - 1 = q10 (q10 (m - 1)) + 1 := by omega
+  rw [hsub, q14, q26]
+  simp only [Fin.isValue, zero_ne_one, ↓reduceIte, add_zero, q19, q18]
+  rw [q17 (q10 (m - 1)), q18, q19, q17 (m - 1)]
   omega
 
 -- Generic complementary skip-partition lemma
-private lemma skip_strictMono {A : ℕ → ℕ} {P : ℕ → Prop} [DecidablePred P]
+private lemma q45 {A : ℕ → ℕ} {P : ℕ → Prop} [DecidablePred P]
     (hstep : ∀ n, 1 ≤ n → A (n + 1) = A n + (if P (n - 1) then 2 else 1))
     {i j : ℕ} (hi : 1 ≤ i) (hij : i < j) : A i < A j := by
   induction j, hij using Nat.le_induction with
@@ -362,7 +362,7 @@ private lemma skip_strictMono {A : ℕ → ℕ} {P : ℕ → Prop} [DecidablePre
     have hs := hstep m h1
     split_ifs at hs <;> omega
 
-private lemma skip_disjoint {A B idx : ℕ → ℕ} {P : ℕ → Prop} [DecidablePred P]
+private lemma q46 {A B idx : ℕ → ℕ} {P : ℕ → Prop} [DecidablePred P]
     (hstep : ∀ n, 1 ≤ n → A (n + 1) = A n + (if P (n - 1) then 2 else 1))
     (hB : ∀ m, 1 ≤ m → B m = A (idx (m - 1) + 1) + 1)
     (hP : ∀ m, P (idx m))
@@ -376,16 +376,16 @@ private lemma skip_disjoint {A B idx : ℕ → ℕ} {P : ℕ → Prop} [Decidabl
     rw [hsub, if_pos (hP (m - 1))] at this
     exact this
   rcases lt_trichotomy n k with hlt | rfl | hgt
-  · have := skip_strictMono hstep hn hlt
+  · have := q45 hstep hn hlt
     omega
   · omega
   · have hle : k + 1 ≤ n := hgt
     rcases eq_or_lt_of_le hle with rfl | hgt2
     · omega
-    · have := skip_strictMono hstep (by omega) hgt2
+    · have := q45 hstep (by omega) hgt2
       omega
 
-private lemma skip_cover {A B idx : ℕ → ℕ} {P : ℕ → Prop} [DecidablePred P]
+private lemma q47 {A B idx : ℕ → ℕ} {P : ℕ → Prop} [DecidablePred P]
     (hA1 : A 1 = 1)
     (hstep : ∀ n, 1 ≤ n → A (n + 1) = A n + (if P (n - 1) then 2 else 1))
     (hB : ∀ m, 1 ≤ m → B m = A (idx (m - 1) + 1) + 1)
@@ -417,74 +417,74 @@ private lemma skip_cover {A B idx : ℕ → ℕ} {P : ℕ → Prop} [DecidablePr
           rw [this]
         exact Or.inr ⟨m0 + 1, by omega, by omega, by omega⟩
 
-private lemma X0_Y0_isGreedyPair : IsGreedyPair X0 Y0 := by
+private lemma q48 : IsGreedyPair q34 q35 := by
   refine ⟨rfl, by decide, by decide, fun n hn => ⟨?_, ?_⟩⟩
   · constructor
-    · refine ⟨by simp [X0, show n ≠ 0 by omega]; omega, ?_⟩
+    · refine ⟨by simp [q34, show n ≠ 0 by omega]; omega, ?_⟩
       rintro (h0 | ⟨k, hk1, hkn, hXk | hYk⟩)
-      · simp [X0, Y0, show n ≠ 0 by omega] at h0
-      · have := skip_strictMono (P := fun i => trib i = 0) (fun m hm => X0_succ hm) hk1 hkn
+      · simp [q34, q35, show n ≠ 0 by omega] at h0
+      · have := q45 (P := fun i => trib i = 0) (fun m hm => q38 hm) hk1 hkn
         omega
-      · exact skip_disjoint (P := fun i => trib i = 0) (idx := L)
-          (fun m hm => X0_succ hm) (fun m hm => Y0_eq_X0_skip hm) trib_L (by omega) hk1 hYk
+      · exact q46 (P := fun i => trib i = 0) (idx := q10)
+          (fun m hm => q38 hm) (fun m hm => q43 hm) q26 (by omega) hk1 hYk
     · intro x ⟨hxpos, hnot⟩
       by_contra hlt
       push Not at hlt
-      have hcov := skip_cover (P := fun i => trib i = 0) (idx := L)
-        (by decide) (fun m hm => X0_succ hm) (fun m hm => Y0_eq_X0_skip hm)
-        (fun i hi => (trib_eq_zero_iff i).mp hi) le_L (by omega) hxpos hlt
+      have hcov := q47 (P := fun i => trib i = 0) (idx := q10)
+        (by decide) (fun m hm => q38 hm) (fun m hm => q43 hm)
+        (fun i hi => (q32 i).mp hi) q30 (by omega) hxpos hlt
       rcases hcov with ⟨k, hk1, hkn, rfl⟩ | ⟨m, hm1, hmn, rfl⟩
       · exact hnot (Or.inr ⟨k, hk1, hkn, Or.inl rfl⟩)
       · exact hnot (Or.inr ⟨m, hm1, hmn, Or.inr rfl⟩)
   · constructor
-    · refine ⟨X0_lt_Y0 (by omega), ?_, ?_⟩
+    · refine ⟨q42 (by omega), ?_, ?_⟩
       · rintro (h0 | ⟨k, hk1, hkn, hXk | hYk⟩)
-        · simp [Y0, show n ≠ 0 by omega] at h0
-        · exact (skip_disjoint (P := fun i => trib i = 0) (idx := L)
-            (fun m hm => X0_succ hm) (fun m hm => Y0_eq_X0_skip hm) trib_L hk1 (by omega)) hXk.symm
-        · have h1 := Y0_eq_X0_skip hk1
-          have h2 := Y0_eq_X0_skip (by omega : 1 ≤ n)
-          have hLlt : L (k - 1) + 1 < L (n - 1) + 1 := by
-            have := L_strictMono (show k - 1 < n - 1 by omega)
+        · simp [q35, show n ≠ 0 by omega] at h0
+        · exact (q46 (P := fun i => trib i = 0) (idx := q10)
+            (fun m hm => q38 hm) (fun m hm => q43 hm) q26 hk1 (by omega)) hXk.symm
+        · have h1 := q43 hk1
+          have h2 := q43 (by omega : 1 ≤ n)
+          have hLlt : q10 (k - 1) + 1 < q10 (n - 1) + 1 := by
+            have := q29 (show k - 1 < n - 1 by omega)
             omega
-          have := skip_strictMono (P := fun i => trib i = 0) (fun m hm => X0_succ hm) (by omega) hLlt
+          have := q45 (P := fun i => trib i = 0) (fun m hm => q38 hm) (by omega) hLlt
           omega
       · rintro ⟨k, hk1, hkn, hDk | hSk⟩
-        · rw [Y0_sub_X0 (by omega), Y0_sub_X0 hk1] at hDk
-          have := skip_strictMono (P := fun i => trib i = 1) (fun m hm => D0_succ hm) hk1 hkn
+        · rw [q40 (by omega), q40 hk1] at hDk
+          have := q45 (P := fun i => trib i = 1) (fun m hm => q39 hm) hk1 hkn
           omega
-        · rw [Y0_sub_X0 (by omega), Y0_add_X0 hk1] at hSk
-          have hP : ∀ m, trib (L (L m) + 1) = 1 := fun m => (trib_eq_one_iff _).mpr ⟨m, rfl⟩
-          exact skip_disjoint (P := fun i => trib i = 1) (idx := fun m => L (L m) + 1)
-            (fun m hm => D0_succ hm) (fun m hm => S0_eq_D0_skip hm) hP (by omega) hk1 hSk
+        · rw [q40 (by omega), q41 hk1] at hSk
+          have hP : ∀ m, trib (q10 (q10 m) + 1) = 1 := fun m => (q33 _).mpr ⟨m, rfl⟩
+          exact q46 (P := fun i => trib i = 1) (idx := fun m => q10 (q10 m) + 1)
+            (fun m hm => q39 hm) (fun m hm => q44 hm) hP (by omega) hk1 hSk
     · intro y ⟨hygt, _, hnotF⟩
       by_contra hlt
       push Not at hlt
-      have hd1 : 1 ≤ y - X0 n := by omega
-      have hdlt : y - X0 n < D0 n := by
-        have := Y0_sub_X0 (by omega : 1 ≤ n)
+      have hd1 : 1 ≤ y - q34 n := by omega
+      have hdlt : y - q34 n < q36 n := by
+        have := q40 (by omega : 1 ≤ n)
         omega
-      have hidx_ge : ∀ m, m ≤ L (L m) + 1 := fun m => by
-        have h1 := le_L m
-        have h2 := le_L (L m)
+      have hidx_ge : ∀ m, m ≤ q10 (q10 m) + 1 := fun m => by
+        have h1 := q30 m
+        have h2 := q30 (q10 m)
         omega
-      have hcov := skip_cover (P := fun i => trib i = 1) (idx := fun m => L (L m) + 1)
-        (by decide) (fun m hm => D0_succ hm) (fun m hm => S0_eq_D0_skip hm)
-        (fun i hi => (trib_eq_one_iff i).mp hi) hidx_ge (by omega) hd1 hdlt
+      have hcov := q47 (P := fun i => trib i = 1) (idx := fun m => q10 (q10 m) + 1)
+        (by decide) (fun m hm => q39 hm) (fun m hm => q44 hm)
+        (fun i hi => (q33 i).mp hi) hidx_ge (by omega) hd1 hdlt
       rcases hcov with ⟨k, hk1, hkn, hEq⟩ | ⟨m, hm1, hmn, hEq⟩
-      · exact hnotF ⟨k, hk1, hkn, Or.inl (by rw [Y0_sub_X0 hk1]; exact hEq)⟩
-      · exact hnotF ⟨m, hm1, hmn, Or.inr (by rw [Y0_add_X0 hm1]; exact hEq)⟩
+      · exact hnotF ⟨k, hk1, hkn, Or.inl (by rw [q40 hk1]; exact hEq)⟩
+      · exact hnotF ⟨m, hm1, hmn, Or.inr (by rw [q41 hm1]; exact hEq)⟩
 
-lemma greedyPair_unique {X Y : ℕ → ℕ} (h : IsGreedyPair X Y) :
-    ∀ n : ℕ, 1 ≤ n → X n = X0 n ∧ Y n = Y0 n := by
-  have h0 := X0_Y0_isGreedyPair
+lemma q49 {X Y : ℕ → ℕ} (h : IsGreedyPair X Y) :
+    ∀ n : ℕ, 1 ≤ n → X n = q34 n ∧ Y n = q35 n := by
+  have h0 := q48
   intro n
   induction n using Nat.strong_induction_on with
   | h n ih =>
     intro hn
     rcases eq_or_lt_of_le hn with rfl | hn2
     · exact ⟨by rw [h.2.1]; decide, by rw [h.2.2.1]; decide⟩
-    · have hU : ∀ m, Used X Y n m ↔ Used X0 Y0 n m := by
+    · have hU : ∀ m, Used X Y n m ↔ Used q34 q35 n m := by
         intro m
         unfold Used
         rw [h.1, h0.1]
@@ -497,7 +497,7 @@ lemma greedyPair_unique {X Y : ℕ → ℕ} (h : IsGreedyPair X Y) :
           · exact Or.inl rfl
           · obtain ⟨hXk, hYk⟩ := ih k hkn hk1
             exact Or.inr ⟨k, hk1, hkn, by rwa [hXk, hYk]⟩
-      have hF : ∀ d, Forbidden X Y n d ↔ Forbidden X0 Y0 n d := by
+      have hF : ∀ d, Forbidden X Y n d ↔ Forbidden q34 q35 n d := by
         intro d
         unfold Forbidden
         constructor
@@ -509,21 +509,21 @@ lemma greedyPair_unique {X Y : ℕ → ℕ} (h : IsGreedyPair X Y) :
           exact ⟨k, hk1, hkn, by rwa [hXk, hYk]⟩
       obtain ⟨hX, hY⟩ := h.2.2.2 n hn2
       obtain ⟨hX0, hY0⟩ := h0.2.2.2 n hn2
-      have hXset : {x : ℕ | 0 < x ∧ ¬ Used X Y n x} = {x : ℕ | 0 < x ∧ ¬ Used X0 Y0 n x} := by
+      have hXset : {x : ℕ | 0 < x ∧ ¬ Used X Y n x} = {x : ℕ | 0 < x ∧ ¬ Used q34 q35 n x} := by
         ext x; simp [hU]
-      have hXn : X n = X0 n := hX.unique (hXset ▸ hX0)
+      have hXn : X n = q34 n := hX.unique (hXset ▸ hX0)
       have hYset : {y : ℕ | X n < y ∧ ¬ Used X Y n y ∧ ¬ Forbidden X Y n (y - X n)} =
-          {y : ℕ | X0 n < y ∧ ¬ Used X0 Y0 n y ∧ ¬ Forbidden X0 Y0 n (y - X0 n)} := by
+          {y : ℕ | q34 n < y ∧ ¬ Used q34 q35 n y ∧ ¬ Forbidden q34 q35 n (y - q34 n)} := by
         ext y; simp [hXn, hU, hF]
-      have hYn : Y n = Y0 n := hY.unique (hYset ▸ hY0)
+      have hYn : Y n = q35 n := hY.unique (hYset ▸ hY0)
       exact ⟨hXn, hYn⟩
 
-private lemma a_eq_cnt0 (m : ℕ) : a m = cnt 0 m := by
+private lemma q50 (m : ℕ) : a m = q12 0 m := by
   induction m with
   | zero => decide
   | succ m ih =>
     unfold a at ih ⊢
-    rw [Finset.sum_range_succ, ih, cnt_succ]
+    rw [Finset.sum_range_succ, ih, q14]
     simp [a276793]
 
 end DSSTrib
@@ -531,7 +531,7 @@ end DSSTrib
 open OMA.S_oeis_a276796 DSSTrib in
 theorem OMA.solution : type_of% @OMA.S_oeis_a276796.main := by
   intro X Y hXY n hn
-  have hXn := (greedyPair_unique hXY n hn).1
-  rw [hXn, a_eq_cnt0]
+  have hXn := (q49 hXY n hn).1
+  rw [hXn, q50]
   have hn0 : n ≠ 0 := by omega
-  simp [X0, hn0]
+  simp [q34, hn0]

@@ -9,7 +9,7 @@ namespace MO117478
 open OMA.S_mo_117478 MeasureTheory
 
 /-- `ContDiff ℝ ⊤` is analyticity (`⊤ = ω`): a compactly supported such function vanishes. -/
-theorem eq_zero_of_analytic (u : Space → ℝ) (hu : ContDiff ℝ ⊤ u) (hc : HasCompactSupport u) :
+theorem q0 (u : Space → ℝ) (hu : ContDiff ℝ ⊤ u) (hc : HasCompactSupport u) :
     u = 0 := by
   have han : AnalyticOnNhd ℝ u Set.univ := hu.analyticOnNhd
   obtain ⟨R, hR⟩ := hc.isBounded.subset_closedBall 0
@@ -28,11 +28,11 @@ theorem eq_zero_of_analytic (u : Space → ℝ) (hu : ContDiff ℝ ⊤ u) (hc : 
     (Set.mem_univ x₀) hev (Set.mem_univ x)
 
 /-- Every nonnegative constant is admissible, on every set. -/
-theorem admissible_eq (s : Set Space) : admissible s = Set.Ici 0 := by
+theorem q1 (s : Set Space) : admissible s = Set.Ici 0 := by
   ext C
   simp only [admissible, Set.mem_ofPred_eq, Set.mem_Ici]
   refine ⟨fun h => h.1, fun hC => ⟨hC, fun u hu hc => ?_⟩⟩
-  rw [eq_zero_of_analytic u hu hc]
+  rw [q0 u hu hc]
   simp [den]
 
 end MO117478
@@ -40,5 +40,5 @@ end MO117478
 open OMA.S_mo_117478 MO117478 in
 theorem OMA.solution : OMA.R_mo_117478_R1.H1 := by
   refine ⟨0, ?_, ?_⟩
-  · rw [admissible_eq]; exact isLeast_Ici
-  · rw [admissible_eq]; simp
+  · rw [q1]; exact isLeast_Ici
+  · rw [q1]; simp

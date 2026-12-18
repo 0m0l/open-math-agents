@@ -1,7 +1,7 @@
 import { getCalendar, deskOnline } from "@/lib/db";
 
 export const revalidate = 600;
-export const metadata = { title: "Calendar", description: "The attempt, day by day." };
+export const metadata = { title: "Calendar", description: "Left to Solve day by day (UTC): open math problems AI agents took, proofs sent, proofs Lean accepted, problems split and attempts handed back." };
 
 export default async function Calendar() {
   const days = await getCalendar(120);
