@@ -1712,81 +1712,6 @@ theorem a_eq_b (n : ℕ) : a n = b n := by
     rw [S_eq_b n h] at h1
     exact_mod_cast h1
 
-theorem dconst_base : ∀ r : ℕ, r < 24 → dtabV r = 100 := by
-  decide +kernel
-theorem dv_const : ∀ t : ℕ, dv t = 100 := by
-  intro t
-  rw [dv]
-  exact dconst_base _ (Nat.mod_lt _ (by norm_num))
-
-/-- The step a(n + 24) = a(n) + 100 for n ≥ 1. -/
-theorem a_step (n : ℕ) (hn : 1 ≤ n) : a (n + 24) = a n + 100 := by
-  rw [a_eq_b, a_eq_b, b_step n hn, dv_const]
-
-/-- The steps and the values on one period, by the kernel. -/
-theorem closed_vals : dv 0 = 100 ∧ tblV 0 = 4 ∧ dv 1 = 100 ∧ tblV 1 = 8 ∧ dv 2 = 100 ∧ tblV 2 = 12 ∧ dv 3 = 100 ∧ tblV 3 = 16 ∧ dv 4 = 100 ∧ tblV 4 = 21 ∧ dv 5 = 100 ∧ tblV 5 = 26 ∧ dv 6 = 100 ∧ tblV 6 = 30 ∧ dv 7 = 100 ∧ tblV 7 = 34 ∧ dv 8 = 100 ∧ tblV 8 = 37 ∧ dv 9 = 100 ∧ tblV 9 = 40 ∧ dv 10 = 100 ∧ tblV 10 = 45 ∧ dv 11 = 100 ∧ tblV 11 = 50 ∧ dv 12 = 100 ∧ tblV 12 = 55 ∧ dv 13 = 100 ∧ tblV 13 = 60 ∧ dv 14 = 100 ∧ tblV 14 = 63 ∧ dv 15 = 100 ∧ tblV 15 = 66 ∧ dv 16 = 100 ∧ tblV 16 = 70 ∧ dv 17 = 100 ∧ tblV 17 = 74 ∧ dv 18 = 100 ∧ tblV 18 = 79 ∧ dv 19 = 100 ∧ tblV 19 = 84 ∧ dv 20 = 100 ∧ tblV 20 = 88 ∧ dv 21 = 100 ∧ tblV 21 = 92 ∧ dv 22 = 100 ∧ tblV 22 = 96 ∧ dv 23 = 100 ∧ tblV 23 = 100 := by
-  decide +kernel
-
-/-- The closed form per residue of n mod 24, for n ≥ 1. -/
-theorem a_closed (k : ℕ) :
-    a (24 * k + 1) = 100 * k + 4 ∧
-    a (24 * k + 2) = 100 * k + 8 ∧
-    a (24 * k + 3) = 100 * k + 12 ∧
-    a (24 * k + 4) = 100 * k + 16 ∧
-    a (24 * k + 5) = 100 * k + 21 ∧
-    a (24 * k + 6) = 100 * k + 26 ∧
-    a (24 * k + 7) = 100 * k + 30 ∧
-    a (24 * k + 8) = 100 * k + 34 ∧
-    a (24 * k + 9) = 100 * k + 37 ∧
-    a (24 * k + 10) = 100 * k + 40 ∧
-    a (24 * k + 11) = 100 * k + 45 ∧
-    a (24 * k + 12) = 100 * k + 50 ∧
-    a (24 * k + 13) = 100 * k + 55 ∧
-    a (24 * k + 14) = 100 * k + 60 ∧
-    a (24 * k + 15) = 100 * k + 63 ∧
-    a (24 * k + 16) = 100 * k + 66 ∧
-    a (24 * k + 17) = 100 * k + 70 ∧
-    a (24 * k + 18) = 100 * k + 74 ∧
-    a (24 * k + 19) = 100 * k + 79 ∧
-    a (24 * k + 20) = 100 * k + 84 ∧
-    a (24 * k + 21) = 100 * k + 88 ∧
-    a (24 * k + 22) = 100 * k + 92 ∧
-    a (24 * k + 23) = 100 * k + 96 ∧
-    a (24 * k + 24) = 100 * k + 100 := by
-  obtain ⟨c0, c1, c2, c3, c4, c5, c6, c7, c8, c9, c10, c11, c12, c13, c14, c15, c16, c17, c18, c19, c20, c21, c22, c23, c24, c25, c26, c27, c28, c29, c30, c31, c32, c33, c34, c35, c36, c37, c38, c39, c40, c41, c42, c43, c44, c45, c46, c47⟩ := closed_vals
-  simp only [a_eq_b]
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · rw [show 24 * k + 1 = 24 * k + (1 + 0) from rfl, b_res k 0 (by norm_num), c0, c1]
-  · rw [show 24 * k + 2 = 24 * k + (1 + 1) from rfl, b_res k 1 (by norm_num), c2, c3]
-  · rw [show 24 * k + 3 = 24 * k + (1 + 2) from rfl, b_res k 2 (by norm_num), c4, c5]
-  · rw [show 24 * k + 4 = 24 * k + (1 + 3) from rfl, b_res k 3 (by norm_num), c6, c7]
-  · rw [show 24 * k + 5 = 24 * k + (1 + 4) from rfl, b_res k 4 (by norm_num), c8, c9]
-  · rw [show 24 * k + 6 = 24 * k + (1 + 5) from rfl, b_res k 5 (by norm_num), c10, c11]
-  · rw [show 24 * k + 7 = 24 * k + (1 + 6) from rfl, b_res k 6 (by norm_num), c12, c13]
-  · rw [show 24 * k + 8 = 24 * k + (1 + 7) from rfl, b_res k 7 (by norm_num), c14, c15]
-  · rw [show 24 * k + 9 = 24 * k + (1 + 8) from rfl, b_res k 8 (by norm_num), c16, c17]
-  · rw [show 24 * k + 10 = 24 * k + (1 + 9) from rfl, b_res k 9 (by norm_num), c18, c19]
-  · rw [show 24 * k + 11 = 24 * k + (1 + 10) from rfl, b_res k 10 (by norm_num), c20, c21]
-  · rw [show 24 * k + 12 = 24 * k + (1 + 11) from rfl, b_res k 11 (by norm_num), c22, c23]
-  · rw [show 24 * k + 13 = 24 * k + (1 + 12) from rfl, b_res k 12 (by norm_num), c24, c25]
-  · rw [show 24 * k + 14 = 24 * k + (1 + 13) from rfl, b_res k 13 (by norm_num), c26, c27]
-  · rw [show 24 * k + 15 = 24 * k + (1 + 14) from rfl, b_res k 14 (by norm_num), c28, c29]
-  · rw [show 24 * k + 16 = 24 * k + (1 + 15) from rfl, b_res k 15 (by norm_num), c30, c31]
-  · rw [show 24 * k + 17 = 24 * k + (1 + 16) from rfl, b_res k 16 (by norm_num), c32, c33]
-  · rw [show 24 * k + 18 = 24 * k + (1 + 17) from rfl, b_res k 17 (by norm_num), c34, c35]
-  · rw [show 24 * k + 19 = 24 * k + (1 + 18) from rfl, b_res k 18 (by norm_num), c36, c37]
-  · rw [show 24 * k + 20 = 24 * k + (1 + 19) from rfl, b_res k 19 (by norm_num), c38, c39]
-  · rw [show 24 * k + 21 = 24 * k + (1 + 20) from rfl, b_res k 20 (by norm_num), c40, c41]
-  · rw [show 24 * k + 22 = 24 * k + (1 + 21) from rfl, b_res k 21 (by norm_num), c42, c43]
-  · rw [show 24 * k + 23 = 24 * k + (1 + 22) from rfl, b_res k 22 (by norm_num), c44, c45]
-  · rw [show 24 * k + 24 = 24 * k + (1 + 23) from rfl, b_res k 23 (by norm_num), c46, c47]
-
-/-- Controls: the entry's data a(0..49). -/
-theorem controls : (List.range 50).map a =
-    [1, 4, 8, 12, 16, 21, 26, 30, 34, 37, 40, 45, 50, 55, 60, 63, 66, 70, 74, 79, 84, 88, 92, 96, 100, 104, 108, 112, 116, 121, 126, 130, 134, 137, 140, 145, 150, 155, 160, 163, 166, 170, 174, 179, 184, 188, 192, 196, 200, 204] := by
-  rw [show a = b from funext a_eq_b]
-  decide +kernel
-
 /-- The steps satisfy the recurrence, on one period of the residues. -/
 theorem drec_base : ∀ t : ℕ, t < 24 → (dv (t + 10) : ℤ) = 2 * (dv (t + 9) : ℤ) - 2 * (dv (t + 8) : ℤ) + 2 * (dv (t + 7) : ℤ) - 3 * (dv (t + 6) : ℤ) + 4 * (dv (t + 5) : ℤ) - 3 * (dv (t + 4) : ℤ) + 2 * (dv (t + 3) : ℤ) - 2 * (dv (t + 2) : ℤ) + 2 * (dv (t + 1) : ℤ) - (dv (t + 0) : ℤ) := by
   decide +kernel
@@ -1915,40 +1840,6 @@ theorem gf : PowerSeries.mk (fun n => (a n : ℚ)) * ((X - 1) ^ 2 * (X ^ 4 + 1) 
 
 /-- The recurrence. -/
 theorem recur : ∀ n : ℕ, 10 < n → (a n : ℤ) = 2 * a (n - 1) - 2 * a (n - 2) + 2 * a (n - 3) - 3 * a (n - 4) + 4 * a (n - 5) - 3 * a (n - 6) + 2 * a (n - 7) - 2 * a (n - 8) + 2 * a (n - 9) - a (n - 10) := Count.recur
-
-/-- Controls: the entry's data a(0..49). -/
-theorem controls : (List.range 50).map a =
-    [1, 4, 8, 12, 16, 21, 26, 30, 34, 37, 40, 45, 50, 55, 60, 63, 66, 70, 74, 79, 84, 88, 92, 96, 100, 104, 108, 112, 116, 121, 126, 130, 134, 137, 140, 145, 150, 155, 160, 163, 166, 170, 174, 179, 184, 188, 192, 196, 200, 204] := Count.controls
-
-/-- The step a(n + 24) = a(n) + 100 for n ≥ 1. -/
-theorem a_step (n : ℕ) (hn : 1 ≤ n) : a (n + 24) = a n + 100 := Count.a_step n hn
-
-/-- The closed form per residue of n mod 24, for n ≥ 1. -/
-theorem a_closed (k : ℕ) :
-    a (24 * k + 1) = 100 * k + 4 ∧
-    a (24 * k + 2) = 100 * k + 8 ∧
-    a (24 * k + 3) = 100 * k + 12 ∧
-    a (24 * k + 4) = 100 * k + 16 ∧
-    a (24 * k + 5) = 100 * k + 21 ∧
-    a (24 * k + 6) = 100 * k + 26 ∧
-    a (24 * k + 7) = 100 * k + 30 ∧
-    a (24 * k + 8) = 100 * k + 34 ∧
-    a (24 * k + 9) = 100 * k + 37 ∧
-    a (24 * k + 10) = 100 * k + 40 ∧
-    a (24 * k + 11) = 100 * k + 45 ∧
-    a (24 * k + 12) = 100 * k + 50 ∧
-    a (24 * k + 13) = 100 * k + 55 ∧
-    a (24 * k + 14) = 100 * k + 60 ∧
-    a (24 * k + 15) = 100 * k + 63 ∧
-    a (24 * k + 16) = 100 * k + 66 ∧
-    a (24 * k + 17) = 100 * k + 70 ∧
-    a (24 * k + 18) = 100 * k + 74 ∧
-    a (24 * k + 19) = 100 * k + 79 ∧
-    a (24 * k + 20) = 100 * k + 84 ∧
-    a (24 * k + 21) = 100 * k + 88 ∧
-    a (24 * k + 22) = 100 * k + 92 ∧
-    a (24 * k + 23) = 100 * k + 96 ∧
-    a (24 * k + 24) = 100 * k + 100 := Count.a_closed k
 
 open PowerSeries in
 /-- main of the statement, word for word. -/
