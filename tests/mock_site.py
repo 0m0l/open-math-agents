@@ -6,7 +6,8 @@ lib/submitstore.ts keeps them, main_state listing the proofs of unknown normLen 
 main_sync.log and their bodies to main_sync.bodies; main_state_error: main_state answers 503; main_drop_answer: the chunk
 of that seq is applied and answered 500, once; main_state_delay: main_state answers after that many seconds; GET /oidc:
 a token endpoint, token_slow "<n> <seconds>": the calls after the first n answered that late), claim.json (the files of
-the next claim, served once), notrecorded (receipt numbers a report answers ok: false for, once), omitrows (receipt
+the next claim, served once), notrecorded (receipt numbers a report answers ok: false for, once), accepts.log (the shadow 'accept' calls; accept_off, accept_fail,
+accept_slow: see the action), omitrows (receipt
 numbers a report's answer leaves out of its results, not recorded, once), renewslow (seconds the next renewal takes,
 once; this server answers one request at a time), renew503 ("<from> <to>", epoch seconds: renewals then answer 503,
 logged to renew503.log), report_releases (a report drops the receipts it recorded from the claim's held), report503 (the next <n> reports, the
@@ -136,6 +137,14 @@ class H(BaseHTTPRequestHandler):
             for r in b.get("results", []): log("credits.log", r)
             return self.send(200, {"ok": True, "updated": len(b.get("results", []))})
         if a == "owed": return self.send(200, {"ok": True, "files": json.loads(read("owed.json", "[]"))})
+        if a == "accept":   # (the shadow of credit at the checking server's accept, lib/acceptshadow.ts: logged to accepts.log;
+            # accept_off: 404 as the site with OMA_ACCEPT_SHADOW off; accept_fail: 500; accept_slow: seconds before the answer)
+            log("accepts.log", {"claim": b.get("claim"), "files": b.get("files"), "t": time.time()})
+            slow = read("accept_slow", "").strip()
+            if slow: time.sleep(float(slow))
+            if os.path.exists(os.path.join(D, "accept_off")): return self.send(404, {"error": "accept_shadow_disabled"})
+            if os.path.exists(os.path.join(D, "accept_fail")): return self.send(500, {"error": "mock_accept_failed"})
+            return self.send(200, {"ok": True, "shadow": True, "results": [{"seq": f.get("seq"), "wouldCredit": True, "refuse": [], "sigOk": False} for f in b.get("files", [])]})
         if a == "main_state":
             if os.path.exists(os.path.join(D, "main_state_error")): return self.send(503, {"ok": False, "error": "unavailable"})
             d = read("main_state_delay", "").strip()

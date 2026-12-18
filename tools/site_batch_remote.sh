@@ -718,7 +718,7 @@ r_verdict() {
       # pass); only a pass of what this claim meant to check: its prerequisites and own path at env_commit those of
       # START or this claim (r_ctx_rej, as for a rejection), else its counts stay (an accept plan() then refuses with
       # r_ctx_same, a context never meant, is no pass)
-      VERDICT[$i]=accepted; REASON[$i]=""; ENVC[$i]=$ec; CHECKED["$i"]=1
+      VERDICT[$i]=accepted; REASON[$i]=""; ENVC[$i]=$ec; CHECKED["$i"]=1; HZACC[$i]=1   # (HZACC: tools/site_batch.sh accept_shadow)
       if [[ ${SLOW[$i]} =~ ^[1-9][0-9]*$ || ${RUNF[$i]} =~ ^[1-9][0-9]*$ ]]; then
         if r_ctx_rej "$i" "$ec"; then PASSED[$i]=1
         else log "${PATHS[$i]} (receipt ${SEQ[$i]}): the checking server's accept was against prerequisites this claim did not mean: not a pass (its counts stay)"; fi
