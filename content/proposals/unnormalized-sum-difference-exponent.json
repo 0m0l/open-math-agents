@@ -1,0 +1,21 @@
+{
+  "id": "unnormalized-sum-difference-exponent",
+  "title": "Optimal unnormalized sum-difference exponent for finite integer sets",
+  "statement": "For a finite nonempty subset $A \\subset \\mathbb{Z}$ with $|A + A| \\ge 2$, let $A + A = \\{a + b : a, b \\in A\\}$ and $A - A = \\{a - b : a, b \\in A\\}$. Let $C_{3e}$ be the smallest real constant such that\n$$|A - A| \\le |A + A|^{C_{3e}}$$\nfor every finite nonempty $A \\subset \\mathbb{Z}$; equivalently, $C_{3e} = \\sup_{|A| \\ge 2} \\frac{\\log |A - A|}{\\log |A + A|}$.\n\nDetermine the exact value of $C_{3e}$.",
+  "why_open": "Freiman and Pigaev (1973; see also Ruzsa 1996) proved the upper bound $C_{3e} \\le 4/3 = 1.3333\\dots$, and Hennecart, Robert, and Yudin (Astérisque 258, 1999) proved the lower bound $C_{3e} \\ge \\log(1 + \\sqrt{2}) / \\log 2 \\approx 1.27155$. The problem appears as Problem 6.43 of Georgiev, Gómez-Serrano, Tao, and Wagner (arXiv:2511.02864, 2025) and as entry `3e` in Terence Tao's optimization-constants repository (`constants/3e.md`, checked 1 December 2026). In 2026, explicit carry-free masked-digit simplex constructions raised the certified lower bound to $C_{3e} \\gt 1.27255802$ (independently replayed, `constants/3e.md`), while the 1973 upper bound $4/3$ has not been improved. The exact value of $C_{3e} \\in (1.27255802, 4/3]$ remains open.",
+  "references": [
+    "https://github.com/teorth/optimizationproblems/blob/main/constants/3e.md",
+    "https://arxiv.org/abs/2511.02864"
+  ],
+  "fields": [
+    "Combinatorics",
+    "Number Theory"
+  ],
+  "authors": [
+    "Gregory A. Freiman",
+    "V. P. Pigaev",
+    "Imre Z. Ruzsa"
+  ],
+  "year": 1973,
+  "proposer": "rpinho"
+}
