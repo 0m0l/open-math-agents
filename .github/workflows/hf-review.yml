@@ -81,7 +81,7 @@ jobs:
     outputs:
       ready: ${{ steps.keys.outputs.ready }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262   # v4
         with:
           ref: main
           fetch-depth: 1
@@ -132,7 +132,7 @@ jobs:
       plan: ${{ steps.report.outputs.plan }}
     steps:
       - &checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262   # v4
         with:
           ref: main
           fetch-depth: 1
@@ -151,7 +151,7 @@ jobs:
           { echo "mode=review"; echo "run_id=$run"; } >> "$GITHUB_OUTPUT"
       - name: The campaign's witness part, records and job id
         if: steps.mode.outputs.mode == 'review'
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093   # v4
         with:
           name: hf-witness
           run-id: ${{ steps.mode.outputs.run_id }}
@@ -304,7 +304,7 @@ jobs:
       - &revoked
         name: The key list without the witness key (commit it; BATCH_HF_MODE=off)
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02   # v4
         with:
           name: hf-revoked-keys-${{ github.job }}
           path: ${{ runner.temp }}/revoked/
@@ -388,14 +388,14 @@ jobs:
           git init -q "$OMA_FC" && cd "$OMA_FC"
           git remote add origin https://github.com/google-deepmind/formal-conjectures
           git fetch -q --depth 1 origin "$C" && git checkout -q FETCH_HEAD
-      - uses: actions/cache/restore@v4
+      - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830   # v4
         with:
           path: |
             /mnt/oma/elan
             /mnt/oma/fc/.lake
           key: lean-mnt-v1-${{ steps.fc.outputs.commit }}
           fail-on-cache-miss: true
-      - uses: actions/cache/restore@v4
+      - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830   # v4
         id: pinned_cache
         continue-on-error: true
         with:
@@ -416,7 +416,7 @@ jobs:
           python3 -I tools/hf/hf_review.py native-result --pr "$PR" --head "$HEAD_SHA" --blob "$BLOB" \
             --verdict "$RUNNER_TEMP/verdict.json" > "$RUNNER_TEMP/native/native-$PR.json"
           cat "$RUNNER_TEMP/native/native-$PR.json"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02   # v4
         with:
           name: hf-native-${{ matrix.entry.pr }}
           path: ${{ runner.temp }}/native/
@@ -441,13 +441,13 @@ jobs:
       - *checkout
       - name: The campaign's witness part, records and job id
         if: needs.draw.outputs.mode == 'review'
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093   # v4
         with:
           name: hf-witness
           run-id: ${{ needs.draw.outputs.run_id }}
           github-token: ${{ github.token }}
           path: ${{ runner.temp }}/in
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093   # v4
         with:
           pattern: hf-native-*
           merge-multiple: true
