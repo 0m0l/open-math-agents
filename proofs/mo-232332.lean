@@ -20,10 +20,7 @@ theorem not_etale (k : Type*) [Field k] (hk : (2 : k) ≠ 0) :
     toFun := fun p => p.val.1.derivative.eval 1 - p.val.2.derivative.eval 1
     map_add' := by
       intro p q
-      change ((p.val.1 + q.val.1).derivative).eval 1 -
-        ((p.val.2 + q.val.2).derivative).eval 1 = _
-      simp only [map_add, eval_add]
-      ring
+      simp <;> ring
     map_smul' := by
       intro r p
       change ((r.val * p.val.1).derivative).eval 1 -
@@ -33,9 +30,7 @@ theorem not_etale (k : Type*) [Field k] (hk : (2 : k) ≠ 0) :
       simp only [derivative_mul, eval_add, eval_mul]
       rw [hp]
       ring
-    map_one_eq_zero' := by
-      change (1 : Polynomial k).derivative.eval 1 - (1 : Polynomial k).derivative.eval 1 = 0
-      exact sub_self _
+    map_one_eq_zero' := by simp
     leibniz' := by
       intro p q
       change ((p.val.1 * q.val.1).derivative).eval 1 -

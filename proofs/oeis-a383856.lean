@@ -11,28 +11,28 @@ open MeasureTheory Set Metric
 
 namespace OMA.S_oeis_a383856
 
-private noncomputable def condFn (length d : ℕ) (x : EuclideanSpace ℝ (Fin d)) : ℝ :=
+private noncomputable def q0 (length d : ℕ) (x : EuclideanSpace ℝ (Fin d)) : ℝ :=
   ∏ i : Fin d, max 0 (1 - (length : ℝ) * |x i| / (10 * ‖x‖))
 
-lemma fitProbability_eq_div (length d : ℕ) :
+lemma q1 (length d : ℕ) :
     fitProbability length d =
-      (∫ x in ball (0 : EuclideanSpace ℝ (Fin d)) 1, condFn length d x) /
+      (∫ x in ball (0 : EuclideanSpace ℝ (Fin d)) 1, q0 length d x) /
         (volume (ball (0 : EuclideanSpace ℝ (Fin d)) 1)).toReal := rfl
 
-lemma condFn_nonneg (length d : ℕ) (x : EuclideanSpace ℝ (Fin d)) :
-    0 ≤ condFn length d x :=
+lemma q2 (length d : ℕ) (x : EuclideanSpace ℝ (Fin d)) :
+    0 ≤ q0 length d x :=
   Finset.prod_nonneg fun _ _ => le_max_left _ _
 
-lemma condFn_le_one (length d : ℕ) (x : EuclideanSpace ℝ (Fin d)) :
-    condFn length d x ≤ 1 := by
+lemma q3 (length d : ℕ) (x : EuclideanSpace ℝ (Fin d)) :
+    q0 length d x ≤ 1 := by
   refine Finset.prod_le_one (fun _ _ => le_max_left _ _) fun i _ => ?_
   refine max_le (by norm_num) ?_
   have h1 : 0 ≤ (length : ℝ) * |x i| / (10 * ‖x‖) := by positivity
   linarith
 
-lemma condFn_smul (length d : ℕ) {r : ℝ} (hr : 0 < r) (x : EuclideanSpace ℝ (Fin d)) :
-    condFn length d (r • x) = condFn length d x := by
-  simp only [condFn]
+lemma q4 (length d : ℕ) {r : ℝ} (hr : 0 < r) (x : EuclideanSpace ℝ (Fin d)) :
+    q0 length d (r • x) = q0 length d x := by
+  simp only [q0]
   refine Finset.prod_congr rfl fun i _ => ?_
   have hnorm : ‖r • x‖ = r * ‖x‖ := by
     rw [norm_smul, Real.norm_of_nonneg hr.le]
@@ -47,8 +47,8 @@ lemma condFn_smul (length d : ℕ) {r : ℝ} (hr : 0 < r) (x : EuclideanSpace �
       field_simp [hr0, hx]
     rw [this]
 
-lemma condFn_measurable (length d : ℕ) : Measurable (condFn length d) := by
-  unfold condFn
+lemma q5 (length d : ℕ) : Measurable (q0 length d) := by
+  unfold q0
   refine Finset.measurable_prod _ fun i _ => ?_
   refine measurable_const.max ?_
   refine measurable_const.sub ?_
@@ -56,24 +56,24 @@ lemma condFn_measurable (length d : ℕ) : Measurable (condFn length d) := by
   · exact measurable_const.mul ((EuclideanSpace.proj i).continuous.measurable.abs)
   · exact measurable_const.mul continuous_norm.measurable
 
-lemma fitProbability_nonneg (length d : ℕ) : 0 ≤ fitProbability length d := by
-  rw [fitProbability_eq_div]
-  refine div_nonneg (setIntegral_nonneg measurableSet_ball fun x _ => condFn_nonneg length d x)
+lemma q6 (length d : ℕ) : 0 ≤ fitProbability length d := by
+  rw [q1]
+  refine div_nonneg (setIntegral_nonneg measurableSet_ball fun x _ => q2 length d x)
     ENNReal.toReal_nonneg
 
-lemma fitProbability_one (length : ℕ) (h : 10 ≤ length) :
+lemma q7 (length : ℕ) (h : 10 ≤ length) :
     fitProbability length 1 = 0 := by
-  rw [fitProbability_eq_div]
-  have hzero : ∫ x in ball (0 : EuclideanSpace ℝ (Fin 1)) 1, condFn length 1 x = 0 := by
+  rw [q1]
+  have hzero : ∫ x in ball (0 : EuclideanSpace ℝ (Fin 1)) 1, q0 length 1 x = 0 := by
     have h_ae : ∀ᵐ x ∂(volume.restrict (ball (0 : EuclideanSpace ℝ (Fin 1)) 1)),
-        condFn length 1 x = 0 := by
+        q0 length 1 x = 0 := by
       have hne : ∀ᵐ x ∂(volume.restrict (ball (0 : EuclideanSpace ℝ (Fin 1)) 1)), x ≠ 0 := by
         rw [ae_restrict_iff' measurableSet_ball]
         have h0 : volume ({0} : Set (EuclideanSpace ℝ (Fin 1))) = 0 := measure_singleton 0
         filter_upwards [compl_mem_ae_iff.mpr h0] with x hx _
         exact hx
       filter_upwards [hne] with x hx
-      simp only [condFn, Fin.prod_univ_one]
+      simp only [q0, Fin.prod_univ_one]
       have hnorm : ‖x‖ = |x 0| := by
         rw [EuclideanSpace.norm_eq]
         simp [Real.sqrt_sq_eq_abs]
@@ -91,17 +91,17 @@ lemma fitProbability_one (length : ℕ) (h : 10 ≤ length) :
     rw [integral_eq_zero_of_ae h_ae]
   rw [hzero, zero_div]
 
-lemma condFn_le_exp_neg_sum (length d : ℕ) (x : EuclideanSpace ℝ (Fin d)) :
-    condFn length d x ≤ Real.exp (- ((length : ℝ) * (∑ i : Fin d, |x i|) / (10 * ‖x‖))) := by
+lemma q8 (length d : ℕ) (x : EuclideanSpace ℝ (Fin d)) :
+    q0 length d x ≤ Real.exp (- ((length : ℝ) * (∑ i : Fin d, |x i|) / (10 * ‖x‖))) := by
   by_cases h0 : ∃ i : Fin d, 1 - (length : ℝ) * |x i| / (10 * ‖x‖) ≤ 0
   · obtain ⟨i, hi⟩ := h0
-    have hprod : condFn length d x = 0 := by
+    have hprod : q0 length d x = 0 := by
       refine Finset.prod_eq_zero (Finset.mem_univ i) ?_
       exact max_eq_left hi
     rw [hprod]
     exact (Real.exp_pos _).le
   · push Not at h0
-    calc condFn length d x
+    calc q0 length d x
         = ∏ i : Fin d, (1 - (length : ℝ) * |x i| / (10 * ‖x‖)) := by
           refine Finset.prod_congr rfl fun i _ => max_eq_right (h0 i).le
       _ ≤ ∏ i : Fin d, Real.exp (- ((length : ℝ) * |x i| / (10 * ‖x‖))) := by
@@ -114,7 +114,7 @@ lemma condFn_le_exp_neg_sum (length d : ℕ) (x : EuclideanSpace ℝ (Fin d)) :
           congr 1
           rw [Finset.sum_neg_distrib, ← Finset.sum_div, ← Finset.mul_sum]
 
-lemma integral_radial_mul_ball {d : ℕ} (hd : 0 < d) (g : EuclideanSpace ℝ (Fin d) → ℝ)
+lemma q9 {d : ℕ} (hd : 0 < d) (g : EuclideanSpace ℝ (Fin d) → ℝ)
     (hg_smul : ∀ r : ℝ, 0 < r → ∀ x, g (r • x) = g x) :
     ∫ x in ball (0 : EuclideanSpace ℝ (Fin d)) 1, g x =
       (∫ u : sphere (0 : EuclideanSpace ℝ (Fin d)) 1, g u.1 ∂volume.toSphere) / (d : ℝ) := by
@@ -166,19 +166,19 @@ lemma integral_radial_mul_ball {d : ℕ} (hd : 0 < d) (g : EuclideanSpace ℝ (F
     simp only [one_pow, hd1, ENNReal.toReal_ofReal (by positivity : (0 : ℝ) ≤ 1 / d)]
   rw [hvol, mul_one_div]
 
-lemma fitProbability_eq_toSphere (length d : ℕ) (hd : 0 < d) :
+lemma q10 (length d : ℕ) (hd : 0 < d) :
     fitProbability length d =
-      (∫ u : sphere (0 : EuclideanSpace ℝ (Fin d)) 1, condFn length d u.1 ∂volume.toSphere) /
+      (∫ u : sphere (0 : EuclideanSpace ℝ (Fin d)) 1, q0 length d u.1 ∂volume.toSphere) /
         (volume : Measure (EuclideanSpace ℝ (Fin d))).toSphere.real univ := by
   have : Nonempty (Fin d) := ⟨⟨0, hd⟩⟩
   have : Nontrivial (EuclideanSpace ℝ (Fin d)) := inferInstance
   have hfin : Module.finrank ℝ (EuclideanSpace ℝ (Fin d)) = d := by simp
-  rw [fitProbability_eq_div, integral_radial_mul_ball hd _ (fun r hr x => condFn_smul length d hr x)]
+  rw [q1, q9 hd _ (fun r hr x => q4 length d hr x)]
   rw [div_div, ← Measure.real_def,
     Measure.toSphere_real_apply_univ (μ := (volume : Measure (EuclideanSpace ℝ (Fin d)))),
     hfin, mul_comm]
 
-lemma integral_radial_factor {d : ℕ} (hd : 0 < d) (g : EuclideanSpace ℝ (Fin d) → ℝ)
+lemma q11 {d : ℕ} (hd : 0 < d) (g : EuclideanSpace ℝ (Fin d) → ℝ)
     (w : ℝ → ℝ)
     (hg_smul : ∀ r : ℝ, 0 < r → ∀ x, g (r • x) = g x) :
     ∫ x : EuclideanSpace ℝ (Fin d), g x * w ‖x‖ =
@@ -215,7 +215,7 @@ lemma integral_radial_factor {d : ℕ} (hd : 0 < d) (g : EuclideanSpace ℝ (Fin
   rw [integral_prod_mul (f := fun u : sphere (0 : EuclideanSpace ℝ (Fin d)) 1 => g u.1)
     (g := fun r : Ioi (0 : ℝ) => w r.1)]
 
-lemma integral_gaussian_euclidean (d : ℕ) :
+lemma q12 (d : ℕ) :
     ∫ x : EuclideanSpace ℝ (Fin d), Real.exp (- ‖x‖ ^ 2) = (√Real.pi) ^ d := by
   have hmp := PiLp.volume_preserving_toLp (Fin d)
   have hemb := (MeasurableEquiv.toLp 2 (Fin d → ℝ)).measurableEmbedding
@@ -232,15 +232,15 @@ lemma integral_gaussian_euclidean (d : ℕ) :
     simpa using integral_gaussian 1
   simp [hg]
 
-lemma fitProbability_eq_gaussian (length d : ℕ) (hd : 0 < d) :
+lemma q13 (length d : ℕ) (hd : 0 < d) :
     fitProbability length d =
-      (∫ x : EuclideanSpace ℝ (Fin d), condFn length d x * Real.exp (- ‖x‖ ^ 2)) /
+      (∫ x : EuclideanSpace ℝ (Fin d), q0 length d x * Real.exp (- ‖x‖ ^ 2)) /
         (√Real.pi) ^ d := by
-  have h1 := integral_radial_factor hd (condFn length d) (fun r => Real.exp (-r ^ 2))
-    (fun r hr x => condFn_smul length d hr x)
-  have h2 := integral_radial_factor hd (fun _ => (1 : ℝ)) (fun r => Real.exp (-r ^ 2)) (fun _ _ _ => rfl)
+  have h1 := q11 hd (q0 length d) (fun r => Real.exp (-r ^ 2))
+    (fun r hr x => q4 length d hr x)
+  have h2 := q11 hd (fun _ => (1 : ℝ)) (fun r => Real.exp (-r ^ 2)) (fun _ _ _ => rfl)
   simp only [one_mul, integral_const, smul_eq_mul, mul_one] at h2
-  rw [integral_gaussian_euclidean] at h2
+  rw [q12] at h2
   have hpos : 0 < (√Real.pi) ^ d := by positivity
   have hI_ne : ∫ r : Ioi (0 : ℝ), Real.exp (- r.1 ^ 2) ∂(Measure.volumeIoiPow (d - 1)) ≠ 0 := by
     intro h0
@@ -250,16 +250,16 @@ lemma fitProbability_eq_gaussian (length d : ℕ) (hd : 0 < d) :
     intro h0
     rw [h0, zero_mul] at h2
     exact hpos.ne' h2
-  rw [fitProbability_eq_toSphere length d hd, h1, h2]
+  rw [q10 length d hd, h1, h2]
   field_simp [hI_ne, hV_ne]
 
-private noncomputable def ballMoment (n : ℕ) (s : ℝ) : ℝ :=
+private noncomputable def q14 (n : ℕ) (s : ℝ) : ℝ :=
   if 0 < s then s ^ ((n : ℝ) / 2) / Real.Gamma ((n : ℝ) / 2 + 1) else 0
 
-private noncomputable def momentDensity (n : ℕ) (s : ℝ) : ℝ :=
+private noncomputable def q15 (n : ℕ) (s : ℝ) : ℝ :=
   if 0 < s then s ^ ((n : ℝ) / 2 - 1) / Real.Gamma ((n : ℝ) / 2) else 0
 
-private lemma integral_sq_abs (f : ℝ → ℝ) :
+private lemma q16 (f : ℝ → ℝ) :
     (∫ x : ℝ, |x| * f (x ^ 2)) = ∫ y in Ioi (0 : ℝ), f y := by
   have himage : (fun x : ℝ => x ^ 2) '' Ioi 0 = Ioi 0 := by
     ext y
@@ -284,7 +284,7 @@ private lemma integral_sq_abs (f : ℝ → ℝ) :
     rw [smul_eq_mul, abs_of_nonneg (mul_nonneg (by norm_num) (le_of_lt (by exact hx)))]
     ring
 
-private lemma integral_beta_real {s a b : ℝ} (hs : 0 < s) (ha : 0 < a) (hb : 0 < b) :
+private lemma q17 {s a b : ℝ} (hs : 0 < s) (ha : 0 < a) (hb : 0 < b) :
     (∫ t in (0 : ℝ)..s, t ^ (a - 1) * (s - t) ^ (b - 1)) =
       s ^ (a + b - 1) * (Real.Gamma a * Real.Gamma b / Real.Gamma (a + b)) := by
   have h := Complex.betaIntegral_scaled (a : ℂ) (b : ℂ) hs
@@ -310,34 +310,34 @@ private lemma integral_beta_real {s a b : ℝ} (hs : 0 < s) (ha : 0 < a) (hb : 0
   simpa only [Complex.ofReal_mul, Complex.ofReal_div, Complex.ofReal_cpow hs.le,
     Complex.ofReal_sub, Complex.ofReal_add, Complex.ofReal_one, Complex.Gamma_ofReal] using h
 
-private lemma integral_momentDensity {n k : ℕ} (hn : 0 < n) {j : ℝ} (hj : 0 ≤ j) (s : ℝ) :
-    (∫ x : ℝ, (|x| * momentDensity n (x ^ 2 - j)) * ballMoment k (s - x ^ 2)) =
-      ballMoment (n + k) (s - j) := by
+private lemma q18 {n k : ℕ} (hn : 0 < n) {j : ℝ} (hj : 0 ≤ j) (s : ℝ) :
+    (∫ x : ℝ, (|x| * q15 n (x ^ 2 - j)) * q14 k (s - x ^ 2)) =
+      q14 (n + k) (s - j) := by
   simp_rw [mul_assoc]
-  rw [integral_sq_abs (fun t => momentDensity n (t - j) * ballMoment k (s - t))]
+  rw [q16 (fun t => q15 n (t - j) * q14 k (s - t))]
   by_cases hs : j < s
   · have hs' : 0 < s - j := sub_pos.mpr hs
     have ha : 0 < (n : ℝ) / 2 := by positivity
     have hb : 0 < (k : ℝ) / 2 + 1 := by positivity
     let a : ℝ := (n : ℝ) / 2
     let b : ℝ := (k : ℝ) / 2 + 1
-    have he : (∫ t in Ioi (0 : ℝ), momentDensity n (t - j) * ballMoment k (s - t)) =
-        ∫ t in Ioo j s, momentDensity n (t - j) * ballMoment k (s - t) := by
+    have he : (∫ t in Ioi (0 : ℝ), q15 n (t - j) * q14 k (s - t)) =
+        ∫ t in Ioo j s, q15 n (t - j) * q14 k (s - t) := by
       refine setIntegral_eq_of_subset_of_ae_sdiff_eq_zero measurableSet_Ioi.nullMeasurableSet
         (fun t ht => hj.trans_lt ht.1) (Filter.Eventually.of_forall ?_)
       intro t ht
       by_cases htj : j < t
       · have hts : ¬ t < s := fun h => ht.2 ⟨htj, h⟩
-        simp [ballMoment, sub_pos, hts]
-      · simp [momentDensity, sub_pos, htj]
+        simp [q14, sub_pos, hts]
+      · simp [q15, sub_pos, htj]
     rw [he]
-    have he' : (∫ t in Ioo j s, momentDensity n (t - j) * ballMoment k (s - t)) =
+    have he' : (∫ t in Ioo j s, q15 n (t - j) * q14 k (s - t)) =
         (∫ t in j..s, (t - j) ^ (a - 1) * (s - t) ^ (b - 1)) /
         (Real.Gamma a * Real.Gamma b) := by
       rw [intervalIntegral.integral_of_le hs.le, ← restrict_Ioo_eq_restrict_Ioc, ← integral_div]
       apply setIntegral_congr_fun measurableSet_Ioo
       intro t ht
-      simp only [momentDensity, ballMoment, sub_pos.mpr ht.1, sub_pos.mpr ht.2, if_true, a, b,
+      simp only [q15, q14, sub_pos.mpr ht.1, sub_pos.mpr ht.2, if_true, a, b,
         add_sub_cancel_right]
       ring
     rw [he']
@@ -351,7 +351,7 @@ private lemma integral_momentDensity {n k : ℕ} (hn : 0 < n) {j : ℝ} (hj : 0 
       congr 1
       ext t
       rw [add_sub_cancel_right, show s - (t + j) = s - j - t by ring]
-    rw [htrans, integral_beta_real hs' ha hb, ballMoment, if_pos hs']
+    rw [htrans, q17 hs' ha hb, q14, if_pos hs']
     have hAB : a + b = ((n + k : ℕ) : ℝ) / 2 + 1 := by push_cast; dsimp [a, b]; ring
     have hAB' : a + b - 1 = ((n + k : ℕ) : ℝ) / 2 := by rw [hAB]; ring
     rw [hAB', ← hAB]
@@ -362,106 +362,106 @@ private lemma integral_momentDensity {n k : ℕ} (hn : 0 < n) {j : ℝ} (hj : 0 
           (Real.Gamma a * Real.Gamma b) / (Real.Gamma a * Real.Gamma b) /
           Real.Gamma (a + b) := by ring
       _ = _ := by rw [mul_div_cancel_right₀ _ (mul_ne_zero hgan hgbn)]
-  · rw [ballMoment, if_neg (by simpa [sub_pos] using hs)]
+  · rw [q14, if_neg (by simpa [sub_pos] using hs)]
     apply setIntegral_eq_zero_of_forall_eq_zero
     intro t _
     by_cases h : j < t
     · have h' : ¬ t < s := fun ht => hs (h.trans ht)
-      simp [ballMoment, sub_pos, h']
-    · simp [momentDensity, sub_pos, h]
+      simp [q14, sub_pos, h']
+    · simp [q15, sub_pos, h]
 
-private def quadraticBall (d : ℕ) (s : ℝ) : Set (Fin d → ℝ) :=
+private def q19 (d : ℕ) (s : ℝ) : Set (Fin d → ℝ) :=
   {x | ∑ i, (x i) ^ 2 < s}
 
-private lemma measurableSet_quadraticBall (d : ℕ) (s : ℝ) :
-    MeasurableSet (quadraticBall d s) := by
+private lemma q20 (d : ℕ) (s : ℝ) :
+    MeasurableSet (q19 d s) := by
   apply measurableSet_lt
   · fun_prop
   · exact measurable_const
 
-private noncomputable def weightedBall (d : ℕ) (f : ℝ → ℝ) (s : ℝ) : ℝ :=
-  ∫ x in quadraticBall d s, ∏ i, f (x i)
+private noncomputable def q21 (d : ℕ) (f : ℝ → ℝ) (s : ℝ) : ℝ :=
+  ∫ x in q19 d s, ∏ i, f (x i)
 
-private lemma coord_sq_le_sum {d : ℕ} (x : Fin d → ℝ) (i : Fin d) :
+private lemma q22 {d : ℕ} (x : Fin d → ℝ) (i : Fin d) :
     (x i) ^ 2 ≤ ∑ j, (x j) ^ 2 :=
   Finset.single_le_sum (fun j _ => sq_nonneg (x j)) (Finset.mem_univ i)
 
-private lemma integrableOn_weightedBall {d : ℕ} {f : ℝ → ℝ} {C s : ℝ} (hf : Measurable f)
+private lemma q23 {d : ℕ} {f : ℝ → ℝ} {C s : ℝ} (hf : Measurable f)
     (hC : ∀ t, t ^ 2 ≤ 8 / 3 → |f t| ≤ C) (hs : s ≤ 8 / 3) :
-    IntegrableOn (fun x : Fin d → ℝ => ∏ i, f (x i)) (quadraticBall d s) := by
-  have hsub : quadraticBall d s ⊆ Set.pi univ (fun _ => Icc (-2 : ℝ) 2) := by
+    IntegrableOn (fun x : Fin d → ℝ => ∏ i, f (x i)) (q19 d s) := by
+  have hsub : q19 d s ⊆ Set.pi univ (fun _ => Icc (-2 : ℝ) 2) := by
     intro x hx i _
-    have hi := (coord_sq_le_sum x i).trans_lt hx
+    have hi := (q22 x i).trans_lt hx
     have habs : |x i| ≤ 2 := by nlinarith [sq_abs (x i), abs_nonneg (x i)]
     exact abs_le.mp habs
-  have hfin : volume (quadraticBall d s) < ⊤ := by
+  have hfin : volume (q19 d s) < ⊤ := by
     refine (measure_mono hsub).trans_lt ?_
     exact (isCompact_univ_pi fun _ => isCompact_Icc).measure_lt_top
   refine (integrableOn_const (C := C ^ d) hfin.ne).mono' ?_ ?_
   · exact (Finset.measurable_prod _ fun i _ => hf.comp (measurable_pi_apply i)).aestronglyMeasurable
-  · filter_upwards [ae_restrict_mem (measurableSet_quadraticBall d s)] with x hx
+  · filter_upwards [ae_restrict_mem (q20 d s)] with x hx
     rw [Real.norm_eq_abs, Finset.abs_prod,
       show C ^ d = ∏ _i : Fin d, C by simp]
     exact Finset.prod_le_prod (fun _ _ => abs_nonneg _) fun i _ =>
-      hC _ (((coord_sq_le_sum x i).trans_lt hx).le.trans hs)
+      hC _ (((q22 x i).trans_lt hx).le.trans hs)
 
-private lemma weightedBall_succ {d : ℕ} {f : ℝ → ℝ} {C s : ℝ} (hf : Measurable f)
+private lemma q24 {d : ℕ} {f : ℝ → ℝ} {C s : ℝ} (hf : Measurable f)
     (hC : ∀ t, t ^ 2 ≤ 8 / 3 → |f t| ≤ C) (hs : s ≤ 8 / 3) :
-    weightedBall (d + 1) f s = ∫ t : ℝ, f t * weightedBall d f (s - t ^ 2) := by
+    q21 (d + 1) f s = ∫ t : ℝ, f t * q21 d f (s - t ^ 2) := by
   let e := MeasurableEquiv.piFinSuccAbove (fun _ : Fin (d + 1) => ℝ) 0
   have hm := measurePreserving_piFinSuccAbove (fun _ : Fin (d + 1) => (volume : Measure ℝ)) 0
-  have hi := (integrable_indicator_iff (measurableSet_quadraticBall (d + 1) s)).2
-    (integrableOn_weightedBall (d := d + 1) hf hC hs)
-  let F : (Fin (d + 1) → ℝ) → ℝ := (quadraticBall (d + 1) s).indicator
+  have hi := (integrable_indicator_iff (q20 (d + 1) s)).2
+    (q23 (d := d + 1) hf hC hs)
+  let F : (Fin (d + 1) → ℝ) → ℝ := (q19 (d + 1) s).indicator
     (fun x => ∏ i, f (x i))
   have hi' : Integrable (F ∘ e.symm) ((volume : Measure ℝ).prod volume) :=
     (hm.symm.integrable_comp_emb e.symm.measurableEmbedding).2 hi
-  rw [weightedBall, ← integral_indicator (measurableSet_quadraticBall _ _)]
+  rw [q21, ← integral_indicator (q20 _ _)]
   change (∫ x, F x ∂Measure.pi (fun _ => volume)) = _
   rw [← hm.symm.integral_comp' F]
   change (∫ z, (F ∘ e.symm) z ∂(volume : Measure ℝ).prod volume) = _
   rw [integral_prod _ hi']
   apply integral_congr_ae (Filter.Eventually.of_forall fun t => ?_)
-  rw [weightedBall, ← integral_indicator (measurableSet_quadraticBall _ _), ← integral_const_mul]
+  rw [q21, ← integral_indicator (q20 _ _), ← integral_const_mul]
   apply integral_congr_ae (Filter.Eventually.of_forall fun x => ?_)
   have hz : (e.symm (t, x)) 0 = t := by simp [e, MeasurableEquiv.piFinSuccAbove_symm_apply]
   have hsucc (i : Fin d) : (e.symm (t, x)) i.succ = x i := by
     simp [e, MeasurableEquiv.piFinSuccAbove_symm_apply]
-  have hmem : e.symm (t, x) ∈ quadraticBall (d + 1) s ↔ x ∈ quadraticBall d (s - t ^ 2) := by
-    simp only [quadraticBall, mem_ofPred_eq, Fin.sum_univ_succ, hz, hsucc]
+  have hmem : e.symm (t, x) ∈ q19 (d + 1) s ↔ x ∈ q19 d (s - t ^ 2) := by
+    simp only [q19, mem_ofPred_eq, Fin.sum_univ_succ, hz, hsucc]
     constructor <;> intro h <;> linarith
-  by_cases hx : x ∈ quadraticBall d (s - t ^ 2)
+  by_cases hx : x ∈ q19 d (s - t ^ 2)
   · simp [F, indicator_of_mem hx, indicator_of_mem (hmem.mpr hx), Fin.prod_univ_succ, hz, hsucc]
   · simp [F, indicator_of_notMem hx, indicator_of_notMem (mt hmem.mp hx)]
 
-private abbrev Kernel := AddMonoidAlgebra ℝ (ℕ × ℕ)
+private abbrev q25 := AddMonoidAlgebra ℝ (ℕ × ℕ)
 
-private noncomputable def evaluateKernel (f : ℕ × ℕ → ℝ) : Kernel →ₗ[ℝ] ℝ :=
+private noncomputable def q26 (f : ℕ × ℕ → ℝ) : q25 →ₗ[ℝ] ℝ :=
   (Finsupp.lsum ℝ fun m => LinearMap.mulRight ℝ (f m)).comp
     (AddMonoidAlgebra.coeffLinearEquiv ℝ).toLinearMap
 
-private lemma evaluateKernel_apply (f : ℕ × ℕ → ℝ) (p : Kernel) :
-    evaluateKernel f p = ∑ m ∈ p.coeff.support, p.coeff m * f m := rfl
+private lemma q27 (f : ℕ × ℕ → ℝ) (p : q25) :
+    q26 f p = ∑ m ∈ p.coeff.support, p.coeff m * f m := rfl
 
 @[simp] private lemma evaluateKernel_single (f : ℕ × ℕ → ℝ) (m : ℕ × ℕ) (c : ℝ) :
-    evaluateKernel f (.single m c) = c * f m := by
+    q26 f (.single m c) = c * f m := by
   change (Finsupp.single m c).sum (fun a b => b * f a) = c * f m
   rw [Finsupp.sum_single_index (zero_mul _)]
 
-private noncomputable def evalBall (s : ℝ) := evaluateKernel
-  (fun m => ballMoment m.2 (s - (m.1 : ℝ)))
+private noncomputable def q28 (s : ℝ) := q26
+  (fun m => q14 m.2 (s - (m.1 : ℝ)))
 
-private noncomputable def densityTerm (x : ℝ) (m : ℕ × ℕ) : ℝ :=
+private noncomputable def q29 (x : ℝ) (m : ℕ × ℕ) : ℝ :=
   if x = 0 ∧ m = (0, 1) then (√Real.pi)⁻¹ else
-    |x| * momentDensity m.2 (x ^ 2 - (m.1 : ℝ))
+    |x| * q15 m.2 (x ^ 2 - (m.1 : ℝ))
 
-private noncomputable def evalDensity (x : ℝ) := evaluateKernel (densityTerm x)
+private noncomputable def q30 (x : ℝ) := q26 (q29 x)
 
-private lemma integral_kernel_term {m q : ℕ × ℕ} (hm : 0 < m.2) (s : ℝ) :
-    (∫ x : ℝ, (|x| * momentDensity m.2 (x ^ 2 - (m.1 : ℝ))) *
-      ballMoment q.2 (s - x ^ 2 - (q.1 : ℝ))) =
-      ballMoment (m.2 + q.2) (s - ((m.1 + q.1 : ℕ) : ℝ)) := by
-  have h := integral_momentDensity (k := q.2) hm (j := (m.1 : ℝ)) (by positivity)
+private lemma q31 {m q : ℕ × ℕ} (hm : 0 < m.2) (s : ℝ) :
+    (∫ x : ℝ, (|x| * q15 m.2 (x ^ 2 - (m.1 : ℝ))) *
+      q14 q.2 (s - x ^ 2 - (q.1 : ℝ))) =
+      q14 (m.2 + q.2) (s - ((m.1 + q.1 : ℕ) : ℝ)) := by
+  have h := q18 (k := q.2) hm (j := (m.1 : ℝ)) (by positivity)
     (s - (q.1 : ℝ))
   have hr : s - ((m.1 + q.1 : ℕ) : ℝ) = s - (q.1 : ℝ) - (m.1 : ℝ) := by
     push_cast
@@ -471,43 +471,43 @@ private lemma integral_kernel_term {m q : ℕ × ℕ} (hm : 0 < m.2) (s : ℝ) :
   ext x
   rw [show s - x ^ 2 - (q.1 : ℝ) = s - (q.1 : ℝ) - x ^ 2 by ring]
 
-private lemma integrable_kernel_term {m q : ℕ × ℕ} (hm : 0 < m.2) (s : ℝ) :
-    Integrable (fun x : ℝ => (|x| * momentDensity m.2 (x ^ 2 - (m.1 : ℝ))) *
-      ballMoment q.2 (s - x ^ 2 - (q.1 : ℝ))) := by
+private lemma q32 {m q : ℕ × ℕ} (hm : 0 < m.2) (s : ℝ) :
+    Integrable (fun x : ℝ => (|x| * q15 m.2 (x ^ 2 - (m.1 : ℝ))) *
+      q14 q.2 (s - x ^ 2 - (q.1 : ℝ))) := by
   by_cases hs : 0 < s - ((m.1 + q.1 : ℕ) : ℝ)
   · by_contra hn
-    have he := integral_kernel_term (q := q) hm s
-    rw [integral_undef hn, ballMoment, if_pos hs] at he
+    have he := q31 (q := q) hm s
+    rw [integral_undef hn, q14, if_pos hs] at he
     exact (div_pos (Real.rpow_pos_of_pos hs _) (Real.Gamma_pos_of_pos (by positivity))).ne' he.symm
-  · have he (x : ℝ) : (|x| * momentDensity m.2 (x ^ 2 - (m.1 : ℝ))) *
-        ballMoment q.2 (s - x ^ 2 - (q.1 : ℝ)) = 0 := by
+  · have he (x : ℝ) : (|x| * q15 m.2 (x ^ 2 - (m.1 : ℝ))) *
+        q14 q.2 (s - x ^ 2 - (q.1 : ℝ)) = 0 := by
       by_cases hx : 0 < x ^ 2 - (m.1 : ℝ)
       · have hnx : ¬ 0 < s - x ^ 2 - (q.1 : ℝ) := by push_cast at hs; linarith
-        simp [ballMoment, hnx]
-      · simp [momentDensity, hx]
+        simp [q14, hnx]
+      · simp [q15, hx]
     simp_rw [he]
     exact integrable_zero _ _ _
 
-private lemma evalBall_mul (p q : Kernel) (hp : ∀ m ∈ p.coeff.support, 0 < m.2) (s : ℝ) :
-    (∫ x : ℝ, evalDensity x p * evalBall (s - x ^ 2) q) = evalBall s (p * q) := by
-  have hchange : (fun x : ℝ => evalDensity x p * evalBall (s - x ^ 2) q) =ᵐ[volume]
-      (fun x => evaluateKernel (fun m => |x| * momentDensity m.2 (x ^ 2 - (m.1 : ℝ))) p *
-        evalBall (s - x ^ 2) q) := by
+private lemma q33 (p q : q25) (hp : ∀ m ∈ p.coeff.support, 0 < m.2) (s : ℝ) :
+    (∫ x : ℝ, q30 x p * q28 (s - x ^ 2) q) = q28 s (p * q) := by
+  have hchange : (fun x : ℝ => q30 x p * q28 (s - x ^ 2) q) =ᵐ[volume]
+      (fun x => q26 (fun m => |x| * q15 m.2 (x ^ 2 - (m.1 : ℝ))) p *
+        q28 (s - x ^ 2) q) := by
     filter_upwards [compl_mem_ae_iff.mpr (measure_singleton (0 : ℝ))] with x hx
     have hn : x ≠ 0 := hx
-    have he : densityTerm x = fun m => |x| * momentDensity m.2 (x ^ 2 - (m.1 : ℝ)) :=
-      funext fun m => by simp [densityTerm, hn]
-    simp only [evalDensity, he]
+    have he : q29 x = fun m => |x| * q15 m.2 (x ^ 2 - (m.1 : ℝ)) :=
+      funext fun m => by simp [q29, hn]
+    simp only [q30, he]
   rw [integral_congr_ae hchange]
-  unfold evalBall
+  unfold q28
   rw [AddMonoidAlgebra.mul_def]
   simp only [Finsupp.sum, map_sum, evaluateKernel_single]
-  simp_rw [evaluateKernel_apply, Finset.sum_mul, Finset.mul_sum]
+  simp_rw [q27, Finset.sum_mul, Finset.mul_sum]
   have hi (m : ℕ × ℕ) (hm : m ∈ p.coeff.support) (u : ℕ × ℕ) :
       Integrable (fun x : ℝ =>
-          (p.coeff m * (|x| * momentDensity m.2 (x ^ 2 - (m.1 : ℝ)))) *
-          (q.coeff u * ballMoment u.2 (s - x ^ 2 - (u.1 : ℝ)))) := by
-    have h := (integrable_kernel_term (q := u) (hp m hm) s).const_mul (p.coeff m * q.coeff u)
+          (p.coeff m * (|x| * q15 m.2 (x ^ 2 - (m.1 : ℝ)))) *
+          (q.coeff u * q14 u.2 (s - x ^ 2 - (u.1 : ℝ)))) := by
+    have h := (q32 (q := u) (hp m hm) s).const_mul (p.coeff m * q.coeff u)
     convert h using 1
     ext x
     ring
@@ -517,76 +517,76 @@ private lemma evalBall_mul (p q : Kernel) (hp : ∀ m ∈ p.coeff.support, 0 < m
   refine Finset.sum_congr rfl fun u _ => ?_
   calc
     _ = ∫ x : ℝ, (p.coeff m * q.coeff u) *
-        ((|x| * momentDensity m.2 (x ^ 2 - (m.1 : ℝ))) *
-          ballMoment u.2 (s - x ^ 2 - (u.1 : ℝ))) := by
+        ((|x| * q15 m.2 (x ^ 2 - (m.1 : ℝ))) *
+          q14 u.2 (s - x ^ 2 - (u.1 : ℝ))) := by
       apply integral_congr_ae (Filter.Eventually.of_forall fun x => ?_)
       ring
     _ = _ := by
-      rw [integral_const_mul, integral_kernel_term (q := u) (hp m hm)]
+      rw [integral_const_mul, q31 (q := u) (hp m hm)]
       rfl
 
-private lemma weightedBall_eq_evalBall (p : Kernel) (hp : ∀ m ∈ p.coeff.support, 0 < m.2)
-    (hf : Measurable (fun x => evalDensity x p)) {C : ℝ}
-    (hC : ∀ t, t ^ 2 ≤ 8 / 3 → |evalDensity t p| ≤ C) (d : ℕ) {s : ℝ} (hs : s ≤ 8 / 3) :
-    weightedBall d (fun x => evalDensity x p) s = evalBall s (p ^ d) := by
+private lemma q34 (p : q25) (hp : ∀ m ∈ p.coeff.support, 0 < m.2)
+    (hf : Measurable (fun x => q30 x p)) {C : ℝ}
+    (hC : ∀ t, t ^ 2 ≤ 8 / 3 → |q30 t p| ≤ C) (d : ℕ) {s : ℝ} (hs : s ≤ 8 / 3) :
+    q21 d (fun x => q30 x p) s = q28 s (p ^ d) := by
   induction d generalizing s with
   | zero =>
     rw [pow_zero, AddMonoidAlgebra.one_def]
-    simp only [evalBall, evaluateKernel_single, Prod.snd_zero, Prod.fst_zero, Nat.cast_zero,
+    simp only [q28, evaluateKernel_single, Prod.snd_zero, Prod.fst_zero, Nat.cast_zero,
       sub_zero, one_mul]
     by_cases h : 0 < s
-    · have he : quadraticBall 0 s = univ := by ext x; simp [quadraticBall, h]
+    · have he : q19 0 s = univ := by ext x; simp [q19, h]
       have hv : (volume : Measure (Fin 0 → ℝ)) univ = 1 := by
         change (Measure.pi (fun _ : Fin 0 => (volume : Measure ℝ))) univ = 1
         rw [Measure.pi_univ]
         simp
-      simp [weightedBall, he, ballMoment, h, measureReal_def, hv]
-    · have he : quadraticBall 0 s = ∅ := by ext x; simp [quadraticBall, h]
-      simp [weightedBall, he, ballMoment, h]
+      simp [q21, he, q14, h, measureReal_def, hv]
+    · have he : q19 0 s = ∅ := by ext x; simp [q19, h]
+      simp [q21, he, q14, h]
   | succ d ih =>
-    rw [weightedBall_succ hf hC hs, pow_succ']
+    rw [q24 hf hC hs, pow_succ']
     have he (t : ℝ) := ih ((sub_le_self s (sq_nonneg t)).trans hs)
     simp_rw [he]
-    exact evalBall_mul p (p ^ d) hp s
+    exact q33 p (p ^ d) hp s
 
 open scoped Pointwise
 
-private lemma norm_sq_eq_sum {d : ℕ} (x : EuclideanSpace ℝ (Fin d)) :
+private lemma q35 {d : ℕ} (x : EuclideanSpace ℝ (Fin d)) :
     ‖x‖ ^ 2 = ∑ i, (x i) ^ 2 := by
   rw [EuclideanSpace.norm_eq, Real.sq_sqrt (Finset.sum_nonneg fun _ _ => sq_nonneg _)]
   simp [Real.norm_eq_abs, sq_abs]
 
-private lemma weightedBall_eq_euclidean (d : ℕ) (f : ℝ → ℝ) {r : ℝ} (hr : 0 < r) :
-    weightedBall d f (r ^ 2) =
+private lemma q36 (d : ℕ) (f : ℝ → ℝ) {r : ℝ} (hr : 0 < r) :
+    q21 d f (r ^ 2) =
       ∫ x in ball (0 : EuclideanSpace ℝ (Fin d)) r, ∏ i, f (x i) := by
-  rw [weightedBall, ← integral_indicator (measurableSet_quadraticBall d _),
+  rw [q21, ← integral_indicator (q20 d _),
     ← integral_indicator measurableSet_ball,
     ← (PiLp.volume_preserving_toLp (Fin d)).integral_comp
       (MeasurableEquiv.toLp 2 (Fin d → ℝ)).measurableEmbedding]
   apply integral_congr_ae (Filter.Eventually.of_forall fun x => ?_)
   have he : WithLp.toLp 2 x ∈ ball (0 : EuclideanSpace ℝ (Fin d)) r ↔
-      x ∈ quadraticBall d (r ^ 2) := by
+      x ∈ q19 d (r ^ 2) := by
     rw [mem_ball_zero_iff, ← pow_lt_pow_iff_left₀ (norm_nonneg _) hr.le (by decide : (2 : ℕ) ≠ 0),
-      norm_sq_eq_sum]
+      q35]
     rfl
-  by_cases hx : x ∈ quadraticBall d (r ^ 2)
+  by_cases hx : x ∈ q19 d (r ^ 2)
   · rw [indicator_of_mem hx, indicator_of_mem (he.mpr hx)]
   · rw [indicator_of_notMem hx, indicator_of_notMem (mt he.mp hx)]
 
-private lemma volume_ball_real {d : ℕ} (hd : 0 < d) {r : ℝ} (hr : 0 < r) :
+private lemma q37 {d : ℕ} (hd : 0 < d) {r : ℝ} (hr : 0 < r) :
     volume.real (ball (0 : EuclideanSpace ℝ (Fin d)) r) =
-      (√Real.pi) ^ d * ballMoment d (r ^ 2) := by
+      (√Real.pi) ^ d * q14 d (r ^ 2) := by
   have : Nonempty (Fin d) := ⟨⟨0, hd⟩⟩
   rw [Measure.real, EuclideanSpace.volume_ball, Fintype.card_fin,
     ENNReal.toReal_mul, ENNReal.toReal_pow, ENNReal.toReal_ofReal hr.le,
-    ENNReal.toReal_ofReal (by positivity), ballMoment, if_pos (sq_pos_of_pos hr),
+    ENNReal.toReal_ofReal (by positivity), q14, if_pos (sq_pos_of_pos hr),
     ← Real.rpow_natCast_mul hr.le,
     show ((2 : ℕ) : ℝ) * ((d : ℝ) / 2) = d by push_cast; ring,
     Real.rpow_natCast]
   ring
 
-private lemma integral_cond_ball (length d : ℕ) {r : ℝ} (hr : 0 < r) :
-    (∫ x in ball (0 : EuclideanSpace ℝ (Fin d)) r, condFn length d x) =
+private lemma q38 (length d : ℕ) {r : ℝ} (hr : 0 < r) :
+    (∫ x in ball (0 : EuclideanSpace ℝ (Fin d)) r, q0 length d x) =
       fitProbability length d * volume.real (ball (0 : EuclideanSpace ℝ (Fin d)) r) := by
   let B := ball (0 : EuclideanSpace ℝ (Fin d)) 1
   have hv : volume.real B ≠ 0 := (ENNReal.toReal_pos
@@ -600,21 +600,21 @@ private lemma integral_cond_ball (length d : ℕ) {r : ℝ} (hr : 0 < r) :
       show Module.finrank ℝ (EuclideanSpace ℝ (Fin d)) = d by simp, smul_eq_mul] at h
     simp_rw [hf] at h
     rw [h, ← mul_assoc, mul_inv_cancel₀ (pow_ne_zero _ hr.ne'), one_mul]
-  have h₁ := he (condFn length d) (condFn_smul length d hr)
+  have h₁ := he (q0 length d) (q4 length d hr)
   have h₂ := he (fun _ => 1) (fun _ => rfl)
   simp only [setIntegral_const, smul_eq_mul, mul_one] at h₂
-  rw [h₁, h₂, fitProbability_eq_div, ← Measure.real_def]
-  change _ = (∫ x in B, condFn length d x) / volume.real B * (r ^ d * volume.real B)
+  rw [h₁, h₂, q1, ← Measure.real_def]
+  change _ = (∫ x in B, q0 length d x) / volume.real B * (r ^ d * volume.real B)
   field_simp
 
-private noncomputable def tent (t : ℝ) : ℝ := max 0 (1 - |t|)
+private noncomputable def q39 (t : ℝ) : ℝ := max 0 (1 - |t|)
 
-private lemma tent_nonneg (t : ℝ) : 0 ≤ tent t := le_max_left _ _
+private lemma q40 (t : ℝ) : 0 ≤ q39 t := le_max_left _ _
 
-private lemma tent_le_one (t : ℝ) : tent t ≤ 1 :=
+private lemma q41 (t : ℝ) : q39 t ≤ 1 :=
   max_le zero_le_one (sub_le_self _ (abs_nonneg _))
 
-private lemma tent_prod_le_add {ι : Type*} (s : Finset ι) (a b : ι → ℝ) {ε : ℝ}
+private lemma q42 {ι : Type*} (s : Finset ι) (a b : ι → ℝ) {ε : ℝ}
     (hε : 0 ≤ ε) (ha : ∀ i ∈ s, 0 ≤ a i ∧ a i ≤ 1)
     (hb : ∀ i ∈ s, 0 ≤ b i ∧ b i ≤ 1)
     (hle : ∀ i ∈ s, a i ≤ b i + ε) :
@@ -641,13 +641,13 @@ private lemma tent_prod_le_add {ι : Type*} (s : Finset ι) (a b : ι → ℝ) {
       _ ≤ b i * (∏ j ∈ s, b j) + (s.card + 1) * ε := by
         linarith [mul_le_mul_of_nonneg_left hbp' hε]
 
-private lemma annulus_comparison {d length : ℕ} {a b C ε : ℝ} {f : ℝ → ℝ}
+private lemma q43 {d length : ℕ} {a b C ε : ℝ} {f : ℝ → ℝ}
     (ha : 0 < a) (hab : a < b) (hb : b ^ 2 ≤ 8 / 3) (hf : Measurable f)
     (hC : ∀ t, t ^ 2 ≤ 8 / 3 → |f t| ≤ C) (hε : 0 ≤ ε)
-    (ht : ∀ t, t ^ 2 ≤ b ^ 2 → tent t ≤ f t ∧ f t ≤ 1 ∧ f t ≤ tent t + ε) :
+    (ht : ∀ t, t ^ 2 ≤ b ^ 2 → q39 t ≤ f t ∧ f t ≤ 1 ∧ f t ≤ q39 t + ε) :
     let V := volume.real (ball (0 : EuclideanSpace ℝ (Fin d)) b) -
       volume.real (ball (0 : EuclideanSpace ℝ (Fin d)) a)
-    let W := weightedBall d f (b ^ 2) - weightedBall d f (a ^ 2)
+    let W := q21 d f (b ^ 2) - q21 d f (a ^ 2)
     ((length : ℝ) / 10 ≤ a → W ≤ (fitProbability length d + d * ε) * V) ∧
     (b ≤ (length : ℝ) / 10 → fitProbability length d * V ≤ W) := by
   let E := EuclideanSpace ℝ (Fin d)
@@ -663,34 +663,34 @@ private lemma annulus_comparison {d length : ℕ} {a b C ε : ℝ} {f : ℝ → 
     rw [← integrable_indicator_iff measurableSet_ball]
     apply (hm.integrable_comp_emb e.measurableEmbedding).mp
     have he : (ball (0 : E) r).indicator F ∘ e =
-        (quadraticBall d (r ^ 2)).indicator (fun x => ∏ i, f (x i)) := by
+        (q19 d (r ^ 2)).indicator (fun x => ∏ i, f (x i)) := by
       ext x
-      have hh : e x ∈ ball (0 : E) r ↔ x ∈ quadraticBall d (r ^ 2) := by
+      have hh : e x ∈ ball (0 : E) r ↔ x ∈ q19 d (r ^ 2) := by
         rw [mem_ball_zero_iff, ← pow_lt_pow_iff_left₀ (norm_nonneg _) hr.le
-          (by decide : (2 : ℕ) ≠ 0), norm_sq_eq_sum]
+          (by decide : (2 : ℕ) ≠ 0), q35]
         rfl
-      by_cases hx : x ∈ quadraticBall d (r ^ 2)
+      by_cases hx : x ∈ q19 d (r ^ 2)
       · rw [Function.comp_apply, indicator_of_mem (hh.mpr hx), indicator_of_mem hx]
         rfl
       · rw [Function.comp_apply, indicator_of_notMem (mt hh.mp hx), indicator_of_notMem hx]
     change Integrable ((ball (0 : E) r).indicator F ∘ e) volume
-    rw [he, integrable_indicator_iff (measurableSet_quadraticBall _ _)]
-    exact integrableOn_weightedBall hf hC hr3
-  have hc : IntegrableOn (condFn length d) (ball (0 : E) b) := by
+    rw [he, integrable_indicator_iff (q20 _ _)]
+    exact q23 hf hC hr3
+  have hc : IntegrableOn (q0 length d) (ball (0 : E) b) := by
     refine (integrableOn_const (C := (1 : ℝ)) measure_ball_lt_top.ne).mono'
-      (condFn_measurable length d).aestronglyMeasurable (Filter.Eventually.of_forall fun x => ?_)
-    rw [Real.norm_eq_abs, abs_of_nonneg (condFn_nonneg _ _ x)]
-    exact condFn_le_one _ _ x
+      (q5 length d).aestronglyMeasurable (Filter.Eventually.of_forall fun x => ?_)
+    rw [Real.norm_eq_abs, abs_of_nonneg (q2 _ _ x)]
+    exact q3 _ _ x
   have hv : volume.real A = volume.real (ball (0 : E) b) - volume.real (ball (0 : E) a) := by
     have h := setIntegral_sdiff (μ := (volume : Measure E)) (f := fun _ : E => (1 : ℝ))
       measurableSet_ball (integrableOn_const measure_ball_lt_top.ne) hsub
     simpa [A, setIntegral_const] using h
-  have hw : (∫ x in A, F x) = weightedBall d f (b ^ 2) - weightedBall d f (a ^ 2) := by
+  have hw : (∫ x in A, F x) = q21 d f (b ^ 2) - q21 d f (a ^ 2) := by
     rw [setIntegral_sdiff measurableSet_ball (hi hb' hb) hsub,
-      weightedBall_eq_euclidean d f hb', weightedBall_eq_euclidean d f ha]
-  have hcond : (∫ x in A, condFn length d x) = fitProbability length d * volume.real A := by
+      q36 d f hb', q36 d f ha]
+  have hcond : (∫ x in A, q0 length d x) = fitProbability length d * volume.real A := by
     rw [setIntegral_sdiff measurableSet_ball hc hsub,
-      integral_cond_ball length d hb', integral_cond_ball length d ha, hv, mul_sub]
+      q38 length d hb', q38 length d ha, hv, mul_sub]
   have hratio (x : E) (hx : x ∈ A) :
       0 < ‖x‖ ∧ a ≤ ‖x‖ ∧ ‖x‖ ≤ b := by
     have h₁ := mem_ball_zero_iff.mp hx.1
@@ -698,11 +698,11 @@ private lemma annulus_comparison {d length : ℕ} {a b C ε : ℝ} {f : ℝ → 
     exact ⟨ha.trans_le h₂, h₂, h₁.le⟩
   have hcoord (x : E) (hx : x ∈ A) (i : Fin d) : (x i) ^ 2 ≤ b ^ 2 := by
     calc
-      _ ≤ ∑ j : Fin d, (x j) ^ 2 := coord_sq_le_sum (fun j => x j) i
-      _ = ‖x‖ ^ 2 := (norm_sq_eq_sum x).symm
+      _ ≤ ∑ j : Fin d, (x j) ^ 2 := q22 (fun j => x j) i
+      _ = ‖x‖ ^ 2 := (q35 x).symm
       _ ≤ b ^ 2 := pow_le_pow_left₀ (norm_nonneg _) (hratio x hx).2.2 _
   have hind₁ : IntegrableOn F A := (hi hb' hb).mono_set sdiff_subset
-  have hind₂ : IntegrableOn (condFn length d) A := hc.mono_set sdiff_subset
+  have hind₂ : IntegrableOn (q0 length d) A := hc.mono_set sdiff_subset
   have hconst : IntegrableOn (fun _ : E => (d : ℝ) * ε) A :=
     integrableOn_const ((measure_mono (sdiff_subset : A ⊆ ball (0 : E) b)).trans_lt
       measure_ball_lt_top).ne
@@ -713,27 +713,27 @@ private lemma annulus_comparison {d length : ℕ} {a b C ε : ℝ} {f : ℝ → 
     have h := setIntegral_mono_on hind₁ (hind₂.add hconst) hA (fun x hx => by
       have hr := hratio x hx
       have ht' (i : Fin d) := ht (x i) (hcoord x hx i)
-      have htc : (∏ i : Fin d, tent (x i)) ≤ condFn length d x := by
-        unfold condFn
-        refine Finset.prod_le_prod (fun i _ => tent_nonneg (x i)) (fun i _ => ?_)
+      have htc : (∏ i : Fin d, q39 (x i)) ≤ q0 length d x := by
+        unfold q0
+        refine Finset.prod_le_prod (fun i _ => q40 (x i)) (fun i _ => ?_)
         apply max_le_max le_rfl
         have hh : (length : ℝ) * |x i| / (10 * ‖x‖) ≤ |x i| := by
           apply (div_le_iff₀ (mul_pos (by norm_num : (0 : ℝ) < 10) hr.1)).2
           nlinarith [mul_le_mul_of_nonneg_right (hl.trans hr.2.1) (abs_nonneg (x i))]
         linarith
-      have hprod := tent_prod_le_add Finset.univ (fun i => f (x i)) (fun i => tent (x i)) hε
-        (fun i _ => ⟨(tent_nonneg _).trans (ht' i).1, (ht' i).2.1⟩)
-        (fun i _ => ⟨tent_nonneg _, tent_le_one _⟩) (fun i _ => (ht' i).2.2)
+      have hprod := q42 Finset.univ (fun i => f (x i)) (fun i => q39 (x i)) hε
+        (fun i _ => ⟨(q40 _).trans (ht' i).1, (ht' i).2.1⟩)
+        (fun i _ => ⟨q40 _, q41 _⟩) (fun i _ => (ht' i).2.2)
       rw [Finset.card_univ, Fintype.card_fin] at hprod
       exact hprod.trans (add_le_add_left htc _))
-    change (∫ x in A, F x) ≤ ∫ x in A, condFn length d x + (d : ℝ) * ε at h
+    change (∫ x in A, F x) ≤ ∫ x in A, q0 length d x + (d : ℝ) * ε at h
     rw [integral_add hind₂ hconst, hcond, setIntegral_const, smul_eq_mul, mul_comm
       (volume.real A) (d * ε), ← add_mul] at h
     exact h
   · intro hl
     refine setIntegral_mono_on hind₂ hind₁ hA fun x hx => ?_
     have hr := hratio x hx
-    unfold condFn F
+    unfold q0 F
     refine Finset.prod_le_prod (fun _ _ => le_max_left _ _) fun i _ => ?_
     refine le_trans (max_le_max le_rfl ?_) (ht _ (hcoord x hx i)).1
     have hh : |x i| ≤ (length : ℝ) * |x i| / (10 * ‖x‖) := by
@@ -741,16 +741,16 @@ private lemma annulus_comparison {d length : ℕ} {a b C ε : ℝ} {f : ℝ → 
       nlinarith [mul_le_mul_of_nonneg_right (hr.2.2.trans hl) (abs_nonneg (x i))]
     linarith
 
-private def invSqrtCoeff : ℕ → ℚ
+private def q44 : ℕ → ℚ
   | 0 => 1
-  | n + 1 => invSqrtCoeff n * ((n : ℚ) + 1 / 2) / ((n : ℚ) + 1)
+  | n + 1 => q44 n * ((n : ℚ) + 1 / 2) / ((n : ℚ) + 1)
 
-private lemma invSqrtCoeff_cast (n : ℕ) :
-    (invSqrtCoeff n : ℝ) = Ring.multichoose (1 / 2 : ℝ) n := by
+private lemma q45 (n : ℕ) :
+    (q44 n : ℝ) = Ring.multichoose (1 / 2 : ℝ) n := by
   induction n with
-  | zero => simp [invSqrtCoeff]
+  | zero => simp [q44]
   | succ n ih =>
-    push_cast [invSqrtCoeff]
+    push_cast [q44]
     rw [ih]
     have h := Ring.factorial_nsmul_multichoose_eq_ascPochhammer (1 / 2 : ℝ) (n + 1)
     rw [ascPochhammer_succ_right] at h
@@ -763,30 +763,30 @@ private lemma invSqrtCoeff_cast (n : ℕ) :
     apply mul_left_cancel₀ H
     simpa [Polynomial.smeval_natCast, mul_assoc, mul_comm, mul_left_comm, add_comm] using h.symm
 
-private lemma invSqrtCoeff_bounds (n : ℕ) : 0 ≤ (invSqrtCoeff n : ℝ) ∧ (invSqrtCoeff n : ℝ) ≤ 1 := by
+private lemma q46 (n : ℕ) : 0 ≤ (q44 n : ℝ) ∧ (q44 n : ℝ) ≤ 1 := by
   induction n with
-  | zero => norm_num [invSqrtCoeff]
+  | zero => norm_num [q44]
   | succ n ih =>
-    push_cast [invSqrtCoeff]
+    push_cast [q44]
     constructor
     · exact div_nonneg (mul_nonneg ih.1 (by positivity)) (by positivity)
     · apply (div_le_iff₀ (by positivity)).2
       have h := mul_le_mul_of_nonneg_right ih.2 (by positivity : 0 ≤ (n : ℝ) + 1 / 2)
       linarith
 
-private lemma inv_sqrt_series {z : ℝ} (hz : |z| < 1) :
-    HasSum (fun n => (invSqrtCoeff n : ℝ) * z ^ n) (1 / √(1 - z)) := by
+private lemma q47 {z : ℝ} (hz : |z| < 1) :
+    HasSum (fun n => (q44 n : ℝ) * z ^ n) (1 / √(1 - z)) := by
   have he : z ∈ Metric.eball (0 : ℝ) 1 := by
     simpa [Metric.mem_eball, edist_dist, Real.dist_eq, ENNReal.ofReal_lt_one] using hz
   have h := (Real.one_div_one_sub_rpow_hasFPowerSeriesOnBall_zero (1 / 2)).hasSum he
   simpa only [FormalMultilinearSeries.ofScalars_apply_eq, smul_eq_mul, zero_add,
-    ← Ring.multichoose_eq, ← invSqrtCoeff_cast, Real.sqrt_eq_rpow] using h
+    ← Ring.multichoose_eq, ← q45, Real.sqrt_eq_rpow] using h
 
-private lemma inv_sqrt_truncation {z : ℝ} (hz : |z| ≤ 1 / 2) (N : ℕ) :
-    |1 / √(1 - z) - ∑ j ∈ Finset.range N, (invSqrtCoeff j : ℝ) * z ^ j|
+private lemma q48 {z : ℝ} (hz : |z| ≤ 1 / 2) (N : ℕ) :
+    |1 / √(1 - z) - ∑ j ∈ Finset.range N, (q44 j : ℝ) * z ^ j|
       ≤ 2 * (1 / 2 : ℝ) ^ N := by
-  let f : ℕ → ℝ := fun n => (invSqrtCoeff n : ℝ) * z ^ n
-  have hf : HasSum f (1 / √(1 - z)) := inv_sqrt_series (hz.trans_lt (by norm_num))
+  let f : ℕ → ℝ := fun n => (q44 n : ℝ) * z ^ n
+  have hf : HasSum f (1 / √(1 - z)) := q47 (hz.trans_lt (by norm_num))
   have hs : ∑ j ∈ Finset.range N, f j + ∑' j, f (j + N) = 1 / √(1 - z) :=
     (hf.summable.sum_add_tsum_nat_add N).trans hf.tsum_eq
   have he : 1 / √(1 - z) - ∑ j ∈ Finset.range N, f j = ∑' j, f (j + N) := by linarith
@@ -799,32 +799,32 @@ private lemma inv_sqrt_truncation {z : ℝ} (hz : |z| ≤ 1 / 2) (N : ℕ) :
   calc
     _ ≤ ∑' j, (1 / 2 : ℝ) ^ (j + N) := hsum.norm.tsum_mono hgeom fun j => by
       change ‖f (j + N)‖ ≤ _
-      rw [Real.norm_eq_abs, show f (j + N) = (invSqrtCoeff (j + N) : ℝ) * z ^ (j + N) by rfl,
-        abs_mul, abs_of_nonneg (invSqrtCoeff_bounds _).1, abs_pow]
-      exact (mul_le_of_le_one_left (by positivity) (invSqrtCoeff_bounds _).2).trans
+      rw [Real.norm_eq_abs, show f (j + N) = (q44 (j + N) : ℝ) * z ^ (j + N) by rfl,
+        abs_mul, abs_of_nonneg (q46 _).1, abs_pow]
+      exact (mul_le_of_le_one_left (by positivity) (q46 _).2).trans
         (pow_le_pow_left₀ (abs_nonneg z) hz _)
     _ = _ := by
       simp only [pow_add, tsum_mul_right]
       rw [tsum_geometric_of_lt_one (by norm_num) (by norm_num)]
       norm_num
 
-private noncomputable def capPolynomial (sharp : Bool) : Polynomial ℚ :=
+private noncomputable def q49 (sharp : Bool) : Polynomial ℚ :=
   if sharp then
     Polynomial.C (1 + 1 / 2 ^ 35) -
-      Polynomial.C (3 / 4) * ∑ j ∈ Finset.range 36, Polynomial.C (invSqrtCoeff j) *
+      Polynomial.C (3 / 4) * ∑ j ∈ Finset.range 36, Polynomial.C (q44 j) *
         (Polynomial.C (7 / 16) - Polynomial.C (9 / 16) * Polynomial.X) ^ j
   else Polynomial.C (1 / 2) * Polynomial.X
 
-private lemma capPolynomial_degree (sharp : Bool) : (capPolynomial sharp).natDegree < 36 := by
+private lemma q50 (sharp : Bool) : (q49 sharp).natDegree < 36 := by
   cases sharp
-  · norm_num [capPolynomial, Polynomial.natDegree_mul]
+  · norm_num [q49, Polynomial.natDegree_mul]
   · have hbase : (Polynomial.C (7 / 16 : ℚ) - Polynomial.C (9 / 16) * Polynomial.X).natDegree ≤ 1 := by
       calc
         _ ≤ max (Polynomial.C (7 / 16 : ℚ)).natDegree
           (Polynomial.C (9 / 16 : ℚ) * Polynomial.X).natDegree :=
             Polynomial.natDegree_sub_le _ _
         _ ≤ 1 := by norm_num [Polynomial.natDegree_mul]
-    have hp : (∑ j ∈ Finset.range 36, Polynomial.C (invSqrtCoeff j) *
+    have hp : (∑ j ∈ Finset.range 36, Polynomial.C (q44 j) *
         (Polynomial.C (7 / 16) - Polynomial.C (9 / 16) * Polynomial.X) ^ j).natDegree ≤ 35 := by
       apply Polynomial.natDegree_sum_le_of_forall_le
       intro j hj
@@ -836,21 +836,21 @@ private lemma capPolynomial_degree (sharp : Bool) : (capPolynomial sharp).natDeg
     refine lt_of_le_of_lt (Polynomial.natDegree_mul_le.trans ?_) (by decide : 35 < 36)
     simpa using hp
 
-private noncomputable def capCoeff (sharp : Bool) (j : ℕ) : ℚ := (capPolynomial sharp).coeff j
+private noncomputable def q51 (sharp : Bool) (j : ℕ) : ℚ := (q49 sharp).coeff j
 
-private noncomputable def capValue (sharp : Bool) (y : ℝ) : ℝ :=
-  (capPolynomial sharp).eval₂ (Rat.castHom ℝ) y
+private noncomputable def q52 (sharp : Bool) (y : ℝ) : ℝ :=
+  (q49 sharp).eval₂ (Rat.castHom ℝ) y
 
-private lemma capValue_sum (sharp : Bool) (y : ℝ) :
-    capValue sharp y = ∑ j ∈ Finset.range 36, (capCoeff sharp j : ℝ) * y ^ j := by
-  unfold capValue capCoeff
+private lemma q53 (sharp : Bool) (y : ℝ) :
+    q52 sharp y = ∑ j ∈ Finset.range 36, (q51 sharp j : ℝ) * y ^ j := by
+  unfold q52 q51
   conv_lhs =>
-    rw [Polynomial.as_sum_range_C_mul_X_pow' (capPolynomial sharp) (capPolynomial_degree sharp)]
+    rw [Polynomial.as_sum_range_C_mul_X_pow' (q49 sharp) (q50 sharp)]
   simp [Polynomial.eval₂_finsetSum]
 
-private lemma capValue_sharp {t : ℝ} (h₁ : 1 ≤ t) (h₂ : t ≤ 8 / 3) :
-    1 - 1 / √t ≤ capValue true (t - 1) ∧
-      capValue true (t - 1) ≤ 1 - 1 / √t + 1 / 2 ^ 34 := by
+private lemma q54 {t : ℝ} (h₁ : 1 ≤ t) (h₂ : t ≤ 8 / 3) :
+    1 - 1 / √t ≤ q52 true (t - 1) ∧
+      q52 true (t - 1) ≤ 1 - 1 / √t + 1 / 2 ^ 34 := by
   let z : ℝ := 1 - (9 / 16) * t
   have hz : |z| ≤ 1 / 2 := abs_le.mpr ⟨by dsimp [z]; linarith, by dsimp [z]; linarith⟩
   have hroot : √(1 - z) = (3 / 4) * √t := by
@@ -859,128 +859,128 @@ private lemma capValue_sharp {t : ℝ} (h₁ : 1 ≤ t) (h₂ : t ≤ 8 / 3) :
     norm_num
   have hpos : 0 < √t := Real.sqrt_pos.2 (by linarith)
   have he : 1 / √t = (3 / 4) * (1 / √(1 - z)) := by rw [hroot]; field_simp
-  have hpoly : capValue true (t - 1) = 1 + 1 / 2 ^ 35 -
-      (3 / 4) * ∑ j ∈ Finset.range 36, (invSqrtCoeff j : ℝ) * z ^ j := by
-    simp only [capValue, capPolynomial, if_true, Polynomial.eval₂_sub, Polynomial.eval₂_C,
+  have hpoly : q52 true (t - 1) = 1 + 1 / 2 ^ 35 -
+      (3 / 4) * ∑ j ∈ Finset.range 36, (q44 j : ℝ) * z ^ j := by
+    simp only [q52, q49, if_true, Polynomial.eval₂_sub, Polynomial.eval₂_C,
       Polynomial.eval₂_mul, Polynomial.eval₂_finsetSum, Polynomial.eval₂_pow, Polynomial.eval₂_X,
       Rat.coe_castHom, Rat.cast_add, Rat.cast_one, Rat.cast_div, Rat.cast_pow, Rat.cast_ofNat]
     rw [show (7 : ℝ) / 16 - 9 / 16 * (t - 1) = z by dsimp [z]; ring]
   rw [hpoly, he]
-  have h := abs_le.mp (inv_sqrt_truncation hz 36)
+  have h := abs_le.mp (q48 hz 36)
   constructor <;> linarith
 
-private lemma capValue_coarse {t : ℝ} (ht : 1 ≤ t) :
-    1 - 1 / √t ≤ capValue false (t - 1) := by
+private lemma q55 {t : ℝ} (ht : 1 ≤ t) :
+    1 - 1 / √t ≤ q52 false (t - 1) := by
   have hs : 1 ≤ √t := by simpa using Real.sqrt_le_sqrt ht
   have he := Real.sq_sqrt (by linarith : 0 ≤ t)
   have hprod : 0 ≤ (√t - 1) ^ 2 * (√t + 2) := by positivity
   have hp : 0 < √t := by linarith
-  change 1 - 1 / √t ≤ capValue false (t - 1)
-  have hr : capValue false (t - 1) = (t - 1) / 2 := by simp [capValue, capPolynomial]; ring
+  change 1 - 1 / √t ≤ q52 false (t - 1)
+  have hr : q52 false (t - 1) = (t - 1) / 2 := by simp [q52, q49]; ring
   rw [hr]
   apply (le_of_mul_le_mul_right · hp)
   rw [sub_mul, one_mul, div_mul_cancel₀ _ hp.ne']
   nlinarith [congrArg (fun z : ℝ => z * √t) he]
 
-private def capDegree (sharp : Bool) : ℕ := if sharp then 36 else 2
+private def q56 (sharp : Bool) : ℕ := if sharp then 36 else 2
 
-private lemma capPolynomial_degree' (sharp : Bool) :
-    (capPolynomial sharp).natDegree < capDegree sharp := by
+private lemma q57 (sharp : Bool) :
+    (q49 sharp).natDegree < q56 sharp := by
   cases sharp
-  · norm_num [capDegree, capPolynomial, Polynomial.natDegree_mul]
-  · exact capPolynomial_degree true
+  · norm_num [q56, q49, Polynomial.natDegree_mul]
+  · exact q50 true
 
-private lemma capValue_sum' (sharp : Bool) (y : ℝ) :
-    capValue sharp y = ∑ j ∈ Finset.range (capDegree sharp), (capCoeff sharp j : ℝ) * y ^ j := by
-  unfold capValue capCoeff
+private lemma q58 (sharp : Bool) (y : ℝ) :
+    q52 sharp y = ∑ j ∈ Finset.range (q56 sharp), (q51 sharp j : ℝ) * y ^ j := by
+  unfold q52 q51
   conv_lhs =>
-    rw [Polynomial.as_sum_range_C_mul_X_pow' (capPolynomial sharp) (capPolynomial_degree' sharp)]
+    rw [Polynomial.as_sum_range_C_mul_X_pow' (q49 sharp) (q57 sharp)]
   simp [Polynomial.eval₂_finsetSum]
 
-private noncomputable def baseKernel : Kernel :=
+private noncomputable def q59 : q25 :=
   .single (0, 1) √Real.pi + .single (0, 2) (-1)
 
-private noncomputable def capKernel (sharp : Bool) : Kernel :=
-  ∑ j ∈ Finset.range (capDegree sharp),
-    .single (1, 2*j+2) ((capCoeff sharp j : ℝ) * j.factorial)
+private noncomputable def q60 (sharp : Bool) : q25 :=
+  ∑ j ∈ Finset.range (q56 sharp),
+    .single (1, 2*j+2) ((q51 sharp j : ℝ) * j.factorial)
 
-private noncomputable def polynomialKernel (sharp : Bool) : Kernel := baseKernel + capKernel sharp
+private noncomputable def q61 (sharp : Bool) : q25 := q59 + q60 sharp
 
-private noncomputable def tentApprox (sharp : Bool) (x : ℝ) : ℝ :=
-  1 - |x| + if 1 < x ^ 2 then |x| * capValue sharp (x ^ 2 - 1) else 0
+private noncomputable def q62 (sharp : Bool) (x : ℝ) : ℝ :=
+  1 - |x| + if 1 < x ^ 2 then |x| * q52 sharp (x ^ 2 - 1) else 0
 
-private lemma densityTerm_one (x : ℝ) : densityTerm x (0, 1) = (√Real.pi)⁻¹ := by
+private lemma q63 (x : ℝ) : q29 x (0, 1) = (√Real.pi)⁻¹ := by
   by_cases hx : x = 0
-  · simp [hx, densityTerm]
+  · simp [hx, q29]
   · have hs : 0 < x ^ 2 := sq_pos_of_ne_zero hx
-    simp only [densityTerm, hx, false_and, if_false, momentDensity, Nat.cast_zero,
+    simp only [q29, hx, false_and, if_false, q15, Nat.cast_zero,
       Nat.cast_one, sub_zero, if_pos hs, Real.Gamma_one_half_eq]
     rw [show (1 : ℝ) / 2 - 1 = -(1 / 2) by ring, Real.rpow_neg hs.le, ← Real.sqrt_eq_rpow,
       Real.sqrt_sq_eq_abs]
     have hn : |x| ≠ 0 := abs_ne_zero.mpr hx
     field_simp
 
-private lemma densityTerm_two (x : ℝ) : densityTerm x (0, 2) = |x| := by
+private lemma q64 (x : ℝ) : q29 x (0, 2) = |x| := by
   by_cases hx : x = 0
-  · simp [hx, densityTerm, momentDensity]
+  · simp [hx, q29, q15]
   · have hs : 0 < x ^ 2 := sq_pos_of_ne_zero hx
-    norm_num [densityTerm, hx, momentDensity, hs]
+    norm_num [q29, hx, q15, hs]
 
-private lemma densityTerm_cap (x : ℝ) (j : ℕ) :
-    densityTerm x (1, 2*j+2) =
+private lemma q65 (x : ℝ) (j : ℕ) :
+    q29 x (1, 2*j+2) =
       if 1 < x ^ 2 then |x| * (x ^ 2 - 1) ^ j / (j.factorial : ℝ) else 0 := by
   have hn : (↑(2*j+2) : ℝ) / 2 = (j : ℝ) + 1 := by push_cast; ring
-  simp only [densityTerm, Prod.mk.injEq, one_ne_zero, false_and, and_false, if_false, momentDensity,
+  simp only [q29, Prod.mk.injEq, one_ne_zero, false_and, and_false, if_false, q15,
     Prod.fst, Prod.snd, Nat.cast_one, hn, add_sub_cancel_right, Real.rpow_natCast,
     Real.Gamma_nat_eq_factorial, sub_pos]
   split <;> rename_i h
   · ring
   · simp
 
-private lemma evalDensity_polynomialKernel (sharp : Bool) (x : ℝ) :
-    evalDensity x (polynomialKernel sharp) = tentApprox sharp x := by
-  simp only [evalDensity, polynomialKernel, baseKernel, capKernel, map_add, map_sum,
-    evaluateKernel_single, densityTerm_one, densityTerm_two]
-  rw [mul_inv_cancel₀ (Real.sqrt_pos.2 Real.pi_pos).ne', neg_one_mul, ← sub_eq_add_neg, tentApprox]
+private lemma q66 (sharp : Bool) (x : ℝ) :
+    q30 x (q61 sharp) = q62 sharp x := by
+  simp only [q30, q61, q59, q60, map_add, map_sum,
+    evaluateKernel_single, q63, q64]
+  rw [mul_inv_cancel₀ (Real.sqrt_pos.2 Real.pi_pos).ne', neg_one_mul, ← sub_eq_add_neg, q62]
   congr 1
   by_cases hx : 1 < x ^ 2
-  · rw [if_pos hx, capValue_sum', Finset.mul_sum]
+  · rw [if_pos hx, q58, Finset.mul_sum]
     refine Finset.sum_congr rfl fun j _ => ?_
     have hj : (j.factorial : ℝ) ≠ 0 := by positivity
-    rw [densityTerm_cap, if_pos hx]
+    rw [q65, if_pos hx]
     field_simp
     <;> ring
-  · simp [densityTerm_cap, hx]
+  · simp [q65, hx]
 
-private lemma tentApprox_measurable (sharp : Bool) : Measurable (tentApprox sharp) := by
-  unfold tentApprox
-  simp_rw [capValue_sum']
+private lemma q67 (sharp : Bool) : Measurable (q62 sharp) := by
+  unfold q62
+  simp_rw [q58]
   apply Measurable.add (by fun_prop)
   apply Measurable.ite (measurableSet_lt measurable_const (by fun_prop)) (by fun_prop) measurable_const
 
-private lemma tentApprox_bounds (sharp : Bool) {x : ℝ} (hx : x ^ 2 ≤ 8 / 3) :
-    tent x ≤ tentApprox sharp x ∧ tentApprox sharp x ≤ 1 ∧
-      tentApprox sharp x ≤ tent x + (if sharp then 1 / 2 ^ 33 else 1) := by
+private lemma q68 (sharp : Bool) {x : ℝ} (hx : x ^ 2 ≤ 8 / 3) :
+    q39 x ≤ q62 sharp x ∧ q62 sharp x ≤ 1 ∧
+      q62 sharp x ≤ q39 x + (if sharp then 1 / 2 ^ 33 else 1) := by
   by_cases ht : 1 < x ^ 2
   · have ha : 1 < |x| := by nlinarith [sq_abs x, abs_nonneg x]
     have h2 : |x| ≤ 2 := by nlinarith [sq_abs x, abs_nonneg x]
     have hroot : √(x ^ 2) = |x| := Real.sqrt_sq_eq_abs _
     have hid : |x| * (1 - 1 / |x|) = |x| - 1 := by
       field_simp [ha.ne']
-    have htent : tent x = 0 := max_eq_left (by linarith)
-    rw [tentApprox, if_pos ht, htent]
+    have htent : q39 x = 0 := max_eq_left (by linarith)
+    rw [q62, if_pos ht, htent]
     cases sharp
-    · have h := capValue_coarse ht.le
+    · have h := q55 ht.le
       rw [hroot] at h
       have hl := mul_le_mul_of_nonneg_left h (abs_nonneg x)
       rw [hid] at hl
-      have hp : capValue false (x ^ 2 - 1) ≤ 1 := by
-        simp [capValue, capPolynomial]
+      have hp : q52 false (x ^ 2 - 1) ≤ 1 := by
+        simp [q52, q49]
         linarith
       have hu := mul_le_mul_of_nonneg_left hp (abs_nonneg x)
       norm_num at hu ⊢
       constructor <;> linarith
-    · obtain ⟨hl, hu⟩ := capValue_sharp ht.le hx
+    · obtain ⟨hl, hu⟩ := q54 ht.le hx
       rw [hroot] at hl hu
       have hl' := mul_le_mul_of_nonneg_left hl (abs_nonneg x)
       have hu' := mul_le_mul_of_nonneg_left hu (abs_nonneg x)
@@ -989,67 +989,67 @@ private lemma tentApprox_bounds (sharp : Bool) {x : ℝ} (hx : x ^ 2 ≤ 8 / 3) 
       norm_num at hu'
       refine ⟨?_, ?_, ?_⟩ <;> norm_num <;> linarith
   · have ha : |x| ≤ 1 := by nlinarith [sq_abs x, abs_nonneg x, le_of_not_gt ht]
-    have he : tentApprox sharp x = tent x := by
-      simp [tentApprox, tent, ht, max_eq_right (sub_nonneg.mpr ha)]
+    have he : q62 sharp x = q39 x := by
+      simp [q62, q39, ht, max_eq_right (sub_nonneg.mpr ha)]
     rw [he]
-    refine ⟨le_rfl, tent_le_one x, le_add_of_nonneg_right ?_⟩
+    refine ⟨le_rfl, q41 x, le_add_of_nonneg_right ?_⟩
     cases sharp <;> norm_num
 
-private lemma support_baseKernel {m : ℕ × ℕ} (hm : m ∈ baseKernel.coeff.support) : m.2 > 0 := by
+private lemma q69 {m : ℕ × ℕ} (hm : m ∈ q59.coeff.support) : m.2 > 0 := by
   by_contra hn
   have he : m ≠ (0, 1) ∧ m ≠ (0, 2) := by
     constructor <;> rintro rfl <;> simp at hn
-  simpa [baseKernel, Finsupp.mem_support_iff, AddMonoidAlgebra.coeff_add,
+  simpa [q59, Finsupp.mem_support_iff, AddMonoidAlgebra.coeff_add,
     AddMonoidAlgebra.coeff_single, Finsupp.single_apply, he.1, he.2,
     Ne.symm he.1, Ne.symm he.2] using hm
 
-private lemma support_capKernel {sharp : Bool} {m : ℕ × ℕ} (hm : m ∈ (capKernel sharp).coeff.support) :
+private lemma q70 {sharp : Bool} {m : ℕ × ℕ} (hm : m ∈ (q60 sharp).coeff.support) :
     m.1 = 1 ∧ 0 < m.2 := by
   by_contra hn
   have h : ∀ j : ℕ, (1, 2*j+2) ≠ m := by
     intro j he
     subst m
     exact hn ⟨rfl, by omega⟩
-  have hz : (capKernel sharp).coeff m = 0 := by
-    simp [capKernel, AddMonoidAlgebra.coeff_sum, AddMonoidAlgebra.coeff_single,
+  have hz : (q60 sharp).coeff m = 0 := by
+    simp [q60, AddMonoidAlgebra.coeff_sum, AddMonoidAlgebra.coeff_single,
       Finsupp.finsetSum_apply, Finsupp.single_apply, fun j => (h j).symm]
   exact (Finsupp.mem_support_iff.mp hm) hz
 
-private lemma weightedBall_tentApprox (sharp : Bool) (d : ℕ) {s : ℝ} (hs : s ≤ 8 / 3) :
-    weightedBall d (tentApprox sharp) s = evalBall s ((polynomialKernel sharp) ^ d) := by
-  rw [show tentApprox sharp = fun x => evalDensity x (polynomialKernel sharp) from
-    (funext (evalDensity_polynomialKernel sharp)).symm]
-  refine weightedBall_eq_evalBall _ ?_ ?_ (C := 1) ?_ _ hs
+private lemma q71 (sharp : Bool) (d : ℕ) {s : ℝ} (hs : s ≤ 8 / 3) :
+    q21 d (q62 sharp) s = q28 s ((q61 sharp) ^ d) := by
+  rw [show q62 sharp = fun x => q30 x (q61 sharp) from
+    (funext (q66 sharp)).symm]
+  refine q34 _ ?_ ?_ (C := 1) ?_ _ hs
   · intro m hm
-    have hh := Finsupp.support_add (g₁ := baseKernel.coeff) (g₂ := (capKernel sharp).coeff)
-      (by simpa only [polynomialKernel, AddMonoidAlgebra.coeff_add] using hm : m ∈ _)
+    have hh := Finsupp.support_add (g₁ := q59.coeff) (g₂ := (q60 sharp).coeff)
+      (by simpa only [q61, AddMonoidAlgebra.coeff_add] using hm : m ∈ _)
     rcases Finset.mem_union.mp hh with h | h
-    · exact support_baseKernel h
-    · exact (support_capKernel h).2
-  · simpa only [evalDensity_polynomialKernel] using tentApprox_measurable sharp
+    · exact q69 h
+    · exact (q70 h).2
+  · simpa only [q66] using q67 sharp
   · intro x hx
-    obtain ⟨hl, hu, _⟩ := tentApprox_bounds sharp hx
-    rw [evalDensity_polynomialKernel, abs_of_nonneg ((tent_nonneg _).trans hl)]
+    obtain ⟨hl, hu, _⟩ := q68 sharp hx
+    rw [q66, abs_of_nonneg ((q40 _).trans hl)]
     exact hu
 
-private lemma integral_cond_radial {d : ℕ} (hd : 0 < d) (length : ℕ) (g : ℝ → ℝ) :
-    (∫ x : EuclideanSpace ℝ (Fin d), condFn length d x * g ‖x‖) =
+private lemma q72 {d : ℕ} (hd : 0 < d) (length : ℕ) (g : ℝ → ℝ) :
+    (∫ x : EuclideanSpace ℝ (Fin d), q0 length d x * g ‖x‖) =
       fitProbability length d * ∫ x : EuclideanSpace ℝ (Fin d), g ‖x‖ := by
-  have h := integral_radial_factor hd (fun _ => (1 : ℝ)) g (fun _ _ _ => rfl)
+  have h := q11 hd (fun _ => (1 : ℝ)) g (fun _ _ _ => rfl)
   simp only [one_mul, integral_const, smul_eq_mul, mul_one] at h
   have hV : (volume : Measure (EuclideanSpace ℝ (Fin d))).toSphere.real univ ≠ 0 := by
-    have hg := integral_radial_factor hd (fun _ => (1 : ℝ)) (fun r => Real.exp (-r ^ 2))
+    have hg := q11 hd (fun _ => (1 : ℝ)) (fun r => Real.exp (-r ^ 2))
       (fun _ _ _ => rfl)
-    simp only [one_mul, integral_const, smul_eq_mul, mul_one, integral_gaussian_euclidean] at hg
+    simp only [one_mul, integral_const, smul_eq_mul, mul_one, q12] at hg
     intro hz
     rw [hz, zero_mul] at hg
     have hh : 0 < (√Real.pi) ^ d := by positivity
     exact hh.ne' hg
-  rw [integral_radial_factor hd (condFn length d) g (fun r hr x => condFn_smul length d hr x),
-    fitProbability_eq_toSphere length d hd, h]
+  rw [q11 hd (q0 length d) g (fun r hr x => q4 length d hr x),
+    q10 length d hd, h]
   field_simp
 
-private lemma integral_gaussian_prod (d : ℕ) (f : ℝ → ℝ) :
+private lemma q73 (d : ℕ) (f : ℝ → ℝ) :
     (∫ x : EuclideanSpace ℝ (Fin d), (∏ i : Fin d, f (x i)) * Real.exp (- ‖x‖ ^ 2)) =
       (∫ t : ℝ, f t * Real.exp (-t ^ 2)) ^ d := by
   rw [← (PiLp.volume_preserving_toLp (Fin d)).integral_comp
@@ -1057,29 +1057,29 @@ private lemma integral_gaussian_prod (d : ℕ) (f : ℝ → ℝ) :
   have h (x : Fin d → ℝ) :
       (∏ i : Fin d, f ((WithLp.toLp 2 x) i)) * Real.exp (-‖WithLp.toLp 2 x‖ ^ 2) =
         ∏ i : Fin d, f (x i) * Real.exp (-(x i) ^ 2) := by
-    rw [norm_sq_eq_sum, ← Finset.sum_neg_distrib, Real.exp_sum, Finset.prod_mul_distrib]
+    rw [q35, ← Finset.sum_neg_distrib, Real.exp_sum, Finset.prod_mul_distrib]
   simp_rw [h]
   simpa only [Fintype.card_fin] using
     (integral_fintype_prod_volume_eq_pow (ι := Fin d) (fun x : ℝ => f x * Real.exp (-x ^ 2)))
 
-private lemma integrable_gaussian_prod (d : ℕ) {f : ℝ → ℝ}
+private lemma q74 (d : ℕ) {f : ℝ → ℝ}
     (hf : Integrable fun t : ℝ => f t * Real.exp (-t ^ 2)) :
     Integrable fun x : EuclideanSpace ℝ (Fin d) => (∏ i : Fin d, f (x i)) * Real.exp (- ‖x‖ ^ 2) := by
   apply ((PiLp.volume_preserving_toLp (Fin d)).integrable_comp_emb
     (MeasurableEquiv.toLp 2 (Fin d → ℝ)).measurableEmbedding).mp
   convert Integrable.fintype_prod (ι := Fin d) (μ := fun _ => volume) (fun _ => hf) using 1
   ext x
-  simp only [Function.comp_apply, norm_sq_eq_sum, ← Finset.sum_neg_distrib, Real.exp_sum,
+  simp only [Function.comp_apply, q35, ← Finset.sum_neg_distrib, Real.exp_sum,
     Finset.prod_mul_distrib]
   rfl
 
-private lemma integrable_gaussian_euclidean (d : ℕ) :
+private lemma q75 (d : ℕ) :
     Integrable fun x : EuclideanSpace ℝ (Fin d) => Real.exp (- ‖x‖ ^ 2) := by
   have h : Integrable (fun x : ℝ => Real.exp (-x ^ 2)) := by
     simpa using integrable_exp_neg_mul_sq (show (0 : ℝ) < 1 by norm_num)
-  simpa using integrable_gaussian_prod d (f := fun _ => 1) (by simpa using h)
+  simpa using q74 d (f := fun _ => 1) (by simpa using h)
 
-private lemma gaussian_ball_lower {d : ℕ} (hd : 81 ≤ d) :
+private lemma q76 {d : ℕ} (hd : 81 ≤ d) :
     (√Real.pi) ^ d / 2 ≤
       ∫ x in ball (0 : EuclideanSpace ℝ (Fin d)) ((4 / 5 : ℝ) * √(d : ℝ)),
         Real.exp (- ‖x‖ ^ 2) := by
@@ -1096,7 +1096,7 @@ private lemma gaussian_ball_lower {d : ℕ} (hd : 81 ≤ d) :
     dsimp [R]
     rw [mul_pow, Real.sq_sqrt (by positivity)]
     ring
-  have hg := integrable_gaussian_euclidean d
+  have hg := q75 d
   have hscale : Integrable (fun x : E => Real.exp (- ‖a • x‖ ^ 2)) := by
     exact (integrable_comp_smul_iff volume (fun x : E => Real.exp (-‖x‖ ^ 2)) ha.ne').2 hg
   have hA := integral_mono_of_nonneg (μ := volume) (f := fun x : E =>
@@ -1106,9 +1106,9 @@ private lemma gaussian_ball_lower {d : ℕ} (hd : 81 ≤ d) :
       (hscale.const_mul _) (Filter.Eventually.of_forall fun x => ?_)
   · rw [integral_indicator measurableSet_ball.compl, integral_const_mul,
       Measure.integral_comp_smul_of_nonneg volume (fun x : E => Real.exp (-‖x‖ ^ 2)) a (hR := ha.le),
-      show Module.finrank ℝ E = d by simp [E], smul_eq_mul, integral_gaussian_euclidean] at hA
+      show Module.finrank ℝ E = d by simp [E], smul_eq_mul, q12] at hA
     have hsplit := integral_add_compl (s := ball (0 : E) R) measurableSet_ball hg
-    rw [integral_gaussian_euclidean] at hsplit
+    rw [q12] at hsplit
     have hratio : Real.exp (-(4 / 25 : ℝ)) * a⁻¹ ≤ 99 / 100 := by
       have ha' : a⁻¹ ≤ 29 / 25 := by
         rw [← one_div]
@@ -1142,15 +1142,15 @@ private lemma gaussian_ball_lower {d : ℕ} (hd : 81 ≤ d) :
     · rw [indicator_of_notMem hx]
       positivity
 
-private lemma gaussian_tent_bound {c : ℝ} (hc : 0 < c) (hc' : c ≤ 1 / 4) :
-    (∫ x : ℝ, tent (c * x) * Real.exp (-x ^ 2)) ≤ √Real.pi * (1 - c / 2) := by
+private lemma q77 {c : ℝ} (hc : 0 < c) (hc' : c ≤ 1 / 4) :
+    (∫ x : ℝ, q39 (c * x) * Real.exp (-x ^ 2)) ≤ √Real.pi * (1 - c / 2) := by
   let A := Iio ((1 / c) ^ 2)
   have hg : Integrable (fun x : ℝ => Real.exp (-x ^ 2)) := by
     simpa using integrable_exp_neg_mul_sq (show (0 : ℝ) < 1 by norm_num)
-  have ht : Integrable (fun x : ℝ => tent (c * x) * Real.exp (-x ^ 2)) :=
-    hg.bdd_mul (by unfold tent; fun_prop) (Filter.Eventually.of_forall fun x => by
-      rw [Real.norm_eq_abs, abs_of_nonneg (tent_nonneg _)]
-      exact tent_le_one _)
+  have ht : Integrable (fun x : ℝ => q39 (c * x) * Real.exp (-x ^ 2)) :=
+    hg.bdd_mul (by unfold q39; fun_prop) (Filter.Eventually.of_forall fun x => by
+      rw [Real.norm_eq_abs, abs_of_nonneg (q40 _)]
+      exact q41 _)
   let F : ℝ → ℝ := fun x => c * (|x| * A.indicator (fun y => Real.exp (-y)) (x ^ 2))
   have hi : Integrable F := by
     have h : Integrable (fun x : ℝ => |x| * Real.exp (-x ^ 2)) := by
@@ -1166,7 +1166,7 @@ private lemma gaussian_tent_bound {c : ℝ} (hc : 0 < c) (hc' : c ≤ 1 / 4) :
     · simp [F, hx]
       positivity
   have hpos : (0 : ℝ) < 1 / c := by positivity
-  have hle : (∫ x : ℝ, F x) ≤ ∫ x : ℝ, Real.exp (-x ^ 2) - tent (c * x) * Real.exp (-x ^ 2) := by
+  have hle : (∫ x : ℝ, F x) ≤ ∫ x : ℝ, Real.exp (-x ^ 2) - q39 (c * x) * Real.exp (-x ^ 2) := by
     refine integral_mono hi (hg.sub ht) fun x => ?_
     by_cases hx : x ^ 2 ∈ A
     · have hxx : |x| < 1 / c := by
@@ -1177,13 +1177,13 @@ private lemma gaussian_tent_bound {c : ℝ} (hc : 0 < c) (hc' : c ≤ 1 / 4) :
         rw [abs_mul, abs_of_pos hc]
         exact ((lt_div_iff₀' hc).mp hxx).le
       have hcx' : c * |x| ≤ 1 := by simpa [abs_mul, abs_of_pos hc] using hcx
-      simp only [F, indicator_of_mem hx, tent, abs_mul, abs_of_pos hc,
+      simp only [F, indicator_of_mem hx, q39, abs_mul, abs_of_pos hc,
         max_eq_right (sub_nonneg.mpr hcx')]
       exact le_of_eq (by ring)
     · simp only [F, indicator_of_notMem hx, mul_zero, ge_iff_le]
-      exact sub_nonneg.mpr (mul_le_of_le_one_left (Real.exp_nonneg _) (tent_le_one _))
+      exact sub_nonneg.mpr (mul_le_of_le_one_left (Real.exp_nonneg _) (q41 _))
   have hF : (∫ x : ℝ, F x) = c * (1 - Real.exp (- ((1 / c) ^ 2))) := by
-    rw [show F = _ from rfl, integral_const_mul, integral_sq_abs]
+    rw [show F = _ from rfl, integral_const_mul, q16]
     congr 1
     have he := integral_inter_add_sdiff (μ := (volume : Measure ℝ))
       (s := Ioi 0) (t := A) (f := fun y => Real.exp (-y)) measurableSet_Iio
@@ -1211,7 +1211,7 @@ private lemma gaussian_tent_bound {c : ℝ} (hc : 0 < c) (hc' : c ≤ 1 / 4) :
     simpa using integral_gaussian 1] at hle
   linarith
 
-private lemma fitProbability_tail {length d : ℕ} (hl : 1 ≤ length) (hl' : length ≤ 16) (hd : 81 ≤ d) :
+private lemma q78 {length d : ℕ} (hl : 1 ≤ length) (hl' : length ≤ 16) (hd : 81 ≤ d) :
     fitProbability length d ≤ 2 * Real.exp (-((9 : ℝ) / 16 * length)) := by
   let E := EuclideanSpace ℝ (Fin d)
   let R : ℝ := (4 / 5) * √(d : ℝ)
@@ -1229,34 +1229,34 @@ private lemma fitProbability_tail {length d : ℕ} (hl : 1 ≤ length) (hl' : le
     have h16 : (length : ℝ) ≤ 16 := by exact_mod_cast hl'
     dsimp [R]
     linarith
-  have htw : Integrable (fun x : ℝ => tent (c * x) * Real.exp (-x ^ 2)) := by
+  have htw : Integrable (fun x : ℝ => q39 (c * x) * Real.exp (-x ^ 2)) := by
     have hg : Integrable (fun x : ℝ => Real.exp (-x ^ 2)) := by
       simpa using integrable_exp_neg_mul_sq (show (0 : ℝ) < 1 by norm_num)
-    exact hg.bdd_mul (by unfold tent; fun_prop) (Filter.Eventually.of_forall fun x => by
-      rw [Real.norm_of_nonneg (tent_nonneg _)]
-      exact tent_le_one _)
-  have hi : Integrable (fun x : E => condFn length d x * W ‖x‖) := by
-    apply (integrable_gaussian_euclidean d).mono' ?_ (Filter.Eventually.of_forall fun x => ?_)
-    · exact ((condFn_measurable length d).mul (show Measurable (fun x : E => W ‖x‖) by
+    exact hg.bdd_mul (by unfold q39; fun_prop) (Filter.Eventually.of_forall fun x => by
+      rw [Real.norm_of_nonneg (q40 _)]
+      exact q41 _)
+  have hi : Integrable (fun x : E => q0 length d x * W ‖x‖) := by
+    apply (q75 d).mono' ?_ (Filter.Eventually.of_forall fun x => ?_)
+    · exact ((q5 length d).mul (show Measurable (fun x : E => W ‖x‖) by
         apply Measurable.ite (measurableSet_lt continuous_norm.measurable measurable_const)
         · fun_prop
         · exact measurable_const)).aestronglyMeasurable
     · by_cases hx : ‖x‖ < R
       · dsimp only [W]
-        rw [if_pos hx, Real.norm_of_nonneg (mul_nonneg (condFn_nonneg _ _ _) (Real.exp_nonneg _))]
-        exact mul_le_of_le_one_left (Real.exp_nonneg _) (condFn_le_one _ _ _)
+        rw [if_pos hx, Real.norm_of_nonneg (mul_nonneg (q2 _ _ _) (Real.exp_nonneg _))]
+        exact mul_le_of_le_one_left (Real.exp_nonneg _) (q3 _ _ _)
       · simpa [W, hx] using Real.exp_nonneg (-‖x‖ ^ 2)
-  have h := integral_mono hi (integrable_gaussian_prod d htw) (g := fun x : E =>
-    (∏ i, tent (c * x i)) * Real.exp (- ‖x‖ ^ 2)) fun x => ?_
-  · rw [integral_cond_radial hd0, integral_gaussian_prod d (fun x => tent (c * x))] at h
+  have h := integral_mono hi (q74 d htw) (g := fun x : E =>
+    (∏ i, q39 (c * x i)) * Real.exp (- ‖x‖ ^ 2)) fun x => ?_
+  · rw [q72 hd0, q73 d (fun x => q39 (c * x))] at h
     have hW : (fun x : E => W ‖x‖) = (ball (0 : E) R).indicator (fun x => Real.exp (- ‖x‖ ^ 2)) := by
       ext x
       simp [W, indicator, mem_ball_zero_iff]
     rw [hW, integral_indicator measurableSet_ball] at h
-    have hp := mul_le_mul_of_nonneg_left (gaussian_ball_lower hd) (fitProbability_nonneg length d)
-    have hnon : 0 ≤ ∫ t : ℝ, tent (c * t) * Real.exp (-t ^ 2) :=
-      integral_nonneg fun x => mul_nonneg (tent_nonneg _) (Real.exp_nonneg _)
-    have hb := pow_le_pow_left₀ hnon (gaussian_tent_bound hc hc') d
+    have hp := mul_le_mul_of_nonneg_left (q76 hd) (q6 length d)
+    have hnon : 0 ≤ ∫ t : ℝ, q39 (c * t) * Real.exp (-t ^ 2) :=
+      integral_nonneg fun x => mul_nonneg (q40 _) (Real.exp_nonneg _)
+    have hb := pow_le_pow_left₀ hnon (q77 hc hc') d
     have he := pow_le_pow_left₀ (show 0 ≤ 1 - c / 2 by linarith)
       (show 1 - c / 2 ≤ Real.exp (-c / 2) by linarith [Real.add_one_le_exp (-c / 2)]) d
     have hgpos : 0 < (√Real.pi) ^ d := by positivity
@@ -1281,8 +1281,8 @@ private lemma fitProbability_tail {length d : ℕ} (hl : 1 ≤ length) (hl' : le
     · rw [if_pos h]
       apply mul_le_mul_of_nonneg_right _ (Real.exp_nonneg _)
       by_cases hx : x = 0
-      · simp [hx, condFn, tent]
-      · unfold condFn
+      · simp [hx, q0, q39]
+      · unfold q0
         refine Finset.prod_le_prod (fun _ _ => le_max_left _ _) fun i _ => ?_
         apply max_le_max le_rfl
         have hn : 0 < ‖x‖ := norm_pos_iff.mpr hx
@@ -1295,31 +1295,31 @@ private lemma fitProbability_tail {length d : ℕ} (hl : 1 ≤ length) (hl' : le
         rw [he]
         linarith
     · rw [if_neg h, mul_zero]
-      exact mul_nonneg (Finset.prod_nonneg fun _ _ => tent_nonneg _) (Real.exp_nonneg _)
+      exact mul_nonneg (Finset.prod_nonneg fun _ _ => q40 _) (Real.exp_nonneg _)
 
-private def fastChoose (n k : ℕ) : ℕ :=
+private def q79 (n k : ℕ) : ℕ :=
   if k ≤ n then n.factorial / (k.factorial * (n-k).factorial) else 0
 
-private lemma fastChoose_eq (n k : ℕ) : fastChoose n k = n.choose k := by
+private lemma q80 (n k : ℕ) : q79 n k = n.choose k := by
   by_cases hk : k ≤ n
-  · rw [fastChoose, if_pos hk, Nat.choose_eq_factorial_div_factorial hk]
-  · simp [fastChoose, hk, Nat.choose_eq_zero_of_lt (lt_of_not_ge hk)]
+  · rw [q79, if_pos hk, Nat.choose_eq_factorial_div_factorial hk]
+  · simp [q79, hk, Nat.choose_eq_zero_of_lt (lt_of_not_ge hk)]
 
-private lemma add_pow_rev {R : Type*} [CommSemiring R] (x y : R) (n : ℕ) :
+private lemma q81 {R : Type*} [CommSemiring R] (x y : R) (n : ℕ) :
     (x + y) ^ n = ∑ i ∈ Finset.range (n + 1), x ^ (n-i) * y ^ i * (n.choose i : R) := by
   rw [add_comm x y, add_pow]
   simp_rw [mul_comm (y ^ _) (x ^ _)]
 
-private def capRationalCoeff (sharp : Bool) (j : ℕ) : ℚ :=
+private def q82 (sharp : Bool) (j : ℕ) : ℚ :=
   if sharp then
     (if j = 0 then 1 + 1 / 2 ^ 35 else 0) -
-      (3 / 4) * ∑ k ∈ Finset.range 36, invSqrtCoeff k *
-        ((fastChoose k j : ℚ) * (7 / 16) ^ (k-j) * (-(9 / 16)) ^ j)
+      (3 / 4) * ∑ k ∈ Finset.range 36, q44 k *
+        ((q79 k j : ℚ) * (7 / 16) ^ (k-j) * (-(9 / 16)) ^ j)
   else if j = 1 then 1 / 2 else 0
 
-private lemma coeff_binomial (a b : ℚ) (k j : ℕ) :
+private lemma q83 (a b : ℚ) (k j : ℕ) :
     ((Polynomial.C a + Polynomial.C b * Polynomial.X) ^ k).coeff j =
-      (fastChoose k j : ℚ) * a ^ (k-j) * b ^ j := by
+      (q79 k j : ℚ) * a ^ (k-j) * b ^ j := by
   have he (i : ℕ) :
       Polynomial.C a ^ (k-i) * (Polynomial.C b * Polynomial.X) ^ i *
           (k.choose i : Polynomial ℚ) =
@@ -1328,36 +1328,36 @@ private lemma coeff_binomial (a b : ℚ) (k j : ℕ) :
     rw [mul_comm _ (Polynomial.C (k.choose i : ℚ)), ← mul_assoc, ← map_mul]
     congr 2
     ring
-  rw [add_pow_rev]
+  rw [q81]
   simp_rw [he, Polynomial.finsetSum_coeff, Polynomial.coeff_C_mul_X_pow]
   by_cases hk : j ≤ k
   · rw [Finset.sum_ite_eq]
-    simp [Finset.mem_range.mpr (by omega : j < k + 1), fastChoose_eq]
+    simp [Finset.mem_range.mpr (by omega : j < k + 1), q80]
     ring
   · rw [Finset.sum_ite_eq]
-    simp [fastChoose, hk, show j ∉ Finset.range (k+1) by simp; omega]
+    simp [q79, hk, show j ∉ Finset.range (k+1) by simp; omega]
 
-private lemma capRationalCoeff_eq (sharp : Bool) (j : ℕ) :
-    capRationalCoeff sharp j = capCoeff sharp j := by
+private lemma q84 (sharp : Bool) (j : ℕ) :
+    q82 sharp j = q51 sharp j := by
   cases sharp
-  · simp [capRationalCoeff, capCoeff, capPolynomial, Polynomial.coeff_X, eq_comm (a := j)]
-  · simp only [capRationalCoeff, capCoeff, capPolynomial, if_true, Polynomial.coeff_sub,
+  · simp [q82, q51, q49, Polynomial.coeff_X, eq_comm (a := j)]
+  · simp only [q82, q51, q49, if_true, Polynomial.coeff_sub,
       Polynomial.coeff_C, Polynomial.coeff_C_mul, Polynomial.finsetSum_coeff]
     congr 2
     refine Finset.sum_congr rfl fun k _ => ?_
-    rw [sub_eq_add_neg, ← neg_mul, ← map_neg, coeff_binomial]
+    rw [sub_eq_add_neg, ← neg_mul, ← map_neg, q83]
 
-private def capBasis (sharp : Bool) (j : ℕ) : ℚ :=
-  if j < capDegree sharp then capRationalCoeff sharp j * j.factorial else 0
+private def q85 (sharp : Bool) (j : ℕ) : ℚ :=
+  if j < q56 sharp then q82 sharp j * j.factorial else 0
 
-private def capTerms (sharp : Bool) (b : ℕ) : ℕ := if b = 0 then 1 else b * (capDegree sharp - 1) + 1
+private def q86 (sharp : Bool) (b : ℕ) : ℕ := if b = 0 then 1 else b * (q56 sharp - 1) + 1
 
-private def capPowerCoeff (sharp : Bool) (b j : ℕ) : ℚ :=
+private def q87 (sharp : Bool) (b j : ℕ) : ℚ :=
   if b = 0 then if j = 0 then 1 else 0
-  else if b = 1 then capBasis sharp j
-  else ∑ i ∈ Finset.range (j+1), capBasis sharp i * capBasis sharp (j-i)
+  else if b = 1 then q85 sharp j
+  else ∑ i ∈ Finset.range (j+1), q85 sharp i * q85 sharp (j-i)
 
-private def sharpCapBasis : Array ℚ := #[
+private def q88 : Array ℚ := #[
   23957341282548080320351457276602322965961427034802853 / 822752278660603021077484591278675252491367932816789931674304512,
   411376139329729703236844465579086272095773823787207119644458591 / 822752278660603021077484591278675252491367932816789931674304512,
   -308532104484567720770766050549309941694363006047763368217932257 / 411376139330301510538742295639337626245683966408394965837152256,
@@ -1396,7 +1396,7 @@ private def sharpCapBasis : Array ℚ := #[
   253356251105288307311929019396558398760607985911435588161959417037111050492226953125 / 191561942608236107294793378393788647952342390272950272
 ]
 
-private def sharpCapSquare : Array ℚ := #[
+private def q89 : Array ℚ := #[
   573954201328482498093515896360764805412425335026158179644478770307079626215208423162088096313700576939609 / 676921312041214565326761275425557544784286395355423968547480366360991530225982818124993751490268451683933401113623918903558144,
   9855478565419384395486446917482630896487135263704824522636619274858572180947697688410499650283327870308861607160123 / 338460656020607282663380637712778772392143197677711984273740183180495765112991409062496875745134225841966700556811959451779072,
   169230327980266749876061146929900405061643433692792945315081662140633170354231610664447880371140420168893875111448304296388397 / 676921312041214565326761275425557544784286395355423968547480366360991530225982818124993751490268451683933401113623918903558144,
@@ -1472,131 +1472,131 @@ private def sharpCapSquare : Array ℚ := #[
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 8192 in
-private lemma sharpCapBasis_verified :
-    (List.range 36).all (fun j => decide (sharpCapBasis[j]! = capBasis true j)) = true := by
+private lemma q90 :
+    (List.range 36).all (fun j => decide (q88[j]! = q85 true j)) = true := by
   decide +kernel
 
-private def quickCapBasis (sharp : Bool) (j : ℕ) : ℚ :=
-  if sharp then if j < 36 then sharpCapBasis[j]! else 0
-  else capBasis false j
+private def q91 (sharp : Bool) (j : ℕ) : ℚ :=
+  if sharp then if j < 36 then q88[j]! else 0
+  else q85 false j
 
-private lemma quickCapBasis_eq (sharp : Bool) (j : ℕ) :
-    quickCapBasis sharp j = capBasis sharp j := by
+private lemma q92 (sharp : Bool) (j : ℕ) :
+    q91 sharp j = q85 sharp j := by
   cases sharp
   · rfl
   · by_cases hj : j < 36
-    · simpa [quickCapBasis, hj] using
-        (of_decide_eq_true (List.all_eq_true.mp sharpCapBasis_verified j (List.mem_range.mpr hj)))
-    · simp [quickCapBasis, capBasis, capDegree, hj]
+    · simpa [q91, hj] using
+        (of_decide_eq_true (List.all_eq_true.mp q90 j (List.mem_range.mpr hj)))
+    · simp [q91, q85, q56, hj]
 
-private def quickCapSquare (j : ℕ) : ℚ :=
-  ∑ i ∈ Finset.range (j+1), quickCapBasis true i * quickCapBasis true (j-i)
+private def q93 (j : ℕ) : ℚ :=
+  ∑ i ∈ Finset.range (j+1), q91 true i * q91 true (j-i)
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 8192 in
-private lemma sharpCapSquare_verified :
-    (List.range 71).all (fun j => decide (sharpCapSquare[j]! = quickCapSquare j)) = true := by
+private lemma q94 :
+    (List.range 71).all (fun j => decide (q89[j]! = q93 j)) = true := by
   decide +kernel
 
-private def quickCapPower (sharp : Bool) (b j : ℕ) : ℚ :=
+private def q95 (sharp : Bool) (b j : ℕ) : ℚ :=
   if sharp then
     if b = 0 then if j = 0 then 1 else 0
-    else if b = 1 then quickCapBasis true j
-    else sharpCapSquare[j]!
-  else capPowerCoeff false b j
+    else if b = 1 then q91 true j
+    else q89[j]!
+  else q87 false b j
 
-private lemma quickCapPower_eq (sharp : Bool) {b j : ℕ} (hb : b < 3)
-    (hj : j < capTerms sharp b) : quickCapPower sharp b j = capPowerCoeff sharp b j := by
+private lemma q96 (sharp : Bool) {b j : ℕ} (hb : b < 3)
+    (hj : j < q86 sharp b) : q95 sharp b j = q87 sharp b j := by
   cases sharp
   · rfl
   · interval_cases b
     · rfl
-    · simp [quickCapPower, capPowerCoeff, quickCapBasis_eq]
-    · have h : j < 71 := by simpa [capTerms, capDegree] using hj
+    · simp [q95, q87, q92]
+    · have h : j < 71 := by simpa [q86, q56] using hj
       have hh := of_decide_eq_true
-        (List.all_eq_true.mp sharpCapSquare_verified j (List.mem_range.mpr h))
-      simpa [quickCapPower, capPowerCoeff, quickCapSquare, quickCapBasis_eq] using hh
+        (List.all_eq_true.mp q94 j (List.mem_range.mpr h))
+      simpa [q95, q87, q93, q92] using hh
 
-private noncomputable def capBasisPolynomial (sharp : Bool) : Polynomial ℚ :=
-  ∑ j ∈ Finset.range (capDegree sharp), Polynomial.C (capBasis sharp j) * Polynomial.X ^ j
+private noncomputable def q97 (sharp : Bool) : Polynomial ℚ :=
+  ∑ j ∈ Finset.range (q56 sharp), Polynomial.C (q85 sharp j) * Polynomial.X ^ j
 
-private lemma coeff_capBasisPolynomial (sharp : Bool) (j : ℕ) :
-    (capBasisPolynomial sharp).coeff j = capBasis sharp j := by
-  rw [capBasisPolynomial, Polynomial.finsetSum_coeff]
+private lemma q98 (sharp : Bool) (j : ℕ) :
+    (q97 sharp).coeff j = q85 sharp j := by
+  rw [q97, Polynomial.finsetSum_coeff]
   simp_rw [Polynomial.coeff_C_mul_X_pow]
   rw [Finset.sum_ite_eq]
-  by_cases hj : j < capDegree sharp
+  by_cases hj : j < q56 sharp
   · simp [Finset.mem_range, hj]
-  · simp [Finset.mem_range, hj, capBasis]
+  · simp [Finset.mem_range, hj, q85]
 
-private lemma capBasisPolynomial_degree (sharp : Bool) :
-    (capBasisPolynomial sharp).natDegree ≤ capDegree sharp - 1 := by
+private lemma q99 (sharp : Bool) :
+    (q97 sharp).natDegree ≤ q56 sharp - 1 := by
   apply Polynomial.natDegree_sum_le_of_forall_le
   intro j hj
   apply Polynomial.natDegree_mul_le.trans
   simpa using Nat.le_sub_one_of_lt (Finset.mem_range.mp hj)
 
-private lemma capBasisPolynomial_coeff_pow (sharp : Bool) {b : ℕ} (hb : b < 3) (j : ℕ) :
-    ((capBasisPolynomial sharp) ^ b).coeff j = capPowerCoeff sharp b j := by
+private lemma q100 (sharp : Bool) {b : ℕ} (hb : b < 3) (j : ℕ) :
+    ((q97 sharp) ^ b).coeff j = q87 sharp b j := by
   interval_cases b
-  · simp [capPowerCoeff, Polynomial.coeff_one]
-  · simp [capPowerCoeff, coeff_capBasisPolynomial]
-  · simp only [capPowerCoeff, show ¬ (2 : ℕ) = 0 by decide, show ¬ (2 : ℕ) = 1 by decide, if_false]
+  · simp [q87, Polynomial.coeff_one]
+  · simp [q87, q98]
+  · simp only [q87, show ¬ (2 : ℕ) = 0 by decide, show ¬ (2 : ℕ) = 1 by decide, if_false]
     rw [pow_two, Polynomial.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    simp [coeff_capBasisPolynomial]
+    simp [q98]
 
-private noncomputable def coreMonomial : Kernel :=
+private noncomputable def q101 : q25 :=
   AddMonoidAlgebra.single (0, 2) 1
 
-private noncomputable def capMonomial : Kernel :=
+private noncomputable def q102 : q25 :=
   AddMonoidAlgebra.single (1, 2) 1
 
-private lemma capKernel_eq (sharp : Bool) :
-    capKernel sharp = capMonomial * (capBasisPolynomial sharp).eval₂ (algebraMap ℚ Kernel) coreMonomial := by
-  rw [capBasisPolynomial, Polynomial.eval₂_finsetSum, Finset.mul_sum, capKernel]
+private lemma q103 (sharp : Bool) :
+    q60 sharp = q102 * (q97 sharp).eval₂ (algebraMap ℚ q25) q101 := by
+  rw [q97, Polynomial.eval₂_finsetSum, Finset.mul_sum, q60]
   refine Finset.sum_congr rfl fun j hj => ?_
-  have hscalar : algebraMap ℚ Kernel (capBasis sharp j) =
-      AddMonoidAlgebra.single (0, 0) (capBasis sharp j : ℝ) := by
+  have hscalar : algebraMap ℚ q25 (q85 sharp j) =
+      AddMonoidAlgebra.single (0, 0) (q85 sharp j : ℝ) := by
     simp [show (0 : ℕ × ℕ) = (0, 0) by rfl]
   rw [Polynomial.eval₂_mul, Polynomial.eval₂_C, Polynomial.eval₂_pow, Polynomial.eval₂_X,
-    hscalar, coreMonomial, capMonomial, AddMonoidAlgebra.single_pow, AddMonoidAlgebra.single_mul_single,
+    hscalar, q101, q102, AddMonoidAlgebra.single_pow, AddMonoidAlgebra.single_mul_single,
     AddMonoidAlgebra.single_mul_single]
-  simp [capBasis, Finset.mem_range.mp hj, capRationalCoeff_eq, mul_comm, add_comm]
+  simp [q85, Finset.mem_range.mp hj, q84, mul_comm, add_comm]
 
-private lemma capKernel_pow (sharp : Bool) (b : ℕ) :
-    (capKernel sharp) ^ b =
-      ∑ j ∈ Finset.range (capTerms sharp b),
-        AddMonoidAlgebra.single (b, 2*b + 2*j) ((((capBasisPolynomial sharp)^b).coeff j) : ℝ) := by
-  have hdeg : ((capBasisPolynomial sharp)^b).natDegree < capTerms sharp b := by
+private lemma q104 (sharp : Bool) (b : ℕ) :
+    (q60 sharp) ^ b =
+      ∑ j ∈ Finset.range (q86 sharp b),
+        AddMonoidAlgebra.single (b, 2*b + 2*j) ((((q97 sharp)^b).coeff j) : ℝ) := by
+  have hdeg : ((q97 sharp)^b).natDegree < q86 sharp b := by
     by_cases h : b = 0
-    · simp [h, capTerms]
-    · rw [capTerms, if_neg h, Polynomial.natDegree_pow]
-      exact Nat.lt_succ_of_le (Nat.mul_le_mul_left b (capBasisPolynomial_degree sharp))
-  have hs := Polynomial.as_sum_range_C_mul_X_pow' ((capBasisPolynomial sharp)^b) hdeg
-  rw [capKernel_eq, mul_pow, ← Polynomial.eval₂_pow]
+    · simp [h, q86]
+    · rw [q86, if_neg h, Polynomial.natDegree_pow]
+      exact Nat.lt_succ_of_le (Nat.mul_le_mul_left b (q99 sharp))
+  have hs := Polynomial.as_sum_range_C_mul_X_pow' ((q97 sharp)^b) hdeg
+  rw [q103, mul_pow, ← Polynomial.eval₂_pow]
   conv_lhs => rw [hs]
   rw [Polynomial.eval₂_finsetSum, Finset.mul_sum]
   refine Finset.sum_congr rfl fun j _ => ?_
   simp only [Polynomial.eval₂_mul, Polynomial.eval₂_C, Polynomial.eval₂_pow, Polynomial.eval₂_X]
-  have hscalar (q : ℚ) : algebraMap ℚ Kernel q = AddMonoidAlgebra.single (0, 0) (q : ℝ) := by
+  have hscalar (q : ℚ) : algebraMap ℚ q25 q = AddMonoidAlgebra.single (0, 0) (q : ℝ) := by
     simp [show (0 : ℕ × ℕ) = (0, 0) by rfl]
-  rw [hscalar, capMonomial, coreMonomial, AddMonoidAlgebra.single_pow, AddMonoidAlgebra.single_pow,
+  rw [hscalar, q102, q101, AddMonoidAlgebra.single_pow, AddMonoidAlgebra.single_pow,
     AddMonoidAlgebra.single_mul_single, AddMonoidAlgebra.single_mul_single]
   simp only [one_pow, one_mul, mul_one]
   congr 1
   change (b * 1 + (0 + j * 0), b * 2 + (0 + j * 2)) = (b, 2 * b + 2 * j)
   simp [mul_comm]
 
-private lemma baseKernel_pow (k : ℕ) :
-    baseKernel ^ k = ∑ i ∈ Finset.range (k+1),
+private lemma q105 (k : ℕ) :
+    q59 ^ k = ∑ i ∈ Finset.range (k+1),
       AddMonoidAlgebra.single (0, k+i)
-        ((√Real.pi) ^ (k-i) * (-1 : ℝ) ^ i * (fastChoose k i : ℝ)) := by
-  rw [baseKernel, add_pow_rev]
+        ((√Real.pi) ^ (k-i) * (-1 : ℝ) ^ i * (q79 k i : ℝ)) := by
+  rw [q59, q81]
   refine Finset.sum_congr rfl fun i hi => ?_
   have hik : i ≤ k := Nat.le_of_lt_succ (Finset.mem_range.mp hi)
   rw [AddMonoidAlgebra.single_pow, AddMonoidAlgebra.single_pow,
-    AddMonoidAlgebra.single_mul_single, fastChoose_eq]
-  have hn : (↑(k.choose i) : Kernel) = AddMonoidAlgebra.single (0, 0) (k.choose i : ℝ) := by
+    AddMonoidAlgebra.single_mul_single, q80]
+  have hn : (↑(k.choose i) : q25) = AddMonoidAlgebra.single (0, 0) (k.choose i : ℝ) := by
     simp [AddMonoidAlgebra.natCast_def, show (0 : ℕ × ℕ) = (0, 0) by rfl]
   rw [hn, AddMonoidAlgebra.single_mul_single]
   congr 1
@@ -1605,105 +1605,105 @@ private lemma baseKernel_pow (k : ℕ) :
   congr 1
   omega
 
-private lemma evalBall_polynomialKernel (sharp : Bool) (d : ℕ) {s : ℝ} (hs : s ≤ 8 / 3) :
-    evalBall s ((polynomialKernel sharp)^d) =
+private lemma q106 (sharp : Bool) (d : ℕ) {s : ℝ} (hs : s ≤ 8 / 3) :
+    q28 s ((q61 sharp)^d) =
       ∑ b ∈ Finset.range (min d 2 + 1), ∑ i ∈ Finset.range (d-b+1),
-        ∑ j ∈ Finset.range (capTerms sharp b),
-          (fastChoose d b : ℝ) * (fastChoose (d-b) i : ℝ) * (-1 : ℝ)^i *
-          (√Real.pi)^(d-b-i) * (capPowerCoeff sharp b j : ℝ) *
-          ballMoment (d-b+i+ (2*b+2*j)) (s-b) := by
-  rw [polynomialKernel, add_pow_rev, map_sum]
+        ∑ j ∈ Finset.range (q86 sharp b),
+          (q79 d b : ℝ) * (q79 (d-b) i : ℝ) * (-1 : ℝ)^i *
+          (√Real.pi)^(d-b-i) * (q87 sharp b j : ℝ) *
+          q14 (d-b+i+ (2*b+2*j)) (s-b) := by
+  rw [q61, q81, map_sum]
   refine (Finset.sum_subset (Finset.range_mono (by omega : min d 2 + 1 ≤ d + 1)) ?_).symm.trans ?_
   · intro b hb hnb
     have hb' : b ≤ d := Nat.le_of_lt_succ (Finset.mem_range.mp hb)
     have h3 : 3 ≤ b := by
       simp only [Finset.mem_range] at hnb
       omega
-    rw [baseKernel_pow, capKernel_pow, Finset.sum_mul, Finset.sum_mul, map_sum]
+    rw [q105, q104, Finset.sum_mul, Finset.sum_mul, map_sum]
     refine Finset.sum_eq_zero fun i _ => ?_
     rw [Finset.mul_sum, Finset.sum_mul, map_sum]
     refine Finset.sum_eq_zero fun j _ => ?_
-    have hn : (↑(d.choose b) : Kernel) = AddMonoidAlgebra.single (0, 0) (d.choose b : ℝ) := by
+    have hn : (↑(d.choose b) : q25) = AddMonoidAlgebra.single (0, 0) (d.choose b : ℝ) := by
       simp [AddMonoidAlgebra.natCast_def, show (0 : ℕ × ℕ) = (0, 0) by rfl]
     rw [hn, AddMonoidAlgebra.single_mul_single, AddMonoidAlgebra.single_mul_single,
-      evalBall, evaluateKernel_single]
+      q28, evaluateKernel_single]
     have hcast : (3 : ℝ) ≤ b := by exact_mod_cast h3
-    simp [ballMoment, show ¬0 < s - (b : ℝ) by linarith]
+    simp [q14, show ¬0 < s - (b : ℝ) by linarith]
   · refine Finset.sum_congr rfl fun b hb => ?_
     have hb' : b < 3 := by have := Finset.mem_range.mp hb; omega
-    rw [baseKernel_pow, capKernel_pow, Finset.sum_mul, Finset.sum_mul, map_sum]
+    rw [q105, q104, Finset.sum_mul, Finset.sum_mul, map_sum]
     refine Finset.sum_congr rfl fun i _ => ?_
     rw [Finset.mul_sum, Finset.sum_mul, map_sum]
     refine Finset.sum_congr rfl fun j _ => ?_
-    have hn : (↑(d.choose b) : Kernel) = AddMonoidAlgebra.single (0, 0) (d.choose b : ℝ) := by
+    have hn : (↑(d.choose b) : q25) = AddMonoidAlgebra.single (0, 0) (d.choose b : ℝ) := by
       simp [AddMonoidAlgebra.natCast_def, show (0 : ℕ × ℕ) = (0, 0) by rfl]
-    rw [hn, AddMonoidAlgebra.single_mul_single, AddMonoidAlgebra.single_mul_single, evalBall,
-      evaluateKernel_single, capBasisPolynomial_coeff_pow sharp hb']
-    simp only [Prod.mk_add_mk, zero_add, add_zero, fastChoose_eq]
+    rw [hn, AddMonoidAlgebra.single_mul_single, AddMonoidAlgebra.single_mul_single, q28,
+      evaluateKernel_single, q100 sharp hb']
+    simp only [Prod.mk_add_mk, zero_add, add_zero, q80]
     congr 1 <;> ring
 
-private def gammaFactor : ℕ → ℚ
+private def q107 : ℕ → ℚ
   | 0 => 1
   | 1 => 2
-  | n + 2 => gammaFactor n * (2 / (n + 2 : ℚ))
+  | n + 2 => q107 n * (2 / (n + 2 : ℚ))
 
-private lemma gammaFactor_pos (n : ℕ) : 0 < gammaFactor n := by
+private lemma q108 (n : ℕ) : 0 < q107 n := by
   induction n using Nat.twoStepInduction with
-  | zero => norm_num [gammaFactor]
-  | one => norm_num [gammaFactor]
+  | zero => norm_num [q107]
+  | one => norm_num [q107]
   | more n hn _ =>
-    rw [gammaFactor]
+    rw [q107]
     exact mul_pos hn (by positivity)
 
-private lemma gammaFactor_spec (n : ℕ) :
-    (gammaFactor n : ℝ) * Real.Gamma ((n : ℝ) / 2 + 1) = (√Real.pi) ^ (n % 2) := by
+private lemma q109 (n : ℕ) :
+    (q107 n : ℝ) * Real.Gamma ((n : ℝ) / 2 + 1) = (√Real.pi) ^ (n % 2) := by
   induction n using Nat.twoStepInduction with
-  | zero => norm_num [gammaFactor]
+  | zero => norm_num [q107]
   | one =>
     rw [show (↑(1 : ℕ) : ℝ) / 2 + 1 = (1 / 2 : ℝ) + 1 by norm_num,
       Real.Gamma_add_one (by norm_num), Real.Gamma_one_half_eq]
-    norm_num [gammaFactor]
+    norm_num [q107]
     ring
   | more n hn _ =>
-    rw [gammaFactor]
+    rw [q107]
     push_cast
     rw [show ((n : ℝ) + 2) / 2 + 1 = ((n : ℝ) / 2 + 1) + 1 by ring,
       Real.Gamma_add_one (by positivity),
       show (n + 2) % 2 = n % 2 by omega, ← hn]
     calc
       _ = ((2 : ℝ) / ((n : ℝ) + 2) * ((n : ℝ) / 2 + 1)) *
-          ((gammaFactor n : ℝ) * Real.Gamma ((n : ℝ) / 2 + 1)) := by ring
+          ((q107 n : ℝ) * Real.Gamma ((n : ℝ) / 2 + 1)) := by ring
       _ = _ := by
         have h : (2 : ℝ) / ((n : ℝ) + 2) * ((n : ℝ) / 2 + 1) = 1 := by
           field_simp
           <;> ring
         rw [h, one_mul]
 
-private lemma sqrt_pow_split {s : ℝ} (hs : 0 ≤ s) (n : ℕ) :
+private lemma q110 {s : ℝ} (hs : 0 ≤ s) (n : ℕ) :
     (√s) ^ n = s ^ (n / 2) * (√s) ^ (n % 2) := by
   conv_lhs => rw [show n = 2 * (n / 2) + n % 2 by omega]
   rw [pow_add, pow_mul, Real.sq_sqrt hs]
 
-private noncomputable def closedMoment (s : ℝ) (n a : ℕ) : ℝ :=
-  if 0 < s then (gammaFactor n : ℝ) * s ^ (n / 2) *
+private noncomputable def q111 (s : ℝ) (n a : ℕ) : ℝ :=
+  if 0 < s then (q107 n : ℝ) * s ^ (n / 2) *
     (√s) ^ (n % 2) * Real.pi ^ (a / 2) else 0
 
-private lemma closedMoment_eq (s : ℝ) {n a : ℕ} (hpar : n % 2 = a % 2) :
-    closedMoment s n a = (√Real.pi) ^ a * ballMoment n s := by
+private lemma q112 (s : ℝ) {n a : ℕ} (hpar : n % 2 = a % 2) :
+    q111 s n a = (√Real.pi) ^ a * q14 n s := by
   by_cases hs : 0 < s
-  · rw [closedMoment, ballMoment, if_pos hs, if_pos hs,
+  · rw [q111, q14, if_pos hs, if_pos hs,
       show (n : ℝ) / 2 = (1 / 2 : ℝ) * n by ring, Real.rpow_mul hs.le,
       ← Real.sqrt_eq_rpow, Real.rpow_natCast,
-      sqrt_pow_split hs.le n, sqrt_pow_split Real.pi_nonneg a, ← hpar]
+      q110 hs.le n, q110 Real.pi_nonneg a, ← hpar]
     have hG := (Real.Gamma_pos_of_pos (show 0 < (n : ℝ) / 2 + 1 by positivity)).ne'
     rw [show (1 / 2 : ℝ) * n + 1 = (n : ℝ) / 2 + 1 by ring]
     simp only [← mul_div_assoc]
     apply (eq_div_iff hG).2
     calc
-      _ = ((gammaFactor n : ℝ) * Real.Gamma ((n : ℝ) / 2 + 1)) *
+      _ = ((q107 n : ℝ) * Real.Gamma ((n : ℝ) / 2 + 1)) *
           (s ^ (n / 2) * √s ^ (n % 2) * Real.pi ^ (a / 2)) := by ring
-      _ = _ := by rw [gammaFactor_spec]; ring
-  · simp [closedMoment, ballMoment, hs]
+      _ = _ := by rw [q109]; ring
+  · simp [q111, q14, hs]
 
 private structure Enclosure where
   lower : ℚ
@@ -1744,104 +1744,104 @@ private lemma Enclosure.sum_bounds {s : Finset ℕ} {f : ℕ → Enclosure} {g :
   simp only [Enclosure.bounds, Enclosure.sum, Rat.cast_sum]
   exact ⟨Finset.sum_le_sum (fun i hi => (h i hi).1), Finset.sum_le_sum (fun i hi => (h i hi).2)⟩
 
-private def sqrtScale : ℕ := 10 ^ 22
+private def q113 : ℕ := 10 ^ 22
 
-private def sqrtFloor (s : ℚ) : ℕ :=
-  (Int.toNat (Int.floor (s * (sqrtScale : ℚ) ^ 2))).sqrt
+private def q114 (s : ℚ) : ℕ :=
+  (Int.toNat (Int.floor (s * (q113 : ℚ) ^ 2))).sqrt
 
-private def sqrtEnclosure (s : ℚ) : Enclosure :=
-  ⟨(sqrtFloor s : ℚ) / sqrtScale, ((sqrtFloor s + 1 : ℕ) : ℚ) / sqrtScale⟩
+private def q115 (s : ℚ) : Enclosure :=
+  ⟨(q114 s : ℚ) / q113, ((q114 s + 1 : ℕ) : ℚ) / q113⟩
 
-private lemma sqrtEnclosure_bounds {s : ℚ} (hs : 0 ≤ s) :
-    (sqrtEnclosure s).bounds (√(s : ℝ)) := by
-  let c : ℚ := s * (sqrtScale : ℚ) ^ 2
+private lemma q116 {s : ℚ} (hs : 0 ≤ s) :
+    (q115 s).bounds (√(s : ℝ)) := by
+  let c : ℚ := s * (q113 : ℚ) ^ 2
   have hc : 0 ≤ c := mul_nonneg hs (sq_nonneg _)
   have hc' : 0 ≤ ⌊c⌋ := Int.floor_nonneg.mpr hc
   let m := (⌊c⌋ : ℤ).toNat
   have hm : (m : ℤ) = ⌊c⌋ := Int.toNat_of_nonneg hc'
   have hl : (m : ℚ) ≤ c := by exact_mod_cast (hm ▸ Int.floor_le c)
   have hu : c < (m : ℚ) + 1 := by exact_mod_cast (hm ▸ Int.lt_floor_add_one c)
-  have hh : (sqrtFloor s : ℕ) = m.sqrt := rfl
+  have hh : (q114 s : ℕ) = m.sqrt := rfl
   have hr₁ : (m.sqrt : ℚ) ^ 2 ≤ m := by exact_mod_cast (show m.sqrt ^ 2 ≤ m by
     simpa [pow_two] using Nat.sqrt_le m)
   have hr₂ : (m : ℚ) + 1 ≤ ((m.sqrt + 1 : ℕ) : ℚ) ^ 2 := by
     exact_mod_cast (show m + 1 ≤ (m.sqrt + 1) ^ 2 by
       simpa [pow_two] using Nat.lt_succ_sqrt m)
-  have hscale : (0 : ℝ) < (sqrtScale : ℝ) := by norm_num [sqrtScale]
+  have hscale : (0 : ℝ) < (q113 : ℝ) := by norm_num [q113]
   have hs' : 0 ≤ (s : ℝ) := by exact_mod_cast hs
-  have hlow : (m.sqrt : ℝ) ^ 2 ≤ (s : ℝ) * (sqrtScale : ℝ) ^ 2 := by
+  have hlow : (m.sqrt : ℝ) ^ 2 ≤ (s : ℝ) * (q113 : ℝ) ^ 2 := by
     exact_mod_cast hr₁.trans hl
-  have hupp : (s : ℝ) * (sqrtScale : ℝ) ^ 2 ≤ ((m.sqrt + 1 : ℕ) : ℝ) ^ 2 := by
+  have hupp : (s : ℝ) * (q113 : ℝ) ^ 2 ≤ ((m.sqrt + 1 : ℕ) : ℝ) ^ 2 := by
     exact_mod_cast hu.le.trans hr₂
-  unfold Enclosure.bounds sqrtEnclosure
+  unfold Enclosure.bounds q115
   push_cast
   rw [hh]
   constructor
   · apply (div_le_iff₀ hscale).2
-    have H : (m.sqrt : ℝ) ^ 2 ≤ (√(s : ℝ) * sqrtScale) ^ 2 := by
+    have H : (m.sqrt : ℝ) ^ 2 ≤ (√(s : ℝ) * q113) ^ 2 := by
       rw [mul_pow, Real.sq_sqrt hs']
       exact hlow
     exact (pow_le_pow_iff_left₀ (by positivity) (by positivity) (by decide : (2 : ℕ) ≠ 0)).mp H
   · apply (le_div_iff₀ hscale).2
-    have H : (√(s : ℝ) * sqrtScale) ^ 2 ≤ ((m.sqrt + 1 : ℕ) : ℝ) ^ 2 := by
+    have H : (√(s : ℝ) * q113) ^ 2 ≤ ((m.sqrt + 1 : ℕ) : ℝ) ^ 2 := by
       rw [mul_pow, Real.sq_sqrt hs']
       exact hupp
     push_cast at H
     exact (pow_le_pow_iff_left₀ (by positivity) (by positivity) (by decide : (2 : ℕ) ≠ 0)).mp H
 
-private def piLower : ℚ := 3.14159265358979323846
-private def piUpper : ℚ := 3.14159265358979323847
+private def q117 : ℚ := 3.14159265358979323846
+private def q118 : ℚ := 3.14159265358979323847
 
-private def momentEnclosure (s : ℚ) (n a : ℕ) : Enclosure :=
+private def q119 (s : ℚ) (n a : ℕ) : Enclosure :=
   if 0 < s then
-    let W := gammaFactor n * s ^ (n / 2)
-    let Q := sqrtEnclosure s
-    ⟨W * Q.lower ^ (n % 2) * piLower ^ (a / 2),
-      W * Q.upper ^ (n % 2) * piUpper ^ (a / 2)⟩
+    let W := q107 n * s ^ (n / 2)
+    let Q := q115 s
+    ⟨W * Q.lower ^ (n % 2) * q117 ^ (a / 2),
+      W * Q.upper ^ (n % 2) * q118 ^ (a / 2)⟩
   else Enclosure.exact 0
 
-private lemma momentEnclosure_bounds (s : ℚ) (n a : ℕ) :
-    (momentEnclosure s n a).bounds (closedMoment (s : ℝ) n a) := by
+private lemma q120 (s : ℚ) (n a : ℕ) :
+    (q119 s n a).bounds (q111 (s : ℝ) n a) := by
   by_cases hs : 0 < s
   · have hs' : (0 : ℝ) < s := by exact_mod_cast hs
-    have hg : (0 : ℝ) ≤ gammaFactor n := by exact_mod_cast (gammaFactor_pos n).le
-    obtain ⟨hl, hu⟩ := sqrtEnclosure_bounds hs.le
-    have hzl : 0 ≤ ((sqrtEnclosure s).lower : ℝ) := by
-      unfold sqrtEnclosure
+    have hg : (0 : ℝ) ≤ q107 n := by exact_mod_cast (q108 n).le
+    obtain ⟨hl, hu⟩ := q116 hs.le
+    have hzl : 0 ≤ ((q115 s).lower : ℝ) := by
+      unfold q115
       push_cast
       positivity
-    have hzu : 0 ≤ ((sqrtEnclosure s).upper : ℝ) := (Real.sqrt_nonneg _).trans hu
-    have hp : (0 : ℝ) ≤ piLower := by norm_num [piLower]
-    have hp₁ : (piLower : ℝ) ≤ Real.pi := by
+    have hzu : 0 ≤ ((q115 s).upper : ℝ) := (Real.sqrt_nonneg _).trans hu
+    have hp : (0 : ℝ) ≤ q117 := by norm_num [q117]
+    have hp₁ : (q117 : ℝ) ≤ Real.pi := by
       have h := Real.pi_gt_d20.le
-      norm_num [piLower] at h ⊢
+      norm_num [q117] at h ⊢
       exact h
-    have hp₂ : Real.pi ≤ (piUpper : ℝ) := by
+    have hp₂ : Real.pi ≤ (q118 : ℝ) := by
       have h := Real.pi_lt_d20.le
-      norm_num [piUpper] at h ⊢
+      norm_num [q118] at h ⊢
       exact h
-    simp only [momentEnclosure, closedMoment, hs, hs', if_true, Enclosure.bounds, Rat.cast_mul,
+    simp only [q119, q111, hs, hs', if_true, Enclosure.bounds, Rat.cast_mul,
       Rat.cast_pow]
     constructor <;> gcongr <;> positivity
   · have hs' : ¬ (0 : ℝ) < s := by exact_mod_cast hs
-    simp [momentEnclosure, closedMoment, hs, hs', Enclosure.exact, Enclosure.bounds]
+    simp [q119, q111, hs, hs', Enclosure.exact, Enclosure.bounds]
 
-private def expansionCoefficient (sharp : Bool) (d b i j : ℕ) : ℚ :=
-  (fastChoose d b : ℚ) * (fastChoose (d-b) i : ℚ) * (-1 : ℚ)^i *
-    quickCapPower sharp b j
+private def q121 (sharp : Bool) (d b i j : ℕ) : ℚ :=
+  (q79 d b : ℚ) * (q79 (d-b) i : ℚ) * (-1 : ℚ)^i *
+    q95 sharp b j
 
-private def massEnclosure (sharp : Bool) (d : ℕ) (s : ℚ) : Enclosure :=
+private def q122 (sharp : Bool) (d : ℕ) (s : ℚ) : Enclosure :=
   Enclosure.sum (Finset.range (min d 2 + 1)) fun b =>
     if 0 < s - b then
       Enclosure.sum (Finset.range (d-b+1)) fun i =>
-        Enclosure.sum (Finset.range (capTerms sharp b)) fun j =>
-          (momentEnclosure (s-b) (d-b+i+(2*b+2*j)) (d-b-i)).scale
-            (expansionCoefficient sharp d b i j)
+        Enclosure.sum (Finset.range (q86 sharp b)) fun j =>
+          (q119 (s-b) (d-b+i+(2*b+2*j)) (d-b-i)).scale
+            (q121 sharp d b i j)
     else Enclosure.exact 0
 
-private lemma massEnclosure_bounds (sharp : Bool) (d : ℕ) {s : ℚ} (hs : (s : ℝ) ≤ 8 / 3) :
-    (massEnclosure sharp d s).bounds (weightedBall d (tentApprox sharp) s) := by
-  rw [weightedBall_tentApprox sharp d hs, evalBall_polynomialKernel sharp d hs]
+private lemma q123 (sharp : Bool) (d : ℕ) {s : ℚ} (hs : (s : ℝ) ≤ 8 / 3) :
+    (q122 sharp d s).bounds (q21 d (q62 sharp) s) := by
+  rw [q71 sharp d hs, q106 sharp d hs]
   apply Enclosure.sum_bounds
   intro b hb
   by_cases hb' : 0 < s - (b : ℚ)
@@ -1853,18 +1853,18 @@ private lemma massEnclosure_bounds (sharp : Bool) (d : ℕ) {s : ℚ} (hs : (s :
     have hpar : (d-b+i+(2*b+2*j)) % 2 = (d-b-i) % 2 := by
       have := Finset.mem_range.mp hi
       omega
-    have h := Enclosure.scale_bounds (momentEnclosure_bounds (s-b) (d-b+i+(2*b+2*j)) (d-b-i))
-      (expansionCoefficient sharp d b i j)
-    rw [closedMoment_eq _ hpar] at h
+    have h := Enclosure.scale_bounds (q120 (s-b) (d-b+i+(2*b+2*j)) (d-b-i))
+      (q121 sharp d b i j)
+    rw [q112 _ hpar] at h
     convert h using 1
-    push_cast [expansionCoefficient]
-    rw [quickCapPower_eq sharp (by have := Finset.mem_range.mp hb; omega) (Finset.mem_range.mp hj)]
+    push_cast [q121]
+    rw [q96 sharp (by have := Finset.mem_range.mp hb; omega) (Finset.mem_range.mp hj)]
     ring
   · rw [if_neg hb']
     have h : ¬ (0 : ℝ) < (s : ℝ) - (b : ℝ) := by exact_mod_cast hb'
-    simp [ballMoment, h, Enclosure.exact, Enclosure.bounds]
+    simp [q14, h, Enclosure.exact, Enclosure.bounds]
 
-private def bestDimension (length : ℕ) : ℕ :=
+private def q124 (length : ℕ) : ℕ :=
   match length with
   | 11 => 5
   | 12 => 6
@@ -1874,7 +1874,7 @@ private def bestDimension (length : ℕ) : ℕ :=
   | 16 => 12
   | _ => 1
 
-private def threshold (length : ℕ) : ℚ :=
+private def q125 (length : ℕ) : ℚ :=
   match length with
   | 11 => 0.029
   | 12 => 0.01403
@@ -1884,229 +1884,229 @@ private def threshold (length : ℕ) : ℚ :=
   | 16 => 0.0004147
   | _ => 1
 
-private def radius (length : ℕ) : ℚ := length / 10
+private def q126 (length : ℕ) : ℚ := length / 10
 
-private def shellWidth : ℚ := 1 / 100000
+private def q127 : ℚ := 1 / 100000
 
-private def useSharp (length d : ℕ) : Bool :=
+private def q128 (length d : ℕ) : Bool :=
   if length = 11 then false else
   if length = 12 then decide (d ≤ 7) else
   if length = 13 then decide (d ≤ 9) else
   if length = 14 then decide (d ≤ 11) else
   if length = 15 then decide (d ≤ 13) else decide (d ≤ 15)
 
-private noncomputable def shellMass (sharp : Bool) (d : ℕ) (a b : ℚ) : ℝ :=
-  weightedBall d (tentApprox sharp) ((b : ℝ)^2) -
-    weightedBall d (tentApprox sharp) ((a : ℝ)^2)
+private noncomputable def q129 (sharp : Bool) (d : ℕ) (a b : ℚ) : ℝ :=
+  q21 d (q62 sharp) ((b : ℝ)^2) -
+    q21 d (q62 sharp) ((a : ℝ)^2)
 
-private noncomputable def shellVolume (d : ℕ) (a b : ℚ) : ℝ :=
+private noncomputable def q130 (d : ℕ) (a b : ℚ) : ℝ :=
   volume.real (ball (0 : EuclideanSpace ℝ (Fin d)) (b : ℝ)) -
     volume.real (ball (0 : EuclideanSpace ℝ (Fin d)) (a : ℝ))
 
-private def shellMassEnclosure (sharp : Bool) (d : ℕ) (a b : ℚ) : Enclosure :=
-  (massEnclosure sharp d (b^2)).sub (massEnclosure sharp d (a^2))
+private def q131 (sharp : Bool) (d : ℕ) (a b : ℚ) : Enclosure :=
+  (q122 sharp d (b^2)).sub (q122 sharp d (a^2))
 
-private def shellVolumeEnclosure (d : ℕ) (a b : ℚ) : Enclosure :=
-  (momentEnclosure (b^2) d d).sub (momentEnclosure (a^2) d d)
+private def q132 (d : ℕ) (a b : ℚ) : Enclosure :=
+  (q119 (b^2) d d).sub (q119 (a^2) d d)
 
-private lemma shellMassEnclosure_bounds (sharp : Bool) (d : ℕ) {a b : ℚ}
+private lemma q133 (sharp : Bool) (d : ℕ) {a b : ℚ}
     (ha : (a : ℝ)^2 ≤ 8 / 3) (hb : (b : ℝ)^2 ≤ 8 / 3) :
-    (shellMassEnclosure sharp d a b).bounds (shellMass sharp d a b) := by
+    (q131 sharp d a b).bounds (q129 sharp d a b) := by
   apply Enclosure.sub_bounds
   all_goals
     rw [← Rat.cast_pow]
-    apply massEnclosure_bounds sharp d
+    apply q123 sharp d
     rwa [Rat.cast_pow]
 
-private lemma shellVolumeEnclosure_bounds {d : ℕ} (hd : 0 < d) {a b : ℚ}
+private lemma q134 {d : ℕ} (hd : 0 < d) {a b : ℚ}
     (ha : (0 : ℝ) < a) (hb : (0 : ℝ) < b) :
-    (shellVolumeEnclosure d a b).bounds (shellVolume d a b) := by
-  unfold shellVolume
-  rw [volume_ball_real hd ha, volume_ball_real hd hb, ← closedMoment_eq _ rfl, ← closedMoment_eq _ rfl]
+    (q132 d a b).bounds (q130 d a b) := by
+  unfold q130
+  rw [q37 hd ha, q37 hd hb, ← q112 _ rfl, ← q112 _ rfl]
   apply Enclosure.sub_bounds
   all_goals
     rw [← Rat.cast_pow]
-    exact momentEnclosure_bounds _ _ _
+    exact q120 _ _ _
 
-private lemma shellVolume_pos {d : ℕ} (hd : 0 < d) {a b : ℚ}
-    (ha : (0 : ℝ) < a) (hab : (a : ℝ) < b) : 0 < shellVolume d a b := by
+private lemma q135 {d : ℕ} (hd : 0 < d) {a b : ℚ}
+    (ha : (0 : ℝ) < a) (hab : (a : ℝ) < b) : 0 < q130 d a b := by
   have hb : (0 : ℝ) < b := ha.trans hab
   have hmoment (r : ℝ) (hr : 0 < r) :
-      ballMoment d (r ^ 2) = r ^ d / Real.Gamma ((d : ℝ) / 2 + 1) := by
-    rw [ballMoment, if_pos (sq_pos_of_pos hr), ← Real.rpow_natCast_mul hr.le,
+      q14 d (r ^ 2) = r ^ d / Real.Gamma ((d : ℝ) / 2 + 1) := by
+    rw [q14, if_pos (sq_pos_of_pos hr), ← Real.rpow_natCast_mul hr.le,
       show ((2 : ℕ) : ℝ) * ((d : ℝ) / 2) = d by push_cast; ring, Real.rpow_natCast]
-  rw [shellVolume, volume_ball_real hd ha, volume_ball_real hd hb, hmoment _ ha, hmoment _ hb]
+  rw [q130, q37 hd ha, q37 hd hb, hmoment _ ha, hmoment _ hb]
   apply sub_pos.2
   gcongr
 
-private lemma bounds_lt_of_lt {p q : Enclosure} {x y : ℝ} (hp : p.bounds x)
+private lemma q136 {p q : Enclosure} {x y : ℝ} (hp : p.bounds x)
     (hq : q.bounds y) (h : p.upper < q.lower) : x < y :=
   hp.2.trans_lt ((show (p.upper : ℝ) < (q.lower : ℝ) by exact_mod_cast h).trans_le hq.1)
 
-private lemma radius_bounds (length : ℕ) (hl : 11 ≤ length) (hl' : length ≤ 16) :
-    (0 : ℝ) < (radius length - shellWidth : ℚ) ∧
-    ((radius length - shellWidth : ℚ) : ℝ) < radius length ∧
-    ((radius length : ℚ) : ℝ) < (radius length + shellWidth : ℚ) ∧
-    ((radius length + shellWidth : ℚ) : ℝ)^2 ≤ 8 / 3 := by
-  interval_cases length <;> norm_num [radius, shellWidth]
+private lemma q137 (length : ℕ) (hl : 11 ≤ length) (hl' : length ≤ 16) :
+    (0 : ℝ) < (q126 length - q127 : ℚ) ∧
+    ((q126 length - q127 : ℚ) : ℝ) < q126 length ∧
+    ((q126 length : ℚ) : ℝ) < (q126 length + q127 : ℚ) ∧
+    ((q126 length + q127 : ℚ) : ℝ)^2 ≤ 8 / 3 := by
+  interval_cases length <;> norm_num [q126, q127]
 
-private def upperCheck (length d : ℕ) : Bool :=
-  let r := radius length
-  decide ((shellMassEnclosure (useSharp length d) d (r - shellWidth) r).upper <
-    ((shellVolumeEnclosure d (r - shellWidth) r).scale (threshold length)).lower)
+private def q138 (length d : ℕ) : Bool :=
+  let r := q126 length
+  decide ((q131 (q128 length d) d (r - q127) r).upper <
+    ((q132 d (r - q127) r).scale (q125 length)).lower)
 
-private def lowerCheck (length : ℕ) : Bool :=
-  let d := bestDimension length
-  let r := radius length
-  decide (((shellVolumeEnclosure d r (r + shellWidth)).scale (threshold length + (d : ℚ)/2^33)).upper <
-    (shellMassEnclosure true d r (r + shellWidth)).lower)
+private def q139 (length : ℕ) : Bool :=
+  let d := q124 length
+  let r := q126 length
+  decide (((q132 d r (r + q127)).scale (q125 length + (d : ℚ)/2^33)).upper <
+    (q131 true d r (r + q127)).lower)
 
-private def UpperCertificate (length : ℕ) : Prop :=
-  ∀ d : ℕ, 2 ≤ d → d < 81 → d ≠ bestDimension length → upperCheck length d = true
+private def q140 (length : ℕ) : Prop :=
+  ∀ d : ℕ, 2 ≤ d → d < 81 → d ≠ q124 length → q138 length d = true
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 8192 in
-private lemma upperCertificate11 : UpperCertificate 11 := by
+private lemma q141 : q140 11 := by
   intro d hd hd' hne
   interval_cases d <;> first | exact (hne rfl).elim | decide +kernel
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 8192 in
-private lemma upperCertificate12 : UpperCertificate 12 := by
+private lemma q142 : q140 12 := by
   intro d hd hd' hne
   interval_cases d <;> first | exact (hne rfl).elim | decide +kernel
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 8192 in
-private lemma upperCertificate13 : UpperCertificate 13 := by
+private lemma q143 : q140 13 := by
   intro d hd hd' hne
   interval_cases d <;> first | exact (hne rfl).elim | decide +kernel
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 8192 in
-private lemma upperCertificate14 : UpperCertificate 14 := by
+private lemma q144 : q140 14 := by
   intro d hd hd' hne
   interval_cases d <;> first | exact (hne rfl).elim | decide +kernel
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 8192 in
-private lemma upperCertificate15 : UpperCertificate 15 := by
+private lemma q145 : q140 15 := by
   intro d hd hd' hne
   interval_cases d <;> first | exact (hne rfl).elim | decide +kernel
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 8192 in
-private lemma upperCertificate16 : UpperCertificate 16 := by
+private lemma q146 : q140 16 := by
   intro d hd hd' hne
   interval_cases d <;> first | exact (hne rfl).elim | decide +kernel
 
-private lemma upperCheck_verified (length : ℕ) (hl : 11 ≤ length) (hl' : length ≤ 16)
-    (d : ℕ) (hd : 2 ≤ d) (hd' : d < 81) (hne : d ≠ bestDimension length) :
-    upperCheck length d = true := by
-  have h : UpperCertificate length := by
+private lemma q147 (length : ℕ) (hl : 11 ≤ length) (hl' : length ≤ 16)
+    (d : ℕ) (hd : 2 ≤ d) (hd' : d < 81) (hne : d ≠ q124 length) :
+    q138 length d = true := by
+  have h : q140 length := by
     interval_cases length
-    · exact upperCertificate11
-    · exact upperCertificate12
-    · exact upperCertificate13
-    · exact upperCertificate14
-    · exact upperCertificate15
-    · exact upperCertificate16
+    · exact q141
+    · exact q142
+    · exact q143
+    · exact q144
+    · exact q145
+    · exact q146
   exact h d hd hd' hne
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 8192 in
-private lemma lowerCheck_verified (length : ℕ) (hl : 11 ≤ length) (hl' : length ≤ 16) :
-    lowerCheck length = true := by
+private lemma q148 (length : ℕ) (hl : 11 ≤ length) (hl' : length ≤ 16) :
+    q139 length = true := by
   interval_cases length <;> decide +kernel
 
-private lemma fitProbability_lt_threshold_small (length : ℕ) (hl : 11 ≤ length) (hl' : length ≤ 16)
-    {d : ℕ} (hd : 2 ≤ d) (hd' : d < 81) (hne : d ≠ bestDimension length) :
-    fitProbability length d < (threshold length : ℝ) := by
-  let r := radius length
-  let a := r - shellWidth
+private lemma q149 (length : ℕ) (hl : 11 ≤ length) (hl' : length ≤ 16)
+    {d : ℕ} (hd : 2 ≤ d) (hd' : d < 81) (hne : d ≠ q124 length) :
+    fitProbability length d < (q125 length : ℝ) := by
+  let r := q126 length
+  let a := r - q127
   have hd0 : 0 < d := by omega
-  obtain ⟨ha, har, hrb, hb⟩ := radius_bounds length hl hl'
+  obtain ⟨ha, har, hrb, hb⟩ := q137 length hl hl'
   have hr : (0 : ℝ) < r := ha.trans har
   have hr2 : (r : ℝ)^2 ≤ 8 / 3 := (pow_le_pow_left₀ hr.le hrb.le _).trans hb
   have ha2 : (a : ℝ)^2 ≤ 8 / 3 := (pow_le_pow_left₀ ha.le har.le _).trans hr2
-  have hs : ((r : ℚ) : ℝ) = (length : ℝ) / 10 := by simp [r, radius]
-  let sharp := useSharp length d
-  let f := tentApprox sharp
+  have hs : ((r : ℚ) : ℝ) = (length : ℝ) / 10 := by simp [r, q126]
+  let sharp := q128 length d
+  let f := q62 sharp
   have hC (t : ℝ) (ht : t^2 ≤ 8/3) : |f t| ≤ 1 := by
-    have h := tentApprox_bounds sharp ht
-    rw [abs_of_nonneg ((tent_nonneg t).trans h.1)]
+    have h := q68 sharp ht
+    rw [abs_of_nonneg ((q40 t).trans h.1)]
     exact h.2.1
   have hε : 0 ≤ (if sharp then 1 / 2^33 else 1 : ℝ) := by split <;> norm_num
-  have h₁ : fitProbability length d * shellVolume d a r ≤ shellMass sharp d a r :=
-    (annulus_comparison (d := d) (length := length) ha har hr2
-      (tentApprox_measurable sharp) hC hε
-      (fun t ht => tentApprox_bounds sharp (ht.trans hr2))).2 hs.le
-  have h₂ : shellMass sharp d a r < (threshold length : ℝ) * shellVolume d a r := by
-    exact bounds_lt_of_lt (shellMassEnclosure_bounds sharp d ha2 hr2)
-      (Enclosure.scale_bounds (shellVolumeEnclosure_bounds hd0 ha hr) (threshold length))
-      (of_decide_eq_true (upperCheck_verified length hl hl' d hd hd' hne))
-  exact lt_of_mul_lt_mul_right (h₁.trans_lt h₂) (shellVolume_pos hd0 ha har).le
+  have h₁ : fitProbability length d * q130 d a r ≤ q129 sharp d a r :=
+    (q43 (d := d) (length := length) ha har hr2
+      (q67 sharp) hC hε
+      (fun t ht => q68 sharp (ht.trans hr2))).2 hs.le
+  have h₂ : q129 sharp d a r < (q125 length : ℝ) * q130 d a r := by
+    exact q136 (q133 sharp d ha2 hr2)
+      (Enclosure.scale_bounds (q134 hd0 ha hr) (q125 length))
+      (of_decide_eq_true (q147 length hl hl' d hd hd' hne))
+  exact lt_of_mul_lt_mul_right (h₁.trans_lt h₂) (q135 hd0 ha har).le
 
-private lemma threshold_lt_best (length : ℕ) (hl : 11 ≤ length) (hl' : length ≤ 16) :
-    (threshold length : ℝ) < fitProbability length (bestDimension length) := by
-  let r := radius length
-  let b := r + shellWidth
-  let d := bestDimension length
+private lemma q150 (length : ℕ) (hl : 11 ≤ length) (hl' : length ≤ 16) :
+    (q125 length : ℝ) < fitProbability length (q124 length) := by
+  let r := q126 length
+  let b := r + q127
+  let d := q124 length
   have hd : 0 < d := by dsimp [d]; interval_cases length <;> decide
-  obtain ⟨ha, har, hrb, hb⟩ := radius_bounds length hl hl'
+  obtain ⟨ha, har, hrb, hb⟩ := q137 length hl hl'
   have hr : (0 : ℝ) < r := ha.trans har
   have hb' : (0 : ℝ) < b := hr.trans hrb
   have hr2 : (r : ℝ)^2 ≤ 8 / 3 := (pow_le_pow_left₀ hr.le hrb.le _).trans hb
-  have hs : ((r : ℚ) : ℝ) = (length : ℝ) / 10 := by simp [r, radius]
-  have hC (t : ℝ) (ht : t^2 ≤ 8/3) : |tentApprox true t| ≤ 1 := by
-    have h := tentApprox_bounds true ht
-    rw [abs_of_nonneg ((tent_nonneg t).trans h.1)]
+  have hs : ((r : ℚ) : ℝ) = (length : ℝ) / 10 := by simp [r, q126]
+  have hC (t : ℝ) (ht : t^2 ≤ 8/3) : |q62 true t| ≤ 1 := by
+    have h := q68 true ht
+    rw [abs_of_nonneg ((q40 t).trans h.1)]
     exact h.2.1
-  have h₁ : shellMass true d r b ≤
-      (fitProbability length d + (d : ℝ) * (1 / 2^33)) * shellVolume d r b :=
-    (annulus_comparison (d := d) (length := length) hr hrb hb
-      (tentApprox_measurable true) hC (by norm_num : (0 : ℝ) ≤ 1/2^33)
-      (fun t ht => by simpa using tentApprox_bounds true (ht.trans hb))).1 hs.ge
-  have h₂ : (((threshold length + (d : ℚ)/2^33 : ℚ) : ℝ)) * shellVolume d r b <
-      shellMass true d r b :=
-    bounds_lt_of_lt (Enclosure.scale_bounds (shellVolumeEnclosure_bounds hd hr hb')
-      (threshold length + (d : ℚ)/2^33)) (shellMassEnclosure_bounds true d hr2 hb)
-      (of_decide_eq_true (lowerCheck_verified length hl hl'))
-  have h := lt_of_mul_lt_mul_right (h₂.trans_le h₁) (shellVolume_pos hd hr hrb).le
+  have h₁ : q129 true d r b ≤
+      (fitProbability length d + (d : ℝ) * (1 / 2^33)) * q130 d r b :=
+    (q43 (d := d) (length := length) hr hrb hb
+      (q67 true) hC (by norm_num : (0 : ℝ) ≤ 1/2^33)
+      (fun t ht => by simpa using q68 true (ht.trans hb))).1 hs.ge
+  have h₂ : (((q125 length + (d : ℚ)/2^33 : ℚ) : ℝ)) * q130 d r b <
+      q129 true d r b :=
+    q136 (Enclosure.scale_bounds (q134 hd hr hb')
+      (q125 length + (d : ℚ)/2^33)) (q133 true d hr2 hb)
+      (of_decide_eq_true (q148 length hl hl'))
+  have h := lt_of_mul_lt_mul_right (h₂.trans_le h₁) (q135 hd hr hrb).le
   push_cast at h
   linarith
 
-private lemma exp_tail_lt_threshold (length : ℕ) (hl : 11 ≤ length) (hl' : length ≤ 16) :
-    2 * Real.exp (- (9 / 16 * (length : ℝ))) < (threshold length : ℝ) := by
-  have hpos : (0 : ℝ) < (threshold length : ℝ) := by
-    interval_cases length <;> norm_num [threshold]
+private lemma q151 (length : ℕ) (hl : 11 ≤ length) (hl' : length ≤ 16) :
+    2 * Real.exp (- (9 / 16 * (length : ℝ))) < (q125 length : ℝ) := by
+  have hpos : (0 : ℝ) < (q125 length : ℝ) := by
+    interval_cases length <;> norm_num [q125]
   rw [Real.exp_neg, ← div_eq_mul_inv]
   apply (div_lt_iff₀ (Real.exp_pos _)).2
   have h := Real.sum_le_exp_of_nonneg (x := 9 / 16 * (length : ℝ)) (by positivity) 16
   have hh := mul_le_mul_of_nonneg_left h hpos.le
   refine lt_of_lt_of_le ?_ hh
-  interval_cases length <;> norm_num [threshold, Finset.sum_range_succ, Nat.factorial_succ]
+  interval_cases length <;> norm_num [q125, Finset.sum_range_succ, Nat.factorial_succ]
 
-private lemma maximizes_best (length : ℕ) (hl : 11 ≤ length) (hl' : length ≤ 16) :
-    maximizes length (bestDimension length) := by
-  have hbest := threshold_lt_best length hl hl'
+private lemma q152 (length : ℕ) (hl : 11 ≤ length) (hl' : length ≤ 16) :
+    maximizes length (q124 length) := by
+  have hbest := q150 length hl hl'
   refine ⟨?_, fun d hd => ?_⟩
   · interval_cases length <;> decide
-  · by_cases he : d = bestDimension length
+  · by_cases he : d = q124 length
     · simp [he]
     by_cases h₁ : d = 1
     · subst d
-      rw [fitProbability_one length (by omega)]
-      exact fitProbability_nonneg _ _
+      rw [q7 length (by omega)]
+      exact q6 _ _
     by_cases h₂ : d < 81
-    · exact (fitProbability_lt_threshold_small length hl hl' (by omega) h₂ he).le.trans hbest.le
-    · exact (fitProbability_tail (by omega) hl' (by omega)).trans
-        ((exp_tail_lt_threshold length hl hl').le.trans hbest.le)
+    · exact (q149 length hl hl' (by omega) h₂ he).le.trans hbest.le
+    · exact (q78 (by omega) hl' (by omega)).trans
+        ((q151 length hl hl').le.trans hbest.le)
 
 end OMA.S_oeis_a383856
 
 open OMA.S_oeis_a383856 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a383856.main := by
-  exact ⟨maximizes_best 11 (by decide) (by decide), maximizes_best 12 (by decide) (by decide),
-    maximizes_best 13 (by decide) (by decide), maximizes_best 14 (by decide) (by decide),
-    maximizes_best 15 (by decide) (by decide), maximizes_best 16 (by decide) (by decide)⟩
+  exact ⟨q152 11 (by decide) (by decide), q152 12 (by decide) (by decide),
+    q152 13 (by decide) (by decide), q152 14 (by decide) (by decide),
+    q152 15 (by decide) (by decide), q152 16 (by decide) (by decide)⟩

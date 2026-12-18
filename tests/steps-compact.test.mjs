@@ -1,4 +1,4 @@
-import { reductionHypotheses } from "../lib/auditstatic.ts";
+import { reductionHypotheses, trimHypothesisTail } from "../lib/auditstatic.ts";
 // The compact list of every step (lib/steps.ts expandStepRow; supabase oma_steps_compact_raw), read since 11 Dec 2026
 // instead of the 28 MB list of objects that made pages exceed the Worker's memory. Checked against 400 real rows of the
 // old format on 11 Dec (no difference). Run: node --experimental-strip-types --no-warnings --test tests/steps-compact.test.mjs
@@ -107,6 +107,25 @@ test("term-level open is part of the hypothesis", () => {
   const ns = reductionNamespace("demo.R1");
   const body = "open scoped Classical in\n  True";
   assert.deepEqual(reductionHypotheses(`namespace ${ns}\ndef H1 : Prop :=\n  ${body}\ndef H2 : Prop := False\nend ${ns}`, ns), [body, "False"]);
+});
+
+test("a stored hypothesis drops the next definition's comment", () => {
+  assert.equal(trimHypothesisTail("RiemannHypothesis\n\n/-- Cramér's prime-in-short-interval theorem at natural starting points. -/"), "RiemannHypothesis");
+  assert.equal(trimHypothesisTail("n ≠ 0\n\n/-- The finite check: every 0 < n < 10^8 outside Euler's 65 is ab + bc + ca. -/"), "n ≠ 0");
+  assert.equal(trimHypothesisTail("RiemannHypothesis\n\n-- The classical zero-counting bound N(T) = O(T log T).\n-- It is not part of H1."), "RiemannHypothesis");
+  assert.equal(trimHypothesisTail("s.re = 1 / 2\n\n/- The prime primitive root bound of McGown, Treviño and Trudgian. -/"), "s.re = 1 / 2");
+  assert.equal(trimHypothesisTail("-- here\n  open Classical in\n  True"), "-- here\n  open Classical in\n  True");
+});
+
+test("a line comment before the next hypothesis is not part of the statement", () => {
+  const ns = reductionNamespace("demo.R1");
+  const src = `namespace ${ns}
+def H1 : Prop := RiemannHypothesis
+
+-- The classical zero-counting bound N(T) = O(T log T).
+def H2 : Prop := True
+end ${ns}`;
+  assert.deepEqual(reductionHypotheses(src, ns), ["RiemannHypothesis", "True"]);
 });
 
 test("nested scopes and comments inside a term cannot alter selected hypotheses", () => {
@@ -331,5 +350,36 @@ def H2 : Prop := ${local}
 def H3 : Prop := True ${command}
 end Demo`;
     assert.deepEqual(reductionHypotheses(src, "Demo"), [binder, local, "True"]);
+  }
+});
+
+test("the warm step index matches scans for mixed shapes, replacements and same-length refreshes", async () => {
+  const { snapshotTouchesStep, snapshotDisproved } = await import("../lib/steps.ts");
+  const rows = Array.from({length: 1200}, (_, n) => ["P"+n+".R1.H1", 9, 0, "x", "t", "g:1"]);
+  rows.push(["Hidden.R1.H1", 1, 0, "a", "t", "g:1", {id:"special",parent:"actual"}],
+    ["odd", 1, 0, "a", "t", "g:1"], expandStepRow([id, 1, 0, null, "t", "g:1"]));
+  for (let round=0; round<6; round++) {
+    for (const key of ["", "P40", "P41.R1.H1", "Hidden", "special", "actual", "odd", id, parseStep(id).parent, "absent"])
+      assert.equal(snapshotTouchesStep(rows,key), touchesStep(rows,key), key);
+    if (round === 2) rows[40] = expandStepRow(rows[40]);
+  }
+  const fresh = rows.slice();
+  fresh[41] = ["New.R1.H1", 9, 0, "x", "t", "g:1"];
+  assert.equal(snapshotTouchesStep(fresh,"P41"), false);
+  assert.equal(snapshotTouchesStep(fresh,"New"), true);
+  const a = [{problem_id:id,polarity:"disproof"},{problem_id:id,polarity:"proof"}];
+  assert.equal(snapshotDisproved(a,id),false);
+  assert.equal(snapshotDisproved([...a].reverse(),id),true);
+  assert.equal(snapshotDisproved(a,id),false);
+});
+
+test("the compact step index verifies hash collisions against original ids and parents", async () => {
+  const { snapshotTouchesStep } = await import("../lib/steps.ts");
+  // Aa and BB have identical base-31 hashes. Parent and step probes must
+  // both reach the right entry, even with multiple links in one bucket.
+  const rows = Array.from({length: 1100}, (_, n) => ["Aa.R1.H1", 1, 0, "x", "t", "g:1"]);
+  for (let n = 0; n < 16; n++) assert.equal(snapshotTouchesStep(rows, "Aa"), true);
+  for (const id of ["BB", "BB.R1.H1", "Aa", "Aa.R1.H1"]) {
+    assert.equal(snapshotTouchesStep(rows, id), touchesStep(rows, id));
   }
 });
