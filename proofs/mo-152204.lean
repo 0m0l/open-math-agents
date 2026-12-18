@@ -161,71 +161,51 @@ private def checkLocal (origin : ℕ) (fuel : ℕ) (cur : ℕ) (rev : List ℕ) 
     if block v = block cur ∧ v ∉ cur :: rev then checkLocal origin k v (cur :: rev)
     else true
 
-set_option maxRecDepth 6000 in
-set_option maxHeartbeats 0 in
 private theorem localChunk0 : ∀ r : Fin 16,
     port (r.val + 0) = true →
     checkLocal (r.val + 0) 160 (r.val + 0) [] = true := by
   decide +kernel
 
-set_option maxRecDepth 6000 in
-set_option maxHeartbeats 0 in
 private theorem localChunk1 : ∀ r : Fin 16,
     port (r.val + 16) = true →
     checkLocal (r.val + 16) 160 (r.val + 16) [] = true := by
   decide +kernel
 
-set_option maxRecDepth 6000 in
-set_option maxHeartbeats 0 in
 private theorem localChunk2 : ∀ r : Fin 16,
     port (r.val + 32) = true →
     checkLocal (r.val + 32) 160 (r.val + 32) [] = true := by
   decide +kernel
 
-set_option maxRecDepth 6000 in
-set_option maxHeartbeats 0 in
 private theorem localChunk3 : ∀ r : Fin 16,
     port (r.val + 48) = true →
     checkLocal (r.val + 48) 160 (r.val + 48) [] = true := by
   decide +kernel
 
-set_option maxRecDepth 6000 in
-set_option maxHeartbeats 0 in
 private theorem localChunk4 : ∀ r : Fin 16,
     port (r.val + 64) = true →
     checkLocal (r.val + 64) 160 (r.val + 64) [] = true := by
   decide +kernel
 
-set_option maxRecDepth 6000 in
-set_option maxHeartbeats 0 in
 private theorem localChunk5 : ∀ r : Fin 16,
     port (r.val + 80) = true →
     checkLocal (r.val + 80) 160 (r.val + 80) [] = true := by
   decide +kernel
 
-set_option maxRecDepth 6000 in
-set_option maxHeartbeats 0 in
 private theorem localChunk6 : ∀ r : Fin 16,
     port (r.val + 96) = true →
     checkLocal (r.val + 96) 160 (r.val + 96) [] = true := by
   decide +kernel
 
-set_option maxRecDepth 6000 in
-set_option maxHeartbeats 0 in
 private theorem localChunk7 : ∀ r : Fin 16,
     port (r.val + 112) = true →
     checkLocal (r.val + 112) 160 (r.val + 112) [] = true := by
   decide +kernel
 
-set_option maxRecDepth 6000 in
-set_option maxHeartbeats 0 in
 private theorem localChunk8 : ∀ r : Fin 16,
     port (r.val + 128) = true →
     checkLocal (r.val + 128) 160 (r.val + 128) [] = true := by
   decide +kernel
 
-set_option maxRecDepth 6000 in
-set_option maxHeartbeats 0 in
 private theorem localChunk9 : ∀ r : Fin 16,
     port (r.val + 144) = true →
     checkLocal (r.val + 144) 160 (r.val + 144) [] = true := by
@@ -250,7 +230,6 @@ private theorem localCertificate (s : Fin 160) (h : port s.val = true) :
   · exact localChunk8 r h
   · exact localChunk9 r h
 
-set_option maxRecDepth 2000 in
 private theorem localSound {origin s t : ℕ} {xs : List ℕ}
     (route : Route s t xs) (same : ∀ v ∈ xs, block v = block s)
     (nodup : (s :: xs).Nodup) (endsPort : port t = true)
@@ -329,30 +308,21 @@ private def branch (fuel : ℕ) (s : ℕ) (seen : List ℕ) (budget : ℤ) : Boo
           branch k v (row.usedPorts ++ seen) (budget - (row.length : ℤ) - 1)
         else true
 
-set_option maxRecDepth 6000 in
-set_option maxHeartbeats 0 in
 private theorem branchFirstPath : branch 159 1 [0] 83 = true := by
   decide +kernel
 
-set_option maxRecDepth 6000 in
-set_option maxHeartbeats 0 in
 private theorem branchFirstChord : branch 159 154 [0] 83 = true := by
   decide +kernel
 
-set_option maxRecDepth 2000 in
 private theorem branchCertificate : branch 160 0 [] 84 = true := by
   change (branch 159 1 [0] 83 && (branch 159 154 [0] 83 && true)) && true = true
   rw [branchFirstPath, branchFirstChord]
   rfl
 
-set_option maxRecDepth 2000 in
 private theorem firstPort : port 0 = true := by decide
 
-set_option maxRecDepth 2000 in
 private theorem lastPort : port 84 = true := by decide
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 0 in
 private theorem crossPorts :
     ∀ s : Fin 160,
       (neighbors s.val).all (fun v => if block v ≠ block s.val then
@@ -365,7 +335,6 @@ private theorem portsOfCross {p q : ℕ} (hp : p < 160) (h : q ∈ neighbors p)
   have hq := List.all_eq_true.mp (crossPorts ⟨p, hp⟩) q h
   simpa [cross, Bool.and_eq_true] using hq
 
-set_option maxRecDepth 2000 in
 private theorem branchSound {fuel s : ℕ} {xs seen : List ℕ} {budget : ℤ}
     (route : Route s 84 xs) (nd : (s :: xs).Nodup) (startPort : port s = true)
     (bounded : ∀ v ∈ s :: xs, v < 160) (room : xs.length < fuel) (size : xs.length ≤ 160)
@@ -442,8 +411,6 @@ private theorem branchSound {fuel s : ℕ} {xs seen : List ℕ} {budget : ℤ}
       omega
 
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 0 in
 private theorem endpointBounds : ∀ i : Fin 75,
     (endpoints i).1 < (endpoints i).2 ∧ (endpoints i).2 < 85 := by
   decide +kernel
@@ -472,8 +439,6 @@ private theorem coverCard : ∀ I ∈ cover, I.card = 2 := by
 private def coverIndex (v : Fin 85) : Fin 75 :=
   ⟨digit 74401407981121457385804202086206329620948629085917504218313303405821188594177260790159146733807062411606594803674445451443116413144990176017208397312788917527041017922972628828229 7 v.val % 75, Nat.mod_lt _ (by decide)⟩
 
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 0 in
 private theorem coverWitness : ∀ v : Fin 85, v ∈ pair (coverIndex v) := by
   decide +kernel
 
@@ -534,14 +499,10 @@ private theorem codeInj : Function.Injective code := by
       apply Subtype.ext
       rw [← indexSpec I, ← indexSpec J, he]
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 0 in
 private theorem pathEdges : ∀ v : Fin 85, v.val + 1 < 85 →
     v.val + 1 ∈ neighbors v.val ∧ v.val ∈ neighbors (v.val + 1) := by
   decide +kernel
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 0 in
 private theorem chordEdges : ∀ i : Fin 75,
     85 + i.val ∈ neighbors (smallEnd i).val ∧
     85 + i.val ∈ neighbors (largeEnd i).val ∧
