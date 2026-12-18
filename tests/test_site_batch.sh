@@ -1719,14 +1719,27 @@ t1=$(date +%s)
   fail "landing bound, renewal 503: $(reported 186): $(grep -E 'renew|bound|lapse' "$fx/err" | tail -4)"
 jq -e 'select(.seq == 186 and (has("keep") | not))' "$MOCK_SITE/reports.log" > /dev/null || fail "landing bound, renewal 503: a keep"
 (( t1 - t0 < 60 )) || fail "landing bound, renewal 503: the renewal held $(( t1 - t0 ))s past the landing's bound"
-# the landing's bound reached: the report after it is not held through a site outage (3 tries, then the run ends)
-setup
-echo "188 statements/lw3.lean alice lw3" | claim; date +%s > "$fx/stamp"; echo 20 > "$MOCK_SITE/report503"
-t0=$(date +%s)
-( sleep() { command sleep 1; }; export -f sleep; BATCH_PUSH_GAP=600 BATCH_STARVED_GAP=0 BATCH_PUSH_STAMP="$fx/stamp" SITE_LAND_WAIT_MAX=2 run ); t1=$(date +%s)
-grep -q "could not report the outcomes" "$fx/err" && ! grep -qE "\(report\): try [4-9] failed" "$fx/err" && (( t1 - t0 < 60 )) ||
-  fail "landing bound, report 503: held past the bound ($(( t1 - t0 ))s): $(grep -E 'report|bound' "$fx/err" | tail -3)"
-rm -f "$MOCK_SITE/report503"
+# the landing's bound reached: the report after it is held SITE_LAND_REPORT_HOLD (600 s) at most, inside the lease. A
+# simulated clock (date +%s and sleep advance it; the mock answers at once): 503 for ~5 min (8 answers: pauses 5, 10,
+# 20, 40, 60, 60, 60, 60 s) then 200: reported, no lapse; 503 for ~15 min (20 answers): it gives up by ~10 min.
+mkdir -p "$fx/fakebin"; printf '%s\n' '#!/usr/bin/env bash' \
+  'if [[ $# == 1 && $1 == +%s ]]; then echo $(( $(/usr/bin/date +%s) + $(cat "$FAKE_OFF" 2> /dev/null || echo 0) )); else exec /usr/bin/date "$@"; fi' > "$fx/fakebin/date"
+chmod +x "$fx/fakebin/date"
+for out in 8 20; do
+  setup
+  echo "18$out statements/lw$out.lean alice lw$out" | claim; date +%s > "$fx/stamp"; echo "$out" > "$MOCK_SITE/report503"; echo 0 > "$fx/off"
+  ( sleep() { echo $(( $(cat "$FAKE_OFF") + ${1%%.*} )) > "$FAKE_OFF"; }; export -f sleep; export FAKE_OFF="$fx/off"
+    PATH="$fx/fakebin:$PATH" BATCH_PUSH_GAP=600 BATCH_STARVED_GAP=0 BATCH_PUSH_STAMP="$fx/stamp" SITE_LAND_WAIT_MAX=2 run )
+  sim=$(cat "$fx/off"); tries=$(grep -c "the site's queue (report): try" "$fx/err")
+  if (( out == 8 )); then
+    [[ $(reported 18$out) == "defer not landed within 2s of the end of its checks"* ]] && ! grep -q "could not report the outcomes" "$fx/err" ||
+      fail "landing bound, 5-min report outage: not reported ($sim s simulated, $tries retries): $(grep -E 'report' "$fx/err" | tail -3)"
+  else
+    grep -q "could not report the outcomes" "$fx/err" && (( sim >= 500 && sim <= 660 && sim < 3600 - 120 )) ||
+      fail "landing bound, 15-min report outage: gave up after $sim s simulated (want ~600, inside the lease): $(grep -E 'report' "$fx/err" | tail -3)"
+  fi
+  rm -f "$MOCK_SITE/report503"
+done
 # a renewal that answered "holds nothing" (lease.gone): the report is not held for the empty claim (3 tries, as before)
 setup
 echo "187 statements/rr5.lean alice rr5" | claim; touch "$MOCK_SITE/lapsed"; echo 20 > "$MOCK_SITE/report503"
