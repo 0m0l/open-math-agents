@@ -1,75 +1,39 @@
 import OMAStatements.S_mo_321971
-import Mathlib
 
 open CategoryTheory
-open OMA.S_mo_321971
 
-namespace OMA.P_mo_321971
-
+namespace OMAHelper
 universe w w' v₁ v₂ u₁ u₂
 
-/-- The terminal category with objects in `Type w` and morphisms in `Type w'`. -/
-def oneCat : Category.{w'} PUnit.{w+1} where
-  Hom _ _ := PUnit.{w'+1}
-  id _ := PUnit.unit
-  comp _ _ := PUnit.unit
+theorem aux {C : Type u₁} [Category.{v₁} C] {D : Type u₂} [Category.{v₂} D] (F : C ⥤ D) :
+    OMA.S_mo_321971.Pseudomonic.{w, w'} F ↔ F.Faithful ∧ OMA.S_mo_321971.FullOnIsos F := by
+  constructor
+  · intro h
+    let _ : Category.{w'} PUnit.{w+1} :=
+      { Hom := fun _ _ => PUnit, id := fun _ => PUnit.unit, comp := fun _ _ => PUnit.unit }
+    obtain ⟨h1, h2⟩ := h PUnit.{w+1}
+    refine ⟨⟨fun {a b} f g hfg => ?_⟩, fun a b g => ?_⟩
+    · have := h1 ((Functor.const PUnit.{w+1}).obj a) ((Functor.const _).obj b)
+        ((Functor.const _).map f) ((Functor.const _).map g) (by ext; simpa using hfg)
+      have := congrArg (fun α => NatTrans.app α PUnit.unit) this
+      simpa using this
+    · obtain ⟨e', he'⟩ := h2 ((Functor.const PUnit.{w+1}).obj a) ((Functor.const _).obj b)
+        (NatIso.ofComponents (fun _ => g) (by intros; simp))
+      refine ⟨e'.app PUnit.unit, ?_⟩
+      have := congrArg (fun e => (Iso.app e PUnit.unit).hom) he'
+      ext; simpa using this
+  · rintro ⟨hF, hI⟩ X _
+    refine ⟨fun G H α β hαβ => ?_, fun G H e => ?_⟩
+    · ext x; apply F.map_injective; exact congrArg (fun γ => NatTrans.app γ x) hαβ
+    · choose E hE using fun x => hI (G.obj x) (H.obj x) (e.app x)
+      have hE' : ∀ x, F.map (E x).hom = (e.app x).hom := fun x => by
+        simpa using congrArg Iso.hom (hE x)
+      refine ⟨NatIso.ofComponents E (fun {x y} f => F.map_injective ?_), ?_⟩
+      · have := e.hom.naturality f
+        simp only [Functor.comp_map] at this
+        simp [Functor.map_comp, hE', this]
+      · ext x; simp [hE']
 
-/-- The functor from the terminal category picking out the object `a`. -/
-def pt {C : Type u₁} [Category.{v₁} C] (a : C) :
-    @Functor PUnit.{w+1} oneCat.{w, w'} C _ :=
-  letI := oneCat.{w, w'}
-  { obj := fun _ => a
-    map := fun _ => 𝟙 a }
+end OMAHelper
 
-/-- The natural transformation between point functors given by a morphism. -/
-def ptMap {C : Type u₁} [Category.{v₁} C] {a b : C} (f : a ⟶ b) :
-    letI := oneCat.{w, w'}
-    pt.{w, w'} a ⟶ pt.{w, w'} b :=
-  letI := oneCat.{w, w'}
-  { app := fun _ => f
-    naturality := by intros; simp [pt] }
-
-/-- Forward direction. -/
-theorem forward {C : Type u₁} [Category.{v₁} C] {D : Type u₂} [Category.{v₂} D] (F : C ⥤ D)
-    (h : Pseudomonic.{w, w'} F) : F.Faithful ∧ FullOnIsos F := by
-  letI := oneCat.{w, w'}
-  obtain ⟨h1, h2⟩ := h PUnit.{w+1}
-  refine ⟨⟨fun {a b} f g hfg => ?_⟩, fun a b g => ?_⟩
-  · have := h1 _ _ (ptMap.{w, w'} f) (ptMap.{w, w'} g) (by
-      ext x; exact hfg)
-    exact congrArg (fun α => NatTrans.app α PUnit.unit) this
-  · let e : pt.{w, w'} a ⋙ F ≅ pt.{w, w'} b ⋙ F :=
-      NatIso.ofComponents (fun _ => g) (by intros; simp [pt])
-    have he : ∀ x, e.hom.app x = g.hom := fun _ => rfl
-    obtain ⟨e', he'⟩ := h2 (pt.{w, w'} a) (pt.{w, w'} b) e
-    refine ⟨e'.app PUnit.unit, ?_⟩
-    ext
-    have := congrArg (fun i => NatTrans.app i.hom PUnit.unit) he'
-    exact this.trans (he _)
-
-/-- Backward direction. -/
-theorem backward {C : Type u₁} [Category.{v₁} C] {D : Type u₂} [Category.{v₂} D] (F : C ⥤ D)
-    (h : F.Faithful ∧ FullOnIsos F) : Pseudomonic.{w, w'} F := by
-  obtain ⟨hf, hi⟩ := h
-  intro X _
-  refine ⟨fun G H α β hab => ?_, fun G H e => ?_⟩
-  · ext x
-    apply F.map_injective
-    exact congrArg (fun γ => NatTrans.app γ x) hab
-  · choose c hc using fun x => hi (G.obj x) (H.obj x) (e.app x)
-    refine ⟨NatIso.ofComponents c (fun {x y} f => ?_), ?_⟩
-    · apply F.map_injective
-      have h1 := congrArg Iso.hom (hc x)
-      have h2 := congrArg Iso.hom (hc y)
-      simp only [Functor.mapIso_hom] at h1 h2
-      simp only [Functor.map_comp, h1, h2]
-      exact e.hom.naturality f
-    · ext x
-      have h1 := congrArg Iso.hom (hc x)
-      simpa using h1
-
-end OMA.P_mo_321971
-
-theorem OMA.solution : type_of% @OMA.S_mo_321971.main := by
-  intro C _ D _ F
-  exact ⟨OMA.P_mo_321971.forward F, OMA.P_mo_321971.backward F⟩
+theorem OMA.solution : type_of% @OMA.S_mo_321971.main := fun F => OMAHelper.aux F

@@ -1,7 +1,14 @@
 import OMAStatements.S_mo_154699
+
 open OMA.S_mo_154699
-theorem OMA.solution : type_of% @OMA.S_mo_154699.main := fun {X Y} f =>
-  ⟨fun F G => ⟨⟨⟨fun g x z => g (f x) ⟨⟨x, rfl⟩, z⟩, fun h y ⟨⟨x, hx⟩, z⟩ => hx ▸ h x z, fun g => funext fun y => funext fun ⟨⟨x, hx⟩, a⟩ => by subst hx; rfl, fun _ => rfl⟩⟩,
-    ⟨⟨fun h y g ⟨x, hx⟩ => h x (hx.symm ▸ g), fun h x g => h (f x) g ⟨x, rfl⟩, fun _ => rfl, fun h => funext fun y => funext fun g => funext fun ⟨x, hx⟩ => by subst hx; rfl⟩⟩⟩,
-   fun F => ⟨Set.ext fun y => ⟨fun ⟨⟨⟨x, hx⟩, z⟩⟩ => ⟨x, ⟨z⟩, hx⟩, fun ⟨x, ⟨z⟩, hx⟩ => ⟨⟨⟨x, hx⟩, z⟩⟩⟩, Set.ext fun y => ⟨fun ⟨g⟩ x hx => ⟨g ⟨x, hx⟩⟩, fun h => ⟨fun x => (h x.1 x.2).some⟩⟩⟩,
-   fun _ U V => ⟨⟨fun h => interior_maximal (fun y hy x hx => h (show f x ∈ (V : Set Y) from hx ▸ hy)) V.isOpen, fun h x hx => interior_subset (h hx) x rfl⟩, fun hf => ⟨hf _ U.isOpen, Set.image_subset_iff⟩⟩⟩
+
+-- Term-mode equivalences via anonymous constructors; the set identities by simp,
+-- and the open-set adjunction from IsOpen.subset_interior_iff and Set.subset_kernImage_iff.
+theorem OMA.solution : type_of% @OMA.S_mo_154699.main := fun f =>
+  ⟨fun F G => ⟨⟨⟨fun g x z => g (f x) ⟨⟨x, rfl⟩, z⟩, fun h _ ⟨⟨x, e⟩, z⟩ => e ▸ h x z,
+      fun g => by ext _ ⟨⟨_, rfl⟩⟩; rfl, fun _ => rfl⟩⟩,
+    ⟨⟨fun h _ g ⟨x, e⟩ => h x (e ▸ g), fun h x g => h (f x) g ⟨x, rfl⟩, fun _ => rfl,
+      fun h => by ext _ _ ⟨_, rfl⟩; rfl⟩⟩⟩,
+   fun F => by constructor <;> ext <;> simp [fiberSum, fiberProduct, Classical.nonempty_pi, and_comm],
+   fun _ U V => ⟨(V.isOpen.subset_interior_iff.trans Set.subset_kernImage_iff).symm,
+     fun hf => ⟨hf _ U.2, Set.image_subset_iff⟩⟩⟩

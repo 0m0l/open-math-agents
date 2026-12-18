@@ -163,6 +163,14 @@ assert work["env"]["SHARD"] == "${{ matrix.shard }}"
 run = work["run"]
 assert run.index("CREDIT_ONLY == 1") < run.index("$SHARD == site-*") < run.index("BATCH_SHARDS=6"), run
 assert 'SITE_LANE_MINUTES=200 SITE_LANE_END_FILE="$RUNNER_TEMP/lane-end" bash tools/site_lane.sh' in run
+# the loop's start spread out: after the work directory and the sandbox (the restarts' budget counts from the job's
+# start), before the first read of GitHub (the pinned formal-conjectures, the clone of main); a maintainer's run does not
+# wait; each shard's loop shortened by its wait
+stagger = steps["Stagger the loop's start"]
+assert names.index("Sandbox (bubblewrap)") < names.index("Stagger the loop's start") < names.index("Pinned formal-conjectures") < names.index("Main with history, for the checks and the batch commit"), names
+assert stagger["if"] == "${{ !inputs.pr && !inputs.dry_run && !inputs.credit_only && !inputs.site_release }}", stagger
+assert stagger["env"]["SHARD"] == "${{ matrix.shard }}" and stagger["timeout-minutes"] <= 15, stagger
+assert "BATCH_LOOP_MINUTES=$(( 200 - ${LOOP_START_DELAY:-0} / 60 )) BATCH_SHARDS=6" in run, run
 nxt, again = steps["Start the next loop"], steps["Start this lane again"]
 assert "!inputs.lane && !startsWith(format('{0}', matrix.shard), 'site-')" in nxt["if"]
 assert "inputs.lane && startsWith(format('{0}', matrix.shard), 'site-')" in again["if"] and "!cancelled()" in again["if"]
@@ -172,7 +180,7 @@ sub = lambda r: r.replace("${{ github.repository }}", "o/r").replace("${{ github
 # the merger (backlog.yml): the same guard, first, with the same script
 b = yaml.safe_load(open(sys.argv[1].replace("batch-pr.yml", "backlog.yml")))["jobs"]["merge"]
 assert b["steps"][0] == guard, b["steps"][0]
-for n, f in ((check, "check"), (start, "start"), (nxt, "next"), (again, "again"), (nolocal, "nolocal"), (guard, "guard"), (workdir, "workdir")):
+for n, f in ((check, "check"), (start, "start"), (nxt, "next"), (again, "again"), (nolocal, "nolocal"), (guard, "guard"), (workdir, "workdir"), (stagger, "stagger")):
     assert "${{" not in sub(n["run"]), n["run"]
     open(f"{sys.argv[2]}/{f}.sh", "w").write(sub(n["run"]).replace("/mnt/oma", "${MNT_OMA:?}"))
 EOF
@@ -184,11 +192,24 @@ if [[ \$1 == workflow && \$2 == run ]]; then echo "\$*" >> "$fx/dispatched"; exi
 echo "unexpected gh \$*" >&2; exit 1
 EOF
 runs() { printf '[%s]\n' "$(IFS=,; echo "$*")" > "$fx/runs.json"; }
-run() { printf '{"databaseId": %s, "status": "%s", "displayTitle": "%s"}' "$1" "$2" "$3"; }
+# The loop uses createdAt to distinguish a fresh queued run from a stranded
+# one. A missing timestamp makes jq fail and starts the production retry loop.
+recent_run=$(date -u +%FT%TZ)
+run() { printf '{"databaseId": %s, "status": "%s", "displayTitle": "%s", "createdAt": "%s"}' "$1" "$2" "$3" "${4:-$recent_run}"; }
 step() { local f=$1; shift; rm -f "$fx/dispatched"; RC=0   # as Actions runs a step: bash -e
   env -u OMA_NO_LOCAL_CHECKS RUNNER_TEMP="$fx/rt" SITE_LANES="site-0 site-1" "$@" bash -e "$fx/wf/$f.sh" > "$fx/out" 2>&1 || RC=$?; }
 dispatched() { cat "$fx/dispatched" 2>/dev/null; }
 mkdir -p "$fx/rt"
+# Stagger the loop's start: shard s waits s steps (BATCH_STAGGER_SECONDS, 60; junk: 60; at most 120; 0: none), site-0 2.5
+# and site-1 5.5 steps; the wait is handed to the work step (LOOP_START_DELAY). (sleep stubbed: it records its seconds)
+mkdir -p "$fx/nosleep"; printf '#!/usr/bin/env bash\necho "$1" >> "%s"\n' "$fx/slept" > "$fx/nosleep/sleep"; chmod +x "$fx/nosleep/sleep"
+for c in "0 60 0" "3 60 180" "5 60 300" "site-0 60 150" "site-1 60 330" "4 0 0" "2 junk 120" "1 999 120" "site-1 30 165" "site-7 60 0"; do
+  read -r sh st want <<< "$c"; rm -f "$fx/slept"; : > "$fx/rt/env"
+  step stagger PATH="$fx/nosleep:$PATH" GITHUB_ENV="$fx/rt/env" SHARD="$sh" STEP="$st"
+  got=$(cat "$fx/slept" 2> /dev/null || echo 0)
+  (( RC == 0 )) && [[ $got == "$want" ]] && grep -qx "LOOP_START_DELAY=$want" "$fx/rt/env" ||
+    fail "stagger: shard $sh, step $st: rc $RC, slept $got (want $want), $(cat "$fx/rt/env")"
+done
 # SITE_NO_LOCAL_LEAN: on unless GitHub-hosted (an unknown kind: on); with it on, the job stops for a pull request's
 # run or a dry run, and without the checking server in land mode; it goes on in land mode, the switch in the job's env
 nl_step() { : > "$fx/rt/env"; : > "$fx/rt/out"; step nolocal GITHUB_ENV="$fx/rt/env" GITHUB_OUTPUT="$fx/rt/out" "$@"; }
@@ -273,6 +294,9 @@ bpj = yaml.safe_load(open(sys.argv[1]))["jobs"]
 bl = yaml.safe_load(open(sys.argv[2]))["jobs"]["merge"]["runs-on"]
 assert bl == "ubuntu-latest", ("the merger must always be GitHub-hosted", bl)
 for job, spec in bpj.items():
+    if job == "gate":   # (the site gate: a call of site-gate.yml, every job of which is checked below)
+        assert spec.get("uses") == "./.github/workflows/site-gate.yml" and "runs-on" not in spec, spec
+        continue
     assert spec["runs-on"] == "ubuntu-latest", ("every job of batch-pr.yml GitHub-hosted", job, spec["runs-on"])
 lbl = {"RENTED_RUNNER_LABEL": "lts-rented"}
 # (the split's work job, rented-lane.yml: the rented label; its own checks: tests/test_site_lane_split.sh)
@@ -315,7 +339,9 @@ for w in ws:
     # (every job of every workflow GitHub-hosted, as parsed: a runs-on in any YAML form, a list or a block, included;
     # the one exception rented-lane.yml's work job, checked above)
     for job, spec in (yaml.safe_load(t).get("jobs") or {}).items():
-        if (os.path.basename(w), job) != ("rented-lane.yml", "work"):
+        if (os.path.basename(w), job) == ("batch-pr.yml", "gate"):   # (a call of site-gate.yml, in this loop too)
+            assert spec.get("uses") == "./.github/workflows/site-gate.yml", spec
+        elif (os.path.basename(w), job) != ("rented-lane.yml", "work"):
             assert spec.get("runs-on") == "ubuntu-latest", ("every job but rented-lane.yml's work runs on ubuntu-latest", w, job, spec.get("runs-on"))
 PY
 # OMA_NO_LOCAL_CHECKS comes from the runner's own environment: no workflow sets, clears or overrides it (no env: key of
@@ -411,12 +437,20 @@ step start; (( RC == 0 )) && [[ -z $(dispatched) ]] || fail "lanes already queue
 rm -f "$fx/runs.json"   # the runs cannot be listed: nothing started, and the shard goes on
 step start; (( RC == 0 )) && [[ -z $(dispatched) ]] || fail "the runs unreadable: rc $RC, $(dispatched)"
 # the loop's restart does not count the lanes' runs (a lane may run for hours beside the loop)
-echo $(( $(date +%s) - 3600 )) > "$fx/rt/work-start"; date +%s > "$fx/rt/job-start"
+echo $(( $(date +%s) - 3600 )) > "$fx/rt/work-start"
+# The fixtures expect one attempt. On a broken stub, fail the assertions
+# immediately instead of sleeping until the workflow's production deadline.
+echo $(( $(date +%s) - 292 * 60 )) > "$fx/rt/job-start"
 runs "$(run 9 in_progress batch-pr)" "$(run 1 in_progress 'batch-pr site lane site-0')" "$(run 2 pending 'batch-pr site lane site-1')"
 step next PR=
 (( RC == 0 )) && [[ $(dispatched) == "workflow run batch-pr.yml -R o/r --ref main" ]] || fail "the loop not restarted beside a lane: $(dispatched) ($(cat "$fx/out"))"
 runs "$(run 9 in_progress batch-pr)" "$(run 1 in_progress 'batch-pr site lane site-0')" "$(run 4 queued batch-pr)"
-step next PR=; [[ -z $(dispatched) ]] || fail "the loop restarted while another loop run is queued: $(dispatched)"
+step next PR=
+(( RC == 0 )) && [[ -z $(dispatched) ]] && grep -q 'another batch-pr run is queued or running' "$fx/out" ||
+  fail "a fresh queued loop must prevent dispatch: $(dispatched) ($(cat "$fx/out"))"
+runs "$(run 9 in_progress batch-pr)" "$(run 4 queued batch-pr 2020-01-01T00:00:00Z)"
+step next PR=
+(( RC == 0 )) && [[ $(dispatched) == "workflow run batch-pr.yml -R o/r --ref main" ]] || fail "stale queued loop blocked a new run"
 # a lane whose time ran out starts its next run, unless one of the same lane is queued or running
 echo time > "$fx/rt/lane-end"
 runs "$(run 9 in_progress 'batch-pr site lane site-0')" "$(run 1 in_progress 'batch-pr site lane site-1')" "$(run 3 queued batch-pr)"

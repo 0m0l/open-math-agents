@@ -1,26 +1,20 @@
 import OMAStatements.S_mo_353150
-import Mathlib
 
-theorem OMA.mo_353150_r1 : OMA.S_mo_353150.tableaux [3] OMA.S_mo_353150.row = 1 := by decide +kernel
-theorem OMA.mo_353150_r2 : OMA.S_mo_353150.tableaux [1, 2] OMA.S_mo_353150.row = 1 := by decide +kernel
-theorem OMA.mo_353150_r3 : OMA.S_mo_353150.tableaux [1, 1, 1] OMA.S_mo_353150.row = 1 := by
-  decide +kernel
-theorem OMA.mo_353150_h1 : OMA.S_mo_353150.tableaux [3] OMA.S_mo_353150.hook = 1 := by decide +kernel
-theorem OMA.mo_353150_h2 : OMA.S_mo_353150.tableaux [1, 2] OMA.S_mo_353150.hook = 2 := by
-  decide +kernel
-theorem OMA.mo_353150_h3 : OMA.S_mo_353150.tableaux [1, 1, 1] OMA.S_mo_353150.hook = 2 := by
-  decide +kernel
-theorem OMA.mo_353150_c1 : OMA.S_mo_353150.tableaux [3] OMA.S_mo_353150.column = 1 := by
-  decide +kernel
-theorem OMA.mo_353150_c2 : OMA.S_mo_353150.tableaux [1, 2] OMA.S_mo_353150.column = 1 := by
-  decide +kernel
-theorem OMA.mo_353150_c3 : OMA.S_mo_353150.tableaux [1, 1, 1] OMA.S_mo_353150.column = 1 := by
-  decide +kernel
+-- Prove EXACTLY this target. No sorry, no axiom, no native_decide.
+
+open OMA.S_mo_353150
 
 theorem OMA.solution : type_of% @OMA.S_mo_353150.main := by
+  have h1 : tableaux [3] row = 1 := by decide
+  have h2 : tableaux [1, 2] row = 1 := by decide
+  have h3 : tableaux [1, 1, 1] row = 1 := by decide
+  have h4 : tableaux [3] hook = 1 := by decide
+  have h5 : tableaux [1, 2] hook = 2 := by decide
+  have h6 : tableaux [1, 1, 1] hook = 2 := by decide
+  have h7 : tableaux [3] column = 1 := by decide
+  have h8 : tableaux [1, 2] column = 1 := by decide
+  have h9 : tableaux [1, 1, 1] column = 1 := by decide
   intro x y z
-  simp only [OMA.S_mo_353150.expand, OMA.S_mo_353150.schur3, OMA.S_mo_353150.schur21,
-    OMA.mo_353150_r1, OMA.mo_353150_r2, OMA.mo_353150_r3, OMA.mo_353150_h1, OMA.mo_353150_h2,
-    OMA.mo_353150_h3, OMA.mo_353150_c1, OMA.mo_353150_c2, OMA.mo_353150_c3]
-  push_cast
-  refine ⟨by ring, by ring, by ring⟩
+  refine ⟨?_, ?_, ?_⟩ <;>
+    simp only [expand, h1, h2, h3, h4, h5, h6, h7, h8, h9] <;>
+    simp only [schur3, schur21] <;> ring

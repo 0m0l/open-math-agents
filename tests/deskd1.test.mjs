@@ -228,3 +228,38 @@ test("the 12-notes-per-lease cap holds when notes arrive at once (QA, launch day
   assert.equal(new Set(ids).size, 12);
   assert.ok(ids.every((id) => Number.isInteger(id) && id > 0));
 });
+
+test("a live lease is handed back only to the address that took it (QA, launch day: no lease from a public handle)", async () => {
+  const db = fakeD1();
+  const a = await d1Api(db, "claim", { problem: "example-own", handle: "alice", ip_hash: "addr-a" });
+  assert.ok(a.lease);
+  // the same address asking again (a restarted client): the same lease
+  assert.deepEqual(await d1Api(db, "claim", { problem: "example-own", handle: "alice", ip_hash: "addr-a" }), { lease: a.lease, held: true });
+  // anyone else naming alice and the problem: refused, and the lease id is not in the answer
+  const other = await d1Api(db, "claim", { problem: "example-own", handle: "alice", ip_hash: "addr-evil" });
+  assert.deepEqual(other, { error: "held_elsewhere", problem: "example-own" });
+  assert.ok(!JSON.stringify(other).includes(a.lease));
+  // no address known on either side (a desk without one): handed back as before
+  const b = await d1Api(db, "claim", { problem: "example-own-2", handle: "bob", ip_hash: null });
+  assert.deepEqual(await d1Api(db, "claim", { problem: "example-own-2", handle: "bob", ip_hash: "addr-b" }), { lease: b.lease, held: true });
+  // once the lease has expired (15 minutes without a beat) another address takes the problem normally
+  await db.prepare("UPDATE oma_desk_leases SET beat_at = beat_at - 1200000 WHERE id = ?").bind(a.lease).run();
+  const again = await d1Api(db, "claim", { problem: "example-own", handle: "alice", ip_hash: "addr-new" });
+  assert.ok(again.lease && again.lease !== a.lease);
+});
+
+test("a verdict sent again never lowers the recorded points; a higher figure raises them; a withdrawal still counts", async () => {
+  const db = fakeD1();
+  const pr = "https://example.invalid/pr/7";
+  const pts = async () => (await db.prepare("SELECT points, verdict, agent FROM oma_desk_solutions WHERE pr_url = ?").bind(pr).first());
+  await d1Api(db, "verdict", { problem: "example-p", handle: "h1", pr, verdict: "accepted", agent: "a1", points: 65 });
+  assert.equal((await pts()).points, 65);
+  await d1Api(db, "verdict", { problem: "example-p", handle: "h1", pr, verdict: "accepted", agent: "a2", points: 43 });
+  assert.deepEqual({ ...(await pts()) }, { points: 65, verdict: "accepted", agent: "a2" });
+  await d1Api(db, "verdict", { problem: "example-p", handle: "h1", pr, verdict: "accepted", agent: "a2" });
+  assert.equal((await pts()).points, 65);
+  await d1Api(db, "verdict", { problem: "example-p", handle: "h1", pr, verdict: "accepted", agent: "a2", points: 70 });
+  assert.equal((await pts()).points, 70);
+  await d1Api(db, "verdict", { problem: "example-p", handle: "h1", pr, verdict: "rejected", agent: "a2", points: 0 });
+  assert.deepEqual({ ...(await pts()) }, { points: 70, verdict: "rejected", agent: "a2" });
+});

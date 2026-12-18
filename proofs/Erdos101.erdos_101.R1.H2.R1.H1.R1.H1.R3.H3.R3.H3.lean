@@ -1,14 +1,16 @@
 import OMAReductions.R_Erdos101_erdos_101_R1_H2_R1_H1_R1_H1_R3_H3_R3
 
+/-!
+The partial derivative does not raise the total degree: write `F` as the sum of its monomials; the
+derivative of `monomial m c` is `monomial (m - single i 1) (c * m i)`, whose degree is at most that of `m`.
+-/
+
+open MvPolynomial
+
 theorem OMA.solution : OMA.R_Erdos101_erdos_101_R1_H2_R1_H1_R1_H1_R3_H3_R3.H3 := by
   intro F
-  conv_lhs => rw [F.as_sum]
-  rw [map_sum]
-  apply MvPolynomial.totalDegree_finsetSum_le
-  intro s hs
-  rw [MvPolynomial.pderiv_monomial]
-  refine (MvPolynomial.totalDegree_monomial_le _ _).trans ?_
-  have hsub : s - Finsupp.single 1 1 ≤ s := tsub_le_self
-  refine le_trans ?_ (MvPolynomial.le_totalDegree hs)
-  rw [Finsupp.sum_of_support_subset _ (Finsupp.support_mono hsub) _ (fun _ _ => rfl)]
-  exact Finset.sum_le_sum (fun x _ => hsub x)
+  conv_lhs => rw [F.as_sum, map_sum]
+  refine totalDegree_finsetSum_le fun m hm => ?_
+  rw [pderiv_monomial]
+  refine (totalDegree_monomial_le _ _).trans (le_trans ?_ (le_totalDegree hm))
+  simp [Finsupp.sum_fintype]

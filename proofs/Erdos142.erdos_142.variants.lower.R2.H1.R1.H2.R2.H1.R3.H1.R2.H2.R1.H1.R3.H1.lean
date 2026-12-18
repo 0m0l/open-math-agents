@@ -1,137 +1,153 @@
 import OMAReductions.R_Erdos142_erdos_142_variants_lower_R2_H1_R1_H2_R2_H1_R3_H1_R2_H2_R1_H1_R3
-import Mathlib
 
 /-!
-# Block Bound and Prime Embedding for 4-AP-Free Sets
+# Density bound and Bertrand prime-field embedding for 4-AP-free subsets of `[1, N]`
 -/
 
-private lemma no_four_ap_nat {S : Finset ℕ} (hfree : (S : Set ℕ).IsAPOfLengthFree 4)
-    {a d : ℕ} (hd : d ≠ 0) (hmem : ∀ i : ℕ, i < 4 → a + i * d ∈ S) : False := by
-  let T : Finset ℕ := (Finset.range 4).image (fun n => a + n * d)
-  have ht_sub : (T : Set ℕ) ⊆ (S : Set ℕ) := by
-    intro x hx
-    simp only [T, Finset.coe_image, Finset.coe_range, Set.mem_image, Set.mem_Iio] at hx
-    rcases hx with ⟨n, hn, rfl⟩
-    exact hmem n hn
-  have hinj : Function.Injective (fun n : ℕ => a + n * d) := fun m n hmn =>
-    Nat.mul_right_cancel (Nat.pos_of_ne_zero hd) (Nat.add_left_cancel hmn)
-  have hT_card : T.card = 4 := by
-    rw [Finset.card_image_of_injective _ hinj, Finset.card_range]
-  have hcard : ENat.card (T : Set ℕ) = 4 := by
-    rw [ENat.card_coe_set_eq]
-    simpa [Nat.card_eq_fintype_card, Fintype.card_coe] using congrArg (Nat.cast (R := ℕ∞)) hT_card
-  have ht_eq : (T : Set ℕ) = {a + n • d | (n : ℕ) (_ : n < (4 : ℕ∞))} := by
+open Finset
+
+private lemma no_ap4_of_free {S : Finset ℕ} (hfree : (S : Set ℕ).IsAPOfLengthFree 4) :
+    ¬ ∃ a d : ℕ, 0 < d ∧ ∀ i < 4, a + i * d ∈ S := by
+  rintro ⟨a, d, hd, hterms⟩
+  let f (i : ℕ) := a + i * d
+  let T := (Finset.range 4).image f
+  have hf : Function.Injective f := fun i j hij =>
+    Nat.eq_of_mul_eq_mul_right hd (Nat.add_left_cancel hij)
+  have hT : ((T : Finset ℕ) : Set ℕ) = {a + n • d | (n : ℕ) (_ : n < (4 : ℕ∞))} := by
     ext x
-    simp only [T, Finset.coe_image, Finset.coe_range, Set.mem_image, Set.mem_Iio,
-      Set.mem_ofPred_eq, smul_eq_mul]
-    constructor
-    · rintro ⟨n, hn, rfl⟩
-      exact ⟨n, by exact_mod_cast hn, rfl⟩
-    · rintro ⟨n, hn, rfl⟩
-      exact ⟨n, by exact_mod_cast hn, rfl⟩
-  have hle : (4 : ℕ∞) ≤ 1 := hfree (T : Set ℕ) ht_sub ⟨a, d, hcard, ht_eq⟩
+    simp [T, f]
+  have hcard : T.card = 4 := by simp [T, Finset.card_image_of_injective _ hf]
+  have hsub : (T : Set ℕ) ⊆ S := by
+    intro x hx
+    obtain ⟨i, hi, rfl⟩ := Finset.mem_image.mp hx
+    exact hterms i (Finset.mem_range.mp hi)
+  have hle : (4 : ℕ∞) ≤ 1 := hfree _ hsub ⟨a, d, by simp [hcard], hT⟩
   norm_num at hle
 
-private lemma block_bound {N : ℕ} {S : Finset ℕ} (hS : S ⊆ Finset.Icc 1 N)
-    (hfree : (S : Set ℕ).IsAPOfLengthFree 4) : 4 * S.card ≤ 3 * (N + 3) := by
-  let k := (N + 3) / 4
-  have hsub : S ⊆ (Finset.range k).biUnion (fun m => S ∩ Finset.Icc (4 * m + 1) (4 * m + 4)) := by
-    intro x hx
-    have hxIcc := Finset.mem_Icc.mp (hS hx)
-    rw [Finset.mem_biUnion]
-    refine ⟨(x - 1) / 4, Finset.mem_range.mpr ?_, Finset.mem_inter.mpr ⟨hx, Finset.mem_Icc.mpr ?_⟩⟩
-    · rw [Nat.div_lt_iff_lt_mul (by norm_num)]
-      have : (x - 1) / 4 * 4 ≤ x - 1 := Nat.div_mul_le_self _ 4
-      omega
-    · omega
-  have hcard_le : S.card ≤ ∑ m ∈ Finset.range k, (S ∩ Finset.Icc (4 * m + 1) (4 * m + 4)).card :=
-    (Finset.card_le_card hsub).trans Finset.card_biUnion_le
-  have hblock : ∀ m, (S ∩ Finset.Icc (4 * m + 1) (4 * m + 4)).card ≤ 3 := by
-    intro m
-    by_contra! hgt
-    have hIcc_card : (Finset.Icc (4 * m + 1) (4 * m + 4)).card = 4 := by
-      rw [Nat.card_Icc]; omega
-    have heq : S ∩ Finset.Icc (4 * m + 1) (4 * m + 4) = Finset.Icc (4 * m + 1) (4 * m + 4) :=
-      Finset.eq_of_subset_of_card_le Finset.inter_subset_right (by omega)
-    have hmem : ∀ i : ℕ, i < 4 → (4 * m + 1) + i * 1 ∈ S := by
-      intro i hi
-      have : (4 * m + 1) + i * 1 ∈ Finset.Icc (4 * m + 1) (4 * m + 4) := by
-        rw [Finset.mem_Icc]; omega
-      rw [← heq] at this
-      exact (Finset.mem_inter.mp this).1
-    exact no_four_ap_nat hfree one_ne_zero hmem
-  have hsum : ∑ m ∈ Finset.range k, (S ∩ Finset.Icc (4 * m + 1) (4 * m + 4)).card ≤ 3 * k := by
-    calc ∑ m ∈ Finset.range k, (S ∩ Finset.Icc (4 * m + 1) (4 * m + 4)).card
-        ≤ ∑ _m ∈ Finset.range k, 3 := Finset.sum_le_sum (fun m _ => hblock m)
-      _ = 3 * k := by simp [mul_comm]
-  have hdiv : 4 * k ≤ N + 3 := Nat.mul_div_le (N + 3) 4
-  omega
+private lemma natCast_zmod_eq_of_lt {p x y : ℕ} (hx : x < p) (hy : y < p)
+    (h : (x : ZMod p) = (y : ZMod p)) : x = y := by
+  have hp : 0 < p := lt_of_le_of_lt (Nat.zero_le x) hx
+  have : NeZero p := ⟨hp.ne'⟩
+  have hv := congrArg ZMod.val h
+  rwa [ZMod.val_natCast_of_lt hx, ZMod.val_natCast_of_lt hy] at hv
 
-private lemma mod_prime_embed {N : ℕ} (hN : 2 ≤ N) {S : Finset ℕ} (hS : S ⊆ Finset.Icc 1 N)
-    (hfree : (S : Set ℕ).IsAPOfLengthFree 4) :
-    ∃ p : ℕ, p.Prime ∧ 2 * N < p ∧ p ≤ 4 * N ∧
-      (S.image (fun x : ℕ => (x : ZMod p))).card = S.card ∧
-      ¬ ∃ a d : ZMod p, d ≠ 0 ∧ ∀ i : ℕ, i < 4 →
-        a + (i : ZMod p) * d ∈ S.image (fun x : ℕ => (x : ZMod p)) := by
-  obtain ⟨p, hp, hp2N, hp4N⟩ := Nat.exists_prime_lt_and_le_two_mul (2 * N) (by omega)
-  refine ⟨p, hp, hp2N, by omega, ?_, ?_⟩
-  · apply Finset.card_image_of_injOn
-    intro x hx y hy hxy
-    have hxN : x ≤ N := (Finset.mem_Icc.mp (hS hx)).2
-    have hyN : y ≤ N := (Finset.mem_Icc.mp (hS hy)).2
-    have hv := congr_arg ZMod.val hxy
-    rw [ZMod.val_natCast_of_lt (by omega), ZMod.val_natCast_of_lt (by omega)] at hv
-    exact hv
-  · rintro ⟨a, d, hd, hmem⟩
-    have hmem' : ∀ i : ℕ, i < 4 → ∃ x ∈ S, (x : ZMod p) = a + (i : ZMod p) * d := by
-      intro i hi
-      simpa [Finset.mem_image] using hmem i hi
-    obtain ⟨x0, hx0, h0⟩ := hmem' 0 (by norm_num)
-    obtain ⟨x1, hx1, h1⟩ := hmem' 1 (by norm_num)
-    obtain ⟨x2, hx2, h2⟩ := hmem' 2 (by norm_num)
-    obtain ⟨x3, hx3, h3⟩ := hmem' 3 (by norm_num)
-    have hbd : ∀ x ∈ S, 1 ≤ x ∧ x ≤ N := fun x hx => Finset.mem_Icc.mp (hS hx)
-    obtain ⟨hx0_1, hx0_N⟩ := hbd x0 hx0
-    obtain ⟨hx1_1, hx1_N⟩ := hbd x1 hx1
-    obtain ⟨hx2_1, hx2_N⟩ := hbd x2 hx2
-    obtain ⟨hx3_1, hx3_N⟩ := hbd x3 hx3
-    have hd01 : (((x1 : ℤ) - (x0 : ℤ) : ℤ) : ZMod p) = d := by
-      push_cast; rw [h1, h0]; ring
-    have hd12 : (((x2 : ℤ) - (x1 : ℤ) : ℤ) : ZMod p) = d := by
-      push_cast; rw [h2, h1]; ring
-    have hd23 : (((x3 : ℤ) - (x2 : ℤ) : ℤ) : ZMod p) = d := by
-      push_cast; rw [h3, h2]; ring
-    have heq_int : ∀ u v : ℤ, ((u : ZMod p) = (v : ZMod p)) → |u - v| < (p : ℤ) → u = v := by
-      intro u v huv hlt
-      have hdvd : (p : ℤ) ∣ u - v := by
-        rw [← ZMod.intCast_zmod_eq_zero_iff_dvd]
-        push_cast; exact sub_eq_zero.mpr huv
-      exact sub_eq_zero.mp (Int.eq_zero_of_abs_lt_dvd hdvd hlt)
-    have hdiff12 : (x1 : ℤ) - (x0 : ℤ) = (x2 : ℤ) - (x1 : ℤ) :=
-      heq_int _ _ (hd01.trans hd12.symm) (by rw [abs_lt]; constructor <;> omega)
-    have hdiff23 : (x2 : ℤ) - (x1 : ℤ) = (x3 : ℤ) - (x2 : ℤ) :=
-      heq_int _ _ (hd12.trans hd23.symm) (by rw [abs_lt]; constructor <;> omega)
-    rcases lt_trichotomy x0 x1 with hlt | heq | hgt
-    · let δ := x1 - x0
-      have hδ : δ ≠ 0 := by omega
-      refine no_four_ap_nat hfree hδ (a := x0) (fun i hi => ?_)
-      interval_cases i
-      · simpa using hx0
-      · convert hx1 using 1; omega
-      · convert hx2 using 1; omega
-      · convert hx3 using 1; omega
-    · subst heq
-      rw [sub_self, Int.cast_zero] at hd01
-      exact hd hd01.symm
-    · let δ := x0 - x1
-      have hδ : δ ≠ 0 := by omega
-      refine no_four_ap_nat hfree hδ (a := x3) (fun i hi => ?_)
-      interval_cases i
-      · simpa using hx3
-      · convert hx2 using 1; omega
-      · convert hx1 using 1; omega
-      · convert hx0 using 1; omega
-
-theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R2_H1_R1_H2_R2_H1_R3_H1_R2_H2_R1_H1_R3.H1 := by
-  intro N hN S hS hfree
-  exact ⟨block_bound hS hfree, mod_prime_embed hN hS hfree⟩
+theorem OMA.solution :
+    OMA.R_Erdos142_erdos_142_variants_lower_R2_H1_R1_H2_R2_H1_R3_H1_R2_H2_R1_H1_R3.H1 := by
+  intro N hN2 S hSN hSfree
+  have hfree := no_ap4_of_free hSfree
+  constructor
+  · let K := (N + 3) / 4
+    let B (k : ℕ) : Finset ℕ := Finset.Icc (4 * k + 1) (4 * k + 4)
+    have hcover : S ⊆ (Finset.range K).biUnion (fun k => S ∩ B k) := by
+      intro x hxS
+      have hxIcc := hSN hxS
+      rw [Finset.mem_Icc] at hxIcc
+      refine Finset.mem_biUnion.mpr ⟨(x - 1) / 4, Finset.mem_range.mpr ?_, Finset.mem_inter.mpr ⟨hxS, ?_⟩⟩
+      · change (x - 1) / 4 < (N + 3) / 4
+        omega
+      · rw [Finset.mem_Icc]
+        omega
+    have hblk (k : ℕ) : (S ∩ B k).card ≤ 3 := by
+      by_contra! h4
+      have hBc : (B k).card = 4 := by
+        dsimp [B]
+        rw [Nat.card_Icc]
+        omega
+      have heq : S ∩ B k = B k :=
+        Finset.eq_of_subset_of_card_le Finset.inter_subset_right (by omega)
+      apply hfree
+      refine ⟨4 * k + 1, 1, Nat.zero_lt_one, fun i hi => ?_⟩
+      have hiB : 4 * k + 1 + i * 1 ∈ B k := by
+        rw [Finset.mem_Icc]
+        omega
+      rw [← heq] at hiB
+      exact (Finset.mem_inter.mp hiB).1
+    have hScard : S.card ≤ 3 * K := calc
+      S.card ≤ ((Finset.range K).biUnion (fun k => S ∩ B k)).card := Finset.card_le_card hcover
+      _ ≤ ∑ k ∈ Finset.range K, (S ∩ B k).card := Finset.card_biUnion_le
+      _ ≤ ∑ _k ∈ Finset.range K, 3 := Finset.sum_le_sum fun k _ => hblk k
+      _ = 3 * K := by simp [mul_comm]
+    have h4K : 4 * K ≤ N + 3 := Nat.mul_div_le (N + 3) 4
+    omega
+  · obtain ⟨p, hp, h2N, hp4N⟩ := Nat.exists_prime_lt_and_le_two_mul (2 * N) (by omega)
+    refine ⟨p, hp, h2N, by omega, ?_, ?_⟩
+    · apply Finset.card_image_of_injOn
+      intro x hx y hy hxy
+      have hx1 := Finset.mem_Icc.mp (hSN hx)
+      have hy1 := Finset.mem_Icc.mp (hSN hy)
+      exact natCast_zmod_eq_of_lt (by omega) (by omega) hxy
+    · rintro ⟨a, d, hd0, hap⟩
+      have get_mem (i : ℕ) (hi : i < 4) : ∃ x ∈ S, (x : ZMod p) = a + (i : ZMod p) * d := by
+        obtain ⟨x, hxS, hxe⟩ := Finset.mem_image.mp (hap i hi)
+        exact ⟨x, hxS, hxe⟩
+      obtain ⟨x0, hx0S, hx0eq⟩ := get_mem 0 (by omega)
+      obtain ⟨x1, hx1S, hx1eq⟩ := get_mem 1 (by omega)
+      obtain ⟨x2, hx2S, hx2eq⟩ := get_mem 2 (by omega)
+      obtain ⟨x3, hx3S, hx3eq⟩ := get_mem 3 (by omega)
+      have hx0b := Finset.mem_Icc.mp (hSN hx0S)
+      have hx1b := Finset.mem_Icc.mp (hSN hx1S)
+      have hx2b := Finset.mem_Icc.mp (hSN hx2S)
+      have hx3b := Finset.mem_Icc.mp (hSN hx3S)
+      have hx01ne : x0 ≠ x1 := by
+        intro heq
+        subst heq
+        have hz : a + ((0 : ℕ) : ZMod p) * d = a + ((1 : ℕ) : ZMod p) * d := hx0eq.symm.trans hx1eq
+        simp only [Nat.cast_zero, zero_mul, add_zero, Nat.cast_one, one_mul] at hz
+        exact hd0 (by linear_combination -hz)
+      rcases lt_or_gt_of_ne hx01ne with hlt | hgt
+      · let δ := x1 - x0
+        have hδ1 : 1 ≤ δ := by omega
+        have hδN : δ ≤ N - 1 := by omega
+        have hd_cast : d = (δ : ZMod p) := by
+          have hsub : (x1 : ZMod p) - (x0 : ZMod p) = d := by
+            rw [hx0eq, hx1eq]
+            simp
+          rw [← hsub, ← Nat.cast_sub hlt.le]
+        have hx2_eq : x2 = x1 + δ := by
+          apply natCast_zmod_eq_of_lt (by omega : x2 < p) (by omega : x1 + δ < p)
+          push_cast
+          rw [hx2eq, hx1eq, hd_cast]
+          push_cast
+          ring
+        have hx3_eq : x3 = x2 + δ := by
+          apply natCast_zmod_eq_of_lt (by omega : x3 < p) (by omega : x2 + δ < p)
+          push_cast
+          rw [hx3eq, hx2eq, hd_cast]
+          push_cast
+          ring
+        apply hfree
+        refine ⟨x0, δ, hδ1, fun i hi => ?_⟩
+        interval_cases i
+        · simpa using hx0S
+        · simpa [show x0 + δ = x1 by omega] using hx1S
+        · simpa [show x0 + 2 * δ = x2 by omega] using hx2S
+        · simpa [show x0 + 3 * δ = x3 by omega] using hx3S
+      · let δ := x0 - x1
+        have hδ1 : 1 ≤ δ := by omega
+        have hδN : δ ≤ N - 1 := by omega
+        have hd_cast : d = -((δ : ZMod p)) := by
+          have hsub : (x0 : ZMod p) - (x1 : ZMod p) = -d := by
+            rw [hx0eq, hx1eq]
+            simp
+          have hneg : -((x0 : ZMod p) - (x1 : ZMod p)) = d := by rw [hsub]; ring
+          rw [← hneg, ← Nat.cast_sub hgt.le]
+        have hneg : ((δ : ℕ) : ZMod p) = -d := by rw [hd_cast]; ring
+        have hx1_eq : x1 = x2 + δ := by
+          apply natCast_zmod_eq_of_lt (by omega : x1 < p) (by omega : x2 + δ < p)
+          push_cast
+          rw [hx1eq, hx2eq, hneg]
+          push_cast
+          ring
+        have hx2_eq : x2 = x3 + δ := by
+          apply natCast_zmod_eq_of_lt (by omega : x2 < p) (by omega : x3 + δ < p)
+          push_cast
+          rw [hx2eq, hx3eq, hneg]
+          push_cast
+          ring
+        apply hfree
+        refine ⟨x3, δ, hδ1, fun i hi => ?_⟩
+        interval_cases i
+        · simpa using hx3S
+        · simpa [show x3 + δ = x2 by omega] using hx2S
+        · simpa [show x3 + 2 * δ = x1 by omega] using hx1S
+        · simpa [show x3 + 3 * δ = x0 by omega] using hx0S

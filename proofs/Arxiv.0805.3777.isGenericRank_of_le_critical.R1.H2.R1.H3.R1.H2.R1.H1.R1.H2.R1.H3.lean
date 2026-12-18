@@ -1,5 +1,4 @@
 import OMAReductions.R_Arxiv_0805_3777_isGenericRank_of_le_critical_R1_H2_R1_H3_R1_H2_R1_H1_R1_H2_R1
-import Mathlib.Analysis.Calculus.LocalExtr.Rolle
 
 /-! # Perturbed conic square core with `2a - 1` independent normal lines
 
@@ -12,7 +11,7 @@ namespace OMA.PerturbedConicH3
 
 /-- A real lacunary polynomial with strictly increasing exponents that vanishes at
 `n` strictly increasing positive real numbers must have all coefficients zero. -/
-private lemma lacunary_real_zero :
+lemma q1 :
     ∀ (n : ℕ) (d : Fin n → ℕ) (_hd : StrictMono d)
       (xs : Fin n → ℝ) (_hxs : StrictMono xs) (_hpos : ∀ i, 0 < xs i)
       (c : Fin n → ℝ),
@@ -48,11 +47,8 @@ private lemma lacunary_real_zero :
             (fun j _ => (hasDerivAt_pow (d j - d 0) t).const_mul (c j))
         have hEq : (∑ j : Fin (n + 1), c j * (((d j - d 0 : ℕ) : ℝ) * t ^ (d j - d 0 - 1))) = df t := by
           rw [Fin.sum_univ_succ]
-          simp only [Nat.sub_self, Nat.cast_zero, zero_mul, mul_zero, zero_add, df]
-          apply Finset.sum_congr rfl
-          intro k _
-          ring
-        rwa [hEq] at hsum
+          grind
+        grind
       have hrolle : ∀ i : Fin n, ∃ y : ℝ, xs i.castSucc < y ∧ y < xs i.succ ∧ df y = 0 := by
         intro i
         have hlt : xs i.castSucc < xs i.succ := hxs Fin.castSucc_lt_succ
@@ -62,7 +58,7 @@ private lemma lacunary_real_zero :
           fun t _ => hderiv t
         obtain ⟨y, hy_mem, hy_zero⟩ :=
           exists_hasDerivAt_eq_zero hlt hcont ((hf_zero i.castSucc).trans (hf_zero i.succ).symm) hd_open
-        exact ⟨y, hy_mem.1, hy_mem.2, hy_zero⟩
+        grind
       choose ys hys_lo hys_hi hys_zero using hrolle
       let d' : Fin n → ℕ := fun k => d k.succ - d 0 - 1
       have hd' : StrictMono d' := by
@@ -75,31 +71,29 @@ private lemma lacunary_real_zero :
         intro a b hab
         have hle : xs a.succ ≤ xs b.castSucc :=
           hxs.monotone (Fin.succ_le_castSucc_iff.mpr hab)
-        linarith [hys_hi a, hys_lo b]
+        grind
       have hys_pos : ∀ i : Fin n, 0 < ys i := fun i => lt_trans (hpos i.castSucc) (hys_lo i)
       let c' : Fin n → ℝ := fun k => ((d k.succ - d 0 : ℕ) : ℝ) * c k.succ
-      have hc' : c' = 0 := lacunary_real_zero n d' hd' ys hys_mono hys_pos c' hys_zero
+      have hc' : c' = 0 := q1 n d' hd' ys hys_mono hys_pos c' hys_zero
       have hsucc : ∀ k : Fin n, c k.succ = 0 := by
         intro k
         have hk := congrFun hc' k
         dsimp only [c', Pi.zero_apply] at hk
-        have hpos_d : (0 : ℝ) < ((d k.succ - d 0 : ℕ) : ℝ) := by
-          have h0k : d 0 < d k.succ := hd (Fin.succ_pos k)
-          exact_mod_cast (show 0 < d k.succ - d 0 by omega)
-        exact (mul_eq_zero.mp hk).resolve_left (ne_of_gt hpos_d)
+        have hpos_d : (0 : ℝ) < ((d k.succ - d 0 : ℕ) : ℝ) := by aesop
+        grind
       have hc0 : c 0 = 0 := by
         have h0 := hf_zero 0
         dsimp only [f] at h0
         rw [Fin.sum_univ_succ] at h0
         simp only [Nat.sub_self, pow_zero, mul_one, hsucc, zero_mul, Finset.sum_const_zero,
           add_zero] at h0
-        exact h0
+        omega
       funext j
       refine Fin.cases hc0 hsucc j
 
 /-- Column-space version over `ℂ` for any real generalized Vandermonde matrix with
 strictly increasing exponents and strictly increasing positive real nodes. -/
-private lemma lacunary_complex_col_zero {n : ℕ} (d : Fin n → ℕ) (hd : StrictMono d)
+lemma q2 {n : ℕ} (d : Fin n → ℕ) (hd : StrictMono d)
     (xs : Fin n → ℝ) (hxs : StrictMono xs) (hpos : ∀ i, 0 < xs i)
     (q : Fin n → ℂ)
     (hvan : ∀ r : Fin n, (∑ k : Fin n, q k * (xs k : ℂ) ^ (d r)) = 0) :
@@ -109,12 +103,12 @@ private lemma lacunary_complex_col_zero {n : ℕ} (d : Fin n → ℕ) (hd : Stri
     rw [Submodule.eq_bot_iff]
     intro c hc
     rw [LinearMap.mem_ker] at hc
-    apply lacunary_real_zero n d hd xs hxs hpos c
+    apply q1 n d hd xs hxs hpos c
     intro i
     have hi := congrFun hc i
     simp only [Matrix.mulVecLin_apply, Matrix.mulVec, dotProduct, Matrix.transpose_apply,
       Matrix.of_apply, M, Pi.zero_apply] at hi
-    simpa only [mul_comm] using hi
+    grind
   have hdet_t : M.transpose.det ≠ 0 := by
     intro h0
     have hnot : ¬ LinearMap.ker (Matrix.mulVecLin M.transpose) = ⊥ := by
@@ -123,8 +117,8 @@ private lemma lacunary_complex_col_zero {n : ℕ} (d : Fin n → ℕ) (hd : Stri
         LinearMap.ker_eq_bot.mp hbot
       have hunit : IsUnit M.transpose := Matrix.mulVec_injective_iff_isUnit.mp hinj
       exact (Matrix.isUnit_iff_isUnit_det M.transpose).mp hunit |>.ne_zero h0
-    exact hnot hker
-  have hdet : M.det ≠ 0 := by rwa [Matrix.det_transpose] at hdet_t
+    grind
+  have hdet : M.det ≠ 0 := by simp_all
   let MC : Matrix (Fin n) (Fin n) ℂ := Complex.ofRealHom.mapMatrix M
   have hdetC : MC.det ≠ 0 := by
     dsimp only [MC]
@@ -141,196 +135,187 @@ private lemma lacunary_complex_col_zero {n : ℕ} (d : Fin n → ℕ) (hd : Stri
 
 section Model
 
-private abbrev B (A : ℕ) : ℕ := A + 2
-private abbrev Row (A : ℕ) := Fin 3 ⊕ Fin A
-private abbrev Col (A : ℕ) := Option (Fin (B A))
-private abbrev Pts (A : ℕ) := Fin (B A) × (Fin 2 ⊕ Fin A)
-private abbrev Marks (A : ℕ) := Fin (B A) ⊕ Fin (B A) ⊕ Unit
+abbrev q3 (A : ℕ) : ℕ := A + 2
+abbrev q4 (A : ℕ) := Fin 3 ⊕ Fin A
+abbrev q5 (A : ℕ) := Option (Fin (q3 A))
+abbrev q6 (A : ℕ) := Fin (q3 A) × (Fin 2 ⊕ Fin A)
+abbrev q7 (A : ℕ) := Fin (q3 A) ⊕ Fin (q3 A) ⊕ Unit
 
-private def zeroB (A : ℕ) : Fin (B A) := ⟨0, by unfold B; omega⟩
-private def oneB (A : ℕ) : Fin (B A) := ⟨1, by unfold B; omega⟩
-private def zeroA {A : ℕ} (hA : 1 ≤ A) : Fin A := ⟨0, by omega⟩
+def q8 (A : ℕ) : Fin (q3 A) := ⟨0, by unfold q3; omega⟩
+def q9 (A : ℕ) : Fin (q3 A) := ⟨1, by unfold q3; omega⟩
+def q10 {A : ℕ} (hA : 1 ≤ A) : Fin A := ⟨0, by omega⟩
 
-private def lam (A : ℕ) : Fin 2 ⊕ Fin A → ℂ :=
+def q11 (A : ℕ) : Fin 2 ⊕ Fin A → ℂ :=
   Sum.elim (fun v => if v = 0 then 1 else 0) (fun _ => 2)
 
-private def xVec (A : ℕ) (p : Pts A) : Row A → ℂ :=
+def q12 (A : ℕ) (p : q6 A) : q4 A → ℂ :=
   match p.2 with
   | .inl v => Sum.elim (if v = 0 then ![1, (p.1.val : ℂ), (p.1.val : ℂ) ^ 2] else ![0, 1, 2 * (p.1.val : ℂ)]) 0
   | .inr l => Sum.elim ![0, 0, -((p.1.val : ℂ) ^ (l.val + 3))] (fun u => if u = l then 1 else 0)
 
-private def yVec {A : ℕ} (hA : 1 ≤ A) (p : Pts A) : Col A → ℂ
-  | none => lam A p.2
+def q13 {A : ℕ} (hA : 1 ≤ A) (p : q6 A) : q5 A → ℂ
+  | none => q11 A p.2
   | some j =>
       if j = p.1 then 1
-      else if p = (zeroB A, .inr (zeroA hA)) ∧ j = oneB A then 1
+      else if p = (q8 A, .inr (q10 hA)) ∧ j = q9 A then 1
       else 0
 
-private def labelEmb {A : ℕ} (hA : 1 ≤ A) : Marks A ↪ Pts A where
+def q14 {A : ℕ} (hA : 1 ≤ A) : q7 A ↪ q6 A where
   toFun
     | .inl i => (i, .inl 0)
     | .inr (.inl i) => (i, .inl 1)
-    | .inr (.inr ()) => (zeroB A, .inr (zeroA hA))
+    | .inr (.inr ()) => (q8 A, .inr (q10 hA))
   inj' := by
     rintro (i | i | u) (j | j | v) h
-    · exact congrArg Sum.inl (congrArg Prod.fst h)
-    · exact ((zero_ne_one : (0 : Fin 2) ≠ 1) (Sum.inl.inj (congrArg Prod.snd h))).elim
-    · exact (Sum.inl_ne_inr (congrArg Prod.snd h)).elim
-    · exact ((one_ne_zero : (1 : Fin 2) ≠ 0) (Sum.inl.inj (congrArg Prod.snd h))).elim
-    · exact congrArg (fun k => Sum.inr (Sum.inl k)) (congrArg Prod.fst h)
-    · exact (Sum.inl_ne_inr (congrArg Prod.snd h)).elim
-    · exact (Sum.inr_ne_inl (congrArg Prod.snd h)).elim
-    · exact (Sum.inr_ne_inl (congrArg Prod.snd h)).elim
+    · grind
+    · grind
+    · grind
+    · grind
+    · grind
+    · grind
+    · grind
+    · grind
     · cases u; cases v; rfl
 
-private lemma second_action_std {A : ℕ} (hA : 1 ≤ A) (p : Pts A)
-    (hp : p ≠ (zeroB A, .inr (zeroA hA))) (w : Col A → ℂ) :
-    (∑ k, yVec hA p k * w k) = lam A p.2 * w none + w (some p.1) := by
+lemma q15 {A : ℕ} (hA : 1 ≤ A) (p : q6 A)
+    (hp : p ≠ (q8 A, .inr (q10 hA))) (w : q5 A → ℂ) :
+    (∑ k, q13 hA p k * w k) = q11 A p.2 * w none + w (some p.1) := by
   rw [Fintype.sum_option]
-  simp only [yVec, hp, false_and, ↓reduceIte, ite_mul, one_mul, zero_mul, Finset.sum_ite_eq',
+  simp only [q13, hp, false_and, ↓reduceIte, ite_mul, one_mul, zero_mul, Finset.sum_ite_eq',
     Finset.mem_univ, ↓reduceIte]
 
-private lemma second_action_star {A : ℕ} (hA : 1 ≤ A) (w : Col A → ℂ) :
-    (∑ k, yVec hA (zeroB A, .inr (zeroA hA)) k * w k) =
-      2 * w none + w (some (zeroB A)) + w (some (oneB A)) := by
+lemma q16 {A : ℕ} (hA : 1 ≤ A) (w : q5 A → ℂ) :
+    (∑ k, q13 hA (q8 A, .inr (q10 hA)) k * w k) =
+      2 * w none + w (some (q8 A)) + w (some (q9 A)) := by
   rw [Fintype.sum_option]
-  have hne : oneB A ≠ zeroB A := by
-    intro h; have := congrArg Fin.val h; simp [oneB, zeroB] at this
-  have hsum : (∑ j : Fin (B A), yVec hA (zeroB A, .inr (zeroA hA)) (some j) * w (some j)) =
-      w (some (zeroB A)) + w (some (oneB A)) := by
-    have hsplit : ∀ j : Fin (B A),
-        yVec hA (zeroB A, .inr (zeroA hA)) (some j) * w (some j) =
-          (if j = zeroB A then w (some j) else 0) + (if j = oneB A then w (some j) else 0) := by
+  have hne : q9 A ≠ q8 A := by
+    intro h; have := congrArg Fin.val h; simp [q9, q8] at this
+  have hsum : (∑ j : Fin (q3 A), q13 hA (q8 A, .inr (q10 hA)) (some j) * w (some j)) =
+      w (some (q8 A)) + w (some (q9 A)) := by
+    have hsplit : ∀ j : Fin (q3 A),
+        q13 hA (q8 A, .inr (q10 hA)) (some j) * w (some j) =
+          (if j = q8 A then w (some j) else 0) + (if j = q9 A then w (some j) else 0) := by
       intro j
-      dsimp only [yVec]
-      by_cases h0 : j = zeroB A
+      dsimp only [q13]
+      by_cases h0 : j = q8 A
       · subst h0; simp [hne.symm]
-      · by_cases h1 : j = oneB A
-        · subst h1; simp [hne]
-        · simp [h0, h1]
+      · grind
     simp_rw [hsplit]
     simp [Finset.sum_add_distrib]
   rw [hsum]
-  simp only [yVec, lam, Sum.elim_inr]
+  simp only [q13, q11, Sum.elim_inr]
   ring
 
-private lemma product_action_std {A : ℕ} (hA : 1 ≤ A) (p : Pts A)
-    (hp : p ≠ (zeroB A, .inr (zeroA hA))) (H : Row A × Col A → ℂ) :
-    (∑ ij, (xVec A p ij.1 * yVec hA p ij.2) * H ij) =
-      ∑ u, xVec A p u * (lam A p.2 * H (u, none) + H (u, some p.1)) := by
+lemma q17 {A : ℕ} (hA : 1 ≤ A) (p : q6 A)
+    (hp : p ≠ (q8 A, .inr (q10 hA))) (H : q4 A × q5 A → ℂ) :
+    (∑ ij, (q12 A p ij.1 * q13 hA p ij.2) * H ij) =
+      ∑ u, q12 A p u * (q11 A p.2 * H (u, none) + H (u, some p.1)) := by
   rw [Fintype.sum_prod_type]
   apply Finset.sum_congr rfl
   intro u _
-  rw [← second_action_std hA p hp (fun k => H (u, k)), Finset.mul_sum]
+  rw [← q15 hA p hp (fun k => H (u, k)), Finset.mul_sum]
   apply Finset.sum_congr rfl
   intro k _
   ring
 
-private lemma product_action_star {A : ℕ} (hA : 1 ≤ A) (H : Row A × Col A → ℂ) :
-    (∑ ij, (xVec A (zeroB A, .inr (zeroA hA)) ij.1 *
-        yVec hA (zeroB A, .inr (zeroA hA)) ij.2) * H ij) =
-      2 * H (.inr (zeroA hA), none) + H (.inr (zeroA hA), some (zeroB A)) +
-        H (.inr (zeroA hA), some (oneB A)) := by
+lemma q18 {A : ℕ} (hA : 1 ≤ A) (H : q4 A × q5 A → ℂ) :
+    (∑ ij, (q12 A (q8 A, .inr (q10 hA)) ij.1 *
+        q13 hA (q8 A, .inr (q10 hA)) ij.2) * H ij) =
+      2 * H (.inr (q10 hA), none) + H (.inr (q10 hA), some (q8 A)) +
+        H (.inr (q10 hA), some (q9 A)) := by
   rw [Fintype.sum_prod_type]
-  have hinner : ∀ u : Row A,
-      (∑ k, (xVec A (zeroB A, .inr (zeroA hA)) u *
-          yVec hA (zeroB A, .inr (zeroA hA)) k) * H (u, k)) =
-        xVec A (zeroB A, .inr (zeroA hA)) u *
-          (2 * H (u, none) + H (u, some (zeroB A)) + H (u, some (oneB A))) := by
+  have hinner : ∀ u : q4 A,
+      (∑ k, (q12 A (q8 A, .inr (q10 hA)) u *
+          q13 hA (q8 A, .inr (q10 hA)) k) * H (u, k)) =
+        q12 A (q8 A, .inr (q10 hA)) u *
+          (2 * H (u, none) + H (u, some (q8 A)) + H (u, some (q9 A))) := by
     intro u
-    rw [← second_action_star hA (fun k => H (u, k)), Finset.mul_sum]
+    rw [← q16 hA (fun k => H (u, k)), Finset.mul_sum]
     apply Finset.sum_congr rfl
     intro k _
     ring
   simp_rw [hinner]
   rw [Fintype.sum_sum_type]
-  have hleft : (∑ k : Fin 3, xVec A (zeroB A, .inr (zeroA hA)) (.inl k) *
-      (2 * H (.inl k, none) + H (.inl k, some (zeroB A)) + H (.inl k, some (oneB A)))) = 0 := by
-    simp [Fin.sum_univ_three, xVec, zeroB]
-  have hright : (∑ u : Fin A, xVec A (zeroB A, .inr (zeroA hA)) (.inr u) *
-      (2 * H (.inr u, none) + H (.inr u, some (zeroB A)) + H (.inr u, some (oneB A)))) =
-      2 * H (.inr (zeroA hA), none) + H (.inr (zeroA hA), some (zeroB A)) +
-        H (.inr (zeroA hA), some (oneB A)) := by
-    simp [xVec, ite_mul]
+  have hleft : (∑ k : Fin 3, q12 A (q8 A, .inr (q10 hA)) (.inl k) *
+      (2 * H (.inl k, none) + H (.inl k, some (q8 A)) + H (.inl k, some (q9 A)))) = 0 := by
+    simp [Fin.sum_univ_three, q12, q8]
+  have hright : (∑ u : Fin A, q12 A (q8 A, .inr (q10 hA)) (.inr u) *
+      (2 * H (.inr u, none) + H (.inr u, some (q8 A)) + H (.inr u, some (q9 A)))) =
+      2 * H (.inr (q10 hA), none) + H (.inr (q10 hA), some (q8 A)) +
+        H (.inr (q10 hA), some (q9 A)) := by
+    simp [q12, ite_mul]
   rw [hleft, zero_add, hright]
 
-private lemma first_action {A : ℕ} (j : Fin (B A)) (w : Row A → ℂ) :
-    (∑ u, xVec A (j, .inl 0) u * w u) =
+lemma q19 {A : ℕ} (j : Fin (q3 A)) (w : q4 A → ℂ) :
+    (∑ u, q12 A (j, .inl 0) u * w u) =
       w (.inl 0) + (j.val : ℂ) * w (.inl 1) + (j.val : ℂ) ^ 2 * w (.inl 2) := by
-  simp [Fintype.sum_sum_type, Fin.sum_univ_three, xVec, Matrix.cons_val_two]
+  simp [Fintype.sum_sum_type, Fin.sum_univ_three, q12, Matrix.cons_val_two]
 
-private lemma slope_action {A : ℕ} (j : Fin (B A)) (w : Row A → ℂ) :
-    (∑ u, xVec A (j, .inl 1) u * w u) =
+lemma q20 {A : ℕ} (j : Fin (q3 A)) (w : q4 A → ℂ) :
+    (∑ u, q12 A (j, .inl 1) u * w u) =
       w (.inl 1) + 2 * (j.val : ℂ) * w (.inl 2) := by
-  simp [Fintype.sum_sum_type, Fin.sum_univ_three, xVec, Matrix.cons_val_two]
+  simp [Fintype.sum_sum_type, Fin.sum_univ_three, q12, Matrix.cons_val_two]
 
-private lemma extra_action {A : ℕ} (j : Fin (B A)) (l : Fin A) (w : Row A → ℂ) :
-    (∑ u, xVec A (j, .inr l) u * w u) =
+lemma q21 {A : ℕ} (j : Fin (q3 A)) (l : Fin A) (w : q4 A → ℂ) :
+    (∑ u, q12 A (j, .inr l) u * w u) =
       w (.inr l) - (j.val : ℂ) ^ (l.val + 3) * w (.inl 2) := by
-  simp [Fintype.sum_sum_type, Fin.sum_univ_three, xVec, Matrix.cons_val_two, ite_mul,
+  simp [Fintype.sum_sum_type, Fin.sum_univ_three, q12, Matrix.cons_val_two, ite_mul,
     Finset.sum_ite_eq']
   ring
 
-private lemma anchor_eq {A : ℕ} (hA : 1 ≤ A) (H : Row A × Col A → ℂ)
-    (prod : ∀ p, ∑ ij, (xVec A p ij.1 * yVec hA p ij.2) * H ij = 0) (j : Fin (B A)) :
+lemma q22 {A : ℕ} (hA : 1 ≤ A) (H : q4 A × q5 A → ℂ)
+    (prod : ∀ p, ∑ ij, (q12 A p ij.1 * q13 hA p ij.2) * H ij = 0) (j : Fin (q3 A)) :
     (H (.inl 0, none) + H (.inl 0, some j)) +
       (j.val : ℂ) * (H (.inl 1, none) + H (.inl 1, some j)) +
       (j.val : ℂ) ^ 2 * (H (.inl 2, none) + H (.inl 2, some j)) = 0 := by
-  have hp : (j, (.inl 0 : Fin 2 ⊕ Fin A)) ≠ (zeroB A, .inr (zeroA hA)) := by
-    intro h; exact Sum.inl_ne_inr (congrArg Prod.snd h)
-  apply (first_action j (fun u => H (u, none) + H (u, some j))).symm.trans
-  simpa only [lam, Sum.elim_inl, if_true, one_mul] using
-    (product_action_std hA (j, .inl 0) hp H).symm.trans (prod (j, .inl 0))
+  have hp : (j, (.inl 0 : Fin 2 ⊕ Fin A)) ≠ (q8 A, .inr (q10 hA)) := by simp
+  apply (q19 j (fun u => H (u, none) + H (u, some j))).symm.trans
+  simpa only [q11, Sum.elim_inl, if_true, one_mul] using
+    (q17 hA (j, .inl 0) hp H).symm.trans (prod (j, .inl 0))
 
-private lemma slope_eq {A : ℕ} (hA : 1 ≤ A) (H : Row A × Col A → ℂ)
-    (prod : ∀ p, ∑ ij, (xVec A p ij.1 * yVec hA p ij.2) * H ij = 0) (j : Fin (B A)) :
+lemma q23 {A : ℕ} (hA : 1 ≤ A) (H : q4 A × q5 A → ℂ)
+    (prod : ∀ p, ∑ ij, (q12 A p ij.1 * q13 hA p ij.2) * H ij = 0) (j : Fin (q3 A)) :
     H (.inl 1, some j) + 2 * (j.val : ℂ) * H (.inl 2, some j) = 0 := by
-  have hp : (j, (.inl 1 : Fin 2 ⊕ Fin A)) ≠ (zeroB A, .inr (zeroA hA)) := by
-    intro h; exact Sum.inl_ne_inr (congrArg Prod.snd h)
-  apply (slope_action j (fun u => H (u, some j))).symm.trans
-  simpa [lam] using (product_action_std hA (j, .inl 1) hp H).symm.trans (prod (j, .inl 1))
+  have hp : (j, (.inl 1 : Fin 2 ⊕ Fin A)) ≠ (q8 A, .inr (q10 hA)) := by simp
+  apply (q20 j (fun u => H (u, some j))).symm.trans
+  simpa [q11] using (q17 hA (j, .inl 1) hp H).symm.trans (prod (j, .inl 1))
 
-private lemma extra_eq {A : ℕ} (hA : 1 ≤ A) (H : Row A × Col A → ℂ)
-    (prod : ∀ p, ∑ ij, (xVec A p ij.1 * yVec hA p ij.2) * H ij = 0)
-    (j : Fin (B A)) (l : Fin A) (hne : ¬(j = zeroB A ∧ l = zeroA hA)) :
+lemma q24 {A : ℕ} (hA : 1 ≤ A) (H : q4 A × q5 A → ℂ)
+    (prod : ∀ p, ∑ ij, (q12 A p ij.1 * q13 hA p ij.2) * H ij = 0)
+    (j : Fin (q3 A)) (l : Fin A) (hne : ¬(j = q8 A ∧ l = q10 hA)) :
     (2 * H (.inr l, none) + H (.inr l, some j)) -
       (j.val : ℂ) ^ (l.val + 3) * (2 * H (.inl 2, none) + H (.inl 2, some j)) = 0 := by
-  have hp : (j, (.inr l : Fin 2 ⊕ Fin A)) ≠ (zeroB A, .inr (zeroA hA)) := by
-    intro h
-    exact hne ⟨congrArg Prod.fst h, Sum.inr.inj (congrArg Prod.snd h)⟩
-  apply (extra_action j l (fun u => 2 * H (u, none) + H (u, some j))).symm.trans
-  simpa only [lam, Sum.elim_inr] using
-    (product_action_std hA (j, .inr l) hp H).symm.trans (prod (j, .inr l))
+  have hp : (j, (.inr l : Fin 2 ⊕ Fin A)) ≠ (q8 A, .inr (q10 hA)) := by grind
+  apply (q21 j l (fun u => 2 * H (u, none) + H (u, some j))).symm.trans
+  simpa only [q11, Sum.elim_inr] using
+    (q17 hA (j, .inr l) hp H).symm.trans (prod (j, .inr l))
 
-private lemma extra00_eq {A : ℕ} (hA : 1 ≤ A) (H : Row A × Col A → ℂ)
-    (prod : ∀ p, ∑ ij, (xVec A p ij.1 * yVec hA p ij.2) * H ij = 0) :
-    2 * H (.inr (zeroA hA), none) + H (.inr (zeroA hA), some (zeroB A)) +
-      H (.inr (zeroA hA), some (oneB A)) = 0 :=
-  (product_action_star hA H).symm.trans (prod (zeroB A, .inr (zeroA hA)))
+lemma q25 {A : ℕ} (hA : 1 ≤ A) (H : q4 A × q5 A → ℂ)
+    (prod : ∀ p, ∑ ij, (q12 A p ij.1 * q13 hA p ij.2) * H ij = 0) :
+    2 * H (.inr (q10 hA), none) + H (.inr (q10 hA), some (q8 A)) +
+      H (.inr (q10 hA), some (q9 A)) = 0 :=
+  (q18 hA H).symm.trans (prod (q8 A, .inr (q10 hA)))
 
-private lemma zero_of_none_and_two {A : ℕ} (hA : 1 ≤ A) (H : Row A × Col A → ℂ)
-    (prod : ∀ p, ∑ ij, (xVec A p ij.1 * yVec hA p ij.2) * H ij = 0)
+lemma q26 {A : ℕ} (hA : 1 ≤ A) (H : q4 A × q5 A → ℂ)
+    (prod : ∀ p, ∑ ij, (q12 A p ij.1 * q13 hA p ij.2) * H ij = 0)
     (hnone : ∀ u, H (u, none) = 0) (htwo : ∀ j, H (.inl 2, some j) = 0) :
     H = 0 := by
-  have h1 (j : Fin (B A)) : H (.inl 1, some j) = 0 := by
-    have hs := slope_eq hA H prod j
-    rw [htwo j] at hs; linear_combination hs
-  have h0 (j : Fin (B A)) : H (.inl 0, some j) = 0 := by
-    have ha := anchor_eq hA H prod j
-    rw [hnone (.inl 0), hnone (.inl 1), hnone (.inl 2), h1 j, htwo j] at ha
-    linear_combination ha
-  have hne10 : oneB A ≠ zeroB A := by
-    intro h; have := congrArg Fin.val h; simp [oneB, zeroB] at this
-  have hrinr (j : Fin (B A)) (l : Fin A) (hne : ¬(j = zeroB A ∧ l = zeroA hA)) :
+  have h1 (j : Fin (q3 A)) : H (.inl 1, some j) = 0 := by
+    have hs := q23 hA H prod j
+    grind
+  have h0 (j : Fin (q3 A)) : H (.inl 0, some j) = 0 := by
+    have ha := q22 hA H prod j
+    grind
+  have hne10 : q9 A ≠ q8 A := by
+    intro h; have := congrArg Fin.val h; simp [q9, q8] at this
+  have hrinr (j : Fin (q3 A)) (l : Fin A) (hne : ¬(j = q8 A ∧ l = q10 hA)) :
       H (.inr l, some j) = 0 := by
-    have he := extra_eq hA H prod j l hne
+    have he := q24 hA H prod j l hne
     rw [hnone (.inr l), hnone (.inl 2), htwo j] at he
     linear_combination he
-  have h00 : H (.inr (zeroA hA), some (zeroB A)) = 0 := by
-    have he := extra00_eq hA H prod
-    have h10 := hrinr (oneB A) (zeroA hA) (fun h => hne10 h.1)
-    rw [hnone (.inr (zeroA hA)), h10] at he
-    linear_combination he
+  have h00 : H (.inr (q10 hA), some (q8 A)) = 0 := by
+    have he := q25 hA H prod
+    grind
   funext ⟨u, k⟩
   cases k with
   | none => exact hnone u
@@ -340,81 +325,74 @@ private lemma zero_of_none_and_two {A : ℕ} (hA : 1 ≤ A) (H : Row A × Col A 
         · exact h0 j
         · exact h1 j
         · exact htwo j
-      · by_cases hjl : j = zeroB A ∧ l = zeroA hA
-        · rcases hjl with ⟨rfl, rfl⟩; exact h00
+      · by_cases hjl : j = q8 A ∧ l = q10 hA
+        · aesop
         · exact hrinr j l hjl
 
-private lemma formula_inl0 {A : ℕ} (hA : 1 ≤ A) (i : Fin (B A)) (H : Row A × Col A → ℂ)
-    (prod : ∀ p, ∑ ij, (xVec A p ij.1 * yVec hA p ij.2) * H ij = 0)
-    (row : ∀ u, ∑ k, yVec hA (i, .inl 0) k * H (u, k) = 0)
-    (col : ∀ k, ∑ u, xVec A (i, .inl 0) u * H (u, k) = 0) :
+lemma q27 {A : ℕ} (hA : 1 ≤ A) (i : Fin (q3 A)) (H : q4 A × q5 A → ℂ)
+    (prod : ∀ p, ∑ ij, (q12 A p ij.1 * q13 hA p ij.2) * H ij = 0)
+    (row : ∀ u, ∑ k, q13 hA (i, .inl 0) k * H (u, k) = 0)
+    (col : ∀ k, ∑ u, q12 A (i, .inl 0) u * H (u, k) = 0) :
     let s := H (.inl 2, none)
     (∀ j, H (.inl 2, some j) = if i = j then -s else s) ∧ (s = 0 → H = 0) := by
   intro s
   let I : ℂ := i.val
-  have hp : (i, (.inl 0 : Fin 2 ⊕ Fin A)) ≠ (zeroB A, .inr (zeroA hA)) := by
-    intro h; exact Sum.inl_ne_inr (congrArg Prod.snd h)
-  have selected (u : Row A) : H (u, none) + H (u, some i) = 0 := by
-    have h := (second_action_std hA (i, .inl 0) hp (fun k => H (u, k))).symm.trans (row u)
-    simpa only [lam, Sum.elim_inl, if_true, one_mul] using h
-  have Xarm (k : Col A) : H (.inl 0, k) + I * H (.inl 1, k) + I ^ 2 * H (.inl 2, k) = 0 :=
-    (first_action i (fun u => H (u, k))).symm.trans (col k)
+  have hp : (i, (.inl 0 : Fin 2 ⊕ Fin A)) ≠ (q8 A, .inr (q10 hA)) := by simp
+  have selected (u : q4 A) : H (u, none) + H (u, some i) = 0 := by
+    have h := (q15 hA (i, .inl 0) hp (fun k => H (u, k))).symm.trans (row u)
+    simpa only [q11, Sum.elim_inl, if_true, one_mul] using h
+  have Xarm (k : q5 A) : H (.inl 0, k) + I * H (.inl 1, k) + I ^ 2 * H (.inl 2, k) = 0 :=
+    (q19 i (fun u => H (u, k))).symm.trans (col k)
   have lastSlope : H (.inl 1, none) + 2 * I * s = 0 := by
-    linear_combination selected (.inl 1) + 2 * I * selected (.inl 2) - slope_eq hA H prod i
-  have last₁ : H (.inl 1, none) = -2 * I * s := by linear_combination lastSlope
-  have last₀ : H (.inl 0, none) = I ^ 2 * s := by
-    linear_combination Xarm none - I * lastSlope
-  have old₁ (j : Fin (B A)) : H (.inl 1, some j) = -2 * (j.val : ℂ) * H (.inl 2, some j) := by
-    linear_combination slope_eq hA H prod j
-  have old₀ (j : Fin (B A)) : H (.inl 0, some j) = (j.val : ℂ) ^ 2 * H (.inl 2, some j) -
+    linear_combination selected (.inl 1) + 2 * I * selected (.inl 2) - q23 hA H prod i
+  have last₁ : H (.inl 1, none) = -2 * I * s := by grind
+  have last₀ : H (.inl 0, none) = I ^ 2 * s := by grind
+  have old₁ (j : Fin (q3 A)) : H (.inl 1, some j) = -2 * (j.val : ℂ) * H (.inl 2, some j) := by
+    linear_combination q23 hA H prod j
+  have old₀ (j : Fin (q3 A)) : H (.inl 0, some j) = (j.val : ℂ) ^ 2 * H (.inl 2, some j) -
       (H (.inl 0, none) + (j.val : ℂ) * H (.inl 1, none) + (j.val : ℂ) ^ 2 * s) := by
-    linear_combination anchor_eq hA H prod j - (j.val : ℂ) * slope_eq hA H prod j
-  have signs (j : Fin (B A)) : H (.inl 2, some j) = if i = j then -s else s := by
+    linear_combination q22 hA H prod j - (j.val : ℂ) * q23 hA H prod j
+  have signs (j : Fin (q3 A)) : H (.inl 2, some j) = if i = j then -s else s := by
     by_cases h : i = j
-    · subst j; rw [if_pos rfl]; linear_combination selected (.inl 2)
+    · grind
     · rw [if_neg h]
       have diff : (j.val : ℂ) ≠ I := by
         intro eq; apply h; apply Fin.ext; dsimp only [I] at eq; exact_mod_cast eq.symm
-      have fact : ((j.val : ℂ) - I) ^ 2 * (s - H (.inl 2, some j)) = 0 := by
-        have hy := Xarm (some j)
-        rw [old₀, old₁, last₀, last₁] at hy
-        linear_combination -hy
+      have fact : ((j.val : ℂ) - I) ^ 2 * (s - H (.inl 2, some j)) = 0 := by grind
       exact (sub_eq_zero.mp ((mul_eq_zero.mp fact).resolve_left
         (pow_ne_zero _ (sub_ne_zero.mpr diff)))).symm
   refine ⟨signs, fun hs => ?_⟩
-  apply zero_of_none_and_two hA H prod
+  apply q26 hA H prod
   · intro u
     rcases u with r | l
     · fin_cases r
-      · change H (.inl (0 : Fin 3), none) = 0; rw [last₀, hs, mul_zero]
-      · change H (.inl (1 : Fin 3), none) = 0; rw [last₁, hs, mul_zero]
+      · grind
+      · grind
       · exact hs
-    · by_cases hil : i = zeroB A ∧ l = zeroA hA
+    · by_cases hil : i = q8 A ∧ l = q10 hA
       · rcases hil with ⟨rfl, rfl⟩
-        have hne10 : oneB A ≠ zeroB A := by
-          intro h; have := congrArg Fin.val h; simp [oneB, zeroB] at this
-        have hsel := selected (.inr (zeroA hA))
-        have he1 := extra_eq hA H prod (oneB A) (zeroA hA) (fun h => hne10 h.1)
-        have he0 := extra00_eq hA H prod
-        have hs1 : H (.inl 2, some (oneB A)) = 0 := by
-          rw [signs (oneB A), if_neg hne10.symm, hs]
+        have hne10 : q9 A ≠ q8 A := by
+          intro h; have := congrArg Fin.val h; simp [q9, q8] at this
+        have hsel := selected (.inr (q10 hA))
+        have he1 := q24 hA H prod (q9 A) (q10 hA) (fun h => hne10 h.1)
+        have he0 := q25 hA H prod
+        have hs1 : H (.inl 2, some (q9 A)) = 0 := by grind
         have hs' : H (.inl 2, none) = 0 := hs
         rw [hs', hs1] at he1
         linear_combination he1 - he0 + hsel
-      · have he := extra_eq hA H prod i l hil
+      · have he := q24 hA H prod i l hil
         have hsel_l := selected (.inr l)
         have hsel_2 := selected (.inl 2)
         have hs' : H (.inl 2, none) = 0 := hs
         rw [hs'] at he hsel_2
         linear_combination he - hsel_l + (i.val : ℂ) ^ (l.val + 3) * hsel_2
-  · intro j
-    rw [signs j, hs, neg_zero, ite_self]
+  · grind
 
-private lemma formula_inl1_ne {A : ℕ} (hA : 1 ≤ A) (i : Fin (B A)) (hi : i ≠ zeroB A)
-    (H : Row A × Col A → ℂ)
-    (prod : ∀ p, ∑ ij, (xVec A p ij.1 * yVec hA p ij.2) * H ij = 0)
-    (row : ∀ u, ∑ k, yVec hA (i, .inl 1) k * H (u, k) = 0)
-    (col : ∀ k, ∑ u, xVec A (i, .inl 1) u * H (u, k) = 0) :
+lemma q28 {A : ℕ} (hA : 1 ≤ A) (i : Fin (q3 A)) (hi : i ≠ q8 A)
+    (H : q4 A × q5 A → ℂ)
+    (prod : ∀ p, ∑ ij, (q12 A p ij.1 * q13 hA p ij.2) * H ij = 0)
+    (row : ∀ u, ∑ k, q13 hA (i, .inl 1) k * H (u, k) = 0)
+    (col : ∀ k, ∑ u, q12 A (i, .inl 1) u * H (u, k) = 0) :
     let q := H (.inl 2, none)
     (∀ j, H (.inl 2, some j) = 0) ∧
     (H (.inl 1, none) = -2 * (i.val : ℂ) * q) ∧
@@ -423,33 +401,30 @@ private lemma formula_inl1_ne {A : ℕ} (hA : 1 ≤ A) (i : Fin (B A)) (hi : i �
     (q = 0 → H = 0) := by
   intro q
   let I : ℂ := i.val
-  have hp : (i, (.inl 1 : Fin 2 ⊕ Fin A)) ≠ (zeroB A, .inr (zeroA hA)) := by
-    intro h; exact Sum.inl_ne_inr (congrArg Prod.snd h)
-  have selected (u : Row A) : H (u, some i) = 0 := by
-    have h := (second_action_std hA (i, .inl 1) hp (fun k => H (u, k))).symm.trans (row u)
-    simpa [lam] using h
-  have Darm (k : Col A) : H (.inl 1, k) + 2 * I * H (.inl 2, k) = 0 :=
-    (slope_action i (fun u => H (u, k))).symm.trans (col k)
-  have last₁ : H (.inl 1, none) = -2 * I * q := by linear_combination Darm none
+  have hp : (i, (.inl 1 : Fin 2 ⊕ Fin A)) ≠ (q8 A, .inr (q10 hA)) := by simp
+  have selected (u : q4 A) : H (u, some i) = 0 := by
+    have h := (q15 hA (i, .inl 1) hp (fun k => H (u, k))).symm.trans (row u)
+    simpa [q11] using h
+  have Darm (k : q5 A) : H (.inl 1, k) + 2 * I * H (.inl 2, k) = 0 :=
+    (q20 i (fun u => H (u, k))).symm.trans (col k)
+  have last₁ : H (.inl 1, none) = -2 * I * q := by grind
   have last₀ : H (.inl 0, none) = I ^ 2 * q := by
-    have ha := anchor_eq hA H prod i
-    rw [selected (.inl 0), selected (.inl 1), selected (.inl 2)] at ha
-    linear_combination ha - I * Darm none
-  have signs (j : Fin (B A)) : H (.inl 2, some j) = 0 := by
+    have ha := q22 hA H prod i
+    grind
+  have signs (j : Fin (q3 A)) : H (.inl 2, some j) = 0 := by
     by_cases h : i = j
-    · subst j; exact selected (.inl 2)
+    · grind
     · have diff : (j.val : ℂ) ≠ I := by
         intro eq; apply h; apply Fin.ext; dsimp only [I] at eq; exact_mod_cast eq.symm
       have fact : (2 * (I - (j.val : ℂ))) * H (.inl 2, some j) = 0 := by
-        linear_combination Darm (some j) - slope_eq hA H prod j
+        linear_combination Darm (some j) - q23 hA H prod j
       exact (mul_eq_zero.mp fact).resolve_left
         (mul_ne_zero (by norm_num) (sub_ne_zero.mpr (Ne.symm diff)))
   have lastExtra (l : Fin A) : H (.inr l, none) = I ^ (l.val + 3) * q := by
-    have he := extra_eq hA H prod i l (fun h => hi h.1)
-    rw [selected (.inr l), selected (.inl 2)] at he
-    linear_combination he / 2
+    have he := q24 hA H prod i l (fun h => hi h.1)
+    grind
   refine ⟨signs, last₁, rfl, lastExtra, fun hq => ?_⟩
-  apply zero_of_none_and_two hA H prod _ signs
+  apply q26 hA H prod _ signs
   intro u
   rcases u with r | l
   · fin_cases r
@@ -458,159 +433,136 @@ private lemma formula_inl1_ne {A : ℕ} (hA : 1 ≤ A) (i : Fin (B A)) (hi : i �
     · exact hq
   · rw [lastExtra l, hq, mul_zero]
 
-private lemma formula_inl1_zero {A : ℕ} (hA : 1 ≤ A) (H : Row A × Col A → ℂ)
-    (prod : ∀ p, ∑ ij, (xVec A p ij.1 * yVec hA p ij.2) * H ij = 0)
-    (row : ∀ u, ∑ k, yVec hA (zeroB A, .inl 1) k * H (u, k) = 0)
-    (col : ∀ k, ∑ u, xVec A (zeroB A, .inl 1) u * H (u, k) = 0) :
-    let q0 := H (.inr (zeroA hA), none)
+lemma q29 {A : ℕ} (hA : 1 ≤ A) (H : q4 A × q5 A → ℂ)
+    (prod : ∀ p, ∑ ij, (q12 A p ij.1 * q13 hA p ij.2) * H ij = 0)
+    (row : ∀ u, ∑ k, q13 hA (q8 A, .inl 1) k * H (u, k) = 0)
+    (col : ∀ k, ∑ u, q12 A (q8 A, .inl 1) u * H (u, k) = 0) :
+    let q0 := H (.inr (q10 hA), none)
     (∀ j, H (.inl 2, some j) = 0) ∧
-    (∀ u : Row A, H (u, none) = if u = .inr (zeroA hA) then q0 else 0) ∧
+    (∀ u : q4 A, H (u, none) = if u = .inr (q10 hA) then q0 else 0) ∧
     (q0 = 0 → H = 0) := by
   intro q0
-  have hp : (zeroB A, (.inl 1 : Fin 2 ⊕ Fin A)) ≠ (zeroB A, .inr (zeroA hA)) := by
-    intro h; exact Sum.inl_ne_inr (congrArg Prod.snd h)
-  have selected (u : Row A) : H (u, some (zeroB A)) = 0 := by
-    have h := (second_action_std hA (zeroB A, .inl 1) hp (fun k => H (u, k))).symm.trans (row u)
-    simpa [lam] using h
-  have Darm (k : Col A) : H (.inl 1, k) = 0 := by
-    have h := (slope_action (zeroB A) (fun u => H (u, k))).symm.trans (col k)
-    simpa [zeroB] using h
-  have signs (j : Fin (B A)) : H (.inl 2, some j) = 0 := by
-    by_cases h : j = zeroB A
-    · subst h; exact selected (.inl 2)
+  have hp : (q8 A, (.inl 1 : Fin 2 ⊕ Fin A)) ≠ (q8 A, .inr (q10 hA)) := by simp
+  have selected (u : q4 A) : H (u, some (q8 A)) = 0 := by
+    have h := (q15 hA (q8 A, .inl 1) hp (fun k => H (u, k))).symm.trans (row u)
+    simpa [q11] using h
+  have Darm (k : q5 A) : H (.inl 1, k) = 0 := by
+    have h := (q20 (q8 A) (fun u => H (u, k))).symm.trans (col k)
+    simpa [q8] using h
+  have signs (j : Fin (q3 A)) : H (.inl 2, some j) = 0 := by
+    by_cases h : j = q8 A
+    · grind
     · have hne : (j.val : ℂ) ≠ 0 := by
         intro eq; apply h; apply Fin.ext
         have : j.val = 0 := by exact_mod_cast eq
-        simpa [zeroB] using this
-      have hs := slope_eq hA H prod j
+        simpa [q8] using this
+      have hs := q23 hA H prod j
       rw [Darm (some j), zero_add] at hs
       exact (mul_eq_zero.mp hs).resolve_left (mul_ne_zero (by norm_num) hne)
   have h2none : H (.inl 2, none) = 0 := by
-    have hne10 : oneB A ≠ zeroB A := by
-      intro h; have := congrArg Fin.val h; simp [oneB, zeroB] at this
-    have he1 := extra_eq hA H prod (oneB A) (zeroA hA) (fun h => hne10 h.1)
-    have he0 := extra00_eq hA H prod
-    rw [selected (.inr (zeroA hA))] at he0
-    rw [signs (oneB A)] at he1
-    have h1v : ((oneB A).val : ℂ) = 1 := by simp [oneB]
+    have hne10 : q9 A ≠ q8 A := by
+      intro h; have := congrArg Fin.val h; simp [q9, q8] at this
+    have he1 := q24 hA H prod (q9 A) (q10 hA) (fun h => hne10 h.1)
+    have he0 := q25 hA H prod
+    rw [selected (.inr (q10 hA))] at he0
+    rw [signs (q9 A)] at he1
+    have h1v : ((q9 A).val : ℂ) = 1 := by simp [q9]
     rw [h1v, one_pow, one_mul, add_zero] at he1
-    linear_combination (he0 - he1) / 2
+    grind
   have h0none : H (.inl 0, none) = 0 := by
-    have ha := anchor_eq hA H prod (zeroB A)
-    rw [selected (.inl 0)] at ha
-    simpa [zeroB] using ha
-  have hnone (u : Row A) : H (u, none) = if u = .inr (zeroA hA) then q0 else 0 := by
+    have ha := q22 hA H prod (q8 A)
+    grind
+  have hnone (u : q4 A) : H (u, none) = if u = .inr (q10 hA) then q0 else 0 := by
     rcases u with r | l
     · fin_cases r
       · simp [h0none]
       · simp [Darm none]
       · simp [h2none]
-    · by_cases hl : l = zeroA hA
+    · by_cases hl : l = q10 hA
       · subst hl; simp [q0]
       · rw [if_neg (by intro h; exact hl (Sum.inr.inj h))]
-        have he := extra_eq hA H prod (zeroB A) l (fun h => hl h.2)
-        rw [selected (.inr l), h2none, signs (zeroB A)] at he
+        have he := q24 hA H prod (q8 A) l (fun h => hl h.2)
+        rw [selected (.inr l), h2none, signs (q8 A)] at he
         linear_combination he / 2
   refine ⟨signs, hnone, fun hq => ?_⟩
-  apply zero_of_none_and_two hA H prod _ signs
+  apply q26 hA H prod _ signs
   intro u; rw [hnone u, hq, ite_self]
 
-private lemma formula_star {A : ℕ} (hA : 1 ≤ A) (H : Row A × Col A → ℂ)
-    (prod : ∀ p, ∑ ij, (xVec A p ij.1 * yVec hA p ij.2) * H ij = 0)
-    (row : ∀ u, ∑ k, yVec hA (zeroB A, .inr (zeroA hA)) k * H (u, k) = 0)
-    (col : ∀ k, ∑ u, xVec A (zeroB A, .inr (zeroA hA)) u * H (u, k) = 0) :
+lemma q30 {A : ℕ} (hA : 1 ≤ A) (H : q4 A × q5 A → ℂ)
+    (prod : ∀ p, ∑ ij, (q12 A p ij.1 * q13 hA p ij.2) * H ij = 0)
+    (row : ∀ u, ∑ k, q13 hA (q8 A, .inr (q10 hA)) k * H (u, k) = 0)
+    (col : ∀ k, ∑ u, q12 A (q8 A, .inr (q10 hA)) u * H (u, k) = 0) :
     let c := H (.inl 0, none)
     (∀ j, H (.inl 2, some j) = 0) ∧
-    (∀ u : Row A, H (u, none) = if u = .inl 0 then c else 0) ∧
+    (∀ u : q4 A, H (u, none) = if u = .inl 0 then c else 0) ∧
     (c = 0 → H = 0) := by
   intro c
-  have hne10 : oneB A ≠ zeroB A := by
-    intro h; have := congrArg Fin.val h; simp [oneB, zeroB] at this
-  have hrow (u : Row A) :
-      2 * H (u, none) + H (u, some (zeroB A)) + H (u, some (oneB A)) = 0 :=
-    (second_action_star hA (fun k => H (u, k))).symm.trans (row u)
-  have hcol (k : Col A) : H (.inr (zeroA hA), k) = 0 := by
-    have h := (extra_action (zeroB A) (zeroA hA) (fun u => H (u, k))).symm.trans (col k)
-    simpa [zeroB] using h
-  have h2ne (j : Fin (B A)) (hj : j ≠ zeroB A) : H (.inl 2, some j) = -2 * H (.inl 2, none) := by
-    have he := extra_eq hA H prod j (zeroA hA) (fun h => hj h.1)
+  have hne10 : q9 A ≠ q8 A := by
+    intro h; have := congrArg Fin.val h; simp [q9, q8] at this
+  have hrow (u : q4 A) :
+      2 * H (u, none) + H (u, some (q8 A)) + H (u, some (q9 A)) = 0 :=
+    (q16 hA (fun k => H (u, k))).symm.trans (row u)
+  have hcol (k : q5 A) : H (.inr (q10 hA), k) = 0 := by
+    have h := (q21 (q8 A) (q10 hA) (fun u => H (u, k))).symm.trans (col k)
+    simpa [q8] using h
+  have h2ne (j : Fin (q3 A)) (hj : j ≠ q8 A) : H (.inl 2, some j) = -2 * H (.inl 2, none) := by
+    have he := q24 hA H prod j (q10 hA) (fun h => hj h.1)
     rw [hcol none, hcol (some j)] at he
-    have hj_ne : (j.val : ℂ) ≠ 0 := by
-      intro eq; apply hj; apply Fin.ext
-      have : j.val = 0 := by exact_mod_cast eq
-      simpa [zeroB] using this
-    have hfact : (j.val : ℂ) ^ ((zeroA hA).val + 3) * (2 * H (.inl 2, none) + H (.inl 2, some j)) = 0 := by
-      linear_combination -he
+    have hj_ne : (j.val : ℂ) ≠ 0 := by aesop
+    have hfact : (j.val : ℂ) ^ ((q10 hA).val + 3) * (2 * H (.inl 2, none) + H (.inl 2, some j)) = 0 := by grind
     have hsum := (mul_eq_zero.mp hfact).resolve_left (pow_ne_zero _ hj_ne)
-    linear_combination hsum
-  have h2_0 : H (.inl 2, some (zeroB A)) = 0 := by
-    have hr := hrow (.inl 2)
-    rw [h2ne (oneB A) hne10] at hr
-    linear_combination hr
-  have h1_0 : H (.inl 1, some (zeroB A)) = 0 := by
-    have hs := slope_eq hA H prod (zeroB A)
-    simpa [zeroB] using hs
-  have h0v : ((zeroB A).val : ℂ) = 0 := by simp [zeroB]
-  have h1v : ((oneB A).val : ℂ) = 1 := by simp [oneB]
-  have h1_1 : H (.inl 1, some (oneB A)) = 4 * H (.inl 2, none) := by
-    have hs := slope_eq hA H prod (oneB A)
-    rw [h2ne (oneB A) hne10, h1v] at hs
-    linear_combination hs
-  have h1_none : H (.inl 1, none) = -2 * H (.inl 2, none) := by
-    have hr := hrow (.inl 1)
-    rw [h1_0, h1_1] at hr
-    linear_combination hr / 2
-  have h0_0 : H (.inl 0, some (zeroB A)) = -H (.inl 0, none) := by
-    have ha := anchor_eq hA H prod (zeroB A)
-    rw [h0v] at ha
-    linear_combination ha
-  have h0_1 : H (.inl 0, some (oneB A)) = -H (.inl 0, none) - H (.inl 2, none) := by
-    have ha := anchor_eq hA H prod (oneB A)
-    rw [h1_none, h1_1, h2ne (oneB A) hne10, h1v] at ha
-    linear_combination ha
-  have h2_none : H (.inl 2, none) = 0 := by
-    have hr := hrow (.inl 0)
-    rw [h0_0, h0_1] at hr
-    linear_combination -hr
-  have signs (j : Fin (B A)) : H (.inl 2, some j) = 0 := by
-    by_cases hj : j = zeroB A
-    · subst hj; exact h2_0
-    · rw [h2ne j hj, h2_none, mul_zero]
-  have hnone (u : Row A) : H (u, none) = if u = .inl 0 then c else 0 := by
+    grind
+  have h1_0 : H (.inl 1, some (q8 A)) = 0 := by
+    have hs := q23 hA H prod (q8 A)
+    grind
+  have h0v : ((q8 A).val : ℂ) = 0 := by simp [q8]
+  have h1v : ((q9 A).val : ℂ) = 1 := by simp [q9]
+  have h1_1 : H (.inl 1, some (q9 A)) = 4 * H (.inl 2, none) := by
+    have hs := q23 hA H prod (q9 A)
+    grind
+  have h1_none : H (.inl 1, none) = -2 * H (.inl 2, none) := by grind
+  have h0_0 : H (.inl 0, some (q8 A)) = -H (.inl 0, none) := by
+    have ha := q22 hA H prod (q8 A)
+    grind
+  have h0_1 : H (.inl 0, some (q9 A)) = -H (.inl 0, none) - H (.inl 2, none) := by
+    have ha := q22 hA H prod (q9 A)
+    grind
+  have h2_none : H (.inl 2, none) = 0 := by grind
+  have signs (j : Fin (q3 A)) : H (.inl 2, some j) = 0 := by grind
+  have hnone (u : q4 A) : H (u, none) = if u = .inl 0 then c else 0 := by
     rcases u with r | l
     · fin_cases r
       · simp [c]
       · simp [h1_none, h2_none]
       · simp [h2_none]
     · rw [if_neg (by intro h; exact Sum.inr_ne_inl h)]
-      by_cases hl : l = zeroA hA
+      by_cases hl : l = q10 hA
       · subst hl; exact hcol none
       · have hr := hrow (.inr l)
-        have he0 := extra_eq hA H prod (zeroB A) l (fun h => hl h.2)
-        have he1 := extra_eq hA H prod (oneB A) l (fun h => hne10 h.1)
-        rw [h2_none, signs (zeroB A)] at he0
-        rw [h2_none, signs (oneB A)] at he1
+        have he0 := q24 hA H prod (q8 A) l (fun h => hl h.2)
+        have he1 := q24 hA H prod (q9 A) l (fun h => hne10 h.1)
+        rw [h2_none, signs (q8 A)] at he0
+        rw [h2_none, signs (q9 A)] at he1
         linear_combination (he0 + he1 - hr) / 2
   refine ⟨signs, hnone, fun hc => ?_⟩
-  apply zero_of_none_and_two hA H prod _ signs
+  apply q26 hA H prod _ signs
   intro u; rw [hnone u, hc, ite_self]
 
-private lemma signed_zero {n : ℕ} (hn : n ≠ 2) (s : Fin n → ℂ)
+lemma q31 {n : ℕ} (hn : n ≠ 2) (s : Fin n → ℂ)
     (h : ∀ j : Fin n, (∑ i : Fin n, if i = j then -s i else s i) = 0) :
     s = 0 := by
   have hrew (j : Fin n) : (∑ i : Fin n, s i) - 2 * s j = 0 := by
     have hj := h j
-    have hpt (i : Fin n) : (if i = j then -s i else s i) = s i - (if i = j then 2 * s i else 0) := by
-      by_cases hij : i = j <;> simp [hij] <;> ring
+    have hpt (i : Fin n) : (if i = j then -s i else s i) = s i - (if i = j then 2 * s i else 0) := by grind
     simp_rw [hpt] at hj
     simp [Finset.sum_sub_distrib] at hj
-    exact hj
+    omega
   have htot : ((n : ℂ) - 2) * (∑ i : Fin n, s i) = 0 := by
     have hsum : (∑ j : Fin n, ((∑ i : Fin n, s i) - 2 * s j)) = 0 :=
       Finset.sum_eq_zero fun j _ => hrew j
     rw [Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
       nsmul_eq_mul, ← Finset.mul_sum] at hsum
-    linear_combination hsum
+    grind
   have hne : ((n : ℂ) - 2) ≠ 0 := by
     intro eq
     have : (n : ℂ) = 2 := sub_eq_zero.mp eq
@@ -622,91 +574,82 @@ private lemma signed_zero {n : ℕ} (hn : n ≠ 2) (s : Fin n → ℂ)
   change s j = 0
   linear_combination -hj / 2
 
-private theorem model_direct {A : ℕ} (hA : 1 ≤ A) :
-    (∀ H : Marks A → Row A × Col A → ℂ,
-      (∀ t p, ∑ ij, (xVec A p ij.1 * yVec hA p ij.2) * H t ij = 0) →
-      (∀ t u, ∑ k, yVec hA (labelEmb hA t) k * H t (u, k) = 0) →
-      (∀ t k, ∑ u, xVec A (labelEmb hA t) u * H t (u, k) = 0) →
+theorem q32 {A : ℕ} (hA : 1 ≤ A) :
+    (∀ H : q7 A → q4 A × q5 A → ℂ,
+      (∀ t p, ∑ ij, (q12 A p ij.1 * q13 hA p ij.2) * H t ij = 0) →
+      (∀ t u, ∑ k, q13 hA (q14 hA t) k * H t (u, k) = 0) →
+      (∀ t k, ∑ u, q12 A (q14 hA t) u * H t (u, k) = 0) →
       (∑ t, H t) = 0 → H = 0) ∧
-    (∀ t, xVec A (labelEmb hA t) ≠ 0) ∧
-    (∀ s t, s ≠ t → xVec A (labelEmb hA s) ∉ Submodule.span ℂ {xVec A (labelEmb hA t)}) := by
+    (∀ t, q12 A (q14 hA t) ≠ 0) ∧
+    (∀ s t, s ≠ t → q12 A (q14 hA s) ∉ Submodule.span ℂ {q12 A (q14 hA t)}) := by
   refine ⟨?_, ?_, ?_⟩
   · intro H outer rows cols total
-    let s : Fin (B A) → ℂ := fun i => H (.inl i) (.inl 2, none)
-    have h0 (i : Fin (B A)) :=
-      formula_inl0 hA i (H (.inl i)) (outer (.inl i)) (rows (.inl i)) (cols (.inl i))
-    have h1ne (i : Fin (B A)) (hi : i ≠ zeroB A) :=
-      formula_inl1_ne hA i hi (H (.inr (.inl i))) (outer (.inr (.inl i)))
+    let s : Fin (q3 A) → ℂ := fun i => H (.inl i) (.inl 2, none)
+    have h0 (i : Fin (q3 A)) :=
+      q27 hA i (H (.inl i)) (outer (.inl i)) (rows (.inl i)) (cols (.inl i))
+    have h1ne (i : Fin (q3 A)) (hi : i ≠ q8 A) :=
+      q28 hA i hi (H (.inr (.inl i))) (outer (.inr (.inl i)))
         (rows (.inr (.inl i))) (cols (.inr (.inl i)))
     have h1z :=
-      formula_inl1_zero hA (H (.inr (.inl (zeroB A)))) (outer (.inr (.inl (zeroB A))))
-        (rows (.inr (.inl (zeroB A)))) (cols (.inr (.inl (zeroB A))))
+      q29 hA (H (.inr (.inl (q8 A)))) (outer (.inr (.inl (q8 A))))
+        (rows (.inr (.inl (q8 A)))) (cols (.inr (.inl (q8 A))))
     have hst :=
-      formula_star hA (H (.inr (.inr ()))) (outer (.inr (.inr ())))
+      q30 hA (H (.inr (.inr ()))) (outer (.inr (.inr ())))
         (rows (.inr (.inr ()))) (cols (.inr (.inr ())))
-    have h1_signs (i : Fin (B A)) (j : Fin (B A)) : H (.inr (.inl i)) (.inl 2, some j) = 0 := by
-      by_cases hi : i = zeroB A
-      · subst hi; exact h1z.1 j
-      · exact (h1ne i hi).1 j
-    have hsigned : ∀ j : Fin (B A), (∑ i : Fin (B A), if i = j then -s i else s i) = 0 := by
+    have h1_signs (i : Fin (q3 A)) (j : Fin (q3 A)) : H (.inr (.inl i)) (.inl 2, some j) = 0 := by grind
+    have hsigned : ∀ j : Fin (q3 A), (∑ i : Fin (q3 A), if i = j then -s i else s i) = 0 := by
       intro j
       have he := congrFun total (.inl 2, some j)
       simp only [Finset.sum_apply, Pi.zero_apply, Fintype.sum_sum_type, Fintype.sum_unique] at he
-      have hL : ∀ i : Fin (B A), H (.inl i) (.inl 2, some j) = if i = j then -s i else s i :=
+      have hL : ∀ i : Fin (q3 A), H (.inl i) (.inl 2, some j) = if i = j then -s i else s i :=
         fun i => (h0 i).1 j
       simp only [hL, h1_signs, hst.1, Finset.sum_const_zero, add_zero] at he
-      exact he
-    have hs0 : s = 0 := signed_zero (by unfold B; omega) s hsigned
-    have hH0 (i : Fin (B A)) : H (.inl i) = 0 := (h0 i).2 (congrFun hs0 i)
-    -- Now solve for q_k (k : Fin (A + 1)), corresponding to i = k.succ != zeroB A!
+      omega
+    have hs0 : s = 0 := q31 (by unfold q3; omega) s hsigned
+    have hH0 (i : Fin (q3 A)) : H (.inl i) = 0 := (h0 i).2 (congrFun hs0 i)
+    -- Now solve for q_k (k : Fin (A + 1)), corresponding to i = k.succ != q8 A!
     let q : Fin (A + 1) → ℂ := fun k => H (.inr (.inl k.succ)) (.inl 2, none)
-    have hsucc_ne (k : Fin (A + 1)) : (k.succ : Fin (B A)) ≠ zeroB A := by
-      intro h; have := congrArg Fin.val h; simp [zeroB] at this
-    have htotal_none (u : Row A) :
-        H (.inr (.inl (zeroB A))) (u, none) +
+    have hsucc_ne (k : Fin (A + 1)) : (k.succ : Fin (q3 A)) ≠ q8 A := by
+      intro h; have := congrArg Fin.val h; simp [q8] at this
+    have htotal_none (u : q4 A) :
+        H (.inr (.inl (q8 A))) (u, none) +
           (∑ k : Fin (A + 1), H (.inr (.inl k.succ)) (u, none)) +
           H (.inr (.inr ())) (u, none) = 0 := by
       have he := congrFun total (u, none)
       simp only [Finset.sum_apply, Pi.zero_apply, Fintype.sum_sum_type, Fintype.sum_unique,
         hH0, Finset.sum_const_zero, zero_add] at he
-      have hsplit : (∑ i : Fin (B A), H (.inr (.inl i)) (u, none)) =
-          H (.inr (.inl (zeroB A))) (u, none) +
+      have hsplit : (∑ i : Fin (q3 A), H (.inr (.inl i)) (u, none)) =
+          H (.inr (.inl (q8 A))) (u, none) +
             ∑ k : Fin (A + 1), H (.inr (.inl k.succ)) (u, none) := by
-        simpa [B, zeroB] using Fin.sum_univ_succ (fun i : Fin (A + 2) => H (.inr (.inl i)) (u, none))
+        simpa [q3, q8] using Fin.sum_univ_succ (fun i : Fin (A + 2) => H (.inr (.inl i)) (u, none))
       rw [hsplit] at he
       exact he
     let d : Fin (A + 1) → ℕ := fun r =>
       if r.val = 0 then 0 else if r.val = 1 then 1 else r.val + 2
     have hd : StrictMono d := by
       intro r1 r2 hlt
-      dsimp only [d]
-      split_ifs <;> omega
+      grind
     let xs : Fin (A + 1) → ℝ := fun k => (k.val + 1 : ℝ)
     have hxs : StrictMono xs := by
       intro k1 k2 hlt; dsimp only [xs]; exact_mod_cast (show k1.val + 1 < k2.val + 1 by omega)
-    have hpos : ∀ k : Fin (A + 1), 0 < xs k := by
-      intro k; dsimp only [xs]; positivity
+    have hpos : ∀ k : Fin (A + 1), 0 < xs k := by grind
     have hq_zero : q = 0 := by
-      apply lacunary_complex_col_zero d hd xs hxs hpos q
+      apply q2 d hd xs hxs hpos q
       intro r
       by_cases hr0 : r.val = 0
       · have hdr : d r = 0 := by dsimp only [d]; rw [if_pos hr0]
         rw [hdr]
         have he := htotal_none (.inl 2)
-        have hz : H (.inr (.inl (zeroB A))) (.inl 2, none) = 0 := by
-          rw [h1z.2.1 (.inl 2)]; simp
-        have hstz : H (.inr (.inr ())) (.inl 2, none) = 0 := by
-          rw [hst.2.1 (.inl 2)]; simp
+        have hz : H (.inr (.inl (q8 A))) (.inl 2, none) = 0 := by grind
+        have hstz : H (.inr (.inr ())) (.inl 2, none) = 0 := by grind
         rw [hz, hstz, zero_add, add_zero] at he
         simpa [q] using he
       · by_cases hr1 : r.val = 1
         · have hdr : d r = 1 := by dsimp only [d]; rw [if_neg hr0, if_pos hr1]
           rw [hdr]
           have he := htotal_none (.inl 1)
-          have hz : H (.inr (.inl (zeroB A))) (.inl 1, none) = 0 := by
-            rw [h1z.2.1 (.inl 1)]; simp
-          have hstz : H (.inr (.inr ())) (.inl 1, none) = 0 := by
-            rw [hst.2.1 (.inl 1)]; simp
+          have hz : H (.inr (.inl (q8 A))) (.inl 1, none) = 0 := by grind
+          have hstz : H (.inr (.inr ())) (.inl 1, none) = 0 := by grind
           rw [hz, hstz, zero_add, add_zero] at he
           have hterm : ∀ k : Fin (A + 1),
               H (.inr (.inl k.succ)) (.inl 1, none) =
@@ -720,35 +663,29 @@ private theorem model_direct {A : ℕ} (hA : 1 ≤ A) :
           rw [hdr]
           have hrl : r.val - 1 < A := by omega
           let l : Fin A := ⟨r.val - 1, hrl⟩
-          have hl_ne : l ≠ zeroA hA := by
-            intro h; have := congrArg Fin.val h; simp [l, zeroA] at this; omega
+          have hl_ne : l ≠ q10 hA := by
+            intro h; have := congrArg Fin.val h; simp [l, q10] at this; omega
           have he := htotal_none (.inr l)
-          have hz : H (.inr (.inl (zeroB A))) (.inr l, none) = 0 := by
-            rw [h1z.2.1 (.inr l), if_neg (fun h => hl_ne (Sum.inr.inj h))]
-          have hstz : H (.inr (.inr ())) (.inr l, none) = 0 := by
-            rw [hst.2.1 (.inr l)]; simp
+          have hz : H (.inr (.inl (q8 A))) (.inr l, none) = 0 := by grind
+          have hstz : H (.inr (.inr ())) (.inr l, none) = 0 := by grind
           rw [hz, hstz, zero_add, add_zero] at he
           have hterm : ∀ k : Fin (A + 1),
               H (.inr (.inl k.succ)) (.inr l, none) = q k * (xs k : ℂ) ^ (r.val + 2) := by
             intro k
             rw [(h1ne k.succ (hsucc_ne k)).2.2.2.1 l]
-            have hexp : l.val + 3 = r.val + 2 := by dsimp only [l]; omega
+            have hexp : l.val + 3 = r.val + 2 := by grind
             rw [hexp]
             dsimp only [q, xs]; simp only [Fin.val_succ]; push_cast; ring
           simpa only [hterm] using he
     have hH1ne (k : Fin (A + 1)) : H (.inr (.inl k.succ)) = 0 :=
       (h1ne k.succ (hsucc_ne k)).2.2.2.2 (congrFun hq_zero k)
-    have hq0_zero : H (.inr (.inl (zeroB A))) (.inr (zeroA hA), none) = 0 := by
-      have he := htotal_none (.inr (zeroA hA))
-      have hstz : H (.inr (.inr ())) (.inr (zeroA hA), none) = 0 := by
-        rw [hst.2.1 (.inr (zeroA hA))]; simp
+    have hq0_zero : H (.inr (.inl (q8 A))) (.inr (q10 hA), none) = 0 := by
+      have he := htotal_none (.inr (q10 hA))
+      have hstz : H (.inr (.inr ())) (.inr (q10 hA), none) = 0 := by grind
       simp only [hH1ne, Pi.zero_apply, Finset.sum_const_zero, add_zero, hstz] at he
-      exact he
-    have hH1z : H (.inr (.inl (zeroB A))) = 0 := h1z.2.2 hq0_zero
-    have hc_zero : H (.inr (.inr ())) (.inl 0, none) = 0 := by
-      have he := htotal_none (.inl 0)
-      simp only [hH1z, hH1ne, Pi.zero_apply, Finset.sum_const_zero, zero_add] at he
-      exact he
+      omega
+    have hH1z : H (.inr (.inl (q8 A))) = 0 := h1z.2.2 hq0_zero
+    have hc_zero : H (.inr (.inr ())) (.inl 0, none) = 0 := by grind
     have hHst : H (.inr (.inr ())) = 0 := hst.2.2 hc_zero
     funext t
     rcases t with i | i | u
@@ -759,14 +696,14 @@ private theorem model_direct {A : ℕ} (hA : 1 ≤ A) :
     · exact one_ne_zero (congrFun he (.inl (0 : Fin 3)))
     · exact one_ne_zero (congrFun he (.inl (1 : Fin 3)))
     · cases u
-      have h := congrFun he (.inr (zeroA hA))
-      change (if zeroA hA = zeroA hA then (1 : ℂ) else 0) = 0 at h
+      have h := congrFun he (.inr (q10 hA))
+      change (if q10 hA = q10 hA then (1 : ℂ) else 0) = 0 at h
       simp at h
   · intro s t hne hmem
     rw [Submodule.mem_span_singleton] at hmem
     obtain ⟨c, hc⟩ := hmem
-    -- hc : c • xVec A (labelEmb hA t) = xVec A (labelEmb hA s)
-    have he : xVec A (labelEmb hA s) = c • xVec A (labelEmb hA t) := hc.symm
+    -- hc : c • q12 A (q14 hA t) = q12 A (q14 hA s)
+    have he : q12 A (q14 hA s) = c • q12 A (q14 hA t) := hc.symm
     rcases s with i | i | u <;> rcases t with j | j | v
     · have h0 := congrFun he (.inl (0 : Fin 3))
       have h1 := congrFun he (.inl (1 : Fin 3))
@@ -792,21 +729,21 @@ private theorem model_direct {A : ℕ} (hA : 1 ≤ A) :
       change (1 : ℂ) = c * 1 at h1
       change 2 * (i.val : ℂ) = c * (2 * (j.val : ℂ)) at h2
       rw [mul_one] at h1; rw [← h1, one_mul] at h2
-      have h : (i.val : ℂ) = (j.val : ℂ) := by linear_combination h2 / 2
+      have h : (i.val : ℂ) = (j.val : ℂ) := by grind
       exact hne (congrArg (fun k => Sum.inr (Sum.inl k)) (Fin.ext (by exact_mod_cast h)))
     · cases v
       have h1 := congrFun he (.inl (1 : Fin 3))
       change (1 : ℂ) = c * 0 at h1
       exact one_ne_zero (h1.trans (mul_zero c))
     · cases u
-      have h := congrFun he (.inr (zeroA hA))
-      change (if zeroA hA = zeroA hA then (1 : ℂ) else 0) = c * 0 at h
+      have h := congrFun he (.inr (q10 hA))
+      change (if q10 hA = q10 hA then (1 : ℂ) else 0) = c * 0 at h
       simp at h
     · cases u
-      have h := congrFun he (.inr (zeroA hA))
-      change (if zeroA hA = zeroA hA then (1 : ℂ) else 0) = c * 0 at h
+      have h := congrFun he (.inr (q10 hA))
+      change (if q10 hA = q10 hA then (1 : ℂ) else 0) = c * 0 at h
       simp at h
-    · cases u; cases v; exact hne rfl
+    · grind
 
 end Model
 
@@ -818,25 +755,25 @@ theorem OMA.solution :
   intro a ha
   obtain ⟨A, rfl⟩ : ∃ A, a = A + 3 := ⟨a - 3, by omega⟩
   have hA : 1 ≤ A := by omega
-  let ea : OMA.PerturbedConicH3.Row A ≃ Fin (A + 3) :=
+  let ea : OMA.PerturbedConicH3.q4 A ≃ Fin (A + 3) :=
     finSumFinEquiv.trans (finCongr (Nat.add_comm 3 A))
-  let eb : OMA.PerturbedConicH3.Col A ≃ Fin (A + 3) :=
+  let eb : OMA.PerturbedConicH3.q5 A ≃ Fin (A + 3) :=
     (finSuccEquiv (A + 2)).symm
-  have hP : Fintype.card (OMA.PerturbedConicH3.Pts A) = (A + 3 - 1) * (A + 3 - 1) := by
-    simp [OMA.PerturbedConicH3.Pts, OMA.PerturbedConicH3.B]; omega
-  have hQ : Fintype.card (OMA.PerturbedConicH3.Marks A) = 2 * (A + 3) - 1 := by
-    simp [OMA.PerturbedConicH3.Marks, OMA.PerturbedConicH3.B]; omega
-  let ep : OMA.PerturbedConicH3.Pts A ≃ Fin ((A + 3 - 1) * (A + 3 - 1)) :=
+  have hP : Fintype.card (OMA.PerturbedConicH3.q6 A) = (A + 3 - 1) * (A + 3 - 1) := by
+    simp [OMA.PerturbedConicH3.q6, OMA.PerturbedConicH3.q3]; omega
+  have hQ : Fintype.card (OMA.PerturbedConicH3.q7 A) = 2 * (A + 3) - 1 := by
+    simp [OMA.PerturbedConicH3.q7, OMA.PerturbedConicH3.q3]; omega
+  let ep : OMA.PerturbedConicH3.q6 A ≃ Fin ((A + 3 - 1) * (A + 3 - 1)) :=
     (Fintype.equivFin _).trans (finCongr hP)
-  let eq : OMA.PerturbedConicH3.Marks A ≃ Fin (2 * (A + 3) - 1) :=
+  let eq : OMA.PerturbedConicH3.q7 A ≃ Fin (2 * (A + 3) - 1) :=
     (Fintype.equivFin _).trans (finCongr hQ)
-  obtain ⟨hdirect, hnz, hsep⟩ := OMA.PerturbedConicH3.model_direct hA
+  obtain ⟨hdirect, hnz, hsep⟩ := OMA.PerturbedConicH3.q32 hA
   let mark : Fin (2 * (A + 3) - 1) ↪ Fin ((A + 3 - 1) * (A + 3 - 1)) :=
-    (eq.symm.toEmbedding.trans (OMA.PerturbedConicH3.labelEmb hA)).trans ep.toEmbedding
+    (eq.symm.toEmbedding.trans (OMA.PerturbedConicH3.q14 hA)).trans ep.toEmbedding
   let X (s : Fin ((A + 3 - 1) * (A + 3 - 1))) (i : Fin (A + 3)) : ℂ :=
-    OMA.PerturbedConicH3.xVec A (ep.symm s) (ea.symm i)
+    OMA.PerturbedConicH3.q12 A (ep.symm s) (ea.symm i)
   let Y (s : Fin ((A + 3 - 1) * (A + 3 - 1))) (j : Fin (A + 3)) : ℂ :=
-    OMA.PerturbedConicH3.yVec hA (ep.symm s) (eb.symm j)
+    OMA.PerturbedConicH3.q13 hA (ep.symm s) (eb.symm j)
   refine ⟨mark, X, Y, ?_, ?_, ?_⟩
   · intro t he
     apply hnz (eq.symm t)
@@ -853,21 +790,21 @@ theorem OMA.solution :
     have h := congrFun hc (ea u)
     simpa [X, mark] using h
   · intro F prods rows cols total
-    let G (t : OMA.PerturbedConicH3.Marks A)
-        (ij : OMA.PerturbedConicH3.Row A × OMA.PerturbedConicH3.Col A) : ℂ :=
+    let G (t : OMA.PerturbedConicH3.q7 A)
+        (ij : OMA.PerturbedConicH3.q4 A × OMA.PerturbedConicH3.q5 A) : ℂ :=
       F (eq t) (ea ij.1, eb ij.2)
-    have hprod (t : OMA.PerturbedConicH3.Marks A) (p : OMA.PerturbedConicH3.Pts A) :
-        ∑ ij, (OMA.PerturbedConicH3.xVec A p ij.1 * OMA.PerturbedConicH3.yVec hA p ij.2) * G t ij = 0 := by
+    have hprod (t : OMA.PerturbedConicH3.q7 A) (p : OMA.PerturbedConicH3.q6 A) :
+        ∑ ij, (OMA.PerturbedConicH3.q12 A p ij.1 * OMA.PerturbedConicH3.q13 hA p ij.2) * G t ij = 0 := by
       have h := prods (eq t) (ep p)
       rw [← (ea.prodCongr eb).sum_comp] at h
       simpa [X, Y, G, Equiv.prodCongr_apply, Prod.map] using h
-    have hrows (t : OMA.PerturbedConicH3.Marks A) (u : OMA.PerturbedConicH3.Row A) :
-        ∑ k, OMA.PerturbedConicH3.yVec hA (OMA.PerturbedConicH3.labelEmb hA t) k * G t (u, k) = 0 := by
+    have hrows (t : OMA.PerturbedConicH3.q7 A) (u : OMA.PerturbedConicH3.q4 A) :
+        ∑ k, OMA.PerturbedConicH3.q13 hA (OMA.PerturbedConicH3.q14 hA t) k * G t (u, k) = 0 := by
       have h := rows (eq t) (ea u)
       rw [← eb.sum_comp] at h
       simpa [mark, Y, G] using h
-    have hcols (t : OMA.PerturbedConicH3.Marks A) (k : OMA.PerturbedConicH3.Col A) :
-        ∑ u, OMA.PerturbedConicH3.xVec A (OMA.PerturbedConicH3.labelEmb hA t) u * G t (u, k) = 0 := by
+    have hcols (t : OMA.PerturbedConicH3.q7 A) (k : OMA.PerturbedConicH3.q5 A) :
+        ∑ u, OMA.PerturbedConicH3.q12 A (OMA.PerturbedConicH3.q14 hA t) u * G t (u, k) = 0 := by
       have h := cols (eq t) (eb k)
       rw [← ea.sum_comp] at h
       simpa [mark, X, G] using h

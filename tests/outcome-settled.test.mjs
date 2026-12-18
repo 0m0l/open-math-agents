@@ -33,3 +33,26 @@ test("no kind and no review: still a reduction step; a known kind is unchanged",
   const flagged = Object.keys(review.flagged).find((id) => !(id in review.confirmed));
   if (flagged) assert.equal(outcomeOf(undefined, flagged), "misstated");
 });
+
+const { displayKind, pageResult } = await import("../app/p/[id]/result.ts");
+
+test("problem page uses the review-aware badge for visible and structured status", () => {
+  const id = "fictional-prism";
+  for (const [polarity, action] of [["proof", "Proof"], ["disproof", "Refutation"]]) {
+    const pending = pageResult("open", id, polarity);
+    assert.equal(pending.outcome, "pending");
+    assert.equal(pending.label, action + " accepted · statement being verified");
+    assert.doesNotMatch(pending.label, /solved/i);
+  }
+  const confirmed = Object.keys(review.confirmed)[0];
+  assert.equal(pageResult("open", confirmed, "proof").label, "Open problem solved");
+  assert.equal(pageResult("open", confirmed, "disproof").label, "Open problem refuted");
+  assert.equal(pageResult("known", id, "proof").label, "Known result · now proved in Lean");
+});
+
+test("an unverified announcement alone cannot establish a known result", () => {
+  const kind = displayKind({ kind: "known", claim: { silent: false } });
+  assert.equal(pageResult(kind, "fictional-prism", "proof").outcome, "pending");
+  assert.equal(displayKind({ kind: "known", claim: { silent: true } }), "known");
+  assert.equal(displayKind(undefined), undefined);
+});

@@ -11,52 +11,52 @@ namespace OMAProofAntidirected
 open Finset BigOperators
 
 /-- Polymorphic antidirected tree predicate matching the upstream definition on `Fin k`. -/
-private def IsAntiTree {W : Type*} (T : Digraph W) : Prop :=
+private def q0 {W : Type*} (T : Digraph W) : Prop :=
   (∀ a b, T.Adj a b → ¬ T.Adj b a) ∧ (SimpleGraph.fromRel T.Adj).IsTree ∧
     ∀ v, (∀ u, ¬ T.Adj u v) ∨ (∀ w, ¬ T.Adj v w)
 
 /-- Reverse all arcs of a digraph. -/
-private def revDigraph {W : Type*} (D : Digraph W) : Digraph W where
+private def q2 {W : Type*} (D : Digraph W) : Digraph W where
   Adj u v := D.Adj v u
 
-private lemma fromRel_revDigraph {W : Type*} (T : Digraph W) :
-    SimpleGraph.fromRel (revDigraph T).Adj = SimpleGraph.fromRel T.Adj := by
+private lemma q3 {W : Type*} (T : Digraph W) :
+    SimpleGraph.fromRel (q2 T).Adj = SimpleGraph.fromRel T.Adj := by
   ext a b
-  simp only [SimpleGraph.fromRel_adj, revDigraph]
+  simp only [SimpleGraph.fromRel_adj, q2]
   tauto
 
-private lemma isAntiTree_rev {W : Type*} {T : Digraph W} (hT : IsAntiTree T) :
-    IsAntiTree (revDigraph T) := by
+private lemma q4 {W : Type*} {T : Digraph W} (hT : q0 T) :
+    q0 (q2 T) := by
   refine ⟨?_, ?_, ?_⟩
   · intro a b hab hba
     exact hT.1 b a hab hba
-  · rw [fromRel_revDigraph]
+  · rw [q3]
     exact hT.2.1
   · intro v
     exact (hT.2.2 v).symm
 
 /-- Induced subdigraph on a subtype. -/
-private def induceDigraph {W : Type*} (T : Digraph W) (S : Set W) : Digraph S where
+private def q5 {W : Type*} (T : Digraph W) (S : Set W) : Digraph S where
   Adj a b := T.Adj a.1 b.1
 
-/-- Counterclockwise cyclic interval from `u` to `v` in `π : ZMod n ≃ V`. -/
-private def interval {V : Type*} {n : ℕ} [NeZero n] (π : ZMod n ≃ V) (u v : V) : Set V :=
+/-- Counterclockwise cyclic q6 from `u` to `v` in `π : ZMod n ≃ V`. -/
+private def q6 {V : Type*} {n : ℕ} [NeZero n] (π : ZMod n ≃ V) (u v : V) : Set V :=
   { w | (π.symm w - π.symm u).val ≤ (π.symm v - π.symm u).val }
 
 /-- Reversal of a cyclic ordering `π : ZMod n ≃ V`. -/
-private def revOrd {V : Type*} {n : ℕ} [NeZero n] (π : ZMod n ≃ V) : ZMod n ≃ V :=
+private def q7 {V : Type*} {n : ℕ} [NeZero n] (π : ZMod n ≃ V) : ZMod n ≃ V :=
   (Equiv.neg (ZMod n)).trans π
 
-private lemma revOrd_symm {V : Type*} {n : ℕ} [NeZero n] (π : ZMod n ≃ V) (w : V) :
-    (revOrd π).symm w = - π.symm w := by
-  simp [revOrd]
+private lemma q8 {V : Type*} {n : ℕ} [NeZero n] (π : ZMod n ≃ V) (w : V) :
+    (q7 π).symm w = - π.symm w := by
+  simp [q7]
 
-private lemma revOrd_invol {V : Type*} {n : ℕ} [NeZero n] (π : ZMod n ≃ V) :
-    revOrd (revOrd π) = π := by
+private lemma q9 {V : Type*} {n : ℕ} [NeZero n] (π : ZMod n ≃ V) :
+    q7 (q7 π) = π := by
   ext i
-  simp [revOrd]
+  simp [q7]
 
-private lemma zmod_sub_val_le_iff {n : ℕ} [NeZero n] (d x : ZMod n) :
+private lemma q10 {n : ℕ} [NeZero n] (d x : ZMod n) :
     (d - x).val ≤ d.val ↔ x.val ≤ d.val := by
   have hd : d.val < n := ZMod.val_lt d
   have hx : x.val < n := ZMod.val_lt x
@@ -76,54 +76,54 @@ private lemma zmod_sub_val_le_iff {n : ℕ} [NeZero n] (d x : ZMod n) :
       rw [← hcast, ZMod.val_natCast_of_lt hlt]
     omega
 
-private lemma mem_interval_revOrd {V : Type*} {n : ℕ} [NeZero n]
+private lemma q11 {V : Type*} {n : ℕ} [NeZero n]
     (π : ZMod n ≃ V) (u v w : V) :
-    w ∈ interval (revOrd π) v u ↔ w ∈ interval π u v := by
-  simp only [interval, Set.mem_setOf_eq, revOrd_symm]
+    w ∈ q6 (q7 π) v u ↔ w ∈ q6 π u v := by
+  simp only [q6, Set.mem_setOf_eq, q8]
   have h1 : -π.symm w - -π.symm v = (π.symm v - π.symm u) - (π.symm w - π.symm u) := by ring
   have h2 : -π.symm u - -π.symm v = π.symm v - π.symm u := by ring
   rw [h1, h2]
-  exact zmod_sub_val_le_iff (π.symm v - π.symm u) (π.symm w - π.symm u)
+  exact q10 (π.symm v - π.symm u) (π.symm w - π.symm u)
 
 /-- Rooted out-arc `(u, v)` spans a copy of `(T, r, r')` in `π`. -/
-private def SpansOut {V W : Type*} {n : ℕ} [NeZero n] (D : Digraph V) (π : ZMod n ≃ V)
+private def q12 {V W : Type*} {n : ℕ} [NeZero n] (D : Digraph V) (π : ZMod n ≃ V)
     (T : Digraph W) (r r' : W) (u v : V) : Prop :=
   D.Adj u v ∧ ∃ f : W → V, Function.Injective f ∧
     (∀ a b, T.Adj a b → D.Adj (f a) (f b)) ∧
-    f r = u ∧ f r' = v ∧ ∀ w, f w ∈ interval π u v
+    f r = u ∧ f r' = v ∧ ∀ w, f w ∈ q6 π u v
 
-private lemma spansOut_rev_iff {V W : Type*} {n : ℕ} [NeZero n]
+private lemma q13 {V W : Type*} {n : ℕ} [NeZero n]
     (D : Digraph V) (π : ZMod n ≃ V) (T : Digraph W) (r r' : W) (u v : V) :
-    SpansOut D π T r r' u v ↔
-      SpansOut (revDigraph D) (revOrd π) (revDigraph T) r' r v u := by
+    q12 D π T r r' u v ↔
+      q12 (q2 D) (q7 π) (q2 T) r' r v u := by
   constructor
   · rintro ⟨huv, f, hinj, hhom, hr, hr', hint⟩
     refine ⟨huv, f, hinj, fun a b hab => hhom b a hab, hr', hr, fun w => ?_⟩
-    exact (mem_interval_revOrd π u v (f w)).2 (hint w)
+    exact (q11 π u v (f w)).2 (hint w)
   · rintro ⟨huv, f, hinj, hhom, hr', hr, hint⟩
     refine ⟨huv, f, hinj, fun a b hab => hhom b a hab, hr, hr', fun w => ?_⟩
-    exact (mem_interval_revOrd π u v (f w)).1 (hint w)
+    exact (q11 π u v (f w)).1 (hint w)
 
 /-- Number of bad rooted out-arcs at `u` for `π`. -/
-private noncomputable def badOutAt {V W : Type*} [Fintype V] {n : ℕ} [NeZero n]
+private noncomputable def q14 {V W : Type*} [Fintype V] {n : ℕ} [NeZero n]
     (D : Digraph V) (π : ZMod n ≃ V) (T : Digraph W) (r r' : W) (u : V) : ℕ := by
   classical
-  exact (Finset.univ.filter (fun v : V => D.Adj u v ∧ ¬ SpansOut D π T r r' u v)).card
+  exact (Finset.univ.filter (fun v : V => D.Adj u v ∧ ¬ q12 D π T r r' u v)).card
 
 /-- Total number of bad rooted out-arcs in `D` for `π`. -/
-private noncomputable def badOut {V W : Type*} [Fintype V] {n : ℕ} [NeZero n]
+private noncomputable def q15 {V W : Type*} [Fintype V] {n : ℕ} [NeZero n]
     (D : Digraph V) (π : ZMod n ≃ V) (T : Digraph W) (r r' : W) : ℕ :=
-  ∑ u : V, badOutAt D π T r r' u
+  ∑ u : V, q14 D π T r r' u
 
-private lemma badOut_eq_card_prod {V W : Type*} [Fintype V] {n : ℕ} [NeZero n]
+private lemma q16 {V W : Type*} [Fintype V] {n : ℕ} [NeZero n]
     (D : Digraph V) (π : ZMod n ≃ V) (T : Digraph W) (r r' : W) :
-    badOut D π T r r' =
+    q15 D π T r r' =
       by
         classical
         exact (Finset.univ.filter
-          (fun p : V × V => D.Adj p.1 p.2 ∧ ¬ SpansOut D π T r r' p.1 p.2)).card := by
+          (fun p : V × V => D.Adj p.1 p.2 ∧ ¬ q12 D π T r r' p.1 p.2)).card := by
   classical
-  unfold badOut badOutAt
+  unfold q15 q14
   rw [← Finset.card_sigma]
   refine Finset.card_bij (fun x _ => (x.1, x.2)) ?_ ?_ ?_
   · intro x hx
@@ -139,19 +139,19 @@ private lemma badOut_eq_card_prod {V W : Type*} [Fintype V] {n : ℕ} [NeZero n]
     exact hp
 
 /-- Lemma 2.2 (Pivot across the root arc via ordering reversal). -/
-private lemma sum_badOut_rev {V W : Type*} [Fintype V] [DecidableEq V] {n : ℕ} [NeZero n]
+private lemma q17 {V W : Type*} [Fintype V] [DecidableEq V] {n : ℕ} [NeZero n]
     (D : Digraph V) (T : Digraph W) (r r' : W) :
-    ∑ π : ZMod n ≃ V, badOut D π T r r' =
-      ∑ π : ZMod n ≃ V, badOut (revDigraph D) π (revDigraph T) r' r := by
+    ∑ π : ZMod n ≃ V, q15 D π T r r' =
+      ∑ π : ZMod n ≃ V, q15 (q2 D) π (q2 T) r' r := by
   have hpoint : ∀ π : ZMod n ≃ V,
-      badOut D π T r r' = badOut (revDigraph D) (revOrd π) (revDigraph T) r' r := by
+      q15 D π T r r' = q15 (q2 D) (q7 π) (q2 T) r' r := by
     intro π
     classical
-    rw [badOut_eq_card_prod, badOut_eq_card_prod]
+    rw [q16, q16]
     refine Finset.card_bij (fun p _ => (p.2, p.1)) ?_ ?_ ?_
     · intro p hp
       simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hp ⊢
-      exact ⟨hp.1, fun h => hp.2 ((spansOut_rev_iff D π T r r' p.1 p.2).2 h)⟩
+      exact ⟨hp.1, fun h => hp.2 ((q13 D π T r r' p.1 p.2).2 h)⟩
     · intro p _ q _ h
       cases p; cases q
       simp only [Prod.mk.injEq] at h
@@ -159,23 +159,23 @@ private lemma sum_badOut_rev {V W : Type*} [Fintype V] [DecidableEq V] {n : ℕ}
     · intro p hp
       refine ⟨(p.2, p.1), ?_, rfl⟩
       simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hp ⊢
-      exact ⟨hp.1, fun h => hp.2 ((spansOut_rev_iff D π T r r' p.2 p.1).1 h)⟩
+      exact ⟨hp.1, fun h => hp.2 ((q13 D π T r r' p.2 p.1).1 h)⟩
   simp_rw [hpoint]
   let e : (ZMod n ≃ V) ≃ (ZMod n ≃ V) :=
-    { toFun := revOrd
-      invFun := revOrd
-      left_inv := revOrd_invol
-      right_inv := revOrd_invol }
-  exact Equiv.sum_comp e (fun π => badOut (revDigraph D) π (revDigraph T) r' r)
+    { toFun := q7
+      invFun := q7
+      left_inv := q9
+      right_inv := q9 }
+  exact Equiv.sum_comp e (fun π => q15 (q2 D) π (q2 T) r' r)
 
 /-- Involution on `ZMod n` that fixes `[a, a + j]` and reverses `[a + j + 1, a + n - 1]`. -/
-private def tailSwapFun {n : ℕ} [NeZero n] (a : ZMod n) (j : ℕ) (x : ZMod n) : ZMod n :=
+private def q18 {n : ℕ} [NeZero n] (a : ZMod n) (j : ℕ) (x : ZMod n) : ZMod n :=
   let k := (x - a).val
   if k ≤ j then x else a + ((n + j - k : ℕ) : ZMod n)
 
-private lemma tailSwapFun_invol {n : ℕ} [NeZero n] (a : ZMod n) {j : ℕ} (hj : j < n)
-    (x : ZMod n) : tailSwapFun a j (tailSwapFun a j x) = x := by
-  unfold tailSwapFun
+private lemma q19 {n : ℕ} [NeZero n] (a : ZMod n) {j : ℕ} (hj : j < n)
+    (x : ZMod n) : q18 a j (q18 a j x) = x := by
+  unfold q18
   dsimp only
   set k := (x - a).val
   have hk : k < n := ZMod.val_lt (x - a)
@@ -195,18 +195,18 @@ private lemma tailSwapFun_invol {n : ℕ} [NeZero n] (a : ZMod n) {j : ℕ} (hj 
     have hcast : (k : ZMod n) = x - a := ZMod.natCast_zmod_val (x - a)
     rw [hcast, add_sub_cancel]
 
-private def tailSwap {n : ℕ} [NeZero n] (a : ZMod n) {j : ℕ} (hj : j < n) :
+private def q20 {n : ℕ} [NeZero n] (a : ZMod n) {j : ℕ} (hj : j < n) :
     ZMod n ≃ ZMod n where
-  toFun := tailSwapFun a j
-  invFun := tailSwapFun a j
-  left_inv := tailSwapFun_invol a hj
-  right_inv := tailSwapFun_invol a hj
+  toFun := q18 a j
+  invFun := q18 a j
+  left_inv := q19 a hj
+  right_inv := q19 a hj
 
-private lemma tailSwap_le_iff {n : ℕ} [NeZero n] (a : ZMod n) {j k : ℕ}
+private lemma q21 {n : ℕ} [NeZero n] (a : ZMod n) {j k : ℕ}
     (hj : j < n) (hkj : k ≤ j) (x : ZMod n) :
-    (tailSwap a hj x - a).val ≤ k ↔ (x - a).val ≤ k := by
-  change (tailSwapFun a j x - a).val ≤ k ↔ (x - a).val ≤ k
-  unfold tailSwapFun
+    (q20 a hj x - a).val ≤ k ↔ (x - a).val ≤ k := by
+  change (q18 a j x - a).val ≤ k ↔ (x - a).val ≤ k
+  unfold q18
   dsimp only
   have hx : (x - a).val < n := ZMod.val_lt (x - a)
   by_cases h : (x - a).val ≤ j
@@ -217,18 +217,18 @@ private lemma tailSwap_le_iff {n : ℕ} [NeZero n] (a : ZMod n) {j k : ℕ}
     omega
 
 /-- Smallest `1 ≤ j ≤ n - 1` where `(u, π(a + j))` spans `(T₁, r, r₁)`, or `n - 1` if none. -/
-private noncomputable def jVal {V W₁ : Type*} {n : ℕ} [NeZero n]
+private noncomputable def q22 {V W₁ : Type*} {n : ℕ} [NeZero n]
     (D : Digraph V) (T₁ : Digraph W₁) (r r₁ : W₁) (u : V) (π : ZMod n ≃ V) : ℕ := by
   classical
   let S : Finset ℕ := (Finset.Ico 1 n).filter
-    (fun k : ℕ => SpansOut D π T₁ r r₁ u (π (π.symm u + (k : ZMod n))))
+    (fun k : ℕ => q12 D π T₁ r r₁ u (π (π.symm u + (k : ZMod n))))
   exact if h : S.Nonempty then S.min' h else n - 1
 
-private lemma jVal_ge_one {V W₁ : Type*} {n : ℕ} [NeZero n] (hn : 2 ≤ n)
+private lemma q23 {V W₁ : Type*} {n : ℕ} [NeZero n] (hn : 2 ≤ n)
     (D : Digraph V) (T₁ : Digraph W₁) (r r₁ : W₁) (u : V) (π : ZMod n ≃ V) :
-    1 ≤ jVal D T₁ r r₁ u π := by
+    1 ≤ q22 D T₁ r r₁ u π := by
   classical
-  unfold jVal
+  unfold q22
   dsimp only
   split_ifs with h
   · have hm := Finset.min'_mem _ h
@@ -236,11 +236,11 @@ private lemma jVal_ge_one {V W₁ : Type*} {n : ℕ} [NeZero n] (hn : 2 ≤ n)
     exact hm.1.1
   · omega
 
-private lemma jVal_lt {V W₁ : Type*} {n : ℕ} [NeZero n] (hn : 2 ≤ n)
+private lemma q24 {V W₁ : Type*} {n : ℕ} [NeZero n] (hn : 2 ≤ n)
     (D : Digraph V) (T₁ : Digraph W₁) (r r₁ : W₁) (u : V) (π : ZMod n ≃ V) :
-    jVal D T₁ r r₁ u π < n := by
+    q22 D T₁ r r₁ u π < n := by
   classical
-  unfold jVal
+  unfold q22
   dsimp only
   split_ifs with h
   · have hm := Finset.min'_mem _ h
@@ -248,111 +248,111 @@ private lemma jVal_lt {V W₁ : Type*} {n : ℕ} [NeZero n] (hn : 2 ≤ n)
     exact hm.1.2
   · omega
 
-private lemma not_spansOut_of_lt_jVal {V W₁ : Type*} {n : ℕ} [NeZero n]
+private lemma q25 {V W₁ : Type*} {n : ℕ} [NeZero n]
     (D : Digraph V) (T₁ : Digraph W₁) (r r₁ : W₁) (u : V) (π : ZMod n ≃ V)
-    {k : ℕ} (hk1 : 1 ≤ k) (hkn : k < n) (hkj : k < jVal D T₁ r r₁ u π) :
-    ¬ SpansOut D π T₁ r r₁ u (π (π.symm u + (k : ZMod n))) := by
+    {k : ℕ} (hk1 : 1 ≤ k) (hkn : k < n) (hkj : k < q22 D T₁ r r₁ u π) :
+    ¬ q12 D π T₁ r r₁ u (π (π.symm u + (k : ZMod n))) := by
   classical
   intro hsp
-  unfold jVal at hkj
+  unfold q22 at hkj
   dsimp only at hkj
   have hmem : k ∈ (Finset.Ico 1 n).filter
-      (fun k : ℕ => SpansOut D π T₁ r r₁ u (π (π.symm u + (k : ZMod n)))) := by
+      (fun k : ℕ => q12 D π T₁ r r₁ u (π (π.symm u + (k : ZMod n)))) := by
     simp only [Finset.mem_filter, Finset.mem_Ico]
     exact ⟨⟨hk1, hkn⟩, hsp⟩
   have hne : ((Finset.Ico 1 n).filter
-      (fun k : ℕ => SpansOut D π T₁ r r₁ u (π (π.symm u + (k : ZMod n))))).Nonempty := ⟨k, hmem⟩
+      (fun k : ℕ => q12 D π T₁ r r₁ u (π (π.symm u + (k : ZMod n))))).Nonempty := ⟨k, hmem⟩
   rw [dif_pos hne] at hkj
   have hle := Finset.min'_le _ k hmem
   omega
 
-private lemma spansOut_jVal_of_lt {V W₁ : Type*} {n : ℕ} [NeZero n]
+private lemma q26 {V W₁ : Type*} {n : ℕ} [NeZero n]
     (D : Digraph V) (T₁ : Digraph W₁) (r r₁ : W₁) (u : V) (π : ZMod n ≃ V)
-    (hlt : jVal D T₁ r r₁ u π < n - 1) :
-    SpansOut D π T₁ r r₁ u (π (π.symm u + (jVal D T₁ r r₁ u π : ZMod n))) := by
+    (hlt : q22 D T₁ r r₁ u π < n - 1) :
+    q12 D π T₁ r r₁ u (π (π.symm u + (q22 D T₁ r r₁ u π : ZMod n))) := by
   classical
   let S : Finset ℕ := (Finset.Ico 1 n).filter
-    (fun k : ℕ => SpansOut D π T₁ r r₁ u (π (π.symm u + (k : ZMod n))))
+    (fun k : ℕ => q12 D π T₁ r r₁ u (π (π.symm u + (k : ZMod n))))
   by_cases hS : S.Nonempty
-  · have hj_eq : jVal D T₁ r r₁ u π = S.min' hS := by
+  · have hj_eq : q22 D T₁ r r₁ u π = S.min' hS := by
       change (if h : S.Nonempty then S.min' h else n - 1) = S.min' hS
       rw [dif_pos hS]
     rw [hj_eq]
     have hm := Finset.min'_mem S hS
     exact (Finset.mem_filter.1 hm).2
-  · have hj_eq : jVal D T₁ r r₁ u π = n - 1 := by
+  · have hj_eq : q22 D T₁ r r₁ u π = n - 1 := by
       change (if h : S.Nonempty then S.min' h else n - 1) = n - 1
       rw [dif_neg hS]
     rw [hj_eq] at hlt
     omega
 
 /-- Tail-reversing involution `ρ_u` on `ZMod n ≃ V`. -/
-private noncomputable def rhoOrd {V W₁ : Type*} {n : ℕ} [NeZero n] (hn : 2 ≤ n)
+private noncomputable def q27 {V W₁ : Type*} {n : ℕ} [NeZero n] (hn : 2 ≤ n)
     (D : Digraph V) (T₁ : Digraph W₁) (r r₁ : W₁) (u : V) (π : ZMod n ≃ V) :
     ZMod n ≃ V :=
-  (tailSwap (π.symm u) (jVal_lt hn D T₁ r r₁ u π)).trans π
+  (q20 (π.symm u) (q24 hn D T₁ r r₁ u π)).trans π
 
-private lemma rhoOrd_symm_u {V W₁ : Type*} {n : ℕ} [NeZero n] (hn : 2 ≤ n)
+private lemma q28 {V W₁ : Type*} {n : ℕ} [NeZero n] (hn : 2 ≤ n)
     (D : Digraph V) (T₁ : Digraph W₁) (r r₁ : W₁) (u : V) (π : ZMod n ≃ V) :
-    (rhoOrd hn D T₁ r r₁ u π).symm u = π.symm u := by
-  change tailSwapFun (π.symm u) (jVal D T₁ r r₁ u π) (π.symm u) = π.symm u
-  unfold tailSwapFun
+    (q27 hn D T₁ r r₁ u π).symm u = π.symm u := by
+  change q18 (π.symm u) (q22 D T₁ r r₁ u π) (π.symm u) = π.symm u
+  unfold q18
   simp
 
-private lemma rhoOrd_apply_of_le {V W₁ : Type*} {n : ℕ} [NeZero n] (hn : 2 ≤ n)
+private lemma q29 {V W₁ : Type*} {n : ℕ} [NeZero n] (hn : 2 ≤ n)
     (D : Digraph V) (T₁ : Digraph W₁) (r r₁ : W₁) (u : V) (π : ZMod n ≃ V)
-    {k : ℕ} (hkj : k ≤ jVal D T₁ r r₁ u π) :
-    rhoOrd hn D T₁ r r₁ u π (π.symm u + (k : ZMod n)) = π (π.symm u + (k : ZMod n)) := by
-  change π (tailSwapFun (π.symm u) (jVal D T₁ r r₁ u π) (π.symm u + (k : ZMod n))) = _
-  unfold tailSwapFun
+    {k : ℕ} (hkj : k ≤ q22 D T₁ r r₁ u π) :
+    q27 hn D T₁ r r₁ u π (π.symm u + (k : ZMod n)) = π (π.symm u + (k : ZMod n)) := by
+  change π (q18 (π.symm u) (q22 D T₁ r r₁ u π) (π.symm u + (k : ZMod n))) = _
+  unfold q18
   dsimp only
-  have hkn : k < n := lt_of_le_of_lt hkj (jVal_lt hn D T₁ r r₁ u π)
+  have hkn : k < n := lt_of_le_of_lt hkj (q24 hn D T₁ r r₁ u π)
   rw [add_sub_cancel_left, ZMod.val_natCast_of_lt hkn, if_pos hkj]
 
-private lemma mem_interval_rhoOrd_of_le {V W₁ : Type*} {n : ℕ} [NeZero n] (hn : 2 ≤ n)
+private lemma q30 {V W₁ : Type*} {n : ℕ} [NeZero n] (hn : 2 ≤ n)
     (D : Digraph V) (T₁ : Digraph W₁) (r r₁ : W₁) (u : V) (π : ZMod n ≃ V)
-    {k : ℕ} (hkj : k ≤ jVal D T₁ r r₁ u π) (w : V) :
-    w ∈ interval (rhoOrd hn D T₁ r r₁ u π) u (π (π.symm u + (k : ZMod n))) ↔
-      w ∈ interval π u (π (π.symm u + (k : ZMod n))) := by
-  have hkn : k < n := lt_of_le_of_lt hkj (jVal_lt hn D T₁ r r₁ u π)
-  have hsym_v : (rhoOrd hn D T₁ r r₁ u π).symm (π (π.symm u + (k : ZMod n))) =
+    {k : ℕ} (hkj : k ≤ q22 D T₁ r r₁ u π) (w : V) :
+    w ∈ q6 (q27 hn D T₁ r r₁ u π) u (π (π.symm u + (k : ZMod n))) ↔
+      w ∈ q6 π u (π (π.symm u + (k : ZMod n))) := by
+  have hkn : k < n := lt_of_le_of_lt hkj (q24 hn D T₁ r r₁ u π)
+  have hsym_v : (q27 hn D T₁ r r₁ u π).symm (π (π.symm u + (k : ZMod n))) =
       π.symm u + (k : ZMod n) := by
-    rw [← rhoOrd_apply_of_le hn D T₁ r r₁ u π hkj, Equiv.symm_apply_apply]
-  simp only [interval, Set.mem_setOf_eq, rhoOrd_symm_u, hsym_v, Equiv.symm_apply_apply,
+    rw [← q29 hn D T₁ r r₁ u π hkj, Equiv.symm_apply_apply]
+  simp only [q6, Set.mem_setOf_eq, q28, hsym_v, Equiv.symm_apply_apply,
     add_sub_cancel_left, ZMod.val_natCast_of_lt hkn]
-  change (tailSwap (π.symm u) (jVal_lt hn D T₁ r r₁ u π) (π.symm w) - π.symm u).val ≤ k ↔ _
-  exact tailSwap_le_iff (π.symm u) (jVal_lt hn D T₁ r r₁ u π) hkj (π.symm w)
+  change (q20 (π.symm u) (q24 hn D T₁ r r₁ u π) (π.symm w) - π.symm u).val ≤ k ↔ _
+  exact q21 (π.symm u) (q24 hn D T₁ r r₁ u π) hkj (π.symm w)
 
-private lemma spansOut_rhoOrd_of_le {V W₁ : Type*} {n : ℕ} [NeZero n] (hn : 2 ≤ n)
+private lemma q31 {V W₁ : Type*} {n : ℕ} [NeZero n] (hn : 2 ≤ n)
     (D : Digraph V) (T₁ : Digraph W₁) (r r₁ : W₁) (u : V) (π : ZMod n ≃ V)
-    {k : ℕ} (hkj : k ≤ jVal D T₁ r r₁ u π) :
-    SpansOut D (rhoOrd hn D T₁ r r₁ u π) T₁ r r₁ u
-        (rhoOrd hn D T₁ r r₁ u π ((rhoOrd hn D T₁ r r₁ u π).symm u + (k : ZMod n))) ↔
-      SpansOut D π T₁ r r₁ u (π (π.symm u + (k : ZMod n))) := by
-  rw [rhoOrd_symm_u, rhoOrd_apply_of_le hn D T₁ r r₁ u π hkj]
-  unfold SpansOut
+    {k : ℕ} (hkj : k ≤ q22 D T₁ r r₁ u π) :
+    q12 D (q27 hn D T₁ r r₁ u π) T₁ r r₁ u
+        (q27 hn D T₁ r r₁ u π ((q27 hn D T₁ r r₁ u π).symm u + (k : ZMod n))) ↔
+      q12 D π T₁ r r₁ u (π (π.symm u + (k : ZMod n))) := by
+  rw [q28, q29 hn D T₁ r r₁ u π hkj]
+  unfold q12
   constructor
   · rintro ⟨hadj, f, hinj, hhom, hr, hr₁, hint⟩
     exact ⟨hadj, f, hinj, hhom, hr, hr₁, fun w =>
-      (mem_interval_rhoOrd_of_le hn D T₁ r r₁ u π hkj (f w)).1 (hint w)⟩
+      (q30 hn D T₁ r r₁ u π hkj (f w)).1 (hint w)⟩
   · rintro ⟨hadj, f, hinj, hhom, hr, hr₁, hint⟩
     exact ⟨hadj, f, hinj, hhom, hr, hr₁, fun w =>
-      (mem_interval_rhoOrd_of_le hn D T₁ r r₁ u π hkj (f w)).2 (hint w)⟩
+      (q30 hn D T₁ r r₁ u π hkj (f w)).2 (hint w)⟩
 
-private lemma jVal_rhoOrd {V W₁ : Type*} {n : ℕ} [NeZero n] (hn : 2 ≤ n)
+private lemma q32 {V W₁ : Type*} {n : ℕ} [NeZero n] (hn : 2 ≤ n)
     (D : Digraph V) (T₁ : Digraph W₁) (r r₁ : W₁) (u : V) (π : ZMod n ≃ V) :
-    jVal D T₁ r r₁ u (rhoOrd hn D T₁ r r₁ u π) = jVal D T₁ r r₁ u π := by
+    q22 D T₁ r r₁ u (q27 hn D T₁ r r₁ u π) = q22 D T₁ r r₁ u π := by
   classical
-  set j := jVal D T₁ r r₁ u π
-  set π' := rhoOrd hn D T₁ r r₁ u π
+  set j := q22 D T₁ r r₁ u π
+  set π' := q27 hn D T₁ r r₁ u π
   let S : Finset ℕ := (Finset.Ico 1 n).filter
-    (fun k : ℕ => SpansOut D π T₁ r r₁ u (π (π.symm u + (k : ZMod n))))
+    (fun k : ℕ => q12 D π T₁ r r₁ u (π (π.symm u + (k : ZMod n))))
   let S' : Finset ℕ := (Finset.Ico 1 n).filter
-    (fun k : ℕ => SpansOut D π' T₁ r r₁ u (π' (π'.symm u + (k : ZMod n))))
+    (fun k : ℕ => q12 D π' T₁ r r₁ u (π' (π'.symm u + (k : ZMod n))))
   have hiff : ∀ k ≤ j, k ∈ S' ↔ k ∈ S := by
     intro k hkj
     simp only [S, S', Finset.mem_filter]
-    exact and_congr_right fun _ => spansOut_rhoOrd_of_le hn D T₁ r r₁ u π hkj
+    exact and_congr_right fun _ => q31 hn D T₁ r r₁ u π hkj
   by_cases hS : S.Nonempty
   · have hj_eq : j = S.min' hS := by
       change (if h : S.Nonempty then S.min' h else n - 1) = S.min' hS
@@ -360,7 +360,7 @@ private lemma jVal_rhoOrd {V W₁ : Type*} {n : ℕ} [NeZero n] (hn : 2 ≤ n)
     have hj_mem : j ∈ S := hj_eq ▸ Finset.min'_mem S hS
     have hj_mem' : j ∈ S' := (hiff j le_rfl).2 hj_mem
     have hS' : S'.Nonempty := ⟨j, hj_mem'⟩
-    have hj'_eq : jVal D T₁ r r₁ u π' = S'.min' hS' := by
+    have hj'_eq : q22 D T₁ r r₁ u π' = S'.min' hS' := by
       change (if h : S'.Nonempty then S'.min' h else n - 1) = S'.min' hS'
       rw [dif_pos hS']
     rw [hj'_eq]
@@ -383,42 +383,42 @@ private lemma jVal_rhoOrd {V W₁ : Type*} {n : ℕ} [NeZero n] (hn : 2 ≤ n)
     change (if h : S'.Nonempty then S'.min' h else n - 1) = j
     rw [dif_neg hS'_empty, hj_eq]
 
-private lemma rhoOrd_invol {V W₁ : Type*} {n : ℕ} [NeZero n] (hn : 2 ≤ n)
+private lemma q33 {V W₁ : Type*} {n : ℕ} [NeZero n] (hn : 2 ≤ n)
     (D : Digraph V) (T₁ : Digraph W₁) (r r₁ : W₁) (u : V) (π : ZMod n ≃ V) :
-    rhoOrd hn D T₁ r r₁ u (rhoOrd hn D T₁ r r₁ u π) = π := by
+    q27 hn D T₁ r r₁ u (q27 hn D T₁ r r₁ u π) = π := by
   ext x
-  change π (tailSwapFun (π.symm u) (jVal D T₁ r r₁ u π)
-    (tailSwapFun ((rhoOrd hn D T₁ r r₁ u π).symm u)
-      (jVal D T₁ r r₁ u (rhoOrd hn D T₁ r r₁ u π)) x)) = π x
-  rw [rhoOrd_symm_u, jVal_rhoOrd, tailSwapFun_invol _ (jVal_lt hn D T₁ r r₁ u π)]
+  change π (q18 (π.symm u) (q22 D T₁ r r₁ u π)
+    (q18 ((q27 hn D T₁ r r₁ u π).symm u)
+      (q22 D T₁ r r₁ u (q27 hn D T₁ r r₁ u π)) x)) = π x
+  rw [q28, q32, q19 _ (q24 hn D T₁ r r₁ u π)]
 
-/-- Bijection `ψ_u = revOrd ∘ ρ_u` on `ZMod n ≃ V`. -/
-private noncomputable def psiOrd {V W₁ : Type*} {n : ℕ} [NeZero n] (hn : 2 ≤ n)
+/-- Bijection `ψ_u = q7 ∘ ρ_u` on `ZMod n ≃ V`. -/
+private noncomputable def q34 {V W₁ : Type*} {n : ℕ} [NeZero n] (hn : 2 ≤ n)
     (D : Digraph V) (T₁ : Digraph W₁) (r r₁ : W₁) (u : V) :
     (ZMod n ≃ V) ≃ (ZMod n ≃ V) where
-  toFun π := revOrd (rhoOrd hn D T₁ r r₁ u π)
-  invFun π := rhoOrd hn D T₁ r r₁ u (revOrd π)
-  left_inv π := by simp only [revOrd_invol, rhoOrd_invol]
-  right_inv π := by simp only [rhoOrd_invol, revOrd_invol]
+  toFun π := q7 (q27 hn D T₁ r r₁ u π)
+  invFun π := q27 hn D T₁ r r₁ u (q7 π)
+  left_inv π := by simp only [q9, q33]
+  right_inv π := by simp only [q33, q9]
 
-/-- Key interval characterization for `ψ_u(π)`: for `j < i < n`, every vertex in
-`interval (ψ_u π) u (π(a + i))` is either `u` or `π(a + k)` with `j < k ≤ i`. -/
-private lemma mem_interval_psiOrd {V W₁ : Type*} {n : ℕ} [NeZero n] (hn : 2 ≤ n)
+/-- Key q6 characterization for `ψ_u(π)`: for `j < i < n`, every vertex in
+`q6 (ψ_u π) u (π(a + i))` is either `u` or `π(a + k)` with `j < k ≤ i`. -/
+private lemma q35 {V W₁ : Type*} {n : ℕ} [NeZero n] (hn : 2 ≤ n)
     (D : Digraph V) (T₁ : Digraph W₁) (r r₁ : W₁) (u : V) (π : ZMod n ≃ V)
-    {i : ℕ} (hij : jVal D T₁ r r₁ u π < i) (hin : i < n) {w : V}
-    (hw : w ∈ interval (psiOrd hn D T₁ r r₁ u π) u (π (π.symm u + (i : ZMod n)))) :
-    w = u ∨ (jVal D T₁ r r₁ u π < (π.symm w - π.symm u).val ∧
+    {i : ℕ} (hij : q22 D T₁ r r₁ u π < i) (hin : i < n) {w : V}
+    (hw : w ∈ q6 (q34 hn D T₁ r r₁ u π) u (π (π.symm u + (i : ZMod n)))) :
+    w = u ∨ (q22 D T₁ r r₁ u π < (π.symm w - π.symm u).val ∧
       (π.symm w - π.symm u).val ≤ i) := by
   set a := π.symm u
-  set j := jVal D T₁ r r₁ u π
-  have hj_lt : j < n := jVal_lt hn D T₁ r r₁ u π
-  simp only [interval, Set.mem_setOf_eq, psiOrd, Equiv.coe_fn_mk, revOrd_symm,
-    rhoOrd_symm_u] at hw
-  have hrho_vi : (rhoOrd hn D T₁ r r₁ u π).symm (π (a + (i : ZMod n))) =
+  set j := q22 D T₁ r r₁ u π
+  have hj_lt : j < n := q24 hn D T₁ r r₁ u π
+  simp only [q6, Set.mem_setOf_eq, q34, Equiv.coe_fn_mk, q8,
+    q28] at hw
+  have hrho_vi : (q27 hn D T₁ r r₁ u π).symm (π (a + (i : ZMod n))) =
       a + ((n + j - i : ℕ) : ZMod n) := by
-    change tailSwapFun a j (π.symm (π (a + (i : ZMod n)))) = _
+    change q18 a j (π.symm (π (a + (i : ZMod n)))) = _
     rw [Equiv.symm_apply_apply]
-    unfold tailSwapFun
+    unfold q18
     dsimp only
     rw [add_sub_cancel_left, ZMod.val_natCast_of_lt hin]
     have hnot : ¬ (i ≤ j) := by omega
@@ -445,9 +445,9 @@ private lemma mem_interval_psiOrd {V W₁ : Type*} {n : ℕ} [NeZero n] (hn : 2 
     exact π.symm.injective heq
   · by_cases hkj : k ≤ j
     · exfalso
-      have hrho_w : (rhoOrd hn D T₁ r r₁ u π).symm w = π.symm w := by
-        change tailSwapFun a j (π.symm w) = π.symm w
-        unfold tailSwapFun
+      have hrho_w : (q27 hn D T₁ r r₁ u π).symm w = π.symm w := by
+        change q18 a j (π.symm w) = π.symm w
+        unfold q18
         dsimp only
         rw [if_pos hkj]
       rw [hrho_w] at hw
@@ -464,9 +464,9 @@ private lemma mem_interval_psiOrd {V W₁ : Type*} {n : ℕ} [NeZero n] (hn : 2 
       rw [hsub_w] at hw
       omega
     · right
-      have hrho_w : (rhoOrd hn D T₁ r r₁ u π).symm w = a + ((n + j - k : ℕ) : ZMod n) := by
-        change tailSwapFun a j (π.symm w) = _
-        unfold tailSwapFun
+      have hrho_w : (q27 hn D T₁ r r₁ u π).symm w = a + ((n + j - k : ℕ) : ZMod n) := by
+        change q18 a j (π.symm w) = _
+        unfold q18
         dsimp only
         rw [if_neg hkj]
       rw [hrho_w] at hw
@@ -482,7 +482,7 @@ private lemma mem_interval_psiOrd {V W₁ : Type*} {n : ℕ} [NeZero n] (hn : 2 
       omega
 
 /-- Lemma 2.3 (Split at a non-leaf source `r` into two subtrees `W₁, W₂` meeting at `{r}`). -/
-private lemma sum_badOut_split {V W : Type*} [Fintype V] [DecidableEq V] {n : ℕ} [NeZero n]
+private lemma q36 {V W : Type*} [Fintype V] [DecidableEq V] {n : ℕ} [NeZero n]
     (hcard : Fintype.card V = n) (hn : 2 ≤ n)
     (D : Digraph V) (hDloop : ∀ v, ¬ D.Adj v v)
     (T : Digraph W) (r r₁ r' : W)
@@ -490,30 +490,30 @@ private lemma sum_badOut_split {V W : Type*} [Fintype V] [DecidableEq V] {n : �
     (hcover : ∀ w : W, w ∈ W₁ ∨ w ∈ W₂)
     (hinter : ∀ w : W, w ∈ W₁ → w ∈ W₂ → w = r)
     (hnocross : ∀ a b : W, T.Adj a b → (a ∈ W₁ ∧ b ∈ W₁) ∨ (a ∈ W₂ ∧ b ∈ W₂)) :
-    ∑ π : ZMod n ≃ V, badOut D π T r r' ≤
-      (∑ π : ZMod n ≃ V, badOut D π (induceDigraph T W₁) ⟨r, hr1⟩ ⟨r₁, hr1_mem⟩) +
-      (∑ π : ZMod n ≃ V, badOut D π (induceDigraph T W₂) ⟨r, hr2⟩ ⟨r', hr'_mem⟩) +
+    ∑ π : ZMod n ≃ V, q15 D π T r r' ≤
+      (∑ π : ZMod n ≃ V, q15 D π (q5 T W₁) ⟨r, hr1⟩ ⟨r₁, hr1_mem⟩) +
+      (∑ π : ZMod n ≃ V, q15 D π (q5 T W₂) ⟨r, hr2⟩ ⟨r', hr'_mem⟩) +
       n * Fintype.card (ZMod n ≃ V) := by
   classical
   have hpoint_u : ∀ (u : V) (π : ZMod n ≃ V),
-      badOutAt D π T r r' u ≤
-        badOutAt D π (induceDigraph T W₁) ⟨r, hr1⟩ ⟨r₁, hr1_mem⟩ u +
-        badOutAt D (psiOrd hn D (induceDigraph T W₁) ⟨r, hr1⟩ ⟨r₁, hr1_mem⟩ u π)
-          (induceDigraph T W₂) ⟨r, hr2⟩ ⟨r', hr'_mem⟩ u + 1 := by
+      q14 D π T r r' u ≤
+        q14 D π (q5 T W₁) ⟨r, hr1⟩ ⟨r₁, hr1_mem⟩ u +
+        q14 D (q34 hn D (q5 T W₁) ⟨r, hr1⟩ ⟨r₁, hr1_mem⟩ u π)
+          (q5 T W₂) ⟨r, hr2⟩ ⟨r', hr'_mem⟩ u + 1 := by
     intro u π
-    set T₁ := induceDigraph T W₁
-    set T₂ := induceDigraph T W₂
+    set T₁ := q5 T W₁
+    set T₂ := q5 T W₂
     set r01 : W₁ := ⟨r, hr1⟩
     set r11 : W₁ := ⟨r₁, hr1_mem⟩
     set r02 : W₂ := ⟨r, hr2⟩
     set r'2 : W₂ := ⟨r', hr'_mem⟩
     set a := π.symm u
-    set j := jVal D T₁ r01 r11 u π
-    set π₂ := psiOrd hn D T₁ r01 r11 u π
-    have hj_lt : j < n := jVal_lt hn D T₁ r01 r11 u π
-    let A := Finset.univ.filter (fun v : V => D.Adj u v ∧ ¬ SpansOut D π T r r' u v)
-    let B₁ := Finset.univ.filter (fun v : V => D.Adj u v ∧ ¬ SpansOut D π T₁ r01 r11 u v)
-    let B₂ := Finset.univ.filter (fun v : V => D.Adj u v ∧ ¬ SpansOut D π₂ T₂ r02 r'2 u v)
+    set j := q22 D T₁ r01 r11 u π
+    set π₂ := q34 hn D T₁ r01 r11 u π
+    have hj_lt : j < n := q24 hn D T₁ r01 r11 u π
+    let A := Finset.univ.filter (fun v : V => D.Adj u v ∧ ¬ q12 D π T r r' u v)
+    let B₁ := Finset.univ.filter (fun v : V => D.Adj u v ∧ ¬ q12 D π T₁ r01 r11 u v)
+    let B₂ := Finset.univ.filter (fun v : V => D.Adj u v ∧ ¬ q12 D π₂ T₂ r02 r'2 u v)
     let C := ({π (a + (j : ZMod n))} : Finset V)
     have hsub : A ⊆ B₁ ∪ B₂ ∪ C := by
       intro v hv
@@ -538,7 +538,7 @@ private lemma sum_badOut_split {V W : Type*} [Fintype V] [DecidableEq V] {n : �
         simp only [B₁, Finset.mem_filter, Finset.mem_univ, true_and]
         refine ⟨hadj, ?_⟩
         rw [hv_eq]
-        exact not_spansOut_of_lt_jVal D T₁ r01 r11 u π hi1 hin hlt
+        exact q25 D T₁ r01 r11 u π hi1 hin hlt
       · by_cases heq : i = j
         · refine Finset.mem_union_right _ ?_
           simp only [C, Finset.mem_singleton]
@@ -550,8 +550,8 @@ private lemma sum_badOut_split {V W : Type*} [Fintype V] [DecidableEq V] {n : �
           apply hnot
           have hij : j < i := by omega
           have hj_lt_pred : j < n - 1 := by omega
-          have hsp1 : SpansOut D π T₁ r01 r11 u (π (a + (j : ZMod n))) :=
-            spansOut_jVal_of_lt D T₁ r01 r11 u π hj_lt_pred
+          have hsp1 : q12 D π T₁ r01 r11 u (π (a + (j : ZMod n))) :=
+            q26 D T₁ r01 r11 u π hj_lt_pred
           rcases hsp1 with ⟨_, f₁, hinj₁, hhom₁, hfr₁, _, hint₁⟩
           rcases hsp2 with ⟨_, f₂, hinj₂, hhom₂, hfr₂, hfr'₂, hint₂⟩
           let f : W → V := fun w =>
@@ -573,9 +573,9 @@ private lemma sum_badOut_split {V W : Type*} [Fintype V] [DecidableEq V] {n : �
               intro hfu
               apply hy
               exact hinj₂ (hfu.trans hfr₂.symm)
-            have hfy_int : f₂ y ∈ interval π₂ u (π (a + (i : ZMod n))) := by
+            have hfy_int : f₂ y ∈ q6 π₂ u (π (a + (i : ZMod n))) := by
               rw [← hv_eq]; exact hint₂ y
-            have hfy_pos := (mem_interval_psiOrd hn D T₁ r01 r11 u π hij hin hfy_int).resolve_left hfy_ne_u
+            have hfy_pos := (q35 hn D T₁ r01 r11 u π hij hin hfy_int).resolve_left hfy_ne_u
             have hfx_int : (π.symm (f₁ x) - π.symm u).val ≤
                 (π.symm (π (a + (j : ZMod n))) - π.symm u).val := hint₁ x
             rw [Equiv.symm_apply_apply] at hfx_int
@@ -631,16 +631,16 @@ private lemma sum_badOut_split {V W : Type*} [Fintype V] [DecidableEq V] {n : �
               omega
             · have hw2 : w ∈ W₂ := (hcover w).resolve_left hw1
               rw [hf_W2 w hw2]
-              have h2 : f₂ ⟨w, hw2⟩ ∈ interval π₂ u (π (a + (i : ZMod n))) := by
+              have h2 : f₂ ⟨w, hw2⟩ ∈ q6 π₂ u (π (a + (i : ZMod n))) := by
                 rw [← hv_eq]; exact hint₂ ⟨w, hw2⟩
-              rcases mem_interval_psiOrd hn D T₁ r01 r11 u π hij hin h2 with hfu | ⟨_, hle⟩
+              rcases q35 hn D T₁ r01 r11 u π hij hin h2 with hfu | ⟨_, hle⟩
               · change (π.symm (f₂ ⟨w, hw2⟩) - π.symm u).val ≤ (π.symm v - π.symm u).val
                 rw [hfu, sub_self, ZMod.val_zero]
                 exact Nat.zero_le _
               · change (π.symm (f₂ ⟨w, hw2⟩) - π.symm u).val ≤ (π.symm v - π.symm u).val
                 rw [hsub_i]
                 exact hle
-    calc badOutAt D π T r r' u
+    calc q14 D π T r r' u
         = A.card := rfl
       _ ≤ (B₁ ∪ B₂ ∪ C).card := Finset.card_le_card hsub
       _ ≤ (B₁ ∪ B₂).card + C.card := Finset.card_union_le _ _
@@ -649,48 +649,48 @@ private lemma sum_badOut_split {V W : Type*} [Fintype V] [DecidableEq V] {n : �
           have hC : C.card = 1 := Finset.card_singleton _
           omega
   have hsum_u : ∀ u : V,
-      ∑ π : ZMod n ≃ V, badOutAt D π T r r' u ≤
-        (∑ π : ZMod n ≃ V, badOutAt D π (induceDigraph T W₁) ⟨r, hr1⟩ ⟨r₁, hr1_mem⟩ u) +
-        (∑ π : ZMod n ≃ V, badOutAt D π (induceDigraph T W₂) ⟨r, hr2⟩ ⟨r', hr'_mem⟩ u) +
+      ∑ π : ZMod n ≃ V, q14 D π T r r' u ≤
+        (∑ π : ZMod n ≃ V, q14 D π (q5 T W₁) ⟨r, hr1⟩ ⟨r₁, hr1_mem⟩ u) +
+        (∑ π : ZMod n ≃ V, q14 D π (q5 T W₂) ⟨r, hr2⟩ ⟨r', hr'_mem⟩ u) +
         Fintype.card (ZMod n ≃ V) := by
     intro u
-    calc ∑ π : ZMod n ≃ V, badOutAt D π T r r' u
+    calc ∑ π : ZMod n ≃ V, q14 D π T r r' u
         ≤ ∑ π : ZMod n ≃ V,
-            (badOutAt D π (induceDigraph T W₁) ⟨r, hr1⟩ ⟨r₁, hr1_mem⟩ u +
-             badOutAt D (psiOrd hn D (induceDigraph T W₁) ⟨r, hr1⟩ ⟨r₁, hr1_mem⟩ u π)
-               (induceDigraph T W₂) ⟨r, hr2⟩ ⟨r', hr'_mem⟩ u + 1) :=
+            (q14 D π (q5 T W₁) ⟨r, hr1⟩ ⟨r₁, hr1_mem⟩ u +
+             q14 D (q34 hn D (q5 T W₁) ⟨r, hr1⟩ ⟨r₁, hr1_mem⟩ u π)
+               (q5 T W₂) ⟨r, hr2⟩ ⟨r', hr'_mem⟩ u + 1) :=
           Finset.sum_le_sum fun π _ => hpoint_u u π
-      _ = (∑ π : ZMod n ≃ V, badOutAt D π (induceDigraph T W₁) ⟨r, hr1⟩ ⟨r₁, hr1_mem⟩ u) +
+      _ = (∑ π : ZMod n ≃ V, q14 D π (q5 T W₁) ⟨r, hr1⟩ ⟨r₁, hr1_mem⟩ u) +
           (∑ π : ZMod n ≃ V,
-            badOutAt D (psiOrd hn D (induceDigraph T W₁) ⟨r, hr1⟩ ⟨r₁, hr1_mem⟩ u π)
-              (induceDigraph T W₂) ⟨r, hr2⟩ ⟨r', hr'_mem⟩ u) +
+            q14 D (q34 hn D (q5 T W₁) ⟨r, hr1⟩ ⟨r₁, hr1_mem⟩ u π)
+              (q5 T W₂) ⟨r, hr2⟩ ⟨r', hr'_mem⟩ u) +
           ∑ _π : ZMod n ≃ V, (1 : ℕ) := by
           simp [Finset.sum_add_distrib]
-      _ = (∑ π : ZMod n ≃ V, badOutAt D π (induceDigraph T W₁) ⟨r, hr1⟩ ⟨r₁, hr1_mem⟩ u) +
-          (∑ π : ZMod n ≃ V, badOutAt D π (induceDigraph T W₂) ⟨r, hr2⟩ ⟨r', hr'_mem⟩ u) +
+      _ = (∑ π : ZMod n ≃ V, q14 D π (q5 T W₁) ⟨r, hr1⟩ ⟨r₁, hr1_mem⟩ u) +
+          (∑ π : ZMod n ≃ V, q14 D π (q5 T W₂) ⟨r, hr2⟩ ⟨r', hr'_mem⟩ u) +
           Fintype.card (ZMod n ≃ V) := by
           congr 1
           · congr 1
-            exact Equiv.sum_comp (psiOrd hn D (induceDigraph T W₁) ⟨r, hr1⟩ ⟨r₁, hr1_mem⟩ u)
-              (fun π => badOutAt D π (induceDigraph T W₂) ⟨r, hr2⟩ ⟨r', hr'_mem⟩ u)
+            exact Equiv.sum_comp (q34 hn D (q5 T W₁) ⟨r, hr1⟩ ⟨r₁, hr1_mem⟩ u)
+              (fun π => q14 D π (q5 T W₂) ⟨r, hr2⟩ ⟨r', hr'_mem⟩ u)
           · simp
-  unfold badOut
-  rw [Finset.sum_comm, Finset.sum_comm (f := fun π u => badOutAt D π (induceDigraph T W₁) _ _ u),
-    Finset.sum_comm (f := fun π u => badOutAt D π (induceDigraph T W₂) _ _ u)]
-  calc ∑ u : V, ∑ π : ZMod n ≃ V, badOutAt D π T r r' u
+  unfold q15
+  rw [Finset.sum_comm, Finset.sum_comm (f := fun π u => q14 D π (q5 T W₁) _ _ u),
+    Finset.sum_comm (f := fun π u => q14 D π (q5 T W₂) _ _ u)]
+  calc ∑ u : V, ∑ π : ZMod n ≃ V, q14 D π T r r' u
       ≤ ∑ u : V,
-          ((∑ π : ZMod n ≃ V, badOutAt D π (induceDigraph T W₁) ⟨r, hr1⟩ ⟨r₁, hr1_mem⟩ u) +
-           (∑ π : ZMod n ≃ V, badOutAt D π (induceDigraph T W₂) ⟨r, hr2⟩ ⟨r', hr'_mem⟩ u) +
+          ((∑ π : ZMod n ≃ V, q14 D π (q5 T W₁) ⟨r, hr1⟩ ⟨r₁, hr1_mem⟩ u) +
+           (∑ π : ZMod n ≃ V, q14 D π (q5 T W₂) ⟨r, hr2⟩ ⟨r', hr'_mem⟩ u) +
            Fintype.card (ZMod n ≃ V)) :=
         Finset.sum_le_sum fun u _ => hsum_u u
-    _ = (∑ u : V, ∑ π : ZMod n ≃ V, badOutAt D π (induceDigraph T W₁) ⟨r, hr1⟩ ⟨r₁, hr1_mem⟩ u) +
-        (∑ u : V, ∑ π : ZMod n ≃ V, badOutAt D π (induceDigraph T W₂) ⟨r, hr2⟩ ⟨r', hr'_mem⟩ u) +
+    _ = (∑ u : V, ∑ π : ZMod n ≃ V, q14 D π (q5 T W₁) ⟨r, hr1⟩ ⟨r₁, hr1_mem⟩ u) +
+        (∑ u : V, ∑ π : ZMod n ≃ V, q14 D π (q5 T W₂) ⟨r, hr2⟩ ⟨r', hr'_mem⟩ u) +
         n * Fintype.card (ZMod n ≃ V) := by
         simp [Finset.sum_add_distrib, hcard]
 
 /-- Tree-splitting helper: if `T` is an antidirected tree with `|W| ≥ 3`, `T.Adj r r'`,
 and `r` has another neighbor `r₁ ≠ r'`, then `W` decomposes into two proper subtrees meeting at `r`. -/
-private lemma split_antiTree {W : Type*} [Fintype W] (T : Digraph W) (hT : IsAntiTree T)
+private lemma q37 {W : Type*} [Fintype W] (T : Digraph W) (hT : q0 T)
     (r r' r₁ : W) (hrr' : T.Adj r r') (hr₁ne : r₁ ≠ r') (hGadj : (SimpleGraph.fromRel T.Adj).Adj r r₁) :
     T.Adj r r₁ ∧
     ∃ (W₁ W₂ : Set W) (_ : Fintype W₁) (_ : Fintype W₂),
@@ -698,8 +698,8 @@ private lemma split_antiTree {W : Type*} [Fintype W] (T : Digraph W) (hT : IsAnt
       (∀ w, w ∈ W₁ ∨ w ∈ W₂) ∧
       (∀ w, w ∈ W₁ → w ∈ W₂ → w = r) ∧
       (∀ a b, T.Adj a b → (a ∈ W₁ ∧ b ∈ W₁) ∨ (a ∈ W₂ ∧ b ∈ W₂)) ∧
-      IsAntiTree (induceDigraph T W₁) ∧
-      IsAntiTree (induceDigraph T W₂) ∧
+      q0 (q5 T W₁) ∧
+      q0 (q5 T W₂) ∧
       Fintype.card W₁ < Fintype.card W ∧
       Fintype.card W₂ < Fintype.card W ∧
       Fintype.card W₁ + Fintype.card W₂ = Fintype.card W + 1 := by
@@ -875,12 +875,12 @@ private lemma split_antiTree {W : Type*} [Fintype W] (T : Digraph W) (hT : IsAnt
         exact Or.inr hr1_in_Px
   -- Helper: any subset `S` closed under `P` and containing `r` induces an antidirected tree!
   have hinduce_tree : ∀ (S : Set W), r ∈ S →
-      (∀ w ∈ S, ∀ x ∈ (P w).support, x ∈ S) → IsAntiTree (induceDigraph T S) := by
+      (∀ w ∈ S, ∀ x ∈ (P w).support, x ∈ S) → q0 (q5 T S) := by
     intro S hrS hS_closed
-    set GS := SimpleGraph.fromRel (induceDigraph T S).Adj
+    set GS := SimpleGraph.fromRel (q5 T S).Adj
     have hGS_adj : ∀ u v : S, GS.Adj u v ↔ G.Adj u.1 v.1 := by
       intro u v
-      simp only [GS, G, SimpleGraph.fromRel_adj, induceDigraph, ne_eq, Subtype.ext_iff]
+      simp only [GS, G, SimpleGraph.fromRel_adj, q5, ne_eq, Subtype.ext_iff]
     refine ⟨fun a b hab hba => hT.1 a.1 b.1 hab hba, ?_, fun v => ?_⟩
     · -- `GS.IsTree`: connected + acyclic
       refine ⟨?_, ?_⟩
@@ -949,7 +949,7 @@ private lemma split_antiTree {W : Type*} [Fintype W] (T : Digraph W) (hT : IsAnt
     hlt1, hlt2, hcard12⟩
 
 /-- In a tree with `|W| ≥ 3` and adjacent `r, r'`, at least one of `r, r'` has another neighbor. -/
-private lemma exists_other_nbr {W : Type*} [Fintype W] {G : SimpleGraph W} (hTree : G.IsTree)
+private lemma q38 {W : Type*} [Fintype W] {G : SimpleGraph W} (hTree : G.IsTree)
     (hcard : 3 ≤ Fintype.card W) {r r' : W} (hrr' : G.Adj r r') :
     (∃ w : W, G.Adj r w ∧ w ≠ r') ∨ (∃ w : W, G.Adj r' w ∧ w ≠ r) := by
   classical
@@ -984,15 +984,15 @@ private lemma exists_other_nbr {W : Type*} [Fintype W] {G : SimpleGraph W} (hTre
         exact hnd.1 (Or.inr (h ▸ SimpleGraph.Walk.start_mem_support p''))
     · exact Or.inl ⟨w₀, h0, hw0⟩
 
-/-- Lemma 2.1: Strong induction on `m = |W|` bounding `∑_π badOut D π T r r'`. -/
-private lemma sum_badOut_le {V : Type*} [Fintype V] [DecidableEq V] {n : ℕ} [NeZero n]
+/-- Lemma 2.1: Strong induction on `m = |W|` bounding `∑_π q15 D π T r r'`. -/
+private lemma q39 {V : Type*} [Fintype V] [DecidableEq V] {n : ℕ} [NeZero n]
     (hcardV : Fintype.card V = n) (hn : 2 ≤ n) :
     ∀ m : ℕ, 2 ≤ m →
       ∀ (D : Digraph V), (∀ v, ¬ D.Adj v v) →
       ∀ (W : Type) [Fintype W] (T : Digraph W),
-        Fintype.card W = m → IsAntiTree T →
+        Fintype.card W = m → q0 T →
         ∀ r r' : W, T.Adj r r' →
-          ∑ π : ZMod n ≃ V, badOut D π T r r' ≤
+          ∑ π : ZMod n ≃ V, q15 D π T r r' ≤
             (m - 2) * n * Fintype.card (ZMod n ≃ V) := by
   intro m
   induction m using Nat.strong_induction_on with
@@ -1004,7 +1004,7 @@ private lemma sum_badOut_le {V : Type*} [Fintype V] [DecidableEq V] {n : ℕ} [N
       simp only [Nat.sub_self, zero_mul, Nat.le_zero]
       apply Finset.sum_eq_zero
       intro π _
-      unfold badOut badOutAt
+      unfold q15 q14
       apply Finset.sum_eq_zero
       intro u _
       classical
@@ -1038,8 +1038,8 @@ private lemma sum_badOut_le {V : Type*} [Fintype V] [DecidableEq V] {n : ℕ} [N
       · simp [f, hrr'_ne.symm]
       · intro w
         rcases hW_eq w with hw | hw <;> rw [hw]
-        · simp [f, interval]
-        · simp [f, hrr'_ne.symm, interval]
+        · simp [f, q6]
+        · simp [f, hrr'_ne.symm, q6]
     · -- Inductive step: `m ≥ 3`.
       have hm3 : 3 ≤ m := by omega
       have hrr'_ne : r ≠ r' := fun h => hT.1 r r (h ▸ hrr') (h ▸ hrr')
@@ -1047,12 +1047,12 @@ private lemma sum_badOut_le {V : Type*} [Fintype V] [DecidableEq V] {n : ℕ} [N
         (SimpleGraph.fromRel_adj _ _ _).2 ⟨hrr'_ne, Or.inl hrr'⟩
       -- Helper to complete the inductive step once the source endpoint has another neighbor.
       have hstep : ∀ (D' : Digraph V) (_ : ∀ v, ¬ D'.Adj v v)
-          (T' : Digraph W) (_ : IsAntiTree T') (s s' s₁ : W),
+          (T' : Digraph W) (_ : q0 T') (s s' s₁ : W),
           T'.Adj s s' → s₁ ≠ s' → (SimpleGraph.fromRel T'.Adj).Adj s s₁ →
-          ∑ π : ZMod n ≃ V, badOut D' π T' s s' ≤
+          ∑ π : ZMod n ≃ V, q15 D' π T' s s' ≤
             (m - 2) * n * Fintype.card (ZMod n ≃ V) := by
         intro D' hD'loop T' hT' s s' s₁ hss' hs1_ne hGs1
-        rcases split_antiTree T' hT' s s' s₁ hss' hs1_ne hGs1 with
+        rcases q37 T' hT' s s' s₁ hss' hs1_ne hGs1 with
           ⟨hss₁, W₁, W₂, hF1, hF2, hs1, hs2, hs1_mem, hs'_mem, hcover, hinter, hnocross,
            hT1, hT2, hlt1, hlt2, hsum12⟩
         letI : Fintype W₁ := hF1
@@ -1067,16 +1067,16 @@ private lemma sum_badOut_le {V : Type*} [Fintype V] [DecidableEq V] {n : ℕ} [N
             have hss : s = s' := congrArg Subtype.val h
             exact hT'.1 s s (hss ▸ hss') (hss ▸ hss')
           exact Fintype.one_lt_card_iff.2 ⟨⟨s, hs2⟩, ⟨s', hs'_mem⟩, hne⟩
-        have hsplit := sum_badOut_split hcardV hn D' hD'loop T' s s₁ s' W₁ W₂
+        have hsplit := q36 hcardV hn D' hD'loop T' s s₁ s' W₁ W₂
           hs1 hs2 hs1_mem hs'_mem hcover hinter hnocross
         have hih1 := ih (Fintype.card W₁) (hcardW ▸ hlt1) hW1_ge2 D' hD'loop
-          W₁ (induceDigraph T' W₁) rfl hT1 ⟨s, hs1⟩ ⟨s₁, hs1_mem⟩ hss₁
+          W₁ (q5 T' W₁) rfl hT1 ⟨s, hs1⟩ ⟨s₁, hs1_mem⟩ hss₁
         have hih2 := ih (Fintype.card W₂) (hcardW ▸ hlt2) hW2_ge2 D' hD'loop
-          W₂ (induceDigraph T' W₂) rfl hT2 ⟨s, hs2⟩ ⟨s', hs'_mem⟩ hss'
+          W₂ (q5 T' W₂) rfl hT2 ⟨s, hs2⟩ ⟨s', hs'_mem⟩ hss'
         have harith : (Fintype.card W₁ - 2) + (Fintype.card W₂ - 2) + 1 = m - 2 := by omega
-        calc ∑ π : ZMod n ≃ V, badOut D' π T' s s'
-            ≤ (∑ π : ZMod n ≃ V, badOut D' π (induceDigraph T' W₁) ⟨s, hs1⟩ ⟨s₁, hs1_mem⟩) +
-              (∑ π : ZMod n ≃ V, badOut D' π (induceDigraph T' W₂) ⟨s, hs2⟩ ⟨s', hs'_mem⟩) +
+        calc ∑ π : ZMod n ≃ V, q15 D' π T' s s'
+            ≤ (∑ π : ZMod n ≃ V, q15 D' π (q5 T' W₁) ⟨s, hs1⟩ ⟨s₁, hs1_mem⟩) +
+              (∑ π : ZMod n ≃ V, q15 D' π (q5 T' W₂) ⟨s, hs2⟩ ⟨s', hs'_mem⟩) +
               n * Fintype.card (ZMod n ≃ V) := hsplit
           _ ≤ (Fintype.card W₁ - 2) * n * Fintype.card (ZMod n ≃ V) +
               (Fintype.card W₂ - 2) * n * Fintype.card (ZMod n ≃ V) +
@@ -1084,12 +1084,12 @@ private lemma sum_badOut_le {V : Type*} [Fintype V] [DecidableEq V] {n : ℕ} [N
           _ = ((Fintype.card W₁ - 2) + (Fintype.card W₂ - 2) + 1) * n * Fintype.card (ZMod n ≃ V) := by
               ring
           _ = (m - 2) * n * Fintype.card (ZMod n ≃ V) := by rw [harith]
-      rcases exists_other_nbr hT.2.1 (hcardW ▸ hm3) hGrr' with ⟨r₁, hGr₁, hr₁ne⟩ | ⟨r₁, hGr₁, hr₁ne⟩
+      rcases q38 hT.2.1 (hcardW ▸ hm3) hGrr' with ⟨r₁, hGr₁, hr₁ne⟩ | ⟨r₁, hGr₁, hr₁ne⟩
       · exact hstep D hDloop T hT r r' r₁ hrr' hr₁ne hGr₁
-      · rw [sum_badOut_rev D T r r']
-        have hGr₁' : (SimpleGraph.fromRel (revDigraph T).Adj).Adj r' r₁ := by
-          rw [fromRel_revDigraph]; exact hGr₁
-        exact hstep (revDigraph D) hDloop (revDigraph T) (isAntiTree_rev hT)
+      · rw [q17 D T r r']
+        have hGr₁' : (SimpleGraph.fromRel (q2 T).Adj).Adj r' r₁ := by
+          rw [q3]; exact hGr₁
+        exact hstep (q2 D) hDloop (q2 T) (q4 hT)
           r' r r₁ hrr' hr₁ne hGr₁'
 
 end OMAProofAntidirected
@@ -1097,7 +1097,7 @@ end OMAProofAntidirected
 theorem OMA.solution :
     type_of% @OMA.S_opg_antidirected_trees_in_digraphs.main := by
   intro V _ _ D _ k hDloop hArcs T hT
-  have hAnti : OMAProofAntidirected.IsAntiTree T := hT
+  have hAnti : OMAProofAntidirected.q0 T := hT
   -- From `IsTree`, `Fin k` is nonempty so `1 ≤ k`.
   have hneK : Nonempty (Fin k) := hAnti.2.1.connected.nonempty
   have hk1 : 1 ≤ k := Nat.pos_of_ne_zero (by rintro rfl; exact IsEmpty.false hneK.some)
@@ -1150,7 +1150,7 @@ theorem OMA.solution :
       rcases (hAnti.2.1.existsUnique_path v0 v1).exists with ⟨p, _⟩
       exact hwalk_edge hne01 p
     rcases hEdgeEx with ⟨r, r', hrr'⟩
-    have hbound := OMAProofAntidirected.sum_badOut_le (V := V) (n := n) rfl hn2
+    have hbound := OMAProofAntidirected.q39 (V := V) (n := n) rfl hn2
       k hk2 D hDloop (Fin k) T (Fintype.card_fin k) hAnti r r' hrr'
     have hOrdPos : 0 < Fintype.card (ZMod n ≃ V) := by
       have he : Nonempty (ZMod n ≃ V) := by
@@ -1158,7 +1158,7 @@ theorem OMA.solution :
         simp [ZMod.card, n]
       exact Fintype.card_pos_iff.2 he
     have hlt_sum :
-        ∑ π : ZMod n ≃ V, OMAProofAntidirected.badOut D π T r r' <
+        ∑ π : ZMod n ≃ V, OMAProofAntidirected.q15 D π T r r' <
           ∑ _π : ZMod n ≃ V, (Finset.univ.filter (fun p : V × V => D.Adj p.1 p.2)).card := by
       rw [Finset.sum_const, Finset.card_univ, smul_eq_mul, mul_comm]
       have hstrict : (k - 2) * n * Fintype.card (ZMod n ≃ V) <
@@ -1166,19 +1166,19 @@ theorem OMA.solution :
         Nat.mul_lt_mul_of_pos_right hArcs_nat hOrdPos
       exact lt_of_le_of_lt hbound hstrict
     have hex_pi : ∃ π : ZMod n ≃ V,
-        OMAProofAntidirected.badOut D π T r r' <
+        OMAProofAntidirected.q15 D π T r r' <
           (Finset.univ.filter (fun p : V × V => D.Adj p.1 p.2)).card := by
       by_contra hall
       push_neg at hall
       have hge := Finset.sum_le_sum fun π (_ : π ∈ Finset.univ) => hall π
       omega
     rcases hex_pi with ⟨π, hpi⟩
-    have hsp_ex : ∃ u v : V, OMAProofAntidirected.SpansOut D π T r r' u v := by
+    have hsp_ex : ∃ u v : V, OMAProofAntidirected.q12 D π T r r' u v := by
       by_contra hnone
       push Not at hnone
       have hle : (Finset.univ.filter (fun p : V × V => D.Adj p.1 p.2)).card ≤
-          OMAProofAntidirected.badOut D π T r r' := by
-        rw [OMAProofAntidirected.badOut_eq_card_prod]
+          OMAProofAntidirected.q15 D π T r r' := by
+        rw [OMAProofAntidirected.q16]
         refine Finset.card_le_card_of_injOn id ?_ (fun _ _ _ _ h => h)
         intro p hp
         simp only [Finset.mem_coe, Finset.mem_filter, Finset.mem_univ, true_and, id_eq] at hp ⊢
