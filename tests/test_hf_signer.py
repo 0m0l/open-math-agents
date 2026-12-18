@@ -621,8 +621,8 @@ class MustFixR3(Fixture):
         self.state.chmod(0o700)
         # the CLI needs a state directory
         with self.assertRaises(SystemExit), mock.patch('sys.stderr'):
-            R['main'](['review', '--campaign', 'c', '--witness', 'w', '--job', 'j', '--records', 'r',
-                       '--rechecks', 'n', '--keys', 'k'])
+            R['main'](['review', '--campaign', 'c', '--context', 'x', '--witness', 'w', '--job-record', 'j',
+                       '--records', 'r', '--rechecks', 'n', '--keys', 'k'])
 
     def test_A_sampling_defaults_follow_D4(self):
         self.assertEqual((R['RATE'], R['MINIMUM']), (0.10, 2))
@@ -865,18 +865,27 @@ class MustFixR4(Fixture):
             self.recampaign()
             with self.assertRaisesRegex(W['WitnessError'], 'context expiry'):
                 self.witness()
-        # CLI: exit 5 and the alert name
+        # CLI: exit 5 and the alert name (the job record as the HF API gives it: R3, job_record())
         self.context.pop('expiry')
+        spec = dict(self.job['spec'], command=self.job['spec']['command'] + ['--main-commit', self.context['base']])
+        self.job = dict(self.job, spec=spec)
         self.recampaign()
         self.cfg['challenge'] = '6' * 64
         self.raw = enc(self.cfg)
         part3, records3 = self.run_job()
+        iso = lambda t: time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime(t))  # noqa: E731
+        record = dict(id=self.job['id'], createdAt=iso(self.job['created']), finishedAt=iso(self.job['ended']),
+                      dockerImage=spec['image'], command=spec['command'], arguments=[], environment={},
+                      secrets=spec['secrets'], flavor=spec['flavor'], status=dict(stage='COMPLETED'),
+                      owner=dict(name='Left-To-Solve', type='org'))
         files = {}
-        for k, v in dict(campaign=self.raw, witness=part3.encode(), job=enc(self.job),
-                         records=b''.join(enc(r) + b'\n' for r in records3), rechecks=b'{}', keys=self.keys).items():
+        for k, v in dict(campaign=self.raw, context=enc(self.context), witness=part3.encode(),
+                         **{'job-record': enc(record)}, records=b''.join(enc(r) + b'\n' for r in records3),
+                         rechecks=b'{}', keys=self.keys).items():
             files[k] = self.d / ('cli-' + k)
             files[k].write_bytes(v)
-        args = ['review'] + [x for k, f in files.items() for x in ('--' + k, str(f))] + ['--state', str(self.state)]
+        args = ['review'] + [x for k, f in files.items() for x in ('--' + k, str(f))] + ['--state', str(self.state),
+                                                                                       '--job-id', self.job['id']]
         with mock.patch('sys.stdin', mock.Mock(readline=lambda: self.rkey + '\n')), \
                 mock.patch('time.time', lambda: finished + 10 ** 5), mock.patch('builtins.print') as out:
             self.assertEqual(R['main'](args), 5)
