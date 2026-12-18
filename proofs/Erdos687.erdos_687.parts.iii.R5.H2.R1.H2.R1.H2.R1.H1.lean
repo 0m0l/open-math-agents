@@ -1,0 +1,4 @@
+import OMAReductions.R_Erdos687_erdos_687_parts_iii_R5_H2_R1_H2_R1_H2_R1
+
+theorem OMA.solution : OMA.R_Erdos687_erdos_687_parts_iii_R5_H2_R1_H2_R1_H2_R1.H1 :=
+  OMA.R_Erdos687_erdos_687_parts_iii_R5_H2_R1_H2_R1_H2_R1.lift_bound
