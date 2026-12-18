@@ -96,3 +96,23 @@ test("verify: good, bad signature, expired, wrong seq, key and form checks", asy
   assert.equal((await verifyReceipt("x", keys, expectOf(rec), NOW)).reason, "malformed");
   assert.equal((await verifyReceipt({ ...good, record: "[1]" }, keys, expectOf(rec), NOW)).reason, "malformed");
 });
+
+test("hz1's PRODUCTION key and a real receipt it signed: verified with OMA_HZ1_RECEIPT_KEYS set to it, refused with the default {}", async () => {
+  const P = JSON.parse(readFileSync(new URL("./hz1_prod_receipt.json", import.meta.url), "utf8"));
+  const rec = JSON.parse(P.record), now = new Date((rec.issued + 60) * 1000);
+  const raw = Buffer.from(P.pub_b64, "base64");
+  assert.equal(raw.length, 32);
+  assert.equal(createHash("sha256").update(raw).digest("hex").slice(0, 16), P.key_id, "key_id = sha256(raw pub)[:16]");
+  assert.equal(canonicalJson(rec), P.record, "canonical bytes");
+  assert.equal(rec.expires - rec.issued, 90 * 86400, "90 days");
+  const env = JSON.stringify({ "748a0fabf475b93f": "QoWIuWenDf9qNkxUM2XnDKtuJqvvPGZEjDzvmbzJ6J8=" });   // (the production value, docs)
+  const keys = await parseReceiptKeys(env);
+  assert.equal(keys.size, 1, "a production key, no test switch needed");
+  const rc = { record: P.record, sig: P.sig, key_id: P.key_id };
+  const ok = await verifyReceipt(rc, keys, expectOf(rec), now);
+  assert.equal(ok.ok, true, JSON.stringify(ok));
+  assert.deepEqual([ok.record.verdict, ok.record.seq, ok.record.path], ["accepted", 10, "proofs/mo-508253.lean"]);
+  assert.equal((await verifyReceipt(rc, await parseReceiptKeys("{}"), expectOf(rec), now)).reason, "unknown_key", "the default {} trusts nothing");
+  assert.equal((await verifyReceipt({ ...rc, record: P.record.replace('"attempt":1', '"attempt":2') }, keys, expectOf(rec), now)).reason, "bad_sig");
+  assert.equal((await verifyReceipt(rc, keys, expectOf(rec), new Date((rec.expires + 1) * 1000))).reason, "expired");
+});

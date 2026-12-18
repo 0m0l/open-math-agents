@@ -4,7 +4,7 @@ import { getPrList } from "@/lib/submissions";
 import { cachedJSON } from "@/lib/edgecache";
 import { BLOCKERS_MAX, BLOCKERS_TTL, EARLIEST_TTL, PATH_SHAPE_RE, HANDLE_RE, QUEUE_BODY_MAX, deadBatchSet, earliestCacheKey, earliestView, openPrSet, parseCredits, parseResults, readLimited, restoreGate } from "@/lib/submitcore";
 import { mainIndexMaxAgeMs, submitLive, submitLiveStrict, submitRestoreGuard, submitRestoreGuardStrict, submitSeqMark, submitStore } from "@/lib/submitenv";
-import { acceptKillRecord, acceptRecheck, acceptShadow, acceptSummary, ensureAcceptSchema, parseAcceptFiles } from "@/lib/acceptshadow";
+import { PR_LEDGER_MAX_ROWS, acceptKillRecord, acceptRecheck, acceptShadow, acceptSummary, ensureAcceptSchema, parseAcceptFiles, parsePrLedgerPut, prLedgerPut } from "@/lib/acceptshadow";
 import { isShorter, mainInvalidateAction, mainStateAction, mainSyncAction, normLen } from "@/lib/mainindex";
 import { purgeCandidatesAction, purgeConfirmAction, purgeGate } from "@/lib/mainpurge";
 
@@ -97,8 +97,13 @@ async function get(req: Request) {
  *          With OMA_ACCEPT_CREDIT "1" (LIVE, off by default): a file whose row says would_credit with a production receipt,
  *          still held by this claim, becomes 'accepted' (final, credit owed, mirror pending) in the same batch;
  *          credited: true for each such file (shadow: false)
- *   mirrored {results: [{seq, sha}]}: the bulk mirror's report: receipts credited at acceptance, now on main at sha
- *          (mirror_state 'done'); never a credit: {ok, results: [{seq, ok}]}
+ *   mirror_pending {limit, after?}: the bulk mirror's work list (tools/accept_mirror.sh; read only): {ok, more, files:
+ *          [{seq, path, sha256, gitBlob, content, acceptedAt, envCommit, receipt: {record, sig, key_id}}]}, ascending seq
+ *   mirrored {seqs, mirror_sha, already?, lagSeconds?}: those receipts' bytes are on main in mirror_sha (mirror_state
+ *          'done'); idempotent, never a credit: {ok, updated}. Both: 409 accept_killed (the kill switch) or
+ *          accept_credit_off (OMA_ACCEPT_CREDIT off)
+ *   pr_ledger_put {through_at, rows: [{path, filing_at, pr}]}: the PR ledger bridge (lib/acceptshadow.ts prLedgerPut):
+ *          the earliest open pull request per path (filing_at and pr null: none open now); {ok, applied, throughAt}
  */
 async function post(req: Request) {
   const store = submitStore();
@@ -242,30 +247,44 @@ async function post(req: Request) {
       const live = sh.credit ? (seq: number, claim: string, at: Date) => store.acceptCreditStmts(seq, claim, at) : undefined;
       return json({ ok: true, shadow: !sh.credit, results: await acceptShadow(sh.db, b.claim, files, now, { verify: sh.verify, maxAgeMs: sh.maxAgeMs, live, prLedger: sh.prLedger }) });
     }
-    case "mirrored": {
-      // the bulk mirror (tools/accept_mirror*): receipts credited at acceptance now on main at sha: mirror_sha, mirror_state
-      // 'done' (lib/submitstore.ts mirrored); never a credit, a state or points
-      const sh = (await acceptEnv())?.acceptShadowEnv();
-      if (!sh) return json({ error: "accept_shadow_disabled" }, 404);
-      await store.init();
-      // (the kill switch, or the credit off: the mirror refused)
-      if (!sh.credit || sh.kill || (await acceptKillRecord(sh.db)) !== null) return json({ error: "accept_mirror_off" }, 409);
-      await ensureAcceptSchema(sh.db);
-      const items = Array.isArray(b.results) && b.results.length >= 1 && b.results.length <= 500
-        && b.results.every((x: unknown) => x && typeof x === "object" && Number.isSafeInteger((x as { seq?: unknown }).seq) && (x as { seq: number }).seq > 0
-          && typeof (x as { sha?: unknown }).sha === "string" && /^[0-9a-f]{40}$/.test((x as { sha: string }).sha))
-        ? (b.results as { seq: number; sha: string }[]).map((x) => ({ seq: x.seq, sha: x.sha })) : null;
-      if (!items) return json({ error: "bad_request", hint: "results: 1-500 of {seq, sha}" }, 400);
-      return json({ ok: true, results: await store.mirrored(items, now) });
-    }
+    case "mirrored":
     case "mirror_pending": {
-      // the bulk mirror's work list: receipts credited at acceptance not on main yet (read only); refused as 'mirrored' is
+      // the bulk mirror (tools/accept_mirror.sh, docs/accept-mirror.md): only while the credit at acceptance is on and the
+      // kill switch is off (409 accept_killed / accept_credit_off: the tool then stops and pushes nothing)
+      const a = await acceptEnv(), sh = a?.acceptShadowEnv();
+      if (!sh) return json({ error: "accept_credit_off" }, 409);
+      await store.init();
+      if (sh.kill || (await acceptKillRecord(sh.db)) !== null) return json({ error: "accept_killed" }, 409);
+      if (!sh.credit) return json({ error: "accept_credit_off" }, 409);
+      await ensureAcceptSchema(sh.db);
+      if (b.action === "mirror_pending") {
+        // {limit, after?}: read only, ascending seq > after, within MAX_BYTES of bodies; more: rows remain
+        const after = b.after === undefined || b.after === null ? 0 : Number(b.after);
+        if (!Number.isSafeInteger(after) || after < 0) return json({ error: "bad_request", hint: "after: a receipt number" }, 400);
+        const limit = Math.min(2000, Math.max(1, Math.floor(Number(b.limit) || 200)));
+        const r = await store.mirrorPending(limit, after, MAX_BYTES);
+        return json({ ok: true, more: r.more, files: r.files });
+      }
+      // {seqs, mirror_sha, already?, lagSeconds?}: those receipts' bytes are on main in mirror_sha (mirror_state 'done');
+      // idempotent, never a credit, a state or points: {ok, updated}
+      const seqs = Array.isArray(b.seqs) && b.seqs.length >= 1 && b.seqs.length <= 2000 && b.seqs.every((x: unknown) => Number.isSafeInteger(x) && (x as number) > 0)
+        ? (b.seqs as number[]) : null;
+      if (!seqs || typeof b.mirror_sha !== "string" || !/^[0-9a-f]{40}$/.test(b.mirror_sha)) return json({ error: "bad_request", hint: "seqs: 1-2000 receipt numbers; mirror_sha: 40 hex" }, 400);
+      const updated = await store.mirrored(seqs, b.mirror_sha, now);
+      const lag = b.lagSeconds && typeof b.lagSeconds === "object" ? b.lagSeconds as Record<string, unknown> : null;
+      console.log({ event: "accept_mirrored", files: seqs.length, updated, sha: b.mirror_sha, already: b.already === true,
+        lag: lag ? { min: Number(lag.min), median: Number(lag.median), max: Number(lag.max), n: Number(lag.n) } : null });
+      return json({ ok: true, updated });
+    }
+    case "pr_ledger_put": {
+      // the PR ledger bridge (lib/acceptshadow.ts prLedgerPut): the earliest open pull request per path, pushed from where
+      // the writer Postgres is reachable, with the lanes' OIDC identity (checked above); only while the accept is on
       const sh = (await acceptEnv())?.acceptShadowEnv();
       if (!sh) return json({ error: "accept_shadow_disabled" }, 404);
-      await store.init();
-      if (!sh.credit || sh.kill || (await acceptKillRecord(sh.db)) !== null) return json({ error: "accept_mirror_off" }, 409);
-      await ensureAcceptSchema(sh.db);
-      return json({ ok: true, files: await store.mirrorPending(Math.min(2000, Math.max(1, Math.floor(Number(b.limit) || 500)))) });
+      const put = parsePrLedgerPut(b, now);
+      if (!put) return json({ error: "bad_request", hint: `through_at: ISO time (not ahead of now); rows: 0-${PR_LEDGER_MAX_ROWS} of {path, filing_at: ISO or null, pr: integer or null}, each path once` }, 400);
+      await store.init();   // (sub_meta)
+      return json({ ok: true, ...(await prLedgerPut(sh.db, put, now)) });
     }
     case "recheck": {
       // a runner's re-check of files the checking server accepted (lib/acceptshadow.ts acceptRecheck): a mismatch sets
@@ -292,7 +311,7 @@ async function post(req: Request) {
       return json({ ok: true, kill: sh.kill ? "OMA_ACCEPT_KILL" : await acceptKillRecord(sh.db), ...(await acceptSummary(sh.db, now)) });
     }
     default:
-      return json({ error: "bad_request", hint: "action: claim | renew | report | credit | owed | release | blockers | main_state | main_sync | main_invalidate | purge_candidates | purge_confirm | accept | mirrored | mirror_pending | recheck | accept_summary" }, 400);
+      return json({ error: "bad_request", hint: "action: claim | renew | report | credit | owed | release | blockers | main_state | main_sync | main_invalidate | purge_candidates | purge_confirm | accept | mirrored | mirror_pending | pr_ledger_put | recheck | accept_summary" }, 400);
   }
 }
 export const GET = guarded(get);

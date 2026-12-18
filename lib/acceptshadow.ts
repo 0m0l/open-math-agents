@@ -36,8 +36,8 @@
  *                       pull request on the path filed before this receipt was received (filing order across lanes). The
  *                       owner's decision (18 Dec 2026, final; the only behaviour, no switch): the EARLIER filing wins, so
  *                       such a file is never credited at acceptance and stays on the normal landing path
- *   pr_ledger_unknown   that ledger could not be read (not reachable from the Worker today: AcceptDeps.prLedger null);
- *                       never credited without it
+ *   pr_ledger_unknown   that ledger could not be read: its D1 copy (pr_ledger, the queue's 'pr_ledger_put': the
+ *                       Worker cannot reach the Postgres) never filled or more than 60 min behind; never credited without it
  * The commit a receipt was checked on: its snapshot_commit when non-null (hz1 reuses a snapshot whose tools/, data/,
  * statements/ and reductions/ trees match tip's; the prerequisites' blobs come from it), else env_commit: freshness
  * (env_commit_unknown) is judged on that commit. lts_check_commit is stored as given (its real value only at go-live).
@@ -352,5 +352,80 @@ export async function acceptSummary(db: D1Like, now: Date) {
     rows, decided, agree, disagree: decided - agree, undecided, byReason, wouldCredit, wouldCreditSansLedger,
     sansLedger: { agree: agreeSans, disagree: decided - agreeSans, byReason: byReasonSans },
     mirror: { done: lags.length, medianLagS: lags.length ? lags[Math.floor(lags.length / 2)] : null, maxLagS: lags.length ? lags[lags.length - 1] : null, pending, oldestPendingS },
+  };
+}
+
+// --- the PR ledger bridge (gap B) --------------------------------------------------------------------------------------
+/**
+ * The Worker cannot reach the writer Postgres (merger_handoff.pr_ingest_pending), so a job that can (the merger side)
+ * pushes the earliest OPEN pull request per path into D1 with the queue's 'pr_ledger_put' action (the lanes' OIDC
+ * identity, no new secret): pr_ledger, one row per path (filing_at and pr NULL: no open pull request on it now, e.g.
+ * after its PR closed), and sub_meta 'pr_ledger_through', the time the sender's view of the ledger is complete through
+ * (never decreasing). A row replaces the path's old one only when its put's through_at is later than the row's (a late or
+ * replayed put never undoes a newer one). The ledger is read as complete: a path with no row has no open pull request.
+ * prLedgerRead (AcceptDeps.prLedger): unknown (every file 'pr_ledger_unknown') while through_at is unset or more than
+ * PR_LEDGER_MAX_LAG_MS (60 min) behind now; else per path its earliest open filing, or null (none).
+ */
+export const PR_LEDGER_SCHEMA = [
+  `CREATE TABLE IF NOT EXISTS pr_ledger (path TEXT PRIMARY KEY, filing_at TEXT, pr INTEGER, through_at TEXT NOT NULL, updated_at TEXT NOT NULL)`,
+];
+export const PR_LEDGER_THROUGH_KEY = "pr_ledger_through";
+export const PR_LEDGER_MAX_LAG_MS = 60 * 60_000;
+export const PR_LEDGER_MAX_ROWS = 2000;
+let ledgerSchemaDone: WeakSet<object> = new WeakSet();
+export async function ensurePrLedgerSchema(db: D1Like) {
+  if (!ledgerSchemaDone.has(db as object)) { await db.batch(PR_LEDGER_SCHEMA.map((s) => db.prepare(s))); ledgerSchemaDone.add(db as object); }
+}
+export function resetPrLedgerSchema() { ledgerSchemaDone = new WeakSet(); }
+const isoOk = (x: unknown): x is string => typeof x === "string" && x.length <= 40 && /^\d{4}-\d\d-\d\dT/.test(x) && Number.isFinite(Date.parse(x));
+const iso = (x: string) => new Date(Date.parse(x)).toISOString();
+export type PrLedgerRow = { path: string; filingAt: string | null; pr: number | null };
+/** The put's body, checked: {through_at, rows: [{path, filing_at, pr}]} (filing_at null: none open, pr then ignored;
+ *  filing_at set: pr a positive integer); through_at not more than 5 minutes ahead of now. null: refused. */
+export function parsePrLedgerPut(b: Record<string, unknown>, now: Date): { throughAt: string; rows: PrLedgerRow[] } | null {
+  if (!isoOk(b.through_at) || Date.parse(b.through_at) > now.getTime() + 5 * 60_000) return null;
+  if (!Array.isArray(b.rows) || b.rows.length > PR_LEDGER_MAX_ROWS) return null;
+  const rows: PrLedgerRow[] = [], seen = new Set<string>();
+  for (const x of b.rows as unknown[]) {
+    if (!x || typeof x !== "object") return null;
+    const r = x as Record<string, unknown>;
+    if (typeof r.path !== "string" || !PATH_RE.test(r.path) || seen.has(r.path)) return null;
+    seen.add(r.path);
+    if (r.filing_at === null || r.filing_at === undefined) { rows.push({ path: r.path, filingAt: null, pr: null }); continue; }
+    if (!isoOk(r.filing_at) || !Number.isSafeInteger(r.pr) || (r.pr as number) <= 0) return null;
+    rows.push({ path: r.path, filingAt: iso(r.filing_at), pr: r.pr as number });
+  }
+  return { throughAt: iso(b.through_at), rows };
+}
+/** Applies a put in one batch: each row only over an older one; through_at kept as the latest seen. */
+export async function prLedgerPut(db: D1Like, put: { throughAt: string; rows: PrLedgerRow[] }, now: Date): Promise<{ applied: number; throughAt: string }> {
+  await ensurePrLedgerSchema(db);
+  const nowIso = now.toISOString();
+  const stmts: D1Stmt[] = put.rows.map((r) => db.prepare(
+    `INSERT INTO pr_ledger (path, filing_at, pr, through_at, updated_at) VALUES (?1, ?2, ?3, ?4, ?5)
+     ON CONFLICT (path) DO UPDATE SET filing_at = excluded.filing_at, pr = excluded.pr, through_at = excluded.through_at, updated_at = excluded.updated_at
+     WHERE julianday(excluded.through_at) > julianday(pr_ledger.through_at)`,
+  ).bind(r.path, r.filingAt, r.pr, put.throughAt, nowIso));
+  stmts.push(db.prepare(
+    `INSERT INTO sub_meta (k, v) VALUES (?1, ?2) ON CONFLICT (k) DO UPDATE SET v = excluded.v WHERE julianday(excluded.v) > julianday(sub_meta.v)`,
+  ).bind(PR_LEDGER_THROUGH_KEY, put.throughAt));
+  stmts.push(db.prepare("SELECT COUNT(*) AS n FROM pr_ledger WHERE through_at = ?1 AND updated_at = ?2 AND path IN (SELECT value FROM json_each(?3))")
+    .bind(put.throughAt, nowIso, JSON.stringify(put.rows.map((r) => r.path))));
+  stmts.push(db.prepare("SELECT v FROM sub_meta WHERE k = ?").bind(PR_LEDGER_THROUGH_KEY));
+  const res = (await db.batch(stmts)) as { results?: Record<string, unknown>[] }[];
+  return { applied: Number(res.at(-2)?.results?.[0]?.n ?? 0), throughAt: String(res.at(-1)?.results?.[0]?.v ?? put.throughAt) };
+}
+/** AcceptDeps.prLedger over D1: throws (every file 'pr_ledger_unknown') when through_at is unset or stale. */
+export function prLedgerRead(db: D1Like, now: () => Date, maxLagMs = PR_LEDGER_MAX_LAG_MS): PrLedger {
+  return async (paths) => {
+    await ensurePrLedgerSchema(db);
+    const [t, r] = (await db.batch([
+      db.prepare("SELECT v FROM sub_meta WHERE k = ?").bind(PR_LEDGER_THROUGH_KEY),
+      db.prepare("SELECT path, filing_at FROM pr_ledger WHERE path IN (SELECT value FROM json_each(?))").bind(JSON.stringify(paths)),
+    ])) as { results?: Record<string, unknown>[] }[];
+    const through = Date.parse(String(t.results?.[0]?.v ?? ""));
+    if (!Number.isFinite(through) || now().getTime() - through > maxLagMs) throw new Error("pr_ledger_stale");
+    const got = new Map((r.results ?? []).map((x) => [String(x.path), typeof x.filing_at === "string" ? x.filing_at : null] as const));
+    return new Map<string, string | null>(paths.map((p): [string, string | null] => [p, got.get(p) ?? null]));
   };
 }

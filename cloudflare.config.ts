@@ -125,6 +125,8 @@ export default defineConfig({
       // mismatch) does the same. Keep it "1" when turning OMA_ACCEPT_CREDIT off while accepted rows are not mirrored yet
       // (their paths stay held as landed: lib/submitstore.ts acceptedUnmirrored).
       OMA_ACCEPT_KILL: bindings.text("0"),
+      // (hz1's production key, public, live since 18 Dec 2026: {"748a0fabf475b93f":"QoWIuWenDf9qNkxUM2XnDKtuJqvvPGZEjDzvmbzJ6J8="};
+      // docs/accept-at-hz1.md. "{}" trusts no key: set it here only on the owner's decision)
       OMA_HZ1_RECEIPT_KEYS: bindings.text("{}"),
       // Per-agent limits of the biology desk only (lib/deskthrottle.ts; maths desk requests never reach them): Workers Rate
       // Limiting, counted across the Worker's isolates per Cloudflare location, per minute. limit = BIO_LIMITS (tested).

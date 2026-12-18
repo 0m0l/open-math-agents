@@ -1,7 +1,7 @@
 import "server-only";
 import { env } from "cloudflare:workers";
 import { MAIN_INDEX_MAX_AGE_MS } from "@/lib/mainindex";
-import { acceptCreditOn, acceptShadowOn, type PrLedger } from "@/lib/acceptshadow";
+import { acceptCreditOn, acceptShadowOn, prLedgerRead, type PrLedger } from "@/lib/acceptshadow";
 import { parseReceiptKeys, verifyReceipt, type ReceiptCheck } from "@/lib/hzreceipt";
 import type { D1Like } from "@/lib/submitstore";
 
@@ -16,8 +16,9 @@ import type { D1Like } from "@/lib/submitstore";
  *   OMA_HZ1_RECEIPT_KEYS      JSON key_id -> base64 raw Ed25519 public key (declared "{}"; a production key's id must be
  *                             the first 16 hex digits of its sha256: lib/hzreceipt.ts parseReceiptKeys)
  *   OMA_HZ1_RECEIPT_TEST "1"  the test keys (hz1-test*) are verified too: shadow only, never credited (not declared: off)
- * The PR intake ledger (merger_handoff.pr_ingest_pending, the writer Postgres) is not reachable from the Worker today
- * (no binding, no Postgres driver in the lockfile): prLedger is null, so every file is refused 'pr_ledger_unknown'.
+ * The PR intake ledger (merger_handoff.pr_ingest_pending, the writer Postgres) is not reachable from the Worker (no
+ * binding, no Postgres driver in the lockfile): prLedger reads its D1 copy instead (pr_ledger, filled by the queue's
+ * 'pr_ledger_put': lib/acceptshadow.ts prLedgerRead), unknown ('pr_ledger_unknown') until it is fresh (60 min).
  */
 export function acceptCreditLive(): boolean {
   return acceptCreditOn((env as unknown as { OMA_ACCEPT_CREDIT?: unknown }).OMA_ACCEPT_CREDIT);
@@ -43,6 +44,6 @@ export function acceptShadowEnv(): AcceptEnv | null {
   const src = `${allowTest ? 1 : 0}|${typeof e.OMA_HZ1_RECEIPT_KEYS === "string" ? e.OMA_HZ1_RECEIPT_KEYS : ""}`;
   if (!receiptKeys || receiptKeys.src !== src) receiptKeys = { src, keys: parseReceiptKeys(e.OMA_HZ1_RECEIPT_KEYS ?? "{}", { allowTest }) };
   const keys = receiptKeys.keys;
-  return { db: e.SUBMISSIONS, maxAgeMs: maxAgeMs(), credit, kill: acceptKillEnv(), prLedger: null,
+  return { db: e.SUBMISSIONS, maxAgeMs: maxAgeMs(), credit, kill: acceptKillEnv(), prLedger: prLedgerRead(e.SUBMISSIONS, () => new Date()),
     verify: async (rc, expect, now) => verifyReceipt(rc, await keys, expect, now) };
 }

@@ -70,9 +70,13 @@ test("every switch off: the accept actions answer 404 and nothing is written; ow
   globalThis.__acc = null;
   const { POST } = await import("../app/api/queue/route.ts");
   const post = async (b) => { const r = await POST(new Request("https://x.y/api/queue", { method: "POST", body: JSON.stringify(b) })); return [r.status, await r.json()]; };
-  for (const b of [accept, { action: "mirrored", oidc: "good", results: [{ seq: 5, sha: "a".repeat(40) }] }, { action: "mirror_pending", oidc: "good" },
-    { action: "recheck", oidc: "good", results: [{ seq: 5, match: false }] }, { action: "accept_summary", oidc: "good" }]) {
+  for (const b of [accept, { action: "recheck", oidc: "good", results: [{ seq: 5, match: false }] }, { action: "accept_summary", oidc: "good" },
+    { action: "pr_ledger_put", oidc: "good", through_at: ISO(0), rows: [] }]) {
     assert.equal((await post(b))[0], 404, b.action);
+  }
+  // (the mirror's actions: the credit is off, the tool's own refusal)
+  for (const b of [{ action: "mirrored", oidc: "good", seqs: [5], mirror_sha: "a".repeat(40) }, { action: "mirror_pending", oidc: "good", limit: 10 }]) {
+    assert.deepEqual(await post(b), [409, { error: "accept_credit_off" }], b.action);
   }
   assert.equal(db.prepare("SELECT COUNT(*) AS n FROM sqlite_master WHERE name = 'sub_accept'").get().n, 0, "no table made");
   assert.equal(db.prepare("SELECT COUNT(*) AS n FROM sub_meta WHERE k = 'accept_kill'").get().n, 0);
@@ -83,23 +87,29 @@ test("the kill switch: OMA_ACCEPT_KILL or a re-check mismatch refuses every acce
   const { db, dbx } = await setup();
   const { POST } = await import("../app/api/queue/route.ts");
   const post = async (b) => { const r = await POST(new Request("https://x.y/api/queue", { method: "POST", body: JSON.stringify(b) })); return [r.status, await r.json()]; };
-  const mirrored = { action: "mirrored", oidc: "good", results: [{ seq: 5, sha: "a".repeat(40) }] };
+  const mirrored = { action: "mirrored", oidc: "good", seqs: [5], mirror_sha: "a".repeat(40), already: false, lagSeconds: { min: 1, median: 2, max: 3, n: 1 } };
+  const pending = { action: "mirror_pending", oidc: "good", limit: 200 };
   // shadow on: accept records; the mirror refused (the credit is off)
   globalThis.__acc = acc(dbx);
   const [s1, a1] = await post(accept);
   assert.deepEqual([s1, a1.ok, a1.shadow, a1.results[0].wouldCredit], [200, true, true, false]);
-  assert.equal((await post(mirrored))[0], 409);
-  assert.equal((await post({ action: "mirror_pending", oidc: "good" }))[0], 409);
-  // credit on: the mirror answers
+  assert.deepEqual(await post(mirrored), [409, { error: "accept_credit_off" }]);
+  assert.deepEqual(await post(pending), [409, { error: "accept_credit_off" }]);
+  // credit on: the mirror answers (nothing pending; a report of a row not pending changes nothing)
   globalThis.__acc = acc(dbx, { credit: true });
-  assert.deepEqual(await post({ action: "mirror_pending", oidc: "good" }), [200, { ok: true, files: [] }]);
+  assert.deepEqual(await post(pending), [200, { ok: true, more: false, files: [] }]);
+  assert.deepEqual(await post({ ...pending, after: 3 }), [200, { ok: true, more: false, files: [] }]);
+  assert.equal((await post({ ...pending, after: -1 }))[0], 400);
+  assert.deepEqual(await post(mirrored), [200, { ok: true, updated: 0 }]);
+  assert.equal((await post({ ...mirrored, mirror_sha: "x" }))[0], 400);
+  assert.equal((await post({ ...mirrored, seqs: [] }))[0], 400);
   // OMA_ACCEPT_KILL: no accept write at all, the mirror refused
   globalThis.__acc = acc(dbx, { credit: true, kill: true });
   const seen = db.prepare("SELECT seen FROM sub_accept WHERE seq = 5").get().seen;
   assert.deepEqual(await post(accept), [503, { error: "accept_killed", kill: "OMA_ACCEPT_KILL" }]);
   assert.equal(db.prepare("SELECT seen FROM sub_accept WHERE seq = 5").get().seen, seen, "not written");
-  assert.equal((await post(mirrored))[0], 409);
-  assert.equal((await post({ action: "mirror_pending", oidc: "good" }))[0], 409);
+  assert.deepEqual(await post(mirrored), [409, { error: "accept_killed" }]);
+  assert.deepEqual(await post(pending), [409, { error: "accept_killed" }]);
   // the D1 switch: a re-check mismatch sets it (with an ALERT line), then the same refusals with the variable off
   globalThis.__acc = acc(dbx, { credit: true });
   const errs = []; const oe = console.error; console.error = (...x) => errs.push(x.join(" "));
@@ -109,11 +119,26 @@ test("the kill switch: OMA_ACCEPT_KILL or a re-check mismatch refuses every acce
   assert.ok(errs.some((x) => /^ALERT accept kill switch set: runner re-check mismatch on receipt\(s\) 5/.test(x)), errs.join("\n"));
   const [s2, a2] = await post(accept);
   assert.deepEqual([s2, a2.error, JSON.parse(a2.kill).seq], [503, "accept_killed", 5]);
-  assert.equal((await post(mirrored))[0], 409);
-  assert.equal((await post({ action: "mirror_pending", oidc: "good" }))[0], 409);
+  assert.deepEqual(await post(mirrored), [409, { error: "accept_killed" }]);
+  assert.deepEqual(await post(pending), [409, { error: "accept_killed" }]);
   assert.equal((await post({ action: "recheck", oidc: "good", results: [{ seq: 5, match: "no" }] }))[0], 400);
   // the summary still reads (and says why nothing moves); owed leaves accepted rows out while killed
   const [s3, sum] = await post({ action: "accept_summary", oidc: "good" });
   assert.deepEqual([s3, sum.ok, sum.rows, JSON.parse(sum.kill).seq], [200, true, 1, 5]);
   assert.deepEqual(await post({ action: "owed", oidc: "good" }), [200, { ok: true, files: [] }]);
+});
+
+test("pr_ledger_put: the lanes' OIDC identity only; a put lands in pr_ledger and sub_meta; a bad body refused", async () => {
+  const { db, dbx } = await setup();
+  const { POST } = await import("../app/api/queue/route.ts");
+  const post = async (b) => { const r = await POST(new Request("https://x.y/api/queue", { method: "POST", body: JSON.stringify(b) })); return [r.status, await r.json()]; };
+  globalThis.__acc = acc(dbx);
+  const put = { action: "pr_ledger_put", through_at: ISO(-60_000), rows: [{ path: "proofs/a.lean", filing_at: ISO(-7200_000), pr: 12 }] };
+  for (const oidc of [undefined, "bad"]) assert.deepEqual(await post({ ...put, oidc }), [401, { error: "unauthorized" }]);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM sqlite_master WHERE name = 'pr_ledger'").get().n, 0, "nothing written");
+  assert.deepEqual(await post({ ...put, oidc: "good" }), [200, { ok: true, applied: 1, throughAt: ISO(-60_000) }]);
+  assert.deepEqual({ ...db.prepare("SELECT path, filing_at, pr FROM pr_ledger").get() }, { path: "proofs/a.lean", filing_at: ISO(-7200_000), pr: 12 });
+  // the same put again: nothing replaced (through_at did not advance)
+  assert.deepEqual(await post({ ...put, oidc: "good" }), [200, { ok: true, applied: 0, throughAt: ISO(-60_000) }]);
+  assert.equal((await post({ ...put, oidc: "good", rows: [{ path: "proofs/a.lean", filing_at: "soon", pr: 1 }] }))[0], 400);
 });
