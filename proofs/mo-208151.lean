@@ -17,11 +17,11 @@ private theorem measurableApprox (m : ℕ) : Measurable (fHat m) := by
   exact hphi.div (Complex.continuous_ofReal.measurable.comp he)
 
 private theorem phase (m : ℕ) (x : ℝ) :
-    (fHat (m + 1) x).re * (boxResponse x * fHat m x).im =
-      (fHat (m + 1) x).im * (boxResponse x * fHat m x).re := by
+    (star (fHat (m + 1) x) * (boxResponse x * fHat m x)).im = 0 := by
   unfold fHat phiHat
   rw [pow_succ' (boxResponse x) (m + 1), ← mul_div_assoc]
-  simp only [Complex.div_ofReal_re, Complex.div_ofReal_im]
+  simp only [Complex.star_def, Complex.mul_im, Complex.conj_re, Complex.conj_im,
+    Complex.div_ofReal_re, Complex.div_ofReal_im]
   ring
 
 private theorem nonreal {x : ℝ} (hx : x ∈ Set.Ioo 0 Real.pi) : (boxResponse x).im ≠ 0 := by
@@ -49,13 +49,10 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_208151.main) := by
     apply Set.indicator_of_mem
     exact ⟨le_trans (neg_nonpos.mpr Real.pi_pos.le) hx.1.le, hx.2.le⟩
   rw [hxband] at hzero hone
-  have hprev : Tendsto (fun i => boxResponse x * fHat (s (t i)) x) atTop (𝓝 (boxResponse x)) := by
-    simpa using (hzero.comp ht.tendsto_atTop).const_mul (boxResponse x)
+  have hprev := (hzero.comp ht.tendsto_atTop).const_mul (boxResponse x)
   change Tendsto (fun i => fHat (s (t i) + 1) x) atTop (𝓝 1) at hone
-  have hleft := (Complex.continuous_re.continuousAt.tendsto.comp hone).mul
-    (Complex.continuous_im.continuousAt.tendsto.comp hprev)
-  have hright := (Complex.continuous_im.continuousAt.tendsto.comp hone).mul
-    (Complex.continuous_re.continuousAt.tendsto.comp hprev)
-  have heq := tendsto_nhds_unique_of_eventuallyEq hleft hright
-    (Eventually.of_forall (fun i => phase (s (t i)) x))
-  exact nonreal hx (by simpa using heq)
+  have hlim := (Complex.continuous_im.tendsto _).comp
+    (((Complex.continuous_conj.tendsto _).comp hone).mul hprev)
+  exact nonreal hx (by
+    simpa using tendsto_nhds_unique_of_eventuallyEq hlim tendsto_const_nhds
+      (Eventually.of_forall (fun i => phase (s (t i)) x)))
