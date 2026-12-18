@@ -2142,7 +2142,8 @@ class SolePublisherTest(PublisherTest):
             (self.root / writer.FETCH_WAITS).write_text(json.dumps(dict(rows=rows, backoff=backoff,
                                                                         not_before=not_before, chunk=4)))
             loaded = self.sole(cold, order, deadline)
-            self.assertEqual(list(loaded.fetch_waits), [(1, 'a')])
+            # (r3) Age alone drops nothing: a wait whose row is still undecided keeps its deadline (the store decides).
+            self.assertEqual(list(loaded.fetch_waits), [(1, 'a'), (2, 'a')])
             self.assertEqual((loaded.fetch_backoff, loaded.fetch_not_before, loaded.chunk()), kept + (4,))
         with (patch.object(writer.Path, 'replace', side_effect=OSError('disk full')),
               patch('sys.stdout', new_callable=__import__('io').StringIO) as out):
@@ -2188,9 +2189,20 @@ class SolePublisherTest(PublisherTest):
         self.assertEqual(writer.fetch_error(error('fatal: unable to access: The requested URL returned error: 502\n')),
                          'server')
         self.assertEqual(writer.fetch_error(error(b'remote: Too Many Requests\n')), 'rate')
-        # Network failures, a 403, anything that names no ref: transient (the rows wait, the publisher backs off).
+        # The transport (resets, DNS, TLS, HTTP/2, an early EOF): transient, 'network' (never split ref by ref).
         for text in ('error: RPC failed; curl 56 Recv failure: Connection reset by peer\nfatal: early EOF\n',
-                     'fatal: unable to access: The requested URL returned error: 403\n', 'fatal: protocol error\n',
+                     "fatal: unable to access 'https://github.com/o/r/': Could not resolve host: github.com\n",
+                     "fatal: unable to access: gnutls_handshake() failed: The TLS connection was non-properly "
+                     "terminated.\n",
+                     'error: RPC failed; curl 92 HTTP/2 stream 5 was not closed cleanly: INTERNAL_ERROR (err 2)\n',
+                     'fatal: the remote end hung up unexpectedly\n'):
+            self.assertEqual(writer.fetch_error(error(text), ['refs/pull/2/head', base]), 'network', text)
+        # A 403 that is GitHub's secondary rate limit (or abuse detection) is a rate limit.
+        for text in ('remote: You have exceeded a secondary rate limit.\nfatal: unable to access: The requested URL '
+                     'returned error: 403\n', 'remote: abuse detection mechanism triggered\n'):
+            self.assertEqual(writer.fetch_error(error(text)), 'rate', text)
+        # Anything else that names no ref (a plain 403, a protocol error): transient 'error' (the chunk is split).
+        for text in ('fatal: unable to access: The requested URL returned error: 403\n', 'fatal: protocol error\n',
                      # (named, but not one of the refs asked about)
                      f"fatal: remote error: upload-pack: not our ref {'e' * 40}\n", None):
             self.assertEqual(writer.fetch_error(error(text), ['refs/pull/2/head', base]), 'error', text)
@@ -2268,7 +2280,7 @@ class SolePublisherTest(PublisherTest):
             outcome = writer.fetch_in_chunks(repo, [], refs, 16)
         # The named sha goes back at once; the reset connection names nothing: transient, no ref-by-ref fallback.
         self.assertEqual(len(calls), 2)
-        self.assertEqual((outcome.gone, outcome.waiting, outcome.failures), ({base}, refs - {base}, ['error']))
+        self.assertEqual((outcome.gone, outcome.waiting, outcome.failures), ({base}, refs - {base}, ['network']))
         # One ref alone (a halved chunk) that fails without a name waits too; it is not returned.
         del calls[:]
         with patch.object(writer, 'fetch_refs', side_effect=fetch):
@@ -2358,13 +2370,13 @@ class SolePublisherTest(PublisherTest):
             publisher.note_fetch([], 1)
             self.assertEqual((publisher.fetch_backoff, publisher.chunk()), (0, 2))
             publisher.fetch_not_before = time.time() + 60
-            # Under the backoff no candidate ref is fetched (the tips alone): every row waits a gap, no miss counted.
+            # Under the backoff nothing is fetched, not even the tips (r3): every row waits a gap, no miss counted.
             calls, real = [], writer.fetch_refs
             with (patch.object(writer, 'import_review_objects', return_value=set()),
                   patch.object(writer, 'fetch_refs', side_effect=lambda repo, refs, **o: [calls.append(refs),
                                                                                          real(repo, refs, **o)])):
                 self.assertEqual(publisher.prepare(60), [])
-        self.assertEqual(calls, [[writer.OWNER]])
+        self.assertEqual(calls, [])
         self.assertEqual(len(publisher.fetch_waits), 3)
         self.assertTrue(all(entry['misses'] == 0 and entry['next'] - entry['last'] == 45
                             for entry in publisher.fetch_waits.values()), publisher.fetch_waits)
@@ -2419,56 +2431,374 @@ class SolePublisherTest(PublisherTest):
             with self.assertRaises(subprocess.TimeoutExpired):
                 writer.fetch_lane_objects(self.repo, rows)
 
-    def test_lane_checked_base_timeouts_leave_rows_missing_instead_of_raising(self):
+    def lane_publisher(self):
         publisher = writer.SolePublisher.__new__(writer.SolePublisher)
         publisher.repo, publisher.tips = self.repo, {}
-        rows = [dict(id=n, lane='site', checked_base=f'{n:040x}', files=[]) for n in range(5)]
-        timeout = subprocess.TimeoutExpired('git fetch', 35)
+        return publisher
+
+    def run_lane_rows(self, publisher, rows, fetch, present=frozenset()):
         returned = {}
         with (patch.object(writer, 'checkout_inputs'), patch.object(writer, 'fetch_lane_objects', return_value=[]),
-              patch.object(writer, 'local_commits', return_value=set()),
-              patch.object(writer, 'fetch_refs', side_effect=timeout) as fetch,
+              patch.object(writer, 'local_commits', side_effect=lambda repo, oids: set(oids) & set(present)),
+              patch.object(writer, 'fetch_refs', side_effect=fetch) as fetched,
               patch.object(writer, 'flagged_ids', side_effect=ValueError),
               patch.object(writer, 'return_lane', side_effect=lambda group, why: returned.setdefault(why, group)),
-              patch('sys.stdout', new_callable=__import__('io').StringIO)):
+              patch('sys.stdout', new_callable=__import__('io').StringIO) as out):
             self.assertEqual(publisher.lane_rows('main', [], rows, []), ([], []))
-        self.assertEqual(fetch.call_count, 2)   # Two bases timed out in a row: the others were not tried.
-        self.assertEqual(returned, {'checked-base-missing': rows})
+        return fetched.call_count, returned, out.getvalue()
+
+    def test_lane_checked_bases_wait_within_the_budget_and_backoff_then_go_back(self):
+        """(r3) Lane bases go in chunks within the turn's budget (lane calls of their own), the backoff and a stop on
+        429; a base that only waits holds its row out of the turn, undecided, until FETCH_DEFER_LIMIT; a base Git names
+        as gone sends its row back at once (checked-base-missing)."""
+        publisher = self.lane_publisher()
+        rows = [dict(id=n, lane='site', checked_base=f'{n:040x}', files=[]) for n in range(5)]
+        timeout = subprocess.TimeoutExpired('git fetch', 35)
+        calls, returned, _ = self.run_lane_rows(publisher, rows, timeout)
+        self.assertEqual((calls, returned), (1, {}))   # One chunk for the five bases; it timed out: they wait.
         self.assertEqual(publisher.fetch_backoff, writer.FETCH_BACKOFF_MIN)
-        # Lane bases are outside the PR rows' budget and backoff (a lane row whose base is missing goes back rather
-        # than wait): a spent, stopped budget and a backoff still let them be fetched.
-        returned.clear()
-        publisher.fetch_budget = writer.FetchBudget(calls=0)
-        publisher.fetch_budget.stop('HTTP 429')
-        publisher.fetch_not_before = time.time() + 600
-        with (patch.object(writer, 'checkout_inputs'), patch.object(writer, 'fetch_lane_objects', return_value=[]),
-              patch.object(writer, 'local_commits', return_value=set()),
-              patch.object(writer, 'fetch_refs', side_effect=timeout) as fetch,
-              patch.object(writer, 'flagged_ids', side_effect=ValueError),
-              patch.object(writer, 'return_lane', side_effect=lambda group, why: returned.setdefault(why, group)),
-              patch('sys.stdout', new_callable=__import__('io').StringIO)):
-            publisher.lane_rows('main', [], rows, [])
-        self.assertEqual((fetch.call_count, returned), (2, {'checked-base-missing': rows}))
-        # A timeout that leaves shallow.lock ends the fetches, not the turn (round 2: it raised and aborted the turn);
-        # an HTTP 429 likewise ends them.
+        self.assertEqual(sorted(publisher.lane_waits), sorted(writer.wait_key(row) for row in rows))
+        # Under the backoff nothing is sent; the rows still wait.
+        calls, returned, out = self.run_lane_rows(publisher, rows, AssertionError('unexpected network'))
+        self.assertEqual((calls, returned), (0, {}))
+        self.assertIn('5 lane rows wait', out)
+        # Past FETCH_DEFER_LIMIT since the first miss they go back.
+        for key in publisher.lane_waits:
+            publisher.lane_waits[key] -= writer.FETCH_DEFER_LIMIT
+        calls, returned, _ = self.run_lane_rows(publisher, rows, AssertionError('unexpected network'))
+        self.assertEqual((calls, returned), (0, {'checked-base-missing': rows}))
+        self.assertEqual(publisher.lane_waits, {})
+        # The PR rows spent their calls (not blocked): the lane calls are still there. A base Git names goes back.
+        publisher.fetch_not_before, publisher.fetch_budget = 0.0, writer.FetchBudget(calls=8)
+        publisher.fetch_budget.used = 8
+        gone = rows[0]['checked_base']
+        sent = []
+
+        def named(repo, refs, **options):
+            sent.append(list(refs))
+            if gone in refs:
+                raise subprocess.CalledProcessError(128, 'git fetch',
+                                                    stderr=f'fatal: remote error: upload-pack: not our ref {gone}\n')
+        calls, returned, _ = self.run_lane_rows(publisher, rows, named,
+                                                present={row['checked_base'] for row in rows[1:]})
+        self.assertEqual(sent, [[gone]])
+        self.assertEqual(returned, {'checked-base-missing': [rows[0]]})
+        self.assertEqual(publisher.fetch_budget.used, 9)
+        # A timeout that leaves shallow.lock, or an HTTP 429, ends the fetches, not the turn: one call, rows wait.
         for lock, failure in ((True, timeout), (False, subprocess.CalledProcessError(
                 128, 'git fetch', stderr='error: RPC failed; HTTP 429 curl 22 The requested URL returned error: 429\n'))):
-            returned = {}
+            publisher.lane_waits.clear()
+            publisher.fetch_not_before, publisher.fetch_budget = 0.0, None
 
             def fail(*args, **options):
                 if lock:
                     (self.repo / '.git/shallow.lock').touch()
                 raise failure
-            with (patch.object(writer, 'checkout_inputs'), patch.object(writer, 'fetch_lane_objects', return_value=[]),
-                  patch.object(writer, 'local_commits', return_value=set()),
-                  patch.object(writer, 'fetch_refs', side_effect=fail) as fetch,
-                  patch.object(writer, 'flagged_ids', side_effect=ValueError),
-                  patch.object(writer, 'return_lane', side_effect=lambda group, why: returned.setdefault(why, group)),
-                  patch('sys.stdout', new_callable=__import__('io').StringIO) as out):
-                self.assertEqual(publisher.lane_rows('main', [], rows, []), ([], []))
-            self.assertEqual((fetch.call_count, returned), (1, {'checked-base-missing': rows}))
-            self.assertEqual('shallow.lock' in out.getvalue(), lock)
+            calls, returned, out = self.run_lane_rows(publisher, rows, fail)
+            self.assertEqual((calls, returned), (1, {}))
+            self.assertEqual('shallow.lock' in out, lock)
+            self.assertEqual(publisher.fetch_budget.stopped, 'shallow.lock' if lock else 'HTTP 429')
             (self.repo / '.git/shallow.lock').unlink(missing_ok=True)
+
+    # --- r3: review of 86ddec7 (Codex, Neon) --------------------------------------------------------------------------
+
+    def run_an_hour(self, refuse_ls_remote):
+        """run() for one simulated hour (a fake clock in writer_publish) while GitHub answers HTTP 429 to every fetch
+        and, with refuse_ls_remote, to every ls-remote. (ls-remote calls, fetch calls, steps, most waits seen)."""
+        publisher, cold = self.cold_publisher()
+        start = time.time()
+        self.use(int(start) + 7200)
+
+        class Clock:
+            now = start
+
+            def time(self):
+                return self.now
+
+            def monotonic(self):
+                return 1e6 + self.now - start
+
+            def sleep(self, seconds):
+                seen.append(len(publisher.fetch_waits))
+                self.now += max(0.0, seconds)
+
+        class Heartbeat:
+            def open(self, until):
+                pass
+
+            def close(self):
+                pass
+
+            def stop(self):
+                pass
+
+        clock, seen, counts = Clock(), [], dict(ls_remote=0, fetch=0)
+        refusal = 'error: RPC failed; HTTP 429 curl 22 The requested URL returned error: 429\n'
+        real_git = writer.git
+
+        def git(repo, *args, **options):
+            if 'ls-remote' in args:
+                counts['ls_remote'] += 1
+                if refuse_ls_remote:
+                    raise subprocess.CalledProcessError(128, ['git', '-C', str(repo), *args], stderr=refusal)
+            return real_git(repo, *args, **options)
+
+        def fetch(repo, refs, **options):
+            counts['fetch'] += 1
+            raise subprocess.CalledProcessError(128, ['timeout', 'git', 'fetch', 'origin', *refs], stderr=refusal)
+
+        publisher.deadline = start + 3600
+        publisher.heartbeat = Heartbeat()
+        with (patch.object(writer, 'time', clock), patch.object(writer, 'git', git),
+              patch.object(writer, 'fetch_refs', fetch),
+              patch.object(writer, 'import_review_objects', return_value=set()),
+              patch('sys.stdout', new_callable=__import__('io').StringIO) as out):
+            publisher.run()
+        return publisher, counts, len(seen), max(seen), out.getvalue()
+
+    def test_an_hour_of_http_429_is_bounded_keeps_waits_and_returns_rows_at_their_deadline(self):
+        """Codex's simulation of 86ddec7: 1 h of 429s gave 721 fetches, 0 waits, 0 rows returned. Every ls-remote and
+        fetch refused: the backoff gates the ls-remote too, waits are recorded with nothing fetched, and the deadlines
+        run before any remote read."""
+        publisher, counts, steps, most, out = self.run_an_hour(refuse_ls_remote=True)
+        self.assertLessEqual(counts['ls_remote'] + counts['fetch'], 24, counts)   # (30, 60, ... 600 s: 10 or so)
+        self.assertGreaterEqual(counts['ls_remote'], 5, counts)
+        self.assertLess(steps, 1000)                       # No busy loop either (a pass sleeps 1 to 10 s).
+        self.assertEqual(most, 3)                          # Each row's wait was recorded, its deadline kept.
+        self.assertEqual([self.fake.rows[n]['disposition'] for n in (1, 2, 3)], ['retry'] * 3)
+        self.assertEqual(publisher.fetch_rows_returned, 3)
+        self.assertIn('returned 3 checked reviews (fetch-missing)', out)
+        self.assertEqual(publisher.fetch_backoff, writer.FETCH_BACKOFF_MAX)
+
+    def test_an_hour_of_http_429_on_fetches_alone_sends_a_fetch_once_a_backoff(self):
+        """ls-remote answers (one a turn, a gap apart), every fetch is refused: fetches only when the backoff ends,
+        never the tips alone after a 429, and the rows go back at their deadline."""
+        publisher, counts, steps, most, out = self.run_an_hour(refuse_ls_remote=False)
+        self.assertLessEqual(counts['fetch'], 15, counts)
+        self.assertLessEqual(counts['ls_remote'], 3600 // 30 + 5, counts)
+        self.assertEqual(most, 3)
+        self.assertEqual([self.fake.rows[n]['disposition'] for n in (1, 2, 3)], ['retry'] * 3)
+
+    def test_the_tips_are_not_fetched_once_the_budget_is_blocked(self):
+        repo = self.root / 'cold'
+        repo.mkdir()
+        calls = []
+        refusal = subprocess.CalledProcessError(128, 'git fetch', stderr='The requested URL returned error: 429\n')
+
+        def fetch(repo, refs, **options):
+            calls.append(list(refs))
+            raise refusal
+        with patch.object(writer, 'fetch_refs', side_effect=fetch):
+            # The backoff: nothing at all, not the tips either (held: nothing is ready, nothing is returned for it).
+            outcome = writer.fetch_in_chunks(repo, [writer.MAIN], {'a'}, 16,
+                                             budget=writer.FetchBudget(not_before=time.time() + 60))
+            self.assertEqual((calls, outcome.held, outcome.waiting), ([], True, {'a'}))
+            outcome = writer.fetch_in_chunks(repo, [writer.MAIN], set(), 16,
+                                             budget=writer.FetchBudget(not_before=time.time() + 60))
+            self.assertEqual((calls, outcome.held), ([], True))
+            # A 429 on the chunk that carried the tips: the tips are not then sent alone (86ddec7 sent them).
+            outcome = writer.fetch_in_chunks(repo, [writer.MAIN], {'a', 'b'}, 1, budget=writer.FetchBudget())
+            self.assertEqual(calls, [[writer.MAIN, 'a']])
+            self.assertEqual((outcome.held, outcome.waiting, outcome.failures), (True, {'a', 'b'}, ['rate']))
+        # A NaN backoff (say from a damaged file) never blocks for good.
+        self.assertTrue(writer.FetchBudget(not_before=float('nan')).open())
+        self.assertFalse(writer.FetchBudget(not_before=float('nan')).blocked())
+
+    def test_a_failed_tip_fetch_records_the_waits_before_it_is_raised_and_backs_off_once(self):
+        publisher, cold = self.cold_publisher()
+        calls = []
+        reset = subprocess.CalledProcessError(128, ['git', 'fetch'], stderr='fatal: early EOF\n')
+
+        def fetch(repo, refs, **options):
+            calls.append(list(refs))
+            if len(refs) > 1:
+                raise subprocess.TimeoutExpired(['git', 'fetch', *refs], 35)
+            raise reset
+        with (patch.object(writer, 'import_review_objects', return_value=set()),
+              patch.object(writer, 'fetch_refs', side_effect=fetch),
+              patch('sys.stdout', new_callable=__import__('io').StringIO)):
+            with self.assertRaises(subprocess.CalledProcessError) as raised:
+                publisher.prepare(60)
+        self.assertEqual(calls, [[writer.OWNER, 'refs/pull/1/head', 'refs/pull/2/head', 'refs/pull/3/head'],
+                                 [writer.OWNER]])
+        self.assertEqual(sorted(publisher.fetch_waits), sorted(self.wait(n) for n in (1, 2, 3)))
+        self.assertEqual(len(json.loads((self.root / writer.FETCH_WAITS).read_text())['rows']), 3)
+        self.assertEqual([self.fake.rows[n]['disposition'] for n in (1, 2, 3)], [None] * 3)
+        backoff = publisher.fetch_backoff
+        self.assertEqual(backoff, writer.FETCH_BACKOFF_MIN)
+        publisher.remote_failed(raised.exception)   # run() sees it next: already noted, not backed off twice.
+        self.assertEqual(publisher.fetch_backoff, backoff)
+        # A failed ls-remote (run()) backs off like a fetch.
+        with patch('sys.stdout', new_callable=__import__('io').StringIO):
+            publisher.remote_failed(subprocess.CalledProcessError(128, ['git', '-C', 'x', 'ls-remote', 'origin']))
+        self.assertEqual(publisher.fetch_backoff, 2 * backoff)
+
+    def test_step_settles_deadlines_and_reads_no_remote_under_the_backoff(self):
+        publisher, cold = self.cold_publisher()
+        publisher.tips, publisher.fetch_not_before = None, time.time() + 300
+        with (patch.object(writer, 'remote_tips', side_effect=AssertionError('unexpected ls-remote')),
+              patch.object(writer, 'fetch_refs', side_effect=AssertionError('unexpected fetch')),
+              patch.object(writer, 'import_review_objects', return_value=set()),
+              patch('sys.stdout', new_callable=__import__('io').StringIO) as out):
+            delay = publisher.step()
+            self.assertEqual(sorted(publisher.fetch_waits), sorted(self.wait(n) for n in (1, 2, 3)))
+            self.assertTrue(1 <= delay <= 10, delay)
+            for entry in publisher.fetch_waits.values():
+                entry['first'] -= writer.FETCH_DEFER_LIMIT
+            publisher.step()
+            publisher.heartbeat.stop()
+        self.assertEqual([self.fake.rows[n]['disposition'] for n in (1, 2, 3)], ['retry'] * 3)
+        self.assertIn('returned 3 checked reviews (fetch-missing)', out.getvalue())
+        # Once the backoff ends, the deadlines are settled before the ls-remote (here: none left).
+        publisher.fetch_not_before = 0
+        with (patch.object(publisher, 'expire_fetch_waits', side_effect=RuntimeError('store down')),
+              patch.object(writer, 'remote_tips', side_effect=AssertionError('unexpected ls-remote'))):
+            with self.assertRaises(RuntimeError):
+                publisher.step()
+            publisher.heartbeat.stop()
+
+    def test_a_wait_out_of_the_limited_frontier_keeps_its_deadline_and_is_returned_from_the_store(self):
+        publisher, cold = self.cold_publisher()
+        fetch, calls = self.slow_refs('refs/pull/1/head')
+        member = self.wait(1)
+        real = writer.frontier
+        without_1 = lambda *args, **options: [row for row in real(*args, **options) if row['id'] != 1]  # noqa: E731
+        with (patch.object(writer, 'import_review_objects', return_value=set()),
+              patch.object(writer, 'FETCH_CHUNK', 1), patch.object(writer, 'fetch_refs', fetch),
+              patch('sys.stdout', new_callable=__import__('io').StringIO) as out):
+            publisher.prepare(60)
+            first = publisher.fetch_waits[member]['first']
+            # Out of the frontier (a deeper backlog) and its last miss long ago: the store still has the offer, so the
+            # wait and its deadline stay (86ddec7 dropped it after 1,800 s, so it came back with a fresh 900 s).
+            publisher.fetch_waits[member]['last'] -= 3 * writer.FETCH_DEFER_LIMIT
+            publisher.fetch_not_before = 0
+            with patch.object(writer, 'frontier', side_effect=without_1):
+                publisher.waits_read_at = 0
+                publisher.prepare(60)
+                self.assertEqual(publisher.fetch_waits[member]['first'], first)
+                self.assertIsNone(self.fake.rows[1]['disposition'])
+                # Past its deadline it goes back from the store's row, though no frontier shows it.
+                publisher.fetch_waits[member]['first'] -= writer.FETCH_DEFER_LIMIT
+                publisher.prepare(60)
+        self.assertEqual(self.fake.rows[1]['disposition'], 'retry')
+        self.assertNotIn(member, publisher.fetch_waits)
+        self.assertIn('returned 1 checked reviews (fetch-missing)', out.getvalue())
+        # A wait whose row is no longer undecided in the store is forgotten (store read, not age).
+        publisher.fetch_waits[(99, 'x')] = dict(pr=99, head='f' * 40, first=time.time(), last=time.time(), misses=1,
+                                                next=time.time())
+        publisher.waits_read_at = 0
+        publisher.expire_fetch_waits([])
+        self.assertNotIn((99, 'x'), publisher.fetch_waits)
+
+    def test_pull_refs_go_by_number(self):
+        self.assertLess(writer.ref_order('refs/pull/9999/head'), writer.ref_order('refs/pull/10000/head'))
+        self.assertLess(writer.ref_order('refs/pull/10000/head'), writer.ref_order('a' * 40))
+        repo = self.root / 'cold'
+        repo.mkdir()
+        calls = []
+        refs = {'refs/pull/10000/head', 'refs/pull/9999/head', 'refs/pull/123/head', 'b' * 40}
+        with patch.object(writer, 'fetch_refs', side_effect=lambda repo, requested, **o: calls.append(requested)):
+            writer.fetch_in_chunks(repo, [], refs, 1)
+        self.assertEqual(calls, [['refs/pull/123/head'], ['refs/pull/9999/head'], ['refs/pull/10000/head'], ['b' * 40]])
+        # The publisher's order: refs that missed before last, then by number.
+        publisher, cold = self.cold_publisher()
+        seen = {}
+        with (patch.object(writer, 'import_review_objects', return_value=set()),
+              patch.object(writer, 'checkout_inputs', side_effect=lambda *a, **o: seen.update(order=o['order']) or [])):
+            publisher.prepare(60)
+        self.assertEqual(sorted(['refs/pull/10000/head', 'refs/pull/9999/head'], key=seen['order']),
+                         ['refs/pull/9999/head', 'refs/pull/10000/head'])
+
+    def test_an_unnamed_error_splits_its_chunk_so_one_ref_holds_back_only_itself(self):
+        repo = self.root / 'cold'
+        repo.mkdir()
+        refs = [f'refs/pull/{n}/head' for n in range(1, 9)]
+        calls = []
+
+        def fetch(repo, requested, **options):
+            calls.append(list(requested))
+            if 'refs/pull/5/head' in requested:
+                raise subprocess.CalledProcessError(128, 'git fetch',
+                                                    stderr='fatal: unable to access: The requested URL returned '
+                                                           'error: 403\n')
+        with patch.object(writer, 'fetch_refs', side_effect=fetch):
+            outcome = writer.fetch_in_chunks(repo, [], set(refs), 8)
+        self.assertEqual(calls, [refs, refs[:4], refs[4:6], refs[4:5], refs[5:6], refs[6:]])
+        # The other seven came; GitHub answered, so no failure is counted (no backoff); the one ref waits.
+        self.assertEqual((outcome.waiting, outcome.attempted, outcome.failures, outcome.gone),
+                         ({'refs/pull/5/head'}, {'refs/pull/5/head'}, [], set()))
+        # Within the budget only: three calls, then the rest waits.
+        del calls[:]
+        with patch.object(writer, 'fetch_refs', side_effect=fetch):
+            outcome = writer.fetch_in_chunks(repo, [], set(refs), 8, budget=writer.FetchBudget(calls=3))
+        self.assertEqual(calls, [refs, refs[:4], refs[4:6]])
+        self.assertEqual(outcome.waiting, set(refs[4:]))
+        # Nothing came: the failure counts (the backoff). The transport is never split.
+        for text, kind, sent in (('fatal: unable to access: The requested URL returned error: 403\n', 'error', 3),
+                                 ('fatal: early EOF\n', 'network', 1)):
+            del calls[:]
+            with patch.object(writer, 'fetch_refs', side_effect=lambda repo, requested, **o: [
+                    calls.append(requested), (_ for _ in ()).throw(
+                        subprocess.CalledProcessError(128, 'git fetch', stderr=text))]):
+                outcome = writer.fetch_in_chunks(repo, [], set(refs[:2]), 8)
+            self.assertEqual((len(calls), outcome.failures, outcome.waiting), (sent, [kind], set(refs[:2])), text)
+
+    def test_lane_objects_go_in_chunks_within_the_budget_without_a_ref_by_ref_fan_out(self):
+        rows = [dict(id=n, landing=dict(objects_ref=f'refs/tags/staging/{n}')) for n in range(50)]
+        refs = sorted(row['landing']['objects_ref'] for row in rows)
+        refusal = subprocess.CalledProcessError(128, 'git fetch', stderr='The requested URL returned error: 429\n')
+        budget = writer.FetchBudget(calls=0)   # (the PR rows' calls are spent: the lane calls remain)
+        outcome = writer.FetchOutcome()
+        with (patch.object(writer, 'site_blobs_from_store'),
+              patch.object(writer, 'lane_objects_missing', return_value=True),
+              patch.object(writer, 'fetch_refs', side_effect=refusal) as fetch):
+            self.assertEqual(writer.fetch_lane_objects(self.repo, rows, budget.lane(), outcome), rows)
+            self.assertEqual(fetch.call_count, 1)   # 86ddec7: 51 calls (the chunk, then each of its 50 refs).
+            self.assertEqual((outcome.waiting, outcome.failures, budget.stopped), (set(refs), ['rate'], 'HTTP 429'))
+            fetch.reset_mock()
+            writer.fetch_lane_objects(self.repo, rows, budget.lane())   # Stopped for the turn: nothing sent.
+            self.assertEqual(fetch.call_count, 0)
+        # A lane that deleted its tag: Git names it, it is gone, the rest is sent again (2 calls, not 1 + 50).
+        calls = []
+
+        def fetch(repo, requested, **options):
+            calls.append(list(requested))
+            if 'refs/tags/staging/3' in requested:
+                raise subprocess.CalledProcessError(128, 'git fetch',
+                                                    stderr="fatal: couldn't find remote ref refs/tags/staging/3\n")
+        outcome = writer.FetchOutcome()
+        with (patch.object(writer, 'site_blobs_from_store'),
+              patch.object(writer, 'lane_objects_missing', side_effect=lambda repo, row: not calls),
+              patch.object(writer, 'fetch_refs', side_effect=fetch)):
+            writer.fetch_lane_objects(self.repo, rows, writer.FetchBudget(calls=0).lane(), outcome)
+        self.assertEqual(len(calls), 2)
+        self.assertEqual((outcome.gone, outcome.waiting), ({'refs/tags/staging/3'}, set()))
+
+    def test_two_processes_on_one_root_merge_their_waits(self):
+        publisher, cold = self.cold_publisher()
+        order, deadline = self.cold_args
+        other = self.sole(cold, order, deadline)
+        now, head = time.time(), self.rows[0]['head']
+        entry = lambda pr, first: dict(pr=pr, head=head, first=first, last=now, misses=1, next=now)  # noqa: E731
+        publisher.fetch_waits[(1, 'a')] = entry(1, now - 100)
+        publisher.fetch_waits[(3, 'c')] = entry(3, now - 10)
+        publisher.save_fetch_waits()
+        other.fetch_waits[(2, 'b')] = entry(2, now - 50)
+        other.fetch_waits[(3, 'c')] = entry(3, now - 300)   # The same wait, seen earlier by the other process.
+        other.fetch_backoff, other.fetch_not_before = 120, now + 120
+        other.save_fetch_waits()
+        kept = json.loads((self.root / writer.FETCH_WAITS).read_text())
+        self.assertEqual(sorted(row['id'] for row in kept['rows']), [1, 2, 3])   # 86ddec7: the last save won.
+        self.assertEqual({row['id']: row['first'] for row in kept['rows']}[3], now - 300)   # The earlier deadline.
+        # A wait one process ends is not brought back by the other, and the longer backoff holds for both.
+        publisher.forget_wait((1, 'a'))
+        publisher.save_fetch_waits()
+        other.save_fetch_waits()
+        kept = json.loads((self.root / writer.FETCH_WAITS).read_text())
+        self.assertEqual(sorted(row['id'] for row in kept['rows']), [2, 3])
+        self.assertNotIn((1, 'a'), other.fetch_waits)
+        self.assertEqual((publisher.fetch_backoff, kept['backoff']), (120, 120))
+        self.assertEqual(publisher.fetch_waits[(3, 'c')]['first'], now - 300)
 
     def test_status_line_every_interval(self):
         import io
