@@ -506,118 +506,26 @@ theorem l (x y : ℤ) (s : Fin 8) (a1 a2 a3 : Fin 10) (t l1 l2 l3 px py q lq : �
   simp only [pot] at e1 e2 e3
   nlinarith [e1, e2, e3, e4, hx', hy', hk]
 
-theorem aν (x y : ℤ) (hF : F (x, y, 0) ≤ 10) : -6 ≤ x ∧ x ≤ 6 ∧ -2 ≤ y ∧ y ≤ 2 := by
-  have u := fun k => (m (x, y, 0) k).trans hF
-  refine ⟨?_, ?_, ?_, ?_⟩ <;> by_contra hc
-  · exact l x y 0 2 9 0 10 2 6 0 1 0 7 12 (by decide +kernel) (u _) (u _) (u _) (by omega)
-  · exact l x y 0 4 7 0 10 6 2 0 (-1) 0 7 12 (by decide +kernel) (u _) (u _) (u _) (by omega)
-  · exact l x y 0 2 0 0 10 1 0 0 0 1 3 6 (by decide +kernel) (u _) (u _) (u _) (by omega)
-  · exact l x y 0 7 0 0 10 1 0 0 0 (-1) 3 6 (by decide +kernel) (u _) (u _) (u _) (by omega)
-
-theorem aH (x y : ℤ) : 0 ≤ F (x, y, 0) := by
-  by_contra hc
-  have u := fun k => (m (x, y, 0) k).trans (show F (x, y, 0) ≤ -1 by omega)
-  exact l x y 0 4 9 0 (-1) 2 2 0 0 0 0 0 (by decide +kernel) (u _) (u _) (u _) (by norm_num)
-
-theorem aD (x y : ℤ) (hF : F (x, y, 1) ≤ 10) : -6 ≤ x ∧ x ≤ 6 ∧ -2 ≤ y ∧ y ≤ 2 := by
-  have u := fun k => (m (x, y, 1) k).trans hF
-  refine ⟨?_, ?_, ?_, ?_⟩ <;> by_contra hc
-  · exact l x y 1 1 9 0 10 2 6 0 1 0 7 14 (by decide +kernel) (u _) (u _) (u _) (by omega)
-  · exact l x y 1 4 7 0 10 6 2 0 (-1) 0 7 12 (by decide +kernel) (u _) (u _) (u _) (by omega)
-  · exact l x y 1 2 0 0 10 1 0 0 0 1 3 6 (by decide +kernel) (u _) (u _) (u _) (by omega)
-  · exact l x y 1 7 0 0 10 1 0 0 0 (-1) 3 6 (by decide +kernel) (u _) (u _) (u _) (by omega)
-
-theorem aV (x y : ℤ) : 0 ≤ F (x, y, 1) := by
-  by_contra hc
-  have u := fun k => (m (x, y, 1) k).trans (show F (x, y, 1) ≤ -1 by omega)
-  exact l x y 1 4 9 0 (-1) 2 2 0 0 0 0 0 (by decide +kernel) (u _) (u _) (u _) (by norm_num)
-
-theorem aζ (x y : ℤ) (hF : F (x, y, 2) ≤ 10) : -6 ≤ x ∧ x ≤ 6 ∧ -2 ≤ y ∧ y ≤ 2 := by
-  have u := fun k => (m (x, y, 2) k).trans hF
-  refine ⟨?_, ?_, ?_, ?_⟩ <;> by_contra hc
-  · exact l x y 2 1 9 0 10 2 6 0 1 0 7 14 (by decide +kernel) (u _) (u _) (u _) (by omega)
-  · exact l x y 2 4 7 0 10 6 2 0 (-1) 0 7 12 (by decide +kernel) (u _) (u _) (u _) (by omega)
-  · exact l x y 2 2 0 0 10 1 0 0 0 1 3 6 (by decide +kernel) (u _) (u _) (u _) (by omega)
-  · exact l x y 2 7 0 0 10 1 0 0 0 (-1) 3 6 (by decide +kernel) (u _) (u _) (u _) (by omega)
-
-theorem aK (x y : ℤ) : 0 ≤ F (x, y, 2) := by
-  by_contra hc
-  have u := fun k => (m (x, y, 2) k).trans (show F (x, y, 2) ≤ -1 by omega)
-  exact l x y 2 4 9 0 (-1) 2 2 0 0 0 0 0 (by decide +kernel) (u _) (u _) (u _) (by norm_num)
-
-theorem aκ (x y : ℤ) (hF : F (x, y, 3) ≤ 10) : -6 ≤ x ∧ x ≤ 6 ∧ -2 ≤ y ∧ y ≤ 2 := by
-  have u := fun k => (m (x, y, 3) k).trans hF
-  refine ⟨?_, ?_, ?_, ?_⟩ <;> by_contra hc
-  · exact l x y 3 1 9 0 10 2 6 0 1 0 7 14 (by decide +kernel) (u _) (u _) (u _) (by omega)
-  · exact l x y 3 4 7 0 10 6 2 0 (-1) 0 7 12 (by decide +kernel) (u _) (u _) (u _) (by omega)
-  · exact l x y 3 2 0 0 10 1 0 0 0 1 3 6 (by decide +kernel) (u _) (u _) (u _) (by omega)
-  · exact l x y 3 7 0 0 10 1 0 0 0 (-1) 3 6 (by decide +kernel) (u _) (u _) (u _) (by omega)
-
-theorem aφ (x y : ℤ) : 0 ≤ F (x, y, 3) := by
-  by_contra hc
-  have u := fun k => (m (x, y, 3) k).trans (show F (x, y, 3) ≤ -1 by omega)
-  exact l x y 3 4 9 0 (-1) 2 2 0 0 0 0 0 (by decide +kernel) (u _) (u _) (u _) (by norm_num)
-
-theorem aε (x y : ℤ) (hF : F (x, y, 4) ≤ 10) : -6 ≤ x ∧ x ≤ 6 ∧ -2 ≤ y ∧ y ≤ 2 := by
-  have u := fun k => (m (x, y, 4) k).trans hF
-  refine ⟨?_, ?_, ?_, ?_⟩ <;> by_contra hc
-  · exact l x y 4 1 9 0 10 2 6 0 1 0 7 14 (by decide +kernel) (u _) (u _) (u _) (by omega)
-  · exact l x y 4 4 7 0 10 6 2 0 (-1) 0 7 12 (by decide +kernel) (u _) (u _) (u _) (by omega)
-  · exact l x y 4 2 0 0 10 1 0 0 0 1 3 6 (by decide +kernel) (u _) (u _) (u _) (by omega)
-  · exact l x y 4 7 0 0 10 1 0 0 0 (-1) 3 6 (by decide +kernel) (u _) (u _) (u _) (by omega)
-
-theorem aL (x y : ℤ) : 0 ≤ F (x, y, 4) := by
-  by_contra hc
-  have u := fun k => (m (x, y, 4) k).trans (show F (x, y, 4) ≤ -1 by omega)
-  exact l x y 4 4 9 0 (-1) 2 2 0 0 0 0 0 (by decide +kernel) (u _) (u _) (u _) (by norm_num)
-
-theorem aC (x y : ℤ) (hF : F (x, y, 5) ≤ 10) : -6 ≤ x ∧ x ≤ 6 ∧ -2 ≤ y ∧ y ≤ 2 := by
-  have u := fun k => (m (x, y, 5) k).trans hF
-  refine ⟨?_, ?_, ?_, ?_⟩ <;> by_contra hc
-  · exact l x y 5 1 9 0 10 2 6 0 1 0 7 14 (by decide +kernel) (u _) (u _) (u _) (by omega)
-  · exact l x y 5 4 7 0 10 6 2 0 (-1) 0 7 12 (by decide +kernel) (u _) (u _) (u _) (by omega)
-  · exact l x y 5 2 0 0 10 1 0 0 0 1 3 6 (by decide +kernel) (u _) (u _) (u _) (by omega)
-  · exact l x y 5 7 0 0 10 1 0 0 0 (-1) 3 6 (by decide +kernel) (u _) (u _) (u _) (by omega)
-
-theorem aE (x y : ℤ) : 0 ≤ F (x, y, 5) := by
-  by_contra hc
-  have u := fun k => (m (x, y, 5) k).trans (show F (x, y, 5) ≤ -1 by omega)
-  exact l x y 5 4 9 0 (-1) 2 2 0 0 0 0 0 (by decide +kernel) (u _) (u _) (u _) (by norm_num)
-
-theorem aF (x y : ℤ) (hF : F (x, y, 6) ≤ 10) : -6 ≤ x ∧ x ≤ 6 ∧ -2 ≤ y ∧ y ≤ 2 := by
-  have u := fun k => (m (x, y, 6) k).trans hF
-  refine ⟨?_, ?_, ?_, ?_⟩ <;> by_contra hc
-  · exact l x y 6 1 9 0 10 2 6 0 1 0 7 14 (by decide +kernel) (u _) (u _) (u _) (by omega)
-  · exact l x y 6 4 7 0 10 6 2 0 (-1) 0 7 12 (by decide +kernel) (u _) (u _) (u _) (by omega)
-  · exact l x y 6 2 0 0 10 1 0 0 0 1 3 6 (by decide +kernel) (u _) (u _) (u _) (by omega)
-  · exact l x y 6 7 0 0 10 1 0 0 0 (-1) 3 6 (by decide +kernel) (u _) (u _) (u _) (by omega)
-
-theorem aW (x y : ℤ) : 0 ≤ F (x, y, 6) := by
-  by_contra hc
-  have u := fun k => (m (x, y, 6) k).trans (show F (x, y, 6) ≤ -1 by omega)
-  exact l x y 6 4 9 0 (-1) 2 2 0 0 0 0 0 (by decide +kernel) (u _) (u _) (u _) (by norm_num)
-
-theorem aσ (x y : ℤ) (hF : F (x, y, 7) ≤ 10) : -6 ≤ x ∧ x ≤ 6 ∧ -2 ≤ y ∧ y ≤ 2 := by
-  have u := fun k => (m (x, y, 7) k).trans hF
-  refine ⟨?_, ?_, ?_, ?_⟩ <;> by_contra hc
-  · exact l x y 7 1 9 0 10 2 6 0 1 0 7 14 (by decide +kernel) (u _) (u _) (u _) (by omega)
-  · exact l x y 7 4 7 0 10 6 2 0 (-1) 0 7 12 (by decide +kernel) (u _) (u _) (u _) (by omega)
-  · exact l x y 7 2 0 0 10 1 0 0 0 1 3 6 (by decide +kernel) (u _) (u _) (u _) (by omega)
-  · exact l x y 7 7 0 0 10 1 0 0 0 (-1) 3 6 (by decide +kernel) (u _) (u _) (u _) (by omega)
-
-theorem aη (x y : ℤ) : 0 ≤ F (x, y, 7) := by
-  by_contra hc
-  have u := fun k => (m (x, y, 7) k).trans (show F (x, y, 7) ≤ -1 by omega)
-  exact l x y 7 4 9 0 (-1) 2 2 0 0 0 0 0 (by decide +kernel) (u _) (u _) (u _) (by norm_num)
-
 /-- Every vertex with F at most 10 lies in the cells |x| ≤ 6, |y| ≤ 2. -/
+theorem aBox (s : Fin 8) (x y : ℤ) (hF : F (x, y, s) ≤ 10) :
+    -6 ≤ x ∧ x ≤ 6 ∧ -2 ≤ y ∧ y ≤ 2 := by
+  have u := fun k => (m (x, y, s) k).trans hF
+  refine ⟨?_, ?_, ?_, ?_⟩ <;> by_contra hc
+  · exact l x y s 1 9 0 10 2 6 0 1 0 7 14 (by fin_cases s <;> decide +kernel) (u _) (u _) (u _) (by omega)
+  · exact l x y s 4 7 0 10 6 2 0 (-1) 0 7 12 (by fin_cases s <;> decide +kernel) (u _) (u _) (u _) (by omega)
+  · exact l x y s 2 0 0 10 1 0 0 0 1 3 6 (by fin_cases s <;> decide +kernel) (u _) (u _) (u _) (by omega)
+  · exact l x y s 7 0 0 10 1 0 0 0 (-1) 3 6 (by fin_cases s <;> decide +kernel) (u _) (u _) (u _) (by omega)
+
 theorem ba (x y : ℤ) (s : Fin 8) (hF : F (x, y, s) ≤ 10) :
     -6 ≤ x ∧ x ≤ 6 ∧ -2 ≤ y ∧ y ≤ 2 :=
-  cls (fun s => F (x, y, s) ≤ 10 → -6 ≤ x ∧ x ≤ 6 ∧ -2 ≤ y ∧ y ≤ 2)
-    (aν x y) (aD x y) (aζ x y) (aκ x y) (aε x y) (aC x y) (aF x y) (aσ x y) s hF
+  aBox s x y hF
 
-theorem μ (v : V) : 0 ≤ F v :=
-  cls (fun s => 0 ≤ F (v.1, v.2.1, s)) (aH v.1 v.2.1) (aV v.1 v.2.1) (aK v.1 v.2.1) (aφ v.1 v.2.1) (aL v.1 v.2.1) (aE v.1 v.2.1) (aW v.1 v.2.1) (aη v.1 v.2.1) v.2.2
+theorem muS (s : Fin 8) (x y : ℤ) : 0 ≤ F (x, y, s) := by
+  by_contra hc
+  have u := fun k => (m (x, y, s) k).trans (show F (x, y, s) ≤ -1 by omega)
+  exact l x y s 4 9 0 (-1) 2 2 0 0 0 0 0 (by fin_cases s <;> decide +kernel) (u _) (u _) (u _) (by norm_num)
+
+theorem μ (v : V) : 0 ≤ F v := muS v.2.2 v.1 v.2.1
 
 /-- For the cell (a - 6, b - 2) and class s of the box, the position in E of an edge along which
 F descends (0 where none is needed). -/

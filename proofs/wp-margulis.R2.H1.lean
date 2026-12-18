@@ -9,14 +9,14 @@ namespace OMA.MargulisR2H1
 
 noncomputable section
 
-private lemma isPositiveDiagonal_one (k : ℕ) : IsPositiveDiagonal (1 : SL k) := by
+private lemma q0 (k : ℕ) : IsPositiveDiagonal (1 : SL k) := by
   refine ⟨fun i j hij => ?_, fun i => ?_⟩
   · change ((1 : Matrix (Fin k) (Fin k) ℝ) i j) = 0
     simp [Matrix.one_apply_ne hij]
   · change 0 < ((1 : Matrix (Fin k) (Fin k) ℝ) i i)
     simp
 
-private lemma isPositiveDiagonal_mul {k : ℕ} {a b : SL k}
+private lemma q1 {k : ℕ} {a b : SL k}
     (ha : IsPositiveDiagonal a) (hb : IsPositiveDiagonal b) :
     IsPositiveDiagonal (a * b) := by
   refine ⟨fun i j hij => ?_, fun i => ?_⟩
@@ -35,7 +35,7 @@ private lemma isPositiveDiagonal_mul {k : ℕ} {a b : SL k}
     · intro hi
       exact (hi (Finset.mem_univ i)).elim
 
-private lemma isPositiveDiagonal_inv {k : ℕ} {a : SL k}
+private lemma q2 {k : ℕ} {a : SL k}
     (ha : IsPositiveDiagonal a) : IsPositiveDiagonal a⁻¹ := by
   have hdiag : a.1 = Matrix.diagonal (fun i => a.1 i i) := by
     ext i j
@@ -70,18 +70,18 @@ private lemma isPositiveDiagonal_inv {k : ℕ} {a : SL k}
   · change 0 < bM i i
     simp [bM, ha.2 i]
 
-private def cartanSubgroup (k : ℕ) : Subgroup (SL k) where
+private def q3 (k : ℕ) : Subgroup (SL k) where
   carrier := {a : SL k | IsPositiveDiagonal a}
-  one_mem' := isPositiveDiagonal_one k
-  mul_mem' := isPositiveDiagonal_mul
-  inv_mem' := isPositiveDiagonal_inv
+  one_mem' := q0 k
+  mul_mem' := q1
+  inv_mem' := q2
 
-private lemma isClosed_cartanSubgroup (k : ℕ) : IsClosed (cartanSubgroup k : Set (SL k)) := by
-  have heq : (cartanSubgroup k : Set (SL k)) =
+private lemma q4 (k : ℕ) : IsClosed (q3 k : Set (SL k)) := by
+  have heq : (q3 k : Set (SL k)) =
       (⋂ (i : Fin k) (j : Fin k) (_ : i ≠ j), {a : SL k | a.1 i j = 0}) ∩
       (⋂ i : Fin k, {a : SL k | 0 ≤ a.1 i i}) := by
     ext a
-    simp only [cartanSubgroup, Subgroup.mem_mk, Set.mem_inter_iff, Set.mem_iInter,
+    simp only [q3, Subgroup.mem_mk, Set.mem_inter_iff, Set.mem_iInter,
       Set.mem_setOf_eq, IsPositiveDiagonal]
     constructor
     · rintro ⟨h1, h2⟩
@@ -112,7 +112,7 @@ private lemma isClosed_cartanSubgroup (k : ℕ) : IsClosed (cartanSubgroup k : S
     exact isClosed_le continuous_const
       ((continuous_apply i).comp (Matrix.SpecialLinearGroup.continuous_apply id continuous_id i))
 
-private lemma isClosed_integerSubgroup (k : ℕ) :
+private lemma q5 (k : ℕ) :
     IsClosed (integerSubgroup k : Set (SL k)) := by
   have heq : (integerSubgroup k : Set (SL k)) =
       ⋂ (i : Fin k) (j : Fin k),
@@ -144,21 +144,21 @@ private lemma isClosed_integerSubgroup (k : ℕ) :
   exact Real.isClosed_range_intCast.preimage
     ((continuous_apply j).comp (Matrix.SpecialLinearGroup.continuous_apply id continuous_id i))
 
-private def sumLM (k : ℕ) : (Fin k → ℝ) →ₗ[ℝ] ℝ where
+private def q6 (k : ℕ) : (Fin k → ℝ) →ₗ[ℝ] ℝ where
   toFun w := ∑ i, w i
   map_add' _ _ := Finset.sum_add_distrib
   map_smul' c w := by simp [Finset.mul_sum]
 
-private abbrev CartanTangent (k : ℕ) : Submodule ℝ (Fin k → ℝ) :=
-  LinearMap.ker (sumLM k)
+private abbrev q7 (k : ℕ) : Submodule ℝ (Fin k → ℝ) :=
+  LinearMap.ker (q6 k)
 
-private def cartanExp {k : ℕ} (w : CartanTangent k) : SL k :=
+private def q8 {k : ℕ} (w : q7 k) : SL k :=
   ⟨Matrix.diagonal (fun i => Real.exp (w.1 i)), by
     rw [Matrix.det_diagonal, ← Real.exp_sum]
     have hw : ∑ i, w.1 i = 0 := w.2
     rw [hw, Real.exp_zero]⟩
 
-private lemma cartanExp_zero (k : ℕ) : cartanExp (0 : CartanTangent k) = 1 := by
+private lemma q9 (k : ℕ) : q8 (0 : q7 k) = 1 := by
   ext i j
   change Matrix.diagonal (fun r => Real.exp ((0 : Fin k → ℝ) r)) i j =
     (1 : Matrix (Fin k) (Fin k) ℝ) i j
@@ -166,8 +166,8 @@ private lemma cartanExp_zero (k : ℕ) : cartanExp (0 : CartanTangent k) = 1 := 
   · subst hij; simp
   · simp [hij]
 
-private lemma cartanExp_add {k : ℕ} (u v : CartanTangent k) :
-    cartanExp (u + v) = cartanExp u * cartanExp v := by
+private lemma q10 {k : ℕ} (u v : q7 k) :
+    q8 (u + v) = q8 u * q8 v := by
   ext i j
   change Matrix.diagonal (fun r => Real.exp (u.1 r + v.1 r)) i j =
     (Matrix.diagonal (fun r => Real.exp (u.1 r)) *
@@ -177,25 +177,25 @@ private lemma cartanExp_add {k : ℕ} (u v : CartanTangent k) :
   · subst hij; simp [Real.exp_add]
   · simp [hij]
 
-private lemma cartanExp_neg {k : ℕ} (u : CartanTangent k) :
-    cartanExp (-u) = (cartanExp u)⁻¹ := by
+private lemma q11 {k : ℕ} (u : q7 k) :
+    q8 (-u) = (q8 u)⁻¹ := by
   apply eq_inv_of_mul_eq_one_left
-  rw [← cartanExp_add, neg_add_cancel, cartanExp_zero]
+  rw [← q10, neg_add_cancel, q9]
 
-private lemma cartanExp_mem {k : ℕ} (w : CartanTangent k) :
-    cartanExp w ∈ cartanSubgroup k := by
+private lemma q12 {k : ℕ} (w : q7 k) :
+    q8 w ∈ q3 k := by
   refine ⟨fun i j hij => ?_, fun i => ?_⟩
   · change Matrix.diagonal (fun r => Real.exp (w.1 r)) i j = 0
     simp [hij]
   · change 0 < Matrix.diagonal (fun r => Real.exp (w.1 r)) i i
     simp [Real.exp_pos]
 
-private lemma range_cartanExp (k : ℕ) :
-    Set.range (cartanExp (k := k)) = (cartanSubgroup k : Set (SL k)) := by
+private lemma q13 (k : ℕ) :
+    Set.range (q8 (k := k)) = (q3 k : Set (SL k)) := by
   ext a
   constructor
   · rintro ⟨w, rfl⟩
-    exact cartanExp_mem w
+    exact q12 w
   · intro ha
     have ha' : IsPositiveDiagonal a := ha
     let v : Fin k → ℝ := fun i => Real.log (a.1 i i)
@@ -219,27 +219,27 @@ private lemma range_cartanExp (k : ℕ) :
       simp [v, Real.exp_log (ha'.2 i)]
     · rw [Matrix.diagonal_apply_ne _ hij, ha'.1 i j hij]
 
-private lemma continuous_cartanExp (k : ℕ) : Continuous (cartanExp (k := k)) := by
+private lemma q14 (k : ℕ) : Continuous (q8 (k := k)) := by
   refine Continuous.subtype_mk (continuous_pi fun i => continuous_pi fun j => ?_) _
   by_cases hij : i = j
   · subst hij
-    have hfun : (fun w : CartanTangent k =>
+    have hfun : (fun w : q7 k =>
         (Matrix.diagonal (fun r => Real.exp (w.1 r))) i i) =
         fun w => Real.exp (w.1 i) := by
       ext w; simp
     rw [hfun]
     exact Real.continuous_exp.comp ((continuous_apply i).comp continuous_subtype_val)
-  · have hfun : (fun w : CartanTangent k =>
+  · have hfun : (fun w : q7 k =>
         (Matrix.diagonal (fun r => Real.exp (w.1 r))) i j) = fun _ => 0 := by
       ext w; simp [hij]
     rw [hfun]
     exact continuous_const
 
-private lemma isConnected_cartanSubgroup (k : ℕ) :
-    IsConnected (cartanSubgroup k : Set (SL k)) := by
-  rw [← range_cartanExp k, ← Set.image_univ]
+private lemma q15 (k : ℕ) :
+    IsConnected (q3 k : Set (SL k)) := by
+  rw [← q13 k, ← Set.image_univ]
   exact (convex_univ.isConnected Set.univ_nonempty).image _
-    (continuous_cartanExp k).continuousOn
+    (q14 k).continuousOn
 
 end
 
@@ -250,39 +250,39 @@ theorem OMA.solution : OMA.R_wp_margulis_R2.H1 := by
   intro k hk μ hprob hinv herg x hxpos
   letI : MeasurableSpace (LatticeSpace k) := borel (LatticeSpace k)
   haveI : BorelSpace (LatticeSpace k) := ⟨rfl⟩
-  haveI : IsClosed (integerSubgroup k : Set (SL k)) := isClosed_integerSubgroup k
+  haveI : IsClosed (integerSubgroup k : Set (SL k)) := q5 k
   haveI : T2Space (LatticeSpace k) := QuotientGroup.instT2Space
-  haveI : ProperSpace (CartanTangent k) :=
-    FiniteDimensional.RCLike.properSpace_submodule ℝ (CartanTangent k)
-  let A : Subgroup (SL k) := cartanSubgroup k
+  haveI : ProperSpace (q7 k) :=
+    FiniteDimensional.RCLike.properSpace_submodule ℝ (q7 k)
+  let A : Subgroup (SL k) := q3 k
   have hA : ∀ a, a ∈ A ↔ IsPositiveDiagonal a := fun _ => Iff.rfl
-  let f : CartanTangent k → LatticeSpace k := fun w => cartanExp w • x
+  let f : q7 k → LatticeSpace k := fun w => q8 w • x
   have hf_cont : Continuous f :=
-    (continuous_cartanExp k).smul continuous_const
+    (q14 k).smul continuous_const
   let O : Set (LatticeSpace k) := {y | ∃ a ∈ A, a • x = y}
   have hO_eq : O = Set.range f := by
     ext y
     simp only [O, Set.mem_setOf_eq, Set.mem_range, f]
     constructor
     · rintro ⟨a, ha, rfl⟩
-      have ha' : a ∈ (cartanSubgroup k : Set (SL k)) := ha
-      rw [← range_cartanExp k] at ha'
+      have ha' : a ∈ (q3 k : Set (SL k)) := ha
+      rw [← q13 k] at ha'
       obtain ⟨w, rfl⟩ := ha'
       exact ⟨w, rfl⟩
     · rintro ⟨w, rfl⟩
-      exact ⟨cartanExp w, cartanExp_mem w, rfl⟩
+      exact ⟨q8 w, q12 w, rfl⟩
   have hO_meas : MeasurableSet O := by
-    have hcov : (Set.univ : Set (CartanTangent k)) =
-        ⋃ n : ℕ, Metric.closedBall (0 : CartanTangent k) n := by
+    have hcov : (Set.univ : Set (q7 k)) =
+        ⋃ n : ℕ, Metric.closedBall (0 : q7 k) n := by
       ext w
       simp only [Set.mem_univ, Set.mem_iUnion, Metric.mem_closedBall, dist_zero_right,
         true_iff]
       exact exists_nat_ge ‖w‖
-    have hO_union : O = ⋃ n : ℕ, f '' Metric.closedBall (0 : CartanTangent k) n := by
+    have hO_union : O = ⋃ n : ℕ, f '' Metric.closedBall (0 : q7 k) n := by
       rw [hO_eq, ← Set.image_univ, hcov, Set.image_iUnion]
     rw [hO_union]
     refine MeasurableSet.iUnion fun n => ?_
-    exact ((isCompact_closedBall (0 : CartanTangent k) n).image hf_cont).isClosed.measurableSet
+    exact ((isCompact_closedBall (0 : q7 k) n).image hf_cont).isClosed.measurableSet
   have hO_inv : ∀ a : SL k, IsPositiveDiagonal a →
       (fun y : LatticeSpace k => a • y) ⁻¹' O =ᵐ[μ] O := by
     intro a ha
@@ -305,26 +305,26 @@ theorem OMA.solution : OMA.R_wp_margulis_R2.H1 := by
       rw [h0] at hxpos'
       exact lt_irrefl 0 hxpos'
     · exact h1
-  let H : AddSubgroup (CartanTangent k) :=
-    { carrier := {w : CartanTangent k | f w = x}
-      zero_mem' := by simp [f, cartanExp_zero]
+  let H : AddSubgroup (q7 k) :=
+    { carrier := {w : q7 k | f w = x}
+      zero_mem' := by simp [f, q9]
       add_mem' := by
         intro u v hu hv
         simp only [Set.mem_setOf_eq, f] at hu hv ⊢
-        rw [cartanExp_add, mul_smul, hv, hu]
+        rw [q10, mul_smul, hv, hu]
       neg_mem' := by
         intro u hu
         simp only [Set.mem_setOf_eq, f] at hu ⊢
-        rw [cartanExp_neg]
+        rw [q11]
         exact inv_smul_eq_iff.mpr hu.symm }
-  let S : Submodule ℝ (CartanTangent k) := Submodule.span ℝ (H : Set (CartanTangent k))
+  let S : Submodule ℝ (q7 k) := Submodule.span ℝ (H : Set (q7 k))
   have hO_closed : IsClosed O := by
     by_cases hS : S < ⊤
     · exfalso
       obtain ⟨ℓ, hℓ_ne, hℓ_ker⟩ := Submodule.exists_le_ker_of_lt_top S hS
       have hℓ_cont : Continuous ℓ := LinearMap.continuous_of_finiteDimensional ℓ
-      have hv0 : ∃ v₀ : CartanTangent k, ℓ v₀ = 1 := by
-        have hne : ∃ u : CartanTangent k, ℓ u ≠ 0 := by
+      have hv0 : ∃ v₀ : q7 k, ℓ v₀ = 1 := by
+        have hne : ∃ u : q7 k, ℓ u ≠ 0 := by
           by_contra h
           push_neg at h
           exact hℓ_ne (LinearMap.ext h)
@@ -333,7 +333,7 @@ theorem OMA.solution : OMA.R_wp_margulis_R2.H1 := by
       obtain ⟨v₀, hv₀⟩ := hv0
       have hℓ_H : ∀ h ∈ H, ℓ h = 0 := fun h hh =>
         LinearMap.mem_ker.mp (hℓ_ker (Submodule.subset_span hh))
-      let W₀ : Set (CartanTangent k) := {w | ℓ w ∈ Set.Ico (0 : ℝ) 1}
+      let W₀ : Set (q7 k) := {w | ℓ w ∈ Set.Ico (0 : ℝ) 1}
       let S₀ : Set (LatticeSpace k) := f '' W₀
       have hW₀_eq : W₀ = ⋃ m : ℕ, ℓ ⁻¹' Set.Icc (0 : ℝ) (1 - 1 / ((m : ℝ) + 1)) := by
         ext w
@@ -351,7 +351,7 @@ theorem OMA.solution : OMA.R_wp_margulis_R2.H1 := by
       have hS₀_meas : MeasurableSet S₀ := by
         have hS₀_eq : S₀ = ⋃ (m : ℕ) (n : ℕ),
             f '' ((ℓ ⁻¹' Set.Icc (0 : ℝ) (1 - 1 / ((m : ℝ) + 1))) ∩
-              Metric.closedBall (0 : CartanTangent k) n) := by
+              Metric.closedBall (0 : q7 k) n) := by
           ext y
           simp only [S₀, Set.mem_image, hW₀_eq, Set.mem_iUnion, Set.mem_inter_iff,
             Metric.mem_closedBall, dist_zero_right]
@@ -366,22 +366,22 @@ theorem OMA.solution : OMA.R_wp_margulis_R2.H1 := by
         have hcl : IsClosed (ℓ ⁻¹' Set.Icc (0 : ℝ) (1 - 1 / ((m : ℝ) + 1))) :=
           isClosed_Icc.preimage hℓ_cont
         have hcmp : IsCompact ((ℓ ⁻¹' Set.Icc (0 : ℝ) (1 - 1 / ((m : ℝ) + 1))) ∩
-            Metric.closedBall (0 : CartanTangent k) n) :=
-          (isCompact_closedBall (0 : CartanTangent k) n).inter_left hcl
+            Metric.closedBall (0 : q7 k) n) :=
+          (isCompact_closedBall (0 : q7 k) n).inter_left hcl
         exact (hcmp.image hf_cont).isClosed.measurableSet
       let T : ℤ → Set (LatticeSpace k) := fun n =>
-        (fun y : LatticeSpace k => (cartanExp ((n : ℝ) • v₀))⁻¹ • y) ⁻¹' S₀
+        (fun y : LatticeSpace k => (q8 ((n : ℝ) • v₀))⁻¹ • y) ⁻¹' S₀
       have hT_meas : ∀ n : ℤ, MeasurableSet (T n) := fun n =>
         hS₀_meas.preimage ((continuous_const_smul _).measurable)
       have hT_eq_meas : ∀ n : ℤ, μ (T n) = μ S₀ := by
         intro n
-        have ha : IsPositiveDiagonal (cartanExp ((n : ℝ) • v₀))⁻¹ :=
-          (hA _).1 (A.inv_mem (cartanExp_mem _))
+        have ha : IsPositiveDiagonal (q8 ((n : ℝ) • v₀))⁻¹ :=
+          (hA _).1 (A.inv_mem (q12 _))
         have hinva := hinv _ ha
         dsimp [LeftInvariant] at hinva
         calc μ (T n)
             = Measure.map (fun y : LatticeSpace k =>
-                (cartanExp ((n : ℝ) • v₀))⁻¹ • y) μ S₀ :=
+                (q8 ((n : ℝ) • v₀))⁻¹ • y) μ S₀ :=
               (Measure.map_apply (continuous_const_smul _).measurable hS₀_meas).symm
           _ = μ S₀ := by rw [hinva]
       have hT_union : O = ⋃ n : ℤ, T n := by
@@ -390,25 +390,25 @@ theorem OMA.solution : OMA.R_wp_margulis_R2.H1 := by
           Set.mem_image, W₀]
         constructor
         · rintro ⟨a, ha, rfl⟩
-          have ha' : a ∈ (cartanSubgroup k : Set (SL k)) := ha
-          rw [← range_cartanExp k] at ha'
+          have ha' : a ∈ (q3 k : Set (SL k)) := ha
+          rw [← q13 k] at ha'
           obtain ⟨w, rfl⟩ := ha'
           let n : ℤ := ⌊ℓ w⌋
           refine ⟨n, w - (n : ℝ) • v₀, ?_, ?_⟩
           · simp only [map_sub, map_smul, smul_eq_mul, hv₀, mul_one]
             exact ⟨Int.fract_nonneg (ℓ w), Int.fract_lt_one (ℓ w)⟩
           · dsimp [f]
-            rw [← mul_smul, ← cartanExp_neg, ← cartanExp_add]
+            rw [← mul_smul, ← q11, ← q10]
             congr 2
             rw [add_comm, sub_eq_add_neg]
         · rintro ⟨n, w, _, hw⟩
-          have hy : y = cartanExp ((n : ℝ) • v₀ + w) • x := by
-            have := congrArg (fun z => cartanExp ((n : ℝ) • v₀) • z) hw
+          have hy : y = q8 ((n : ℝ) • v₀ + w) • x := by
+            have := congrArg (fun z => q8 ((n : ℝ) • v₀) • z) hw
             dsimp [f] at this
-            rw [smul_inv_smul, ← mul_smul, ← cartanExp_add] at this
+            rw [smul_inv_smul, ← mul_smul, ← q10] at this
             exact this.symm
           rw [hy]
-          exact ⟨cartanExp ((n : ℝ) • v₀ + w), cartanExp_mem _, rfl⟩
+          exact ⟨q8 ((n : ℝ) • v₀ + w), q12 _, rfl⟩
       have hT_disj : Pairwise (fun m n => Disjoint (T m) (T n)) := by
         intro m n hmn
         rw [Set.disjoint_iff]
@@ -416,20 +416,20 @@ theorem OMA.solution : OMA.R_wp_margulis_R2.H1 := by
         simp only [T, Set.mem_preimage, S₀, Set.mem_image, W₀, Set.mem_setOf_eq] at hm hn
         obtain ⟨w₁, hw₁, hy₁⟩ := hm
         obtain ⟨w₂, hw₂, hy₂⟩ := hn
-        have heq1 : cartanExp ((m : ℝ) • v₀ + w₁) • x = y := by
-          have := congrArg (fun z => cartanExp ((m : ℝ) • v₀) • z) hy₁
+        have heq1 : q8 ((m : ℝ) • v₀ + w₁) • x = y := by
+          have := congrArg (fun z => q8 ((m : ℝ) • v₀) • z) hy₁
           dsimp [f] at this
-          rw [smul_inv_smul, ← mul_smul, ← cartanExp_add] at this
+          rw [smul_inv_smul, ← mul_smul, ← q10] at this
           exact this
-        have heq2 : cartanExp ((n : ℝ) • v₀ + w₂) • x = y := by
-          have := congrArg (fun z => cartanExp ((n : ℝ) • v₀) • z) hy₂
+        have heq2 : q8 ((n : ℝ) • v₀ + w₂) • x = y := by
+          have := congrArg (fun z => q8 ((n : ℝ) • v₀) • z) hy₂
           dsimp [f] at this
-          rw [smul_inv_smul, ← mul_smul, ← cartanExp_add] at this
+          rw [smul_inv_smul, ← mul_smul, ← q10] at this
           exact this
         have hdiff_mem : ((m : ℝ) • v₀ + w₁) - ((n : ℝ) • v₀ + w₂) ∈ H := by
           show f (((m : ℝ) • v₀ + w₁) - ((n : ℝ) • v₀ + w₂)) = x
           dsimp [f]
-          rw [sub_eq_neg_add, cartanExp_add, cartanExp_neg, mul_smul, heq1, ← heq2,
+          rw [sub_eq_neg_add, q10, q11, mul_smul, heq1, ← heq2,
             inv_smul_smul]
         have hℓ_zero := hℓ_H _ hdiff_mem
         simp only [map_sub, map_add, map_smul, smul_eq_mul, hv₀, mul_one] at hℓ_zero
@@ -473,12 +473,12 @@ theorem OMA.solution : OMA.R_wp_margulis_R2.H1 := by
         have hSeq : S = ⊤ := not_not.mp fun hne => hS (lt_top_iff_ne_top.mpr hne)
         exact hSeq.ge
       let b := Module.Basis.ofSpan hStop
-      let ι := (linearIndepOn_empty ℝ id).extend (Set.empty_subset (H : Set (CartanTangent k)))
+      let ι := (linearIndepOn_empty ℝ id).extend (Set.empty_subset (H : Set (q7 k)))
       letI : Fintype ι := FiniteDimensional.fintypeBasisIndex b
       let box : Set (ι → ℝ) := Set.pi Set.univ (fun _ => Set.Icc (0 : ℝ) 1)
       have hbox_cmp : IsCompact box := isCompact_univ_pi fun _ => isCompact_Icc
-      let K : Set (CartanTangent k) := b.equivFun.symm '' box
-      have hK_cont : Continuous (b.equivFun.symm : (ι → ℝ) →ₗ[ℝ] CartanTangent k) :=
+      let K : Set (q7 k) := b.equivFun.symm '' box
+      have hK_cont : Continuous (b.equivFun.symm : (ι → ℝ) →ₗ[ℝ] q7 k) :=
         LinearMap.continuous_of_finiteDimensional _
       have hK_cmp : IsCompact K := hbox_cmp.image hK_cont
       have hO_compact : O = f '' K := by
@@ -489,11 +489,11 @@ theorem OMA.solution : OMA.R_wp_margulis_R2.H1 := by
           obtain ⟨w, rfl⟩ := hy
           let c : ι → ℝ := b.equivFun w
           let n : ι → ℤ := fun i => ⌊c i⌋
-          let h : CartanTangent k := ∑ i : ι, (n i) • b i
+          let h : q7 k := ∑ i : ι, (n i) • b i
           have hh_mem : h ∈ H := by
             refine H.sum_mem fun i _ => H.zsmul_mem ?_ (n i)
             exact Module.Basis.ofSpan_subset hStop (Set.mem_range_self i)
-          let u : CartanTangent k := w - h
+          let u : q7 k := w - h
           have hu_mem : u ∈ K := by
             refine ⟨fun i => Int.fract (c i), fun i _ =>
               ⟨Int.fract_nonneg (c i), (Int.fract_lt_one (c i)).le⟩, ?_⟩
@@ -512,15 +512,15 @@ theorem OMA.solution : OMA.R_wp_margulis_R2.H1 := by
             rw [Int.fract]
           refine ⟨u, hu_mem, ?_⟩
           dsimp [f]
-          have hh_fx : cartanExp h • x = x := hh_mem
-          calc cartanExp u • x
-              = cartanExp u • (cartanExp h • x) := by rw [hh_fx]
-            _ = (cartanExp u * cartanExp h) • x := by rw [mul_smul]
-            _ = cartanExp (u + h) • x := by rw [← cartanExp_add]
-            _ = cartanExp w • x := by simp [u]
+          have hh_fx : q8 h • x = x := hh_mem
+          calc q8 u • x
+              = q8 u • (q8 h • x) := by rw [hh_fx]
+            _ = (q8 u * q8 h) • x := by rw [mul_smul]
+            _ = q8 (u + h) • x := by rw [← q10]
+            _ = q8 w • x := by simp [u]
         · rintro ⟨u, _, rfl⟩
           rw [hO_eq]
           exact ⟨u, rfl⟩
       rw [hO_compact]
       exact (hK_cmp.image hf_cont).isClosed
-  exact ⟨A, hA, isClosed_cartanSubgroup k, isConnected_cartanSubgroup k, hO_closed, hO_one⟩
+  exact ⟨A, hA, q4 k, q15 k, hO_closed, hO_one⟩
