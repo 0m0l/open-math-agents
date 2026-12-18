@@ -33,6 +33,7 @@ def H2 : Prop :=
       ((5 + Real.rpow (145 + 30 * Real.sqrt 6) (1 / 3)) /
         Real.rpow (145 + 30 * Real.sqrt 6) (1 / 6))))
 
+
 theorem main : H1 → H2 → type_of% @OMA.S_mo_369569.main := by
   intro h1 h2
   exact ⟨h1, h2⟩
