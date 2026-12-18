@@ -10,13 +10,7 @@ theorem OMA.solution : type_of% @OMA.S_arxiv_2412_17385.main := by
   have hne : (K : Set L).Nonempty := ⟨0, K.zero_mem⟩
   have hclosed : IsClosed (K : Set L) :=
     (completeSpace_coe_iff_isComplete (s := (K : Set L))).mp (by assumption) |>.isClosed
-  have hdx : 0 < Metric.infDist x K := by
-    rcases (Metric.infDist_nonneg (x := x) (s := (K : Set L))).lt_or_eq with h | h
-    · exact h
-    · exfalso
-      apply hx
-      have := (Metric.mem_closure_iff_infDist_zero hne).mpr h.symm
-      rwa [hclosed.closure_eq] at this
+  have hdx : 0 < Metric.infDist x K := (hclosed.notMem_iff_infDist_pos hne).mp hx
   have ult : ∀ u v w : L, ‖u - w‖ ≤ max ‖u - v‖ ‖v - w‖ := fun u v w => by
     simpa using IsUltrametricDist.norm_add_le_max (u - v) (v - w)
   set dy := Metric.infDist y (K : Set L) with hdy
@@ -26,17 +20,12 @@ theorem OMA.solution : type_of% @OMA.S_arxiv_2412_17385.main := by
     have := Metric.infDist_le_dist_of_mem (x := y) (show k + k' ∈ (K : Set L) from K.add_mem hk k'.2)
     rw [dist_eq_norm, ← sub_sub] at this
     linarith
-  have hyK : ∀ k : L, k ∈ K → y - k ≠ 0 := fun k hk h => hy (by rw [sub_eq_zero] at h; rw [h]; exact hk)
+  have hyK : ∀ k : L, k ∈ K → y - k ≠ 0 := fun k hk h => hy (sub_eq_zero.mp h ▸ hk)
   have hd' : ‖y - ((a : L) * x + b)‖ ≤ dy := by rwa [dist_eq_norm] at hd
-  have ha : (a : L) ≠ 0 := by
-    intro h0
-    apply key b b.2 (hyK _ b.2)
-    rw [h0, zero_mul, zero_add] at hd'
-    exact hd'
+  have ha : (a : L) ≠ 0 := fun h0 => key b b.2 (hyK _ b.2) (by simpa [h0] using hd')
   have hna : 0 < ‖(a : L)‖ := norm_pos_iff.mpr ha
   have h1 : ‖(a : L)‖ * Metric.infDist x K ≤ dy := by
-    by_contra hlt
-    push_neg at hlt
+    by_contra! hlt
     obtain ⟨k, hk, hk2⟩ := (Metric.infDist_lt_iff hne).mp hlt
     have m : ‖(a : L) * x + b - k‖ < ‖(a : L)‖ * Metric.infDist x K := by
       calc _ ≤ max ‖(a : L) * x + b - y‖ ‖y - k‖ := ult _ _ _
@@ -49,8 +38,7 @@ theorem OMA.solution : type_of% @OMA.S_arxiv_2412_17385.main := by
     have := mul_le_mul_of_nonneg_left h3 hna.le
     linarith
   have h2 : dy ≤ ‖(a : L)‖ * Metric.infDist x K := by
-    by_contra hlt
-    push_neg at hlt
+    by_contra! hlt
     have h4 : Metric.infDist x K < dy / ‖(a : L)‖ := by rw [lt_div_iff₀ hna]; linarith
     obtain ⟨k', hk', hk2⟩ := (Metric.infDist_lt_iff hne).mp h4
     rw [dist_eq_norm] at hk2
