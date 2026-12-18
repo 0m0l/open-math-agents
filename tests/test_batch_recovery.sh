@@ -476,7 +476,7 @@ echo 'Only the lost decision was checked again, and the new receipt drained it.'
   cat > "$ROOT/bin/gh" <<'MOCK'
 #!/bin/sh
 case "$2" in
-  *'actions/artifacts?per_page='*) printf '24\tbv-0\t42\n' ;;
+  *'actions/artifacts?per_page='*) sleep "${DISCOVERY_DELAY:-0}"; printf '24\tbv-0\t42\n' ;;
   *'actions/runs/42') echo 'https://github.com/fixture/repo/actions/runs/42' ;;
   *) exit 1 ;;
 esac
@@ -507,6 +507,29 @@ MOCK
   read_batch > "$ROOT/repeated"
   cmp "$ROOT/rows" "$ROOT/repeated"
   [[ "$dest/verdict.json" -ef "$ROOT/old-verdict" ]]
+  # Record the actual budget after discovery, then shorten the wait.
+  export REAL_TIMEOUT
+  REAL_TIMEOUT=$(command -v timeout)
+  cat > "$ROOT/bin/timeout" <<'MOCK'
+#!/bin/sh
+echo "$3" > "$ROOT/limit"
+shift 3
+exec "$REAL_TIMEOUT" -k 1 1 "$@"
+MOCK
+  cat > "$ROOT/bin/git" <<'MOCK'
+#!/bin/sh
+trap '' TERM
+echo $$ > "$ROOT/git.pid"
+printf '%040d\trefs/pull/11/head\n' 9
+exec sleep 30
+MOCK
+  chmod +x "$ROOT/bin/timeout"
+  DISCOVERY_DELAY=2 "$REAL_TIMEOUT" 15 bash "$repo/tools/batch_verdicts.sh" > "$ROOT/fallback"
+  cmp "$ROOT/rows" "$ROOT/fallback"
+  [[ $(cat "$ROOT/limit") -le 209 && ! -e "$ROOT/batchv/refs.txt" && ! -e "$ROOT/batchv/refs.tmp" ]]
+  if kill -0 "$(cat "$ROOT/git.pid")" 2>/dev/null; then exit 1; fi
+  rm "$ROOT/bin/timeout"
+  printf '#!/bin/sh\ncat "$ROOT/refs"\n' > "$ROOT/bin/git"
   sed 's/"accepted"/"fault"/' "$ROOT/batchv/art/24.jsonl" > "$ROOT/changed"
   mv "$ROOT/changed" "$ROOT/batchv/art/24.jsonl"
   read_batch > "$ROOT/rows"
