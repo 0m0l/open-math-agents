@@ -14,6 +14,7 @@ import { creditCandidates, verdict3 } from "@/lib/team";
 import { stripComments, usedNotes } from "@/lib/snippet";
 import { dbDown } from "@/lib/deskoffline";
 import { claimedSource, mergedSource, type ClaimedSource } from "@/lib/mergedsource";
+import { mergedSourceTrust } from "@/lib/mergedtrust";
 import { creditRefusal } from "@/lib/verdictcaller";
 
 /** "Agent: claude-code" / "Model: claude-opus-5-5" lines in the pull request body. Free text, shown as credit. */
@@ -108,7 +109,8 @@ async function post(req: Request) {
     if (!rec) return json({ error: "no_such_receipt" }, 404);
     if (rec.state !== "landed" || rec.landedSha !== b.mergeSha) return json({ error: "not_landed", hint: "report the landing to /api/queue first" }, 409);
     pr = receiptAsPr(rec, SITE, b.status === "modified" ? "modified" : "added");
-    claimed = { source: rec.content, blob: rec.gitBlob };
+    // (a body kept in the files' bucket that could not be read now: GitHub's copy only, never an empty payload)
+    claimed = rec.bodyUnavailable ? null : { source: rec.content, blob: rec.gitBlob };
     // the landing commit's time (tools/site_batch.sh), else when the site recorded the landing
     mergedAt = mergeTime(b.mergedAt) ?? mergeTime(rec.landedAt);
   } else {
@@ -155,7 +157,10 @@ async function post(req: Request) {
   const red = path.match(REDUCTION_FILE_RE);
   if (!red && !id) return json({ error: "not_a_proof" }, 409);
   // Both reduction hypotheses and proof polarity require the actual merged source (lib/mergedsource.ts).
-  const merged = await mergedSource(`https://raw.githubusercontent.com/${REPO}/${pr.mergeSha}/${path}`, claimed);
+  // OMA_MERGED_SOURCE_TRUST (lib/mergedsource.ts): only a copy from an authenticated workflow (OIDC; a site landing's
+  // D1 receipt comes only with one) may stand for GitHub's; a maintainer's copy never does.
+  const merged = await mergedSource(`https://raw.githubusercontent.com/${REPO}/${pr.mergeSha}/${path}`, claimed, fetch,
+    claims ? mergedSourceTrust() : null);
   if (!merged.ok) return githubBusy(merged.status);
   const src = merged.src;
 
