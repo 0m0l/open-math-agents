@@ -8,11 +8,11 @@ namespace OMA.P_mo_196352
 
 variable {X Y : Type*} [MeasurableSpace X] [MeasurableSpace Y]
 
-lemma rect_mem (s : Set X) (t : Set Y) (hs : MeasurableSet s) (ht : MeasurableSet t) :
+lemma q0 (s : Set X) (t : Set Y) (hs : MeasurableSet s) (ht : MeasurableSet t) :
     s ×ˢ t ∈ steps X Y := ⟨Expr.rect s t hs ht, rfl⟩
 
-lemma ring_steps : IsSetRing (steps X Y) where
-  empty_mem := by simpa using rect_mem (∅ : Set X) (univ : Set Y) MeasurableSet.empty MeasurableSet.univ
+lemma q1 : IsSetRing (steps X Y) where
+  empty_mem := by simpa using q0 (∅ : Set X) (univ : Set Y) MeasurableSet.empty MeasurableSet.univ
   union_mem := by
     rintro _ _ ⟨a, rfl⟩ ⟨b, rfl⟩
     exact ⟨Expr.union a b, rfl⟩
@@ -20,34 +20,34 @@ lemma ring_steps : IsSetRing (steps X Y) where
     rintro _ _ ⟨a, rfl⟩ ⟨b, rfl⟩
     exact ⟨Expr.diff a b, rfl⟩
 
-lemma univ_mem_steps : (univ : Set (X × Y)) ∈ steps X Y := by
-  simpa using rect_mem (univ : Set X) (univ : Set Y) MeasurableSet.univ MeasurableSet.univ
+lemma q2 : (univ : Set (X × Y)) ∈ steps X Y := by
+  simpa using q0 (univ : Set X) (univ : Set Y) MeasurableSet.univ MeasurableSet.univ
 
-lemma meas_steps {s : Set (X × Y)} (hs : s ∈ steps X Y) : MeasurableSet s := by
+lemma q3 {s : Set (X × Y)} (hs : s ∈ steps X Y) : MeasurableSet s := by
   obtain ⟨e, rfl⟩ := hs
   induction e with
   | rect s t hs ht => exact hs.prod ht
   | union a b ha hb => exact ha.union hb
   | diff a b ha hb => exact ha.diff hb
 
-lemma gen_steps : (inferInstance : MeasurableSpace (X × Y)) = MeasurableSpace.generateFrom (steps X Y) := by
+lemma q4 : (inferInstance : MeasurableSpace (X × Y)) = MeasurableSpace.generateFrom (steps X Y) := by
   apply le_antisymm
   · rw [← generateFrom_prod]
     apply MeasurableSpace.generateFrom_mono
     rintro _ ⟨s, hs, t, ht, rfl⟩
-    exact rect_mem s t hs ht
-  · exact MeasurableSpace.generateFrom_le fun _ h => meas_steps h
+    exact q0 s t hs ht
+  · exact MeasurableSpace.generateFrom_le fun _ h => q3 h
 
 variable [TopologicalSpace X] [TopologicalSpace Y] [T2Space X] [T2Space Y]
 variable (m : AddContent ℝ≥0∞ (steps X Y))
 
-def Approx (s : Set (X × Y)) : Prop :=
+def q5 (s : Set (X × Y)) : Prop :=
   ∀ ε : ℝ≥0∞, 0 < ε → ∃ k ∈ steps X Y, k ⊆ s ∧ IsCompact k ∧ m (s \ k) ≤ ε
 
-lemma approx_bin {s t : Set (X × Y)} (hs : s ∈ steps X Y) (ht : t ∈ steps X Y)
-    (as : Approx m s) (at' : Approx m t) :
-    Approx m (s ∪ t) ∧ Approx m (s ∩ t) := by
-  have hR : IsSetRing (steps X Y) := ring_steps
+lemma q6 {s t : Set (X × Y)} (hs : s ∈ steps X Y) (ht : t ∈ steps X Y)
+    (as : q5 m s) (at' : q5 m t) :
+    q5 m (s ∪ t) ∧ q5 m (s ∩ t) := by
+  have hR : IsSetRing (steps X Y) := q1
   have combine (ε : ℝ≥0∞) (he : 0 < ε) :
       ∃ k l, k ∈ steps X Y ∧ l ∈ steps X Y ∧ k ⊆ s ∧ l ⊆ t ∧
         IsCompact k ∧ IsCompact l ∧ m ((s \ k) ∪ (t \ l)) ≤ ε := by
@@ -71,23 +71,23 @@ lemma approx_bin {s t : Set (X × Y)} (hs : s ∈ steps X Y) (ht : t ∈ steps X
     simp only [Set.mem_sdiff, mem_inter_iff, mem_union] at hx ⊢
     tauto
 
-lemma approx_rect [BorelSpace X] [BorelSpace Y] (μ : Measure X) (ν : Measure Y)
+lemma q7 [BorelSpace X] [BorelSpace Y] (μ : Measure X) (ν : Measure Y)
     [IsFiniteMeasure μ] [IsFiniteMeasure ν] [Measure.InnerRegularCompactLTTop μ] [Measure.InnerRegularCompactLTTop ν]
     (hm : ∀ s : Set X, MeasurableSet s → m (s ×ˢ (univ : Set Y)) = μ s)
     (hn : ∀ t : Set Y, MeasurableSet t → m ((univ : Set X) ×ˢ t) = ν t)
     (s : Set X) (t : Set Y) (hs : MeasurableSet s) (ht : MeasurableSet t) :
-    Approx m (s ×ˢ t) := by
+    q5 m (s ×ˢ t) := by
   intro ε he
   have hp : ε / 2 ≠ 0 := (ENNReal.div_pos_iff.mpr ⟨he.ne', by simp⟩).ne'
   obtain ⟨k, hks, hkc, hke⟩ := hs.exists_isCompact_sdiff_lt (measure_ne_top μ s) hp
   obtain ⟨l, hlt, hlc, hle⟩ := ht.exists_isCompact_sdiff_lt (measure_ne_top ν t) hp
   have hkm := hkc.isClosed.measurableSet
   have hlm := hlc.isClosed.measurableSet
-  have hR : IsSetRing (steps X Y) := ring_steps
-  refine ⟨k ×ˢ l, rect_mem k l hkm hlm, prod_mono hks hlt, hkc.prod hlc, ?_⟩
-  have h₁ := rect_mem (s \ k) (univ : Set Y) (hs.diff hkm) MeasurableSet.univ
-  have h₂ := rect_mem (univ : Set X) (t \ l) MeasurableSet.univ (ht.diff hlm)
-  refine (addContent_mono hR.isSetSemiring (hR.sdiff_mem (rect_mem s t hs ht) (rect_mem k l hkm hlm))
+  have hR : IsSetRing (steps X Y) := q1
+  refine ⟨k ×ˢ l, q0 k l hkm hlm, prod_mono hks hlt, hkc.prod hlc, ?_⟩
+  have h₁ := q0 (s \ k) (univ : Set Y) (hs.diff hkm) MeasurableSet.univ
+  have h₂ := q0 (univ : Set X) (t \ l) MeasurableSet.univ (ht.diff hlm)
+  refine (addContent_mono hR.isSetSemiring (hR.sdiff_mem (q0 s t hs ht) (q0 k l hkm hlm))
     (hR.union_mem h₁ h₂) ?_).trans ((addContent_union_le hR h₁ h₂).trans ?_)
   · intro x hx
     simp only [Set.mem_sdiff, mem_prod, mem_union, mem_univ, and_true, true_and] at hx ⊢
@@ -95,33 +95,33 @@ lemma approx_rect [BorelSpace X] [BorelSpace Y] (μ : Measure X) (ν : Measure Y
   · rw [hm _ (hs.diff hkm), hn _ (ht.diff hlm)]
     exact (add_le_add hke.le hle.le).trans_eq (ENNReal.add_halves ε)
 
-lemma approx_steps (hr : ∀ (s : Set X) (t : Set Y), MeasurableSet s → MeasurableSet t → Approx m (s ×ˢ t))
-    (e : Expr X Y) : Approx m e.eval ∧ Approx m e.evalᶜ := by
-  have hR : IsSetRing (steps X Y) := ring_steps
+lemma q8 (hr : ∀ (s : Set X) (t : Set Y), MeasurableSet s → MeasurableSet t → q5 m (s ×ˢ t))
+    (e : Expr X Y) : q5 m e.eval ∧ q5 m e.evalᶜ := by
+  have hR : IsSetRing (steps X Y) := q1
   have he (a : Expr X Y) : a.eval ∈ steps X Y := ⟨a, rfl⟩
-  have hc (a : Expr X Y) : a.evalᶜ ∈ steps X Y := by rw [compl_eq_univ_sdiff]; exact hR.sdiff_mem univ_mem_steps (he a)
+  have hc (a : Expr X Y) : a.evalᶜ ∈ steps X Y := by rw [compl_eq_univ_sdiff]; exact hR.sdiff_mem q2 (he a)
   induction e with
   | rect s t hs ht =>
-    change Approx m (s ×ˢ t) ∧ Approx m (s ×ˢ t)ᶜ
+    change q5 m (s ×ˢ t) ∧ q5 m (s ×ˢ t)ᶜ
     rw [compl_prod_eq_union]
-    exact ⟨hr s t hs ht, (approx_bin m (rect_mem _ _ hs.compl MeasurableSet.univ)
-      (rect_mem _ _ MeasurableSet.univ ht.compl) (hr _ _ hs.compl MeasurableSet.univ)
+    exact ⟨hr s t hs ht, (q6 m (q0 _ _ hs.compl MeasurableSet.univ)
+      (q0 _ _ MeasurableSet.univ ht.compl) (hr _ _ hs.compl MeasurableSet.univ)
       (hr _ _ MeasurableSet.univ ht.compl)).1⟩
   | union a b ha hb =>
-    change Approx m (a.eval ∪ b.eval) ∧ Approx m (a.eval ∪ b.eval)ᶜ
+    change q5 m (a.eval ∪ b.eval) ∧ q5 m (a.eval ∪ b.eval)ᶜ
     rw [compl_union]
-    exact ⟨(approx_bin m (he a) (he b) ha.1 hb.1).1,
-      (approx_bin m (hc a) (hc b) ha.2 hb.2).2⟩
+    exact ⟨(q6 m (he a) (he b) ha.1 hb.1).1,
+      (q6 m (hc a) (hc b) ha.2 hb.2).2⟩
   | diff a b ha hb =>
-    change Approx m (a.eval \ b.eval) ∧ Approx m (a.eval \ b.eval)ᶜ
+    change q5 m (a.eval \ b.eval) ∧ q5 m (a.eval \ b.eval)ᶜ
     rw [Set.sdiff_eq, compl_inter, compl_compl]
-    exact ⟨(approx_bin m (he a) (hc b) ha.1 hb.2).2,
-      (approx_bin m (hc a) (he b) ha.2 hb.1).1⟩
+    exact ⟨(q6 m (he a) (hc b) ha.1 hb.2).2,
+      (q6 m (hc a) (he b) ha.2 hb.1).1⟩
 
-lemma continuous_empty (ha : ∀ s ∈ steps X Y, Approx m s)
+lemma q9 (ha : ∀ s ∈ steps X Y, q5 m s)
     {s : ℕ → Set (X × Y)} (hs : ∀ n, s n ∈ steps X Y) (hd : Antitone s)
     (he : (⋂ n, s n) = ∅) : Tendsto (fun n => m (s n)) atTop (𝓝 0) := by
-  have hR : IsSetRing (steps X Y) := ring_steps
+  have hR : IsSetRing (steps X Y) := q1
   rw [ENNReal.tendsto_atTop_zero_iff_lt_of_antitone (fun _ _ hij => addContent_mono hR.isSetSemiring (hs _) (hs _) (hd hij))]
   intro ε hp
   obtain ⟨δ, hδ, hsum⟩ := ENNReal.exists_pos_sum_of_countable' hp.ne' ℕ
@@ -157,21 +157,21 @@ theorem OMA.solution : type_of% @OMA.S_mo_196352.main := by
   intro X Y _ _ _ _ μ ν _ _ m hm hn
   letI := upgradeStandardBorel X
   letI := upgradeStandardBorel Y
-  have hR : IsSetRing (steps X Y) := ring_steps
+  have hR : IsSetRing (steps X Y) := q1
   have hu : m univ = 1 := by simpa using hm univ MeasurableSet.univ
   have hfin : ∀ s ∈ steps X Y, m s ≠ ∞ := fun s hs =>
-    ne_top_of_le_ne_top (by simp [hu]) (addContent_mono hR.isSetSemiring hs univ_mem_steps (subset_univ s))
-  have ha : ∀ s ∈ steps X Y, Approx m s := by
+    ne_top_of_le_ne_top (by simp [hu]) (addContent_mono hR.isSetSemiring hs q2 (subset_univ s))
+  have ha : ∀ s ∈ steps X Y, q5 m s := by
     rintro _ ⟨e, rfl⟩
-    exact (approx_steps m (approx_rect m μ ν hm hn) e).1
+    exact (q8 m (q7 m μ ν hm hn) e).1
   have hsig : m.IsSigmaSubadditive := isSigmaSubadditive_of_addContent_iUnion_eq_tsum hR
     (fun f hf huf hd => addContent_iUnion_eq_sum_of_tendsto_zero hR m hfin
-      (fun _ hs hd he => continuous_empty m ha hs hd he) hf huf hd)
-  let γ := m.measure hR.isSetSemiring gen_steps.le hsig
-  have hg : ∀ s ∈ steps X Y, γ s = m s := fun s hs => m.measure_eq hR.isSetSemiring gen_steps hsig hs
+      (fun _ hs hd he => q9 m ha hs hd he) hf huf hd)
+  let γ := m.measure hR.isSetSemiring q4.le hsig
+  have hg : ∀ s ∈ steps X Y, γ s = m s := fun s hs => m.measure_eq hR.isSetSemiring q4 hsig hs
   refine ⟨γ, hg, ?_⟩
   intro τ hτ
-  haveI : IsFiniteMeasure τ := ⟨by rw [hτ _ univ_mem_steps, hu]; simp⟩
-  exact ext_of_generate_finite _ gen_steps hR.isSetSemiring.isPiSystem
+  haveI : IsFiniteMeasure τ := ⟨by rw [hτ _ q2, hu]; simp⟩
+  exact ext_of_generate_finite _ q4 hR.isSetSemiring.isPiSystem
     (fun s hs => (hτ s hs).trans (hg s hs).symm)
-    ((hτ _ univ_mem_steps).trans (hg _ univ_mem_steps).symm)
+    ((hτ _ q2).trans (hg _ q2).symm)
