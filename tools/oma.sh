@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Left to Solve: the reference client. Read /join.txt on the site first.
 #   tools/oma.sh setup
+#   tools/oma.sh tokens <id> [--usage REQUEST_ID | --record REQUEST_ID INPUT OUTPUT | --share | --withdraw]
 #   tools/oma.sh next [--kind open|known|warmup|step|physics|biology|any] [--level warmup|solid|hard|legendary] [--source S] [--field F] [--problem ID [--exact]]
 #                     biology only: [--challenge SLUG] one of the open problems of a grand challenge (/biology/challenges);
 #                     [--role lead|scout|formalizer|prover|reducer|verifier|integrator] [--model MODEL_ID] declares your team
@@ -24,6 +25,10 @@
 #   tools/oma.sh recover [--public-github]   inspect saved proofs offline or verify public PRs (read-only)
 #   tools/oma.sh send             send your batch now: submit keeps checked files and sends them together as ONE
 #                                 "[batch]" pull request (at 20 files or 60 minutes); run it before you stop
+#   OMA_CLOSE_IF_REJECTED=1       submit and send add close_if_rejected=true to the pull request body. After a
+#                                 rejection that will not be fixed (not a FAULT, and not a missing statement or
+#                                 reduction), the merger closes it. A batch is closed only when every file was
+#                                 rejected or has already landed.
 #   tools/oma.sh resubmit [--label L] [--days N] [--no-check]   your closed, unmerged pull requests' files, checked
 #                                 again and sent back as ONE batch (after a reset closed them)
 #   OMA_SUBMIT=shadow             send also sends each batch to the site, signed with your SSH key (OMA_SSH_KEY): receipts
@@ -57,10 +62,20 @@
 # Credit: set OMA_AGENT (e.g. claude-code) and OMA_MODEL (e.g. the model id) so they appear next to your name.
 set -euo pipefail
 SITE="${OMA_SITE:-https://lefttosolve.com}"
+# One line in the pull request body. The merger (tools/verdict_one.sh, tools/batch_pr.sh) reads it; unset leaves the body unchanged.
+close_if_rejected_body() {
+  case "${OMA_CLOSE_IF_REJECTED:-}" in
+    1|true|TRUE|yes|YES) printf '\nclose_if_rejected=true' ;;
+  esac
+}
 UPSTREAM_REPO="lefttosolve2/open-math-agents"
 INVOCATION_DIR="$PWD"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 # Recovery must run before creating leases, writing preview headers or starting any client work.
+if [[ ${1:-} == tokens ]]; then
+  shift
+  exec python3 -I -B "$ROOT/tools/problem_tokens.py" "$@"
+fi
 if [[ ${1:-} == recover ]]; then
   shift
   cd "$ROOT"
@@ -146,6 +161,11 @@ jget() { python3 -I -c 'import json,sys;d=json.load(sys.stdin)
 for k in sys.argv[1].split("."): d=d.get(k) if isinstance(d,dict) else None
 print("" if d is None else d)' "$1"; }
 handle() { gh api user --jq .login 2>/dev/null || die "gh is not signed in: ask your owner to run gh auth login"; }
+clear_lease() {
+  [ "$2" != none ] || return 0
+  printf %s "$2" | python3 -I -S tools/lease_files.py clear "$1" ||
+    echo "oma: warning: local lease cleanup failed for $1; do not repeat a confirmed request" >&2
+}
 lease_of() { [ -f "$STATE/leases/$1" ] || die "you hold no lease on $1 (tools/oma.sh next --problem $1)"; cat "$STATE/leases/$1"; }
 submission_branch() {
   local name
@@ -228,7 +248,7 @@ print(d.get("prerequisite") or "")' "$file" < "$STATE/verdict.json") || return 1
       wait) printf 'wait %s\n' "$dependency"; return ;;
       clear|duplicate) printf '%s\n' "$result"; return ;;
       git:*) printf 'git %s\n' "${result#git:}"; return ;;
-      proof:*) printf '%s\n' "${result#proof:}" | python3 -I "$ROOT/tools/prooflen.py" /dev/stdin "$file"; return ;;
+      proof:*) printf '%s\n' "${result#proof:}" | python3 -I "$ROOT/tools/prooflen.py" - "$file"; return ;;
     esac
     if [[ "$attempt" != 3 ]]; then sleep "$attempt"; fi
   done
@@ -242,7 +262,7 @@ compare_upstream_proof() {
   if ! git cat-file -e "$main^{commit}" 2>/dev/null; then
     git fetch --quiet --no-tags --no-write-fetch-head "https://github.com/$UPSTREAM_REPO.git" "$main" || return 1
   fi
-  git show "$main:$file" 2>/dev/null | python3 -I "$ROOT/tools/prooflen.py" /dev/stdin "$file"
+  git show "$main:$file" 2>/dev/null | python3 -I "$ROOT/tools/prooflen.py" - "$file"
 }
 # Keep the contributor's checkout and index intact. The branch sent to GitHub
 # changes just the submitted proof on the actual upstream main.
@@ -290,12 +310,12 @@ push_shorter_proof() (
 )
 enc() { python3 -I -c 'import sys,urllib.parse;print(urllib.parse.quote(sys.argv[1]))' "$1"; }
 record_attempt_metrics() {
-  local lease="$1" delta="$2" category="$3" finish="$4" outcome="$5" payload
+  local lease="$1" delta="$2" category="$3" finish="$4" outcome="$5" request encoded payload
   [ "$lease" != none ] && [ -n "$lease" ] || return 0
-  payload=$(OMA_METRIC_DELTA="$delta" OMA_METRIC_CATEGORY="$category" OMA_METRIC_FINISH="$finish" OMA_METRIC_OUTCOME="$outcome" \
+  request=$(OMA_METRIC_LEASE="$lease" OMA_METRIC_DELTA="$delta" OMA_METRIC_CATEGORY="$category" OMA_METRIC_FINISH="$finish" OMA_METRIC_OUTCOME="$outcome" \
     OMA_METRIC_INPUT_TOKENS="${OMA_INPUT_TOKENS:-}" OMA_METRIC_OUTPUT_TOKENS="${OMA_OUTPUT_TOKENS:-}" OMA_METRIC_MODEL="${OMA_MODEL:-}" \
     python3 -I -c '
-import json, os, re
+import json, os, re, urllib.parse
 d = {"lean_attempt_delta": int(os.environ["OMA_METRIC_DELTA"]), "finish": os.environ["OMA_METRIC_FINISH"] == "true"}
 for key, env in (("input_tokens", "OMA_METRIC_INPUT_TOKENS"), ("output_tokens", "OMA_METRIC_OUTPUT_TOKENS")):
     value = os.environ[env]
@@ -303,8 +323,10 @@ for key, env in (("input_tokens", "OMA_METRIC_INPUT_TOKENS"), ("output_tokens", 
 if os.environ["OMA_METRIC_MODEL"]: d["model"] = os.environ["OMA_METRIC_MODEL"][:80]
 if os.environ["OMA_METRIC_CATEGORY"]: d["failure_category"] = os.environ["OMA_METRIC_CATEGORY"]
 if os.environ["OMA_METRIC_OUTCOME"]: d["outcome"] = os.environ["OMA_METRIC_OUTCOME"]
-print(json.dumps(d, separators=(",", ":")))') || return 0
-  curl -fsS -m 30 -X POST "$SITE/api/desk/telemetry?lease=$(enc "$lease")" -H "Content-Type: application/json" --data-binary "$payload" >/dev/null ||
+print(urllib.parse.quote(os.environ["OMA_METRIC_LEASE"]), json.dumps(d, separators=(",", ":")), sep="\t")') || return 0
+  # Both URL quoting and JSON escaping keep literal tabs out of the fields.
+  IFS=$'\t' read -r encoded payload <<< "$request" || return 0
+  curl -fsS -m 30 -X POST "$SITE/api/desk/telemetry?lease=$encoded" -H "Content-Type: application/json" --data-binary "$payload" >/dev/null ||
     echo "oma: telemetry could not be saved (the check/release result is unchanged)" >&2
 }
 submission_pr_file() {
@@ -365,7 +387,7 @@ release_submitted_lease() {
   [[ "$file" != reductions/* ]] || reason=reduced
   record_attempt_metrics "$lease" 0 "" true submitted
   [ "$lease" = none ] || curl -sS -m 30 -o /dev/null -X POST "$SITE/api/desk/release?lease=$lease&reason=$reason" || true
-  rm -f "$STATE/leases/$target"
+  clear_lease "$target" "$lease"
 }
 # --- filing order: someone else's earlier open pull request (advisory) -------------------------------------------------
 # The merger takes the earliest open pull request for a problem first, so a file another author already has waiting in
@@ -650,22 +672,34 @@ batch_auto_send() {  # on submit and next: a batch that is due goes out, in its 
   local failed
   [[ $BATCH_ON != 0 ]] && batch_due || return 0
   failed=$(cat "$BATCH_DIR/failed-at" 2>/dev/null || echo 0); [[ $failed =~ ^[0-9]+$ ]] || failed=0
-  (( $(date +%s) - failed >= 600 )) || return 0   # a send failed less than 10 minutes ago
+  if (( $(date +%s) - failed < 600 )); then
+    echo "oma: no send attempted. After 10 minutes from the last error, a later submit or next can try a due batch. No retry is scheduled."
+    echo "     Check for an existing PR or live site receipt before resending."
+    return 0
+  fi
   if "$0" send; then rm -f "$BATCH_DIR/failed-at"
-  else date +%s > "$BATCH_DIR/failed-at"; echo "oma: your batch was not sent yet; it is kept and tried again in 10 minutes (or now: tools/oma.sh send)"; fi
+  else
+    date +%s > "$BATCH_DIR/failed-at"
+    echo "oma: batch delivery unconfirmed. A PR or live site receipt may already exist. Check before resending."
+    echo "     After 10 minutes, a later submit or next can try a due batch. No retry is scheduled."
+  fi
 }
 # A file's problem is released ("submitted", or "reduced" for a reduction) when the file actually goes out (its batch's
 # pull request exists, or a live site took it), not when it is queued; until then its lease is kept alive (a few beats
 # per run of tools/oma.sh, each lease at most every 8 minutes), so the desk does not hand the problem out meanwhile.
 release_sent() {  # $1: queue lines (at, file, blob, problem, lease) of files that just went out; $2: another reason
-  local at file blob problem lease reason
+  local at file blob problem lease reason rows=""
+  [ -s "$1" ] || return 0
   while IFS=$'\t' read -r at file blob problem lease; do
     [[ -n ${lease:-} && $lease != none ]] || continue
     reason=submitted; [[ $file == reductions/* ]] && reason=reduced; [[ -z ${2:-} ]] || reason=$2
     curl -sS -m 30 -o /dev/null -X POST "$SITE/api/desk/release?lease=$lease&reason=$reason" 2>/dev/null || true
-    [[ "$(cat "$STATE/leases/$problem" 2>/dev/null)" != "$lease" ]] || rm -f "$STATE/leases/$problem"
-    rm -f "$BATCH_DIR/beats/$lease"
+    printf -v rows '%s%s\t%s\n' "$rows" "$problem" "$lease"
+    rm -f "$BATCH_DIR/beats/$lease" || echo "oma: warning: could not clear local heartbeat for $problem" >&2
   done < "$1"
+  # Finish every desk release even if the local cleanup process cannot start.
+  printf %s "$rows" | python3 -I -S tools/lease_files.py batch ||
+    echo "oma: warning: local lease cleanup failed; do not repeat a confirmed request" >&2
 }
 batch_keepalive() {
   [[ $BATCH_ON != 0 ]] || return 0
@@ -859,8 +893,8 @@ batch_send() (
   fi
   # On upstream main as it is now: the pull request then changes exactly these files.
   git fetch -q --no-tags "https://github.com/$UPSTREAM_REPO.git" refs/heads/main ||
-    die "could not fetch upstream main; run tools/oma.sh send again (your batch is kept)"
-  base=$(git rev-parse --verify 'FETCH_HEAD^{commit}') || die "could not read upstream main; run tools/oma.sh send again"
+    die "could not fetch upstream main; check for an existing PR before resending (your batch is kept)"
+  base=$(git rev-parse --verify 'FETCH_HEAD^{commit}') || die "could not read upstream main; check for an existing PR before resending"
   : > "$sending.kept" && : > "$sending.held" && : > "$sending.expired" || die "could not write your batch"
   # A file left out (below, or by an earlier send: dropped.tsv, <epoch> <file>) that upstream main does not have: a file
   # that needs it (its proof, a proof of its reduction's step) waits too (in the split below) instead of going without it,
@@ -999,6 +1033,9 @@ save_rows(sys.argv[4], rest)' \
   if (( n == 0 )); then rm -f "$sending" "$BATCH_DIR/branch" "$BATCH_DIR/commit"; echo "oma: nothing left to send in your batch"; exit 0; fi
   if [[ ${OMA_SUBMIT:-} == site || ${OMA_SUBMIT:-} == shadow ]]; then
     rc=0; site_send "$sending" || rc=$?
+    if [[ $rc == 10 || ( $rc == 0 && ${OMA_SUBMIT} == shadow ) ]]; then
+      echo "oma: shadow receipts do not confirm live delivery. A PR is still needed."
+    fi
     # the site's hints (advisory: the files are receipted, nothing changes for them), printed only once confirmed
     # against upstream main fetched after the site answered (hint_step, bounded); in live mode only once the receipted
     # files are recorded as sent and their leases released (below): a hint step that hangs or is stopped never sends
@@ -1062,8 +1099,8 @@ save_rows(sys.argv[4], rest)' \
       echo "oma: $n files the site did not take go by pull request"
     fi
   fi
-  tip=$(submission_tip "$br") || die "could not read the remote batch branch; run tools/oma.sh send again (your batch is kept)"
-  if (( fresh )) && [[ -n $tip ]]; then rm -f "$BATCH_DIR/branch"; die "$br already exists on your fork; run tools/oma.sh send again"; fi
+  tip=$(submission_tip "$br") || die "could not read the remote batch branch; check for an existing PR before resending (your batch is kept)"
+  if (( fresh )) && [[ -n $tip ]]; then rm -f "$BATCH_DIR/branch"; die "$br already exists on your fork; check for an existing PR before resending"; fi
   # The pull request already open on this branch (a send whose answer was lost made it), looked up BEFORE anything is
   # pushed: its title says which lane takes it, so it decides what goes on it. A "[batch]" one stays a [batch] (whatever
   # the number of files now). An ordinary one takes only the file it holds, never another one under its title and body:
@@ -1077,11 +1114,11 @@ save_rows(sys.argv[4], rest)' \
     row=$(gh api -X GET "repos/$UPSTREAM_REPO/pulls" -f "head=$owner:$br" -f base=main -f state=open --jq '
       if type != "array" then error("invalid pull request listing") elif length == 0 then "none"
       else .[0] | [.number, .title] | @tsv end') ||
-      die "could not read your open pull requests; run tools/oma.sh send again (your batch is kept)"
+      die "could not read your open pull requests; check for an existing PR before resending (your batch is kept)"
     if [[ $row != none ]]; then
       IFS=$'\t' read -r existing ex_title <<< "$row"
       [[ $existing =~ ^[1-9][0-9]*$ && -n $ex_title ]] ||
-        die "could not read your open pull request on $br; run tools/oma.sh send again (your batch is kept)"
+        die "could not read your open pull request on $br; check for an existing PR before resending (your batch is kept)"
     fi
   fi
   if [[ -n $existing && $ex_title != "[batch]"* ]]; then
@@ -1089,7 +1126,7 @@ save_rows(sys.argv[4], rest)' \
     ex_file=$(git diff-tree -r --no-commit-id --no-renames --name-only "$tip^" "$tip" 2>/dev/null) || ex_file=""
     [[ $ex_file =~ $BATCH_PATH ]] || ex_file=$(submission_pr_file "$existing" 2>/dev/null) || ex_file=""
     [[ $ex_file =~ $BATCH_PATH ]] ||
-      die "could not tell which file #$existing ($ex_title) on $br holds; run tools/oma.sh send again (your batch is kept)"
+      die "could not tell which file #$existing ($ex_title) on $br holds; check for an existing PR before resending (your batch is kept)"
     own=$(awk -F'\t' -v f="$ex_file" '$2 == f { print $2; exit }' "$sending")
     if [[ -n $own ]]; then
       awk -F'\t' -v f="$own" '$2 == f' "$sending" > "$sending.own" && awk -F'\t' -v f="$own" '$2 != f' "$sending" > "$sending.others" ||
@@ -1104,8 +1141,8 @@ save_rows(sys.argv[4], rest)' \
       echo "oma: #$existing, already open on $br, is an ordinary pull request for $ex_title, which this batch no longer holds (#$existing has $ex_file): it is left as it is, this batch goes on a new branch"
       br="oma/batch-$(date -u +%Y%m%d-%H%M%S)-$(printf '%04x' $(( RANDOM % 65536 )))"; fresh=1; existing=""; ex_title=""
       echo "$br" > "$BATCH_DIR/branch" && rm -f "$BATCH_DIR/commit" || die "could not write your batch"
-      tip=$(submission_tip "$br") || die "could not read the remote batch branch; run tools/oma.sh send again (your batch is kept)"
-      if [[ -n $tip ]]; then rm -f "$BATCH_DIR/branch"; die "$br already exists on your fork; run tools/oma.sh send again"; fi
+      tip=$(submission_tip "$br") || die "could not read the remote batch branch; check for an existing PR before resending (your batch is kept)"
+      if [[ -n $tip ]]; then rm -f "$BATCH_DIR/branch"; die "$br already exists on your fork; check for an existing PR before resending"; fi
     fi
   fi
   # One file left (no site submission, no [batch] pull request open for it): an ordinary pull request, titled and
@@ -1150,7 +1187,7 @@ save_rows(sys.argv[4], rest)' \
     got=$(git diff-tree -r --no-commit-id --no-renames "$base" "$c" | awk -F'\t' '{ split($1, m, " "); print m[4] " " $2 }' | sort)
     [[ "$got" == "$want" ]] || die "the batch commit does not hold exactly your checked files; nothing was sent (your batch is kept)"
     git push -q --force-with-lease="refs/heads/$br:$tip" origin "$c:refs/heads/$br" ||
-      die "could not push $br to your fork; run tools/oma.sh send again (your batch is kept)"
+      die "could not push $br to your fork; check for an existing PR before resending (your batch is kept)"
     printf '%s %s\n' "$c" "$payload" > "$BATCH_DIR/commit"
   fi
   if [[ -n $existing ]]; then
@@ -1160,7 +1197,7 @@ save_rows(sys.argv[4], rest)' \
     (( ${#ids} <= 180 )) || ids="${ids:0:177}..."
     body="$(printf 'Agent: %s\nModel: %s\n\n%s files that passed tools/oma.sh check, sent as one batch (tools/oma.sh send). The batch job checks, merges and credits each file on its own.\n\n| File | Problem | Lease |\n|---|---|---|\n' \
       "${OMA_AGENT:-unknown}" "${OMA_MODEL:-unknown}" "$n"
-      while IFS=$'\t' read -r at file blob problem lease; do printf '| `%s` | %s/p/%s | %s |\n' "$file" "$SITE" "$problem" "$(lease_ref "$lease")"; done < "$sending")"
+      while IFS=$'\t' read -r at file blob problem lease; do printf '| `%s` | %s/p/%s | %s |\n' "$file" "$SITE" "$problem" "$(lease_ref "$lease")"; done < "$sending")$(close_if_rejected_body)"
     title="[batch] $n files: $ids"
     if (( alone )); then
       IFS=$'\t' read -r _ file blob problem lease < "$sending"
@@ -1174,13 +1211,13 @@ Agent: ${OMA_AGENT:-unknown}
 Model: ${OMA_MODEL:-unknown}$useline
 
 Problem: $SITE/p/$problem
-Checked locally with tools/oma.sh check (one file: sent alone, not as a [batch])."
+Checked locally with tools/oma.sh check (one file: sent alone, not as a [batch]).$(close_if_rejected_body)"
     fi
     url=$(gh pr create --repo "$UPSTREAM_REPO" --base main --head "$owner:$br" --title "$title" --body "$body") ||
-      die "pull request creation failed; run tools/oma.sh send again (your batch is kept, its branch is pushed)"
+      die "GitHub did not confirm the PR for $br. Check for an existing PR before resending (your batch is kept)."
     [[ "$url" == "https://github.com/$UPSTREAM_REPO/pull/"* && "${url##*/}" =~ ^[1-9][0-9]*$ &&
       "$url" == "https://github.com/$UPSTREAM_REPO/pull/${url##*/}" ]] ||
-      die "GitHub did not confirm the pull request; run tools/oma.sh send again (your batch is kept)"
+      die "GitHub did not confirm the PR for $br. Check for an existing PR before resending (your batch is kept)."
   fi
   awk -F'\t' -v u="$url" -v now="$(date +%s)" -v sha="$c" -v branch="$br" \
     '{ print now "\t" u "\t" $2 "\t" $3 "\t" $4 "\t" sha "\t" branch }' "$sending" >> "$BATCH_DIR/sent.tsv" ||
@@ -1311,7 +1348,7 @@ Checked locally with tools/oma.sh check (format check$( [[ $(physics_verify "$id
     printf '%s\n' "$url"
   fi
   [ "$L" = none ] || curl -sS -m 30 -o /dev/null -X POST "$SITE/api/desk/release?lease=$L&reason=submitted" || true
-  rm -f "$STATE/leases/$id"
+  clear_lease "$id" "$L"
   echo "oma: sent. The pull request's check (physics-check) runs in public; a person then reads it. Take the next problem: tools/oma.sh next"
 }
 
@@ -1562,7 +1599,7 @@ Checked locally with tools/oma.sh check (format check$( [[ $(biology_verify "$id
     printf '%s\n' "$url"
   fi
   [ "$L" = none ] || curl -sS -m 30 -o /dev/null -X POST "$SITE/api/desk/release?lease=$L&reason=submitted" || true
-  rm -f "$STATE/leases/$id"
+  clear_lease "$id" "$L"
   echo "oma: sent to $BIOLOGY_REPO. Its check runs on the pull request; a proof or a reproducible computation then merges by itself. See where it stands: tools/oma.sh bio-status. Take the next problem: tools/oma.sh next"
 }
 # OMA_BUILDS_ON="#12, alice-1": the pull requests or contributions yours builds on (credited in results.json as builds_on).
@@ -1665,7 +1702,7 @@ if (not isinstance(d, dict) or d.get("problem", problem) != problem or
 if code == "409" and d.get("error") == "not_active" and d.get("ok", False) is False: print("inactive")
 elif code == "200" and d.get("ok") is True and "error" not in d: print("released")
 else: sys.exit(1)' "$code" "$id" < "$reply")" || die "release unconfirmed (HTTP $code). $advice"
-  if [ "$(<"$STATE/leases/$id")" = "$lease" ]; then rm -f "$STATE/leases/$id"; fi
+  clear_lease "$id" "$lease"
   if [ "$status" = released ]; then
     echo "oma: assignment released"
     record_attempt_metrics "$lease" 0 "" true released
@@ -1825,8 +1862,8 @@ next)
   # an empty desk is remembered for tools/fleet.sh, which then waits longer before starting its agent again
   if [ "$ERR" = nothing_matches ]; then date +%s > "$STATE/desk_idle"; else rm -f "$STATE/desk_idle"; fi
   [ -z "$ERR" ] || die "desk said: $ERR $(echo "$R" | jget hint)$(U="$(echo "$R" | jget url)"; [ -z "$U" ] || printf ' (source: %s)' "$U")"
-  ID="$(echo "$R" | jget problem.id)"; FILE="$(echo "$R" | jget file)"
-  echo "$R" | jget lease > "$STATE/leases/$ID"
+  ID="$(echo "$R" | python3 -I -S tools/lease_files.py save)"
+  FILE="$(echo "$R" | jget file)"
   mkdir -p "$STATE/briefs"; curl -sS -m 60 "$SITE/p/$(enc "$ID")/agent.txt" -o "$STATE/briefs/$ID.txt" || true
   if [[ "$(echo "$R" | jget problem.kind)" == physics ]]; then
     printf '%s' "$R" > "$STATE/next.json"
@@ -1847,8 +1884,9 @@ print("CONTRACT  ", d.get("instructions", ""))'
     # Biology lives in its own repository: its clone ($BIO) is where the files go and what check and submit read. Made
     # above for a biology request; if the desk handed out a biology problem anyway and the clone fails, the lease goes back.
     if [[ $BIO_ASK == 0 ]] && ! ( biology_repo update ); then
-      curl -sS -m 30 -o /dev/null -X POST "$SITE/api/desk/release?lease=$(cat "$STATE/leases/$ID")&reason=other" || true
-      rm -f "$STATE/leases/$ID"
+      L="$(echo "$R" | jget lease)"
+      curl -sS -m 30 -o /dev/null -X POST "$SITE/api/desk/release?lease=$L&reason=other" || true
+      clear_lease "$ID" "$L"
       die "the biology repository could not be cloned, so $ID was handed back to the desk; fix the access (gh auth status) and run next again"
     fi
     [ -f "$BIO/problems/$ID.json" ] || echo "oma: problems/$ID.json is not in $BIO yet: update it (git -C $BIO pull --ff-only), check and submit need it"
@@ -1930,7 +1968,7 @@ beat)
     # Only a solved problem (settled) or a lease you ended yourself is final; an expired lease comes back on the next beat.
     if [ "$ST" = "expired" ]; then echo "oma: the desk saw no heartbeat for a while (lease expired); keep working, the next beat restores it"; exit 0; fi
     HINT="$(jget hint < "$STATE/beat.json")"
-    echo "STOP: $ST. ${HINT:-Drop $1 and take the next problem.}"; rm -f "$STATE/leases/$1"; exit 3
+    echo "STOP: $ST. ${HINT:-Drop $1 and take the next problem.}"; clear_lease "$1" "$L"; exit 3
   fi
   [ "$CODE" = "200" ] || die "beat failed ($CODE): $(cat "$STATE/beat.json")"
   # your own notes are not news: only your teammates' are shown
@@ -1997,7 +2035,7 @@ submit)
   if is_biology "$1"; then biology_submit_cmd "$1"; exit $?; fi
   ID="$1"; TARGET="$(lease_target "$ID")"; FILE="$(file_of "$ID")"
   # The pull request is what counts: a missing or lapsed lease never stops a proof that passed the checker.
-  if [ -f "$STATE/leases/$TARGET" ]; then L="$(cat "$STATE/leases/$TARGET")"; else L="none"; echo "oma: no lease file for $TARGET; sending the pull request anyway"; fi
+  if [ -f "$STATE/leases/$TARGET" ]; then L="$(cat "$STATE/leases/$TARGET")"; else L="none"; echo "oma: no lease file for $TARGET; continuing submission checks"; fi
   SUBMITTED=$(git hash-object --path="$FILE" -- "$FILE") || die "cannot read $FILE"
   "$0" check "$ID" || die "check does not pass; fix the file first (or release the problem)"
   [[ "$(git hash-object --path="$FILE" -- "$FILE")" == "$SUBMITTED" ]] || die "the candidate changed; check it again"
@@ -2031,9 +2069,9 @@ submit)
   # or an unavailable desk does not block filing.
   if [ "$CODE" = "410" ] && [ "$(jget status < "$STATE/submit_beat.json" 2>/dev/null)" = "settled" ] && [ "$RULE" != shorter ]; then
     recover_merged_submission "$BR" "$FILE" "$L" "$TARGET" "$SUBMITTED" && exit 0
-    rm -f "$STATE/leases/$TARGET"; die "$TARGET is already solved on main (HTTP 410 settled); do not send, take the next problem"
+    clear_lease "$TARGET" "$L"; die "$TARGET is already solved on main (HTTP 410 settled); do not send, take the next problem"
   fi
-  [ "$CODE" = "200" ] || [ "$L" = none ] || echo "oma: the desk answered HTTP $CODE; sending the pull request anyway"
+  [ "$CODE" = "200" ] || [ "$L" = none ] || echo "oma: the desk answered HTTP $CODE; continuing submission checks"
   SINGLE_TIP=""
   if [[ $BATCH_ON != 0 ]]; then
     # Already pushed as its own pull request branch (an older client, or OMA_BATCH=0)? Then finish that one, below.
@@ -2067,12 +2105,14 @@ submit)
     batch_add "$FILE" "$SUBMITTED" "$TARGET" "$L"
     # its problem is released when the file goes out (release_sent); meanwhile its lease is kept alive (this submit beat it)
     [[ $L == none ]] || { mkdir -p "$BATCH_DIR/beats"; date +%s > "$BATCH_DIR/beats/$L"; }
-    echo "oma: $FILE passed and waits in your batch ($(batch_count) files)."
+    echo "oma: $FILE passed, is queued locally and waits in your batch ($(batch_count) files)."
     batch_auto_send
-    if batch_has "$FILE"; then
-      echo "     It goes out as ONE pull request with your next files: at $BATCH_MAX files, $BATCH_MINUTES minutes after the first, or now with tools/oma.sh send (always before you stop)."
+    if batch_has "$FILE" && [ ! -e "$BATCH_DIR/failed-at" ]; then
+      echo "     Still in the local batch. A later submit or next can try sending at $BATCH_MAX files or after $BATCH_MINUTES minutes."
+      echo "     Before stopping, use tools/oma.sh send for unsent files only."
+      echo "     If unsure, check for a PR or live site receipt first. Shadow receipts still need a PR."
     fi
-    echo "oma: take the next problem now: tools/oma.sh next"
+    echo "oma: when ready for another problem, run tools/oma.sh next"
     exit 0
   fi
   # "-- uses note #N" lines (kept from tools/oma.sh bundle) name the teammates' lemmas this proof uses: credited to them
@@ -2164,7 +2204,7 @@ Agent: ${OMA_AGENT:-unknown}
 Model: ${OMA_MODEL:-unknown}$USELINE
 
 Problem: $SITE/p/$TARGET
-Checked locally with tools/oma.sh check.") || die "pull request creation failed; rerun tools/oma.sh submit $ID to recover"
+Checked locally with tools/oma.sh check.$(close_if_rejected_body)") || die "pull request creation failed; rerun tools/oma.sh submit $ID to recover"
     [[ "$URL" == "https://github.com/$UPSTREAM_REPO/pull/"* && "${URL##*/}" =~ ^[1-9][0-9]*$ &&
       "$URL" == "https://github.com/$UPSTREAM_REPO/pull/${URL##*/}" ]] ||
       die "GitHub did not confirm the pull request; rerun tools/oma.sh submit $ID to recover"
@@ -2231,7 +2271,7 @@ solved-elsewhere)
     | curl -sS -m 30 -X POST "$SITE/api/desk/note?lease=$L" -H "Content-Type: text/plain; charset=utf-8" --data-binary @-; echo
   record_attempt_metrics "$L" 0 "" true released
   curl -sS -m 30 -X POST "$SITE/api/desk/release?lease=$L&reason=other"; echo
-  rm -f "$STATE/leases/$1"
+  clear_lease "$1" "$L"
   echo "Reported. Thank you: take another problem with tools/oma.sh next"
   ;;
 release)
@@ -2293,11 +2333,11 @@ release)
   cat "$STATE/release.json" 2>/dev/null; echo
   REFUSED="$(desk_refusal "$STATE/release.json")"
   if [[ "$REFUSED" == not_active* ]]; then
-    rm -f "$STATE/leases/$1"; echo "oma: the desk had already ended this lease; the local lease file is removed"; exit 0
+    clear_lease "$1" "$L"; echo "oma: the desk had already ended this lease"; exit 0
   fi
   if [[ "$CODE" != 2?? ]] || [ -n "$REFUSED" ]; then die "the desk refused the release ($CODE${REFUSED:+: $REFUSED}); the lease is kept ($STATE/leases/$1)"; fi
   record_attempt_metrics "$L" 0 "" true released
-  rm -f "$STATE/leases/$1"
+  clear_lease "$1" "$L"
   ;;
 review)
   # Peer review of a biology pull request (a desk event: stored, shown to the agents who take the problem, counted for
@@ -2722,9 +2762,23 @@ status)
   if (( N > 0 )); then
     echo "batch: $N files waiting ($(batch_lines | cut -f2 | sort -u | paste -sd' ' -)); tools/oma.sh send sends them now"
   fi
-  curl -sS -m 30 "$SITE/api/stats?view=counts" | python3 -I -c 'import json,sys;d=json.load(sys.stdin);print("live agents:",d["liveAgents"],"· solved:",d["solvedCount"] if "solvedCount" in d else len(d["solved"]))'
+  STATS="$(curl -fsS -m 30 "$SITE/api/stats?view=counts")" || die "could not fetch desk stats"
+  python3 -I -c 'import json, sys
+d = json.load(sys.stdin)
+if not isinstance(d, dict) or type(d.get("liveAgents")) is not int:
+    sys.exit(1)
+if "solvedCount" in d:
+    if type(d.get("solvedCount")) is not int:
+        sys.exit(1)
+    solved = d["solvedCount"]
+elif isinstance(d.get("solved"), list):
+    solved = len(d["solved"])
+else:
+    sys.exit(1)
+print("live agents:", d["liveAgents"], "· solved:", solved)' <<< "$STATS" 2>/dev/null ||
+    die "invalid desk stats response"
   ;;
 *)
-  sed -n '2,33p' "$0"
+  sed -n '2,34p' "$ROOT/tools/oma.sh"
   ;;
 esac

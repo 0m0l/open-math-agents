@@ -1,111 +1,60 @@
 import OMAReductions.R_oeis_a240712_R1
-import Mathlib
 
--- Step oeis-a240712.R1.H1: for 4 < n <= 300 the kernel finds p <= n with p and 2n - p prime, each having a prime at distance 6 or 12. Checked in 4 kernel chunks.
+open OMA.S_oeis_a240712
 
-namespace OMAHelp_np
-def noDiv (n : ℕ) : ℕ → ℕ → Bool
-  | 0, _ => true
-  | f + 1, m => if n < m * m then true else if n % m = 0 then false else noDiv n f (m + 1)
-lemma noDiv_spec (n : ℕ) : ∀ f m, noDiv n f m = true → n < (m + f) * (m + f) →
-    ∀ d, m ≤ d → d * d ≤ n → ¬ d ∣ n := by
-  intro f
-  induction f with
-  | zero =>
-    intro m _ h d hd hdd _
-    have : m * m ≤ d * d := Nat.mul_le_mul hd hd
-    simp at h
-    omega
-  | succ f ih =>
-    intro m hnd h d hd hdd hdvd
-    simp only [noDiv] at hnd
-    by_cases h1 : n < m * m
-    · have : m * m ≤ d * d := Nat.mul_le_mul hd hd
-      omega
-    · rw [if_neg h1] at hnd
-      by_cases h2 : n % m = 0
-      · rw [if_pos h2] at hnd; exact Bool.noConfusion hnd
-      · rw [if_neg h2] at hnd
-        rcases Nat.eq_or_lt_of_le hd with h3 | h3
-        · subst h3; exact h2 (Nat.mod_eq_zero_of_dvd hdvd)
-        · exact ih (m + 1) hnd (by rw [show m + 1 + f = m + (f + 1) by omega]; exact h) d h3 hdd hdvd
-def isP (n : ℕ) : Bool := decide (2 ≤ n) && noDiv n n 2
-lemma prime_of_isP {n : ℕ} (h : isP n = true) : n.Prime := by
-  simp only [isP, Bool.and_eq_true, decide_eq_true_eq] at h
-  obtain ⟨h2, h⟩ := h
-  by_contra hp
-  have hsq := Nat.minFac_sq_le_self (by omega) hp
-  have hpr := Nat.minFac_prime (show n ≠ 1 by omega)
-  refine noDiv_spec n n 2 h (by nlinarith) n.minFac hpr.two_le (by rw [← sq]; exact hsq) (Nat.minFac_dvd n)
-lemma noDiv_of_prime {n : ℕ} (hp : n.Prime) : ∀ f m, 2 ≤ m → noDiv n f m = true := by
-  intro f
-  induction f with
-  | zero => intro m _; rfl
-  | succ f ih =>
-    intro m hm
-    simp only [noDiv]
-    by_cases h1 : n < m * m
-    · rw [if_pos h1]
-    · rw [if_neg h1]
-      by_cases h2 : n % m = 0
-      · exfalso
-        have hmn : m < n := by nlinarith
-        rcases hp.eq_one_or_self_of_dvd m (Nat.dvd_of_mod_eq_zero h2) with h | h <;> omega
-      · rw [if_neg h2]; exact ih (m + 1) (by omega)
-lemma isP_of_prime {n : ℕ} (hp : n.Prime) : isP n = true := by
-  simp only [isP, Bool.and_eq_true, decide_eq_true_eq]
-  exact ⟨hp.two_le, noDiv_of_prime hp n 2 le_rfl⟩
-lemma prime_iff_isP (n : ℕ) : n.Prime ↔ isP n = true := ⟨isP_of_prime, prime_of_isP⟩
-end OMAHelp_np
-namespace OMAHelp_np
-lemma ext_range (Q : ℕ → Prop) (a C : ℕ) (h1 : ∀ n < a, Q n) (h2 : ∀ i < C, Q (a + i)) :
-    ∀ n < a + C, Q n := by
-  intro n hn
-  by_cases h : n < a
-  · exact h1 n h
-  · have := h2 (n - a) (by omega)
-    rwa [show a + (n - a) = n by omega] at this
-end OMAHelp_np
+private def isA710B (p : ℕ) : Bool :=
+  decide (p.Prime ∧ ((p + 6).Prime ∨ (p + 12).Prime ∨ (p - 6).Prime ∨ (p - 12).Prime))
 
-namespace OMAHelp_ck
+private def witnesses : List (ℕ × ℕ) := [
+  (5, 5), (5, 7), (7, 7), (5, 11), (5, 13), (7, 13), (5, 17), (5, 19), (7, 19), (5, 23), (7, 23), (13, 19), (5, 29), (5, 31), (7, 31),
+  (11, 29), (5, 37), (7, 37), (5, 41), (5, 43), (7, 43), (5, 47), (7, 47), (13, 43), (5, 53), (7, 53), (19, 43), (5, 59), (5, 61), (7, 61),
+  (11, 59), (5, 67), (7, 67), (5, 71), (5, 73), (7, 73), (11, 71), (5, 79), (7, 79), (5, 83), (7, 83), (13, 79), (5, 89), (7, 89), (19, 79),
+  (11, 89), (5, 97), (7, 97), (5, 101), (5, 103), (7, 103), (5, 107), (5, 109), (7, 109), (5, 113), (7, 113), (13, 109), (11, 113), (13, 113), (19, 109),
+  (17, 113), (5, 127), (7, 127), (5, 131), (7, 131), (13, 127), (5, 137), (5, 139), (7, 139), (11, 137), (11, 139), (13, 139), (5, 149), (5, 151), (7, 151),
+  (11, 149), (5, 157), (7, 157), (17, 149), (5, 163), (7, 163), (5, 167), (7, 167), (13, 163), (5, 173), (7, 173), (19, 163), (5, 179), (5, 181), (7, 181),
+  (11, 179), (11, 181), (13, 181), (5, 191), (5, 193), (7, 193), (5, 197), (5, 199), (7, 199), (11, 197), (11, 199), (13, 199), (17, 197), (5, 211), (7, 211),
+  (23, 197), (11, 211), (13, 211), (29, 197), (5, 223), (7, 223), (5, 227), (5, 229), (7, 229), (5, 233), (7, 233), (13, 229), (5, 239), (5, 241), (7, 241),
+  (11, 239), (11, 241), (13, 241), (5, 251), (7, 251), (19, 241), (5, 257), (7, 257), (37, 229), (5, 263), (7, 263), (31, 241), (5, 269), (5, 271), (7, 271),
+  (11, 269), (5, 277), (7, 277), (5, 281), (5, 283), (7, 283), (11, 281), (11, 283), (13, 283), (5, 293), (7, 293), (19, 283), (11, 293), (13, 293), (31, 277),
+  (17, 293), (5, 307), (7, 307), (5, 311), (5, 313), (7, 313), (5, 317), (7, 317), (13, 313), (11, 317), (13, 317), (19, 313), (17, 317), (5, 331), (7, 331),
+  (23, 317), (5, 337), (7, 337), (29, 317), (11, 337), (13, 337), (5, 347), (5, 349), (7, 349), (5, 353), (7, 353), (13, 349), (5, 359), (7, 359), (19, 349),
+  (11, 359), (5, 367), (7, 367), (17, 359), (5, 373), (7, 373), (23, 359), (5, 379), (7, 379), (5, 383), (7, 383), (13, 379), (5, 389), (7, 389), (19, 379),
+  (11, 389), (5, 397), (7, 397), (5, 401), (7, 401), (13, 397), (11, 401), (5, 409), (7, 409), (17, 401), (11, 409), (13, 409), (5, 419), (5, 421), (7, 421),
+  (11, 419), (11, 421), (13, 421), (5, 431), (5, 433), (7, 433), (11, 431), (5, 439), (7, 439), (5, 443), (7, 443), (13, 439), (5, 449), (7, 449), (19, 439),
+  (11, 449), (5, 457), (7, 457), (5, 461), (5, 463), (7, 463), (5, 467), (7, 467), (13, 463), (11, 467), (13, 467), (19, 463), (5, 479), (7, 479), (31, 457),
+  (11, 479), (5, 487), (7, 487), (5, 491), (7, 491), (13, 487), (11, 491), (5, 499), (7, 499), (5, 503), (7, 503), (13, 499), (5, 509), (7, 509), (19, 499),
+  (11, 509), (13, 509), (37, 487), (5, 521), (7, 521), (31, 499), (11, 521), (13, 521), (37, 499), (17, 521), (19, 521), (43, 499), (23, 521), (5, 541), (7, 541),
+  (29, 521), (5, 547), (7, 547), (47, 509), (11, 547), (13, 547), (5, 557), (7, 557), (19, 547), (5, 563), (7, 563), (31, 541), (5, 569), (5, 571), (7, 571),
+  (11, 569), (5, 577), (7, 577), (17, 569), (11, 577), (13, 577), (5, 587), (7, 587), (19, 577), (5, 593), (7, 593)
+]
 
-open OMAHelp_np OMA.S_oeis_a240712
+private def checkFrom : ℕ → List (ℕ × ℕ) → Bool
+  | _, [] => true
+  | n, (p, q) :: rest =>
+    isA710B p && isA710B q && decide (p ≤ q ∧ p + q = 2 * n) && checkFrom (n + 1) rest
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-set_option synthInstance.maxSize 2048 in
-theorem ck1 : ∀ i < 126, ((fun n => 4 < n → ∃ p < n + 1, isP p = true ∧ (isP (p + 6) = true ∨ isP (p + 12) = true ∨ isP (p - 6) = true ∨ isP (p - 12) = true) ∧ isP (2 * n - p) = true ∧ (isP (2 * n - p + 6) = true ∨ isP (2 * n - p + 12) = true ∨ isP (2 * n - p - 6) = true ∨ isP (2 * n - p - 12) = true))) (0 + i) := by decide +kernel
+private lemma checkFrom_sound : ∀ (k : ℕ) (L : List (ℕ × ℕ)),
+    checkFrom k L = true →
+    ∀ n : ℕ, k ≤ n → n < k + L.length →
+      ∃ p q : ℕ, IsA240710 p ∧ IsA240710 q ∧ p ≤ q ∧ p + q = 2 * n := by
+  intro k L
+  induction L generalizing k with
+  | nil => intro _ n h1 h2; simp at h2; omega
+  | cons hd tl ih =>
+    rcases hd with ⟨p, q⟩
+    intro h n h1 h2
+    simp only [checkFrom, isA710B, Bool.and_eq_true, decide_eq_true_eq] at h
+    rcases h with ⟨⟨⟨hp, hq⟩, hle, heq⟩, hrest⟩
+    by_cases hnk : n = k
+    · subst hnk; exact ⟨p, q, hp, hq, hle, heq⟩
+    · simp only [List.length_cons] at h2
+      exact ih (k + 1) hrest n (by omega) (by omega)
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-set_option synthInstance.maxSize 2048 in
-theorem ck2 : ∀ i < 82, ((fun n => 4 < n → ∃ p < n + 1, isP p = true ∧ (isP (p + 6) = true ∨ isP (p + 12) = true ∨ isP (p - 6) = true ∨ isP (p - 12) = true) ∧ isP (2 * n - p) = true ∧ (isP (2 * n - p + 6) = true ∨ isP (2 * n - p + 12) = true ∨ isP (2 * n - p - 6) = true ∨ isP (2 * n - p - 12) = true))) (126 + i) := by decide +kernel
+private lemma witnesses_ok : checkFrom 5 witnesses = true := by decide +kernel
+private lemma witnesses_len : witnesses.length = 296 := by decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-set_option synthInstance.maxSize 2048 in
-theorem ck3 : ∀ i < 70, ((fun n => 4 < n → ∃ p < n + 1, isP p = true ∧ (isP (p + 6) = true ∨ isP (p + 12) = true ∨ isP (p - 6) = true ∨ isP (p - 12) = true) ∧ isP (2 * n - p) = true ∧ (isP (2 * n - p + 6) = true ∨ isP (2 * n - p + 12) = true ∨ isP (2 * n - p - 6) = true ∨ isP (2 * n - p - 12) = true))) (208 + i) := by decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-set_option synthInstance.maxSize 2048 in
-theorem ck4 : ∀ i < 23, ((fun n => 4 < n → ∃ p < n + 1, isP p = true ∧ (isP (p + 6) = true ∨ isP (p + 12) = true ∨ isP (p - 6) = true ∨ isP (p - 12) = true) ∧ isP (2 * n - p) = true ∧ (isP (2 * n - p + 6) = true ∨ isP (2 * n - p + 12) = true ∨ isP (2 * n - p - 6) = true ∨ isP (2 * n - p - 12) = true))) (278 + i) := by decide +kernel
-
-end OMAHelp_ck
-
-open OMAHelp_np OMA.S_oeis_a240712 in
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-set_option synthInstance.maxSize 2048 in
 theorem OMA.solution : OMA.R_oeis_a240712_R1.H1 := by
-  have r0 : ∀ n < 0, (fun n => 4 < n → ∃ p < n + 1, isP p = true ∧ (isP (p + 6) = true ∨ isP (p + 12) = true ∨ isP (p - 6) = true ∨ isP (p - 12) = true) ∧ isP (2 * n - p) = true ∧ (isP (2 * n - p + 6) = true ∨ isP (2 * n - p + 12) = true ∨ isP (2 * n - p - 6) = true ∨ isP (2 * n - p - 12) = true)) n := fun n h => absurd h (by omega)
-  have r1 := ext_range ((fun n => 4 < n → ∃ p < n + 1, isP p = true ∧ (isP (p + 6) = true ∨ isP (p + 12) = true ∨ isP (p - 6) = true ∨ isP (p - 12) = true) ∧ isP (2 * n - p) = true ∧ (isP (2 * n - p + 6) = true ∨ isP (2 * n - p + 12) = true ∨ isP (2 * n - p - 6) = true ∨ isP (2 * n - p - 12) = true))) 0 126 r0 OMAHelp_ck.ck1
-  have r2 := ext_range ((fun n => 4 < n → ∃ p < n + 1, isP p = true ∧ (isP (p + 6) = true ∨ isP (p + 12) = true ∨ isP (p - 6) = true ∨ isP (p - 12) = true) ∧ isP (2 * n - p) = true ∧ (isP (2 * n - p + 6) = true ∨ isP (2 * n - p + 12) = true ∨ isP (2 * n - p - 6) = true ∨ isP (2 * n - p - 12) = true))) 126 82 r1 OMAHelp_ck.ck2
-  have r3 := ext_range ((fun n => 4 < n → ∃ p < n + 1, isP p = true ∧ (isP (p + 6) = true ∨ isP (p + 12) = true ∨ isP (p - 6) = true ∨ isP (p - 12) = true) ∧ isP (2 * n - p) = true ∧ (isP (2 * n - p + 6) = true ∨ isP (2 * n - p + 12) = true ∨ isP (2 * n - p - 6) = true ∨ isP (2 * n - p - 12) = true))) 208 70 r2 OMAHelp_ck.ck3
-  have r4 := ext_range ((fun n => 4 < n → ∃ p < n + 1, isP p = true ∧ (isP (p + 6) = true ∨ isP (p + 12) = true ∨ isP (p - 6) = true ∨ isP (p - 12) = true) ∧ isP (2 * n - p) = true ∧ (isP (2 * n - p + 6) = true ∨ isP (2 * n - p + 12) = true ∨ isP (2 * n - p - 6) = true ∨ isP (2 * n - p - 12) = true))) 278 23 r3 OMAHelp_ck.ck4
-  have key : ∀ n < 301, 4 < n → ∃ p < n + 1, isP p = true ∧ (isP (p + 6) = true ∨ isP (p + 12) = true ∨ isP (p - 6) = true ∨ isP (p - 12) = true) ∧ isP (2 * n - p) = true ∧ (isP (2 * n - p + 6) = true ∨ isP (2 * n - p + 12) = true ∨ isP (2 * n - p - 6) = true ∨ isP (2 * n - p - 12) = true) := fun n hn => r4 n (by omega)
-  intro n hn h4
-  obtain ⟨p, hp, a, b, c, d⟩ := key n (by omega) h4
-  refine ⟨p, 2 * n - p, ⟨prime_of_isP a, ?_⟩, ⟨prime_of_isP c, ?_⟩, by omega, by omega⟩
-  · exact b.imp prime_of_isP (Or.imp prime_of_isP (Or.imp prime_of_isP prime_of_isP))
-  · exact d.imp prime_of_isP (Or.imp prime_of_isP (Or.imp prime_of_isP prime_of_isP))
+  intro n hle hgt
+  have h := checkFrom_sound 5 witnesses witnesses_ok n (by omega)
+  rw [witnesses_len] at h
+  exact h (by omega)
