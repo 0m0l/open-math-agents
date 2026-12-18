@@ -16,26 +16,29 @@ for the square-shift reduction by @drdedge.
 
 namespace OMA.R_oeis_a393024_R1_H3_R1
 
-/-- A contribution to the remainder before a final square is appended. -/
-def Prefix (t : ℕ) : Prop :=
-  ∃ (u : Fin 2) (l : List (ℕ × ℕ)),
-    (∀ p ∈ l, 2 ≤ p.1 ∧ 3 ≤ p.2) ∧
-    l.Pairwise (fun p s => p.1 < s.1 ∧ s.2 < p.2) ∧
-    u.val + (l.map (fun p => p.1 ^ p.2)).sum = t
-
 /-- The small square roots before the common residual interval applies. -/
 def H1 : Prop :=
   ∀ q r : ℕ, 64 ≤ q → q < 3683 → r ≤ 2 * q →
-    ∃ h : ℕ, h ≤ 32 ∧ Prefix (r + h * (2 * q - h))
+    ∃ h : ℕ, h ≤ 32 ∧ (∃ (u : Fin 2) (l : List (ℕ × ℕ)),
+      (∀ p ∈ l, 2 ≤ p.1 ∧ 3 ≤ p.2) ∧
+      l.Pairwise (fun p s => p.1 < s.1 ∧ s.2 < p.2) ∧
+      u.val + (l.map (fun p => p.1 ^ p.2)).sum = r + h * (2 * q - h))
 
 /-- The single bounded interval needed for all intermediate square roots. -/
 def H2 : Prop :=
-  ∀ t : ℕ, 234656 ≤ t → t ≤ 20000000 → Prefix t
+  ∀ t : ℕ, 234656 ≤ t → t ≤ 20000000 →
+    (∃ (u : Fin 2) (l : List (ℕ × ℕ)),
+      (∀ p ∈ l, 2 ≤ p.1 ∧ 3 ≤ p.2) ∧
+      l.Pairwise (fun p s => p.1 < s.1 ∧ s.2 < p.2) ∧
+      u.val + (l.map (fun p => p.1 ^ p.2)).sum = t)
 
 /-- The square-root tail beyond the bounded interval coverage. -/
 def H3 : Prop :=
   ∀ q r : ℕ, 9882673 < q → r ≤ 2 * q →
-    ∃ h : ℕ, h ≤ 32 ∧ Prefix (r + h * (2 * q - h))
+    ∃ h : ℕ, h ≤ 32 ∧ (∃ (u : Fin 2) (l : List (ℕ × ℕ)),
+      (∀ p ∈ l, 2 ≤ p.1 ∧ 3 ≤ p.2) ∧
+      l.Pairwise (fun p s => p.1 < s.1 ∧ s.2 < p.2) ∧
+      u.val + (l.map (fun p => p.1 ^ p.2)).sum = r + h * (2 * q - h))
 
 theorem main : H1 → H2 → H3 → OMA.R_oeis_a393024_R1.H3 := by
   intro small block large q r hq hr
@@ -47,9 +50,7 @@ theorem main : H1 → H2 → H3 → OMA.R_oeis_a393024_R1.H3 := by
   · refine ⟨32, by decide, block _ ?_ ?_⟩ <;> omega
   by_cases hrem : 234656 ≤ r
   · refine ⟨0, by decide, ?_⟩
-    change Prefix (r + 0 * (2 * q - 0))
-    rw [zero_mul, add_zero]
-    exact block r hrem (by omega)
+    simpa only [zero_mul, add_zero] using block r hrem (by omega)
   · refine ⟨1, by decide, block _ ?_ ?_⟩ <;> omega
 
 end OMA.R_oeis_a393024_R1_H3_R1
