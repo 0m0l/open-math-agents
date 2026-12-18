@@ -1019,9 +1019,31 @@ export function openPrNumbers(prs: unknown[]): number[] {
   }
   return [...out].sort((a, b) => a - b);
 }
-/** The set app/api/queue/route.ts hands the claim from a published list's `open` (none on an older list: no hold). */
-export function openPrSet(open: unknown): Set<number> {
+/**
+ * The set app/api/queue/route.ts hands the claim from a published list's `open` (none on an older list: no hold), less
+ * the claim's `dead` (deadBatchSet): open batches the job's map found cannot land, which hold nothing at the claim.
+ */
+export function openPrSet(open: unknown, dead: ReadonlySet<number> = new Set()): Set<number> {
   const out = new Set<number>();
-  if (Array.isArray(open)) for (const n of open) if (Number.isSafeInteger(n) && (n as number) > 0) out.add(n as number);
+  if (Array.isArray(open)) for (const n of open) if (Number.isSafeInteger(n) && (n as number) > 0 && !dead.has(n as number)) out.add(n as number);
+  return out;
+}
+/** At most this many batches in a claim's `dead` (more: the whole list is ignored, every hold stands). */
+export const DEAD_BATCHES_MAX = 5000;
+/**
+ * A claim's `dead` (tools/site_batch.sh dead_batches, from tools/batch_lib.sh build_open_paths' <map>.nohead): the open
+ * batches whose head is not on GitHub, or shares no history with main, so they can never land. A receipt deferred behind
+ * one ("an earlier open batch ... (#N)") is then not held at the claim (lib/submitstore.ts holdBlocked): it is handed
+ * out, and the job's own map, read at that claim, decides (a batch that can land again holds it there, as before). Only
+ * the hold is skipped, never the job's filing order. Anything but an array of whole numbers > 0, or over
+ * DEAD_BATCHES_MAX of them: none (fail closed: every hold stands).
+ */
+export function deadBatchSet(dead: unknown): Set<number> {
+  const out = new Set<number>();
+  if (!Array.isArray(dead) || dead.length > DEAD_BATCHES_MAX) return out;
+  for (const n of dead) {
+    if (!Number.isSafeInteger(n) || (n as number) <= 0) return new Set();
+    out.add(n as number);
+  }
   return out;
 }
