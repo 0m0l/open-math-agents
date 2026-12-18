@@ -3056,6 +3056,76 @@ class SolePublisherTest(PublisherTest):
         restarted.heartbeat.stop()
         self.assertEqual(restarted.lane_waits, publisher.lane_waits)
 
+    def test_a_global_refusal_stops_the_split_within_the_failure_cap(self):
+        """(r4, smaller) b981821 split a chunk that failed with an error naming no ref down to single refs, every
+        level within the budget alone: a 403 for every ref cost up to 9 fetches a pass, past FETCH_CHUNK_TIMEOUTS. Both
+        halves failing so is now a global refusal: 3 fetches a chunk, and the pass's failure cap holds."""
+        repo = self.root / 'cold'
+        repo.mkdir()
+        calls = []
+        forbidden = 'fatal: unable to access the repository: The requested URL returned error: 403\n'
+
+        def fetch(repo, refs, **options):
+            calls.append(list(refs))
+            raise subprocess.CalledProcessError(128, 'git fetch', stderr=forbidden)
+        refs = {f'refs/pull/{n}/head' for n in range(1, 49)}
+        with patch.object(writer, 'fetch_refs', side_effect=fetch):
+            outcome = writer.fetch_in_chunks(repo, [], refs, 16, budget=writer.FetchBudget(calls=100))
+        self.assertEqual(len(calls), 2 * 3)   # Two chunks (the cap), each whole and its two halves; the third waits.
+        self.assertEqual((outcome.failures, outcome.waiting, outcome.gone), (['error', 'error'], refs, set()))
+
+    def test_a_split_sends_every_ref_instead_of_inferring_the_last_one_is_bad(self):
+        """(r4, smaller) b981821 inferred that the second half held the bad ref once the first came, so after an
+        error that passed the last ref waited without ever being sent alone."""
+        repo = self.root / 'cold'
+        repo.mkdir()
+        calls = []
+        refs = ['refs/pull/1/head', 'refs/pull/2/head', 'refs/pull/3/head']
+
+        def fetch(repo, requested, **options):
+            calls.append(list(requested))
+            if len(calls) == 1:
+                raise subprocess.CalledProcessError(128, 'git fetch', stderr='error: something went wrong once\n')
+        with patch.object(writer, 'fetch_refs', side_effect=fetch):
+            outcome = writer.fetch_in_chunks(repo, [], set(refs), 16, budget=writer.FetchBudget(calls=8))
+        self.assertEqual(calls, [refs, refs[:1], refs[1:]])
+        self.assertEqual((outcome.waiting, outcome.gone, outcome.failures), (set(), set(), []))
+
+    def test_a_ref_named_gone_before_the_tips_failed_still_sends_its_row_back(self):
+        """(r4, smaller) A tip fetch that raised lost the pass's partial outcome (b981821 checkout_inputs), so a row
+        whose pull ref Git had named as gone only waited instead of going back at once."""
+        publisher, cold = self.cold_publisher()
+        calls = []
+
+        def fetch(repo, refs, **options):
+            calls.append(list(refs))
+            if 'refs/pull/1/head' in refs:
+                raise subprocess.CalledProcessError(
+                    128, ['git', 'fetch'], stderr="fatal: couldn't find remote ref refs/pull/1/head\n")
+            raise subprocess.CalledProcessError(128, ['git', 'fetch'], stderr='fatal: early EOF\n')
+        with (patch.object(writer, 'import_review_objects', return_value=set()),
+              patch.object(writer, 'FETCH_CHUNK', 1), patch.object(writer, 'fetch_refs', side_effect=fetch),
+              patch('sys.stdout', new_callable=__import__('io').StringIO)):
+            with self.assertRaises(subprocess.CalledProcessError):
+                publisher.prepare(60)
+        self.assertEqual(calls, [[writer.OWNER, 'refs/pull/1/head'], [writer.OWNER]])
+        self.assertEqual([self.fake.rows[n]['disposition'] for n in (1, 2, 3)], ['retry', None, None])
+        self.assertEqual(sorted(publisher.fetch_waits), sorted(self.wait(n) for n in (2, 3)))
+
+    def test_git_failures_carry_their_stderr_so_an_ls_remote_429_is_rate(self):
+        """(r4, smaller) git() did not capture stderr, so a refused ls-remote had none and was logged as 'error'."""
+        refuse = '!f() { echo "error: RPC failed; HTTP 429 curl 22 The requested URL returned error: 429" >&2; exit 128; }; f'
+        with patch('sys.stderr', new_callable=__import__('io').StringIO) as err:
+            with self.assertRaises(subprocess.CalledProcessError) as raised:
+                writer.git(self.repo, '-c', f'alias.refuse={refuse}', 'refuse', 'ls-remote', 'origin')
+        self.assertIn('returned error: 429', err.getvalue())   # (still written to our stderr)
+        self.assertEqual(writer.fetch_error(raised.exception), 'rate')
+        publisher = self.lane_publisher()
+        with patch('sys.stdout', new_callable=__import__('io').StringIO) as out:
+            publisher.remote_failed(raised.exception)
+        self.assertIn('GitHub fetch rate: no candidate fetch for', out.getvalue())
+        self.assertEqual(writer.git(self.repo, 'rev-parse', '--is-inside-work-tree'), 'true')
+
     def test_the_tips_are_not_fetched_once_the_budget_is_blocked(self):
         repo = self.root / 'cold'
         repo.mkdir()
@@ -3200,7 +3270,8 @@ class SolePublisherTest(PublisherTest):
                                                            'error: 403\n')
         with patch.object(writer, 'fetch_refs', side_effect=fetch):
             outcome = writer.fetch_in_chunks(repo, [], set(refs), 8)
-        self.assertEqual(calls, [refs, refs[:4], refs[4:6], refs[4:5], refs[5:6], refs[6:]])
+        # (r4) Both halves are sent at each level, nothing inferred from the whole's failure.
+        self.assertEqual(calls, [refs, refs[:4], refs[4:], refs[4:6], refs[6:], refs[4:5], refs[5:6]])
         # The other seven came; GitHub answered, so no failure is counted (no backoff); the one ref waits.
         self.assertEqual((outcome.waiting, outcome.attempted, outcome.failures, outcome.gone),
                          ({'refs/pull/5/head'}, {'refs/pull/5/head'}, [], set()))
@@ -3208,7 +3279,7 @@ class SolePublisherTest(PublisherTest):
         del calls[:]
         with patch.object(writer, 'fetch_refs', side_effect=fetch):
             outcome = writer.fetch_in_chunks(repo, [], set(refs), 8, budget=writer.FetchBudget(calls=3))
-        self.assertEqual(calls, [refs, refs[:4], refs[4:6]])
+        self.assertEqual(calls, [refs, refs[:4], refs[4:]])
         self.assertEqual(outcome.waiting, set(refs[4:]))
         # Nothing came: the failure counts (the backoff). The transport is never split.
         for text, kind, sent in (('fatal: unable to access: The requested URL returned error: 403\n', 'error', 3),

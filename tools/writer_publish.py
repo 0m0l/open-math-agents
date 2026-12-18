@@ -8,6 +8,7 @@ from datetime import datetime, timezone
 import fcntl
 from functools import lru_cache
 import json
+import locale
 import math
 import multiprocessing
 import os
@@ -47,7 +48,19 @@ class Revision:
 
 
 def git(repo, *args, data=None, timeout=25):
-    return subprocess.check_output(['git', '-C', str(repo), *args], input=data, text=True, timeout=timeout).strip()
+    """git's stdout (stripped). Its stderr is captured (and still written to ours), so a failure carries it
+    (CalledProcessError.stderr): fetch_error() reads an ls-remote's HTTP 429 as 'rate', not 'error'."""
+    encoding = locale.getpreferredencoding(False)
+    result = subprocess.run(['git', '-C', str(repo), *args], capture_output=True, timeout=timeout,
+                            input=data.encode(encoding) if isinstance(data, str) else data)
+    stderr = result.stderr.decode(encoding, 'replace')
+    if stderr:
+        sys.stderr.write(stderr)
+    if result.returncode:
+        raise subprocess.CalledProcessError(result.returncode, result.args, result.stdout.decode(encoding, 'replace'),
+                                            stderr)
+    # (as check_output(text=True) read it: strict decoding, universal newlines)
+    return result.stdout.decode(encoding).replace('\r\n', '\n').replace('\r', '\n').strip()
 
 
 def remote_tips(repo, *, require_owner=True):
@@ -855,7 +868,7 @@ def fetch_chunk(repo, tips, part, wide, budget, outcome):
                 kind = fetch_error(error)
                 if kind != 'error' or len(pending) < 2 or not budget.open():
                     return kind, pending
-                left, came, stop = split_chunk(repo, pending, wide, budget, outcome, known_bad=True)
+                left, came, stop = split_chunk(repo, pending, wide, budget, outcome)
                 if stop is not None or not came:
                     return stop or kind, left
                 outcome.attempted.update(left)
@@ -870,42 +883,62 @@ def fetch_chunk(repo, tips, part, wide, budget, outcome):
     return None
 
 
-def split_chunk(repo, refs, wide, budget, outcome, known_bad=False):
-    """`refs` failed together with an error that names none: fetch them in halves, within the budget, to find those
-    that come. known_bad: they failed together already (not sent whole again). (refs left, whether any came, the kind
-    of a failure that is not such an error, which ends the split: its refs and those not tried are left)."""
-    if not known_bad:
-        if not budget.open():
-            return list(refs), False, None
-        budget.spend(refs)
-        outcome.sent += 1
-        try:
-            _fetch_refs_sized(repo, list(refs), wide)
-            return [], True, None
-        except subprocess.TimeoutExpired:
-            if (repo / '.git/shallow.lock').exists():
-                raise
-            return list(refs), False, 'timeout'
-        except subprocess.CalledProcessError as error:
-            if (repo / '.git/shallow.lock').exists():
-                raise
-            named = refused_refs(error, refs)
-            if named:
-                outcome.gone |= named
-                return [ref for ref in refs if ref not in named], False, None
-            kind = fetch_error(error)
-            if kind != 'error':
-                return list(refs), False, kind
+def _send_part(repo, refs, wide, budget, outcome):
+    """One fetch of `refs` alone within the budget: ('ok', []), ('named', refs left: Git named the others gone), or
+    (fetch_error kind, refs)."""
+    budget.spend(refs)
+    outcome.sent += 1
+    try:
+        _fetch_refs_sized(repo, list(refs), wide)
+        return 'ok', []
+    except subprocess.TimeoutExpired:
+        if (repo / '.git/shallow.lock').exists():
+            raise
+        return 'timeout', list(refs)
+    except subprocess.CalledProcessError as error:
+        if (repo / '.git/shallow.lock').exists():
+            raise
+        named = refused_refs(error, refs)
+        if named:
+            outcome.gone |= named
+            return 'named', [ref for ref in refs if ref not in named]
+        return fetch_error(error), list(refs)
+
+
+def split_chunk(repo, refs, wide, budget, outcome):
+    """`refs` failed together with an error that names none of them (kind 'error'): fetch both halves, each sent on its
+    own within the budget (nothing is inferred from the whole's failure, so no ref is left without being sent), and
+    split again only a half that failed so while the other came. Both halves failing so with nothing come is a global
+    refusal (a 401/403 for every ref): the split stops there (3 fetches, not one per level down to single refs).
+    (refs left, whether any came, the kind of a failure that ends the split: a transient one, or 'error' for a global
+    refusal; its refs and those not tried are left)."""
     if len(refs) < 2:
         return list(refs), False, None
     middle = len(refs) // 2
-    first, second = refs[:middle], refs[middle:]
-    left, came, stop = split_chunk(repo, first, wide, budget, outcome)
-    if stop is not None:
-        return left + list(second), came, stop
-    # The whole failed and the first half came entire: the failure is in the second half (split it at once).
-    more, also, stop = split_chunk(repo, second, wide, budget, outcome, known_bad=came and not left)
-    return left + more, came or also, stop
+    halves, left, came, failed = [list(refs[:middle]), list(refs[middle:])], [], False, []
+    for index, half in enumerate(halves):
+        if not budget.open():
+            left += [ref for rest in halves[index:] for ref in rest]
+            return left + [ref for part in failed for ref in part], came, None
+        status, rest = _send_part(repo, half, wide, budget, outcome)
+        if status == 'ok':
+            came = True
+        elif status == 'named':
+            left += rest   # (not sent again now: they wait for a later pass)
+        elif status == 'error':
+            failed.append(half)
+        else:
+            left += rest + [ref for later in halves[index + 1:] for ref in later]
+            return left + [ref for part in failed for ref in part], came, status
+    if len(failed) == 2:
+        return left + failed[0] + failed[1], False, 'error'
+    for index, half in enumerate(failed):
+        more, also, stop = split_chunk(repo, half, wide, budget, outcome)
+        left += more
+        came = came or also
+        if stop is not None:
+            return left + [ref for part in failed[index + 1:] for ref in part], came, stop
+    return left, came, None
 
 
 def fetch_tips(repo, tips, budget, outcome):
@@ -930,6 +963,19 @@ def fetch_in_chunks(repo, tip_refs, refs, size, wide=False, budget=None, order=N
     restarts in a fresh checkout), and any failure of the tips alone (nothing can be prepared without main)."""
     budget = budget if budget is not None else FetchBudget(calls=1 << 30)
     outcome = FetchOutcome()
+    try:
+        _fetch_in_chunks(repo, tip_refs, refs, size, wide, budget, order, outcome)
+    except (subprocess.CalledProcessError, subprocess.TimeoutExpired) as error:
+        # Raised (the tips failed, or shallow.lock): what the chunks before found is kept with the error, so a ref Git
+        # named as gone still sends its row back instead of leaving it to wait (checkout_inputs merges it).
+        outcome.waiting -= outcome.gone
+        error.fetch_outcome = outcome
+        raise
+    outcome.waiting -= outcome.gone
+    return outcome
+
+
+def _fetch_in_chunks(repo, tip_refs, refs, size, wide, budget, order, outcome):
     outcome.waiting.update(ref for ref in refs if ref in budget.tried)
     todo = [ref for ref in refs if ref not in budget.tried]
     ordered = sorted(todo, key=order) if order else sorted(todo, key=ref_order)
@@ -955,8 +1001,6 @@ def fetch_in_chunks(repo, tip_refs, refs, size, wide=False, budget=None, order=N
             fetch_tips(repo, tips, budget, outcome)
         tips = []
     fetch_tips(repo, tips, budget, outcome)
-    outcome.waiting -= outcome.gone
-    return outcome
 
 
 def import_review_objects(repo, root, missing):
@@ -1038,7 +1082,12 @@ def checkout_inputs(repo, tips, candidates, root=None, wide=False, chunk=None, r
         if chunk is None:
             fetch_inputs(repo, tip_refs, refs, wide)
         else:
-            outcome = fetch_in_chunks(repo, tip_refs, refs, chunk, wide, budget, order)
+            try:
+                outcome = fetch_in_chunks(repo, tip_refs, refs, chunk, wide, budget, order)
+            except (subprocess.CalledProcessError, subprocess.TimeoutExpired) as error:
+                if report is not None and getattr(error, 'fetch_outcome', None) is not None:
+                    report.merge(error.fetch_outcome)   # (the refs Git named as gone before the tips failed)
+                raise
             if report is not None:
                 report.merge(outcome)
         present.update(local_commits(repo, required - present))
@@ -3590,10 +3639,8 @@ class SolePublisher:
             self.save_fetch_waits()   # (the backoff a lane fetch set is kept at once)
         present = local_commits(self.repo, bases)
         now, waiting = time.time(), []
-        keys = set()
         for row in rows:
             key = wait_key(row)
-            keys.add(key)
             missing = {}
             if id(row) in incomplete:
                 missing[row['landing']['objects_ref']] = 'objects-missing'
