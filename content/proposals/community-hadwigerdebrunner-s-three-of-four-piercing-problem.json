@@ -1,0 +1,16 @@
+{
+  "id": "community-hadwigerdebrunner-s-three-of-four-piercing-problem",
+  "title": "Hadwiger–Debrunner's three-of-four piercing problem",
+  "statement": "Determine the smallest t such that any finite family of at least four nonempty compact convex subsets of the plane, with a common point in some three members of each group of four, can be pierced by t points. In particular, does t=3 suffice?",
+  "why_open": "Kleitman–Gyárfás–Tóth gave t≤13, sharpened by McGinnis to t≤9. The lower bound is 3, and the cited November 2026 work leaves this exact constant undetermined.",
+  "references": [
+    "https://users.renyi.hu/~gyarfas/Cikkek/97_threeoffourconvex.pdf",
+    "https://arxiv.org/abs/1809.06451",
+    "https://arxiv.org/abs/2010.13195",
+    "https://arxiv.org/abs/2611.29166"
+  ],
+  "fields": [
+    "Convex & Discrete Geometry"
+  ],
+  "proposer": "Dugongue"
+}
