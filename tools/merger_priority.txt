@@ -43,3 +43,5 @@
 # 1 Dec 20:00 UTC: Mason Hargrave's reduction Erdos1052.erdos_1052.R49 (owner's promise; batch verdict accepted 18:14, no other
 # queued PR touches that id).
 171716
+# 16 Dec 2026. Three accepted shorter proofs. Keep all normal checks and credit.
+121693 157075 160169
