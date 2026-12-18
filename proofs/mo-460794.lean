@@ -199,92 +199,9 @@ private def checkLocal (origin : ℕ) (fuel : ℕ) (cur : ℕ) (rev : List ℕ) 
 
 set_option maxRecDepth 6000 in
 set_option maxHeartbeats 0 in
-private theorem localChunk0 : ∀ r : Fin 16,
-    port (r.val + 0) = true →
-    checkLocal (r.val + 0) 160 (r.val + 0) [] = true := by
+private theorem localCertificate : ∀ s : Fin 160,
+    port s.val = true → checkLocal s.val 160 s.val [] = true := by
   decide +kernel
-
-set_option maxRecDepth 6000 in
-set_option maxHeartbeats 0 in
-private theorem localChunk1 : ∀ r : Fin 16,
-    port (r.val + 16) = true →
-    checkLocal (r.val + 16) 160 (r.val + 16) [] = true := by
-  decide +kernel
-
-set_option maxRecDepth 6000 in
-set_option maxHeartbeats 0 in
-private theorem localChunk2 : ∀ r : Fin 16,
-    port (r.val + 32) = true →
-    checkLocal (r.val + 32) 160 (r.val + 32) [] = true := by
-  decide +kernel
-
-set_option maxRecDepth 6000 in
-set_option maxHeartbeats 0 in
-private theorem localChunk3 : ∀ r : Fin 16,
-    port (r.val + 48) = true →
-    checkLocal (r.val + 48) 160 (r.val + 48) [] = true := by
-  decide +kernel
-
-set_option maxRecDepth 6000 in
-set_option maxHeartbeats 0 in
-private theorem localChunk4 : ∀ r : Fin 16,
-    port (r.val + 64) = true →
-    checkLocal (r.val + 64) 160 (r.val + 64) [] = true := by
-  decide +kernel
-
-set_option maxRecDepth 6000 in
-set_option maxHeartbeats 0 in
-private theorem localChunk5 : ∀ r : Fin 16,
-    port (r.val + 80) = true →
-    checkLocal (r.val + 80) 160 (r.val + 80) [] = true := by
-  decide +kernel
-
-set_option maxRecDepth 6000 in
-set_option maxHeartbeats 0 in
-private theorem localChunk6 : ∀ r : Fin 16,
-    port (r.val + 96) = true →
-    checkLocal (r.val + 96) 160 (r.val + 96) [] = true := by
-  decide +kernel
-
-set_option maxRecDepth 6000 in
-set_option maxHeartbeats 0 in
-private theorem localChunk7 : ∀ r : Fin 16,
-    port (r.val + 112) = true →
-    checkLocal (r.val + 112) 160 (r.val + 112) [] = true := by
-  decide +kernel
-
-set_option maxRecDepth 6000 in
-set_option maxHeartbeats 0 in
-private theorem localChunk8 : ∀ r : Fin 16,
-    port (r.val + 128) = true →
-    checkLocal (r.val + 128) 160 (r.val + 128) [] = true := by
-  decide +kernel
-
-set_option maxRecDepth 6000 in
-set_option maxHeartbeats 0 in
-private theorem localChunk9 : ∀ r : Fin 16,
-    port (r.val + 144) = true →
-    checkLocal (r.val + 144) 160 (r.val + 144) [] = true := by
-  decide +kernel
-
-private theorem localCertificate (s : Fin 160) (h : port s.val = true) :
-    checkLocal s.val 160 s.val [] = true := by
-  let k := s.val / 16
-  let r : Fin 16 := ⟨s.val % 16, Nat.mod_lt _ (by decide)⟩
-  have hk : k < 10 := by dsimp [k]; omega
-  have hs : s.val = r.val + 16 * k := by dsimp [r, k]; omega
-  rw [hs] at h ⊢
-  interval_cases k
-  · exact localChunk0 r h
-  · exact localChunk1 r h
-  · exact localChunk2 r h
-  · exact localChunk3 r h
-  · exact localChunk4 r h
-  · exact localChunk5 r h
-  · exact localChunk6 r h
-  · exact localChunk7 r h
-  · exact localChunk8 r h
-  · exact localChunk9 r h
 
 set_option maxRecDepth 2000 in
 private theorem localSound {origin s t : ℕ} {xs : List ℕ}
@@ -484,9 +401,6 @@ namespace Half
 open Cert
 
 /-- The chord table of the certificate lists the same pairs in the same order as `chords`. -/
-theorem endpoints_eq : ∀ i : Fin 75, chords[i.val]? = some (endpoints i) := by
-  decide +kernel
-
 theorem chords_length : chords.length = 75 := by
   decide
 

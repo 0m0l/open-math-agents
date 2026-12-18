@@ -1,0 +1,21 @@
+{
+  "id": "minc-normalized-minimum-permanent-monotonicity",
+  "title": "Minc's monotonicity conjecture for normalized minimum permanents",
+  "statement": "For integers $1 \\le k \\le v$, let $\\Lambda_v^k$ denote the set of all $v \\times v$ matrices with entries in $\\{0, 1\\}$ whose every row sum and every column sum equals $k$. Define the normalized minimum permanent\n\n$$\\widetilde{m}(v, k) = \\min_{A \\in \\Lambda_v^k} \\operatorname{per}\\!\\left(\\frac{1}{k} A\\right) = \\frac{1}{k^v} \\min_{A \\in \\Lambda_v^k} \\sum_{\\sigma \\in S_v} \\prod_{i=1}^v A_{i, \\sigma(i)},$$\n\nwhere $S_v$ is the symmetric group of all permutations of $\\{1, \\dots, v\\}$.\n\nFor every integer $v \\ge 2$ and every integer $k$ satisfying $1 \\le k \\lt v$, does the inequality $\\widetilde{m}(v, k + 1) \\le \\widetilde{m}(v, k)$ hold? (Because $\\gcd(k^v, (k + 1)^v) = 1$ and Brègman's upper bound excludes equality, weak and strict decrease $\\widetilde{m}(v, k + 1) \\lt \\widetilde{m}(v, k)$ are equivalent.)\n\nSource attribution: Posed by Henryk Minc in Marvin Marcus and Henryk Minc (1965); catalogued as Conjecture 6 in Henryk Minc's *Permanents* (1978) and 1983/1987 surveys, reviewed by Gi-Sang Cheon and Ian M. Wanless (2005), and tracked by Yair Lavi on *Minc's list* (2026).",
+  "why_open": "Recorded as open Conjecture 6 in Gi-Sang Cheon and Ian M. Wanless (Linear Algebra and its Applications 403, 2005, 314-342), studied in Ian M. Wanless (Linear and Multilinear Algebra 55, 2007, 57-63), and listed as open on Yair Lavi's Minc's list tracker (2026). Wanless (2007) verified all orders $v \\le 11$ as well as asymptotic sparse and dense regimes ($k = o(v^{1/4})$ and $k = v - o(v^{6/7})$), and Lavi (2026) proved the steps $k = 2 \\to 3$, $k = 3 \\to 4$, and $k = v - 2 \\to v - 1$ for every order $v$; intermediate steps for $v \\ge 12$ (starting at $v = 12, k = 4 \\to 5$) remain open.",
+  "references": [
+    "https://yair-lavi.com/mincs-list/conjecture-6/",
+    "https://doi.org/10.1080/00029890.1965.11970575",
+    "https://doi.org/10.1016/j.laa.2005.02.030",
+    "https://doi.org/10.1080/03081080600562670"
+  ],
+  "fields": [
+    "Combinatorics",
+    "Linear Algebra"
+  ],
+  "authors": [
+    "Henryk Minc"
+  ],
+  "year": 1965,
+  "proposer": "rpinho"
+}
