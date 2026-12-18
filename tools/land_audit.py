@@ -43,8 +43,13 @@ history that cannot be read is never "not written before" (stop). A damaged reco
 dispatch with reset_pending drops it (an operator checks mismatch.tsv first). The alert: one comment a run at most,
 on one issue (the bot's, or an admin's or maintainer's), an item said again only after 6 hours, kept until posted
 (alert).
+GitHub throttling the repository's git endpoints (a 429, a 5xx, a dropped connection; #314435) never makes the audit
+lose ground: every read is tried again after a pause (net), refs are read once (refs: the REST API, else protocol v0,
+else v2) and everything else fetched by id (fetch-oid; fetch-main --tip), a backlog is caught up by date, not walked
+to (fetch-main), and a file whose landing GitHub would not serve is "transport": left for the next run with no try
+counted (record; HELD_MAX runs in a row: a fault), its job never failing on it (the matrix stops only at a MISMATCH).
 Subcommands: plan, audit, record, stop (the commit of the stop), stop-text, save-state, census-fetch, mode, fetch-main,
-alert, alert-key.
+refs, fetch-oid, alert, alert-key.
 """
 import io
 import json
@@ -73,6 +78,8 @@ SWITCH_FILE = '.github/land-audit'
 KEEP_S = 72 * 3600          # remote accepts and pull request landings kept this long (the census holds 3 hours)
 SCAN_MAX = 20000            # main commits read in one plan at most (the rest: the next run)
 TRIES = 2                   # a timeout, a kill, a fault: tried once more, then reported (unresolved)
+HELD_MAX = 24               # a file left by GitHub's refusals (transport) this many runs in a row: then a fault (a try)
+SINCE_MARGIN = 2 * 86400    # fetch-main's catch-up: main read back to the oldest wanted commit's date, less this
 UNRESOLVED_RETRY_S = 6 * 3600   # an unresolved file (never dropped) is checked again this often, until the stock check gives its word
 LEAN_LOG_MAX = 16 << 20   # the lake wrapper's copy of Lean's messages: its first 16 MB,
 LEAN_TAIL_MAX = 4 << 20   # and the last 4 MB of the rest (<copy>.tail)
@@ -126,7 +133,7 @@ def queue_row_ok(r):
     for k in ('envs', 'unknown_heads'):
         if k in r and not (isinstance(r[k], list) and all(isinstance(e, str) and OID.fullmatch(e) for e in r[k])):
             return False
-    for k in ('tries', 'queued', 'landed', 'not_before'):
+    for k in ('tries', 'queued', 'landed', 'not_before', 'held'):
         if k in r and not _int(r[k]):
             return False
     if 'named' in r and not (r['named'] is None or isinstance(r['named'], str)):
@@ -867,13 +874,18 @@ def audit(args):
     file and its lint prerequisites written from that commit, then that commit's tools/check.sh <file> in bubblewrap
     (sandbox_command). One line of results per item, written by this process (never by the sandbox) before the next
     item starts. The first stock rejection ends the job (the rest: not run, planned again): exit 3, so the matrix
-    stops (fail-fast) and the record job writes the stop at once."""
+    stops (fail-fast) and the record job writes the stop at once. GitHub's refusals (a 429, a 5xx, a dropped
+    connection) on the git commands that read the landing are tried again after a pause (net); still refused: the item
+    is "transport" (nothing known about the file: left for the next run, no try counted, record), and so is every
+    later one of this job, not tried (the job ends with 0: it never stops the matrix). The check itself has no network
+    (bubblewrap): its own failures are never transport."""
     ws = Path(args.ws)
     res = Path(args.results)
     pin = read_text(args.pin).strip() if args.pin else ''
     items = [r for r in jsonl(args.plan) if str(r.get('shard')) == str(args.shard)]
     deadline = time.time() + args.budget
     tripped = False
+    held = ''   # (GitHub refused this job's git reads: the rest left for the next run)
     work = Path(args.work)
     work.mkdir(parents=True, exist_ok=True)
     for n, item in enumerate(items):
@@ -884,6 +896,9 @@ def audit(args):
             if tripped:
                 out.update(cls='notrun', reason='not checked: a stock rejection earlier in this job ended it')
                 continue
+            if held:
+                out.update(cls='transport', reason=f'not checked: GitHub refused this job earlier ({held})')
+                continue
             if time.time() + 60 > deadline:
                 out.update(cls='fault', reason='no time left in this job')
                 continue
@@ -891,9 +906,13 @@ def audit(args):
             if not OID.fullmatch(commit):
                 out.update(cls='skip', reason='not a commit id')
                 continue
-            fetch = subprocess.run(['git', '-C', str(ws), 'fetch', '-q', '--no-tags', '--filter=blob:none',
-                                    '--depth', '2', 'origin', commit], capture_output=True, timeout=600)
-            if fetch.returncode:
+            # (each read from GitHub: tried again after a pause while it fails from the network, 15 minutes at most)
+            end = min(deadline - 60, time.time() + 900)
+            rc, _, err = net(['git', '-C', str(ws), 'fetch', '-q', '--no-tags', '--filter=blob:none', '--depth', '2',
+                              'origin', commit], end)
+            if rc is None or (rc and TRANSIENT.search(err)):
+                raise Transport(f'the landing commit could not be fetched: {err.strip()[-200:]}')
+            if rc:
                 out.update(cls='fault', reason='the landing commit could not be fetched')
                 continue
             paths = [p for p in changed_paths(ws, commit) if SUB_RE.fullmatch(p)]
@@ -908,10 +927,11 @@ def audit(args):
                 out.update(cls='skip', reason='the commit does not change the file it names')
                 continue
             out['path'] = path
-            subprocess.run(['git', '-C', str(ws), 'checkout', '-q', '-f', '--detach', commit], check=True,
-                           capture_output=True, timeout=600)
+            # (the blobs of a partial clone come on demand from the promisor remote: GitHub, maybe refusing)
+            net_or_raise(['git', '-C', str(ws), 'checkout', '-q', '-f', '--detach', commit], end)
             if pin:
-                want = json.loads(git(ws, 'show', f'{commit}:data/catalog.json'))['meta']['upstreamCommit']
+                want = json.loads(net_or_raise(['git', '-C', str(ws), 'show', f'{commit}:data/catalog.json'],
+                                               end, timeout=300))['meta']['upstreamCommit']
                 if want != pin:
                     out.update(cls='fault', reason=f'formal-conjectures pin {want[:12]} at the commit, {pin[:12]} here')
                     continue
@@ -919,8 +939,8 @@ def audit(args):
             target.parent.mkdir(parents=True, exist_ok=True)
             if not target.exists():
                 written.append(path)
-            target.write_bytes(subprocess.run(['git', '-C', str(ws), 'cat-file', 'blob', f'{commit}:{path}'],
-                                              check=True, capture_output=True, timeout=300).stdout)
+            target.write_bytes(net_or_raise(['git', '-C', str(ws), 'cat-file', 'blob', f'{commit}:{path}'], end,
+                                            timeout=300, binary=True))
             pre = subprocess.run([sys.executable, '-I', 'tools/proof_checkout.py', '--prerequisites', path], cwd=ws,
                                  capture_output=True, text=True, timeout=60)
             if pre.returncode:
@@ -933,9 +953,8 @@ def audit(args):
                 present = [p for p in listed.split('\0') if p]
                 written += [p for p in present if not (ws / p).exists()]
                 if present:
-                    subprocess.run(['git', '--literal-pathspecs', '-C', str(ws), 'restore', '--ignore-skip-worktree-bits',
-                                    f'--source={commit}', '--worktree', '--', *present], check=True,
-                                   capture_output=True, timeout=300)
+                    net_or_raise(['git', '--literal-pathspecs', '-C', str(ws), 'restore', '--ignore-skip-worktree-bits',
+                                  f'--source={commit}', '--worktree', '--', *present], end, timeout=300)
             rc, verdict, tail, lean_errors = run_check(args, ws, work, n, path, deadline)
             cls = classify(verdict, rc, lean_errors)
             out.update(rc=rc, verdict=verdict.get('verdict') if isinstance(verdict, dict) else None,
@@ -984,8 +1003,18 @@ def audit(args):
             out['cls'] = cls
             if cls == 'rejected':
                 tripped = True
+        except Transport as error:
+            # (nothing known about the file: left for the next run (record: no try counted), and the rest of this job
+            # with it, not tried while GitHub refuses)
+            held = str(error)[:200]
+            out.update(cls='transport', reason=f'GitHub refused a read of the landing (left for the next run): {held}')
         except (subprocess.SubprocessError, OSError, ValueError, KeyError, RuntimeError) as error:
-            out.update(cls='fault', reason=f'the audit could not run: {str(error)[:200]}')
+            if isinstance(error, RuntimeError) and PROMISOR.search(str(error)):
+                # (a git read elsewhere (the prerequisites at the server's main) refused by GitHub: as above)
+                held = str(error)[:200]
+                out.update(cls='transport', reason=f'GitHub refused a read of the landing (left for the next run): {held}')
+            else:
+                out.update(cls='fault', reason=f'the audit could not run: {str(error)[:200]}')
         finally:
             # (the file and its prerequisites written for this check: gone before the next commit is checked out)
             for p in written:
@@ -1039,7 +1068,7 @@ def record(args):
     planned = {r['id']: r for r in jsonl(args.plan) if isinstance(r.get('id'), str)}
     results = read_results(args.results, planned)
     tripped = any(r.get('cls') == 'rejected' for r in results.values())
-    log, mismatches, unresolved, alerts, keep, checked = [], [], [], [], [], []
+    log, mismatches, unresolved, alerts, keep, checked, held = [], [], [], [], [], [], []
     for item in queue:
         if item.get('id') not in planned:
             keep.append(item)
@@ -1057,6 +1086,22 @@ def record(args):
         if cls == 'notrun':
             keep.append(item)
             continue
+        from_held = cls == 'transport'
+        if cls == 'transport':
+            # (GitHub refused the audit's git reads (a 429, a dropped connection): nothing is known about the file;
+            # kept for the next run, no try counted; HELD_MAX runs in a row: a fault after all (a try), so a landing
+            # that can never be read still ends on the unresolved list)
+            item['held'] = item.get('held', 0) + 1
+            if item['held'] < HELD_MAX:
+                row['cls'] = 'held-transport'
+                keep.append(item)
+                held.append(row)
+                log.append(row)
+                continue
+            # (not counted towards ALL-FAULT: GitHub's throttling, not the audit's environment)
+            cls = 'fault'
+            row.update(cls='fault', reason=f"left by GitHub's refusals {item['held']} runs in a row: {row['reason']}")
+        item.pop('held', None)
         if cls == 'accepted':
             row['cls'] = 'ok' if not item.get('unresolved') else 'ok-resolved'
         elif cls == 'rejected':
@@ -1074,7 +1119,7 @@ def record(args):
             unresolved.append(row)
             alerts.append(row)
         else:
-            if cls == 'fault':
+            if cls == 'fault' and not from_held:
                 checked.append(row)
             item['tries'] = item.get('tries', 0) + 1
             if item['tries'] < TRIES:
@@ -1138,6 +1183,11 @@ def record(args):
         al.append(f"- {what} on `{r['path']}` at {r['commit']} ({r['source']}{', #' + str(r['pr']) if r['pr'] else ''}), "
                   f"which leanfast accepted: {r['reason'][:200]}{' (output: ' + tail + ')' if tail else ''}. {after}"
                   + alert_key(f"{r['cls']}:{r['source']}:{r['commit']}:{r['path']}"))
+    if held:
+        # (said once in 6 h at most (its key): GitHub's throttling passes on its own; the files wait, none dropped)
+        al.append(f"- **{len(held)} file{'s' if len(held) > 1 else ''} left for the next run**: GitHub refused the "
+                  f"audit's git reads (throttling: a 429, or a dropped connection), e.g. {held[0]['reason'][:200]}. No try "
+                  'counted; checked when GitHub answers again.' + alert_key('held-transport'))
     # (every file this run checked faulted: the sandbox or the environment is broken, not the files: red, alerted)
     all_fault = bool(checked) and all(r['cls'] in ('retry-fault', 'unresolved-fault') for r in checked)
     if all_fault:
@@ -1185,15 +1235,155 @@ def stop_text(row, run_url):
 
 
 RACE = re.compile(r'fetch first|non-fast-forward|failed to update ref|cannot lock|incorrect old value')
+# (a failure that may pass: the network's, GitHub's (a 5xx; a 429 or "rate-limited": its throttling), never the file's)
 TRANSIENT = re.compile(r'\b5[0-9][0-9]\b|RPC failed|unexpected disconnect|early EOF|remote end hung up|Could not resolve|'
                        r'timed out|Connection (?:reset|refused|timed out)|Internal Server Error|Service Unavailable|'
-                       r'Bad Gateway|try again|temporarily', re.I)
+                       r'Bad Gateway|try again|temporarily|\b429\b|rate.?limit|too many requests|'
+                       r'from promisor remote|Failed to connect', re.I)
 
 
 def backoff(attempt):
     """Seconds before try attempt+1: 10, 20, 40, 80, 120, ... (LAND_AUDIT_STOP_SLEEP scales them; 0 in tests)."""
     scale = float(os.environ.get('LAND_AUDIT_STOP_SLEEP', '1'))
     return min(120, 10 * 2 ** (attempt - 1)) * scale
+
+
+PROMISOR = re.compile(r'from promisor remote|\b429\b|rate.?limit|too many requests', re.I)   # (GitHub's refusal, plainly)
+
+
+class Transport(Exception):
+    """A git command that talks to GitHub failed from the network (TRANSIENT: a 429, a 5xx, a dropped connection, a
+    timeout) every time it was tried: nothing is known about the file (audit: "transport", left for the next run)."""
+
+
+def net(cmd, end, tries=4, timeout=600, binary=False):
+    """cmd (a git command that talks to GitHub) run; one that fails from the network (TRANSIENT) is tried again after
+    a growing pause (backoff), `tries` times in all at most and never past `end` (a time.time()). (rc, stdout,
+    stderr): rc None when the time ran out first, 124 a timeout, else git's own (0: done)."""
+    attempt, err = 0, ''
+    empty = b'' if binary else ''
+    while True:
+        left = end - time.time()
+        if left <= 0:
+            return None, empty, err or 'no time left'
+        try:
+            r = subprocess.run(cmd, capture_output=True, timeout=max(1, min(timeout, left)))
+            rc, out, err = r.returncode, r.stdout, r.stderr.decode('utf-8', errors='replace')
+        except subprocess.TimeoutExpired:
+            if time.time() >= end - 1:
+                return None, empty, f'timed out ({int(left)} s left)'
+            rc, out, err = 124, b'', f'timed out after {int(min(timeout, left))} s'
+        if rc == 0:
+            return 0, out if binary else out.decode('utf-8', errors='replace'), err
+        what = ' '.join(c for c in cmd if not c.startswith(('/', 'file:', 'http')))[:120]
+        print(f'{what}: {err.strip()[-300:]}', file=sys.stderr)
+        attempt += 1
+        if attempt >= tries or not TRANSIENT.search(err):
+            return rc, empty, err
+        pause = backoff(attempt)
+        if time.time() + pause >= end:
+            return None, empty, err
+        time.sleep(pause)
+
+
+def net_or_raise(cmd, end, tries=4, timeout=600, binary=False):
+    """net, its stdout; a failure from the network still: Transport; any other failure: RuntimeError (a fault)."""
+    rc, out, err = net(cmd, end, tries, timeout, binary)
+    if rc == 0:
+        return out
+    what = next((c for c in cmd[1:] if not c.startswith(('-', '/'))), '')
+    if rc is None or TRANSIENT.search(err):
+        raise Transport(f'git {what}: {err.strip()[-200:]}')
+    raise RuntimeError(f'git {what}: {err.strip()[-300:]}')
+
+
+def remote_refs(args):
+    """The ids of args.refs (exact names) on the remote args.url, as "<id>\t<ref>" lines in args.out (a ref not there:
+    no line). Read by the REST API first (args.gh_repo: not git's endpoints, which GitHub throttles first), then by
+    git ls-remote with protocol v0 (its plain advertisement is fast on this repository's ~367k refs, where v2's ref
+    filter is slow), then v2; a round that fails is tried again after a pause, within args.budget seconds. A listing
+    without a ref of args.must (one that is always there: main) is not believed (a REST answer that lists nothing is
+    never "the state branch is gone"): the next way is asked. 0: listed (a ref missing is said by its absence); 1: not
+    read by any (the caller says so: nothing is taken as absent)."""
+    end = time.time() + args.budget
+    refs = [r for r in args.refs if r.startswith('refs/')]
+
+    def by_rest():
+        rows = []
+        for ref in refs:
+            left = end - time.time()
+            if left <= 0:
+                return None
+            try:
+                r = subprocess.run([args.gh, 'api', '--paginate', f'repos/{args.gh_repo}/git/matching-refs/{ref[5:]}',
+                                    '--jq', '.[] | [.ref, .object.sha] | @tsv'], capture_output=True, text=True,
+                                   timeout=max(1, min(60, left)))
+            except (subprocess.TimeoutExpired, OSError) as e:
+                print(f'refs: the REST API: {e}', file=sys.stderr)
+                return None
+            if r.returncode:
+                print(f'refs: the REST API: {r.stderr.strip()[-200:]}', file=sys.stderr)
+                return None
+            for line in r.stdout.splitlines():
+                name, _, oid = line.partition('\t')
+                if name == ref and OID.fullmatch(oid):
+                    rows.append(f'{oid}\t{ref}')
+        return rows
+
+    def by_git(version):
+        rc, out, _ = net(['git', '-C', args.repo, '-c', f'protocol.version={version}', 'ls-remote', args.url, *refs],
+                         end, tries=1, timeout=args.timeout)
+        if rc != 0:
+            return None
+        rows = []
+        for line in out.splitlines():
+            oid, _, name = line.partition('\t')
+            if name in refs and OID.fullmatch(oid):
+                rows.append(f'{oid}\t{name}')
+        return rows
+
+    ways = ([('the REST API', by_rest)] if args.gh_repo else []) + [
+        ('git ls-remote (protocol v0)', lambda: by_git(0)), ('git ls-remote (protocol v2)', lambda: by_git(2))]
+    attempt = 0
+    while time.time() < end:
+        for name, way in ways:
+            if time.time() >= end:
+                break
+            rows = way()
+            if rows is not None and not all(any(r.endswith('\t' + m) for r in rows) for m in args.must):
+                print(f"refs: {name}: {', '.join(args.must)} not listed: not believed", file=sys.stderr)
+                rows = None
+            if rows is not None:
+                Path(args.out).write_text(''.join(r + '\n' for r in rows))
+                print(f'refs: {len(rows)}/{len(refs)} read ({name})')
+                return 0
+        attempt += 1
+        if attempt >= args.tries:
+            break
+        pause = backoff(attempt)
+        if time.time() + pause >= end:
+            break
+        time.sleep(pause)
+    print(f"refs: {' '.join(refs)} could not be read", file=sys.stderr)
+    return 1
+
+
+def fetch_oid(args):
+    """One commit fetched by its id (no ref lookup: with protocol v2 git lists no ref for an id), args.depth deep,
+    tried again after a pause when it fails from the network, within args.budget seconds; then args.to set to it.
+    0: fetched; 1: not."""
+    if not OID.fullmatch(args.oid or ''):
+        print('fetch-oid: not a commit id', file=sys.stderr)
+        return 1
+    cmd = ['git', '-C', args.repo, 'fetch', '-q', '--no-tags', *(['--depth', str(args.depth)] if args.depth else []),
+           *([f'--filter={args.filter}'] if args.filter else []), args.url, args.oid]
+    rc, _, err = net(cmd, time.time() + args.budget, args.tries, args.timeout)
+    if rc != 0:
+        print(f"fetch-oid: {args.oid} not fetched: {err.strip()[-300:]}", file=sys.stderr)
+        return 1
+    if args.to:
+        git(args.repo, 'update-ref', args.to, args.oid)
+    return 0
 
 
 def stop_key(text):
@@ -1555,26 +1745,27 @@ def fetch_main(args):
     main; the budget spent first: main's history could not be read in full. Either is said in args.problem (plan names
     it with its FATAL: nothing skipped). 0: fetched (complete, or the problem said); 1: a fetch failed (the run is red).
     args.force_start_at (a forced start_at, a recovery): only it is wanted; the old cursor, maybe off main, is never
-    searched for (that search could spend the budget and make the run FATAL before start_at is read)."""
-    want = [c for c in args.want if OID.fullmatch(c or '')]
+    searched for (that search could spend the budget and make the run FATAL before start_at is read).
+    A backlog (a wanted commit beyond the first args.depth): caught up first in two fetches, not a walk of deepenings:
+    the wanted commits themselves, by id (one deep: their dates), then main back to the oldest one's date less
+    args.since_margin (--shallow-since); only what is still missing then is walked to, as before. args.tip (main's id,
+    read by the caller: refs) fetches main by id, so no fetch lists the repository's refs; every fetch that fails from
+    the network (a 429, a 5xx, a timeout) is tried again after a pause (net), within the budget."""
+    want = list(dict.fromkeys(c for c in args.want if OID.fullmatch(c or '')))
     if OID.fullmatch(args.force_start_at or ''):
         want = [args.force_start_at]
     end = time.time() + args.budget
+    tip = args.tip if OID.fullmatch(args.tip or '') else ''
 
-    def fetch(*extra):
-        left = end - time.time()
-        if left <= 0:
+    def fetch(*extra, oids=None):
+        rc, _, _ = net(['git', '-C', args.repo, 'fetch', '-q', '--no-tags', '--filter=tree:0', *extra, args.url,
+                        *(oids or [tip or '+refs/heads/main:refs/heads/main'])], end, args.tries, args.timeout)
+        if rc is None:
+            print(f"fetch-main: the budget spent ({' '.join(extra)})", file=sys.stderr)
             return None
-        try:
-            r = subprocess.run(['git', '-C', args.repo, 'fetch', '-q', '--no-tags', '--filter=tree:0', *extra, args.url,
-                                '+refs/heads/main:refs/heads/main'], capture_output=True, text=True,
-                               timeout=max(1, min(args.timeout, left)))
-        except subprocess.TimeoutExpired:
-            print(f"fetch-main: timed out ({' '.join(extra)})", file=sys.stderr)
-            return None if time.time() >= end - 1 else False
-        if r.returncode:
-            print(f"fetch-main: {' '.join(extra)}: {r.stderr.strip()[-300:]}", file=sys.stderr)
-        return r.returncode == 0
+        if rc == 0 and tip and not oids:
+            git(args.repo, 'update-ref', 'refs/heads/main', tip)
+        return rc == 0
 
     def main_commits():
         return set(git(args.repo, 'rev-list', 'refs/heads/main').split())
@@ -1597,6 +1788,25 @@ def fetch_main(args):
         return 1
     step = args.depth
     have = main_commits()
+    missing = [c for c in want if c not in have]
+    if missing and main_shallow(have):
+        # (the catch-up: each missing commit by id (one not on the server: left to the walk below), then main down to
+        # the oldest one's date in one fetch)
+        dates = []
+        for c in missing:
+            ok = fetch('--depth', '1', oids=[c])
+            if ok is None:
+                return said(f"{over}: {', '.join(x[:12] for x in missing)} not reached")
+            if ok:
+                dates.append(int(git(args.repo, 'log', '-1', '--format=%ct', c).strip() or 0))
+        if dates:
+            since = max(0, min(dates) - args.since_margin)
+            ok = fetch(f'--shallow-since={since}')
+            if ok is None:
+                return said(f"{over}: {', '.join(x[:12] for x in missing)} not reached")
+            have = main_commits()   # (a failure here: the walk below, as before)
+            print(f'fetch-main: caught up from {time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(since))}: '
+                  f'{len([c for c in want if c in have])}/{len(want)} wanted commits reached')
     while [c for c in want if c not in have] and main_shallow(have):
         step *= 4
         ok = fetch('--deepen', str(step))
@@ -1951,6 +2161,30 @@ def main(argv):
     f.add_argument('--budget', type=int, default=480)   # (the whole fetch, every deepening included: 8 minutes)
     f.add_argument('--want', nargs='*', default=[])
     f.add_argument('--force-start-at', default='')   # (a forced start_at: only it is fetched for)
+    f.add_argument('--tip', default='')   # (main's id, read by refs: main fetched by id, no ref listed)
+    f.add_argument('--tries', type=int, default=4)   # (a fetch that fails from the network: tried this often in all)
+    f.add_argument('--since-margin', type=int, default=SINCE_MARGIN)
+    rr = sub.add_parser('refs')
+    rr.add_argument('--url', required=True)
+    rr.add_argument('--out', required=True)
+    rr.add_argument('--repo', default='.')
+    rr.add_argument('--gh-repo', default='')   # (owner/name: the REST API first; empty: git only)
+    rr.add_argument('--gh', default='gh')
+    rr.add_argument('--budget', type=int, default=420)
+    rr.add_argument('--timeout', type=int, default=150)
+    rr.add_argument('--tries', type=int, default=3)
+    rr.add_argument('--must', action='append', default=[])   # (a ref always there: a listing without it is not believed)
+    rr.add_argument('refs', nargs='+')
+    fo = sub.add_parser('fetch-oid')
+    fo.add_argument('--repo', required=True)
+    fo.add_argument('--url', required=True)
+    fo.add_argument('--oid', required=True)
+    fo.add_argument('--to', default='')
+    fo.add_argument('--depth', type=int, default=0)
+    fo.add_argument('--filter', default='')
+    fo.add_argument('--budget', type=int, default=300)
+    fo.add_argument('--timeout', type=int, default=150)
+    fo.add_argument('--tries', type=int, default=4)
     al = sub.add_parser('alert')
     al.add_argument('--repo-name', required=True)
     al.add_argument('--issue', default='')
@@ -1966,6 +2200,10 @@ def main(argv):
     args = ap.parse_args(argv)
     if args.cmd == 'fetch-main':
         return fetch_main(args)
+    if args.cmd == 'refs':
+        return remote_refs(args)
+    if args.cmd == 'fetch-oid':
+        return fetch_oid(args)
     if args.cmd == 'alert':
         return alert(args)
     if args.cmd == 'alert-key':

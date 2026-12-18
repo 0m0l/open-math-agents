@@ -1273,7 +1273,8 @@ json.dump(st, open(os.path.join(d, 'store.json'), 'w'))
     slow = fx / 'r5slow'
     slow.mkdir()
     real_git = shutil.which('git')
-    (slow / 'git').write_text(f'#!/usr/bin/env bash\nfor a in "$@"; do [[ $a == --deepen ]] && sleep 20; done\nexec {real_git} "$@"\n')
+    # (a deepening, or the catch-up's --shallow-since fetch, that does not end in time)
+    (slow / 'git').write_text(f'#!/usr/bin/env bash\nfor a in "$@"; do [[ $a == --deepen || $a == --shallow-since=* ]] && sleep 20; done\nexec {real_git} "$@"\n')
     os.chmod(slow / 'git', 0o755)
     mg6 = fx / 'r5mg6.git'
     sh('git', 'init', '-q', '--bare', str(mg6))
@@ -2096,6 +2097,191 @@ json.dump(st, open(os.path.join(d, 'store.json'), 'w'))
     leftover = sh('git', '-C', str(ws), 'status', '--porcelain', '--untracked-files=all').stdout.strip()
     check10(not leftover, f'(r11) audit: the prerequisites put back: {leftover}')
     print(f'round 10: {len(R10)} failed')
+    # ==== round 12 (#314435: the land audit catches up on its own while GitHub throttles its git reads) ================
+    R12 = []
+
+    def check12(cond, msg):
+        check(cond, msg)
+        if not cond:
+            R12.append(msg)
+
+    real_git12 = shutil.which('git')
+    # a git that logs every fetch and can fail them as GitHub does when it throttles (FAIL12: a file holding how many
+    # fetches fail still, and the text they print)
+    g12 = fx / 'r12git'
+    g12.mkdir()
+    (g12 / 'git').write_text(f'''#!/usr/bin/env bash
+for a in "$@"; do
+  if [[ $a == fetch || $a == ls-remote ]]; then
+    printf '%s\\n' "$*" >> "{fx}/r12-fetches.log"
+    if [[ -s ${{FAIL12:-/nonexistent}} ]]; then
+      read -r n msg < "$FAIL12"
+      if (( n > 0 )); then echo "$((n - 1)) $msg" > "$FAIL12"; echo "$msg" >&2; exit 128; fi
+    fi
+    break
+  fi
+done
+exec {real_git12} "$@"
+''')
+    os.chmod(g12 / 'git', 0o755)
+    env12 = dict(os.environ, PATH=f"{g12}:{os.environ['PATH']}")
+    fetches12 = lambda: read(fx / 'r12-fetches.log').splitlines()
+
+    # (1) fetch-main: a backlog of 3,000 commits (beyond --depth) is caught up by id and by date, with no walk of
+    # deepenings; main fetched by id (--tip), so no fetch names a ref
+    cu = fx / 'r12big.git'
+    sh('git', 'init', '-q', '--bare', '-b', 'main', str(cu))
+    for k_, v_ in (('uploadpack.allowFilter', 'true'), ('uploadpack.allowAnySHA1InWant', 'true')):
+        sh('git', '-C', str(cu), 'config', k_, v_)
+    fi12 = ['reset refs/heads/main\n']
+    for i in range(1, 5001):
+        fi12.append(f'commit refs/heads/main\nmark :{i}\ncommitter t <t@t> {1700000000 + i * 60} +0000\ndata 2\nc\n'
+                    + (f'from :{i - 1}\n' if i > 1 else '') + f'M 644 inline f\ndata {len(str(i))}\n{i}\n\n')
+    sh('git', '-C', str(cu), 'fast-import', '--quiet', data=''.join(fi12))
+    cu_tip = sh('git', '-C', str(cu), 'rev-parse', 'main').stdout.strip()
+    cu_cur = sh('git', '-C', str(cu), 'rev-parse', 'main~3000').stdout.strip()
+    mg12 = fx / 'r12mg.git'
+    sh('git', 'init', '-q', '--bare', str(mg12))
+    (fx / 'r12-fetches.log').write_text('')
+    r = run_tool('fetch-main', '--repo', str(mg12), '--url', f'file://{cu}', '--problem', str(fx / 'r12fp'), '--depth', '300',
+                 '--since-margin', '3600', '--tip', cu_tip, '--want', cu_cur, cu_cur, env=env12)
+    reached = sh('git', '-C', str(mg12), 'merge-base', '--is-ancestor', cu_cur, 'main', ok=False).returncode == 0
+    n_read = len(sh('git', '-C', str(mg12), 'rev-list', 'main').stdout.split())
+    f12 = fetches12()
+    check12(r.returncode == 0 and reached and not read(fx / 'r12fp')
+            and sh('git', '-C', str(mg12), 'rev-parse', 'main').stdout.strip() == cu_tip
+            and not any('--deepen' in x for x in f12) and any('--shallow-since=' in x for x in f12) and len(f12) == 3
+            and not any('refs/heads/main' in x for x in f12) and n_read < 3200,
+            f'(1) fetch-main: a 3,000-commit backlog caught up in 3 fetches, by id, no deepening: {r.returncode} {reached} '
+            f'{n_read} {f12} {read(fx / "r12fp")!r} {r.stdout[-300:]} {r.stderr[-300:]}')
+    # (the same with GitHub refusing the first two fetches (a 429): waited out, then the same result)
+    mg12b = fx / 'r12mgb.git'
+    sh('git', 'init', '-q', '--bare', str(mg12b))
+    (fx / 'r12fail').write_text('2 error: RPC failed; HTTP 429 curl 22 The requested URL returned error: 429\n')
+    r = run_tool('fetch-main', '--repo', str(mg12b), '--url', f'file://{cu}', '--problem', str(fx / 'r12fpb'), '--depth', '300',
+                 '--since-margin', '3600', '--tip', cu_tip, '--want', cu_cur, env=dict(env12, FAIL12=str(fx / 'r12fail')))
+    reached = sh('git', '-C', str(mg12b), 'merge-base', '--is-ancestor', cu_cur, 'main', ok=False).returncode == 0
+    check12(r.returncode == 0 and reached and not read(fx / 'r12fpb') and '429' in r.stderr,
+            f'(1) fetch-main: two 429s waited out: {r.returncode} {reached} {read(fx / "r12fpb")!r} {r.stderr[-300:]}')
+    # (a refusal that is not the network's (no such ref): not tried again, the run red as before)
+    mg12c = fx / 'r12mgc.git'
+    sh('git', 'init', '-q', '--bare', str(mg12c))
+    (fx / 'r12-fetches.log').write_text('')
+    (fx / 'r12fail').write_text('5 fatal: could not read Username: terminal prompts disabled\n')
+    r = run_tool('fetch-main', '--repo', str(mg12c), '--url', f'file://{cu}', '--problem', str(fx / 'r12fpc'),
+                 '--want', cu_cur, env=dict(env12, FAIL12=str(fx / 'r12fail')))
+    check12(r.returncode == 1 and len(fetches12()) == 1,
+            f'(1) fetch-main: a failure not of the network: not tried again: {r.returncode} {fetches12()}')
+
+    # (2) refs: the REST API first, a listing without main not believed (git then), protocol v0 first; a ref not there
+    # gives no line; nothing read at all: 1 (never "absent")
+    gh12 = fx / 'r12gh'
+    gh12.mkdir()
+    (gh12 / 'gh').write_text('#!/usr/bin/env bash\necho "$*" >> "$GH12_LOG"\n[[ -s ${GH12_OUT:-/nonexistent} ]] && cat "$GH12_OUT"\nexit 0\n')
+    os.chmod(gh12 / 'gh', 0o755)
+    o_main = sh('git', '--git-dir', str(origin), 'rev-parse', 'main').stdout.strip()
+    (fx / 'r12-fetches.log').write_text('')
+    r = run_tool('refs', '--url', f'file://{origin}', '--gh-repo', 'o/r', '--gh', str(gh12 / 'gh'), '--out', str(fx / 'r12refs'),
+                 '--must', 'refs/heads/main', 'refs/heads/main', 'refs/heads/land-audit-state', 'refs/heads/nope',
+                 env=dict(env12, GH12_LOG=str(fx / 'r12gh.log')))
+    st_id = sh('git', '--git-dir', str(origin), 'rev-parse', '--verify', '-q', 'refs/heads/land-audit-state', ok=False).stdout.strip()
+    want12 = f'{o_main}\trefs/heads/main\n' + (f'{st_id}\trefs/heads/land-audit-state\n' if st_id else '')
+    check12(r.returncode == 0 and sorted(read(fx / 'r12refs').splitlines()) == sorted(want12.splitlines()) and 'matching-refs/heads/main' in read(fx / 'r12gh.log')
+            and fetches12() and 'protocol.version=0' in fetches12()[0],
+            f'(2) refs: an empty REST answer not believed; git (v0) lists them, exactly: {r.returncode} {read(fx / "r12refs")!r} '
+            f'{fetches12()} {r.stderr[-300:]}')
+    (fx / 'r12ghout').write_text(f'refs/heads/main\t{"b" * 40}\nrefs/heads/main-x\t{"c" * 40}\n')
+    (fx / 'r12-fetches.log').write_text('')
+    r = run_tool('refs', '--url', f'file://{origin}', '--gh-repo', 'o/r', '--gh', str(gh12 / 'gh'), '--out', str(fx / 'r12refs2'),
+                 '--must', 'refs/heads/main', 'refs/heads/main',
+                 env=dict(env12, GH12_LOG=str(fx / 'r12gh.log'), GH12_OUT=str(fx / 'r12ghout')))
+    check12(r.returncode == 0 and read(fx / 'r12refs2') == f'{"b" * 40}\trefs/heads/main\n' and not fetches12(),
+            f'(2) refs: the REST API answers, exact names only, no git fetch: {r.returncode} {read(fx / "r12refs2")!r} {fetches12()}')
+    (fx / 'r12fail').write_text('99 error: RPC failed; HTTP 429\n')
+    r = run_tool('refs', '--url', f'file://{origin}', '--out', str(fx / 'r12refs3'), '--budget', '20', '--tries', '2',
+                 'refs/heads/main', env=dict(env12, FAIL12=str(fx / 'r12fail')))
+    check12(r.returncode == 1 and not (fx / 'r12refs3').exists(), f'(2) refs: nothing read: 1, no listing: {r.returncode}')
+
+    # (3) fetch-oid: one commit by id, its ref set; a 429 waited out
+    fo12 = fx / 'r12fo.git'
+    sh('git', 'init', '-q', '--bare', str(fo12))
+    (fx / 'r12fail').write_text('1 remote: This request was rate-limited due to too many requests from your network\n')
+    r = run_tool('fetch-oid', '--repo', str(fo12), '--url', f'file://{origin}', '--oid', o_main, '--depth', '1',
+                 '--to', 'refs/land-audit/state', env=dict(env12, FAIL12=str(fx / 'r12fail')))
+    check12(r.returncode == 0 and sh('git', '-C', str(fo12), 'rev-parse', 'refs/land-audit/state').stdout.strip() == o_main,
+            f'(3) fetch-oid: fetched by id after a 429: {r.returncode} {r.stderr[-300:]}')
+
+    # (4) audit: GitHub refusing the landing's fetch (still, after the pauses): "transport", and the rest of the job not
+    # tried, exit 0 (the matrix is never stopped by it); a refusal that is not the network's: a fault, as before
+    items12 = [dict(x, shard=0) for x in plan1[:2]]
+    write_plan12 = fx / 'r12plan.jsonl'
+    la.write_jsonl(write_plan12, items12)
+    for name12, msg12, want_cls in (('429', 'fatal: could not fetch 6554736197ba9c2a310ac6ec98809ed9bc3749ad from promisor '
+                                     'remote (HTTP 429)', ['transport', 'transport']),
+                                    ('gone', 'fatal: remote error: upload-pack: not our ref', ['fault', 'fault'])):
+        (fx / 'r12fail').write_text(f'99 {msg12}\n')
+        (fx / 'r12-fetches.log').write_text('')
+        res12 = fx / f'r12res-{name12}' / 'results-0.jsonl'
+        res12.parent.mkdir()
+        r = run_tool('audit', '--ws', str(ws), '--plan', str(write_plan12), '--shard', '0', '--results', str(res12),
+                     '--work', str(fx / 'work'), '--bwrap', str(bwrap), env=dict(env, PATH=env12['PATH'], FAIL12=str(fx / 'r12fail')))
+        got12 = [x.get('cls') for x in la.jsonl(res12)]
+        n_f = len(fetches12())
+        check12(r.returncode == 0 and got12 == want_cls and (n_f == 4 if name12 == '429' else n_f == 2),
+                f'(4) audit, {name12}: {got12} (fetches {n_f}) {r.returncode} {r.stderr[-300:]}')
+
+    # (5) record: a transport result keeps the file with no try counted (held), says it once (keyed); HELD_MAX runs
+    # in a row: a fault after all (a try); the queue row with "held" is a valid row
+    st12, o12 = fx / 'r12st', fx / 'r12out'
+    st12.mkdir()
+    q12 = [{k_: v_ for k_, v_ in x.items() if k_ != 'shard'} for x in items12]
+    q12[0]['tries'] = q12[1]['tries'] = 0
+    q12[1]['held'] = la.HELD_MAX - 1
+    la.write_jsonl(st12 / 'queue.jsonl', q12)
+    (st12 / 'cursor').write_text(c1 + '\n')
+    r = run_tool('record', '--state', str(st12), '--plan', str(write_plan12), '--out', str(o12), '--now', '7000',
+                 str(fx / 'r12res-429' / 'results-0.jsonl'))
+    qo = {x['id']: x for x in la.jsonl(o12 / 'queue.jsonl')}
+    a0, a1 = qo.get(q12[0]['id'], {}), qo.get(q12[1]['id'], {})
+    check12(r.returncode == 0 and a0.get('held') == 1 and a0.get('tries', 0) == q12[0].get('tries', 0)
+            and a1.get('tries') == q12[1].get('tries', 0) + 1 and 'held' not in a1
+            and all(la.queue_row_ok(x) for x in qo.values()) and '\theld-transport\t' in read(o12 / 'log.tsv')
+            and 'retry-fault' in read(o12 / 'log.tsv') and 'left for the next run' in read(o12 / 'alerts.md')
+            and la.alert_key('held-transport').strip() in read(o12 / 'alerts.md') and not (o12 / 'ALL-FAULT').exists(),
+            f'(5) record: held, not tried; at HELD_MAX a fault: {a0} {a1} {read(o12 / "log.tsv")[-400:]} {r.stderr[-300:]}')
+
+    # (6) the workflow: the audit job never fails on GitHub's refusals (checkout and formal-conjectures tried again,
+    # then its files left: "transport"), fail-fast kept for a MISMATCH; the plan reads the refs once and fetches by id
+    wf12 = yaml.safe_load((ROOT / '.github/workflows/land-audit.yml').read_text())
+    aj = wf12['jobs']['audit']
+    st_ = aj['steps']
+    co = next(x for x in st_ if 'actions/checkout' in str(x.get('uses')))
+    again = next(x for x in st_ if "Main's checkout again" in str(x.get('name')))
+    left = next(x for x in st_ if 'left for the next run' in str(x.get('name')))
+    gated = [x for x in st_ if x is not co and x is not again and x is not left
+             and 'upload-artifact' not in str(x.get('uses')) and 'download-artifact' not in str(x.get('uses'))]
+    check12(aj['strategy']['fail-fast'] is True and co.get('continue-on-error') is True and co.get('id') == 'checkout'
+            and again.get('if') == "steps.checkout.outcome == 'failure'" and 'LA_HELD=' in again['run']
+            and all("env.LA_HELD == ''" in str(x.get('if')) for x in gated) and left.get('if') == "env.LA_HELD != ''"
+            and 'LA_HELD=formal-conjectures' in next(x for x in st_ if x.get('id') == 'fc')['run']
+            and st_.index(next(x for x in st_ if 'download-artifact' in str(x.get('uses')))) < st_.index(co),
+            '(6) workflow: the audit job holds its files on GitHub\'s refusals, never fails on them')
+    plan_run12 = next(x.get('run', '') for x in wf12['jobs']['plan']['steps'] if 'fetch-main' in x.get('run', ''))
+    all_runs = '\n'.join(x.get('run', '') for j in wf12['jobs'].values() for x in j['steps'])
+    check12('land_audit.py refs' in plan_run12 and 'fetch-oid' in plan_run12 and '--tip "$tip"' in plan_run12
+            and '+refs/heads/land-audit-state:' not in all_runs and 'git ls-remote' not in all_runs
+            and wf12['jobs']['plan']['outputs'].get('main') and all_runs.count('--must refs/heads/main') == 3,
+            '(6) workflow: refs read once (REST, v0, v2), the state and main fetched by id')
+    # (the left-for-next-run step, run as the workflow runs it: one transport line per file of its shard only)
+    rt12 = fx / 'r12rt'
+    (rt12 / 'plan').mkdir(parents=True)
+    la.write_jsonl(rt12 / 'plan' / 'plan.jsonl', [dict(items12[0], shard=0), dict(items12[1], shard=1)])
+    r = sh('bash', '-c', left['run'], env=dict(os.environ, RUNNER_TEMP=str(rt12), SHARD='1', LA_HELD="main's checkout"), ok=False)
+    lines12 = la.jsonl(rt12 / 'res' / 'results-1.jsonl')
+    check12(r.returncode == 0 and [(x['id'], x['cls']) for x in lines12] == [(items12[1]['id'], 'transport')]
+            and la.read_results([str(rt12 / 'res' / 'results-1.jsonl')], {x['id']: dict(x, shard=k_) for k_, x in enumerate(items12)}),
+            f'(6) workflow: the shard\'s files written as transport: {lines12} {r.stderr[-300:]}')
+    print(f'round 12: {len(R12)} failed')
 finally:
     shutil.rmtree(fx, ignore_errors=True)
 

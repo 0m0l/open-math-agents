@@ -90,6 +90,7 @@ jobs:
           sparse-checkout-cone-mode: false
       - name: Pending stop (early)
         env:
+          GH_TOKEN: ${{ github.token }}   # (tools/land_audit.py refs: the REST API's read of the state branch's id)
           REPO: ${{ github.repository }}
           OMA_APP_ID: ${{ secrets.OMA_APP_ID }}
           OMA_APP_KEY: ${{ secrets.OMA_APP_PRIVATE_KEY }}
@@ -99,11 +100,14 @@ jobs:
           m=$(python3 -I tools/land_audit.py mode .github/land-audit 2>/dev/null) || m=off
           [ "$m" = on ] || { echo "land audit: the switch is $m: no pending stop written"; exit 0; }
           D="$RUNNER_TEMP/early"; mkdir -p "$D"
-          if ! timeout -k 10 120 git fetch -q --no-tags --depth 1 origin +refs/heads/land-audit-state:refs/land-audit/pend; then
-            if timeout -k 10 60 git ls-remote --exit-code --heads origin land-audit-state > /dev/null; then
-              echo "::error title=Land audit::the state branch could not be read: a pending stop could not be tried (the record job tries again)"; exit 1
-            fi
-            exit 0
+          # (the branch's id read once (tools/land_audit.py refs: no slow ref filter; GitHub's refusals waited out a
+          # while), then the branch fetched by id; its id not read at all: as before, as no branch)
+          python3 -I tools/land_audit.py refs --url origin --gh-repo "$REPO" --budget 240 --out "$D/refs" --must refs/heads/main \
+            refs/heads/main refs/heads/land-audit-state || { echo "::warning title=Land audit::the refs could not be read: a pending stop not looked for"; exit 0; }
+          sid=$(awk -F '\t' '$2 == "refs/heads/land-audit-state" { print $1 }' "$D/refs")
+          [ -n "$sid" ] || exit 0
+          if ! python3 -I tools/land_audit.py fetch-oid --repo . --url origin --oid "$sid" --depth 1 --to refs/land-audit/pend; then
+            echo "::error title=Land audit::the state branch could not be read: a pending stop could not be tried (the record job tries again)"; exit 1
           fi
           git show refs/land-audit/pend:stop-pending.json > "$D/stop-pending.json" 2>/dev/null || exit 0
           [ -s "$D/stop-pending.json" ] || exit 0
@@ -117,13 +121,16 @@ jobs:
   plan:
     if: github.repository == 'lefttosolve2/open-math-agents'
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    # (the refs, the state and main's fetch each wait out GitHub's throttling a while: tools/land_audit.py refs,
+    # fetch-oid, fetch-main)
+    timeout-minutes: 30
     permissions:
       contents: read
       actions: read   # the census artifact (bcensus) of batch-check.yml
     outputs:
       mode: ${{ steps.mode.outputs.mode }}
       shards: ${{ steps.plan.outputs.shards || '[]' }}
+      main: ${{ steps.plan.outputs.main }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -152,13 +159,21 @@ jobs:
           mkdir -p "$T/state" "$T/plan" "$T/census"; git init -q --bare "$T/main.git"
           # the state: its branch and its birth tag. The branch there: read. Neither: a first run. The tag without the
           # branch: the state is lost (plan --state-lost: red, alerted; start_at resumes). Any failure stops the run.
-          refs=$(timeout -k 10 60 git ls-remote "$url" refs/heads/land-audit-state refs/tags/land-audit-state-born) || { echo "::error::cannot read land-audit-state (ls-remote)"; exit 1; }
+          # (the refs read once, with main's: the REST API, else git's protocol v0, else v2; everything then fetched by
+          # id, so no fetch lists the repository's refs (v2's ref filter is slow there); GitHub's refusals (a 429, a
+          # timeout) waited out a while: tools/land_audit.py refs, fetch-oid, fetch-main)
+          python3 -I tools/land_audit.py refs --url "$url" --gh-repo "$REPO" --repo "$T/main.git" --out "$T/refs" --must refs/heads/main \
+            refs/heads/main refs/heads/land-audit-state refs/tags/land-audit-state-born || { echo "::error::cannot read land-audit-state (ls-remote)"; exit 1; }
+          refs=$(cat "$T/refs")
+          tip=$(awk -F '\t' '$2 == "refs/heads/main" { print $1 }' "$T/refs")
           : > "$T/state-lost"; : > "$T/last-cursor"
           if grep -q $'\trefs/heads/land-audit-state$' <<< "$refs"; then
             # (the branch there: --state-present, so a missing or damaged cursor is red, never a new start at main;
             # the last good cursor of its recent history bounds a start_at: --last-cursor)
             echo "--state-present" > "$T/state-lost"
-            timeout -k 10 120 git -C "$T/main.git" fetch -q --no-tags --depth 50 "$url" +refs/heads/land-audit-state:refs/land-audit/state || { echo "::error::cannot fetch land-audit-state"; exit 1; }
+            sid=$(awk -F '\t' '$2 == "refs/heads/land-audit-state" { print $1 }' "$T/refs")
+            python3 -I tools/land_audit.py fetch-oid --repo "$T/main.git" --url "$url" --oid "$sid" --depth 50 \
+              --to refs/land-audit/state || { echo "::error::cannot fetch land-audit-state"; exit 1; }
             for f in cursor queue.jsonl remote.jsonl prs.jsonl log.tsv mismatch.tsv census-seen.json stop-pending.json stop-done.json alert-unsent.md; do
               git -C "$T/main.git" cat-file -e "refs/land-audit/state:$f" 2>/dev/null && git -C "$T/main.git" show "refs/land-audit/state:$f" > "$T/state/$f"
             done
@@ -184,7 +199,7 @@ jobs:
           cur=$(cat "$T/state/cursor" 2>/dev/null || true); lastc=$(cat "$T/last-cursor"); START_AT=${START_AT:-$(cat "$T/first-start" 2>/dev/null || true)}
           forced=(); [[ -z ${FORCE:-} || -z ${START_AT:-} ]] || forced=(--force-start-at "$START_AT")
           python3 -I tools/land_audit.py fetch-main --repo "$T/main.git" --url "$url" --problem "$T/fetch-problem" \
-            --want "$cur" "$lastc" "${START_AT:-}" "${forced[@]}" || { echo "::error::cannot fetch main"; exit 1; }
+            --tip "$tip" --want "$cur" "$lastc" "${START_AT:-}" "${forced[@]}" || { echo "::error::cannot fetch main"; exit 1; }
           # the census: every bcensus artifact of a trusted batch-check run on main not read yet (tools/land_audit.py)
           python3 -I tools/land_audit.py census-fetch --repo-name "$REPO" --state "$T/state" --out "$T/census"
       - name: Plan
@@ -208,6 +223,7 @@ jobs:
             --max-items "$MAX" --per-job "$PER" ${lost:+"$lost"} --fetch-problem "$T/fetch-problem" --census "${census[@]}" | tee -a "$GITHUB_STEP_SUMMARY"
           if [ -s "$T/plan/FATAL" ]; then echo "::error title=Land audit::$(cat "$T/plan/FATAL")"; fi
           echo "shards=$(cat "$T/plan/shards.json")" >> "$GITHUB_OUTPUT"
+          echo "main=$(git -C "$T/main.git" rev-parse refs/heads/main)" >> "$GITHUB_OUTPUT"   # (the audit's checkout, again, by id)
       - uses: actions/upload-artifact@v4
         if: steps.mode.outputs.mode != 'off'
         with:
@@ -224,7 +240,9 @@ jobs:
       contents: read
     strategy:
       # (a job that finds a MISMATCH ends at once with exit 3: the others are cancelled, so the record job writes the
-      # stop now; their files cost no try and are planned again)
+      # stop now; their files cost no try and are planned again. GitHub refusing a job's git reads (a 429, a dropped
+      # connection) never fails it, so never stops the others: its checkout and formal-conjectures are tried again with
+      # pauses, and what is still refused leaves its files for the next run ("transport": no try counted, no fault))
       fail-fast: true
       matrix:
         shard: ${{ fromJson(needs.plan.outputs.shards) }}
@@ -235,7 +253,13 @@ jobs:
       # check-proof.yml's environment: main's tools, data, statements and reductions (sparse), the pinned
       # formal-conjectures, the cache that warm-lean-cache.yml fills on main; each file is then checked at its own landing
       # commit (tools/land_audit.py audit), in bubblewrap as tools/batch_check.sh runs it
+      - uses: actions/download-artifact@v4
+        with:
+          name: land-audit-plan
+          path: ${{ runner.temp }}/plan
       - uses: actions/checkout@v4
+        id: checkout
+        continue-on-error: true   # (GitHub refusing it (a 429): tried again below, never the job's failure)
         with:
           ref: main
           fetch-depth: 1
@@ -245,7 +269,27 @@ jobs:
             data
             statements
             reductions
+      - name: Main's checkout again (GitHub refused it)
+        if: steps.checkout.outcome == 'failure'
+        env:
+          URL: ${{ github.server_url }}/${{ github.repository }}
+          MAIN: ${{ needs.plan.outputs.main }}
+        run: |
+          # (the plan's main, by id: no ref listed; the same sparse checkout, its blobs on demand; pauses of 1 to 4
+          # minutes. Still refused: LA_HELD, every later step skipped and this shard's files left for the next run)
+          cd "$GITHUB_WORKSPACE"
+          for i in 1 2 3 4; do
+            sleep $((i * 60))
+            find . -mindepth 1 -maxdepth 1 -exec rm -rf {} +
+            git init -q . && git remote add origin "$URL" && git sparse-checkout set --cone tools data statements reductions \
+              && [[ $MAIN =~ ^[0-9a-f]{40}$ ]] \
+              && timeout -k 10 300 git fetch -q --no-tags --filter=blob:none --depth 1 origin "$MAIN" \
+              && timeout -k 10 600 git checkout -q -f --detach FETCH_HEAD && { echo "main checked out (try $i)"; exit 0; }
+            echo "main's checkout: try $i failed"
+          done
+          echo "LA_HELD=main's checkout" >> "$GITHUB_ENV"
       - name: Auditor out of the checkout (the checkout moves to each landing commit); the sandbox (bubblewrap)
+        if: env.LA_HELD == ''
         run: |
           cp tools/land_audit.py "$RUNNER_TEMP/land_audit.py"
           command -v bwrap > /dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq bubblewrap > /dev/null; }
@@ -255,15 +299,22 @@ jobs:
             --symlink usr/lib64 /lib64 --proc /proc --dev /dev --tmpfs /tmp /usr/bin/true
       - name: Pinned formal-conjectures
         id: fc
+        if: env.LA_HELD == ''
         run: |
           sudo mkdir -p /mnt/oma && sudo chown "$(id -u):$(id -g)" /mnt/oma
           C=$(python3 -I -c 'import json;print(json.load(open("data/catalog.json"))["meta"]["upstreamCommit"])')
           echo "commit=$C" >> "$GITHUB_OUTPUT"; echo "$C" > "$RUNNER_TEMP/pin"
           git init -q "$OMA_FC" && cd "$OMA_FC"
           git remote add origin https://github.com/google-deepmind/formal-conjectures
-          git fetch -q --depth 1 origin "$C" && git checkout -q FETCH_HEAD
+          # (GitHub refusing it: tried again with pauses; still refused: LA_HELD, this shard's files left for the next run)
+          for i in 1 2 3 4; do
+            timeout -k 10 600 git fetch -q --depth 1 origin "$C" && { git checkout -q FETCH_HEAD; exit; }
+            [ "$i" = 4 ] || { echo "formal-conjectures: try $i failed"; sleep $((i * 60)); }
+          done
+          echo "LA_HELD=formal-conjectures" >> "$GITHUB_ENV"
       - uses: actions/cache/restore@v4
         id: cache
+        if: env.LA_HELD == ''
         with:
           path: |
             /mnt/oma/elan
@@ -271,11 +322,13 @@ jobs:
           key: lean-mnt-v1-${{ steps.fc.outputs.commit }}
       - uses: actions/cache/restore@v4
         id: pinned_cache
+        if: env.LA_HELD == ''
         continue-on-error: true
         with:
           path: /mnt/oma/fc-pinned-build
           key: lean-pinned-v1-${{ runner.arch }}-${{ steps.fc.outputs.commit }}-${{ hashFiles('tools/lean_warm_modules.txt') }}
       - name: Lean toolchain and Mathlib cache
+        if: env.LA_HELD == ''
         env:
           HIT: ${{ steps.cache.outputs.cache-hit }}
           PINNED: ${{ steps.pinned_cache.outputs.cache-hit }}
@@ -289,11 +342,8 @@ jobs:
             retry sh /tmp/elan-init.sh -y --default-toolchain none
           fi
           cd "$OMA_FC" && retry "$ELAN_HOME/bin/lake" exe cache get
-      - uses: actions/download-artifact@v4
-        with:
-          name: land-audit-plan
-          path: ${{ runner.temp }}/plan
       - name: Stock check.sh on this shard's files
+        if: env.LA_HELD == ''
         env:
           SHARD: ${{ matrix.shard }}
         run: |
@@ -302,6 +352,25 @@ jobs:
           python3 -I "$RUNNER_TEMP/land_audit.py" audit --ws "$GITHUB_WORKSPACE" --plan "$RUNNER_TEMP/plan/plan.jsonl" \
             --shard "$SHARD" --results "$RUNNER_TEMP/res/results-$SHARD.jsonl" --work "$RUNNER_TEMP/work" \
             --pin "$RUNNER_TEMP/pin" --budget $(( 270 * 60 )) --oma-fc "$OMA_FC" --elan-home "$ELAN_HOME"
+      # (GitHub refused the job's setup: one "transport" line for each of this shard's files, so record keeps them for
+      # the next run with no try counted (as tools/land_audit.py audit writes them))
+      - name: This shard's files left for the next run (GitHub refused the setup)
+        if: env.LA_HELD != ''
+        env:
+          SHARD: ${{ matrix.shard }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/res"
+          [[ $SHARD =~ ^[0-9]{1,4}$ ]] || exit 1
+          echo "::warning title=Land audit::GitHub refused $LA_HELD: shard $SHARD's files are left for the next run"
+          python3 -I -c 'import json, sys
+          plan, shard, out, why = sys.argv[1:]
+          with open(plan) as f, open(out, "a") as o:
+              for line in f:
+                  r = json.loads(line) if line.strip() else {}
+                  if str(r.get("shard")) == shard:
+                      o.write(json.dumps(dict(id=r["id"], source=r["source"], commit=r["commit"], pr=r.get("pr"), path=r.get("path"),
+                                              cls="transport", reason="GitHub refused the audit job (%s): left for the next run" % why), sort_keys=True) + "\n")
+          ' "$RUNNER_TEMP/plan/plan.jsonl" "$SHARD" "$RUNNER_TEMP/res/results-$SHARD.jsonl" "$LA_HELD"
       # (the results file only: written by the auditor, outside the sandbox; the record job believes a line only in its
       # own shard's file)
       - uses: actions/upload-artifact@v4
@@ -345,6 +414,7 @@ jobs:
         id: pending
         if: needs.plan.outputs.mode == 'on'
         env:
+          GH_TOKEN: ${{ github.token }}   # (tools/land_audit.py refs: the REST API's read of the state branch's id)
           REPO: ${{ github.repository }}
           OMA_APP_ID: ${{ secrets.OMA_APP_ID }}
           OMA_APP_KEY: ${{ secrets.OMA_APP_PRIVATE_KEY }}
@@ -353,12 +423,15 @@ jobs:
           set -uo pipefail
           T="$RUNNER_TEMP"; D="$T/pend"; mkdir -p "$D"; : > "$T/stop-first.md"
           k() { python3 -I tools/land_audit.py alert-key "$@"; }
-          if ! timeout -k 10 120 git fetch -q --no-tags --depth 1 origin +refs/heads/land-audit-state:refs/land-audit/pend; then
-            if timeout -k 10 60 git ls-remote --exit-code --heads origin land-audit-state > /dev/null; then
-              echo "::error title=Land audit::the state branch could not be read: a pending stop could not be tried"; echo 1 > "$D/failed"
-              { echo "**Land audit: pending stop not tried** $(k pending-unread)"; echo
-                echo "- The state branch could not be read: a stop pending there could not be tried (tried again next run). $(k pending-unread-line)"; echo; } >> "$T/stop-first.md"
-            fi
+          # (as the pending job: the branch's id read once, then the branch fetched by id; its id not read: as no branch)
+          python3 -I tools/land_audit.py refs --url origin --gh-repo "$REPO" --budget 240 --out "$D/refs" --must refs/heads/main \
+            refs/heads/main refs/heads/land-audit-state || { echo "::warning title=Land audit::the refs could not be read: a pending stop not looked for"; exit 0; }
+          sid=$(awk -F '\t' '$2 == "refs/heads/land-audit-state" { print $1 }' "$D/refs")
+          [ -n "$sid" ] || exit 0
+          if ! python3 -I tools/land_audit.py fetch-oid --repo . --url origin --oid "$sid" --depth 1 --to refs/land-audit/pend; then
+            echo "::error title=Land audit::the state branch could not be read: a pending stop could not be tried"; echo 1 > "$D/failed"
+            { echo "**Land audit: pending stop not tried** $(k pending-unread)"; echo
+              echo "- The state branch could not be read: a stop pending there could not be tried (tried again next run). $(k pending-unread-line)"; echo; } >> "$T/stop-first.md"
             exit 0
           fi
           git show refs/land-audit/pend:stop-pending.json > "$D/stop-pending.json" 2>/dev/null || exit 0
