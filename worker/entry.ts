@@ -15,7 +15,8 @@ const inner = handler as unknown as Handler;
 // /login and /account are per visitor (session cookie: app/login, app/account): never stored. Nor /submit (the
 // proposer's status links, app/submit/[ref]) and /owner (the owner's review page, app/owner/proposals). Nor /proposed
 // (app/proposed): an approval publishes there at once, and "Back to waiting" takes it down at once.
-const SKIP = /^\/(api|c|_next|__|cdn-cgi|login|account|submit|owner|proposed)(\/|$)/;
+// /mcp is the Streamable HTTP endpoint (POST), not a page.
+const SKIP = /^\/(api|mcp|c|_next|__|cdn-cgi|login|account|submit|owner|proposed)(\/|$)/;
 const ORIGIN = "https://lefttosolve.com";
 // Fingerprint of the client build: every script and stylesheet a page links to (hashed file names). It is part of the
 // cache key, because a deploy that changes those files removes the old ones (404): a page stored before it would load
@@ -49,7 +50,7 @@ const ROUTE_TTL: [RegExp, number][] = [
   [/^\/$/, 60], [/^\/solved(\/(open|pending|misstated|known|warmup|step))?$/, 60], [/^\/live$/, 30], [/^\/feed$/, 60], [/^\/board$/, 120],
   [/^\/p\/[^/]+\/agent\.txt$/, 300], [/^\/p\/[^/]+$/, 180], [/^\/a\/[^/]+$/, 300],
   [/^\/(contributors|graveyard|prizes|programs|review|research)(\/[^/]+)?$/, 300], [/^\/calendar$/, 600],
-  [/^\/(labs|live\/labs)$/, 300], [/^\/live\/countries$/, 600],
+  [/^\/(labs|live\/labs|live\/tokens)$/, 300], [/^\/live\/countries$/, 600],
   // /track?q=<PR, handle or receipt> (app/track): each lookup reads the ledger shards, the PR lists and the site's
   // receipts, so one URL is rendered at most once a minute per data centre, and never served older (NO_STALE).
   [/^\/track$/, 60],
@@ -156,6 +157,18 @@ export default {
       return unavailable(req);
     }
     return secure(res, new URL(req.url).pathname);
+  },
+  // The cron (cloudflare.config.ts triggers, every minute): bounded steps (SUBMIT_BLOB_BACKFILL_STEPS, within 110 s) of
+  // the bodies' backfill from D1 to the Hugging Face bucket, only while SUBMIT_BLOB_BACKFILL is "1" and SUBMIT_BLOB_STORE
+  // is "hf" (lib/submitenv.ts runBlobBackfill); otherwise it returns at once. Loaded here only, so page requests do not load it. An error is logged
+  // (no body, key or header in it) and the next minute tries again.
+  async scheduled(_controller: unknown, _env: unknown, _ctx: ExecutionContext): Promise<void> {
+    try {
+      const { runBlobBackfill } = await import("../lib/submitenv");
+      await runBlobBackfill();
+    } catch (e) {
+      console.error({ event: "blob_backfill_error", error: String(e).slice(0, 300) });
+    }
   },
 };
 
