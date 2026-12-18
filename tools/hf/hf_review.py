@@ -11,14 +11,19 @@ It must run OFF the HF account that ran the job (where exactly is a decision for
       exit 4: a sampled re-check disagrees: alert JSON on stdout, nothing signed, --revoked-out gets the key list
               without the witness key (commit it, and set BATCH_HF_MODE=off at once)
   hf_review.py recheck --records R.jsonl --native N.json --keys K.json --witness-key B64 [--rate 0.10] [--seed S]
-      the stock re-check after acceptance: same exits 0/2/4
+      the stock re-check after acceptance: same exits 0/2/4. Without --seed the seed is fresh urandom; exit 2 prints
+      it with the sampled PRs ({"pending": [...], "seed": S}): pass it back with --seed once they are re-checked.
 The reviewer signs only what it verified itself: the witness signature by a LISTED witness key, the HF job record
 (id, final status, the request hash the campaign pinned, timestamps), every published result record behind each
-row, and a deterministic sample of positives re-checked natively on GitHub with the same verdict and lint.
+row, and a sample of positives re-checked natively on GitHub with the same verdict and lint. The sample is drawn
+with a secret only the reviewer holds (sample_seed), so the job cannot grind its witness body to avoid it.
 """
 import argparse
+import hashlib
+import hmac
 import json
 import math
+import os
 from pathlib import Path
 import runpy
 import sys
@@ -39,13 +44,25 @@ class Mismatch(Exception):
 
 
 class Pending(Exception):
-    def __init__(self, prs):
+    def __init__(self, prs, seed=None):
         super().__init__('re-checks missing')
         self.prs = prs
+        self.seed = seed
+
+
+SAMPLE_DOMAIN = b'lts/hf-sample-key/1\0'  # not JSON: this signature can never pass as a receipt half
+
+
+def sample_seed(signer, witness_part):
+    """HMAC(reviewer secret, witness_part). The secret is the reviewer's Ed25519 signature over a fixed domain string:
+    deterministic (RFC 8032), so a second call after the native re-checks samples the same PRs, and unknown to anyone
+    without the reviewer key, so the HF job cannot try witness bodies (timestamps, free record fields) until no
+    forged row is sampled."""
+    return hmac.new(signer.sign(SAMPLE_DOMAIN), witness_part.encode(), hashlib.sha256).hexdigest()
 
 
 def sample(prs, seed, rate, minimum=1):
-    """Deterministic, unpredictable before the witness signed: ranked by sha256(seed:pr)."""
+    """Deterministic for one seed: ranked by sha256(seed:pr). Unpredictable only if the seed is (sample_seed)."""
     prs = sorted(set(prs), key=lambda p: sha((seed + ':' + p).encode()))
     if not prs:
         return []
@@ -61,19 +78,32 @@ def listed(keys_raw, role, public, now):
     require(until is None or now < until)
 
 
+POSITIVE_RECORD = ('schema campaign pr path blob sha256 item lint verdict reason olean replay observed why runtime '
+                   'checker kind deps')
+
+
 def check_record(rec, row, case, cfg, campaign_sha):
     require(type(rec) is dict and rec.get('schema') == W['RESULT_SCHEMA'] and rec.get('campaign') == campaign_sha)
     require(rec.get('pr') == row['pr'] and rec.get('item') == row['item'] == sha(encode(case)))
     if row['observed'] != 'positive':
         return
+    GATE['exact'](rec, POSITIVE_RECORD)
+    # the replay cannot vouch for reductions, value problems or replacements (the olean is not bound to the source)
+    require(rec['kind'] in ('proof', 'disproof') and case['old'] is None)
+    deps = rec['deps']
+    require(type(deps) is list and len(deps) == len(case['files']) - 1)
+    for (dpath, _, _), dep in zip(case['files'][1:], deps):
+        require(type(dep) is list and len(dep) == 2 and dep[0] == dpath)
+        GATE['hx'](dep[1])
     path, oid, digest = case['files'][0]
     require(rec.get('observed') == 'positive' and rec.get('why') == '')
     require((rec.get('path'), rec.get('blob'), rec.get('sha256')) == (path, oid, digest))
     require(rec.get('lint') == row['lint'] and rec.get('verdict') == 'accepted')
     require(rec.get('runtime') == cfg['runtime'] and rec.get('checker') == cfg['files']['tools/check.sh'])
     rep = rec.get('replay')
-    require(type(rep) is dict and rep.get('replayed') is True and rep.get('guard') == 'ok')
-    require(type(rep.get('axioms')) is list and not set(rep['axioms']) - ALLOWED)
+    require(type(rep) is dict and set(rep) == W['REPLAY_KEYS'] and rep['replayed'] is True and rep['guard'] == 'ok')
+    require(type(rep['axioms']) is list and not set(rep['axioms']) - ALLOWED)
+    require(type(rep['imports']) is list and rep['imports'] and all(type(m) is str for m in rep['imports']))
     GATE['hx'](rec.get('olean'))
 
 
@@ -124,8 +154,8 @@ def review(campaign_raw, witness_part, job, records, native, signer, keys_raw, n
     require(rows.keys() == cfg['cases'].keys())
     positives = sorted((p for p, r in rows.items() if r['observed'] == 'positive'), key=int)
     require(positives)
-    # R5: the pre-signature sample, seeded by the signed witness body (unknown before the job ended).
-    chosen = sample(positives, sha(body.encode()), rate)
+    # R5: the pre-signature sample, seeded by a reviewer secret over the signed witness part (sample_seed).
+    chosen = sample(positives, sample_seed(signer, witness_part), rate)
     missing, bad = compare(chosen, rows, native)
     if bad:
         raise Mismatch(dict(alert='hf-recheck-mismatch', campaign=campaign_sha, job=job['id'],
@@ -152,16 +182,18 @@ def revoke(keys_raw, public):
 
 
 def stock_recheck(records, native, keys_raw, witness_key, rate=0.10, seed=''):
-    """Section 7, after acceptance. records: published result records of accepted rows (any number of jobs)."""
+    """Section 7, after acceptance. records: published result records of accepted rows (any number of jobs).
+    The seed is fresh urandom unless given (never derived from the records, which the job wrote)."""
     by_pr = {str(r['pr']): r for r in records if r.get('observed') == 'positive'}
-    chosen = sample(list(by_pr), seed or sha(encode(sorted(by_pr))), rate)
+    seed = seed or os.urandom(32).hex()
+    chosen = sample(list(by_pr), seed, rate)
     missing, bad = compare(chosen, by_pr, native)
     if bad:
         raise Mismatch(dict(alert='hf-stock-recheck-mismatch', prs=bad, witness=witness_key,
                             action='revoke witness key; BATCH_HF_MODE=off; re-check every accept it signed',
                             revoked=revoke(keys_raw, witness_key).decode()))
     if missing:
-        raise Pending(missing)
+        raise Pending(missing, seed)
     return chosen
 
 
@@ -197,7 +229,7 @@ def main(argv):
             print(json.dumps(dict(ok=True, rechecked=chosen)))
         return 0
     except Pending as e:
-        print(json.dumps(dict(pending=e.prs)))
+        print(json.dumps(dict(pending=e.prs, seed=e.seed) if e.seed else dict(pending=e.prs)))
         return 2
     except Mismatch as e:
         if a.cmd == 'review' and a.revoked_out:

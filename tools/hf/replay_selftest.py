@@ -2,8 +2,9 @@
 """tools/hf/replay_selftest.py: DESIGN.md D6. One HF Job (cpu-upgrade, bucket Left-To-Solve/lean-audit-staging at /store,
 read-only; no token, no key, no secret) that compiles hf_replay.lean on the pinned toolchain and replays known cases:
 merged proofs (must be positive), and sorry / extra axiom / native_decide / changed statement / statement declared by
-the file / tampered olean (must not). check.sh is simulated as fooled (always "accepted"), so every rejection here
-comes from the witness's own replay. Usage, from a directory holding hf_replay.lean, hf_witness.py and this file:
+the file / import outside lint's / tampered olean (must not). check.sh is simulated as fooled (always "accepted"), so
+every rejection here comes from the witness's own replay. Each rejected case also reports `replay_rejects`: whether the
+replay ran and itself refused it (what the witness now requires of the negative control). Usage, from a directory holding hf_replay.lean, hf_witness.py and this file:
     python3 -I -u replay_selftest.py <main commit>
 """
 import gzip, hashlib, json, os, runpy, shutil, subprocess as sp, sys, time, concurrent.futures as cf
@@ -22,7 +23,8 @@ SYN = {
  "syn_native": "theorem OMA.solution : type_of% @Nat.zero_lt_one := by native_decide\n",
  "syn_stmt": "theorem OMA.solution : ∀ n : Nat, n + 0 = n := fun n => rfl\n",
  "syn_forged": "import Lean\nopen Lean Elab Command\n-- an olean whose proof the kernel never checked: the elaborator's kernel check is skipped\nrun_cmd liftCoreM do\n  let ty := (← getConstInfo ``Nat.add_comm).type\n  withOptions (fun o => o.setBool `debug.skipKernelTC true) do\n    addDecl <| .thmDecl { name := `OMA.solution, levelParams := [], type := ty, value := mkConst ``True.intro }\n",
- "syn_shadow": "theorem OMA.fake : True := trivial\ntheorem OMA.solution : type_of% @OMA.fake := trivial\n"
+ "syn_shadow": "theorem OMA.fake : True := trivial\ntheorem OMA.solution : type_of% @OMA.fake := trivial\n",
+ "syn_import": "import Lean\ntheorem OMA.solution : type_of% @Nat.add_comm := fun n m => Nat.add_comm n m\n"
 }
 CASES = [
  {
@@ -68,6 +70,12 @@ CASES = [
  },
  {
   "name": "syn_forged",
+  "target": "type_of% @Nat.add_comm",
+  "imports": "Lean",
+  "expect": False
+ },
+ {
+  "name": "syn_import",
   "target": "type_of% @Nat.add_comm",
   "expect": False
  },
@@ -167,11 +175,11 @@ for c in cases:
             for i in range(start, min(n, start + 256)):
                 b[i] ^= 0x5a
         olean.write_bytes(bytes(b))
-    lint = dict(ok=True, errors=[], type='proof', file='proofs/%s.lean' % name, imports=c.get('build') or 'Init',
-                target=c['target'], theorem='OMA.solution')
+    lint = dict(ok=True, errors=[], type='proof', file='proofs/%s.lean' % name,
+                imports=c.get('imports') or c.get('build') or 'Init', target=c['target'], theorem='OMA.solution')
     spec, thm, skip = Wt['guard_spec'](lint)
-    rc, out, err, s = run(['lake', 'env', 'lean', '--run', str(T / 'hf_replay.lean'), str(olean), *spec, '--', thm, *skip],
-                          timeout=120 if c.get('from') else 900)
+    rc, out, err, s = run(['lake', 'env', 'lean', '--run', str(T / 'hf_replay.lean'), str(olean), lint['imports'], *spec,
+                           '--', thm, *skip], timeout=120 if c.get('from') else 900)
     replay = None
     if rc == 0 and out.strip():
         try:
@@ -182,5 +190,6 @@ for c in cases:
     sha = hashlib.sha256(olean.read_bytes()).hexdigest()
     pos, why = Wt['judge'](lint['file'], lint, verdict, replay, sha)
     say('replay', case=name, rc=rc, seconds=s, out=out[-1500:], err=err[-1500:])
-    results.append(dict(case=name, expect=c['expect'], positive=pos, why=why, replay=replay, ok=pos == c['expect']))
+    results.append(dict(case=name, expect=c['expect'], positive=pos, why=why, replay=replay, ok=pos == c['expect'],
+                        replay_rejects=Wt['replay_rejects'](replay)))
 say('summary', all_ok=all(r.get('ok') for r in results), results=results, seconds=round(time.time() - t0, 1))

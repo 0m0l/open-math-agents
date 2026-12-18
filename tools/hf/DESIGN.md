@@ -11,7 +11,7 @@ Files:
 - `tools/hf/replay_selftest.py`: the D6 self-test job (no key, no secret; test cases only).
 - `tools/hf/hf_review.py`: the reviewer (the second key), the pre-signature sample, the stock re-check and
   revocation.
-- `tests/test_hf_signer.py`: 14 tests with throwaway keys. They check that every packet the signer side produces
+- `tests/test_hf_signer.py`: 21 tests with throwaway keys (class `MustFix`: one test or more per item of §10). They check that every packet the signer side produces
   passes the unchanged `hf_gate.delivery()`/`evidence()`, and that every faulty path signs nothing.
 
 `hf_gate.py` is unchanged. The format below is the one it already verifies.
@@ -33,7 +33,8 @@ A packet is `{campaign, receipt}`, and the receipt is `witness_body.witness_sig.
 | Lean toolchain, Mathlib rev, cache index, image digest, sandbox, witness and replay code | `campaign.runtime` = `measure(spec)`: sha256 of each file plus fixed values; `report.measurements = [runtime, runtime]`, measured at start and at end | the witness measures it itself, and stops on drift |
 | formal-conjectures commit | `campaign.fc` | the gate checks the project HEAD |
 | lint result | `row.lint` = sha(canonical lint.json) | the witness hashes; the GitHub worker recomputes lint and compares |
-| verdict, guard, axioms, replay | `row.result` = sha(result record); the record (`lts/hf-result/1`) holds verdict, reason, olean sha256, the replay output (guard, axioms, constant count), runtime and checker | witness; the records are published next to the packet; the reviewer checks each one |
+| verdict, guard, axioms, replay | `row.result` = sha(result record); the record (`lts/hf-result/1`) holds verdict, reason, olean sha256, the replay output (guard, axioms, constant count, imports, search path), the guard kind, the prebuilt prerequisites' olean sha256 (`deps`), runtime and checker | witness; the records are published next to the packet; the reviewer checks each one |
+| both control files | `context.controls` = {name: [blob id, sha256]}, inside `campaign.context` | campaign author; the witness checks the control bytes |
 | positive or not | `row.observed` ∈ positive / review | witness (§3) |
 | not_after | `witness.expires = finished + 900`, `campaign.closes` (at most 6 h after opens), and the key's own `not_after` in the allow-list | witness, campaign, main |
 | job id | `review.job` (the 24-hex HF job id) | reviewer, from the HF API |
@@ -70,15 +71,33 @@ A row is `positive` only if all of the following hold. Otherwise it is `review`,
   verdict/checker/reason/log keys, and the guard spec can be built (the same name rules as check.sh).
 - **W3.** check.sh's verdict.json says `accepted` with "kernel accepted…". Every lint field in it equals lint.json,
   so check.sh used the same lint.
-- **W4.** The witness's own replay (`hf_replay.lean`, in a new sandbox uid) of the `.olean` from the check phase:
+- **W2b.** The kind is one the replay can vouch for: a plain proof or disproof (a `proofs/` file), never a
+  replacement (`old` set), a value problem or a reduction. The olean is not bound to the source (§10 item 2), so for
+  those kinds a different compiled file could pass the replay and fail stock check.sh; they stay `review` and are
+  checked natively.
+- **W4.** The witness's own replay (`hf_replay.lean`, in a new sandbox uid) of the `.olean` from the check phase,
+  read from a witness-owned read-only copy made once from the descriptor the witness hashed:
+  - the olean's imports are only `Init`, lint's `imports` and `Mathlib`/`Mathlib.*` (as lint.py allows in the
+    source), with no `import all`; the replay refuses anything else before importing, and the witness checks the
+    list it reports;
+  - every directory the replay reads modules from (`LEAN_PATH` = the replay config's `search_path`, plus the
+    toolchain) is root-owned and writable by no one else, down to every file, checked at the start and at the end
+    of the job; the replay reports its search path and the witness refuses any entry outside it;
   - every constant of the submission is re-added by the kernel over trusted imports;
   - `#oma_guard` is rebuilt from constants only (proof, disproof, value or reduction, as in `oma_guard.lean`);
   - the axioms of the theorem are a subset of {propext, Classical.choice, Quot.sound} (value placeholders are
     skipped, as in `oma_audit.lean`);
   - the reported theorem is the lint theorem.
-- **W5.** The `.olean` hash is the same before and after the replay.
+- **W5.** The replay reads the witness's own copy (root-owned, 0444, in a 0711 witness directory), so nothing can
+  swap the file between the hash and the replay; the copy's hash is checked again after the replay. lint.json,
+  verdict.json and the olean must have one link; the staged body may have more (the harness hardlinks it, as
+  `batch_check.sh` does), since its bytes are pinned.
+- **W5b.** Prerequisites (`files[1:]`, H3): for each, the harness gives the prebuilt source and olean. The source
+  must be the pinned bytes; the olean must lie inside the checked search path; its sha256 goes in the record.
 - **W6.** Job-level checks; any failure is fatal:
-  - both controls behave: `POSITIVE` must be positive, and `neg/wrong/POSITIVE` must not be;
+  - both controls are the files pinned in `context.controls` and behave: `POSITIVE` must be positive;
+    `neg/wrong/POSITIVE` must be rejected by check.sh AND by the witness's own replay of its olean (the replay ran
+    and its guard or axioms fail), so each job shows that the replay itself rejects;
   - the runtime is measured twice and equals the campaign;
   - the clock is inside `[opens, closes)`;
   - the campaign names this key as witness and another key as reviewer;
@@ -113,9 +132,16 @@ statement. The only other route is to exploit the olean loader of the replay pro
 - **H3.** Merged reductions and statements are built from main in their own sandbox phase, with no contributor
   file present. Their output is read-only to the check phase and is the replay's search path. Today the check
   phase builds them itself, so a compromised phase could swap a statement's olean.
-- **H4.** After each case: `observe(pr, {body, lint, verdict, olean})`. At the end: `finish`. Then publish the wire
+- **H4.** After each case: `observe(pr, {body, lint, verdict, olean, deps})`, `deps` = the prebuilt source and olean
+  of each `files[1:]` entry, in order. At the end: `finish`. Then publish the wire
   and the records (`records.jsonl`) to the results dataset. Publish nothing else: no partial wire, and no wire
   after a fault.
+
+- **H5.** The context names both control files' blob id and sha256 (`controls`). The negative control must compile to
+  an olean that the replay refuses (for example the positive's statement proved with `sorry`): a file that does not
+  compile shows nothing about the replay, and the witness now stops the job on it.
+- **H6.** The replay config (`replay.json`) has `search_path`: the root-owned, read-only lib directories of the
+  toolchain, Mathlib/formal-conjectures and the H3 prebuilt modules. It must not set `LEAN_PATH` itself.
 
 ## 5. Reviewer: the second key, held off HF
 
@@ -129,9 +155,10 @@ statement. The only other route is to exploit the olean loader of the replay pro
   - `id` is 24 hex and the status is COMPLETED;
   - sha(normalized spec: image digest, command, flavor, secret names) equals `campaign.request`;
   - `created ≤ started ≤ finished ≤ ended ≤ now`.
-- **R4.** Every row has a published record with exactly that hash. Each positive record repeats the case, lint,
-  runtime and check.sh blob, says accepted, has a replay with guard ok, and its axioms are a subset of the allowed
-  three.
+- **R4.** Every row has a published record with exactly that hash. Each positive record has exactly the result
+  fields, repeats the case, lint, runtime and check.sh blob, says accepted, is a proof or disproof of a case with no
+  `old`, lists one prebuilt olean hash per `files[1:]` entry, has a replay with guard ok and its imports, and its
+  axioms are a subset of the allowed three.
 - **R5.** The pre-signature sample (§7) is re-checked natively with the same verdict and lint.
 - **R6.** It signs `{campaign, job, report, issued, parity: reviewed, checks: [compile, guard, axioms], accepted}`.
 - **R7.** Self-check: `hf_gate.evidence()` on the result must return exactly the positives. Otherwise nothing is
@@ -158,14 +185,16 @@ statement. The only other route is to exploit the olean loader of the replay pro
 
 - **Pre-signature (blocking).**
   - The sample is ⌈5 %⌉ of the positives, at least 1.
-  - It is chosen by ranking sha256(witness_body : pr). The witness body is signed before the sample is known, so
-    the job cannot know in advance which rows will be re-checked.
+  - It is chosen by ranking sha256(seed : pr), seed = HMAC(reviewer secret, witness part). The secret is the
+    reviewer's Ed25519 signature over a fixed domain string (deterministic, so a second call samples the same PRs).
+    The job builds its own witness body, so a seed it could compute (the old sha256 of the body) could be ground
+    until no forged row is sampled; this one needs the reviewer key.
   - Each sampled head is checked natively on a GitHub runner, as today with HF mode off. It must be accepted with
     the same lint hash.
   - Missing re-checks: exit 2, nothing signed.
 - **After acceptance (stock, not blocking).**
   - A daily job re-checks ⌈10 %⌉ of all HF accepts of the last 24 h natively (`hf_review.py recheck`).
-  - Seeded by the sorted list of accepted PRs, or by an explicit seed.
+  - Seeded by fresh urandom (printed with the pending PRs, then passed back with `--seed`), never by the records.
   - The rate is decision D4.
 - **On any mismatch** (exit 4, alert JSON):
   1. Set the repository variable `BATCH_HF_MODE=off` at once. hf_route then defers every held head, and nothing is
@@ -214,3 +243,16 @@ statement. The only other route is to exploit the olean loader of the replay pro
   - no replay: `syn_forged` (kernel TC skipped at elaboration; the kernel replay refuses it) and
     `tampered_syn_ok` (bytes flipped; replay hung, timed out).
   Still to do: one shadow campaign with HF mode off, comparing its records with native verdicts.
+
+## 10. Review of f75f819: the six items to fix before a first key
+
+| # | Item | Fix | Test (`tests/test_hf_signer.py`, class `MustFix`) |
+|---|---|---|---|
+| 1 | The sample seed was sha(witness body), which the job can grind | `hf_review.sample_seed()`: HMAC(reviewer secret, witness part); `stock_recheck` seeds from urandom | `test_1_sample_seed_is_a_reviewer_secret`, `test_1_stock_recheck_seed_is_fresh_urandom` |
+| 2 | The olean is not bound to the source | W2b: reductions, values and replacements are never positive; the reviewer refuses such positive records | `test_2_reductions_values_and_replacements_are_native_only` |
+| 3 | The replay imported whatever the olean named | `hf_replay.lean` refuses imports other than `Init`, lint's import and `Mathlib.*` (and `import all`); the witness checks the reported list | `test_3_replay_imports_are_lint_imports_plus_mathlib`; selftest case `syn_import` |
+| 4 | Statements' provenance (H3) | W5b and the checked search path (W4); H6 | `test_4_search_path_is_read_only_and_deps_are_pinned` |
+| 5 | olean TOCTOU (A-B-A between hash and replay) | W5: one copy from the hashed descriptor, replayed by the witness; body may be hardlinked | `test_5_replay_reads_a_witness_owned_copy` |
+| 6 | Controls | Pinned in `context.controls`; the negative control must be refused by the replay itself (H5) | `test_6_controls_are_pinned_and_the_replay_rejects_the_negative`; selftest field `replay_rejects` |
+
+Still open from the review's "should fix" list (items 7-12): not changed here.

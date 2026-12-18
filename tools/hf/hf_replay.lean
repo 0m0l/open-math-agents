@@ -4,19 +4,21 @@ tools/hf/hf_replay.lean: the HF witness's own check of one compiled submission (
 
 Checked on Lean v4.33.1 (the pinned toolchain) by tools/hf/replay_selftest.py in an HF Job: see DESIGN.md D6.
 
-  lake env lean --run tools/hf/hf_replay.lean <olean> <kind> <solution> <target> [args] -- <theorem> [skip ...]
+  lake env lean --run tools/hf/hf_replay.lean <olean> <import> <kind> <solution> <target> [args] -- <theorem> [skip ...]
 
 hf_witness.py runs it in a fresh sandbox uid (lts_sandbox.py) that can only read the olean, the toolchain, the
 Mathlib/formal-conjectures cache and the merged modules the harness built from main BEFORE the submission's phase.
 It never elaborates source and never runs code from the olean (initializers stay disabled):
   1. reads the submission module's constants from <olean>;
-  2. imports only that module's imports (trusted oleans);
+  2. refuses any import other than `Init`, <import> (lint's `imports`) and `Mathlib`/`Mathlib.*`, as tools/lint.py
+     allows in the source (and any `import all`), then imports only those (trusted oleans);
   3. re-adds every constant of the submission through the kernel (`Environment.replay`), so a forged or truncated
      olean, or one built against a different statement, fails here;
   4. on the replayed environment, rebuilds the statement guard exactly as tools/oma_guard.lean does (expected type
      from constants only, kernel check of `theorem _ : <expected> := @<solution>` under a fixed budget);
   5. collects the axioms of <theorem> as tools/oma_audit.lean does (values of the `skip` placeholders not looked at).
-Output: one JSON line {schema: "lts/hf-replay/1", replayed, constants, theorem, guard, axioms}. Any error: exit 1.
+Output: one JSON line {schema: "lts/hf-replay/1", replayed, constants, theorem, guard, axioms, imports, search_path}
+(the modules imported, and the search path they were read from, which the witness checks). Any error: exit 1.
 The witness decides; this program only reports.
 -/
 open Lean
@@ -62,6 +64,11 @@ def levelOrder (e : Expr) : List Name :=
 def perms {α : Type} : List α → List (List α)
   | [] => [[]]
   | x :: xs => (perms xs).flatMap fun l => (List.range (l.length + 1)).map fun i => l.take i ++ x :: l.drop i
+
+/-- tools/lint.py: the first import is the target's module, any further one is `Mathlib` or `Mathlib.*`; `Init` is
+the implicit prelude. Nothing else (no other merged module, no `Lean`, no `import all`) may be in the olean's header. -/
+def allowedImport (allow : Name) (i : Import) : Bool :=
+  !i.importAll && (i.module == `Init || i.module == allow || (`Mathlib).isPrefixOf i.module)
 
 /-- tools/oma_guard.lean `elabOmaGuard`, as a function of the replayed environment. -/
 def guard (env base : Environment) (look : Lookup) (kind : String) (solS tgtS : String) (restS : List String) :
@@ -135,9 +142,10 @@ end HFReplay
 open HFReplay in
 def main (args : List String) : IO UInt32 := do
   try
-    let (olean, rest) ← match args with
-      | o :: r => pure (o, r)
-      | [] => throw <| IO.userError "usage"
+    let (olean, allowS, rest) ← match args with
+      | o :: a :: r => pure (o, a, r)
+      | _ => throw <| IO.userError "usage"
+    let allow ← parseName allowS
     let spec := rest.takeWhile (· != "--")
     let after := (rest.dropWhile (· != "--")).drop 1
     let (thmS, skipS) ← match after with
@@ -148,6 +156,8 @@ def main (args : List String) : IO UInt32 := do
       | _ => throw <| IO.userError "usage: bad guard spec"
     initSearchPath (← findSysroot)
     let (mod, _region) ← readModuleData olean
+    for i in mod.imports do
+      unless allowedImport allow i do throw <| IO.userError s!"import {i.module} not allowed"
     let base ← importModules mod.imports {}
     let mut fresh : Std.HashMap Name ConstantInfo := {}
     for name in mod.constNames, ci in mod.constants do
@@ -162,9 +172,11 @@ def main (args : List String) : IO UInt32 := do
     for s in skipS do skip := skip.insert (← parseName s)
     let ((), (_, axs)) := (collect look skip thm).run ({}, #[])
     let axs := (axs.qsort Name.lt).toList.map (·.toString)
+    let sp ← searchPathRef.get
     IO.println <| Json.compress <| Json.mkObj [
       ("schema", "lts/hf-replay/1"), ("replayed", true), ("constants", toJson fresh.size),
-      ("theorem", toJson thm.toString), ("guard", toJson guardRes), ("axioms", toJson axs)]
+      ("theorem", toJson thm.toString), ("guard", toJson guardRes), ("axioms", toJson axs),
+      ("imports", toJson (mod.imports.toList.map (·.module.toString))), ("search_path", toJson (sp.map (·.toString)))]
     return 0
   catch e =>
     IO.eprintln s!"hf_replay: {e}"

@@ -19,9 +19,13 @@ Then, one JSON request per line, one JSON answer per line:
     {"op": "observe", "pr": "<n>", "obs": OBS}            one campaign case, after its sandboxed check ended
     {"op": "finish"}                                      -> {"ok": true, "wire": "<body>.<signature>", "records": [...]}
 OBS = {"body": <the harness's staged copy of the file>, "lint": <lint.json>, "verdict": <check.sh verdict.json>,
-       "olean": <the .olean check.sh wrote with OMA_OLEAN_OUT>}. The witness reads these itself (no symlink, no FIFO,
-one link, bounded size), re-derives every hash, and runs its OWN replay of the .olean (tools/hf/hf_replay.lean, a
-fresh sandbox uid, read-only olean): a check.sh verdict alone never makes a row positive.
+       "olean": <the .olean check.sh wrote with OMA_OLEAN_OUT>, "deps": [{"source": S, "olean": O}, ...]}.
+"deps" lists, in the order of the case's files[1:], the merged statements/reductions the harness prebuilt from main
+before any contributor code ran (DESIGN.md H3); it may be left out when files[1:] is empty. The witness reads these
+itself (no symlink, no FIFO, bounded size; one link, except for the hash-pinned body, which the harness may hardlink),
+re-derives every hash, copies the .olean once from the descriptor it hashed into a witness-owned read-only file, and
+runs its OWN replay of that copy (tools/hf/hf_replay.lean, a fresh sandbox uid): a check.sh verdict alone never
+makes a row positive.
 
 Any inconsistency in the job's own inputs (wrong bytes for a pinned case, a moved runtime, a control that behaves
 wrongly, a clock outside the campaign window) is fatal: the witness exits 3 and signs nothing.
@@ -51,6 +55,9 @@ DER = bytes.fromhex('302a300506032b6570032100')    # SubjectPublicKeyInfo prefix
 PKCS8 = bytes.fromhex('302e020100300506032b657004220420')
 WITNESS_UIDS = range(45000, 50000)  # the witness's replays; the harness's checks use 50000-65000
 LIMITS = dict(body=4 << 20, lint=1 << 20, verdict=8 << 20, olean=512 << 20, replay=65536)
+# Kinds the replay cannot vouch for: the olean is not bound to the source, so a reduction's H1..Hk, a value
+# problem's OMA.answer or a shorter replacement could come from another compiled file. Native check only.
+NATIVE_ONLY = ('reduction', 'value')
 
 
 class WitnessError(Exception):
@@ -95,24 +102,47 @@ def b64(raw):
 
 # ---------------------------------------------------------------- files written by sandboxed processes
 
-def _open_regular(path, limit):
+def _open_regular(path, limit, one_link=True):
     try:
         fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC)
     except OSError as e:
         raise WitnessError('cannot open %s: %s' % (path, e.strerror))
     st = os.fstat(fd)
-    if not stat.S_ISREG(st.st_mode) or st.st_nlink != 1 or st.st_size > limit:
+    if not stat.S_ISREG(st.st_mode) or (one_link and st.st_nlink != 1) or st.st_size > limit:
         os.close(fd)
         raise WitnessError('not a bounded regular file: %s' % path)
     return fd
 
 
-def safe_read(path, limit):
-    fd = _open_regular(path, limit)
+def safe_read(path, limit, one_link=True):
+    """One read from one descriptor. one_link=False only for bytes the caller then checks against a pinned hash
+    (the harness stages a submission with a hard link, as tools/batch_check.sh does)."""
+    fd = _open_regular(path, limit, one_link)
     with os.fdopen(fd, 'rb') as f:
         data = f.read(limit + 1)
     require(len(data) <= limit, 'file grew: %s' % path)
     return data
+
+
+def copy_in(path, limit, into):
+    """Copy a file a sandboxed process wrote, once, from the descriptor that was checked, into a new file of the
+    witness's own directory `into`; hash what was copied. Returns (sha256, copy path). The copy is read-only and
+    owned by the witness, so nothing can swap it between the hash and the replay (no A-B-A on the original)."""
+    src = _open_regular(path, limit)
+    fd, dst = tempfile.mkstemp(dir=into, suffix='.olean')
+    h, n = hashlib.sha256(), 0
+    try:
+        with os.fdopen(src, 'rb') as f, os.fdopen(fd, 'wb') as out:
+            for chunk in iter(lambda: f.read(1 << 20), b''):
+                n += len(chunk)
+                require(n <= limit, 'file grew: %s' % path)
+                h.update(chunk)
+                out.write(chunk)
+            os.fchmod(out.fileno(), 0o444)
+    except BaseException:
+        os.unlink(dst)
+        raise
+    return h.hexdigest(), dst
 
 
 def safe_sha256(path, limit):
@@ -141,6 +171,48 @@ def measure(spec):
         digests[label] = h.hexdigest()
     require(all(type(v) is str for v in values.values()), 'bad runtime value')
     return sha(encode({'files': digests, 'values': values}))
+
+
+def _owners():
+    return {0, os.geteuid()}
+
+
+def trusted_dir(root):
+    """The replay's search path (DESIGN.md H3): `root`, each of its ancestors and everything under it is owned by
+    root (or by the witness) and writable by no one else, so no sandbox uid can add, replace or rename a module the
+    replay imports. A link may only point inside `root`. Returns the real path."""
+    require(type(root) is str and os.path.isabs(root), 'search path entry must be absolute')
+    real = os.path.realpath(root)
+    owners = _owners()
+    st = os.lstat(real)
+    require(stat.S_ISDIR(st.st_mode), 'search path entry is not a directory: %s' % root)
+    up = os.path.dirname(real)
+    while True:
+        a = os.lstat(up)
+        # a sticky world-writable ancestor (/tmp) cannot rename an entry it does not own
+        require(a.st_uid in owners and (a.st_mode & 0o022 == 0 or a.st_mode & stat.S_ISVTX), 'writable ancestor %s' % up)
+        if up == os.path.dirname(up):
+            break
+        up = os.path.dirname(up)
+    for d, dirs, files in os.walk(real, followlinks=False):
+        for name in [''] + dirs + files:
+            p = os.path.join(d, name) if name else d
+            st = os.lstat(p)
+            require(st.st_uid in owners and st.st_mode & 0o022 == 0, 'not read-only to the sandbox: %s' % p)
+            if stat.S_ISLNK(st.st_mode):
+                target = os.path.realpath(p)
+                require(target == real or target.startswith(real + os.sep), 'link out of the search path: %s' % p)
+    return real
+
+
+def inside(path, roots):
+    real = os.path.realpath(path)
+    return any(real == r or real.startswith(r + os.sep) for r in roots)
+
+
+def allowed_import(module, lint_import):
+    """tools/lint.py: the first import is the target's module, further ones are Mathlib modules; Init is implicit."""
+    return module in ('Init', lint_import) or module == 'Mathlib' or module.startswith('Mathlib.')
 
 
 # ---------------------------------------------------------------- Ed25519, key in memory only
@@ -233,8 +305,12 @@ def guard_spec(lint):
     return spec, th, [absolute(s) for s in skip]
 
 
-def judge(path, lint, verdict, replay, olean):
-    """(positive, why). Positive needs all three: lint, check.sh, and the witness's own replay."""
+REPLAY_KEYS = {'schema', 'replayed', 'constants', 'theorem', 'guard', 'axioms', 'imports', 'search_path'}
+
+
+def judge(path, lint, verdict, replay, olean, old=None):
+    """(positive, why). Positive needs all three: lint, check.sh, and the witness's own replay; and a kind the replay
+    can vouch for (NATIVE_ONLY, and no shorter-proof replacement: `old` set)."""
     kinds = ('proof', 'step') if path.startswith('proofs/') else ('reduction',)
     if type(lint) is not dict or lint.get('ok') is not True or lint.get('errors') != [] or lint.get('file') != path:
         return False, 'lint'
@@ -244,6 +320,12 @@ def judge(path, lint, verdict, replay, olean):
         spec, theorem, _ = guard_spec(lint)
     except WitnessError:
         return False, 'guard spec'
+    if spec[0] in NATIVE_ONLY:
+        return False, 'native only: ' + spec[0]
+    if old is not None:
+        return False, 'native only: replacement'
+    if type(lint.get('imports')) is not str:
+        return False, 'lint imports'
     if type(verdict) is not dict or verdict.get('verdict') != 'accepted':
         return False, 'check.sh did not accept'
     if not str(verdict.get('reason', '')).startswith('kernel accepted'):
@@ -252,7 +334,7 @@ def judge(path, lint, verdict, replay, olean):
         return False, 'check.sh used another lint'
     if not olean:
         return False, 'no olean'
-    if type(replay) is not dict or set(replay) != {'schema', 'replayed', 'constants', 'theorem', 'guard', 'axioms'}:
+    if type(replay) is not dict or set(replay) != REPLAY_KEYS:
         return False, 'no replay'
     if replay['schema'] != REPLAY_SCHEMA or replay['replayed'] is not True:
         return False, 'replay'
@@ -263,7 +345,22 @@ def judge(path, lint, verdict, replay, olean):
     axioms = replay['axioms']
     if type(axioms) is not list or not all(type(a) is str for a in axioms) or set(axioms) - ALLOWED_AXIOMS:
         return False, 'replay axioms'
+    imports = replay['imports']
+    if type(imports) is not list or not imports or not all(type(m) is str and allowed_import(m, lint['imports'])
+                                                           for m in imports):
+        return False, 'replay imports'
     return True, ''
+
+
+def replay_rejects(replay):
+    """A negative control must be refused by the replay itself, not only by check.sh: it replayed, and its guard
+    or its axioms fail."""
+    if type(replay) is not dict or set(replay) != REPLAY_KEYS or replay.get('replayed') is not True:
+        return False
+    axioms = replay['axioms']
+    if type(axioms) is not list or not all(type(a) is str for a in axioms):
+        return False
+    return replay['guard'] != 'ok' or bool(set(axioms) - ALLOWED_AXIOMS)
 
 
 def kill_uid(uid):
@@ -294,6 +391,18 @@ class Witness:
         for k in ('challenge', 'request', 'context', 'runtime'):
             hx(cfg.get(k))
         require(sha(encode(context)) == cfg['context'], 'job context differs from the campaign')
+        # both control files are pinned through the campaign's context hash: {name: [blob id, sha256]}
+        pins = context.get('controls') if type(context) is dict else None
+        require(type(pins) is dict and set(pins) == set(CONTROL), 'context does not pin the controls')
+        for v in pins.values():
+            require(type(v) is list and len(v) == 2, 'bad control pin')
+            hx(v[0], 40), hx(v[1])
+        self.control_pins = pins
+        roots = replay.get('search_path') if type(replay) is dict else None
+        require(type(roots) is list and roots and 'LEAN_PATH' not in replay.get('env', {}), 'replay search path')
+        self.roots = [trusted_dir(r) for r in roots]
+        self.stage = tempfile.mkdtemp(prefix='witness-')
+        os.chmod(self.stage, 0o711)  # replay uids may read a copy by its name, never list or change it
         self.runtime_spec = runtime_spec
         self.measurements = [measure(runtime_spec)]
         require(self.measurements[0] == cfg['runtime'], 'runtime differs from the campaign')
@@ -305,14 +414,16 @@ class Witness:
     # the replay: a fixed trusted program over the olean, in its own fresh sandbox uid
     def run_replay(self, olean, lint):
         spec, theorem, skip = guard_spec(lint)
+        imports = lint.get('imports')
+        require(type(imports) is str and NAME.fullmatch(imports) is not None, 'bad lint imports')
         uid = next(self._uid)
         home = tempfile.mkdtemp(prefix='replay-')
         try:
             if self.replay_cfg.get('sandbox', True):
                 os.chown(home, uid, uid)
             sub = {'{uid}': str(uid), '{home}': home}
-            argv = [sub.get(a, a) for a in self.replay_cfg['argv']] + [olean, *spec, '--', theorem, *skip]
-            env = dict(self.replay_cfg.get('env', {}), HOME=home, TMPDIR=home)
+            argv = [sub.get(a, a) for a in self.replay_cfg['argv']] + [olean, imports, *spec, '--', theorem, *skip]
+            env = dict(self.replay_cfg.get('env', {}), HOME=home, TMPDIR=home, LEAN_PATH=os.pathsep.join(self.roots))
             r = sp.run(argv, env=env, stdin=sp.DEVNULL, capture_output=True,
                        timeout=int(self.replay_cfg.get('timeout', 900)), cwd=self.replay_cfg.get('cwd') or home)
         except sp.TimeoutExpired:
@@ -328,44 +439,80 @@ class Witness:
             obj = decode(out)
         except (ValueError, WitnessError):
             return None
-        return obj if type(obj) is dict else None
+        if type(obj) is not dict:
+            return None
+        # every directory the replay could import from must be one checked by trusted_dir()
+        paths = obj.get('search_path')
+        if type(paths) is not list or not all(type(p) is str and inside(p, self.roots) for p in paths):
+            return None
+        return obj
 
-    def _observe(self, path, obs, case=None):
-        require(type(obs) is dict and set(obs) == {'body', 'lint', 'verdict', 'olean'}, 'bad observation')
-        body = safe_read(obs['body'], LIMITS['body'])
+    def _deps(self, obs, files):
+        """H3: the merged statements/reductions of files[1:], prebuilt from main before any contributor code ran.
+        Each source must be the pinned bytes; each olean must lie in the checked search path (root-owned, read-only
+        to every sandbox uid). Returns [[path, olean sha256], ...] for the record."""
+        deps = obs.get('deps', [])
+        require(type(deps) is list and len(deps) == len(files) - 1, 'deps do not match the case files')
+        out = []
+        for (path, oid, digest), dep in zip(files[1:], deps):
+            require(type(dep) is dict and set(dep) == {'source', 'olean'}, 'bad dep')
+            src = safe_read(dep['source'], LIMITS['body'], one_link=False)
+            require(blob(src) == oid and sha(src) == digest, 'prebuilt source differs from the pinned case: ' + path)
+            require(type(dep['olean']) is str and inside(dep['olean'], self.roots), 'dep olean outside the search path')
+            out.append([path, safe_sha256(dep['olean'], LIMITS['olean'])])
+        return out
+
+    def _observe(self, path, obs, case=None, force_replay=False):
+        require(type(obs) is dict and set(obs) - {'deps'} == {'body', 'lint', 'verdict', 'olean'}, 'bad observation')
+        body = safe_read(obs['body'], LIMITS['body'], one_link=False)  # hash-pinned below; may be hardlinked
         if case is not None:
             _, oid, digest = case['files'][0]
             require(blob(body) == oid and sha(body) == digest, 'staged bytes differ from the pinned case')
+        deps = self._deps(obs, case['files'] if case is not None else [None])
         lint = decode(safe_read(obs['lint'], LIMITS['lint']))
         try:
             verdict = decode(safe_read(obs['verdict'], LIMITS['verdict']))
         except (WitnessError, ValueError, OSError):
             verdict = None
         try:
-            olean = safe_sha256(obs['olean'], LIMITS['olean'])
+            olean, copy = copy_in(obs['olean'], LIMITS['olean'], self.stage)
         except (WitnessError, OSError):
-            olean = None
+            olean, copy = None, None
         replay = None
-        if olean and type(lint) is dict and type(verdict) is dict and verdict.get('verdict') == 'accepted':
-            try:
-                replay = self.run_replay(obs['olean'], lint)
-            except WitnessError:
-                replay = None
-            # the olean must not change while (or after) it was replayed
-            try:
-                if safe_sha256(obs['olean'], LIMITS['olean']) != olean:
+        try:
+            accepted = type(verdict) is dict and verdict.get('verdict') == 'accepted'
+            if olean and type(lint) is dict and (accepted or force_replay):
+                try:
+                    replay = self.run_replay(copy, lint)
+                except WitnessError:
                     replay = None
-            except (WitnessError, OSError):
-                replay = None
-        positive, why = judge(path, lint, verdict, replay, olean)
-        return positive, why, body, lint, verdict, replay, olean
+                # the witness's own copy must not change while (or after) it was replayed
+                try:
+                    if safe_sha256(copy, LIMITS['olean']) != olean:
+                        replay = None
+                except (WitnessError, OSError):
+                    replay = None
+        finally:
+            if copy:
+                os.unlink(copy)
+        positive, why = judge(path, lint, verdict, replay, olean, case['old'] if case is not None else None)
+        return positive, why, body, lint, verdict, replay, olean, deps
 
     def control(self, name, obs):
+        """Both controls are the pinned files. The positive one must be positive. The negative one must be refused
+        by check.sh AND by the witness's own replay of its olean (replayed, guard or axioms failing), so every job
+        shows that the replay itself rejects, not only check.sh."""
         require(name in CONTROL and name not in self.controls and not self.rows, 'bad control order')
         path = POSITIVE
-        positive, why, body, *_ = self._observe(path, obs)
         want = name == POSITIVE
+        positive, why, body, lint, verdict, replay, olean, _ = self._observe(path, obs, force_replay=not want)
+        oid, digest = self.control_pins[name]
+        require(blob(body) == oid and sha(body) == digest, 'control %s is not the pinned file' % name)
         require(positive == want, 'control %s gave %s (%s)' % (name, positive, why))
+        if not want:
+            require(type(verdict) is dict and verdict.get('verdict') not in (None, 'accepted'),
+                    'negative control not rejected by check.sh')
+            require(olean is not None and replay_rejects(replay), 'negative control not rejected by the replay')
         self.controls[name] = sha(body)
         return positive
 
@@ -375,13 +522,17 @@ class Witness:
         require(type(pr) is str and pr in cases and pr not in self.rows, 'unknown or repeated case')
         case = cases[pr]
         path = case['files'][0][0]
-        positive, why, body, lint, verdict, replay, olean = self._observe(path, obs, case)
+        positive, why, body, lint, verdict, replay, olean, deps = self._observe(path, obs, case)
         lint_hash = sha(encode(lint)) if type(lint) is dict else '0' * 64
+        try:
+            kind = guard_spec(lint)[0][0] if type(lint) is dict else None
+        except WitnessError:
+            kind = None
         record = dict(schema=RESULT_SCHEMA, campaign=self.campaign_sha, pr=int(pr), path=path,
                       blob=case['files'][0][1], sha256=case['files'][0][2], item=sha(encode(case)), lint=lint_hash,
                       verdict=str((verdict or {}).get('verdict')), reason=str((verdict or {}).get('reason'))[:300],
                       olean=olean, replay=replay, observed='positive' if positive else 'review', why=why,
-                      runtime=self.cfg['runtime'], checker=self.cfg['files']['tools/check.sh'])
+                      runtime=self.cfg['runtime'], checker=self.cfg['files']['tools/check.sh'], kind=kind, deps=deps)
         self.records[pr] = record
         self.rows[pr] = dict(pr=int(pr), observed=record['observed'], lint=lint_hash, item=record['item'],
                              result=sha(encode(record)))
@@ -398,6 +549,8 @@ class Witness:
                                      result=sha(encode(record)))
         self.measurements.append(measure(self.runtime_spec))
         require(self.measurements == [self.cfg['runtime']] * 2, 'runtime moved during the job')
+        require([trusted_dir(r) for r in self.replay_cfg['search_path']] == self.roots, 'search path moved')
+        os.rmdir(self.stage)
         finished = int(self.clock())
         require(self.started <= finished < self.cfg['closes'], 'finished outside the campaign window')
         doc = dict(schema=OBS_SCHEMA, request=self.cfg['request'], challenge=self.cfg['challenge'],
