@@ -1,6 +1,4 @@
 import OMAReductions.R_oeis_a093504_R1_H2_R2
-import Mathlib
-
 /-! Finite bridge for A093504: a certificate for the least-prime recursion
 through index 1000, and a prime witness in each gap at indices 501..1000. -/
 
@@ -9,7 +7,7 @@ namespace A093504Bridge
 open OMA.S_oeis_a093504
 
 -- Bucketed lookups avoid reducing the entire table for each certificate row.
-private def t (k : ℕ) : ℕ :=
+def t (k : ℕ) : ℕ :=
   let bucket : Array ℕ := match k / 32 with
     | 0 => #[2, 3, 5, 11, 17, 23, 29, 37, 47, 59, 71, 83, 97, 113, 127, 149, 167, 191, 211, 233, 257, 281, 307, 331, 359, 389, 419, 449, 479, 509, 541, 577]
     | 1 => #[613, 647, 683, 719, 757, 797, 839, 881, 929, 971, 1013, 1061, 1109, 1163, 1213, 1277, 1327, 1381, 1433, 1487, 1543, 1597, 1657, 1721, 1777, 1847, 1907, 1973, 2039, 2111, 2179, 2243]
@@ -46,7 +44,7 @@ private def t (k : ℕ) : ℕ :=
     | _ => #[]
   (bucket[k % 32]?).getD 0
 
-private def witnessAt (k : ℕ) : ℕ :=
+def witnessAt (k : ℕ) : ℕ :=
   let bucket : Array ℕ := match k / 32 with
     | 0 => #[129581, 130069, 130589, 131111, 131617, 132151, 132661, 133169, 133673, 134207, 134731, 135241, 135757, 136273, 136811, 137321, 137831, 138371, 138883, 139397, 139939, 140449, 140983, 141511, 142049, 142573, 143111, 143653, 144223, 144751, 145289, 145823]
     | 1 => #[146369, 146917, 147451, 148013, 148549, 149087, 149627, 150193, 150743, 151279, 151841, 152377, 152939, 153469, 154043, 154589, 155153, 155693, 156253, 156799, 157363, 157931, 158507, 159073, 159623, 160201, 160753, 161333, 161921, 162493, 163063, 163633]
@@ -67,23 +65,22 @@ private def witnessAt (k : ℕ) : ℕ :=
     | _ => #[]
   (bucket[k % 32]?).getD 0
 
-private def q (k : ℕ) : ℕ := witnessAt (k - 501)
+def q (k : ℕ) : ℕ := witnessAt (k - 501)
 
 /-- Only prime trial divisors below 720 are needed for these certificate entries. -/
-private def primeDivisors : List ℕ := [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71, 73, 79, 83, 89, 97, 101, 103, 107, 109, 113, 127, 131, 137, 139, 149, 151, 157, 163, 167, 173, 179, 181, 191, 193, 197, 199, 211, 223, 227, 229, 233, 239, 241, 251, 257, 263, 269, 271, 277, 281, 283, 293, 307, 311, 313, 317, 331, 337, 347, 349, 353, 359, 367, 373, 379, 383, 389, 397, 401, 409, 419, 421, 431, 433, 439, 443, 449, 457, 461, 463, 467, 479, 487, 491, 499, 503, 509, 521, 523, 541, 547, 557, 563, 569, 571, 577, 587, 593, 599, 601, 607, 613, 617, 619, 631, 641, 643, 647, 653, 659, 661, 673, 677, 683, 691, 701, 709, 719]
+def primeDivisors : List ℕ := [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71, 73, 79, 83, 89, 97, 101, 103, 107, 109, 113, 127, 131, 137, 139, 149, 151, 157, 163, 167, 173, 179, 181, 191, 193, 197, 199, 211, 223, 227, 229, 233, 239, 241, 251, 257, 263, 269, 271, 277, 281, 283, 293, 307, 311, 313, 317, 331, 337, 347, 349, 353, 359, 367, 373, 379, 383, 389, 397, 401, 409, 419, 421, 431, 433, 439, 443, 449, 457, 461, 463, 467, 479, 487, 491, 499, 503, 509, 521, 523, 541, 547, 557, 563, 569, 571, 577, 587, 593, 599, 601, 607, 613, 617, 619, 631, 641, 643, 647, 653, 659, 661, 673, 677, 683, 691, 701, 709, 719]
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 8000000 in
-private theorem primeDivisors_complete :
-    ∀ i : Fin 720, (i.val).Prime → i.val ∈ primeDivisors := by
+theorem primeDivisors_complete :
+    ∀ i : Fin 720, i.val.Prime → i.val ∈ primeDivisors := by
   decide +kernel
 
-private def primorial : ℕ := 9924106145725786023631372170109887991715323868829308786539119122200536936867758105993993158248693643601604928609447280859006275202556580844819910546254193525787110200140425852184294378209762748922036200375381502397619094168173925680272852113977043974462787326018446956329904251794928088824298784530
+def primorial : ℕ := 9924106145725786023631372170109887991715323868829308786539119122200536936867758105993993158248693643601604928609447280859006275202556580844819910546254193525787110200140425852184294378209762748922036200375381502397619094168173925680272852113977043974462787326018446956329904251794928088824298784530
 
-private theorem primorial_eq : primorial = primeDivisors.prod := by
+theorem primorial_eq : primorial = primeDivisors.prod := by
   decide +kernel
 
-private theorem prime_not_dvd_small_product {p : ℕ} (hp : p.Prime)
+theorem prime_not_dvd_small_product {p : ℕ} (hp : p.Prime)
     (xs : List ℕ) (hxs : ∀ d ∈ xs, 0 < d ∧ d < p) : ¬ p ∣ xs.prod := by
   induction xs with
   | nil =>
@@ -95,7 +92,7 @@ private theorem prime_not_dvd_small_product {p : ℕ} (hp : p.Prime)
         fun d' h => hxs d' (List.mem_cons_of_mem _ h)
       simpa only [List.prod_cons] using hp.not_dvd_mul hd' (ih hs)
 
-private theorem factors_in_range :
+theorem factors_in_range :
     ∀ d ∈ primeDivisors, 0 < d ∧ d < 720 := by
   -- A closed Bool certificate over the list, not unbounded forall-decide.
   have h : primeDivisors.all (fun d => decide (0 < d ∧ d < 720)) = true := by
@@ -103,11 +100,11 @@ private theorem factors_in_range :
   intro d hd
   exact of_decide_eq_true (List.all_eq_true.mp h d hd)
 
-private def quickPrime (p : ℕ) : Bool :=
+def quickPrime (p : ℕ) : Bool :=
   if p < 720 then decide p.Prime
   else decide (p < 720 * 720 ∧ Nat.gcd p primorial = 1)
 
-private theorem quickPrime_sound {p : ℕ} (h : quickPrime p = true) : p.Prime := by
+theorem quickPrime_sound {p : ℕ} (h : quickPrime p = true) : p.Prime := by
   by_cases hs : p < 720
   · simpa only [quickPrime, if_pos hs, decide_eq_true_eq] using h
   · obtain ⟨hb, hg⟩ : p < 720 * 720 ∧ Nat.gcd p primorial = 1 := by
@@ -127,7 +124,7 @@ private theorem quickPrime_sound {p : ℕ} (h : quickPrime p = true) : p.Prime :
     have hone : p.minFac ∣ 1 := by simpa only [hg] using hcommon
     exact hpmin.ne_one (Nat.dvd_one.mp hone)
 
-private theorem quickPrime_complete {p : ℕ} (hp : p.Prime)
+theorem quickPrime_complete {p : ℕ} (hp : p.Prime)
     (hb : p < 720 * 720) : quickPrime p = true := by
   by_cases hs : p < 720
   · simp only [quickPrime, if_pos hs, decide_eq_true_eq, hp]
@@ -139,265 +136,215 @@ private theorem quickPrime_complete {p : ℕ} (hp : p.Prime)
     rw [quickPrime, if_neg hs, decide_eq_true_eq]
     exact ⟨hb, hg⟩
 
-private abbrev Step (k : ℕ) : Prop :=
+abbrev Step (k : ℕ) : Prop :=
   quickPrime (t (k + 1)) = true ∧ t k + (k + 1) ≤ t (k + 1) ∧
   t (k + 1) < 720 * 720 ∧
   ∀ d : Fin (t (k + 1) - (t k + (k + 1))), quickPrime (t k + (k + 1) + d.val) = false
 
-private abbrev Witness (k : ℕ) : Prop :=
+abbrev Witness (k : ℕ) : Prop :=
   quickPrime (q k) = true ∧ t k < q k ∧ q k ≤ t k + k
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-private theorem step0 : ∀ i : Fin 20, Step (0 + i.val) := by
+theorem step0 : ∀ i : Fin 20, Step (0 + i.val) := by
   decide +kernel
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-private theorem step20 : ∀ i : Fin 20, Step (20 + i.val) := by
+theorem step20 : ∀ i : Fin 20, Step (20 + i.val) := by
   decide +kernel
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-private theorem step40 : ∀ i : Fin 20, Step (40 + i.val) := by
+theorem step40 : ∀ i : Fin 20, Step (40 + i.val) := by
   decide +kernel
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-private theorem step60 : ∀ i : Fin 20, Step (60 + i.val) := by
+theorem step60 : ∀ i : Fin 20, Step (60 + i.val) := by
   decide +kernel
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-private theorem step80 : ∀ i : Fin 20, Step (80 + i.val) := by
+theorem step80 : ∀ i : Fin 20, Step (80 + i.val) := by
   decide +kernel
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-private theorem step100 : ∀ i : Fin 20, Step (100 + i.val) := by
+theorem step100 : ∀ i : Fin 20, Step (100 + i.val) := by
   decide +kernel
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-private theorem step120 : ∀ i : Fin 20, Step (120 + i.val) := by
+theorem step120 : ∀ i : Fin 20, Step (120 + i.val) := by
   decide +kernel
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-private theorem step140 : ∀ i : Fin 20, Step (140 + i.val) := by
+theorem step140 : ∀ i : Fin 20, Step (140 + i.val) := by
   decide +kernel
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-private theorem step160 : ∀ i : Fin 20, Step (160 + i.val) := by
+theorem step160 : ∀ i : Fin 20, Step (160 + i.val) := by
   decide +kernel
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-private theorem step180 : ∀ i : Fin 20, Step (180 + i.val) := by
+theorem step180 : ∀ i : Fin 20, Step (180 + i.val) := by
   decide +kernel
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-private theorem step200 : ∀ i : Fin 20, Step (200 + i.val) := by
+theorem step200 : ∀ i : Fin 20, Step (200 + i.val) := by
   decide +kernel
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-private theorem step220 : ∀ i : Fin 20, Step (220 + i.val) := by
+theorem step220 : ∀ i : Fin 20, Step (220 + i.val) := by
   decide +kernel
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-private theorem step240 : ∀ i : Fin 20, Step (240 + i.val) := by
+theorem step240 : ∀ i : Fin 20, Step (240 + i.val) := by
   decide +kernel
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-private theorem step260 : ∀ i : Fin 20, Step (260 + i.val) := by
+theorem step260 : ∀ i : Fin 20, Step (260 + i.val) := by
   decide +kernel
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-private theorem step280 : ∀ i : Fin 20, Step (280 + i.val) := by
+theorem step280 : ∀ i : Fin 20, Step (280 + i.val) := by
   decide +kernel
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-private theorem step300 : ∀ i : Fin 20, Step (300 + i.val) := by
+theorem step300 : ∀ i : Fin 20, Step (300 + i.val) := by
   decide +kernel
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-private theorem step320 : ∀ i : Fin 20, Step (320 + i.val) := by
+theorem step320 : ∀ i : Fin 20, Step (320 + i.val) := by
   decide +kernel
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-private theorem step340 : ∀ i : Fin 20, Step (340 + i.val) := by
+theorem step340 : ∀ i : Fin 20, Step (340 + i.val) := by
   decide +kernel
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-private theorem step360 : ∀ i : Fin 20, Step (360 + i.val) := by
+theorem step360 : ∀ i : Fin 20, Step (360 + i.val) := by
   decide +kernel
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-private theorem step380 : ∀ i : Fin 20, Step (380 + i.val) := by
+theorem step380 : ∀ i : Fin 20, Step (380 + i.val) := by
   decide +kernel
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-private theorem step400 : ∀ i : Fin 20, Step (400 + i.val) := by
+theorem step400 : ∀ i : Fin 20, Step (400 + i.val) := by
   decide +kernel
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-private theorem step420 : ∀ i : Fin 20, Step (420 + i.val) := by
+theorem step420 : ∀ i : Fin 20, Step (420 + i.val) := by
   decide +kernel
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-private theorem step440 : ∀ i : Fin 20, Step (440 + i.val) := by
+theorem step440 : ∀ i : Fin 20, Step (440 + i.val) := by
   decide +kernel
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-private theorem step460 : ∀ i : Fin 20, Step (460 + i.val) := by
+theorem step460 : ∀ i : Fin 20, Step (460 + i.val) := by
   decide +kernel
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-private theorem step480 : ∀ i : Fin 20, Step (480 + i.val) := by
+theorem step480 : ∀ i : Fin 20, Step (480 + i.val) := by
   decide +kernel
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-private theorem step500 : ∀ i : Fin 20, Step (500 + i.val) := by
+theorem step500 : ∀ i : Fin 20, Step (500 + i.val) := by
   decide +kernel
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-private theorem step520 : ∀ i : Fin 20, Step (520 + i.val) := by
+theorem step520 : ∀ i : Fin 20, Step (520 + i.val) := by
   decide +kernel
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-private theorem step540 : ∀ i : Fin 20, Step (540 + i.val) := by
+theorem step540 : ∀ i : Fin 20, Step (540 + i.val) := by
   decide +kernel
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-private theorem step560 : ∀ i : Fin 20, Step (560 + i.val) := by
+theorem step560 : ∀ i : Fin 20, Step (560 + i.val) := by
   decide +kernel
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-private theorem step580 : ∀ i : Fin 20, Step (580 + i.val) := by
+theorem step580 : ∀ i : Fin 20, Step (580 + i.val) := by
   decide +kernel
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-private theorem step600 : ∀ i : Fin 20, Step (600 + i.val) := by
+theorem step600 : ∀ i : Fin 20, Step (600 + i.val) := by
   decide +kernel
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-private theorem step620 : ∀ i : Fin 20, Step (620 + i.val) := by
+theorem step620 : ∀ i : Fin 20, Step (620 + i.val) := by
   decide +kernel
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-private theorem step640 : ∀ i : Fin 20, Step (640 + i.val) := by
+theorem step640 : ∀ i : Fin 20, Step (640 + i.val) := by
   decide +kernel
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-private theorem step660 : ∀ i : Fin 20, Step (660 + i.val) := by
+theorem step660 : ∀ i : Fin 20, Step (660 + i.val) := by
   decide +kernel
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-private theorem step680 : ∀ i : Fin 20, Step (680 + i.val) := by
+theorem step680 : ∀ i : Fin 20, Step (680 + i.val) := by
   decide +kernel
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-private theorem step700 : ∀ i : Fin 20, Step (700 + i.val) := by
+theorem step700 : ∀ i : Fin 20, Step (700 + i.val) := by
   decide +kernel
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-private theorem step720 : ∀ i : Fin 20, Step (720 + i.val) := by
+theorem step720 : ∀ i : Fin 20, Step (720 + i.val) := by
   decide +kernel
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-private theorem step740 : ∀ i : Fin 20, Step (740 + i.val) := by
+theorem step740 : ∀ i : Fin 20, Step (740 + i.val) := by
   decide +kernel
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-private theorem step760 : ∀ i : Fin 20, Step (760 + i.val) := by
+theorem step760 : ∀ i : Fin 20, Step (760 + i.val) := by
   decide +kernel
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-private theorem step780 : ∀ i : Fin 20, Step (780 + i.val) := by
+theorem step780 : ∀ i : Fin 20, Step (780 + i.val) := by
   decide +kernel
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-private theorem step800 : ∀ i : Fin 20, Step (800 + i.val) := by
+theorem step800 : ∀ i : Fin 20, Step (800 + i.val) := by
   decide +kernel
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-private theorem step820 : ∀ i : Fin 20, Step (820 + i.val) := by
+theorem step820 : ∀ i : Fin 20, Step (820 + i.val) := by
   decide +kernel
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-private theorem step840 : ∀ i : Fin 20, Step (840 + i.val) := by
+theorem step840 : ∀ i : Fin 20, Step (840 + i.val) := by
   decide +kernel
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-private theorem step860 : ∀ i : Fin 20, Step (860 + i.val) := by
+theorem step860 : ∀ i : Fin 20, Step (860 + i.val) := by
   decide +kernel
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-private theorem step880 : ∀ i : Fin 20, Step (880 + i.val) := by
+theorem step880 : ∀ i : Fin 20, Step (880 + i.val) := by
   decide +kernel
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-private theorem step900 : ∀ i : Fin 20, Step (900 + i.val) := by
+theorem step900 : ∀ i : Fin 20, Step (900 + i.val) := by
   decide +kernel
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-private theorem step920 : ∀ i : Fin 20, Step (920 + i.val) := by
+theorem step920 : ∀ i : Fin 20, Step (920 + i.val) := by
   decide +kernel
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-private theorem step940 : ∀ i : Fin 20, Step (940 + i.val) := by
+theorem step940 : ∀ i : Fin 20, Step (940 + i.val) := by
   decide +kernel
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-private theorem step960 : ∀ i : Fin 20, Step (960 + i.val) := by
+theorem step960 : ∀ i : Fin 20, Step (960 + i.val) := by
   decide +kernel
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-private theorem step980 : ∀ i : Fin 20, Step (980 + i.val) := by
+theorem step980 : ∀ i : Fin 20, Step (980 + i.val) := by
   decide +kernel
 
-private theorem stepAll (k : ℕ) (hk1 : k < 1000) : Step k := by
+theorem stepAll (k : ℕ) (hk1 : k < 1000) : Step k := by
   by_cases h25 : k < 500
   ·
     by_cases h12 : k < 240
@@ -697,106 +644,86 @@ private theorem stepAll (k : ℕ) (hk1 : k < 1000) : Step k := by
               simpa only [he] using h
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-private theorem wit501 : ∀ i : Fin 25, Witness (501 + i.val) := by
+theorem wit501 : ∀ i : Fin 25, Witness (501 + i.val) := by
   decide +kernel
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-private theorem wit526 : ∀ i : Fin 25, Witness (526 + i.val) := by
+theorem wit526 : ∀ i : Fin 25, Witness (526 + i.val) := by
   decide +kernel
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-private theorem wit551 : ∀ i : Fin 25, Witness (551 + i.val) := by
+theorem wit551 : ∀ i : Fin 25, Witness (551 + i.val) := by
   decide +kernel
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-private theorem wit576 : ∀ i : Fin 25, Witness (576 + i.val) := by
+theorem wit576 : ∀ i : Fin 25, Witness (576 + i.val) := by
   decide +kernel
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-private theorem wit601 : ∀ i : Fin 25, Witness (601 + i.val) := by
+theorem wit601 : ∀ i : Fin 25, Witness (601 + i.val) := by
   decide +kernel
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-private theorem wit626 : ∀ i : Fin 25, Witness (626 + i.val) := by
+theorem wit626 : ∀ i : Fin 25, Witness (626 + i.val) := by
   decide +kernel
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-private theorem wit651 : ∀ i : Fin 25, Witness (651 + i.val) := by
+theorem wit651 : ∀ i : Fin 25, Witness (651 + i.val) := by
   decide +kernel
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-private theorem wit676 : ∀ i : Fin 25, Witness (676 + i.val) := by
+theorem wit676 : ∀ i : Fin 25, Witness (676 + i.val) := by
   decide +kernel
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-private theorem wit701 : ∀ i : Fin 25, Witness (701 + i.val) := by
+theorem wit701 : ∀ i : Fin 25, Witness (701 + i.val) := by
   decide +kernel
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-private theorem wit726 : ∀ i : Fin 25, Witness (726 + i.val) := by
+theorem wit726 : ∀ i : Fin 25, Witness (726 + i.val) := by
   decide +kernel
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-private theorem wit751 : ∀ i : Fin 25, Witness (751 + i.val) := by
+theorem wit751 : ∀ i : Fin 25, Witness (751 + i.val) := by
   decide +kernel
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-private theorem wit776 : ∀ i : Fin 25, Witness (776 + i.val) := by
+theorem wit776 : ∀ i : Fin 25, Witness (776 + i.val) := by
   decide +kernel
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-private theorem wit801 : ∀ i : Fin 25, Witness (801 + i.val) := by
+theorem wit801 : ∀ i : Fin 25, Witness (801 + i.val) := by
   decide +kernel
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-private theorem wit826 : ∀ i : Fin 25, Witness (826 + i.val) := by
+theorem wit826 : ∀ i : Fin 25, Witness (826 + i.val) := by
   decide +kernel
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-private theorem wit851 : ∀ i : Fin 25, Witness (851 + i.val) := by
+theorem wit851 : ∀ i : Fin 25, Witness (851 + i.val) := by
   decide +kernel
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-private theorem wit876 : ∀ i : Fin 25, Witness (876 + i.val) := by
+theorem wit876 : ∀ i : Fin 25, Witness (876 + i.val) := by
   decide +kernel
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-private theorem wit901 : ∀ i : Fin 25, Witness (901 + i.val) := by
+theorem wit901 : ∀ i : Fin 25, Witness (901 + i.val) := by
   decide +kernel
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-private theorem wit926 : ∀ i : Fin 25, Witness (926 + i.val) := by
+theorem wit926 : ∀ i : Fin 25, Witness (926 + i.val) := by
   decide +kernel
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-private theorem wit951 : ∀ i : Fin 25, Witness (951 + i.val) := by
+theorem wit951 : ∀ i : Fin 25, Witness (951 + i.val) := by
   decide +kernel
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-private theorem wit976 : ∀ i : Fin 25, Witness (976 + i.val) := by
+theorem wit976 : ∀ i : Fin 25, Witness (976 + i.val) := by
   decide +kernel
 
-private theorem witAll (k : ℕ) (hk0 : 501 ≤ k) (hk1 : k < 1001) : Witness k := by
+theorem witAll (k : ℕ) (hk0 : 501 ≤ k) (hk1 : k < 1001) : Witness k := by
   by_cases h10 : k < 751
   ·
     by_cases h5 : k < 626
@@ -916,7 +843,7 @@ private theorem witAll (k : ℕ) (hk0 : 501 ≤ k) (hk1 : k < 1001) : Witness k 
             simpa only [he] using h
 
 set_option maxRecDepth 8192 in
-private theorem eq_t (k : ℕ) (hk : k ≤ 1000) : b k = t k := by
+theorem eq_t (k : ℕ) (hk : k ≤ 1000) : b k = t k := by
   induction k with
   | zero => rfl
   | succ k ih =>
