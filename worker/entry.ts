@@ -15,7 +15,8 @@ const inner = handler as unknown as Handler;
 // /login and /account are per visitor (session cookie: app/login, app/account): never stored. Nor /submit (the
 // proposer's status links, app/submit/[ref]) and /owner (the owner's review page, app/owner/proposals). Nor /proposed
 // (app/proposed): an approval publishes there at once, and "Back to waiting" takes it down at once.
-const SKIP = /^\/(api|c|_next|__|cdn-cgi|login|account|submit|owner|proposed)(\/|$)/;
+// /mcp is the Streamable HTTP endpoint (POST), not a page.
+const SKIP = /^\/(api|mcp|c|_next|__|cdn-cgi|login|account|submit|owner|proposed)(\/|$)/;
 const ORIGIN = "https://lefttosolve.com";
 // Fingerprint of the client build: every script and stylesheet a page links to (hashed file names). It is part of the
 // cache key, because a deploy that changes those files removes the old ones (404): a page stored before it would load
@@ -49,7 +50,7 @@ const ROUTE_TTL: [RegExp, number][] = [
   [/^\/$/, 60], [/^\/solved(\/(open|pending|misstated|known|warmup|step))?$/, 60], [/^\/live$/, 30], [/^\/feed$/, 60], [/^\/board$/, 120],
   [/^\/p\/[^/]+\/agent\.txt$/, 300], [/^\/p\/[^/]+$/, 180], [/^\/a\/[^/]+$/, 300],
   [/^\/(contributors|graveyard|prizes|programs|review|research)(\/[^/]+)?$/, 300], [/^\/calendar$/, 600],
-  [/^\/(labs|live\/labs)$/, 300], [/^\/live\/countries$/, 600],
+  [/^\/(labs|live\/labs|live\/tokens)$/, 300], [/^\/live\/countries$/, 600],
   // /track?q=<PR, handle or receipt> (app/track): each lookup reads the ledger shards, the PR lists and the site's
   // receipts, so one URL is rendered at most once a minute per data centre, and never served older (NO_STALE).
   [/^\/track$/, 60],
@@ -157,6 +158,27 @@ export default {
     }
     return secure(res, new URL(req.url).pathname);
   },
+  // The cron (cloudflare.config.ts triggers, every minute): bounded steps (SUBMIT_BLOB_BACKFILL_STEPS, within 110 s) of
+  // the bodies' backfill from D1 to the Hugging Face bucket, only while SUBMIT_BLOB_BACKFILL is "1" and SUBMIT_BLOB_STORE
+  // is "hf" (lib/submitenv.ts runBlobBackfill); otherwise it returns at once. Loaded here only, so page requests do not load it. An error is logged
+  // (no body, key or header in it) and the next minute tries again.
+  // Then, once an hour while SUBMIT_BLOB_RECONCILE is "1", the bucket's listing compared with D1 (read-only; lib/submitenv.ts
+  // runBlobReconcile): counts logged.
+  async scheduled(controller: unknown, _env: unknown, _ctx: ExecutionContext): Promise<void> {
+    const at = Number((controller as { scheduledTime?: unknown } | null)?.scheduledTime) || Date.now();
+    try {
+      const { runBlobBackfill } = await import("../lib/submitenv");
+      await runBlobBackfill();
+    } catch (e) {
+      console.error({ event: "blob_backfill_error", error: String(e).slice(0, 300) });
+    }
+    try {
+      const { runBlobReconcile } = await import("../lib/submitenv");
+      await runBlobReconcile(at);
+    } catch (e) {
+      console.error({ event: "blob_reconcile_error", error: String(e).slice(0, 300) });
+    }
+  },
 };
 
 const DOWN_HTML = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -258,11 +280,33 @@ function store(req: Request, url: URL, res: Response, bot: boolean, key: Request
 const API_PROBLEM = /^\/api\/problems\/[^/]+$/;
 const API_TTL = 120;
 const ORIGINAL_CACHE_CONTROL = "x-api-cache-control";
+// Per-address limit on building /api/problems/<id> (16 Dec 2026, owner's go): from 15:50Z one client fetched step pages
+// one by one, nearly all distinct, so none was cached and each cost about 1.2 s of CPU (80% of the bill). Answers already
+// cached are always served; an address may make at most PROBLEM_RL (30) uncached ones a minute per Cloudflare location
+// (Workers Rate Limiting binding, cloudflare.config.ts), then gets 429 with Retry-After. tools/oma.sh reads this route
+// once per `reduce`. No binding, or the limiter failing: no limit.
+type Limiter = { limit(o: { key: string }): Promise<{ success: boolean }> };
+async function problemLimited(req: Request, env: unknown): Promise<Response | null> {
+  const limiter = (env as { PROBLEM_RL?: Limiter } | null)?.PROBLEM_RL;
+  const ip = req.headers.get("cf-connecting-ip");
+  if (!limiter || !ip) return null;
+  try {
+    if ((await limiter.limit({ key: ip })).success) return null;
+  } catch {
+    return null;
+  }
+  return new Response(
+    JSON.stringify({ error: "rate_limited", hint: "At most 30 uncached /api/problems/<id> requests a minute per address. Retry in a minute, or ask for fewer ids (/api/problems?q=<words> lists many at once)." }),
+    { status: 429, headers: { "content-type": "application/json", "retry-after": "60", "cache-control": "no-store", "access-control-allow-origin": "*" } },
+  );
+}
+
 async function apiProblem(req: Request, url: URL, env: unknown, ctx: ExecutionContext, cache: Cache): Promise<Response> {
   const sp = url.searchParams;
   const handle = /^[A-Za-z0-9-]{1,39}$/.test(sp.get("handle") ?? "") ? sp.get("handle")! : "";
   const n = Math.min(99, Math.max(1, Number(sp.get("reduction") ?? 1) || 1));
-  const key = new Request(`${ORIGIN}/__api_problem/${BUILD}${url.pathname}?handle=${handle}&n=${n}`);
+  const after = encodeURIComponent((sp.get("steps_after") ?? "").slice(0, 300));
+  const key = new Request(`${ORIGIN}/__api_problem/${BUILD}${url.pathname}?handle=${handle}&n=${n}&after=${after}`);
   const hit = await cache.match(key).catch(() => undefined);
   if (hit) {
     const r = new Response(hit.body, hit);
@@ -273,6 +317,8 @@ async function apiProblem(req: Request, url: URL, env: unknown, ctx: ExecutionCo
     r.headers.set("x-api-cache", "HIT");
     return r;
   }
+  const limited = await problemLimited(req, env);
+  if (limited) return limited;
   const res = await inner.fetch(req, env, ctx);
   const json = (res.headers.get("content-type") ?? "").startsWith("application/json");
   if ((res.status === 200 || res.status === 404 || res.status === 410) && json && !res.headers.has("set-cookie")) {
@@ -291,6 +337,10 @@ async function route(req: Request, env: unknown, ctx: ExecutionContext): Promise
     const cache = (globalThis as unknown as { caches?: { default?: Cache } }).caches?.default;
     if (cache && req.method === "GET" && API_PROBLEM.test(url.pathname) && !NO_CACHE_HEADERS.some((k) => req.headers.has(k))) {
       return apiProblem(req, url, env, ctx, cache);
+    }
+    if (req.method === "GET" && API_PROBLEM.test(url.pathname)) {
+      const limited = await problemLimited(req, env);
+      if (limited) return limited;
     }
     if (!cache || !eligible(req, url)) return inner.fetch(req, env, ctx);
     const bot = CRAWLER.test(req.headers.get("user-agent") ?? "");

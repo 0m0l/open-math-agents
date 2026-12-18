@@ -106,7 +106,7 @@ lemma coeff_term (f : ℕ → ℚ) (c : ℚ) (k n : ℕ) :
 end A267847Aux
 
 set_option maxHeartbeats 1600000 in
-open OMA.S_oeis_a267847 A267847Aux in
+open OMA.S_oeis_a267847 A267847Aux PowerSeries in
 theorem OMA.solution : type_of% @OMA.S_oeis_a267847.main := by
   refine ⟨?_, ?_, ?_⟩
   · intro n hn
@@ -114,29 +114,19 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a267847.main := by
     simp only [show m + 4 - 1 = m + 3 by omega, show m + 4 - 2 = m + 2 by omega]
     rw [a_cl (m + 4) (by omega), a_cl (m + 3) (by omega), a_cl (m + 2) (by omega)]
     ring
-  · have hD : ((1 - PowerSeries.X) * (1 - 4 * PowerSeries.X) : PowerSeries ℚ) =
-        PowerSeries.C 1 * PowerSeries.X ^ 0 + PowerSeries.C (-5) * PowerSeries.X ^ 1 +
-        PowerSeries.C 4 * PowerSeries.X ^ 2 := by
-      simp only [map_one, map_ofNat, map_neg]; ring
-    have hN : (1 - PowerSeries.X + 10 * PowerSeries.X ^ 2 + 8 * PowerSeries.X ^ 3 : PowerSeries ℚ) =
-        PowerSeries.C 1 * PowerSeries.X ^ 0 + PowerSeries.C (-1) * PowerSeries.X ^ 1 +
-        PowerSeries.C 10 * PowerSeries.X ^ 2 + PowerSeries.C 8 * PowerSeries.X ^ 3 := by
-      simp only [map_one, map_ofNat, map_neg]; ring
-    rw [hD, hN]
-    ext n
-    simp only [mul_add, map_add, coeff_term, PowerSeries.coeff_C_mul_X_pow]
+  · have e : ∀ (c : ℕ) [c.AtLeastTwo] k (p : PowerSeries ℚ), coeff k (OfNat.ofNat c * p) = OfNat.ofNat c * coeff k p :=
+      fun c _ k p => by rw [← map_ofNat C, coeff_C_mul]
     have a_2 := a_cl 2 (by norm_num)
     have a_3 := a_cl 3 (by norm_num)
     norm_num at a_2 a_3
+    ext n
+    rw [show ∀ g : PowerSeries ℚ, g * ((1 - X) * (1 - 4 * X) : PowerSeries ℚ) = g - 5 * (g * X) + 4 * (g * X ^ 2) by intro; ring]
     rcases n with _ | _ | _ | _ | n
-    · simp [a_0] <;> norm_num
-    · simp [a_0, a_1] <;> norm_num
-    · simp [a_0, a_1, a_2] <;> norm_num
-    · simp [a_1, a_2, a_3] <;> norm_num
+    iterate 4 (simp [e, coeff_mul_X_pow', coeff_X_pow, coeff_X, coeff_zero_mul_X, a_0, a_1, a_2, a_3] <;> norm_num)
     · have f0 := a_cl (n + 4) (by omega)
       have f1 := a_cl (n + 3) (by omega)
       have f2 := a_cl (n + 2) (by omega)
-      simp [f0, f1, f2]
+      simp [e, coeff_mul_X_pow', coeff_X_pow, coeff_X, coeff_zero_mul_X, f0, f1, f2]
       ring
   · intro n hn
     exact a_cl n hn
