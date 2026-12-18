@@ -26,48 +26,48 @@ open scoped Classical
 
 namespace OMA.E210
 
-abbrev Vector3 := Fin 3 → ℝ
+abbrev q6 := Fin 3 → ℝ
 
-def liftPoint (p : ℝ²) : Vector3 := ![p 0, p 1, 1]
+def q2 (p : ℝ²) : q6 := ![p 0, p 1, 1]
 
-def liftPair (p : ℝ × ℝ) : Vector3 := ![p.1, p.2, 1]
+def liftPair (p : ℝ × ℝ) : q6 := ![p.1, p.2, 1]
 
-def onJoin (p q z : Vector3) : Prop :=
+def q23 (p q z : q6) : Prop :=
   ∃ a b : ℝ, z = a • p + b • q
 
 theorem mem_line_iff_join (p q z : ℝ²) :
-    z ∈ line[ℝ, p, q] ↔ onJoin (liftPoint p) (liftPoint q) (liftPoint z) := by
+    z ∈ line[ℝ, p, q] ↔ q23 (q2 p) (q2 q) (q2 z) := by
   rw [mem_affineSpan_pair_iff_exists_lineMap_eq]
   constructor
   · rintro ⟨t, rfl⟩
     refine ⟨1 - t, t, ?_⟩
     ext i
-    fin_cases i <;> simp [liftPoint, AffineMap.lineMap_apply_module'] <;> ring
+    fin_cases i <;> simp [q2, AffineMap.lineMap_apply_module'] <;> ring
   · rintro ⟨a, b, h⟩
-    have h₂ : 1 = a + b := by simpa [liftPoint] using congrFun h 2
+    have h₂ : 1 = a + b := by simpa [q2] using congrFun h 2
     refine ⟨b, ?_⟩
     ext i
     fin_cases i
     · have h₀ := congrFun h 0
-      simp [liftPoint] at h₀
+      simp [q2] at h₀
       simp [AffineMap.lineMap_apply_module']
       linear_combination -h₀ + (p 0) * h₂
     · have h₁ := congrFun h 1
-      simp [liftPoint] at h₁
+      simp [q2] at h₁
       simp [AffineMap.lineMap_apply_module']
       linear_combination -h₁ + (p 1) * h₂
 
-theorem onJoin_equiv (E : Vector3 ≃ₗ[ℝ] Vector3) (p q z : Vector3) :
-    onJoin (E p) (E q) (E z) ↔ onJoin p q z := by
+theorem onJoin_equiv (E : q6 ≃ₗ[ℝ] q6) (p q z : q6) :
+    q23 (E p) (E q) (E z) ↔ q23 p q z := by
   constructor
   · rintro ⟨a,b,h⟩
     exact ⟨a, b, E.injective (by simpa using h)⟩
   · rintro ⟨a,b,rfl⟩
     exact ⟨a,b,by simp⟩
 
-theorem onJoin_rescale {p q z : Vector3} {c d e : ℝ}
+theorem onJoin_rescale {p q z : q6} {c d e : ℝ}
     (hc : c ≠ 0) (hd : d ≠ 0) (he : e ≠ 0) :
-    onJoin (c • p) (d • q) (e • z) ↔ onJoin p q z := by
+    q23 (c • p) (d • q) (e • z) ↔ q23 p q z := by
   constructor
   · rintro ⟨a,b,h⟩
     refine ⟨e⁻¹ * (a*c), e⁻¹ * (b*d), ?_⟩
@@ -75,11 +75,11 @@ theorem onJoin_rescale {p q z : Vector3} {c d e : ℝ}
   · rintro ⟨a,b,rfl⟩
     exact ⟨e*a/c, e*b/d, by simp [smul_add, smul_smul, hc, hd]⟩
 
-private theorem chart_from_det (p q : ℝ²) (r : Vector3)
-    (hr : (Matrix.of ![liftPoint p, liftPoint q, r]).det ≠ 0) :
-    ∃ E : Vector3 ≃ₗ[ℝ] Vector3,
-      E (liftPoint p) = ![1,0,0] ∧ E (liftPoint q) = ![0,1,0] := by
-  let rows : Matrix (Fin 3) (Fin 3) ℝ := Matrix.of ![liftPoint p, liftPoint q, r]
+private theorem chart_from_det (p q : ℝ²) (r : q6)
+    (hr : (Matrix.of ![q2 p, q2 q, r]).det ≠ 0) :
+    ∃ E : q6 ≃ₗ[ℝ] q6,
+      E (q2 p) = ![1,0,0] ∧ E (q2 q) = ![0,1,0] := by
+  let rows : Matrix (Fin 3) (Fin 3) ℝ := Matrix.of ![q2 p, q2 q, r]
   have hi := Matrix.linearIndependent_rows_of_det_ne_zero (A := rows) hr
   let B := basisOfLinearIndependentOfCardEqFinrank hi (by simp)
   have hB (i : Fin 3) : B i = rows i := by
@@ -98,8 +98,8 @@ private theorem chart_from_det (p q : ℝ²) (r : Vector3)
     fin_cases i <;> norm_num
 
 theorem chart_for_pair {p q : ℝ²} (hpq : p ≠ q) :
-    ∃ E : Vector3 ≃ₗ[ℝ] Vector3,
-      E (liftPoint p) = ![1,0,0] ∧ E (liftPoint q) = ![0,1,0] := by
+    ∃ E : q6 ≃ₗ[ℝ] q6,
+      E (q2 p) = ![1,0,0] ∧ E (q2 q) = ![0,1,0] := by
   by_cases h : p 0 = q 0
   · have h' : p 1 ≠ q 1 := by
       intro hy
@@ -109,14 +109,14 @@ theorem chart_for_pair {p q : ℝ²} (hpq : p ≠ q) :
       · exact h
       · exact hy
     apply chart_from_det p q ![1,0,0]
-    simpa [Matrix.det_fin_three, liftPoint, sub_ne_zero] using h'
+    simpa [Matrix.det_fin_three, q2, sub_ne_zero] using h'
   · apply chart_from_det p q ![0,1,0]
-    simp [Matrix.det_fin_three, liftPoint]
+    simp [Matrix.det_fin_three, q2]
     intro he
     exact h (by linarith)
 
-theorem join_ideal_pair (v : Vector3) :
-    onJoin ![1,0,0] ![0,1,0] v ↔ v 2 = 0 := by
+theorem join_ideal_pair (v : q6) :
+    q23 ![1,0,0] ![0,1,0] v ↔ v 2 = 0 := by
   constructor
   · rintro ⟨a,b,rfl⟩
     simp
@@ -125,13 +125,13 @@ theorem join_ideal_pair (v : Vector3) :
     ext i
     fin_cases i <;> simp_all
 
-noncomputable def chartPoint (E : Vector3 ≃ₗ[ℝ] Vector3) (z : ℝ²) : ℝ × ℝ :=
-  let v := E (liftPoint z)
+noncomputable def q19 (E : q6 ≃ₗ[ℝ] q6) (z : ℝ²) : ℝ × ℝ :=
+  let v := E (q2 z)
   (v 0 / v 2, v 1 / v 2)
 
-theorem chart_last_ne {E : Vector3 ≃ₗ[ℝ] Vector3} {p q z : ℝ²}
-    (hp : E (liftPoint p) = ![1,0,0]) (hq : E (liftPoint q) = ![0,1,0])
-    (hz : z ∉ line[ℝ, p, q]) : E (liftPoint z) 2 ≠ 0 := by
+theorem chart_last_ne {E : q6 ≃ₗ[ℝ] q6} {p q z : ℝ²}
+    (hp : E (q2 p) = ![1,0,0]) (hq : E (q2 q) = ![0,1,0])
+    (hz : z ∉ line[ℝ, p, q]) : E (q2 z) 2 ≠ 0 := by
   intro h
   apply hz
   apply (mem_line_iff_join _ _ _).2
@@ -139,28 +139,28 @@ theorem chart_last_ne {E : Vector3 ≃ₗ[ℝ] Vector3} {p q z : ℝ²}
   rw [hp, hq, join_ideal_pair]
   exact h
 
-theorem chart_expand (E : Vector3 ≃ₗ[ℝ] Vector3) (z : ℝ²) (hz : E (liftPoint z) 2 ≠ 0) :
-    E (liftPoint z) = E (liftPoint z) 2 • liftPair (chartPoint E z) := by
+theorem chart_expand (E : q6 ≃ₗ[ℝ] q6) (z : ℝ²) (hz : E (q2 z) 2 ≠ 0) :
+    E (q2 z) = E (q2 z) 2 • liftPair (q19 E z) := by
   ext i
-  fin_cases i <;> simp [chartPoint, liftPair, hz, mul_div_cancel₀]
+  fin_cases i <;> simp [q19, liftPair, hz, mul_div_cancel₀]
 
-theorem chart_inj {E : Vector3 ≃ₗ[ℝ] Vector3} {u v : ℝ²}
-    (hu : E (liftPoint u) 2 ≠ 0) (hv : E (liftPoint v) 2 ≠ 0)
-    (h : chartPoint E u = chartPoint E v) : u = v := by
-  let a := E (liftPoint u) 2
-  let b := E (liftPoint v) 2
-  have hab : b • liftPoint u = a • liftPoint v := by
+theorem chart_inj {E : q6 ≃ₗ[ℝ] q6} {u v : ℝ²}
+    (hu : E (q2 u) 2 ≠ 0) (hv : E (q2 v) 2 ≠ 0)
+    (h : q19 E u = q19 E v) : u = v := by
+  let a := E (q2 u) 2
+  let b := E (q2 v) 2
+  have hab : b • q2 u = a • q2 v := by
     apply E.injective
     simp only [map_smul]
     calc
-      b • E (liftPoint u) = (b*a) • liftPair (chartPoint E u) := by
+      b • E (q2 u) = (b*a) • liftPair (q19 E u) := by
         conv_lhs => rw [chart_expand E u hu, smul_smul]
-      _ = (a*b) • liftPair (chartPoint E v) := by rw [h, mul_comm]
-      _ = a • E (liftPoint v) := by
+      _ = (a*b) • liftPair (q19 E v) := by rw [h, mul_comm]
+      _ = a • E (q2 v) := by
         conv_rhs => rw [chart_expand E v hv, smul_smul]
-  have hba : b = a := by simpa [liftPoint] using congrFun hab 2
+  have hba : b = a := by simpa [q2] using congrFun hab 2
   rw [hba] at hab
-  have h' : liftPoint u = liftPoint v := (smul_right_injective _ hu) hab
+  have h' : q2 u = q2 v := (smul_right_injective _ hu) hab
   ext i
   fin_cases i
   · exact congrFun h' 0
@@ -376,22 +376,22 @@ open scoped Classical
 
 namespace OMA.E210
 
-structure GridModel (s : Finset ℝ²) (P : Finset (ℝ × ℝ)) where
-  E : Vector3 ≃ₗ[ℝ] Vector3
-  rep : ℝ² → Vector3
+structure q3 (s : Finset ℝ²) (P : Finset (ℝ × ℝ)) where
+  E : q6 ≃ₗ[ℝ] q6
+  rep : ℝ² → q6
   scale : ℝ² → ℝ
   nonzero : ∀ z ∈ s, scale z ≠ 0
-  expand : ∀ z ∈ s, E (liftPoint z) = scale z • rep z
+  expand : ∀ z ∈ s, E (q2 z) = scale z • rep z
   image_eq : ∀ v, Chart.chart (P : Set _) v ↔ ∃ z ∈ s, rep z = v
 
 variable {s : Finset ℝ²} {P : Finset (ℝ × ℝ)}
 
-theorem GridModel.rep_injective (M : GridModel s P) {u v : ℝ²} (hu : u ∈ s) (hv : v ∈ s)
+theorem q3.rep_injective (M : q3 s P) {u v : ℝ²} (hu : u ∈ s) (hv : v ∈ s)
     (h : M.rep u = M.rep v) : u = v := by
-  have hh : M.scale v • liftPoint u = M.scale u • liftPoint v := by
+  have hh : M.scale v • q2 u = M.scale u • q2 v := by
     apply M.E.injective
     simp only [map_smul, M.expand _ hu, M.expand _ hv, h, smul_smul, mul_comm]
-  have hsc : M.scale v = M.scale u := by simpa [liftPoint] using congrFun hh 2
+  have hsc : M.scale v = M.scale u := by simpa [q2] using congrFun hh 2
   rw [hsc] at hh
   have he := smul_right_injective _ (M.nonzero u hu) hh
   ext i
@@ -399,13 +399,13 @@ theorem GridModel.rep_injective (M : GridModel s P) {u v : ℝ²} (hu : u ∈ s)
   · exact congrFun he 0
   · exact congrFun he 1
 
-theorem GridModel.mem_line (M : GridModel s P) {u v z : ℝ²}
+theorem q3.mem_line (M : q3 s P) {u v z : ℝ²}
     (hu : u ∈ s) (hv : v ∈ s) (hz : z ∈ s) :
-    z ∈ line[ℝ, u, v] ↔ onJoin (M.rep u) (M.rep v) (M.rep z) := by
+    z ∈ line[ℝ, u, v] ↔ q23 (M.rep u) (M.rep v) (M.rep z) := by
   rw [mem_line_iff_join, ← onJoin_equiv M.E, M.expand _ hu, M.expand _ hv, M.expand _ hz]
   exact onJoin_rescale (M.nonzero _ hu) (M.nonzero _ hv) (M.nonzero _ hz)
 
-theorem ordinary_pair_iff {u v : ℝ²} (hu : u ∈ s) (hv : v ∈ s) (hne : u ≠ v) :
+theorem q18 {u v : ℝ²} (hu : u ∈ s) (hv : v ∈ s) (hne : u ≠ v) :
     line[ℝ, u, v] ∈ ordinaryLines s ↔
       ∀ z ∈ s, z ∈ line[ℝ, u, v] → z = u ∨ z = v := by
   classical
@@ -438,21 +438,21 @@ theorem ordinary_line_eq {L : AffineSubspace ℝ ℝ²} (hL : L ∈ ordinaryLine
 
 theorem initial_grid {p q : ℝ²} (hp : p ∈ s) (hq : q ∈ s) (hne : p ≠ q)
     (hO : line[ℝ,p,q] ∈ ordinaryLines s) :
-    ∃ (P : Finset (ℝ × ℝ)) (M : GridModel s P),
+    ∃ (P : Finset (ℝ × ℝ)) (M : q3 s P),
       M.rep p = Chart.horizontal ∧ M.rep q = Chart.vertical ∧ s.card = P.card + 2 := by
   classical
   obtain ⟨E, ep, eq⟩ := chart_for_pair hne
   let T := (s.erase p).erase q
   have memT {z} : z ∈ T ↔ z ≠ q ∧ z ≠ p ∧ z ∈ s := by simp [T]
-  have nz (z) (h : z ∈ T) : E (liftPoint z) 2 ≠ 0 := by
+  have nz (z) (h : z ∈ T) : E (q2 z) 2 ≠ 0 := by
     obtain ⟨hqz,hpz,hz⟩ := memT.mp h
     apply chart_last_ne ep eq
     intro hl
-    exact ((ordinary_pair_iff hp hq hne).mp hO z hz hl).elim hpz hqz
-  let f := chartPoint E
+    exact ((q18 hp hq hne).mp hO z hz hl).elim hpz hqz
+  let f := q19 E
   let P := T.image f
   let rep := fun z => if z = p then Chart.horizontal else if z = q then Chart.vertical else Chart.point (f z)
-  let scale := fun z => if z = p ∨ z = q then (1:ℝ) else E (liftPoint z) 2
+  let scale := fun z => if z = p ∨ z = q then (1:ℝ) else E (q2 z) 2
   have rp : rep p = Chart.horizontal := by simp [rep]
   have rq : rep q = Chart.vertical := by simp [rep,hne.symm]
   have rt (z) (h : z ∈ T) : rep z = Chart.point (f z) := by
@@ -500,84 +500,84 @@ section
 
 namespace OMA.E210
 
-abbrev GridPoint := ℝ × ℝ
+abbrev q0 := ℝ × ℝ
 
 /-- The intercept with the horizontal axis of the line of slope dx/dy = m. -/
-def offset (m : ℝ) (a : GridPoint) : ℝ := a.1 - m * a.2
+def q1 (m : ℝ) (a : q0) : ℝ := a.1 - m * a.2
 
 /-- After shearing by a maximal secant slope, each row lies weakly to the
 left of every earlier row. -/
-def RowsOrdered (P : Finset GridPoint) (m : ℝ) : Prop :=
-  ∀ a ∈ P, ∀ b ∈ P, a.2 < b.2 → offset m b ≤ offset m a
+def q9 (P : Finset q0) (m : ℝ) : Prop :=
+  ∀ a ∈ P, ∀ b ∈ P, a.2 < b.2 → q1 m b ≤ q1 m a
 
-def SingletonRow (P : Finset GridPoint) (a : GridPoint) : Prop :=
+def q4 (P : Finset q0) (a : q0) : Prop :=
   a ∈ P ∧ ∀ b ∈ P, b.2 = a.2 → b = a
 
-theorem eq_of_offset_of_row {m : ℝ} {a b : GridPoint} (hy : a.2 = b.2)
-    (hf : offset m a = offset m b) : a = b := by
+theorem q11 {m : ℝ} {a b : q0} (hy : a.2 = b.2)
+    (hf : q1 m a = q1 m b) : a = b := by
   apply Prod.ext _ hy
-  simpa only [offset, hy, sub_left_inj] using hf
+  simpa only [q1, hy, sub_left_inj] using hf
 
-theorem rowsOrdered_of_bound {P : Finset GridPoint} {m : ℝ}
+theorem rowsOrdered_of_bound {P : Finset q0} {m : ℝ}
     (h : ∀ a ∈ P, ∀ b ∈ P, a.2 < b.2 → (b.1-a.1)/(b.2-a.2) ≤ m) :
-    RowsOrdered P m := by
+    q9 P m := by
   intro a ha b hb hab
   have h' := (div_le_iff₀ (sub_pos.mpr hab)).mp (h a ha b hb hab)
-  dsimp [offset]
+  dsimp [q1]
   linarith only [h']
 
-theorem offset_between {P : Finset GridPoint} {m : ℝ}
-    (ord : RowsOrdered P m) {a b c : GridPoint} (ha : a ∈ P) (hb : b ∈ P)
+theorem offset_between {P : Finset q0} {m : ℝ}
+    (ord : q9 P m) {a b c : q0} (ha : a ∈ P) (hb : b ∈ P)
     (hc : c ∈ P) (hab : a.2 < b.2) (hbc : b.2 < c.2)
-    (hac : offset m a = offset m c) :
-    offset m b = offset m a :=
+    (hac : q1 m a = q1 m c) :
+    q1 m b = q1 m a :=
   le_antisymm (ord a ha b hb hab) (hac ▸ ord b hb c hc hbc)
 
-theorem singletonRow_between {P : Finset GridPoint} {m : ℝ}
-    (ord : RowsOrdered P m) {a b c : GridPoint} (ha : a ∈ P) (hb : b ∈ P)
+theorem q16 {P : Finset q0} {m : ℝ}
+    (ord : q9 P m) {a b c : q0} (ha : a ∈ P) (hb : b ∈ P)
     (hc : c ∈ P) (hab : a.2 < b.2) (hbc : b.2 < c.2)
-    (hac : offset m a = offset m c) : SingletonRow P b := by
+    (hac : q1 m a = q1 m c) : q4 P b := by
   refine ⟨hb, ?_⟩
   intro t ht hty
-  apply eq_of_offset_of_row hty (m := m)
+  apply q11 hty (m := m)
   exact (offset_between ord ha ht hc (hty ▸ hab) (hty ▸ hbc) hac).trans
     (offset_between ord ha hb hc hab hbc hac).symm
 
 /-- A secant through three points at an extremal slope has exactly those
 three points. Its middle point is the unique singleton row, and there
 are no other occupied horizontal levels between the two endpoints. -/
-theorem extremal_triple {P : Finset GridPoint} {m : ℝ} (ord : RowsOrdered P m)
-    (unique : ∀ u v, SingletonRow P u → SingletonRow P v → u = v)
-    {a b c : GridPoint} (ha : a ∈ P) (hb : b ∈ P) (hc : c ∈ P)
+theorem extremal_triple {P : Finset q0} {m : ℝ} (ord : q9 P m)
+    (unique : ∀ u v, q4 P u → q4 P v → u = v)
+    {a b c : q0} (ha : a ∈ P) (hb : b ∈ P) (hc : c ∈ P)
     (hab : a.2 < b.2) (hbc : b.2 < c.2)
-    (fab : offset m a = offset m b) (fbc : offset m b = offset m c) :
-    SingletonRow P b ∧ (∀ t ∈ P, a.2 < t.2 → t.2 < c.2 → t = b) ∧
-      ∀ t ∈ P, offset m t = offset m a → t = a ∨ t = b ∨ t = c := by
+    (fab : q1 m a = q1 m b) (fbc : q1 m b = q1 m c) :
+    q4 P b ∧ (∀ t ∈ P, a.2 < t.2 → t.2 < c.2 → t = b) ∧
+      ∀ t ∈ P, q1 m t = q1 m a → t = a ∨ t = b ∨ t = c := by
   have fac := fab.trans fbc
-  have sb := singletonRow_between ord ha hb hc hab hbc fac
-  have mid (t : GridPoint) (ht : t ∈ P) (hat : a.2 < t.2) (htc : t.2 < c.2) : t = b :=
-    unique t b (singletonRow_between ord ha ht hc hat htc fac) sb
+  have sb := q16 ord ha hb hc hab hbc fac
+  have mid (t : q0) (ht : t ∈ P) (hat : a.2 < t.2) (htc : t.2 < c.2) : t = b :=
+    unique t b (q16 ord ha ht hc hat htc fac) sb
   refine ⟨sb, mid, ?_⟩
   intro t ht ft
   rcases lt_trichotomy t.2 a.2 with hta | hta | hat
-  · have sa := singletonRow_between ord ht ha hb hta hab (ft.trans fab)
+  · have sa := q16 ord ht ha hb hta hab (ft.trans fab)
     exact (hab.ne (congrArg Prod.snd (unique _ _ sa sb))).elim
-  · exact Or.inl (eq_of_offset_of_row hta ft)
+  · exact Or.inl (q11 hta ft)
   rcases lt_trichotomy t.2 c.2 with htc | htc | hct
   · exact Or.inr (Or.inl (mid t ht hat htc))
-  · exact Or.inr (Or.inr (eq_of_offset_of_row htc (ft.trans fac)))
-  · have sc := singletonRow_between ord hb hc ht hbc hct (ft.trans fab).symm
+  · exact Or.inr (Or.inr (q11 htc (ft.trans fac)))
+  · have sc := q16 ord hb hc ht hbc hct (ft.trans fab).symm
     exact (hbc.ne (congrArg Prod.snd (unique _ _ sb sc))).elim
 
 /-- If an extremal line is ordinary, its intercept separates all rows
 at a gap. The sign conditions here are the finite point part of
 `Chart.horizontal_covered_iff` with sign +1. -/
-theorem extremal_separates {P : Finset GridPoint} {m : ℝ} (ord : RowsOrdered P m)
-    {a b : GridPoint} (ha : a ∈ P) (hb : b ∈ P) (hab : a.2 < b.2)
-    (fab : offset m a = offset m b)
-    (ordinary : ∀ t ∈ P, offset m t = offset m a → t = a ∨ t = b) :
-    ∀ z ∈ P, (z.2 ≤ a.2 ∧ offset m a ≤ offset m z) ∨
-      (b.2 ≤ z.2 ∧ offset m z ≤ offset m a) := by
+theorem extremal_separates {P : Finset q0} {m : ℝ} (ord : q9 P m)
+    {a b : q0} (ha : a ∈ P) (hb : b ∈ P) (hab : a.2 < b.2)
+    (fab : q1 m a = q1 m b)
+    (ordinary : ∀ t ∈ P, q1 m t = q1 m a → t = a ∨ t = b) :
+    ∀ z ∈ P, (z.2 ≤ a.2 ∧ q1 m a ≤ q1 m z) ∨
+      (b.2 ≤ z.2 ∧ q1 m z ≤ q1 m a) := by
   intro z hz
   by_cases hza : z.2 ≤ a.2
   · exact Or.inl ⟨hza, fab ▸ ord z hz b hb (hza.trans_lt hab)⟩
@@ -592,24 +592,24 @@ theorem extremal_separates {P : Finset GridPoint} {m : ℝ} (ord : RowsOrdered P
 
 /-- A nonordinary extremal secant passes through the unique singleton row,
 with points on both sides and no further occupied intermediate rows. -/
-theorem extremal_through_singleton {P : Finset GridPoint} {m : ℝ}
-    (ord : RowsOrdered P m) {s : GridPoint}
-    (unique : ∀ z, SingletonRow P z → z = s)
-    {a b : GridPoint} (ha : a ∈ P) (hb : b ∈ P) (hab : a.2 < b.2)
-    (fab : offset m a = offset m b)
-    (extra : ∃ u ∈ P, offset m u = offset m a ∧ u ≠ a ∧ u ≠ b) :
+theorem extremal_through_singleton {P : Finset q0} {m : ℝ}
+    (ord : q9 P m) {s : q0}
+    (unique : ∀ z, q4 P z → z = s)
+    {a b : q0} (ha : a ∈ P) (hb : b ∈ P) (hab : a.2 < b.2)
+    (fab : q1 m a = q1 m b)
+    (extra : ∃ u ∈ P, q1 m u = q1 m a ∧ u ≠ a ∧ u ≠ b) :
     ∃ l ∈ P, ∃ h ∈ P, l.2 < s.2 ∧ s.2 < h.2 ∧
-      offset m s = offset m a ∧ offset m l = offset m a ∧ offset m h = offset m a ∧
+      q1 m s = q1 m a ∧ q1 m l = q1 m a ∧ q1 m h = q1 m a ∧
       (∀ z ∈ P, l.2 < z.2 → z.2 < h.2 → z = s) ∧
-      (∀ z ∈ P, offset m z = offset m a → z = l ∨ z = s ∨ z = h) := by
-  have run (l v h : GridPoint) (hl : l ∈ P) (hv : v ∈ P) (hh : h ∈ P)
+      (∀ z ∈ P, q1 m z = q1 m a → z = l ∨ z = s ∨ z = h) := by
+  have run (l v h : q0) (hl : l ∈ P) (hv : v ∈ P) (hh : h ∈ P)
       (hlv : l.2 < v.2) (hvh : v.2 < h.2)
-      (fl : offset m l = offset m a) (fv : offset m v = offset m a)
-      (fh : offset m h = offset m a) :
+      (fl : q1 m l = q1 m a) (fv : q1 m v = q1 m a)
+      (fh : q1 m h = q1 m a) :
       ∃ l ∈ P, ∃ h ∈ P, l.2 < s.2 ∧ s.2 < h.2 ∧
-        offset m s = offset m a ∧ offset m l = offset m a ∧ offset m h = offset m a ∧
+        q1 m s = q1 m a ∧ q1 m l = q1 m a ∧ q1 m h = q1 m a ∧
         (∀ z ∈ P, l.2 < z.2 → z.2 < h.2 → z = s) ∧
-        (∀ z ∈ P, offset m z = offset m a → z = l ∨ z = s ∨ z = h) := by
+        (∀ z ∈ P, q1 m z = q1 m a → z = l ∨ z = s ∨ z = h) := by
     obtain ⟨hv', between, all⟩ := extremal_triple ord
       (fun u w hu hw => (unique u hu).trans (unique w hw).symm)
       hl hv hh hlv hvh (fl.trans fv.symm) (fv.trans fh.symm)
@@ -620,23 +620,23 @@ theorem extremal_through_singleton {P : Finset GridPoint} {m : ℝ}
   obtain ⟨u, hu, fu, hua, hub⟩ := extra
   rcases lt_trichotomy u.2 a.2 with h₁ | h₁ | h₁
   · exact run u a b hu ha hb h₁ hab fu rfl fab.symm
-  · exact (hua (eq_of_offset_of_row h₁ fu)).elim
+  · exact (hua (q11 h₁ fu)).elim
   rcases lt_trichotomy u.2 b.2 with h₂ | h₂ | h₂
   · exact run a u b ha hu hb h₁ h₂ rfl fu fab.symm
-  · exact (hub (eq_of_offset_of_row h₂ (fu.trans fab))).elim
+  · exact (hub (q11 h₂ (fu.trans fab))).elim
   · exact run a b u ha hb hu hab h₂ rfl fab.symm fu
 
 /-- A finite set with some pair of distinct heights has a largest slope
 over every such pair, attained by a pair ordered by height. -/
-theorem exists_max_secant (P : Finset GridPoint)
-    {u v : GridPoint} (hu : u ∈ P) (hv : v ∈ P) (huv : u.2 < v.2) :
-    ∃ (m : ℝ) (a b : GridPoint), a ∈ P ∧ b ∈ P ∧ a.2 < b.2 ∧
-      offset m a = offset m b ∧ RowsOrdered P m ∧
+theorem exists_max_secant (P : Finset q0)
+    {u v : q0} (hu : u ∈ P) (hv : v ∈ P) (huv : u.2 < v.2) :
+    ∃ (m : ℝ) (a b : q0), a ∈ P ∧ b ∈ P ∧ a.2 < b.2 ∧
+      q1 m a = q1 m b ∧ q9 P m ∧
       (v.1-u.1)/(v.2-u.2) ≤ m := by
   classical
   let pairs := (P ×ˢ P).filter (fun p => p.1.2 < p.2.2)
-  let slope (p : GridPoint × GridPoint) := (p.2.1-p.1.1)/(p.2.2-p.1.2)
-  have mem (a b : GridPoint) : (a,b) ∈ pairs ↔ a ∈ P ∧ b ∈ P ∧ a.2 < b.2 := by
+  let slope (p : q0 × q0) := (p.2.1-p.1.1)/(p.2.2-p.1.2)
+  have mem (a b : q0) : (a,b) ∈ pairs ↔ a ∈ P ∧ b ∈ P ∧ a.2 < b.2 := by
     simp [pairs, and_assoc]
   have huv' := (mem u v).mpr ⟨hu,hv,huv⟩
   obtain ⟨⟨a,b⟩, hab, top⟩ := Finset.exists_max_image pairs slope ⟨(u,v),huv'⟩
@@ -644,7 +644,7 @@ theorem exists_max_secant (P : Finset GridPoint)
   let m := slope (a,b)
   have he : m * (b.2-a.2) = b.1-a.1 := div_mul_cancel₀ _ (sub_ne_zero.mpr hy.ne')
   refine ⟨m,a,b,ha,hb,hy,?_,?_,top _ huv'⟩
-  · dsimp only [offset]
+  · dsimp only [q1]
     linarith only [he]
   · apply rowsOrdered_of_bound
     intro l hl h hh hh'
@@ -652,43 +652,43 @@ theorem exists_max_secant (P : Finset GridPoint)
 
 /-- Positive extremal secants of a point set with no horizontal attachment
 always have a third point. -/
-def ForceThird (P : Finset GridPoint) : Prop :=
-  ∀ (m : ℝ), 0 < m → RowsOrdered P m →
-    ∀ a ∈ P, ∀ b ∈ P, a.2 < b.2 → offset m a = offset m b →
-    ∃ z ∈ P, offset m z = offset m a ∧ z ≠ a ∧ z ≠ b
+def q20 (P : Finset q0) : Prop :=
+  ∀ (m : ℝ), 0 < m → q9 P m →
+    ∀ a ∈ P, ∀ b ∈ P, a.2 < b.2 → q1 m a = q1 m b →
+    ∃ z ∈ P, q1 m z = q1 m a ∧ z ≠ a ∧ z ≠ b
 
-noncomputable def orientX (e : ℝ) (z : GridPoint) : GridPoint := (e*z.1,z.2)
+noncomputable def q15 (e : ℝ) (z : q0) : q0 := (e*z.1,z.2)
 
-noncomputable def swapPoint (s : GridPoint) (e : ℝ) (z : GridPoint) : GridPoint :=
+noncomputable def q5 (s : q0) (e : ℝ) (z : q0) : q0 :=
   (e * (z.1-s.1)/(z.2-s.2),1/(z.2-s.2))
 
-noncomputable def swapGrid (P : Finset GridPoint) (s : GridPoint) (e : ℝ) : Finset GridPoint := by
+noncomputable def q14 (P : Finset q0) (s : q0) (e : ℝ) : Finset q0 := by
   classical
-  exact insert (0,0) ((P.filter (fun z => z.2 ≠ s.2)).image (swapPoint s e))
+  exact insert (0,0) ((P.filter (fun z => z.2 ≠ s.2)).image (q5 s e))
 
-private theorem orient_inj {e : ℝ} (he : e ≠ 0) : Function.Injective (orientX e) := by
+private theorem orient_inj {e : ℝ} (he : e ≠ 0) : Function.Injective (q15 e) := by
   intro u v h
-  have hy : u.2 = v.2 := (congrArg Prod.snd h : (orientX e u).2 = (orientX e v).2)
-  have hx : e*u.1 = e*v.1 := (congrArg Prod.fst h : (orientX e u).1 = (orientX e v).1)
+  have hy : u.2 = v.2 := (congrArg Prod.snd h : (q15 e u).2 = (q15 e v).2)
+  have hx : e*u.1 = e*v.1 := (congrArg Prod.fst h : (q15 e u).1 = (q15 e v).1)
   exact Prod.ext (mul_left_cancel₀ he hx) hy
 
-private theorem oriented_row {P : Finset GridPoint} {s : GridPoint}
-    (unique : ∀ z, SingletonRow P z → z = s) {e : ℝ} (he : e ≠ 0)
-    (w : GridPoint) (hw : SingletonRow (P.image (orientX e)) w) : w = orientX e s := by
+private theorem oriented_row {P : Finset q0} {s : q0}
+    (unique : ∀ z, q4 P z → z = s) {e : ℝ} (he : e ≠ 0)
+    (w : q0) (hw : q4 (P.image (q15 e)) w) : w = q15 e s := by
   classical
   obtain ⟨u, hu, rfl⟩ := Finset.mem_image.mp hw.1
   have us := unique u ⟨hu, fun v hv hvu => orient_inj he (hw.2 _ (Finset.mem_image_of_mem _ hv) hvu)⟩
   rw [us]
 
-private theorem oriented_frame {P : Finset GridPoint} {s : GridPoint}
-    (unique : ∀ z, SingletonRow P z → z = s)
-    (force : ForceThird P) {u v : GridPoint} (hu : u ∈ P) (hv : v ∈ P)
+private theorem oriented_frame {P : Finset q0} {s : q0}
+    (unique : ∀ z, q4 P z → z = s)
+    (force : q20 P) {u v : q0} (hu : u ∈ P) (hv : v ∈ P)
     (huy : u.2 < v.2) (hux : u.1 < v.1) :
-    ∃ (m : ℝ) (l h : GridPoint), 0 < m ∧ RowsOrdered P m ∧
+    ∃ (m : ℝ) (l h : q0), 0 < m ∧ q9 P m ∧
       l ∈ P ∧ h ∈ P ∧ l.2 < s.2 ∧ s.2 < h.2 ∧
-      offset m l = offset m s ∧ offset m h = offset m s ∧
+      q1 m l = q1 m s ∧ q1 m h = q1 m s ∧
       (∀ z ∈ P, l.2 < z.2 → z.2 < h.2 → z = s) ∧
-      (∀ z ∈ P, offset m z = offset m s → z = l ∨ z = s ∨ z = h) := by
+      (∀ z ∈ P, q1 m z = q1 m s → z = l ∨ z = s ∨ z = h) := by
   obtain ⟨m,a,b,ha,hb,hy,fab,ord,hm⟩ := exists_max_secant P hu hv huy
   have pos : 0 < m := lt_of_lt_of_le (div_pos (sub_pos.mpr hux) (sub_pos.mpr huy)) hm
   obtain ⟨l,hl,h,hh,hls,hsh,fs,fl,fh,gap,all⟩ :=
@@ -699,10 +699,10 @@ private theorem oriented_frame {P : Finset GridPoint} {s : GridPoint}
 /-- In a grid with a unique singleton horizontal row and no extremal ordinary
 line in either x orientation, its sole point lies strictly inside the bounding
 box in both coordinates. -/
-theorem singleton_interior {P : Finset GridPoint} {s : GridPoint}
-    (unique : ∀ z, SingletonRow P z → z = s)
-    (force : ∀ e, e = 1 ∨ e = -1 → ForceThird (P.image (orientX e)))
-    {u v : GridPoint} (hu : u ∈ P) (hv : v ∈ P) (hy : u.2 < v.2) (hx : u.1 ≠ v.1) :
+theorem singleton_interior {P : Finset q0} {s : q0}
+    (unique : ∀ z, q4 P z → z = s)
+    (force : ∀ e, e = 1 ∨ e = -1 → q20 (P.image (q15 e)))
+    {u v : q0} (hu : u ∈ P) (hv : v ∈ P) (hy : u.2 < v.2) (hx : u.1 ≠ v.1) :
     (∃ l ∈ P, l.2 < s.2) ∧ (∃ h ∈ P, s.2 < h.2) ∧
     (∃ l ∈ P, l.1 < s.1) ∧ (∃ h ∈ P, s.1 < h.1) := by
   classical
@@ -712,26 +712,26 @@ theorem singleton_interior {P : Finset GridPoint} {s : GridPoint}
     · exact ⟨-1,Or.inr rfl,by simpa using h⟩
   have en : e ≠ 0 := by rcases he with rfl | rfl <;> norm_num
   obtain ⟨m,l,h,hm,_,hl,hh,hly,hhy,fl,fh,_,_⟩ :=
-    oriented_frame (s := orientX e s) (oriented_row unique en) (force _ he)
-      (Finset.mem_image_of_mem (orientX e) hu) (Finset.mem_image_of_mem (orientX e) hv) hy huv
+    oriented_frame (s := q15 e s) (oriented_row unique en) (force _ he)
+      (Finset.mem_image_of_mem (q15 e) hu) (Finset.mem_image_of_mem (q15 e) hv) hy huv
   obtain ⟨l',hl',rfl⟩ := Finset.mem_image.mp hl
   obtain ⟨h',hh',rfl⟩ := Finset.mem_image.mp hh
   refine ⟨⟨l',hl',hly⟩,⟨h',hh',hhy⟩,?_⟩
   change l'.2 < s.2 at hly
   change s.2 < h'.2 at hhy
-  dsimp [offset,orientX] at fl fh
+  dsimp [q1,q15] at fl fh
   have lp := mul_pos hm (sub_pos.mpr hly)
   have hp := mul_pos hm (sub_pos.mpr hhy)
   rcases he with rfl | rfl
   · exact ⟨⟨l',hl',by linarith⟩,⟨h',hh',by linarith⟩⟩
   · exact ⟨⟨h',hh',by linarith⟩,⟨l',hl',by linarith⟩⟩
 
-private theorem swap_y_eq {s u v : GridPoint} {e : ℝ}
-    (h : (swapPoint s e u).2 = (swapPoint s e v).2) : u.2 = v.2 := by
-  simpa only [swapPoint, one_div, inv_inj, sub_left_inj] using h
+private theorem swap_y_eq {s u v : q0} {e : ℝ}
+    (h : (q5 s e u).2 = (q5 s e v).2) : u.2 = v.2 := by
+  simpa only [q5, one_div, inv_inj, sub_left_inj] using h
 
-private theorem swap_inj {s u v : GridPoint} {e : ℝ} (he : e ≠ 0) (hu : u.2 ≠ s.2)
-    (h : swapPoint s e u = swapPoint s e v) : u = v := by
+private theorem swap_inj {s u v : q0} {e : ℝ} (he : e ≠ 0) (hu : u.2 ≠ s.2)
+    (h : q5 s e u = q5 s e v) : u = v := by
   have hy := swap_y_eq (congrArg Prod.snd h)
   apply Prod.ext _ hy
   have hx := congrArg Prod.fst h
@@ -740,61 +740,61 @@ private theorem swap_inj {s u v : GridPoint} {e : ℝ} (he : e ≠ 0) (hu : u.2 
   have h' := (div_left_inj' (sub_ne_zero.mpr hu)).mp hx
   exact sub_left_inj.mp (mul_left_cancel₀ he h')
 
-private theorem swap_mem {P : Finset GridPoint} {s z : GridPoint} {e : ℝ}
-    (hz : z ∈ P) (hy : z.2 ≠ s.2) : swapPoint s e z ∈ swapGrid P s e := by
+private theorem q22 {P : Finset q0} {s z : q0} {e : ℝ}
+    (hz : z ∈ P) (hy : z.2 ≠ s.2) : q5 s e z ∈ q14 P s e := by
   classical
   exact Finset.mem_insert_of_mem (Finset.mem_image_of_mem _ (Finset.mem_filter.mpr ⟨hz,hy⟩))
 
-private theorem swap_ne_origin {s z : GridPoint} {e : ℝ} (hy : z.2 ≠ s.2) :
-    swapPoint s e z ≠ (0,0) := by
+private theorem swap_ne_origin {s z : q0} {e : ℝ} (hy : z.2 ≠ s.2) :
+    q5 s e z ≠ (0,0) := by
   intro h
   exact (one_div_ne_zero (sub_ne_zero.mpr hy)) (congrArg Prod.snd h)
 
-private theorem origin_mem (P : Finset GridPoint) (s : GridPoint) (e : ℝ) :
-    ((0,0) : GridPoint) ∈ swapGrid P s e := by
+private theorem origin_mem (P : Finset q0) (s : q0) (e : ℝ) :
+    ((0,0) : q0) ∈ q14 P s e := by
   classical
   exact Finset.mem_insert_self _ _
 
-theorem singleton_swap {P : Finset GridPoint} {s : GridPoint} {e : ℝ} (he : e ≠ 0)
-    (unique : ∀ z, SingletonRow P z → z = s) (w : GridPoint)
-    (hw : SingletonRow (swapGrid P s e) w) : w = (0,0) := by
+theorem singleton_swap {P : Finset q0} {s : q0} {e : ℝ} (he : e ≠ 0)
+    (unique : ∀ z, q4 P z → z = s) (w : q0)
+    (hw : q4 (q14 P s e) w) : w = (0,0) := by
   classical
   rcases Finset.mem_insert.mp hw.1 with h0 | h
   · exact h0
   obtain ⟨z,hz,rfl⟩ := Finset.mem_image.mp h
   obtain ⟨hz,hn⟩ := Finset.mem_filter.mp hz
   have hs := unique z ⟨hz,fun v hv hvz =>
-    swap_inj he (hvz ▸ hn) (hw.2 _ (swap_mem hv (hvz ▸ hn))
-      (by simp [swapPoint,hvz]))⟩
+    swap_inj he (hvz ▸ hn) (hw.2 _ (q22 hv (hvz ▸ hn))
+      (by simp [q5,hvz]))⟩
   exact (hn (congrArg Prod.snd hs)).elim
 
-private theorem swap_offset {s z : GridPoint} {m e : ℝ} :
-    offset m (swapPoint s e z) = (e*(z.1-s.1)-m)*(1/(z.2-s.2)) := by
-  dsimp [offset,swapPoint]
+private theorem swap_offset {s z : q0} {m e : ℝ} :
+    q1 m (q5 s e z) = (e*(z.1-s.1)-m)*(1/(z.2-s.2)) := by
+  dsimp [q1,q5]
   ring
 
-private theorem swap_frame {P : Finset GridPoint} {s : GridPoint} {e : ℝ}
-    (he : e ≠ 0) (hs : SingletonRow P s)
-    (unique : ∀ z, SingletonRow P z → z = s)
-    (force : ForceThird (swapGrid P s e))
-    {w : GridPoint} (hw : w ∈ P) (pos : 0 < e * (w.1-s.1)) :
-    ∃ (m : ℝ) (l h : GridPoint), 0 < m ∧ RowsOrdered (swapGrid P s e) m ∧
+private theorem swap_frame {P : Finset q0} {s : q0} {e : ℝ}
+    (he : e ≠ 0) (hs : q4 P s)
+    (unique : ∀ z, q4 P z → z = s)
+    (force : q20 (q14 P s e))
+    {w : q0} (hw : w ∈ P) (pos : 0 < e * (w.1-s.1)) :
+    ∃ (m : ℝ) (l h : q0), 0 < m ∧ q9 (q14 P s e) m ∧
       l ∈ P ∧ h ∈ P ∧ l.2 < s.2 ∧ s.2 < h.2 ∧
       e*(l.1-s.1) = m ∧ e*(h.1-s.1) = m ∧
-      (∀ z ∈ swapGrid P s e, (swapPoint s e l).2 < z.2 →
-        z.2 < (swapPoint s e h).2 → z = (0,0)) ∧
-      (∀ z ∈ swapGrid P s e, offset m z = 0 →
-        z = swapPoint s e l ∨ z = (0,0) ∨ z = swapPoint s e h) := by
+      (∀ z ∈ q14 P s e, (q5 s e l).2 < z.2 →
+        z.2 < (q5 s e h).2 → z = (0,0)) ∧
+      (∀ z ∈ q14 P s e, q1 m z = 0 →
+        z = q5 s e l ∨ z = (0,0) ∨ z = q5 s e h) := by
   classical
   have hn : w.2 ≠ s.2 := by
     intro eq
     have ws := hs.2 w hw eq
     simp [ws] at pos
-  have wt := swap_mem (e := e) hw hn
-  let O : GridPoint := (0,0)
+  have wt := q22 (e := e) hw hn
+  let O : q0 := (0,0)
   have om := origin_mem P s e
   obtain ⟨u,v,hu,hv,huv,hux⟩ :
-      ∃ u v : GridPoint, u ∈ swapGrid P s e ∧ v ∈ swapGrid P s e ∧
+      ∃ u v : q0, u ∈ q14 P s e ∧ v ∈ q14 P s e ∧
         u.2 < v.2 ∧ u.1 < v.1 := by
     rcases lt_or_gt_of_ne hn with h | h
     · have den := sub_neg.mpr h
@@ -803,12 +803,12 @@ private theorem swap_frame {P : Finset GridPoint} {s : GridPoint} {e : ℝ}
       exact ⟨O, _, om, wt, div_pos one_pos den, div_pos pos den⟩
   obtain ⟨m,lo,hi,hm,ord,hlo,hhi,lneg,hpos,fl,fh,gap,all⟩ :=
     oriented_frame (singleton_swap he unique) force hu hv huv hux
-  have reflO : offset m O = 0 := by simp [offset,O]
-  have hl' : lo ∈ (P.filter (fun z => z.2 ≠ s.2)).image (swapPoint s e) := by
+  have reflO : q1 m O = 0 := by simp [q1,O]
+  have hl' : lo ∈ (P.filter (fun z => z.2 ≠ s.2)).image (q5 s e) := by
     rcases Finset.mem_insert.mp hlo with eq | tr
     · subst lo; exact (lt_irrefl _ lneg).elim
     · exact tr
-  have hh' : hi ∈ (P.filter (fun z => z.2 ≠ s.2)).image (swapPoint s e) := by
+  have hh' : hi ∈ (P.filter (fun z => z.2 ≠ s.2)).image (q5 s e) := by
     rcases Finset.mem_insert.mp hhi with eq | tr
     · subst hi; exact (lt_irrefl _ hpos).elim
     · exact tr
@@ -828,11 +828,11 @@ private theorem swap_frame {P : Finset GridPoint} {s : GridPoint} {e : ℝ}
 
 /-- The extreme column on side `e` has exactly two points. Their heights
 are the lowest and the highest occupied rows. -/
-theorem boundary_column {P : Finset GridPoint} {s : GridPoint} {e : ℝ}
-    (he : e ≠ 0) (hs : SingletonRow P s)
-    (unique : ∀ z, SingletonRow P z → z = s)
-    (force : ForceThird (swapGrid P s e))
-    {w : GridPoint} (hw : w ∈ P) (pos : 0 < e*(w.1-s.1)) :
+theorem boundary_column {P : Finset q0} {s : q0} {e : ℝ}
+    (he : e ≠ 0) (hs : q4 P s)
+    (unique : ∀ z, q4 P z → z = s)
+    (force : q20 (q14 P s e))
+    {w : q0} (hw : w ∈ P) (pos : 0 < e*(w.1-s.1)) :
     ∃ l ∈ P, ∃ h ∈ P, l.1 = h.1 ∧ l.2 < s.2 ∧ s.2 < h.2 ∧ e*s.1 < e*l.1 ∧
       (∀ z ∈ P, l.2 ≤ z.2 ∧ z.2 ≤ h.2 ∧ e*z.1 ≤ e*l.1) ∧
       (∀ z ∈ P, z.1 = l.1 → z = l ∨ z = h) := by
@@ -845,25 +845,25 @@ theorem boundary_column {P : Finset GridPoint} {s : GridPoint} {e : ℝ}
     have low : l.2 ≤ z.2 := by
       by_contra! hzl
       have hzs := hzl.trans ly
-      have t := swap_mem (e := e) hz hzs.ne
-      have ll : (swapPoint s e l).2 < (swapPoint s e z).2 :=
+      have t := q22 (e := e) hz hzs.ne
+      have ll : (q5 s e l).2 < (q5 s e z).2 :=
         (one_div_lt_one_div_of_neg (sub_neg.mpr ly) (sub_neg.mpr hzs)).mpr (sub_lt_sub_right hzl _)
-      have rr : (swapPoint s e z).2 < (swapPoint s e h).2 :=
+      have rr : (q5 s e z).2 < (q5 s e h).2 :=
         lt_trans (div_neg_of_pos_of_neg one_pos (sub_neg.mpr hzs)) (div_pos one_pos (sub_pos.mpr hy))
       exact swap_ne_origin hzs.ne (gap _ t ll rr)
     have high : z.2 ≤ h.2 := by
       by_contra! hhz
       have hsz := hy.trans hhz
-      have t := swap_mem (e := e) hz hsz.ne'
-      have ll : (swapPoint s e l).2 < (swapPoint s e z).2 :=
+      have t := q22 (e := e) hz hsz.ne'
+      have ll : (q5 s e l).2 < (q5 s e z).2 :=
         lt_trans (div_neg_of_pos_of_neg one_pos (sub_neg.mpr ly)) (div_pos one_pos (sub_pos.mpr hsz))
-      have rr : (swapPoint s e z).2 < (swapPoint s e h).2 :=
+      have rr : (q5 s e z).2 < (q5 s e h).2 :=
         one_div_lt_one_div_of_lt (sub_pos.mpr hy) (sub_lt_sub_right hhz _)
       exact swap_ne_origin hsz.ne' (gap _ t ll rr)
     refine ⟨low,high,?_⟩
     rcases lt_trichotomy z.2 s.2 with hzs | eq | hsz
     · have yn : 1/(z.2-s.2) < 0 := div_neg_of_pos_of_neg one_pos (sub_neg.mpr hzs)
-      have f := ord _ (swap_mem (e := e) hz hzs.ne) _ (origin_mem P s e) yn
+      have f := ord _ (q22 (e := e) hz hzs.ne) _ (origin_mem P s e) yn
       rw [swap_offset] at f
       change 0-m*0 ≤ _ at f
       have t : e*(z.1-s.1)-m ≤ 0 := by
@@ -873,7 +873,7 @@ theorem boundary_column {P : Finset GridPoint} {s : GridPoint} {e : ℝ}
     · rw [hs.2 _ hz eq]
       exact inside.le
     · have yp : 0 < 1/(z.2-s.2) := div_pos one_pos (sub_pos.mpr hsz)
-      have f := ord _ (origin_mem P s e) _ (swap_mem (e := e) hz hsz.ne') yp
+      have f := ord _ (origin_mem P s e) _ (q22 (e := e) hz hsz.ne') yp
       rw [swap_offset] at f
       change _ ≤ 0-m*0 at f
       have t : e*(z.1-s.1)-m ≤ 0 := by
@@ -886,18 +886,18 @@ theorem boundary_column {P : Finset GridPoint} {s : GridPoint} {e : ℝ}
       have zs := hs.2 _ hz hy'
       rw [zs] at eq
       linarith [congrArg (fun t : ℝ => e*t) eq]
-    have fz : offset m (swapPoint s e z) = 0 := by rw [swap_offset,eq,fl,sub_self,zero_mul]
-    rcases all _ (swap_mem hz hn) fz with eq' | zero | eq'
+    have fz : q1 m (q5 s e z) = 0 := by rw [swap_offset,eq,fl,sub_self,zero_mul]
+    rcases all _ (q22 hz hn) fz with eq' | zero | eq'
     · exact Or.inl (swap_inj he hn eq')
     · exact (swap_ne_origin hn zero).elim
     · exact Or.inr (swap_inj he hn eq')
 
-private theorem exists_sloping {P : Finset GridPoint}
-    {a b c d : GridPoint} (ha : a ∈ P) (hb : b ∈ P) (hc : c ∈ P) (hd : d ∈ P)
+private theorem exists_sloping {P : Finset q0}
+    {a b c d : q0} (ha : a ∈ P) (hb : b ∈ P) (hc : c ∈ P) (hd : d ∈ P)
     (hx : a.1 ≠ b.1) (hy : c.2 ≠ d.2) :
     ∃ u ∈ P, ∃ v ∈ P, u.2 < v.2 ∧ u.1 ≠ v.1 := by
   by_contra! bad
-  have vertical (u : GridPoint) (hu : u ∈ P) (v : GridPoint) (hv : v ∈ P)
+  have vertical (u : q0) (hu : u ∈ P) (v : q0) (hv : v ∈ P)
       (diff : u.2 ≠ v.2) : u.1 = v.1 := by
     rcases lt_or_gt_of_ne diff with hh | hh
     · exact bad u hu v hv hh
@@ -915,10 +915,10 @@ private theorem exists_sloping {P : Finset GridPoint}
 
 /-- Saturation in unit coordinates: all four corners are occupied and both
 extreme columns contain just their endpoints. -/
-theorem unit_sides {P : Finset GridPoint} {s : GridPoint}
-    (hs : SingletonRow P s) (unique : ∀ z, SingletonRow P z → z = s)
-    (primary : ∀ e : ℝ, e = 1 ∨ e = -1 → ForceThird (P.image (orientX e)))
-    (recip : ∀ e : ℝ, e = 1 ∨ e = -1 → ForceThird (swapGrid P s e))
+theorem unit_sides {P : Finset q0} {s : q0}
+    (hs : q4 P s) (unique : ∀ z, q4 P z → z = s)
+    (primary : ∀ e : ℝ, e = 1 ∨ e = -1 → q20 (P.image (q15 e)))
+    (recip : ∀ e : ℝ, e = 1 ∨ e = -1 → q20 (q14 P s e))
     (bounds : ∀ z ∈ P, 0 ≤ z.1 ∧ z.1 ≤ 1 ∧ 0 ≤ z.2 ∧ z.2 ≤ 1)
     (x0 : ∃ z ∈ P, z.1 = 0) (x1 : ∃ z ∈ P, z.1 = 1)
     (y0 : ∃ z ∈ P, z.2 = 0) (y1 : ∃ z ∈ P, z.2 = 1) :
@@ -932,7 +932,7 @@ theorem unit_sides {P : Finset GridPoint} {s : GridPoint}
   have hy : yb.2 ≠ yt.2 := by rw [eyb,eyt]; norm_num
   obtain ⟨u,hu,v,hv,uvy,uvx⟩ := exists_sloping hxl hxr hyb hyt hx hy
   obtain ⟨_,_,⟨v₀,hv₀,h₀⟩,⟨v₁,hv₁,h₁⟩⟩ := singleton_interior unique primary hu hv uvy uvx
-  have side (e : ℝ) (he : e = 1 ∨ e = -1) (x : ℝ) (wx : GridPoint) (hwx : wx ∈ P)
+  have side (e : ℝ) (he : e = 1 ∨ e = -1) (x : ℝ) (wx : q0) (hwx : wx ∈ P)
       (target : wx.1 = x) (limit : ∀ z ∈ P, e*z.1 ≤ e*x) :
       (x,0) ∈ P ∧ (x,1) ∈ P ∧ (∀ z ∈ P, z.1 = x → z.2 = 0 ∨ z.2 = 1) := by
     have en : e ≠ 0 := by rcases he with rfl | rfl <;> norm_num
@@ -1318,7 +1318,7 @@ theorem chart_h_ne_v : Chart.horizontal ≠ Chart.vertical := by
   exact one_ne_zero this
 
 theorem onJoin_row {u v : ℝ × ℝ} :
-    onJoin Chart.horizontal (Chart.point u) (Chart.point v) ↔ v.2 = u.2 := by
+    q23 Chart.horizontal (Chart.point u) (Chart.point v) ↔ v.2 = u.2 := by
   constructor
   · rintro ⟨a,b,h⟩
     have hb : 1 = b := by simpa [Chart.horizontal, Chart.point] using congrFun h 2
@@ -1329,18 +1329,18 @@ theorem onJoin_row {u v : ℝ × ℝ} :
     fin_cases i <;> simp [Chart.horizontal, Chart.point, h]
 
 theorem not_vertical_on_row (u : ℝ × ℝ) :
-    ¬onJoin Chart.horizontal (Chart.point u) Chart.vertical := by
+    ¬q23 Chart.horizontal (Chart.point u) Chart.vertical := by
   rintro ⟨a,b,he⟩
   have hb : (0:ℝ) = b := by simpa [Chart.horizontal,Chart.vertical,Chart.point] using congrFun he 2
   simpa [Chart.horizontal,Chart.vertical,Chart.point,← hb] using congrFun he 1
 
 variable {s : Finset ℝ²} {P : Finset (ℝ × ℝ)}
 
-theorem GridModel.row_ordinary (M : GridModel s P) {p z : ℝ²} (hp : p ∈ s) (hz : z ∈ s)
+theorem q3.row_ordinary (M : q3 s P) {p z : ℝ²} (hp : p ∈ s) (hz : z ∈ s)
     (rp : M.rep p = Chart.horizontal) {u : ℝ × ℝ} (hu : u ∈ P) (rz : M.rep z = Chart.point u) :
-    line[ℝ,p,z] ∈ ordinaryLines s ↔ SingletonRow P u := by
+    line[ℝ,p,z] ∈ ordinaryLines s ↔ q4 P u := by
   have hpz : p ≠ z := fun h => chart_point_ne_h u (rz.symm.trans (h ▸ rp))
-  rw [ordinary_pair_iff hp hz hpz]
+  rw [q18 hp hz hpz]
   constructor
   · intro h
     refine ⟨hu, ?_⟩
@@ -1361,10 +1361,10 @@ theorem GridModel.row_ordinary (M : GridModel s P) {p z : ℝ²} (hp : p ∈ s) 
     · obtain rfl := h.2 _ hv (onJoin_row.mp (i ▸ hj))
       exact Or.inr (M.rep_injective hb hz (i.trans rz.symm))
 
-theorem GridModel.unique_row (M : GridModel s P) {p q : ℝ²} (hp : p ∈ s) (hq : q ∈ s)
+theorem q3.unique_row (M : q3 s P) {p q : ℝ²} (hp : p ∈ s) (hq : q ∈ s)
     (rp : M.rep p = Chart.horizontal) (rq : M.rep q = Chart.vertical)
     (hI : line[ℝ,p,q] ∈ ordinaryLines s) (hd : (pencil s p).card = 2) :
-    ∃! u, SingletonRow P u := by
+    ∃! u, q4 P u := by
   let I := line[ℝ,p,q]
   have hIp : I ∈ pencil s p := mem_filter.mpr ⟨hI,left_mem_affineSpan_pair ..⟩
   have one : ((pencil s p).erase I).card = 1 := by rw [card_erase_of_mem hIp,hd]
@@ -1409,10 +1409,10 @@ theorem GridModel.unique_row (M : GridModel s P) {p q : ℝ²} (hp : p ∈ s) (h
   rw [rp,rz,rw',onJoin_row] at join
   exact single.2 _ hv.1 join
 
-theorem GridModel.ideal_line_ordinary (M : GridModel s P) {p q : ℝ²} (hp : p ∈ s) (hq : q ∈ s)
+theorem q3.ideal_line_ordinary (M : q3 s P) {p q : ℝ²} (hp : p ∈ s) (hq : q ∈ s)
     (rp : M.rep p = Chart.horizontal) (rq : M.rep q = Chart.vertical) :
     line[ℝ,p,q] ∈ ordinaryLines s := by
-  apply (ordinary_pair_iff hp hq (fun e => chart_h_ne_v (rp.symm.trans (e ▸ rq)))).mpr
+  apply (q18 hp hq (fun e => chart_h_ne_v (rp.symm.trans (e ▸ rq)))).mpr
   intro z hz hl
   have hj := (M.mem_line hp hq hz).mp hl
   rw [rp,rq] at hj
@@ -1423,8 +1423,8 @@ theorem GridModel.ideal_line_ordinary (M : GridModel s P) {p q : ℝ²} (hp : p 
   · rw [i] at last
     exact (one_ne_zero last).elim
 
-theorem GridModel.single_row_of_degree (M : GridModel s P) {p : ℝ²} (hp : p ∈ s)
-    (rp : M.rep p = Chart.horizontal) (hd : (pencil s p).card = 2) : ∃! u, SingletonRow P u := by
+theorem q3.single_row_of_degree (M : q3 s P) {p : ℝ²} (hp : p ∈ s)
+    (rp : M.rep p = Chart.horizontal) (hd : (pencil s p).card = 2) : ∃! u, q4 P u := by
   obtain ⟨q,hq,rq⟩ := (M.image_eq Chart.vertical).mp (Or.inr (Or.inl rfl))
   exact M.unique_row hp hq rp rq (M.ideal_line_ordinary hp hq rp rq) hd
 
@@ -1442,38 +1442,38 @@ open scoped Classical
 namespace OMA.E210
 namespace Chart
 
-noncomputable def chartCases {A : Type*} (h v : A) (f : (ℝ × ℝ) → A) (p : Vec) : A :=
+noncomputable def q10 {A : Type*} (h v : A) (f : (ℝ × ℝ) → A) (p : Vec) : A :=
   if p 2 = 0 then if p 0 = 1 then h else v else f (p 0, p 1)
 
 @[simp] theorem cases_horizontal {A : Type*} (h v : A) (f : (ℝ × ℝ) → A) :
-    chartCases h v f horizontal = h := by simp [chartCases,horizontal]
+    q10 h v f horizontal = h := by simp [q10,horizontal]
 @[simp] theorem cases_vertical {A : Type*} (h v : A) (f : (ℝ × ℝ) → A) :
-    chartCases h v f vertical = v := by simp [chartCases,vertical]
+    q10 h v f vertical = v := by simp [q10,vertical]
 @[simp] theorem cases_point {A : Type*} (h v : A) (f : (ℝ × ℝ) → A) (z : ℝ × ℝ) :
-    chartCases h v f (point z) = f z := by simp [chartCases,point]
+    q10 h v f (point z) = f z := by simp [q10,point]
 
 noncomputable def affineCoord (a b c d : ℝ) (p : ℝ × ℝ) : ℝ × ℝ := (a*p.1+b,c*p.2+d)
 
-private noncomputable def affineRaw (a b c d : ℝ) (p : Vec) : Vec :=
+private noncomputable def q17 (a b c d : ℝ) (p : Vec) : Vec :=
   ![a * p 0 + b * p 2, c * p 1 + d * p 2, p 2]
 
-noncomputable def affineEquiv (a b c d : ℝ) (ha : a ≠ 0) (hc : c ≠ 0) : Vec ≃ₗ[ℝ] Vec where
-  toFun := affineRaw a b c d
-  invFun := affineRaw (1/a) (-b/a) (1/c) (-d/c)
-  map_add' x y := by ext i; fin_cases i <;> simp [affineRaw] <;> ring
-  map_smul' t x := by ext i; fin_cases i <;> simp [affineRaw,smul_eq_mul] <;> ring
-  left_inv x := by ext i; fin_cases i <;> simp [affineRaw] <;> field_simp [ha,hc] <;> ring
-  right_inv x := by ext i; fin_cases i <;> simp [affineRaw] <;> field_simp [ha,hc] <;> ring
+noncomputable def q8 (a b c d : ℝ) (ha : a ≠ 0) (hc : c ≠ 0) : Vec ≃ₗ[ℝ] Vec where
+  toFun := q17 a b c d
+  invFun := q17 (1/a) (-b/a) (1/c) (-d/c)
+  map_add' x y := by ext i; fin_cases i <;> simp [q17] <;> ring
+  map_smul' t x := by ext i; fin_cases i <;> simp [q17,smul_eq_mul] <;> ring
+  left_inv x := by ext i; fin_cases i <;> simp [q17] <;> field_simp [ha,hc] <;> ring
+  right_inv x := by ext i; fin_cases i <;> simp [q17] <;> field_simp [ha,hc] <;> ring
 
 @[simp] theorem affineEquiv_horizontal (a b c d : ℝ) (ha : a ≠ 0) (hc : c ≠ 0) :
-    affineEquiv a b c d ha hc horizontal = a • horizontal := by
-  ext i; fin_cases i <;> simp [affineEquiv,affineRaw,horizontal]
+    q8 a b c d ha hc horizontal = a • horizontal := by
+  ext i; fin_cases i <;> simp [q8,q17,horizontal]
 @[simp] theorem affineEquiv_vertical (a b c d : ℝ) (ha : a ≠ 0) (hc : c ≠ 0) :
-    affineEquiv a b c d ha hc vertical = c • vertical := by
-  ext i; fin_cases i <;> simp [affineEquiv,affineRaw,vertical]
+    q8 a b c d ha hc vertical = c • vertical := by
+  ext i; fin_cases i <;> simp [q8,q17,vertical]
 @[simp] theorem affineEquiv_point (a b c d : ℝ) (ha : a ≠ 0) (hc : c ≠ 0) (z : ℝ × ℝ) :
-    affineEquiv a b c d ha hc (point z) = point (affineCoord a b c d z) := by
-  ext i; fin_cases i <;> simp [affineEquiv,affineRaw,point,affineCoord]
+    q8 a b c d ha hc (point z) = point (affineCoord a b c d z) := by
+  ext i; fin_cases i <;> simp [q8,q17,point,affineCoord]
 
 private def xy (z : Vec) : Vec := ![z 1,z 0,z 2]
 private def yz (z : Vec) : Vec := ![z 0,z 2,z 1]
@@ -1500,15 +1500,15 @@ variable {s : Finset ℝ²} {P Q : Finset (ℝ × ℝ)}
 
 /-- A projective coordinate change specified separately on the two ideal
 points and on the finite points of the initial chart. -/
-noncomputable def GridModel.rechart (M : GridModel s P) (F : Vector3 ≃ₗ[ℝ] Vector3)
-    (u v : Vector3) (f : (ℝ × ℝ) → Vector3) (a b : ℝ) (g : (ℝ × ℝ) → ℝ)
+noncomputable def q3.rechart (M : q3 s P) (F : q6 ≃ₗ[ℝ] q6)
+    (u v : q6) (f : (ℝ × ℝ) → q6) (a b : ℝ) (g : (ℝ × ℝ) → ℝ)
     (ha : a ≠ 0) (hb : b ≠ 0) (hg : ∀ t ∈ P, g t ≠ 0)
     (hu : F horizontal = a • u) (hv : F vertical = b • v)
     (hf : ∀ t ∈ P, F (point t) = g t • f t)
-    (hQ : ∀ z, chart (Q : Set _) z ↔ z = u ∨ z = v ∨ ∃ t ∈ P, z = f t) : GridModel s Q where
+    (hQ : ∀ z, chart (Q : Set _) z ↔ z = u ∨ z = v ∨ ∃ t ∈ P, z = f t) : q3 s Q where
   E := M.E.trans F
-  rep z := chartCases u v f (M.rep z)
-  scale z := M.scale z * chartCases a b g (M.rep z)
+  rep z := q10 u v f (M.rep z)
+  scale z := M.scale z * q10 a b g (M.rep z)
   nonzero z hz := by
     apply mul_ne_zero (M.nonzero _ hz)
     rcases (M.image_eq _).mpr ⟨z,hz,rfl⟩ with h | h | ⟨t,ht,h⟩
@@ -1516,7 +1516,7 @@ noncomputable def GridModel.rechart (M : GridModel s P) (F : Vector3 ≃ₗ[ℝ]
     · simpa [h] using hb
     · simpa [h] using hg t ht
   expand z hz := by
-    change F (M.E (liftPoint z)) = _
+    change F (M.E (q2 z)) = _
     rw [M.expand _ hz,map_smul]
     rcases (M.image_eq _).mpr ⟨z,hz,rfl⟩ with h | h | ⟨t,ht,h⟩
     · simp [h,hu,smul_smul]
@@ -1538,14 +1538,14 @@ noncomputable def GridModel.rechart (M : GridModel s P) (F : Vector3 ≃ₗ[ℝ]
       · exact Or.inr (Or.inl (by simp [h]))
       · exact Or.inr (Or.inr ⟨t,ht,by simp [h]⟩)
 
-noncomputable def GridModel.affineModel (M : GridModel s P) (a b c d : ℝ) (ha : a ≠ 0) (hc : c ≠ 0) :
-    GridModel s (P.image (affineCoord a b c d)) :=
-  M.rechart (affineEquiv a b c d ha hc) horizontal vertical (point ∘ affineCoord a b c d) a c (fun _ => 1)
+noncomputable def q3.affineModel (M : q3 s P) (a b c d : ℝ) (ha : a ≠ 0) (hc : c ≠ 0) :
+    q3 s (P.image (affineCoord a b c d)) :=
+  M.rechart (q8 a b c d ha hc) horizontal vertical (point ∘ affineCoord a b c d) a c (fun _ => 1)
     ha hc (by simp) (by simp) (by simp) (by simp) (by
       intro z; simp only [chart, mem_coe, mem_image, Function.comp_apply]
       grind)
 
-noncomputable def GridModel.swapModel (M : GridModel s P) : GridModel s (P.image Prod.swap) :=
+noncomputable def q3.swapModel (M : q3 s P) : q3 s (P.image Prod.swap) :=
   M.rechart swapXY vertical horizontal (point ∘ Prod.swap) 1 1 (fun _ => 1)
     one_ne_zero one_ne_zero (by simp)
     (by rw [one_smul]; ext i; fin_cases i <;> rfl)
@@ -1555,38 +1555,38 @@ noncomputable def GridModel.swapModel (M : GridModel s P) : GridModel s (P.image
 
 /-- The singleton row becomes the vertical ideal point. The old vertical ideal
 point becomes the origin. The horizontal direction is preserved. -/
-noncomputable def GridModel.recipModel (M : GridModel s P) (t : GridPoint) (e : ℝ)
-    (he : e ≠ 0) (ht : SingletonRow P t) : GridModel s (swapGrid P t e) := by
+noncomputable def q3.recipModel (M : q3 s P) (t : q0) (e : ℝ)
+    (he : e ≠ 0) (ht : q4 P t) : q3 s (q14 P t e) := by
   classical
-  let F := (affineEquiv e (-e*t.1) 1 (-t.2) he one_ne_zero).trans swapYZ
-  let f := fun z : GridPoint => if z.2 = t.2 then vertical else point (swapPoint t e z)
-  let g := fun z : GridPoint => if z.2 = t.2 then 1 else z.2 - t.2
+  let F := (q8 e (-e*t.1) 1 (-t.2) he one_ne_zero).trans swapYZ
+  let f := fun z : q0 => if z.2 = t.2 then vertical else point (q5 t e z)
+  let g := fun z : q0 => if z.2 = t.2 then 1 else z.2 - t.2
   refine M.rechart F horizontal (point (0,0)) f e 1 g he one_ne_zero ?_ ?_ ?_ ?_ ?_
   · intro z hz
     by_cases h : z.2 = t.2
     · simp [g,h]
     · simpa [g,h] using sub_ne_zero.mpr h
-  · change swapYZ (affineEquiv _ _ _ _ _ _ horizontal) = _
+  · change swapYZ (q8 _ _ _ _ _ _ horizontal) = _
     rw [affineEquiv_horizontal,map_smul]
     rfl
-  · change swapYZ (affineEquiv _ _ _ _ _ _ vertical) = _
+  · change swapYZ (q8 _ _ _ _ _ _ vertical) = _
     rw [affineEquiv_vertical,one_smul,one_smul]
     rfl
   · intro z hz
-    change swapYZ (affineEquiv _ _ _ _ _ _ (point z)) = _
+    change swapYZ (q8 _ _ _ _ _ _ (point z)) = _
     rw [affineEquiv_point]
     by_cases h : z.2 = t.2
     · obtain rfl := ht.2 z hz h
       ext i; fin_cases i <;> simp [swapYZ,yz,affineCoord,f,g,point,vertical]
     · have hd := sub_ne_zero.mpr h
-      ext i; fin_cases i <;> simp [swapYZ,yz,affineCoord,f,g,h,swapPoint,point,smul_eq_mul] <;>
+      ext i; fin_cases i <;> simp [swapYZ,yz,affineCoord,f,g,h,q5,point,smul_eq_mul] <;>
         field_simp [hd] <;> ring
   · intro v
     constructor
     · rintro (rfl | rfl | ⟨w,hw,rfl⟩)
       · exact Or.inl rfl
       · exact Or.inr (Or.inr ⟨t,ht.1,by simp [f]⟩)
-      · change w ∈ insert (0,0) ((P.filter _).image (swapPoint t e)) at hw
+      · change w ∈ insert (0,0) ((P.filter _).image (q5 t e)) at hw
         rcases mem_insert.mp hw with rfl | hw
         · exact Or.inr (Or.inl rfl)
         · obtain ⟨z,hz,rfl⟩ := mem_image.mp hw
@@ -1594,26 +1594,26 @@ noncomputable def GridModel.recipModel (M : GridModel s P) (t : GridPoint) (e : 
           exact Or.inr (Or.inr ⟨z,hp,by simp [f,hy]⟩)
     · rintro (rfl | rfl | ⟨z,hz,rfl⟩)
       · exact Or.inl rfl
-      · exact Or.inr (Or.inr ⟨(0,0),by simp [swapGrid],rfl⟩)
+      · exact Or.inr (Or.inr ⟨(0,0),by simp [q14],rfl⟩)
       · by_cases h : z.2 = t.2
         · exact Or.inr (Or.inl (by simp [f,h]))
-        · exact Or.inr (Or.inr ⟨swapPoint t e z, by
+        · exact Or.inr (Or.inr ⟨q5 t e z, by
             apply mem_insert_of_mem
             exact mem_image_of_mem _ (mem_filter.mpr ⟨hz,h⟩), by simp [f,h]⟩)
 
-@[simp] theorem GridModel.affineModel_rep (M : GridModel s P) (a b c d : ℝ)
+@[simp] theorem q3.affineModel_rep (M : q3 s P) (a b c d : ℝ)
     (ha : a ≠ 0) (hc : c ≠ 0) (z : ℝ²) :
     (M.affineModel a b c d ha hc).rep z =
-      chartCases horizontal vertical (point ∘ affineCoord a b c d) (M.rep z) := rfl
+      q10 horizontal vertical (point ∘ affineCoord a b c d) (M.rep z) := rfl
 
-@[simp] theorem GridModel.swapModel_rep (M : GridModel s P) (z : ℝ²) :
-    M.swapModel.rep z = chartCases vertical horizontal (point ∘ Prod.swap) (M.rep z) := rfl
+@[simp] theorem q3.swapModel_rep (M : q3 s P) (z : ℝ²) :
+    M.swapModel.rep z = q10 vertical horizontal (point ∘ Prod.swap) (M.rep z) := rfl
 
-@[simp] theorem GridModel.recipModel_rep (M : GridModel s P) (t : GridPoint) (e : ℝ)
-    (he : e ≠ 0) (ht : SingletonRow P t) (z : ℝ²) :
+@[simp] theorem q3.recipModel_rep (M : q3 s P) (t : q0) (e : ℝ)
+    (he : e ≠ 0) (ht : q4 P t) (z : ℝ²) :
     (M.recipModel t e he ht).rep z =
-      chartCases horizontal (point (0,0)) (fun w : GridPoint =>
-        if w.2 = t.2 then vertical else point (swapPoint t e w)) (M.rep z) := rfl
+      q10 horizontal (point (0,0)) (fun w : q0 =>
+        if w.2 = t.2 then vertical else point (q5 t e w)) (M.rep z) := rfl
 
 end OMA.E210
 
@@ -1625,32 +1625,32 @@ namespace OMA.E210
 
 /-- Every finite ordinary secant with a nonzero slope fails to have the
 horizontal ideal point as an attachment. -/
-def FreeHorizontal (P : Finset GridPoint) : Prop :=
+def q13 (P : Finset q0) : Prop :=
   ∀ (a b : ℝ × ℝ) (m k : ℝ), a ∈ P → b ∈ P → a.2 < b.2 → m ≠ 0 →
     a.1 = m*a.2 + k → b.1 = m*b.2 + k →
     (∀ z ∈ P, z.1 = m*z.2+k → z=a ∨ z=b) →
     ¬ Chart.covered (Chart.chart (P : Set _)) (Chart.point a) (Chart.point b) Chart.horizontal
 
-theorem FreeHorizontal.forceThird {P : Finset GridPoint} (free : FreeHorizontal P) :
-    ForceThird P := by
+theorem q13.forceThird {P : Finset q0} (free : q13 P) :
+    q20 P := by
   intro m pos ord a ha b hb hy eq
   classical
   by_contra! no
-  have only (z : GridPoint) (hz : z ∈ P) (fz : offset m z = offset m a) : z = a ∨ z = b := by
+  have only (z : q0) (hz : z ∈ P) (fz : q1 m z = q1 m a) : z = a ∨ z = b := by
     by_cases za : z = a
     · exact Or.inl za
     · exact Or.inr (no z hz fz za)
-  have fa : a.1 = m*a.2 + offset m a := by dsimp [offset]; ring
-  have fb : b.1 = m*b.2 + offset m a := by dsimp [offset] at eq ⊢; linarith only [eq]
-  apply free a b m (offset m a) ha hb hy pos.ne' fa fb (fun z hz fz => only _ hz (by dsimp [offset] at *; linarith only [fz]))
+  have fa : a.1 = m*a.2 + q1 m a := by dsimp [q1]; ring
+  have fb : b.1 = m*b.2 + q1 m a := by dsimp [q1] at eq ⊢; linarith only [eq]
+  apply free a b m (q1 m a) ha hb hy pos.ne' fa fb (fun z hz fz => only _ hz (by dsimp [q1] at *; linarith only [fz]))
   apply (Chart.horizontal_covered_iff _ _ _ _ _ fa fb hy).mpr
   refine ⟨1, by norm_num, by simpa using pos.le, ?_⟩
   intro z hz
   obtain ⟨h,h'⟩ | ⟨h,h'⟩ := extremal_separates ord ha hb hy eq only z hz
-  · exact Or.inl ⟨h,by dsimp [offset] at h' ⊢; linarith⟩
-  · exact Or.inr ⟨h,by dsimp [offset] at h' ⊢; linarith⟩
+  · exact Or.inl ⟨h,by dsimp [q1] at h' ⊢; linarith⟩
+  · exact Or.inr ⟨h,by dsimp [q1] at h' ⊢; linarith⟩
 
-theorem FreeHorizontal.noCut {P : Finset GridPoint} (free : FreeHorizontal P) :
+theorem q13.noCut {P : Finset q0} (free : q13 P) :
     ¬ Rect.Cut P Prod.fst Prod.snd := by
   rintro ⟨a,ha,b,hb,t,k,ht,hy,ea,eb,ordinary,sep⟩
   have fa : a.1 = (-t)*a.2 + k := by dsimp [Rect.F] at ea; linarith only [ea]
@@ -1677,23 +1677,23 @@ open EuclideanGeometry Finset
 open scoped Classical
 namespace OMA.E210
 
-def attachedTo (s : Finset ℝ²) (w : ℝ²) (L : AffineSubspace ℝ ℝ²) : Prop :=
+def q21 (s : Finset ℝ²) (w : ℝ²) (L : AffineSubspace ℝ ℝ²) : Prop :=
   ∃ p ∈ s, ∃ q ∈ s, p ≠ q ∧ p ∈ L ∧ q ∈ L ∧ w ∉ L ∧
     ∃ ε δ : ℝ, ε ^ 2 = 1 ∧ δ ^ 2 = 1 ∧ ∀ z ∈ s, ∃ a b c : ℝ,
-      liftPoint z = a • liftPoint p + b • (ε • liftPoint q) + c • (δ • liftPoint w) ∧
+      q2 z = a • q2 p + b • (ε • q2 q) + c • (δ • q2 w) ∧
       ((0 ≤ a ∧ 0 ≤ b ∧ 0 ≤ c) ∨ (a ≤ 0 ∧ b ≤ 0 ∧ c ≤ 0))
 
-theorem join_on_graph {a b : ℝ × ℝ} {m k : ℝ} {t : Vector3}
+theorem join_on_graph {a b : ℝ × ℝ} {m k : ℝ} {t : q6}
     (ha : a.1 = m*a.2 + k) (hb : b.1 = m*b.2 + k)
-    (h : onJoin (Chart.point a) (Chart.point b) t) : t 0 = m * t 1 + k * t 2 := by
+    (h : q23 (Chart.point a) (Chart.point b) t) : t 0 = m * t 1 + k * t 2 := by
   obtain ⟨c,d,rfl⟩ := h
   simp [Chart.point,ha,hb]
   ring
 
 variable {s : Finset ℝ²} {P : Finset (ℝ × ℝ)}
 
-theorem GridModel.no_ordinary_covered (M : GridModel s P) {p : ℝ²} (hp : p ∈ s)
-    (rp : M.rep p = Chart.horizontal) (hfree : ∀ L ∈ ordinaryLines s, ¬attachedTo s p L)
+theorem q3.no_ordinary_covered (M : q3 s P) {p : ℝ²} (hp : p ∈ s)
+    (rp : M.rep p = Chart.horizontal) (hfree : ∀ L ∈ ordinaryLines s, ¬q21 s p L)
     (a b : ℝ × ℝ) (m k : ℝ) (ha : a ∈ P) (hb : b ∈ P)
     (hab : a.2 < b.2) (hm : m ≠ 0)
     (hA : a.1 = m*a.2 + k) (hB : b.1 = m*b.2 + k)
@@ -1711,7 +1711,7 @@ theorem GridModel.no_ordinary_covered (M : GridModel s P) {p : ℝ²} (hp : p �
     rw [ru,rv] at hj
     exact join_on_graph hA hB hj
   have ho : line[ℝ,u,v] ∈ ordinaryLines s := by
-    apply (ordinary_pair_iff hu hv huv).mpr
+    apply (q18 hu hv huv).mpr
     intro z hz hl
     have he := graph hz hl
     rcases (M.image_eq _).mpr ⟨z,hz,rfl⟩ with h | h | ⟨c,hc,h⟩
@@ -1740,10 +1740,10 @@ theorem GridModel.no_ordinary_covered (M : GridModel s P) {p : ℝ²} (hp : p �
   exact ⟨ε,δ,hε,hδ,fun z hz => hc _ ⟨z,hz,rfl⟩⟩
 
 theorem free_of_zero {s : Finset ℝ²} {p : ℝ²}
-    (h : ((ordinaryLines s).filter (attachedTo s p)).card = 0) :
-    ∀ L ∈ ordinaryLines s, ¬attachedTo s p L := by
+    (h : ((ordinaryLines s).filter (q21 s p)).card = 0) :
+    ∀ L ∈ ordinaryLines s, ¬q21 s p L := by
   intro L hL ha
-  have hm : L ∈ (ordinaryLines s).filter (attachedTo s p) := mem_filter.mpr ⟨hL,ha⟩
+  have hm : L ∈ (ordinaryLines s).filter (q21 s p) := mem_filter.mpr ⟨hL,ha⟩
   rw [card_eq_zero.mp h] at hm
   exact notMem_empty _ hm
 
@@ -1802,7 +1802,7 @@ private theorem coordinate_scale (P : Finset Rect.Pt) (f : Rect.Coord)
   · linarith only [mul_le_mul_of_nonneg_left (hi z hz) pos.le,unit]
 
 private theorem single_swap_iff {P : Finset Rect.Pt} {a : Rect.Pt} :
-    Rect.Single P Prod.fst a ↔ SingletonRow (P.image Prod.swap) a.swap := by
+    Rect.Single P Prod.fst a ↔ q4 (P.image Prod.swap) a.swap := by
   constructor
   · rintro ⟨ha,uq⟩
     refine ⟨mem_image_of_mem _ ha,?_⟩
@@ -1836,7 +1836,7 @@ private theorem swap_unit {P : Finset Rect.Pt} (u : UnitData P) :
 
 private theorem unit_finish {P : Finset Rect.Pt} (u : UnitData P)
     (sides : SideData P) (ssides : SideData (P.image Prod.swap))
-    (uy : ∃! z, SingletonRow P z) (ux : ∃! z, SingletonRow (P.image Prod.swap) z)
+    (uy : ∃! z, q4 P z) (ux : ∃! z, q4 (P.image Prod.swap) z)
     (safe : Rect.NoCuts P Prod.fst Prod.snd)
     (safe' : Rect.NoCuts (P.image Prod.swap) Prod.fst Prod.snd) : P.card ≤ 5 := by
   classical
@@ -1876,54 +1876,54 @@ private theorem unit_finish {P : Finset Rect.Pt} (u : UnitData P)
     simpa only [vy,F] using sep w hw
 
 
-private def Marked {s : Finset ℝ²} {P : Finset GridPoint} (M : GridModel s P)
+private def Marked {s : Finset ℝ²} {P : Finset q0} (M : q3 s P)
     (p q : ℝ²) : Prop := M.rep p = Chart.horizontal ∨ M.rep q = Chart.horizontal
 
-private theorem affine_marked {s : Finset ℝ²} {P : Finset GridPoint} {p q : ℝ²}
-    (M : GridModel s P) (mark : Marked M p q)
+private theorem affine_marked {s : Finset ℝ²} {P : Finset q0} {p q : ℝ²}
+    (M : q3 s P) (mark : Marked M p q)
     {a b c d : ℝ} (ha : a ≠ 0) (hc : c ≠ 0) :
     Marked (M.affineModel a b c d ha hc) p q := by
   rcases mark with hp | hq
   · exact Or.inl (by simp [hp])
   · exact Or.inr (by simp [hq])
 
-private theorem recip_marked {s : Finset ℝ²} {P : Finset GridPoint} {p q : ℝ²}
-    (M : GridModel s P) (mark : Marked M p q)
-    (v : GridPoint) (e : ℝ) (he : e ≠ 0) (hv : SingletonRow P v) :
+private theorem recip_marked {s : Finset ℝ²} {P : Finset q0} {p q : ℝ²}
+    (M : q3 s P) (mark : Marked M p q)
+    (v : q0) (e : ℝ) (he : e ≠ 0) (hv : q4 P v) :
     Marked (M.recipModel v e he hv) p q := by
   rcases mark with hp | hq
   · exact Or.inl (by simp [hp])
   · exact Or.inr (by simp [hq])
 
-private def reflectionFactor (b : Bool) : ℝ := if b then -1 else 1
-private def reflectionOffset (b : Bool) : ℝ := if b then 1 else 0
+private def q7 (b : Bool) : ℝ := if b then -1 else 1
+private def q12 (b : Bool) : ℝ := if b then 1 else 0
 
-private lemma reflectionFactor_ne (b : Bool) : reflectionFactor b ≠ 0 := by
-  cases b <;> norm_num [reflectionFactor]
+private lemma reflectionFactor_ne (b : Bool) : q7 b ≠ 0 := by
+  cases b <;> norm_num [q7]
 
-private theorem model_noCuts {s : Finset ℝ²} {P : Finset GridPoint} {p q : ℝ²}
-    (M : GridModel s P) (mark : Marked M p q)
-    (facts : ∀ {Q : Finset GridPoint} (N : GridModel s Q), Marked N p q →
-      (∃! u, SingletonRow Q u) ∧ FreeHorizontal Q) :
+private theorem model_noCuts {s : Finset ℝ²} {P : Finset q0} {p q : ℝ²}
+    (M : q3 s P) (mark : Marked M p q)
+    (facts : ∀ {Q : Finset q0} (N : q3 s Q), Marked N p q →
+      (∃! u, q4 Q u) ∧ q13 Q) :
     Rect.NoCuts P Prod.fst Prod.snd := by
   intro c d cut
-  let g := Chart.affineCoord (reflectionFactor c) (reflectionOffset c) (reflectionFactor d) (reflectionOffset d)
-  let N := M.affineModel (reflectionFactor c) (reflectionOffset c) (reflectionFactor d) (reflectionOffset d)
+  let g := Chart.affineCoord (q7 c) (q12 c) (q7 d) (q12 d)
+  let N := M.affineModel (q7 c) (q12 c) (q7 d) (q12 d)
       (reflectionFactor_ne c) (reflectionFactor_ne d)
   have nc := (facts N (affine_marked M mark _ _)).2.noCut
   apply nc
   apply cut_image (g := g) _ _ cut
   · intro z
-    cases c <;> simp [g, Chart.affineCoord,Rect.orient,reflectionFactor,reflectionOffset]
+    cases c <;> simp [g, Chart.affineCoord,Rect.orient,q7,q12]
     ring
   · intro z
-    cases d <;> simp [g, Chart.affineCoord,Rect.orient,reflectionFactor,reflectionOffset]
+    cases d <;> simp [g, Chart.affineCoord,Rect.orient,q7,q12]
     ring
 
-private theorem model_sides {s : Finset ℝ²} {P : Finset GridPoint} {p q : ℝ²}
-    (M : GridModel s P) (mark : Marked M p q)
-    (facts : ∀ {Q : Finset GridPoint} (N : GridModel s Q), Marked N p q →
-      (∃! u, SingletonRow Q u) ∧ FreeHorizontal Q)
+private theorem model_sides {s : Finset ℝ²} {P : Finset q0} {p q : ℝ²}
+    (M : q3 s P) (mark : Marked M p q)
+    (facts : ∀ {Q : Finset q0} (N : q3 s Q), Marked N p q →
+      (∃! u, q4 Q u) ∧ q13 Q)
     (u : UnitData P) : SideData P := by
   obtain ⟨z,hz,uz⟩ := (facts M mark).1
   obtain ⟨bounds,a,b,c,d⟩ := u
@@ -1932,20 +1932,20 @@ private theorem model_sides {s : Finset ℝ²} {P : Finset GridPoint} {p q : ℝ
     have en : e ≠ 0 := by rcases he with rfl | rfl <;> norm_num
     let N := M.affineModel e 0 1 0 en one_ne_zero
     have force := (facts N (affine_marked M mark _ _)).2.forceThird
-    have agree : Chart.affineCoord e 0 1 0 = orientX e := by
+    have agree : Chart.affineCoord e 0 1 0 = q15 e := by
       funext a
-      simp [Chart.affineCoord,orientX]
+      simp [Chart.affineCoord,q15]
     exact agree ▸ force
   · intro e he
     have en : e ≠ 0 := by rcases he with rfl | rfl <;> norm_num
     exact (facts (M.recipModel z e en hz) (recip_marked M mark z e en hz)).2.forceThird
 
 /-- Projective grid criterion for excluding two exceptional points on an ordinary line. -/
-theorem grid_card_le_five {s : Finset ℝ²} {P : Finset GridPoint} {p q : ℝ²}
-    (M : GridModel s P) (hp : M.rep p = Chart.horizontal) (hq : M.rep q = Chart.vertical)
-    (facts : ∀ {Q : Finset GridPoint} (N : GridModel s Q),
+theorem grid_card_le_five {s : Finset ℝ²} {P : Finset q0} {p q : ℝ²}
+    (M : q3 s P) (hp : M.rep p = Chart.horizontal) (hq : M.rep q = Chart.vertical)
+    (facts : ∀ {Q : Finset q0} (N : q3 s Q),
       (N.rep p = Chart.horizontal ∨ N.rep q = Chart.horizontal) →
-      (∃! u, SingletonRow Q u) ∧ FreeHorizontal Q) : P.card ≤ 5 := by
+      (∃! u, q4 Q u) ∧ q13 Q) : P.card ≤ 5 := by
   classical
   by_contra! large
   have singleY := (facts M (.inl hp)).1.exists
@@ -2002,9 +2002,9 @@ theorem OMA.solution : OMA.R_Erdos210_erdos_210_variants_csima_sawyer_R1.H3 := b
   intro L hL p hp q hq hpL hqL hdP haP hdQ haQ
   have dp : (pencil s p).card = 2 := hdP
   have dq : (pencil s q).card = 2 := hdQ
-  have ap : ∀ l ∈ ordinaryLines s, ¬attachedTo s p l :=
+  have ap : ∀ l ∈ ordinaryLines s, ¬q21 s p l :=
     fun _ hl ha => (filter_eq_empty_iff.mp (card_eq_zero.mp haP)) hl ha
-  have aq : ∀ l ∈ ordinaryLines s, ¬attachedTo s q l :=
+  have aq : ∀ l ∈ ordinaryLines s, ¬q21 s q l :=
     fun _ hl ha => (filter_eq_empty_iff.mp (card_eq_zero.mp haQ)) hl ha
   by_contra hne
   have hO : line[ℝ,p,q] ∈ ordinaryLines s := by rwa [ordinary_line_eq hL hpL hqL hne]

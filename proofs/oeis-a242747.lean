@@ -18,13 +18,9 @@ namespace OMA.P_oeis_a242747
 open Nat
 
 lemma mul_dvd_fact {a b k : ℕ} (ha : 0 < a) (hab : a < b) (hbk : b ≤ k) : a * b ∣ k ! := by
-  have h1 : a ∣ (b - 1)! := Nat.dvd_factorial ha (by omega)
-  have h2 : b ! = b * (b - 1)! := by
-    conv_lhs => rw [show b = (b - 1) + 1 by omega]
-    rw [Nat.factorial_succ, show b - 1 + 1 = b by omega]
-  have h3 : a * b ∣ b ! := by
-    rw [h2, mul_comm a b]; exact Nat.mul_dvd_mul_left b h1
-  exact h3.trans (Nat.factorial_dvd_factorial hbk)
+  have := Nat.mul_dvd_mul_left b (Nat.dvd_factorial ha (by omega : a ≤ b - 1))
+  rw [Nat.mul_factorial_pred (by omega), mul_comm] at this
+  exact this.trans (Nat.factorial_dvd_factorial hbk)
 
 lemma composite_dvd {k : ℕ} (hk : 40312 < k) (hp : ¬ (k + 8).Prime) : (k + 8) ∣ k ! := by
   set m := k + 8 with hm
@@ -51,14 +47,11 @@ lemma prime_case {k : ℕ} (hk : 40312 < k) (hp : (k + 8).Prime) (hv : (k + 8) �
     False := by
   have := Fact.mk hp
   have hw := @ZMod.wilsons_lemma (k + 8) _
-  have he : (k + 8 - 1)! = (k + 7) * ((k + 6) * ((k + 5) * ((k + 4) * ((k + 3) * ((k + 2) *
-      ((k + 1) * k !)))))) := by
-    rw [show k + 8 - 1 = k + 7 by omega]
-    simp only [Nat.factorial_succ]
-  rw [he] at hw
+  rw [show k + 8 - 1 = k + 7 by omega] at hw
+  simp only [Nat.factorial_succ] at hw
   push_cast at hw
   have hz : ((k + 8 : ℕ) : ZMod (k + 8)) = 0 := ZMod.natCast_self _
-  rw [show (8 ! : ℕ) = 40320 by decide] at hv
+  norm_num at hv
   have hv' : ((k ! + 40320 : ℕ) : ZMod (k + 8)) = 0 := (ZMod.natCast_eq_zero_iff _ _).mpr hv
   push_cast at hz hv'
   have hk8 : (k : ZMod (k + 8)) = -8 := by linear_combination hz
@@ -67,15 +60,8 @@ lemma prime_case {k : ℕ} (hk : 40312 < k) (hp : (k + 8).Prime) (hv : (k + 8) �
     push_cast
     linear_combination (5040 : ZMod (k + 8)) * hv' + hw
   rw [ZMod.natCast_eq_zero_iff, show (203212801 : ℕ) = 11 * 73 * 83 * 3049 by norm_num] at hN
-  have hle : k + 8 ≤ 3049 := by
-    rcases (Nat.Prime.dvd_mul hp).mp hN with h | h
-    · rcases (Nat.Prime.dvd_mul hp).mp h with h | h
-      · rcases (Nat.Prime.dvd_mul hp).mp h with h | h
-        · exact (Nat.le_of_dvd (by norm_num) h).trans (by norm_num)
-        · exact (Nat.le_of_dvd (by norm_num) h).trans (by norm_num)
-      · exact (Nat.le_of_dvd (by norm_num) h).trans (by norm_num)
-    · exact Nat.le_of_dvd (by norm_num) h
-  omega
+  simp only [hp.dvd_mul] at hN
+  rcases hN with ((h | h) | h) | h <;> have := Nat.le_of_dvd (by norm_num) h <;> omega
 
 lemma no_large (k : ℕ) (hk : 40312 < k) : ¬ OMA.S_oeis_a242747.Valid 8 k := by
   intro hv
@@ -85,7 +71,7 @@ lemma no_large (k : ℕ) (hk : 40312 < k) : ¬ OMA.S_oeis_a242747.Valid 8 k := b
   · have h1 := composite_dvd hk hp
     have h2 : (k + 8) ∣ 8 ! := (Nat.dvd_add_right h1).mp hv
     have h3 := Nat.le_of_dvd (Nat.factorial_pos 8) h2
-    rw [show (8 ! : ℕ) = 40320 by decide] at h3
+    norm_num at h3
     omega
 
 end OMA.P_oeis_a242747
