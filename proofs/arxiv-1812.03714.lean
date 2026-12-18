@@ -1,37 +1,28 @@
 import OMAStatements.S_arxiv_1812_03714
-import Mathlib
-
--- Counterexample: a two-element antichain. No pair of distinct elements has a lower bound,
--- so the meet {false, true} does not exist, while every pair has a join or no common upper bound.
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_arxiv_1812_03714.main) := by
   intro h
-  let inst : PartialOrder Bool :=
-    { le := fun a b => a = b
-      lt := fun a b => a = b ∧ ¬ b = a
-      lt_iff_le_not_ge := fun _ _ => Iff.rfl
-      le_refl := fun _ => rfl
-      le_trans := fun _ _ _ h1 h2 => h1.trans h2
-      le_antisymm := fun _ _ h1 _ => h1 }
-  have hR : ∀ f g : Bool, (∃ j, @IsLUB Bool inst.toPreorder.toLE ({f, g} : Set Bool) j) ∨
-      @upperBounds Bool inst.toPreorder.toLE ({f, g} : Set Bool) = ∅ := by
+  let T := {s : Finset (Fin 2) // s.card = 1}
+  have key : ∀ x y : T, x ≤ y → x = y := by
+    intro x y hxy
+    exact Subtype.ext (Finset.eq_of_subset_of_card_le hxy (by rw [x.2, y.2]))
+  have rhs : ∀ f g : T, (∃ j, IsLUB ({f, g} : Set T) j) ∨ upperBounds ({f, g} : Set T) = ∅ := by
     intro f g
     by_cases hfg : f = g
     · left
       subst hfg
-      refine ⟨f, fun a ha => ?_, fun u hu => hu (Set.mem_insert _ _)⟩
-      rcases ha with ha | ha
-      · exact ha
-      · exact ha
+      refine ⟨f, ?_⟩
+      rw [Set.pair_eq_singleton]
+      exact isLUB_singleton
     · right
-      ext u
-      constructor
-      · intro hu
-        exact hfg (((hu (Set.mem_insert _ _)) : f = u).trans
-          ((hu (Set.mem_insert_of_mem _ rfl)) : g = u).symm)
-      · intro hu
-        exact hu.elim
-  obtain ⟨m, hm⟩ := (@h Bool _ inst).mpr hR false true
-  have h1 : m = false := hm.1 (Set.mem_insert _ _)
-  have h2 : m = true := hm.1 (Set.mem_insert_of_mem _ rfl)
-  exact absurd (h1.symm.trans h2) (by decide)
+      rw [Set.eq_empty_iff_forall_notMem]
+      intro u hu
+      have h1 : f ≤ u := hu (by simp)
+      have h2 : g ≤ u := hu (by simp)
+      exact hfg ((key _ _ h1).trans (key _ _ h2).symm)
+  obtain ⟨m, hm⟩ := (h T).2 rhs ⟨{0}, rfl⟩ ⟨{1}, rfl⟩
+  have h1 : m ≤ ⟨{0}, rfl⟩ := hm.1 (by simp)
+  have h2 : m ≤ ⟨{1}, rfl⟩ := hm.1 (by simp)
+  have e := (key _ _ h1).symm.trans (key _ _ h2)
+  have e2 := congrArg Subtype.val e
+  simp at e2

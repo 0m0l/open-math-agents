@@ -1,490 +1,448 @@
 import OMAStatements.S_mo_78396
-import Mathlib
 
-namespace D78396
-open NumberField Pointwise
+/-! Disproof. Counterexample idea (real places break the claim; cf. user19475,
+https://mathoverflow.net/a/78577): K = ℚ, M = ZMod 2 (trivial action), i = 2,
+c = χ ∪ χ with χ the character of ℚ(i). It is not a coboundary on ⟨complex conjugation⟩,
+but at every odd prime it is a coboundary on the decomposition group, via an explicit
+Z/4-lift built from a root of -1 + b·i where a² + b² + 1 ≡ 0 (mod p). -/
 
-abbrev Kb := AlgebraicClosure ℚ
-abbrev G := OMA.S_mo_78396.AbsGal ℚ
+open NumberField Pointwise OMA.S_mo_78396
 
-noncomputable abbrev F : IntermediateField ℚ ℂ := algebraicClosure ℚ ℂ
+namespace OMA.Disproof
 
-noncomputable def cC : ℂ →ₐ[ℚ] ℂ := (Complex.conjAe.restrictScalars ℚ).toAlgHom
+abbrev Ω := AlgebraicClosure ℚ
+abbrev G := AbsGal ℚ
 
-theorem cC_apply (z : ℂ) : cC z = (starRingEnd ℂ) z := rfl
-
-noncomputable def tauH : F →ₐ[ℚ] F :=
-  (cC.comp F.val).codRestrict F.toSubalgebra (fun x => by
-    have hx : IsAlgebraic ℚ (x : ℂ) := mem_algebraicClosure_iff.mp x.2
-    exact mem_algebraicClosure_iff.mpr (hx.algHom cC))
-
-theorem tauH_apply (x : F) : ((tauH x : F) : ℂ) = (starRingEnd ℂ) (x : ℂ) := rfl
-
-theorem tauH_tauH : tauH.comp tauH = AlgHom.id ℚ F := by
-  ext x
-  simp [tauH_apply]
-
-noncomputable def tau : F ≃ₐ[ℚ] F := AlgEquiv.ofAlgHom tauH tauH tauH_tauH tauH_tauH
-
-noncomputable def eqv : F ≃ₐ[ℚ] Kb :=
-  letI : IsAlgClosure ℚ Kb := AlgebraicClosure.instIsAlgClosure ℚ
-  letI : IsAlgClosure ℚ F := algebraicClosure.isAlgClosure (F := ℚ) (E := ℂ)
-  IsAlgClosure.equiv ℚ F Kb
-
-noncomputable def sig : G := (eqv.symm.trans tau).trans eqv
-
-theorem sig_sq : sig * sig = 1 := by
-  ext x
-  change eqv (tau (eqv.symm (eqv (tau (eqv.symm x))))) = x
-  rw [AlgEquiv.symm_apply_apply]
-  have : tau (tau (eqv.symm x)) = eqv.symm x := by
-    apply Subtype.ext
-    change (starRingEnd ℂ) ((starRingEnd ℂ) _) = _
-    simp
-  rw [this, AlgEquiv.apply_symm_apply]
-
-theorem isAlg_I : IsAlgebraic ℚ Complex.I :=
-  ⟨Polynomial.X ^ 2 + 1, by
-    intro h
-    have := congrArg (Polynomial.eval 0) h
-    simp at this, by simp⟩
-
-noncomputable def iF : F := ⟨Complex.I, mem_algebraicClosure_iff.mpr isAlg_I⟩
-
-noncomputable def I : Kb := eqv iF
-
-theorem I_mul_I : I * I = -1 := by
-  have : iF * iF = -1 := Subtype.ext (by simp [iF])
-  simp [I, ← map_mul, this]
-
-theorem I_ne_zero : I ≠ 0 := by
-  intro h; have := I_mul_I; rw [h] at this; norm_num at this
-
-theorem sig_I : sig I = -I := by
-  have : tau iF = -iF := Subtype.ext (by
-    change (starRingEnd ℂ) Complex.I = -Complex.I
-    simp)
-  change eqv (tau (eqv.symm (eqv iF))) = -eqv iF
-  rw [AlgEquiv.symm_apply_apply, this, map_neg]
-
-theorem sig_I_ne : sig I ≠ I := by
-  rw [sig_I]; intro h
-  apply I_ne_zero
-  have : (2:Kb) * I = 0 := by linear_combination -h
-  simpa using this
-
-
-def trivAct : DistribMulAction G (ZMod 2) where
+instance trivAct : DistribMulAction G (ZMod 2) where
   smul _ m := m
   one_smul _ := rfl
   mul_smul _ _ _ := rfl
   smul_zero _ := rfl
   smul_add _ _ _ := rfl
 
-open Classical in
-noncomputable def chi (g : G) : ZMod 2 := if g I = I then 0 else 1
+theorem smul_triv (σ : G) (m : ZMod 2) : σ • m = m := rfl
 
-noncomputable def cc (y : Fin 2 → G) : ZMod 2 := chi (y 0) * chi (y 1)
+theorem locconst_eval (x : Ω) : IsLocallyConstant (fun σ : G => σ x) := by
+  rw [IsLocallyConstant.iff_isOpen_fiber_apply]
+  intro σ0
+  have : Algebra.IsIntegral ℚ Ω := Algebra.isAlgebraic_iff_isIntegral.1 (AlgebraicClosure.isAlgebraic ℚ)
+  have hs := stabilizer_isOpen_of_isIntegral (K := ℚ) (L := Ω) x
+  have : (fun σ : G => σ x) ⁻¹' {σ0 x} =
+      (fun σ => σ0⁻¹ * σ) ⁻¹' (MulAction.stabilizer G x : Set G) := by
+    ext σ
+    simp only [Set.mem_preimage, Set.mem_singleton_iff, SetLike.mem_coe,
+      MulAction.mem_stabilizer_iff, AlgEquiv.smul_def, AlgEquiv.mul_apply]
+    constructor
+    · intro h; rw [h]; exact σ0.symm_apply_apply x
+    · intro h
+      have := congrArg σ0 h
+      simpa using this
+  rw [this]
+  exact hs.preimage (continuous_const.mul continuous_id)
 
-noncomputable def sgn (z : ZMod 2) : Kb := if z = 0 then 1 else -1
+noncomputable def ii : Ω := Classical.choose (IsAlgClosed.exists_eq_mul_self (-1 : Ω))
 
-theorem sgn_zero : sgn 0 = 1 := by simp [sgn]
+theorem ii_sq : ii * ii = -1 := (Classical.choose_spec (IsAlgClosed.exists_eq_mul_self (-1 : Ω))).symm
 
-theorem sgn_one : sgn 1 = -1 := by
-  have : (1 : ZMod 2) ≠ 0 := by decide
-  simp [sgn, this]
+theorem ii_ne_neg : ii ≠ -ii := by
+  intro h
+  have h2 : (2 : Ω) * ii = 0 := by linear_combination h
+  rcases mul_eq_zero.1 h2 with h3 | h3
+  · exact two_ne_zero h3
+  · have := ii_sq; rw [h3] at this; simp at this
 
-theorem zmod2_one_add_one : (1 : ZMod 2) + 1 = 0 := by decide
+theorem sq_cases {x y : Ω} (h : x * x = y * y) : x = y ∨ x = -y := by
+  have : (x - y) * (x + y) = 0 := by linear_combination h
+  rcases mul_eq_zero.1 this with h1 | h1
+  · left; linear_combination h1
+  · right; linear_combination h1
 
-theorem zmod2_cases : ∀ z : ZMod 2, z = 0 ∨ z = 1 := by decide
-
-theorem sgn_add (a b : ZMod 2) : sgn (a + b) = sgn a * sgn b := by
-  rcases zmod2_cases a with rfl | rfl <;> rcases zmod2_cases b with rfl | rfl <;>
-    simp [sgn_zero, sgn_one, zmod2_one_add_one]
-
-theorem sgn_inj {a b : ZMod 2} {v : Kb} (hv : v ≠ 0) (h : sgn a * v = sgn b * v) : a = b := by
-  have h2 : (2:Kb) * v ≠ 0 := mul_ne_zero two_ne_zero hv
-  rcases zmod2_cases a with rfl | rfl <;> rcases zmod2_cases b with rfl | rfl
-  · rfl
-  · exfalso; simp only [sgn_zero, sgn_one] at h; apply h2; linear_combination h
-  · exfalso; simp only [sgn_zero, sgn_one] at h; apply h2; linear_combination -h
-  · rfl
-
-theorem map_sgn (g : G) (z : ZMod 2) (v : Kb) : g (sgn z * v) = sgn z * g v := by
-  rw [map_mul]; congr 1
-  rcases zmod2_cases z with rfl | rfl <;> simp [sgn_zero, sgn_one]
-
-theorem g_I (g : G) : g I = sgn (chi g) * I := by
-  have h : g I * g I = I * I := by rw [← map_mul, I_mul_I, map_neg, map_one]
-  by_cases h1 : g I = I
-  · have : chi g = 0 := by simp [chi, h1]
-    rw [this, sgn_zero, one_mul, h1]
-  · have : chi g = 1 := by simp [chi, h1]
-    rw [this, sgn_one]
-    rcases mul_self_eq_mul_self_iff.mp h with h2 | h2
-    · exact absurd h2 h1
-    · rw [h2]; ring
-
-theorem chi_mul (g h : G) : chi (g * h) = chi g + chi h := by
-  have e1 : (g * h) I = sgn (chi (g * h)) * I := g_I _
-  have e2 : (g * h) I = sgn (chi g + chi h) * I := by
-    rw [AlgEquiv.mul_apply, g_I h, map_sgn, g_I g, sgn_add]; ring
-  exact sgn_inj I_ne_zero (e1.symm.trans e2)
-
-theorem lc_of_sub {α : Type*} (f : G → α) (U : Subgroup G) (hU : IsOpen (U : Set G))
-    (hf : ∀ g, ∀ u ∈ U, f (g * u) = f g) : IsLocallyConstant f := by
-  rw [IsLocallyConstant.iff_exists_open]
-  intro x
-  refine ⟨(fun y => x⁻¹ * y) ⁻¹' (U : Set G),
-    hU.preimage (continuous_const.mul continuous_id), by simp [U.one_mem], ?_⟩
-  intro y hy
-  have := hf x _ hy
-  simpa using this
-
-theorem stab_open (x : Kb) : IsOpen ((MulAction.stabilizer G x : Subgroup G) : Set G) := by
-  haveI : Algebra.IsIntegral ℚ Kb :=
-    (AlgebraicClosure.instIsAlgClosure ℚ).isAlgebraic.isIntegral
-  exact stabilizer_isOpen_of_isIntegral x
-
-theorem chi_lc : IsLocallyConstant chi := by
-  refine lc_of_sub chi (MulAction.stabilizer G I) (stab_open I) ?_
-  intro g u hu
-  rw [MulAction.mem_stabilizer_iff] at hu
-  have hu' : u I = I := hu
-  have : (g * u) I = g I := by rw [AlgEquiv.mul_apply, hu']
-  unfold chi; rw [this]
-
-theorem cc_lc : IsLocallyConstant cc :=
-  IsLocallyConstant.comp₂
-    (chi_lc.comp_continuous (by fun_prop : Continuous fun y : Fin 2 → G => y 0))
-    (chi_lc.comp_continuous (by fun_prop : Continuous fun y : Fin 2 → G => y 1))
-    (· * ·)
-
-theorem d1_eval {Γ : Type*} [Group Γ] [DistribMulAction Γ (ZMod 2)]
-    (htriv : ∀ (g : Γ) (m : ZMod 2), g • m = m)
-    (h : (Fin 1 → Γ) → ZMod 2) (x : Fin 2 → Γ) :
-    OMA.S_mo_78396.cochainD 1 h x =
-      h (fun _ => x 1) - h (fun _ => x 0 * x 1) + h (fun _ => x 0) := by
-  have e1 : (fun i : Fin 1 => x i.succ) = fun _ => x 1 := by funext i; fin_cases i; rfl
-  have e2 : (fun i : Fin 1 => x i.castSucc) = fun _ => x 0 := by funext i; fin_cases i; rfl
-  have e3 : OMA.S_mo_78396.merge x 0 = fun _ => x 0 * x 1 := by
-    funext i; fin_cases i; simp [OMA.S_mo_78396.merge]
-  simp only [OMA.S_mo_78396.cochainD, htriv, e1, e2, e3, Fin.sum_univ_one]
-  simp
-  generalize h (fun _ => x 1) = a
-  generalize h (fun _ => x 0 * x 1) = b
-  revert a b; decide
-
-theorem cc_cocycle : letI := trivAct; OMA.S_mo_78396.IsCocycle 2 cc := by
-  letI := trivAct
-  refine ⟨cc_lc, ?_⟩
-  funext x
-  have htriv : ∀ (g : G) (m : ZMod 2), g • m = m := fun _ _ => rfl
-  simp [OMA.S_mo_78396.cochainD, OMA.S_mo_78396.merge, Fin.sum_univ_two, htriv, cc, chi_mul]
-  generalize chi (x 0) = a
-  generalize chi (x 1) = b
-  generalize chi (x 2) = c
-  revert a b c; decide
-
-theorem lhs_fails : letI := trivAct;
-    ¬ OMA.S_mo_78396.IsCoboundary (Γ := (Subgroup.zpowers sig).topologicalClosure) 2
-      (fun x => cc (fun j => ((x j : (Subgroup.zpowers sig).topologicalClosure) : G))) := by
-  letI := trivAct
-  rintro ⟨h, -, hd⟩
-  let s : (Subgroup.zpowers sig).topologicalClosure :=
-    ⟨sig, Subgroup.le_topologicalClosure _ (Subgroup.mem_zpowers sig)⟩
-  have h1 := congrFun hd ![s, s]
-  have h2 := congrFun hd ![1, 1]
-  rw [d1_eval (fun _ _ => rfl)] at h1 h2
-  have ss : s * s = 1 := Subtype.ext sig_sq
-  have c1 : chi sig = 1 := by simp [chi, sig_I_ne]
-  have c0 : chi 1 = 0 := by simp [chi]
-  simp [ss, cc, c1, c0, s] at h1 h2
-  generalize h (fun _ => s) = a at h1
-  generalize h (fun _ => 1) = b at h1 h2
-  revert a b; decide
-
+theorem ii_cases (σ : G) : σ ii = ii ∨ σ ii = -ii := by
+  apply sq_cases
+  rw [← map_mul, ii_sq, map_neg, map_one]
 
 open Classical in
-noncomputable def sel (β β' : Kb) (g : G) : Kb := if chi g = 0 then β else β'
+noncomputable def χ (σ : G) : ZMod 2 := if σ ii = ii then 0 else 1
 
-open Classical in
-noncomputable def ee (β β' : Kb) (g : G) : ZMod 2 := if g β = sel β β' g then 0 else 1
+theorem χ_mul (σ τ : G) : χ (σ * τ) = χ σ + χ τ := by
+  have hn : ∀ ρ : G, ρ (-ii) = - ρ ii := fun ρ => map_neg ρ ii
+  unfold χ
+  rw [AlgEquiv.mul_apply]
+  rcases ii_cases τ with h | h <;> rcases ii_cases σ with h' | h' <;>
+    simp [h, h', hn, ii_ne_neg.symm] <;> decide
 
-theorem chi_eq_one {g : G} (h : ¬ chi g = 0) : chi g = 1 := by
-  rcases zmod2_cases (chi g) with h1 | h1
-  · exact absurd h1 h
-  · exact h1
+theorem χ_locconst : IsLocallyConstant χ := by
+  classical
+  have : χ = (fun y : Ω => if y = ii then (0 : ZMod 2) else 1) ∘ (fun σ : G => σ ii) := rfl
+  rw [this]
+  exact (locconst_eval ii).comp _
 
-theorem g_beta (X Y β β' : Kb) (hX : ∀ g : G, g X = X) (hY : ∀ g : G, g Y = Y)
-    (hβ : X + I * Y = β * β) (hβ' : X - I * Y = β' * β') (g : G) :
-    g β = sel β β' g ∨ g β = -(sel β β' g) := by
-  apply mul_self_eq_mul_self_iff.mp
-  rw [← map_mul, ← hβ, map_add, map_mul, hX, hY, g_I g]
-  unfold sel
-  by_cases h : chi g = 0
-  · rw [if_pos h, h, sgn_zero, one_mul, hβ]
-  · rw [if_neg h, chi_eq_one h, sgn_one]
-    linear_combination hβ'
+noncomputable def cc (x : Fin 2 → G) : ZMod 2 := χ (x 0) * χ (x 1)
 
-theorem ee_spec (β β' : Kb) (g : G) (hb : g β = sel β β' g ∨ g β = -(sel β β' g)) :
-    g β = sgn (ee β β' g) * sel β β' g := by
-  unfold ee
-  by_cases h : g β = sel β β' g
-  · rw [if_pos h, sgn_zero, one_mul, h]
-  · rw [if_neg h, sgn_one]
-    rcases hb with h1 | h1
-    · exact absurd h1 h
-    · rw [h1]; ring
-
-theorem sel_ne (β β' : Kb) (h0 : β ≠ 0) (h0' : β' ≠ 0) (g : G) : sel β β' g ≠ 0 := by
-  unfold sel; split_ifs <;> assumption
-
-theorem sel_mul_sel (β β' : Kb) (g : G) : sel β β' g * sel β' β g = β * β' := by
-  unfold sel; split_ifs <;> ring
-
-theorem sel_swap (β β' : Kb) (g h : G) (hh : chi h = 1) :
-    sel β β' (g * h) = sel β' β g := by
-  unfold sel
-  rw [chi_mul, hh]
-  rcases zmod2_cases (chi g) with h1 | h1
-  · rw [h1]; simp
-  · rw [h1, zmod2_one_add_one]; simp
-
-theorem sel_same (β β' : Kb) (g h : G) (hh : chi h = 0) :
-    sel β β' (g * h) = sel β β' g := by
-  unfold sel
-  rw [chi_mul, hh, add_zero]
-
-theorem ee_mul (X Y β β' : Kb) (hX : ∀ g : G, g X = X) (hY : ∀ g : G, g Y = Y)
-    (hβ : X + I * Y = β * β) (hβ' : X - I * Y = β' * β') (h0 : β ≠ 0) (h0' : β' ≠ 0)
-    (g h : G) :
-    ee β β' (g * h) = ee β β' h + (if chi h = 0 then ee β β' g else ee β' β g) := by
-  have hY' : ∀ g : G, g (-Y) = -Y := fun g => by rw [map_neg, hY]
-  have hb1 : X + I * -Y = β' * β' := by linear_combination hβ'
-  have hb2 : X - I * -Y = β * β := by linear_combination hβ
-  have sp : ∀ k : G, k β = sgn (ee β β' k) * sel β β' k :=
-    fun k => ee_spec β β' k (g_beta X Y β β' hX hY hβ hβ' k)
-  have sp' : ∀ k : G, k β' = sgn (ee β' β k) * sel β' β k :=
-    fun k => ee_spec β' β k (g_beta X (-Y) β' β hX hY' hb1 hb2 k)
-  have A : (g * h) β = sgn (ee β β' h) * g (sel β β' h) := by
-    rw [AlgEquiv.mul_apply, sp h, map_sgn]
-  rw [sp (g * h)] at A
-  by_cases hh : chi h = 0
-  · rw [if_pos hh]
-    have s1 : sel β β' h = β := by unfold sel; rw [if_pos hh]
-    rw [s1, sp g, sel_same β β' g h hh, ← mul_assoc, ← sgn_add] at A
-    exact sgn_inj (sel_ne β β' h0 h0' g) A
-  · rw [if_neg hh]
-    have h1 := chi_eq_one hh
-    have s1 : sel β β' h = β' := by unfold sel; rw [if_neg hh]
-    rw [s1, sp' g, sel_swap β β' g h h1, ← mul_assoc, ← sgn_add] at A
-    exact sgn_inj (sel_ne β' β h0' h0 g) A
-
-theorem fix_gamma (X Y β β' : Kb) (hX : ∀ g : G, g X = X) (hY : ∀ g : G, g Y = Y)
-    (hβ : X + I * Y = β * β) (hβ' : X - I * Y = β' * β') (h0 : β ≠ 0) (h0' : β' ≠ 0)
-    (g : G) (hg : g (I * β * β') = I * β * β') :
-    chi g + ee β β' g + ee β' β g = 0 := by
-  have hY' : ∀ g : G, g (-Y) = -Y := fun g => by rw [map_neg, hY]
-  have hb1 : X + I * -Y = β' * β' := by linear_combination hβ'
-  have hb2 : X - I * -Y = β * β := by linear_combination hβ
-  have sp := ee_spec β β' g (g_beta X Y β β' hX hY hβ hβ' g)
-  have sp' := ee_spec β' β g (g_beta X (-Y) β' β hX hY' hb1 hb2 g)
-  have hne : I * β * β' ≠ 0 := mul_ne_zero (mul_ne_zero I_ne_zero h0) h0'
-  have A : g (I * β * β') = sgn (chi g + ee β β' g + ee β' β g) * (I * β * β') := by
-    rw [map_mul, map_mul, g_I g, sp, sp', sgn_add, sgn_add]
-    have := sel_mul_sel β β' g
-    linear_combination (sgn (chi g) * sgn (ee β β' g) * sgn (ee β' β g) * I) * this
-  rw [hg] at A
-  have B : sgn 0 * (I * β * β') = sgn (chi g + ee β β' g + ee β' β g) * (I * β * β') := by
-    rw [sgn_zero, one_mul]; exact A
-  exact (sgn_inj hne B).symm
-
-theorem ee_lc (β β' : Kb) : IsLocallyConstant (ee β β') := by
-  refine lc_of_sub (ee β β') (MulAction.stabilizer G β ⊓ MulAction.stabilizer G I)
-    (by rw [Subgroup.coe_inf]; exact (stab_open β).inter (stab_open I)) ?_
-  intro g u hu
-  rw [Subgroup.mem_inf, MulAction.mem_stabilizer_iff, MulAction.mem_stabilizer_iff] at hu
-  have hu1 : u β = β := hu.1
-  have hu2 : u I = I := hu.2
-  have c0 : chi u = 0 := by unfold chi; rw [if_pos hu2]
-  have e1 : (g * u) β = g β := by rw [AlgEquiv.mul_apply, hu1]
-  unfold ee
-  rw [e1, sel_same β β' g u c0]
-
-theorem cob_of_fix (X Y β β' : Kb) (hX : ∀ g : G, g X = X) (hY : ∀ g : G, g Y = Y)
-    (hβ : X + I * Y = β * β) (hβ' : X - I * Y = β' * β') (h0 : β ≠ 0) (h0' : β' ≠ 0)
-    (H : Subgroup G) (hH : ∀ g ∈ H, g (I * β * β') = I * β * β') :
-    letI := trivAct;
-    OMA.S_mo_78396.IsCoboundary (Γ := H) 2 (fun x => cc (fun j => ((x j : H) : G))) := by
-  letI := trivAct
-  refine ⟨fun x => ee β β' ((x 0 : H) : G),
-    (ee_lc β β').comp_continuous (by fun_prop), ?_⟩
-  funext x
-  rw [d1_eval (fun _ _ => rfl)]
-  have m := ee_mul X Y β β' hX hY hβ hβ' h0 h0' (x 0) (x 1)
-  have k := fix_gamma X Y β β' hX hY hβ hβ' h0 h0' (x 0) (hH _ (x 0).2)
-  simp only [cc, Subgroup.coe_mul]
-  rw [m]
-  rcases zmod2_cases (chi (x 1)) with h1 | h1
-  · rw [if_pos h1, h1, mul_zero]
-    generalize ee β β' (x 1) = a
-    generalize ee β β' (x 0) = b
-    revert a b; decide
-  · have h1' : ¬ chi (x 1) = 0 := by rw [h1]; decide
-    rw [if_neg h1', h1]
-    generalize ee β β' (x 1) = a at k ⊢
-    generalize ee β β' (x 0) = b at k ⊢
-    generalize ee β' β (x 0) = c at k ⊢
-    generalize chi (x 0) = d at k ⊢
-    revert a b c d; decide
+theorem cc_cocycle : IsCocycle 2 cc := by
+  refine ⟨?_, ?_⟩
+  · have h0 : IsLocallyConstant (fun x : Fin 2 → G => χ (x 0)) :=
+      χ_locconst.comp_continuous (by fun_prop)
+    have h1 : IsLocallyConstant (fun x : Fin 2 → G => χ (x 1)) :=
+      χ_locconst.comp_continuous (by fun_prop)
+    exact h0.mul h1
+  · funext g
+    simp only [cochainD, cc, merge, Fin.sum_univ_two, smul_triv, Pi.zero_apply]
+    simp [χ_mul]
+    ring_nf
+    simp [show (2:ZMod 2) = 0 from rfl]
 
 
-theorem fix_alg (g : G) (z : 𝓞 ℚ) : g (algebraMap (𝓞 ℚ) Kb z) = algebraMap (𝓞 ℚ) Kb z := by
-  have h : ((g.toRingEquiv.toRingHom.comp (algebraMap (𝓞 ℚ) Kb)).comp
-      Rat.ringOfIntegersEquiv.symm.toRingHom) =
-      (algebraMap (𝓞 ℚ) Kb).comp Rat.ringOfIntegersEquiv.symm.toRingHom := RingHom.ext_int _ _
-  have h2 := RingHom.congr_fun h (Rat.ringOfIntegersEquiv z)
-  simp only [RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom,
-    RingEquiv.symm_apply_apply] at h2
-  exact h2
+theorem Ω_int (x : Ω) : IsIntegral ℚ x :=
+  ((AlgebraicClosure.isAlgebraic ℚ).isAlgebraic x).isIntegral
 
-theorem exists_xy (p : IsDedekindDomain.HeightOneSpectrum (𝓞 ℚ)) :
-    ∃ x y : 𝓞 ℚ, x ^ 2 + y ^ 2 + 1 ∈ p.asIdeal := by
-  letI : Field (𝓞 ℚ ⧸ p.asIdeal) := Ideal.Quotient.field _
-  have hc : ringChar (𝓞 ℚ ⧸ p.asIdeal) ≠ 0 := by
-    intro h0
-    haveI : CharP (𝓞 ℚ ⧸ p.asIdeal) 0 := h0 ▸ ringChar.charP _
-    haveI : CharZero (𝓞 ℚ ⧸ p.asIdeal) := CharP.charP_to_charZero _
-    obtain ⟨a, ha, ha0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot p.ne_bot
-    have e : a = ((Rat.ringOfIntegersEquiv a : ℤ) : 𝓞 ℚ) := by
-      apply Rat.ringOfIntegersEquiv.injective; simp
-    have hz : Ideal.Quotient.mk p.asIdeal a = 0 := Ideal.Quotient.eq_zero_iff_mem.mpr ha
-    rw [e, map_intCast, Int.cast_eq_zero] at hz
-    apply ha0; rw [e, hz, Int.cast_zero]
-  haveI : NeZero (ringChar (𝓞 ℚ ⧸ p.asIdeal)) := ⟨hc⟩
-  obtain ⟨a, b, hab⟩ := CharP.sq_add_sq (𝓞 ℚ ⧸ p.asIdeal) (ringChar (𝓞 ℚ ⧸ p.asIdeal)) (-1)
-  refine ⟨(a : 𝓞 ℚ), (b : 𝓞 ℚ), ?_⟩
-  rw [← Ideal.Quotient.eq_zero_iff_mem, map_add, map_add, map_pow, map_pow, map_natCast,
-    map_natCast, hab, map_one]
+instance Ω_normal : Normal ℚ Ω := normal_iff.2 fun x => ⟨Ω_int x, IsAlgClosed.splits _⟩
+
+theorem smul_triv_sub (H : Subgroup G) (a : H) (m : ZMod 2) : a • m = m := rfl
+
+noncomputable def φ : Ω →ₐ[ℚ] ℂ := IsAlgClosed.lift
+
+noncomputable def τ : G := by
+  letI : Algebra Ω ℂ := φ.toRingHom.toAlgebra
+  haveI : IsScalarTower ℚ Ω ℂ := IsScalarTower.of_algebraMap_eq (fun x => (φ.commutes x).symm)
+  exact (Complex.conjAe.restrictScalars ℚ).restrictNormal Ω
+
+theorem τ_spec (x : Ω) : φ (τ x) = starRingEnd ℂ (φ x) := by
+  let _ : Algebra Ω ℂ := φ.toRingHom.toAlgebra
+  have : IsScalarTower ℚ Ω ℂ := IsScalarTower.of_algebraMap_eq (fun x => (φ.commutes x).symm)
+  exact AlgEquiv.restrictNormal_commutes (Complex.conjAe.restrictScalars ℚ) Ω x
+
+theorem τ_sq : τ * τ = 1 := by
+  ext x
+  apply φ.toRingHom.injective
+  change φ (τ (τ x)) = φ x
+  rw [τ_spec, τ_spec]
   simp
 
-noncomputable abbrev RR := integralClosure (𝓞 ℚ) Kb
+theorem τ_ii : τ ii ≠ ii := by
+  intro h
+  have h1 : starRingEnd ℂ (φ ii) = φ ii := by rw [← τ_spec, h]
+  rw [Complex.conj_eq_iff_re] at h1
+  have h2 : φ ii * φ ii = -1 := by rw [← map_mul, ii_sq]; simp
+  rw [← h1] at h2
+  have h3 : (φ ii).re * (φ ii).re = -1 := by exact_mod_cast h2
+  nlinarith [mul_self_nonneg (φ ii).re]
 
-theorem local_cob (p : IsDedekindDomain.HeightOneSpectrum (𝓞 ℚ)) (h2 : (2 : 𝓞 ℚ) ∉ p.asIdeal)
-    (P : Ideal RR) (hP : P.IsPrime)
-    (hc : P.comap (algebraMap (𝓞 ℚ) RR) = p.asIdeal) :
-    letI := trivAct;
-    OMA.S_mo_78396.IsCoboundary
-      (Γ := MulAction.stabilizer G ((fun x : RR => (x : Kb)) '' (P : Set RR))) 2
-      (fun x => cc (fun j =>
-        ((x j : MulAction.stabilizer G ((fun x : RR => (x : Kb)) '' (P : Set RR))) : G))) := by
-  obtain ⟨x, y, hxy⟩ := exists_xy p
-  set X := algebraMap (𝓞 ℚ) Kb x with hXdef
-  set Y := algebraMap (𝓞 ℚ) Kb y with hYdef
-  obtain ⟨β, hβ⟩ := IsAlgClosed.exists_eq_mul_self (X + I * Y)
-  obtain ⟨β', hβ'⟩ := IsAlgClosed.exists_eq_mul_self (X - I * Y)
-  have iI : IsIntegral (𝓞 ℚ) I :=
-    IsIntegral.of_pow two_pos (by rw [pow_two, I_mul_I]; exact isIntegral_one.neg)
-  have iX : IsIntegral (𝓞 ℚ) X := isIntegral_algebraMap
-  have iY : IsIntegral (𝓞 ℚ) Y := isIntegral_algebraMap
-  have iβ : IsIntegral (𝓞 ℚ) β :=
-    IsIntegral.of_pow two_pos (by rw [pow_two, ← hβ]; exact iX.add (iI.mul iY))
-  have iβ' : IsIntegral (𝓞 ℚ) β' :=
-    IsIntegral.of_pow two_pos (by rw [pow_two, ← hβ']; exact iX.sub (iI.mul iY))
-  have iγ : IsIntegral (𝓞 ℚ) (I * β * β') := (iI.mul iβ).mul iβ'
-  let γR : RR := ⟨I * β * β', iγ⟩
-  have coeA : ∀ r : 𝓞 ℚ, ((algebraMap (𝓞 ℚ) RR r : RR) : Kb) = algebraMap (𝓞 ℚ) Kb r :=
-    fun r => rfl
-  have gsq : (I * β * β') * (I * β * β') = -(X ^ 2 + Y ^ 2) := by
-    linear_combination (-(I * I) * (β' * β')) * hβ + (-(I * I) * (X + I * Y)) * hβ' +
-      (X ^ 2 - Y ^ 2 * (I * I - 1)) * I_mul_I
-  have hmem : algebraMap (𝓞 ℚ) RR (x ^ 2 + y ^ 2 + 1) ∈ P := by
-    rw [← Ideal.mem_comap, hc]; exact hxy
-  have key : (γR - 1) * (γR + 1) = -(algebraMap (𝓞 ℚ) RR (x ^ 2 + y ^ 2 + 1)) := by
-    apply Subtype.ext
-    change (I * β * β' - 1) * (I * β * β' + 1) = -(algebraMap (𝓞 ℚ) Kb (x ^ 2 + y ^ 2 + 1))
-    rw [map_add, map_add, map_pow, map_pow, map_one, ← hXdef, ← hYdef]
-    linear_combination gsq
-  have hor : γR - 1 ∈ P ∨ γR + 1 ∈ P := hP.mem_or_mem (by rw [key]; exact P.neg_mem hmem)
-  have hγ0 : I * β * β' ≠ 0 := by
-    intro h0
-    have hz : γR = 0 := Subtype.ext h0
-    apply hP.ne_top
-    rw [Ideal.eq_top_iff_one]
-    rcases hor with hm | hm
-    · rw [hz, zero_sub] at hm; exact (P.neg_mem_iff).mp hm
-    · rw [hz, zero_add] at hm; exact hm
-  have h0 : β ≠ 0 := by intro h; apply hγ0; rw [h]; ring
-  have h0' : β' ≠ 0 := by intro h; apply hγ0; rw [h]; ring
-  refine cob_of_fix X Y β β' (fun g => fix_alg g x) (fun g => fix_alg g y) hβ hβ'
-    h0 h0' _ ?_
-  intro g hg
-  rw [MulAction.mem_stabilizer_iff] at hg
-  have img : ∀ r ∈ P, ∃ r' ∈ P, (r' : Kb) = g (r : Kb) := by
-    intro r hr
-    have hm : g • (r : Kb) ∈ g • ((fun x : RR => (x : Kb)) '' (P : Set RR)) :=
-      Set.smul_mem_smul_set ⟨r, hr, rfl⟩
-    rw [hg] at hm
-    obtain ⟨r', hr', e⟩ := hm
-    exact ⟨r', hr', e⟩
-  have sq : g (I * β * β') = I * β * β' ∨ g (I * β * β') = -(I * β * β') := by
-    apply mul_self_eq_mul_self_iff.mp
-    rw [← map_mul, gsq, map_neg, map_add, map_pow, map_pow, fix_alg g x, fix_alg g y]
-  rcases sq with h | h
+theorem χ_one : χ 1 = 0 := by simp [χ]
+
+theorem χ_τ : χ τ = 1 := by simp [χ, τ_ii]
+
+theorem lhs_fails : ¬ IsCoboundary (Γ := (Subgroup.zpowers τ).topologicalClosure) 2
+    (fun x => cc (fun j => ((x j : (Subgroup.zpowers τ).topologicalClosure) : G))) := by
+  rintro ⟨h, -, hh⟩
+  have key : ∀ a : (Subgroup.zpowers τ).topologicalClosure,
+      h (fun _ => a) + h (fun _ => a * a) + h (fun _ => a) = χ (a : G) * χ (a : G) := by
+    intro a
+    have := congrFun hh ![a, a]
+    have e1 : (fun i : Fin 1 => ![a, a] i.succ) = fun _ => a := by
+      funext i; fin_cases i; rfl
+    have e2 : merge ![a, a] 0 = fun _ => a * a := by
+      funext i; fin_cases i; simp [merge]
+    have e3 : (fun i : Fin 1 => ![a, a] i.castSucc) = fun _ => a := by
+      funext i; fin_cases i; rfl
+    simp only [cochainD, cc, Fin.sum_univ_one, e1, e2, e3, smul_triv_sub] at this
+    simpa using this
+  have t_mem : τ ∈ (Subgroup.zpowers τ).topologicalClosure :=
+    Subgroup.le_topologicalClosure _ (Subgroup.mem_zpowers τ)
+  have k1 := key 1
+  have kt := key ⟨τ, t_mem⟩
+  have htt : (⟨τ, t_mem⟩ : (Subgroup.zpowers τ).topologicalClosure) * ⟨τ, t_mem⟩ = 1 :=
+    Subtype.ext τ_sq
+  rw [htt] at kt
+  rw [mul_one] at k1
+  simp only [OneMemClass.coe_one, χ_one, χ_τ] at k1 kt
+  revert k1 kt
+  generalize h (fun _ => 1) = u
+  generalize h (fun _ => ⟨τ, t_mem⟩) = v
+  revert u v
+  decide
+
+noncomputable abbrev O := integralClosure (𝓞 ℚ) Ω
+
+noncomputable abbrev Dec (P : Ideal O) : Subgroup G :=
+  MulAction.stabilizer G ((fun x : O => (x : Ω)) '' (P : Set O))
+
+theorem coe_two : ((2 : O) : Ω) = 2 := by first | rfl | simp | norm_cast
+
+theorem mem_D {P : Ideal O} {σ : G} (hσ : σ ∈ Dec P) (x : O) (hx : x ∈ P) :
+    ∃ y ∈ P, (y : Ω) = σ x := by
+  have h1 : σ • (x : Ω) ∈ σ • ((fun x : O => (x : Ω)) '' (P : Set O)) :=
+    Set.smul_mem_smul_set ⟨x, hx, rfl⟩
+  rw [MulAction.mem_stabilizer_iff.1 hσ] at h1
+  obtain ⟨y, hy, hy'⟩ := h1
+  exact ⟨y, hy, hy'⟩
+
+theorem int_of_sq (x : Ω) (n : ℤ) (h : x * x = n) : IsIntegral (𝓞 ℚ) x := by
+  have : IsIntegral ℤ x := IsIntegral.of_pow two_pos (by rw [sq, h]; exact isIntegral_intCast n)
+  exact this.tower_top
+
+theorem fix_of_sq (P : Ideal O) [P.IsPrime] (h2 : (2 : O) ∉ P) (x : O) (n a : ℤ)
+    (hx : (x : Ω) * x = n) (hna : ((n - a * a : ℤ) : O) ∈ P) (hn : ((n : ℤ) : O) ∉ P)
+    (σ : G) (hσ : σ ∈ Dec P) : σ x = x := by
+  rcases sq_cases (x := σ x) (y := x) (by rw [← map_mul, hx, map_intCast]) with h | h
   · exact h
   exfalso
-  apply h2
-  rcases hor with hm | hm
-  · obtain ⟨r', hr', e⟩ := img _ hm
-    have hs : (γR - 1) + r' = algebraMap (𝓞 ℚ) RR (-2) := by
-      apply Subtype.ext
-      change (I * β * β' - 1) + (r' : Kb) = algebraMap (𝓞 ℚ) Kb (-2)
-      rw [e]
-      change (I * β * β' - 1) + g (I * β * β' - 1) = algebraMap (𝓞 ℚ) Kb (-2)
-      rw [map_sub, h, map_one, map_neg, map_ofNat]
-      ring
-    have hm2 : algebraMap (𝓞 ℚ) RR (-2) ∈ P := hs ▸ P.add_mem hm hr'
-    rw [← Ideal.mem_comap, hc] at hm2
-    simpa using p.asIdeal.neg_mem hm2
-  · obtain ⟨r', hr', e⟩ := img _ hm
-    have hs : (γR + 1) + r' = algebraMap (𝓞 ℚ) RR 2 := by
-      apply Subtype.ext
-      change (I * β * β' + 1) + (r' : Kb) = algebraMap (𝓞 ℚ) Kb 2
-      rw [e]
-      change (I * β * β' + 1) + g (I * β * β' + 1) = algebraMap (𝓞 ℚ) Kb 2
-      rw [map_add, h, map_one, map_ofNat]
-      ring
-    have hm2 : algebraMap (𝓞 ℚ) RR 2 ∈ P := hs ▸ P.add_mem hm hr'
-    rw [← Ideal.mem_comap, hc] at hm2
-    exact hm2
+  have hfac : ((x - a) * (x + a) : O) = ((n - a * a : ℤ) : O) := by
+    apply Subtype.ext
+    push_cast
+    linear_combination hx
+  have h2x : ∀ y ∈ P, (2 * x : O) ∈ P → False := by
+    intro _ _ hy
+    have : (2 * x * x : O) ∈ P := P.mul_mem_right x hy
+    have e : (2 * x * x : O) = 2 * ((n : ℤ) : O) := by
+      apply Subtype.ext; push_cast; rw [coe_two]; linear_combination 2 * hx
+    rw [e] at this
+    rcases Ideal.IsPrime.mem_or_mem ‹_› this with h' | h'
+    · exact h2 h'
+    · exact hn h'
+  rw [← hfac] at hna
+  rcases Ideal.IsPrime.mem_or_mem ‹_› hna with h' | h'
+  · obtain ⟨y, hy, hy'⟩ := mem_D hσ _ h'
+    have : (x - a : O) - y ∈ P := P.sub_mem h' hy
+    have e : (x - a : O) - y = 2 * x := by
+      apply Subtype.ext; push_cast; rw [hy']; push_cast
+      rw [map_sub, h, map_intCast]; ring_nf; norm_num; left; rfl
+    rw [e] at this
+    exact h2x _ hy this
+  · obtain ⟨y, hy, hy'⟩ := mem_D hσ _ h'
+    have : (x + a : O) - y ∈ P := P.sub_mem h' hy
+    have e : (x + a : O) - y = 2 * x := by
+      apply Subtype.ext; push_cast; rw [hy']; push_cast
+      rw [map_add, h, map_intCast]; ring_nf; norm_num; left; rfl
+    rw [e] at this
+    exact h2x _ hy this
 
-theorem two_ne : (2 : 𝓞 ℚ) ≠ 0 := by
+theorem exists_ab (p : IsDedekindDomain.HeightOneSpectrum (𝓞 ℚ)) (P : Ideal O) [P.IsPrime]
+    (hP : P.comap (algebraMap (𝓞 ℚ) O) = p.asIdeal) :
+    ∃ a b : ℤ, ((a * a + b * b + 1 : ℤ) : O) ∈ P := by
+  obtain ⟨z, hz, hz0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot p.ne_bot
+  set m : ℤ := Rat.ringOfIntegersEquiv z
+  have hzm : z = (m : 𝓞 ℚ) := by
+    rw [show z = Rat.ringOfIntegersEquiv.symm m from (Rat.ringOfIntegersEquiv.symm_apply_apply z).symm]
+    exact eq_intCast (Rat.ringOfIntegersEquiv.symm : ℤ →+* 𝓞 ℚ) m
+  have hm0 : m ≠ 0 := by
+    intro h; apply hz0; rw [hzm, h]; simp
+  have hmP : ((m : ℤ) : O) ∈ P := by
+    rw [← hP] at hz
+    rw [hzm, Ideal.mem_comap, map_intCast] at hz
+    exact hz
+  set R := O ⧸ P
+  have hmR : ((m : ℤ) : R) = 0 := by
+    rw [← map_intCast (Ideal.Quotient.mk P)]
+    exact Ideal.Quotient.eq_zero_iff_mem.2 hmP
+  set q := ringChar R
+  have hq0 : q ≠ 0 := by
+    intro h0
+    rw [CharP.intCast_eq_zero_iff R q, h0] at hmR
+    simp at hmR
+    exact hm0 hmR
+  have : NeZero q := ⟨hq0⟩
+  have : Fact q.Prime := CharP.char_is_prime_of_pos R q
+  obtain ⟨α, β, hαβ⟩ := ZMod.sq_add_sq q (-1)
+  refine ⟨(α.val : ℤ), (β.val : ℤ), ?_⟩
+  rw [← Ideal.Quotient.eq_zero_iff_mem, map_intCast, CharP.intCast_eq_zero_iff R q,
+    ← CharP.intCast_eq_zero_iff (ZMod q) q]
+  push_cast
+  simp only [ZMod.natCast_val, ZMod.cast_id', id]
+  linear_combination hαβ
+
+theorem cob_zero (P : Ideal O) (hfix : ∀ σ ∈ Dec P, σ ii = ii) :
+    IsCoboundary (Γ := Dec P) 2 (fun x => cc (fun j => ((x j : Dec P) : G))) := by
+  refine ⟨fun _ => 0, IsLocallyConstant.const _, ?_⟩
+  funext g
+  simp [cochainD, cc, χ, hfix _ (g _).2]
+
+open Classical in
+noncomputable def HH (β β' : Ω) (σ : G) : ZMod 2 := if σ β = -β ∨ σ β = -β' then 1 else 0
+
+def hFun : Fin 4 → ZMod 2 := ![0, 0, 1, 1]
+def chiFun : Fin 4 → ZMod 2 := ![0, 1, 0, 1]
+
+theorem key4 : ∀ k l : Fin 4, hFun l + -hFun (l + k) + hFun k = chiFun k * chiFun l := by
+  decide
+
+theorem cob_B (P : Ideal O) (b : ℤ) (c β β' : Ω) (hb : (b : Ω) ≠ 0) (hc0 : c ≠ 0)
+    (hc : c * c = -1 - b * b) (hβ0 : β ≠ 0)
+    (hβ : β * β = -1 + b * ii) (hββ' : β * β' = ii * c)
+    (hfix : ∀ σ ∈ Dec P, σ c = c) :
+    IsCoboundary (Γ := Dec P) 2 (fun x => cc (fun j => ((x j : Dec P) : G))) := by
+  have hii0 : ii ≠ 0 := by intro h; have := ii_sq; rw [h] at this; simp at this
+  have hβ'0 : β' ≠ 0 := by
+    intro h; rw [h, mul_zero] at hββ'; exact mul_ne_zero hii0 hc0 hββ'.symm
+  have hβ' : β' * β' = -1 - b * ii := by
+    have e1 : (β * β) * (β' * β' - (-1 - b * ii)) = 0 := by
+      have : (β * β') * (β * β') = (ii * ii) * (c * c) := by rw [hββ']; ring
+      linear_combination this + (1 + b * ii) * hβ + (c * c + b * b) * ii_sq - hc
+    rcases mul_eq_zero.1 e1 with h | h
+    · exact absurd h (mul_ne_zero hβ0 hβ0)
+    · linear_combination h
+  have two0 : (2 : Ω) ≠ 0 := two_ne_zero
+  have d1 : β ≠ -β := by
+    intro h; apply hβ0; have : (2 : Ω) * β = 0 := by linear_combination h
+    exact (mul_eq_zero.1 this).resolve_left two0
+  have d2 : β' ≠ -β' := by
+    intro h; apply hβ'0; have : (2 : Ω) * β' = 0 := by linear_combination h
+    exact (mul_eq_zero.1 this).resolve_left two0
+  have dsq : β * β ≠ β' * β' := by
+    intro h; rw [hβ, hβ'] at h
+    have : (2 : Ω) * (b * ii) = 0 := by linear_combination h
+    rcases mul_eq_zero.1 this with h | h
+    · exact two0 h
+    · exact mul_ne_zero hb hii0 h
+  have d3 : β ≠ -β' := by intro h; apply dsq; rw [h]; ring
+  have d4 : β' ≠ -β := by intro h; apply dsq; rw [h]; ring
+  let v : Fin 4 → Ω := ![β, β', -β, -β']
+  have v_add2 : ∀ j : Fin 4, v (j + 2) = - v j := by
+    intro j; fin_cases j <;> simp [v]
+  have states : ∀ σ ∈ Dec P, ∃ k : Fin 4, σ β = v k ∧ σ β' = v (k + 1) ∧ χ σ = chiFun k := by
+    intro σ hσ
+    have hσc := hfix σ hσ
+    have e1 : σ β * σ β = -1 + b * σ ii := by
+      rw [← map_mul, hβ]; simp
+    have e2 : σ β * σ β' = σ ii * c := by
+      rw [← map_mul, hββ', map_mul, hσc]
+    rcases ii_cases σ with h | h
+    · have hχ : χ σ = 0 := by simp [χ, h]
+      rw [h, ← hβ] at e1
+      rcases sq_cases e1 with h1 | h1
+      · refine ⟨0, h1, ?_, hχ⟩
+        rw [h1, h, ← hββ'] at e2
+        exact mul_left_cancel₀ hβ0 e2
+      · refine ⟨2, h1, ?_, hχ⟩
+        rw [h1, h, ← hββ'] at e2
+        have : β * (- σ β') = β * β' := by linear_combination e2
+        have := mul_left_cancel₀ hβ0 this
+        show σ β' = -β'
+        linear_combination -this
+    · have hχ : χ σ = 1 := by simp [χ, h, ii_ne_neg.symm]
+      have e1' : σ β * σ β = β' * β' := by rw [e1, h, hβ']; ring
+      have hiic : ii * c = β' * β := by rw [← hββ']; ring
+      rcases sq_cases e1' with h1 | h1
+      · refine ⟨1, h1, ?_, hχ⟩
+        rw [h1, h] at e2
+        have : β' * σ β' = β' * (-β) := by linear_combination e2 - hiic
+        exact mul_left_cancel₀ hβ'0 this
+      · refine ⟨3, h1, ?_, hχ⟩
+        rw [h1, h] at e2
+        have : β' * σ β' = β' * β := by linear_combination -e2 + hiic
+        exact mul_left_cancel₀ hβ'0 this
+  have act : ∀ σ : G, ∀ k : Fin 4, σ β = v k → σ β' = v (k + 1) → ∀ j, σ (v j) = v (j + k) := by
+    intro σ k h0 h1 j
+    fin_cases j
+    · simpa [v] using h0
+    · simp only [v, Fin.mk_one]
+      rw [show (1 : Fin 4) + k = k + 1 by abel]; exact h1
+    · show σ (-β) = v (2 + k)
+      rw [map_neg, h0, add_comm, v_add2]
+    · show σ (-β') = v (3 + k)
+      rw [map_neg, h1, show (3 : Fin 4) + k = (k + 1) + 2 by rw [add_assoc, add_comm]; rfl, v_add2]
+  have Hval : ∀ σ : G, ∀ k : Fin 4, σ β = v k → HH β β' σ = hFun k := by
+    intro σ k h0
+    fin_cases k <;> simp [HH, hFun, v, h0, d1, d2, d3, d4]
+  refine ⟨fun x => HH β β' (x 0 : G), ?_, ?_⟩
+  · classical
+    have : (fun x : Fin 1 → Dec P => HH β β' (x 0 : G)) =
+        ((fun y : Ω => if y = -β ∨ y = -β' then (1 : ZMod 2) else 0) ∘ (fun σ : G => σ β)) ∘
+          (fun x : Fin 1 → Dec P => ((x 0 : Dec P) : G)) := by
+      funext x; simp [HH]
+    rw [this]
+    exact ((locconst_eval β).comp _).comp_continuous (by fun_prop)
+  · funext g
+    obtain ⟨k, hk0, hk1, hkχ⟩ := states (g 0) (g 0).2
+    obtain ⟨l, hl0, hl1, hlχ⟩ := states (g 1) (g 1).2
+    have hkl : ((g 0 : G) * (g 1 : G)) β = v (l + k) := by
+      rw [AlgEquiv.mul_apply, hl0, act _ k hk0 hk1]
+    simp only [cochainD, cc, merge, Fin.sum_univ_one, smul_triv_sub]
+    simp only [Fin.isValue, Fin.succ_zero_eq_one, Fin.castSucc_zero, Fin.val_zero,
+      lt_self_iff_false, if_false, if_true, Subgroup.coe_mul]
+    rw [Hval _ _ hk0, Hval _ _ hl0, Hval _ _ hkl, hkχ, hlχ]
+    have := key4 k l
+    simp only [pow_one, Nat.reduceAdd, zero_add, neg_smul, one_smul, even_two, Even.neg_pow, one_pow]
+    exact this
+
+theorem iiO_mem : ii ∈ O := (mem_integralClosure_iff (𝓞 ℚ) Ω).2 (int_of_sq ii (-1) (by rw [ii_sq]; simp))
+
+theorem neg_one_not_mem (P : Ideal O) [hP : P.IsPrime] : (((-1 : ℤ)) : O) ∉ P := by
   intro h
-  have := congrArg (algebraMap (𝓞 ℚ) ℚ) h
-  norm_num at this
+  push_cast at h
+  exact hP.ne_top (P.eq_top_of_isUnit_mem h isUnit_one.neg)
 
-end D78396
+theorem rhs_P (P : Ideal O) [hPp : P.IsPrime] (h2 : (2 : O) ∉ P)
+    (hab : ∃ a b : ℤ, ((a * a + b * b + 1 : ℤ) : O) ∈ P) :
+    IsCoboundary (Γ := Dec P) 2 (fun x => cc (fun j => ((x j : Dec P) : G))) := by
+  by_cases hA : ∃ a : ℤ, ((-1 - a * a : ℤ) : O) ∈ P
+  · obtain ⟨a, ha⟩ := hA
+    apply cob_zero
+    intro σ hσ
+    exact fix_of_sq P h2 ⟨ii, iiO_mem⟩ (-1) a (by simp [ii_sq]) ha (neg_one_not_mem P) σ hσ
+  · simp only [not_exists] at hA
+    obtain ⟨a, b, hab⟩ := hab
+    obtain ⟨c, hc⟩ := IsAlgClosed.exists_eq_mul_self (((-1 - b * b : ℤ)) : Ω)
+    have hcO : c ∈ O := (mem_integralClosure_iff (𝓞 ℚ) Ω).2 (int_of_sq c (-1 - b * b) hc.symm)
+    have hfix : ∀ σ ∈ Dec P, σ c = c := fun σ hσ =>
+      fix_of_sq P h2 ⟨c, hcO⟩ (-1 - b * b) a hc.symm
+        (by have := P.neg_mem hab; convert this using 1; push_cast; ring) (hA b) σ hσ
+    have hb : (b : Ω) ≠ 0 := by
+      intro hb0
+      have hb0' : b = 0 := by exact_mod_cast hb0
+      apply hA a
+      have := P.neg_mem hab
+      convert this using 1; subst hb0'; push_cast; ring
+    have hc0 : c ≠ 0 := by
+      intro h0
+      apply hA b
+      have : ((-1 - b * b : ℤ) : Ω) = 0 := by rw [hc, h0, mul_zero]
+      have : (-1 - b * b : ℤ) = 0 := by exact_mod_cast this
+      rw [this]; simp
+    obtain ⟨β, hβ⟩ := IsAlgClosed.exists_eq_mul_self (-1 + (b : Ω) * ii)
+    have hβ0 : β ≠ 0 := by
+      intro h0
+      rw [h0, mul_zero] at hβ
+      have h1 : ((b : Ω) * ii) * ((b : Ω) * ii) = 1 := by
+        rw [show (b : Ω) * ii = 1 by linear_combination hβ]; ring
+      have e : ((b * b : ℤ) : Ω) = ((-1 : ℤ) : Ω) := by
+        push_cast; linear_combination -h1 + ((b : Ω) * b) * ii_sq
+      have e' : b * b = -1 := by exact_mod_cast e
+      nlinarith [mul_self_nonneg b]
+    have hββ' : β * (ii * c / β) = ii * c := by field_simp
+    exact cob_B P b c β (ii * c / β) hb hc0 (by rw [← hc]; push_cast; ring) hβ0 hβ.symm hββ' hfix
+
+end OMA.Disproof
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_78396.main) := by
   intro hmain
-  letI := D78396.trivAct
-  have hopen : ∀ m : ZMod 2,
-      IsOpen ((MulAction.stabilizer D78396.G m : Subgroup D78396.G) : Set D78396.G) := by
+  have hopen : ∀ m : ZMod 2, IsOpen ((MulAction.stabilizer OMA.Disproof.G m :
+      Subgroup OMA.Disproof.G) : Set OMA.Disproof.G) := by
     intro m
-    have : ((MulAction.stabilizer D78396.G m : Subgroup D78396.G) : Set D78396.G) = Set.univ :=
-      Set.eq_univ_of_forall (fun g => MulAction.mem_stabilizer_iff.mpr rfl)
+    have : ((MulAction.stabilizer OMA.Disproof.G m : Subgroup OMA.Disproof.G) :
+        Set OMA.Disproof.G) = Set.univ := by
+      ext σ; simp [MulAction.mem_stabilizer_iff, OMA.Disproof.smul_triv]
     rw [this]; exact isOpen_univ
-  have key := @hmain ℚ _ _ (ZMod 2) _ D78396.trivAct hopen 2 D78396.cc D78396.cc_cocycle
-  apply D78396.lhs_fails
-  refine key.mpr ?_ D78396.sig
-  rw [Filter.eventually_cofinite]
-  refine (Ideal.finite_factors (I := Ideal.span {(2 : NumberField.RingOfIntegers ℚ)}) ?_).subset ?_
-  · rw [Ne, Ideal.zero_eq_bot, Ideal.span_singleton_eq_bot]; exact D78396.two_ne
-  · intro p hp
+  have := hmain ℚ (ZMod 2) hopen 2 OMA.Disproof.cc OMA.Disproof.cc_cocycle
+  apply OMA.Disproof.lhs_fails
+  refine (this.2 ?_) OMA.Disproof.τ
+  have hfin : {p : IsDedekindDomain.HeightOneSpectrum (𝓞 ℚ) | (2 : 𝓞 ℚ) ∈ p.asIdeal}.Finite := by
+    have h0 : (Ideal.span {(2 : 𝓞 ℚ)}) ≠ 0 := by
+      rw [Ideal.zero_eq_bot, Ne, Ideal.span_singleton_eq_bot]; exact two_ne_zero
+    refine (Ideal.finite_factors h0).subset ?_
+    intro p hp
     simp only [Set.mem_ofPred_eq] at hp ⊢
     rw [Ideal.dvd_iff_le, Ideal.span_singleton_le_iff_mem]
-    by_contra h2
-    apply hp
-    intro P hP hc
-    exact D78396.local_cob p h2 P hP hc
+    exact hp
+  refine Filter.eventually_cofinite.2 (hfin.subset ?_)
+  intro p hp
+  simp only [Set.mem_ofPred_eq] at hp ⊢
+  by_contra h2
+  apply hp
+  intro P hP hPp
+  have h2O : (2 : OMA.Disproof.O) ∉ P := by
+    intro h
+    apply h2
+    rw [← hPp, Ideal.mem_comap, map_ofNat]
+    exact h
+  exact @OMA.Disproof.rhs_P P hP h2O (@OMA.Disproof.exists_ab p P hP hPp)
