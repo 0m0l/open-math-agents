@@ -355,6 +355,17 @@ setup
 printf '%s\n' "63 statements/n6.lean alice n6" "64/s63 proofs/n6.lean alice p-n6" | claim
 SITE_REMOTE_ACCEPT=land BATCH_WAVE_SECONDS=3600 SITE_WAVE_MIN_SECONDS=3600 run || fail "6b: $(tail -5 "$fx/err")"
 [[ $(reported 63) == landed* && $(reported 64) == landed* ]] || fail "6b: the proof did not follow its statement: $(reported 63) / $(reported 64)"
+# (6c) the lane's overlap (tools/site_lane.sh SITE_LANE_OVERLAP=1): the lane's previous claim still lands
+# (SITE_LAND_AFTER not there yet), so the wave that would land the statement lands nothing; the loop stays alive (the
+# proof waits for its statement, r_depwait) instead of ending and giving the proof back, and the wave lands the
+# statement once the previous claim's landing is over, then the proof
+setup
+printf '%s\n' "65 statements/n6.lean alice n6" "66/s65 proofs/n6.lean alice p-n6" | claim
+rm -f "$fx/ov.prev"; ( sleep 6; : > "$fx/ov.prev" ) & ovw=$!
+SITE_LAND_AFTER="$fx/ov.prev" SITE_LAND_AFTER_POLL=1 SITE_REMOTE_ACCEPT=land BATCH_WAVE_SECONDS=3600 SITE_WAVE_MIN_SECONDS=3600 run || fail "6c: $(tail -5 "$fx/err")"
+wait "$ovw"
+[[ $(reported 65) == landed* && $(reported 66) == landed* ]] || fail "6c: the proof did not follow its statement after the previous claim's landing: $(reported 65) / $(reported 66)"
+grep -q "wave: the lane's previous claim is still landing" "$fx/err" || fail "6c: no wave skipped"
 
 fi
 # 7. The default (SITE_REMOTE_ACCEPT=check): the server's rejection is final, its acceptance is checked here (the

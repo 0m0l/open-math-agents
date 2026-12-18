@@ -122,6 +122,20 @@ printf '%s\n' "31 $E3 proofs/c.lean" | outbox_put offered c4 "$K2" -
 [[ $(outbox_latest | awk -F'\t' '{ print $2 }') == offered ]] || fail "undecided: kept"
 sed -i "s/^[0-9]*\t/1\t/" "$SITE_OUTBOX"; outbox_replay 1
 [[ ! -s $SITE_OUTBOX ]] || fail "expired: $(cat "$SITE_OUTBOX")"
+# The lane's overlap (tools/site_lane.sh SITE_LANE_OVERLAP=1): a claim still running in the other slot is named in
+# SITE_OUTBOX_LIVE; the replay leaves its rows alone (it reports, credits and settles them itself: a replay racing it
+# would send its report twice, or answer its settle, and its credit would be recorded owed), and takes them once that
+# claim's run is over. Other claims' rows are replayed as always.
+rm -f "$SITE_OUTBOX"; mkdir -p "$fx/live"; echo c8 > "$fx/live/2"
+printf '%s\n' "81 $E1 statements/a.lean" | outbox_put merged c8 "$K1" "$M"
+printf '%s\n' "91 $E2 proofs/a.lean" | outbox_put merged c9 "$K2" "$M"
+: > "$fx/site"; : > "$fx/sitelog"; : > "$fx/gone"
+SITE_OUTBOX_LIVE="$fx/live" outbox_replay 1
+[[ $(jq -r '.claim' "$fx/sitelog" | tr '\n' ' ') == "c9 " ]] || fail "live claim: replayed: $(cat "$fx/sitelog")"
+[[ $(outbox_latest | awk -F'\t' '{ print $3, $2 }' | tr '\n' ' ') == "c8 merged " ]] || fail "live claim: its row: $(outbox_latest)"
+rm -f "$fx/live/2"; : > "$fx/sitelog"
+SITE_OUTBOX_LIVE="$fx/live" outbox_replay 1
+[[ $(jq -r '.claim' "$fx/sitelog" | tr '\n' ' ') == "c8 " && -z $(outbox_latest) ]] || fail "live claim over: not replayed: $(cat "$fx/sitelog") / $(outbox_latest)"
 # Round 12: the replay believes each receipt's own decision, and only in a commit that is its landing (its Receipt: line,
 # the file there, changed against the first parent). a19d591 took every offered receipt of the set as landed in any
 # commit of the answer whose message named it and whose tree held the path: a receipt returned while a sibling landed,

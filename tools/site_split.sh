@@ -687,7 +687,7 @@ split_landed_here() {
     LANDED_AT[$i]=$c; VERDICT[$i]=accepted; REASON[$i]=""; SPLIT_HERE[$i]=1
     log "${PATHS[$i]} (receipt ${SEQ[$i]}): landed by this claim already ($c): reported landed"
     return 0
-  done < <("${G[@]}" log --first-parent --format='%H%x09%P%x09%an%x09%ae%x09%cn%x09%ce%x09%s' "$SPLIT_START..refs/batch/main" -- 2> /dev/null |
+  done < <("${G[@]}" log --first-parent --format='%H%x09%P%x09%an%x09%ae%x09%cn%x09%ce%x09%s' "$SPLIT_START..${BATCH_MAIN_REF:-refs/batch/main}" -- 2> /dev/null |
     awk -F'\t' -v n="$BOT_NAME" -v e="$BOT_EMAIL" -v s="[site] " -v t=" files (claim $CLAIM)" -v cl="$CLAIM" \
       '$2 ~ /^[0-9a-f]+$/ && length($2) == 40 && $3 == n && $4 == e && $5 == n && $6 == e {
          if (index($7, s) == 1 && substr($7, length($7) - length(t) + 1) == t) { print $1; next }
@@ -709,7 +709,7 @@ split_gate() {
     grep -qxF -- "${SEQ[$i]}" <<< "$held" && continue
     SPLIT_GONE[$i]=1; REPORTED[$i]=1   # (not this claim's any more: neither landed, reported nor credited)
   done
-  timeout -k 5 120 "${G[@]}" fetch -q --no-tags origin "+refs/heads/main:refs/batch/main" 2> /dev/null || log "main could not be fetched: this claim's earlier landing not looked for"
+  timeout -k 5 120 "${G[@]}" fetch -q --no-tags origin "+refs/heads/main:${BATCH_MAIN_REF:-refs/batch/main}" 2> /dev/null || log "main could not be fetched: this claim's earlier landing not looked for"
   for (( i = 0; i < N; i++ )); do
     [[ -z ${SPLIT_GONE[$i]:-} && -z ${LANDED_AT[$i]:-} ]] || continue
     split_landed_here "$i" || true
