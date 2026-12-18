@@ -72,11 +72,14 @@ export function currentCertificateReview(certificate: Partial<Certificate>): Cer
   if (typeof id !== "string" || !ID_RE.test(id)) return null;
   const { problem, outcome } = certificateTarget(id);
   const encodedId = encodeURIComponent(id);
-  if (problem) return { outcome, resultPath: `/p/${encodedId}` };
+  const review = reviewOf(id);
+  const pr = review?.pr;
+  const reference = typeof pr === "number" && Number.isSafeInteger(pr) && pr > 0 ? { reviewPr: pr } : {};
+  if (problem) return { outcome, resultPath: `/p/${encodedId}`, ...reference };
   if (settledEntry(id)) {
-    return { outcome: reviewOf(id) ? outcomeOf("open", id) : null, resultPath: `/status#${encodedId}` };
+    return { outcome: review ? outcomeOf("open", id) : null, resultPath: `/status#${encodedId}`, ...reference };
   }
-  return outcome === "step" && rootProblem(id) ? { outcome, resultPath: `/p/${encodedId}` } : null;
+  return outcome === "step" && rootProblem(id) ? { outcome, resultPath: `/p/${encodedId}`, ...reference } : null;
 }
 
 /** Everyone credited on a solved problem, with shares; null when the problem is not solved here. */
@@ -99,7 +102,15 @@ export async function certificateFor(problemId: string, handle: string) {
   const sol = solved.find((s) => s.problem_id === problemId);
   const credited = sol && [sol.handle, ...(sol.contributors ?? [])].some((h) => h.toLowerCase() === handle.toLowerCase());
   if (contribRead === null && sol && credited) throw new CertificateUnavailable(sol);
-  const contrib = contribRead?.length ? contribRead : null;
+  let contrib = contribRead?.length ? contribRead : null;
+  // The database answered but has no contribution row, while the solved list (database completed with the credit
+  // ledger) credits this person as the direct solver. A direct proof is 100% to its author, so the certificate can
+  // be issued from the solved record. Reduction closures (contributors set) still need the database.
+  if (contribRead !== null && !contrib && sol && credited && !(sol.contributors ?? []).length
+      && sol.handle.toLowerCase() === handle.toLowerCase()) {
+    const pr = sol.pr_url.replace(/#closed$/, "");
+    contrib = [{ handle: sol.handle, share: 1, roles: [{ role: "proof", item: problemId, pr, agent: sol.agent ?? null, model: sol.model ?? null }] }];
+  }
   const me = contrib?.find((c) => c.handle.toLowerCase() === handle.toLowerCase());
   if (!contrib || !me || !sol) return null;
   const target = certificateTarget(problemId);
