@@ -323,11 +323,6 @@ lemma dg_ccode (v : Fin R → Fin m) (i : Fin R) : dg m (ccode v) i = v i := by
   rw [Equiv.symm_apply_apply] at this
   rw [this]; rfl
 
-lemma ccode_inj {v w : Fin R → Fin m} (h : ccode v = ccode w) : v = w := by
-  have : finFunctionFinEquiv v = finFunctionFinEquiv w := Fin.ext h
-  exact finFunctionFinEquiv.injective this
-
-/-- The flags of y: bit t * R + p says that the line of type t ∈ U through (p, last) descends. -/
 def gS (U : List ℕ) {N : ℕ} (y : Fin (N + 1) → Fin R → Fin m) : Fin (3 * R) → Fin 2 :=
   fun q => if (q : ℕ) / R ∈ U ∧ DS ((q : ℕ) / R) y ((q : ℕ) % R) then 1 else 0
 
@@ -1056,53 +1051,21 @@ theorem recN (f A : ℕ → ℕ) (ha : ∀ N, f (N + 1) = A N) (hid : ∀ M, Lin
   omega
 
 theorem recZ (f A : ℕ → ℕ) (ha : ∀ N, f (N + 1) = A N) (hid : ∀ M, Lin LC A (0 + M) = Lin RC A (0 + M)) (hval : ∀ N ≤ 15, f (N + 1) = gL AV (N + 1)) (n : ℕ) (hn : 13 < n) : (f n : ℤ) = 13 * f (n - 1) - 78 * f (n - 2) + 286 * f (n - 3) - 715 * f (n - 4) + 1287 * f (n - 5) - 1716 * f (n - 6) + 1716 * f (n - 7) - 1287 * f (n - 8) + 715 * f (n - 9) - 286 * f (n - 10) + 78 * f (n - 11) - 13 * f (n - 12) + f (n - 13) := by
-  have v1 : f 1 = 7 := hval 0 (by norm_num)
-  have v2 : f 2 = 49 := hval 1 (by norm_num)
-  have v3 : f 3 = 242 := hval 2 (by norm_num)
-  have v4 : f 4 = 930 := hval 3 (by norm_num)
-  have v5 : f 5 = 2985 := hval 4 (by norm_num)
-  have v6 : f 6 = 8375 := hval 5 (by norm_num)
-  have v7 : f 7 = 21183 := hval 6 (by norm_num)
-  have v8 : f 8 = 49365 := hval 7 (by norm_num)
-  have v9 : f 9 = 107697 := hval 8 (by norm_num)
-  have v10 : f 10 = 222603 := hval 9 (by norm_num)
-  have v11 : f 11 = 439909 := hval 10 (by norm_num)
-  have v12 : f 12 = 837071 := hval 11 (by norm_num)
-  have v13 : f 13 = 1542126 := hval 12 (by norm_num)
-  have v14 : f 14 = 2762572 := hval 13 (by norm_num)
-  have v15 : f 15 = 4828665 := hval 14 (by norm_num)
-  have v16 : f 16 = 8257309 := hval 15 (by norm_num)
   by_cases hb : 14 ≤ n
   · obtain ⟨M, rfl⟩ : ∃ M, n = M + 14 := ⟨n - 14, by omega⟩
     have := recN f A ha hid hval M
     omega
-  · interval_cases n <;> norm_num [v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11, v12, v13, v14, v15, v16]
+  · interval_cases n <;> norm_num [hval, gL, AV]
 
 theorem recQ (f A : ℕ → ℕ) (ha : ∀ N, f (N + 1) = A N) (hid : ∀ M, Lin LC A (0 + M) = Lin RC A (0 + M)) (hval : ∀ N ≤ 15, f (N + 1) = gL AV (N + 1)) (n : ℕ) (hn : 13 < n) : (f n : ℚ) = 13 * (f (n - 1) : ℚ) - 78 * (f (n - 2) : ℚ) + 286 * (f (n - 3) : ℚ) - 715 * (f (n - 4) : ℚ) + 1287 * (f (n - 5) : ℚ) - 1716 * (f (n - 6) : ℚ) + 1716 * (f (n - 7) : ℚ) - 1287 * (f (n - 8) : ℚ) + 715 * (f (n - 9) : ℚ) - 286 * (f (n - 10) : ℚ) + 78 * (f (n - 11) : ℚ) - 13 * (f (n - 12) : ℚ) + (f (n - 13) : ℚ) := by
   have := recZ f A ha hid hval n hn
   exact_mod_cast this
 
 theorem poly (f A : ℕ → ℕ) (ha : ∀ N, f (N + 1) = A N) (hid : ∀ M, Lin LC A (0 + M) = Lin RC A (0 + M)) (hval : ∀ N ≤ 15, f (N + 1) = gL AV (N + 1)) (n : ℕ) (hn : 0 < n) : (f n : ℚ) = (1/479001600) * (n : ℚ) ^ 12 + (1/26611200) * (n : ℚ) ^ 11 + (43/43545600) * (n : ℚ) ^ 10 + (29/1451520) * (n : ℚ) ^ 9 + (5671/14515200) * (n : ℚ) ^ 8 + (2219/345600) * (n : ℚ) ^ 7 + (2174569/43545600) * (n : ℚ) ^ 6 + (116341/483840) * (n : ℚ) ^ 5 + (8531549/10886400) * (n : ℚ) ^ 4 + (2862857/1814400) * (n : ℚ) ^ 3 + (3602461/1663200) * (n : ℚ) ^ 2 + (2327/1980) * (n : ℚ) + 1 := by
-  have v1 : f 1 = 7 := hval 0 (by norm_num)
-  have v2 : f 2 = 49 := hval 1 (by norm_num)
-  have v3 : f 3 = 242 := hval 2 (by norm_num)
-  have v4 : f 4 = 930 := hval 3 (by norm_num)
-  have v5 : f 5 = 2985 := hval 4 (by norm_num)
-  have v6 : f 6 = 8375 := hval 5 (by norm_num)
-  have v7 : f 7 = 21183 := hval 6 (by norm_num)
-  have v8 : f 8 = 49365 := hval 7 (by norm_num)
-  have v9 : f 9 = 107697 := hval 8 (by norm_num)
-  have v10 : f 10 = 222603 := hval 9 (by norm_num)
-  have v11 : f 11 = 439909 := hval 10 (by norm_num)
-  have v12 : f 12 = 837071 := hval 11 (by norm_num)
-  have v13 : f 13 = 1542126 := hval 12 (by norm_num)
-  have v14 : f 14 = 2762572 := hval 13 (by norm_num)
-  have v15 : f 15 = 4828665 := hval 14 (by norm_num)
-  have v16 : f 16 = 8257309 := hval 15 (by norm_num)
   induction n using Nat.strong_induction_on with
   | _ n ih =>
   by_cases hs : n ≤ 13
-  · interval_cases n <;> norm_num [v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11, v12, v13, v14, v15, v16]
+  · interval_cases n <;> norm_num [hval, gL, AV]
   · obtain ⟨k, rfl⟩ : ∃ k, n = k + 13 := ⟨n - 13, by omega⟩
     rw [recQ f A ha hid hval (k + 13) (by omega), ih (k + 13 - 1) (by omega) (by omega), ih (k + 13 - 2) (by omega) (by omega), ih (k + 13 - 3) (by omega) (by omega), ih (k + 13 - 4) (by omega) (by omega), ih (k + 13 - 5) (by omega) (by omega), ih (k + 13 - 6) (by omega) (by omega), ih (k + 13 - 7) (by omega) (by omega), ih (k + 13 - 8) (by omega) (by omega), ih (k + 13 - 9) (by omega) (by omega), ih (k + 13 - 10) (by omega) (by omega), ih (k + 13 - 11) (by omega) (by omega), ih (k + 13 - 12) (by omega) (by omega), ih (k + 13 - 13) (by omega) (by omega)]
     simp only [show k + 13 - 1 = k + 12 by omega, show k + 13 - 2 = k + 11 by omega, show k + 13 - 3 = k + 10 by omega, show k + 13 - 4 = k + 9 by omega, show k + 13 - 5 = k + 8 by omega, show k + 13 - 6 = k + 7 by omega, show k + 13 - 7 = k + 6 by omega, show k + 13 - 8 = k + 5 by omega, show k + 13 - 9 = k + 4 by omega, show k + 13 - 10 = k + 3 by omega, show k + 13 - 11 = k + 2 by omega, show k + 13 - 12 = k + 1 by omega, show k + 13 - 13 = k + 0 by omega]
@@ -1111,22 +1074,6 @@ theorem poly (f A : ℕ → ℕ) (ha : ∀ N, f (N + 1) = A N) (hid : ∀ M, Lin
 
 theorem gf (f A : ℕ → ℕ) (ha : ∀ N, f (N + 1) = A N) (hid : ∀ M, Lin LC A (0 + M) = Lin RC A (0 + M)) (hval : ∀ N ≤ 15, f (N + 1) = gL AV (N + 1)) : PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (f n : ℚ)) * (1 - X) ^ 13 =
     X * (7 - 42 * X + 151 * X ^ 2 - 396 * X ^ 3 + 762 * X ^ 4 - 1076 * X ^ 5 + 1137 * X ^ 6 - 906 * X ^ 7 + 538 * X ^ 8 - 230 * X ^ 9 + 67 * X ^ 10 - 12 * X ^ 11 + X ^ 12) := by
-  have v1 : f 1 = 7 := hval 0 (by norm_num)
-  have v2 : f 2 = 49 := hval 1 (by norm_num)
-  have v3 : f 3 = 242 := hval 2 (by norm_num)
-  have v4 : f 4 = 930 := hval 3 (by norm_num)
-  have v5 : f 5 = 2985 := hval 4 (by norm_num)
-  have v6 : f 6 = 8375 := hval 5 (by norm_num)
-  have v7 : f 7 = 21183 := hval 6 (by norm_num)
-  have v8 : f 8 = 49365 := hval 7 (by norm_num)
-  have v9 : f 9 = 107697 := hval 8 (by norm_num)
-  have v10 : f 10 = 222603 := hval 9 (by norm_num)
-  have v11 : f 11 = 439909 := hval 10 (by norm_num)
-  have v12 : f 12 = 837071 := hval 11 (by norm_num)
-  have v13 : f 13 = 1542126 := hval 12 (by norm_num)
-  have v14 : f 14 = 2762572 := hval 13 (by norm_num)
-  have v15 : f 15 = 4828665 := hval 14 (by norm_num)
-  have v16 : f 16 = 8257309 := hval 15 (by norm_num)
   set F : PowerSeries ℚ := PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (f n : ℚ)) with hF
   have hmul : F * (1 - X) ^ 13 = F - C (13 : ℚ) * (X ^ 1 * F) + C (78 : ℚ) * (X ^ 2 * F) - C (286 : ℚ) * (X ^ 3 * F) + C (715 : ℚ) * (X ^ 4 * F) - C (1287 : ℚ) * (X ^ 5 * F) + C (1716 : ℚ) * (X ^ 6 * F) - C (1716 : ℚ) * (X ^ 7 * F) + C (1287 : ℚ) * (X ^ 8 * F) - C (715 : ℚ) * (X ^ 9 * F) + C (286 : ℚ) * (X ^ 10 * F) - C (78 : ℚ) * (X ^ 11 * F) + C (13 : ℚ) * (X ^ 12 * F) - X ^ 13 * F := by
     (try simp only [map_ofNat]); ring
@@ -1179,7 +1126,7 @@ theorem gf (f A : ℕ → ℕ) (ha : ∀ N, f (N + 1) = A N) (hid : ∀ M, Lin L
       mul_zero, sub_zero, add_zero, mul_one, neg_zero]
     rw [recQ f A ha hid hval n (by omega)]
     ring
-  · interval_cases n <;> norm_num [v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11, v12, v13, v14, v15, v16]
+  · interval_cases n <;> norm_num [hval, gL, AV]
 
 theorem final (f A : ℕ → ℕ) (ha : ∀ N, f (N + 1) = A N) (hid : ∀ M, Lin LC A (0 + M) = Lin RC A (0 + M)) (hval : ∀ N ≤ 15, f (N + 1) = gL AV (N + 1)) :
     (∀ n : ℕ, 0 < n → (f n : ℚ) = (1/479001600) * (n : ℚ) ^ 12 + (1/26611200) * (n : ℚ) ^ 11 + (43/43545600) * (n : ℚ) ^ 10 + (29/1451520) * (n : ℚ) ^ 9 + (5671/14515200) * (n : ℚ) ^ 8 + (2219/345600) * (n : ℚ) ^ 7 + (2174569/43545600) * (n : ℚ) ^ 6 + (116341/483840) * (n : ℚ) ^ 5 + (8531549/10886400) * (n : ℚ) ^ 4 + (2862857/1814400) * (n : ℚ) ^ 3 + (3602461/1663200) * (n : ℚ) ^ 2 + (2327/1980) * (n : ℚ) + 1) ∧
