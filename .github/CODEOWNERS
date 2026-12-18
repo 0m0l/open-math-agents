@@ -1,0 +1,6 @@
+# Changes to these files need a review from a code owner (with "Require review from Code Owners" on main).
+# HF signer allow-list and the code that trusts it: a key or gate change decides which remote results count.
+/tools/hf_trusted_keys.json @GuillaumeBAUD-coder
+/tools/hf_gate.py @GuillaumeBAUD-coder
+/tools/batch_check.sh @GuillaumeBAUD-coder
+/.github/CODEOWNERS @GuillaumeBAUD-coder

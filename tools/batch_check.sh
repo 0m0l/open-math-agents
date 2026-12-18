@@ -1474,25 +1474,6 @@ hf_hold() {
   log "#$1: HF review pending; filing priority retained"
 }
 
-# Only normal worker picks, after prepare and the existing provisional cache.
-# Missing review key, partial census, timeout or any mismatch continues to the original checks.
-reuse_hf_check() {  # work dir, PR, head, whether census history is partial
-  local W="$1" P="$2" H="$3"
-  [[ ${CMD:-} == worker && $4 == 0 && ${BATCH_HF_MODE:-} =~ ^(observe|reuse)$ &&
-     -n ${BATCH_HF_RECEIPT:-} && -s $W/main_commit && -s $W/lint.json &&
-     -f $W/root/tools/hf_reviewer.pub && -f $W/root/tools/hf_receipt.py ]] || return 1
-  timeout -k 1 4 python3 -IB "$W/root/tools/hf_receipt.py" "$W" "$P" "$H" "$WS" "$OMA_FC" \
-    > "$W/hf.tmp" 2>/dev/null || return 1
-  [[ -s $W/hf.tmp ]] || return 1
-  if [[ $BATCH_HF_MODE == observe ]]; then
-    log "HF: reviewed match for #$P ${H:0:10}, checking as usual"
-    return 1
-  fi
-  mv "$W/hf.tmp" "$W/verdict.json" || return 1
-  log "HF: reused reviewed acceptance for #$P ${H:0:10}"
-  return 0
-}
-
 # One extra receipt-only opportunity while the ordinary Lean lanes are busy.
 # Never call sandbox, accept a local short circuit or alter the ordinary turn counter.
 hf_delivery_tick() {
@@ -1684,8 +1665,7 @@ worker() {
     # Selection used the current census, complete local diffs and the normal
     # filing order. The provisional artifact cannot add new picks or receipts.
     # Nothing is compiled here, so no check times line: early_check logged the check's own when it ran it.
-    if reuse_early_check "$BC/w$L" "$P" "$H" "$M" "$degraded" ||
-       reuse_hf_check "$BC/w$L" "$P" "$H" "$degraded"; then
+    if reuse_early_check "$BC/w$L" "$P" "$H" "$M" "$degraded"; then
       record "$BC/w$L" "$P" "$M" "$H"
       unset "LANE_ITEM[$L]" "LANE_T0[$L]"
       continue
