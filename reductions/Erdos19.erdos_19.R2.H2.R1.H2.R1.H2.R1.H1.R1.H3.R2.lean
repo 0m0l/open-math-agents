@@ -482,3 +482,4 @@ theorem main : H1 → H2 → OMA.R_Erdos19_erdos_19_R2_H2_R1_H2_R1_H2_R1_H1_R1.H
       exact ⟨b, hb, hfb⟩
 
 end OMA.R_Erdos19_erdos_19_R2_H2_R1_H2_R1_H2_R1_H1_R1_H3_R2
+-- ci rerun bump
