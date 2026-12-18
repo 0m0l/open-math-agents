@@ -157,15 +157,16 @@ class H(BaseHTTPRequestHandler):
             return self.send(200, {"ok": True, "updated": len(b.get("results", [])), "mismatches": sum(1 for r in b.get("results", []) if not r.get("match"))})
         if a == "mirror_pending":   # (tools/accept_mirror.sh) mirror_pending.json: the accepted rows, mirror_state 'pending'
             # unless a 'mirrored' call named them; seq ascending, seq > after, at most limit; mirror_off: 404 (an older site);
-            # mirror_kill: 403 with its text as the error (empty: accept_killed), the site's kill switch
+            # mirror_kill: 409 with its text as the error (empty: accept_killed), the site's kill switch or OMA_ACCEPT_CREDIT off
+            # (app/api/queue/route.ts: 409 accept_killed / accept_credit_off)
             if os.path.exists(os.path.join(D, "mirror_off")): return self.send(404, {"error": "mirror_disabled"})
-            if os.path.exists(os.path.join(D, "mirror_kill")): return self.send(403, {"error": read("mirror_kill", "").strip() or "accept_killed"})
+            if os.path.exists(os.path.join(D, "mirror_kill")): return self.send(409, {"error": read("mirror_kill", "").strip() or "accept_killed"})
             done = {int(x) for x in read("mirrored.done", "").split()}
             rows = sorted((r for r in json.loads(read("mirror_pending.json", "[]")) if r["seq"] not in done and r["seq"] > int(b.get("after") or 0)), key=lambda r: r["seq"])
             lim = max(1, int(b.get("limit") or 100))
             return self.send(200, {"ok": True, "files": rows[:lim], **({"more": True} if len(rows) > lim else {})})
         if a == "mirrored":   # logged to mirrored.log; its seqs no longer pending (mirrored.done); mirror_kill as above
-            if os.path.exists(os.path.join(D, "mirror_kill")): return self.send(403, {"error": read("mirror_kill", "").strip() or "accept_killed"})
+            if os.path.exists(os.path.join(D, "mirror_kill")): return self.send(409, {"error": read("mirror_kill", "").strip() or "accept_killed"})
             log("mirrored.log", {"seqs": b.get("seqs"), "mirror_sha": b.get("mirror_sha"), "already": b.get("already", False), "lagSeconds": b.get("lagSeconds")})
             with open(os.path.join(D, "mirrored.done"), "a") as f: f.write(" ".join(str(x) for x in b.get("seqs", [])) + "\n")
             return self.send(200, {"ok": True, "updated": len(b.get("seqs", []))})

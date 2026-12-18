@@ -1,44 +1,53 @@
 # Accept mirror (tools/accept_mirror.sh)
 
-Status: on a branch, OFF by default (`SITE_ACCEPT_MIRROR` unset or not `1`). Nothing here is live.
+Status: OFF by default (`SITE_ACCEPT_MIRROR` unset or not `1`). Go-live order: `docs/accept-live-runbook.md`.
 
 With credit at hz1 acceptance, the site credits a file once the checking server accepts it with a signed receipt. The
 file then waits in the site's queue as state `accepted`, `mirror_state = 'pending'`. The mirror puts these files on main
 in a few large commits, up to `ACCEPT_MIRROR_MAX` (2000) files each, instead of one push per claim. It reports each file
-back as `mirrored`.
+back with the queue's `mirrored` action (the site then sets `mirror_state = 'done'`).
 
 Mirroring never changes credit or points and never rewrites the receipt chain. It copies bytes the site has already
 decided on and reports where they are.
 
 ## Queue actions (app/api/queue; batch-pr.yml's OIDC token on main, like every lane action)
 
-Not implemented on the site yet. This is the shape the tool expects. It matches `sub_accept.mirror_sha` and
-`sub_accept.mirror_state` on `claude/shadow-accept-r1`.
+Implemented in `app/api/queue/route.ts` (`lib/submitstore.ts` `mirrorPending`, `mirrored`). Both actions answer only
+while `OMA_ACCEPT_CREDIT` is `1` and the kill switch is off.
 
 `mirror_pending {limit, after?}` (read only) returns:
 
 ```json
 {"ok": true, "more": false,
  "files": [{"seq": 1, "path": "proofs/x.lean", "sha256": "<hex64>", "gitBlob": "<hex40>", "content": "<the file>",
-            "acceptedAt": "2026-12-18T20:00:00.000Z",
+            "acceptedAt": "2026-12-18T20:00:00.000Z", "envCommit": "<hex40 or null>",
             "receipt": {"record": "<canonical JSON string>", "sig": "<base64>", "key_id": "<id>"}}]}
 ```
 
 - Rows are accepted receipts with `mirror_state = 'pending'`, in ascending `seq` order, with `seq > after`.
-- The site returns at most `limit` rows and stays within its own byte cap. `more: true` means more rows remain.
+- The site returns at most `limit` rows (`limit` is capped at 2000; default 200) and stays within its own byte cap.
+  `more: true` means more rows remain. A row whose body cannot be served yet ends the page there (`more: true`), so a
+  page can be empty while `more` is true; the tool then stops this round and the next run tries again.
+- `envCommit` is the receipt's environment commit; the tool takes the one inside the signed record first.
 - `content` is served the same way as a claim's `content`, from the files' bucket.
 - `git_blob` is accepted as a synonym of `gitBlob`.
 
 `mirrored {seqs, mirror_sha, already?, lagSeconds}` returns `{ok, updated}`. It records that the bytes of those
-receipts are on main in `mirror_sha` and sets `mirror_state = 'mirrored'`. It must be idempotent and must never
-credit.
+receipts are on main in `mirror_sha` (40 hex) and sets `mirror_state = 'done'` and `mirror_at`. `seqs` holds 1 to 2000
+receipt numbers, so `ACCEPT_MIRROR_MAX` is capped at 2000. It is idempotent (only rows still `pending` in state
+`accepted` change; `updated` counts them) and never credits.
 
 - `already: true` means the files were on main before the mirror ran. `mirror_sha` is then main's tip at the time it
   looked.
 - `lagSeconds` is `{min, median, max, n}`: the time in seconds from `accepted_at` until the file was on main.
 
-**Kill switch.** When `OMA_ACCEPT_KILL` is on or `OMA_ACCEPT_CREDIT` is off, both actions refuse with HTTP 403, 409 or
-423 and one of these errors:
+**Kill switch.** The site refuses both actions with HTTP 409:
+
+- `accept_killed` when `OMA_ACCEPT_KILL` is `1` or the D1 kill row (`sub_meta 'accept_kill'`, set by a re-check
+  mismatch) is present;
+- `accept_credit_off` when `OMA_ACCEPT_CREDIT` (or `OMA_ACCEPT_SHADOW`) is not `1`.
+
+The tool also treats HTTP 403 or 423 with any of these errors as a refusal (for older or future sites):
 
 - `accept_killed`
 - `accept_off`

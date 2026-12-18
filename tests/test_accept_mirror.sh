@@ -204,7 +204,7 @@ ACCEPT_MIRROR_MAX=2 ACCEPT_MIRROR_ROUNDS=5 run
 setup; row 1 proofs/p1.lean "p1"; publish; echo accept_killed > "$MOCK_SITE/mirror_kill"
 run
 [[ $RC == 0 && $(omain) == "$main0" && ! -s $MOCK_SITE/mirrored.log ]] || fail "kill: exit $RC, or pushed / reported"
-grep -q 'kill switch: HTTP 403 accept_killed' "$fx/err" || fail "kill: not logged: $(cat "$fx/err")"
+grep -q 'kill switch: HTTP 409 accept_killed' "$fx/err" || fail "kill: not logged: $(cat "$fx/err")"
 [[ $(calls mirror_pending) == 1 ]] || fail "kill: the refusal was tried again ($(calls mirror_pending) calls)"
 echo accept_credit_off > "$MOCK_SITE/mirror_kill"; run
 { [[ $RC == 0 && $(omain) == "$main0" ]] && grep -q 'accept_credit_off' "$fx/err"; } || fail "kill (credit off): exit $RC or pushed"

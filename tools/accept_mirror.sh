@@ -8,11 +8,13 @@
 # OFF unless SITE_ACCEPT_MIRROR=1 (the repository variable; anything else: exit 0 before any call, to the site or GitHub).
 #
 # The queue (app/api/queue, the batch job's OIDC token from batch-pr.yml on main, as tools/site_batch.sh):
-#   mirror_pending {limit, after?} -> {ok, files: [{seq, path, sha256, gitBlob, content, receipt: {record, sig, key_id}}],
-#           more?}: accepted receipts with mirror_state 'pending', seq ascending, seq > after, at most limit (and the
-#           site's byte cap); read only. (git_blob is taken as a synonym of gitBlob.)
-#   mirrored {seqs, mirror_sha, already?} -> {ok, updated}: those receipts' bytes are on main in mirror_sha (already: they
-#           were there before this job, at main's tip mirror_sha); mirror_state 'mirrored'. Idempotent; never credit.
+#   mirror_pending {limit, after?} -> {ok, more, files: [{seq, path, sha256, gitBlob, content, acceptedAt, envCommit,
+#           receipt: {record, sig, key_id}}]}: accepted receipts with mirror_state 'pending', seq ascending, seq > after,
+#           at most limit (the site caps it at 2000, and at its byte cap); read only. (git_blob is taken as a synonym of
+#           gitBlob.)
+#   mirrored {seqs (1-2000), mirror_sha, already?, lagSeconds?} -> {ok, updated}: those receipts' bytes are on main in
+#           mirror_sha (already: they were there before this job, at main's tip mirror_sha); the site sets mirror_state
+#           'done'. Idempotent; never credit.
 # (docs/accept-mirror.md)
 #
 # Per round: the pending rows read (pages of ACCEPT_MIRROR_PAGE, 200, up to ACCEPT_MIRROR_MAX); each file checked
@@ -40,8 +42,8 @@
 # ACCEPT_MIRROR_TRIES (6), ACCEPT_MIRROR_DEADLINE (epoch seconds), ACCEPT_MIRROR_KEYS (JSON {key_id: base64 raw Ed25519
 # public key}; test key ids, hz1-test*, only with ACCEPT_MIRROR_ALLOW_TEST_KEYS=1, never in production),
 # BATCH_PUSH_GAP, BATCH_PUSH_STAMP, SITE_LAND_YIELD_CAP.
-# Kill switch: the site's mirror actions refusing (OMA_ACCEPT_KILL, or OMA_ACCEPT_CREDIT off: an error such as accept_killed,
-# HTTP 403/404/409/423) stop the run at once, nothing pushed; checked again right before every push.
+# Kill switch: the site's mirror actions refusing (OMA_ACCEPT_KILL or the D1 kill row: HTTP 409 accept_killed;
+# OMA_ACCEPT_CREDIT off: HTTP 409 accept_credit_off; also taken: 403/423 with such an error, and any 404) stop the run at once, nothing pushed; checked again right before every push.
 # Mirror lag: accepted_at (the row's acceptedAt) -> on main, logged per report (min, median, max) and sent with it.
 # Exit: 0 done (or off, or nothing pending, or stopped by the kill switch); 1 an error; 3 stopped by a switch on main
 # (publisher lanes, land audit stop).
@@ -57,7 +59,8 @@ G=(git -C "$WS")
 SUB_RE="^(proofs|reductions|statements)/[A-Za-z0-9_.'-]+\.lean$"
 BOT_NAME="github-actions[bot]"; BOT_EMAIL="41898282+github-actions[bot]@users.noreply.github.com"
 num() { local v=${1:-}; [[ $v =~ ^[0-9]{1,7}$ ]] && (( 10#$v >= $3 && 10#$v <= $4 )) && echo $(( 10#$v )) || echo "$2"; }   # value, default, min, max
-MAX=$(num "${ACCEPT_MIRROR_MAX:-}" 2000 1 20000); PAGE=$(num "${ACCEPT_MIRROR_PAGE:-}" 200 1 2000)
+# (ACCEPT_MIRROR_MAX at most 2000: the site's 'mirrored' takes 1-2000 seqs and caps mirror_pending's limit at 2000)
+MAX=$(num "${ACCEPT_MIRROR_MAX:-}" 2000 1 2000); PAGE=$(num "${ACCEPT_MIRROR_PAGE:-}" 200 1 2000)
 ROUNDS=$(num "${ACCEPT_MIRROR_ROUNDS:-}" 1 1 1000); TRIES=$(num "${ACCEPT_MIRROR_TRIES:-}" 6 1 50)
 deadline=${ACCEPT_MIRROR_DEADLINE:-0}; [[ $deadline =~ ^[0-9]{1,12}$ ]] || deadline=0; deadline=$(( 10#$deadline ))
 time_left() { (( deadline == 0 || $(date +%s) + ${1:-0} <= deadline )); }
@@ -164,10 +167,10 @@ round() {
   # each row against its receipt, from the bytes served (one jq for every row's fields; the bytes, row by row)
   local skipped=0 n_row=0 why j row cf="$BC/mirror.content" rseq rpath ctype rcs rcp rcv rcsha rcblob renv rsha rblob racc
   declare -A BYPATH=()
-  jq -r '[(.seq | numbers | floor | tostring) // "", (.path | strings) // "", (.content | type),
+  jq -r '. as $row | [(.seq | numbers | floor | tostring) // "", (.path | strings) // "", (.content | type),
           ((.receipt.record | strings | fromjson? | objects) as $r | if $r then [($r.seq // "" | tostring), ($r.path // "" | tostring),
             ($r.verdict // "" | tostring), ($r.sha256 // "" | tostring), ($r.git_blob // "" | tostring),
-            ($r.env_commit // "" | strings | select(test("^[0-9a-f]{40}$"))) // ""] else ["-", "", "", "", "", ""] end)[],
+            (($r.env_commit // "" | strings | select(test("^[0-9a-f]{40}$"))) // ($row.envCommit // "" | strings | select(test("^[0-9a-f]{40}$"))) // "")] else ["-", "", "", "", "", ""] end)[],
           (.sha256 // "" | tostring), (.gitBlob // .git_blob // "" | tostring),
           (((.acceptedAt // .accepted_at) | strings | sub("\\.[0-9]+Z$"; "Z") | fromdateiso8601? | floor | tostring) // "")] | map(gsub("[\t\n]"; " ")) | @tsv' \
     "$BC/mirror.rows" > "$BC/mirror.fields" || { log "the rows could not be read: nothing mirrored"; return 1; }
