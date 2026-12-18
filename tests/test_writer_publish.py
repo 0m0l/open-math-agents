@@ -1228,6 +1228,59 @@ exec "$@"
                          self.rows[2]['path'])
 
     @unittest.skipUnless(os.environ.get('OMA_TEST_WRITER_LIFECYCLE_DB') == '1', 'requires isolated Postgres fixture')
+    def test_return_to_review_reason_on_the_real_store(self):
+        """On the real store (028 + 035, PGDATABASE): without 038 the reason is not sent and returned_reason stays
+        null; with 038 applied it is recorded; a one-argument call still works; after 038's rollback the one-argument
+        call is used again."""
+        real_store = writer.store
+        pending = Path(__file__).resolve().parents[1] / 'supabase/pending-review'
+
+        def apply(name):
+            subprocess.run(['psql', '-XAtq', '-1', '-v', 'ON_ERROR_STOP=1', '-f', pending / name],
+                           check=True, capture_output=True, env=writer.writer_admission.database_environment())
+
+        def review(pr):
+            head = f'{pr:040x}'
+            return int(real_store(
+                "INSERT INTO merger_handoff.review (pr, ref_key, filing_at, files, parents, head, checked_base, "
+                "policy_tree, blob, path, mode, queue_row) "
+                f"VALUES ({pr}, '{pr}', now(), jsonb_build_array(jsonb_build_object('path', 'proofs/r{pr}.lean', "
+                f"'blob', '{head}', 'mode', 'new')), ARRAY['{head}'], '{head}', '{head}', '{head}', '{head}', "
+                f"'proofs/r{pr}.lean', 'new', E'{pr}\\t{head}\\t1') RETURNING id;"))
+
+        def reason(row_id):
+            return real_store(f"SELECT disposition || ' ' || coalesce(returned_reason, '-') FROM merger_handoff.review "
+                              f"WHERE id = {row_id};")
+        try:
+            real_store("DELETE FROM merger_handoff.attempt;")
+            first = review(9101)
+            with patch.object(writer, 'restore_request'):
+                writer.return_to_review(self.root, [dict(id=first)], 'publisher-off')
+            self.assertEqual(reason(first), 'retry -')
+            apply('038_return_reason.sql')
+            apply('038_return_reason.sql')
+            self.assertEqual(real_store("SELECT count(*) FROM pg_proc WHERE proname = 'return_to_review';"), '1')
+            second, third, fourth = review(9102), review(9103), review(9104)
+            with patch.object(writer, 'restore_request'):
+                writer.return_to_review(self.root, [dict(id=second)], 'inputs-changed')
+                writer.return_to_review(self.root, [dict(id=fourth)], 'Not a reason')
+            self.assertEqual(reason(second), 'retry inputs-changed')
+            self.assertEqual(reason(fourth), 'retry invalid')
+            self.assertEqual(real_store(f'SELECT merger_handoff.return_to_review(ARRAY[{third}]::bigint[]);'), 't')
+            self.assertEqual(reason(third), 'retry -')
+            with self.assertRaises(RuntimeError):
+                real_store(f"SELECT merger_handoff.return_to_review(ARRAY[{third}]::bigint[], 'Bad Reason');")
+            apply('038_return_reason_rollback.sql')
+            fifth = review(9105)
+            with patch.object(writer, 'restore_request'):
+                writer.return_to_review(self.root, [dict(id=fifth)], 'pr-changed')
+            self.assertEqual(reason(fifth), 'retry -')
+            self.assertEqual(reason(second), 'retry inputs-changed')   # (the rollback keeps reasons written)
+        finally:
+            apply('038_return_reason_rollback.sql')
+            real_store("DELETE FROM merger_handoff.review WHERE pr BETWEEN 9101 AND 9105;")
+
+    @unittest.skipUnless(os.environ.get('OMA_TEST_WRITER_LIFECYCLE_DB') == '1', 'requires isolated Postgres fixture')
     def test_process_replacement_after_lost_push_and_confirmation_reply(self):
         private, order, deadline = self.setup_handoff()
         from writer_admission import offer, review_state, snapshot
@@ -1344,7 +1397,8 @@ def _literals(sql):
 
 
 class FakeHandoff:
-    """merger_handoff after migration 035, at the Python boundary."""
+    """merger_handoff after migration 035, at the Python boundary (revision_038 1: with 038's return_to_review(items,
+    why), which records the reason in returned_reason)."""
 
     def __init__(self):
         self.rows, self.attempt, self.admit_until = {}, None, None
@@ -1352,6 +1406,7 @@ class FakeHandoff:
         self.credits = []
         self.lock = _threading.Lock()
         self.sql = []
+        self.revision_038 = 0
 
     def admission(self, until):
         with self.lock:
@@ -1410,12 +1465,19 @@ class FakeHandoff:
                     self.credits.append((member['id'], member['merge']))
                 self.attempt, self.settled_at = None, time.time()
                 return 't'
+            if "to_regclass('merger_handoff.schema_version')" in sql:
+                return 'true'
+            if "schema_version WHERE migration = '038'" in sql:
+                return str(self.revision_038)
             if 'merger_handoff.return_to_review(' in sql:
+                why = _literals(sql)
+                if why and not self.revision_038:
+                    raise AssertionError('return_to_review(items, why) on a store without 038')
                 if self.attempt:
                     return 'f'
                 for number in _re.search(r'ARRAY\[([0-9,]*)\]', sql)[1].split(','):
                     if self.rows.get(int(number), {}).get('disposition', 'x') is None:
-                        self.rows[int(number)]['disposition'] = 'retry'
+                        self.rows[int(number)].update(disposition='retry', returned_reason=why[0] if why else None)
                 return 't'
             if 'merger_handoff.completed()' in sql:
                 merges = dict(self.credits)
@@ -1899,6 +1961,26 @@ class SolePublisherTest(PublisherTest):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn('backlog pass skipped', result.stdout)
         self.assertFalse((self.root / 'gh-called').exists())
+
+    def test_a_returned_pr_row_records_its_reason_only_where_the_store_has_038(self):
+        """038: return_to_review(items, why). The reason the publisher logs is passed only when schema_version names
+        038 (read at each return); on a store without it the one-argument call is used, as before."""
+        publisher, cold = self.cold_publisher()
+        with patch('sys.stdout', new_callable=__import__('io').StringIO) as out:
+            publisher.return_rows([self.rows[0]], 'pr-changed')
+            self.assertEqual((self.fake.rows[1]['disposition'], self.fake.rows[1]['returned_reason']), ('retry', None))
+            self.assertTrue(any(sql.endswith('ARRAY[1]::bigint[]);') for sql in self.fake.sql))
+            self.fake.revision_038 = 1
+            publisher.return_rows([self.rows[1]], 'inputs-changed')
+            publisher.return_rows([self.rows[2]], 'Not a reason')
+        self.assertEqual((self.fake.rows[2]['disposition'], self.fake.rows[2]['returned_reason']),
+                         ('retry', 'inputs-changed'))
+        self.assertEqual(self.fake.rows[3]['returned_reason'], 'invalid')
+        self.assertIn('returned 1 checked reviews (inputs-changed)', out.getvalue())
+        # A reason the store cannot take is cut to its first word, else 'invalid' (as return_lane does).
+        self.assertEqual([writer.checked_reason(r) for r in ('pr-changed', 'lint proofs/a.lean', 'chain-refused more',
+                                                             'Bad reason', None)],
+                         ['pr-changed', 'lint proofs/a.lean', 'chain-refused', 'invalid', 'invalid'])
 
     # --- fetch timeouts degrade the pass instead of ending it (sole publisher) ---------------------------------------
 

@@ -797,13 +797,40 @@ def checkout_inputs(repo, tips, candidates, root=None, wide=False, chunk=None, s
     return [row for row in candidates if row['head'] in present and row['checked_base'] in present]
 
 
+# The schema revision of 038 whose return_to_review(items, why) records why a PR row went back (038_return_reason.sql:
+# schema_version ('038', 1)). A store without it (028 alone, 035 without 038, after 038's rollback) is called with the
+# items alone, as before: the reason is then only logged. So the code and 038 can be deployed in either order.
+RETURN_REASON_REVISION = 1
+
+
+def return_reason_stored():
+    """True when the store names itself 038 revision >= RETURN_REASON_REVISION (schema_version), read on every call so
+    a migration or its rollback is followed without a restart; any other answer is False (the one-argument call)."""
+    if store("SELECT (to_regclass('merger_handoff.schema_version') IS NOT NULL)::text;") != 'true':
+        return False
+    revision = store("SELECT coalesce(max(revision), 0) FROM merger_handoff.schema_version WHERE migration = '038';")
+    return bool(re.fullmatch(r'[0-9]{1,9}', revision)) and int(revision) >= RETURN_REASON_REVISION
+
+
+def checked_reason(reason):
+    """reason as 038's return_to_review accepts it (writer_admission.RETURNED, as return_lane checks it): else its
+    first word, else 'invalid', so the row still goes back instead of failing every turn."""
+    if writer_admission.RETURNED.fullmatch(f'returned {reason}'):
+        return reason
+    word = reason.split(' ', 1)[0] if isinstance(reason, str) else ''
+    return word if writer_admission.RETURNED.fullmatch(f'returned {word}') else 'invalid'
+
+
 def return_to_review(root, rows, reason=None):
     if not rows:
         return
     for row in rows:
         restore_request(root, row)
     ids = ','.join(str(int(row['id'])) for row in rows)
-    if store(f'SET synchronous_commit = on;\nSELECT merger_handoff.return_to_review(ARRAY[{ids}]::bigint[]);') != 't':
+    if reason is not None:
+        reason = checked_reason(reason)
+    why = f', {literal(reason)}' if reason is not None and return_reason_stored() else ''
+    if store(f'SET synchronous_commit = on;\nSELECT merger_handoff.return_to_review(ARRAY[{ids}]::bigint[]{why});') != 't':
         raise RuntimeError('writer still owns these reviews')
     print(f'{datetime.now(timezone.utc):%H:%M:%S} durable writer: returned {len(rows)} checked reviews'
           + (f' ({reason})' if reason else ''), flush=True)

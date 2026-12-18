@@ -134,6 +134,35 @@ if q -1 -f "$repo/supabase/pending-review/036_publisher_widen.sql" >/dev/null 2>
 fi
 q -c "update merger_handoff.schema_version set revision = 12 where migration = '035'" >/dev/null
 [[ $(row) == '20000 500 5000 500' ]]
+# 038 (on 035 revision >= 12): return_to_review(items, why default null) replaces return_to_review(items) in one
+# transaction (no second overload), keeps its EXECUTE grants, never grants PUBLIC, records ('038', 1); its rollback
+# puts 028's function back exactly, with the same grants.
+fn() { q -c "select string_agg(p.oid::regprocedure::text, ',') from pg_proc p
+             where p.pronamespace = 'merger_handoff'::regnamespace and p.proname = 'return_to_review'"; }
+may() { [[ $(q -c "select has_function_privilege('$1', 'merger_handoff.return_to_review($2)', 'execute')") == "$3" ]]; }
+shape038=$(shape)
+[[ $(fn) == 'merger_handoff.return_to_review(bigint[])' ]] || { echo "FAIL: before 038: $(fn)" >&2; exit 1; }
+may oma_migration_probe 'bigint[]' t || { echo "FAIL: before 038: no EXECUTE grant" >&2; exit 1; }
+may public 'bigint[]' f || { echo "FAIL: before 038: PUBLIC" >&2; exit 1; }
+apply 038_return_reason.sql
+once038=$(shape)
+apply 038_return_reason.sql
+[[ $(shape) == "$once038" && $once038 != "$shape038" ]] || { echo "FAIL: 038 not idempotent" >&2; exit 1; }
+[[ $(fn) == 'merger_handoff.return_to_review(bigint[],text)' ]] || { echo "FAIL: 038 left $(fn)" >&2; exit 1; }
+may oma_migration_probe 'bigint[], text' t || { echo "FAIL: 038 lost the EXECUTE grant" >&2; exit 1; }
+may public 'bigint[], text' f || { echo "FAIL: 038 granted PUBLIC" >&2; exit 1; }
+[[ $(q -c "select revision from merger_handoff.schema_version where migration = '038'") == 1 ]] || { echo "FAIL: 038 row" >&2; exit 1; }
+q -1 -f "$repo/supabase/pending-review/038_return_reason_rollback.sql" >/dev/null
+q -1 -f "$repo/supabase/pending-review/038_return_reason_rollback.sql" >/dev/null
+[[ $(shape) == "$shape038" ]] || { echo "FAIL: 038 rollback" >&2; exit 1; }
+may oma_migration_probe 'bigint[]' t || { echo "FAIL: 038 rollback lost the EXECUTE grant" >&2; exit 1; }
+may public 'bigint[]' f || { echo "FAIL: 038 rollback granted PUBLIC" >&2; exit 1; }
+[[ $(q -c "select count(*) from merger_handoff.schema_version where migration = '038'") == 0 ]] || { echo "FAIL: 038 row kept" >&2; exit 1; }
+q -c "update merger_handoff.schema_version set revision = 11 where migration = '035'" >/dev/null
+if q -1 -f "$repo/supabase/pending-review/038_return_reason.sql" >/dev/null 2>&1; then
+  echo "FAIL: 038 ran on 035 revision 11" >&2; exit 1
+fi
+q -c "update merger_handoff.schema_version set revision = 12 where migration = '035'" >/dev/null
 # Batch and site rows must be decided, settled and 72 h old before a rollback; shadow rows are simply dropped.
 q -c "select merger_handoff.offer(jsonb_build_object('lane', 'site', 'ref_key', 'c1:1', 'head', '$head',
         'checked_base', '$head', 'filing_at', '2026-12-13T10:00:00Z',
@@ -191,8 +220,12 @@ if q -1 -f "$repo/supabase/pending-review/036_publisher_widen.sql" >/dev/null 2>
 fi
 q -1 -f "$repo/supabase/pending-review/036_publisher_widen_rollback.sql" >/dev/null
 [[ $(shape) == "$before" ]]
+# On 028 alone 038 refuses too.
+if q -1 -f "$repo/supabase/pending-review/038_return_reason.sql" >/dev/null 2>&1; then
+  echo "FAIL: 038 ran without 035" >&2; exit 1
+fi
 [[ $(q -c "select count(*) || ' ' || min(pr) from merger_handoff.review") == '1 19' ]]
 apply 035_publisher.sql
 [[ $(shape) == "$once" ]]
 can 'jsonb, integer, boolean'
-echo 'Migration 035 is idempotent, back-fills 028 rows, keeps 028 limits until use, keeps grants, and its rollback restores 028 exactly; 036 widens only the limits row and rolls back.'
+echo 'Migration 035 is idempotent, back-fills 028 rows, keeps 028 limits until use, keeps grants, and its rollback restores 028 exactly; 036 widens only the limits row and rolls back; 038 swaps the return_to_review signature, keeps its grants and rolls back exactly.'
