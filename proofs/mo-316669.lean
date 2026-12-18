@@ -1,5 +1,4 @@
 import OMAStatements.S_mo_316669
-import Mathlib
 
 open OMA.S_mo_316669
 
@@ -14,15 +13,12 @@ theorem OMA.solution : type_of% @OMA.S_mo_316669.main := by
     change s (z*s z - w*s w) = z*s z - w*s w ∧
       (z*s z - w*s w)^2 + (2*z*s w)*s (2*z*s w) = 1 ∧ _
     refine ⟨?_, ?_, z, ?_⟩
-    · simp only [map_sub, map_mul]
+    · simp [map_sub, map_mul]
       rw [hs z, hs w]
       ring
-    · simp only [map_mul, map_ofNat]
-      rw [show s (s w) = w by exact hs w]
-      calc
-        (z*s z - w*s w)^2 + (2*z*s w) * (2*s z*w) =
-            (z*s z + w*s w)^2 := by ring
-        _ = 1 := by rw [hp]; ring
+    · simp [map_mul, map_ofNat]
+      rw [hs w]
+      linear_combination (z*s z + w*s w + 1) * hp
     · change z*s z = (1+(z*s z-w*s w))/2
       apply (eq_div_iff h2).2
       linear_combination hp
@@ -42,7 +38,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_316669.main := by
     · let w := s b / (2*s u)
       have hn : s u ≠ 0 := by simpa using h
       have hw : s w = b / (2*u) := by
-        simp only [w,map_div₀,map_mul,map_ofNat,hs b,hs u]
+        simp [w,map_div₀,map_mul,map_ofNat,hs b,hs u]
       have hnw : w * s w = (1-t)/2 := by
         rw [hw]
         dsimp [w]
@@ -55,3 +51,4 @@ theorem OMA.solution : type_of% @OMA.S_mo_316669.main := by
         rw [hu,hnw]; field_simp; ring
       · change 2*u*s w = b
         rw [hw]; field_simp
+
