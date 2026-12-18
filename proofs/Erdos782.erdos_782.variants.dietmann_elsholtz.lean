@@ -8,7 +8,7 @@ The proof follows R. Dietmann and C. Elsholtz, *Hilbert cubes in progression-fre
 /-!
 Fermat's descent, adapted from Michael Piscitelli, Erdos672/NoFourSquaresInAP.lean,
 https://github.com/herakles-dev/erdos672-four-squares-lean at be8bcb6ddb9f8c3dc43e3535a34b0d4f3075c6ed.
-Only the dependency closure of no_four_squares_in_ap is retained; namespace changed.
+Only the dependency closure of r7 is retained; namespace changed.
 SPDX-License-Identifier: Apache-2.0
                                  Apache License
                            Version 2.0, January 2004
@@ -92,7 +92,7 @@ SPDX-License-Identifier: Apache-2.0
       Contribution(s) alone or by combination of their Contribution(s)
       with the Work to which such Contribution(s) was submitted. If You
       institute patent litigation against any entity (including a
-      cross-claim or counterclaim in a lawsuit) alleging that the Work
+      r8-claim or counterclaim in a lawsuit) alleging that the Work
       or a Contribution incorporated within the Work constitutes direct
       or contributory patent infringement, then any patent licenses
       granted to You under this License for that Work shall terminate
@@ -215,7 +215,7 @@ SPDX-License-Identifier: Apache-2.0
 
 namespace OMA.Fermat782
 
-private theorem eq_zero_of_sq_eq_two_mul_sq_nat :
+theorem q0 :
     ∀ b : ℕ, ∀ a : ℕ, a ^ 2 = 2 * b ^ 2 → b = 0 := by
   intro b
   induction b using Nat.strong_induction_on with
@@ -235,15 +235,15 @@ private theorem eq_zero_of_sq_eq_two_mul_sq_nat :
         have hexp : (2 * k + 1) ^ 2 = 2 * (2 * k ^ 2 + 2 * k) + 1 := by ring
         rw [hexp] at hab; omega
 
-private theorem eq_zero_of_sq_eq_two_mul_sq (a b : ℤ) (h : a ^ 2 = 2 * b ^ 2) : b = 0 := by
+theorem q1 (a b : ℤ) (h : a ^ 2 = 2 * b ^ 2) : b = 0 := by
   have hnat : a.natAbs ^ 2 = 2 * b.natAbs ^ 2 := by
     have h1 : (a.natAbs : ℤ) ^ 2 = 2 * (b.natAbs : ℤ) ^ 2 := by
       rw [Int.natAbs_sq, Int.natAbs_sq]; exact h
     exact_mod_cast h1
-  have := eq_zero_of_sq_eq_two_mul_sq_nat b.natAbs a.natAbs hnat
+  have := q0 b.natAbs a.natAbs hnat
   simpa using this
 
-private theorem fsap_three_dvd_of_sq_add_sq (a b : ℤ) (h : (3 : ℤ) ∣ a ^ 2 + b ^ 2) :
+theorem q2 (a b : ℤ) (h : (3 : ℤ) ∣ a ^ 2 + b ^ 2) :
     (3 : ℤ) ∣ a ∧ (3 : ℤ) ∣ b := by
   have key : ∀ x y : ZMod 3, x ^ 2 + y ^ 2 = 0 → x = 0 ∧ y = 0 := by decide
   have hz : ((a ^ 2 + b ^ 2 : ℤ) : ZMod 3) = 0 := by
@@ -254,7 +254,7 @@ private theorem fsap_three_dvd_of_sq_add_sq (a b : ℤ) (h : (3 : ℤ) ∣ a ^ 2
   · exact_mod_cast (ZMod.intCast_zmod_eq_zero_iff_dvd a 3).mp ha
   · exact_mod_cast (ZMod.intCast_zmod_eq_zero_iff_dvd b 3).mp hb
 
-private theorem fsap_descent_core (x y a b : ℤ) (hx : x ≠ 0) (hy : y ≠ 0)
+theorem q3 (x y a b : ℤ) (hx : x ≠ 0) (hy : y ≠ 0)
     (hxy : IsCoprime x y) (hab : IsCoprime a b) (hy2 : 2 ∣ y)
     (h1 : x ^ 2 - y ^ 2 = a ^ 2 - b ^ 2) (h2 : x * y = 2 * (a * b)) :
     ∃ X Y : ℤ, X ≠ 0 ∧ Y ≠ 0 ∧ IsCoprime X Y ∧ (∃ Z, X ^ 2 + Y ^ 2 = Z ^ 2) ∧
@@ -314,12 +314,12 @@ private theorem fsap_descent_core (x y a b : ℤ) (hx : x ≠ 0) (hy : y ≠ 0)
   · exact absurd hk3 (by norm_num)
   · exfalso
     have h3 : (3 : ℤ) ∣ x₁ ^ 2 + y₂ ^ 2 := ⟨y₁ ^ 2, by rw [hk]; ring⟩
-    obtain ⟨h3a, h3b⟩ := fsap_three_dvd_of_sq_add_sq x₁ y₂ h3
+    obtain ⟨h3a, h3b⟩ := q2 x₁ y₂ h3
     have hu := hc12.isUnit_of_dvd' h3a h3b
     rw [Int.isUnit_iff] at hu
     omega
 
-private theorem fsap_concordant_descent_odd (X Y : ℤ) (hX : X ≠ 0) (hY : Y ≠ 0)
+theorem q4 (X Y : ℤ) (hX : X ≠ 0) (hY : Y ≠ 0)
     (hXY : IsCoprime X Y) (hXodd : X % 2 = 1)
     (hZ : ∃ Z, X ^ 2 + Y ^ 2 = Z ^ 2) (hW : ∃ W, X ^ 2 + 4 * Y ^ 2 = W ^ 2) :
     ∃ X' Y' : ℤ, X' ≠ 0 ∧ Y' ≠ 0 ∧ IsCoprime X' Y' ∧ (∃ Z, X' ^ 2 + Y' ^ 2 = Z ^ 2) ∧
@@ -373,11 +373,11 @@ private theorem fsap_concordant_descent_odd (X Y : ℤ) (hX : X ≠ 0) (hY : Y �
   have hcore : ∃ X' Y' : ℤ, X' ≠ 0 ∧ Y' ≠ 0 ∧ IsCoprime X' Y' ∧ (∃ Z, X' ^ 2 + Y' ^ 2 = Z ^ 2) ∧
       (∃ W, X' ^ 2 + 4 * Y' ^ 2 = W ^ 2) ∧ X'.natAbs * Y'.natAbs * 2 ≤ a.natAbs * b.natAbs := by
     rcases hpar' with ⟨ha2, hb2⟩ | ⟨ha2, hb2⟩
-    · obtain ⟨X', Y', h1, h2, h3, h4, h5, h6⟩ := fsap_descent_core b a n m hb ha hcab.symm
+    · obtain ⟨X', Y', h1, h2, h3, h4, h5, h6⟩ := q3 b a n m hb ha hcab.symm
         hcmn.symm (Int.dvd_of_emod_eq_zero ha2) (by linear_combination hab1)
         (by linear_combination hab)
       exact ⟨X', Y', h1, h2, h3, h4, h5, by rw [mul_comm a.natAbs]; exact h6⟩
-    · exact fsap_descent_core a b m n ha hb hcab hcmn (Int.dvd_of_emod_eq_zero hb2) hab1.symm hab
+    · exact q3 a b m n ha hb hcab hcmn (Int.dvd_of_emod_eq_zero hb2) hab1.symm hab
   obtain ⟨X', Y', h1, h2, h3, h4, h5, h6⟩ := hcore
   refine ⟨X', Y', h1, h2, h3, h4, h5, ?_⟩
   have habn : a.natAbs * b.natAbs = 2 * (m.natAbs * n.natAbs) := by
@@ -393,7 +393,7 @@ private theorem fsap_concordant_descent_odd (X Y : ℤ) (hX : X ≠ 0) (hY : Y �
     Nat.le_mul_of_pos_left _ hXpos
   omega
 
-private theorem fsap_concordant_descent (X Y : ℤ) (hX : X ≠ 0) (hY : Y ≠ 0)
+theorem q5 (X Y : ℤ) (hX : X ≠ 0) (hY : Y ≠ 0)
     (hXY : IsCoprime X Y)
     (hZ : ∃ Z, X ^ 2 + Y ^ 2 = Z ^ 2) (hW : ∃ W, X ^ 2 + 4 * Y ^ 2 = W ^ 2) :
     ∃ X' Y' : ℤ, X' ≠ 0 ∧ Y' ≠ 0 ∧ IsCoprime X' Y' ∧ (∃ Z, X' ^ 2 + Y' ^ 2 = Z ^ 2) ∧
@@ -423,25 +423,25 @@ private theorem fsap_concordant_descent (X Y : ℤ) (hX : X ≠ 0) (hY : Y ≠ 0
       exact mul_left_cancel₀ (by norm_num) h4
     have hW' : ∃ W, Y ^ 2 + 4 * X₀ ^ 2 = W ^ 2 := ⟨Z, by rw [hX₀] at hZ; linear_combination hZ⟩
     obtain ⟨X', Y', h1, h2, h3, h4, h5, h6⟩ :=
-      fsap_concordant_descent_odd Y X₀ hY hX₀ne hcop hYo hZ' hW'
+      q4 Y X₀ hY hX₀ne hcop hYo hZ' hW'
     refine ⟨X', Y', h1, h2, h3, h4, h5, ?_⟩
     have hXn : X.natAbs = 2 * X₀.natAbs := by rw [hX₀]; omega
     rw [hXn]
     have e : 2 * X₀.natAbs * Y.natAbs = 2 * (Y.natAbs * X₀.natAbs) := by ring
     rw [e]; omega
-  · exact fsap_concordant_descent_odd X Y hX hY hXY (Int.odd_iff.mp hXo) hZ hW
+  · exact q4 X Y hX hY hXY (Int.odd_iff.mp hXo) hZ hW
 
-private theorem fsap_no_concordant_pair : ∀ N : ℕ, ∀ X Y : ℤ, X.natAbs * Y.natAbs = N →
+theorem q6 : ∀ N : ℕ, ∀ X Y : ℤ, X.natAbs * Y.natAbs = N →
     X ≠ 0 → Y ≠ 0 → IsCoprime X Y → (∃ Z, X ^ 2 + Y ^ 2 = Z ^ 2) →
     (∃ W, X ^ 2 + 4 * Y ^ 2 = W ^ 2) → False := by
   intro N
   induction N using Nat.strong_induction_on with
   | _ N ih =>
     intro X Y hN hX hY hXY hZ hW
-    obtain ⟨X', Y', hX', hY', hXY', hZ', hW', hlt⟩ := fsap_concordant_descent X Y hX hY hXY hZ hW
+    obtain ⟨X', Y', hX', hY', hXY', hZ', hW', hlt⟩ := q5 X Y hX hY hXY hZ hW
     exact ih _ (hN ▸ hlt) X' Y' rfl hX' hY' hXY' hZ' hW'
 
-private theorem fsap_four_ap_all_odd (r s t u : ℤ) (h1 : r ^ 2 + t ^ 2 = 2 * s ^ 2)
+theorem q7 (r s t u : ℤ) (h1 : r ^ 2 + t ^ 2 = 2 * s ^ 2)
     (h2 : s ^ 2 + u ^ 2 = 2 * t ^ 2) (hprim : Int.gcd (Int.gcd r s) (Int.gcd t u) = 1) :
     Odd r ∧ Odd s ∧ Odd t ∧ Odd u := by
   have hro : Odd r := by
@@ -484,7 +484,7 @@ private theorem fsap_four_ap_all_odd (r s t u : ℤ) (h1 : r ^ 2 + t ^ 2 = 2 * s
     exact (Int.odd_pow' two_ne_zero).mp (Int.odd_iff.mpr this)
   exact ⟨hro, hso, hto, huo⟩
 
-private theorem fsap_four_ap_coprime (r s t u : ℤ) (hro : Odd r) (h1 : r ^ 2 + t ^ 2 = 2 * s ^ 2)
+theorem q8 (r s t u : ℤ) (hro : Odd r) (h1 : r ^ 2 + t ^ 2 = 2 * s ^ 2)
     (h2 : s ^ 2 + u ^ 2 = 2 * t ^ 2) (hprim : Int.gcd (Int.gcd r s) (Int.gcd t u) = 1) :
     IsCoprime r t := by
   rw [Int.isCoprime_iff_gcd_eq_one]
@@ -518,7 +518,7 @@ private theorem fsap_four_ap_coprime (r s t u : ℤ) (hro : Odd r) (h1 : r ^ 2 +
   rw [hprim] at hg
   exact Nat.dvd_one.mp hg
 
-private theorem fsap_four_way_factor (P Q P' Q' : ℤ) (hP : P ≠ 0)
+theorem q9 (P Q P' Q' : ℤ) (hP : P ≠ 0)
     (hPQ : IsCoprime P Q) (hP'Q' : IsCoprime P' Q') (h : P * Q = P' * Q') :
     ∃ g h p q : ℤ, P = g * p ∧ Q = h * q ∧ P' = g * q ∧ Q' = h * p ∧
       IsCoprime g h ∧ IsCoprime p q ∧ IsCoprime g p ∧ IsCoprime g q ∧
@@ -541,7 +541,7 @@ private theorem fsap_four_way_factor (P Q P' Q' : ℤ) (hP : P ≠ 0)
   · exact hPQ.of_mul_left_right.of_mul_right_left.symm
   · exact hP'Q'.of_mul_left_right.of_mul_right_right.symm
 
-private theorem fsap_concordant_of_params (X Y p q g h : ℤ) (hXsq : X ^ 2 = (g * h) ^ 2)
+theorem r1 (X Y p q g h : ℤ) (hXsq : X ^ 2 = (g * h) ^ 2)
     (hYsq : Y ^ 2 = (p * q) ^ 2) (hA : (q ^ 2 - p ^ 2) ^ 2 = X ^ 2)
     (hB : (g ^ 2 - h ^ 2) ^ 2 = 4 * Y ^ 2) (heven : Even (g ^ 2 - h ^ 2)) :
     (∃ Z, X ^ 2 + Y ^ 2 = Z ^ 2) ∧ ∃ W, X ^ 2 + 4 * Y ^ 2 = W ^ 2 := by
@@ -553,7 +553,7 @@ private theorem fsap_concordant_of_params (X Y p q g h : ℤ) (hXsq : X ^ 2 = (g
     exact mul_left_cancel₀ (by norm_num) h4
   · linear_combination -hA + 4 * hYsq
 
-private theorem fsap_concordant_of_four_params (g h p q : ℤ) (hg : g ≠ 0) (hh : h ≠ 0)
+theorem r2 (g h p q : ℤ) (hg : g ≠ 0) (hh : h ≠ 0)
     (hp : p ≠ 0) (hq : q ≠ 0)
     (hgh : IsCoprime g h) (hpq : IsCoprime p q) (hgp : IsCoprime g p) (hgq : IsCoprime g q)
     (hhp : IsCoprime h p) (hhq : IsCoprime h q)
@@ -604,7 +604,7 @@ private theorem fsap_concordant_of_four_params (g h p q : ℤ) (hg : g ≠ 0) (h
       · exact ⟨p * q, by rw [hB]; ring⟩
       · exact ⟨-(p * q), by rw [hB]; ring⟩
     refine ⟨g * h, p * q, mul_ne_zero hg hh, mul_ne_zero hp hq, hXY, ?_⟩
-    exact fsap_concordant_of_params (g * h) (p * q) p q g h rfl rfl
+    exact r1 (g * h) (p * q) p q g h rfl rfl
       (by rw [hA]; linear_combination (g * h) ^ 2 * hA2')
       (by rw [hB]; linear_combination (p * q) ^ 2 * hB2') hBeven
   · have hB1 : B.natAbs = 1 := by rw [hA1] at hABn; omega
@@ -616,11 +616,11 @@ private theorem fsap_concordant_of_four_params (g h p q : ℤ) (hg : g ≠ 0) (h
       · exact ⟨g * h, by rw [hA]; ring⟩
       · exact ⟨-(g * h), by rw [hA]; ring⟩
     refine ⟨p * q, g * h, mul_ne_zero hp hq, mul_ne_zero hg hh, hXY.symm, ?_⟩
-    exact fsap_concordant_of_params (p * q) (g * h) h g q p (by ring) (by ring)
+    exact r1 (p * q) (g * h) h g q p (by ring) (by ring)
       (by rw [hB]; linear_combination (p * q) ^ 2 * hB2')
       (by rw [hA]; linear_combination (g * h) ^ 2 * hA2') hAeven
 
-private theorem four_squares_ap_descent_step_primitive (r s t u : ℤ)
+theorem r3 (r s t u : ℤ)
     (hr : 0 < r) (hrs : r < s) (hst : s < t) (htu : t < u)
     (h1 : r ^ 2 + t ^ 2 = 2 * s ^ 2) (h2 : s ^ 2 + u ^ 2 = 2 * t ^ 2)
     (hprim : Int.gcd (Int.gcd r s) (Int.gcd t u) = 1) :
@@ -628,12 +628,12 @@ private theorem four_squares_ap_descent_step_primitive (r s t u : ℤ)
       r' ^ 2 + t' ^ 2 = 2 * s' ^ 2 ∧ s' ^ 2 + u' ^ 2 = 2 * t' ^ 2 ∧
       u'.natAbs < u.natAbs := by
   exfalso
-  obtain ⟨hro, hso, hto, huo⟩ := fsap_four_ap_all_odd r s t u h1 h2 hprim
-  have hcrt : IsCoprime r t := fsap_four_ap_coprime r s t u hro h1 h2 hprim
+  obtain ⟨hro, hso, hto, huo⟩ := q7 r s t u h1 h2 hprim
+  have hcrt : IsCoprime r t := q8 r s t u hro h1 h2 hprim
   have hcsu : IsCoprime s u := by
     have hprim' : Int.gcd (Int.gcd u t) (Int.gcd s r) = 1 := by
       rw [Int.gcd_comm u t, Int.gcd_comm s r, Int.gcd_comm]; exact hprim
-    exact (fsap_four_ap_coprime u t s r huo (by linear_combination h2) (by linear_combination h1)
+    exact (q8 u t s r huo (by linear_combination h2) (by linear_combination h1)
       hprim').symm
   obtain ⟨P, hP⟩ : Even (t + r) := hto.add_odd hro
   obtain ⟨Q, hQ⟩ : Even (t - r) := hto.sub_odd hro
@@ -658,7 +658,7 @@ private theorem four_squares_ap_descent_step_primitive (r s t u : ℤ)
     have : 4 * (P * Q) = 4 * (P' * Q') := by linear_combination -h1 - h2
     exact mul_left_cancel₀ (by norm_num) this
   obtain ⟨g, h, p, q, hPg, hQh, hP'g, hQ'h, hgh, hpq, hgp, hgq, hhp, hhq⟩ :=
-    fsap_four_way_factor P Q P' Q' hPpos.ne' hcPQ hcP'Q' hprod
+    q9 P Q P' Q' hPpos.ne' hcPQ hcP'Q' hprod
   have hg : g ≠ 0 := by rintro rfl; simp at hPg; exact hPpos.ne' hPg
   have hp : p ≠ 0 := by rintro rfl; simp at hPg; exact hPpos.ne' hPg
   have hh : h ≠ 0 := by rintro rfl; simp at hQh; exact hQpos.ne' hQh
@@ -669,10 +669,10 @@ private theorem four_squares_ap_descent_step_primitive (r s t u : ℤ)
       linear_combination -h2
     exact mul_left_cancel₀ two_ne_zero this
   obtain ⟨X, Y, hX, hY, hXY, hZ, hW⟩ :=
-    fsap_concordant_of_four_params g h p q hg hh hp hq hgh hpq hgp hgq hhp hhq key
-  exact fsap_no_concordant_pair _ X Y rfl hX hY hXY hZ hW
+    r2 g h p q hg hh hp hq hgh hpq hgp hgq hhp hhq key
+  exact q6 _ X Y rfl hX hY hXY hZ hW
 
-private theorem four_squares_ap_descent_step (r s t u : ℤ)
+theorem r4 (r s t u : ℤ)
     (hr : 0 < r) (hrs : r < s) (hst : s < t) (htu : t < u)
     (h1 : r ^ 2 + t ^ 2 = 2 * s ^ 2) (h2 : s ^ 2 + u ^ 2 = 2 * t ^ 2) :
     ∃ r' s' t' u' : ℤ, 0 < r' ∧ r' < s' ∧ s' < t' ∧ t' < u' ∧
@@ -680,7 +680,7 @@ private theorem four_squares_ap_descent_step (r s t u : ℤ)
       u'.natAbs < u.natAbs := by
   by_cases hprim : Int.gcd (Int.gcd r s) (Int.gcd t u) = 1
   · -- Primitive configuration: the genuine Fermat descent.
-    exact four_squares_ap_descent_step_primitive r s t u hr hrs hst htu h1 h2 hprim
+    exact r3 r s t u hr hrs hst htu h1 h2 hprim
   · -- Non-primitive: divide out `g := gcd (gcd r s) (gcd t u) ≥ 2`. The two relations are
     -- homogeneous of degree 2, so they persist; ordering and positivity persist; and the largest
     -- root strictly shrinks.
@@ -738,7 +738,7 @@ private theorem four_squares_ap_descent_step (r s t u : ℤ)
       rw [Int.natAbs_lt_iff_sq_lt]; nlinarith [hu0pos, hu0_lt_u]
     exact ⟨r0, s0, t0, u0, hr0pos, hr0s0, hs0t0, ht0u0, h1', h2', hshrink⟩
 
-theorem four_squares_ap_descent (r s t u : ℤ)
+theorem r5 (r s t u : ℤ)
     (hr : 0 < r) (hrs : r < s) (hst : s < t) (htu : t < u)
     (h1 : r ^ 2 + t ^ 2 = 2 * s ^ 2) (h2 : s ^ 2 + u ^ 2 = 2 * t ^ 2) : False := by
   suffices H : ∀ N : ℕ, ∀ r s t u : ℤ, u.natAbs = N →
@@ -750,10 +750,10 @@ theorem four_squares_ap_descent (r s t u : ℤ)
   | _ N ih =>
     intro r s t u hN hr hrs hst htu h1 h2
     obtain ⟨r', s', t', u', hr', hrs', hst', htu', h1', h2', hlt⟩ :=
-      four_squares_ap_descent_step r s t u hr hrs hst htu h1 h2
+      r4 r s t u hr hrs hst htu h1 h2
     exact ih u'.natAbs (hN ▸ hlt) r' s' t' u' rfl hr' hrs' hst' htu' h1' h2'
 
-private theorem no_four_squares_in_ap_pos (r s t u D : ℤ) (hD : 0 < D)
+theorem r6 (r s t u D : ℤ) (hD : 0 < D)
     (h1 : s ^ 2 = r ^ 2 + D) (h2 : t ^ 2 = s ^ 2 + D) (h3 : u ^ 2 = t ^ 2 + D) : False := by
   have c1 : r ^ 2 + t ^ 2 = 2 * s ^ 2 := by linarith
   have c2 : s ^ 2 + u ^ 2 = 2 * t ^ 2 := by linarith
@@ -782,20 +782,20 @@ private theorem no_four_squares_in_ap_pos (r s t u D : ℤ) (hD : 0 < D)
       have hr0 : r ^ 2 = 0 := by rw [← hRsq, ← h]; ring
       have hs2 : s ^ 2 = D := by linarith
       have ht2 : t ^ 2 = 2 * s ^ 2 := by linarith
-      have hs0 := eq_zero_of_sq_eq_two_mul_sq t s ht2
+      have hs0 := q1 t s ht2
       rw [hs0] at hs2; simp at hs2; omega
   have c1' : R ^ 2 + T ^ 2 = 2 * S ^ 2 := by rw [hRsq, hTsq, hSsq]; exact c1
   have c2' : S ^ 2 + U ^ 2 = 2 * T ^ 2 := by rw [hSsq, hUsq, hTsq]; exact c2
-  exact four_squares_ap_descent R S T U hRpos hRS hST hTU c1' c2'
+  exact r5 R S T U hRpos hRS hST hTU c1' c2'
 
-theorem no_four_squares_in_ap (r s t u D : ℤ) (hD : D ≠ 0)
+theorem r7 (r s t u D : ℤ) (hD : D ≠ 0)
     (h1 : s ^ 2 = r ^ 2 + D) (h2 : t ^ 2 = s ^ 2 + D) (h3 : u ^ 2 = t ^ 2 + D) : False := by
   rcases lt_trichotomy D 0 with hneg | hzero | hpos
   · -- `D < 0`: `u², t², s², r²` is an AP with positive common difference `-D`.
-    exact no_four_squares_in_ap_pos u t s r (-D) (by linarith)
+    exact r6 u t s r (-D) (by linarith)
       (by linarith) (by linarith) (by linarith)
   · exact hD hzero
-  · exact no_four_squares_in_ap_pos r s t u D hpos h1 h2 h3
+  · exact r6 r s t u D hpos h1 h2 h3
 
 end OMA.Fermat782
 
@@ -805,7 +805,7 @@ namespace OMA.Quadratic782
 variable {p : ℕ} [Fact p.Prime]
 
 /-- Distinct translates of the quadratic character have inner product -1. -/
-theorem cross (hp : p ≠ 2) {a b : ZMod p} (hab : a ≠ b) :
+theorem r8 (hp : p ≠ 2) {a b : ZMod p} (hab : a ≠ b) :
     ∑ x : ZMod p, (quadraticChar (ZMod p)) (x+a) * (quadraticChar (ZMod p)) (x+b) = -1 := by
   classical
   let e := (((Equiv.addRight b).trans (Equiv.inv (ZMod p))).trans
@@ -831,7 +831,7 @@ theorem cross (hp : p ≠ 2) {a b : ZMod p} (hab : a ≠ b) :
   simp only [Finset.sum_ite_eq', Finset.mem_univ, if_true] at he
   omega
 
-theorem diag (a : ZMod p) : ∑ x : ZMod p, (quadraticChar (ZMod p)) (x+a)*(quadraticChar (ZMod p)) (x+a) ≤ p := by
+theorem r9 (a : ZMod p) : ∑ x : ZMod p, (quadraticChar (ZMod p)) (x+a)*(quadraticChar (ZMod p)) (x+a) ≤ p := by
   classical
   calc
     _ ≤ ∑ _x : ZMod p, (1:ℤ) := sum_le_sum fun x _ => by
@@ -841,7 +841,7 @@ theorem diag (a : ZMod p) : ∑ x : ZMod p, (quadraticChar (ZMod p)) (x+a)*(quad
     _ = _ := by simp [ZMod.card]
 
 /-- Orthogonality of the translates bounds the second moment for any finite set. -/
-theorem energy (hp : p ≠ 2) (B : Finset (ZMod p)) :
+theorem v0 (hp : p ≠ 2) (B : Finset (ZMod p)) :
     (∑ x : ZMod p, (∑ b ∈ B, (quadraticChar (ZMod p)) (x+b))^2) ≤ (p:ℤ) * B.card := by
   classical
   calc
@@ -853,11 +853,11 @@ theorem energy (hp : p ≠ 2) (B : Finset (ZMod p)) :
       apply sum_le_sum; intro a _
       apply sum_le_sum; intro b _
       split_ifs with h
-      · subst b; exact diag a
-      · rw [cross hp h]; decide
+      · subst b; exact r9 a
+      · rw [r8 hp h]; decide
     _ = _ := by simp [mul_comm]
 
-theorem row (B : Finset (ZMod p)) (x : ZMod p) (hs : ∀ b ∈ B, IsSquare (x+b)) :
+theorem v1 (B : Finset (ZMod p)) (x : ZMod p) (hs : ∀ b ∈ B, IsSquare (x+b)) :
     (B.card:ℤ) - 1 ≤ ∑ b ∈ B, (quadraticChar (ZMod p)) (x+b) := by
   classical
   have he (b : ZMod p) (hb : b ∈ B) :
@@ -870,7 +870,7 @@ theorem row (B : Finset (ZMod p)) (x : ZMod p) (hs : ∀ b ∈ B, IsSquare (x+b)
   simp only [sum_const, nsmul_eq_mul, mul_one, sum_ite_eq]
   split_ifs <;> omega
 
-theorem field_bound (A B : Finset (ZMod p)) (hs : ∀ a ∈ A, ∀ b ∈ B, IsSquare (a+b))
+theorem v2 (A B : Finset (ZMod p)) (hs : ∀ a ∈ A, ∀ b ∈ B, IsSquare (a+b))
     (q : ℕ) (hq : 2 ≤ q) (hp : p ≠ 2) (hpq : p ≤ q^2) :
     min A.card B.card ≤ 2*q := by
   classical
@@ -879,12 +879,12 @@ theorem field_bound (A B : Finset (ZMod p)) (hs : ∀ a ∈ A, ∀ b ∈ B, IsSq
   obtain ⟨D,hDB,hD⟩ := exists_subset_card_eq (show 2*q+1 ≤ B.card by omega)
   have lower : ∑ _x ∈ C, ((2*q:ℤ)^2) ≤ ∑ x ∈ C, (∑ b ∈ D, (quadraticChar (ZMod p)) (x+b))^2 := by
     apply sum_le_sum; intro x hx
-    have hr := row D x (fun b hb => hs x (hCA hx) b (hDB hb))
+    have hr := v1 D x (fun b hb => hs x (hCA hx) b (hDB hb))
     rw [hD] at hr; push_cast at hr
     nlinarith
   have hsub : (∑ x ∈ C, (∑ b ∈ D, (quadraticChar (ZMod p)) (x+b))^2) ≤ ∑ x : ZMod p, (∑ b ∈ D, (quadraticChar (ZMod p)) (x+b))^2 :=
     sum_le_sum_of_subset_of_nonneg (subset_univ _) (fun x _ _ => sq_nonneg _)
-  have hh := lower.trans (hsub.trans (energy hp D))
+  have hh := lower.trans (hsub.trans (v0 hp D))
   simp [hC,hD] at hh
   have hq' : (2:ℤ) ≤ q := by exact_mod_cast hq
   have hpq' : (p:ℤ) ≤ (q:ℤ)^2 := by exact_mod_cast hpq
@@ -903,7 +903,7 @@ theorem residues (A B : Finset ℕ) (hs : ∀ a ∈ A, ∀ b ∈ B, IsSquare (a+
       Finset.image_image]
     simp [Function.comp_def, ZMod.val_natCast]
   rw [card, card]
-  apply field_bound (project A) (project B) _ q hq ho hpq
+  apply v2 (project A) (project B) _ q hq ho hpq
   rintro x hx y hy
   change x ∈ A.image (fun n : ℕ => (n:ZMod p)) at hx
   change y ∈ B.image (fun n : ℕ => (n:ZMod p)) at hy
@@ -914,63 +914,63 @@ theorem residues (A B : Finset ℕ) (hs : ∀ a ∈ A, ∀ b ∈ B, IsSquare (a+
 
 end OMA.Quadratic782
 
-/-! Growth and bisection of a Hilbert cube in the squares, following Dietmann–Elsholtz.
-At a new generator of size t the preceding cube has no three consecutive terms of a
+/-! Growth and bisection of a Hilbert v8 in the squares, following Dietmann–Elsholtz.
+At a new generator of size t the preceding v8 has no three consecutive terms of a
 t-progression; otherwise its union with its translate would have all four. -/
 namespace OMA.Growth782
 open Finset Filter
 
-def shifts (X : Finset ℤ) (t : ℤ) := X.image (· + t)
+def v3 (X : Finset ℤ) (t : ℤ) := X.image (· + t)
 
-private lemma mem_shift {X : Finset ℤ} {t z : ℤ} : z ∈ shifts X t ↔ z-t ∈ X := by
+lemma v4 {X : Finset ℤ} {t z : ℤ} : z ∈ v3 X t ↔ z-t ∈ X := by
   constructor
   · rintro h; obtain ⟨a,ha,rfl⟩ := mem_image.mp h; simpa using ha
   · intro h; exact mem_image.mpr ⟨z-t,h,by omega⟩
 
-private lemma card_shift (X : Finset ℤ) (t : ℤ) : (shifts X t).card = X.card :=
+lemma v5 (X : Finset ℤ) (t : ℤ) : (v3 X t).card = X.card :=
   card_image_of_injective _ (fun _ _ h => add_right_cancel h)
 
-private def Free (X : Finset ℤ) : Prop := ∀ z t : ℤ, 0<t →
+def v6 (X : Finset ℤ) : Prop := ∀ z t : ℤ, 0<t →
   z∈X → z+t∈X → z+2*t∈X → z+3*t∈X → False
 
-private lemma grow (X : Finset ℤ) (t : ℤ) (ht : 0<t) (h : Free (X ∪ shifts X t)) :
-    3*X.card ≤ 2*(X ∪ shifts X t).card := by
-  let I := X ∩ shifts X t
-  have subset : I ∪ shifts I (-t) ⊆ X := by
+lemma v7 (X : Finset ℤ) (t : ℤ) (ht : 0<t) (h : v6 (X ∪ v3 X t)) :
+    3*X.card ≤ 2*(X ∪ v3 X t).card := by
+  let I := X ∩ v3 X t
+  have subset : I ∪ v3 I (-t) ⊆ X := by
     intro a ha
     rcases mem_union.mp ha with ha|ha
     · exact (mem_inter.mp ha).1
-    · have hb := (mem_inter.mp (mem_shift.mp ha)).2
-      exact (show a- -t-t = a by omega) ▸ mem_shift.mp hb
-  have dis : Disjoint I (shifts I (-t)) := by
+    · have hb := (mem_inter.mp (v4.mp ha)).2
+      exact (show a- -t-t = a by omega) ▸ v4.mp hb
+  have dis : Disjoint I (v3 I (-t)) := by
     apply disjoint_left.mpr
     intro a ha hb
-    have a0 := mem_shift.mp (mem_inter.mp ha).2
+    have a0 := v4.mp (mem_inter.mp ha).2
     have a1 := (mem_inter.mp ha).1
-    have a2 : a+t ∈ X := by simpa using (mem_inter.mp (mem_shift.mp hb)).1
+    have a2 : a+t ∈ X := by simpa using (mem_inter.mp (v4.mp hb)).1
     apply h (a-t) t ht (mem_union_left _ a0)
       (mem_union_left _ (by convert a1 using 1; omega))
       (mem_union_left _ (by convert a2 using 1; omega))
-    exact mem_union_right _ (mem_shift.mpr (by convert a2 using 1; omega))
+    exact mem_union_right _ (v4.mpr (by convert a2 using 1; omega))
   have size := card_le_card subset
-  rw [card_union_of_disjoint dis,card_shift] at size
-  have comb := card_union_add_card_inter X (shifts X t)
-  rw [card_shift] at comb
+  rw [card_union_of_disjoint dis,v5] at size
+  have comb := card_union_add_card_inter X (v3 X t)
+  rw [v5] at comb
   dsimp only [I] at size
   omega
 
-def cube {ι : Type*} [DecidableEq ι] (I : Finset ι) (a : ℤ) (b : ι → ℤ) : Finset ℤ :=
+def v8 {ι : Type*} [DecidableEq ι] (I : Finset ι) (a : ℤ) (b : ι → ℤ) : Finset ℤ :=
   I.powerset.image (fun J => a + ∑ i ∈ J, b i)
 
-private lemma mem_cube {ι : Type*} [DecidableEq ι] {I : Finset ι} {a z : ℤ} {b : ι → ℤ} :
-    z ∈ cube I a b ↔ ∃ J ⊆ I, z = a + ∑ i ∈ J, b i := by
-  simp [cube,eq_comm]
+lemma v9 {ι : Type*} [DecidableEq ι] {I : Finset ι} {a z : ℤ} {b : ι → ℤ} :
+    z ∈ v8 I a b ↔ ∃ J ⊆ I, z = a + ∑ i ∈ J, b i := by
+  simp [v8,eq_comm]
 
-private lemma cube_insert {ι : Type*} [DecidableEq ι] (I : Finset ι) (j : ι)
+lemma w0 {ι : Type*} [DecidableEq ι] (I : Finset ι) (j : ι)
     (hj : j∉I) (a : ℤ) (b : ι → ℤ) :
-    cube (insert j I) a b = cube I a b ∪ shifts (cube I a b) (b j) := by
+    v8 (insert j I) a b = v8 I a b ∪ v3 (v8 I a b) (b j) := by
   ext z
-  rw [mem_union,mem_shift,mem_cube,mem_cube,mem_cube]
+  rw [mem_union,v4,v9,v9,v9]
   constructor
   · rintro ⟨J,hJ,rfl⟩
     by_cases h : j∈J
@@ -990,61 +990,29 @@ private lemma cube_insert {ι : Type*} [DecidableEq ι] (I : Finset ι) (j : ι)
       rw [sum_insert (fun hj' => hj (hJ hj'))]
       omega
 
-private theorem exponential {ι : Type*} [DecidableEq ι] (I : Finset ι) (a : ℤ)
-    (b : ι → ℤ) (hb : ∀ i,0<b i) (hf : Free (cube I a b)) :
-    (3/2 : ℝ)^I.card ≤ (cube I a b).card := by
+theorem w1 {ι : Type*} [DecidableEq ι] (I : Finset ι) (a : ℤ)
+    (b : ι → ℤ) (hb : ∀ i,0<b i) (hf : v6 (v8 I a b)) :
+    (3/2 : ℝ)^I.card ≤ (v8 I a b).card := by
   induction I using Finset.induction_on with
-  | empty => simp [cube]
+  | empty => simp [v8]
   | insert j I hj ih =>
-    rw [cube_insert _ _ hj] at hf ⊢
-    have old : Free (cube I a b) := fun z t ht h0 h1 h2 h3 =>
+    rw [w0 _ _ hj] at hf ⊢
+    have old : v6 (v8 I a b) := fun z t ht h0 h1 h2 h3 =>
       hf z t ht (mem_union_left _ h0) (mem_union_left _ h1) (mem_union_left _ h2) (mem_union_left _ h3)
     have hh := ih old
-    have bound : 3*((cube I a b).card:ℝ) ≤ 2*((cube I a b ∪ shifts (cube I a b) (b j)).card:ℝ) := by
-      exact_mod_cast grow (cube I a b) (b j) (hb j) hf
+    have bound : 3*((v8 I a b).card:ℝ) ≤ 2*((v8 I a b ∪ v3 (v8 I a b) (b j)).card:ℝ) := by
+      exact_mod_cast v7 (v8 I a b) (b j) (hb j) hf
     rw [card_insert_of_notMem hj,pow_succ]
     linarith
 
-def NoFour : Prop := ∀ x t : ℤ, 0<t → IsSquare x → IsSquare (x+t) →
+def w2 : Prop := ∀ x t : ℤ, 0<t → IsSquare x → IsSquare (x+t) →
   IsSquare (x+2*t) → IsSquare (x+3*t) → False
 
-theorem noFour_of_catalogue (f : Set.IsAPOfLengthFree {n : ℕ | IsSquare n} 4) : NoFour := by
-  intro x t ht h0 h1 h2 h3
-  have hx : 0≤x := by obtain ⟨w,rfl⟩ := h0; exact mul_self_nonneg _
-  lift x to ℕ using hx
-  lift t to ℕ using ht.le
-  have pos : 0<t := by exact_mod_cast ht
-  let u (i : ℕ) := x+i*t
-  have sqs (i : ℕ) (hi : i<4) : IsSquare (u i) := by
-    interval_cases i
-    · simpa [u] using (show IsSquare x by exact_mod_cast h0)
-    · simpa [u] using (show IsSquare (x+t) by exact_mod_cast h1)
-    · exact_mod_cast h2
-    · exact_mod_cast h3
-  have inj : Function.Injective u := fun i j e => Nat.eq_of_mul_eq_mul_right pos (Nat.add_left_cancel e)
-  let S := (range 4).image u
-  have hcard : S.card = 4 := by simp [S,card_image_of_injective _ inj]
-  have square : (↑S : Set ℕ) ⊆ {n : ℕ | IsSquare n} := by
-    intros z hz
-    obtain ⟨i,hi,rfl⟩ := mem_image.mp hz
-    exact sqs i (mem_range.mp hi)
-  have ap : (↑S : Set ℕ).IsAPOfLength 4 := by
-    refine ⟨x,t,?_,?_⟩
-    · simpa using congrArg (fun a : ℕ => (a:ℕ∞)) hcard
-    · ext z
-      constructor
-      · intro hz
-        obtain ⟨i,hi,rfl⟩ := mem_image.mp hz
-        exact ⟨i,by exact_mod_cast mem_range.mp hi,rfl⟩
-      · rintro ⟨i,hi,rfl⟩
-        exact mem_image.mpr ⟨i,mem_range.mpr (by exact_mod_cast hi),rfl⟩
-  exact (by decide : ¬ (4:ℕ∞)≤1) (f _ square ap)
-
-def LogBound : Prop := ∃ C : ℝ, 0<C ∧ ∀ᶠ N : ℕ in atTop, ∀ A B : Finset ℕ,
+def w3 : Prop := ∃ C : ℝ, 0<C ∧ ∀ᶠ N : ℕ in atTop, ∀ A B : Finset ℕ,
   (∀ a∈A,a≤N) → (∀ b∈B,b≤N) → (∀ a∈A,∀ b∈B, IsSquare (a+b)) →
   ((min A.card B.card : ℕ):ℝ) ≤ C*Real.log N
 
-theorem upper_nat (no4 : NoFour) (hbnd : LogBound) :
+theorem upper_nat (no4 : w2) (hbnd : w3) :
     type_of% @Erdos782.erdos_782.variants.dietmann_elsholtz := by
   obtain ⟨C,hC,hN⟩ := hbnd
   have tend : Tendsto (fun N : ℕ => Real.log (Real.log N)) atTop atTop :=
@@ -1059,20 +1027,20 @@ theorem upper_nat (no4 : NoFour) (hbnd : LogBound) :
   let T := univ \ S
   have ht : T.card = d-d/2 := by simp [T,card_sdiff_of_subset hsub,hs]
   have dis : Disjoint S T := disjoint_left.mpr fun _ hx hy => (mem_sdiff.mp hy).2 hx
-  let A := cube S a b
-  let B := cube T 0 b
+  let A := v8 S a b
+  let B := v8 T 0 b
   have sums : ∀ x∈A,∀ y∈B, IsSquare (x+y) ∧ 1≤x+y ∧ x+y≤N := by
     intro x hx y hy
-    obtain ⟨I,hI,ex⟩ := mem_cube.mp hx
-    obtain ⟨J,hJ,ey⟩ := mem_cube.mp hy
+    obtain ⟨I,hI,ex⟩ := v9.mp hx
+    obtain ⟨J,hJ,ey⟩ := v9.mp hy
     apply full
     refine ⟨I∪J,?_⟩
     rw [sum_union (dis.mono hI hJ),ex,ey]; ring
-  have zeroB : 0∈B := mem_cube.mpr ⟨∅,empty_subset _,by simp⟩
-  have baseA : a∈A := mem_cube.mpr ⟨∅,empty_subset _,by simp⟩
+  have zeroB : 0∈B := v9.mpr ⟨∅,empty_subset _,by simp⟩
+  have baseA : a∈A := v9.mpr ⟨∅,empty_subset _,by simp⟩
   have Apos (x : ℤ) (hx : x∈A) : 0≤x := by have := (sums x hx 0 zeroB).2.1; omega
   have Bpos (x : ℤ) (hx : x∈B) : 0≤x := by
-    obtain ⟨J,_,rfl⟩ := mem_cube.mp hx
+    obtain ⟨J,_,rfl⟩ := v9.mp hx
     exact add_nonneg le_rfl (sum_nonneg fun i _ => (pos i).le)
   have inj {S : Finset ℤ} (nn : ∀ x∈S,0≤x) : (S.image Int.toNat).card = S.card := by
     apply card_image_of_injOn
@@ -1091,21 +1059,21 @@ theorem upper_nat (no4 : NoFour) (hbnd : LogBound) :
     push_cast
     simpa [Int.toNat_of_nonneg (Apos u hu),Int.toNat_of_nonneg (Bpos v hv)] using (sums u hu v hv).1)
   rw [inj Apos,inj Bpos] at size
-  have freeA : Free A := by
+  have freeA : v6 A := by
     intro x t h h0 h1 h2 h3
     apply no4 x t h <;> first
       | simpa using (sums _ h0 _ zeroB).1
       | simpa using (sums _ h1 _ zeroB).1
       | simpa using (sums _ h2 _ zeroB).1
       | simpa using (sums _ h3 _ zeroB).1
-  have freeB : Free B := by
+  have freeB : v6 B := by
     intro x t h h0 h1 h2 h3
     apply no4 (a+x) t h (sums _ baseA _ h0).1
     · simpa only [add_assoc] using (sums _ baseA _ h1).1
     · simpa only [add_assoc] using (sums _ baseA _ h2).1
     · simpa only [add_assoc] using (sums _ baseA _ h3).1
-  have front := exponential S a b pos freeA
-  have back := exponential T 0 b pos freeB
+  have front := w1 S a b pos freeA
+  have back := w1 T 0 b pos freeB
   rw [hs] at front
   rw [ht] at back
   have hpow : (3/2:ℝ)^(d/2) ≤ C*Real.log N := by
@@ -1123,23 +1091,23 @@ theorem upper_nat (no4 : NoFour) (hbnd : LogBound) :
 end OMA.Growth782
 
 /-! A two-set larger sieve. For a prime with at most 2q occupied classes, the
-4q elements of one summand supply at least 2q distinct colliding pairs. The
-primes dividing the difference of a fixed pair have total logarithmic weight
+4q elements of one summand supply at least 2q distinct colliding w5. The
+w7 dividing the difference of a fixed pair have total logarithmic weight
 at most log N. -/
 namespace OMA.Sieve782
 open Finset Real Filter
 
-def Projected : Prop := ∀ A B : Finset ℕ, (∀ a∈A,∀ b∈B,IsSquare (a+b)) →
+def w4 : Prop := ∀ A B : Finset ℕ, (∀ a∈A,∀ b∈B,IsSquare (a+b)) →
   ∀ q p : ℕ, 2≤q → p.Prime → p≠2 → p≤q^2 →
   min (A.image (· % p)).card (B.image (· % p)).card ≤ 2*q
 
-private def pairs (A : Finset ℕ) := (A ×ˢ A).filter (fun z => z.2<z.1)
-private def hits (A : Finset ℕ) (p : ℕ) := (pairs A).filter (fun z => z.1%p=z.2%p)
-private def primes (q : ℕ) := (Nat.primesLE (q^2)).erase 2
+def w5 (A : Finset ℕ) := (A ×ˢ A).filter (fun z => z.2<z.1)
+def w6 (A : Finset ℕ) (p : ℕ) := (w5 A).filter (fun z => z.1%p=z.2%p)
+def w7 (q : ℕ) := (Nat.primesLE (q^2)).erase 2
 
-private lemma collisions (A : Finset ℕ) (p : ℕ) :
-    A.card ≤ (A.image (·%p)).card + (hits A p).card := by
-  let seen := (hits A p).image Prod.fst
+lemma w8 (A : Finset ℕ) (p : ℕ) :
+    A.card ≤ (A.image (·%p)).card + (w6 A p).card := by
+  let seen := (w6 A p).image Prod.fst
   have later (x y : ℕ) (hx : x∈A) (hy : y∈A) (lt : y<x) (eqn : x%p=y%p) : x∈seen :=
     mem_image.mpr ⟨(x,y),mem_filter.mpr ⟨mem_filter.mpr ⟨mem_product.mpr ⟨hx,hy⟩,lt⟩,eqn⟩,rfl⟩
   have rest : (A\seen).card ≤ (A.image (·%p)).card := by
@@ -1154,14 +1122,14 @@ private lemma collisions (A : Finset ℕ) (p : ℕ) :
       · exact (xn (later x y xA yA h e)).elim
   exact card_le_card_sdiff_add_card.trans (Nat.add_le_add rest card_image_le)
 
-private lemma one_pair {N q : ℕ} (A : Finset ℕ) (hs : ∀ x∈A,x≤N)
-    (z : ℕ × ℕ) (hz : z∈pairs A) :
-    (∑ p ∈ primes q, if z.1%p=z.2%p then Real.log p else 0) ≤ Real.log N := by
+lemma w9 {N q : ℕ} (A : Finset ℕ) (hs : ∀ x∈A,x≤N)
+    (z : ℕ × ℕ) (hz : z∈w5 A) :
+    (∑ p ∈ w7 q, if z.1%p=z.2%p then Real.log p else 0) ≤ Real.log N := by
   obtain ⟨both,lt⟩ := mem_filter.mp hz
   let d := z.1-z.2
   have hd : 0<d := Nat.sub_pos_of_lt lt
   have small : d≤N := (Nat.sub_le ..).trans (hs _ (mem_product.mp both).1)
-  let U := (primes q).filter (fun p => z.1%p=z.2%p)
+  let U := (w7 q).filter (fun p => z.1%p=z.2%p)
   have sub : U ⊆ d.primeFactors := by
     intro p hp
     obtain ⟨prime,eqn⟩ := mem_filter.mp hp
@@ -1177,34 +1145,34 @@ private lemma one_pair {N q : ℕ} (A : Finset ℕ) (hs : ∀ x∈A,x≤N)
       exact fun p hp => by exact_mod_cast (Nat.prime_of_mem_primeFactors (sub hp)).ne_zero
     _ ≤ Real.log N := Real.log_le_log (by exact_mod_cast po) (by exact_mod_cast (Nat.le_of_dvd hd dvd).trans small)
 
-private lemma weighted {N q : ℕ} (hN : 1≤N) (A : Finset ℕ) (hs : ∀ x∈A,x≤N) :
-    (∑ p ∈ primes q, ((hits A p).card:ℝ)*Real.log p) ≤ (A.card:ℝ)^2*Real.log N := by
-  have eqn (p : ℕ) : ((hits A p).card:ℝ) * Real.log p =
-      ∑ z ∈ pairs A, if z.1%p=z.2%p then Real.log p else 0 := by
-    rw [← sum_filter]; simp [hits]
+lemma x0 {N q : ℕ} (hN : 1≤N) (A : Finset ℕ) (hs : ∀ x∈A,x≤N) :
+    (∑ p ∈ w7 q, ((w6 A p).card:ℝ)*Real.log p) ≤ (A.card:ℝ)^2*Real.log N := by
+  have eqn (p : ℕ) : ((w6 A p).card:ℝ) * Real.log p =
+      ∑ z ∈ w5 A, if z.1%p=z.2%p then Real.log p else 0 := by
+    rw [← sum_filter]; simp [w6]
   simp_rw [eqn]
   rw [sum_comm]
-  have hc : (pairs A).card ≤ A.card^2 := by simpa [pairs,sq] using (card_filter_le (s:=A ×ˢ A) (p:=fun z => z.2<z.1))
+  have hc : (w5 A).card ≤ A.card^2 := by simpa [w5,sq] using (card_filter_le (s:=A ×ˢ A) (p:=fun z => z.2<z.1))
   calc
-    _ ≤ ∑ _z ∈ pairs A, Real.log N := sum_le_sum fun z hz => one_pair A hs z hz
-    _ = ((pairs A).card:ℝ) * Real.log N := by simp
+    _ ≤ ∑ _z ∈ w5 A, Real.log N := sum_le_sum fun z hz => w9 A hs z hz
+    _ = ((w5 A).card:ℝ) * Real.log N := by simp
     _ ≤ _ := mul_le_mul_of_nonneg_right (by exact_mod_cast hc) (Real.log_nonneg (by exact_mod_cast hN))
 
-private lemma log_sqrt {x : ℝ} (hx : 0≤x) : Real.log x ≤ 2*√x := by
+lemma x1 {x : ℝ} (hx : 0≤x) : Real.log x ≤ 2*√x := by
   have hh := Real.log_le_rpow_div hx (by norm_num : (0:ℝ)<1/2)
   rw [← Real.sqrt_eq_rpow] at hh
   linarith
 
-private lemma prime_mass {q : ℕ} (hq : 65536≤q) :
-    (q:ℝ)^2/4 ≤ ∑ p ∈ primes q, Real.log p := by
+lemma x2 {q : ℕ} (hq : 65536≤q) :
+    (q:ℝ)^2/4 ≤ ∑ p ∈ w7 q, Real.log p := by
   have big : (65536:ℝ)≤q := by exact_mod_cast hq
   have hq' : (0:ℝ)≤q := Nat.cast_nonneg _
   have rt : (256:ℝ) ≤ √q := by rw [Real.le_sqrt (by norm_num) hq']; norm_num; exact hq
   have logq : Real.log q ≤ q/128 := by
-    nlinarith [log_sqrt hq',Real.sq_sqrt hq',mul_nonneg (Real.sqrt_nonneg (q:ℝ)) (sub_nonneg.mpr rt)]
+    nlinarith [x1 hq',Real.sq_sqrt hq',mul_nonneg (Real.sqrt_nonneg (q:ℝ)) (sub_nonneg.mpr rt)]
   have rt2 : Real.sqrt ((q:ℝ)^2+1) ≤ q+1 := by
     rw [Real.sqrt_le_iff]; constructor <;> nlinarith
-  have lognext := log_sqrt (x := (q:ℝ)^2+1) (by positivity)
+  have lognext := x1 (x := (q:ℝ)^2+1) (by positivity)
   have h := Chebyshev.theta_ge (q^2)
   rw [Chebyshev.theta_eq_sum_primesLE_log] at h
   push_cast at h
@@ -1212,12 +1180,12 @@ private lemma prime_mass {q : ℕ} (hq : 65536≤q) :
   have mem : 2∈Nat.primesLE (q^2) := Nat.mem_primesLE.mpr ⟨by nlinarith, Nat.prime_two⟩
   rw [← sum_erase_add _ _ mem] at h
   norm_num only [Nat.cast_ofNat] at h
-  dsimp [primes]
+  dsimp [w7]
   nlinarith [Real.log_two_gt_d9,Real.log_two_lt_d9,
     mul_le_mul_of_nonneg_left logq hq', mul_le_mul_of_nonneg_left Real.log_two_gt_d9.le (sq_nonneg (q:ℝ)),
     mul_nonneg hq' (sub_nonneg.mpr big)]
 
-theorem logBound (localBound : Projected) : Growth782.LogBound := by
+theorem logBound (localBound : w4) : Growth782.w3 := by
   refine ⟨300000,by norm_num,?_⟩
   filter_upwards [eventually_ge_atTop 4] with N hn
   intro A B hA hB square
@@ -1235,27 +1203,27 @@ theorem logBound (localBound : Projected) : Growth782.LogBound := by
     obtain ⟨U,uA,uc⟩ := exists_subset_card_eq (s:=A) (n:=4*q) (h4.trans (min_le_left ..))
     obtain ⟨V,vB,vc⟩ := exists_subset_card_eq (s:=B) (n:=4*q) (h4.trans (min_le_right ..))
     have proj := localBound U V (fun a ha b hb => square a (uA ha) b (vB hb)) q
-    have each (p : ℕ) (hp : p∈primes q) : 2*q ≤ (hits U p).card + (hits V p).card := by
+    have each (p : ℕ) (hp : p∈w7 q) : 2*q ≤ (w6 U p).card + (w6 V p).card := by
       obtain ⟨pne,pin⟩ := mem_erase.mp hp
       obtain ⟨pl,pr⟩ := Nat.mem_primesLE.mp pin
       have hh := proj p (by omega) pr pne pl
-      have aa := collisions U p
-      have bb := collisions V p
+      have aa := w8 U p
+      have bb := w8 V p
       omega
-    have low : 2*(q:ℝ) * (∑ p ∈ primes q,Real.log p) ≤
-        (∑ p ∈ primes q,((hits U p).card:ℝ)*Real.log p) +
-        ∑ p ∈ primes q,((hits V p).card:ℝ)*Real.log p := by
+    have low : 2*(q:ℝ) * (∑ p ∈ w7 q,Real.log p) ≤
+        (∑ p ∈ w7 q,((w6 U p).card:ℝ)*Real.log p) +
+        ∑ p ∈ w7 q,((w6 V p).card:ℝ)*Real.log p := by
       rw [mul_sum,←sum_add_distrib]
       apply sum_le_sum
       intro p hp
       rw [← add_mul]
       exact mul_le_mul_of_nonneg_right (by exact_mod_cast each p hp)
         (Real.log_nonneg (by exact_mod_cast (Nat.mem_primesLE.mp (mem_of_mem_erase hp)).2.one_le))
-    have up := add_le_add (weighted (N:=N) (q:=q) (by omega) U (fun x hx => hA x (uA hx)))
-      (weighted (N:=N) (q:=q) (by omega) V (fun x hx => hB x (vB hx)))
+    have up := add_le_add (x0 (N:=N) (q:=q) (by omega) U (fun x hx => hA x (uA hx)))
+      (x0 (N:=N) (q:=q) (by omega) V (fun x hx => hB x (vB hx)))
     rw [uc,vc] at up
     push_cast at up
-    have mass := mul_le_mul_of_nonneg_left (prime_mass big) (by positivity : (0:ℝ)≤2*q)
+    have mass := mul_le_mul_of_nonneg_left (x2 big) (by positivity : (0:ℝ)≤2*q)
     have pos : (0:ℝ)<(q:ℝ)^2 := by
       have hq0 : (0:ℝ)<q := by exact_mod_cast (show 0<q by omega)
       positivity
@@ -1272,12 +1240,12 @@ end OMA.Sieve782
 
 namespace OMA
 
-theorem noFour782 : Growth782.NoFour := by
+theorem x3 : Growth782.w2 := by
   rintro x d hd ⟨r,hr⟩ ⟨s,hs⟩ ⟨t,ht⟩ ⟨u,hu⟩
-  apply Fermat782.no_four_squares_in_ap r s t u d (ne_of_gt hd) <;> nlinarith
+  apply Fermat782.r7 r s t u d (ne_of_gt hd) <;> nlinarith
 
 theorem dietmannElsholtz782 : type_of% @Erdos782.erdos_782.variants.dietmann_elsholtz :=
-  Growth782.upper_nat noFour782 (Sieve782.logBound Quadratic782.residues)
+  Growth782.upper_nat x3 (Sieve782.logBound Quadratic782.residues)
 
 end OMA
 
