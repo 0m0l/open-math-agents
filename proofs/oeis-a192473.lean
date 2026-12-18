@@ -9,11 +9,9 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a192473.main := by
   obtain ⟨k, rfl⟩ : ∃ k, n = k + 5 := ⟨n - 5, by omega⟩
   let m : ℤ[X] := X ^ 2 - X - 1
   have hm : m.Monic := by
-    dsimp [m]; rw [sub_sub]
-    exact (monic_X_pow 2).sub_of_left (by compute_degree!)
+    dsimp [m]; monicity!
   have hd : m.degree = 2 := by
-    dsimp [m]
-    rw [sub_sub, degree_sub_eq_left_of_degree_lt] <;> compute_degree!
+    dsimp [m]; compute_degree!
   let F := p (k + 5) - (4 : ℤ) • p (k + 4) +
     (3 : ℤ) • p (k + 3) + (2 : ℤ) • p (k + 2) - p (k + 1) - 1
   have hF : m ∣ F := by
