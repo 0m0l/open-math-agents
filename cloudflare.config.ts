@@ -94,13 +94,18 @@ export default defineConfig({
       // retried later. Claims and credit read it when the Hugging Face bucket cannot serve a body. "off"
       // (default): no writes. Declared because the hourly deploy (--force) replaces variables set in the dashboard.
       SUBMIT_BLOB_MIRROR: bindings.text("r2"),
+      // The bucket's hourly reconciliation (lib/submitenv.ts runBlobReconcile, from the cron above): "1" lists the bucket
+      // (ListObjectsV2, 1,000 keys a request, read-only) and compares keys and sizes with D1's rows marked 'hf', counts
+      // logged (event blob_reconcile); "0" (default): nothing. Declared because the hourly deploy (--force) replaces
+      // variables set in the dashboard.
+      SUBMIT_BLOB_RECONCILE: bindings.text("1"),
       // The R2 bucket itself (created 17 Dec 2026, owner's go).
       BLOB_MIRROR: bindings.r2({ name: "lts-proof-bodies" }),
       // Phase C1b merged-source trust (lib/mergedsource.ts, lib/mergedtrust.ts): "1" lets an authenticated credit copy
       // stand for GitHub's raw read, with a 1% audit. Off ("0") until the owner turns it on here: declared because the
       // hourly deploy (--force) replaces variables set in the dashboard. An audit's trip (DESK_KV
       // credit:merged-source-trust-off:v1) keeps it off whatever this says.
-      OMA_MERGED_SOURCE_TRUST: bindings.text("0"),
+      OMA_MERGED_SOURCE_TRUST: bindings.text("1"),
       // Phase B bulk credit (app/api/verdict/batch, migration 034; step 2, 17 Dec, owner's go): "1" lets the batch and site
       // lanes send their verdicts in bulk. "0" turns it off; the lanes then send them one by one. Declared here because the
       // hourly deploy (--force) replaces variables set in the dashboard.

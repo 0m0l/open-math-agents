@@ -1,146 +1,199 @@
+-- Credit: @zhibuzhibu
 import OMAStatements.S_mo_508253
-import Mathlib
 
+namespace OMA.Work
 
-namespace H508
-
-noncomputable def g (p q : ℝ) (y : ℝ) : ℝ := Real.exp (Real.log (1+y) * p + Real.log (1-y) * q)
-noncomputable def uu (p q : ℝ) (y : ℝ) : ℝ := (1+y) ^ p * (1-y) ^ q
-
-lemma uu_eq (p q y : ℝ) (hy : y ∈ Set.Ioo (-1:ℝ) 1) : uu p q y = g p q y := by
-  obtain ⟨h1, h2⟩ := hy
-  unfold uu g
-  rw [Real.rpow_def_of_pos (by linarith), Real.rpow_def_of_pos (by linarith), ← Real.exp_add]
-
-lemma hasDerivAt_g (p q y : ℝ) (hy : y ∈ Set.Ioo (-1:ℝ) 1) :
-    HasDerivAt (g p q) (g p q y * (p / (1+y) - q / (1-y))) y := by
-  obtain ⟨h1, h2⟩ := hy
-  have ha : HasDerivAt (fun y : ℝ => 1 + y) 1 y := by simpa using (hasDerivAt_id y).const_add 1
-  have hb : HasDerivAt (fun y : ℝ => 1 - y) (-1) y := by simpa using (hasDerivAt_id y).const_sub 1
-  have := (((ha.log (by linarith)).mul_const p).add ((hb.log (by linarith)).mul_const q)).exp
-  convert this using 1
-  · funext z; unfold g; simp only [Pi.add_apply]
-  · unfold g; simp only [Pi.add_apply]; ring
-
-lemma deriv_uu_eventually (p q x : ℝ) (hx : x ∈ Set.Ioo (-1:ℝ) 1) :
-    deriv (uu p q) =ᶠ[nhds x] fun y => g p q y * (p / (1+y) - q / (1-y)) := by
-  filter_upwards [isOpen_Ioo.mem_nhds hx] with y hy
-  have heq : uu p q =ᶠ[nhds y] g p q := by
-    filter_upwards [isOpen_Ioo.mem_nhds hy] with z hz
-    exact uu_eq p q z hz
-  rw [heq.deriv_eq]
-  exact (hasDerivAt_g p q y hy).deriv
-
-lemma key (p q x : ℝ) (hpq : p + q = 1) (hx : x ∈ Set.Ioo (-1:ℝ) 1) :
-    -((1 - x^2)^2 * deriv (deriv (uu p q)) x) = 4 * p * q * uu p q x := by
-  rw [(deriv_uu_eventually p q x hx).deriv_eq, uu_eq p q x hx]
-  obtain ⟨h1, h2⟩ := hx
-  have ha : HasDerivAt (fun y : ℝ => 1 + y) 1 x := by simpa using (hasDerivAt_id x).const_add 1
-  have hb : HasDerivAt (fun y : ℝ => 1 - y) (-1) x := by simpa using (hasDerivAt_id x).const_sub 1
-  have h1' : (1 + x) ≠ 0 := by linarith
-  have h2' : (1 - x) ≠ 0 := by linarith
-  have hd := (hasDerivAt_g p q x ⟨h1, h2⟩).mul (((ha.inv h1').const_mul p).sub ((hb.inv h2').const_mul q))
-  have hf : (fun y => g p q y * (p / (1+y) - q / (1-y))) =
-      (g p q * ((fun y => p * (fun y => 1 + y)⁻¹ y) - fun y => q * (fun y => 1 - y)⁻¹ y)) := by
-    funext y; simp [div_eq_mul_inv]
-  rw [hf, hd.deriv]
-  simp only [Pi.sub_apply, Pi.inv_apply]
-  have hq : q = 1 - p := by linarith
-  subst hq
-  field_simp
-  ring
-
+open Set
+open scoped ContDiff
 open OMA.S_mo_508253
 
-lemma hU : {x : ℝ | x ^ 2 - 1 < 0} = Set.Ioo (-1) 1 := by
-  ext x; simp only [Set.mem_setOf_eq, Set.mem_Ioo]
+noncomputable def basis : Module.Basis Unit ℝ ℝ := Module.Basis.singleton Unit ℝ
+
+def rho (x : ℝ) := x * (x - 1)
+def domain : Set ℝ := {x | rho x < 0}
+def a (_ _ : Unit) (x : ℝ) := x ^ 2
+def b (_ : Unit) (x : ℝ) := 4 * x
+def u (x : ℝ) := x - x ^ 4
+def v (x : ℝ) := x ^ 2 - x ^ 3
+
+lemma domain_eq : domain = Ioo 0 1 := by
+  ext x
+  change x * (x - 1) < 0 ↔ 0 < x ∧ x < 1
   constructor
-  · intro h; constructor <;> nlinarith
-  · rintro ⟨h1, h2⟩; nlinarith
+  · intro hx
+    constructor <;> nlinarith [sq_nonneg x, sq_nonneg (x - 1)]
+  · rintro ⟨hx, hx1⟩
+    exact mul_neg_of_pos_of_neg hx (by linarith)
 
-lemma pair (p : ℝ) (hp0 : 0 < p) (hp1 : p < 1) :
-    PositivePair {x : ℝ | x ^ 2 - 1 < 0}
-      (op (Module.Basis.singleton Unit ℝ) (fun _ _ x => (1 - x ^ 2) ^ 2) (fun _ _ => 0))
-      (4 * p * (1 - p)) (uu p (1 - p)) := by
-  have hq0 : 0 < 1 - p := by linarith
-  rw [hU]
+lemma closure_bounds {x : ℝ} (hx : x ∈ closure domain) : x ∈ Icc 0 1 := by
+  rw [domain_eq] at hx
+  exact closure_minimal Ioo_subset_Icc_self isClosed_Icc hx
+
+lemma frontier_points {x : ℝ} (hx : x ∈ frontier domain) : x = 0 ∨ x = 1 := by
+  have hc := closure_bounds (frontier_subset_closure hx)
+  rw [domain_eq] at hx
+  have hn : x ∉ Ioo (0 : ℝ) 1 := by
+    simpa only [frontier, isOpen_Ioo.interior_eq, mem_sdiff] using hx.2
+  by_cases h0 : x = 0
+  · exact Or.inl h0
+  · right
+    by_contra h1
+    apply hn
+    exact ⟨lt_of_le_of_ne hc.1 (Ne.symm h0), lt_of_le_of_ne hc.2 h1⟩
+
+lemma rho_smooth : ContDiff ℝ ∞ rho := by
+  unfold rho
+  fun_prop
+
+lemma rho_deriv (x : ℝ) : HasDerivAt rho (2 * x - 1) x := by
+  unfold rho
+  have he : 2 * x - 1 = 1 * (x - 1) + x * 1 := by ring
+  rw [he]
+  exact (hasDerivAt_id x).mul ((hasDerivAt_id x).sub_const 1)
+
+lemma rho_regular (x : ℝ) (hx : rho x = 0) : fderiv ℝ rho x ≠ 0 := by
+  intro hz
+  have he := congrArg (fun L : ℝ →L[ℝ] ℝ => L 1) hz
+  rw [(rho_deriv x).hasFDerivAt.fderiv] at he
+  have he' : 2 * x - 1 = 0 := by simpa using he
+  unfold rho at hx
+  nlinarith
+
+lemma domain_connected : IsConnected domain := by
+  rw [domain_eq]
+  exact isConnected_Ioo (by norm_num)
+
+lemma domain_bounded : Bornology.IsBounded domain := by
+  rw [domain_eq]
+  exact (isCompact_Icc : IsCompact (Icc (0 : ℝ) 1)).isBounded.subset Ioo_subset_Icc_self
+
+lemma a_holder (i j : Unit) : Holder 1 (closure domain) (a i j) := by
+  refine ⟨2, by norm_num, ?_⟩
+  intro x hx y hy
+  have hx' := closure_bounds hx
+  have hy' := closure_bounds hy
+  simp only [a, Real.rpow_one, Real.dist_eq]
+  calc
+    |x ^ 2 - y ^ 2| = |x - y| * |x + y| := by
+      rw [← abs_mul]
+      congr 1
+      ring
+    _ ≤ |x - y| * 2 := by
+      apply mul_le_mul_of_nonneg_left _ (abs_nonneg _)
+      rw [abs_le]
+      constructor <;> linarith [hx'.1, hx'.2, hy'.1, hy'.2]
+    _ = 2 * |x - y| := by ring
+
+lemma b_holder (i : Unit) : Holder 1 (closure domain) (b i) := by
+  refine ⟨4, by norm_num, ?_⟩
+  intro x hx y hy
+  simp only [b, Real.rpow_one, Real.dist_eq]
+  calc
+    |4 * x - 4 * y| = |(4 : ℝ) * (x - y)| := by congr 1 <;> ring
+    _ = 4 * |x - y| := by rw [abs_mul]; norm_num
+    _ ≤ 4 * |x - y| := le_rfl
+
+lemma elliptic (x : ℝ) (hx : x ∈ domain) (ξ : Unit → ℝ) (hξ : ξ ≠ 0) :
+    0 < ∑ i, ∑ j, a i j x * ξ i * ξ j := by
+  have hx' : 0 < x := ((congrArg (fun S : Set ℝ => x ∈ S) domain_eq).mp hx).1
+  have hne : ξ () ≠ 0 := by
+    intro hz
+    apply hξ
+    funext i
+    cases i
+    exact hz
+  have hp := mul_pos (sq_pos_of_pos hx') (sq_pos_of_ne_zero hne)
+  simpa [a, pow_two, mul_assoc] using hp
+
+lemma pd_from_deriv (f g : ℝ → ℝ) (h : ∀ x, HasDerivAt f (g x) x) (i : Unit) :
+    pd basis f i = g := by
+  funext x
+  simp [pd, basis, (h x).hasFDerivAt.fderiv]
+
+lemma u_deriv (x : ℝ) : HasDerivAt u (1 - 4 * x ^ 3) x := by
+  unfold u
+  have he : 1 - 4 * x ^ 3 = 1 - (4 : ℝ) * x ^ (4 - 1) * 1 := by norm_num
+  rw [he]
+  exact (hasDerivAt_id x).sub ((hasDerivAt_id x).pow 4)
+
+lemma du_deriv (x : ℝ) :
+    HasDerivAt (fun y : ℝ => 1 - 4 * y ^ 3) (-12 * x ^ 2) x := by
+  have he : -12 * x ^ 2 = -(4 * ((3 : ℝ) * x ^ (3 - 1) * 1)) := by
+    norm_num
+    ring
+  rw [he]
+  exact (((hasDerivAt_id x).pow 3).const_mul 4).const_sub 1
+
+lemma v_deriv (x : ℝ) : HasDerivAt v (2 * x - 3 * x ^ 2) x := by
+  unfold v
+  have he : 2 * x - 3 * x ^ 2 =
+      (2 : ℝ) * x ^ (2 - 1) * 1 - (3 : ℝ) * x ^ (3 - 1) * 1 := by norm_num
+  rw [he]
+  exact ((hasDerivAt_id x).pow 2).sub ((hasDerivAt_id x).pow 3)
+
+lemma dv_deriv (x : ℝ) :
+    HasDerivAt (fun y : ℝ => 2 * y - 3 * y ^ 2) (2 - 6 * x) x := by
+  have he : 2 - 6 * x = 2 * 1 - 3 * ((2 : ℝ) * x ^ (2 - 1) * 1) := by
+    norm_num
+    ring
+  rw [he]
+  exact ((hasDerivAt_id x).const_mul 2).sub
+    (((hasDerivAt_id x).pow 2).const_mul 3)
+
+lemma op_u (x : ℝ) : op basis a b u x = 4 * u x := by
+  have hd := pd_from_deriv u (fun y => 1 - 4 * y ^ 3) u_deriv
+  have hdd := pd_from_deriv (fun y => 1 - 4 * y ^ 3) (fun y => -12 * y ^ 2) du_deriv
+  simp [op, hd, hdd, a, b, u]
+  <;> ring
+
+lemma op_v (x : ℝ) : op basis a b v x = 6 * v x := by
+  have hd := pd_from_deriv v (fun y => 2 * y - 3 * y ^ 2) v_deriv
+  have hdd := pd_from_deriv (fun y => 2 * y - 3 * y ^ 2) (fun y => 2 - 6 * y) dv_deriv
+  simp [op, hd, hdd, a, b, v]
+  <;> ring
+
+lemma positive_u : PositivePair domain (op basis a b) 4 u := by
   refine ⟨?_, ?_, ?_, ?_⟩
+  · apply ContDiff.contDiffOn
+    unfold u
+    fun_prop
+  · unfold u
+    fun_prop
   · intro x hx
-    obtain ⟨h1, h2⟩ := hx
-    apply ContDiffAt.contDiffWithinAt
-    unfold uu
-    apply ContDiffAt.mul
-    · exact (contDiffAt_const.add contDiffAt_id).rpow_const_of_ne (by simp; linarith)
-    · exact (contDiffAt_const.sub contDiffAt_id).rpow_const_of_ne (by simp; linarith)
-  · apply Continuous.continuousOn
-    unfold uu
-    exact ((continuous_const.add continuous_id).rpow_const (fun _ => Or.inr hp0.le)).mul
-      ((continuous_const.sub continuous_id).rpow_const (fun _ => Or.inr hq0.le))
-  · rw [frontier_Ioo (by norm_num)]
-    intro x hx
-    rcases hx with rfl | rfl
-    · simp [uu, Real.zero_rpow hp0.ne']
-    · simp [uu, Real.zero_rpow hq0.ne']
+    rcases frontier_points hx with rfl | rfl <;> norm_num [u]
   · intro x hx
-    obtain ⟨h1, h2⟩ := hx
-    refine ⟨mul_pos (Real.rpow_pos_of_pos (by linarith) _) (Real.rpow_pos_of_pos (by linarith) _), ?_⟩
-    have := key p (1 - p) x (by ring) ⟨h1, h2⟩
-    simp only [op, pd, Finset.univ_unique, Finset.sum_singleton, Module.Basis.singleton_apply,
-      fderiv_apply_one_eq_deriv, zero_mul, add_zero]
-    have e : pd (Module.Basis.singleton Unit ℝ) (uu p (1 - p)) default = deriv (uu p (1 - p)) := by
-      funext y; simp only [pd, Module.Basis.singleton_apply]; rfl
-    rw [e]; exact this
+    have hx' : 0 < x ∧ x < 1 := by simpa only [domain_eq, mem_Ioo] using hx
+    refine ⟨?_, op_u x⟩
+    have h1 : 0 < 1 - x := by linarith
+    have h2 : 0 < x ^ 2 + x + 1 := by nlinarith [sq_nonneg x]
+    have hp := mul_pos (mul_pos hx'.1 h1) h2
+    unfold u
+    nlinarith
 
-theorem disproof_aux : ¬ (type_of% @OMA.S_mo_508253.main) := by
+lemma positive_v : PositivePair domain (op basis a b) 6 v := by
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · apply ContDiff.contDiffOn
+    unfold v
+    fun_prop
+  · unfold v
+    fun_prop
+  · intro x hx
+    rcases frontier_points hx with rfl | rfl <;> norm_num [v]
+  · intro x hx
+    have hx' : 0 < x ∧ x < 1 := by simpa only [domain_eq, mem_Ioo] using hx
+    refine ⟨?_, op_v x⟩
+    have hp := mul_pos (sq_pos_of_pos hx'.1) (show 0 < 1 - x by linarith)
+    unfold v
+    nlinarith
+
+end OMA.Work
+
+theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_508253.main) := by
   intro h
-  have hρ : ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) (fun x : ℝ => x ^ 2 - 1) := by fun_prop
-  have hreg : ∀ x : ℝ, (fun x : ℝ => x ^ 2 - 1) x = 0 → fderiv ℝ (fun x : ℝ => x ^ 2 - 1) x ≠ 0 := by
-    intro x hx hf
-    have h1 := congrArg (fun L => L 1) hf
-    simp only [fderiv_apply_one_eq_deriv, ContinuousLinearMap.zero_apply] at h1
-    simp at h1
-    simp at hx
-    rw [h1] at hx; norm_num at hx
-  have hconn : IsConnected {x : ℝ | x ^ 2 - 1 < 0} := by rw [hU]; exact isConnected_Ioo (by norm_num)
-  have hbdd : Bornology.IsBounded {x : ℝ | x ^ 2 - 1 < 0} := by rw [hU]; exact Metric.isBounded_Ioo _ _
-  have hhol : ∀ i j : Unit, Holder 1 (closure {x : ℝ | x ^ 2 - 1 < 0})
-      ((fun _ _ x => (1 - x ^ 2) ^ 2 : Unit → Unit → ℝ → ℝ) i j) := by
-    intro i j
-    rw [hU, closure_Ioo (by norm_num)]
-    refine ⟨4, by norm_num, ?_⟩
-    intro x hx y hy
-    obtain ⟨hx1, hx2⟩ := hx
-    obtain ⟨hy1, hy2⟩ := hy
-    rw [Real.rpow_one, Real.dist_eq]
-    have e : (1 - x ^ 2) ^ 2 - (1 - y ^ 2) ^ 2 = (x - y) * ((x + y) * (x ^ 2 + y ^ 2 - 2)) := by ring
-    rw [e, abs_mul, abs_mul, mul_comm 4]
-    apply mul_le_mul_of_nonneg_left _ (abs_nonneg _)
-    have : |x + y| ≤ 2 := abs_le.mpr ⟨by linarith, by linarith⟩
-    have : |x ^ 2 + y ^ 2 - 2| ≤ 2 := abs_le.mpr ⟨by nlinarith, by nlinarith⟩
-    calc |x + y| * |x ^ 2 + y ^ 2 - 2| ≤ 2 * 2 := mul_le_mul (by assumption) (by assumption) (abs_nonneg _) (by norm_num)
-      _ = 4 := by norm_num
-  have hholb : ∀ i : Unit, Holder 1 (closure {x : ℝ | x ^ 2 - 1 < 0}) ((fun _ _ => 0 : Unit → ℝ → ℝ) i) := by
-    intro i; exact ⟨0, le_rfl, fun x _ y _ => by simp⟩
-  have hell : ∀ x ∈ {x : ℝ | x ^ 2 - 1 < 0}, ∀ ξ : Unit → ℝ, ξ ≠ 0 →
-      0 < ∑ i, ∑ j, (fun _ _ x => (1 - x ^ 2) ^ 2 : Unit → Unit → ℝ → ℝ) i j x * ξ i * ξ j := by
-    intro x hx ξ hξ
-    have h0 : ξ () ≠ 0 := by
-      intro h0; apply hξ; funext z; cases z; exact h0
-    simp only [Set.mem_setOf_eq] at hx
-    simp only [Finset.univ_unique, Finset.sum_singleton]
-    have : (0:ℝ) < 1 - x ^ 2 := by linarith
-    have : (0:ℝ) < (1 - x ^ 2) ^ 2 := by positivity
-    have : (0:ℝ) < ξ () * ξ () := mul_self_pos.mpr h0
-    have hd : (default : Unit) = () := rfl
-    rw [hd]; nlinarith
-  obtain ⟨eig, u, _, huniq⟩ := h ℝ Unit (Module.Basis.singleton Unit ℝ) (fun x : ℝ => x ^ 2 - 1) hρ hreg
-    hconn hbdd 1 (fun _ _ x => (1 - x ^ 2) ^ 2) (fun _ _ => 0) one_pos le_rfl hhol hholb
-    (fun _ _ _ _ => rfl) hell
-  have e1 := (huniq _ _ (pair (1/2) (by norm_num) (by norm_num))).1
-  have e2 := (huniq _ _ (pair (1/4) (by norm_num) (by norm_num))).1
-  norm_num at e1 e2
-  linarith
-
-end H508
-
-theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_508253.main) := H508.disproof_aux
+  open OMA.Work in
+    obtain ⟨eig, w, hw, huniq⟩ := h ℝ Unit basis rho rho_smooth rho_regular
+      domain_connected domain_bounded 1 a b (by norm_num) (by norm_num)
+      a_holder b_holder (by intros; rfl) elliptic
+    have h4 := (huniq 4 u positive_u).1
+    have h6 := (huniq 6 v positive_v).1
+    linarith
