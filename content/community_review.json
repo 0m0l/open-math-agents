@@ -5236,6 +5236,36 @@
     "jwiedeman"
    ],
    "issue": 192279
+  },
+  "mo-459627": {
+   "date": "2026-12-18",
+   "evidence": [
+    "https://mathoverflow.net/questions/459627",
+    "https://github.com/lefttosolve2/open-math-agents/issues/194041"
+   ],
+   "reason": "Community review (issue 194041): The question is about balls in general infinite transitive expanders, especially Cayley graphs of exponential-growth groups. The formal bound needs a girth condition that, for all r, only the tree satisfies. Problem statement (lefttosolve.com/p/mo-459627, from https://mathoverflow.net/questions/459627): Consider a $d$-regular infinite transitive expander graph $G$, and let $B_r$ be a ball of radius $r$ in $G$. Can one place any upper bounds on the expansion of $B_r$? [...] finite trees -- which is what I am imagining obtaining upon restricting to $B_r$ -- are the worst possible expanders. [...] I am thinking in particular about the case where $G$ is the Cayley graph of an infinite discrete group with exponential growth, but would be interested in understanding the answer more generally. `statements/mo-459627.lean`, hypothesis of part 1: [code] What is wrong: - Part 1 bounds the expansion of B_r only for graphs with no cycle of length at most 2r+1. - For a fixed infinite transitive graph that contains a cycle, this holds for only finitely many r. The decay in r is therefore proved only for the tree T_d, which is the asker's heuristic picture, not the asked class. - Transitive expand…",
+   "reporter": "LordMike",
+   "confirmed_by": [
+    "Alienchisel",
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 194041
+  },
+  "mo-418348": {
+   "date": "2026-12-18",
+   "evidence": [
+    "https://mathoverflow.net/questions/418348",
+    "https://github.com/lefttosolve2/open-math-agents/issues/194099"
+   ],
+   "reason": "Community review (issue 194099): The question asks for necessary and sufficient conditions on G and p. The formal statement is a calculus lemma that uses nothing about G or p. Problem statement (lefttosolve.com/p/mo-418348, from https://mathoverflow.net/questions/418348): Given $G$ and $p$, what are necessary and sufficient conditions for $\\lim_{t \\to \\infty} \\bar{w}_t(p)$ to exist? `statements/mo-418348.lean`, `main`: [code] What is wrong: - `main` says that, for positive weights, the running mean converges iff it converges along square-length prefixes. Squares do not appear in the source. - This is a generic sampling fact about increasing partial sums. It uses nothing about the graph G or the non-periodicity of p, so it only restates the limit. - No condition on G and p is given, so the question is not answered. Found by an AI reviewer quorum and filed automatically. The orchestrating agent re-checked the quotes against the source before filing. Not checked by a person.",
+   "reporter": "LordMike",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "jwiedeman"
+   ],
+   "issue": 194099
   }
  },
  "known": {
