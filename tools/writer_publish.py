@@ -671,6 +671,7 @@ FETCH_CHUNK_TIMEOUTS = 2  # Transient chunk failures (any but a named ref) in a 
 FETCH_TURN_CALLS = 8      # GitHub fetches of candidate refs per turn (OMA_PUBLISHER_FETCH_CALLS; the tips are apart).
 FETCH_LANE_CALLS = 2      # More fetches a turn that only lane objects and checked bases may use (PR rows cannot).
 FETCH_LANE_CHUNK = 50     # Lane refs (staging tags, [batch] heads, checked bases) per fetch.
+FETCH_RETRY_EVERY = 4     # One row in this many of a pass's fetch order is a row that missed before (fetch_places).
 FETCH_RECONCILE = 60      # Seconds between store reads for waits whose rows the (limited) frontier does not show.
 # A sole publisher row whose head or checked base GitHub did not send for a transient reason (a timeout, HTTP 429 or
 # 5xx, or not tried: the turn's budget, the publisher's backoff, a stop on 429) is not returned to review (a whole new
@@ -920,8 +921,8 @@ def fetch_tips(repo, tips, budget, outcome):
 
 def fetch_in_chunks(repo, tip_refs, refs, size, wide=False, budget=None, order=None):
     """The sole publisher's fetch of `refs` in chunks of `size` (the publication tips go with the first one, so a pass
-    whose refs fit in one chunk fetches as fetch_inputs does), sorted by `order` (the caller's miss counts: refs that
-    missed before go last). Returns a FetchOutcome. A transient failure (a timeout, HTTP 429, 5xx, or an error that names
+    whose refs fit in one chunk fetches as fetch_inputs does), sorted by `order` (the caller's: SolePublisher.fetch_places,
+    a row's head and base together, rows that missed before interleaved). Returns a FetchOutcome. A transient failure (a timeout, HTTP 429, 5xx, or an error that names
     no ref) is never retried ref by ref; after FETCH_CHUNK_TIMEOUTS of them in the pass (never reset) the other chunks are not tried, and HTTP 429
     stops every fetch of the budget's turn. A ref already tried in the turn (budget.tried) is not sent again: it waits.
     Refs go by `order`, then by ref_order (pull refs by number). While the budget is blocked (the backoff, a stop) the
@@ -3028,18 +3029,14 @@ class SolePublisher:
             return []
         main = self.tips[MAIN]
         # root: heads the review checkouts already hold are copied locally (exact commits, by sha) before GitHub.
-        # chunk: GitHub is asked within the turn's budget and the backoff, refs that missed before last (then pull refs
-        # by number); a transient failure holds back only the rows it could not bring (they wait), the pass goes on.
-        misses = {}
-        for row in eligible:
-            entry = self.fetch_waits.get(wait_key(row))
-            for ref in (f"refs/pull/{row['pr']}/head", row['checked_base']):
-                misses[ref] = max(misses.get(ref, 0), entry['misses'] if entry else 0)
+        # chunk: GitHub is asked within the turn's budget and the backoff, by row (fetch_places: a row's head and base
+        # together, rows that missed before interleaved, then pull refs by number); a transient failure holds back only the rows it could not bring (they wait), the pass goes on.
+        place = self.fetch_places(eligible)
         report = FetchOutcome()
         try:
             fetched = checkout_inputs(self.repo, self.tips, eligible, self.root, wide=width > CHAIN_WIDTH,
                                       chunk=self.chunk(), report=report, budget=self.budget(),
-                                      order=lambda ref: (misses.get(ref, 0), ref_order(ref)))
+                                      order=lambda ref: (place.get(ref, len(eligible) * 2), ref_order(ref)))
         except (subprocess.TimeoutExpired, subprocess.CalledProcessError) as error:
             # The tips alone failed (or a timeout stranded shallow.lock): the pass ends, a transient failure backs off.
             # The rows' waits are recorded first (none could be prepared): their deadlines run while GitHub fails.
@@ -3066,6 +3063,28 @@ class SolePublisher:
         self.return_rows([row for row in fetched if self.checks.get((main, review_inputs(row))) is False],
                          'inputs-changed')
         return [row for row in fetched if self.checks.get((main, review_inputs(row))) is True]
+
+    def fetch_places(self, eligible):
+        """{ref: place} for the GitHub fetch order of the rows' inputs: by row, a row's pull head and checked base side
+        by side (b981821 sorted every pull head before any base, so 150 fresh rows fetched 128 heads and no base: none
+        ready); rows that missed before (misses > 0) take one place in every FETCH_RETRY_EVERY, oldest first miss first,
+        and the fresh rows the others in rank order, so neither starves the other (b981821 put every missed ref last:
+        no retry in 100 busy passes); a ref several rows need (a shared base) takes its earliest row's place."""
+        fresh, missed = [], []
+        for row in eligible:
+            entry = self.fetch_waits.get(wait_key(row))
+            if entry and entry['misses']:
+                missed.append((entry['first'], len(missed), row))
+            else:
+                fresh.append(row)
+        every = max(2, FETCH_RETRY_EVERY)
+        slots = [(index + index // (every - 1), row) for index, row in enumerate(fresh)]
+        slots += [(every * index + every - 1, row) for index, (_, _, row) in enumerate(sorted(missed))]
+        place = {}
+        for slot, row in slots:
+            for ref in (f"refs/pull/{row['pr']}/head", row['checked_base']):
+                place[ref] = min(place.get(ref, slot), slot)
+        return place
 
     def settle_fetch(self, eligible, fetched, report, quiet=False):
         """After a fetch pass (or none: report.held, the tips not here): a row whose head or checked base Git named as

@@ -2888,6 +2888,52 @@ class SolePublisherTest(PublisherTest):
         kept = json.loads((self.root / writer.FETCH_WAITS).read_text())['rows']
         self.assertEqual([(row['id'], row['offered_at']) for row in kept], [self.wait(2)])
 
+    def first_fetches(self, publisher, eligible):
+        """The refs the pass's first FETCH_TURN_CALLS chunks would send, in the order _prepare() hands checkout_inputs."""
+        seen = {}
+
+        def checkout(repo, tips, candidates, root=None, report=None, order=None, chunk=None, **options):
+            seen['order'], seen['chunk'] = order, chunk
+            report.held = True   # (nothing fetched here: the rows only wait)
+            return []
+        with (patch.object(writer, 'checkout_inputs', side_effect=checkout),
+              patch.object(publisher, 'expire_fetch_waits', side_effect=lambda rows: rows),   # (no store rows here)
+              patch('sys.stdout', new_callable=__import__('io').StringIO)):
+            publisher._prepare(len(eligible), eligible)
+        refs = {ref for row in eligible for ref in (f"refs/pull/{row['pr']}/head", row['checked_base'])}
+        return set(sorted(refs, key=seen['order'])[:writer.FETCH_TURN_CALLS * seen['chunk']])
+
+    def fetch_order_rows(self, count, start=1000):
+        return [dict(id=n, pr=n, head=f'{n:040x}', checked_base=f'{n + 50000:040x}', offered_at='o', path=f'p{n}')
+                for n in range(start, start + count)]
+
+    def test_fetch_order_goes_by_row_so_fresh_rows_are_not_starved_of_their_bases(self):
+        """(r4, item 6) b981821 sorted every pull head before any checked base: 150 fresh rows sent 128 heads and no
+        base in a turn's 8 chunks of 16, so no row was ready. A row's head and base now go together."""
+        publisher, cold = self.cold_publisher()
+        rows = self.fetch_order_rows(150)
+        sent = self.first_fetches(publisher, rows)
+        complete = [row for row in rows if {f"refs/pull/{row['pr']}/head", row['checked_base']} <= sent]
+        self.assertEqual(len(complete), 64)
+        self.assertEqual(complete, rows[:64])   # In rank order.
+
+    def test_rows_that_missed_are_retried_in_a_busy_pass_and_a_shared_base_takes_the_earliest_place(self):
+        """(r4, item 6) b981821 put every ref that missed before after every fresh one: under a steady supply of fresh
+        rows a missed row was never retried before its deadline. And a base shared by a fresh and a missed row took
+        the larger miss count, so the fresh row lost its base too."""
+        publisher, cold = self.cold_publisher()
+        fresh, missed = self.fetch_order_rows(150), self.fetch_order_rows(20, start=5000)
+        now = time.time()
+        for index, row in enumerate(missed):
+            publisher.fetch_waits[writer.wait_key(row)] = dict(pr=row['pr'], head=row['head'], first=now - 600 + index,
+                                                               last=now, misses=3, next=now)
+        fresh[0]['checked_base'] = missed[-1]['checked_base']   # The first fresh row shares the last missed row's base.
+        sent = self.first_fetches(publisher, missed + fresh)
+        retried = [row for row in missed if {f"refs/pull/{row['pr']}/head", row['checked_base']} <= sent]
+        self.assertEqual(retried, missed[:16])   # One row in four, oldest first miss first.
+        self.assertTrue({f"refs/pull/{fresh[0]['pr']}/head", fresh[0]['checked_base']} <= sent)
+        self.assertEqual(sum({f"refs/pull/{row['pr']}/head", row['checked_base']} <= sent for row in fresh), 48)
+
     def test_the_tips_are_not_fetched_once_the_budget_is_blocked(self):
         repo = self.root / 'cold'
         repo.mkdir()
