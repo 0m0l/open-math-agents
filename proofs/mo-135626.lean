@@ -1,223 +1,163 @@
 import OMAStatements.S_mo_135626
-import Mathlib
 
-open OMA.S_mo_135626 Filter Topology Polynomial
+open Filter Polynomial
+open scoped Topology
 
-/-- Elements of ℤ[√2] attached to the unit √2 - 1 and its conjugate. -/
-theorem unitPow_135626 (k : ℕ) : ∃ c d : ℤ, (Real.sqrt 2 - 1) ^ k = c + d * Real.sqrt 2 ∧
-    (-1 - Real.sqrt 2) ^ k = c - d * Real.sqrt 2 := by
-  have h2 : Real.sqrt 2 ^ 2 = 2 := Real.sq_sqrt (by norm_num)
+namespace RothQuadratic
+
+open OMA.S_mo_135626
+
+private theorem common_interval (κ : ℝ) (N : ℕ) :
+    ∃ (s : Finset ℚ) (l u : ℝ), s.card = N ∧ 0 ≤ l ∧ l < u ∧ u ≤ 1 ∧
+      (∀ q ∈ s, (q : ℝ) ∉ Set.Ioo l u) ∧
+      ∀ x ∈ Set.Ioo l u, ∀ q ∈ s, IsRothApproximation κ x q := by
+  classical
+  induction N with
+  | zero =>
+      refine ⟨∅, 0, 1, by simp, le_rfl, zero_lt_one, le_rfl, ?_, ?_⟩
+      · simp
+      · simp
+  | succ N ih =>
+      obtain ⟨s, l, u, hcard, hl, hlu, hu, houtside, happ⟩ := ih
+      obtain ⟨q, hlq, hqu⟩ := exists_rat_btwn hlu
+      have hq : q ∉ s := fun hs => houtside q hs ⟨hlq, hqu⟩
+      let radius : ℝ := (q.den : ℝ) ^ (-κ)
+      have hradius : 0 < radius := Real.rpow_pos_of_pos (by exact_mod_cast q.den_pos) _
+      let upper := min u ((q : ℝ) + radius)
+      have hupper : (q : ℝ) < upper := lt_min hqu (lt_add_of_pos_right _ hradius)
+      have hsub : Set.Ioo (q : ℝ) upper ⊆ Set.Ioo l u :=
+        fun _ hx => ⟨hlq.trans hx.1, hx.2.trans_le (min_le_left _ _)⟩
+      refine ⟨insert q s, q, upper, by rw [Finset.card_insert_of_notMem hq, hcard],
+        hl.trans hlq.le, hupper, (min_le_left _ _).trans hu, ?_, ?_⟩
+      · intro r hr
+        rcases Finset.mem_insert.mp hr with rfl | hs
+        · exact fun hx => lt_irrefl _ hx.1
+        · exact fun hx => houtside r hs (hsub hx)
+      · intro x hx r hr
+        rcases Finset.mem_insert.mp hr with rfl | hs
+        · change |x - (r : ℝ)| < radius
+          rw [abs_of_pos (sub_pos.mpr hx.1)]
+          exact sub_lt_iff_lt_add.mpr (by simpa [add_comm] using hx.2.trans_le (min_le_right u ((r : ℝ) + radius)))
+        · exact happ x (hsub hx) r hs
+
+private theorem sqrt_two_properties : (Real.sqrt 2) ^ 2 = 2 ∧ 1 < Real.sqrt 2 ∧ Real.sqrt 2 < 2 := by
+  have hs : (Real.sqrt 2) ^ 2 = 2 := Real.sq_sqrt (by norm_num)
+  have hz := Real.sqrt_nonneg (2 : ℝ)
+  exact ⟨hs, by nlinarith, by nlinarith⟩
+
+private theorem unit_coefficients (k : ℕ) :
+    ∃ a b : ℤ,
+      (a : ℝ) + (b : ℝ) * Real.sqrt 2 = (Real.sqrt 2 - 1) ^ k ∧
+      (a : ℝ) - (b : ℝ) * Real.sqrt 2 = (-Real.sqrt 2 - 1) ^ k := by
   induction k with
-  | zero => exact ⟨1, 0, by simp, by simp⟩
+  | zero => exact ⟨1, 0, by norm_num, by norm_num⟩
   | succ k ih =>
-    obtain ⟨c, d, h1, h1'⟩ := ih
-    refine ⟨2 * d - c, c - d, ?_, ?_⟩
-    · rw [pow_succ, h1]; push_cast; linear_combination d * h2
-    · rw [pow_succ, h1']; push_cast; linear_combination d * h2
+      obtain ⟨a, b, hp, hn⟩ := ih
+      have hs := sqrt_two_properties.1
+      refine ⟨-a + 2 * b, a - b, ?_, ?_⟩
+      · push_cast
+        rw [pow_succ, ← hp]
+        nlinarith [congrArg (fun x : ℝ => (b : ℝ) * x) hs]
+      · push_cast
+        rw [pow_succ, ← hn]
+        nlinarith [congrArg (fun x : ℝ => (b : ℝ) * x) hs]
 
-/-- The quadratic irrational conclusions for `a + b √2` with `b ≠ 0`. -/
-theorem quadratic_135626 (a b : ℤ) (hb : b ≠ 0) :
-    IsIntegral ℤ ((a : ℝ) + b * Real.sqrt 2) ∧
-      (minpoly ℚ ((a : ℝ) + b * Real.sqrt 2)).natDegree = 2 := by
-  set α : ℝ := (a : ℝ) + b * Real.sqrt 2 with hα
-  have h2 : Real.sqrt 2 ^ 2 = 2 := Real.sq_sqrt (by norm_num)
-  have hs : IsIntegral ℤ (Real.sqrt 2) := by
-    refine ⟨X ^ 2 - C 2, monic_X_pow_sub_C _ (by norm_num), ?_⟩
-    simp [h2]
-  refine ⟨?_, ?_⟩
-  · have ha : IsIntegral ℤ (a : ℝ) := by
-      simpa using isIntegral_algebraMap (R := ℤ) (A := ℝ) (x := a)
-    have hb' : IsIntegral ℤ (b : ℝ) := by
-      simpa using isIntegral_algebraMap (R := ℤ) (A := ℝ) (x := b)
-    exact ha.add (hb'.mul hs)
-  · have hint : IsIntegral ℤ α := by
-      have ha : IsIntegral ℤ (a : ℝ) := by
-        simpa using isIntegral_algebraMap (R := ℤ) (A := ℝ) (x := a)
-      have hb' : IsIntegral ℤ (b : ℝ) := by
-        simpa using isIntegral_algebraMap (R := ℤ) (A := ℝ) (x := b)
-      exact ha.add (hb'.mul hs)
-    have hintQ : IsIntegral ℚ α := hint.tower_top
-    set p : ℚ[X] := X ^ 2 - C (2 * (a : ℚ)) * X + C ((a : ℚ) ^ 2 - 2 * (b : ℚ) ^ 2) with hp
-    have hpd : p.natDegree = 2 := by rw [hp]; compute_degree!
-    have hp0 : p ≠ 0 := by
-      intro h; rw [h, natDegree_zero] at hpd; exact absurd hpd (by norm_num)
-    have hpe : aeval α p = 0 := by
-      simp only [hp, map_add, map_sub, map_mul, aeval_X_pow, aeval_X, aeval_C,
-        eq_ratCast, Rat.cast_mul, Rat.cast_sub, Rat.cast_pow, Rat.cast_ofNat, Rat.cast_intCast, hα]
-      linear_combination (b : ℝ) ^ 2 * h2
-    have hdeg : (minpoly ℚ α).degree ≤ 2 := by
-      refine (minpoly.degree_le_of_ne_zero ℚ α hp0 hpe).trans ?_
-      rw [hp]; compute_degree
-    have hle : (minpoly ℚ α).natDegree ≤ 2 := natDegree_le_of_degree_le hdeg
-    have hpos := minpoly.natDegree_pos hintQ
-    have hne1 : (minpoly ℚ α).natDegree ≠ 1 := by
-      intro h1
-      obtain ⟨q, hq⟩ := (minpoly.natDegree_eq_one_iff).mp h1
-      apply irrational_sqrt_two
-      refine ⟨(q - a) / b, ?_⟩
-      have hb'' : (b : ℝ) ≠ 0 := by exact_mod_cast hb
-      rw [eq_ratCast] at hq
+private theorem quadratic_in_interval {l u : ℝ} (hl : 0 ≤ l) (hlu : l < u) (hu : u ≤ 1)
+    (threshold : ℝ) :
+    ∃ a b : ℤ, b ≠ 0 ∧ (a : ℝ) + (b : ℝ) * Real.sqrt 2 ∈ Set.Ioo l u ∧
+      threshold < |(a : ℝ) - (b : ℝ) * Real.sqrt 2| := by
+  obtain ⟨_, hs₁, hs₂⟩ := sqrt_two_properties
+  let δ : ℝ := Real.sqrt 2 - 1
+  have hδ : 0 < δ := sub_pos.mpr hs₁
+  have hδ₁ : δ < 1 := by dsimp [δ]; linarith
+  have hsmall : ∀ᶠ k : ℕ in atTop, δ ^ k < u - l :=
+    (tendsto_pow_atTop_nhds_zero_of_lt_one hδ.le hδ₁).eventually (Iio_mem_nhds (sub_pos.mpr hlu))
+  have hlarge : ∀ᶠ k : ℕ in atTop, max threshold 1 < (Real.sqrt 2 + 1) ^ k :=
+    (tendsto_pow_atTop_atTop_of_one_lt (by linarith : 1 < Real.sqrt 2 + 1)).eventually_gt_atTop _
+  obtain ⟨k, hk, hklarge⟩ := (hsmall.and hlarge).exists
+  have hkpos : 0 < δ ^ k := pow_pos hδ _
+  let t : ℕ := ⌊l / δ ^ k⌋₊ + 1
+  have ht : 1 ≤ t := by dsimp [t]; omega
+  have htcast : (1 : ℝ) ≤ t := by exact_mod_cast ht
+  have hlt : l < (t : ℝ) * δ ^ k := (div_lt_iff₀ hkpos).mp (by
+    simpa [t] using Nat.lt_floor_add_one (l / δ ^ k))
+  have htu : (t : ℝ) * δ ^ k < u := by
+    have hh : (t : ℝ) ≤ l / δ ^ k + 1 := by
+      dsimp [t]
       push_cast
-      rw [hq, hα]
-      field_simp
+      linarith [Nat.floor_le (div_nonneg hl hkpos.le)]
+    have hmul := mul_le_mul_of_nonneg_right hh hkpos.le
+    rw [add_mul, div_mul_cancel₀ _ hkpos.ne', one_mul] at hmul
+    exact hmul.trans_lt (by linarith)
+  obtain ⟨a, b, hab, hab'⟩ := unit_coefficients k
+  let A : ℤ := (t : ℤ) * a
+  let B : ℤ := (t : ℤ) * b
+  have hemb : (A : ℝ) + (B : ℝ) * Real.sqrt 2 = (t : ℝ) * δ ^ k := by
+    dsimp [A, B, δ]
+    push_cast
+    rw [← hab]
+    ring
+  have hconj : |(A : ℝ) - (B : ℝ) * Real.sqrt 2| = (t : ℝ) * (Real.sqrt 2 + 1) ^ k := by
+    have hsign : -Real.sqrt 2 - 1 < 0 := by linarith
+    have hneg : -(-Real.sqrt 2 - 1) = Real.sqrt 2 + 1 := by ring
+    have hsub : (A : ℝ) - (B : ℝ) * Real.sqrt 2 = (t : ℝ) * (-Real.sqrt 2 - 1) ^ k := by
+      dsimp [A, B]
+      push_cast
+      rw [← hab']
       ring
-    omega
+    rw [hsub, abs_mul, abs_pow, abs_of_nonneg (Nat.cast_nonneg t), abs_of_neg hsign, hneg]
+  have H : max threshold 1 < |(A : ℝ) - (B : ℝ) * Real.sqrt 2| := by
+    rw [hconj]
+    exact hklarge.trans_le <| le_mul_of_one_le_left (pow_nonneg (by linarith) _) htcast
+  have hB : B ≠ 0 := by
+    intro h
+    rw [h, Int.cast_zero, zero_mul, sub_zero] at H
+    rw [h, Int.cast_zero, zero_mul, add_zero] at hemb
+    have hA : 0 < (A : ℝ) := by rw [hemb]; positivity
+    rw [abs_of_pos hA, hemb] at H
+    exact (le_max_right threshold 1).not_gt (H.trans (htu.trans_le hu))
+  exact ⟨A, B, hB, hemb ▸ ⟨hlt, htu⟩, (le_max_left threshold 1).trans_lt H⟩
 
+private theorem quadratic_degree (a b : ℤ) (hb : b ≠ 0) :
+    IsIntegral ℤ ((a : ℝ) + (b : ℝ) * Real.sqrt 2) ∧
+    (minpoly ℚ ((a : ℝ) + (b : ℝ) * Real.sqrt 2)).natDegree = 2 := by
+  let α : ℝ := a + b * Real.sqrt 2
+  have hsq := sqrt_two_properties.1
+  have hroot : IsIntegral ℤ (Real.sqrt 2) := by
+    apply IsIntegral.of_pow (n := 2) (by decide)
+    rw [hsq]
+    exact isIntegral_algebraMap (x := (2 : ℤ))
+  have hα : IsIntegral ℤ α := isIntegral_algebraMap.add (isIntegral_algebraMap.mul hroot)
+  let p : ℚ[X] := (X - C (a : ℚ)) ^ 2 - C (2 * (b : ℚ) ^ 2)
+  have hpdeg : p.natDegree = 2 := by
+    dsimp only [p]
+    rw [natDegree_sub_C, natDegree_pow, natDegree_X_sub_C]
+  have hpeval : aeval α p = 0 := by
+    simp [p, α]
+    nlinarith [congrArg (fun x : ℝ => (b : ℝ) ^ 2 * x) hsq]
+  have hlow : 2 ≤ (minpoly ℚ α).natDegree := by
+    apply (minpoly.two_le_natDegree_iff (hα.tower_top : IsIntegral ℚ α)).mpr
+    exact (irrational_sqrt_two.intCast_mul hb).intCast_add a
+  have hhigh : (minpoly ℚ α).natDegree ≤ 2 := by
+    have hpne : p ≠ 0 := by intro h; simp [h] at hpdeg
+    exact hpdeg ▸ natDegree_le_of_dvd (minpoly.dvd ℚ α hpeval) hpne
+  exact ⟨hα, le_antisymm hhigh hlow⟩
+
+end RothQuadratic
+
+open OMA.S_mo_135626 in
 theorem OMA.solution : type_of% @OMA.S_mo_135626.main := by
-  intro κ hκ N
-  set K : ℕ := ⌈κ⌉₊ with hK
-  have hκK : κ ≤ K := Nat.le_ceil κ
-  set e : ℕ → ℕ := fun j => (K + 2) ^ (j + 1) with he
-  have he_pos : ∀ j, 1 ≤ e j := fun j => Nat.one_le_pow _ _ (by omega)
-  have he_succ : ∀ j, K * e j + 2 ≤ e (j + 1) := by
-    intro j
-    have h1 := he_pos j
-    have : e (j + 1) = e j * (K + 2) := by simp only [he]; ring
-    rw [this]; nlinarith
-  have hK1 : 1 ≤ K := by
-    have : (2:ℝ) < K := lt_of_lt_of_le hκ hκK
-    exact_mod_cast (by linarith : (1:ℝ) ≤ K)
-  have he_step : ∀ j, e j + 1 ≤ e (j + 1) := by
-    intro j; have := he_succ j; have := he_pos j; nlinarith
-  have he_mono : Monotone e := fun i j hij => Nat.pow_le_pow_right (by omega) (by omega)
-  set s : ℕ → ℝ := fun i => ∑ j ∈ Finset.range (i + 1), (1/2 : ℝ) ^ (e j) with hs
-  have hs_succ : ∀ i, s (i + 1) = s i + (1/2 : ℝ) ^ (e (i + 1)) := by
-    intro i; simp only [hs]; rw [Finset.sum_range_succ]
-  have half_le : ∀ m n : ℕ, m ≤ n → (1/2 : ℝ) ^ n ≤ (1/2 : ℝ) ^ m := fun m n h =>
-    pow_le_pow_of_le_one (by norm_num) (by norm_num) h
-  have tele : ∀ i m, i ≤ m →
-      s m - s i ≤ 2 * (1/2:ℝ) ^ (e (i+1)) - 2 * (1/2:ℝ) ^ (e (m+1)) := by
-    intro i m him
-    induction m, him using Nat.le_induction with
-    | base => simp
-    | succ m hm ih =>
-      rw [hs_succ]
-      have h1 : 2 * (1/2:ℝ) ^ (e (m + 1 + 1)) ≤ (1/2 : ℝ) ^ (e (m + 1)) := by
-        have := half_le (e (m+1) + 1) (e (m + 1 + 1)) (he_step (m+1))
-        rw [pow_succ] at this
-        linarith
-      linarith
-  have hs_pos : ∀ i, 0 < s i := fun i => Finset.sum_pos (fun j _ => by positivity)
-    ⟨0, by simp⟩
-  have hs_mono : StrictMono s := strictMono_nat_of_lt_succ fun i => by
-    rw [hs_succ]; have : (0:ℝ) < (1/2) ^ (e (i+1)) := by positivity
-    linarith
-  set r : ℕ → ℚ := fun i => ∑ j ∈ Finset.range (i + 1), (1/2 : ℚ) ^ (e j) with hr
-  have hrs : ∀ i, (r i : ℝ) = s i := by intro i; simp [hr, hs]
-  have hden : ∀ i, (r i).den ≤ 2 ^ (e i) := by
-    intro i
-    set n : ℤ := ∑ j ∈ Finset.range (i + 1), (2 : ℤ) ^ (e i - e j) with hn
-    have hri : r i = Rat.divInt n (2 ^ (e i)) := by
-      rw [Rat.divInt_eq_div]
-      simp only [hr, hn]
-      push_cast
-      rw [Finset.sum_div]
-      refine Finset.sum_congr rfl fun j hj => ?_
-      have hji : e j ≤ e i := he_mono (Nat.lt_succ_iff.mp (Finset.mem_range.mp hj))
-      rw [div_pow, one_pow, eq_div_iff (by positivity), one_div, ← zpow_natCast, ← zpow_natCast,
-        ← zpow_natCast, ← zpow_neg, ← zpow_add₀ (by norm_num)]
-      push_cast [hji]
-      ring_nf
-    have hd := Rat.den_dvd n (2 ^ (e i))
-    rw [← hri] at hd
-    have := Int.le_of_dvd (by positivity) hd
-    exact_mod_cast this
-  set η : ℝ := 2 * (1/2:ℝ) ^ (e (N + 1)) with hη
-  have hη0 : 0 < η := by positivity
-  have hsN1 : s N + η ≤ 1 := by
-    have h0 := tele 0 N (Nat.zero_le N)
-    have hs0 : s 0 = (1/2:ℝ) ^ (e 0) := by simp [hs]
-    have h3 : (1/2:ℝ) ^ (e 0) ≤ 1/2 := by simpa using half_le 1 (e 0) (he_pos 0)
-    have h4 : (1/2:ℝ) ^ (e 1) ≤ 1/4 := by
-      have := half_le 2 (e 1) (by have := he_succ 0; have := he_pos 0; nlinarith)
-      norm_num at this ⊢; linarith
-    rw [hη]; linarith
-  refine ⟨2 ^ (e N), by positivity, fun T => ?_⟩
-  -- an element of ℤ[√2] in (s N, s N + η) with large conjugate
-  have hε0 : 0 < Real.sqrt 2 - 1 := by linarith [Real.one_lt_sqrt_two]
-  have hε1 : Real.sqrt 2 - 1 < 1 := by
-    have : Real.sqrt 2 < 2 := by
-      rw [show (2:ℝ) = Real.sqrt 4 by rw [show (4:ℝ) = 2 ^ 2 by norm_num, Real.sqrt_sq (by norm_num)]]
-      exact Real.sqrt_lt_sqrt (by norm_num) (by norm_num)
-    linarith
-  obtain ⟨k, hk1, hk2⟩ : ∃ k : ℕ, (Real.sqrt 2 - 1) ^ k < η ∧ T < (1 + Real.sqrt 2) ^ k := by
-    have t1 := tendsto_pow_atTop_nhds_zero_of_lt_one hε0.le hε1
-    have t2 := tendsto_pow_atTop_atTop_of_one_lt (show (1:ℝ) < 1 + Real.sqrt 2 by
-      linarith [Real.one_lt_sqrt_two])
-    exact ((t1.eventually (gt_mem_nhds hη0)).and (t2.eventually (eventually_gt_atTop T))).exists
-  obtain ⟨c, d, hcd1, hcd2⟩ := unitPow_135626 k
-  set εk : ℝ := (Real.sqrt 2 - 1) ^ k with hεk
-  have hεk0 : 0 < εk := by positivity
-  set j : ℕ := ⌊s N / εk⌋₊ + 1 with hj
-  have hj1 : s N < j * εk := by
-    have := Nat.lt_floor_add_one (s N / εk)
-    rw [div_lt_iff₀ hεk0] at this
-    simpa [hj] using this
-  have hj2 : (j : ℝ) * εk ≤ s N + εk := by
-    have := Nat.floor_le (div_nonneg (hs_pos N).le hεk0.le)
-    rw [le_div_iff₀ hεk0] at this
-    simp only [hj]; push_cast; linarith
-  set a : ℤ := j * c with ha
-  set b : ℤ := j * d with hb
-  have hαj : (a : ℝ) + b * Real.sqrt 2 = j * εk := by
-    rw [hcd1]; simp only [ha, hb]; push_cast; ring
-  have hα0 : 0 < (a : ℝ) + b * Real.sqrt 2 := by rw [hαj]; linarith [hs_pos N]
-  have hα1 : (a : ℝ) + b * Real.sqrt 2 < 1 := by rw [hαj]; linarith
-  have hb0 : b ≠ 0 := by
-    intro h0
-    rw [h0] at hα0 hα1
-    simp only [Int.cast_zero, zero_mul, add_zero] at hα0 hα1
-    have h1 : (0:ℤ) < a := by exact_mod_cast hα0
-    have h2 : a < 1 := by exact_mod_cast hα1
-    omega
-  obtain ⟨hint, hdeg⟩ := quadratic_135626 a b hb0
-  refine ⟨a, b, hb0, hα0, hα1, hint, hdeg, ?_, ?_⟩
-  · have hconj : (a : ℝ) - b * Real.sqrt 2 = j * (-1 - Real.sqrt 2) ^ k := by
-      simp only [ha, hb, hcd2]; push_cast; ring
-    rw [hconj, abs_mul, abs_pow, Nat.abs_cast]
-    have : |(-1 - Real.sqrt 2)| = 1 + Real.sqrt 2 := by
-      rw [abs_of_neg (by linarith [Real.one_lt_sqrt_two])]; ring
-    rw [this]
-    have hj1' : (1 : ℝ) ≤ j := by simp [hj]
-    have : (0:ℝ) ≤ (1 + Real.sqrt 2) ^ k := by positivity
-    nlinarith
-  · refine ⟨fun i => r i.val, ?_, fun i => ⟨?_, ?_⟩⟩
-    · intro i i' h
-      have h' : (r i.val : ℝ) = r i'.val := by simp only at h; rw [h]
-      rw [hrs, hrs] at h'
-      exact Fin.ext (hs_mono.injective h')
-    · exact (hden i.val).trans (Nat.pow_le_pow_right (by norm_num) (he_mono i.isLt.le))
-    · -- the approximation inequality
-      have hiN : i.val ≤ N := i.isLt.le
-      set α : ℝ := (a : ℝ) + b * Real.sqrt 2
-      have hαs : s i.val < α := (hs_mono.monotone hiN).trans_lt (by rw [show α = _ from hαj]; exact hj1)
-      have hgap : α - s i.val < (1/2 : ℝ) ^ (K * e i.val) := by
-        have h1 := tele (i.val + 1) N i.isLt
-        have h2 : α - s N < η := by
-          rw [hαj]; linarith
-        have h3 : s (i.val + 1) = s i.val + (1/2 : ℝ) ^ (e (i.val + 1)) := hs_succ _
-        have h4 : 2 * (1/2 : ℝ) ^ (e (i.val + 1 + 1)) ≤ (1/2 : ℝ) ^ (e (i.val + 1)) := by
-          have := half_le (e (i.val+1) + 1) (e (i.val + 1 + 1))
-            (he_step (i.val+1))
-          rw [pow_succ] at this; linarith
-        have h5 : 2 * (1/2 : ℝ) ^ (e (i.val + 1)) ≤ (1/2 : ℝ) ^ (K * e i.val) := by
-          have := half_le (K * e i.val + 1) (e (i.val + 1)) (by have := he_succ i.val; omega)
-          rw [pow_succ] at this; linarith
-        rw [hη] at h2
-        linarith
-      show |α - (r i.val : ℝ)| < ((r i.val).den : ℝ) ^ (-κ)
-      rw [hrs, abs_of_pos (sub_pos.mpr hαs)]
-      refine hgap.trans_le ?_
-      have hden1 : (1 : ℝ) ≤ (r i.val).den := by exact_mod_cast (r i.val).den_pos
-      have hdenle : ((r i.val).den : ℝ) ≤ (2 : ℝ) ^ (e i.val) := by exact_mod_cast hden i.val
-      calc (1/2 : ℝ) ^ (K * e i.val) = (2 : ℝ) ^ (-((K * e i.val : ℕ) : ℝ)) := by
-            rw [Real.rpow_neg (by norm_num), Real.rpow_natCast, one_div, inv_pow]
-        _ ≤ (2 : ℝ) ^ ((e i.val : ℝ) * (-κ)) := by
-            apply Real.rpow_le_rpow_of_exponent_le (by norm_num)
-            push_cast
-            have : (0:ℝ) ≤ e i.val := by positivity
-            nlinarith
-        _ = ((2 : ℝ) ^ (e i.val)) ^ (-κ) := by
-            rw [Real.rpow_mul (by norm_num), Real.rpow_natCast]
-        _ ≤ ((r i.val).den : ℝ) ^ (-κ) :=
-            Real.rpow_le_rpow_of_nonpos (by linarith) hdenle (by linarith)
+  classical
+  intro κ _ N
+  obtain ⟨s, l, u, hcard, hl, hlu, hu, _, happrox⟩ := RothQuadratic.common_interval κ N
+  let Q := max 1 (s.sup Rat.den)
+  refine ⟨Q, zero_lt_one.trans_le (le_max_left _ _), ?_⟩
+  intro threshold
+  obtain ⟨a, b, hB, hloc, hconj⟩ := RothQuadratic.quadratic_in_interval hl hlu hu threshold
+  obtain ⟨hint, hdeg⟩ := RothQuadratic.quadratic_degree a b hB
+  let e : Fin N ≃ ↥s := (s.equivFinOfCardEq hcard).symm
+  refine ⟨a, b, hB, hl.trans_lt hloc.1, hloc.2.trans_le hu, hint, hdeg, hconj,
+    fun i => (e i).val, Subtype.val_injective.comp e.injective, ?_⟩
+  intro i
+  exact ⟨(Finset.le_sup (f := Rat.den) (e i).property).trans (le_max_right _ _),
+    happrox _ hloc (e i).val (e i).property⟩

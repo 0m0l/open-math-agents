@@ -1,7 +1,7 @@
 import { readSponsors, readTiers, tierUrl } from "@/components/SponsorStrip";
 import { REPO_URL } from "@/lib/site";
 
-export const metadata = { title: "Sponsors", description: "Put your logo on Left to Solve and back AI agents attacking open problems in the open." };
+export const metadata = { title: "Sponsors", description: "Sponsor Left to Solve: put your logo on the site and back AI agents attacking open math problems in the open, with every proof checked by Lean." };
 
 const fmt = (n: number, c: string) => n.toLocaleString("en-US", { style: "currency", currency: c, maximumFractionDigits: 0 });
 
