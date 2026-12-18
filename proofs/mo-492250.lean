@@ -6,25 +6,12 @@ open OMA.S_mo_492250
 theorem OMA.solution : type_of% @OMA.S_mo_492250.main := by
   classical
   intro X A _ R hnoeth hsc a
-  have hTh : ∀ S : Set (Set X), (∀ s ∈ S, Thomason s) → Thomason (⋃₀ S) := by
-    intro S hS x hx
-    obtain ⟨s, hs, hxs⟩ := Set.mem_sUnion.mp hx
-    obtain ⟨c, hcl, hco, hxc, hcs⟩ := hS s hs x hxs
-    exact ⟨c, hcl, hco, hxc, fun y hy => Set.mem_sUnion.mpr ⟨s, hs, hcs hy⟩⟩
-  have hUnion : ∀ u v : Set X, Thomason u → Thomason v → Thomason (u ∪ v) := by
-    intro u v hu hv y hy
-    rcases hy with hy | hy
-    · obtain ⟨c, hc, hk, hyc, hcu⟩ := hu y hy
-      exact ⟨c, hc, hk, hyc, hcu.trans Set.subset_union_left⟩
-    · obtain ⟨c, hc, hk, hyc, hcv⟩ := hv y hy
-      exact ⟨c, hc, hk, hyc, hcv.trans Set.subset_union_right⟩
-  have hInter : ∀ u v : Set X, Thomason u → Thomason v → Thomason (u ∩ v) := by
-    intro u v hu hv y hy
+  have hTh : ∀ S : Set (Set X), (∀ s ∈ S, Thomason s) → Thomason (⋃₀ S) := fun S hS x ⟨s, hs, hxs⟩ =>
+    (hS s hs x hxs).imp fun c ⟨h1, h2, h3, h4⟩ => ⟨h1, h2, h3, h4.trans (Set.subset_sUnion_of_mem hs)⟩
+  have hInter : ∀ u v : Set X, Thomason u → Thomason v → Thomason (u ∩ v) := fun u v hu hv y hy => by
     obtain ⟨c, hc, hk, hyc, hcu⟩ := hu y hy.1
     obtain ⟨d, hd, hkd, hyd, hdv⟩ := hv y hy.2
-    refine ⟨c ∩ d, hc.inter hd, ?_, ⟨hyc, hyd⟩, fun _ h => ⟨hcu h.1, hdv h.2⟩⟩
-    rw [Set.compl_inter]
-    exact hk.union hkd
+    exact ⟨c ∩ d, hc.inter hd, by rw [Set.compl_inter]; exact hk.union hkd, ⟨hyc, hyd⟩, Set.inter_subset_inter hcu hdv⟩
   have ha : a ∈ generated R (pointPieces R a) := by
     intro I hI hpieces
     let F : Set (Set X) := {s | Thomason s ∧ R.tensor (R.e s) a ∈ I}
@@ -38,7 +25,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_492250.main := by
       obtain ⟨p, q, hp, hq, hd⟩ := hnoeth x
       have hx' : x ∈ p \ q := by rw [hd]; exact Set.mem_singleton x
       let V := U ∪ (t ∩ p)
-      have hv : Thomason V := hUnion U _ ht (hInter t p ht' hp)
+      have hv : Thomason V := by simpa using hTh {U, t ∩ p} (by simp [ht, hInter t p ht' hp])
       have hsub : U ⊆ V := Set.subset_union_left
       have hd' : V \ U = {x} := by
         apply Set.Subset.antisymm
@@ -62,11 +49,5 @@ theorem OMA.solution : type_of% @OMA.S_mo_492250.main := by
       exact hx.2 (Set.mem_sUnion.mpr ⟨V, ⟨hv, hVV⟩, Or.inr ⟨hx.1, hx'.1⟩⟩)
     rw [hall, R.whole] at heU
     exact heU
-  apply Set.Subset.antisymm
-  · intro b hb I hI hpieces
-    exact hb I hI (Set.singleton_subset_iff.mpr (ha I hI hpieces))
-  · intro b hb I hI haI
-    apply hb I hI
-    intro p hp
-    obtain ⟨_, x, s, t, hs, ht, hd, rfl⟩ := hp
-    exact R.tensor_mem I hI _ _ (R.tensor_mem I hI _ _ (haI (Set.mem_singleton a)))
+  exact Set.Subset.antisymm (fun b hb I hI hp => hb I hI (Set.singleton_subset_iff.2 (ha I hI hp)))
+    fun b hb I hI haI => hb I hI fun _ ⟨_, x, s, t, hs, ht, hd, e⟩ => e ▸ R.tensor_mem I hI _ _ (R.tensor_mem I hI _ _ (haI rfl))

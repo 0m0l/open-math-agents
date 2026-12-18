@@ -619,6 +619,7 @@ async function handle(req: Request) {
     points,
     problem: {
       id: p.id, decl: p.decl, title: p.title, kind: p.kind, source: p.source, difficulty: p.difficulty,
+      ...(f.statementV2 && { submissionVersion: 1, correctedStatement: f.statementV2.corrected }),
       statement: f.statement, lean: f.lean, module: f.module, upstreamFile: f.file, upstreamLine: f.line, ref: f.ref,
       page: `${SITE}/p/${encodeURIComponent(p.id)}`,
     },
