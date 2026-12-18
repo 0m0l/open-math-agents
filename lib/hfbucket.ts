@@ -28,6 +28,14 @@ export interface BodyBucket {
   put(sha256: string, content: string): Promise<"created" | "exists">;
   /** The body, its SHA-256 checked; null when the bucket has no such key. Throws on anything else. */
   get(sha256: string): Promise<string | null>;
+  /**
+   * put, asking the bucket to check the bytes against their SHA-256 (x-amz-checksum-sha256): attested is true only when
+   * the bucket took them (2xx) and answered with that same checksum (S3: computed over the bytes it stored). The
+   * backfill's alone (blobBackfillStep): optional, a bucket without it is read back as before.
+   */
+  putChecked?(sha256: string, content: string): Promise<{ put: "created" | "exists"; attested: boolean }>;
+  /** put with no check for an object already there (R2Mirror: the bytes still checked by the store); optional. */
+  putFresh?(sha256: string, content: string): Promise<"created">;
 }
 
 const enc = new TextEncoder();
@@ -82,11 +90,29 @@ export type BucketConfig = {
   endpoint: string; bucket: string; region: string; keyId: string; secret: string;
   fetch?: typeof fetch; timeoutMs?: number; now?: () => Date;
 };
-/** An error that names the operation and the HTTP status only (never a key, a header or a URL with credentials). */
+/**
+ * An error that names the operation and the HTTP status only (never a key, a header or a URL with credentials); for an
+ * HTTP error, also what the gateway said of it, when it said it in the expected shape: the S3 error code (<Code>, letters
+ * only), Retry-After (seconds) and the Hub's RateLimit header (draft-ietf-httpapi-ratelimit-headers), cut short.
+ */
+export type BucketErrorInfo = { code: string | null; retryAfter: string | null; rateLimit: string | null };
 export class BucketError extends Error {
-  op: "put" | "get"; status: number | null;
-  constructor(op: "put" | "get", status: number | null, why: string) { super(`bucket ${op}: ${why}`); this.op = op; this.status = status; }
+  op: "put" | "get"; status: number | null; info: BucketErrorInfo | null;
+  constructor(op: "put" | "get", status: number | null, why: string, info: BucketErrorInfo | null = null) {
+    super(`bucket ${op}: ${why}`); this.op = op; this.status = status; this.info = info;
+  }
 }
+/** What an error response says of itself (BucketErrorInfo), read from at most a few KB of its body; never throws. */
+async function errorInfo(res: Response): Promise<BucketErrorInfo> {
+  let text = "";
+  try { text = (await res.text()).slice(0, 4096); } catch { /* none */ }
+  const code = /<Code>([A-Za-z]{1,40})<\/Code>/.exec(text)?.[1] ?? null;
+  const ra = res.headers.get("retry-after")?.trim() ?? "";
+  const rl = res.headers.get("ratelimit")?.trim() ?? "";
+  return { code, retryAfter: /^\d{1,6}$/.test(ra) ? ra : null, rateLimit: /^[\w";=,|.\- ]{1,120}$/.test(rl) ? rl : null };
+}
+/** A hex SHA-256 as base64 (the x-amz-checksum-sha256 value). */
+const b64OfHex = (h: string) => btoa(String.fromCharCode(...h.match(/../g)!.map((x) => parseInt(x, 16))));
 
 /** The intake bucket through the S3 gateway. */
 export class HfBucket implements BodyBucket {
@@ -109,16 +135,38 @@ export class HfBucket implements BodyBucket {
     });
   }
   async put(sha256: string, content: string): Promise<"created" | "exists"> {
+    return (await this.putOnce(sha256, content, false)).put;
+  }
+  /**
+   * Per isolate: set once the gateway refused a PUT that carried x-amz-checksum-sha256 (400, 501) and took it without:
+   * putChecked then sends no checksum (and is never attested), so the backfill reads every row back, as before.
+   */
+  private noChecksum = false;
+  async putChecked(sha256: string, content: string): Promise<{ put: "created" | "exists"; attested: boolean }> {
+    if (this.noChecksum) return { put: (await this.putOnce(sha256, content, false)).put, attested: false };
+    try { return await this.putOnce(sha256, content, true); }
+    catch (e) {
+      if (!(e instanceof BucketError) || (e.status !== 400 && e.status !== 501)) throw e;
+      const again = await this.putOnce(sha256, content, false);   // (If-None-Match: * still: never an overwrite)
+      this.noChecksum = true;
+      return { put: again.put, attested: false };
+    }
+  }
+  private async putOnce(sha256: string, content: string, checksum: boolean): Promise<{ put: "created" | "exists"; attested: boolean }> {
     const bytes = enc.encode(content);
     // the key is the body's hash: a body that is not what its key says is never written
     if ((await sha256Hex(bytes)) !== sha256) throw new BucketError("put", null, "content does not match its sha256");
+    const sum = checksum ? b64OfHex(sha256) : null;
     let res: Response;
-    try { res = await this.request("PUT", sha256, bytes, sha256, { "if-none-match": "*" }); }
+    try { res = await this.request("PUT", sha256, bytes, sha256, { "if-none-match": "*", ...(sum ? { "x-amz-checksum-sha256": sum } : {}) }); }
     catch (e) { throw new BucketError("put", null, e instanceof Error && e.name === "TimeoutError" ? "timeout" : "network"); }
-    try { await res.body?.cancel(); } catch { /* nothing to read */ }
-    if (res.status === 200 || res.status === 201 || res.status === 204) return "created";
-    if (res.status === 412) return "exists";   // If-None-Match: * held: the same key, so the same bytes
-    throw new BucketError("put", res.status, `HTTP ${res.status}`);
+    if (res.status === 200 || res.status === 201 || res.status === 204 || res.status === 412) {
+      try { await res.body?.cancel(); } catch { /* nothing to read */ }
+      // 412: If-None-Match: * held: the same key, so the same bytes (never attested: nothing was checked)
+      if (res.status === 412) return { put: "exists", attested: false };
+      return { put: "created", attested: sum !== null && res.headers.get("x-amz-checksum-sha256")?.trim() === sum };
+    }
+    throw new BucketError("put", res.status, `HTTP ${res.status}`, await errorInfo(res));
   }
   async get(sha256: string): Promise<string | null> {
     let res: Response;
@@ -134,7 +182,7 @@ export class HfBucket implements BodyBucket {
       }
     } catch (e) { throw new BucketError("get", null, e instanceof Error && e.name === "TimeoutError" ? "timeout" : "network"); }
     if (res.status === 404) { try { await res.body?.cancel(); } catch { /* */ } return null; }
-    if (res.status !== 200) { try { await res.body?.cancel(); } catch { /* */ } throw new BucketError("get", res.status, `HTTP ${res.status}`); }
+    if (res.status !== 200) throw new BucketError("get", res.status, `HTTP ${res.status}`, await errorInfo(res));
     const bytes = new Uint8Array(await res.arrayBuffer());
     if ((await sha256Hex(bytes)) !== sha256) throw new BucketError("get", 200, "sha256 mismatch");
     return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
@@ -193,6 +241,17 @@ export class R2Mirror implements BodyBucket {
     if (head && Number(head.size) === bytes.length) return "exists";
     // (sha256: R2 checks the bytes it received against it and refuses the write otherwise)
     try { await bounded(this.r2.put(key, bytes, { sha256, httpMetadata: { contentType: "application/octet-stream" } }), this.timeoutMs, "put"); }
+    catch (e) { throw e instanceof MirrorError ? e : new MirrorError("put", "put failed"); }
+    return "created";
+  }
+  /**
+   * put without the head first (the backfill's: its bodies are new to R2, and an object under this key can only hold
+   * these bytes, R2 checking them against sha256): one operation in place of two. "created", or throws.
+   */
+  async putFresh(sha256: string, content: string): Promise<"created"> {
+    const bytes = enc.encode(content);
+    if ((await sha256Hex(bytes)) !== sha256) throw new MirrorError("put", "content does not match its sha256");
+    try { await bounded(this.r2.put(blobKey(sha256), bytes, { sha256, httpMetadata: { contentType: "application/octet-stream" } }), this.timeoutMs, "put"); }
     catch (e) { throw e instanceof MirrorError ? e : new MirrorError("put", "put failed"); }
     return "created";
   }
