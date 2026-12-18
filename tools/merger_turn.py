@@ -257,6 +257,12 @@ def failures(directory, name):
 
 
 def backoff_ready(root, directory, name, row, now):
+    # 16 Dec: a review whose REST file list decided nothing waits, batch rows included (verdict_one.sh restnoverdict)
+    try:
+        if now - (directory / ".restwait" / name).stat().st_mtime < _env_int("MERGER_REST_WAIT", 600, 60, 86400):
+            return False
+    except FileNotFoundError:
+        pass
     if batch(row) or (root / "writer-turns" / name).exists():
         return True
     count, at = failures(directory, name)
@@ -268,6 +274,11 @@ def backoff_ready(root, directory, name, row, now):
 
 
 def prune_failures(directory):
+    wait = directory / ".restwait"
+    if wait.is_dir():
+        for item in wait.iterdir():
+            if not (directory / item.name).exists():
+                item.unlink(missing_ok=True)
     folder = directory / ".fails"
     if not folder.is_dir():
         return

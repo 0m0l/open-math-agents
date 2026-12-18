@@ -1,32 +1,21 @@
 import OMAStatements.S_mo_391668
-import Mathlib
 
+-- Label each point of the segment by a permutation whose first coordinate
+-- belongs to its support. The two cyclic permutations have disjoint fibers.
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_391668.main) := by
   intro h
-  have h1 : ∀ s : Finset (Fin 2), s ≠ ∅ → s ≠ {0} → ∀ i : Fin 2,
-      (Equiv.swap (0 : Fin 2) 1 i ∈ s ↔ i.val < s.card) := by decide
-  have h2 : ∀ s : Finset (Fin 2), (0 : Fin 2) ∈ s → ∀ i : Fin 2,
-      ((1 : Equiv.Perm (Fin 2)) i ∈ s ↔ i.val < s.card) := by decide
-  obtain ⟨σ, x, hx⟩ := h 1 (fun σ => {x | (if x.val 0 = 0 then Equiv.swap (0 : Fin 2) 1 else 1) = σ}) (by
-    intro s hs x hsupp
-    refine ⟨if x.val 0 = 0 then Equiv.swap (0 : Fin 2) 1 else 1, ?_, ?_⟩
-    swap
-    · exact Set.mem_setOf_eq ▸ rfl
-    by_cases h0 : x.val 0 = 0
-    · rw [if_pos h0]
-      refine h1 s hs.ne_empty ?_
-      rintro rfl
-      have h3 : x.val 1 = 0 := hsupp 1 (by decide)
-      have h4 : ∑ i : Fin 2, x.val i = 1 := x.2.2
-      rw [Fin.sum_univ_two] at h4
-      linarith
-    · rw [if_neg h0]
-      refine h2 s ?_
-      by_contra hc
-      exact h0 (hsupp 0 hc))
-  have e0 := hx σ ⟨0, fun i => by rw [add_zero]⟩
-  have e1 := hx ((Equiv.addRight (1 : Fin 2)).trans σ) ⟨1, fun i => rfl⟩
-  simp only [Set.mem_setOf_eq] at e0 e1
-  have e : σ = (Equiv.addRight (1 : Fin 2)).trans σ := e0.symm.trans e1
-  have e2 : (0 : Fin 2) = 0 + 1 := σ.injective (Equiv.congr_fun e 0)
-  exact absurd e2 (by decide)
+  let label (x : stdSimplex ℝ (Fin 2)) : Equiv.Perm (Fin 2) :=
+    if x.val 0 = 0 then Equiv.swap 0 1 else 1
+  have order : ∀ (p : Equiv.Perm (Fin 2)) (s : Finset (Fin 2)), p 0 ∈ s →
+      ∀ i : Fin 2, p i ∈ s ↔ i.val < s.card := by decide
+  obtain ⟨p, x, hx⟩ := h 1 (fun p => {x | label x = p}) (by
+    intro s _ x hs
+    refine ⟨label x, order _ _ ?_, rfl⟩
+    by_contra hn
+    have e := hs _ hn
+    have total := x.2.2
+    rw [Fin.sum_univ_two] at total
+    by_cases h0 : x.val 0 = 0 <;> simp [label, h0] at e <;> linarith)
+  have e : label x = p := hx p ⟨0, by simp⟩
+  have f : label x = (Equiv.addRight 1).trans p := hx _ ⟨1, fun _ => rfl⟩
+  exact (by decide : (0 : Fin 2) ≠ 1) (p.injective (Equiv.congr_fun (e.symm.trans f) 0))
