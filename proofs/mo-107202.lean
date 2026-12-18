@@ -1,365 +1,302 @@
 import OMAStatements.S_mo_107202
-open OMA.S_mo_107202
-open BigOperators
-namespace OMA.Proof107202
 
-lemma complement_preconnected {V : Type} (G : SimpleGraph V)
-    (h : ¬ G.Preconnected) : Gᶜ.Preconnected := by
-  classical
-  have hedge : ∀ {u v}, ¬ G.Reachable u v → Gᶜ.Adj u v := by
-    intro u v huv
-    have hne : u ≠ v := fun e => huv (e ▸ SimpleGraph.Reachable.refl u)
-    exact ⟨hne, fun e => huv e.reachable⟩
-  have hex : ∃ w z, ¬ G.Reachable w z := by
-    unfold SimpleGraph.Preconnected at h
-    push Not at h
-    exact h
-  obtain ⟨w, z, hwz⟩ := hex
-  intro u v
-  by_cases huv : G.Reachable u v
-  · have ht : ∃ t, ¬ G.Reachable u t := by
-      by_cases huw : G.Reachable u w
-      · exact ⟨z, fun huz => hwz (huw.symm.trans huz)⟩
-      · exact ⟨w, huw⟩
-    obtain ⟨t, hut⟩ := ht
-    exact (hedge hut).reachable.trans
-      (hedge (fun htv => hut (huv.trans htv.symm))).reachable
-  · exact (hedge huv).reachable
+namespace OMA.S_mo_107202.Aux
+open SimpleGraph Finset
 
-abbrev Bulk {n : ℕ} (k : ℕ) := {i : Fin n // k ≤ i.val}
+noncomputable def y (n m : ℕ) (k : ℕ) : ℝ := (k : ℝ) / n + if m ≤ k then 1 else 0
 
-def bulkGraph {n : ℕ} (k : ℕ) (G : SimpleGraph (Fin n)) :
-    SimpleGraph (Bulk (n := n) k) :=
-  G.comap Subtype.val
+noncomputable def pt (n m : ℕ) (i : Fin n) : Plane := EuclideanSpace.single 0 (y n m i)
 
-noncomputable def flip {n : ℕ} (k : ℕ) (G : SimpleGraph (Fin n)) : Bool := by
-  classical
-  exact if (bulkGraph k G).Preconnected then false else true
+lemma dist_pt (n m : ℕ) (i j : Fin n) :
+    dist (pt n m i) (pt n m j) = |y n m i - y n m j| := by
+  simp [pt, Real.dist_eq]
 
-def switch {V : Type} (b : Bool) (G : SimpleGraph V) : SimpleGraph V :=
-  if b then Gᶜ else G
-
-lemma switch_connected {n k : ℕ} (G : SimpleGraph (Fin n)) :
-    (switch (flip k G) (bulkGraph k G)).Preconnected := by
-  classical
-  by_cases h : (bulkGraph k G).Preconnected
-  · simpa [switch, flip, h] using h
-  · simp [switch, flip, h, complement_preconnected _ h]
-
-def repair {n : ℕ} (k : ℕ) (b : Bool) (G : SimpleGraph (Fin n)) :
-    SimpleGraph (Fin n) where
-  Adj i j :=
-    if i.val < k then
-      if j.val < k then False else j.val = k ∨ G.Adj i j
-    else if j.val < k then i.val = k ∨ G.Adj i j
-    else (switch b G).Adj i j
-  symm := by
-    constructor
-    intro i j
-    by_cases hi : i.val < k <;> by_cases hj : j.val < k <;>
-      simp [hi, hj, G.adj_comm i j, (switch b G).adj_comm i j]
-  loopless := by
-    constructor
-    intro i
-    by_cases hi : i.val < k <;> simp [hi]
-
-lemma repair_connected {n k : ℕ} (hn : k < n) (G : SimpleGraph (Fin n)) :
-    (repair k (flip k G) G).Connected := by
-  let r : Fin n := ⟨k, hn⟩
-  let f : switch (flip k G) (bulkGraph k G) →g repair k (flip k G) G :=
-    ⟨Subtype.val, by
-      intro i j h
-      change (if i.val.val < k then _ else _)
-      simp only [not_lt.mpr i.property, not_lt.mpr j.property, if_false]
-      revert h
-      generalize flip k G = b
-      cases b
-      · intro h
-        exact h
-      · intro h
-        exact ⟨fun e => h.1 (Subtype.ext e), h.2⟩⟩
-  have hr : ∀ i, (repair k (flip k G) G).Reachable i r := by
-    intro i
-    by_cases hi : i.val < k
-    · apply SimpleGraph.Adj.reachable
-      change (if i.val < k then _ else _)
-      simp [hi, r]
-    · exact (switch_connected G ⟨i, Nat.le_of_not_gt hi⟩
-          ⟨r, Nat.le_refl k⟩).map f
-  let _ : Nonempty (Fin n) := ⟨r⟩
-  exact ⟨fun i j => (hr i).trans (hr j).symm⟩
-
-noncomputable def record {n : ℕ} (k : ℕ) (hn : k < n)
-    (G : SimpleGraph (Fin n)) : Fin k → Fin (k+1) → Bool := by
-  classical
-  exact fun i j => decide (G.Adj (i.castLE (by omega)) (j.castLE (by omega)))
-
-lemma repair_injective {n k : ℕ} (hn : k < n) :
-    Function.Injective (fun G : SimpleGraph (Fin n) =>
-      (flip k G, record k hn G, repair k (flip k G) G)) := by
-  classical
-  intro G H h
-  have hb : flip k G = flip k H := congrArg Prod.fst h
-  have hr : record k hn G = record k hn H := congrArg (fun x => x.2.1) h
-  have he : repair k (flip k G) G = repair k (flip k G) H := by
-    simpa only [← hb] using congrArg (fun x => x.2.2) h
-  have hsmall (i j : Fin n) (hi : i.val < k) : G.Adj i j ↔ H.Adj i j := by
-    by_cases hj : j.val ≤ k
-    · have hv := congrFun (congrFun hr ⟨i.val, hi⟩) ⟨j.val, by omega⟩
-      change decide (G.Adj i j) = decide (H.Adj i j) at hv
-      simpa only [decide_eq_decide] using hv
-    · have ha := iff_of_eq (congrArg (fun Q : SimpleGraph (Fin n) => Q.Adj i j) he)
-      simpa only [repair, hi, if_true, show ¬ j.val < k by omega, if_false,
-        show j.val ≠ k by omega, false_or] using ha
-  ext i j
-  by_cases hi : i.val < k
-  · exact hsmall i j hi
-  by_cases hj : j.val < k
-  · simpa only [G.adj_comm j i, H.adj_comm j i] using hsmall j i hj
-  by_cases hij : i = j
-  · subst j
-    simp
-  have ha := iff_of_eq (congrArg (fun Q : SimpleGraph (Fin n) => Q.Adj i j) he)
-  simp only [repair, hi, hj, if_false] at ha
-  revert ha
-  generalize flip k G = b
-  cases b <;> simp [switch, SimpleGraph.compl_adj, hij] <;> tauto
-
-lemma plane_dist (x y : ℝ) :
-    dist (EuclideanSpace.single (0 : Fin 2) x) (EuclideanSpace.single (0 : Fin 2) y) = |x-y| := by
-  rw [dist_eq_norm, EuclideanSpace.norm_eq]
-  simp [Fin.sum_univ_two, Real.sqrt_sq_eq_abs]
-
-end OMA.Proof107202
-namespace OMA.Proof107202
-
-def cheap {n : ℕ} (k : ℕ) (s r : Fin n) : SimpleGraph (Fin n) where
-  Adj i j := i ≠ j ∧
-    ((i.val < k ↔ j.val < k) ∨ (i = s ∧ j = r) ∨ (j = s ∧ i = r))
-  symm := by
-    constructor
-    intro i j h
-    exact ⟨Ne.symm h.1, by tauto⟩
-  loopless := by
-    constructor
-    intro i
-    simp
-
-lemma cheap_connected {n k : ℕ} {s r : Fin n}
-    (hs : s.val < k) (hr : k ≤ r.val) : (cheap k s r).Connected := by
-  have hedge : (cheap k s r).Adj s r := by
-    refine ⟨?_, Or.inr (Or.inl ⟨rfl, rfl⟩)⟩
-    intro h
-    subst r
-    omega
-  have hall : ∀ i, (cheap k s r).Reachable i r := by
-    intro i
-    by_cases hi : i.val < k
-    · have hreach : (cheap k s r).Reachable i s := by
-        by_cases e : i = s
-        · subst i
-          exact SimpleGraph.Reachable.refl _
-        · exact SimpleGraph.Adj.reachable (G := cheap k s r)
-            ⟨e, Or.inl (iff_of_true hi hs)⟩
-      exact hreach.trans hedge.reachable
-    · by_cases e : i = r
-      · subst i
-        exact SimpleGraph.Reachable.refl _
-      · exact SimpleGraph.Adj.reachable (G := cheap k s r)
-          ⟨e, Or.inl (iff_of_false hi (not_lt.mpr hr))⟩
-  let _ : Nonempty (Fin n) := ⟨r⟩
-  exact ⟨fun i j => (hall i).trans (hall j).symm⟩
-
-noncomputable def coord {n : ℕ} (k : ℕ) (d : ℝ) (i : Fin n) : ℝ :=
-  (if i.val < k then 0 else 1) + (i.val : ℝ) * d
-
-noncomputable def points {n : ℕ} (k : ℕ) (d : ℝ) (i : Fin n) : Plane :=
-  EuclideanSpace.single 0 (coord k d i)
-
-lemma coord_strict {n k : ℕ} {d : ℝ} (hd : 0 < d) :
-    StrictMono (coord (n := n) k d) := by
-  intro i j hij
-  have hij' : i.val < j.val := hij
-  have hreal : (i.val : ℝ) < (j.val : ℝ) := by exact_mod_cast hij'
-  have hm := mul_lt_mul_of_pos_right hreal hd
-  by_cases hi : i.val < k <;> by_cases hj : j.val < k
-  · simpa [coord, hi, hj] using hm
-  · simp only [coord, hi, hj, if_true, if_false]
-    linarith
+lemma y_mono (n m : ℕ) (hn : 0 < n) : StrictMono (y n m) := by
+  intro k l hkl
+  have hn' : (0 : ℝ) < n := by exact_mod_cast hn
+  have h1 : (k : ℝ) / n < l / n := by
+    apply div_lt_div_of_pos_right _ hn'
+    exact_mod_cast hkl
+  unfold y
+  split_ifs with h2 h3 h3
+  · linarith
   · omega
-  · simpa [coord, hi, hj] using hm
+  · linarith
+  · linarith
 
-lemma points_dist {n k : ℕ} {d : ℝ} (hd : 0 < d) {i j : Fin n} (h : i < j) :
-    dist (points k d i) (points k d j) = coord k d j - coord k d i := by
-  rw [points, points, plane_dist, abs_of_neg (sub_neg.mpr (coord_strict hd h))]
-  ring
-
-lemma cheap_weight {n k : ℕ} {d : ℝ} (hd : 0 < d) {s r : Fin n}
-    (hs : s.val < k) (hr : k ≤ r.val)
-    {B : SimpleGraph (Fin n)} (hB : B ≤ cheap k s r) :
-    weight (points k d) B ≤ (n : ℝ)^3 * d + 1 := by
+lemma weight_mono {n : ℕ} (p : Fin n → Plane) {B K : SimpleGraph (Fin n)} (h : B ≤ K) :
+    weight p B ≤ weight p K := by
   classical
-  have hnon : 0 ≤ (n : ℝ) * d := by positivity
-  have hsum : ∀ i j : Fin n,
-      (if i < j ∧ B.Adj i j then dist (points k d i) (points k d j) else 0)
-      ≤ (n : ℝ) * d + if i = s ∧ j = r then 1 else 0 := by
-    intro i j
-    split_ifs with h he he
-    · obtain ⟨hij, hb⟩ := h
-      rw [points_dist hd hij]
-      obtain ⟨rfl, rfl⟩ := he
-      simp only [coord, hs, not_lt.mpr hr, if_true, if_false]
-      have hnr : (j.val : ℝ) ≤ n := by exact_mod_cast j.isLt.le
-      have hm := mul_le_mul_of_nonneg_right hnr hd.le
-      have hns : 0 ≤ (i.val : ℝ) * d := by positivity
-      linarith
-    · obtain ⟨hij, hb⟩ := h
-      have hij' : i.val < j.val := hij
-      rw [points_dist hd hij]
-      have hsame : i.val < k ↔ j.val < k := by
-        rcases (hB hb).2 with hsame | hsr | hrs
-        · exact hsame
-        · exact (he hsr).elim
-        · obtain ⟨rfl, rfl⟩ := hrs
-          omega
-      have hnj : (j.val : ℝ) ≤ n := by exact_mod_cast j.isLt.le
-      have hm := mul_le_mul_of_nonneg_right hnj hd.le
-      have hni : 0 ≤ (i.val : ℝ) * d := by positivity
-      by_cases hj : j.val < k
-      · have hi := hsame.mpr hj
-        simp only [coord, hi, hj, if_true, add_zero]
-        linarith
-      · have hi := mt hsame.mp hj
-        simp only [coord, hi, hj, if_false, add_zero]
-        linarith
-    · linarith
-    · simpa using hnon
   unfold weight
-  calc
-    _ ≤ ∑ i : Fin n, ∑ j : Fin n,
-        ((n : ℝ) * d + if i = s ∧ j = r then 1 else 0) :=
-      Finset.sum_le_sum fun i _ => Finset.sum_le_sum fun j _ => hsum i j
-    _ = _ := by
-      have hinner (i : Fin n) :
-          (∑ j : Fin n, if i = s ∧ j = r then (1 : ℝ) else 0) =
-              if i = s then 1 else 0 := by
-        by_cases h : i = s <;> simp [h]
-      simp only [Finset.sum_add_distrib, hinner, Finset.sum_const, Finset.card_univ,
-        Fintype.card_fin, nsmul_eq_mul]
-      rw [show (∑ i : Fin n, if i = s then (1 : ℝ) else 0) = 1 by simp]
-      ring
+  apply Finset.sum_le_sum; intro i _
+  apply Finset.sum_le_sum; intro j _
+  split_ifs with h1 h2 h2
+  · exact le_refl _
+  · exact absurd ⟨h1.1, h h1.2⟩ h2
+  · exact dist_nonneg
+  · exact le_refl _
 
-lemma exists_adj_of_reachable {V : Type} {G : SimpleGraph V} {i r : V}
-    (h : G.Reachable i r) (hne : i ≠ r) : ∃ j, G.Adj i j := by
-  obtain ⟨w⟩ := h
-  cases w with
-  | nil => exact (hne rfl).elim
-  | cons h _ => exact ⟨_, h⟩
-
-lemma expensive_weight {n k : ℕ} (hn : k < n) {d : ℝ} (hd : 0 < d)
-    {T : SimpleGraph (Fin n)} (ht : T.Connected)
-    (hsmall : ∀ i j : Fin n, i.val < k → j.val < k → ¬ T.Adj i j) :
-    (k : ℝ) ≤ weight (points k d) T := by
+lemma weight_path (n m : ℕ) (hn : 0 < n) (hm0 : 0 < m) (hm : m ≤ n) :
+    weight (pt n m) (pathGraph n) ≤ 2 := by
   classical
-  let r : Fin n := ⟨k, hn⟩
-  have hrow : ∀ i : Fin n,
-      (if i.val < k then (1 : ℝ) else 0) ≤
-        ∑ j : Fin n, if i < j ∧ T.Adj i j then dist (points k d i) (points k d j) else 0 := by
+  unfold weight
+  have key : ∀ i : Fin n, ∑ j : Fin n, (if i < j ∧ (pathGraph n).Adj i j then
+      dist (pt n m i) (pt n m j) else 0) ≤ y n m ((i : ℕ) + 1) - y n m i := by
     intro i
-    have hnon : ∀ j : Fin n,
-        0 ≤ if i < j ∧ T.Adj i j then dist (points k d i) (points k d j) else 0 := by
-      intro j
-      split_ifs <;> positivity
-    by_cases hi : i.val < k
-    · have hir : i ≠ r := by
-        intro e
-        subst i
-        exact (Nat.lt_irrefl k) hi
-      obtain ⟨j, hej⟩ := exists_adj_of_reachable (ht.preconnected i r) hir
-      have hj : ¬ j.val < k := fun hj => hsmall i j hi hj hej
-      have hij : i < j := show i.val < j.val by omega
-      have hle := Finset.single_le_sum (f := fun j : Fin n =>
-        if i < j ∧ T.Adj i j then dist (points k d i) (points k d j) else 0)
-        (fun j _ => hnon j) (Finset.mem_univ j)
-      have hdij : 1 ≤ dist (points k d i) (points k d j) := by
-        rw [points_dist hd hij]
-        have hreal : (i.val : ℝ) ≤ (j.val : ℝ) := by
-          exact_mod_cast (show i.val ≤ j.val from hij.le)
-        have hm := mul_le_mul_of_nonneg_right hreal hd.le
-        simp only [coord, hi, hj, if_true, if_false]
-        linarith
-      simpa only [hi, if_true] using hdij.trans
-        (by simpa only [hij, hej, and_self, if_true] using hle)
-    · simpa only [hi, if_false] using Finset.sum_nonneg (fun j _ => hnon j)
-  unfold weight
-  calc
-    _ = ∑ i : Fin n, if i.val < k then (1 : ℝ) else 0 := by
-      symm
-      rw [← Finset.sum_filter]
-      simp only [Finset.sum_const, nsmul_eq_mul, mul_one]
-      norm_cast
-      let e : {i : Fin n // i ∈ Finset.univ.filter (fun i : Fin n => i.val < k)} ≃ Fin k :=
-        { toFun := fun i => ⟨i.val.val, (Finset.mem_filter.mp i.property).2⟩
-          invFun := fun i => ⟨i.castLE (by omega), Finset.mem_filter.mpr
-            ⟨Finset.mem_univ _, i.isLt⟩⟩
-          left_inv := fun i => Subtype.ext (Fin.ext rfl)
-          right_inv := fun i => Fin.ext rfl }
-      simpa only [Fintype.card_coe, Fintype.card_fin] using Fintype.card_congr e
-    _ ≤ _ := Finset.sum_le_sum fun i _ => hrow i
+    have h0 : 0 ≤ y n m ((i : ℕ) + 1) - y n m i :=
+      sub_nonneg.2 ((y_mono n m hn).monotone (Nat.le_succ _))
+    calc _ ≤ ∑ j : Fin n, (if (j : ℕ) = (i : ℕ) + 1 then
+          y n m ((i : ℕ) + 1) - y n m i else 0) := by
+          apply Finset.sum_le_sum; intro j _
+          split_ifs with h1 h2 h2
+          · rw [dist_pt, ← h2, abs_sub_comm, abs_of_nonneg (by rw [h2]; exact h0)]
+          · exfalso
+            obtain ⟨hl, ha⟩ := h1
+            rw [pathGraph_adj] at ha
+            have := Fin.lt_def.1 hl
+            omega
+          · exact h0
+          · exact le_refl _
+      _ = ∑ k ∈ range n, (if k = (i : ℕ) + 1 then
+          y n m ((i : ℕ) + 1) - y n m i else 0) :=
+          Fin.sum_univ_eq_sum_range (fun k => if k = (i : ℕ) + 1 then
+            y n m ((i : ℕ) + 1) - y n m i else 0) n
+      _ ≤ _ := by
+          rw [Finset.sum_ite_eq']
+          split_ifs <;> linarith
+  calc _ ≤ ∑ i : Fin n, (y n m ((i : ℕ) + 1) - y n m i) := Finset.sum_le_sum (fun i _ => key i)
+    _ = ∑ k ∈ range n, (y n m (k + 1) - y n m k) :=
+        Fin.sum_univ_eq_sum_range (fun k => y n m (k + 1) - y n m k) n
+    _ = y n m n - y n m 0 := Finset.sum_range_sub _ _
+    _ = 2 := by
+        have hn' : (n : ℝ) ≠ 0 := by exact_mod_cast hn.ne'
+        unfold y
+        rw [if_pos hm, if_neg (by omega)]
+        field_simp
+        norm_num
 
-end OMA.Proof107202
-open OMA.Proof107202
+lemma weight_T (n m : ℕ) (hmn : m < n) (G T : SimpleGraph (Fin n)) (hT : T ≤ G)
+    (hTc : T.Connected) (hG : ∀ u v, G.Adj u v → ¬((u : ℕ) < m ∧ (v : ℕ) < m)) :
+    (m : ℝ) ≤ weight (pt n m) T := by
+  classical
+  unfold weight
+  have hn : 0 < n := by omega
+  have row : ∀ i : Fin n, (if (i : ℕ) < m then (1 : ℝ) else 0) ≤ ∑ j : Fin n,
+      (if i < j ∧ T.Adj i j then dist (pt n m i) (pt n m j) else 0) := by
+    intro i
+    split_ifs with hi
+    · have nb : ∀ v, T.Reachable i v → i ≠ v → ∃ j, T.Adj i j := by
+        intro v ⟨w⟩ hne
+        cases w with
+        | nil => exact absurd rfl hne
+        | cons h _ => exact ⟨_, h⟩
+      obtain ⟨j, hj⟩ := nb ⟨m, hmn⟩ (hTc.preconnected _ _)
+        (fun h => by rw [Fin.ext_iff] at h; simp at h; omega)
+      have hjm : m ≤ (j : ℕ) := by
+        by_contra hc
+        exact hG i j (hT hj) ⟨hi, by omega⟩
+      have hij : i < j := Fin.lt_def.2 (by omega)
+      have hy : 1 ≤ y n m j - y n m i := by
+        unfold y
+        rw [if_pos hjm, if_neg (by omega)]
+        have : (i : ℝ) / n ≤ (j : ℝ) / n := by
+          gcongr
+          exact_mod_cast hij.le
+        linarith
+      calc (1 : ℝ) ≤ (if i < j ∧ T.Adj i j then dist (pt n m i) (pt n m j) else 0) := by
+            rw [if_pos ⟨hij, hj⟩, dist_pt, abs_sub_comm]
+            exact hy.trans (le_abs_self _)
+        _ ≤ _ := Finset.single_le_sum (f := fun j => (if i < j ∧ T.Adj i j then
+              dist (pt n m i) (pt n m j) else 0))
+              (fun k _ => by split_ifs <;> first | exact dist_nonneg | exact le_refl _)
+              (Finset.mem_univ j)
+    · exact Finset.sum_nonneg (fun j _ => by
+        split_ifs <;> first | exact dist_nonneg | exact le_refl _)
+  calc (m : ℝ) = ∑ i : Fin n, (if (i : ℕ) < m then (1 : ℝ) else 0) := by
+        rw [Finset.sum_boole, Fin.card_filter_val_lt]
+        rw [min_eq_right hmn.le]
+    _ ≤ _ := Finset.sum_le_sum (fun i _ => row i)
+
+
+def F (n m : ℕ) (H : SimpleGraph (Fin n)) (b : Prop) : SimpleGraph (Fin n) where
+  Adj u v := u ≠ v ∧ ¬((u : ℕ) < m ∧ (v : ℕ) < m) ∧
+    (((u : ℕ) < m ∨ (v : ℕ) < m) → (H.Adj u v ∨ (u : ℕ) = m ∨ (v : ℕ) = m)) ∧
+    (¬((u : ℕ) < m ∨ (v : ℕ) < m) → (H.Adj u v ↔ b))
+  symm := ⟨by
+    intro u v h
+    obtain ⟨h1, h2, h3, h4⟩ := h
+    have e := H.adj_comm u v
+    refine ⟨h1.symm, by tauto, ?_, ?_⟩
+    · intro h; have := h3 (by tauto); rw [e] at this; tauto
+    · intro h; have := h4 (by tauto); rw [e] at this; tauto⟩
+  loopless := ⟨fun u h => h.1 rfl⟩
+
+lemma F_adj (n m : ℕ) (H : SimpleGraph (Fin n)) (b : Prop) (u v : Fin n) :
+    (F n m H b).Adj u v ↔ (u ≠ v ∧ ¬((u : ℕ) < m ∧ (v : ℕ) < m) ∧
+    (((u : ℕ) < m ∨ (v : ℕ) < m) → (H.Adj u v ∨ (u : ℕ) = m ∨ (v : ℕ) = m)) ∧
+    (¬((u : ℕ) < m ∨ (v : ℕ) < m) → (H.Adj u v ↔ b))) := Iff.rfl
+
+lemma F_hub (n m : ℕ) (hmn : m < n) (H : SimpleGraph (Fin n)) (b : Prop) (u : Fin n)
+    (hu : (u : ℕ) < m) : (F n m H b).Adj ⟨m, hmn⟩ u := by
+  rw [F_adj]
+  refine ⟨fun h => by rw [Fin.ext_iff] at h; simp at h; omega, by simp, ?_, ?_⟩
+  · intro _; right; left; rfl
+  · intro h; exfalso; exact h (Or.inr hu)
+
+lemma F_conn (n m : ℕ) (hmn : m < n) (H : SimpleGraph (Fin n)) (b : Prop)
+    (h : ∀ x y : Fin n, m ≤ (x : ℕ) → m ≤ (y : ℕ) → (F n m H b).Reachable x y) :
+    (F n m H b).Connected := by
+  rw [connected_iff_exists_forall_reachable]
+  refine ⟨⟨m, hmn⟩, fun w => ?_⟩
+  by_cases hw : (w : ℕ) < m
+  · exact (F_hub n m hmn H b w hw).reachable
+  · exact h _ _ (le_refl _) (by omega)
+
+lemma F_small (n m : ℕ) (H : SimpleGraph (Fin n)) (b : Prop) (u v : Fin n)
+    (h : (F n m H b).Adj u v) : ¬((u : ℕ) < m ∧ (v : ℕ) < m) := ((F_adj ..).1 h).2.1
+
+lemma F_compl (n m : ℕ) (hmn : m < n) (H : SimpleGraph (Fin n))
+    (h1 : ¬(F n m H True).Connected) : (F n m H False).Connected := by
+  set G1 := F n m H True
+  have red : ∀ w : Fin n, ∃ x : Fin n, m ≤ (x : ℕ) ∧ G1.Reachable w x := by
+    intro w
+    by_cases hw : (w : ℕ) < m
+    · exact ⟨⟨m, hmn⟩, le_refl _, (F_hub n m hmn H True w hw).reachable.symm⟩
+    · exact ⟨w, by omega, Reachable.refl _⟩
+  have hb : ∃ u v : Fin n, m ≤ (u : ℕ) ∧ m ≤ (v : ℕ) ∧ ¬G1.Reachable u v := by
+    by_contra hc
+    push Not at hc
+    exact h1 (F_conn n m hmn H True hc)
+  obtain ⟨u, v, hu, hv, huv⟩ := hb
+  have hz : ∀ x : Fin n, ∃ z : Fin n, m ≤ (z : ℕ) ∧ ¬G1.Reachable x z := by
+    intro x
+    by_cases hxu : G1.Reachable x u
+    · refine ⟨v, hv, fun hxv => huv (hxu.symm.trans hxv)⟩
+    · exact ⟨u, hu, hxu⟩
+  have hadj : ∀ x y : Fin n, m ≤ (x : ℕ) → m ≤ (y : ℕ) → ¬G1.Reachable x y →
+      (F n m H False).Adj x y := by
+    intro x y hx hy hr
+    have hne : x ≠ y := fun e => hr (e ▸ Reachable.refl _)
+    have hH : ¬H.Adj x y := by
+      intro hH
+      apply hr
+      refine Adj.reachable ((F_adj ..).2 ⟨hne, by omega, by omega, fun _ => by simpa using hH⟩)
+    exact (F_adj ..).2 ⟨hne, by omega, by omega, fun _ => by simpa using hH⟩
+  apply F_conn n m hmn H False
+  intro x y hx hy
+  by_cases hr : G1.Reachable x y
+  · obtain ⟨z, hzm, hxz⟩ := hz x
+    have hyz : ¬G1.Reachable y z := fun h => hxz (hr.trans h)
+    exact (hadj x z hx hzm hxz).reachable.trans (hadj y z hy hzm hyz).reachable.symm
+  · exact (hadj x y hx hy hr).reachable
+
+lemma F_adj_iff (n m : ℕ) (H : SimpleGraph (Fin n)) (b : Prop) (u v : Fin n) (huv : u ≠ v)
+    (h : ¬((u : ℕ) ≤ m ∧ (v : ℕ) ≤ m ∧ ((u : ℕ) < m ∨ (v : ℕ) < m))) :
+    (F n m H b).Adj u v ↔ (H.Adj u v ↔ ((u : ℕ) < m ∨ (v : ℕ) < m ∨ b)) := by
+  rw [F_adj]
+  by_cases hu : (u : ℕ) < m <;> by_cases hv : (v : ℕ) < m
+  · omega
+  · have : (u : ℕ) ≠ m := by omega
+    have : (v : ℕ) ≠ m := by omega
+    simp_all
+  · have : (u : ℕ) ≠ m := by omega
+    have : (v : ℕ) ≠ m := by omega
+    simp_all
+  · simp only [hu, hv, false_or]
+    tauto
+
+lemma iff_cancel (p q r : Prop) (h : (p ↔ r) ↔ (q ↔ r)) : p ↔ q := by
+  by_cases hr : r
+  · simpa [hr] using h
+  · exact not_iff_not.1 (by simpa [hr] using h)
+
+lemma expensive_of (a : ℝ) (ha : 0 < a) (n m : ℕ) (hm : 2 * a < m) (hmn : m < n)
+    (G : SimpleGraph (Fin n)) (hGc : G.Connected)
+    (hG : ∀ u v, G.Adj u v → ¬((u : ℕ) < m ∧ (v : ℕ) < m)) :
+    expensive a (pt n m) G := by
+  have hn : 0 < n := by omega
+  have hm0 : 0 < m := by
+    have : (0 : ℝ) < m := by linarith
+    exact_mod_cast this
+  have hP : (pathGraph n).Connected := by
+    have : Nonempty (Fin n) := ⟨⟨0, hn⟩⟩
+    exact ⟨pathGraph_preconnected n⟩
+  obtain ⟨B, hBle, hB⟩ := hP.exists_isTree_le
+  refine ⟨hGc, B, hB, fun T hT hTt => ?_⟩
+  have h1 := weight_mono (pt n m) hBle
+  have h2 := weight_path n m hn hm0 hmn.le
+  have h3 := weight_T n m hmn G T hT hTt.connected hG
+  have : a * weight (pt n m) B ≤ a * 2 := mul_le_mul_of_nonneg_left (h1.trans h2) ha.le
+  linarith
+
+end OMA.S_mo_107202.Aux
 
 theorem OMA.solution : type_of% @OMA.S_mo_107202.main := by
   classical
+  open OMA.S_mo_107202 OMA.S_mo_107202.Aux in
   intro a ha
-  obtain ⟨k, hk⟩ := exists_nat_gt (2 * a)
-  have hkpos : 0 < k := by
-    by_contra! h
-    have e : k = 0 := by omega
-    subst k
-    norm_num at hk
-    linarith
-  refine ⟨Nat.card (Bool × (Fin k → Fin (k+1) → Bool)), k+1, Nat.card_pos, ?_⟩
-  intro n hn
-  have hn' : k < n := by omega
-  let d : ℝ := 1 / ((n : ℝ)^3 + 1)
-  have hd : 0 < d := by dsimp [d]; positivity
-  have hbudget : (n : ℝ)^3 * d ≤ 1 := by
-    dsimp [d]
-    rw [mul_one_div, div_le_iff₀ (by positivity)]
-    linarith
-  refine ⟨points k d, ?_, ?_, ?_⟩
+  obtain ⟨m, hm⟩ : ∃ m : ℕ, 2 * a < m := exists_nat_gt (2 * a)
+  refine ⟨Nat.card (Bool × (Fin m → Fin (m + 1) → Bool)), m + 1, Nat.card_pos,
+    fun n hn => ?_⟩
+  have hmn : m < n := by omega
+  have hn0 : 0 < n := by omega
+  refine ⟨pt n m, ?_, fun i => by simp [pt], ?_⟩
   · intro i j h
-    apply (coord_strict hd).injective
-    simpa [points] using congrArg (fun x : Plane => x 0) h
-  · intro i
-    simp [points]
-  let s : Fin n := ⟨0, by omega⟩
-  let r : Fin n := ⟨k, hn'⟩
-  have hs : s.val < k := hkpos
-  have hr : k ≤ r.val := le_rfl
-  obtain ⟨B, hB, hBt⟩ := (cheap_connected hs hr).exists_isTree_le
-  have hcheap : weight (points k d) B ≤ 2 := by
-    have h := cheap_weight hd hs hr hB
-    linarith
-  have hcost (G : SimpleGraph (Fin n)) :
-      expensive a (points k d) (repair k (flip k G) G) := by
-    refine ⟨repair_connected hn' G, B, hBt, ?_⟩
-    intro T hTG hT
-    calc
-      _ ≤ a * 2 := mul_le_mul_of_nonneg_left hcheap ha.le
-      _ < (k : ℝ) := by linarith
-      _ ≤ _ := expensive_weight hn' hd hT.connected (by
-        intro i j hi hj e
-        have h := hTG e
-        simpa only [repair, hi, hj, if_true] using h)
-  let f : SimpleGraph (Fin n) →
-      (Bool × (Fin k → Fin (k+1) → Bool)) ×
-        {G : SimpleGraph (Fin n) // expensive a (points k d) G} :=
-    fun G => ((flip k G, record k hn' G), ⟨repair k (flip k G) G, hcost G⟩)
-  have hf : Function.Injective f := by
-    intro G H h
-    apply repair_injective hn'
-    exact congrArg (fun x => (x.1.1, x.1.2, x.2.val)) h
-  simpa only [Nat.card_prod] using Nat.card_le_card_of_injective f hf
+    have := congrArg (fun q : Plane => q 0) h
+    simp [pt] at this
+    exact Fin.ext ((y_mono n m hn0).injective this)
+  · obtain ⟨f, hfdef⟩ : ∃ f : SimpleGraph (Fin n) → SimpleGraph (Fin n), ∀ H, f H =
+        if (F n m H True).Connected then F n m H True else F n m H False := ⟨_, fun _ => rfl⟩
+    have hf : ∀ H, expensive a (pt n m) (f H) := by
+      intro H
+      by_cases hc : (F n m H True).Connected
+      · have : f H = F n m H True := (hfdef H).trans (if_pos hc)
+        rw [this]
+        exact expensive_of a ha n m hm hmn _ hc (F_small n m H True)
+      · have : f H = F n m H False := (hfdef H).trans (if_neg hc)
+        rw [this]
+        exact expensive_of a ha n m hm hmn _ (F_compl n m hmn H hc) (F_small n m H False)
+    let g : SimpleGraph (Fin n) →
+        {G : SimpleGraph (Fin n) // expensive a (pt n m) G} ×
+          (Bool × (Fin m → Fin (m + 1) → Bool)) := fun H =>
+      (⟨f H, hf H⟩, (decide (F n m H True).Connected,
+        fun i j => decide (H.Adj (Fin.castLE hmn.le i) (Fin.castLE hmn j))))
+    have hg : Function.Injective g := by
+      intro H1 H2 h
+      simp only [g, Prod.mk.injEq, Subtype.mk.injEq] at h
+      obtain ⟨hf12, hc12, ht12⟩ := h
+      have hc : (F n m H1 True).Connected ↔ (F n m H2 True).Connected := by
+        exact decide_eq_decide.1 hc12
+      ext u v
+      by_cases huv : u = v
+      · subst huv; simp
+      by_cases hs : (u : ℕ) ≤ m ∧ (v : ℕ) ≤ m ∧ ((u : ℕ) < m ∨ (v : ℕ) < m)
+      · obtain ⟨hu, hv, h3⟩ := hs
+        rcases h3 with h3 | h3
+        · have := congrFun (congrFun ht12 ⟨u, h3⟩) ⟨v, by omega⟩
+          simpa using this
+        · have := congrFun (congrFun ht12 ⟨v, h3⟩) ⟨u, by omega⟩
+          simp at this
+          rw [H1.adj_comm, H2.adj_comm]
+          exact this
+      · have key : ∀ b : Prop, ((F n m H1 b).Adj u v ↔ (F n m H2 b).Adj u v) →
+            (H1.Adj u v ↔ H2.Adj u v) := by
+          intro b hb
+          rw [F_adj_iff n m H1 b u v huv hs, F_adj_iff n m H2 b u v huv hs] at hb
+          exact iff_cancel _ _ _ hb
+        by_cases h1 : (F n m H1 True).Connected
+        · have h2 := hc.1 h1
+          apply key True
+          have e1 : f H1 = F n m H1 True := (hfdef H1).trans (if_pos h1)
+          have e2 : f H2 = F n m H2 True := (hfdef H2).trans (if_pos h2)
+          rw [← e1, ← e2, hf12]
+        · have h2 : ¬(F n m H2 True).Connected := fun h => h1 (hc.2 h)
+          apply key False
+          have e1 : f H1 = F n m H1 False := (hfdef H1).trans (if_neg h1)
+          have e2 : f H2 = F n m H2 False := (hfdef H2).trans (if_neg h2)
+          rw [← e1, ← e2, hf12]
+    clear_value g
+    have h1 := Nat.card_le_card_of_injective g hg
+    have h2 := Nat.card_prod {G : SimpleGraph (Fin n) // expensive a (pt n m) G}
+      (Bool × (Fin m → Fin (m + 1) → Bool))
+    exact h1.trans (h2.trans (mul_comm _ _)).le

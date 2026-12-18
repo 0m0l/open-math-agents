@@ -1,184 +1,88 @@
 import OMAReductions.R_oeis_a289194_R1
-import Mathlib
-
-/-!
-# Step `oeis-a289194.R1.H1`: the first ten terms
-
-Each term is pinned down from `IsLeast`: the claimed value is admissible, and every smaller
-positive candidate is either an earlier term or gives a product with an isolated binary 1.
-Isolated ones of numbers below `512` are checked on the first ten bits.
--/
-
-namespace A289194H1
 
 open OMA.S_oeis_a289194
 
-def nio (x : ℕ) : Bool :=
+def OMA.aux_nioB (x : ℕ) : Bool :=
   (List.range 10).all fun i =>
     !x.testBit i || x.testBit (i + 1) || (decide (0 < i) && x.testBit (i - 1))
 
-theorem nio_iff (x : ℕ) (hx : x < 512) : NoIsolatedOne x ↔ nio x = true := by
-  unfold NoIsolatedOne nio
-  simp only [List.all_eq_true, List.mem_range, Bool.or_eq_true, Bool.not_eq_true',
-    Bool.and_eq_true, decide_eq_true_eq]
+theorem OMA.aux_nioB_iff (x : ℕ) (hx : x < 1024) : OMA.aux_nioB x = true ↔ NoIsolatedOne x := by
+  unfold OMA.aux_nioB NoIsolatedOne
+  rw [List.all_eq_true]
   constructor
+  · intro h i hi
+    rcases Nat.lt_or_ge i 10 with h10 | h10
+    · have := h i (List.mem_range.mpr h10)
+      simp only [Bool.or_eq_true, Bool.not_eq_true', Bool.and_eq_true, decide_eq_true_eq] at this
+      rcases this with (h1 | h1) | h1
+      · rw [h1] at hi; exact absurd hi (by simp)
+      · exact Or.inl h1
+      · exact Or.inr h1
+    · have hlt : x < 2 ^ i := lt_of_lt_of_le hx (by
+        calc 1024 = 2 ^ 10 := by norm_num
+          _ ≤ 2 ^ i := Nat.pow_le_pow_right (by norm_num) h10)
+      rw [Nat.testBit_lt_two_pow hlt] at hi
+      exact absurd hi (by simp)
   · intro h i _
-    cases hb : x.testBit i
-    · exact Or.inl (Or.inl rfl)
+    simp only [Bool.or_eq_true, Bool.not_eq_true', Bool.and_eq_true, decide_eq_true_eq]
+    by_cases hb : x.testBit i = true
     · rcases h i hb with h1 | h1
       · exact Or.inl (Or.inr h1)
       · exact Or.inr h1
-  · intro h i hb
-    by_cases hi : i < 10
-    · rcases h i hi with (h1 | h1) | h1
-      · rw [hb] at h1; exact absurd h1 (by decide)
-      · exact Or.inl h1
-      · exact Or.inr h1
-    · have h2 : x < 2 ^ i := lt_of_lt_of_le hx
-        (le_trans (by norm_num : (512 : ℕ) ≤ 2 ^ 10) (Nat.pow_le_pow_right (by norm_num) (by omega)))
-      rw [Nat.testBit_eq_false_of_lt h2] at hb
-      exact absurd hb (by decide)
+    · exact Or.inl (Or.inl (by simpa using hb))
 
-theorem step (a : ℕ → ℕ) (n v : ℕ)
-    (h : IsLeast {m : ℕ | 0 < m ∧ (∀ k ≤ n, a k ≠ m) ∧ NoIsolatedOne (a n * m)} (a (n + 1)))
-    (hv : 0 < v ∧ (∀ k ≤ n, a k ≠ v) ∧ NoIsolatedOne (a n * v))
-    (hlow : ∀ m < v, 0 < m → (∀ k ≤ n, a k ≠ m) → ¬ NoIsolatedOne (a n * m)) :
-    a (n + 1) = v := by
-  have h1 := h.2 hv
-  rcases lt_or_eq_of_le h1 with hlt | heq
-  · exact absurd h.1.2.2 (hlow _ hlt h.1.1 h.1.2.1)
-  · exact heq
+def OMA.aux_f (k : ℕ) : ℕ := ([1, 3, 2, 6, 4, 7, 8, 12, 5, 11] : List ℕ).getD k 0
 
-end A289194H1
+theorem OMA.aux_f_pos : ∀ n : ℕ, n < 9 → 0 < OMA.aux_f (n + 1) := by decide
 
-open OMA.S_oeis_a289194 A289194H1 in
-theorem OMA.solution : OMA.R_oeis_a289194_R1.H1 := by
+theorem OMA.aux_f_new : ∀ n : ℕ, n < 9 → ∀ k : ℕ, k ≤ n → OMA.aux_f k ≠ OMA.aux_f (n + 1) := by decide
+
+theorem OMA.aux_f_ok : ∀ n : ℕ, n < 9 → OMA.aux_f n * OMA.aux_f (n + 1) < 1024 ∧ OMA.aux_nioB (OMA.aux_f n * OMA.aux_f (n + 1)) = true := by
+  decide
+
+theorem OMA.aux_f_small : ∀ n : ℕ, n < 9 → ∀ m : ℕ, m < OMA.aux_f (n + 1) → 0 < m →
+    OMA.aux_f n * m < 1024 ∧ (OMA.aux_nioB (OMA.aux_f n * m) = true → ∃ k : ℕ, k ≤ n ∧ OMA.aux_f k = m) := by
+  decide
+
+theorem OMA.aux_vals (a : ℕ → ℕ) (ha : IsSeq a) : ∀ n : ℕ, n ≤ 9 → ∀ k : ℕ, k ≤ n → a k = OMA.aux_f k := by
+  obtain ⟨h0, hs⟩ := ha
+  intro n
+  induction n with
+  | zero =>
+    intro _ k hk
+    have : k = 0 := by omega
+    rw [this, h0]; rfl
+  | succ n ih =>
+    intro hn k hk
+    have hprev := ih (by omega)
+    rcases Nat.lt_or_ge k (n + 1) with h | h
+    · exact hprev k (by omega)
+    · have hk' : k = n + 1 := by omega
+      rw [hk']
+      have hn9 : n < 9 := by omega
+      have han : a n = OMA.aux_f n := hprev n le_rfl
+      obtain ⟨hmem, hlow⟩ := hs n
+      have hv : OMA.aux_f (n + 1) ∈ {m : ℕ | 0 < m ∧ (∀ k ≤ n, a k ≠ m) ∧ NoIsolatedOne (a n * m)} := by
+        refine ⟨OMA.aux_f_pos n hn9, fun j hj => ?_, ?_⟩
+        · rw [hprev j hj]; exact OMA.aux_f_new n hn9 j hj
+        · rw [han]
+          exact (OMA.aux_nioB_iff _ (OMA.aux_f_ok n hn9).1).mp (OMA.aux_f_ok n hn9).2
+      have hle : a (n + 1) ≤ OMA.aux_f (n + 1) := hlow hv
+      by_contra hne
+      have hlt : a (n + 1) < OMA.aux_f (n + 1) := lt_of_le_of_ne hle hne
+      obtain ⟨hpos, hfresh, hnio⟩ := hmem
+      obtain ⟨hb, hex⟩ := OMA.aux_f_small n hn9 (a (n + 1)) hlt hpos
+      rw [han] at hnio
+      obtain ⟨j, hj, hjm⟩ := hex ((OMA.aux_nioB_iff _ hb).mpr hnio)
+      exact hfresh j hj (by rw [hprev j hj]; exact hjm)
+
+theorem OMA.aux_main : ∀ a : ℕ → ℕ, IsSeq a →
+    a 0 = 1 ∧ a 1 = 3 ∧ a 2 = 2 ∧ a 3 = 6 ∧ a 4 = 4 ∧
+    a 5 = 7 ∧ a 6 = 8 ∧ a 7 = 12 ∧ a 8 = 5 ∧ a 9 = 11 := by
   intro a ha
-  obtain ⟨h0, hS⟩ := ha
-  have h1 : a 1 = 3 := by
-    refine step a 0 3 (hS 0) ⟨by norm_num, ?_, ?_⟩ ?_
-    · intro k hk
-      interval_cases k <;> simp only [h0] <;> norm_num
-    · rw [h0, nio_iff _ (by norm_num)]; decide
-    · intro m hm hpos hne hN
-      rw [h0, nio_iff _ (by omega)] at hN
-      interval_cases m <;> first
-      | exact absurd hN (by decide)
-      | exact absurd h0 (hne 0 (by norm_num))
-  have h2 : a 2 = 2 := by
-    refine step a 1 2 (hS 1) ⟨by norm_num, ?_, ?_⟩ ?_
-    · intro k hk
-      interval_cases k <;> simp only [h0, h1] <;> norm_num
-    · rw [h1, nio_iff _ (by norm_num)]; decide
-    · intro m hm hpos hne hN
-      rw [h1, nio_iff _ (by omega)] at hN
-      interval_cases m <;> first
-      | exact absurd hN (by decide)
-      | exact absurd h0 (hne 0 (by norm_num))
-      | exact absurd h1 (hne 1 (by norm_num))
-  have h3 : a 3 = 6 := by
-    refine step a 2 6 (hS 2) ⟨by norm_num, ?_, ?_⟩ ?_
-    · intro k hk
-      interval_cases k <;> simp only [h0, h1, h2] <;> norm_num
-    · rw [h2, nio_iff _ (by norm_num)]; decide
-    · intro m hm hpos hne hN
-      rw [h2, nio_iff _ (by omega)] at hN
-      interval_cases m <;> first
-      | exact absurd hN (by decide)
-      | exact absurd h0 (hne 0 (by norm_num))
-      | exact absurd h1 (hne 1 (by norm_num))
-      | exact absurd h2 (hne 2 (by norm_num))
-  have h4 : a 4 = 4 := by
-    refine step a 3 4 (hS 3) ⟨by norm_num, ?_, ?_⟩ ?_
-    · intro k hk
-      interval_cases k <;> simp only [h0, h1, h2, h3] <;> norm_num
-    · rw [h3, nio_iff _ (by norm_num)]; decide
-    · intro m hm hpos hne hN
-      rw [h3, nio_iff _ (by omega)] at hN
-      interval_cases m <;> first
-      | exact absurd hN (by decide)
-      | exact absurd h0 (hne 0 (by norm_num))
-      | exact absurd h1 (hne 1 (by norm_num))
-      | exact absurd h2 (hne 2 (by norm_num))
-      | exact absurd h3 (hne 3 (by norm_num))
-  have h5 : a 5 = 7 := by
-    refine step a 4 7 (hS 4) ⟨by norm_num, ?_, ?_⟩ ?_
-    · intro k hk
-      interval_cases k <;> simp only [h0, h1, h2, h3, h4] <;> norm_num
-    · rw [h4, nio_iff _ (by norm_num)]; decide
-    · intro m hm hpos hne hN
-      rw [h4, nio_iff _ (by omega)] at hN
-      interval_cases m <;> first
-      | exact absurd hN (by decide)
-      | exact absurd h0 (hne 0 (by norm_num))
-      | exact absurd h1 (hne 1 (by norm_num))
-      | exact absurd h2 (hne 2 (by norm_num))
-      | exact absurd h3 (hne 3 (by norm_num))
-      | exact absurd h4 (hne 4 (by norm_num))
-  have h6 : a 6 = 8 := by
-    refine step a 5 8 (hS 5) ⟨by norm_num, ?_, ?_⟩ ?_
-    · intro k hk
-      interval_cases k <;> simp only [h0, h1, h2, h3, h4, h5] <;> norm_num
-    · rw [h5, nio_iff _ (by norm_num)]; decide
-    · intro m hm hpos hne hN
-      rw [h5, nio_iff _ (by omega)] at hN
-      interval_cases m <;> first
-      | exact absurd hN (by decide)
-      | exact absurd h0 (hne 0 (by norm_num))
-      | exact absurd h1 (hne 1 (by norm_num))
-      | exact absurd h2 (hne 2 (by norm_num))
-      | exact absurd h3 (hne 3 (by norm_num))
-      | exact absurd h4 (hne 4 (by norm_num))
-      | exact absurd h5 (hne 5 (by norm_num))
-  have h7 : a 7 = 12 := by
-    refine step a 6 12 (hS 6) ⟨by norm_num, ?_, ?_⟩ ?_
-    · intro k hk
-      interval_cases k <;> simp only [h0, h1, h2, h3, h4, h5, h6] <;> norm_num
-    · rw [h6, nio_iff _ (by norm_num)]; decide
-    · intro m hm hpos hne hN
-      rw [h6, nio_iff _ (by omega)] at hN
-      interval_cases m <;> first
-      | exact absurd hN (by decide)
-      | exact absurd h0 (hne 0 (by norm_num))
-      | exact absurd h1 (hne 1 (by norm_num))
-      | exact absurd h2 (hne 2 (by norm_num))
-      | exact absurd h3 (hne 3 (by norm_num))
-      | exact absurd h4 (hne 4 (by norm_num))
-      | exact absurd h5 (hne 5 (by norm_num))
-      | exact absurd h6 (hne 6 (by norm_num))
-  have h8 : a 8 = 5 := by
-    refine step a 7 5 (hS 7) ⟨by norm_num, ?_, ?_⟩ ?_
-    · intro k hk
-      interval_cases k <;> simp only [h0, h1, h2, h3, h4, h5, h6, h7] <;> norm_num
-    · rw [h7, nio_iff _ (by norm_num)]; decide
-    · intro m hm hpos hne hN
-      rw [h7, nio_iff _ (by omega)] at hN
-      interval_cases m <;> first
-      | exact absurd hN (by decide)
-      | exact absurd h0 (hne 0 (by norm_num))
-      | exact absurd h1 (hne 1 (by norm_num))
-      | exact absurd h2 (hne 2 (by norm_num))
-      | exact absurd h3 (hne 3 (by norm_num))
-      | exact absurd h4 (hne 4 (by norm_num))
-      | exact absurd h5 (hne 5 (by norm_num))
-      | exact absurd h6 (hne 6 (by norm_num))
-      | exact absurd h7 (hne 7 (by norm_num))
-  have h9 : a 9 = 11 := by
-    refine step a 8 11 (hS 8) ⟨by norm_num, ?_, ?_⟩ ?_
-    · intro k hk
-      interval_cases k <;> simp only [h0, h1, h2, h3, h4, h5, h6, h7, h8] <;> norm_num
-    · rw [h8, nio_iff _ (by norm_num)]; decide
-    · intro m hm hpos hne hN
-      rw [h8, nio_iff _ (by omega)] at hN
-      interval_cases m <;> first
-      | exact absurd hN (by decide)
-      | exact absurd h0 (hne 0 (by norm_num))
-      | exact absurd h1 (hne 1 (by norm_num))
-      | exact absurd h2 (hne 2 (by norm_num))
-      | exact absurd h3 (hne 3 (by norm_num))
-      | exact absurd h4 (hne 4 (by norm_num))
-      | exact absurd h5 (hne 5 (by norm_num))
-      | exact absurd h6 (hne 6 (by norm_num))
-      | exact absurd h7 (hne 7 (by norm_num))
-      | exact absurd h8 (hne 8 (by norm_num))
-  exact ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8, h9⟩
+  have h := OMA.aux_vals a ha 9 le_rfl
+  exact ⟨h 0 (by norm_num), h 1 (by norm_num), h 2 (by norm_num), h 3 (by norm_num),
+    h 4 (by norm_num), h 5 (by norm_num), h 6 (by norm_num), h 7 (by norm_num),
+    h 8 (by norm_num), h 9 (by norm_num)⟩
+
+theorem OMA.solution : OMA.R_oeis_a289194_R1.H1 := OMA.aux_main
