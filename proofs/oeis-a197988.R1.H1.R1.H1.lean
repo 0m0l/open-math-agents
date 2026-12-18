@@ -1044,7 +1044,7 @@ theorem runs_iff (h : Runs p xs x) : Runs q xs x ↔ ∀ a ∈ xs, q a = p a := 
       rw [ih h.2]
       simp only [List.forall_mem_cons,h.1]
 
-/-- Two ordered strings of deleted darts and two surviving hexShapeTarget darts
+/-- Two ordered strings of deleted darts and two surviving target darts
 specify the restored rotation uniquely. There are no conditions on the
 rest of the smaller rotation, or on the lengths of the strings. -/
 theorem two_chains {M : MapData} (K : Keep M) (iv : ∀ x, M.flip (M.flip x) = x)
@@ -1204,9 +1204,9 @@ theorem exchange {M : MapData} (K : Keep M)
     rw [endpt,if_pos rfl]
     exact e
 
-/-- Reconstruction using one marked surviving dart. The second hexShapeTarget
+/-- Reconstruction using one marked surviving dart. The second target
 is calculated by walking 6-k steps along the smaller face. The list l
-orders the interior of the deleted path; the other row is its flipped
+orders the interior of the deleted path. The other row is its flipped
 reverse. No turn on the full set is used as an input to the formula. -/
 theorem hex_restore {M : MapData} (K : Keep M)
     (iv : ∀ d, M.flip (M.flip d) = d)
@@ -8680,7 +8680,7 @@ open OMA.S_oeis_a197988 Disk Rim Equiv.Perm Finset AddHex Bisect
 variable {M N : MapData} {x a b : D M} {j k : ℕ}
 theorem markedCompat {x y z w : Mark} (h : Link x y) (g : Link z w) :
     SameMarked x.map z.map x.dart z.dart ↔ SameMarked y.map w.map y.dart w.dart := by
-  simpa [BisectionRel] using compat false h g
+  simpa [Bisect.BisectionRel] using Bisect.compat false h g
 noncomputable def actualSplit (n : 0 < j+k) (no : ¬Real5 j 0 k (j+k) (j+k)) :
     MarkedClasses (TriAt j k) ≃ MarkedClasses (QuadAt j k) := by
   let A := TriAt j k
@@ -9079,7 +9079,7 @@ theorem parseLine (q : Proper p M) (o : d ∈ outside M) (l : legal k u) (s : Sm
   have lg : HexLarge p k u (v.length+1) W ⟨M,d⟩ :=
     ⟨q,ln,by change (outside M).card=_;omega,fun _ _ _ => rfl⟩
   obtain ⟨y,t',_⟩ := AddHex.down l (safeRest s j) lg
-  rw [hexShapeTarget l (by omega)] at t'
+  rw [AddHex.hexShapeTarget l (by omega)] at t'
   obtain ⟨hn,x,i,L,e,a,_,b⟩ := t'
   rw [Nat.add_sub_cancel,j] at b
   exact ⟨i,L,e,_,x,hn,a,b⟩
@@ -9554,7 +9554,7 @@ noncomputable def chainEquiv {j : ℕ} {L : List ℕ} (p : ℕ) (l : legal k u)
     simp [readAt,f,List.getElem?_eq_getElem b]
   rw [cleanEq l s w]
   refine (rowEquiv p l (safeRest s w)).trans ?_
-  rw [hexShapeTarget l (by omega)]
+  rw [AddHex.hexShapeTarget l (by omega)]
   symm
   apply moveMark (Width L)
   · rintro ⟨M,x⟩ ⟨h,o,g⟩
@@ -10379,7 +10379,7 @@ theorem preserve4 (q : Proper 1 M) (o : d ∈ outside M) (s : Smooth v) (h : six
   have z := a.2.2.1
   change (outside M).card=4+[].sum+(v.length+1) at z
   have t := sameEdge r a.2.1 i (by change 4+[].sum+i < (outside M).card;omega)
-  rw [hexShapeTarget L (by omega)] at b
+  rw [AddHex.hexShapeTarget L (by omega)] at b
   obtain ⟨g,u,k,A,e,m,r',v'⟩ := b
   change [4]=k::A at e;cases e
   change u=y at r'
