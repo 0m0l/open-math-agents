@@ -498,7 +498,7 @@ noncomputable def SSet.toTopSimplex' :
 
 lemma sSetTopAdj_unit_app_app_down' (S : SSet) (m : SimplexCategoryᵒᵖ) (a : S.obj m) :
     ((sSetTopAdj'.unit.app S).app m a).down =
-      SSet.toTopSimplex'.inv.app _ ≫ SSet.toTop'.map (SSet.yonedaEquiv.symm a) := by
+      CategoryTheory.CategoryStruct.comp (SSet.toTopSimplex'.inv.app _) (SSet.toTop'.map (SSet.yonedaEquiv.symm a)) := by
   cat_disch
 
 /-- The singular simplicial set of a totally disconnected space is the constant simplicial set. -/
@@ -511,8 +511,8 @@ noncomputable def TopCat.toSSetIsoConst' (X : TopCat.{u}) [TotallyDisconnectedSp
 /-- The canonical map `Δ[n] ⟶ Simp(Δₜ[n])`. -/
 noncomputable def SSet.stdSimplexToTop' :
     SSet.stdSimplex.{u} ⟶ SimplexCategory.toTop' ⋙ TopCat.toSSet' :=
-  SSet.stdSimplex.whiskerLeft sSetTopAdj'.unit ≫
-    Functor.whiskerRight SSet.toTopSimplex'.hom TopCat.toSSet'
+  CategoryTheory.CategoryStruct.comp (SSet.stdSimplex.whiskerLeft sSetTopAdj'.unit)
+    (Functor.whiskerRight SSet.toTopSimplex'.hom TopCat.toSSet')
 
 noncomputable instance : TopCat.toSSet'.{u}.Monoidal := .ofChosenFiniteProducts _
 
@@ -642,7 +642,7 @@ noncomputable def toSSetObjI' : Δ[1] ⟶ TopCat.toSSet'.obj TopCat.I.{u} :=
   sSetTopAdj'.homEquiv _ _ toTopObjIsoI'.hom
 
 lemma δ_one_toSSetObjI' :
-    stdSimplex.δ 1 ≫ toSSetObjI'.{u} = SSet.const (TopCat.toSSetObj₀Equiv'.symm 0) := by
+    CategoryTheory.CategoryStruct.comp (stdSimplex.δ 1) toSSetObjI'.{u} = SSet.const (TopCat.toSSetObj₀Equiv'.symm 0) := by
   dsimp only [toSSetObjI', toTopObjIsoI', TopCat.stdSimplexHomeomorphI']
   rw [← Adjunction.homEquiv_naturality_left, sSetTopAdj'_homEquiv_stdSimplex_zero]
   congr 2
@@ -656,7 +656,7 @@ lemma δ_one_toSSetObjI' :
   exact congr_arg ULift.up.{u} this
 
 lemma δ_zero_toSSetObjI' :
-    stdSimplex.δ 0 ≫ toSSetObjI'.{u} = SSet.const (TopCat.toSSetObj₀Equiv'.symm 1) := by
+    CategoryTheory.CategoryStruct.comp (stdSimplex.δ 0) toSSetObjI'.{u} = SSet.const (TopCat.toSSetObj₀Equiv'.symm 1) := by
   dsimp only [toSSetObjI', toTopObjIsoI', TopCat.stdSimplexHomeomorphI']
   rw [← Adjunction.homEquiv_naturality_left, sSetTopAdj'_homEquiv_stdSimplex_zero]
   congr 2
@@ -672,21 +672,21 @@ lemma δ_zero_toSSetObjI' :
 lemma toSSetObj_app_const_zero' :
     toSSetObjI'.app (op ⦋0⦌) (const _ 0 _) = TopCat.toSSetObj₀Equiv'.symm 0 := by
   apply yonedaEquiv.symm.injective
-  trans stdSimplex.δ 1 ≫ toSSetObjI'
+  trans CategoryTheory.CategoryStruct.comp (stdSimplex.δ 1) toSSetObjI'
   · simp [← yonedaEquiv_symm_comp, stdSimplex.δ_one_eq_const]
   · simp [δ_one_toSSetObjI']
 
 lemma toSSetObj_app_const_one' :
     toSSetObjI'.app (op ⦋0⦌) (const _ 1 _) = TopCat.toSSetObj₀Equiv'.symm 1 := by
   apply yonedaEquiv.symm.injective
-  trans stdSimplex.δ 0 ≫ toSSetObjI'
+  trans CategoryTheory.CategoryStruct.comp (stdSimplex.δ 0) toSSetObjI'
   · simp [← yonedaEquiv_symm_comp, stdSimplex.δ_zero_eq_const]
   · simp [δ_zero_toSSetObjI']
 
 open Functor.Monoidal in
 lemma ι₀_whiskerLeft_toSSetObjI'_μ (X : TopCat.{u}) :
-    SSet.ι₀ ≫ TopCat.toSSet'.obj X ◁ SSet.stdSimplex.toSSetObjI' ≫
-      Functor.LaxMonoidal.μ TopCat.toSSet' X TopCat.I = TopCat.toSSet'.map TopCat.ι₀ := by
+    CategoryTheory.CategoryStruct.comp SSet.ι₀ (CategoryTheory.CategoryStruct.comp (TopCat.toSSet'.obj X ◁ SSet.stdSimplex.toSSetObjI')
+      (Functor.LaxMonoidal.μ TopCat.toSSet' X TopCat.I)) = TopCat.toSSet'.map TopCat.ι₀ := by
   rw [← cancel_mono (μIso _ _ _).inv, Category.assoc, Category.assoc, μIso_inv,
     μ_δ, Category.comp_id]
   apply CartesianMonoidalCategory.hom_ext <;>
@@ -694,8 +694,8 @@ lemma ι₀_whiskerLeft_toSSetObjI'_μ (X : TopCat.{u}) :
 
 open Functor.Monoidal in
 lemma ι₁_whiskerLeft_toSSetObjI'_μ (X : TopCat.{u}) :
-    SSet.ι₁ ≫ TopCat.toSSet'.obj X ◁ SSet.stdSimplex.toSSetObjI' ≫
-      Functor.LaxMonoidal.μ TopCat.toSSet' X TopCat.I = TopCat.toSSet'.map TopCat.ι₁ := by
+    CategoryTheory.CategoryStruct.comp SSet.ι₁ (CategoryTheory.CategoryStruct.comp (TopCat.toSSet'.obj X ◁ SSet.stdSimplex.toSSetObjI')
+      (Functor.LaxMonoidal.μ TopCat.toSSet' X TopCat.I)) = TopCat.toSSet'.map TopCat.ι₁ := by
   rw [← cancel_mono (μIso _ _ _).inv, Category.assoc, Category.assoc, μIso_inv,
     μ_δ, Category.comp_id]
   apply CartesianMonoidalCategory.hom_ext <;>
@@ -808,7 +808,7 @@ open Functor.LaxMonoidal in
 are their images by the functor `TopCat.toSSet'`. -/
 noncomputable def TopCat.Homotopy.toSSet' {X Y : TopCat.{u}} {f g : X ⟶ Y} (h : Homotopy f g) :
     SSet.Homotopy (toSSet'.map f) (toSSet'.map g) where
-  h := _ ◁ SSet.stdSimplex.toSSetObjI' ≫ μ TopCat.toSSet' _ _ ≫ TopCat.toSSet'.map h.h
+  h := CategoryTheory.CategoryStruct.comp (_ ◁ SSet.stdSimplex.toSSetObjI') (CategoryTheory.CategoryStruct.comp (μ TopCat.toSSet' _ _) (TopCat.toSSet'.map h.h))
   h₀ := by
     rw [← Category.assoc, ← Category.assoc, Category.assoc SSet.ι₀,
       SSet.stdSimplex.ι₀_whiskerLeft_toSSetObjI'_μ, ← Functor.map_comp]
@@ -2612,7 +2612,7 @@ variable {X Y Z : Type u} [TopologicalSpace X] [TopologicalSpace Y] [Topological
 
 
 theorem integralSingularChainMap_comp (f : C(X, Y)) (g : C(Y, Z)) :
-    integralSingularChainMap (g.comp f) = integralSingularChainMap f ≫ integralSingularChainMap g :=
+    integralSingularChainMap (g.comp f) = CategoryTheory.CategoryStruct.comp (integralSingularChainMap f) (integralSingularChainMap g) :=
   ((singularChainComplexFunctor' (ModuleCat.{u} ℤ)).obj integralSingularCoefficients).map_comp
     (TopCat.ofHom f) (TopCat.ofHom g)
 
@@ -2623,9 +2623,9 @@ def singularPairRestriction (f : C(X, Y)) {A : Set X} {B : Set Y} (hf : Set.Maps
 
 theorem integralSingularChainMap_pair_square (f : C(X, Y))
     {A : Set X} {B : Set Y} (hf : Set.MapsTo f A B) :
-    integralSingularChainMap (singularSubspaceInclusion A) ≫ integralSingularChainMap f =
-      integralSingularChainMap (singularPairRestriction f hf) ≫
-        integralSingularChainMap (singularSubspaceInclusion B) := by
+    CategoryTheory.CategoryStruct.comp (integralSingularChainMap (singularSubspaceInclusion A)) (integralSingularChainMap f) =
+      CategoryTheory.CategoryStruct.comp (integralSingularChainMap (singularPairRestriction f hf))
+        (integralSingularChainMap (singularSubspaceInclusion B)) := by
   rw [← integralSingularChainMap_comp, ← integralSingularChainMap_comp]
   rfl
 
@@ -2740,7 +2740,7 @@ theorem chainCokernelπ_eq_iff (f : K ⟶ L) (n : ℕ) (c d : L.X n) :
 
 
 theorem chainCokernelMap_π (f : K ⟶ L) (g : K' ⟶ L') (p : K ⟶ K') (q : L ⟶ L')
-    (h : f ≫ q = p ≫ g) (n : ℕ) (c : L.X n) :
+    (h : CategoryTheory.CategoryStruct.comp f q = CategoryTheory.CategoryStruct.comp p g) (n : ℕ) (c : L.X n) :
     (cokernel.map f g p q h).f n ((cokernel.π f).f n c) = (cokernel.π g).f n (q.f n c) :=
   congrArg (fun k : L ⟶ cokernel g => k.f n c) (cokernel.π_desc f _ _)
 
@@ -2748,7 +2748,7 @@ theorem chainCokernelMap_π (f : K ⟶ L) (g : K' ⟶ L') (p : K ⟶ K') (q : L 
 
 
 theorem isIso_chainCokernelMap_of_representatives (f : K ⟶ L) (g : K' ⟶ L')
-    (p : K ⟶ K') (q : L ⟶ L') (h : f ≫ q = p ≫ g)
+    (p : K ⟶ K') (q : L ⟶ L') (h : CategoryTheory.CategoryStruct.comp f q = CategoryTheory.CategoryStruct.comp p g)
     (hinj : ∀ n, ∀ c : L.X n, ∀ b : K'.X n, g.f n b = q.f n c →
       ∃ a : K.X n, f.f n a = c)
     (hsurj : ∀ n, ∀ d : L'.X n, ∃ c : L.X n, ∃ b : K'.X n, g.f n b = d - q.f n c) :
@@ -2803,14 +2803,14 @@ theorem moduleHomologyClass_quotient (S : ShortComplex (ModuleCat.{v} R))
     (c : LinearMap.ker S.g.hom) :
     S.moduleCatHomologyIso.hom (moduleHomologyClass S c) =
       (LinearMap.range S.moduleCatToCycles).mkQ c := by
-  change (S.moduleCatCyclesIso.inv ≫ S.homologyπ ≫ S.moduleCatHomologyIso.hom) c = _
+  change (CategoryTheory.CategoryStruct.comp S.moduleCatCyclesIso.inv (CategoryTheory.CategoryStruct.comp S.homologyπ S.moduleCatHomologyIso.hom)) c = _
   rw [S.moduleCatCyclesIso_inv_π_assoc, Iso.inv_hom_id, Category.comp_id]
   rfl
 
 
 theorem moduleHomologyClass_surjective (S : ShortComplex (ModuleCat.{v} R)) :
     Function.Surjective (moduleHomologyClass S) :=
-  (ModuleCat.epi_iff_surjective (S.moduleCatCyclesIso.inv ≫ S.homologyπ)).mp inferInstance
+  (ModuleCat.epi_iff_surjective (CategoryTheory.CategoryStruct.comp S.moduleCatCyclesIso.inv S.homologyπ)).mp inferInstance
 
 
 theorem moduleHomologyClass_eq_zero_iff (S : ShortComplex (ModuleCat.{v} R))
@@ -3536,8 +3536,8 @@ theorem singularSimplexChainPush_face (n k : ℕ) (σ : integralSingularSimplex 
   rw [LinearMap.comp_apply, integralSingularChainRestriction_map, LinearMap.comp_apply]
   have hmap : integralSingularChainMap
       (singularSimplexEvaluation n ((TopCat.toSSet'.obj (TopCat.of X)).δ i σ)) =
-        integralSingularChainMap (liftedSimplexBodyMap n (n + 1) i.succAbove) ≫
-          integralSingularChainMap (singularSimplexEvaluation (n + 1) σ) := by
+        CategoryTheory.CategoryStruct.comp (integralSingularChainMap (liftedSimplexBodyMap n (n + 1) i.succAbove))
+          (integralSingularChainMap (singularSimplexEvaluation (n + 1) σ)) := by
     rw [singularSimplexEvaluation_face, integralSingularChainMap_comp]
   exact (congrArg (fun h : integralSingularChains (liftedSimplexBody.{u} n) ⟶ integralSingularChains X =>
     h.f k (integralSingularChainRestriction k (liftedSimplexBody n) c)) hmap).symm
@@ -4971,7 +4971,7 @@ def integralSingularChainToSmall (U : ι → Set X) (i : ι) :
 
 
 theorem integralSingularChainToSmall_inclusion (U : ι → Set X) (i : ι) :
-    integralSingularChainToSmall U i ≫ integralSingularSmallInclusion U =
+    CategoryTheory.CategoryStruct.comp (integralSingularChainToSmall U i) (integralSingularSmallInclusion U) =
       integralSingularChainMap (singularSubspaceInclusion (U i)) := rfl
 
 
@@ -5034,8 +5034,8 @@ def integralSmallRelativeSequenceComparison (U : ι → Set X) (i : ι) :
   τ₂ := integralSingularSmallInclusion U
   τ₃ := integralSmallRelativeComparison U i
   comm₁₂ := by
-    change (𝟙 _) ≫ integralSingularChainMap (singularSubspaceInclusion (U i)) =
-      integralSingularChainToSmall U i ≫ integralSingularSmallInclusion U
+    change CategoryTheory.CategoryStruct.comp (𝟙 _) (integralSingularChainMap (singularSubspaceInclusion (U i))) =
+      CategoryTheory.CategoryStruct.comp (integralSingularChainToSmall U i) (integralSingularSmallInclusion U)
     rw [Category.id_comp, integralSingularChainToSmall_inclusion]
   comm₂₃ := (cokernel.π_desc _ _ _).symm
 
@@ -5101,9 +5101,9 @@ theorem integralSingularChainsIn_subspace_iff (n : ℕ) (A B : Set X)
     rw [integralSingularChainsIn_eq_range]
     refine ⟨(integralSingularChainMap f).f n b, ?_⟩
     apply integralSingularChainInclusion_injective n B
-    have he : integralSingularChainMap f ≫
-        integralSingularChainMap (singularSubspaceInclusion (subspaceIntersection A B)) ≫
-          integralSingularChainMap (singularSubspaceInclusion B) =
+    have he : CategoryTheory.CategoryStruct.comp (integralSingularChainMap f)
+        (CategoryTheory.CategoryStruct.comp (integralSingularChainMap (singularSubspaceInclusion (subspaceIntersection A B)))
+          (integralSingularChainMap (singularSubspaceInclusion B))) =
             integralSingularChainMap (singularSubspaceInclusion (A ∩ B)) := by
       rw [← integralSingularChainMap_comp, ← integralSingularChainMap_comp]
       rfl
@@ -5159,10 +5159,10 @@ theorem subspaceIntersection_mapsTo (A B : Set X) :
 
 
 theorem integralSingularTwoSetSmall_square (A B : Set X) :
-    integralSingularChainMap (singularSubspaceInclusion (subspaceIntersection A B)) ≫
-      integralSingularChainToSmall (twoSetCover A B) true =
-        integralSingularChainMap (singularPairRestriction (singularSubspaceInclusion B)
-          (subspaceIntersection_mapsTo A B)) ≫ integralSingularChainToSmall (twoSetCover A B) false := by
+    CategoryTheory.CategoryStruct.comp (integralSingularChainMap (singularSubspaceInclusion (subspaceIntersection A B)))
+      (integralSingularChainToSmall (twoSetCover A B) true) =
+        CategoryTheory.CategoryStruct.comp (integralSingularChainMap (singularPairRestriction (singularSubspaceInclusion B)
+          (subspaceIntersection_mapsTo A B))) (integralSingularChainToSmall (twoSetCover A B) false) := by
   apply (cancel_mono (integralSingularSmallInclusion (twoSetCover A B))).mp
   exact integralSingularChainMap_pair_square (singularSubspaceInclusion B) (subspaceIntersection_mapsTo A B)
 
@@ -5228,7 +5228,7 @@ instance integralExcisionSmallMap_isIso (A B : Set X) :
 
 set_option maxHeartbeats 2000000 in
 theorem integralExcisionSmallMap_comparison (A B : Set X) :
-    integralExcisionSmallMap A B ≫ integralSmallRelativeComparison (twoSetCover A B) false =
+    CategoryTheory.CategoryStruct.comp (integralExcisionSmallMap A B) (integralSmallRelativeComparison (twoSetCover A B) false) =
       integralRelativeChainMap (singularSubspaceInclusion B) (subspaceIntersection_mapsTo A B) := by
   apply (cancel_epi (cokernel.π (integralSingularChainMap
     (singularSubspaceInclusion (subspaceIntersection A B))))).mp
