@@ -23,17 +23,15 @@ open OMA.S_oeis_a351415 (alpha InBeatty Mem Consecutive)
 private theorem alpha_pos : 0 < alpha := by
   have hs : (1 : ℝ) < Real.sqrt 5 := Real.lt_sqrt_of_sq_lt (by norm_num)
   unfold alpha
-  linarith
+  grind
 
 private theorem alpha_lt : alpha < 1 := by
   have hs : Real.sqrt 5 < (3 : ℝ) :=
     (Real.sqrt_lt (by norm_num) (by norm_num)).2 (by norm_num)
   unfold alpha
-  linarith
+  grind
 
-private theorem alpha_sq : alpha ^ 2 + alpha = 1 := by
-  unfold alpha
-  nlinarith [show (Real.sqrt 5) ^ 2 = 5 from Real.sq_sqrt (by norm_num)]
+private theorem alpha_sq : alpha ^ 2 + alpha = 1 := by grind [alpha]
 
 open Set in
 /-- The dense golden-ratio rotation on the unit circle returns at arbitrarily
@@ -54,9 +52,7 @@ theorem arbitrarily_late_phase (N : ℕ) {a b : ℝ}
   obtain ⟨k,hk,x,hx,he⟩ := frequently_atTop.1
     (hc.frequently (ho.mem_nhds ⟨m,⟨ham,hmb⟩,rfl⟩)) (N+1)
   have hx' : x ∈ Ico 0 (0 + (1 : ℝ)) := ⟨ha.trans hx.1.le,by simpa using hx.2.trans_le hb⟩
-  have eq : f (Int.fract ((k : ℝ)*alpha)) = f x := by
-    dsimp [f] at *
-    rw [AddCircle.coe_fract, ← nsmul_eq_mul, AddCircle.coe_nsmul, he]
+  have eq : f (Int.fract ((k : ℝ)*alpha)) = f x := by aesop
   have hfrac : Int.fract ((k : ℝ)*alpha) = x :=
     (AddCircle.coe_eq_coe_iff_of_mem_Ico
       ⟨Int.fract_nonneg _, by simpa using Int.fract_lt_one ((k : ℝ)*alpha)⟩ hx').mp eq
@@ -85,7 +81,7 @@ private theorem inPhi_iff (alpha_irrational : Irrational alpha) (m : ℤ) (hm : 
     have hhigh : (i : ℝ) < z + alpha := by
       have hh := mul_lt_mul_of_pos_right hi1 alpha_pos
       rw [mul_assoc, alpha_mul_phi, mul_one, add_mul, one_mul] at hh
-      exact hh
+      omega
     have hl : (f : ℝ) < (i : ℝ) :=
       hf0.trans_lt (lt_of_le_of_ne hlow (hz.ne_nat i))
     have hil : f < (i : ℤ) := by exact_mod_cast hl
@@ -101,9 +97,7 @@ private theorem inPhi_iff (alpha_irrational : Irrational alpha) (m : ℤ) (hm : 
     have hic : (i : ℝ) = (f : ℝ) + 1 := by
       have hi' := Int.toNat_of_nonneg (show 0 ≤ f + 1 by omega)
       exact_mod_cast hi'
-    have hip : 0 < i := by
-      have hh' : (0 : ℝ) < i := by rw [hic]; exact_mod_cast (show 0 < f + 1 by omega)
-      exact_mod_cast hh'
+    have hip : 0 < i := by omega
     refine ⟨i,hip,Int.floor_eq_iff.mpr ⟨?_,?_⟩⟩
     · have hlow : z ≤ (i : ℝ) := by rw [hic]; exact hf1.le
       have hz' := mul_le_mul_of_nonneg_right hlow phi_pos.le
@@ -164,11 +158,8 @@ private theorem positive_fraction_even {y : ℝ} (hy : 0 < y) (hy' : y < 1) (hb 
       exact ⟨fun hl => mul_lt_mul_of_pos_left hl root_slope_pos,
         fun hl => lt_of_mul_lt_mul_left hl root_slope_pos.le⟩
     constructor
-    · intro h
-      exact Or.inl (he.mpr (by linarith only [h]))
-    · rintro (h | h)
-      · linarith only [he.mp h]
-      · linarith only [h, hsmall]
+    · grind
+    · grind
   · have hlarge : 2*b < y := lt_of_le_of_ne (le_of_not_gt hsmall) (Ne.symm hb)
     have hlow := mul_lt_mul_of_pos_left hlarge root_slope_pos
     have hhigh := mul_lt_mul_of_pos_left hy' root_slope_pos
@@ -177,10 +168,8 @@ private theorem positive_fraction_even {y : ℝ} (hy : 0 < y) (hy' : y < 1) (hb 
     rw [frac_as (q := -2) (by norm_num; linarith [root_hi]) (by norm_num; linarith)]
     norm_num
     constructor
-    · intro _
-      exact Or.inr hlarge
-    · intro _
-      linarith [hhigh, halpha]
+    · grind
+    · grind
 
 private theorem positive_fraction_odd {y : ℝ} (hy : 0 < y) (hy' : y < 1) (hb : y ≠ b) :
     1 - alpha < Int.fract (-(root / 2 * y) - 1 / 2) ↔ y < 1 - 2 * b ∨ b < y := by
@@ -196,11 +185,8 @@ private theorem positive_fraction_odd {y : ℝ} (hy : 0 < y) (hy' : y < 1) (hb :
       exact ⟨fun hl => mul_lt_mul_of_pos_left hl root_slope_pos,
         fun hl => lt_of_mul_lt_mul_left hl root_slope_pos.le⟩
     constructor
-    · intro h
-      exact Or.inl (he.mpr (by linarith only [h]))
-    · rintro (h | h)
-      · linarith only [he.mp h]
-      · linarith only [h, hsmall]
+    · grind
+    · grind
   · have hlarge : b < y := lt_of_le_of_ne (le_of_not_gt hsmall) (Ne.symm hb)
     have hlow := mul_lt_mul_of_pos_left hlarge root_slope_pos
     have hhigh := mul_lt_mul_of_pos_left hy' root_slope_pos
@@ -209,10 +195,8 @@ private theorem positive_fraction_odd {y : ℝ} (hy : 0 < y) (hy' : y < 1) (hb :
     rw [frac_as (q := -2) (by norm_num; linarith [root_hi]) (by norm_num; linarith)]
     norm_num
     constructor
-    · intro _
-      exact Or.inr hlarge
-    · intro _
-      linarith [hhigh, halpha]
+    · grind
+    · grind
 
 
 private def Arc (t : ℝ) : Prop := t < a ∨ (b < t ∧ t < 1 - b) ∨ 1 - a < t
@@ -228,7 +212,7 @@ private theorem unreach (k : ℕ) (hk : 0 < k) (r c : ℚ) (hc : c < 1/2) :
   have hden' : (k : ℝ)/2 - (c : ℝ) ≠ 0 := by
     have hcast : (((k : ℚ)/2-c : ℚ) : ℝ) ≠ 0 := by exact_mod_cast hden
     push_cast at hcast
-    exact hcast
+    omega
   apply root_irr.ne_rat ((r + (f : ℚ) + (k : ℚ)/2) / ((k : ℚ)/2 - c))
   change (k : ℝ) * ((root - 1)/2) - (f : ℝ) = (r : ℝ) + (c : ℝ) * root at he
   push_cast
@@ -260,13 +244,11 @@ private theorem arc_iff (k : ℕ) (hk : 0 < k) : Mem (v k) ↔ Arc (phase k) := 
   have hV : v k = 2 * f + (k : ℤ) + p := by
     change ⌊(k : ℝ) * root⌋ = _
     rw [hcoords, Int.floor_add_intCast]
-    change p + (2*f + (k : ℤ)) = _
-    omega
+    ring
   have hyt : y = 2 * t - (p : ℝ) := by
     change (k : ℝ) * root - (v k : ℝ) = _
     rw [hcoords, hV]
-    push_cast
-    ring
+    grind
   have hQ : (v k : ℝ) * alpha = (5 * (k : ℝ) - (v k : ℝ)) / 2 - root/2*y := by
     change (v k : ℝ) * ((root-1)/2) = _
     linear_combination ((k : ℝ)/2) * root_sq - (root/2) * hpos
@@ -301,10 +283,9 @@ private theorem arc_iff (k : ℕ) (hk : 0 < k) : Mem (v k) ↔ Arc (phase k) := 
       apply unreach k hk 0 (1/5) (by norm_num)
       change t = ((0 : ℚ) : ℝ) + (((1/5 : ℚ)) : ℝ) * root
       unfold b at hh
-      push_cast
-      linarith only [hh, hyt]
+      linarith
     rw [positive_fraction_even hy0 hy1 hyt0]
-    have ht1 : t < 1/2 := by linarith only [hyt, hy1]
+    have ht1 : t < 1/2 := by grind
     unfold Arc
     constructor
     · rintro (h | h)
@@ -322,10 +303,9 @@ private theorem arc_iff (k : ℕ) (hk : 0 < k) : Mem (v k) ↔ Arc (phase k) := 
       apply unreach k hk (1/2) (1/10) (by norm_num)
       change t = (((1/2 : ℚ)) : ℝ) + (((1/10 : ℚ)) : ℝ) * root
       unfold b at hh
-      push_cast
-      linarith only [hh, hyt]
+      linarith
     rw [positive_fraction_odd hy0 hy1 hyt0]
-    have ht0 : 1/2 < t := by linarith only [hyt, hy0]
+    have ht0 : 1/2 < t := by grind
     unfold Arc
     constructor
     · rintro (h | h)
@@ -404,7 +384,7 @@ private theorem one_small_return (k : ℕ) (hk : 0 < k) (hA : Arc (phase k)) :
     obtain ⟨d,q,hd,hq,hq',arc,short⟩ := cover
     refine ⟨d, hd, ?_, short⟩
     rw [phase_step, frac_as hq hq']
-    exact arc
+    omega
   let shift : ℕ × ℤ :=
     if t < a then
       if t < 5/2-11*root/10 then (2,1)
@@ -475,23 +455,15 @@ private theorem sample (g : ℤ) (hg0 : 2 ≤ g) (hg1 : g ≤ 6) : HasSample g :
       | exact Or.inl (by linarith)
       | exact Or.inr (Or.inl ⟨by linarith, by linarith⟩)
       | exact Or.inr (Or.inr (by linarith))
-    · constructor <;> norm_num <;> linarith
-    · constructor <;> norm_num <;> linarith
+    · grind
+    · grind
     · intro j hj hjd
       interval_cases j
       all_goals
         refine ⟨?_, ?_, ?_⟩
-        · norm_num
-          linarith
-        · norm_num
-          linarith
-        · norm_num
-          unfold Arc
-          first
-          | exact Or.inl (by linarith)
-          | exact Or.inr (Or.inl ⟨by linarith, by linarith⟩)
-          | exact Or.inr (Or.inr (by linarith))
-          | rintro (h | ⟨hm, hm'⟩ | h) <;> linarith
+        · grind
+        · grind
+        · grind [= Arc]
 
 private theorem consecutive_from_index {k d : ℕ} (hk : 0 < k) (hd : 0 < d)
     (hx : Arc (phase k)) (hy : Arc (phase (k+d)))
@@ -556,8 +528,7 @@ private theorem v_ge_index (k : ℕ) : (k : ℤ) ≤ v k := by
   apply Int.le_floor.mpr
   push_cast
   have h : (1 : ℝ) ≤ root := by linarith only [root_lo]
-  have h' := mul_le_mul_of_nonneg_left h (show (0 : ℝ) ≤ k by positivity)
-  rwa [mul_one] at h'
+  nlinarith
 
 private theorem infinitely_often (g : ℤ) (hg0 : 2 ≤ g) (hg1 : g ≤ 6) :
     {x : ℤ | Consecutive x (x+g)}.Infinite := by
@@ -569,9 +540,7 @@ private theorem infinitely_often (g : ℤ) (hg0 : 2 ≤ g) (hg1 : g ≤ 6) :
   have hkN : N < (k : ℤ) := by omega
   obtain ⟨hx,d,hd,htarget,hmid,hg⟩ := hsample (phase k) hl hu
   have hy : Arc (phase (k+d)) := by rwa [phase_step]
-  have hmid' (j : ℕ) (hj : 0 < j) (hjd : j < d) : ¬Arc (phase (k+j)) := by
-    rw [phase_step]
-    exact hmid j hj hjd
+  have hmid' (j : ℕ) (hj : 0 < j) (hjd : j < d) : ¬Arc (phase (k+j)) := by grind [phase_step]
   have hcon := consecutive_from_index hk0 hd hx hy hmid'
   have hstep := jump k d
   have hg' : v (k+d) = v k + g := by omega
