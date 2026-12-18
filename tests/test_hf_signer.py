@@ -534,5 +534,56 @@ class MustFix(Fixture):
         self.assertFalse(w.control(neg, self.obs('ng', W['POSITIVE'], b'bad', verdict='rejected', olean='guard')))
 
 
+class ReplaySelftestCases(unittest.TestCase):
+    """Item 6, D6: tools/hf/replay_selftest.py covers every check.sh guard form and known-bad oleans, and its own
+    verdict logic fails a replay that always says "ok" (run: replay_selftest.py --local DIR, or the HF Job)."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.S = runpy.run_path(str(TOOLS / 'hf' / 'replay_selftest.py'))
+
+    def test_every_guard_form_has_a_passing_and_a_failing_fixture(self):
+        S = self.S
+        by_form = {}
+        for c in S['CASES']:
+            self.assertIn(c.get('src') or c['name'], S['SYN'] if 'path' not in c else {c['name']: 1})
+            self.assertIn(c['replay'], ('ok', 'reject', 'none'))
+            if c.get('guard'):
+                by_form.setdefault(c['guard'], set()).add(c['replay'])
+        self.assertEqual(set(by_form), S['GUARD_FORMS'])
+        for form, got in by_form.items():
+            self.assertEqual(got, {'none'} if form == 'bad import' else {'ok', 'reject'}, form)
+
+    def test_known_bad_oleans_must_be_refused_by_the_replay(self):
+        S = self.S
+        controls = [c for c in S['CASES'] if c.get('control')]
+        names = {c['name'] for c in controls}
+        self.assertTrue({'neg_fix_sorry', 'neg_fix_stmt', 'neg_erdos501_sorry', 'neg_erdos501_stmt'} <= names)
+        for c in controls:
+            self.assertEqual((c['replay'], c['expect']), ('reject', False), c['name'])
+            self.assertFalse(c.get('tamper'))  # each compiles to a well-formed olean
+        lying = dict(schema='lts/hf-replay/1', replayed=True, constants=1, theorem='OMA.solution', guard='ok',
+                     axioms=[], imports=['Init'], search_path=[])
+        for c in S['CASES']:
+            lint = S['lint_of'](c)
+            lying['imports'] = ['Init', lint['imports']]
+            lying['theorem'] = lint['theorem']
+            res = S['evaluate'](c, lint, dict(lying), 'f' * 64)
+            self.assertEqual(res['ok'], c['replay'] == 'ok' and (c['expect'] or not res['positive']), c['name'])
+            if c.get('control'):
+                self.assertFalse(res['ok'], c['name'])
+
+    def test_evaluate_accepts_the_expected_answers(self):
+        S = self.S
+        for c in S['CASES']:
+            lint = S['lint_of'](c)
+            replay = None
+            if c['replay'] != 'none':
+                replay = dict(schema='lts/hf-replay/1', replayed=True, constants=1, theorem=lint['theorem'],
+                              guard='ok' if c['replay'] == 'ok' else 'fail: x', axioms=[],
+                              imports=['Init', lint['imports']], search_path=[])
+            self.assertTrue(S['evaluate'](c, lint, replay, 'f' * 64)['ok'], c['name'])
+
+
 if __name__ == '__main__':
     unittest.main()

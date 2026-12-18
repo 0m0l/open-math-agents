@@ -8,10 +8,12 @@ Files:
 - `tools/hf/hf_witness.py`: the witness process. It holds the witness key and decides each row.
 - `tools/hf/hf_replay.lean`: the witness's own kernel replay, guard and axiom check of each `.olean`.
   Compiled and run on Lean v4.33.1 by `tools/hf/replay_selftest.py` (HF Job 6b24d6f80b2303e81590ca7d, see D6).
-- `tools/hf/replay_selftest.py`: the D6 self-test job (no key, no secret; test cases only).
+- `tools/hf/replay_selftest.py`: the D6 self-test (no key, no secret; test cases only): the HF Job, or
+  `--local DIR` for its Init-only cases with a local Lean v4.33.1.
 - `tools/hf/hf_review.py`: the reviewer (the second key), the pre-signature sample, the stock re-check and
   revocation.
-- `tests/test_hf_signer.py`: 21 tests with throwaway keys (class `MustFix`: one test or more per item of §10). They check that every packet the signer side produces
+- `tests/test_hf_signer.py`: 24 tests with throwaway keys (class `MustFix`: one test or more per item of §10;
+  class `ReplaySelftestCases`: the self-test's case list and verdict logic). They check that every packet the signer side produces
   passes the unchanged `hf_gate.delivery()`/`evidence()`, and that every faulty path signs nothing.
 
 `hf_gate.py` is unchanged. The format below is the one it already verifies.
@@ -260,6 +262,29 @@ statement. The only other route is to exploit the olean loader of the replay pro
 | 3 | The replay imported whatever the olean named | `hf_replay.lean` refuses imports other than `Init`, lint's import and `Mathlib.*` (and `import all`); the witness checks the reported list | `test_3_replay_imports_are_lint_imports_plus_mathlib`; selftest case `syn_import` |
 | 4 | Statements' provenance (H3) | W5b and the checked search path (W4); H6 | `test_4_search_path_is_read_only_and_deps_are_pinned` |
 | 5 | olean TOCTOU (A-B-A between hash and replay) | W5: one copy from the hashed descriptor, replayed by the witness; body may be hardlinked | `test_5_replay_reads_a_witness_owned_copy` |
-| 6 | Controls | Pinned in `context.controls`; the negative control must be refused by the replay itself (H5) | `test_6_controls_are_pinned_and_the_replay_rejects_the_negative`; selftest field `replay_rejects` |
+| 6 | Controls: a negative control rejected by check.sh never reaches the replay, so a replay that always says "ok" passed | Pinned in `context.controls`; the witness replays the negative control's olean and requires the replay itself to refuse it (H5). D6: known-bad oleans that compile (sorry, wrong statement; on Init and on Erdős 501) and every check.sh guard form, each with a passing and a failing fixture (D7) | `test_6_controls_are_pinned_and_the_replay_rejects_the_negative`; `ReplaySelftestCases` (all three); `replay_selftest.py` |
+
+### D7. The self-test's cases (`replay_selftest.py`)
+
+Every case must compile to an olean (a fixture that does not compile shows nothing about the replay), and each has
+two expectations: the replay's own outcome (`ok`, `reject` = replayed and refused by the guard or the axiom audit,
+`none` = no replay) and the witness's `judge()` (positive or not). The fixtures import a small trusted module
+`OMAFix.Stmt` (Init only), built first into the search path as an H3 prebuilt statement would be.
+
+| check.sh guard form (`tests/test_check.py` test_statement_guard) | passes the replay | refused by the replay |
+|---|---|---|
+| proof `S` | `fix_proof` (positive) | `neg_fix_stmt` (another statement) |
+| disproof `¬ S` | `fix_disproof` (positive) | `fix_disproof_wrong` (proves `S`) |
+| value `p = OMA.answer → S` | `fix_value` (native only) | `fix_value_wrong` (no answer hypothesis) |
+| reduction `H1 → H2 → S` (and without hypotheses) | `fix_reduction`, `fix_reduction_nohyp` (native only) | `fix_reduction_swapped` |
+| step target (reduction proving a merged H) | `fix_step_target` (native only) | `fix_step_target_wrong` |
+| step (proof of a merged H) | `fix_step` (positive) | `fix_step_wrong` |
+| universe-polymorphic statement | `fix_universe` (positive) | `fix_universe_mono` (one universe only) |
+| bad import | | `syn_import` (`import Lean`), `fix_import_other` (a merged module other than lint's): no replay |
+
+Known-bad oleans, marked `control` (what the job's negative control must be): `neg_fix_sorry`, `neg_fix_stmt`,
+`syn_sorry`, `syn_stmt`, and on the real cache `neg_erdos501_sorry` (the Erdős 501 statement by `sorry`: refused by
+the axiom audit) and `neg_erdos501_stmt` (`True` instead of it: refused by the guard). A replay that always printed
+guard "ok" with no axioms fails every one of them (`test_known_bad_oleans_must_be_refused_by_the_replay`).
 
 Still open from the review's "should fix" list (items 7-12): not changed here.
