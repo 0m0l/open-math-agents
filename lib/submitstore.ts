@@ -1275,10 +1275,11 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
     // so the files no job without Lean may check still drain while the server cannot take the rest. Never both: the
     // route refuses that)
     // (OMA_ACCEPT_CREDIT, acceptedHolds: a receipt credited at acceptance whose mirror to main is not done holds every
-    // later receipt of its path from another submission, as an outstanding one would; off: nothing added)
+    // other receipt of its path from another submission, earlier or later (review P2: '<' let an earlier one through,
+    // though the path is final); off: nothing added)
     const accHold = opts.acceptedHolds ? `
             OR (qa.state IN ('queued', 'claimed') AND EXISTS (SELECT 1 FROM sub_receipts r3 JOIN sub_queue q3 ON q3.seq = r3.seq
-                  WHERE r3.path = ra.path AND r3.seq < ra.seq AND q3.submission != qa.submission AND q3.state = 'accepted'
+                  WHERE r3.path = ra.path AND r3.seq != ra.seq AND q3.submission != qa.submission AND q3.state = 'accepted'
                     AND NOT EXISTS (SELECT 1 FROM sub_accept a3 WHERE a3.seq = q3.seq AND a3.mirror_state = 'done')))` : "";
     const marked = (sub: string) => `EXISTS (SELECT 1 FROM sub_needs_local nl JOIN sub_queue qn ON qn.seq = nl.seq WHERE qn.submission = ${sub} AND qn.state IN ('queued', 'claimed'))`;
     const noLocal = (sub: string) => opts.noLocal ? ` AND NOT ${marked(sub)}` : opts.needsLocalOnly ? ` AND ${marked(sub)}` : "";

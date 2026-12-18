@@ -36,6 +36,20 @@ when the owner decides to trust the key.
 `sub_accept_vs_outcome` adds the real outcome, `agree` and `agree_sans_ledger`. The queue's `accept_summary` reports
 both agreements, disagreements by reason and the mirror lag.
 
+Round 2 (Julian's review of 08045ec, branch `claude/shadow-accept-r2`):
+
+- **env_commit (S2).** Real receipts reuse a snapshot (`snapshot_commit` != `env_commit`, e.g. the production fixture:
+  snapshot `dc69c68`, env `6a3b428`). The accept never compares `snapshot_commit` (stored only). `env_commit_unknown`
+  unless `env_commit` is the index's commit (`main_sync.commit_sha`, what `main_state` answers) or the lane attests it
+  is an ancestor of exactly that commit (`envOnMain: {env, main}`: tools/site_batch.sh reads `main_state`, read only,
+  and runs `git merge-base --is-ancestor`); every prerequisite's blob must equal `main_files` now (`prereq_changed`).
+  `prereq_unverifiable` now means only: the index has no commit loaded.
+- **Bounded outcome fill (S1).** Each accept call fills the real outcome of at most 200 open rows, from a cursor
+  (`sub_accept_fill`), so rows open for long never stall the rest.
+- **Indexes (P1-8).** `sub_accept_mirror_pending` (rows credited, mirror pending); `accept_summary` counts every
+  pending row and its oldest through it, and the lag of the newest 5000 mirrored rows.
+- Migration `0005_sub_accept_fill.sql` (0004 is the hz-accept-lane branch's `0004_sub_lane_rate`).
+
 ## PR ledger bridge (`pr_ledger_put`)
 
 The Worker cannot reach the writer Postgres (`merger_handoff.pr_ingest_pending`). A job that can pushes the earliest

@@ -2142,13 +2142,15 @@ SITE_REMOTE_ACCEPT=land run || fail "99 off: $(tail -5 "$fx/err")"
 [[ $(reported 991) == landed* && $(reported 992) == landed* && $(reported 993) == landed* ]] || fail "99 off: $(cat "$MOCK_SITE/reports.log")"
 (( $(acc_calls) == 0 )) && ! jq -e 'select(.action == "accept")' "$MOCK_SITE/requests.log" > /dev/null || fail "99 off: an accept call: $(cat "$MOCK_SITE/accepts.log")"
 setup; three
+# (the site's index describes main0: each env_commit is attested its ancestor, envOnMain; S2)
+jq -n --arg c "$main0" '{commit: $c, observedAt: "2026-12-18T00:00:00Z"}' > "$MOCK_SITE/main.json"
 SITE_ACCEPT_SHADOW=1 SITE_REMOTE_ACCEPT=land run || fail "99 on: $(tail -5 "$fx/err")"
 [[ $(reported 991) == landed* && $(reported 992) == landed* && $(reported 993) == landed* ]] || fail "99 on: $(cat "$MOCK_SITE/reports.log")"
 (( $(acc_calls) == 1 )) || fail "99 on: $(acc_calls) accept calls (want 1)"
 cl=$(grep -oE 'claim c[0-9]+' "$fx/err" | head -1 | cut -d' ' -f2)
 jq -e --arg c "$cl" --arg m "$main0" --arg h "$(printf '%s' p-s2 | sha256sum | cut -d' ' -f1)" --arg b "$(printf '%s' p-s2 | git hash-object --stdin)" '
   .claim == $c and ([.files[].seq] == [991, 992, 993]) and (.files[0] | .path == "proofs/s2.lean" and .sha256 == $h and .gitBlob == $b
-  and .envCommit == $m and .verdict == "accepted")' "$MOCK_SITE/accepts.log" > /dev/null || fail "99 on: the call: $(cat "$MOCK_SITE/accepts.log")"
+  and .envCommit == $m and .verdict == "accepted") and ([.files[].envOnMain] | all(. == {env: $m, main: $m}))' "$MOCK_SITE/accepts.log" > /dev/null || fail "99 on: the call: $(cat "$MOCK_SITE/accepts.log")"
 # (before the landing: the call comes before the first report)
 awk '/"action": "accept"/ { a = NR } /"action": "report"/ && !r { r = NR } END { exit !(a && r && a < r) }' "$MOCK_SITE/requests.log" || fail "99 on: not before the report"
 grep -q "accept shadow: 3 of 3 files would be credited now" "$fx/err" || fail "99 on: not logged"
@@ -2159,6 +2161,7 @@ for mode in accept_fail accept_off accept_slow; do
   SITE_ACCEPT_SHADOW=1 SITE_ACCEPT_SHADOW_TIMEOUT=1 SITE_REMOTE_ACCEPT=land run || fail "99 $mode: exit $RC: $(tail -5 "$fx/err")"
   [[ $(reported 991) == landed* && $(reported 992) == landed* && $(reported 993) == landed* ]] || fail "99 $mode: $(cat "$MOCK_SITE/reports.log")"
   (( $(acc_calls) == 1 )) || fail "99 $mode: $(acc_calls) accept calls (want 1: no retry)"
+  jq -e '[.files[].envOnMain] | all(. == null)' "$MOCK_SITE/accepts.log" > /dev/null || fail "99 $mode: an attestation with no index: $(cat "$MOCK_SITE/accepts.log")"
   (( $(site_commits) == 1 )) || fail "99 $mode: $(site_commits) landing commits"
   grep -q "accept shadow: the site answered HTTP" "$fx/err" || fail "99 $mode: the failure not logged"
 done

@@ -177,10 +177,23 @@ recheck_report() {
   (( ${#res[@]} )) || return 0
   if ! time_left "$(( m + 5 ))"; then log "recheck: ${#res[@]} sampled accepts not sent (no time for it)"; return 0; fi
   oidc=$(token 5 2>/dev/null) || oidc=""
-  body=$(printf '%s\n' "${res[@]}" | OIDC="$oidc" jq -sc '{action: "recheck", results: ., oidc: env.OIDC}') || return 0
-  code=$(curl -sS -m "$m" -o /dev/null -w '%{http_code}' -H 'Content-Type: application/json' --data-binary "$body" "$SITE/api/queue" 2>/dev/null) || code=000
+  # (the body, its OIDC token in it, reaches curl on its stdin: never in a command's arguments, review P2)
+  code=$(printf '%s\n' "${res[@]}" | OIDC="$oidc" jq -sc '{action: "recheck", results: ., oidc: env.OIDC}' 2>/dev/null |
+    curl -sS -m "$m" -o /dev/null -w '%{http_code}' -H 'Content-Type: application/json' --data-binary @- "$SITE/api/queue" 2>/dev/null) || code=000
   log "recheck: ${#res[@]} sampled accepts sent to the site (HTTP $code)"
   return 0
+}
+# accept_index_commit <seconds>: the commit of main the site's index describes (the queue's main_state, read only; one
+# try, cut at <seconds>, its token at 5 s), when it is published (no sync pending) and its object is here (a commit this
+# run fetched with main: an index ahead of it cannot be attested here); fails otherwise
+accept_index_commit() {
+  local oidc c
+  oidc=$(token 5 2>/dev/null) && [[ -n $oidc ]] || return 1
+  c=$(OIDC="$oidc" jq -nc '{action: "main_state", oidc: env.OIDC}' |
+    curl -sS -m "$1" -H 'Content-Type: application/json' --data-binary @- "$SITE/api/queue" 2>/dev/null |
+    jq -r 'select(.ok == true and .state.pending == null) | .state.commit // empty | strings | select(test("^[0-9a-f]{40}$"))' 2>/dev/null) || return 1
+  [[ -n $c ]] && GIT_NO_LAZY_FETCH=1 "${G[@]}" cat-file -e "$c^{commit}" 2>/dev/null < /dev/null || return 1
+  printf '%s' "$c"
 }
 accept_shadow() {
   [[ ${SITE_ACCEPT_SHADOW:-0} == 1 && $SPLIT != work ]] || return 0
@@ -191,10 +204,18 @@ accept_shadow() {
   done
   (( ${#ks[@]} )) || return 0
   for k in "${ks[@]}"; do ASHADOW[$k]=1; done   # (sent once, whatever comes of it: no retry)
-  if ! time_left "$(( m + 5 ))" || (( lu > 0 && $(date +%s) + m + 5 >= lu )); then log "accept shadow: not sent (no time for it)"; return 0; fi
+  # (two calls at most: main_state, then the accept)
+  if ! time_left "$(( 2 * m + 10 ))" || (( lu > 0 && $(date +%s) + 2 * m + 10 >= lu )); then log "accept shadow: not sent (no time for it)"; return 0; fi
+  # (the main the site's index describes, its queue's main_state (read only), so each file's env_commit can be attested
+  # an ancestor of it here: the site never compares snapshot_commit, Julian's rule S2; no answer: no attestation)
+  local ixc="" ec anc
+  ixc=$(accept_index_commit "$m") || ixc=""
   files=$(for k in "${ks[@]}"; do
-    jq -c --argjson s "${SEQ[$k]}" --arg p "${PATHS[$k]}" --arg b "${BLOB[$k]}" '
+    ec=$(jq -r '.env_commit // "" | strings' "$BC/v.$k.json" 2>/dev/null) || ec=""
+    anc=""; [[ $ec =~ ^[0-9a-f]{40}$ && -n $ixc ]] && GIT_NO_LAZY_FETCH=1 "${G[@]}" merge-base --is-ancestor "$ec" "$ixc" 2>/dev/null < /dev/null && anc=$ixc
+    jq -c --argjson s "${SEQ[$k]}" --arg p "${PATHS[$k]}" --arg b "${BLOB[$k]}" --arg anc "$anc" '
       {seq: $s, path: $p, gitBlob: $b, sha256: (.content_sha256 // null), envCommit: (.env_commit // null), snapshotCommit: (.snapshot_commit // null),
+       envOnMain: (if $anc == "" then null else {env: .env_commit, main: $anc} end),
        ltsCheckCommit: (.lts_check_commit // null), toolchain: (.toolchain // null), prereqs: (.prereqs // null),
        verdict: (.verdict // null), bytes: (.content_bytes // .bytes // null), jobId: (.job_id // null),
        attempt: (.attempt // null), failedCheck: (.failed_check // null), receipt: (.receipt // null)}

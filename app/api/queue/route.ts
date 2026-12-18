@@ -5,6 +5,7 @@ import { cachedJSON } from "@/lib/edgecache";
 import { BLOCKERS_MAX, BLOCKERS_TTL, EARLIEST_TTL, PATH_SHAPE_RE, HANDLE_RE, QUEUE_BODY_MAX, deadBatchSet, earliestCacheKey, earliestView, openPrSet, parseCredits, parseResults, readLimited, restoreGate } from "@/lib/submitcore";
 import { mainIndexMaxAgeMs, submitLive, submitLiveStrict, submitRestoreGuard, submitRestoreGuardStrict, submitSeqMark, submitStore } from "@/lib/submitenv";
 import { PR_LEDGER_MAX_ROWS, acceptKillRecord, acceptRecheck, acceptShadow, acceptSummary, ensureAcceptSchema, parseAcceptFiles, parsePrLedgerPut, prLedgerPut } from "@/lib/acceptshadow";
+import { acceptHolds } from "@/lib/acceptholds";
 import { isShorter, mainInvalidateAction, mainStateAction, mainSyncAction, normLen } from "@/lib/mainindex";
 import { purgeCandidatesAction, purgeConfirmAction, purgeGate } from "@/lib/mainpurge";
 
@@ -18,16 +19,6 @@ const MAX_FILES = 200, MAX_BYTES = 8_000_000;
 async function acceptEnv() {
   try { return await import("@/lib/acceptenv"); } catch { return null; }
 }
-/** OMA_ACCEPT_CREDIT or OMA_ACCEPT_KILL on: receipts credited at acceptance (state 'accepted') may exist, and hold their
- *  paths as landed ones until mirrored (the earliest view, the claim). Turn the credit off with OMA_ACCEPT_KILL kept "1"
- *  while any such row is not mirrored yet. With the table ensured (the holds read it). */
-async function acceptHolds(): Promise<boolean> {
-  const a = await acceptEnv(), sh = a?.acceptShadowEnv();
-  if (!sh || !(sh.credit || sh.kill)) return false;
-  await ensureAcceptSchema(sh.db);
-  return true;
-}
-
 /**
  * GET /api/queue: whether the site is live and how many receipts stand where (public; the counts are at most a minute
  * old: up to 30 s in D1SubmitStore.counts and 30 s in the shared cache).
@@ -46,7 +37,8 @@ async function get(req: Request) {
     if (!paths.length || paths.length > 200 || !paths.every((p) => PATH_SHAPE_RE.test(p)) || (by !== "" && !HANDLE_RE.test(by))) return json({ error: "bad_request" }, 400);
     const live = store ? await submitLive() : false;
     if (!store || !live) return json(await earliestView(store, live, paths, by));   // (no read at all)
-    // (OMA_ACCEPT_CREDIT: a receipt credited at acceptance and not on main yet answers for its path, marked accepted)
+    // (OMA_ACCEPT_CREDIT: a receipt credited at acceptance and not on main yet answers for its path, marked accepted:
+    // lib/acceptholds.ts; /api/desk/taken reads the same view and key)
     const acc = await acceptHolds();
     // Public and unauthenticated: the same set of paths and author is answered from a cache for EARLIEST_TTL seconds
     // (this isolate, then the data centre's), so repeating a request costs no D1 read; a request is at most 200 paths,

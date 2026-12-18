@@ -2,7 +2,7 @@
  * "Credit at hz1 acceptance", SHADOW ONLY: the queue's 'accept' action (app/api/queue, from tools/site_batch.sh after
  * the checking server accepted a claim's files and before they land) records, per file, what the live path WOULD decide
  * if a file accepted by the checking server were credited then, without changing anything else: it writes the table
- * sub_accept and nothing more. No sub_queue state, no credit, no receipt, no claim order, no points is read for writing
+ * sub_accept (and its outcome cursor, sub_accept_fill) and nothing more. No sub_queue state, no credit, no receipt, no claim order, no points is read for writing
  * or changed; nothing reads sub_accept but people comparing it with what landed.
  *
  * On only while the Worker variable OMA_ACCEPT_SHADOW is "1" (default "0": the action answers 404 accept_shadow_disabled).
@@ -21,10 +21,13 @@
  *   not_held            the claim does not hold the receipt now (sub_queue: state 'claimed', this claim, lease not over)
  *   path_mismatch, sha_mismatch, blob_mismatch   the file is not the receipt's (sub_receipts)
  *   index_stale         the site's index of main cannot be used now (lib/submitstore.ts mainUsable's rules)
- *   env_commit_unknown  env_commit is neither the index's commit nor its latest observed commit of main
- *   prereq_changed      a prerequisite's blob (when given) is not the index's blob of that path now
- *   prereq_unverifiable prerequisites given, but the commit used is not the one the index's files were loaded from (its
- *                       blobs cannot be read here: only main_sync.commit_sha's are)
+ *   env_commit_unknown  env_commit (the receipt's: the main hz1 checked against) is not shown to be an ancestor of (or
+ *                       equal to) the commit of main the site's index describes (main_sync.commit_sha, what the queue's
+ *                       main_state answers): equal to it, or the lane's attestation envOnMain {env, main} (git merge-base
+ *                       --is-ancestor env main, run by the lane) naming exactly this env_commit and that commit. Julian's
+ *                       rule (18 Dec 2026): never equality with snapshot_commit (hz1 reuses a snapshot whose trees match)
+ *   prereq_changed      a prerequisite's blob (when given) is not the index's blob of that path now (main_files)
+ *   prereq_unverifiable prerequisites given, but the index has no commit loaded (nothing to read the blobs from)
  *   prereq_unreadable   the prerequisites given cannot be read as {path: blob}
  *   prereqs_unknown     no prerequisites given (null or absent: lts-check could not resolve the imports with
  *                       certainty), which is never taken as "none"; [] (truly none) is fine
@@ -38,12 +41,12 @@
  *                       such a file is never credited at acceptance and stays on the normal landing path
  *   pr_ledger_unknown   that ledger could not be read: its D1 copy (pr_ledger, the queue's 'pr_ledger_put': the
  *                       Worker cannot reach the Postgres) never filled or more than 60 min behind; never credited without it
- * The commit a receipt was checked on: its snapshot_commit when non-null (hz1 reuses a snapshot whose tools/, data/,
- * statements/ and reductions/ trees match tip's; the prerequisites' blobs come from it), else env_commit: freshness
- * (env_commit_unknown) is judged on that commit. lts_check_commit is stored as given (its real value only at go-live).
+ * snapshot_commit is stored only (hz1 reuses a snapshot whose tools/, data/, statements/ and reductions/ trees match
+ * env_commit's; it is never compared with main): env_commit is judged as above, and every prerequisite's blob against
+ * main_files. lts_check_commit is stored as given (its real value only at go-live).
  *
  * The shadow comparison: each row's real outcome (the receipt landed at a sha, or rejected) is recorded in outcome* by the
- * next accept call (ACCEPT_OUTCOME_FILL) and, live, read by the view sub_accept_vs_outcome; acceptSummary counts the
+ * next accept calls (ACCEPT_OUTCOME_FILL: at most ACCEPT_FILL_WINDOW open rows a call, from a cursor) and, live, read by the view sub_accept_vs_outcome; acceptSummary counts the
  * disagreements by reason (the queue's 'accept_summary' action) and the mirror's lag.
  *
  * Kill switch (OMA_ACCEPT_KILL "1", or the D1 row sub_meta 'accept_kill' a runner re-check mismatch writes:
@@ -64,6 +67,10 @@ export const ACCEPT_SCHEMA = [
      outcome TEXT, outcome_sha TEXT, outcome_reason TEXT, outcome_at TEXT, recheck TEXT, recheck_at TEXT)`,
   `CREATE INDEX IF NOT EXISTS sub_accept_at ON sub_accept (accepted_at)`,
   `CREATE INDEX IF NOT EXISTS sub_accept_open ON sub_accept (seq) WHERE outcome IS NULL`,
+  // (the mirror's work list and the holds: the rows credited at acceptance whose mirror is not done; also migration 0005)
+  `CREATE INDEX IF NOT EXISTS sub_accept_mirror_pending ON sub_accept (seq) WHERE mirror_state = 'pending'`,
+  // (ACCEPT_OUTCOME_FILL's cursor: the last seq of the previous window, 0 to start a pass; also migration 0005)
+  `CREATE TABLE IF NOT EXISTS sub_accept_fill (k INTEGER PRIMARY KEY CHECK (k = 1), after INTEGER NOT NULL)`,
   // the shadow's decision next to what really happened (landed at a sha, or rejected); agree (and agree_sans_ledger, the
   // same for would_credit_sans_ledger) NULL while undecided or credited at acceptance (no other outcome to compare with)
   `CREATE VIEW IF NOT EXISTS sub_accept_vs_outcome AS
@@ -76,9 +83,22 @@ export const ACCEPT_SCHEMA = [
          WHEN 'landed' THEN a.would_credit_sans_ledger = 1 WHEN 'rejected' THEN a.would_credit_sans_ledger = 0 END AS agree_sans_ledger
      FROM sub_accept a LEFT JOIN sub_queue q ON q.seq = a.seq`,
 ];
-/** The real outcome of each row not decided yet (run in every accept batch): never changes anything but sub_accept. */
+/**
+ * The real outcome of rows not decided yet, run in every accept batch: never changes anything but sub_accept (and its
+ * cursor, the one row of sub_accept_fill). Bounded (Julian's review S1: it scanned every open row on each call): at most
+ * ACCEPT_FILL_WINDOW open rows past the cursor (the partial index sub_accept_open), then the cursor moves to the last of
+ * the next ACCEPT_FILL_WINDOW rows past it (or back to 0 when fewer remain: a full pass ends), so rows that stay open
+ * for long (still queued, or credited at acceptance) never keep the others from being filled. ?1 now.
+ */
+export const ACCEPT_FILL_WINDOW = 200;
+const FILL_CUR = `COALESCE((SELECT after FROM sub_accept_fill WHERE k = 1), 0)`;
 export const ACCEPT_OUTCOME_FILL = `UPDATE sub_accept SET outcome = q.state, outcome_sha = q.landed_sha, outcome_reason = substr(q.reason, 1, 300),
-     outcome_at = ?1 FROM sub_queue q WHERE q.seq = sub_accept.seq AND sub_accept.outcome IS NULL AND q.state IN ('landed', 'rejected')`;
+     outcome_at = ?1 FROM sub_queue q WHERE q.seq = sub_accept.seq AND sub_accept.outcome IS NULL AND q.state IN ('landed', 'rejected')
+     AND sub_accept.seq IN (SELECT seq FROM sub_accept WHERE outcome IS NULL AND seq > ${FILL_CUR} ORDER BY seq LIMIT ${ACCEPT_FILL_WINDOW})`;
+export const ACCEPT_FILL_ADVANCE = `INSERT INTO sub_accept_fill (k, after) SELECT 1,
+     CASE WHEN COUNT(*) < ${ACCEPT_FILL_WINDOW} THEN 0 ELSE MAX(seq) END
+     FROM (SELECT seq FROM sub_accept WHERE seq > ${FILL_CUR} ORDER BY seq LIMIT ${ACCEPT_FILL_WINDOW}) WHERE true
+   ON CONFLICT (k) DO UPDATE SET after = excluded.after`;
 /** The kill switch's D1 row (sub_meta k): written by a runner re-check mismatch, removed by an operator only. */
 export const ACCEPT_KILL_KEY = "accept_kill";
 /** Per path, the filing time of the earliest open pull request on it (null: none open), from the PR intake ledger
@@ -94,6 +114,8 @@ export type AcceptFile = {
   seq: number; path: string; sha256: string; gitBlob: string | null; envCommit: string | null; ltsCheckCommit: string | null;
   toolchain: string | null; prereqs: unknown; verdict: string | null; receipt: unknown; snapshotCommit: string | null;
   bytes: number | null; jobId: string | null; attempt: number | null; failedCheck: string | null;
+  /** the lane's attestation that env commit `env` is an ancestor of (or equal to) main commit `main` (null: none) */
+  envOnMain: { env: string; main: string } | null;
 };
 export type AcceptResult = { seq: number; wouldCredit: boolean; wouldCreditSansLedger: boolean; refuse: string[]; sigOk: boolean; credited: boolean };
 /** The PR intake ledger's reasons: left out of would_credit_sans_ledger (and of acceptSummary's sansLedger). */
@@ -124,9 +146,16 @@ export function parseAcceptFiles(v: unknown): AcceptFile[] | null {
       prereqs: f.prereqs ?? null, verdict: str(f.verdict, 40), receipt: f.receipt ?? null,
       bytes: Number.isSafeInteger(f.bytes) ? (f.bytes as number) : null, jobId: str(f.jobId, 100),
       attempt: Number.isSafeInteger(f.attempt) ? (f.attempt as number) : null, failedCheck: str(f.failedCheck, 100),
+      envOnMain: envOnMainOf(f.envOnMain),
     });
   }
   return out;
+}
+
+function envOnMainOf(v: unknown): { env: string; main: string } | null {
+  if (!v || typeof v !== "object" || Array.isArray(v)) return null;
+  const o = v as Record<string, unknown>;
+  return typeof o.env === "string" && HEX40.test(o.env) && typeof o.main === "string" && HEX40.test(o.main) ? { env: o.env, main: o.main } : null;
 }
 
 /** Prerequisites as [{path, blob}] from {path: blob} or [{path, blob}]; null when they cannot be read so. */
@@ -147,7 +176,8 @@ export function normPrereqs(v: unknown): { path: string; blob: string }[] | null
 // ?1 seq ?2 claim ?3 path ?4 sha256 ?5 git_blob ?6 env_commit ?7 lts_check_commit ?8 toolchain ?9 prereqs JSON ?10 record
 // ?11 sig ?12 key_id ?13 sig_ok ?14 now ?15 JS reasons ("a,b,") ?16 the oldest observation of main still usable
 // ?17 bytes ?18 job_id ?19 attempt ?20 failed_check ?21 snapshot_commit ?22 checker_sha256 ?23 the earliest open pull
-// request's filing time on the path (PR intake ledger; NULL: none)
+// request's filing time on the path (PR intake ledger; NULL: none) ?24 the main commit the lane attests env_commit (?6)
+// is an ancestor of (NULL: none, or an attestation of another env_commit)
 const reason = (cond: string, name: string) => `CASE WHEN ${cond} THEN '${name},' ELSE '' END`;
 // (x.r, the reasons comma-joined, without the ledger's: empty when nothing else refuses)
 const sansLedger = ACCEPT_LEDGER_REASONS.reduce((e, n) => `replace(${e}, ',${n},', ',')`, "(',' || x.r || ',')");
@@ -163,10 +193,10 @@ export const ACCEPT_UPSERT = `INSERT INTO sub_accept (seq, claim, path, sha256, 
      ${reason("?5 IS NOT NULL AND (SELECT git_blob FROM sub_receipts WHERE seq = ?1) IS NOT ?5", "blob_mismatch")} ||
      ${reason(`NOT EXISTS (SELECT 1 FROM main_sync WHERE k = 1 AND commit_sha != '' AND pending IS NULL AND observed_at IS NOT NULL
         AND julianday(observed_at) >= julianday(?16) AND julianday(observed_at) <= julianday(?14) + 60.0 / 86400)`, "index_stale")} ||
-     ${reason("COALESCE(?21, ?6) IS NULL OR NOT EXISTS (SELECT 1 FROM main_sync WHERE k = 1 AND commit_sha != '' AND (commit_sha = COALESCE(?21, ?6) OR obs_commit = COALESCE(?21, ?6)))", "env_commit_unknown")} ||
+     ${reason("?6 IS NULL OR NOT EXISTS (SELECT 1 FROM main_sync WHERE k = 1 AND commit_sha != '' AND (commit_sha = ?6 OR commit_sha = ?24))", "env_commit_unknown")} ||
      ${reason(`EXISTS (SELECT 1 FROM json_each(?9) p LEFT JOIN main_files f ON f.path = json_extract(p.value, '$.path')
         AND f.load_gen = (SELECT load_gen FROM main_sync WHERE k = 1) WHERE f.blob IS NOT json_extract(p.value, '$.blob'))`, "prereq_changed")} ||
-     ${reason("json_array_length(COALESCE(?9, '[]')) > 0 AND NOT EXISTS (SELECT 1 FROM main_sync WHERE k = 1 AND commit_sha = COALESCE(?21, ?6))", "prereq_unverifiable")} ||
+     ${reason("json_array_length(COALESCE(?9, '[]')) > 0 AND NOT EXISTS (SELECT 1 FROM main_sync WHERE k = 1 AND commit_sha != '')", "prereq_unverifiable")} ||
      ${reason("EXISTS (SELECT 1 FROM sub_receipts r JOIN sub_queue q ON q.seq = r.seq WHERE r.path = ?3 AND r.seq != ?1 AND q.state IN ('landed', 'accepted'))", "path_landed")} ||
      ${reason("EXISTS (SELECT 1 FROM sub_receipts r JOIN sub_queue q ON q.seq = r.seq WHERE r.path = ?3 AND r.seq < ?1 AND q.state IN ('queued', 'claimed'))", "earlier_outstanding")} ||
      ${reason("?23 IS NOT NULL AND julianday(?23) <= julianday((SELECT received_at FROM sub_receipts WHERE seq = ?1))", "earlier_pr")}
@@ -249,10 +279,12 @@ export async function acceptShadow(db: D1Like, claim: string, files: AcceptFile[
       pick<number | null>("attempt", f.attempt, (x) => Number.isSafeInteger(x)),
       rc.ok && rec ? (typeof rec.failed_check === "string" ? rec.failed_check.slice(0, 100) : null) : f.failedCheck,
       snapshot, checker, typeof filed === "string" ? filed : null,
+      // (the lane's attestation counts only for the env_commit evaluated: a good receipt's own, else the lane's)
+      envCommit && f.envOnMain && f.envOnMain.env === envCommit ? f.envOnMain.main : null,
     ));
     if (deps.live) stmts.push(...deps.live(f.seq, claim, now));
   }
-  stmts.push(db.prepare(ACCEPT_OUTCOME_FILL).bind(nowIso));
+  stmts.push(db.prepare(ACCEPT_OUTCOME_FILL).bind(nowIso), db.prepare(ACCEPT_FILL_ADVANCE));
   // (credited: the row is in state 'accepted' now, whether this call or an earlier one made it so: a retry answers the same)
   stmts.push(db.prepare(`SELECT a.seq, a.would_credit, a.would_credit_sans_ledger, a.refuse_reason, q.state FROM sub_accept a LEFT JOIN sub_queue q ON q.seq = a.seq
       WHERE a.seq IN (SELECT value FROM json_each(?)) ORDER BY a.seq`).bind(JSON.stringify(files.map((f) => f.seq))));
@@ -319,10 +351,13 @@ export async function acceptRecheck(db: D1Like, items: { seq: number; match: boo
  */
 export async function acceptSummary(db: D1Like, now: Date) {
   await ensureAcceptSchema(db);
-  const [g, m] = (await db.batch([
+  const [g, m, pm] = (await db.batch([
     db.prepare(`SELECT would_credit, would_credit_sans_ledger, refuse_reason, outcome, COUNT(*) AS n FROM sub_accept_vs_outcome
       GROUP BY would_credit, would_credit_sans_ledger, refuse_reason, outcome`),
-    db.prepare(`SELECT mirror_state, accepted_at, mirror_at FROM sub_accept WHERE mirror_state IS NOT NULL ORDER BY accepted_at LIMIT 5000`),
+    // (the lag of the newest 5000 mirrored rows; the pending rows counted whole and their oldest read through the partial
+    // index sub_accept_mirror_pending: before, the 5000 oldest rows of any state hid a wedged mirror after ~17 h)
+    db.prepare(`SELECT accepted_at, mirror_at FROM sub_accept WHERE mirror_state = 'done' ORDER BY seq DESC LIMIT 5000`),
+    db.prepare(`SELECT COUNT(*) AS n, MIN(accepted_at) AS oldest FROM sub_accept WHERE mirror_state = 'pending'`),
   ])) as { results?: Record<string, unknown>[] }[];
   let rows = 0, decided = 0, agree = 0, undecided = 0, wouldCredit = 0, wouldCreditSansLedger = 0, agreeSans = 0;
   const byReason: Record<string, number> = {}, byReasonSans: Record<string, number> = {};
@@ -341,12 +376,12 @@ export async function acceptSummary(db: D1Like, now: Date) {
     else for (const r of ws ? ["would_credit"] : all.filter((r) => !ledgerReason.has(r))) byReasonSans[r] = (byReasonSans[r] ?? 0) + n;
   }
   const lags: number[] = [];
-  let pending = 0, oldestPendingS: number | null = null;
   for (const x of m.results ?? []) {
-    const at = Date.parse(String(x.accepted_at));
-    if (x.mirror_state === "done" && typeof x.mirror_at === "string") lags.push(Math.round((Date.parse(x.mirror_at) - at) / 1000));
-    else if (x.mirror_state === "pending") { pending++; oldestPendingS ??= Math.round((now.getTime() - at) / 1000); }
+    if (typeof x.mirror_at === "string") lags.push(Math.round((Date.parse(x.mirror_at) - Date.parse(String(x.accepted_at))) / 1000));
   }
+  const p0 = pm.results?.[0] ?? {};
+  const pending = Number(p0.n ?? 0);
+  const oldestPendingS = pending && typeof p0.oldest === "string" ? Math.round((now.getTime() - Date.parse(p0.oldest)) / 1000) : null;
   lags.sort((a, b) => a - b);
   return {
     rows, decided, agree, disagree: decided - agree, undecided, byReason, wouldCredit, wouldCreditSansLedger,
@@ -409,11 +444,12 @@ export async function prLedgerPut(db: D1Like, put: { throughAt: string; rows: Pr
   stmts.push(db.prepare(
     `INSERT INTO sub_meta (k, v) VALUES (?1, ?2) ON CONFLICT (k) DO UPDATE SET v = excluded.v WHERE julianday(excluded.v) > julianday(sub_meta.v)`,
   ).bind(PR_LEDGER_THROUGH_KEY, put.throughAt));
-  stmts.push(db.prepare("SELECT COUNT(*) AS n FROM pr_ledger WHERE through_at = ?1 AND updated_at = ?2 AND path IN (SELECT value FROM json_each(?3))")
-    .bind(put.throughAt, nowIso, JSON.stringify(put.rows.map((r) => r.path))));
   stmts.push(db.prepare("SELECT v FROM sub_meta WHERE k = ?").bind(PR_LEDGER_THROUGH_KEY));
-  const res = (await db.batch(stmts)) as { results?: Record<string, unknown>[] }[];
-  return { applied: Number(res.at(-2)?.results?.[0]?.n ?? 0), throughAt: String(res.at(-1)?.results?.[0]?.v ?? put.throughAt) };
+  const res = (await db.batch(stmts)) as { results?: Record<string, unknown>[]; meta?: { changes?: number }; changes?: number | bigint }[];
+  // (applied: the rows each upsert changed, from its own result: a count by updated_at also matched an earlier put of
+  // the same millisecond, review P2)
+  const applied = res.slice(0, put.rows.length).reduce((n, o) => n + Number(o?.meta?.changes ?? o?.changes ?? 0), 0);
+  return { applied, throughAt: String(res.at(-1)?.results?.[0]?.v ?? put.throughAt) };
 }
 /** AcceptDeps.prLedger over D1: throws (every file 'pr_ledger_unknown') when through_at is unset or stale. */
 export function prLedgerRead(db: D1Like, now: () => Date, maxLagMs = PR_LEDGER_MAX_LAG_MS): PrLedger {

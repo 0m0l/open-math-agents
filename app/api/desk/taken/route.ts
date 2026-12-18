@@ -8,6 +8,7 @@ import { submitLive, submitStore } from "@/lib/submitenv";
 import { cachedJSON } from "@/lib/edgecache";
 import { EARLIEST_TTL, earliestCacheKey, earliestView } from "@/lib/submitcore";
 import { freshMainSnapshot } from "@/lib/mainindex";
+import { acceptHolds } from "@/lib/acceptholds";
 import { ON_MAIN_MAX_AGE_MS } from "@/lib/deskonmain";
 
 const ID_RE = /^[A-Za-z0-9_.'-]{1,200}$/;
@@ -56,7 +57,10 @@ export async function GET(req: Request) {
     const store = submitStore();
     if (store && by && await submitLive()) {
       const paths = all.slice(0, 200).map((id) => `proofs/${id}.lean`);
-      const v = await cachedJSON(await earliestCacheKey(paths, by), EARLIEST_TTL, () => earliestView(store, true, paths, by));
+      // (as GET /api/queue?view=earliest, the same key: a receipt credited at acceptance and not on main yet answers for
+      // its path, marked accepted, while the holds are on: lib/acceptholds.ts; off, the same read as before)
+      const acc = await acceptHolds();
+      const v = await cachedJSON(`${await earliestCacheKey(paths, by)}${acc ? ":acc" : ""}`, EARLIEST_TTL, () => earliestView(store, true, paths, by, acc));
       queued = new Map(Object.entries(v.earliest ?? {}) as [string, { seq: number; handle: string; receivedAt: string }][]);
       sources.push("queue");
     }
