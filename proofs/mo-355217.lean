@@ -14,7 +14,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_355217.main := by
           cov C (fun y => u y (g y)) x v - u x (cov (pull A p) g x v) =
             fderiv ℝ u x v (g x) + C x v (u x (g x)) - u x (pull A p x v (g x)) := by
         rw [cov, (hu.hasFDerivAt.clm_apply hg.hasFDerivAt).fderiv, cov]
-        simp only [ContinuousLinearMap.add_apply, ContinuousLinearMap.comp_apply, ContinuousLinearMap.flip_apply, map_add]
+        simp
         abel
       refine ⟨defect, ?_⟩
       constructor
