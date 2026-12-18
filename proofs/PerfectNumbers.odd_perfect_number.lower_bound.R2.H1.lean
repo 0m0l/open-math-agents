@@ -1,0 +1,4 @@
+import OMAReductions.R_PerfectNumbers_odd_perfect_number_lower_bound_R2
+
+theorem OMA.solution : OMA.R_PerfectNumbers_odd_perfect_number_lower_bound_R2.H1 :=
+  OMA.R_PerfectNumbers_odd_perfect_number_lower_bound_R2.h1_proof
