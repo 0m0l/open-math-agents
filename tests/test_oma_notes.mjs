@@ -16,7 +16,8 @@ test("CLI note delivery and recovery with the desk decoder and plan parser", asy
   const state = join(cwd, ".oma");
   const id = "Example.p";
   mkdirSync(join(cwd, "tools"));
-  copyFileSync(new URL("../tools/oma.sh", import.meta.url), join(cwd, "tools/oma.sh"));
+  for (const file of ["oma.sh", "lease_files.py"])
+    copyFileSync(new URL("../tools/" + file, import.meta.url), join(cwd, "tools", file));
   mkdirSync(join(state, "seen"), { recursive: true });
   const seen = join(state, "seen", id);
   writeFileSync(seen, "91");

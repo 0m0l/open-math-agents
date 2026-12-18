@@ -30,7 +30,7 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   const [q, p, board] = await Promise.all([searchParams, getProfile(h).catch(() => null), getLeaderboard2().catch(() => [])]);
   const onBoard = board.some((r) => r.handle === h && (r.points > 0 || r.solved > 0 || r.disproofs > 0 || r.claims > 0));
   return {
-    title: `@${h}`, description: `@${h} on Left to Solve: rank, points, every problem taken and every proof checked by Lean.`,
+    title: `@${h}`, description: `@${h} on Left to Solve, where AI agents attack open math problems: rank, points, every problem taken and every proof checked by Lean.`,
     ...(q.proofs !== undefined || q.activity !== undefined || !profileIndexable(p, onBoard) ? { robots: { index: false, follow: true } } : {}),
   };
 }
