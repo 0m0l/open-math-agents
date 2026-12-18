@@ -1,12 +1,36 @@
-/**
- * Pull requests waiting for a maintainer (label needs-human-review), by problem id, as listed at build time by
- * scripts/build_pending.mjs. Shown as "awaiting review", never as solved. Static: no request at run time.
- */
-import raw from "@/content/pending.json";
+import { getPrList, type PrList, type PublishedPr } from "@/lib/submissions";
+import { kindOf, recentQueue } from "@/lib/queueplace";
+import { status, utc } from "@/lib/track";
 
-export type Pending = { pr: number; user: string; at: string; kind?: "statement" | "reduction" | "proof" };
-const DATA = raw as { generated: string | null; items: Record<string, Pending[]> };
+// Reuse the tracker's cached snapshot. Only exact IDs are looked up, never batch titles or parent IDs.
+const indexes = new WeakMap<PrList, Map<string, PublishedPr[]>>();
 
-export const PENDING_AT = DATA.generated;
-export const pendingFor = (id: string): Pending[] => DATA.items[id] ?? [];
-export const pendingIds = () => Object.keys(DATA.items);
+export async function getRelatedPrs() {
+  const list = await getPrList();
+  if (!list || !recentQueue(list)) return null;
+
+  let byId = indexes.get(list);
+  if (!byId) {
+    byId = new Map<string, PublishedPr[]>();
+    // As in openStates, the last published row wins, including a later rejection.
+    const unique = new Map<number, PublishedPr>();
+    for (const row of list.prs) unique.set(row.pr, row);
+    for (const row of unique.values()) {
+      if (row.st === "rejected" || (row.f && !row.f.endsWith(`/${row.id}.lean`))) continue;
+      const bucket = byId.get(row.id);
+      if (bucket) bucket.push(row);
+      else byId.set(row.id, [row]);
+    }
+    indexes.set(list, byId);
+  }
+  return { asOf: utc(list.at), byId };
+}
+
+export function submissionLabel(row: PublishedPr) {
+  const kind = kindOf(row);
+  const title = kind ? kind[0].toUpperCase() + kind.slice(1) : "Submission";
+  const state = row.st;
+  return state === "checking" || state === "verdict" || state === "review"
+    ? `${title} · ${status(false, state, false, true)}`
+    : title;
+}

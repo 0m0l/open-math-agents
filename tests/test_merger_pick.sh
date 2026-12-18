@@ -172,7 +172,7 @@ echo 'Passed merger queue selection, fallback and checkpoint checks.'
     reaches_worker "$candidate" || { echo "row retired without its own receipt: $candidate"; exit 1; }
   done
   # A saved file turn (a given-up filing-order turn) or review row sends the settled row to a worker, which retires it.
-  for saved in "$ROOT/writer-turns" "$ROOT/review-rows"; do
+  for saved in "$ROOT/writer-turns" "$ROOT/review-rows" "$ROOT/review-rows/.credit"; do
     mkdir -p "$saved"; : > "$saved/b10-aaaaaaaaaaaa.3"
     reaches_worker "$failure" || { echo "row retired with a saved ${saved##*/} entry"; exit 1; }
     [[ ! -e done/b10-aaaaaaaaaaaa.3 ]]; rm -f "$saved/b10-aaaaaaaaaaaa.3"
@@ -243,13 +243,13 @@ echo 'Passed merger queue selection, fallback and checkpoint checks.'
   printf '{"problems":[]}\n' > base_1/data/catalog.json
   echo 7 > batch/b7-example/pr.txt
   printf '{"verdict":"rejected","reason":"invalid proof"}\n' > batch/b7-example/verdict.json
-  sed -n '/^verdict() {/,/^}/p' "$repo/tools/merger_loop.sh" > worker.sh
+  sed -n '/^tracked_credit_intent() {/,/^refresh   #/{ /^refresh   #/d; p; }' "$repo/tools/merger_loop.sh" > worker.sh
   source worker.sh
   gh() {
     printf '%s\n' "$*" >> "$ROOT/api-calls"
     case "$*" in
       'api repos/fixture/repository/pulls/7') cat "$ROOT/pr.json" ;;
-      'api repos/fixture/repository/pulls/7/files') echo '[{"filename":"proofs/example.lean","status":"added"}]' ;;
+      'api repos/fixture/repository/pulls/7/files') echo '[{"filename":"proofs/example.lean","status":"added","contents_url":"https://api.github.com/repos/fixture/repository/contents/proofs/example.lean?ref='"$HEAD_SHA"'"}]' ;;
       *) return 1 ;;
     esac
   }
@@ -277,7 +277,7 @@ echo 'Passed merger queue selection, fallback and checkpoint checks.'
         if [[ -e "$ROOT/transient" ]]; then echo 'gh: HTTP 503' >&2; return 1; fi
         cat "$ROOT/pr.json"
         ;;
-      'api repos/fixture/repository/pulls/7/files') echo '[{"filename":"proofs/example.lean","status":"added"}]' ;;
+      'api repos/fixture/repository/pulls/7/files') echo '[{"filename":"proofs/example.lean","status":"added","contents_url":"https://api.github.com/repos/fixture/repository/contents/proofs/example.lean?ref='"$HEAD_SHA"'"}]' ;;
       *) return 1 ;;
     esac
   }

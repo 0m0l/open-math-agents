@@ -1,284 +1,150 @@
 import OMAReductions.R_oeis_a353075_R1
 
+-- Step oeis-a353075.R1.H1: hypothesis H1 of reduction oeis-a353075.R1
+-- Credit: @58trgrgy2s-oss
+-- Every m in 1..30 occurs among the first 96 terms: pin terms k to an explicit table; each next value is certified by a Bool minimality scan, or (for large values) by being the prime g itself.
+
+namespace OMA.P_oeis_a353075_R1_H1
+
 open OMA.S_oeis_a353075
-open OMA.R_oeis_a353075_R1
 
-private lemma all_prime_cons {a : ℕ} {l : List ℕ} (ha : a.Prime) (hl : ∀ x ∈ l, x.Prime) :
-    ∀ x ∈ a :: l, x.Prime := by
-  intro x hx
-  rcases List.mem_cons.mp hx with rfl | hmem
-  · exact ha
-  · exact hl x hmem
+/-- The quantity whose common factor is required in `next`. -/
+def gq (l : List ℕ) : ℕ :=
+  l.getD 0 0 * l.getD 1 0 + Int.natAbs ((l.getD 0 0 : ℤ) - l.getD 1 0)
 
-private def certPrimes : List ℕ := [
-  2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47,
-  53, 59, 61, 67, 71, 73, 79, 97, 101, 107, 109, 131, 149, 151, 157,
-  163, 223, 227, 239, 241, 263, 271, 281, 313, 389, 397, 421, 431, 479, 541,
-  593, 607, 613, 733, 751, 859, 971, 983, 1009, 1093, 1151, 1193, 1201, 1283, 1301,
-  1429, 2111, 2251, 2311, 2381, 2521, 2549, 3067, 3187, 4051, 6311, 7681, 8101, 8269, 9491,
-  11351, 12097, 19687, 42841, 51683, 76757, 78887, 128981, 404713, 464539, 606721, 1652789, 1713601
-]
+/-- Boolean admissibility test (same conjuncts as the set in `next`, reordered). -/
+def goodB (l : List ℕ) (m : ℕ) : Bool :=
+  decide (0 < m ∧ 1 < Nat.gcd m (gq l) ∧ m ∉ l)
 
-private lemma certPrimes_prime : ∀ p ∈ certPrimes, p.Prime := by
-  unfold certPrimes
-  repeat refine all_prime_cons (by norm_num) ?_
-  intro x hx; cases hx
+theorem good_iff (l : List ℕ) (m : ℕ) :
+    goodB l m = true ↔ (0 < m ∧ m ∉ l ∧ 1 < Nat.gcd m (l.getD 0 0 * l.getD 1 0 +
+      Int.natAbs ((l.getD 0 0 : ℤ) - l.getD 1 0))) := by
+  unfold goodB gq
+  rw [decide_eq_true_iff]
+  tauto
 
-private def stripOne : ℕ → ℕ → ℕ → ℕ
-  | 0, n, _ => n
-  | fuel + 1, n, q => if q ≤ 1 then n else if n % q = 0 then stripOne fuel (n / q) q else n
-
-private lemma stripOne_dvd_preserved : ∀ (fuel n q r : ℕ), r.Prime → q.Prime → r ≠ q → r ∣ n →
-    r ∣ stripOne fuel n q := by
-  intro fuel
-  induction fuel with
-  | zero => intro n q r _ _ _ h; exact h
-  | succ fuel ih =>
-    intro n q r hr hq hne hdvd
-    simp only [stripOne]
-    split_ifs with hq1 hmod
-    · exact hdvd
-    · apply ih (n / q) q r hr hq hne
-      have hmul : q * (n / q) = n := Nat.mul_div_cancel' (Nat.dvd_of_mod_eq_zero hmod)
-      rw [← hmul] at hdvd
-      rcases hr.dvd_mul.mp hdvd with hrq | hrdiv
-      · exact absurd ((Nat.prime_dvd_prime_iff_eq hr hq).mp hrq) hne
-      · exact hrdiv
-    · exact hdvd
-
-private def stripAll : ℕ → List ℕ → ℕ
-  | n, [] => n
-  | n, q :: qs => stripAll (stripOne 30 n q) qs
-
-private lemma stripAll_eq_one_mem : ∀ (qs : List ℕ) (n r : ℕ),
-    (∀ q ∈ qs, q.Prime) → r.Prime → r ∣ n → stripAll n qs = 1 → r ∈ qs := by
-  intro qs
-  induction qs with
-  | nil =>
-    intro n r _ hr hdvd h1
-    simp only [stripAll] at h1
-    rw [h1] at hdvd
-    exact absurd hdvd hr.not_dvd_one
-  | cons q tl ih =>
-    intro n r hqs hr hdvd h1
-    simp only [stripAll] at h1
-    by_cases hrq : r = q
-    · subst hrq; exact List.mem_cons_self ..
-    · right
-      have hq : q.Prime := hqs q (List.mem_cons_self ..)
-      have htl : ∀ x ∈ tl, x.Prime := fun x hx => hqs x (List.mem_cons_of_mem q hx)
-      exact ih (stripOne 30 n q) r htl hr (stripOne_dvd_preserved 30 n q r hr hq hrq hdvd) h1
-
-private def checkMults (l : List ℕ) (p : ℕ) : ℕ → ℕ → Bool
-  | 0, _ => true
-  | j + 1, _ => l.contains (p * (j + 1)) && checkMults l p j 0
-
-private lemma checkMults_sound (l : List ℕ) (p : ℕ) : ∀ (cnt : ℕ),
-    checkMults l p cnt 0 = true → ∀ j : ℕ, 1 ≤ j → j ≤ cnt → p * j ∈ l := by
-  intro cnt
-  induction cnt with
-  | zero => intro _ j h1 h2; omega
-  | succ c ih =>
-    intro h j h1 h2
-    simp only [checkMults, Bool.and_eq_true, List.contains_eq_mem, decide_eq_true_eq] at h
-    by_cases hj : j = c + 1
-    · subst hj; exact h.1
-    · exact ih h.2 j h1 (by omega)
-
-private def checkStep (l : List ℕ) (v : ℕ) (ps : List ℕ) (C : List ℕ) : Bool :=
-  let M := l.getD 0 0 * l.getD 1 0 + Int.natAbs ((l.getD 0 0 : ℤ) - l.getD 1 0)
-  decide (0 < v ∧ v ∉ l ∧ 1 < Nat.gcd v M ∧ stripAll M ps = 1) &&
-    ps.all (fun p => C.contains p && checkMults l p ((v - 1) / p) 0)
-
-private lemma checkStep_sound (l : List ℕ) (v : ℕ) (ps C : List ℕ)
-    (hC : ∀ x ∈ C, x.Prime) (h : checkStep l v ps C = true) : next l = v := by
-  simp only [checkStep, Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true,
-    List.contains_eq_mem] at h
-  rcases h with ⟨⟨hvpos, hvmem, hgcd, hstrip⟩, hps⟩
-  set M := l.getD 0 0 * l.getD 1 0 + Int.natAbs ((l.getD 0 0 : ℤ) - l.getD 1 0)
-  set S := {k : ℕ | 0 < k ∧ k ∉ l ∧ 1 < Nat.gcd k M}
-  have hvS : v ∈ S := ⟨hvpos, hvmem, hgcd⟩
-  have hle : ∀ k ∈ S, v ≤ k := by
-    intro k hk
-    by_contra hlt
-    have hklt : k < v := by omega
-    rcases hk with ⟨hkpos, hkmem, hkgcd⟩
-    set r := (Nat.gcd k M).minFac
-    have hr : r.Prime := Nat.minFac_prime (by omega)
-    have hrg : r ∣ Nat.gcd k M := Nat.minFac_dvd _
-    have hrk : r ∣ k := dvd_trans hrg (Nat.gcd_dvd_left k M)
-    have hrM : r ∣ M := dvd_trans hrg (Nat.gcd_dvd_right k M)
-    have hrmem : r ∈ ps := stripAll_eq_one_mem ps M r (fun p hp => hC p (hps p hp).1) hr hrM hstrip
-    rcases hrk with ⟨j, hj⟩
-    have hjpos : 1 ≤ j := by
-      by_contra hj0
-      have hjz : j = 0 := by omega
-      rw [hjz, mul_zero] at hj
-      omega
-    have hjle : j ≤ (v - 1) / r := by
-      rw [Nat.le_div_iff_mul_le hr.pos, mul_comm]
-      omega
-    have hmem_rj : r * j ∈ l := checkMults_sound l r ((v - 1) / r) (hps r hrmem).2 j hjpos hjle
-    rw [← hj] at hmem_rj
-    exact hkmem hmem_rj
+theorem next_eq_small (l : List ℕ) (v : ℕ) (hv : goodB l v = true)
+    (hlt : ∀ m < v, goodB l m = false) : next l = v := by
   unfold next
-  exact le_antisymm (Nat.sInf_le hvS) (le_csInf ⟨v, hvS⟩ hle)
+  have hv' := (good_iff l v).1 hv
+  apply le_antisymm
+  · exact Nat.sInf_le hv'
+  · apply le_csInf ⟨v, hv'⟩
+    intro m hm
+    by_contra hc
+    have h1 := hlt m (by omega)
+    have h2 := (good_iff l m).2 hm
+    rw [h1] at h2
+    exact Bool.false_ne_true h2
 
-private def stepList : List (ℕ × List ℕ) := [
-  (3, [3]),
-  (7, [7]),
-  (5, [5]),
-  (37, [37]),
-  (14, [7, 31]),
-  (541, [541]),
-  (8101, [8101]),
-  (223, [223, 19687]),
-  (23, [23, 78887]),
-  (73, [73]),
-  (13, [7, 13, 19]),
-  (1009, [1009]),
-  (11, [11, 1283]),
-  (12097, [12097]),
-  (46, [23, 6311]),
-  (22, [11, 51683]),
-  (4, [2, 7, 37]),
-  (6, [2, 53]),
-  (8, [2, 13]),
-  (10, [2, 5]),
-  (12, [2, 41]),
-  (16, [2, 61]),
-  (18, [2, 7]),
-  (15, [2, 5, 29]),
-  (9, [3, 7, 13]),
-  (21, [3, 47]),
-  (24, [3, 67]),
-  (26, [3, 13]),
-  (20, [2, 313]),
-  (28, [2, 263]),
-  (30, [2, 71]),
-  (32, [2, 421]),
-  (34, [2, 13, 37]),
-  (25, [2, 5, 109]),
-  (859, [859]),
-  (35, [7, 3187]),
-  (17, [17, 23, 79]),
-  (613, [613]),
-  (69, [23, 479]),
-  (42841, [42841]),
-  (39, [13, 389, 593]),
-  (1713601, [1713601]),
-  (19, [19, 47, 76757]),
-  (92, [23, 157, 9491]),
-  (27, [3, 607]),
-  (2549, [2549]),
-  (38, [5, 19, 751]),
-  (43, [43, 2311]),
-  (33, [11, 149]),
-  (1429, [1429]),
-  (115, [23, 2111]),
-  (44, [11, 37]),
-  (42, [7, 733]),
-  (36, [2, 5, 37]),
-  (40, [2, 3, 11, 23]),
-  (48, [2, 19]),
-  (50, [2, 241]),
-  (52, [2, 1201]),
-  (54, [2, 1301]),
-  (45, [2, 5, 281]),
-  (51, [3, 271]),
-  (57, [3, 13, 59]),
-  (60, [3, 971]),
-  (49, [3, 7, 163]),
-  (65, [13, 227]),
-  (55, [3, 11, 97]),
-  (63, [3, 5, 239]),
-  (138, [23, 151]),
-  (66, [3, 37, 79]),
-  (56, [2, 3, 5, 17]),
-  (58, [2, 17, 109]),
-  (62, [2, 5, 13]),
-  (64, [2, 3, 5]),
-  (68, [2, 5, 397]),
-  (70, [2, 3, 11]),
-  (72, [2, 2381]),
-  (74, [2, 2521]),
-  (41, [2, 5, 13, 41]),
-  (3067, [3067]),
-  (131, [131, 983]),
-  (404713, [404713]),
-  (75, [5, 23, 464539]),
-  (107, [107, 263, 1093]),
-  (77, [7, 1151]),
-  (8269, [8269]),
-  (80, [5, 128981]),
-  (59, [59, 11351]),
-  (88, [11, 431]),
-  (161, [23, 227]),
-  (47, [3, 47, 101]),
-  (7681, [7681]),
-  (78, [7, 13, 4051]),
-  (606721, [606721]),
-  (29, [29, 1652789]),
-  (76, [11, 19, 73, 1193]),
-  (2251, [2251])
-]
+theorem next_eq_prime (l : List ℕ) (v : ℕ) (hv : goodB l v = true) (hg : v = gq l)
+    (hp : v.Prime) : next l = v := by
+  apply next_eq_small l v hv
+  intro m hm
+  by_contra hc
+  rw [Bool.not_eq_false] at hc
+  have h := (good_iff l m).1 hc
+  obtain ⟨hm0, -, hgcd⟩ := h
+  have hd : Nat.gcd m v ∣ v := Nat.gcd_dvd_right m v
+  rw [hg] at hp hd
+  rcases hp.eq_one_or_self_of_dvd _ hd with h1 | h1
+  · simp only [gq] at h1; omega
+  · have : gq l ∣ m := h1 ▸ Nat.gcd_dvd_left m (gq l)
+    have := Nat.le_of_dvd hm0 this
+    omega
 
-private def runSteps : List ℕ → List (ℕ × List ℕ) → List ℕ → Option (List ℕ)
-  | acc, [], _ => some acc
-  | acc, (v, ps) :: rest, C =>
-    if checkStep acc v ps C then runSteps (v :: acc) rest C else none
+def T : List ℕ := [1, 2, 3, 7, 5, 37, 14, 541, 8101, 223, 23, 73, 13, 1009, 11, 12097, 46, 22, 4, 6, 8, 10, 12, 16, 18, 15, 9, 21, 24, 26, 20, 28, 30, 32, 34, 25, 859, 35, 17, 613, 69, 42841, 39, 1713601, 19, 92, 27, 2549, 38, 43, 33, 1429, 115, 44, 42, 36, 40, 48, 50, 52, 54, 45, 51, 57, 60, 49, 65, 55, 63, 138, 66, 56, 58, 62, 64, 68, 70, 72, 74, 41, 3067, 131, 404713, 75, 107, 77, 8269, 80, 59, 88, 161, 47, 7681, 78, 606721, 29, 76, 2251]
 
-private lemma runSteps_sound : ∀ (L : List (ℕ × List ℕ)) (acc C res : List ℕ) (k : ℕ),
-    (∀ x ∈ C, x.Prime) →
-    acc = terms k →
-    runSteps acc L C = some res →
-    res = terms (k + L.length) := by
-  intro L
-  induction L with
-  | nil =>
-    intro acc C res k _ hacc h
-    simp only [runSteps, Option.some.injEq] at h
-    simp [← h, hacc]
-  | cons hd tl ih =>
-    rcases hd with ⟨v, ps⟩
-    intro acc C res k hC hacc h
-    simp only [runSteps] at h
-    split_ifs at h with hchk
-    have hnext : next acc = v := checkStep_sound acc v ps C hC hchk
-    have hacc' : v :: acc = terms (k + 1) := by
-      simp only [terms, ← hacc, hnext]
-    have hrec := ih (v :: acc) C res (k + 1) hC hacc' h
-    simp only [List.length_cons]
-    rw [show k + (tl.length + 1) = k + 1 + tl.length by omega]
-    exact hrec
+def PL : List ℕ := [541, 8101, 1009, 12097, 859, 613, 42841, 1713601, 2549, 1429, 3067, 404713,
+  8269, 7681, 606721, 2251]
 
-private def pos30 : List ℕ := [1, 2, 3, 19, 5, 20, 4, 21, 27, 22, 15, 23, 13, 7, 26, 24, 39, 25, 45, 31, 28, 18, 11, 29, 36, 30, 47, 32, 96, 33]
+theorem PL_prime : ∀ p ∈ PL, p.Prime := by
+  intro p hp
+  simp only [PL, List.mem_cons, List.not_mem_nil, or_false] at hp
+  rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
+    rfl | rfl | rfl <;> norm_num
 
-private def checkAll30 (S : List (ℕ × List ℕ)) (C : List ℕ) (P : List ℕ) : Bool :=
-  match runSteps [2, 1] S C with
-  | none => false
-  | some acc =>
-    let rev := acc.reverse
-    (List.range 30).all (fun i =>
-      let m := i + 1
-      let n := P.getD i 0
-      decide (1 ≤ n ∧ n ≤ S.length ∧ rev.getD (n - 1) 0 = m))
+theorem T_len : T.length = 98 := by decide
 
-private lemma checkAll30_ok : checkAll30 stepList certPrimes pos30 = true := by decide +kernel
+def stepB (k : ℕ) : Bool :=
+  let l := (T.take (k + 2)).reverse
+  let v := T.getD (k + 2) 0
+  goodB l v && (if 300 < v then (v == gq l && PL.contains v) else
+    (List.range v).all fun m => !goodB l m)
+
+theorem checkB_true : ((List.range 96).all stepB) = true := by decide +kernel
+
+theorem step_next (k : ℕ) (hk : k < 96) :
+    next ((T.take (k + 2)).reverse) = T.getD (k + 2) 0 := by
+  have h := checkB_true
+  simp only [List.all_eq_true, List.mem_range] at h
+  have hs := h k hk
+  simp only [stepB, Bool.and_eq_true] at hs
+  obtain ⟨hv, hrest⟩ := hs
+  split_ifs at hrest with hbig
+  · simp only [Bool.and_eq_true, beq_iff_eq, List.contains_iff_mem] at hrest
+    exact next_eq_prime _ _ hv hrest.1 (PL_prime _ hrest.2)
+  · apply next_eq_small _ _ hv
+    intro m hm
+    simp only [List.all_eq_true, List.mem_range, Bool.not_eq_true'] at hrest
+    exact hrest m hm
+
+theorem take_succ' (n : ℕ) (hn : n < 98) : T.take (n + 1) = T.take n ++ [T.getD n 0] := by
+  rw [List.take_add_one]
+  congr 1
+  simp [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem (by rw [T_len]; exact hn)]
+
+theorem terms_eq (k : ℕ) (hk : k ≤ 96) : terms k = (T.take (k + 2)).reverse := by
+  induction k with
+  | zero => rfl
+  | succ j ih =>
+    rw [terms, ih (by omega), step_next j (by omega)]
+    rw [show j + 1 + 2 = (j + 2) + 1 from rfl, take_succ' (j + 2) (by omega)]
+    simp
+
+theorem a_eq (n : ℕ) (h1 : 1 ≤ n) (hn : n ≤ 96) : a n = T.getD (n - 1) 0 := by
+  unfold a
+  rw [if_neg (by omega), terms_eq n hn, List.reverse_reverse]
+  simp only [List.getD_eq_getElem?_getD, List.getElem?_take]
+  rw [if_pos (by omega)]
+
+theorem witness (m : ℕ) (h1 : 1 ≤ m) (h30 : m ≤ 30) : ∃ n : ℕ, 1 ≤ n ∧ a n = m := by
+  have key : ∀ n, 1 ≤ n → n ≤ 96 → T.getD (n - 1) 0 = m → ∃ n : ℕ, 1 ≤ n ∧ a n = m :=
+    fun n h1 h2 h3 => ⟨n, h1, (a_eq n h1 h2).trans h3⟩
+  interval_cases m
+  · exact key 1 (by norm_num) (by norm_num) (by decide)
+  · exact key 2 (by norm_num) (by norm_num) (by decide)
+  · exact key 3 (by norm_num) (by norm_num) (by decide)
+  · exact key 19 (by norm_num) (by norm_num) (by decide)
+  · exact key 5 (by norm_num) (by norm_num) (by decide)
+  · exact key 20 (by norm_num) (by norm_num) (by decide)
+  · exact key 4 (by norm_num) (by norm_num) (by decide)
+  · exact key 21 (by norm_num) (by norm_num) (by decide)
+  · exact key 27 (by norm_num) (by norm_num) (by decide)
+  · exact key 22 (by norm_num) (by norm_num) (by decide)
+  · exact key 15 (by norm_num) (by norm_num) (by decide)
+  · exact key 23 (by norm_num) (by norm_num) (by decide)
+  · exact key 13 (by norm_num) (by norm_num) (by decide)
+  · exact key 7 (by norm_num) (by norm_num) (by decide)
+  · exact key 26 (by norm_num) (by norm_num) (by decide)
+  · exact key 24 (by norm_num) (by norm_num) (by decide)
+  · exact key 39 (by norm_num) (by norm_num) (by decide)
+  · exact key 25 (by norm_num) (by norm_num) (by decide)
+  · exact key 45 (by norm_num) (by norm_num) (by decide)
+  · exact key 31 (by norm_num) (by norm_num) (by decide)
+  · exact key 28 (by norm_num) (by norm_num) (by decide)
+  · exact key 18 (by norm_num) (by norm_num) (by decide)
+  · exact key 11 (by norm_num) (by norm_num) (by decide)
+  · exact key 29 (by norm_num) (by norm_num) (by decide)
+  · exact key 36 (by norm_num) (by norm_num) (by decide)
+  · exact key 30 (by norm_num) (by norm_num) (by decide)
+  · exact key 47 (by norm_num) (by norm_num) (by decide)
+  · exact key 32 (by norm_num) (by norm_num) (by decide)
+  · exact key 96 (by norm_num) (by norm_num) (by decide)
+  · exact key 33 (by norm_num) (by norm_num) (by decide)
+
+end OMA.P_oeis_a353075_R1_H1
 
 theorem OMA.solution : OMA.R_oeis_a353075_R1.H1 := by
-  have hchk := checkAll30_ok
-  unfold checkAll30 at hchk
-  cases hrun : runSteps [2, 1] stepList certPrimes with
-  | none => rw [hrun] at hchk; cases hchk
-  | some acc =>
-    rw [hrun] at hchk
-    have hacc : acc = terms stepList.length := by
-      have := runSteps_sound stepList [2, 1] certPrimes acc 0 certPrimes_prime rfl hrun
-      simpa using this
-    simp only [List.all_eq_true, List.mem_range, decide_eq_true_eq] at hchk
-    intro m hm1 hm30
-    obtain ⟨hn1, hnle, hget⟩ := hchk (m - 1) (by omega)
-    refine ⟨pos30.getD (m - 1) 0, hn1, ?_⟩
-    rw [a_eq _ stepList.length hn1 hnle, ← hacc]
-    simpa [show m - 1 + 1 = m by omega] using hget
+  intro m h1 h30
+  exact OMA.P_oeis_a353075_R1_H1.witness m h1 h30
