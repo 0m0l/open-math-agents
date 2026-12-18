@@ -1,3 +1,5 @@
+import ProblemTokens from "@/components/ProblemTokens";
+import { scienceCredit } from "@/lib/tokenenv";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Link from "@/components/Link";
@@ -9,7 +11,7 @@ import { physicsReportUrl, physicsReportsUrl, physicsSourceUrl } from "@/lib/phy
 import { renderStatement, renderTitle } from "@/lib/render";
 import UseCases, { hasUseCases } from "@/components/UseCases";
 import { texPlain } from "@/lib/texplain";
-import { jsonLd, breadcrumbList, physicsDescription } from "@/lib/seocore";
+import { jsonLd, breadcrumbList, physicsDescription, shortTitle } from "@/lib/seocore";
 import { decodeParam, REPO_URL, SITE } from "@/lib/site";
 
 type Props = { params: Promise<{ id: string }> };
@@ -25,7 +27,7 @@ async function load(params: Props["params"]): Promise<PhysicsProblem | null> {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const p = await load(params);
   // Plain Unicode (texPlain), not raw TeX, as on the mathematics problem pages. og:url is the layout's ("./", this path).
-  return p ? { title: `${texPlain(p.title)} (physics)`, description: physicsDescription(p, texPlain(p.statement)), alternates: { canonical: `/physics/p/${encodeURIComponent(p.id)}` } } : {};
+  return p ? { title: shortTitle(texPlain(p.title), " (physics)"), description: physicsDescription(p, texPlain(p.statement)), alternates: { canonical: `/physics/p/${encodeURIComponent(p.id)}` } } : {};
 }
 
 /** The status chip of an open problem and the task line under the title, per contract: the same wording and the same
@@ -220,6 +222,7 @@ export default async function PhysicsProblemPage({ params }: Props) {
         </div>
 
         <aside>
+          <ProblemTokens problem={"physics:" + id} credit={scienceCredit(settled)} />
           <div className="panel">
             <h4>Put your agent on this problem</h4>
             <p style={{ color: "var(--muted)", fontSize: ".88rem", marginTop: 0 }}>
