@@ -1,0 +1,480 @@
+#!/usr/bin/env python3
+"""HF Jobs witness: the only process of a checker job that holds the witness signing key (see tools/hf/DESIGN.md).
+
+Inert in the repository: nothing on GitHub runs it, and tools/hf_gate.py accepts nothing while
+tools/hf_trusted_keys.json lists no key. It exists so that the code a listed witness key runs is reviewed with it.
+
+The batch harness (lts_batch_check.py, root, trusted) starts this file as a separate process before any check:
+
+    python3 -I hf_witness.py serve --campaign C.json --context X.json --runtime R.json --replay P.json
+
+and writes the key (base64 of the 32-byte Ed25519 seed, from the HF Job secret LTS_WITNESS_KEY, removed from the
+harness's own os.environ first) as the first line of this process's stdin. The key never touches the disk, an argv
+or an environment, and no process that elaborates contributor Lean is ever given it: those run under
+lts_sandbox.py on uids 50000-65000; the witness's own replays run on 45000-49999; this process stays root,
+non-dumpable, outside both ranges.
+
+Then, one JSON request per line, one JSON answer per line:
+    {"op": "control", "name": <CONTROL[i]>, "obs": OBS}   the job's two controls, before any case
+    {"op": "observe", "pr": "<n>", "obs": OBS}            one campaign case, after its sandboxed check ended
+    {"op": "finish"}                                      -> {"ok": true, "wire": "<body>.<signature>", "records": [...]}
+OBS = {"body": <the harness's staged copy of the file>, "lint": <lint.json>, "verdict": <check.sh verdict.json>,
+       "olean": <the .olean check.sh wrote with OMA_OLEAN_OUT>}. The witness reads these itself (no symlink, no FIFO,
+one link, bounded size), re-derives every hash, and runs its OWN replay of the .olean (tools/hf/hf_replay.lean, a
+fresh sandbox uid, read-only olean): a check.sh verdict alone never makes a row positive.
+
+Any inconsistency in the job's own inputs (wrong bytes for a pinned case, a moved runtime, a control that behaves
+wrongly, a clock outside the campaign window) is fatal: the witness exits 3 and signs nothing.
+"""
+import base64
+import ctypes
+import hashlib
+import json
+import os
+import re
+import resource
+import signal
+import stat
+import subprocess as sp
+import sys
+import tempfile
+import time
+
+OBS_SCHEMA = 'lts/isolated-observation/1'
+RESULT_SCHEMA = 'lts/hf-result/1'
+REPLAY_SCHEMA = 'lts/hf-replay/1'
+POSITIVE = 'proofs/Erdos501.erdos_501.variants.gladysz_size2.lean'
+CONTROL = [POSITIVE, 'neg/wrong/' + POSITIVE]  # as tools/hf_gate.py CONTROL
+ALLOWED_AXIOMS = frozenset(('propext', 'Classical.choice', 'Quot.sound'))  # as tools/check.sh
+EXPIRY = 900  # tools/hf_gate.py: expires == finished + 900
+DER = bytes.fromhex('302a300506032b6570032100')    # SubjectPublicKeyInfo prefix, Ed25519
+PKCS8 = bytes.fromhex('302e020100300506032b657004220420')
+WITNESS_UIDS = range(45000, 50000)  # the witness's replays; the harness's checks use 50000-65000
+LIMITS = dict(body=4 << 20, lint=1 << 20, verdict=8 << 20, olean=512 << 20, replay=65536)
+
+
+class WitnessError(Exception):
+    """Fatal: sign nothing."""
+
+
+def require(ok, why='witness check failed'):
+    if not ok:
+        raise WitnessError(why)
+
+
+def encode(obj):  # byte-identical to tools/hf_gate.py encode()
+    return json.dumps(obj, sort_keys=True, ensure_ascii=False, separators=(',', ':'), allow_nan=False).encode()
+
+
+def _unique(pairs):
+    obj = dict(pairs)
+    require(len(obj) == len(pairs), 'duplicate JSON key')
+    return obj
+
+
+def decode(raw):
+    return json.loads(raw, object_pairs_hook=_unique)
+
+
+def sha(raw):
+    return hashlib.sha256(raw).hexdigest()
+
+
+def blob(raw):
+    return hashlib.sha1(b'blob %d\0' % len(raw) + raw).hexdigest()
+
+
+def hx(v, width=64):
+    require(type(v) is str and len(v) == width and re.fullmatch('[a-f0-9]+', v) is not None, 'bad hex')
+    return v
+
+
+def b64(raw):
+    return base64.b64encode(raw).decode()
+
+
+# ---------------------------------------------------------------- files written by sandboxed processes
+
+def _open_regular(path, limit):
+    try:
+        fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC)
+    except OSError as e:
+        raise WitnessError('cannot open %s: %s' % (path, e.strerror))
+    st = os.fstat(fd)
+    if not stat.S_ISREG(st.st_mode) or st.st_nlink != 1 or st.st_size > limit:
+        os.close(fd)
+        raise WitnessError('not a bounded regular file: %s' % path)
+    return fd
+
+
+def safe_read(path, limit):
+    fd = _open_regular(path, limit)
+    with os.fdopen(fd, 'rb') as f:
+        data = f.read(limit + 1)
+    require(len(data) <= limit, 'file grew: %s' % path)
+    return data
+
+
+def safe_sha256(path, limit):
+    fd = _open_regular(path, limit)
+    h, n = hashlib.sha256(), 0
+    with os.fdopen(fd, 'rb') as f:
+        for chunk in iter(lambda: f.read(1 << 20), b''):
+            n += len(chunk)
+            require(n <= limit, 'file grew: %s' % path)
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def measure(spec):
+    """Runtime digest: sha256 of every listed file (toolchain binaries, checker, sandbox, this file, the replay
+    program) plus fixed values (image digest, cache index, Mathlib rev). The campaign pins the result as `runtime`."""
+    require(type(spec) is dict and set(spec) == {'files', 'values'}, 'bad runtime spec')
+    files, values = spec['files'], spec['values']
+    require(type(files) is dict and type(values) is dict and files, 'bad runtime spec')
+    digests = {}
+    for label, path in sorted(files.items()):
+        h = hashlib.sha256()
+        with open(path, 'rb') as f:
+            for chunk in iter(lambda: f.read(1 << 20), b''):
+                h.update(chunk)
+        digests[label] = h.hexdigest()
+    require(all(type(v) is str for v in values.values()), 'bad runtime value')
+    return sha(encode({'files': digests, 'values': values}))
+
+
+# ---------------------------------------------------------------- Ed25519, key in memory only
+
+def harden():
+    """No core dumps, no ptrace/proc-mem by anyone without CAP_SYS_PTRACE, never on a sandbox uid."""
+    resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
+    libc = ctypes.CDLL(None, use_errno=True)
+    require(libc.prctl(4, 0, 0, 0, 0) == 0, 'PR_SET_DUMPABLE')  # PR_SET_DUMPABLE = 4
+    require(os.getuid() not in range(45000, 65001), 'witness on a sandbox uid')
+
+
+class Signer:
+    """Holds one Ed25519 seed in memory. `cryptography` when importable, else the openssl CLI over a pipe."""
+
+    def __init__(self, seed_b64, force_openssl=False):
+        seed = base64.b64decode(seed_b64.strip(), validate=True)
+        require(len(seed) == 32, 'witness key must be a 32-byte Ed25519 seed')
+        der = PKCS8 + seed
+        self._pem = (b'-----BEGIN PRIVATE KEY-----\n' + base64.encodebytes(der) + b'-----END PRIVATE KEY-----\n')
+        self._key = None
+        if not force_openssl:
+            try:
+                from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+                self._key = Ed25519PrivateKey.from_private_bytes(seed)
+            except ImportError:
+                self._key = None
+        if self._key is not None:
+            from cryptography.hazmat.primitives import serialization
+            pub = self._key.public_key().public_bytes(serialization.Encoding.Raw, serialization.PublicFormat.Raw)
+            self.public = b64(DER + pub)
+        else:
+            out = sp.run(['openssl', 'pkey', '-pubout', '-outform', 'DER'], input=self._pem, capture_output=True,
+                         check=True, timeout=10).stdout
+            require(len(out) == 44 and out.startswith(DER), 'openssl public key')
+            self.public = b64(out)
+        del seed, der
+
+    def sign(self, raw):
+        if self._key is not None:
+            return self._key.sign(raw)
+        with tempfile.TemporaryDirectory() as d:
+            msg = os.path.join(d, 'msg')
+            with open(msg, 'wb') as f:
+                f.write(raw)
+            sig = sp.run(['openssl', 'pkeyutl', '-sign', '-inkey', '/dev/stdin', '-rawin', '-in', msg],
+                         input=self._pem, capture_output=True, check=True, timeout=10).stdout
+        require(len(sig) == 64, 'openssl signature')
+        return sig
+
+    def part(self, obj):
+        """`<base64 canonical JSON>.<base64 signature>`: one half of the wire tools/hf_gate.py evidence() splits."""
+        raw = encode(obj)
+        return b64(raw) + '.' + b64(self.sign(raw))
+
+
+# ---------------------------------------------------------------- what makes a row positive
+
+PART = r"(?:«[^«»\n\r]+»|(?!\d)[\w\u2080-\u209c\u1d62-\u1d6a\u2c7c][\w'!?\u2080-\u209c\u1d62-\u1d6a\u2c7c]*)"
+NAME = re.compile(r"%s(?:\.%s)*" % (PART, PART))
+
+
+def absolute(n):
+    n = n[len('_root_.'):] if n.startswith('_root_.') else n
+    require(NAME.fullmatch(n) is not None, 'bad Lean name')
+    return n
+
+
+def guard_spec(lint):
+    """The `#oma_guard` arguments tools/check.sh builds from lint (same rules), plus the axiom audit's theorem and
+    skip list. The replay recomputes both checks from the replayed environment, not from check.sh's messages."""
+    t, th, ty = lint.get('target') or '', lint.get('theorem') or '', lint.get('type')
+    require(type(t) is str and type(th) is str and t and th and ty != 'statement', 'no guard')
+    target = ('@' + absolute(t[len('type_of% @'):])) if t.startswith('type_of% @') else absolute(t)
+    th = absolute(th)
+    skip = lint.get('skipAxiomsOf') or []
+    require(type(skip) is list and all(type(s) is str for s in skip), 'bad skip list')
+    if ty == 'reduction':
+        require(th.endswith('.main'), 'reduction theorem')
+        ns = th[:-len('.main')]
+        hyps = lint.get('hypotheses') or []
+        require(type(hyps) is list, 'bad hypotheses')
+        spec = ['reduction', th, target] + ['%s.H%d' % (ns, i) for i in range(1, len(hyps) + 1)]
+    elif skip:
+        spec = ['value', th, target, absolute(skip[0])]
+    elif th.endswith('.disproof'):
+        spec = ['disproof', th, target]
+    else:
+        spec = ['proof', th, target]
+    return spec, th, [absolute(s) for s in skip]
+
+
+def judge(path, lint, verdict, replay, olean):
+    """(positive, why). Positive needs all three: lint, check.sh, and the witness's own replay."""
+    kinds = ('proof', 'step') if path.startswith('proofs/') else ('reduction',)
+    if type(lint) is not dict or lint.get('ok') is not True or lint.get('errors') != [] or lint.get('file') != path:
+        return False, 'lint'
+    if lint.get('type') not in kinds or {'verdict', 'checker', 'reason', 'log'} & set(lint):
+        return False, 'lint fields'
+    try:
+        spec, theorem, _ = guard_spec(lint)
+    except WitnessError:
+        return False, 'guard spec'
+    if type(verdict) is not dict or verdict.get('verdict') != 'accepted':
+        return False, 'check.sh did not accept'
+    if not str(verdict.get('reason', '')).startswith('kernel accepted'):
+        return False, 'check.sh reason'
+    if any(verdict.get(k) != v for k, v in lint.items()):
+        return False, 'check.sh used another lint'
+    if not olean:
+        return False, 'no olean'
+    if type(replay) is not dict or set(replay) != {'schema', 'replayed', 'constants', 'theorem', 'guard', 'axioms'}:
+        return False, 'no replay'
+    if replay['schema'] != REPLAY_SCHEMA or replay['replayed'] is not True:
+        return False, 'replay'
+    if type(replay['constants']) is not int or replay['constants'] < 1:
+        return False, 'replay constants'
+    if replay['theorem'] != theorem or replay['guard'] != 'ok':
+        return False, 'replay guard'
+    axioms = replay['axioms']
+    if type(axioms) is not list or not all(type(a) is str for a in axioms) or set(axioms) - ALLOWED_AXIOMS:
+        return False, 'replay axioms'
+    return True, ''
+
+
+def kill_uid(uid):
+    for _ in range(5):
+        found = False
+        for p in os.listdir('/proc'):
+            if not p.isdigit():
+                continue
+            try:
+                if os.stat('/proc/' + p).st_uid == uid:
+                    found = True
+                    os.kill(int(p), signal.SIGKILL)
+            except (FileNotFoundError, ProcessLookupError):
+                pass
+        if not found:
+            return
+        time.sleep(0.05)
+
+
+class Witness:
+    def __init__(self, signer, campaign_raw, context, runtime_spec, replay, clock=time.time):
+        self.signer, self.clock, self.replay_cfg = signer, clock, replay
+        cfg = decode(campaign_raw)
+        require(type(cfg) is dict and encode(cfg) == campaign_raw, 'campaign not canonical')
+        self.cfg, self.campaign_sha = cfg, sha(campaign_raw)
+        require(cfg.get('witness') == signer.public, 'the campaign names another witness key')
+        require(cfg.get('reviewer') != signer.public, 'witness key reused as reviewer')
+        for k in ('challenge', 'request', 'context', 'runtime'):
+            hx(cfg.get(k))
+        require(sha(encode(context)) == cfg['context'], 'job context differs from the campaign')
+        self.runtime_spec = runtime_spec
+        self.measurements = [measure(runtime_spec)]
+        require(self.measurements[0] == cfg['runtime'], 'runtime differs from the campaign')
+        self.started = int(clock())
+        require(cfg['opens'] <= self.started < cfg['closes'], 'outside the campaign window')
+        self.rows, self.records, self.controls = {}, {}, {}
+        self._uid = iter(WITNESS_UIDS)
+
+    # the replay: a fixed trusted program over the olean, in its own fresh sandbox uid
+    def run_replay(self, olean, lint):
+        spec, theorem, skip = guard_spec(lint)
+        uid = next(self._uid)
+        home = tempfile.mkdtemp(prefix='replay-')
+        try:
+            if self.replay_cfg.get('sandbox', True):
+                os.chown(home, uid, uid)
+            sub = {'{uid}': str(uid), '{home}': home}
+            argv = [sub.get(a, a) for a in self.replay_cfg['argv']] + [olean, *spec, '--', theorem, *skip]
+            env = dict(self.replay_cfg.get('env', {}), HOME=home, TMPDIR=home)
+            r = sp.run(argv, env=env, stdin=sp.DEVNULL, capture_output=True,
+                       timeout=int(self.replay_cfg.get('timeout', 900)), cwd=self.replay_cfg.get('cwd') or home)
+        except sp.TimeoutExpired:
+            return None
+        finally:
+            if self.replay_cfg.get('sandbox', True):
+                kill_uid(uid)
+            sp.run(['rm', '-rf', '--one-file-system', home], check=False)
+        out = r.stdout.strip().split(b'\n')[-1] if r.returncode == 0 else b''
+        if not out or len(out) > LIMITS['replay']:
+            return None
+        try:
+            obj = decode(out)
+        except (ValueError, WitnessError):
+            return None
+        return obj if type(obj) is dict else None
+
+    def _observe(self, path, obs, case=None):
+        require(type(obs) is dict and set(obs) == {'body', 'lint', 'verdict', 'olean'}, 'bad observation')
+        body = safe_read(obs['body'], LIMITS['body'])
+        if case is not None:
+            _, oid, digest = case['files'][0]
+            require(blob(body) == oid and sha(body) == digest, 'staged bytes differ from the pinned case')
+        lint = decode(safe_read(obs['lint'], LIMITS['lint']))
+        try:
+            verdict = decode(safe_read(obs['verdict'], LIMITS['verdict']))
+        except (WitnessError, ValueError, OSError):
+            verdict = None
+        try:
+            olean = safe_sha256(obs['olean'], LIMITS['olean'])
+        except (WitnessError, OSError):
+            olean = None
+        replay = None
+        if olean and type(lint) is dict and type(verdict) is dict and verdict.get('verdict') == 'accepted':
+            try:
+                replay = self.run_replay(obs['olean'], lint)
+            except WitnessError:
+                replay = None
+            # the olean must not change while (or after) it was replayed
+            try:
+                if safe_sha256(obs['olean'], LIMITS['olean']) != olean:
+                    replay = None
+            except (WitnessError, OSError):
+                replay = None
+        positive, why = judge(path, lint, verdict, replay, olean)
+        return positive, why, body, lint, verdict, replay, olean
+
+    def control(self, name, obs):
+        require(name in CONTROL and name not in self.controls and not self.rows, 'bad control order')
+        path = POSITIVE
+        positive, why, body, *_ = self._observe(path, obs)
+        want = name == POSITIVE
+        require(positive == want, 'control %s gave %s (%s)' % (name, positive, why))
+        self.controls[name] = sha(body)
+        return positive
+
+    def observe(self, pr, obs):
+        require(len(self.controls) == 2, 'controls first')
+        cases = self.cfg['cases']
+        require(type(pr) is str and pr in cases and pr not in self.rows, 'unknown or repeated case')
+        case = cases[pr]
+        path = case['files'][0][0]
+        positive, why, body, lint, verdict, replay, olean = self._observe(path, obs, case)
+        lint_hash = sha(encode(lint)) if type(lint) is dict else '0' * 64
+        record = dict(schema=RESULT_SCHEMA, campaign=self.campaign_sha, pr=int(pr), path=path,
+                      blob=case['files'][0][1], sha256=case['files'][0][2], item=sha(encode(case)), lint=lint_hash,
+                      verdict=str((verdict or {}).get('verdict')), reason=str((verdict or {}).get('reason'))[:300],
+                      olean=olean, replay=replay, observed='positive' if positive else 'review', why=why,
+                      runtime=self.cfg['runtime'], checker=self.cfg['files']['tools/check.sh'])
+        self.records[pr] = record
+        self.rows[pr] = dict(pr=int(pr), observed=record['observed'], lint=lint_hash, item=record['item'],
+                             result=sha(encode(record)))
+        return positive
+
+    def finish(self):
+        require(set(self.controls) == set(CONTROL), 'controls missing')
+        for pr, case in self.cfg['cases'].items():
+            if pr not in self.rows:  # never checked (deadline, fault): present, never positive
+                record = dict(schema=RESULT_SCHEMA, campaign=self.campaign_sha, pr=int(pr), path=case['files'][0][0],
+                              item=sha(encode(case)), observed='missing')
+                self.records[pr] = record
+                self.rows[pr] = dict(pr=int(pr), observed='review', lint='0' * 64, item=record['item'],
+                                     result=sha(encode(record)))
+        self.measurements.append(measure(self.runtime_spec))
+        require(self.measurements == [self.cfg['runtime']] * 2, 'runtime moved during the job')
+        finished = int(self.clock())
+        require(self.started <= finished < self.cfg['closes'], 'finished outside the campaign window')
+        doc = dict(schema=OBS_SCHEMA, request=self.cfg['request'], challenge=self.cfg['challenge'],
+                   started=self.started, finished=finished, expires=finished + EXPIRY, reusable=False,
+                   report=dict(context=self.cfg['context'], measurements=self.measurements, controls=CONTROL,
+                               rows=[self.rows[p] for p in sorted(self.rows, key=int)]))
+        records = [self.records[p] for p in sorted(self.records, key=int)]
+        return self.signer.part(doc), records
+
+
+# ---------------------------------------------------------------- process boundary
+
+def serve(argv, stdin=None, stdout=None):
+    import argparse
+    ap = argparse.ArgumentParser(prog='hf_witness.py serve')
+    for name in ('campaign', 'context', 'runtime', 'replay'):
+        ap.add_argument('--' + name, required=True)
+    args = ap.parse_args(argv)
+    stdin = stdin or sys.stdin.buffer
+    stdout = stdout or sys.stdout
+    harden()
+    key_line = stdin.readline()
+    signer = Signer(key_line.decode('ascii'))
+    del key_line
+    with open(args.campaign, 'rb') as f:
+        campaign = f.read()
+    w = Witness(signer, campaign, decode(open(args.context, 'rb').read()), decode(open(args.runtime, 'rb').read()),
+                decode(open(args.replay, 'rb').read()))
+    for line in stdin:
+        req = decode(line)
+        op = req.get('op')
+        if op == 'control':
+            ans = dict(ok=True, positive=w.control(req['name'], req['obs']))
+        elif op == 'observe':
+            ans = dict(ok=True, positive=w.observe(req['pr'], req['obs']))
+        elif op == 'finish':
+            wire, records = w.finish()
+            stdout.write(json.dumps(dict(ok=True, wire=wire, records=records)) + '\n')
+            stdout.flush()
+            return 0
+        else:
+            raise WitnessError('unknown op')
+        stdout.write(json.dumps(ans) + '\n')
+        stdout.flush()
+    raise WitnessError('no finish')
+
+
+class WitnessClient:
+    """For the harness: start the witness, hand it the key once over the pipe, then talk JSON lines."""
+
+    def __init__(self, argv, key_b64):
+        self.p = sp.Popen(argv, stdin=sp.PIPE, stdout=sp.PIPE, env={'PATH': '/usr/local/bin:/usr/bin:/bin'},
+                          close_fds=True)
+        self.p.stdin.write(key_b64.encode('ascii') + b'\n')
+        self.p.stdin.flush()
+
+    def call(self, **req):
+        self.p.stdin.write(encode(req) + b'\n')
+        self.p.stdin.flush()
+        line = self.p.stdout.readline()
+        if not line:
+            raise WitnessError('witness exited (%s)' % self.p.wait())
+        return json.loads(line)
+
+    def close(self):
+        try:
+            self.p.stdin.close()
+        finally:
+            self.p.wait(timeout=30)
+            self.p.stdout.close()
+
+
+if __name__ == '__main__':
+    if sys.argv[1:2] != ['serve']:
+        sys.exit('usage: hf_witness.py serve --campaign C --context X --runtime R --replay P')
+    try:
+        sys.exit(serve(sys.argv[2:]))
+    except Exception as e:  # fail closed: no wire on any error
+        sys.stderr.write('hf_witness: refusing to sign: %s: %s\n' % (type(e).__name__, str(e)[:300]))
+        sys.exit(3)

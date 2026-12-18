@@ -1,0 +1,206 @@
+# HF Jobs signer: what a listed key attests, and who holds it
+
+Status: **off**. `tools/hf_trusted_keys.json` is empty, so `tools/hf_gate.py` accepts nothing, whatever is signed.
+This branch adds code for review only. Nothing on GitHub or HF runs it yet. No key exists, and no real key is in
+the repository.
+
+Files:
+- `tools/hf/hf_witness.py`: the witness process. It holds the witness key and decides each row.
+- `tools/hf/hf_replay.lean`: the witness's own kernel replay, guard and axiom check of each `.olean`.
+  It has **not been compiled yet** (see §9).
+- `tools/hf/hf_review.py`: the reviewer (the second key), the pre-signature sample, the stock re-check and
+  revocation.
+- `tests/test_hf_signer.py`: 14 tests with throwaway keys. They check that every packet the signer side produces
+  passes the unchanged `hf_gate.delivery()`/`evidence()`, and that every faulty path signs nothing.
+
+`hf_gate.py` is unchanged. The format below is the one it already verifies.
+
+Prerequisite: the single-key path (`reuse_hf_check` → `hf_receipt.py` → `hf_reviewer.pub`) is removed on
+`claude/hf-single-key-off`. That must be on main before any key is listed.
+
+## 1. The signed statement
+
+A packet is `{campaign, receipt}`, and the receipt is `witness_body.witness_sig.review_body.review_sig`
+(Ed25519 over canonical JSON). Each field the request asked for maps to one place:
+
+| Wanted | Where it is bound | Who produces it |
+|---|---|---|
+| file path, blob id, sha256 of the proof | `campaign.cases[pr].files[0]`, and `row.item = sha(case)` | campaign author; the witness re-hashes the bytes it is given and stops the job on any difference |
+| statement / prerequisite files (path, blob, sha256) | `campaign.cases[pr].files[1:]` | campaign author; `hf_gate.match()` rebuilds them from main |
+| head, old version (shorter proof) | `campaign.cases[pr].head/old` | campaign; the gate checks the merge tree and `prooflen.py` |
+| check.sh, lint.py, guard, audit, stage, catalogs | `campaign.files` (13 blob ids) | campaign; the gate checks them against main; the record repeats `checker` |
+| Lean toolchain, Mathlib rev, cache index, image digest, sandbox, witness and replay code | `campaign.runtime` = `measure(spec)`: sha256 of each file plus fixed values; `report.measurements = [runtime, runtime]`, measured at start and at end | the witness measures it itself, and stops on drift |
+| formal-conjectures commit | `campaign.fc` | the gate checks the project HEAD |
+| lint result | `row.lint` = sha(canonical lint.json) | the witness hashes; the GitHub worker recomputes lint and compares |
+| verdict, guard, axioms, replay | `row.result` = sha(result record); the record (`lts/hf-result/1`) holds verdict, reason, olean sha256, the replay output (guard, axioms, constant count), runtime and checker | witness; the records are published next to the packet; the reviewer checks each one |
+| positive or not | `row.observed` ∈ positive / review | witness (§3) |
+| not_after | `witness.expires = finished + 900`, `campaign.closes` (at most 6 h after opens), and the key's own `not_after` in the allow-list | witness, campaign, main |
+| job id | `review.job` (the 24-hex HF job id) | reviewer, from the HF API |
+| job command, image, flavor, secrets | `campaign.request` = sha(normalized job spec) | the reviewer compares it with the HF API record |
+| which PRs are accepted | `review.accepted` (positive rows only) | reviewer |
+
+## 2. Process split inside one HF job
+
+```
+harness (root, trusted: lts_batch_check.py v4)
+ ├─ pops LTS_WITNESS_KEY from its os.environ before anything else, then starts:
+ ├─ witness  (root, own pid, PR_SET_DUMPABLE=0, RLIMIT_CORE=0; key read once from its stdin pipe, kept in memory only)
+ │    └─ replay sandbox per accepted file  (lts_sandbox.py, uid 45000-49999, read-only olean, no key, no network)
+ └─ per file: lint sandbox, then check sandbox  (lts_sandbox.py, a fresh uid 50000-65000 each; this is the only
+      place contributor Lean is elaborated)
+```
+
+- The key is never on disk, in an argv or in an environment that any child inherits. The harness already refuses to
+  run with a token in its environment. HF injects the secret into pid 1's initial environ only. The v4 hostile
+  tests showed that sandbox uids cannot read `/proc/1/environ`, ptrace, `process_vm_readv` or signal root
+  processes. The test `test_serve_takes_the_key_on_stdin_only` checks that the witness's argv and environ do not
+  contain the key.
+- The witness never runs Lean on contributor input itself. It reads the sandbox's files with `O_NOFOLLOW`, only as
+  a regular file with one link and a bounded size, and it hashes them itself.
+- The witness signs once, at the end of the job, over all rows.
+
+## 3. What the witness re-verifies before a row is positive
+
+A row is `positive` only if all of the following hold. Otherwise it is `review`, and the gate never accepts it.
+
+- **W1.** The bytes the harness staged equal the campaign's blob id and sha256. A mismatch is fatal: nothing is
+  signed.
+- **W2.** lint.json: `ok`, no errors, `file` equals the path, the type fits the directory, no
+  verdict/checker/reason/log keys, and the guard spec can be built (the same name rules as check.sh).
+- **W3.** check.sh's verdict.json says `accepted` with "kernel accepted…". Every lint field in it equals lint.json,
+  so check.sh used the same lint.
+- **W4.** The witness's own replay (`hf_replay.lean`, in a new sandbox uid) of the `.olean` from the check phase:
+  - every constant of the submission is re-added by the kernel over trusted imports;
+  - `#oma_guard` is rebuilt from constants only (proof, disproof, value or reduction, as in `oma_guard.lean`);
+  - the axioms of the theorem are a subset of {propext, Classical.choice, Quot.sound} (value placeholders are
+    skipped, as in `oma_audit.lean`);
+  - the reported theorem is the lint theorem.
+- **W5.** The `.olean` hash is the same before and after the replay.
+- **W6.** Job-level checks; any failure is fatal:
+  - both controls behave: `POSITIVE` must be positive, and `neg/wrong/POSITIVE` must not be;
+  - the runtime is measured twice and equals the campaign;
+  - the clock is inside `[opens, closes)`;
+  - the campaign names this key as witness and another key as reviewer;
+  - the context hash matches.
+
+  A case that was never checked (deadline or fault) is still listed, as `review`.
+
+This removes the single point noted in SANDBOX.md ("in-sandbox code can forge its own verdict.json"). A forged
+verdict.json is not enough. To get a positive row, an attacker must also produce an olean that passes an
+independent kernel replay, the guard and the axiom audit in another process. That is a kernel-checked proof of the
+statement. The only other route is to exploit the olean loader of the replay process (§8).
+
+## 4. Harness changes (not in this branch: lts_batch_check.py lives in the HF dataset)
+
+- **H1.** At startup:
+
+  ```python
+  key = os.environ.pop('LTS_WITNESS_KEY')
+  witness = WitnessClient([...'serve', ...], key)
+  del key
+  ```
+
+  Then send both controls before any case.
+- **H2.** check.sh writes the olean only if asked. This is a 1-line change and does nothing when the variable is
+  unset:
+
+  ```
+  MSGS="$(timeout 1800 lake env lean --json ${OPTS[@]+"${OPTS[@]}"} ${OMA_OLEAN_OUT:+-o "$OMA_OLEAN_OUT"} "$SUB" 2>"$ERR")"
+  ```
+
+  The harness sets `OMA_OLEAN_OUT=$W/out/sub.olean`.
+- **H3.** Merged reductions and statements are built from main in their own sandbox phase, with no contributor
+  file present. Their output is read-only to the check phase and is the replay's search path. Today the check
+  phase builds them itself, so a compromised phase could swap a statement's olean.
+- **H4.** After each case: `observe(pr, {body, lint, verdict, olean})`. At the end: `finish`. Then publish the wire
+  and the records (`records.jsonl`) to the results dataset. Publish nothing else: no partial wire, and no wire
+  after a fault.
+
+## 5. Reviewer: the second key, held off HF
+
+`hf_review.py review` signs only after all of the following:
+
+- **R1.** The campaign passes `hf_gate.policy()` and names this reviewer key. The witness key and its own key are listed for their roles in
+  main's `hf_trusted_keys.json`, and neither is past its `not_after`.
+- **R2.** The witness signature verifies, with the exact schema, request, challenge, controls, measurements and
+  context. `expires == finished + 900`. The current time is before `min(expires, closes)`.
+- **R3.** HF API record of the job (read-only token):
+  - `id` is 24 hex and the status is COMPLETED;
+  - sha(normalized spec: image digest, command, flavor, secret names) equals `campaign.request`;
+  - `created ≤ started ≤ finished ≤ ended ≤ now`.
+- **R4.** Every row has a published record with exactly that hash. Each positive record repeats the case, lint,
+  runtime and check.sh blob, says accepted, has a replay with guard ok, and its axioms are a subset of the allowed
+  three.
+- **R5.** The pre-signature sample (§7) is re-checked natively with the same verdict and lint.
+- **R6.** It signs `{campaign, job, report, issued, parity: reviewed, checks: [compile, guard, axioms], accepted}`.
+- **R7.** Self-check: `hf_gate.evidence()` on the result must return exactly the positives. Otherwise nothing is
+  published.
+
+## 6. Keys: roles, expiry, rotation
+
+- Two roles, never the same key. `hf_gate.trusted_keys()` already refuses a key that is listed in both roles.
+- Witness key:
+  - an HF Job secret, injected only into the checker job and only handed to the witness process;
+  - the HF secret is readable by any job the HF account starts (audit F5), so **witness key = HF account trust**;
+  - short-lived: `not_after` 7 days after listing, rotated by a PR that lists the new key before the old one
+    expires.
+- Reviewer key:
+  - never on HF;
+  - `not_after` 30 days;
+  - where it lives is decision D1.
+- Listing, rotating or removing a key is a PR that changes `tools/hf_trusted_keys.json`, reviewed by both
+  maintainers (D3).
+- A removed key stops verifying at the next main snapshot of every worker. The gate reads the list from the
+  trusted main checkout on every call.
+
+## 7. Stock re-check sample
+
+- **Pre-signature (blocking).**
+  - The sample is ⌈5 %⌉ of the positives, at least 1.
+  - It is chosen by ranking sha256(witness_body : pr). The witness body is signed before the sample is known, so
+    the job cannot know in advance which rows will be re-checked.
+  - Each sampled head is checked natively on a GitHub runner, as today with HF mode off. It must be accepted with
+    the same lint hash.
+  - Missing re-checks: exit 2, nothing signed.
+- **After acceptance (stock, not blocking).**
+  - A daily job re-checks ⌈10 %⌉ of all HF accepts of the last 24 h natively (`hf_review.py recheck`).
+  - Seeded by the sorted list of accepted PRs, or by an explicit seed.
+  - The rate is decision D4.
+- **On any mismatch** (exit 4, alert JSON):
+  1. Set the repository variable `BATCH_HF_MODE=off` at once. hf_route then defers every held head, and nothing is
+     accepted remotely.
+  2. Commit the revoked list. `hf_review.py` writes it with the witness key removed.
+  3. Re-check natively every accept that key signed. They are listed by the published records.
+  4. Open a private security note.
+
+  The reviewer refuses to sign the mismatching packet in any case.
+
+## 8. Residual risks
+
+- The olean loader trusts its input (compacted region). An attacker who already has code execution inside the
+  check sandbox, which needs a lint bypass, could craft an olean that corrupts memory in the replay process and
+  prints a fake "ok". The replay runs in a sandbox with no key and no network, and the samples (§7) are the
+  backstop.
+- HF account compromise implies a witness forgery. The off-HF reviewer, the job-record check (R3) and the samples
+  bound it.
+- GitHub admin compromise could add keys anyway (as with any main change). See D3.
+- `hf_replay.lean` is not compiled yet. Until a cpu-basic job has run it on the pinned toolchain, with both
+  controls, W4 cannot pass and every row stays `review` (fail closed).
+
+## 9. Decisions for Julian (and the owner)
+
+- **D1.** Where the reviewer key lives:
+  - (a) a GitHub Actions environment secret, with required reviewers and only on main;
+  - (b) Julian's machine, signing by hand per campaign;
+  - (c) a separate Cloudflare Worker account that is not deployed from GitHub (audit §3 recommends this for the
+    witness/reservation).
+- **D2.** Is a witness key held as an HF secret acceptable, given that it equals HF account trust? Or should the
+  witness move off HF too (a Worker that runs W1–W6 on the published files plus its own replay)?
+- **D3.** CODEOWNERS plus a "require code owner review" rule, or a push ruleset, on `tools/hf_trusted_keys.json`,
+  `tools/hf_gate.py`, `tools/hf/` and `tools/check.sh`. Merger bots push directly to main, so CODEOWNERS alone does
+  not gate those pushes.
+- **D4.** Sample rates: 5 % before signing and 10 % daily, or higher at the start, for example 100 % for the first
+  campaign.
+- **D5.** Approve H2 (the inert `OMA_OLEAN_OUT` line in check.sh) and H3 (prebuilding merged modules from main).
+- **D6.** Before the first key: run `hf_replay.lean` on cpu-basic with both controls. This costs well under $1.
+  Then run one shadow campaign with HF mode off and compare its records with native verdicts.
