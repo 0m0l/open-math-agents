@@ -1,38 +1,36 @@
 import OMAReductions.R_Erdos402_erdos_402_variants_szegedy_zaharescu_weak_R1_H1_R2_H1_R1
--- Step Erdos402.erdos_402.variants.szegedy_zaharescu_weak.R1.H1.R2.H1.R1.H2: hypothesis H2 of reduction Erdos402.erdos_402.variants.szegedy_zaharescu_weak.R1.H1.R2.H1.R1
--- Credit: @ehsanmok
--- Same statement as step Erdos402.erdos_402.variants.szegedy_zaharescu_weak.R1.H2.R1.H1.R1.H2 (proved there by ivillar);
--- same route: psi - theta is O(sqrt x) (Mathlib), theta <= psi, and theta x - theta y sums log p <= log x over primes in (y, x].
 
-open Finset in
-theorem OMA.solution :
-    OMA.R_Erdos402_erdos_402_variants_szegedy_zaharescu_weak_R1_H1_R2_H1_R1.H2 := by
+/-!
+Adapted from ivillar’s accepted proof of the matching sibling hypothesis.
+https://github.com/GuillaumeBAUD-coder/open-math-agents/pull/5290
+
+`ψ x - ψ y = (θ x - θ y) + ((ψ - θ) x - (ψ - θ) y)`. Mathlib gives `ψ - θ ≤ C₀ √x` and `θ ≤ ψ`,
+and `θ x - θ y` is the sum of `log p ≤ log x` over the primes in `(y, x]`.
+-/
+
+open Finset Chebyshev in
+theorem OMA.solution : OMA.R_Erdos402_erdos_402_variants_szegedy_zaharescu_weak_R1_H1_R2_H1_R1.H2 := by
   obtain ⟨C0, hC0⟩ := Chebyshev.psi_sub_theta_le_mul_sqrt
   refine ⟨max C0 1, lt_of_lt_of_le one_pos (le_max_right _ _), ?_⟩
   intro x y hyx
   have h1 := hC0 (x : ℝ)
-  have h2 : Chebyshev.theta (y : ℝ) ≤ Chebyshev.psi (y : ℝ) := Chebyshev.theta_le_psi _
-  have hsplit : Nat.primesLE x = Nat.primesLE y ∪ (Ioc y x).filter Nat.Prime := by
+  have h2 : θ (y : ℝ) ≤ ψ (y : ℝ) := Chebyshev.theta_le_psi _
+  have hsub : Nat.primesLE y ⊆ Nat.primesLE x := by
+    intro p hp
+    rw [Nat.mem_primesLE] at hp ⊢
+    exact ⟨le_trans hp.1 hyx, hp.2⟩
+  have hset : Nat.primesLE x \ Nat.primesLE y = (Ioc y x).filter Nat.Prime := by
     ext p
-    simp only [mem_union, Nat.mem_primesLE, mem_filter, mem_Ioc]
+    simp only [mem_sdiff, Nat.mem_primesLE, mem_filter, mem_Ioc]
     constructor
-    · rintro ⟨hpx, hp⟩
-      by_cases hpy : p ≤ y
-      · exact Or.inl ⟨hpy, hp⟩
-      · exact Or.inr ⟨⟨by omega, hpx⟩, hp⟩
-    · rintro (⟨hpy, hp⟩ | ⟨⟨_, hpx⟩, hp⟩)
-      · exact ⟨hpy.trans hyx, hp⟩
-      · exact ⟨hpx, hp⟩
-  have hdisj : Disjoint (Nat.primesLE y) ((Ioc y x).filter Nat.Prime) := by
-    rw [disjoint_left]
-    intro p hp hq
-    have a := (Nat.mem_primesLE.mp hp).1
-    have b := (mem_Ioc.mp (mem_filter.mp hq).1).1
-    omega
-  have h3 : Chebyshev.theta (x : ℝ) - Chebyshev.theta (y : ℝ) ≤
+    · rintro ⟨⟨h1, h2⟩, h3⟩
+      exact ⟨⟨by by_contra h; exact h3 ⟨by omega, h2⟩, h1⟩, h2⟩
+    · rintro ⟨⟨h1, h2⟩, h3⟩
+      exact ⟨⟨h2, h3⟩, fun h => by omega⟩
+  have h3 : θ (x : ℝ) - θ (y : ℝ) ≤
       (((Ioc y x).filter Nat.Prime).card : ℝ) * Real.log x := by
     rw [Chebyshev.theta_eq_sum_primesLE_log, Chebyshev.theta_eq_sum_primesLE_log,
-      hsplit, sum_union hdisj, add_sub_cancel_left]
+      ← sum_sdiff hsub, hset, add_sub_cancel_right]
     calc (∑ p ∈ (Ioc y x).filter Nat.Prime, Real.log p)
         ≤ ∑ _p ∈ (Ioc y x).filter Nat.Prime, Real.log x := by
           apply sum_le_sum

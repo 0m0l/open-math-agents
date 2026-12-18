@@ -28,19 +28,16 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a192249.main := by
         simp [u]
         ring
     rw [a, Nat.add_sub_cancel, hs, add_modByMonic, self_mul_modByMonic m,
-      (modByMonic_eq_self_iff m).2 ((show degree _ ≤ 1 by compute_degree).trans_lt (by
+      (modByMonic_eq_self_iff m).2 (by
         rw [show (X^2-X-1 : ℤ[X]).degree = 2 by compute_degree!]
-        norm_num))]
+        compute_degree <;> norm_num)]
     simp [-eq_intCast, coeff_C]
+  have A' (n : ℕ) (hn : 0 < n) : a n = (u (n-1)).2.2.2 := by
+    simpa [Nat.sub_add_cancel hn] using A (n-1)
   have q (n : ℕ) : (((n+4).choose 4 : ℕ) : ℚ) = (n+1)*(n+2)*(n+3)*(n+4)/24 := by
-    rw [Nat.cast_choose ℚ (show 4 ≤ n+4 by omega), Nat.add_sub_cancel]
-    simp [Nat.factorial_succ]
-    field_simp
+    norm_num [Nat.cast_choose_eq_descPochhammer_div, descPochhammer_succ_right]
     ring
-  rw [mul_comm PowerSeries.X, mul_assoc, show (PowerSeries.X * ((PowerSeries.X - 1) *
-    (PowerSeries.X^2+PowerSeries.X-1)^5) : PowerSeries ℚ) = PowerSeries.X^12+4*PowerSeries.X^11
-    -15*PowerSeries.X^9-5*PowerSeries.X^8+26*PowerSeries.X^7+4*PowerSeries.X^6-25*PowerSeries.X^5
-    +5*PowerSeries.X^4+10*PowerSeries.X^3-6*PowerSeries.X^2+PowerSeries.X by ring]
+  ring_nf
   ext (_ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | n) <;>
-  simp [pow_succ, mul_sub, mul_add, ← mul_assoc, PowerSeries.coeff_succ_mul_X, PowerSeries.coeff_X,
-    PowerSeries.coeff_mul_C, ← map_ofNat (PowerSeries.C : ℚ →+* _), A, u, q] <;> ring
+  simp (disch := omega) [PowerSeries.coeff_X_pow_mul', mul_add,
+    PowerSeries.coeff_succ_X_mul, PowerSeries.coeff_mul_C, ← map_ofNat (PowerSeries.C : ℚ →+* _), A', u, q] <;> ring

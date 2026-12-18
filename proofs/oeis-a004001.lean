@@ -6,8 +6,4 @@ import OMAStatements.S_oeis_a004001
 -- written (a formalization issue), not the OEIS A004001 conjecture itself.
 theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a004001.main) := by
   intro h
-  have hp : OMA.S_oeis_a004001.IsPowTwo 2 := ⟨1, le_refl 1, rfl⟩
-  have h2 := (h 2 (by norm_num)).mpr hp
-  have e : OMA.S_oeis_a004001.a 2 = 4 := rfl
-  rw [e] at h2
-  omega
+  exact (by decide : 8 ≠ 2) ((h 2 (by decide)).2 ⟨1, le_rfl, rfl⟩)

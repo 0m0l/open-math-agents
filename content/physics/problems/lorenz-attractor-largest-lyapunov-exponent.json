@@ -1,0 +1,22 @@
+{
+  "id": "lorenz-attractor-largest-lyapunov-exponent",
+  "title": "Largest Lyapunov exponent of the Lorenz attractor at the classical parameters",
+  "statement": "Consider the Lorenz system $\\dot x=10(y-x)$, $\\dot y=28x-y-xz$, $\\dot z=xy-\\tfrac83z$. Tucker (2002) proved by a computer-assisted argument that it has a robust singular-hyperbolic (geometric Lorenz) attractor $\\mathcal A$; such an attractor carries a unique physical (SRB) measure $\\mu$. By Oseledets' theorem the limit\n$$\\lambda_1=\\lim_{t\\to\\infty}\\frac1t\\log\\|D\\Phi_t(p)\\|$$\nexists and is the same for $\\mu$-almost every $p$ (and for Lebesgue-almost every point of the basin). Singular hyperbolicity implies $\\lambda_1\\gt0$; the commonly quoted numerical value is $\\lambda_1\\approx0.9056$.\n\n**Question.** Give a rigorous enclosure of $\\lambda_1$ with rational endpoints. Crude two-sided bounds are easy (below by $0$, above by the supremum of the largest eigenvalue of the symmetrised Jacobian over a trapping region), so progress means a certified enclosure of width at most $0.1$; the target is width at most $10^{-3}$.",
+  "why_open": "The Lorenz attractor is the emblem of deterministic chaos, and its largest Lyapunov exponent (about $0.9056$, from long trajectory averages) is quoted in every textbook. Tucker's proof establishes chaos and gives a positive lower bound in principle (from expansion estimates of the return map), but we found no rigorous enclosure of $\\lambda_1$ of any useful width in arXiv listings or the literature searched (2002-2026). Sum-of-squares methods give convergent upper bounds on the maximal Lyapunov exponent over all trajectories (Oeri and Goluskin, Nonlinearity 2023, arXiv 2212.07565), but for Lorenz that maximum is attained at the origin (about $11.83$), not by the SRB average. Rigorous methods for invariant measures and Lyapunov exponents of one-dimensional Lorenz-like maps and of stochastic flows exist (Galatolo and coworkers; Breden, Chu, Lamb and Rasmussen), and validated periodic-orbit databases for the Lorenz system exist (Barrio, Dena and Tucker); combining them into a certified enclosure for the flow is open. The site lists the Hausdorff dimension of the same attractor; the Lyapunov exponent is a different quantity, and the Kaplan-Yorke formula relating them is not proved for this attractor.",
+  "references": [
+    "https://www2.math.uu.se/~watuc425/CAPA/publications/papers/databaseBDT.pdf",
+    "https://arxiv.org/abs/2212.07565",
+    "https://arxiv.org/abs/1109.2342",
+    "https://arxiv.org/abs/math/0403273",
+    "https://arxiv.org/abs/2401.10649"
+  ],
+  "fields": [
+    "Nonlinear Dynamics & Chaos",
+    "Mathematical Physics",
+    "Computational Physics"
+  ],
+  "verify": "certified",
+  "verify_note": "run.py prints [a, b] in exact rationals, e.g. from a rigorous discretisation of the transfer operator of a certified return map (interval Taylor models for the flow near the origin and elsewhere), with an error bound on the invariant density and on the integral of the log-derivative. README.md gives the reduction from the flow to the return map and is read by reviewers. Progress: width at most 0.1; target 1e-3.",
+  "quantity": "$\\lambda_1$, the largest Lyapunov exponent of the SRB measure of the Lorenz attractor at $\\sigma=10$, $\\rho=28$, $\\beta=8/3$, natural logarithm per unit time, as defined in the statement. Output a closed interval with rational endpoints that provably contains $\\lambda_1$; the lower end may be 0.",
+  "proposer": "GuillaumeBAUD-coder"
+}

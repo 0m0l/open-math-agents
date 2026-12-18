@@ -59,16 +59,13 @@ lemma key (n : ℕ) (G : SimpleGraph (Fin n)) (E : Finset (Fin n × Fin n))
       _ ≤ _ := sum_le_sum (fun v _ => hcount (c v))
   have h2 : ∀ P ∈ I, (V P).card ≤ (n - G.cliqueTransversalNumber) + (B P).card := by
     intro P hP
-    have hPc : P.card = 2 := (mem_powersetCard.1 hP).2
     have hT : G.IsCliqueTransversal (univ \ (V P \ (B P).image Prod.fst)) := by
       intro Q hQ
       by_contra hno
       push_neg at hno
       have hQS : ∀ v ∈ Q, c v ∈ P ∧ v ∉ (B P).image Prod.fst := by
         intro v hv
-        have h := hno v hv
-        simp only [mem_sdiff, mem_univ, true_and, not_not, V, mem_filter] at h
-        exact h
+        simpa [V] using hno v hv
       obtain ⟨hmax, hcard⟩ := hQ
       have hclq : G.IsClique (Q : Set (Fin n)) := hmax.prop
       obtain ⟨u, hu, v, hv, huv⟩ := Finset.one_lt_card.1 hcard
@@ -83,7 +80,7 @@ lemma key (n : ℕ) (G : SimpleGraph (Fin n)) (E : Finset (Fin n × Fin n))
         · intro x hx
           simp only [mem_insert, mem_singleton] at hx
           rcases hx with rfl | rfl <;> assumption
-        · rw [hPc, card_pair hne]
+        · rw [(mem_powersetCard.1 hP).2, card_pair hne]
       have hall : ∀ w ∈ Q, w = u ∨ w = v := by
         intro w hw
         by_contra h
@@ -117,36 +114,27 @@ lemma key (n : ℕ) (G : SimpleGraph (Fin n)) (E : Finset (Fin n × Fin n))
       Nat.sInf_le ⟨_, hT, rfl⟩
     rw [← compl_eq_univ_sdiff, card_compl, Fintype.card_fin] at hτ
     have hSn : (V P \ (B P).image Prod.fst).card ≤ n := by
-      have := card_le_univ (V P \ (B P).image Prod.fst)
-      rwa [Fintype.card_fin] at this
+      simpa using card_le_univ (V P \ (B P).image Prod.fst)
     have hV : (V P).card ≤ (V P \ (B P).image Prod.fst).card + ((B P).image Prod.fst).card :=
       card_le_card_sdiff_add_card
     have hR : ((B P).image Prod.fst).card ≤ (B P).card := card_image_le
     omega
   have h3 : ∑ P ∈ I, (B P).card ≤ E.card := by
+    have hpt : ∀ Q ∈ I, ∀ e ∈ B Q, ({c e.1, c e.2} : Finset (Fin q)) = Q := by
+      intro Q hQ e he
+      simp only [B, mem_filter] at he
+      apply eq_of_subset_of_card_le
+      · intro x hx
+        simp only [mem_insert, mem_singleton] at hx
+        rcases hx with rfl | rfl
+        · exact he.2.1
+        · exact he.2.2.1
+      · rw [(mem_powersetCard.1 hQ).2, card_pair (c.valid he.2.2.2)]
     have hdis : ∀ P ∈ I, ∀ P' ∈ I, P ≠ P' → Disjoint (B P) (B P') := by
       intro P hP P' hP' hne
       rw [Finset.disjoint_left]
       intro e he he'
-      simp only [B, mem_filter] at he he'
-      have hc : c e.1 ≠ c e.2 := c.valid he.2.2.2
-      have e1 : ({c e.1, c e.2} : Finset (Fin q)) = P := by
-        apply eq_of_subset_of_card_le
-        · intro x hx
-          simp only [mem_insert, mem_singleton] at hx
-          rcases hx with rfl | rfl
-          · exact he.2.1
-          · exact he.2.2.1
-        · rw [(mem_powersetCard.1 hP).2, card_pair hc]
-      have e2 : ({c e.1, c e.2} : Finset (Fin q)) = P' := by
-        apply eq_of_subset_of_card_le
-        · intro x hx
-          simp only [mem_insert, mem_singleton] at hx
-          rcases hx with rfl | rfl
-          · exact he'.2.1
-          · exact he'.2.2.1
-        · rw [(mem_powersetCard.1 hP').2, card_pair hc]
-      exact hne (e1.symm.trans e2)
+      exact hne ((hpt P hP e he).symm.trans (hpt P' hP' e he'))
     rw [← card_biUnion hdis]
     apply card_le_card
     intro e he

@@ -1,14 +1,10 @@
 import OMAReductions.R_Erdos244_erdos_244_R1
 import Mathlib
 
--- READY step Erdos244.erdos_244.R1.H1 | PR 75789 | by LB1 (claude-code, claude-opus-5-5)
-
-namespace LB1e244
 open Filter
 open scoped Classical
-theorem bridge : (∀ C : ℝ, 1 < C → ∃ K N0 : ℕ, 1 ≤ K ∧ ∀ N : ℕ, N0 ≤ N →
-      N ≤ K * ((Finset.range N).filter (fun m : ℕ => ∃ p k : ℕ, p.Prime ∧ p + ⌊C ^ k⌋₊ = m)).card) →
-    ∀ C > (1 : ℝ), 0 < { p + ⌊C ^ k⌋₊ | (p) (k) (_ : p.Prime) }.lowerDensity := by
+
+theorem OMA.solution : OMA.R_Erdos244_erdos_244_R1.H1 := by
   intro H C hC
   obtain ⟨K, N0, hK, hN⟩ := H C hC
   generalize hS : { p + ⌊C ^ k⌋₊ | (p) (k) (_ : p.Prime) } = S
@@ -44,6 +40,4 @@ theorem bridge : (∀ C : ℝ, 1 < C → ∃ K N0 : ℕ, 1 ≤ K ∧ ∀ N : ℕ
   have hev : ∀ᶠ b in atTop, (1 : ℝ) / K ≤ S.partialDensity Set.univ b :=
     (eventually_ge_atTop (max N0 1)).mono hpd
   exact lt_of_lt_of_le (by positivity) (le_liminf_of_le hcob hev)
-end LB1e244
 
-theorem OMA.solution : OMA.R_Erdos244_erdos_244_R1.H1 := LB1e244.bridge

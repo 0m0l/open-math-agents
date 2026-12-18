@@ -2,40 +2,34 @@ import OMAStatements.S_mo_453901
 
 namespace OMA.S_mo_453901
 
-private def intSign (t : ZMod 2) : ℤ := if t = 0 then 1 else -1
+def intSign (t : ZMod 2) : ℤ := if t = 0 then 1 else -1
 
-private theorem cast_intSign (t : ZMod 2) : (intSign t : ℝ) = signBit t := by
+theorem cast_intSign (t : ZMod 2) : (intSign t : ℝ) = signBit t := by
   by_cases h : t = 0 <;> simp [h, intSign, signBit]
 
-private theorem sign_add (a b : ZMod 2) :
+theorem sign_add (a b : ZMod 2) :
     signBit (a + b) = signBit a * signBit b := by
   have h : ∀ u v : ZMod 2, intSign (u + v) = intSign u * intSign v := by decide
   simpa [cast_intSign] using congrArg (fun n : ℤ => (n : ℝ)) (h a b)
 
-private theorem walsh_add_left (a b c : V) :
+theorem walsh_add_left (a b c : V) :
     walsh (a + b) c = walsh a c * walsh b c := by
   unfold walsh
   rw [← sign_add]
   congr 1
   simp [dot, add_mul, add_left_comm, add_assoc]
 
-private theorem walsh_add_right (a b c : V) :
+theorem walsh_add_right (a b c : V) :
     walsh a (b + c) = walsh a b * walsh a c := by
   unfold walsh
   rw [← sign_add]
   congr 1
   simp [dot, mul_add, add_left_comm, add_assoc]
 
-private theorem blocks_one : blocks 1 = 1 := by
-  apply Prod.ext
-  · funext k
-    change walsh 0 k.1 * walsh 0 k.2 = 1
-    simp [walsh, signBit, dot]
-  · ext i j
-    change (if i = (0 : V) + j then signBit 0 * walsh 0 j else 0) = (1 : Matrix V V ℝ) i j
-    simp [walsh, signBit, dot, Matrix.one_apply]
+theorem blocks_one : blocks ⟨0, 0, 0⟩ = 1 := by
+  ext <;> simp [blocks, walsh, signBit, dot, Matrix.one_apply]
 
-private theorem blocks_mul (g h : Extra) : blocks (g * h) = blocks g * blocks h := by
+theorem blocks_mul (g h : Extra) : blocks (g * h) = blocks g * blocks h := by
   apply Prod.ext
   · funext k
     change walsh (g.x + h.x) k.1 * walsh (g.y + h.y) k.2 =
@@ -52,34 +46,34 @@ private theorem blocks_mul (g h : Extra) : blocks (g * h) = blocks g * blocks h 
     by_cases e : i = g.x + (h.x + j) <;> simp [e, walsh]
     ring
 
-private def representation : Extra →* Blocks where
+def representation : Extra →* Blocks where
   toFun := blocks
   map_one' := blocks_one
   map_mul' := blocks_mul
 
-private noncomputable def transform : MonoidAlgebra ℝ Extra →ₐ[ℝ] Blocks :=
+noncomputable def transform : MonoidAlgebra ℝ Extra →ₐ[ℝ] Blocks :=
   MonoidAlgebra.lift ℝ Blocks Extra representation
 
 /-- Orthogonality of the eight rows of the binary character table. -/
-private theorem orthogonal (a b : V) :
+theorem orthogonal (a b : V) :
     ∑ j : V, walsh a j * walsh b j = if a = b then 8 else 0 := by
   have table : ∀ u v : V, (∑ j : V, intSign (dot u j) * intSign (dot v j)) =
       if u = v then (8 : ℤ) else 0 := by decide
   have h := congrArg (fun n : ℤ => (n : ℝ)) (table a b)
   simpa [Int.cast_sum, Int.cast_ite, cast_intSign, walsh] using h
 
-private theorem sign_pair (a b : ZMod 2) : signBit a * signBit b = if a = b then 1 else -1 := by
+theorem sign_pair (a b : ZMod 2) : signBit a * signBit b = if a = b then 1 else -1 := by
   have h : ∀ u v : ZMod 2, intSign u * intSign v = if u = v then 1 else -1 := by decide
   simpa [Int.cast_ite, cast_intSign] using congrArg (fun n : ℤ => (n : ℝ)) (h a b)
 
 /-- Scaled Fourier inversion at one group element. -/
-private noncomputable def recover (g : Extra) : Blocks →ₗ[ℝ] ℝ :=
+noncomputable def recover (g : Extra) : Blocks →ₗ[ℝ] ℝ :=
   (∑ u : V, ∑ v : V, (walsh g.x u * walsh g.y v) •
     ((LinearMap.proj (u, v)) ∘ₗ (LinearMap.fst ℝ _ _))) +
   (8 : ℝ) • ∑ j : V, (signBit g.z * walsh g.y j) •
     ((Matrix.entryLinearMap ℝ ℝ (g.x + j) j) ∘ₗ (LinearMap.snd ℝ _ _))
 
-private theorem scalar_orthogonal (g h : Extra) :
+theorem scalar_orthogonal (g h : Extra) :
     (∑ u : V, ∑ v : V, (walsh g.x u * walsh g.y v) * (blocks h).1 (u, v)) =
       (if g.x = h.x then 8 else 0) * (if g.y = h.y then 8 else 0) := by
   rw [← orthogonal, ← orthogonal, Finset.sum_mul]
@@ -91,7 +85,7 @@ private theorem scalar_orthogonal (g h : Extra) :
   dsimp [blocks]
   ring
 
-private theorem matrix_orthogonal (g h : Extra) :
+theorem matrix_orthogonal (g h : Extra) :
     (∑ j : V, (signBit g.z * walsh g.y j) * (blocks h).2 (g.x + j) j) =
       if g.x = h.x then (signBit g.z * signBit h.z) * (if g.y = h.y then 8 else 0) else 0 := by
   by_cases e : g.x = h.x
@@ -102,7 +96,7 @@ private theorem matrix_orthogonal (g h : Extra) :
     ring
   · simp [blocks, e]
 
-private theorem recover_blocks (g h : Extra) :
+theorem recover_blocks (g h : Extra) :
     recover g (blocks h) = if g = h then 128 else 0 := by
   simp only [recover, LinearMap.add_apply, LinearMap.sum_apply, LinearMap.smul_apply,
     LinearMap.comp_apply, LinearMap.fst_apply, LinearMap.snd_apply, LinearMap.proj_apply,
@@ -115,7 +109,7 @@ private theorem recover_blocks (g h : Extra) :
       by_cases hx : x = u <;> by_cases hy : y = v <;> by_cases hz : z = t <;>
         norm_num [Extra.mk.injEq, hx, hy, hz]
 
-private theorem recover_transform (g : Extra) (f : MonoidAlgebra ℝ Extra) :
+theorem recover_transform (g : Extra) (f : MonoidAlgebra ℝ Extra) :
     recover g (transform f) = 128 * f.coeff g := by
   induction f using MonoidAlgebra.induction_linear with
   | zero => simp
@@ -126,7 +120,7 @@ private theorem recover_transform (g : Extra) (f : MonoidAlgebra ℝ Extra) :
     rw [recover_blocks, MonoidAlgebra.coeff_single, Finsupp.single_apply]
     by_cases he : g = h <;> simp [he, Ne.symm, mul_comm]
 
-private theorem transform_injective : Function.Injective transform := by
+theorem transform_injective : Function.Injective transform := by
   intro a b h
   apply MonoidAlgebra.coeff_injective
   ext g
@@ -134,19 +128,15 @@ private theorem transform_injective : Function.Injective transform := by
   rw [recover_transform, recover_transform] at eq
   linarith
 
-private theorem same_dimension :
+theorem same_dimension :
     Module.finrank ℝ (MonoidAlgebra ℝ Extra) = Module.finrank ℝ Blocks := by
   rw [Module.finrank_eq_card_basis (MonoidAlgebra.basis Extra ℝ)]
   change Fintype.card Extra = Module.finrank ℝ (((V × V) → ℝ) × Matrix V V ℝ)
   rw [Module.finrank_prod, Module.finrank_fintype_fun_eq_card, Module.finrank_matrix,
     Module.finrank_self]
-  let coords : Extra ≃ V × V × ZMod 2 :=
-    ⟨fun g => (g.x, g.y, g.z), fun p => ⟨p.1, p.2.1, p.2.2⟩,
-      fun _ => rfl, fun _ => rfl⟩
-  rw [Fintype.card_congr coords]
-  norm_num [V, Fintype.card_prod, ZMod.card]
+  set_option maxRecDepth 9999 in rfl
 
-private theorem decomposition :
+theorem decomposition :
     ∃ e : MonoidAlgebra ℝ Extra ≃ₐ[ℝ] Blocks,
       ∀ g : Extra, e (MonoidAlgebra.single g (1 : ℝ)) = blocks g := by
   let := Module.Finite.of_basis (MonoidAlgebra.basis Extra ℝ)

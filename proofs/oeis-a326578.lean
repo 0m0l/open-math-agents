@@ -130,26 +130,12 @@ private lemma den_bernoulli_even (k : ℕ) (_hk : 1 ≤ k) :
   have hdvd2 : P ∣ (bernoulli (2 * k)).den := by
     have hprod_dvd : ∀ T : Finset ℕ, (∀ p ∈ T, p.Prime ∧ p ∣ (bernoulli (2 * k)).den) →
         (∏ p ∈ T, p) ∣ (bernoulli (2 * k)).den := by
-      intro T
-      induction T using Finset.cons_induction with
-      | empty => intro _; simp
-      | cons a s ha ih =>
-        intro hT
-        rw [Finset.prod_cons]
-        have ha_mem : a ∈ Finset.cons a s ha := Finset.mem_cons_self a s
-        have ha_p : a.Prime := (hT a ha_mem).1
-        have ha_d : a ∣ (bernoulli (2 * k)).den := (hT a ha_mem).2
-        have hs_d : (∏ p ∈ s, p) ∣ (bernoulli (2 * k)).den :=
-          ih fun p hp => hT p (Finset.mem_cons_of_mem hp)
-        have hcop : Nat.Coprime a (∏ p ∈ s, p) := by
-          rw [ha_p.coprime_iff_not_dvd]
-          intro hdvd
-          rw [ha_p.prime.dvd_finsetProd_iff] at hdvd
-          obtain ⟨q, hq, haq⟩ := hdvd
-          have hq_p : q.Prime := (hT q (Finset.mem_cons_of_mem hq)).1
-          have hqa : a = q := (Nat.prime_dvd_prime_iff_eq ha_p hq_p).mp haq
-          exact ha (hqa ▸ hq)
-        exact hcop.mul_dvd_of_dvd_of_dvd ha_d hs_d
+      intro T hT
+      apply Finset.prod_dvd_of_isRelPrime ?_ (fun p hp => (hT p hp).2)
+      intro p hp q hq hpq
+      exact Nat.coprime_iff_isRelPrime.mp
+        ((hT p hp).1.coprime_iff_not_dvd.mpr fun h =>
+          hpq ((Nat.prime_dvd_prime_iff_eq (hT p hp).1 (hT q hq).1).mp h))
     exact hprod_dvd S fun p hp => ⟨(Finset.mem_filter.mp hp).2.1, hp_dvd_den p hp⟩
   exact Nat.dvd_antisymm hdvd1 hdvd2
 
@@ -228,25 +214,12 @@ private lemma korselt_iff_carmichael {m : ℕ} (hm2 : 2 ≤ m) (hcomp : ¬ m.Pri
     -- Product of distinct primes dividing a^m - a divides a^m - a
     have hprod_dvd : ∀ T : Finset ℕ, (∀ p ∈ T, p.Prime ∧ p ∣ a ^ m - a) →
         (∏ p ∈ T, p) ∣ a ^ m - a := by
-      intro T
-      induction T using Finset.cons_induction with
-      | empty => intro _; simp
-      | cons r s hr ih =>
-        intro hT
-        rw [Finset.prod_cons]
-        have hr_mem : r ∈ Finset.cons r s hr := Finset.mem_cons_self r s
-        have hr_p : r.Prime := (hT r hr_mem).1
-        have hr_d : r ∣ a ^ m - a := (hT r hr_mem).2
-        have hs_d : (∏ p ∈ s, p) ∣ a ^ m - a := ih fun p hp => hT p (Finset.mem_cons_of_mem hp)
-        have hcop : Nat.Coprime r (∏ p ∈ s, p) := by
-          rw [hr_p.coprime_iff_not_dvd]
-          intro hdvd
-          rw [hr_p.prime.dvd_finsetProd_iff] at hdvd
-          obtain ⟨q, hq, hrq⟩ := hdvd
-          have hq_p : q.Prime := (hT q (Finset.mem_cons_of_mem hq)).1
-          have hqr : r = q := (Nat.prime_dvd_prime_iff_eq hr_p hq_p).mp hrq
-          exact hr (hqr ▸ hq)
-        exact hcop.mul_dvd_of_dvd_of_dvd hr_d hs_d
+      intro T hT
+      apply Finset.prod_dvd_of_isRelPrime ?_ (fun p hp => (hT p hp).2)
+      intro p hp q hq hpq
+      exact Nat.coprime_iff_isRelPrime.mp
+        ((hT p hp).1.coprime_iff_not_dvd.mpr fun h =>
+          hpq ((Nat.prime_dvd_prime_iff_eq (hT p hp).1 (hT q hq).1).mp h))
     have hfinal : m ∣ a ^ m - a := by
       conv_lhs => rw [← hprod_eq]
       exact hprod_dvd m.primeFactors fun p hp => ⟨Nat.prime_of_mem_primeFactors hp, hprime_dvd p hp⟩

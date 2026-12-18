@@ -92,21 +92,7 @@ theorem coeff_P (m : ℕ) : coeff m P = ∑ y ∈ prodSet m, (9 + 3 * ((y.2 / 3 
     simp only [map_add, coeff_C_mul, coeff_triple, Finset.mul_sum, ← Finset.sum_add_distrib]
     refine Finset.sum_congr rfl (fun s _ => Finset.sum_congr rfl (fun u _ => ?_))
     unfold d0 d1
-    by_cases h1 : u % 3 = 0
-    · by_cases h2 : (s - u) % 4 = 0
-      · by_cases h3 : (m - s) % 2 = 0
-        · simp only [if_pos h1, if_pos h2, if_pos h3, if_pos (show u % 3 = 0 ∧ (s - u) % 4 = 0 ∧
-            (m - s) % 2 = 0 from ⟨h1, h2, h3⟩)]
-          ring
-        · simp only [if_pos h1, if_pos h2, if_neg h3, if_neg (show ¬(u % 3 = 0 ∧ (s - u) % 4 = 0 ∧
-            (m - s) % 2 = 0) from fun h => h3 h.2.2)]
-          ring
-      · simp only [if_pos h1, if_neg h2, if_neg (show ¬(u % 3 = 0 ∧ (s - u) % 4 = 0 ∧
-          (m - s) % 2 = 0) from fun h => h2 h.2.1)]
-        ring
-    · simp only [if_neg h1, if_neg (show ¬(u % 3 = 0 ∧ (s - u) % 4 = 0 ∧
-        (m - s) % 2 = 0) from fun h => h1 h.1)]
-      ring
+    split_ifs <;> simp_all <;> ring
   rw [hT, prodSet, Finset.sum_filter, Finset.sum_product]
   refine Finset.sum_congr rfl (fun s hs => ?_)
   dsimp only

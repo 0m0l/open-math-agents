@@ -26,7 +26,6 @@ theorem state_pattern (t : ℕ) (i : ℤ) : state t i = decide (Q t i) := by
     rw [ih, ih, ih, eca70]
     apply Bool.decide_congr
     unfold Q
-    push_cast
     omega
 
 /-- The digits of stage `n` sit at the positions `n - 2j` and, for odd `n`, at `0`. -/
@@ -87,11 +86,6 @@ theorem a_eq (n : ℕ) :
     omega
   · split_ifs <;> simp
 
-/-- Control: the first six terms. -/
-theorem first_terms : (List.range 6).map a = [1, 110, 10100, 1101000, 101010000, 11010100000] := by
-  simp only [List.range_succ, List.range_zero, List.nil_append, List.map_cons, List.map_nil,
-    List.map_append]
-  simp [a_eq, Finset.sum_range_succ]
 
 theorem geom (m : ℕ) : 99 * (∑ j ∈ Finset.range m, (100 : ℤ) ^ j) = 100 ^ m - 1 := by
   have := geom_sum_mul (100 : ℤ) m
@@ -155,28 +149,17 @@ theorem recurrence (n : ℕ) (hn : 2 < n) :
 theorem gf : mk (fun n => (a n : ℤ)) * ((1 - 10 * X) * (1 - 100 * X) * (1 + 100 * X)) =
     (1 + 100 * X - 1000 * X ^ 2 : PowerSeries ℤ) := by
   set A : PowerSeries ℤ := mk (fun n => (a n : ℤ)) with hA
-  have h10 : (C (10 : ℤ) : PowerSeries ℤ) = 10 := map_ofNat C 10
-  have h100 : (C (100 : ℤ) : PowerSeries ℤ) = 100 := map_ofNat C 100
-  have h1000 : (C (1000 : ℤ) : PowerSeries ℤ) = 1000 := map_ofNat C 1000
-  have h10000 : (C (10000 : ℤ) : PowerSeries ℤ) = 10000 := map_ofNat C 10000
-  have h100000 : (C (100000 : ℤ) : PowerSeries ℤ) = 100000 := map_ofNat C 100000
   have hD : A * ((1 - 10 * X) * (1 - 100 * X) * (1 + 100 * X)) =
       A - C 10 * (A * X ^ 1) - C 10000 * (A * X ^ 2) + C 100000 * (A * X ^ 3) := by
-    rw [h10, h10000, h100000]; ring
+    rw [map_ofNat C 10, map_ofNat C 10000, map_ofNat C 100000]; ring
   have hN : (1 + 100 * X - 1000 * X ^ 2 : PowerSeries ℤ) =
-      1 + C 100 * X ^ 1 - C 1000 * X ^ 2 := by rw [h100, h1000]; ring
+      1 + C 100 * X ^ 1 - C 1000 * X ^ 2 := by rw [map_ofNat C 100, map_ofNat C 1000]; ring
   rw [hD, hN]
   ext n
   simp only [map_sub, map_add, coeff_C_mul, coeff_mul_X_pow', hA, coeff_mk, coeff_one,
     coeff_X_pow, coeff_C]
   rcases Nat.lt_or_ge n 3 with h | h
-  · have v0 : a 0 = 1 := by simp [a_eq]
-    have v1 : a 1 = 110 := by simp [a_eq, Finset.sum_range_succ]
-    have v2 : a 2 = 10100 := by simp [a_eq, Finset.sum_range_succ]
-    interval_cases n
-    · simp only [v0]; norm_num
-    · simp only [v0, v1]; norm_num
-    · simp only [v0, v1, v2]; norm_num
+  · interval_cases n <;> simp [a_eq, Finset.sum_range_succ]
   · have r := recurrence n (by omega)
     simp only [show 1 ≤ n by omega, show 2 ≤ n by omega, show 3 ≤ n by omega, if_true,
       show n ≠ 0 by omega, show n ≠ 1 by omega, show n ≠ 2 by omega,

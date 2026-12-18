@@ -7,10 +7,12 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 import group_commits
+import verify_writer_head
 
 
 class GroupCommitsTest(unittest.TestCase):
@@ -85,8 +87,9 @@ class GroupCommitsTest(unittest.TestCase):
         config = (writer / ".git/config").read_bytes()
         # Run the production leader and its result publication, with only the
         # remote and the spool redirected to this private fixture.
-        functions = (ROOT / "tools/git_merge.sh").read_text().split("try_group_build() {", 1)[1]
-        functions = "try_group_build() {" + functions.split("\nfor ROUND in ", 1)[0]
+        source = (ROOT / "tools/git_merge.sh").read_text()
+        ref_retry = source[source.index("REFS_FAIL="):source.index("\nmerge_alone()")]
+        functions = ref_retry + source[source.index("\ntry_group_build()"):source.index("\nfor (( ROUND=")]
         functions = functions.replace("/tmp/oma-last-group-push", '"$GITHUB_WORKSPACE/last-group-push"')
         work = root / "work_1"
         work.mkdir()
@@ -199,7 +202,9 @@ lead
                     (root / "merger_out.txt").touch()
                     hook = remote / "hooks/pre-receive"
                     hook.write_text("#!/bin/sh\nrm -f hooks/pre-receive\n"
-                                    "echo 'remote detail that stays private' >&2\nexit 1\n")
+                                    "echo 'remote detail that stays private' >&2\n"
+                                    # an object id with 403 in it is not an HTTP 403 (this made the test flaky)
+                                    "echo 'see object 4030c0ffee' >&2\nexit 1\n")
                     hook.chmod(0o755)
                 # These are independent pushes to a local fixture repository.
                 env = dict(os.environ, GITHUB_WORKSPACE=str(root), Q=str(spool), OMA_PUSH_GAP="0")
@@ -372,6 +377,38 @@ exec "$REAL_GIT" "$@"
 
 
 class WriterHeadTest(unittest.TestCase):
+    def test_group_advertisement_requires_a_complete_exact_reply(self):
+        refs = ["refs/heads/main", "refs/pull/21/head", "refs/pull/22/head"]
+        head = "a" * 40
+        main = "b" * 40
+        def entry(oid, ref):
+            return verify_writer_head.packet(f"{oid} {ref}\n".encode())
+        rows = entry(head, refs[1]) + entry(main, refs[0])
+        end = b"0000\n200 application/x-git-upload-pack-result"
+        with patch("verify_writer_head.subprocess.run") as run:
+            def read(body):
+                run.return_value = subprocess.CompletedProcess([], 0, body)
+                return verify_writer_head.advertised_refs("https://github.com/o/r.git", "o/r", refs)
+            self.assertEqual(read(rows + entry(head, "refs/heads/main-old") + end), {refs[0]: main, refs[1]: head})
+            request = run.call_args.kwargs["input"]
+            for ref in refs:
+                self.assertIn(verify_writer_head.packet(f"ref-prefix {ref}\n".encode()), request)
+            for bad in (rows, b"ffff" + rows[4:] + end, rows + entry(head, refs[0]) + end,
+                        rows + entry(head, "refs/pull/999/head") + end, rows + end + b"x"):
+                with self.assertRaises(ValueError):
+                    read(bad)
+
+    def test_only_group_publication_gets_the_longer_read(self):
+        main, head = "refs/heads/main", "refs/pull/21/head"
+        end = b"0000\n200 application/x-git-upload-pack-result"
+        with patch("verify_writer_head.subprocess.run") as run:
+            run.return_value = subprocess.CompletedProcess([], 0, end)
+            for refs, seconds in (([head], 3), ([main], 3), ([head, "refs/pull/21/merge"], 3), ([main, head], 8)):
+                verify_writer_head.advertised_refs("https://github.com/o/r.git", "o/r", refs)
+                command = run.call_args.args[0]
+                self.assertEqual(command[command.index("--max-time") + 1], str(seconds))
+                self.assertEqual(run.call_args.kwargs["timeout"], seconds + 1)
+
     def test_packet_and_fallback_through_writer(self):
         # Deliberately stop at the next writer check. This exercises admission
         # and its ordinary fallback without needing a pushable repository.

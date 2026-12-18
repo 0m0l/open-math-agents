@@ -31,22 +31,6 @@ theorem OMA.solution : type_of% @Erdos1047.erdos_1047.variants.goodman := by
       calc _ = ‖z - Complex.I‖ ^ 2 * ‖z + Complex.I‖ ^ 2 * (‖z - 2‖ ^ 2) ^ 2 := by ring
         _ = _ := by simp [Complex.sq_norm, Complex.normSq_apply, q]; ring
     rw [hq]
-  have hbdd : Bornology.IsBounded S := by
-    refine Metric.isBounded_ball.subset (t := Metric.ball 0 4) fun z hz => ?_
-    rw [Metric.mem_ball, dist_zero_right]; by_contra! h
-    have hi := norm_add_le (z - Complex.I) Complex.I
-    rw [sub_add_cancel, Complex.norm_I] at hi
-    have hj := norm_sub_le (z + Complex.I) Complex.I
-    rw [add_sub_cancel_right, Complex.norm_I] at hj
-    have hk := norm_add_le (z - 2) (2 : ℂ)
-    rw [sub_add_cancel, Complex.norm_ofNat] at hk
-    have h4 : 4 ≤ ‖p.eval z‖ := by
-      rw [hp, norm_mul, norm_mul, norm_pow]
-      have h12 : 1 ≤ ‖z - Complex.I‖ * ‖z + Complex.I‖ :=
-        one_le_mul_of_one_le_of_one_le (by linarith) (by linarith)
-      nlinarith [sq_nonneg (‖z - (2 : ℂ)‖ - 2)]
-    have hlt4 : c < 4 := by nlinarith [hc2, hc]
-    exact absurd ((show ‖p.eval z‖ < c from hz).trans hlt4) (not_lt_of_ge h4)
   have hopen : IsOpenMap p.eval := by
     have han : AnalyticOnNhd ℂ p.eval univ := fun v _ => p.differentiable.analyticAt v
     rcases han.is_constant_or_isOpenMap with ⟨w, hw⟩ | h
@@ -63,8 +47,7 @@ theorem OMA.solution : type_of% @Erdos1047.erdos_1047.variants.goodman := by
     have hpart : closure U ∩ S ⊆ U :=
       hpre.subset_connectedComponentIn ⟨subset_closure (mem_connectedComponentIn hz), hz⟩ inter_subset_right
     have hcl : closure (p.eval '' U) ⊆ p.eval '' closure U :=
-      closure_minimal (image_mono subset_closure)
-        (((hbdd.subset hUS).isCompact_closure).image p.continuous).isClosed
+      (p.isClosedMap_eval.closure_image_subset U)
     exact (convex_ball (0 : ℂ) c).isPreconnected.subset_of_closure_inter_subset
       (hopen _ hSopen.connectedComponentIn)
       ⟨p.eval z, by simpa [S, Erdos1047.strictSublevelSet, Metric.mem_ball] using hz,

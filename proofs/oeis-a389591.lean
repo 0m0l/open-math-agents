@@ -9,5 +9,4 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a389591.main := fun n hn => by
   have := Nat.pos_of_mem_divisors hr
   refine ⟨fun ⟨⟨k, e⟩, h⟩ ⟨h1, h2⟩ => ?_, fun h => ⟨(Nat.even_or_odd r).resolve_left fun ⟨m, e⟩ => h ⟨by omega, by linarith [hle m (Nat.mem_divisors.2 ⟨(Dvd.intro 2 (by omega)).trans (Nat.dvd_of_mem_divisors hr), by omega⟩) (by omega)]⟩, fun d hd ⟨h1, h2⟩ => h ⟨by omega, by linarith [hle d hd h1]⟩⟩⟩
   obtain ⟨d, hd, h3⟩ := Finset.lt_sup_iff.1 (by omega : k < prevDiv n r)
-  simp only [Finset.mem_filter, id] at hd h3
-  exact h d hd.1 ⟨hd.2, by omega⟩
+  grind

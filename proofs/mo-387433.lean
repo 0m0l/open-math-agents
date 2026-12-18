@@ -87,30 +87,15 @@ theorem disproof_aux : ¬ (type_of% @OMA.S_mo_387433.main):= by
       simp only [sh, mk_apply, PNat.add_coe, PNat.one_coe]
       congr 1
       ring
-  -- window sums
-  have hcb : ∀ (m : ℕ) (n : ℕ+), ‖∑ j ∈ Finset.range m, sqi ((n : ℕ) + j)‖ ≤ m := by
-    intro m n
-    refine (norm_sum_le _ _).trans ?_
-    calc ∑ j ∈ Finset.range m, ‖sqi ((n : ℕ) + j)‖ ≤ ∑ _j ∈ Finset.range m, (1 : ℝ) :=
-          Finset.sum_le_sum (fun j _ => norm_sqi_le _)
-      _ = m := by simp
-  let c : ℕ → Linf := fun m => mk (fun n => ∑ j ∈ Finset.range m, sqi ((n : ℕ) + j)) m (hcb m)
-  have hc : ∀ m, L (c m) = m := by
-    intro m
-    induction m with
-    | zero =>
-      have : c 0 = 0 := by ext n; simp [c]
-      rw [this, map_zero]; simp
-    | succ m ih =>
-      have : c (m + 1) = c m + sh m := by
-        ext n; simp [c, sh, Finset.sum_range_succ]
-      rw [this, map_add, ih, hsh]; push_cast; ring
+  -- Form the window in the Banach space itself, so linearity evaluates it directly.
+  let c (m : ℕ) : Linf := ∑ j ∈ Finset.range m, sh j
+  have hc (m : ℕ) : L (c m) = m := by simp [c, hsh]
   -- the norm bound
   have hnorm : ∀ M : ℕ, ‖c (M ^ 2)‖ ≤ M + 1 := by
     intro M
     apply lp.norm_le_of_forall_le (by positivity)
     intro n
-    simp only [c, mk_apply]
+    simp only [c, lp.coeFn_sum, Finset.sum_apply, sh, mk_apply]
     have : ∑ j ∈ Finset.range (M ^ 2), sqi ((n : ℕ) + j)
         = (((Finset.range (M ^ 2)).filter (fun j => IsSquare ((n : ℕ) + j))).card : ℂ) := by
       rw [Finset.card_filter]; push_cast

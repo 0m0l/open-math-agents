@@ -1,6 +1,7 @@
 import OMAReductions.R_Erdos396_erdos_396_R11
 
-/- Kummer (Nat.factorization_choose): if ⌊2n/p^j⌋ is odd then p^j ≤ 2(n mod p^j), i.e. a carry at position j, so the odd positions are a subset of the carry set. -/
+-- Shorter proof by @g527727372, using the no-carry addition formula for division.
+-- An odd quotient forces a carry when adding n to itself in base p.
 
 theorem OMA.solution : OMA.R_Erdos396_erdos_396_R11.H1 := by
   intro n p b hp hb
@@ -13,13 +14,7 @@ theorem OMA.solution : OMA.R_Erdos396_erdos_396_R11.H1 := by
   rw [Finset.mem_filter] at hj ⊢
   refine ⟨hj.1, ?_⟩
   rw [show 2 * n - n = n by omega]
-  have hq : 0 < p ^ j := pow_pos hp.pos j
-  by_contra hc
-  rw [not_le] at hc
-  have e : 2 * n = 2 * (n % p ^ j) + p ^ j * (2 * (n / p ^ j)) := by
-    have := Nat.mod_add_div n (p ^ j); linarith
-  have h2 : (2 * n) / p ^ j = 2 * (n / p ^ j) := by
-    rw [e, Nat.add_mul_div_left _ _ hq, Nat.div_eq_of_lt (by omega)]; ring
-  have := hj.2
-  rw [h2] at this
-  exact (Nat.not_even_iff_odd.mpr this) (even_two_mul _)
+  by_contra! hc
+  apply Nat.not_even_iff_odd.mpr hj.2
+  rw [two_mul, Nat.add_div_eq_of_add_mod_lt hc]
+  exact Even.add_self _

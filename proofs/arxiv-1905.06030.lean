@@ -4,12 +4,6 @@ open scoped BigOperators InnerProductSpace
 
 namespace OMA.S_arxiv_1905_06030
 
-theorem sum_differences {G : Type} [AddCommGroup G] (f : ℕ → G) (n : ℕ) :
-    (∑ k ∈ Finset.range n, (f k - f (k + 1))) = f 0 - f n := by
-  induction n with
-  | zero => simp
-  | succ n ih => rw [Finset.sum_range_succ, ih]; abel
-
 theorem energy_step {E : Type} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
     (F : E → E) (Ω : Set E) (η : ℝ) (N : ℕ) (w q : ℕ → E)
     (hF : monotoneOperator F) (hη : 0 < η) (hp : relaxedPath F Ω η N w q)
@@ -81,13 +75,13 @@ theorem sharp_upper {E : Type} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
   have hsum := Finset.sum_le_sum (s := Finset.range (N + 1)) (fun k hk =>
     energy_step F Ω η N w q hF hη hp z hz k (Nat.lt_succ_iff.mp (Finset.mem_range.mp hk)))
   simp only [Finset.sum_sub_distrib, ← Finset.mul_sum] at hsum
-  have htelescope := sum_differences (fun k => ‖w k - z‖ ^ 2) (N + 1)
+  have htelescope := Finset.sum_range_sub' (fun k => ‖w k - z‖ ^ 2) (N + 1)
   rw [← Finset.sum_sub_distrib, htelescope, ← inner_average] at hsum
   have htel : 2 * b * g ≤ D ^ 2 - A ^ 2 - η * c * s := by
     dsimp [b, M, g, D, A, c, s, r]
     linarith
   have hdisp : w 0 - w (N + 1) = η • ∑ k ∈ Finset.range (N + 1), r k := by
-    rw [← sum_differences w (N + 1), Finset.smul_sum]
+    rw [← Finset.sum_range_sub' w (N + 1), Finset.smul_sum]
     apply Finset.sum_congr rfl
     intro k hk
     rw [(hp k (Nat.lt_succ_iff.mp (Finset.mem_range.mp hk))).2.2]
@@ -99,9 +93,8 @@ theorem sharp_upper {E : Type} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
     simpa [b, M, s, Nat.cast_succ, pow_two, mul_assoc] using
       (mul_le_mul_of_nonneg_left (norm_sum_sq r (N + 1)) (sq_nonneg η))
   have htri : D ≤ A + B := by
-    dsimp [D, A, B]
-    simpa only [add_sub_cancel, sub_add_sub_cancel, add_comm] using
-      norm_add_le (w (N + 1) - z) (w 0 - w (N + 1))
+    simpa only [D, A, B, dist_eq_norm, add_comm] using
+      dist_triangle (w 0) (w (N + 1)) z
   have htriSq : D ^ 2 ≤ (A + B) ^ 2 := by
     gcongr
   have hweighted : b * c * D ^ 2 ≤ (b + c) * (b * A ^ 2 + c * B ^ 2) := by
@@ -132,19 +125,15 @@ theorem sharp_witness (η : ℝ) (N : ℕ) (hη : 0 < η) :
   let f := fun x : ℝ => min 1 (max (-1) x)
   let w := fun k : ℕ => η * (N : ℝ) + 4 - η * (k : ℝ)
   let q := fun k : ℕ => w k - 1
-  have hF : Monotone f := by
-    intro x y hxy
-    exact min_le_min le_rfl (max_le_max le_rfl hxy)
+  have hF : Monotone f := monotone_const.min (monotone_const.max monotone_id)
   have hf (x : ℝ) (hx : 1 ≤ x) : f x = 1 := by
     dsimp [f]
     rw [max_eq_right (by linarith), min_eq_left hx]
   refine ⟨f, w, q, 2, continuous_const.min (continuous_const.max continuous_id),
     ?_, by norm_num [f], ?_, ?_, ?_⟩
   · intro x z
-    rw [Real.inner_apply]
-    rcases le_total x z with h | h
-    · exact mul_nonneg_of_nonpos_of_nonpos (sub_nonpos.mpr h) (sub_nonpos.mpr (hF h))
-    · exact mul_nonneg (sub_nonneg.mpr h) (sub_nonneg.mpr (hF h))
+    simpa [Real.inner_apply] using
+      (hF.monovary monotone_id).sub_mul_sub_nonneg z x
   · intro k hk
     have hk' : (k : ℝ) ≤ (N : ℝ) := by exact_mod_cast hk
     have hval : f (q k) = 1 := hf _ (by

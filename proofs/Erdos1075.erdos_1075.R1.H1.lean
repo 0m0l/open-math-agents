@@ -1,89 +1,76 @@
 import OMAReductions.R_Erdos1075_erdos_1075_R1
-import Mathlib
 
--- READY step Erdos1075.erdos_1075.R1.H1 | PR 77592 | by LB1 (claude-code, claude-opus-5-5)
+-- Credit: @Oceanswave
+/-! Rational density threshold and `Nat.findGreatest` size-sequence synthesis bridge
+(`Erdos1075.erdos_1075.R1.H1`). -/
 
 open Filter
-
-namespace LB1e1075
-
-theorem real_step (k : ℕ) (hk : 1 ≤ k) (ε : ℝ) (hkε : 1 / (k : ℝ) ≤ ε) (n r Hc : ℕ) (hr : 1 ≤ r)
-    (h : (1 + ε) * ((n : ℝ) / r) ^ r ≤ (Hc : ℝ)) : (k + 1) * n ^ r ≤ k * r ^ r * Hc := by
-  have hrpos : (0 : ℝ) < r := by exact_mod_cast hr
-  have hkpos : (0 : ℝ) < k := by exact_mod_cast hk
-  have h1 : (1 + 1 / (k : ℝ)) * ((n : ℝ) / r) ^ r ≤ Hc :=
-    le_trans (mul_le_mul_of_nonneg_right (by linarith) (by positivity)) h
-  rw [div_pow] at h1
-  have key : ((k : ℝ) + 1) * (n : ℝ) ^ r =
-      (1 + 1 / (k : ℝ)) * ((n : ℝ) ^ r / (r : ℝ) ^ r) * (k * (r : ℝ) ^ r) := by
-    field_simp <;> ring
-  have h2 : ((k : ℝ) + 1) * (n : ℝ) ^ r ≤ k * (r : ℝ) ^ r * Hc := by
-    rw [key]
-    calc (1 + 1 / (k : ℝ)) * ((n : ℝ) ^ r / (r : ℝ) ^ r) * (k * (r : ℝ) ^ r)
-        ≤ (Hc : ℝ) * (k * (r : ℝ) ^ r) := mul_le_mul_of_nonneg_right h1 (by positivity)
-      _ = k * (r : ℝ) ^ r * Hc := by ring
-  exact_mod_cast h2
-
-theorem c_step (q r M cnt : ℕ) (hq : 1 ≤ q) (hr : 1 ≤ r) (h : (q + 1) * M ^ r ≤ q * r ^ r * cnt) :
-    (1 + 1 / (q : ℝ)) * (r : ℝ)⁻¹ ^ r * (M : ℝ) ^ r ≤ cnt := by
-  have hqpos : (0 : ℝ) < q := by exact_mod_cast hq
-  have hrpos : (0 : ℝ) < r := by exact_mod_cast hr
-  have hrr : (0 : ℝ) < (r : ℝ) ^ r := by positivity
-  have h' : ((q : ℝ) + 1) * (M : ℝ) ^ r ≤ q * (r : ℝ) ^ r * cnt := by exact_mod_cast h
-  have key : (1 + 1 / (q : ℝ)) * (r : ℝ)⁻¹ ^ r * (M : ℝ) ^ r =
-      ((q : ℝ) + 1) * (M : ℝ) ^ r / (q * (r : ℝ) ^ r) := by
-    rw [inv_pow]
-    field_simp <;> ring
-  rw [key, div_le_iff₀ (by positivity)]
-  linarith
-
-end LB1e1075
+open scoped Classical
 
 theorem OMA.solution : OMA.R_Erdos1075_erdos_1075_R1.H1 := by
-  intro h r hr
-  obtain ⟨q, M0, hq, hP⟩ := h r hr
-  have hr1 : 1 ≤ r := by omega
-  have hqpos : (0 : ℝ) < q := by exact_mod_cast hq
-  refine ⟨(1 + 1 / (q : ℝ)) * (r : ℝ)⁻¹ ^ r, ?_, ?_⟩
-  · have h1 : (0 : ℝ) < (r : ℝ)⁻¹ ^ r := by
-      have : (0 : ℝ) < r := by exact_mod_cast hr1
-      positivity
-    have h2 : (0 : ℝ) < 1 / (q : ℝ) := by positivity
-    nlinarith
-  intro ε hε
-  obtain ⟨k, hk⟩ := exists_nat_gt (1 / ε)
-  have hkpos : (0 : ℝ) < k := lt_trans (by positivity) hk
-  have hk1 : 1 ≤ k := by
-    have : 0 < k := by exact_mod_cast hkpos
-    omega
-  have hkε : 1 / (k : ℝ) ≤ ε := by
-    rw [div_le_iff₀ hkpos]
-    rw [div_lt_iff₀ hε] at hk
+  intro h2 r hr
+  obtain ⟨q, M₀, hq1, hq⟩ := h2 r hr
+  have hr_pos : (0 : ℝ) < (r : ℝ) := by exact_mod_cast (by omega : 0 < r)
+  have hq_pos : (0 : ℝ) < (q : ℝ) := by exact_mod_cast (by omega : 0 < q)
+  let c : ℝ := ((q + 1 : ℕ) : ℝ) / ((q : ℝ) * (r : ℝ) ^ r)
+  refine ⟨c, ?_, ?_⟩
+  · dsimp only [c]
+    rw [inv_pow, inv_eq_one_div, div_lt_div_iff₀ (pow_pos hr_pos r) (mul_pos hq_pos (pow_pos hr_pos r))]
+    push_cast
+    nlinarith [pow_pos hr_pos r]
+  · intro ε hε
+    obtain ⟨k, hk⟩ := exists_nat_one_div_lt hε
+    let N₀ : ℕ → ℕ := fun M => if hM : M₀ ≤ M then Classical.choose (hq (k + 1) (by omega) M hM) else 0
+    have hN₀ : ∀ M : ℕ, M₀ ≤ M → ∀ n : ℕ, N₀ M ≤ n →
+        ∀ H : Finset (Finset (Fin n)),
+          (∀ e ∈ H, e.card = r) →
+          (k + 1 + 1) * n ^ r ≤ (k + 1) * r ^ r * H.card →
+          ∃ S : Finset (Fin n), S.card = M ∧
+            (q + 1) * M ^ r ≤ q * r ^ r * (H.filter (· ⊆ S)).card := by
+      intro M hM n hn
+      simp only [N₀, hM, ↓reduceDIte] at hn
+      exact Classical.choose_spec (hq (k + 1) (by omega) M hM) n hn
+    let m : ℕ → ℕ := fun n => Nat.findGreatest (fun M => M₀ ≤ M ∧ N₀ M ≤ n) n
+    have hm_tend : Tendsto m atTop atTop := by
+      rw [tendsto_atTop_atTop]
+      intro B
+      let M := max B M₀
+      refine ⟨max M (N₀ M), fun n hn => ?_⟩
+      have hle : M ≤ m n := Nat.le_findGreatest ((le_max_left _ _).trans hn)
+        ⟨le_max_right B M₀, (le_max_right _ _).trans hn⟩
+      exact (le_max_left B M₀).trans hle
+    refine ⟨m, hm_tend, ?_⟩
+    rw [eventually_atTop]
+    refine ⟨max M₀ (N₀ M₀), fun n hn H huni hedge => ?_⟩
+    have hm_spec : M₀ ≤ m n ∧ N₀ (m n) ≤ n :=
+      Nat.findGreatest_spec (P := fun M => M₀ ≤ M ∧ N₀ M ≤ n)
+        ((le_max_left _ _).trans hn) ⟨le_rfl, (le_max_right _ _).trans hn⟩
+    have hedge_nat : (k + 1 + 1) * n ^ r ≤ (k + 1) * r ^ r * H.card := by
+      have hk1_pos : (0 : ℝ) < ((k + 1 : ℕ) : ℝ) := by positivity
+      have hinv : 1 / ((k + 1 : ℕ) : ℝ) ≤ ε := by
+        simpa [Nat.cast_add, Nat.cast_one] using hk.le
+      have h1 : (1 + 1 / ((k + 1 : ℕ) : ℝ)) * ((n : ℝ) / (r : ℝ)) ^ r ≤ (H.card : ℝ) := by
+        have hnn : (0 : ℝ) ≤ ((n : ℝ) / (r : ℝ)) ^ r := by positivity
+        nlinarith
+      have hden : 0 < ((k + 1 : ℕ) : ℝ) * (r : ℝ) ^ r := mul_pos hk1_pos (pow_pos hr_pos r)
+      have h2' : ((k + 1 + 1 : ℕ) : ℝ) * (n : ℝ) ^ r ≤
+          ((k + 1 : ℕ) : ℝ) * (r : ℝ) ^ r * (H.card : ℝ) := by
+        have hlhs : (1 + 1 / ((k + 1 : ℕ) : ℝ)) * ((n : ℝ) / (r : ℝ)) ^ r *
+            (((k + 1 : ℕ) : ℝ) * (r : ℝ) ^ r) = ((k + 1 + 1 : ℕ) : ℝ) * (n : ℝ) ^ r := by
+          rw [div_pow]
+          push_cast
+          field_simp
+        have hm := mul_le_mul_of_nonneg_right h1 hden.le
+        rw [hlhs] at hm
+        linarith
+      exact_mod_cast h2'
+    obtain ⟨S, hScard, hSedge⟩ := hN₀ (m n) hm_spec.1 n hm_spec.2 H huni hedge_nat
+    refine ⟨S, hScard, ?_⟩
+    have hSedge_r : ((q + 1 : ℕ) : ℝ) * (m n : ℝ) ^ r ≤
+        (q : ℝ) * (r : ℝ) ^ r * ((H.filter (· ⊆ S)).card : ℝ) := by
+      exact_mod_cast hSedge
+    change c * (S.card : ℝ) ^ r ≤ ((H.filter (· ⊆ S)).card : ℝ)
+    rw [hScard]
+    dsimp only [c]
+    rw [div_mul_eq_mul_div, div_le_iff₀ (mul_pos hq_pos (pow_pos hr_pos r))]
     linarith
-  obtain ⟨U, hTU⟩ : ∃ U : ℕ → ℕ,
-      ∀ M (hM : M0 ≤ M), Classical.choose (hP k hk1 M hM) ≤ U M := by
-    refine ⟨fun M => ∑ j ∈ Finset.range (M + 1),
-      (if hj : M0 ≤ j then Classical.choose (hP k hk1 j hj) else 0), fun M hM => ?_⟩
-    have := Finset.single_le_sum
-      (f := fun j => if hj : M0 ≤ j then Classical.choose (hP k hk1 j hj) else 0)
-      (fun j _ => Nat.zero_le _) (Finset.self_mem_range_succ M)
-    simp only [dif_pos hM] at this
-    exact this
-  refine ⟨fun n => M0 + Nat.findGreatest (fun j => U (M0 + j) ≤ n) n, ?_, ?_⟩
-  · rw [Filter.tendsto_atTop_atTop]
-    intro B
-    refine ⟨max B (U (M0 + B)), fun n hn => ?_⟩
-    have := Nat.le_findGreatest (P := fun j => U (M0 + j) ≤ n)
-      (le_of_max_le_left hn) (le_of_max_le_right hn)
-    show B ≤ M0 + Nat.findGreatest (fun j => U (M0 + j) ≤ n) n
-    omega
-  · rw [Filter.eventually_atTop]
-    refine ⟨U M0, fun n hn H hH hHc => ?_⟩
-    have hspec : U (M0 + Nat.findGreatest (fun j => U (M0 + j) ≤ n) n) ≤ n :=
-      Nat.findGreatest_spec (P := fun j => U (M0 + j) ≤ n) (Nat.zero_le n) (by simpa using hn)
-    have hle := Nat.le_add_right M0 (Nat.findGreatest (fun j => U (M0 + j) ≤ n) n)
-    have hT := hTU _ hle
-    obtain ⟨S, hS, hcnt⟩ := Classical.choose_spec (hP k hk1 _ hle) n (le_trans hT hspec) H hH
-      (LB1e1075.real_step k hk1 ε hkε n r H.card hr1 hHc)
-    refine ⟨S, hS, ?_⟩
-    exact LB1e1075.c_step q r S.card _ hq hr1 (by rw [hS]; exact hcnt)

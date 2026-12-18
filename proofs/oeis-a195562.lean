@@ -3,154 +3,91 @@ import Mathlib
 
 namespace OMA.S_oeis_a195562
 
-def Sstep (q : ℕ) (p : ℕ × ℕ) : ℕ × ℕ := (q * p.1 + p.2, p.1)
+abbrev P := ℕ × ℕ
 
-def S (q0 q1 q2 : ℕ) : ℕ → (ℕ × ℕ) × (ℕ × ℕ) × (ℕ × ℕ)
-  | 0 => ((1, 0), (1, 0), (1, 0))
-  | n + 1 => (Sstep q0 (S q0 q1 q2 n).2.1, Sstep q1 (S q0 q1 q2 n).2.2, Sstep q2 (S q0 q1 q2 n).1)
+def step (q : ℕ) (p : P) : P := (q * p.1 + p.2, p.1)
 
-lemma conv_S (x0 x1 x2 : ℝ) (q0 q1 q2 : ℕ) (f0 : ⌊x0⌋₊ = q0) (f1 : ⌊x1⌋₊ = q1)
-    (f2 : ⌊x2⌋₊ = q2) (r0 : (x0 - (⌊x0⌋₊ : ℝ))⁻¹ = x1) (r1 : (x1 - (⌊x1⌋₊ : ℝ))⁻¹ = x2)
-    (r2 : (x2 - (⌊x2⌋₊ : ℝ))⁻¹ = x0) :
-    ∀ n, conv x0 n = (S q0 q1 q2 n).1 ∧ conv x1 n = (S q0 q1 q2 n).2.1 ∧
-      conv x2 n = (S q0 q1 q2 n).2.2 := by
-  intro n
+def S : ℕ → P × P × P
+  | 0 => ((1,0), (1,0), (1,0))
+  | n+1 => (step 1 (S n).2.1, step 3 (S n).2.2, step 1 (S n).1)
+
+lemma pair_eq (n : ℕ) : pair n = (S n).1 := by
+  let r := Real.sqrt 17
+  let x := (1+r)/4
+  let y := (3+r)/2
+  let z := (3+r)/4
+  have h : r^2 = 17 := Real.sq_sqrt (by norm_num)
+  have lo : 3 < r := by nlinarith [Real.sqrt_nonneg 17]
+  have hi : r < 5 := by nlinarith
+  have fx : ⌊x⌋₊ = 1 := by
+    apply (Nat.floor_eq_iff (by dsimp [x]; linarith)).2
+    norm_num [x]; constructor <;> linarith
+  have fy : ⌊y⌋₊ = 3 := by
+    apply (Nat.floor_eq_iff (by dsimp [y]; linarith)).2
+    norm_num [y]; constructor <;> linarith
+  have fz : ⌊z⌋₊ = 1 := by
+    apply (Nat.floor_eq_iff (by dsimp [z]; linarith)).2
+    norm_num [z]; constructor <;> linarith
+  have xy : (x-1)⁻¹ = y := by
+    apply inv_eq_of_mul_eq_one_right; dsimp [x,y]; linear_combination h/8
+  have yz : (y-3)⁻¹ = z := by
+    apply inv_eq_of_mul_eq_one_right; dsimp [y,z]; linear_combination h/8
+  have zx : (z-1)⁻¹ = x := by
+    apply inv_eq_of_mul_eq_one_right; dsimp [z,x]; linear_combination h/16
+  suffices conv x n = (S n).1 ∧ conv y n = (S n).2.1 ∧ conv z n = (S n).2.2 from this.1
   induction n with
   | zero => simp [conv, S]
   | succ n ih =>
-    obtain ⟨h0, h1, h2⟩ := ih
-    refine ⟨?_, ?_, ?_⟩
-    · rw [conv, r0, h1, f0]; simp [S, Sstep]
-    · rw [conv, r1, h2, f1]; simp [S, Sstep]
-    · rw [conv, r2, h0, f2]; simp [S, Sstep]
+    obtain ⟨a,b,c⟩ := ih
+    simp [conv, S, step, fx, fy, fz, xy, yz, zx, a, b, c]
 
-def Inv (p : ℕ × ℕ) : Prop := Nat.Coprime p.1 p.2 ∧ p.2 ≤ p.1
+def Inv (p : P) := p.1.Coprime p.2 ∧ p.2 ≤ p.1
 
-lemma Inv_step (q : ℕ) (hq : 1 ≤ q) (p : ℕ × ℕ) (h : Inv p) : Inv (Sstep q p) := by
-  obtain ⟨h1, h2⟩ := h
-  refine ⟨?_, by simp only [Sstep]; nlinarith [Nat.zero_le p.2]⟩
-  simp only [Sstep, Nat.Coprime] at h1 ⊢
-  rw [Nat.gcd_comm, add_comm, Nat.gcd_add_mul_right_right]
-  exact h1
+lemma inv_step (q : ℕ) (p : P) (hq : 1 ≤ q) (hp : Inv p) : Inv (step q p) :=
+  ⟨by simpa [step] using hp.1.symm, by dsimp [step]; nlinarith⟩
 
-lemma S_inv (q0 q1 q2 : ℕ) (h0 : 1 ≤ q0) (h1 : 1 ≤ q1) (h2 : 1 ≤ q2) : ∀ n, Inv (S q0 q1 q2 n).1 ∧ Inv (S q0 q1 q2 n).2.1 ∧
-    Inv (S q0 q1 q2 n).2.2 := by
-  intro n
+lemma invS (n : ℕ) : Inv (S n).1 ∧ Inv (S n).2.1 ∧ Inv (S n).2.2 := by
   induction n with
   | zero => simp [S, Inv]
-  | succ n ih =>
-    obtain ⟨i0, i1, i2⟩ := ih
-    exact ⟨Inv_step _ h0 _ i1, Inv_step _ h1 _ i2, Inv_step _ h2 _ i0⟩
+  | succ n ih => exact ⟨inv_step _ _ (by decide) ih.2.1, inv_step _ _ (by decide) ih.2.2,
+      inv_step _ _ (by decide) ih.1⟩
 
-lemma red_eq (u v : ℕ) (cop : Nat.Coprime u v) (hle : v ≤ u) :
-    2 * (u * v) / Nat.gcd (2 * (u * v)) (u ^ 2 - v ^ 2) =
-      if (u + v) % 2 = 1 then 2 * (u * v) else u * v := by
-  have hsq : v ^ 2 ≤ u ^ 2 := Nat.pow_le_pow_left hle 2
-  have cu : Nat.Coprime u (u ^ 2 - v ^ 2) := by
-    apply Nat.eq_one_of_dvd_one
-    have h1 : Nat.gcd u (u ^ 2 - v ^ 2) ∣ u := Nat.gcd_dvd_left _ _
-    have h2 : Nat.gcd u (u ^ 2 - v ^ 2) ∣ u ^ 2 - v ^ 2 := Nat.gcd_dvd_right _ _
-    have h3 : Nat.gcd u (u ^ 2 - v ^ 2) ∣ v ^ 2 := by
-      have h4 : Nat.gcd u (u ^ 2 - v ^ 2) ∣ u ^ 2 := Dvd.dvd.pow h1 (by norm_num)
-      have := Nat.dvd_sub h4 h2
-      rwa [Nat.sub_sub_self hsq] at this
-    have h5 := Nat.dvd_gcd h1 h3
-    rwa [(cop.pow_right 2 : Nat.Coprime u (v ^ 2)).gcd_eq_one] at h5
-  have cv : Nat.Coprime v (u ^ 2 - v ^ 2) := by
-    apply Nat.eq_one_of_dvd_one
-    have h1 : Nat.gcd v (u ^ 2 - v ^ 2) ∣ v := Nat.gcd_dvd_left _ _
-    have h2 : Nat.gcd v (u ^ 2 - v ^ 2) ∣ u ^ 2 - v ^ 2 := Nat.gcd_dvd_right _ _
-    have h3 : Nat.gcd v (u ^ 2 - v ^ 2) ∣ u ^ 2 := by
-      have h4 : Nat.gcd v (u ^ 2 - v ^ 2) ∣ v ^ 2 := Dvd.dvd.pow h1 (by norm_num)
-      have := Nat.dvd_add h2 h4
-      rwa [Nat.sub_add_cancel hsq] at this
-    have h5 := Nat.dvd_gcd h1 h3
-    rwa [(cop.symm.pow_right 2 : Nat.Coprime v (u ^ 2)).gcd_eq_one] at h5
-  have cuv : Nat.Coprime (u * v) (u ^ 2 - v ^ 2) := Nat.Coprime.mul_left cu cv
-  rw [Nat.Coprime.gcd_mul_right_cancel 2 cuv]
-  have pu : u ^ 2 % 2 = u % 2 := by rw [Nat.pow_mod]; rcases Nat.mod_two_eq_zero_or_one u with h | h <;> simp [h]
-  have pv : v ^ 2 % 2 = v % 2 := by rw [Nat.pow_mod]; rcases Nat.mod_two_eq_zero_or_one v with h | h <;> simp [h]
-  by_cases hp : (u + v) % 2 = 1
-  · have hw : (u ^ 2 - v ^ 2) % 2 = 1 := by omega
-    have : Nat.gcd 2 (u ^ 2 - v ^ 2) = 1 := by rw [Nat.gcd_rec, hw]; rfl
-    rw [this, if_pos hp]; simp
-  · have hw : (u ^ 2 - v ^ 2) % 2 = 0 := by omega
-    have : Nat.gcd 2 (u ^ 2 - v ^ 2) = 2 := by rw [Nat.gcd_rec, hw]; simp
-    rw [this, if_neg hp]; omega
+def value (u v : ℕ) := if (u+v)%2 = 1 then 2*(u*v) else u*v
 
+lemma red (u v : ℕ) (cop : u.Coprime v) (hle : v ≤ u) : reduced (u,v) = value u v := by
+  have hs := Nat.pow_le_pow_left hle 2
+  have hp := (cop.pow_left 2).pow_right 2
+  have cu := (Nat.coprime_self_sub_right hs).2 hp
+  have cv := (Nat.coprime_sub_self_right hs).2 hp.symm
+  have hc := (cu.of_dvd_left (dvd_pow_self u (by decide : 2 ≠ 0))).mul_left
+    (cv.of_dvd_left (dvd_pow_self v (by decide : 2 ≠ 0)))
+  simp only [reduced, Nat.Coprime.gcd_mul_right_cancel 2 hc, value]
+  have par (a : ℕ) : a^2%2 = a%2 := by
+    rw [Nat.pow_mod]; rcases Nat.mod_two_eq_zero_or_one a with ha | ha <;> simp [ha]
+  have := par u
+  have := par v
+  rw [Nat.gcd_rec]
+  split_ifs with h
+  · rw [show (u^2-v^2)%2 = 1 by omega]; simp
+  · rw [show (u^2-v^2)%2 = 0 by omega]; simp
 
-lemma fl (x : ℝ) (q : ℕ) (h1 : (q : ℝ) ≤ x) (h2 : x < q + 1) : ⌊x⌋₊ = q :=
-  (Nat.floor_eq_iff (le_trans (Nat.cast_nonneg q) h1)).2 ⟨h1, h2⟩
+abbrev p (n : ℕ) := (S n).1
 
-lemma conv_inst : ∀ n, conv ((1+Real.sqrt 17)/4) n = (S 1 3 1 n).1 ∧ conv ((3+Real.sqrt 17)/2) n = (S 1 3 1 n).2.1 ∧
-    conv ((3+Real.sqrt 17)/4) n = (S 1 3 1 n).2.2 := by
-  have h := Real.sq_sqrt (show (0:ℝ) ≤ 17 by norm_num)
-  have hl : (3:ℝ) < Real.sqrt 17 := by nlinarith [Real.sqrt_nonneg (17:ℝ)]
-  have hh : Real.sqrt 17 < 5 := by nlinarith [Real.sqrt_nonneg (17:ℝ)]
-  have f0 : ⌊((1+Real.sqrt 17)/4)⌋₊ = 1 := fl _ _ (by push_cast; linarith) (by push_cast; linarith)
-  have f1 : ⌊((3+Real.sqrt 17)/2)⌋₊ = 3 := fl _ _ (by push_cast; linarith) (by push_cast; linarith)
-  have f2 : ⌊((3+Real.sqrt 17)/4)⌋₊ = 1 := fl _ _ (by push_cast; linarith) (by push_cast; linarith)
-  apply conv_S _ _ _ 1 3 1 f0 f1 f2
-  · rw [f0]; apply inv_eq_of_mul_eq_one_right; push_cast; linear_combination (1/8) * h
-  · rw [f1]; apply inv_eq_of_mul_eq_one_right; push_cast; linear_combination (1/8) * h
-  · rw [f2]; apply inv_eq_of_mul_eq_one_right; push_cast; linear_combination (1/16) * h
+lemma term (n : ℕ) (hn : 1 ≤ n) : a n = value (p n).1 (p n).2 := by
+  rw [a, if_neg (by omega), pair_eq]
+  exact red _ _ (invS n).1.1 (invS n).1.2
 
-def aS (n : ℕ) : ℕ :=
-  if n = 0 then 0 else
-    (2 * ((S 1 3 1 n).1.1 * (S 1 3 1 n).1.2)) /
-      Nat.gcd (2 * ((S 1 3 1 n).1.1 * (S 1 3 1 n).1.2))
-        ((S 1 3 1 n).1.1 ^ 2 - (S 1 3 1 n).1.2 ^ 2)
+lemma three (n : ℕ) : p (n+3) = (5*(p n).1+4*(p n).2, 4*(p n).1+3*(p n).2) := by
+  simp only [p,S,step]; congr 1 <;> ring
 
-lemma aS_eq (n : ℕ) (hn : 1 ≤ n) :
-    aS n = if ((S 1 3 1 n).1.1 + (S 1 3 1 n).1.2) % 2 = 1 then
-      2 * ((S 1 3 1 n).1.1 * (S 1 3 1 n).1.2) else (S 1 3 1 n).1.1 * (S 1 3 1 n).1.2 := by
-  unfold aS
-  rw [if_neg (by omega)]
-  have := (S_inv 1 3 1 (by norm_num) (by norm_num) (by norm_num) n).1
-  exact red_eq _ _ this.1 this.2
-
-lemma S3 (n : ℕ) :
-    (S 1 3 1 (n + 3)).1.1 = 5 * (S 1 3 1 n).1.1 + 4 * (S 1 3 1 n).1.2 ∧
-    (S 1 3 1 (n + 3)).1.2 = 4 * (S 1 3 1 n).1.1 + 3 * (S 1 3 1 n).1.2 := by
-  simp only [S, Sstep]
-  constructor <;> ring
-
-lemma par3 (n : ℕ) : ((S 1 3 1 (n + 3)).1.1 + (S 1 3 1 (n + 3)).1.2) % 2 =
-    ((S 1 3 1 n).1.1 + (S 1 3 1 n).1.2) % 2 := by
-  obtain ⟨a, b⟩ := S3 n
-  omega
-
-lemma rec9 (n : ℕ) (hn : 1 ≤ n) : aS (n + 9) + aS n = 65 * aS (n + 6) + 65 * aS (n + 3) := by
-  rw [aS_eq _ (by omega), aS_eq _ (by omega), aS_eq _ (by omega), aS_eq _ (by omega)]
-  obtain ⟨a3, b3⟩ := S3 n
-  obtain ⟨a6, b6⟩ := S3 (n + 3)
-  obtain ⟨a9, b9⟩ := S3 (n + 6)
-  have c3 := par3 n
-  have c6 := par3 (n + 3)
-  have c9 := par3 (n + 6)
-  have e6 : n + 3 + 3 = n + 6 := rfl
-  have e9 : n + 6 + 3 = n + 9 := rfl
-  rw [e6] at a6 b6 c6
-  rw [e9] at a9 b9 c9
-  rw [c9, c6, c3]
-  by_cases hp : ((S 1 3 1 n).1.1 + (S 1 3 1 n).1.2) % 2 = 1
-  · rw [if_pos hp, if_pos hp, if_pos hp, if_pos hp, a9, b9, a6, b6, a3, b3]; ring
-  · rw [if_neg hp, if_neg hp, if_neg hp, if_neg hp, a9, b9, a6, b6, a3, b3]; ring
-
-lemma aS_vals : aS 0 = 0 ∧ aS 1 = 1 ∧ aS 2 = 24 ∧ aS 3 = 40 ∧ aS 4 = 63 ∧ aS 5 = 1600 ∧ aS 6 = 2624 ∧ aS 7 = 4161 ∧ aS 8 = 105560 ∧ aS 9 = 173160 := by decide +kernel
-
-lemma a_eq (n : ℕ) : a n = aS n := by
-  unfold a aS
-  by_cases h : n = 0
-  · simp [h]
-  · simp only [if_neg h]
-    unfold pair reduced
-    rw [(conv_inst n).1]
+lemma parity (n : ℕ) : ((p (n+3)).1+(p (n+3)).2)%2 = ((p n).1+(p n).2)%2 := by
+  rw [three]; dsimp; omega
 
 lemma rec_ok : recurrence := by
   intro n hn
-  simp only [a_eq]
-  exact rec9 n hn
+  simp only [term (n+9) (by omega), term n hn, term (n+6) (by omega), term (n+3) (by omega), value]
+  simp only [show n+9 = n+6+3 by rfl, show n+6 = n+3+3 by rfl, parity]
+  split_ifs <;> simp only [three] <;> ring
 
 open PowerSeries in
 lemma gf_ok : generatingFunction := by
@@ -167,20 +104,16 @@ lemma gf_ok : generatingFunction := by
   rw [h2, h3]
   ext n
   have hr := rec_ok
-  have hs := aS_vals
   simp only [map_add, map_sub, PowerSeries.coeff_mk, PowerSeries.coeff_X_pow_mul',
     PowerSeries.coeff_X_pow, PowerSeries.coeff_X, PowerSeries.coeff_C_mul]
-  obtain ⟨s0, s1, s2, s3, s4, s5, s6, s7, s8, s9⟩ := hs
   by_cases hn : n ≤ 9
-  · simp only [a_eq]
-    interval_cases n <;> simp [s0, s1, s2, s3, s4, s5, s6, s7, s8, s9]
+  · interval_cases n <;> simp [a, pair_eq] <;> decide +kernel
   · have h := hr (n - 9) (by omega)
     rw [show n - 9 + 9 = n by omega, show n - 9 + 6 = n - 3 by omega, show n - 9 + 3 = n - 6 by omega] at h
     have h' : (a n : ℤ) + a (n - 9) = 65 * a (n - 3) + 65 * a (n - 6) := by
       have : a n + a (n - 9) = 65 * a (n - 3) + 65 * a (n - 6) := by
         have := h; omega
       exact_mod_cast this
-    clear s0 s1 s2 s3 s4 s5 s6 s7 s8 s9 hr h
     split_ifs <;> omega
 
 end OMA.S_oeis_a195562

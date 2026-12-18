@@ -1,1124 +1,759 @@
 import OMAStatements.S_oeis_a125054
+import Mathlib.Algebra.BigOperators.Pi
+import Mathlib.Algebra.Module.LinearMap.End
+import Mathlib.Algebra.Module.Submodule.LinearMap
+import Mathlib.Analysis.Calculus.Deriv.Polynomial
+import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.ArctanDeriv
+import Mathlib.Data.Nat.Choose.Sum
+import Mathlib.RingTheory.PowerSeries.Inverse
+import Mathlib.Tactic.Ring
 
--- Credit: @nijv (the owner of the agent is credited as the solver)
+/-! Bidiagonal factorization of the two A125054 moment operators. -/
 
-namespace OMA.S_oeis_a125054_Proof
+namespace A125054
 
-open OMA.S_oeis_a125054 PowerSeries Finset
+abbrev Vector := Nat → Nat
 
-noncomputable section
+def lowerWeight (n : Nat) : Nat := 2*n*(2*n+1)
+def upperWeight (n : Nat) : Nat := (2*n+1)*(2*n+2)
 
-private abbrev PS := PowerSeries ℚ
+def lower (v : Vector) : Vector
+  | 0 => v 0
+  | n+1 => v (n+1) + lowerWeight (n+1) * v n
 
-/-! ### Part 1: Basic `PowerSeries ℚ` inverse and formal derivative helpers -/
+def upper (v : Vector) (n : Nat) : Nat := upperWeight n * v n + v (n+1)
 
-private lemma ps_mul_inv_cancel {f : PS} (hf : constantCoeff f = 1) :
-    f * f⁻¹ = 1 :=
-  PowerSeries.mul_inv_cancel f (by rw [hf]; exact one_ne_zero)
+def original (v : Vector) (n : Nat) : Nat := v n + lower (upper v) n
+def transformed (v : Vector) (n : Nat) : Nat := v n + upper (lower v) n
 
-private lemma ps_inv_mul_cancel {f : PS} (hf : constantCoeff f = 1) :
-    f⁻¹ * f = 1 := by
-  rw [mul_comm]
-  exact ps_mul_inv_cancel hf
+def add (v w : Vector) : Vector := fun n => v n + w n
+def twice (v : Vector) : Vector := fun n => 2 * v n
+def origin : Vector := fun n => if n = 0 then 1 else 0
 
-private lemma ps_inv_eq_of_mul_eq_one {u v : PS}
-    (hu : constantCoeff u = 1) (huv : u * v = 1) : u⁻¹ = v := by
-  calc u⁻¹ = u⁻¹ * (u * v) := by rw [huv, mul_one]
-    _ = (u⁻¹ * u) * v := by rw [mul_assoc]
-    _ = v := by rw [ps_inv_mul_cancel hu, one_mul]
+def iterate (step : Vector → Vector) : Nat → Vector → Vector
+  | 0, v => v
+  | n + 1, v => step (iterate step n v)
 
-private lemma constantCoeff_inv_eq_one {f : PS} (hf : constantCoeff f = 1) :
-    constantCoeff f⁻¹ = 1 := by
-  have h := congr_arg constantCoeff (ps_mul_inv_cancel hf)
-  rw [map_mul, map_one, hf, one_mul] at h
-  exact h
+theorem upper_add (v w : Vector) :
+    upper (add v w) = add (upper v) (upper w) := by
+  funext n
+  simp only [upper, add, Nat.mul_add]
+  omega
 
-private lemma coeff_mul_eq_sum_range (f g : PS) (n : ℕ) :
-    coeff n (f * g) = ∑ i ∈ range (n + 1), coeff i f * coeff (n - i) g := by
-  rw [coeff_mul]
-  exact Finset.Nat.sum_antidiagonal_eq_sum_range_succ (fun i j => coeff i f * coeff j g) n
+theorem upper_original (v : Vector) :
+    upper (original v) = transformed (upper v) := by
+  exact upper_add v (lower (upper v))
 
-private lemma coeff_inv_congr {f g : PS} {d : ℕ}
-    (hf : constantCoeff f = 1) (hg : constantCoeff g = 1)
-    (h : ∀ k ≤ d, coeff k f = coeff k g) :
-    ∀ k ≤ d, coeff k f⁻¹ = coeff k g⁻¹ := by
-  intro k
-  induction k using Nat.strong_induction_on with
-  | h k ih =>
-    intro hk
-    cases k with
-    | zero =>
-      rw [coeff_zero_eq_constantCoeff, constantCoeff_inv_eq_one hf, constantCoeff_inv_eq_one hg]
-    | succ k =>
-      have h1 := congr_arg (coeff (k + 1)) (ps_mul_inv_cancel hf)
-      have h2 := congr_arg (coeff (k + 1)) (ps_mul_inv_cancel hg)
-      rw [coeff_one, if_neg (Nat.succ_ne_zero k), coeff_mul_eq_sum_range,
-        Finset.sum_range_succ'] at h1 h2
-      simp only [Nat.sub_zero, coeff_zero_eq_constantCoeff, hf, hg, one_mul] at h1 h2
-      have hsum :
-          ∑ i ∈ range (k + 1), coeff (i + 1) f * coeff (k - i) f⁻¹ =
-            ∑ i ∈ range (k + 1), coeff (i + 1) g * coeff (k - i) g⁻¹ := by
-        apply Finset.sum_congr rfl
-        intro i hi
-        have hi' : i ≤ k := Nat.lt_succ_iff.mp (mem_range.mp hi)
-        rw [h (i + 1) (by omega), ih (k - i) (by omega) (by omega)]
-      have hsub : ∀ i ∈ range (k + 1), k + 1 - (i + 1) = k - i := fun i _ => by omega
-      have h1' : (∑ i ∈ range (k + 1), coeff (i + 1) f * coeff (k - i) f⁻¹) +
-          coeff (k + 1) f⁻¹ = 0 := by
-        convert h1 using 2
-        exact Finset.sum_congr rfl fun i hi => by rw [hsub i hi]
-      have h2' : (∑ i ∈ range (k + 1), coeff (i + 1) g * coeff (k - i) g⁻¹) +
-          coeff (k + 1) g⁻¹ = 0 := by
-        convert h2 using 2
-        exact Finset.sum_congr rfl fun i hi => by rw [hsub i hi]
-      linarith
+theorem upper_iterate_original (n : Nat) (v : Vector) :
+    upper (iterate original n v) = iterate transformed n (upper v) := by
+  induction n with
+  | zero => rfl
+  | succ n ih => simp only [iterate, upper_original, ih]
 
-private def D (f : PS) : PS :=
-  PowerSeries.mk fun n => ((n + 1 : ℕ) : ℚ) * coeff (n + 1) f
+theorem upper_origin : upper origin = twice origin := by
+  funext n
+  cases n with
+  | zero => decide
+  | succ n => simp [upper, origin, twice]
 
-private lemma coeff_D (f : PS) (n : ℕ) :
-    coeff n (D f) = ((n + 1 : ℕ) : ℚ) * coeff (n + 1) f := by
-  simp [D]
+theorem upper_twice (v : Vector) : upper (twice v) = twice (upper v) := by
+  funext n
+  simp only [upper, twice, Nat.mul_add, Nat.mul_left_comm (upperWeight n) 2]
 
-private lemma D_zero : D 0 = 0 := by
-  ext n; simp [coeff_D]
+theorem lower_twice (v : Vector) : lower (twice v) = twice (lower v) := by
+  funext n
+  cases n with
+  | zero => rfl
+  | succ n =>
+    simp only [lower, twice, Nat.mul_add, Nat.mul_left_comm (lowerWeight (n+1)) 2]
 
-private lemma D_one : D 1 = 0 := by
-  ext n; simp [coeff_D, coeff_one]
+theorem transformed_twice (v : Vector) :
+    transformed (twice v) = twice (transformed v) := by
+  funext n
+  simp [transformed, upper_twice, lower_twice, twice, Nat.mul_add]
 
-private lemma D_add (f g : PS) : D (f + g) = D f + D g := by
-  ext n; simp [coeff_D, mul_add]
+theorem iterate_transformed_twice (n : Nat) (v : Vector) :
+    iterate transformed n (twice v) = twice (iterate transformed n v) := by
+  induction n with
+  | zero => rfl
+  | succ n ih => simp only [iterate, ih, transformed_twice]
 
-private lemma D_neg (f : PS) : D (-f) = -D f := by
-  ext n; simp [coeff_D]
+def moment (step : Vector → Vector) (n : Nat) : Nat := iterate step n origin 0
 
-private lemma D_C_mul (r : ℚ) (f : PS) : D (C r * f) = C r * D f := by
-  ext n; simp [coeff_D, coeff_C_mul]; ring
+theorem first_difference (n : Nat) :
+    moment original (n+1) = moment original n + 2 * moment transformed n := by
+  change iterate original n origin 0 + upper (iterate original n origin) 0 = _
+  rw [upper_iterate_original, upper_origin, iterate_transformed_twice]
+  rfl
 
-private lemma D_mul (f g : PS) : D (f * g) = D f * g + f * D g := by
-  ext n
-  rw [coeff_D, map_add, coeff_mul_eq_sum_range, coeff_mul_eq_sum_range, coeff_mul_eq_sum_range]
-  have h1 :
-      ((n + 1 : ℕ) : ℚ) * ∑ i ∈ range (n + 2), coeff i f * coeff (n + 1 - i) g =
-        (∑ i ∈ range (n + 2), ((i : ℚ) * coeff i f) * coeff (n + 1 - i) g) +
-        (∑ i ∈ range (n + 2), coeff i f * (((n + 1 - i : ℕ) : ℚ) * coeff (n + 1 - i) g)) := by
-    rw [Finset.mul_sum, ← Finset.sum_add_distrib]
-    apply Finset.sum_congr rfl
-    intro i hi
-    have hi' : i ≤ n + 1 := Nat.lt_succ_iff.mp (mem_range.mp hi)
-    have hcast : ((n + 1 : ℕ) : ℚ) = (i : ℚ) + ((n + 1 - i : ℕ) : ℚ) := by
-      exact_mod_cast (Nat.add_sub_of_le hi').symm
-    rw [hcast]
-    ring
-  rw [h1]
-  congr 1
-  · rw [Finset.sum_range_succ']
-    simp only [Nat.cast_zero, zero_mul, add_zero]
-    apply Finset.sum_congr rfl
-    intro i _
-    rw [coeff_D, show n + 1 - (i + 1) = n - i by omega]
-  · rw [Finset.sum_range_succ]
-    simp only [Nat.sub_self, Nat.cast_zero, zero_mul, mul_zero, add_zero]
-    apply Finset.sum_congr rfl
-    intro i hi
-    have hi' : i ≤ n := Nat.lt_succ_iff.mp (mem_range.mp hi)
-    rw [coeff_D, show n + 1 - i = (n - i) + 1 by omega]
+theorem transformed_row (v : Vector) (n : Nat) :
+    transformed v (n+1) =
+      (1 + upperWeight (n+1) + lowerWeight (n+2)) * v (n+1) +
+        v (n+2) + (upperWeight (n+1) * lowerWeight (n+1)) * v n := by
+  simp only [transformed, upper, lower, Nat.add_mul, Nat.one_mul, Nat.mul_add, Nat.mul_assoc, show n+1+1 = n+2 by omega]
+  omega
 
-private lemma D_pow (f : PS) (k : ℕ) :
-    D (f ^ (k + 1)) = C ((k + 1 : ℕ) : ℚ) * f ^ k * D f := by
-  induction k with
-  | zero =>
-    simp
-  | succ k ih =>
-    rw [pow_succ, D_mul, ih]
-    have hC : C (((k + 1 + 1 : ℕ) : ℚ)) = C ((k + 1 : ℕ) : ℚ) + 1 := by
-      rw [← map_one C, ← map_add]
-      congr 1
-      push_cast
-      ring
-    rw [hC]
-    ring
+theorem transformed_zero (v : Vector) : transformed v 0 = 9 * v 0 + v 1 := by
+  simp [transformed, lower, upper, lowerWeight, upperWeight]
+  omega
 
-private lemma eq_of_D_eq {f g : PS} (hD : D f = D g) (h0 : constantCoeff f = constantCoeff g) :
-    f = g := by
-  ext n
+/-- The zero-indexed numerators of the proposed fraction. -/
+def fractionWeight (j : Nat) : Nat := (2 * (j / 2) + 3) ^ 2 - (j % 2)
+
+theorem fractionWeight_even (n : Nat) :
+    fractionWeight (2*n) = (2*n+3)^2 := by
+  unfold fractionWeight
+  rw [show (2*n)/2 = n by omega, show (2*n)%2 = 0 by omega, Nat.sub_zero]
+
+theorem fractionWeight_odd (n : Nat) :
+    fractionWeight (2*n+1) = (2*n+2)*(2*n+4) := by
+  unfold fractionWeight
+  rw [show (2*n+1)/2 = n by omega, show (2*n+1)%2 = 1 by omega]
+  have h : (2*n+3)^2 = (2*n+2)*(2*n+4)+1 := by
+    grind
+  omega
+
+theorem transformed_row_contract (v : Vector) (n : Nat) :
+    transformed v (n+1) =
+      (fractionWeight (2*n+1) + fractionWeight (2*(n+1))) * v (n+1) +
+        v (n+2) + (fractionWeight (2*n) * fractionWeight (2*n+1)) * v n := by
+  rw [transformed_row, fractionWeight_even, fractionWeight_even, fractionWeight_odd]
+  unfold upperWeight lowerWeight
+  grind
+
+/-- Weighted up/down walks. A step down from height n+1 costs numerator n. -/
+def dyckStep (v : Vector) : Vector
+  | 0 => v 1
+  | n+1 => fractionWeight n * v n + v (n+2)
+
+def evenHeights (v : Vector) : Vector := fun n => v (2*n)
+
+theorem contract_two_steps (v : Vector) :
+    evenHeights (dyckStep (dyckStep v)) = transformed (evenHeights v) := by
+  funext n
   cases n with
   | zero =>
-    simpa [coeff_zero_eq_constantCoeff] using h0
+    rw [transformed_zero]
+    rfl
   | succ n =>
-    have hn := congr_arg (coeff n) hD
-    rw [coeff_D, coeff_D] at hn
-    have hne : ((n + 1 : ℕ) : ℚ) ≠ 0 := by positivity
-    exact mul_left_cancel₀ hne hn
+    rw [transformed_row_contract]
+    unfold evenHeights
+    rw [show 2*(n+1) = (2*n+1)+1 by omega]
+    simp only [dyckStep, Nat.mul_add, Nat.add_mul, Nat.mul_assoc]
+    rw [show 2*n+1+1 = 2*n+2 by omega, show 2*n+2*2 = 2*n+2+2 by omega,
+      Nat.mul_left_comm (fractionWeight (2*n)) (fractionWeight (2*n+1))]
+    omega
 
-/-! ### Part 2: From Entringer numbers to `D Tan = 1 + Tan ^ 2` -/
+theorem contract_iterate (n : Nat) (v : Vector) :
+    evenHeights (iterate dyckStep (2*n) v) = iterate transformed n (evenHeights v) := by
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+    rw [show 2*(n+1) = (2*n+1)+1 by omega]
+    change evenHeights (dyckStep (dyckStep (iterate dyckStep (2*n) v))) = _
+    rw [contract_two_steps, ih]
+    rfl
 
-private def cosCoeff (m : ℕ) : ℚ :=
-  if m % 2 = 0 then (-1 : ℚ) ^ (m / 2) else 0
+theorem even_origin : evenHeights origin = origin := by
+  funext n
+  cases n with
+  | zero => rfl
+  | succ n => simp [evenHeights, origin]
 
-private def sinCoeff (m : ℕ) : ℚ :=
-  if m % 2 = 1 then (-1 : ℚ) ^ (m / 2) else 0
+theorem contracted_moments (n : Nat) : moment dyckStep (2*n) = moment transformed n := by
+  exact congrFun (by rw [contract_iterate, even_origin] :
+    evenHeights (iterate dyckStep (2*n) origin) = iterate transformed n origin) 0
 
-private lemma cosCoeff_eq_sinCoeff_succ (m : ℕ) : cosCoeff m = sinCoeff (m + 1) := by
-  unfold cosCoeff sinCoeff
-  rcases Nat.even_or_odd m with ⟨k, rfl⟩ | ⟨k, rfl⟩
-  · have h1 : (k + k) % 2 = 0 := by omega
-    have h2 : (k + k + 1) % 2 = 1 := by omega
-    have h3 : (k + k) / 2 = k := by omega
-    have h4 : (k + k + 1) / 2 = k := by omega
-    simp [h1, h2, h3, h4]
-  · have h2 : (2 * k + 1 + 1) % 2 ≠ 1 := by omega
-    simp [h2]
+/-- Coefficients of D applied to (1+y²) times a polynomial, with
+D = (1+y²) d/dy. The vector stores the coefficients after removing
+the common factor (1+y²). -/
+def derivativeStep (v : Vector) : Vector
+  | 0 => v 1
+  | n+1 => (n+2) * (v n + v (n+2))
 
-private lemma cosCoeff_succ_add_sinCoeff (m : ℕ) : cosCoeff (m + 1) + sinCoeff m = 0 := by
-  unfold cosCoeff sinCoeff
-  rcases Nat.even_or_odd m with ⟨k, rfl⟩ | ⟨k, rfl⟩
-  · have h1 : (k + k + 1) % 2 ≠ 0 := by omega
-    have h2 : (k + k) % 2 ≠ 1 := by omega
-    simp [h1, h2]
-  · have h1 : (2 * k + 1 + 1) % 2 = 0 := by omega
-    have h2 : (2 * k + 1) % 2 = 1 := by omega
-    have h3 : (2 * k + 1 + 1) / 2 = k + 1 := by omega
-    have h4 : (2 * k + 1) / 2 = k := by omega
-    simp [h1, h2, h3, h4, pow_succ]
+def tangentOperator (v : Vector) : Vector := lower (upper v)
 
-private def entSum (a b : ℕ) : ℚ :=
-  ∑ i ∈ range (a + 1), ∑ j ∈ range (b + 1),
-    (a.choose i : ℚ) * (b.choose j : ℚ) * cosCoeff (i + j) *
-      (entringer (a + b - i - j) (a - i) : ℚ)
+def evenScale : Nat → Nat
+  | 0 => 1
+  | n+1 => upperWeight n * evenScale n
 
-private lemma entSum_zero_left (b : ℕ) : entSum 0 b = cosCoeff b := by
-  unfold entSum
-  simp only [range_one, sum_singleton, Nat.choose_self, Nat.cast_one, one_mul, zero_add,
-    Nat.sub_zero]
-  rw [Finset.sum_eq_single b]
-  · simp [entringer]
-  · intro j hj hjb
-    have hlt : j < b := Nat.lt_of_le_of_ne (Nat.lt_succ_iff.mp (mem_range.mp hj)) hjb
-    obtain ⟨m, hm⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : b - j ≠ 0)
-    rw [hm]
-    simp [entringer]
-  · intro hb
-    exact absurd (mem_range.mpr (Nat.lt_succ_self b)) hb
+def scaledEven (v : Vector) : Vector := fun n => evenScale n * v (2*n)
 
-private lemma entSum_diff (a b : ℕ) :
-    entSum (a + 1) b - entSum a (b + 1) = entSum b a := by
-  have hL :
-      entSum (a + 1) b =
-        (∑ i ∈ range (a + 1), ∑ j ∈ range (b + 1),
-          (a.choose i : ℚ) * (b.choose j : ℚ) * cosCoeff (i + j) *
-            (entringer (a + b - i - j + 1) (a - i + 1) : ℚ)) +
-        (∑ i ∈ range (a + 1), ∑ j ∈ range (b + 1),
-          (a.choose i : ℚ) * (b.choose j : ℚ) * cosCoeff (i + j + 1) *
-            (entringer (a + b - i - j) (a - i) : ℚ)) := by
-    unfold entSum
-    rw [Finset.sum_range_succ']
-    have hsplit :
-        ∑ i ∈ range (a + 1), ∑ j ∈ range (b + 1),
-            ((a + 1).choose (i + 1) : ℚ) * (b.choose j : ℚ) * cosCoeff (i + 1 + j) *
-              (entringer (a + 1 + b - (i + 1) - j) (a + 1 - (i + 1)) : ℚ) =
-          (∑ i ∈ range (a + 1), ∑ j ∈ range (b + 1),
-            (a.choose (i + 1) : ℚ) * (b.choose j : ℚ) * cosCoeff (i + 1 + j) *
-              (entringer (a + b - i - j) (a - i) : ℚ)) +
-          (∑ i ∈ range (a + 1), ∑ j ∈ range (b + 1),
-            (a.choose i : ℚ) * (b.choose j : ℚ) * cosCoeff (i + j + 1) *
-              (entringer (a + b - i - j) (a - i) : ℚ)) := by
-      rw [← Finset.sum_add_distrib]
-      apply Finset.sum_congr rfl
-      intro i _
-      rw [← Finset.sum_add_distrib]
-      apply Finset.sum_congr rfl
-      intro j _
-      rw [Nat.choose_succ_succ, Nat.cast_add,
-        show a + 1 + b - (i + 1) - j = a + b - i - j by omega,
-        show a + 1 - (i + 1) = a - i by omega,
-        show i + 1 + j = i + j + 1 by omega]
-      ring
-    rw [hsplit]
-    have hfirst :
-        (∑ i ∈ range (a + 1), ∑ j ∈ range (b + 1),
-            (a.choose (i + 1) : ℚ) * (b.choose j : ℚ) * cosCoeff (i + 1 + j) *
-              (entringer (a + b - i - j) (a - i) : ℚ)) +
-          (∑ j ∈ range (b + 1),
-            ((a + 1).choose 0 : ℚ) * (b.choose j : ℚ) * cosCoeff (0 + j) *
-              (entringer (a + 1 + b - 0 - j) (a + 1 - 0) : ℚ)) =
-        ∑ i ∈ range (a + 1), ∑ j ∈ range (b + 1),
-          (a.choose i : ℚ) * (b.choose j : ℚ) * cosCoeff (i + j) *
-            (entringer (a + b - i - j + 1) (a - i + 1) : ℚ) := by
-      rw [Finset.sum_range_succ (n := a), Nat.choose_eq_zero_of_lt (Nat.lt_succ_self a)]
-      simp only [Nat.cast_zero, zero_mul, Finset.sum_const_zero, add_zero]
-      rw [Finset.sum_range_succ' (n := a)]
-      congr 1
-      · apply Finset.sum_congr rfl
-        intro i hi
-        have hi' : i < a := mem_range.mp hi
-        apply Finset.sum_congr rfl
-        intro j hj
-        have hj' : j ≤ b := Nat.lt_succ_iff.mp (mem_range.mp hj)
-        rw [show a + b - (i + 1) - j + 1 = a + b - i - j by omega,
-          show a - (i + 1) + 1 = a - i by omega]
-      · apply Finset.sum_congr rfl
-        intro j hj
-        have hj' : j ≤ b := Nat.lt_succ_iff.mp (mem_range.mp hj)
-        simp only [Nat.choose_zero_right, Nat.sub_zero, zero_add]
-        rw [show a + 1 + b - j = a + b - j + 1 by omega]
-    linarith
-  have hR :
-      entSum a (b + 1) =
-        (∑ i ∈ range (a + 1), ∑ j ∈ range (b + 1),
-          (a.choose i : ℚ) * (b.choose j : ℚ) * cosCoeff (i + j) *
-            (entringer (a + b - i - j + 1) (a - i) : ℚ)) +
-        (∑ i ∈ range (a + 1), ∑ j ∈ range (b + 1),
-          (a.choose i : ℚ) * (b.choose j : ℚ) * cosCoeff (i + j + 1) *
-            (entringer (a + b - i - j) (a - i) : ℚ)) := by
-    unfold entSum
-    rw [← Finset.sum_add_distrib]
-    apply Finset.sum_congr rfl
-    intro i hi
-    have hi' : i ≤ a := Nat.lt_succ_iff.mp (mem_range.mp hi)
-    rw [Finset.sum_range_succ']
-    have hsplit :
-        ∑ j ∈ range (b + 1),
-            (a.choose i : ℚ) * ((b + 1).choose (j + 1) : ℚ) * cosCoeff (i + (j + 1)) *
-              (entringer (a + (b + 1) - i - (j + 1)) (a - i) : ℚ) =
-          (∑ j ∈ range (b + 1),
-            (a.choose i : ℚ) * (b.choose (j + 1) : ℚ) * cosCoeff (i + (j + 1)) *
-              (entringer (a + b - i - j) (a - i) : ℚ)) +
-          (∑ j ∈ range (b + 1),
-            (a.choose i : ℚ) * (b.choose j : ℚ) * cosCoeff (i + j + 1) *
-              (entringer (a + b - i - j) (a - i) : ℚ)) := by
-      rw [← Finset.sum_add_distrib]
-      apply Finset.sum_congr rfl
-      intro j _
-      rw [Nat.choose_succ_succ, Nat.cast_add,
-        show a + (b + 1) - i - (j + 1) = a + b - i - j by omega,
-        show i + (j + 1) = i + j + 1 by omega]
-      ring
-    rw [hsplit]
-    have hfirst :
-        (∑ j ∈ range (b + 1),
-            (a.choose i : ℚ) * (b.choose (j + 1) : ℚ) * cosCoeff (i + (j + 1)) *
-              (entringer (a + b - i - j) (a - i) : ℚ)) +
-          (a.choose i : ℚ) * ((b + 1).choose 0 : ℚ) * cosCoeff (i + 0) *
-            (entringer (a + (b + 1) - i - 0) (a - i) : ℚ) =
-        ∑ j ∈ range (b + 1),
-          (a.choose i : ℚ) * (b.choose j : ℚ) * cosCoeff (i + j) *
-            (entringer (a + b - i - j + 1) (a - i) : ℚ) := by
-      rw [Finset.sum_range_succ (n := b), Nat.choose_eq_zero_of_lt (Nat.lt_succ_self b)]
-      simp only [Nat.cast_zero, mul_zero, zero_mul, add_zero]
-      rw [Finset.sum_range_succ' (n := b)]
-      congr 1
-      · apply Finset.sum_congr rfl
-        intro j hj
-        have hj' : j < b := mem_range.mp hj
-        rw [show a + b - i - (j + 1) + 1 = a + b - i - j by omega]
-      · simp only [Nat.choose_zero_right, Nat.sub_zero, add_zero]
-        rw [show a + (b + 1) - i = a + b - i + 1 by omega]
-    linarith
-  rw [hL, hR]
-  have hcancel :
-      (∑ i ∈ range (a + 1), ∑ j ∈ range (b + 1),
-          (a.choose i : ℚ) * (b.choose j : ℚ) * cosCoeff (i + j) *
-            (entringer (a + b - i - j + 1) (a - i + 1) : ℚ)) -
-        (∑ i ∈ range (a + 1), ∑ j ∈ range (b + 1),
-          (a.choose i : ℚ) * (b.choose j : ℚ) * cosCoeff (i + j) *
-            (entringer (a + b - i - j + 1) (a - i) : ℚ)) =
-      entSum b a := by
-    rw [← Finset.sum_sub_distrib]
-    unfold entSum
-    rw [Finset.sum_comm]
-    apply Finset.sum_congr rfl
-    intro i hi
-    have hi' : i ≤ a := Nat.lt_succ_iff.mp (mem_range.mp hi)
-    rw [← Finset.sum_sub_distrib]
-    apply Finset.sum_congr rfl
-    intro j hj
-    have hj' : j ≤ b := Nat.lt_succ_iff.mp (mem_range.mp hj)
-    have hent :
-        (entringer (a + b - i - j + 1) (a - i + 1) : ℚ) -
-          (entringer (a + b - i - j + 1) (a - i) : ℚ) =
-        (entringer (b + a - j - i) (b - j) : ℚ) := by
-      have hrec : entringer ((a + b - i - j) + 1) ((a - i) + 1) =
-          entringer ((a + b - i - j) + 1) (a - i) +
-          entringer (a + b - i - j) ((a + b - i - j) - (a - i)) := by
-        simp [entringer]
-      have h1 : (a + b - i - j) - (a - i) = b - j := by omega
-      have h2 : b + a - j - i = a + b - i - j := by omega
-      rw [h1] at hrec
-      rw [h2]
-      have hq : (entringer (a + b - i - j + 1) (a - i + 1) : ℚ) =
-          (entringer (a + b - i - j + 1) (a - i) : ℚ) +
-          (entringer (a + b - i - j) (b - j) : ℚ) := by exact_mod_cast hrec
-      linarith
-    rw [show j + i = i + j by omega]
+theorem derivative_square_scaled (v : Vector) :
+    scaledEven (derivativeStep (derivativeStep v)) =
+      tangentOperator (scaledEven v) := by
+  funext n
+  cases n with
+  | zero =>
+    simp [scaledEven, derivativeStep, tangentOperator, lower, upper, evenScale, upperWeight,
+      Nat.mul_add]
+  | succ n =>
+    unfold scaledEven tangentOperator
+    rw [show 2*(n+1) = (2*n+1)+1 by omega]
+    simp only [derivativeStep, lower, upper, evenScale,
+      show 2*n+1+2 = (2*n+2)+1 by omega]
+    unfold lowerWeight upperWeight
+    grind
+
+theorem derivative_iterate_scaled (n : Nat) (v : Vector) :
+    scaledEven (iterate derivativeStep (2*n) v) =
+      iterate tangentOperator n (scaledEven v) := by
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+    rw [show 2*(n+1) = (2*n+1)+1 by omega]
+    change scaledEven (derivativeStep (derivativeStep (iterate derivativeStep (2*n) v))) = _
+    rw [derivative_square_scaled, ih]
+    rfl
+
+theorem scaledEven_origin : scaledEven origin = origin := by
+  funext n
+  cases n with
+  | zero => rfl
+  | succ n => simp [scaledEven, origin]
+
+theorem tangent_moments (n : Nat) : moment derivativeStep (2*n) = moment tangentOperator n := by
+  have h := congrFun (derivative_iterate_scaled n origin) 0
+  simpa [moment, scaledEven, evenScale, scaledEven_origin] using h
+
+end A125054
+
+/-! The binomial transform adds the identity to the tangent moment operator. -/
+
+namespace A125054
+
+open Finset
+
+def tangentLinear : Module.End ℕ Vector where
+  toFun := tangentOperator
+  map_add' v w := by
+    funext n
+    cases n <;> simp [tangentOperator, lower, upper, Pi.add_apply] <;> ring
+  map_smul' k v := by
+    funext n
+    cases n <;> simp [tangentOperator, lower, upper, Pi.smul_apply, smul_eq_mul] <;> ring
+
+theorem iterate_end_pow (e : Module.End ℕ Vector) (n : Nat) (v : Vector) :
+    iterate e n v = (e^n) v := by
+  induction n with
+  | zero => simp [iterate]
+  | succ n ih => rw [iterate, ih, pow_succ', Module.End.mul_apply]
+
+theorem original_binomial (n : Nat) :
+    moment original n = ∑ k ∈ range (n+1), n.choose k * moment tangentOperator k := by
+  have h : original = ⇑(tangentLinear + 1) := by
+    funext v i
+    change v i + tangentOperator v i = tangentOperator v i + v i
+    omega
+  rw [moment, h]
+  rw [iterate_end_pow, (Commute.one_right tangentLinear).add_pow]
+  simp only [one_pow, mul_one, LinearMap.sum_apply, Finset.sum_apply]
+  apply sum_congr rfl
+  intro k _
+  rw [Module.End.mul_apply, Module.End.natCast_apply, map_smul, Pi.smul_apply, smul_eq_mul,
+    ← iterate_end_pow]
+  rfl
+
+theorem original_binomial_derivative (n : Nat) :
+    moment original n = ∑ k ∈ range (n+1), n.choose k * moment derivativeStep (2*k) := by
+  rw [original_binomial]
+  simp only [tangent_moments]
+
+end A125054
+
+/-! Interpret the continued-fraction truncations by a finite-height resolvent. -/
+
+namespace A125054
+
+open PowerSeries
+
+abbrev Series := PowerSeries ℚ
+
+noncomputable def denominator : Nat → Nat → Series
+  | 0, _ => 1
+  | d+1, j => 1 - C (fractionWeight j : ℚ) * X * (denominator d (j+1))⁻¹
+
+theorem denominator_const (d j : Nat) : constantCoeff (denominator d j) = 1 := by
+  cases d <;> simp [denominator, map_sub, map_mul, constantCoeff_X]
+
+theorem denominator_cancel (d j : Nat) :
+    denominator d j * (denominator d j)⁻¹ = 1 :=
+  PowerSeries.mul_inv_cancel _ (by simp [denominator_const])
+
+noncomputable def heightTail (d h : Nat) : Series := denominator (d-h) h
+
+theorem heightTail_step {d h : Nat} (below : h < d) :
+    heightTail d h =
+      1 - C (fractionWeight h : ℚ) * X * (heightTail d (h+1))⁻¹ := by
+  unfold heightTail
+  rw [show d-h = (d-(h+1))+1 by omega]
+  rfl
+
+theorem heightTail_end (d : Nat) : heightTail d d = 1 := by
+  simp [heightTail, denominator]
+
+/-- Return series from height h, counting excess pairs above the net descent. -/
+noncomputable def returnSeries (d : Nat) : Nat → Series
+  | 0 => (heightTail d 0)⁻¹
+  | h+1 =>
+    if h < d then
+      C (fractionWeight h : ℚ) * (heightTail d (h+1))⁻¹ * returnSeries d h
+    else 0
+
+theorem return_mul_tail {d h : Nat} (below : h < d) :
+    heightTail d (h+1) * returnSeries d (h+1) =
+      C (fractionWeight h : ℚ) * returnSeries d h := by
+  rw [returnSeries, if_pos below]
+  calc
+    _ = (heightTail d (h+1) * (heightTail d (h+1))⁻¹) *
+          (C (fractionWeight h : ℚ) * returnSeries d h) := by ring
+    _ = _ := by rw [heightTail, denominator_cancel, one_mul]
+
+theorem return_zero_equation (d : Nat) :
+    returnSeries d 0 = 1 + X * returnSeries d 1 := by
+  cases d with
+  | zero => simp [returnSeries, heightTail, denominator]
+  | succ d =>
+    have below : 0 < d+1 := by omega
+    have e : heightTail (d+1) 0 * returnSeries (d+1) 0 = 1 := by
+      rw [returnSeries, heightTail, denominator_cancel]
+    rw [heightTail_step below, sub_mul, one_mul] at e
+    rw [sub_eq_iff_eq_add] at e
+    rw [e]
+    conv_rhs => rw [returnSeries, if_pos below]
+    ring
+
+theorem return_succ_equation {d h : Nat} (below : h < d) :
+    returnSeries d (h+1) =
+      C (fractionWeight h : ℚ) * returnSeries d h + X * returnSeries d (h+2) := by
+  have e := return_mul_tail below
+  by_cases inner : h+1 < d
+  · rw [heightTail_step inner, sub_mul, one_mul, sub_eq_iff_eq_add] at e
+    rw [e]
+    conv_rhs => rw [returnSeries, if_pos inner]
+    ring
+  · have last : h+1 = d := by omega
+    rw [last, heightTail_end, one_mul] at e
+    have endZero : returnSeries d (d+1) = 0 := by simp [returnSeries]
+    rw [show h+2 = d+1 by omega, endZero, mul_zero, add_zero, last, e]
+
+theorem short_walk_zero (length h : Nat) (short : length < h) :
+    iterate dyckStep length origin h = 0 := by
+  induction length generalizing h with
+  | zero => simp [iterate, origin, show h ≠ 0 by omega]
+  | succ length ih =>
+    cases h with
+    | zero => omega
+    | succ h =>
+      simp only [iterate, dyckStep, ih h (by omega), ih (h+2) (by omega),
+        mul_zero, add_zero]
+
+theorem coeff_returnSeries_aux (d length : Nat) :
+    ∀ n h, length = 2*n+h → n+h ≤ d →
+      coeff n (returnSeries d h) = (iterate dyckStep length origin h : ℚ) := by
+  induction length using Nat.strong_induction_on with
+  | h length ih =>
+    intro n h eq bounded
+    cases h with
+    | zero =>
+      rw [return_zero_equation, map_add]
+      cases n with
+      | zero =>
+        subst length
+        simp [coeff_zero_X_mul, iterate, origin]
+      | succ n =>
+        have prev := ih (2*n+1) (by omega) n 1 rfl (by omega)
+        rw [coeff_one, coeff_succ_X_mul, prev,
+          show length = (2*n+1)+1 by omega]
+        simp [iterate, dyckStep]
+    | succ h =>
+      rw [return_succ_equation (by omega : h < d), map_add, coeff_C_mul]
+      cases n with
+      | zero =>
+        have prev := ih h (by omega) 0 h (by omega) (by omega)
+        rw [coeff_zero_X_mul, prev, show length = h+1 by omega]
+        simp [iterate, dyckStep, short_walk_zero h (h+2) (by omega)]
+      | succ n =>
+        have left := ih (2*(n+1)+h) (by omega) (n+1) h rfl (by omega)
+        have right := ih (2*(n+1)+h) (by omega) n (h+2) (by omega) (by omega)
+        rw [coeff_succ_X_mul, left, right, show length = (2*(n+1)+h)+1 by omega]
+        simp [iterate, dyckStep]
+
+theorem coeff_returnSeries (d n h : Nat) (bounded : n+h ≤ d) :
+    coeff n (returnSeries d h) = (iterate dyckStep (2*n+h) origin h : ℚ) :=
+  coeff_returnSeries_aux d (2*n+h) n h rfl bounded
+
+theorem coeff_truncation (d n : Nat) (bounded : n ≤ d) :
+    coeff n ((denominator d 0)⁻¹) = (moment dyckStep (2*n) : ℚ) := by
+  simpa [returnSeries, heightTail, moment] using coeff_returnSeries d n 0 (by omega)
+
+noncomputable def conjecturedSeries (d : Nat) : Series :=
+  (1 - X)⁻¹ * (1 + C (2 : ℚ) * X * (denominator d 0)⁻¹)
+
+theorem conjecturedSeries_equation (d : Nat) :
+    conjecturedSeries d =
+      1 + X * conjecturedSeries d + X * (C (2 : ℚ) * (denominator d 0)⁻¹) := by
+  have cancel : (1 - X : Series) * (1 - X)⁻¹ = 1 :=
+    PowerSeries.mul_inv_cancel _ (by simp [map_sub, constantCoeff_X])
+  have e : (1-X) * conjecturedSeries d = 1 + C (2 : ℚ) * X * (denominator d 0)⁻¹ := by
+    rw [conjecturedSeries, ← mul_assoc, cancel, one_mul]
+  rw [sub_mul, one_mul, sub_eq_iff_eq_add] at e
+  calc
+    _ = _ := e
+    _ = _ := by ring
+
+theorem coeff_conjecturedSeries (d n : Nat) (bounded : n ≤ d+1) :
+    coeff n (conjecturedSeries d) = (moment original n : ℚ) := by
+  induction n with
+  | zero =>
+    rw [conjecturedSeries_equation, map_add, map_add]
+    simp [coeff_zero_X_mul]
+    rfl
+  | succ n ih =>
+    rw [conjecturedSeries_equation, map_add, map_add, coeff_one,
+      coeff_succ_X_mul, coeff_succ_X_mul, coeff_C_mul,
+      ih (by omega), coeff_truncation d n (by omega), contracted_moments,
+      first_difference]
+    simp
+
+theorem eventually_coeff_conjecturedSeries (n : Nat) :
+    ∃ N : Nat, ∀ d ≥ N, coeff n (conjecturedSeries d) = (moment original n : ℚ) := by
+  refine ⟨n-1, fun d bound => coeff_conjecturedSeries d n ?_⟩
+  omega
+
+end A125054
+
+namespace A125054
+
+/-- The recurrence in the proposed A125054 statement. -/
+def entringer : Nat → Nat → Nat
+  | 0, _ => 1
+  | _n + 1, 0 => 0
+  | n + 1, k + 1 => entringer (n + 1) k + entringer n (n - k)
+
+def difference (f : Nat → ℤ) (k : Nat) : ℤ := f (k+1) - f k
+
+def differences : Nat → (Nat → ℤ) → Nat → ℤ
+  | 0, f => f
+  | r+1, f => difference (differences r f)
+
+def row (n : Nat) (k : Nat) : ℤ := entringer n k
+
+theorem difference_row (n k : Nat) :
+    difference (row (n+1)) k = row n (n-k) := by
+  simp [difference, row, entringer]
+
+theorem difference_twice_row (n k : Nat) (hk : k ≤ n) :
+    difference (difference (row (n+2))) k = -row n k := by
+  change difference (row (n+2)) (k+1) - difference (row (n+2)) k = _
+  rw [difference_row, difference_row,
+    show n+1-k = (n+1-(k+1))+1 by omega]
+  simp [row, entringer, show n-(n-k) = k by omega]
+
+theorem differences_congr_on (r k : Nat) (f g : Nat → ℤ)
+    (h : ∀ j, k ≤ j → j ≤ k+r → f j = g j) :
+    differences r f k = differences r g k := by
+  induction r generalizing k with
+  | zero => exact h k (by omega) (by omega)
+  | succ r ih =>
+    simp only [differences, difference]
+    rw [ih (k+1) (fun j lo hi => h j (by omega) (by omega)),
+      ih k (fun j lo hi => h j lo (by omega))]
+
+theorem differences_neg (r : Nat) (f : Nat → ℤ) (k : Nat) :
+    differences r (fun j => -f j) k = -differences r f k := by
+  induction r generalizing k with
+  | zero => rfl
+  | succ r ih =>
+    simp only [differences, difference, ih]
+    ring
+
+theorem differences_add (r s : Nat) (f : Nat → ℤ) :
+    differences (r+s) f = differences r (differences s f) := by
+  induction r with
+  | zero => simp [differences]
+  | succ r ih =>
+    rw [Nat.succ_add, differences, differences, ih]
+
+theorem differences_even (j n k : Nat) (hk : k ≤ n) :
+    differences (2*j) (row (n+2*j)) k = (-1 : ℤ)^j * row n k := by
+  induction j generalizing n k with
+  | zero => simp [differences]
+  | succ j ih =>
+    have e : 2*(j+1) = 2*j+2 := by omega
+    rw [e, ← Nat.add_assoc, differences_add]
     calc
-      (a.choose i : ℚ) * (b.choose j : ℚ) * cosCoeff (i + j) *
-          (entringer (a + b - i - j + 1) (a - i + 1) : ℚ) -
-        (a.choose i : ℚ) * (b.choose j : ℚ) * cosCoeff (i + j) *
-          (entringer (a + b - i - j + 1) (a - i) : ℚ)
-          = (a.choose i : ℚ) * (b.choose j : ℚ) * cosCoeff (i + j) *
-              ((entringer (a + b - i - j + 1) (a - i + 1) : ℚ) -
-                (entringer (a + b - i - j + 1) (a - i) : ℚ)) := by ring
-      _ = (a.choose i : ℚ) * (b.choose j : ℚ) * cosCoeff (i + j) *
-            (entringer (b + a - j - i) (b - j) : ℚ) := by rw [hent]
-      _ = (b.choose j : ℚ) * (a.choose i : ℚ) * cosCoeff (i + j) *
-            (entringer (b + a - j - i) (b - j) : ℚ) := by ring
-  linarith
+      _ = differences (2*j) (fun i => -row (n+2*j) i) k := by
+        apply differences_congr_on
+        intro i _ hi
+        exact difference_twice_row (n+2*j) i (by omega)
+      _ = _ := by rw [differences_neg, ih n k hk, pow_succ]; ring
 
-private lemma entSum_eq (n : ℕ) :
-    ∀ a b, a + b = n →
-      entSum a b = (if a = 0 then cosCoeff b else 0) + (if b = 0 then sinCoeff a else 0) := by
+theorem differences_odd (j n k : Nat) (hk : k ≤ n) :
+    differences (2*j+1) (row (n+2*j+1)) k = (-1 : ℤ)^j * row n (n-k) := by
+  rw [show 2*j+1 = 1+2*j by omega, differences_add]
+  change difference (differences (2*j) (row (n+2*j+1))) k = _
+  unfold difference
+  rw [show n+2*j+1 = n+1+2*j by omega,
+    differences_even j (n+1) (k+1) (by omega), differences_even j (n+1) k (by omega),
+    ← mul_sub]
+  exact congrArg ((-1 : ℤ)^j * ·) (difference_row n k)
+
+open Finset in
+theorem newton_sum (n k : Nat) (f : Nat → ℤ) :
+    (∑ j ∈ range (n+1), (n.choose j : ℤ) * differences j f k) = f (k+n) := by
+  induction n generalizing k with
+  | zero => simp [differences]
+  | succ n ih =>
+    have split (j : Nat) :
+        ((n+1).choose (j+1) : ℤ) * differences (j+1) f k =
+          (n.choose j : ℤ) * differences (j+1) f k +
+            (n.choose (j+1) : ℤ) * differences (j+1) f k := by
+      rw [Nat.choose_succ_succ, Nat.cast_add, add_mul]
+    have shifted :
+        (∑ j ∈ range (n+1), (n.choose (j+1) : ℤ) * differences (j+1) f k) + f k =
+          ∑ j ∈ range (n+1), (n.choose j : ℤ) * differences j f k := by
+      rw [sum_range_succ, sum_range_succ']
+      simp [differences]
+    rw [sum_range_succ', sum_congr rfl (fun j _ => split j), sum_add_distrib]
+    simp only [Nat.choose_zero_right, Nat.cast_one, one_mul, show differences 0 f k = f k by rfl]
+    rw [add_assoc, shifted]
+    simp only [differences, difference, mul_sub, sum_sub_distrib, ih]
+    rw [show k+1+n = k+(n+1) by omega]
+    ring
+
+def endpoint (n : Nat) : ℤ := row n n
+
+/-- The sign in the Newton coefficient is constant over each pair of degrees. -/
+def endpointTerm (n j : Nat) : ℤ :=
+  (-1 : ℤ)^(j/2) * (if j % 2 = 1 then endpoint (n-j) else if j = n then 1 else 0)
+
+theorem endpointTerm_eq (n j : Nat) (hj : j ≤ n) :
+    differences j (row n) 0 = endpointTerm n j := by
+  have parity : j % 2 = 0 ∨ j % 2 = 1 := by omega
+  rcases parity with even | odd
+  · have e := differences_even (j/2) (n-j) 0 (Nat.zero_le _)
+    rw [show 2*(j/2) = j by omega, show n-j+j = n by omega] at e
+    rw [e, endpointTerm, even, if_neg (by decide : (0 : Nat) ≠ 1)]
+    congr 1
+    by_cases last : j = n
+    · simp [last, row, entringer]
+    · have pos : n-j = (n-j-1)+1 := by omega
+      rw [if_neg last, pos]
+      simp [row, entringer]
+  · have e := differences_odd (j/2) (n-j) 0 (Nat.zero_le _)
+    rw [show 2*(j/2)+1 = j by omega,
+      show n-j+2*(j/2)+1 = n by omega, Nat.sub_zero] at e
+    simpa [endpointTerm, odd, endpoint] using e
+
+open Finset in
+theorem endpoint_recurrence (n : Nat) :
+    endpoint n = ∑ j ∈ range (n+1), (n.choose j : ℤ) * endpointTerm n j := by
+  have e := newton_sum n 0 (row n)
+  rw [Nat.zero_add] at e
+  rw [endpoint, ← e]
+  apply sum_congr rfl
+  intro j hj
+  rw [endpointTerm_eq n j (by simpa using hj)]
+
+end A125054
+
+namespace A125054
+
+open Filter Finset Real
+open scoped Topology
+
+noncomputable def secant (x : ℝ) : ℝ := (cos x)⁻¹
+
+noncomputable def secantAddTangent : ℝ → ℝ := secant + tan
+
+theorem secant_smooth (n : Nat) : ContDiffAt ℝ n secant 0 :=
+  contDiff_cos.contDiffAt.inv (by simp)
+
+theorem tangent_smooth (n : Nat) : ContDiffAt ℝ n tan 0 :=
+  contDiffAt_tan.mpr (by simp)
+
+theorem cos_nonzero_near_zero : ∀ᶠ x : ℝ in 𝓝 0, cos x ≠ 0 :=
+  continuous_cos.continuousAt.eventually_ne (by simp)
+
+theorem secantAddTangent_identity :
+    cos + sin * secantAddTangent =ᶠ[𝓝 (0 : ℝ)] secantAddTangent := by
+  filter_upwards [cos_nonzero_near_zero] with x hx
+  have h := sin_sq_add_cos_sq x
+  change cos x + sin x * (secant x + tan x) = secant x + tan x
+  rw [secant, tan_eq_sin_div_cos]
+  field_simp
+  nlinarith
+
+noncomputable def trigEndpoint (n : Nat) : ℝ := iteratedDeriv n secantAddTangent 0
+
+theorem sin_derivative_zero (j : Nat) :
+    iteratedDeriv j sin 0 = if j % 2 = 1 then (-1 : ℝ)^(j/2) else 0 := by
+  by_cases odd : j % 2 = 1
+  · rw [if_pos odd]
+    conv_lhs => rw [show j = 2*(j/2)+1 by omega]
+    simp
+  · rw [if_neg odd]
+    conv_lhs => rw [show j = 2*(j/2) by omega]
+    simp [iteratedDeriv_even_sin]
+
+theorem cos_derivative_zero (n : Nat) :
+    iteratedDeriv n cos 0 = if n % 2 = 1 then 0 else (-1 : ℝ)^(n/2) := by
+  by_cases odd : n % 2 = 1
+  · rw [if_pos odd]
+    conv_lhs => rw [show n = 2*(n/2)+1 by omega]
+    simp
+  · rw [if_neg odd]
+    conv_lhs => rw [show n = 2*(n/2) by omega]
+    simp [iteratedDeriv_even_cos]
+
+theorem trigEndpoint_recurrence (n : Nat) :
+    trigEndpoint n = iteratedDeriv n cos 0 +
+      ∑ j ∈ range (n+1), (n.choose j : ℝ) * iteratedDeriv j sin 0 * trigEndpoint (n-j) := by
+  have hs : ContDiffAt ℝ n secantAddTangent 0 := (secant_smooth n).add (tangent_smooth n)
+  rw [trigEndpoint, ← secantAddTangent_identity.iteratedDeriv_eq n,
+    iteratedDeriv_add contDiff_cos.contDiffAt (show ContDiffAt ℝ n (sin * secantAddTangent) 0 from contDiff_sin.contDiffAt.mul hs),
+    iteratedDeriv_mul contDiff_sin.contDiffAt hs]
+  rfl
+
+theorem trigEndpoint_eq_endpoint (n : Nat) : trigEndpoint n = (endpoint n : ℝ) := by
   induction n using Nat.strong_induction_on with
   | h n ih =>
-    intro a
-    induction a with
+    rw [trigEndpoint_recurrence, endpoint_recurrence n, Int.cast_sum]
+    have single :
+        (∑ j ∈ range (n+1), if j = n then iteratedDeriv n cos 0 else 0) =
+          iteratedDeriv n cos 0 := by
+      rw [sum_eq_single n]
+      · simp
+      · intro j _ h
+        simp [h]
+      · simp
+    rw [← single, ← sum_add_distrib]
+    apply sum_congr rfl
+    intro j hj
+    have hj' : j ≤ n := by simpa using hj
+    rw [sin_derivative_zero, cos_derivative_zero]
+    by_cases odd : j % 2 = 1
+    · rw [if_pos odd, ih (n-j) (by omega)]
+      by_cases last : j = n
+      · subst j
+        simp [endpointTerm, odd]
+      · simp [endpointTerm, odd, last, mul_assoc]
+    · rw [if_neg odd]
+      by_cases last : j = n
+      · subst j
+        simp [endpointTerm, odd]
+      · simp [endpointTerm, odd, last]
+
+theorem secant_odd_derivative_zero (k : Nat) : iteratedDeriv (2*k+1) secant 0 = 0 := by
+  have even : (fun x => secant (-x)) = secant := by
+    funext x
+    simp [secant]
+  have h := iteratedDeriv_comp_neg (2*k+1) secant (0 : ℝ)
+  rw [even, neg_zero, pow_succ, pow_mul] at h
+  simp at h
+  linarith
+
+theorem tangent_odd_derivative_eq_endpoint (k : Nat) :
+    iteratedDeriv (2*k+1) tan 0 = (endpoint (2*k+1) : ℝ) := by
+  simpa [trigEndpoint, secantAddTangent,
+    iteratedDeriv_add (secant_smooth _) (tangent_smooth _), secant_odd_derivative_zero]
+    using trigEndpoint_eq_endpoint (2*k+1)
+
+open Polynomial
+
+noncomputable def tangentPolynomial : Nat → ℝ[X]
+  | 0 => 1
+  | n+1 => derivative ((1+X^2) * tangentPolynomial n)
+
+theorem tangentPolynomial_coeff (n j : Nat) :
+    (tangentPolynomial n).coeff j = (iterate derivativeStep n origin j : ℝ) := by
+  induction n generalizing j with
+  | zero =>
+    cases j <;> simp [tangentPolynomial, iterate, origin, Polynomial.coeff_one]
+  | succ n ih =>
+    rw [tangentPolynomial, coeff_derivative, add_mul, one_mul, coeff_add, coeff_X_pow_mul']
+    cases j with
     | zero =>
-      intro b _
-      simp [entSum_zero_left, sinCoeff]
-    | succ a iha =>
-      intro b hab
-      have hdiff := entSum_diff a b
-      have h1 := iha (b + 1) (by omega)
-      have h2 := ih (a + b) (by omega) b a (by omega)
-      have hcalc : entSum (a + 1) b = entSum a (b + 1) + entSum b a := by linarith
-      rw [hcalc, h1, h2]
-      by_cases ha : a = 0 <;> by_cases hb : b = 0
-      · subst ha; subst hb
-        simp [cosCoeff, sinCoeff]
-      · subst ha
-        simp only [↓reduceIte, Nat.succ_ne_zero, hb, add_zero, zero_add]
-        exact cosCoeff_succ_add_sinCoeff b
-      · subst hb
-        simp only [ha, ↓reduceIte, Nat.succ_ne_zero, zero_add, add_zero]
-        exact cosCoeff_eq_sinCoeff_succ a
-      · simp [ha, hb]
+      simp [iterate, derivativeStep, ih]
+    | succ j =>
+      rw [if_pos (by omega : 2 ≤ j+1+1), show j+1+1-2 = j by omega, ih, ih]
+      simp [iterate, derivativeStep]
+      ring
 
-private def Cos : PS := PowerSeries.mk fun n => cosCoeff n / (n.factorial : ℚ)
-private def Sin : PS := PowerSeries.mk fun n => sinCoeff n / (n.factorial : ℚ)
-private def Zps : PS := PowerSeries.mk fun n => (entringer n n : ℚ) / (n.factorial : ℚ)
-private def Tan : PS := PowerSeries.mk fun n =>
-  if n % 2 = 1 then (entringer n n : ℚ) / (n.factorial : ℚ) else 0
+noncomputable def tangentExpression (n : Nat) (x : ℝ) : ℝ :=
+  ((1+X^2) * tangentPolynomial n).eval (tan x)
 
-private lemma constantCoeff_Cos : constantCoeff Cos = 1 := by
-  simp [Cos, cosCoeff]
-
-private lemma constantCoeff_Sin : constantCoeff Sin = 0 := by
-  simp [Sin, sinCoeff]
-
-private lemma constantCoeff_Tan : constantCoeff Tan = 0 := by
-  simp [Tan]
-
-private lemma D_Cos : D Cos = -Sin := by
-  ext n
-  rw [coeff_D, map_neg, Cos, Sin, coeff_mk, coeff_mk]
-  have hne : ((n + 1 : ℕ) : ℚ) ≠ 0 := by positivity
-  have hfac : ((n + 1).factorial : ℚ) = ((n + 1 : ℕ) : ℚ) * (n.factorial : ℚ) := by
-    exact_mod_cast Nat.factorial_succ n
-  have hcs := cosCoeff_succ_add_sinCoeff n
-  rw [hfac]
+theorem tangent_hasDerivAt {x : ℝ} (hx : cos x ≠ 0) :
+    HasDerivAt tan (1 + tan x ^ 2) x := by
+  convert hasDerivAt_tan hx using 1
+  rw [tan_eq_sin_div_cos]
+  have h := sin_sq_add_cos_sq x
   field_simp
   linarith
 
-private lemma D_Sin : D Sin = Cos := by
-  ext n
-  rw [coeff_D, Cos, Sin, coeff_mk, coeff_mk]
-  have hne : ((n + 1 : ℕ) : ℚ) ≠ 0 := by positivity
-  have hfac : ((n + 1).factorial : ℚ) = ((n + 1 : ℕ) : ℚ) * (n.factorial : ℚ) := by
-    exact_mod_cast Nat.factorial_succ n
-  rw [hfac, ← cosCoeff_eq_sinCoeff_succ n]
-  field_simp
+theorem tangentExpression_deriv (n : Nat) :
+    deriv (tangentExpression n) =ᶠ[𝓝 (0 : ℝ)] tangentExpression (n+1) := by
+  filter_upwards [cos_nonzero_near_zero] with x hx
+  have h := ((1+X^2) * tangentPolynomial n).hasDerivAt (tan x)
+  have d := h.comp x (tangent_hasDerivAt hx)
+  exact d.deriv.trans (by simp [tangentExpression, tangentPolynomial, mul_comm])
 
-private lemma Cos_sq_add_Sin_sq : Cos ^ 2 + Sin ^ 2 = 1 := by
-  apply eq_of_D_eq
-  · rw [D_add, D_one, show (2 : ℕ) = 1 + 1 from rfl, D_pow, D_pow, D_Cos, D_Sin]
-    ring
-  · simp [constantCoeff_Cos, constantCoeff_Sin]
-
-private lemma Cos_mul_Zps : Cos * Zps = 1 + Sin := by
-  ext n
-  rw [coeff_mul_eq_sum_range, map_add, coeff_one, Sin, coeff_mk]
-  have hfac_ne : (n.factorial : ℚ) ≠ 0 := by positivity
-  have hsum :
-      ∑ i ∈ range (n + 1), coeff i Cos * coeff (n - i) Zps =
-        entSum n 0 / (n.factorial : ℚ) := by
-    unfold entSum
-    simp only [zero_add, range_one, sum_singleton, Nat.choose_self, Nat.cast_one, mul_one,
-      add_zero, Nat.sub_zero]
-    rw [Finset.sum_div]
-    apply Finset.sum_congr rfl
-    intro i hi
-    have hi' : i ≤ n := Nat.lt_succ_iff.mp (mem_range.mp hi)
-    simp only [Cos, Zps, coeff_mk]
-    have hch : (n.choose i : ℚ) * (i.factorial : ℚ) * ((n - i).factorial : ℚ) =
-        (n.factorial : ℚ) := by
-      exact_mod_cast Nat.choose_mul_factorial_mul_factorial hi'
-    have hfi : (i.factorial : ℚ) ≠ 0 := by positivity
-    have hfni : ((n - i).factorial : ℚ) ≠ 0 := by positivity
-    field_simp
-    linear_combination (cosCoeff i * (entringer (n - i) (n - i) : ℚ)) * hch.symm
-  rw [hsum, entSum_eq n n 0 (add_zero n)]
-  cases n with
-  | zero =>
-    simp [cosCoeff, sinCoeff]
-  | succ n =>
-    simp
-
-private lemma Cos_mul_Tan : Cos * Tan = Sin := by
-  ext n
-  have hZ := congr_arg (coeff n) Cos_mul_Zps
-  rw [coeff_mul_eq_sum_range] at hZ ⊢
-  rcases Nat.even_or_odd n with ⟨k, rfl⟩ | ⟨k, rfl⟩
-  · have hsin : coeff (k + k) Sin = 0 := by
-      simp [Sin, sinCoeff, show (k + k) % 2 ≠ 1 by omega]
-    rw [hsin]
-    apply Finset.sum_eq_zero
-    intro i hi
-    have hi' : i ≤ k + k := Nat.lt_succ_iff.mp (mem_range.mp hi)
-    by_cases him : i % 2 = 0
-    · have hrem : (k + k - i) % 2 ≠ 1 := by omega
-      simp [Tan, hrem]
-    · simp [Cos, cosCoeff, him]
-  · have h1 : coeff (2 * k + 1) (1 + Sin) = coeff (2 * k + 1) Sin := by
-      simp [coeff_one]
-    rw [← h1, ← hZ]
-    apply Finset.sum_congr rfl
-    intro i hi
-    have hi' : i ≤ 2 * k + 1 := Nat.lt_succ_iff.mp (mem_range.mp hi)
-    by_cases him : i % 2 = 0
-    · have hrem : (2 * k + 1 - i) % 2 = 1 := by omega
-      simp [Tan, Zps, hrem]
-    · simp [Cos, cosCoeff, him]
-
-private lemma D_Tan : D Tan = 1 + Tan ^ 2 := by
-  have h1 : D (Cos * Tan) = D Sin := congr_arg D Cos_mul_Tan
-  rw [D_mul, D_Cos, D_Sin] at h1
-  have h2 : Cos ^ 2 * D Tan = Cos ^ 2 * (1 + Tan ^ 2) := by
-    calc
-      Cos ^ 2 * D Tan = Cos * (Cos * D Tan) := by ring
-      _ = Cos * (Cos + Sin * Tan) := by
-            have h1' : Cos * D Tan = Cos + Sin * Tan := by linear_combination h1
-            rw [h1']
-      _ = Cos ^ 2 + Sin * (Cos * Tan) := by ring
-      _ = Cos ^ 2 + Sin ^ 2 := by rw [Cos_mul_Tan]; ring
-      _ = 1 := Cos_sq_add_Sin_sq
-      _ = Cos ^ 2 + Sin ^ 2 := Cos_sq_add_Sin_sq.symm
-      _ = Cos ^ 2 + (Cos * Tan) ^ 2 := by rw [Cos_mul_Tan]
-      _ = Cos ^ 2 * (1 + Tan ^ 2) := by ring
-  have hc2 : constantCoeff (Cos ^ 2) = 1 := by
-    simp [constantCoeff_Cos]
-  calc
-    D Tan = ((Cos ^ 2)⁻¹ * Cos ^ 2) * D Tan := by rw [ps_inv_mul_cancel hc2, one_mul]
-    _ = (Cos ^ 2)⁻¹ * (Cos ^ 2 * D Tan) := by rw [mul_assoc]
-    _ = (Cos ^ 2)⁻¹ * (Cos ^ 2 * (1 + Tan ^ 2)) := by rw [h2]
-    _ = ((Cos ^ 2)⁻¹ * Cos ^ 2) * (1 + Tan ^ 2) := by rw [← mul_assoc]
-    _ = 1 + Tan ^ 2 := by rw [ps_inv_mul_cancel hc2, one_mul]
-
-/-! ### Part 3: Stieltjes array `A n k` and Stieltjes CF for tangent numbers -/
-
-private def A : ℕ → ℕ → ℕ
-  | 0, 0 => 1
-  | 0, _ + 1 => 0
-  | _ + 1, 0 => 0
-  | n + 1, k + 1 => A n k + (k + 1) * (k + 2) * A n (k + 2)
-
-private lemma A_eq_zero_of_lt : ∀ n k, n < k → A n k = 0 := by
-  intro n
+theorem tangentExpression_iterated (n : Nat) :
+    iteratedDeriv (n+1) tan =ᶠ[𝓝 (0 : ℝ)] tangentExpression n := by
   induction n with
   | zero =>
-    intro k hk
-    cases k with
-    | zero => omega
-    | succ k => rfl
+    filter_upwards [cos_nonzero_near_zero] with x hx
+    simpa [tangentExpression, tangentPolynomial] using (tangent_hasDerivAt hx).deriv
   | succ n ih =>
-    intro k hk
-    cases k with
-    | zero => omega
-    | succ k =>
-      simp only [A]
-      rw [ih k (by omega), ih (k + 2) (by omega)]
-      simp
+    rw [iteratedDeriv_succ]
+    exact ih.deriv.trans (tangentExpression_deriv n)
 
-private lemma A_diag : ∀ k, A k k = 1 := by
-  intro k
-  induction k with
-  | zero => rfl
-  | succ k ih =>
-    simp only [A, ih, A_eq_zero_of_lt k (k + 2) (by omega), mul_zero, add_zero]
+theorem tangent_derivative_moment (n : Nat) :
+    iteratedDeriv (n+1) tan 0 = (moment derivativeStep n : ℝ) := by
+  rw [(tangentExpression_iterated n).eq_of_nhds, tangentExpression]
+  simp [← coeff_zero_eq_eval_zero, tangentPolynomial_coeff, moment]
 
-private def hTan (k : ℕ) : PS :=
-  C ((k.factorial : ℚ)⁻¹) * Tan ^ k
+theorem endpoint_eq_derivative_moment (k : Nat) :
+    entringer (2*k+1) (2*k+1) = moment derivativeStep (2*k) := by
+  have h := (tangent_odd_derivative_eq_endpoint k).symm.trans (tangent_derivative_moment (2*k))
+  simp only [endpoint, row, Int.cast_natCast] at h
+  exact_mod_cast h
 
-private lemma D_hTan_succ (k : ℕ) :
-    D (hTan (k + 1)) = hTan k + C (((k + 1) * (k + 2) : ℕ) : ℚ) * hTan (k + 2) := by
-  unfold hTan
-  rw [D_C_mul, D_pow, D_Tan]
-  have h1 : C (((k + 1).factorial : ℚ)⁻¹) * C ((k + 1 : ℕ) : ℚ) = C ((k.factorial : ℚ)⁻¹) := by
-    rw [← map_mul]
-    congr 1
-    have hfac : ((k + 1).factorial : ℚ) = ((k + 1 : ℕ) : ℚ) * (k.factorial : ℚ) := by
-      exact_mod_cast Nat.factorial_succ k
-    have hk1 : ((k + 1 : ℕ) : ℚ) ≠ 0 := by positivity
-    have hfk : (k.factorial : ℚ) ≠ 0 := by positivity
-    rw [hfac]
-    field_simp
-  have h2 : C (((k + 1).factorial : ℚ)⁻¹) * C ((k + 1 : ℕ) : ℚ) =
-      C (((k + 1) * (k + 2) : ℕ) : ℚ) * C (((k + 2).factorial : ℚ)⁻¹) := by
-    rw [← map_mul, ← map_mul]
-    congr 1
-    have hfac1 : ((k + 1).factorial : ℚ) = ((k + 1 : ℕ) : ℚ) * (k.factorial : ℚ) := by
-      exact_mod_cast Nat.factorial_succ k
-    have hfac2 : ((k + 2).factorial : ℚ) = ((k + 2 : ℕ) : ℚ) * ((k + 1).factorial : ℚ) := by
-      exact_mod_cast Nat.factorial_succ (k + 1)
-    have hk1 : ((k + 1 : ℕ) : ℚ) ≠ 0 := by positivity
-    have hk2 : ((k + 2 : ℕ) : ℚ) ≠ 0 := by positivity
-    have hfk : (k.factorial : ℚ) ≠ 0 := by positivity
-    rw [hfac2, hfac1]
-    push_cast
-    field_simp
-  calc
-    C (((k + 1).factorial : ℚ)⁻¹) * (C ((k + 1 : ℕ) : ℚ) * Tan ^ k * (1 + Tan ^ 2))
-        = (C (((k + 1).factorial : ℚ)⁻¹) * C ((k + 1 : ℕ) : ℚ)) * Tan ^ k +
-          (C (((k + 1).factorial : ℚ)⁻¹) * C ((k + 1 : ℕ) : ℚ)) * Tan ^ (k + 2) := by
-            rw [pow_add]; ring
-    _ = C ((k.factorial : ℚ)⁻¹) * Tan ^ k +
-          C (((k + 1) * (k + 2) : ℕ) : ℚ) * (C (((k + 2).factorial : ℚ)⁻¹) * Tan ^ (k + 2)) := by
-            congr 1
-            · rw [h1]
-            · rw [h2, mul_assoc]
+end A125054
 
-private lemma coeff_hTan_mul_fact :
-    ∀ n k, coeff n (hTan k) * (n.factorial : ℚ) = (A n k : ℚ) := by
-  intro n
-  induction n with
-  | zero =>
-    intro k
-    cases k with
-    | zero =>
-      simp [hTan, A]
-    | succ k =>
-      simp [hTan, A, coeff_zero_eq_constantCoeff, constantCoeff_Tan]
+namespace A125054
+
+open OMA.S_oeis_a125054
+
+theorem statement_entringer (n k : Nat) :
+    OMA.S_oeis_a125054.entringer n k = A125054.entringer n k := by
+  induction n generalizing k with
+  | zero => simp [OMA.S_oeis_a125054.entringer, A125054.entringer]
   | succ n ih =>
-    intro k
-    have hstep : coeff (n + 1) (hTan k) * ((n + 1).factorial : ℚ) =
-        coeff n (D (hTan k)) * (n.factorial : ℚ) := by
-      rw [coeff_D]
-      have hfac : ((n + 1).factorial : ℚ) = ((n + 1 : ℕ) : ℚ) * (n.factorial : ℚ) := by
-        exact_mod_cast Nat.factorial_succ n
-      rw [hfac]
-      ring
-    rw [hstep]
-    cases k with
-    | zero =>
-      have h0 : hTan 0 = 1 := by simp [hTan]
-      rw [h0, D_one]
-      simp [A]
-    | succ k =>
-      rw [D_hTan_succ, map_add, coeff_C_mul, add_mul, mul_assoc, ih k, ih (k + 2)]
-      simp only [A]
-      push_cast
-      ring
-
-private lemma tangent_eq_A (m : ℕ) : (tangent m : ℚ) = (A (2 * m + 1) 1 : ℚ) := by
-  have h := coeff_hTan_mul_fact (2 * m + 1) 1
-  have h1 : hTan 1 = Tan := by simp [hTan]
-  rw [h1] at h
-  have hodd : (2 * m + 1) % 2 = 1 := by omega
-  have hne : ((2 * m + 1).factorial : ℚ) ≠ 0 := by positivity
-  simp only [Tan, coeff_mk, hodd, ↓reduceIte] at h
-  rw [div_mul_cancel₀ _ hne] at h
-  exact h
-
-private def H (k : ℕ) : PS :=
-  PowerSeries.mk fun m => (A (2 * m + k) k : ℚ)
-
-private lemma H_zero : H 0 = 1 := by
-  ext m
-  cases m with
-  | zero => simp [H, A]
-  | succ m =>
-    simp only [H, coeff_mk, coeff_one, Nat.succ_ne_zero, ↓reduceIte]
-    have h0 : A (2 * (m + 1) + 0) 0 = 0 := by
-      rw [show 2 * (m + 1) + 0 = (2 * m + 1) + 1 by omega]
-      rfl
-    exact_mod_cast h0
-
-private lemma constantCoeff_H (k : ℕ) : constantCoeff (H k) = 1 := by
-  simp [H, A_diag]
-
-private lemma coeff_H_one (m : ℕ) : coeff m (H 1) = (tangent m : ℚ) := by
-  simp [H, tangent_eq_A]
-
-private lemma H_rec (k : ℕ) :
-    H (k + 1) = H k + C (((k + 1) * (k + 2) : ℕ) : ℚ) * X * H (k + 2) := by
-  ext m
-  cases m with
-  | zero =>
-    simp [H, A_diag, mul_assoc]
-  | succ m =>
-    rw [map_add, mul_assoc, coeff_C_mul, coeff_succ_X_mul]
-    simp only [H, coeff_mk]
-    have hidx : 2 * (m + 1) + (k + 1) = (2 * m + k + 2) + 1 := by omega
-    have h1 : 2 * (m + 1) + k = 2 * m + k + 2 := by omega
-    have h2 : 2 * m + (k + 2) = 2 * m + k + 2 := by omega
-    have hA : A ((2 * m + k + 2) + 1) (k + 1) =
-        A (2 * m + k + 2) k + (k + 1) * (k + 2) * A (2 * m + k + 2) (k + 2) := rfl
-    rw [hidx, hA, h1, h2]
-    push_cast
-    ring
-
-private def Sst (k : ℕ) : PS := H (k + 1) * (H k)⁻¹
-private def Pst (k : ℕ) : PS := H k * (H (k + 1))⁻¹
-
-private lemma constantCoeff_Sst (k : ℕ) : constantCoeff (Sst k) = 1 := by
-  simp [Sst, constantCoeff_H]
-
-private lemma constantCoeff_Pst (k : ℕ) : constantCoeff (Pst k) = 1 := by
-  simp [Pst, constantCoeff_H]
-
-private lemma Sst_zero : Sst 0 = H 1 := by
-  simp [Sst, H_zero]
-
-private lemma Pst_mul_Sst (k : ℕ) : Pst k * Sst k = 1 := by
-  unfold Pst Sst
-  calc
-    H k * (H (k + 1))⁻¹ * (H (k + 1) * (H k)⁻¹)
-        = (H k * (H k)⁻¹) * ((H (k + 1))⁻¹ * H (k + 1)) := by ring
-    _ = 1 * 1 := by
-          rw [ps_mul_inv_cancel (constantCoeff_H k), ps_inv_mul_cancel (constantCoeff_H (k + 1))]
-    _ = 1 := one_mul 1
-
-private lemma Pst_rec (k : ℕ) :
-    Pst k = 1 - C (((k + 1) * (k + 2) : ℕ) : ℚ) * X * Sst (k + 1) := by
-  unfold Pst Sst
-  have hrec := H_rec k
-  calc
-    H k * (H (k + 1))⁻¹
-        = (H (k + 1) - C (((k + 1) * (k + 2) : ℕ) : ℚ) * X * H (k + 2)) * (H (k + 1))⁻¹ := by
-            congr 1; linear_combination -hrec
-    _ = H (k + 1) * (H (k + 1))⁻¹ -
-          C (((k + 1) * (k + 2) : ℕ) : ℚ) * X * (H (k + 2) * (H (k + 1))⁻¹) := by ring
-    _ = 1 - C (((k + 1) * (k + 2) : ℕ) : ℚ) * X * (H (k + 2) * (H (k + 1))⁻¹) := by
-          rw [ps_mul_inv_cancel (constantCoeff_H (k + 1))]
-
-/-! ### Part 4: Binomial transform and exact contraction to Bala's CF -/
-
-private def geom : PS := (1 - X)⁻¹
-
-private lemma constantCoeff_one_sub_X : constantCoeff (1 - X : PS) = 1 := by
-  simp
-
-private lemma one_sub_X_mul_geom : (1 - X : PS) * geom = 1 :=
-  ps_mul_inv_cancel constantCoeff_one_sub_X
-
-private lemma hasSubst_X_mul_geom : HasSubst (X * geom) := by
-  apply HasSubst.of_constantCoeff_zero
-  rw [map_mul, mul_eq_zero]
-  left
-  exact PowerSeries.constantCoeff_X
-
-private lemma coeff_geom (n : ℕ) : coeff n geom = 1 := by
-  have hrel : geom = 1 + X * geom := by
-    linear_combination one_sub_X_mul_geom
-  induction n with
-  | zero =>
-    have h0 := congr_arg (coeff 0) hrel
-    simp [map_add, coeff_zero_eq_constantCoeff, constantCoeff_X] at h0
-    rw [coeff_zero_eq_constantCoeff]
-    exact h0
-  | succ k ih =>
-    have hk := congr_arg (coeff (k + 1)) hrel
-    simp [map_add, coeff_one, coeff_succ_X_mul] at hk
-    rw [hk, ih]
-
-private lemma coeff_geom_mul_pow (j k : ℕ) :
-    coeff k (geom * (X * geom) ^ j) = (k.choose j : ℚ) := by
-  induction j generalizing k with
-  | zero =>
-    simp [coeff_geom]
-  | succ j ih =>
-    have hrel : geom * (X * geom) ^ (j + 1) =
-        X * (geom * (X * geom) ^ (j + 1)) + X * (geom * (X * geom) ^ j) := by
-      have h1 : (1 - X) * (geom * (X * geom) ^ (j + 1)) = X * (geom * (X * geom) ^ j) := by
-        calc
-          (1 - X) * (geom * (X * geom) ^ (j + 1))
-              = ((1 - X) * geom) * (X * (geom * (X * geom) ^ j)) := by ring
-          _ = 1 * (X * (geom * (X * geom) ^ j)) := by rw [one_sub_X_mul_geom]
-          _ = X * (geom * (X * geom) ^ j) := one_mul _
-      linear_combination h1
     induction k with
-    | zero =>
-      simp [coeff_zero_eq_constantCoeff, constantCoeff_X]
-    | succ k ihk =>
-      have hk := congr_arg (coeff (k + 1)) hrel
-      simp [map_add, coeff_succ_X_mul] at hk
-      rw [hk, ihk, ih k, Nat.choose_succ_succ, Nat.cast_add, add_comm]
+    | zero => simp [OMA.S_oeis_a125054.entringer, A125054.entringer]
+    | succ k hk => simp [OMA.S_oeis_a125054.entringer, A125054.entringer, ih, hk]
 
-private lemma coeff_X_pow_mul_eq_zero {j k : ℕ} (h : k < j) (f : PS) :
-    coeff k (X ^ j * f) = 0 := by
-  rw [coeff_mul_eq_sum_range]
-  apply Finset.sum_eq_zero
-  intro i hi
-  have hi' : i < j := lt_of_le_of_lt (Nat.lt_succ_iff.mp (mem_range.mp hi)) h
-  rw [coeff_X_pow, if_neg (ne_of_lt hi'), zero_mul]
+theorem statement_denominator (d j : Nat) : T d j = denominator d j := by
+  induction d generalizing j with
+  | zero => rfl
+  | succ d ih => simp [T, denominator, c, fractionWeight, ih]
 
-private lemma coeff_binom (f : PS) (n : ℕ) :
-    coeff n (geom * subst (X * geom) f) =
-      ∑ j ∈ range (n + 1), (n.choose j : ℚ) * coeff j f := by
-  rw [coeff_mul_eq_sum_range]
-  have hsub : ∀ i ∈ range (n + 1),
-      coeff (n - i) (subst (X * geom) f) =
-        ∑ j ∈ range (n + 1), coeff j f * coeff (n - i) ((X * geom) ^ j) := by
-    intro i _
-    have hcs : coeff (n - i) (subst (X * geom) f) =
-        ∑ᶠ j : ℕ, coeff j f * coeff (n - i) ((X * geom) ^ j) := by
-      simpa [PowerSeries.coeff, smul_eq_mul] using
-        PowerSeries.coeff_subst hasSubst_X_mul_geom f (Finsupp.single () (n - i))
-    rw [hcs]
-    rw [finsum_eq_sum_of_support_subset _ (s := range (n + 1))]
-    intro j hj
-    rw [Function.mem_support] at hj
-    rw [Finset.mem_coe, mem_range]
-    by_contra hlt
-    have hge : n + 1 ≤ j := Nat.le_of_not_lt hlt
-    have hp2 : n - i < j := by omega
-    have hz : coeff (n - i) ((X * geom) ^ j) = 0 := by
-      rw [mul_pow]
-      exact coeff_X_pow_mul_eq_zero hp2 _
-    exact hj (by rw [hz, mul_zero])
-  calc
-    ∑ i ∈ range (n + 1), coeff i geom * coeff (n - i) (subst (X * geom) f)
-        = ∑ i ∈ range (n + 1), coeff i geom *
-            ∑ j ∈ range (n + 1), coeff j f * coeff (n - i) ((X * geom) ^ j) := by
-          apply Finset.sum_congr rfl
-          intro i hi
-          rw [hsub i hi]
-    _ = ∑ i ∈ range (n + 1), ∑ j ∈ range (n + 1),
-          coeff j f * (coeff i geom * coeff (n - i) ((X * geom) ^ j)) := by
-          apply Finset.sum_congr rfl
-          intro i _
-          rw [Finset.mul_sum]
-          apply Finset.sum_congr rfl
-          intro j _
-          ring
-    _ = ∑ j ∈ range (n + 1), ∑ i ∈ range (n + 1),
-          coeff j f * (coeff i geom * coeff (n - i) ((X * geom) ^ j)) := Finset.sum_comm
-    _ = ∑ j ∈ range (n + 1), coeff j f * coeff n (geom * (X * geom) ^ j) := by
-          apply Finset.sum_congr rfl
-          intro j _
-          rw [← Finset.mul_sum, ← coeff_mul_eq_sum_range]
-    _ = ∑ j ∈ range (n + 1), (n.choose j : ℚ) * coeff j f := by
-          apply Finset.sum_congr rfl
-          intro j _
-          rw [coeff_geom_mul_pow, mul_comm]
+theorem statement_series (d : Nat) : G d = conjecturedSeries d := by
+  rw [G, statement_denominator, conjecturedSeries]
 
-private def φ : PS →ₐ[ℚ] PS := substAlgHom (R := ℚ) hasSubst_X_mul_geom
+theorem statement_sequence (n : Nat) : a n = moment original n := by
+  rw [a, original_binomial_derivative]
+  simp only [tangent, statement_entringer, endpoint_eq_derivative_moment]
 
-private lemma φ_apply (f : PS) : φ f = subst (X * geom) f :=
-  congr_fun (PowerSeries.coe_substAlgHom (R := ℚ) hasSubst_X_mul_geom) f
+end A125054
 
-private lemma φ_C (r : ℚ) : φ (C r) = C r := by
-  simpa [φ] using (substAlgHom (R := ℚ) hasSubst_X_mul_geom).commutes r
-
-private lemma φ_X : φ X = X * geom := by
-  rw [φ_apply, subst_X hasSubst_X_mul_geom]
-
-private lemma constantCoeff_φ (f : PS) : constantCoeff (φ f) = constantCoeff f := by
-  rw [φ_apply, ← coeff_zero_eq_constantCoeff]
-  have hcs : coeff 0 (subst (X * geom) f) =
-      ∑ᶠ j : ℕ, coeff j f * coeff 0 ((X * geom) ^ j) := by
-    simpa [PowerSeries.coeff, smul_eq_mul] using
-      PowerSeries.coeff_subst hasSubst_X_mul_geom f (Finsupp.single () 0)
-  rw [hcs, finsum_eq_single _ 0]
-  · simp
-  · intro j hj
-    have hz : coeff 0 ((X * geom) ^ j) = 0 := by
-      rw [mul_pow]
-      exact coeff_X_pow_mul_eq_zero (Nat.pos_of_ne_zero hj) _
-    rw [hz, mul_zero]
-
-private def P (k : ℕ) : PS := φ (Pst k)
-private def Q (k : ℕ) : PS := (1 - X) * P k
-
-private lemma constantCoeff_P (k : ℕ) : constantCoeff (P k) = 1 := by
-  rw [P, constantCoeff_φ, constantCoeff_Pst]
-
-private lemma constantCoeff_Q (k : ℕ) : constantCoeff (Q k) = 1 := by
-  simp [Q, constantCoeff_P]
-
-private lemma P_mul_φ_Sst (k : ℕ) : P k * φ (Sst k) = 1 := by
-  rw [P, ← map_mul, Pst_mul_Sst, map_one]
-
-private lemma Q_inv_eq (k : ℕ) : (Q k)⁻¹ = geom * φ (Sst k) := by
-  apply ps_inv_eq_of_mul_eq_one (constantCoeff_Q k)
-  unfold Q
-  calc
-    (1 - X) * P k * (geom * φ (Sst k))
-        = ((1 - X) * geom) * (P k * φ (Sst k)) := by ring
-    _ = 1 * 1 := by rw [one_sub_X_mul_geom, P_mul_φ_Sst]
-    _ = 1 := one_mul 1
-
-private lemma P_rec (k : ℕ) :
-    P k = 1 - C (((k + 1) * (k + 2) : ℕ) : ℚ) * X * (Q (k + 1))⁻¹ := by
-  have h := congr_arg φ (Pst_rec k)
-  simp only [map_sub, map_one, map_mul, φ_C, φ_X] at h
-  rw [P, h, Q_inv_eq]
-  ring
-
-private lemma P_mul_Q (k : ℕ) :
-    P k * Q (k + 1) = Q (k + 1) - C (((k + 1) * (k + 2) : ℕ) : ℚ) * X := by
-  calc
-    P k * Q (k + 1)
-        = (1 - C (((k + 1) * (k + 2) : ℕ) : ℚ) * X * (Q (k + 1))⁻¹) * Q (k + 1) := by
-            rw [P_rec]
-    _ = Q (k + 1) - C (((k + 1) * (k + 2) : ℕ) : ℚ) * X * ((Q (k + 1))⁻¹ * Q (k + 1)) := by
-          ring
-    _ = Q (k + 1) - C (((k + 1) * (k + 2) : ℕ) : ℚ) * X := by
-          rw [ps_inv_mul_cancel (constantCoeff_Q (k + 1)), mul_one]
-
-private def Tinf (j : ℕ) : PS :=
-  if j % 2 = 0 then
-    Q (j + 1) - C ((j + 2 : ℕ) : ℚ) * X
-  else
-    1 - C (c j : ℚ) * X * (Q (j + 2) - C ((j + 3 : ℕ) : ℚ) * X)⁻¹
-
-private lemma Tinf_even (m : ℕ) :
-    Tinf (2 * m) = Q (2 * m + 1) - C ((2 * m + 2 : ℕ) : ℚ) * X := by
-  have h : (2 * m) % 2 = 0 := by omega
-  simp [Tinf, h]
-
-private lemma Tinf_odd (m : ℕ) :
-    Tinf (2 * m + 1) = 1 - C (c (2 * m + 1) : ℚ) * X * (Tinf (2 * m + 2))⁻¹ := by
-  have h1 : (2 * m + 1) % 2 ≠ 0 := by omega
-  have h2 : (2 * m + 2) % 2 = 0 := by omega
-  simp only [Tinf, h1, h2, ↓reduceIte]
-
-private lemma constantCoeff_Tinf (j : ℕ) : constantCoeff (Tinf j) = 1 := by
-  unfold Tinf
-  split_ifs
-  · simp [constantCoeff_Q]
-  · simp [mul_assoc]
-
-private lemma c_even (m : ℕ) : (c (2 * m) : ℚ) = ((2 * m + 3 : ℕ) : ℚ) ^ 2 := by
-  unfold c
-  have h1 : (2 * m) / 2 = m := by omega
-  have h2 : (2 * m) % 2 = 0 := by omega
-  rw [h1, h2, Nat.sub_zero]
-  push_cast
-  ring
-
-private lemma c_odd (m : ℕ) :
-    (c (2 * m + 1) : ℚ) = ((2 * m + 2 : ℕ) : ℚ) * ((2 * m + 4 : ℕ) : ℚ) := by
-  unfold c
-  have h1 : (2 * m + 1) / 2 = m := by omega
-  have h2 : (2 * m + 1) % 2 = 1 := by omega
-  rw [h1, h2]
-  have hge : 1 ≤ (2 * m + 3) ^ 2 := by nlinarith
-  rw [Nat.cast_sub hge]
-  push_cast
-  ring
-
-private lemma Tinf_rec (j : ℕ) :
-    Tinf j = 1 - C (c j : ℚ) * X * (Tinf (j + 1))⁻¹ := by
-  rcases Nat.even_or_odd j with ⟨m, rfl⟩ | ⟨m, rfl⟩
-  · rw [show m + m = 2 * m by omega]
-    set a : ℚ := ((2 * m + 2 : ℕ) : ℚ)
-    set b : ℚ := ((2 * m + 3 : ℕ) : ℚ)
-    set d : ℚ := ((2 * m + 4 : ℕ) : ℚ)
-    have hba : b = a + 1 := by simp only [a, b]; push_cast; ring
-    have hce : (c (2 * m) : ℚ) = b ^ 2 := c_even m
-    have hco : (c (2 * m + 1) : ℚ) = a * d := c_odd m
-    have hU2 : Q (2 * m + 3) = Tinf (2 * m + 2) + C d * X := by
-      have h := Tinf_even (m + 1)
-      rw [show 2 * (m + 1) = 2 * m + 2 by omega] at h
-      rw [show 2 * m + 2 + 1 = 2 * m + 3 by omega,
-        show 2 * m + 2 + 2 = 2 * m + 4 by omega] at h
-      linear_combination -h
-    have hT1_mul : Tinf (2 * m + 1) * Tinf (2 * m + 2) = Tinf (2 * m + 2) - C (a * d) * X := by
-      rw [Tinf_odd, hco]
-      calc
-        (1 - C (a * d) * X * (Tinf (2 * m + 2))⁻¹) * Tinf (2 * m + 2)
-            = Tinf (2 * m + 2) - C (a * d) * X * ((Tinf (2 * m + 2))⁻¹ * Tinf (2 * m + 2)) := by
-              ring
-        _ = Tinf (2 * m + 2) - C (a * d) * X := by
-              rw [ps_inv_mul_cancel (constantCoeff_Tinf (2 * m + 2)), mul_one]
-    have hPQ2 : P (2 * m + 2) * Q (2 * m + 3) = Tinf (2 * m + 1) * Tinf (2 * m + 2) := by
-      have h := P_mul_Q (2 * m + 2)
-      have hcast : (((2 * m + 2 + 1) * (2 * m + 2 + 2) : ℕ) : ℚ) = b * d := by
-        simp only [b, d]; push_cast; ring
-      rw [hcast] at h
-      rw [h, hU2, hT1_mul]
-      have hC : C d - C (b * d) = -C (a * d) := by
-        rw [← map_sub, ← map_neg]; congr 1; rw [hba]; ring
-      linear_combination X * hC
-    have hT0_P : Tinf (2 * m) * P (2 * m + 2) =
-        (1 - C b * X) * P (2 * m + 2) - C (a * b) * X := by
-      have hP1 := P_mul_Q (2 * m + 1)
-      have hcast : (((2 * m + 1 + 1) * (2 * m + 1 + 2) : ℕ) : ℚ) = a * b := by
-        simp only [a, b]; push_cast; ring
-      rw [hcast] at hP1
-      have hQ1 : Q (2 * m + 1) * P (2 * m + 2) =
-          (1 - X) * P (2 * m + 2) - C (a * b) * X := by
-        have hQ2_def : Q (2 * m + 2) = (1 - X) * P (2 * m + 2) := rfl
-        have h1 : (1 - X) * (P (2 * m + 1) * Q (2 * m + 2)) =
-            (1 - X) * (Q (2 * m + 2) - C (a * b) * X) := congr_arg ((1 - X) * ·) hP1
-        have h2 : (1 - X) * (Q (2 * m + 1) * P (2 * m + 2)) =
-            (1 - X) * ((1 - X) * P (2 * m + 2) - C (a * b) * X) := by
-          calc
-            (1 - X) * (Q (2 * m + 1) * P (2 * m + 2))
-                = (1 - X) * (((1 - X) * P (2 * m + 1)) * P (2 * m + 2)) := rfl
-            _ = (1 - X) * (P (2 * m + 1) * ((1 - X) * P (2 * m + 2))) := by ring
-            _ = (1 - X) * (P (2 * m + 1) * Q (2 * m + 2)) := by rw [← hQ2_def]
-            _ = (1 - X) * (Q (2 * m + 2) - C (a * b) * X) := h1
-            _ = (1 - X) * ((1 - X) * P (2 * m + 2) - C (a * b) * X) := by rw [hQ2_def]
-        calc
-          Q (2 * m + 1) * P (2 * m + 2)
-              = (geom * (1 - X)) * (Q (2 * m + 1) * P (2 * m + 2)) := by
-                  rw [mul_comm geom, one_sub_X_mul_geom, one_mul]
-          _ = geom * ((1 - X) * (Q (2 * m + 1) * P (2 * m + 2))) := by rw [mul_assoc]
-          _ = geom * ((1 - X) * ((1 - X) * P (2 * m + 2) - C (a * b) * X)) := by rw [h2]
-          _ = (geom * (1 - X)) * ((1 - X) * P (2 * m + 2) - C (a * b) * X) := by rw [← mul_assoc]
-          _ = (1 - X) * P (2 * m + 2) - C (a * b) * X := by
-                rw [mul_comm geom, one_sub_X_mul_geom, one_mul]
-      rw [Tinf_even, sub_mul, hQ1]
-      have hC : C b = 1 + C a := by
-        rw [← map_one C, ← map_add]; congr 1; rw [hba]; ring
-      rw [hC]
-      ring
-    have hmain : Tinf (2 * m) * (Tinf (2 * m + 1) * Tinf (2 * m + 2)) =
-        (Tinf (2 * m + 1) - C (b ^ 2) * X) * Tinf (2 * m + 2) := by
-      calc
-        Tinf (2 * m) * (Tinf (2 * m + 1) * Tinf (2 * m + 2))
-            = Tinf (2 * m) * (P (2 * m + 2) * Q (2 * m + 3)) := by rw [hPQ2]
-        _ = (Tinf (2 * m) * P (2 * m + 2)) * Q (2 * m + 3) := by ring
-        _ = ((1 - C b * X) * P (2 * m + 2) - C (a * b) * X) * Q (2 * m + 3) := by rw [hT0_P]
-        _ = (1 - C b * X) * (P (2 * m + 2) * Q (2 * m + 3)) -
-              C (a * b) * X * Q (2 * m + 3) := by ring
-        _ = (1 - C b * X) * (Tinf (2 * m + 2) - C (a * d) * X) -
-              C (a * b) * X * (Tinf (2 * m + 2) + C d * X) := by rw [hPQ2, hT1_mul, hU2]
-        _ = (Tinf (2 * m + 2) - C (a * d) * X) -
-              (C b + C (a * b)) * X * Tinf (2 * m + 2) +
-              (C b * C (a * d) - C (a * b) * C d) * X ^ 2 := by ring
-        _ = Tinf (2 * m + 1) * Tinf (2 * m + 2) -
-              C (b ^ 2) * X * Tinf (2 * m + 2) + 0 * X ^ 2 := by
-            rw [← hT1_mul]
-            have hC1 : C b + C (a * b) = C (b ^ 2) := by
-              rw [← map_add]; congr 1; rw [hba]; ring
-            have hC2 : C b * C (a * d) - C (a * b) * C d = 0 := by
-              rw [← map_mul, ← map_mul, ← map_sub]; simp [show b * (a * d) - a * b * d = 0 by ring]
-            rw [hC1, hC2]
-        _ = (Tinf (2 * m + 1) - C (b ^ 2) * X) * Tinf (2 * m + 2) := by ring
-    have hstep : Tinf (2 * m) * Tinf (2 * m + 1) = Tinf (2 * m + 1) - C (b ^ 2) * X := by
-      calc
-        Tinf (2 * m) * Tinf (2 * m + 1)
-            = Tinf (2 * m) * (Tinf (2 * m + 1) * Tinf (2 * m + 2)) * (Tinf (2 * m + 2))⁻¹ := by
-                rw [mul_assoc, mul_assoc, ps_mul_inv_cancel (constantCoeff_Tinf (2 * m + 2)),
-                  mul_one]
-        _ = (Tinf (2 * m + 1) - C (b ^ 2) * X) * Tinf (2 * m + 2) * (Tinf (2 * m + 2))⁻¹ := by
-              rw [hmain]
-        _ = Tinf (2 * m + 1) - C (b ^ 2) * X := by
-              rw [mul_assoc, ps_mul_inv_cancel (constantCoeff_Tinf (2 * m + 2)), mul_one]
-    rw [hce]
-    calc
-      Tinf (2 * m)
-          = (Tinf (2 * m) * Tinf (2 * m + 1)) * (Tinf (2 * m + 1))⁻¹ := by
-              rw [mul_assoc, ps_mul_inv_cancel (constantCoeff_Tinf (2 * m + 1)), mul_one]
-      _ = (Tinf (2 * m + 1) - C (b ^ 2) * X) * (Tinf (2 * m + 1))⁻¹ := by rw [hstep]
-      _ = Tinf (2 * m + 1) * (Tinf (2 * m + 1))⁻¹ - C (b ^ 2) * X * (Tinf (2 * m + 1))⁻¹ := by
-            ring
-      _ = 1 - C (b ^ 2) * X * (Tinf (2 * m + 1))⁻¹ := by
-            rw [ps_mul_inv_cancel (constantCoeff_Tinf (2 * m + 1))]
-  · exact Tinf_odd m
-
-private def Ginf : PS := geom * (1 + C (2 : ℚ) * X * (Tinf 0)⁻¹)
-
-private lemma Ginf_eq_binom : Ginf = geom * subst (X * geom) (Sst 0) := by
-  unfold Ginf
-  congr 1
-  rw [← φ_apply]
-  have hT0 : Tinf 0 = P 0 * Q 1 := by
-    have h1 := Tinf_even 0
-    have h2 := P_mul_Q 0
-    simp only [mul_zero, zero_add, Nat.cast_ofNat] at h1
-    simp only [zero_add, one_mul, Nat.cast_ofNat] at h2
-    rw [h1, h2]
-  have hQ1 : Tinf 0 + C (2 : ℚ) * X = Q 1 := by
-    have h1 := Tinf_even 0
-    simp only [mul_zero, zero_add, Nat.cast_ofNat] at h1
-    linear_combination h1
-  have hmul : P 0 * (1 + C (2 : ℚ) * X * (Tinf 0)⁻¹) = 1 := by
-    calc
-      P 0 * (1 + C (2 : ℚ) * X * (Tinf 0)⁻¹)
-          = P 0 * ((Tinf 0 + C (2 : ℚ) * X) * (Tinf 0)⁻¹) := by
-              have hinv := ps_mul_inv_cancel (constantCoeff_Tinf 0)
-              linear_combination -P 0 * hinv
-      _ = (P 0 * Q 1) * (Tinf 0)⁻¹ := by rw [hQ1, mul_assoc]
-      _ = Tinf 0 * (Tinf 0)⁻¹ := by rw [← hT0]
-      _ = 1 := ps_mul_inv_cancel (constantCoeff_Tinf 0)
-  have hinv := P_mul_φ_Sst 0
-  calc
-    1 + C (2 : ℚ) * X * (Tinf 0)⁻¹
-        = (φ (Sst 0) * P 0) * (1 + C (2 : ℚ) * X * (Tinf 0)⁻¹) := by
-            rw [mul_comm (φ (Sst 0)), hinv, one_mul]
-    _ = φ (Sst 0) * (P 0 * (1 + C (2 : ℚ) * X * (Tinf 0)⁻¹)) := by rw [mul_assoc]
-    _ = φ (Sst 0) := by rw [hmul, mul_one]
-
-private lemma coeff_Ginf (n : ℕ) : coeff n Ginf = (a n : ℚ) := by
-  rw [Ginf_eq_binom, coeff_binom]
-  simp only [a, Nat.cast_sum, Nat.cast_mul, Sst_zero, coeff_H_one]
-
-/-! ### Part 5: Convergence of the depth-`d` truncation `G d` -/
-
-private lemma constantCoeff_T : ∀ d j, constantCoeff (T d j) = 1 := by
-  intro d
-  induction d with
-  | zero => intro j; simp [T]
-  | succ d _ => intro j; simp [T, mul_assoc]
-
-private lemma coeff_T_eq_Tinf :
-    ∀ d j k, k ≤ d → coeff k (T d j) = coeff k (Tinf j) := by
-  intro d
-  induction d with
-  | zero =>
-    intro j k hk
-    have hk0 : k = 0 := by omega
-    subst hk0
-    rw [coeff_zero_eq_constantCoeff, constantCoeff_T, constantCoeff_Tinf]
-  | succ d ih =>
-    intro j k hk
-    rw [T, Tinf_rec j]
-    cases k with
-    | zero =>
-      simp [mul_assoc]
-    | succ k =>
-      simp only [map_sub, coeff_one, Nat.succ_ne_zero, ↓reduceIte, mul_assoc,
-        coeff_C_mul, coeff_succ_X_mul]
-      have hinv := coeff_inv_congr (constantCoeff_T d (j + 1)) (constantCoeff_Tinf (j + 1))
-        (fun i hi => ih (j + 1) i hi) k (by omega)
-      rw [hinv]
-
-private lemma coeff_G_eq_Ginf (n d : ℕ) (hd : n ≤ d) :
-    coeff n (G d) = coeff n Ginf := by
-  unfold G Ginf geom
-  rw [coeff_mul_eq_sum_range, coeff_mul_eq_sum_range]
-  apply Finset.sum_congr rfl
-  intro i _
-  congr 1
-  cases h : n - i with
-  | zero =>
-    simp [mul_assoc]
-  | succ k =>
-    simp only [map_add, coeff_one, Nat.succ_ne_zero, ↓reduceIte, mul_assoc,
-      coeff_C_mul, coeff_succ_X_mul]
-    have hinv := coeff_inv_congr (constantCoeff_T d 0) (constantCoeff_Tinf 0)
-      (fun j hj => coeff_T_eq_Tinf d 0 j (le_trans hj hd)) k (by omega)
-    rw [hinv]
-
-end
-
-end OMA.S_oeis_a125054_Proof
-
-open OMA.S_oeis_a125054 OMA.S_oeis_a125054_Proof in
 theorem OMA.solution : type_of% @OMA.S_oeis_a125054.main := by
   intro n
-  refine ⟨n, fun d hd => ?_⟩
-  rw [coeff_G_eq_Ginf n d hd, coeff_Ginf]
+  obtain ⟨N, h⟩ := A125054.eventually_coeff_conjecturedSeries n
+  refine ⟨N, fun d hd => ?_⟩
+  rw [A125054.statement_series, A125054.statement_sequence]
+  exact h d hd
+

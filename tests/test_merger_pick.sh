@@ -48,6 +48,14 @@ unknown=$(row 1107 "$SHA_A" success 'check-proof #10' unknown)
   : > next.tsv; touch spool/c.new
   load_sorted_merger_queue
   [[ $QI == 0 && ${#QL[@]} == 0 && ! -e spool/c.new ]]
+  # A run that owns a saved review row or file turn (a cold restore) is never dropped as a duplicate.
+  for saved in writer-turns review-rows; do
+    rm -f done/1099.1; mkdir -p "$saved"; : > "$saved/1099.1"; touch spool/c.new; DROPPED=0
+    printf '1\t10\t%s\n' "$check" "$batch" "$revised" "$duplicate" > next.tsv
+    load_sorted_merger_queue
+    [[ ${#QL[@]} == 4 && ! -e done/1099.1 && $DROPPED == 0 ]] || { echo "duplicate with a saved $saved entry dropped"; exit 1; }
+    rm -f "$saved/1099.1"
+  done
 )
 
 expect() {
@@ -139,8 +147,8 @@ echo 'Passed merger queue selection, fallback and checkpoint checks.'
     pick_merger_row
     [[ ${QL[QI]} == "$failure" && $PICKED_SETTLED == 1 ]]
     # The dispatcher's settled branch only retires this exact run.
-    ID=b10-aaaaaaaaaaaa; ATT=3
-    sed -n '/^    if (( PICKED_SETTLED )); then/,/^    fi$/p' "$loop" > settled.sh
+    ID=b10-aaaaaaaaaaaa; ATT=3; i=1
+    sed -n '/^    if (( PICKED_SETTLED ))/,/^    fi$/p' "$loop" > settled.sh
     for _attempt in 1; do source settled.sh; exit 1; done
     [[ -f done/b10-aaaaaaaaaaaa.3 && $(wc -l <<< "$(ls done)") -eq 4 ]]
     rm -f done/*
@@ -148,7 +156,36 @@ echo 'Passed merger queue selection, fallback and checkpoint checks.'
   QL=("$failure"); QI=0
   rm base/.github/merger-held-batch.tsv; load_held_batch_rows
   pick_merger_row
-    [[ ${QL[QI]} == "$failure" && $PICKED_SETTLED == 0 ]]
+  [[ ${QL[QI]} == "$failure" && $PICKED_SETTLED == 0 ]]
+
+  reaches_worker() {
+    local ID SHA ATT URL UPD CONC TITLE MODE i=1 QI=1 PICKED_SETTLED=0
+    IFS=$'\t' read -r ID SHA ATT URL UPD CONC TITLE MODE <<< "$1"
+    for _attempt in 1; do source ./settled.sh; return 0; done
+    return 1
+  }
+  reaches_worker "$failure"   # restored row awaiting its first verdict
+  touch "done/pr.10.$SHA_A"
+  for candidate in "${failure/$SHA_A/${SHA_A%?}b}" "${failure//10/11}" \
+    "${failure/fixture\/repo/other\/repo}" "${failure/pr-10-/pr-11-}" "${failure/b10-/b11-}" \
+    "${failure/$'\t3\t'/$'\t1\t'}" "${failure/failure/cancelled}" "$failure"$'\textra' "$check" "$retry"; do
+    reaches_worker "$candidate" || { echo "row retired without its own receipt: $candidate"; exit 1; }
+  done
+  # A saved file turn (a given-up filing-order turn) or review row sends the settled row to a worker, which retires it.
+  for saved in "$ROOT/writer-turns" "$ROOT/review-rows"; do
+    mkdir -p "$saved"; : > "$saved/b10-aaaaaaaaaaaa.3"
+    reaches_worker "$failure" || { echo "row retired with a saved ${saved##*/} entry"; exit 1; }
+    [[ ! -e done/b10-aaaaaaaaaaaa.3 ]]; rm -f "$saved/b10-aaaaaaaaaaaa.3"
+  done
+  # If the run receipt cannot be saved the dispatcher restores the cursor.
+  IFS=$'\t' read -r ID SHA ATT URL UPD CONC TITLE MODE <<< "$failure"
+  i=1; QI=1
+  touch() { return 1; }
+  for _attempt in 1; do source ./settled.sh; exit 1; done
+  [[ $QI == 0 && ! -e "done/$ID.$ATT" ]]
+  unset -f touch
+  if reaches_worker "$failure"; then exit 1; fi
+  [[ -f "done/$ID.$ATT" ]]
 )
 
 # Compare the rank input to the unchanged sorts, including durable effects of
@@ -201,7 +238,8 @@ echo 'Passed merger queue selection, fallback and checkpoint checks.'
   ROOT=$(mktemp -d); trap 'rm -rf -- "$ROOT"' EXIT
   export ROOT REPO=fixture/repository
   cd "$ROOT"; mkdir -p base_1/tools base_1/data done remerge batch/b7-example
-  cp "$repo/tools/verdict_one.sh" base_1/tools/
+  cp "$repo/tools/verdict_one.sh" "$repo/tools/gh_get.sh" base_1/tools/
+  export GH_GET_PAUSE=0
   printf '{"problems":[]}\n' > base_1/data/catalog.json
   echo 7 > batch/b7-example/pr.txt
   printf '{"verdict":"rejected","reason":"invalid proof"}\n' > batch/b7-example/verdict.json
@@ -211,7 +249,7 @@ echo 'Passed merger queue selection, fallback and checkpoint checks.'
     printf '%s\n' "$*" >> "$ROOT/api-calls"
     case "$*" in
       'api repos/fixture/repository/pulls/7') cat "$ROOT/pr.json" ;;
-      'api repos/fixture/repository/pulls/7/files') echo '[{"filename":"proofs/example.lean","status":"added"}]' ;;
+      'api repos/fixture/repository/pulls/7/files') echo '[{"filename":"proofs/example.lean","status":"added","contents_url":"https://api.github.com/repos/fixture/repository/contents/proofs/example.lean?ref='"$HEAD_SHA"'"}]' ;;
       *) return 1 ;;
     esac
   }
@@ -239,7 +277,7 @@ echo 'Passed merger queue selection, fallback and checkpoint checks.'
         if [[ -e "$ROOT/transient" ]]; then echo 'gh: HTTP 503' >&2; return 1; fi
         cat "$ROOT/pr.json"
         ;;
-      'api repos/fixture/repository/pulls/7/files') echo '[{"filename":"proofs/example.lean","status":"added"}]' ;;
+      'api repos/fixture/repository/pulls/7/files') echo '[{"filename":"proofs/example.lean","status":"added","contents_url":"https://api.github.com/repos/fixture/repository/contents/proofs/example.lean?ref='"$HEAD_SHA"'"}]' ;;
       *) return 1 ;;
     esac
   }
@@ -253,4 +291,18 @@ echo 'Passed merger queue selection, fallback and checkpoint checks.'
   rm transient; touch done/b7-retry.3
   (set +e; OMA_COMMENT_EVERY=99999999999 verdict b7-retry "$SHA_A" 3 url 0 1 failure 'batch #7' batch)
   [[ -e done/b7-retry.3 && -e "done/pr.7.$SHA_A" && $(wc -l < verdicts.log) == 1 ]]
+)
+
+# Acknowledged rows remain checkpointable and should not occupy a review slot.
+(
+  ROOT=$(mktemp -d); trap 'rm -rf -- "$ROOT"' EXIT
+  SLOT_HEADS=(); OMA_ORDER_MODE=off
+  printf '10.%s\t1105.1\n' "$SHA_A" > "$ROOT/writer-pending.tsv"
+  load_durable_writer_hints
+  valid_batch=$(row b10-aaaaaaaaaaaa "$SHA_A" success 'batch #10' batch)
+  QL=("$legacy" "$valid_batch" "$check" "$wrong_batch" "$revised"); QI=0
+  expect "$wrong_batch" ''; expect "$revised" ''
+  [[ $(checkpoint) == "$(printf '%s\n' "$legacy" "$valid_batch" "$check")" ]]
+  : > "$ROOT/writer-pending.tsv"; load_durable_writer_hints
+  expect "$legacy" ''; expect "$valid_batch" ''; expect "$check" ''
 )

@@ -18,31 +18,14 @@ noncomputable instance : DecidableEq X := Classical.decEq _
 abbrev L := WithTop (Finset X)
 
 theorem chain_countable (C : Set L) (hC : IsChain (· ≤ ·) C) : C.Countable := by
-  let f : C → Option ℕ := fun c => match c.1 with
-    | ⊤ => none
-    | (s : Finset X) => some s.card
-  have hf : Function.Injective f := by
-    rintro ⟨c, hc⟩ ⟨d, hd⟩ h
-    apply Subtype.ext
-    induction c using WithTop.recTopCoe with
-    | top =>
-      induction d using WithTop.recTopCoe with
-      | top => rfl
-      | coe t => simp [f] at h
-    | coe s =>
-      induction d using WithTop.recTopCoe with
-      | top => simp [f] at h
-      | coe t =>
-        simp only [f, Option.some.injEq] at h
-        show (s : L) = t
-        by_cases hst : (s : L) = t
-        · exact hst
-        · rcases hC hc hd hst with h1 | h1
-          · rw [WithTop.coe_le_coe] at h1
-            exact congrArg _ (Finset.eq_of_subset_of_card_le h1 h.ge)
-          · rw [WithTop.coe_le_coe] at h1
-            exact congrArg _ (Finset.eq_of_subset_of_card_le h1 h.le).symm
-  exact Set.countable_coe_iff.mp hf.countable
+  have key (c d : L) (h1 : c ≤ d) (h : WithTop.map Finset.card c = WithTop.map Finset.card d) :
+      c = d := by
+    induction c using WithTop.recTopCoe <;> induction d using WithTop.recTopCoe <;> simp_all
+    exact Finset.eq_of_subset_of_card_le h1 h.ge
+  refine (Set.mapsTo_univ (WithTop.map Finset.card) C).countable_of_injOn
+    (fun c hc d hd h => ?_) Set.countable_univ
+  rcases hC.total hc hd with h1 | h1
+  exacts [key _ _ h1 h, (key _ _ h1 h.symm).symm]
 
 end OMA.P_mo_282925
 
@@ -50,9 +33,7 @@ open OMA.P_mo_282925 in
 theorem OMA.solution : type_of% @OMA.S_mo_282925.main := by
   intro h
   let g : X → L := fun x => (({x} : Finset X) : L)
-  have hg : Function.Injective g := by
-    intro x y hxy
-    simpa [g] using hxy
+  have hg : Function.Injective g := fun x y h => by simpa [g] using h
   have hA : IsAntichain (· ≤ ·) (Set.range g) := by
     rintro _ ⟨x, rfl⟩ _ ⟨y, rfl⟩ hne hle
     apply hne
@@ -60,8 +41,5 @@ theorem OMA.solution : type_of% @OMA.S_mo_282925.main := by
     rw [hle]
   obtain ⟨C, hC, hcard⟩ := h L (Set.range g) hA
   rw [Cardinal.mk_range_eq g hg, Cardinal.mk_set, Cardinal.mk_set, Cardinal.mk_nat] at hcard
-  have hle : Cardinal.mk C ≤ Cardinal.aleph0 :=
-    Cardinal.mk_le_aleph0_iff.mpr (chain_countable C hC).to_subtype
-  have h1 : (2 : Cardinal) ^ Cardinal.mk C ≤ 2 ^ Cardinal.aleph0 :=
-    Cardinal.power_le_power_left two_ne_zero hle
-  exact absurd (hcard.trans h1) (not_le.mpr (Cardinal.cantor _))
+  exact absurd (hcard.trans (Cardinal.power_le_power_left two_ne_zero
+    (Cardinal.mk_le_aleph0_iff.mpr (chain_countable C hC).to_subtype))) (not_le.mpr (Cardinal.cantor _))

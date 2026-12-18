@@ -824,124 +824,15 @@ set_option maxHeartbeats 2000000 in
 set_option maxRecDepth 100000 in
 def checkShape (q k : ℕ) := decide ((outPart q k < 32768 ↔ covered q k) ∧
   (outPart q k < 32768 → partitionOK q k))
-set_option maxHeartbeats 2000000 in
 set_option maxRecDepth 100000 in
-private theorem checkShape0 : (List.range 32).all (checkShape 0) = true := by decide +kernel
 set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 100000 in
-private theorem checkShape1 : (List.range 32).all (checkShape 1) = true := by decide +kernel
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 100000 in
-private theorem checkShape2 : (List.range 32).all (checkShape 2) = true := by decide +kernel
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 100000 in
-private theorem checkShape3 : (List.range 32).all (checkShape 3) = true := by decide +kernel
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 100000 in
-private theorem checkShape4 : (List.range 32).all (checkShape 4) = true := by decide +kernel
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 100000 in
-private theorem checkShape5 : (List.range 32).all (checkShape 5) = true := by decide +kernel
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 100000 in
-private theorem checkShape6 : (List.range 32).all (checkShape 6) = true := by decide +kernel
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 100000 in
-private theorem checkShape7 : (List.range 32).all (checkShape 7) = true := by decide +kernel
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 100000 in
-private theorem checkShape8 : (List.range 32).all (checkShape 8) = true := by decide +kernel
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 100000 in
-private theorem checkShape9 : (List.range 32).all (checkShape 9) = true := by decide +kernel
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 100000 in
-private theorem checkShape10 : (List.range 32).all (checkShape 10) = true := by decide +kernel
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 100000 in
-private theorem checkShape11 : (List.range 32).all (checkShape 11) = true := by decide +kernel
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 100000 in
-private theorem checkShape12 : (List.range 32).all (checkShape 12) = true := by decide +kernel
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 100000 in
-private theorem checkShape13 : (List.range 32).all (checkShape 13) = true := by decide +kernel
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 100000 in
-private theorem checkShape14 : (List.range 32).all (checkShape 14) = true := by decide +kernel
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 100000 in
-private theorem checkShape15 : (List.range 32).all (checkShape 15) = true := by decide +kernel
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 100000 in
-private theorem checkShape16 : (List.range 32).all (checkShape 16) = true := by decide +kernel
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 100000 in
-private theorem checkShape17 : (List.range 32).all (checkShape 17) = true := by decide +kernel
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 100000 in
-private theorem checkShape18 : (List.range 32).all (checkShape 18) = true := by decide +kernel
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 100000 in
-private theorem checkShape19 : (List.range 32).all (checkShape 19) = true := by decide +kernel
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 100000 in
-private theorem checkShape20 : (List.range 32).all (checkShape 20) = true := by decide +kernel
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 100000 in
-private theorem checkShape21 : (List.range 32).all (checkShape 21) = true := by decide +kernel
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 100000 in
-private theorem checkShape22 : (List.range 32).all (checkShape 22) = true := by decide +kernel
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 100000 in
-private theorem checkShape23 : (List.range 32).all (checkShape 23) = true := by decide +kernel
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 100000 in
-private theorem checkShape24 : (List.range 32).all (checkShape 24) = true := by decide +kernel
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 100000 in
-private theorem checkShape25 : (List.range 32).all (checkShape 25) = true := by decide +kernel
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 100000 in
-private theorem checkShape26 : (List.range 32).all (checkShape 26) = true := by decide +kernel
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 100000 in
-private theorem checkShape27 : (List.range 32).all (checkShape 27) = true := by decide +kernel
+private theorem checkShape_all (q : ℕ) (hq : q < 28) : (List.range 32).all (checkShape q) = true := by
+  interval_cases q <;> decide +kernel
 set_option maxHeartbeats 2000000 in
 set_option maxRecDepth 100000 in
 theorem shape_spec (q k : ℕ) (hq : q<28) (hk : k<32) :
     (outPart q k < 32768 ↔ covered q k) ∧ (outPart q k < 32768 → partitionOK q k) := by
-  have hh : (List.range 32).all (checkShape q) = true := by
-    interval_cases q
-    · exact checkShape0
-    · exact checkShape1
-    · exact checkShape2
-    · exact checkShape3
-    · exact checkShape4
-    · exact checkShape5
-    · exact checkShape6
-    · exact checkShape7
-    · exact checkShape8
-    · exact checkShape9
-    · exact checkShape10
-    · exact checkShape11
-    · exact checkShape12
-    · exact checkShape13
-    · exact checkShape14
-    · exact checkShape15
-    · exact checkShape16
-    · exact checkShape17
-    · exact checkShape18
-    · exact checkShape19
-    · exact checkShape20
-    · exact checkShape21
-    · exact checkShape22
-    · exact checkShape23
-    · exact checkShape24
-    · exact checkShape25
-    · exact checkShape26
-    · exact checkShape27
+  have hh := checkShape_all q hq
   exact of_decide_eq_true (List.all_eq_true.mp hh k (List.mem_range.mpr hk))
 
 set_option maxHeartbeats 2000000 in
@@ -975,123 +866,14 @@ set_option maxRecDepth 100000 in
 set_option maxHeartbeats 2000000 in
 def testLabelRow (q : ℕ) := (List.range 32).all (fun k => (List.range 8).all (checkLabel q k))
 set_option maxRecDepth 100000 in
-set_option maxHeartbeats 2000000 in
-private theorem checkLabel0 : testLabelRow 0 = true := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 2000000 in
-private theorem checkLabel1 : testLabelRow 1 = true := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 2000000 in
-private theorem checkLabel2 : testLabelRow 2 = true := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 2000000 in
-private theorem checkLabel3 : testLabelRow 3 = true := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 2000000 in
-private theorem checkLabel4 : testLabelRow 4 = true := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 2000000 in
-private theorem checkLabel5 : testLabelRow 5 = true := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 2000000 in
-private theorem checkLabel6 : testLabelRow 6 = true := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 2000000 in
-private theorem checkLabel7 : testLabelRow 7 = true := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 2000000 in
-private theorem checkLabel8 : testLabelRow 8 = true := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 2000000 in
-private theorem checkLabel9 : testLabelRow 9 = true := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 2000000 in
-private theorem checkLabel10 : testLabelRow 10 = true := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 2000000 in
-private theorem checkLabel11 : testLabelRow 11 = true := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 2000000 in
-private theorem checkLabel12 : testLabelRow 12 = true := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 2000000 in
-private theorem checkLabel13 : testLabelRow 13 = true := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 2000000 in
-private theorem checkLabel14 : testLabelRow 14 = true := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 2000000 in
-private theorem checkLabel15 : testLabelRow 15 = true := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 2000000 in
-private theorem checkLabel16 : testLabelRow 16 = true := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 2000000 in
-private theorem checkLabel17 : testLabelRow 17 = true := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 2000000 in
-private theorem checkLabel18 : testLabelRow 18 = true := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 2000000 in
-private theorem checkLabel19 : testLabelRow 19 = true := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 2000000 in
-private theorem checkLabel20 : testLabelRow 20 = true := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 2000000 in
-private theorem checkLabel21 : testLabelRow 21 = true := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 2000000 in
-private theorem checkLabel22 : testLabelRow 22 = true := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 2000000 in
-private theorem checkLabel23 : testLabelRow 23 = true := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 2000000 in
-private theorem checkLabel24 : testLabelRow 24 = true := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 2000000 in
-private theorem checkLabel25 : testLabelRow 25 = true := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 2000000 in
-private theorem checkLabel26 : testLabelRow 26 = true := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 2000000 in
-private theorem checkLabel27 : testLabelRow 27 = true := by decide +kernel
+set_option maxHeartbeats 8000000 in
+private theorem checkLabel_all (q : ℕ) (hq : q < 28) : testLabelRow q = true := by
+  interval_cases q <;> decide +kernel
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 2000000 in
 theorem correct_label {q k v : ℕ} (hq : q<28) (hk : k<32) (hv : v<8) :
     labelChar q k v = Merge.finalLabelOf (shapePart q) k v := by
-  have hh : testLabelRow q = true := by
-    interval_cases q
-    · exact checkLabel0
-    · exact checkLabel1
-    · exact checkLabel2
-    · exact checkLabel3
-    · exact checkLabel4
-    · exact checkLabel5
-    · exact checkLabel6
-    · exact checkLabel7
-    · exact checkLabel8
-    · exact checkLabel9
-    · exact checkLabel10
-    · exact checkLabel11
-    · exact checkLabel12
-    · exact checkLabel13
-    · exact checkLabel14
-    · exact checkLabel15
-    · exact checkLabel16
-    · exact checkLabel17
-    · exact checkLabel18
-    · exact checkLabel19
-    · exact checkLabel20
-    · exact checkLabel21
-    · exact checkLabel22
-    · exact checkLabel23
-    · exact checkLabel24
-    · exact checkLabel25
-    · exact checkLabel26
-    · exact checkLabel27
+  have hh := checkLabel_all q hq
   exact eq_of_beq (List.all_eq_true.mp (List.all_eq_true.mp hh k (List.mem_range.mpr hk)) v (List.mem_range.mpr hv))
 
 set_option maxRecDepth 100000 in
@@ -1114,71 +896,14 @@ def transferBlock (q : ℕ) := (List.range 16).all (fun u =>
   s ≥ 238 || (List.range 64).all (fun y => decide (transferOK s y)))
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 2000000 in
-private theorem transferBlock0 : transferBlock 0 = true := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 2000000 in
-private theorem transferBlock1 : transferBlock 1 = true := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 2000000 in
-private theorem transferBlock2 : transferBlock 2 = true := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 2000000 in
-private theorem transferBlock3 : transferBlock 3 = true := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 2000000 in
-private theorem transferBlock4 : transferBlock 4 = true := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 2000000 in
-private theorem transferBlock5 : transferBlock 5 = true := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 2000000 in
-private theorem transferBlock6 : transferBlock 6 = true := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 2000000 in
-private theorem transferBlock7 : transferBlock 7 = true := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 2000000 in
-private theorem transferBlock8 : transferBlock 8 = true := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 2000000 in
-private theorem transferBlock9 : transferBlock 9 = true := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 2000000 in
-private theorem transferBlock10 : transferBlock 10 = true := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 2000000 in
-private theorem transferBlock11 : transferBlock 11 = true := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 2000000 in
-private theorem transferBlock12 : transferBlock 12 = true := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 2000000 in
-private theorem transferBlock13 : transferBlock 13 = true := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 2000000 in
-private theorem transferBlock14 : transferBlock 14 = true := by decide +kernel
+private theorem transferBlock_all (q : ℕ) (hq : q < 15) : transferBlock q = true := by
+  interval_cases q <;> decide +kernel
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 2000000 in
 theorem transfer_spec (s : State) (y : Fin 64) : transferOK s.val y.val := by
   have hq : s.val/16 < 15 := by omega
   generalize hqeq : s.val/16 = q at *
-  have hh : transferBlock q = true := by
-    interval_cases q
-    · exact transferBlock0
-    · exact transferBlock1
-    · exact transferBlock2
-    · exact transferBlock3
-    · exact transferBlock4
-    · exact transferBlock5
-    · exact transferBlock6
-    · exact transferBlock7
-    · exact transferBlock8
-    · exact transferBlock9
-    · exact transferBlock10
-    · exact transferBlock11
-    · exact transferBlock12
-    · exact transferBlock13
-    · exact transferBlock14
+  have hh : transferBlock q = true := transferBlock_all q hq
   have hi := List.all_eq_true.mp hh (s.val%16) (List.mem_range.mpr (Nat.mod_lt _ (by decide)))
   have he : q*16+s.val%16=s.val := by omega
   change (decide (q*16+s.val%16 ≥ 238) || _) = true at hi
@@ -1299,62 +1024,13 @@ set_option maxHeartbeats 8000000 in
 def verifyStep (h s : ℕ) := score (h+1) s == stepV (score h) s
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 8000000 in
-private theorem verifyStep0 : (List.range 239).all (verifyStep 0) = true := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 8000000 in
-private theorem verifyStep1 : (List.range 239).all (verifyStep 1) = true := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 8000000 in
-private theorem verifyStep2 : (List.range 239).all (verifyStep 2) = true := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 8000000 in
-private theorem verifyStep3 : (List.range 239).all (verifyStep 3) = true := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 8000000 in
-private theorem verifyStep4 : (List.range 239).all (verifyStep 4) = true := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 8000000 in
-private theorem verifyStep5 : (List.range 239).all (verifyStep 5) = true := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 8000000 in
-private theorem verifyStep6 : (List.range 239).all (verifyStep 6) = true := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 8000000 in
-private theorem verifyStep7 : (List.range 239).all (verifyStep 7) = true := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 8000000 in
-private theorem verifyStep8 : (List.range 239).all (verifyStep 8) = true := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 8000000 in
-private theorem verifyStep9 : (List.range 239).all (verifyStep 9) = true := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 8000000 in
-private theorem verifyStep10 : (List.range 239).all (verifyStep 10) = true := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 8000000 in
-private theorem verifyStep11 : (List.range 239).all (verifyStep 11) = true := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 8000000 in
-private theorem verifyStep12 : (List.range 239).all (verifyStep 12) = true := by decide +kernel
+private theorem verifyStep_all (h : ℕ) (hh : h < 13) : (List.range 239).all (verifyStep h) = true := by
+  interval_cases h <;> decide +kernel
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 8000000 in
 theorem step_score {h s : ℕ} (hh : h < 13) (hs : s ≤ 238) :
     score (h+1) s = stepV (score h) s := by
-  have allh : (List.range 239).all (verifyStep h) = true := by
-    interval_cases h
-    · exact verifyStep0
-    · exact verifyStep1
-    · exact verifyStep2
-    · exact verifyStep3
-    · exact verifyStep4
-    · exact verifyStep5
-    · exact verifyStep6
-    · exact verifyStep7
-    · exact verifyStep8
-    · exact verifyStep9
-    · exact verifyStep10
-    · exact verifyStep11
-    · exact verifyStep12
+  have allh := verifyStep_all h hh
   exact eq_of_beq (List.all_eq_true.mp allh s (List.mem_range.mpr (by omega)))
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 8000000 in

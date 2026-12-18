@@ -114,21 +114,19 @@ set_option maxRecDepth 20000 in
 set_option maxHeartbeats 3000000 in
 private theorem generating : mk (fun n => (a n : ℚ)) * (1 - 7 * X - 3 * X ^ 2 + 6 * X ^ 3 + X ^ 4 - X ^ 5) = 1 + 3 * X - 3 * X ^ 2 - 4 * X ^ 3 + X ^ 4 + X ^ 5 := by
   have hD : ((1 - 7 * X - 3 * X ^ 2 + 6 * X ^ 3 + X ^ 4 - X ^ 5) : ℚ⟦X⟧) = term (1) 0 + term (-7) 1 + term (-3) 2 + term (6) 3 + term (1) 4 + term (-1) 5 := by
-    simp only [term,map_neg,map_ofNat,map_one]
+    simp [term, map_neg, map_ofNat]
     ring
   have hN : (1 + 3 * X - 3 * X ^ 2 - 4 * X ^ 3 + X ^ 4 + X ^ 5 : ℚ⟦X⟧) = term (1) 0 + term (3) 1 + term (-3) 2 + term (-4) 3 + term (1) 4 + term (1) 5 := by
-    simp only [term,map_neg,map_ofNat,map_one]
+    simp [term, map_neg, map_ofNat]
     ring
   rw [hD,hN]
   ext n
   simp only [mul_add,map_add,coeff_mulTerm,coeff_term,coeff_mk]
   by_cases hn : n ≤ 5
-  · interval_cases n <;> simp only [a_zero,a_rat] <;> decide +kernel
+  · interval_cases n <;> simp only [a_rat] <;> decide +kernel
   · obtain ⟨m,rfl⟩ : ∃ m, n = m+6 := ⟨n-6, by omega⟩
     have h : (1) * (a (m+6) : ℚ) + (-7) * (a (m+5) : ℚ) + (-3) * (a (m+4) : ℚ) + (6) * (a (m+3) : ℚ) + (1) * (a (m+2) : ℚ) + (-1) * (a (m+1) : ℚ) = 0 := by exact_mod_cast shifted m
-    simp only [Nat.sub_zero, Nat.zero_le, if_true, if_false,
-      show m+6 ≠ 1 by omega, show m+6 ≠ 2 by omega, show m+6 ≠ 3 by omega,
-      show m+6 ≠ 4 by omega, show m+6 ≠ 5 by omega, Nat.reduceLeDiff, Nat.reduceEqDiff, Nat.reduceSubDiff]
+    simp
     linear_combination h
 
 end OMA.DigitWalks

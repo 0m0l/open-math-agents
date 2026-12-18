@@ -107,27 +107,10 @@ private theorem convolution (n : ℕ) :
 private theorem small_values (n : ℕ) (hn : n < 5) :
     a r n = ([1,3,5,9,18] : List ℚ)[n]?.getD 0 := by
   obtain ⟨p0,p1,p2,p3,p4⟩ := poly_head
-  have c0 : a r 0 = 1 := by
-    have e := convolution 0
-    norm_num [pulse,p0,Finset.sum_range_succ,map_add,map_sub,coeff_one,coeff_X,coeff_X_pow] at e
-    exact e
-  have c1 : a r 1 = 3 := by
-    have e := convolution 1
-    norm_num [pulse,p0,p1,c0,Finset.sum_range_succ,map_add,map_sub,coeff_one,coeff_X,coeff_X_pow] at e
-    linarith
-  have c2 : a r 2 = 5 := by
-    have e := convolution 2
-    norm_num [pulse,p0,p1,p2,c0,c1,Finset.sum_range_succ,map_add,map_sub,coeff_one,coeff_X,coeff_X_pow] at e
-    linarith
-  have c3 : a r 3 = 9 := by
-    have e := convolution 3
-    norm_num [pulse,p0,p1,p2,p3,c0,c1,c2,Finset.sum_range_succ,map_add,map_sub,coeff_one,coeff_X,coeff_X_pow] at e
-    linarith
-  have c4 : a r 4 = 18 := by
-    have e := convolution 4
-    norm_num [pulse,p0,p1,p2,p3,p4,c0,c1,c2,c3,Finset.sum_range_succ,map_add,map_sub,coeff_one,coeff_X,coeff_X_pow] at e
-    linarith
-  interval_cases n <;> norm_num [c0,c1,c2,c3,c4]
+  have e0 := convolution 0; have e1 := convolution 1; have e2 := convolution 2
+  have e3 := convolution 3; have e4 := convolution 4
+  norm_num [pulse,p0,p1,p2,p3,p4,Finset.sum_range_succ,coeff_one,coeff_X,coeff_X_pow] at e0 e1 e2 e3 e4
+  interval_cases n <;> norm_num <;> linarith
 
 private noncomputable def partialSum (n : ℕ) : ℚ := ∑ i ∈ Finset.range (n+1), a r i
 
@@ -155,33 +138,26 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a289912.main := by
     | h n ih =>
       by_cases h : n < 5
       · interval_cases n <;> norm_num [partialSum,Finset.sum_range_succ,small_values]
-      · have hprev := ih (n-1) (by omega)
-        have hp := hprev.1
+      · obtain ⟨m, rfl⟩ : ∃ m, n = m+5 := ⟨n-5, by omega⟩
+        have hprev := ih (m+4) (by omega)
         have h1 := hprev.2.1 (by omega)
-        have h2 := (ih (n-2) (by omega)).2.1 (by omega)
-        have h3 := (ih (n-3) (by omega)).2.1 (by omega)
-        have h4 := (ih (n-4) (by omega)).2.1 (by omega)
-        rw [show n-1-1=n-2 by omega] at h1
-        rw [show n-2-1=n-3 by omega] at h2
-        rw [show n-3-1=n-4 by omega] at h3
-        rw [show n-4-1=n-5 by omega] at h4
-        have hsmall := (ih (n-5) (by omega)).2.2
-        have hsum : (∑ i ∈ Finset.range (n-4), a r i * coeff (n-i) poly) ≤ partialSum (n-5) := by
-          unfold partialSum
-          rw [show n-5+1=n-4 by omega]
+        have h2 := (ih (m+3) (by omega)).2.1 (by omega)
+        have h3 := (ih (m+2) (by omega)).2.1 (by omega)
+        have h4 := (ih (m+1) (by omega)).2.1 (by omega)
+        norm_num at h1 h2 h3 h4
+        have hsmall := (ih m (by omega)).2.2
+        have hsum : (∑ i ∈ Finset.range (m+5-4), a r i * coeff (m+5-i) poly) ≤ partialSum m := by
           apply Finset.sum_le_sum
           intro i hi
           have hil := Finset.mem_range.mp hi
-          have ht := poly_tail (n-i-3)
-          rw [show n-i-3+3=n-i by omega] at ht
+          have ht := poly_tail (m+2-i)
+          rw [show m+2-i+3=m+5-i by omega] at ht
           simpa only [mul_one] using mul_le_mul_of_nonneg_left ht (ih i (by omega)).1.le
-        have he := tail_recurrence n (by omega)
-        have hratio : 5*a r (n-1) ≤ 3*a r n := by
-          linarith
-        have hprefix : partialSum n = partialSum (n-1) + a r n := by
-          unfold partialSum
-          rw [show n-1+1=n by omega,Finset.sum_range_succ]
-        exact ⟨by linarith, fun _ => hratio, by rw [hprefix]; linarith [hprev.2.2]⟩
+        have he := tail_recurrence (m+5) (by omega)
+        rw [show m+5-1 = m+4 from rfl] at he
+        have hratio : 5*a r (m+4) ≤ 3*a r (m+5) := by linarith
+        exact ⟨by linarith, fun _ => hratio, by
+          have := hprev.2.2; simp only [partialSum, Finset.sum_range_succ] at this ⊢; linarith⟩
   apply strictMono_nat_of_lt_succ
   intro n
   have hp := (grow n).1

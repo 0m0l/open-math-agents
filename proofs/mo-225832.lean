@@ -1,51 +1,36 @@
 import OMAStatements.S_mo_225832
-import Mathlib
-
-namespace MO225832
 
 open Pointwise
 
-abbrev E := EuclideanSpace ℝ (Fin 1)
-
-lemma f_eq (y : E) :
-    sInf {t : ℝ | 0 ≤ t ∧ y ∈ t • convexHull ℝ (Metric.closedBall (0 : E) 1)} = ‖y‖ := by
-  rw [(convex_closedBall (0 : E) 1).convexHull_eq]
-  have : {t : ℝ | 0 ≤ t ∧ y ∈ t • Metric.closedBall (0 : E) 1} = Set.Ici ‖y‖ := by
-    ext t
-    simp only [Set.mem_setOf_eq, Set.mem_Ici]
-    constructor
-    · rintro ⟨ht, hy⟩
-      rw [smul_closedBall _ _ zero_le_one, smul_zero, Real.norm_eq_abs, abs_of_nonneg ht,
-        mul_one, Metric.mem_closedBall, dist_zero_right] at hy
-      exact hy
-    · intro h
-      have ht : 0 ≤ t := (norm_nonneg y).trans h
-      refine ⟨ht, ?_⟩
-      rw [smul_closedBall _ _ zero_le_one, smul_zero, Real.norm_eq_abs, abs_of_nonneg ht,
-        mul_one, Metric.mem_closedBall, dist_zero_right]
-      exact h
-  rw [this, csInf_Ici]
-
-noncomputable def v : E := EuclideanSpace.single 0 1
-
-lemma norm_v : ‖v‖ = 1 := by simp [v]
-
-theorem disproof : ¬ (type_of% @OMA.S_mo_225832.main) := by
-  intro h
-  have hd := h 1 le_rfl (Metric.closedBall 0 1) 0
-  have hfun : (fun y : E => sInf {t : ℝ | 0 ≤ t ∧ y ∈ t • convexHull ℝ (Metric.closedBall (0 : E) 1)})
-      = fun y => ‖y‖ := funext f_eq
-  rw [hfun] at hd
-  have hl : DifferentiableAt ℝ (fun t : ℝ => t • v) 0 :=
-    (differentiableAt_id.smul_const v)
-  have hc : DifferentiableAt ℝ (fun t : ℝ => ‖t • v‖) 0 := by
-    have hd' : DifferentiableAt ℝ (fun y : E => ‖y‖) ((0 : ℝ) • v) := by simpa using hd
-    exact hd'.comp (0 : ℝ) hl
-  have heq : (fun t : ℝ => ‖t • v‖) = fun t => |t| := by
-    funext t; rw [norm_smul, norm_v, mul_one, Real.norm_eq_abs]
-  rw [heq] at hc
-  exact not_differentiableAt_abs_zero hc
-
-end MO225832
-
-theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_225832.main) := MO225832.disproof
+theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_225832.main) := by
+  intro hmain
+  let e1 : EuclideanSpace ℝ (Fin 1) := EuclideanSpace.single (0 : Fin 1) 1
+  let A : Set (EuclideanSpace ℝ (Fin 1)) := {e1, -e1}
+  let g : ℝ →L[ℝ] EuclideanSpace ℝ (Fin 1) := (ContinuousLinearMap.id ℝ ℝ).smulRight e1
+  let M := fun y : EuclideanSpace ℝ (Fin 1) => sInf {t : ℝ | 0 ≤ t ∧ y ∈ t • convexHull ℝ A}
+  have hdiff : DifferentiableAt ℝ M (g 0) := by
+    rw [map_zero]
+    exact hmain 1 le_rfl A 0
+  have hcomp : DifferentiableAt ℝ (M ∘ g) 0 :=
+    hdiff.comp (0 : ℝ) g.differentiableAt
+  have heq : M ∘ g = (abs : ℝ → ℝ) := by
+    funext r
+    change sInf {t : ℝ | 0 ≤ t ∧ r • e1 ∈ t • convexHull ℝ A} = |r|
+    have hmem : |r| ∈ {t : ℝ | 0 ≤ t ∧ r • e1 ∈ t • convexHull ℝ A} := by
+      refine ⟨abs_nonneg r, ?_⟩
+      rcases le_total 0 r with hr | hr
+      · refine ⟨e1, subset_convexHull ℝ A (by simp [A]), ?_⟩
+        rw [abs_of_nonneg hr]
+      · refine ⟨-e1, subset_convexHull ℝ A (by simp [A]), ?_⟩
+        simp [abs_of_nonpos hr]
+    refine le_antisymm (csInf_le ⟨0, fun t ht => ht.1⟩ hmem) (le_csInf ⟨|r|, hmem⟩ ?_)
+    intro t ⟨ht0, ht⟩
+    dsimp only [A] at ht
+    rw [convexHull_pair e1 (-e1)] at ht
+    rcases ht with ⟨_, ⟨a, b, ha, hb, hab, rfl⟩, htz⟩
+    have h0 := congrArg (fun v : EuclideanSpace ℝ (Fin 1) => v 0) htz
+    simp only [PiLp.smul_apply, PiLp.add_apply, PiLp.neg_apply, smul_eq_mul,
+      e1, PiLp.single_eq_same] at h0
+    exact abs_le.mpr ⟨by nlinarith, by nlinarith⟩
+  rw [heq] at hcomp
+  exact not_differentiableAt_abs_zero hcomp

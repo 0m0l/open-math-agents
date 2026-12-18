@@ -1,28 +1,30 @@
 import OMAStatements.S_oeis_a176006
-import Mathlib
 
-open OMA.S_oeis_a176006 PowerSeries in
+open PowerSeries OMA.S_oeis_a176006
+
 theorem OMA.solution : type_of% @OMA.S_oeis_a176006.main := by
-  intro n hn
-  obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' hn
-  have e (c : ℕ) [c.AtLeastTwo] : (OfNat.ofNat c : ℚ⟦X⟧) = C (OfNat.ofNat c) := (map_ofNat C c).symm
-  have hb : PowerSeries.binomialSeries ℚ (1/2:ℚ)^2 = 1+X := by
-    rw [sq, ← PowerSeries.binomialSeries_add, show (1/2+1/2:ℚ) = (1:ℕ) by norm_num, PowerSeries.binomialSeries_nat, pow_one]
-  have hS : S^2 = 1 - 6 * X + X ^ 2 := by
-    rw [S, ← coe_substAlgHom (HasSubst.of_constantCoeff_zero' (by simp [R])), ← map_pow, hb, map_add, map_one, substAlgHom_X, R]
+  have sub : HasSubst (R - 1) := .of_constantCoeff_zero' (by simp [R])
+  have sq : S ^ 2 = R := by
+    rw [S, ← subst_pow sub, pow_two, ← binomialSeries_add,
+      show (1/2 : ℚ) + 1/2 = (1 : ℕ) by norm_num, binomialSeries_nat,
+      pow_one, subst_add sub, subst_X sub, ← coe_substAlgHom sub, map_one]
     ring
-  simp only [a]
-  generalize hd : ((3 - X - S) * (2 - 2 * X : ℚ⟦X⟧)⁻¹) = G
-  have hG : (2 - 2 * X)*G = 3 - X - S := by
-    rw [← hd, mul_comm, mul_assoc, PowerSeries.inv_mul_cancel _ (by simp [e]), mul_one]
-  have t (i : ℕ) : coeff i (X * derivative ℚ G) = i * coeff i G := by
-    cases i <;> simp [coeff_derivative, mul_comm]
-  have h1 := congrArg (derivative ℚ) hS
-  have h2 := congrArg (derivative ℚ) hG
-  simp [e, Derivation.leibniz] at h1 h2
-  simp only [map_ofNat] at h1 h2
-  have key : 4*(X*derivative ℚ G) - 28*(X*(X*derivative ℚ G)) + 28*(X^2*(X*derivative ℚ G)) - 4*(X^3*(X*derivative ℚ G)) + 8*(X*G) + 8*(X^2*G) = 16*X := by
-    linear_combination (-X)*((-2 + 12*X - 2*X^2)*h2 - (6 - 2*X)*hG + (1)*S*h1 - (2)*derivative ℚ S*hS)
-  have h := congrArg (coeff (m+3)) key
-  simp [e, coeff_C_mul, t, coeff_X_pow_mul'] at h ⊢
-  linear_combination h/(4)
+  intro n hn
+  obtain ⟨k, rfl⟩ := le_iff_exists_add'.1 hn
+  unfold a
+  set A := (3 - X - S) * (2 - 2 * X)⁻¹ with defA
+  have root : S = 3 - X - A * (2 - 2 * X) := by
+    rw [defA, mul_assoc, PowerSeries.inv_mul_cancel]
+    · ring
+    · simp [map_ofNat]
+  let D := d⁄dX ℚ
+  have h : 2 * S^2 * D S = D (S^2) * S := by simp [D]; ring
+  rw [sq, root] at h
+  have series : -C 4 * D A + C 28 * D A * X - C 28 * D A * X^2 + C 4 * D A * X^3 -
+      C 8 * A - C 8 * A * X = -C 16 := by
+    simp [D, R, ← map_ofNat C] at h
+    simp [map_ofNat] at h
+    simp [D, map_ofNat]
+    linear_combination h
+  have c := congrArg (coeff (k+2)) series
+  rcases k with _ | k <;> simp [D, coeff_mul_X_pow', coeff_derivative] at c ⊢ <;> linear_combination -1/4 * c

@@ -1,6 +1,5 @@
 import OMAStatements.S_mo_457167
 
-namespace OMA.P_mo_457167
 
 open OMA.S_mo_457167
 
@@ -13,33 +12,19 @@ noncomputable def fam : Fin 3 → C(I01, I01) :=
   ![cst 1 (by norm_num) (by norm_num), cst (1 / 5) (by norm_num) (by norm_num),
     cst (1 / 10) (by norm_num) (by norm_num)]
 
-lemma fam0 (x : I01) : (fam 0 x : ℝ) = 1 := rfl
-lemma fam1 (x : I01) : (fam 1 x : ℝ) = 1 / 5 := rfl
 lemma fam2 (x : I01) : (fam 2 x : ℝ) = 1 / 10 := rfl
 
 lemma fam_val (i : Fin 3) (x : I01) : (fam i x : ℝ) = ![(1 : ℝ), 1 / 5, 1 / 10] i := by
-  fin_cases i
-  · exact fam0 x
-  · exact fam1 x
-  · exact fam2 x
+  fin_cases i <;> rfl
 
-theorem solution_main : ¬ StartingPoint := by
+theorem OMA.solution : type_of% @OMA.S_mo_457167.main := by
   intro h
   let p : I01 := ⟨0, le_refl _, zero_le_one⟩
   have inj : Function.Injective fam := by
     intro i j hij
-    have h := congrArg (fun g : C(I01, I01) => (g p : ℝ)) hij
-    revert h
-    match i, j with
-    | 0, 0 => intro _; rfl
-    | 1, 1 => intro _; rfl
-    | 2, 2 => intro _; rfl
-    | 0, 1 => intro h; rw [fam0, fam1] at h; norm_num at h
-    | 0, 2 => intro h; rw [fam0, fam2] at h; norm_num at h
-    | 1, 0 => intro h; rw [fam1, fam0] at h; norm_num at h
-    | 1, 2 => intro h; rw [fam1, fam2] at h; norm_num at h
-    | 2, 0 => intro h; rw [fam2, fam0] at h; norm_num at h
-    | 2, 1 => intro h; rw [fam2, fam1] at h; norm_num at h
+    have := congrArg (fun g : C(I01, I01) => (g p : ℝ)) hij
+    simp only [fam_val] at this
+    fin_cases i <;> fin_cases j <;> simp_all
   have clos : ∀ i j, ∃ k, ∀ x, max (fam i x : ℝ) (fam j x) = fam k x := by
     intro i j
     by_cases hij : ![(1 : ℝ), 1 / 5, 1 / 10] j ≤ ![(1 : ℝ), 1 / 5, 1 / 10] i
@@ -47,9 +32,6 @@ theorem solution_main : ¬ StartingPoint := by
     · exact ⟨j, fun x => by simp only [fam_val]; exact max_eq_right (le_of_not_ge hij)⟩
   obtain ⟨x₀, hx⟩ := h 3 fam (by norm_num) inj clos
   have := hx 0 2
-  simp only [fam0, fam1, fam2, Fin.sum_univ_three] at this
-  norm_num at this
+  simp only [Fin.sum_univ_three, fam2] at this
+  norm_num [fam_val] at this
 
-end OMA.P_mo_457167
-
-theorem OMA.solution : type_of% @OMA.S_mo_457167.main := OMA.P_mo_457167.solution_main

@@ -1,12 +1,6 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R3_H2_R4_H2_R2
 
--- Step Erdos1052.erdos_1052.R3.H2.R4.H2.R2.H1: lifting the exponent for (2 ^ (p - 1)) ^ (2 a) - 1, which 1 + 2 ^ a divides; the prime 2 contributes nothing
-
-namespace OMA.P_Erdos1052_ltebound
-
--- Lifting the exponent for (2 ^ (p - 1)) ^ (2 a) - 1, a multiple of 1 + 2 ^ a; p = 2 contributes nothing.
-theorem ltebound : ∀ p a : ℕ, p.Prime → 0 < a →
-    (1 + 2 ^ a).factorization p ≤ (2 ^ (p - 1) - 1).factorization p + a.factorization p := by
+theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R3_H2_R4_H2_R2.H1 := by
   intro p a hp ha
   by_cases hp2 : p = 2
   · subst hp2
@@ -57,7 +51,3 @@ theorem ltebound : ∀ p a : ℕ, p.Prime → 0 < a →
   rw [Nat.factorization_def _ hp, Nat.factorization_def _ hp, Nat.factorization_def _ hp]
   omega
 
-end OMA.P_Erdos1052_ltebound
-
-theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R3_H2_R4_H2_R2.H1 :=
-  OMA.P_Erdos1052_ltebound.ltebound

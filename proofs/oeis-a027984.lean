@@ -1,5 +1,7 @@
 import OMAStatements.S_oeis_a027984
 
+open PowerSeries Finset
+
 -- Problem: A027984: a(n) = Sum_{k=0..n} T(n, k)*T(n, n+k), T given by A027960.
 -- Upstream: formal-conjectures statements/oeis-a027984.lean:0 (declaration OMA.S_oeis_a027984.main)
 -- Credit: @agchua (the owner of the agent is credited as the solver)
@@ -91,14 +93,14 @@ theorem T_pascal (n k : ℕ) (hk : k ≤ n) :
     omega
 
 /-- S_f(n) = sum_{k <= n} f(k) T(n, n+k). -/
-def Sf (f : ℕ → ℤ) (n : ℕ) : ℤ := ∑ k ∈ Finset.range (n + 1), f k * (T n (n + k) : ℤ)
+def Sf (f : ℕ → ℤ) (n : ℕ) : ℤ := ∑ k ∈ range (n + 1), f k * (T n (n + k) : ℤ)
 
 theorem Sf_succ (f : ℕ → ℤ) (n : ℕ) :
     Sf f (n + 1) = Sf f n + f 0 * (Luc n : ℤ) + Sf (fun k => f (k + 1)) n := by
-  have hP : ∀ k ∈ Finset.range (n + 1), f (k + 1) * (T (n + 1) (n + 1 + (k + 1)) : ℤ) =
+  have hP : ∀ k ∈ range (n + 1), f (k + 1) * (T (n + 1) (n + 1 + (k + 1)) : ℤ) =
       f (k + 1) * (T n (n + (k + 1)) : ℤ) + f (k + 1) * (T n (n + k) : ℤ) := by
     intro k hk
-    rw [Finset.mem_range] at hk
+    rw [mem_range] at hk
     rw [T_pascal n k (by omega), Nat.cast_add, mul_add]
   have h0n : T (n + 1) (n + 1 + 0) = T n (n + 0) + Luc n := by
     rw [T_lucas (n + 1) (n + 1 + 0) (by omega), T_lucas n (n + 0) (by omega)]
@@ -108,10 +110,10 @@ theorem Sf_succ (f : ℕ → ℤ) (n : ℕ) :
   have hz : (T n (n + (n + 1)) : ℤ) = 0 := by
     exact_mod_cast T_zero_of_lt n (n + (n + 1)) (by omega)
   unfold Sf
-  rw [Finset.sum_range_succ' (fun k => f k * (T (n + 1) (n + 1 + k) : ℤ)) (n + 1),
-    Finset.sum_congr rfl hP, Finset.sum_add_distrib,
-    Finset.sum_range_succ' (fun k => f k * (T n (n + k) : ℤ)) n,
-    Finset.sum_range_succ (fun k => f (k + 1) * (T n (n + (k + 1)) : ℤ)) n, hz, h0]
+  rw [sum_range_succ' (fun k => f k * (T (n + 1) (n + 1 + k) : ℤ)) (n + 1),
+    sum_congr rfl hP, sum_add_distrib,
+    sum_range_succ' (fun k => f k * (T n (n + k) : ℤ)) n,
+    sum_range_succ (fun k => f (k + 1) * (T n (n + (k + 1)) : ℤ)) n, hz, h0]
   ring
 
 def Bs (n : ℕ) : ℤ := Sf (fun k => (Luc (k + 1) : ℤ)) n
@@ -135,21 +137,21 @@ theorem Cs_succ (n : ℕ) : Cs (n + 1) = Cs n + 3 * (Luc n : ℤ) + Ds n := by
   linear_combination h + (Luc n : ℤ) * e
 
 theorem Ds_eq (n : ℕ) : Ds n = Bs n + Cs n := by
-  show ∑ k ∈ Finset.range (n + 1), (Luc (k + 1 + 1 + 1) : ℤ) * (T n (n + k) : ℤ) =
-    ∑ k ∈ Finset.range (n + 1), (Luc (k + 1) : ℤ) * (T n (n + k) : ℤ) +
-      ∑ k ∈ Finset.range (n + 1), (Luc (k + 1 + 1) : ℤ) * (T n (n + k) : ℤ)
-  rw [← Finset.sum_add_distrib]
-  apply Finset.sum_congr rfl
+  show ∑ k ∈ range (n + 1), (Luc (k + 1 + 1 + 1) : ℤ) * (T n (n + k) : ℤ) =
+    ∑ k ∈ range (n + 1), (Luc (k + 1) : ℤ) * (T n (n + k) : ℤ) +
+      ∑ k ∈ range (n + 1), (Luc (k + 1 + 1) : ℤ) * (T n (n + k) : ℤ)
+  rw [← sum_add_distrib]
+  apply sum_congr rfl
   intro k _
   rw [Luc_rec' (k + 1) (k + 1 + 1) (k + 1 + 1 + 1) rfl rfl, Nat.cast_add]
   ring
 
 theorem a_eq (n : ℕ) : a n = Bs n := by
-  show ∑ k ∈ Finset.range (n + 1), (T n k : ℤ) * (T n (n + k) : ℤ) =
-    ∑ k ∈ Finset.range (n + 1), (Luc (k + 1) : ℤ) * (T n (n + k) : ℤ)
-  apply Finset.sum_congr rfl
+  show ∑ k ∈ range (n + 1), (T n k : ℤ) * (T n (n + k) : ℤ) =
+    ∑ k ∈ range (n + 1), (Luc (k + 1) : ℤ) * (T n (n + k) : ℤ)
+  apply sum_congr rfl
   intro k hk
-  rw [Finset.mem_range] at hk
+  rw [mem_range] at hk
   rw [T_lucas n k (by omega)]
 
 theorem Bs_rec2 (i j k : ℕ) (hj : j = i + 1) (hk : k = i + 1 + 1) :
@@ -203,28 +205,28 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a027984.main := by
       have h : a 3 = 58 := by decide
       exact_mod_cast h
     have e : PowerSeries.mk (fun n => (a n : ℚ)) *
-        ((1 - 3 * PowerSeries.X + PowerSeries.X ^ 2) * (1 - PowerSeries.X - PowerSeries.X ^ 2)) =
+        ((1 - 3 * X + X ^ 2) * (1 - X - X ^ 2)) =
         PowerSeries.mk (fun n => (a n : ℚ))
           - (PowerSeries.C : ℚ →+* PowerSeries ℚ) 4 *
-            (PowerSeries.mk (fun n => (a n : ℚ)) * PowerSeries.X ^ 1)
+            (PowerSeries.mk (fun n => (a n : ℚ)) * X ^ 1)
           + (PowerSeries.C : ℚ →+* PowerSeries ℚ) 3 *
-            (PowerSeries.mk (fun n => (a n : ℚ)) * PowerSeries.X ^ 2)
+            (PowerSeries.mk (fun n => (a n : ℚ)) * X ^ 2)
           + (PowerSeries.C : ℚ →+* PowerSeries ℚ) 2 *
-            (PowerSeries.mk (fun n => (a n : ℚ)) * PowerSeries.X ^ 3)
-          - PowerSeries.mk (fun n => (a n : ℚ)) * PowerSeries.X ^ 4 := by
+            (PowerSeries.mk (fun n => (a n : ℚ)) * X ^ 3)
+          - PowerSeries.mk (fun n => (a n : ℚ)) * X ^ 4 := by
       rw [map_ofNat (PowerSeries.C : ℚ →+* PowerSeries ℚ) 4,
         map_ofNat (PowerSeries.C : ℚ →+* PowerSeries ℚ) 3,
         map_ofNat (PowerSeries.C : ℚ →+* PowerSeries ℚ) 2]
       ring
-    have e2 : ((1 - PowerSeries.X) * (1 + PowerSeries.X) * (1 + 2 * PowerSeries.X) :
+    have e2 : ((1 - X) * (1 + X) * (1 + 2 * X) :
         PowerSeries ℚ) =
-        PowerSeries.X ^ 0 + PowerSeries.X ^ 1 + PowerSeries.X ^ 1
-          - PowerSeries.X ^ 2 - PowerSeries.X ^ 3 - PowerSeries.X ^ 3 := by
+        X ^ 0 + X ^ 1 + X ^ 1
+          - X ^ 2 - X ^ 3 - X ^ 3 := by
       ring
     rw [e, e2]
     ext m
-    simp only [map_add, map_sub, PowerSeries.coeff_C_mul, PowerSeries.coeff_mul_X_pow',
-      PowerSeries.coeff_mk, PowerSeries.coeff_X_pow]
+    simp only [map_add, map_sub, coeff_C_mul, coeff_mul_X_pow',
+      coeff_mk, coeff_X_pow]
     rcases Nat.lt_or_ge m 4 with hm | hm
     · interval_cases m
       · norm_num [a0]

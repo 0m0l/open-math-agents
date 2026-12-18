@@ -1,6 +1,8 @@
 import FormalConjectures.WrittenOnTheWallII.GraphConjecture24
 import Mathlib.Combinatorics.SimpleGraph.Prod
 
+/-! Original counterexample: @Deldor14. This shortening derives the contradiction directly from the ceiling bound. -/
+
 open SimpleGraph Finset
 
 set_option maxHeartbeats 2000000 in
@@ -26,7 +28,7 @@ theorem OMA.solution : type_of% @WrittenOnTheWallII.GraphConjecture24.conjecture
     have h₁ := (ne_of_mem_erase hxy.1).symm
     have h₂ := (ne_of_mem_erase hxy.2).symm
     have he : G.edist x y = 2 := by simp [G, edist_top, h₁, h₂, one_add_one_eq_two]
-    exact mem_filter.mpr ⟨mem_univ _, by norm_num [SimpleGraph.dist, he] <;> decide⟩
+    exact mem_filter.mpr ⟨mem_univ _, by norm_num [SimpleGraph.dist, he]⟩
   have hB : largestInducedBipartiteSubgraphSize G ≤ 16 := by
     apply csSup_le'
     rintro _ ⟨s, ⟨c⟩, rfl⟩
@@ -44,9 +46,5 @@ theorem OMA.solution : type_of% @WrittenOnTheWallII.GraphConjecture24.conjecture
   have hBR : (b G : ℝ) ≤ 16 := Nat.cast_le.mpr hB
   have hdR : (49 : ℝ) ≤ (d : ℝ) := Nat.cast_le.mpr hd
   have hLR : (0 : ℝ) ≤ (L : ℝ) := Nat.cast_nonneg L
-  have hceil : (49 : ℝ) / 3 ≤ (⌈(d : ℝ) / 3⌉ : ℝ) :=
-    (div_le_div_of_nonneg_right hdR (by norm_num)).trans (Int.le_ceil _)
-  have hsum : (⌈(d : ℝ) / 3⌉ : ℝ) ≤ (L : ℝ) + (⌈(d : ℝ) / 3⌉ : ℝ) :=
-    le_add_of_nonneg_left hLR
-  have hbad : (49 : ℝ) / 3 ≤ 16 := hceil.trans (hsum.trans (hh.trans hBR))
-  norm_num at hbad
+  have := Int.le_ceil ((d : ℝ) / 3)
+  linarith

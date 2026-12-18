@@ -55,13 +55,8 @@ lemma norm_sum_range_le (ψ : DirichletCharacter ℂ N) (hψ : ψ ≠ 1) (n : �
 
 /-- A nontrivial Dirichlet character vanishes at `0`. -/
 lemma apply_zero_of_ne_one (ψ : DirichletCharacter ℂ N) (hψ : ψ ≠ 1) : ψ 0 = 0 := by
-  have hN : N ≠ 1 := by
-    rintro rfl
-    exact hψ (Subsingleton.elim _ _)
-  have : ¬ IsUnit (0 : ZMod N) := by
-    have : Fact (1 < N) := ⟨by have := NeZero.ne N; omega⟩
-    exact not_isUnit_zero
-  exact MulChar.map_nonunit ψ this
+  have : Nontrivial (ZMod N) := ZMod.nontrivial_iff.2 fun h ↦ hψ (by subst h; exact Subsingleton.elim _ _)
+  exact MulChar.map_zero ψ
 
 /-- The partial sums of `ψ n / n` converge. -/
 lemma exists_tendsto_sum (ψ : DirichletCharacter ℂ N) (hψ : ψ ≠ 1) :
@@ -87,15 +82,15 @@ lemma exists_tendsto_sum (ψ : DirichletCharacter ℂ N) (hψ : ψ ≠ 1) :
     ring
 
 
-lemma norm_e (w : ZMod N) : ‖(ZMod.stdAddChar : AddChar (ZMod N) ℂ) w‖ = 1 := by
+lemma norm_e (w : ZMod N) : ‖stdAddChar w‖ = 1 := by
   rw [ZMod.stdAddChar_apply]; exact Circle.norm_coe _
 
-lemma e_neg (w : ZMod N) : (ZMod.stdAddChar : AddChar (ZMod N) ℂ) (-w) = (starRingEnd ℂ) ((ZMod.stdAddChar : AddChar (ZMod N) ℂ) w) := by
+lemma e_neg (w : ZMod N) : stdAddChar (-w) = (starRingEnd ℂ) (stdAddChar w) := by
   rw [ZMod.stdAddChar_apply, ZMod.stdAddChar_apply, AddChar.map_neg_eq_inv, Circle.coe_inv_eq_conj]
 
 /-- Gauss sums of primitive characters do not vanish. -/
 lemma gaussSum_ne_zero (χ : DirichletCharacter ℂ N) (hχ : χ.IsPrimitive) :
-    gaussSum χ (ZMod.stdAddChar : AddChar (ZMod N) ℂ) ≠ 0 := by
+    gaussSum χ stdAddChar ≠ 0 := by
   intro h
   have hF : 𝓕 (χ : ZMod N → ℂ) = 0 := by
     funext k
@@ -114,10 +109,10 @@ lemma isPrimitive_inv (χ : DirichletCharacter ℂ N) (hχ : χ.IsPrimitive) : �
 /-- Twisted power-series identity. -/
 lemma hasSum_twisted (ψ : DirichletCharacter ℂ N) (hψ : ψ.IsPrimitive) {r : ℝ} (hr0 : 0 ≤ r)
     (hr1 : r < 1) :
-    HasSum (fun n : ℕ ↦ gaussSum ψ⁻¹ (ZMod.stdAddChar : AddChar (ZMod N) ℂ) * (ψ (n : ZMod N) / n * (r : ℂ) ^ n))
-      (∑ w : ZMod N, ψ⁻¹ w * (-log (1 - r * (ZMod.stdAddChar : AddChar (ZMod N) ℂ) w))) := by
-  have hw : ∀ w : ZMod N, HasSum (fun n : ℕ ↦ ψ⁻¹ w * (((r : ℂ) * (ZMod.stdAddChar : AddChar (ZMod N) ℂ) w) ^ n / n))
-      (ψ⁻¹ w * (-log (1 - r * (ZMod.stdAddChar : AddChar (ZMod N) ℂ) w))) := by
+    HasSum (fun n : ℕ ↦ gaussSum ψ⁻¹ stdAddChar * (ψ (n : ZMod N) / n * (r : ℂ) ^ n))
+      (∑ w : ZMod N, ψ⁻¹ w * (-log (1 - r * stdAddChar w))) := by
+  have hw : ∀ w : ZMod N, HasSum (fun n : ℕ ↦ ψ⁻¹ w * (((r : ℂ) * stdAddChar w) ^ n / n))
+      (ψ⁻¹ w * (-log (1 - r * stdAddChar w))) := by
     intro w
     refine (hasSum_taylorSeries_neg_log ?_).mul_left _
     rw [norm_mul, norm_e, mul_one, Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg hr0]
@@ -125,69 +120,69 @@ lemma hasSum_twisted (ψ : DirichletCharacter ℂ N) (hψ : ψ.IsPrimitive) {r :
   have := hasSum_sum (s := Finset.univ) (fun w _ ↦ hw w)
   refine this.congr_fun ?_
   intro n
-  have hg : ∑ w : ZMod N, ψ⁻¹ w * (ZMod.stdAddChar : AddChar (ZMod N) ℂ) w ^ n = ψ (n : ZMod N) * gaussSum ψ⁻¹ (ZMod.stdAddChar : AddChar (ZMod N) ℂ) := by
-    have h1 := gaussSum_mulShift_of_isPrimitive (ZMod.stdAddChar : AddChar (ZMod N) ℂ) (isPrimitive_inv ψ hψ) (n : ZMod N)
+  have hg : ∑ w : ZMod N, ψ⁻¹ w * stdAddChar w ^ n = ψ (n : ZMod N) * gaussSum ψ⁻¹ stdAddChar := by
+    have h1 := gaussSum_mulShift_of_isPrimitive stdAddChar (isPrimitive_inv ψ hψ) (n : ZMod N)
     rw [inv_inv] at h1
     rw [← h1, gaussSum]
     refine Finset.sum_congr rfl fun w _ ↦ ?_
     rw [AddChar.mulShift_apply, ← nsmul_eq_mul, AddChar.map_nsmul_eq_pow]
   symm
-  calc ∑ w : ZMod N, ψ⁻¹ w * (((r : ℂ) * (ZMod.stdAddChar : AddChar (ZMod N) ℂ) w) ^ n / n)
-      = ((r : ℂ) ^ n / n) * ∑ w : ZMod N, ψ⁻¹ w * (ZMod.stdAddChar : AddChar (ZMod N) ℂ) w ^ n := by
+  calc ∑ w : ZMod N, ψ⁻¹ w * (((r : ℂ) * stdAddChar w) ^ n / n)
+      = ((r : ℂ) ^ n / n) * ∑ w : ZMod N, ψ⁻¹ w * stdAddChar w ^ n := by
         rw [Finset.mul_sum]; refine Finset.sum_congr rfl fun w _ ↦ ?_; rw [mul_pow]; ring
     _ = _ := by rw [hg]; ring
 
-lemma one_sub_e_mem_slitPlane (w : ZMod N) (hw : w ≠ 0) : 1 - (ZMod.stdAddChar : AddChar (ZMod N) ℂ) w ∈ slitPlane := by
-  have hre : ((ZMod.stdAddChar : AddChar (ZMod N) ℂ) w).re ≤ 1 := by
-    have := Complex.re_le_norm ((ZMod.stdAddChar : AddChar (ZMod N) ℂ) w); rw [norm_e] at this; exact this
+lemma one_sub_e_mem_slitPlane (w : ZMod N) (hw : w ≠ 0) : 1 - stdAddChar w ∈ slitPlane := by
+  have hre : (stdAddChar w).re ≤ 1 := by
+    have := Complex.re_le_norm (stdAddChar w); rw [norm_e] at this; exact this
   rcases lt_or_eq_of_le hre with h | h
   · left; simp only [sub_re, one_re]; linarith
   · right
     intro him
     apply hw
-    have h1 : (ZMod.stdAddChar : AddChar (ZMod N) ℂ) w = 1 := by
+    have h1 : stdAddChar w = 1 := by
       have hn := norm_e w
-      have him' : ((ZMod.stdAddChar : AddChar (ZMod N) ℂ) w).im = 0 := by simpa using him
+      have him' : (stdAddChar w).im = 0 := by simpa using him
       apply Complex.ext <;> simp [h, him']
-    have : (ZMod.stdAddChar : AddChar (ZMod N) ℂ) w = (ZMod.stdAddChar : AddChar (ZMod N) ℂ) 0 := by rw [h1, AddChar.map_zero_eq_one]
+    have : stdAddChar w = stdAddChar (0 : ZMod N) := by rw [h1, AddChar.map_zero_eq_one]
     exact ZMod.injective_stdAddChar this
 
 /-- Limit of the twisted logarithm sum as `r → 1⁻`. -/
 lemma tendsto_twisted_log (ψ : DirichletCharacter ℂ N) (hψ : ψ ≠ 1) :
-    Tendsto (fun r : ℝ ↦ ∑ w : ZMod N, ψ⁻¹ w * (-log (1 - r * (ZMod.stdAddChar : AddChar (ZMod N) ℂ) w))) (𝓝[<] 1)
-      (𝓝 (∑ w : ZMod N, ψ⁻¹ w * (-log (1 - (ZMod.stdAddChar : AddChar (ZMod N) ℂ) w)))) := by
+    Tendsto (fun r : ℝ ↦ ∑ w : ZMod N, ψ⁻¹ w * (-log (1 - r * stdAddChar w))) (𝓝[<] 1)
+      (𝓝 (∑ w : ZMod N, ψ⁻¹ w * (-log (1 - stdAddChar w)))) := by
   refine tendsto_finset_sum _ fun w _ ↦ ?_
   by_cases hw : w = 0
   · subst hw
     have : ψ⁻¹ 0 = 0 := apply_zero_of_ne_one ψ⁻¹ (inv_ne_one.mpr hψ)
     simp [this]
   · refine Tendsto.const_mul _ (Tendsto.neg ?_)
-    have hc : ContinuousAt (fun r : ℝ ↦ log (1 - (r : ℂ) * (ZMod.stdAddChar : AddChar (ZMod N) ℂ) w)) 1 := by
+    have hc : ContinuousAt (fun r : ℝ ↦ log (1 - (r : ℂ) * stdAddChar w)) 1 := by
       refine ContinuousAt.clog ?_ (by simpa using one_sub_e_mem_slitPlane w hw)
       fun_prop
     simpa using hc.tendsto.mono_left nhdsWithin_le_nhds
 
 /-- The arguments cancel for even characters. -/
 lemma sum_log_eq (ψ : DirichletCharacter ℂ N) (hev : ψ.Even) :
-    ∑ w : ZMod N, ψ⁻¹ w * log (1 - (ZMod.stdAddChar : AddChar (ZMod N) ℂ) w) = ∑ w : ZMod N, ψ⁻¹ w * (Real.log ‖1 - (ZMod.stdAddChar : AddChar (ZMod N) ℂ) w‖ : ℂ) := by
+    ∑ w : ZMod N, ψ⁻¹ w * log (1 - stdAddChar w) = ∑ w : ZMod N, ψ⁻¹ w * (Real.log ‖1 - stdAddChar w‖ : ℂ) := by
   have hev' : ∀ w, ψ⁻¹ (-w) = ψ⁻¹ w := by
     intro w
     rw [MulChar.inv_apply_eq_inv', MulChar.inv_apply_eq_inv', hev.eval_neg]
-  have harg : ∀ w : ZMod N, arg (1 - (ZMod.stdAddChar : AddChar (ZMod N) ℂ) (-w)) = - arg (1 - (ZMod.stdAddChar : AddChar (ZMod N) ℂ) w) := by
+  have harg : ∀ w : ZMod N, arg (1 - stdAddChar (-w)) = - arg (1 - stdAddChar w) := by
     intro w
     rw [e_neg, ← map_one (starRingEnd ℂ), ← map_sub, arg_conj]
-    have : arg (1 - (ZMod.stdAddChar : AddChar (ZMod N) ℂ) w) ≠ Real.pi := by
+    have : arg (1 - stdAddChar w) ≠ Real.pi := by
       rw [Ne, arg_eq_pi_iff]
       intro h
-      have := Complex.re_le_norm ((ZMod.stdAddChar : AddChar (ZMod N) ℂ) w); rw [norm_e] at this
+      have := Complex.re_le_norm (stdAddChar w); rw [norm_e] at this
       simp only [sub_re, one_re] at h; linarith [h.1]
     simp [this]
-  have hsum : ∑ w : ZMod N, ψ⁻¹ w * (arg (1 - (ZMod.stdAddChar : AddChar (ZMod N) ℂ) w) : ℂ) = 0 := by
-    have h1 : ∑ w : ZMod N, ψ⁻¹ w * (arg (1 - (ZMod.stdAddChar : AddChar (ZMod N) ℂ) w) : ℂ)
-        = ∑ w : ZMod N, ψ⁻¹ (-w) * (arg (1 - (ZMod.stdAddChar : AddChar (ZMod N) ℂ) (-w)) : ℂ) :=
+  have hsum : ∑ w : ZMod N, ψ⁻¹ w * (arg (1 - stdAddChar w) : ℂ) = 0 := by
+    have h1 : ∑ w : ZMod N, ψ⁻¹ w * (arg (1 - stdAddChar w) : ℂ)
+        = ∑ w : ZMod N, ψ⁻¹ (-w) * (arg (1 - stdAddChar (-w)) : ℂ) :=
       (Fintype.sum_equiv (Equiv.neg (ZMod N)) _ _ (fun w ↦ rfl)).symm
-    have h2 : ∑ w : ZMod N, ψ⁻¹ (-w) * (arg (1 - (ZMod.stdAddChar : AddChar (ZMod N) ℂ) (-w)) : ℂ)
-        = - ∑ w : ZMod N, ψ⁻¹ w * (arg (1 - (ZMod.stdAddChar : AddChar (ZMod N) ℂ) w) : ℂ) := by
+    have h2 : ∑ w : ZMod N, ψ⁻¹ (-w) * (arg (1 - stdAddChar (-w)) : ℂ)
+        = - ∑ w : ZMod N, ψ⁻¹ w * (arg (1 - stdAddChar w) : ℂ) := by
       rw [← Finset.sum_neg_distrib]
       refine Finset.sum_congr rfl fun w _ ↦ ?_
       rw [hev', harg]; push_cast; ring
@@ -195,8 +190,8 @@ lemma sum_log_eq (ψ : DirichletCharacter ℂ N) (hev : ψ.Even) :
     linear_combination this / 2
   have hlog : ∀ z : ℂ, log z = (Real.log ‖z‖ : ℂ) + (arg z : ℂ) * I := fun z ↦ rfl
   simp only [hlog, mul_add, Finset.sum_add_distrib]
-  rw [show ∑ w : ZMod N, ψ⁻¹ w * ((arg (1 - (ZMod.stdAddChar : AddChar (ZMod N) ℂ) w) : ℂ) * I)
-      = (∑ w : ZMod N, ψ⁻¹ w * (arg (1 - (ZMod.stdAddChar : AddChar (ZMod N) ℂ) w) : ℂ)) * I by
+  rw [show ∑ w : ZMod N, ψ⁻¹ w * ((arg (1 - stdAddChar w) : ℂ) * I)
+      = (∑ w : ZMod N, ψ⁻¹ w * (arg (1 - stdAddChar w) : ℂ)) * I by
     rw [Finset.sum_mul]; refine Finset.sum_congr rfl fun w _ ↦ ?_; ring]
   rw [hsum, zero_mul, add_zero]
 
@@ -204,14 +199,14 @@ lemma sum_log_eq (ψ : DirichletCharacter ℂ N) (hev : ψ.Even) :
 lemma gauss_mul_S (ψ : DirichletCharacter ℂ N) (hψ : ψ ≠ 1) (hprim : ψ.IsPrimitive)
     (hev : ψ.Even) {S : ℂ}
     (hS : Tendsto (fun K ↦ ∑ n ∈ range K, ψ (n : ZMod N) / n) atTop (𝓝 S)) :
-    gaussSum ψ⁻¹ (ZMod.stdAddChar : AddChar (ZMod N) ℂ) * S = - ∑ w : ZMod N, ψ⁻¹ w * (Real.log ‖1 - (ZMod.stdAddChar : AddChar (ZMod N) ℂ) w‖ : ℂ) := by
+    gaussSum ψ⁻¹ stdAddChar * S = - ∑ w : ZMod N, ψ⁻¹ w * (Real.log ‖1 - stdAddChar w‖ : ℂ) := by
   have habel := Complex.tendsto_tsum_powerSeries_nhdsWithin_lt hS
   have h1 : Tendsto (fun r : ℝ ↦ ∑' n : ℕ, ψ (n : ZMod N) / n * (r : ℂ) ^ n) (𝓝[<] 1) (𝓝 S) :=
     habel.comp tendsto_map
-  have h2 : Tendsto (fun r : ℝ ↦ gaussSum ψ⁻¹ (ZMod.stdAddChar : AddChar (ZMod N) ℂ) * ∑' n : ℕ, ψ (n : ZMod N) / n * (r : ℂ) ^ n)
-      (𝓝[<] 1) (𝓝 (gaussSum ψ⁻¹ (ZMod.stdAddChar : AddChar (ZMod N) ℂ) * S)) := h1.const_mul _
-  have h3 : ∀ᶠ r : ℝ in 𝓝[<] 1, gaussSum ψ⁻¹ (ZMod.stdAddChar : AddChar (ZMod N) ℂ) * ∑' n : ℕ, ψ (n : ZMod N) / n * (r : ℂ) ^ n
-      = ∑ w : ZMod N, ψ⁻¹ w * (-log (1 - r * (ZMod.stdAddChar : AddChar (ZMod N) ℂ) w)) := by
+  have h2 : Tendsto (fun r : ℝ ↦ gaussSum ψ⁻¹ stdAddChar * ∑' n : ℕ, ψ (n : ZMod N) / n * (r : ℂ) ^ n)
+      (𝓝[<] 1) (𝓝 (gaussSum ψ⁻¹ stdAddChar * S)) := h1.const_mul _
+  have h3 : ∀ᶠ r : ℝ in 𝓝[<] 1, gaussSum ψ⁻¹ stdAddChar * ∑' n : ℕ, ψ (n : ZMod N) / n * (r : ℂ) ^ n
+      = ∑ w : ZMod N, ψ⁻¹ w * (-log (1 - r * stdAddChar w)) := by
     have : ∀ᶠ r : ℝ in 𝓝[<] 1, 0 < r := by
       have : Set.Ioo (0:ℝ) 1 ∈ 𝓝[<] (1:ℝ) := Ioo_mem_nhdsLT (by norm_num)
       filter_upwards [this] with r hr using hr.1
@@ -244,19 +239,14 @@ lemma tendsto_tsum_weighted {ι : Type*} {l : Filter ι} (a : ℕ → ℂ) {S : 
     (hsumm : ∀ᶠ i in l, Summable (fun n ↦ a n * (w i n : ℂ))) :
     Tendsto (fun i ↦ ∑' n, a n * (w i n : ℂ)) l (𝓝 S) := by
   set A : ℕ → ℂ := fun K ↦ ∑ n ∈ range K, a n with hAdef
-  obtain ⟨C, hC⟩ : ∃ C, ∀ K, ‖A K - S‖ ≤ C := by
-    have hb : Bornology.IsBounded (Set.range fun K ↦ A K - S) :=
-      Metric.isBounded_range_of_tendsto _ (by simpa using hA.sub_const S)
-    obtain ⟨C, hC⟩ := hb.exists_norm_le
-    exact ⟨C, fun K ↦ hC _ ⟨K, rfl⟩⟩
+  obtain ⟨C, hC⟩ : ∃ C, ∀ K, ‖A K - S‖ ≤ C :=
+    (Metric.isBounded_range_of_tendsto _ (hA.sub_const S)).exists_norm_le.imp fun C h K ↦ h _ ⟨K, rfl⟩
   rw [Metric.tendsto_nhds]
   intro ε hε
   set δ : ℝ := ε / 8 with hδ
   have hδpos : 0 < δ := by positivity
-  obtain ⟨J, hJ⟩ : ∃ J, ∀ K ≥ J, ‖A K - S‖ ≤ δ := by
-    have := (Metric.tendsto_atTop.1 hA) δ hδpos
-    obtain ⟨J, hJ⟩ := this
-    exact ⟨J, fun K hK ↦ (by simpa [dist_eq_norm] using (hJ K hK).le)⟩
+  obtain ⟨J, hJ⟩ : ∃ J, ∀ K ≥ J, ‖A K - S‖ ≤ δ :=
+    (Metric.tendsto_atTop.1 hA δ hδpos).imp fun J h K hK ↦ by simpa [dist_eq_norm] using (h K hK).le
   have hC0 : 0 ≤ C := (norm_nonneg _).trans (hC 0)
   have h0 := hpt 0
   have hJt := hpt J
@@ -370,27 +360,16 @@ lemma LFunction_one_eq (ψ : DirichletCharacter ℂ N) (hψ : ψ ≠ 1) {S : ℂ
   set w : ℝ → ℕ → ℝ := fun ε n ↦ ((n : ℝ) + 1) ^ (-ε) with hw
   have hpos : ∀ᶠ ε : ℝ in 𝓝[>] 0, 0 < ε := self_mem_nhdsWithin
   have hanti : ∀ᶠ ε in 𝓝[>] (0:ℝ), Antitone (w ε) := by
-    filter_upwards [hpos] with ε hε
-    intro m n hmn
-    simp only [hw]
-    have hmn' : (m : ℝ) + 1 ≤ (n : ℝ) + 1 := by
-      have : (m : ℝ) ≤ n := by exact_mod_cast hmn
-      linarith
-    exact Real.rpow_le_rpow_of_nonpos (by positivity) hmn' (by linarith)
+    filter_upwards [hpos] with ε hε m n hmn
+    exact Real.rpow_le_rpow_of_nonpos (by positivity) (by simpa using hmn) (by linarith)
   have hnn : ∀ᶠ ε in 𝓝[>] (0:ℝ), ∀ n, 0 ≤ w ε n :=
     Filter.Eventually.of_forall fun ε n ↦ by simp only [hw]; positivity
   have hz : ∀ᶠ ε in 𝓝[>] (0:ℝ), Tendsto (w ε) atTop (𝓝 0) := by
     filter_upwards [hpos] with ε hε
-    have h1 := tendsto_rpow_neg_atTop hε
-    have h2 : Tendsto (fun n : ℕ ↦ (n : ℝ) + 1) atTop atTop :=
-      tendsto_atTop_add_const_right _ 1 tendsto_natCast_atTop_atTop
-    exact h1.comp h2
-  have hpt : ∀ n, Tendsto (fun ε ↦ w ε n) (𝓝[>] 0) (𝓝 1) := by
-    intro n
-    have hc : ContinuousAt (fun ε : ℝ ↦ ((n : ℝ) + 1) ^ (-ε)) 0 := by
-      refine ContinuousAt.rpow continuousAt_const continuousAt_id.neg (Or.inl (by positivity))
-    have := hc.tendsto.mono_left (nhdsWithin_le_nhds (s := Set.Ioi (0:ℝ)))
-    simpa [hw] using this
+    exact (tendsto_rpow_neg_atTop hε).comp (tendsto_atTop_add_const_right _ 1 tendsto_natCast_atTop_atTop)
+  have hpt : ∀ n, Tendsto (fun ε ↦ w ε n) (𝓝[>] 0) (𝓝 1) := fun n ↦ by
+    simpa [hw] using ((continuousAt_const.rpow continuousAt_id.neg (Or.inl (by positivity))).tendsto.mono_left
+      nhdsWithin_le_nhds : Tendsto (fun ε : ℝ ↦ ((n : ℝ) + 1) ^ (-ε)) (𝓝[>] 0) _)
   have hsumm : ∀ᶠ ε in 𝓝[>] (0:ℝ), Summable (fun n ↦ a n * (w ε n : ℂ)) := by
     filter_upwards [hpos] with ε hε
     have hs : LSeriesSummable (fun k ↦ ψ k) (1 + ε) :=
@@ -408,18 +387,15 @@ lemma LFunction_one_eq (ψ : DirichletCharacter ℂ N) (hψ : ψ ≠ 1) {S : ℂ
     rw [term_succ_eq]
   have hcont : Tendsto (fun ε : ℝ ↦ ψ.LFunction (1 + ε)) (𝓝[>] 0) (𝓝 (ψ.LFunction 1)) := by
     have hc : Continuous ψ.LFunction := (DirichletCharacter.differentiable_LFunction hψ).continuous
-    have : Tendsto (fun ε : ℝ ↦ (1 : ℂ) + ε) (𝓝[>] 0) (𝓝 1) := by
-      have hc1 : Continuous (fun ε : ℝ ↦ (1 : ℂ) + ε) := by fun_prop
-      have h := hc1.tendsto (0 : ℝ)
-      simpa using h.mono_left (nhdsWithin_le_nhds (s := Set.Ioi (0:ℝ)))
-    exact (hc.tendsto 1).comp this
+    exact (hc.tendsto 1).comp (((continuous_const.add continuous_ofReal).tendsto' 0 1 (by simp)).mono_left
+      nhdsWithin_le_nhds)
   exact tendsto_nhds_unique (hcont.congr' (heq.mono fun ε h ↦ h.symm)) hmain
 
 /-- **Analytic core.** For an even primitive Dirichlet character `ψ ≠ 1`,
-`∑_w ψ⁻¹(w) log ‖1 - (ZMod.stdAddChar : AddChar (ZMod N) ℂ)(w)‖ ≠ 0`. -/
+`∑_w ψ⁻¹(w) log ‖1 - stdAddChar(w)‖ ≠ 0`. -/
 theorem sum_inv_mul_log_ne_zero (ψ : DirichletCharacter ℂ N) (hψ : ψ ≠ 1)
     (hprim : ψ.IsPrimitive) (hev : ψ.Even) :
-    ∑ w : ZMod N, ψ⁻¹ w * (Real.log ‖1 - (ZMod.stdAddChar : AddChar (ZMod N) ℂ) w‖ : ℂ) ≠ 0 := by
+    ∑ w : ZMod N, ψ⁻¹ w * (Real.log ‖1 - stdAddChar w‖ : ℂ) ≠ 0 := by
   obtain ⟨S, hS⟩ := exists_tendsto_sum ψ hψ
   have h1 := gauss_mul_S ψ hψ hprim hev hS
   have h2 : S ≠ 0 := by
@@ -450,7 +426,7 @@ variable {N : ℕ} [NeZero N]
 lemma sum_char_mul_comp_mul_nonunit (χ : DirichletCharacter ℂ N) (hχ : χ.IsPrimitive)
     (F : ZMod N → ℂ) {a : ZMod N} (ha : ¬ IsUnit a) :
     ∑ u : ZMod N, χ u * F (u * a) = 0 := by
-  have hF : ∀ y, F y = (N : ℂ)⁻¹ * ∑ j : ZMod N, (ZMod.stdAddChar : AddChar (ZMod N) ℂ) (j * y) * 𝓕 F j := by
+  have hF : ∀ y, F y = (N : ℂ)⁻¹ * ∑ j : ZMod N, stdAddChar (j * y) * 𝓕 F j := by
     intro y
     have := congrFun ((ZMod.dft (E := ℂ) (N := N)).symm_apply_apply F) y
     rw [← this, ZMod.invDFT_apply]
@@ -458,15 +434,15 @@ lemma sum_char_mul_comp_mul_nonunit (χ : DirichletCharacter ℂ N) (hχ : χ.Is
   simp_rw [hF, Finset.mul_sum]
   rw [Finset.sum_comm]
   refine Finset.sum_eq_zero fun j _ ↦ ?_
-  have hg : ∑ u : ZMod N, χ u * (ZMod.stdAddChar : AddChar (ZMod N) ℂ) (u * (j * a)) = 0 := by
-    have h1 := gaussSum_mulShift_of_isPrimitive (ZMod.stdAddChar : AddChar (ZMod N) ℂ) hχ (j * a)
+  have hg : ∑ u : ZMod N, χ u * stdAddChar (u * (j * a)) = 0 := by
+    have h1 := gaussSum_mulShift_of_isPrimitive stdAddChar hχ (j * a)
     have hnu : ¬ IsUnit (j * a) := fun h ↦ ha (isUnit_of_mul_isUnit_right h)
     rw [MulChar.map_nonunit _ hnu, zero_mul] at h1
     rw [← h1, gaussSum]
     refine Finset.sum_congr rfl fun u _ ↦ ?_
     rw [AddChar.mulShift_apply, mul_comm (j * a) u]
-  calc ∑ u : ZMod N, χ u * ((N : ℂ)⁻¹ * ((ZMod.stdAddChar : AddChar (ZMod N) ℂ) (j * (u * a)) * 𝓕 F j))
-      = (N : ℂ)⁻¹ * 𝓕 F j * ∑ u : ZMod N, χ u * (ZMod.stdAddChar : AddChar (ZMod N) ℂ) (u * (j * a)) := by
+  calc ∑ u : ZMod N, χ u * ((N : ℂ)⁻¹ * (stdAddChar (j * (u * a)) * 𝓕 F j))
+      = (N : ℂ)⁻¹ * 𝓕 F j * ∑ u : ZMod N, χ u * stdAddChar (u * (j * a)) := by
         rw [Finset.mul_sum]; refine Finset.sum_congr rfl fun u _ ↦ ?_; ring_nf
     _ = 0 := by rw [hg, mul_zero]
 
@@ -481,68 +457,21 @@ lemma sum_char_mul_comp_mul_unit (χ : DirichletCharacter ℂ N) (F : ZMod N →
   rw [map_mul]
   linear_combination (χ u * F (u * a)) * h1.symm
 
-/-- **Lemma 2(c), character form.** Equal log-products at all units force equal sums of an even
-primitive character over the unit exponents. -/
-theorem charsum_eq_of_logprod (ψ : DirichletCharacter ℂ N) (hψ : ψ ≠ 1) (hprim : ψ.IsPrimitive)
-    (hev : ψ.Even) (X₁ X₂ : Finset (ZMod N))
-    (h : ∀ u : (ZMod N)ˣ, ∑ a ∈ X₁, Real.log ‖1 - (ZMod.stdAddChar : AddChar (ZMod N) ℂ) (u * a)‖ = ∑ a ∈ X₂, Real.log ‖1 - (ZMod.stdAddChar : AddChar (ZMod N) ℂ) (u * a)‖) :
-    ∑ a ∈ X₁ with IsUnit a, ψ a = ∑ a ∈ X₂ with IsUnit a, ψ a := by
-  set F : ZMod N → ℂ := fun y ↦ (Real.log ‖1 - (ZMod.stdAddChar : AddChar (ZMod N) ℂ) y‖ : ℂ) with hFdef
-  set T : ℂ := ∑ u : ZMod N, ψ⁻¹ u * F u with hT
-  have hT0 : T ≠ 0 := sum_inv_mul_log_ne_zero ψ hψ hprim hev
-  have hprim' : (ψ⁻¹).IsPrimitive := isPrimitive_inv ψ hprim
-  have key : ∀ X : Finset (ZMod N),
-      ∑ u : ZMod N, ψ⁻¹ u * ∑ a ∈ X, F (u * a) = T * ∑ a ∈ X with IsUnit a, ψ a := by
-    intro X
-    simp_rw [Finset.mul_sum]
-    rw [Finset.sum_comm, Finset.sum_filter]
-    refine Finset.sum_congr rfl fun a _ ↦ ?_
-    split_ifs with ha
-    · have := sum_char_mul_comp_mul_unit ψ⁻¹ F ha.unit
-      simp only [IsUnit.unit_spec, inv_inv] at this
-      rw [this, mul_comm]
-    · exact sum_char_mul_comp_mul_nonunit ψ⁻¹ hprim' F ha
-  have hL : ∑ u : ZMod N, ψ⁻¹ u * ∑ a ∈ X₁, F (u * a)
-      = ∑ u : ZMod N, ψ⁻¹ u * ∑ a ∈ X₂, F (u * a) := by
-    refine Finset.sum_congr rfl fun u _ ↦ ?_
-    by_cases hu : IsUnit u
-    · congr 1
-      have := h hu.unit
-      simp only [IsUnit.unit_spec] at this
-      simp only [hFdef]
-      exact_mod_cast this
-    · rw [MulChar.map_nonunit _ hu, zero_mul, zero_mul]
-  rw [key, key] at hL
-  exact mul_left_cancel₀ hT0 hL
-
 /-! ## Fourier lemmas for Lemma 3 -/
 
 /-- A function invariant under translation by `c` has vanishing Fourier coefficients at every `k`
 with `e (k * c) ≠ 1`. -/
 lemma sum_mul_e_eq_zero_of_periodic (F : ZMod N → ℂ) (c k : ZMod N) (hF : ∀ x, F (x + c) = F x)
-    (hk : (ZMod.stdAddChar : AddChar (ZMod N) ℂ) (k * c) ≠ 1) : ∑ x : ZMod N, F x * (ZMod.stdAddChar : AddChar (ZMod N) ℂ) (k * x) = 0 := by
-  have h : ∑ x : ZMod N, F x * (ZMod.stdAddChar : AddChar (ZMod N) ℂ) (k * x) = (ZMod.stdAddChar : AddChar (ZMod N) ℂ) (k * c) * ∑ x : ZMod N, F x * (ZMod.stdAddChar : AddChar (ZMod N) ℂ) (k * x) := by
+    (hk : stdAddChar (k * c) ≠ 1) : ∑ x : ZMod N, F x * stdAddChar (k * x) = 0 := by
+  have h : ∑ x : ZMod N, F x * stdAddChar (k * x) = stdAddChar (k * c) * ∑ x : ZMod N, F x * stdAddChar (k * x) := by
     rw [Finset.mul_sum]
     refine (Fintype.sum_equiv (Equiv.subRight c) _ _ (fun x ↦ ?_))
     have hx : F (x - c) = F x := by simpa using (hF (x - c)).symm
     simp only [Equiv.subRight_apply, hx, mul_sub, AddChar.map_sub_eq_div]
-    have : (ZMod.stdAddChar : AddChar (ZMod N) ℂ) (k * c) ≠ 0 := by
-      intro h0; have := norm_e (k * c); rw [h0, norm_zero] at this; exact zero_ne_one this
+    have : stdAddChar (k * c) ≠ 0 := fun h0 ↦ by simpa [h0] using norm_e (k * c)
     field_simp
-  have h2 : (1 - (ZMod.stdAddChar : AddChar (ZMod N) ℂ) (k * c)) * ∑ x : ZMod N, F x * (ZMod.stdAddChar : AddChar (ZMod N) ℂ) (k * x) = 0 := by
-    rw [sub_mul, one_mul, ← h, sub_self]
-  rcases mul_eq_zero.1 h2 with h3 | h3
-  · exact absurd (sub_eq_zero.1 h3).symm hk
-  · exact h3
-
-/-- A function supported on `{x | c * x = 0}` has `c`-periodic Fourier coefficients. -/
-lemma sum_mul_e_periodic_of_support (E : ZMod N → ℂ) (c : ZMod N)
-    (hE : ∀ x, c * x ≠ 0 → E x = 0) (k : ZMod N) :
-    ∑ x : ZMod N, E x * (ZMod.stdAddChar : AddChar (ZMod N) ℂ) ((k + c) * x) = ∑ x : ZMod N, E x * (ZMod.stdAddChar : AddChar (ZMod N) ℂ) (k * x) := by
-  refine Finset.sum_congr rfl fun x _ ↦ ?_
-  by_cases hx : c * x = 0
-  · rw [add_mul, hx, add_zero]
-  · rw [hE x hx, zero_mul, zero_mul]
+  exact (mul_eq_zero.1 (by rw [sub_mul, one_mul, ← h, sub_self] : (1 - stdAddChar (k * c)) * _ = 0)).resolve_left
+    (sub_ne_zero.2 (Ne.symm hk))
 
 /-- Three-point weights: for distinct nonzero `z₁ z₂ z₃`, the Lagrange weights
 `wᵢ = zᵢ / ∏_{j ≠ i} (zᵢ - zⱼ)` satisfy `∑ w = 0`, `∑ w z = 1`, `∑ w / z = 0`. -/
@@ -559,25 +488,22 @@ lemma three_point_weights {z₁ z₂ z₃ : ℂ} (h₁ : z₁ ≠ 0) (h₂ : z�
   have a' := sub_ne_zero.2 h12.symm
   have b' := sub_ne_zero.2 h13.symm
   have c' := sub_ne_zero.2 h23.symm
-  refine ⟨?_, ?_, ?_⟩
-  · simp only [w₁, w₂, w₃]; field_simp; ring
-  · simp only [w₁, w₂, w₃]; field_simp; ring
-  · simp only [w₁, w₂, w₃]; field_simp; ring
+  refine ⟨?_, ?_, ?_⟩ <;> simp only [w₁, w₂, w₃] <;> field_simp <;> ring
 
-/-! ## Norms: sums of `log ‖1 - (ZMod.stdAddChar : AddChar (ZMod N) ℂ)(u a)‖` over units -/
+/-! ## Norms: sums of `log ‖1 - stdAddChar(u a)‖` over units -/
 
-lemma isPrimitiveRoot_e (a : ZMod N) : IsPrimitiveRoot ((ZMod.stdAddChar : AddChar (ZMod N) ℂ) a) (addOrderOf a) := by
-  have hinj : Function.Injective (AddChar.toMonoidHom (ZMod.stdAddChar : AddChar (ZMod N) ℂ)) := by
+lemma isPrimitiveRoot_e (a : ZMod N) : IsPrimitiveRoot (stdAddChar a) (addOrderOf a) := by
+  have hinj : Function.Injective (AddChar.toMonoidHom (stdAddChar (N := N))) := by
     intro x y hxy
     exact Multiplicative.toAdd.injective (ZMod.injective_stdAddChar hxy)
-  have h := orderOf_injective (AddChar.toMonoidHom (ZMod.stdAddChar : AddChar (ZMod N) ℂ)) hinj (Multiplicative.ofAdd a)
+  have h := orderOf_injective (AddChar.toMonoidHom stdAddChar) hinj (Multiplicative.ofAdd a)
   rw [orderOf_ofAdd_eq_addOrderOf] at h
-  have h2 : (AddChar.toMonoidHom (ZMod.stdAddChar : AddChar (ZMod N) ℂ)) (Multiplicative.ofAdd a) = (ZMod.stdAddChar : AddChar (ZMod N) ℂ) a := rfl
+  have h2 : (AddChar.toMonoidHom stdAddChar) (Multiplicative.ofAdd a) = stdAddChar a := rfl
   rw [h2] at h
   rw [← h]
   exact IsPrimitiveRoot.orderOf _
 
-lemma e_mul (u a : ZMod N) : (ZMod.stdAddChar : AddChar (ZMod N) ℂ) (u * a) = (ZMod.stdAddChar : AddChar (ZMod N) ℂ) a ^ u.val := by
+lemma e_mul (u a : ZMod N) : stdAddChar (u * a) = stdAddChar a ^ u.val := by
   conv_lhs => rw [← ZMod.natCast_zmod_val u]
   rw [← nsmul_eq_mul, AddChar.map_nsmul_eq_pow]
 
@@ -625,7 +551,7 @@ lemma prod_units_one_sub_pow {o : ℕ} [NeZero o] {ζ : ℂ} (hζ : IsPrimitiveR
 /-- **Norm lemma.** For `a ≠ 0` of additive order `o`, the sum of `log ‖1 - e(u a)‖` over units `u`
 is `|ker| · log ‖Φ_o(1)‖`. -/
 lemma sum_log_units (a : ZMod N) (ha : a ≠ 0) {o : ℕ} (ho : addOrderOf a = o) (hodvd : o ∣ N) :
-    ∑ u : (ZMod N)ˣ, Real.log ‖1 - (ZMod.stdAddChar : AddChar (ZMod N) ℂ) (u * a)‖
+    ∑ u : (ZMod N)ˣ, Real.log ‖1 - stdAddChar (N := N) (u * a)‖
       = (Fintype.card (ZMod.unitsMap hodvd).ker : ℝ)
         * Real.log ‖(Polynomial.cyclotomic o ℂ).eval 1‖ := by
   classical
@@ -636,13 +562,13 @@ lemma sum_log_units (a : ZMod N) (ha : a ≠ 0) {o : ℕ} (ho : addOrderOf a = o
     · have h1 : addOrderOf a = 1 := by omega
       exact absurd (AddMonoid.addOrderOf_eq_one_iff.1 h1) ha
     · exact h
-  have hζ : IsPrimitiveRoot ((ZMod.stdAddChar : AddChar (ZMod N) ℂ) a) o := ho ▸ isPrimitiveRoot_e a
-  set g : (ZMod o)ˣ → ℝ := fun v ↦ Real.log ‖1 - (ZMod.stdAddChar : AddChar (ZMod N) ℂ) a ^ (v : ZMod o).val‖ with hg
-  have hcomp : ∀ u : (ZMod N)ˣ, Real.log ‖1 - (ZMod.stdAddChar : AddChar (ZMod N) ℂ) (u * a)‖ = g (ZMod.unitsMap hodvd u) := by
+  have hζ : IsPrimitiveRoot (stdAddChar a) o := ho ▸ isPrimitiveRoot_e a
+  set g : (ZMod o)ˣ → ℝ := fun v ↦ Real.log ‖1 - stdAddChar a ^ (v : ZMod o).val‖ with hg
+  have hcomp : ∀ u : (ZMod N)ˣ, Real.log ‖1 - stdAddChar (N := N) (u * a)‖ = g (ZMod.unitsMap hodvd u) := by
     intro u
     simp only [hg, ZMod.unitsMap_def, Units.coe_map, MonoidHom.coe_coe, ZMod.castHom_apply]
     rw [e_mul, ZMod.cast_eq_val, ZMod.val_natCast]
-    have hmod : ∀ n : ℕ, (ZMod.stdAddChar : AddChar (ZMod N) ℂ) a ^ (n % o) = (ZMod.stdAddChar : AddChar (ZMod N) ℂ) a ^ n := by
+    have hmod : ∀ n : ℕ, stdAddChar a ^ (n % o) = stdAddChar a ^ n := by
       intro n
       conv_rhs => rw [← Nat.mod_add_div n o]
       rw [pow_add, pow_mul, hζ.pow_eq_one, one_pow, mul_one]
@@ -712,12 +638,8 @@ lemma cop_of_nuT_eq_zero {T : Finset ℕ} {k : ZMod N} (h : nuT T k = 0) : Cop T
   rw [nuT, Finset.card_eq_zero, Finset.filter_eq_empty_iff] at h
   exact h hp hpk
 
-lemma e_eq_one_iff (y : ZMod N) : (ZMod.stdAddChar : AddChar (ZMod N) ℂ) y = 1 ↔ y = 0 := by
-  constructor
-  · intro h
-    apply ZMod.injective_stdAddChar
-    rw [h, AddChar.map_zero_eq_one]
-  · rintro rfl; exact AddChar.map_zero_eq_one _
+lemma e_eq_one_iff (y : ZMod N) : stdAddChar y = 1 ↔ y = 0 :=
+  ZMod.injective_stdAddChar.eq_iff' (AddChar.map_zero_eq_one _)
 
 lemma nat_dvd_div_mul_iff {N p v : ℕ} (hN : 0 < N) (hp : 0 < p) (hpN : p ∣ N) :
     N ∣ N / p * v ↔ p ∣ v := by
@@ -742,13 +664,13 @@ lemma natDiv_mul_eq_zero_iff {p : ℕ} (hp : p.Prime) (hpN : p ∣ N) (y : ZMod 
 /-- The fibre sum of Fourier coefficients over `k + (N/p) i` vanishes. -/
 lemma sum_fibre_dft_eq_zero (A : ZMod N → ℂ) {p : ℕ} (hp : p.Prime) (hpN : p ∣ N)
     (hA : ∀ x, (ZMod.cast x : ZMod p) = 0 → A x = 0) (k : ZMod N) :
-    ∑ i ∈ range p, ∑ x : ZMod N, A x * (ZMod.stdAddChar : AddChar (ZMod N) ℂ) ((k + ((N / p : ℕ) : ZMod N) * ((i : ℕ) : ZMod N)) * x) = 0 := by
+    ∑ i ∈ range p, ∑ x : ZMod N, A x * stdAddChar ((k + ((N / p : ℕ) : ZMod N) * ((i : ℕ) : ZMod N)) * x) = 0 := by
   rw [Finset.sum_comm]
   refine Finset.sum_eq_zero fun x _ ↦ ?_
   by_cases hx : (ZMod.cast x : ZMod p) = 0
   · simp [hA x hx]
-  · set z := (ZMod.stdAddChar : AddChar (ZMod N) ℂ) (((N / p : ℕ) : ZMod N) * x) with hz
-    have hsplit : ∀ i : ℕ, (ZMod.stdAddChar : AddChar (ZMod N) ℂ) ((k + ((N / p : ℕ) : ZMod N) * ((i : ℕ) : ZMod N)) * x) = (ZMod.stdAddChar : AddChar (ZMod N) ℂ) (k * x) * z ^ i := by
+  · set z := stdAddChar (((N / p : ℕ) : ZMod N) * x) with hz
+    have hsplit : ∀ i : ℕ, stdAddChar ((k + ((N / p : ℕ) : ZMod N) * ((i : ℕ) : ZMod N)) * x) = stdAddChar (k * x) * z ^ i := by
       intro i
       rw [hz, ← AddChar.map_nsmul_eq_pow, ← AddChar.map_add_eq_mul]
       congr 1
@@ -802,8 +724,8 @@ lemma nuT_lt {T : Finset ℕ} (hT : GoodPrimes N T) {p : ℕ} (hpT : p ∈ T) (k
 /-- All Fourier coefficients vanish once they vanish at frequencies prime to `T`. -/
 lemma dft_eq_zero_of_cop {T : Finset ℕ} (hT : GoodPrimes N T) (A : ZMod N → ℂ)
     (hA : ∀ x, ¬ Cop T x → A x = 0)
-    (hF : ∀ k : ZMod N, Cop T k → ∑ x, A x * (ZMod.stdAddChar : AddChar (ZMod N) ℂ) (k * x) = 0) (k : ZMod N) :
-    ∑ x, A x * (ZMod.stdAddChar : AddChar (ZMod N) ℂ) (k * x) = 0 := by
+    (hF : ∀ k : ZMod N, Cop T k → ∑ x, A x * stdAddChar (k * x) = 0) (k : ZMod N) :
+    ∑ x, A x * stdAddChar (k * x) = 0 := by
   induction hn : nuT T k using Nat.strong_induction_on generalizing k with
   | _ n ih =>
     rcases Nat.eq_zero_or_pos n with h0 | hpos
@@ -816,7 +738,7 @@ lemma dft_eq_zero_of_cop {T : Finset ℕ} (hT : GoodPrimes N T) (A : ZMod N → 
       have h := sum_fibre_dft_eq_zero A hpp hpN hA' k
       rw [Finset.range_eq_Ico, Finset.sum_eq_sum_Ico_succ_bot hpp.pos] at h
       have h2 : ∑ i ∈ Ico (0 + 1) p, ∑ x : ZMod N,
-          A x * (ZMod.stdAddChar : AddChar (ZMod N) ℂ) ((k + ((N / p : ℕ) : ZMod N) * ((i : ℕ) : ZMod N)) * x) = 0 := by
+          A x * stdAddChar ((k + ((N / p : ℕ) : ZMod N) * ((i : ℕ) : ZMod N)) * x) = 0 := by
         refine Finset.sum_eq_zero fun i hi ↦ ?_
         rw [Finset.mem_Ico] at hi
         exact ih _ (hn ▸ nuT_lt hT hp.1 k hp.2 (by omega) hi.2) _ rfl
@@ -826,7 +748,7 @@ lemma dft_eq_zero_of_cop {T : Finset ℕ} (hT : GoodPrimes N T) (A : ZMod N → 
 /-- **DFT injectivity relative to `T`.** -/
 theorem eq_zero_of_dft_cop {T : Finset ℕ} (hT : GoodPrimes N T) (A : ZMod N → ℂ)
     (hA : ∀ x, ¬ Cop T x → A x = 0)
-    (hF : ∀ k : ZMod N, Cop T k → ∑ x, A x * (ZMod.stdAddChar : AddChar (ZMod N) ℂ) (k * x) = 0) : A = 0 := by
+    (hF : ∀ k : ZMod N, Cop T k → ∑ x, A x * stdAddChar (k * x) = 0) : A = 0 := by
   have h : ZMod.dft A = ZMod.dft 0 := by
     ext k
     rw [ZMod.dft_apply, map_zero, Pi.zero_apply]
@@ -877,34 +799,26 @@ lemma nn_mul_nn {p q : ℕ} (hp : p ∈ N.primeFactors) (hq : q ∈ N.primeFacto
   rw [nn, nn, ← Nat.cast_mul, h1, h2, ZMod.natCast_eq_zero_iff]
   exact ⟨r, by rw [hr]; ring⟩
 
-lemma nn_ne_zero {p : ℕ} (hp : p ∈ N.primeFactors) : nn N p ≠ 0 := by
-  have hpp := Nat.prime_of_mem_primeFactors hp
-  have hpN := Nat.dvd_of_mem_primeFactors hp
-  have hN : 0 < N := Nat.pos_of_ne_zero (NeZero.ne N)
-  rw [nn, Ne, ZMod.natCast_eq_zero_iff]
-  intro h
-  have hpos : 0 < N / p := Nat.div_pos (Nat.le_of_dvd hN hpN) hpp.pos
-  exact absurd (Nat.le_of_dvd hpos h) (not_le.2 (Nat.div_lt_self hN hpp.one_lt))
-
 lemma nn_mul_eq_zero_iff {p : ℕ} (hp : p ∈ N.primeFactors) (y : ZMod N) :
     nn N p * y = 0 ↔ (ZMod.cast y : ZMod p) = 0 :=
   natDiv_mul_eq_zero_iff (Nat.prime_of_mem_primeFactors hp) (Nat.dvd_of_mem_primeFactors hp) y
 
 lemma nn_mul_ne_zero {p : ℕ} (hp : p ∈ N.primeFactors) {k : ZMod N}
-    (hk : (ZMod.cast k : ZMod p) ≠ 0) : nn N p * k ≠ 0 := by
-  rw [Ne, nn_mul_eq_zero_iff hp]; exact hk
+    (hk : (ZMod.cast k : ZMod p) ≠ 0) : nn N p * k ≠ 0 := (nn_mul_eq_zero_iff hp k).not.2 hk
 
 lemma nn_mul_eq_zero_of_cast {p : ℕ} (hp : p ∈ N.primeFactors) {x : ZMod N}
     (hx : (ZMod.cast x : ZMod p) = 0) : nn N p * x = 0 := (nn_mul_eq_zero_iff hp x).2 hx
 
+lemma isUnit_cast_of_isUnit {n : ℕ} (hn : n ∣ N) {ρ : ZMod N} (hu : IsUnit ρ) :
+    IsUnit (ZMod.cast ρ : ZMod n) := by
+  have := hu.map (ZMod.castHom hn (ZMod n))
+  simpa using this
+
+/-- Units split as units mod `N/p` and nonzero mod `p`. -/
 lemma cast_ne_zero_of_isUnit {q : ℕ} (hq : q ∈ N.primeFactors) {t : ZMod N} (ht : IsUnit t) :
     (ZMod.cast t : ZMod q) ≠ 0 := by
-  have hqp := Nat.prime_of_mem_primeFactors hq
-  haveI : Fact q.Prime := ⟨hqp⟩
-  have hu : IsUnit (ZMod.cast t : ZMod q) := by
-    have := ht.map (ZMod.castHom (Nat.dvd_of_mem_primeFactors hq) (ZMod q))
-    simpa using this
-  exact hu.ne_zero
+  haveI : Fact q.Prime := ⟨Nat.prime_of_mem_primeFactors hq⟩
+  exact (isUnit_cast_of_isUnit (Nat.dvd_of_mem_primeFactors hq) ht).ne_zero
 
 lemma cop_mul {T : Finset ℕ} (hT : T ⊆ N.primeFactors) {t k : ZMod N} (ht : IsUnit t)
     (hk : Cop T k) : Cop T (t * k) := by
@@ -919,8 +833,7 @@ lemma cop_neg {T : Finset ℕ} (hT : T ⊆ N.primeFactors) {k : ZMod N} (hk : Co
   rw [ZMod.cast_neg (Nat.dvd_of_mem_primeFactors (hT hq)), neg_ne_zero]
   exact hk q hq
 
-lemma e_ne_zero (y : ZMod N) : (ZMod.stdAddChar : AddChar (ZMod N) ℂ) y ≠ 0 := by
-  intro h; have := norm_e y; rw [h, norm_zero] at this; exact zero_ne_one this
+lemma e_ne_zero (y : ZMod N) : stdAddChar y ≠ 0 := fun h ↦ by simpa [h] using norm_e y
 
 /-! ### The averaging operator -/
 
@@ -932,7 +845,7 @@ noncomputable def wt (z₁ z₂ z₃ : ℂ) : Fin 3 → ℂ :=
   ![z₁ / ((z₁ - z₂) * (z₁ - z₃)), z₂ / ((z₂ - z₁) * (z₂ - z₃)), z₃ / ((z₃ - z₁) * (z₃ - z₂))]
 
 /-- The points `e((τ - 1) k)`. -/
-noncomputable def zz (t k : ZMod N) (a : Fin 3) : ℂ := (ZMod.stdAddChar : AddChar (ZMod N) ℂ) ((tau t a - 1) * k)
+noncomputable def zz (t k : ZMod N) (a : Fin 3) : ℂ := stdAddChar ((tau t a - 1) * k)
 
 noncomputable def ww (t k : ZMod N) : Fin 3 → ℂ := wt (zz t k 0) (zz t k 1) (zz t k 2)
 
@@ -982,11 +895,7 @@ lemma zz_injective {p : ℕ} (hp : p ∈ N.primeFactors) {t : ZMod N} (ht : Good
     exact sub_eq_zero.1 (by rw [← this]; ring)
   have hne1 := ht.ne_one
   have hne2 := ht.sq_ne_one
-  have hne3 : t ^ 2 ≠ t := by
-    intro h
-    apply hne1
-    have := congrArg (· * (ht.isunit.unit⁻¹ : (ZMod N)ˣ).1) h
-    simpa [pow_two, mul_assoc] using this
+  have hne3 : t ^ 2 ≠ t := fun h ↦ hne1 (ht.isunit.mul_left_cancel (by rw [← pow_two, h, mul_one]))
   revert h2
   fin_cases a <;> fin_cases b <;> simp [tau] <;> intro h <;> first | exact absurd h hne1 | exact absurd h.symm hne1 | exact absurd h hne2 | exact absurd h.symm hne2 | exact absurd h hne3 | exact absurd h.symm hne3
 
@@ -1029,34 +938,30 @@ lemma Om_periodic_other {p q : ℕ} (hp : p ∈ N.primeFactors) (hq : q ∈ N.pr
   rw [mul_add, show tau t a * (nn N q * y) = nn N q * (tau t a * y) by ring, hR]
 
 lemma e_tau_mul {p : ℕ} {t : ZMod N} (ht : GoodMult p t) (k : ZMod N) (a : Fin 3) :
-    (ZMod.stdAddChar : AddChar (ZMod N) ℂ) (tau t a * k) = (ZMod.stdAddChar : AddChar (ZMod N) ℂ) k * zz t k a := by
+    stdAddChar (tau t a * k) = stdAddChar k * zz t k a := by
   rw [zz, ← AddChar.map_add_eq_mul]; congr 1; ring
 
 /-- `Om` fixes `e · β` for `t`-invariant `β`. -/
 lemma Om_e_mul {p : ℕ} (hp : p ∈ N.primeFactors) {t : ZMod N} (ht : GoodMult p t)
     {β : ZMod N → ℂ} (hβ : ∀ a k, β (tau t a * k) = β k) {k : ZMod N}
     (hk : (ZMod.cast k : ZMod p) ≠ 0) :
-    Om t (fun k ↦ (ZMod.stdAddChar : AddChar (ZMod N) ℂ) k * β k) k = (ZMod.stdAddChar : AddChar (ZMod N) ℂ) k * β k := by
-  simp only [Om, e_tau_mul ht, hβ]
+    Om t (fun k ↦ stdAddChar k * β k) k = stdAddChar k * β k := by
   have h := (ww_sums hp ht hk).2.1
-  calc ∑ a, ww t k a * ((ZMod.stdAddChar : AddChar (ZMod N) ℂ) k * zz t k a * β k) = (ZMod.stdAddChar : AddChar (ZMod N) ℂ) k * β k * ∑ a, ww t k a * zz t k a := by
-        rw [Finset.mul_sum]; refine Finset.sum_congr rfl fun a _ ↦ ?_; ring
-    _ = (ZMod.stdAddChar : AddChar (ZMod N) ℂ) k * β k := by rw [h, mul_one]
+  simp only [Om, e_tau_mul ht, hβ, Fin.sum_univ_three] at h ⊢
+  linear_combination stdAddChar k * β k * h
 
 /-- `Om` kills `e(-·) · β` for `t`-invariant `β`. -/
 lemma Om_e_neg_mul {p : ℕ} (hp : p ∈ N.primeFactors) {t : ZMod N} (ht : GoodMult p t)
     {β : ZMod N → ℂ} (hβ : ∀ a k, β (tau t a * k) = β k) {k : ZMod N}
     (hk : (ZMod.cast k : ZMod p) ≠ 0) :
-    Om t (fun k ↦ (ZMod.stdAddChar : AddChar (ZMod N) ℂ) (-k) * β k) k = 0 := by
+    Om t (fun k ↦ stdAddChar (-k) * β k) k = 0 := by
   simp only [Om, hβ]
   have h := (ww_sums hp ht hk).2.2
-  have h2 : ∀ a, (ZMod.stdAddChar : AddChar (ZMod N) ℂ) (-(tau t a * k)) = (ZMod.stdAddChar : AddChar (ZMod N) ℂ) (-k) / zz t k a := by
+  have h2 : ∀ a, stdAddChar (-(tau t a * k)) = stdAddChar (-k) / zz t k a := by
     intro a
     rw [AddChar.map_neg_eq_inv, AddChar.map_neg_eq_inv, e_tau_mul ht, mul_inv, div_eq_mul_inv]
-  simp only [h2]
-  calc ∑ a, ww t k a * ((ZMod.stdAddChar : AddChar (ZMod N) ℂ) (-k) / zz t k a * β k) = (ZMod.stdAddChar : AddChar (ZMod N) ℂ) (-k) * β k * ∑ a, ww t k a / zz t k a := by
-        rw [Finset.mul_sum]; refine Finset.sum_congr rfl fun a _ ↦ ?_; ring
-    _ = 0 := by rw [h, mul_zero]
+  simp only [h2, Fin.sum_univ_three] at h ⊢
+  linear_combination stdAddChar (-k) * β k * h
 
 lemma Om_sum {t : ZMod N} {ι : Type*} (S : Finset ι) (R : ι → ZMod N → ℂ) (k : ZMod N) :
     Om t (fun k ↦ ∑ j ∈ S, R j k) k = ∑ j ∈ S, Om t (R j) k := by
@@ -1074,7 +979,7 @@ lemma peel (T : Finset ℕ) (hT : T ⊆ N.primeFactors) (t : ℕ → ZMod N)
     (ht : ∀ p ∈ T, GoodMult p (t p)) (β : ZMod N → ℂ)
     (hβ : ∀ p ∈ T, ∀ a k, β (tau (t p) a * k) = β k) :
     ∀ S ⊆ T, ∀ R : ℕ → ZMod N → ℂ, (∀ j ∈ S, Periodic' j (R j)) →
-      (∀ k, Cop T k → (ZMod.stdAddChar : AddChar (ZMod N) ℂ) k * β k = ∑ j ∈ S, R j k) → ∀ k, Cop T k → β k = 0 := by
+      (∀ k, Cop T k → stdAddChar k * β k = ∑ j ∈ S, R j k) → ∀ k, Cop T k → β k = 0 := by
   intro S
   induction S using Finset.induction_on with
   | empty =>
@@ -1093,7 +998,7 @@ lemma peel (T : Finset ℕ) (hT : T ⊆ N.primeFactors) (t : ℕ → ZMod N)
       exact Om_periodic_other hiP (hT (hST (Finset.mem_insert_of_mem hj))) hji hti
         (hR j (Finset.mem_insert_of_mem hj))
     · intro k hk
-      have h1 := Om_congr hT hti (Q₁ := fun k ↦ (ZMod.stdAddChar : AddChar (ZMod N) ℂ) k * β k)
+      have h1 := Om_congr hT hti (Q₁ := fun k ↦ stdAddChar k * β k)
         (Q₂ := fun k ↦ ∑ j ∈ insert i S, R j k) h hk
       rw [Om_e_mul hiP hti (hβ i hiT) (hk i hiT), Om_sum, Finset.sum_insert hi,
         Om_periodic_self hiP hti (hR i (Finset.mem_insert_self i S)) (hk i hiT), zero_add] at h1
@@ -1105,7 +1010,7 @@ lemma vanish_of_identity (T : Finset ℕ) (hT : T ⊆ N.primeFactors) (hne : T.N
     (hα : ∀ p ∈ T, ∀ a k, α (tau (t p) a * k) = α k)
     (hβ : ∀ p ∈ T, ∀ a k, β (tau (t p) a * k) = β k)
     (R : ℕ → ZMod N → ℂ) (hR : ∀ j ∈ T, Periodic' j (R j))
-    (h : ∀ k, Cop T k → (ZMod.stdAddChar : AddChar (ZMod N) ℂ) (-k) * α k + (ZMod.stdAddChar : AddChar (ZMod N) ℂ) k * β k = ∑ j ∈ T, R j k) :
+    (h : ∀ k, Cop T k → stdAddChar (-k) * α k + stdAddChar k * β k = ∑ j ∈ T, R j k) :
     ∀ k, Cop T k → β k = 0 := by
   obtain ⟨i, hiT⟩ := hne
   have hiP := hT hiT
@@ -1116,10 +1021,10 @@ lemma vanish_of_identity (T : Finset ℕ) (hT : T ⊆ N.primeFactors) (hne : T.N
     exact Om_periodic_other hiP (hT (Finset.mem_of_mem_erase hj)) hji hti
       (hR j (Finset.mem_of_mem_erase hj))
   · intro k hk
-    have h1 := Om_congr hT hti (Q₁ := fun k ↦ (ZMod.stdAddChar : AddChar (ZMod N) ℂ) (-k) * α k + (ZMod.stdAddChar : AddChar (ZMod N) ℂ) k * β k)
+    have h1 := Om_congr hT hti (Q₁ := fun k ↦ stdAddChar (-k) * α k + stdAddChar k * β k)
       (Q₂ := fun k ↦ ∑ j ∈ T, R j k) h hk
-    have hadd : Om (t i) (fun k ↦ (ZMod.stdAddChar : AddChar (ZMod N) ℂ) (-k) * α k + (ZMod.stdAddChar : AddChar (ZMod N) ℂ) k * β k) k
-        = Om (t i) (fun k ↦ (ZMod.stdAddChar : AddChar (ZMod N) ℂ) (-k) * α k) k + Om (t i) (fun k ↦ (ZMod.stdAddChar : AddChar (ZMod N) ℂ) k * β k) k := by
+    have hadd : Om (t i) (fun k ↦ stdAddChar (-k) * α k + stdAddChar k * β k) k
+        = Om (t i) (fun k ↦ stdAddChar (-k) * α k) k + Om (t i) (fun k ↦ stdAddChar k * β k) k := by
       simp only [Om, mul_add, Finset.sum_add_distrib]
     rw [hadd, Om_e_neg_mul hiP hti (hα i hiT) (hk i hiT), Om_e_mul hiP hti (hβ i hiT) (hk i hiT),
       zero_add, Om_sum, ← Finset.add_sum_erase T _ hiT, Om_periodic_self hiP hti (hR i hiT) (hk i hiT),
@@ -1129,7 +1034,7 @@ lemma vanish_of_identity (T : Finset ℕ) (hT : T ⊆ N.primeFactors) (hne : T.N
 /-! ### The Fourier identity -/
 
 /-- Fourier coefficient. -/
-noncomputable def fc (A : ZMod N → ℂ) (k : ZMod N) : ℂ := ∑ x, A x * (ZMod.stdAddChar : AddChar (ZMod N) ℂ) (k * x)
+noncomputable def fc (A : ZMod N → ℂ) (k : ZMod N) : ℂ := ∑ x, A x * stdAddChar (k * x)
 
 lemma fc_invariant {A : ZMod N → ℂ} {s : ZMod N} (hs : IsUnit s) (hA : ∀ x, A (s * x) = A x)
     (k : ZMod N) : fc A (s * k) = fc A k := by
@@ -1139,14 +1044,14 @@ lemma fc_invariant {A : ZMod N → ℂ} {s : ZMod N} (hs : IsUnit s) (hA : ∀ x
   congr 2; ring
 
 lemma fc_shift_add (A : ZMod N → ℂ) (k : ZMod N) :
-    ∑ x, A (x + 1) * (ZMod.stdAddChar : AddChar (ZMod N) ℂ) (k * x) = (ZMod.stdAddChar : AddChar (ZMod N) ℂ) (-k) * fc A k := by
+    ∑ x, A (x + 1) * stdAddChar (k * x) = stdAddChar (-k) * fc A k := by
   simp only [fc, Finset.mul_sum]
   refine Fintype.sum_equiv (Equiv.addRight 1) _ _ (fun x ↦ ?_)
   simp only [Equiv.coe_addRight]
   rw [mul_left_comm, ← AddChar.map_add_eq_mul]; congr 2; ring
 
 lemma fc_shift_sub (B : ZMod N → ℂ) (k : ZMod N) :
-    ∑ x, B (x - 1) * (ZMod.stdAddChar : AddChar (ZMod N) ℂ) (k * x) = (ZMod.stdAddChar : AddChar (ZMod N) ℂ) k * fc B k := by
+    ∑ x, B (x - 1) * stdAddChar (k * x) = stdAddChar k * fc B k := by
   simp only [fc, Finset.mul_sum]
   refine Fintype.sum_equiv (Equiv.subRight 1) _ _ (fun x ↦ ?_)
   simp only [Equiv.subRight_apply]
@@ -1223,7 +1128,7 @@ lemma lemma3_B (T : Finset ℕ) (hT : T ⊆ N.primeFactors) (hne : T.Nonempty)
   intro k hk
   have h1 : fc E k = ∑ p ∈ T, fc (Es p) k := by
     simp only [fc, hsum, Finset.sum_mul]; rw [Finset.sum_comm]
-  have h2 : fc E k = (ZMod.stdAddChar : AddChar (ZMod N) ℂ) (-k) * fc A k + (ZMod.stdAddChar : AddChar (ZMod N) ℂ) k * fc B k - ∑ p ∈ T, fc (F p) k := by
+  have h2 : fc E k = stdAddChar (-k) * fc A k + stdAddChar k * fc B k - ∑ p ∈ T, fc (F p) k := by
     simp only [fc, hEdef, sub_mul, add_mul, Finset.sum_sub_distrib, Finset.sum_add_distrib]
     rw [fc_shift_add, fc_shift_sub]
     simp only [fc, Finset.sum_mul]
@@ -1253,11 +1158,9 @@ theorem lemma3 (hsq : Squarefree N) (T : Finset ℕ) (hT : T ⊆ N.primeFactors)
       have := h (-x) (cop_neg hT hx)
       rw [show -(x + 1) = -x - 1 by ring, show -(x - 1) = -x + 1 by ring, add_comm]
       exact this)
-  have hG : GoodPrimes N T := by
-    intro p hp
-    have hp' := hT hp
-    refine ⟨Nat.prime_of_mem_primeFactors hp', Nat.dvd_of_mem_primeFactors hp', fun h ↦ ?_⟩
-    exact (Nat.prime_of_mem_primeFactors hp').one_lt.ne' (Nat.isUnit_iff.1 (hsq p h))
+  have hG : GoodPrimes N T := fun p hp ↦ ⟨Nat.prime_of_mem_primeFactors (hT hp),
+    Nat.dvd_of_mem_primeFactors (hT hp), fun h ↦ (Nat.prime_of_mem_primeFactors (hT hp)).one_lt.ne'
+      (Nat.isUnit_iff.1 (hsq p h))⟩
   refine ⟨eq_zero_of_dft_cop hG A hAu fun k hk ↦ ?_, eq_zero_of_dft_cop hG B hBu hB0⟩
   have := hA0 (-k) (cop_neg hT hk)
   simp only [fc] at this
@@ -1420,24 +1323,10 @@ def Hyp (m d : ℕ) (r₁ r₂ : ℤ) : Prop :=
 lemma Hyp.descend {m n d : ℕ} {r₁ r₂ : ℤ} (h : Hyp m d r₁ r₂) (hn : n ∣ m) (hm : 0 < m) :
     Hyp n d r₁ r₂ := by
   obtain ⟨a, rfl⟩ := hn
-  have ha : (a : ℂ) ≠ 0 := by
-    have : a ≠ 0 := by rintro rfl; simp at hm
-    exact_mod_cast this
-  have hn0 : (n : ℂ) ≠ 0 := by
-    have : n ≠ 0 := by rintro rfl; simp at hm
-    exact_mod_cast this
+  have ha : (a : ℂ) ≠ 0 := by exact_mod_cast (Nat.pos_of_mul_pos_left hm).ne'
   intro k
-  have := h (k * a)
-  have hc : ∀ z : ℂ, (2 * Real.pi * I * (((k * a : ℤ) : ℂ) * z) / ((n * a : ℕ) : ℂ)) =
-      2 * Real.pi * I * ((k : ℂ) * z) / (n : ℂ) := by
-    intro z; push_cast; field_simp
-  have hc1 : (2 * Real.pi * I * ((k * a : ℤ) : ℂ) / ((n * a : ℕ) : ℂ)) = 2 * Real.pi * I * (k : ℂ) / (n : ℂ) := by
-    push_cast; field_simp
-  have hc2 : ∀ z : ℂ, (2 * Real.pi * I * (-(((k * a : ℤ) : ℂ) * z)) / ((n * a : ℕ) : ℂ)) =
-      2 * Real.pi * I * (-((k : ℂ) * z)) / (n : ℂ) := by
-    intro z; push_cast; field_simp
-  simp only [hc, hc1, hc2] at this
-  exact this
+  have hn : (n : ℂ) ≠ 0 := by exact_mod_cast (Nat.pos_of_mul_pos_right hm).ne'
+  convert h (k * a) using 5 <;> push_cast <;> rw [div_eq_div_iff hn (mul_ne_zero hn ha)] <;> ring
 
 /-- Count indicator of `±⟨ρ⟩`. -/
 noncomputable def ind {N : ℕ} (d : ℕ) (ρ x : ZMod N) : ℂ :=
@@ -1454,8 +1343,7 @@ variable {N : ℕ} [NeZero N]
 lemma ind_neg (d : ℕ) (ρ x : ZMod N) : ind d ρ (-x) = ind d ρ x := by
   simp only [ind]
   refine Finset.sum_congr rfl fun u _ ↦ ?_
-  have h1 : (ρ ^ u = -x) ↔ (-ρ ^ u = x) := by
-    constructor <;> intro h <;> [rw [h, neg_neg]; rw [← h, neg_neg]]
+  have h1 : (ρ ^ u = -x) ↔ (-ρ ^ u = x) := neg_eq_iff_eq_neg.symm
   have h2 : (-ρ ^ u = -x) ↔ (ρ ^ u = x) := neg_inj
   simp only [h1, h2]; ring
 
@@ -1472,43 +1360,39 @@ lemma sum_ind_shift (d : ℕ) (ρ : ZMod N) (φ : ZMod N → ℂ) :
   rw [Finset.sum_comm]
   refine Finset.sum_congr rfl fun u _ ↦ ?_
   simp only [add_mul, Finset.sum_add_distrib, ite_mul, one_mul, zero_mul]
-  have h1 : ∀ a : ZMod N, (∑ x : ZMod N, if a = x + 1 then φ x else 0) = φ (a - 1) := by
-    intro a
-    rw [Finset.sum_eq_single (a - 1)]
-    · simp
-    · intro b _ hb; rw [if_neg]; intro h; exact hb (by rw [h]; ring)
-    · intro h; exact absurd (Finset.mem_univ _) h
+  have h1 : ∀ a : ZMod N, (∑ x : ZMod N, if a = x + 1 then φ x else 0) = φ (a - 1) := fun a ↦ by
+    simp [← sub_eq_iff_eq_add]
   rw [h1, h1]
 
 /-! ## From (*) to equal log-sums -/
 
-lemma cexp_int (j : ℤ) : cexp (2 * Real.pi * I * (j : ℂ) / N) = (ZMod.stdAddChar : AddChar (ZMod N) ℂ) (j : ZMod N) :=
+lemma cexp_int (j : ℤ) : cexp (2 * Real.pi * I * (j : ℂ) / N) = stdAddChar (j : ZMod N) :=
   (ZMod.stdAddChar_coe j).symm
 
 lemma cexp_int_mul (k r : ℤ) (u : ℕ) :
-    cexp (2 * Real.pi * I * ((k : ℂ) * (r : ℂ) ^ u) / N) = (ZMod.stdAddChar : AddChar (ZMod N) ℂ) ((k : ZMod N) * (r : ZMod N) ^ u) := by
+    cexp (2 * Real.pi * I * ((k : ℂ) * (r : ℂ) ^ u) / N) = stdAddChar ((k : ZMod N) * (r : ZMod N) ^ u) := by
   have := cexp_int (N := N) (k * r ^ u)
   push_cast at this
   exact this
 
 lemma cexp_int_neg_mul (k r : ℤ) (u : ℕ) :
     cexp (2 * Real.pi * I * (-((k : ℂ) * (r : ℂ) ^ u)) / N) =
-      (ZMod.stdAddChar : AddChar (ZMod N) ℂ) (-((k : ZMod N) * (r : ZMod N) ^ u)) := by
+      stdAddChar (-((k : ZMod N) * (r : ZMod N) ^ u)) := by
   have := cexp_int (N := N) (-(k * r ^ u))
   push_cast at this
   exact this
 
-lemma norm_e_sub (k a : ZMod N) : ‖(ZMod.stdAddChar : AddChar (ZMod N) ℂ) k - (ZMod.stdAddChar : AddChar (ZMod N) ℂ) (k * a)‖ = ‖1 - (ZMod.stdAddChar : AddChar (ZMod N) ℂ) (k * (a - 1))‖ := by
-  have h : (ZMod.stdAddChar : AddChar (ZMod N) ℂ) k - (ZMod.stdAddChar : AddChar (ZMod N) ℂ) (k * a) = (ZMod.stdAddChar : AddChar (ZMod N) ℂ) k * (1 - (ZMod.stdAddChar : AddChar (ZMod N) ℂ) (k * (a - 1))) := by
+lemma norm_e_sub (k a : ZMod N) : ‖stdAddChar k - stdAddChar (k * a)‖ = ‖1 - stdAddChar (k * (a - 1))‖ := by
+  have h : stdAddChar k - stdAddChar (k * a) = stdAddChar k * (1 - stdAddChar (k * (a - 1))) := by
     rw [mul_sub, mul_one, ← AddChar.map_add_eq_mul]; congr 2; ring
   rw [h, norm_mul, norm_e, one_mul]
 
 /-- The normalized product. -/
 noncomputable def PP (d : ℕ) (ρ k : ZMod N) : ℝ :=
-  ∏ u ∈ Icc 1 (d - 1), (‖1 - (ZMod.stdAddChar : AddChar (ZMod N) ℂ) (k * (ρ ^ u - 1))‖ * ‖1 - (ZMod.stdAddChar : AddChar (ZMod N) ℂ) (k * (-ρ ^ u - 1))‖)
+  ∏ u ∈ Icc 1 (d - 1), (‖1 - stdAddChar (k * (ρ ^ u - 1))‖ * ‖1 - stdAddChar (k * (-ρ ^ u - 1))‖)
 
 lemma PP_eq_prod (d : ℕ) (ρ k : ZMod N) :
-    PP d ρ k = ∏ u ∈ Icc 1 (d - 1), (‖(ZMod.stdAddChar : AddChar (ZMod N) ℂ) k - (ZMod.stdAddChar : AddChar (ZMod N) ℂ) (k * ρ ^ u)‖ * ‖(ZMod.stdAddChar : AddChar (ZMod N) ℂ) k - (ZMod.stdAddChar : AddChar (ZMod N) ℂ) (-(k * ρ ^ u))‖) := by
+    PP d ρ k = ∏ u ∈ Icc 1 (d - 1), (‖stdAddChar k - stdAddChar (k * ρ ^ u)‖ * ‖stdAddChar k - stdAddChar (-(k * ρ ^ u))‖) := by
   refine Finset.prod_congr rfl fun u _ ↦ ?_
   rw [norm_e_sub k (ρ ^ u), show -(k * ρ ^ u) = k * -ρ ^ u by ring, norm_e_sub k (-ρ ^ u)]
 
@@ -1523,28 +1407,28 @@ lemma PP_eq {d : ℕ} {r₁ r₂ : ℤ} (h : Hyp N d r₁ r₂) (k : ZMod N) :
   rw [PP_eq_prod, PP_eq_prod]
   exact this
 
-/-- `ρ^u ≠ -1` for `ρ` of odd order in `ZMod N`, `N > 2`. -/
-lemma pow_ne_neg_one {ρ : ZMod N} {d : ℕ} (hd : Odd d) (ho : orderOf ρ = d) (hN : 2 < N)
+/-- `ρ^u ≠ -1` when `ρ^d = 1`, `d` odd. -/
+lemma pow_ne_neg_one' {n : ℕ} {ρ : ZMod n} {d : ℕ} (hd : Odd d) (hρ : ρ ^ d = 1) (hn : 2 < n)
     (u : ℕ) : ρ ^ u ≠ -1 := by
   intro h
-  have h1 : (ρ ^ u) ^ d = 1 := by rw [← pow_mul, mul_comm, pow_mul, ← ho, pow_orderOf_eq_one, one_pow]
+  have h1 : (ρ ^ u) ^ d = 1 := by rw [← pow_mul, mul_comm, pow_mul, hρ, one_pow]
   rw [h, hd.neg_one_pow] at h1
-  haveI : Fact (2 < N) := ⟨hN⟩
+  haveI : Fact (2 < n) := ⟨hn⟩
   exact ZMod.neg_one_ne_one h1
 
-lemma one_sub_e_ne_zero {y : ZMod N} (hy : y ≠ 0) : ‖1 - (ZMod.stdAddChar : AddChar (ZMod N) ℂ) y‖ ≠ 0 := by
+lemma one_sub_e_ne_zero {y : ZMod N} (hy : y ≠ 0) : ‖1 - stdAddChar y‖ ≠ 0 := by
   rw [norm_ne_zero_iff, sub_ne_zero, ne_comm, Ne, e_eq_one_iff]; exact hy
 
 lemma log_PP {ρ : ZMod N} {d : ℕ} (hd : Odd d) (ho : orderOf ρ = d) (hN : 2 < N)
     {k : ZMod N} (hk : IsUnit k) :
     Real.log (PP d ρ k) = ∑ u ∈ Icc 1 (d - 1),
-      (Real.log ‖1 - (ZMod.stdAddChar : AddChar (ZMod N) ℂ) (k * (ρ ^ u - 1))‖ + Real.log ‖1 - (ZMod.stdAddChar : AddChar (ZMod N) ℂ) (k * (-ρ ^ u - 1))‖) := by
-  have hne : ∀ u ∈ Icc 1 (d - 1), ‖1 - (ZMod.stdAddChar : AddChar (ZMod N) ℂ) (k * (ρ ^ u - 1))‖ ≠ 0 ∧ ‖1 - (ZMod.stdAddChar : AddChar (ZMod N) ℂ) (k * (-ρ ^ u - 1))‖ ≠ 0 := by
+      (Real.log ‖1 - stdAddChar (k * (ρ ^ u - 1))‖ + Real.log ‖1 - stdAddChar (k * (-ρ ^ u - 1))‖) := by
+  have hne : ∀ u ∈ Icc 1 (d - 1), ‖1 - stdAddChar (k * (ρ ^ u - 1))‖ ≠ 0 ∧ ‖1 - stdAddChar (k * (-ρ ^ u - 1))‖ ≠ 0 := by
     intro u hu
     rw [Finset.mem_Icc] at hu
     have hu1 : ρ ^ u ≠ 1 := by
       apply pow_ne_one_of_lt_orderOf (by omega); rw [ho]; omega
-    have hu2 := pow_ne_neg_one hd ho hN u
+    have hu2 := pow_ne_neg_one' hd (ho ▸ pow_orderOf_eq_one ρ) hN u
     refine ⟨one_sub_e_ne_zero ?_, one_sub_e_ne_zero ?_⟩
     · intro h; apply hu1
       have := (hk.mul_right_eq_zero).1 h
@@ -1563,10 +1447,10 @@ lemma log_PP {ρ : ZMod N} {d : ℕ} (hd : Odd d) (ho : orderOf ρ = d) (hN : 2 
 /-- Indexed version of `charsum_eq_of_logprod`. -/
 theorem charsum_eq_of_logprod2 (ψ : DirichletCharacter ℂ N) (hψ : ψ ≠ 1) (hprim : ψ.IsPrimitive)
     (hev : ψ.Even) (s : Finset ℕ) (a₁ b₁ a₂ b₂ : ℕ → ZMod N)
-    (h : ∀ u : (ZMod N)ˣ, ∑ i ∈ s, (Real.log ‖1 - (ZMod.stdAddChar : AddChar (ZMod N) ℂ) (u * a₁ i)‖ + Real.log ‖1 - (ZMod.stdAddChar : AddChar (ZMod N) ℂ) (u * b₁ i)‖) =
-      ∑ i ∈ s, (Real.log ‖1 - (ZMod.stdAddChar : AddChar (ZMod N) ℂ) (u * a₂ i)‖ + Real.log ‖1 - (ZMod.stdAddChar : AddChar (ZMod N) ℂ) (u * b₂ i)‖)) :
+    (h : ∀ u : (ZMod N)ˣ, ∑ i ∈ s, (Real.log ‖1 - stdAddChar (N := N) (u * a₁ i)‖ + Real.log ‖1 - stdAddChar (N := N) (u * b₁ i)‖) =
+      ∑ i ∈ s, (Real.log ‖1 - stdAddChar (N := N) (u * a₂ i)‖ + Real.log ‖1 - stdAddChar (N := N) (u * b₂ i)‖)) :
     ∑ i ∈ s, (ψ (a₁ i) + ψ (b₁ i)) = ∑ i ∈ s, (ψ (a₂ i) + ψ (b₂ i)) := by
-  set F : ZMod N → ℂ := fun y ↦ (Real.log ‖1 - (ZMod.stdAddChar : AddChar (ZMod N) ℂ) y‖ : ℂ) with hFdef
+  set F : ZMod N → ℂ := fun y ↦ (Real.log ‖1 - stdAddChar y‖ : ℂ) with hFdef
   set T : ℂ := ∑ u : ZMod N, ψ⁻¹ u * F u with hT
   have hT0 : T ≠ 0 := sum_inv_mul_log_ne_zero ψ hψ hprim hev
   have hprim' : (ψ⁻¹).IsPrimitive := isPrimitive_inv ψ hprim
@@ -1665,17 +1549,10 @@ namespace MO503314
 lemma sum_range_comp_of_injOn {d : ℕ} (f : ℕ → ℕ) (hf : ∀ u < d, f u < d)
     (hinj : ∀ u < d, ∀ v < d, f u = f v → u = v) (g : ℕ → ℂ) :
     ∑ u ∈ range d, g (f u) = ∑ u ∈ range d, g u := by
-  have hinj' : Set.InjOn f ↑(range d) := by
-    intro u hu v hv h
-    simp only [Finset.coe_range, Set.mem_Iio] at hu hv
-    exact hinj u hu v hv h
-  have himg : (range d).image f = range d := by
-    refine Finset.eq_of_subset_of_card_le ?_ ?_
-    · intro x hx
-      obtain ⟨u, hu, rfl⟩ := Finset.mem_image.1 hx
-      exact Finset.mem_range.2 (hf u (Finset.mem_range.1 hu))
-    · rw [Finset.card_image_of_injOn hinj']
-  rw [← Finset.sum_image (f := g) hinj', himg]
+  have hinj' : Set.InjOn f (range d) := fun u hu v hv ↦ hinj u (mem_range.1 hu) v (mem_range.1 hv)
+  rw [← sum_image (f := g) hinj', eq_of_subset_of_card_le (fun x hx ↦ ?_) (card_image_of_injOn hinj').ge]
+  obtain ⟨u, hu, rfl⟩ := mem_image.1 hx
+  exact mem_range.2 (hf u (mem_range.1 hu))
 
 lemma sum_range_mul_mod {d c : ℕ} (hc : Nat.Coprime c d) (g : ℕ → ℂ) :
     ∑ u ∈ range d, g ((c * u) % d) = ∑ u ∈ range d, g u := by
@@ -1716,24 +1593,17 @@ lemma ind_mul_pow {ρ : ZMod N} {d : ℕ} (ho : orderOf ρ = d) (hu : IsUnit ρ)
     rw [show -(ρ ^ u * ρ ^ j) = ρ ^ j * -ρ ^ u by ring]; exact hj.mul_right_inj
   simp only [h1, h2]
 
+lemma coprime_of_orderOf_pow {M : Type*} [Monoid M] {x : M} {d c : ℕ} (hd : 0 < d)
+    (ho₁ : orderOf x = d) (ho₂ : orderOf (x ^ c) = d) : Nat.Coprime c d := by
+  rw [(orderOf_pos_iff.1 (ho₁ ▸ hd)).orderOf_pow, ho₁, Nat.div_eq_self] at ho₂
+  exact Nat.coprime_comm.1 (ho₂.resolve_left hd.ne')
+
 /-- Counting with a divisibility filter is unchanged under `ρ ↦ ρ^c`, `c` prime to `d`. -/
 lemma sum_filter_pow_eq {M : Type*} [Monoid M] {ρ₁ ρ₂ : M} {d c e : ℕ} (hd : 0 < d)
     (ho₁ : orderOf ρ₁ = d) (ho₂ : orderOf ρ₂ = d) (hc : ρ₁ ^ c = ρ₂) (he : e ∣ d) (Φ : M → ℂ) :
     ∑ u ∈ range d, (if e ∣ u then Φ (ρ₂ ^ u) else 0) =
       ∑ u ∈ range d, (if e ∣ u then Φ (ρ₁ ^ u) else 0) := by
-  have hcop : Nat.Coprime c d := by
-    rcases Nat.eq_zero_or_pos c with rfl | hc0
-    · rw [pow_zero] at hc
-      rw [← hc, orderOf_one] at ho₂
-      rw [← ho₂]; exact Nat.coprime_one_right 0
-    have h := orderOf_pow' ρ₁ hc0.ne'
-    rw [hc, ho₁, ho₂] at h
-    have hpos : 0 < Nat.gcd d c := Nat.gcd_pos_of_pos_left c hd
-    have : Nat.gcd d c = 1 := by
-      by_contra hne
-      have h2 : d / Nat.gcd d c < d := Nat.div_lt_self hd (by omega)
-      omega
-    rw [Nat.Coprime, Nat.gcd_comm]; exact this
+  have hcop := coprime_of_orderOf_pow hd ho₁ (by rw [hc, ho₂])
   conv_rhs => rw [← sum_range_mul_mod hcop]
   refine Finset.sum_congr rfl fun u _ ↦ ?_
   have hdiv : e ∣ (c * u) % d ↔ e ∣ u := by
@@ -1778,26 +1648,14 @@ lemma addOrderOf_eq_iff {a : ZMod N} (ha : a ≠ 0) {q : ℕ} (hq : q.Prime) (hq
 lemma addOrderOf_dvd_N (a : ZMod N) : addOrderOf a ∣ N :=
   addOrderOf_dvd_of_nsmul_eq_zero (by rw [nsmul_eq_mul, ZMod.natCast_self, zero_mul])
 
-/-- `ρ^u ≠ -1` when `ρ^d = 1`, `d` odd. -/
-lemma pow_ne_neg_one' {n : ℕ} {ρ : ZMod n} {d : ℕ} (hd : Odd d) (hρ : ρ ^ d = 1) (hn : 2 < n)
-    (u : ℕ) : ρ ^ u ≠ -1 := by
-  intro h
-  have h1 : (ρ ^ u) ^ d = 1 := by rw [← pow_mul, mul_comm, pow_mul, hρ, one_pow]
-  rw [h, hd.neg_one_pow] at h1
-  haveI : Fact (2 < n) := ⟨hn⟩
-  exact ZMod.neg_one_ne_one h1
-
 /-- Kernel sizes. -/
-noncomputable def kap (N q : ℕ) [NeZero N] : ℝ :=
-  if h : q ∣ N then (Fintype.card (ZMod.unitsMap h).ker : ℝ) else 0
-
-lemma kap_pos {q : ℕ} (h : q ∣ N) : 0 < kap N q := by
-  rw [kap, dif_pos h]; exact_mod_cast Fintype.card_pos
+noncomputable def kap (N q : ℕ) [NeZero N] : ℕ :=
+  if h : q ∣ N then Fintype.card (ZMod.unitsMap h).ker else 0
 
 /-- The unit-sum of `log ‖1 - e(k a)‖` for `a ≠ 0`. -/
 lemma sum_units_log (hsq : Squarefree N) {a : ZMod N} (ha : a ≠ 0) :
-    ∑ k : (ZMod N)ˣ, Real.log ‖1 - (ZMod.stdAddChar : AddChar (ZMod N) ℂ) (k * a)‖ =
-      ∑ q ∈ N.primeFactors, if addOrderOf a = q then kap N q * Real.log q else 0 := by
+    ∑ k : (ZMod N)ˣ, Real.log ‖1 - stdAddChar (N := N) (k * a)‖ =
+      ∑ q ∈ N.primeFactors, if addOrderOf a = q then (kap N q : ℝ) * Real.log q else 0 := by
   have hdvd := addOrderOf_dvd_N a
   have ho1 : addOrderOf a ≠ 1 := fun h ↦ ha (AddMonoid.addOrderOf_eq_one_iff.1 h)
   have ho0 : 0 < addOrderOf a := addOrderOf_pos a
@@ -1812,8 +1670,8 @@ lemma sum_units_log (hsq : Squarefree N) {a : ZMod N} (ha : a ≠ 0) :
 /-- The total norm: sum over units of `log PP`. -/
 lemma sum_log_PP (hsq : Squarefree N) (hN2 : 2 < N) (hNp : ¬ N.Prime) (hodd : Odd N)
     {ρ : ZMod N} {d : ℕ} (hd : Odd d) (ho : orderOf ρ = d) :
-    ∑ k : (ZMod N)ˣ, Real.log (PP d ρ k) = ∑ q ∈ N.primeFactors, kap N q * Real.log q *
-      ((Icc 1 (d - 1)).filter fun u ↦ (ZMod.cast ρ : ZMod (N / q)) ^ u = 1).card := by
+    ∑ k : (ZMod N)ˣ, Real.log (PP d ρ k) = ∑ q ∈ N.primeFactors, ((kap N q *
+      ((Icc 1 (d - 1)).filter fun u ↦ (ZMod.cast ρ : ZMod (N / q)) ^ u = 1).card : ℕ) : ℝ) * Real.log q := by
   simp only [log_PP hd ho hN2 (Units.isUnit _)]
   rw [Finset.sum_comm]
   have hρ1 : ∀ u ∈ Icc 1 (d - 1), ρ ^ u - 1 ≠ 0 := by
@@ -1823,10 +1681,10 @@ lemma sum_log_PP (hsq : Squarefree N) (hN2 : 2 < N) (hNp : ¬ N.Prime) (hodd : O
     exact pow_ne_one_of_lt_orderOf (by omega) (by rw [ho]; omega)
   have hρ2 : ∀ u, -ρ ^ u - 1 ≠ 0 := by
     intro u h
-    apply pow_ne_neg_one hd ho hN2 u
+    apply pow_ne_neg_one' hd (ho ▸ pow_orderOf_eq_one ρ) hN2 u
     rw [← neg_neg (ρ ^ u), sub_eq_zero.1 h]
   have hneg : ∀ u, ∑ q ∈ N.primeFactors,
-      (if addOrderOf (-ρ ^ u - 1) = q then kap N q * Real.log q else 0) = 0 := by
+      (if addOrderOf (-ρ ^ u - 1) = q then (kap N q : ℝ) * Real.log q else 0) = 0 := by
     intro u
     refine Finset.sum_eq_zero fun q hq ↦ ?_
     rw [if_neg]
@@ -1837,38 +1695,28 @@ lemma sum_log_PP (hsq : Squarefree N) (hN2 : 2 < N) (hNp : ¬ N.Prime) (hodd : O
     have hdN : N / q ∣ N := Nat.div_dvd_of_dvd hqN
     rw [ZMod.cast_sub hdN, ZMod.cast_neg hdN, ZMod.cast_one hdN, sub_eq_zero] at hoq
     have hn2 : 2 < N / q := by
-      have h1 : N / q ≠ 1 := by
-        intro h1
-        apply hNp
-        have := Nat.div_mul_cancel hqN
-        rw [h1, one_mul] at this
-        rw [← this]; exact hqp
-      have h0 : N / q ≠ 0 := (Nat.div_pos (Nat.le_of_dvd (by omega) hqN) hqp.pos).ne'
-      have h2 : N / q ≠ 2 := by
-        intro h2
-        have : 2 ∣ N := h2 ▸ hdN
-        exact (Nat.not_even_iff_odd.2 hodd) (even_iff_two_dvd.2 this)
-      have h3 : 2 ≤ N / q := (Nat.two_le_iff _).2 ⟨h0, h1⟩
-      exact lt_of_le_of_ne h3 (Ne.symm h2)
+      have h1 : N / q ≠ 1 := fun h1 ↦ hNp (by rwa [← Nat.div_mul_cancel hqN, h1, one_mul])
+      obtain ⟨k, hk⟩ := hodd.of_dvd_nat hdN
+      omega
     have hpow : (ZMod.cast ρ : ZMod (N / q)) ^ d = 1 := by
       rw [← ZMod.cast_pow hdN, ← ho, pow_orderOf_eq_one, ZMod.cast_one hdN]
     rw [ZMod.cast_pow hdN, neg_eq_iff_eq_neg] at hoq
     exact pow_ne_neg_one' hd hpow hn2 u hoq
   calc ∑ u ∈ Icc 1 (d - 1), ∑ k : (ZMod N)ˣ,
-        (Real.log ‖1 - (ZMod.stdAddChar : AddChar (ZMod N) ℂ) (k * (ρ ^ u - 1))‖ + Real.log ‖1 - (ZMod.stdAddChar : AddChar (ZMod N) ℂ) (k * (-ρ ^ u - 1))‖)
+        (Real.log ‖1 - stdAddChar (N := N) (k * (ρ ^ u - 1))‖ + Real.log ‖1 - stdAddChar (N := N) (k * (-ρ ^ u - 1))‖)
       = ∑ u ∈ Icc 1 (d - 1), ∑ q ∈ N.primeFactors,
-          (if addOrderOf (ρ ^ u - 1) = q then kap N q * Real.log q else 0) := by
+          (if addOrderOf (ρ ^ u - 1) = q then (kap N q : ℝ) * Real.log q else 0) := by
         refine Finset.sum_congr rfl fun u hu ↦ ?_
         rw [Finset.sum_add_distrib, sum_units_log hsq (hρ1 u hu), sum_units_log hsq (hρ2 u),
           hneg u, add_zero]
     _ = ∑ q ∈ N.primeFactors, ∑ u ∈ Icc 1 (d - 1),
-          (if addOrderOf (ρ ^ u - 1) = q then kap N q * Real.log q else 0) := Finset.sum_comm
+          (if addOrderOf (ρ ^ u - 1) = q then (kap N q : ℝ) * Real.log q else 0) := Finset.sum_comm
     _ = _ := by
         refine Finset.sum_congr rfl fun q hq ↦ ?_
         have hqp := Nat.prime_of_mem_primeFactors hq
         have hqN := Nat.dvd_of_mem_primeFactors hq
         have hdN : N / q ∣ N := Nat.div_dvd_of_dvd hqN
-        rw [Finset.card_filter, Nat.cast_sum, Finset.mul_sum]
+        rw [card_filter, Nat.cast_mul, Nat.cast_sum, mul_sum, sum_mul]
         refine Finset.sum_congr rfl fun u hu ↦ ?_
         have hc : addOrderOf (ρ ^ u - 1) = q ↔ (ZMod.cast ρ : ZMod (N / q)) ^ u = 1 := by
           rw [addOrderOf_eq_iff (hρ1 u hu) hqp hqN, ZMod.cast_sub hdN, ZMod.cast_pow hdN,
@@ -1931,25 +1779,10 @@ theorem orderOf_cast_eq (hsq : Squarefree N) (hN2 : 2 < N) (hNp : ¬ N.Prime) (h
     (ho₁ : orderOf (r₁ : ZMod N) = d) (ho₂ : orderOf (r₂ : ZMod N) = d)
     {q : ℕ} (hq : q ∈ N.primeFactors) :
     orderOf (ZMod.cast (r₁ : ZMod N) : ZMod (N / q)) = orderOf (ZMod.cast (r₂ : ZMod N) : ZMod (N / q)) := by
-  have hS := sum_log_PP hsq hN2 hNp hodd hd ho₁
-  have hS2 := sum_log_PP hsq hN2 hNp hodd hd ho₂
-  have heq : ∑ k : (ZMod N)ˣ, Real.log (PP d (r₁ : ZMod N) k)
-      = ∑ k : (ZMod N)ˣ, Real.log (PP d (r₂ : ZMod N) k) := by
-    simp only [PP_eq h]
-  rw [hS, hS2] at heq
-  -- write kap as a natural number
-  have hkap : ∀ q' ∈ N.primeFactors, ∃ κ : ℕ, 0 < κ ∧ kap N q' = κ := by
-    intro q' hq'
-    refine ⟨Fintype.card (ZMod.unitsMap (Nat.dvd_of_mem_primeFactors hq')).ker, Fintype.card_pos, ?_⟩
-    rw [kap, dif_pos]
-  choose! κ hκ0 hκ using hkap
-  have heq' : ∑ q' ∈ N.primeFactors, ((κ q' * ((Icc 1 (d - 1)).filter fun u ↦
-        (ZMod.cast (r₁ : ZMod N) : ZMod (N / q')) ^ u = 1).card : ℕ) : ℝ) * Real.log q'
-      = ∑ q' ∈ N.primeFactors, ((κ q' * ((Icc 1 (d - 1)).filter fun u ↦
-        (ZMod.cast (r₂ : ZMod N) : ZMod (N / q')) ^ u = 1).card : ℕ) : ℝ) * Real.log q' := by
-    convert heq using 2 <;> rename_i q' hq' <;> rw [hκ q' hq'] <;> push_cast <;> ring
-  have h1 := eq_of_sum_mul_log_eq _ (fun p hp ↦ Nat.prime_of_mem_primeFactors hp) _ _ heq' q hq
-  have h2 := Nat.eq_of_mul_eq_mul_left (hκ0 q hq) h1
+  have h1 := eq_of_sum_mul_log_eq _ (fun p hp ↦ Nat.prime_of_mem_primeFactors hp) _ _
+    ((sum_log_PP hsq hN2 hNp hodd hd ho₁).symm.trans ((Fintype.sum_congr _ _ fun k : (ZMod N)ˣ ↦ congrArg Real.log (PP_eq h k)).trans
+      (sum_log_PP hsq hN2 hNp hodd hd ho₂))) q hq
+  have h2 := Nat.eq_of_mul_eq_mul_left (by rw [kap, dif_pos (Nat.dvd_of_mem_primeFactors hq)]; exact Fintype.card_pos) h1
   have hdN : N / q ∣ N := Nat.div_dvd_of_dvd (Nat.dvd_of_mem_primeFactors hq)
   have hp1 : (ZMod.cast (r₁ : ZMod N) : ZMod (N / q)) ^ d = 1 := by
     rw [← ZMod.cast_pow hdN, ← ho₁, pow_orderOf_eq_one, ZMod.cast_one hdN]
@@ -1964,14 +1797,7 @@ theorem orderOf_cast_eq (hsq : Squarefree N) (hN2 : 2 < N) (hNp : ¬ N.Prime) (h
     Nat.div_pos (Nat.le_of_dvd hd.pos hd2) (isOfFinOrder_iff_pow_eq_one.2 ⟨d, hd.pos, hp2⟩).orderOf_pos
   have h3 : d / orderOf (ZMod.cast (r₁ : ZMod N) : ZMod (N / q))
       = d / orderOf (ZMod.cast (r₂ : ZMod N) : ZMod (N / q)) := by omega
-  have e1 := Nat.div_mul_cancel hd1
-  have e2 := Nat.div_mul_cancel hd2
-  have h4 : d / orderOf (ZMod.cast (r₂ : ZMod N) : ZMod (N / q)) *
-      orderOf (ZMod.cast (r₁ : ZMod N) : ZMod (N / q)) =
-      d / orderOf (ZMod.cast (r₂ : ZMod N) : ZMod (N / q)) *
-      orderOf (ZMod.cast (r₂ : ZMod N) : ZMod (N / q)) := by
-    rw [← h3, e1, h3, e2]
-  exact Nat.eq_of_mul_eq_mul_left hm2 h4
+  rw [← Nat.div_div_self hd1 hd.pos.ne', h3, Nat.div_div_self hd2 hd.pos.ne']
 
 
 /-! ## A common kernel element -/
@@ -2231,33 +2057,27 @@ lemma isUnit_of_cast_ne_zero {y : ZMod N} (h : ∀ q ∈ N.primeFactors, (ZMod.c
   rw [cast_eq_zero_iff_dvd_val]
   exact hqd.trans (Nat.gcd_dvd_left _ _)
 
-/-- Units split as units mod `N/p` and nonzero mod `p`. -/
+lemma dvd_div_of_ne {a j : ℕ} (ha : a ∈ N.primeFactors) (hj : j ∈ N.primeFactors) (h : a ≠ j) :
+    a ∣ N / j := by
+  have hcop : Nat.Coprime a j :=
+    (Nat.coprime_primes (Nat.prime_of_mem_primeFactors ha) (Nat.prime_of_mem_primeFactors hj)).2 h
+  have hjN := Nat.dvd_of_mem_primeFactors hj
+  have haN := Nat.dvd_of_mem_primeFactors ha
+  exact hcop.dvd_of_dvd_mul_left (by rw [Nat.mul_div_cancel' hjN]; exact haN)
+
 lemma isUnit_iff_split {p : ℕ} (hp : p ∈ N.primeFactors) (y : ZMod N) :
     IsUnit y ↔ IsUnit (ZMod.cast y : ZMod (N / p)) ∧ (ZMod.cast y : ZMod p) ≠ 0 := by
   have hpN := Nat.dvd_of_mem_primeFactors hp
   have hpp := Nat.prime_of_mem_primeFactors hp
   have hdN : N / p ∣ N := Nat.div_dvd_of_dvd hpN
-  constructor
-  · intro hy
-    refine ⟨?_, cast_ne_zero_of_isUnit hp hy⟩
-    have := hy.map (ZMod.castHom hdN (ZMod (N / p)))
-    simpa using this
-  · rintro ⟨h1, h2⟩
-    apply isUnit_of_cast_ne_zero
-    intro q hq
-    by_cases hqp : q = p
-    · subst hqp; exact h2
-    · have hqn : q ∣ N / p := by
-        have hcop : Nat.Coprime q p :=
-          (Nat.coprime_primes (Nat.prime_of_mem_primeFactors hq) hpp).2 hqp
-        exact hcop.dvd_of_dvd_mul_left (by rw [Nat.mul_div_cancel' hpN]; exact Nat.dvd_of_mem_primeFactors hq)
-      have hqn' : q ∈ (N / p).primeFactors := Nat.mem_primeFactors.2
-        ⟨Nat.prime_of_mem_primeFactors hq, hqn,
-          (Nat.div_pos (Nat.le_of_dvd (Nat.pos_of_ne_zero (NeZero.ne N)) hpN) hpp.pos).ne'⟩
-      haveI : NeZero (N / p) := ⟨(Nat.div_pos (Nat.le_of_dvd (Nat.pos_of_ne_zero (NeZero.ne N))
-        hpN) hpp.pos).ne'⟩
-      have := cast_ne_zero_of_isUnit hqn' h1
-      rwa [cast_cast_eq hqn hdN] at this
+  refine ⟨fun hy ↦ ⟨isUnit_cast_of_isUnit hdN hy, cast_ne_zero_of_isUnit hp hy⟩, fun ⟨h1, h2⟩ ↦
+    isUnit_of_cast_ne_zero fun q hq ↦ ?_⟩
+  by_cases hqp : q = p
+  · subst hqp; exact h2
+  have hqn := dvd_div_of_ne hq hp hqp
+  haveI : NeZero (N / p) := ⟨(Nat.div_pos (Nat.le_of_dvd (NeZero.pos N) hpN) hpp.pos).ne'⟩
+  have := cast_ne_zero_of_isUnit (Nat.mem_primeFactors.2 ⟨Nat.prime_of_mem_primeFactors hq, hqn, NeZero.ne _⟩) h1
+  rwa [cast_cast_eq hqn hdN] at this
 
 /-- A single term of the fibre sum. -/
 lemma fibre_single {p : ℕ} (hp : p ∈ N.primeFactors) {xb : ZMod (N / p)} (hxb : IsUnit xb)
@@ -2266,8 +2086,7 @@ lemma fibre_single {p : ℕ} (hp : p ∈ N.primeFactors) {xb : ZMod (N / p)} (hx
       if (ZMod.cast g : ZMod (N / p)) = xb + 1 ∧ (ZMod.cast g : ZMod p) ≠ 1 then 1 else 0 := by
   have hpN := Nat.dvd_of_mem_primeFactors hp
   have hdN : N / p ∣ N := Nat.div_dvd_of_dvd hpN
-  have h1 : ∀ y, (g = y + 1) ↔ (y = g - 1) := fun y ↦ by
-    constructor <;> intro h <;> [rw [h]; rw [h]] <;> ring
+  have h1 : ∀ y, (g = y + 1) ↔ (y = g - 1) := fun y ↦ by rw [eq_sub_iff_add_eq, eq_comm]
   simp only [h1, mul_ite, mul_one, mul_zero]
   rw [Finset.sum_ite_eq']
   have hmem : g - 1 ∈ fib p xb ↔ (ZMod.cast g : ZMod (N / p)) = xb + 1 := by
@@ -2380,9 +2199,7 @@ theorem orth_of_fibre {p : ℕ} [NeZero (N / p)] (hp : p ∈ N.primeFactors) (φ
     apply hφ
     intro hu
     apply hxb
-    rw [← hx.2]
-    have := hu.map (ZMod.castHom hdN (ZMod (N / p)))
-    simpa using this
+    exact hx.2 ▸ isUnit_cast_of_isUnit hdN hu
 
 /-- Orthogonality of `N/p`-periodic functions to characters not factoring through `N/p`. -/
 theorem orth_of_periodic (hsq : Squarefree N) {p : ℕ} (hp : p ∈ N.primeFactors)
@@ -2395,10 +2212,7 @@ theorem orth_of_periodic (hsq : Squarefree N) {p : ℕ} (hp : p ∈ N.primeFacto
     intro hf
     have h1 : χ.conductor ∣ N / p :=
       (DirichletCharacter.mem_conductorSet_iff_conductor_dvd χ hdN).1 hf
-    have h2 : p * p ∣ N := by
-      have := Nat.mul_dvd_mul_left p (hχ.trans h1)
-      rwa [Nat.mul_div_cancel' hpN] at this
-    exact hpp.one_lt.ne' (Nat.isUnit_iff.1 (hsq p h2))
+    exact hpp.one_lt.ne' ((Nat.coprime_of_squarefree_mul ((Nat.mul_div_cancel' hpN).symm ▸ hsq)).eq_one_of_dvd (hχ.trans h1))
   rw [DirichletCharacter.factorsThrough_iff_ker_unitsMap hdN, SetLike.not_le_iff_exists] at hnot
   obtain ⟨u, hu, hχu'⟩ := hnot
   have hχu : χ u ≠ 1 := by
@@ -2420,10 +2234,8 @@ theorem orth_of_periodic (hsq : Squarefree N) {p : ℕ} (hp : p ∈ N.primeFacto
         rw [Finset.mul_sum]
         refine Finset.sum_congr rfl fun x _ ↦ ?_
         rw [hinv, map_mul]; ring
-  have : (1 - χ u) * ∑ x, g x * χ x = 0 := by rw [sub_mul, one_mul, ← hS, sub_self]
-  rcases mul_eq_zero.1 this with h | h
-  · exact absurd (sub_eq_zero.1 h).symm hχu
-  · exact h
+  exact (mul_eq_zero.1 (by rw [sub_mul, one_mul, ← hS, sub_self] : (1 - χ u) * _ = 0)).resolve_left
+    (sub_ne_zero.2 (Ne.symm hχu))
 
 end MO503314
 
@@ -2446,29 +2258,13 @@ lemma crt_exists {p : ℕ} (hsq : Squarefree N) (hp : p ∈ N.primeFactors) (a :
     (b : ZMod (N / p)) : ∃ y : ZMod N, (ZMod.cast y : ZMod p) = a ∧ (ZMod.cast y : ZMod (N / p)) = b := by
   have hpN := Nat.dvd_of_mem_primeFactors hp
   have hpp := Nat.prime_of_mem_primeFactors hp
-  have hcop : Nat.Coprime p (N / p) := by
-    rw [Nat.Prime.coprime_iff_not_dvd hpp]
-    intro h
-    have : p * p ∣ N := by
-      have := Nat.mul_dvd_mul_left p h; rwa [Nat.mul_div_cancel' hpN] at this
-    exact hpp.one_lt.ne' (Nat.isUnit_iff.1 (hsq p this))
   have hN : p * (N / p) = N := Nat.mul_div_cancel' hpN
-  set E : ZMod N ≃+* ZMod p × ZMod (N / p) :=
-    (ZMod.ringEquivCongr hN).symm.trans (ZMod.chineseRemainder hcop) with hE
-  have h1 : (RingHom.fst _ _).comp (E : ZMod N →+* ZMod p × ZMod (N / p)) =
-      ZMod.castHom hpN (ZMod p) := Subsingleton.elim _ _
-  have h2 : (RingHom.snd _ _).comp (E : ZMod N →+* ZMod p × ZMod (N / p)) =
-      ZMod.castHom (Nat.div_dvd_of_dvd hpN) (ZMod (N / p)) := Subsingleton.elim _ _
-  refine ⟨E.symm (a, b), ?_, ?_⟩
-  · have hx : (E (E.symm (a, b))).1 = ZMod.castHom hpN (ZMod p) (E.symm (a, b)) :=
-      RingHom.congr_fun h1 _
-    rw [RingEquiv.apply_symm_apply] at hx
-    exact hx.symm
-  · have hx : (E (E.symm (a, b))).2 =
-        ZMod.castHom (Nat.div_dvd_of_dvd hpN) (ZMod (N / p)) (E.symm (a, b)) :=
-      RingHom.congr_fun h2 _
-    rw [RingEquiv.apply_symm_apply] at hx
-    exact hx.symm
+  set E : ZMod N ≃+* ZMod p × ZMod (N / p) := (ZMod.ringEquivCongr hN).symm.trans
+    (ZMod.chineseRemainder (Nat.coprime_of_squarefree_mul (by rwa [hN])))
+  exact ⟨E.symm (a, b), by simpa using (RingHom.congr_fun (Subsingleton.elim ((RingHom.fst _ _).comp
+    (E : ZMod N →+* ZMod p × ZMod (N / p))) (ZMod.castHom hpN (ZMod p))) (E.symm (a, b))).symm, by simpa using
+    (RingHom.congr_fun (Subsingleton.elim ((RingHom.snd _ _).comp (E : ZMod N →+* ZMod p × ZMod (N / p)))
+      (ZMod.castHom (Nat.div_dvd_of_dvd hpN) (ZMod (N / p)))) (E.symm (a, b))).symm⟩
 
 lemma sum_uind_fib {p : ℕ} (hsq : Squarefree N) (hp : p ∈ N.primeFactors) {xb : ZMod (N / p)}
     (hxb : IsUnit xb) : ∑ y ∈ fib p xb, uind y = ((p - 1 : ℕ) : ℂ) := by
@@ -2574,14 +2370,6 @@ theorem conclude {ρ₁ ρ₂ : ZMod N} {d : ℕ} (hd : Odd d) (hd1 : 1 < d) (ho
 
 /-! ## Lemma 3 with character input -/
 
-lemma dvd_div_of_ne {a j : ℕ} (ha : a ∈ N.primeFactors) (hj : j ∈ N.primeFactors) (h : a ≠ j) :
-    a ∣ N / j := by
-  have hcop : Nat.Coprime a j :=
-    (Nat.coprime_primes (Nat.prime_of_mem_primeFactors ha) (Nat.prime_of_mem_primeFactors hj)).2 h
-  have hjN := Nat.dvd_of_mem_primeFactors hj
-  have haN := Nat.dvd_of_mem_primeFactors ha
-  exact hcop.dvd_of_dvd_mul_left (by rw [Nat.mul_div_cancel' hjN]; exact haN)
-
 lemma cast_goodMult {p q : ℕ} {t : ZMod N} (ht : GoodMult p t) (hp : p ∈ N.primeFactors)
     (hq : q ∈ N.primeFactors) (hqp : q ≠ p) : (ZMod.cast t : ZMod q) = 1 := by
   obtain ⟨a, ha⟩ := ht.cong
@@ -2656,49 +2444,14 @@ theorem lemma3full (hsq : Squarefree N) (T R : Finset ℕ) (hTR : T ∪ R = N.pr
       rw [show x + 1 - 1 = x by ring, show -(x - 1) - 1 = -x by ring, hIndneg,
         show -(x - 1) = 1 - x by ring, ← Finset.sum_mul, ← add_mul]
       by_cases hx' : ∀ q ∈ R, (ZMod.cast x : ZMod q) ≠ 0
-      · congr 1
-        apply hFu
-        apply isUnit_of_cast_ne_zero
-        intro q hq
-        rw [← hTR, Finset.mem_union] at hq
-        rcases hq with hq | hq
-        · exact hx q hq
-        · exact hx' q hq
+      · exact congrArg (· * _) (hFu x (isUnit_of_cast_ne_zero fun q hq ↦
+          (Finset.mem_union.1 (hTR ▸ hq)).elim (hx q) (hx' q)))
       · simp only [hInd, if_neg hx', mul_zero])
   intro y hy
-  have h1 := congrFun hL.1 y
-  simp only [hA', hInd, if_pos hy, mul_one, Pi.zero_apply] at h1
-  exact h1
+  simpa [hA', hInd, if_pos hy] using congrFun hL.1 y
 
 
 /-! ## Helpers for the case analysis -/
-
-lemma coprime_of_orderOf_pow {M : Type*} [Monoid M] {x : M} {d c : ℕ} (hd : 0 < d)
-    (ho₁ : orderOf x = d) (ho₂ : orderOf (x ^ c) = d) : Nat.Coprime c d := by
-  rcases Nat.eq_zero_or_pos c with rfl | hc0
-  · rw [pow_zero, orderOf_one] at ho₂
-    rw [← ho₂]; exact Nat.coprime_one_right 0
-  have h := orderOf_pow' x hc0.ne'
-  rw [ho₁, ho₂] at h
-  have hpos : 0 < Nat.gcd d c := Nat.gcd_pos_of_pos_left c hd
-  have : Nat.gcd d c = 1 := by
-    by_contra hne
-    have h2 : d / Nat.gcd d c < d := Nat.div_lt_self hd (by omega)
-    omega
-  rw [Nat.Coprime, Nat.gcd_comm]; exact this
-
-lemma orderOf_pow_of_coprime' {M : Type*} [Monoid M] {x : M} {d c : ℕ} (hx : x ^ d = 1)
-    (hc : Nat.Coprime c d) : orderOf (x ^ c) = orderOf x := by
-  rcases Nat.eq_zero_or_pos c with rfl | hc0
-  · rw [Nat.coprime_zero_left] at hc
-    subst hc
-    rw [pow_one] at hx
-    rw [hx, pow_zero]
-  rw [orderOf_pow' x hc0.ne']
-  have h1 : Nat.gcd (orderOf x) c ∣ Nat.gcd d c :=
-    Nat.gcd_dvd_gcd_of_dvd_left c (orderOf_dvd_of_pow_eq_one hx)
-  rw [Nat.gcd_comm d c, hc] at h1
-  rw [Nat.dvd_one.1 h1, Nat.div_one]
 
 lemma pow_mod_of_pow_eq_one {M : Type*} [Monoid M] {x : M} {d : ℕ} (hx : x ^ d = 1) (n : ℕ) :
     x ^ (n % d) = x ^ n := by
@@ -2829,11 +2582,6 @@ lemma LcN_le_one {p d : ℕ} {ρ : ZMod N} (hσ : orderOf (ZMod.cast ρ : ZMod (
   · rw [hσ]; exact ha.1
   · rw [hσ]; exact hb.1
   · simp only; rw [ha.2.1, hb.2.1]
-
-lemma isUnit_cast_of_isUnit {n : ℕ} (hn : n ∣ N) {ρ : ZMod N} (hu : IsUnit ρ) :
-    IsUnit (ZMod.cast ρ : ZMod n) := by
-  have := hu.map (ZMod.castHom hn (ZMod n))
-  simpa using this
 
 lemma Lc_eq_zero_of_not_unit {p d : ℕ} (hpN : p ∣ N) {ρ : ZMod N} (hu : IsUnit ρ)
     {zb : ZMod (N / p)} (hz : ¬ IsUnit zb) : Lc p d ρ zb = 0 := by
@@ -2993,14 +2741,14 @@ theorem caseB (hsq : Squarefree N) (hodd : Odd N) {d : ℕ} (hd : Odd d)
 
 /-! ## Case: two primes, `T = ∅` -/
 
-lemma e_add_e_neg_ne_zero (hodd : Odd N) (k : ZMod N) : (ZMod.stdAddChar : AddChar (ZMod N) ℂ) k + (ZMod.stdAddChar : AddChar (ZMod N) ℂ) (-k) ≠ 0 := by
+lemma e_add_e_neg_ne_zero (hodd : Odd N) (k : ZMod N) : stdAddChar k + stdAddChar (-k) ≠ 0 := by
   intro h
-  have h1 : (ZMod.stdAddChar : AddChar (ZMod N) ℂ) k * (ZMod.stdAddChar : AddChar (ZMod N) ℂ) k = -1 := by
-    have : (ZMod.stdAddChar : AddChar (ZMod N) ℂ) k * ((ZMod.stdAddChar : AddChar (ZMod N) ℂ) k + (ZMod.stdAddChar : AddChar (ZMod N) ℂ) (-k)) = 0 := by rw [h, mul_zero]
+  have h1 : stdAddChar k * stdAddChar k = -1 := by
+    have : stdAddChar k * (stdAddChar k + stdAddChar (-k)) = 0 := by rw [h, mul_zero]
     rw [mul_add, ← AddChar.map_add_eq_mul, ← AddChar.map_add_eq_mul, add_neg_cancel,
       AddChar.map_zero_eq_one] at this
     rw [← AddChar.map_add_eq_mul]; linear_combination this
-  have h2 : (ZMod.stdAddChar : AddChar (ZMod N) ℂ) (4 * k) = 1 := by
+  have h2 : stdAddChar (4 * k) = 1 := by
     rw [show 4 * k = (k + k) + (k + k) by ring, AddChar.map_add_eq_mul, AddChar.map_add_eq_mul, h1]
     norm_num
   rw [e_eq_one_iff] at h2
@@ -3065,7 +2813,7 @@ theorem caseC (hsq : Squarefree N) (hodd : Odd N) {d : ℕ} (hd : Odd d)
   have hG : GoodPrimes N ∅ := fun p hp ↦ absurd hp (Finset.notMem_empty p)
   refine eq_zero_of_dft_cop hG _ (fun x hx ↦ absurd (fun p hp ↦ absurd hp
     (Finset.notMem_empty p)) hx) fun k _ ↦ ?_
-  have h1 : ∑ x, cc d ρ₁ ρ₂ x * (ZMod.stdAddChar : AddChar (ZMod N) ℂ) (k * x) = ((ZMod.stdAddChar : AddChar (ZMod N) ℂ) (-k) + (ZMod.stdAddChar : AddChar (ZMod N) ℂ) k) * fc (ff d ρ₁ ρ₂) k := by
+  have h1 : ∑ x, cc d ρ₁ ρ₂ x * stdAddChar (k * x) = (stdAddChar (-k) + stdAddChar k) * fc (ff d ρ₁ ρ₂) k := by
     simp only [cc, add_mul, Finset.sum_add_distrib, fc_shift_add, fc_shift_sub]
   simp only [hcc, zero_mul, Finset.sum_const_zero] at h1
   have h2 := e_add_e_neg_ne_zero hodd k
@@ -3104,17 +2852,13 @@ theorem prime_case (hp : N.Prime) {ρ₁ ρ₂ : ZMod N} {d : ℕ} (hd : 0 < d) 
 
 lemma two_le_card_pf (hsq : Squarefree N) (hN1 : N ≠ 1) (hNp : ¬ N.Prime) :
     2 ≤ N.primeFactors.card := by
-  by_contra h
-  push_neg at h
   have hprod := Nat.prod_primeFactors_of_squarefree hsq
-  rcases Nat.lt_succ_iff.1 h |>.lt_or_eq with h0 | h1
-  · rw [Nat.lt_one_iff, Finset.card_eq_zero] at h0
-    rw [h0, Finset.prod_empty] at hprod
-    exact hN1 hprod.symm
-  · obtain ⟨p, hp⟩ := Finset.card_eq_one.1 h1
-    rw [hp, Finset.prod_singleton] at hprod
-    have : p ∈ N.primeFactors := by rw [hp]; exact Finset.mem_singleton_self p
-    exact hNp (hprod ▸ Nat.prime_of_mem_primeFactors this)
+  by_contra h
+  obtain ⟨p, hp⟩ := Finset.card_le_one_iff_subset_singleton.1 (by omega : N.primeFactors.card ≤ 1)
+  rcases Finset.subset_singleton_iff.1 hp with h0 | h0 <;> rw [h0] at hprod
+  · exact hN1 (by simpa using hprod.symm)
+  · exact hNp (by rw [← hprod, Finset.prod_singleton]
+                  exact Nat.prime_of_mem_primeFactors (h0 ▸ Finset.mem_singleton_self p))
 
 lemma cast_pow_down {q k : ℕ} (hqk : q ∣ N / k) (hkN : N / k ∣ N) {ρ₁ ρ₂ : ZMod N} {c : ℕ}
     (hc : (ZMod.cast ρ₁ : ZMod (N / k)) ^ c = ZMod.cast ρ₂) :
@@ -3130,6 +2874,7 @@ theorem step (hsq : Squarefree N) (hN2 : 2 < N) (hodd : Odd N) (hNp : ¬ N.Prime
       ∃ c : ℕ, (r₁ : ZMod (N / q)) ^ c = r₂) :
     ∃ c : ℕ, (r₁ : ZMod N) ^ c = r₂ := by
   classical
+  simp +contextual only [← ZMod.cast_intCast (Nat.div_dvd_of_dvd (Nat.dvd_of_mem_primeFactors _))] at IH
   set ρ₁ : ZMod N := ((r₁ : ℤ) : ZMod N) with hρ₁def
   set ρ₂ : ZMod N := ((r₂ : ℤ) : ZMod N) with hρ₂def
   have hρ₁ : ρ₁ ^ d = 1 := by rw [← ho₁, pow_orderOf_eq_one]
@@ -3139,159 +2884,109 @@ theorem step (hsq : Squarefree N) (hN2 : 2 < N) (hodd : Odd N) (hNp : ¬ N.Prime
   have h2c : ∀ χ : DirichletCharacter ℂ N, χ.IsPrimitive → ∑ x, cc d ρ₁ ρ₂ x * χ x = 0 :=
     fun χ hχ ↦ lemma2c hd h hN2 ho₁ ho₂ χ hχ
   have hNeZ : ∀ q ∈ N.primeFactors, NeZero (N / q) := fun q hq ↦
-    ⟨(Nat.div_pos (Nat.le_of_dvd (by omega) (Nat.dvd_of_mem_primeFactors hq))
-      (Nat.prime_of_mem_primeFactors hq).pos).ne'⟩
-  have hcastI : ∀ q ∈ N.primeFactors, ∀ r : ℤ, (r : ZMod (N / q)) = ZMod.cast (r : ZMod N) :=
-    fun q hq r ↦ (ZMod.cast_intCast (Nat.div_dvd_of_dvd (Nat.dvd_of_mem_primeFactors hq)) r).symm
+    ⟨(Nat.pos_of_dvd_of_pos (Nat.div_dvd_of_dvd (Nat.dvd_of_mem_primeFactors hq)) (by omega)).ne'⟩
   have he : ∀ q ∈ N.primeFactors, orderOf (ZMod.cast ρ₂ : ZMod (N / q)) =
       orderOf (ZMod.cast ρ₁ : ZMod (N / q)) := fun q hq ↦
     (orderOf_cast_eq hsq hN2 hNp hodd hd h ho₁ ho₂ hq).symm
-  have hdvd : ∀ q ∈ N.primeFactors, orderOf (ZMod.cast ρ₁ : ZMod (N / q)) ∣ d := by
-    intro q hq
-    apply orderOf_dvd_of_pow_eq_one
-    have hdN := Nat.div_dvd_of_dvd (Nat.dvd_of_mem_primeFactors hq)
-    rw [← ZMod.cast_pow hdN, hρ₁, ZMod.cast_one hdN]
   set T := N.primeFactors.filter (fun q ↦ orderOf (ZMod.cast ρ₁ : ZMod (N / q)) < d) with hT
   set R := N.primeFactors.filter (fun q ↦ ¬ orderOf (ZMod.cast ρ₁ : ZMod (N / q)) < d) with hR
   have hTR : T ∪ R = N.primeFactors := Finset.filter_union_filter_not_eq _ _
-  have hdisj : Disjoint T R := Finset.disjoint_filter_filter_not _ _ _
   have hRsub : R ⊆ N.primeFactors := Finset.filter_subset _ _
   have hRord : ∀ q ∈ R, orderOf (ZMod.cast ρ₁ : ZMod (N / q)) = d ∧
       orderOf (ZMod.cast ρ₂ : ZMod (N / q)) = d := by
     intro q hq
     rw [hR, Finset.mem_filter] at hq
     have h1 : orderOf (ZMod.cast ρ₁ : ZMod (N / q)) = d :=
-      le_antisymm (Nat.le_of_dvd hd.pos (hdvd q hq.1)) (not_lt.1 hq.2)
+      le_antisymm (Nat.le_of_dvd hd.pos (orderOf_dvd_of_pow_eq_one (by
+        rw [← ZMod.cast_pow (Nat.div_dvd_of_dvd (Nat.dvd_of_mem_primeFactors hq.1)), hρ₁,
+          ZMod.cast_one (Nat.div_dvd_of_dvd (Nat.dvd_of_mem_primeFactors hq.1))]))) (not_lt.1 hq.2)
     exact ⟨h1, (he q hq.1).trans h1⟩
-  have hIH : ∀ q ∈ R, ∃ c : ℕ, (ZMod.cast ρ₁ : ZMod (N / q)) ^ c = ZMod.cast ρ₂ := by
-    intro q hq
-    have hq' := hRsub hq
-    obtain ⟨c, hc⟩ := IH q hq' (by rw [hcastI q hq']; exact (hRord q hq).1)
-      (by rw [hcastI q hq']; exact (hRord q hq).2)
-    exact ⟨c, by rw [← hcastI q hq', ← hcastI q hq']; exact hc⟩
+  have hIH : ∀ q ∈ R, ∃ c : ℕ, (ZMod.cast ρ₁ : ZMod (N / q)) ^ c = ZMod.cast ρ₂ :=
+    fun q hq ↦ IH q (hRsub hq) (hRord q hq).1 (hRord q hq).2
   have hind : ∀ q ∈ R, ∀ z, ind d (ZMod.cast ρ₂ : ZMod (N / q)) z =
       ind d (ZMod.cast ρ₁ : ZMod (N / q)) z := by
     intro q hq z
     haveI := hNeZ q (hRsub hq)
     obtain ⟨c, hc⟩ := hIH q hq
     exact ind_eq_of_pow hd.pos (hRord q hq).1 (hRord q hq).2 hc z
-  have hLc : ∀ q ∈ R, (∃ k ∈ R, k ≠ q) → ∀ z, Lc q d ρ₂ z = Lc q d ρ₁ z := by
-    intro q hq ⟨k, hk, hkq⟩ z
-    have hq' := hRsub hq
-    have hk' := hRsub hk
-    obtain ⟨c, hc⟩ := hIH k hk
-    have hcop : Nat.Coprime c d := by
-      apply coprime_of_orderOf_pow hd.pos (hRord k hk).1
-      rw [hc]; exact (hRord k hk).2
-    have hqk : q ∣ N / k := dvd_div_of_ne hq' hk' hkq.symm
-    have hkN := Nat.div_dvd_of_dvd (Nat.dvd_of_mem_primeFactors hk')
-    have hcq : (ZMod.cast ρ₁ : ZMod q) ^ c = ZMod.cast ρ₂ := cast_pow_down hqk hkN hc
-    have hqN := Nat.dvd_of_mem_primeFactors hq'
-    have hρq : (ZMod.cast ρ₁ : ZMod q) ^ d = 1 := by
-      rw [← ZMod.cast_pow hqN, hρ₁, ZMod.cast_one hqN]
-    have hop : orderOf (ZMod.cast ρ₁ : ZMod q) = orderOf (ZMod.cast ρ₂ : ZMod q) := by
-      rw [← hcq, orderOf_pow_of_coprime' hρq hcop]
-    obtain ⟨c', hc'⟩ := hIH q hq
-    exact Lc_eq_of_pow hq' hd.pos (hRord q hq).1 (hRord q hq).2 hc' hρ₁ hop z
   have horthR : ∀ q ∈ R, (∃ k ∈ R, k ≠ q) → ∀ χ : DirichletCharacter ℂ N,
       χ.conductor ∣ N / q → ∑ x, cc d ρ₁ ρ₂ x * χ x = 0 := by
-    intro q hq hk χ hχ
-    haveI := hNeZ q (hRsub hq)
-    exact orth_cc_fibre (hRsub hq) (prime_gt_two hodd (hRsub hq)) hd hρ₁ hρ₂ (hind q hq)
-      (hLc q hq hk) χ hχ
+    intro q hq ⟨k, hk, hkq⟩ χ hχ
+    have hq' := hRsub hq
+    have hk' := hRsub hk
+    haveI := hNeZ q hq'
+    obtain ⟨c, hc⟩ := hIH k hk
+    have hcq : (ZMod.cast ρ₁ : ZMod q) ^ c = ZMod.cast ρ₂ :=
+      cast_pow_down (dvd_div_of_ne hq' hk' hkq.symm) (Nat.div_dvd_of_dvd (Nat.dvd_of_mem_primeFactors hk')) hc
+    have hρq : (ZMod.cast ρ₁ : ZMod q) ^ d = 1 := by
+      rw [← ZMod.cast_pow (Nat.dvd_of_mem_primeFactors hq'), hρ₁, ZMod.cast_one (Nat.dvd_of_mem_primeFactors hq')]
+    have hop : orderOf (ZMod.cast ρ₁ : ZMod q) = orderOf (ZMod.cast ρ₂ : ZMod q) := by
+      rw [← hcq, Nat.Coprime.orderOf_pow ((coprime_of_orderOf_pow hd.pos (hRord k hk).1
+        (by rw [hc]; exact (hRord k hk).2)).symm.coprime_dvd_left (orderOf_dvd_of_pow_eq_one hρq))]
+    obtain ⟨c', hc'⟩ := hIH q hq
+    exact orth_cc_fibre hq' (prime_gt_two hodd hq') hd hρ₁ hρ₂ (hind q hq)
+      (Lc_eq_of_pow hq' hd.pos (hRord q hq).1 (hRord q hq).2 hc' hρ₁ hop) χ hχ
+  have hother : 2 ≤ R.card → ∀ q ∈ R, ∃ k ∈ R, k ≠ q := fun h2 q hq ↦ by
+    obtain ⟨k, hk⟩ := Finset.card_pos.1 (by rw [Finset.card_erase_of_mem hq]; omega : 0 < (R.erase q).card)
+    exact ⟨k, Finset.mem_of_mem_erase hk, Finset.ne_of_mem_erase hk⟩
   have hff : ff d ρ₁ ρ₂ (-ρ₂) = 0 := by
     by_cases hTe : T = ∅
     · have hReq : R = N.primeFactors := by rw [← hTR, hTe, Finset.empty_union]
       have hcard := two_le_card_pf hsq (by omega) hNp
+      have hoth := hother (hReq ▸ hcard)
       by_cases h3 : 3 ≤ N.primeFactors.card
-      · -- Lemma 4
-        obtain ⟨K, hK⟩ := lemma4 hsq hd.pos ho₁ (fun a ha b hb ↦ by
+      · obtain ⟨K, hK⟩ := lemma4 hsq hd.pos ho₁ (fun a ha b hb ↦ by
           have hc1 := Finset.pred_card_le_card_erase (s := N.primeFactors) (a := a)
           have hc2 := Finset.pred_card_le_card_erase (s := N.primeFactors.erase a) (a := b)
-          have hpos : 0 < ((N.primeFactors.erase a).erase b).card := by omega
-          obtain ⟨j, hj⟩ := Finset.card_pos.1 hpos
-          have hjb : j ≠ b := Finset.ne_of_mem_erase hj
-          have hj' := Finset.mem_of_mem_erase hj
-          have hja : j ≠ a := Finset.ne_of_mem_erase hj'
-          have hjpf := Finset.mem_of_mem_erase hj'
-          obtain ⟨c, hc⟩ := hIH j (hReq ▸ hjpf)
-          have hjN := Nat.div_dvd_of_dvd (Nat.dvd_of_mem_primeFactors hjpf)
-          exact ⟨c, cast_pow_down (dvd_div_of_ne ha hjpf hja.symm) hjN hc,
-            cast_pow_down (dvd_div_of_ne hb hjpf hjb.symm) hjN hc⟩)
+          obtain ⟨j, hj⟩ := Finset.card_pos.1 (by omega : 0 < ((N.primeFactors.erase a).erase b).card)
+          simp only [Finset.mem_erase] at hj
+          obtain ⟨c, hc⟩ := hIH j (hReq ▸ hj.2.2)
+          have hjN := Nat.div_dvd_of_dvd (Nat.dvd_of_mem_primeFactors hj.2.2)
+          exact ⟨c, cast_pow_down (dvd_div_of_ne ha hj.2.2 (Ne.symm hj.2.1)) hjN hc,
+            cast_pow_down (dvd_div_of_ne hb hj.2.2 (Ne.symm hj.1)) hjN hc⟩)
         rw [ff, ind_eq_of_pow hd.pos ho₁ ho₂ hK, sub_self]
-      · -- two primes
-        have h2 : N.primeFactors.card = 2 := by omega
-        obtain ⟨a, b, hab, hpf⟩ := Finset.card_eq_two.1 h2
-        have hother : ∀ q ∈ R, ∃ k ∈ R, k ≠ q := by
-          intro q hq
-          rw [hReq, hpf] at hq ⊢
-          rcases Finset.mem_insert.1 hq with rfl | hq
-          · exact ⟨b, by simp, hab.symm⟩
-          · rw [Finset.mem_singleton] at hq; subst hq
-            exact ⟨a, by simp, hab⟩
-        have horth : ∀ χ : DirichletCharacter ℂ N, ∑ x, cc d ρ₁ ρ₂ x * χ x = 0 := by
-          intro χ
-          by_cases hprim : χ.IsPrimitive
+      · refine congrFun (caseC hsq hodd hd hu₁ hu₂ (fun χ ↦ ?_) fun q hq ↦ ?_) _
+        · by_cases hprim : χ.IsPrimitive
           · exact h2c χ hprim
-          · obtain ⟨q, hq, hqc⟩ := exists_not_dvd_conductor hsq χ hprim
-            rw [← hReq] at hq
-            exact horthR q hq (hother q hq) χ (conductor_dvd_div (hRsub hq) hqc)
-        have hNab : N = a * b := by
-          rw [← Nat.prod_primeFactors_of_squarefree hsq, hpf, Finset.prod_pair hab]
-        have hoq : ∀ q ∈ N.primeFactors, orderOf (ZMod.cast ρ₁ : ZMod q) = d ∧
-            orderOf (ZMod.cast ρ₂ : ZMod q) = d := by
-          intro q hq
-          rw [hpf] at hq
-          have ha : a ∈ R := by rw [hReq, hpf]; simp
-          have hb : b ∈ R := by rw [hReq, hpf]; simp
-          have hapos : 0 < a := Nat.pos_of_ne_zero (by rintro rfl; simp at hNab; omega)
-          have hbpos : 0 < b := Nat.pos_of_ne_zero (by rintro rfl; simp at hNab; omega)
-          rcases Finset.mem_insert.1 hq with rfl | hq
-          · have hNb : N / b = q := by rw [hNab, Nat.mul_div_cancel _ hbpos]
-            have := hRord b hb
-            rw [hNb] at this
-            exact this
-          · rw [Finset.mem_singleton] at hq; subst hq
-            have hNa : N / a = q := by rw [hNab, Nat.mul_div_cancel_left _ hapos]
-            have := hRord a ha
-            rw [hNa] at this
-            exact this
-        rw [caseC hsq hodd hd hu₁ hu₂ horth hoq]
-        rfl
+          obtain ⟨q, hq, hqc⟩ := exists_not_dvd_conductor hsq χ hprim
+          exact horthR q (hReq ▸ hq) (hoth q (hReq ▸ hq)) χ (conductor_dvd_div hq hqc)
+        obtain ⟨k, hk, hkq⟩ := hoth q (hReq ▸ hq)
+        have hk' := hRsub hk
+        have e : N / k = q := Nat.div_eq_of_eq_mul_left (Nat.pos_of_mem_primeFactors hk') (by
+          rw [← Nat.prod_primeFactors_of_squarefree hsq, ← (Finset.eq_of_subset_of_card_le
+            (by simp [Finset.insert_subset_iff, hq, hk']) (by rw [Finset.card_pair hkq.symm]; omega) :
+              {q, k} = N.primeFactors), Finset.prod_pair hkq.symm])
+        subst e
+        exact hRord k hk
     · obtain ⟨q₀, hq₀⟩ := Finset.nonempty_iff_ne_empty.2 hTe
-      have hTsub : T ⊆ N.primeFactors := Finset.filter_subset _ _
       have hkern : ∀ q ∈ T, (∃ j, ρ₂ ^ j = ρ₁ ^ orderOf (ZMod.cast ρ₁ : ZMod (N / q))) ∧
           GoodMult q (ρ₁ ^ orderOf (ZMod.cast ρ₁ : ZMod (N / q))) := by
         intro q hq
-        have hq' := hTsub hq
         rw [hT, Finset.mem_filter] at hq
-        exact common_kernel_elt hsq hd ho₁ ho₂ hu₁ hq' (he q hq').symm hq.2
-      set t : ℕ → ZMod N := fun q ↦ ρ₁ ^ orderOf (ZMod.cast ρ₁ : ZMod (N / q)) with htdef
-      have ht : ∀ q ∈ T, GoodMult q (t q) := fun q hq ↦ (hkern q hq).2
-      have hinv₁ : ∀ q ∈ T, ∀ x, ind d ρ₁ (t q * x) = ind d ρ₁ x :=
-        fun q _ x ↦ ind_mul_pow ho₁ hu₁ _ x
-      have hinv₂ : ∀ q ∈ T, ∀ x, ind d ρ₂ (t q * x) = ind d ρ₂ x := by
+        exact common_kernel_elt hsq hd ho₁ ho₂ hu₁ hq.1 (he q hq.1).symm hq.2
+      have hinv₂ : ∀ q ∈ T, ∀ x, ind d ρ₂ (ρ₁ ^ orderOf (ZMod.cast ρ₁ : ZMod (N / q)) * x) = ind d ρ₂ x := by
         intro q hq x
         obtain ⟨j, hj⟩ := (hkern q hq).1
-        simp only [htdef]
         rw [← hj]; exact ind_mul_pow ho₂ hu₂ j x
       by_cases hR2 : ∀ q ∈ R, ∃ k ∈ R, k ≠ q
-      · exact caseA hsq hodd hd hu₁ hu₂ hρ₂ h2c T R hTR hdisj ⟨q₀, hq₀⟩ t ht hinv₁ hinv₂
+      · exact caseA hsq hodd hd hu₁ hu₂ hρ₂ h2c T R hTR (Finset.disjoint_filter_filter_not _ _ _)
+          ⟨q₀, hq₀⟩ _ (fun q hq ↦ (hkern q hq).2) (fun q _ x ↦ ind_mul_pow ho₁ hu₁ _ x) hinv₂
           (fun q hq ↦ horthR q hq (hR2 q hq))
       · push_neg at hR2
         obtain ⟨p, hp, hpk⟩ := hR2
         have hReq : R = {p} := by
           ext k; rw [Finset.mem_singleton]
           exact ⟨fun hk ↦ by_contra fun h ↦ absurd (hpk k hk) h, fun h ↦ h ▸ hp⟩
-        rw [hReq] at hTR hdisj
+        have hdisj := Finset.disjoint_filter_filter_not N.primeFactors N.primeFactors (fun q ↦ orderOf (ZMod.cast ρ₁ : ZMod (N / q)) < d)
+        rw [← hT, ← hR, hReq] at hdisj
+        rw [hReq] at hTR
         haveI := hNeZ p (hRsub hp)
-        refine caseB hsq hodd hd hu₁ hu₂ hρ₁ hρ₂ h2c T hTR hdisj ⟨q₀, hq₀⟩ t ht hinv₁ hinv₂
-          ?_ (hRord p hp).1 (hRord p hp).2 (hind p hp)
+        refine caseB hsq hodd hd hu₁ hu₂ hρ₁ hρ₂ h2c T hTR hdisj ⟨q₀, hq₀⟩ _ (fun q hq ↦ (hkern q hq).2)
+          (fun q _ x ↦ ind_mul_pow ho₁ hu₁ _ x) hinv₂ ?_ (hRord p hp).1 (hRord p hp).2 (hind p hp)
         intro q hq
         obtain ⟨j, hj⟩ := (hkern q hq).1
         exact ⟨_, j, rfl, hj.symm⟩
   exact conclude hd hd1 ho₁ ho₂ hN2 hff
-
 
 end MO503314
 
@@ -3299,29 +2994,15 @@ end MO503314
 
 namespace MO503314
 
-lemma zmod_two_unit {x : ZMod 2} (hx : IsUnit x) : x = 1 := by
-  have h0 : x ≠ 0 := hx.ne_zero
-  fin_cases x
-  · exact absurd rfl h0
-  · rfl
-
 lemma odd_of_gcd {N : ℕ} [NeZero N] {d : ℕ} (hd : 0 < d) {r : ℤ} (ho : orderOf (r : ZMod N) = d)
     (hg : Int.gcd (r - 1) N = 1) : Odd N := by
-  rw [← Nat.not_even_iff_odd, even_iff_two_dvd]
-  rintro ⟨k, hk⟩
-  have hu : IsUnit (r : ZMod N) :=
-    (isOfFinOrder_iff_pow_eq_one.2 ⟨d, hd, by rw [← ho, pow_orderOf_eq_one]⟩).isUnit
-  have c1 : IsCoprime ((N : ℕ) : ℤ) r := (ZMod.coe_int_isUnit_iff_isCoprime r N).1 hu
-  have c2 : IsCoprime ((N : ℕ) : ℤ) (r - 1) := (Int.isCoprime_iff_gcd_eq_one.2 hg).symm
-  have hN : ((N : ℕ) : ℤ) = ((2 : ℕ) : ℤ) * (k : ℤ) := by rw [hk]; push_cast; ring
-  rw [hN] at c1 c2
-  have d1 : IsUnit (r : ZMod 2) := (ZMod.coe_int_isUnit_iff_isCoprime r 2).2 c1.of_mul_left_left
-  have d2 : IsUnit (((r - 1 : ℤ)) : ZMod 2) :=
-    (ZMod.coe_int_isUnit_iff_isCoprime _ 2).2 c2.of_mul_left_left
-  have e1 := zmod_two_unit d1
-  have e2 := zmod_two_unit d2
-  rw [Int.cast_sub, e1, Int.cast_one, sub_self] at e2
-  exact zero_ne_one e2
+  by_contra h
+  have f := ZMod.castHom (Nat.not_odd_iff_even.1 h).two_dvd (ZMod 2)
+  have h1 := ((isOfFinOrder_iff_pow_eq_one.2 ⟨d, hd, by rw [← ho, pow_orderOf_eq_one]⟩).isUnit).map f
+  have h2 := ((ZMod.coe_int_isUnit_iff_isCoprime (r - 1) N).2
+    (Int.isCoprime_iff_gcd_eq_one.2 (by rwa [Int.gcd_comm]))).map f
+  simp only [map_intCast, Int.cast_sub, Int.cast_one, map_sub, map_one, isUnit_iff_ne_zero] at h1 h2
+  revert h1 h2; generalize (r : ZMod 2) = x; revert x; decide
 
 theorem core : ∀ N : ℕ, Squarefree N → 0 < N → ∀ {d : ℕ}, Odd d → ∀ {r₁ r₂ : ℤ},
     orderOf (r₁ : ZMod N) = d → orderOf (r₂ : ZMod N) = d → Int.gcd (r₁ - 1) N = 1 →
@@ -3334,30 +3015,16 @@ theorem core : ∀ N : ℕ, Squarefree N → 0 < N → ∀ {d : ℕ}, Odd d → 
     by_cases hN1 : N = 1
     · subst hN1; exact ⟨0, Subsingleton.elim _ _⟩
     by_cases hd1 : d = 1
-    · subst hd1
-      refine ⟨0, ?_⟩
-      rw [pow_zero, orderOf_eq_one_iff.1 ho₂]
-    have hd1' : 1 < d := by have := hd.pos; omega
-    have hodd : Odd N := odd_of_gcd hd.pos ho₁ hg
-    have hN2 : 2 < N := by
-      have : N ≠ 2 := by rintro rfl; exact absurd hodd (by decide)
-      omega
+    · subst hd1; exact ⟨0, by rw [pow_zero, orderOf_eq_one_iff.1 ho₂]⟩
+    have hodd := odd_of_gcd hd.pos ho₁ hg
     by_cases hNp : N.Prime
     · exact prime_case hNp hd.pos ho₁ (by rw [← ho₂, pow_orderOf_eq_one])
-    refine step hsq hN2 hodd hNp hd hd1' ho₁ ho₂ h ?_
-    intro q hq hq₁ hq₂
-    have hqN := Nat.dvd_of_mem_primeFactors hq
-    have hqp := Nat.prime_of_mem_primeFactors hq
-    have hlt : N / q < N := Nat.div_lt_self hN0 hqp.one_lt
-    have hpos : 0 < N / q := Nat.div_pos (Nat.le_of_dvd hN0 hqN) hqp.pos
-    have hdN : N / q ∣ N := Nat.div_dvd_of_dvd hqN
-    refine ih (N / q) hlt (hsq.squarefree_of_dvd hdN) hpos hd hq₁ hq₂ ?_ (h.descend hdN hN0)
-    have h1 := Int.isCoprime_iff_gcd_eq_one.2 hg
-    rw [← Int.isCoprime_iff_gcd_eq_one]
-    have hN : ((N : ℕ) : ℤ) = ((N / q : ℕ) : ℤ) * (q : ℤ) := by
-      rw [← Nat.cast_mul, Nat.div_mul_cancel hqN]
-    rw [hN] at h1
-    exact h1.of_mul_right_left
+    refine step hsq (by obtain ⟨k, hk⟩ := hodd; omega) hodd hNp hd (by have := hd.pos; omega)
+      ho₁ ho₂ h fun q hq hq₁ hq₂ ↦ ?_
+    have hdN : N / q ∣ N := Nat.div_dvd_of_dvd (Nat.dvd_of_mem_primeFactors hq)
+    exact ih (N / q) (Nat.div_lt_self hN0 (Nat.prime_of_mem_primeFactors hq).one_lt)
+      (hsq.squarefree_of_dvd hdN) (Nat.pos_of_dvd_of_pos hdN hN0) hd hq₁ hq₂
+      (Nat.Coprime.coprime_dvd_right hdN hg) (h.descend hdN hN0)
 
 /-! ## Reduction to the radical -/
 
@@ -3413,52 +3080,34 @@ theorem mo503314 (m d : ℕ) (hm : 0 < m) (hd : Odd d) (hmd : Nat.Coprime m d) (
         (cexp (2 * π * I * k / m) - cexp (2 * π * I * (-(k * r₂ ^ u)) / m))) :
     ∃ c : ℕ, (r₁ : ZMod m) ^ c = (r₂ : ZMod m) := by
   haveI : NeZero m := ⟨hm.ne'⟩
-  set m₀ := UniqueFactorizationMonoid.radical m with hm₀
+  set m₀ := UniqueFactorizationMonoid.radical m
   have hm₀d : m₀ ∣ m := UniqueFactorizationMonoid.radical_dvd_self
-  have hm₀sq : Squarefree m₀ := UniqueFactorizationMonoid.squarefree_radical
-  have hm₀pos : 0 < m₀ := Nat.radical_pos m
-  haveI : NeZero m₀ := ⟨hm₀pos.ne'⟩
+  haveI : NeZero m₀ := ⟨(Nat.radical_pos m).ne'⟩
   have hrad : m ∣ m₀ ^ m := Nat.dvd_radical_pow_self hm.ne'
   have hρ₁ : (r₁ : ZMod m) ^ d = 1 := by rw [← ho₁, pow_orderOf_eq_one]
   have hρ₂ : (r₂ : ZMod m) ^ d = 1 := by rw [← ho₂, pow_orderOf_eq_one]
   have hcast : ∀ r : ℤ, (r : ZMod m₀) = ZMod.cast (r : ZMod m) :=
     fun r ↦ (ZMod.cast_intCast hm₀d r).symm
-  -- orders are preserved
   have hord : ∀ r : ℤ, orderOf (r : ZMod m) = d → orderOf (r : ZMod m₀) = d := by
     intro r ho
     have hρ : (r : ZMod m) ^ d = 1 := by rw [← ho, pow_orderOf_eq_one]
-    have h1 : (r : ZMod m₀) ^ d = 1 := by
-      rw [hcast, ← ZMod.cast_pow hm₀d, hρ, ZMod.cast_one hm₀d]
-    apply le_antisymm (Nat.le_of_dvd hd.pos (orderOf_dvd_of_pow_eq_one h1))
-    have h2 : (r : ZMod m) ^ orderOf (r : ZMod m₀) = 1 := by
-      apply unipotent_torsion hm₀d hrad hmd
-      · rw [ZMod.cast_pow hm₀d, ← hcast, pow_orderOf_eq_one]
-      · rw [← pow_mul, mul_comm, pow_mul, hρ, one_pow]
     rw [← ho]
-    exact Nat.le_of_dvd (isOfFinOrder_iff_pow_eq_one.2 ⟨d, hd.pos, h1⟩).orderOf_pos
-      (orderOf_dvd_of_pow_eq_one h2)
-  have hg₀ : Int.gcd (r₁ - 1) m₀ = 1 := by
-    have h1 := Int.isCoprime_iff_gcd_eq_one.2 hg₁
-    rw [← Int.isCoprime_iff_gcd_eq_one]
-    obtain ⟨k, hk⟩ := hm₀d
-    have hN : ((m : ℕ) : ℤ) = ((m₀ : ℕ) : ℤ) * (k : ℤ) := by rw [hk, Nat.cast_mul]
-    rw [hN] at h1
-    exact h1.of_mul_right_left
-  obtain ⟨c, hc⟩ := core m₀ hm₀sq hm₀pos hd (hord r₁ ho₁) (hord r₂ ho₂) hg₀
+    refine Nat.dvd_antisymm (by simpa using orderOf_map_dvd (ZMod.castHom hm₀d (ZMod m₀)).toMonoidHom (r : ZMod m))
+      (orderOf_dvd_of_pow_eq_one (unipotent_torsion hm₀d hrad hmd ?_ ?_))
+    · rw [ZMod.cast_pow hm₀d, ← hcast, pow_orderOf_eq_one]
+    · rw [← pow_mul, mul_comm, pow_mul, hρ, one_pow]
+  obtain ⟨c, hc⟩ := core m₀ UniqueFactorizationMonoid.squarefree_radical (Nat.radical_pos m) hd
+    (hord r₁ ho₁) (hord r₂ ho₂) (Nat.Coprime.coprime_dvd_right hm₀d hg₁)
     ((show Hyp m d r₁ r₂ from hstar).descend hm₀d hm)
+  have hw1 := unipotent_torsion hm₀d hrad hmd (w := (r₁ : ZMod m) ^ c * (r₂ : ZMod m) ^ (d - 1))
+    (by rw [ZMod.cast_mul hm₀d, ZMod.cast_pow hm₀d, ZMod.cast_pow hm₀d, ← hcast, ← hcast, hc,
+      ← pow_succ', Nat.sub_add_cancel hd.pos, ← hord r₂ ho₂, pow_orderOf_eq_one])
+    (by rw [mul_pow, ← pow_mul, ← pow_mul, mul_comm c, mul_comm (d - 1), pow_mul, pow_mul, hρ₁, hρ₂,
+      one_pow, one_pow, one_mul])
   refine ⟨c, ?_⟩
-  set w := (r₁ : ZMod m) ^ c * (r₂ : ZMod m) ^ (d - 1) with hw
-  have hw1 : w = 1 := by
-    apply unipotent_torsion hm₀d hrad hmd
-    · rw [hw, ZMod.cast_mul hm₀d, ZMod.cast_pow hm₀d, ZMod.cast_pow hm₀d, ← hcast, ← hcast, hc,
-        ← pow_succ', Nat.sub_add_cancel hd.pos, ← hord r₂ ho₂, pow_orderOf_eq_one]
-    · rw [hw, mul_pow, ← pow_mul, mul_comm c d, pow_mul, hρ₁, one_pow, one_mul, ← pow_mul,
-        mul_comm, pow_mul, hρ₂, one_pow]
-  calc (r₁ : ZMod m) ^ c = (r₁ : ZMod m) ^ c * (r₂ : ZMod m) ^ d := by rw [hρ₂, mul_one]
-    _ = w * (r₂ : ZMod m) := by
-        rw [hw, mul_assoc, ← pow_succ, Nat.sub_add_cancel hd.pos]
-    _ = (r₂ : ZMod m) := by rw [hw1, one_mul]
-
+  calc (r₁ : ZMod m) ^ c = (r₁ : ZMod m) ^ c * (r₂ : ZMod m) ^ (d - 1) * r₂ := by
+        rw [mul_assoc, ← pow_succ, Nat.sub_add_cancel hd.pos, hρ₂, mul_one]
+    _ = r₂ := by rw [hw1, one_mul]
 
 theorem OMA.solution : type_of% @OMA.S_mo_503314.main :=
   fun m d hm hd hmd r₁ r₂ ho₁ ho₂ hg₁ hg₂ hstar ↦ mo503314 m d hm hd hmd r₁ r₂ ho₁ ho₂ hg₁ hg₂ hstar

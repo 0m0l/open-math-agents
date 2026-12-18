@@ -96,152 +96,35 @@ private lemma N_eq_Icc_card {p : ℕ} (hp : p.Prime) (hp2 : p ≠ 2) :
   omega
 
 /-! ### Part 2: Parity of permutation inversions via multiplicative sign -/
-
-private def upper (n : ℕ) : Finset (Fin n × Fin n) :=
-  (Finset.univ ×ˢ Finset.univ).filter (fun x => x.1 < x.2)
+-- Note: removed `upper`, `ordSign`, `invSign`, `invSign_eq_neg_one_pow`, `invSign_mul` and
+-- `invSign_one`; the sign used is now Mathlib's `Equiv.Perm.signAux` (with `signAux_mul`,
+-- `signAux_one`). `invCount` keeps its type but its definition is rewritten to count pairs of
+-- `Equiv.Perm.finPairsLT` with `f x.1 ≤ f x.2`. `invCount_conj_mod_two`: proof rewritten
+-- (statement unchanged).
 
 private def invCount {n : ℕ} (f : Equiv.Perm (Fin n)) : ℕ :=
-  ((upper n).filter (fun x => f x.2 < f x.1)).card
-
-private def ordSign {n : ℕ} (a b : Fin n) : ℤ :=
-  if a < b then 1 else -1
-
-private def invSign {n : ℕ} (f : Equiv.Perm (Fin n)) : ℤ :=
-  ∏ x ∈ upper n, ordSign (f x.1) (f x.2)
-
-private lemma invSign_eq_neg_one_pow {n : ℕ} (f : Equiv.Perm (Fin n)) :
-    invSign f = (-1 : ℤ) ^ invCount f := by
-  unfold invSign invCount
-  have hsplit : ∀ x ∈ upper n,
-      ordSign (f x.1) (f x.2) = if f x.2 < f x.1 then (-1 : ℤ) else 1 := by
-    intro x hx
-    simp only [upper, Finset.mem_filter, Finset.mem_product, Finset.mem_univ, true_and] at hx
-    have hne : f x.1 ≠ f x.2 := f.injective.ne (ne_of_lt hx)
-    unfold ordSign
-    split_ifs with h1 h2 h2
-    · exact absurd (lt_trans h1 h2) (lt_irrefl _)
-    · rfl
-    · rfl
-    · exact absurd (lt_or_gt_of_ne hne) (by tauto)
-  rw [Finset.prod_congr rfl hsplit]
-  rw [Finset.prod_ite, Finset.prod_const_one, mul_one, Finset.prod_const]
-
-private lemma invSign_mul {n : ℕ} (f g : Equiv.Perm (Fin n)) :
-    invSign (f * g) = invSign f * invSign g := by
-  unfold invSign
-  have hpt : ∀ x ∈ upper n,
-      ordSign ((f * g) x.1) ((f * g) x.2) =
-        ordSign (f (min (g x.1) (g x.2))) (f (max (g x.1) (g x.2))) *
-        ordSign (g x.1) (g x.2) := by
-    intro x hx
-    simp only [upper, Finset.mem_filter, Finset.mem_product, Finset.mem_univ, true_and] at hx
-    have hne : g x.1 ≠ g x.2 := g.injective.ne (ne_of_lt hx)
-    have hfne : f (g x.1) ≠ f (g x.2) := f.injective.ne hne
-    simp only [Equiv.Perm.mul_apply]
-    rcases lt_or_gt_of_ne hne with hlt | hgt
-    · rw [min_eq_left (le_of_lt hlt), max_eq_right (le_of_lt hlt)]
-      simp [ordSign, hlt]
-    · rw [min_eq_right (le_of_lt hgt), max_eq_left (le_of_lt hgt)]
-      have hnot : ¬ g x.1 < g x.2 := not_lt.mpr (le_of_lt hgt)
-      simp only [ordSign, hnot, ↓reduceIte, mul_neg, mul_one]
-      rcases lt_or_gt_of_ne hfne with h1 | h2
-      · have hnot2 : ¬ f (g x.2) < f (g x.1) := not_lt.mpr (le_of_lt h1)
-        simp [h1, hnot2]
-      · have hnot1 : ¬ f (g x.1) < f (g x.2) := not_lt.mpr (le_of_lt h2)
-        simp [h2, hnot1]
-  rw [Finset.prod_congr rfl hpt, Finset.prod_mul_distrib]
-  congr 1
-  apply Finset.prod_bij (fun x _ => (min (g x.1) (g x.2), max (g x.1) (g x.2)))
-  · intro x hx
-    simp only [upper, Finset.mem_filter, Finset.mem_product, Finset.mem_univ, true_and] at hx ⊢
-    have hne : g x.1 ≠ g x.2 := g.injective.ne (ne_of_lt hx)
-    exact lt_of_le_of_ne (min_le_max) (by
-      rcases lt_or_gt_of_ne hne with h | h
-      · rw [min_eq_left (le_of_lt h), max_eq_right (le_of_lt h)]; exact ne_of_lt h
-      · rw [min_eq_right (le_of_lt h), max_eq_left (le_of_lt h)]; exact ne_of_lt h)
-  · intro x hx y hy hxy
-    simp only [upper, Finset.mem_filter, Finset.mem_product, Finset.mem_univ, true_and] at hx hy
-    simp only [Prod.mk.injEq] at hxy
-    have hxne : g x.1 ≠ g x.2 := g.injective.ne (ne_of_lt hx)
-    have hyne : g y.1 ≠ g y.2 := g.injective.ne (ne_of_lt hy)
-    rcases lt_or_gt_of_ne hxne with hx1 | hx2 <;> rcases lt_or_gt_of_ne hyne with hy1 | hy2
-    · rw [min_eq_left (le_of_lt hx1), max_eq_right (le_of_lt hx1),
-          min_eq_left (le_of_lt hy1), max_eq_right (le_of_lt hy1)] at hxy
-      exact Prod.ext (g.injective hxy.1) (g.injective hxy.2)
-    · rw [min_eq_left (le_of_lt hx1), max_eq_right (le_of_lt hx1),
-          min_eq_right (le_of_lt hy2), max_eq_left (le_of_lt hy2)] at hxy
-      have h1 := g.injective hxy.1
-      have h2 := g.injective hxy.2
-      exact absurd (lt_trans (h1 ▸ hx) (h2 ▸ hy)) (lt_irrefl _)
-    · rw [min_eq_right (le_of_lt hx2), max_eq_left (le_of_lt hx2),
-          min_eq_left (le_of_lt hy1), max_eq_right (le_of_lt hy1)] at hxy
-      have h1 := g.injective hxy.1
-      have h2 := g.injective hxy.2
-      exact absurd (lt_trans (h2 ▸ hx) (h1 ▸ hy)) (lt_irrefl _)
-    · rw [min_eq_right (le_of_lt hx2), max_eq_left (le_of_lt hx2),
-          min_eq_right (le_of_lt hy2), max_eq_left (le_of_lt hy2)] at hxy
-      exact Prod.ext (g.injective hxy.2) (g.injective hxy.1)
-  · intro u hu
-    simp only [upper, Finset.mem_filter, Finset.mem_product, Finset.mem_univ, true_and] at hu
-    refine ⟨(min (g⁻¹ u.1) (g⁻¹ u.2), max (g⁻¹ u.1) (g⁻¹ u.2)), ?_, ?_⟩
-    · simp only [upper, Finset.mem_filter, Finset.mem_product, Finset.mem_univ, true_and]
-      have hne : g⁻¹ u.1 ≠ g⁻¹ u.2 := g⁻¹.injective.ne (ne_of_lt hu)
-      rcases lt_or_gt_of_ne hne with h | h
-      · rw [min_eq_left (le_of_lt h), max_eq_right (le_of_lt h)]; exact h
-      · rw [min_eq_right (le_of_lt h), max_eq_left (le_of_lt h)]; exact h
-    · have hne : g⁻¹ u.1 ≠ g⁻¹ u.2 := g⁻¹.injective.ne (ne_of_lt hu)
-      rcases lt_or_gt_of_ne hne with h | h
-      · rw [min_eq_left (le_of_lt h), max_eq_right (le_of_lt h)]
-        simp [min_eq_left (le_of_lt hu), max_eq_right (le_of_lt hu)]
-      · rw [min_eq_right (le_of_lt h), max_eq_left (le_of_lt h)]
-        simp [min_eq_right (le_of_lt hu), max_eq_left (le_of_lt hu)]
-  · intro x _; rfl
-
-private lemma invSign_one (n : ℕ) : invSign (1 : Equiv.Perm (Fin n)) = 1 := by
-  rw [invSign_eq_neg_one_pow]
-  have : invCount (1 : Equiv.Perm (Fin n)) = 0 := by
-    rw [invCount, Finset.card_eq_zero, Finset.filter_eq_empty_iff]
-    intro x hx
-    simp only [upper, Finset.mem_filter, Finset.mem_product, Finset.mem_univ, true_and] at hx
-    simp only [Equiv.Perm.coe_one, id_eq]
-    exact not_lt.mpr (le_of_lt hx)
-  rw [this, pow_zero]
+  ((Equiv.Perm.finPairsLT n).filter (fun x => f x.1 ≤ f x.2)).card
 
 private lemma invCount_conj_mod_two {n : ℕ} (φ D : Equiv.Perm (Fin n)) :
     invCount (φ * D * φ⁻¹) % 2 = invCount D % 2 := by
-  have h1 : invSign (φ * D * φ⁻¹) = invSign D := by
-    rw [invSign_mul, invSign_mul]
-    have h2 : invSign φ * invSign φ⁻¹ = 1 := by
-      rw [← invSign_mul, mul_inv_cancel, invSign_one]
-    calc invSign φ * invSign D * invSign φ⁻¹
-        = invSign D * (invSign φ * invSign φ⁻¹) := by ring
-      _ = invSign D * 1 := by rw [h2]
-      _ = invSign D := mul_one _
-  rw [invSign_eq_neg_one_pow, invSign_eq_neg_one_pow] at h1
-  have hpow : ∀ a : ℕ, (-1 : ℤ) ^ a = (-1 : ℤ) ^ (a % 2) := fun a => by
-    conv_lhs => rw [← Nat.div_add_mod a 2, pow_add, pow_mul, neg_one_sq, one_pow, one_mul]
-  have hmod : ∀ a b : ℕ, (-1 : ℤ) ^ a = (-1 : ℤ) ^ b → a % 2 = b % 2 := by
-    intro a b hab
-    rw [hpow a, hpow b] at hab
-    rcases Nat.mod_two_eq_zero_or_one a with ha | ha <;>
-    rcases Nat.mod_two_eq_zero_or_one b with hb | hb
-    · rw [ha, hb]
-    · rw [ha, hb] at hab; norm_num at hab
-    · rw [ha, hb] at hab; norm_num at hab
-    · rw [ha, hb]
-  exact hmod _ _ h1
+  have h : ∀ f : Equiv.Perm (Fin n), f.signAux = (-1) ^ (invCount f % 2) := fun f => by
+    rw [← Int.units_pow_eq_pow_mod_two, Equiv.Perm.signAux, Finset.prod_ite,
+      Finset.prod_const_one, mul_one, Finset.prod_const]; rfl
+  have e := h (φ * D * φ⁻¹)
+  rw [Equiv.Perm.signAux_mul, Equiv.Perm.signAux_mul, mul_right_comm, ← Equiv.Perm.signAux_mul,
+    mul_inv_cancel, Equiv.Perm.signAux_one, one_mul, h] at e
+  rcases Nat.mod_two_eq_zero_or_one (invCount D) with h1 | h1 <;>
+    rcases Nat.mod_two_eq_zero_or_one (invCount (φ * D * φ⁻¹)) with h2 | h2 <;>
+    rw [h1, h2] at e <;> first | omega | exact absurd e (by decide)
 
 /-! ### Part 3: Case `p % 4 = 3` -/
+-- Note: removed `sum_range_succ_eq`; added `sq_mod_four`. `case_mod_four_eq_three`: proof
+-- rewritten (statement unchanged); it now uses `Finset.sum_range_id_mul_two` and `sq_mod_four`.
 
-private lemma sum_range_succ_eq (t : ℕ) :
-    ∑ b ∈ Finset.range t, (b + 1) = t * (t + 1) / 2 := by
-  induction t with
-  | zero => simp
-  | succ k ih =>
-    rw [Finset.sum_range_succ, ih]
-    have hev : 2 ∣ k * (k + 1) := (Nat.even_mul_succ_self k).two_dvd
-    have heq : (k + 1) * (k + 1 + 1) = k * (k + 1) + 2 * (k + 1) := by ring
-    omega
+private lemma sq_mod_four (t : ℕ) : t * t % 4 = (t + 2 * (t / 2 % 2)) % 4 := by
+  rw [Nat.mul_mod]
+  have := Nat.mod_lt t (show 4 > 0 by norm_num)
+  interval_cases h : t % 4 <;> omega
 
 private lemma case_mod_four_eq_three {p : ℕ} (hp : p.Prime) (hp4 : p % 4 = 3) :
     N p % 2 = ((p + 1) / 8) % 2 := by
@@ -299,36 +182,33 @@ private lemma case_mod_four_eq_three {p : ℕ} (hp : p.Prime) (hp4 : p % 4 = 3) 
   -- Relate N p to invCount σ
   have hN_eq : N p = invCount σ := by
     rw [N_eq_Icc_card hp hp2]
-    unfold invCount
-    apply Finset.card_bij (fun x hx =>
-      (⟨x.1 - 1, by simp only [Finset.mem_filter, Finset.mem_product, Finset.mem_Icc] at hx; omega⟩,
-       ⟨x.2 - 1, by simp only [Finset.mem_filter, Finset.mem_product, Finset.mem_Icc] at hx; omega⟩))
+    apply Finset.card_bij (fun x hx => (⟨⟨x.2 - 1, by
+      simp only [Finset.mem_filter, Finset.mem_product, Finset.mem_Icc] at hx; omega⟩,
+       ⟨x.1 - 1, by simp only [Finset.mem_filter, Finset.mem_product, Finset.mem_Icc] at hx; omega⟩⟩ :
+        Σ _ : Fin m, Fin m))
     · intro ⟨a, b⟩ hx
       simp only [Finset.mem_filter, Finset.mem_product, Finset.mem_Icc] at hx
-      simp only [upper, Finset.mem_filter, Finset.mem_product, Finset.mem_univ, true_and]
+      simp only [Finset.mem_filter, Equiv.Perm.mem_finPairsLT]
       have ha1 : a - 1 + 1 = a := by omega
       have hb1 : b - 1 + 1 = b := by omega
       have hba : (σ ⟨b - 1, by omega⟩).1 = R (b ^ 2) p - 1 := by
         simp [σ, σ_fun, hb1]
       have haa : (σ ⟨a - 1, by omega⟩).1 = R (a ^ 2) p - 1 := by
         simp [σ, σ_fun, ha1]
-      have hpos_b : 1 ≤ R (b ^ 2) p := by simpa [hb1] using (hσ_bound ⟨b - 1, by omega⟩).1
-      have hpos_a : 1 ≤ R (a ^ 2) p := by simpa [ha1] using (hσ_bound ⟨a - 1, by omega⟩).1
-      exact ⟨Fin.mk_lt_mk.mpr (by omega), Fin.lt_def.mpr (by omega)⟩
+      exact ⟨Fin.mk_lt_mk.mpr (by omega), Fin.le_def.mpr (by omega)⟩
     · intro ⟨a1, b1⟩ h1 ⟨a2, b2⟩ h2 heq
       simp only [Finset.mem_filter, Finset.mem_product, Finset.mem_Icc] at h1 h2
-      simp only [Prod.mk.injEq, Fin.mk.injEq] at heq
+      simp only [Sigma.mk.inj_iff, Fin.mk.injEq, heq_eq_eq] at heq
       exact Prod.ext (by omega) (by omega)
-    · intro ⟨i, j⟩ hij
-      simp only [upper, Finset.mem_filter, Finset.mem_product, Finset.mem_univ, true_and] at hij
-      refine ⟨(i.1 + 1, j.1 + 1), ?_, ?_⟩
-      · simp only [Finset.mem_filter, Finset.mem_product, Finset.mem_Icc]
-        have hlt : (σ j).1 < (σ i).1 := hij.2
-        have hpos_i := (hσ_bound i).1
-        have hpos_j := (hσ_bound j).1
-        dsimp [σ, σ_fun] at hlt
-        refine ⟨⟨⟨by omega, by omega⟩, ⟨by omega, by omega⟩⟩, by omega, by omega⟩
-      · ext <;> simp
+    · intro ⟨j, i⟩ hij
+      simp only [Finset.mem_filter, Equiv.Perm.mem_finPairsLT] at hij
+      refine ⟨(i.1 + 1, j.1 + 1), ?_, by simp⟩
+      simp only [Finset.mem_filter, Finset.mem_product, Finset.mem_Icc]
+      have hlt : (σ j).1 < (σ i).1 := lt_of_le_of_ne hij.2 (Fin.val_ne_of_ne (σ.injective.ne hij.1.ne'))
+      have hpos_i := (hσ_bound i).1
+      have hpos_j := (hσ_bound j).1
+      dsimp [σ, σ_fun] at hlt
+      refine ⟨⟨⟨by omega, by omega⟩, ⟨by omega, by omega⟩⟩, by omega, by omega⟩
   -- 2. Doubling permutation D on Fin m
   have hmod2 : ∀ k < m, (2 * k) % m = if k ≤ t then 2 * k else 2 * k - m := by
     intro k hk
@@ -415,75 +295,52 @@ private lemma case_mod_four_eq_three {p : ℕ} (hp : p.Prime) (hp4 : p % 4 = 3) 
     have := hconj_app (φ⁻¹ k)
     simpa [Equiv.Perm.mul_apply] using this
   -- 4. Compute invCount D = t * (t + 1) / 2
-  have hinvD : invCount D = t * (t + 1) / 2 := by
-    rw [← sum_range_succ_eq t]
-    have hcard_sigma : (Finset.sigma (Finset.range t) (fun b => Finset.range (b + 1))).card =
-        ∑ b ∈ Finset.range t, (b + 1) := by
-      rw [Finset.card_sigma]
-      simp
-    rw [← hcard_sigma]
-    unfold invCount
-    apply Finset.card_bij (fun x _ => ⟨2 * t - x.2.1, t - x.1.1⟩)
-    · intro ⟨i, j⟩ hij
-      simp only [upper, Finset.mem_filter, Finset.mem_product, Finset.mem_univ, true_and] at hij
+  have hinvD : invCount D * 2 = (t + 1) * (t + 1 - 1) := by
+    rw [← Finset.sum_range_id_mul_two]
+    congr 1
+    have : (Finset.sigma (Finset.range (t + 1)) Finset.range).card =
+        ∑ b ∈ Finset.range (t + 1), b := by simp
+    rw [← this]
+    apply Finset.card_bij (fun x _ => ⟨m - x.1.1, t - x.2.1⟩)
+    · intro ⟨j, i⟩ hij
+      simp only [Finset.mem_filter, Equiv.Perm.mem_finPairsLT] at hij
       simp only [Finset.mem_sigma, Finset.mem_range]
-      have hlt : (2 * j.1) % m < (2 * i.1) % m := hij.2
+      have hlt : (2 * j.1) % m ≤ (2 * i.1) % m := hij.2
       rw [hmod2 j.1 j.2, hmod2 i.1 i.2] at hlt
       have hij_lt : i.1 < j.1 := hij.1
       have hi_lt := i.2; have hj_lt := j.2
       split_ifs at hlt <;> omega
-    · intro ⟨i1, j1⟩ h1 ⟨i2, j2⟩ h2 heq
-      simp only [upper, Finset.mem_filter, Finset.mem_product, Finset.mem_univ, true_and] at h1 h2
-      have hlt1 : (2 * j1.1) % m < (2 * i1.1) % m := h1.2
-      have hlt2 : (2 * j2.1) % m < (2 * i2.1) % m := h2.2
+    · intro ⟨j1, i1⟩ h1 ⟨j2, i2⟩ h2 heq
+      simp only [Finset.mem_filter, Equiv.Perm.mem_finPairsLT] at h1 h2
+      have hlt1 : (2 * j1.1) % m ≤ (2 * i1.1) % m := h1.2
+      have hlt2 : (2 * j2.1) % m ≤ (2 * i2.1) % m := h2.2
       rw [hmod2 j1.1 j1.2, hmod2 i1.1 i1.2] at hlt1
       rw [hmod2 j2.1 j2.2, hmod2 i2.1 i2.2] at hlt2
       have hi1j1 : i1.1 < j1.1 := h1.1
       have hi2j2 : i2.1 < j2.1 := h2.1
-      have hi1_lt : i1.1 < m := i1.2
-      have hj1_lt : j1.1 < m := j1.2
-      have hi2_lt : i2.1 < m := i2.2
-      have hj2_lt : j2.1 < m := j2.2
-      have heq1 : 2 * t - j1.1 = 2 * t - j2.1 := congrArg Sigma.fst heq
-      have heq2 : t - i1.1 = t - i2.1 := congrArg Sigma.snd heq
-      split_ifs at hlt1 hlt2 <;>
-        exact Prod.ext (Fin.ext (show i1.1 = i2.1 by omega)) (Fin.ext (show j1.1 = j2.1 by omega))
+      have := i1.2; have := j1.2; have := i2.2; have := j2.2
+      simp only [Sigma.mk.inj_iff, heq_eq_eq] at heq
+      have e1 : j1.1 = j2.1 := by split_ifs at hlt1 hlt2 <;> omega
+      have e2 : i1.1 = i2.1 := by split_ifs at hlt1 hlt2 <;> omega
+      rw [Fin.ext e1, Fin.ext e2]
     · intro ⟨b, a⟩ hab
       simp only [Finset.mem_sigma, Finset.mem_range] at hab
-      refine ⟨(⟨t - a, by omega⟩, ⟨2 * t - b, by omega⟩), ?_, ?_⟩
-      · simp only [upper, Finset.mem_filter, Finset.mem_product, Finset.mem_univ, true_and]
+      refine ⟨⟨⟨m - b, by omega⟩, ⟨t - a, by omega⟩⟩, ?_, ?_⟩
+      · simp only [Finset.mem_filter, Equiv.Perm.mem_finPairsLT]
         refine ⟨Fin.mk_lt_mk.mpr (by omega), ?_⟩
-        change (2 * (2 * t - b)) % m < (2 * (t - a)) % m
-        rw [hmod2 (2 * t - b) (by omega), hmod2 (t - a) (by omega)]
+        change (2 * (m - b)) % m ≤ (2 * (t - a)) % m
+        rw [hmod2 (m - b) (by omega), hmod2 (t - a) (by omega)]
         split_ifs <;> omega
       · exact Sigma.ext (by dsimp; omega) (heq_of_eq (by dsimp; omega))
   -- 5. Conclude mod 2
-  rw [hN_eq, hconj, invCount_conj_mod_two, hinvD]
-  set q := t / 4
-  have ht_mod : t = 4 * q + t % 4 := (Nat.div_add_mod t 4).symm
-  rcases (show t % 4 = 0 ∨ t % 4 = 1 ∨ t % 4 = 2 ∨ t % 4 = 3 by omega) with h | h | h | h
-  · have ht_eq : t = 4 * q := by omega
-    have hprod : t * (t + 1) = 2 * (2 * q * (4 * q + 1)) := by rw [ht_eq]; ring
-    rw [hprod, Nat.mul_div_cancel_left _ (by norm_num)]
-    have : 2 * q * (4 * q + 1) = 2 * (q * (4 * q + 1)) := by ring
-    omega
-  · have ht_eq : t = 4 * q + 1 := by omega
-    have hprod : t * (t + 1) = 2 * ((4 * q + 1) * (2 * q + 1)) := by rw [ht_eq]; ring
-    rw [hprod, Nat.mul_div_cancel_left _ (by norm_num)]
-    have : (4 * q + 1) * (2 * q + 1) = 2 * (4 * q ^ 2 + 3 * q) + 1 := by ring
-    omega
-  · have ht_eq : t = 4 * q + 2 := by omega
-    have hprod : t * (t + 1) = 2 * ((2 * q + 1) * (4 * q + 3)) := by rw [ht_eq]; ring
-    rw [hprod, Nat.mul_div_cancel_left _ (by norm_num)]
-    have : (2 * q + 1) * (4 * q + 3) = 2 * (4 * q ^ 2 + 5 * q + 1) + 1 := by ring
-    omega
-  · have ht_eq : t = 4 * q + 3 := by omega
-    have hprod : t * (t + 1) = 2 * ((4 * q + 3) * (2 * q + 2)) := by rw [ht_eq]; ring
-    rw [hprod, Nat.mul_div_cancel_left _ (by norm_num)]
-    have : (4 * q + 3) * (2 * q + 2) = 2 * ((4 * q + 3) * (q + 1)) := by ring
-    omega
+  rw [hN_eq, hconj, invCount_conj_mod_two]
+  have := sq_mod_four t
+  rw [Nat.add_sub_cancel, add_mul, one_mul] at hinvD
+  omega
 
 /-! ### Part 4: Case `p % 4 = 1` -/
+-- Note: `inv_tau_eq_sq`: proof rewritten (statement unchanged); the two directions of the
+-- bijection now share one local `key` fact instead of repeating the computation.
 
 private lemma Rz_add_lt_sub_iff {p : ℕ} [NeZero p] (hodd : p % 2 = 1)
     {u v : ZMod p} (hu : u ≠ 0) (hv : v ≠ 0) (huv : u ≠ v) (huv' : u + v ≠ 0) :
@@ -650,6 +507,40 @@ private lemma inv_tau_eq_sq {p : ℕ} (hp : p.Prime) (hp4 : p % 4 = 1)
   let T := (I ×ˢ I).filter (fun xy => xy.1 < xy.2)
   let T_inv := T.filter (fun xy => τ xy.2 < τ xy.1)
   let T_eps := T.filter (fun xy => ε xy.1 ≠ ε xy.2)
+  have key : ∀ x y, 1 ≤ x → y ≤ m → x < y →
+      (τ (min (x + y) (p - (x + y))) < τ (y - x) ↔ ε x ≠ ε y) := by
+    intro x y hx1 hy2 hlt
+    set u : ZMod p := s * (x : ZMod p)
+    set v : ZMod p := s * (y : ZMod p)
+    have h1 : τ (y - x) = Rz (v - u) := by
+      dsimp [τ, u, v]; rw [Nat.cast_sub (le_of_lt hlt), mul_sub]
+    have h2 : τ (min (x + y) (p - (x + y))) = Rz (v + u) := by
+      have hsum_lt : x + y < p := by omega
+      have hmin_eq : min (x + y) (p - (x + y)) = Rz ((x + y : ℕ) : ZMod p) := by
+        rw [Rz, ZMod.val_natCast, Nat.mod_eq_of_lt hsum_lt]
+      dsimp [τ, u, v]; rw [hmin_eq]
+      rcases Rz_cast_eq_or_neg ((x + y : ℕ) : ZMod p) with h | h
+      · rw [h, Nat.cast_add, mul_add, add_comm]
+      · rw [h, mul_neg, Rz_neg, Nat.cast_add, mul_add, add_comm]
+    rw [h1, h2]
+    have hu_ne : u ≠ 0 := mul_ne_zero hs_ne (hcast_ne x hx1 (by omega))
+    have hv_ne : v ≠ 0 := mul_ne_zero hs_ne (hcast_ne y (by omega) hy2)
+    have huv : u ≠ v := by
+      intro h
+      have hxy_z : (x : ZMod p) = (y : ZMod p) := mul_left_cancel₀ hs_ne h
+      have hval := congrArg ZMod.val hxy_z
+      rw [ZMod.val_natCast, ZMod.val_natCast, Nat.mod_eq_of_lt (by omega),
+          Nat.mod_eq_of_lt (by omega)] at hval
+      omega
+    have huv' : u + v ≠ 0 := by
+      intro h
+      have hsum0 : ((x + y : ℕ) : ZMod p) = 0 := by
+        apply mul_left_cancel₀ hs_ne
+        rw [mul_zero, Nat.cast_add, mul_add]; exact h
+      have hdvd := (ZMod.natCast_eq_zero_iff (x + y) p).mp hsum0
+      have := Nat.le_of_dvd (by omega) hdvd
+      omega
+    exact Rz_add_lt_sub_iff hodd hu_ne hv_ne huv huv'
   have hinv_eq_eps : T_inv.card = T_eps.card := by
     symm
     apply Finset.card_bij (fun xy _ => (xy.2 - xy.1, min (xy.1 + xy.2) (p - (xy.1 + xy.2))))
@@ -657,39 +548,7 @@ private lemma inv_tau_eq_sq {p : ℕ} (hp : p.Prime) (hp4 : p % 4 = 1)
       simp only [T_eps, T, I, Finset.mem_filter, Finset.mem_product, Finset.mem_Icc] at hxy
       rcases hxy with ⟨⟨⟨⟨hx1, hx2⟩, ⟨hy1, hy2⟩⟩, hlt⟩, heps⟩
       simp only [T_inv, T, I, Finset.mem_filter, Finset.mem_product, Finset.mem_Icc]
-      refine ⟨⟨⟨⟨by omega, by omega⟩, ⟨by omega, by omega⟩⟩, by omega⟩, ?_⟩
-      set u : ZMod p := s * (x : ZMod p)
-      set v : ZMod p := s * (y : ZMod p)
-      have h1 : τ (y - x) = Rz (v - u) := by
-        dsimp [τ, u, v]; rw [Nat.cast_sub (le_of_lt hlt), mul_sub]
-      have h2 : τ (min (x + y) (p - (x + y))) = Rz (v + u) := by
-        have hsum_lt : x + y < p := by omega
-        have hmin_eq : min (x + y) (p - (x + y)) = Rz ((x + y : ℕ) : ZMod p) := by
-          rw [Rz, ZMod.val_natCast, Nat.mod_eq_of_lt hsum_lt]
-        dsimp [τ, u, v]; rw [hmin_eq]
-        rcases Rz_cast_eq_or_neg ((x + y : ℕ) : ZMod p) with h | h
-        · rw [h, Nat.cast_add, mul_add, add_comm]
-        · rw [h, mul_neg, Rz_neg, Nat.cast_add, mul_add, add_comm]
-      rw [h1, h2]
-      have hu_ne : u ≠ 0 := mul_ne_zero hs_ne (hcast_ne x hx1 hx2)
-      have hv_ne : v ≠ 0 := mul_ne_zero hs_ne (hcast_ne y hy1 hy2)
-      have huv : u ≠ v := by
-        intro h
-        have hxy_z : (x : ZMod p) = (y : ZMod p) := mul_left_cancel₀ hs_ne h
-        have hval := congrArg ZMod.val hxy_z
-        rw [ZMod.val_natCast, ZMod.val_natCast, Nat.mod_eq_of_lt (by omega),
-            Nat.mod_eq_of_lt (by omega)] at hval
-        omega
-      have huv' : u + v ≠ 0 := by
-        intro h
-        have hsum0 : ((x + y : ℕ) : ZMod p) = 0 := by
-          apply mul_left_cancel₀ hs_ne
-          rw [mul_zero, Nat.cast_add, mul_add]; exact h
-        have hdvd := (ZMod.natCast_eq_zero_iff (x + y) p).mp hsum0
-        have := Nat.le_of_dvd (by omega) hdvd
-        omega
-      rw [Rz_add_lt_sub_iff hodd hu_ne hv_ne huv huv']
-      exact heps
+      exact ⟨⟨⟨⟨by omega, by omega⟩, ⟨by omega, by omega⟩⟩, by omega⟩, (key x y hx1 hy2 hlt).2 heps⟩
     · intro ⟨x1, y1⟩ h1 ⟨x2, y2⟩ h2 heq
       simp only [T_eps, T, I, Finset.mem_filter, Finset.mem_product, Finset.mem_Icc] at h1 h2
       simp only [Prod.mk.injEq] at heq
@@ -708,39 +567,8 @@ private lemma inv_tau_eq_sq {p : ℕ} (hp : p.Prime) (hp4 : p % 4 = 1)
       have hΦ2 : min (x + y) (p - (x + y)) = Y := by dsimp [x, y]; split_ifs <;> omega
       refine ⟨(x, y), ?_, Prod.ext hΦ1 hΦ2⟩
       simp only [T_eps, T, I, Finset.mem_filter, Finset.mem_product, Finset.mem_Icc]
-      refine ⟨⟨⟨⟨hx1, hx2⟩, ⟨hy1, hy2⟩⟩, hlt⟩, ?_⟩
-      set u : ZMod p := s * (x : ZMod p)
-      set v : ZMod p := s * (y : ZMod p)
-      have h1 : τ X = Rz (v - u) := by
-        rw [← hΦ1]; dsimp [τ, u, v]; rw [Nat.cast_sub (le_of_lt hlt), mul_sub]
-      have h2 : τ Y = Rz (v + u) := by
-        rw [← hΦ2]
-        have hsum_lt : x + y < p := by omega
-        have hmin_eq : min (x + y) (p - (x + y)) = Rz ((x + y : ℕ) : ZMod p) := by
-          rw [Rz, ZMod.val_natCast, Nat.mod_eq_of_lt hsum_lt]
-        dsimp [τ, u, v]; rw [hmin_eq]
-        rcases Rz_cast_eq_or_neg ((x + y : ℕ) : ZMod p) with h | h
-        · rw [h, Nat.cast_add, mul_add, add_comm]
-        · rw [h, mul_neg, Rz_neg, Nat.cast_add, mul_add, add_comm]
-      rw [h1, h2] at hτlt
-      have hu_ne : u ≠ 0 := mul_ne_zero hs_ne (hcast_ne x hx1 hx2)
-      have hv_ne : v ≠ 0 := mul_ne_zero hs_ne (hcast_ne y hy1 hy2)
-      have huv : u ≠ v := by
-        intro h
-        have hxy_z : (x : ZMod p) = (y : ZMod p) := mul_left_cancel₀ hs_ne h
-        have hval := congrArg ZMod.val hxy_z
-        rw [ZMod.val_natCast, ZMod.val_natCast, Nat.mod_eq_of_lt (by omega),
-            Nat.mod_eq_of_lt (by omega)] at hval
-        omega
-      have huv' : u + v ≠ 0 := by
-        intro h
-        have hsum0 : ((x + y : ℕ) : ZMod p) = 0 := by
-          apply mul_left_cancel₀ hs_ne
-          rw [mul_zero, Nat.cast_add, mul_add]; exact h
-        have hdvd := (ZMod.natCast_eq_zero_iff (x + y) p).mp hsum0
-        have := Nat.le_of_dvd (by omega) hdvd
-        omega
-      exact (Rz_add_lt_sub_iff hodd hu_ne hv_ne huv huv').mp hτlt
+      rw [← hΦ1, ← hΦ2] at hτlt
+      exact ⟨⟨⟨⟨hx1, hx2⟩, ⟨hy1, hy2⟩⟩, hlt⟩, (key x y hx1 hy2 hlt).1 hτlt⟩
   have heps_card : T_eps.card = t * t := by
     have hpm : Pset.card * Mset.card = t * t := by rw [hP_card, hM_card]
     rw [← hpm, ← Finset.card_product]

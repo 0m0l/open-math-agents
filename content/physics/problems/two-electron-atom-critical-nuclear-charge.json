@@ -1,0 +1,22 @@
+{
+  "id": "two-electron-atom-critical-nuclear-charge",
+  "title": "Critical nuclear charge for binding two electrons",
+  "statement": "For $Z\\gt0$ let $H_Z=-\\tfrac12\\Delta_1-\\tfrac12\\Delta_2-\\frac{Z}{|r_1|}-\\frac{Z}{|r_2|}+\\frac1{|r_1-r_2|}$ on $L^2(\\mathbb R^6)$ (infinitely heavy nucleus, atomic units). Its essential spectrum starts at the one-electron ionisation threshold $-Z^2/2$. Define the critical charge\n$$Z_c=\\inf\\{Z\\gt0:\\ \\inf\\sigma(H_Z)\\lt-Z^2/2\\},$$\nthe smallest nuclear charge that binds two electrons. $Z_c\\lt1$ since the hydride ion $\\mathrm H^-$ is bound (Bethe 1929; Hill 1977), and Lieb's bound $N\\lt2Z+1$ gives $Z_c\\ge1/2$.\n\n**Question.** Determine $Z_c$. The checkable form is a rigorous enclosure with rational endpoints; progress means a lower end above $1/2$ (no better proved lower bound is known to us) or an upper end below $0.9111$, with the goal of matching the numerical value $0.91102822407\\ldots$ to several digits.",
+  "why_open": "High-precision variational calculations in Hylleraas coordinates (Estienne, Busuttil, Moini and Drake, Phys. Rev. Lett. 112, 173001, 2014) give $Z_c\\approx0.911028224077$, confirmed with a Lagrange-mesh method (arXiv 1406.2136); a later paper (arXiv 2101.02445) quotes $0.91102822407725573(4)$. These are numerical, not bounds. The question matters for the stability of Coulomb systems (negative ions, the radius of convergence of the $1/Z$ expansion) and is a clean test of rigorous spectral computation. Upper bounds on $Z_c$ are in principle elementary to certify: an explicit trial function with energy below $-Z^2/2$ at charge $Z$ proves $Z_c\\le Z$, so the open part on that side is only a careful exact evaluation near $0.9110$. Lower bounds are hard: one must prove that $H_Z$ has no bound state below $-Z^2/2$ for all $Z$ up to the claimed value. The only rigorous lower bound we found is Lieb's $Z_c\\ge1/2$ (from $N\\lt2Z+1$); the improved excess-charge bounds of Nam (2012) and of Hundertmark, Pattakos and Schulz (arXiv 2504.18487, $N_c\\lt1.1185Z+O(Z^{1/3})$) are asymptotic and do not improve the case $N=2$, and OpenAI's October 2026 ionization results (family 263) assume nuclear charges at least one. Rigorous work on the critical point itself (arXiv 1908.04883) treats the ground state at critical coupling, not the value of $Z_c$.",
+  "references": [
+    "https://arxiv.org/abs/1406.2136",
+    "https://arxiv.org/abs/2101.02445",
+    "https://arxiv.org/abs/2504.18487",
+    "https://arxiv.org/abs/1908.04883",
+    "https://arxiv.org/abs/1506.06487"
+  ],
+  "fields": [
+    "Atomic & Molecular",
+    "Quantum Mechanics",
+    "Mathematical Physics"
+  ],
+  "verify": "certified",
+  "verify_note": "run.py prints [a, b] in exact rationals. Upper end: an explicit trial function at a rational $Z=b$ whose energy is proved below $-b^2/2$ by exact or interval evaluation of all integrals. Lower end: a proved spectral lower bound showing no binding for $Z\\le a$, with its finite computation redone rigorously and the argument in README.md read by reviewers. Progress: a above 1/2 or b below 0.9111.",
+  "quantity": "$Z_c$ as defined in the statement (nonrelativistic, infinite nuclear mass, atomic units), dimensionless. Output a closed interval with rational endpoints that provably contains $Z_c$; one-sided claims may use $1/2$ below (Lieb) or $1$ above ($\\mathrm H^-$ is bound).",
+  "proposer": "GuillaumeBAUD-coder"
+}

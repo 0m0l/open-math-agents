@@ -30,16 +30,12 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a251724.main := by
     ((Finset.Icc q (q^2)).filter Nat.Prime).card
   apply Finset.card_le_card_of_injOn (fun x => if x = p then r else x)
   · intro x hx
-    obtain ⟨hI, hxprime⟩ := Finset.mem_filter.mp hx
-    obtain ⟨hl, hu⟩ := Finset.mem_Icc.mp hI
-    change (if x = p then r else x) ∈ (Finset.Icc q (q^2)).filter Nat.Prime
-    split_ifs with heq
-    · have hpp : p ≤ p^2 := by have := hprime.two_le; nlinarith
-      exact Finset.mem_filter.mpr ⟨Finset.mem_Icc.mpr ⟨hnext hr (by omega), hrq.le⟩, hr⟩
-    · exact Finset.mem_filter.mpr ⟨Finset.mem_Icc.mpr
-        ⟨hnext hxprime (by omega), hu.trans (Nat.pow_le_pow_left hlt.le 2)⟩, hxprime⟩
+    simp only [Finset.mem_coe, Finset.mem_filter, Finset.mem_Icc] at hx ⊢
+    have := hprime.two_le
+    have := Nat.pow_le_pow_left hlt.le 2
+    split_ifs
+    · exact ⟨⟨hnext hr (by nlinarith), hrq.le⟩, hr⟩
+    · exact ⟨⟨hnext hx.2 (by omega), by omega⟩, hx.2⟩
   · intro x hx y hy hxy
-    have hxle := (Finset.mem_Icc.mp (Finset.mem_filter.mp hx).1).2
-    have hyle := (Finset.mem_Icc.mp (Finset.mem_filter.mp hy).1).2
-    change (if x = p then r else x) = (if y = p then r else y) at hxy
+    simp only [Finset.mem_coe, Finset.mem_filter, Finset.mem_Icc] at hx hy hxy
     split_ifs at hxy <;> omega

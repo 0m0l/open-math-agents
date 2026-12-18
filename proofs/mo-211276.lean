@@ -1,10 +1,13 @@
 import OMAStatements.S_mo_211276
 import Mathlib
 
--- l = 1: every additive permutation of Fin 3 is even (decide), so the closure lies in the kernel of sign,
--- which does not contain the transposition swap 0 1.
+-- At l = 1 the additive permutations of Fin 3 are even, so their closure excludes a swap.
 open Equiv OMA.S_mo_211276 in
-theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_211276.main) := fun h => by
-  have := (Subgroup.closure_le (MonoidHom.ker Perm.sign)).2 (fun p (⟨q, hq⟩ : IsAdditive 1 p) => (by decide +kernel : ∀ p q : Perm (Fin 3),
-    (∀ i, label 1 i + label 1 (p i) = label 1 (q i)) → Perm.sign p = 1) p q hq) ((h 1).ge (Subgroup.mem_top (swap (0 : Fin 3) 1)))
-  simp [MonoidHom.mem_ker] at this
+theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_211276.main) := by
+  intro h
+  have hs : ∀ p : Perm (Fin 3), IsAdditive 1 p → p.sign = 1 := by
+    unfold IsAdditive
+    decide +kernel
+  have := (Subgroup.closure_le Perm.sign.ker).2 (fun p hp => hs p hp)
+    ((h 1).ge (Subgroup.mem_top (swap 0 1)))
+  simp [MonoidHom.mem_ker, Units.ext_iff] at this

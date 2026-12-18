@@ -184,28 +184,6 @@ private def numFM : ℕ → ℕ → ℕ → ℕ
         (∑ r' ∈ Finset.range r, numFM (n + 1) (k - 1) r')
       else 0
 
-private lemma numFM_eq_zero_of_k_zero (n r : ℕ) : numFM n 0 r = 0 := by
-  cases n with
-  | zero => rfl
-  | succ m =>
-    cases m with
-    | zero => simp [numFM]
-    | succ m' => simp [numFM]
-
-private lemma numFM_eq_zero_of_ge (n k r : ℕ) (h : k ≤ r) : numFM n k r = 0 := by
-  cases n with
-  | zero => rfl
-  | succ m =>
-    cases m with
-    | zero =>
-      unfold numFM
-      split_ifs with hc
-      · omega
-      · rfl
-    | succ m' =>
-      unfold numFM
-      rw [if_neg (by omega)]
-
 private lemma numFM_eq_zero_of_gt_n : ∀ n k r : ℕ, n < k → numFM n k r = 0
   | 0, k, r, _ => rfl
   | 1, k, r, h => by
@@ -755,13 +733,6 @@ private lemma coeff_aeval_uShift_eq (p : Polynomial ℚ) :
 private noncomputable def substUShift (N : ℕ) (F : SPoly) : SPoly :=
   ∑ i ∈ Finset.range (N + 1), Polynomial.aeval uShift (PowerSeries.coeff i F) * tS ^ i
 
-private lemma aeval_uS_eq (p : Polynomial ℚ) : Polynomial.aeval uS p = PowerSeries.C p := by
-  induction p using Polynomial.induction_on' with
-  | add p q hp hq => simp [hp, hq]
-  | monomial n a =>
-    rw [Polynomial.aeval_monomial, algebraMap_rat_SPoly, ← map_pow, ← map_mul,
-      Polynomial.C_mul_X_pow_eq_monomial]
-
 private lemma coeff_substUShift_eq_of_eq {N n : ℕ} (hn : n ≤ N) {F₁ F₂ : SPoly}
     (heq : ∀ i < n, PowerSeries.coeff i F₁ = PowerSeries.coeff i F₂) :
     PowerSeries.coeff n (substUShift N F₁ - substUShift N F₂) =
@@ -981,13 +952,6 @@ private lemma coeff_substUShift_mul (N n : ℕ) (hn : n ≤ N) (P Q : SPoly) :
       · simp
     · intro s _; rfl
   exact h1.trans h2.symm
-
-private lemma coeff_substUShift_eq_of_eq_mod {N n : ℕ} (hn : n ≤ N) {P Q : SPoly}
-    (h : ∀ k ≤ n, PowerSeries.coeff k P = PowerSeries.coeff k Q) :
-    PowerSeries.coeff n (substUShift N P) = PowerSeries.coeff n (substUShift N Q) := by
-  have hsub := coeff_substUShift_eq_of_eq hn (F₁ := P) (F₂ := Q) (fun i hi => h i (le_of_lt hi))
-  rw [h n (le_refl n), sub_self, map_sub] at hsub
-  exact sub_eq_zero.mp hsub
 
 private lemma coeff_substUShift_one (N n : ℕ) :
     PowerSeries.coeff n (substUShift N 1) = PowerSeries.coeff n (1 : SPoly) := by
@@ -1283,10 +1247,6 @@ private lemma sum_numFM_eq_zagier (n : ℕ) (hn : 1 ≤ n) :
 
 open scoped Classical
 
-private lemma val_le_sum {α : Type*} [Fintype α] (f : α → ℕ) (a : α) :
-    f a ≤ ∑ x : α, f x :=
-  Finset.single_le_sum_of_canonicallyOrdered (Finset.mem_univ a)
-
 private abbrev Mat (n k : ℕ) := Fin k → Fin k → Fin (n + 1)
 
 private def IsFM (n k : ℕ) (M : Mat n k) : Prop :=
@@ -1359,11 +1319,6 @@ private lemma card_FM_eq_sum_FM_r (n k : ℕ) (hk : 1 ≤ k) :
   · rintro ⟨_, _, hM, _⟩
     exact hM
 
--- Helper: cast Fin (n + 1) to Fin (n + 2)
-private def castSuccMat {n k : ℕ} (M : Mat n k) : Mat (n + 1) k :=
-  fun i j => ⟨(M i j).val, by omega⟩
-
--- Same-size insertion: increment (r, k - 1) by 1
 private def sameInsert {n k : ℕ} (r : ℕ) (hr : r < k) (M : Mat n k) : Mat (n + 1) k :=
   fun i j =>
     if i.val = r ∧ j.val = k - 1 then ⟨(M i j).val + 1, by omega⟩
@@ -1385,15 +1340,14 @@ private lemma col_le_sum {n k : ℕ} (M : Mat n k) (i j : Fin k) :
     (M i j).val ≤ ∑ i' : Fin k, (M i' j).val :=
   Finset.single_le_sum (f := fun i' => (M i' j).val) (fun _ _ => Nat.zero_le _) (Finset.mem_univ i)
 
-private lemma entry_le_sum {n k : ℕ} {M : Mat n k} (hM : IsFM n k M) (i j : Fin k) :
-    (M i j).val ≤ n := by
-  have h1 := row_le_sum M i j
-  have h2 : (∑ j' : Fin k, (M i j').val) ≤ ∑ i' : Fin k, ∑ j' : Fin k, (M i' j').val :=
-    Finset.single_le_sum (f := fun i' => ∑ j' : Fin k, (M i' j').val)
-      (fun _ _ => Nat.zero_le _) (Finset.mem_univ i)
+private lemma entry_le {n k : ℕ} {M : Mat (n + 1) k} (hM : IsFM (n + 1) k M) {i j a b : Fin k}
+    (hne : (i, j) ≠ (a, b)) (hpos : 0 < (M a b).val) : (M i j).val ≤ n := by
+  have h1 := Finset.sum_le_univ_sum_of_nonneg (s := {(i, j), (a, b)})
+    (f := fun p : Fin k × Fin k => (M p.1 p.2).val) (fun _ => Nat.zero_le _)
+  rw [Finset.sum_pair hne, Fintype.sum_prod_type, hM.2.2.2] at h1
+  dsimp only at h1
   omega
 
--- Grow insertion: insert new row r and col r into (k - 1) x (k - 1) matrix M'
 private def growInsert {n k : ℕ} (hk : 2 ≤ k) (r : ℕ) (hr : r < k) (M : Mat n (k - 1)) :
     Mat (n + 1) k :=
   fun i j =>
@@ -1633,26 +1587,7 @@ private lemma card_FM_r_eq_numFM :
             unfold M' sameDelete
             split_ifs with hc
             · rfl
-            · have hle : (M i j).val ≤ n + 1 := by
-                have htot := hFM.2.2.2
-                have hpos : 0 < (M ⟨r, hr⟩ ⟨k - 1, by omega⟩).val := hmr.2.1
-                have hne : (i, j) ≠ (⟨r, hr⟩, ⟨k - 1, by omega⟩) := by
-                  intro h
-                  have h1 := congrArg (fun p => p.1.val) h
-                  have h2 := congrArg (fun p => p.2.val) h
-                  exact hc ⟨h1, h2⟩
-                have hsum2 : (M i j).val + (M ⟨r, hr⟩ ⟨k - 1, by omega⟩).val ≤ n + 2 := by
-                  have hprod : ∑ p : Fin k × Fin k, (M p.1 p.2).val = n + 2 :=
-                    (Fintype.sum_prod_type (fun p : Fin k × Fin k => (M p.1 p.2).val)).trans htot
-                  calc (M i j).val + (M ⟨r, hr⟩ ⟨k - 1, by omega⟩).val
-                      = ∑ p ∈ ({(i, j), (⟨r, hr⟩, ⟨k - 1, by omega⟩)} : Finset (Fin k × Fin k)),
-                          (M p.1 p.2).val :=
-                        (Finset.sum_pair (f := fun p : Fin k × Fin k => (M p.1 p.2).val) hne).symm
-                    _ ≤ ∑ p : Fin k × Fin k, (M p.1 p.2).val :=
-                          Finset.sum_le_univ_sum_of_nonneg (fun _ => Nat.zero_le _)
-                    _ = n + 2 := hprod
-                omega
-              exact Nat.min_eq_left hle
+            · exact Nat.min_eq_left (entry_le hFM (fun h => hc ⟨congrArg (·.1.val) h, congrArg (·.2.val) h⟩) hmr.2.1)
           have hins : sameInsert r hr M' = M := by
             funext i j
             apply Fin.ext
@@ -1937,12 +1872,7 @@ private lemma card_FM_r_eq_numFM :
               intro i
               by_cases hlast : r = k - 1
               · by_cases hi : i.val < k - 1
-                · have hrow := hM.2.1 ⟨i.val, hi⟩
-                  obtain ⟨j', hj'⟩ : ∃ j' : Fin (k - 1), 0 < (p.2 ⟨i.val, hi⟩ j').val := by
-                    by_contra h0; push_neg at h0
-                    have : ∑ j' : Fin (k - 1), (p.2 ⟨i.val, hi⟩ j').val = 0 :=
-                      Finset.sum_eq_zero fun j' _ => by have := h0 j'; omega
-                    omega
+                · obtain ⟨j', -, hj'⟩ := Finset.sum_pos_iff.1 (hM.2.1 ⟨i.val, hi⟩)
                   have hle := row_le_sum (growInsert hk2 r hr p.2) i ⟨j'.val, by omega⟩
                   have hv : (growInsert hk2 r hr p.2 i ⟨j'.val, by omega⟩).val = (p.2 ⟨i.val, hi⟩ j').val := by
                     simp [growInsert, hlast, hi, j'.isLt]
@@ -1957,12 +1887,7 @@ private lemma card_FM_r_eq_numFM :
                     simp [growInsert, hlast, hi]
                   omega
                 · let i' : Fin (k - 1) := ⟨if i.val < r then i.val else i.val - 1, by split_ifs <;> omega⟩
-                  have hrow := hM.2.1 i'
-                  obtain ⟨j', hj'⟩ : ∃ j' : Fin (k - 1), 0 < (p.2 i' j').val := by
-                    by_contra h0; push_neg at h0
-                    have : ∑ j' : Fin (k - 1), (p.2 i' j').val = 0 :=
-                      Finset.sum_eq_zero fun j' _ => by have := h0 j'; omega
-                    omega
+                  obtain ⟨j', -, hj'⟩ := Finset.sum_pos_iff.1 (hM.2.1 i')
                   by_cases hlt : i.val < r
                   · by_cases hj'l : j'.val = k - 2
                     · have hle := row_le_sum (growInsert hk2 r hr p.2) i ⟨r, hr⟩
@@ -1999,12 +1924,7 @@ private lemma card_FM_r_eq_numFM :
               intro j
               by_cases hlast : r = k - 1
               · by_cases hj : j.val < k - 1
-                · have hcol := hM.2.2.1 ⟨j.val, hj⟩
-                  obtain ⟨i', hi'⟩ : ∃ i' : Fin (k - 1), 0 < (p.2 i' ⟨j.val, hj⟩).val := by
-                    by_contra h0; push_neg at h0
-                    have : ∑ i' : Fin (k - 1), (p.2 i' ⟨j.val, hj⟩).val = 0 :=
-                      Finset.sum_eq_zero fun i' _ => by have := h0 i'; omega
-                    omega
+                · obtain ⟨i', -, hi'⟩ := Finset.sum_pos_iff.1 (hM.2.2.1 ⟨j.val, hj⟩)
                   have hle := col_le_sum (growInsert hk2 r hr p.2) ⟨i'.val, by omega⟩ j
                   have hv : (growInsert hk2 r hr p.2 ⟨i'.val, by omega⟩ j).val = (p.2 i' ⟨j.val, hj⟩).val := by
                     simp [growInsert, hlast, hj, i'.isLt]
@@ -2031,12 +1951,7 @@ private lemma card_FM_r_eq_numFM :
                     rw [heq] at hpos
                     omega
                   · let j' : Fin (k - 1) := ⟨if j.val < r then j.val else j.val - 1, by split_ifs <;> omega⟩
-                    have hcol := hM.2.2.1 j'
-                    obtain ⟨i', hi'⟩ : ∃ i' : Fin (k - 1), 0 < (p.2 i' j').val := by
-                      by_contra h0; push_neg at h0
-                      have : ∑ i' : Fin (k - 1), (p.2 i' j').val = 0 :=
-                        Finset.sum_eq_zero fun i' _ => by have := h0 i'; omega
-                      omega
+                    obtain ⟨i', -, hi'⟩ := Finset.sum_pos_iff.1 (hM.2.2.1 j')
                     let i0 : Fin k := ⟨if i'.val < r then i'.val else i'.val + 1, by split_ifs <;> omega⟩
                     have hle := col_le_sum (growInsert hk2 r hr p.2) i0 j
                     have hv : (growInsert hk2 r hr p.2 i0 j).val = (p.2 i' j').val := by
@@ -2131,20 +2046,8 @@ private lemma card_FM_r_eq_numFM :
               omega
             have hMrow0 : ∀ j : Fin k, j.val < k - 1 → (M ⟨r, hr⟩ j).val = 0 := fun j hj => by
               have := hnsame.2 j hj; omega
-            have hMle : ∀ i j : Fin k, (i, j) ≠ (⟨r, hr⟩, ⟨k - 1, by omega⟩) → (M i j).val ≤ n + 1 := by
-              intro i j hne
-              have htot := hFM.2.2.2
-              have hsum2 : (M i j).val + (M ⟨r, hr⟩ ⟨k - 1, by omega⟩).val ≤ n + 2 := by
-                have hprod : ∑ p : Fin k × Fin k, (M p.1 p.2).val = n + 2 :=
-                  (Fintype.sum_prod_type (fun p : Fin k × Fin k => (M p.1 p.2).val)).trans htot
-                calc (M i j).val + (M ⟨r, hr⟩ ⟨k - 1, by omega⟩).val
-                    = ∑ p ∈ ({(i, j), (⟨r, hr⟩, ⟨k - 1, by omega⟩)} : Finset (Fin k × Fin k)),
-                        (M p.1 p.2).val :=
-                      (Finset.sum_pair (f := fun p : Fin k × Fin k => (M p.1 p.2).val) hne).symm
-                  _ ≤ ∑ p : Fin k × Fin k, (M p.1 p.2).val :=
-                        Finset.sum_le_univ_sum_of_nonneg (fun _ => Nat.zero_le _)
-                  _ = n + 2 := hprod
-              omega
+            have hMle : ∀ i j : Fin k, (i, j) ≠ (⟨r, hr⟩, ⟨k - 1, by omega⟩) → (M i j).val ≤ n + 1 :=
+              fun i j hne => entry_le hFM hne hmr.2.1
             let M' := growDelete hk2 r hr M
             have hM'val : ∀ i j : Fin (k - 1), (M' i j).val =
                 if r = k - 1 then (M ⟨i.val, by omega⟩ ⟨j.val, by omega⟩).val
@@ -2257,12 +2160,7 @@ private lemma card_FM_r_eq_numFM :
                     Finset.sum_eq_zero fun j _ => hall0 j
                   omega
                 · let origI : Fin k := ⟨if i.val < r then i.val else i.val + 1, by split_ifs <;> omega⟩
-                  have hrow := hFM.2.1 origI
-                  obtain ⟨j, hj⟩ : ∃ j : Fin k, 0 < (M origI j).val := by
-                    by_contra h0; push_neg at h0
-                    have : ∑ j : Fin k, (M origI j).val = 0 :=
-                      Finset.sum_eq_zero fun j _ => by have := h0 j; omega
-                    omega
+                  obtain ⟨j, -, hj⟩ := Finset.sum_pos_iff.1 (hFM.2.1 origI)
                   by_cases hlt : i.val < r
                   · have hjne : j.val ≠ k - 1 := by
                       intro hjl
@@ -2300,12 +2198,7 @@ private lemma card_FM_r_eq_numFM :
                       rw [hje] at hle; dsimp only [origI] at hj; omega
               · intro j
                 by_cases hlast : r = k - 1
-                · have hcol := hFM.2.2.1 ⟨j.val, by omega⟩
-                  obtain ⟨i, hi⟩ : ∃ i : Fin k, 0 < (M i ⟨j.val, by omega⟩).val := by
-                    by_contra h0; push_neg at h0
-                    have : ∑ i : Fin k, (M i ⟨j.val, by omega⟩).val = 0 :=
-                      Finset.sum_eq_zero fun i _ => by have := h0 i; omega
-                    omega
+                · obtain ⟨i, -, hi⟩ := Finset.sum_pos_iff.1 (hFM.2.2.1 ⟨j.val, by omega⟩)
                   have hilt : i.val < k - 1 := by
                     by_contra hge
                     have hir : i = ⟨r, hr⟩ := Fin.ext (by dsimp; have := i.isLt; omega)
@@ -2319,12 +2212,7 @@ private lemma card_FM_r_eq_numFM :
                   omega
                 · by_cases hjl : j.val = k - 2
                   · -- col r of M is nonzero, and all its entries have i < r (since upper-triangular & M[r, r] = 0)!
-                    have hcol := hFM.2.2.1 ⟨r, hr⟩
-                    obtain ⟨i, hi⟩ : ∃ i : Fin k, 0 < (M i ⟨r, hr⟩).val := by
-                      by_contra h0; push_neg at h0
-                      have : ∑ i : Fin k, (M i ⟨r, hr⟩).val = 0 :=
-                        Finset.sum_eq_zero fun i _ => by have := h0 i; omega
-                      omega
+                    obtain ⟨i, -, hi⟩ := Finset.sum_pos_iff.1 (hFM.2.2.1 ⟨r, hr⟩)
                     have hilt : i.val < r := by
                       by_contra hge
                       by_cases hir : i.val = r
@@ -2340,12 +2228,7 @@ private lemma card_FM_r_eq_numFM :
                     have hie : (⟨i.val, by omega⟩ : Fin k) = i := Fin.ext rfl
                     rw [hie] at hle; omega
                   · let origJ : Fin k := ⟨if j.val < r then j.val else j.val + 1, by split_ifs <;> omega⟩
-                    have hcol := hFM.2.2.1 origJ
-                    obtain ⟨i, hi⟩ : ∃ i : Fin k, 0 < (M i origJ).val := by
-                      by_contra h0; push_neg at h0
-                      have : ∑ i : Fin k, (M i origJ).val = 0 :=
-                        Finset.sum_eq_zero fun i _ => by have := h0 i; omega
-                      omega
+                    obtain ⟨i, -, hi⟩ := Finset.sum_pos_iff.1 (hFM.2.2.1 origJ)
                     have hir : i.val ≠ r := by
                       intro heq
                       have hie : i = ⟨r, hr⟩ := Fin.ext heq
@@ -2367,12 +2250,7 @@ private lemma card_FM_r_eq_numFM :
               by_cases hlast : r = k - 1
               · omega
               · -- col r of M is nonzero at some i < r, so M'[i, k-2] = M[i, r] > 0, hence r' ≤ i < r!
-                have hcol := hFM.2.2.1 ⟨r, hr⟩
-                obtain ⟨i, hi⟩ : ∃ i : Fin k, 0 < (M i ⟨r, hr⟩).val := by
-                  by_contra h0; push_neg at h0
-                  have : ∑ i : Fin k, (M i ⟨r, hr⟩).val = 0 :=
-                    Finset.sum_eq_zero fun i _ => by have := h0 i; omega
-                  omega
+                obtain ⟨i, -, hi⟩ := Finset.sum_pos_iff.1 (hFM.2.2.1 ⟨r, hr⟩)
                 have hilt : i.val < r := by
                   by_contra hge
                   by_cases hir : i.val = r
@@ -2404,61 +2282,25 @@ private lemma card_FM_r_eq_numFM :
 -- Part 4: Quotient (intervalOrderSetoid n) ≃ Σ k : Fin n, FM n (k.val + 1)
 -- ============================================================================
 
+private lemma io_rev {n : ℕ} {r : Fin n → Fin n → Prop} (hr : IsIntervalOrder r) :
+    IsIntervalOrder (fun a b => r b a) :=
+  ⟨hr.1, fun a b c h1 h2 => hr.2.1 c b a h2 h1, fun a b c d h1 h2 => (hr.2.2 b a d c h1 h2).symm⟩
+
 private lemma io_pred_total {n : ℕ} {r : Fin n → Fin n → Prop} (hr : IsIntervalOrder r)
     (x y : Fin n) :
     (Finset.univ.filter fun z => r z x) ⊆ (Finset.univ.filter fun z => r z y) ∨
     (Finset.univ.filter fun z => r z y) ⊆ (Finset.univ.filter fun z => r z x) := by
   by_contra h
-  push_neg at h
-  rcases h with ⟨h1, h2⟩
-  rw [Finset.not_subset] at h1 h2
-  rcases h1 with ⟨a, ha1, ha2⟩
-  rcases h2 with ⟨c, hc1, hc2⟩
-  simp only [Finset.mem_filter, Finset.mem_univ, true_and] at ha1 ha2 hc1 hc2
-  rcases hr.2.2 a x c y ha1 hc1 with h | h
-  · exact ha2 h
-  · exact hc2 h
-
-private lemma io_succ_total {n : ℕ} {r : Fin n → Fin n → Prop} (hr : IsIntervalOrder r)
-    (x y : Fin n) :
-    (Finset.univ.filter fun z => r x z) ⊆ (Finset.univ.filter fun z => r y z) ∨
-    (Finset.univ.filter fun z => r y z) ⊆ (Finset.univ.filter fun z => r x z) := by
-  by_contra h
-  push_neg at h
-  rcases h with ⟨h1, h2⟩
-  rw [Finset.not_subset] at h1 h2
-  rcases h1 with ⟨b, hb1, hb2⟩
-  rcases h2 with ⟨d, hd1, hd2⟩
-  simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hb1 hb2 hd1 hd2
-  rcases hr.2.2 x b y d hb1 hd1 with h | h
-  · exact hb2 (by
-      -- wait: hr.2.2 x b y d gives r x d ∨ r y b
-      -- we have ¬ r y b (hb2) and ¬ r x d (hd2)!
-      exact (hd2 h).elim)
-  · exact hb2 h
+  simp only [not_or, Finset.not_subset, Finset.mem_filter, Finset.mem_univ, true_and] at h
+  obtain ⟨⟨a, ha1, ha2⟩, c, hc1, hc2⟩ := h
+  exact (hr.2.2 a x c y ha1 hc1).elim ha2 hc2
 
 private lemma io_has_minimal {n : ℕ} (hn : 1 ≤ n) {r : Fin n → Fin n → Prop} (hr : IsIntervalOrder r) :
     ∃ x : Fin n, ∀ y : Fin n, ¬ r y x := by
-  let D : Fin n → Finset (Fin n) := fun x => Finset.univ.filter fun y => r y x
-  have hne : (Finset.univ : Finset (Fin n)).Nonempty := ⟨⟨0, by omega⟩, Finset.mem_univ _⟩
-  obtain ⟨x, _, hmin⟩ := Finset.exists_min_image Finset.univ (fun z => (D z).card) hne
-  refine ⟨x, fun y hy => ?_⟩
-  have hsub : D y ⊆ D x := by
-    intro z hz
-    simp only [D, Finset.mem_filter, Finset.mem_univ, true_and] at hz ⊢
-    exact hr.2.1 z y x hz hy
-  have hssub : D y ⊂ D x := Finset.ssubset_iff_subset_ne.mpr ⟨hsub, fun heq => by
-    have : y ∈ D y := by rw [heq]; exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, hy⟩
-    exact hr.1 y (Finset.mem_filter.mp this).2⟩
-  have := Finset.card_lt_card hssub
-  have := hmin y (Finset.mem_univ y)
-  omega
-
-private lemma io_has_maximal {n : ℕ} (hn : 1 ≤ n) {r : Fin n → Fin n → Prop} (hr : IsIntervalOrder r) :
-    ∃ x : Fin n, ∀ y : Fin n, ¬ r x y := by
-  have hrev : IsIntervalOrder (fun a b => r b a) :=
-    ⟨hr.1, fun a b c h1 h2 => hr.2.1 c b a h2 h1, fun a b c d h1 h2 => (hr.2.2 b a d c h1 h2).symm⟩
-  exact io_has_minimal hn hrev
+  have : IsTrans (Fin n) r := ⟨hr.2.1⟩
+  have : Std.Irrefl r := ⟨hr.1⟩
+  obtain ⟨x, -, hx⟩ := (Finite.wellFounded_of_trans_of_irrefl r).has_min Set.univ ⟨⟨0, hn⟩, trivial⟩
+  exact ⟨x, fun y => hx y trivial⟩
 
 private noncomputable def ioPreds {n : ℕ} (r : Fin n → Fin n → Prop) (x : Fin n) : Finset (Fin n) :=
   Finset.univ.filter fun y => r y x
@@ -2476,371 +2318,176 @@ private noncomputable def ioK {n : ℕ} (r : Fin n → Fin n → Prop) : ℕ :=
   (Finset.univ.image (ioPreds r)).card
 
 private lemma ioDIdx_lt_ioK {n : ℕ} (r : Fin n → Fin n → Prop) (x : Fin n) :
-    ioDIdx r x < ioK r := by
-  unfold ioDIdx ioK
-  refine Finset.card_lt_card (Finset.ssubset_iff_subset_ne.mpr ⟨Finset.filter_subset _ _, fun heq => ?_⟩)
-  have hmem : ioPreds r x ∈ Finset.univ.image (ioPreds r) := Finset.mem_image_of_mem _ (Finset.mem_univ x)
-  rw [← heq, Finset.mem_filter] at hmem
-  exact ssubset_irrefl _ hmem.2
+    ioDIdx r x < ioK r :=
+  Finset.card_lt_card (Finset.filter_ssubset.2 ⟨_, Finset.mem_image_of_mem _ (Finset.mem_univ x), ssubset_irrefl _⟩)
+
+private lemma ioUIdx_lt {n : ℕ} (r : Fin n → Fin n → Prop) (x : Fin n) :
+    ioUIdx r x < (Finset.univ.image (ioSuccs r)).card :=
+  Finset.card_lt_card (Finset.filter_ssubset.2 ⟨_, Finset.mem_image_of_mem _ (Finset.mem_univ x), ssubset_irrefl _⟩)
 
 private lemma ioDIdx_lt_iff {n : ℕ} {r : Fin n → Fin n → Prop} (hr : IsIntervalOrder r) (x y : Fin n) :
     ioDIdx r x < ioDIdx r y ↔ ioPreds r x ⊂ ioPreds r y := by
-  unfold ioDIdx
-  constructor
-  · intro hlt
-    rcases io_pred_total hr x y with hsub | hsub
-    · exact Finset.ssubset_iff_subset_ne.mpr ⟨hsub, fun heq => by rw [heq] at hlt; exact lt_irrefl _ hlt⟩
-    · have hle : ((Finset.univ.image (ioPreds r)).filter fun S => S ⊂ ioPreds r y).card ≤
-          ((Finset.univ.image (ioPreds r)).filter fun S => S ⊂ ioPreds r x).card := by
-        refine Finset.card_le_card fun S hS => ?_
+  refine ⟨fun hlt => ?_, fun hssub => Finset.card_lt_card (Finset.ssubset_iff_subset_ne.mpr
+    ⟨fun S hS => ?_, fun heq => ?_⟩)⟩
+  · rcases io_pred_total hr x y with hsub | hsub
+    · exact Finset.ssubset_iff_subset_ne.mpr ⟨hsub, fun heq => by simp [ioDIdx, heq] at hlt⟩
+    · exact absurd hlt (not_lt.2 (Finset.card_le_card fun S hS => by
         simp only [Finset.mem_filter] at hS ⊢
-        exact ⟨hS.1, ssubset_of_ssubset_of_subset hS.2 hsub⟩
-      omega
-  · intro hssub
-    refine Finset.card_lt_card (Finset.ssubset_iff_subset_ne.mpr ⟨fun S hS => ?_, fun heq => ?_⟩)
-    · simp only [Finset.mem_filter] at hS ⊢
-      exact ⟨hS.1, hS.2.trans hssub⟩
-    · have hmem : ioPreds r x ∈ (Finset.univ.image (ioPreds r)).filter fun S => S ⊂ ioPreds r y :=
-        Finset.mem_filter.mpr ⟨Finset.mem_image_of_mem _ (Finset.mem_univ x), hssub⟩
-      rw [← heq, Finset.mem_filter] at hmem
-      exact ssubset_irrefl _ hmem.2
+        exact ⟨hS.1, ssubset_of_ssubset_of_subset hS.2 hsub⟩))
+  · simp only [Finset.mem_filter] at hS ⊢
+    exact ⟨hS.1, hS.2.trans hssub⟩
+  · have hmem : ioPreds r x ∈ (Finset.univ.image (ioPreds r)).filter fun S => S ⊂ ioPreds r y :=
+      Finset.mem_filter.mpr ⟨Finset.mem_image_of_mem _ (Finset.mem_univ x), hssub⟩
+    rw [← heq, Finset.mem_filter] at hmem
+    exact ssubset_irrefl _ hmem.2
 
 private lemma ioUIdx_lt_iff {n : ℕ} {r : Fin n → Fin n → Prop} (hr : IsIntervalOrder r) (x y : Fin n) :
     ioUIdx r x < ioUIdx r y ↔ ioSuccs r y ⊂ ioSuccs r x := by
-  unfold ioUIdx
-  constructor
-  · intro hlt
-    rcases io_succ_total hr x y with hsub | hsub
-    · have hle : ((Finset.univ.image (ioSuccs r)).filter fun S => ioSuccs r y ⊂ S).card ≤
-          ((Finset.univ.image (ioSuccs r)).filter fun S => ioSuccs r x ⊂ S).card := by
-        refine Finset.card_le_card fun S hS => ?_
+  refine ⟨fun hlt => ?_, fun hssub => Finset.card_lt_card (Finset.ssubset_iff_subset_ne.mpr
+    ⟨fun S hS => ?_, fun heq => ?_⟩)⟩
+  · rcases io_pred_total (io_rev hr) x y with hsub | hsub
+    · exact absurd hlt (not_lt.2 (Finset.card_le_card fun S hS => by
         simp only [Finset.mem_filter] at hS ⊢
-        exact ⟨hS.1, ssubset_of_subset_of_ssubset hsub hS.2⟩
-      omega
-    · exact Finset.ssubset_iff_subset_ne.mpr ⟨hsub, fun heq => by rw [heq] at hlt; exact lt_irrefl _ hlt⟩
-  · intro hssub
-    refine Finset.card_lt_card (Finset.ssubset_iff_subset_ne.mpr ⟨fun S hS => ?_, fun heq => ?_⟩)
-    · simp only [Finset.mem_filter] at hS ⊢
-      exact ⟨hS.1, hssub.trans hS.2⟩
-    · have hmem : ioSuccs r x ∈ (Finset.univ.image (ioSuccs r)).filter fun S => ioSuccs r y ⊂ S :=
-        Finset.mem_filter.mpr ⟨Finset.mem_image_of_mem _ (Finset.mem_univ x), hssub⟩
-      rw [← heq, Finset.mem_filter] at hmem
-      exact ssubset_irrefl _ hmem.2
+        exact ⟨hS.1, ssubset_of_subset_of_ssubset hsub hS.2⟩))
+    · exact Finset.ssubset_iff_subset_ne.mpr ⟨hsub, fun heq => by simp [ioUIdx, heq] at hlt⟩
+  · simp only [Finset.mem_filter] at hS ⊢
+    exact ⟨hS.1, hssub.trans hS.2⟩
+  · have hmem : ioSuccs r x ∈ (Finset.univ.image (ioSuccs r)).filter fun S => ioSuccs r y ⊂ S :=
+      Finset.mem_filter.mpr ⟨Finset.mem_image_of_mem _ (Finset.mem_univ x), hssub⟩
+    rw [← heq, Finset.mem_filter] at hmem
+    exact ssubset_irrefl _ hmem.2
 
 private lemma ioDIdx_eq_iff {n : ℕ} {r : Fin n → Fin n → Prop} (hr : IsIntervalOrder r) (x y : Fin n) :
     ioDIdx r x = ioDIdx r y ↔ ioPreds r x = ioPreds r y := by
-  constructor
-  · intro heq
-    rcases io_pred_total hr x y with hsub | hsub
-    · by_contra hne
-      have := (ioDIdx_lt_iff hr x y).mpr (Finset.ssubset_iff_subset_ne.mpr ⟨hsub, hne⟩)
-      omega
-    · by_contra hne
-      have := (ioDIdx_lt_iff hr y x).mpr (Finset.ssubset_iff_subset_ne.mpr ⟨hsub, Ne.symm hne⟩)
-      omega
-  · intro h; unfold ioDIdx; rw [h]
+  refine ⟨fun heq => ?_, fun h => by unfold ioDIdx; rw [h]⟩
+  by_contra hne
+  rcases io_pred_total hr x y with hsub | hsub
+  · exact ((ioDIdx_lt_iff hr x y).mpr (Finset.ssubset_iff_subset_ne.mpr ⟨hsub, hne⟩)).ne heq
+  · exact ((ioDIdx_lt_iff hr y x).mpr (Finset.ssubset_iff_subset_ne.mpr ⟨hsub, Ne.symm hne⟩)).ne' heq
 
 private lemma ioUIdx_eq_iff {n : ℕ} {r : Fin n → Fin n → Prop} (hr : IsIntervalOrder r) (x y : Fin n) :
     ioUIdx r x = ioUIdx r y ↔ ioSuccs r x = ioSuccs r y := by
-  constructor
-  · intro heq
-    rcases io_succ_total hr x y with hsub | hsub
-    · by_contra hne
-      have := (ioUIdx_lt_iff hr y x).mpr (Finset.ssubset_iff_subset_ne.mpr ⟨hsub, hne⟩)
-      omega
-    · by_contra hne
-      have := (ioUIdx_lt_iff hr x y).mpr (Finset.ssubset_iff_subset_ne.mpr ⟨hsub, Ne.symm hne⟩)
-      omega
-  · intro h; unfold ioUIdx; rw [h]
+  refine ⟨fun heq => ?_, fun h => by unfold ioUIdx; rw [h]⟩
+  by_contra hne
+  rcases io_pred_total (io_rev hr) x y with hsub | hsub
+  · exact ((ioUIdx_lt_iff hr y x).mpr (Finset.ssubset_iff_subset_ne.mpr ⟨hsub, hne⟩)).ne' heq
+  · exact ((ioUIdx_lt_iff hr x y).mpr (Finset.ssubset_iff_subset_ne.mpr ⟨hsub, Ne.symm hne⟩)).ne heq
 
-private lemma ioDIdx_surj {n : ℕ} {r : Fin n → Fin n → Prop} (hr : IsIntervalOrder r)
-    (i : ℕ) (hi : i < ioK r) : ∃ x : Fin n, ioDIdx r x = i := by
-  -- The image of ioDIdx has the same card as Finset.univ.image (ioPreds r) = ioK r
-  have hcard : (Finset.univ.image (ioDIdx r)).card = ioK r := by
-    unfold ioK
-    refine Finset.card_bij (fun d hd => ?_) ?_ ?_ ?_
-    · exact ioPreds r (Classical.choose (Finset.mem_image.mp hd))
-    · intro d hd
-      exact Finset.mem_image_of_mem _ (Finset.mem_univ _)
-    · intro d₁ hd₁ d₂ hd₂ heq
-      have h1 := (Classical.choose_spec (Finset.mem_image.mp hd₁)).2
-      have h2 := (Classical.choose_spec (Finset.mem_image.mp hd₂)).2
-      rw [← h1, ← h2]
-      exact (ioDIdx_eq_iff hr _ _).mpr heq
-    · intro S hS
-      obtain ⟨x, _, rfl⟩ := Finset.mem_image.mp hS
-      refine ⟨ioDIdx r x, Finset.mem_image_of_mem _ (Finset.mem_univ x), ?_⟩
-      have hspec := (Classical.choose_spec (Finset.mem_image.mp (Finset.mem_image_of_mem (ioDIdx r) (Finset.mem_univ x)))).2
-      exact (ioDIdx_eq_iff hr _ _).mp hspec
-  have hsub : Finset.univ.image (ioDIdx r) ⊆ Finset.range (ioK r) := by
-    intro d hd
-    obtain ⟨x, _, rfl⟩ := Finset.mem_image.mp hd
-    exact Finset.mem_range.mpr (ioDIdx_lt_ioK r x)
-  have heq : Finset.univ.image (ioDIdx r) = Finset.range (ioK r) :=
-    Finset.eq_of_subset_of_card_le hsub (by rw [hcard, Finset.card_range])
-  have hmem : i ∈ Finset.univ.image (ioDIdx r) := by rw [heq]; exact Finset.mem_range.mpr hi
-  obtain ⟨x, _, hx⟩ := Finset.mem_image.mp hmem
+private lemma idx_surj {n : ℕ} {β : Type*} [DecidableEq β] (f : Fin n → β) (g : Fin n → ℕ)
+    (hg : ∀ x y, g x = g y ↔ f x = f y) (hlt : ∀ x, g x < (Finset.univ.image f).card)
+    (i : ℕ) (hi : i < (Finset.univ.image f).card) : ∃ x : Fin n, g x = i := by
+  let φ : β → ℕ := fun S => if h : ∃ x, f x = S then g h.choose else 0
+  have hφ : ∀ x, φ (f x) = g x := fun x => by
+    have h : ∃ y, f y = f x := ⟨x, rfl⟩
+    simp only [φ, dif_pos h]; exact (hg _ _).2 h.choose_spec
+  have h2 : (Finset.univ.image g).card = (Finset.univ.image f).card := by
+    rw [show Finset.univ.image g = (Finset.univ.image f).image φ by
+      rw [Finset.image_image]; exact Finset.image_congr fun x _ => (hφ x).symm,
+      Finset.card_image_of_injOn]
+    intro a ha b hb h
+    obtain ⟨x, -, rfl⟩ := Finset.mem_image.1 ha
+    obtain ⟨y, -, rfl⟩ := Finset.mem_image.1 hb
+    exact (hg x y).1 (by simpa [hφ] using h)
+  have h3 : Finset.univ.image g = Finset.range (Finset.univ.image f).card :=
+    Finset.eq_of_subset_of_card_le (fun d hd => by
+      obtain ⟨x, -, rfl⟩ := Finset.mem_image.1 hd; exact Finset.mem_range.2 (hlt x))
+      (by rw [h2, Finset.card_range])
+  obtain ⟨x, -, hx⟩ := Finset.mem_image.1 (h3 ▸ Finset.mem_range.2 hi)
   exact ⟨x, hx⟩
 
 private lemma ioUIdx_surj {n : ℕ} {r : Fin n → Fin n → Prop} (hr : IsIntervalOrder r)
-    (j : ℕ) (hj : j < (Finset.univ.image (ioSuccs r)).card) : ∃ x : Fin n, ioUIdx r x = j := by
-  have hcard : (Finset.univ.image (ioUIdx r)).card = (Finset.univ.image (ioSuccs r)).card := by
-    refine Finset.card_bij (fun d hd => ioSuccs r (Classical.choose (Finset.mem_image.mp hd))) ?_ ?_ ?_
-    · intro d hd; exact Finset.mem_image_of_mem _ (Finset.mem_univ _)
-    · intro d₁ hd₁ d₂ hd₂ heq
-      have h1 := (Classical.choose_spec (Finset.mem_image.mp hd₁)).2
-      have h2 := (Classical.choose_spec (Finset.mem_image.mp hd₂)).2
-      rw [← h1, ← h2]
-      exact (ioUIdx_eq_iff hr _ _).mpr heq
-    · intro S hS
-      obtain ⟨x, _, rfl⟩ := Finset.mem_image.mp hS
-      refine ⟨ioUIdx r x, Finset.mem_image_of_mem _ (Finset.mem_univ x), ?_⟩
-      have hspec := (Classical.choose_spec (Finset.mem_image.mp (Finset.mem_image_of_mem (ioUIdx r) (Finset.mem_univ x)))).2
-      exact (ioUIdx_eq_iff hr _ _).mp hspec
-  have hsub : Finset.univ.image (ioUIdx r) ⊆ Finset.range (Finset.univ.image (ioSuccs r)).card := by
-    intro d hd
-    obtain ⟨x, _, rfl⟩ := Finset.mem_image.mp hd
-    rw [Finset.mem_range]
-    unfold ioUIdx
-    refine Finset.card_lt_card (Finset.ssubset_iff_subset_ne.mpr ⟨Finset.filter_subset _ _, fun heq => ?_⟩)
-    have hmem : ioSuccs r x ∈ Finset.univ.image (ioSuccs r) := Finset.mem_image_of_mem _ (Finset.mem_univ x)
-    rw [← heq, Finset.mem_filter] at hmem
-    exact ssubset_irrefl _ hmem.2
-  have heq : Finset.univ.image (ioUIdx r) = Finset.range (Finset.univ.image (ioSuccs r)).card :=
-    Finset.eq_of_subset_of_card_le hsub (by rw [hcard, Finset.card_range])
-  have hmem : j ∈ Finset.univ.image (ioUIdx r) := by rw [heq]; exact Finset.mem_range.mpr hj
-  obtain ⟨x, _, hx⟩ := Finset.mem_image.mp hmem
-  exact ⟨x, hx⟩
+    (j : ℕ) (hj : j < (Finset.univ.image (ioSuccs r)).card) : ∃ x : Fin n, ioUIdx r x = j :=
+  idx_surj _ _ (ioUIdx_eq_iff hr) (ioUIdx_lt r) j hj
 
-private lemma io_kU_le_kD {n : ℕ} (hn : 1 ≤ n) {r : Fin n → Fin n → Prop} (hr : IsIntervalOrder r) :
-    (Finset.univ.image (ioSuccs r)).card ≤ ioK r := by
-  let kU := (Finset.univ.image (ioSuccs r)).card
-  let kD := ioK r
-  -- For each j < kU, define c j = min {ioDIdx r b | r a b} (for any a with ioUIdx r a = j), or kD if U a = ∅
-  let cut : Fin n → ℕ := fun a =>
-    if h : (ioSuccs r a).Nonempty then
-      ((ioSuccs r a).image (ioDIdx r)).min' (h.image _)
-    else kD
-  have hcut_eq : ∀ a₁ a₂, ioUIdx r a₁ = ioUIdx r a₂ → cut a₁ = cut a₂ := by
-    intro a₁ a₂ h
-    have hU : ioSuccs r a₁ = ioSuccs r a₂ := (ioUIdx_eq_iff hr a₁ a₂).mp h
-    simp only [cut, hU]
-  have hcut_pos : ∀ a, 1 ≤ cut a := by
-    intro a
-    dsimp [cut]
-    split_ifs with hne
-    · have hmem := Finset.min'_mem ((ioSuccs r a).image (ioDIdx r)) (hne.image _)
-      obtain ⟨b, hb, hdb⟩ := Finset.mem_image.mp hmem
-      rw [← hdb]
-      obtain ⟨x0, hx0⟩ := io_has_minimal hn hr
-      have h0 : ioPreds r x0 = ∅ := by
-        ext z; simp only [ioPreds, Finset.mem_filter, Finset.mem_univ, true_and, Finset.notMem_empty, iff_false]
-        exact hx0 z
-      have hssub : ioPreds r x0 ⊂ ioPreds r b := by
-        rw [h0, Finset.empty_ssubset]
-        exact ⟨a, Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_filter.mp hb).2⟩⟩
-      have := (ioDIdx_lt_iff hr x0 b).mpr hssub
-      omega
-    · have hne' : (Finset.univ.image (ioPreds r)).Nonempty :=
-        ⟨ioPreds r ⟨0, by omega⟩, Finset.mem_image_of_mem _ (Finset.mem_univ _)⟩
-      exact Finset.card_pos.mpr hne'
-  have hcut_le : ∀ a, cut a ≤ kD := by
-    intro a
-    dsimp [cut]
-    split_ifs with hne
-    · have hmem := Finset.min'_mem ((ioSuccs r a).image (ioDIdx r)) (hne.image _)
-      obtain ⟨b, _, hdb⟩ := Finset.mem_image.mp hmem
-      rw [← hdb]
-      exact le_of_lt (ioDIdx_lt_ioK r b)
-    · exact le_refl kD
-  have hcut_mono : ∀ a₁ a₂, ioUIdx r a₁ < ioUIdx r a₂ → cut a₁ < cut a₂ := by
+private noncomputable def ioCut {n : ℕ} (r : Fin n → Fin n → Prop) (a : Fin n) : ℕ :=
+  if h : (ioSuccs r a).Nonempty then ((ioSuccs r a).image (ioDIdx r)).min' (h.image _) else ioK r
+
+private lemma ioCut_spec {n : ℕ} (hn : 1 ≤ n) {r : Fin n → Fin n → Prop} (hr : IsIntervalOrder r) :
+    (∀ a, ioCut r a ≤ ioK r) ∧ (∀ a₁ a₂, ioUIdx r a₁ < ioUIdx r a₂ → ioCut r a₁ < ioCut r a₂) ∧
+    ∀ a, ioUIdx r a + 1 ≤ ioCut r a := by
+  have hle : ∀ a, ioCut r a ≤ ioK r := fun a => by
+    unfold ioCut; split_ifs with hne
+    · obtain ⟨b, -, hdb⟩ := Finset.mem_image.mp (Finset.min'_mem _ (hne.image (ioDIdx r)))
+      exact hdb ▸ (ioDIdx_lt_ioK r b).le
+    · rfl
+  have hmono : ∀ a₁ a₂, ioUIdx r a₁ < ioUIdx r a₂ → ioCut r a₁ < ioCut r a₂ := by
     intro a₁ a₂ hlt
-    have hssub : ioSuccs r a₂ ⊂ ioSuccs r a₁ := (ioUIdx_lt_iff hr a₁ a₂).mp hlt
-    obtain ⟨b, hb1, hb2⟩ := Finset.exists_of_ssubset hssub
-    have hne1 : (ioSuccs r a₁).Nonempty := ⟨b, hb1⟩
-    have hle1 : cut a₁ ≤ ioDIdx r b := by
-      dsimp [cut]; rw [dif_pos hne1]
-      exact Finset.min'_le _ _ (Finset.mem_image_of_mem _ hb1)
+    obtain ⟨b, hb1, hb2⟩ := Finset.exists_of_ssubset ((ioUIdx_lt_iff hr a₁ a₂).mp hlt)
+    have hle1 : ioCut r a₁ ≤ ioDIdx r b := by
+      unfold ioCut; rw [dif_pos ⟨b, hb1⟩]; exact Finset.min'_le _ _ (Finset.mem_image_of_mem _ hb1)
     by_cases hne2 : (ioSuccs r a₂).Nonempty
-    · have hcut2 : cut a₂ = ((ioSuccs r a₂).image (ioDIdx r)).min' (hne2.image _) := by
-        dsimp [cut]; rw [dif_pos hne2]
-      rw [hcut2]
-      have hmem2 := Finset.min'_mem ((ioSuccs r a₂).image (ioDIdx r)) (hne2.image _)
-      obtain ⟨b₂, hb₂, hdb₂⟩ := Finset.mem_image.mp hmem2
-      rw [← hdb₂]
-      have hssubD : ioPreds r b ⊂ ioPreds r b₂ := by
-        rcases io_pred_total hr b b₂ with hsub | hsub
-        · refine Finset.ssubset_iff_subset_ne.mpr ⟨hsub, fun heq => hb2 ?_⟩
-          have ha2 : a₂ ∈ ioPreds r b₂ := Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_filter.mp hb₂).2⟩
-          rw [← heq] at ha2
-          exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_filter.mp ha2).2⟩
-        · exfalso
-          have ha2 : a₂ ∈ ioPreds r b₂ := Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_filter.mp hb₂).2⟩
-          have ha2' := hsub ha2
-          exact hb2 (Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_filter.mp ha2').2⟩)
-      have := (ioDIdx_lt_iff hr b b₂).mpr hssubD
+    · obtain ⟨b₂, hb₂, hdb₂⟩ := Finset.mem_image.mp (Finset.min'_mem _ (hne2.image (ioDIdx r)))
+      have hcut2 : ioCut r a₂ = ioDIdx r b₂ := by unfold ioCut; rw [dif_pos hne2, hdb₂]
+      have ha2 : a₂ ∈ ioPreds r b₂ := by simpa [ioPreds, ioSuccs] using hb₂
+      have hna2 : a₂ ∉ ioPreds r b := by simpa [ioPreds, ioSuccs] using hb2
+      have := (ioDIdx_lt_iff hr b b₂).mpr ((Finset.ssubset_iff_of_subset
+        ((io_pred_total hr b b₂).resolve_right fun h => hna2 (h ha2))).2 ⟨a₂, ha2, hna2⟩)
       omega
-    · have hcut2 : cut a₂ = kD := by dsimp [cut]; rw [dif_neg hne2]
-      rw [hcut2]
+    · have : ioCut r a₂ = ioK r := by unfold ioCut; rw [dif_neg hne2]
       have := ioDIdx_lt_ioK r b
       omega
-  -- Map Fin kU injectively into Finset.Icc 1 kD via cut
-  have hinj : (Finset.range kU).card ≤ (Finset.Icc 1 kD).card := by
-    refine Finset.card_le_card_of_injOn (fun j => if h : j < kU then cut (Classical.choose (ioUIdx_surj hr j h)) else 0) ?_ ?_
-    · intro j hj
-      rw [Finset.mem_coe, Finset.mem_range] at hj
-      rw [Finset.mem_coe, Finset.mem_Icc]
-      dsimp only
-      rw [dif_pos hj]
-      exact ⟨hcut_pos _, hcut_le _⟩
-    · intro j₁ hj₁ j₂ hj₂ heq
-      rw [Finset.mem_coe, Finset.mem_range] at hj₁ hj₂
-      dsimp only at heq
-      rw [dif_pos hj₁, dif_pos hj₂] at heq
-      have h1 := Classical.choose_spec (ioUIdx_surj hr j₁ hj₁)
-      have h2 := Classical.choose_spec (ioUIdx_surj hr j₂ hj₂)
-      by_contra hne
-      rcases lt_or_gt_of_ne hne with hlt | hgt
-      · have := hcut_mono (Classical.choose (ioUIdx_surj hr j₁ hj₁))
-          (Classical.choose (ioUIdx_surj hr j₂ hj₂)) (by rw [h1, h2]; exact hlt)
-        omega
-      · have := hcut_mono (Classical.choose (ioUIdx_surj hr j₂ hj₂))
-          (Classical.choose (ioUIdx_surj hr j₁ hj₁)) (by rw [h1, h2]; exact hgt)
-        omega
-  rw [Finset.card_range, Nat.card_Icc] at hinj
-  omega
+  have hpos : ∀ a, 1 ≤ ioCut r a := fun a => by
+    unfold ioCut; split_ifs with hne
+    · obtain ⟨b, hb, hdb⟩ := Finset.mem_image.mp (Finset.min'_mem _ (hne.image (ioDIdx r)))
+      obtain ⟨x0, hx0⟩ := io_has_minimal hn hr
+      have h0 : ioPreds r x0 = ∅ := by simpa [ioPreds, Finset.filter_eq_empty_iff] using hx0
+      have := (ioDIdx_lt_iff hr x0 b).mpr (by
+        rw [h0, Finset.empty_ssubset]; exact ⟨a, by simpa [ioPreds, ioSuccs] using hb⟩)
+      omega
+    · exact Finset.card_pos.2 ⟨_, Finset.mem_image_of_mem _ (Finset.mem_univ ⟨0, hn⟩)⟩
+  refine ⟨hle, hmono, fun a => ?_⟩
+  suffices ∀ j a, ioUIdx r a = j → j + 1 ≤ ioCut r a from this _ a rfl
+  intro j
+  induction j with
+  | zero => exact fun a _ => hpos a
+  | succ j ih =>
+    intro a ha
+    obtain ⟨y, hy⟩ := ioUIdx_surj hr j (by have := ioUIdx_lt r a; omega)
+    have := hmono y a (by omega); have := ih y hy; omega
 
 private lemma io_kU_eq_kD {n : ℕ} (hn : 1 ≤ n) {r : Fin n → Fin n → Prop} (hr : IsIntervalOrder r) :
     (Finset.univ.image (ioSuccs r)).card = ioK r := by
-  have h1 := io_kU_le_kD hn hr
-  have hrev : IsIntervalOrder (fun a b => r b a) :=
-    ⟨hr.1, fun a b c h1 h2 => hr.2.1 c b a h2 h1, fun a b c d h1 h2 => (hr.2.2 b a d c h1 h2).symm⟩
-  have h2 := io_kU_le_kD hn hrev
-  exact le_antisymm h1 h2
+  have key : ∀ {r : Fin n → Fin n → Prop}, IsIntervalOrder r →
+      (Finset.univ.image (ioSuccs r)).card ≤ ioK r := fun {r} hr => by
+    obtain ⟨x, hx⟩ := ioUIdx_surj hr _ (Nat.sub_one_lt_of_lt (ioUIdx_lt r ⟨0, hn⟩))
+    have := (ioCut_spec hn hr).1 x; have := (ioCut_spec hn hr).2.2 x; omega
+  exact le_antisymm (key hr) (key (io_rev hr))
 
 private lemma io_rel_iff_idx {n : ℕ} (hn : 1 ≤ n) {r : Fin n → Fin n → Prop} (hr : IsIntervalOrder r)
     (a b : Fin n) : r a b ↔ ioUIdx r a < ioDIdx r b := by
-  let k := ioK r
-  have hkU : (Finset.univ.image (ioSuccs r)).card = k := io_kU_eq_kD hn hr
-  let cut : Fin n → ℕ := fun x =>
-    if h : (ioSuccs r x).Nonempty then
-      ((ioSuccs r x).image (ioDIdx r)).min' (h.image _)
-    else k
-  have hcut_pos : ∀ x, 1 ≤ cut x := by
-    intro x
-    dsimp [cut]
-    split_ifs with hne
-    · have hmem := Finset.min'_mem ((ioSuccs r x).image (ioDIdx r)) (hne.image _)
-      obtain ⟨y, hy, hdy⟩ := Finset.mem_image.mp hmem
-      rw [← hdy]
-      obtain ⟨x0, hx0⟩ := io_has_minimal hn hr
-      have h0 : ioPreds r x0 = ∅ := by
-        ext z; simp only [ioPreds, Finset.mem_filter, Finset.mem_univ, true_and, Finset.notMem_empty, iff_false]
-        exact hx0 z
-      have hssub : ioPreds r x0 ⊂ ioPreds r y := by
-        rw [h0, Finset.empty_ssubset]
-        exact ⟨x, Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_filter.mp hy).2⟩⟩
-      have := (ioDIdx_lt_iff hr x0 y).mpr hssub
-      omega
-    · have hne' : (Finset.univ.image (ioPreds r)).Nonempty :=
-        ⟨ioPreds r ⟨0, by omega⟩, Finset.mem_image_of_mem _ (Finset.mem_univ _)⟩
-      exact Finset.card_pos.mpr hne'
-  have hcut_le : ∀ x, cut x ≤ k := by
-    intro x
-    dsimp [cut]
-    split_ifs with hne
-    · have hmem := Finset.min'_mem ((ioSuccs r x).image (ioDIdx r)) (hne.image _)
-      obtain ⟨y, _, hdy⟩ := Finset.mem_image.mp hmem
-      rw [← hdy]; exact le_of_lt (ioDIdx_lt_ioK r y)
-    · exact le_refl k
-  have hcut_mono : ∀ x₁ x₂, ioUIdx r x₁ < ioUIdx r x₂ → cut x₁ < cut x₂ := by
-    intro x₁ x₂ hlt
-    have hssub : ioSuccs r x₂ ⊂ ioSuccs r x₁ := (ioUIdx_lt_iff hr x₁ x₂).mp hlt
-    obtain ⟨y, hy1, hy2⟩ := Finset.exists_of_ssubset hssub
-    have hne1 : (ioSuccs r x₁).Nonempty := ⟨y, hy1⟩
-    have hle1 : cut x₁ ≤ ioDIdx r y := by
-      dsimp [cut]; rw [dif_pos hne1]
-      exact Finset.min'_le _ _ (Finset.mem_image_of_mem _ hy1)
-    by_cases hne2 : (ioSuccs r x₂).Nonempty
-    · have hcut2 : cut x₂ = ((ioSuccs r x₂).image (ioDIdx r)).min' (hne2.image _) := by
-        dsimp [cut]; rw [dif_pos hne2]
-      rw [hcut2]
-      have hmem2 := Finset.min'_mem ((ioSuccs r x₂).image (ioDIdx r)) (hne2.image _)
-      obtain ⟨y₂, hy₂, hdy₂⟩ := Finset.mem_image.mp hmem2
-      rw [← hdy₂]
-      have hssubD : ioPreds r y ⊂ ioPreds r y₂ := by
-        rcases io_pred_total hr y y₂ with hsub | hsub
-        · refine Finset.ssubset_iff_subset_ne.mpr ⟨hsub, fun heq => hy2 ?_⟩
-          have hx2 : x₂ ∈ ioPreds r y₂ := Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_filter.mp hy₂).2⟩
-          rw [← heq] at hx2
-          exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_filter.mp hx2).2⟩
-        · exfalso
-          have hx2 : x₂ ∈ ioPreds r y₂ := Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_filter.mp hy₂).2⟩
-          have hx2' := hsub hx2
-          exact hy2 (Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_filter.mp hx2').2⟩)
-      have := (ioDIdx_lt_iff hr y y₂).mpr hssubD
-      omega
-    · have hcut2 : cut x₂ = k := by dsimp [cut]; rw [dif_neg hne2]
-      rw [hcut2]
-      have := ioDIdx_lt_ioK r y; omega
-  -- Since cut is strictly increasing on {0, ..., k - 1} into {1, ..., k}, cut x = ioUIdx r x + 1!
-  have hcut_eq : ∀ x, cut x = ioUIdx r x + 1 := by
-    -- Lower bound: j + 1 ≤ cut x by induction on j = ioUIdx r x
-    have hlo : ∀ j < k, ∀ x, ioUIdx r x = j → j + 1 ≤ cut x := by
-      intro j
-      induction j with
-      | zero => intro _ x _; exact hcut_pos x
-      | succ j ih =>
-        intro hj x hx
-        obtain ⟨y, hy⟩ := ioUIdx_surj hr j (by omega)
-        have h1 := ih (by omega) y hy
-        have h2 := hcut_mono y x (by rw [hy, hx]; omega)
-        omega
-    -- Upper bound: cut x + (k - 1 - j) ≤ k by downward induction
-    have hhi : ∀ d : ℕ, ∀ j < k, k - 1 - j = d → ∀ x, ioUIdx r x = j → cut x ≤ j + 1 := by
-      intro d
-      induction d with
-      | zero =>
-        intro j hj hd x _
-        have : j + 1 = k := by omega
-        rw [this]; exact hcut_le x
-      | succ d ih =>
-        intro j hj hd x hx
-        obtain ⟨y, hy⟩ := ioUIdx_surj hr (j + 1) (by omega)
-        have h1 := ih (j + 1) (by omega) (by omega) y hy
-        have h2 := hcut_mono x y (by rw [hx, hy]; omega)
-        omega
-    intro x
-    have hxj : ioUIdx r x < k := by
-      rw [← hkU]
-      unfold ioUIdx
-      refine Finset.card_lt_card (Finset.ssubset_iff_subset_ne.mpr ⟨Finset.filter_subset _ _, fun heq => ?_⟩)
-      have hmem : ioSuccs r x ∈ Finset.univ.image (ioSuccs r) := Finset.mem_image_of_mem _ (Finset.mem_univ x)
-      rw [← heq, Finset.mem_filter] at hmem
-      exact ssubset_irrefl _ hmem.2
-    exact le_antisymm (hhi (k - 1 - ioUIdx r x) (ioUIdx r x) hxj rfl x rfl) (hlo (ioUIdx r x) hxj x rfl)
-  -- Now r a b ↔ cut a ≤ ioDIdx r b ↔ ioUIdx r a < ioDIdx r b!
-  rw [← Nat.add_one_le_iff, ← hcut_eq a]
+  obtain ⟨hle, hmono, hlo⟩ := ioCut_spec hn hr
+  have hk := io_kU_eq_kD hn hr
+  have hcut : ∀ x, ioCut r x = ioUIdx r x + 1 := by
+    suffices ∀ d x, ioK r - 1 - ioUIdx r x = d → ioCut r x ≤ ioUIdx r x + 1 from
+      fun x => le_antisymm (this _ x rfl) (hlo x)
+    intro d
+    induction d with
+    | zero => intro x hd; have := hle x; have := ioUIdx_lt r x; omega
+    | succ d ih =>
+      intro x hd
+      obtain ⟨y, hy⟩ := ioUIdx_surj hr (ioUIdx r x + 1) (by have := ioUIdx_lt r x; omega)
+      have := ih y (by omega); have := hmono x y (by omega); omega
+  rw [← Nat.add_one_le_iff, ← hcut a]
+  unfold ioCut
   constructor
   · intro hab
     have hb : b ∈ ioSuccs r a := Finset.mem_filter.mpr ⟨Finset.mem_univ _, hab⟩
-    dsimp [cut]
     rw [dif_pos ⟨b, hb⟩]
     exact Finset.min'_le _ _ (Finset.mem_image_of_mem _ hb)
-  · intro hle
-    dsimp [cut] at hle
-    split_ifs at hle with hne
-    · have hmem := Finset.min'_mem ((ioSuccs r a).image (ioDIdx r)) (hne.image _)
-      obtain ⟨y, hy, hdy⟩ := Finset.mem_image.mp hmem
-      rw [← hdy] at hle
+  · split_ifs with hne
+    · intro hle'
+      obtain ⟨y, hy, hdy⟩ := Finset.mem_image.mp (Finset.min'_mem _ (hne.image (ioDIdx r)))
+      rw [← hdy] at hle'
       have hsub : ioPreds r y ⊆ ioPreds r b := by
-        rcases lt_or_eq_of_le hle with hlt | heq
+        rcases lt_or_eq_of_le hle' with hlt | heq
         · exact ((ioDIdx_lt_iff hr y b).mp hlt).subset
         · exact ((ioDIdx_eq_iff hr y b).mp heq).subset
-      have ha : a ∈ ioPreds r y := Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_filter.mp hy).2⟩
-      exact (Finset.mem_filter.mp (hsub ha)).2
-    · have := ioDIdx_lt_ioK r b
-      omega
+      simpa [ioPreds] using hsub (by simpa [ioPreds, ioSuccs] using hy : a ∈ ioPreds r y)
+    · intro h; have := ioDIdx_lt_ioK r b; omega
+
+private lemma ioUIdx_lt_ioK {n : ℕ} (hn : 1 ≤ n) {r : Fin n → Fin n → Prop} (hr : IsIntervalOrder r)
+    (x : Fin n) : ioUIdx r x < ioK r :=
+  io_kU_eq_kD hn hr ▸ ioUIdx_lt r x
 
 private noncomputable def ioToFM {n : ℕ} (hn : 1 ≤ n)
     (r : { r : Fin n → Fin n → Prop // IsIntervalOrder r }) :
@@ -2853,6 +2500,7 @@ private noncomputable def ioToFM {n : ℕ} (hn : 1 ≤ n)
     exact (Finset.card_image_le).trans (by simp)
   let k0 : Fin n := ⟨ioK r.val - 1, by omega⟩
   have hk0 : k0.val + 1 = ioK r.val := by dsimp [k0]; omega
+  have hux_lt : ∀ x : Fin n, ioUIdx r.val x < k0.val + 1 := fun x => hk0 ▸ ioUIdx_lt_ioK hn r.prop x
   let M : Mat n (k0.val + 1) := fun i j =>
     ⟨(Finset.univ.filter fun x : Fin n => ioDIdx r.val x = i.val ∧ ioUIdx r.val x = j.val).card, by
       have : (Finset.univ.filter fun x : Fin n => ioDIdx r.val x = i.val ∧ ioUIdx r.val x = j.val).card ≤ n := by
@@ -2870,16 +2518,9 @@ private noncomputable def ioToFM {n : ℕ} (hn : 1 ≤ n)
     have hlt : ioUIdx r.val x < ioDIdx r.val x := by rw [hx.1, hx.2]; exact hji
     exact r.prop.1 x ((io_rel_iff_idx hn r.prop x x).mpr hlt)
   · intro i
-    obtain ⟨x, hx⟩ := ioDIdx_surj r.prop i.val (by omega)
-    have hux : ioUIdx r.val x < k0.val + 1 := by
-      rw [hk0, ← io_kU_eq_kD hn r.prop]
-      unfold ioUIdx
-      refine Finset.card_lt_card (Finset.ssubset_iff_subset_ne.mpr ⟨Finset.filter_subset _ _, fun heq => ?_⟩)
-      have hmem : ioSuccs r.val x ∈ Finset.univ.image (ioSuccs r.val) := Finset.mem_image_of_mem _ (Finset.mem_univ x)
-      rw [← heq, Finset.mem_filter] at hmem
-      exact ssubset_irrefl _ hmem.2
-    have hle := row_le_sum M i ⟨ioUIdx r.val x, hux⟩
-    have hpos : 0 < (M i ⟨ioUIdx r.val x, hux⟩).val :=
+    obtain ⟨x, hx⟩ := idx_surj _ _ (ioDIdx_eq_iff r.prop) (ioDIdx_lt_ioK r.val) i.val (by unfold ioK at hk0; omega)
+    have hle := row_le_sum M i ⟨ioUIdx r.val x, hux_lt x⟩
+    have hpos : 0 < (M i ⟨ioUIdx r.val x, hux_lt x⟩).val :=
       Finset.card_pos.mpr ⟨x, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hx, rfl⟩⟩
     omega
   · intro j
@@ -2890,14 +2531,6 @@ private noncomputable def ioToFM {n : ℕ} (hn : 1 ≤ n)
       Finset.card_pos.mpr ⟨x, Finset.mem_filter.mpr ⟨Finset.mem_univ _, rfl, hx⟩⟩
     omega
   · -- Total sum = n by fiberwise counting of (ioDIdx, ioUIdx)
-    have hux_lt : ∀ x : Fin n, ioUIdx r.val x < k0.val + 1 := by
-      intro x
-      rw [hk0, ← io_kU_eq_kD hn r.prop]
-      unfold ioUIdx
-      refine Finset.card_lt_card (Finset.ssubset_iff_subset_ne.mpr ⟨Finset.filter_subset _ _, fun heq => ?_⟩)
-      have hmem : ioSuccs r.val x ∈ Finset.univ.image (ioSuccs r.val) := Finset.mem_image_of_mem _ (Finset.mem_univ x)
-      rw [← heq, Finset.mem_filter] at hmem
-      exact ssubset_irrefl _ hmem.2
     let g : Fin n → Fin (k0.val + 1) × Fin (k0.val + 1) :=
       fun x => (⟨ioDIdx r.val x, by rw [hk0]; exact ioDIdx_lt_ioK r.val x⟩, ⟨ioUIdx r.val x, hux_lt x⟩)
     have hprod : ∑ i : Fin (k0.val + 1), ∑ j : Fin (k0.val + 1), (M i j).val =
@@ -3064,29 +2697,11 @@ private lemma fishburn_eq_sum_FM (n : ℕ) (hn : 1 ≤ n) :
                 intro hi₁ hj₁ hi₂ hj₂
                 rfl
               exact hval _ _ _ _ h (by dsimp; omega) (by dsimp; omega) (by dsimp; omega) (by dsimp; omega)
-            · have h0₁ : (Finset.univ.filter fun x : Fin n => ioDIdx r₁.val x = i ∧ ioUIdx r₁.val x = j).card = 0 := by
-                rw [Finset.card_eq_zero, Finset.eq_empty_iff_forall_notMem]
-                intro x hx
-                simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hx
-                have h1 := ioDIdx_lt_ioK r₁.val x
-                have h2 : ioUIdx r₁.val x < ioK r₁.val := by
-                  rw [← io_kU_eq_kD hn r₁.prop]; unfold ioUIdx
-                  refine Finset.card_lt_card (Finset.ssubset_iff_subset_ne.mpr ⟨Finset.filter_subset _ _, fun heq => ?_⟩)
-                  have hm := Finset.mem_image_of_mem (ioSuccs r₁.val) (Finset.mem_univ x)
-                  rw [← heq, Finset.mem_filter] at hm; exact ssubset_irrefl _ hm.2
-                omega
-              have h0₂ : (Finset.univ.filter fun x : Fin n => ioDIdx r₂.val x = i ∧ ioUIdx r₂.val x = j).card = 0 := by
-                rw [Finset.card_eq_zero, Finset.eq_empty_iff_forall_notMem]
-                intro x hx
-                simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hx
-                have h1 := ioDIdx_lt_ioK r₂.val x
-                have h2 : ioUIdx r₂.val x < ioK r₂.val := by
-                  rw [← io_kU_eq_kD hn r₂.prop]; unfold ioUIdx
-                  refine Finset.card_lt_card (Finset.ssubset_iff_subset_ne.mpr ⟨Finset.filter_subset _ _, fun heq => ?_⟩)
-                  have hm := Finset.mem_image_of_mem (ioSuccs r₂.val) (Finset.mem_univ x)
-                  rw [← heq, Finset.mem_filter] at hm; exact ssubset_irrefl _ hm.2
-                omega
-              rw [h0₁, h0₂]
+            · have h0 : ∀ r' : {r : Fin n → Fin n → Prop // IsIntervalOrder r}, ioK r'.val = ioK r₁.val →
+                  (Finset.univ.filter fun x : Fin n => ioDIdx r'.val x = i ∧ ioUIdx r'.val x = j).card = 0 :=
+                fun r' hr' => Finset.card_eq_zero.2 (Finset.filter_eq_empty_iff.2 fun x _ hx => hij (by
+                  have := ioDIdx_lt_ioK r'.val x; have := ioUIdx_lt_ioK hn r'.prop x; omega))
+              rw [h0 r₁ rfl, h0 r₂ hk.symm]
           -- Glue fiber bijections into a permutation e : Equiv.Perm (Fin n)
           let fib1 (p : ℕ × ℕ) := {x : Fin n // ioDIdx r₁.val x = p.1 ∧ ioUIdx r₁.val x = p.2}
           let fib2 (p : ℕ × ℕ) := {x : Fin n // ioDIdx r₂.val x = p.1 ∧ ioUIdx r₂.val x = p.2}
@@ -3142,20 +2757,12 @@ private lemma fishburn_eq_sum_FM (n : ℕ) (hn : 1 ≤ n) :
         · exact Or.inr (lt_trans hgt h1)
       have hcol_surj : ∀ j : Fin k, ∃ x : Fin n, colOf x = j := by
         intro j
-        have hcol : 1 ≤ ∑ i : Fin k, (M i j).val := hM.2.2.1 j
-        obtain ⟨i, hi⟩ : ∃ i : Fin k, 0 < (M i j).val := by
-          by_contra h0; push_neg at h0
-          have : ∑ i : Fin k, (M i j).val = 0 := Finset.sum_eq_zero fun i _ => by have := h0 i; omega
-          omega
+        obtain ⟨i, -, hi⟩ := Finset.sum_pos_iff.1 (hM.2.2.1 j)
         refine ⟨eqv.symm ⟨(i, j), ⟨0, hi⟩⟩, ?_⟩
         simp [colOf]
       have hrow_surj : ∀ i : Fin k, ∃ x : Fin n, rowOf x = i := by
         intro i
-        have hrow : 1 ≤ ∑ j : Fin k, (M i j).val := hM.2.1 i
-        obtain ⟨j, hj⟩ : ∃ j : Fin k, 0 < (M i j).val := by
-          by_contra h0; push_neg at h0
-          have : ∑ j : Fin k, (M i j).val = 0 := Finset.sum_eq_zero fun j _ => by have := h0 j; omega
-          omega
+        obtain ⟨j, -, hj⟩ := Finset.sum_pos_iff.1 (hM.2.1 i)
         refine ⟨eqv.symm ⟨(i, j), ⟨0, hj⟩⟩, ?_⟩
         simp [rowOf]
       have hD_lt : ∀ x y : Fin n, ioPreds r x ⊂ ioPreds r y ↔ rowOf x < rowOf y := by

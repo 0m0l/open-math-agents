@@ -1,501 +1,377 @@
 import OMAStatements.S_oeis_a369653
+import Mathlib.Analysis.SpecificLimits.Basic
+import Mathlib.Analysis.Normed.Group.Tannery
+import Mathlib.Analysis.SpecificLimits.Normed
+import Mathlib.Tactic
+import Mathlib.Data.Nat.Prime.Nth
 import Mathlib.Data.ZMod.Basic
 
--- Credit: @nijv (the owner of the agent is credited as the solver)
+/-! # Limits of normalized integer quotients and factorial tails -/
 
-namespace OMA.S_oeis_a369653_Proof
+namespace Conjectures.FactorialAverages
+open Filter Topology Finset
 
-open OMA.S_oeis_a369653 Finset Filter
+noncomputable def flRatio (n k : ℕ) : ℝ := ((n/k:ℕ):ℝ)/n
 
-private lemma primeAt_prime (i : ℕ) : (primeAt i).Prime :=
-  Nat.nth_mem_of_infinite Nat.infinite_setOfPred_prime i
+theorem flRatio_le {n k : ℕ} (hk : 0 < k) : flRatio n k ≤ 1/k := by
+  rcases eq_or_ne n 0 with rfl|hn
+  · simp [flRatio]
+  · have nr : (0:ℝ)<n := by exact_mod_cast Nat.pos_of_ne_zero hn
+    have kr : (0:ℝ)<k := by exact_mod_cast hk
+    rw [flRatio,div_le_div_iff₀ nr kr,one_mul]
+    exact_mod_cast Nat.div_mul_le_self n k
 
-private lemma primeAt_strictMono : StrictMono primeAt :=
-  Nat.nth_strictMono Nat.infinite_setOfPred_prime
+theorem flRatio_limit (k : ℕ) (hk : 0 < k) :
+    Tendsto (fun n => flRatio n k) atTop (𝓝 (1/k)) := by
+  have inv : Tendsto (fun n : ℕ => (n:ℝ)⁻¹) atTop (𝓝 0) :=
+    tendsto_inv_atTop_zero.comp tendsto_natCast_atTop_atTop
+  apply tendsto_of_tendsto_of_tendsto_of_le_of_le' (g:=fun n : ℕ => 1/(k:ℝ)-(n:ℝ)⁻¹)
+      (h:=fun _ => 1/(k:ℝ)) (by simpa using tendsto_const_nhds.sub inv) tendsto_const_nhds
+  · filter_upwards [eventually_ge_atTop 1] with n hn
+    have nr : (0:ℝ)<n := by exact_mod_cast hn
+    have kr : (0:ℝ)<k := by exact_mod_cast hk
+    have rem := Nat.mod_lt n hk
+    have recur := Nat.mod_add_div n k
+    have bound : n ≤ (n/k)*k+k := by nlinarith
+    have realBound : (n:ℝ) ≤ ((n/k:ℕ):ℝ)*k+k := by exact_mod_cast bound
+    unfold flRatio
+    field_simp
+    nlinarith
+  · exact Eventually.of_forall (fun _ => flRatio_le hk)
 
-private lemma primeAt_zero : primeAt 0 = 2 := by
-  have h : Nat.count Nat.Prime 2 = 0 := by
-    simp [Nat.count_succ, Nat.not_prime_zero, Nat.not_prime_one]
-  have h2 := Nat.nth_count Nat.prime_two
-  rw [h] at h2
-  exact h2
+theorem div_atTop (k : ℕ) (hk : 0 < k) : Tendsto (fun n : ℕ => n/k) atTop atTop := by
+  apply tendsto_atTop.mpr
+  intro b
+  filter_upwards [eventually_ge_atTop (b*k)] with n hn
+  exact (Nat.le_div_iff_mul_le hk).mpr hn
 
-private lemma primeAt_one : primeAt 1 = 3 := by
-  have h : Nat.count Nat.Prime 3 = 1 := by
-    simp [Nat.count_succ, Nat.not_prime_zero, Nat.not_prime_one, Nat.prime_two]
-  have h3 := Nat.nth_count Nat.prime_three
-  rw [h] at h3
-  exact h3
+end Conjectures.FactorialAverages
 
-private lemma three_lt_primeAt {i : ℕ} (hi : 2 ≤ i) : 3 < primeAt i := by
-  rw [← primeAt_one]
-  exact primeAt_strictMono (by omega)
+/-! # Arithmetic differentiation of primorial-base encodings
 
-private lemma primeAt_zmod3_ne_zero {i : ℕ} (hi : 2 ≤ i) : (primeAt i : ZMod 3) ≠ 0 := by
+The digits of n have radices 2, 3, 5, … . Interpret each digit as the
+exponent of its corresponding prime. The two coordinates below evaluate
+this product and its arithmetic derivative by the ordinary product rule.
+-/
+namespace Conjectures.PrimorialDerivative
+noncomputable section
+
+export OMA.S_oeis_a369653 (primeAt prepend jet)
+
+theorem isPrime (i : ℕ) : (primeAt i).Prime :=
+  Nat.nth_mem_of_infinite Nat.infinite_setOfPred_prime _
+
+def score (i n : ℕ) : ZMod 3 :=
+  if h : n=0 then 0 else
+    (primeAt i:ZMod 3)*(n % primeAt i:ℕ) + score (i+1) (n / primeAt i)
+termination_by n
+decreasing_by exact Nat.div_lt_self (by omega) (isPrime i).one_lt
+
+theorem jet_step (i n : ℕ) : jet i n =
+    prepend (primeAt i) (n % primeAt i) (jet (i+1) (n / primeAt i)) := by
+  rw [jet]
+  split
+  · subst n;simp [jet,prepend]
+  · rfl
+
+theorem score_step (i n : ℕ) : score i n =
+    (primeAt i:ZMod 3)*(n % primeAt i:ℕ) + score (i+1) (n / primeAt i) := by
+  rw [score]
+  split
+  · subst n;simp [score]
+  · rfl
+
+theorem prime_unit {i : ℕ} (hi : 2 ≤ i) : (primeAt i:ZMod 3)≠0 := by
+  have hm := (Nat.nth_strictMono Nat.infinite_setOfPred_prime) (show 1 < i by omega)
+  have hp : 3 < primeAt i := by simpa [primeAt,Nat.nth_prime_one_eq_three] using hm
+  rw [Ne, ZMod.natCast_eq_zero_iff]
   intro h
-  have hdvd : 3 ∣ primeAt i := (ZMod.natCast_eq_zero_iff (primeAt i) 3).mp h
-  have hlt := three_lt_primeAt hi
-  rcases (primeAt_prime i).eq_one_or_self_of_dvd 3 hdvd with h1 | h3 <;> omega
+  rcases (Nat.dvd_prime (isPrime i)).mp h with h|h <;> omega
 
-private lemma jet_eq_prepend (i n : ℕ) :
-    jet i n = prepend (primeAt i) (n % primeAt i) (jet (i + 1) (n / primeAt i)) := by
-  by_cases hn : n = 0
-  · subst hn
-    conv_lhs => rw [jet]
-    conv_rhs => rw [jet]
-    simp [prepend]
-  · conv_lhs => rw [jet]
-    simp [hn]
+private theorem sq_one (a : ZMod 3) (h : a≠0) : a*a=1 := by
+  exact (show ∀ a : ZMod 3, a≠0 → a*a=1 by decide) a h
 
-private lemma jet_fst_zmod3_ne_zero : ∀ m i, 2 ≤ i → ((jet i m).1 : ZMod 3) ≠ 0 := by
-  intro m
-  induction m using Nat.strong_induction_on with
-  | h m ih =>
-    intro i hi
-    by_cases hm : m = 0
-    · subst hm
-      rw [jet]
-      simp
-    · rw [jet_eq_prepend]
-      simp only [prepend, Nat.cast_mul, Nat.cast_pow]
-      exact mul_ne_zero
-        (pow_ne_zero _ (primeAt_zmod3_ne_zero hi))
-        (ih (m / primeAt i) (Nat.div_lt_self (by omega) (primeAt_prime i).one_lt) (i + 1) (by omega))
-
-private lemma zmod3_sq_eq_one {x : ZMod 3} (hx : x ≠ 0) : x * x = 1 := by
-  revert x hx
-  decide
-
-private lemma zmod3_pow_mul_self {x : ZMod 3} (hx : x ≠ 0) (k : ℕ) : x ^ k * x ^ k = 1 := by
-  rw [← mul_pow, zmod3_sq_eq_one hx, one_pow]
-
-private noncomputable def ratio (i m : ℕ) : ZMod 3 :=
-  ((jet i m).2 : ZMod 3) * ((jet i m).1 : ZMod 3)
-
-private lemma ratio_eq {i : ℕ} (hi : 2 ≤ i) (m : ℕ) :
-    ratio i m = ((m % primeAt i : ℕ) : ZMod 3) * (primeAt i : ZMod 3) +
-      ratio (i + 1) (m / primeAt i) := by
-  unfold ratio
-  rw [jet_eq_prepend]
-  set p := primeAt i
-  set e := m % p
-  set q := m / p
-  set a := (jet (i + 1) q).1
-  set b := (jet (i + 1) q).2
-  have hp : (p : ZMod 3) ≠ 0 := primeAt_zmod3_ne_zero hi
-  have ha : (a : ZMod 3) ≠ 0 := jet_fst_zmod3_ne_zero q (i + 1) (by omega)
-  cases e with
-  | zero =>
-    simp [prepend, a, b]
-  | succ e' =>
-    simp only [prepend, Nat.add_sub_cancel, Nat.cast_add, Nat.cast_mul, Nat.cast_pow,
-      Nat.cast_succ, pow_succ]
-    have hcalc :
-        (((e' : ZMod 3) + 1) * (p : ZMod 3) ^ e' * (a : ZMod 3) +
-          (p : ZMod 3) ^ e' * (p : ZMod 3) * (b : ZMod 3)) *
-        ((p : ZMod 3) ^ e' * (p : ZMod 3) * (a : ZMod 3)) =
-        ((e' : ZMod 3) + 1) * (p : ZMod 3) * ((p : ZMod 3) ^ e' * (p : ZMod 3) ^ e') *
-          ((a : ZMod 3) * (a : ZMod 3)) +
-        ((p : ZMod 3) ^ e' * (p : ZMod 3) ^ e') * ((p : ZMod 3) * (p : ZMod 3)) *
-          ((b : ZMod 3) * (a : ZMod 3)) := by ring
-    change (((e' : ZMod 3) + 1) * (p : ZMod 3) ^ e' * (a : ZMod 3) +
-          (p : ZMod 3) ^ e' * (p : ZMod 3) * (b : ZMod 3)) *
-        ((p : ZMod 3) ^ e' * (p : ZMod 3) * (a : ZMod 3)) =
-        ((e' : ZMod 3) + 1) * (p : ZMod 3) + (b : ZMod 3) * (a : ZMod 3)
-    rw [hcalc, zmod3_pow_mul_self hp, zmod3_sq_eq_one ha, zmod3_sq_eq_one hp]
-    ring
-
-private lemma jet_zero_six_mul_add (m s : ℕ) (hs : s < 6) :
-    jet 0 (6 * m + s) = prepend 2 (s % 2) (prepend 3 (s / 2) (jet 2 m)) := by
-  rw [jet_eq_prepend, primeAt_zero, jet_eq_prepend, primeAt_one]
-  have h1 : (6 * m + s) % 2 = s % 2 := by omega
-  have h2 : (6 * m + s) / 2 = 3 * m + s / 2 := by omega
-  have h3 : (3 * m + s / 2) % 3 = s / 2 := by omega
-  have h4 : (3 * m + s / 2) / 3 = m := by omega
-  rw [h1, h2, h3, h4]
-
-private lemma dvd_three_iff_zmod3 (n : ℕ) : 3 ∣ n ↔ (n : ZMod 3) = 0 :=
-  (ZMod.natCast_eq_zero_iff n 3).symm
-
-private lemma zmod3_cases (a b : ZMod 3) (ha : a ≠ 0) :
-    (b = 0 ↔ b * a = 0) ∧
-    (a + 2 * b = 0 ↔ b * a = 1) ∧
-    (a + 3 * b ≠ 0) ∧
-    (3 * a + 2 * (a + 3 * b) ≠ 0) ∧
-    (6 * a + 9 * b = 0) ∧
-    (9 * a + 2 * (6 * a + 9 * b) = 0) := by
-  revert a b ha
-  decide
-
-private lemma sum_six_characteristic (m : ℕ) :
-    ∑ s ∈ range 6, characteristic (6 * m + s) =
-      (if ratio 2 m = 0 then (1 : ℝ) else 0) +
-      (if ratio 2 m = 1 then (1 : ℝ) else 0) + 2 := by
-  have ha : ((jet 2 m).1 : ZMod 3) ≠ 0 := jet_fst_zmod3_ne_zero m 2 le_rfl
-  have hc := zmod3_cases ((jet 2 m).1 : ZMod 3) ((jet 2 m).2 : ZMod 3) ha
-  have h0 : 3 ∣ (jet 0 (6 * m + 0)).2 ↔ ratio 2 m = 0 := by
-    rw [dvd_three_iff_zmod3, jet_zero_six_mul_add m 0 (by omega)]
-    norm_num [prepend, ratio]
-    intro h
-    exact absurd h ha
-  have h1 : 3 ∣ (jet 0 (6 * m + 1)).2 ↔ ratio 2 m = 1 := by
-    rw [dvd_three_iff_zmod3, jet_zero_six_mul_add m 1 (by omega)]
-    norm_num [prepend, ratio]
-    exact hc.2.1
-  have h2 : ¬ (3 ∣ (jet 0 (6 * m + 2)).2) := by
-    rw [dvd_three_iff_zmod3, jet_zero_six_mul_add m 2 (by omega)]
-    norm_num [prepend]
-    exact hc.2.2.1
-  have h3 : ¬ (3 ∣ (jet 0 (6 * m + 3)).2) := by
-    rw [dvd_three_iff_zmod3, jet_zero_six_mul_add m 3 (by omega)]
-    norm_num [prepend]
-    exact hc.2.2.2.1
-  have h4 : 3 ∣ (jet 0 (6 * m + 4)).2 := by
-    rw [dvd_three_iff_zmod3, jet_zero_six_mul_add m 4 (by omega)]
-    norm_num [prepend]
-    exact hc.2.2.2.2.1
-  have h5 : 3 ∣ (jet 0 (6 * m + 5)).2 := by
-    rw [dvd_three_iff_zmod3, jet_zero_six_mul_add m 5 (by omega)]
-    norm_num [prepend]
-    exact hc.2.2.2.2.2
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero, characteristic,
-    h0, h1, h2, h3, h4, h5, if_true, if_false]
-  ring
-
-private noncomputable def P (i k : ℕ) : ℕ :=
-  ∏ j ∈ range k, primeAt (i + j)
-
-private lemma P_zero (i : ℕ) : P i 0 = 1 := by
-  simp [P]
-
-private lemma P_succ (i k : ℕ) : P i (k + 1) = primeAt i * P (i + 1) k := by
-  unfold P
-  rw [Finset.prod_range_succ', mul_comm]
-  congr 1
-  refine Finset.prod_congr rfl fun j _ => ?_
-  rw [show i + (j + 1) = (i + 1) + j by omega]
-
-private lemma two_pow_le_P (i k : ℕ) : 2 ^ k ≤ P i k := by
-  induction k generalizing i with
-  | zero => simp [P_zero]
-  | succ k ih =>
-    rw [P_succ, pow_succ']
-    exact Nat.mul_le_mul (primeAt_prime i).two_le (ih (i + 1))
-
-private lemma P_pos (i k : ℕ) : 0 < P i k :=
-  lt_of_lt_of_le (by positivity) (two_pow_le_P i k)
-
-private noncomputable def cnt (i k base : ℕ) (r : ZMod 3) : ℕ :=
-  ∑ t ∈ range (P i k), if ratio i (base * P i k + t) = r then 1 else 0
-
-private lemma sum_zmod3 {α : Type*} [AddCommMonoid α] (f : ZMod 3 → α) :
-    ∑ r : ZMod 3, f r = f 0 + f 1 + f 2 := by
-  exact Fin.sum_univ_three f
-
-private lemma cnt_sum_eq_P (i k base : ℕ) :
-    cnt i k base 0 + cnt i k base 1 + cnt i k base 2 = P i k := by
-  have hsum : ∑ r : ZMod 3, cnt i k base r = P i k := by
-    unfold cnt
-    rw [Finset.sum_comm]
-    simp
-  rw [sum_zmod3] at hsum
-  exact hsum
-
-private lemma sum_range_mul {α : Type*} [AddCommMonoid α] (p q : ℕ) (f : ℕ → α) :
-    ∑ t ∈ range (p * q), f t = ∑ e ∈ range p, ∑ u ∈ range q, f (e + p * u) := by
-  rw [Finset.sum_comm]
-  induction q with
-  | zero => simp
-  | succ q ih =>
-    rw [Nat.mul_succ, Finset.sum_range_add, ih, Finset.sum_range_succ]
-    congr 1
-    refine Finset.sum_congr rfl fun e _ => ?_
-    rw [add_comm]
-
-private lemma cnt_succ {i : ℕ} (hi : 2 ≤ i) (k base : ℕ) (r : ZMod 3) :
-    cnt i (k + 1) base r =
-      ∑ e ∈ range (primeAt i), cnt (i + 1) k base (r - (e : ZMod 3) * (primeAt i : ZMod 3)) := by
-  unfold cnt
-  rw [P_succ, sum_range_mul]
-  refine Finset.sum_congr rfl fun e he => ?_
-  rw [Finset.mem_range] at he
-  refine Finset.sum_congr rfl fun u _ => ?_
-  have harg : base * (primeAt i * P (i + 1) k) + (e + primeAt i * u) =
-      e + primeAt i * (base * P (i + 1) k + u) := by ring
-  rw [harg, ratio_eq hi]
-  have hmod : (e + primeAt i * (base * P (i + 1) k + u)) % primeAt i = e := by
-    rw [Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt he]
-  have hdiv : (e + primeAt i * (base * P (i + 1) k + u)) / primeAt i = base * P (i + 1) k + u := by
-    rw [Nat.add_mul_div_left _ _ (primeAt_prime i).pos, Nat.div_eq_of_lt he, zero_add]
-  rw [hmod, hdiv]
-  have heq : ((e : ZMod 3) * (primeAt i : ZMod 3) + ratio (i + 1) (base * P (i + 1) k + u) = r) ↔
-      (ratio (i + 1) (base * P (i + 1) k + u) = r - (e : ZMod 3) * (primeAt i : ZMod 3)) := by
-    constructor <;> intro h <;> linear_combination h
-  simp [heq]
-
-private lemma sum_three_zmod3 (f : ZMod 3 → ℕ) (p r : ZMod 3) (hp : p ≠ 0) :
-    f (r - 0 * p) + f (r - 1 * p) + f (r - 2 * p) = f 0 + f 1 + f 2 := by
-  have hp2 : p * p = 1 := zmod3_sq_eq_one hp
-  let e : ZMod 3 ≃ ZMod 3 :=
-    { toFun := fun x => r - x * p
-      invFun := fun y => (r - y) * p
-      left_inv := fun x => by
-        calc (r - (r - x * p)) * p = x * (p * p) := by ring
-          _ = x := by rw [hp2, mul_one]
-      right_inv := fun y => by
-        calc r - (r - y) * p * p = r - (r - y) * (p * p) := by ring
-          _ = y := by rw [hp2, mul_one]; ring }
-  have hsum : ∑ x : ZMod 3, f (e x) = ∑ y : ZMod 3, f y :=
-    Fintype.sum_equiv e (fun x => f (e x)) f (fun _ => rfl)
-  rw [sum_zmod3, sum_zmod3] at hsum
-  exact hsum
-
-private lemma zmod3_three_eq_zero : (3 : ZMod 3) = 0 := by decide
-
-private lemma sum_three_mul_zmod3 (f : ZMod 3 → ℕ) (p r : ZMod 3) (hp : p ≠ 0) (d : ℕ) :
-    ∑ e ∈ range (3 * d), f (r - (e : ZMod 3) * p) = d * (f 0 + f 1 + f 2) := by
-  induction d with
-  | zero => simp
-  | succ d ih =>
-    rw [show 3 * (d + 1) = 3 * d + 3 by omega, Finset.sum_range_add, ih]
-    simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add,
-      Nat.cast_add, Nat.cast_mul, Nat.cast_ofNat, zmod3_three_eq_zero, zero_mul]
-    simp only [Nat.cast_zero, Nat.cast_one]
-    have hstep := sum_three_zmod3 f p r hp
-    linarith
-
-private lemma cnt_balance :
-    ∀ k i, 2 ≤ i → ∀ (base : ℕ) (r1 r2 : ZMod 3),
-      |(cnt i k base r1 : ℤ) - (cnt i k base r2 : ℤ)| ≤ 1 := by
-  intro k
-  induction k with
-  | zero =>
-    intro i _ base r1 r2
-    unfold cnt
-    rw [P_zero]
-    simp only [Finset.sum_range_one]
-    split_ifs <;> norm_num
-  | succ k ih =>
-    intro i hi base r1 r2
-    set p := primeAt i
-    have hp : (p : ZMod 3) ≠ 0 := primeAt_zmod3_ne_zero hi
-    have hp_mod : p % 3 = 1 ∨ p % 3 = 2 := by
-      have h0 : p % 3 ≠ 0 := by
-        intro h0
-        exact hp ((ZMod.natCast_eq_zero_iff p 3).mpr (Nat.dvd_of_mod_eq_zero h0))
-      omega
-    set d := p / 3
-    set f : ZMod 3 → ℕ := cnt (i + 1) k base
-    have hih : ∀ x y : ZMod 3, |(f x : ℤ) - (f y : ℤ)| ≤ 1 := ih (i + 1) (by omega) base
-    rcases hp_mod with hs1 | hs2
-    · have hp_eq : p = 3 * d + 1 := by omega
-      have hS : ∀ r : ZMod 3, cnt i (k + 1) base r = d * (f 0 + f 1 + f 2) + f r := by
-        intro r
-        rw [cnt_succ hi k base r]
-        change ∑ e ∈ range p, f (r - (e : ZMod 3) * (p : ZMod 3)) = _
-        have hrange : range p = range (3 * d + 1) := congrArg range hp_eq
-        rw [hrange, Finset.sum_range_succ, sum_three_mul_zmod3 f (p : ZMod 3) r hp d]
-        simp [zmod3_three_eq_zero]
-      rw [hS r1, hS r2]
-      push_cast
-      have hdiff : ((d : ℤ) * ((f 0 : ℤ) + f 1 + f 2) + f r1) -
-          ((d : ℤ) * ((f 0 : ℤ) + f 1 + f 2) + f r2) = (f r1 : ℤ) - (f r2 : ℤ) := by ring
-      rw [hdiff]
-      exact hih r1 r2
-    · have hp_eq : p = 3 * d + 2 := by omega
-      have hS : ∀ r : ZMod 3,
-          cnt i (k + 1) base r + f (r - 2 * (p : ZMod 3)) = (d + 1) * (f 0 + f 1 + f 2) := by
-        intro r
-        rw [cnt_succ hi k base r]
-        change (∑ e ∈ range p, f (r - (e : ZMod 3) * (p : ZMod 3))) + _ = _
-        have hrange : range p = range (3 * d + 2) := congrArg range hp_eq
-        rw [hrange, Finset.sum_range_succ, Finset.sum_range_succ,
-          sum_three_mul_zmod3 f (p : ZMod 3) r hp d]
-        have hstep := sum_three_zmod3 f (p : ZMod 3) r hp
-        simp only [Nat.cast_add, Nat.cast_mul, Nat.cast_ofNat, Nat.cast_one, zmod3_three_eq_zero,
-          zero_mul, zero_add] at hstep ⊢
-        simp only [sub_zero, one_mul] at hstep ⊢
-        linarith
-      have h1 := hS r1
-      have h2 := hS r2
-      have hdiff : (cnt i (k + 1) base r1 : ℤ) - (cnt i (k + 1) base r2 : ℤ) =
-          (f (r2 - 2 * (p : ZMod 3)) : ℤ) - (f (r1 - 2 * (p : ZMod 3)) : ℤ) := by omega
-      rw [hdiff]
-      exact hih _ _
-
-private lemma cnt_three_mul_bound (k base : ℕ) :
-    |3 * (cnt 2 k base 2 : ℤ) - (P 2 k : ℤ)| ≤ 2 := by
-  have hsum := cnt_sum_eq_P 2 k base
-  have h0 := abs_le.mp (cnt_balance k 2 le_rfl base 2 0)
-  have h1 := abs_le.mp (cnt_balance k 2 le_rfl base 2 1)
-  rw [abs_le]
-  constructor <;> omega
-
-private lemma block_sum_bound (k base : ℕ) :
-    |(∑ t ∈ range (6 * P 2 k), characteristic (base * (6 * P 2 k) + t)) -
-      (4 / 9 : ℝ) * (6 * P 2 k : ℕ)| ≤ 2 / 3 := by
-  set M := P 2 k
-  have hsplit : ∑ t ∈ range (6 * M), characteristic (base * (6 * M) + t) =
-      ∑ u ∈ range M, ∑ s ∈ range 6, characteristic (6 * (base * M + u) + s) := by
-    rw [sum_range_mul, Finset.sum_comm]
-    refine Finset.sum_congr rfl fun u _ => ?_
-    refine Finset.sum_congr rfl fun s _ => ?_
-    congr 1
-    ring
-  rw [hsplit]
-  have hinner : ∀ u ∈ range M,
-      ∑ s ∈ range 6, characteristic (6 * (base * M + u) + s) =
-        (if ratio 2 (base * M + u) = 0 then (1 : ℝ) else 0) +
-        (if ratio 2 (base * M + u) = 1 then (1 : ℝ) else 0) + 2 :=
-    fun u _ => sum_six_characteristic (base * M + u)
-  rw [Finset.sum_congr rfl hinner, Finset.sum_add_distrib, Finset.sum_add_distrib]
-  have hc0 : ∑ u ∈ range M, (if ratio 2 (base * M + u) = 0 then (1 : ℝ) else 0) =
-      (cnt 2 k base 0 : ℝ) := by
-    unfold cnt
+theorem jet_mod {i n : ℕ} (hi : 2 ≤ i) :
+    ((jet i n).1:ZMod 3)≠0 ∧ ((jet i n).2:ZMod 3)=(jet i n).1*score i n := by
+  induction n using Nat.strong_induction_on generalizing i with
+  | h n ih =>
+    by_cases hn : n=0
+    · subst n;simp [jet,score]
+    have hp := prime_unit hi
+    have hs := sq_one _ hp
+    obtain ⟨h0,h1⟩ := ih (n/primeAt i) (Nat.div_lt_self (by omega) (isPrime i).one_lt)
+      (i:=i+1) (by omega)
+    rw [jet_step,score_step]
+    dsimp [prepend]
     push_cast
-    refine Finset.sum_congr rfl fun u _ => by split_ifs <;> simp
-  have hc1 : ∑ u ∈ range M, (if ratio 2 (base * M + u) = 1 then (1 : ℝ) else 0) =
-      (cnt 2 k base 1 : ℝ) := by
-    unfold cnt
-    push_cast
-    refine Finset.sum_congr rfl fun u _ => by split_ifs <;> simp
-  rw [hc0, hc1]
-  simp only [Finset.sum_const, Finset.card_range, nsmul_eq_mul, Nat.cast_mul, Nat.cast_ofNat]
-  have hsum_nat := cnt_sum_eq_P 2 k base
-  have hsum_real : (cnt 2 k base 0 : ℝ) + (cnt 2 k base 1 : ℝ) + (cnt 2 k base 2 : ℝ) = (M : ℝ) := by
-    exact_mod_cast hsum_nat
-  have hbd_int := cnt_three_mul_bound k base
-  have hbd_real : |(3 : ℝ) * (cnt 2 k base 2 : ℝ) - (M : ℝ)| ≤ 2 := by
-    have h := abs_le.mp hbd_int
-    rw [abs_le]
-    constructor
-    · have h1 : (-2 : ℝ) ≤ ((3 * (cnt 2 k base 2 : ℤ) - (M : ℤ) : ℤ) : ℝ) := by exact_mod_cast h.1
-      push_cast at h1; linarith
-    · have h2 : ((3 * (cnt 2 k base 2 : ℤ) - (M : ℤ) : ℤ) : ℝ) ≤ (2 : ℝ) := by exact_mod_cast h.2
-      push_cast at h2; linarith
-  have hrewrite :
-      ((cnt 2 k base 0 : ℝ) + (cnt 2 k base 1 : ℝ) + (M : ℝ) * 2) - (4 / 9 : ℝ) * (6 * (M : ℝ)) =
-        -((3 : ℝ) * (cnt 2 k base 2 : ℝ) - (M : ℝ)) / 3 := by
-    linarith
-  rw [hrewrite, abs_div, abs_neg]
-  norm_num
+    refine ⟨mul_ne_zero (pow_ne_zero _ hp) h0,?_⟩
+    rw [h1]
+    generalize n % primeAt i=e
+    cases e with
+    | zero => simp
+    | succ e =>
+      simp only [Nat.add_one_sub_one,Nat.cast_succ,pow_succ]
+      linear_combination -((e:ZMod 3)+1)*(primeAt i:ZMod 3)^e*((jet (i+1) (n/primeAt i)).1:ZMod 3)*hs
+
+export OMA.S_oeis_a369653 (characteristic)
+
+def hit (a b : ZMod 3) : ℝ := if a=b then 1 else 0
+
+theorem six (t : ℕ) (r : Fin 6) :
+    characteristic (6*t+r.val) =
+      if r.val=0 then hit (score 2 t) 0 else if r.val=1 then hit (score 2 t) 1
+      else if 4 ≤ r.val then 1 else 0 := by
+  have ⟨h0,h1⟩ := jet_mod (i:=2) (n:=t) (by decide)
+  unfold characteristic hit
+  simp only [←ZMod.natCast_eq_zero_iff]
+  have h2 : (2:ZMod 3)=-1 := by decide
+  have h3 : (3:ZMod 3)=0 := by decide
+  have h6 : (6:ZMod 3)=0 := by decide
+  have h9 : (9:ZMod 3)=0 := by decide
+  have ee (v z : ZMod 3) (hv : v≠0) : v+2*(v*z)=0 ↔ z=1 := by
+    rw [show v+2*(v*z)=v*(1-z) by rw [h2];ring]
+    simp [hv,sub_eq_zero] <;> exact eq_comm
+  fin_cases r <;> rw [jet_step 0,jet_step 1] <;>
+    simp [primeAt,Nat.nth_prime_zero_eq_two,Nat.nth_prime_one_eq_three,prepend,
+      show 6*t = 2*(3*t) by omega,Nat.mul_add_div,Nat.mul_add_mod] <;>
+    push_cast <;> simp [h1,h0,h3,h6,h9,ee,show (2:ZMod 3)≠0 by decide]
+
+end
+end Conjectures.PrimorialDerivative
+
+/-! # Counting residues on a block of mixed-radix digits -/
+namespace Conjectures.PrimorialDerivative
+open Finset
+noncomputable section
+
+def width (i : ℕ) : ℕ → ℕ
+  | 0 => 1
+  | h+1 => primeAt i * width (i+1) h
+
+theorem width_pos (i h : ℕ) : 0 < width i h := by
+  induction h generalizing i with
+  | zero => simp [width]
+  | succ h ih => exact Nat.mul_pos (isPrime i).pos (ih _)
+
+theorem score_split (i h t r : ℕ) (hr : r < width i h) :
+    score i (width i h*t+r)=score i r+score (i+h) t := by
+  induction h generalizing i t r with
+  | zero =>
+    have : r=0 := by simpa [width] using hr
+    subst r;simp [width,show score i 0=0 by rw [score];simp]
+  | succ h ih =>
+    have hp := (isPrime i).pos
+    have hdiv : r/primeAt i < width (i+1) h :=
+      (Nat.div_lt_iff_lt_mul hp).mpr (by simpa [width,mul_comm] using hr)
+    rw [score_step i (width i (h+1)*t+r),score_step i r]
+    simp only [width,Nat.mul_assoc,Nat.mul_add_mod,Nat.mul_add_div hp]
+    rw [ih (i+1) t (r/primeAt i) hdiv]
+    simp [Nat.add_assoc,Nat.add_comm,Nat.add_left_comm,add_assoc]
+
+theorem sum_blocks (f : ℕ → ℝ) (t w b : ℕ) :
+    (∑ n∈range (b*w),f (t+n)) =
+    ∑ c∈range b,∑ r∈range w,f (t+c*w+r) := by
+  induction b with
+  | zero => simp
+  | succ b ih =>
+    rw [Nat.succ_mul,sum_range_add,ih,sum_range_succ]
+    simp [Nat.add_assoc]
+
+def centered (x a : ZMod 3) : ℝ := if x=a then 2 else -1
+
+theorem centered_abs (x a : ZMod 3) : |centered x a| ≤ 2 := by
+  unfold centered;split <;> norm_num
+
+private theorem triple (u v a : ZMod 3) (hu : u≠0) :
+    centered v a+centered (v+u) a+centered (v+2*u) a=0 := by
+  let c (x y : ZMod 3) : ℤ := if x=y then 2 else -1
+  have e : ∀ u v a : ZMod 3, u≠0 → c v a+c (v+u) a+c (v+2*u) a=0 := by decide
+  have e' := congrArg (Int.cast (R:=ℝ)) (e u v a hu)
+  push_cast [c] at e'
+  exact e'
+
+theorem bounded_sum {m : ℕ} (f : ℕ → ℝ) (B : ℝ) (h : ∀ j < m, |f j| ≤ B) :
+    |∑ j∈range m,f j| ≤ m*B := by
+  calc
+    _ ≤ ∑ j∈range m, |f j| := Finset.abs_sum_le_sum_abs _ _
+    _ ≤ ∑ _j∈range m,B := sum_le_sum (fun j hj => h j (mem_range.mp hj))
+    _ = _ := by simp
+
+theorem radix_error (p : ℕ) (u v a : ZMod 3) (hu : u≠0) :
+    |∑ d∈range p,centered (v+(d:ZMod 3)*u) a| ≤ 4 := by
+  let f (d : ℕ) := centered (v+(d:ZMod 3)*u) a
+  have e (b : ℕ) : ∑ r∈range 3,f (b*3+r)=0 := by
+    simp [f,sum_range_succ,show (3:ZMod 3)=0 by decide,triple u v a hu]
+  have b := sum_blocks f 0 3 (p/3)
+  simp only [zero_add] at b
+  simp only [e,sum_const_zero] at b
+  change |∑ d∈range p,f d| ≤ 4
+  conv_lhs => arg 1;rw [show p=p/3*3+p%3 by omega,sum_range_add,b,zero_add]
+  have h := bounded_sum (m:=p%3) (fun j => f (p/3*3+j)) 2 (fun _ _ => centered_abs _ _)
+  have hm : ((p%3:ℕ):ℝ) ≤ 2 := by exact_mod_cast (show p%3≤2 by omega)
   linarith
 
-private lemma partialSum_split (f : ℕ → ℝ) (B Q R : ℕ) :
-    partialSum f (Q * B + R) =
-      (∑ base ∈ range Q, ∑ t ∈ range B, f (base * B + t)) +
-      ∑ t ∈ range R, f (Q * B + t) := by
+theorem full_error (i h c : ℕ) (hi : 2 ≤ i) (a : ZMod 3) :
+    let w := width i h
+    let p := primeAt (i+h)
+    |∑ n∈range (p*w), centered (score i (c*(p*w)+n)) a| ≤ w*4 := by
+  dsimp only
+  let w := width i h
+  let p := primeAt (i+h)
+  have hp := (isPrime (i+h)).pos
+  have hu := prime_unit (i:=i+h) (by omega)
+  rw [sum_blocks (fun n => centered (score i n) a),sum_comm]
+  apply bounded_sum
+  intro r hr
+  have transform (d : ℕ) (hd : d < p) :
+      score i (c*(p*w)+d*w+r) =
+      (score i r+score (i+h+1) c)+(d:ZMod 3)*(p:ZMod 3) := by
+    rw [show c*(p*w)+d*w+r=w*(p*c+d)+r by ring,score_split _ _ _ _ hr,
+      score_step (i+h) (p*c+d)]
+    change _+((p:ZMod 3)*((p*c+d)%p:ℕ)+score (i+h+1) ((p*c+d)/p))=_
+    rw [Nat.mul_add_mod,Nat.mod_eq_of_lt hd,Nat.mul_add_div hp,Nat.div_eq_of_lt hd]
+    simp;ring
+  convert radix_error p (p:ZMod 3) (score i r+score (i+h+1) c) a hu using 2
+  apply sum_congr rfl
+  intro d hd
+  rw [transform d (mem_range.mp hd)]
+
+end
+end Conjectures.PrimorialDerivative
+
+/-! # Uniform distribution of the primorial logarithmic derivative modulo three -/
+namespace Conjectures.PrimorialDerivative
+open Finset Filter Topology
+noncomputable section
+
+export OMA.S_oeis_a369653 (partialSum average)
+
+theorem prefix_blocks (f : ℕ → ℝ) (N B : ℕ) (hB : 0 < B) :
+    partialSum f N = (∑ c∈range (N/B),∑ r∈range B,f (c*B+r)) +
+      ∑ r∈range (N%B),f (N/B*B+r) := by
+  have h := sum_blocks f 0 B (N/B)
+  simp only [zero_add] at h
   unfold partialSum
-  rw [Finset.sum_range_add]
-  congr 1
-  induction Q with
-  | zero => simp
-  | succ Q ih =>
-    rw [Nat.succ_mul, Finset.sum_range_add, ih, Finset.sum_range_succ]
+  conv_lhs => arg 1;rw [←Nat.div_add_mod' N B]
+  rw [sum_range_add,h]
 
-private lemma characteristic_nonneg (n : ℕ) : 0 ≤ characteristic n := by
-  unfold characteristic
-  split_ifs <;> norm_num
-
-private lemma characteristic_le_one (n : ℕ) : characteristic n ≤ 1 := by
-  unfold characteristic
-  split_ifs <;> norm_num
-
-private theorem main_proof : Tendsto (average characteristic) atTop (nhds (4 / 9)) := by
-  rw [Metric.tendsto_atTop]
-  intro ε hε
-  obtain ⟨k, hk⟩ := exists_nat_gt (2 / (9 * ε))
-  have hk_lt_P : (k : ℝ) < (P 2 k : ℝ) := by
-    have h1 : k < 2 ^ k := Nat.lt_two_pow_self
-    have h2 : 2 ^ k ≤ P 2 k := two_pow_le_P 2 k
-    exact_mod_cast lt_of_lt_of_le h1 h2
-  set M := P 2 k
-  set B := 6 * M
-  have hM_pos_nat : 0 < M := P_pos 2 k
-  have hB_pos_nat : 0 < B := by omega
-  have hB_pos : (0 : ℝ) < (B : ℝ) := by exact_mod_cast hB_pos_nat
-  have hterm1 : (2 / 3 : ℝ) / (B : ℝ) < ε / 2 := by
-    have hM_gt : 2 / (9 * ε) < (M : ℝ) := lt_trans hk hk_lt_P
-    have h1 : 2 < (M : ℝ) * (9 * ε) := (div_lt_iff₀ (by positivity)).mp hM_gt
-    rw [div_lt_iff₀ hB_pos]
-    have hB_eq : (B : ℝ) = 6 * (M : ℝ) := by push_cast [B]; ring
-    rw [hB_eq]
+theorem average_error (i h N : ℕ) (hi : 2  ≤  i) (hN : 0 < N) (a : ZMod 3) :
+    let p := primeAt (i+h)
+    let w := width i h
+    |average (fun j => centered (score i j) a) N|  ≤ 
+      4/(p:ℝ)+(2*(p*w:ℕ):ℝ)/N := by
+  dsimp only
+  let p := primeAt (i+h)
+  let w := width i h
+  let f := fun j => centered (score i j) a
+  have hp := (isPrime (i+h)).pos
+  have hw := width_pos i h
+  have hB : 0 < p*w := Nat.mul_pos hp hw
+  have hn' : (0:ℝ) < N := by exact_mod_cast hN
+  have hp' : (0:ℝ) < p := by exact_mod_cast hp
+  have big := bounded_sum (m:=N/(p*w)) (fun c => ∑ r∈range (p*w),f (c*(p*w)+r))
+    ((w:ℝ)*4) (fun c _ => full_error i h c hi a)
+  have rem := bounded_sum (m:=N%(p*w)) (fun r => f (N/(p*w)*(p*w)+r)) 2
+    (fun _ _ => centered_abs _ _)
+  have q : ((N/(p*w):ℕ):ℝ)*(p*w)  ≤  N := by exact_mod_cast Nat.div_mul_le_self N (p*w)
+  have r : ((N%(p*w):ℕ):ℝ)  ≤  p*w := by exact_mod_cast (Nat.mod_lt N hB).le
+  have main : |partialSum f N|  ≤  (N:ℝ)*(4/p)+2*(p*w) := by
+    rw [prefix_blocks f N (p*w) hB]
+    apply (abs_add_le ..).trans
+    have x : ((N/(p*w):ℕ):ℝ)*(w*4)  ≤  (N:ℝ)*(4/p) := by
+      rw [←mul_div_assoc,le_div_iff₀ hp']
+      nlinarith
     linarith
-  obtain ⟨N0, hN0⟩ := exists_nat_gt (2 * (B : ℝ) / ε)
-  refine ⟨max N0 1, fun N hN => ?_⟩
-  have hN_ge_N0 : N0 ≤ N := le_trans (le_max_left _ _) hN
-  have hN_pos : (0 : ℝ) < (N : ℝ) := by
-    have : 1 ≤ N := le_trans (le_max_right _ _) hN
-    exact_mod_cast this
-  have hterm2 : (B : ℝ) / (N : ℝ) < ε / 2 := by
-    have hN_gt : 2 * (B : ℝ) / ε < (N : ℝ) := lt_of_lt_of_le hN0 (by exact_mod_cast hN_ge_N0)
-    have h1 : 2 * (B : ℝ) < (N : ℝ) * ε := (div_lt_iff₀ hε).mp hN_gt
-    rw [div_lt_iff₀ hN_pos]
-    linarith
-  set Q := N / B
-  set R := N % B
-  have hN_eq : N = Q * B + R := by
-    rw [mul_comm]
-    exact (Nat.div_add_mod N B).symm
-  have hR_lt : R < B := Nat.mod_lt N hB_pos_nat
-  have hN_real : (N : ℝ) = (Q : ℝ) * (B : ℝ) + (R : ℝ) := by exact_mod_cast hN_eq
-  rw [Real.dist_eq, average]
-  have hdiff : partialSum characteristic N / (N : ℝ) - 4 / 9 =
-      (partialSum characteristic N - (4 / 9 : ℝ) * (N : ℝ)) / (N : ℝ) := by
-    have hN_ne : (N : ℝ) ≠ 0 := ne_of_gt hN_pos
-    field_simp [hN_ne]
-  rw [hdiff, abs_div, abs_of_pos hN_pos]
-  have hsplit : partialSum characteristic N - (4 / 9 : ℝ) * (N : ℝ) =
-      (∑ base ∈ range Q,
-        ((∑ t ∈ range B, characteristic (base * B + t)) - (4 / 9 : ℝ) * (B : ℝ))) +
-      ((∑ t ∈ range R, characteristic (Q * B + t)) - (4 / 9 : ℝ) * (R : ℝ)) := by
-    conv_lhs => rw [hN_eq]
-    rw [partialSum_split, Finset.sum_sub_distrib, Finset.sum_const, Finset.card_range, nsmul_eq_mul]
-    push_cast
-    ring
-  have hpart1 :
-      |∑ base ∈ range Q,
-        ((∑ t ∈ range B, characteristic (base * B + t)) - (4 / 9 : ℝ) * (B : ℝ))| ≤
-        (Q : ℝ) * (2 / 3 : ℝ) := by
-    calc |∑ base ∈ range Q,
-            ((∑ t ∈ range B, characteristic (base * B + t)) - (4 / 9 : ℝ) * (B : ℝ))|
-        ≤ ∑ base ∈ range Q,
-            |(∑ t ∈ range B, characteristic (base * B + t)) - (4 / 9 : ℝ) * (B : ℝ)| :=
-          Finset.abs_sum_le_sum_abs _ _
-      _ ≤ ∑ _base ∈ range Q, (2 / 3 : ℝ) :=
-          Finset.sum_le_sum fun base _ => block_sum_bound k base
-      _ = (Q : ℝ) * (2 / 3 : ℝ) := by simp
-  have hpart2 :
-      |(∑ t ∈ range R, characteristic (Q * B + t)) - (4 / 9 : ℝ) * (R : ℝ)| ≤ (B : ℝ) := by
-    have hrem_nn : 0 ≤ ∑ t ∈ range R, characteristic (Q * B + t) :=
-      Finset.sum_nonneg fun t _ => characteristic_nonneg _
-    have hrem_le : ∑ t ∈ range R, characteristic (Q * B + t) ≤ (R : ℝ) := by
-      calc ∑ t ∈ range R, characteristic (Q * B + t)
-          ≤ ∑ _t ∈ range R, (1 : ℝ) := Finset.sum_le_sum fun t _ => characteristic_le_one _
-        _ = (R : ℝ) := by simp
-    have hR_le_B : (R : ℝ) ≤ (B : ℝ) := by exact_mod_cast le_of_lt hR_lt
-    rw [abs_le]
-    constructor <;> linarith
-  have htot : |partialSum characteristic N - (4 / 9 : ℝ) * (N : ℝ)| ≤
-      (Q : ℝ) * (2 / 3 : ℝ) + (B : ℝ) := by
-    rw [hsplit]
-    exact le_trans (abs_add_le _ _) (add_le_add hpart1 hpart2)
-  have hQ_div : (Q : ℝ) * (2 / 3 : ℝ) / (N : ℝ) ≤ (2 / 3 : ℝ) / (B : ℝ) := by
-    have hQB_le_N : (Q : ℝ) * (B : ℝ) ≤ (N : ℝ) := by
-      rw [hN_real]
-      have : (0 : ℝ) ≤ (R : ℝ) := Nat.cast_nonneg R
-      linarith
-    rw [div_le_div_iff₀ hN_pos hB_pos]
-    nlinarith
-  calc |partialSum characteristic N - (4 / 9 : ℝ) * (N : ℝ)| / (N : ℝ)
-      ≤ ((Q : ℝ) * (2 / 3 : ℝ) + (B : ℝ)) / (N : ℝ) :=
-        div_le_div_of_nonneg_right htot (le_of_lt hN_pos)
-    _ = (Q : ℝ) * (2 / 3 : ℝ) / (N : ℝ) + (B : ℝ) / (N : ℝ) := add_div _ _ _
-    _ ≤ (2 / 3 : ℝ) / (B : ℝ) + (B : ℝ) / (N : ℝ) := add_le_add hQ_div le_rfl
-    _ < ε / 2 + ε / 2 := add_lt_add hterm1 hterm2
-    _ = ε := add_halves ε
+  change |partialSum f N/(N:ℝ)|  ≤  _
+  rw [abs_div,abs_of_pos hn',div_le_iff₀ hn']
+  push_cast
+  field_simp at main ⊢
+  <;> nlinarith
 
-end OMA.S_oeis_a369653_Proof
+theorem score_density (i : ℕ) (hi : 2  ≤  i) (a : ZMod 3) :
+    Tendsto (average (fun j => centered (score i j) a)) atTop (𝓝 0) := by
+  apply Metric.tendsto_nhds.mpr
+  intro ε he
+  obtain ⟨h,hh⟩ := exists_nat_gt (8/ε)
+  have hp : h  ≤  primeAt (i+h) := le_trans (by omega : h ≤ i+h)
+    ((Nat.nth_strictMono Nat.infinite_setOfPred_prime).id_le (i+h))
+  have hpr : (0:ℝ) < primeAt (i+h) := by exact_mod_cast (isPrime (i+h)).pos
+  have hh' : 4/(primeAt (i+h):ℝ) < ε/2 := by
+    have hh₂ : (h:ℝ)  ≤  primeAt (i+h) := by exact_mod_cast hp
+    rw [div_lt_iff₀ hpr]
+    have := (div_lt_iff₀ he).mp hh
+    nlinarith [mul_le_mul_of_nonneg_right hh₂ he.le]
+  have ht := tendsto_const_div_atTop_nhds_zero_nat (2*(primeAt (i+h)*width i h:ℕ):ℝ)
+  filter_upwards [eventually_gt_atTop 0,(tendsto_order.mp ht).2 (ε/2) (by positivity)] with N hN htail
+  rw [Real.dist_eq,sub_zero]
+  exact (average_error i h N hi hN a).trans_lt (by linarith)
 
-theorem OMA.solution : type_of% @OMA.S_oeis_a369653.main :=
-  OMA.S_oeis_a369653_Proof.main_proof
+end
+end Conjectures.PrimorialDerivative
+
+/-! # Karttunen's 4/9 conjecture for the primorial-base arithmetic derivative -/
+namespace Conjectures.PrimorialDerivative
+open Finset Filter Topology
+noncomputable section
+
+private def g (a : ZMod 3) (t : ℕ) := centered (score 2 t) a
+
+private theorem six_sum (t : ℕ) :
+    ∑ r∈range 6,characteristic (t*6+r)=(g 0 t+g 1 t+8)/3 := by
+  rw [← Fin.sum_univ_eq_sum_range]
+  simp_rw [mul_comm t 6,six]
+  simp only [Fin.sum_univ_succ, Finset.univ_eq_empty, Finset.sum_empty,
+    Fin.val_zero, Fin.val_succ]
+  norm_num [g,centered,hit] <;> split_ifs <;> norm_num
+
+private def rest (N : ℕ) : ℝ :=
+  (∑ r∈range (N%6),characteristic (N/6*6+r))/N
+
+private theorem rest_zero : Tendsto rest atTop (𝓝 0) := by
+  apply tendsto_of_tendsto_of_tendsto_of_le_of_le (g:=fun _ => (0:ℝ))
+    (h:=fun N : ℕ => 6/(N:ℝ)) tendsto_const_nhds (tendsto_const_div_atTop_nhds_zero_nat 6)
+  · intro N
+    unfold rest
+    apply div_nonneg _ (by positivity)
+    apply sum_nonneg
+    intro _ _
+    unfold characteristic
+    split <;> norm_num
+  · intro N
+    apply div_le_div_of_nonneg_right _ (by positivity)
+    calc
+      _  ≤  ∑ _r∈range (N%6),(1:ℝ) := by
+        apply sum_le_sum
+        intro _ _
+        unfold characteristic
+        split <;> norm_num
+      _  ≤  (6:ℝ) := by simp; exact_mod_cast (show N%6 ≤ 6 by omega)
+
+private theorem decompose (N : ℕ) (hN : 6  ≤  N) : average characteristic N =
+    ((average (g 0) (N/6)+average (g 1) (N/6)+8)/3) *
+      Conjectures.FactorialAverages.flRatio N 6+rest N := by
+  have h : (0:ℝ) < ((N/6:ℕ):ℝ) := by exact_mod_cast (show 0 < N/6 by omega)
+  have h' : (0:ℝ) < N := by exact_mod_cast (show 0 < N by omega)
+  unfold average
+  rw [prefix_blocks characteristic N 6 (by decide)]
+  simp_rw [six_sum]
+  simp only [←sum_div,sum_add_distrib,sum_const,card_range,nsmul_eq_mul]
+  unfold partialSum Conjectures.FactorialAverages.flRatio rest
+  field_simp
+  <;> ring
+
+theorem asymptotic_mean : Tendsto (average characteristic) atTop (𝓝 (4/9)) := by
+  have D := Conjectures.FactorialAverages.div_atTop 6 (by decide)
+  have h0 := (score_density 2 (by decide) 0).comp D
+  have h1 := (score_density 2 (by decide) 1).comp D
+  have h := (((h0.add h1).add_const (8:ℝ)).div_const 3).mul
+    (Conjectures.FactorialAverages.flRatio_limit 6 (by decide))
+  have t := h.add rest_zero
+  apply Tendsto.congr' _ (by convert t using 1 <;> norm_num)
+  filter_upwards [eventually_ge_atTop 6] with N hN
+  exact (decompose N hN).symm
+
+end
+end Conjectures.PrimorialDerivative
+
+theorem OMA.solution : type_of% @OMA.S_oeis_a369653.main := Conjectures.PrimorialDerivative.asymptotic_mean

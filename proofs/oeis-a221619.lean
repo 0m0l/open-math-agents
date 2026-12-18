@@ -44,7 +44,7 @@ lemma valid_cons {n : ℕ} (x : Equiv.Perm (Fin 4)) (g : Fin (n + 1) → Equiv.P
       induction j using Fin.cases with
       | zero => simp at hij
       | succ j =>
-        simp only [Fin.cons_succ]
+        simp
         exact hg i j (by simp at hij; omega)
 
 lemma a_succ (n : ℕ) : a (n + 1) = ∑ p : Equiv.Perm (Fin 4), W n p := by
@@ -61,7 +61,7 @@ lemma W_zero (p : Equiv.Perm (Fin 4)) : W 0 p = 1 := by
   rw [Finset.card_eq_one]
   refine ⟨fun _ => p, ?_⟩
   ext f
-  simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_singleton]
+  simp
   constructor
   · rintro ⟨_, hf⟩
     funext i
@@ -91,7 +91,7 @@ lemma W_succ (n : ℕ) (x : Equiv.Perm (Fin 4)) :
       (((univ : Finset (Fin (n + 1) → Equiv.Perm (Fin 4))).filter
         (fun g => des x ≤ des (g 0) ∧ Valid g)).map (consEmb n x)) := by
     ext f
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_map, consEmb_apply]
+    simp [consEmb_apply]
     constructor
     · rintro ⟨hv, h0⟩
       refine ⟨Fin.tail f, ?_, ?_⟩
@@ -109,17 +109,12 @@ lemma W_succ (n : ℕ) (x : Equiv.Perm (Fin 4)) :
   split_ifs with hxy
   · congr 1
     ext g
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and]
-    constructor
-    · rintro ⟨⟨_, hg⟩, h0⟩
-      exact ⟨hg, h0⟩
-    · rintro ⟨hg, h0⟩
-      exact ⟨⟨h0 ▸ hxy, hg⟩, h0⟩
+    simp
+    grind
   · rw [Finset.card_eq_zero]
     ext g
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.notMem_empty, iff_false]
-    rintro ⟨⟨hle, _⟩, h0⟩
-    exact hxy (h0 ▸ hle)
+    simp
+    grind
 
 /-- Eulerian numbers for four letters. -/
 def w : ℕ → ℤ
@@ -132,7 +127,7 @@ lemma des_lt (q : Equiv.Perm (Fin 4)) : des q < 4 := by
   unfold des
   have := Finset.card_le_univ
     ((Finset.univ : Finset (Fin 3)).filter (fun i => q i.succ < q i.castSucc))
-  simp only [Fintype.card_fin] at this
+  simp at this
   omega
 
 lemma E_card (d : ℕ) (hd : d < 4) :
@@ -162,12 +157,7 @@ lemma W_eq_V (n : ℕ) (p : Equiv.Perm (Fin 4)) : (W n p : ℤ) = V n (des p) :=
   | succ n ih =>
     rw [W_succ, V_succ]
     push_cast
-    have h : ∀ q : Equiv.Perm (Fin 4),
-        (if des p ≤ des q then (W n q : ℤ) else 0) =
-          (fun d => if des p ≤ d then V n d else 0) (des q) := fun q => by
-      simp only [ih q]
-    rw [Finset.sum_congr rfl (fun q _ => h q)]
-    exact sum_by_des (fun d => if des p ≤ d then V n d else 0)
+    simpa only [ih] using sum_by_des (fun d => if des p ≤ d then V n d else 0)
 
 lemma a_V (n : ℕ) : (a (n + 1) : ℤ) = ∑ d ∈ Finset.range 4, w d * V n d := by
   rw [a_succ]
@@ -182,14 +172,14 @@ lemma V_rec (n d : ℕ) (hd : d < 4) :
     rw [show n + 1 + 4 = (n + 4) + 1 by omega, show n + 1 + 3 = (n + 3) + 1 by omega,
       show n + 1 + 2 = (n + 2) + 1 by omega, V_succ (n + 4), V_succ (n + 3), V_succ (n + 2),
       V_succ (n + 1), V_succ n]
-    simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add]
+    simp [Finset.sum_range_succ, Finset.sum_range_zero]
     rw [ih 0 (by norm_num), ih 1 (by norm_num), ih 2 (by norm_num), ih 3 (by norm_num)]
     split_ifs <;> ring
 
 lemma a_rec (n : ℕ) :
     (a (n + 5) : ℤ) = 24 * a (n + 4) - 166 * a (n + 3) + 264 * a (n + 2) - 121 * a (n + 1) := by
   rw [a_V (n + 4), a_V (n + 3), a_V (n + 2), a_V (n + 1), a_V n]
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add]
+  simp [Finset.sum_range_succ, Finset.sum_range_zero]
   rw [V_rec n 0 (by norm_num), V_rec n 1 (by norm_num), V_rec n 2 (by norm_num),
     V_rec n 3 (by norm_num)]
   ring
@@ -208,11 +198,11 @@ theorem gf : PowerSeries.mk (fun n => if n = 0 then (0 : ℤ) else (a n : ℤ)) 
   have e1 : A * ((1 - X) ^ 2 * (1 - 11 * X) ^ 2) =
       A - C 24 * (A * X ^ 1) + C 166 * (A * X ^ 2) - C 264 * (A * X ^ 3) +
         C 121 * (A * X ^ 4) := by
-    simp only [map_ofNat]
+    simp
     ring
   have e2 : (X : ℤ⟦X⟧) * (12 - 11 * X) * (2 - 12 * X + 11 * X ^ 2) =
       X ^ 1 * C 24 - X ^ 2 * C 166 + X ^ 3 * C 264 - X ^ 4 * C 121 := by
-    simp only [map_ofNat]
+    simp
     ring
   rw [e1, e2]
   ext n
@@ -223,13 +213,9 @@ theorem gf : PowerSeries.mk (fun n => if n = 0 then (0 : ℤ) else (a n : ℤ)) 
   · interval_cases n <;> simp [v1, v2, v3, v4]
   · obtain ⟨m, rfl⟩ : ∃ m, n = m + 5 := ⟨n - 5, by omega⟩
     have h := a_rec m
-    simp only [show m + 5 - 1 = m + 4 by omega, show m + 5 - 2 = m + 3 by omega,
-      show m + 5 - 3 = m + 2 by omega, show m + 5 - 4 = m + 1 by omega,
-      show ¬ m + 5 = 0 by omega, show ¬ m + 4 = 0 by omega, show ¬ m + 3 = 0 by omega,
-      show ¬ m + 2 = 0 by omega, show ¬ m + 1 = 0 by omega, show 4 ≤ m + 5 by omega,
-      show 3 ≤ m + 5 by omega, show 2 ≤ m + 5 by omega, show 1 ≤ m + 5 by omega,
-      show ¬ m + 5 = 4 by omega, show ¬ m + 5 = 3 by omega, show ¬ m + 5 = 2 by omega,
-      show ¬ m + 5 = 1 by omega, if_true, if_false]
+    simp (disch := omega) only [if_pos, if_neg,
+      show m + 5 - 1 = m + 4 by omega, show m + 5 - 2 = m + 3 by omega,
+      show m + 5 - 3 = m + 2 by omega, show m + 5 - 4 = m + 1 by omega]
     rw [h]
     ring
 

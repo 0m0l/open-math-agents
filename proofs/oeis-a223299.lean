@@ -19,29 +19,20 @@ private lemma totals (n : ℕ) : a (n+1) = (rows.map (count n)).sum := by
 private lemma sum_relation (rs : List Row) (u v w : Row → ℕ)
     (h : ∀ r ∈ rs, u r + 12*v r = 11*w r) :
     (rs.map u).sum + 12*(rs.map v).sum = 11*(rs.map w).sum := by
-  induction rs with
-  | nil => simp
-  | cons r rs ih =>
-    have hh := h r (by simp)
-    have ht := ih (fun s hs => h s (List.mem_cons_of_mem r hs))
-    simp only [List.map_cons, List.sum_cons]
-    omega
+  simpa only [List.sum_map_add, List.sum_map_mul_left] using
+    congrArg List.sum (List.map_congr_left h)
 
 -- Each oriented edge has 6, 9, or 12 possible successors. The sum of their
 -- degrees is eleven times its degree minus twelve, as checked on all 36 rows.
+set_option maxRecDepth 8192 in
 private lemma rows_rec (n : ℕ) (r : Row) (hr : r ∈ rows) :
     count (n+2) r + 12*count n r = 11*count (n+1) r := by
   induction n generalizing r with
   | zero =>
-    have table : rows.all (fun x =>
-        decide (((after x).map (fun y => (after y).length)).sum + 12 = 11*(after x).length)) = true := by
-      decide
-    have hd := of_decide_eq_true ((List.all_eq_true.mp table) r hr)
-    have g0 : count 0 = fun _ => 1 := rfl
-    have g1 : count 1 = fun s => (after s).length := by
-      funext s
-      simp [step 0, g0]
-    simpa only [step 1 r, g1, g0, Nat.mul_one] using hd
+    have table : rows.all (fun r =>
+        decide (count 2 r + 12 * count 0 r = 11 * count 1 r)) = true := by
+      decide +kernel
+    exact of_decide_eq_true ((List.all_eq_true.mp table) r hr)
   | succ n ih =>
     rw [step (n+2) r, step n r, step (n+1) r]
     exact sum_relation _ _ _ _ (fun s hs => ih s (List.mem_filter.mp hs).1)

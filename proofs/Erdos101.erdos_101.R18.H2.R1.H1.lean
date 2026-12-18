@@ -1,373 +1,198 @@
 import OMAReductions.R_Erdos101_erdos_101_R18_H2_R1
-import Mathlib
 
--- Step Erdos101.erdos_101.R18.H2.R1.H1: a 4-coloring of S makes at least 3 / 32 of the given
--- four-point lines rainbow (one point of each color). A pair (A, B) of subsets of S colors x by
--- (x in A, x in B). For a line L with S n L = {e 0, e 1, e 2, e 3} and a permutation s of Fin 4,
--- the pairs coloring e k with s k for every k are those with prescribed traces of A and B on these
--- four points, so there are 2 ^ (|S| - 4) * 2 ^ (|S| - 4) of them; different permutations give
--- disjoint sets of pairs, and each such pair makes L rainbow, so at least 24 * 4 ^ (|S| - 4) of the
--- 4 ^ |S| pairs make L rainbow. Averaging over all pairs gives one with at least 24 / 256 = 3 / 32 of
--- the lines rainbow; its color classes are the four parts.
-
-namespace OMAStepE101Rainbow
+namespace OMA.P_Erdos101_erdos_101_R18_H2_R1_H1
 
 open Finset EuclideanGeometry
+open scoped BigOperators Classical
 
-variable {α : Type*} [DecidableEq α]
 
-/-- Subsets of `s` with a prescribed trace on `B ⊆ s`. -/
-theorem card_trace (s B U : Finset α) (hB : B ⊆ s) (hU : U ⊆ B) :
-    (s.powerset.filter (fun V => V ∩ B = U)).card = 2 ^ (s.card - B.card) := by
-  have h : (s.powerset.filter (fun V => V ∩ B = U)).card = (s \ B).powerset.card := by
-    refine Finset.card_nbij' (fun V => V \ B) (fun W => W ∪ U) ?_ ?_ ?_ ?_
-    · intro V hV
-      simp only [Finset.coe_filter, Finset.mem_powerset, Set.mem_setOf_eq] at hV
-      simp only [Finset.coe_powerset, Set.mem_preimage, Set.mem_powerset_iff, Finset.coe_subset]
-      exact Finset.sdiff_subset_sdiff hV.1 le_rfl
-    · intro W hW
-      simp only [Finset.coe_powerset, Set.mem_preimage, Set.mem_powerset_iff,
-        Finset.coe_subset] at hW
-      simp only [Finset.coe_filter, Finset.mem_powerset, Set.mem_setOf_eq]
-      refine ⟨Finset.union_subset (hW.trans Finset.sdiff_subset) (hU.trans hB), ?_⟩
-      ext x
-      simp only [Finset.mem_inter, Finset.mem_union]
-      constructor
-      · rintro ⟨hx | hx, hxB⟩
-        · exact absurd hxB (Finset.mem_sdiff.mp (hW hx)).2
-        · exact hx
-      · intro hx
-        exact ⟨Or.inr hx, hU hx⟩
-    · intro V hV
-      simp only [Finset.coe_filter, Finset.mem_powerset, Set.mem_setOf_eq] at hV
-      show V \ B ∪ U = V
-      rw [← hV.2, Finset.sdiff_union_inter]
-    · intro W hW
-      simp only [Finset.coe_powerset, Set.mem_preimage, Set.mem_powerset_iff,
-        Finset.coe_subset] at hW
-      show (W ∪ U) \ B = W
-      ext x
-      simp only [Finset.mem_sdiff, Finset.mem_union]
-      constructor
-      · rintro ⟨hx | hx, hxB⟩
-        · exact hx
-        · exact absurd (hU hx) hxB
-      · intro hx
-        exact ⟨Or.inl hx, (Finset.mem_sdiff.mp (hW hx)).2⟩
-  rw [h, Finset.card_powerset, Finset.card_sdiff_of_subset hB]
-
-/-- The color of `x` given by the pair `(A, B)`. -/
-def color (A B : Finset α) (x : α) : Fin 4 :=
-  if x ∈ A then (if x ∈ B then 3 else 2) else (if x ∈ B then 1 else 0)
-
-theorem color_eq_iff (A B : Finset α) (x : α) (i : Fin 4) :
-    color A B x = i ↔ ((x ∈ A ↔ (i = 2 ∨ i = 3)) ∧ (x ∈ B ↔ (i = 1 ∨ i = 3))) := by
-  unfold color
-  by_cases hA : x ∈ A <;> by_cases hB : x ∈ B <;> fin_cases i <;> simp [hA, hB]
-
-theorem mem_W_iff (W : Fin 4 → Finset α) (hW : Pairwise (fun i j => Disjoint (W i) (W j)))
-    {x : α} {i : Fin 4} (hx : x ∈ W i) (j : Fin 4) : x ∈ W j ↔ i = j := by
-  constructor
-  · intro hj
-    by_contra hne
-    exact disjoint_left.mp (hW hne) hx hj
-  · rintro rfl
-    exact hx
-
-theorem mem_X_iff (W : Fin 4 → Finset α) (x : α) :
-    x ∈ W 0 ∪ W 1 ∪ W 2 ∪ W 3 ↔ ∃ i, x ∈ W i := by
-  simp only [mem_union]
-  constructor
-  · rintro (((h | h) | h) | h)
-    exacts [⟨0, h⟩, ⟨1, h⟩, ⟨2, h⟩, ⟨3, h⟩]
-  · rintro ⟨i, h⟩
-    fin_cases i <;> simp_all
-
-theorem good_iff (G A B : Finset α) (W : Fin 4 → Finset α)
-    (hW : Pairwise (fun i j => Disjoint (W i) (W j))) (hWG : ∀ i, W i ⊆ G) :
-    (∀ i, W i ⊆ G.filter (fun x => color A B x = i)) ↔
-      (A ∩ (W 0 ∪ W 1 ∪ W 2 ∪ W 3) = W 2 ∪ W 3 ∧ B ∩ (W 0 ∪ W 1 ∪ W 2 ∪ W 3) = W 1 ∪ W 3) := by
-  constructor
-  · intro h
-    have hc : ∀ i, ∀ x ∈ W i, color A B x = i := fun i x hx => (mem_filter.mp (h i hx)).2
-    constructor
-    · ext x
-      rw [mem_inter, mem_X_iff, mem_union]
-      constructor
-      · rintro ⟨hxA, j, hxj⟩
-        rcases ((color_eq_iff A B x j).mp (hc j x hxj)).1.mp hxA with rfl | rfl
-        · exact Or.inl hxj
-        · exact Or.inr hxj
-      · rintro (hx2 | hx3)
-        · exact ⟨((color_eq_iff A B x 2).mp (hc 2 x hx2)).1.mpr (Or.inl rfl), 2, hx2⟩
-        · exact ⟨((color_eq_iff A B x 3).mp (hc 3 x hx3)).1.mpr (Or.inr rfl), 3, hx3⟩
-    · ext x
-      rw [mem_inter, mem_X_iff, mem_union]
-      constructor
-      · rintro ⟨hxB, j, hxj⟩
-        rcases ((color_eq_iff A B x j).mp (hc j x hxj)).2.mp hxB with rfl | rfl
-        · exact Or.inl hxj
-        · exact Or.inr hxj
-      · rintro (hx1 | hx3)
-        · exact ⟨((color_eq_iff A B x 1).mp (hc 1 x hx1)).2.mpr (Or.inl rfl), 1, hx1⟩
-        · exact ⟨((color_eq_iff A B x 3).mp (hc 3 x hx3)).2.mpr (Or.inr rfl), 3, hx3⟩
-  · rintro ⟨hA, hB⟩ i x hx
-    have hxX : x ∈ W 0 ∪ W 1 ∪ W 2 ∪ W 3 := (mem_X_iff W x).mpr ⟨i, hx⟩
-    refine mem_filter.mpr ⟨hWG i hx, (color_eq_iff A B x i).mpr ⟨⟨?_, ?_⟩, ⟨?_, ?_⟩⟩⟩
-    · intro hxA
-      have hmem : x ∈ W 2 ∪ W 3 := by
-        rw [← hA]
-        exact mem_inter.mpr ⟨hxA, hxX⟩
-      rcases mem_union.mp hmem with h2 | h3
-      · exact Or.inl ((mem_W_iff W hW hx 2).mp h2)
-      · exact Or.inr ((mem_W_iff W hW hx 3).mp h3)
-    · rintro (rfl | rfl)
-      · have hmem : x ∈ A ∩ (W 0 ∪ W 1 ∪ W 2 ∪ W 3) := by
-          rw [hA]
-          exact mem_union_left _ hx
-        exact (mem_inter.mp hmem).1
-      · have hmem : x ∈ A ∩ (W 0 ∪ W 1 ∪ W 2 ∪ W 3) := by
-          rw [hA]
-          exact mem_union_right _ hx
-        exact (mem_inter.mp hmem).1
-    · intro hxB
-      have hmem : x ∈ W 1 ∪ W 3 := by
-        rw [← hB]
-        exact mem_inter.mpr ⟨hxB, hxX⟩
-      rcases mem_union.mp hmem with h1 | h3
-      · exact Or.inl ((mem_W_iff W hW hx 1).mp h1)
-      · exact Or.inr ((mem_W_iff W hW hx 3).mp h3)
-    · rintro (rfl | rfl)
-      · have hmem : x ∈ B ∩ (W 0 ∪ W 1 ∪ W 2 ∪ W 3) := by
-          rw [hB]
-          exact mem_union_left _ hx
-        exact (mem_inter.mp hmem).1
-      · have hmem : x ∈ B ∩ (W 0 ∪ W 1 ∪ W 2 ∪ W 3) := by
-          rw [hB]
-          exact mem_union_right _ hx
-        exact (mem_inter.mp hmem).1
-
-/-- The singleton classes given by an enumeration `e` of four points and a permutation `σ`. -/
-def Wp (e : Fin 4 → α) (σ : Equiv.Perm (Fin 4)) (i : Fin 4) : Finset α := {e (σ.symm i)}
-
-/-- Each point of `T` gets its own color. -/
-abbrev Rainbow (c : α → Fin 4) (T : Finset α) : Prop :=
-  ∀ i, (T.filter (fun x => c x = i)).card = 1
-
-theorem count_perm (S : Finset α) (e : Fin 4 → α) (he : Function.Injective e)
-    (heS : ∀ k, e k ∈ S) (σ : Equiv.Perm (Fin 4)) :
-    ((S.powerset ×ˢ S.powerset).filter (fun AB =>
-      ∀ i, Wp e σ i ⊆ S.filter (fun x => color AB.1 AB.2 x = i))).card =
-        2 ^ (S.card - 4) * 2 ^ (S.card - 4) := by
-  have hW : Pairwise (fun i j => Disjoint (Wp e σ i) (Wp e σ j)) := by
-    intro i j hij
-    unfold Wp
-    rw [disjoint_singleton]
-    intro h
-    exact hij (σ.symm.injective (he h))
-  have hWG : ∀ i, Wp e σ i ⊆ S := fun i => singleton_subset_iff.mpr (heS _)
-  have hX : Wp e σ 0 ∪ Wp e σ 1 ∪ Wp e σ 2 ∪ Wp e σ 3 = univ.image e := by
-    ext x
-    rw [mem_X_iff (Wp e σ), mem_image]
-    constructor
-    · rintro ⟨i, hi⟩
-      unfold Wp at hi
-      exact ⟨σ.symm i, mem_univ _, (mem_singleton.mp hi).symm⟩
-    · rintro ⟨k, _, rfl⟩
-      refine ⟨σ k, ?_⟩
-      unfold Wp
-      rw [Equiv.symm_apply_apply]
-      exact mem_singleton_self _
-  have hXS : Wp e σ 0 ∪ Wp e σ 1 ∪ Wp e σ 2 ∪ Wp e σ 3 ⊆ S :=
-    union_subset (union_subset (union_subset (hWG 0) (hWG 1)) (hWG 2)) (hWG 3)
-  have hX4 : (Wp e σ 0 ∪ Wp e σ 1 ∪ Wp e σ 2 ∪ Wp e σ 3).card = 4 := by
-    rw [hX, card_image_of_injective _ he, card_univ, Fintype.card_fin]
-  have hPA : Wp e σ 2 ∪ Wp e σ 3 ⊆ Wp e σ 0 ∪ Wp e σ 1 ∪ Wp e σ 2 ∪ Wp e σ 3 := by
-    intro x hx
-    rw [mem_X_iff (Wp e σ)]
-    rcases mem_union.mp hx with h | h
-    · exact ⟨2, h⟩
-    · exact ⟨3, h⟩
-  have hPB : Wp e σ 1 ∪ Wp e σ 3 ⊆ Wp e σ 0 ∪ Wp e σ 1 ∪ Wp e σ 2 ∪ Wp e σ 3 := by
-    intro x hx
-    rw [mem_X_iff (Wp e σ)]
-    rcases mem_union.mp hx with h | h
-    · exact ⟨1, h⟩
-    · exact ⟨3, h⟩
-  have hfilt : (S.powerset ×ˢ S.powerset).filter (fun AB =>
-      ∀ i, Wp e σ i ⊆ S.filter (fun x => color AB.1 AB.2 x = i)) =
-      (S.powerset.filter (fun A => A ∩ (Wp e σ 0 ∪ Wp e σ 1 ∪ Wp e σ 2 ∪ Wp e σ 3) =
-        Wp e σ 2 ∪ Wp e σ 3)) ×ˢ
-      (S.powerset.filter (fun B => B ∩ (Wp e σ 0 ∪ Wp e σ 1 ∪ Wp e σ 2 ∪ Wp e σ 3) =
-        Wp e σ 1 ∪ Wp e σ 3)) := by
-    ext ⟨A, B⟩
-    simp only [mem_filter, mem_product]
-    rw [good_iff S A B (Wp e σ) hW hWG]
-    tauto
-  rw [hfilt, card_product, card_trace S _ _ hXS hPA, card_trace S _ _ hXS hPB, hX4]
-
-theorem count_rainbow (S T : Finset α) (hTS : T ⊆ S) (hT4 : T.card = 4) :
-    3 * (2 ^ S.card * 2 ^ S.card) ≤ 32 * ((S.powerset ×ˢ S.powerset).filter (fun AB =>
-      Rainbow (color AB.1 AB.2) T)).card := by
-  have hcT : Fintype.card T = 4 := by rw [Fintype.card_coe, hT4]
-  obtain ⟨e, he, heT, hsurj⟩ : ∃ e : Fin 4 → α, Function.Injective e ∧ (∀ k, e k ∈ T) ∧
-      ∀ x ∈ T, ∃ k, e k = x := by
-    refine ⟨fun k => ((Fintype.equivFinOfCardEq hcT).symm k : α), ?_, ?_, ?_⟩
-    · intro k l h
-      exact (Fintype.equivFinOfCardEq hcT).symm.injective (Subtype.ext h)
-    · intro k
-      exact ((Fintype.equivFinOfCardEq hcT).symm k).2
-    · intro x hx
-      refine ⟨Fintype.equivFinOfCardEq hcT ⟨x, hx⟩, ?_⟩
-      simp
-  have heS : ∀ k, e k ∈ S := fun k => hTS (heT k)
-  have hn : 4 ≤ S.card := hT4 ▸ card_le_card hTS
-  have hsub : (univ : Finset (Equiv.Perm (Fin 4))).biUnion (fun σ =>
-      (S.powerset ×ˢ S.powerset).filter (fun AB =>
-        ∀ i, Wp e σ i ⊆ S.filter (fun x => color AB.1 AB.2 x = i))) ⊆
-      (S.powerset ×ˢ S.powerset).filter (fun AB => Rainbow (color AB.1 AB.2) T) := by
-    intro AB hAB
-    obtain ⟨σ, _, hσ⟩ := mem_biUnion.mp hAB
-    obtain ⟨hAB1, hgood⟩ := mem_filter.mp hσ
-    have hc : ∀ k, color AB.1 AB.2 (e k) = σ k := by
-      intro k
-      have hmem : e k ∈ Wp e σ (σ k) := by
-        unfold Wp
-        rw [Equiv.symm_apply_apply]
-        exact mem_singleton_self _
-      exact (mem_filter.mp (hgood (σ k) hmem)).2
-    refine mem_filter.mpr ⟨hAB1, fun i => card_eq_one.mpr ⟨e (σ.symm i), ?_⟩⟩
-    ext x
-    rw [mem_filter, mem_singleton]
-    constructor
-    · rintro ⟨hxT, hxc⟩
-      obtain ⟨k, rfl⟩ := hsurj x hxT
-      rw [hc k] at hxc
-      rw [← hxc, Equiv.symm_apply_apply]
-    · rintro rfl
-      exact ⟨heT _, by rw [hc, Equiv.apply_symm_apply]⟩
-  have hdisj : ((univ : Finset (Equiv.Perm (Fin 4))) : Set (Equiv.Perm (Fin 4))).PairwiseDisjoint
-      (fun σ => (S.powerset ×ˢ S.powerset).filter (fun AB =>
-        ∀ i, Wp e σ i ⊆ S.filter (fun x => color AB.1 AB.2 x = i))) := by
-    intro σ _ τ _ hστ
-    show Disjoint _ _
-    refine disjoint_left.mpr ?_
-    intro AB h1 h2
-    obtain ⟨_, hg1⟩ := mem_filter.mp h1
-    obtain ⟨_, hg2⟩ := mem_filter.mp h2
-    apply hστ
-    ext k
-    have hm1 : e k ∈ Wp e σ (σ k) := by
-      unfold Wp
-      rw [Equiv.symm_apply_apply]
-      exact mem_singleton_self _
-    have hm2 : e k ∈ Wp e τ (τ k) := by
-      unfold Wp
-      rw [Equiv.symm_apply_apply]
-      exact mem_singleton_self _
-    have e1 := (mem_filter.mp (hg1 (σ k) hm1)).2
-    have e2 := (mem_filter.mp (hg2 (τ k) hm2)).2
-    rw [← e1, ← e2]
-  have hcard : ((univ : Finset (Equiv.Perm (Fin 4))).biUnion (fun σ =>
-      (S.powerset ×ˢ S.powerset).filter (fun AB =>
-        ∀ i, Wp e σ i ⊆ S.filter (fun x => color AB.1 AB.2 x = i)))).card =
-      24 * (2 ^ (S.card - 4) * 2 ^ (S.card - 4)) := by
-    rw [card_biUnion hdisj, sum_congr rfl (fun σ _ => count_perm S e he heS σ), sum_const,
-      card_univ, Fintype.card_perm, Fintype.card_fin, smul_eq_mul]
-    rfl
-  have hle := card_le_card hsub
-  rw [hcard] at hle
-  have h16 : 2 ^ S.card = 16 * 2 ^ (S.card - 4) := by
-    rw [show (16 : ℕ) = 2 ^ 4 by norm_num, ← pow_add]
-    congr 1
+-- Count of functions f : α → Fin 4 that restrict to a bijection on a 4-element subset A ⊆ univ
+private lemma card_rainbow_colorings {α : Type*} [Fintype α] [DecidableEq α]
+    (A : Finset α) (hA : A.card = 4) :
+    32 * (Finset.univ.filter (fun f : α → Fin 4 => ∀ c : Fin 4, (A.filter (fun x => f x = c)).card = 1)).card =
+      3 * Fintype.card (α → Fin 4) := by
+  -- Split α into A and Aᶜ via Equiv (α → Fin 4) ≃ (A → Fin 4) × ((Aᶜ : Finset α) → Fin 4)
+  let eSplit : (α → Fin 4) ≃ (A → Fin 4) × ({x : α // x ∉ A} → Fin 4) :=
+    { toFun := fun f => (fun x => f x.1, fun x => f x.1)
+      invFun := fun g x => if h : x ∈ A then g.1 ⟨x, h⟩ else g.2 ⟨x, h⟩
+      left_inv := fun f => by ext x; by_cases h : x ∈ A <;> simp [h]
+      right_inv := fun ⟨g1, g2⟩ => by
+        ext ⟨x, hx⟩ <;> simp [hx] }
+  let goodA : Finset (A → Fin 4) := Finset.univ.filter (fun g => ∀ c : Fin 4, (A.filter (fun x => if h : x ∈ A then g ⟨x, h⟩ = c else False)).card = 1)
+  have hbij : (Finset.univ.filter (fun f : α → Fin 4 => ∀ c : Fin 4, (A.filter (fun x => f x = c)).card = 1)).card =
+      (goodA ×ˢ (Finset.univ : Finset ({x : α // x ∉ A} → Fin 4))).card := by
+    refine Finset.card_bij (fun f _ => eSplit f) ?_ ?_ ?_
+    · intro f hf
+      refine Finset.mem_product.mpr ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _, fun c => ?_⟩, Finset.mem_univ _⟩
+      have h1 := (Finset.mem_filter.mp hf).2 c
+      have heq : A.filter (fun x => if h : x ∈ A then f x = c else False) = A.filter (fun x => f x = c) := by
+        ext x; simp only [Finset.mem_filter]; constructor <;> rintro ⟨hx, h⟩ <;> simp [hx] at h ⊢ <;> exact h
+      dsimp only [eSplit, Equiv.coe_fn_mk]
+      rw [heq]; exact h1
+    · intro f1 _ f2 _ h; exact eSplit.injective h
+    · intro g hg
+      refine ⟨eSplit.symm g, Finset.mem_filter.mpr ⟨Finset.mem_univ _, fun c => ?_⟩, eSplit.apply_symm_apply g⟩
+      have h1 := (Finset.mem_filter.mp (Finset.mem_product.mp hg).1).2 c
+      have heq : A.filter (fun x => eSplit.symm g x = c) =
+          A.filter (fun x => if h : x ∈ A then g.1 ⟨x, h⟩ = c else False) := by
+        ext x; simp only [Finset.mem_filter, eSplit, Equiv.coe_fn_symm_mk]
+        constructor <;> rintro ⟨hx, h⟩ <;> simp [hx] at h ⊢ <;> exact h
+      rw [heq]; exact h1
+  -- goodA.card = 24 (bijections from A (card 4) to Fin 4!)
+  have hgoodA_card : goodA.card = 24 := by
+    let eA : A ≃ Fin 4 := A.equivFinOfCardEq hA
+    let bij4 : Finset (Fin 4 → Fin 4) := Finset.univ.filter (fun g => Function.Bijective g)
+    have hbij4_card : bij4.card = 24 := by decide
+    have heq : goodA.card = bij4.card := by
+      refine Finset.card_bij (fun g _ => g ∘ eA.symm) ?_ ?_ ?_
+      · intro g hg
+        refine Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩
+        have hsurj : Function.Surjective (g ∘ eA.symm) := by
+          intro c
+          have h1 := (Finset.mem_filter.mp hg).2 c
+          obtain ⟨x, hx⟩ := Finset.card_pos.mp (by omega : 0 < (A.filter (fun x => if h : x ∈ A then g ⟨x, h⟩ = c else False)).card)
+          obtain ⟨hxA, hgx⟩ := Finset.mem_filter.mp hx
+          rw [dif_pos hxA] at hgx
+          refine ⟨eA ⟨x, hxA⟩, ?_⟩
+          simp [hgx]
+        exact ⟨Finite.injective_iff_surjective.mpr hsurj, hsurj⟩
+      · intro g1 _ g2 _ h
+        funext x
+        have := congrFun h (eA x)
+        simpa using this
+      · intro h hh
+        have hbij_h : Function.Bijective h := (Finset.mem_filter.mp hh).2
+        refine ⟨h ∘ eA, Finset.mem_filter.mpr ⟨Finset.mem_univ _, fun c => ?_⟩, by ext i; simp⟩
+        obtain ⟨i0, hi0⟩ := hbij_h.2 c
+        have hsing : A.filter (fun x => if hx : x ∈ A then h (eA ⟨x, hx⟩) = c else False) = {(eA.symm i0).1} := by
+          ext x
+          simp only [Finset.mem_filter, Finset.mem_singleton]
+          constructor
+          · rintro ⟨hxA, hfx⟩
+            rw [dif_pos hxA] at hfx
+            have heqi : eA ⟨x, hxA⟩ = i0 := hbij_h.1 (hfx.trans hi0.symm)
+            have : (⟨x, hxA⟩ : A) = eA.symm i0 := by rw [← heqi]; simp
+            exact congrArg Subtype.val this
+          · rintro rfl
+            refine ⟨(eA.symm i0).2, ?_⟩
+            rw [dif_pos (eA.symm i0).2]
+            simpa using hi0
+        dsimp only [Function.comp_apply]
+        rw [hsing, Finset.card_singleton]
     omega
-  rw [h16]
-  nlinarith
+  rw [hbij, Finset.card_product, hgoodA_card, Finset.card_univ]
+  have hcard_split : Fintype.card (α → Fin 4) =
+      Fintype.card (A → Fin 4) * Fintype.card ({x : α // x ∉ A} → Fin 4) := by
+    rw [← Fintype.card_prod]
+    exact Fintype.card_congr eSplit
+  have hcard_A4 : Fintype.card (A → Fin 4) = 256 := by
+    rw [Fintype.card_fun, Fintype.card_fin, Fintype.card_coe, hA]; norm_num
+  rw [hcard_split, hcard_A4]
+  ring
 
-theorem rainbow {ι : Type*} (S : Finset α) (J : Finset ι) (T : ι → Finset α)
-    (hT : ∀ L ∈ J, T L ⊆ S ∧ (T L).card = 4) :
-    ∃ c : α → Fin 4, 3 * J.card ≤ 32 * (J.filter (fun L => Rainbow c (T L))).card := by
-  have hsum : ∑ AB ∈ S.powerset ×ˢ S.powerset, 3 * J.card ≤
-      ∑ AB ∈ S.powerset ×ˢ S.powerset,
-        32 * (J.filter (fun L => Rainbow (color AB.1 AB.2) (T L))).card := by
-    rw [sum_const, card_product, card_powerset, smul_eq_mul, ← mul_sum]
-    simp only [card_filter]
-    rw [sum_comm, mul_sum]
-    calc 2 ^ S.card * 2 ^ S.card * (3 * J.card) = ∑ L ∈ J, 3 * (2 ^ S.card * 2 ^ S.card) := by
-          rw [sum_const, smul_eq_mul]
-          ring
-      _ ≤ ∑ L ∈ J, 32 * ∑ AB ∈ S.powerset ×ˢ S.powerset,
-            if Rainbow (color AB.1 AB.2) (T L) then 1 else 0 := by
-          apply sum_le_sum
-          intro L hL
-          rw [← card_filter]
-          exact count_rainbow S (T L) (hT L hL).1 (hT L hL).2
-  obtain ⟨AB, _, hle⟩ := exists_le_of_sum_le
-    ⟨(∅, ∅), mem_product.mpr ⟨empty_mem_powerset S, empty_mem_powerset S⟩⟩ hsum
-  exact ⟨color AB.1 AB.2, hle⟩
-
-theorem disj_classes (S : Finset α) (c : α → Fin 4) (i j : Fin 4) (hij : i ≠ j) :
-    Disjoint (S.filter (fun x => c x = i)) (S.filter (fun x => c x = j)) := by
-  refine disjoint_left.mpr ?_
-  intro x h1 h2
-  exact hij ((mem_filter.mp h1).2.symm.trans (mem_filter.mp h2).2)
-
-open scoped Classical in
-theorem ncard_inter_eq (T : Finset ℝ²) (L : AffineSubspace ℝ ℝ²) :
-    ((L : Set ℝ²) ∩ (T : Set ℝ²)).ncard = (T.filter fun p => p ∈ L).card := by
-  have h : ((L : Set ℝ²) ∩ (T : Set ℝ²)) = ((T.filter fun p => p ∈ L : Finset ℝ²) : Set ℝ²) := by
+private theorem h1_82660 :
+    ∀ (S : Finset ℝ²) (L₀ : Finset (AffineSubspace ℝ ℝ²)),
+      (∀ L ∈ L₀, L ∈ linesWithPointsFor 4 (S : Set ℝ²)) →
+      ∃ S0 S1 S2 S3 : Finset ℝ², ∃ L' : Finset (AffineSubspace ℝ ℝ²),
+        S0 ⊆ S ∧ S1 ⊆ S ∧ S2 ⊆ S ∧ S3 ⊆ S ∧ L' ⊆ L₀ ∧
+        S0 ∪ S1 ∪ S2 ∪ S3 = S ∧
+        Disjoint S0 S1 ∧ Disjoint S0 S2 ∧ Disjoint S0 S3 ∧
+        Disjoint S1 S2 ∧ Disjoint S1 S3 ∧ Disjoint S2 S3 ∧
+        3 * L₀.card ≤ 32 * L'.card ∧
+        ∀ L ∈ L',
+          (S0.filter (fun p => p ∈ L)).card = 1 ∧
+          (S1.filter (fun p => p ∈ L)).card = 1 ∧
+          (S2.filter (fun p => p ∈ L)).card = 1 ∧
+          (S3.filter (fun p => p ∈ L)).card = 1 := by
+  intro S L₀ hL₀
+  let rainbow : (S → Fin 4) → AffineSubspace ℝ ℝ² → Prop := fun f L =>
+    ∀ c : Fin 4, ((Finset.univ.filter (fun p : S => p.1 ∈ L)).filter (fun p => f p = c)).card = 1
+  let goodLines : (S → Fin 4) → Finset (AffineSubspace ℝ ℝ²) := fun f =>
+    L₀.filter (fun L => rainbow f L)
+  have hsum : ∑ f : S → Fin 4, 32 * (goodLines f).card =
+      Fintype.card (S → Fin 4) * (3 * L₀.card) := by
+    rw [← Finset.mul_sum]
+    have h1 : ∑ f : S → Fin 4, (goodLines f).card =
+        ∑ L ∈ L₀, (Finset.univ.filter (fun f : S → Fin 4 => rainbow f L)).card := by
+      simp only [goodLines, Finset.card_filter]
+      exact Finset.sum_comm
+    rw [h1, Finset.mul_sum]
+    have h2 : ∀ L ∈ L₀, 32 * (Finset.univ.filter (fun f : S → Fin 4 => rainbow f L)).card =
+        3 * Fintype.card (S → Fin 4) := by
+      intro L hL
+      let AL : Finset S := Finset.univ.filter (fun p : S => p.1 ∈ L)
+      have hAL_card : AL.card = 4 := by
+        have hcoe : ((S.filter (fun p => p ∈ L) : Finset ℝ²) : Set ℝ²) = (L : Set ℝ²) ∩ (S : Set ℝ²) := by
+          ext p; simp [and_comm]
+        have hS4 : (S.filter (fun p => p ∈ L)).card = 4 := by
+          rw [← Set.ncard_coe_finset, hcoe, (hL₀ L hL).2]
+        have hbij : AL.card = (S.filter (fun p => p ∈ L)).card := by
+          refine Finset.card_bij (fun p _ => p.1) ?_ ?_ ?_
+          · intro p hp; exact Finset.mem_filter.mpr ⟨p.2, (Finset.mem_filter.mp hp).2⟩
+          · intro p1 _ p2 _ h; exact Subtype.ext h
+          · intro p hp; exact ⟨⟨p, (Finset.mem_filter.mp hp).1⟩,
+              Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_filter.mp hp).2⟩, rfl⟩
+        omega
+      exact card_rainbow_colorings AL hAL_card
+    rw [Finset.sum_congr rfl h2, Finset.sum_const, smul_eq_mul]
+    ring
+  have hne : (Finset.univ : Finset (S → Fin 4)).Nonempty := ⟨fun _ => 0, Finset.mem_univ _⟩
+  obtain ⟨f0, _, hf0_max⟩ := Finset.exists_max_image (Finset.univ : Finset (S → Fin 4))
+    (fun f => (goodLines f).card) hne
+  have hge : 3 * L₀.card ≤ 32 * (goodLines f0).card := by
+    have hle : ∑ f : S → Fin 4, 32 * (goodLines f).card ≤
+        Fintype.card (S → Fin 4) * (32 * (goodLines f0).card) := by
+      calc ∑ f : S → Fin 4, 32 * (goodLines f).card
+          ≤ ∑ _f : S → Fin 4, 32 * (goodLines f0).card :=
+            Finset.sum_le_sum (fun f _ => Nat.mul_le_mul_left 32 (hf0_max f (Finset.mem_univ _)))
+        _ = Fintype.card (S → Fin 4) * (32 * (goodLines f0).card) := by
+            rw [Finset.sum_const, Finset.card_univ, smul_eq_mul]
+    rw [hsum] at hle
+    exact Nat.le_of_mul_le_mul_left hle Fintype.card_pos
+  let part : Fin 4 → Finset ℝ² := fun c => S.filter (fun p => ∃ hp : p ∈ S, f0 ⟨p, hp⟩ = c)
+  have hdisj : ∀ a b : Fin 4, a ≠ b → Disjoint (part a) (part b) := by
+    intro a b hab
+    rw [Finset.disjoint_left]
+    intro p ha hb
+    obtain ⟨_, hp1, h1⟩ := Finset.mem_filter.mp ha
+    obtain ⟨_, hp2, h2⟩ := Finset.mem_filter.mp hb
+    exact hab (h1.symm.trans h2)
+  have hunion : part 0 ∪ part 1 ∪ part 2 ∪ part 3 = S := by
     ext p
-    simp [and_comm]
-  rw [h, Set.ncard_coe_finset]
-
-end OMAStepE101Rainbow
-
-open EuclideanGeometry
-
-open scoped Classical in
-theorem OMA.solution : OMA.R_Erdos101_erdos_101_R18_H2_R1.H1 := by
-  intro S L₀ hL
-  have h4 : ∀ L ∈ L₀, S.filter (fun p => p ∈ L) ⊆ S ∧ (S.filter (fun p => p ∈ L)).card = 4 := by
-    intro L hL'
-    refine ⟨Finset.filter_subset _ _, ?_⟩
-    have h := hL L hL'
-    dsimp only [EuclideanGeometry.linesWithPointsFor] at h
-    obtain ⟨_, h4⟩ := h
-    rw [OMAStepE101Rainbow.ncard_inter_eq] at h4
-    convert h4
-  obtain ⟨c, hc⟩ := OMAStepE101Rainbow.rainbow S L₀ (fun L => S.filter (fun p => p ∈ L)) h4
-  refine ⟨S.filter (fun x => c x = 0), S.filter (fun x => c x = 1), S.filter (fun x => c x = 2),
-    S.filter (fun x => c x = 3),
-    L₀.filter (fun L => OMAStepE101Rainbow.Rainbow c (S.filter (fun p => p ∈ L))),
-    Finset.filter_subset _ _, Finset.filter_subset _ _, Finset.filter_subset _ _,
-    Finset.filter_subset _ _, Finset.filter_subset _ _, ?_, ?_, ?_, ?_, ?_, ?_, ?_, hc, ?_⟩
-  · ext x
-    simp only [Finset.mem_union, Finset.mem_filter]
+    simp only [part, Finset.mem_union, Finset.mem_filter]
     constructor
-    · rintro (((⟨h, _⟩ | ⟨h, _⟩) | ⟨h, _⟩) | ⟨h, _⟩) <;> exact h
-    · intro hx
-      have : c x = 0 ∨ c x = 1 ∨ c x = 2 ∨ c x = 3 := by
-        generalize c x = i
-        fin_cases i <;> simp
-      rcases this with h | h | h | h
-      · exact Or.inl (Or.inl (Or.inl ⟨hx, h⟩))
-      · exact Or.inl (Or.inl (Or.inr ⟨hx, h⟩))
-      · exact Or.inl (Or.inr ⟨hx, h⟩)
-      · exact Or.inr ⟨hx, h⟩
-  · exact OMAStepE101Rainbow.disj_classes S c 0 1 (by decide)
-  · exact OMAStepE101Rainbow.disj_classes S c 0 2 (by decide)
-  · exact OMAStepE101Rainbow.disj_classes S c 0 3 (by decide)
-  · exact OMAStepE101Rainbow.disj_classes S c 1 2 (by decide)
-  · exact OMAStepE101Rainbow.disj_classes S c 1 3 (by decide)
-  · exact OMAStepE101Rainbow.disj_classes S c 2 3 (by decide)
-  intro L hL'
-  have hr := (Finset.mem_filter.mp hL').2
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · rw [Finset.filter_comm]
-    exact hr 0
-  · rw [Finset.filter_comm]
-    exact hr 1
-  · rw [Finset.filter_comm]
-    exact hr 2
-  · rw [Finset.filter_comm]
-    exact hr 3
+    · rintro (((⟨hp, _⟩ | ⟨hp, _⟩) | ⟨hp, _⟩) | ⟨hp, _⟩) <;> exact hp
+    · intro hp
+      match hc : f0 ⟨p, hp⟩ with
+      | 0 => exact Or.inl (Or.inl (Or.inl ⟨hp, hp, hc⟩))
+      | 1 => exact Or.inl (Or.inl (Or.inr ⟨hp, hp, hc⟩))
+      | 2 => exact Or.inl (Or.inr ⟨hp, hp, hc⟩)
+      | 3 => exact Or.inr ⟨hp, hp, hc⟩
+  have hpart_card : ∀ L ∈ goodLines f0, ∀ c : Fin 4,
+      ((part c).filter (fun p => p ∈ L)).card = 1 := by
+    intro L hL c
+    have h1 := (Finset.mem_filter.mp hL).2 c
+    have hbij : ((part c).filter (fun p => p ∈ L)).card =
+        ((Finset.univ.filter (fun p : S => p.1 ∈ L)).filter (fun p => f0 p = c)).card := by
+      refine Finset.card_bij (fun p hp => ⟨p, (Finset.mem_filter.mp (Finset.mem_filter.mp hp).1).1⟩) ?_ ?_ ?_
+      · intro p hp
+        obtain ⟨hpP, hpL⟩ := Finset.mem_filter.mp hp
+        obtain ⟨hpS, _, hf0p⟩ := Finset.mem_filter.mp hpP
+        exact Finset.mem_filter.mpr ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _, hpL⟩, hf0p⟩
+      · intro p1 _ p2 _ h; exact congrArg Subtype.val h
+      · intro p hp
+        obtain ⟨hp1, hf0p⟩ := Finset.mem_filter.mp hp
+        have hpL := (Finset.mem_filter.mp hp1).2
+        exact ⟨p.1, Finset.mem_filter.mpr ⟨Finset.mem_filter.mpr ⟨p.2, p.2, hf0p⟩, hpL⟩, Subtype.ext rfl⟩
+    omega
+  refine ⟨part 0, part 1, part 2, part 3, goodLines f0,
+    Finset.filter_subset _ _, Finset.filter_subset _ _, Finset.filter_subset _ _, Finset.filter_subset _ _,
+    Finset.filter_subset _ _, hunion,
+    hdisj 0 1 (by decide), hdisj 0 2 (by decide), hdisj 0 3 (by decide),
+    hdisj 1 2 (by decide), hdisj 1 3 (by decide), hdisj 2 3 (by decide), hge,
+    fun L hL => ⟨hpart_card L hL 0, hpart_card L hL 1, hpart_card L hL 2, hpart_card L hL 3⟩⟩
+
+end OMA.P_Erdos101_erdos_101_R18_H2_R1_H1
+
+theorem OMA.solution : OMA.R_Erdos101_erdos_101_R18_H2_R1.H1 :=
+  OMA.P_Erdos101_erdos_101_R18_H2_R1_H1.h1_82660

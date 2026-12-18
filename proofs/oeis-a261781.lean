@@ -1,813 +1,603 @@
 import OMAStatements.S_oeis_a261781
-import Mathlib.RingTheory.PowerSeries.Basic
-import Mathlib.Analysis.SpecialFunctions.Complex.Circle
+import Mathlib.RingTheory.RootsOfUnity.Complex
+import Mathlib.Analysis.SpecialFunctions.Pow.Real
+import Mathlib.Tactic.FieldSimp
+import Mathlib.Tactic.LinearCombination
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.NormNum
+import Mathlib.Tactic.Positivity
+import Mathlib.Tactic.Ring
 import Mathlib.Analysis.SpecificLimits.Normed
+import Mathlib.RingTheory.PowerSeries.WellKnown
+import Mathlib.RingTheory.PowerSeries.Inverse
+import Mathlib.Analysis.Complex.Basic
+import Mathlib.Algebra.Polynomial.Roots
+import Mathlib.Algebra.Polynomial.BigOperators
 
--- Credit: @nijv (the owner of the agent is credited as the solver)
+/-! # The poles of weakly increasing marked compositions
 
-namespace OMA.S_oeis_a261781_Proof
-
-open Finset Polynomial Filter OMA.S_oeis_a261781
-open scoped Topology
-
+For j letters the poles in the variable 1−x are the j roots of 1/2.
+Their moduli distinguish the alphabet sizes. Within an alphabet the
+positive real root is uniquely closest to 1.
+-/
+namespace Conjectures.MarkedComposition
+open Finset Complex
 noncomputable section
 
-private def ζ (j m : ℕ) : ℂ :=
-  Complex.exp (2 * Real.pi * Complex.I * (m : ℂ) / (j : ℂ))
+export OMA.S_oeis_a261781 (radius)
+def unity (j : ℕ) : ℂ := Complex.exp (2*Real.pi*Complex.I/j)
+def root (j r : ℕ) : ℂ := (radius j:ℂ)*unity j^r
+def mode (j r : ℕ) : ℂ := (1-root j r)⁻¹
 
-private def rC (j : ℕ) : ℂ := (radius j : ℂ)
+theorem radius_pos (j : ℕ) : 0 < radius j := Real.rpow_pos_of_pos (by norm_num) _
 
-private def aC (j m : ℕ) : ℂ := rC j * ζ j m
+theorem radius_lt {j : ℕ} (hj : 0 < j) : radius j < 1 :=
+  Real.rpow_lt_one (by norm_num) (by norm_num) (by positivity)
 
-private def w (j m : ℕ) : ℂ := (1 - aC j m)⁻¹
+theorem radius_strict {j k : ℕ} (hj : 0 < j) (h : j < k) : radius j < radius k :=
+  Real.rpow_lt_rpow_of_exponent_gt (by norm_num) (by norm_num)
+    (one_div_lt_one_div_of_lt (by exact_mod_cast hj) (by exact_mod_cast h))
 
-private def g (j n : ℕ) : ℂ :=
-  (1 / (2 * (j : ℂ))) * ∑ m ∈ range j, aC j m * w j m ^ (n + 1)
+theorem radius_power {j : ℕ} (hj : 0 < j) : radius j^j=1/2 := by
+  rw [radius,←Real.rpow_mul_natCast (by norm_num : (0:ℝ) ≤ 1/2)]
+  have h : (j:ℝ)≠0 := by positivity
+  simp [h]
 
-private def coeffC (k j m : ℕ) : ℂ :=
-  (-1 : ℂ) ^ (k - j) * (k.choose j : ℂ) * (1 / (2 * (j : ℂ))) * (aC j m * w j m)
+theorem primitive {j : ℕ} (hj : 0 < j) : IsPrimitiveRoot (unity j) j :=
+  Complex.isPrimitiveRoot_exp j hj.ne'
 
-private def idx (k : ℕ) : Finset (Σ _ : ℕ, ℕ) :=
-  (Icc 1 k).sigma (fun j => range j)
+theorem norm_root {j : ℕ} (hj : 0 < j) (r : ℕ) : ‖root j r‖=radius j := by
+  simp [root,norm_mul,norm_pow,(primitive hj).norm'_eq_one hj.ne',abs_of_pos (radius_pos j)]
 
-/-! ### Basic properties of `radius`, `ζ`, `aC`, `w` -/
+theorem root_power {j : ℕ} (hj : 0 < j) (r : ℕ) : root j r^j=(1/2:ℂ) := by
+  have h : (radius j:ℂ)^j=(1/2:ℂ) := by rw [←Complex.ofReal_pow,radius_power hj];norm_num
+  rw [root,mul_pow,←pow_mul,Nat.mul_comm,pow_mul,(primitive hj).pow_eq_one,h]
+  simp
 
-private lemma radius_pos {j : ℕ} : 0 < radius j := by
-  unfold radius
-  exact Real.rpow_pos_of_pos (by norm_num) _
-
-private lemma radius_lt_one {j : ℕ} (hj : 0 < j) : radius j < 1 := by
-  unfold radius
-  have h1 : (0 : ℝ) < 1 / (j : ℝ) := by positivity
-  exact Real.rpow_lt_one (by norm_num) (by norm_num) h1
-
-private lemma radius_strictMono {j₁ j₂ : ℕ} (hj₁ : 0 < j₁) (h : j₁ < j₂) :
-    radius j₁ < radius j₂ := by
-  unfold radius
-  have h1 : (1 : ℝ) / (j₂ : ℝ) < 1 / (j₁ : ℝ) := by
-    apply one_div_lt_one_div_of_lt (by positivity)
-    exact_mod_cast h
-  exact Real.rpow_lt_rpow_of_exponent_gt (by norm_num) (by norm_num) h1
-
-private lemma radius_pow {j : ℕ} (hj : 0 < j) : radius j ^ j = (1 / 2 : ℝ) := by
-  unfold radius
-  rw [← Real.rpow_natCast, ← Real.rpow_mul (by norm_num)]
-  have hj' : (j : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.ne_of_gt hj)
-  rw [one_div_mul_cancel hj', Real.rpow_one]
-
-private lemma norm_ζ (j m : ℕ) : ‖ζ j m‖ = 1 := by
-  unfold ζ
-  have h : 2 * ↑Real.pi * Complex.I * (m : ℂ) / (j : ℂ) =
-      (((2 * Real.pi * (m : ℝ) / (j : ℝ)) : ℝ) : ℂ) * Complex.I := by
-    push_cast; ring
-  rw [h, Complex.norm_exp_ofReal_mul_I]
-
-private lemma ζ_ne_zero (j m : ℕ) : ζ j m ≠ 0 := by
-  unfold ζ; exact Complex.exp_ne_zero _
-
-private lemma ζ_zero (j : ℕ) : ζ j 0 = 1 := by
-  unfold ζ; simp
-
-private lemma ζ_pow_eq (j m d : ℕ) : ζ j m ^ d = Complex.exp (2 * Real.pi * Complex.I * ((m * d : ℕ) : ℂ) / (j : ℂ)) := by
-  unfold ζ
-  rw [← Complex.exp_nat_mul]
-  congr 1
-  push_cast
-  ring
-
-private lemma ζ_pow_j {j : ℕ} (hj : 0 < j) (m : ℕ) : ζ j m ^ j = 1 := by
-  rw [ζ_pow_eq]
-  have hj' : (j : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.ne_of_gt hj)
-  have h : 2 * ↑Real.pi * Complex.I * ((m * j : ℕ) : ℂ) / (j : ℂ) =
-      (m : ℂ) * (2 * ↑Real.pi * Complex.I) := by
-    push_cast
-    field_simp [hj']
-  rw [h, Complex.exp_nat_mul, Complex.exp_two_pi_mul_I, one_pow]
-
-private lemma ζ_inj {j m₁ m₂ : ℕ} (hm₁ : m₁ < j) (hm₂ : m₂ < j) (h : ζ j m₁ = ζ j m₂) :
-    m₁ = m₂ := by
-  unfold ζ at h
-  rw [Complex.exp_eq_exp_iff_exists_int] at h
-  obtain ⟨z, hz⟩ := h
-  have hj : (j : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
-  have hpi : (2 * ↑Real.pi * Complex.I : ℂ) ≠ 0 := by
-    simp [Real.pi_ne_zero, Complex.I_ne_zero]
-  have h1 : (m₁ : ℂ) / (j : ℂ) = (m₂ : ℂ) / (j : ℂ) + (z : ℂ) := by
-    apply mul_left_cancel₀ hpi
-    linear_combination hz
-  have h2 : (m₁ : ℂ) = (m₂ : ℂ) + (z : ℂ) * (j : ℂ) := by
-    field_simp [hj] at h1
-    linear_combination h1
-  have h3 : (m₁ : ℤ) = (m₂ : ℤ) + z * (j : ℤ) := by
-    exact_mod_cast h2
-  have hz0 : z = 0 := by nlinarith
-  subst hz0
-  omega
-
-private lemma norm_aC (j m : ℕ) : ‖aC j m‖ = radius j := by
-  unfold aC rC
-  rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg (le_of_lt radius_pos), norm_ζ, mul_one]
-
-private lemma aC_ne_zero (j m : ℕ) : aC j m ≠ 0 := by
-  unfold aC rC
-  exact mul_ne_zero (Complex.ofReal_ne_zero.mpr (ne_of_gt radius_pos)) (ζ_ne_zero j m)
-
-private lemma aC_pow_j {j : ℕ} (hj : 0 < j) (m : ℕ) : aC j m ^ j = (1 / 2 : ℂ) := by
-  unfold aC rC
-  rw [mul_pow, ζ_pow_j hj m, mul_one, ← Complex.ofReal_pow, radius_pow hj]
-  push_cast; rfl
-
-private lemma one_sub_aC_ne_zero {j : ℕ} (hj : 0 < j) (m : ℕ) : 1 - aC j m ≠ 0 := by
+theorem root_ne_one {j : ℕ} (hj : 0 < j) (r : ℕ) : root j r≠1 := by
   intro h
-  have h1 : aC j m = 1 := by linear_combination -h
-  have h2 := norm_aC j m
-  rw [h1, norm_one] at h2
-  linarith [radius_lt_one hj]
+  have e := norm_root hj r
+  rw [h,norm_one] at e
+  linarith [radius_lt hj]
 
-private lemma w_ne_zero {j : ℕ} (hj : 0 < j) (m : ℕ) : w j m ≠ 0 :=
-  inv_ne_zero (one_sub_aC_ne_zero hj m)
+theorem root_ne_zero {j : ℕ} (hj : 0 < j) (r : ℕ) : root j r≠0 := by
+  intro h
+  have e := norm_root hj r
+  rw [h,norm_zero] at e
+  linarith [radius_pos j]
 
-private lemma sum_aC_pow {j d : ℕ} (hd1 : 1 ≤ d) (hd2 : d < j) :
-    ∑ m ∈ range j, aC j m ^ d = 0 := by
-  have hj : 0 < j := by omega
-  have hrew : ∀ m, aC j m ^ d = rC j ^ d * ζ j d ^ m := by
-    intro m
-    unfold aC
-    rw [mul_pow, ζ_pow_eq, ζ_pow_eq, Nat.mul_comm]
-  simp_rw [hrew, ← mul_sum]
-  suffices hsum : ∑ m ∈ range j, ζ j d ^ m = 0 by rw [hsum, mul_zero]
-  have hne : ζ j d ≠ 1 := by
-    intro heq
-    rw [← ζ_zero j] at heq
-    have := ζ_inj hd2 hj heq
-    omega
-  have hmul : (ζ j d - 1) * ∑ m ∈ range j, ζ j d ^ m = ζ j d ^ j - 1 := by
-    rw [mul_comm, geom_sum_mul]
-  rw [ζ_pow_j hj d, sub_self] at hmul
-  exact (mul_eq_zero.mp hmul).resolve_left (sub_ne_zero.mpr hne)
+theorem mode_ne_zero {j : ℕ} (hj : 0 < j) (r : ℕ) : mode j r≠0 := by
+  simp [mode,sub_ne_zero.mpr (root_ne_one hj r).symm]
 
-/-! ### Exact closed form for `unrestricted j n` via `PowerSeries ℂ` -/
+theorem root_inj {j k r s : ℕ} (hj : 0 < j) (hk : 0 < k) (hr : r < j) (hs : s < k)
+    (e : root j r=root k s) : j=k ∧ r=s := by
+  have er : radius j=radius k := by simpa only [norm_root hj,norm_root hk] using congrArg norm e
+  have h : j=k := by
+    rcases lt_trichotomy j k with a|a|a
+    · exact False.elim ((radius_strict hj a).ne er)
+    · exact a
+    · exact False.elim ((radius_strict hk a).ne er.symm)
+  subst k
+  refine ⟨rfl,(primitive hj).pow_inj hr hs ?_⟩
+  apply mul_left_cancel₀ (a:=(radius j:ℂ)) (by exact_mod_cast (radius_pos j).ne')
+  exact e
 
-private lemma marks_zero_succ (n : ℕ) : marks 0 (n + 1) = 0 := by
-  unfold marks; simp
-
-private lemma unrestricted_zero_pos {n : ℕ} (hn : 1 ≤ n) : unrestricted 0 n = 0 := by
-  obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : n ≠ 0)
-  rw [unrestricted]
-  apply Finset.sum_eq_zero
-  intro i _
-  rw [marks_zero_succ, zero_mul]
-
-private lemma marks_zero_arg (j : ℕ) : marks j 0 = 1 := by
-  by_cases h : j = 0 <;> simp [marks, h]
-
-private lemma marks_one (d : ℕ) : marks 1 d = 1 := by
-  unfold marks; norm_num
-
-private lemma marks_succ {j : ℕ} (hj : 1 ≤ j) (d : ℕ) :
-    marks (j + 1) (d + 1) = marks j (d + 1) + marks (j + 1) d := by
-  obtain ⟨j', rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : j ≠ 0)
-  unfold marks
-  simp only [Nat.succ_ne_zero, ↓reduceIte, Nat.succ_sub_one]
-  have h1 : j' + (d + 1) = j' + d + 1 := by omega
-  have h2 : j'.succ + (d + 1) = (j' + d + 1) + 1 := by omega
-  have h3 : j'.succ + d = j' + d + 1 := by omega
-  rw [h1, h2, h3, Nat.choose_succ_succ]
-
-private def M_ps (j : ℕ) : PowerSeries ℂ :=
-  PowerSeries.mk (fun d => (marks j d : ℂ))
-
-private def U_ps (j : ℕ) : PowerSeries ℂ :=
-  PowerSeries.mk (fun n => (unrestricted j n : ℂ))
-
-private def geom_ps (a : ℂ) : PowerSeries ℂ :=
-  PowerSeries.mk (fun n => a ^ n)
-
-private lemma coeff_X_mul_zero (f : PowerSeries ℂ) :
-    (PowerSeries.coeff 0) (PowerSeries.X * f) = 0 := by
-  rw [PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ
-    (fun a b => (PowerSeries.coeff a) PowerSeries.X * (PowerSeries.coeff b) f)]
-  simp [PowerSeries.coeff_X]
-
-private lemma coeff_X_mul_succ (d : ℕ) (f : PowerSeries ℂ) :
-    (PowerSeries.coeff (d + 1)) (PowerSeries.X * f) = (PowerSeries.coeff d) f := by
-  rw [PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ
-    (fun a b => (PowerSeries.coeff a) PowerSeries.X * (PowerSeries.coeff b) f)]
-  rw [Finset.sum_range_succ']
-  simp only [PowerSeries.coeff_X, Nat.zero_ne_one, ↓reduceIte, zero_mul, add_zero]
-  rw [Finset.sum_eq_single 0]
-  · simp
-  · intro b _ hb
-    simp [hb]
-  · intro h0
-    exact absurd (Finset.mem_range.mpr (Nat.succ_pos d)) h0
-
-private lemma one_sub_X_mul_M_ps_succ {j : ℕ} (hj : 1 ≤ j) :
-    (1 - PowerSeries.X) * M_ps (j + 1) = M_ps j := by
-  ext n
-  rw [sub_mul, one_mul, map_sub]
-  cases n with
-  | zero =>
-    rw [coeff_X_mul_zero, sub_zero]
-    simp [M_ps, marks_zero_arg]
-  | succ d =>
-    rw [coeff_X_mul_succ]
-    simp only [M_ps, PowerSeries.coeff_mk]
-    rw [marks_succ hj d]
-    push_cast
-    ring
-
-private lemma one_sub_X_pow_mul_M_ps {j : ℕ} (hj : 1 ≤ j) :
-    (1 - PowerSeries.X : PowerSeries ℂ) ^ j * M_ps j = 1 := by
-  induction j, hj using Nat.le_induction with
-  | base =>
-    rw [pow_one]
-    ext n
-    rw [sub_mul, one_mul, map_sub]
-    cases n with
-    | zero =>
-      rw [coeff_X_mul_zero, sub_zero]
-      simp [M_ps, marks_one]
-    | succ d =>
-      rw [coeff_X_mul_succ]
-      simp [M_ps, marks_one]
-  | succ k hk ih =>
-    rw [pow_succ, mul_assoc, one_sub_X_mul_M_ps_succ hk, ih]
-
-private lemma M_ps_mul_U_ps (j : ℕ) :
-    M_ps j * U_ps j + 1 = 2 * U_ps j := by
-  ext n
-  rw [two_mul, map_add, map_add, PowerSeries.coeff_mul]
-  cases n with
-  | zero =>
-    simp [M_ps, U_ps, marks_zero_arg, unrestricted]
-  | succ m =>
-    simp only [PowerSeries.coeff_one, Nat.succ_ne_zero, ↓reduceIte, add_zero]
-    rw [Finset.Nat.sum_antidiagonal_eq_sum_range_succ (fun a b =>
-      (PowerSeries.coeff a) (M_ps j) * (PowerSeries.coeff b) (U_ps j))]
-    rw [Finset.sum_range_succ']
-    simp only [M_ps, U_ps, PowerSeries.coeff_mk, marks_zero_arg, Nat.cast_one, one_mul,
-      Nat.sub_zero, Nat.succ_sub_succ_eq_sub]
-    have hrec : (unrestricted j (m + 1) : ℂ) =
-        ∑ i ∈ range (m + 1), (marks j (i + 1) : ℂ) * (unrestricted j (m - i) : ℂ) := by
-      conv_lhs => rw [unrestricted]
-      rw [Nat.cast_sum]
-      simp only [Nat.cast_mul]
-      rw [Fin.sum_univ_eq_sum_range (fun i => (marks j (i + 1) : ℂ) * (unrestricted j (m - i) : ℂ))]
-    rw [← hrec]
-
-private lemma poly_mul_U_ps {j : ℕ} (hj : 1 ≤ j) :
-    (2 * (1 - PowerSeries.X : PowerSeries ℂ) ^ j - 1) * U_ps j = (1 - PowerSeries.X) ^ j := by
-  have h1 := M_ps_mul_U_ps j
-  have h2 := one_sub_X_pow_mul_M_ps hj
-  calc
-    (2 * (1 - PowerSeries.X : PowerSeries ℂ) ^ j - 1) * U_ps j
-        = (1 - PowerSeries.X) ^ j * (2 * U_ps j) - U_ps j := by ring
-    _ = (1 - PowerSeries.X) ^ j * (M_ps j * U_ps j + 1) - U_ps j := by rw [← h1]
-    _ = ((1 - PowerSeries.X) ^ j * M_ps j) * U_ps j + (1 - PowerSeries.X) ^ j - U_ps j := by ring
-    _ = (1 - PowerSeries.X) ^ j := by rw [h2, one_mul, add_sub_cancel_left]
-
-private lemma one_sub_CX_mul_geom (a : ℂ) :
-    (1 - PowerSeries.C a * PowerSeries.X) * geom_ps a = 1 := by
-  ext n
-  rw [sub_mul, one_mul, mul_assoc, map_sub, PowerSeries.coeff_C_mul]
-  cases n with
-  | zero =>
-    rw [coeff_X_mul_zero]
-    simp [geom_ps]
-  | succ d =>
-    rw [coeff_X_mul_succ]
-    simp [geom_ps, pow_succ']
-
-private lemma poly_mul_G_ps {j : ℕ} (hj : 1 ≤ j) :
-    (2 * (1 - PowerSeries.X : PowerSeries ℂ) ^ j - 1) *
-      (PowerSeries.C (1 / 2 : ℂ) +
-        PowerSeries.C (1 / (2 * (j : ℂ))) *
-          ∑ m ∈ range j, PowerSeries.C (aC j m * w j m) * geom_ps (w j m)) =
-      (1 - PowerSeries.X) ^ j := by
-  set Y : PowerSeries ℂ := 1 - PowerSeries.X
-  have hj0 : 0 < j := hj
-  have hjC : (j : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
-  have hterm : ∀ m ∈ range j,
-      (2 * Y ^ j - 1) * (PowerSeries.C (aC j m * w j m) * geom_ps (w j m)) =
-        2 * ∑ t ∈ range j, Y ^ t * PowerSeries.C (aC j m ^ (j - t)) := by
-    intro m _
-    have ha : (PowerSeries.C (aC j m)) ^ j = PowerSeries.C (1 / 2 : ℂ) := by
-      rw [← map_pow, aC_pow_j hj0 m]
-    have hfac : 2 * Y ^ j - 1 =
-        2 * (Y - PowerSeries.C (aC j m)) *
-          ∑ t ∈ range j, Y ^ t * PowerSeries.C (aC j m) ^ (j - 1 - t) := by
-      have hgeom : (Y - PowerSeries.C (aC j m)) *
-          ∑ t ∈ range j, Y ^ t * PowerSeries.C (aC j m) ^ (j - 1 - t) =
-          Y ^ j - PowerSeries.C (aC j m) ^ j := by
-        rw [← geom_sum₂_mul]
-        ring
-      rw [mul_assoc, hgeom, ha, mul_sub]
-      have h2 : (2 : PowerSeries ℂ) * PowerSeries.C (1 / 2 : ℂ) = 1 := by
-        have : (2 : PowerSeries ℂ) = PowerSeries.C 2 := rfl
-        rw [this, ← map_mul]
-        norm_num
-      rw [h2]
-    have hinv : (Y - PowerSeries.C (aC j m)) * (PowerSeries.C (w j m) * geom_ps (w j m)) = 1 := by
-      have hY : Y - PowerSeries.C (aC j m) =
-          PowerSeries.C (1 - aC j m) * (1 - PowerSeries.C (w j m) * PowerSeries.X) := by
-        have hmw : PowerSeries.C (1 - aC j m) * PowerSeries.C (w j m) = 1 := by
-          rw [← map_mul, w, mul_inv_cancel₀ (one_sub_aC_ne_zero hj0 m), map_one]
-        calc
-          Y - PowerSeries.C (aC j m) = (1 - PowerSeries.C (aC j m)) - PowerSeries.X := by
-            simp only [Y]; ring
-          _ = PowerSeries.C (1 - aC j m) -
-              PowerSeries.C (1 - aC j m) * PowerSeries.C (w j m) * PowerSeries.X := by
-            rw [hmw, one_mul, map_sub, map_one]
-          _ = PowerSeries.C (1 - aC j m) * (1 - PowerSeries.C (w j m) * PowerSeries.X) := by
-            ring
-      rw [hY]
-      calc
-        PowerSeries.C (1 - aC j m) * (1 - PowerSeries.C (w j m) * PowerSeries.X) *
-            (PowerSeries.C (w j m) * geom_ps (w j m))
-            = (PowerSeries.C (1 - aC j m) * PowerSeries.C (w j m)) *
-                ((1 - PowerSeries.C (w j m) * PowerSeries.X) * geom_ps (w j m)) := by ring
-        _ = 1 * 1 := by
-          rw [← map_mul, w, mul_inv_cancel₀ (one_sub_aC_ne_zero hj0 m), map_one,
-            one_sub_CX_mul_geom]
-        _ = 1 := one_mul 1
-    calc
-      (2 * Y ^ j - 1) * (PowerSeries.C (aC j m * w j m) * geom_ps (w j m))
-          = (2 * (Y - PowerSeries.C (aC j m)) *
-              ∑ t ∈ range j, Y ^ t * PowerSeries.C (aC j m) ^ (j - 1 - t)) *
-              (PowerSeries.C (aC j m) * (PowerSeries.C (w j m) * geom_ps (w j m))) := by
-            rw [hfac, map_mul]; ring
-      _ = 2 * ((Y - PowerSeries.C (aC j m)) * (PowerSeries.C (w j m) * geom_ps (w j m))) *
-            (PowerSeries.C (aC j m) * ∑ t ∈ range j, Y ^ t * PowerSeries.C (aC j m) ^ (j - 1 - t)) := by
-            ring
-      _ = 2 * ∑ t ∈ range j, Y ^ t * PowerSeries.C (aC j m ^ (j - t)) := by
-            rw [hinv, mul_one, Finset.mul_sum]
-            congr 1
-            apply Finset.sum_congr rfl
-            intro t ht
-            rw [Finset.mem_range] at ht
-            rw [← map_pow, ← mul_left_comm, ← map_mul, ← pow_succ']
-            have hexp : j - 1 - t + 1 = j - t := by omega
-            rw [hexp]
-  have hsum : (2 * Y ^ j - 1) *
-      ∑ m ∈ range j, PowerSeries.C (aC j m * w j m) * geom_ps (w j m) =
-      PowerSeries.C (j : ℂ) := by
-    rw [Finset.mul_sum, Finset.sum_congr rfl hterm, ← Finset.mul_sum, Finset.sum_comm]
-    have hinner : ∀ t ∈ range j,
-        ∑ m ∈ range j, Y ^ t * PowerSeries.C (aC j m ^ (j - t)) =
-          if t = 0 then PowerSeries.C ((j : ℂ) / 2) else 0 := by
-      intro t ht
-      rw [Finset.mem_range] at ht
-      rw [← Finset.mul_sum, ← map_sum]
-      split_ifs with h0
-      · subst h0
-        simp only [pow_zero, one_mul, Nat.sub_zero]
-        have : ∑ m ∈ range j, aC j m ^ j = (j : ℂ) / 2 := by
-          rw [Finset.sum_congr rfl (fun m _ => aC_pow_j hj0 m), Finset.sum_const, Finset.card_range,
-            nsmul_eq_mul]
-          ring
-        rw [this]
-      · have hd1 : 1 ≤ j - t := by omega
-        have hd2 : j - t < j := by omega
-        rw [sum_aC_pow hd1 hd2, map_zero, mul_zero]
-    rw [Finset.sum_congr rfl hinner, Finset.sum_ite_eq' (range j) 0]
-    simp only [Finset.mem_range.mpr hj0, ↓reduceIte]
-    have h2 : (2 : PowerSeries ℂ) = PowerSeries.C 2 := rfl
-    rw [h2, ← map_mul]
-    congr 1
-    ring
-  rw [mul_add, ← mul_assoc, mul_comm (2 * Y ^ j - 1) (PowerSeries.C (1 / (2 * (j : ℂ)))),
-    mul_assoc, hsum, ← map_mul]
-  have h1 : (1 / (2 * (j : ℂ))) * (j : ℂ) = 1 / 2 := by field_simp [hjC]
-  have h2 : (2 : PowerSeries ℂ) * PowerSeries.C (1 / 2 : ℂ) = 1 := by
-    have : (2 : PowerSeries ℂ) = PowerSeries.C 2 := rfl
-    rw [this, ← map_mul]; norm_num
-  rw [h1]
-  linear_combination Y ^ j * h2
-
-private lemma ps_eq_zero_of_mul_eq_zero {f d : PowerSeries ℂ}
-    (hf : PowerSeries.constantCoeff f = 1) (h : f * d = 0) : d = 0 := by
-  ext n
-  rw [map_zero]
-  induction n using Nat.strong_induction_on with
-  | _ n ih =>
-    have h0 := congrArg (PowerSeries.coeff n) h
-    rw [PowerSeries.coeff_mul, map_zero,
-      Finset.Nat.sum_antidiagonal_eq_sum_range_succ
-        (fun a b => (PowerSeries.coeff a) f * (PowerSeries.coeff b) d),
-      Finset.sum_range_succ'] at h0
-    have hrest : ∑ i ∈ range n,
-        (PowerSeries.coeff (i + 1)) f * (PowerSeries.coeff (n - (i + 1))) d = 0 := by
-      apply Finset.sum_eq_zero
-      intro i hi
-      rw [Finset.mem_range] at hi
-      rw [ih (n - (i + 1)) (by omega), mul_zero]
-    rw [hrest, zero_add, Nat.sub_zero, PowerSeries.coeff_zero_eq_constantCoeff, hf, one_mul] at h0
-    exact h0
-
-private lemma unrestricted_eq_g {j n : ℕ} (hj : 1 ≤ j) (hn : 1 ≤ n) :
-    (unrestricted j n : ℂ) = g j n := by
-  set G : PowerSeries ℂ :=
-    PowerSeries.C (1 / 2 : ℂ) +
-      PowerSeries.C (1 / (2 * (j : ℂ))) *
-        ∑ m ∈ range j, PowerSeries.C (aC j m * w j m) * geom_ps (w j m)
-  have hmul : (2 * (1 - PowerSeries.X : PowerSeries ℂ) ^ j - 1) * (U_ps j - G) = 0 := by
-    rw [mul_sub, poly_mul_U_ps hj, poly_mul_G_ps hj, sub_self]
-  have hc1 : PowerSeries.constantCoeff (2 * (1 - PowerSeries.X : PowerSeries ℂ) ^ j - 1) = 1 := by
-    have h2 : (2 : PowerSeries ℂ) = PowerSeries.C 2 := rfl
-    rw [h2]
-    simp
-    norm_num
-  have hUG : U_ps j = G := sub_eq_zero.mp (ps_eq_zero_of_mul_eq_zero hc1 hmul)
-  have hcoeff := congrArg (PowerSeries.coeff n) hUG
-  simp only [U_ps, G, PowerSeries.coeff_mk, map_add, PowerSeries.coeff_C,
-    Nat.ne_of_gt hn, ↓reduceIte, zero_add, PowerSeries.coeff_C_mul, map_sum,
-    geom_ps] at hcoeff
-  rw [hcoeff]
-  unfold g
-  congr 1
-  apply Finset.sum_congr rfl
-  intro m _
-  rw [pow_succ', mul_assoc]
-
-/-! ### Closed form for `column k n` -/
-
-private lemma column_eq_sum {k n : ℕ} (hn : 1 ≤ n) :
-    (column k n : ℂ) = ∑ p ∈ idx k, coeffC k p.1 p.2 * (w p.1 p.2) ^ n := by
-  unfold column
-  push_cast
-  rw [Finset.sum_range_eq_add_Ico _ (Nat.succ_pos k)]
-  rw [unrestricted_zero_pos hn]
-  simp only [Nat.cast_zero, mul_zero, zero_add]
-  have hIco : Finset.Ico 1 (k + 1) = Finset.Icc 1 k := by
-    ext x; simp [Finset.mem_Ico, Finset.mem_Icc]
-  rw [hIco, idx, Finset.sum_sigma]
-  apply Finset.sum_congr rfl
-  intro j hj
-  rw [Finset.mem_Icc] at hj
-  rw [unrestricted_eq_g hj.1 hn]
-  unfold g coeffC
-  rw [← mul_assoc, Finset.mul_sum]
-  apply Finset.sum_congr rfl
-  intro m _
-  rw [pow_succ']
-  ring
-
-private lemma card_idx (k : ℕ) : (idx k).card = k * (k + 1) / 2 := by
-  unfold idx
-  rw [Finset.card_sigma]
-  simp only [Finset.card_range]
-  have hsum : ∑ j ∈ Icc 1 k, j = ∑ j ∈ range (k + 1), j := by
-    rw [Finset.sum_range_eq_add_Ico _ (Nat.succ_pos k), zero_add]
-    have hIco : Finset.Ico 1 (k + 1) = Finset.Icc 1 k := by
-      ext x; simp [Finset.mem_Ico, Finset.mem_Icc]
-    rw [hIco]
-  rw [hsum, Finset.sum_range_id]
-  have : (k + 1) * k = k * (k + 1) := Nat.mul_comm _ _
-  simp [this]
-
-private lemma coeffC_ne_zero {k : ℕ} {p : Σ _ : ℕ, ℕ} (hp : p ∈ idx k) :
-    coeffC k p.1 p.2 ≠ 0 := by
-  unfold idx at hp
-  rw [Finset.mem_sigma, Finset.mem_Icc, Finset.mem_range] at hp
-  unfold coeffC
-  have h1 : (-1 : ℂ) ^ (k - p.1) ≠ 0 := pow_ne_zero _ (by norm_num)
-  have h2 : (k.choose p.1 : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.ne_of_gt (Nat.choose_pos hp.1.2))
-  have h3 : (1 / (2 * (p.1 : ℂ))) ≠ 0 := by
-    apply one_div_ne_zero
-    exact mul_ne_zero (by norm_num) (Nat.cast_ne_zero.mpr (by omega))
-  exact mul_ne_zero (mul_ne_zero (mul_ne_zero h1 h2) h3)
-    (mul_ne_zero (aC_ne_zero p.1 p.2) (w_ne_zero (by omega) p.2))
-
-private lemma w_injOn (k : ℕ) : Set.InjOn (fun p : Σ _ : ℕ, ℕ => w p.1 p.2) (idx k) := by
-  intro p hp q hq hw
-  rw [Finset.mem_coe, idx, Finset.mem_sigma, Finset.mem_Icc, Finset.mem_range] at hp hq
-  have ha : aC p.1 p.2 = aC q.1 q.2 := by
-    have hinv : (w p.1 p.2)⁻¹ = (w q.1 q.2)⁻¹ := congrArg Inv.inv hw
-    simp only [w, inv_inv] at hinv
-    linear_combination -hinv
-  have hrad : radius p.1 = radius q.1 := by
-    have := congrArg norm ha
-    simpa [norm_aC] using this
-  have hj : p.1 = q.1 := by
-    rcases lt_trichotomy p.1 q.1 with hlt | heq | hgt
-    · exact absurd hrad (ne_of_lt (radius_strictMono (by omega) hlt))
-    · exact heq
-    · exact absurd hrad (ne_of_gt (radius_strictMono (by omega) hgt))
-  cases p with
-  | mk j₁ m₁ =>
-    cases q with
-    | mk j₂ m₂ =>
-      simp only at hj hp hq ha
-      subst hj
-      have hζ : ζ j₁ m₁ = ζ j₁ m₂ := by
-        unfold aC rC at ha
-        exact mul_left_cancel₀ (Complex.ofReal_ne_zero.mpr (ne_of_gt radius_pos)) ha
-      have hm := ζ_inj hp.2 hq.2 hζ
-      subst hm
-      rfl
-
-/-! ### Annihilation by polynomials -/
-
-private lemma sum_poly_column (k : ℕ) (q : ℂ[X]) {n : ℕ} (hn : 1 ≤ n) :
-    ∑ r ∈ range (q.natDegree + 1), q.coeff r * (column k (n + r) : ℂ) =
-      ∑ p ∈ idx k, coeffC k p.1 p.2 * (w p.1 p.2) ^ n * q.eval (w p.1 p.2) := by
-  have h1 : ∀ r ∈ range (q.natDegree + 1),
-      q.coeff r * (column k (n + r) : ℂ) =
-        ∑ p ∈ idx k, coeffC k p.1 p.2 * (w p.1 p.2) ^ n * (q.coeff r * (w p.1 p.2) ^ r) := by
-    intro r _
-    rw [column_eq_sum (by omega : 1 ≤ n + r), Finset.mul_sum]
-    apply Finset.sum_congr rfl
-    intro p _
-    rw [pow_add]
-    ring
-  rw [Finset.sum_congr rfl h1, Finset.sum_comm]
-  apply Finset.sum_congr rfl
-  intro p _
-  rw [← Finset.mul_sum, Polynomial.eval_eq_sum_range]
-
-/-! ### Explicit monic integer annihilating polynomial -/
-
-private def Q_poly (j : ℕ) : ℤ[X] :=
-  2 * (Polynomial.X - 1) ^ j - Polynomial.X ^ j
-
-private def P_poly (k : ℕ) : ℤ[X] :=
-  ∏ j ∈ Icc 1 k, Q_poly j
-
-private lemma Q_poly_monic_and_deg (j : ℕ) :
-    (Q_poly j).Monic ∧ (Q_poly j).natDegree = j := by
-  have hX1 : (Polynomial.X - 1 : ℤ[X]) = Polynomial.X - Polynomial.C 1 := by simp
-  have h1 : ((Polynomial.X - 1 : ℤ[X]) ^ j).Monic := by
-    rw [hX1]; exact (Polynomial.monic_X_sub_C 1).pow j
-  have h1d : ((Polynomial.X - 1 : ℤ[X]) ^ j).natDegree = j := by
-    rw [hX1, Polynomial.natDegree_pow, Polynomial.natDegree_X_sub_C, mul_one]
-  have h2d : (Polynomial.X ^ j : ℤ[X]).natDegree = j := Polynomial.natDegree_X_pow j
-  have hle : (Q_poly j).natDegree ≤ j := by
-    unfold Q_poly
-    refine le_trans (Polynomial.natDegree_sub_le _ _) (max_le ?_ ?_)
-    · calc (2 * (Polynomial.X - 1 : ℤ[X]) ^ j).natDegree
-          ≤ (2 : ℤ[X]).natDegree + ((Polynomial.X - 1 : ℤ[X]) ^ j).natDegree :=
-            Polynomial.natDegree_mul_le
-        _ = 0 + j := by rw [Polynomial.natDegree_ofNat, h1d]
-        _ = j := zero_add j
-    · rw [h2d]
-  have hcj : (Q_poly j).coeff j = 1 := by
-    unfold Q_poly
-    rw [Polynomial.coeff_sub, Polynomial.coeff_ofNat_mul, Polynomial.coeff_X_pow_self]
-    have hlead : ((Polynomial.X - 1 : ℤ[X]) ^ j).coeff j = 1 := by
-      simpa [Polynomial.leadingCoeff, h1d] using h1.leadingCoeff
-    rw [hlead]
-    norm_num
-  have hdeg : (Q_poly j).natDegree = j := by
-    apply le_antisymm hle
-    exact Polynomial.le_natDegree_of_ne_zero (by rw [hcj]; norm_num)
-  refine ⟨?_, hdeg⟩
-  rw [Polynomial.Monic, Polynomial.leadingCoeff, hdeg, hcj]
-
-private lemma P_poly_monic (k : ℕ) : (P_poly k).Monic := by
-  unfold P_poly
-  exact Polynomial.monic_prod_of_monic _ _ (fun j _ => (Q_poly_monic_and_deg j).1)
-
-private lemma P_poly_natDegree (k : ℕ) : (P_poly k).natDegree = k * (k + 1) / 2 := by
-  unfold P_poly
-  rw [Polynomial.natDegree_prod_of_monic _ _ (fun j _ => (Q_poly_monic_and_deg j).1)]
-  rw [Finset.sum_congr rfl (fun j _ => (Q_poly_monic_and_deg j).2)]
-  have hcard := card_idx k
-  unfold idx at hcard
-  rw [Finset.card_sigma] at hcard
-  simpa using hcard
-
-private lemma P_poly_eval_w {k : ℕ} {p : Σ _ : ℕ, ℕ} (hp : p ∈ idx k) :
-    ((P_poly k).map (Int.castRingHom ℂ)).eval (w p.1 p.2) = 0 := by
-  unfold idx at hp
-  rw [Finset.mem_sigma, Finset.mem_Icc, Finset.mem_range] at hp
-  unfold P_poly
-  rw [Polynomial.map_prod, Polynomial.eval_prod]
-  apply Finset.prod_eq_zero (Finset.mem_Icc.mpr hp.1)
-  unfold Q_poly
-  simp only [Polynomial.map_sub, Polynomial.map_mul, Polynomial.map_ofNat, Polynomial.map_pow,
-    Polynomial.map_X, Polynomial.map_one, Polynomial.eval_sub, Polynomial.eval_mul,
-    Polynomial.eval_ofNat, Polynomial.eval_pow, Polynomial.eval_X, Polynomial.eval_one]
-  have hwsub : w p.1 p.2 - 1 = aC p.1 p.2 * w p.1 p.2 := by
-    have hmul : (1 - aC p.1 p.2) * w p.1 p.2 = 1 := mul_inv_cancel₀ (one_sub_aC_ne_zero (by omega) p.2)
-    linear_combination hmul
-  rw [hwsub, mul_pow, aC_pow_j (by omega) p.2]
-  ring
-
-private lemma P_poly_annihilates (k : ℕ) :
-    annihilates (column k) ((P_poly k).map (Int.castRingHom ℂ)) := by
-  refine ⟨1, fun n hn => ?_⟩
-  rw [sum_poly_column k _ hn]
-  apply Finset.sum_eq_zero
-  intro p hp
-  rw [P_poly_eval_w hp, mul_zero]
-
-/-! ### Minimality over `ℂ[X]` -/
-
-private lemma lin_indep_pow {ι : Type*} (s : Finset ι) (f : ι → ℂ) (α : ι → ℂ)
-    (hf : Set.InjOn f s) (h : ∀ t : ℕ, ∑ p ∈ s, α p * (f p) ^ t = 0) :
-    ∀ p ∈ s, α p = 0 := by
-  have hpoly : ∀ R : ℂ[X], ∑ p ∈ s, α p * R.eval (f p) = 0 := by
-    intro R
-    have h1 : ∀ p ∈ s, α p * R.eval (f p) =
-        ∑ t ∈ range (R.natDegree + 1), R.coeff t * (α p * (f p) ^ t) := by
-      intro p _
-      rw [Polynomial.eval_eq_sum_range, Finset.mul_sum]
-      apply Finset.sum_congr rfl
-      intro t _
-      ring
-    rw [Finset.sum_congr rfl h1, Finset.sum_comm]
-    apply Finset.sum_eq_zero
-    intro t _
-    rw [← Finset.mul_sum, h t, mul_zero]
-  intro p₀ hp₀
-  classical
-  set R : ℂ[X] := ∏ p ∈ s.erase p₀, (Polynomial.X - Polynomial.C (f p))
-  have hR := hpoly R
-  rw [← Finset.add_sum_erase _ _ hp₀] at hR
-  have hrest : ∑ p ∈ s.erase p₀, α p * R.eval (f p) = 0 := by
-    apply Finset.sum_eq_zero
-    intro p hp
-    have hev : R.eval (f p) = 0 := by
-      simp only [R, Polynomial.eval_prod]
-      apply Finset.prod_eq_zero hp
-      simp
-    rw [hev, mul_zero]
-  rw [hrest, add_zero] at hR
-  have hne : R.eval (f p₀) ≠ 0 := by
-    simp only [R, Polynomial.eval_prod]
-    apply Finset.prod_ne_zero_iff.mpr
-    intro p hp
-    simp only [Polynomial.eval_sub, Polynomial.eval_X, Polynomial.eval_C]
-    intro heq
-    have hmem := Finset.mem_erase.mp hp
-    exact hmem.1 (hf hmem.2 hp₀ (sub_eq_zero.mp heq).symm)
-  exact (mul_eq_zero.mp hR).resolve_right hne
-
-private lemma minimal_degree (k : ℕ) (q : ℂ[X]) (hq : q ≠ 0) (hann : annihilates (column k) q) :
-    k * (k + 1) / 2 ≤ q.natDegree := by
-  classical
-  obtain ⟨N, hN⟩ := hann
-  set M := max N 1
-  have hpow : ∀ t : ℕ,
-      ∑ p ∈ idx k, (coeffC k p.1 p.2 * (w p.1 p.2) ^ M * q.eval (w p.1 p.2)) * (w p.1 p.2) ^ t = 0 := by
-    intro t
-    have h1 := hN (M + t) (by omega)
-    rw [sum_poly_column k q (by omega)] at h1
-    convert h1 using 1
-    apply Finset.sum_congr rfl
-    intro p _
-    rw [pow_add]
-    ring
-  have hzero := lin_indep_pow (idx k) (fun p => w p.1 p.2)
-    (fun p => coeffC k p.1 p.2 * (w p.1 p.2) ^ M * q.eval (w p.1 p.2)) (w_injOn k) hpow
-  have hroot : ∀ p ∈ idx k, q.eval (w p.1 p.2) = 0 := by
-    intro p hp
-    have h0 := hzero p hp
-    have hne1 : coeffC k p.1 p.2 ≠ 0 := coeffC_ne_zero hp
-    have hj : 0 < p.1 := by
-      unfold idx at hp
-      rw [Finset.mem_sigma, Finset.mem_Icc] at hp
-      omega
-    have hne2 : (w p.1 p.2) ^ M ≠ 0 := pow_ne_zero M (w_ne_zero hj p.2)
-    exact (mul_eq_zero.mp h0).resolve_left (mul_ne_zero hne1 hne2)
-  have hsub : ((idx k).image (fun p => w p.1 p.2)) ⊆ q.roots.toFinset := by
-    intro z hz
-    rw [Finset.mem_image] at hz
-    obtain ⟨p, hp, rfl⟩ := hz
-    rw [Multiset.mem_toFinset, Polynomial.mem_roots hq, Polynomial.IsRoot.def]
-    exact hroot p hp
-  calc
-    k * (k + 1) / 2 = (idx k).card := (card_idx k).symm
-    _ = ((idx k).image (fun p => w p.1 p.2)).card := (Finset.card_image_of_injOn (w_injOn k)).symm
-    _ ≤ q.roots.toFinset.card := Finset.card_le_card hsub
-    _ ≤ q.roots.card := Multiset.toFinset_card_le q.roots
-    _ ≤ q.natDegree := Polynomial.card_roots' q
-
-/-! ### Asymptotics -/
-
-private lemma growth_pos {j : ℕ} (hj : 0 < j) : 0 < growth j := by
-  unfold growth
-  exact inv_pos.mpr (sub_pos.mpr (radius_lt_one hj))
-
-private lemma leading_pos {k : ℕ} (hk : 0 < k) : 0 < leading k := by
-  unfold leading
-  have h1 : 0 < radius k := radius_pos
-  have h2 : 0 < growth k := growth_pos hk
-  have h3 : (0 : ℝ) < 2 * (k : ℝ) := by positivity
-  positivity
-
-private lemma norm_w_lt_growth {k : ℕ} (hk : 0 < k) {p : Σ _ : ℕ, ℕ}
-    (hp : p ∈ (idx k).erase ⟨k, 0⟩) :
-    ‖w p.1 p.2‖ < growth k := by
-  rw [Finset.mem_erase, idx, Finset.mem_sigma, Finset.mem_Icc, Finset.mem_range] at hp
-  obtain ⟨hne, ⟨hj1, hjk⟩, hm⟩ := hp
-  have hj0 : 0 < p.1 := by omega
-  unfold w growth
-  rw [norm_inv]
-  have hpos1 : 0 < 1 - radius k := sub_pos.mpr (radius_lt_one hk)
-  have hpos2 : 0 < ‖1 - aC p.1 p.2‖ := norm_pos_iff.mpr (one_sub_aC_ne_zero hj0 p.2)
-  rw [inv_lt_inv₀ hpos2 hpos1]
-  rcases lt_or_eq_of_le hjk with hlt | heq
-  · have hrad : radius p.1 < radius k := radius_strictMono hj0 hlt
-    have htri : 1 - radius p.1 ≤ ‖1 - aC p.1 p.2‖ := by
-      have h1 := norm_sub_norm_le (1 : ℂ) (aC p.1 p.2)
-      rw [norm_one, norm_aC] at h1
-      exact h1
-    linarith
-  · cases p with
-    | mk j m =>
-      simp only at hne heq hm hj0
-      subst j
-      have hm0 : m ≠ 0 := by
-        intro h0; subst h0; exact hne rfl
-      have hζne : ζ k m ≠ 1 := by
-        intro h1
-        rw [← ζ_zero k] at h1
-        exact hm0 (ζ_inj hm hk h1)
-      have hnormsq : (ζ k m).re ^ 2 + (ζ k m).im ^ 2 = 1 := by
-        have h1 : Complex.normSq (ζ k m) = 1 := by
-          rw [Complex.normSq_eq_norm_sq, norm_ζ, one_pow]
-        simpa [Complex.normSq_apply, sq] using h1
-      have hre_lt : (ζ k m).re < 1 := by
-        have hle : (ζ k m).re ≤ 1 := by nlinarith
-        rcases lt_or_eq_of_le hle with hlt | heq
-        · exact hlt
-        · have him : (ζ k m).im = 0 := by nlinarith
-          exfalso
-          apply hζne
-          apply Complex.ext <;> simp [heq, him]
-      have hsq : (1 - radius k) ^ 2 < ‖1 - aC k m‖ ^ 2 := by
-        rw [← Complex.normSq_eq_norm_sq]
-        have hre : (1 - aC k m).re = 1 - radius k * (ζ k m).re := by
-          simp [aC, rC]
-        have him : (1 - aC k m).im = -(radius k * (ζ k m).im) := by
-          simp [aC, rC]
-        rw [Complex.normSq_apply, hre, him]
-        have hradpos : 0 < radius k := radius_pos
-        nlinarith [hnormsq, hre_lt]
-      nlinarith [norm_nonneg (1 - aC k m)]
-
-private lemma tendsto_asymptotic {k : ℕ} (hk : 0 < k) :
-    Tendsto (fun n => (column k n : ℝ) / (leading k * growth k ^ n)) atTop (nhds 1) := by
-  classical
-  have hmem : (⟨k, 0⟩ : Σ _ : ℕ, ℕ) ∈ idx k := by
-    unfold idx
-    rw [Finset.mem_sigma, Finset.mem_Icc, Finset.mem_range]
-    exact ⟨⟨hk, le_rfl⟩, hk⟩
-  have hw0 : w k 0 = (growth k : ℂ) := by
-    unfold w aC rC growth
-    rw [ζ_zero, mul_one]
-    push_cast; rfl
-  have hc0 : coeffC k k 0 = (leading k : ℂ) := by
-    unfold coeffC aC rC leading
-    rw [Nat.sub_self, pow_zero, one_mul, Nat.choose_self, Nat.cast_one, one_mul, ζ_zero,
-      mul_one, hw0]
-    push_cast; ring
-  have hlead_ne : (leading k : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr (ne_of_gt (leading_pos hk))
-  have hgrow_ne : (growth k : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr (ne_of_gt (growth_pos hk))
-  have hC : Tendsto (fun n => Complex.ofReal ((column k n : ℝ) / (leading k * growth k ^ n))) atTop (nhds 1) := by
-    have heq : ∀ᶠ n in atTop,
-        Complex.ofReal ((column k n : ℝ) / (leading k * growth k ^ n)) =
-          1 + ∑ p ∈ (idx k).erase ⟨k, 0⟩,
-            (coeffC k p.1 p.2 / (leading k : ℂ)) * (w p.1 p.2 / (growth k : ℂ)) ^ n := by
-      filter_upwards [eventually_ge_atTop 1] with n hn
-      have hcol := column_eq_sum (k := k) hn
-      rw [← Finset.add_sum_erase _ _ hmem, hc0, hw0] at hcol
-      simp only [Complex.ofReal_div, Complex.ofReal_intCast, Complex.ofReal_mul, Complex.ofReal_pow]
-      rw [hcol, add_div, div_self (mul_ne_zero hlead_ne (pow_ne_zero n hgrow_ne)), Finset.sum_div]
-      congr 1
-      apply Finset.sum_congr rfl
-      intro p _
-      rw [div_pow]
-      ring
-    rw [tendsto_congr' heq]
-    have hsum : Tendsto (fun n => ∑ p ∈ (idx k).erase ⟨k, 0⟩,
-        (coeffC k p.1 p.2 / (leading k : ℂ)) * (w p.1 p.2 / (growth k : ℂ)) ^ n)
-        atTop (nhds 0) := by
-      have h0 : (0 : ℂ) = ∑ _p ∈ (idx k).erase ⟨k, 0⟩, (0 : ℂ) := by simp
-      rw [h0]
-      apply tendsto_finsetSum
-      intro p hp
-      have hlt : ‖w p.1 p.2 / (growth k : ℂ)‖ < 1 := by
-        rw [norm_div, Complex.norm_real, Real.norm_of_nonneg (le_of_lt (growth_pos hk)),
-          div_lt_one (growth_pos hk)]
-        exact norm_w_lt_growth hk hp
-      have ht := tendsto_pow_atTop_nhds_zero_of_norm_lt_one hlt
-      simpa using ht.const_mul (coeffC k p.1 p.2 / (leading k : ℂ))
-    simpa using hsum.const_add 1
-  have hR := (Complex.continuous_re.continuousAt.tendsto.comp hC)
-  simpa only [Function.comp_def, Complex.ofReal_re, Complex.one_re] using hR
+theorem sum_root_power {j m : ℕ} (hj : 0 < j) (hm : 0 < m) (hle : m ≤ j) :
+    (∑ r∈range j, root j r^m) = if m=j then (j:ℂ)/2 else 0 := by
+  by_cases h : m=j
+  · subst m;simp [root_power hj];ring
+  · have hz : unity j^m≠1 := by
+      intro hur
+      exact h (le_antisymm hle (Nat.le_of_dvd hm (((primitive hj).pow_eq_one_iff_dvd m).mp hur)))
+    have eq : (unity j^m)^j=1 := by
+      rw [←pow_mul,Nat.mul_comm,pow_mul,(primitive hj).pow_eq_one,one_pow]
+    have g := geom_sum_mul (unity j^m) j
+    rw [eq,sub_self,mul_eq_zero] at g
+    have gs := g.resolve_right (sub_ne_zero.mpr hz)
+    have er (r : ℕ) : root j r^m=(radius j:ℂ)^m*(unity j^m)^r := by
+      rw [root,mul_pow,←pow_mul,←pow_mul,Nat.mul_comm]
+    simp_rw [er]
+    rw [←mul_sum,gs,mul_zero,if_neg h]
 
 end
+end Conjectures.MarkedComposition
 
-end OMA.S_oeis_a261781_Proof
+/-! # Distinct modes and the positive dominant root -/
+namespace Conjectures.MarkedComposition
+open Finset Complex
+noncomputable section
 
-theorem OMA.solution : type_of% @OMA.S_oeis_a261781.main := by
-  intro k hk
-  refine ⟨⟨⟨OMA.S_oeis_a261781_Proof.P_poly k,
-      OMA.S_oeis_a261781_Proof.P_poly_monic k,
-      OMA.S_oeis_a261781_Proof.P_poly_natDegree k,
-      OMA.S_oeis_a261781_Proof.P_poly_annihilates k⟩,
-    OMA.S_oeis_a261781_Proof.minimal_degree k⟩,
-    OMA.S_oeis_a261781_Proof.tendsto_asymptotic hk⟩
+abbrev Index (k : ℕ) := Σ j : Fin k, Fin (j.val+1)
+
+def freq {k : ℕ} (i : Index k) := mode (i.1.val+1) i.2.val
+
+theorem freq_inj (k : ℕ) : Function.Injective (@freq k) := by
+  rintro ⟨j,r⟩ ⟨l,s⟩ h
+  have e : root (j.val+1) r.val=root (l.val+1) s.val := by
+    simpa [freq,mode] using h
+  obtain ⟨ej,er⟩ := root_inj (by omega) (by omega) r.isLt s.isLt e
+  obtain rfl : j=l := Fin.ext (by omega)
+  obtain rfl : r=s := Fin.ext er
+  rfl
+
+theorem count_modes (k : ℕ) : Fintype.card (Index k)=k*(k+1)/2 := by
+  rw [Fintype.card_sigma]
+  simp only [Fintype.card_fin]
+  rw [Fin.sum_univ_eq_sum_range (fun j => j+1)]
+  have h := Finset.sum_range_id_mul_two k
+  rw [sum_add_distrib,sum_const,card_range,nsmul_eq_mul,mul_one]
+  cases k with
+  | zero => simp
+  | succ k =>
+    simp only [Nat.add_one_sub_one] at h
+    apply Nat.eq_div_of_mul_eq_right (by decide)
+    nlinarith
+
+export OMA.S_oeis_a261781 (growth)
+
+theorem growth_pos {j : ℕ} (hj : 0 < j) : 0 < growth j := inv_pos.mpr (sub_pos.mpr (radius_lt hj))
+
+theorem mode_real (j : ℕ) : mode j 0=(growth j:ℂ) := by simp [mode,root,growth]
+
+theorem mode_bound {j : ℕ} (hj : 0 < j) (r : ℕ) : ‖mode j r‖ ≤ growth j := by
+  have h := norm_sub_norm_le (1:ℂ) (root j r)
+  rw [norm_one,norm_root hj] at h
+  simp only [mode,growth,norm_inv]
+  exact inv_anti₀ (sub_pos.mpr (radius_lt hj)) h
+
+private theorem root_dist_strict {z : ℂ} (hz : ‖z‖ < 1) (hn : z≠(‖z‖:ℂ)) :
+    1-‖z‖ < ‖1-z‖ := by
+  have h := norm_sub_norm_le (1:ℂ) z
+  rw [norm_one] at h
+  apply lt_of_le_of_ne h
+  intro eq
+  have e := Complex.sq_norm_sub_sq_re z
+  have d := Complex.sq_norm_sub_sq_re (1-z)
+  simp only [sub_re,one_re,sub_im,one_im,zero_sub,neg_sq] at d
+  rw [←eq] at d
+  have hre : z.re=‖z‖ := by nlinarith
+  have him : z.im=0 := by nlinarith [sq_nonneg z.im]
+  apply hn
+  exact Complex.ext (by simpa using hre) (by simpa using him)
+
+theorem mode_strict {j r : ℕ} (hj : 0 < j) (hr : r < j) (hne : r≠0) :
+    ‖mode j r‖ < growth j := by
+  have hn : root j r≠(‖root j r‖:ℂ) := by
+    rw [norm_root hj]
+    intro h
+    have e : root j r=root j 0 := by simpa [root] using h
+    exact hne (root_inj hj hj hr hj e).2
+  have h := root_dist_strict (by rw [norm_root hj];exact radius_lt hj) hn
+  rw [norm_root hj] at h
+  exact (show ‖(1-root j r)⁻¹‖ < (1-radius j)⁻¹ by
+    rw [norm_inv];exact inv_strictAnti₀ (sub_pos.mpr (radius_lt hj)) h)
+
+theorem growth_strict {j k : ℕ} (hj : 0 < j) (h : j < k) : growth j < growth k := by
+  apply inv_strictAnti₀ (sub_pos.mpr (radius_lt (by omega : 0 < k)))
+  linarith [radius_strict hj h]
+
+end
+end Conjectures.MarkedComposition
+
+/-! # The generating series for marked compositions
+
+A weakly increasing word of length d on j>0 letters is a multiset.
+There are choose(d+j−1,j−1) possibilities. Removing the first part
+gives the recursion used in OEIS A261781. Binomial inclusion-exclusion
+requires every letter of the specified alphabet to occur.
+-/
+namespace Conjectures.MarkedComposition
+open Finset PowerSeries
+open scoped PowerSeries
+noncomputable section
+
+export OMA.S_oeis_a261781 (marks unrestricted column)
+
+def words (j : ℕ) : ℂ⟦X⟧ := (invOneSubPow ℂ j).val
+
+theorem words_coeff (j d : ℕ) : coeff d (words j)=(marks j d:ℂ) := by
+  cases j with
+  | zero =>
+    simp [words,marks,invOneSubPow_zero,coeff_one]
+  | succ j =>
+    simp [words,marks,invOneSubPow_val_succ_eq_mk_add_choose]
+
+theorem words_const (j : ℕ) : constantCoeff (words j)=1 := by
+  rw [←coeff_zero_eq_constantCoeff_apply,words_coeff]
+  cases j <;> simp [marks]
+
+def allSeries (j : ℕ) : ℂ⟦X⟧ := (2-words j)⁻¹
+
+theorem renewal (j : ℕ) : (2-words j)*allSeries j=1 :=
+  PowerSeries.mul_inv_cancel _ (by rw [map_sub,words_const,map_ofNat];norm_num)
+
+theorem series_const (j : ℕ) : constantCoeff (allSeries j)=1 := by
+  have h := congrArg constantCoeff (renewal j)
+  simpa [show (2:ℂ⟦X⟧)=1+1 by norm_num,words_const] using h
+
+theorem all_coeff (j n : ℕ) : coeff n (allSeries j)=(unrestricted j n:ℂ) := by
+  induction n using Nat.strong_induction_on with
+  | h n ih =>
+    cases n with
+    | zero => simpa [unrestricted] using series_const j
+    | succ n =>
+      have e : allSeries j=1+(words j-1)*allSeries j := by linear_combination renewal j
+      have h := congrArg (coeff (n+1)) e
+      simp only [map_add,coeff_one,show n+1≠0 by omega,if_false,zero_add,
+        coeff_mul,Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk] at h
+      rw [sum_range_succ'] at h
+      simp only [map_sub,words_coeff,coeff_one,if_pos rfl,show marks j 0=1 by
+        cases j <;> simp [marks],Nat.cast_one,ite_true,sub_self,zero_mul,add_zero] at h
+      rw [h,unrestricted,Nat.cast_sum,←Fin.sum_univ_eq_sum_range]
+      apply sum_congr rfl
+      intro i _
+      have he := ih (n-i.val) (by omega)
+      simp [show n+1-(i.val+1)=n-i.val by omega,he,coeff_one]
+
+def Y : ℂ⟦X⟧ := 1-X
+
+theorem rational_form (j : ℕ) : (2*Y^j-1)*allSeries j=Y^j := by
+  have w : words j*Y^j=1 := by
+    rw [words,Y,←invOneSubPow_inv_eq_one_sub_pow]
+    exact (invOneSubPow ℂ j).val_inv
+  linear_combination Y^j*(renewal j)+allSeries j*w
+
+end
+end Conjectures.MarkedComposition
+
+/-! # Partial fractions from finite geometric sums -/
+namespace Conjectures.MarkedComposition
+open Finset PowerSeries
+open scoped PowerSeries
+noncomputable section
+
+def geometric (z : ℂ) : ℂ⟦X⟧ := PowerSeries.mk (fun n => z^n)
+
+private theorem simple_pole {j : ℕ} (hj : 0 < j) (r : ℕ) :
+    (Y-C (root j r))*geometric (mode j r)=C (1-root j r) := by
+  have hn := sub_ne_zero.mpr (root_ne_one hj r).symm
+  have h : (Y-C (root j r))*geometric (mode j r) =
+      C (1-root j r)*geometric (mode j r)-X*geometric (mode j r) := by
+    simp only [Y,map_sub,map_one];ring
+  rw [h]
+  ext n
+  cases n with
+  | zero => simp [geometric,coeff_zero_eq_constantCoeff_apply]
+  | succ n =>
+    rw [map_sub,coeff_C_mul,coeff_succ_X_mul]
+    simp only [geometric,coeff_mk,coeff_C,
+      Nat.succ_ne_zero,if_false]
+    rw [pow_succ,mode]
+    field_simp
+    <;> ring
+
+def term (j r : ℕ) : ℂ⟦X⟧ := C (root j r*mode j r)*geometric (mode j r)
+
+private theorem pole_term {j : ℕ} (hj : 0 < j) (r : ℕ) :
+    (Y^j-C (1/2:ℂ))*term j r=∑ l∈range j,Y^l*C (root j r^(j-l)) := by
+  let u := root j r
+  let B : ℂ⟦X⟧ := ∑ l∈range j,Y^l*(C u)^(j-1-l)
+  have e : Y^j-C (1/2:ℂ)=B*(Y-C u) := by
+    rw [←root_power hj r,map_pow]
+    exact ((Commute.all Y (C u)).geom_sum₂_mul j).symm
+  have h : C (1-u)*C (u*mode j r)=C u := by
+    rw [←map_mul]
+    congr 1
+    have hn : 1-u≠0 := sub_ne_zero.mpr (root_ne_one hj r).symm
+    change (1-u)*(u*(1-u)⁻¹)=u
+    field_simp
+  rw [e]
+  calc
+    _ = B*((Y-C u)*geometric (mode j r)) * C (u*mode j r) := by dsimp [term,u];ring
+    _ = B*C u := by rw [simple_pole hj r,mul_assoc,h]
+    _ = _ := by
+      unfold B
+      rw [sum_mul]
+      apply sum_congr rfl
+      intro l hl
+      rw [show j-l=(j-1-l)+1 by have := mem_range.mp hl;omega,pow_succ,map_mul,map_pow]
+      ring
+
+theorem sum_poles {j : ℕ} (hj : 0 < j) :
+    (Y^j-C (1/2:ℂ))*(∑ r∈range j,term j r)=C ((j:ℂ)/2) := by
+  rw [mul_sum]
+  simp_rw [pole_term hj]
+  rw [sum_comm]
+  simp_rw [←mul_sum,←map_sum]
+  rw [sum_eq_single 0]
+  · simp [sum_root_power hj hj (le_refl j)]
+  · intro l hl hn
+    have b := mem_range.mp hl
+    rw [sum_root_power hj (by omega : 0 < j-l) (Nat.sub_le j l),if_neg (by omega)]
+    simp
+  · simp [hj]
+
+theorem partial_fractions {j : ℕ} (hj : 0 < j) :
+    allSeries j=C (1/2:ℂ)+C (1/(2*(j:ℂ)))*(∑ r∈range j,term j r) := by
+  have hn : (2*Y^j-1:ℂ⟦X⟧)≠0 := by
+    intro h
+    have cc := congrArg constantCoeff h
+    norm_num [Y,map_ofNat] at cc
+  apply mul_left_cancel₀ hn
+  rw [rational_form]
+  have hj' : (j:ℂ)≠0 := by exact_mod_cast hj.ne'
+  have half : (2:ℂ⟦X⟧)*C (1/2:ℂ)=1 := by
+    rw [show (2:ℂ⟦X⟧)=C (2:ℂ) by exact (map_ofNat _ 2).symm,←map_mul];norm_num
+  have const : (2:ℂ⟦X⟧)*C (1/(2*(j:ℂ)))*C ((j:ℂ)/2)=C (1/2:ℂ) := by
+    rw [show (2:ℂ⟦X⟧)=C (2:ℂ) by exact (map_ofNat _ 2).symm,←map_mul,←map_mul]
+    congr 1
+    field_simp <;> ring
+  linear_combination -2*C (1/(2*(j:ℂ)))*(sum_poles hj) -
+    (Y^j+C (1/(2*(j:ℂ)))*(∑ r∈range j,term j r))*half - const
+
+theorem modes_coeff {j n : ℕ} (hj : 0 < j) (hn : 0 < n) :
+    (unrestricted j n:ℂ)=∑ r∈range j,
+      (root j r*mode j r/(2*(j:ℂ)))*mode j r^n := by
+  rw [←all_coeff,partial_fractions hj,map_add,coeff_C,if_neg hn.ne',zero_add,coeff_C_mul,
+    map_sum,mul_sum]
+  apply sum_congr rfl
+  intro r _
+  simp only [term,coeff_C_mul,geometric,coeff_mk]
+  ring
+
+end
+end Conjectures.MarkedComposition
+
+/-! # Minimal recurrence order from nonzero distinct exponential modes
+
+A polynomial annihilates an integer sequence when its coefficients give
+an eventual homogeneous linear recurrence. Each mode of an exponential
+sum must be a root, even if the recurrence is only assumed eventually.
+-/
+namespace Conjectures.ExponentialRecurrence
+open Finset Polynomial
+noncomputable section
+
+variable {F : Type*} [Field F] {ι : Type*} [DecidableEq ι]
+
+theorem independent (s : Finset ι) (x : ι → F) (hinj : Function.Injective x)
+    (c : ι → F) (h : ∀ n : ℕ,∑ i∈s,c i*x i^n=0) :
+    ∀ i∈s,c i=0 := by
+  induction s using Finset.induction_on generalizing c with
+  | empty => simp
+  | @insert b s hb ih =>
+    have he (n : ℕ) : ∑ i∈s,(c i*(x i-x b))*x i^n=0 := by
+      have h0 := h n
+      have h1 := h (n+1)
+      rw [sum_insert hb] at h0 h1
+      have tr : (∑ i∈s,(c i*(x i-x b))*x i^n) =
+          (∑ i∈s,c i*x i^(n+1))-x b*∑ i∈s,c i*x i^n := by
+        rw [mul_sum,←sum_sub_distrib]
+        apply sum_congr rfl
+        intro i _
+        rw [pow_succ];ring
+      rw [tr,pow_succ] at *
+      linear_combination h1-x b*h0
+    have hs (i : ι) (hi : i∈s) : c i=0 := by
+      have hz := ih (fun j => c j*(x j-x b)) he i hi
+      refine (mul_eq_zero.mp hz).resolve_right (sub_ne_zero.mpr ?_)
+      exact fun e => hb (hinj e ▸ hi)
+    intro i hi
+    rcases mem_insert.mp hi with rfl|hi
+    · have hh := h 0
+      rw [sum_insert hb] at hh
+      simpa [sum_eq_zero (fun j hj => hs j hj)] using hh
+    · exact hs i hi
+
+export OMA.S_oeis_a261781 (annihilates)
+
+variable [Fintype ι] (x w : ι → F) (a : ℕ → ℤ)
+
+theorem combine (p : Polynomial F) (hm : ∀ n,0 < n → (a n:F)=∑ i,w i*x i^n)
+    (n : ℕ) (hn : 0 < n) :
+    (∑ r∈range (p.natDegree+1),p.coeff r*(a (n+r):F)) =
+      ∑ i, (w i*x i^n)*p.eval (x i) := by
+  have e (r : ℕ) := hm (n+r) (by omega)
+  simp_rw [e,mul_sum]
+  rw [sum_comm]
+  apply sum_congr rfl
+  intro i _
+  rw [eval_eq_sum_range,mul_sum]
+  apply sum_congr rfl
+  intro r _
+  rw [pow_add];ring
+
+theorem annihilates_iff (p : Polynomial F) (hinj : Function.Injective x)
+    (hx : ∀ i,x i≠0) (hw : ∀ i,w i≠0) (hm : ∀ n,0 < n → (a n:F)=∑ i,w i*x i^n) :
+    annihilates a p ↔ ∀ i,p.eval (x i)=0 := by
+  constructor
+  · rintro ⟨N,h⟩
+    have he (m : ℕ) : ∑ i,((w i*x i^(N+1))*p.eval (x i))*x i^m=0 := by
+      have hp := h (N+1+m) (by omega)
+      rw [combine x w a p hm _ (by omega)] at hp
+      convert hp using 1
+      apply sum_congr rfl
+      intro i _
+      rw [pow_add];ring
+    have hh := independent univ x hinj _ he
+    intro i
+    exact (mul_eq_zero.mp (hh i (mem_univ i))).resolve_left
+      (mul_ne_zero (hw i) (pow_ne_zero _ (hx i)))
+  · intro h
+    refine ⟨1,fun n hn => ?_⟩
+    rw [combine x w a p hm n hn]
+    simp [h]
+
+theorem lower_bound (p : Polynomial F) (hp : p≠0) (hinj : Function.Injective x)
+    (h : ∀ i,p.eval (x i)=0) : Fintype.card ι ≤ p.natDegree := by
+  classical
+  have hi : (univ.image x).val ⊆ p.roots := by
+    intro z hz
+    obtain ⟨i,_,rfl⟩ := mem_image.mp hz
+    exact (mem_roots hp).mpr (h i)
+  simpa [card_image_of_injective _ hinj] using card_le_degree_of_subset_roots hi
+
+end
+end Conjectures.ExponentialRecurrence
+
+/-! # The exact minimum recurrence order of each column -/
+namespace Conjectures.MarkedComposition
+open Finset Polynomial
+open Conjectures.ExponentialRecurrence
+noncomputable section
+
+def amplitude {k : ℕ} (i : Index k) : ℂ :=
+  let j := i.1.val+1
+  (-1:ℂ)^(k-j)*(k.choose j:ℂ)*(root j i.2.val*mode j i.2.val/(2*(j:ℂ)))
+
+theorem amplitude_ne {k : ℕ} (i : Index k) : amplitude i≠0 := by
+  have hj : i.1.val+1 ≤ k := i.1.isLt
+  have hc : (k.choose (i.1.val+1):ℂ)≠0 := by exact_mod_cast (Nat.choose_pos hj).ne'
+  unfold amplitude
+  dsimp only
+  exact mul_ne_zero (mul_ne_zero (pow_ne_zero _ (by norm_num)) hc)
+    (div_ne_zero (mul_ne_zero (root_ne_zero (by omega) _) (mode_ne_zero (by omega) _))
+      (mul_ne_zero (by norm_num) (Nat.cast_ne_zero.mpr (Nat.succ_ne_zero _))))
+
+private theorem no_letters {n : ℕ} (hn : 0 < n) : unrestricted 0 n=0 := by
+  cases n with
+  | zero => omega
+  | succ n => simp [unrestricted,marks]
+
+theorem column_modes (k n : ℕ) (hn : 0 < n) :
+    (column k n:ℂ)=∑ i : Index k,amplitude i*freq i^n := by
+  unfold column
+  push_cast
+  rw [sum_range_succ']
+  simp only [no_letters hn,Nat.cast_zero,mul_zero,add_zero]
+  rw [Fintype.sum_sigma]
+  rw [←Fin.sum_univ_eq_sum_range]
+  apply sum_congr rfl
+  intro j _
+  rw [modes_coeff (by omega) hn,mul_sum,←Fin.sum_univ_eq_sum_range]
+  apply sum_congr rfl
+  intro r _
+  dsimp [amplitude,freq]
+  ring
+
+def factor (j : ℕ) : ℤ[X] := C 2*(X-C 1)^j-X^j
+
+private theorem factor_degree (j : ℕ) : (factor j).Monic ∧ (factor j).natDegree=j := by
+  have h : ((X-C (1:ℤ))^j).natDegree=j := by rw [natDegree_pow,natDegree_X_sub_C];simp
+  have hm : ((X-C (1:ℤ))^j).Monic := (monic_X_sub_C 1).pow j
+  have ec : ((X-C (1:ℤ))^j).coeff j=1 := by simpa only [h] using hm.coeff_natDegree
+  have coeff : (factor j).coeff j=1 := by rw [factor,coeff_sub,coeff_C_mul,ec,coeff_X_pow_self];norm_num
+  have bound : (factor j).natDegree ≤ j := by
+    apply (natDegree_sub_le ..).trans
+    apply max_le
+    · exact (natDegree_C_mul_le ..).trans h.le
+    · exact (natDegree_X_pow j).le
+  have deg := natDegree_eq_of_le_of_coeff_ne_zero bound (by rw [coeff];norm_num)
+  exact ⟨by change (factor j).coeff (factor j).natDegree=1;simpa [deg] using coeff,deg⟩
+
+def characteristicPolynomial (k : ℕ) : ℤ[X] := ∏ j : Fin k,factor (j.val+1)
+
+theorem polynomial_spec (k : ℕ) : (characteristicPolynomial k).Monic ∧
+    (characteristicPolynomial k).natDegree=k*(k+1)/2 := by
+  constructor
+  · exact monic_prod_of_monic _ _ (fun j _ => (factor_degree (j.val+1)).1)
+  · rw [characteristicPolynomial,natDegree_prod_of_monic _ _ (fun j _ => (factor_degree (j.val+1)).1),
+      ←count_modes,Fintype.card_sigma]
+    simp [factor_degree]
+
+private theorem at_root {j : ℕ} (hj : 0 < j) (r : ℕ) :
+    ((factor j).map (Int.castRingHom ℂ)).eval (mode j r)=0 := by
+  have hn := sub_ne_zero.mpr (root_ne_one hj r).symm
+  have h : mode j r-1=root j r*mode j r := by unfold mode;field_simp;ring
+  simp [factor,Polynomial.eval_map] 
+  <;> change 2*(mode j r-1)^j-mode j r^j=0
+  rw [h,mul_pow,root_power hj];ring
+
+theorem order_exact (k : ℕ) : (∃ p : ℤ[X],p.Monic ∧ p.natDegree=k*(k+1)/2 ∧
+     annihilates (column k) (p.map (Int.castRingHom ℂ))) ∧
+    ∀ p : ℂ[X],p≠0 → annihilates (column k) p → k*(k+1)/2 ≤ p.natDegree := by
+  have e := annihilates_iff (@freq k) (@amplitude k) (column k)
+  have eqn (p : ℂ[X]) := e p (freq_inj k) (fun i => mode_ne_zero (by omega) _)
+    amplitude_ne (column_modes k)
+  constructor
+  · obtain ⟨hm,hd⟩ := polynomial_spec k
+    refine ⟨_,hm,hd,(eqn _).mpr ?_⟩
+    intro i
+    simp only [characteristicPolynomial,Polynomial.map_prod,Polynomial.eval_prod]
+    exact prod_eq_zero (mem_univ i.1) (at_root (by omega) i.2.val)
+  · intro p hp ha
+    rw [←count_modes]
+    exact lower_bound (@freq k) p hp (freq_inj k) ((eqn p).mp ha)
+
+end
+end Conjectures.MarkedComposition
+
+/-! # Kotěšovec's marked-composition conjecture
+
+The kth column of OEIS A261781 has minimum recurrence order k(k+1)/2.
+For k>0 put s=2^(−1/k). The growth constant is 1/(1−s) and the
+leading coefficient is s/(2k(1−s)).
+-/
+namespace Conjectures.MarkedComposition
+open Finset Filter Topology
+noncomputable section
+
+export OMA.S_oeis_a261781 (leading)
+
+private def dominant (k : ℕ) : Index (k+1) := ⟨Fin.last k,0⟩
+
+private theorem top_freq (k : ℕ) : freq (dominant k)=(growth (k+1):ℂ) := mode_real _
+
+private theorem top_weight (k : ℕ) : amplitude (dominant k)=(leading (k+1):ℂ) := by
+  simp [amplitude,dominant,leading,root,mode_real]
+
+private theorem below_top {k : ℕ} (i : Index (k+1)) (hi : i≠dominant k) :
+    ‖freq i‖ < growth (k+1) := by
+  rcases i with ⟨j,r⟩
+  by_cases e : j.val=k
+  · have he : j=Fin.last k := Fin.ext e
+    subst j
+    have h : r.val≠0 := by
+      intro h
+      obtain rfl : r=0 := Fin.ext h
+      exact hi rfl
+    exact mode_strict (by omega) r.isLt h
+  · exact (mode_bound (by omega : 0 < j.val+1) r.val).trans_lt
+      (growth_strict (by omega) (by have := j.isLt;omega))
+
+theorem column_limit (k : ℕ) (hk : 0 < k) :
+    Tendsto (fun n => (column k n:ℝ)/(leading k*growth k^n)) atTop (𝓝 1) := by
+  obtain ⟨k,rfl⟩ := Nat.exists_eq_succ_of_ne_zero hk.ne'
+  have hg := growth_pos (j:=k+1) (by omega)
+  have hgc : (growth (k+1):ℂ)≠0 := by exact_mod_cast hg.ne'
+  have hc : 0 < leading (k+1) := by
+    unfold leading;exact div_pos (mul_pos (radius_pos _) hg) (by positivity)
+  have single (i : Index (k+1)) : Tendsto
+      (fun n : ℕ => amplitude i*(freq i/(growth (k+1):ℂ))^n)
+      atTop (𝓝 (if i=dominant k then amplitude i else 0)) := by
+    by_cases h : i=dominant k
+    · subst i
+      simp [top_freq,hgc]
+    · have hnorm : ‖freq i/(growth (k+1):ℂ)‖ < 1 := by
+        rw [norm_div,Complex.norm_real,Real.norm_eq_abs,abs_of_pos hg,div_lt_one hg]
+        exact below_top i h
+      simpa [h] using (tendsto_pow_atTop_nhds_zero_of_norm_lt_one hnorm).const_mul (amplitude i)
+  have res := tendsto_finsetSum univ (fun i _ => single i)
+  simp only [sum_ite_eq',mem_univ,if_true,top_weight] at res
+  have hcplx : Tendsto (fun n : ℕ => (column (k+1) n:ℂ)/(growth (k+1):ℂ)^n)
+      atTop (𝓝 (leading (k+1):ℂ)) := by
+    apply res.congr'
+    filter_upwards [eventually_gt_atTop 0] with n hn
+    rw [column_modes _ _ hn,sum_div]
+    apply sum_congr rfl
+    intro i _
+    rw [div_pow];ring
+  have realLim : Tendsto (fun n : ℕ => (column (k+1) n:ℝ)/growth (k+1)^n)
+      atTop (𝓝 (leading (k+1))) := by
+    simpa [Function.comp_def,←Complex.ofReal_intCast,←Complex.ofReal_pow,←Complex.ofReal_div]
+      using (Complex.continuous_re.tendsto _).comp hcplx
+  have answer := realLim.div_const (leading (k+1))
+  simp only [div_self hc.ne'] at answer
+  refine answer.congr (fun n => ?_)
+  dsimp
+  ring
+
+end
+end Conjectures.MarkedComposition
+
+theorem OMA.solution : type_of% @OMA.S_oeis_a261781.main := fun k hk => ⟨Conjectures.MarkedComposition.order_exact k,Conjectures.MarkedComposition.column_limit k hk⟩

@@ -1,64 +1,36 @@
 import OMAStatements.S_mo_333962
 import Mathlib
 
-open OMA.S_mo_333962
+-- Proof. Write the covering indicator by inclusion-exclusion over sets T of uncovered points
+-- (`hind`, via `Finset.sum_powerset_neg_one_pow_card`), swap the sums over W and T, and factor
+-- the sum over W of a product over A as a product over A of a sum over W A (`Fintype.prod_sum`).
 
-namespace am26
+open OMA.S_mo_333962 Finset
 
-lemma hind (n : ℕ) (W : Finset (Fin n) → Bool) :
-    (if (∀ i : Fin n, ∃ A, W A = true ∧ i ∈ A) then (1:ℝ) else 0) =
+/-- Inclusion-exclusion for the indicator that `W` covers `Fin n`: sum over the subsets `T` of the
+uncovered points, `∑ (-1)^|T| = [no uncovered point]`. -/
+lemma hind (n : ℕ) (W : Finset (Fin n) → Bool) (x : ℝ) :
+    (if (∀ i : Fin n, ∃ A, W A = true ∧ i ∈ A) then x else 0) =
       ∑ T : Finset (Fin n), (-1:ℝ) ^ T.card *
-        ∏ A : Finset (Fin n), (if W A = true ∧ (A ∩ T).Nonempty then (0:ℝ) else 1) := by
-  have h1 : (if (∀ i : Fin n, ∃ A, W A = true ∧ i ∈ A) then (1:ℝ) else 0) =
-      ∏ i : Fin n, (if (∃ A, W A = true ∧ i ∈ A) then (1:ℝ) else 0) := by
-    rw [Finset.prod_boole]; simp
-  have h2 : ∏ i : Fin n, (if (∃ A, W A = true ∧ i ∈ A) then (1:ℝ) else 0) =
-      ∏ i : Fin n, (1 + -(if (∃ A, W A = true ∧ i ∈ A) then (0:ℝ) else 1)) := by
-    refine Finset.prod_congr rfl (fun i _ => ?_)
-    by_cases h : ∃ A, W A = true ∧ i ∈ A <;> simp [h]
-  rw [h1, h2, Finset.prod_one_add, Finset.powerset_univ]
-  refine Finset.sum_congr rfl (fun T _ => ?_)
-  rw [Finset.prod_neg]
+        (∏ A : Finset (Fin n), if ¬(W A = true ∧ (A ∩ T).Nonempty) then (1:ℝ) else 0) * x := by
+  rw [← sum_mul, ← boole_mul]
   congr 1
-  have l : ∏ i ∈ T, (if (∃ A, W A = true ∧ i ∈ A) then (0:ℝ) else 1) =
-      if ∀ i ∈ T, ¬ ∃ A, W A = true ∧ i ∈ A then 1 else 0 := by
-    rw [show (if ∀ i ∈ T, ¬ ∃ A, W A = true ∧ i ∈ A then (1:ℝ) else 0) = ∏ i ∈ T, (if ¬ ∃ A, W A = true ∧ i ∈ A then (1:ℝ) else 0) by rw [Finset.prod_boole]; congr]
-    refine Finset.prod_congr rfl (fun i _ => ?_)
-    by_cases h : ∃ A, W A = true ∧ i ∈ A <;> simp [h]
-  have r : ∏ A : Finset (Fin n), (if W A = true ∧ (A ∩ T).Nonempty then (0:ℝ) else 1) =
-      if ∀ A ∈ (Finset.univ : Finset (Finset (Fin n))), ¬ (W A = true ∧ (A ∩ T).Nonempty) then 1 else 0 := by
-    rw [show (if ∀ A ∈ (Finset.univ : Finset (Finset (Fin n))), ¬ (W A = true ∧ (A ∩ T).Nonempty) then (1:ℝ) else 0) = ∏ A : Finset (Fin n), (if ¬ (W A = true ∧ (A ∩ T).Nonempty) then (1:ℝ) else 0) by rw [Finset.prod_boole]; congr]
-    refine Finset.prod_congr rfl (fun A _ => ?_)
-    by_cases h : W A = true ∧ (A ∩ T).Nonempty <;> simp [h]
-  rw [l, r]
-  refine if_congr ?_ rfl rfl
-  constructor
-  · rintro h A _ ⟨hw, i, hi⟩
-    rw [Finset.mem_inter] at hi
-    exact h i hi.2 ⟨A, hw, hi.1⟩
-  · rintro h i hi ⟨A, hw, hiA⟩
-    exact h A (Finset.mem_univ _) ⟨hw, i, Finset.mem_inter.2 ⟨hiA, hi⟩⟩
-
-end am26
+  simp only [Fintype.prod_boole, mul_boole, ← sum_filter]
+  rw [show univ.filter _ = (univ.filter fun i => ∀ A, W A → i ∉ A).powerset by
+    ext; simp [subset_iff, Finset.Nonempty]; grind]
+  have := congrArg (Int.cast : ℤ → ℝ) (sum_powerset_neg_one_pow_card (x := univ.filter fun i => ∀ A, W A → i ∉ A))
+  push_cast at this
+  simp [this, filter_eq_empty_iff]
 
 theorem OMA.solution : type_of% @OMA.S_mo_333962.main := by
   intro n p
   unfold coverProb inclExcl
-  rw [Finset.sum_filter]
-  have e : ∀ W : Finset (Fin n) → Bool,
-      (if (∀ i : Fin n, ∃ A, W A = true ∧ i ∈ A) then ∏ A : Finset (Fin n),
-        (if W A = true then p A else 1 - p A) else 0) =
-      (if (∀ i : Fin n, ∃ A, W A = true ∧ i ∈ A) then (1:ℝ) else 0) *
-        ∏ A : Finset (Fin n), (if W A = true then p A else 1 - p A) := by
-    intro W; split_ifs <;> simp
-  simp_rw [e, am26.hind, Finset.sum_mul]
-  rw [Finset.sum_comm]
-  refine Finset.sum_congr rfl (fun T _ => ?_)
-  simp_rw [mul_assoc, ← Finset.mul_sum]
-  congr 1
-  simp_rw [← Finset.prod_mul_distrib]
+  simp_rw [sum_filter, hind]
+  rw [sum_comm]
+  simp_rw [mul_assoc, ← mul_sum, ← prod_mul_distrib]
+  refine sum_congr rfl (fun T _ => ?_)
   rw [← Fintype.prod_sum (fun A (b : Bool) =>
-    (if b = true ∧ (A ∩ T).Nonempty then (0:ℝ) else 1) * (if b = true then p A else 1 - p A))]
-  rw [Finset.prod_filter]
-  refine Finset.prod_congr rfl (fun A _ => ?_)
+    (if ¬(b = true ∧ (A ∩ T).Nonempty) then (1:ℝ) else 0) * (if b = true then p A else 1 - p A)),
+    prod_filter]
+  refine congrArg _ (prod_congr rfl (fun A _ => ?_))
   by_cases h : (A ∩ T).Nonempty <;> simp [h]

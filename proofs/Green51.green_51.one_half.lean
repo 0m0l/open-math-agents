@@ -32,100 +32,100 @@ namespace Green51
 
 section G51Helpers
 
-private lemma g51_zmod2_eq_zero_or_one (a : ZMod 2) : a = 0 ∨ a = 1 := by
+private lemma q1 (a : ZMod 2) : a = 0 ∨ a = 1 := by
   fin_cases a
   · left; rfl
   · right; rfl
 
-private lemma g51_zmod2_add_self (a : ZMod 2) : a + a = 0 := by
+private lemma q2 (a : ZMod 2) : a + a = 0 := by
   fin_cases a <;> decide
 
-private lemma g51_zmod2_mul_self (a : ZMod 2) : a * a = a := by
+private lemma q3 (a : ZMod 2) : a * a = a := by
   fin_cases a <;> rfl
 
-private lemma g51_f2_add_self {n : ℕ} (v : 𝔽₂ n) : v + v = 0 := by
+private lemma q4 {n : ℕ} (v : 𝔽₂ n) : v + v = 0 := by
   funext i
-  exact g51_zmod2_add_self (v i)
+  exact q2 (v i)
 
-private lemma g51_f2_add_cancel_left {n : ℕ} (u v : 𝔽₂ n) : u + (u + v) = v := by
-  rw [← add_assoc, g51_f2_add_self, zero_add]
+private lemma q5 {n : ℕ} (u v : 𝔽₂ n) : u + (u + v) = v := by
+  rw [← add_assoc, q4, zero_add]
 
-private lemma g51_f2_add_eq_zero_iff {n : ℕ} (u v : 𝔽₂ n) : u + v = 0 ↔ u = v := by
+private lemma q6 {n : ℕ} (u v : 𝔽₂ n) : u + v = 0 ↔ u = v := by
   constructor
   · intro h
     have h1 := congrArg (u + ·) h
-    simpa [g51_f2_add_cancel_left] using h1.symm
+    simpa [q5] using h1.symm
   · rintro rfl
-    exact g51_f2_add_self u
+    exact q4 u
 
 /- ### Part 1: Boolean cube, variance, and elementary ternary separator estimate -/
 
-private abbrev g51_Cube (m : ℕ) := Fin m → Bool
+private abbrev q7 (m : ℕ) := Fin m → Bool
 
-private lemma g51_card_cube (m : ℕ) : Fintype.card (g51_Cube m) = 2 ^ m := by
-  simp [g51_Cube]
+private lemma q8 (m : ℕ) : Fintype.card (q7 m) = 2 ^ m := by
+  simp [q7]
 
-private noncomputable def g51_mean {m : ℕ} (f : g51_Cube m → ℝ) : ℝ :=
-  ((2 : ℝ) ^ m)⁻¹ * ∑ y : g51_Cube m, f y
+private noncomputable def q9 {m : ℕ} (f : q7 m → ℝ) : ℝ :=
+  ((2 : ℝ) ^ m)⁻¹ * ∑ y : q7 m, f y
 
-private noncomputable def g51_var {m : ℕ} (f : g51_Cube m → ℝ) : ℝ :=
-  g51_mean (fun y => (f y) ^ 2) - (g51_mean f) ^ 2
+private noncomputable def q10 {m : ℕ} (f : q7 m → ℝ) : ℝ :=
+  q9 (fun y => (f y) ^ 2) - (q9 f) ^ 2
 
-private noncomputable def g51_zeroDens {m : ℕ} (f : g51_Cube m → ℝ) : ℝ :=
-  g51_mean (fun y => if f y = 0 then (1 : ℝ) else 0)
+private noncomputable def q11 {m : ℕ} (f : q7 m → ℝ) : ℝ :=
+  q9 (fun y => if f y = 0 then (1 : ℝ) else 0)
 
-private lemma g51_mean_const {m : ℕ} (c : ℝ) :
-    g51_mean (fun _ : g51_Cube m => c) = c := by
-  simp [g51_mean]
+private lemma q12 {m : ℕ} (c : ℝ) :
+    q9 (fun _ : q7 m => c) = c := by
+  simp [q9]
 
-private lemma g51_mean_add {m : ℕ} (f g : g51_Cube m → ℝ) :
-    g51_mean (fun y => f y + g y) = g51_mean f + g51_mean g := by
-  simp [g51_mean, Finset.sum_add_distrib, mul_add]
+private lemma q13 {m : ℕ} (f g : q7 m → ℝ) :
+    q9 (fun y => f y + g y) = q9 f + q9 g := by
+  simp [q9, Finset.sum_add_distrib, mul_add]
 
-private lemma g51_mean_sub {m : ℕ} (f g : g51_Cube m → ℝ) :
-    g51_mean (fun y => f y - g y) = g51_mean f - g51_mean g := by
-  simp [g51_mean, Finset.sum_sub_distrib, mul_sub]
+private lemma q14 {m : ℕ} (f g : q7 m → ℝ) :
+    q9 (fun y => f y - g y) = q9 f - q9 g := by
+  simp [q9, Finset.sum_sub_distrib, mul_sub]
 
-private lemma g51_mean_const_mul {m : ℕ} (c : ℝ) (f : g51_Cube m → ℝ) :
-    g51_mean (fun y => c * f y) = c * g51_mean f := by
-  simp [g51_mean, ← Finset.mul_sum]
+private lemma q15 {m : ℕ} (c : ℝ) (f : q7 m → ℝ) :
+    q9 (fun y => c * f y) = c * q9 f := by
+  simp [q9, ← Finset.mul_sum]
   ring
 
-private lemma g51_mean_mono {m : ℕ} {f g : g51_Cube m → ℝ} (h : ∀ y, f y ≤ g y) :
-    g51_mean f ≤ g51_mean g := by
-  unfold g51_mean
+private lemma q16 {m : ℕ} {f g : q7 m → ℝ} (h : ∀ y, f y ≤ g y) :
+    q9 f ≤ q9 g := by
+  unfold q9
   apply mul_le_mul_of_nonneg_left
   · exact Finset.sum_le_sum (fun y _ => h y)
   · positivity
 
-private lemma g51_abs_mean_le {m : ℕ} (f : g51_Cube m → ℝ) :
-    |g51_mean f| ≤ g51_mean (fun y => |f y|) := by
-  unfold g51_mean
+private lemma q17 {m : ℕ} (f : q7 m → ℝ) :
+    |q9 f| ≤ q9 (fun y => |f y|) := by
+  unfold q9
   rw [abs_mul, abs_of_nonneg (by positivity)]
   apply mul_le_mul_of_nonneg_left
   · exact Finset.abs_sum_le_sum_abs f Finset.univ
   · positivity
 
-private lemma g51_zeroDens_nonneg {m : ℕ} (f : g51_Cube m → ℝ) :
-    0 ≤ g51_zeroDens f := by
-  unfold g51_zeroDens g51_mean
+private lemma q18 {m : ℕ} (f : q7 m → ℝ) :
+    0 ≤ q11 f := by
+  unfold q11 q9
   apply mul_nonneg (by positivity)
   apply Finset.sum_nonneg
   intro y _
   split_ifs <;> norm_num
 
-private lemma g51_sum_update {m : ℕ} (j : Fin m) (b : Bool) (f : g51_Cube m → ℝ) :
-    ∑ y : g51_Cube m, f (Function.update y j b) =
-      2 * ∑ y ∈ Finset.univ.filter (fun y : g51_Cube m => y j = b), f y := by
-  rw [← Finset.sum_filter_add_sum_filter_not Finset.univ (fun y : g51_Cube m => y j = b)]
-  have h1 : ∑ y ∈ Finset.univ.filter (fun y : g51_Cube m => y j = b), f (Function.update y j b) =
-      ∑ y ∈ Finset.univ.filter (fun y : g51_Cube m => y j = b), f y := by
+private lemma q19 {m : ℕ} (j : Fin m) (b : Bool) (f : q7 m → ℝ) :
+    ∑ y : q7 m, f (Function.update y j b) =
+      2 * ∑ y ∈ Finset.univ.filter (fun y : q7 m => y j = b), f y := by
+  rw [← Finset.sum_filter_add_sum_filter_not Finset.univ (fun y : q7 m => y j = b)]
+  have h1 : ∑ y ∈ Finset.univ.filter (fun y : q7 m => y j = b), f (Function.update y j b) =
+      ∑ y ∈ Finset.univ.filter (fun y : q7 m => y j = b), f y := by
     apply Finset.sum_congr rfl
     intro y hy
     simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hy
     rw [Function.update_eq_self_iff.mpr hy.symm]
-  have h2 : ∑ y ∈ Finset.univ.filter (fun y : g51_Cube m => ¬ y j = b), f (Function.update y j b) =
-      ∑ y ∈ Finset.univ.filter (fun y : g51_Cube m => y j = b), f y := by
+  have h2 : ∑ y ∈ Finset.univ.filter (fun y : q7 m => ¬ y j = b), f (Function.update y j b) =
+      ∑ y ∈ Finset.univ.filter (fun y : q7 m => y j = b), f y := by
     apply Finset.sum_bij (fun y _ => Function.update y j b)
     · intro y _
       simp
@@ -149,62 +149,62 @@ private lemma g51_sum_update {m : ℕ} (j : Fin m) (b : Bool) (f : g51_Cube m �
       rfl
   rw [h1, h2, two_mul]
 
-private lemma g51_mean_split {m : ℕ} (j : Fin m) (f : g51_Cube m → ℝ) :
-    g51_mean f =
-      (g51_mean (fun y => f (Function.update y j false)) +
-        g51_mean (fun y => f (Function.update y j true))) / 2 := by
-  unfold g51_mean
-  rw [g51_sum_update j false f, g51_sum_update j true f]
+private lemma q20 {m : ℕ} (j : Fin m) (f : q7 m → ℝ) :
+    q9 f =
+      (q9 (fun y => f (Function.update y j false)) +
+        q9 (fun y => f (Function.update y j true))) / 2 := by
+  unfold q9
+  rw [q19 j false f, q19 j true f]
   have hpart :
-      ∑ y ∈ Finset.univ.filter (fun y : g51_Cube m => y j = false), f y +
-        ∑ y ∈ Finset.univ.filter (fun y : g51_Cube m => y j = true), f y =
-      ∑ y : g51_Cube m, f y := by
-    have hfilt : Finset.univ.filter (fun y : g51_Cube m => y j = true) =
-        Finset.univ.filter (fun y : g51_Cube m => ¬ y j = false) := by
+      ∑ y ∈ Finset.univ.filter (fun y : q7 m => y j = false), f y +
+        ∑ y ∈ Finset.univ.filter (fun y : q7 m => y j = true), f y =
+      ∑ y : q7 m, f y := by
+    have hfilt : Finset.univ.filter (fun y : q7 m => y j = true) =
+        Finset.univ.filter (fun y : q7 m => ¬ y j = false) := by
       ext y
       cases y j <;> simp
     rw [hfilt]
-    exact Finset.sum_filter_add_sum_filter_not Finset.univ (fun y : g51_Cube m => y j = false) f
+    exact Finset.sum_filter_add_sum_filter_not Finset.univ (fun y : q7 m => y j = false) f
   linarith [congrArg (((2 : ℝ) ^ m)⁻¹ * ·) hpart]
 
-private lemma g51_var_le_sqrt_mul_zeroDens {m : ℕ} (I : Finset (Fin m)) :
-    ∀ (u : g51_Cube m → ℝ),
+private lemma q21 {m : ℕ} (I : Finset (Fin m)) :
+    ∀ (u : q7 m → ℝ),
       (∀ y, u y = -1 ∨ u y = 0 ∨ u y = 1) →
       (∀ y y', (∀ j ∈ I, y j = y' j) → u y = u y') →
       (∀ y (j : Fin m) (b : Bool), |u y - u (Function.update y j b)| ≤ 1) →
-      g51_var u ≤ 2 * Real.sqrt (I.card : ℝ) * g51_zeroDens u := by
+      q10 u ≤ 2 * Real.sqrt (I.card : ℝ) * q11 u := by
   induction I using Finset.induction_on with
   | empty =>
     intro u _ hdep _
-    have hconst : ∀ y : g51_Cube m, u y = u (fun _ => false) := fun y =>
+    have hconst : ∀ y : q7 m, u y = u (fun _ => false) := fun y =>
       hdep y (fun _ => false) (fun j hj => (Finset.notMem_empty j hj).elim)
-    unfold g51_var
-    have h1 : g51_mean u = u (fun _ => false) := by
-      rw [show u = fun _ => u (fun _ => false) from funext hconst, g51_mean_const]
-    have h2 : g51_mean (fun y => (u y) ^ 2) = (u (fun _ => false)) ^ 2 := by
+    unfold q10
+    have h1 : q9 u = u (fun _ => false) := by
+      rw [show u = fun _ => u (fun _ => false) from funext hconst, q12]
+    have h2 : q9 (fun y => (u y) ^ 2) = (u (fun _ => false)) ^ 2 := by
       rw [show (fun y => (u y) ^ 2) = fun _ => (u (fun _ => false)) ^ 2 from
-        funext (fun y => by rw [hconst y]), g51_mean_const]
+        funext (fun y => by rw [hconst y]), q12]
     rw [h1, h2]
     simp
   | @insert j I hj ih =>
     intro u hval hdep hsep
     have hcard : ((insert j I).card : ℝ) = (I.card : ℝ) + 1 := by
       rw [Finset.card_insert_of_notMem hj, Nat.cast_add, Nat.cast_one]
-    by_cases hbig : 1 ≤ 2 * Real.sqrt ((insert j I).card : ℝ) * g51_zeroDens u
-    · have hvar1 : g51_var u ≤ 1 := by
-        unfold g51_var
-        have hsq : g51_mean (fun y => (u y) ^ 2) ≤ 1 := by
-          calc g51_mean (fun y => (u y) ^ 2)
-              ≤ g51_mean (fun _ : g51_Cube m => (1 : ℝ)) := by
-                apply g51_mean_mono
+    by_cases hbig : 1 ≤ 2 * Real.sqrt ((insert j I).card : ℝ) * q11 u
+    · have hvar1 : q10 u ≤ 1 := by
+        unfold q10
+        have hsq : q9 (fun y => (u y) ^ 2) ≤ 1 := by
+          calc q9 (fun y => (u y) ^ 2)
+              ≤ q9 (fun _ : q7 m => (1 : ℝ)) := by
+                apply q16
                 intro y
                 rcases hval y with hy | hy | hy <;> rw [hy] <;> norm_num
-            _ = 1 := g51_mean_const 1
-        nlinarith [sq_nonneg (g51_mean u)]
+            _ = 1 := q12 1
+        nlinarith [sq_nonneg (q9 u)]
       linarith
     · push Not at hbig
-      let u0 : g51_Cube m → ℝ := fun y => u (Function.update y j false)
-      let u1 : g51_Cube m → ℝ := fun y => u (Function.update y j true)
+      let u0 : q7 m → ℝ := fun y => u (Function.update y j false)
+      let u1 : q7 m → ℝ := fun y => u (Function.update y j true)
       have hval0 : ∀ y, u0 y = -1 ∨ u0 y = 0 ∨ u0 y = 1 := fun y => hval _
       have hval1 : ∀ y, u1 y = -1 ∨ u1 y = 0 ∨ u1 y = 1 := fun y => hval _
       have hdep0 : ∀ y y', (∀ i ∈ I, y i = y' i) → u0 y = u0 y' := by
@@ -241,18 +241,18 @@ private lemma g51_var_le_sqrt_mul_zeroDens {m : ℕ} (I : Finset (Fin m)) :
           exact hsep _ i b
       have ih0 := ih u0 hval0 hdep0 hsep0
       have ih1 := ih u1 hval1 hdep1 hsep1
-      have hmean : g51_mean u = (g51_mean u0 + g51_mean u1) / 2 := g51_mean_split j u
-      have hsq : g51_mean (fun y => (u y) ^ 2) =
-          (g51_mean (fun y => (u0 y) ^ 2) + g51_mean (fun y => (u1 y) ^ 2)) / 2 :=
-        g51_mean_split j (fun y => (u y) ^ 2)
-      have hzd : g51_zeroDens u = (g51_zeroDens u0 + g51_zeroDens u1) / 2 :=
-        g51_mean_split j (fun y => if u y = 0 then (1 : ℝ) else 0)
-      have hvar_eq : g51_var u = (g51_var u0 + g51_var u1) / 2 +
-          (g51_mean u0 - g51_mean u1) ^ 2 / 4 := by
-        unfold g51_var
+      have hmean : q9 u = (q9 u0 + q9 u1) / 2 := q20 j u
+      have hsq : q9 (fun y => (u y) ^ 2) =
+          (q9 (fun y => (u0 y) ^ 2) + q9 (fun y => (u1 y) ^ 2)) / 2 :=
+        q20 j (fun y => (u y) ^ 2)
+      have hzd : q11 u = (q11 u0 + q11 u1) / 2 :=
+        q20 j (fun y => if u y = 0 then (1 : ℝ) else 0)
+      have hvar_eq : q10 u = (q10 u0 + q10 u1) / 2 +
+          (q9 u0 - q9 u1) ^ 2 / 4 := by
+        unfold q10
         rw [hmean, hsq]
         ring
-      have hdiff_pt : ∀ y : g51_Cube m,
+      have hdiff_pt : ∀ y : q7 m,
           |u0 y - u1 y| ≤ (if u0 y = 0 then (1 : ℝ) else 0) + (if u1 y = 0 then (1 : ℝ) else 0) := by
         intro y
         have hstep : |u0 y - u1 y| ≤ 1 := by
@@ -268,34 +268,34 @@ private lemma g51_var_le_sqrt_mul_zeroDens {m : ℕ} (I : Finset (Fin m)) :
         · rw [h0, h1] at hstep; norm_num at hstep
         · rw [h0, h1]; norm_num
         · rw [h0, h1]; norm_num
-      have hdiff_mean : |g51_mean u0 - g51_mean u1| ≤ 2 * g51_zeroDens u := by
-        calc |g51_mean u0 - g51_mean u1|
-            = |g51_mean (fun y => u0 y - u1 y)| := by rw [g51_mean_sub]
-          _ ≤ g51_mean (fun y => |u0 y - u1 y|) := g51_abs_mean_le _
-          _ ≤ g51_mean (fun y => (if u0 y = 0 then (1 : ℝ) else 0) +
-                (if u1 y = 0 then (1 : ℝ) else 0)) := g51_mean_mono hdiff_pt
-          _ = g51_zeroDens u0 + g51_zeroDens u1 := g51_mean_add _ _
-          _ = 2 * g51_zeroDens u := by linarith [hzd]
-      have hdiff_sq : (g51_mean u0 - g51_mean u1) ^ 2 / 4 ≤ (g51_zeroDens u) ^ 2 := by
-        have h1 : (g51_mean u0 - g51_mean u1) ^ 2 ≤ (2 * g51_zeroDens u) ^ 2 := by
-          rw [← sq_abs (g51_mean u0 - g51_mean u1)]
+      have hdiff_mean : |q9 u0 - q9 u1| ≤ 2 * q11 u := by
+        calc |q9 u0 - q9 u1|
+            = |q9 (fun y => u0 y - u1 y)| := by rw [q14]
+          _ ≤ q9 (fun y => |u0 y - u1 y|) := q17 _
+          _ ≤ q9 (fun y => (if u0 y = 0 then (1 : ℝ) else 0) +
+                (if u1 y = 0 then (1 : ℝ) else 0)) := q16 hdiff_pt
+          _ = q11 u0 + q11 u1 := q13 _ _
+          _ = 2 * q11 u := by linarith [hzd]
+      have hdiff_sq : (q9 u0 - q9 u1) ^ 2 / 4 ≤ (q11 u) ^ 2 := by
+        have h1 : (q9 u0 - q9 u1) ^ 2 ≤ (2 * q11 u) ^ 2 := by
+          rw [← sq_abs (q9 u0 - q9 u1)]
           exact pow_le_pow_left₀ (abs_nonneg _) hdiff_mean 2
         linarith
-      have hcomb : g51_var u ≤ 2 * Real.sqrt (I.card : ℝ) * g51_zeroDens u + (g51_zeroDens u) ^ 2 := by
-        calc g51_var u
-            = (g51_var u0 + g51_var u1) / 2 + (g51_mean u0 - g51_mean u1) ^ 2 / 4 := hvar_eq
-          _ ≤ (2 * Real.sqrt (I.card : ℝ) * g51_zeroDens u0 +
-                2 * Real.sqrt (I.card : ℝ) * g51_zeroDens u1) / 2 + (g51_zeroDens u) ^ 2 := by
+      have hcomb : q10 u ≤ 2 * Real.sqrt (I.card : ℝ) * q11 u + (q11 u) ^ 2 := by
+        calc q10 u
+            = (q10 u0 + q10 u1) / 2 + (q9 u0 - q9 u1) ^ 2 / 4 := hvar_eq
+          _ ≤ (2 * Real.sqrt (I.card : ℝ) * q11 u0 +
+                2 * Real.sqrt (I.card : ℝ) * q11 u1) / 2 + (q11 u) ^ 2 := by
               linarith [ih0, ih1, hdiff_sq]
-          _ = 2 * Real.sqrt (I.card : ℝ) * ((g51_zeroDens u0 + g51_zeroDens u1) / 2) +
-                (g51_zeroDens u) ^ 2 := by ring
-          _ = 2 * Real.sqrt (I.card : ℝ) * g51_zeroDens u + (g51_zeroDens u) ^ 2 := by rw [← hzd]
+          _ = 2 * Real.sqrt (I.card : ℝ) * ((q11 u0 + q11 u1) / 2) +
+                (q11 u) ^ 2 := by ring
+          _ = 2 * Real.sqrt (I.card : ℝ) * q11 u + (q11 u) ^ 2 := by rw [← hzd]
       set a := Real.sqrt (I.card : ℝ)
       set b := Real.sqrt ((insert j I).card : ℝ)
-      set z := g51_zeroDens u
+      set z := q11 u
       have ha0 : 0 ≤ a := Real.sqrt_nonneg _
       have hb0 : 0 < b := Real.sqrt_pos.mpr (by rw [hcard]; positivity)
-      have hz0 : 0 ≤ z := g51_zeroDens_nonneg u
+      have hz0 : 0 ≤ z := q18 u
       have hab_sq : b ^ 2 - a ^ 2 = 1 := by
         rw [Real.sq_sqrt (by positivity), Real.sq_sqrt (by positivity), hcard]
         ring
@@ -311,15 +311,15 @@ private lemma g51_var_le_sqrt_mul_zeroDens {m : ℕ} (I : Finset (Fin m)) :
 
 /- ### Part 2: Walsh-Fourier analysis and face variance identity -/
 
-private def g51_walsh {m : ℕ} (S : Finset (Fin m)) (y : g51_Cube m) : ℝ :=
+private def q22 {m : ℕ} (S : Finset (Fin m)) (y : q7 m) : ℝ :=
   ∏ j ∈ S, if y j then (-1 : ℝ) else 1
 
-private noncomputable def g51_walshCoeff {m : ℕ} (u : g51_Cube m → ℝ) (S : Finset (Fin m)) : ℝ :=
-  g51_mean (fun y => u y * g51_walsh S y)
+private noncomputable def q23 {m : ℕ} (u : q7 m → ℝ) (S : Finset (Fin m)) : ℝ :=
+  q9 (fun y => u y * q22 S y)
 
-private lemma g51_walsh_eq_prod_univ {m : ℕ} (S : Finset (Fin m)) (y : g51_Cube m) :
-    g51_walsh S y = ∏ j : Fin m, if j ∈ S ∧ y j = true then (-1 : ℝ) else 1 := by
-  unfold g51_walsh
+private lemma q24 {m : ℕ} (S : Finset (Fin m)) (y : q7 m) :
+    q22 S y = ∏ j : Fin m, if j ∈ S ∧ y j = true then (-1 : ℝ) else 1 := by
+  unfold q22
   rw [← Finset.prod_subset (Finset.subset_univ S)]
   · apply Finset.prod_congr rfl
     intro j hj
@@ -327,19 +327,19 @@ private lemma g51_walsh_eq_prod_univ {m : ℕ} (S : Finset (Fin m)) (y : g51_Cub
   · intro j _ hj
     simp [hj]
 
-private lemma g51_walsh_mul {m : ℕ} (S T : Finset (Fin m)) (y : g51_Cube m) :
-    g51_walsh S y * g51_walsh T y = g51_walsh (symmDiff S T) y := by
-  rw [g51_walsh_eq_prod_univ, g51_walsh_eq_prod_univ, g51_walsh_eq_prod_univ,
+private lemma q25 {m : ℕ} (S T : Finset (Fin m)) (y : q7 m) :
+    q22 S y * q22 T y = q22 (symmDiff S T) y := by
+  rw [q24, q24, q24,
     ← Finset.prod_mul_distrib]
   apply Finset.prod_congr rfl
   intro j _
   by_cases hS : j ∈ S <;> by_cases hT : j ∈ T <;> cases y j <;>
     simp [Finset.mem_symmDiff, hS, hT]
 
-private lemma g51_walsh_update_neg {m : ℕ} (S : Finset (Fin m)) {j : Fin m} (hj : j ∈ S)
-    (y : g51_Cube m) :
-    g51_walsh S (Function.update y j (!y j)) = - g51_walsh S y := by
-  unfold g51_walsh
+private lemma q26 {m : ℕ} (S : Finset (Fin m)) {j : Fin m} (hj : j ∈ S)
+    (y : q7 m) :
+    q22 S (Function.update y j (!y j)) = - q22 S y := by
+  unfold q22
   rw [← Finset.mul_prod_erase S _ hj, ← Finset.mul_prod_erase S _ hj]
   have hrest :
       ∏ i ∈ S.erase j, (if Function.update y j (!y j) i then (-1 : ℝ) else 1) =
@@ -351,18 +351,18 @@ private lemma g51_walsh_update_neg {m : ℕ} (S : Finset (Fin m)) {j : Fin m} (h
   rw [hrest]
   cases hy : y j <;> simp
 
-private lemma g51_mean_walsh {m : ℕ} (S : Finset (Fin m)) :
-    g51_mean (g51_walsh S) = if S = ∅ then 1 else 0 := by
+private lemma q27 {m : ℕ} (S : Finset (Fin m)) :
+    q9 (q22 S) = if S = ∅ then 1 else 0 := by
   by_cases hS : S = ∅
   · subst hS
-    have h1 : g51_walsh (m := m) ∅ = fun _ => 1 := funext fun _ => by simp [g51_walsh]
-    rw [h1, g51_mean_const]
+    have h1 : q22 (m := m) ∅ = fun _ => 1 := funext fun _ => by simp [q22]
+    rw [h1, q12]
     simp
   · simp only [hS, ite_false]
     obtain ⟨j, hj⟩ := Finset.nonempty_iff_ne_empty.mpr hS
-    unfold g51_mean
-    suffices hsum : ∑ y : g51_Cube m, g51_walsh S y = 0 by simp [hsum]
-    let e : g51_Cube m ≃ g51_Cube m :=
+    unfold q9
+    suffices hsum : ∑ y : q7 m, q22 S y = 0 by simp [hsum]
+    let e : q7 m ≃ q7 m :=
       { toFun := fun y => Function.update y j (!y j)
         invFun := fun y => Function.update y j (!y j)
         left_inv := fun y => by
@@ -375,21 +375,21 @@ private lemma g51_mean_walsh {m : ℕ} (S : Finset (Fin m)) :
           by_cases hi : i = j
           · subst hi; simp
           · simp [Function.update, hi] }
-    have hneg : ∑ y : g51_Cube m, g51_walsh S y = - ∑ y : g51_Cube m, g51_walsh S y := by
-      calc ∑ y : g51_Cube m, g51_walsh S y
-          = ∑ y : g51_Cube m, g51_walsh S (e y) := (Fintype.sum_equiv e _ _ (fun _ => rfl)).symm
-        _ = ∑ y : g51_Cube m, - g51_walsh S y := by
+    have hneg : ∑ y : q7 m, q22 S y = - ∑ y : q7 m, q22 S y := by
+      calc ∑ y : q7 m, q22 S y
+          = ∑ y : q7 m, q22 S (e y) := (Fintype.sum_equiv e _ _ (fun _ => rfl)).symm
+        _ = ∑ y : q7 m, - q22 S y := by
             apply Finset.sum_congr rfl
             intro y _
-            exact g51_walsh_update_neg S hj y
-        _ = - ∑ y : g51_Cube m, g51_walsh S y := by rw [Finset.sum_neg_distrib]
+            exact q26 S hj y
+        _ = - ∑ y : q7 m, q22 S y := by rw [Finset.sum_neg_distrib]
     linarith
 
-private lemma g51_mean_walsh_mul {m : ℕ} (S T : Finset (Fin m)) :
-    g51_mean (fun y => g51_walsh S y * g51_walsh T y) = if S = T then 1 else 0 := by
-  simp_rw [g51_walsh_mul, g51_mean_walsh, ← Finset.bot_eq_empty, symmDiff_eq_bot]
+private lemma q28 {m : ℕ} (S T : Finset (Fin m)) :
+    q9 (fun y => q22 S y * q22 T y) = if S = T then 1 else 0 := by
+  simp_rw [q25, q27, ← Finset.bot_eq_empty, symmDiff_eq_bot]
 
-private lemma g51_prod_add_finset {m : ℕ} (f g : Fin m → ℝ) :
+private lemma q29 {m : ℕ} (f g : Fin m → ℝ) :
     ∑ I : Finset (Fin m), (∏ j : Fin m, if j ∈ I then f j else g j) =
       ∏ j : Fin m, (f j + g j) := by
   rw [Finset.prod_add]
@@ -403,14 +403,14 @@ private lemma g51_prod_add_finset {m : ℕ} (f g : Fin m → ℝ) :
     ext j; simp
   rw [h1, h2]
 
-private lemma g51_sum_walsh_mul {m : ℕ} (z y : g51_Cube m) :
-    ∑ S : Finset (Fin m), g51_walsh S z * g51_walsh S y =
+private lemma q30 {m : ℕ} (z y : q7 m) :
+    ∑ S : Finset (Fin m), q22 S z * q22 S y =
       if z = y then (2 : ℝ) ^ m else 0 := by
   have hterm : ∀ S : Finset (Fin m),
-      g51_walsh S z * g51_walsh S y =
+      q22 S z * q22 S y =
         ∏ j : Fin m, if j ∈ S then (if z j = y j then (1 : ℝ) else -1) else 1 := by
     intro S
-    unfold g51_walsh
+    unfold q22
     rw [← Finset.prod_mul_distrib, ← Finset.prod_subset (Finset.subset_univ S)]
     · apply Finset.prod_congr rfl
       intro j hj
@@ -418,7 +418,7 @@ private lemma g51_sum_walsh_mul {m : ℕ} (z y : g51_Cube m) :
     · intro j _ hj
       simp [hj]
   simp_rw [hterm]
-  rw [g51_prod_add_finset]
+  rw [q29]
   by_cases hzy : z = y
   · subst hzy
     simp [show (1 : ℝ) + 1 = 2 by norm_num]
@@ -431,72 +431,72 @@ private lemma g51_sum_walsh_mul {m : ℕ} (z y : g51_Cube m) :
     apply Finset.prod_eq_zero (Finset.mem_univ j)
     simp [hj]
 
-private lemma g51_walsh_inversion {m : ℕ} (u : g51_Cube m → ℝ) (y : g51_Cube m) :
-    u y = ∑ S : Finset (Fin m), g51_walshCoeff u S * g51_walsh S y := by
-  unfold g51_walshCoeff g51_mean
+private lemma q31 {m : ℕ} (u : q7 m → ℝ) (y : q7 m) :
+    u y = ∑ S : Finset (Fin m), q23 u S * q22 S y := by
+  unfold q23 q9
   simp_rw [mul_assoc]
   rw [← Finset.mul_sum]
   simp_rw [Finset.sum_mul]
   rw [Finset.sum_comm]
-  have hinner : ∀ z : g51_Cube m,
-      ∑ S : Finset (Fin m), u z * g51_walsh S z * g51_walsh S y =
+  have hinner : ∀ z : q7 m,
+      ∑ S : Finset (Fin m), u z * q22 S z * q22 S y =
         u z * (if z = y then (2 : ℝ) ^ m else 0) := by
     intro z
-    simp_rw [mul_assoc, ← Finset.mul_sum, g51_sum_walsh_mul]
+    simp_rw [mul_assoc, ← Finset.mul_sum, q30]
   simp_rw [hinner]
   simp only [mul_ite, mul_zero, Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte]
   have hpos : (2 : ℝ) ^ m ≠ 0 := by positivity
   field_simp [hpos]
 
-private lemma g51_parseval {m : ℕ} (u : g51_Cube m → ℝ) :
-    g51_mean (fun y => (u y) ^ 2) = ∑ S : Finset (Fin m), (g51_walshCoeff u S) ^ 2 := by
-  have h1 : ∀ y : g51_Cube m,
-      (u y) ^ 2 = ∑ S : Finset (Fin m), g51_walshCoeff u S * (u y * g51_walsh S y) := by
+private lemma q32 {m : ℕ} (u : q7 m → ℝ) :
+    q9 (fun y => (u y) ^ 2) = ∑ S : Finset (Fin m), (q23 u S) ^ 2 := by
+  have h1 : ∀ y : q7 m,
+      (u y) ^ 2 = ∑ S : Finset (Fin m), q23 u S * (u y * q22 S y) := by
     intro y
-    conv_lhs => rw [sq]; rhs; rw [g51_walsh_inversion u y]
+    conv_lhs => rw [sq]; rhs; rw [q31 u y]
     rw [Finset.mul_sum]
     apply Finset.sum_congr rfl
     intro S _
     ring
   simp_rw [h1]
-  unfold g51_mean
+  unfold q9
   rw [Finset.sum_comm, Finset.mul_sum]
   apply Finset.sum_congr rfl
   intro S _
   rw [← Finset.mul_sum]
-  unfold g51_walshCoeff g51_mean
+  unfold q23 q9
   ring
 
-private def g51_patch {m : ℕ} (I : Finset (Fin m)) (a z : g51_Cube m) : g51_Cube m :=
+private def q33 {m : ℕ} (I : Finset (Fin m)) (a z : q7 m) : q7 m :=
   fun j => if j ∈ I then z j else a j
 
-private lemma g51_mean_patch {m : ℕ} (I : Finset (Fin m)) (F : g51_Cube m → ℝ) :
-    g51_mean (fun a => g51_mean (fun z => F (g51_patch I a z))) = g51_mean F := by
-  unfold g51_mean
+private lemma q34 {m : ℕ} (I : Finset (Fin m)) (F : q7 m → ℝ) :
+    q9 (fun a => q9 (fun z => F (q33 I a z))) = q9 F := by
+  unfold q9
   rw [← Finset.mul_sum, ← mul_assoc]
-  have hsum : ∑ a : g51_Cube m, ∑ z : g51_Cube m, F (g51_patch I a z) =
-      (2 : ℝ) ^ m * ∑ a : g51_Cube m, F a := by
-    let e : (g51_Cube m × g51_Cube m) ≃ (g51_Cube m × g51_Cube m) :=
-      { toFun := fun p => (g51_patch I p.1 p.2, g51_patch I p.2 p.1)
-        invFun := fun p => (g51_patch I p.1 p.2, g51_patch I p.2 p.1)
+  have hsum : ∑ a : q7 m, ∑ z : q7 m, F (q33 I a z) =
+      (2 : ℝ) ^ m * ∑ a : q7 m, F a := by
+    let e : (q7 m × q7 m) ≃ (q7 m × q7 m) :=
+      { toFun := fun p => (q33 I p.1 p.2, q33 I p.2 p.1)
+        invFun := fun p => (q33 I p.1 p.2, q33 I p.2 p.1)
         left_inv := fun ⟨a, z⟩ => by
-          apply Prod.ext <;> funext j <;> by_cases hj : j ∈ I <;> simp [g51_patch, hj]
+          apply Prod.ext <;> funext j <;> by_cases hj : j ∈ I <;> simp [q33, hj]
         right_inv := fun ⟨a, z⟩ => by
-          apply Prod.ext <;> funext j <;> by_cases hj : j ∈ I <;> simp [g51_patch, hj] }
-    calc ∑ a : g51_Cube m, ∑ z : g51_Cube m, F (g51_patch I a z)
-        = ∑ p : g51_Cube m × g51_Cube m, F (e p).1 :=
-          (Fintype.sum_prod_type (fun p : g51_Cube m × g51_Cube m => F (e p).1)).symm
-      _ = ∑ p : g51_Cube m × g51_Cube m, F p.1 :=
+          apply Prod.ext <;> funext j <;> by_cases hj : j ∈ I <;> simp [q33, hj] }
+    calc ∑ a : q7 m, ∑ z : q7 m, F (q33 I a z)
+        = ∑ p : q7 m × q7 m, F (e p).1 :=
+          (Fintype.sum_prod_type (fun p : q7 m × q7 m => F (e p).1)).symm
+      _ = ∑ p : q7 m × q7 m, F p.1 :=
           Fintype.sum_equiv e (fun p => F (e p).1) (fun p => F p.1) (fun _ => rfl)
-      _ = ∑ a : g51_Cube m, ∑ _z : g51_Cube m, F a :=
-          Fintype.sum_prod_type (fun p : g51_Cube m × g51_Cube m => F p.1)
-      _ = (2 : ℝ) ^ m * ∑ a : g51_Cube m, F a := by
+      _ = ∑ a : q7 m, ∑ _z : q7 m, F a :=
+          Fintype.sum_prod_type (fun p : q7 m × q7 m => F p.1)
+      _ = (2 : ℝ) ^ m * ∑ a : q7 m, F a := by
           simp [Finset.mul_sum]
   rw [hsum, ← mul_assoc, mul_assoc (((2 : ℝ) ^ m)⁻¹), inv_mul_cancel₀ (by positivity), mul_one]
 
-private lemma g51_walsh_patch {m : ℕ} (I S : Finset (Fin m)) (a z : g51_Cube m) :
-    g51_walsh S (g51_patch I a z) = g51_walsh (S ∩ I) z * g51_walsh (S \ I) a := by
-  unfold g51_walsh
+private lemma q35 {m : ℕ} (I S : Finset (Fin m)) (a z : q7 m) :
+    q22 S (q33 I a z) = q22 (S ∩ I) z * q22 (S \ I) a := by
+  unfold q22
   have hunion : S = (S ∩ I) ∪ (S \ I) := by
     ext j
     by_cases hj : j ∈ I <;> simp [hj]
@@ -509,82 +509,82 @@ private lemma g51_walsh_patch {m : ℕ} (I S : Finset (Fin m)) (a z : g51_Cube m
   congr 1
   · apply Finset.prod_congr rfl
     intro j hj
-    simp [g51_patch, (Finset.mem_inter.mp hj).2]
+    simp [q33, (Finset.mem_inter.mp hj).2]
   · apply Finset.prod_congr rfl
     intro j hj
-    simp [g51_patch, (Finset.mem_sdiff.mp hj).2]
+    simp [q33, (Finset.mem_sdiff.mp hj).2]
 
-private lemma g51_mean_var_patch {m : ℕ} (I : Finset (Fin m)) (u : g51_Cube m → ℝ) :
-    g51_mean (fun a => g51_var (fun z => u (g51_patch I a z))) =
-      ∑ S : Finset (Fin m), if Disjoint S I then 0 else (g51_walshCoeff u S) ^ 2 := by
-  unfold g51_var
-  rw [g51_mean_sub]
+private lemma q36 {m : ℕ} (I : Finset (Fin m)) (u : q7 m → ℝ) :
+    q9 (fun a => q10 (fun z => u (q33 I a z))) =
+      ∑ S : Finset (Fin m), if Disjoint S I then 0 else (q23 u S) ^ 2 := by
+  unfold q10
+  rw [q14]
   dsimp only
-  rw [g51_mean_patch I (fun y => (u y) ^ 2), g51_parseval]
-  let g : g51_Cube m → ℝ := fun a => g51_mean (fun z => u (g51_patch I a z))
-  have hg_eq : ∀ a : g51_Cube m,
-      g a = ∑ S : Finset (Fin m), (if Disjoint S I then g51_walshCoeff u S else 0) * g51_walsh S a := by
+  rw [q34 I (fun y => (u y) ^ 2), q32]
+  let g : q7 m → ℝ := fun a => q9 (fun z => u (q33 I a z))
+  have hg_eq : ∀ a : q7 m,
+      g a = ∑ S : Finset (Fin m), (if Disjoint S I then q23 u S else 0) * q22 S a := by
     intro a
     dsimp only [g]
-    have hinv : ∀ z : g51_Cube m,
-        u (g51_patch I a z) =
-          ∑ S : Finset (Fin m), g51_walshCoeff u S * g51_walsh (S \ I) a * g51_walsh (S ∩ I) z := by
+    have hinv : ∀ z : q7 m,
+        u (q33 I a z) =
+          ∑ S : Finset (Fin m), q23 u S * q22 (S \ I) a * q22 (S ∩ I) z := by
       intro z
-      rw [g51_walsh_inversion u (g51_patch I a z)]
+      rw [q31 u (q33 I a z)]
       apply Finset.sum_congr rfl
       intro S _
-      rw [g51_walsh_patch]
+      rw [q35]
       ring
     simp_rw [hinv]
-    unfold g51_mean
+    unfold q9
     rw [Finset.sum_comm, Finset.mul_sum]
     apply Finset.sum_congr rfl
     intro S _
     rw [← Finset.mul_sum]
-    have hmw : ((2 : ℝ) ^ m)⁻¹ * ∑ z : g51_Cube m, g51_walsh (S ∩ I) z =
+    have hmw : ((2 : ℝ) ^ m)⁻¹ * ∑ z : q7 m, q22 (S ∩ I) z =
         if Disjoint S I then 1 else 0 := by
-      simpa [g51_mean, Finset.disjoint_iff_inter_eq_empty] using g51_mean_walsh (S ∩ I)
-    calc ((2 : ℝ) ^ m)⁻¹ * (g51_walshCoeff u S * g51_walsh (S \ I) a *
-            ∑ z : g51_Cube m, g51_walsh (S ∩ I) z)
-        = g51_walshCoeff u S * g51_walsh (S \ I) a *
-            (((2 : ℝ) ^ m)⁻¹ * ∑ z : g51_Cube m, g51_walsh (S ∩ I) z) := by ring
-      _ = g51_walshCoeff u S * g51_walsh (S \ I) a * (if Disjoint S I then 1 else 0) := by rw [hmw]
-      _ = (if Disjoint S I then g51_walshCoeff u S else 0) * g51_walsh S a := by
+      simpa [q9, Finset.disjoint_iff_inter_eq_empty] using q27 (S ∩ I)
+    calc ((2 : ℝ) ^ m)⁻¹ * (q23 u S * q22 (S \ I) a *
+            ∑ z : q7 m, q22 (S ∩ I) z)
+        = q23 u S * q22 (S \ I) a *
+            (((2 : ℝ) ^ m)⁻¹ * ∑ z : q7 m, q22 (S ∩ I) z) := by ring
+      _ = q23 u S * q22 (S \ I) a * (if Disjoint S I then 1 else 0) := by rw [hmw]
+      _ = (if Disjoint S I then q23 u S else 0) * q22 S a := by
           by_cases hd : Disjoint S I
           · simp [hd, Finset.sdiff_eq_self_of_disjoint hd]
           · simp [hd]
   have hg_coeff : ∀ T : Finset (Fin m),
-      g51_walshCoeff g T = if Disjoint T I then g51_walshCoeff u T else 0 := by
+      q23 g T = if Disjoint T I then q23 u T else 0 := by
     intro T
-    unfold g51_walshCoeff
+    unfold q23
     simp_rw [hg_eq, Finset.sum_mul]
-    unfold g51_mean
+    unfold q9
     rw [Finset.sum_comm, Finset.mul_sum]
     have hterm : ∀ S : Finset (Fin m),
         ((2 : ℝ) ^ m)⁻¹ *
-            ∑ y : g51_Cube m,
-              (if Disjoint S I then g51_walshCoeff u S else 0) * g51_walsh S y * g51_walsh T y =
-          (if Disjoint S I then g51_walshCoeff u S else 0) * (if S = T then 1 else 0) := by
+            ∑ y : q7 m,
+              (if Disjoint S I then q23 u S else 0) * q22 S y * q22 T y =
+          (if Disjoint S I then q23 u S else 0) * (if S = T then 1 else 0) := by
       intro S
       simp_rw [mul_assoc, ← Finset.mul_sum]
-      have horth := g51_mean_walsh_mul S T
-      unfold g51_mean at horth
-      calc ((2 : ℝ) ^ m)⁻¹ * ((if Disjoint S I then g51_walshCoeff u S else 0) *
-              ∑ y : g51_Cube m, g51_walsh S y * g51_walsh T y)
-          = (if Disjoint S I then g51_walshCoeff u S else 0) *
-              (((2 : ℝ) ^ m)⁻¹ * ∑ y : g51_Cube m, g51_walsh S y * g51_walsh T y) := by ring
-        _ = (if Disjoint S I then g51_walshCoeff u S else 0) * (if S = T then 1 else 0) := by
+      have horth := q28 S T
+      unfold q9 at horth
+      calc ((2 : ℝ) ^ m)⁻¹ * ((if Disjoint S I then q23 u S else 0) *
+              ∑ y : q7 m, q22 S y * q22 T y)
+          = (if Disjoint S I then q23 u S else 0) *
+              (((2 : ℝ) ^ m)⁻¹ * ∑ y : q7 m, q22 S y * q22 T y) := by ring
+        _ = (if Disjoint S I then q23 u S else 0) * (if S = T then 1 else 0) := by
             rw [horth]
     simp_rw [hterm]
-    simp [g51_walshCoeff, g51_mean]
-  have hg_sq : g51_mean (fun a => (g a) ^ 2) =
-      ∑ S : Finset (Fin m), if Disjoint S I then (g51_walshCoeff u S) ^ 2 else 0 := by
-    rw [g51_parseval g]
+    simp [q23, q9]
+  have hg_sq : q9 (fun a => (g a) ^ 2) =
+      ∑ S : Finset (Fin m), if Disjoint S I then (q23 u S) ^ 2 else 0 := by
+    rw [q32 g]
     apply Finset.sum_congr rfl
     intro S _
     rw [hg_coeff S]
     split_ifs <;> simp
-  change (∑ S : Finset (Fin m), (g51_walshCoeff u S) ^ 2) - g51_mean (fun a => (g a) ^ 2) = _
+  change (∑ S : Finset (Fin m), (q23 u S) ^ 2) - q9 (fun a => (g a) ^ 2) = _
   rw [hg_sq, ← Finset.sum_sub_distrib]
   apply Finset.sum_congr rfl
   intro S _
@@ -592,30 +592,30 @@ private lemma g51_mean_var_patch {m : ℕ} (I : Finset (Fin m)) (u : g51_Cube m 
 
 /- ### Part 3: Bernoulli face averaging and low-degree Walsh coefficient -/
 
-private noncomputable def g51_bern {m : ℕ} (p : ℝ) (I : Finset (Fin m)) : ℝ :=
+private noncomputable def q37 {m : ℕ} (p : ℝ) (I : Finset (Fin m)) : ℝ :=
   ∏ j : Fin m, if j ∈ I then p else 1 - p
 
-private lemma g51_bern_nonneg {m : ℕ} {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1) (I : Finset (Fin m)) :
-    0 ≤ g51_bern p I := by
+private lemma q38 {m : ℕ} {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1) (I : Finset (Fin m)) :
+    0 ≤ q37 p I := by
   apply Finset.prod_nonneg
   intro j _
   split_ifs <;> linarith
 
-private lemma g51_sum_bern {m : ℕ} (p : ℝ) :
-    ∑ I : Finset (Fin m), g51_bern p I = 1 := by
-  unfold g51_bern
-  rw [g51_prod_add_finset]
+private lemma q39 {m : ℕ} (p : ℝ) :
+    ∑ I : Finset (Fin m), q37 p I = 1 := by
+  unfold q37
+  rw [q29]
   simp
 
-private lemma g51_sum_bern_disjoint {m : ℕ} (p : ℝ) (S : Finset (Fin m)) :
-    ∑ I : Finset (Fin m), (if Disjoint S I then g51_bern p I else 0) = (1 - p) ^ S.card := by
+private lemma q40 {m : ℕ} (p : ℝ) (S : Finset (Fin m)) :
+    ∑ I : Finset (Fin m), (if Disjoint S I then q37 p I else 0) = (1 - p) ^ S.card := by
   have hterm : ∀ I : Finset (Fin m),
-      (if Disjoint S I then g51_bern p I else 0) =
+      (if Disjoint S I then q37 p I else 0) =
         ∏ j : Fin m, if j ∈ I then (if j ∈ S then (0 : ℝ) else p) else 1 - p := by
     intro I
     by_cases hd : Disjoint S I
     · simp only [hd, ite_true]
-      unfold g51_bern
+      unfold q37
       apply Finset.prod_congr rfl
       intro j _
       by_cases hjI : j ∈ I
@@ -629,7 +629,7 @@ private lemma g51_sum_bern_disjoint {m : ℕ} (p : ℝ) (S : Finset (Fin m)) :
       apply Finset.prod_eq_zero (Finset.mem_univ j)
       simp [hjI, hjS]
   simp_rw [hterm]
-  rw [g51_prod_add_finset]
+  rw [q29]
   have hfac : ∀ j : Fin m, (if j ∈ S then (0 : ℝ) else p) + (1 - p) =
       if j ∈ S then 1 - p else 1 := by
     intro j
@@ -638,22 +638,22 @@ private lemma g51_sum_bern_disjoint {m : ℕ} (p : ℝ) (S : Finset (Fin m)) :
   rw [Finset.prod_ite]
   simp
 
-private lemma g51_sum_bern_not_disjoint {m : ℕ} (p : ℝ) (S : Finset (Fin m)) :
-    ∑ I : Finset (Fin m), (if Disjoint S I then (0 : ℝ) else g51_bern p I) =
+private lemma q41 {m : ℕ} (p : ℝ) (S : Finset (Fin m)) :
+    ∑ I : Finset (Fin m), (if Disjoint S I then (0 : ℝ) else q37 p I) =
       1 - (1 - p) ^ S.card := by
   have hadd :
-      (∑ I : Finset (Fin m), (if Disjoint S I then g51_bern p I else 0)) +
-        (∑ I : Finset (Fin m), (if Disjoint S I then (0 : ℝ) else g51_bern p I)) =
-      ∑ I : Finset (Fin m), g51_bern p I := by
+      (∑ I : Finset (Fin m), (if Disjoint S I then q37 p I else 0)) +
+        (∑ I : Finset (Fin m), (if Disjoint S I then (0 : ℝ) else q37 p I)) =
+      ∑ I : Finset (Fin m), q37 p I := by
     rw [← Finset.sum_add_distrib]
     apply Finset.sum_congr rfl
     intro I _
     split_ifs <;> ring
-  rw [g51_sum_bern_disjoint, g51_sum_bern] at hadd
+  rw [q40, q39] at hadd
   linarith
 
-private lemma g51_sum_bern_card {m : ℕ} (p : ℝ) :
-    ∑ I : Finset (Fin m), g51_bern p I * (I.card : ℝ) = p * (m : ℝ) := by
+private lemma q42 {m : ℕ} (p : ℝ) :
+    ∑ I : Finset (Fin m), q37 p I * (I.card : ℝ) = p * (m : ℝ) := by
   have hcard : ∀ I : Finset (Fin m),
       (I.card : ℝ) = ∑ j : Fin m, if j ∈ I then (1 : ℝ) else 0 := by
     intro I
@@ -661,15 +661,15 @@ private lemma g51_sum_bern_card {m : ℕ} (p : ℝ) :
   simp_rw [hcard, Finset.mul_sum]
   rw [Finset.sum_comm]
   have hinner : ∀ j : Fin m,
-      ∑ I : Finset (Fin m), g51_bern p I * (if j ∈ I then (1 : ℝ) else 0) = p := by
+      ∑ I : Finset (Fin m), q37 p I * (if j ∈ I then (1 : ℝ) else 0) = p := by
     intro j
     have hterm : ∀ I : Finset (Fin m),
-        g51_bern p I * (if j ∈ I then (1 : ℝ) else 0) =
+        q37 p I * (if j ∈ I then (1 : ℝ) else 0) =
           ∏ i : Fin m, if i ∈ I then p else (if i = j then (0 : ℝ) else 1 - p) := by
       intro I
       by_cases hj : j ∈ I
       · simp only [hj, ite_true, mul_one]
-        unfold g51_bern
+        unfold q37
         apply Finset.prod_congr rfl
         intro i _
         by_cases hi : i ∈ I
@@ -681,7 +681,7 @@ private lemma g51_sum_bern_card {m : ℕ} (p : ℝ) :
         apply Finset.prod_eq_zero (Finset.mem_univ j)
         simp [hj]
     simp_rw [hterm]
-    rw [g51_prod_add_finset]
+    rw [q29]
     have hfac : ∀ i : Fin m, p + (if i = j then (0 : ℝ) else 1 - p) =
         if i = j then p else 1 := by
       intro i
@@ -691,20 +691,20 @@ private lemma g51_sum_bern_card {m : ℕ} (p : ℝ) :
   simp_rw [hinner]
   simp [mul_comm]
 
-private lemma g51_exists_low_degree_walsh {m : ℕ} (u : g51_Cube m → ℝ)
+private lemma q43 {m : ℕ} (u : q7 m → ℝ)
     (hval : ∀ y, u y = -1 ∨ u y = 0 ∨ u y = 1)
     (hsep : ∀ y (j : Fin m) (b : Bool), |u y - u (Function.update y j b)| ≤ 1)
-    (hz : g51_zeroDens u ≤ 1 / 2) :
-    ∃ S : Finset (Fin m), g51_walshCoeff u S ≠ 0 ∧
-      (S.card : ℝ) ≤ 64 * (m : ℝ) * (g51_zeroDens u) ^ 2 := by
-  set z := g51_zeroDens u
-  have hz0 : 0 ≤ z := g51_zeroDens_nonneg u
+    (hz : q11 u ≤ 1 / 2) :
+    ∃ S : Finset (Fin m), q23 u S ≠ 0 ∧
+      (S.card : ℝ) ≤ 64 * (m : ℝ) * (q11 u) ^ 2 := by
+  set z := q11 u
+  have hz0 : 0 ≤ z := q18 u
   set K : ℕ := Nat.floor (64 * (m : ℝ) * z ^ 2)
   have hK : 64 * (m : ℝ) * z ^ 2 < ((K + 1 : ℕ) : ℝ) := by
     simpa [Nat.cast_add, Nat.cast_one] using Nat.lt_floor_add_one (64 * (m : ℝ) * z ^ 2)
   by_contra hno
   push Not at hno
-  have hcoeff_zero : ∀ S : Finset (Fin m), g51_walshCoeff u S ≠ 0 → K + 1 ≤ S.card := by
+  have hcoeff_zero : ∀ S : Finset (Fin m), q23 u S ≠ 0 → K + 1 ≤ S.card := by
     intro S hS
     by_contra hlt
     push Not at hlt
@@ -721,87 +721,87 @@ private lemma g51_exists_low_degree_walsh {m : ℕ} (u : g51_Cube m → ℝ)
     rw [inv_le_one₀ (by positivity)]
     exact_mod_cast Nat.succ_pos K
   have hupper :
-      ∑ I : Finset (Fin m), g51_bern p I * g51_mean (fun a => g51_var (fun w => u (g51_patch I a w))) ≤
+      ∑ I : Finset (Fin m), q37 p I * q9 (fun a => q10 (fun w => u (q33 I a w))) ≤
         2 * z * Real.sqrt (p * (m : ℝ)) := by
     have hface : ∀ I : Finset (Fin m),
-        g51_mean (fun a => g51_var (fun w => u (g51_patch I a w))) ≤
+        q9 (fun a => q10 (fun w => u (q33 I a w))) ≤
           2 * Real.sqrt (I.card : ℝ) * z := by
       intro I
-      calc g51_mean (fun a => g51_var (fun w => u (g51_patch I a w)))
-          ≤ g51_mean (fun a => 2 * Real.sqrt (I.card : ℝ) * g51_zeroDens (fun w => u (g51_patch I a w))) := by
-            apply g51_mean_mono
+      calc q9 (fun a => q10 (fun w => u (q33 I a w)))
+          ≤ q9 (fun a => 2 * Real.sqrt (I.card : ℝ) * q11 (fun w => u (q33 I a w))) := by
+            apply q16
             intro a
-            apply g51_var_le_sqrt_mul_zeroDens I
+            apply q21 I
             · intro w; exact hval _
             · intro w w' hw
               congr 1
               funext j
               by_cases hj : j ∈ I
-              · simp [g51_patch, hj, hw j hj]
-              · simp [g51_patch, hj]
+              · simp [q33, hj, hw j hj]
+              · simp [q33, hj]
             · intro w j b
               by_cases hj : j ∈ I
-              · have heq : g51_patch I a (Function.update w j b) =
-                    Function.update (g51_patch I a w) j b := by
+              · have heq : q33 I a (Function.update w j b) =
+                    Function.update (q33 I a w) j b := by
                   funext i
                   by_cases hi : i = j
-                  · subst hi; simp [g51_patch, hj]
-                  · simp [g51_patch, Function.update, hi]
+                  · subst hi; simp [q33, hj]
+                  · simp [q33, Function.update, hi]
                 rw [heq]
                 exact hsep _ j b
-              · have heq : g51_patch I a (Function.update w j b) = g51_patch I a w := by
+              · have heq : q33 I a (Function.update w j b) = q33 I a w := by
                   funext i
                   by_cases hi : i = j
-                  · subst hi; simp [g51_patch, hj]
-                  · simp [g51_patch, Function.update, hi]
+                  · subst hi; simp [q33, hj]
+                  · simp [q33, Function.update, hi]
                 rw [heq]
                 simp
-        _ = 2 * Real.sqrt (I.card : ℝ) * g51_mean (fun a => g51_zeroDens (fun w => u (g51_patch I a w))) :=
-            g51_mean_const_mul _ _
+        _ = 2 * Real.sqrt (I.card : ℝ) * q9 (fun a => q11 (fun w => u (q33 I a w))) :=
+            q15 _ _
         _ = 2 * Real.sqrt (I.card : ℝ) * z := by
-            rw [show g51_mean (fun a => g51_zeroDens (fun w => u (g51_patch I a w))) = z from
-              g51_mean_patch I (fun y => if u y = 0 then (1 : ℝ) else 0)]
+            rw [show q9 (fun a => q11 (fun w => u (q33 I a w))) = z from
+              q34 I (fun y => if u y = 0 then (1 : ℝ) else 0)]
     have hcs :
-        ∑ I : Finset (Fin m), g51_bern p I * Real.sqrt (I.card : ℝ) ≤ Real.sqrt (p * (m : ℝ)) := by
+        ∑ I : Finset (Fin m), q37 p I * Real.sqrt (I.card : ℝ) ≤ Real.sqrt (p * (m : ℝ)) := by
       have hsq :
-          (∑ I : Finset (Fin m), g51_bern p I * Real.sqrt (I.card : ℝ)) ^ 2 ≤ p * (m : ℝ) := by
+          (∑ I : Finset (Fin m), q37 p I * Real.sqrt (I.card : ℝ)) ^ 2 ≤ p * (m : ℝ) := by
         have hrew : ∀ I : Finset (Fin m),
-            g51_bern p I * Real.sqrt (I.card : ℝ) =
-              Real.sqrt (g51_bern p I) * (Real.sqrt (g51_bern p I) * Real.sqrt (I.card : ℝ)) := by
+            q37 p I * Real.sqrt (I.card : ℝ) =
+              Real.sqrt (q37 p I) * (Real.sqrt (q37 p I) * Real.sqrt (I.card : ℝ)) := by
           intro I
-          have hb := g51_bern_nonneg hp0 hp1 I
+          have hb := q38 hp0 hp1 I
           rw [← mul_assoc, Real.mul_self_sqrt hb]
         simp_rw [hrew]
         calc (∑ I : Finset (Fin m),
-                Real.sqrt (g51_bern p I) * (Real.sqrt (g51_bern p I) * Real.sqrt (I.card : ℝ))) ^ 2
-            ≤ (∑ I : Finset (Fin m), (Real.sqrt (g51_bern p I)) ^ 2) *
-                (∑ I : Finset (Fin m), (Real.sqrt (g51_bern p I) * Real.sqrt (I.card : ℝ)) ^ 2) :=
+                Real.sqrt (q37 p I) * (Real.sqrt (q37 p I) * Real.sqrt (I.card : ℝ))) ^ 2
+            ≤ (∑ I : Finset (Fin m), (Real.sqrt (q37 p I)) ^ 2) *
+                (∑ I : Finset (Fin m), (Real.sqrt (q37 p I) * Real.sqrt (I.card : ℝ)) ^ 2) :=
               Finset.sum_mul_sq_le_sq_mul_sq _ _ _
-          _ = (∑ I : Finset (Fin m), g51_bern p I) *
-                (∑ I : Finset (Fin m), g51_bern p I * (I.card : ℝ)) := by
+          _ = (∑ I : Finset (Fin m), q37 p I) *
+                (∑ I : Finset (Fin m), q37 p I * (I.card : ℝ)) := by
               congr 1
               · apply Finset.sum_congr rfl
                 intro I _
-                exact Real.sq_sqrt (g51_bern_nonneg hp0 hp1 I)
+                exact Real.sq_sqrt (q38 hp0 hp1 I)
               · apply Finset.sum_congr rfl
                 intro I _
-                rw [mul_pow, Real.sq_sqrt (g51_bern_nonneg hp0 hp1 I), Real.sq_sqrt (Nat.cast_nonneg _)]
-          _ = 1 * (p * (m : ℝ)) := by rw [g51_sum_bern, g51_sum_bern_card]
+                rw [mul_pow, Real.sq_sqrt (q38 hp0 hp1 I), Real.sq_sqrt (Nat.cast_nonneg _)]
+          _ = 1 * (p * (m : ℝ)) := by rw [q39, q42]
           _ = p * (m : ℝ) := one_mul _
-      calc ∑ I : Finset (Fin m), g51_bern p I * Real.sqrt (I.card : ℝ)
-          ≤ Real.sqrt ((∑ I : Finset (Fin m), g51_bern p I * Real.sqrt (I.card : ℝ)) ^ 2) := by
+      calc ∑ I : Finset (Fin m), q37 p I * Real.sqrt (I.card : ℝ)
+          ≤ Real.sqrt ((∑ I : Finset (Fin m), q37 p I * Real.sqrt (I.card : ℝ)) ^ 2) := by
             rw [Real.sqrt_sq]
             apply Finset.sum_nonneg
             intro I _
-            exact mul_nonneg (g51_bern_nonneg hp0 hp1 I) (Real.sqrt_nonneg _)
+            exact mul_nonneg (q38 hp0 hp1 I) (Real.sqrt_nonneg _)
         _ ≤ Real.sqrt (p * (m : ℝ)) := Real.sqrt_le_sqrt hsq
-    calc ∑ I : Finset (Fin m), g51_bern p I *
-            g51_mean (fun a => g51_var (fun w => u (g51_patch I a w)))
-        ≤ ∑ I : Finset (Fin m), g51_bern p I * (2 * Real.sqrt (I.card : ℝ) * z) := by
+    calc ∑ I : Finset (Fin m), q37 p I *
+            q9 (fun a => q10 (fun w => u (q33 I a w)))
+        ≤ ∑ I : Finset (Fin m), q37 p I * (2 * Real.sqrt (I.card : ℝ) * z) := by
           apply Finset.sum_le_sum
           intro I _
-          exact mul_le_mul_of_nonneg_left (hface I) (g51_bern_nonneg hp0 hp1 I)
-      _ = 2 * z * ∑ I : Finset (Fin m), g51_bern p I * Real.sqrt (I.card : ℝ) := by
+          exact mul_le_mul_of_nonneg_left (hface I) (q38 hp0 hp1 I)
+      _ = 2 * z * ∑ I : Finset (Fin m), q37 p I * Real.sqrt (I.card : ℝ) := by
           rw [Finset.mul_sum]
           apply Finset.sum_congr rfl
           intro I _
@@ -810,15 +810,15 @@ private lemma g51_exists_low_degree_walsh {m : ℕ} (u : g51_Cube m → ℝ)
           mul_le_mul_of_nonneg_left hcs (by positivity)
   have hlower :
       (1 / 4 : ℝ) ≤
-        ∑ I : Finset (Fin m), g51_bern p I *
-          g51_mean (fun a => g51_var (fun w => u (g51_patch I a w))) := by
-    simp_rw [g51_mean_var_patch, Finset.mul_sum]
+        ∑ I : Finset (Fin m), q37 p I *
+          q9 (fun a => q10 (fun w => u (q33 I a w))) := by
+    simp_rw [q36, Finset.mul_sum]
     rw [Finset.sum_comm]
     have hswap : ∀ S : Finset (Fin m),
-        ∑ I : Finset (Fin m), g51_bern p I * (if Disjoint S I then 0 else (g51_walshCoeff u S) ^ 2) =
-          (g51_walshCoeff u S) ^ 2 * (1 - (1 - p) ^ S.card) := by
+        ∑ I : Finset (Fin m), q37 p I * (if Disjoint S I then 0 else (q23 u S) ^ 2) =
+          (q23 u S) ^ 2 * (1 - (1 - p) ^ S.card) := by
       intro S
-      rw [← g51_sum_bern_not_disjoint p S, Finset.mul_sum]
+      rw [← q41 p S, Finset.mul_sum]
       apply Finset.sum_congr rfl
       intro I _
       split_ifs <;> ring
@@ -842,25 +842,25 @@ private lemma g51_exists_low_degree_walsh {m : ℕ} (u : g51_Cube m → ℝ)
         linarith
       linarith
     have hsum_ge :
-        (1 / 2 : ℝ) * ∑ S : Finset (Fin m), (g51_walshCoeff u S) ^ 2 ≤
-          ∑ S : Finset (Fin m), (g51_walshCoeff u S) ^ 2 * (1 - (1 - p) ^ S.card) := by
+        (1 / 2 : ℝ) * ∑ S : Finset (Fin m), (q23 u S) ^ 2 ≤
+          ∑ S : Finset (Fin m), (q23 u S) ^ 2 * (1 - (1 - p) ^ S.card) := by
       rw [Finset.mul_sum]
       apply Finset.sum_le_sum
       intro S _
-      by_cases hS : g51_walshCoeff u S = 0
+      by_cases hS : q23 u S = 0
       · simp [hS]
       · have hScard : K + 1 ≤ S.card := hcoeff_zero S hS
         have hpow : (1 - p) ^ S.card ≤ (1 - p) ^ (K + 1) :=
           pow_le_pow_of_le_one (by linarith) (by linarith) hScard
         have h1m : (1 / 2 : ℝ) ≤ 1 - (1 - p) ^ S.card := by linarith
-        nlinarith [sq_nonneg (g51_walshCoeff u S)]
-    have hparseval : ∑ S : Finset (Fin m), (g51_walshCoeff u S) ^ 2 = 1 - z := by
-      rw [← g51_parseval]
-      have hpt : ∀ y : g51_Cube m, (u y) ^ 2 = 1 - (if u y = 0 then (1 : ℝ) else 0) := by
+        nlinarith [sq_nonneg (q23 u S)]
+    have hparseval : ∑ S : Finset (Fin m), (q23 u S) ^ 2 = 1 - z := by
+      rw [← q32]
+      have hpt : ∀ y : q7 m, (u y) ^ 2 = 1 - (if u y = 0 then (1 : ℝ) else 0) := by
         intro y
         rcases hval y with hy | hy | hy <;> rw [hy] <;> norm_num
       simp_rw [hpt]
-      rw [g51_mean_sub, g51_mean_const]
+      rw [q14, q12]
       rfl
     linarith
   have hineq : (1 / 4 : ℝ) ≤ 2 * z * Real.sqrt (p * (m : ℝ)) := le_trans hlower hupper
@@ -880,45 +880,45 @@ private lemma g51_exists_low_degree_walsh {m : ℕ} (u : g51_Cube m → ℝ)
 
 /- ### Part 4: Fourier analysis on `𝔽₂ n` and good linear functionals -/
 
-private def g51_dot {n : ℕ} (r v : 𝔽₂ n) : ZMod 2 :=
+private def q44 {n : ℕ} (r v : 𝔽₂ n) : ZMod 2 :=
   ∑ i : Fin n, r i * v i
 
-private def g51_char {n : ℕ} (r v : 𝔽₂ n) : ℝ :=
-  if g51_dot r v = 0 then 1 else -1
+private def q45 {n : ℕ} (r v : 𝔽₂ n) : ℝ :=
+  if q44 r v = 0 then 1 else -1
 
-private lemma g51_dot_add_right {n : ℕ} (r u v : 𝔽₂ n) :
-    g51_dot r (u + v) = g51_dot r u + g51_dot r v := by
-  simp [g51_dot, mul_add, Finset.sum_add_distrib]
+private lemma q46 {n : ℕ} (r u v : 𝔽₂ n) :
+    q44 r (u + v) = q44 r u + q44 r v := by
+  simp [q44, mul_add, Finset.sum_add_distrib]
 
-private lemma g51_dot_add_left {n : ℕ} (r s v : 𝔽₂ n) :
-    g51_dot (r + s) v = g51_dot r v + g51_dot s v := by
-  simp [g51_dot, add_mul, Finset.sum_add_distrib]
+private lemma q47 {n : ℕ} (r s v : 𝔽₂ n) :
+    q44 (r + s) v = q44 r v + q44 s v := by
+  simp [q44, add_mul, Finset.sum_add_distrib]
 
-private lemma g51_dot_zero_right {n : ℕ} (r : 𝔽₂ n) : g51_dot r 0 = 0 := by
-  simp [g51_dot]
+private lemma q48 {n : ℕ} (r : 𝔽₂ n) : q44 r 0 = 0 := by
+  simp [q44]
 
-private lemma g51_char_add_right {n : ℕ} (r u v : 𝔽₂ n) :
-    g51_char r (u + v) = g51_char r u * g51_char r v := by
-  unfold g51_char
-  rw [g51_dot_add_right]
-  rcases g51_zmod2_eq_zero_or_one (g51_dot r u) with hu | hu <;>
-    rcases g51_zmod2_eq_zero_or_one (g51_dot r v) with hv | hv <;>
-    simp [hu, hv, g51_zmod2_add_self]
+private lemma q49 {n : ℕ} (r u v : 𝔽₂ n) :
+    q45 r (u + v) = q45 r u * q45 r v := by
+  unfold q45
+  rw [q46]
+  rcases q1 (q44 r u) with hu | hu <;>
+    rcases q1 (q44 r v) with hv | hv <;>
+    simp [hu, hv, q2]
 
-private lemma g51_char_add_left {n : ℕ} (r s v : 𝔽₂ n) :
-    g51_char (r + s) v = g51_char r v * g51_char s v := by
-  unfold g51_char
-  rw [g51_dot_add_left]
-  rcases g51_zmod2_eq_zero_or_one (g51_dot r v) with hr | hr <;>
-    rcases g51_zmod2_eq_zero_or_one (g51_dot s v) with hs | hs <;>
-    simp [hr, hs, g51_zmod2_add_self]
+private lemma q50 {n : ℕ} (r s v : 𝔽₂ n) :
+    q45 (r + s) v = q45 r v * q45 s v := by
+  unfold q45
+  rw [q47]
+  rcases q1 (q44 r v) with hr | hr <;>
+    rcases q1 (q44 s v) with hs | hs <;>
+    simp [hr, hs, q2]
 
-private lemma g51_char_zero_right {n : ℕ} (r : 𝔽₂ n) : g51_char r 0 = 1 := by
-  simp [g51_char, g51_dot_zero_right]
+private lemma q51 {n : ℕ} (r : 𝔽₂ n) : q45 r 0 = 1 := by
+  simp [q45, q48]
 
-private lemma g51_dot_single_left {n : ℕ} (i : Fin n) (v : 𝔽₂ n) :
-    g51_dot (Pi.single i (1 : ZMod 2)) v = v i := by
-  unfold g51_dot
+private lemma q52 {n : ℕ} (i : Fin n) (v : 𝔽₂ n) :
+    q44 (Pi.single i (1 : ZMod 2)) v = v i := by
+  unfold q44
   rw [Finset.sum_eq_single i]
   · simp
   · intro j _ hne
@@ -926,14 +926,14 @@ private lemma g51_dot_single_left {n : ℕ} (i : Fin n) (v : 𝔽₂ n) :
   · intro hi
     exact (hi (Finset.mem_univ i)).elim
 
-private lemma g51_card_f2 (n : ℕ) : Fintype.card (𝔽₂ n) = 2 ^ n := by
+private lemma q53 (n : ℕ) : Fintype.card (𝔽₂ n) = 2 ^ n := by
   simp [𝔽₂, 𝔽]
 
-private lemma g51_sum_char {n : ℕ} (v : 𝔽₂ n) :
-    ∑ r : 𝔽₂ n, g51_char r v = if v = 0 then (2 : ℝ) ^ n else 0 := by
+private lemma q54 {n : ℕ} (v : 𝔽₂ n) :
+    ∑ r : 𝔽₂ n, q45 r v = if v = 0 then (2 : ℝ) ^ n else 0 := by
   by_cases hv : v = 0
   · subst hv
-    simp [g51_char_zero_right]
+    simp [q51]
   · simp only [hv, ite_false]
     have hex : ∃ i : Fin n, v i ≠ 0 := by
       by_contra h
@@ -941,56 +941,56 @@ private lemma g51_sum_char {n : ℕ} (v : 𝔽₂ n) :
       exact hv (funext h)
     obtain ⟨i, hi⟩ := hex
     let s : 𝔽₂ n := Pi.single i (1 : ZMod 2)
-    have hchar_s : g51_char s v = -1 := by
-      unfold g51_char
-      rw [g51_dot_single_left]
+    have hchar_s : q45 s v = -1 := by
+      unfold q45
+      rw [q52]
       simp [hi]
     let e : 𝔽₂ n ≃ 𝔽₂ n :=
       { toFun := fun r => r + s
         invFun := fun r => r + s
-        left_inv := fun r => by dsimp only; rw [add_assoc, g51_f2_add_self, add_zero]
-        right_inv := fun r => by dsimp only; rw [add_assoc, g51_f2_add_self, add_zero] }
-    have hneg : ∑ r : 𝔽₂ n, g51_char r v = - ∑ r : 𝔽₂ n, g51_char r v := by
-      calc ∑ r : 𝔽₂ n, g51_char r v
-          = ∑ r : 𝔽₂ n, g51_char (e r) v := (Fintype.sum_equiv e _ _ (fun _ => rfl)).symm
-        _ = ∑ r : 𝔽₂ n, - g51_char r v := by
+        left_inv := fun r => by dsimp only; rw [add_assoc, q4, add_zero]
+        right_inv := fun r => by dsimp only; rw [add_assoc, q4, add_zero] }
+    have hneg : ∑ r : 𝔽₂ n, q45 r v = - ∑ r : 𝔽₂ n, q45 r v := by
+      calc ∑ r : 𝔽₂ n, q45 r v
+          = ∑ r : 𝔽₂ n, q45 (e r) v := (Fintype.sum_equiv e _ _ (fun _ => rfl)).symm
+        _ = ∑ r : 𝔽₂ n, - q45 r v := by
             apply Finset.sum_congr rfl
             intro r _
-            change g51_char (r + s) v = - g51_char r v
-            rw [g51_char_add_left, hchar_s]
+            change q45 (r + s) v = - q45 r v
+            rw [q50, hchar_s]
             ring
-        _ = - ∑ r : 𝔽₂ n, g51_char r v := by rw [Finset.sum_neg_distrib]
+        _ = - ∑ r : 𝔽₂ n, q45 r v := by rw [Finset.sum_neg_distrib]
     linarith
 
-private lemma g51_fourier_f2 {n : ℕ} (h : 𝔽₂ n → ℝ) (g : 𝔽₂ n) :
-    h g = ((2 : ℝ) ^ n)⁻¹ * ∑ r : 𝔽₂ n, (∑ v : 𝔽₂ n, h v * g51_char r v) * g51_char r g := by
+private lemma q55 {n : ℕ} (h : 𝔽₂ n → ℝ) (g : 𝔽₂ n) :
+    h g = ((2 : ℝ) ^ n)⁻¹ * ∑ r : 𝔽₂ n, (∑ v : 𝔽₂ n, h v * q45 r v) * q45 r g := by
   simp_rw [Finset.sum_mul, mul_assoc]
   rw [Finset.sum_comm]
   have hinner : ∀ v : 𝔽₂ n,
-      ∑ r : 𝔽₂ n, h v * (g51_char r v * g51_char r g) =
+      ∑ r : 𝔽₂ n, h v * (q45 r v * q45 r g) =
         h v * (if v = g then (2 : ℝ) ^ n else 0) := by
     intro v
     rw [← Finset.mul_sum]
     congr 1
-    simp_rw [← g51_char_add_right, g51_sum_char, g51_f2_add_eq_zero_iff]
+    simp_rw [← q49, q54, q6]
   simp_rw [hinner]
   simp only [mul_ite, mul_zero, Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte]
   have hpos : (2 : ℝ) ^ n ≠ 0 := by positivity
   field_simp [hpos]
 
-private lemma g51_char_sum {n m : ℕ} (r : 𝔽₂ n) (f : Fin m → 𝔽₂ n) :
-    g51_char r (∑ j : Fin m, f j) = ∏ j : Fin m, g51_char r (f j) := by
+private lemma q56 {n m : ℕ} (r : 𝔽₂ n) (f : Fin m → 𝔽₂ n) :
+    q45 r (∑ j : Fin m, f j) = ∏ j : Fin m, q45 r (f j) := by
   induction (Finset.univ : Finset (Fin m)) using Finset.induction_on with
-  | empty => simp [g51_char_zero_right]
+  | empty => simp [q51]
   | @insert j s hj ih =>
-    rw [Finset.sum_insert hj, Finset.prod_insert hj, g51_char_add_right, ih]
+    rw [Finset.sum_insert hj, Finset.prod_insert hj, q49, ih]
 
-private lemma g51_exists_good_functional {n : ℕ} (A D : Finset (𝔽₂ n)) (ε : ℝ)
+private lemma q57 {n : ℕ} (A D : Finset (𝔽₂ n)) (ε : ℝ)
     (_hε0 : 0 ≤ ε) (hε : ε ≤ 1 / 4)
     (hA : (1 / 2 : ℝ) - ε ≤ (A.dens : ℝ))
     (hD_ne : D.Nonempty)
     (hD_miss : ∀ d ∈ D, d ∉ A + A) :
-    ∃ r : 𝔽₂ n, ((D.filter (fun v => g51_dot r v = 0)).card : ℝ) ≤ 256 * ε ^ 2 * (D.card : ℝ) := by
+    ∃ r : 𝔽₂ n, ((D.filter (fun v => q44 r v = 0)).card : ℝ) ≤ 256 * ε ^ 2 * (D.card : ℝ) := by
   set m := D.card
   have hm_pos : 0 < m := hD_ne.card_pos
   let eqD : D ≃ Fin m := D.equivFin
@@ -999,18 +999,18 @@ private lemma g51_exists_good_functional {n : ℕ} (A D : Finset (𝔽₂ n)) (�
   have hd_miss : ∀ j : Fin m, d j ∉ A + A := fun j => hD_miss (d j) (hd_mem j)
   let d0 : 𝔽₂ n := d ⟨0, hm_pos⟩
   have hd0_miss : d0 ∉ A + A := hd_miss ⟨0, hm_pos⟩
-  let Φ : g51_Cube m → 𝔽₂ n := fun y => ∑ j : Fin m, if y j then d j else 0
+  let Φ : q7 m → 𝔽₂ n := fun y => ∑ j : Fin m, if y j then d j else 0
   let h : 𝔽₂ n → ℝ := fun g => (if g ∈ A then (1 : ℝ) else 0) - (if g + d0 ∈ A then 1 else 0)
-  let u : 𝔽₂ n → g51_Cube m → ℝ := fun x y => g51_walsh Finset.univ y * h (x + Φ y)
+  let u : 𝔽₂ n → q7 m → ℝ := fun x y => q22 Finset.univ y * h (x + Φ y)
   have hnot_both : ∀ g : 𝔽₂ n, ¬ (g ∈ A ∧ g + d0 ∈ A) := by
     intro g ⟨h1, h2⟩
     apply hd0_miss
-    have hsum : g + (g + d0) = d0 := g51_f2_add_cancel_left g d0
+    have hsum : g + (g + d0) = d0 := q5 g d0
     rw [← hsum]
     exact Finset.add_mem_add h1 h2
-  have hwalsh_univ_pm : ∀ y : g51_Cube m, g51_walsh Finset.univ y = 1 ∨ g51_walsh Finset.univ y = -1 := by
+  have hwalsh_univ_pm : ∀ y : q7 m, q22 Finset.univ y = 1 ∨ q22 Finset.univ y = -1 := by
     intro y
-    unfold g51_walsh
+    unfold q22
     induction (Finset.univ : Finset (Fin m)) using Finset.induction_on with
     | empty => left; simp
     | @insert j s hj ih =>
@@ -1054,23 +1054,23 @@ private lemma g51_exists_good_functional {n : ℕ} (A D : Finset (𝔽₂ n)) (�
         · simp [add_comm]
         · simp only [Bool.not_true, Bool.false_eq_true, ↓reduceIte, Function.update_self, zero_add]
           rw [add_assoc, add_comm (∑ i ∈ Finset.univ.erase j, if y i then d i else 0) (d j),
-              ← add_assoc, g51_f2_add_self, zero_add]
-      have hwneg : g51_walsh Finset.univ (Function.update y j (!y j)) = - g51_walsh Finset.univ y :=
-        g51_walsh_update_neg Finset.univ (Finset.mem_univ j) y
+              ← add_assoc, q4, zero_add]
+      have hwneg : q22 Finset.univ (Function.update y j (!y j)) = - q22 Finset.univ y :=
+        q26 Finset.univ (Finset.mem_univ j) y
       set g := x + Φ y
       have hdiff_eq : u x y - u x (Function.update y j (!y j)) =
-          g51_walsh Finset.univ y * (h g + h (g + d j)) := by
+          q22 Finset.univ y * (h g + h (g + d j)) := by
         dsimp only [u]
         rw [hwneg, hΦ, ← add_assoc]
         ring
       rw [hdiff_eq, abs_mul]
-      have hwabs : |g51_walsh Finset.univ y| = 1 := by
+      have hwabs : |q22 Finset.univ y| = 1 := by
         rcases hwalsh_univ_pm y with hw | hw <;> rw [hw] <;> norm_num
       rw [hwabs, one_mul]
       have hnot_dj : ∀ v : 𝔽₂ n, ¬ (v ∈ A ∧ v + d j ∈ A) := by
         intro v ⟨hv1, hv2⟩
         apply hd_miss j
-        rw [← g51_f2_add_cancel_left v (d j)]
+        rw [← q5 v (d j)]
         exact Finset.add_mem_add hv1 hv2
       dsimp only [h]
       by_cases ha1 : g ∈ A <;> by_cases ha2 : g + d0 ∈ A <;>
@@ -1092,16 +1092,16 @@ private lemma g51_exists_good_functional {n : ℕ} (A D : Finset (𝔽₂ n)) (�
       · simp [ha1, ha2, hb1, hb2]
       · simp [ha1, ha2, hb1, hb2]
       · simp [ha1, ha2, hb1, hb2]
-  have havg_zd : ∑ x : 𝔽₂ n, g51_zeroDens (u x) = (2 : ℝ) ^ n * (1 - 2 * (A.dens : ℝ)) := by
-    unfold g51_zeroDens g51_mean
+  have havg_zd : ∑ x : 𝔽₂ n, q11 (u x) = (2 : ℝ) ^ n * (1 - 2 * (A.dens : ℝ)) := by
+    unfold q11 q9
     rw [← Finset.mul_sum, Finset.sum_comm]
-    have hinner : ∀ y : g51_Cube m,
+    have hinner : ∀ y : q7 m,
         ∑ x : 𝔽₂ n, (if u x y = 0 then (1 : ℝ) else 0) = (2 : ℝ) ^ n - 2 * (A.card : ℝ) := by
       intro y
       have hzero_iff : ∀ x : 𝔽₂ n, u x y = 0 ↔ x + Φ y ∉ A ∧ x + Φ y + d0 ∉ A := by
         intro x
         dsimp only [u, h]
-        have hwne : g51_walsh Finset.univ y ≠ 0 := by
+        have hwne : q22 Finset.univ y ≠ 0 := by
           rcases hwalsh_univ_pm y with hw | hw <;> rw [hw] <;> norm_num
         rw [mul_eq_zero]
         simp only [hwne, false_or]
@@ -1113,8 +1113,8 @@ private lemma g51_exists_good_functional {n : ℕ} (A D : Finset (𝔽₂ n)) (�
       let e : 𝔽₂ n ≃ 𝔽₂ n :=
         { toFun := fun x => x + Φ y
           invFun := fun x => x + Φ y
-          left_inv := fun x => by dsimp only; rw [add_assoc, g51_f2_add_self, add_zero]
-          right_inv := fun x => by dsimp only; rw [add_assoc, g51_f2_add_self, add_zero] }
+          left_inv := fun x => by dsimp only; rw [add_assoc, q4, add_zero]
+          right_inv := fun x => by dsimp only; rw [add_assoc, q4, add_zero] }
       have hshift :
           ∑ x : 𝔽₂ n, (if u x y = 0 then (1 : ℝ) else 0) =
             ∑ g : 𝔽₂ n, (if g ∉ A ∧ g + d0 ∉ A then (1 : ℝ) else 0) := by
@@ -1142,85 +1142,85 @@ private lemma g51_exists_good_functional {n : ℕ} (A D : Finset (𝔽₂ n)) (�
         let e0 : 𝔽₂ n ≃ 𝔽₂ n :=
           { toFun := fun g => g + d0
             invFun := fun g => g + d0
-            left_inv := fun g => by dsimp only; rw [add_assoc, g51_f2_add_self, add_zero]
-            right_inv := fun g => by dsimp only; rw [add_assoc, g51_f2_add_self, add_zero] }
+            left_inv := fun g => by dsimp only; rw [add_assoc, q4, add_zero]
+            right_inv := fun g => by dsimp only; rw [add_assoc, q4, add_zero] }
         rw [Fintype.sum_equiv e0 (fun g => if g + d0 ∈ A then (1 : ℝ) else 0)
               (fun g => if g ∈ A then (1 : ℝ) else 0) (fun _ => rfl)]
         simp
       rw [h1, h2, h3]
       ring
     simp_rw [hinner]
-    simp only [Finset.sum_const, Finset.card_univ, g51_card_cube, nsmul_eq_mul, Nat.cast_pow,
+    simp only [Finset.sum_const, Finset.card_univ, q8, nsmul_eq_mul, Nat.cast_pow,
       Nat.cast_ofNat]
     have hpowm : (2 : ℝ) ^ m ≠ 0 := by positivity
     have hpown : (2 : ℝ) ^ n ≠ 0 := by positivity
     have hdens : (A.dens : ℝ) = (A.card : ℝ) / (2 : ℝ) ^ n := by
-      rw [Finset.nnratCast_dens, g51_card_f2]
+      rw [Finset.nnratCast_dens, q53]
       norm_cast
     rw [hdens]
     field_simp [hpowm, hpown]
-  have hex_x : ∃ x : 𝔽₂ n, g51_zeroDens (u x) ≤ 2 * ε := by
+  have hex_x : ∃ x : 𝔽₂ n, q11 (u x) ≤ 2 * ε := by
     by_contra hno
     push Not at hno
-    have hgt : ∑ x : 𝔽₂ n, (2 * ε) < ∑ x : 𝔽₂ n, g51_zeroDens (u x) := by
+    have hgt : ∑ x : 𝔽₂ n, (2 * ε) < ∑ x : 𝔽₂ n, q11 (u x) := by
       apply Finset.sum_lt_sum_of_nonempty Finset.univ_nonempty
       intro x _
       exact hno x
-    simp only [Finset.sum_const, Finset.card_univ, g51_card_f2, nsmul_eq_mul, Nat.cast_pow,
+    simp only [Finset.sum_const, Finset.card_univ, q53, nsmul_eq_mul, Nat.cast_pow,
       Nat.cast_ofNat] at hgt
     rw [havg_zd] at hgt
     have hpown : (0 : ℝ) < (2 : ℝ) ^ n := by positivity
     nlinarith
   obtain ⟨x, hx⟩ := hex_x
-  have hzx : g51_zeroDens (u x) ≤ 1 / 2 := by linarith
-  obtain ⟨S, hS_ne, hS_card⟩ := g51_exists_low_degree_walsh (u x) (hval x) (hsep x) hzx
+  have hzx : q11 (u x) ≤ 1 / 2 := by linarith
+  obtain ⟨S, hS_ne, hS_card⟩ := q43 (u x) (hval x) (hsep x) hzx
   have hS_bound : (S.card : ℝ) ≤ 256 * ε ^ 2 * (m : ℝ) := by
-    have hzd_nonneg : 0 ≤ g51_zeroDens (u x) := g51_zeroDens_nonneg (u x)
-    have hsq : (g51_zeroDens (u x)) ^ 2 ≤ (2 * ε) ^ 2 :=
+    have hzd_nonneg : 0 ≤ q11 (u x) := q18 (u x)
+    have hsq : (q11 (u x)) ^ 2 ≤ (2 * ε) ^ 2 :=
       pow_le_pow_left₀ hzd_nonneg hx 2
     nlinarith
-  let Z : 𝔽₂ n → Finset (Fin m) := fun r => Finset.univ.filter (fun j : Fin m => g51_dot r (d j) = 0)
+  let Z : 𝔽₂ n → Finset (Fin m) := fun r => Finset.univ.filter (fun j : Fin m => q44 r (d j) = 0)
   let coeff : 𝔽₂ n → ℝ := fun r =>
-    ((2 : ℝ) ^ n)⁻¹ * (∑ v : 𝔽₂ n, h v * g51_char r v) * g51_char r x
-  have hu_expand : ∀ y : g51_Cube m,
-      u x y = ∑ r : 𝔽₂ n, coeff r * g51_walsh (Z r) y := by
+    ((2 : ℝ) ^ n)⁻¹ * (∑ v : 𝔽₂ n, h v * q45 r v) * q45 r x
+  have hu_expand : ∀ y : q7 m,
+      u x y = ∑ r : 𝔽₂ n, coeff r * q22 (Z r) y := by
     intro y
     dsimp only [u, coeff]
-    rw [g51_fourier_f2 h (x + Φ y), Finset.mul_sum, Finset.mul_sum]
+    rw [q55 h (x + Φ y), Finset.mul_sum, Finset.mul_sum]
     apply Finset.sum_congr rfl
     intro r _
-    rw [g51_char_add_right]
-    have hprod : g51_walsh Finset.univ y * g51_char r (Φ y) = g51_walsh (Z r) y := by
+    rw [q49]
+    have hprod : q22 Finset.univ y * q45 r (Φ y) = q22 (Z r) y := by
       dsimp only [Φ]
-      rw [g51_char_sum, g51_walsh_eq_prod_univ, g51_walsh_eq_prod_univ, ← Finset.prod_mul_distrib]
+      rw [q56, q24, q24, ← Finset.prod_mul_distrib]
       apply Finset.prod_congr rfl
       intro j _
-      by_cases hdot : g51_dot r (d j) = 0 <;> cases y j <;>
-        simp [Z, g51_char, g51_dot_zero_right, hdot]
-    calc g51_walsh Finset.univ y * (((2 : ℝ) ^ n)⁻¹ *
-            ((∑ v : 𝔽₂ n, h v * g51_char r v) * (g51_char r x * g51_char r (Φ y))))
-        = (((2 : ℝ) ^ n)⁻¹ * (∑ v : 𝔽₂ n, h v * g51_char r v) * g51_char r x) *
-            (g51_walsh Finset.univ y * g51_char r (Φ y)) := by ring
+      by_cases hdot : q44 r (d j) = 0 <;> cases y j <;>
+        simp [Z, q45, q48, hdot]
+    calc q22 Finset.univ y * (((2 : ℝ) ^ n)⁻¹ *
+            ((∑ v : 𝔽₂ n, h v * q45 r v) * (q45 r x * q45 r (Φ y))))
+        = (((2 : ℝ) ^ n)⁻¹ * (∑ v : 𝔽₂ n, h v * q45 r v) * q45 r x) *
+            (q22 Finset.univ y * q45 r (Φ y)) := by ring
       _ = _ := by rw [hprod]
-  have hwc : g51_walshCoeff (u x) S = ∑ r : 𝔽₂ n, if Z r = S then coeff r else 0 := by
-    unfold g51_walshCoeff
+  have hwc : q23 (u x) S = ∑ r : 𝔽₂ n, if Z r = S then coeff r else 0 := by
+    unfold q23
     simp_rw [hu_expand, Finset.sum_mul]
-    unfold g51_mean
+    unfold q9
     rw [Finset.sum_comm, Finset.mul_sum]
     apply Finset.sum_congr rfl
     intro r _
     have hpull :
-        ∑ y : g51_Cube m, coeff r * g51_walsh (Z r) y * g51_walsh S y =
-          coeff r * ∑ y : g51_Cube m, g51_walsh (Z r) y * g51_walsh S y := by
+        ∑ y : q7 m, coeff r * q22 (Z r) y * q22 S y =
+          coeff r * ∑ y : q7 m, q22 (Z r) y * q22 S y := by
       rw [Finset.mul_sum]
       apply Finset.sum_congr rfl
       intro y _
       ring
     rw [hpull]
-    have horth := g51_mean_walsh_mul (Z r) S
-    unfold g51_mean at horth
-    calc ((2 : ℝ) ^ m)⁻¹ * (coeff r * ∑ y : g51_Cube m, g51_walsh (Z r) y * g51_walsh S y)
-        = coeff r * (((2 : ℝ) ^ m)⁻¹ * ∑ y : g51_Cube m, g51_walsh (Z r) y * g51_walsh S y) := by ring
+    have horth := q28 (Z r) S
+    unfold q9 at horth
+    calc ((2 : ℝ) ^ m)⁻¹ * (coeff r * ∑ y : q7 m, q22 (Z r) y * q22 S y)
+        = coeff r * (((2 : ℝ) ^ m)⁻¹ * ∑ y : q7 m, q22 (Z r) y * q22 S y) := by ring
       _ = coeff r * (if Z r = S then 1 else 0) := by rw [horth]
       _ = if Z r = S then coeff r else 0 := by split_ifs <;> ring
   have hex_r : ∃ r : 𝔽₂ n, Z r = S := by
@@ -1233,7 +1233,7 @@ private lemma g51_exists_good_functional {n : ℕ} (A D : Finset (𝔽₂ n)) (�
     simp [hno r]
   obtain ⟨r, hr⟩ := hex_r
   refine ⟨r, ?_⟩
-  have hcard_eq : (D.filter (fun v => g51_dot r v = 0)).card = (Z r).card := by
+  have hcard_eq : (D.filter (fun v => q44 r v = 0)).card = (Z r).card := by
     apply Finset.card_bij (fun v hv => eqD ⟨v, (Finset.mem_filter.mp hv).1⟩)
     · intro v hv
       simp only [Z, Finset.mem_filter, Finset.mem_univ, true_and]
@@ -1252,45 +1252,45 @@ private lemma g51_exists_good_functional {n : ℕ} (A D : Finset (𝔽₂ n)) (�
 
 /- ### Part 5: Minimal covering obstruction, polynomial interpolation, and main bound -/
 
-private def g51_CoveredBy {n : ℕ} (k : ℕ) (S : Finset (𝔽₂ n)) : Prop :=
-  ∃ r : Fin k → 𝔽₂ n, ∀ s ∈ S, ∃ i : Fin k, g51_dot (r i) s ≠ 0
+private def q58 {n : ℕ} (k : ℕ) (S : Finset (𝔽₂ n)) : Prop :=
+  ∃ r : Fin k → 𝔽₂ n, ∀ s ∈ S, ∃ i : Fin k, q44 (r i) s ≠ 0
 
-private def g51_monom {n : ℕ} (I : Finset (Fin n)) (x : 𝔽₂ n) : ZMod 2 :=
+private def q59 {n : ℕ} (I : Finset (Fin n)) (x : 𝔽₂ n) : ZMod 2 :=
   ∏ i ∈ I, x i
 
-private def g51_polySpace (n k : ℕ) : Submodule (ZMod 2) (𝔽₂ n → ZMod 2) :=
-  Submodule.span (ZMod 2) (g51_monom '' {I : Finset (Fin n) | I.card ≤ k})
+private def q60 (n k : ℕ) : Submodule (ZMod 2) (𝔽₂ n → ZMod 2) :=
+  Submodule.span (ZMod 2) (q59 '' {I : Finset (Fin n) | I.card ≤ k})
 
-private lemma g51_monom_mul_coord {n : ℕ} (I : Finset (Fin n)) (a : Fin n) :
-    (fun x : 𝔽₂ n => g51_monom I x * x a) = g51_monom (insert a I) := by
+private lemma q61 {n : ℕ} (I : Finset (Fin n)) (a : Fin n) :
+    (fun x : 𝔽₂ n => q59 I x * x a) = q59 (insert a I) := by
   funext x
-  unfold g51_monom
+  unfold q59
   by_cases ha : a ∈ I
   · rw [Finset.insert_eq_of_mem ha, ← Finset.mul_prod_erase I _ ha]
-    rw [mul_comm (x a), mul_assoc, g51_zmod2_mul_self, mul_comm]
+    rw [mul_comm (x a), mul_assoc, q3, mul_comm]
   · rw [Finset.prod_insert ha, mul_comm]
 
-private lemma g51_polySpace_mono {n k : ℕ} :
-    g51_polySpace n k ≤ g51_polySpace n (k + 1) := by
+private lemma q62 {n k : ℕ} :
+    q60 n k ≤ q60 n (k + 1) := by
   apply Submodule.span_mono
   rintro f ⟨I, hI, rfl⟩
   exact ⟨I, Nat.le_succ_of_le hI, rfl⟩
 
-private lemma g51_mul_one_sub_dot_mem {n k : ℕ} (r : 𝔽₂ n) {f : 𝔽₂ n → ZMod 2}
-    (hf : f ∈ g51_polySpace n k) :
-    (fun x : 𝔽₂ n => f x * (1 - g51_dot r x)) ∈ g51_polySpace n (k + 1) := by
+private lemma q63 {n k : ℕ} (r : 𝔽₂ n) {f : 𝔽₂ n → ZMod 2}
+    (hf : f ∈ q60 n k) :
+    (fun x : 𝔽₂ n => f x * (1 - q44 r x)) ∈ q60 n (k + 1) := by
   induction hf using Submodule.span_induction with
   | mem g hg =>
     rcases hg with ⟨I, hI, rfl⟩
-    have hrew : (fun x : 𝔽₂ n => g51_monom I x * (1 - g51_dot r x)) =
-        g51_monom I - ∑ a : Fin n, r a • g51_monom (insert a I) := by
+    have hrew : (fun x : 𝔽₂ n => q59 I x * (1 - q44 r x)) =
+        q59 I - ∑ a : Fin n, r a • q59 (insert a I) := by
       funext x
-      simp only [Pi.sub_apply, Finset.sum_apply, Pi.smul_apply, smul_eq_mul, g51_dot]
+      simp only [Pi.sub_apply, Finset.sum_apply, Pi.smul_apply, smul_eq_mul, q44]
       rw [mul_sub, mul_one, Finset.mul_sum]
       congr 1
       apply Finset.sum_congr rfl
       intro a _
-      have hm := congrFun (g51_monom_mul_coord I a) x
+      have hm := congrFun (q61 I a) x
       rw [← hm]
       ring
     rw [hrew]
@@ -1302,55 +1302,55 @@ private lemma g51_mul_one_sub_dot_mem {n k : ℕ} (r : 𝔽₂ n) {f : 𝔽₂ n
       apply Submodule.subset_span
       exact ⟨insert a I, le_trans (Finset.card_insert_le a I) (Nat.add_le_add_right hI 1), rfl⟩
   | zero =>
-    have h0 : (fun x : 𝔽₂ n => (0 : 𝔽₂ n → ZMod 2) x * (1 - g51_dot r x)) = 0 := by
+    have h0 : (fun x : 𝔽₂ n => (0 : 𝔽₂ n → ZMod 2) x * (1 - q44 r x)) = 0 := by
       funext x; simp
     rw [h0]
     exact Submodule.zero_mem _
   | add g₁ g₂ _ _ ih₁ ih₂ =>
-    have hrew : (fun x : 𝔽₂ n => (g₁ + g₂) x * (1 - g51_dot r x)) =
-        (fun x => g₁ x * (1 - g51_dot r x)) + (fun x => g₂ x * (1 - g51_dot r x)) := by
+    have hrew : (fun x : 𝔽₂ n => (g₁ + g₂) x * (1 - q44 r x)) =
+        (fun x => g₁ x * (1 - q44 r x)) + (fun x => g₂ x * (1 - q44 r x)) := by
       funext x; simp [add_mul]
     rw [hrew]
     exact Submodule.add_mem _ ih₁ ih₂
   | smul c g _ ih =>
-    have hrew : (fun x : 𝔽₂ n => (c • g) x * (1 - g51_dot r x)) =
-        c • (fun x => g x * (1 - g51_dot r x)) := by
+    have hrew : (fun x : 𝔽₂ n => (c • g) x * (1 - q44 r x)) =
+        c • (fun x => g x * (1 - q44 r x)) := by
       funext x; simp [mul_assoc]
     rw [hrew]
     exact Submodule.smul_mem _ c ih
 
-private lemma g51_prod_one_sub_dot_mem {n : ℕ} :
+private lemma q64 {n : ℕ} :
     ∀ (k : ℕ) (r : Fin k → 𝔽₂ n),
-      (fun x : 𝔽₂ n => ∏ i : Fin k, (1 - g51_dot (r i) x)) ∈ g51_polySpace n k
+      (fun x : 𝔽₂ n => ∏ i : Fin k, (1 - q44 (r i) x)) ∈ q60 n k
   | 0, _ => by
-    have h1 : (fun x : 𝔽₂ n => ∏ i : Fin 0, (1 - g51_dot (Fin.elim0 i) x)) = g51_monom ∅ := by
-      funext x; simp [g51_monom]
-    have h1' : (fun _ : 𝔽₂ n => (1 : ZMod 2)) = g51_monom ∅ := by
-      funext x; simp [g51_monom]
-    change (fun _ : 𝔽₂ n => (1 : ZMod 2)) ∈ g51_polySpace n 0
+    have h1 : (fun x : 𝔽₂ n => ∏ i : Fin 0, (1 - q44 (Fin.elim0 i) x)) = q59 ∅ := by
+      funext x; simp [q59]
+    have h1' : (fun _ : 𝔽₂ n => (1 : ZMod 2)) = q59 ∅ := by
+      funext x; simp [q59]
+    change (fun _ : 𝔽₂ n => (1 : ZMod 2)) ∈ q60 n 0
     rw [h1']
     exact Submodule.subset_span ⟨∅, by simp, rfl⟩
   | k + 1, r => by
-    have hrew : (fun x : 𝔽₂ n => ∏ i : Fin (k + 1), (1 - g51_dot (r i) x)) =
-        (fun x : 𝔽₂ n => (∏ i : Fin k, (1 - g51_dot (r i.castSucc) x)) *
-          (1 - g51_dot (r (Fin.last k)) x)) := by
+    have hrew : (fun x : 𝔽₂ n => ∏ i : Fin (k + 1), (1 - q44 (r i) x)) =
+        (fun x : 𝔽₂ n => (∏ i : Fin k, (1 - q44 (r i.castSucc) x)) *
+          (1 - q44 (r (Fin.last k)) x)) := by
       funext x
       exact Fin.prod_univ_castSucc _
     rw [hrew]
-    exact g51_mul_one_sub_dot_mem (r (Fin.last k)) (g51_prod_one_sub_dot_mem k (fun i => r i.castSucc))
+    exact q63 (r (Fin.last k)) (q64 k (fun i => r i.castSucc))
 
-private lemma g51_finrank_polySpace (n k : ℕ) :
-    Module.finrank (ZMod 2) (g51_polySpace n k) ≤
+private lemma q65 (n k : ℕ) :
+    Module.finrank (ZMod 2) (q60 n k) ≤
       ∑ j ∈ Finset.range (k + 1), Nat.choose n j := by
   let T : Finset (Finset (Fin n)) := Finset.univ.filter (fun I => I.card ≤ k)
-  have hset : g51_monom '' {I : Finset (Fin n) | I.card ≤ k} = ↑(T.image g51_monom) := by
+  have hset : q59 '' {I : Finset (Fin n) | I.card ≤ k} = ↑(T.image q59) := by
     ext f
     simp [T]
-  unfold g51_polySpace
+  unfold q60
   rw [hset]
-  calc Module.finrank (ZMod 2) (Submodule.span (ZMod 2) (↑(T.image g51_monom) : Set (𝔽₂ n → ZMod 2)))
-      ≤ (T.image g51_monom).card := by
-        simpa using finrank_span_le_card (R := ZMod 2) (↑(T.image g51_monom) : Set (𝔽₂ n → ZMod 2))
+  calc Module.finrank (ZMod 2) (Submodule.span (ZMod 2) (↑(T.image q59) : Set (𝔽₂ n → ZMod 2)))
+      ≤ (T.image q59).card := by
+        simpa using finrank_span_le_card (R := ZMod 2) (↑(T.image q59) : Set (𝔽₂ n → ZMod 2))
     _ ≤ T.card := Finset.card_image_le
     _ = ∑ j ∈ Finset.range (k + 1), Nat.choose n j := by
         have hT : T = (Finset.range (k + 1)).biUnion (fun j => Finset.powersetCard j (Finset.univ : Finset (Fin n))) := by
@@ -1367,12 +1367,12 @@ private lemma g51_finrank_polySpace (n k : ℕ) :
           simp only [Finset.mem_powersetCard] at hIi hIj
           exact hij (hIi.2.symm.trans hIj.2)
 
-private lemma g51_minimal_obstruction_card_le {n k : ℕ} (M : Finset (𝔽₂ n))
-    (hM_not : ¬ g51_CoveredBy k M)
-    (hM_min : ∀ s ∈ M, g51_CoveredBy k (M.erase s)) :
+private lemma q66 {n k : ℕ} (M : Finset (𝔽₂ n))
+    (hM_not : ¬ q58 k M)
+    (hM_min : ∀ s ∈ M, q58 k (M.erase s)) :
     M.card ≤ ∑ j ∈ Finset.range (k + 1), Nat.choose n j := by
   choose r hr using fun s : M => hM_min s.1 s.2
-  have hrs_zero : ∀ (s : M) (i : Fin k), g51_dot (r s i) s.1 = 0 := by
+  have hrs_zero : ∀ (s : M) (i : Fin k), q44 (r s i) s.1 = 0 := by
     intro s i
     by_contra hne
     apply hM_not
@@ -1380,19 +1380,19 @@ private lemma g51_minimal_obstruction_card_le {n k : ℕ} (M : Finset (𝔽₂ n
     by_cases hts : t = s.1
     · exact ⟨i, hts ▸ hne⟩
     · exact hr s t (Finset.mem_erase.mpr ⟨hts, ht⟩)
-  let P : M → g51_polySpace n k := fun s =>
-    ⟨fun x => ∏ i : Fin k, (1 - g51_dot (r s i) x), g51_prod_one_sub_dot_mem k (r s)⟩
+  let P : M → q60 n k := fun s =>
+    ⟨fun x => ∏ i : Fin k, (1 - q44 (r s i) x), q64 k (r s)⟩
   have hP_diag : ∀ s : M, (P s).1 s.1 = 1 := by
     intro s
-    change ∏ i : Fin k, (1 - g51_dot (r s i) s.1) = 1
+    change ∏ i : Fin k, (1 - q44 (r s i) s.1) = 1
     simp [hrs_zero s]
   have hP_off : ∀ s t : M, t ≠ s → (P s).1 t.1 = 0 := by
     intro s t hne
-    change ∏ i : Fin k, (1 - g51_dot (r s i) t.1) = 0
+    change ∏ i : Fin k, (1 - q44 (r s i) t.1) = 0
     have ht_er : t.1 ∈ M.erase s.1 := Finset.mem_erase.mpr ⟨fun h => hne (Subtype.ext h), t.2⟩
     obtain ⟨i, hi⟩ := hr s t.1 ht_er
     apply Finset.prod_eq_zero (Finset.mem_univ i)
-    rcases g51_zmod2_eq_zero_or_one (g51_dot (r s i) t.1) with h0 | h1
+    rcases q1 (q44 (r s i) t.1) with h0 | h1
     · exact (hi h0).elim
     · rw [h1, sub_self]
   have hlin : LinearIndependent (ZMod 2) P := by
@@ -1409,10 +1409,10 @@ private lemma g51_minimal_obstruction_card_le {n k : ℕ} (M : Finset (𝔽₂ n
       exact (ht (Finset.mem_univ t)).elim
   calc M.card
       = Fintype.card M := (Fintype.card_coe M).symm
-    _ ≤ Module.finrank (ZMod 2) (g51_polySpace n k) := hlin.fintype_card_le_finrank
-    _ ≤ ∑ j ∈ Finset.range (k + 1), Nat.choose n j := g51_finrank_polySpace n k
+    _ ≤ Module.finrank (ZMod 2) (q60 n k) := hlin.fintype_card_le_finrank
+    _ ≤ ∑ j ∈ Finset.range (k + 1), Nat.choose n j := q65 n k
 
-private lemma g51_sum_choose_le {n k : ℕ} (hk : 1 ≤ k) (hkn : k ≤ n) :
+private lemma q67 {n k : ℕ} (hk : 1 ≤ k) (hkn : k ≤ n) :
     (∑ j ∈ Finset.range (k + 1), (Nat.choose n j : ℝ)) ≤
       (Real.exp 1 * (n : ℝ) / (k : ℝ)) ^ k := by
   have hk_pos : (0 : ℝ) < (k : ℝ) := by positivity
@@ -1463,13 +1463,13 @@ private lemma g51_sum_choose_le {n k : ℕ} (hk : 1 ≤ k) (hkn : k ≤ n) :
         dsimp only [x]
         field_simp [ne_of_gt hk_pos, ne_of_gt hn_pos]
 
-private lemma g51_greedy_iter {n : ℕ} (A M : Finset (𝔽₂ n)) (ε : ℝ)
+private lemma q68 {n : ℕ} (A M : Finset (𝔽₂ n)) (ε : ℝ)
     (hε0 : 0 ≤ ε) (hε : ε ≤ 1 / 4)
     (hA : (1 / 2 : ℝ) - ε ≤ (A.dens : ℝ))
     (hM_miss : ∀ d ∈ M, d ∉ A + A)
-    (k : ℕ) (hM_not : ¬ g51_CoveredBy k M) :
+    (k : ℕ) (hM_not : ¬ q58 k M) :
     ∀ t ≤ k, ∃ r : Fin t → 𝔽₂ n,
-      ((M.filter (fun b => ∀ i : Fin t, g51_dot (r i) b = 0)).card : ℝ) ≤
+      ((M.filter (fun b => ∀ i : Fin t, q44 (r i) b = 0)).card : ℝ) ≤
         (256 * ε ^ 2) ^ t * (M.card : ℝ) := by
   intro t
   induction t with
@@ -1480,7 +1480,7 @@ private lemma g51_greedy_iter {n : ℕ} (A M : Finset (𝔽₂ n)) (ε : ℝ)
   | succ t ih =>
     intro htk
     obtain ⟨r, hr⟩ := ih (Nat.le_of_succ_le htk)
-    let Dt := M.filter (fun b => ∀ i : Fin t, g51_dot (r i) b = 0)
+    let Dt := M.filter (fun b => ∀ i : Fin t, q44 (r i) b = 0)
     have hDt_ne : Dt.Nonempty := by
       by_contra hempty
       rw [Finset.not_nonempty_iff_eq_empty] at hempty
@@ -1492,12 +1492,12 @@ private lemma g51_greedy_iter {n : ℕ} (A M : Finset (𝔽₂ n)) (ε : ℝ)
       refine ⟨⟨i.1, lt_of_lt_of_le i.2 (Nat.le_of_succ_le htk)⟩, ?_⟩
       simpa [i.2] using hi
     have hDt_miss : ∀ d ∈ Dt, d ∉ A + A := fun d hd => hM_miss d (Finset.mem_filter.mp hd).1
-    obtain ⟨r_next, hr_next⟩ := g51_exists_good_functional A Dt ε hε0 hε hA hDt_ne hDt_miss
+    obtain ⟨r_next, hr_next⟩ := q57 A Dt ε hε0 hε hA hDt_ne hDt_miss
     let r' : Fin (t + 1) → 𝔽₂ n := Fin.snoc r r_next
     refine ⟨r', ?_⟩
     have hfilt :
-        M.filter (fun b => ∀ i : Fin (t + 1), g51_dot (r' i) b = 0) =
-          Dt.filter (fun b => g51_dot r_next b = 0) := by
+        M.filter (fun b => ∀ i : Fin (t + 1), q44 (r' i) b = 0) =
+          Dt.filter (fun b => q44 r_next b = 0) := by
       ext b
       simp only [Dt, Finset.mem_filter, and_assoc]
       constructor
@@ -1512,13 +1512,13 @@ private lemma g51_greedy_iter {n : ℕ} (A M : Finset (𝔽₂ n)) (ε : ℝ)
         · intro j
           simpa [r', Fin.snoc_castSucc] using hall j
     rw [hfilt]
-    calc ((Dt.filter (fun b => g51_dot r_next b = 0)).card : ℝ)
+    calc ((Dt.filter (fun b => q44 r_next b = 0)).card : ℝ)
         ≤ 256 * ε ^ 2 * (Dt.card : ℝ) := hr_next
       _ ≤ 256 * ε ^ 2 * ((256 * ε ^ 2) ^ t * (M.card : ℝ)) :=
           mul_le_mul_of_nonneg_left hr (by positivity)
       _ = (256 * ε ^ 2) ^ (t + 1) * (M.card : ℝ) := by ring
 
-private lemma g51_subspace_codim_bound {n : ℕ} (A : Finset (𝔽₂ n)) (ε : ℝ)
+private lemma q69 {n : ℕ} (A : Finset (𝔽₂ n)) (ε : ℝ)
     (hε0 : 0 ≤ ε) (hε : ε ≤ 1 / 4)
     (hA : (1 / 2 : ℝ) - ε ≤ (A.dens : ℝ)) :
     ∃ H : Submodule (ZMod 2) (𝔽₂ n),
@@ -1531,9 +1531,9 @@ private lemma g51_subspace_codim_bound {n : ℕ} (A : Finset (𝔽₂ n)) (ε : 
     exact Finset.dens_pos.mp (by exact_mod_cast hpos)
   have h0_mem : (0 : 𝔽₂ n) ∈ A + A := by
     obtain ⟨a, ha⟩ := hA_ne
-    rw [← g51_f2_add_self a]
+    rw [← q4 a]
     exact Finset.add_mem_add ha ha
-  have hcov_n : g51_CoveredBy n B := by
+  have hcov_n : q58 n B := by
     refine ⟨fun i => Pi.single i (1 : ZMod 2), fun b hb => ?_⟩
     have hb_ne : b ≠ 0 := by
       intro h0
@@ -1543,20 +1543,20 @@ private lemma g51_subspace_codim_bound {n : ℕ} (A : Finset (𝔽₂ n)) (ε : 
       push Not at h
       exact hb_ne (funext h)
     obtain ⟨i, hi⟩ := hex
-    exact ⟨i, by simpa [g51_dot_single_left] using hi⟩
+    exact ⟨i, by simpa [q52] using hi⟩
   classical
-  let d : ℕ := Nat.find (⟨n, hcov_n⟩ : ∃ m, g51_CoveredBy m B)
-  have hd_cov : g51_CoveredBy d B := Nat.find_spec (⟨n, hcov_n⟩ : ∃ m, g51_CoveredBy m B)
-  have hd_le_n : d ≤ n := Nat.find_min' (⟨n, hcov_n⟩ : ∃ m, g51_CoveredBy m B) hcov_n
-  have hd_min : ∀ m < d, ¬ g51_CoveredBy m B := fun m hm =>
-    Nat.find_min (⟨n, hcov_n⟩ : ∃ m, g51_CoveredBy m B) hm
+  let d : ℕ := Nat.find (⟨n, hcov_n⟩ : ∃ m, q58 m B)
+  have hd_cov : q58 d B := Nat.find_spec (⟨n, hcov_n⟩ : ∃ m, q58 m B)
+  have hd_le_n : d ≤ n := Nat.find_min' (⟨n, hcov_n⟩ : ∃ m, q58 m B) hcov_n
+  have hd_min : ∀ m < d, ¬ q58 m B := fun m hm =>
+    Nat.find_min (⟨n, hcov_n⟩ : ∃ m, q58 m B) hm
   obtain ⟨r, hr⟩ := hd_cov
   let T : 𝔽₂ n →ₗ[ZMod 2] (Fin d → ZMod 2) :=
-    { toFun := fun x i => g51_dot (r i) x
-      map_add' := fun x y => by funext i; exact g51_dot_add_right (r i) x y
+    { toFun := fun x i => q44 (r i) x
+      map_add' := fun x y => by funext i; exact q46 (r i) x y
       map_smul' := fun c x => by
         funext i
-        simp only [g51_dot, Pi.smul_apply, smul_eq_mul, RingHom.id_apply, Finset.mul_sum]
+        simp only [q44, Pi.smul_apply, smul_eq_mul, RingHom.id_apply, Finset.mul_sum]
         apply Finset.sum_congr rfl
         intro j _
         ring }
@@ -1591,12 +1591,12 @@ private lemma g51_subspace_codim_bound {n : ℕ} (A : Finset (𝔽₂ n)) (ε : 
       have hd_eq : (d : ℝ) = (k : ℝ) + 1 := by
         have : d = k + 1 := by omega
         rw [this, Nat.cast_add, Nat.cast_one]
-      have hB_not : ¬ g51_CoveredBy k B := hd_min k hkd
-      have hex_min : ∃ s : ℕ, ∃ M ⊆ B, M.card = s ∧ ¬ g51_CoveredBy k M :=
+      have hB_not : ¬ q58 k B := hd_min k hkd
+      have hex_min : ∃ s : ℕ, ∃ M ⊆ B, M.card = s ∧ ¬ q58 k M :=
         ⟨B.card, B, Finset.Subset.refl B, rfl, hB_not⟩
       let s0 := Nat.find hex_min
       obtain ⟨M, hMB, hMcard, hM_not⟩ := Nat.find_spec hex_min
-      have hM_min : ∀ v ∈ M, g51_CoveredBy k (M.erase v) := by
+      have hM_min : ∀ v ∈ M, q58 k (M.erase v) := by
         intro v hv
         by_contra hnot
         have hlt : (M.erase v).card < Nat.find hex_min := by
@@ -1607,11 +1607,11 @@ private lemma g51_subspace_codim_bound {n : ℕ} (A : Finset (𝔽₂ n)) (ε : 
       have hM_upper : (M.card : ℝ) ≤ (Real.exp 1 * (n : ℝ) / (k : ℝ)) ^ k := by
         calc (M.card : ℝ)
             ≤ (∑ j ∈ Finset.range (k + 1), (Nat.choose n j : ℝ)) := by
-              exact_mod_cast g51_minimal_obstruction_card_le M hM_not hM_min
-          _ ≤ (Real.exp 1 * (n : ℝ) / (k : ℝ)) ^ k := g51_sum_choose_le hk1 hkn
+              exact_mod_cast q66 M hM_not hM_min
+          _ ≤ (Real.exp 1 * (n : ℝ) / (k : ℝ)) ^ k := q67 hk1 hkn
       have hM_miss : ∀ v ∈ M, v ∉ A + A := fun v hv => (Finset.mem_filter.mp (hMB hv)).2
-      obtain ⟨rg, hrg⟩ := g51_greedy_iter A M ε hε0 hε hA hM_miss k hM_not k le_rfl
-      let Dk := M.filter (fun b => ∀ i : Fin k, g51_dot (rg i) b = 0)
+      obtain ⟨rg, hrg⟩ := q68 A M ε hε0 hε hA hM_miss k hM_not k le_rfl
+      let Dk := M.filter (fun b => ∀ i : Fin k, q44 (rg i) b = 0)
       have hDk_ne : Dk.Nonempty := by
         by_contra hempty
         rw [Finset.not_nonempty_iff_eq_empty] at hempty
@@ -1684,7 +1684,7 @@ private theorem proved_one_half :
       n - c ≤ maxCosetDim (ZMod 2) (𝔽₂ n) ↑(A + A) := by
     intro A hAdens
     have hA' : (1 / 2 : ℝ) - ε ≤ (A.dens : ℝ) := by linarith
-    obtain ⟨H, hH_sub, hH_dim⟩ := g51_subspace_codim_bound A ε hε0 hε_le hA'
+    obtain ⟨H, hH_sub, hH_dim⟩ := q69 A ε hε0 hε_le hA'
     have hH_dim' : (n : ℝ) ≤ (Module.finrank (ZMod 2) H : ℝ) + (c : ℝ) := by
       have hc_ge : 1 + 256 * Real.exp 1 * k ^ 2 ≤ (c : ℝ) := Nat.le_ceil _
       have hrew : 1 + 256 * Real.exp 1 * (n : ℝ) * ε ^ 2 = 1 + 256 * Real.exp 1 * k ^ 2 := by

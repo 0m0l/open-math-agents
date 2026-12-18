@@ -445,48 +445,6 @@ theorem steep_even_count (h : ℕ) (hh : 0 < h) :
 noncomputable def latticeCount (u v : ℤ) : ℕ :=
   Nat.card {p : ℤ × ℤ // inClosedDilation u v p}
 
-theorem finite_closedDilation (u v : ℤ) : Finite {p : ℤ × ℤ // inClosedDilation u v p} := by
-  let B := u.natAbs + v.natAbs
-  have bounds (p : {p // inClosedDilation u v p}) :
-      |p.val.1| ≤ (B : ℤ) ∧ |p.val.2| ≤ (B : ℤ) := by
-    obtain ⟨a,b,ha,hb,hab,hx,hy⟩ := p.property
-    have hₐ : a ≤ 1 := by linarith
-    have hᵦ : b ≤ 1 := by linarith
-    have term (n : ℤ) (t : ℝ) (ht : 0 ≤ t) (ht' : t ≤ 1) :
-        |(n : ℝ)*t| ≤ (n.natAbs : ℝ) := by
-      rw [abs_mul, abs_of_nonneg ht]
-      have hc : |(n : ℝ)| = (n.natAbs : ℝ) := by
-        rw [← Int.cast_abs, ← Int.natCast_natAbs, Int.cast_natCast]
-      rw [hc]
-      exact mul_le_of_le_one_right (by positivity) ht'
-    have hrx : |(p.val.1 : ℝ)| ≤ ((B : ℤ) : ℝ) := by
-      rw [hx]
-      have h : |(u : ℝ)*a - (v : ℝ)*b| ≤ (u.natAbs : ℝ) + v.natAbs := calc
-        _ ≤ |(u : ℝ)*a| + |(v : ℝ)*b| := by
-          simpa only [← sub_eq_add_neg, abs_neg] using abs_add_le ((u : ℝ)*a) (-((v : ℝ)*b))
-        _ ≤ _ := add_le_add (term u a ha hₐ) (term v b hb hᵦ)
-      simpa [B] using h
-    have hry : |(p.val.2 : ℝ)| ≤ ((B : ℤ) : ℝ) := by
-      rw [hy]
-      have h := (abs_add_le _ _).trans
-        (add_le_add (term v a ha hₐ) (term u b hb hᵦ))
-      simpa [B, add_comm] using h
-    exact ⟨by exact_mod_cast hrx, by exact_mod_cast hry⟩
-  let encode (p : {p // inClosedDilation u v p}) : Fin (2*B+1) × Fin (2*B+1) :=
-    (⟨(p.val.1+(B : ℤ)).toNat, by have := abs_le.mp (bounds p).1; omega⟩,
-     ⟨(p.val.2+(B : ℤ)).toNat, by have := abs_le.mp (bounds p).2; omega⟩)
-  refine Finite.of_injective encode fun p q h => Subtype.ext (Prod.ext ?_ ?_)
-  · have hh := congrArg (fun t : Fin (2*B+1) × Fin (2*B+1) => t.1.val) h
-    change (p.val.1+(B : ℤ)).toNat = (q.val.1+(B : ℤ)).toNat at hh
-    have hp := abs_le.mp (bounds p).1
-    have hq := abs_le.mp (bounds q).1
-    omega
-  · have hh := congrArg (fun t : Fin (2*B+1) × Fin (2*B+1) => t.2.val) h
-    change (p.val.2+(B : ℤ)).toNat = (q.val.2+(B : ℤ)).toNat at hh
-    have hp := abs_le.mp (bounds p).2
-    have hq := abs_le.mp (bounds q).2
-    omega
-
 private theorem latticeCount_eq_count {u v : ℤ} (hz : u ≠ 0 ∨ v ≠ 0) :
     latticeCount u v = count u v :=
   Nat.card_congr
@@ -519,16 +477,6 @@ private theorem period_at_multiples (g : ℤ → ℝ) (m : ℤ) (h : ∀ u, g (u
       _ = _ := by
         rw [show (u+m*(-(j : ℤ)-1))+m = u+m*(-(j : ℤ)) by ring]
         exact ih
-
-theorem periodic₂_iff (M : ℕ) (f : ℤ → ℤ → ℝ) :
-    Periodic₂ M f ↔
-      (∀ u v, f (u+M) v = f u v) ∧ (∀ u v, f u (v+M) = f u v) := by
-  constructor
-  · intro h
-    exact ⟨fun u v => by simpa using h u v 1 0, fun u v => by simpa using h u v 0 1⟩
-  · rintro ⟨hu,hv⟩ u v a b
-    rw [period_at_multiples (fun x => f x (v+(M : ℤ)*b)) M (fun x => hu x _) u a,
-      period_at_multiples (f u) M (hv u) v b]
 
 def GaussianEhrhartFormula (M : ℕ) : Prop :=
   ∃ r s : ℤ, (r ≠ 0 ∨ s ≠ 0) ∧

@@ -10,6 +10,25 @@ private noncomputable def egf (f : ℕ → ℤ) : PowerSeries ℚ :=
 private def hmul (f g : ℕ → ℤ) (n : ℕ) : ℤ :=
   ∑ k ∈ range (n + 1), (choose n k : ℤ) * f k * g (n - k)
 
+private lemma hmod2_ite (p : Prop) [Decidable p] :
+    (if p then (1 : ℤ) else 0) % 2 = if p then 1 else 0 := by
+  split_ifs <;> norm_num
+
+private lemma hfac_par (a : ℕ → ℤ) (n j : ℕ) :
+    ((factorial (j + 1 + 1) * choose n (j + 1 + 1) : ℤ) - a (j + 1 + 1)) % 2 = a (j + 1 + 1) % 2 := by
+  have h2dvd : 2 ∣ factorial (j + 1 + 1) := dvd_factorial (by omega) (by omega)
+  obtain ⟨q, hq⟩ := h2dvd
+  have h2eq : ((factorial (j + 1 + 1) * choose n (j + 1 + 1) : ℤ)) =
+      2 * ((q * choose n (j + 1 + 1) : ℕ) : ℤ) := by
+    push_cast [hq]; ring
+  rw [h2eq]; omega
+
+private lemma fn (k : ℕ) : (factorial k : ℚ) ≠ 0 :=
+  cast_ne_zero.mpr (factorial_ne_zero k)
+
+private lemma sc (n : ℕ) : ((n + 1 : ℕ) : ℚ) ≠ 0 :=
+  cast_ne_zero.mpr (succ_ne_zero n)
+
 private lemma egf_mul (f g : ℕ → ℤ) : egf f * egf g = egf (hmul f g) := by
   ext n
   simp only [egf, PowerSeries.coeff_mul, PowerSeries.coeff_mk,
@@ -21,9 +40,9 @@ private lemma egf_mul (f g : ℕ → ℤ) : egf f * egf g = egf (hmul f g) := by
   have hch : (choose n k : ℚ) * (factorial k : ℚ) * (factorial (n - k) : ℚ) =
       (factorial n : ℚ) := by
     exact_mod_cast choose_mul_factorial_mul_factorial hkn
-  have hfk : (factorial k : ℚ) ≠ 0 := cast_ne_zero.mpr (factorial_ne_zero k)
-  have hfnk : (factorial (n - k) : ℚ) ≠ 0 := cast_ne_zero.mpr (factorial_ne_zero (n - k))
-  have hfn : (factorial n : ℚ) ≠ 0 := cast_ne_zero.mpr (factorial_ne_zero n)
+  have hfk := fn k
+  have hfnk := fn (n - k)
+  have hfn := fn n
   field_simp [hfk, hfnk, hfn]
   rw [← hch]; ring
 
@@ -36,8 +55,8 @@ private lemma egf_deriv (f : ℕ → ℤ) :
   ext n
   simp only [egf, PowerSeries.coeff_derivative, PowerSeries.coeff_mk, factorial_succ,
     Nat.cast_mul]
-  have h1 : ((n + 1 : ℕ) : ℚ) ≠ 0 := cast_ne_zero.mpr (succ_ne_zero n)
-  have h2 : (factorial n : ℚ) ≠ 0 := cast_ne_zero.mpr (factorial_ne_zero n)
+  have h1 := sc n
+  have h2 := fn n
   field_simp [h1, h2]
   push_cast; ring
 
@@ -50,7 +69,7 @@ private lemma egf_one_add_X_pow (n : ℕ) :
     simp
   rw [hpoly, Polynomial.coeff_coe, Polynomial.coeff_one_add_X_pow]
   simp only [egf, PowerSeries.coeff_mk]
-  have hfk : (factorial k : ℚ) ≠ 0 := cast_ne_zero.mpr (factorial_ne_zero k)
+  have hfk := fn k
   push_cast
   field_simp [hfk]
 
@@ -89,8 +108,8 @@ private lemma egf_hdivpow (f : ℕ → ℤ) (hf0 : f 0 = 0) :
           ext k
           rw [PowerSeries.coeff_smul, PowerSeries.coeff_smul, ← nsmul_eq_mul, map_nsmul]
           simp only [smul_eq_mul, nsmul_eq_mul, Nat.factorial_succ, Nat.cast_mul]
-          have h1 : ((m + 1 : ℕ) : ℚ) ≠ 0 := cast_ne_zero.mpr (succ_ne_zero m)
-          have h2 : (factorial m : ℚ) ≠ 0 := cast_ne_zero.mpr (factorial_ne_zero m)
+          have h1 := sc m
+          have h2 := fn m
           field_simp [h1, h2]
         rw [hsc, ih, egf_deriv, egf_mul,
           show hmul (hdivpow f m) (fun k => f (k + 1)) = hmul (fun k => f (k + 1)) (hdivpow f m) from by
@@ -98,7 +117,7 @@ private lemma egf_hdivpow (f : ℕ → ℤ) (hf0 : f 0 = 0) :
             have := congr_arg (PowerSeries.coeff r) (mul_comm (egf (hdivpow f m)) (egf (fun k => f (k + 1))))
             rw [egf_mul, egf_mul] at this
             simp only [egf, PowerSeries.coeff_mk] at this
-            have hfr : (factorial r : ℚ) ≠ 0 := cast_ne_zero.mpr (factorial_ne_zero r)
+            have hfr := fn r
             have hq : (hmul (hdivpow f m) (fun k => f (k + 1)) r : ℚ) =
                 (hmul (fun k => f (k + 1)) (hdivpow f m) r : ℚ) := by
               exact (div_left_inj' hfr).mp this
@@ -108,8 +127,8 @@ private lemma egf_hdivpow (f : ℕ → ℤ) (hf0 : f 0 = 0) :
       simp only [egf, PowerSeries.coeff_mk, hmul] at hc
       simp only [egf, PowerSeries.coeff_mk, hdivpow]
       rw [Nat.factorial_succ n, Nat.cast_mul]
-      have h1 : ((n + 1 : ℕ) : ℚ) ≠ 0 := cast_ne_zero.mpr (succ_ne_zero n)
-      have h2 : (factorial n : ℚ) ≠ 0 := cast_ne_zero.mpr (factorial_ne_zero n)
+      have h1 := sc n
+      have h2 := fn n
       have hcast : ((n : ℚ) + 1) = ((n + 1 : ℕ) : ℚ) := by push_cast; ring
       rw [hcast] at hc
       have hc' : PowerSeries.coeff (n + 1) ((1 / (factorial (m + 1) : ℚ)) •
@@ -475,6 +494,11 @@ private lemma hmul_delta2_delta2_even (n : ℕ) (hn : 4 ≤ n) :
   · subst hn4; decide
   · simp [delta, show n - 2 ≠ 2 by omega]
 
+private lemma c2 (c n : ℕ) :
+    ((choose n 2 : ℤ) * (if (n - 2) % 4 = c then 1 else 0)) % 2 =
+      if (n % 4 = 2 ∨ n % 4 = 3) ∧ (n - 2) % 4 = c then 1 else 0 := by
+  rw [mul_emod, choose_two_mod2]; split_ifs <;> omega
+
 private lemma hmul_g0_sg0 (n : ℕ) :
     hmul (fun k => g0 (k + 1)) sg0 n % 2 = cg0 (n + 1) % 2 := by
   by_cases hn4 : n < 4
@@ -490,40 +514,27 @@ private lemma hmul_g0_sg0 (n : ℕ) :
       hmul_delta_left 0 _ n (by omega), hmul_delta_left 2 _ n (by omega),
       hmul_delta_right _ 1 n (by omega)]
     have h12 := hmul_ind4_ind4_even 1 2 (by omega) (by omega) n hge4
-    have hc2 := choose_two_mod2 n
     simp only [Nat.choose_zero_right, Nat.cast_one, one_mul, Nat.choose_one_right, Nat.sub_zero,
       add_zero, ind4, cg0]
-    have hmod_c2 : ((choose n 2 : ℤ) * (if (n - 2) % 4 = 2 then 1 else 0)) % 2 =
-        if (n % 4 = 2 ∨ n % 4 = 3) ∧ (n - 2) % 4 = 2 then 1 else 0 := by
-      rw [mul_emod, hc2]; split_ifs <;> omega
+    have hmod_c2 := c2 2 n
     have hmod_n : ((n : ℤ) * (if (n - 1) % 4 = 1 then 1 else 0)) % 2 =
         if n % 2 = 1 ∧ (n - 1) % 4 = 1 then 1 else 0 := by
       rw [mul_emod]; split_ifs <;> omega
     have hsum_mod : ∀ a b c d : ℤ, ((a + b + c) + d) % 2 =
         ((a % 2 + b % 2) + (c % 2 + d % 2)) % 2 := fun _ _ _ _ => by omega
     rw [hsum_mod, h12, hmod_c2, hmod_n]
-    have hmod_ite : ∀ p : Prop, [Decidable p] → (if p then (1 : ℤ) else 0) % 2 = if p then 1 else 0 :=
-      fun p _ => by split_ifs <;> norm_num
+    have hmod_ite := hmod2_ite
     rw [hmod_ite, hmod_ite]
     obtain ⟨q, rfl | rfl | rfl | rfl⟩ :
         ∃ q, n = 4 * q ∨ n = 4 * q + 1 ∨ n = 4 * q + 2 ∨ n = 4 * q + 3 := ⟨n / 4, by omega⟩
-    · have h1 : (4 * q) % 4 = 0 := by omega
-      have h2 : (4 * q + 1) % 4 = 1 := by omega
-      have h3 : (4 * q) % 2 = 0 := by omega
-      have h4 : 4 * q + 1 ≠ 0 ∧ 4 * q + 1 ≠ 2 := by omega
-      simp [h1, h2, h3, h4]
-    · have h1 : (4 * q + 1) % 4 = 1 := by omega
-      have h2 : (4 * q + 1 + 1) % 4 = 2 := by omega
-      have h4 : 4 * q + 1 + 1 ≠ 0 ∧ 4 * q + 1 + 1 ≠ 2 := by omega
-      simp [h1, h2, h4]
-    · have h1 : (4 * q + 2) % 4 = 2 := by omega
-      have h3 : (4 * q + 2) % 2 = 0 := by omega
-      have h4 : (4 * q + 2 + 1) % 4 = 3 := by omega
-      simp [h1, h3, h4]
-    · have h1 : (4 * q + 3) % 4 = 3 := by omega
-      have h4 : (4 * q + 3 + 1) % 4 = 0 := by omega
-      have h5 : 4 * q + 3 + 1 ≠ 0 ∧ 4 * q + 3 + 1 ≠ 2 := by omega
-      simp [h1, h4, h5]
+    · simp [show (4 * q) % 4 = 0 by omega, show (4 * q + 1) % 4 = 1 by omega,
+        show (4 * q) % 2 = 0 by omega, show 4 * q + 1 ≠ 0 ∧ 4 * q + 1 ≠ 2 by omega]
+    · simp [show (4 * q + 1) % 4 = 1 by omega, show (4 * q + 2) % 4 = 2 by omega,
+        show 4 * q + 2 ≠ 0 ∧ 4 * q + 2 ≠ 2 by omega]
+    · simp [show (4 * q + 2) % 4 = 2 by omega, show (4 * q + 2) % 2 = 0 by omega,
+        show (4 * q + 3) % 4 = 3 by omega]
+    · simp [show (4 * q + 3) % 4 = 3 by omega, show (4 * q + 3 + 1) % 4 = 0 by omega,
+        show 4 * q + 3 + 1 ≠ 0 ∧ 4 * q + 3 + 1 ≠ 2 by omega]
 
 private lemma hmul_g0_cg0 (n : ℕ) :
     hmul (fun k => g0 (k + 1)) cg0 n % 2 = sg0 (n + 1) % 2 := by
@@ -542,19 +553,13 @@ private lemma hmul_g0_cg0 (n : ℕ) :
       hmul_delta_right _ 0 n (by omega), hmul_delta_right _ 2 n (by omega)]
     have h13 := hmul_ind4_ind4_even 1 3 (by omega) (by omega) n hge4
     have h22 := hmul_delta2_delta2_even n hge4
-    have hc2 := choose_two_mod2 n
     simp only [Nat.choose_zero_right, Nat.cast_one, one_mul, Nat.sub_zero, add_zero, ind4, sg0]
-    have hmod_c2a : ((choose n 2 : ℤ) * (if (n - 2) % 4 = 3 then 1 else 0)) % 2 =
-        if (n % 4 = 2 ∨ n % 4 = 3) ∧ (n - 2) % 4 = 3 then 1 else 0 := by
-      rw [mul_emod, hc2]; split_ifs <;> omega
-    have hmod_c2b : ((choose n 2 : ℤ) * (if (n - 2) % 4 = 1 then 1 else 0)) % 2 =
-        if (n % 4 = 2 ∨ n % 4 = 3) ∧ (n - 2) % 4 = 1 then 1 else 0 := by
-      rw [mul_emod, hc2]; split_ifs <;> omega
+    have hmod_c2a := c2 3 n
+    have hmod_c2b := c2 1 n
     have hsum_mod : ∀ a b c d e f : ℤ, ((a + b + c) + d + (e + f)) % 2 =
         ((a % 2 + b % 2) + (c % 2 + d % 2) + (e % 2 + f % 2)) % 2 := fun _ _ _ _ _ _ => by omega
     rw [hsum_mod, h13, h22, hmod_c2a, hmod_c2b]
-    have hmod_ite : ∀ p : Prop, [Decidable p] → (if p then (1 : ℤ) else 0) % 2 = if p then 1 else 0 :=
-      fun p _ => by split_ifs <;> norm_num
+    have hmod_ite := hmod2_ite
     rw [hmod_ite, hmod_ite, hmod_ite]
     split_ifs <;> omega
 
@@ -572,19 +577,13 @@ private lemma hmul_g0x_sg0x (n : ℕ) :
     rw [hmul_delta_left 2 _ n (by omega), hmul_delta_right _ 2 n (by omega)]
     have h13 := hmul_ind4_ind4_even 1 3 (by omega) (by omega) n hge4
     have h22 := hmul_delta2_delta2_even n hge4
-    have hc2 := choose_two_mod2 n
     simp only [ind4, cg0x]
-    have hmod_c2a : ((choose n 2 : ℤ) * (if (n - 2) % 4 = 3 then 1 else 0)) % 2 =
-        if (n % 4 = 2 ∨ n % 4 = 3) ∧ (n - 2) % 4 = 3 then 1 else 0 := by
-      rw [mul_emod, hc2]; split_ifs <;> omega
-    have hmod_c2b : ((choose n 2 : ℤ) * (if (n - 2) % 4 = 1 then 1 else 0)) % 2 =
-        if (n % 4 = 2 ∨ n % 4 = 3) ∧ (n - 2) % 4 = 1 then 1 else 0 := by
-      rw [mul_emod, hc2]; split_ifs <;> omega
+    have hmod_c2a := c2 3 n
+    have hmod_c2b := c2 1 n
     have hsum_mod : ∀ a b c d : ℤ, ((a + b) + (c + d)) % 2 =
         ((a % 2 + b % 2) + (c % 2 + d % 2)) % 2 := fun _ _ _ _ => by omega
     rw [hsum_mod, h13, h22, hmod_c2a, hmod_c2b]
-    have hmod_ite : ∀ p : Prop, [Decidable p] → (if p then (1 : ℤ) else 0) % 2 = if p then 1 else 0 :=
-      fun p _ => by split_ifs <;> norm_num
+    have hmod_ite := hmod2_ite
     rw [hmod_ite]
     split_ifs <;> omega
 
@@ -601,11 +600,8 @@ private lemma hmul_g0x_cg0x (n : ℕ) :
     simp only [hmul_add_left]
     rw [hmul_delta_left 2 _ n (by omega)]
     have h10 := hmul_ind4_ind4_even 1 0 (by omega) (by omega) n hge4
-    have hc2 := choose_two_mod2 n
     simp only [ind4, sg0x]
-    have hmod_c2 : ((choose n 2 : ℤ) * (if (n - 2) % 4 = 0 then 1 else 0)) % 2 =
-        if (n % 4 = 2 ∨ n % 4 = 3) ∧ (n - 2) % 4 = 0 then 1 else 0 := by
-      rw [mul_emod, hc2]; split_ifs <;> omega
+    have hmod_c2 := c2 0 n
     rw [add_emod, h10, hmod_c2]
     split_ifs <;> omega
 
@@ -699,7 +695,7 @@ private theorem main_proved :
       rw [sum_div]
       dsimp only [egf] at hterm
       simpa only [hterm] using hk
-    have hfk : (factorial k : ℚ) ≠ 0 := cast_ne_zero.mpr (factorial_ne_zero k)
+    have hfk := fn k
     have hq : ((∑ n ∈ range (k + 1),
           hdivpow (fun j => (factorial j * choose n j : ℤ) - a j) n k : ℤ) : ℚ) =
         ((if k = 0 then (1 : ℤ) else 0 : ℤ) : ℚ) := by
@@ -728,13 +724,7 @@ private theorem main_proved :
             Nat.cast_one, one_mul, Nat.cast_add]
           omega
         · simp only [g, succ_ne_zero, ↓reduceIte]
-          have h2dvd : 2 ∣ factorial (j + 2) :=
-            dvd_factorial (by omega) (by omega)
-          obtain ⟨q, hq⟩ := h2dvd
-          have h2eq : ((factorial (j + 2) * choose n (j + 2) : ℤ)) =
-              2 * ((q * choose n (j + 2) : ℕ) : ℤ) := by
-            push_cast [hq]; ring
-          rw [h2eq]; omega
+          exact hfac_par a n j
       · simp only [hev, ↓reduceIte]
         have hodd : Odd n := not_even_iff_odd.mp hev
         refine hdivpow_congr_mod2 (fun j => ?_) n k
@@ -746,13 +736,7 @@ private theorem main_proved :
             Nat.cast_one, one_mul, Nat.cast_add, Nat.cast_mul, Nat.cast_ofNat]
           omega
         · simp only [gx, succ_ne_zero, show j + 2 ≠ 1 by omega, ↓reduceIte]
-          have h2dvd : 2 ∣ factorial (j + 2) :=
-            dvd_factorial (by omega) (by omega)
-          obtain ⟨q, hq⟩ := h2dvd
-          have h2eq : ((factorial (j + 2) * choose n (j + 2) : ℤ)) =
-              2 * ((q * choose n (j + 2) : ℕ) : ℤ) := by
-            push_cast [hq]; ring
-          rw [h2eq]; omega
+          exact hfac_par a n j
     have hcs : hcosh g k + hsinh gx k =
         ∑ n ∈ range (k + 1), if Even n then hdivpow g n k else hdivpow gx n k := by
       simp only [hcosh, hsinh, ← sum_add_distrib]

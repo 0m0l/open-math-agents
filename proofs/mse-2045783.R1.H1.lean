@@ -1,5 +1,4 @@
 import OMAReductions.R_mse_2045783_R1
-import Mathlib
 
 /-!
 # Step H1 of mse-2045783.R1
@@ -23,8 +22,7 @@ theorem sum_blocks (p e c : ℕ) :
     rw [Nat.mul_succ, Finset.sum_range_add, ih]
     have hblock : ∑ j ∈ Finset.range p, (((p * c + j : ℕ) : ZMod p) ^ e) =
         ∑ j ∈ Finset.range p, ((j : ZMod p) ^ e) := by
-      refine Finset.sum_congr rfl fun j _ => ?_
-      rw [Nat.cast_add, Nat.cast_mul, ZMod.natCast_self, zero_mul, zero_add]
+      refine Finset.sum_congr rfl fun j _ => by simp
     rw [hblock]
     push_cast
     ring
@@ -33,19 +31,14 @@ end OMAGiugaSq
 
 theorem OMA.solution : OMA.R_mse_2045783_R1.H1 := by
   intro n hn hsq hdvd
-  obtain ⟨p, hp, hpp⟩ : ∃ p : ℕ, p.Prime ∧ p * p ∣ n := by
-    rw [Nat.squarefree_iff_prime_squarefree] at hsq
-    push_neg at hsq
-    obtain ⟨p, hp, h⟩ := hsq
-    exact ⟨p, hp, h⟩
+  obtain ⟨p, hp, hpp⟩ : ∃ p : ℕ, p.Prime ∧ p * p ∣ n := by grind [Nat.squarefree_iff_prime_squarefree]
   have : Fact p.Prime := ⟨hp⟩
   obtain ⟨c, hc⟩ := hpp
   -- `n = p * (p * c)`
-  have hn' : n = p * (p * c) := by rw [hc, Nat.mul_assoc]
+  have hn' : n = p * (p * c) := by grind
   have hdiv : p ∣ 1 + ∑ k ∈ Finset.range n, k ^ (n - 1) :=
     (Dvd.intro (p * c) hn'.symm).trans hdvd
   rw [← ZMod.natCast_eq_zero_iff] at hdiv
   push_cast at hdiv
-  rw [hn', OMAGiugaSq.sum_blocks, Nat.cast_mul, ZMod.natCast_self, zero_mul, zero_mul,
-    add_zero] at hdiv
-  exact one_ne_zero hdiv
+  rw [hn', OMAGiugaSq.sum_blocks] at hdiv
+  simp at hdiv

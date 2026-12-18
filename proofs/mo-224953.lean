@@ -1,16 +1,10 @@
 import OMAStatements.S_mo_224953
-import Mathlib
 
-open OMA.S_mo_224953
-
+-- The four distinct factors are the counterexample given by the MathOverflow
+-- author and used in the first formal proof. Supply the four positive
+-- representations together so that Lean checks every numerical condition.
 theorem OMA.solution : type_of% @OMA.S_mo_224953.main := by
-  rintro ⟨-, h⟩
-  -- r = 19, s = 16, u = 15, v = 17
-  have := (h 19 16 15 17 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-    (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)).2.1
-  apply this
-  refine ⟨⟨?_, ?_⟩, ⟨?_, ?_⟩⟩
-  · exact ⟨10, 4, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨3, 9, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨8, 7, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨9, 2, by norm_num, by norm_num, by norm_num⟩
+  intro h
+  refine (h.2 19 16 15 17 ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_).2.1
+    ⟨⟨⟨10, 4, ?_, ?_, ?_⟩, ⟨3, 9, ?_, ?_, ?_⟩⟩,
+      ⟨⟨8, 7, ?_, ?_, ?_⟩, ⟨9, 2, ?_, ?_, ?_⟩⟩⟩ <;> decide

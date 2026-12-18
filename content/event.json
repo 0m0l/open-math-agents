@@ -25,5 +25,8 @@
     "preferred": [],
     "note": "All models are welcome."
   },
-  "excludeSteps": []
+  "excludeSteps": [
+    "WeierstrassCurve.Affine.NumberField.weakBSD.R2.H1.R1.H1.R1.",
+    "WeierstrassCurve.Affine.Rat.weakBSD.R2."
+  ]
 }

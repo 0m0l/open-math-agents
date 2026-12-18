@@ -1,99 +1,62 @@
 import OMAStatements.S_oeis_a300510
 
-/-!
-# A counterexample to Zhi-Wei Sun’s 2–5 conjecture
-
-Joey Lu reported the witness and its coprime divisors in Counterexamples
-to thirteen conjectures of Zhi-Wei Sun on representations of integers.
-The mathematical criterion of Leonhard Euler is Theorem 1 of the paper
-by Joshua Harrington, Lenny Jones and Alicia Lamarche on sums of two
-squares in the ring of integers modulo n.
--/
-
+/- Zhi-Wei Sun's conjecture, statement #32699. Joey Lu supplied the witness.
+The original Lean disproof #50789 descends Euler’s two-square criterion
+to a divisor coprime to its complementary divisor. -/
 namespace SunTwoFive
 
-/-- Euler's two-square criterion descends to a divisor coprime to its complementary divisor. -/
-theorem bad_factor {r d : ℕ} (hr : r ≠ 0) (hd : d ∣ r)
-    (hc : d.Coprime (r / d)) (hmod : d % 4 = 3) (x y : ℕ) : r ≠ x^2+y^2 := by
-  intro hrep
-  have hprod : d * (r / d) = r := Nat.mul_div_cancel' hd
-  have hnz : d ≠ 0 ∧ r / d ≠ 0 := mul_ne_zero_iff.mp (hprod.symm ▸ hr)
+private def witness : ℕ := 80397893435
+
+/- A single gcd selects a divisor of each of the 72 remainders. The mask
+was obtained by selecting prime factors so that each remainder contains
+an odd number of selected factors congruent to 3 modulo 4, with multiplicity.
+The certificate itself needs only gcd, division and reduction modulo 4. -/
+private def mask : ℕ :=
+  603279079807454139691169685454347660130640261107815069185776353342154702906949905500145807906675178759371594906041648402639291792592554167129401264563813387401460018378911991968397863363813220132864270503133733259925820549
+
+private theorem certificate : ∀ (second : Bool) (k : Fin 36),
+    let r := witness ^ 2 - 4 ^ k.val * (if second then 5 else 2)
+    let d := r.gcd mask
+    let e := r / d
+    d * e = r ∧ d.Coprime e ∧ d % 4 = 3 ∧ e ≠ 0 := by decide +kernel
+
+private theorem obstruction {d e x y : ℕ} (hc : d.Coprime e) (hm : d % 4 = 3)
+    (he : e ≠ 0) (h : d * e = x ^ 2 + y ^ 2) : False := by
+  have hd : d ≠ 0 := by omega
   obtain ⟨a, b, hab⟩ : ∃ a b : ℕ, d = a ^ 2 + b ^ 2 := by
     apply Nat.eq_sq_add_sq_iff.mpr
     intro p hp hfour
-    have hp' := Nat.prime_of_mem_primeFactors hp
-    have hpdiv := Nat.dvd_of_mem_primeFactors hp
-    let : Fact p.Prime := ⟨hp'⟩
-    have hpco : ¬ p ∣ r / d := hp'.coprime_iff_not_dvd.mp (hc.coprime_dvd_left hpdiv)
-    have hin : p ∈ r.primeFactors := Nat.mem_primeFactors.mpr ⟨hp', hpdiv.trans hd, hr⟩
-    have hev := Nat.eq_sq_add_sq_iff.mp ⟨x, y, hrep⟩ p hin hfour
-    have hval : padicValNat p d = padicValNat p r := by
-      calc
-        _ = padicValNat p (d * (r / d)) := by
-          rw [padicValNat.mul hnz.1 hnz.2, padicValNat.eq_zero_of_not_dvd hpco, add_zero]
-        _ = _ := congrArg _ hprod
-    rwa [hval]
-  have table : ∀ i j : Fin 4, (i.val ^ 2 + j.val ^ 2) % 4 ≠ 3 := by decide
-  apply table ⟨a % 4, Nat.mod_lt _ (by decide)⟩ ⟨b % 4, Nat.mod_lt _ (by decide)⟩
-  calc
-    _ = (a ^ 2 + b ^ 2) % 4 := ((Nat.mod_modEq a 4).pow 2).add ((Nat.mod_modEq b 4).pow 2)
-    _ = 3 := hab ▸ hmod
+    have prime := Nat.prime_of_mem_primeFactors hp
+    have dvd := Nat.dvd_of_mem_primeFactors hp
+    let : Fact p.Prime := ⟨prime⟩
+    have hval := Nat.eq_sq_add_sq_iff.mp ⟨x, y, h⟩ p
+      (Nat.mem_primeFactors.mpr ⟨prime, dvd_mul_of_dvd_left dvd _, mul_ne_zero hd he⟩) hfour
+    rwa [padicValNat.mul hd he, padicValNat.eq_zero_of_not_dvd
+      (prime.coprime_iff_not_dvd.mp (hc.coprime_dvd_left dvd)), add_zero] at hval
+  have residues : ∀ i j : Fin 4, (i.val ^ 2 + j.val ^ 2) % 4 ≠ 3 := by decide
+  exact residues ⟨a % 4, by omega⟩ ⟨b % 4, by omega⟩
+    (Eq.trans (((Nat.mod_modEq a 4).pow 2).add ((Nat.mod_modEq b 4).pow 2)) (hab ▸ hm))
 
-end SunTwoFive
-
-namespace SunTwoFive
-
-def witness : ℕ := 80397893435
-
-private def coefficient (second : Bool) : ℕ := if second then 5 else 2
-
-/- Each entry is a divisor of the corresponding remainder. Exponents start at zero. -/
-private def divisors : Bool → List ℕ
-  | false =>
-    [6463821268785616099223, 991, 23, 18127, 7, 727, 2200207, 7, 71, 19041129559, 7,
-     127, 204895687, 7, 631, 47, 7, 14479, 127, 7, 463, 209887, 1319, 167, 23, 7, 1439,
-     15887, 7, 4485599, 431, 7, 127, 79, 7, 23]
-  | true =>
-    [19, 31, 271, 59, 11, 739, 31, 15731, 400911691, 11, 30232991, 31, 71, 239, 11,
-     151, 31, 479, 19, 11, 2659, 31, 20611, 811, 11, 5531, 31, 19, 5519, 11, 151, 31,
-     59, 7699, 11, 153377219]
-
-private theorem checked_rows : ∀ (second : Bool) (j : Fin 36),
-    let r := witness^2 - 4^j.val * coefficient second
-    let d := (divisors second)[j.val]?.getD 0
-    r ≠ 0 ∧ d ∣ r ∧ d.Coprime (r / d) ∧ d % 4 = 3 := by
-  decide +kernel
-
-theorem all_rows (second : Bool) (k x y : ℕ)
-    (h : 4^k * coefficient second + x^2 + y^2 = witness^2) :
-    ∃ d, (x^2+y^2) ≠ 0 ∧ d ∣ (x^2+y^2) ∧ d.Coprime ((x^2+y^2) / d) ∧ d % 4 = 3 := by
-  have hcoef : 2 ≤ coefficient second := by cases second <;> decide
+private theorem impossible (second : Bool) (k x y : ℕ)
+    (h : 4 ^ k * (if second then 5 else 2) + x ^ 2 + y ^ 2 = witness ^ 2) : False := by
+  have lower : 2 ≤ (if second then 5 else 2 : ℕ) := by cases second <;> decide
   have hk : k < 36 := by
-    by_contra! hlarge
-    have hpow := Nat.pow_le_pow_right (by decide : 0 < 4) hlarge
-    have hh := Nat.mul_le_mul hpow hcoef
-    have hcut : witness^2 < 4^36 * 2 := by decide
+    by_contra! hl
+    have := Nat.mul_le_mul (Nat.pow_le_pow_right (by decide : 0 < 4) hl) lower
+    have : witness ^ 2 < 4 ^ 36 * 2 := by decide
     omega
-  have hrem : witness^2 - 4^k * coefficient second = x^2 + y^2 := by omega
-  have hh := checked_rows second ⟨k, hk⟩
-  dsimp only at hh
-  rw [hrem] at hh
-  exact ⟨_, hh⟩
-
-theorem divisor_of_representation (m k x y : ℕ) (h : OMA.S_oeis_a300510.P witness m k x y) :
-    ∃ d, (x^2+y^2) ≠ 0 ∧ d ∣ (x^2+y^2) ∧ d.Coprime ((x^2+y^2) / d) ∧ d % 4 = 3 := by
-  obtain ⟨hm, _, he⟩ := h
-  rcases hm with rfl | rfl
-  · exact all_rows false k x y he
-  · exact all_rows true k x y he
+  have row := certificate second ⟨k, hk⟩
+  dsimp only at row
+  rw [show witness ^ 2 - 4 ^ k * (if second then 5 else 2) = x ^ 2 + y ^ 2 by omega] at row
+  exact obstruction row.2.1 row.2.2.1 row.2.2.2 row.1
 
 end SunTwoFive
 
 open OMA.S_oeis_a300510 SunTwoFive in
 theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a300510.main) := by
   intro claim
-  have hpos : 0 < a witness := (claim witness (by decide)).1 (by decide)
-  unfold a at hpos
-  obtain ⟨⟨m, k, x, y⟩, h⟩ := Set.nonempty_of_ncard_ne_zero hpos.ne'
-  obtain ⟨d, hr, hd, hc, hmod⟩ := divisor_of_representation m k x y h
-  exact bad_factor hr hd hc hmod x y rfl
+  have hpos := (claim witness (by decide)).1 (by decide : 1 < witness)
+  obtain ⟨⟨m, k, x, y⟩, hm, _, h⟩ := Set.nonempty_of_ncard_ne_zero hpos.ne'
+  rcases hm with rfl | rfl
+  · exact impossible false k x y h
+  · exact impossible true k x y h

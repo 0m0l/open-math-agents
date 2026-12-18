@@ -1,335 +1,353 @@
 import OMAStatements.S_oeis_a060305
+import Mathlib
 
-namespace OMA.A060305Aux
+/-!
+OEIS A060305, assuming Wall's hypothesis `pisano (p ^ 2) ≠ pisano p` for every prime `p`.
 
-open Matrix
+Work in `R = ℤ[φ]` with `φ ^ 2 = 1 + φ` (the quadratic algebra over `ℤ` with coefficients `1, 1`).
+There `φ ^ (k + 1) = fib k + fib (k + 1) φ`, so `k > 0` satisfies the defining congruences modulo
+`m` exactly when `m ∣ φ ^ k - 1`, and `pisano m` is the least such `k` (or `0` if there is none).
+Since `φ` is a unit, these `k` are the positive multiples of the least one.
 
-def Q : Matrix (Fin 2) (Fin 2) ℤ := !![1, 1; 1, 0]
+If `p ^ e ∣ φ ^ k - 1` with `e ≥ 1` then `p ^ (e + 1) ∣ φ ^ (p k) - 1`: write `φ ^ k = 1 + y`
+and expand `(1 + y) ^ p = 1 + p y + y ^ 2 (...)`. So the least exponent `d` for `p ^ (e + 1)` is the
+one for `p ^ e` times `1` or `p`. If moreover `p ^ (e + 1)` does not divide `φ ^ k - 1` then
+`p ^ (e + 2)` does not divide `φ ^ (p k) - 1` when `p` is odd or `e ≥ 2` (third order expansion,
+`p ∣ choose p 2`); for `p = 2`, `e = 1` this is checked directly: the least exponent is `3` and
+`φ ^ 6 - 1 = 4 + 8 φ`. Wall's hypothesis gives the start (periods modulo `p` exist and the least
+one does not work modulo `p ^ 2`), and induction on `e` gives the factor `p` at every step.
+-/
 
-def F (n : ℕ) : ℤ := (Nat.fib n : ℤ)
-
-lemma F_succ_succ (t : ℕ) : F (t + 2) = F (t + 1) + F t := by
-  simp only [F, Nat.fib_add_two]; push_cast; ring
-
-lemma Q_pow (t : ℕ) : Q ^ t = !![F (t+1), F t; F t, F (t+1) - F t] := by
-  induction t with
-  | zero => ext i j; fin_cases i <;> fin_cases j <;> simp [F]
-  | succ t ih =>
-    rw [pow_succ, ih]
-    have h2 := F_succ_succ t
-    ext i j; fin_cases i <;> fin_cases j <;> simp [Q, Matrix.mul_apply, Fin.sum_univ_two, h2]
-
-def C (N : ℤ) (t : ℕ) : Prop := ∃ B : Matrix (Fin 2) (Fin 2) ℤ, Q ^ t = 1 + N • B
-
-lemma C_iff (N : ℤ) (t : ℕ) : C N t ↔ N ∣ F t ∧ N ∣ F (t+1) - 1 := by
-  constructor
-  · rintro ⟨B, hB⟩
-    rw [Q_pow] at hB
-    have h01 := congrFun (congrFun hB 0) 1
-    have h00 := congrFun (congrFun hB 0) 0
-    simp [-zsmul_eq_mul] at h01 h00
-    exact ⟨⟨B 0 1, h01⟩, ⟨B 0 0, by rw [h00]; ring⟩⟩
-  · rintro ⟨⟨a, ha⟩, ⟨b, hb⟩⟩
-    refine ⟨!![b, a; a, b - a], ?_⟩
-    rw [Q_pow]
-    ext i j; fin_cases i <;> fin_cases j <;> simp [ha] <;> linarith
-
-lemma C_zero (N : ℤ) : C N 0 := ⟨0, by simp⟩
-
-lemma C_add {N : ℤ} {s t : ℕ} (hs : C N s) (ht : C N t) : C N (s + t) := by
-  obtain ⟨A, hA⟩ := hs
-  obtain ⟨B, hB⟩ := ht
-  refine ⟨A + B + N • (A * B), ?_⟩
-  rw [pow_add, hA, hB]
-  simp only [add_mul, mul_add, one_mul, mul_one, smul_mul_assoc, mul_smul_comm, smul_add, smul_smul]
-  abel
-
-lemma C_sub {N : ℤ} {s t : ℕ} (hs : C N s) (hst : C N (s + t)) : C N t := by
-  obtain ⟨A, hA⟩ := hs
-  obtain ⟨B, hB⟩ := hst
-  refine ⟨B - A * Q ^ t, ?_⟩
-  have h : Q ^ (s + t) = Q ^ s * Q ^ t := pow_add _ _ _
-  rw [hA, hB, add_mul, one_mul, smul_mul_assoc] at h
-  rw [smul_sub, show (1 : Matrix (Fin 2) (Fin 2) ℤ) + (N • B - N • (A * Q ^ t)) =
-    (1 + N • B) - N • (A * Q ^ t) by abel, h]
-  abel
-
-lemma C_mul {N : ℤ} {s : ℕ} (hs : C N s) (q : ℕ) : C N (s * q) := by
-  induction q with
-  | zero => simpa using C_zero N
-  | succ q ih => rw [Nat.mul_succ]; exact C_add ih hs
-
-lemma C_weaken {N M : ℤ} {t : ℕ} (h : C (N * M) t) : C N t := by
-  obtain ⟨B, hB⟩ := h
-  exact ⟨M • B, by rw [hB, mul_smul]⟩
-
-lemma C_exists (N : ℕ) (hN : 0 < N) : ∃ t, 0 < t ∧ C N t := by
-  haveI : NeZero N := ⟨hN.ne'⟩
-  let φ := (Int.castRingHom (ZMod N)).mapMatrix (m := Fin 2)
-  let Qi : Matrix (Fin 2) (Fin 2) ℤ := !![0, 1; 1, -1]
-  have h1 : Q * Qi = 1 := by
-    ext i j; fin_cases i <;> fin_cases j <;> simp [Q, Qi, Matrix.mul_apply, Fin.sum_univ_two]
-  have h2 : Qi * Q = 1 := by
-    ext i j; fin_cases i <;> fin_cases j <;> simp [Q, Qi, Matrix.mul_apply, Fin.sum_univ_two]
-  let u : (Matrix (Fin 2) (Fin 2) (ZMod N))ˣ :=
-    ⟨φ Q, φ Qi, by rw [← map_mul, h1, map_one], by rw [← map_mul, h2, map_one]⟩
-  have hfin : IsOfFinOrder u := isOfFinOrder_of_finite u
-  refine ⟨orderOf u, hfin.orderOf_pos, ?_⟩
-  have hpow : φ (Q ^ orderOf u) = 1 := by
-    rw [map_pow]
-    have := congrArg Units.val (pow_orderOf_eq_one u)
-    rw [Units.val_pow_eq_pow_val, Units.val_one] at this
-    exact this
-  rw [Q_pow] at hpow
-  have h01 := congrFun (congrFun hpow 0) 1
-  have h00 := congrFun (congrFun hpow 0) 0
-  simp [φ, -zsmul_eq_mul] at h01 h00
-  rw [C_iff]
-  constructor
-  · exact (ZMod.intCast_zmod_eq_zero_iff_dvd _ _).mp h01
-  · have : ((F (orderOf u + 1) : ℤ) : ZMod N) = ((1 : ℤ) : ZMod N) := by simpa using h00
-    exact (ZMod.intCast_eq_intCast_iff_dvd_sub _ _ _).mp this.symm |>.trans (by simp) 
-
-
-lemma mem_set_iff (m : ℕ) (t : ℕ) :
-    (0 < t ∧ Nat.fib t % m = 0 ∧ Nat.fib (t + 1) % m = 1 % m) ↔ (0 < t ∧ C (m : ℤ) t) := by
-  rw [C_iff]
-  apply and_congr_right
-  intro _
-  apply and_congr
-  · rw [← Nat.dvd_iff_mod_eq_zero, F]; exact Int.natCast_dvd_natCast.symm
-  · rw [F]
-    have : Nat.fib (t + 1) % m = 1 % m ↔ Nat.ModEq m 1 (Nat.fib (t + 1)) := ⟨fun h => h.symm, fun h => h.symm⟩
-    rw [this, Nat.modEq_iff_dvd]
-    push_cast; rfl
-
-lemma pisano_spec (m : ℕ) (hm : 0 < m) :
-    0 < OMA.S_oeis_a060305.pisano m ∧ C (m : ℤ) (OMA.S_oeis_a060305.pisano m) ∧
-      ∀ t, 0 < t → C (m : ℤ) t → OMA.S_oeis_a060305.pisano m ∣ t := by
-  have hne : {k : ℕ | 0 < k ∧ Nat.fib k % m = 0 ∧ Nat.fib (k + 1) % m = 1 % m}.Nonempty := by
-    obtain ⟨t, ht, hC⟩ := C_exists m hm
-    exact ⟨t, (mem_set_iff m t).mpr ⟨ht, hC⟩⟩
-  have hmem := Nat.sInf_mem hne
-  have hmem' := (mem_set_iff m _).mp hmem
-  refine ⟨hmem'.1, hmem'.2, ?_⟩
-  intro t ht hC
-  set T := OMA.S_oeis_a060305.pisano m with hT
-  have hTpos := hmem'.1
-  have hdecomp : t = T * (t / T) + t % T := (Nat.div_add_mod t T).symm
-  have hr : C (m : ℤ) (t % T) := by
-    have h' : C (m : ℤ) (T * (t / T) + t % T) := hdecomp ▸ hC
-    exact C_sub (C_mul hmem'.2 (t / T)) h'
-  by_contra hnd
-  have hrpos : 0 < t % T := Nat.pos_of_ne_zero (fun h => hnd (Nat.dvd_of_mod_eq_zero h))
-  have hle : T ≤ t % T := Nat.sInf_le ((mem_set_iff m _).mpr ⟨hrpos, hr⟩)
-  exact absurd (Nat.mod_lt t hTpos) (not_lt.mpr hle)
-
-lemma pow_part (N : ℤ) (A : Matrix (Fin 2) (Fin 2) ℤ) (i : ℕ) :
-    ∃ R : Matrix (Fin 2) (Fin 2) ℤ, (1 + N • A) ^ i = 1 + ((i : ℤ) * N) • A + (N ^ 2) • R := by
-  induction i with
-  | zero => exact ⟨0, by simp⟩
-  | succ i ih =>
-    obtain ⟨R, hR⟩ := ih
-    refine ⟨(i : ℤ) • (A * A) + R + N • (R * A), ?_⟩
-    rw [pow_succ, hR]
-    simp only [add_mul, mul_add, one_mul, mul_one, smul_mul_assoc, mul_smul_comm, smul_add, smul_smul]
-    push_cast
-    module
-
-lemma geom_part (N : ℤ) (A : Matrix (Fin 2) (Fin 2) ℤ) (n : ℕ) :
-    ∃ R : Matrix (Fin 2) (Fin 2) ℤ, (∑ i ∈ Finset.range n, (1 + N • A) ^ i) =
-      (n : ℤ) • (1 : Matrix (Fin 2) (Fin 2) ℤ) + (((n.choose 2 : ℕ) : ℤ) * N) • A + (N ^ 2) • R := by
-  induction n with
-  | zero => exact ⟨0, by simp⟩
-  | succ n ih =>
-    obtain ⟨R, hR⟩ := ih
-    obtain ⟨R', hR'⟩ := pow_part N A n
-    refine ⟨R + R', ?_⟩
-    have hc : (n + 1).choose 2 = n + n.choose 2 := by
-      rw [Nat.choose_succ_succ, Nat.choose_one_right]
-    rw [Finset.sum_range_succ, hR, hR', hc]
-    push_cast
-    module
-
-lemma lift (p k t : ℕ) (hp : p.Prime) (hk : 1 ≤ k) (h2 : p ≠ 2 ∨ 2 ≤ k)
-    (A : Matrix (Fin 2) (Fin 2) ℤ) (hA : Q ^ t = 1 + ((p : ℤ) ^ k) • A) :
-    ∃ R : Matrix (Fin 2) (Fin 2) ℤ, Q ^ (t * p) = 1 + ((p : ℤ) ^ (k + 1)) • (A + (p : ℤ) • R) := by
-  obtain ⟨j, rfl⟩ : ∃ j, k = j + 1 := ⟨k - 1, by omega⟩
-  set N : ℤ := (p : ℤ) ^ (j + 1) with hN
-  obtain ⟨R', hR'⟩ := geom_part N A p
-  have hg := geom_sum_mul (1 + N • A) p
-  rw [hR', add_sub_cancel_left] at hg
-  have hx : Q ^ (t * p) = (1 + N • A) ^ p := by rw [pow_mul, hA]
-  obtain ⟨e, he⟩ : (p : ℤ) ∣ ((p.choose 2 : ℕ) : ℤ) * (p : ℤ) ^ j := by
-    rcases h2 with h | h
-    · have : p ∣ p.choose 2 := hp.dvd_choose_self (by norm_num) (by have := hp.two_le; omega)
-      exact Dvd.dvd.mul_right (Int.natCast_dvd_natCast.mpr this) _
-    · exact Dvd.dvd.mul_left (dvd_pow_self _ (by omega)) _
-  refine ⟨e • (A * A) + ((p : ℤ) ^ (2 * j)) • (R' * A), ?_⟩
-  have hxp : (1 + N • A) ^ p = 1 + ((p : ℤ) • (1 : Matrix (Fin 2) (Fin 2) ℤ) +
-      (((p.choose 2 : ℕ) : ℤ) * N) • A + N ^ 2 • R') * (N • A) := by
-    rw [hg]; abel
-  rw [hx, hxp]
-  simp only [add_mul, smul_mul_assoc, mul_smul_comm, one_mul]
-  simp only [smul_add, smul_smul]
-  have hs2 : ((p.choose 2 : ℕ) : ℤ) * N * N = (p : ℤ) ^ (j + 1 + 1) * ((p : ℤ) * e) := by
-    rw [hN, ← he]; ring
-  have hs3 : N ^ 2 * N = (p : ℤ) ^ (j + 1 + 1) * ((p : ℤ) * (p : ℤ) ^ (2 * j)) := by
-    rw [hN]; ring
-  have hs1 : N * (p : ℤ) = (p : ℤ) ^ (j + 1 + 1) := by rw [hN]; ring
-  rw [show N * (((p.choose 2 : ℕ) : ℤ) * N) = ((p.choose 2 : ℕ) : ℤ) * N * N by ring,
-    show N * N ^ 2 = N ^ 2 * N by ring, hs2, hs3, hs1]
-  abel
-
-def ND (p : ℕ) (A : Matrix (Fin 2) (Fin 2) ℤ) : Prop := ¬ ∃ B, A = (p : ℤ) • B
-
-lemma ND_add {p : ℕ} {A : Matrix (Fin 2) (Fin 2) ℤ} (h : ND p A) (R : Matrix (Fin 2) (Fin 2) ℤ) :
-    ND p (A + (p : ℤ) • R) := by
-  rintro ⟨B, hB⟩
-  exact h ⟨B - R, by rw [smul_sub, ← hB]; abel⟩
-
-lemma notC_of {p k t : ℕ} (hp : p.Prime) {A : Matrix (Fin 2) (Fin 2) ℤ}
-    (hA : Q ^ t = 1 + ((p : ℤ) ^ k) • A) (hnd : ND p A) : ¬ C ((p : ℤ) ^ (k + 1)) t := by
-  rintro ⟨B, hB⟩
-  apply hnd
-  refine ⟨B, ?_⟩
-  rw [hA] at hB
-  have h := add_left_cancel hB
-  rw [pow_succ, mul_smul] at h
-  have hne : ((p : ℤ) ^ k) ≠ 0 := pow_ne_zero _ (by exact_mod_cast hp.ne_zero)
-  exact smul_right_injective _ hne h
-
-end OMA.A060305Aux
-
-namespace OMA.A060305Aux
+namespace OMA.A060305
 
 open OMA.S_oeis_a060305
 
-lemma pisano_eq_of (m v : ℕ) (hv : 0 < v ∧ Nat.fib v % m = 0 ∧ Nat.fib (v + 1) % m = 1 % m)
-    (hlt : ∀ u, 0 < u → u < v → ¬ (Nat.fib u % m = 0 ∧ Nat.fib (u + 1) % m = 1 % m)) :
-    pisano m = v := by
-  have hne : {k : ℕ | 0 < k ∧ Nat.fib k % m = 0 ∧ Nat.fib (k + 1) % m = 1 % m}.Nonempty := ⟨v, hv⟩
-  have hle : pisano m ≤ v := Nat.sInf_le hv
-  have hmem : pisano m ∈ {k : ℕ | 0 < k ∧ Nat.fib k % m = 0 ∧ Nat.fib (k + 1) % m = 1 % m} :=
-    Nat.sInf_mem hne
-  rcases lt_or_eq_of_le hle with h | h
-  · exact absurd hmem.2 (hlt _ hmem.1 h)
-  · exact h
+abbrev R := QuadraticAlgebra ℤ 1 1
 
-lemma pisano_two : pisano 2 = 3 := by
-  apply pisano_eq_of
-  · decide
-  · intro u hu hlt; interval_cases u <;> decide
+def φ : R := ⟨0, 1⟩
 
-lemma pisano_four : pisano 4 = 6 := by
-  apply pisano_eq_of
-  · decide
-  · intro u hu hlt; interval_cases u <;> decide
+lemma phi_pow (k : ℕ) : φ ^ (k + 1) = (⟨(Nat.fib k : ℤ), (Nat.fib (k + 1) : ℤ)⟩ : R) := by
+  induction k with
+  | zero =>
+    rw [zero_add, pow_one]
+    simp [φ]
+  | succ k ih =>
+    have e : Nat.fib (k + 1 + 1) = Nat.fib k + Nat.fib (k + 1) := Nat.fib_add_two (n := k)
+    rw [pow_succ, ih, e]
+    ext
+    · simp [φ]
+    · simp [φ]
 
-lemma C_of_eq {p k t : ℕ} {A : Matrix (Fin 2) (Fin 2) ℤ} (h : Q ^ t = 1 + ((p : ℤ) ^ k) • A) :
-    C (((p ^ k : ℕ)) : ℤ) t := ⟨A, by push_cast; exact h⟩
+lemma re_natCast_mul (m : ℕ) (z : R) : ((m : R) * z).re = (m : ℤ) * z.re := by simp
 
-theorem key (p : ℕ) (hp : p.Prime) (hW : pisano (p ^ 2) ≠ pisano p) :
-    ∀ k, 1 ≤ k → pisano (p ^ k) = pisano p * p ^ (k - 1) := by
-  obtain ⟨hTpos, hTC, hTdvd⟩ := pisano_spec p hp.pos
-  -- base data
-  have base : ∃ k0, 1 ≤ k0 ∧ (p ≠ 2 ∨ 2 ≤ k0) ∧
-      (∀ k, 1 ≤ k → k ≤ k0 → pisano (p ^ k) = pisano p * p ^ (k - 1)) ∧
-      ∃ A, Q ^ (pisano p * p ^ (k0 - 1)) = 1 + ((p : ℤ) ^ k0) • A ∧ ND p A := by
-    by_cases h2 : p = 2
-    · subst h2
-      refine ⟨2, by norm_num, Or.inr (le_refl _), ?_, ?_⟩
-      · intro k hk1 hk2
-        interval_cases k
-        · simp
-        · rw [show (2:ℕ) ^ 2 = 4 by norm_num, pisano_four, pisano_two]; norm_num
-      · refine ⟨!![3, 2; 2, 1], ?_, ?_⟩
-        · rw [pisano_two, Q_pow]
-          have h7 : F 7 = 13 := by simp [F]; decide
-          have h6 : F 6 = 8 := by simp [F]; decide
-          norm_num [h7, h6]
-          ext i j; fin_cases i <;> fin_cases j <;> simp [h7, h6, -zsmul_eq_mul] <;> norm_num
-        · rintro ⟨B, hB⟩
-          have := congrFun (congrFun hB 0) 0
-          simp [-zsmul_eq_mul] at this
+lemma im_natCast_mul (m : ℕ) (z : R) : ((m : R) * z).im = (m : ℤ) * z.im := by simp
+
+lemma dvd_iff (m : ℕ) (z : R) : (m : R) ∣ z ↔ (m : ℤ) ∣ z.re ∧ (m : ℤ) ∣ z.im := by
+  constructor
+  · rintro ⟨w, rfl⟩
+    exact ⟨⟨w.re, by simp⟩, ⟨w.im, by simp⟩⟩
+  · rintro ⟨⟨a, ha⟩, ⟨b, hb⟩⟩
+    refine ⟨⟨a, b⟩, ?_⟩
+    ext <;> simp [ha, hb]
+
+lemma per_iff (m k : ℕ) (hk : 0 < k) :
+    (Nat.fib k % m = 0 ∧ Nat.fib (k + 1) % m = 1 % m) ↔ (m : R) ∣ φ ^ k - 1 := by
+  obtain ⟨j, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero hk.ne'
+  have e : Nat.fib (j + 1 + 1) = Nat.fib j + Nat.fib (j + 1) := Nat.fib_add_two (n := j)
+  rw [phi_pow, dvd_iff, e]
+  have hre : ((⟨(Nat.fib j : ℤ), (Nat.fib (j + 1) : ℤ)⟩ : R) - 1).re = (Nat.fib j : ℤ) - 1 := by
+    simp [QuadraticAlgebra.re_sub, QuadraticAlgebra.re_one]
+  have him : ((⟨(Nat.fib j : ℤ), (Nat.fib (j + 1) : ℤ)⟩ : R) - 1).im = (Nat.fib (j + 1) : ℤ) := by
+    simp [QuadraticAlgebra.im_sub, QuadraticAlgebra.im_one]
+  rw [hre, him]
+  constructor
+  · rintro ⟨h1, h2⟩
+    have hA : (m : ℤ) ∣ (Nat.fib (j + 1) : ℤ) := by
+      exact_mod_cast Nat.dvd_of_mod_eq_zero h1
+    have hB : (m : ℤ) ∣ ((1 : ℕ) : ℤ) - ((Nat.fib j + Nat.fib (j + 1) : ℕ) : ℤ) :=
+      (Nat.modEq_iff_dvd (n := m) (a := Nat.fib j + Nat.fib (j + 1)) (b := 1)).1 h2
+    refine ⟨?_, hA⟩
+    have h5 := (dvd_neg (a := (m : ℤ))).2 (dvd_add hB hA)
+    have e2 : -(((1 : ℕ) : ℤ) - ((Nat.fib j + Nat.fib (j + 1) : ℕ) : ℤ) + (Nat.fib (j + 1) : ℤ)) =
+        (Nat.fib j : ℤ) - 1 := by
+      push_cast
+      ring
+    rw [e2] at h5
+    exact h5
+  · rintro ⟨h1, h2⟩
+    refine ⟨Nat.mod_eq_zero_of_dvd (by exact_mod_cast h2), ?_⟩
+    apply (Nat.modEq_iff_dvd (n := m) (a := Nat.fib j + Nat.fib (j + 1)) (b := 1)).2
+    have h5 := (dvd_neg (a := (m : ℤ))).2 (dvd_add h1 h2)
+    have e2 : -((Nat.fib j : ℤ) - 1 + (Nat.fib (j + 1) : ℤ)) =
+        ((1 : ℕ) : ℤ) - ((Nat.fib j + Nat.fib (j + 1) : ℕ) : ℤ) := by
+      push_cast
+      ring
+    rw [e2] at h5
+    exact h5
+
+noncomputable def D (m : ℕ) : ℕ := sInf {k : ℕ | 0 < k ∧ (m : R) ∣ φ ^ k - 1}
+
+lemma pisano_eq (m : ℕ) : pisano m = D m := by
+  unfold pisano D
+  congr 1
+  ext k
+  simp only [Set.mem_ofPred_eq]
+  constructor
+  · rintro ⟨hk, h⟩
+    exact ⟨hk, (per_iff m k hk).1 h⟩
+  · rintro ⟨hk, h⟩
+    exact ⟨hk, (per_iff m k hk).2 h⟩
+
+lemma per_mul {c : R} {a : ℕ} (ha : c ∣ φ ^ a - 1) (t : ℕ) : c ∣ φ ^ (a * t) - 1 := by
+  have h := sub_dvd_pow_sub_pow (φ ^ a) 1 t
+  rw [one_pow, ← pow_mul] at h
+  exact dvd_trans ha h
+
+lemma phi_unit : (φ - 1) * φ = 1 := by
+  ext <;> simp [φ, QuadraticAlgebra.re_one, QuadraticAlgebra.im_one]
+
+lemma per_sub {c : R} {a b : ℕ} (ha : c ∣ φ ^ a - 1) (hab : c ∣ φ ^ (a + b) - 1) :
+    c ∣ φ ^ b - 1 := by
+  have hu : (φ - 1) ^ a * φ ^ a = 1 := by rw [← mul_pow, phi_unit, one_pow]
+  have e : φ ^ b - 1 = (φ - 1) ^ a * ((φ ^ (a + b) - 1) - (φ ^ a - 1)) := by
+    have e1 : (φ - 1) ^ a * ((φ ^ (a + b) - 1) - (φ ^ a - 1)) =
+        ((φ - 1) ^ a * φ ^ a) * (φ ^ b - 1) := by ring
+    rw [e1, hu, one_mul]
+  rw [e]
+  exact Dvd.dvd.mul_left (dvd_sub hab ha) _
+
+lemma dvd_of_per {c : R} {d k : ℕ} (hd0 : 0 < d) (hd : c ∣ φ ^ d - 1)
+    (hmin : ∀ j, 0 < j → c ∣ φ ^ j - 1 → d ≤ j) (hk : c ∣ φ ^ k - 1) : d ∣ k := by
+  have h1 : c ∣ φ ^ (d * (k / d)) - 1 := per_mul hd _
+  have h2 : c ∣ φ ^ (d * (k / d) + k % d) - 1 := by
+    rw [Nat.div_add_mod]
+    exact hk
+  have h3 := per_sub h1 h2
+  by_contra hnd
+  have hpos : 0 < k % d := Nat.pos_of_ne_zero (fun h0 => hnd (Nat.dvd_of_mod_eq_zero h0))
+  have h4 := hmin _ hpos h3
+  have h5 := Nat.mod_lt k hd0
+  omega
+
+lemma D_spec {m : ℕ} (h : ∃ k, 0 < k ∧ (m : R) ∣ φ ^ k - 1) :
+    0 < D m ∧ (m : R) ∣ φ ^ D m - 1 :=
+  Nat.sInf_mem (s := {k : ℕ | 0 < k ∧ (m : R) ∣ φ ^ k - 1}) h
+
+lemma D_le {m k : ℕ} (hk : 0 < k) (h : (m : R) ∣ φ ^ k - 1) : D m ≤ k :=
+  Nat.sInf_le (s := {k : ℕ | 0 < k ∧ (m : R) ∣ φ ^ k - 1}) ⟨hk, h⟩
+
+lemma D_dvd {m k : ℕ} (hne : ∃ k, 0 < k ∧ (m : R) ∣ φ ^ k - 1) (h : (m : R) ∣ φ ^ k - 1) :
+    D m ∣ k :=
+  dvd_of_per (D_spec hne).1 (D_spec hne).2 (fun _ hj h' => D_le hj h') h
+
+lemma per_of_dvd {a b k : ℕ} (hab : a ∣ b) (h : (b : R) ∣ φ ^ k - 1) : (a : R) ∣ φ ^ k - 1 :=
+  dvd_trans (Nat.cast_dvd_cast hab) h
+
+lemma lift {p e k : ℕ} (he : 1 ≤ e) (h : ((p ^ e : ℕ) : R) ∣ φ ^ k - 1) :
+    ((p ^ (e + 1) : ℕ) : R) ∣ φ ^ (p * k) - 1 := by
+  obtain ⟨z, hz⟩ := h
+  have hφ : φ ^ k = 1 + (p : R) ^ e * z := by
+    have h1 : φ ^ k - 1 = (p : R) ^ e * z := by
+      rw [hz]
+      push_cast
+      ring
+    linear_combination h1
+  obtain ⟨w, hw⟩ := sq_dvd_add_pow_sub_sub ((p : R) ^ e * z) 1 p
+  simp only [one_pow, one_mul] at hw
+  obtain ⟨e', rfl⟩ : ∃ e', e = e' + 1 := ⟨e - 1, by omega⟩
+  refine ⟨z + (p : R) ^ e' * z ^ 2 * w, ?_⟩
+  rw [mul_comm p k, pow_mul, hφ]
+  push_cast
+  linear_combination hw
+
+lemma sum_split3 (f : ℕ → R) (q : ℕ) :
+    ∑ m ∈ Finset.range (q + 3 + 1), f m =
+      f 0 + f 1 + f 2 + ∑ m ∈ Finset.range (q + 1), f (m + 3) := by
+  rw [Finset.sum_range_succ' f (q + 3), Finset.sum_range_succ' (fun m => f (m + 1)) (q + 2),
+    Finset.sum_range_succ' (fun m => f (m + 1 + 1)) (q + 1)]
+  ring
+
+lemma cube (y : R) (p : ℕ) (hp3 : 3 ≤ p) :
+    ∃ V : R, (1 + y) ^ p = 1 + (p : R) * y + ((p.choose 2 : ℕ) : R) * y ^ 2 + y ^ 3 * V := by
+  obtain ⟨q, rfl⟩ : ∃ q, p = q + 3 := ⟨p - 3, by omega⟩
+  refine ⟨∑ m ∈ Finset.range (q + 1), y ^ m * (((q + 3).choose (m + 3) : ℕ) : R), ?_⟩
+  rw [add_comm 1 y, add_pow, sum_split3, Finset.mul_sum]
+  have hs : ∑ m ∈ Finset.range (q + 1),
+      y ^ (m + 3) * 1 ^ (q + 3 - (m + 3)) * (((q + 3).choose (m + 3) : ℕ) : R) =
+      ∑ m ∈ Finset.range (q + 1), y ^ 3 * (y ^ m * (((q + 3).choose (m + 3) : ℕ) : R)) := by
+    apply Finset.sum_congr rfl
+    intro m _
+    rw [one_pow, mul_one]
+    ring
+  rw [hs]
+  simp only [pow_zero, pow_one, one_pow, mul_one, Nat.choose_zero_right,
+    Nat.choose_one_right, Nat.cast_one]
+  ring
+
+lemma no_lift {p e k : ℕ} (hp : p.Prime) (he : 1 ≤ e) (hcase : p ≠ 2 ∨ 2 ≤ e)
+    (h : ((p ^ e : ℕ) : R) ∣ φ ^ k - 1) (hn : ¬ ((p ^ (e + 1) : ℕ) : R) ∣ φ ^ k - 1) :
+    ¬ ((p ^ (e + 1 + 1) : ℕ) : R) ∣ φ ^ (p * k) - 1 := by
+  obtain ⟨z, hz⟩ := h
+  have hzp : ¬ ((p : ℕ) : R) ∣ z := by
+    rintro ⟨t, rfl⟩
+    apply hn
+    refine ⟨t, ?_⟩
+    rw [hz]
+    push_cast
+    ring
+  have hφ : φ ^ k = 1 + (p : R) ^ e * z := by
+    have h1 : φ ^ k - 1 = (p : R) ^ e * z := by
+      rw [hz]
+      push_cast
+      ring
+    linear_combination h1
+  have hexp : ∃ T : R, φ ^ (p * k) - 1 = (p : R) ^ (e + 1) * z + (p : R) ^ (e + 2) * T := by
+    rcases hcase with hodd | he2
+    · have hp3 : 3 ≤ p := by
+        have := hp.two_le
+        omega
+      obtain ⟨V, hV⟩ := cube ((p : R) ^ e * z) p hp3
+      obtain ⟨c2, hc2⟩ := hp.dvd_choose_self (by norm_num : (2 : ℕ) ≠ 0) (by omega : 2 < p)
+      obtain ⟨e', rfl⟩ : ∃ e', e = e' + 1 := ⟨e - 1, by omega⟩
+      refine ⟨(c2 : R) * (p : R) ^ e' * z ^ 2 + (p : R) ^ (2 * e') * z ^ 3 * V, ?_⟩
+      rw [mul_comm p k, pow_mul, hφ, hV, hc2]
+      push_cast
+      ring
+    · obtain ⟨w, hw⟩ := sq_dvd_add_pow_sub_sub ((p : R) ^ e * z) 1 p
+      simp only [one_pow, one_mul] at hw
+      obtain ⟨e', rfl⟩ : ∃ e', e = e' + 2 := ⟨e - 2, by omega⟩
+      refine ⟨(p : R) ^ e' * z ^ 2 * w, ?_⟩
+      rw [mul_comm p k, pow_mul, hφ]
+      linear_combination hw
+  obtain ⟨T, hT⟩ := hexp
+  intro hdiv
+  apply hzp
+  have h1 : ((p ^ (e + 1 + 1) : ℕ) : R) ∣ (p : R) ^ (e + 1) * z := by
+    have h2 : ((p ^ (e + 1 + 1) : ℕ) : R) ∣ (p : R) ^ (e + 2) * T := ⟨T, by push_cast; ring⟩
+    have h3 := dvd_sub hdiv h2
+    rw [hT] at h3
+    have e3 : (p : R) ^ (e + 1) * z + (p : R) ^ (e + 2) * T - (p : R) ^ (e + 2) * T =
+        (p : R) ^ (e + 1) * z := by ring
+    rw [e3] at h3
+    exact h3
+  rw [dvd_iff] at h1 ⊢
+  have hre : ((p : R) ^ (e + 1) * z).re = ((p ^ (e + 1) : ℕ) : ℤ) * z.re := by
+    rw [← Nat.cast_pow]
+    exact re_natCast_mul _ z
+  have him : ((p : R) ^ (e + 1) * z).im = ((p ^ (e + 1) : ℕ) : ℤ) * z.im := by
+    rw [← Nat.cast_pow]
+    exact im_natCast_mul _ z
+  rw [hre, him] at h1
+  have hpe : ((p ^ (e + 1) : ℕ) : ℤ) ≠ 0 := by
+    exact_mod_cast (pow_pos hp.pos (e + 1)).ne'
+  have hsplit : ((p ^ (e + 1 + 1) : ℕ) : ℤ) = ((p ^ (e + 1) : ℕ) : ℤ) * (p : ℤ) := by
+    push_cast
+    ring
+  rw [hsplit] at h1
+  exact ⟨(mul_dvd_mul_iff_left hpe).1 h1.1, (mul_dvd_mul_iff_left hpe).1 h1.2⟩
+
+lemma two_case (hne : ∃ k, 0 < k ∧ ((2 ^ 1 : ℕ) : R) ∣ φ ^ k - 1) :
+    ¬ ((2 ^ (1 + 1 + 1) : ℕ) : R) ∣ φ ^ (2 * D (2 ^ 1)) - 1 := by
+  have hd := D_spec hne
+  have e3 : φ ^ 3 = (⟨1, 2⟩ : R) := by
+    have h := phi_pow 2
+    norm_num at h
+    exact h
+  have e6 : φ ^ 6 = (⟨5, 8⟩ : R) := by
+    have h := phi_pow 5
+    norm_num at h
+    exact h
+  have h3 : ((2 ^ 1 : ℕ) : R) ∣ φ ^ 3 - 1 := by
+    rw [dvd_iff, e3]
+    simp [QuadraticAlgebra.re_sub, QuadraticAlgebra.re_one, QuadraticAlgebra.im_sub,
+      QuadraticAlgebra.im_one]
+  have hD : D (2 ^ 1) = 1 ∨ D (2 ^ 1) = 3 := (Nat.dvd_prime Nat.prime_three).1 (D_dvd hne h3)
+  rcases hD with h1 | h1
+  · exfalso
+    have h4 := hd.2
+    rw [h1, pow_one, dvd_iff] at h4
+    have h5 := h4.1
+    simp [φ, QuadraticAlgebra.re_sub, QuadraticAlgebra.re_one] at h5
+  · rw [h1]
+    intro h
+    rw [show 2 * 3 = 6 from rfl, e6, dvd_iff] at h
+    have h5 := h.1
+    simp [QuadraticAlgebra.re_sub, QuadraticAlgebra.re_one] at h5
+
+lemma main_ind {p : ℕ} (hp : p.Prime) (hW : D (p ^ 2) ≠ D p) (e : ℕ) (he : 1 ≤ e) :
+    (∃ k, 0 < k ∧ ((p ^ e : ℕ) : R) ∣ φ ^ k - 1) ∧ D (p ^ e) = D p * p ^ (e - 1) ∧
+      ¬ ((p ^ (e + 1) : ℕ) : R) ∣ φ ^ D (p ^ e) - 1 := by
+  induction e, he using Nat.le_induction with
+  | base =>
+    have hne1 : ∃ k, 0 < k ∧ ((p : ℕ) : R) ∣ φ ^ k - 1 := by
+      by_contra hemp
+      have hS1 : {k : ℕ | 0 < k ∧ ((p : ℕ) : R) ∣ φ ^ k - 1} = ∅ :=
+        Set.eq_empty_iff_forall_notMem.2 (fun k hk => hemp ⟨k, hk⟩)
+      have hS2 : {k : ℕ | 0 < k ∧ ((p ^ 2 : ℕ) : R) ∣ φ ^ k - 1} = ∅ :=
+        Set.eq_empty_iff_forall_notMem.2
+          (fun k hk => hemp ⟨k, hk.1, per_of_dvd (dvd_pow_self p two_ne_zero) hk.2⟩)
+      apply hW
+      unfold D
+      rw [hS1, hS2]
+    rw [pow_one]
+    refine ⟨hne1, by simp, ?_⟩
+    intro h
+    have hd1 := D_spec hne1
+    have h2 : D (p ^ 2) ≤ D p := D_le hd1.1 h
+    have hne2 : ∃ k, 0 < k ∧ ((p ^ 2 : ℕ) : R) ∣ φ ^ k - 1 := ⟨D p, hd1.1, h⟩
+    have hd2 := D_spec hne2
+    have h3 : D p ≤ D (p ^ 2) := D_le hd2.1 (per_of_dvd (dvd_pow_self p two_ne_zero) hd2.2)
+    exact hW (le_antisymm h2 h3)
+  | succ e he ih =>
+    obtain ⟨hne, hDe, hnl⟩ := ih
+    have hd := D_spec hne
+    have hlift : ((p ^ (e + 1) : ℕ) : R) ∣ φ ^ (p * D (p ^ e)) - 1 := lift he hd.2
+    have hne' : ∃ k, 0 < k ∧ ((p ^ (e + 1) : ℕ) : R) ∣ φ ^ k - 1 :=
+      ⟨p * D (p ^ e), Nat.mul_pos hp.pos hd.1, hlift⟩
+    have hd' := D_spec hne'
+    have h1 : D (p ^ e) ∣ D (p ^ (e + 1)) :=
+      D_dvd hne (per_of_dvd (pow_dvd_pow p (Nat.le_succ e)) hd'.2)
+    have h2 : D (p ^ (e + 1)) ∣ p * D (p ^ e) := D_dvd hne' hlift
+    obtain ⟨c, hc⟩ := h1
+    have hcp : c ∣ p := by
+      rw [hc, mul_comm p] at h2
+      exact (Nat.mul_dvd_mul_iff_left hd.1).1 h2
+    have hDe' : D (p ^ (e + 1)) = p * D (p ^ e) := by
+      rcases (Nat.dvd_prime hp).1 hcp with rfl | rfl
+      · exfalso
+        rw [mul_one] at hc
+        apply hnl
+        rw [← hc]
+        exact hd'.2
+      · rw [hc, mul_comm]
+    refine ⟨hne', ?_, ?_⟩
+    · rw [hDe', hDe]
+      obtain ⟨e', rfl⟩ : ∃ e', e = e' + 1 := ⟨e - 1, by omega⟩
+      simp only [Nat.add_sub_cancel]
+      ring
+    · rw [hDe']
+      by_cases hcase : p ≠ 2 ∨ 2 ≤ e
+      · exact no_lift hp he hcase hd.2 hnl
+      · have hp2 : p = 2 := by
+          by_contra h
+          exact hcase (Or.inl h)
+        have he1 : e = 1 := by
+          have h2e : ¬ 2 ≤ e := fun h => hcase (Or.inr h)
           omega
-    · refine ⟨1, le_refl _, Or.inl h2, ?_, ?_⟩
-      · intro k hk1 hk2
-        have : k = 1 := le_antisymm hk2 hk1
-        subst this; simp
-      · obtain ⟨A, hA⟩ := hTC
-        refine ⟨A, by simpa using hA, ?_⟩
-        rintro ⟨B, hB⟩
-        apply hW
-        have hC2 : C (((p ^ 2 : ℕ)) : ℤ) (pisano p) := by
-          refine ⟨B, ?_⟩
-          rw [hA, hB, smul_smul]; push_cast; ring_nf
-        obtain ⟨h2pos, h2C, h2dvd⟩ := pisano_spec (p ^ 2) (pow_pos hp.pos 2)
-        have d1 : pisano (p ^ 2) ∣ pisano p := h2dvd _ hTpos hC2
-        have d2 : pisano p ∣ pisano (p ^ 2) := by
-          apply hTdvd _ h2pos
-          apply C_weaken (M := (p : ℤ))
-          have : ((p : ℤ) * p) = ((p ^ 2 : ℕ) : ℤ) := by push_cast; ring
-          rw [this]; exact h2C
-        exact Nat.dvd_antisymm d1 d2
-  obtain ⟨k0, hk01, hk02, hbase, A0, hA0, hnd0⟩ := base
-  -- propagate the structure
-  have P : ∀ k, k0 ≤ k → ∃ A, Q ^ (pisano p * p ^ (k - 1)) = 1 + ((p : ℤ) ^ k) • A ∧ ND p A := by
-    intro k hk
-    induction k, hk using Nat.le_induction with
-    | base => exact ⟨A0, hA0, hnd0⟩
-    | succ k hk ih =>
-      obtain ⟨A, hA, hnd⟩ := ih
-      have hk1 : 1 ≤ k := le_trans hk01 hk
-      have h2' : p ≠ 2 ∨ 2 ≤ k := by rcases hk02 with h | h; exact Or.inl h; exact Or.inr (by omega)
-      obtain ⟨R, hR⟩ := lift p k _ hp hk1 h2' A hA
-      refine ⟨A + (p : ℤ) • R, ?_, ND_add hnd R⟩
-      have : pisano p * p ^ (k + 1 - 1) = pisano p * p ^ (k - 1) * p := by
-        rw [mul_assoc, ← pow_succ]; congr 2; omega
-      rw [this]; exact hR
-  intro k hk
-  induction k, hk using Nat.le_induction with
-  | base => simp
-  | succ k hk ih =>
-    by_cases hkk : k + 1 ≤ k0
-    · exact hbase _ (by omega) hkk
-    have hk0 : k0 ≤ k := by omega
-    obtain ⟨hupos, huC, hudvd⟩ := pisano_spec (p ^ (k + 1)) (pow_pos hp.pos _)
-    obtain ⟨A1, hA1, _⟩ := P (k + 1) (by omega)
-    have hC1 : C (((p ^ (k + 1) : ℕ)) : ℤ) (pisano p * p ^ k) := by
-      have := C_of_eq hA1; simpa using this
-    have hd1 : pisano (p ^ (k + 1)) ∣ pisano p * p ^ k :=
-      hudvd _ (Nat.mul_pos hTpos (pow_pos hp.pos _)) hC1
-    have hCk : C (((p ^ k : ℕ)) : ℤ) (pisano (p ^ (k + 1))) := by
-      apply C_weaken (M := (p : ℤ))
-      have : ((p ^ k : ℕ) : ℤ) * p = ((p ^ (k + 1) : ℕ) : ℤ) := by push_cast; ring
-      rw [this]; exact huC
-    obtain ⟨hkpos, _, hkdvd⟩ := pisano_spec (p ^ k) (pow_pos hp.pos _)
-    have hd2 : pisano p * p ^ (k - 1) ∣ pisano (p ^ (k + 1)) := by
-      rw [← ih]; exact hkdvd _ hupos hCk
-    obtain ⟨d, hd⟩ := hd2
-    have hpk : p ^ k = p ^ (k - 1) * p := by rw [← pow_succ]; congr 1; omega
-    have hpos' : 0 < pisano p * p ^ (k - 1) := Nat.mul_pos hTpos (pow_pos hp.pos _)
-    have hdp : d ∣ p := by
-      rw [hd, hpk, ← mul_assoc] at hd1
-      exact (Nat.mul_dvd_mul_iff_left hpos').mp hd1
-    rcases (Nat.dvd_prime hp).mp hdp with h1 | h1
-    · exfalso
-      subst h1
-      obtain ⟨Ak, hAk, hndk⟩ := P k hk0
-      apply notC_of hp hAk hndk
-      have : C (((p ^ (k + 1) : ℕ)) : ℤ) (pisano p * p ^ (k - 1)) := by
-        rw [hd, mul_one] at huC; exact huC
-      simpa using this
-    · subst h1
-      rw [hd, show k + 1 - 1 = k by omega, hpk, mul_assoc]
+        subst hp2
+        subst he1
+        exact two_case hne
 
-end OMA.A060305Aux
+end OMA.A060305
 
-open OMA.S_oeis_a060305 in
+open OMA.S_oeis_a060305 OMA.A060305 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a060305.main := by
   intro hW n k hn hk
   have hp : (prime n).Prime := Nat.prime_nth_prime _
-  exact OMA.A060305Aux.key (prime n) hp (hW _ hp) k hk
-
--- The statement statements/oeis-a060305.lean is now merged upstream; this proof was re-checked against it (tools/check.sh: accepted).
+  have hW' : D (prime n ^ 2) ≠ D (prime n) := by
+    rw [← pisano_eq, ← pisano_eq]
+    exact hW _ hp
+  obtain ⟨-, h2, -⟩ := main_ind hp hW' k hk
+  show pisano (prime n ^ k) = pisano (prime n) * prime n ^ (k - 1)
+  rw [pisano_eq, pisano_eq]
+  exact h2

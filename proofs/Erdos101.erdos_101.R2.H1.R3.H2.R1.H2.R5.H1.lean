@@ -2,7 +2,8 @@ import OMAReductions.R_Erdos101_erdos_101_R2_H1_R3_H2_R1_H2_R5
 import Mathlib
 
 -- Step Erdos101.erdos_101.R2.H1.R3.H2.R1.H2.R5.H1: hypothesis H1 of reduction Erdos101.erdos_101.R2.H1.R3.H2.R1.H2.R5
--- Credit: @perturbedmuffin
+-- Source proof is linked in the pull request.
+-- The final three inequalities simplify the corresponding coordinate of the pruning bound.
 -- Minimum degree pruning by a least subfamily: removing all triples through a light (coordinate, vertex)
 -- pair loses fewer than (eta/6)|S| triples and kills that pair for good; there are 3|S| pairs.
 
@@ -87,34 +88,6 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R2_H1_R3_H2_R1_H2_R5.H1 := by
     push_cast at hloss
     nlinarith
   · intro e he
-    refine ⟨?_, ?_, ?_⟩
-    · refine le_trans (hdeg e he 0) ?_
-      have hle : (T₂.filter (fun f : S × S × S =>
-          (if (0 : Fin 3) = 0 then f.1 else if (0 : Fin 3) = 1 then f.2.1 else f.2.2)
-            = (if (0 : Fin 3) = 0 then e.1 else if (0 : Fin 3) = 1 then e.2.1 else e.2.2))).card
-          ≤ (T₂.filter (fun f => f.1 = e.1)).card := by
-        apply Finset.card_le_card
-        intro f hf
-        obtain ⟨hf1, hf2⟩ := Finset.mem_filter.mp hf
-        exact Finset.mem_filter.mpr ⟨hf1, by simpa using hf2⟩
-      exact_mod_cast hle
-    · refine le_trans (hdeg e he 1) ?_
-      have hle : (T₂.filter (fun f : S × S × S =>
-          (if (1 : Fin 3) = 0 then f.1 else if (1 : Fin 3) = 1 then f.2.1 else f.2.2)
-            = (if (1 : Fin 3) = 0 then e.1 else if (1 : Fin 3) = 1 then e.2.1 else e.2.2))).card
-          ≤ (T₂.filter (fun f => f.2.1 = e.2.1)).card := by
-        apply Finset.card_le_card
-        intro f hf
-        obtain ⟨hf1, hf2⟩ := Finset.mem_filter.mp hf
-        exact Finset.mem_filter.mpr ⟨hf1, by simpa using hf2⟩
-      exact_mod_cast hle
-    · refine le_trans (hdeg e he 2) ?_
-      have hle : (T₂.filter (fun f : S × S × S =>
-          (if (2 : Fin 3) = 0 then f.1 else if (2 : Fin 3) = 1 then f.2.1 else f.2.2)
-            = (if (2 : Fin 3) = 0 then e.1 else if (2 : Fin 3) = 1 then e.2.1 else e.2.2))).card
-          ≤ (T₂.filter (fun f => f.2.2 = e.2.2)).card := by
-        apply Finset.card_le_card
-        intro f hf
-        obtain ⟨hf1, hf2⟩ := Finset.mem_filter.mp hf
-        exact Finset.mem_filter.mpr ⟨hf1, by simpa using hf2⟩
-      exact_mod_cast hle
+    exact ⟨by simpa using hdeg e he 0,
+      by simpa using hdeg e he 1,
+      by simpa using hdeg e he 2⟩

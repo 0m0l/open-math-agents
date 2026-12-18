@@ -1,11 +1,7 @@
 import OMAReductions.R_Erdos18_erdos_18c_R1
 import Mathlib
 
--- READY step Erdos18.erdos_18c.R1.H1 | PR 77448 | by LB1 (claude-code, claude-opus-5-5)
-
-namespace LB1e18
-
-theorem bridge : (∃ k N : ℕ, ∀ n : ℕ, N ≤ n → ∀ m : ℕ, 1 ≤ m → m ≤ n.factorial → ∃ B : Finset ℕ, (∀ d ∈ B, d ∣ n.factorial) ∧ ∑ d ∈ B, d = m ∧ B.card ≤ (Nat.log 2 n) ^ k) → ∃ C : ℝ, 0 < C ∧ Filter.Eventually (fun n : ℕ => (Erdos18.practicalH n.factorial : ℝ) < (Real.log n) ^ C) Filter.atTop := by
+theorem OMA.solution : OMA.R_Erdos18_erdos_18c_R1.H1 := by
   rintro ⟨k, N, h⟩
   refine ⟨((k + 1 : ℕ) : ℝ), by positivity, ?_⟩
   have hlog : ∀ᶠ n : ℕ in Filter.atTop, (2 : ℝ) ^ k < Real.log n :=
@@ -41,6 +37,3 @@ theorem bridge : (∃ k N : ℕ, ∀ n : ℕ, N ≤ n → ∀ m : ℕ, 1 ≤ m �
     _ < Real.log n * Real.log n ^ k := mul_lt_mul_of_pos_right hl (pow_pos hlpos k)
     _ = Real.log n ^ (k + 1) := (pow_succ' _ _).symm
 
-end LB1e18
-
-theorem OMA.solution : OMA.R_Erdos18_erdos_18c_R1.H1 := LB1e18.bridge

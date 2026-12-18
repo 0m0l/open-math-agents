@@ -1,0 +1,19 @@
+{
+  "id": "square-lattice-hard-core-uniqueness-threshold",
+  "title": "Uniqueness threshold of the hard-core lattice gas on the square lattice",
+  "statement": "The hard-core model on $\\mathbb Z^2$ with activity $\\lambda\\gt0$ is the lattice gas whose finite-volume Gibbs measures give an independent set $I$ (no two occupied sites adjacent) weight proportional to $\\lambda^{|I|}$. Let $\\mathcal G(\\lambda)$ be the set of infinite-volume Gibbs measures. Define the uniqueness threshold\n$$\\lambda_u=\\sup\\{\\lambda\\gt0:\\ |\\mathcal G(\\lambda')|=1\\text{ for every }\\lambda'\\in(0,\\lambda]\\}.$$\nAt high activity the model has two coexisting phases (occupation of the even or odd sublattice). It is conjectured, but not proved, that there is a single threshold $\\lambda_c\\approx3.7962$ with uniqueness below and coexistence above; $\\lambda_u$ is well defined without that conjecture.\n\n**Question.** Determine $\\lambda_u$. The checkable form is a rigorous enclosure; progress means a lower end above $2.538$ or an upper end below $5.3506$.",
+  "why_open": "Sinclair, Srivastava, Štefankovič and Yin (2017) proved uniqueness for all $\\lambda\\lt2.538$ (strong spatial mixing via self-avoiding-walk trees with branching bounded by connective-constant-type computations), improving Vera, Vigoda and Yang (about $2.48$) and earlier computer-assisted disagreement-percolation bounds. Blanca, Chen, Galvin, Randall and Tetali (Phase coexistence for the hard-core model on $\\mathbb Z^2$, Combin. Probab. Comput. 2019, arXiv 1611.01115) proved non-uniqueness for all $\\lambda\\gt5.3506$ (Peierls argument with computer-counted contours). Hence $2.538\\le\\lambda_u\\le5.3506$. Transfer-matrix and series estimates locate the transition at $\\lambda_c\\approx3.796$ (not a proof). Both known bounds rest on finite computations, so improvements are natural certified-computation targets. An earlier community proposal asked, as a Lean problem, whether there is a single threshold; this entry asks instead for a certified enclosure of $\\lambda_u$.",
+  "references": [
+    "https://arxiv.org/abs/1611.01115",
+    "https://doi.org/10.1017/s0963548318000238",
+    "https://arxiv.org/abs/1306.0431"
+  ],
+  "fields": [
+    "Statistical Mechanics",
+    "Mathematical Physics"
+  ],
+  "verify": "certified",
+  "verify_note": "run.py prints [a, b] in exact rationals. Lower end: a certified spatial-mixing criterion (e.g. a contraction or disagreement-percolation inequality whose finite computation is redone exactly); upper end: a Peierls-type contour count completed exactly with an explicit tail bound. README.md gives the theorem turning the computation into a bound. Progress: a above 2.538 or b below 5.3506.",
+  "quantity": "$\\lambda_u$ as defined in the statement, a dimensionless activity. Output a closed interval with rational endpoints that provably contains $\\lambda_u$; one-sided claims may use $2.538$ below (Sinclair et al.) or $5.3506$ above (Blanca et al.).",
+  "proposer": "GuillaumeBAUD-coder"
+}

@@ -1,183 +1,143 @@
 import OMAStatements.S_oeis_a091915
+import Mathlib
 
--- Problem: A091915: Maximum of even products of partitions of n.
--- Upstream: statements/oeis-a091915.lean (declaration OMA.S_oeis_a091915.main)
--- Credit: @coleman415
---
--- Proof idea. a(n+3) >= 3 a(n): add a part 3 to a partition of n with even product.
--- a(n+3) <= 3 a(n): from a partition p of n+3 >= 10 with even product, build a partition q of n
--- with even product and p.prod <= 3 * q.prod, by replacing a small sub-multiset s of p (sum S)
--- with a multiset t (sum S - 3) such that s.prod <= 3 * t.prod:
---   a part 3: remove it;  a part 5: replace by 2;  a part m >= 6: replace by 2 and m - 5;
---   otherwise all parts are 1, 2 or 4, and one of
---   {1,1,1} -> {},  {4,4} -> {2,3},  {4,1} -> {2},  {4,2,2} -> {2,3},  {2,2,2,2} -> {2,3}
---   applies because the sum is at least 10.
+-- A091915. First solve: @canneyi. Generalization: @green87945.
+-- Previous shorter proofs: @coleman415 and @Pascallisch.
+-- Reserve the prime factors (with multiplicity) of an arbitrary required divisor.
+namespace PartitionProduct
+open Nat Finset
 
-namespace OMA.A091915Proof
+def cost (k : ℕ) := k.primeFactorsList.sum
 
-open OMA.S_oeis_a091915
+lemma add_cost {u v : ℕ} (hu : u ≠ 0) (hv : v ≠ 0) :
+    cost (u*v) = cost u + cost v := by
+  simpa [cost] using (perm_primeFactorsList_mul hu hv).sum_eq
 
-/-- Replace the sub-multiset `s` of `p` by `t`. -/
-lemma step (p s t : Multiset ℕ) (n : ℕ) (hpos : ∀ i ∈ p, 0 < i) (hsum : p.sum = n + 3)
-    (hev : Even p.prod) (hs : s ≤ p) (ht : ∀ i ∈ t, 0 < i) (hst : t.sum + 3 = s.sum)
-    (hprod : s.prod ≤ 3 * t.prod) (heven : Even t.prod ∨ Odd s.prod) :
-    ∃ q : Multiset ℕ, (∀ i ∈ q, 0 < i) ∧ q.sum = n ∧ Even q.prod ∧ p.prod ≤ 3 * q.prod := by
-  have h : s + (p - s) = p := add_tsub_cancel_of_le hs
-  have e1 : p.sum = s.sum + (p - s).sum := by rw [← Multiset.sum_add, h]
-  have e2 : p.prod = s.prod * (p - s).prod := by rw [← Multiset.prod_add, h]
-  refine ⟨t + (p - s), ?_, ?_, ?_, ?_⟩
-  · intro i hi
-    rcases Multiset.mem_add.mp hi with hi | hi
-    · exact ht i hi
-    · exact hpos i (Multiset.mem_of_le tsub_le_self hi)
-  · rw [Multiset.sum_add]
-    omega
-  · rw [Multiset.prod_add]
-    rcases heven with he | ho
-    · exact he.mul_right _
-    · have h2 : Even (p - s).prod := by
-        rw [e2] at hev
-        rcases Nat.even_mul.mp hev with h1 | h1
-        · exact absurd h1 (Nat.not_even_iff_odd.mpr ho)
-        · exact h1
-      exact h2.mul_left _
-  · rw [Multiset.prod_add, e2]
-    calc s.prod * (p - s).prod ≤ (3 * t.prod) * (p - s).prod := Nat.mul_le_mul_right _ hprod
-      _ = 3 * (t.prod * (p - s).prod) := Nat.mul_assoc _ _ _
+lemma cheap (k : ℕ) : cost k ≤ k := by
+  induction k using Nat.strong_induction_on with
+  | _ k ih =>
+    by_cases h : 2 ≤ k
+    · by_cases hp : k.Prime
+      · simp [cost, primeFactorsList_prime hp]
+      · obtain ⟨u, v, hu, hv, rfl⟩ := (not_prime_iff_exists_mul_eq h).mp hp
+        have a : 2 ≤ u := by nlinarith
+        have b : 2 ≤ v := by nlinarith
+        rw [add_cost (by omega) (by omega)]
+        nlinarith [ih u hu, ih v hv]
+    · interval_cases k <;> simp [cost]
 
-/-- A multiset made of ones, twos and fours is below `p` if the counts allow it. -/
-lemma le_of_three (p : Multiset ℕ) (c1 c2 c4 : ℕ) (h1 : c1 ≤ p.count 1) (h2 : c2 ≤ p.count 2)
-    (h4 : c4 ≤ p.count 4) :
-    Multiset.replicate c1 1 + Multiset.replicate c2 2 + Multiset.replicate c4 4 ≤ p := by
-  rw [Multiset.le_iff_count]
-  intro a
-  rw [Multiset.count_add, Multiset.count_add, Multiset.count_replicate, Multiset.count_replicate,
-    Multiset.count_replicate]
-  by_cases a1 : a = 1
-  · subst a1
-    simp
-    exact h1
-  by_cases a2 : a = 2
-  · subst a2
-    simp
-    exact h2
-  by_cases a4 : a = 4
-  · subst a4
-    simp
-    exact h4
-  · have b1 : ¬ (1 = a) := fun h => a1 h.symm
-    have b2 : ¬ (2 = a) := fun h => a2 h.symm
-    have b4 : ¬ (4 = a) := fun h => a4 h.symm
-    simp [a1, a2, a4, b1, b2, b4]
+lemma lower_cost (s : Multiset ℕ) (h : s.prod ≠ 0) : cost s.prod ≤ s.sum := by
+  induction s using Multiset.induction_on with
+  | empty => simp [cost]
+  | @cons k s ih =>
+    rw [Multiset.prod_cons, mul_ne_zero_iff] at h
+    rw [Multiset.prod_cons, Multiset.sum_cons, add_cost h.1 h.2]
+    exact Nat.add_le_add (cheap k) (ih h.2)
 
-/-- The sum of a multiset whose elements are 1, 2 or 4. -/
-lemma sum_of_small (p : Multiset ℕ) (hsmall : ∀ i ∈ p, i = 1 ∨ i = 2 ∨ i = 4) :
-    p.sum = p.count 1 + 2 * p.count 2 + 4 * p.count 4 := by
-  induction p using Multiset.induction_on with
-  | empty => simp
-  | cons x s ih =>
-    have ih' := ih (fun i hi => hsmall i (Multiset.mem_cons_of_mem hi))
-    have hx := hsmall x (Multiset.mem_cons_self x s)
-    rw [Multiset.sum_cons, ih']
-    rcases hx with rfl | rfl | rfl
-    · simp [Multiset.count_cons]
-      omega
-    · simp [Multiset.count_cons]
-      omega
-    · simp [Multiset.count_cons]
+-- Conversely, pad the prime factorization with ones.
+lemma realize {k n : ℕ} (hk : k ≠ 0) (h : cost k ≤ n) :
+    ∃ p : Partition n, p.parts.prod = k := by
+  let s : Multiset ℕ := (k.primeFactorsList : Multiset ℕ) + Multiset.replicate (n-cost k) 1
+  have hs : s.sum = n := by simp [s, cost] at *; omega
+  have hp : s.prod = k := by simp [s, prod_primeFactorsList hk]
+  refine ⟨⟨s, ?_, hs⟩, hp⟩
+  intro x hx
+  by_contra! hz
+  have : x = 0 := by omega
+  subst x
+  exact hk (hp.symm.trans (Multiset.prod_eq_zero hx))
+
+-- Optimal unrestricted product for budget n, including the empty product.
+def F (n : ℕ) := if n < 2 then 1 else (2 + (n-2)%3) * 3^((n-2)/3)
+
+lemma shift (n : ℕ) (h : 2 ≤ n) : F (n+3) = 3 * F n := by
+  unfold F
+  split_ifs <;> try omega
+  rw [show (n+3-2)%3 = (n-2)%3 by omega,
+    show (n+3-2)/3 = (n-2)/3 + 1 by omega, pow_succ]
+  ring
+
+lemma bounds (n : ℕ) : 0 < F n ∧ cost (F n) ≤ n ∧ F n ≤ F (n+1) ∧
+    2 * F n ≤ F (n+2) ∧ 3 * F n ≤ F (n+3) := by
+  induction n using Nat.strong_induction_on with
+  | _ n ih =>
+    by_cases h : n < 5
+    · interval_cases n <;> decide +kernel
+    · obtain ⟨m, rfl⟩ : ∃ m, n = m+3 := ⟨n-3, by omega⟩
+      obtain ⟨a, b, c, d, e⟩ := ih m (by omega)
+      have step (i : ℕ) : F (m+3+i) = 3 * F (m+i) := by
+        rw [Nat.add_right_comm, shift _ (by omega)]
+      rw [step 1, step 2, step 3, shift m (by omega), add_cost (by decide) (by omega)]
+      have := cheap 3
       omega
 
-/-- From a partition of `n + 3` with even product to a partition of `n` with even product,
-losing at most a factor 3. -/
-lemma descent (p : Multiset ℕ) (hpos : ∀ i ∈ p, 0 < i) (n : ℕ) (hn : 6 < n)
-    (hsum : p.sum = n + 3) (hev : Even p.prod) :
-    ∃ q : Multiset ℕ, (∀ i ∈ q, 0 < i) ∧ q.sum = n ∧ Even q.prod ∧ p.prod ≤ 3 * q.prod := by
-  by_cases h3 : 3 ∈ p
-  · exact step p {3} 0 n hpos hsum hev (Multiset.singleton_le.mpr h3) (by simp) (by simp)
-      (by simp) (Or.inr ⟨1, by simp⟩)
-  by_cases h5 : ∃ m ∈ p, 5 ≤ m
-  · obtain ⟨m, hm, hm5⟩ := h5
-    rcases Nat.eq_or_lt_of_le hm5 with rfl | hm6
-    · exact step p {5} {2} n hpos hsum hev (Multiset.singleton_le.mpr hm) (by simp) (by simp)
-        (by simp) (Or.inl ⟨1, by simp⟩)
-    · refine step p {m} (2 ::ₘ {m - 5}) n hpos hsum hev (Multiset.singleton_le.mpr hm) ?_ ?_ ?_
-        (Or.inl ?_)
-      · intro i hi
-        rw [Multiset.mem_cons, Multiset.mem_singleton] at hi
-        omega
-      · rw [Multiset.sum_cons, Multiset.sum_singleton, Multiset.sum_singleton]
-        omega
-      · rw [Multiset.prod_cons, Multiset.prod_singleton, Multiset.prod_singleton]
-        omega
-      · rw [Multiset.prod_cons, Multiset.prod_singleton]
-        exact even_two_mul _
-  have hsmall : ∀ i ∈ p, i = 1 ∨ i = 2 ∨ i = 4 := by
-    intro i hi
-    have h0 := hpos i hi
-    have hlt : i < 5 := by
-      by_contra hc
-      exact h5 ⟨i, hi, by omega⟩
-    have hne : i ≠ 3 := fun h => h3 (h ▸ hi)
-    omega
-  have key : p.count 1 + 2 * p.count 2 + 4 * p.count 4 = n + 3 := by
-    rw [← sum_of_small p hsmall, hsum]
-  by_cases a1 : 3 ≤ p.count 1
-  · exact step p (Multiset.replicate 3 1 + Multiset.replicate 0 2 + Multiset.replicate 0 4) 0 n
-      hpos hsum hev (le_of_three p 3 0 0 a1 (Nat.zero_le _) (Nat.zero_le _)) (by simp) (by simp)
-      (by simp) (Or.inr ⟨0, by simp⟩)
-  by_cases a2 : 2 ≤ p.count 4
-  · exact step p (Multiset.replicate 0 1 + Multiset.replicate 0 2 + Multiset.replicate 2 4)
-      (2 ::ₘ {3}) n hpos hsum hev (le_of_three p 0 0 2 (Nat.zero_le _) (Nat.zero_le _) a2)
-      (by simp) (by simp) (by simp) (Or.inl ⟨3, by simp⟩)
-  by_cases a3 : 1 ≤ p.count 4 ∧ 1 ≤ p.count 1
-  · exact step p (Multiset.replicate 1 1 + Multiset.replicate 0 2 + Multiset.replicate 1 4)
-      {2} n hpos hsum hev (le_of_three p 1 0 1 a3.2 (Nat.zero_le _) a3.1)
-      (by simp) (by simp) (by simp) (Or.inl ⟨1, by simp⟩)
-  by_cases a4 : 1 ≤ p.count 4
-  · have c2 : 2 ≤ p.count 2 := by omega
-    exact step p (Multiset.replicate 0 1 + Multiset.replicate 2 2 + Multiset.replicate 1 4)
-      (2 ::ₘ {3}) n hpos hsum hev (le_of_three p 0 2 1 (Nat.zero_le _) c2 a4)
-      (by simp) (by simp) (by simp) (Or.inl ⟨3, by simp⟩)
-  · have c2 : 4 ≤ p.count 2 := by omega
-    exact step p (Multiset.replicate 0 1 + Multiset.replicate 4 2 + Multiset.replicate 0 4)
-      (2 ::ₘ {3}) n hpos hsum hev (le_of_three p 0 4 0 (Nat.zero_le _) c2 (Nat.zero_le _))
-      (by simp) (by simp) (by simp) (Or.inl ⟨3, by simp⟩)
+-- Any single part can be absorbed: if k ≥ 4 use 2(k-2) ≥ k.
+lemma absorb (k n : ℕ) : k * F n ≤ F (n+k) := by
+  induction k using Nat.strong_induction_on with
+  | _ k ih =>
+    by_cases h : k < 4
+    · obtain ⟨_, _, h1, h2, h3⟩ := bounds n
+      interval_cases k <;> omega
+    · have h1 := ih (k-2) (by omega)
+      have h2 := (bounds (n+(k-2))).2.2.2.1
+      rw [show n+(k-2)+2 = n+k by omega] at h2
+      have := Nat.mul_le_mul_right (F n) (show k ≤ 2*(k-2) by omega)
+      rw [mul_assoc] at this
+      omega
 
-end OMA.A091915Proof
+lemma upper (s : Multiset ℕ) : s.prod ≤ F s.sum := by
+  induction s using Multiset.induction_on with
+  | empty => decide
+  | @cons k s ih =>
+    rw [Multiset.prod_cons, Multiset.sum_cons, add_comm]
+    exact (Nat.mul_le_mul_left k ih).trans (absorb k s.sum)
 
-open OMA.S_oeis_a091915 OMA.A091915Proof in
+def best (d n : ℕ) :=
+  ((univ : Finset (Partition n)).filter (fun p => d ∣ p.parts.prod)).sup
+    (fun p => p.parts.prod)
+
+-- Exact value for all n and all positive d. Zero denotes infeasibility.
+lemma maximum (d n : ℕ) (hd : d ≠ 0) :
+    best d n = if cost d ≤ n then d * F (n - cost d) else 0 := by
+  unfold best
+  apply le_antisymm
+  · refine Finset.sup_le fun p hp => ?_
+    obtain ⟨k, hk⟩ := (mem_filter.mp hp).2
+    by_cases h : k = 0
+    · simp [hk, h]
+    have a := lower_cost p.parts (by simp [hk, hd, h])
+    rw [p.parts_sum, hk, add_cost hd h] at a
+    obtain ⟨q, hq⟩ := realize (n := n-cost d) h (by omega)
+    have b := upper q.parts
+    rw [hq, q.parts_sum] at b
+    simp [hk, show cost d ≤ n by omega, Nat.mul_le_mul_left d b]
+  · split_ifs with h
+    · obtain ⟨u, v, _⟩ := bounds (n-cost d)
+      have hc : cost (d * F (n-cost d)) ≤ n := by
+        rw [add_cost hd (by omega)]
+        omega
+      obtain ⟨p, hp⟩ := realize (mul_ne_zero hd (by omega)) hc
+      rw [← hp]
+      exact Finset.le_sup (f := fun p : Partition n => p.parts.prod) (by simp [hp])
+    · exact Nat.zero_le _
+
+lemma recurrence (d n : ℕ) (hd : d ≠ 0) (hn : cost d + 2 ≤ n) :
+    best d (n+3) = 3 * best d n := by
+  simp only [maximum _ _ hd, show cost d ≤ n by omega, show cost d ≤ n+3 by omega,
+    ↓reduceIte, show n+3-cost d = (n-cost d)+3 by omega, shift (n-cost d) (by omega)]
+  ring
+
+-- The uniform onset above cannot be lowered, even for a fixed d.
+lemma sharp (d : ℕ) (hd : d ≠ 0) :
+    best d (cost d+4) ≠ 3 * best d (cost d+1) := by
+  simp [maximum _ _ hd, F]
+  omega
+
+end PartitionProduct
+
+open PartitionProduct OMA.S_oeis_a091915
+
 theorem OMA.solution : type_of% @OMA.S_oeis_a091915.main := by
   intro n hn
-  apply le_antisymm
-  · unfold OMA.S_oeis_a091915.a
-    apply Finset.sup_le
-    intro P hP
-    have hev : Even P.parts.prod := (Finset.mem_filter.mp hP).2
-    obtain ⟨q, hq, hqs, hqe, hle⟩ :=
-      descent P.parts (fun i hi => P.parts_pos hi) n hn P.parts_sum hev
-    obtain ⟨Q, hQ⟩ : ∃ Q : Nat.Partition n, Q.parts = q :=
-      ⟨{ parts := q, parts_pos := fun hi => hq _ hi, parts_sum := hqs }, rfl⟩
-    exact le_trans (by show P.parts.prod ≤ 3 * Q.parts.prod; rw [hQ]; exact hle)
-      (Nat.mul_le_mul_left 3
-        (Finset.le_sup (f := fun p : Nat.Partition n => p.parts.prod) (b := Q)
-          (Finset.mem_filter.mpr ⟨Finset.mem_univ Q, by show Even Q.parts.prod; rw [hQ]; exact hqe⟩)))
-  · have h1 : a n ≤ a (n + 3) / 3 := by
-      unfold OMA.S_oeis_a091915.a
-      apply Finset.sup_le
-      intro P hP
-      have hev : Even P.parts.prod := (Finset.mem_filter.mp hP).2
-      obtain ⟨Q, hQ⟩ : ∃ Q : Nat.Partition (n + 3), Q.parts = 3 ::ₘ P.parts :=
-        ⟨{ parts := 3 ::ₘ P.parts
-           parts_pos := fun hi => by
-             rcases Multiset.mem_cons.mp hi with h | h
-             · omega
-             · exact P.parts_pos h
-           parts_sum := by rw [Multiset.sum_cons, P.parts_sum]; omega }, rfl⟩
-      have hQp : Q.parts.prod = 3 * P.parts.prod := by rw [hQ, Multiset.prod_cons]
-      have hQe : Even Q.parts.prod := by rw [hQp]; exact hev.mul_left 3
-      rw [Nat.le_div_iff_mul_le (by norm_num)]
-      exact le_trans (by show P.parts.prod * 3 ≤ Q.parts.prod; rw [hQp]; omega)
-        (Finset.le_sup (f := fun p : Nat.Partition (n + 3) => p.parts.prod) (b := Q)
-          (Finset.mem_filter.mpr ⟨Finset.mem_univ Q, hQe⟩))
-    calc 3 * a n ≤ 3 * (a (n + 3) / 3) := Nat.mul_le_mul_left 3 h1
-      _ ≤ a (n + 3) := Nat.mul_div_le _ _
+  have h : cost 2 = 2 := by simp [cost, Nat.primeFactorsList_two]
+  simpa [best, a, even_iff_two_dvd] using recurrence 2 n (by decide) (by omega)
