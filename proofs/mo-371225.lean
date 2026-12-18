@@ -116,6 +116,8 @@ theorem aux_sob {n : ℕ} (Ω : Set (E n)) [IsFiniteMeasure (dx Ω)] (p : ℝ≥
       aux_lt p _ _ (aux_fD T) hε, aux_lt p _ _ (aux_fH T) hε⟩⟩
 
 
+end OMA.S_mo_371225
+
 open OMA.S_mo_371225 MeasureTheory in
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_371225.main) := by
   intro H
