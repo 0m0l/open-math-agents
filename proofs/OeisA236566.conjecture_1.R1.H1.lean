@@ -1,6 +1,9 @@
 import OMAReductions.R_OeisA236566_conjecture_1_R1
+set_option maxHeartbeats 0 in
+section
+set_option maxRecDepth 40000 in
+section
 
--- Segmented prime masks adapted from @Genbox.
 namespace ColtonSieve
 
 open Finset
@@ -180,8 +183,6 @@ private def eligibleDivisors : List Nat :=
 
 private def smallDivisors : List Nat := [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 67, 71, 73, 79, 83, 89, 97, 101, 103, 107, 109, 113, 127, 131, 137, 139, 149, 151, 157, 163, 167, 173, 179, 181, 191, 193, 197, 199, 211, 223, 227, 229, 233, 239, 241, 251, 257, 263, 269, 271, 277, 281, 283, 293, 307, 311, 313, 317, 331, 337, 347, 349, 353, 359, 367, 373, 379, 383, 389, 397, 401, 409, 419, 421, 431, 433, 439, 443, 449, 457, 461, 463, 467, 479, 487, 491, 499, 503, 509, 521, 523, 541, 547, 557, 563, 569, 571, 577, 587, 593, 599, 601, 607, 613, 617, 619, 631, 641, 643, 647, 653, 659, 661, 673, 677, 683, 691, 701, 709, 719, 727, 733, 739, 743, 751, 757, 761, 769, 773, 787, 797, 809, 811, 821, 823, 827, 829, 839, 853, 857, 859, 863, 877, 881, 883, 887, 907, 911, 919, 929, 937, 941, 947, 953, 967, 971, 977, 983, 991, 997, 1009, 1013, 1019, 1021, 1031, 1033, 1039, 1049, 1051, 1061, 1063, 1069, 1087, 1091, 1093, 1097, 1103, 1109, 1117, 1123, 1129, 1151, 1153, 1163, 1171, 1181, 1187, 1193, 1201, 1213, 1217, 1223, 1229, 1231, 1237, 1249, 1259, 1277, 1279, 1283, 1289, 1291, 1297, 1301, 1303, 1307, 1319, 1321, 1327, 1361, 1367, 1373, 1381, 1399, 1409, 1423, 1427, 1429, 1433, 1439, 1447, 1451, 1453, 1459, 1471, 1481, 1483, 1487, 1489, 1493, 1499, 1511, 1523, 1531, 1543, 1549, 1553, 1559, 1567, 1571, 1579, 1583, 1597, 1601, 1607, 1609, 1613, 1619, 1621, 1627, 1637, 1657, 1663, 1667, 1669, 1693, 1697, 1699, 1709, 1721, 1723, 1733, 1741, 1747, 1753, 1759, 1777, 1783, 1787, 1789, 1801, 1811, 1823, 1831, 1847, 1861, 1867, 1871, 1873, 1877, 1879, 1889, 1901, 1907, 1913, 1931, 1933, 1949, 1951, 1973, 1979, 1987, 1993, 1997, 1999, 2003, 2011, 2017, 2027, 2029, 2039, 2053, 2063, 2069, 2081, 2083, 2087, 2089, 2099, 2111, 2113, 2129, 2131, 2137, 2141, 2143, 2153, 2161, 2179, 2203, 2207, 2213, 2221, 2237, 2239, 2243, 2251, 2267, 2269, 2273, 2281, 2287, 2293, 2297, 2309, 2311, 2333, 2339, 2341, 2347, 2351, 2357, 2371, 2377, 2381, 2383, 2389, 2393, 2399, 2411, 2417, 2423, 2437, 2441, 2447, 2459, 2467, 2473, 2477, 2503, 2521, 2531, 2539, 2543, 2549, 2551, 2557, 2579, 2591, 2593, 2609, 2617, 2621, 2633, 2647, 2657, 2659, 2663, 2671, 2677, 2683, 2687, 2689, 2693, 2699, 2707, 2711, 2713, 2719, 2729, 2731, 2741, 2749, 2753, 2767, 2777, 2789, 2791, 2797, 2801, 2803, 2819, 2833, 2837, 2843, 2851, 2857, 2861, 2879, 2887, 2897, 2903, 2909, 2917, 2927, 2939, 2953, 2957, 2963, 2969, 2971, 2999, 3001, 3011, 3019, 3023, 3037, 3041, 3049, 3061, 3067, 3079, 3083, 3089, 3109, 3119, 3121, 3137, 3163, 3167, 3169, 3181, 3187, 3191, 3203, 3209, 3217, 3221, 3229, 3251, 3253, 3257, 3259, 3271, 3299, 3301, 3307, 3313, 3319, 3323, 3329, 3331, 3343, 3347, 3359, 3361, 3371, 3373, 3389, 3391, 3407, 3413, 3433, 3449, 3457, 3461, 3463, 3467, 3469, 3491, 3499, 3511, 3517, 3527, 3529, 3533, 3539, 3541, 3547, 3557, 3559, 3571, 3581, 3583, 3593, 3607, 3613, 3617, 3623, 3631, 3637, 3643, 3659, 3671, 3673, 3677, 3691, 3697, 3701, 3709, 3719, 3727, 3733, 3739, 3761, 3767, 3769, 3779, 3793, 3797, 3803, 3821, 3823, 3833, 3847, 3851, 3853, 3863, 3877, 3881, 3889, 3907, 3911, 3917, 3919, 3923, 3929, 3931, 3943, 3947, 3967, 3989, 4001, 4003, 4007, 4013, 4019, 4021, 4027, 4049, 4051, 4057, 4073, 4079, 4091, 4093, 4099, 4111, 4127, 4129, 4133, 4139, 4153, 4157, 4159, 4177, 4201, 4211, 4217, 4219, 4229, 4231, 4241, 4243, 4253, 4259, 4261, 4271, 4273, 4283, 4289, 4297, 4327, 4337, 4339, 4349, 4357, 4363, 4373, 4391, 4397, 4409, 4421, 4423, 4441, 4447, 4451, 4457, 4463, 4481, 4483, 4489, 4493, 4507, 4513, 4517, 4519, 4523, 4547, 4549, 4561, 4567, 4583, 4591, 4597, 4603, 4621, 4637, 4639, 4643, 4649, 4651, 4657, 4663, 4673, 4679, 4691, 4703, 4721, 4723, 4729, 4733, 4751, 4757, 4759, 4783, 4787, 4789, 4793, 4799, 4801, 4813, 4817, 4831, 4861, 4871, 4877, 4889, 4891, 4903, 4909, 4919, 4931, 4933, 4937, 4943, 4951, 4957, 4967, 4969, 4973, 4987, 4993, 4999, 5003, 5009, 5011, 5021, 5023, 5039, 5041, 5051, 5059, 5077, 5081, 5087, 5099, 5101, 5107, 5113, 5119, 5147, 5153, 5167, 5171, 5179, 5183, 5189, 5197, 5209, 5227, 5231, 5233, 5237, 5261, 5273, 5279, 5281, 5293, 5297, 5303, 5309, 5323, 5329, 5333, 5347, 5351, 5381, 5387, 5393, 5399, 5407, 5413, 5417, 5419, 5431, 5437, 5441, 5443, 5449, 5471, 5477, 5479, 5483, 5501, 5503, 5507, 5519, 5521, 5527, 5531, 5557, 5561, 5563, 5569, 5573, 5581, 5591, 5609, 5623, 5639, 5641, 5647, 5651, 5653, 5657, 5659, 5669, 5683, 5689, 5693, 5701, 5711, 5717, 5737, 5741, 5743, 5749, 5767, 5779, 5783, 5791, 5801, 5807, 5813, 5821, 5827, 5839, 5843, 5849, 5851, 5857, 5861, 5867, 5869, 5879, 5881, 5893, 5897, 5903, 5923, 5927, 5939, 5953, 5963, 5981, 5987, 6007, 6011, 6029, 6037, 6043, 6047, 6053, 6059, 6067, 6073, 6079, 6089, 6091, 6101, 6113, 6121, 6131, 6133, 6143, 6151, 6163, 6173, 6197, 6199, 6203, 6211, 6217, 6221, 6229, 6241, 6247, 6257, 6263, 6269, 6271, 6277, 6287, 6299, 6301, 6311, 6317, 6319, 6323, 6329, 6337, 6343, 6353, 6359, 6361, 6367, 6373, 6379, 6389, 6397, 6421, 6427, 6449, 6451, 6469, 6473, 6481, 6491, 6497, 6499, 6521, 6529, 6547, 6551, 6553, 6557, 6563, 6569, 6571, 6577, 6581, 6599, 6607, 6619, 6637, 6653, 6659, 6661, 6673, 6679, 6689, 6691, 6701, 6703, 6709, 6719, 6733, 6737, 6761, 6763, 6767, 6779, 6781, 6791, 6793, 6803, 6823, 6827, 6829, 6833, 6841, 6857, 6863, 6869, 6871, 6883, 6887, 6889, 6899, 6901, 6907, 6911, 6917, 6947, 6949, 6959, 6961, 6967, 6971, 6977, 6983, 6991, 6997, 7001, 7013, 7019, 7027, 7031, 7039, 7043, 7057, 7069, 7079, 7081, 7103, 7109, 7121, 7127, 7129, 7151, 7159, 7169, 7171, 7177, 7187, 7193, 7207, 7211, 7213, 7219, 7229, 7237, 7243, 7247, 7253, 7283, 7297, 7303, 7307, 7309, 7313, 7321, 7331, 7333, 7349, 7351, 7369, 7373, 7387, 7393, 7411, 7417, 7433, 7451, 7457, 7459, 7477, 7481, 7487, 7489, 7499, 7507, 7517, 7519, 7523, 7529, 7537, 7541, 7547, 7549, 7559, 7561, 7571, 7573, 7577, 7583, 7589, 7591, 7597, 7603, 7607, 7621, 7639, 7643, 7649, 7663, 7669, 7673, 7681, 7687, 7691, 7699, 7703, 7717, 7723, 7727, 7739, 7741, 7753, 7757, 7759, 7789, 7793, 7811, 7817, 7823, 7829, 7841, 7853, 7867, 7873, 7877, 7879, 7883, 7901, 7907, 7919, 7921, 7927, 7933, 7937, 7949, 7951, 7957, 7963, 7979, 7993, 8009, 8011, 8017, 8023, 8039, 8051, 8053, 8059, 8069, 8081, 8087, 8089, 8093, 8101, 8111, 8117, 8123, 8137, 8147, 8161, 8167, 8171, 8179, 8191, 8209, 8219, 8221, 8231, 8233, 8237, 8243, 8249, 8263, 8269, 8273, 8287, 8291, 8293, 8297, 8311, 8317, 8329, 8353, 8363, 8369, 8377, 8383, 8387, 8389, 8419, 8423, 8429, 8431, 8443, 8447, 8453, 8461, 8467, 8501, 8509, 8513, 8521, 8527, 8537, 8539, 8543, 8549, 8563, 8573, 8581, 8597, 8599, 8609, 8611, 8623, 8627, 8629, 8633, 8641, 8647, 8663, 8669, 8677, 8681, 8689, 8693, 8699, 8707, 8713, 8719, 8731, 8737, 8741, 8747, 8753, 8761, 8777, 8779, 8783, 8803, 8807, 8819, 8821, 8831, 8837, 8839, 8849, 8861, 8863, 8867, 8881, 8887, 8893, 8923, 8927, 8929, 8933, 8941, 8951, 8963, 8969, 8971, 8989, 8999, 9001, 9007, 9011, 9013, 9017, 9029, 9041, 9043, 9047, 9049, 9059, 9067, 9091, 9103, 9109, 9127, 9133, 9137, 9151, 9157, 9161, 9167, 9173, 9179, 9181, 9187, 9199, 9203, 9209, 9221, 9227, 9239, 9241, 9257, 9271, 9277, 9281, 9283, 9293, 9301, 9311, 9313, 9319, 9323, 9337, 9341, 9343, 9349, 9371, 9377, 9379, 9391, 9397, 9403, 9409, 9413, 9419, 9421, 9431, 9433, 9437, 9439, 9461, 9463, 9467, 9473, 9479, 9491, 9497, 9511, 9521, 9523, 9533, 9539, 9547, 9551, 9563, 9587, 9601, 9613, 9619, 9623, 9629, 9631, 9643, 9649, 9661, 9677, 9679, 9689, 9697, 9701, 9719, 9721, 9727, 9733, 9739, 9743, 9749, 9767, 9769, 9781, 9787, 9791, 9797, 9803, 9811, 9817, 9829, 9833, 9839, 9851, 9857, 9859, 9869, 9871, 9883, 9887, 9901, 9907, 9923, 9929, 9931, 9941, 9949, 9967, 9973, 9983, 9991, 10001]
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 40000 in
 private theorem smallDivisors_eq : smallDivisors = eligibleDivisors := by decide +kernel
 
 private lemma mem_smallDivisors {p : Nat} :
@@ -498,7 +499,6 @@ private lemma listed_mem {p : Nat} {qs : List Nat} (h : (listed qs).testBit p = 
       exact List.mem_cons.mpr (Or.inl (by omega))
     · exact List.mem_cons_of_mem _ (ih h)
 
-set_option maxRecDepth 16000 in
 private def allDivisors : PLift (listed divisors = ColtonSieve.primeMask 3 19999 <<< 3) :=
   ⟨by decide +kernel⟩
 
@@ -636,58 +636,40 @@ private theorem checkRows_sound {lo rank : Nat} {rows : List (Nat × Nat)}
     · exact ht z hz
 
 private def r0 : List (Nat × Nat) := [(3, 11), (5, 17), (11, 41), (31, 137), (41, 191), (43, 197), (47, 227), (67, 347), (79, 419), (107, 599), (199, 1229), (223, 1427), (251, 1607), (263, 1697), (311, 2081), (313, 2087)]
-set_option maxRecDepth 20000 in
 private def c0 : PLift (checkRows 2 0 r0 = true) := ⟨by decide +kernel⟩
 private def r16 : List (Nat × Nat) := [(461, 3299), (467, 3329), (499, 3581), (577, 4229), (599, 4421), (641, 4787), (727, 5519), (743, 5657), (797, 6131), (911, 7127), (919, 7211), (929, 7307), (1163, 9419), (1187, 9629), (1277, 10457), (1303, 10709)]
-set_option maxRecDepth 20000 in
 private def c16 : PLift (checkRows 2087 314 r16 = true) := ⟨by decide +kernel⟩
 private def r32 : List (Nat × Nat) := [(1429, 11939), (1433, 11969), (1447, 12107), (1613, 13679), (1619, 13709), (1621, 13721), (1637, 13877), (1783, 15287), (1789, 15329), (1823, 15647), (1831, 15731), (1867, 16067), (1879, 16187), (1997, 17387), (2029, 17681), (2039, 17789)]
-set_option maxRecDepth 20000 in
 private def c32 : PLift (checkRows 10709 1304 r32 = true) := ⟨by decide +kernel⟩
 private def r48 : List (Nat × Nat) := [(2089, 18251), (2309, 20477), (2341, 20807), (2357, 20981), (2381, 21191), (2423, 21599), (2447, 21839), (2467, 22037), (2521, 22571), (2539, 22739), (2689, 24179), (2789, 25307), (2857, 25997), (2971, 27107), (3089, 28409), (3163, 29129)]
-set_option maxRecDepth 20000 in
 private def c48 : PLift (checkRows 17789 2040 r48 = true) := ⟨by decide +kernel⟩
 private def r64 : List (Nat × Nat) := [(3217, 29669), (3271, 30269), (3373, 31319), (3433, 32027), (3491, 32561), (3671, 34367), (3733, 35051), (3833, 36107), (3863, 36467), (3947, 37307), (3989, 37691), (4013, 37991), (4139, 39341), (4349, 41609), (4397, 42071), (4703, 45341)]
-set_option maxRecDepth 20000 in
 private def c64 : PLift (checkRows 29129 3164 r64 = true) := ⟨by decide +kernel⟩
 private def r80 : List (Nat × Nat) := [(4723, 45587), (4783, 46271), (4787, 46307), (4831, 46769), (4969, 48311), (5051, 49169), (5099, 49667), (5261, 51437), (5323, 52067), (5333, 52181), (5413, 53087), (5431, 53267), (5531, 54401), (5581, 54917), (5737, 56597), (5801, 57221)]
-set_option maxRecDepth 20000 in
 private def c80 : PLift (checkRows 45341 4704 r80 = true) := ⟨by decide +kernel⟩
 private def r96 : List (Nat × Nat) := [(5813, 57347), (5827, 57527), (6007, 59441), (6073, 60167), (6079, 60257), (6113, 60659), (6173, 61379), (6317, 62987), (6427, 64187), (6473, 64781), (6481, 64877), (6547, 65579), (6599, 66107), (6659, 66851), (6701, 67271), (6763, 67931)]
-set_option maxRecDepth 20000 in
 private def c96 : PLift (checkRows 57221 5802 r96 = true) := ⟨by decide +kernel⟩
 private def r112 : List (Nat × Nat) := [(6793, 68279), (6803, 68447), (6827, 68711), (6841, 68879), (6899, 69497), (6911, 69737), (7027, 70979), (7151, 72269), (7243, 73361), (7457, 75707), (7487, 76079), (7603, 77417), (7723, 78779), (7951, 81281), (8017, 82007), (8081, 82721)]
-set_option maxRecDepth 20000 in
 private def c112 : PLift (checkRows 67931 6764 r112 = true) := ⟨by decide +kernel⟩
 private def r128 : List (Nat × Nat) := [(8161, 83639), (8167, 83717), (8219, 84347), (8273, 84977), (8293, 85199), (8363, 86027), (8461, 87149), (8467, 87221), (8537, 87959), (8581, 88607), (8597, 88799), (8681, 89657), (8747, 90371), (8831, 91367), (8929, 92459), (9049, 93809)]
-set_option maxRecDepth 20000 in
 private def c128 : PLift (checkRows 82721 8082 r128 = true) := ⟨by decide +kernel⟩
 private def r144 : List (Nat × Nat) := [(9151, 94949), (9173, 95189), (9277, 96329), (9319, 96821), (9377, 97547), (9439, 98321), (9473, 98711), (9491, 98897), (9547, 99527), (9697, 101279), (9749, 101837), (9811, 102497), (9833, 102761), (9871, 103289), (9883, 103421), (9929, 103991)]
-set_option maxRecDepth 20000 in
 private def c144 : PLift (checkRows 93809 9050 r144 = true) := ⟨by decide +kernel⟩
 private def r160 : List (Nat × Nat) := [(10009, 104849), (10039, 105251), (10193, 106961), (10357, 108947), (10597, 111779), (10651, 112337), (10709, 113081), (10883, 115151), (10903, 115361), (10909, 115469), (10957, 115931), (11047, 117041), (11071, 117329), (11083, 117497), (11117, 117839), (11239, 119297)]
-set_option maxRecDepth 20000 in
 private def c160 : PLift (checkRows 103991 9930 r160 = true) := ⟨by decide +kernel⟩
 private def r176 : List (Nat × Nat) := [(11383, 120941), (11447, 121631), (11551, 122867), (11801, 125789), (12071, 128981), (12107, 129401), (12251, 131111), (12391, 132749), (12491, 133979), (12569, 134921), (12613, 135431), (12757, 136991), (12889, 138569), (13003, 139967), (13313, 143651), (13411, 144887)]
-set_option maxRecDepth 20000 in
 private def c176 : PLift (checkRows 119297 11240 r176 = true) := ⟨by decide +kernel⟩
 private def r192 : List (Nat × Nat) := [(13421, 145007), (13477, 145679), (13591, 147029), (13709, 148469), (13873, 150299), (13879, 150377), (13963, 151379), (14071, 152597), (14149, 153509), (14869, 162287), (15083, 164837), (15091, 164999), (15307, 167621), (15427, 169217), (15527, 170351), (15683, 172217)]
-set_option maxRecDepth 20000 in
 private def c192 : PLift (checkRows 144887 13412 r192 = true) := ⟨by decide +kernel⟩
 private def r208 : List (Nat × Nat) := [(15809, 173741), (15913, 174989), (15919, 175067), (15991, 176021), (16069, 176807), (16193, 178439), (16363, 180287), (16417, 181061), (16477, 181871), (16493, 182027), (16603, 183317), (16787, 185531), (17491, 193937), (17669, 196169), (17747, 197159), (18047, 200867)]
-set_option maxRecDepth 20000 in
 private def c208 : PLift (checkRows 172217 15684 r208 = true) := ⟨by decide +kernel⟩
 private def r224 : List (Nat × Nat) := [(18097, 201497), (18127, 201821), (18217, 202931), (18251, 203351), (18461, 205991), (18521, 206639), (18593, 207521), (18713, 208961), (18797, 209927), (19447, 218081), (19471, 218417), (19477, 218459), (19609, 219941), (19687, 220901), (19709, 221201), (19853, 222977)]
-set_option maxRecDepth 20000 in
 private def c224 : PLift (checkRows 200867 18048 r224 = true) := ⟨by decide +kernel⟩
 private def r240 : List (Nat × Nat) := [(19913, 223679), (19919, 223757), (20023, 225077), (20051, 225371), (20143, 226547), (20233, 227609), (20327, 228797), (20521, 231017), (20551, 231431), (20879, 235661), (20939, 236477), (21169, 239387), (21347, 241559), (21767, 246707), (21799, 247067), (21871, 247991)]
-set_option maxRecDepth 20000 in
 private def c240 : PLift (checkRows 222977 19854 r240 = true) := ⟨by decide +kernel⟩
 private def r256 : List (Nat × Nat) := [(21997, 249437), (22091, 250751), (22129, 251177), (22133, 251201), (22381, 254279), (22567, 256577), (22637, 257501), (22651, 257711), (22751, 258917), (22943, 261431), (22993, 262109), (23027, 262511), (23039, 262649), (23087, 263267), (23117, 263609), (23251, 265271)]
-set_option maxRecDepth 20000 in
 private def c256 : PLift (checkRows 247991 21872 r256 = true) := ⟨by decide +kernel⟩
 private def r272 : List (Nat × Nat) := [(23269, 265511), (23539, 268781), (23561, 268997), (23581, 269219), (23663, 270269), (23687, 270551)]
-set_option maxRecDepth 20000 in
 private def c272 : PLift (checkRows 265271 23252 r272 = true) := ⟨by decide +kernel⟩
 private theorem rank0 : Nat.primeCounting' 2 = 0 := by decide
 private theorem checked0 : (∀ v ∈ r0, Eligible v.1) ∧ endRank 2 0 r0 := checkRows_sound (by decide : 2 ≤ 2) rank0 c0.down
@@ -793,8 +775,8 @@ private def pass (lo len base cnt : Nat) : Bool :=
 
 private def Good (lo hi : Nat) : Prop := ∀ n, lo ≤ n → n < hi → 0 < OeisA236566.a n
 
-private theorem pass_sound {lo len base cnt : Nat} (hb : 1 ≤ base) (hb' : base ≤ lo)
-    (hu : lo+len ≤ 200000002) (h : pass lo len base cnt = true) : Good lo (lo+len) := by
+private theorem pass_sound {lo len base cnt : Nat} (h : pass lo len base cnt = true) (hb : 1 ≤ base := by decide)
+    (hb' : base ≤ lo := by decide) (hu : lo+len ≤ 200000002 := by decide) : Good lo (lo+len) := by
   intro n hl hh
   let i := n-lo
   have hi : i < len := by dsimp [i]; omega
@@ -820,579 +802,388 @@ private theorem join {lo mid hi : Nat} (h₁ : Good lo mid) (h₂ : Good mid hi)
   by_cases h : n < mid
   · exact h₁ n hl h
   · exact h₂ n (by omega) hh
-set_option maxRecDepth 20000 in
 private def t0 : PLift (pass 3 1048573 1 119 = true) := ⟨by decide +kernel⟩
-private theorem b0 : Good 3 1048576 := pass_sound (lo:=3) (len:=1048573) (base:=1) (cnt:=119) (by decide) (by decide) (by decide) t0.down
-set_option maxRecDepth 20000 in
+private theorem b0 : Good 3 1048576 := pass_sound t0.down
 private def t1 : PLift (pass 1048576 1048576 1044439 132 = true) := ⟨by decide +kernel⟩
-private theorem b1 : Good 1048576 2097152 := pass_sound (lo:=1048576) (len:=1048576) (base:=1044439) (cnt:=132) (by decide) (by decide) (by decide) t1.down
-set_option maxRecDepth 20000 in
+private theorem b1 : Good 1048576 2097152 := pass_sound t1.down
 private def t2 : PLift (pass 2097152 1048576 2092492 148 = true) := ⟨by decide +kernel⟩
-private theorem b2 : Good 2097152 3145728 := pass_sound (lo:=2097152) (len:=1048576) (base:=2092492) (cnt:=148) (by decide) (by decide) (by decide) t2.down
-set_option maxRecDepth 20000 in
+private theorem b2 : Good 2097152 3145728 := pass_sound t2.down
 private def t3 : PLift (pass 3145728 1048576 3141437 138 = true) := ⟨by decide +kernel⟩
-private theorem b3 : Good 3145728 4194304 := pass_sound (lo:=3145728) (len:=1048576) (base:=3141437) (cnt:=138) (by decide) (by decide) (by decide) t3.down
-set_option maxRecDepth 20000 in
+private theorem b3 : Good 3145728 4194304 := pass_sound t3.down
 private def t4 : PLift (pass 4194304 1048576 4189839 143 = true) := ⟨by decide +kernel⟩
-private theorem b4 : Good 4194304 5242880 := pass_sound (lo:=4194304) (len:=1048576) (base:=4189839) (cnt:=143) (by decide) (by decide) (by decide) t4.down
-set_option maxRecDepth 20000 in
+private theorem b4 : Good 4194304 5242880 := pass_sound t4.down
 private def t5 : PLift (pass 5242880 1048576 5238220 148 = true) := ⟨by decide +kernel⟩
-private theorem b5 : Good 5242880 6291456 := pass_sound (lo:=5242880) (len:=1048576) (base:=5238220) (cnt:=148) (by decide) (by decide) (by decide) t5.down
-set_option maxRecDepth 20000 in
+private theorem b5 : Good 5242880 6291456 := pass_sound t5.down
 private def t6 : PLift (pass 6291456 1048576 6286796 148 = true) := ⟨by decide +kernel⟩
-private theorem b6 : Good 6291456 7340032 := pass_sound (lo:=6291456) (len:=1048576) (base:=6286796) (cnt:=148) (by decide) (by decide) (by decide) t6.down
-set_option maxRecDepth 20000 in
+private theorem b6 : Good 6291456 7340032 := pass_sound t6.down
 private def t7 : PLift (pass 7340032 1048576 7335507 144 = true) := ⟨by decide +kernel⟩
-private theorem b7 : Good 7340032 8388608 := pass_sound (lo:=7340032) (len:=1048576) (base:=7335507) (cnt:=144) (by decide) (by decide) (by decide) t7.down
-set_option maxRecDepth 20000 in
+private theorem b7 : Good 7340032 8388608 := pass_sound t7.down
 private def t8 : PLift (pass 8388608 1048576 8383759 154 = true) := ⟨by decide +kernel⟩
-private theorem b8 : Good 8388608 9437184 := pass_sound (lo:=8388608) (len:=1048576) (base:=8383759) (cnt:=154) (by decide) (by decide) (by decide) t8.down
-set_option maxRecDepth 20000 in
+private theorem b8 : Good 8388608 9437184 := pass_sound t8.down
 private def t9 : PLift (pass 9437184 1048576 9432608 145 = true) := ⟨by decide +kernel⟩
-private theorem b9 : Good 9437184 10485760 := pass_sound (lo:=9437184) (len:=1048576) (base:=9432608) (cnt:=145) (by decide) (by decide) (by decide) t9.down
-set_option maxRecDepth 20000 in
+private theorem b9 : Good 9437184 10485760 := pass_sound t9.down
 private def t10 : PLift (pass 10485760 1048576 10481526 136 = true) := ⟨by decide +kernel⟩
-private theorem b10 : Good 10485760 11534336 := pass_sound (lo:=10485760) (len:=1048576) (base:=10481526) (cnt:=136) (by decide) (by decide) (by decide) t10.down
-set_option maxRecDepth 20000 in
+private theorem b10 : Good 10485760 11534336 := pass_sound t10.down
 private def t11 : PLift (pass 11534336 1048576 11529811 144 = true) := ⟨by decide +kernel⟩
-private theorem b11 : Good 11534336 12582912 := pass_sound (lo:=11534336) (len:=1048576) (base:=11529811) (cnt:=144) (by decide) (by decide) (by decide) t11.down
-set_option maxRecDepth 20000 in
+private theorem b11 : Good 11534336 12582912 := pass_sound t11.down
 private def t12 : PLift (pass 12582912 1048576 12577557 167 = true) := ⟨by decide +kernel⟩
-private theorem b12 : Good 12582912 13631488 := pass_sound (lo:=12582912) (len:=1048576) (base:=12577557) (cnt:=167) (by decide) (by decide) (by decide) t12.down
-set_option maxRecDepth 20000 in
+private theorem b12 : Good 12582912 13631488 := pass_sound t12.down
 private def t13 : PLift (pass 13631488 1048576 13625362 183 = true) := ⟨by decide +kernel⟩
-private theorem b13 : Good 13631488 14680064 := pass_sound (lo:=13631488) (len:=1048576) (base:=13625362) (cnt:=183) (by decide) (by decide) (by decide) t13.down
-set_option maxRecDepth 20000 in
+private theorem b13 : Good 13631488 14680064 := pass_sound t13.down
 private def t14 : PLift (pass 14680064 1048576 14675488 145 = true) := ⟨by decide +kernel⟩
-private theorem b14 : Good 14680064 15728640 := pass_sound (lo:=14680064) (len:=1048576) (base:=14675488) (cnt:=145) (by decide) (by decide) (by decide) t14.down
-set_option maxRecDepth 20000 in
+private theorem b14 : Good 14680064 15728640 := pass_sound t14.down
 private def t15 : PLift (pass 15728640 1048576 15724064 145 = true) := ⟨by decide +kernel⟩
-private theorem b15 : Good 15728640 16777216 := pass_sound (lo:=15728640) (len:=1048576) (base:=15724064) (cnt:=145) (by decide) (by decide) (by decide) t15.down
-set_option maxRecDepth 20000 in
+private theorem b15 : Good 15728640 16777216 := pass_sound t15.down
 private def t16 : PLift (pass 16777216 1048576 16772640 145 = true) := ⟨by decide +kernel⟩
-private theorem b16 : Good 16777216 17825792 := pass_sound (lo:=16777216) (len:=1048576) (base:=16772640) (cnt:=145) (by decide) (by decide) (by decide) t16.down
-set_option maxRecDepth 20000 in
+private theorem b16 : Good 16777216 17825792 := pass_sound t16.down
 private def t17 : PLift (pass 17825792 1048576 17821267 144 = true) := ⟨by decide +kernel⟩
-private theorem b17 : Good 17825792 18874368 := pass_sound (lo:=17825792) (len:=1048576) (base:=17821267) (cnt:=144) (by decide) (by decide) (by decide) t17.down
-set_option maxRecDepth 20000 in
+private theorem b17 : Good 17825792 18874368 := pass_sound t17.down
 private def t18 : PLift (pass 18874368 1048576 18869729 147 = true) := ⟨by decide +kernel⟩
-private theorem b18 : Good 18874368 19922944 := pass_sound (lo:=18874368) (len:=1048576) (base:=18869729) (cnt:=147) (by decide) (by decide) (by decide) t18.down
-set_option maxRecDepth 20000 in
+private theorem b18 : Good 18874368 19922944 := pass_sound t18.down
 private def t19 : PLift (pass 19922944 1048576 19917618 166 = true) := ⟨by decide +kernel⟩
-private theorem b19 : Good 19922944 20971520 := pass_sound (lo:=19922944) (len:=1048576) (base:=19917618) (cnt:=166) (by decide) (by decide) (by decide) t19.down
-set_option maxRecDepth 20000 in
+private theorem b19 : Good 19922944 20971520 := pass_sound t19.down
 private def t20 : PLift (pass 20971520 1048576 20966800 150 = true) := ⟨by decide +kernel⟩
-private theorem b20 : Good 20971520 22020096 := pass_sound (lo:=20971520) (len:=1048576) (base:=20966800) (cnt:=150) (by decide) (by decide) (by decide) t20.down
-set_option maxRecDepth 20000 in
+private theorem b20 : Good 20971520 22020096 := pass_sound t20.down
 private def t21 : PLift (pass 22020096 1048576 22014999 163 = true) := ⟨by decide +kernel⟩
-private theorem b21 : Good 22020096 23068672 := pass_sound (lo:=22020096) (len:=1048576) (base:=22014999) (cnt:=163) (by decide) (by decide) (by decide) t21.down
-set_option maxRecDepth 20000 in
+private theorem b21 : Good 22020096 23068672 := pass_sound t21.down
 private def t22 : PLift (pass 23068672 1048576 23064096 145 = true) := ⟨by decide +kernel⟩
-private theorem b22 : Good 23068672 24117248 := pass_sound (lo:=23068672) (len:=1048576) (base:=23064096) (cnt:=145) (by decide) (by decide) (by decide) t22.down
-set_option maxRecDepth 20000 in
+private theorem b22 : Good 23068672 24117248 := pass_sound t22.down
 private def t23 : PLift (pass 24117248 1048576 24112672 145 = true) := ⟨by decide +kernel⟩
-private theorem b23 : Good 24117248 25165824 := pass_sound (lo:=24117248) (len:=1048576) (base:=24112672) (cnt:=145) (by decide) (by decide) (by decide) t23.down
-set_option maxRecDepth 20000 in
+private theorem b23 : Good 24117248 25165824 := pass_sound t23.down
 private def t24 : PLift (pass 25165824 1048576 25161483 140 = true) := ⟨by decide +kernel⟩
-private theorem b24 : Good 25165824 26214400 := pass_sound (lo:=25165824) (len:=1048576) (base:=25161483) (cnt:=140) (by decide) (by decide) (by decide) t24.down
-set_option maxRecDepth 20000 in
+private theorem b24 : Good 25165824 26214400 := pass_sound t24.down
 private def t25 : PLift (pass 26214400 1048576 26209458 159 = true) := ⟨by decide +kernel⟩
-private theorem b25 : Good 26214400 27262976 := pass_sound (lo:=26214400) (len:=1048576) (base:=26209458) (cnt:=159) (by decide) (by decide) (by decide) t25.down
-set_option maxRecDepth 20000 in
+private theorem b25 : Good 26214400 27262976 := pass_sound t25.down
 private def t26 : PLift (pass 27262976 1048576 27258287 149 = true) := ⟨by decide +kernel⟩
-private theorem b26 : Good 27262976 28311552 := pass_sound (lo:=27262976) (len:=1048576) (base:=27258287) (cnt:=149) (by decide) (by decide) (by decide) t26.down
-set_option maxRecDepth 20000 in
+private theorem b26 : Good 27262976 28311552 := pass_sound t26.down
 private def t27 : PLift (pass 28311552 1048576 28306892 148 = true) := ⟨by decide +kernel⟩
-private theorem b27 : Good 28311552 29360128 := pass_sound (lo:=28311552) (len:=1048576) (base:=28306892) (cnt:=148) (by decide) (by decide) (by decide) t27.down
-set_option maxRecDepth 20000 in
+private theorem b27 : Good 28311552 29360128 := pass_sound t27.down
 private def t28 : PLift (pass 29360128 1048576 29354404 178 = true) := ⟨by decide +kernel⟩
-private theorem b28 : Good 29360128 30408704 := pass_sound (lo:=29360128) (len:=1048576) (base:=29354404) (cnt:=178) (by decide) (by decide) (by decide) t28.down
-set_option maxRecDepth 20000 in
+private theorem b28 : Good 29360128 30408704 := pass_sound t28.down
 private def t29 : PLift (pass 30408704 1048576 30403984 150 = true) := ⟨by decide +kernel⟩
-private theorem b29 : Good 30408704 31457280 := pass_sound (lo:=30408704) (len:=1048576) (base:=30403984) (cnt:=150) (by decide) (by decide) (by decide) t29.down
-set_option maxRecDepth 20000 in
+private theorem b29 : Good 30408704 31457280 := pass_sound t29.down
 private def t30 : PLift (pass 31457280 1048576 31452344 158 = true) := ⟨by decide +kernel⟩
-private theorem b30 : Good 31457280 32505856 := pass_sound (lo:=31457280) (len:=1048576) (base:=31452344) (cnt:=158) (by decide) (by decide) (by decide) t30.down
-set_option maxRecDepth 20000 in
+private theorem b30 : Good 31457280 32505856 := pass_sound t30.down
 private def t31 : PLift (pass 32505856 1048576 32500132 178 = true) := ⟨by decide +kernel⟩
-private theorem b31 : Good 32505856 33554432 := pass_sound (lo:=32505856) (len:=1048576) (base:=32500132) (cnt:=178) (by decide) (by decide) (by decide) t31.down
-set_option maxRecDepth 20000 in
+private theorem b31 : Good 32505856 33554432 := pass_sound t31.down
 private def t32 : PLift (pass 33554432 1048576 33547636 195 = true) := ⟨by decide +kernel⟩
-private theorem b32 : Good 33554432 34603008 := pass_sound (lo:=33554432) (len:=1048576) (base:=33547636) (cnt:=195) (by decide) (by decide) (by decide) t32.down
-set_option maxRecDepth 20000 in
+private theorem b32 : Good 33554432 34603008 := pass_sound t32.down
 private def t33 : PLift (pass 34603008 1048576 34597911 163 = true) := ⟨by decide +kernel⟩
-private theorem b33 : Good 34603008 35651584 := pass_sound (lo:=34603008) (len:=1048576) (base:=34597911) (cnt:=163) (by decide) (by decide) (by decide) t33.down
-set_option maxRecDepth 20000 in
+private theorem b33 : Good 34603008 35651584 := pass_sound t33.down
 private def t34 : PLift (pass 35651584 1048576 35646258 166 = true) := ⟨by decide +kernel⟩
-private theorem b34 : Good 35651584 36700160 := pass_sound (lo:=35651584) (len:=1048576) (base:=35646258) (cnt:=166) (by decide) (by decide) (by decide) t34.down
-set_option maxRecDepth 20000 in
+private theorem b34 : Good 35651584 36700160 := pass_sound t34.down
 private def t35 : PLift (pass 36700160 1048576 36695140 162 = true) := ⟨by decide +kernel⟩
-private theorem b35 : Good 36700160 37748736 := pass_sound (lo:=36700160) (len:=1048576) (base:=36695140) (cnt:=162) (by decide) (by decide) (by decide) t35.down
-set_option maxRecDepth 20000 in
+private theorem b35 : Good 36700160 37748736 := pass_sound t35.down
 private def t36 : PLift (pass 37748736 1048576 37743410 166 = true) := ⟨by decide +kernel⟩
-private theorem b36 : Good 37748736 38797312 := pass_sound (lo:=37748736) (len:=1048576) (base:=37743410) (cnt:=166) (by decide) (by decide) (by decide) t36.down
-set_option maxRecDepth 20000 in
+private theorem b36 : Good 37748736 38797312 := pass_sound t36.down
 private def t37 : PLift (pass 38797312 1048576 38792347 160 = true) := ⟨by decide +kernel⟩
-private theorem b37 : Good 38797312 39845888 := pass_sound (lo:=38797312) (len:=1048576) (base:=38792347) (cnt:=160) (by decide) (by decide) (by decide) t37.down
-set_option maxRecDepth 20000 in
+private theorem b37 : Good 38797312 39845888 := pass_sound t37.down
 private def t38 : PLift (pass 39845888 1048576 39840868 162 = true) := ⟨by decide +kernel⟩
-private theorem b38 : Good 39845888 40894464 := pass_sound (lo:=39845888) (len:=1048576) (base:=39840868) (cnt:=162) (by decide) (by decide) (by decide) t38.down
-set_option maxRecDepth 20000 in
+private theorem b38 : Good 39845888 40894464 := pass_sound t38.down
 private def t39 : PLift (pass 40894464 1048576 40889165 165 = true) := ⟨by decide +kernel⟩
-private theorem b39 : Good 40894464 41943040 := pass_sound (lo:=40894464) (len:=1048576) (base:=40889165) (cnt:=165) (by decide) (by decide) (by decide) t39.down
-set_option maxRecDepth 20000 in
+private theorem b39 : Good 40894464 41943040 := pass_sound t39.down
 private def t40 : PLift (pass 41943040 1048576 41938266 153 = true) := ⟨by decide +kernel⟩
-private theorem b40 : Good 41943040 42991616 := pass_sound (lo:=41943040) (len:=1048576) (base:=41938266) (cnt:=153) (by decide) (by decide) (by decide) t40.down
-set_option maxRecDepth 20000 in
+private theorem b40 : Good 41943040 42991616 := pass_sound t40.down
 private def t41 : PLift (pass 42991616 1048576 42986680 158 = true) := ⟨by decide +kernel⟩
-private theorem b41 : Good 42991616 44040192 := pass_sound (lo:=42991616) (len:=1048576) (base:=42986680) (cnt:=158) (by decide) (by decide) (by decide) t41.down
-set_option maxRecDepth 20000 in
+private theorem b41 : Good 42991616 44040192 := pass_sound t41.down
 private def t42 : PLift (pass 44040192 1048576 44035286 156 = true) := ⟨by decide +kernel⟩
-private theorem b42 : Good 44040192 45088768 := pass_sound (lo:=44040192) (len:=1048576) (base:=44035286) (cnt:=156) (by decide) (by decide) (by decide) t42.down
-set_option maxRecDepth 20000 in
+private theorem b42 : Good 44040192 45088768 := pass_sound t42.down
 private def t43 : PLift (pass 45088768 1048576 45084048 150 = true) := ⟨by decide +kernel⟩
-private theorem b43 : Good 45088768 46137344 := pass_sound (lo:=45088768) (len:=1048576) (base:=45084048) (cnt:=150) (by decide) (by decide) (by decide) t43.down
-set_option maxRecDepth 20000 in
+private theorem b43 : Good 45088768 46137344 := pass_sound t43.down
 private def t44 : PLift (pass 46137344 1048576 46132339 161 = true) := ⟨by decide +kernel⟩
-private theorem b44 : Good 46137344 47185920 := pass_sound (lo:=46137344) (len:=1048576) (base:=46132339) (cnt:=161) (by decide) (by decide) (by decide) t44.down
-set_option maxRecDepth 20000 in
+private theorem b44 : Good 46137344 47185920 := pass_sound t44.down
 private def t45 : PLift (pass 47185920 1048576 47179124 195 = true) := ⟨by decide +kernel⟩
-private theorem b45 : Good 47185920 48234496 := pass_sound (lo:=47185920) (len:=1048576) (base:=47179124) (cnt:=195) (by decide) (by decide) (by decide) t45.down
-set_option maxRecDepth 20000 in
+private theorem b45 : Good 47185920 48234496 := pass_sound t45.down
 private def t46 : PLift (pass 48234496 1048576 48229554 159 = true) := ⟨by decide +kernel⟩
-private theorem b46 : Good 48234496 49283072 := pass_sound (lo:=48234496) (len:=1048576) (base:=48229554) (cnt:=159) (by decide) (by decide) (by decide) t46.down
-set_option maxRecDepth 20000 in
+private theorem b46 : Good 48234496 49283072 := pass_sound t46.down
 private def t47 : PLift (pass 49283072 1048576 49278335 151 = true) := ⟨by decide +kernel⟩
-private theorem b47 : Good 49283072 50331648 := pass_sound (lo:=49283072) (len:=1048576) (base:=49278335) (cnt:=151) (by decide) (by decide) (by decide) t47.down
-set_option maxRecDepth 20000 in
+private theorem b47 : Good 49283072 50331648 := pass_sound t47.down
 private def t48 : PLift (pass 50331648 1048576 50326193 170 = true) := ⟨by decide +kernel⟩
-private theorem b48 : Good 50331648 51380224 := pass_sound (lo:=50331648) (len:=1048576) (base:=50326193) (cnt:=170) (by decide) (by decide) (by decide) t48.down
-set_option maxRecDepth 20000 in
+private theorem b48 : Good 50331648 51380224 := pass_sound t48.down
 private def t49 : PLift (pass 51380224 1048576 51375564 148 = true) := ⟨by decide +kernel⟩
-private theorem b49 : Good 51380224 52428800 := pass_sound (lo:=51380224) (len:=1048576) (base:=51375564) (cnt:=148) (by decide) (by decide) (by decide) t49.down
-set_option maxRecDepth 20000 in
+private theorem b49 : Good 51380224 52428800 := pass_sound t49.down
 private def t50 : PLift (pass 52428800 1048576 52423864 158 = true) := ⟨by decide +kernel⟩
-private theorem b50 : Good 52428800 53477376 := pass_sound (lo:=52428800) (len:=1048576) (base:=52423864) (cnt:=158) (by decide) (by decide) (by decide) t50.down
-set_option maxRecDepth 20000 in
+private theorem b50 : Good 52428800 53477376 := pass_sound t50.down
 private def t51 : PLift (pass 53477376 1048576 53472050 166 = true) := ⟨by decide +kernel⟩
-private theorem b51 : Good 53477376 54525952 := pass_sound (lo:=53477376) (len:=1048576) (base:=53472050) (cnt:=166) (by decide) (by decide) (by decide) t51.down
-set_option maxRecDepth 20000 in
+private theorem b51 : Good 53477376 54525952 := pass_sound t51.down
 private def t52 : PLift (pass 54525952 1048576 54518916 200 = true) := ⟨by decide +kernel⟩
-private theorem b52 : Good 54525952 55574528 := pass_sound (lo:=54525952) (len:=1048576) (base:=54518916) (cnt:=200) (by decide) (by decide) (by decide) t52.down
-set_option maxRecDepth 20000 in
+private theorem b52 : Good 54525952 55574528 := pass_sound t52.down
 private def t53 : PLift (pass 55574528 1048576 55568627 180 = true) := ⟨by decide +kernel⟩
-private theorem b53 : Good 55574528 56623104 := pass_sound (lo:=55574528) (len:=1048576) (base:=55568627) (cnt:=180) (by decide) (by decide) (by decide) t53.down
-set_option maxRecDepth 20000 in
+private theorem b53 : Good 55574528 56623104 := pass_sound t53.down
 private def t54 : PLift (pass 56623104 1048576 56618255 154 = true) := ⟨by decide +kernel⟩
-private theorem b54 : Good 56623104 57671680 := pass_sound (lo:=56623104) (len:=1048576) (base:=56618255) (cnt:=154) (by decide) (by decide) (by decide) t54.down
-set_option maxRecDepth 20000 in
+private theorem b54 : Good 56623104 57671680 := pass_sound t54.down
 private def t55 : PLift (pass 57671680 1048576 57666660 162 = true) := ⟨by decide +kernel⟩
-private theorem b55 : Good 57671680 58720256 := pass_sound (lo:=57671680) (len:=1048576) (base:=57666660) (cnt:=162) (by decide) (by decide) (by decide) t55.down
-set_option maxRecDepth 20000 in
+private theorem b55 : Good 57671680 58720256 := pass_sound t55.down
 private def t56 : PLift (pass 58720256 1048576 58714220 181 = true) := ⟨by decide +kernel⟩
-private theorem b56 : Good 58720256 59768832 := pass_sound (lo:=58720256) (len:=1048576) (base:=58714220) (cnt:=181) (by decide) (by decide) (by decide) t56.down
-set_option maxRecDepth 20000 in
+private theorem b56 : Good 58720256 59768832 := pass_sound t56.down
 private def t57 : PLift (pass 59768832 1048576 59761892 198 = true) := ⟨by decide +kernel⟩
-private theorem b57 : Good 59768832 60817408 := pass_sound (lo:=59768832) (len:=1048576) (base:=59761892) (cnt:=198) (by decide) (by decide) (by decide) t57.down
-set_option maxRecDepth 20000 in
+private theorem b57 : Good 59768832 60817408 := pass_sound t57.down
 private def t58 : PLift (pass 60817408 1048576 60812472 158 = true) := ⟨by decide +kernel⟩
-private theorem b58 : Good 60817408 61865984 := pass_sound (lo:=60817408) (len:=1048576) (base:=60812472) (cnt:=158) (by decide) (by decide) (by decide) t58.down
-set_option maxRecDepth 20000 in
+private theorem b58 : Good 60817408 61865984 := pass_sound t58.down
 private def t59 : PLift (pass 61865984 1048576 61861135 154 = true) := ⟨by decide +kernel⟩
-private theorem b59 : Good 61865984 62914560 := pass_sound (lo:=61865984) (len:=1048576) (base:=61861135) (cnt:=154) (by decide) (by decide) (by decide) t59.down
-set_option maxRecDepth 20000 in
+private theorem b59 : Good 61865984 62914560 := pass_sound t59.down
 private def t60 : PLift (pass 62914560 1048576 62909685 155 = true) := ⟨by decide +kernel⟩
-private theorem b60 : Good 62914560 63963136 := pass_sound (lo:=62914560) (len:=1048576) (base:=62909685) (cnt:=155) (by decide) (by decide) (by decide) t60.down
-set_option maxRecDepth 20000 in
+private theorem b60 : Good 62914560 63963136 := pass_sound t60.down
 private def t61 : PLift (pass 63963136 1048576 63957516 176 = true) := ⟨by decide +kernel⟩
-private theorem b61 : Good 63963136 65011712 := pass_sound (lo:=63963136) (len:=1048576) (base:=63957516) (cnt:=176) (by decide) (by decide) (by decide) t61.down
-set_option maxRecDepth 20000 in
+private theorem b61 : Good 63963136 65011712 := pass_sound t61.down
 private def t62 : PLift (pass 65011712 1048576 65006776 158 = true) := ⟨by decide +kernel⟩
-private theorem b62 : Good 65011712 66060288 := pass_sound (lo:=65011712) (len:=1048576) (base:=65006776) (cnt:=158) (by decide) (by decide) (by decide) t62.down
-set_option maxRecDepth 20000 in
+private theorem b62 : Good 65011712 66060288 := pass_sound t62.down
 private def t63 : PLift (pass 66060288 1048576 66054729 175 = true) := ⟨by decide +kernel⟩
-private theorem b63 : Good 66060288 67108864 := pass_sound (lo:=66060288) (len:=1048576) (base:=66054729) (cnt:=175) (by decide) (by decide) (by decide) t63.down
-set_option maxRecDepth 20000 in
+private theorem b63 : Good 66060288 67108864 := pass_sound t63.down
 private def t64 : PLift (pass 67108864 1048576 67102963 180 = true) := ⟨by decide +kernel⟩
-private theorem b64 : Good 67108864 68157440 := pass_sound (lo:=67108864) (len:=1048576) (base:=67102963) (cnt:=180) (by decide) (by decide) (by decide) t64.down
-set_option maxRecDepth 20000 in
+private theorem b64 : Good 67108864 68157440 := pass_sound t64.down
 private def t65 : PLift (pass 68157440 1048576 68152591 154 = true) := ⟨by decide +kernel⟩
-private theorem b65 : Good 68157440 69206016 := pass_sound (lo:=68157440) (len:=1048576) (base:=68152591) (cnt:=154) (by decide) (by decide) (by decide) t65.down
-set_option maxRecDepth 20000 in
+private theorem b65 : Good 68157440 69206016 := pass_sound t65.down
 private def t66 : PLift (pass 69206016 1048576 69199310 192 = true) := ⟨by decide +kernel⟩
-private theorem b66 : Good 69206016 70254592 := pass_sound (lo:=69206016) (len:=1048576) (base:=69199310) (cnt:=192) (by decide) (by decide) (by decide) t66.down
-set_option maxRecDepth 20000 in
+private theorem b66 : Good 69206016 70254592 := pass_sound t66.down
 private def t67 : PLift (pass 70254592 1048576 70249050 174 = true) := ⟨by decide +kernel⟩
-private theorem b67 : Good 70254592 71303168 := pass_sound (lo:=70254592) (len:=1048576) (base:=70249050) (cnt:=174) (by decide) (by decide) (by decide) t67.down
-set_option maxRecDepth 20000 in
+private theorem b67 : Good 70254592 71303168 := pass_sound t67.down
 private def t68 : PLift (pass 71303168 1048576 71291324 278 = true) := ⟨by decide +kernel⟩
-private theorem b68 : Good 71303168 72351744 := pass_sound (lo:=71303168) (len:=1048576) (base:=71291324) (cnt:=278) (by decide) (by decide) (by decide) t68.down
-set_option maxRecDepth 20000 in
+private theorem b68 : Good 71303168 72351744 := pass_sound t68.down
 private def t69 : PLift (pass 72351744 1048576 72346895 154 = true) := ⟨by decide +kernel⟩
-private theorem b69 : Good 72351744 73400320 := pass_sound (lo:=72351744) (len:=1048576) (base:=72346895) (cnt:=154) (by decide) (by decide) (by decide) t69.down
-set_option maxRecDepth 20000 in
+private theorem b69 : Good 72351744 73400320 := pass_sound t69.down
 private def t70 : PLift (pass 73400320 1048576 73394035 186 = true) := ⟨by decide +kernel⟩
-private theorem b70 : Good 73400320 74448896 := pass_sound (lo:=73400320) (len:=1048576) (base:=73394035) (cnt:=186) (by decide) (by decide) (by decide) t70.down
-set_option maxRecDepth 20000 in
+private theorem b70 : Good 73400320 74448896 := pass_sound t70.down
 private def t71 : PLift (pass 74448896 1048576 74444320 145 = true) := ⟨by decide +kernel⟩
-private theorem b71 : Good 74448896 75497472 := pass_sound (lo:=74448896) (len:=1048576) (base:=74444320) (cnt:=145) (by decide) (by decide) (by decide) t71.down
-set_option maxRecDepth 20000 in
+private theorem b71 : Good 74448896 75497472 := pass_sound t71.down
 private def t72 : PLift (pass 75497472 1048576 75492885 146 = true) := ⟨by decide +kernel⟩
-private theorem b72 : Good 75497472 76546048 := pass_sound (lo:=75497472) (len:=1048576) (base:=75492885) (cnt:=146) (by decide) (by decide) (by decide) t72.down
-set_option maxRecDepth 20000 in
+private theorem b72 : Good 75497472 76546048 := pass_sound t72.down
 private def t73 : PLift (pass 76546048 1048576 76541028 162 = true) := ⟨by decide +kernel⟩
-private theorem b73 : Good 76546048 77594624 := pass_sound (lo:=76546048) (len:=1048576) (base:=76541028) (cnt:=162) (by decide) (by decide) (by decide) t73.down
-set_option maxRecDepth 20000 in
+private theorem b73 : Good 76546048 77594624 := pass_sound t73.down
 private def t74 : PLift (pass 77594624 1048576 77589088 173 = true) := ⟨by decide +kernel⟩
-private theorem b74 : Good 77594624 78643200 := pass_sound (lo:=77594624) (len:=1048576) (base:=77589088) (cnt:=173) (by decide) (by decide) (by decide) t74.down
-set_option maxRecDepth 20000 in
+private theorem b74 : Good 77594624 78643200 := pass_sound t74.down
 private def t75 : PLift (pass 78643200 1048576 78637508 177 = true) := ⟨by decide +kernel⟩
-private theorem b75 : Good 78643200 79691776 := pass_sound (lo:=78643200) (len:=1048576) (base:=78637508) (cnt:=177) (by decide) (by decide) (by decide) t75.down
-set_option maxRecDepth 20000 in
+private theorem b75 : Good 78643200 79691776 := pass_sound t75.down
 private def t76 : PLift (pass 79691776 1048576 79686597 164 = true) := ⟨by decide +kernel⟩
-private theorem b76 : Good 79691776 80740352 := pass_sound (lo:=79691776) (len:=1048576) (base:=79686597) (cnt:=164) (by decide) (by decide) (by decide) t76.down
-set_option maxRecDepth 20000 in
+private theorem b76 : Good 79691776 80740352 := pass_sound t76.down
 private def t77 : PLift (pass 80740352 1048576 80734793 175 = true) := ⟨by decide +kernel⟩
-private theorem b77 : Good 80740352 81788928 := pass_sound (lo:=80740352) (len:=1048576) (base:=80734793) (cnt:=175) (by decide) (by decide) (by decide) t77.down
-set_option maxRecDepth 20000 in
+private theorem b77 : Good 80740352 81788928 := pass_sound t77.down
 private def t78 : PLift (pass 81788928 1048576 81783986 159 = true) := ⟨by decide +kernel⟩
-private theorem b78 : Good 81788928 82837504 := pass_sound (lo:=81788928) (len:=1048576) (base:=81783986) (cnt:=159) (by decide) (by decide) (by decide) t78.down
-set_option maxRecDepth 20000 in
+private theorem b78 : Good 81788928 82837504 := pass_sound t78.down
 private def t79 : PLift (pass 82837504 1048576 82832325 164 = true) := ⟨by decide +kernel⟩
-private theorem b79 : Good 82837504 83886080 := pass_sound (lo:=82837504) (len:=1048576) (base:=82832325) (cnt:=164) (by decide) (by decide) (by decide) t79.down
-set_option maxRecDepth 20000 in
+private theorem b79 : Good 82837504 83886080 := pass_sound t79.down
 private def t80 : PLift (pass 83886080 1048576 83879225 196 = true) := ⟨by decide +kernel⟩
-private theorem b80 : Good 83886080 84934656 := pass_sound (lo:=83886080) (len:=1048576) (base:=83879225) (cnt:=196) (by decide) (by decide) (by decide) t80.down
-set_option maxRecDepth 20000 in
+private theorem b80 : Good 83886080 84934656 := pass_sound t80.down
 private def t81 : PLift (pass 84934656 1048576 84929720 158 = true) := ⟨by decide +kernel⟩
-private theorem b81 : Good 84934656 85983232 := pass_sound (lo:=84934656) (len:=1048576) (base:=84929720) (cnt:=158) (by decide) (by decide) (by decide) t81.down
-set_option maxRecDepth 20000 in
+private theorem b81 : Good 84934656 85983232 := pass_sound t81.down
 private def t82 : PLift (pass 85983232 1048576 85976853 188 = true) := ⟨by decide +kernel⟩
-private theorem b82 : Good 85983232 87031808 := pass_sound (lo:=85983232) (len:=1048576) (base:=85976853) (cnt:=188) (by decide) (by decide) (by decide) t82.down
-set_option maxRecDepth 20000 in
+private theorem b82 : Good 85983232 87031808 := pass_sound t82.down
 private def t83 : PLift (pass 87031808 1048576 87026629 164 = true) := ⟨by decide +kernel⟩
-private theorem b83 : Good 87031808 88080384 := pass_sound (lo:=87031808) (len:=1048576) (base:=87026629) (cnt:=164) (by decide) (by decide) (by decide) t83.down
-set_option maxRecDepth 20000 in
+private theorem b83 : Good 87031808 88080384 := pass_sound t83.down
 private def t84 : PLift (pass 88080384 1048576 88073673 193 = true) := ⟨by decide +kernel⟩
-private theorem b84 : Good 88080384 89128960 := pass_sound (lo:=88080384) (len:=1048576) (base:=88073673) (cnt:=193) (by decide) (by decide) (by decide) t84.down
-set_option maxRecDepth 20000 in
+private theorem b84 : Good 88080384 89128960 := pass_sound t84.down
 private def t85 : PLift (pass 89128960 1048576 89121196 207 = true) := ⟨by decide +kernel⟩
-private theorem b85 : Good 89128960 90177536 := pass_sound (lo:=89128960) (len:=1048576) (base:=89121196) (cnt:=207) (by decide) (by decide) (by decide) t85.down
-set_option maxRecDepth 20000 in
+private theorem b85 : Good 89128960 90177536 := pass_sound t85.down
 private def t86 : PLift (pass 90177536 1048576 90172516 162 = true) := ⟨by decide +kernel⟩
-private theorem b86 : Good 90177536 91226112 := pass_sound (lo:=90177536) (len:=1048576) (base:=90172516) (cnt:=162) (by decide) (by decide) (by decide) t86.down
-set_option maxRecDepth 20000 in
+private theorem b86 : Good 90177536 91226112 := pass_sound t86.down
 private def t87 : PLift (pass 91226112 1048576 91221147 160 = true) := ⟨by decide +kernel⟩
-private theorem b87 : Good 91226112 92274688 := pass_sound (lo:=91226112) (len:=1048576) (base:=91221147) (cnt:=160) (by decide) (by decide) (by decide) t87.down
-set_option maxRecDepth 20000 in
+private theorem b87 : Good 91226112 92274688 := pass_sound t87.down
 private def t88 : PLift (pass 92274688 1048576 92269771 157 = true) := ⟨by decide +kernel⟩
-private theorem b88 : Good 92274688 93323264 := pass_sound (lo:=92274688) (len:=1048576) (base:=92269771) (cnt:=157) (by decide) (by decide) (by decide) t88.down
-set_option maxRecDepth 20000 in
+private theorem b88 : Good 92274688 93323264 := pass_sound t88.down
 private def t89 : PLift (pass 93323264 1048576 93317909 167 = true) := ⟨by decide +kernel⟩
-private theorem b89 : Good 93323264 94371840 := pass_sound (lo:=93323264) (len:=1048576) (base:=93317909) (cnt:=167) (by decide) (by decide) (by decide) t89.down
-set_option maxRecDepth 20000 in
+private theorem b89 : Good 93323264 94371840 := pass_sound t89.down
 private def t90 : PLift (pass 94371840 1048576 94365786 182 = true) := ⟨by decide +kernel⟩
-private theorem b90 : Good 94371840 95420416 := pass_sound (lo:=94371840) (len:=1048576) (base:=94365786) (cnt:=182) (by decide) (by decide) (by decide) t90.down
-set_option maxRecDepth 20000 in
+private theorem b90 : Good 94371840 95420416 := pass_sound t90.down
 private def t91 : PLift (pass 95420416 1048576 95415541 155 = true) := ⟨by decide +kernel⟩
-private theorem b91 : Good 95420416 96468992 := pass_sound (lo:=95420416) (len:=1048576) (base:=95415541) (cnt:=155) (by decide) (by decide) (by decide) t91.down
-set_option maxRecDepth 20000 in
+private theorem b91 : Good 95420416 96468992 := pass_sound t91.down
 private def t92 : PLift (pass 96468992 1048576 96464086 156 = true) := ⟨by decide +kernel⟩
-private theorem b92 : Good 96468992 97517568 := pass_sound (lo:=96468992) (len:=1048576) (base:=96464086) (cnt:=156) (by decide) (by decide) (by decide) t92.down
-set_option maxRecDepth 20000 in
+private theorem b92 : Good 96468992 97517568 := pass_sound t92.down
 private def t93 : PLift (pass 97517568 1048576 97512632 158 = true) := ⟨by decide +kernel⟩
-private theorem b93 : Good 97517568 98566144 := pass_sound (lo:=97517568) (len:=1048576) (base:=97512632) (cnt:=158) (by decide) (by decide) (by decide) t93.down
-set_option maxRecDepth 20000 in
+private theorem b93 : Good 97517568 98566144 := pass_sound t93.down
 private def t94 : PLift (pass 98566144 1048576 98560689 170 = true) := ⟨by decide +kernel⟩
-private theorem b94 : Good 98566144 99614720 := pass_sound (lo:=98566144) (len:=1048576) (base:=98560689) (cnt:=170) (by decide) (by decide) (by decide) t94.down
-set_option maxRecDepth 20000 in
+private theorem b94 : Good 98566144 99614720 := pass_sound t94.down
 private def t95 : PLift (pass 99614720 1048576 99609845 155 = true) := ⟨by decide +kernel⟩
-private theorem b95 : Good 99614720 100663296 := pass_sound (lo:=99614720) (len:=1048576) (base:=99609845) (cnt:=155) (by decide) (by decide) (by decide) t95.down
-set_option maxRecDepth 20000 in
+private theorem b95 : Good 99614720 100663296 := pass_sound t95.down
 private def t96 : PLift (pass 100663296 1048576 100657997 165 = true) := ⟨by decide +kernel⟩
-private theorem b96 : Good 100663296 101711872 := pass_sound (lo:=100663296) (len:=1048576) (base:=100657997) (cnt:=165) (by decide) (by decide) (by decide) t96.down
-set_option maxRecDepth 20000 in
+private theorem b96 : Good 100663296 101711872 := pass_sound t96.down
 private def t97 : PLift (pass 101711872 1048576 101705076 195 = true) := ⟨by decide +kernel⟩
-private theorem b97 : Good 101711872 102760448 := pass_sound (lo:=101711872) (len:=1048576) (base:=101705076) (cnt:=195) (by decide) (by decide) (by decide) t97.down
-set_option maxRecDepth 20000 in
+private theorem b97 : Good 101711872 102760448 := pass_sound t97.down
 private def t98 : PLift (pass 102760448 1048576 102755122 166 = true) := ⟨by decide +kernel⟩
-private theorem b98 : Good 102760448 103809024 := pass_sound (lo:=102760448) (len:=1048576) (base:=102755122) (cnt:=166) (by decide) (by decide) (by decide) t98.down
-set_option maxRecDepth 20000 in
+private theorem b98 : Good 102760448 103809024 := pass_sound t98.down
 private def t99 : PLift (pass 103809024 1048576 103801260 207 = true) := ⟨by decide +kernel⟩
-private theorem b99 : Good 103809024 104857600 := pass_sound (lo:=103809024) (len:=1048576) (base:=103801260) (cnt:=207) (by decide) (by decide) (by decide) t99.down
-set_option maxRecDepth 20000 in
+private theorem b99 : Good 103809024 104857600 := pass_sound t99.down
 private def t100 : PLift (pass 104857600 1048576 104851876 178 = true) := ⟨by decide +kernel⟩
-private theorem b100 : Good 104857600 105906176 := pass_sound (lo:=104857600) (len:=1048576) (base:=104851876) (cnt:=178) (by decide) (by decide) (by decide) t100.down
-set_option maxRecDepth 20000 in
+private theorem b100 : Good 104857600 105906176 := pass_sound t100.down
 private def t101 : PLift (pass 105906176 1048576 105898412 207 = true) := ⟨by decide +kernel⟩
-private theorem b101 : Good 105906176 106954752 := pass_sound (lo:=105906176) (len:=1048576) (base:=105898412) (cnt:=207) (by decide) (by decide) (by decide) t101.down
-set_option maxRecDepth 20000 in
+private theorem b101 : Good 105906176 106954752 := pass_sound t101.down
 private def t102 : PLift (pass 106954752 1048576 106949210 174 = true) := ⟨by decide +kernel⟩
-private theorem b102 : Good 106954752 108003328 := pass_sound (lo:=106954752) (len:=1048576) (base:=106949210) (cnt:=174) (by decide) (by decide) (by decide) t102.down
-set_option maxRecDepth 20000 in
+private theorem b102 : Good 106954752 108003328 := pass_sound t102.down
 private def t103 : PLift (pass 108003328 1048576 107997786 174 = true) := ⟨by decide +kernel⟩
-private theorem b103 : Good 108003328 109051904 := pass_sound (lo:=108003328) (len:=1048576) (base:=107997786) (cnt:=174) (by decide) (by decide) (by decide) t103.down
-set_option maxRecDepth 20000 in
+private theorem b103 : Good 108003328 109051904 := pass_sound t103.down
 private def t104 : PLift (pass 109051904 1048576 109045850 182 = true) := ⟨by decide +kernel⟩
-private theorem b104 : Good 109051904 110100480 := pass_sound (lo:=109051904) (len:=1048576) (base:=109045850) (cnt:=182) (by decide) (by decide) (by decide) t104.down
-set_option maxRecDepth 20000 in
+private theorem b104 : Good 109051904 110100480 := pass_sound t104.down
 private def t105 : PLift (pass 110100480 1048576 110094704 179 = true) := ⟨by decide +kernel⟩
-private theorem b105 : Good 110100480 111149056 := pass_sound (lo:=110100480) (len:=1048576) (base:=110094704) (cnt:=179) (by decide) (by decide) (by decide) t105.down
-set_option maxRecDepth 20000 in
+private theorem b105 : Good 110100480 111149056 := pass_sound t105.down
 private def t106 : PLift (pass 111149056 1048576 111144114 159 = true) := ⟨by decide +kernel⟩
-private theorem b106 : Good 111149056 112197632 := pass_sound (lo:=111149056) (len:=1048576) (base:=111144114) (cnt:=159) (by decide) (by decide) (by decide) t106.down
-set_option maxRecDepth 20000 in
+private theorem b106 : Good 111149056 112197632 := pass_sound t106.down
 private def t107 : PLift (pass 112197632 1048576 112192306 166 = true) := ⟨by decide +kernel⟩
-private theorem b107 : Good 112197632 113246208 := pass_sound (lo:=112197632) (len:=1048576) (base:=112192306) (cnt:=166) (by decide) (by decide) (by decide) t107.down
-set_option maxRecDepth 20000 in
+private theorem b107 : Good 112197632 113246208 := pass_sound t107.down
 private def t108 : PLift (pass 113246208 1048576 113241188 162 = true) := ⟨by decide +kernel⟩
-private theorem b108 : Good 113246208 114294784 := pass_sound (lo:=113246208) (len:=1048576) (base:=113241188) (cnt:=162) (by decide) (by decide) (by decide) t108.down
-set_option maxRecDepth 20000 in
+private theorem b108 : Good 113246208 114294784 := pass_sound t108.down
 private def t109 : PLift (pass 114294784 1048576 114289764 162 = true) := ⟨by decide +kernel⟩
-private theorem b109 : Good 114294784 115343360 := pass_sound (lo:=114294784) (len:=1048576) (base:=114289764) (cnt:=162) (by decide) (by decide) (by decide) t109.down
-set_option maxRecDepth 20000 in
+private theorem b109 : Good 114294784 115343360 := pass_sound t109.down
 private def t110 : PLift (pass 115343360 1048576 115336915 189 = true) := ⟨by decide +kernel⟩
-private theorem b110 : Good 115343360 116391936 := pass_sound (lo:=115343360) (len:=1048576) (base:=115336915) (cnt:=189) (by decide) (by decide) (by decide) t110.down
-set_option maxRecDepth 20000 in
+private theorem b110 : Good 115343360 116391936 := pass_sound t110.down
 private def t111 : PLift (pass 116391936 1048576 116386394 174 = true) := ⟨by decide +kernel⟩
-private theorem b111 : Good 116391936 117440512 := pass_sound (lo:=116391936) (len:=1048576) (base:=116386394) (cnt:=174) (by decide) (by decide) (by decide) t111.down
-set_option maxRecDepth 20000 in
+private theorem b111 : Good 116391936 117440512 := pass_sound t111.down
 private def t112 : PLift (pass 117440512 1048576 117435507 161 = true) := ⟨by decide +kernel⟩
-private theorem b112 : Good 117440512 118489088 := pass_sound (lo:=117440512) (len:=1048576) (base:=117435507) (cnt:=161) (by decide) (by decide) (by decide) t112.down
-set_option maxRecDepth 20000 in
+private theorem b112 : Good 117440512 118489088 := pass_sound t112.down
 private def t113 : PLift (pass 118489088 1048576 118481546 203 = true) := ⟨by decide +kernel⟩
-private theorem b113 : Good 118489088 119537664 := pass_sound (lo:=118489088) (len:=1048576) (base:=118481546) (cnt:=203) (by decide) (by decide) (by decide) t113.down
-set_option maxRecDepth 20000 in
+private theorem b113 : Good 118489088 119537664 := pass_sound t113.down
 private def t114 : PLift (pass 119537664 1048576 119532128 173 = true) := ⟨by decide +kernel⟩
-private theorem b114 : Good 119537664 120586240 := pass_sound (lo:=119537664) (len:=1048576) (base:=119532128) (cnt:=173) (by decide) (by decide) (by decide) t114.down
-set_option maxRecDepth 20000 in
+private theorem b114 : Good 119537664 120586240 := pass_sound t114.down
 private def t115 : PLift (pass 120586240 1048576 120581235 161 = true) := ⟨by decide +kernel⟩
-private theorem b115 : Good 120586240 121634816 := pass_sound (lo:=120586240) (len:=1048576) (base:=120581235) (cnt:=161) (by decide) (by decide) (by decide) t115.down
-set_option maxRecDepth 20000 in
+private theorem b115 : Good 120586240 121634816 := pass_sound t115.down
 private def t116 : PLift (pass 121634816 1048576 121629811 161 = true) := ⟨by decide +kernel⟩
-private theorem b116 : Good 121634816 122683392 := pass_sound (lo:=121634816) (len:=1048576) (base:=121629811) (cnt:=161) (by decide) (by decide) (by decide) t116.down
-set_option maxRecDepth 20000 in
+private theorem b116 : Good 121634816 122683392 := pass_sound t116.down
 private def t117 : PLift (pass 122683392 1048576 122678213 164 = true) := ⟨by decide +kernel⟩
-private theorem b117 : Good 122683392 123731968 := pass_sound (lo:=122683392) (len:=1048576) (base:=122678213) (cnt:=164) (by decide) (by decide) (by decide) t117.down
-set_option maxRecDepth 20000 in
+private theorem b117 : Good 122683392 123731968 := pass_sound t117.down
 private def t118 : PLift (pass 123731968 1048576 123725932 181 = true) := ⟨by decide +kernel⟩
-private theorem b118 : Good 123731968 124780544 := pass_sound (lo:=123731968) (len:=1048576) (base:=123725932) (cnt:=181) (by decide) (by decide) (by decide) t118.down
-set_option maxRecDepth 20000 in
+private theorem b118 : Good 123731968 124780544 := pass_sound t118.down
 private def t119 : PLift (pass 124780544 1048576 124772702 208 = true) := ⟨by decide +kernel⟩
-private theorem b119 : Good 124780544 125829120 := pass_sound (lo:=124780544) (len:=1048576) (base:=124772702) (cnt:=208) (by decide) (by decide) (by decide) t119.down
-set_option maxRecDepth 20000 in
+private theorem b119 : Good 124780544 125829120 := pass_sound t119.down
 private def t120 : PLift (pass 125829120 1048576 125823578 174 = true) := ⟨by decide +kernel⟩
-private theorem b120 : Good 125829120 126877696 := pass_sound (lo:=125829120) (len:=1048576) (base:=125823578) (cnt:=174) (by decide) (by decide) (by decide) t120.down
-set_option maxRecDepth 20000 in
+private theorem b120 : Good 125829120 126877696 := pass_sound t120.down
 private def t121 : PLift (pass 126877696 1048576 126872779 157 = true) := ⟨by decide +kernel⟩
-private theorem b121 : Good 126877696 127926272 := pass_sound (lo:=126877696) (len:=1048576) (base:=126872779) (cnt:=157) (by decide) (by decide) (by decide) t121.down
-set_option maxRecDepth 20000 in
+private theorem b121 : Good 126877696 127926272 := pass_sound t121.down
 private def t122 : PLift (pass 127926272 1048576 127919335 197 = true) := ⟨by decide +kernel⟩
-private theorem b122 : Good 127926272 128974848 := pass_sound (lo:=127926272) (len:=1048576) (base:=127919335) (cnt:=197) (by decide) (by decide) (by decide) t122.down
-set_option maxRecDepth 20000 in
+private theorem b122 : Good 127926272 128974848 := pass_sound t122.down
 private def t123 : PLift (pass 128974848 1048576 128967084 207 = true) := ⟨by decide +kernel⟩
-private theorem b123 : Good 128974848 130023424 := pass_sound (lo:=128974848) (len:=1048576) (base:=128967084) (cnt:=207) (by decide) (by decide) (by decide) t123.down
-set_option maxRecDepth 20000 in
+private theorem b123 : Good 128974848 130023424 := pass_sound t123.down
 private def t124 : PLift (pass 130023424 1048576 130015660 207 = true) := ⟨by decide +kernel⟩
-private theorem b124 : Good 130023424 131072000 := pass_sound (lo:=130023424) (len:=1048576) (base:=130015660) (cnt:=207) (by decide) (by decide) (by decide) t124.down
-set_option maxRecDepth 20000 in
+private theorem b124 : Good 130023424 131072000 := pass_sound t124.down
 private def t125 : PLift (pass 131072000 1048576 131066980 162 = true) := ⟨by decide +kernel⟩
-private theorem b125 : Good 131072000 132120576 := pass_sound (lo:=131072000) (len:=1048576) (base:=131066980) (cnt:=162) (by decide) (by decide) (by decide) t125.down
-set_option maxRecDepth 20000 in
+private theorem b125 : Good 131072000 132120576 := pass_sound t125.down
 private def t126 : PLift (pass 132120576 1048576 132114291 186 = true) := ⟨by decide +kernel⟩
-private theorem b126 : Good 132120576 133169152 := pass_sound (lo:=132120576) (len:=1048576) (base:=132114291) (cnt:=186) (by decide) (by decide) (by decide) t126.down
-set_option maxRecDepth 20000 in
+private theorem b126 : Good 132120576 133169152 := pass_sound t126.down
 private def t127 : PLift (pass 133169152 1048576 133164132 162 = true) := ⟨by decide +kernel⟩
-private theorem b127 : Good 133169152 134217728 := pass_sound (lo:=133169152) (len:=1048576) (base:=133164132) (cnt:=162) (by decide) (by decide) (by decide) t127.down
-set_option maxRecDepth 20000 in
+private theorem b127 : Good 133169152 134217728 := pass_sound t127.down
 private def t128 : PLift (pass 134217728 1048576 134212549 164 = true) := ⟨by decide +kernel⟩
-private theorem b128 : Good 134217728 135266304 := pass_sound (lo:=134217728) (len:=1048576) (base:=134212549) (cnt:=164) (by decide) (by decide) (by decide) t128.down
-set_option maxRecDepth 20000 in
+private theorem b128 : Good 134217728 135266304 := pass_sound t128.down
 private def t129 : PLift (pass 135266304 1048576 135258057 218 = true) := ⟨by decide +kernel⟩
-private theorem b129 : Good 135266304 136314880 := pass_sound (lo:=135266304) (len:=1048576) (base:=135258057) (cnt:=218) (by decide) (by decide) (by decide) t129.down
-set_option maxRecDepth 20000 in
+private theorem b129 : Good 135266304 136314880 := pass_sound t129.down
 private def t130 : PLift (pass 136314880 1048576 136308378 190 = true) := ⟨by decide +kernel⟩
-private theorem b130 : Good 136314880 137363456 := pass_sound (lo:=136314880) (len:=1048576) (base:=136308378) (cnt:=190) (by decide) (by decide) (by decide) t130.down
-set_option maxRecDepth 20000 in
+private theorem b130 : Good 136314880 137363456 := pass_sound t130.down
 private def t131 : PLift (pass 137363456 1048576 137357210 185 = true) := ⟨by decide +kernel⟩
-private theorem b131 : Good 137363456 138412032 := pass_sound (lo:=137363456) (len:=1048576) (base:=137357210) (cnt:=185) (by decide) (by decide) (by decide) t131.down
-set_option maxRecDepth 20000 in
+private theorem b131 : Good 137363456 138412032 := pass_sound t131.down
 private def t132 : PLift (pass 138412032 1048576 138406496 173 = true) := ⟨by decide +kernel⟩
-private theorem b132 : Good 138412032 139460608 := pass_sound (lo:=138412032) (len:=1048576) (base:=138406496) (cnt:=173) (by decide) (by decide) (by decide) t132.down
-set_option maxRecDepth 20000 in
+private theorem b132 : Good 138412032 139460608 := pass_sound t132.down
 private def t133 : PLift (pass 139460608 1048576 139451377 229 = true) := ⟨by decide +kernel⟩
-private theorem b133 : Good 139460608 140509184 := pass_sound (lo:=139460608) (len:=1048576) (base:=139451377) (cnt:=229) (by decide) (by decide) (by decide) t133.down
-set_option maxRecDepth 20000 in
+private theorem b133 : Good 139460608 140509184 := pass_sound t133.down
 private def t134 : PLift (pass 140509184 1048576 140503729 170 = true) := ⟨by decide +kernel⟩
-private theorem b134 : Good 140509184 141557760 := pass_sound (lo:=140509184) (len:=1048576) (base:=140503729) (cnt:=170) (by decide) (by decide) (by decide) t134.down
-set_option maxRecDepth 20000 in
+private theorem b134 : Good 140509184 141557760 := pass_sound t134.down
 private def t135 : PLift (pass 141557760 1048576 141552461 165 = true) := ⟨by decide +kernel⟩
-private theorem b135 : Good 141557760 142606336 := pass_sound (lo:=141557760) (len:=1048576) (base:=141552461) (cnt:=165) (by decide) (by decide) (by decide) t135.down
-set_option maxRecDepth 20000 in
+private theorem b135 : Good 141557760 142606336 := pass_sound t135.down
 private def t136 : PLift (pass 142606336 1048576 142600981 167 = true) := ⟨by decide +kernel⟩
-private theorem b136 : Good 142606336 143654912 := pass_sound (lo:=142606336) (len:=1048576) (base:=142600981) (cnt:=167) (by decide) (by decide) (by decide) t136.down
-set_option maxRecDepth 20000 in
+private theorem b136 : Good 142606336 143654912 := pass_sound t136.down
 private def t137 : PLift (pass 143654912 1048576 143649188 178 = true) := ⟨by decide +kernel⟩
-private theorem b137 : Good 143654912 144703488 := pass_sound (lo:=143654912) (len:=1048576) (base:=143649188) (cnt:=178) (by decide) (by decide) (by decide) t137.down
-set_option maxRecDepth 20000 in
+private theorem b137 : Good 143654912 144703488 := pass_sound t137.down
 private def t138 : PLift (pass 144703488 1048576 144698046 168 = true) := ⟨by decide +kernel⟩
-private theorem b138 : Good 144703488 145752064 := pass_sound (lo:=144703488) (len:=1048576) (base:=144698046) (cnt:=168) (by decide) (by decide) (by decide) t138.down
-set_option maxRecDepth 20000 in
+private theorem b138 : Good 144703488 145752064 := pass_sound t138.down
 private def t139 : PLift (pass 145752064 1048576 145747059 161 = true) := ⟨by decide +kernel⟩
-private theorem b139 : Good 145752064 146800640 := pass_sound (lo:=145752064) (len:=1048576) (base:=145747059) (cnt:=161) (by decide) (by decide) (by decide) t139.down
-set_option maxRecDepth 20000 in
+private theorem b139 : Good 145752064 146800640 := pass_sound t139.down
 private def t140 : PLift (pass 146800640 1048576 146795185 170 = true) := ⟨by decide +kernel⟩
-private theorem b140 : Good 146800640 147849216 := pass_sound (lo:=146800640) (len:=1048576) (base:=146795185) (cnt:=170) (by decide) (by decide) (by decide) t140.down
-set_option maxRecDepth 20000 in
+private theorem b140 : Good 146800640 147849216 := pass_sound t140.down
 private def t141 : PLift (pass 147849216 1048576 147843492 178 = true) := ⟨by decide +kernel⟩
-private theorem b141 : Good 147849216 148897792 := pass_sound (lo:=147849216) (len:=1048576) (base:=147843492) (cnt:=178) (by decide) (by decide) (by decide) t141.down
-set_option maxRecDepth 20000 in
+private theorem b141 : Good 147849216 148897792 := pass_sound t141.down
 private def t142 : PLift (pass 148897792 1048576 148892827 160 = true) := ⟨by decide +kernel⟩
-private theorem b142 : Good 148897792 149946368 := pass_sound (lo:=148897792) (len:=1048576) (base:=148892827) (cnt:=160) (by decide) (by decide) (by decide) t142.down
-set_option maxRecDepth 20000 in
+private theorem b142 : Good 148897792 149946368 := pass_sound t142.down
 private def t143 : PLift (pass 149946368 1048576 149939989 188 = true) := ⟨by decide +kernel⟩
-private theorem b143 : Good 149946368 150994944 := pass_sound (lo:=149946368) (len:=1048576) (base:=149939989) (cnt:=188) (by decide) (by decide) (by decide) t143.down
-set_option maxRecDepth 20000 in
+private theorem b143 : Good 149946368 150994944 := pass_sound t143.down
 private def t144 : PLift (pass 150994944 1048576 150989043 180 = true) := ⟨by decide +kernel⟩
-private theorem b144 : Good 150994944 152043520 := pass_sound (lo:=150994944) (len:=1048576) (base:=150989043) (cnt:=180) (by decide) (by decide) (by decide) t144.down
-set_option maxRecDepth 20000 in
+private theorem b144 : Good 150994944 152043520 := pass_sound t144.down
 private def t145 : PLift (pass 152043520 1048576 152036580 198 = true) := ⟨by decide +kernel⟩
-private theorem b145 : Good 152043520 153092096 := pass_sound (lo:=152043520) (len:=1048576) (base:=152036580) (cnt:=198) (by decide) (by decide) (by decide) t145.down
-set_option maxRecDepth 20000 in
+private theorem b145 : Good 152043520 153092096 := pass_sound t145.down
 private def t146 : PLift (pass 153092096 1048576 153086537 175 = true) := ⟨by decide +kernel⟩
-private theorem b146 : Good 153092096 154140672 := pass_sound (lo:=153092096) (len:=1048576) (base:=153086537) (cnt:=175) (by decide) (by decide) (by decide) t146.down
-set_option maxRecDepth 20000 in
+private theorem b146 : Good 153092096 154140672 := pass_sound t146.down
 private def t147 : PLift (pass 154140672 1048576 154134293 188 = true) := ⟨by decide +kernel⟩
-private theorem b147 : Good 154140672 155189248 := pass_sound (lo:=154140672) (len:=1048576) (base:=154134293) (cnt:=188) (by decide) (by decide) (by decide) t147.down
-set_option maxRecDepth 20000 in
+private theorem b147 : Good 154140672 155189248 := pass_sound t147.down
 private def t148 : PLift (pass 155189248 1048576 155183793 170 = true) := ⟨by decide +kernel⟩
-private theorem b148 : Good 155189248 156237824 := pass_sound (lo:=155189248) (len:=1048576) (base:=155183793) (cnt:=170) (by decide) (by decide) (by decide) t148.down
-set_option maxRecDepth 20000 in
+private theorem b148 : Good 155189248 156237824 := pass_sound t148.down
 private def t149 : PLift (pass 156237824 1048576 156231517 187 = true) := ⟨by decide +kernel⟩
-private theorem b149 : Good 156237824 157286400 := pass_sound (lo:=156237824) (len:=1048576) (base:=156231517) (cnt:=187) (by decide) (by decide) (by decide) t149.down
-set_option maxRecDepth 20000 in
+private theorem b149 : Good 156237824 157286400 := pass_sound t149.down
 private def t150 : PLift (pass 157286400 1048576 157280921 171 = true) := ⟨by decide +kernel⟩
-private theorem b150 : Good 157286400 158334976 := pass_sound (lo:=157286400) (len:=1048576) (base:=157280921) (cnt:=171) (by decide) (by decide) (by decide) t150.down
-set_option maxRecDepth 20000 in
+private theorem b150 : Good 157286400 158334976 := pass_sound t150.down
 private def t151 : PLift (pass 158334976 1048576 158329252 178 = true) := ⟨by decide +kernel⟩
-private theorem b151 : Good 158334976 159383552 := pass_sound (lo:=158334976) (len:=1048576) (base:=158329252) (cnt:=178) (by decide) (by decide) (by decide) t151.down
-set_option maxRecDepth 20000 in
+private theorem b151 : Good 158334976 159383552 := pass_sound t151.down
 private def t152 : PLift (pass 159383552 1048576 159378587 160 = true) := ⟨by decide +kernel⟩
-private theorem b152 : Good 159383552 160432128 := pass_sound (lo:=159383552) (len:=1048576) (base:=159378587) (cnt:=160) (by decide) (by decide) (by decide) t152.down
-set_option maxRecDepth 20000 in
+private theorem b152 : Good 159383552 160432128 := pass_sound t152.down
 private def t153 : PLift (pass 160432128 1048576 160427186 159 = true) := ⟨by decide +kernel⟩
-private theorem b153 : Good 160432128 161480704 := pass_sound (lo:=160432128) (len:=1048576) (base:=160427186) (cnt:=159) (by decide) (by decide) (by decide) t153.down
-set_option maxRecDepth 20000 in
+private theorem b153 : Good 160432128 161480704 := pass_sound t153.down
 private def t154 : PLift (pass 161480704 1048576 161475012 177 = true) := ⟨by decide +kernel⟩
-private theorem b154 : Good 161480704 162529280 := pass_sound (lo:=161480704) (len:=1048576) (base:=161475012) (cnt:=177) (by decide) (by decide) (by decide) t154.down
-set_option maxRecDepth 20000 in
+private theorem b154 : Good 161480704 162529280 := pass_sound t154.down
 private def t155 : PLift (pass 162529280 1048576 162524374 156 = true) := ⟨by decide +kernel⟩
-private theorem b155 : Good 162529280 163577856 := pass_sound (lo:=162529280) (len:=1048576) (base:=162524374) (cnt:=156) (by decide) (by decide) (by decide) t155.down
-set_option maxRecDepth 20000 in
+private theorem b155 : Good 162529280 163577856 := pass_sound t155.down
 private def t156 : PLift (pass 163577856 1048576 163572314 174 = true) := ⟨by decide +kernel⟩
-private theorem b156 : Good 163577856 164626432 := pass_sound (lo:=163577856) (len:=1048576) (base:=163572314) (cnt:=174) (by decide) (by decide) (by decide) t156.down
-set_option maxRecDepth 20000 in
+private theorem b156 : Good 163577856 164626432 := pass_sound t156.down
 private def t157 : PLift (pass 164626432 1048576 164620980 169 = true) := ⟨by decide +kernel⟩
-private theorem b157 : Good 164626432 165675008 := pass_sound (lo:=164626432) (len:=1048576) (base:=164620980) (cnt:=169) (by decide) (by decide) (by decide) t157.down
-set_option maxRecDepth 20000 in
+private theorem b157 : Good 164626432 165675008 := pass_sound t157.down
 private def t158 : PLift (pass 165675008 1048576 165668302 192 = true) := ⟨by decide +kernel⟩
-private theorem b158 : Good 165675008 166723584 := pass_sound (lo:=165675008) (len:=1048576) (base:=165668302) (cnt:=192) (by decide) (by decide) (by decide) t158.down
-set_option maxRecDepth 20000 in
+private theorem b158 : Good 165675008 166723584 := pass_sound t158.down
 private def t159 : PLift (pass 166723584 1048576 166713558 244 = true) := ⟨by decide +kernel⟩
-private theorem b159 : Good 166723584 167772160 := pass_sound (lo:=166723584) (len:=1048576) (base:=166713558) (cnt:=244) (by decide) (by decide) (by decide) t159.down
-set_option maxRecDepth 20000 in
+private theorem b159 : Good 166723584 167772160 := pass_sound t159.down
 private def t160 : PLift (pass 167772160 1048576 167766624 173 = true) := ⟨by decide +kernel⟩
-private theorem b160 : Good 167772160 168820736 := pass_sound (lo:=167772160) (len:=1048576) (base:=167766624) (cnt:=173) (by decide) (by decide) (by decide) t160.down
-set_option maxRecDepth 20000 in
+private theorem b160 : Good 167772160 168820736 := pass_sound t160.down
 private def t161 : PLift (pass 168820736 1048576 168815410 166 = true) := ⟨by decide +kernel⟩
-private theorem b161 : Good 168820736 169869312 := pass_sound (lo:=168820736) (len:=1048576) (base:=168815410) (cnt:=166) (by decide) (by decide) (by decide) t161.down
-set_option maxRecDepth 20000 in
+private theorem b161 : Good 168820736 169869312 := pass_sound t161.down
 private def t162 : PLift (pass 169869312 1048576 169864307 161 = true) := ⟨by decide +kernel⟩
-private theorem b162 : Good 169869312 170917888 := pass_sound (lo:=169869312) (len:=1048576) (base:=169864307) (cnt:=161) (by decide) (by decide) (by decide) t162.down
-set_option maxRecDepth 20000 in
+private theorem b162 : Good 169869312 170917888 := pass_sound t162.down
 private def t163 : PLift (pass 170917888 1048576 170912409 171 = true) := ⟨by decide +kernel⟩
-private theorem b163 : Good 170917888 171966464 := pass_sound (lo:=170917888) (len:=1048576) (base:=170912409) (cnt:=171) (by decide) (by decide) (by decide) t163.down
-set_option maxRecDepth 20000 in
+private theorem b163 : Good 170917888 171966464 := pass_sound t163.down
 private def t164 : PLift (pass 171966464 1048576 171960740 178 = true) := ⟨by decide +kernel⟩
-private theorem b164 : Good 171966464 173015040 := pass_sound (lo:=171966464) (len:=1048576) (base:=171960740) (cnt:=178) (by decide) (by decide) (by decide) t164.down
-set_option maxRecDepth 20000 in
+private theorem b164 : Good 171966464 173015040 := pass_sound t164.down
 private def t165 : PLift (pass 173015040 1048576 173008986 182 = true) := ⟨by decide +kernel⟩
-private theorem b165 : Good 173015040 174063616 := pass_sound (lo:=173015040) (len:=1048576) (base:=173008986) (cnt:=182) (by decide) (by decide) (by decide) t165.down
-set_option maxRecDepth 20000 in
+private theorem b165 : Good 173015040 174063616 := pass_sound t165.down
 private def t166 : PLift (pass 174063616 1048576 174057924 177 = true) := ⟨by decide +kernel⟩
-private theorem b166 : Good 174063616 175112192 := pass_sound (lo:=174063616) (len:=1048576) (base:=174057924) (cnt:=177) (by decide) (by decide) (by decide) t166.down
-set_option maxRecDepth 20000 in
+private theorem b166 : Good 174063616 175112192 := pass_sound t166.down
 private def t167 : PLift (pass 175112192 1048576 175107187 161 = true) := ⟨by decide +kernel⟩
-private theorem b167 : Good 175112192 176160768 := pass_sound (lo:=175112192) (len:=1048576) (base:=175107187) (cnt:=161) (by decide) (by decide) (by decide) t167.down
-set_option maxRecDepth 20000 in
+private theorem b167 : Good 175112192 176160768 := pass_sound t167.down
 private def t168 : PLift (pass 176160768 1048576 176155244 172 = true) := ⟨by decide +kernel⟩
-private theorem b168 : Good 176160768 177209344 := pass_sound (lo:=176160768) (len:=1048576) (base:=176155244) (cnt:=172) (by decide) (by decide) (by decide) t168.down
-set_option maxRecDepth 20000 in
+private theorem b168 : Good 176160768 177209344 := pass_sound t168.down
 private def t169 : PLift (pass 177209344 1048576 177203290 182 = true) := ⟨by decide +kernel⟩
-private theorem b169 : Good 177209344 178257920 := pass_sound (lo:=177209344) (len:=1048576) (base:=177203290) (cnt:=182) (by decide) (by decide) (by decide) t169.down
-set_option maxRecDepth 20000 in
+private theorem b169 : Good 177209344 178257920 := pass_sound t169.down
 private def t170 : PLift (pass 178257920 1048576 178252900 162 = true) := ⟨by decide +kernel⟩
-private theorem b170 : Good 178257920 179306496 := pass_sound (lo:=178257920) (len:=1048576) (base:=178252900) (cnt:=162) (by decide) (by decide) (by decide) t170.down
-set_option maxRecDepth 20000 in
+private theorem b170 : Good 178257920 179306496 := pass_sound t170.down
 private def t171 : PLift (pass 179306496 1048576 179301476 162 = true) := ⟨by decide +kernel⟩
-private theorem b171 : Good 179306496 180355072 := pass_sound (lo:=179306496) (len:=1048576) (base:=179301476) (cnt:=162) (by decide) (by decide) (by decide) t171.down
-set_option maxRecDepth 20000 in
+private theorem b171 : Good 179306496 180355072 := pass_sound t171.down
 private def t172 : PLift (pass 180355072 1048576 180348787 186 = true) := ⟨by decide +kernel⟩
-private theorem b172 : Good 180355072 181403648 := pass_sound (lo:=180355072) (len:=1048576) (base:=180348787) (cnt:=186) (by decide) (by decide) (by decide) t172.down
-set_option maxRecDepth 20000 in
+private theorem b172 : Good 180355072 181403648 := pass_sound t172.down
 private def t173 : PLift (pass 181403648 1048576 181398551 163 = true) := ⟨by decide +kernel⟩
-private theorem b173 : Good 181403648 182452224 := pass_sound (lo:=181403648) (len:=1048576) (base:=181398551) (cnt:=163) (by decide) (by decide) (by decide) t173.down
-set_option maxRecDepth 20000 in
+private theorem b173 : Good 181403648 182452224 := pass_sound t173.down
 private def t174 : PLift (pass 182452224 1048576 182447450 153 = true) := ⟨by decide +kernel⟩
-private theorem b174 : Good 182452224 183500800 := pass_sound (lo:=182452224) (len:=1048576) (base:=182447450) (cnt:=153) (by decide) (by decide) (by decide) t174.down
-set_option maxRecDepth 20000 in
+private theorem b174 : Good 182452224 183500800 := pass_sound t174.down
 private def t175 : PLift (pass 183500800 1048576 183495108 177 = true) := ⟨by decide +kernel⟩
-private theorem b175 : Good 183500800 184549376 := pass_sound (lo:=183500800) (len:=1048576) (base:=183495108) (cnt:=177) (by decide) (by decide) (by decide) t175.down
-set_option maxRecDepth 20000 in
+private theorem b175 : Good 183500800 184549376 := pass_sound t175.down
 private def t176 : PLift (pass 184549376 1048576 184543817 175 = true) := ⟨by decide +kernel⟩
-private theorem b176 : Good 184549376 185597952 := pass_sound (lo:=184549376) (len:=1048576) (base:=184543817) (cnt:=175) (by decide) (by decide) (by decide) t176.down
-set_option maxRecDepth 20000 in
+private theorem b176 : Good 184549376 185597952 := pass_sound t176.down
 private def t177 : PLift (pass 185597952 1048576 185590517 202 = true) := ⟨by decide +kernel⟩
-private theorem b177 : Good 185597952 186646528 := pass_sound (lo:=185597952) (len:=1048576) (base:=185590517) (cnt:=202) (by decide) (by decide) (by decide) t177.down
-set_option maxRecDepth 20000 in
+private theorem b177 : Good 185597952 186646528 := pass_sound t177.down
 private def t178 : PLift (pass 186646528 1048576 186641622 156 = true) := ⟨by decide +kernel⟩
-private theorem b178 : Good 186646528 187695104 := pass_sound (lo:=186646528) (len:=1048576) (base:=186641622) (cnt:=156) (by decide) (by decide) (by decide) t178.down
-set_option maxRecDepth 20000 in
+private theorem b178 : Good 186646528 187695104 := pass_sound t178.down
 private def t179 : PLift (pass 187695104 1048576 187688393 193 = true) := ⟨by decide +kernel⟩
-private theorem b179 : Good 187695104 188743680 := pass_sound (lo:=187695104) (len:=1048576) (base:=187688393) (cnt:=193) (by decide) (by decide) (by decide) t179.down
-set_option maxRecDepth 20000 in
+private theorem b179 : Good 187695104 188743680 := pass_sound t179.down
 private def t180 : PLift (pass 188743680 1048576 188737644 181 = true) := ⟨by decide +kernel⟩
-private theorem b180 : Good 188743680 189792256 := pass_sound (lo:=188743680) (len:=1048576) (base:=188737644) (cnt:=181) (by decide) (by decide) (by decide) t180.down
-set_option maxRecDepth 20000 in
+private theorem b180 : Good 188743680 189792256 := pass_sound t180.down
 private def t181 : PLift (pass 189792256 1048576 189785971 186 = true) := ⟨by decide +kernel⟩
-private theorem b181 : Good 189792256 190840832 := pass_sound (lo:=189792256) (len:=1048576) (base:=189785971) (cnt:=186) (by decide) (by decide) (by decide) t181.down
-set_option maxRecDepth 20000 in
+private theorem b181 : Good 189792256 190840832 := pass_sound t181.down
 private def t182 : PLift (pass 190840832 1048576 190832990 208 = true) := ⟨by decide +kernel⟩
-private theorem b182 : Good 190840832 191889408 := pass_sound (lo:=190840832) (len:=1048576) (base:=190832990) (cnt:=208) (by decide) (by decide) (by decide) t182.down
-set_option maxRecDepth 20000 in
+private theorem b182 : Good 190840832 191889408 := pass_sound t182.down
 private def t183 : PLift (pass 191889408 1048576 191883684 178 = true) := ⟨by decide +kernel⟩
-private theorem b183 : Good 191889408 192937984 := pass_sound (lo:=191889408) (len:=1048576) (base:=191883684) (cnt:=178) (by decide) (by decide) (by decide) t183.down
-set_option maxRecDepth 20000 in
+private theorem b183 : Good 191889408 192937984 := pass_sound t183.down
 private def t184 : PLift (pass 192937984 1048576 192933078 156 = true) := ⟨by decide +kernel⟩
-private theorem b184 : Good 192937984 193986560 := pass_sound (lo:=192937984) (len:=1048576) (base:=192933078) (cnt:=156) (by decide) (by decide) (by decide) t184.down
-set_option maxRecDepth 20000 in
+private theorem b184 : Good 192937984 193986560 := pass_sound t184.down
 private def t185 : PLift (pass 193986560 1048576 193981108 169 = true) := ⟨by decide +kernel⟩
-private theorem b185 : Good 193986560 195035136 := pass_sound (lo:=193986560) (len:=1048576) (base:=193981108) (cnt:=169) (by decide) (by decide) (by decide) t185.down
-set_option maxRecDepth 20000 in
+private theorem b185 : Good 193986560 195035136 := pass_sound t185.down
 private def t186 : PLift (pass 195035136 1048576 195029957 164 = true) := ⟨by decide +kernel⟩
-private theorem b186 : Good 195035136 196083712 := pass_sound (lo:=195035136) (len:=1048576) (base:=195029957) (cnt:=164) (by decide) (by decide) (by decide) t186.down
-set_option maxRecDepth 20000 in
+private theorem b186 : Good 195035136 196083712 := pass_sound t186.down
 private def t187 : PLift (pass 196083712 1048576 196078260 169 = true) := ⟨by decide +kernel⟩
-private theorem b187 : Good 196083712 197132288 := pass_sound (lo:=196083712) (len:=1048576) (base:=196078260) (cnt:=169) (by decide) (by decide) (by decide) t187.down
-set_option maxRecDepth 20000 in
+private theorem b187 : Good 196083712 197132288 := pass_sound t187.down
 private def t188 : PLift (pass 197132288 1048576 197125843 189 = true) := ⟨by decide +kernel⟩
-private theorem b188 : Good 197132288 198180864 := pass_sound (lo:=197132288) (len:=1048576) (base:=197125843) (cnt:=189) (by decide) (by decide) (by decide) t188.down
-set_option maxRecDepth 20000 in
+private theorem b188 : Good 197132288 198180864 := pass_sound t188.down
 private def t189 : PLift (pass 198180864 1048576 198172617 218 = true) := ⟨by decide +kernel⟩
-private theorem b189 : Good 198180864 199229440 := pass_sound (lo:=198180864) (len:=1048576) (base:=198172617) (cnt:=218) (by decide) (by decide) (by decide) t189.down
-set_option maxRecDepth 20000 in
+private theorem b189 : Good 198180864 199229440 := pass_sound t189.down
 private def t190 : PLift (pass 199229440 770561 199222783 191 = true) := ⟨by decide +kernel⟩
-private theorem b190 : Good 199229440 200000001 := pass_sound (lo:=199229440) (len:=770561) (base:=199222783) (cnt:=191) (by decide) (by decide) (by decide) t190.down
+private theorem b190 : Good 199229440 200000001 := pass_sound t190.down
 private theorem group0_0 : Good 3 2097152 := join b0 b1
 private theorem group0_1 : Good 2097152 4194304 := join b2 b3
 private theorem group0_2 : Good 4194304 6291456 := join b4 b5
