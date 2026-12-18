@@ -246,35 +246,21 @@ private lemma recurrence (n : ℕ) (hn : 5 < n) :
     rw [od (p + 3) (by omega), od (p + 2) (by omega), od (p + 1) (by omega), od (p + 0) (by omega)]
     ring
 
-private lemma v0 : (a 0 : ℚ) = 1 := by exact_mod_cast (show a 0 = 1 by decide)
-private lemma v1 : (a 1 : ℚ) = 2 := by exact_mod_cast (show a 1 = 2 by decide)
-private lemma v2 : (a 2 : ℚ) = 3 := by exact_mod_cast (show a 2 = 3 by decide)
-private lemma v3 : (a 3 : ℚ) = 12 := by exact_mod_cast (show a 3 = 12 by decide)
-private lemma v4 : (a 4 : ℚ) = 7 := by exact_mod_cast (show a 4 = 7 by decide)
-private lemma v5 : (a 5 : ℚ) = 56 := by exact_mod_cast (show a 5 = 56 by decide)
 
-private lemma recD (m : ℕ) : (1 : ℚ) * (a (m + 6) : ℚ) + (-7 : ℚ) * (a (m + 4) : ℚ) + (14 : ℚ) * (a (m + 2) : ℚ) + (-8 : ℚ) * (a m : ℚ) = 0 := by
+private lemma hr (m : ℕ) : (a (m + 6) : ℚ) = 7 * a (m + 4) - 14 * a (m + 2) + 8 * a m := by
   have h := recurrence (m + 6) (by omega)
-  rw [show m + 6 - 2 = m + 4 by omega, show m + 6 - 4 = m + 2 by omega, show m + 6 - 6 = m by omega] at h
+  simp only [Nat.reduceSubDiff] at h
   linarith
 
 private lemma generating_function : PowerSeries.mk (fun n => (a n : ℚ)) * ((1 - X) * (1 + X) * (1 - 2 * X) * (1 + 2 * X) * (1 - 2 * X ^ 2) : PowerSeries ℚ) = 1 + 2 * X - 4 * X ^ 2 - 2 * X ^ 3 := by
-  have el : ∀ S : PowerSeries ℚ, S * ((1 - X) * (1 + X) * (1 - 2 * X) * (1 + 2 * X) * (1 - 2 * X ^ 2) : PowerSeries ℚ) = PowerSeries.C (1 : ℚ) * (S * X ^ 0) + PowerSeries.C (-7 : ℚ) * (S * X ^ 2) + PowerSeries.C (14 : ℚ) * (S * X ^ 4) + PowerSeries.C (-8 : ℚ) * (S * X ^ 6) := by
-    intro S
-    simp only [map_neg, map_one, map_ofNat]
-    ring
-  have er : (1 + 2 * X - 4 * X ^ 2 - 2 * X ^ 3 : PowerSeries ℚ) = (X ^ 0 : PowerSeries ℚ) * PowerSeries.C (1 : ℚ) + (X ^ 1 : PowerSeries ℚ) * PowerSeries.C (2 : ℚ) + (X ^ 2 : PowerSeries ℚ) * PowerSeries.C (-4 : ℚ) + (X ^ 3 : PowerSeries ℚ) * PowerSeries.C (-2 : ℚ) := by
-    simp only [map_neg, map_one, map_ofNat]
-    ring
-  rw [el, er]
-  ext n
-  simp only [map_add, PowerSeries.coeff_C_mul, PowerSeries.coeff_mul_C, PowerSeries.coeff_mul_X_pow', PowerSeries.coeff_X_pow, PowerSeries.coeff_mk]
-  rcases Nat.lt_or_ge n 6 with h | h
-  · interval_cases n <;> norm_num [v0, v1, v2, v3, v4, v5]
-  · obtain ⟨m, rfl⟩ : ∃ m, n = m + 6 := ⟨n - 6, by omega⟩
-    have hr := recD m
-    simp
-    linarith
+  have e : ∀ (c : ℕ) [c.AtLeastTwo] k (p : PowerSeries ℚ), PowerSeries.coeff k (OfNat.ofNat c * p) = OfNat.ofNat c * PowerSeries.coeff k p :=
+    fun c _ k p => by rw [← map_ofNat PowerSeries.C, PowerSeries.coeff_C_mul]
+  obtain ⟨h0, h1, h2, h3, h4, h5⟩ : (a 0 : ℚ) = 1 ∧ (a 1 : ℚ) = 2 ∧ (a 2 : ℚ) = 3 ∧ (a 3 : ℚ) = 12 ∧ (a 4 : ℚ) = 7 ∧ (a 5 : ℚ) = 56 := by
+    exact_mod_cast (show a 0 = 1 ∧ a 1 = 2 ∧ a 2 = 3 ∧ a 3 = 12 ∧ a 4 = 7 ∧ a 5 = 56 by decide)
+  ext k
+  rw [show ∀ g : PowerSeries ℚ, g * ((1 - X) * (1 + X) * (1 - 2 * X) * (1 + 2 * X) * (1 - 2 * X ^ 2) : PowerSeries ℚ) = g - 7 * (g * X ^ 2) + 14 * (g * X ^ 4) - 8 * (g * X ^ 6) by intro; ring]
+  rcases k with _|_|_|_|_|_|k <;> simp [e, PowerSeries.coeff_mul_X_pow', PowerSeries.coeff_X_pow, PowerSeries.coeff_X, h0, h1, h2, h3, h4, h5, hr,
+    -PowerSeries.coeff_zero_eq_constantCoeff] <;> (try norm_num) <;> ring
 
 end OMA.Proof_oeis_a282417
 

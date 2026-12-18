@@ -6,6 +6,8 @@ import Mathlib.Tactic.Ring
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.LinearCombination
 import Mathlib.FieldTheory.Finite.Basic
+-- oeis-a352408: shorter proof (unused auxiliary lemmas removed)
+-- Credit: @yongukpark
 
 /-! # The integral normalization in Hanna's coefficient conjectures
 
@@ -297,26 +299,6 @@ theorem reduce_diff (p : ℕ) (v : ℤ⟦X⟧) (n : ℕ) (hn : 0<n) :
   rw [← reduce_derivative,← map_pow,← map_mul,coeff_reduce,← normalized_derivative v hn]
   push_cast
   rfl
-
-theorem normalized_bezout (v : ℤ⟦X⟧) (n : ℕ) (hn : 0<n) :
-    normalized v n=coeff (n+1) (v^expnt n)-
-      (2*(n:ℤ)-1)*coeff n (v^(expnt n-1)*derivative ℤ v) := by
-  rw [← normalized_mul v hn,← normalized_derivative v hn,exponent_identity]
-  ring
-
-/-- Reduction of the normalized integral coefficient depends only on the
-reduced series, even when the prime divides the denominator. -/
-theorem normalized_congr_of_reduce {p : ℕ} {v w : ℤ⟦X⟧}
-    (h : reduce p v=reduce p w) (n : ℕ) (hn : 0<n) :
-    (normalized v n:ZMod p)=(normalized w n:ZMod p) := by
-  rw [normalized_bezout v n hn,normalized_bezout w n hn]
-  push_cast
-  have raw (g : ℤ⟦X⟧) : ((coeff (n+1) (g^expnt n):ℤ):ZMod p)=
-      coeff (n+1) ((reduce p g)^expnt n) := by rw [← coeff_reduce p,map_pow]
-  have diff (g : ℤ⟦X⟧) : ((coeff n (g^(expnt n-1)*derivative ℤ g):ℤ):ZMod p)=
-      coeff n ((reduce p g)^(expnt n-1)*derivative (ZMod p) (reduce p g)) := by
-    rw [← coeff_reduce p,map_mul,map_pow,reduce_derivative]
-  rw [raw v,raw w,diff v,diff w,h]
 
 def cat₃ : Ternary.R := reduce 3 catalanZ
 

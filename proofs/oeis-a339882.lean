@@ -78,19 +78,11 @@ theorem three (p : ℕ) (hp : p.Prime) (h3 : p % 8 = 3) :
     · -- a smaller Pell solution `(t, s)`
       have hwpos : 0 < w := by omega
       have hspos : 0 < s := by
-        rcases Nat.eq_zero_or_pos s with h0 | h0
-        · rw [h0] at hs
-          simp at hs
-          rw [hs] at e2
-          simp at e2
-          rcases e2 with e2 | e2
-          · exact absurd e2 hp.ne_zero
-          · omega
-        · exact h0
-      have htpos : 0 < t := by
-        rcases Nat.eq_zero_or_pos t with h0 | h0
-        · rw [h0] at ht; simp at ht
-        · exact h0
+        apply Nat.pos_of_ne_zero
+        intro h
+        subst s
+        simp_all [hp.ne_zero]
+      have htpos : 0 < t := by nlinarith
       have hst : s * t = w := by
         have : p * (s * t) ^ 2 = p * w ^ 2 := by rw [← e2, ht, hs]; ring
         have := Nat.eq_of_mul_eq_mul_left hp.pos this
@@ -105,10 +97,7 @@ theorem three (p : ℕ) (hp : p.Prime) (h3 : p % 8 = 3) :
       rw [Nat.add_mod, Nat.mul_mod, h3] at e
       have := sq_mod8 s; have := sq_mod8 t; omega
   -- `x0 - 1` and `x0 + 1` are coprime with product `p y0²`
-  have hx1 : 1 ≤ x0 := by
-    rcases Nat.eq_zero_or_pos x0 with h0 | h0
-    · rw [h0] at hx0; simp at hx0
-    · exact h0
+  have hx1 : 1 ≤ x0 := by nlinarith [hx0]
   obtain ⟨m, rfl⟩ : ∃ m, x0 = m + 1 := ⟨x0 - 1, by omega⟩
   have hm : m * (m + 2) = p * y0 ^ 2 := by nlinarith [hx0]
   have hcop : Nat.Coprime m (m + 2) := by

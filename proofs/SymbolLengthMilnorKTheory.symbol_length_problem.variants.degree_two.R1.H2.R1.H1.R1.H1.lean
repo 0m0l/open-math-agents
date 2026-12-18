@@ -88,20 +88,6 @@ private lemma sym_steinberg (a b : Fˣ) (h : (a : F) + (b : F) = 1) :
     AddSubgroup.subset_closure (K2Gen.steinberg a b h)
   exact (QuotientAddGroup.eq_zero_iff _).mpr hmem
 
-private lemma K2_nsmul_p (x : K2 F p) : p • x = 0 := by
-  induction x using QuotientAddGroup.induction_on with
-  | H z =>
-    induction z using FreeAbelianGroup.induction_on with
-    | zero => simp
-    | of ab => exact sym_nsmul_p ab.1 ab.2
-    | neg ab _ =>
-      change p • (-sym F p ab.1 ab.2) = 0
-      have h := nsmul_add (-sym F p ab.1 ab.2) (sym F p ab.1 ab.2) p
-      rw [neg_add_cancel, nsmul_zero, sym_nsmul_p, add_zero] at h
-      exact h.symm
-    | add z₁ z₂ ih₁ ih₂ =>
-      rw [QuotientAddGroup.mk_add, nsmul_add, ih₁, ih₂, add_zero]
-
 private lemma sym_one_left (b : Fˣ) : sym F p 1 b = 0 := by
   have h := sym_mul_left (F := F) (p := p) 1 1 b
   rw [one_mul] at h
@@ -122,30 +108,10 @@ private lemma sym_inv_right (a b : Fˣ) : sym F p a b⁻¹ = -sym F p a b := by
   rw [mul_inv_cancel, sym_one_right] at h
   exact eq_neg_of_add_eq_zero_right h.symm
 
-private lemma sym_pow_left (a b : Fˣ) (n : ℕ) : sym F p (a ^ n) b = n • sym F p a b := by
-  induction n with
-  | zero => simp [sym_one_left]
-  | succ n ih => rw [pow_succ, sym_mul_left, ih, succ_nsmul]
-
 private lemma sym_pow_right (a b : Fˣ) (n : ℕ) : sym F p a (b ^ n) = n • sym F p a b := by
   induction n with
   | zero => simp [sym_one_right]
   | succ n ih => rw [pow_succ, sym_mul_right, ih, succ_nsmul]
-
-private lemma sym_zpow_left (a b : Fˣ) (n : ℤ) : sym F p (a ^ n) b = n • sym F p a b := by
-  cases n with
-  | ofNat n => simpa using sym_pow_left a b n
-  | negSucc n =>
-    rw [zpow_negSucc, sym_inv_left, sym_pow_left, negSucc_zsmul]
-
-private lemma sym_zpow_right (a b : Fˣ) (n : ℤ) : sym F p a (b ^ n) = n • sym F p a b := by
-  cases n with
-  | ofNat n => simpa using sym_pow_right a b n
-  | negSucc n =>
-    rw [zpow_negSucc, sym_inv_right, sym_pow_right, negSucc_zsmul]
-
-private lemma sym_pow_p_left (a b : Fˣ) : sym F p (a ^ p) b = 0 := by
-  rw [sym_pow_left, sym_nsmul_p]
 
 private lemma sym_pow_p_right (a b : Fˣ) : sym F p a (b ^ p) = 0 := by
   rw [sym_pow_right, sym_nsmul_p]
@@ -189,11 +155,6 @@ private lemma sym_neg_one_right (hneg : ∃ u : Fˣ, u ^ p = -1) (a : Fˣ) :
   obtain ⟨u, hu⟩ := hneg
   rw [← hu, sym_pow_p_right]
 
-private lemma sym_neg_one_left (hneg : ∃ u : Fˣ, u ^ p = -1) (a : Fˣ) :
-    sym F p (-1) a = 0 := by
-  obtain ⟨u, hu⟩ := hneg
-  rw [← hu, sym_pow_p_left]
-
 private lemma sym_self (hneg : ∃ u : Fˣ, u ^ p = -1) (a : Fˣ) :
     sym F p a a = 0 := by
   have h := sym_neg_self (F := F) (p := p) a
@@ -203,10 +164,6 @@ private lemma sym_self (hneg : ∃ u : Fˣ, u ^ p = -1) (a : Fˣ) :
 private lemma sym_neg_right (hneg : ∃ u : Fˣ, u ^ p = -1) (a b : Fˣ) :
     sym F p a (-b) = sym F p a b := by
   rw [show -b = (-1) * b by simp, sym_mul_right, sym_neg_one_right hneg, zero_add]
-
-private lemma sym_neg_left (hneg : ∃ u : Fˣ, u ^ p = -1) (a b : Fˣ) :
-    sym F p (-a) b = sym F p a b := by
-  rw [show -a = (-1) * a by simp, sym_mul_left, sym_neg_one_left hneg, zero_add]
 
 /-- Universal property of `K2 F p`. -/
 private noncomputable def K2.lift {A : Type*} [AddCommGroup A]
@@ -273,6 +230,69 @@ section Specializations
 
 variable {F : Type*} [Field F] {p : ℕ}
 
+private lemma num_den_mul (u v : (RatFunc F)ˣ) :
+    (RatFunc.num (u * v).1) * (RatFunc.denom u.1 * RatFunc.denom v.1) =
+        (RatFunc.num u.1 * RatFunc.num v.1) * RatFunc.denom (u * v).1 := by
+  have h1 := RatFunc.num_div_denom (u * v).1
+  have h2 := RatFunc.num_div_denom u.1
+  have h3 := RatFunc.num_div_denom v.1
+  have halg : (algebraMap F[X] (RatFunc F))
+      ((RatFunc.num (u * v).1) * (RatFunc.denom u.1 * RatFunc.denom v.1)) =
+      (algebraMap F[X] (RatFunc F))
+      ((RatFunc.num u.1 * RatFunc.num v.1) * RatFunc.denom (u * v).1) := by
+    simp only [map_mul]
+    have hd_uv : (algebraMap F[X] (RatFunc F)) (RatFunc.denom (u * v).1) ≠ 0 :=
+      (RatFunc.algebraMap_ne_zero (RatFunc.denom_ne_zero _))
+    have hd_u : (algebraMap F[X] (RatFunc F)) (RatFunc.denom u.1) ≠ 0 :=
+      (RatFunc.algebraMap_ne_zero (RatFunc.denom_ne_zero _))
+    have hd_v : (algebraMap F[X] (RatFunc F)) (RatFunc.denom v.1) ≠ 0 :=
+      (RatFunc.algebraMap_ne_zero (RatFunc.denom_ne_zero _))
+    have hEq : ((u * v : (RatFunc F)ˣ) : RatFunc F) = (u : RatFunc F) * (v : RatFunc F) := rfl
+    rw [← h1, ← h2, ← h3] at hEq
+    field_simp at hEq
+    linear_combination hEq
+  exact (IsFractionRing.injective F[X] (RatFunc F)) halg
+
+
+private lemma sp_setup (u v : (RatFunc F)ˣ)
+    (huv : (u : RatFunc F) + (v : RatFunc F) = 1) :
+    ∃ f g : F[X], f ≠ 0 ∧ g ≠ 0 ∧ g - f ≠ 0 ∧
+      (u : RatFunc F) = algebraMap F[X] (RatFunc F) f / algebraMap F[X] (RatFunc F) g ∧
+      (v : RatFunc F) = algebraMap F[X] (RatFunc F) (g - f) / algebraMap F[X] (RatFunc F) g ∧
+      algebraMap F[X] (RatFunc F) f / algebraMap F[X] (RatFunc F) g ≠ 0 ∧
+      algebraMap F[X] (RatFunc F) (g - f) / algebraMap F[X] (RatFunc F) g ≠ 0 := by
+  set f := RatFunc.num (u : RatFunc F)
+  set g := RatFunc.denom (u : RatFunc F)
+  have hf : f ≠ 0 := RatFunc.num_ne_zero u.ne_zero
+  have hg : g ≠ 0 := RatFunc.denom_ne_zero (u : RatFunc F)
+  have hu_eq : (u : RatFunc F) = algebraMap F[X] (RatFunc F) f / algebraMap F[X] (RatFunc F) g :=
+    (RatFunc.num_div_denom (u : RatFunc F)).symm
+  have hv_eq : (v : RatFunc F) = algebraMap F[X] (RatFunc F) (g - f) / algebraMap F[X] (RatFunc F) g := by
+    have hdg : algebraMap F[X] (RatFunc F) g ≠ 0 := RatFunc.algebraMap_ne_zero hg
+    have hv1 : (v : RatFunc F) = 1 - (u : RatFunc F) := eq_sub_of_add_eq' huv
+    rw [hv1, hu_eq, map_sub]; field_simp
+  have hgf : g - f ≠ 0 := by
+    intro h0; rw [h0, map_zero, zero_div] at hv_eq; exact v.ne_zero hv_eq
+  have hu_ne : algebraMap F[X] (RatFunc F) f / algebraMap F[X] (RatFunc F) g ≠ 0 := hu_eq ▸ u.ne_zero
+  have hv_ne : algebraMap F[X] (RatFunc F) (g - f) / algebraMap F[X] (RatFunc F) g ≠ 0 :=
+    hv_eq ▸ v.ne_zero
+  exact ⟨f, g, hf, hg, hgf, hu_eq, hv_eq, hu_ne, hv_ne⟩
+
+private lemma num_mul_den {u : (RatFunc F)ˣ} {f g : F[X]} (hg : g ≠ 0)
+    (h2 : (u : RatFunc F) = algebraMap F[X] (RatFunc F) f / algebraMap F[X] (RatFunc F) g) :
+    RatFunc.num u.1 * g = f * RatFunc.denom u.1 := by
+  have h1 := RatFunc.num_div_denom u.1
+  rw [← h1] at h2
+  have hdg : algebraMap F[X] (RatFunc F) g ≠ 0 := RatFunc.algebraMap_ne_zero hg
+  have hdu : algebraMap F[X] (RatFunc F) (RatFunc.denom u.1) ≠ 0 :=
+    RatFunc.algebraMap_ne_zero (RatFunc.denom_ne_zero _)
+  have halg : algebraMap F[X] (RatFunc F) (RatFunc.num u.1 * g) =
+      algebraMap F[X] (RatFunc F) (f * RatFunc.denom u.1) := by
+    simp only [map_mul]
+    field_simp at h2
+    linear_combination h2
+  exact (IsFractionRing.injective F[X] (RatFunc F)) halg
+
 /-- Leading-coefficient homomorphism `(RatFunc F)ˣ →* Fˣ` (angular component at `∞`). -/
 private noncomputable def acInf : (RatFunc F)ˣ →* Fˣ where
   toFun u :=
@@ -280,27 +300,7 @@ private noncomputable def acInf : (RatFunc F)ˣ →* Fˣ where
     (Units.mk0 (RatFunc.denom u.1).leadingCoeff (Polynomial.leadingCoeff_ne_zero.mpr (RatFunc.denom_ne_zero u.1)))⁻¹
   map_one' := by simp
   map_mul' u v := by
-    have hmul : (RatFunc.num (u * v).1) * (RatFunc.denom u.1 * RatFunc.denom v.1) =
-        (RatFunc.num u.1 * RatFunc.num v.1) * RatFunc.denom (u * v).1 := by
-      have h1 := RatFunc.num_div_denom (u * v).1
-      have h2 := RatFunc.num_div_denom u.1
-      have h3 := RatFunc.num_div_denom v.1
-      have halg : (algebraMap F[X] (RatFunc F))
-          ((RatFunc.num (u * v).1) * (RatFunc.denom u.1 * RatFunc.denom v.1)) =
-          (algebraMap F[X] (RatFunc F))
-          ((RatFunc.num u.1 * RatFunc.num v.1) * RatFunc.denom (u * v).1) := by
-        simp only [map_mul]
-        have hd_uv : (algebraMap F[X] (RatFunc F)) (RatFunc.denom (u * v).1) ≠ 0 :=
-          (RatFunc.algebraMap_ne_zero (RatFunc.denom_ne_zero _))
-        have hd_u : (algebraMap F[X] (RatFunc F)) (RatFunc.denom u.1) ≠ 0 :=
-          (RatFunc.algebraMap_ne_zero (RatFunc.denom_ne_zero _))
-        have hd_v : (algebraMap F[X] (RatFunc F)) (RatFunc.denom v.1) ≠ 0 :=
-          (RatFunc.algebraMap_ne_zero (RatFunc.denom_ne_zero _))
-        have hEq : ((u * v : (RatFunc F)ˣ) : RatFunc F) = (u : RatFunc F) * (v : RatFunc F) := rfl
-        rw [← h1, ← h2, ← h3] at hEq
-        field_simp at hEq
-        linear_combination hEq
-      exact (IsFractionRing.injective F[X] (RatFunc F)) halg
+    have hmul := num_den_mul u v
     have hlc := congrArg Polynomial.leadingCoeff hmul
     simp only [Polynomial.leadingCoeff_mul, Units.val_mul] at hlc
     ext
@@ -316,19 +316,7 @@ private lemma acInf_div {f g : F[X]} (hf : f ≠ 0) (hg : g ≠ 0)
     (h : ((algebraMap F[X] (RatFunc F) f) / (algebraMap F[X] (RatFunc F) g)) ≠ 0) :
     (acInf (Units.mk0 _ h) : F) = f.leadingCoeff / g.leadingCoeff := by
   set u := Units.mk0 _ h
-  have hEq : RatFunc.num u.1 * g = f * RatFunc.denom u.1 := by
-    have h1 := RatFunc.num_div_denom u.1
-    have h2 : (u : RatFunc F) = algebraMap F[X] (RatFunc F) f / algebraMap F[X] (RatFunc F) g := rfl
-    rw [← h1] at h2
-    have hdg : algebraMap F[X] (RatFunc F) g ≠ 0 := RatFunc.algebraMap_ne_zero hg
-    have hdu : algebraMap F[X] (RatFunc F) (RatFunc.denom u.1) ≠ 0 :=
-      RatFunc.algebraMap_ne_zero (RatFunc.denom_ne_zero _)
-    have halg : algebraMap F[X] (RatFunc F) (RatFunc.num u.1 * g) =
-        algebraMap F[X] (RatFunc F) (f * RatFunc.denom u.1) := by
-      simp only [map_mul]
-      field_simp at h2
-      linear_combination h2
-    exact (IsFractionRing.injective F[X] (RatFunc F)) halg
+  have hEq := num_mul_den (u := u) hg rfl
   have hlc := congrArg Polynomial.leadingCoeff hEq
   simp only [Polynomial.leadingCoeff_mul] at hlc
   simp only [acInf, MonoidHom.coe_mk, OneHom.coe_mk, Units.val_mul, Units.val_inv_eq_inv_val, Units.val_mk0]
@@ -355,20 +343,8 @@ private noncomputable def spInf : K2 (RatFunc F) p →+ K2 F p :=
     (fun u v w => by simp [sym_mul_right])
     (fun u v => sym_nsmul_p _ _)
     (fun u v huv => by
-      set f := RatFunc.num (u : RatFunc F)
-      set g := RatFunc.denom (u : RatFunc F)
-      have hf : f ≠ 0 := RatFunc.num_ne_zero u.ne_zero
-      have hg : g ≠ 0 := RatFunc.denom_ne_zero (u : RatFunc F)
-      have hu_eq : (u : RatFunc F) = algebraMap F[X] (RatFunc F) f / algebraMap F[X] (RatFunc F) g :=
-        (RatFunc.num_div_denom (u : RatFunc F)).symm
-      have hv_eq : (v : RatFunc F) = algebraMap F[X] (RatFunc F) (g - f) / algebraMap F[X] (RatFunc F) g := by
-        have hdg : algebraMap F[X] (RatFunc F) g ≠ 0 := RatFunc.algebraMap_ne_zero hg
-        have hv1 : (v : RatFunc F) = 1 - (u : RatFunc F) := eq_sub_of_add_eq' huv
-        rw [hv1, hu_eq, map_sub]; field_simp
-      have hgf : g - f ≠ 0 := by
-        intro h0; rw [h0, map_zero, zero_div] at hv_eq; exact v.ne_zero hv_eq
-      have hu_ne : algebraMap F[X] (RatFunc F) f / algebraMap F[X] (RatFunc F) g ≠ 0 := hu_eq ▸ u.ne_zero
-      have hv_ne : algebraMap F[X] (RatFunc F) (g - f) / algebraMap F[X] (RatFunc F) g ≠ 0 := hv_eq ▸ v.ne_zero
+      obtain ⟨f, g, hf, hg, hgf, hu_eq, hv_eq, hu_ne, hv_ne⟩ := sp_setup u v huv
+
       have hac_u : (acInf u : F) = f.leadingCoeff / g.leadingCoeff := by
         have : u = Units.mk0 _ hu_ne := Units.ext hu_eq
         rw [this]; exact acInf_div hf hg hu_ne
@@ -433,27 +409,7 @@ private noncomputable def acZero : (RatFunc F)ˣ →* Fˣ where
     (Units.mk0 (RatFunc.denom u.1).trailingCoeff (Polynomial.trailingCoeff_nonzero_iff_nonzero.mpr (RatFunc.denom_ne_zero u.1)))⁻¹
   map_one' := by simp
   map_mul' u v := by
-    have hmul : (RatFunc.num (u * v).1) * (RatFunc.denom u.1 * RatFunc.denom v.1) =
-        (RatFunc.num u.1 * RatFunc.num v.1) * RatFunc.denom (u * v).1 := by
-      have h1 := RatFunc.num_div_denom (u * v).1
-      have h2 := RatFunc.num_div_denom u.1
-      have h3 := RatFunc.num_div_denom v.1
-      have halg : (algebraMap F[X] (RatFunc F))
-          ((RatFunc.num (u * v).1) * (RatFunc.denom u.1 * RatFunc.denom v.1)) =
-          (algebraMap F[X] (RatFunc F))
-          ((RatFunc.num u.1 * RatFunc.num v.1) * RatFunc.denom (u * v).1) := by
-        simp only [map_mul]
-        have hd_uv : (algebraMap F[X] (RatFunc F)) (RatFunc.denom (u * v).1) ≠ 0 :=
-          (RatFunc.algebraMap_ne_zero (RatFunc.denom_ne_zero _))
-        have hd_u : (algebraMap F[X] (RatFunc F)) (RatFunc.denom u.1) ≠ 0 :=
-          (RatFunc.algebraMap_ne_zero (RatFunc.denom_ne_zero _))
-        have hd_v : (algebraMap F[X] (RatFunc F)) (RatFunc.denom v.1) ≠ 0 :=
-          (RatFunc.algebraMap_ne_zero (RatFunc.denom_ne_zero _))
-        have hEq : ((u * v : (RatFunc F)ˣ) : RatFunc F) = (u : RatFunc F) * (v : RatFunc F) := rfl
-        rw [← h1, ← h2, ← h3] at hEq
-        field_simp at hEq
-        linear_combination hEq
-      exact (IsFractionRing.injective F[X] (RatFunc F)) halg
+    have hmul := num_den_mul u v
     have htc := congrArg Polynomial.trailingCoeff hmul
     simp only [Polynomial.trailingCoeff_mul, Units.val_mul] at htc
     ext
@@ -469,19 +425,7 @@ private lemma acZero_div {f g : F[X]} (hf : f ≠ 0) (hg : g ≠ 0)
     (h : ((algebraMap F[X] (RatFunc F) f) / (algebraMap F[X] (RatFunc F) g)) ≠ 0) :
     (acZero (Units.mk0 _ h) : F) = f.trailingCoeff / g.trailingCoeff := by
   set u := Units.mk0 _ h
-  have hEq : RatFunc.num u.1 * g = f * RatFunc.denom u.1 := by
-    have h1 := RatFunc.num_div_denom u.1
-    have h2 : (u : RatFunc F) = algebraMap F[X] (RatFunc F) f / algebraMap F[X] (RatFunc F) g := rfl
-    rw [← h1] at h2
-    have hdg : algebraMap F[X] (RatFunc F) g ≠ 0 := RatFunc.algebraMap_ne_zero hg
-    have hdu : algebraMap F[X] (RatFunc F) (RatFunc.denom u.1) ≠ 0 :=
-      RatFunc.algebraMap_ne_zero (RatFunc.denom_ne_zero _)
-    have halg : algebraMap F[X] (RatFunc F) (RatFunc.num u.1 * g) =
-        algebraMap F[X] (RatFunc F) (f * RatFunc.denom u.1) := by
-      simp only [map_mul]
-      field_simp at h2
-      linear_combination h2
-    exact (IsFractionRing.injective F[X] (RatFunc F)) halg
+  have hEq := num_mul_den (u := u) hg rfl
   have htc := congrArg Polynomial.trailingCoeff hEq
   simp only [Polynomial.trailingCoeff_mul] at htc
   simp only [acZero, MonoidHom.coe_mk, OneHom.coe_mk, Units.val_mul, Units.val_inv_eq_inv_val, Units.val_mk0]
@@ -508,20 +452,8 @@ private noncomputable def spZero : K2 (RatFunc F) p →+ K2 F p :=
     (fun u v w => by simp [sym_mul_right])
     (fun u v => sym_nsmul_p _ _)
     (fun u v huv => by
-      set f := RatFunc.num (u : RatFunc F)
-      set g := RatFunc.denom (u : RatFunc F)
-      have hf : f ≠ 0 := RatFunc.num_ne_zero u.ne_zero
-      have hg : g ≠ 0 := RatFunc.denom_ne_zero (u : RatFunc F)
-      have hu_eq : (u : RatFunc F) = algebraMap F[X] (RatFunc F) f / algebraMap F[X] (RatFunc F) g :=
-        (RatFunc.num_div_denom (u : RatFunc F)).symm
-      have hv_eq : (v : RatFunc F) = algebraMap F[X] (RatFunc F) (g - f) / algebraMap F[X] (RatFunc F) g := by
-        have hdg : algebraMap F[X] (RatFunc F) g ≠ 0 := RatFunc.algebraMap_ne_zero hg
-        have hv1 : (v : RatFunc F) = 1 - (u : RatFunc F) := eq_sub_of_add_eq' huv
-        rw [hv1, hu_eq, map_sub]; field_simp
-      have hgf : g - f ≠ 0 := by
-        intro h0; rw [h0, map_zero, zero_div] at hv_eq; exact v.ne_zero hv_eq
-      have hu_ne : algebraMap F[X] (RatFunc F) f / algebraMap F[X] (RatFunc F) g ≠ 0 := hu_eq ▸ u.ne_zero
-      have hv_ne : algebraMap F[X] (RatFunc F) (g - f) / algebraMap F[X] (RatFunc F) g ≠ 0 := hv_eq ▸ v.ne_zero
+      obtain ⟨f, g, hf, hg, hgf, hu_eq, hv_eq, hu_ne, hv_ne⟩ := sp_setup u v huv
+
       have hac_u : (acZero u : F) = f.trailingCoeff / g.trailingCoeff := by
         have : u = Units.mk0 _ hu_ne := Units.ext hu_eq
         rw [this]; exact acZero_div hf hg hu_ne
@@ -705,10 +637,6 @@ private lemma not_dvd_unitP (P : F[X]) (hPm : P.Monic) (hPi : Irreducible P) (f 
     ¬ P ∣ unitP P hPm hPi f hf :=
   (polyValUnit_spec P hPm hPi f.natDegree f hf le_rfl).2
 
-private lemma unitP_ne_zero (P : F[X]) (hPm : P.Monic) (hPi : Irreducible P) (f : F[X]) (hf : f ≠ 0) :
-    unitP P hPm hPi f hf ≠ 0 :=
-  fun h0 => not_dvd_unitP P hPm hPi f hf (h0 ▸ dvd_zero P)
-
 private lemma ordP_unitP_unique (P : F[X]) (hPm : P.Monic) (hPi : Irreducible P)
     {f u : F[X]} (hf : f ≠ 0) {v : ℕ} (heq : f = P ^ v * u) (hndvd : ¬ P ∣ u) :
     v = ordP P hPm hPi f hf ∧ u = unitP P hPm hPi f hf := by
@@ -770,17 +698,7 @@ private lemma valP_div (P : F[X]) (hPm : P.Monic) (hPi : Irreducible P) {f g : F
     (h : ((algebraMap F[X] (RatFunc F) f) / (algebraMap F[X] (RatFunc F) g)) ≠ 0) :
     valP P hPm hPi (Units.mk0 _ h) = (ordP P hPm hPi f hf : ℤ) - (ordP P hPm hPi g hg : ℤ) := by
   set u := Units.mk0 _ h
-  have hEq : RatFunc.num u.1 * g = f * RatFunc.denom u.1 := by
-    have h1 := RatFunc.num_div_denom u.1
-    have h2 : (u : RatFunc F) = algebraMap F[X] (RatFunc F) f / algebraMap F[X] (RatFunc F) g := rfl
-    rw [← h1] at h2
-    have hdg : algebraMap F[X] (RatFunc F) g ≠ 0 := RatFunc.algebraMap_ne_zero hg
-    have hdu : algebraMap F[X] (RatFunc F) (RatFunc.denom u.1) ≠ 0 :=
-      RatFunc.algebraMap_ne_zero (RatFunc.denom_ne_zero _)
-    have halg : algebraMap F[X] (RatFunc F) (RatFunc.num u.1 * g) =
-        algebraMap F[X] (RatFunc F) (f * RatFunc.denom u.1) := by
-      simp only [map_mul]; field_simp at h2; linear_combination h2
-    exact (IsFractionRing.injective F[X] (RatFunc F)) halg
+  have hEq := num_mul_den (u := u) hg rfl
   open scoped Classical in
   have hord := congrArg (fun q : F[X] =>
     if hq : q ≠ 0 then ordP P hPm hPi q hq else 0) hEq
@@ -902,20 +820,8 @@ private noncomputable def tameSymbol (P : F[X]) (hPm : P.Monic) (hPi : Irreducib
           mkModP_nsmul_p, zsmul_zero, ← natCast_zsmul, ← mul_zsmul, mul_comm (p : ℤ), mul_zsmul,
           natCast_zsmul, mkModP_nsmul_p, zsmul_zero, sub_self])
     (fun u v huv => by
-      set f := RatFunc.num (u : RatFunc F)
-      set g := RatFunc.denom (u : RatFunc F)
-      have hf : f ≠ 0 := RatFunc.num_ne_zero u.ne_zero
-      have hg : g ≠ 0 := RatFunc.denom_ne_zero (u : RatFunc F)
-      have hu_eq : (u : RatFunc F) = algebraMap F[X] (RatFunc F) f / algebraMap F[X] (RatFunc F) g :=
-        (RatFunc.num_div_denom (u : RatFunc F)).symm
-      have hv_eq : (v : RatFunc F) = algebraMap F[X] (RatFunc F) (g - f) / algebraMap F[X] (RatFunc F) g := by
-        have hdg : algebraMap F[X] (RatFunc F) g ≠ 0 := RatFunc.algebraMap_ne_zero hg
-        have hv1 : (v : RatFunc F) = 1 - (u : RatFunc F) := eq_sub_of_add_eq' huv
-        rw [hv1, hu_eq, map_sub]; field_simp
-      have hgf : g - f ≠ 0 := by
-        intro h0; rw [h0, map_zero, zero_div] at hv_eq; exact v.ne_zero hv_eq
-      have hu_ne : algebraMap F[X] (RatFunc F) f / algebraMap F[X] (RatFunc F) g ≠ 0 := hu_eq ▸ u.ne_zero
-      have hv_ne : algebraMap F[X] (RatFunc F) (g - f) / algebraMap F[X] (RatFunc F) g ≠ 0 := hv_eq ▸ v.ne_zero
+      obtain ⟨f, g, hf, hg, hgf, hu_eq, hv_eq, hu_ne, hv_ne⟩ := sp_setup u v huv
+
       have hu_mk : u = Units.mk0 _ hu_ne := Units.ext hu_eq
       have hv_mk : v = Units.mk0 _ hv_ne := Units.ext hv_eq
       set ef := ordP P hPm hPi f hf
@@ -1009,9 +915,6 @@ private lemma polyUnit_mul {f g : F[X]} (hf : f ≠ 0) (hg : g ≠ 0) :
     polyUnit (f * g) (mul_ne_zero hf hg) = polyUnit f hf * polyUnit g hg := by
   ext; simp [polyUnit, map_mul]
 
-private lemma polyUnit_one : polyUnit (1 : F[X]) one_ne_zero = 1 := by
-  ext; simp [polyUnit]
-
 private lemma polyUnit_C (c : Fˣ) :
     polyUnit (Polynomial.C (c : F)) (Polynomial.C_ne_zero.mpr c.ne_zero) =
       Units.map (RatFunc.C : F →+* RatFunc F).toMonoidHom c := by
@@ -1059,13 +962,6 @@ private lemma valP_polyUnit_self (P : F[X]) (hPm : P.Monic) (hPi : Irreducible P
   have h := ordP_unitP_unique P hPm hPi hPi.ne_zero (v := 1) (u := 1) (by simp)
     (fun hd => hPi.not_isUnit (isUnit_of_dvd_one hd))
   rw [← h.1]; rfl
-
-private lemma resP_polyUnit_self (P : F[X]) (hPm : P.Monic) (hPi : Irreducible P) :
-    resP P hPm hPi (polyUnit P hPi.ne_zero) = 1 := by
-  rw [resP_polyUnit]
-  have h := ordP_unitP_unique P hPm hPi hPi.ne_zero (v := 1) (u := 1) (by simp)
-    (fun hd => hPi.not_isUnit (isUnit_of_dvd_one hd))
-  ext; simp [← h.2]
 
 private lemma valP_polyUnit_of_not_dvd (P : F[X]) (hPm : P.Monic) (hPi : Irreducible P)
     {f : F[X]} (hf : f ≠ 0) (hnd : ¬ P ∣ f) :

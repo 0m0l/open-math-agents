@@ -82,7 +82,7 @@ private lemma H_bound (n j : ℕ) :
     have hHpos : 0 < H n (j + 1) := H_pos n (j + 1)
     set k : ℝ := ((j + 1 : ℕ) : ℝ)
     have hk : (1 : ℝ) ≤ k := by dsimp only [k]; exact_mod_cast (by omega : 1 ≤ j + 1)
-    have hn : (0 : ℝ) ≤ n := Nat.cast_nonneg n
+    have hn : (0 : ℝ) ≤ n := by positivity
     have hden : 0 < ((n : ℝ) + 3 * k + 1) * ((n : ℝ) + 3 * k + 2) * ((n : ℝ) + 3 * k + 3) := by
       positivity
     have hratio :
@@ -255,7 +255,7 @@ private lemma monom_le {k n : ℝ} (hk : 1 ≤ k) (hn : 0 ≤ n) (d a b : ℕ)
 private lemma aA_bound (n k : ℕ) (hk : 1 ≤ k) : |aA n k| ≤ 200 := by
   unfold aA
   have hk1 : (1 : ℝ) ≤ k := by exact_mod_cast hk
-  have hn0 : (0 : ℝ) ≤ n := Nat.cast_nonneg n
+  have hn0 : (0 : ℝ) ≤ n := by positivity
   set x : ℝ := (k : ℝ)
   set y : ℝ := (n : ℝ)
   set s : ℝ := x + y
@@ -278,24 +278,24 @@ private lemma aA_bound (n k : ℕ) (hk : 1 ≤ k) : |aA n k| ≤ 200 := by
           mul_le_mul h1 h3 (pow_nonneg hs0 3) (by positivity)
       _ = x ^ 2 * s ^ 2 * (2 * x + 1) * (3 * x + y + 1) := by ring
   have hm := fun a b hab hb => monom_le hk1 hn0 3 a b hab hb
-  have h40 : x ^ 4 ≤ x * s ^ 3 := by simpa using hm 4 0 (by omega) (by omega)
-  have h31 : x ^ 3 * y ≤ x * s ^ 3 := by simpa using hm 3 1 (by omega) (by omega)
-  have h30 : x ^ 3 ≤ x * s ^ 3 := by simpa using hm 3 0 (by omega) (by omega)
-  have h22 : x ^ 2 * y ^ 2 ≤ x * s ^ 3 := by simpa using hm 2 2 (by omega) (by omega)
-  have h21 : x ^ 2 * y ≤ x * s ^ 3 := by simpa using hm 2 1 (by omega) (by omega)
-  have h20 : x ^ 2 ≤ x * s ^ 3 := by simpa using hm 2 0 (by omega) (by omega)
-  have h13 : x * y ^ 3 ≤ x * s ^ 3 := by simpa using hm 1 3 (by omega) (by omega)
-  have h12 : x * y ^ 2 ≤ x * s ^ 3 := by simpa using hm 1 2 (by omega) (by omega)
-  have h11 : x * y ≤ x * s ^ 3 := by simpa using hm 1 1 (by omega) (by omega)
-  have h03 : y ^ 3 ≤ x * s ^ 3 := by simpa using hm 0 3 (by omega) (by omega)
-  have h02 : y ^ 2 ≤ x * s ^ 3 := by simpa using hm 0 2 (by omega) (by omega)
+
+
+
+
+
+
+
+
+
+
+
   have hxs : 0 ≤ x * s ^ 3 := mul_nonneg hx0 (pow_nonneg hs0 3)
-  linarith only [h40, h31, h30, h22, h21, h20, h13, h12, h11, h03, h02, hden_ge, hxs]
+  linarith only [hm 4 0 (by omega) (by omega), hm 3 1 (by omega) (by omega), hm 3 0 (by omega) (by omega), hm 2 2 (by omega) (by omega), hm 2 1 (by omega) (by omega), hm 2 0 (by omega) (by omega), hm 1 3 (by omega) (by omega), hm 1 2 (by omega) (by omega), hm 1 1 (by omega) (by omega), hm 0 3 (by omega) (by omega), hm 0 2 (by omega) (by omega), hden_ge, hxs]
 
 private lemma bA_bound (n k : ℕ) (hk : 1 ≤ k) : |bA n k| ≤ 6 := by
   unfold bA
   have hk1 : (1 : ℝ) ≤ k := by exact_mod_cast hk
-  have hn0 : (0 : ℝ) ≤ n := Nat.cast_nonneg n
+  have hn0 : (0 : ℝ) ≤ n := by positivity
   have hden : 0 < (k : ℝ) * ((k : ℝ) + n) ^ 2 := by positivity
   rw [abs_of_nonneg (div_nonneg (by positivity) hden.le), div_le_iff₀ hden]
   have hs1 : 1 ≤ (k : ℝ) + n := by linarith
@@ -305,7 +305,7 @@ private lemma bA_bound (n k : ℕ) (hk : 1 ≤ k) : |bA n k| ≤ 6 := by
 private lemma aB_bound (n k : ℕ) (hk : 1 ≤ k) : |aB n k| ≤ 10000 := by
   unfold aB
   have hk1 : (1 : ℝ) ≤ k := by exact_mod_cast hk
-  have hn0 : (0 : ℝ) ≤ n := Nat.cast_nonneg n
+  have hn0 : (0 : ℝ) ≤ n := by positivity
   set x : ℝ := (k : ℝ)
   set y : ℝ := (n : ℝ)
   set s : ℝ := x + y
@@ -338,57 +338,55 @@ private lemma aB_bound (n k : ℕ) (hk : 1 ≤ k) : |aB n k| ≤ 10000 := by
           mul_le_mul hA hC (pow_nonneg hs0 5) (mul_nonneg (sq_nonneg x) h2x1_pos.le)
       _ = x ^ 2 * s ^ 2 * (2 * x - 1) * (3 * x + y) * (3 * x + y - 1) * (3 * x + y - 2) := by ring
   have hm := fun a b hab hb => monom_le hk1 hn0 5 a b hab hb
-  have m60 : x ^ 6 ≤ x * s ^ 5 := by simpa using hm 6 0 (by omega) (by omega)
-  have m51 : x ^ 5 * y ≤ x * s ^ 5 := by simpa using hm 5 1 (by omega) (by omega)
-  have m50 : x ^ 5 ≤ x * s ^ 5 := by simpa using hm 5 0 (by omega) (by omega)
-  have m42 : x ^ 4 * y ^ 2 ≤ x * s ^ 5 := by simpa using hm 4 2 (by omega) (by omega)
-  have m41 : x ^ 4 * y ≤ x * s ^ 5 := by simpa using hm 4 1 (by omega) (by omega)
-  have m40 : x ^ 4 ≤ x * s ^ 5 := by simpa using hm 4 0 (by omega) (by omega)
-  have m33 : x ^ 3 * y ^ 3 ≤ x * s ^ 5 := by simpa using hm 3 3 (by omega) (by omega)
-  have m32 : x ^ 3 * y ^ 2 ≤ x * s ^ 5 := by simpa using hm 3 2 (by omega) (by omega)
-  have m31 : x ^ 3 * y ≤ x * s ^ 5 := by simpa using hm 3 1 (by omega) (by omega)
-  have m30 : x ^ 3 ≤ x * s ^ 5 := by simpa using hm 3 0 (by omega) (by omega)
-  have m24 : x ^ 2 * y ^ 4 ≤ x * s ^ 5 := by simpa using hm 2 4 (by omega) (by omega)
-  have m23 : x ^ 2 * y ^ 3 ≤ x * s ^ 5 := by simpa using hm 2 3 (by omega) (by omega)
-  have m22 : x ^ 2 * y ^ 2 ≤ x * s ^ 5 := by simpa using hm 2 2 (by omega) (by omega)
-  have m21 : x ^ 2 * y ≤ x * s ^ 5 := by simpa using hm 2 1 (by omega) (by omega)
-  have m15 : x * y ^ 5 ≤ x * s ^ 5 := by simpa using hm 1 5 (by omega) (by omega)
-  have m14 : x * y ^ 4 ≤ x * s ^ 5 := by simpa using hm 1 4 (by omega) (by omega)
-  have m13 : x * y ^ 3 ≤ x * s ^ 5 := by simpa using hm 1 3 (by omega) (by omega)
-  have m12 : x * y ^ 2 ≤ x * s ^ 5 := by simpa using hm 1 2 (by omega) (by omega)
-  have m05 : y ^ 5 ≤ x * s ^ 5 := by simpa using hm 0 5 (by omega) (by omega)
-  have m04 : y ^ 4 ≤ x * s ^ 5 := by simpa using hm 0 4 (by omega) (by omega)
-  have m03 : y ^ 3 ≤ x * s ^ 5 := by simpa using hm 0 3 (by omega) (by omega)
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
   have hpos_part : 0 ≤ 207 * x ^ 6 + 345 * x ^ 5 * y + 242 * x ^ 4 * y ^ 2 + 178 * x ^ 4
       + 86 * x ^ 3 * y ^ 3 + 249 * x ^ 3 * y + 15 * x ^ 2 * y ^ 4 + 143 * x ^ 2 * y ^ 2
       + x * y ^ 5 + 35 * x * y ^ 3 + 3 * y ^ 4 := by positivity
   have hneg_part : 0 ≤ 360 * x ^ 5 + 567 * x ^ 4 * y + 374 * x ^ 3 * y ^ 2 + 26 * x ^ 3
       + 120 * x ^ 2 * y ^ 3 + 30 * x ^ 2 * y + 18 * x * y ^ 4 + 14 * x * y ^ 2
       + y ^ 5 + 2 * y ^ 3 := by positivity
+  have hxs : 0 ≤ x * s ^ 5 := mul_nonneg hx0 (pow_nonneg hs0 5)
   have hpos_ub : 207 * x ^ 6 + 345 * x ^ 5 * y + 242 * x ^ 4 * y ^ 2 + 178 * x ^ 4
       + 86 * x ^ 3 * y ^ 3 + 249 * x ^ 3 * y + 15 * x ^ 2 * y ^ 4 + 143 * x ^ 2 * y ^ 2
       + x * y ^ 5 + 35 * x * y ^ 3 + 3 * y ^ 4 ≤ 2000 * (x * s ^ 5) := by
-    have hxs : 0 ≤ x * s ^ 5 := mul_nonneg hx0 (pow_nonneg hs0 5)
-    linarith only [m60, m51, m42, m40, m33, m31, m24, m22, m15, m13, m04, hxs]
+    linarith only [hm 6 0 (by omega) (by omega), hm 5 1 (by omega) (by omega), hm 4 2 (by omega) (by omega), hm 4 0 (by omega) (by omega), hm 3 3 (by omega) (by omega), hm 3 1 (by omega) (by omega), hm 2 4 (by omega) (by omega), hm 2 2 (by omega) (by omega), hm 1 5 (by omega) (by omega), hm 1 3 (by omega) (by omega), hm 0 4 (by omega) (by omega), hxs]
   have hneg_ub : 360 * x ^ 5 + 567 * x ^ 4 * y + 374 * x ^ 3 * y ^ 2 + 26 * x ^ 3
       + 120 * x ^ 2 * y ^ 3 + 30 * x ^ 2 * y + 18 * x * y ^ 4 + 14 * x * y ^ 2
       + y ^ 5 + 2 * y ^ 3 ≤ 2000 * (x * s ^ 5) := by
-    have hxs : 0 ≤ x * s ^ 5 := mul_nonneg hx0 (pow_nonneg hs0 5)
-    linarith only [m50, m41, m32, m30, m23, m21, m14, m12, m05, m03, hxs]
+    linarith only [hm 5 0 (by omega) (by omega), hm 4 1 (by omega) (by omega), hm 3 2 (by omega) (by omega), hm 3 0 (by omega) (by omega), hm 2 3 (by omega) (by omega), hm 2 1 (by omega) (by omega), hm 1 4 (by omega) (by omega), hm 1 2 (by omega) (by omega), hm 0 5 (by omega) (by omega), hm 0 3 (by omega) (by omega), hxs]
   have hpB_eq : pB n k = (207 * x ^ 6 + 345 * x ^ 5 * y + 242 * x ^ 4 * y ^ 2 + 178 * x ^ 4
       + 86 * x ^ 3 * y ^ 3 + 249 * x ^ 3 * y + 15 * x ^ 2 * y ^ 4 + 143 * x ^ 2 * y ^ 2
       + x * y ^ 5 + 35 * x * y ^ 3 + 3 * y ^ 4)
     - (360 * x ^ 5 + 567 * x ^ 4 * y + 374 * x ^ 3 * y ^ 2 + 26 * x ^ 3
       + 120 * x ^ 2 * y ^ 3 + 30 * x ^ 2 * y + 18 * x * y ^ 4 + 14 * x * y ^ 2
       + y ^ 5 + 2 * y ^ 3) := by unfold pB; ring
-  have hxs : 0 ≤ x * s ^ 5 := mul_nonneg hx0 (pow_nonneg hs0 5)
   rw [hpB_eq, abs_le]
   constructor <;> linarith only [hpos_part, hneg_part, hpos_ub, hneg_ub, hden_ge, hxs]
 
 private lemma bB_bound (n k : ℕ) (hk : 1 ≤ k) : |bB n k| ≤ 54 := by
   unfold bB
   have hk1 : (1 : ℝ) ≤ k := by exact_mod_cast hk
-  have hn0 : (0 : ℝ) ≤ n := Nat.cast_nonneg n
+  have hn0 : (0 : ℝ) ≤ n := by positivity
   have h2k1 : 0 < 2 * (k : ℝ) - 1 := by linarith
   have h3kn0 : 0 < 3 * (k : ℝ) + n := by linarith
   have h3kn1 : 0 < 3 * (k : ℝ) + n - 1 := by linarith
@@ -448,7 +446,7 @@ private lemma wz_A (n k : ℕ) (hk : 1 ≤ k) :
   unfold aA bA
   push_cast
   have hk1 : (1 : ℝ) ≤ k := by exact_mod_cast hk
-  have hn0 : (0 : ℝ) ≤ n := Nat.cast_nonneg n
+  have hn0 : (0 : ℝ) ≤ n := by positivity
   have h1 : (k : ℝ) ≠ 0 := by linarith
   have h2 : (k : ℝ) + 1 ≠ 0 := by linarith
   have h3 : (k : ℝ) + n ≠ 0 := by linarith
@@ -478,7 +476,7 @@ private lemma wz_B (n k : ℕ) (hk : 1 ≤ k) :
   set u : ℝ := (m : ℝ)
   set y : ℝ := (n : ℝ)
   have hu0 : (0 : ℝ) ≤ u := Nat.cast_nonneg m
-  have hy0 : (0 : ℝ) ≤ y := Nat.cast_nonneg n
+  have hy0 : (0 : ℝ) ≤ y := by positivity
   have hck : ((m + 1 : ℕ) : ℝ) = u + 1 := by simp [u]
   have hck1 : (((m + 1) + 1 : ℕ) : ℝ) = u + 2 := by simp [u]; ring
   have hcn1 : ((n + 1 : ℕ) : ℝ) = y + 1 := by simp [y]
@@ -529,7 +527,7 @@ private lemma hasSum_GA1 :
     intro n
     rw [H_one]
     unfold bA
-    have hn0 : (0 : ℝ) ≤ n := Nat.cast_nonneg n
+    have hn0 : (0 : ℝ) ≤ n := by positivity
     push_cast
     have h1 : (n : ℝ) + 1 ≠ 0 := by linarith
     have h2 : (n : ℝ) + 2 ≠ 0 := by linarith
@@ -553,7 +551,7 @@ private lemma hasSum_GA1 :
         tendsto_const_nhds.div_atTop (tendsto_natCast_atTop_atTop.atTop_add tendsto_const_nhds)
       simpa using tendsto_const_nhds.sub h0
     · intro n
-      have hn0 : (0 : ℝ) ≤ n := Nat.cast_nonneg n
+      have hn0 : (0 : ℝ) ≤ n := by positivity
       have hle : (1 : ℝ) / ((n : ℝ) + 2) ≤ 1 / ((n : ℝ) + 1) :=
         one_div_le_one_div_of_le (by linarith) (by linarith)
       linarith

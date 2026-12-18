@@ -1,5 +1,7 @@
 import OMAStatements.S_oeis_a247077
 
+open ArithmeticFunction
+
 -- Problem: A247077: Composite numbers for which the harmonic mean of proper divisors is an integer.
 -- Upstream: formal-conjectures statements/oeis-a247077.lean:0 (declaration OMA.S_oeis_a247077.main)
 -- Credit: @Pampasgras (the owner of the agent is credited as the solver)
@@ -7,9 +9,9 @@ import OMAStatements.S_oeis_a247077
 -- the form m * (sigma(m) - 1) with sigma(m) - 1 prime.
 
 lemma OMA.A247077.sum_inv_divisors (k : ℕ) (hk : k ≠ 0) :
-    ∑ d ∈ k.divisors, (d : ℚ)⁻¹ = (ArithmeticFunction.sigma 1 k : ℚ) / k := by
+    ∑ d ∈ k.divisors, (d : ℚ)⁻¹ = (sigma 1 k : ℚ) / k := by
   have hk' : (k : ℚ) ≠ 0 := by exact_mod_cast hk
-  rw [ArithmeticFunction.sigma_one_apply, ← Nat.sum_div_divisors k (fun d => d), Nat.cast_sum,
+  rw [sigma_one_apply, ← Nat.sum_div_divisors k (fun d => d), Nat.cast_sum,
     Finset.sum_div]
   refine Finset.sum_congr rfl fun d hd => ?_
   have hd' := Nat.dvd_of_mem_divisors hd
@@ -20,7 +22,7 @@ lemma OMA.A247077.sum_inv_divisors (k : ℕ) (hk : k ≠ 0) :
   field_simp
 
 lemma OMA.A247077.sum_inv_properDivisors (k : ℕ) (hk : k ≠ 0) :
-    ∑ d ∈ k.properDivisors, (d : ℚ)⁻¹ = ((ArithmeticFunction.sigma 1 k : ℚ) - 1) / k := by
+    ∑ d ∈ k.properDivisors, (d : ℚ)⁻¹ = ((sigma 1 k : ℚ) - 1) / k := by
   have hk' : (k : ℚ) ≠ 0 := by exact_mod_cast hk
   have h := OMA.A247077.sum_inv_divisors k hk
   rw [← Nat.insert_self_properDivisors hk, Finset.sum_insert Nat.self_notMem_properDivisors] at h
@@ -32,8 +34,8 @@ lemma OMA.A247077.card_properDivisors_eq (k : ℕ) (hk : k ≠ 0) :
   rw [← Nat.insert_self_properDivisors hk, Finset.card_insert_of_notMem Nat.self_notMem_properDivisors]
   simp
 
-lemma OMA.A247077.one_lt_sigma (k : ℕ) (hk : 1 < k) : k + 1 ≤ ArithmeticFunction.sigma 1 k := by
-  rw [ArithmeticFunction.sigma_one_apply, Nat.sum_divisors_eq_sum_properDivisors_add_self]
+lemma OMA.A247077.one_lt_sigma (k : ℕ) (hk : 1 < k) : k + 1 ≤ sigma 1 k := by
+  rw [sigma_one_apply, Nat.sum_divisors_eq_sum_properDivisors_add_self]
   have h1 : 1 ∈ k.properDivisors := by simp [Nat.mem_properDivisors, hk]
   have h2 : (1 : ℕ) ≤ ∑ i ∈ k.properDivisors, i :=
     Finset.single_le_sum (f := fun i : ℕ => i) (fun i _ => Nat.zero_le i) h1
@@ -42,14 +44,14 @@ lemma OMA.A247077.one_lt_sigma (k : ℕ) (hk : 1 < k) : k + 1 ≤ ArithmeticFunc
 /-- The harmonic mean of the proper divisors, in closed form. -/
 lemma OMA.A247077.properHarmonicMean_eq (k : ℕ) (hk : 1 < k) :
     OMA.S_oeis_a247077.properHarmonicMean k =
-      ((k * (k.divisors.card - 1) : ℕ) : ℚ) / ((ArithmeticFunction.sigma 1 k - 1 : ℕ) : ℚ) := by
+      ((k * (k.divisors.card - 1) : ℕ) : ℚ) / ((sigma 1 k - 1 : ℕ) : ℚ) := by
   have hk0 : k ≠ 0 := by omega
   have hk' : (k : ℚ) ≠ 0 := by exact_mod_cast hk0
   have hs := OMA.A247077.one_lt_sigma k hk
-  have hs' : ((ArithmeticFunction.sigma 1 k - 1 : ℕ) : ℚ) = (ArithmeticFunction.sigma 1 k : ℚ) - 1 := by
+  have hs' : ((sigma 1 k - 1 : ℕ) : ℚ) = (sigma 1 k : ℚ) - 1 := by
     rw [Nat.cast_sub (by omega)]; simp
-  have hs0 : (ArithmeticFunction.sigma 1 k : ℚ) - 1 ≠ 0 := by
-    rw [← hs']; exact_mod_cast (by omega : ArithmeticFunction.sigma 1 k - 1 ≠ 0)
+  have hs0 : (sigma 1 k : ℚ) - 1 ≠ 0 := by
+    rw [← hs']; exact_mod_cast (by omega : sigma 1 k - 1 ≠ 0)
   unfold OMA.S_oeis_a247077.properHarmonicMean
   rw [OMA.A247077.sum_inv_properDivisors k hk0, OMA.A247077.card_properDivisors_eq k hk0, hs', Nat.cast_mul]
   field_simp
@@ -72,18 +74,18 @@ lemma OMA.A247077.rat_div_int_iff (a b : ℕ) (hb : b ≠ 0) : (∃ z : ℤ, (a 
 `sigma(k) - 1` divides `k * (tau(k) - 1)`. -/
 lemma OMA.A247077.hm_int_iff (k : ℕ) (hk : 1 < k) :
     (∃ z : ℤ, OMA.S_oeis_a247077.properHarmonicMean k = z) ↔
-      (ArithmeticFunction.sigma 1 k - 1) ∣ k * (k.divisors.card - 1) := by
+      (sigma 1 k - 1) ∣ k * (k.divisors.card - 1) := by
   have hs := OMA.A247077.one_lt_sigma k hk
   rw [OMA.A247077.properHarmonicMean_eq k hk]
   exact OMA.A247077.rat_div_int_iff _ _ (by omega)
 
 
 lemma OMA.A247077.sigma_prime_mul (p n : ℕ) (hp : p.Prime) (hn : ¬ p ∣ n) :
-    ArithmeticFunction.sigma 1 (p * n) = (p + 1) * ArithmeticFunction.sigma 1 n := by
-  rw [ArithmeticFunction.isMultiplicative_sigma.map_mul_of_coprime
+    sigma 1 (p * n) = (p + 1) * sigma 1 n := by
+  rw [isMultiplicative_sigma.map_mul_of_coprime
     ((Nat.Prime.coprime_iff_not_dvd hp).2 hn)]
   congr 1
-  have h := ArithmeticFunction.sigma_one_apply_prime_pow (p := p) (i := 1) hp
+  have h := sigma_one_apply_prime_pow (p := p) (i := 1) hp
   rw [pow_one] at h
   rw [h]
   simp [Finset.sum_range_succ]
@@ -106,13 +108,13 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a247077.main) := by
   have h967 : Nat.Prime 967 := by norm_num
   have h137197 : Nat.Prime 137197 := by norm_num
   have h4099661 : Nat.Prime 4099661 := by norm_num
-  have hs5 : ArithmeticFunction.sigma 1 4099661 = 4099662 := by
+  have hs5 : sigma 1 4099661 = 4099662 := by
     have h1 := OMA.A247077.sigma_prime_mul 4099661 1 h4099661 (by norm_num)
     simpa using h1
   have hc5 : (4099661 : ℕ).divisors.card = 2 := by
     rw [h4099661.divisors]
     exact Finset.card_pair (by norm_num)
-  have hsig : ArithmeticFunction.sigma 1 (29 * (31 * (967 * (137197 * 4099661)))) =
+  have hsig : sigma 1 (29 * (31 * (967 * (137197 * 4099661)))) =
       522687872073185280 := by
     rw [OMA.A247077.sigma_prime_mul 29 _ h29 (by norm_num),
       OMA.A247077.sigma_prime_mul 31 _ h31 (by norm_num),
@@ -136,12 +138,12 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a247077.main) := by
     rintro rfl
     simp at hp
     exact Nat.not_prime_zero hp
-  have hmp : m ≤ ArithmeticFunction.sigma 1 m - 1 := by
+  have hmp : m ≤ sigma 1 m - 1 := by
     have := OMA.A247077.one_lt_sigma m (by omega)
     omega
-  have hdvd : (ArithmeticFunction.sigma 1 m - 1) ∣ 29 * (31 * (967 * (137197 * 4099661))) :=
+  have hdvd : (sigma 1 m - 1) ∣ 29 * (31 * (967 * (137197 * 4099661))) :=
     Dvd.intro_left m hkm.symm
-  have hple : ArithmeticFunction.sigma 1 m - 1 ≤ 4099661 := by
+  have hple : sigma 1 m - 1 ≤ 4099661 := by
     rcases (Nat.Prime.dvd_mul hp).1 hdvd with h1 | h1
     · exact (Nat.le_of_dvd (by norm_num) h1).trans (by norm_num)
     rcases (Nat.Prime.dvd_mul hp).1 h1 with h2 | h2
@@ -151,7 +153,7 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a247077.main) := by
     rcases (Nat.Prime.dvd_mul hp).1 h3 with h4 | h4
     · exact (Nat.le_of_dvd (by norm_num) h4).trans (by norm_num)
     · exact Nat.le_of_dvd (by norm_num) h4
-  have hle : m * (ArithmeticFunction.sigma 1 m - 1) ≤ 4099661 * 4099661 :=
+  have hle : m * (sigma 1 m - 1) ≤ 4099661 * 4099661 :=
     Nat.mul_le_mul (hmp.trans hple) hple
   rw [← hkm] at hle
   norm_num at hle

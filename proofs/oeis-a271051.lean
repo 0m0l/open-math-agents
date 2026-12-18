@@ -301,94 +301,32 @@ lemma coeff_term (f : ℕ → ℚ) (c : ℚ) (k n : ℕ) :
   rw [← mul_assoc, mul_comm (mk f) (C c), mul_assoc, coeff_C_mul, coeff_mul_X_pow']
   split_ifs <;> simp [coeff_mk]
 
-open OMA.S_oeis_a271051 in
-lemma oq0 : (onCount 253 0 : ℚ) = 1 := by
-  rw [on0]; norm_num
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 open OMA.S_oeis_a271051 in
-lemma oq1 : (onCount 253 1 : ℚ) = 8 := by
-  rw [on1]; norm_num
-
-open OMA.S_oeis_a271051 in
-lemma oq2 : (onCount 253 2 : ℚ) = 4 := by
-  rw [on2]; norm_num
-
-open OMA.S_oeis_a271051 in
-lemma oq3 : (onCount 253 3 : ℚ) = 44 := by
-  rw [onQ 3 (by norm_num)]; norm_num
-
-open OMA.S_oeis_a271051 in
-lemma oq4 : (onCount 253 4 : ℚ) = 13 := by
-  rw [onQ 4 (by norm_num)]; norm_num
-
-open OMA.S_oeis_a271051 in
-lemma oq5 : (onCount 253 5 : ℚ) = 116 := by
-  rw [onQ 5 (by norm_num)]; norm_num
-
-open OMA.S_oeis_a271051 in
-lemma oq6 : (onCount 253 6 : ℚ) = 13 := by
-  rw [onQ 6 (by norm_num)]; norm_num
-
-open OMA.S_oeis_a271051 in
-lemma oq7 : (onCount 253 7 : ℚ) = 220 := by
-  rw [onQ 7 (by norm_num)]; norm_num
-
-open OMA.S_oeis_a271051 in
-lemma oq8 : (onCount 253 8 : ℚ) = 13 := by
-  rw [onQ 8 (by norm_num)]; norm_num
-
-open OMA.S_oeis_a271051 in
-lemma oq9 : (onCount 253 9 : ℚ) = 356 := by
-  rw [onQ 9 (by norm_num)]; norm_num
-
-open OMA.S_oeis_a271051 in
-lemma oq10 : (onCount 253 10 : ℚ) = 13 := by
-  rw [onQ 10 (by norm_num)]; norm_num
-
-open OMA.S_oeis_a271051 in
-lemma oq11 : (onCount 253 11 : ℚ) = 524 := by
-  rw [onQ 11 (by norm_num)]; norm_num
-
-open OMA.S_oeis_a271051 in
-lemma e0 : (a 0 : ℚ) = 1 := by
-  unfold a; push_cast; rw [oq0]
-
-open OMA.S_oeis_a271051 in
-lemma e1 : (a 1 : ℚ) = 8 := by
-  unfold a; push_cast; rw [oq1]
-
-open OMA.S_oeis_a271051 in
-lemma e2 : (a 2 : ℚ) = 4 := by
-  unfold a; push_cast; rw [oq2]
-
-open OMA.S_oeis_a271051 in
-lemma e3 : (a 3 : ℚ) = 44 := by
-  unfold a; push_cast; rw [oq3]
-
-open OMA.S_oeis_a271051 in
-lemma e4 : (a 4 : ℚ) = 13 := by
-  unfold a; push_cast; rw [oq4]
-
-open OMA.S_oeis_a271051 in
-lemma e5 : (a 5 : ℚ) = 116 := by
-  unfold a; push_cast; rw [oq5]
-
-open OMA.S_oeis_a271051 in
-lemma e6 : (a 6 : ℚ) = 13 := by
-  unfold a; push_cast; rw [oq6]
-
-open OMA.S_oeis_a271051 in
-lemma e7 : (a 7 : ℚ) = 220 := by
-  unfold a; push_cast; rw [oq7]
-
-open OMA.S_oeis_a271051 in
-lemma e8 : (a 8 : ℚ) = 13 := by
-  unfold a; push_cast; rw [oq8]
-
-open OMA.S_oeis_a271051 in
-lemma e9 : (a 9 : ℚ) = 356 := by
-  unfold a; push_cast; rw [oq9]
-
+lemma ee : (a 0 : ℚ) = 1 ∧ (a 1 : ℚ) = 8 ∧ (a 2 : ℚ) = 4 ∧ (a 3 : ℚ) = 44 ∧ (a 4 : ℚ) = 13 ∧ (a 5 : ℚ) = 116 ∧ (a 6 : ℚ) = 13 ∧ (a 7 : ℚ) = 220 ∧ (a 8 : ℚ) = 13 ∧ (a 9 : ℚ) = 356 := by
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> unfold a <;> push_cast <;>
+    simp (disch := norm_num) only [on0, on1, on2, onQ] <;> norm_num
 open OMA.S_oeis_a271051 in
 lemma aQ (n : ℕ) (hn : 3 ≤ n) : (a n : ℚ) = (1 + (-1 : ℚ) ^ n) / 2 * (13) + (1 - (-1 : ℚ) ^ n) / 2 * ((2 * (n : ℚ) + 1) ^ 2 - 5) := by
   unfold a; push_cast; rw [onQ n (by omega)]
@@ -398,6 +336,7 @@ end A271051Aux
 set_option maxHeartbeats 1600000 in
 open OMA.S_oeis_a271051 A271051Aux PowerSeries in
 theorem OMA.solution : type_of% @OMA.S_oeis_a271051.main := by
+  obtain ⟨e0, e1, e2, e3, e4, e5, e6, e7, e8, e9⟩ := ee
   refine ⟨?_, ?_, ?_, ?_⟩
   · have hD : ((1 - X) ^ 3 * (1 + X) ^ 3 : PowerSeries ℚ) =
         PowerSeries.C 1 * PowerSeries.X ^ 0 + PowerSeries.C (-3) * PowerSeries.X ^ 2 + PowerSeries.C 3 * PowerSeries.X ^ 4 + PowerSeries.C (-1) * PowerSeries.X ^ 6 := by

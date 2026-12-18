@@ -87,7 +87,6 @@ lemma aE (p : ℕ) : (a (2 * p) : ℚ) = 9 / 2 * 4 ^ p + (Nat.choose (2 * (p + 1
   have := hc p
   rw [show 2 * (p + 1) = 2 * p + 2 by ring, ← this]
   rw [show 2 * p + 2 = 2 * p + 1 + 1 by ring] at *
-  push_cast
   ring
 
 lemma aO (p : ℕ) : (a (2 * p + 1) : ℚ) = 9 * 4 ^ p - 4 * (p : ℚ) - 6 := by
@@ -108,7 +107,6 @@ lemma aO (p : ℕ) : (a (2 * p + 1) : ℚ) = 9 * 4 ^ p - 4 * (p : ℚ) - 6 := by
     rw [show 2 * p + 1 + 1 = 2 * p + 2 by ring]
     linarith
   rw [h, s1, s2, s3, half]
-  push_cast
   ring
 
 end OMA.S_oeis_a027179
@@ -116,8 +114,7 @@ end OMA.S_oeis_a027179
 open OMA.S_oeis_a027179 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a027179.main := by
   intro n hn
-  have cbs : ∀ j : ℕ, (Nat.choose (2 * (j + 1)) (j + 1) : ℚ) = 2 * (2 * (j : ℚ) + 1) * (Nat.choose (2 * j) j : ℚ) / ((j : ℚ) + 1) :=
-    fun j => cb_succ j
+
   rcases Nat.even_or_odd' n with ⟨k, rfl | rfl⟩
   · obtain ⟨q, rfl⟩ : ∃ q, k = q + 3 := ⟨k - 3, by omega⟩
     rw [show 2 * (q + 3) - 1 = 2 * (q + 2) + 1 by omega, show 2 * (q + 3) - 2 = 2 * (q + 2) by omega,
@@ -127,16 +124,9 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a027179.main := by
     push_cast
     rw [aE (q + 3), aO (q + 2), aE (q + 2), aO (q + 1),
       aE (q + 1), aO q, aE q]
-    rw [cbs (q + 3), cbs (q + 2), cbs (q + 1), cbs q]
+    rw [cb_succ (q + 3), cb_succ (q + 2), cb_succ (q + 1), cb_succ q]
     push_cast
-    have h1 : ((q : ℚ) + 1) ≠ 0 := by positivity
-    have h2 : ((q : ℚ) + 2) ≠ 0 := by positivity
-    have h3 : ((q : ℚ) + 3) ≠ 0 := by positivity
-    have h4 : ((q : ℚ) + 4) ≠ 0 := by positivity
-    have h1' : ((q : ℚ) + 1 + 1) ≠ 0 := by positivity
-    have h2' : ((q : ℚ) + 2 + 1) ≠ 0 := by positivity
-    have h3' : ((q : ℚ) + 3 + 1) ≠ 0 := by positivity
-    field_simp
+    field_simp (disch := positivity)
     ring
   · obtain ⟨q, rfl⟩ : ∃ q, k = q + 3 := ⟨k - 3, by omega⟩
     rw [show 2 * (q + 3) + 1 - 1 = 2 * (q + 3) by omega, show 2 * (q + 3) + 1 - 2 = 2 * (q + 2) + 1 by omega,
@@ -146,14 +136,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a027179.main := by
     push_cast
     rw [aO (q + 3), aE (q + 3), aO (q + 2), aE (q + 2),
       aO (q + 1), aE (q + 1), aO q]
-    rw [cbs (q + 3), cbs (q + 2), cbs (q + 1), cbs q]
+    rw [cb_succ (q + 3), cb_succ (q + 2), cb_succ (q + 1), cb_succ q]
     push_cast
-    have h1 : ((q : ℚ) + 1) ≠ 0 := by positivity
-    have h2 : ((q : ℚ) + 2) ≠ 0 := by positivity
-    have h3 : ((q : ℚ) + 3) ≠ 0 := by positivity
-    have h4 : ((q : ℚ) + 4) ≠ 0 := by positivity
-    have h1' : ((q : ℚ) + 1 + 1) ≠ 0 := by positivity
-    have h2' : ((q : ℚ) + 2 + 1) ≠ 0 := by positivity
-    have h3' : ((q : ℚ) + 3 + 1) ≠ 0 := by positivity
-    field_simp
+    field_simp (disch := positivity)
     ring

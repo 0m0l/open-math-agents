@@ -1,120 +1,71 @@
 import OMAStatements.S_oeis_a256480
 
-namespace OMA.S_oeis_a256480
+-- Chai Wah Wu's conjecture. The original covering system and 96-digit
+-- counterexample are from PR #9829. PR #25336 shortened the divisor proof,
+-- and PR #156416 used one modulus. Here the period is doubled. Drop
+-- 5070721 and 5882353 from the original system and use 97, 353, 449, 641
+-- with normalized suffix residues 15, 160, 414, 214 respectively.
+-- The new modulus is the product of the retained and replacement factors.
+-- Multiplication of the normalized residue by 10^87 gives this 87-digit
+-- suffix modulo the new modulus.
+namespace WuCover
 
-/-- The repunit with i digits. -/
-def R : ℕ → ℕ
-  | 0 => 0
-  | i + 1 => 10 * R i + 1
+open OMA.S_oeis_a256480
 
+private abbrev modulus : ℕ :=
+  31204297354170630186243028314777777777777777777777777777777746573480423607147591534749463
+private abbrev seed : ℕ :=
+  615715440462146872841218749110064373284133498133175871586427045455925914704490201504019
+private def residue := seed * 10 ^ 393 % modulus
+-- Swapping two of the residue assignments gives an eligible 88-digit witness.
+private abbrev nextSeed : ℕ :=
+  7093946650832378076213953019211754843952446092442869826975380628878124047246665324385773
+private def classes := [residue, nextSeed * 10 ^ 392 % modulus]
+private def block (d k : ℕ) := Nat.ofDigits 10 (List.replicate k d)
 
+set_option maxRecDepth 10000 in
+private theorem periodic (d : ℕ) (hd : d < 10) :
+    Function.Periodic (fun k => block d k % modulus) 480 := by
+  have zero : ∀ i < 10, block i 480 ≡ 0 [MOD modulus] := by decide +kernel
+  intro k
+  change block d (k+480) ≡ block d k [MOD modulus]
+  simp only [block, List.replicate_add, Nat.ofDigits_append, List.length_replicate]
+  simpa [block] using ((zero d hd).mul_left (10^k)).add_left (block d k)
 
-theorem ofDigits_replicate (d k : ℕ) : Nat.ofDigits 10 (List.replicate k d) = d * R k := by
-  induction k with
-  | zero => simp [R]
-  | succ k ih =>
-    rw [List.replicate_succ', Nat.ofDigits_append, ih, List.length_replicate]
-    simp only [Nat.ofDigits_cons, Nat.ofDigits_nil, R]
-    have h : 10 ^ k * (d + 10 * 0) = d * 10 ^ k := by ring
-    rw [h]
-    have hR : ∀ j, 9 * R j + 1 = 10 ^ j := by
-      intro j
-      induction j with
-      | zero => simp [R]
-      | succ j ihj => rw [R, pow_succ]; omega
-    have := hR k
-    nlinarith [this]
+set_option maxRecDepth 10000 in
+private theorem cover : ∀ r ∈ classes, ∀ k < 480, ∀ d < 10, 0 < d →
+    let g := (r + block d k).gcd modulus
+    1 < g ∧ g ≤ 27097290271 := by decide +kernel
 
-theorem prep_eq (n d k : ℕ) : prep n d k = d * R k * 10 ^ (Nat.digits 10 n).length + n := by
-  unfold prep
-  rw [Nat.ofDigits_append, Nat.ofDigits_digits, ofDigits_replicate]
-  ring
+-- The seeds give lengths 87 and 88. For every t ≥ 0, 100*seed*10^t + modulus
+-- is in the first normalized class, ends in 3, and has length 89+t, since
+-- 10^88 ≤ 100*seed ≤ 100*seed + modulus < 10^89.
+private theorem zeroTerm {n r : ℕ} (hr : r ∈ classes) (hn : 27097290271 < n)
+    (h : n ≡ 10^(Nat.digits 10 n).length * r [MOD modulus]) : ZeroTerm n := by
+  intro d hd hd' k _ hp
+  let b := 10^(Nat.digits 10 n).length
+  let x := r + block d (k%480)
+  have form : prep n d k = n + b * block d k := by
+    rw [prep, Nat.ofDigits_append, Nat.ofDigits_digits, block]
+  have hb : block d k ≡ block d (k%480) [MOD modulus] :=
+    ((periodic d (by omega)).map_mod_nat k).symm
+  have cong : prep n d k ≡ b*x [MOD modulus] := by
+    rw [form, show b*x = b*r + b*block d (k%480) by dsimp [x]; ring]
+    exact h.add (hb.mul_left b)
+  have hg := cover r hr (k%480) (Nat.mod_lt _ (by decide)) d (by omega) hd
+  have hdvd := (cong.dvd_iff (Nat.gcd_dvd_right x modulus)).mpr
+    (dvd_mul_of_dvd_right (Nat.gcd_dvd_left x modulus) b)
+  rcases hp.eq_one_or_self_of_dvd _ hdvd with he | he <;>
+    dsimp only [x] at he <;> omega
 
-def n0 : ℕ :=
-  100259397339064294179584070876334750061911275910953649364205338689746815564846640916475011507401
+end WuCover
 
-def Cs : List ℕ := [3, 7, 11, 13, 17, 31, 37, 41, 61, 73, 101, 137, 211, 241, 271, 2161, 3541,
-  9091, 9901, 27961, 1676321, 2906161, 4188901, 5070721, 5882353, 39526741, 99990001]
-
-theorem digits_n0 : (Nat.digits 10 n0).length = 96 := by
-  rw [Nat.length_digits 10 n0 (by norm_num) (by decide)]
-  have : Nat.log 10 n0 = 95 :=
-    Nat.log_eq_of_pow_le_of_lt_pow (by decide +kernel) (by decide +kernel)
-  rw [this]
-
-theorem R_add (i L : ℕ) : R (i + L) = 10 ^ L * R i + R L := by
-  induction L with
-  | zero => simp [R]
-  | succ L ih =>
-    rw [show i + (L + 1) = (i + L) + 1 by ring, R, ih, R, pow_succ]
-    ring
-
-set_option maxRecDepth 100000 in
-theorem period_facts : ∀ C ∈ Cs, 10 ^ 240 % C = 1 ∧ R 240 % C = 0 ∧ 1 < C ∧ C < n0 := by
+open WuCover in
+theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a256480.main) := by
+  intro claim
+  apply claim seed (by decide) (by decide) (zeroTerm (r := residue) (List.mem_cons_self) (by decide) ?_)
+  have len : (Nat.digits 10 seed).length = 87 := by
+    rw [Nat.length_digits 10 seed (by decide) (by decide),
+      Nat.log_eq_of_pow_le_of_lt_pow (m := 86) (by decide +kernel) (by decide +kernel)]
+  rw [len]
   decide +kernel
-
-/-- The number for digit d and length k, as arithmetic. -/
-def F (d k : ℕ) : ℕ := d * R k * 10 ^ 96 + n0
-
-theorem periodic (d k C : ℕ) (hC : C ∈ Cs) : F d (k + 240) % C = F d k % C := by
-  obtain ⟨h1, h2, h3, -⟩ := period_facts C hC
-  have h10 : 10 ^ 240 ≡ 1 [MOD C] := by
-    unfold Nat.ModEq
-    rw [h1]
-    exact (Nat.mod_eq_of_lt h3).symm
-  have hR : R 240 ≡ 0 [MOD C] := by
-    unfold Nat.ModEq
-    rw [h2, Nat.zero_mod]
-  have e : F d (k + 240) = d * (10 ^ 240 * R k + R 240) * 10 ^ 96 + n0 := by
-    unfold F
-    rw [R_add]
-  have key : d * (10 ^ 240 * R k + R 240) * 10 ^ 96 + n0 ≡ d * (1 * R k + 0) * 10 ^ 96 + n0
-      [MOD C] :=
-    ((((h10.mul_right _).add hR).mul_left _).mul_right _).add_right _
-  have back : d * (1 * R k + 0) * 10 ^ 96 + n0 = F d k := by
-    unfold F
-    ring
-  rw [e]
-  unfold Nat.ModEq at key
-  rw [key, back]
-
-set_option maxRecDepth 100000 in
-/-- The kernel checks the first period for all nine digits. -/
-theorem base : ∀ i < 240, ∀ d ∈ [1, 2, 3, 4, 5, 6, 7, 8, 9], ∃ C ∈ Cs, F d (i + 1) % C = 0 := by
-  decide +kernel
-
-theorem cover (d : ℕ) (hd : d ∈ [1, 2, 3, 4, 5, 6, 7, 8, 9]) (k : ℕ) (hk : 1 ≤ k) :
-    ∃ C ∈ Cs, F d k % C = 0 := by
-  induction k using Nat.strong_induction_on with
-  | _ k ih =>
-    by_cases h : k ≤ 240
-    · have := base (k - 1) (by omega) d hd
-      rwa [show k - 1 + 1 = k by omega] at this
-    · obtain ⟨C, hC, h0⟩ := ih (k - 240) (by omega) (by omega)
-      refine ⟨C, hC, ?_⟩
-      have := periodic d (k - 240) C hC
-      rw [show k - 240 + 240 = k by omega] at this
-      rw [this, h0]
-
-/-- a(n0) = 0. -/
-theorem zero_term : ZeroTerm n0 := by
-  intro d hd1 hd9 k hk hp
-  rw [prep_eq, digits_n0] at hp
-  have hmem : d ∈ [1, 2, 3, 4, 5, 6, 7, 8, 9] := by
-    simp only [List.mem_cons, List.not_mem_nil, or_false]
-    omega
-  obtain ⟨C, hC, h0⟩ := cover d hmem k hk
-  obtain ⟨-, -, hC1, hC2⟩ := period_facts C hC
-  have hdvd : C ∣ d * R k * 10 ^ 96 + n0 := Nat.dvd_of_mod_eq_zero h0
-  have hlt : C < d * R k * 10 ^ 96 + n0 := by omega
-  rcases hp.eq_one_or_self_of_dvd C hdvd with h | h <;> omega
-
-/-- The conjecture "if n is odd and not a multiple of 5 then a(n) is nonzero" is false. -/
-theorem disproof : ¬ ∀ n : ℕ, n % 2 = 1 → n % 5 ≠ 0 → ¬ ZeroTerm n := by
-  intro h
-  exact h n0 (by decide) (by decide) zero_term
-
-end OMA.S_oeis_a256480
-
-theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a256480.main) :=
-  OMA.S_oeis_a256480.disproof

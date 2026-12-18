@@ -1,13 +1,10 @@
 import FormalConjectures.Wikipedia.Kaplansky
+import Mathlib.GroupTheory.SpecificGroups.Dihedral
 
-/-!
-# Torsion-freeness of the Promislow group
-
-Every element of the Promislow group has the form `a ^ i * b ^ j * z ^ k` (`z = a * b * a * b`),
-proved by closing this normal form under right multiplication by `a ^ (±1)` and `b ^ (±1)`. Under
-the Hantzsche–Wendt affine action on `ℤ × ℤ × ℤ`, the square of every element acts as a pure
-translation, which vanishes only when `i = j = k = 0`.
--/
+/-! Every element of the Promislow group has the form `a ^ i * b ^ j * z ^ k`, with
+`z = a * b * a * b`. The normal-form argument closes under right multiplication by
+the generators and their inverses. The dihedral coordinates rule out finite
+order in every nontrivial normal-form case. -/
 
 namespace OMA
 
@@ -19,7 +16,6 @@ abbrev R : Set (FreeGroup (Fin 2)) :=
   {b⁻¹ * a * a * b * a * a, a⁻¹ * b * b * a * b * b}
 
 abbrev P := PresentedGroup R
-abbrev V := ℤ × ℤ × ℤ
 abbrev a : P := of (0 : Fin 2)
 abbrev b : P := of (1 : Fin 2)
 def z : P := a * b * a * b
@@ -77,45 +73,41 @@ theorem all_nf (g : P) : ∃ i j k : ℤ, g = a ^ i * b ^ j * z ^ k := by
             zpow_add, zpow_add, zpow_add, zpow_neg_one]; group⟩
     · exact ⟨i, j + s, -k, by rw [mul_assoc, cz bz s, ← mul_assoc, mul_assoc (a ^ i), ← zpow_add]⟩
 
-def A : Equiv.Perm V :=
-  ⟨fun p => (p.1 + 1, -p.2.1, -p.2.2), fun p => (p.1 - 1, -p.2.1, -p.2.2),
-    fun _ => by simp, fun _ => by simp⟩
+open DihedralGroup
 
-def B : Equiv.Perm V :=
-  ⟨fun p => (-p.1, p.2.1 + 1, 1 - p.2.2), fun p => (-p.1, p.2.1 - 1, 1 - p.2.2),
-    fun _ => by simp, fun _ => by simp⟩
+abbrev D := DihedralGroup 0
+def φ : P →* D × D × D := PresentedGroup.toGroup
+  (f := fun i => if i = 0 then (r 1, sr 1, sr 0) else (sr 0, r 1, sr 1)) (by
+  intro x hx
+  simp only [R, Set.mem_insert_iff, Set.mem_singleton_iff] at hx
+  rcases hx with rfl | rfl <;> norm_num [one_def])
 
-def φ : P →* Equiv.Perm V :=
-  toGroup (rels := R) (f := ![A, B]) (by
-    rintro _ (rfl | rfl) <;> ext ⟨u, v, t⟩ <;> simp [A, B, Equiv.Perm.inv_def])
-
-def tr (d : V) : Equiv.Perm V := (AddAction.toPermHom V V).toMultiplicativeLeft (.ofAdd d)
+theorem flipEven (t : ZMod 0) (p : ℤ) : (sr t : D) ^ (2*p) = 1 := by
+  rw [zpow_mul]
+  norm_num [sq]
 
 end OMA
 
-open OMA PresentedGroup in
+open OMA DihedralGroup in
 theorem OMA.solution : type_of% @Kaplansky.promislow_group_is_torsionfree := by
-  have φa : φ a = A := toGroup.of _
-  have φb : φ b = B := toGroup.of _
-  have hT (d p : V) : tr d p = d + p := rfl
-  have htr (d : V) (k : ℤ) : tr d ^ k = tr (k • d) := by rw [tr, ← map_zpow, ← ofAdd_zsmul]; rfl
-  obtain ⟨hx, hy, hz⟩ : φ (a * a) = tr (2, 0, 0) ∧ φ (b * b) = tr (0, 2, 0) ∧ φ z = tr (0, 0, -2) := by
-    refine ⟨?_, ?_, ?_⟩ <;> ext ⟨u, v, w⟩ <;> simp [z, φa, φb, A, B, hT] <;> omega
   intro g hne hg
-  obtain ⟨n, hn, hp0⟩ := hg.exists_pow_eq_one
-  suffices ∃ d : V, φ g ^ 2 = tr d ∧ (d = 0 → g = 1) by
-    obtain ⟨d, hd, hi⟩ := this
-    have : tr ((n : ℤ) • d) = 1 := by
-      rw [← htr, zpow_natCast, ← hd, pow_right_comm, ← map_pow, hp0, map_one, one_pow]
-    have h0 : (n : ℤ) • d = 0 := by
-      simpa only [hT, add_zero, Equiv.Perm.one_apply] using congrArg (· (0 : V)) this
-    exact hne (hi ((smul_eq_zero.mp h0).resolve_left (by omega)))
-  obtain ⟨i, j, k, rfl⟩ := all_nf g
-  obtain ⟨p, rfl | rfl⟩ := par i <;> obtain ⟨q, rfl | rfl⟩ := par j <;>
-    [refine ⟨(4 * p, 4 * q, -4 * k), ?_, ?_⟩;
-     refine ⟨(0, 4 * q + 2, 0), ?_, ?_⟩;
-     refine ⟨(4 * p + 2, 0, 0), ?_, ?_⟩;
-     refine ⟨(0, 0, -4 * k - 2), ?_, ?_⟩]
-  all_goals first
-    | (ext ⟨u, v, w⟩ <;> simp [sq, zpow_add_one, zpow_mul, hx, hy, hz, htr, φa, φb, A, B, hT] <;> omega)
-    | (intro h; simp at h; first | omega | simp [h])
+  obtain ⟨n, hn, hp⟩ := hg.exists_pow_eq_one
+  have kill (t : ℤ) (h : (r ((Int.cast t : ZMod 0) * (Nat.cast n : ZMod 0)) : D) = 1) : t = 0 :=
+    Int.cast_eq_zero.mp ((mul_eq_zero.mp (r.inj (h.trans one_def))).resolve_right
+      (Nat.cast_ne_zero.mpr hn.ne'))
+  obtain ⟨i,j,k,rfl⟩ := all_nf g
+  have h := congrArg φ hp
+  simp [φ, a, b, z] at h
+  rcases par j with ⟨q,rfl|rfl⟩
+  · have hi := kill i (by simpa [flipEven] using h.1)
+    subst i
+    have hj := kill (2*q) (by simpa using h.2.1)
+    obtain rfl : q = 0 := by omega
+    have hk := kill (2*k) (by simpa [one_add_one_eq_two] using h.2.2)
+    obtain rfl : k = 0 := by omega
+    exact hne (by simp)
+  · rcases par i with ⟨p,rfl|rfl⟩
+    · have := kill (2*q+1) (by simpa [flipEven] using h.2.1)
+      omega
+    · have := kill (1+2*k) (by simpa [zpow_add,flipEven,one_add_one_eq_two] using h.2.2)
+      omega

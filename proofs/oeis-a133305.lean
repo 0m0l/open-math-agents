@@ -1,127 +1,78 @@
 import OMAStatements.S_oeis_a133305
-import Mathlib
 
--- Credit: @hermitokatt (Lean proof with Claude Code)
+/- Adapted from the coefficient argument in the accepted proof of A133306. -/
+namespace OMA.S_oeis_a133305
 
-/-!
-Proof of R. J. Mathar's recurrence for A133305.
+open Polynomial Finset
 
-With `F(n, i) = C(n, i) C(n, i+1) 4^i 5^(n-i)`, `n a(n) = Σ_i F(n, i)` for every `n` (both sides vanish
-at `n = 0`). Zeilberger's algorithm gives, for all `n, i`,
-`(n+1)(n+2) F(n, i) - 9(n+2)(2n+3) F(n+1, i) + (n+1)(n+3) F(n+2, i) = G(n, i+1) - G(n, i)`,
-`G(n, i) = -5 i (16n^2 - 12in + 43n + i^2 - 13i + 27) C(n+1, i) C(n+2, i) 4^i 5^(n-i) / (n+1)`.
-This is checked as a rational identity after writing every binomial through `C(n+2, i)` (Pascal-type
-ratio identities, valid over `ℚ` for all `i`). Summing over `i < n+3`, where `G` vanishes at both ends,
-gives the recurrence for `n a(n)`; dividing by `(n+1)(n+2)` gives the conjecture.
--/
+private noncomputable def q : ℚ[X] := C 20 + C 9 * X + X ^ 2
 
-namespace OMA.A133305Proof
+private noncomputable def diagonal (k : ℕ) : ℚ := (q ^ (k + 1)).coeff k
 
-open OMA.S_oeis_a133305
-
-/-- `C(m, k+1) (k+1) = C(m, k) (m - k)` over `ℚ`, for all `m, k`. -/
-theorem succ_right_q (m k : ℕ) : (m.choose (k + 1) : ℚ) * ((k : ℚ) + 1) = (m.choose k : ℚ) * ((m : ℚ) - k) := by
-  rcases Nat.lt_or_ge m k with h | h
-  · rw [Nat.choose_eq_zero_of_lt h, Nat.choose_eq_zero_of_lt (by omega : m < k + 1)]
-    simp
-  · have e := Nat.choose_succ_right_eq m k
-    have e' : ((m.choose (k + 1) * (k + 1) : ℕ) : ℚ) = ((m.choose k * (m - k) : ℕ) : ℚ) := by rw [e]
-    push_cast [Nat.cast_sub h] at e'
-    linear_combination e'
-
-/-- `C(m, k) (m+1) = C(m+1, k) (m+1-k)` over `ℚ`, for all `m, k`. -/
-theorem mul_succ_q (m k : ℕ) :
-    (m.choose k : ℚ) * ((m : ℚ) + 1) = ((m + 1).choose k : ℚ) * ((m : ℚ) + 1 - k) := by
-  rcases Nat.lt_or_ge (m + 1) k with h | h
-  · rw [Nat.choose_eq_zero_of_lt h, Nat.choose_eq_zero_of_lt (by omega : m < k)]
-    simp
-  · have e := Nat.choose_mul_succ_eq m k
-    have e' : ((m.choose k * (m + 1) : ℕ) : ℚ) = (((m + 1).choose k * (m + 1 - k) : ℕ) : ℚ) := by rw [e]
-    push_cast [Nat.cast_sub h] at e'
-    linear_combination e'
-
-/-- The summand of `n a(n)`: `C(n, i) C(n, i+1) 4^i 5^(n-i)`. -/
-def F (n i : ℕ) : ℚ := (n.choose i : ℚ) * (n.choose (i + 1) : ℚ) * 4 ^ i * 5 ^ n / 5 ^ i
-
-/-- Zeilberger's certificate. -/
-def G (n i : ℕ) : ℚ :=
-  -5 * (i : ℚ) * (16 * (n : ℚ) ^ 2 - 12 * (i : ℚ) * n + 43 * n + (i : ℚ) ^ 2 - 13 * i + 27)
-    * ((n + 1).choose i : ℚ) * ((n + 2).choose i : ℚ) * 4 ^ i * 5 ^ n / (5 ^ i * ((n : ℚ) + 1))
-
-theorem tele (n i : ℕ) :
-    ((n : ℚ) + 1) * ((n : ℚ) + 2) * F n i - 9 * ((n : ℚ) + 2) * (2 * (n : ℚ) + 3) * F (n + 1) i
-      + ((n : ℚ) + 1) * ((n : ℚ) + 3) * F (n + 2) i = G n (i + 1) - G n i := by
-  have hi1 : ((i : ℚ) + 1) ≠ 0 := by positivity
-  have hn1 : ((n : ℚ) + 1) ≠ 0 := by positivity
-  have hn2 : (((n + 1 : ℕ) : ℚ) + 1) ≠ 0 := by positivity
-  have hn2' : ((n : ℚ) + 1 + 1) ≠ 0 := by positivity
-  have hn2'' : ((n : ℚ) + 2) ≠ 0 := by positivity
-  have e5 := (eq_div_iff hi1).mpr (succ_right_q n i)
-  have e4 := (eq_div_iff hi1).mpr (succ_right_q (n + 1) i)
-  have e3 := (eq_div_iff hi1).mpr (succ_right_q (n + 2) i)
-  have e2 := (eq_div_iff hn1).mpr (mul_succ_q n i)
-  have e1 := (eq_div_iff hn2).mpr (mul_succ_q (n + 1) i)
-  rw [show n + 1 + 1 = n + 2 by ring] at e1
-  unfold F G
-  rw [e5, e4, e3, e2, e1]
-  push_cast
-  field_simp
-  ring
-
-theorem F_zero (n i : ℕ) (h : n ≤ i) : F n i = 0 := by
-  unfold F
-  rw [Nat.choose_eq_zero_of_lt (by omega : n < i + 1)]
-  simp
-
-theorem sum_ext (n d : ℕ) : ∑ i ∈ Finset.range (n + d), F n i = ∑ i ∈ Finset.range n, F n i := by
-  induction d with
-  | zero => rfl
-  | succ d ih => rw [← add_assoc, Finset.sum_range_succ, ih, F_zero n (n + d) (by omega), add_zero]
-
-theorem b_eq (n : ℕ) : (n : ℚ) * a n = ∑ i ∈ Finset.range n, F n i := by
-  rcases Nat.eq_zero_or_pos n with rfl | hn
-  · simp
-  · have hn' : (n : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
-    unfold a
-    rw [if_neg (by omega), mul_comm, div_mul_cancel₀ _ hn']
-    refine Finset.sum_congr rfl (fun i hi => ?_)
-    rw [Finset.mem_range] at hi
-    unfold F
-    rw [pow_sub₀ _ (by norm_num : (5 : ℚ) ≠ 0) hi.le]
+private lemma encode (k : ℕ) : diagonal k = 4 * ((k : ℚ) + 1) * a (k + 1) := by
+  have factor : q = (X + C 5) * (X + C 4) := by
+    norm_num [q, C_ofNat]
     ring
+  calc
+    diagonal k =
+        4 * ∑ i ∈ range (k + 1),
+          ((k + 1).choose i : ℚ) * ((k + 1).choose (i + 1) : ℚ) *
+            4 ^ i * 5 ^ (k + 1 - i) := by
+      rw [diagonal, factor, mul_pow, coeff_mul, Nat.sum_antidiagonal_eq_sum_range_succ_mk,
+        mul_sum]
+      apply sum_congr rfl
+      intro i hi
+      have := mem_range.mp hi
+      rw [coeff_X_add_C_pow, coeff_X_add_C_pow, show k + 1 - (k - i) = i + 1 by omega,
+        Nat.choose_symm_of_eq_add (show k + 1 = (k - i) + (i + 1) by omega),
+        pow_succ (4 : ℚ) i]
+      ring
+    _ = _ := by
+      rw [a, if_neg (Nat.succ_ne_zero k), Nat.cast_add, Nat.cast_one]
+      field_simp
 
-/-- Zeilberger's recurrence for `b(n) = n a(n)`, summed. -/
-theorem sumZ (n : ℕ) :
-    ((n : ℚ) + 1) * ((n : ℚ) + 2) * ((n : ℚ) * a n)
-      - 9 * ((n : ℚ) + 2) * (2 * (n : ℚ) + 3) * (((n + 1 : ℕ) : ℚ) * a (n + 1))
-      + ((n : ℚ) + 1) * ((n : ℚ) + 3) * (((n + 2 : ℕ) : ℚ) * a (n + 2)) = 0 := by
-  have key : ∑ i ∈ Finset.range (n + 3), (((n : ℚ) + 1) * ((n : ℚ) + 2) * F n i
-      - 9 * ((n : ℚ) + 2) * (2 * (n : ℚ) + 3) * F (n + 1) i
-      + ((n : ℚ) + 1) * ((n : ℚ) + 3) * F (n + 2) i) = 0 := by
-    rw [Finset.sum_congr rfl (fun i _ => tele n i), Finset.sum_range_sub]
-    unfold G
-    rw [Nat.choose_eq_zero_of_lt (show n + 1 < n + 3 by omega)]
-    simp
-  simp only [Finset.sum_add_distrib, Finset.sum_sub_distrib, ← Finset.mul_sum] at key
-  have h0 := b_eq n
-  have h1 := b_eq (n + 1)
-  have h2 := b_eq (n + 2)
-  rw [← sum_ext n 3] at h0
-  rw [← sum_ext (n + 1) 2, show n + 1 + 2 = n + 3 by ring] at h1
-  rw [← sum_ext (n + 2) 1, show n + 2 + 1 = n + 3 by ring] at h2
-  linear_combination ((n : ℚ) + 1) * ((n : ℚ) + 2) * h0
-    - 9 * ((n : ℚ) + 2) * (2 * (n : ℚ) + 3) * h1 + ((n : ℚ) + 1) * ((n : ℚ) + 3) * h2 + key
+private lemma recurrence (k : ℕ) :
+    (((k : ℚ) + 3) ^ 2 - 1) * diagonal (k + 2) -
+      ((k : ℚ) + 3) * (2 * (k : ℚ) + 5) * 9 * diagonal (k + 1) +
+      ((k : ℚ) + 3) * ((k : ℚ) + 2) * diagonal k = 0 := by
+  let p : ℚ[X] := -C (((k : ℚ) + 4) * 20) - C 9 * X + C ((k : ℚ) + 2) * X ^ 2
+  have identity :
+      C (((k : ℚ) + 3) ^ 2 - 1) * q ^ (k + 3) -
+        C (((k : ℚ) + 3) * (2 * (k : ℚ) + 5) * 9) * (q ^ (k + 2) * X) +
+        C (((k : ℚ) + 3) * ((k : ℚ) + 2)) * (q ^ (k + 1) * X ^ 2) =
+      (q ^ (k + 2) * p).derivative * X - C ((k : ℚ) + 2) * (q ^ (k + 2) * p) := by
+    have dq : q.derivative = C 9 + 2 * X := by simp [q, C_ofNat, derivative_pow]
+    have dp : p.derivative = -C 9 + 2 * C ((k : ℚ) + 2) * X := by
+      simp [p, C_ofNat, derivative_pow, derivative_mul]
+      ring
+    rw [derivative_mul, derivative_pow_succ q (k + 1), dq, dp,
+      show q ^ (k + 3) = q ^ (k + 1) * q ^ 2 by rw [← pow_add],
+      show q ^ (k + 2) = q ^ (k + 1) * q by rw [pow_succ]]
+    generalize q ^ (k + 1) = R
+    simp only [q, p, Nat.cast_add, Nat.cast_one, map_add, map_sub, map_mul, map_pow,
+      map_ofNat, map_one]
+    ring
+  have h := congrArg (fun r : ℚ[X] => r.coeff (k + 2)) identity
+  simp only [coeff_add, coeff_sub, coeff_C_mul, coeff_mul_X, coeff_mul_X_pow,
+    coeff_derivative, Nat.cast_add, Nat.cast_one] at h
+  unfold diagonal
+  linear_combination h
 
-end OMA.A133305Proof
+end OMA.S_oeis_a133305
 
-open OMA.S_oeis_a133305 OMA.A133305Proof
-
+open OMA.S_oeis_a133305 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a133305.main := by
-  intro N hN
-  obtain ⟨n, rfl⟩ : ∃ n, N = n + 2 := ⟨N - 2, by omega⟩
-  rw [show n + 2 - 1 = n + 1 by omega, show n + 2 - 2 = n by omega]
-  have key := sumZ n
-  push_cast at key ⊢
-  have hD : ((n : ℚ) + 1) * ((n : ℚ) + 2) ≠ 0 := by positivity
-  refine (mul_eq_zero.mp ?_).resolve_left hD
-  linear_combination key
+  intro n hn
+  match n with
+  | 0 | 1 => omega
+  | 2 => norm_num [a, Finset.sum_range_succ, Nat.choose]
+  | k + 3 =>
+    have h := recurrence k
+    rw [encode, encode, encode] at h
+    change (((k + 3 : ℕ) : ℚ) + 1) * a (k + 3) +
+      9 * (-2 * ((k + 3 : ℕ) : ℚ) + 1) * a (k + 2) +
+      (((k + 3 : ℕ) : ℚ) - 2) * a (k + 1) = 0
+    push_cast at h ⊢
+    apply mul_left_cancel₀ (show 4 * ((k : ℚ) + 2) * ((k : ℚ) + 3) ≠ 0 by positivity)
+    rw [mul_zero]
+    linear_combination h

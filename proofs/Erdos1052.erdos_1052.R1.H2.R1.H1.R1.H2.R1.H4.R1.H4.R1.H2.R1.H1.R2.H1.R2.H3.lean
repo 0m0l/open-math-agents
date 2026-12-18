@@ -15,7 +15,7 @@ New here: the evaluations for `z = 11` from the start states `[3, 5]`, `[11, 13,
 `[11, 13, 241]` (2207 steps), cut into chunks.
 -/
 
-namespace OMA.P_Erdos1052_z11_no13_127_241
+namespace OMA.Pz11
 
 open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1 (facts path_bound tail_bound exists_child two_mul_le B_step B_anti
   B_nonneg one_add_le_B kernel_balance_one two_pow_of_no_odd_prime five_dvd_two_pow_add_one prime_dvd_prime_pow
@@ -899,100 +899,117 @@ theorem sound {z m K K' : ℕ} {P : Finset ℕ} (C : Ctx z P m K K') (holes : Li
             (fun v hv => hII v (hsub v hv)) h.2 (excl hs hy)
 
 /-- One evaluation of the search, started at a state with the candidates of its window. -/
-theorem chunk_sound {z m K K' : ℕ} {P : Finset ℕ} (C : Ctx z P m K K') (holes : List (List ℕ × List ℕ × ℕ))
+theorem cs {z m K K' : ℕ} {P : Finset ℕ} (C : Ctx z P m K K') (holes : List (List ℕ × List ℕ × ℕ))
     (hh : ∀ X Y N, (X, Y, N) ∈ holes → St P X Y N → False) (f : ℕ) (X Y : List ℕ) (N : ℕ) (hN : 1 ≤ N)
     (h : search z holes f X Y N (opens X) (succProd X) X.prod (cands z X N) = true) : St P X Y N → False :=
   sound C holes hh f X Y N _ _ _ _ rfl rfl rfl hN (fun _ hv _ => hv) (fun _ hv => hv) h
 
+/-- Nothing is proved by membership in an empty list. -/
+theorem nilall {α : Type} {p : α → Prop} : ∀ a ∈ ([] : List α), p a :=
+  fun _ h => absurd h List.not_mem_nil
+
+/-- One kernel evaluation of the search. -/
+def run (z : ℕ) (holes : List (List ℕ × List ℕ × ℕ)) (X Y : List ℕ) (N : ℕ) : Bool :=
+  search z holes 100000 X Y N (opens X) (succProd X) X.prod (cands z X N)
+
+/-- Soundness of one empty-hole kernel evaluation. -/
+theorem chunk0 {z m K K' : ℕ} {P : Finset ℕ} (C : Ctx z P m K K') {X Y : List ℕ} {N : ℕ} (hN : 1 ≤ N)
+    (h : run z [] X Y N = true) : St P X Y N → False :=
+  cs C [] (fun _ _ _ hmem => absurd hmem List.not_mem_nil) 100000 X Y N hN h
+
 -- Section 7. The evaluations.
 
-/-- A list of states each refuted on its own gives the holes hypothesis of `chunk_sound`. -/
-theorem holes_ok {P : Finset ℕ} {L : List (List ℕ × List ℕ × ℕ)}
+/-- A list of states each refuted on its own gives the holes hypothesis of `cs`. -/
+theorem hok {P : Finset ℕ} {L : List (List ℕ × List ℕ × ℕ)}
     (h : ∀ t ∈ L, St P t.1 t.2.1 t.2.2 → False) : ∀ X Y N, (X, Y, N) ∈ L → St P X Y N → False :=
   fun X Y N hm => h (X, Y, N) hm
+
+def x0 : List ℕ := [3, 5]
+def x1 : List ℕ := 7 :: x0
+def x2 : List ℕ := 31 :: x1
+def x3 : List ℕ := 43 :: x2
+def x4 : List ℕ := 61 :: x3
+def x5 : List ℕ := 127 :: x4
+def x6 : List ℕ := 223 :: x5
+def x7 : List ℕ := 487 :: x6
+def x8 : List ℕ := 307 :: x5
+def y127 : List ℕ := [11, 13, 127]
+def y241 : List ℕ := [11, 13, 241]
+def ya : List ℕ := [487, 223] ++ y241
+def yb : List ℕ := 223 :: y241
+
 
 
 -- z = 11, excluded: 13, 127
 set_option maxHeartbeats 0 in
-theorem cno13_127_241_0_0 : search 11 [] 100000 [61, 43, 31, 7, 3, 5] [11, 13, 127] 61
-    (opens [61, 43, 31, 7, 3, 5]) (succProd [61, 43, 31, 7, 3, 5]) ([61, 43, 31, 7, 3, 5] : List ℕ).prod (cands 11 [61, 43, 31, 7, 3, 5] 61) = true := by
+theorem c0 : run 11 [] x4 y127 61 = true := by
   decide +kernel
 
-theorem dno13_127_241_0_0 {m K K' : ℕ} {P : Finset ℕ} (C : Ctx 11 P m K K') :
-    St P [61, 43, 31, 7, 3, 5] [11, 13, 127] 61 → False := by
-  refine chunk_sound C _ (holes_ok ?_) _ _ _ _ (by norm_num) cno13_127_241_0_0
-  exact fun _ h => absurd h List.not_mem_nil
+theorem d0 {m K K' : ℕ} {P : Finset ℕ} (C : Ctx 11 P m K K') :
+    St P x4 y127 61 → False := by
+  exact chunk0 C (by norm_num) c0
 
 set_option maxHeartbeats 0 in
-theorem cno13_127_241_0_1 : search 11 [([61, 43, 31, 7, 3, 5], [11, 13, 127], 61)] 100000 [3, 5] [11, 13, 127] 3
-    (opens [3, 5]) (succProd [3, 5]) ([3, 5] : List ℕ).prod (cands 11 [3, 5] 3) = true := by
+theorem c1 : run 11 [(x4, y127, 61)] x0 y127 3 = true := by
   decide +kernel
 
-theorem dno13_127_241_0_1 {m K K' : ℕ} {P : Finset ℕ} (C : Ctx 11 P m K K') :
-    St P [3, 5] [11, 13, 127] 3 → False := by
-  refine chunk_sound C _ (holes_ok ?_) _ _ _ _ (by norm_num) cno13_127_241_0_1
-  exact List.forall_mem_cons.mpr ⟨dno13_127_241_0_0 C, fun _ h => absurd h List.not_mem_nil⟩
+theorem d1 {m K K' : ℕ} {P : Finset ℕ} (C : Ctx 11 P m K K') :
+    St P x0 y127 3 → False := by
+  refine cs C _ (hok ?_) _ _ _ _ (by norm_num) c1
+  exact List.forall_mem_cons.mpr ⟨d0 C, nilall⟩
 
 -- z = 11, excluded: 13, 241
 set_option maxHeartbeats 0 in
-theorem cno13_127_241_1_0 : search 11 [] 100000 [487, 223, 127, 61, 43, 31, 7, 3, 5] [11, 13, 241] 487
-    (opens [487, 223, 127, 61, 43, 31, 7, 3, 5]) (succProd [487, 223, 127, 61, 43, 31, 7, 3, 5]) ([487, 223, 127, 61, 43, 31, 7, 3, 5] : List ℕ).prod (cands 11 [487, 223, 127, 61, 43, 31, 7, 3, 5] 487) = true := by
+theorem c2 : run 11 [] x7 y241 487 = true := by
   decide +kernel
 
-theorem dno13_127_241_1_0 {m K K' : ℕ} {P : Finset ℕ} (C : Ctx 11 P m K K') :
-    St P [487, 223, 127, 61, 43, 31, 7, 3, 5] [11, 13, 241] 487 → False := by
-  refine chunk_sound C _ (holes_ok ?_) _ _ _ _ (by norm_num) cno13_127_241_1_0
-  exact fun _ h => absurd h List.not_mem_nil
+theorem d2 {m K K' : ℕ} {P : Finset ℕ} (C : Ctx 11 P m K K') :
+    St P x7 y241 487 → False := by
+  exact chunk0 C (by norm_num) c2
 
 set_option maxHeartbeats 0 in
-theorem cno13_127_241_1_1 : search 11 [] 100000 [307, 127, 61, 43, 31, 7, 3, 5] [487, 223, 11, 13, 241] 307
-    (opens [307, 127, 61, 43, 31, 7, 3, 5]) (succProd [307, 127, 61, 43, 31, 7, 3, 5]) ([307, 127, 61, 43, 31, 7, 3, 5] : List ℕ).prod (cands 11 [307, 127, 61, 43, 31, 7, 3, 5] 307) = true := by
+theorem c3 : run 11 [] x8 ya 307 = true := by
   decide +kernel
 
-theorem dno13_127_241_1_1 {m K K' : ℕ} {P : Finset ℕ} (C : Ctx 11 P m K K') :
-    St P [307, 127, 61, 43, 31, 7, 3, 5] [487, 223, 11, 13, 241] 307 → False := by
-  refine chunk_sound C _ (holes_ok ?_) _ _ _ _ (by norm_num) cno13_127_241_1_1
-  exact fun _ h => absurd h List.not_mem_nil
+theorem d3 {m K K' : ℕ} {P : Finset ℕ} (C : Ctx 11 P m K K') :
+    St P x8 ya 307 → False := by
+  exact chunk0 C (by norm_num) c3
 
 set_option maxHeartbeats 0 in
-theorem cno13_127_241_1_2 : search 11 [([307, 127, 61, 43, 31, 7, 3, 5], [487, 223, 11, 13, 241], 307)] 100000 [307, 127, 61, 43, 31, 7, 3, 5] [223, 11, 13, 241] 307
-    (opens [307, 127, 61, 43, 31, 7, 3, 5]) (succProd [307, 127, 61, 43, 31, 7, 3, 5]) ([307, 127, 61, 43, 31, 7, 3, 5] : List ℕ).prod (cands 11 [307, 127, 61, 43, 31, 7, 3, 5] 307) = true := by
+theorem c4 : run 11 [(x8, ya, 307)] x8 yb 307 = true := by
   decide +kernel
 
-theorem dno13_127_241_1_2 {m K K' : ℕ} {P : Finset ℕ} (C : Ctx 11 P m K K') :
-    St P [307, 127, 61, 43, 31, 7, 3, 5] [223, 11, 13, 241] 307 → False := by
-  refine chunk_sound C _ (holes_ok ?_) _ _ _ _ (by norm_num) cno13_127_241_1_2
-  exact List.forall_mem_cons.mpr ⟨dno13_127_241_1_1 C, fun _ h => absurd h List.not_mem_nil⟩
+theorem d4 {m K K' : ℕ} {P : Finset ℕ} (C : Ctx 11 P m K K') :
+    St P x8 yb 307 → False := by
+  refine cs C _ (hok ?_) _ _ _ _ (by norm_num) c4
+  exact List.forall_mem_cons.mpr ⟨d3 C, nilall⟩
 
 set_option maxHeartbeats 0 in
-theorem cno13_127_241_1_3 : search 11 [([487, 223, 127, 61, 43, 31, 7, 3, 5], [11, 13, 241], 487)] 100000 [223, 127, 61, 43, 31, 7, 3, 5] [11, 13, 241] 223
-    (opens [223, 127, 61, 43, 31, 7, 3, 5]) (succProd [223, 127, 61, 43, 31, 7, 3, 5]) ([223, 127, 61, 43, 31, 7, 3, 5] : List ℕ).prod (cands 11 [223, 127, 61, 43, 31, 7, 3, 5] 223) = true := by
+theorem c5 : run 11 [(x7, y241, 487)] x6 y241 223 = true := by
   decide +kernel
 
-theorem dno13_127_241_1_3 {m K K' : ℕ} {P : Finset ℕ} (C : Ctx 11 P m K K') :
-    St P [223, 127, 61, 43, 31, 7, 3, 5] [11, 13, 241] 223 → False := by
-  refine chunk_sound C _ (holes_ok ?_) _ _ _ _ (by norm_num) cno13_127_241_1_3
-  exact List.forall_mem_cons.mpr ⟨dno13_127_241_1_0 C, fun _ h => absurd h List.not_mem_nil⟩
+theorem d5 {m K K' : ℕ} {P : Finset ℕ} (C : Ctx 11 P m K K') :
+    St P x6 y241 223 → False := by
+  refine cs C _ (hok ?_) _ _ _ _ (by norm_num) c5
+  exact List.forall_mem_cons.mpr ⟨d2 C, nilall⟩
 
 set_option maxHeartbeats 0 in
-theorem cno13_127_241_1_4 : search 11 [([223, 127, 61, 43, 31, 7, 3, 5], [11, 13, 241], 223), ([307, 127, 61, 43, 31, 7, 3, 5], [223, 11, 13, 241], 307)] 100000 [61, 43, 31, 7, 3, 5] [11, 13, 241] 61
-    (opens [61, 43, 31, 7, 3, 5]) (succProd [61, 43, 31, 7, 3, 5]) ([61, 43, 31, 7, 3, 5] : List ℕ).prod (cands 11 [61, 43, 31, 7, 3, 5] 61) = true := by
+theorem c6 : run 11 [(x6, y241, 223), (x8, yb, 307)] x4 y241 61 = true := by
   decide +kernel
 
-theorem dno13_127_241_1_4 {m K K' : ℕ} {P : Finset ℕ} (C : Ctx 11 P m K K') :
-    St P [61, 43, 31, 7, 3, 5] [11, 13, 241] 61 → False := by
-  refine chunk_sound C _ (holes_ok ?_) _ _ _ _ (by norm_num) cno13_127_241_1_4
-  exact List.forall_mem_cons.mpr ⟨dno13_127_241_1_3 C, List.forall_mem_cons.mpr ⟨dno13_127_241_1_2 C, fun _ h => absurd h List.not_mem_nil⟩⟩
+theorem d6 {m K K' : ℕ} {P : Finset ℕ} (C : Ctx 11 P m K K') :
+    St P x4 y241 61 → False := by
+  refine cs C _ (hok ?_) _ _ _ _ (by norm_num) c6
+  exact List.forall_mem_cons.mpr ⟨d5 C, List.forall_mem_cons.mpr ⟨d4 C, nilall⟩⟩
 
 set_option maxHeartbeats 0 in
-theorem cno13_127_241_1_5 : search 11 [([61, 43, 31, 7, 3, 5], [11, 13, 241], 61)] 100000 [3, 5] [11, 13, 241] 3
-    (opens [3, 5]) (succProd [3, 5]) ([3, 5] : List ℕ).prod (cands 11 [3, 5] 3) = true := by
+theorem c7 : run 11 [(x4, y241, 61)] x0 y241 3 = true := by
   decide +kernel
 
-theorem dno13_127_241_1_5 {m K K' : ℕ} {P : Finset ℕ} (C : Ctx 11 P m K K') :
-    St P [3, 5] [11, 13, 241] 3 → False := by
-  refine chunk_sound C _ (holes_ok ?_) _ _ _ _ (by norm_num) cno13_127_241_1_5
-  exact List.forall_mem_cons.mpr ⟨dno13_127_241_1_4 C, fun _ h => absurd h List.not_mem_nil⟩
+theorem d7 {m K K' : ℕ} {P : Finset ℕ} (C : Ctx 11 P m K K') :
+    St P x0 y241 3 → False := by
+  refine cs C _ (hok ?_) _ _ _ _ (by norm_num) c7
+  exact List.forall_mem_cons.mpr ⟨d6 C, nilall⟩
 
 -- Section 8. The setting for a prime z with a list of excluded numbers, and the step.
 
@@ -1065,7 +1082,7 @@ theorem step_proof : OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H2_R1_H4_R1_H4_R1
       · exact Or.inl rfl
       · exact Or.inr h13
       · exact Or.inr h127)
-    exact dno13_127_241_0_1 C hSt
+    exact d1 C hSt
   · obtain ⟨P, m, K, K', C, hSt⟩ := setupG h (by norm_num : Nat.Prime 11) (by norm_num) hS he ha hm
       [11, 13, 241]
       (by
@@ -1075,9 +1092,9 @@ theorem step_proof : OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H2_R1_H4_R1_H4_R1
       · exact Or.inl rfl
       · exact Or.inr h13
       · exact Or.inr h241)
-    exact dno13_127_241_1_5 C hSt
+    exact d7 C hSt
 
-end OMA.P_Erdos1052_z11_no13_127_241
+end OMA.Pz11
 
 theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H2_R1_H4_R1_H4_R1_H2_R1_H1_R2_H1_R2.H3 :=
-  OMA.P_Erdos1052_z11_no13_127_241.step_proof
+  OMA.Pz11.step_proof

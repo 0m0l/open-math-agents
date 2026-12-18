@@ -66,6 +66,12 @@ theorem win_add (N a k : ℕ) : win N (a + k) = iter N k (win N a) := by
     rw [show a + (k + 1) = (a + 1) + k by ring, ih (a + 1)]
     rfl
 
+theorem win_mul (N k j : ℕ) : win N (j * k) = (iter N k)^[j] (win N 0) := by
+  induction j with
+  | zero => simp
+  | succ j ih =>
+    rw [Nat.succ_mul, win_add, ih, Function.iterate_succ_apply']
+
 theorem win_spec (N n : ℕ) :
     win N n = (s n % N, s (n + 1) % N, s (n + 2) % N, s (n + 3) % N, s (n + 4) % N) := by
   induction n with
@@ -724,61 +730,13 @@ set_option maxRecDepth 1000000 in
 theorem ch2_17 : iter 358801 18202 (186172, 170170, 238155, 268378, 272656) = (5, 1, 3, 7, 15) := by decide
 
 theorem per_599sq : Per 358801 358202 := by
-  rw [per_iff_win]
-  have c0 : win 358801 20000 = (323024, 264261, 358323, 324165, 335461) := ch2_0
-  have c1 : win 358801 40000 = (171111, 95162, 72564, 344050, 88808) := by
-    rw [show (40000 : ℕ) = 20000 + 20000 from rfl, win_add, c0]
-    exact ch2_1
-  have c2 : win 358801 60000 = (121295, 207688, 87972, 40864, 227042) := by
-    rw [show (60000 : ℕ) = 40000 + 20000 from rfl, win_add, c1]
-    exact ch2_2
-  have c3 : win 358801 80000 = (306446, 85380, 103927, 37076, 58594) := by
-    rw [show (80000 : ℕ) = 60000 + 20000 from rfl, win_add, c2]
-    exact ch2_3
-  have c4 : win 358801 100000 = (19728, 217590, 283294, 33142, 53571) := by
-    rw [show (100000 : ℕ) = 80000 + 20000 from rfl, win_add, c3]
-    exact ch2_4
-  have c5 : win 358801 120000 = (5623, 337395, 195614, 41569, 337354) := by
-    rw [show (120000 : ℕ) = 100000 + 20000 from rfl, win_add, c4]
-    exact ch2_5
-  have c6 : win 358801 140000 = (135642, 340263, 346731, 225143, 348156) := by
-    rw [show (140000 : ℕ) = 120000 + 20000 from rfl, win_add, c5]
-    exact ch2_6
-  have c7 : win 358801 160000 = (238343, 239396, 60382, 233065, 142315) := by
-    rw [show (160000 : ℕ) = 140000 + 20000 from rfl, win_add, c6]
-    exact ch2_7
-  have c8 : win 358801 180000 = (253979, 175514, 336054, 61129, 37794) := by
-    rw [show (180000 : ℕ) = 160000 + 20000 from rfl, win_add, c7]
-    exact ch2_8
-  have c9 : win 358801 200000 = (121, 30056, 230037, 49032, 351877) := by
-    rw [show (200000 : ℕ) = 180000 + 20000 from rfl, win_add, c8]
-    exact ch2_9
-  have c10 : win 358801 220000 = (139053, 155365, 55863, 84043, 2965) := by
-    rw [show (220000 : ℕ) = 200000 + 20000 from rfl, win_add, c9]
-    exact ch2_10
-  have c11 : win 358801 240000 = (24478, 98368, 346842, 229022, 178613) := by
-    rw [show (240000 : ℕ) = 220000 + 20000 from rfl, win_add, c10]
-    exact ch2_11
-  have c12 : win 358801 260000 = (188985, 279671, 32238, 302106, 304355) := by
-    rw [show (260000 : ℕ) = 240000 + 20000 from rfl, win_add, c11]
-    exact ch2_12
-  have c13 : win 358801 280000 = (298269, 13974, 163188, 246128, 171830) := by
-    rw [show (280000 : ℕ) = 260000 + 20000 from rfl, win_add, c12]
-    exact ch2_13
-  have c14 : win 358801 300000 = (2736, 154780, 167837, 2882, 208593) := by
-    rw [show (300000 : ℕ) = 280000 + 20000 from rfl, win_add, c13]
-    exact ch2_14
-  have c15 : win 358801 320000 = (346132, 98754, 64230, 197935, 43390) := by
-    rw [show (320000 : ℕ) = 300000 + 20000 from rfl, win_add, c14]
-    exact ch2_15
-  have c16 : win 358801 340000 = (186172, 170170, 238155, 268378, 272656) := by
-    rw [show (340000 : ℕ) = 320000 + 20000 from rfl, win_add, c15]
-    exact ch2_16
-  have c17 : win 358801 358202 = (5, 1, 3, 7, 15) := by
-    rw [show (358202 : ℕ) = 340000 + 18202 from rfl, win_add, c16]
-    exact ch2_17
-  rw [c17]
-  decide
+  have h0 : iter 358801 20000 (win 358801 0) =
+      (323024, 264261, 358323, 324165, 335461) := by
+    rw [← win_add]
+    simpa using ch2_0
+  rw [per_iff_win, show 358202 = 17 * 20000 + 18202 by norm_num, win_add, win_mul]
+  simp only [Function.iterate_succ_apply', Function.iterate_zero_apply, h0, ch2_1, ch2_2, ch2_3, ch2_4, ch2_5, ch2_6, ch2_7, ch2_8, ch2_9, ch2_10, ch2_11, ch2_12, ch2_13, ch2_14, ch2_15, ch2_16, ch2_17]
+  rw [show win 358801 0 = (5, 1, 3, 7, 15) by simp [win]]
 
 set_option maxHeartbeats 4000000 in
 set_option maxRecDepth 1000000 in
@@ -855,59 +813,13 @@ theorem ch3_17 : iter 214921799 18202 (88092417, 154095799, 38629862, 92839036, 
 theorem not_per_599cube : ¬ Per 214921799 358202 := by
   rw [per_iff_win]
   intro hw
-  have c0 : win 214921799 20000 = (21133482, 122615402, 153566350, 182236272, 185835578) := ch3_0
-  have c1 : win 214921799 40000 = (166654775, 164426020, 88696411, 128436007, 137509591) := by
-    rw [show (40000 : ℕ) = 20000 + 20000 from rfl, win_add, c0]
-    exact ch3_1
-  have c2 : win 214921799 60000 = (24878564, 189295815, 171236049, 204198633, 95668108) := by
-    rw [show (60000 : ℕ) = 40000 + 20000 from rfl, win_add, c1]
-    exact ch3_2
-  have c3 : win 214921799 80000 = (122657587, 211419169, 178428024, 31970365, 137838178) := by
-    rw [show (80000 : ℕ) = 60000 + 20000 from rfl, win_add, c2]
-    exact ch3_3
-  have c4 : win 214921799 100000 = (50610669, 32868481, 4230105, 137095124, 139985961) := by
-    rw [show (100000 : ℕ) = 80000 + 20000 from rfl, win_add, c3]
-    exact ch3_4
-  have c5 : win 214921799 120000 = (136350003, 111206904, 179954915, 137821153, 337354) := by
-    rw [show (120000 : ℕ) = 100000 + 20000 from rfl, win_add, c4]
-    exact ch3_5
-  have c6 : win 214921799 140000 = (143297241, 192657599, 1781935, 181778449, 121264093) := by
-    rw [show (140000 : ℕ) = 120000 + 20000 from rfl, win_add, c5]
-    exact ch3_6
-  have c7 : win 214921799 160000 = (93885404, 87428039, 147886394, 112178977, 56832873) := by
-    rw [show (160000 : ℕ) = 140000 + 20000 from rfl, win_add, c6]
-    exact ch3_7
-  have c8 : win 214921799 180000 = (206205753, 12015947, 59538219, 61129, 125259343) := by
-    rw [show (180000 : ℕ) = 160000 + 20000 from rfl, win_add, c7]
-    exact ch3_8
-  have c9 : win 214921799 200000 = (8252544, 43803778, 52973784, 212100423, 137772660) := by
-    rw [show (200000 : ℕ) = 180000 + 20000 from rfl, win_add, c8]
-    exact ch3_9
-  have c10 : win 214921799 220000 = (77640069, 55410719, 184120776, 155444876, 151058186) := by
-    rw [show (220000 : ℕ) = 200000 + 20000 from rfl, win_add, c9]
-    exact ch3_10
-  have c11 : win 214921799 240000 = (28010956, 213226162, 148172854, 121503760, 204336382) := by
-    rw [show (240000 : ℕ) = 220000 + 20000 from rfl, win_add, c10]
-    exact ch3_11
-  have c12 : win 214921799 260000 = (148732599, 124424817, 49905577, 127676461, 212714547) := by
-    rw [show (260000 : ℕ) = 240000 + 20000 from rfl, win_add, c11]
-    exact ch3_12
-  have c13 : win 214921799 280000 = (95021733, 65315756, 134713563, 214809126, 45739557) := by
-    rw [show (280000 : ℕ) = 260000 + 20000 from rfl, win_add, c12]
-    exact ch3_13
-  have c14 : win 214921799 300000 = (6102353, 89855030, 162704690, 139217670, 85244430) := by
-    rw [show (300000 : ℕ) = 280000 + 20000 from rfl, win_add, c13]
-    exact ch3_14
-  have c15 : win 214921799 320000 = (44837456, 95181019, 190946362, 29978418, 192001925) := by
-    rw [show (320000 : ℕ) = 300000 + 20000 from rfl, win_add, c14]
-    exact ch3_15
-  have c16 : win 214921799 340000 = (88092417, 154095799, 38629862, 92839036, 90331707) := by
-    rw [show (340000 : ℕ) = 320000 + 20000 from rfl, win_add, c15]
-    exact ch3_16
-  have c17 : win 214921799 358202 = (5, 130244764, 198775757, 208463388, 30498100) := by
-    rw [show (358202 : ℕ) = 340000 + 18202 from rfl, win_add, c16]
-    exact ch3_17
-  rw [c17] at hw
+  have h0 : iter 214921799 20000 (win 214921799 0) =
+      (21133482, 122615402, 153566350, 182236272, 185835578) := by
+    rw [← win_add]
+    simpa using ch3_0
+  rw [show 358202 = 17 * 20000 + 18202 by norm_num, win_add, win_mul] at hw
+  simp only [Function.iterate_succ_apply', Function.iterate_zero_apply, h0, ch3_1, ch3_2, ch3_3, ch3_4, ch3_5, ch3_6, ch3_7, ch3_8, ch3_9, ch3_10, ch3_11, ch3_12, ch3_13, ch3_14, ch3_15, ch3_16, ch3_17] at hw
+  rw [show win 214921799 0 = (5, 1, 3, 7, 15) by simp [win]] at hw
   exact absurd hw (by decide)
 
 theorem a599sq : a (599 ^ 2) = 358202 := by

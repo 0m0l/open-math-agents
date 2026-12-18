@@ -1,6 +1,6 @@
 import FormalConjectures.OEIS.«100478»
 
-/-! Shorter proof of `OeisA100478.conjecture`. -/
+/-! Positive initial values stay in a bounded range. The least eventual upper bound is attained, then every subsequent term has that value. -/
 
 open scoped Nat.Prime
 open OeisA100478
@@ -58,11 +58,7 @@ private lemma fsmall : ∀ i : Fin 73, 0 < i.val → π (5 * i.val) = i.val →
 
 private lemma upper (m : ℕ) (hm : 73 ≤ m) : π (5 * m) < m := by
   have phi1 : Nat.totient 2310 = 480 := by
-    have f (p n : ℕ) (hp : p.Prime) (hc : p.Coprime n) : (p * n).totient = (p - 1) * n.totient := by
-      rw [Nat.totient_mul hc, Nat.totient_prime hp]
-    change (2 * (3 * (5 * (7 * 11)))).totient = 480
-    repeat rw [f _ _ (by decide) (by decide)]
-    rw [Nat.totient_prime (by decide : Nat.Prime 11)]
+    decide +kernel
   have phi2 : Nat.totient 30030 = 5760 := by
     change (13 * 2310).totient = 5760
     rw [Nat.totient_mul (by decide : Nat.Coprime 13 2310), Nat.totient_prime (by decide), phi1]
@@ -87,18 +83,22 @@ theorem OMA.solution : type_of% @OeisA100478.conjecture := by
   have step (i : ℕ) : aGeneral v (i + 5) = π (aGeneral v (i + 4) + aGeneral v (i + 3) +
       aGeneral v (i + 2) + aGeneral v (i + 1) + aGeneral v i) := by rw [aGeneral]
   let M := 73 + v 0 + v 1 + v 2 + v 3 + v 4
-  have hM : ∀ n, aGeneral v n ≤ M := fun n => by
+  have bounds (n : ℕ) : 0 < aGeneral v n ∧ aGeneral v n ≤ M := by
     induction n using Nat.strong_induction_on with
     | h n ih =>
       by_cases hn : n < 5
-      · interval_cases n <;> simp [aGeneral, M] <;> omega
-      · obtain ⟨i, rfl⟩ : ∃ i, n = i + 5 := ⟨n - 5, by omega⟩
-        rw [step]
-        refine (Nat.monotone_primeCounting ?_).trans (upper M (by omega)).le
-        have := ih i (by omega); have := ih (i + 1) (by omega); have := ih (i + 2) (by omega)
-        have := ih (i + 3) (by omega); have := ih (i + 4) (by omega); omega
+      · interval_cases n <;> exact ⟨hv _, by dsimp [aGeneral, M]; omega⟩
+      obtain ⟨i, rfl⟩ : ∃ i, n = i + 5 := ⟨n - 5, by omega⟩
+      have h0 := ih i (by omega)
+      have h1 := ih (i + 1) (by omega)
+      have h2 := ih (i + 2) (by omega)
+      have h3 := ih (i + 3) (by omega)
+      have h4 := ih (i + 4) (by omega)
+      rw [step]
+      exact ⟨Nat.pos_of_ne_zero (by rw [Ne, Nat.primeCounting_eq_zero_iff]; omega),
+        (Nat.monotone_primeCounting (by omega)).trans (upper M (by omega)).le⟩
   let B (m : ℕ) := ∃ k, ∀ n ≥ k, aGeneral v n ≤ m
-  have hex : ∃ m, B m := ⟨M, 0, fun n _ => hM n⟩
+  have hex : ∃ m, B m := ⟨M, 0, fun n _ => (bounds n).2⟩
   let c := Nat.find hex
   obtain ⟨k, hk⟩ := Nat.find_spec hex
   have hhit : ∃ t ≥ k + 5, aGeneral v t = c := by
@@ -119,22 +119,12 @@ theorem OMA.solution : type_of% @OeisA100478.conjecture := by
           aGeneral v (i + 2) + aGeneral v (i + 1) + aGeneral v i ≤
           aGeneral v (i + 5) + aGeneral v (i + 4) + aGeneral v (i + 3) + aGeneral v (i + 2) +
           aGeneral v (i + 1) by omega)
-      have hstep1 : aGeneral v (i + 6) = π (aGeneral v (i + 5) + aGeneral v (i + 4) +
-          aGeneral v (i + 3) + aGeneral v (i + 2) + aGeneral v (i + 1)) := by
-        simpa only [Nat.add_assoc, Nat.reduceAdd] using step (i + 1)
-      rw [← step i, ← hstep1, show i + 5 = t + n by omega, show i + 6 = t + (n + 1) by omega, ih] at hge
+      change aGeneral v (i + 5) ≤ aGeneral v (i + 6) at hge
+      rw [show i + 5 = t + n by omega, show i + 6 = t + (n + 1) by omega, ih] at hge
       exact le_antisymm (hk _ (by omega)) hge
   have hfix := step t
-  rw [hc 5, hc 4, hc 3, hc 2, hc 1, show aGeneral v t = c by simpa using hc 0] at hfix
+  rw [hc 5, hc 4, hc 3, hc 2, hc 1, htc] at hfix
   have hfix' : π (5 * c) = c := by rw [show 5 * c = c + c + c + c + c by omega]; exact hfix.symm
-  have hpos (n : ℕ) : 0 < aGeneral v n := by
-    induction n using Nat.strong_induction_on with
-    | h n ih =>
-      by_cases hn : n < 5
-      · interval_cases n <;> simp [aGeneral] <;> apply hv
-      · obtain ⟨i, rfl⟩ : ∃ i, n = i + 5 := ⟨n - 5, by omega⟩
-        rw [step]; have := ih i (by omega); have := ih (i + 1) (by omega)
-        exact Nat.pos_of_ne_zero (by rw [Ne, Nat.primeCounting_eq_zero_iff]; omega)
   have hsmall : c < 73 := by by_contra! h; have := upper c h; omega
-  exact ⟨c, fsmall ⟨c, hsmall⟩ (by simpa [show aGeneral v t = c by simpa using hc 0] using hpos t) hfix',
+  exact ⟨c, fsmall ⟨c, hsmall⟩ (by simpa [htc] using (bounds t).1) hfix',
     Filter.eventually_atTop.2 ⟨t, fun n hn => by simpa only [Nat.add_sub_of_le hn] using hc (n - t)⟩⟩

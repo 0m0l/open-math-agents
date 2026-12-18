@@ -45,18 +45,6 @@ end
 /-! Part 2: a Chebyshev–Mertens upper bound for families of pairwise coprime ideals of a
 number field, from the ideal-counting asymptotic `#{I ≠ 0 : N I ≤ s} ~ κ s` (Mathlib). -/
 
-noncomputable section
-open Filter Topology Ideal NumberField Finset
-open scoped nonZeroDivisors
-
-namespace LaneC976
-
-variable {K : Type*} [Field K] [NumberField K]
-
-end LaneC976
-
-end
-
 /-! Part 3: local counting. Bezout `f u + f' v = D`, clustering of the solutions of
 `p^j ∣ f(k)`, and the bound on `#{k ≤ n : p^j ∣ f(k)}`. -/
 
@@ -129,25 +117,7 @@ end
 
 /-! Part 4: elementary facts about `f` (no integer roots, size of `f(k)`), and `log n!`. -/
 
-noncomputable section
-open Polynomial Finset Real Filter
-
-namespace LaneC976
-
-end LaneC976
-
-end
-
 /-! Part 5: `∑ log |f(k)|` as a sum over primes, and the bound for each prime. -/
-
-noncomputable section
-open Polynomial Finset
-
-namespace LaneC976
-
-end LaneC976
-
-end
 
 /-! Part 6: the concrete Mertens bound for `ρ(p) = #{c < p : p ∣ f(c)}`, and small lemmas. -/
 
@@ -205,36 +175,9 @@ end
 
 /-! Part 7: the Mertens bound `∑_{p ≤ n good} ρ(p) log p / p ≤ (3/2) log n + C`. -/
 
-noncomputable section
-open Polynomial Finset Filter NumberField Ideal
-
-namespace LaneC976
-
-end LaneC976
-
-end
-
 /-! Part 8: assembly. -/
 
-noncomputable section
-open Polynomial Finset Filter NumberField Ideal
-
-namespace LaneC976
-
-end LaneC976
-
-end
-
 /-! Part 9: per-prime bounds in the form used by the assembly. -/
-
-noncomputable section
-open Polynomial Finset Filter
-
-namespace LaneC976
-
-end LaneC976
-
-end
 
 /-! Stepanov part 1: the derivative polynomials `Hp` with `g^u (g^N)^{(u)} = g^N Hp u`,
 their degree bound, and `X^(b q)` behaving as a constant for derivatives in characteristic `q`. -/
@@ -258,78 +201,15 @@ end
 /-! Stepanov part 2: the Leibniz identity for `g^m (A g^{js} X^{bq})^{(m)}` in characteristic `q`
 and its evaluation at points with `g(r)^s = 1`. -/
 
-noncomputable section
-open Polynomial Finset
-
-namespace LaneC978
-
-variable {q : ℕ} [hq : Fact q.Prime]
-
-
-end LaneC978
-
-end
-
 /-! Stepanov part 3: linear algebra. The coefficients of the `Q_m` are linear in the
 coefficients of the `A_i`; more unknowns than equations gives a nonzero solution. -/
-
-noncomputable section
-open Polynomial Finset
-
-namespace LaneC978
-
-variable {q : ℕ} [hq : Fact q.Prime]
-
-
-variable {ι : Type*} [Fintype ι] [DecidableEq ι] {D : ℕ}
-
-end LaneC978
-
-end
 
 /-! Stepanov part 4: the bound `#{r : g(r)^s = 1} ≤ (1 - 1/(4ℓ)) q` for `ℓ s = q - 1`,
 `deg g = k` coprime to `ℓ`, and `q` large. -/
 
-noncomputable section
-open Polynomial Finset
-
-namespace LaneC978
-
-variable {q : ℕ} [hq : Fact q.Prime]
-
-
-end LaneC978
-
-end
-
 /-! Stepanov part 5: the bound itself. -/
 
-noncomputable section
-open Polynomial Finset
-
-namespace LaneC978
-
-variable {q : ℕ} [hq : Fact q.Prime]
-
-
-end LaneC978
-
-end
-
 /-! Stepanov part 6: assembly of the bound `4ℓ #{r : g(r)^s = 1} ≤ (4ℓ - 1) q`. -/
-
-noncomputable section
-open Polynomial Finset
-open scoped Function
-
-namespace LaneC978
-
-variable {q : ℕ} [hq : Fact q.Prime]
-
-
-end LaneC978
-
-end
 
 /-! Lemma 3, part a: elementary facts on `ρ(m) = #{r < m : m ∣ f(r)}` — reduction of roots,
 submultiplicativity over coprime moduli, uniform bounds at bad prime powers, smooth moduli. -/
@@ -359,175 +239,32 @@ end
 /-! Lemma 3, part b: for a modulus `m` all of whose prime factors are good, the roots of `f`
 modulo `m` inject into the ideals of norm `m` of the ring of integers. -/
 
-noncomputable section
-open Polynomial Finset NumberField Ideal
-
-namespace LaneC978
-
-open LaneC976
-
-variable {K : Type*} [Field K] [NumberField K]
-
-end LaneC978
-
-end
-
 /-! Lemma 3, part c: `∑_{m ≤ x} ρ(m) ≤ C x` for irreducible `f`. -/
 
-noncomputable section
-open Polynomial Finset NumberField Ideal
-
-namespace LaneC978
-
-open LaneC976
-
-variable {K : Type*} [Field K] [NumberField K]
-
-end LaneC978
-
-end
-
 /-! Lemma 3, part d: `∑_{m ≤ x} ρ(m) ≤ C x` for `f` irreducible over `ℚ`. -/
-
-noncomputable section
-open Polynomial Finset NumberField Ideal
-
-namespace LaneC978
-
-open LaneC976
-
-end LaneC978
-
-end
 
 /-! Counting integers in residue classes: `#{n < N : n mod W ∈ T} ≤ #T (N/W + 1)`, and the
 Chinese remainder combination of a root condition mod `m` with conditions mod primes `q`. -/
 
-noncomputable section
-open Polynomial Finset
-
-namespace LaneC978
-
-open LaneC976
-
-end LaneC978
-
-end
-
 /-! The local power-residue bound: for `q ≡ 1 (mod ℓ)` large and `q ∤ m`, at most a fraction
 `1 - 1/(4ℓ)` of the residues `r mod q` have `f(r)/m` an `ℓ`-th power residue. -/
 
-noncomputable section
-open Polynomial Finset
-
-namespace LaneC978
-
-end LaneC978
-
-end
-
 /-! Few `n < N` have many prime factors from a fixed finite set `Q` of primes dividing `f(n)`. -/
-
-noncomputable section
-open Polynomial Finset
-
-namespace LaneC978
-
-open LaneC976
-
-end LaneC978
-
-end
 
 /-! The bound on one dyadic level `b^z ≤ N/m < b^(z+1)` of cofactors `m`. -/
 
-noncomputable section
-open Polynomial Finset
-
-namespace LaneC978
-
-open LaneC976
-
-end LaneC978
-
-end
-
 /-! The count of one level, after removing the inputs with many small prime divisors. -/
 
-noncomputable section
-open Polynomial Finset
-
-namespace LaneC978
-
-open LaneC976
-
-end LaneC978
-
-end
-
 /-! Summing the level bound over the cofactors of one level. -/
-
-noncomputable section
-open Polynomial Finset
-
-namespace LaneC978
-
-open LaneC976
-
-end LaneC978
-
-end
 
 /-! Primes `≡ 1 (mod ℓ)` are not too sparse: for every `A`, eventually more than `A log x` primes
 `p ≡ 1 (mod ℓ)` divide `∏_{k ≤ x} Φ_ℓ(k)`. Elementary, via the Nagell-type valuation budget. -/
 
-noncomputable section
-open Polynomial Finset Filter
-
-namespace LaneC978
-
-open LaneC976
-
-end LaneC978
-
-end
-
 /-! The budget argument for `Φ_ℓ`. -/
-
-noncomputable section
-open Polynomial Finset Filter
-
-namespace LaneC978
-
-open LaneC976
-
-end LaneC978
-
-end
 
 /-! For every `c`, eventually `c · log₂ z ≤ #{q ≤ z prime : q > q0, q ≡ 1 (mod ℓ)}`. -/
 
-noncomputable section
-open Polynomial Finset Filter
-
-namespace LaneC978
-
-open LaneC976
-
-end LaneC978
-
-end
-
 /-! The case `ℓ = 2`: odd primes, from Chebyshev's lower bound. -/
-
-noncomputable section
-open Polynomial Finset Filter
-
-namespace LaneC978
-
-end LaneC978
-
-end
 
 /-! The covering of the exceptional set: small `n`, cofactors of low level (few large primes),
 inputs with many small prime factors, and the sieved sets. -/
@@ -549,17 +286,6 @@ end LaneC978
 end
 
 /-! The bound for one level `z` in terms of `1/z²`. -/
-
-noncomputable section
-open Polynomial Finset
-
-namespace LaneC978
-
-open LaneC976
-
-end LaneC978
-
-end
 
 /-! The large-prime estimate: for every `ε > 0`, eventually `#Exc(N) ≤ ε N`. -/
 
@@ -651,29 +377,7 @@ end
 
 /-! The final assembly: the large-prime estimate of Hooley for `(k-1)`-th powers. -/
 
-noncomputable section
-open Polynomial Finset Filter
-
-namespace LaneC978
-
-open LaneC976
-
-end LaneC978
-
-end
-
 /-! The step `Erdos978.erdos_978.parts.i.R1.H2`, in the reduction's own form. -/
-
-noncomputable section
-open Polynomial Finset Filter
-
-namespace LaneC978
-
-open LaneC976
-
-end LaneC978
-
-end
 
 /-! Tools for the small-prime sieve: CRT lower bound, counts in `(N, 2N]`, good prime powers. -/
 

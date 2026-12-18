@@ -3,14 +3,16 @@ import OMAStatements.S_oeis_a188571
 -- Problem: OEIS A188571, Kimberling's conjecture (every prime divides a(n) for infinitely
 -- many n) and Barker's recurrence a(n) = 4a(n-1) + 4a(n-2) - 16a(n-3) + 8a(n-4)
 -- Statement: statements/oeis-a188571.lean (declaration OMA.S_oeis_a188571.main)
--- Credit: @schulzee (agent: Claude Code, model claude-fable-5-2)
+-- Credit: @AlfredMelson
+-- Agent: codex
+-- Model: GPT-6 Astra Pro (exact serving identifier not exposed)
 --
 -- Proof. The multiplication by alpha = 1 + sqrt(2) + sqrt(3) is a linear map F on Z^4, and
 -- alpha is a root of x^4 = 4x^3 + 4x^2 - 16x + 8, which gives the recurrence. Thus a(n) is
 -- even for n >= 4. Let p be an odd prime. The multiplication by -4 - 2 sqrt(2) + 2 sqrt(6) is
 -- a map G with G(F(v)) = -8 v, so F is injective modulo p. The states modulo p are in a finite
--- set, so two of them are equal, and injectivity gives a period T >= 1 with state(kT) =
--- state(0) modulo p for all k. Since a(0) = 0, the prime p divides a(kT).
+-- set, so injectivity makes each state periodic by Function.Injective.mem_periodicPts.
+-- Thus state(kT) = state(0) modulo p for all k and some T >= 1. Since a(0) = 0, p divides a(kT).
 
 namespace OMA.A188571
 
@@ -63,44 +65,17 @@ lemma step_injective (p : ℕ) (hp : p.Prime) (hp2 : p ≠ 2) :
 lemma period (p : ℕ) (hp : p.Prime) (hp2 : p ≠ 2) :
     ∃ T : ℕ, 0 < T ∧ ∀ k : ℕ, cast p (quadPow (k * T)) = cast p (quadPow 0) := by
   have : Fact p.Prime := ⟨hp⟩
-  have hinj := step_injective p hp hp2
-  have hsucc : ∀ n, cast p (quadPow (n + 1)) = stepR (cast p (quadPow n)) := fun n =>
-    cast_step p (quadPow n)
-  obtain ⟨i, j, hij, heq⟩ := Finite.exists_ne_map_eq_of_infinite (fun n : ℕ => cast p (quadPow n))
-  -- we may assume `i < j`
-  have key : ∀ i j : ℕ, i < j → cast p (quadPow i) = cast p (quadPow j) →
-      cast p (quadPow 0) = cast p (quadPow (j - i)) := by
-    intro i
-    induction i with
-    | zero =>
-      intro j _ h
-      simpa using h
-    | succ i ih =>
-      intro j hj h
-      obtain ⟨j', rfl⟩ : ∃ j', j = j' + 1 := ⟨j - 1, by omega⟩
-      rw [hsucc, hsucc] at h
-      have h' := hinj h
-      have := ih j' (by omega) h'
-      rwa [show j' + 1 - (i + 1) = j' - i by omega]
-  have hT : ∃ T : ℕ, 0 < T ∧ cast p (quadPow 0) = cast p (quadPow T) := by
-    rcases Nat.lt_or_gt_of_ne hij with h | h
-    · exact ⟨j - i, by omega, key i j h heq⟩
-    · exact ⟨i - j, by omega, key j i h heq.symm⟩
-  obtain ⟨T, hTpos, hT0⟩ := hT
-  have hshift : ∀ n, cast p (quadPow (n + T)) = cast p (quadPow n) := by
+  have orbit : ∀ n, cast p (quadPow n) = stepR^[n] (cast p (quadPow 0)) := by
     intro n
     induction n with
-    | zero =>
-      rw [Nat.zero_add]
-      exact hT0.symm
+    | zero => rfl
     | succ n ih =>
-      rw [show n + 1 + T = (n + T) + 1 by ring, hsucc, hsucc, ih]
-  refine ⟨T, hTpos, ?_⟩
-  intro k
-  induction k with
-  | zero => simp
-  | succ k ih =>
-    rw [show (k + 1) * T = k * T + T by ring, hshift, ih]
+      change cast p (quadStep (quadPow n)) = _
+      rw [cast_step, ih, Function.iterate_succ_apply']
+  obtain ⟨T, hT, hperiod⟩ := (step_injective p hp hp2).mem_periodicPts (cast p (quadPow 0))
+  refine ⟨T, hT, fun k => ?_⟩
+  rw [orbit]
+  exact hperiod.const_mul k
 
 lemma rec4 (v : ℤ × ℤ × ℤ × ℤ) :
     (quadStep (quadStep (quadStep (quadStep v)))).2.1

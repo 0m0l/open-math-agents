@@ -30,26 +30,16 @@ lemma evenSum (n : ℕ) (hn : 1 ≤ n) (f : ℕ → ℕ) :
     ∑ k ∈ n.divisors.filter (fun k => Even k), f k
       = if Even n then ∑ j ∈ (n / 2).divisors, f (2 * j) else 0 := by
   split_ifs with h
-  · obtain ⟨m, rfl⟩ := h
-    have hm : (m + m) / 2 = m := by omega
-    rw [hm]
-    have : (m + m).divisors.filter (fun k => Even k) = m.divisors.image (fun j => 2 * j) := by
+  · obtain ⟨m, rfl⟩ := even_iff_two_dvd.mp h
+    rw [Nat.mul_div_cancel_left _ (by decide : 0 < 2)]
+    have : (2*m).divisors.filter (fun k => Even k) = m.divisors.image (fun j => 2*j) := by
       ext k
-      simp only [mem_filter, Nat.mem_divisors, mem_image]
+      simp only [mem_filter, Nat.mem_divisors, even_iff_two_dvd, mem_image]
       constructor
       · rintro ⟨⟨hk, -⟩, j, rfl⟩
-        refine ⟨j, ⟨?_, by omega⟩, by ring⟩
-        have h2 : 2 * j ∣ 2 * m := by
-          have : j + j = 2 * j := by ring
-          rw [this] at hk
-          have : m + m = 2 * m := by ring
-          rwa [this] at hk
-        exact (Nat.mul_dvd_mul_iff_left (by norm_num)).1 h2
+        exact ⟨j, ⟨(Nat.mul_dvd_mul_iff_left (by decide : 0 < 2)).mp hk, by omega⟩, rfl⟩
       · rintro ⟨j, ⟨hj, hm0⟩, rfl⟩
-        refine ⟨⟨?_, by omega⟩, ⟨j, by ring⟩⟩
-        have : m + m = 2 * m := by ring
-        rw [this]
-        exact Nat.mul_dvd_mul_left 2 hj
+        exact ⟨⟨Nat.mul_dvd_mul_left 2 hj, by omega⟩, ⟨j, rfl⟩⟩
     rw [this, Finset.sum_image]
     intro a _ b _ hab
     simpa using hab
@@ -84,11 +74,8 @@ lemma sigma_split (d : ℕ) (hd : 1 ≤ d) :
   unfold sigma A000593
   rw [← Finset.sum_filter_add_sum_filter_not d.divisors (fun k => Odd k) (fun k => k)]
   congr 1
-  have : d.divisors.filter (fun k => ¬ Odd k) = d.divisors.filter (fun k => Even k) := by
-    apply Finset.filter_congr
-    intro k _
-    exact Nat.not_odd_iff_even
-  rw [this, evenSum d hd]
+  simp_rw [Nat.not_odd_iff_even]
+  rw [evenSum d hd]
   split_ifs with h
   · rw [Finset.mul_sum]
   · rfl
@@ -123,39 +110,28 @@ lemma altT (n : ℕ) (hn : 1 ≤ n) :
     · rw [Even.neg_one_pow (Nat.not_even_iff_odd.1 h).add_one]; ring
   rw [Finset.sum_congr rfl (fun k _ => h1 k), Finset.sum_sub_distrib, ← Finset.mul_sum,
     ← Finset.sum_filter]
-  have h2 := evenT n hn
-  have h3 := allT n hn
-  have h4 := A288417_eq n hn
-  have h2' : (∑ k ∈ (Icc 1 n).filter (fun k => Even k), (T n k : ℤ))
-      = ((if Even n then A007429 (n / 2) else 0 : ℕ) : ℤ) := by
-    rw [← h2]; push_cast; rfl
-  have h3' : (∑ k ∈ Icc 1 n, (T n k : ℤ)) = ((∑ d ∈ n.divisors, sigma d : ℕ) : ℤ) := by
-    rw [← h3]; push_cast; rfl
-  rw [h2', h3', h4]
-  push_cast
+  have h2 := congrArg (Nat.cast : ℕ → ℤ) (evenT n hn)
+  have h3 := congrArg (Nat.cast : ℕ → ℤ) (allT n hn)
+  have h4 := congrArg (Nat.cast : ℕ → ℤ) (A288417_eq n hn)
+  push_cast at h2 h3 h4
+  rw [h2, h3, h4]
   ring
 
 lemma inv_one_sub (d : ℕ) (hd : 1 ≤ d) :
     (1 - (PowerSeries.X : PowerSeries ℚ) ^ d)⁻¹
       = PowerSeries.mk (fun m => if d ∣ m then (1 : ℚ) else 0) := by
   symm
-  rw [PowerSeries.eq_inv_iff_mul_eq_one]
-  · ext m
-    rw [mul_sub, mul_one, map_sub, PowerSeries.coeff_mk, PowerSeries.coeff_mul_X_pow',
-      PowerSeries.coeff_one]
-    by_cases hm : m = 0
-    · subst hm
-      have : ¬ d ≤ 0 := by omega
-      simp [this]
-    · by_cases hdm : d ≤ m
-      · have : d ∣ m - d ↔ d ∣ m := by
-          conv_rhs => rw [← Nat.sub_add_cancel hdm]
-          exact (Nat.dvd_add_self_right).symm
-        simp [hdm, hm, this, PowerSeries.coeff_mk]
-      · have : ¬ d ∣ m := fun h => hdm (Nat.le_of_dvd (by omega) h)
-        simp [hdm, hm, this]
-  · have : d ≠ 0 := by omega
-    simp [this]
+  apply (PowerSeries.eq_inv_iff_mul_eq_one (by simp [show d ≠ 0 by omega])).2
+  ext m
+  simp only [mul_sub, mul_one, map_sub, PowerSeries.coeff_mul_X_pow',
+    PowerSeries.coeff_mk, PowerSeries.coeff_one]
+  by_cases hm : m = 0
+  · subst m; simp [show d ≠ 0 by omega]
+  · by_cases hdm : d ≤ m
+    · obtain ⟨r, rfl⟩ := Nat.exists_eq_add_of_le hdm
+      simp [show d ≠ 0 by omega]
+    · have hnd : ¬ d ∣ m := Nat.not_dvd_of_pos_of_lt (Nat.pos_of_ne_zero hm) (by omega)
+      simp [hnd, hdm, hm]
 
 lemma cond_iff (n k : ℕ) (hk : 1 ≤ k) :
     (k ≤ n ∧ 2 * k ∣ n - k) ↔ (k ∣ n ∧ Odd (n / k)) := by

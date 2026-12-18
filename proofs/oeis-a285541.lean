@@ -157,22 +157,6 @@ lemma sum_pow_rev_nat (b k : ℕ) :
   have := Finset.sum_range_reflect (fun i => b ^ i) (k + 1)
   simpa [Nat.succ_sub_succ_eq_sub] using this
 
-lemma a_odd_corner_nat (b m : ℕ) :
-    (∑ i ∈ Finset.range (2 * m + 1 + 1),
-      (state (2 * m + 1) ((i : ℤ) - ↑(2 * m + 1)) ((i : ℤ) - ↑(2 * m + 1))).toNat *
-        b ^ (2 * m + 1 - i)) =
-    ∑ i ∈ Finset.range (2 * m + 2), b ^ i := by
-  have hterm : ∀ i ∈ Finset.range (2 * m + 1 + 1),
-      (state (2 * m + 1) ((i : ℤ) - ↑(2 * m + 1)) ((i : ℤ) - ↑(2 * m + 1))).toNat *
-        b ^ (2 * m + 1 - i) = b ^ (2 * m + 1 - i) := by
-    intro i _
-    have hp : state (2 * m + 1) ((i : ℤ) - ↑(2 * m + 1)) ((i : ℤ) - ↑(2 * m + 1)) = true :=
-      (state_parity m).2 _ _ (by omega)
-    rw [hp]
-    simp
-  rw [Finset.sum_congr rfl hterm]
-  exact sum_pow_rev_nat b (2 * m + 1)
-
 lemma a_odd_origin_nat (b m : ℕ) :
     (∑ i ∈ Finset.range (2 * m + 1 + 1),
       (state (2 * m + 1) (i : ℤ) (i : ℤ)).toNat * b ^ (2 * m + 1 - i)) =
@@ -186,36 +170,6 @@ lemma a_odd_origin_nat (b m : ℕ) :
     simp
   rw [Finset.sum_congr rfl hterm]
   exact sum_pow_rev_nat b (2 * m + 1)
-
-lemma a_even_corner_nat (b m : ℕ) :
-    (∑ i ∈ Finset.range (2 * m + 1),
-      (state (2 * m) ((i : ℤ) - ↑(2 * m)) ((i : ℤ) - ↑(2 * m))).toNat * b ^ (2 * m - i)) =
-    ∑ i ∈ Finset.range (m + 1), b ^ i := by
-  have hsplit : 2 * m + 1 = m + (m + 1) := by omega
-  rw [hsplit, Finset.sum_range_add]
-  have h1 : ∑ i ∈ Finset.range m,
-      (state (2 * m) ((i : ℤ) - ↑(2 * m)) ((i : ℤ) - ↑(2 * m))).toNat * b ^ (2 * m - i) = 0 := by
-    apply Finset.sum_eq_zero
-    intro i hi
-    rw [Finset.mem_range] at hi
-    have hneg : ((i : ℤ) - ↑(2 * m)) = -(((2 * m - i : ℕ) : ℤ)) := by omega
-    rw [hneg, state_neg, state_even_diag]
-    have : ¬(2 * m - i ≤ m) := by omega
-    simp [this]
-  have h2 : ∑ j ∈ Finset.range (m + 1),
-      (state (2 * m) (((m + j : ℕ) : ℤ) - ↑(2 * m)) (((m + j : ℕ) : ℤ) - ↑(2 * m))).toNat *
-        b ^ (2 * m - (m + j)) =
-      ∑ j ∈ Finset.range (m + 1), b ^ (m - j) := by
-    apply Finset.sum_congr rfl
-    intro j hj
-    rw [Finset.mem_range] at hj
-    have hneg : (((m + j : ℕ) : ℤ) - ↑(2 * m)) = -(((m - j : ℕ) : ℤ)) := by omega
-    have hsub : 2 * m - (m + j) = m - j := by omega
-    rw [hneg, hsub, state_neg, state_even_diag]
-    have : m - j ≤ m := by omega
-    simp [this]
-  rw [h1, zero_add, h2]
-  exact sum_pow_rev_nat b m
 
 lemma a_even_origin_nat (b m : ℕ) :
     (∑ i ∈ Finset.range (2 * m + 1),
@@ -248,9 +202,6 @@ lemma a_even_origin_nat (b m : ℕ) :
 
 lemma neg_two_pow_even (m : ℕ) : (-2 : ℤ) ^ (2 * m) = 2 ^ (2 * m) := by
   rw [pow_mul, pow_mul]; norm_num
-
-lemma neg_two_pow_odd (m : ℕ) : (-2 : ℤ) ^ (2 * m + 1) = -(2 ^ (2 * m + 1)) := by
-  rw [pow_succ, neg_two_pow_even, pow_succ]; ring
 
 lemma neg_one_pow_even (m : ℕ) : (-1 : ℤ) ^ (2 * m) = 1 := by
   rw [pow_mul]; norm_num

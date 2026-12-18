@@ -435,83 +435,15 @@ theorem A_av (n : ℕ) : A n = av n := by
 
 def Kl : List ℤ := [1010101010101010101010100, 11101010111010101110101, -9989898989898989898989889, 1011101010111010101110100, 10101010101010101010101, -9988898989888989898889889, 1010101010101010101010100, 11101010111010101110101, -9989898989898989898989889, 1011101010111010101110100, 10101010101010101010101, -9988898989888989898889889, 1010101010101010101010100, 11101010111010101110101, -9989898989898989898989889, 1011101010111010101110100, 10101010101010101010101, -9988898989888989898889889, 1010101010101010101010100, 11101010111010101110101, -9989898989898989898989889, 1011101010111010101110100, 10101010101010101010101, -9988898989888989898889889]
 
-theorem Kqc0 : ((List.range 6).all fun i => K (i + 0) == Kl.getD (i + 0) 0) = true := by decide +kernel
-
-theorem Kqc1 : ((List.range 6).all fun i => K (i + 6) == Kl.getD (i + 6) 0) = true := by decide +kernel
-
-theorem Kqc2 : ((List.range 6).all fun i => K (i + 12) == Kl.getD (i + 12) 0) = true := by decide +kernel
-
-theorem Kqc3 : ((List.range 6).all fun i => K (i + 18) == Kl.getD (i + 18) 0) = true := by decide +kernel
-
 theorem Kq_eq (r : ℕ) (hr : r < 24) : K r = Kl.getD r 0 := by
-  by_cases c0 : r < 6
-  · have h := Kqc0; simp only [List.all_eq_true, List.mem_range, beq_iff_eq] at h
-    have := h (r - 0) (by omega); rwa [show r - 0 + 0 = r by omega] at this
-  by_cases c1 : r < 12
-  · have h := Kqc1; simp only [List.all_eq_true, List.mem_range, beq_iff_eq] at h
-    have := h (r - 6) (by omega); rwa [show r - 6 + 6 = r by omega] at this
-  by_cases c2 : r < 18
-  · have h := Kqc2; simp only [List.all_eq_true, List.mem_range, beq_iff_eq] at h
-    have := h (r - 12) (by omega); rwa [show r - 12 + 12 = r by omega] at this
-  by_cases c3 : r < 24
-  · have h := Kqc3; simp only [List.all_eq_true, List.mem_range, beq_iff_eq] at h
-    have := h (r - 18) (by omega); rwa [show r - 18 + 18 = r by omega] at this
-  omega
+  have h : ((List.range 24).all fun r => K r == Kl.getD r 0) = true := by decide +kernel
+  exact beq_iff_eq.mp (List.all_eq_true.mp h r (List.mem_range.mpr hr))
 
 def Al : List ℤ := [1, 1, 111, 100, 11101, 10111, 1110100, 1010101, 111010111, 101110100, 11101010101, 10101110111, 1110101010100, 1011101110101, 111010101010111, 101011101110100, 11101010101010101, 10111010101110111, 1110101010101010100, 1010111010101110101, 111010101010101010111, 101110111010101110100, 11101010101010101010101, 10101110111010101110111, 1110101010101010101010100, 1011101010111010101110101, 111010101010101010101010111, 101011101010111010101110100, 11101010101010101010101010101, 10111011101010111010101110111, 1110101010101010101010101010100, 1010111011101010111010101110101, 111010101010101010101010101010111, 101110101011101010111010101110100, 11101010101010101010101010101010101, 10101110101011101010111010101110111, 1110101010101010101010101010101010100, 1011101110101011101010111010101110101, 111010101010101010101010101010101010111, 101011101110101011101010111010101110100, 11101010101010101010101010101010101010101, 10111010101110101011101010111010101110111, 1110101010101010101010101010101010101010100, 1010111010101110101011101010111010101110101, 111010101010101010101010101010101010101010111, 101110111010101110101011101010111010101110100, 11101010101010101010101010101010101010101010101, 10101110111010101110101011101010111010101110111]
 
-theorem Aqc0 : ((List.range 5).all fun i => av (i + 0) == Al.getD (i + 0) 0) = true := by decide +kernel
-
-theorem Aqc1 : ((List.range 5).all fun i => av (i + 5) == Al.getD (i + 5) 0) = true := by decide +kernel
-
-theorem Aqc2 : ((List.range 5).all fun i => av (i + 10) == Al.getD (i + 10) 0) = true := by decide +kernel
-
-theorem Aqc3 : ((List.range 5).all fun i => av (i + 15) == Al.getD (i + 15) 0) = true := by decide +kernel
-
-theorem Aqc4 : ((List.range 5).all fun i => av (i + 20) == Al.getD (i + 20) 0) = true := by decide +kernel
-
-theorem Aqc5 : ((List.range 5).all fun i => av (i + 25) == Al.getD (i + 25) 0) = true := by decide +kernel
-
-theorem Aqc6 : ((List.range 5).all fun i => av (i + 30) == Al.getD (i + 30) 0) = true := by decide +kernel
-
-theorem Aqc7 : ((List.range 5).all fun i => av (i + 35) == Al.getD (i + 35) 0) = true := by decide +kernel
-
-theorem Aqc8 : ((List.range 5).all fun i => av (i + 40) == Al.getD (i + 40) 0) = true := by decide +kernel
-
-theorem Aqc9 : ((List.range 3).all fun i => av (i + 45) == Al.getD (i + 45) 0) = true := by decide +kernel
-
 theorem Aq_eq (r : ℕ) (hr : r < 48) : av r = Al.getD r 0 := by
-  by_cases c0 : r < 5
-  · have h := Aqc0; simp only [List.all_eq_true, List.mem_range, beq_iff_eq] at h
-    have := h (r - 0) (by omega); rwa [show r - 0 + 0 = r by omega] at this
-  by_cases c1 : r < 10
-  · have h := Aqc1; simp only [List.all_eq_true, List.mem_range, beq_iff_eq] at h
-    have := h (r - 5) (by omega); rwa [show r - 5 + 5 = r by omega] at this
-  by_cases c2 : r < 15
-  · have h := Aqc2; simp only [List.all_eq_true, List.mem_range, beq_iff_eq] at h
-    have := h (r - 10) (by omega); rwa [show r - 10 + 10 = r by omega] at this
-  by_cases c3 : r < 20
-  · have h := Aqc3; simp only [List.all_eq_true, List.mem_range, beq_iff_eq] at h
-    have := h (r - 15) (by omega); rwa [show r - 15 + 15 = r by omega] at this
-  by_cases c4 : r < 25
-  · have h := Aqc4; simp only [List.all_eq_true, List.mem_range, beq_iff_eq] at h
-    have := h (r - 20) (by omega); rwa [show r - 20 + 20 = r by omega] at this
-  by_cases c5 : r < 30
-  · have h := Aqc5; simp only [List.all_eq_true, List.mem_range, beq_iff_eq] at h
-    have := h (r - 25) (by omega); rwa [show r - 25 + 25 = r by omega] at this
-  by_cases c6 : r < 35
-  · have h := Aqc6; simp only [List.all_eq_true, List.mem_range, beq_iff_eq] at h
-    have := h (r - 30) (by omega); rwa [show r - 30 + 30 = r by omega] at this
-  by_cases c7 : r < 40
-  · have h := Aqc7; simp only [List.all_eq_true, List.mem_range, beq_iff_eq] at h
-    have := h (r - 35) (by omega); rwa [show r - 35 + 35 = r by omega] at this
-  by_cases c8 : r < 45
-  · have h := Aqc8; simp only [List.all_eq_true, List.mem_range, beq_iff_eq] at h
-    have := h (r - 40) (by omega); rwa [show r - 40 + 40 = r by omega] at this
-  by_cases c9 : r < 48
-  · have h := Aqc9; simp only [List.all_eq_true, List.mem_range, beq_iff_eq] at h
-    have := h (r - 45) (by omega); rwa [show r - 45 + 45 = r by omega] at this
-  omega
+  have h : ((List.range 48).all fun r => av r == Al.getD r 0) = true := by decide +kernel
+  exact beq_iff_eq.mp (List.all_eq_true.mp h r (List.mem_range.mpr hr))
 
 theorem A_Al (n : ℕ) (hn : n < 48) : A n = Al.getD n 0 := by rw [A_av]; exact Aq_eq n hn
 

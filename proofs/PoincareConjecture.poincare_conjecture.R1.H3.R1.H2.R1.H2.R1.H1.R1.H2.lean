@@ -796,14 +796,6 @@ theorem LinearIndependent.zero_notMem_convexHull {s : Set E}
   intro hzero
   simpa using hL 0 hzero
 
-/-- Normalization is continuous at each nonzero vector.
-See the central projection in Cairns p. 802 and M76 derivation 16. -/
-theorem continuousAt_normalize_of_ne_zero {x : E} (hx : x ≠ 0) :
-    ContinuousAt (normalize : E → E) x :=
-  (continuous_norm.continuousAt.inv₀ (norm_ne_zero_iff.mpr hx)).smul continuousAt_id
-
-/-- Central projection is injective on any set contained in a linear
-functional's level set at one. See M76 derivation 16. -/
 theorem LinearMap.injOn_normalize_of_eq_one (L : E →ₗ[ℝ] ℝ) {s : Set E}
     (hs : ∀ x ∈ s, L x = 1) : InjOn (normalize : E → E) s := by
   intro x hx y hy hxy
@@ -1036,14 +1028,6 @@ def AffineOnFaces (K : SimplicialComplex ℝ E) (f : E → F) : Prop :=
 
 variable {K L : SimplicialComplex ℝ E} {f g : E → F}
 
-/-- A globally affine map is affine on every face of every complex.
-See M76 derivation 07. -/
-theorem affineOnFaces_affine (K : SimplicialComplex ℝ E) (a : E →ᴬ[ℝ] F) :
-    K.AffineOnFaces a :=
-  fun _ _ => ⟨a, fun _ _ => rfl⟩
-
-/-- The property depends only on values on the carrier.
-See M76 derivation 07, including the total-function semantics. -/
 theorem AffineOnFaces.congr (hf : K.AffineOnFaces f) (hfg : EqOn f g K.space) :
     K.AffineOnFaces g := by
   intro s hs
@@ -1110,40 +1094,6 @@ theorem AffineOnFaces.image_convexHull (hf : K.AffineOnFaces f)
     f '' convexHull ℝ (s : Set E) = a '' convexHull ℝ (s : Set E) := ha.image_eq
     _ = convexHull ℝ (a '' (s : Set E)) := a.toAffineMap.image_convexHull _
     _ = convexHull ℝ (f '' (s : Set E)) := congrArg (convexHull ℝ) hav.image_eq.symm
-
-/-- Containment of vertex images implies containment of the whole simplex
-image in the corresponding convex hull. See M76 derivation 08. -/
-theorem AffineOnFaces.mapsTo_convexHull (hf : K.AffineOnFaces f)
-    {s : Finset E} (hs : s ∈ K.faces) {t : Set F} (hst : f '' (s : Set E) ⊆ t) :
-    MapsTo f (convexHull ℝ (s : Set E)) (convexHull ℝ t) := by
-  intro x hx
-  apply convexHull_mono hst
-  rw [← hf.image_convexHull hs]
-  exact mem_image_of_mem f hx
-
-/-- A face-affine map sending each set of vertices into a target face maps
-the entire source carrier into the target carrier. See M76 derivation 08. -/
-theorem AffineOnFaces.mapsTo_space (hf : K.AffineOnFaces f)
-    (hfaces : ∀ s ∈ K.faces, ∃ t ∈ L.faces, f '' (s : Set E) ⊆ (t : Set F)) :
-    MapsTo f K.space L.space := by
-  intro x hx
-  obtain ⟨s, hs, hxs⟩ := mem_space_iff.mp hx
-  obtain ⟨t, ht, hst⟩ := hfaces s hs
-  exact convexHull_subset_space ht (hf.mapsTo_convexHull hs hst hxs)
-
-/-- Face-affine maps compose on the same source faces when each source face
-maps into one target face. The alignment premise is explicit; see M76
-derivation 08 and the PL maps of Hamilton p. 64. -/
-theorem AffineOnFaces.comp_of_face_images (hf : K.AffineOnFaces f)
-    (hg : L.AffineOnFaces g)
-    (hfaces : ∀ s ∈ K.faces, ∃ t ∈ L.faces, f '' (s : Set E) ⊆ (t : Set F)) :
-    K.AffineOnFaces (g ∘ f) := by
-  intro s hs
-  obtain ⟨t, ht, hst⟩ := hfaces s hs
-  obtain ⟨a, ha⟩ := hf s hs
-  obtain ⟨b, hb⟩ := hg t ht
-  refine ⟨b.comp a, fun x hx => ?_⟩
-  exact (hb (hf.mapsTo_convexHull hs hst hx)).trans (congrArg b (ha hx))
 
 end Geometry.SimplicialComplex
 
@@ -1256,28 +1206,6 @@ namespace Geometry.SimplicialComplex
 
 variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [NormedAddCommGroup F] [NormedSpace ℝ F]
-
-/-- The carrier of a finite geometric complex is compact.
-See Hamilton p. 69 and M76 derivation 08. -/
-theorem isCompact_space_of_finite (K : SimplicialComplex ℝ E) (hK : K.faces.Finite) :
-    IsCompact K.space :=
-  hK.isCompact_biUnion fun s _ => s.finite_toSet.isCompact_convexHull ℝ
-
-variable {K : SimplicialComplex ℝ E} {f : E → F}
-
-/-- An injective map affine on the faces of a finite complex is a homeomorphism
-onto its image, with the subspace topologies. See M76 derivation 08. -/
-noncomputable def AffineOnFaces.homeomorphImage (hf : K.AffineOnFaces f)
-    (hK : K.faces.Finite) (hinj : InjOn f K.space) : K.space ≃ₜ f '' K.space := by
-  letI : CompactSpace K.space := isCompact_iff_compactSpace.mp (isCompact_space_of_finite K hK)
-  exact Continuous.homeoOfEquivCompactToT2 (f := Equiv.Set.imageOfInjOn f K.space hinj)
-    ((hf.continuousOn hK).domRestrict.subtype_mk _)
-
-/-- A face-affine bijection from a finite complex to a prescribed subset is
-a homeomorphism for the subspace topology. See M76 derivation 08. -/
-noncomputable def AffineOnFaces.homeomorphOfBijOn (hf : K.AffineOnFaces f)
-    (hK : K.faces.Finite) {S : Set F} (hbij : BijOn f K.space S) : K.space ≃ₜ S :=
-  (hf.homeomorphImage hK hbij.injOn).trans (Homeomorph.setCongr hbij.image_eq)
 
 end Geometry.SimplicialComplex
 
@@ -1451,27 +1379,6 @@ variable {𝕜 E F : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
   [NormedAddCommGroup E] [NormedSpace 𝕜 E] [FiniteDimensional 𝕜 E]
   [NormedAddCommGroup F] [NormedSpace 𝕜 F]
 
-/-- Values on an affinely independent set have a continuous affine extension
-over a complete field when the domain is finite-dimensional. See M76 derivation 09, the simplex
-maps of Hamilton p. 64, and Cairns pp. 797--798. -/
-theorem AffineIndependent.exists_continuousAffineMap_eqOn {s : Set E}
-    (hs : AffineIndependent 𝕜 ((↑) : s → E)) (f : E → F) :
-    ∃ a : E →ᴬ[𝕜] F, EqOn a f s := by
-  classical
-  obtain ⟨t, hst, ht, hspan⟩ := exists_subset_affineIndependent_affineSpan_eq_top hs
-  let b : AffineBasis t 𝕜 E := ⟨Subtype.val, ht, by simpa using hspan⟩
-  let : Finite t := b.finite
-  let : Fintype t := Fintype.ofFinite t
-  let a : E →ᵃ[𝕜] F :=
-    (Fintype.linearCombination 𝕜 (fun i : t => f i)).toAffineMap.comp b.coords
-  refine ⟨⟨a, a.continuous_of_finiteDimensional⟩, ?_⟩
-  intro x hx
-  have hbx : b ⟨x, hst hx⟩ = x := rfl
-  change (Fintype.linearCombination 𝕜 (fun i : t => f i)) (b.coords x) = f x
-  rw [← hbx, Fintype.linearCombination_apply]
-  simp [AffineBasis.coords_apply, AffineBasis.coord_apply]
-  rfl
-
 end
 
 -- Source: PoincareMT/Proofs/M76/Mathlib/AffineVertexExtension.lean
@@ -1495,57 +1402,6 @@ namespace Geometry.SimplicialComplex
 variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [NormedAddCommGroup F] [NormedSpace ℝ F]
   {K : SimplicialComplex ℝ E} {f g : E → F}
-
-/-- Two face-affine maps agreeing on vertices agree on the whole carrier.
-See the simplex correspondences of Cairns pp. 797--798 and M76 derivation 12. -/
-theorem AffineOnFaces.eqOn_of_eqOn_vertices (hf : K.AffineOnFaces f)
-    (hg : K.AffineOnFaces g) (hfg : EqOn f g K.vertices) : EqOn f g K.space := by
-  intro x hx
-  obtain ⟨s, hs, hxs⟩ := mem_space_iff.mp hx
-  obtain ⟨a, ha⟩ := hf s hs
-  obtain ⟨b, hb⟩ := hg s hs
-  have hv : (s : Set E) ⊆ K.vertices := by
-    rw [vertices_eq]
-    exact subset_biUnion_of_mem hs
-  have hab : EqOn a.toAffineMap b.toAffineMap (s : Set E) := by
-    intro y hy
-    exact (ha (subset_convexHull ℝ _ hy)).symm.trans
-      ((hfg (hv hy)).trans (hb (subset_convexHull ℝ _ hy)))
-  exact (ha hxs).trans
-    ((AffineMap.eqOn_affineSpan hab (convexHull_subset_affineSpan _ hxs)).trans (hb hxs).symm)
-
-variable [FiniteDimensional ℝ E]
-
-/-- Any vertex assignment extends to a function affine on each face.
-Continuity on the carrier follows under local finiteness from
-`AffineOnFaces.continuousOn_of_locallyFinite`. See Hamilton p. 64,
-Cairns pp. 797--798 and M76 derivation 12. -/
-theorem exists_affineOnFaces_eqOn_vertices (K : SimplicialComplex ℝ E) (v : E → F) :
-    ∃ f : E → F, K.AffineOnFaces f ∧ EqOn f v K.vertices := by
-  classical
-  choose a ha using fun s : K.faces => (K.indep s.property).exists_continuousAffineMap_eqOn v
-  have hcompat (s t : K.faces) : EqOn (a s) (a t)
-      (convexHull ℝ (s.val : Set E) ∩ convexHull ℝ (t.val : Set E)) := by
-    have hab : EqOn (a s).toAffineMap (a t).toAffineMap
-        ((s.val : Set E) ∩ (t.val : Set E)) := by
-      intro x hx
-      exact (ha s hx.1).trans (ha t hx.2).symm
-    intro x hx
-    rw [K.convexHull_inter_convexHull s.property t.property] at hx
-    exact AffineMap.eqOn_affineSpan hab (convexHull_subset_affineSpan _ hx)
-  choose s hs hxs using fun x : K.space => mem_space_iff.mp x.property
-  let face : K.space → K.faces := fun x => ⟨s x, hs x⟩
-  have hface (x : K.space) : (x : E) ∈ convexHull ℝ ((face x).val : Set E) := hxs x
-  let f : E → F := fun x => if hx : x ∈ K.space then a (face ⟨x, hx⟩) x else 0
-  have hformula (t : K.faces) : EqOn f (a t) (convexHull ℝ (t.val : Set E)) := by
-    intro x hx
-    have hxK := convexHull_subset_space t.property hx
-    dsimp only [f]
-    rw [dif_pos hxK]
-    exact hcompat _ t ⟨hface ⟨x, hxK⟩, hx⟩
-  refine ⟨f, fun t ht => ⟨a ⟨t, ht⟩, hformula ⟨t, ht⟩⟩, ?_⟩
-  intro x hx
-  exact (hformula ⟨{x}, hx⟩ (by simp)).trans (ha ⟨{x}, hx⟩ (by simp))
 
 end Geometry.SimplicialComplex
 
@@ -1572,70 +1428,6 @@ namespace Geometry.SimplicialComplex
 variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [NormedAddCommGroup F] [NormedSpace ℝ F]
   {K : SimplicialComplex ℝ E} {L : SimplicialComplex ℝ F}
-
-private theorem mapsTo_vertices_of_face_images {f : E → F}
-    (hfaces : ∀ s ∈ K.faces, ∃ t ∈ L.faces, f '' (s : Set E) ⊆ (t : Set F)) :
-    MapsTo f K.vertices L.vertices := by
-  intro x hx
-  obtain ⟨t, ht, hst⟩ := hfaces {x} hx
-  exact L.down_closed ht
-    (Finset.singleton_subset_iff.mpr (hst ⟨x, by simp, rfl⟩)) (Finset.singleton_nonempty _)
-
-variable [FiniteDimensional ℝ E] [FiniteDimensional ℝ F]
-
-/-- Inverse face-preserving vertex assignments induce a homeomorphism of
-carriers with affine formulas on source and target faces. The inverse
-identities are assumed only at vertices; see Hamilton p. 64, Cairns
-pp. 797--798 and M76 derivation 12. -/
-theorem exists_homeomorph_of_vertex_maps (K : SimplicialComplex ℝ E)
-    (L : SimplicialComplex ℝ F) (hK : K.faces.Finite) (v : E → F) (w : F → E)
-    (hv : ∀ s ∈ K.faces, ∃ t ∈ L.faces, v '' (s : Set E) ⊆ (t : Set F))
-    (hw : ∀ t ∈ L.faces, ∃ s ∈ K.faces, w '' (t : Set F) ⊆ (s : Set E))
-    (hleft : LeftInvOn w v K.vertices) (hright : RightInvOn w v L.vertices) :
-    ∃ (f : E → F) (g : F → E) (e : K.space ≃ₜ L.space),
-      K.AffineOnFaces f ∧ L.AffineOnFaces g ∧
-      EqOn f v K.vertices ∧ EqOn g w L.vertices ∧
-      (∀ x : K.space, (e x : F) = f x) ∧
-      (∀ y : L.space, (e.symm y : E) = g y) := by
-  obtain ⟨f, hf, hfv⟩ := K.exists_affineOnFaces_eqOn_vertices v
-  obtain ⟨g, hg, hgw⟩ := L.exists_affineOnFaces_eqOn_vertices w
-  have hfacesF : ∀ s ∈ K.faces, ∃ t ∈ L.faces, f '' (s : Set E) ⊆ (t : Set F) := by
-    intro s hs
-    obtain ⟨t, ht, hst⟩ := hv s hs
-    have hvS : (s : Set E) ⊆ K.vertices := by
-      rw [vertices_eq]
-      exact subset_biUnion_of_mem hs
-    exact ⟨t, ht, ((hfv.mono hvS).image_eq).subset.trans hst⟩
-  have hfacesG : ∀ t ∈ L.faces, ∃ s ∈ K.faces, g '' (t : Set F) ⊆ (s : Set E) := by
-    intro t ht
-    obtain ⟨s, hs, hts⟩ := hw t ht
-    have hwT : (t : Set F) ⊆ L.vertices := by
-      rw [vertices_eq]
-      exact subset_biUnion_of_mem ht
-    exact ⟨s, hs, ((hgw.mono hwT).image_eq).subset.trans hts⟩
-  have hfv_map := mapsTo_vertices_of_face_images hfacesF
-  have hgw_map := mapsTo_vertices_of_face_images hfacesG
-  have hgf : LeftInvOn g f K.space :=
-    (hf.comp_of_face_images hg hfacesF).eqOn_of_eqOn_vertices
-      (K.affineOnFaces_affine (ContinuousAffineMap.id ℝ E)) fun x hx => by
-        change g (f x) = x
-        rw [hgw (hfv_map hx), hfv hx]
-        exact hleft hx
-  have hfg : RightInvOn g f L.space :=
-    (hg.comp_of_face_images hf hfacesG).eqOn_of_eqOn_vertices
-      (L.affineOnFaces_affine (ContinuousAffineMap.id ℝ F)) fun y hy => by
-        change f (g y) = y
-        rw [hfv (hgw_map hy), hgw hy]
-        exact hright hy
-  have hbij : BijOn f K.space L.space :=
-    ⟨hf.mapsTo_space hfacesF, hgf.injOn,
-      fun y hy => ⟨g y, hg.mapsTo_space hfacesG hy, hfg hy⟩⟩
-  let e := hf.homeomorphOfBijOn hK hbij
-  refine ⟨f, g, e, hf, hg, hfv, hgw, fun _ => rfl, ?_⟩
-  intro y
-  have hval : f (e.symm y) = (y : F) :=
-    congrArg Subtype.val (e.apply_symm_apply y)
-  exact (hgf (e.symm y).property).symm.trans (congrArg g hval)
 
 end Geometry.SimplicialComplex
 
@@ -2003,24 +1795,6 @@ def coneAtZero (K : SimplicialComplex ℝ E)
           (Finset.nonempty_iff_ne_empty.mpr he)
   inter_subset_convexHull hs ht := cone_faces_inter_subset hlin hinj hs.2 ht.2
 
-/-- The cone contains its center, even for an empty base complex.
-See Cairns p. 799 and M76 derivation 19. -/
-theorem zero_mem_coneAtZero_vertices
-    (hlin : ∀ s ∈ K.faces, LinearIndependent ℝ ((↑) : s → E))
-    (hinj : InjOn (NormedSpace.normalize : E → E) K.space) :
-    (0 : E) ∈ (K.coneAtZero hlin hinj).vertices :=
-  ⟨Finset.singleton_nonempty _, Or.inl (by simp)⟩
-
-/-- Every base face remains a face of its cone.
-See Cairns p. 799 and M76 derivation 19. -/
-theorem le_coneAtZero
-    (hlin : ∀ s ∈ K.faces, LinearIndependent ℝ ((↑) : s → E))
-    (hinj : InjOn (NormedSpace.normalize : E → E) K.space) : K ≤ K.coneAtZero hlin hinj := by
-  intro s hs
-  have hs0 : (0 : E) ∉ s := fun h =>
-    (hlin s hs).zero_notMem_convexHull (subset_convexHull ℝ _ h)
-  exact ⟨K.nonempty_of_mem_faces hs, Or.inr (by rwa [Finset.erase_eq_of_notMem hs0])⟩
-
 end Geometry.SimplicialComplex
 
 end
@@ -2043,56 +1817,6 @@ namespace Geometry.SimplicialComplex
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [DecidableEq E]
   {K : SimplicialComplex ℝ E}
-
-/-- The cone vertices are exactly the base vertices and zero.
-See Cairns p. 799 and M76 derivation 19. -/
-theorem coneAtZero_vertices
-    (hlin : ∀ s ∈ K.faces, LinearIndependent ℝ ((↑) : s → E))
-    (hinj : InjOn (NormedSpace.normalize : E → E) K.space) :
-    (K.coneAtZero hlin hinj).vertices = insert (0 : E) K.vertices := by
-  ext x
-  constructor
-  · intro hx
-    by_cases hx0 : x = 0
-    · exact Or.inl hx0
-    · right
-      have hbase := hx.2
-      have hnot : (0 : E) ∉ ({x} : Finset E) := by simpa using Ne.symm hx0
-      rw [Finset.erase_eq_of_notMem hnot] at hbase
-      exact hbase.resolve_left (Finset.singleton_nonempty x).ne_empty
-  · rintro (hx | hx)
-    · subst x
-      exact zero_mem_coneAtZero_vertices hlin hinj
-    · exact le_coneAtZero hlin hinj hx
-
-/-- Inserting the center into a base face gives a cone face.
-See Cairns p. 799 and M76 derivation 19. -/
-theorem insert_zero_mem_coneAtZero_faces
-    (hlin : ∀ s ∈ K.faces, LinearIndependent ℝ ((↑) : s → E))
-    (hinj : InjOn (NormedSpace.normalize : E → E) K.space)
-    {s : Finset E} (hs : s ∈ K.faces) : insert (0 : E) s ∈ (K.coneAtZero hlin hinj).faces := by
-  have hs0 : (0 : E) ∉ s := fun h =>
-    (hlin s hs).zero_notMem_convexHull (subset_convexHull ℝ _ h)
-  exact ⟨Finset.insert_nonempty _ _, Or.inr (by rwa [Finset.erase_insert hs0])⟩
-
-/-- Coning preserves finiteness of the face collection.
-See Cairns p. 799 and M76 derivation 19. -/
-theorem finite_coneAtZero_faces (hK : K.faces.Finite)
-    (hlin : ∀ s ∈ K.faces, LinearIndependent ℝ ((↑) : s → E))
-    (hinj : InjOn (NormedSpace.normalize : E → E) K.space) :
-    (K.coneAtZero hlin hinj).faces.Finite := by
-  apply ((hK.union (hK.image (fun s => insert (0 : E) s))).union
-    (Set.finite_singleton ({0} : Finset E))).subset
-  intro s hs
-  rcases hs.2 with he | hface
-  · right
-    rcases (Finset.erase_eq_empty_iff s 0).mp he with he | he
-    · exact (hs.1.ne_empty he).elim
-    · exact he
-  · left
-    by_cases hs0 : (0 : E) ∈ s
-    · exact Or.inr ⟨s.erase 0, hface, Finset.insert_erase hs0⟩
-    · exact Or.inl (by simpa only [Finset.erase_eq_of_notMem hs0] using hface)
 
 end Geometry.SimplicialComplex
 
@@ -2117,36 +1841,6 @@ namespace Geometry.SimplicialComplex
 variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [DecidableEq E]
   [NormedAddCommGroup F] [NormedSpace ℝ F] [DecidableEq F]
   {K : SimplicialComplex ℝ E} {L : SimplicialComplex ℝ F}
-
-/-- A face-preserving vertex map fixing zero preserves cone faces.
-See Cairns pp. 799, 801 and M76 derivation 20. -/
-theorem coneAtZero_face_images
-    (hlinK : ∀ s ∈ K.faces, LinearIndependent ℝ ((↑) : s → E))
-    (hinjK : InjOn (NormedSpace.normalize : E → E) K.space)
-    (hlinL : ∀ s ∈ L.faces, LinearIndependent ℝ ((↑) : s → F))
-    (hinjL : InjOn (NormedSpace.normalize : F → F) L.space)
-    (v : E → F) (hv0 : v 0 = 0)
-    (hv : ∀ s ∈ K.faces, ∃ t ∈ L.faces, v '' (s : Set E) ⊆ (t : Set F)) :
-    ∀ s ∈ (K.coneAtZero hlinK hinjK).faces,
-      ∃ t ∈ (L.coneAtZero hlinL hinjL).faces, v '' (s : Set E) ⊆ (t : Set F) := by
-  intro s hs
-  rcases hs.2 with he | hface
-  · refine ⟨{0}, zero_mem_coneAtZero_vertices hlinL hinjL, ?_⟩
-    rintro _ ⟨x, hx, rfl⟩
-    have hx0 : x = 0 := by
-      by_contra hx0
-      have hmem := Finset.mem_erase.mpr ⟨hx0, hx⟩
-      rw [he] at hmem
-      exact Finset.notMem_empty x hmem
-    simp [hx0, hv0]
-  · obtain ⟨t, ht, hst⟩ := hv _ hface
-    refine ⟨insert (0 : F) t, insert_zero_mem_coneAtZero_faces hlinL hinjL ht, ?_⟩
-    rintro _ ⟨x, hx, rfl⟩
-    by_cases hx0 : x = 0
-    · simp [hx0, hv0]
-    · exact Finset.mem_insert_of_mem (hst ⟨x, Finset.mem_erase.mpr ⟨hx0, hx⟩, rfl⟩)
-
-variable [FiniteDimensional ℝ E] [FiniteDimensional ℝ F]
 
 end Geometry.SimplicialComplex
 
@@ -2253,21 +1947,6 @@ Lemma 5.3, pp. 801--802 and M76 derivation 18. -/
 noncomputable def RadialEmbedding.normalized (v : A.RadialEmbedding E) : A.RadialEmbedding E :=
   ⟨fun i => NormedSpace.normalize (v.val i), v.property.normalize⟩
 
-/-- Vertex normalization is continuous in the actual vertex topology.
-See Cairns p. 801 and M76 derivation 18. -/
-theorem RadialEmbedding.continuous_normalized :
-    Continuous (RadialEmbedding.normalized : A.RadialEmbedding E → A.RadialEmbedding E) := by
-  apply Continuous.subtype_mk
-  apply continuous_pi
-  intro i
-  apply continuous_iff_continuousAt.mpr
-  intro v
-  exact (continuousAt_normalize_of_ne_zero (v.property.ne_zero i)).comp
-    (f := fun v : A.RadialEmbedding E => v.val i)
-    (((continuous_apply i).comp continuous_subtype_val).continuousAt)
-
-/-- Every vertex of the normalized embedding lies on the unit sphere.
-See Cairns p. 801 and M76 derivation 18. -/
 theorem RadialEmbedding.norm_normalized (v : A.RadialEmbedding E) (i : ι) :
     ‖v.normalized.val i‖ = 1 := norm_normalize (v.property.ne_zero i)
 
@@ -2282,25 +1961,6 @@ noncomputable def RadialEmbedding.interpolate (t : I) (v : A.RadialEmbedding E) 
         (inv_pos.mpr (norm_pos_iff.mpr (v.property.ne_zero i))) t.property)
     simpa only [add_smul, mul_smul, NormedSpace.normalize] using h⟩
 
-/-- The deformation is continuous simultaneously in time and every
-vertex coordinate. See Cairns p. 801 and M76 derivation 18. -/
-theorem RadialEmbedding.continuous_interpolate :
-    Continuous (fun tv : I × A.RadialEmbedding E => tv.2.interpolate tv.1) := by
-  apply Continuous.subtype_mk
-  apply continuous_pi
-  intro i
-  have ht : Continuous (fun tv : I × A.RadialEmbedding E => (tv.1 : ℝ)) :=
-    continuous_subtype_val.comp continuous_fst
-  have hv : Continuous (fun tv : I × A.RadialEmbedding E => tv.2.val i) :=
-    (continuous_apply i).comp (continuous_subtype_val.comp continuous_snd)
-  have hn : Continuous (fun tv : I × A.RadialEmbedding E =>
-      NormedSpace.normalize (tv.2.val i)) :=
-    (continuous_apply i).comp (continuous_subtype_val.comp
-      (RadialEmbedding.continuous_normalized.comp continuous_snd))
-  exact ((continuous_const.sub ht).smul hv).add (ht.smul hn)
-
-/-- At time zero, every original vertex is unchanged.
-See Cairns p. 801 and M76 derivation 18. -/
 @[simp] theorem RadialEmbedding.interpolate_zero (v : A.RadialEmbedding E) :
     v.interpolate 0 = v := by
   apply Subtype.ext
@@ -2369,15 +2029,6 @@ noncomputable def FixedRadialEmbedding.normalized (hw : ∀ i ∈ s, ‖w i‖ =
     change NormedSpace.normalize (v.val.val i) = w i
     rw [v.property hi, normalize_eq_self_of_norm_eq_one (hw i hi)]⟩
 
-/-- Constrained vertex normalization is continuous in vertex topology.
-See Cairns p. 801 and M76 derivation 24. -/
-theorem FixedRadialEmbedding.continuous_normalized (hw : ∀ i ∈ s, ‖w i‖ = 1) :
-    Continuous (FixedRadialEmbedding.normalized hw :
-      A.FixedRadialEmbedding s w → A.FixedUnitRadialEmbedding s w) :=
-  ((RadialEmbedding.continuous_normalized.comp continuous_subtype_val).subtype_mk _).subtype_mk _
-
-/-- The straight radial deformation preserves all prescribed unit
-vertices at every time. See Cairns Lemma 5.3 and M76 derivation 24. -/
 noncomputable def FixedRadialEmbedding.interpolate (hw : ∀ i ∈ s, ‖w i‖ = 1)
     (t : I) (v : A.FixedRadialEmbedding s w) : A.FixedRadialEmbedding s w :=
   ⟨v.val.interpolate t, by
@@ -2385,13 +2036,6 @@ noncomputable def FixedRadialEmbedding.interpolate (hw : ∀ i ∈ s, ‖w i‖ 
     change (1 - (t : ℝ)) • v.val.val i + (t : ℝ) • NormedSpace.normalize (v.val.val i) = w i
     rw [v.property hi, normalize_eq_self_of_norm_eq_one (hw i hi), ← add_smul]
     simp⟩
-
-/-- The constrained deformation is jointly continuous in time and the
-original realization. See Cairns p. 801 and M76 derivation 24. -/
-theorem FixedRadialEmbedding.continuous_interpolate (hw : ∀ i ∈ s, ‖w i‖ = 1) :
-    Continuous (fun tv : I × A.FixedRadialEmbedding s w => tv.2.interpolate hw tv.1) :=
-  (RadialEmbedding.continuous_interpolate.comp
-    (continuous_fst.prodMk (continuous_subtype_val.comp continuous_snd))).subtype_mk _
 
 end AbstractSimplicialComplex
 
@@ -2456,14 +2100,6 @@ See Cairns p. 801 and M76 derivation 26. -/
 noncomputable def RadialEmbedding.complex (v : A.RadialEmbedding E) :
     SimplicialComplex ℝ E := v.property.2.choose
 
-/-- The realized complex has exactly the prescribed labelled faces.
-See Cairns p. 801 and M76 derivation 26. -/
-theorem RadialEmbedding.complex_faces (v : A.RadialEmbedding E) :
-    v.complex.faces = {t : Finset E | ∃ s ∈ A.faces, (t : Set E) = v.val '' (s : Set ι)} :=
-  v.property.2.choose_spec.1
-
-/-- Position vectors on every realized face are independent.
-See Cairns p. 801 and M76 derivation 26. -/
 theorem RadialEmbedding.complex_linearIndependent (v : A.RadialEmbedding E) :
     ∀ s ∈ v.complex.faces, LinearIndependent ℝ ((↑) : s → E) :=
   v.property.2.choose_spec.2.1
@@ -6188,67 +5824,6 @@ namespace StdSimplexCore
 
 variable (ι κ : Type*) [Fintype ι] [Fintype κ]
 
-/-- The closed box neighborhood of a face core, in barycentric
-coordinates partitioned into face and complementary vertices.
-See Cairns (7.1)--(7.3), pp. 802--803 and M76 derivation 44. -/
-def boxRegion (η : ℝ) : Set ((ι → ℝ) × (κ → ℝ)) :=
-  {z | (∀ i, η ≤ z.1 i) ∧ z.2 ∈ Icc 0 (fun _ => η) ∧
-    (∑ i, z.1 i) + ∑ j, z.2 j = 1}
-
-variable {κ}
-
-/-- The radial factor of the face coordinates after the outside
-barycentric mass is assigned. See Cairns p. 803 and M76 derivation 44. -/
-noncomputable def boxScale (η : ℝ) (v : κ → ℝ) : ℝ :=
-  1 - (∑ j, v j) / (1 - (Fintype.card ι : ℝ) * η)
-
-variable {ι}
-
-/-- The full vertex-count bound keeps the face denominator
-positive. See Cairns p. 803 and M76 derivation 44. -/
-theorem boxDenominator_pos {η : ℝ} (hη : 0 ≤ η)
-    (hbound : ((Fintype.card ι : ℝ) + Fintype.card κ) * η < 1) :
-    0 < 1 - (Fintype.card ι : ℝ) * η := by
-  have hκ : 0 ≤ (Fintype.card κ : ℝ) * η := mul_nonneg (Nat.cast_nonneg _) hη
-  nlinarith [hbound]
-
-/-- The radial factor stays strictly positive on the entire
-closed complementary cube. See Cairns p. 803 and M76 derivation 44. -/
-theorem boxScale_pos {η : ℝ} (hη : 0 ≤ η)
-    (hbound : ((Fintype.card ι : ℝ) + Fintype.card κ) * η < 1)
-    {v : κ → ℝ} (hv : v ∈ Icc 0 (fun _ => η)) : 0 < boxScale ι η v := by
-  have hden := boxDenominator_pos hη hbound
-  have hsum : (∑ j, v j) ≤ (Fintype.card κ : ℝ) * η := by
-    calc
-      (∑ j, v j) ≤ ∑ _j : κ, η := Finset.sum_le_sum (fun j _ => hv.2 j)
-      _ = (Fintype.card κ : ℝ) * η := by simp
-  rw [boxScale, sub_pos, div_lt_one hden]
-  nlinarith [hbound, hsum]
-
-/-- The radial factor accounts exactly for the complementary
-barycentric mass. See Cairns p. 803 and M76 derivation 44. -/
-theorem boxScale_mul {η : ℝ} (hden : 1 - (Fintype.card ι : ℝ) * η ≠ 0)
-    (v : κ → ℝ) :
-    boxScale ι η v * (1 - (Fintype.card ι : ℝ) * η) =
-      1 - (Fintype.card ι : ℝ) * η - ∑ j, v j := by
-  rw [boxScale, sub_mul, one_mul, div_mul_cancel₀ _ hden]
-
-variable (ι κ)
-
-/-- The point on the box over a core point with prescribed
-outside coordinates. See Cairns p. 803 and M76 derivation 44. -/
-noncomputable def boxPoint (η : ℝ) (q : ι → ℝ) (v : κ → ℝ) :
-    (ι → ℝ) × (κ → ℝ) :=
-  (fun i => η + boxScale ι η v * (q i - η), v)
-
-/-- The core point under a box-neighborhood point. Its geometric
-use is restricted to the positive-factor region.
-See Cairns p. 803 and M76 derivation 44. -/
-noncomputable def boxBase (η : ℝ) (z : (ι → ℝ) × (κ → ℝ)) : ι → ℝ :=
-  fun i => η + (z.1 i - η) / boxScale ι η z.2
-
-variable {ι κ}
-
 end StdSimplexCore
 
 end
@@ -6295,13 +5870,6 @@ open scoped ContDiff
 namespace StdSimplexCore
 
 variable {ι κ : Type*} [Fintype ι] [Fintype κ]
-
-/-- The radial factor is smooth as a function of the outside
-coordinates. See Cairns pp. 803--804 and M76 derivation 44. -/
-theorem contDiff_boxScale (ι : Type*) [Fintype ι] (η : ℝ) (n : ℕ∞ω) :
-    ContDiff ℝ n (boxScale ι η : (κ → ℝ) → ℝ) := by
-  unfold boxScale
-  fun_prop
 
 end StdSimplexCore
 

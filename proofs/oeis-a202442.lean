@@ -100,239 +100,100 @@ private def dp : ℕ → Fin 10 → Fin 10 → ℕ
 private lemma dp_succ_eq (n : ℕ) (j k : Fin 10) :
     dp (n + 1) j k = ∑ i : Fin 10, if colOk i j k = true then dp n i j else 0 := rfl
 
-private def tbl_0 (j k : Fin 10) : ℕ :=
-  match j.1 with
-  | 0 => #[1, 1, 1, 1, 1, 1, 1, 1, 1, 1].getD k.1 0
-  | 1 => #[1, 1, 1, 1, 1, 1, 1, 1, 1, 1].getD k.1 0
-  | 2 => #[1, 1, 1, 1, 1, 1, 1, 1, 1, 1].getD k.1 0
-  | 3 => #[1, 1, 1, 1, 1, 1, 1, 1, 1, 1].getD k.1 0
-  | 4 => #[1, 1, 1, 1, 1, 1, 1, 1, 1, 1].getD k.1 0
-  | 5 => #[1, 1, 1, 1, 1, 1, 1, 1, 1, 1].getD k.1 0
-  | 6 => #[1, 1, 1, 1, 1, 1, 1, 1, 1, 1].getD k.1 0
-  | 7 => #[1, 1, 1, 1, 1, 1, 1, 1, 1, 1].getD k.1 0
-  | 8 => #[1, 1, 1, 1, 1, 1, 1, 1, 1, 1].getD k.1 0
-  | 9 => #[1, 1, 1, 1, 1, 1, 1, 1, 1, 1].getD k.1 0
-  | _ => 0
+private def tab : List (List (List ℕ)) := [
+[[1,1,1,1,1,1,1,1,1,1],[1,1,1,1,1,1,1,1,1,1],[1,1,1,1,1,1,1,1,1,1],[1,1,1,1,1,1,1,1,1,1],[1,1,1,1,1,1,1,1,1,1],[1,1,1,1,1,1,1,1,1,1],[1,1,1,1,1,1,1,1,1,1],[1,1,1,1,1,1,1,1,1,1],[1,1,1,1,1,1,1,1,1,1],[1,1,1,1,1,1,1,1,1,1]],
+[[10,5,5,4,4,3,2,1,1,1],[5,10,4,4,3,3,1,1,0,1],[1,0,5,3,3,2,1,0,2,1],[1,2,0,4,2,2,0,2,0,1],[1,0,2,0,3,1,2,0,2,1],[1,2,0,2,1,3,0,2,0,1],[1,0,2,0,2,2,4,0,2,1],[1,2,0,1,2,3,3,5,0,1],[1,0,1,1,3,3,4,4,10,5],[1,1,1,2,3,4,4,5,5,10]],
+[[23,9,5,4,4,3,2,1,1,1],[5,22,0,7,0,5,0,1,0,1],[5,0,15,0,5,0,1,0,2,1],[4,8,0,11,0,3,0,3,0,2],[4,0,7,0,8,1,5,0,6,3],[3,6,0,5,1,8,0,7,0,4],[2,0,3,0,3,0,11,0,8,4],[1,2,0,1,0,5,0,15,0,5],[1,0,1,0,5,0,7,0,22,5],[1,1,1,2,3,4,4,5,9,23]],
+[[49,14,13,9,8,5,2,1,1,1],[9,48,0,17,0,9,0,1,0,1],[5,0,31,0,11,0,1,0,2,1],[4,11,0,24,0,6,0,3,0,2],[4,0,9,0,16,1,8,0,8,3],[3,8,0,8,1,16,0,9,0,4],[2,0,3,0,6,0,24,0,11,4],[1,2,0,1,0,11,0,31,0,5],[1,0,1,0,9,0,17,0,48,9],[1,1,1,2,5,8,9,13,14,49]],
+[[79,18,13,9,8,5,2,1,1,1],[14,84,0,22,0,11,0,1,0,1],[13,0,57,0,13,0,1,0,2,1],[9,26,0,50,0,9,0,3,0,2],[8,0,19,0,33,1,15,0,14,5],[5,14,0,15,1,33,0,19,0,8],[2,0,3,0,9,0,50,0,26,9],[1,2,0,1,0,13,0,57,0,13],[1,0,1,0,11,0,22,0,84,14],[1,1,1,2,5,8,9,13,18,79]],
+[[133,30,25,16,12,7,2,1,1,1],[18,145,0,43,0,17,0,1,0,1],[13,0,93,0,23,0,1,0,2,1],[9,31,0,88,0,16,0,3,0,2],[8,0,21,0,55,1,20,0,16,5],[5,16,0,20,1,55,0,21,0,8],[2,0,3,0,16,0,88,0,31,9],[1,2,0,1,0,23,0,93,0,13],[1,0,1,0,17,0,43,0,145,18],[1,1,1,2,7,12,16,25,30,133]],
+[[191,34,25,16,12,7,2,1,1,1],[30,225,0,50,0,19,0,1,0,1],[25,0,143,0,25,0,1,0,2,1],[16,59,0,152,0,21,0,3,0,2],[12,0,35,0,94,1,33,0,24,7],[7,24,0,33,1,94,0,35,0,12],[2,0,3,0,21,0,152,0,59,16],[1,2,0,1,0,25,0,143,0,25],[1,0,1,0,19,0,50,0,225,30],[1,1,1,2,7,12,16,25,34,191]],
+[[286,55,41,25,16,9,2,1,1,1],[34,345,0,86,0,27,0,1,0,1],[25,0,207,0,39,0,1,0,2,1],[16,66,0,236,0,34,0,3,0,2],[12,0,37,0,140,1,40,0,26,7],[7,26,0,40,1,140,0,37,0,12],[2,0,3,0,34,0,236,0,66,16],[1,2,0,1,0,39,0,207,0,25],[1,0,1,0,27,0,86,0,345,34],[1,1,1,2,9,16,25,41,55,286]],
+[[385,59,41,25,16,9,2,1,1,1],[55,495,0,95,0,29,0,1,0,1],[41,0,289,0,41,0,1,0,2,1],[25,111,0,363,0,41,0,3,0,2],[16,0,55,0,213,1,61,0,36,9],[9,36,0,61,1,213,0,55,0,16],[2,0,3,0,41,0,363,0,111,25],[1,2,0,1,0,41,0,289,0,41],[1,0,1,0,29,0,95,0,495,55],[1,1,1,2,9,16,25,41,59,385]],
+[[536,91,61,36,20,11,2,1,1,1],[59,704,0,150,0,39,0,1,0,1],[41,0,389,0,59,0,1,0,2,1],[25,120,0,520,0,62,0,3,0,2],[16,0,57,0,295,1,70,0,38,9],[9,38,0,70,1,295,0,57,0,16],[2,0,3,0,62,0,520,0,120,25],[1,2,0,1,0,59,0,389,0,41],[1,0,1,0,39,0,150,0,704,59],[1,1,1,2,11,20,36,61,91,536]],
+[[691,95,61,36,20,11,2,1,1,1],[91,956,0,161,0,41,0,1,0,1],[61,0,511,0,61,0,1,0,2,1],[36,186,0,741,0,71,0,3,0,2],[20,0,79,0,416,1,101,0,50,11],[11,50,0,101,1,416,0,79,0,20],[2,0,3,0,71,0,741,0,186,36],[1,2,0,1,0,61,0,511,0,61],[1,0,1,0,41,0,161,0,956,91],[1,1,1,2,11,20,36,61,95,691]]]
 
-private def tbl_1 (j k : Fin 10) : ℕ :=
-  match j.1 with
-  | 0 => #[10, 5, 5, 4, 4, 3, 2, 1, 1, 1].getD k.1 0
-  | 1 => #[5, 10, 4, 4, 3, 3, 1, 1, 0, 1].getD k.1 0
-  | 2 => #[1, 0, 5, 3, 3, 2, 1, 0, 2, 1].getD k.1 0
-  | 3 => #[1, 2, 0, 4, 2, 2, 0, 2, 0, 1].getD k.1 0
-  | 4 => #[1, 0, 2, 0, 3, 1, 2, 0, 2, 1].getD k.1 0
-  | 5 => #[1, 2, 0, 2, 1, 3, 0, 2, 0, 1].getD k.1 0
-  | 6 => #[1, 0, 2, 0, 2, 2, 4, 0, 2, 1].getD k.1 0
-  | 7 => #[1, 2, 0, 1, 2, 3, 3, 5, 0, 1].getD k.1 0
-  | 8 => #[1, 0, 1, 1, 3, 3, 4, 4, 10, 5].getD k.1 0
-  | 9 => #[1, 1, 1, 2, 3, 4, 4, 5, 5, 10].getD k.1 0
-  | _ => 0
+private def tbl (n : ℕ) (j k : Fin 10) : ℕ := ((tab.getD n []).getD j.1 []).getD k.1 0
 
-private def tbl_2 (j k : Fin 10) : ℕ :=
-  match j.1 with
-  | 0 => #[23, 9, 5, 4, 4, 3, 2, 1, 1, 1].getD k.1 0
-  | 1 => #[5, 22, 0, 7, 0, 5, 0, 1, 0, 1].getD k.1 0
-  | 2 => #[5, 0, 15, 0, 5, 0, 1, 0, 2, 1].getD k.1 0
-  | 3 => #[4, 8, 0, 11, 0, 3, 0, 3, 0, 2].getD k.1 0
-  | 4 => #[4, 0, 7, 0, 8, 1, 5, 0, 6, 3].getD k.1 0
-  | 5 => #[3, 6, 0, 5, 1, 8, 0, 7, 0, 4].getD k.1 0
-  | 6 => #[2, 0, 3, 0, 3, 0, 11, 0, 8, 4].getD k.1 0
-  | 7 => #[1, 2, 0, 1, 0, 5, 0, 15, 0, 5].getD k.1 0
-  | 8 => #[1, 0, 1, 0, 5, 0, 7, 0, 22, 5].getD k.1 0
-  | 9 => #[1, 1, 1, 2, 3, 4, 4, 5, 9, 23].getD k.1 0
-  | _ => 0
-
-private def tbl_3 (j k : Fin 10) : ℕ :=
-  match j.1 with
-  | 0 => #[49, 14, 13, 9, 8, 5, 2, 1, 1, 1].getD k.1 0
-  | 1 => #[9, 48, 0, 17, 0, 9, 0, 1, 0, 1].getD k.1 0
-  | 2 => #[5, 0, 31, 0, 11, 0, 1, 0, 2, 1].getD k.1 0
-  | 3 => #[4, 11, 0, 24, 0, 6, 0, 3, 0, 2].getD k.1 0
-  | 4 => #[4, 0, 9, 0, 16, 1, 8, 0, 8, 3].getD k.1 0
-  | 5 => #[3, 8, 0, 8, 1, 16, 0, 9, 0, 4].getD k.1 0
-  | 6 => #[2, 0, 3, 0, 6, 0, 24, 0, 11, 4].getD k.1 0
-  | 7 => #[1, 2, 0, 1, 0, 11, 0, 31, 0, 5].getD k.1 0
-  | 8 => #[1, 0, 1, 0, 9, 0, 17, 0, 48, 9].getD k.1 0
-  | 9 => #[1, 1, 1, 2, 5, 8, 9, 13, 14, 49].getD k.1 0
-  | _ => 0
-
-private def tbl_4 (j k : Fin 10) : ℕ :=
-  match j.1 with
-  | 0 => #[79, 18, 13, 9, 8, 5, 2, 1, 1, 1].getD k.1 0
-  | 1 => #[14, 84, 0, 22, 0, 11, 0, 1, 0, 1].getD k.1 0
-  | 2 => #[13, 0, 57, 0, 13, 0, 1, 0, 2, 1].getD k.1 0
-  | 3 => #[9, 26, 0, 50, 0, 9, 0, 3, 0, 2].getD k.1 0
-  | 4 => #[8, 0, 19, 0, 33, 1, 15, 0, 14, 5].getD k.1 0
-  | 5 => #[5, 14, 0, 15, 1, 33, 0, 19, 0, 8].getD k.1 0
-  | 6 => #[2, 0, 3, 0, 9, 0, 50, 0, 26, 9].getD k.1 0
-  | 7 => #[1, 2, 0, 1, 0, 13, 0, 57, 0, 13].getD k.1 0
-  | 8 => #[1, 0, 1, 0, 11, 0, 22, 0, 84, 14].getD k.1 0
-  | 9 => #[1, 1, 1, 2, 5, 8, 9, 13, 18, 79].getD k.1 0
-  | _ => 0
-
-private def tbl_5 (j k : Fin 10) : ℕ :=
-  match j.1 with
-  | 0 => #[133, 30, 25, 16, 12, 7, 2, 1, 1, 1].getD k.1 0
-  | 1 => #[18, 145, 0, 43, 0, 17, 0, 1, 0, 1].getD k.1 0
-  | 2 => #[13, 0, 93, 0, 23, 0, 1, 0, 2, 1].getD k.1 0
-  | 3 => #[9, 31, 0, 88, 0, 16, 0, 3, 0, 2].getD k.1 0
-  | 4 => #[8, 0, 21, 0, 55, 1, 20, 0, 16, 5].getD k.1 0
-  | 5 => #[5, 16, 0, 20, 1, 55, 0, 21, 0, 8].getD k.1 0
-  | 6 => #[2, 0, 3, 0, 16, 0, 88, 0, 31, 9].getD k.1 0
-  | 7 => #[1, 2, 0, 1, 0, 23, 0, 93, 0, 13].getD k.1 0
-  | 8 => #[1, 0, 1, 0, 17, 0, 43, 0, 145, 18].getD k.1 0
-  | 9 => #[1, 1, 1, 2, 7, 12, 16, 25, 30, 133].getD k.1 0
-  | _ => 0
-
-private def tbl_6 (j k : Fin 10) : ℕ :=
-  match j.1 with
-  | 0 => #[191, 34, 25, 16, 12, 7, 2, 1, 1, 1].getD k.1 0
-  | 1 => #[30, 225, 0, 50, 0, 19, 0, 1, 0, 1].getD k.1 0
-  | 2 => #[25, 0, 143, 0, 25, 0, 1, 0, 2, 1].getD k.1 0
-  | 3 => #[16, 59, 0, 152, 0, 21, 0, 3, 0, 2].getD k.1 0
-  | 4 => #[12, 0, 35, 0, 94, 1, 33, 0, 24, 7].getD k.1 0
-  | 5 => #[7, 24, 0, 33, 1, 94, 0, 35, 0, 12].getD k.1 0
-  | 6 => #[2, 0, 3, 0, 21, 0, 152, 0, 59, 16].getD k.1 0
-  | 7 => #[1, 2, 0, 1, 0, 25, 0, 143, 0, 25].getD k.1 0
-  | 8 => #[1, 0, 1, 0, 19, 0, 50, 0, 225, 30].getD k.1 0
-  | 9 => #[1, 1, 1, 2, 7, 12, 16, 25, 34, 191].getD k.1 0
-  | _ => 0
-
-private def tbl_7 (j k : Fin 10) : ℕ :=
-  match j.1 with
-  | 0 => #[286, 55, 41, 25, 16, 9, 2, 1, 1, 1].getD k.1 0
-  | 1 => #[34, 345, 0, 86, 0, 27, 0, 1, 0, 1].getD k.1 0
-  | 2 => #[25, 0, 207, 0, 39, 0, 1, 0, 2, 1].getD k.1 0
-  | 3 => #[16, 66, 0, 236, 0, 34, 0, 3, 0, 2].getD k.1 0
-  | 4 => #[12, 0, 37, 0, 140, 1, 40, 0, 26, 7].getD k.1 0
-  | 5 => #[7, 26, 0, 40, 1, 140, 0, 37, 0, 12].getD k.1 0
-  | 6 => #[2, 0, 3, 0, 34, 0, 236, 0, 66, 16].getD k.1 0
-  | 7 => #[1, 2, 0, 1, 0, 39, 0, 207, 0, 25].getD k.1 0
-  | 8 => #[1, 0, 1, 0, 27, 0, 86, 0, 345, 34].getD k.1 0
-  | 9 => #[1, 1, 1, 2, 9, 16, 25, 41, 55, 286].getD k.1 0
-  | _ => 0
-
-private def tbl_8 (j k : Fin 10) : ℕ :=
-  match j.1 with
-  | 0 => #[385, 59, 41, 25, 16, 9, 2, 1, 1, 1].getD k.1 0
-  | 1 => #[55, 495, 0, 95, 0, 29, 0, 1, 0, 1].getD k.1 0
-  | 2 => #[41, 0, 289, 0, 41, 0, 1, 0, 2, 1].getD k.1 0
-  | 3 => #[25, 111, 0, 363, 0, 41, 0, 3, 0, 2].getD k.1 0
-  | 4 => #[16, 0, 55, 0, 213, 1, 61, 0, 36, 9].getD k.1 0
-  | 5 => #[9, 36, 0, 61, 1, 213, 0, 55, 0, 16].getD k.1 0
-  | 6 => #[2, 0, 3, 0, 41, 0, 363, 0, 111, 25].getD k.1 0
-  | 7 => #[1, 2, 0, 1, 0, 41, 0, 289, 0, 41].getD k.1 0
-  | 8 => #[1, 0, 1, 0, 29, 0, 95, 0, 495, 55].getD k.1 0
-  | 9 => #[1, 1, 1, 2, 9, 16, 25, 41, 59, 385].getD k.1 0
-  | _ => 0
-
-private def tbl_9 (j k : Fin 10) : ℕ :=
-  match j.1 with
-  | 0 => #[536, 91, 61, 36, 20, 11, 2, 1, 1, 1].getD k.1 0
-  | 1 => #[59, 704, 0, 150, 0, 39, 0, 1, 0, 1].getD k.1 0
-  | 2 => #[41, 0, 389, 0, 59, 0, 1, 0, 2, 1].getD k.1 0
-  | 3 => #[25, 120, 0, 520, 0, 62, 0, 3, 0, 2].getD k.1 0
-  | 4 => #[16, 0, 57, 0, 295, 1, 70, 0, 38, 9].getD k.1 0
-  | 5 => #[9, 38, 0, 70, 1, 295, 0, 57, 0, 16].getD k.1 0
-  | 6 => #[2, 0, 3, 0, 62, 0, 520, 0, 120, 25].getD k.1 0
-  | 7 => #[1, 2, 0, 1, 0, 59, 0, 389, 0, 41].getD k.1 0
-  | 8 => #[1, 0, 1, 0, 39, 0, 150, 0, 704, 59].getD k.1 0
-  | 9 => #[1, 1, 1, 2, 11, 20, 36, 61, 91, 536].getD k.1 0
-  | _ => 0
-
-private def tbl_10 (j k : Fin 10) : ℕ :=
-  match j.1 with
-  | 0 => #[691, 95, 61, 36, 20, 11, 2, 1, 1, 1].getD k.1 0
-  | 1 => #[91, 956, 0, 161, 0, 41, 0, 1, 0, 1].getD k.1 0
-  | 2 => #[61, 0, 511, 0, 61, 0, 1, 0, 2, 1].getD k.1 0
-  | 3 => #[36, 186, 0, 741, 0, 71, 0, 3, 0, 2].getD k.1 0
-  | 4 => #[20, 0, 79, 0, 416, 1, 101, 0, 50, 11].getD k.1 0
-  | 5 => #[11, 50, 0, 101, 1, 416, 0, 79, 0, 20].getD k.1 0
-  | 6 => #[2, 0, 3, 0, 71, 0, 741, 0, 186, 36].getD k.1 0
-  | 7 => #[1, 2, 0, 1, 0, 61, 0, 511, 0, 61].getD k.1 0
-  | 8 => #[1, 0, 1, 0, 41, 0, 161, 0, 956, 91].getD k.1 0
-  | 9 => #[1, 1, 1, 2, 11, 20, 36, 61, 95, 691].getD k.1 0
-  | _ => 0
-
-private lemma dp_eq_tbl_0 (j k : Fin 10) : dp 0 j k = tbl_0 j k := by
+private lemma dp_eq_tbl_0 (j k : Fin 10) : dp 0 j k = tbl 0 j k := by
   revert j k; decide
 
-private lemma dp_eq_tbl_1 (j k : Fin 10) : dp 1 j k = tbl_1 j k := by
+private lemma dp_eq_tbl_1 (j k : Fin 10) : dp 1 j k = tbl 1 j k := by
   rw [dp_succ_eq]
   have h1 : (∑ i : Fin 10, if colOk i j k = true then dp 0 i j else 0) =
-      ∑ i : Fin 10, if colOk i j k = true then tbl_0 i j else 0 := by
+      ∑ i : Fin 10, if colOk i j k = true then tbl 0 i j else 0 := by
     apply Finset.sum_congr rfl; intro i _; rw [dp_eq_tbl_0]
   rw [h1]
   fin_cases j <;> fin_cases k <;> rfl
 
-private lemma dp_eq_tbl_2 (j k : Fin 10) : dp 2 j k = tbl_2 j k := by
+private lemma dp_eq_tbl_2 (j k : Fin 10) : dp 2 j k = tbl 2 j k := by
   rw [dp_succ_eq]
   have h1 : (∑ i : Fin 10, if colOk i j k = true then dp 1 i j else 0) =
-      ∑ i : Fin 10, if colOk i j k = true then tbl_1 i j else 0 := by
+      ∑ i : Fin 10, if colOk i j k = true then tbl 1 i j else 0 := by
     apply Finset.sum_congr rfl; intro i _; rw [dp_eq_tbl_1]
   rw [h1]
   fin_cases j <;> fin_cases k <;> rfl
 
-private lemma dp_eq_tbl_3 (j k : Fin 10) : dp 3 j k = tbl_3 j k := by
+private lemma dp_eq_tbl_3 (j k : Fin 10) : dp 3 j k = tbl 3 j k := by
   rw [dp_succ_eq]
   have h1 : (∑ i : Fin 10, if colOk i j k = true then dp 2 i j else 0) =
-      ∑ i : Fin 10, if colOk i j k = true then tbl_2 i j else 0 := by
+      ∑ i : Fin 10, if colOk i j k = true then tbl 2 i j else 0 := by
     apply Finset.sum_congr rfl; intro i _; rw [dp_eq_tbl_2]
   rw [h1]
   fin_cases j <;> fin_cases k <;> rfl
 
-private lemma dp_eq_tbl_4 (j k : Fin 10) : dp 4 j k = tbl_4 j k := by
+private lemma dp_eq_tbl_4 (j k : Fin 10) : dp 4 j k = tbl 4 j k := by
   rw [dp_succ_eq]
   have h1 : (∑ i : Fin 10, if colOk i j k = true then dp 3 i j else 0) =
-      ∑ i : Fin 10, if colOk i j k = true then tbl_3 i j else 0 := by
+      ∑ i : Fin 10, if colOk i j k = true then tbl 3 i j else 0 := by
     apply Finset.sum_congr rfl; intro i _; rw [dp_eq_tbl_3]
   rw [h1]
   fin_cases j <;> fin_cases k <;> rfl
 
-private lemma dp_eq_tbl_5 (j k : Fin 10) : dp 5 j k = tbl_5 j k := by
+private lemma dp_eq_tbl_5 (j k : Fin 10) : dp 5 j k = tbl 5 j k := by
   rw [dp_succ_eq]
   have h1 : (∑ i : Fin 10, if colOk i j k = true then dp 4 i j else 0) =
-      ∑ i : Fin 10, if colOk i j k = true then tbl_4 i j else 0 := by
+      ∑ i : Fin 10, if colOk i j k = true then tbl 4 i j else 0 := by
     apply Finset.sum_congr rfl; intro i _; rw [dp_eq_tbl_4]
   rw [h1]
   fin_cases j <;> fin_cases k <;> rfl
 
-private lemma dp_eq_tbl_6 (j k : Fin 10) : dp 6 j k = tbl_6 j k := by
+private lemma dp_eq_tbl_6 (j k : Fin 10) : dp 6 j k = tbl 6 j k := by
   rw [dp_succ_eq]
   have h1 : (∑ i : Fin 10, if colOk i j k = true then dp 5 i j else 0) =
-      ∑ i : Fin 10, if colOk i j k = true then tbl_5 i j else 0 := by
+      ∑ i : Fin 10, if colOk i j k = true then tbl 5 i j else 0 := by
     apply Finset.sum_congr rfl; intro i _; rw [dp_eq_tbl_5]
   rw [h1]
   fin_cases j <;> fin_cases k <;> rfl
 
-private lemma dp_eq_tbl_7 (j k : Fin 10) : dp 7 j k = tbl_7 j k := by
+private lemma dp_eq_tbl_7 (j k : Fin 10) : dp 7 j k = tbl 7 j k := by
   rw [dp_succ_eq]
   have h1 : (∑ i : Fin 10, if colOk i j k = true then dp 6 i j else 0) =
-      ∑ i : Fin 10, if colOk i j k = true then tbl_6 i j else 0 := by
+      ∑ i : Fin 10, if colOk i j k = true then tbl 6 i j else 0 := by
     apply Finset.sum_congr rfl; intro i _; rw [dp_eq_tbl_6]
   rw [h1]
   fin_cases j <;> fin_cases k <;> rfl
 
-private lemma dp_eq_tbl_8 (j k : Fin 10) : dp 8 j k = tbl_8 j k := by
+private lemma dp_eq_tbl_8 (j k : Fin 10) : dp 8 j k = tbl 8 j k := by
   rw [dp_succ_eq]
   have h1 : (∑ i : Fin 10, if colOk i j k = true then dp 7 i j else 0) =
-      ∑ i : Fin 10, if colOk i j k = true then tbl_7 i j else 0 := by
+      ∑ i : Fin 10, if colOk i j k = true then tbl 7 i j else 0 := by
     apply Finset.sum_congr rfl; intro i _; rw [dp_eq_tbl_7]
   rw [h1]
   fin_cases j <;> fin_cases k <;> rfl
 
-private lemma dp_eq_tbl_9 (j k : Fin 10) : dp 9 j k = tbl_9 j k := by
+private lemma dp_eq_tbl_9 (j k : Fin 10) : dp 9 j k = tbl 9 j k := by
   rw [dp_succ_eq]
   have h1 : (∑ i : Fin 10, if colOk i j k = true then dp 8 i j else 0) =
-      ∑ i : Fin 10, if colOk i j k = true then tbl_8 i j else 0 := by
+      ∑ i : Fin 10, if colOk i j k = true then tbl 8 i j else 0 := by
     apply Finset.sum_congr rfl; intro i _; rw [dp_eq_tbl_8]
   rw [h1]
   fin_cases j <;> fin_cases k <;> rfl
 
-private lemma dp_eq_tbl_10 (j k : Fin 10) : dp 10 j k = tbl_10 j k := by
+private lemma dp_eq_tbl_10 (j k : Fin 10) : dp 10 j k = tbl 10 j k := by
   rw [dp_succ_eq]
   have h1 : (∑ i : Fin 10, if colOk i j k = true then dp 9 i j else 0) =
-      ∑ i : Fin 10, if colOk i j k = true then tbl_9 i j else 0 := by
+      ∑ i : Fin 10, if colOk i j k = true then tbl 9 i j else 0 := by
     apply Finset.sum_congr rfl; intro i _; rw [dp_eq_tbl_9]
   rw [h1]
   fin_cases j <;> fin_cases k <;> rfl
@@ -508,73 +369,66 @@ private lemma a_rec_m (m : ℕ) :
 private lemma a_zero : a 0 = 0 := by unfold a; simp
 private lemma a_val_1 : a 1 = 224 := by
   rw [a_eq_sum_dp 1 (by omega)]
-  have h : (∑ j : Fin 10, ∑ k : Fin 10, dp 1 j k) = ∑ j : Fin 10, ∑ k : Fin 10, tbl_1 j k := by
+  have h : (∑ j : Fin 10, ∑ k : Fin 10, dp 1 j k) = ∑ j : Fin 10, ∑ k : Fin 10, tbl 1 j k := by
     apply Finset.sum_congr rfl; intro j _
     apply Finset.sum_congr rfl; intro k _
     exact dp_eq_tbl_1 j k
   rw [h]; decide
 private lemma a_val_2 : a 2 = 376 := by
   rw [a_eq_sum_dp 2 (by omega)]
-  have h : (∑ j : Fin 10, ∑ k : Fin 10, dp 2 j k) = ∑ j : Fin 10, ∑ k : Fin 10, tbl_2 j k := by
+  have h : (∑ j : Fin 10, ∑ k : Fin 10, dp 2 j k) = ∑ j : Fin 10, ∑ k : Fin 10, tbl 2 j k := by
     apply Finset.sum_congr rfl; intro j _
     apply Finset.sum_congr rfl; intro k _
     exact dp_eq_tbl_2 j k
   rw [h]; decide
 private lemma a_val_3 : a 3 = 676 := by
   rw [a_eq_sum_dp 3 (by omega)]
-  have h : (∑ j : Fin 10, ∑ k : Fin 10, dp 3 j k) = ∑ j : Fin 10, ∑ k : Fin 10, tbl_3 j k := by
+  have h : (∑ j : Fin 10, ∑ k : Fin 10, dp 3 j k) = ∑ j : Fin 10, ∑ k : Fin 10, tbl 3 j k := by
     apply Finset.sum_congr rfl; intro j _
     apply Finset.sum_congr rfl; intro k _
     exact dp_eq_tbl_3 j k
   rw [h]; decide
 private lemma a_val_4 : a 4 = 1102 := by
   rw [a_eq_sum_dp 4 (by omega)]
-  have h : (∑ j : Fin 10, ∑ k : Fin 10, dp 4 j k) = ∑ j : Fin 10, ∑ k : Fin 10, tbl_4 j k := by
+  have h : (∑ j : Fin 10, ∑ k : Fin 10, dp 4 j k) = ∑ j : Fin 10, ∑ k : Fin 10, tbl 4 j k := by
     apply Finset.sum_congr rfl; intro j _
     apply Finset.sum_congr rfl; intro k _
     exact dp_eq_tbl_4 j k
   rw [h]; decide
 private lemma a_val_5 : a 5 = 1722 := by
   rw [a_eq_sum_dp 5 (by omega)]
-  have h : (∑ j : Fin 10, ∑ k : Fin 10, dp 5 j k) = ∑ j : Fin 10, ∑ k : Fin 10, tbl_5 j k := by
+  have h : (∑ j : Fin 10, ∑ k : Fin 10, dp 5 j k) = ∑ j : Fin 10, ∑ k : Fin 10, tbl 5 j k := by
     apply Finset.sum_congr rfl; intro j _
     apply Finset.sum_congr rfl; intro k _
     exact dp_eq_tbl_5 j k
   rw [h]; decide
 private lemma a_val_6 : a 6 = 2544 := by
   rw [a_eq_sum_dp 6 (by omega)]
-  have h : (∑ j : Fin 10, ∑ k : Fin 10, dp 6 j k) = ∑ j : Fin 10, ∑ k : Fin 10, tbl_6 j k := by
+  have h : (∑ j : Fin 10, ∑ k : Fin 10, dp 6 j k) = ∑ j : Fin 10, ∑ k : Fin 10, tbl 6 j k := by
     apply Finset.sum_congr rfl; intro j _
     apply Finset.sum_congr rfl; intro k _
     exact dp_eq_tbl_6 j k
   rw [h]; decide
 private lemma a_val_7 : a 7 = 3652 := by
   rw [a_eq_sum_dp 7 (by omega)]
-  have h : (∑ j : Fin 10, ∑ k : Fin 10, dp 7 j k) = ∑ j : Fin 10, ∑ k : Fin 10, tbl_7 j k := by
+  have h : (∑ j : Fin 10, ∑ k : Fin 10, dp 7 j k) = ∑ j : Fin 10, ∑ k : Fin 10, tbl 7 j k := by
     apply Finset.sum_congr rfl; intro j _
     apply Finset.sum_congr rfl; intro k _
     exact dp_eq_tbl_7 j k
   rw [h]; decide
 private lemma a_val_8 : a 8 = 5054 := by
   rw [a_eq_sum_dp 8 (by omega)]
-  have h : (∑ j : Fin 10, ∑ k : Fin 10, dp 8 j k) = ∑ j : Fin 10, ∑ k : Fin 10, tbl_8 j k := by
+  have h : (∑ j : Fin 10, ∑ k : Fin 10, dp 8 j k) = ∑ j : Fin 10, ∑ k : Fin 10, tbl 8 j k := by
     apply Finset.sum_congr rfl; intro j _
     apply Finset.sum_congr rfl; intro k _
     exact dp_eq_tbl_8 j k
   rw [h]; decide
 private lemma a_val_9 : a 9 = 6850 := by
   rw [a_eq_sum_dp 9 (by omega)]
-  have h : (∑ j : Fin 10, ∑ k : Fin 10, dp 9 j k) = ∑ j : Fin 10, ∑ k : Fin 10, tbl_9 j k := by
+  have h : (∑ j : Fin 10, ∑ k : Fin 10, dp 9 j k) = ∑ j : Fin 10, ∑ k : Fin 10, tbl 9 j k := by
     apply Finset.sum_congr rfl; intro j _
     apply Finset.sum_congr rfl; intro k _
     exact dp_eq_tbl_9 j k
-  rw [h]; decide
-private lemma a_val_10 : a 10 = 9048 := by
-  rw [a_eq_sum_dp 10 (by omega)]
-  have h : (∑ j : Fin 10, ∑ k : Fin 10, dp 10 j k) = ∑ j : Fin 10, ∑ k : Fin 10, tbl_10 j k := by
-    apply Finset.sum_congr rfl; intro j _
-    apply Finset.sum_congr rfl; intro k _
-    exact dp_eq_tbl_10 j k
   rw [h]; decide
 
 private lemma coeff_X_pow_mul_eq (f : PowerSeries ℚ) (j n : ℕ) :

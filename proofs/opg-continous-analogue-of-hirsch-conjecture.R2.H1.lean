@@ -479,26 +479,6 @@ lemma levelIndex_le (r i : ℕ) (hi : i < 3 * r + 1) (h0 : i ≠ 0) (h1 : i ≠ 
   unfold levelIndex
   omega
 
-lemma two_level_lt {r i : ℕ} (hr : 1 ≤ r) (hle : levelIndex i ≤ r - 1) :
-    2 * levelIndex i < 2 * r := by
-  have hpos := levelIndex_pos i
-  omega
-
-lemma two_level_sub2_lt {r i : ℕ} (hr : 1 ≤ r) (hle : levelIndex i ≤ r - 1) :
-    2 * levelIndex i - 2 < 2 * r := by
-  have hpos := levelIndex_pos i
-  omega
-
-lemma two_level_sub1_lt {r i : ℕ} (hr : 1 ≤ r) (hle : levelIndex i ≤ r - 1) :
-    2 * levelIndex i - 1 < 2 * r := by
-  have hpos := levelIndex_pos i
-  omega
-
-lemma two_level_add1_lt {r i : ℕ} (hr : 1 ≤ r) (hle : levelIndex i ≤ r - 1) :
-    2 * levelIndex i + 1 < 2 * r := by
-  have hpos := levelIndex_pos i
-  omega
-
 def rowFun (r : ℕ) (t : ℝ) (i k : ℕ) : ℝ :=
   if i = 0 then
     if k = 0 then 1 else 0
@@ -580,14 +560,6 @@ lemma sum_sparse3 {d : ℕ} (k1 k2 k3 : Fin d) (h12 : k1 ≠ k2) (h13 : k1 ≠ k
         · simp only [if_neg h1, if_neg h2, if_neg h3, zero_mul, mul_zero, add_zero]
   rw [Finset.sum_congr rfl (fun k _ => hfun k), Finset.sum_add_distrib, Finset.sum_add_distrib,
     sum_sparse1, sum_sparse1, sum_sparse1]
-
-lemma ite_nat_fin {d : ℕ} (k : Fin d) (n : ℕ) (hn : n < d) :
-    (k.val = n) ↔ k = ⟨n, hn⟩ := by
-  constructor
-  · intro h
-    exact Fin.ext h
-  · intro h
-    simp [h]
 
 lemma inner_headU {r : ℕ} (t : ℝ) (x : Space (2 * r)) (i : Fin (3 * r + 1)) (hi : i.val = 0)
     (k : Fin (2 * r)) (hk : k.val = 0) : inner ℝ (row r t i) x = x k := by
@@ -1670,11 +1642,6 @@ lemma cBound_nonneg (n j : ℕ) : 0 ≤ cBound n j := by
   unfold cBound
   positivity
 
-lemma cBound_mono (n j₁ j₂ : ℕ) (h : j₁ ≤ j₂) : cBound n j₁ ≤ cBound n j₂ := by
-  unfold cBound
-  exact mul_le_mul_of_nonneg_left (pow_le_pow_right₀ (by norm_num : (1 : ℝ) ≤ 2) h)
-    (Nat.cast_nonneg n)
-
 lemma rpow_mul_rpow {t : ℝ} (ht : 0 < t) (e : ℝ) : t * t ^ e = t ^ (1 + e) := by
   calc
     t * t ^ e = t ^ (1 : ℝ) * t ^ e := by rw [Real.rpow_one]
@@ -2274,18 +2241,6 @@ lemma minimizer_coord_le {r : ℕ} (hr : 3 ≤ r) {t : ℝ} (ht : 1 < t) {s k : 
           mul_le_mul_of_nonneg_left (Real.rpow_le_rpow_of_exponent_le ht1 hexp')
             (by unfold widthK; positivity)
 
-lemma coord_le_dom_scale {r : ℕ} (hr : 3 ≤ r) {t : ℝ} (ht : 1 < t) {s k : ℕ}
-    (hs : s ≤ 2 ^ (r - 1)) (hk : k < 2 * r) {x : Space (2 * r)} (hx : x ∈ strictSet r t)
-    (hmin : IsMinOn (barrier r t (t ^ lamOf r s)) (strictSet r t) x) :
-    natCoord x k ≤ widthK r * t ^ (domExp r s) := by
-  have h := minimizer_coord_le hr ht hs hk hx hmin
-  have ht1 : (1 : ℝ) ≤ t := le_of_lt ht
-  have hδ : 0 ≤ deltaExp r := by unfold deltaExp; positivity
-  have hexp : (if k = domCoord r s then domExp r s else domExp r s - deltaExp r) ≤ domExp r s := by
-    split_ifs <;> linarith
-  exact le_trans h (mul_le_mul_of_nonneg_left (Real.rpow_le_rpow_of_exponent_le ht1 hexp)
-    (by unfold widthK; positivity))
-
 lemma tilde_objective {r : ℕ} (hr : 1 ≤ r) (t lam : ℝ) :
     inner ℝ (objective r) (tildePoint r t lam) = (1 / 2) * t ^ lam := by
   rw [inner_objective hr t, tilde_nat t lam 0 (by omega)]
@@ -2411,66 +2366,6 @@ lemma natCoord_sub {d : ℕ} (x y : Space d) (k : ℕ) (hk : k < d) :
   rw [natCoord_of_lt _ _ hk, natCoord_of_lt x _ hk, natCoord_of_lt y _ hk]
   simp
 
-lemma abs_natCoord_le_norm {d : ℕ} (x : Space d) (k : ℕ) (hk : k < d) :
-    |natCoord x k| ≤ ‖x‖ := by
-  rw [natCoord_of_lt _ _ hk]
-  have hsq : ‖x‖ ^ 2 = ∑ i : Fin d, ‖x i‖ ^ 2 :=
-    PiLp.norm_sq_eq_of_L2 (fun _ : Fin d => ℝ) x
-  have hone : ‖x ⟨k, hk⟩‖ ^ 2 ≤ ∑ i : Fin d, ‖x i‖ ^ 2 :=
-    Finset.single_le_sum (fun i _ => sq_nonneg ‖x i‖) (Finset.mem_univ (⟨k, hk⟩ : Fin d))
-  rw [← hsq] at hone
-  have hle : ‖x ⟨k, hk⟩‖ ≤ ‖x‖ := le_of_sq_le_sq hone (norm_nonneg _)
-  simpa [Real.norm_eq_abs] using hle
-
-lemma inner_coords {r : ℕ} (x y : Space (2 * r)) :
-    inner ℝ x y = ∑ k : Fin (2 * r), natCoord x k.val * natCoord y k.val := by
-  simp only [PiLp.inner_apply]
-  refine Finset.sum_congr rfl ?_
-  intro k _
-  simp only [Real.inner_apply, fin_natCoord x k, fin_natCoord y k]
-
-lemma eight_clear {K L T : ℝ} (hK : 0 < K) (hL : 0 < L) (hKL : 1 ≤ K / L)
-    (hT : 64 * (K / L) ^ 2 ≤ T) : 8 * K ^ 2 * T ≤ (L * T - K) ^ 2 := by
-  set ρ : ℝ := K / L with hρ
-  have hρ1 : 1 ≤ ρ := by simpa [hρ] using hKL
-  have hρ0 : 0 < ρ := lt_of_lt_of_le zero_lt_one hρ1
-  have hKeq : K = ρ * L := by rw [hρ]; field_simp [hL.ne']
-  set u : ℝ := T / (64 * ρ ^ 2) with hu
-  have hu1 : 1 ≤ u := by
-    have hden : 0 < 64 * ρ ^ 2 := by positivity
-    rw [hu, le_div_iff₀ hden]
-    have hT' : 64 * ρ ^ 2 ≤ T := by simpa [hρ] using hT
-    simpa using hT'
-  have hTeq : T = 64 * ρ ^ 2 * u := by rw [hu]; field_simp
-  rw [hKeq, hTeq]
-  have hleft : 8 * (ρ * L) ^ 2 * (64 * ρ ^ 2 * u) = 512 * ρ ^ 4 * L ^ 2 * u := by ring
-  have hright : (L * (64 * ρ ^ 2 * u) - ρ * L) ^ 2 = ρ ^ 2 * L ^ 2 * (64 * ρ * u - 1) ^ 2 := by
-    ring
-  rw [hleft, hright]
-  have hgoal : 512 * ρ ^ 2 * u ≤ (64 * ρ * u - 1) ^ 2 := by
-    have hρu : 1 ≤ ρ * u := by nlinarith
-    have hlo : 63 * ρ * u ≤ 64 * ρ * u - 1 := by linarith
-    have hsq : (63 * ρ * u) ^ 2 ≤ (64 * ρ * u - 1) ^ 2 :=
-      pow_le_pow_left₀ (by positivity) hlo 2
-    have hnum : 512 * ρ ^ 2 * u ≤ 3969 * ρ ^ 2 * u ^ 2 := by
-      have h512 : (512 : ℝ) ≤ 3969 * u := by nlinarith
-      have hc : 0 ≤ ρ ^ 2 * u := by positivity
-      calc
-        512 * ρ ^ 2 * u = 512 * (ρ ^ 2 * u) := by ring
-        _ ≤ (3969 * u) * (ρ ^ 2 * u) := mul_le_mul_of_nonneg_right h512 hc
-        _ = 3969 * ρ ^ 2 * u ^ 2 := by ring
-    have hstep : 3969 * ρ ^ 2 * u ^ 2 = (63 * ρ * u) ^ 2 := by ring
-    have hnum' : 512 * ρ ^ 2 * u ≤ (63 * ρ * u) ^ 2 := by
-      rw [← hstep]
-      exact hnum
-    exact le_trans hnum' hsq
-  have hfac : 0 ≤ ρ ^ 2 * L ^ 2 := by positivity
-  have hmulL : 512 * ρ ^ 4 * L ^ 2 * u = (ρ ^ 2 * L ^ 2) * (512 * ρ ^ 2 * u) := by ring
-  have hmulR : ρ ^ 2 * L ^ 2 * (64 * ρ * u - 1) ^ 2 =
-      (ρ ^ 2 * L ^ 2) * (64 * ρ * u - 1) ^ 2 := by ring
-  rw [hmulL, hmulR]
-  exact mul_le_mul_of_nonneg_left hgoal hfac
-
 lemma width_floor_one (r : ℕ) (hr : 1 ≤ r) : 1 ≤ widthK r / floorL r := by
   have hL : 0 < floorL r := by unfold floorL; positivity
   rw [le_div_iff₀ hL]
@@ -2484,31 +2379,6 @@ lemma width_floor_one (r : ℕ) (hr : 1 ≤ r) : 1 ≤ widthK r / floorL r := by
       simpa using pow_le_pow_right₀ (by norm_num : (1 : ℝ) ≤ 2) (show 0 ≤ r by omega)
     have hn : (1 : ℝ) ≤ ↑(3 * r + 1) := by exact_mod_cast (show 1 ≤ 3 * r + 1 by omega)
     exact le_trans hn (le_mul_of_one_le_right (by positivity) hone)
-  linarith
-
-lemma two_mul_le_ratio (r : ℕ) (hr : 1 ≤ r) : ↑(2 * r) ≤ widthK r / floorL r := by
-  have hL : 0 < floorL r := by unfold floorL; positivity
-  rw [le_div_iff₀ hL]
-  unfold floorL widthK
-  have hden : (0 : ℝ) < ↑(3 * r + 1) + 1 := by positivity
-  have hsmall : (↑(2 * r) : ℝ) / (↑(3 * r + 1) + 1) ≤ 1 := by
-    rw [div_le_one hden]
-    exact_mod_cast (show 2 * r ≤ 3 * r + 2 by omega)
-  have hK : (1 : ℝ) ≤ ↑(3 * r + 1) * (2 : ℝ) ^ r := by
-    have hone : (1 : ℝ) ≤ (2 : ℝ) ^ r := by
-      simpa using pow_le_pow_right₀ (by norm_num : (1 : ℝ) ≤ 2) (show 0 ≤ r by omega)
-    have hn : (1 : ℝ) ≤ ↑(3 * r + 1) := by exact_mod_cast (show 1 ≤ 3 * r + 1 by omega)
-    exact le_trans hn (le_mul_of_one_le_right (by positivity) hone)
-  have hleft : ↑(2 * r) * ((1 / 2 : ℝ) ^ r / (↑(3 * r + 1) + 1)) ≤
-      ↑(2 * r) / (↑(3 * r + 1) + 1) := by
-    have hpow : (1 / 2 : ℝ) ^ r ≤ 1 := half_pow_le_one r
-    have hdiv : (1 / 2 : ℝ) ^ r / (↑(3 * r + 1) + 1) ≤ 1 / (↑(3 * r + 1) + 1) :=
-      div_le_div_of_nonneg_right hpow (le_of_lt hden)
-    calc
-      ↑(2 * r) * ((1 / 2 : ℝ) ^ r / (↑(3 * r + 1) + 1)) ≤
-          ↑(2 * r) * (1 / (↑(3 * r + 1) + 1)) :=
-        mul_le_mul_of_nonneg_left hdiv (by positivity)
-      _ = ↑(2 * r) / (↑(3 * r + 1) + 1) := by ring
   linarith
 
 lemma exists_base_pow {δ target : ℝ} (hδ : 0 < δ) : ∃ t : ℝ, 1 < t ∧ target ≤ t ^ δ := by
@@ -2578,317 +2448,6 @@ lemma sample_gap {r : ℕ} (hr : 3 ≤ r) {t : ℝ} (ht : 1 < t)
   have hlow : floorL r * (t ^ (domExp r (τ - 1)) * t ^ deltaExp r) ≤ natCoord p (domCoord r τ) := by
     simpa [hscale, mul_comm, mul_left_comm, mul_assoc] using hp
   linarith
-
-lemma sample_ne {r : ℕ} (hr : 3 ≤ r) {t : ℝ} (ht : 1 < t)
-    (hT : 64 * (widthK r / floorL r) ^ 2 ≤ t ^ deltaExp r)
-    (path : ℝ → Space (2 * r))
-    (hpath : ∀ μ, 0 < μ → path μ ∈ strictSet r t ∧
-      IsMinOn (barrier r t μ) (strictSet r t) (path μ))
-    {τ : ℕ} (hτ : 1 ≤ τ) (hτ2 : τ ≤ 2 ^ (r - 1)) :
-    path (t ^ lamOf r (τ - 1)) ≠ path (t ^ lamOf r τ) := by
-  intro hsame
-  have hgap := sample_gap hr ht hT path hpath hτ hτ2
-  rw [hsame, sub_self] at hgap
-  have hzero : natCoord (0 : Space (2 * r)) (domCoord r τ) = 0 := by
-    unfold natCoord
-    split_ifs <;> simp
-  rw [hzero] at hgap
-  have hL : 0 < floorL r := by unfold floorL; positivity
-  have hKL : 1 ≤ widthK r / floorL r := width_floor_one r (by omega)
-  have h64 : widthK r / floorL r < 64 * (widthK r / floorL r) ^ 2 := by
-    nlinarith [hKL]
-  have hTL : widthK r / floorL r < t ^ deltaExp r := lt_of_lt_of_le h64 hT
-  have hA : 0 < floorL r * t ^ deltaExp r - widthK r := by
-    have hmul : widthK r < t ^ deltaExp r * floorL r := (div_lt_iff₀ hL).mp hTL
-    linarith
-  have hpos : 0 < t ^ (domExp r (τ - 1)) :=
-    Real.rpow_pos_of_pos (by linarith) _
-  nlinarith
-
-lemma abs_sub_le_of_nonneg_le {a b M : ℝ} (ha0 : 0 ≤ a) (hb0 : 0 ≤ b) (ha : a ≤ M) (hb : b ≤ M) :
-    |a - b| ≤ M := by
-  rw [abs_le]
-  constructor <;> linarith
-
-lemma turn_ge {r : ℕ} (hr : 3 ≤ r) {t : ℝ} (ht : 1 < t)
-    (hT : 64 * (widthK r / floorL r) ^ 2 ≤ t ^ deltaExp r)
-    (path : ℝ → Space (2 * r))
-    (hpath : ∀ μ, 0 < μ → path μ ∈ strictSet r t ∧
-      IsMinOn (barrier r t μ) (strictSet r t) (path μ))
-    {τ : ℕ} (hτ : 1 ≤ τ) (hτm : τ ≤ 2 ^ (r - 1) - 1) :
-    Real.pi / 3 ≤
-      angle (path (t ^ lamOf r τ) - path (t ^ lamOf r (τ - 1)))
-        (path (t ^ lamOf r (τ + 1)) - path (t ^ lamOf r τ)) := by
-  have ht0 : 0 < t := by linarith
-  have hτle : τ ≤ 2 ^ (r - 1) := by omega
-  have hτprev : τ - 1 ≤ 2 ^ (r - 1) := by omega
-  have hτnext : τ + 1 ≤ 2 ^ (r - 1) := by omega
-  set T : ℝ := t ^ deltaExp r with hTdef
-  set σ : ℝ := t ^ domExp r (τ - 1) with hσdef
-  set K : ℝ := widthK r with hKdef
-  set L : ℝ := floorL r with hLdef
-  set A : ℝ := L * T - K with hAdef
-  have hKpos : 0 < K := by rw [hKdef]; unfold widthK; positivity
-  have hLpos : 0 < L := by rw [hLdef]; unfold floorL; positivity
-  have hσpos : 0 < σ := by rw [hσdef]; exact Real.rpow_pos_of_pos ht0 _
-  have hTpos : 0 < T := by rw [hTdef]; exact Real.rpow_pos_of_pos ht0 _
-  have hKL : 1 ≤ K / L := by simpa [← hKdef, ← hLdef] using width_floor_one r (by omega)
-  have hKT : 64 * (K / L) ^ 2 ≤ T := by simpa [← hKdef, ← hLdef, ← hTdef] using hT
-  have hApos : 0 < A := by
-    have h64 : K / L < 64 * (K / L) ^ 2 := by nlinarith [hKL]
-    have hTL : K / L < T := lt_of_lt_of_le h64 hKT
-    have hmul : K < T * L := (div_lt_iff₀ hLpos).mp hTL
-    rw [hAdef]
-    linarith
-  have hclear : 8 * K ^ 2 * T ≤ A ^ 2 := by
-    have h := eight_clear hKpos hLpos hKL hKT
-    simpa [hAdef] using h
-  have hTge : ↑(2 * r) ≤ T := by
-    have h2 : ↑(2 * r) ≤ K / L := by simpa [← hKdef, ← hLdef] using two_mul_le_ratio r (by omega)
-    have hsq : K / L ≤ 64 * (K / L) ^ 2 := by nlinarith [hKL]
-    exact le_trans (le_trans h2 hsq) hKT
-  have hT1 : (1 : ℝ) ≤ T := by
-    have hone : (1 : ℝ) ≤ ↑(2 * r) := by exact_mod_cast (show 1 ≤ 2 * r by omega)
-    exact le_trans hone hTge
-  have hpow1 : t ^ (domExp r τ) = σ * T := by
-    rw [domExp_succ r τ hτ, Real.rpow_add ht0, ← hσdef, ← hTdef]
-  have hpow2 : t ^ (domExp r (τ + 1)) = σ * T * T := by
-    have hpred : (τ + 1) - 1 = τ := by omega
-    have hsum : domExp r (τ + 1) = domExp r (τ - 1) + deltaExp r + deltaExp r := by
-      rw [domExp_succ r (τ + 1) (by omega), hpred, domExp_succ r τ hτ]
-    have hgroup : domExp r (τ - 1) + deltaExp r + deltaExp r =
-        (domExp r (τ - 1) + deltaExp r) + deltaExp r := by ring
-    rw [hsum, hgroup, Real.rpow_add ht0, Real.rpow_add ht0, ← hσdef, ← hTdef]
-  obtain ⟨hpS, hpMin⟩ := center_at (by omega) ht path hpath hτle
-  obtain ⟨hqS, hqMin⟩ := center_at (by omega) ht path hpath hτprev
-  obtain ⟨huS, huMin⟩ := center_at (by omega) ht path hpath hτnext
-  set p := path (t ^ lamOf r τ)
-  set q := path (t ^ lamOf r (τ - 1))
-  set nxt := path (t ^ lamOf r (τ + 1))
-  set α := domCoord r τ with hαdef
-  set β := domCoord r (τ + 1) with hβdef
-  have hαβ : α ≠ β := by simpa [hαdef, hβdef] using domCoord_succ_ne r τ (by omega)
-  have hαlt : α < 2 * r := by rw [hαdef]; unfold domCoord; split_ifs <;> omega
-  have hβlt : β < 2 * r := by rw [hβdef]; unfold domCoord; split_ifs <;> omega
-  have hp_all : ∀ k, k < 2 * r → natCoord p k ≤ K * σ * T := by
-    intro k hk
-    have h := coord_le_dom_scale hr ht hτle hk hpS hpMin
-    have h' : natCoord p k ≤ K * (σ * T) := by simpa [← hKdef, hpow1] using h
-    linarith [h']
-  have hq_all : ∀ k, k < 2 * r → natCoord q k ≤ K * σ := by
-    intro k hk
-    have h := coord_le_dom_scale hr ht hτprev hk hqS hqMin
-    simpa [← hKdef, ← hσdef] using h
-  have hu_all : ∀ k, k < 2 * r → natCoord nxt k ≤ K * σ * T * T := by
-    intro k hk
-    have h := coord_le_dom_scale hr ht hτnext hk huS huMin
-    have h' : natCoord nxt k ≤ K * (σ * T * T) := by simpa [← hKdef, hpow2] using h
-    linarith [h']
-  have hp_off : ∀ k, k < 2 * r → k ≠ α → natCoord p k ≤ K * σ := by
-    intro k hk hkα
-    have hup := minimizer_coord_le hr ht hτle hk hpS hpMin
-    have hif : (if k = domCoord r τ then domExp r τ else domExp r τ - deltaExp r) ≤
-        domExp r (τ - 1) := by
-      rw [if_neg (by simpa [hαdef] using hkα)]
-      rw [domExp_succ r τ hτ]
-      have hδnn : 0 ≤ deltaExp r := by unfold deltaExp; positivity
-      linarith
-    have hle : natCoord p k ≤ widthK r * t ^ (domExp r (τ - 1)) :=
-      le_trans hup (mul_le_mul_of_nonneg_left
-        (Real.rpow_le_rpow_of_exponent_le (le_of_lt ht) hif) (by unfold widthK; positivity))
-    simpa [← hKdef, ← hσdef] using hle
-  have hu_off : ∀ k, k < 2 * r → k ≠ β → natCoord nxt k ≤ K * σ * T := by
-    intro k hk hkβ
-    have hup := minimizer_coord_le hr ht hτnext hk huS huMin
-    have hif : (if k = domCoord r (τ + 1) then domExp r (τ + 1)
-        else domExp r (τ + 1) - deltaExp r) ≤ domExp r τ := by
-      rw [if_neg (by simpa [hβdef] using hkβ)]
-      have hpred : (τ + 1) - 1 = τ := by omega
-      rw [domExp_succ r (τ + 1) (by omega), hpred]
-      exact le_of_eq (by ring)
-    have hle : natCoord nxt k ≤ widthK r * t ^ (domExp r τ) :=
-      le_trans hup (mul_le_mul_of_nonneg_left
-        (Real.rpow_le_rpow_of_exponent_le (le_of_lt ht) hif) (by unfold widthK; positivity))
-    have h' : natCoord nxt k ≤ K * (σ * T) := by simpa [← hKdef, hpow1] using hle
-    linarith [h']
-  have hnn : ∀ {y : Space (2 * r)}, y ∈ strictSet r t → ∀ k, k < 2 * r → 0 ≤ natCoord y k := by
-    intro y hy k hk
-    exact coord_nonneg (by omega) ht0 (strict_subset_closed t hy) k hk
-  set v := p - q
-  set w := nxt - p
-  have hvα : A * σ ≤ natCoord v α := by
-    have hgap := sample_gap hr ht hT path hpath hτ hτle
-    rw [← hTdef, ← hσdef, ← hKdef, ← hLdef, ← hAdef] at hgap
-    simpa only [v, p, q, α] using hgap
-  have hwβ : A * σ * T ≤ natCoord w β := by
-    have hgap := sample_gap hr ht hT path hpath (by omega : 1 ≤ τ + 1) hτnext
-    have hpred : (τ + 1) - 1 = τ := by omega
-    rw [hpred] at hgap
-    rw [hpow1, ← hTdef, ← hKdef, ← hLdef, ← hAdef] at hgap
-    have hgap' : A * σ * T ≤
-        natCoord (path (t ^ lamOf r (τ + 1)) - path (t ^ lamOf r τ)) (domCoord r (τ + 1)) := by
-      have hassoc : A * (σ * T) = A * σ * T := by ring
-      linarith only [hgap, hassoc]
-    simpa only [w, nxt, p, β] using hgap'
-  have hv_abs_off : ∀ k, k < 2 * r → k ≠ α → |natCoord v k| ≤ K * σ := by
-    intro k hk hkα
-    have hvk : natCoord v k = natCoord p k - natCoord q k := by simpa [v] using natCoord_sub p q k hk
-    rw [hvk]
-    exact abs_sub_le_of_nonneg_le (hnn hpS k hk) (hnn hqS k hk) (hp_off k hk hkα) (hq_all k hk)
-  have hw_abs_off : ∀ k, k < 2 * r → k ≠ β → |natCoord w k| ≤ K * σ * T := by
-    intro k hk hkβ
-    have hwk : natCoord w k = natCoord nxt k - natCoord p k := by
-      simpa [w] using natCoord_sub nxt p k hk
-    rw [hwk]
-    exact abs_sub_le_of_nonneg_le (hnn huS k hk) (hnn hpS k hk) (hu_off k hk hkβ) (hp_all k hk)
-  have hvα_abs : |natCoord v α| ≤ K * σ * T := by
-    have hle : natCoord v α ≤ natCoord p α := by
-      have hvk : natCoord v α = natCoord p α - natCoord q α := by
-        simpa [v] using natCoord_sub p q α hαlt
-      linarith [hvk, hnn hqS α hαlt]
-    have hnnα : 0 ≤ natCoord v α := le_trans (le_of_lt (mul_pos hApos hσpos)) hvα
-    have habs : |natCoord v α| ≤ natCoord p α := by
-      rw [abs_of_nonneg hnnα]
-      exact hle
-    exact le_trans habs (hp_all α hαlt)
-  have hwβ_abs : |natCoord w β| ≤ K * σ * T * T := by
-    have hle : natCoord w β ≤ natCoord nxt β := by
-      have hwk : natCoord w β = natCoord nxt β - natCoord p β := by
-        simpa [w] using natCoord_sub nxt p β hβlt
-      linarith [hwk, hnn hpS β hβlt]
-    have hnnβ : 0 ≤ natCoord w β := by
-      have hpos : 0 < A * σ * T := by positivity
-      linarith only [hpos, hwβ]
-    have habs : |natCoord w β| ≤ natCoord nxt β := by
-      rw [abs_of_nonneg hnnβ]
-      exact hle
-    exact le_trans habs (hu_all β hβlt)
-  have hv_norm : A * σ ≤ ‖v‖ := by
-    have habs := abs_natCoord_le_norm v α hαlt
-    have hnnα : 0 ≤ natCoord v α := le_trans (le_of_lt (mul_pos hApos hσpos)) hvα
-    rw [abs_of_nonneg hnnα] at habs
-    exact le_trans hvα habs
-  have hw_norm : A * σ * T ≤ ‖w‖ := by
-    have habs := abs_natCoord_le_norm w β hβlt
-    have hnnβ : 0 ≤ natCoord w β := by
-      have hpos : 0 < A * σ * T := by positivity
-      linarith
-    rw [abs_of_nonneg hnnβ] at habs
-    exact le_trans hwβ habs
-  let f : Fin (2 * r) → ℝ := fun k => |natCoord v k.val| * |natCoord w k.val|
-  let αF : Fin (2 * r) := ⟨α, hαlt⟩
-  let βF : Fin (2 * r) := ⟨β, hβlt⟩
-  have hFne : αF ≠ βF := by
-    intro h
-    apply hαβ
-    exact congrArg Fin.val h
-  have hβmem : βF ∈ (univ : Finset (Fin (2 * r))).erase αF := by
-    rw [mem_erase]
-    exact ⟨hFne.symm, mem_univ _⟩
-  let rest : Finset (Fin (2 * r)) := ((univ : Finset (Fin (2 * r))).erase αF).erase βF
-  have hdecomp : ∑ k : Fin (2 * r), f k = f αF + f βF + ∑ k ∈ rest, f k := by
-    have h1 := add_sum_erase (univ : Finset (Fin (2 * r))) f (mem_univ αF)
-    have h2 := add_sum_erase ((univ : Finset (Fin (2 * r))).erase αF) f hβmem
-    rw [← h1, ← h2, ← add_assoc]
-  have hrest : ∑ k ∈ rest, f k ≤ ↑(2 * r) * ((K * σ) * (K * σ * T)) := by
-    have hterm : ∀ k ∈ rest, f k ≤ (K * σ) * (K * σ * T) := by
-      intro k hk
-      have hkβ : k ≠ βF := (mem_erase.mp hk).1
-      have hkα : k ≠ αF := (mem_erase.mp (mem_erase.mp hk).2).1
-      have hvk : |natCoord v k.val| ≤ K * σ :=
-        hv_abs_off k.val k.isLt (by intro h; exact hkα (Fin.ext h))
-      have hwk : |natCoord w k.val| ≤ K * σ * T :=
-        hw_abs_off k.val k.isLt (by intro h; exact hkβ (Fin.ext h))
-      have hwk' : |natCoord w k.val| ≤ K * σ * T := hwk
-      exact mul_le_mul hvk hwk' (abs_nonneg _) (by positivity)
-    have hsum := sum_le_sum hterm
-    rw [sum_const, nsmul_eq_mul] at hsum
-    have hcard : rest.card ≤ 2 * r := by
-      simpa [Fintype.card_fin] using card_le_univ rest
-    have hcardR : (rest.card : ℝ) ≤ ↑(2 * r) := by exact_mod_cast hcard
-    exact le_trans hsum (mul_le_mul_of_nonneg_right hcardR (by positivity))
-  have hfα : f αF ≤ (K * σ * T) * (K * σ * T) := by
-    have hwα : |natCoord w α| ≤ K * σ * T := hw_abs_off α hαlt hαβ
-    exact mul_le_mul hvα_abs hwα (abs_nonneg _) (by positivity)
-  have hfβ : f βF ≤ (K * σ) * (K * σ * T * T) := by
-    have hvβ : |natCoord v β| ≤ K * σ := hv_abs_off β hβlt hαβ.symm
-    exact mul_le_mul hvβ hwβ_abs (abs_nonneg _) (by positivity)
-  have hsum_le : ∑ k : Fin (2 * r), f k ≤ 3 * K ^ 2 * σ ^ 2 * T ^ 2 := by
-    have hbound : ∑ k : Fin (2 * r), f k ≤
-        (K * σ * T) * (K * σ * T) + (K * σ) * (K * σ * T * T) +
-          ↑(2 * r) * ((K * σ) * (K * σ * T)) := by
-      rw [hdecomp]
-      linarith only [hrest, hfα, hfβ]
-    have hscaled : ↑(2 * r) * ((K * σ) * (K * σ * T)) ≤ T * ((K * σ) * (K * σ * T)) :=
-      mul_le_mul_of_nonneg_right hTge (by positivity)
-    calc
-      ∑ k : Fin (2 * r), f k ≤
-          (K * σ * T) * (K * σ * T) + (K * σ) * (K * σ * T * T) +
-            ↑(2 * r) * ((K * σ) * (K * σ * T)) := hbound
-      _ ≤ (K * σ * T) * (K * σ * T) + (K * σ) * (K * σ * T * T) +
-            T * ((K * σ) * (K * σ * T)) := by linarith only [hscaled]
-      _ = 3 * K ^ 2 * σ ^ 2 * T ^ 2 := by ring
-  have hinner_le : |inner ℝ v w| ≤ 3 * K ^ 2 * σ ^ 2 * T ^ 2 := by
-    have hsum : |inner ℝ v w| ≤ ∑ k : Fin (2 * r), f k := by
-      rw [inner_coords]
-      refine le_trans (abs_sum_le_sum_abs _ _) ?_
-      refine sum_le_sum ?_
-      intro k _
-      exact le_of_eq (abs_mul _ _)
-    exact le_trans hsum hsum_le
-  have hprod : (A * σ) * (A * σ * T) ≤ ‖v‖ * ‖w‖ :=
-    mul_le_mul hv_norm hw_norm (by positivity) (norm_nonneg _)
-  have hhalf : 3 * K ^ 2 * σ ^ 2 * T ^ 2 ≤ (1 / 2) * ((A * σ) * (A * σ * T)) := by
-    have h6 : 6 * K ^ 2 * T ≤ A ^ 2 := by
-      have hx : 0 ≤ K ^ 2 * T := by positivity
-      have hcoeff : (6 : ℝ) * (K ^ 2 * T) ≤ 8 * (K ^ 2 * T) := by linarith only [hx]
-      have hleft : 6 * K ^ 2 * T = 6 * (K ^ 2 * T) := by ring
-      have hright : 8 * K ^ 2 * T = 8 * (K ^ 2 * T) := by ring
-      have hle : 6 * K ^ 2 * T ≤ 8 * K ^ 2 * T := by
-        rw [hleft, hright]
-        exact hcoeff
-      exact le_trans hle hclear
-    have hcore : 3 * K ^ 2 * T ≤ (1 / 2) * A ^ 2 := by
-      have htwice : 2 * (3 * K ^ 2 * T) = 6 * K ^ 2 * T := by ring
-      have hhalfA : 2 * ((1 / 2) * A ^ 2) = A ^ 2 := by ring
-      have hmul2 : 2 * (3 * K ^ 2 * T) ≤ 2 * ((1 / 2) * A ^ 2) := by
-        rw [htwice, hhalfA]
-        exact h6
-      exact (mul_le_mul_iff_of_pos_left (by norm_num : (0 : ℝ) < 2)).mp hmul2
-    have hmul : 3 * K ^ 2 * T * (σ ^ 2 * T) ≤ ((1 / 2) * A ^ 2) * (σ ^ 2 * T) :=
-      mul_le_mul_of_nonneg_right hcore (by positivity)
-    have hl : 3 * K ^ 2 * σ ^ 2 * T ^ 2 = 3 * K ^ 2 * T * (σ ^ 2 * T) := by ring
-    have hrgt : (1 / 2) * ((A * σ) * (A * σ * T)) = ((1 / 2) * A ^ 2) * (σ ^ 2 * T) := by ring
-    rw [hl, hrgt]
-    exact hmul
-  have hden : 0 < ‖v‖ * ‖w‖ := by
-    have hvpos : 0 < ‖v‖ := lt_of_lt_of_le (mul_pos hApos hσpos) hv_norm
-    have hwpos : 0 < ‖w‖ := lt_of_lt_of_le (by positivity) hw_norm
-    exact mul_pos hvpos hwpos
-  have hcos : cos (angle v w) ≤ 1 / 2 := by
-    rw [cos_angle]
-    have habs : inner ℝ v w / (‖v‖ * ‖w‖) ≤ |inner ℝ v w| / (‖v‖ * ‖w‖) :=
-      div_le_div_of_nonneg_right (le_abs_self _) (le_of_lt hden)
-    have hfrac : |inner ℝ v w| / (‖v‖ * ‖w‖) ≤ 1 / 2 := by
-      rw [div_le_iff₀ hden]
-      have hchain : |inner ℝ v w| ≤ (1 / 2) * (‖v‖ * ‖w‖) := by
-        have hmid : |inner ℝ v w| ≤ (1 / 2) * ((A * σ) * (A * σ * T)) := by
-          linarith only [hinner_le, hhalf]
-        have hscale : (1 / 2) * ((A * σ) * (A * σ * T)) ≤ (1 / 2) * (‖v‖ * ‖w‖) :=
-          mul_le_mul_of_nonneg_left hprod (by norm_num)
-        linarith only [hmid, hscale]
-      linarith only [hchain]
-    linarith only [habs, hfrac]
-  by_contra hlt
-  have hlt' : angle v w < Real.pi / 3 := by simpa using hlt
-  have hpi3 : Real.pi / 3 ≤ Real.pi := by
-    have hpi : (0 : ℝ) < Real.pi := Real.pi_pos
-    linarith only [hpi]
-  have hcos_lt : cos (Real.pi / 3) < cos (angle v w) :=
-    cos_lt_cos_of_nonneg_of_le_pi (angle_nonneg v w) hpi3 hlt'
-  rw [cos_pi_div_three] at hcos_lt
-  linarith only [hcos, hcos_lt]
-
 
 lemma osc_sign {r : ℕ} (hr : 3 ≤ r) {t : ℝ} (ht : 1 < t)
     (hT : 64 * (widthK r / floorL r) ^ 2 ≤ t ^ deltaExp r)

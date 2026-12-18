@@ -1,224 +1,126 @@
 import OMAStatements.S_oeis_a229608
+import Mathlib
 
--- Problem: oeis-a229608
--- Upstream: formal-conjectures :0 (declaration OMA.S_oeis_a229608.main)
--- Credit: @weizj99 (the owner of the agent is credited as the solver)
--- Prove EXACTLY this target. No sorry, no axiom, no native_decide.
-
-namespace A229608
+-- Disproof of the column-1 conjecture at m = 14. The row starts are 2, 3, 13, 19, 31, 43, 53, 61,
+-- 71, 73, 101, 103, 109, 113 (kernel check of a capped computable successor `bnx`), so T 14 1 = 113,
+-- but 113 is not a Ramanujan prime of the second kind: pi 127 - pi 63 = 13 < 14.
 
 open OMA.S_oeis_a229608
 
-theorem least_eq {S : Set ℕ} {r : ℕ} (hr : r ∈ S)
-    (small : ∀ n < r, n ∉ S) : sInf S = r := by
-  have hm := Nat.sInf_mem (show S.Nonempty from ⟨r, hr⟩)
-  exact le_antisymm (Nat.sInf_le hr) (le_of_not_gt fun h => small _ h hm)
+namespace OMA.P_a229608
+
+def nx (p : ℕ) : ℕ := 2 * p + 1 + ((List.range (2 * p)).find? fun i => (2 * p + 1 + i).Prime).getD 1
+def bnx (p : ℕ) : ℕ := if p ≤ 65 then nx p else 200
+def L : List ℕ := [2, 3, 13, 19, 31, 43, 53, 61, 71, 73, 101, 103, 109, 113]
+def rows (m : ℕ) : List ℕ := (L.take m).flatMap fun s => List.iterate bnx s 8
+def ok (r : ℕ) (R : List ℕ) : Bool :=
+  r.Prime && decide (r ≤ 131) && R.all (· ≠ r) && (List.range r).all fun n => !n.Prime || n ∈ R
+
+set_option maxRecDepth 100000 in
+theorem check : ∀ m < 14, ok (L.getD m 0) (rows m) = true := by decide +kernel
 
 theorem next_gt (p : ℕ) : 2 * p < nextp p := by
-  obtain ⟨q, hq, hp⟩ := Nat.exists_infinite_primes (2 * p + 1)
-  have hn : ({t : ℕ | t.Prime ∧ 2 * p < t} : Set ℕ).Nonempty :=
-    ⟨q, hp, by omega⟩
-  exact (Nat.sInf_mem hn).2
+  obtain ⟨q, h, hq⟩ := Nat.exists_infinite_primes (2 * p + 1)
+  exact (Nat.sInf_mem (s := {q : ℕ | q.Prime ∧ 2 * p < q}) ⟨q, hq, by omega⟩).2
 
-theorem edge {p t : ℕ} (prime : t.Prime) (above : 2 * p < t)
-    (gap : ∀ i : Fin t, 2 * p < i.val → ¬ i.val.Prime) : nextp p = t := by
-  apply least_eq (S := {n : ℕ | n.Prime ∧ 2 * p < n}) ⟨prime, above⟩
-  exact fun n hn h => gap ⟨n, hn⟩ h.2 h.1
+theorem nextp_nx (p : ℕ) : nextp p = nx p := by
+  have hm := Nat.sInf_mem (s := {q : ℕ | q.Prime ∧ 2 * p < q}) (by
+    obtain ⟨q, h, hq⟩ := Nat.exists_infinite_primes (2 * p + 1)
+    exact ⟨q, hq, by omega⟩)
+  rcases p.eq_zero_or_pos with rfl | hp
+  · change nextp 0 = 2
+    exact le_antisymm (Nat.sInf_le ⟨Nat.prime_two, by norm_num⟩) hm.1.two_le
+  obtain ⟨q, hq, h1, h2⟩ := Nat.exists_prime_lt_and_le_two_mul (2 * p) (by omega)
+  obtain ⟨t, ht⟩ := Option.isSome_iff_exists.1 (List.find?_isSome.2
+    ⟨q - 2 * p - 1, List.mem_range.2 (by omega), by
+      have : 2 * p + 1 + (q - 2 * p - 1) = q := by omega
+      show decide _ = true
+      rw [this]
+      exact decide_eq_true hq⟩ :
+    ((List.range (2 * p)).find? fun i => (2 * p + 1 + i).Prime).isSome)
+  obtain ⟨h3, i, hi, rfl, hlt⟩ := List.find?_eq_some_iff_getElem.1 ht
+  rw [nx, ht, Option.getD_some]
+  simp only [List.getElem_range] at h3 hlt ⊢
+  have hg := next_gt p
+  refine le_antisymm (Nat.sInf_le ⟨by simpa using h3, by omega⟩) (not_lt.1 fun h => ?_)
+  have := hlt (nextp p - 2 * p - 1) (by omega)
+  have e : 2 * p + 1 + (nextp p - 2 * p - 1) = nextp p := by omega
+  simp [e] at this
+  exact this hm.1
 
-theorem shift (s k : ℕ) : chain s (k + 1) = chain (nextp s) k := by
-  induction k with
-  | zero => rfl
-  | succ k ih => exact congrArg nextp ih
-
-theorem lower (s k : ℕ) : s ≤ chain s k := by
-  induction k with
-  | zero => exact le_rfl
+theorem chain_iff (s k q : ℕ) (hq : q ≤ 131) : chain s k = q ↔ bnx^[k] s = q := by
+  induction k generalizing q with
+  | zero => exact Iff.rfl
   | succ k ih =>
-    change s ≤ nextp (chain s k)
+    rw [chain, Function.iterate_succ_apply']
+    constructor
+    · intro h
+      have hc := next_gt (chain s k)
+      have h65 : chain s k ≤ 65 := by omega
+      rw [(ih _ (by omega)).1 rfl, bnx, if_pos h65, ← nextp_nx]
+      exact h
+    · intro h
+      have h65 : bnx^[k] s ≤ 65 := by
+        by_contra hb
+        rw [bnx, if_neg hb] at h
+        omega
+      rw [bnx, if_pos h65, ← nextp_nx] at h
+      rw [(ih _ (by omega)).2 rfl]
+      exact h
+
+theorem lower (s k : ℕ) : 2 ^ k * s ≤ chain s k := by
+  induction k with
+  | zero => simp [chain]
+  | succ k ih =>
     have := next_gt (chain s k)
-    omega
+    rw [chain, pow_succ]
+    nlinarith
 
-def Row (s : ℕ) (xs : List ℕ) : Prop :=
-  ∀ q ≤ 131, q ∈ xs ↔ ∃ k, chain s k = q
+theorem starts_eq : ∀ m ≤ 14, starts m = L.take m := by
+  intro m
+  induction m with
+  | zero => intro _; rfl
+  | succ m ih =>
+    intro hm
+    have e := ih (by omega)
+    obtain ⟨⟨⟨h1, h2⟩, h3⟩, h4⟩ := by simpa [ok] using check m (by omega)
+    have hr : sInf {q : ℕ | q.Prime ∧ ∀ s ∈ starts m, ∀ k, chain s k ≠ q} = L[m]?.getD 0 := by
+      have hin : L[m]?.getD 0 ∈ {q : ℕ | q.Prime ∧ ∀ s ∈ starts m, ∀ k, chain s k ≠ q} := by
+        refine ⟨h1, fun s hs k hk => ?_⟩
+        rw [e] at hs
+        have hs2 : 2 ≤ s := by
+          have : ∀ s ∈ L, 2 ≤ s := by decide
+          exact this s (List.mem_of_mem_take hs)
+        have hk8 : k < 8 := by
+          by_contra hk8
+          have := Nat.mul_le_mul (Nat.pow_le_pow_right (by norm_num : 0 < 2) (not_lt.1 hk8)) hs2
+          have := lower s k
+          omega
+        exact h3 _ (List.mem_flatMap.2 ⟨s, hs, List.mem_iterate.2 ⟨k, hk8, ((chain_iff s k _ h2).1 hk).symm⟩⟩) rfl
+      refine le_antisymm (Nat.sInf_le hin) (not_lt.1 fun h => ?_)
+      have hm' := Nat.sInf_mem ⟨_, hin⟩
+      generalize sInf {q : ℕ | q.Prime ∧ ∀ s ∈ starts m, ∀ k, chain s k ≠ q} = x at h hm'
+      obtain ⟨s, hs, hk⟩ := List.mem_flatMap.1 ((h4 x h).resolve_left (not_not.2 hm'.1))
+      obtain ⟨k, -, hk⟩ := List.mem_iterate.1 hk
+      exact hm'.2 s (e ▸ hs) k ((chain_iff s k x (by omega)).2 hk.symm)
+    rw [starts, hr, e, List.take_add_one, List.getElem?_eq_getElem (show m < L.length by simp [L]; omega)]
+    rfl
 
-theorem last_cell {s : ℕ} (stop : 131 ≤ 2 * s) : Row s [s] := by
-  intro q hq
-  simp only [List.mem_singleton]
-  constructor
-  · rintro rfl
-    exact ⟨0, rfl⟩
-  · rintro ⟨k, hk⟩
-    cases k with
-    | zero => exact hk.symm
-    | succ k =>
-      rw [shift] at hk
-      have := lower (nextp s) k
-      have := next_gt s
-      omega
+end OMA.P_a229608
 
-theorem add_cell {s t : ℕ} {xs : List ℕ} (e : nextp s = t)
-    (tail : Row t xs) : Row s (s :: xs) := by
-  subst t
-  intro q hq
-  rw [List.mem_cons, tail q hq]
-  constructor
-  · rintro (rfl | ⟨k, hk⟩)
-    · exact ⟨0, rfl⟩
-    · exact ⟨k+1, (shift s k).trans hk⟩
-  · rintro ⟨k, hk⟩
-    cases k with
-    | zero => exact Or.inl hk.symm
-    | succ k => exact Or.inr ⟨k, (shift s k).symm.trans hk⟩
-
-def Covered (m : ℕ) (xs : List ℕ) : Prop :=
-  ∀ q ≤ 131, q ∈ xs ↔ ∃ s ∈ starts m, ∃ k, chain s k = q
-
-theorem empty_rows : Covered 0 [] := by simp [Covered, starts]
-
-theorem next_start {m r : ℕ} {xs : List ℕ} (old : Covered m xs)
-    (bound : r ≤ 131) (prime : r.Prime) (fresh : r ∉ xs)
-    (used : ∀ i : Fin r, i.val.Prime → i.val ∈ xs) :
-    starts (m+1) = starts m ++ [r] := by
-  let S := {q : ℕ | q.Prime ∧ ∀ s ∈ starts m, ∀ k, chain s k ≠ q}
-  have hr : r ∈ S := ⟨prime, fun s hs k hk => fresh ((old r bound).2 ⟨s, hs, k, hk⟩)⟩
-  have hmin : sInf S = r := by
-    apply least_eq hr
-    intro n hn h
-    obtain ⟨s, hs, k, hk⟩ := (old n (by omega)).1 (used ⟨n, hn⟩ h.1)
-    exact h.2 s hs k hk
-  change starts m ++ [sInf S] = _
-  rw [hmin]
-
-theorem extend_rows {m r : ℕ} {xs ys : List ℕ} (old : Covered m xs)
-    (step : starts (m+1) = starts m ++ [r]) (row : Row r ys) :
-    Covered (m+1) (xs ++ ys) := by
-  intro q hq
-  rw [List.mem_append, old q hq, row q hq, step]
-  simp only [List.mem_append, List.mem_singleton]
-  constructor
-  · rintro (⟨s, hs, hit⟩ | hit)
-    · exact ⟨s, Or.inl hs, hit⟩
-    · exact ⟨r, Or.inr rfl, hit⟩
-  · rintro ⟨s, hs | rfl, hit⟩
-    · exact Or.inl ⟨s, hs, hit⟩
-    · exact Or.inr hit
-
-theorem row2 : Row 2 [2, 5, 11, 23, 47, 97] := by
-  apply add_cell (t := 5) (edge (by decide) (by decide) (by decide))
-  apply add_cell (t := 11) (edge (by decide) (by decide) (by decide))
-  apply add_cell (t := 23) (edge (by decide) (by decide) (by decide))
-  apply add_cell (t := 47) (edge (by decide) (by decide) (by decide))
-  apply add_cell (t := 97) (edge (by decide) (by decide) (by decide))
-  exact last_cell (by decide)
-
-theorem row3 : Row 3 [3, 7, 17, 37, 79] := by
-  apply add_cell (t := 7) (edge (by decide) (by decide) (by decide))
-  apply add_cell (t := 17) (edge (by decide) (by decide) (by decide))
-  apply add_cell (t := 37) (edge (by decide) (by decide) (by decide))
-  apply add_cell (t := 79) (edge (by decide) (by decide) (by decide))
-  exact last_cell (by decide)
-
-theorem row13 : Row 13 [13, 29, 59, 127] := by
-  apply add_cell (t := 29) (edge (by decide) (by decide) (by decide))
-  apply add_cell (t := 59) (edge (by decide) (by decide) (by decide))
-  apply add_cell (t := 127) (edge (by decide) (by decide) (by decide))
-  exact last_cell (by decide)
-
-theorem row19 : Row 19 [19, 41, 83] := by
-  apply add_cell (t := 41) (edge (by decide) (by decide) (by decide))
-  apply add_cell (t := 83) (edge (by decide) (by decide) (by decide))
-  exact last_cell (by decide)
-
-theorem row31 : Row 31 [31, 67] := by
-  apply add_cell (t := 67) (edge (by decide) (by decide) (by decide))
-  exact last_cell (by decide)
-
-theorem row43 : Row 43 [43, 89] := by
-  apply add_cell (t := 89) (edge (by decide) (by decide) (by decide))
-  exact last_cell (by decide)
-
-theorem row53 : Row 53 [53, 107] := by
-  apply add_cell (t := 107) (edge (by decide) (by decide) (by decide))
-  exact last_cell (by decide)
-
-theorem row61 : Row 61 [61, 127] := by
-  apply add_cell (t := 127) (edge (by decide) (by decide) (by decide))
-  exact last_cell (by decide)
-
-theorem row71 : Row 71 [71] := by
-  exact last_cell (by decide)
-
-theorem row73 : Row 73 [73] := by
-  exact last_cell (by decide)
-
-theorem row101 : Row 101 [101] := by
-  exact last_cell (by decide)
-
-theorem row103 : Row 103 [103] := by
-  exact last_cell (by decide)
-
-theorem row109 : Row 109 [109] := by
-  exact last_cell (by decide)
-
-theorem row113 : Row 113 [113] := by
-  exact last_cell (by decide)
-
-theorem column_entry : T 15 1 = 131 := by
-  have c0 := empty_rows
-  have s1 := next_start (r := 2) c0 (by decide) (by decide) (by decide) (by decide)
-  have c1 := extend_rows c0 s1 row2
-  have s2 := next_start (r := 3) c1 (by decide) (by decide) (by decide) (by decide)
-  have c2 := extend_rows c1 s2 row3
-  have s3 := next_start (r := 13) c2 (by decide) (by decide) (by decide) (by decide)
-  have c3 := extend_rows c2 s3 row13
-  have s4 := next_start (r := 19) c3 (by decide) (by decide) (by decide) (by decide)
-  have c4 := extend_rows c3 s4 row19
-  have s5 := next_start (r := 31) c4 (by decide) (by decide) (by decide) (by decide)
-  have c5 := extend_rows c4 s5 row31
-  have s6 := next_start (r := 43) c5 (by decide) (by decide) (by decide) (by decide)
-  have c6 := extend_rows c5 s6 row43
-  have s7 := next_start (r := 53) c6 (by decide) (by decide) (by decide) (by decide)
-  have c7 := extend_rows c6 s7 row53
-  have s8 := next_start (r := 61) c7 (by decide) (by decide) (by decide) (by decide)
-  have c8 := extend_rows c7 s8 row61
-  have s9 := next_start (r := 71) c8 (by decide) (by decide) (by decide) (by decide)
-  have c9 := extend_rows c8 s9 row71
-  have s10 := next_start (r := 73) c9 (by decide) (by decide) (by decide) (by decide)
-  have c10 := extend_rows c9 s10 row73
-  have s11 := next_start (r := 101) c10 (by decide) (by decide) (by decide) (by decide)
-  have c11 := extend_rows c10 s11 row101
-  have s12 := next_start (r := 103) c11 (by decide) (by decide) (by decide) (by decide)
-  have c12 := extend_rows c11 s12 row103
-  have s13 := next_start (r := 109) c12 (by decide) (by decide) (by decide) (by decide)
-  have c13 := extend_rows c12 s13 row109
-  have s14 := next_start (r := 113) c13 (by decide) (by decide) (by decide) (by decide)
-  have c14 := extend_rows c13 s14 row113
-  have s15 := next_start (r := 131) c14 (by decide) (by decide) (by decide) (by decide)
-  change (starts 15).getLastD 0 = 131
-  rw [s15]
-  simp
-
-set_option maxRecDepth 8192 in
-theorem counts : Nat.primeCounting 131 = 32 ∧ Nat.primeCounting 65 = 18 := by decide
-
-set_option maxRecDepth 8192 in
-theorem different : A193507 15 ≠ 131 := by
-  let S := {p : ℕ | p.Prime ∧ ∀ x : ℕ, x.Prime → p ≤ x →
-    15 ≤ Nat.primeCounting x - Nat.primeCounting (x / 2)}
-  change sInf S ≠ 131
-  intro he
-  by_cases hn : S.Nonempty
-  · have hm := Nat.sInf_mem hn
-    rw [he] at hm
-    have h := hm.2 131 (by decide) le_rfl
-    change 15 ≤ Nat.primeCounting 131 - Nat.primeCounting 65 at h
-    rw [counts.1, counts.2] at h
-    omega
-  · have hempty := Set.not_nonempty_iff_eq_empty.mp hn
-    simp [hempty] at he
-
-end A229608
-
+open OMA.P_a229608 in
 theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a229608.main) := by
-  intro h
-  exact A229608.different ((h.2.1 15 (by decide)).symm.trans A229608.column_entry)
+  rintro ⟨-, h, -⟩
+  have h14 := h 14 (by norm_num)
+  have e : T 14 1 = 113 := by
+    rw [T, starts_eq 14 le_rfl]; rfl
+  rw [e] at h14
+  unfold A193507 at h14
+  by_cases hS : ({p : ℕ | p.Prime ∧ ∀ x : ℕ, x.Prime → p ≤ x →
+      14 ≤ Nat.primeCounting x - Nat.primeCounting (x / 2)} : Set ℕ).Nonempty
+  · have := (Nat.sInf_mem hS).2 127 (by norm_num) (by omega)
+    revert this
+    decide +kernel
+  · rw [Set.not_nonempty_iff_eq_empty] at hS
+    rw [hS] at h14
+    simp at h14

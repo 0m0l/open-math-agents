@@ -29,8 +29,7 @@ lemma key (N : ℕ) : ∀ f b, b ≤ f →
   induction f with
   | zero =>
     intro b hb
-    have : b = 0 := by omega
-    subst this
+    obtain rfl : b = 0 := by omega
     simp [twiceRemainders]
   | succ f ih =>
     intro b hb
@@ -39,7 +38,7 @@ lemma key (N : ℕ) : ∀ f b, b ≤ f →
     · obtain ⟨q, hq⟩ : ∃ q, q = N / b := ⟨_, rfl⟩
       obtain ⟨a, ha⟩ : ∃ a, a = N / (q + 1) := ⟨_, rfl⟩
       have hab : a < b := by
-        rw [ha, Nat.div_lt_iff_lt_mul (show 0 < q + 1 by omega)]
+        rw [ha, Nat.div_lt_iff_lt_mul (by omega)]
         have := Nat.lt_mul_div_succ N hbpos
         rw [← hq] at this
         linarith
@@ -53,17 +52,12 @@ lemma key (N : ℕ) : ∀ f b, b ≤ f →
           ∑ k ∈ Ico a b, ((N : ℤ) - q * ((k : ℤ) + 1)) := by
         refine sum_congr rfl (fun k hk => ?_)
         rw [mem_Ico] at hk
-        have hdiv : N / (k + 1) = q := by
-          apply Nat.div_eq_of_lt_le
-          · calc q * (k + 1) ≤ q * b := Nat.mul_le_mul_left _ (show k + 1 ≤ b by omega)
-              _ ≤ N := by rw [hq]; exact Nat.div_mul_le_self N b
-          · have h1 := Nat.lt_mul_div_succ N (show 0 < q + 1 by omega)
-            rw [← ha] at h1
-            calc N < (q + 1) * (a + 1) := h1
-              _ ≤ (q + 1) * (k + 1) := Nat.mul_le_mul_left _ (show a + 1 ≤ k + 1 by omega)
-        have hmod := Nat.mod_add_div N (k + 1)
-        rw [hdiv] at hmod
-        have h2 : ((N % (k + 1) : ℕ) : ℤ) + ((k : ℤ) + 1) * q = N := by exact_mod_cast hmod
+        have hdiv : N / (k + 1) = q := Nat.div_eq_of_lt_le
+          ((Nat.mul_le_mul_left _ (show k + 1 ≤ b by omega)).trans (by rw [hq]; exact Nat.div_mul_le_self N b))
+          ((show N < (q + 1) * (a + 1) by rw [ha]; exact Nat.lt_mul_div_succ N (by omega)).trans_le
+            (Nat.mul_le_mul_left _ (by omega)))
+        have h2 : ((N % (k + 1) : ℕ) : ℤ) + ((k : ℤ) + 1) * q = N := by
+          exact_mod_cast hdiv ▸ Nat.mod_add_div N (k + 1)
         linarith
       rw [hT, ih a (show a ≤ f by omega), ← hsplit, hcongr]
       linear_combination (-1 : ℤ) * block N a q b hab.le
@@ -72,5 +66,4 @@ end OMA.MO212611
 
 open OMA.S_mo_212611 OMA.MO212611 in
 theorem OMA.solution : type_of% @OMA.S_mo_212611.main := by
-  intro N i _ _
-  exact key N i i le_rfl
+  exact fun N i _ _ => key N i i le_rfl

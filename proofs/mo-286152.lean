@@ -41,88 +41,88 @@ def yZ (i j : Fin 5) : Coord' → ℤ :=
 
 def dotZ (f g : Coord' → ℤ) : ℤ := ∑ c : Coord', f c * g c
 
-lemma uZ_ne_zero : uZ (Sum.inl (0, 0)) ≠ 0 := by decide
+lemma Q23 : uZ (Sum.inl (0, 0)) ≠ 0 := by decide
 
-lemma dotZ_vZ_uZ : ∀ i : Fin 5, dotZ (vZ i) uZ = 60 := by decide
+lemma Q24 : ∀ i : Fin 5, dotZ (vZ i) uZ = 60 := by decide
 
-lemma dotZ_vZ_self : ∀ i : Fin 5, dotZ (vZ i) (vZ i) = 240 := by decide
+lemma Q20 : ∀ i : Fin 5, dotZ (vZ i) (vZ i) = 240 := by decide
 
-lemma dotZ_yZ_uZ : ∀ i j : Fin 5, j ≠ i → dotZ (yZ i j) uZ = 0 := by decide
+lemma Q25 : ∀ i j : Fin 5, j ≠ i → dotZ (yZ i j) uZ = 0 := by decide
 
-lemma dotZ_yZ_vZ : ∀ i j : Fin 5, j ≠ i → dotZ (yZ i j) (vZ i) = 0 := by decide
+lemma Q15 : ∀ i j : Fin 5, j ≠ i → dotZ (yZ i j) (vZ i) = 0 := by decide
 
-lemma dotZ_yZ_yZ :
+lemma Q26 :
     ∀ i j k : Fin 5, j ≠ i → k ≠ i →
       dotZ (yZ i j) (yZ i k) = if j = k then 144 else -48 := by
   decide
 
-lemma dotZ_yZ_vZ_other :
+lemma Q13 :
     ∀ i j k : Fin 5, j ≠ i → k ≠ i →
       dotZ (yZ i j) (vZ k) = if j = k then 90 else -30 := by
   decide
 
-lemma dotZ_vZ_vZ_other :
+lemma Q14 :
     ∀ i k : Fin 5, k ≠ i → dotZ (vZ i) (vZ k) = 90 := by
   decide
 
-lemma sum_yZ_eq_zero : ∀ i : Fin 5, ∀ c : Coord', ∑ j ∈ Finset.univ.erase i, yZ i j c = 0 := by
+lemma Q9 : ∀ i : Fin 5, ∀ c : Coord', ∑ j ∈ Finset.univ.erase i, yZ i j c = 0 := by
   decide
 
-lemma sum_vZ_eq : ∀ c : Coord', ∑ i : Fin 5, vZ i c = 10 * uZ c := by
+lemma Q27 : ∀ c : Coord', ∑ i : Fin 5, vZ i c = 10 * uZ c := by
   decide
 
-lemma zZ_symm : ∀ i j : Fin 5, ∀ c : Coord', zZ i j c = zZ j i c := by
+lemma Q28 : ∀ i j : Fin 5, ∀ c : Coord', zZ i j c = zZ j i c := by
   decide
 
-lemma yZ_rel : ∀ i j : Fin 5, ∀ c : Coord', 5 * yZ i j c = 2 * zZ i j c - 3 * vZ i c := by
+lemma Q29 : ∀ i j : Fin 5, ∀ c : Coord', 5 * yZ i j c = 2 * zZ i j c - 3 * vZ i c := by
   decide
 
 noncomputable def vec (f : Coord' → ℤ) : H' :=
   WithLp.toLp 2 (fun c => (f c : ℂ))
 
-lemma vec_apply (f : Coord' → ℤ) (c : Coord') : vec f c = (f c : ℂ) := rfl
+lemma Q4 (f : Coord' → ℤ) (c : Coord') : vec f c = (f c : ℂ) := rfl
 
-lemma inner_vec (f g : Coord' → ℤ) : ⟪vec f, vec g⟫_ℂ = ((dotZ f g : ℤ) : ℂ) := by
+lemma Q2 (f g : Coord' → ℤ) : ⟪vec f, vec g⟫_ℂ = ((dotZ f g : ℤ) : ℂ) := by
   rw [PiLp.inner_apply]
-  simp only [vec_apply, RCLike.inner_apply, map_intCast]
+  simp only [Q4, RCLike.inner_apply, map_intCast]
   push_cast [dotZ]
   refine Finset.sum_congr rfl fun c _ => ?_
   ring
 
-lemma vec_sum {ι : Type*} (s : Finset ι) (f : ι → Coord' → ℤ) :
+lemma Q21 {ι : Type*} (s : Finset ι) (f : ι → Coord' → ℤ) :
     vec (fun c => ∑ i ∈ s, f i c) = ∑ i ∈ s, vec (f i) := by
   ext c
-  simp [vec_apply, Finset.sum_apply]
+  simp [Q4, Finset.sum_apply]
 
-lemma vec_zero : vec (fun _ => 0) = 0 := by
+lemma Q22 : vec (fun _ => 0) = 0 := by
   ext c
-  simp [vec_apply]
+  simp [Q4]
 
 lemma u_ne_zero : vec uZ ≠ 0 := by
   intro h
   have hc : vec uZ (Sum.inl (0, 0)) = (0 : H') (Sum.inl (0, 0)) :=
     congrArg (fun x => x (Sum.inl (0, 0))) h
-  simp only [vec_apply, PiLp.zero_apply, Int.cast_eq_zero] at hc
-  exact uZ_ne_zero hc
+  simp only [Q4, PiLp.zero_apply, Int.cast_eq_zero] at hc
+  exact Q23 hc
 
-noncomputable def rankSelf (w : H') : Op' :=
+noncomputable def Q16 (w : H') : Op' :=
   (innerSL ℂ w).smulRight w
 
-lemma rankSelf_apply (w x : H') : rankSelf w x = ⟪w, x⟫_ℂ • w := rfl
+lemma Q17 (w x : H') : Q16 w x = ⟪w, x⟫_ℂ • w := rfl
 
 noncomputable def projOp (i : Fin 5) : Op' :=
-  (1 / 240 : ℂ) • rankSelf (vec (vZ i)) +
-    (1 / 192 : ℂ) • ∑ j ∈ Finset.univ.erase i, rankSelf (vec (yZ i j))
+  (1 / 240 : ℂ) • Q16 (vec (vZ i)) +
+    (1 / 192 : ℂ) • ∑ j ∈ Finset.univ.erase i, Q16 (vec (yZ i j))
 
-lemma projOp_apply (i : Fin 5) (x : H') :
+lemma Q0 (i : Fin 5) (x : H') :
     projOp i x = (1 / 240 : ℂ) • (⟪vec (vZ i), x⟫_ℂ • vec (vZ i)) +
       (1 / 192 : ℂ) • ∑ j ∈ Finset.univ.erase i, (⟪vec (yZ i j), x⟫_ℂ • vec (yZ i j)) := by
-  simp [projOp, rankSelf_apply]
+  simp [projOp, Q17]
 
-lemma projOp_isSelfAdjoint (i : Fin 5) : IsSelfAdjoint (projOp i) := by
+lemma Q10 (i : Fin 5) : IsSelfAdjoint (projOp i) := by
   rw [ContinuousLinearMap.isSelfAdjoint_iff_isSymmetric]
   intro x z
-  simp only [ContinuousLinearMap.coe_coe, projOp_apply, inner_add_left, inner_add_right,
+  simp only [ContinuousLinearMap.coe_coe, Q0, inner_add_left, inner_add_right,
     inner_smul_left, inner_smul_right, inner_sum, sum_inner]
   have h240 : starRingEnd ℂ (1 / 240 : ℂ) = (1 / 240 : ℂ) := by
     simp only [map_div₀, map_one, map_ofNat]
@@ -137,26 +137,26 @@ lemma projOp_isSelfAdjoint (i : Fin 5) : IsSelfAdjoint (projOp i) := by
     rw [inner_conj_symm]
     ring
 
-lemma projOp_vec_vZ_self (i : Fin 5) : projOp i (vec (vZ i)) = vec (vZ i) := by
-  rw [projOp_apply]
+lemma Q12 (i : Fin 5) : projOp i (vec (vZ i)) = vec (vZ i) := by
+  rw [Q0]
   have h1 : ⟪vec (vZ i), vec (vZ i)⟫_ℂ = (240 : ℂ) := by
-    rw [inner_vec, dotZ_vZ_self i]
+    rw [Q2, Q20 i]
     norm_num
   have h2 : ∑ j ∈ Finset.univ.erase i, ⟪vec (yZ i j), vec (vZ i)⟫_ℂ • vec (yZ i j) = 0 := by
     refine Finset.sum_eq_zero fun j hj => ?_
-    rw [inner_vec, dotZ_yZ_vZ i j (Finset.ne_of_mem_erase hj)]
+    rw [Q2, Q15 i j (Finset.ne_of_mem_erase hj)]
     simp
   rw [h1, h2]
   simp [smul_smul]
 
-lemma projOp_vec_yZ (i j : Fin 5) (hji : j ≠ i) : projOp i (vec (yZ i j)) = vec (yZ i j) := by
-  rw [projOp_apply]
+lemma Q19 (i j : Fin 5) (hji : j ≠ i) : projOp i (vec (yZ i j)) = vec (yZ i j) := by
+  rw [Q0]
   have h1 : ⟪vec (vZ i), vec (yZ i j)⟫_ℂ = 0 := by
-    rw [← inner_conj_symm, inner_vec, dotZ_yZ_vZ i j hji]
+    rw [← inner_conj_symm, Q2, Q15 i j hji]
     simp
   have hsum : ∑ k ∈ Finset.univ.erase i, vec (yZ i k) = 0 := by
-    rw [← vec_sum]
-    simpa [vec_zero] using congrArg vec (funext (sum_yZ_eq_zero i))
+    rw [← Q21]
+    simpa [Q22] using congrArg vec (funext (Q9 i))
   have h2 :
       ∑ k ∈ Finset.univ.erase i, ⟪vec (yZ i k), vec (yZ i j)⟫_ℂ • vec (yZ i k) =
         (192 : ℂ) • vec (yZ i j) := by
@@ -165,7 +165,7 @@ lemma projOp_vec_yZ (i j : Fin 5) (hji : j ≠ i) : projOp i (vec (yZ i j)) = ve
           ∑ k ∈ Finset.univ.erase i,
             ((if k = j then (144 : ℂ) else (-48 : ℂ)) • vec (yZ i k)) := by
       refine Finset.sum_congr rfl fun k hk => ?_
-      rw [inner_vec, dotZ_yZ_yZ i k j (Finset.ne_of_mem_erase hk) hji]
+      rw [Q2, Q26 i k j (Finset.ne_of_mem_erase hk) hji]
       split_ifs <;> norm_num
     rw [hsplit]
     have hrew :
@@ -186,45 +186,45 @@ lemma projOp_vec_yZ (i j : Fin 5) (hji : j ≠ i) : projOp i (vec (yZ i j)) = ve
   rw [h1, h2]
   simp [smul_smul]
 
-lemma projOp_isIdempotent (i : Fin 5) : IsIdempotentElem (projOp i) := by
+lemma Q11 (i : Fin 5) : IsIdempotentElem (projOp i) := by
   rw [isIdempotentElem_iff]
   refine ContinuousLinearMap.ext fun x => ?_
   change projOp i (projOp i x) = projOp i x
-  conv_lhs => arg 2; rw [projOp_apply]
+  conv_lhs => arg 2; rw [Q0]
   rw [map_add, map_smul, map_smul, map_smul, map_sum]
-  simp only [map_smul, projOp_vec_vZ_self]
+  simp only [map_smul, Q12]
   have hs :
       ∑ j ∈ Finset.univ.erase i, ⟪vec (yZ i j), x⟫_ℂ • projOp i (vec (yZ i j)) =
         ∑ j ∈ Finset.univ.erase i, ⟪vec (yZ i j), x⟫_ℂ • vec (yZ i j) := by
     refine Finset.sum_congr rfl fun j hj => ?_
-    rw [projOp_vec_yZ i j (Finset.ne_of_mem_erase hj)]
-  rw [hs, ← projOp_apply]
+    rw [Q19 i j (Finset.ne_of_mem_erase hj)]
+  rw [hs, ← Q0]
 
 lemma projOp_isStarProjection (i : Fin 5) : IsStarProjection (projOp i) :=
-  ⟨projOp_isIdempotent i, projOp_isSelfAdjoint i⟩
+  ⟨Q11 i, Q10 i⟩
 
-lemma projOp_u (i : Fin 5) : projOp i (vec uZ) = (1 / 4 : ℂ) • vec (vZ i) := by
-  rw [projOp_apply]
+lemma Q18 (i : Fin 5) : projOp i (vec uZ) = (1 / 4 : ℂ) • vec (vZ i) := by
+  rw [Q0]
   have h1 : ⟪vec (vZ i), vec uZ⟫_ℂ = (60 : ℂ) := by
-    rw [inner_vec, dotZ_vZ_uZ i]
+    rw [Q2, Q24 i]
     norm_num
   have h2 : ∑ j ∈ Finset.univ.erase i, ⟪vec (yZ i j), vec uZ⟫_ℂ • vec (yZ i j) = 0 := by
     refine Finset.sum_eq_zero fun j hj => ?_
-    rw [inner_vec, dotZ_yZ_uZ i j (Finset.ne_of_mem_erase hj)]
+    rw [Q2, Q25 i j (Finset.ne_of_mem_erase hj)]
     simp
   rw [h1, h2]
   simp [smul_smul]
   norm_num
 
-lemma projOp_vZ_other (i k : Fin 5) (hki : k ≠ i) :
+lemma Q8 (i k : Fin 5) (hki : k ≠ i) :
     projOp i (vec (vZ k)) = (1 / 4 : ℂ) • vec (zZ i k) := by
-  rw [projOp_apply]
+  rw [Q0]
   have h1 : ⟪vec (vZ i), vec (vZ k)⟫_ℂ = (90 : ℂ) := by
-    rw [inner_vec, dotZ_vZ_vZ_other i k hki]
+    rw [Q2, Q14 i k hki]
     norm_num
   have hsum : ∑ j ∈ Finset.univ.erase i, vec (yZ i j) = 0 := by
-    rw [← vec_sum]
-    simpa [vec_zero] using congrArg vec (funext (sum_yZ_eq_zero i))
+    rw [← Q21]
+    simpa [Q22] using congrArg vec (funext (Q9 i))
   have h2 :
       ∑ j ∈ Finset.univ.erase i, ⟪vec (yZ i j), vec (vZ k)⟫_ℂ • vec (yZ i j) =
         (120 : ℂ) • vec (yZ i k) := by
@@ -233,7 +233,7 @@ lemma projOp_vZ_other (i k : Fin 5) (hki : k ≠ i) :
           ∑ j ∈ Finset.univ.erase i,
             ((if j = k then (90 : ℂ) else (-30 : ℂ)) • vec (yZ i j)) := by
       refine Finset.sum_congr rfl fun j hj => ?_
-      rw [inner_vec, dotZ_yZ_vZ_other i j k (Finset.ne_of_mem_erase hj) hki]
+      rw [Q2, Q13 i j k (Finset.ne_of_mem_erase hj) hki]
       split_ifs <;> norm_num
     rw [hsplit]
     have hrew :
@@ -253,8 +253,8 @@ lemma projOp_vZ_other (i k : Fin 5) (hki : k ≠ i) :
     · intro hk; exact absurd (Finset.mem_erase.mpr ⟨hki, Finset.mem_univ k⟩) hk
   have hrel : (5 : ℂ) • vec (yZ i k) = (2 : ℂ) • vec (zZ i k) - (3 : ℂ) • vec (vZ i) := by
     ext c
-    have hc := congrArg (fun n : ℤ => (n : ℂ)) (yZ_rel i k c)
-    simpa [vec_apply] using hc
+    have hc := congrArg (fun n : ℤ => (n : ℂ)) (Q29 i k c)
+    simpa [Q4] using hc
   rw [h1, h2]
   have h120 : (1 / 192 : ℂ) • ((120 : ℂ) • vec (yZ i k)) =
       (1 / 8 : ℂ) • ((5 : ℂ) • vec (yZ i k)) := by
@@ -267,19 +267,19 @@ lemma projOp_vZ_other (i k : Fin 5) (hki : k ≠ i) :
 
 lemma projOp_comm_u (i j : Fin 5) :
     projOp i (projOp j (vec uZ)) = projOp j (projOp i (vec uZ)) := by
-  rw [projOp_u i, projOp_u j, map_smul, map_smul]
+  rw [Q18 i, Q18 j, map_smul, map_smul]
   by_cases hij : i = j
   · subst hij; rfl
-  · rw [projOp_vZ_other i j (Ne.symm hij), projOp_vZ_other j i hij]
-    have hz : vec (zZ i j) = vec (zZ j i) := congrArg vec (funext (zZ_symm i j))
+  · rw [Q8 i j (Ne.symm hij), Q8 j i hij]
+    have hz : vec (zZ i j) = vec (zZ j i) := congrArg vec (funext (Q28 i j))
     rw [hz]
 
 lemma sum_projOp_u : ∑ i : Fin 5, projOp i (vec uZ) = (5 / 2 : ℂ) • vec uZ := by
-  simp_rw [projOp_u, ← Finset.smul_sum, ← vec_sum]
+  simp_rw [Q18, ← Finset.smul_sum, ← Q21]
   have hsum : vec (fun c => ∑ i : Fin 5, vZ i c) = (10 : ℂ) • vec uZ := by
     ext c
-    have hc := congrArg (fun n : ℤ => (n : ℂ)) (sum_vZ_eq c)
-    simpa [vec_apply] using hc
+    have hc := congrArg (fun n : ℤ => (n : ℂ)) (Q27 c)
+    simpa [Q4] using hc
   rw [hsum, smul_smul]
   norm_num
 
@@ -287,19 +287,19 @@ noncomputable def polyProd (T : Op') : ℕ → Op'
   | 0 => T
   | n + 1 => polyProd T n * (T - ((n + 1 : ℕ) : ℂ) • (1 : Op'))
 
-lemma commute_polyProd {T e : Op'} (hc : Commute T e) :
+lemma Q3 {T e : Op'} (hc : Commute T e) :
     ∀ n : ℕ, Commute (polyProd T n) e
   | 0 => hc
-  | n + 1 => (commute_polyProd hc n).mul_left (hc.sub_left (Commute.smul_left (Commute.one_left e) _))
+  | n + 1 => (Q3 hc n).mul_left (hc.sub_left (Commute.smul_left (Commute.one_left e) _))
 
-lemma polyProd_add_one (T : Op') :
+lemma Q5 (T : Op') :
     ∀ n : ℕ, polyProd (T + 1) (n + 1) = (T + 1) * polyProd T n
   | 0 => by
       simp only [polyProd]
       have h : T + 1 - ((1 : ℕ) : ℂ) • (1 : Op') = T := by simp
       rw [h]
   | n + 1 => by
-      have ih := polyProd_add_one T n
+      have ih := Q5 T n
       simp only [polyProd] at ih ⊢
       rw [ih, mul_assoc]
       congr 2
@@ -309,15 +309,15 @@ lemma polyProd_add_one (T : Op') :
         module]
       abel
 
-lemma one_sub_mul_polyProd_add {T e : Op'} (he : e * e = e) (hc : Commute T e) :
+lemma Q1 {T e : Op'} (he : e * e = e) (hc : Commute T e) :
     ∀ n : ℕ, (1 - e) * polyProd (T + e) n = (1 - e) * polyProd T n
   | 0 => by
       simp only [polyProd, mul_add, sub_mul, one_mul, he, sub_self, add_zero]
   | n + 1 => by
-      have ih := one_sub_mul_polyProd_add he hc n
+      have ih := Q1 he hc n
       simp only [polyProd]
       have hcomm : Commute (polyProd T n) (1 - e) :=
-        Commute.sub_right (Commute.one_right _) (commute_polyProd hc n)
+        Commute.sub_right (Commute.one_right _) (Q3 hc n)
       have hsub : (1 - e) * (T + e - ((n + 1 : ℕ) : ℂ) • (1 : Op')) =
           (1 - e) * (T - ((n + 1 : ℕ) : ℂ) • (1 : Op')) := by
         rw [add_sub_right_comm, mul_add,
@@ -341,15 +341,15 @@ lemma one_sub_mul_polyProd_add {T e : Op'} (he : e * e = e) (hc : Commute T e) :
         _ = (1 - e) * (polyProd T n * (T - ((n + 1 : ℕ) : ℂ) • (1 : Op'))) := by
                 rw [mul_assoc]
 
-lemma mul_polyProd_add {T e : Op'} (he : e * e = e) (hc : Commute T e) :
+lemma Q6 {T e : Op'} (he : e * e = e) (hc : Commute T e) :
     ∀ n : ℕ, e * polyProd (T + e) n = e * polyProd (T + 1) n
   | 0 => by
       simp only [polyProd, mul_add, he, mul_one]
   | n + 1 => by
-      have ih := mul_polyProd_add he hc n
+      have ih := Q6 he hc n
       simp only [polyProd]
       have hcomm : Commute (polyProd (T + 1) n) e :=
-        commute_polyProd (hc.add_left (Commute.one_left e)) n
+        Q3 (hc.add_left (Commute.one_left e)) n
       have hsub : e * (T + e - ((n + 1 : ℕ) : ℂ) • (1 : Op')) =
           e * (T + 1 - ((n + 1 : ℕ) : ℂ) • (1 : Op')) := by
         rw [add_sub_right_comm, add_sub_right_comm T 1, mul_add, mul_add, he, mul_one]
@@ -372,13 +372,13 @@ lemma mul_polyProd_add {T e : Op'} (he : e * e = e) (hc : Commute T e) :
         _ = e * (polyProd (T + 1) n * (T + 1 - ((n + 1 : ℕ) : ℂ) • (1 : Op'))) := by
                 rw [mul_assoc]
 
-lemma polyProd_add_idempotent {T e : Op'} {n : ℕ}
+lemma Q7 {T e : Op'} {n : ℕ}
     (hT : polyProd T n = 0) (he : e * e = e) (hc : Commute T e) :
     polyProd (T + e) (n + 1) = 0 := by
   have h1 : (1 - e) * polyProd (T + e) (n + 1) = 0 := by
-    rw [one_sub_mul_polyProd_add he hc (n + 1), polyProd, hT, zero_mul, mul_zero]
+    rw [Q1 he hc (n + 1), polyProd, hT, zero_mul, mul_zero]
   have h2 : e * polyProd (T + e) (n + 1) = 0 := by
-    rw [mul_polyProd_add he hc (n + 1), polyProd_add_one T n, hT, mul_zero, mul_zero]
+    rw [Q6 he hc (n + 1), Q5 T n, hT, mul_zero, mul_zero]
   calc
     polyProd (T + e) (n + 1)
         = (1 - e + e) * polyProd (T + e) (n + 1) := by simp
@@ -394,7 +394,7 @@ lemma polyProd_sum_eq_zero (Q : Fin 5 → Op')
   | empty => simp [polyProd]
   | @insert a s has ih =>
       rw [Finset.sum_insert has, Finset.card_insert_of_notMem has, add_comm (Q a)]
-      refine polyProd_add_idempotent ih (hQ_idem a).eq ?_
+      refine Q7 ih (hQ_idem a).eq ?_
       change (∑ i ∈ s, Q i) * Q a = Q a * ∑ i ∈ s, Q i
       rw [Finset.sum_mul, Finset.mul_sum]
       exact Finset.sum_congr rfl fun i _ => hQ_comm i a

@@ -1,5 +1,4 @@
 import OMAStatements.S_mo_428070
-import Mathlib
 
 /-!
 # Square roots of two in both rational group algebras
@@ -21,48 +20,48 @@ Projecting along the line of its multiplicative identity removes a rank-one
 operator of trace one, so the trace on the augmentation ideal is minus one.
 -/
 
-namespace MO428070
+namespace N0
 
-abbrev GroupAlg (G : Type*) [Group G] := MonoidAlgebra ℚ G
+abbrev Q0 (G : Type*) [Group G] := MonoidAlgebra ℚ G
 
-def augmentation (G : Type*) [Group G] : GroupAlg G →ₐ[ℚ] ℚ :=
+def augmentation (G : Type*) [Group G] : Q0 G →ₐ[ℚ] ℚ :=
   MonoidAlgebra.lift ℚ ℚ G (1 : G →* ℚ)
 
-abbrev AugSpace (G : Type*) [Group G] : Submodule ℚ (GroupAlg G) :=
+abbrev Q2 (G : Type*) [Group G] : Submodule ℚ (Q0 G) :=
   LinearMap.ker (augmentation G).toLinearMap
 
 variable {G : Type*} [Group G]
 
-@[simp] theorem augmentation_single (g : G) (q : ℚ) :
+@[simp] lemma Q6 (g : G) (q : ℚ) :
     augmentation G (MonoidAlgebra.single g q) = q := by
   simp [augmentation]
 
-def leftRegular (g : G) : Module.End ℚ (GroupAlg G) :=
+def Q1 (g : G) : Module.End ℚ (Q0 G) :=
   LinearMap.mulLeft ℚ (MonoidAlgebra.single g 1)
 
-@[simp] theorem leftRegular_apply (g : G) (x : GroupAlg G) :
-    leftRegular g x = MonoidAlgebra.single g 1 * x := rfl
+@[simp] lemma Q12 (g : G) (x : Q0 G) :
+    Q1 g x = MonoidAlgebra.single g 1 * x := rfl
 
-@[simp] theorem augmentation_leftRegular (g : G) (x : GroupAlg G) :
-    augmentation G (leftRegular g x) = augmentation G x := by
-  rw [leftRegular_apply, map_mul, augmentation_single, one_mul]
+@[simp] lemma Q3 (g : G) (x : Q0 G) :
+    augmentation G (Q1 g x) = augmentation G x := by
+  rw [Q12, map_mul, Q6, one_mul]
 
-def leftAug (g : G) : Module.End ℚ (AugSpace G) :=
-  ((leftRegular g).comp (AugSpace G).subtype).codRestrict (AugSpace G) fun x => by
-    change augmentation G (leftRegular g x.val) = 0
-    rw [augmentation_leftRegular]
+def Q7 (g : G) : Module.End ℚ (Q2 G) :=
+  ((Q1 g).comp (Q2 G).subtype).codRestrict (Q2 G) fun x => by
+    change augmentation G (Q1 g x.val) = 0
+    rw [Q3]
     exact x.property
 
-@[simp] theorem leftAug_val (g : G) (x : AugSpace G) :
-    (leftAug g x).val = leftRegular g x.val := rfl
+@[simp] lemma Q28 (g : G) (x : Q2 G) :
+    (Q7 g x).val = Q1 g x.val := rfl
 
-def leftAugHom : G →* Module.End ℚ (AugSpace G) where
-  toFun := leftAug
+def Q24 : G →* Module.End ℚ (Q2 G) where
+  toFun := Q7
   map_one' := by
     apply LinearMap.ext
     intro x
     apply Subtype.ext
-    change (1 : GroupAlg G) * x.val = x.val
+    change (1 : Q0 G) * x.val = x.val
     exact one_mul _
   map_mul' g h := by
     apply LinearMap.ext
@@ -72,21 +71,21 @@ def leftAugHom : G →* Module.End ℚ (AugSpace G) where
       MonoidAlgebra.single g 1 * (MonoidAlgebra.single h 1 * x.val)
     rw [← mul_assoc, MonoidAlgebra.single_mul_single, one_mul]
 
-theorem leftAug_order (g : G) : leftAug g ^ orderOf g = 1 := by
-  change leftAugHom g ^ orderOf g = 1
+lemma Q18 (g : G) : Q7 g ^ orderOf g = 1 := by
+  change Q24 g ^ orderOf g = 1
   rw [← map_pow, pow_orderOf_eq_one, map_one]
 
-private def projectAug (G : Type*) [Group G] : GroupAlg G →ₗ[ℚ] AugSpace G :=
-  (LinearMap.id - (augmentation G).toLinearMap.smulRight (1 : GroupAlg G)).codRestrict
-    (AugSpace G) fun x => by
-      change augmentation G (x - (augmentation G x) • (1 : GroupAlg G)) = 0
+def Q17 (G : Type*) [Group G] : Q0 G →ₗ[ℚ] Q2 G :=
+  (LinearMap.id - (augmentation G).toLinearMap.smulRight (1 : Q0 G)).codRestrict
+    (Q2 G) fun x => by
+      change augmentation G (x - (augmentation G x) • (1 : Q0 G)) = 0
       simp
 
-@[simp] private theorem projectAug_val (x : GroupAlg G) :
-    (projectAug G x).val = x - (augmentation G x) • (1 : GroupAlg G) := rfl
+@[simp] lemma Q25 (x : Q0 G) :
+    (Q17 G x).val = x - (augmentation G x) • (1 : Q0 G) := rfl
 
-theorem trace_leftRegular [Fintype G] (g : G) (hg : g ≠ 1) :
-    LinearMap.trace ℚ (GroupAlg G) (leftRegular g) = 0 := by
+lemma Q13 [Fintype G] (g : G) (hg : g ≠ 1) :
+    LinearMap.trace ℚ (Q0 G) (Q1 g) = 0 := by
   classical
   let b := MonoidAlgebra.basis G ℚ
   rw [LinearMap.trace_eq_matrix_trace ℚ b]
@@ -99,48 +98,48 @@ theorem trace_leftRegular [Fintype G] (g : G) (hg : g ≠ 1) :
   intro he
   exact hg (mul_right_cancel (show g*i = 1*i by simpa only [one_mul] using he))
 
-theorem trace_leftAug [Fintype G] (g : G) (hg : g ≠ 1) :
-    LinearMap.trace ℚ (AugSpace G) (leftAug g) = -1 := by
+lemma Q19 [Fintype G] (g : G) (hg : g ≠ 1) :
+    LinearMap.trace ℚ (Q2 G) (Q7 g) = -1 := by
   classical
-  letI : Module.Finite ℚ (GroupAlg G) := Module.Finite.of_basis (MonoidAlgebra.basis G ℚ)
-  let P : GroupAlg G →ₗ[ℚ] AugSpace G := (projectAug G).comp (leftRegular g)
-  let inc : AugSpace G →ₗ[ℚ] GroupAlg G := (AugSpace G).subtype
-  have restricted : P.comp inc = leftAug g := by
+  letI : Module.Finite ℚ (Q0 G) := Module.Finite.of_basis (MonoidAlgebra.basis G ℚ)
+  let P : Q0 G →ₗ[ℚ] Q2 G := (Q17 G).comp (Q1 g)
+  let inc : Q2 G →ₗ[ℚ] Q0 G := (Q2 G).subtype
+  have restricted : P.comp inc = Q7 g := by
     apply LinearMap.ext
     intro x
     apply Subtype.ext
-    change leftRegular g x.val - (augmentation G (leftRegular g x.val)) • (1 : GroupAlg G)
-      = leftRegular g x.val
-    rw [augmentation_leftRegular, show augmentation G x.val = 0 from x.property, zero_smul, sub_zero]
-  have extended : inc.comp P = leftRegular g - (augmentation G).toLinearMap.smulRight (1 : GroupAlg G) := by
+    change Q1 g x.val - (augmentation G (Q1 g x.val)) • (1 : Q0 G)
+      = Q1 g x.val
+    rw [Q3, show augmentation G x.val = 0 from x.property, zero_smul, sub_zero]
+  have extended : inc.comp P = Q1 g - (augmentation G).toLinearMap.smulRight (1 : Q0 G) := by
     apply LinearMap.ext
     intro x
-    change leftRegular g x - (augmentation G (leftRegular g x)) • (1 : GroupAlg G)
-      = leftRegular g x - (augmentation G x) • (1 : GroupAlg G)
-    rw [augmentation_leftRegular]
+    change Q1 g x - (augmentation G (Q1 g x)) • (1 : Q0 G)
+      = Q1 g x - (augmentation G x) • (1 : Q0 G)
+    rw [Q3]
   calc
-    _ = LinearMap.trace ℚ (AugSpace G) (P.comp inc) := by rw [restricted]
-    _ = LinearMap.trace ℚ (GroupAlg G) (inc.comp P) := LinearMap.trace_comp_comm' inc P
+    _ = LinearMap.trace ℚ (Q2 G) (P.comp inc) := by rw [restricted]
+    _ = LinearMap.trace ℚ (Q0 G) (inc.comp P) := LinearMap.trace_comp_comm' inc P
     _ = -1 := by
-      rw [extended, map_sub, trace_leftRegular g hg, LinearMap.trace_smulRight]
+      rw [extended, map_sub, Q13 g hg, LinearMap.trace_smulRight]
       change (0:ℚ) - augmentation G 1 = -1
       rw [map_one, zero_sub]
 
-end MO428070
+end N0
 
 /-!
 Right multiplication on a finite rational group's augmentation ideal.
 This fragment follows RegularTrace.lean in the combined submission.
 -/
 
-namespace MO428070
+namespace N0
 
 variable {G : Type*} [Group G]
 
-def average (G : Type*) [Group G] [Fintype G] : GroupAlg G :=
+def average (G : Type*) [Group G] [Fintype G] : Q0 G :=
   (Fintype.card G : ℚ)⁻¹ • ∑ g : G, MonoidAlgebra.single g (1 : ℚ)
 
-private theorem single_times_group_sum [Fintype G] (g : G) :
+lemma Q10 [Fintype G] (g : G) :
     (MonoidAlgebra.single g (1 : ℚ)) * (∑ h : G, MonoidAlgebra.single h (1 : ℚ)) =
       ∑ h : G, MonoidAlgebra.single h (1 : ℚ) := by
   classical
@@ -148,44 +147,44 @@ private theorem single_times_group_sum [Fintype G] (g : G) :
   simp only [MonoidAlgebra.single_mul_single, one_mul]
   exact Equiv.sum_comp (Equiv.mulLeft g) (fun h : G => MonoidAlgebra.single h (1 : ℚ))
 
-theorem mul_average [Fintype G] (v : GroupAlg G) :
+lemma Q22 [Fintype G] (v : Q0 G) :
     v * average G = (augmentation G v) • average G := by
-  let L : Module.End ℚ (GroupAlg G) := LinearMap.mulRight ℚ (average G)
-  let R : Module.End ℚ (GroupAlg G) := (augmentation G).toLinearMap.smulRight (average G)
+  let L : Module.End ℚ (Q0 G) := LinearMap.mulRight ℚ (average G)
+  let R : Module.End ℚ (Q0 G) := (augmentation G).toLinearMap.smulRight (average G)
   have he : L = R := by
     apply (MonoidAlgebra.basis G ℚ).ext
     intro g
     change MonoidAlgebra.single g (1 : ℚ) * average G =
       augmentation G (MonoidAlgebra.single g (1 : ℚ)) • average G
-    rw [augmentation_single, one_smul]
+    rw [Q6, one_smul]
     unfold average
-    rw [mul_smul_comm, single_times_group_sum]
+    rw [mul_smul_comm, Q10]
   exact LinearMap.congr_fun he v
 
-theorem aug_mul_average [Fintype G] (v : AugSpace G) : v.val * average G = 0 := by
-  rw [mul_average, show augmentation G v.val = 0 from v.property, zero_smul]
+lemma Q15 [Fintype G] (v : Q2 G) : v.val * average G = 0 := by
+  rw [Q22, show augmentation G v.val = 0 from v.property, zero_smul]
 
-def rightAug (x : GroupAlg G) : Module.End ℚ (AugSpace G) :=
-  ((LinearMap.mulRight ℚ x).comp (AugSpace G).subtype).codRestrict (AugSpace G) fun v => by
+def Q9 (x : Q0 G) : Module.End ℚ (Q2 G) :=
+  ((LinearMap.mulRight ℚ x).comp (Q2 G).subtype).codRestrict (Q2 G) fun v => by
     change augmentation G (v.val * x) = 0
     rw [map_mul, show augmentation G v.val = 0 from v.property, zero_mul]
 
-@[simp] theorem rightAug_val (x : GroupAlg G) (v : AugSpace G) :
-    (rightAug x v).val = v.val * x := rfl
+@[simp] lemma Q26 (x : Q0 G) (v : Q2 G) :
+    (Q9 x v).val = v.val * x := rfl
 
-theorem rightAug_sq [Fintype G] {x : GroupAlg G}
+lemma Q23 [Fintype G] {x : Q0 G}
     (hsq : x^2 = (2:ℚ) • (1-average G)) :
-    (rightAug x)^2 = (2:ℚ) • (1 : Module.End ℚ (AugSpace G)) := by
+    (Q9 x)^2 = (2:ℚ) • (1 : Module.End ℚ (Q2 G)) := by
   rw [pow_two]
   apply LinearMap.ext
   intro v
   apply Subtype.ext
   change (v.val*x)*x = (2:ℚ) • v.val
-  rw [mul_assoc, ← pow_two, hsq, mul_smul_comm, mul_sub, mul_one, aug_mul_average, sub_zero]
+  rw [mul_assoc, ← pow_two, hsq, mul_smul_comm, mul_sub, mul_one, Q15, sub_zero]
 
-theorem leftAug_commute_rightAug (g : G) (x : GroupAlg G) :
-    Commute (leftAug g) (rightAug x) := by
-  show leftAug g * rightAug x = rightAug x * leftAug g
+lemma Q8 (g : G) (x : Q0 G) :
+    Commute (Q7 g) (Q9 x) := by
+  show Q7 g * Q9 x = Q9 x * Q7 g
   apply LinearMap.ext
   intro v
   apply Subtype.ext
@@ -193,13 +192,13 @@ theorem leftAug_commute_rightAug (g : G) (x : GroupAlg G) :
     (MonoidAlgebra.single g (1:ℚ) * v.val)*x
   exact (mul_assoc _ _ _).symm
 
-theorem average_eq_one_of_subsingleton [Fintype G] [Subsingleton G] :
+lemma Q4 [Fintype G] [Subsingleton G] :
     average G = 1 := by
   classical
   letI : Unique G := ⟨⟨1⟩, fun g => Subsingleton.elim g 1⟩
   simp only [average, Fintype.card_unique, Nat.cast_one, inv_one, one_smul, Fintype.sum_unique] <;> rfl
 
-end MO428070
+end N0
 
 /-!
 Scalar extension for the augmentation-ideal argument in MathOverflow 428070.
@@ -207,11 +206,11 @@ The quadratic algebra acts by replacing its generator with the given rational
 linear operator. This construction works before a field instance is chosen.
 -/
 
-namespace MO428070.QuadraticAction
+namespace N0.QuadraticAction
 
 abbrev K := QuadraticAlgebra ℚ 2 0
 
-theorem nonsquareTwoFact : Fact (∀ r : ℚ, r ^ 2 ≠ (2 : ℚ) + 0 * r) := by
+lemma nonsquareTwoFact : Fact (∀ r : ℚ, r ^ 2 ≠ (2 : ℚ) + 0 * r) := by
   constructor
   intro r h
   have no : ¬ IsSquare (2 : ℚ) := by norm_num
@@ -229,13 +228,13 @@ noncomputable abbrev scalarModule (T : Module.End ℚ V)
     (hT : T ^ 2 = (2 : ℚ) • (1 : Module.End ℚ V)) : Module K V :=
   Module.compHom V (representation T hT).toRingHom
 
-theorem scalar_apply (T : Module.End ℚ V)
+lemma Q27 (T : Module.End ℚ V)
     (hT : T ^ 2 = (2 : ℚ) • (1 : Module.End ℚ V)) (z : K) (v : V) :
     letI := scalarModule T hT
     z • v = z.re • v + z.im • T v := by
   rfl
 
-theorem scalarTower (T : Module.End ℚ V)
+lemma scalarTower (T : Module.End ℚ V)
     (hT : T ^ 2 = (2 : ℚ) • (1 : Module.End ℚ V)) :
     letI := scalarModule T hT
     IsScalarTower ℚ K V := by
@@ -246,7 +245,7 @@ theorem scalarTower (T : Module.End ℚ V)
   simp only [QuadraticAlgebra.re_smul, QuadraticAlgebra.im_smul, smul_eq_mul,
     smul_add, mul_smul]
 
-theorem finiteOverK [Module.Finite ℚ V] (T : Module.End ℚ V)
+lemma finiteOverK [Module.Finite ℚ V] (T : Module.End ℚ V)
     (hT : T ^ 2 = (2 : ℚ) • (1 : Module.End ℚ V)) :
     letI := scalarModule T hT
     Module.Finite K V := by
@@ -269,14 +268,14 @@ noncomputable def liftEnd (T : Module.End ℚ V)
           congrArg (fun f : Module.End ℚ V => f v) hcomm.eq
         simp only [map_add, map_smul, hLT] }
 
-theorem liftEnd_apply (T : Module.End ℚ V)
+lemma Q20 (T : Module.End ℚ V)
     (hT : T ^ 2 = (2 : ℚ) • (1 : Module.End ℚ V))
     (L : Module.End ℚ V) (hcomm : Commute L T) (v : V) :
     letI := scalarModule T hT
     liftEnd T hT L hcomm v = L v := by
   rfl
 
-theorem liftEnd_restrictScalars (T : Module.End ℚ V)
+lemma liftEnd_restrictScalars (T : Module.End ℚ V)
     (hT : T ^ 2 = (2 : ℚ) • (1 : Module.End ℚ V))
     (L : Module.End ℚ V) (hcomm : Commute L T) :
     letI := scalarModule T hT
@@ -287,7 +286,7 @@ theorem liftEnd_restrictScalars (T : Module.End ℚ V)
   ext v
   rfl
 
-theorem liftEnd_pow_apply (T : Module.End ℚ V)
+lemma Q14 (T : Module.End ℚ V)
     (hT : T ^ 2 = (2 : ℚ) • (1 : Module.End ℚ V))
     (L : Module.End ℚ V) (hcomm : Commute L T) (n : ℕ) :
     letI := scalarModule T hT
@@ -297,29 +296,29 @@ theorem liftEnd_pow_apply (T : Module.End ℚ V)
   | zero => intro v; rfl
   | succ n ih =>
     intro v
-    simp only [pow_succ, Module.End.mul_apply, liftEnd_apply]
+    simp only [pow_succ, Module.End.mul_apply, Q20]
     exact ih (L v)
 
-theorem liftEnd_pow_one (T : Module.End ℚ V)
+lemma liftEnd_pow_one (T : Module.End ℚ V)
     (hT : T ^ 2 = (2 : ℚ) • (1 : Module.End ℚ V))
     (L : Module.End ℚ V) (hcomm : Commute L T) {n : ℕ} (h : L ^ n = 1) :
     letI := scalarModule T hT
     liftEnd T hT L hcomm ^ n = 1 := by
   letI := scalarModule T hT
   ext v
-  exact (liftEnd_pow_apply T hT L hcomm n v).trans
+  exact (Q14 T hT L hcomm n v).trans
     (congrArg (fun f : Module.End ℚ V => f v) h)
 
-end MO428070.QuadraticAction
+end N0.QuadraticAction
 
 /-! Restriction of scalars and integrality of finite order traces. -/
-namespace MO428070.TraceTools
+namespace N0.TraceTools
 open scoped BigOperators
 section Restriction
 variable {F K V : Type*} [Field F] [Field K] [Algebra F K]
   [AddCommGroup V] [Module F V] [Module K V] [IsScalarTower F K V]
 
-theorem trace_restrictScalars_of_basis {ι κ : Type*} [Fintype ι] [Fintype κ]
+lemma Q5 {ι κ : Type*} [Fintype ι] [Fintype κ]
     (bK : Module.Basis ι F K) (bV : Module.Basis κ K V) (T : Module.End K V) :
     LinearMap.trace F V (T.restrictScalars F) =
       Algebra.trace F K (LinearMap.trace K V T) := by
@@ -334,17 +333,17 @@ theorem trace_restrictScalars_of_basis {ι κ : Type*} [Fintype ι] [Fintype κ]
   refine Finset.sum_congr rfl (fun j _ => ?_)
   exact (Algebra.trace_eq_matrix_trace bK (A j j)).symm
 
-theorem trace_restrictScalars [FiniteDimensional F K] [FiniteDimensional K V]
+lemma trace_restrictScalars [FiniteDimensional F K] [FiniteDimensional K V]
     (T : Module.End K V) :
     LinearMap.trace F V (T.restrictScalars F) =
       Algebra.trace F K (LinearMap.trace K V T) :=
-  trace_restrictScalars_of_basis (Module.Free.chooseBasis F K) (Module.Free.chooseBasis K V) T
+  Q5 (Module.Free.chooseBasis F K) (Module.Free.chooseBasis K V) T
 end Restriction
 
 section FiniteOrder
 variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V] [FiniteDimensional K V]
 
-theorem integral_trace_of_pow_eq_one (T : Module.End K V) {n : ℕ} (hn : 0 < n)
+lemma integral_trace_of_pow_eq_one (T : Module.End K V) {n : ℕ} (hn : 0 < n)
     (hT : T^n = 1) : IsIntegral ℤ (LinearMap.trace K V T) := by
   classical
   let E := AlgebraicClosure K
@@ -368,13 +367,13 @@ theorem integral_trace_of_pow_eq_one (T : Module.End K V) {n : ℕ} (hn : 0 < n)
   exact IsIntegral.of_pow hn (hxpow ▸ isIntegral_one)
 
 end FiniteOrder
-end MO428070.TraceTools
+end N0.TraceTools
 
-namespace MO428070.TraceObstruction
+namespace N0.TraceObstruction
 
-open MO428070.QuadraticAction
+open N0.QuadraticAction
 
-private theorem quadratic_trace (z : K) : Algebra.trace ℚ K z = 2 * z.re := by
+lemma Q16 (z : K) : Algebra.trace ℚ K z = 2 * z.re := by
   classical
   let b := QuadraticAlgebra.basis (2 : ℚ) 0
   have b0 : b 0 = (1 : K) := by
@@ -392,10 +391,10 @@ private theorem quadratic_trace (z : K) : Algebra.trace ℚ K z = 2 * z.re := by
   change (b.repr (z * 1)) 0 + (b.repr (z * (⟨0, 1⟩ : K))) 1 = _
   simp [b, QuadraticAlgebra.im_mul, two_mul]
 
-theorem integral_trace_ne_neg_one {z : K} (hz : IsIntegral ℤ z) :
+lemma integral_trace_ne_neg_one {z : K} (hz : IsIntegral ℤ z) :
     Algebra.trace ℚ K z ≠ -1 := by
   intro h
-  rw [quadratic_trace] at h
+  rw [Q16] at h
   let q : ℚ := 2 * z.im ^ 2 - 1/4
   have ha : z.re = -(1/2 : ℚ) := by linarith
   have hq : algebraMap ℚ K q = z ^ 2 + z := by
@@ -416,11 +415,11 @@ theorem integral_trace_ne_neg_one {z : K} (hz : IsIntegral ℤ z) :
   have cases : y%4=0 ∨ y%4=1 ∨ y%4=2 ∨ y%4=3 := by omega
   rcases cases with h0|h1|h2|h3 <;> simp_all
 
-end MO428070.TraceObstruction
+end N0.TraceObstruction
 
-namespace MO428070
+namespace N0
 
-private theorem full_algebra (G : Type) [Group G] :
+lemma Q21 (G : Type) [Group G] :
     ¬ ∃ x : MonoidAlgebra ℚ G, x ^ 2 = 2 := by
   rintro ⟨x, hx⟩
   obtain ⟨aug, -⟩ : ∃ aug : MonoidAlgebra ℚ G →ₐ[ℚ] ℚ, True :=
@@ -434,7 +433,7 @@ private theorem full_algebra (G : Type) [Group G] :
     exact_mod_cast h1.symm
   exact irrational_sqrt_two.ne_rat |aug x| (by rw [hq, Rat.cast_abs])
 
-private theorem trace_contradiction {V : Type*} [AddCommGroup V] [Module ℚ V]
+lemma Q11 {V : Type*} [AddCommGroup V] [Module ℚ V]
     [Module.Finite ℚ V] (T L : Module.End ℚ V)
     (hT : T ^ 2 = (2 : ℚ) • (1 : Module.End ℚ V)) (hc : Commute L T)
     {n : ℕ} (hn : 0 < n) (hpow : L ^ n = 1)
@@ -455,26 +454,26 @@ private theorem trace_contradiction {V : Type*} [AddCommGroup V] [Module ℚ V]
       (QuadraticAction.liftEnd_restrictScalars T hT L hc)
     _ = -1 := htrace
 
-end MO428070
+end N0
 
 theorem OMA.solution : type_of% @OMA.S_mo_428070.main := by
   intro G hG hF
   classical
-  refine ⟨MO428070.full_algebra G, ?_, ?_⟩
+  refine ⟨N0.Q21 G, ?_, ?_⟩
   · rintro ⟨x, _, hx⟩
     rcases subsingleton_or_nontrivial G with hs | hn
     · exact hs
     · letI : Nontrivial G := hn
       obtain ⟨g, hg⟩ := exists_ne (1 : G)
-      letI : Module.Finite ℚ (MO428070.GroupAlg G) :=
+      letI : Module.Finite ℚ (N0.Q0 G) :=
         Module.Finite.of_basis (MonoidAlgebra.basis G ℚ)
-      exact False.elim (MO428070.trace_contradiction (MO428070.rightAug x) (MO428070.leftAug g)
-        (MO428070.rightAug_sq hx) (MO428070.leftAug_commute_rightAug g x)
-        (orderOf_pos g) (MO428070.leftAug_order g) (MO428070.trace_leftAug g hg))
+      exact False.elim (N0.Q11 (N0.Q9 x) (N0.Q7 g)
+        (N0.Q23 hx) (N0.Q8 g x)
+        (orderOf_pos g) (N0.Q18 g) (N0.Q19 g hg))
   · intro hs
     letI := hs
     refine ⟨0, map_zero _, ?_⟩
-    change (0 : MO428070.GroupAlg G)^2 = (2:ℚ) • (1-MO428070.average G)
-    simp [MO428070.average_eq_one_of_subsingleton]
+    change (0 : N0.Q0 G)^2 = (2:ℚ) • (1-N0.average G)
+    simp [N0.Q4]
 
 end

@@ -1,4 +1,6 @@
 import OMAStatements.S_oeis_a249708
+-- oeis-a249708: shorter proof (unused auxiliary lemmas removed)
+-- Credit: @yongukpark
 
 namespace OMA.S_oeis_a249708
 
@@ -273,22 +275,6 @@ theorem gf : PowerSeries.mk (fun n => if n = 0 then (0 : ℤ) else a n) * (1 - X
       show ¬ q + 6 = 4 by omega, show ¬ q + 6 = 5 by omega, if_true, if_false]
     rw [h]
     ring
-
-/-- Hardin's empirical formula, for all n. -/
-theorem empirical (n : ℕ) : (a n : ℚ) = (1 / 2) * n ^ 4 + 4 * n ^ 3 + (11 / 2) * n ^ 2 + 3 * n + 1 := by
-  rw [a_eq]
-  ring
-
-/-- Controls: the entry's data a(1..35). -/
-theorem controls : a 1 = 14 ∧ a 2 = 69 ∧ a 3 = 208 ∧ a 4 = 485 ∧ a 5 = 966 ∧ a 6 = 1729 ∧ a 7 = 2864
-    ∧ a 8 = 4473 ∧ a 9 = 6670 ∧ a 10 = 9581 ∧ a 11 = 13344 ∧ a 12 = 18109 ∧ a 13 = 24038 ∧ a 14 =
-    31305 ∧ a 15 = 40096 ∧ a 16 = 50609 ∧ a 17 = 63054 ∧ a 18 = 77653 ∧ a 19 = 94640 ∧ a 20 = 114261
-    ∧ a 21 = 136774 ∧ a 22 = 162449 ∧ a 23 = 191568 ∧ a 24 = 224425 ∧ a 25 = 261326 ∧ a 26 = 302589
-    ∧ a 27 = 348544 ∧ a 28 = 399533 ∧ a 29 = 455910 ∧ a 30 = 518041 ∧ a 31 = 586304 ∧ a 32 = 661089
-    ∧ a 33 = 742798 ∧ a 34 = 831845 ∧ a 35 = 928656 := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
-  · rw [← Nat.cast_inj (R := ℚ), a_eq]
-    norm_num
 
 /-- Both of Barker's conjectures. -/
 theorem conjecture :

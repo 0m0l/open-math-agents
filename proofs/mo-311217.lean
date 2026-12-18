@@ -1,459 +1,319 @@
 import OMAStatements.S_mo_311217
 
 /-!
-# Proof of MathOverflow 311217
+# Negative association in sampling without replacement
 
-For `n, m : ℕ` with `m ≤ n`, the random subset `successSet m σ` takes each
-`m`-element subset `S ⊆ Fin n` equally often (`c > 0` times, via right
-multiplication by a permutation sending `belowM` to `S`). Conditioning on
-`r = (S ∩ A).card` factors the expectation of `f (S ∩ A) * g (S ∩ B)` over
-`U ∈ powersetCard r A` and `T ∈ powersetCard (m - r) (Aᶜ)`. By double counting
-single-element extensions on `powersetCard`, the conditional average of `f` is
-monotone increasing in `r` and that of `T ↦ g (T ∩ B)` is monotone increasing
-in `m - r` (hence antitone in `r`), so weighted Chebyshev's sum inequality
-gives the negative association inequality.
+Source: Lwins, https://mathoverflow.net/questions/311217 (CC BY-SA 4.0).
+Credit: @connoranderson.
+
+Condition on the number of successes in one block. Uniform subsets in
+the two blocks then vary independently. Double counting adjacent layers
+shows their increasing-test means vary in opposite directions as that
+number increases. A weighted covariance inequality finishes the proof.
 -/
 
-namespace OMA.Mo311217Proof
+namespace OMA.S_mo_311217
+open Finset
 
-open OMA.S_mo_311217 Finset
+variable {α : Type*} [DecidableEq α]
 
-private def belowM (n m : ℕ) : Finset (Fin n) :=
-  Finset.univ.filter fun j : Fin n => j.val < m
+noncomputable def layerAvg (A : Finset α) (f : Finset α → ℝ) (i : ℕ) : ℝ :=
+  (∑ U ∈ A.powersetCard i, f U) / (A.powersetCard i).card
 
-private lemma card_belowM {n m : ℕ} (hm : m ≤ n) : (belowM n m).card = m := by
-  have hEq : belowM n m = Finset.univ.map (Fin.castLEEmb hm) := by
-    ext j
-    simp only [belowM, mem_filter, mem_univ, true_and, mem_map, Fin.castLEEmb_apply]
-    constructor
-    · intro hj
-      exact ⟨⟨j.val, hj⟩, rfl⟩
-    · rintro ⟨x, rfl⟩
-      exact x.isLt
-  rw [hEq, card_map, card_univ, Fintype.card_fin]
-
-private lemma successSet_mem_powersetCard {n m : ℕ} (hm : m ≤ n) (σ : Equiv.Perm (Fin n)) :
-    successSet m σ ∈ powersetCard m (Finset.univ : Finset (Fin n)) := by
-  have hEq : successSet m σ = (belowM n m).map σ.symm.toEmbedding := by
-    ext i
-    simp only [successSet, belowM, mem_filter, mem_univ, true_and, mem_map,
-      Equiv.coe_toEmbedding]
-    constructor
-    · intro hi
-      exact ⟨σ i, hi, σ.symm_apply_apply i⟩
-    · rintro ⟨j, hj, rfl⟩
-      simpa using hj
-  rw [mem_powersetCard, hEq, card_map, card_belowM hm]
-  exact ⟨subset_univ _, rfl⟩
-
-private lemma exists_perm_map_belowM {n m : ℕ} (hm : m ≤ n)
-    {S : Finset (Fin n)} (hS : S.card = m) :
-    ∃ τ : Equiv.Perm (Fin n), ∀ i : Fin n, i ∈ S ↔ τ i ∈ belowM n m := by
-  have hSc : (Sᶜ : Finset (Fin n)).card = (belowM n m)ᶜ.card := by
-    rw [card_compl, card_compl, Fintype.card_fin, hS, card_belowM hm]
-  have he1 : ↥S ≃ ↥(belowM n m) := Fintype.equivOfCardEq (by
-    rw [Fintype.card_coe, Fintype.card_coe, hS, card_belowM hm])
-  have he2 : ↥(Sᶜ : Finset (Fin n)) ≃ ↥((belowM n m)ᶜ : Finset (Fin n)) :=
-    Fintype.equivOfCardEq (by
-      rw [Fintype.card_coe, Fintype.card_coe, hSc])
-  let toFun : Fin n → Fin n := fun i =>
-    if h : i ∈ S then (he1 ⟨i, h⟩).1 else (he2 ⟨i, mem_compl.mpr h⟩).1
-  let invFun : Fin n → Fin n := fun j =>
-    if h : j ∈ belowM n m then (he1.symm ⟨j, h⟩).1 else (he2.symm ⟨j, mem_compl.mpr h⟩).1
-  have hleft : Function.LeftInverse invFun toFun := by
-    intro i
-    by_cases hi : i ∈ S
-    · have him : (he1 ⟨i, hi⟩).1 ∈ belowM n m := (he1 ⟨i, hi⟩).2
-      dsimp only [toFun, invFun]
-      rw [dif_pos hi, dif_pos him]
-      exact congrArg Subtype.val (he1.symm_apply_apply ⟨i, hi⟩)
-    · have him : (he2 ⟨i, mem_compl.mpr hi⟩).1 ∉ belowM n m :=
-        mem_compl.mp (he2 ⟨i, mem_compl.mpr hi⟩).2
-      dsimp only [toFun, invFun]
-      rw [dif_neg hi, dif_neg him]
-      exact congrArg Subtype.val (he2.symm_apply_apply ⟨i, mem_compl.mpr hi⟩)
-  have hright : Function.RightInverse invFun toFun := by
-    intro j
-    by_cases hj : j ∈ belowM n m
-    · have hjm : (he1.symm ⟨j, hj⟩).1 ∈ S := (he1.symm ⟨j, hj⟩).2
-      dsimp only [toFun, invFun]
-      rw [dif_pos hj, dif_pos hjm]
-      exact congrArg Subtype.val (he1.apply_symm_apply ⟨j, hj⟩)
-    · have hjm : (he2.symm ⟨j, mem_compl.mpr hj⟩).1 ∉ S :=
-        mem_compl.mp (he2.symm ⟨j, mem_compl.mpr hj⟩).2
-      dsimp only [toFun, invFun]
-      rw [dif_neg hj, dif_neg hjm]
-      exact congrArg Subtype.val (he2.apply_symm_apply ⟨j, mem_compl.mpr hj⟩)
-  refine ⟨⟨toFun, invFun, hleft, hright⟩, fun i => ?_⟩
-  change i ∈ S ↔ toFun i ∈ belowM n m
-  by_cases hi : i ∈ S
-  · simp [toFun, hi, (he1 ⟨i, hi⟩).2]
-  · have hnot : (he2 ⟨i, mem_compl.mpr hi⟩).1 ∉ belowM n m :=
-      mem_compl.mp (he2 ⟨i, mem_compl.mpr hi⟩).2
-    simp [toFun, hi, hnot]
-
-private lemma sum_perm_successSet {n m : ℕ} (hm : m ≤ n) :
-    ∃ c : ℕ, 0 < c ∧
-      Fintype.card (Equiv.Perm (Fin n)) = c * Nat.choose n m ∧
-      ∀ H : Finset (Fin n) → ℝ,
-        ∑ σ : Equiv.Perm (Fin n), H (successSet m σ) =
-          (c : ℝ) * ∑ S ∈ powersetCard m (Finset.univ : Finset (Fin n)), H S := by
-  let fib := fun S : Finset (Fin n) =>
-    (Finset.univ : Finset (Equiv.Perm (Fin n))).filter fun σ => successSet m σ = S
-  let c := (fib (belowM n m)).card
-  have hss : ∀ (π : Equiv.Perm (Fin n)) (i : Fin n), i ∈ successSet m π ↔ (π i).val < m :=
-    fun π i => by simp [successSet]
-  have hc_pos : 0 < c := by
-    refine Finset.card_pos.mpr ⟨1, ?_⟩
-    simp only [fib, mem_filter, mem_univ, true_and]
-    ext i
-    simp only [hss, Equiv.Perm.one_apply, belowM, mem_filter, mem_univ, true_and]
-  have hfib_card : ∀ S ∈ powersetCard m (Finset.univ : Finset (Fin n)), (fib S).card = c := by
-    intro S hS
-    rw [mem_powersetCard] at hS
-    obtain ⟨τ, hτ⟩ := exists_perm_map_belowM hm hS.2
-    symm
-    refine Finset.card_bij (fun σ _ => σ * τ) ?_ ?_ ?_
-    · intro σ hσ
-      simp only [fib, mem_filter, mem_univ, true_and] at hσ ⊢
-      ext i
-      rw [hss, Equiv.Perm.mul_apply, ← hss σ (τ i), hσ, ← hτ i]
-    · intro σ₁ _ σ₂ _ h
-      exact mul_right_cancel h
-    · intro σ' hσ'
-      refine ⟨σ' * τ⁻¹, ?_, by simp⟩
-      simp only [fib, mem_filter, mem_univ, true_and] at hσ' ⊢
-      ext j
-      rw [hss, Equiv.Perm.mul_apply, ← hss σ' (τ⁻¹ j), hσ', hτ (τ⁻¹ j),
-        show τ (τ⁻¹ j) = j from τ.apply_symm_apply j]
-  have hsum_all : ∀ H : Finset (Fin n) → ℝ,
-      ∑ σ : Equiv.Perm (Fin n), H (successSet m σ) =
-        (c : ℝ) * ∑ S ∈ powersetCard m (Finset.univ : Finset (Fin n)), H S := by
-    intro H
-    have hmaps : ∀ σ ∈ (Finset.univ : Finset (Equiv.Perm (Fin n))),
-        successSet m σ ∈ powersetCard m (Finset.univ : Finset (Fin n)) :=
-      fun σ _ => successSet_mem_powersetCard hm σ
-    have hfw := Finset.sum_fiberwise_of_maps_to hmaps (fun σ => H (successSet m σ))
-    rw [← hfw, Finset.mul_sum]
-    refine Finset.sum_congr rfl fun S hS => ?_
-    have hcongr : ∑ σ ∈ fib S, H (successSet m σ) = ∑ _σ ∈ fib S, H S := by
-      refine Finset.sum_congr rfl fun σ hσ => ?_
-      simp only [fib, mem_filter] at hσ
-      rw [hσ.2]
-    rw [hcongr, Finset.sum_const, nsmul_eq_mul, hfib_card S hS]
-  have hcard_eq : Fintype.card (Equiv.Perm (Fin n)) = c * Nat.choose n m := by
-    have hmaps : ∀ σ ∈ (Finset.univ : Finset (Equiv.Perm (Fin n))),
-        successSet m σ ∈ powersetCard m (Finset.univ : Finset (Fin n)) :=
-      fun σ _ => successSet_mem_powersetCard hm σ
-    have h := Finset.card_eq_sum_card_fiberwise hmaps
-    rw [Finset.card_univ] at h
-    have hconst : ∑ S ∈ powersetCard m (Finset.univ : Finset (Fin n)), (fib S).card =
-        ∑ _S ∈ powersetCard m (Finset.univ : Finset (Fin n)), c :=
-      Finset.sum_congr rfl fun S hS => hfib_card S hS
-    rw [hconst, Finset.sum_const, Finset.card_powersetCard, Finset.card_univ, Fintype.card_fin,
-      smul_eq_mul, mul_comm] at h
-    exact h
-  exact ⟨c, hc_pos, hcard_eq, hsum_all⟩
-
-private lemma double_count_step {n : ℕ} (X : Finset (Fin n)) (h : Finset (Fin n) → ℝ)
-    (hh : Monotone h) (r : ℕ) :
-    ((X.card - r : ℕ) : ℝ) * ∑ U ∈ powersetCard r X, h U ≤
-      ((r + 1 : ℕ) : ℝ) * ∑ U' ∈ powersetCard (r + 1) X, h U' := by
-  have hL : ((X.card - r : ℕ) : ℝ) * ∑ U ∈ powersetCard r X, h U =
-      ∑ U ∈ powersetCard r X, ∑ _a ∈ X \ U, h U := by
-    rw [Finset.mul_sum]
-    refine Finset.sum_congr rfl fun U hU => ?_
-    rw [mem_powersetCard] at hU
-    rw [Finset.sum_const, nsmul_eq_mul, Finset.card_sdiff_of_subset hU.1, hU.2]
-  have hle : ∑ U ∈ powersetCard r X, ∑ _a ∈ X \ U, h U ≤
-      ∑ U ∈ powersetCard r X, ∑ a ∈ X \ U, h (insert a U) := by
-    refine Finset.sum_le_sum fun U _ => Finset.sum_le_sum fun a _ => hh (subset_insert a U)
-  have hbij : ∑ U ∈ powersetCard r X, ∑ a ∈ X \ U, h (insert a U) =
-      ∑ U' ∈ powersetCard (r + 1) X, ∑ _a ∈ U', h U' := by
-    rw [Finset.sum_sigma', Finset.sum_sigma']
-    refine Finset.sum_nbij'
-      (fun p => ⟨insert p.2 p.1, p.2⟩)
-      (fun q => ⟨q.1.erase q.2, q.2⟩) ?_ ?_ ?_ ?_ ?_
-    · rintro ⟨U, a⟩ hp
-      simp only [mem_sigma, mem_powersetCard, mem_sdiff] at hp ⊢
-      rcases hp with ⟨⟨hUX, hUc⟩, haX, haU⟩
-      refine ⟨⟨insert_subset_iff.mpr ⟨haX, hUX⟩, ?_⟩, mem_insert_self a U⟩
-      rw [card_insert_of_notMem haU, hUc]
-    · rintro ⟨U', a⟩ hq
-      simp only [mem_sigma, mem_powersetCard, mem_sdiff] at hq ⊢
-      rcases hq with ⟨⟨hUX, hUc⟩, haU⟩
-      refine ⟨⟨(erase_subset a U').trans hUX, ?_⟩, hUX haU, notMem_erase a U'⟩
-      rw [card_erase_of_mem haU, hUc, Nat.add_sub_cancel]
-    · rintro ⟨U, a⟩ hp
-      simp only [mem_sigma, mem_sdiff] at hp
-      ext <;> simp [erase_insert hp.2.2]
-    · rintro ⟨U', a⟩ hq
-      simp only [mem_sigma] at hq
-      ext <;> simp [insert_erase hq.2]
-    · rintro ⟨U, a⟩ _
-      rfl
-  have hR : ∑ U' ∈ powersetCard (r + 1) X, ∑ _a ∈ U', h U' =
-      ((r + 1 : ℕ) : ℝ) * ∑ U' ∈ powersetCard (r + 1) X, h U' := by
-    rw [Finset.mul_sum]
-    refine Finset.sum_congr rfl fun U' hU' => ?_
-    rw [mem_powersetCard] at hU'
-    rw [Finset.sum_const, nsmul_eq_mul, hU'.2]
-  rw [hL, ← hR]
-  exact hle.trans hbij.le
-
-private lemma avg_step {n : ℕ} (X : Finset (Fin n)) (h : Finset (Fin n) → ℝ)
-    (hh : Monotone h) {r : ℕ} (hr : r + 1 ≤ X.card) :
-    (∑ U ∈ powersetCard r X, h U) / (X.card.choose r : ℝ) ≤
-      (∑ U' ∈ powersetCard (r + 1) X, h U') / (X.card.choose (r + 1) : ℝ) := by
-  have hcr : (0 : ℝ) < X.card.choose r := by exact_mod_cast Nat.choose_pos (by omega)
-  have hcr1 : (0 : ℝ) < X.card.choose (r + 1) := by exact_mod_cast Nat.choose_pos hr
-  have hr1_pos : (0 : ℝ) < ((r + 1 : ℕ) : ℝ) := by positivity
-  rw [div_le_div_iff₀ hcr hcr1]
-  have hdc := double_count_step X h hh r
-  have hmul : (X.card.choose r : ℝ) * (((X.card - r : ℕ) : ℝ) * ∑ U ∈ powersetCard r X, h U) ≤
-      (X.card.choose r : ℝ) * (((r + 1 : ℕ) : ℝ) * ∑ U' ∈ powersetCard (r + 1) X, h U') :=
-    mul_le_mul_of_nonneg_left hdc (le_of_lt hcr)
-  have hch : (X.card.choose (r + 1) : ℝ) * ((r + 1 : ℕ) : ℝ) =
-      (X.card.choose r : ℝ) * ((X.card - r : ℕ) : ℝ) := by
-    exact_mod_cast Nat.choose_succ_right_eq X.card r
-  have hmul2 : ((r + 1 : ℕ) : ℝ) * ((∑ U ∈ powersetCard r X, h U) * (X.card.choose (r + 1) : ℝ)) ≤
-      ((r + 1 : ℕ) : ℝ) * ((∑ U' ∈ powersetCard (r + 1) X, h U') * (X.card.choose r : ℝ)) := by
+theorem layer_average_mono (A : Finset α) (f : Finset α → ℝ) (hf : Monotone f)
+    {i j : ℕ} (hij : i ≤ j) (hj : j ≤ A.card) : layerAvg A f i ≤ layerAvg A f j := by
+  classical
+  let I := A.powersetCard i
+  let J := A.powersetCard j
+  let m : ℝ := (A.card - i).choose (j - i)
+  let k : ℝ := j.choose i
+  have row (U : Finset α) (hU : U ∈ I) :
+      (∑ V ∈ J, if U ⊆ V then f U else 0) = f U * m := by
+    obtain ⟨hUA,hUi⟩ := Finset.mem_powersetCard.mp hU
+    rw [← Finset.sum_filter]
+    simp [J,m,Finset.card_filter_powersetCard_subset U A j hUA (hUi.trans_le hij),hUi,mul_comm]
+  have col (V : Finset α) (hV : V ∈ J) :
+      (∑ U ∈ I, if U ⊆ V then f V else 0) = f V * k := by
+    obtain ⟨hVA,hVj⟩ := Finset.mem_powersetCard.mp hV
+    have eq : I.filter (· ⊆ V) = V.powersetCard i := by
+      ext U
+      simp only [I,Finset.mem_filter,Finset.mem_powersetCard]
+      exact ⟨fun h => ⟨h.2,h.1.2⟩, fun h => ⟨⟨h.1.trans hVA,h.2⟩,h.1⟩⟩
+    rw [← Finset.sum_filter,eq]
+    simp [k,hVj,mul_comm]
+  have h : (∑ U ∈ I, f U) * m ≤ (∑ V ∈ J, f V) * k := by
     calc
-      ((r + 1 : ℕ) : ℝ) * ((∑ U ∈ powersetCard r X, h U) * (X.card.choose (r + 1) : ℝ))
-          = ((X.card.choose (r + 1) : ℝ) * ((r + 1 : ℕ) : ℝ)) * ∑ U ∈ powersetCard r X, h U := by
-            ring
-      _ = (X.card.choose r : ℝ) * (((X.card - r : ℕ) : ℝ) * ∑ U ∈ powersetCard r X, h U) := by
-            rw [hch]; ring
-      _ ≤ (X.card.choose r : ℝ) * (((r + 1 : ℕ) : ℝ) * ∑ U' ∈ powersetCard (r + 1) X, h U') := hmul
-      _ = ((r + 1 : ℕ) : ℝ) * ((∑ U' ∈ powersetCard (r + 1) X, h U') * (X.card.choose r : ℝ)) := by
-            ring
-  exact le_of_mul_le_mul_left hmul2 hr1_pos
+      _ = ∑ U ∈ I, ∑ V ∈ J, if U ⊆ V then f U else 0 := by
+        rw [Finset.sum_mul]
+        exact Finset.sum_congr rfl (fun U hU => (row U hU).symm)
+      _ ≤ ∑ U ∈ I, ∑ V ∈ J, if U ⊆ V then f V else 0 := by
+        exact Finset.sum_le_sum fun U _ => Finset.sum_le_sum fun V _ =>
+          by split_ifs with hs; exact hf hs; rfl
+      _ = _ := by
+        rw [Finset.sum_comm,Finset.sum_mul]
+        exact Finset.sum_congr rfl col
+  have ci : 0 < (I.card:ℝ) := by
+    exact_mod_cast (Finset.card_powersetCard i A).symm ▸ Nat.choose_pos (hij.trans hj)
+  have cj : 0 < (J.card:ℝ) := by
+    exact_mod_cast (Finset.card_powersetCard j A).symm ▸ Nat.choose_pos hj
+  have hk : 0 < k := by
+    dsimp [k]
+    exact_mod_cast Nat.choose_pos hij
+  have balance : (J.card:ℝ)*k = (I.card:ℝ)*m := by
+    simpa only [J,I,k,m,Finset.card_powersetCard,←Nat.cast_mul] using
+      congrArg ((↑) : ℕ → ℝ) (Nat.choose_mul (n:=A.card) hij)
+  apply (div_le_div_iff₀ ci cj).2
+  apply (mul_le_mul_iff_left₀ hk).mp
+  calc
+    _ = ((∑ U ∈ I, f U)*m)*I.card := by
+      change ((∑ U ∈ I, f U)*J.card)*k = _
+      rw [mul_assoc,balance]
+      ring
+    _ ≤ ((∑ V ∈ J, f V)*k)*I.card := mul_le_mul_of_nonneg_right h ci.le
+    _ = _ := by ring
+end OMA.S_mo_311217
 
-private lemma avg_mono {n : ℕ} (X : Finset (Fin n)) (h : Finset (Fin n) → ℝ)
-    (hh : Monotone h) {r s : ℕ} (hrs : r ≤ s) (hs : s ≤ X.card) :
-    (∑ U ∈ powersetCard r X, h U) / (X.card.choose r : ℝ) ≤
-      (∑ U' ∈ powersetCard s X, h U') / (X.card.choose s : ℝ) := by
-  obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le hrs
-  clear hrs
-  induction d with
-  | zero => simp
-  | succ d ih =>
-    exact (ih (by omega)).trans (avg_step X h hh (by omega))
+namespace OMA.S_mo_311217
+open Finset
 
-private lemma weighted_chebyshev (I : Finset ℕ) (w μ ψ : ℕ → ℝ)
-    (hw : ∀ r ∈ I, 0 ≤ w r)
-    (hμ : MonotoneOn μ I)
-    (hψ : AntitoneOn ψ I) :
-    (∑ r ∈ I, w r) * (∑ r ∈ I, w r * μ r * ψ r) ≤
-      (∑ r ∈ I, w r * μ r) * (∑ r ∈ I, w r * ψ r) := by
-  have hnonneg : 0 ≤ ∑ r ∈ I, ∑ s ∈ I, w r * w s * (μ r - μ s) * (ψ s - ψ r) := by
-    refine Finset.sum_nonneg fun r hr => Finset.sum_nonneg fun s hs => ?_
-    have hwr : 0 ≤ w r := hw r hr
-    have hws : 0 ≤ w s := hw s hs
-    have hprod : 0 ≤ (μ r - μ s) * (ψ s - ψ r) := by
-      rcases le_total r s with hrs | hsr
-      · have h1 : μ r - μ s ≤ 0 := sub_nonpos.mpr (hμ hr hs hrs)
-        have h2 : ψ s - ψ r ≤ 0 := sub_nonpos.mpr (hψ hr hs hrs)
-        exact mul_nonneg_of_nonpos_of_nonpos h1 h2
-      · have h1 : 0 ≤ μ r - μ s := sub_nonneg.mpr (hμ hs hr hsr)
-        have h2 : 0 ≤ ψ s - ψ r := sub_nonneg.mpr (hψ hs hr hsr)
-        exact mul_nonneg h1 h2
-    rw [mul_assoc]
-    exact mul_nonneg (mul_nonneg hwr hws) hprod
-  have hid : ∑ r ∈ I, ∑ s ∈ I, w r * w s * (μ r - μ s) * (ψ s - ψ r) =
-      2 * ((∑ r ∈ I, w r * μ r) * (∑ r ∈ I, w r * ψ r) -
-        (∑ r ∈ I, w r) * (∑ r ∈ I, w r * μ r * ψ r)) := by
-    have hstep : ∀ r s : ℕ, w r * w s * (μ r - μ s) * (ψ s - ψ r) =
-        (w r * μ r) * (w s * ψ s) + (w s * μ s) * (w r * ψ r) -
-          w r * (w s * μ s * ψ s) - w s * (w r * μ r * ψ r) := fun r s => by ring
-    simp only [hstep, Finset.sum_sub_distrib, Finset.sum_add_distrib, ← Finset.mul_sum,
-      ← Finset.sum_mul]
-    ring
-  linarith
-
-private lemma sum_powersetCard_split {n m : ℕ} (_hm : m ≤ n) {A B : Finset (Fin n)}
-    (hAB : Disjoint A B) (φ ψ : Finset (Fin n) → ℝ) :
-    ∑ S ∈ powersetCard m (Finset.univ : Finset (Fin n)), φ (S ∩ A) * ψ (S ∩ B) =
-      ∑ r ∈ (Finset.range (m + 1)).filter (fun r => r ≤ A.card ∧ m - r ≤ (Aᶜ).card),
-        (∑ U ∈ powersetCard r A, φ U) * (∑ T ∈ powersetCard (m - r) (Aᶜ), ψ (T ∩ B)) := by
-  let I := (Finset.range (m + 1)).filter fun r => r ≤ A.card ∧ m - r ≤ (Aᶜ).card
-  have hiu : ∀ S : Finset (Fin n), S ∩ A ∪ S ∩ Aᶜ = S := by
-    intro S
-    ext x
-    simp only [mem_union, mem_inter, mem_compl]
-    tauto
-  have hmaps : ∀ S ∈ powersetCard m (Finset.univ : Finset (Fin n)), (S ∩ A).card ∈ I := by
-    intro S hS
-    rw [mem_powersetCard] at hS
-    have hsplit : S.card = (S ∩ A).card + (S ∩ Aᶜ).card := by
-      have hdisj : Disjoint (S ∩ A) (S ∩ Aᶜ) := by
-        rw [disjoint_left]
-        intro x hx1 hx2
-        rw [mem_inter] at hx1 hx2
-        exact (mem_compl.mp hx2.2) hx1.2
-      rw [← card_union_of_disjoint hdisj, hiu]
-    have hle_m : (S ∩ A).card ≤ m := (card_le_card inter_subset_left).trans_eq hS.2
-    have hle_A : (S ∩ A).card ≤ A.card := card_le_card inter_subset_right
-    have hle_Ac : m - (S ∩ A).card ≤ (Aᶜ).card := by
-      have hc : (S ∩ Aᶜ).card = m - (S ∩ A).card := by omega
-      rw [← hc]
-      exact card_le_card inter_subset_right
-    simp only [I, mem_filter, mem_range]
-    exact ⟨by omega, hle_A, hle_Ac⟩
-  rw [← Finset.sum_fiberwise_of_maps_to hmaps (fun S => φ (S ∩ A) * ψ (S ∩ B))]
-  refine Finset.sum_congr rfl fun r hr => ?_
-  simp only [mem_filter, mem_range] at hr
-  have hrm : r ≤ m := by omega
-  rw [Finset.sum_mul_sum, ← Finset.sum_product']
-  refine Finset.sum_nbij' (fun S => (S ∩ A, S ∩ Aᶜ)) (fun p => p.1 ∪ p.2) ?_ ?_ ?_ ?_ ?_
-  · intro S hS
-    simp only [mem_filter, mem_powersetCard, mem_product] at hS ⊢
-    rcases hS with ⟨⟨_, hSc⟩, hSAc⟩
-    have hsplit : S.card = (S ∩ A).card + (S ∩ Aᶜ).card := by
-      have hdisj : Disjoint (S ∩ A) (S ∩ Aᶜ) := by
-        rw [disjoint_left]
-        intro x hx1 hx2
-        rw [mem_inter] at hx1 hx2
-        exact (mem_compl.mp hx2.2) hx1.2
-      rw [← card_union_of_disjoint hdisj, hiu]
-    exact ⟨⟨inter_subset_right, hSAc⟩, ⟨inter_subset_right, by omega⟩⟩
-  · rintro ⟨U, T⟩ hp
-    simp only [mem_product, mem_powersetCard, mem_filter] at hp ⊢
-    rcases hp with ⟨⟨hUA, hUc⟩, ⟨hTAc, hTc⟩⟩
-    have hdisj : Disjoint U T := by
-      rw [disjoint_left]
-      intro x hxU hxT
-      exact (mem_compl.mp (hTAc hxT)) (hUA hxU)
-    have hcard : (U ∪ T).card = m := by
-      rw [card_union_of_disjoint hdisj, hUc, hTc]
+theorem split_sum {α : Type*} [DecidableEq α] (A C : Finset α) (h : Disjoint A C)
+    (m : ℕ) (H : Finset α → ℝ) :
+    (∑ S ∈ (A ∪ C).powersetCard m, H S) =
+      ∑ i ∈ Finset.range (m+1), ∑ U ∈ A.powersetCard i, ∑ V ∈ C.powersetCard (m-i), H (U∪V) := by
+  classical
+  let K := (A∪C).powersetCard m
+  have cover {S : Finset α} (hs : S ∈ K) : (S ∩ A) ∪ (S ∩ C) = S := by
+    rw [←Finset.inter_union_distrib_left]
+    exact Finset.inter_eq_left.mpr (Finset.mem_powersetCard.mp hs).1
+  have subcard (S : Finset α) (hs : S ∈ K) : (S ∩ A).card ∈ Finset.range (m+1) := by
+    have hz := Finset.card_le_card (Finset.inter_subset_left (s₁:=S) (s₂:=A))
+    rw [(Finset.mem_powersetCard.mp hs).2] at hz
+    exact Finset.mem_range.mpr (by omega)
+  rw [←Finset.sum_fiberwise_of_maps_to subcard H]
+  apply Finset.sum_congr rfl
+  intro i hi
+  have him : i ≤ m := by simpa only [Finset.mem_range,Nat.lt_succ_iff] using hi
+  rw [←Finset.sum_product']
+  let T := (A.powersetCard i) ×ˢ (C.powersetCard (m-i))
+  have parts (p : Finset α × Finset α) (hp : p ∈ T) :
+      (p.1 ∪ p.2) ∩ A = p.1 ∧ (p.1 ∪ p.2) ∩ C = p.2 := by
+    obtain ⟨hu,hv⟩ := Finset.mem_product.mp hp
+    have huA := (Finset.mem_powersetCard.mp hu).1
+    have hvC := (Finset.mem_powersetCard.mp hv).1
+    have hVA := Finset.disjoint_iff_inter_eq_empty.mp (h.symm.mono_left hvC)
+    have hUC := Finset.disjoint_iff_inter_eq_empty.mp (h.mono_left huA)
+    simp [Finset.union_inter_distrib_right,Finset.inter_eq_left.mpr huA,
+      Finset.inter_eq_left.mpr hvC,hVA,hUC]
+  apply Finset.sum_bij' (fun S _ => (S ∩ A,S ∩ C)) (fun p _ => p.1 ∪ p.2)
+  · intro S hs
+    obtain ⟨hS,hiS⟩ := Finset.mem_filter.mp hs
+    have ds : Disjoint (S∩A) (S∩C) := h.mono Finset.inter_subset_right Finset.inter_subset_right
+    have he := Finset.card_union_of_disjoint ds
+    rw [cover hS,(Finset.mem_powersetCard.mp hS).2,hiS] at he
+    exact Finset.mem_product.mpr ⟨Finset.mem_powersetCard.mpr ⟨Finset.inter_subset_right,hiS⟩,
+      Finset.mem_powersetCard.mpr ⟨Finset.inter_subset_right,by change (S ∩ C).card = m-i; omega⟩⟩
+  · intro p hp
+    obtain ⟨hu,hv⟩ := Finset.mem_product.mp hp
+    obtain ⟨hUA,hUi⟩ := Finset.mem_powersetCard.mp hu
+    obtain ⟨hVC,hVi⟩ := Finset.mem_powersetCard.mp hv
+    refine Finset.mem_filter.mpr ⟨Finset.mem_powersetCard.mpr ⟨Finset.union_subset_union hUA hVC,?_⟩,?_⟩
+    · rw [Finset.card_union_of_disjoint (h.mono hUA hVC),hUi,hVi]
       omega
-    have hinter : (U ∪ T) ∩ A = U := by
-      ext x
-      simp only [mem_inter, mem_union]
-      constructor
-      · rintro ⟨hxU | hxT, hxA⟩
-        · exact hxU
-        · exact absurd hxA (mem_compl.mp (hTAc hxT))
-      · intro hxU
-        exact ⟨Or.inl hxU, hUA hxU⟩
-    exact ⟨⟨subset_univ _, hcard⟩, by rw [hinter, hUc]⟩
-  · intro S _
-    exact hiu S
-  · rintro ⟨U, T⟩ hp
-    simp only [mem_product, mem_powersetCard] at hp
-    rcases hp with ⟨⟨hUA, _⟩, ⟨hTAc, _⟩⟩
-    ext x
-    · simp only [mem_inter, mem_union]
-      constructor
-      · rintro ⟨hxU | hxT, hxA⟩
-        · exact hxU
-        · exact absurd hxA (mem_compl.mp (hTAc hxT))
-      · intro hxU
-        exact ⟨Or.inl hxU, hUA hxU⟩
-    · simp only [mem_inter, mem_union]
-      constructor
-      · rintro ⟨hxU | hxT, hxAc⟩
-        · exact absurd (hUA hxU) (mem_compl.mp hxAc)
-        · exact hxT
-      · intro hxT
-        exact ⟨Or.inr hxT, hTAc hxT⟩
-  · intro S _
-    congr 2
-    ext x
-    simp only [mem_inter, mem_compl]
-    have hdisj := Finset.disjoint_left.mp hAB
-    tauto
+    · simpa only [(parts p hp).1] using hUi
+  · intro S hs
+    exact cover (Finset.mem_filter.mp hs).1
+  · intro p hp
+    exact Prod.ext (parts p hp).1 (parts p hp).2
+  · intro S hs
+    rw [cover (Finset.mem_filter.mp hs).1]
+end OMA.S_mo_311217
 
-private lemma main_proof : ∀ (n k m : ℕ), k ≤ n → m ≤ n → ∀ A B : Finset (Fin n),
-    (∀ i ∈ A ∪ B, i.val < k) → Disjoint A B →
-    ∀ f g : Finset (Fin n) → ℝ, Monotone f → Monotone g →
+namespace OMA.S_mo_311217
+open Finset
+noncomputable section
+
+private lemma weighted_covariance (s : Finset ℕ) (w a b : ℕ → ℝ)
+    (hw : ∀ i, 0 ≤ w i)
+    (hop : ∀ i ∈ s, ∀ j ∈ s, w i ≠ 0 → w j ≠ 0 → 0 ≤ (a i-a j)*(b j-b i)) :
+    (∑ i ∈ s, w i)*(∑ i ∈ s, w i*a i*b i) ≤
+      (∑ i ∈ s, w i*a i)*(∑ i ∈ s, w i*b i) := by
+  have hterm (i : ℕ) (hi : i∈s) (j : ℕ) (hj : j∈s) :
+      0 ≤ (w i*a i)*(w j*b j) + (w i*b i)*(w j*a j) -
+        w i*(w j*a j*b j) - (w i*a i*b i)*w j := by
+    by_cases h : w i=0
+    · simp [h]
+    by_cases h' : w j=0
+    · simp [h']
+    have hprod := mul_nonneg (mul_nonneg (hw i) (hw j)) (hop i hi j hj h h')
+    linarith only [hprod]
+  have pos := Finset.sum_nonneg (fun i hi => Finset.sum_nonneg (hterm i hi))
+  have cross (u v : ℕ→ℝ) :
+      (∑ i ∈ s, ∑ j ∈ s, u i*v j) = (∑ i ∈ s, u i)*(∑ j ∈ s, v j) := by
+    simp only [← Finset.mul_sum,← Finset.sum_mul]
+  simp only [Finset.sum_sub_distrib,Finset.sum_add_distrib] at pos
+  rw [cross (fun i => w i*a i) (fun i => w i*b i),cross (fun i => w i*b i) (fun i => w i*a i),
+    cross w (fun i => w i*a i*b i),cross (fun i => w i*a i*b i) w] at pos
+  linarith only [pos]
+
+variable {α : Type*} [DecidableEq α]
+
+private lemma layer_sum_eq (A : Finset α) (f : Finset α→ℝ) (i : ℕ) :
+    (∑ U ∈ A.powersetCard i, f U) = ((A.powersetCard i).card : ℝ)*layerAvg A f i := by
+  by_cases h : A.powersetCard i=∅
+  · simp [h,layerAvg]
+  · have hc : ((A.powersetCard i).card : ℝ)≠0 := by
+      exact_mod_cast Finset.card_ne_zero.mpr (Finset.nonempty_iff_ne_empty.mpr h)
+    unfold layerAvg
+    field_simp
+
+private lemma slice_factor (A C : Finset α) (h : Disjoint A C) (m : ℕ)
+    (f g : Finset α → ℝ) :
+    (∑ S ∈ (A∪C).powersetCard m, f (S∩A)*g (S∩C)) =
+      ∑ i ∈ range (m+1), (∑ U ∈ A.powersetCard i, f U)*(∑ V ∈ C.powersetCard (m-i), g V) := by
+  rw [split_sum A C h]
+  apply Finset.sum_congr rfl
+  intro i _
+  rw [Finset.sum_mul]
+  apply Finset.sum_congr rfl
+  intro U hU
+  rw [Finset.mul_sum]
+  apply Finset.sum_congr rfl
+  intro V hV
+  have ua := (Finset.mem_powersetCard.mp hU).1
+  have vc := (Finset.mem_powersetCard.mp hV).1
+  have h₁ : (U∪V)∩A=U := by
+    rw [Finset.union_inter_distrib_right,Finset.inter_eq_left.mpr ua,
+      Finset.disjoint_iff_inter_eq_empty.mp (h.symm.mono_left vc),Finset.union_empty]
+  have h₂ : (U∪V)∩C=V := by
+    rw [Finset.union_inter_distrib_right,Finset.inter_eq_left.mpr vc,
+      Finset.disjoint_iff_inter_eq_empty.mp (h.mono_left ua),Finset.empty_union]
+  rw [h₁,h₂]
+
+theorem subset_covariance (A C : Finset α) (h : Disjoint A C) (m : ℕ)
+    (f g : Finset α→ℝ) (hf : Monotone f) (hg : Monotone g) :
+    (((A∪C).powersetCard m).card : ℝ)*(∑ S ∈ (A∪C).powersetCard m, f (S∩A)*g (S∩C)) ≤
+      (∑ S ∈ (A∪C).powersetCard m, f (S∩A))*(∑ S ∈ (A∪C).powersetCard m, g (S∩C)) := by
+  let w (i : ℕ) : ℝ := ((A.powersetCard i).card : ℝ)*((C.powersetCard (m-i)).card : ℝ)
+  let a (i : ℕ) := layerAvg A f i
+  let b (i : ℕ) := layerAvg C g (m-i)
+  have h0 := slice_factor A C h m (fun _ => 1) (fun _ => 1)
+  have h1 := slice_factor A C h m f (fun _ => 1)
+  have h2 := slice_factor A C h m (fun _ => 1) g
+  have h12 := slice_factor A C h m f g
+  simp only [one_mul,mul_one,Finset.sum_const,nsmul_eq_mul] at h0 h1 h2
+  rw [h0,h1,h2,h12]
+  have upper (D : Finset α) (i : ℕ) (hi : ((D.powersetCard i).card:ℝ)≠0) : i≤D.card := by
+    by_contra! bad
+    exact hi (by simp [Finset.card_powersetCard,Nat.choose_eq_zero_of_lt bad])
+  have hm (i j : ℕ) (wi : w i≠0) (wj : w j≠0) (hij : i≤j) : a i≤a j ∧ b j≤b i := by
+    exact ⟨layer_average_mono A f hf hij (upper A j (left_ne_zero_of_mul wj)),
+      layer_average_mono C g hg (Nat.sub_le_sub_left hij _) (upper C (m-i) (right_ne_zero_of_mul wi))⟩
+  have hh := weighted_covariance (range (m+1)) w a b (fun i => by dsimp [w];positivity)
+    (by
+      intro i _ j _ wi wj
+      rcases le_total i j with hij|hji
+      · obtain ⟨ha,hb⟩ := hm i j wi wj hij
+        exact mul_nonneg_of_nonpos_of_nonpos (sub_nonpos.mpr ha) (sub_nonpos.mpr hb)
+      · obtain ⟨ha,hb⟩ := hm j i wj wi hji
+        exact mul_nonneg (sub_nonneg.mpr ha) (sub_nonneg.mpr hb))
+  simp_rw [layer_sum_eq A f,layer_sum_eq C g]
+  simpa only [a,b,w,mul_assoc,mul_left_comm,mul_comm] using hh
+
+end
+end OMA.S_mo_311217
+
+namespace OMA.S_mo_311217
+
+private lemma success_card {n m : ℕ} (hm : m≤n) (σ : Equiv.Perm (Fin n)) :
+    (successSet m σ).card=m := by
+  classical
+  let e : successSet m σ ≃ Fin m :=
+    { toFun := fun i => ⟨(σ i.1).val,(Finset.mem_filter.mp i.2).2⟩
+      invFun := fun j => ⟨σ.symm (j.castLE hm),by simp [successSet]⟩
+      left_inv := fun i => by apply Subtype.ext;apply σ.injective;simp
+      right_inv := fun j => by apply Fin.ext;simp }
+  simpa using Fintype.card_congr e
+
+private lemma perm_sends {n : ℕ} (s t : Finset (Fin n)) (hc : s.card=t.card) :
+    ∃ e : Equiv.Perm (Fin n), ∀ i, e i ∈ t ↔ i ∈ s := by
+  classical
+  let f : s ≃ t := Finset.equivOfCardEq hc
+  let g : {i : Fin n // i ∉ s} ≃ {i : Fin n // i ∉ t} :=
+    Fintype.equivOfCardEq (by simp [Fintype.card_subtype_compl,hc])
+  let e := Equiv.subtypeCongr (p:=fun i => i∈s) (q:=fun i => i∈t) f g
+  refine ⟨e,?_⟩
+  intro i
+  by_cases hi : i ∈ s
+  · simp [e,Equiv.subtypeCongr,Equiv.sumCompl_symm_apply_of_pos hi,hi]
+  · simpa [e,Equiv.subtypeCongr,Equiv.sumCompl_symm_apply_of_neg hi,hi] using (g ⟨i,hi⟩).property
+
+lemma uniform_successSet (n m : ℕ) (hm : m≤n) : ∃ c : ℕ, ∀ H : Finset (Fin n) → ℝ,
+    (∑ σ : Equiv.Perm (Fin n), H (successSet m σ)) =
+      (c:ℝ) * ∑ S ∈ (Finset.univ : Finset (Fin n)).powersetCard m, H S := by
+  classical
+  let I := successSet m (Equiv.refl (Fin n))
+  let fiber (s : Finset (Fin n)) := Finset.univ.filter (fun σ : Equiv.Perm (Fin n) => successSet m σ=s)
+  have hcard (s : Finset (Fin n)) (hs : s.card=m) : (fiber I).card=(fiber s).card := by
+    obtain ⟨e,he⟩ := perm_sends s I (hs.trans (success_card hm _).symm)
+    let J : Equiv.Perm (Equiv.Perm (Fin n)) :=
+      {toFun := fun σ => e.trans σ
+       invFun := fun σ => e.symm.trans σ
+       left_inv := fun σ => by ext;simp
+       right_inv := fun σ => by ext;simp}
+    have J_apply (σ : Equiv.Perm (Fin n)) (i : Fin n) : (J σ) i=σ (e i) := rfl
+    apply Finset.card_bijective J J.bijective
+    intro σ
+    simp only [fiber,Finset.mem_filter,Finset.mem_univ,true_and]
+    constructor
+    · intro h;ext i
+      simpa only [successSet,Finset.mem_filter,Finset.mem_univ,true_and,J_apply] using
+        (Finset.ext_iff.mp h (e i)).trans (he i)
+    · intro h;ext i
+      have h' := (Finset.ext_iff.mp h (e.symm i)).trans (he (e.symm i)).symm
+      simpa only [successSet,Finset.mem_filter,Finset.mem_univ,true_and,J_apply,
+        Equiv.apply_symm_apply] using h'
+  refine ⟨(fiber I).card,?_⟩
+  intro H
+  let U := (Finset.univ : Finset (Fin n)).powersetCard m
+  have maps (σ : Equiv.Perm (Fin n)) (_ : σ ∈ Finset.univ) : successSet m σ ∈ U := by
+    simp [U,success_card hm]
+  rw [← Finset.sum_fiberwise_of_maps_to maps (fun σ => H (successSet m σ)),Finset.mul_sum]
+  apply Finset.sum_congr rfl
+  intro s hs
+  have hS : s.card=m := (Finset.mem_powersetCard.mp hs).2
+  calc
+    _ = ∑ _σ ∈ fiber s, H s := by
+      apply Finset.sum_congr rfl;intro σ hσ
+      exact congrArg H (Finset.mem_filter.mp hσ).2
+    _ = _ := by rw [Finset.sum_const, nsmul_eq_mul,← hcard s hS]
+
+end OMA.S_mo_311217
+
+namespace OMA.S_mo_311217
+open Finset
+
+theorem sample_covariance (n m : ℕ) (hm : m≤n) (A B : Finset (Fin n)) (hd : Disjoint A B)
+    (f g : Finset (Fin n) → ℝ) (hf : Monotone f) (hg : Monotone g) :
     (Fintype.card (Equiv.Perm (Fin n)) : ℝ) *
         (∑ σ : Equiv.Perm (Fin n), f (successSet m σ ∩ A) * g (successSet m σ ∩ B)) ≤
       (∑ σ : Equiv.Perm (Fin n), f (successSet m σ ∩ A)) *
       (∑ σ : Equiv.Perm (Fin n), g (successSet m σ ∩ B)) := by
-  intro n k m _hm_k hm A B _hk hAB f g hf hg
-  obtain ⟨c, hc_pos, hcard_perm, hperm⟩ := sum_perm_successSet (n := n) (m := m) hm
-  have hc_real_pos : (0 : ℝ) < c := by exact_mod_cast hc_pos
-  have hLHS : ∑ σ : Equiv.Perm (Fin n), f (successSet m σ ∩ A) * g (successSet m σ ∩ B) =
-      (c : ℝ) * ∑ S ∈ powersetCard m (Finset.univ : Finset (Fin n)), f (S ∩ A) * g (S ∩ B) :=
-    hperm fun S => f (S ∩ A) * g (S ∩ B)
-  have hf_sum : ∑ σ : Equiv.Perm (Fin n), f (successSet m σ ∩ A) =
-      (c : ℝ) * ∑ S ∈ powersetCard m (Finset.univ : Finset (Fin n)), f (S ∩ A) :=
-    hperm fun S => f (S ∩ A)
-  have hg_sum : ∑ σ : Equiv.Perm (Fin n), g (successSet m σ ∩ B) =
-      (c : ℝ) * ∑ S ∈ powersetCard m (Finset.univ : Finset (Fin n)), g (S ∩ B) :=
-    hperm fun S => g (S ∩ B)
-  have hcard_R : (Fintype.card (Equiv.Perm (Fin n)) : ℝ) = (c : ℝ) * (Nat.choose n m : ℝ) := by
-    exact_mod_cast hcard_perm
-  rw [hcard_R, hLHS, hf_sum, hg_sum]
-  have hsplit_fg := sum_powersetCard_split hm hAB f g
-  have hsplit_f := sum_powersetCard_split hm hAB f (fun _ => 1)
-  have hsplit_g := sum_powersetCard_split hm hAB (fun _ => 1) g
-  have hsplit_1 := sum_powersetCard_split hm hAB (fun _ => 1) (fun _ => 1)
-  simp only [mul_one, one_mul, Finset.sum_const, Finset.card_powersetCard, nsmul_eq_mul] at hsplit_f hsplit_g hsplit_1
-  rw [Finset.card_univ, Fintype.card_fin] at hsplit_1
-  let I := (Finset.range (m + 1)).filter fun r => r ≤ A.card ∧ m - r ≤ (Aᶜ).card
-  let w : ℕ → ℝ := fun r => (A.card.choose r : ℝ) * ((Aᶜ).card.choose (m - r) : ℝ)
-  let μ : ℕ → ℝ := fun r => (∑ U ∈ powersetCard r A, f U) / (A.card.choose r : ℝ)
-  let ψ : ℕ → ℝ := fun r => (∑ T ∈ powersetCard (m - r) (Aᶜ), g (T ∩ B)) / ((Aᶜ).card.choose (m - r) : ℝ)
-  have hw_nonneg : ∀ r ∈ I, 0 ≤ w r := fun _ _ => by positivity
-  have hμ_mono : MonotoneOn μ I := by
-    intro r hr s hs hrs
-    rw [Finset.mem_coe, mem_filter, mem_range] at hr hs
-    exact avg_mono A f hf hrs hs.2.1
-  have hg_inter : Monotone (fun T : Finset (Fin n) => g (T ∩ B)) :=
-    fun _ _ hT => hg (Finset.inter_subset_inter hT Subset.rfl)
-  have hψ_anti : AntitoneOn ψ I := by
-    intro r hr s hs hrs
-    rw [Finset.mem_coe, mem_filter, mem_range] at hr hs
-    exact avg_mono (Aᶜ) (fun T => g (T ∩ B)) hg_inter (by omega) hr.2.2
-  have hcheb := weighted_chebyshev I w μ ψ hw_nonneg hμ_mono hψ_anti
-  have hw_eq : ∑ r ∈ I, w r = (Nat.choose n m : ℝ) := by
-    rw [hsplit_1]
-  have hwμ_eq : ∑ r ∈ I, w r * μ r =
-      ∑ S ∈ powersetCard m (Finset.univ : Finset (Fin n)), f (S ∩ A) := by
-    rw [hsplit_f]
-    refine Finset.sum_congr rfl fun r hr => ?_
-    simp only [mem_filter, mem_range] at hr
-    have hca : (A.card.choose r : ℝ) ≠ 0 := by exact_mod_cast (Nat.choose_pos hr.2.1).ne'
-    dsimp only [w, μ]
-    field_simp [hca]
-  have hwψ_eq : ∑ r ∈ I, w r * ψ r =
-      ∑ S ∈ powersetCard m (Finset.univ : Finset (Fin n)), g (S ∩ B) := by
-    rw [hsplit_g]
-    refine Finset.sum_congr rfl fun r hr => ?_
-    simp only [mem_filter, mem_range] at hr
-    have hcb : ((Aᶜ).card.choose (m - r) : ℝ) ≠ 0 := by
-      exact_mod_cast (Nat.choose_pos hr.2.2).ne'
-    dsimp only [w, ψ]
-    field_simp [hcb]
-  have hwμψ_eq : ∑ r ∈ I, w r * μ r * ψ r =
-      ∑ S ∈ powersetCard m (Finset.univ : Finset (Fin n)), f (S ∩ A) * g (S ∩ B) := by
-    rw [hsplit_fg]
-    refine Finset.sum_congr rfl fun r hr => ?_
-    simp only [mem_filter, mem_range] at hr
-    have hca : (A.card.choose r : ℝ) ≠ 0 := by exact_mod_cast (Nat.choose_pos hr.2.1).ne'
-    have hcb : ((Aᶜ).card.choose (m - r) : ℝ) ≠ 0 := by
-      exact_mod_cast (Nat.choose_pos hr.2.2).ne'
-    dsimp only [w, μ, ψ]
-    field_simp [hca, hcb]
-  rw [hw_eq, hwμ_eq, hwψ_eq, hwμψ_eq] at hcheb
-  have hc2 : (0 : ℝ) ≤ (c : ℝ) * (c : ℝ) := by positivity
-  calc
-    (c : ℝ) * (Nat.choose n m : ℝ) *
-        ((c : ℝ) * ∑ S ∈ powersetCard m (Finset.univ : Finset (Fin n)), f (S ∩ A) * g (S ∩ B))
-        = ((c : ℝ) * (c : ℝ)) * ((Nat.choose n m : ℝ) *
-            ∑ S ∈ powersetCard m (Finset.univ : Finset (Fin n)), f (S ∩ A) * g (S ∩ B)) := by
-          ring
-    _ ≤ ((c : ℝ) * (c : ℝ)) *
-          ((∑ S ∈ powersetCard m (Finset.univ : Finset (Fin n)), f (S ∩ A)) *
-            (∑ S ∈ powersetCard m (Finset.univ : Finset (Fin n)), g (S ∩ B))) :=
-        mul_le_mul_of_nonneg_left hcheb hc2
-    _ = ((c : ℝ) * ∑ S ∈ powersetCard m (Finset.univ : Finset (Fin n)), f (S ∩ A)) *
-          ((c : ℝ) * ∑ S ∈ powersetCard m (Finset.univ : Finset (Fin n)), g (S ∩ B)) := by
-        ring
+  classical
+  have hB : B ⊆ Aᶜ := by
+    intro i hi
+    exact Finset.mem_compl.mpr (fun ha => Finset.disjoint_left.mp hd ha hi)
+  let g' := fun V : Finset (Fin n) => g (V∩B)
+  have hg' : Monotone g' := fun _ _ h => hg (Finset.inter_subset_inter_right h)
+  have hsub := subset_covariance A Aᶜ disjoint_compl_right m f g' hf hg'
+  simp only [g',Finset.union_compl,Finset.inter_assoc,Finset.inter_eq_right.mpr hB] at hsub
+  obtain ⟨c,hc⟩ := uniform_successSet n m hm
+  have hc0 := hc (fun _ => 1)
+  simp only [Finset.sum_const,Finset.card_univ,nsmul_eq_mul,mul_one] at hc0
+  rw [hc0,hc (fun S => f (S∩A)*g (S∩B)),hc (fun S => f (S∩A)),hc (fun S => g (S∩B))]
+  nlinarith only [mul_le_mul_of_nonneg_left hsub (sq_nonneg (c:ℝ))]
 
-end OMA.Mo311217Proof
+end OMA.S_mo_311217
 
-theorem OMA.solution : type_of% @OMA.S_mo_311217.main :=
-  OMA.Mo311217Proof.main_proof
+theorem OMA.solution : type_of% @OMA.S_mo_311217.main := by
+  intro n k m _ hm A B _ hd f g hf hg
+  exact OMA.S_mo_311217.sample_covariance n m hm A B hd f g hf hg
