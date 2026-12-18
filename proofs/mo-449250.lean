@@ -1,482 +1,344 @@
 import OMAStatements.S_mo_449250
-import Mathlib
 
-namespace OMA.P449250
+/-! Ceiling-reduction idea credited to Alex Ravsky, https://mathoverflow.net/a/470076 -/
 
-open OMA.S_mo_449250 MeasureTheory Finset
+namespace OMA.S_mo_449250
+open MeasureTheory Finset
 
-/-! ### The game -/
-
-theorem play_none {m : ℕ} {x : ℝ} {v : Fin (m+1) → ℝ × ℝ}
-    (h : pick x (v 0).1 (v 0).2 = none) : play (m+1) x v = 0 := by
-  simp only [play, h]
-
-theorem play_some {m : ℕ} {x c : ℝ} {v : Fin (m+1) → ℝ × ℝ}
-    (h : pick x (v 0).1 (v 0).2 = some c) :
-    play (m+1) x v = play m (x + c) (fun i => v i.succ) := by
-  simp only [play, h]
-
-theorem pick_none {x a b : ℝ} (h : pick x a b = none) : x < a ∧ x < b := by
+lemma pick_spec {x a b c : ℝ} (h : pick x a b = some c) : c ≤ x ∧ (c = a ∨ c = b) := by
   unfold pick at h
-  split_ifs at h with h1 h2 h3 <;> (try simp at h)
-  exact ⟨lt_of_not_ge h1, lt_of_not_ge h3⟩
+  split_ifs at h with h1 h2 h3 <;> simp only [Option.some.injEq] at h <;> subst h
+  · exact ⟨max_le h1 h2, by rcases le_total a b with h | h <;> simp [h]⟩
+  · exact ⟨h1, Or.inl rfl⟩
+  · exact ⟨h3, Or.inr rfl⟩
 
-theorem pick_some {x a b c : ℝ} (h : pick x a b = some c) :
-    c ≤ x ∧ (a ≤ x → a ≤ c) ∧ (b ≤ x → b ≤ c) ∧ (c = a ∨ c = b) := by
-  unfold pick at h
-  split_ifs at h with h1 h2 h3
-  · simp only [Option.some.injEq] at h
-    subst h
-    refine ⟨max_le h1 h2, fun _ => le_max_left _ _, fun _ => le_max_right _ _, ?_⟩
-    rcases le_total a b with hab | hab
-    · right; exact max_eq_right hab
-    · left; exact max_eq_left hab
-  · simp only [Option.some.injEq] at h
-    subst h
-    exact ⟨h1, fun _ => le_refl _, fun hb => absurd hb h2, Or.inl rfl⟩
-  · simp only [Option.some.injEq] at h
-    subst h
-    exact ⟨h3, fun ha => absurd ha h1, fun _ => le_refl _, Or.inr rfl⟩
+lemma pick_ge {x a b : ℝ} (c : ℝ) (hc : c = a ∨ c = b) (hcx : c ≤ x) :
+    ∃ d, pick x a b = some d ∧ c ≤ d := by
+  unfold pick
+  split_ifs with h1 h2 h3
+  · exact ⟨_, rfl, by rcases hc with rfl | rfl <;> simp⟩
+  · refine ⟨_, rfl, ?_⟩; rcases hc with rfl | rfl
+    · exact le_rfl
+    · exact absurd hcx h2
+  · refine ⟨_, rfl, ?_⟩; rcases hc with rfl | rfl
+    · exact absurd hcx h1
+    · exact le_rfl
+  · rcases hc with rfl | rfl
+    · exact absurd hcx h1
+    · exact absurd hcx h3
 
-theorem play_nonneg : ∀ (m : ℕ) (x : ℝ) (u : Fin m → ℝ × ℝ), 0 ≤ x →
-    (∀ i, 0 ≤ (u i).1 ∧ 0 ≤ (u i).2) → 0 ≤ play m x u := by
-  intro m
-  induction m with
-  | zero => intro x u hx _; simpa [play] using hx
-  | succ m ih =>
-    intro x u hx hu
-    rcases hp : pick x (u 0).1 (u 0).2 with _ | c
-    · rw [play_none hp]
-    · rw [play_some hp]
-      obtain ⟨_, _, _, hc⟩ := pick_some hp
-      have hc0 : 0 ≤ c := by
-        rcases hc with rfl | rfl
-        · exact (hu 0).1
-        · exact (hu 0).2
-      exact ih _ _ (by linarith) (fun i => hu i.succ)
+lemma play_bound : ∀ (n : ℕ) (x : ℝ) (v : Fin n → ℝ × ℝ), 0 ≤ x →
+    (∀ i, 0 ≤ (v i).1 ∧ 0 ≤ (v i).2) → 0 ≤ play n x v ∧ play n x v ≤ 2^n * x
+  | 0, x, v, hx, _ => by simp [play, hx]
+  | n+1, x, v, hx, hv => by
+    simp only [play]
+    split
+    · exact ⟨le_rfl, by positivity⟩
+    · rename_i c hc
+      obtain ⟨h1, h2⟩ := pick_spec hc
+      have c0 : 0 ≤ c := by rcases h2 with rfl | rfl <;> simp [hv 0]
+      obtain ⟨a1, a2⟩ := play_bound n (x+c) (fun i => v i.succ) (by linarith) (fun i => hv _)
+      refine ⟨a1, a2.trans ?_⟩
+      rw [pow_succ]; nlinarith [pow_pos (two_pos (α := ℝ)) n]
 
-theorem play_le : ∀ (m : ℕ) (x : ℝ) (u : Fin m → ℝ × ℝ), 0 ≤ x →
-    (∀ i, 0 ≤ (u i).1 ∧ 0 ≤ (u i).2) → play m x u ≤ x * 2 ^ m := by
-  intro m
-  induction m with
-  | zero => intro x u _ _; simp [play]
-  | succ m ih =>
-    intro x u hx hu
-    rcases hp : pick x (u 0).1 (u 0).2 with _ | c
-    · rw [play_none hp]; positivity
-    · rw [play_some hp]
-      obtain ⟨hcx, _, _, hc⟩ := pick_some hp
-      have hc0 : 0 ≤ c := by
-        rcases hc with rfl | rfl
-        · exact (hu 0).1
-        · exact (hu 0).2
-      have := ih (x + c) (fun i => u i.succ) (by linarith) (fun i => hu i.succ)
-      have h2 : (x + c) * 2 ^ m ≤ (2 * x) * 2 ^ m :=
-        mul_le_mul_of_nonneg_right (by linarith) (by positivity)
-      calc _ ≤ (x + c) * 2 ^ m := this
-        _ ≤ (2 * x) * 2 ^ m := h2
-        _ = x * 2 ^ (m+1) := by ring
-
-/-- the rounded road number -/
-noncomputable def rd (n : ℕ) (a : ℝ) : ℕ := denom n (roundLevel n a)
-
-theorem rd_eq (n : ℕ) (a : ℝ) : rd n a = min (⌈a⌉₊ - 1) (2^n - 1) + 1 := rfl
-
-theorem rd_le_iff (n : ℕ) (a : ℝ) (X : ℕ) (h1 : 1 ≤ X) (h2 : X + 1 ≤ 2^n) :
-    ((rd n a : ℕ) : ℝ) ≤ (X : ℝ) ↔ a ≤ (X : ℝ) := by
-  rw [Nat.cast_le, rd_eq, ← Nat.ceil_le]
+lemma denom_round (N : ℕ) (j : Level N) : roundLevel N (denom N j : ℝ) = j := by
+  apply Fin.ext
+  simp only [roundLevel, denom]
+  have := j.2
+  rw [show ((j.val + 1 : ℕ) : ℝ) = ((j.val + 1 : ℕ) : ℝ) from rfl, Nat.ceil_natCast]
   omega
 
-theorem le_rd (n : ℕ) (a : ℝ) (X : ℕ) (h1 : 1 ≤ X) (h2 : X + 1 ≤ 2^n) (ha : a ≤ (X : ℝ)) :
-    a ≤ ((rd n a : ℕ) : ℝ) := by
-  have hc : ⌈a⌉₊ ≤ X := Nat.ceil_le.2 ha
-  have : ⌈a⌉₊ ≤ rd n a := by rw [rd_eq]; omega
-  exact (Nat.le_ceil a).trans (by exact_mod_cast this)
+/-- rounded value of a real -/
+noncomputable def rd (N : ℕ) (a : ℝ) : ℝ := (denom N (roundLevel N a) : ℝ)
 
-theorem mono (n : ℕ) : ∀ (m : ℕ) (x : ℝ) (X : ℕ) (u : Fin m → ℝ × ℝ), x ≤ X → 1 ≤ X →
-    X * 2^m ≤ 2^n →
-    play m x u ≤ play m (X : ℝ) (fun i => (((rd n (u i).1 : ℕ) : ℝ), ((rd n (u i).2 : ℕ) : ℝ))) := by
-  intro m
-  induction m with
-  | zero => intro x X u hx _ _; simpa [play] using hx
-  | succ m ih =>
-    intro x X u hx hX1 hXn
-    have hX2 : X + 1 ≤ 2^n := by
-      have : X * 2 ≤ X * 2^(m+1) := Nat.mul_le_mul_left _ (by
-        have := Nat.one_le_two_pow (n := m); rw [pow_succ]; omega)
+lemma rd_ge_one (N : ℕ) (a : ℝ) : 1 ≤ rd N a := by
+  simp [rd, denom]
+
+lemma rd_spec (N : ℕ) (a : ℝ) (k : ℕ) (hk1 : 1 ≤ k) (hk2 : k ≤ 2^N) (ha : a ≤ k) :
+    a ≤ rd N a ∧ rd N a ≤ k := by
+  have hc : ⌈a⌉₊ ≤ k := Nat.ceil_le.mpr ha
+  have h2 : 0 < 2^N := by positivity
+  have : denom N (roundLevel N a) = max 1 ⌈a⌉₊ := by
+    simp only [denom, roundLevel]; omega
+  simp only [rd, this]
+  constructor
+  · push_cast
+    exact (Nat.le_ceil a).trans (le_max_right _ _)
+  · exact_mod_cast max_le hk1 hc
+
+lemma rd_nat (N : ℕ) (a : ℝ) : ∃ k : ℕ, rd N a = k ∧ 1 ≤ k ∧ k ≤ 2^N := by
+  refine ⟨denom N (roundLevel N a), rfl, by simp [denom], ?_⟩
+  have := (roundLevel N a).2
+  simp only [denom]; omega
+
+
+lemma dom (N : ℕ) : ∀ (n : ℕ) (x y : ℝ) (v w : Fin n → ℝ × ℝ) (k : ℕ), n ≤ N → y = k → 1 ≤ k →
+    k ≤ 2^(N-n) → x ≤ y → (∀ i, w i = (rd N (v i).1, rd N (v i).2)) → play n x v ≤ play n y w
+  | 0, x, y, v, w, k, _, _, _, _, hxy, _ => by simpa [play] using hxy
+  | n+1, x, y, v, w, k, hn, hy, hk1, hk2, hxy, hw => by
+    have hwnn : ∀ i, 0 ≤ (w i).1 ∧ 0 ≤ (w i).2 := fun i => by
+      rw [hw i]; exact ⟨by linarith [rd_ge_one N (v i).1], by linarith [rd_ge_one N (v i).2]⟩
+    have hy0 : (0:ℝ) ≤ y := by rw [hy]; positivity
+    conv_lhs => simp only [play]
+    split
+    · exact (play_bound (n+1) y w hy0 hwnn).1
+    · rename_i c hc
+      obtain ⟨hcx, hcab⟩ := pick_spec hc
+      have hkN : k ≤ 2^N := hk2.trans (Nat.pow_le_pow_right (by norm_num) (by omega))
+      obtain ⟨r1, r2⟩ := rd_spec N c k hk1 hkN (by rw [← hy]; linarith)
+      have hmem : rd N c = (w 0).1 ∨ rd N c = (w 0).2 := by
+        rw [hw 0]; rcases hcab with rfl | rfl <;> simp
+      obtain ⟨d, hd, hcd⟩ := pick_ge (x := y) (rd N c) hmem (by rw [hy]; exact r2)
+      obtain ⟨hdy, hdab⟩ := pick_spec hd
+      obtain ⟨m, hm, hm1, -⟩ : ∃ m : ℕ, d = m ∧ 1 ≤ m ∧ m ≤ 2^N := by
+        rw [hw 0] at hdab
+        rcases hdab with h | h <;> rw [h] <;> exact rd_nat N _
+      have hmk : m ≤ k := by exact_mod_cast (hm ▸ hy ▸ hdy : (m:ℝ) ≤ k)
+      simp only [play, hd]
+      apply dom N n (x + c) (y + d) _ _ (k + m) (by omega) (by rw [hy, hm]; push_cast; ring)
+        (by omega) _ (by linarith) (fun i => hw _)
+      have : 2^(N-(n+1)) * 2 = 2^(N-n) := by
+        rw [← pow_succ]; congr 1; omega
       omega
-    have hA := rd_le_iff n (u 0).1 X hX1 hX2
-    have hB := rd_le_iff n (u 0).2 X hX1 hX2
-    have hR0 : ∀ i, 0 ≤ (((rd n (u i).1 : ℕ) : ℝ), ((rd n (u i).2 : ℕ) : ℝ)).1 ∧
-        0 ≤ (((rd n (u i).1 : ℕ) : ℝ), ((rd n (u i).2 : ℕ) : ℝ)).2 :=
-      fun i => ⟨Nat.cast_nonneg _, Nat.cast_nonneg _⟩
-    rcases hp : pick x (u 0).1 (u 0).2 with _ | c
-    · rw [play_none hp]
-      exact play_nonneg _ _ _ (Nat.cast_nonneg _) hR0
-    · rw [play_some hp]
-      obtain ⟨hcx, ha, hb, hc⟩ := pick_some hp
-      rcases hP : pick (X : ℝ) ((rd n (u 0).1 : ℕ) : ℝ) ((rd n (u 0).2 : ℕ) : ℝ) with _ | C
-      · exfalso
-        obtain ⟨h1, h2⟩ := pick_none hP
-        rcases hc with rfl | rfl
-        · have := hA.2 (hcx.trans hx); linarith
-        · have := hB.2 (hcx.trans hx); linarith
-      · have hP' : pick (X : ℝ) ((fun i => (((rd n (u i).1 : ℕ) : ℝ),
-            ((rd n (u i).2 : ℕ) : ℝ))) 0).1 ((fun i => (((rd n (u i).1 : ℕ) : ℝ),
-            ((rd n (u i).2 : ℕ) : ℝ))) 0).2 = some C := hP
-        rw [play_some hP']
-        obtain ⟨hCX, hA', hB', hC⟩ := pick_some hP
-        obtain ⟨k, hk, hkX⟩ : ∃ k : ℕ, C = (k : ℝ) ∧ k ≤ X := by
-          rcases hC with h | h
-          · exact ⟨_, h, by exact_mod_cast (h ▸ hCX)⟩
-          · exact ⟨_, h, by exact_mod_cast (h ▸ hCX)⟩
-        have hcC : c ≤ C := by
-          rcases hc with rfl | rfl
-          · have h1 := hcx.trans hx
-            exact (le_rd n _ X hX1 hX2 h1).trans (hA' (hA.2 h1))
-          · have h1 := hcx.trans hx
-            exact (le_rd n _ X hX1 hX2 h1).trans (hB' (hB.2 h1))
-        have := ih (x + c) (X + k) (fun i => u i.succ) (by push_cast; linarith)
-          (by omega) (by
-            have : (X + k) * 2^m ≤ (X + X) * 2^m := Nat.mul_le_mul_right _ (by omega)
-            rw [pow_succ] at hXn
-            nlinarith)
-        rw [hk]
-        push_cast at this
-        exact this
 
-theorem score_le (two : Bool) (n : ℕ) (v : Fin (2*n) → ℝ) :
-    score two n v ≤ discreteScore two n (fun i => roundLevel n (v i)) := by
+noncomputable def Rnd (n : ℕ) (v : Fin (2*n) → ℝ) : Fin (2*n) → Level n := fun i => roundLevel n (v i)
+
+lemma score_le (two : Bool) (n : ℕ) (v : Fin (2*n) → ℝ) :
+    score two n v ≤ discreteScore two n (Rnd n v) := by
   unfold discreteScore score
-  have h := mono n n 1 1 (layers two n v) (by norm_num) le_rfl (by simp)
-  have e : layers two n (fun i => ((denom n (roundLevel n (v i)) : ℕ) : ℝ)) =
-      fun i => (((rd n (layers two n v i).1 : ℕ) : ℝ), ((rd n (layers two n v i).2 : ℕ) : ℝ)) := by
-    funext i
-    cases two <;> rfl
-  rw [e]
-  simpa using h
+  apply dom n n 1 1 _ _ 1 le_rfl (by simp) le_rfl (by simp) le_rfl
+  intro i
+  cases two <;> rfl
 
-theorem dscore_bounds (two : Bool) (n : ℕ) (w : Fin (2*n) → Level n) :
+lemma score_denom (two : Bool) (n : ℕ) (w : Fin (2*n) → Level n) :
+    discreteScore two n (Rnd n (fun i => (denom n (w i) : ℝ))) = discreteScore two n w := by
+  unfold Rnd
+  simp only [denom_round]
+
+lemma ds_bound (two : Bool) (n : ℕ) (w : Fin (2*n) → Level n) :
     0 ≤ discreteScore two n w ∧ discreteScore two n w ≤ 2^n := by
-  unfold discreteScore score
-  have hu : ∀ i, 0 ≤ (layers two n (fun i => ((denom n (w i) : ℕ) : ℝ)) i).1 ∧
-      0 ≤ (layers two n (fun i => ((denom n (w i) : ℕ) : ℝ)) i).2 := by
-    intro i; cases two <;> exact ⟨Nat.cast_nonneg _, Nat.cast_nonneg _⟩
-  refine ⟨play_nonneg _ _ _ (by norm_num) hu, ?_⟩
-  have := play_le n 1 _ (by norm_num) hu
-  simpa using this
+  have := play_bound n 1 (layers two n (fun i => (denom n (w i) : ℝ))) zero_le_one
+    (fun i => by cases two <;> simp only [layers] <;> exact ⟨by positivity, by positivity⟩)
+  simpa [discreteScore, score] using this
 
-/-! ### Measure theory -/
-
-theorem measurable_roundLevel (n : ℕ) : Measurable (roundLevel n) := by
+lemma meas_round (n : ℕ) : Measurable (roundLevel n) := by
   have : roundLevel n = (fun k : ℕ => (⟨min (k-1) (2^n-1), by
-      have h : 0 < 2^n := by positivity
-      exact (min_le_right _ _).trans_lt (by omega)⟩ : Level n)) ∘ (Nat.ceil : ℝ → ℕ) := by
-    funext x; rfl
+      have h : 0 < 2^n := Nat.two_pow_pos n
+      exact (min_le_right _ _).trans_lt (by omega)⟩ : Level n)) ∘ (Nat.ceil : ℝ → ℕ) := rfl
   rw [this]
   exact measurable_from_nat.comp Nat.measurable_ceil
 
-noncomputable def pL (n : ℕ) (P : Measure ℝ) : Level n → ℝ :=
-  fun i => (P.map (roundLevel n)).real {i}
+lemma meas_Rnd (n : ℕ) : Measurable (Rnd n) :=
+  measurable_pi_lambda _ (fun i => (meas_round n).comp (measurable_pi_apply i))
 
-theorem measurable_round_vec (n m : ℕ) :
-    Measurable (fun v : Fin m → ℝ => fun i => roundLevel n (v i)) :=
-  measurable_pi_lambda _ (fun i => (measurable_roundLevel n).comp (measurable_pi_apply i))
-
-theorem integral_round (n m : ℕ) (P : Measure ℝ) [IsProbabilityMeasure P]
-    (G : (Fin m → Level n) → ℝ) :
-    ∫ v, G (fun i => roundLevel n (v i)) ∂(Measure.pi fun _ : Fin m => P) =
-      iidYield m (pL n P) G := by
-  rw [← integral_map (measurable_round_vec n m).aemeasurable
-    (measurable_of_countable G).aestronglyMeasurable]
-  rw [Measure.pi_map_pi (fun i => (measurable_roundLevel n).aemeasurable)]
-  rw [integral_fintype (Integrable.of_finite)]
-  unfold iidYield
-  refine Finset.sum_congr rfl fun w _ => ?_
-  rw [smul_eq_mul]
-  congr 1
-  rw [Measure.real, ← Set.univ_pi_singleton, Measure.pi_pi, ENNReal.toReal_prod]
+lemma key_integral (two : Bool) (n : ℕ) (P : Measure ℝ) [IsProbabilityMeasure P] :
+    ∫ v, discreteScore two n (Rnd n v) ∂(Measure.pi (fun _ : Fin (2*n) => P)) =
+      objective two n (fun i => (P.map (roundLevel n)).real {i}) := by
+  have hmap : (Measure.pi (fun _ : Fin (2*n) => P)).map (Rnd n) =
+      Measure.pi (fun _ : Fin (2*n) => P.map (roundLevel n)) := by
+    have := Measure.pi_map_pi (μ := fun _ : Fin (2*n) => P) (f := fun _ => roundLevel n)
+      (fun _ => (meas_round n).aemeasurable)
+    exact this
+  rw [← integral_map (meas_Rnd n).aemeasurable (by fun_prop), hmap,
+    integral_fintype Integrable.of_finite]
+  unfold objective iidYield
+  refine Finset.sum_congr rfl (fun w _ => ?_)
+  rw [smul_eq_mul, measureReal_def, Measure.pi_singleton, ENNReal.toReal_prod]
   rfl
 
-theorem pL_simplex (n : ℕ) (P : Measure ℝ) [IsProbabilityMeasure P] : simplex (pL n P) := by
+noncomputable def qP (n : ℕ) (P : Measure ℝ) : Level n → ℝ := fun i => (P.map (roundLevel n)).real {i}
+
+lemma ES_le (two : Bool) (n : ℕ) (P : Measure ℝ) [IsProbabilityMeasure P] :
+    expectedScore two n P ≤ objective two n (qP n P) := by
+  unfold qP
+  rw [← key_integral]
+  unfold expectedScore
+  have hg : Integrable (fun v => discreteScore two n (Rnd n v))
+      (Measure.pi (fun _ : Fin (2*n) => P)) :=
+    (Integrable.of_finite (μ := (Measure.pi (fun _ : Fin (2*n) => P)).map (Rnd n))
+      (f := discreteScore two n)).comp_measurable (meas_Rnd n)
+  by_cases hf : Integrable (score two n) (Measure.pi (fun _ : Fin (2*n) => P))
+  · exact integral_mono hf hg (fun v => score_le two n v)
+  · rw [integral_undef hf]
+    exact integral_nonneg (fun v => (ds_bound two n _).1)
+
+lemma qP_simplex (n : ℕ) (P : Measure ℝ) [IsProbabilityMeasure P] : simplex (qP n P) := by
+  have : IsProbabilityMeasure (P.map (roundLevel n)) :=
+    Measure.isProbabilityMeasure_map (meas_round n).aemeasurable
   refine ⟨fun i => measureReal_nonneg, ?_⟩
-  haveI : IsProbabilityMeasure (P.map (roundLevel n)) :=
-    Measure.isProbabilityMeasure_map (measurable_roundLevel n).aemeasurable
-  unfold pL
-  simp only [Measure.real]
-  rw [← ENNReal.toReal_sum (fun i _ => measure_ne_top _ _)]
-  rw [sum_measure_singleton, Finset.coe_univ, measure_univ]
+  unfold qP
+  rw [sum_measureReal_singleton]
   simp
 
-theorem expected_le (two : Bool) (n : ℕ) (P : Measure ℝ) [IsProbabilityMeasure P] :
-    expectedScore two n P ≤ objective two n (pL n P) := by
-  unfold expectedScore objective
-  rw [← integral_round]
-  have hG : Integrable (fun v : Fin (2*n) → ℝ => discreteScore two n (fun i => roundLevel n (v i)))
-      (Measure.pi fun _ : Fin (2*n) => P) := by
-    refine Integrable.of_bound
-      ((measurable_of_countable (discreteScore two n)).comp
-        (measurable_round_vec n (2*n))).aestronglyMeasurable
-      (2^n) (Filter.Eventually.of_forall fun v => ?_)
-    have := dscore_bounds two n (fun i => roundLevel n (v i))
-    rw [Real.norm_eq_abs, abs_of_nonneg this.1]
-    exact this.2
-  by_cases hint : Integrable (score two n) (Measure.pi fun _ : Fin (2*n) => P)
-  · exact integral_mono hint hG (fun v => score_le two n v)
-  · rw [integral_undef hint]
-    exact integral_nonneg (fun v => (dscore_bounds two n _).1)
-
-theorem roundLevel_denom (n : ℕ) (j : Level n) : roundLevel n ((denom n j : ℕ) : ℝ) = j := by
-  apply Fin.ext
-  simp only [roundLevel, denom, Nat.ceil_natCast]
-  have := j.2
-  omega
-
-theorem rl_prob (n : ℕ) (p : Level n → ℝ) (hp : simplex p) :
-    IsProbabilityMeasure (roadLaw n p) := by
+lemma roadLaw_prob (n : ℕ) (p : Level n → ℝ) (hp : simplex p) : IsProbabilityMeasure (roadLaw n p) := by
   constructor
-  unfold roadLaw
-  rw [Measure.coe_finset_sum, Finset.sum_apply]
-  simp only [Measure.smul_apply, measure_univ, smul_eq_mul, mul_one]
+  simp only [roadLaw, Measure.coe_finsetSum, Finset.sum_apply, Measure.smul_apply,
+    measure_univ, smul_eq_mul, mul_one]
   rw [← ENNReal.ofReal_sum_of_nonneg (fun i _ => hp.1 i), hp.2, ENNReal.ofReal_one]
 
-theorem roadLaw_apply (n : ℕ) (p : Level n → ℝ) (s : Set ℝ) (hs : MeasurableSet s) :
-    roadLaw n p s = ∑ j, ENNReal.ofReal (p j) * s.indicator 1 ((denom n j : ℕ) : ℝ) := by
-  unfold roadLaw
-  rw [Measure.coe_finset_sum, Finset.sum_apply]
-  simp only [Measure.smul_apply, smul_eq_mul, Measure.dirac_apply' _ hs]
-
-theorem pL_roadLaw (n : ℕ) (p : Level n → ℝ) (hp : simplex p) : pL n (roadLaw n p) = p := by
+lemma qP_road (n : ℕ) (p : Level n → ℝ) (hp : simplex p) : qP n (roadLaw n p) = p := by
   funext i
-  unfold pL
-  rw [Measure.real, Measure.map_apply (measurable_roundLevel n) (measurableSet_singleton i),
-    roadLaw_apply n p _ ((measurable_roundLevel n) (measurableSet_singleton i))]
+  simp only [qP, measureReal_def]
+  rw [Measure.map_apply (meas_round n) (measurableSet_singleton i)]
+  simp only [roadLaw, Measure.coe_finsetSum, Finset.sum_apply, Measure.smul_apply, smul_eq_mul]
   rw [Finset.sum_eq_single i]
-  · rw [Set.indicator_of_mem (by simp [roundLevel_denom])]
-    simp [ENNReal.toReal_ofReal (hp.1 i)]
-  · intro j _ hji
-    rw [Set.indicator_of_notMem (by simp [roundLevel_denom, hji])]
-    simp
-  · intro h; exact absurd (Finset.mem_univ i) h
+  · rw [Measure.dirac_apply' _ ((meas_round n) (measurableSet_singleton i))]
+    simp [denom_round, hp.1 i]
+  · intro j _ hj
+    rw [Measure.dirac_apply' _ ((meas_round n) (measurableSet_singleton i))]
+    simp [denom_round, hj]
+  · simp
 
-theorem expected_roadLaw (two : Bool) (n : ℕ) (p : Level n → ℝ) (hp : simplex p) :
+lemma ES_road (two : Bool) (n : ℕ) (p : Level n → ℝ) (hp : simplex p) :
     expectedScore two n (roadLaw n p) = objective two n p := by
-  haveI := rl_prob n p hp
-  let D : Set ℝ := Set.range (fun j : Level n => ((denom n j : ℕ) : ℝ))
-  have hDm : MeasurableSet D := (Set.finite_range _).measurableSet
-  have hDc : roadLaw n p Dᶜ = 0 := by
-    rw [roadLaw_apply n p _ hDm.compl]
-    refine Finset.sum_eq_zero fun j _ => ?_
-    rw [Set.indicator_of_notMem (by simp [D])]
-    simp
-  have hae : ∀ᵐ v ∂(Measure.pi fun _ : Fin (2*n) => roadLaw n p), ∀ i, v i ∈ D := by
-    rw [ae_all_iff]
-    intro i
+  have := roadLaw_prob n p hp
+  conv_rhs => rw [← qP_road n p hp]
+  unfold qP
+  rw [← key_integral]
+  unfold expectedScore
+  apply integral_congr_ae
+  set S : Set ℝ := Set.range (fun j : Level n => (denom n j : ℝ)) with hS
+  have hSm : MeasurableSet Sᶜ := (Set.finite_range _).measurableSet.compl
+  have h1 : ∀ᵐ x ∂(roadLaw n p), x ∈ S := by
     rw [ae_iff]
-    exact Measure.pi_eval_preimage_null (fun _ : Fin (2*n) => roadLaw n p) (i := i) (s := Dᶜ) hDc
-  unfold expectedScore objective
-  rw [← pL_roadLaw n p hp, ← integral_round, pL_roadLaw n p hp]
-  refine integral_congr_ae (hae.mono fun v hv => ?_)
-  unfold discreteScore
-  congr 1
-  funext i
-  obtain ⟨j, hj⟩ := hv i
-  simp only at hj
-  dsimp only
-  rw [← hj, roundLevel_denom]
+    change roadLaw n p Sᶜ = 0
+    simp only [roadLaw, Measure.coe_finsetSum, Finset.sum_apply, Measure.smul_apply, smul_eq_mul]
+    refine Finset.sum_eq_zero (fun j _ => ?_)
+    rw [Measure.dirac_apply' _ hSm]
+    simp [S]
+  have h2 : ∀ᵐ v ∂(Measure.pi (fun _ : Fin (2*n) => roadLaw n p)), ∀ i, v i ∈ S :=
+    ae_all_iff.2 (fun i => Measure.tendsto_eval_ae_ae.eventually h1)
+  filter_upwards [h2] with v hv
+  choose w hw using hv
+  have : v = fun i => (denom n (w i) : ℝ) := funext (fun i => (hw i).symm)
+  subst this
+  rw [score_denom]
+  rfl
 
-/-! ### Lipschitz bound and grid -/
-
-theorem sum_prod_one {α : Type*} [Fintype α] [DecidableEq α] (m : ℕ) (p : α → ℝ)
-    (hp : simplex p) : ∑ w : Fin m → α, ∏ i, p (w i) = 1 := by
-  have := Finset.prod_univ_sum (fun _ : Fin m => (Finset.univ : Finset α)) (fun _ a => p a)
-  rw [Fintype.piFinset_univ] at this
-  rw [← this, hp.2]
+lemma sum_prod_pow (n : ℕ) (r : Level n → ℝ) :
+    ∑ v : Fin (2*n) → Level n, ∏ i, r (v i) = (∑ j, r j)^(2*n) := by
+  rw [← Fintype.prod_sum (f := fun (_ : Fin (2*n)) j => r j)]
   simp
 
-theorem prod_diff {α : Type*} [Fintype α] [DecidableEq α] (p q : α → ℝ) (hp : simplex p)
-    (hq : simplex q) : ∀ m : ℕ,
-    ∑ w : Fin m → α, |∏ i, p (w i) - ∏ i, q (w i)| ≤ m * ∑ a, |p a - q a| := by
-  intro m
-  induction m with
-  | zero => simp
-  | succ m ih =>
-    rw [← (Fin.consEquiv fun _ : Fin (m+1) => α).sum_comp, Fintype.sum_prod_type]
-    simp only [Fin.consEquiv_apply, Fin.prod_univ_succ, Fin.cons_zero, Fin.cons_succ]
-    have hP : ∀ w : Fin m → α, 0 ≤ ∏ i, p (w i) := fun w => Finset.prod_nonneg fun i _ => hp.1 _
-    have hQ : ∀ w : Fin m → α, 0 ≤ ∏ i, q (w i) := fun w => Finset.prod_nonneg fun i _ => hq.1 _
-    have step : ∀ a (w : Fin m → α), |p a * ∏ i, p (w i) - q a * ∏ i, q (w i)| ≤
-        |p a - q a| * ∏ i, p (w i) + q a * |∏ i, p (w i) - ∏ i, q (w i)| := by
-      intro a w
-      have e : p a * ∏ i, p (w i) - q a * ∏ i, q (w i) =
-          (p a - q a) * ∏ i, p (w i) + q a * (∏ i, p (w i) - ∏ i, q (w i)) := by ring
-      rw [e]
-      refine (abs_add_le _ _).trans ?_
-      rw [abs_mul, abs_mul, abs_of_nonneg (hP w), abs_of_nonneg (hq.1 a)]
-    calc ∑ a, ∑ w : Fin m → α, |p a * ∏ i, p (w i) - q a * ∏ i, q (w i)|
-        ≤ ∑ a, ∑ w : Fin m → α, (|p a - q a| * ∏ i, p (w i) +
-            q a * |∏ i, p (w i) - ∏ i, q (w i)|) :=
-          Finset.sum_le_sum fun a _ => Finset.sum_le_sum fun w _ => step a w
-      _ = ∑ a, (|p a - q a| * ∑ w : Fin m → α, ∏ i, p (w i) +
-            q a * ∑ w : Fin m → α, |∏ i, p (w i) - ∏ i, q (w i)|) := by
-          refine Finset.sum_congr rfl fun a _ => ?_
-          rw [Finset.sum_add_distrib, Finset.mul_sum, Finset.mul_sum]
-      _ = ∑ a, |p a - q a| + (∑ a, q a) *
-            ∑ w : Fin m → α, |∏ i, p (w i) - ∏ i, q (w i)| := by
-          rw [sum_prod_one m p hp, Finset.sum_add_distrib, Finset.sum_mul]
-          simp
-      _ ≤ ((m + 1 : ℕ) : ℝ) * ∑ a, |p a - q a| := by
-          rw [hq.2, one_mul]
-          push_cast
-          linarith
-
-theorem objective_lip (two : Bool) (n : ℕ) (p q : Level n → ℝ) (hp : simplex p)
-    (hq : simplex q) :
-    objective two n p - objective two n q ≤ 2^n * ((2 * n : ℕ) * ∑ a, |p a - q a|) := by
-  unfold objective iidYield
-  rw [← Finset.sum_sub_distrib]
-  calc ∑ w, ((∏ i, p (w i)) * discreteScore two n w - (∏ i, q (w i)) * discreteScore two n w)
-      ≤ ∑ w : Fin (2*n) → Level n, 2^n * |∏ i, p (w i) - ∏ i, q (w i)| := by
-        refine Finset.sum_le_sum fun w _ => ?_
-        have hb := dscore_bounds two n w
-        rw [← sub_mul]
-        calc (∏ i, p (w i) - ∏ i, q (w i)) * discreteScore two n w
-            ≤ |∏ i, p (w i) - ∏ i, q (w i)| * discreteScore two n w :=
-              mul_le_mul_of_nonneg_right (le_abs_self _) hb.1
-          _ ≤ |∏ i, p (w i) - ∏ i, q (w i)| * 2^n :=
-              mul_le_mul_of_nonneg_left hb.2 (abs_nonneg _)
-          _ = 2^n * |∏ i, p (w i) - ∏ i, q (w i)| := by ring
-    _ = 2^n * ∑ w : Fin (2*n) → Level n, |∏ i, p (w i) - ∏ i, q (w i)| := by
-        rw [Finset.mul_sum]
-    _ ≤ 2^n * ((2 * n : ℕ) * ∑ a, |p a - q a|) :=
-        mul_le_mul_of_nonneg_left (prod_diff p q hp hq (2*n)) (by positivity)
-
-theorem grid_simplex (n K : ℕ) (hK : 0 < K) (c : countGrid (Level n) K) :
-    simplex (gridLaw K (fun i => (c.val i).val)) := by
-  refine ⟨fun i => by unfold gridLaw; positivity, ?_⟩
-  unfold gridLaw
-  rw [← Finset.sum_div]
-  have : (∑ i, ((c.val i).val : ℝ)) = K := by exact_mod_cast c.2
-  rw [this]
-  field_simp
-
-theorem grid_round (n K : ℕ) (hK : 0 < K) (p : Level n → ℝ) (hp : simplex p) :
-    ∃ d : countGrid (Level n) K,
-      ∑ i, |gridLaw K (fun i => (d.val i).val) i - p i| ≤ 2^n / K := by
-  classical
-  have hKr : (0 : ℝ) < K := by exact_mod_cast hK
-  let f : Level n → ℕ := fun i => ⌊(K : ℝ) * p i⌋₊
-  have hf1 : ∀ i, ((f i : ℕ) : ℝ) ≤ K * p i := fun i =>
-    Nat.floor_le (mul_nonneg hKr.le (hp.1 i))
-  have hf2 : ∀ i, (K : ℝ) * p i < (f i : ℝ) + 1 := fun i => Nat.lt_floor_add_one _
-  have hsumR : (∑ i, (f i : ℝ)) ≤ K := by
-    calc (∑ i, (f i : ℝ)) ≤ ∑ i, (K : ℝ) * p i := Finset.sum_le_sum fun i _ => hf1 i
-      _ = K := by rw [← Finset.mul_sum, hp.2, mul_one]
-  have hsum : (∑ i, f i) ≤ K := by exact_mod_cast hsumR
-  have hgapR : (K : ℝ) - ∑ i, (f i : ℝ) < (Finset.univ : Finset (Level n)).card := by
-    have : (K : ℝ) - ∑ i, (f i : ℝ) = ∑ i, ((K : ℝ) * p i - f i) := by
-      rw [Finset.sum_sub_distrib, ← Finset.mul_sum, hp.2, mul_one]
-    rw [this]
-    have hne : (Finset.univ : Finset (Level n)).Nonempty := Finset.univ_nonempty
-    calc ∑ i, ((K : ℝ) * p i - f i) < ∑ _i : Level n, (1 : ℝ) :=
-          Finset.sum_lt_sum_of_nonempty hne fun i _ => by linarith [hf2 i]
-      _ = _ := by simp
-  have hgap : K - ∑ i, f i ≤ (Finset.univ : Finset (Level n)).card := by
-    have : ((K - ∑ i, f i : ℕ) : ℝ) = (K : ℝ) - ∑ i, (f i : ℝ) := by
-      rw [Nat.cast_sub hsum]; push_cast; rfl
-    have h2 : ((K - ∑ i, f i : ℕ) : ℝ) < ((Finset.univ : Finset (Level n)).card : ℝ) := by
-      rw [this]; exact hgapR
-    exact_mod_cast h2.le
-  obtain ⟨s, -, hs⟩ := Finset.exists_subset_card_eq hgap
-  let d : Level n → ℕ := fun i => f i + if i ∈ s then 1 else 0
+lemma grid_approx (two : Bool) (n K : ℕ) (hK : 0 < K) (q : Level n → ℝ) (hq : simplex q) :
+    ∃ d : countGrid (Level n) K, objective two n q ≤
+      objective two n (gridLaw K (fun i => (d.val i).val)) + (2*(n:ℝ))*(2:ℝ)^n*(2:ℝ)^n/K := by
+  have hK' : (0:ℝ) < K := by exact_mod_cast hK
+  set f : Level n → ℕ := fun i => ⌊(K:ℝ) * q i⌋₊ with hf
+  set F : ℕ := ∑ i, f i with hF
+  have hfle : ∀ i, (f i : ℝ) ≤ K * q i := fun i => Nat.floor_le (by have := hq.1 i; positivity)
+  have hflt : ∀ i, (K:ℝ) * q i < f i + 1 := fun i => Nat.lt_floor_add_one _
+  have hsumKq : ∑ i, (K:ℝ) * q i = K := by rw [← Finset.mul_sum, hq.2, mul_one]
+  have hFK : F ≤ K := by
+    have : (F:ℝ) ≤ K := by
+      rw [hF]; push_cast; rw [← hsumKq]; exact Finset.sum_le_sum (fun i _ => hfle i)
+    exact_mod_cast this
+  have hKF : (K:ℝ) - F ≤ 2^n := by
+    have : (K:ℝ) < F + 2^n := by
+      rw [← hsumKq, hF]; push_cast
+      calc ∑ i, (K:ℝ) * q i < ∑ i, ((f i : ℝ) + 1) :=
+            Finset.sum_lt_sum_of_nonempty Finset.univ_nonempty (fun i _ => hflt i)
+        _ = _ := by rw [Finset.sum_add_distrib]; simp
+    linarith
+  let i0 : Level n := ⟨0, Nat.two_pow_pos n⟩
+  let d : Level n → ℕ := fun i => f i + if i = i0 then K - F else 0
   have hdsum : ∑ i, d i = K := by
-    simp only [d, Finset.sum_add_distrib, Finset.sum_boole, Finset.filter_mem_eq_inter,
-      Finset.univ_inter, hs]
-    simp only [Nat.cast_id]
+    simp only [d, Finset.sum_add_distrib, Finset.sum_ite_eq', Finset.mem_univ, if_true]
     omega
-  have hdle : ∀ i, d i ≤ K := fun i => by
-    rw [← hdsum]
-    exact Finset.single_le_sum (fun j _ => Nat.zero_le _) (Finset.mem_univ i)
-  refine ⟨⟨fun i => ⟨d i, Nat.lt_succ_of_le (hdle i)⟩, hdsum⟩, ?_⟩
-  have hterm : ∀ i, |gridLaw K (fun i => d i) i - p i| ≤ 1 / K := by
-    intro i
-    unfold gridLaw
-    have h1 : (f i : ℝ) ≤ (d i : ℝ) := by simp only [d]; push_cast; split_ifs <;> linarith
-    have h2 : (d i : ℝ) ≤ (f i : ℝ) + 1 := by simp only [d]; push_cast; split_ifs <;> linarith
-    show |((d i : ℕ) : ℝ) / K - p i| ≤ 1 / K
-    rw [show ((d i : ℕ) : ℝ) / K - p i = (((d i : ℕ) : ℝ) - K * p i) / K by field_simp,
-      abs_div, abs_of_pos hKr, div_le_div_iff_of_pos_right hKr, abs_le]
-    constructor <;> linarith [hf1 i, hf2 i]
-  calc ∑ i, |gridLaw K (fun i => d i) i - p i| ≤ ∑ _i : Level n, 1 / (K : ℝ) :=
-        Finset.sum_le_sum fun i _ => hterm i
-    _ = 2^n / K := by
-        simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
-        push_cast; ring
+  have hdle : ∀ i, d i < K + 1 := fun i => by
+    have := Finset.single_le_sum (f := d) (fun j _ => Nat.zero_le _) (Finset.mem_univ i)
+    omega
+  refine ⟨⟨fun i => ⟨d i, hdle i⟩, hdsum⟩, ?_⟩
+  simp only
+  set r : Level n → ℝ := fun i => (f i : ℝ) / K with hr
+  have hr0 : ∀ i, 0 ≤ r i := fun i => by positivity
+  have hrq : ∀ i, r i ≤ q i := fun i => by
+    rw [hr, div_le_iff₀ hK']; linarith [hfle i]
+  have hrg : ∀ i, r i ≤ gridLaw K (fun i => d i) i := fun i => by
+    simp only [hr, gridLaw, d]
+    gcongr
+    simp
+  have hsr : ∑ j, r j = (F:ℝ) / K := by
+    rw [hr, ← Finset.sum_div, hF]; push_cast; rfl
+  have hprod_q : ∀ v : Fin (2*n) → Level n, ∏ i, r (v i) ≤ ∏ i, q (v i) :=
+    fun v => Finset.prod_le_prod (fun i _ => hr0 _) (fun i _ => hrq _)
+  have hprod_g : ∀ v : Fin (2*n) → Level n, ∏ i, r (v i) ≤ ∏ i, gridLaw K (fun i => d i) (v i) :=
+    fun v => Finset.prod_le_prod (fun i _ => hr0 _) (fun i _ => hrg _)
+  have step1 : objective two n q ≤ ∑ v : Fin (2*n) → Level n,
+      ((∏ i, r (v i)) * discreteScore two n v + (∏ i, q (v i) - ∏ i, r (v i)) * 2^n) := by
+    unfold objective iidYield
+    refine Finset.sum_le_sum (fun v _ => ?_)
+    have := ds_bound two n v
+    have := hprod_q v
+    nlinarith
+  have step2 : ∑ v : Fin (2*n) → Level n, (∏ i, r (v i)) * discreteScore two n v ≤
+      objective two n (gridLaw K (fun i => d i)) := by
+    unfold objective iidYield
+    refine Finset.sum_le_sum (fun v _ => ?_)
+    exact mul_le_mul_of_nonneg_right (hprod_g v) (ds_bound two n v).1
+  have step3 : ∑ v : Fin (2*n) → Level n, (∏ i, q (v i) - ∏ i, r (v i)) * (2:ℝ)^n =
+      (1 - ((F:ℝ)/K)^(2*n)) * 2^n := by
+    rw [← Finset.sum_mul, Finset.sum_sub_distrib, sum_prod_pow, sum_prod_pow, hq.2, hsr, one_pow]
+  have hb : 1 - ((F:ℝ)/K)^(2*n) ≤ (2*n) * ((K - F)/K) := by
+    have h0 : (0:ℝ) ≤ F / K := by positivity
+    have := one_add_mul_sub_le_pow (a := (F:ℝ)/K) (by linarith) (2*n)
+    have e : ((K:ℝ) - F)/K = 1 - F/K := by field_simp
+    rw [e]; push_cast at this; linarith
+  rw [Finset.sum_add_distrib, step3] at step1
+  have h4 : (2*(n:ℝ)) * ((K - F)/K) * 2^n ≤ (2*(n:ℝ))*(2:ℝ)^n*(2:ℝ)^n/K := by
+    rw [div_eq_mul_inv, div_eq_mul_inv]
+    have : (0:ℝ) ≤ 2*n := by positivity
+    have : (0:ℝ) ≤ (K:ℝ)⁻¹ := by positivity
+    have : (0:ℝ) < 2^n := by positivity
+    nlinarith [mul_le_mul_of_nonneg_right hKF (mul_nonneg (mul_nonneg ‹(0:ℝ) ≤ 2*n› this.le) ‹(0:ℝ) ≤ (K:ℝ)⁻¹›)]
+  have h5 : (1 - ((F:ℝ)/K)^(2*n)) * 2^n ≤ (2*(n:ℝ)) * ((K - F)/K) * 2^n :=
+    mul_le_mul_of_nonneg_right hb (by positivity)
+  linarith
 
+end OMA.S_mo_449250
 
-theorem grid_nonempty (n K : ℕ) : Nonempty (countGrid (Level n) K) := by
-  classical
-  have h0 : 0 < 2^n := by positivity
-  let i0 : Level n := ⟨0, h0⟩
-  refine ⟨⟨fun i => if i = i0 then ⟨K, Nat.lt_succ_self K⟩ else ⟨0, Nat.succ_pos K⟩, ?_⟩⟩
-  rw [Finset.sum_eq_single i0]
-  · simp
-  · intro j _ hj; simp [hj]
-  · intro h; exact absurd (Finset.mem_univ i0) h
+namespace OMA.S_mo_449250
+open MeasureTheory
 
-end OMA.P449250
+lemma exists_max (two : Bool) (n : ℕ) :
+    ∃ p, simplex p ∧ ∀ q, simplex q → objective two n q ≤ objective two n p := by
+  have hc : Continuous (objective two n) := by
+    unfold objective iidYield; fun_prop
+  have hne : (stdSimplex ℝ (Level n)).Nonempty :=
+    ⟨_, single_mem_stdSimplex ℝ (⟨0, Nat.two_pow_pos n⟩ : Level n)⟩
+  obtain ⟨p, hp, hmax⟩ := (isCompact_stdSimplex (𝕜 := ℝ) (ι := Level n)).exists_isMaxOn hne
+    hc.continuousOn
+  exact ⟨p, hp, fun q hq => hmax hq⟩
 
-open OMA.S_mo_449250 OMA.P449250 MeasureTheory in
+end OMA.S_mo_449250
+
+open OMA.S_mo_449250 in
 theorem OMA.solution : type_of% @OMA.S_mo_449250.main := by
   intro two n
-  have hcpt := isCompact_stdSimplex ℝ (Level n)
-  have hne : (stdSimplex ℝ (Level n)).Nonempty := by
-    have h0 : 0 < 2^n := by positivity
-    exact ⟨_, single_mem_stdSimplex ℝ (⟨0, h0⟩ : Level n)⟩
-  have hcont : Continuous (fun p : Level n → ℝ => objective two n p) := by
-    unfold objective iidYield
-    refine continuous_finset_sum _ fun w _ => ?_
-    apply Continuous.mul _ continuous_const
-    exact continuous_finset_prod _ fun i _ => continuous_apply (w i)
-  obtain ⟨ps, hps, hmax⟩ := hcpt.exists_isMaxOn hne hcont.continuousOn
-  have hps' : simplex ps := hps
-  have hmax' : ∀ q, simplex q → objective two n q ≤ objective two n ps :=
-    fun q hq => hmax (show q ∈ stdSimplex ℝ (Level n) from hq)
-  have hbest : ∀ (P : Measure ℝ), IsProbabilityMeasure P →
-      expectedScore two n P ≤ objective two n ps := by
-    intro P hP
-    exact (expected_le two n P).trans (hmax' _ (pL_simplex n P))
-  refine ⟨⟨ps, hps', rl_prob n ps hps', expected_roadLaw two n ps hps', fun P hP => ?_⟩, ?_, ?_⟩
-  · rw [expected_roadLaw two n ps hps']
-    exact hbest P hP
+  refine ⟨?_, ?_, ?_⟩
+  · obtain ⟨p, hp, hmax⟩ := exists_max two n
+    refine ⟨p, hp, roadLaw_prob n p hp, ES_road two n p hp, fun P hP => ?_⟩
+    rw [ES_road two n p hp]
+    exact (ES_le two n P).trans (hmax _ (qP_simplex n P))
   · intro p hp
     constructor
-    · intro hpm P hP
-      rw [expected_roadLaw two n p hp]
-      exact (expected_le two n P).trans (hpm _ (pL_simplex n P))
-    · intro hpm q hq
-      haveI := rl_prob n q hq
-      have := hpm (roadLaw n q) inferInstance
-      rwa [expected_roadLaw two n p hp, expected_roadLaw two n q hq] at this
+    · intro hmax P hP
+      rw [ES_road two n p hp]
+      exact (ES_le two n P).trans (hmax _ (qP_simplex n P))
+    · intro h q hq
+      have := roadLaw_prob n q hq
+      have := h _ this
+      rwa [ES_road two n p hp, ES_road two n q hq] at this
   · intro K hK
-    haveI := grid_nonempty n K
-    haveI : Finite (countGrid (Level n) K) := by unfold countGrid; infer_instance
+    have : Finite (countGrid (Level n) K) := by
+      unfold countGrid; infer_instance
+    have : Nonempty (countGrid (Level n) K) := by
+      obtain ⟨d, -⟩ := grid_approx two n K hK _ (qP_simplex n (MeasureTheory.Measure.dirac (0:ℝ)))
+      exact ⟨d⟩
     obtain ⟨c, hc⟩ := Finite.exists_max
       (fun d : countGrid (Level n) K => objective two n (gridLaw K (fun i => (d.val i).val)))
     refine ⟨c, hc, fun P hP => ?_⟩
-    obtain ⟨d, hd⟩ := grid_round n K hK ps hps'
-    have hl := objective_lip two n ps _ hps' (grid_simplex n K hK d)
-    have hdc := hc d
-    have hb := hbest P hP
-    have hsum : (∑ a, |ps a - gridLaw K (fun i => (d.val i).val) a|) ≤ 2^n / K := by
-      calc (∑ a, |ps a - gridLaw K (fun i => (d.val i).val) a|)
-          = ∑ a, |gridLaw K (fun i => (d.val i).val) a - ps a| := by
-            refine Finset.sum_congr rfl fun a _ => abs_sub_comm _ _
-        _ ≤ _ := hd
-    have hK' : (0 : ℝ) < K := by exact_mod_cast hK
-    have e : (2:ℝ)^n * (((2 * n : ℕ) : ℝ) * (2^n / K)) = (2*(n:ℝ))*(2:ℝ)^n*(2:ℝ)^n/K := by
-      push_cast; ring
-    have h2 : (2:ℝ)^n * (((2 * n : ℕ) : ℝ) * ∑ a, |ps a - gridLaw K (fun i => (d.val i).val) a|)
-        ≤ (2:ℝ)^n * (((2 * n : ℕ) : ℝ) * (2^n / K)) := by
-      gcongr
+    obtain ⟨d, hd⟩ := grid_approx two n K hK _ (qP_simplex n P)
+    have := hc d
+    have := ES_le two n P
     linarith
