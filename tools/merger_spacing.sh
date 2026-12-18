@@ -3,11 +3,48 @@
 # Only a plain ordinary group can use another plain group's start time.
 # Dedicated ownership, a pending turn or a live/unknown control keeps the
 # full post-transport interval. Other callers always use the shared clock.
+# PB3, .github/merger-publisher: "use <expiry> [width]" (default 60; C1e: up to 200, a wider one clamped) makes tools/writer_publish.py (SolePublisher) the only writer
+# to main for the PR lane. Absent, off, shadow, expired or malformed: today's path, unchanged.
+# The dispatcher's copy ($GITHUB_WORKSPACE/base, with tools/merge_by_git) decides whenever it exists, in both
+# directions: it is the copy that starts the sole publisher and drains it (tools/writer_publish.py reads it), so a
+# slot's stale copy can neither keep use on after the switch went off nor turn it on before the publisher runs. Only
+# without a dispatcher checkout (a standalone run) does this checkout's copy (base/) decide.
+merger_publisher_use() {
+  local dir mode expiry width extra now=${EPOCHSECONDS:-$(date +%s)}
+  for dir in ${GITHUB_WORKSPACE:+"$GITHUB_WORKSPACE/base"} base; do
+    [[ -f $dir/tools/merge_by_git ]] || continue
+    [[ -r $dir/.github/merger-publisher ]] || return 1
+    mode='' expiry='' width='' extra=''
+    { read -r mode expiry width extra < "$dir/.github/merger-publisher" || [[ -n $mode ]]; } || return 1
+    # C1e: any width without a leading zero (none means 60), as tools/writer_publish.py publisher_control reads it.
+    # Round 1, forward compatible: a well-formed "use" line is use whatever its width; the publisher clamps a width over
+    # the widest it supports (200 here). A later widening must never read as off to this reader (off is the ordinary
+    # writers' path: two writers to main). Only a malformed line (leading zero, 0, junk, an extra field) is off.
+    [[ $mode == use && -z $extra && $expiry =~ ^[1-9][0-9]{9}$ && ( -z $width || $width =~ ^[1-9][0-9]*$ ) ]] || return 1
+    (( now < expiry ))
+    return
+  done
+  return 1
+}
+
+# The configured push gap (.github/merger-push-gap, else OMA_PUSH_GAP, else 60) without the shared-clock floor of 91 s:
+# the sole publisher's turn starts every gap seconds from the previous push's start (its own clock).
+merger_push_gap() {
+  local gap
+  gap=$(tr -cd '0-9' 2>/dev/null < "$GITHUB_WORKSPACE/base/.github/merger-push-gap") || gap=
+  gap=${gap:-${OMA_PUSH_GAP:-60}}
+  [[ $gap =~ ^[0-9]{1,5}$ ]] || gap=60
+  echo "$((10#$gap))"
+}
+
 ordinary_group_clock_enabled() {
   local now=$1 control="$GITHUB_WORKSPACE/base/.github/merger-dedicated-writer" mode slots expiry width extra
-  [[ ${OMA_ORDINARY_GROUP_TURN:-} == 1 && ${OMA_WRITER_RECONCILING:-} != 1 &&
-     ! -e $GITHUB_WORKSPACE/writer-block-main && ! -e $GITHUB_WORKSPACE/writer-has-claims &&
-     ! -e $GITHUB_WORKSPACE/writer-next-push && ! -e $GITHUB_WORKSPACE/writer-publisher-ready ]] || return 1
+  [[ ${OMA_ORDINARY_GROUP_TURN:-} == 1 && ${OMA_WRITER_RECONCILING:-} != 1 ]] || return 1
+  # Under the sole publisher the dedicated writer's files are not a second writer: ignore them.
+  if ! merger_publisher_use; then
+    [[ ! -e $GITHUB_WORKSPACE/writer-block-main && ! -e $GITHUB_WORKSPACE/writer-has-claims &&
+       ! -e $GITHUB_WORKSPACE/writer-next-push && ! -e $GITHUB_WORKSPACE/writer-publisher-ready ]] || return 1
+  fi
   [[ -e $control ]] || return 0
   read -r mode slots expiry width extra < "$control" && [[ $mode == use && -z $extra && $slots =~ ^[1-9][0-9]?$ &&
       ( -z $width || $width == 32 || $width == 48 || $width == 64 ) && $expiry =~ ^[1-9][0-9]{9}$ ]] &&
@@ -44,9 +81,9 @@ merger_push_kill() {
 writer_pacing_ready() {
   [[ ${OMA_WRITER_SPACING:-} == 1 ]] || return 0
   local now turn remaining
-  [[ ${OMA_WRITER_RECONCILING:-} == 1 || ! -e $GITHUB_WORKSPACE/writer-block-main ]] || return 1
+  [[ ${OMA_WRITER_RECONCILING:-} == 1 || ! -e $GITHUB_WORKSPACE/writer-block-main ]] || merger_publisher_use || return 1
   now=$(date +%s) || return 1
-  if [[ ${OMA_WRITER_RECONCILING:-} != 1 && -f $GITHUB_WORKSPACE/writer-next-push ]]; then
+  if [[ ${OMA_WRITER_RECONCILING:-} != 1 && -f $GITHUB_WORKSPACE/writer-next-push ]] && ! merger_publisher_use; then
     read -r turn < "$GITHUB_WORKSPACE/writer-next-push" || return 1
     [[ $turn =~ ^[0-9]+$ ]] && (( now >= turn )) || return 1
   fi
@@ -131,6 +168,10 @@ push_refused_lock_race() {
 }
 
 writer_api_merge() (
+  # PB3: under .github/merger-publisher use the sole publisher is the only writer to main. The merge API is not.
+  if merger_publisher_use; then
+    echo "merge API refused: the sole publisher owns main (.github/merger-publisher use)" >&2; return 75
+  fi
   if [[ ${OMA_WRITER_SPACING:-} != 1 ]]; then gh "$@"; return; fi
   # No other transport can start while an API merge is outstanding.
   exec 8> /tmp/oma-git-merge-main.lock

@@ -19,15 +19,13 @@ theorem OMA.solution : type_of% @OMA.S_mo_418283.main := by
     let R := realizations (edges n) d
     have habs : R.filter (fun G => e ∉ G) = realizations ((edges n).erase e) d := by
       ext G
-      simp only [R, realizations, Finset.mem_filter, Finset.mem_powerset,
-        Finset.subset_erase]
+      simp [R, realizations, Finset.subset_erase]
       tauto
     have hcount := Finset.card_filter_add_card_filter_not (s := R) (fun G => e ∈ G)
-    have hpos : (0 : ℚ) < R.card := by exact_mod_cast Finset.card_pos.mpr hg
     rw [graphCount, graphCount, ← habs]
     change ((R.filter (fun G => e ∈ G)).card : ℚ) / R.card =
       1 - ((R.filter (fun G => e ∉ G)).card : ℚ) / R.card
-    have hsum : ((R.filter (fun G => e ∈ G)).card : ℚ) +
-        (R.filter (fun G => e ∉ G)).card = R.card := by exact_mod_cast hcount
-    field_simp
-    linarith
+    have hn : (R.card : ℚ) ≠ 0 := by exact_mod_cast hg.card_ne_zero
+    apply eq_sub_of_add_eq
+    rw [← add_div]
+    exact div_eq_one_iff_eq hn |>.2 (by exact_mod_cast hcount)
