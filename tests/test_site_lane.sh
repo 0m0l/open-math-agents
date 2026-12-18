@@ -122,18 +122,28 @@ lane env -u SITE_LANE_END_FILE SITE_LANE_SECONDS=1
 # 4b. SITE_LANE_OVERLAP=1: the next claim is taken and checked while the one before lands, at most two at once, landing
 # in the order they were claimed (tools/site_batch.sh SITE_LAND_AFTER, honoured by this stub as the real one does); a
 # failure in either claim never loses the other; 0 (and unset, every case above) is one claim at a time, as before.
+# The stub: STUB_CHECK s of checks, then <n>.checked; STUB_GAP s before it looks at the previous claim's marker (waits for
+# it STUB_STUCK s at most: "stuck"); STUB_LAND s of landing; $fx/omode line n: check (fails in its checks), land (fails
+# while landing), killed (hangs while landing, its pids in $fx/pids: the test kills it and its shell).
 cp "$fx/repo/tools/site_batch.sh" "$fx/stub-plain.sh"
 cat > "$fx/repo/tools/site_batch.sh" <<EOF
 #!/usr/bin/env bash
 n=\$(( \$(cat "$fx/calls" 2>/dev/null || echo 0) + 1 )); echo "\$n" > "$fx/calls"
 ev() { echo "\$1 \$n" >> "$fx/events"; }
-ev start; echo "\$n \${BC} \$( [[ -v SITE_LAND_AFTER ]] && echo "\${SITE_LAND_AFTER:-none}" || echo unset ) \${SITE_CHECKED_FILE-unset} \${SITE_LANDED_FILE-unset}" >> "$fx/given"
+v() { [[ -v \$1 ]] && echo "\${!1:-none}" || echo unset; }
+ev start; echo "\$n \${BC} \$(v SITE_LAND_AFTER) \$(v SITE_CHECKED_FILE) \$(v SITE_LANDED_FILE) \$(v BATCH_MAIN_REF) \$(v SITE_OUTBOX_LIVE_FILE)" >> "$fx/given"
+[[ -z \${SITE_OUTBOX_LIVE_FILE:-} ]] || echo "c\$n" > "\$SITE_OUTBOX_LIVE_FILE"
 fail=\$(sed -n "\${n}p" "$fx/omode" 2>/dev/null)
 sleep "\${STUB_CHECK:-1}"
 [[ \$fail == check ]] && { ev end; echo "00:00:00 cannot fetch main" >&2; exit 1; }
 ev checked; [[ -z \${SITE_CHECKED_FILE:-} ]] || : > "\$SITE_CHECKED_FILE"
-while [[ -n \${SITE_LAND_AFTER:-} && ! -e \$SITE_LAND_AFTER ]]; do sleep 0.1; done
-ev land; sleep "\${STUB_LAND:-2}"
+sleep "\${STUB_GAP:-0}"
+t=0; while [[ -n \${SITE_LAND_AFTER:-} && ! -e \$SITE_LAND_AFTER ]]; do
+  sleep 0.1; t=\$(( t + 1 )); (( t < \${STUB_STUCK:-100} * 10 )) || { ev stuck; break; }
+done
+ev land
+[[ \$fail == killed ]] && { echo "\$\$ \$PPID" > "$fx/pids"; sleep 60; }
+sleep "\${STUB_LAND:-2}"
 [[ \$fail == land ]] && { ev end; echo "00:00:00 cannot commit" >&2; exit 1; }
 ev landed; [[ -z \${SITE_LANDED_FILE:-} ]] || : > "\$SITE_LANDED_FILE"
 sleep 0.3; ev end; echo "00:00:00 claim c\$n: 4 files, 2 landed" >&2; exit 0
@@ -148,6 +158,7 @@ fifo() {   # each claim's landing starts only once the one before has ended its 
     { before "landed $(( k - 1 ))" "land $k" || before "end $(( k - 1 ))" "land $k"; } || return 1
   done; }
 evs() { tr '\n' ' ' < "$fx/events"; }
+given() { sed -n "${1}p" "$fx/given"; }
 echo '{"queued": 12000}' > "$MOCK_SITE/counts.json"
 rm -f "$fx/events" "$fx/omode"
 lane env SITE_LANE_OVERLAP=1 SITE_LANE_OVERLAP_POLL=1 SITE_LANE_SECONDS=9 STUB_CHECK=1 STUB_LAND=3
@@ -156,13 +167,23 @@ lane env SITE_LANE_OVERLAP=1 SITE_LANE_OVERLAP_POLL=1 SITE_LANE_SECONDS=9 STUB_C
 before "start 2" "landed 1" && before "checked 2" "landed 1" || fail "overlap: the second claim not checked while the first lands: $(evs)"
 (( $(most) == 2 )) || fail "overlap: $(most) claims at once (want 2 at most, and 2 reached)"
 fifo || fail "overlap: the landings out of claim order: $(evs)"
+! grep -q '^stuck' "$fx/events" || fail "overlap: a claim waited for a marker that never came: $(evs)"
 [[ -z $(at "start 3") ]] || before "end 1" "start 3" || fail "overlap: a third claim started while the first still ran: $(evs)"
-read -r _ bc1 after1 ck1 ld1 < <(sed -n 1p "$fx/given"); read -r _ bc2 after2 _ _ < <(sed -n 2p "$fx/given")
-[[ $bc1 == "$fx/bc.site.0" && $after1 == none && $ck1 == "$fx/bc.site.0.checked" && $ld1 == "$fx/bc.site.0.landed" ]] || fail "overlap: the first claim's slot (no turn to wait for): $(sed -n 1p "$fx/given")"
-[[ $bc2 == "$fx/bc.site.1" && $after2 == "$fx/bc.site.0.landed" ]] || fail "overlap: the second claim's slot and its turn: $(sed -n 2p "$fx/given")"
+# slots by turn (work directory, main's ref), markers by the claim's number, the live-claim file
+[[ $(given 1) == "1 $fx/bc.site.0 none $fx/bc.ov/1.checked $fx/bc.ov/1.landed refs/batch/main-s0 $fx/bc.ov/live/1" ]] || fail "overlap: claim 1: $(given 1)"
+[[ $(given 2) == "2 $fx/bc.site.1 $fx/bc.ov/1.landed $fx/bc.ov/2.checked $fx/bc.ov/2.landed refs/batch/main-s1 $fx/bc.ov/live/2" ]] || fail "overlap: claim 2: $(given 2)"
+[[ $(given 3) == "3 $fx/bc.site.0 $fx/bc.ov/2.landed "* ]] || fail "overlap: claim 3: $(given 3)"
+[[ -z $(ls "$fx/bc.ov/live") ]] || fail "overlap: live-claim files left: $(ls "$fx/bc.ov/live")"
 grep -q "site lane: $(calls) claims, $(( 2 * $(calls) )) files landed" "$fx/err" || fail "overlap: the lane's summary: $(tail -1 "$fx/err")"
 [[ $(grep -c '^end ' "$fx/events") == "$(calls)" ]] || fail "overlap: a claim still running when the lane ended: $(evs)"
 [[ $(why) == time ]] || fail "overlap: why the lane stopped: $(why)"
+# A lands and is reaped while B, checked, has not looked at A's marker yet (STUB_GAP); C then starts in A's slot.
+# r1 named the markers by slot, so C's start removed A's marker under B: B and C waited for each other. Now B lands
+# after A, C after B, none stuck.
+rm -f "$fx/events" "$fx/omode"
+lane env SITE_LANE_OVERLAP=1 SITE_LANE_OVERLAP_POLL=1 SITE_LANE_SECONDS=8 STUB_CHECK=1 STUB_LAND=0.5 STUB_GAP=3 STUB_STUCK=6
+before "end 1" "start 3" && [[ -n $(at "landed 3") ]] || fail "overlap A/B/C: the sequence did not happen: $(evs)"
+! grep -q '^stuck' "$fx/events" && fifo || fail "overlap A/B/C: a claim waited for a marker removed under it: $(evs)"
 # the first claim fails while it lands: the second still lands (once the first ended), and the lane goes on
 rm -f "$fx/events"; printf 'land\n' > "$fx/omode"
 lane env SITE_LANE_OVERLAP=1 SITE_LANE_OVERLAP_POLL=1 SITE_LANE_SECONDS=5 STUB_CHECK=1 STUB_LAND=2
@@ -172,11 +193,21 @@ grep -q "the claim failed (exit 1)" "$fx/err" || fail "overlap: the failed claim
 rm -f "$fx/events"; printf '\ncheck\n' > "$fx/omode"
 lane env SITE_LANE_OVERLAP=1 SITE_LANE_OVERLAP_POLL=1 SITE_LANE_SECONDS=6 STUB_CHECK=1 STUB_LAND=3
 [[ -n $(at "landed 1") && -z $(at "land 2") && -n $(at "landed 3") ]] && fifo || fail "overlap: a failed check lost another claim: $(evs)"
+# the first claim's run and its slot's shell killed while it lands (no exit status written): the lane takes it as
+# failed, writes its markers, and the second claim lands; the lane neither hangs nor waits for it
+rm -f "$fx/events" "$fx/pids"; printf 'killed\n' > "$fx/omode"
+( for k in $(seq 1 100); do [[ -s $fx/pids ]] && break; sleep 0.1; done; read -r p pp < "$fx/pids"; kill -9 "$pp" "$p" ) &
+kw=$!
+t0=$(date +%s)
+lane env SITE_LANE_OVERLAP=1 SITE_LANE_OVERLAP_POLL=1 SITE_LANE_SECONDS=5 STUB_CHECK=1 STUB_LAND=1 STUB_STUCK=20
+wait "$kw"
+(( $(date +%s) - t0 < 30 )) && [[ -n $(at "landed 2") ]] && ! grep -q '^stuck' "$fx/events" || fail "overlap: a killed claim's shell held the lane or the next claim: $(evs)"
+grep -q "claim 1: its run ended without an exit status" "$fx/err" || fail "overlap: the killed claim not read: $(grep 'claim 1' "$fx/err" | tail -2)"
 # off (SITE_LANE_OVERLAP=0): one claim at a time, in the lane's one work directory, no marker, as before
 rm -f "$fx/events" "$fx/omode"
 lane env SITE_LANE_OVERLAP=0 SITE_LANE_SECONDS=4 STUB_CHECK=0.5 STUB_LAND=0.5
 (( $(calls) >= 2 && $(most) == 1 )) || fail "overlap off: $(calls) claims, $(most) at once"
-! grep -qv " $fx/bc.site unset unset unset$" "$fx/given" || fail "overlap off: a claim's work directory or markers: $(head -2 "$fx/given")"
+! grep -qv " $fx/bc.site unset unset unset unset unset$" "$fx/given" || fail "overlap off: a claim's work directory or markers: $(head -2 "$fx/given")"
 cp "$fx/stub-plain.sh" "$fx/repo/tools/site_batch.sh"
 
 # 5. The workflow: each lane is a run of its own (input lane: matrix [lane], group batch-pr-<lane>, named "batch-pr site

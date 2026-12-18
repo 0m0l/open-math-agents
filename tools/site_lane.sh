@@ -187,45 +187,69 @@ while (( $(date +%s) < end )); do
   post_claim "$src" "$BC.site.log" || break
 done
 else
-# The overlap (SITE_LANE_OVERLAP=1, above): each claim runs in the background in a slot of its own ($BC.site.0 or
-# $BC.site.1: its work directory; <slot>.log, its log; <slot>.checked, <slot>.landed, <slot>.rc, its markers). A claim
-# starts only when none runs, or when the one running has ended its checks (<slot>.checked: it is landing), so at most
-# two at once: one checking, one landing. Each is a process of its own, with its own lease renewals (tools/site_batch.sh
-# renews its claim while it lives, whatever the other does). Each is told the slot of the claim before it
-# (SITE_LAND_AFTER: that claim's <slot>.landed, written by tools/site_batch.sh once its landing is over, and by the
-# slot's own shell when the claim ends, however it ended), so the lane's claims land in the order they were claimed. A
-# claim that ends is read as in the loop above (post_claim, its pauses included), oldest first; the lane's time out, or a
-# stop, starts nothing more and waits for the claims still running (their deadline, SITE_DEADLINE, bounds them as above).
-OV_PID=(); OV_DIR=(); ov_stop=0
+# The overlap (SITE_LANE_OVERLAP=1, above): each claim runs in the background, in a slot of its own (0 or 1: its work
+# directory $BC.site.<slot>, and the ref it fetches main into, refs/batch/main-s<slot>, BATCH_MAIN_REF, so a slower
+# fetch of one never moves the other's main back), with markers named by the claim's number in the lane, never reused
+# ($BC.ov/<n>.checked, .landed, .rc, .pid, .log). A claim starts only when none runs, or when the one running has ended
+# its checks (<n>.checked: it is landing), so at most two at once: one checking, one landing. Each is a process of its
+# own, with its own lease renewals (tools/site_batch.sh renews its claim while it lives, whatever the other does). Each
+# is told the marker of the claim before it (SITE_LAND_AFTER: <n-1>.landed, written by tools/site_batch.sh once its
+# landing is over, and by the slot's shell when the claim ends, however it ended, or by this loop when neither the
+# shell nor the claim runs any more), so the lane's claims land in the order they were claimed; a marker is removed only
+# once no running claim can still wait for it. Each running claim's id is in $BC.ov/live (SITE_OUTBOX_LIVE): the other
+# claim's outbox replay leaves its rows alone (tools/batch_lib.sh outbox_open). A claim that ends is read as in the loop
+# above (post_claim, its pauses included), oldest first; the lane's time out, or a stop, starts nothing more and waits
+# for the claims still running (their deadline, SITE_DEADLINE, bounds them as above).
+OV_PID=(); OV_N=(); OV_SLOT=(); ov_stop=0
 ov_poll=$(num "${SITE_LANE_OVERLAP_POLL:-}" 5); (( ov_poll >= 1 )) || ov_poll=1
+rm -rf "$BC.ov"; mkdir -p "$BC.ov/live" || exit 1
+ov_alive() { local s; s=$(ps -o stat= -p "$1" 2> /dev/null) || return 1; [[ -n $s && $s != Z* ]]; }   # (a zombie is not)
 ov_start() {
-  local d="$BC.site.0" prev=""
-  (( ${#OV_DIR[@]} )) && { [[ ${OV_DIR[0]} == "$d" ]] && d="$BC.site.1"; prev="${OV_DIR[${#OV_DIR[@]} - 1]}.landed"; }
-  rm -rf "$d" "$d.log" "$d.checked" "$d.landed" "$d.rc"
-  ( BC="$d" SITE_DEADLINE=$(( end + after )) SITE_CHECKED_FILE="$d.checked" SITE_LANDED_FILE="$d.landed" SITE_LAND_AFTER="$prev" \
-      bash "$ROOT/tools/site_batch.sh" 2> "$d.log"; rc=$?
-    : > "$d.checked"; : > "$d.landed"; echo "$rc" > "$d.rc" ) &
-  OV_PID+=("$!"); OV_DIR+=("$d")
-  log "claim $claims started in ${d##*/}${prev:+ (it lands after ${prev##*/}: FIFO)}"
+  local n=$claims slot=0 prev="" m d k ov="$BC.ov"   # (ov: $BC before the claim's own BC below)
+  for k in "${OV_SLOT[@]}"; do [[ $k == 0 ]] && slot=1; done
+  (( ${#OV_N[@]} )) && prev="$BC.ov/${OV_N[${#OV_N[@]} - 1]}.landed"
+  m="$BC.ov/$n"; d="$BC.site.$slot"
+  rm -rf "$d" "$m".*
+  ( BC="$d" BATCH_MAIN_REF="refs/batch/main-s$slot" SITE_DEADLINE=$(( end + after )) SITE_CHECKED_FILE="$m.checked" \
+      SITE_LANDED_FILE="$m.landed" SITE_LAND_AFTER="$prev" SITE_OUTBOX_LIVE="$ov/live" SITE_OUTBOX_LIVE_FILE="$ov/live/$n" \
+      bash "$ROOT/tools/site_batch.sh" 2> "$m.log" &
+    echo "$!" > "$m.pid"; wait "$!"; rc=$?
+    rm -f "$ov/live/$n"; : > "$m.checked"; : > "$m.landed"; echo "$rc" > "$m.rc" ) &
+  OV_PID+=("$!"); OV_N+=("$n"); OV_SLOT+=("$slot")
+  log "claim $n started in slot $slot${prev:+ (it lands after claim ${OV_N[${#OV_N[@]} - 2]}: FIFO)}"
 }
 ov_reap() {   # the claims that ended, oldest first: read as in the loop above; 2 when one stops the lane
-  local k src d keep_p=() keep_d=() r=0
+  local k n m c src f keep_p=() keep_n=() keep_s=() r=0 low
   for k in "${!OV_PID[@]}"; do
-    d=${OV_DIR[$k]}
-    if [[ -e $d.rc ]]; then
-      wait "${OV_PID[$k]}" 2> /dev/null; src=$(cat "$d.rc" 2> /dev/null); [[ $src =~ ^[0-9]+$ ]] || src=1
-      cat "$d.log" >&2
-      post_claim "$src" "$d.log" || r=2
-    else keep_p+=("${OV_PID[$k]}"); keep_d+=("$d"); fi
+    n=${OV_N[$k]}; m="$BC.ov/$n"
+    if [[ ! -e $m.rc ]]; then
+      c=$(cat "$m.pid" 2> /dev/null)
+      if ov_alive "${OV_PID[$k]}" || { [[ $c =~ ^[0-9]+$ ]] && ov_alive "$c"; }; then
+        keep_p+=("${OV_PID[$k]}"); keep_n+=("$n"); keep_s+=("${OV_SLOT[$k]}"); continue
+      fi
+      # (neither the slot's shell nor its claim runs, and no exit was written: the shell was killed. Ended, failed; its
+      # markers written here, so the next claim never waits for it)
+      log "claim $n: its run ended without an exit status (its shell killed?): taken as failed"
+      rm -f "$BC.ov/live/$n"; : > "$m.checked"; : > "$m.landed"; echo 1 > "$m.rc"
+    fi
+    wait "${OV_PID[$k]}" 2> /dev/null; src=$(cat "$m.rc" 2> /dev/null); [[ $src =~ ^[0-9]+$ ]] || src=1
+    cat "$m.log" >&2
+    post_claim "$src" "$m.log" || r=2
   done
-  OV_PID=("${keep_p[@]}"); OV_DIR=("${keep_d[@]}")
+  OV_PID=("${keep_p[@]}"); OV_N=("${keep_n[@]}"); OV_SLOT=("${keep_s[@]}")
+  # (the markers of a claim no running claim can wait for any more: only the one just before the oldest running may be)
+  low=$(( ${#OV_N[@]} ? OV_N[0] - 1 : claims + 1 ))
+  for f in "$BC.ov"/*.rc; do
+    [[ -e $f ]] || continue; k=${f##*/}; k=${k%.rc}
+    [[ $k =~ ^[0-9]+$ ]] && (( k < low )) && rm -f "$BC.ov/$k".*
+  done
   return "$r"
 }
 while :; do
   ov_reap || ov_stop=1
   if (( ov_stop || $(date +%s) >= end )); then (( ${#OV_PID[@]} )) || break; sleep "$ov_poll"; continue; fi
   # (two running, or the one running still checking: nothing more now)
-  if (( ${#OV_PID[@]} >= 2 )) || { (( ${#OV_PID[@]} == 1 )) && [[ ! -e ${OV_DIR[0]}.checked ]]; }; then sleep "$ov_poll"; continue; fi
+  if (( ${#OV_PID[@]} >= 2 )) || { (( ${#OV_PID[@]} == 1 )) && [[ ! -e $BC.ov/${OV_N[0]}.checked ]]; }; then sleep "$ov_poll"; continue; fi
   pre_claim; r=$?; (( r == 1 )) && continue; (( r == 2 )) && { ov_stop=1; continue; }
   claims=$(( claims + 1 ))
   ov_start
