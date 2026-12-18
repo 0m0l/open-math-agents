@@ -1,18 +1,18 @@
 import OMAStatements.S_arxiv_2208_05630
 import Mathlib
 
+open OMA.S_arxiv_2208_05630
+
 theorem OMA.solution : type_of% @OMA.S_arxiv_2208_05630.main := by
   intro n hn
-  have : NeZero n := ⟨by omega⟩
-  unfold OMA.S_arxiv_2208_05630.SymmetricSubcycle
+  haveI : NeZero n := ⟨by omega⟩
   rw [Nat.card_sigma]
-  refine Finset.sum_congr rfl fun step _ => ?_
-  have h1 := AddSubgroup.card_mul_index (AddSubgroup.zmultiples ((step.val + 1 : ℕ) : ZMod n))
-  rw [Nat.card_zmultiples, ZMod.addOrderOf_coe _ (by omega), Nat.card_zmod] at h1
-  change (AddSubgroup.zmultiples ((step.val + 1 : ℕ) : ZMod n)).index = _
-  have hg : 0 < Nat.gcd n (step.val + 1) := Nat.gcd_pos_of_pos_left _ (by omega)
-  have hd : Nat.gcd n (step.val + 1) ∣ n := Nat.gcd_dvd_left _ _
-  have hpos : 0 < n / Nat.gcd n (step.val + 1) := Nat.div_pos (Nat.le_of_dvd (by omega) hd) hg
-  rw [Nat.gcd_comm]
-  apply Nat.eq_of_mul_eq_mul_left hpos
-  rw [h1, Nat.div_mul_cancel hd]
+  apply Finset.sum_congr rfl
+  intro step _
+  set k := step.val + 1
+  have h := (AddSubgroup.zmultiples ((k : ℕ) : ZMod n)).index_mul_card
+  rw [Nat.card_zmultiples, ZMod.addOrderOf_coe _ (by omega), Nat.card_zmod] at h
+  have hg : 0 < n / n.gcd k := Nat.div_pos (Nat.gcd_le_left _ (by omega)) (Nat.gcd_pos_of_pos_left _ (by omega))
+  have h2 : Nat.gcd k n * (n / n.gcd k) = n := by
+    rw [Nat.gcd_comm]; exact Nat.mul_div_cancel' (Nat.gcd_dvd_left n k)
+  exact Nat.eq_of_mul_eq_mul_right hg (h.trans h2.symm)
