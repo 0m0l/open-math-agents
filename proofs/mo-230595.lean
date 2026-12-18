@@ -1,4 +1,5 @@
 import OMAStatements.S_mo_230595
+-- Credit: @pankajarm
 
 namespace OMA.Q
 
