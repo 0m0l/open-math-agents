@@ -240,6 +240,39 @@ def result0(content, commit, path):
             "checks": checks, "parity": "reviewed", "env_commit": env}
 
 
+def receipt(f, r, commit, bid, job_id):
+    """A signed receipt {record, sig, key_id} (as hz1's lts-api: lib/hzreceipt.ts) for an accepted or rejected result,
+    only when MOCK_LF_RECEIPT_SEED (hex, 32 bytes: an Ed25519 private key) is set; key_id: the first 16 hex of sha256 of
+    the public key, or MOCK_LF_RECEIPT_KID. The file's id "s<seq>" gives seq. Markers in the content: forgereceipt (the
+    signature altered), otherseqreceipt (the receipt of another seq), noreceipt (none), expiredreceipt (expired)."""
+    seed = os.environ.get("MOCK_LF_RECEIPT_SEED", "")
+    c = f.get("content", "")
+    if not seed or r.get("verdict") not in ("accepted", "rejected") or "noreceipt" in c:
+        return None
+    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+    from cryptography.hazmat.primitives import serialization
+    k = Ed25519PrivateKey.from_private_bytes(bytes.fromhex(seed))
+    pub = k.public_key().public_bytes(serialization.Encoding.Raw, serialization.PublicFormat.Raw)
+    kid = os.environ.get("MOCK_LF_RECEIPT_KID") or hashlib.sha256(pub).hexdigest()[:16]
+    fid = str(f.get("id") or "")
+    seq = int(fid[1:]) if fid.startswith("s") and fid[1:].isdigit() else 0
+    now = int(time.time())
+    acc = r["verdict"] == "accepted"
+    rec = {"alg": "ed25519", "attempt": 1, "batch_id": bid, "bytes": len(c.encode("utf-8", "surrogatepass")),
+           "checker_sha256": "c" * 64 if acc else None, "checks": r.get("checks") or [], "client_batch_id": None,
+           "engine": "leanfast", "env_commit": r.get("env_commit") or commit, "expires": now - 10 if "expiredreceipt" in c else now + 3600,
+           "failed_check": None if acc else "compile", "git_blob": blob(c), "issued": now, "job_id": job_id, "key_id": kid,
+           "leanfast_release": "mock", "lts_check_commit": "1" * 40, "parity": r.get("parity"), "path": f["path"], "prereqs": [],
+           "seq": seq + (1000 if "otherseqreceipt" in c else 0), "sha256": sha(c), "snapshot_commit": None, "toolchain": "lean-mock",
+           "v": 1, "verdict": r["verdict"]}
+    record = json.dumps(rec, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+    sig = k.sign(record.encode("utf-8"))
+    if "forgereceipt" in c:
+        sig = bytes([sig[0] ^ 1]) + sig[1:]
+    import base64
+    return {"record": record, "sig": base64.b64encode(sig).decode(), "key_id": kid}
+
+
 class H(BaseHTTPRequestHandler):
     def log_message(self, *a):
         pass
@@ -291,6 +324,13 @@ class H(BaseHTTPRequestHandler):
             return
         u = urllib.parse.urlparse(self.path)
         q = dict(urllib.parse.parse_qsl(u.query))
+        if u.path == "/v1/health":   # (lts-api's health: its workers, those running, the jobs queued; health_down: 503)
+            if read("health_down", None) is not None:
+                return self.send(503, {"error": "mock: health down"})
+            with LOCK:
+                now = time.time()
+                q = queued_now()
+            return self.send(200, {"ok": True, "workers": 8, "running": min(q, 8), "queued": max(q - 8, 0)})
         if u.path == "/v1/capacity":
             with LOCK:
                 ds = read("capdelays").split()
@@ -441,6 +481,9 @@ class H(BaseHTTPRequestHandler):
                      "result": result(f["content"], b.get("oma_commit", ""), f["path"])} for n, f in enumerate(b["files"])]
             for j, f in zip(jobs, b["files"]):
                 j["sha"], j["bytes"] = job_sha(f["content"])
+                rc = receipt(f, j["result"], b.get("oma_commit", ""), bid, j["job_id"])
+                if rc:
+                    j["result"]["receipt"] = rc
             for j in jobs:
                 j["result"].setdefault("verdict", None)
                 c = j.pop("content")

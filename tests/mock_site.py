@@ -6,7 +6,7 @@ lib/submitstore.ts keeps them, main_state listing the proofs of unknown normLen 
 main_sync.log and their bodies to main_sync.bodies; main_state_error: main_state answers 503; main_drop_answer: the chunk
 of that seq is applied and answered 500, once; main_state_delay: main_state answers after that many seconds; GET /oidc:
 a token endpoint, token_slow "<n> <seconds>": the calls after the first n answered that late), claim.json (the files of
-the next claim, served once), notrecorded (receipt numbers a report answers ok: false for, once), accepts.log (the shadow 'accept' calls; rechecks.log, the 'recheck' results; accept_off, accept_fail,
+the next claim, served once), notrecorded (receipt numbers a report answers ok: false for, once), accepts.log (the shadow 'accept' calls; rechecks.log, the 'recheck' results; accept_off, accept_killed, accept_fail,
 accept_slow, accept_credit: see the action), omitrows (receipt
 numbers a report's answer leaves out of its results, not recorded, once), renewslow (seconds the next renewal takes,
 once; this server answers one request at a time), renew503 ("<from> <to>", epoch seconds: renewals then answer 503,
@@ -66,7 +66,23 @@ class H(BaseHTTPRequestHandler):
         log("requests.log", {"method": "POST", "path": u.path, "action": b.get("action"), "claim": b.get("claim"), "oidc": b.get("oidc"), "n": b.get("n"),
                                  "results": len(b["results"]) if isinstance(b.get("results"), list) else None, "t": time.time(), "noLocal": b.get("noLocal"), "needsLocalOnly": b.get("needsLocalOnly"),
                                  **({"main": b["main"]} if "main" in b else {}), **({"dead": b["dead"]} if "dead" in b else {})})
-        if b.get("oidc") != "test-oidc": return self.send(401, {"error": "unauthorized"})
+        # (MOCK_SITE_LANE_TOKEN: the accept lane's bearer token, as lib/acceptlane.ts: a body without oidc and with an
+        # Authorization header is the lane's: a wrong token 401; outside claim, renew, report (defer; rejected only with
+        # the file lane_reject), accept and main_state, 403; every lane request logged to lane.log, never the token)
+        tok, authz = os.environ.get("MOCK_SITE_LANE_TOKEN", ""), self.headers.get("Authorization")
+        if tok and "oidc" not in b and authz is not None:
+            a0 = b.get("action")
+            if authz != "Bearer " + tok:
+                log("lane.log", {"action": a0, "auth": False}); return self.send(401, {"error": "unauthorized"})
+            if a0 not in ("claim", "renew", "report", "accept", "main_state"):
+                log("lane.log", {"action": a0, "auth": True, "refused": "lane_action_refused"}); return self.send(403, {"error": "lane_action_refused"})
+            if a0 == "report":
+                okd = ("defer", "rejected") if os.path.exists(os.path.join(D, "lane_reject")) else ("defer",)
+                if any(r.get("outcome") not in okd or r.get("keep") is not None for r in b.get("results", [])):
+                    log("lane.log", {"action": a0, "auth": True, "refused": "lane_outcome_refused"}); return self.send(403, {"error": "lane_outcome_refused"})
+            if a0 == "claim": b["noLocal"] = True
+            log("lane.log", {"action": a0, "auth": True, "n": b.get("n")})
+        elif b.get("oidc") != "test-oidc": return self.send(401, {"error": "unauthorized"})
         if u.path == "/api/verdict":
             log("verdicts.log", {"receipt": b.get("receipt"), "mergeSha": b.get("mergeSha"), "status": b.get("status"), "mergedAt": b.get("mergedAt")})
             err = read("verdict_error", "").strip()   # the ledger's refusal, e.g. unknown_problem (409)
@@ -143,6 +159,7 @@ class H(BaseHTTPRequestHandler):
             slow = read("accept_slow", "").strip()
             if slow: time.sleep(float(slow))
             if os.path.exists(os.path.join(D, "accept_off")): return self.send(404, {"error": "accept_shadow_disabled"})
+            if os.path.exists(os.path.join(D, "accept_killed")): return self.send(503, {"error": "accept_killed", "kill": "OMA_ACCEPT_KILL"})
             if os.path.exists(os.path.join(D, "accept_fail")): return self.send(500, {"error": "mock_accept_failed"})
             # (accept_credit: receipt numbers the site credits at acceptance, OMA_ACCEPT_CREDIT: answered credited, and
             # dropped from the claim's held, as the site's state 'accepted' is no longer claimed)

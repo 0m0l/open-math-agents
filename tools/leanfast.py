@@ -8,7 +8,8 @@ tools/check.sh as today, so the official Lean toolchain stays the only thing tha
 Configuration, all from the environment (repository secrets / variables, never committed):
   LEANFAST_URL     base URL, e.g. https://leanfast.example.org   (unset: the client refuses to run)
   LEANFAST_KEY_ID  key id sent in X-LF-Key
-  LEANFAST_SECRET  HMAC secret (hex string, used as given)
+  LEANFAST_SECRET  HMAC secret (hex string, used as given); LEANFAST_SECRET_FILE: read from that file instead (when
+                   LEANFAST_SECRET is unset)
 
 Auth (server spec): X-LF-Timestamp = unix seconds; X-LF-Signature = hex HMAC-SHA256(secret,
   timestamp + "." + METHOD + "." + path + "." + sha256_hex(body)); requests more than 5 min off are rejected.
@@ -62,10 +63,24 @@ def verify_callback(secret: str, headers: dict, method: str, path: str, body: by
         return False
 
 
+def _secret_file() -> str:
+    """LEANFAST_SECRET_FILE (only when LEANFAST_SECRET is unset): the secret read from that file (tools/accept_lane.py on
+    the checking box: its own gateway key, a 0400 file, never in the environment); "" when unset or unreadable."""
+    f = os.environ.get("LEANFAST_SECRET_FILE", "").strip()
+    if not f:
+        return ""
+    try:
+        with open(f, encoding="utf-8") as h:
+            return h.read().strip()
+    except (OSError, UnicodeDecodeError):
+        return ""
+
+
 def _config():
     url, key, secret = (os.environ.get(k, "").strip() for k in ("LEANFAST_URL", "LEANFAST_KEY_ID", "LEANFAST_SECRET"))
+    secret = secret or _secret_file()
     if not (url and key and secret):
-        sys.exit("leanfast: LEANFAST_URL, LEANFAST_KEY_ID and LEANFAST_SECRET must all be set")
+        sys.exit("leanfast: LEANFAST_URL, LEANFAST_KEY_ID and LEANFAST_SECRET (or LEANFAST_SECRET_FILE) must all be set")
     return url.rstrip("/"), key, secret
 
 
