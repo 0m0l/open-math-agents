@@ -151,7 +151,11 @@ queue_api() {  # $1: a JSON object (the action and its fields); prints the answe
 # only with SITE_ACCEPT_SHADOW=1 (default 0: nothing, no call). Called by land_accepted before a landing: the files the
 # checking server accepted (HZACC: r_verdict in tools/site_batch_remote.sh) that are about to land and were not sent yet
 # (ASHADOW), in ONE call, with what the server's result says of each (content_sha256, env_commit, its signed receipt when
-# it has one). The site only records what it would decide; this run reads nothing from the answer but counts for the log.
+# it has one). Shadow (the site's OMA_ACCEPT_SHADOW): the site only records what it would decide; this run reads nothing
+# from the answer but counts for the log. Live (the site's OMA_ACCEPT_CREDIT, off by default): a file the site answers
+# credited (state 'accepted' there: final, credit owed, mirrored to main later by tools/accept_mirror*) is no longer
+# landed nor reported here (VERDICT credited, REPORTED); every other file lands as before. An answer lost or late: the
+# files land as before (one the site made 'accepted' meanwhile is no longer held: the renewal before the push drops it).
 # Best effort, never in the lane's way: one try, cut at SITE_ACCEPT_SHADOW_TIMEOUT (10 s, 1..30), its token at 5 s, no
 # retry, no pause, never past land_until or the run's deadline; any failure is logged and the landing goes on. Not with
 # SITE_SPLIT=work (no call to the site there).
@@ -167,7 +171,7 @@ accept_shadow() {
   if ! time_left "$(( m + 5 ))" || (( lu > 0 && $(date +%s) + m + 5 >= lu )); then log "accept shadow: not sent (no time for it)"; return 0; fi
   files=$(for k in "${ks[@]}"; do
     jq -c --argjson s "${SEQ[$k]}" --arg p "${PATHS[$k]}" --arg b "${BLOB[$k]}" '
-      {seq: $s, path: $p, gitBlob: $b, sha256: (.content_sha256 // null), envCommit: (.env_commit // null),
+      {seq: $s, path: $p, gitBlob: $b, sha256: (.content_sha256 // null), envCommit: (.env_commit // null), snapshotCommit: (.snapshot_commit // null),
        ltsCheckCommit: (.lts_check_commit // null), toolchain: (.toolchain // null), prereqs: (.prereqs // null),
        verdict: (.verdict // null), bytes: (.content_bytes // .bytes // null), jobId: (.job_id // null),
        attempt: (.attempt // null), failedCheck: (.failed_check // null), receipt: (.receipt // null)}
@@ -180,6 +184,15 @@ accept_shadow() {
     curl -sS -m "$m" -o "$ao" -w '%{http_code}' -H 'Content-Type: application/json' --data-binary @- "$SITE/api/queue" 2>/dev/null) || code=000
   if [[ $code == 200 ]]; then
     log "accept shadow: $(jq -r '[.results[]? | select(.wouldCredit == true)] | length' "$ao" 2>/dev/null || echo "?") of $(jq -r 'length' <<< "$files") files would be credited now (recorded on the site only)"
+    local s c=0
+    while read -r s; do
+      for k in "${ks[@]}"; do
+        [[ ${SEQ[$k]} == "$s" ]] || continue
+        VERDICT[$k]=credited; REASON[$k]="credited at the checking server's accept"; REPORTED[$k]=1; c=$(( c + 1 ))
+        log "${PATHS[$k]} (receipt $s): credited at the checking server's accept (the site's state 'accepted'): not landed here, mirrored later"
+      done
+    done < <(jq -r '.results[]? | select(.credited == true) | .seq | numbers | floor' "$ao" 2>/dev/null)
+    (( c == 0 )) || log "accept: $c files credited at the checking server's accept"
   else
     log "accept shadow: the site answered HTTP $code$(jq -r '.error // empty | strings | select(test("^[A-Za-z0-9_]{1,40}$")) | ": " + .' "$ao" 2> /dev/null) (nothing else changes)"
   fi
@@ -944,18 +957,30 @@ credit_json() {  # stdin: "<seq> <state> [<due epoch>]" lines -> the credit acti
 if [[ ${1:-} == --sweep ]]; then
   ans=$(queue_api '{"action": "owed", "limit": 200}') || die "cannot read the credit still owed"
   : > "$BC/credits"; rm -f "$BC/settle"
-  jq -r '.files[] | [.seq, .path, .landedSha] | @tsv' <<< "$ans" > "$BC/owed.tsv" || die "cannot read the credit still owed"
+  # (state: "accepted" for a file credited at the checking server's accept (the site's OMA_ACCEPT_CREDIT): its landedSha
+  # is the receipt's env_commit, nothing of it is on main yet, and no landing (nor the publisher's store) is involved)
+  jq -r '.files[] | [.seq, .path, .landedSha, (.state // "landed")] | @tsv' <<< "$ans" > "$BC/owed.tsv" || die "cannot read the credit still owed"
   # (which of these landings are the publisher's (round 7): a landing commit without the publisher's Published-by line
   # is a lane's own, decided locally with no store call (main's behaviour, whatever the secret or the store's health);
   # for the line-carrying ones the decision store's own record is asked ONCE for the sweep (publisher_landings_load). A
   # line-carrying landing whose owner is unknown (no secret, the store not readable, not 035 rev >= 7): its credit
   # stays owed, nothing is credited without its store settle, and the next sweep decides)
-  mapfile -t cs < <(awk -F'\t' '$3 ~ /^[0-9a-f]{40}$/ { print $3 }' "$BC/owed.tsv" | sort -u |
+  mapfile -t cs < <(awk -F'\t' '$3 ~ /^[0-9a-f]{40}$/ && $4 != "accepted" { print $3 }' "$BC/owed.tsv" | sort -u |
     while read -r c; do "${G[@]}" merge-base --is-ancestor "$c" refs/batch/main 2>/dev/null && echo "$c"; done)
   (( ${#cs[@]} == 0 )) || publisher_landings_load "${cs[@]}" ||
     log "whose landings some of these are could not be read (the decision store): their credit stays owed (next sweep)"
-  while IFS=$'\t' read -r seq p c; do
+  while IFS=$'\t' read -r seq p c qs; do
     [[ $seq =~ ^[0-9]+$ && $c =~ ^[0-9a-f]{40}$ ]] || continue
+    if [[ $qs == accepted ]]; then   # (credited at acceptance: c, its env_commit, must be on main; the hold and the review
+      # flags as a landing's (credit_one); a replacement when its path is on main at c; never the publisher's store)
+      if ! "${G[@]}" merge-base --is-ancestor "$c" refs/batch/main 2>/dev/null; then
+        log "receipt $seq: its env_commit $c is not on main"; printf '%s owed\n' "$seq" >> "$BC/credits"; continue
+      fi
+      on_tree "$c" "$p"; ot=$?
+      if (( ot == 2 )); then log "receipt $seq: whether $p replaced a file could not be read"; printf '%s owed\n' "$seq" >> "$BC/credits"; continue; fi
+      st=added; (( ot == 0 )) && st=modified
+      printf '%s %s\n' "$seq" "$(credit_one "$seq" "$p" "$c" "$st")" >> "$BC/credits"; continue
+    fi
     # (a landing commit not on main: put back two hours as owed, else it stays first in line for every sweep)
     if ! "${G[@]}" merge-base --is-ancestor "$c" refs/batch/main 2>/dev/null; then
       log "receipt $seq: $c is not on main"; printf '%s owed\n' "$seq" >> "$BC/credits"; continue
@@ -2802,9 +2827,10 @@ lane_land_site() {
 }
 land_accepted() {
 [[ $SPLIT != work ]] || split_forbidden "a landing was about to start"
+accept_shadow   # (SITE_ACCEPT_SHADOW=1 only: the site's record of the checking server's accepts, and with the site's
+# OMA_ACCEPT_CREDIT the files it credited then, taken out of this landing; never fails, never waits past its cut)
 has_accepted=0; for (( i = 0; i < N; i++ )); do [[ ${VERDICT[$i]} == accepted && -z ${LANDED_AT[$i]:-} ]] && has_accepted=1; done
 if (( has_accepted )); then
-  accept_shadow   # (SITE_ACCEPT_SHADOW=1 only: the site's shadow record of the checking server's accepts; never fails)
   lane_restore_pending
   # (the push gap's 40 waits, and the merger's turn's 90, are per landing (one wave), not per claim, and the gap's start
   # again after each push: once used up, every later push of the claim went with no gap at all, 9 Dec

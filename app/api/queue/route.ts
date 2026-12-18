@@ -3,8 +3,8 @@ import { verifyWorkflowToken } from "@/lib/ghoidc";
 import { getPrList } from "@/lib/submissions";
 import { cachedJSON } from "@/lib/edgecache";
 import { BLOCKERS_MAX, BLOCKERS_TTL, EARLIEST_TTL, PATH_SHAPE_RE, HANDLE_RE, QUEUE_BODY_MAX, deadBatchSet, earliestCacheKey, earliestView, openPrSet, parseCredits, parseResults, readLimited, restoreGate } from "@/lib/submitcore";
-import { acceptShadowEnv, mainIndexMaxAgeMs, submitLive, submitLiveStrict, submitRestoreGuard, submitRestoreGuardStrict, submitSeqMark, submitStore } from "@/lib/submitenv";
-import { acceptShadow, parseAcceptFiles } from "@/lib/acceptshadow";
+import { mainIndexMaxAgeMs, submitLive, submitLiveStrict, submitRestoreGuard, submitRestoreGuardStrict, submitSeqMark, submitStore } from "@/lib/submitenv";
+import { acceptKillRecord, acceptRecheck, acceptShadow, acceptSummary, ensureAcceptSchema, parseAcceptFiles } from "@/lib/acceptshadow";
 import { isShorter, mainInvalidateAction, mainStateAction, mainSyncAction, normLen } from "@/lib/mainindex";
 import { purgeCandidatesAction, purgeConfirmAction, purgeGate } from "@/lib/mainpurge";
 
@@ -13,6 +13,20 @@ import { purgeCandidatesAction, purgeConfirmAction, purgeGate } from "@/lib/main
 const ORDER_MARGIN_MS = 30 * 60_000;
 const LEASE_SECONDS = 3600;     // a claim's files return to the queue if the job neither lands nor rejects them by then
 const MAX_FILES = 200, MAX_BYTES = 8_000_000;
+
+/** The accept settings (lib/acceptenv.ts), loaded only where one is needed; not loadable: every switch off (as today). */
+async function acceptEnv() {
+  try { return await import("@/lib/acceptenv"); } catch { return null; }
+}
+/** OMA_ACCEPT_CREDIT or OMA_ACCEPT_KILL on: receipts credited at acceptance (state 'accepted') may exist, and hold their
+ *  paths as landed ones until mirrored (the earliest view, the claim). Turn the credit off with OMA_ACCEPT_KILL kept "1"
+ *  while any such row is not mirrored yet. With the table ensured (the holds read it). */
+async function acceptHolds(): Promise<boolean> {
+  const a = await acceptEnv(), sh = a?.acceptShadowEnv();
+  if (!sh || !(sh.credit || sh.kill)) return false;
+  await ensureAcceptSchema(sh.db);
+  return true;
+}
 
 /**
  * GET /api/queue: whether the site is live and how many receipts stand where (public; the counts are at most a minute
@@ -32,11 +46,13 @@ async function get(req: Request) {
     if (!paths.length || paths.length > 200 || !paths.every((p) => PATH_SHAPE_RE.test(p)) || (by !== "" && !HANDLE_RE.test(by))) return json({ error: "bad_request" }, 400);
     const live = store ? await submitLive() : false;
     if (!store || !live) return json(await earliestView(store, live, paths, by));   // (no read at all)
+    // (OMA_ACCEPT_CREDIT: a receipt credited at acceptance and not on main yet answers for its path, marked accepted)
+    const acc = await acceptHolds();
     // Public and unauthenticated: the same set of paths and author is answered from a cache for EARLIEST_TTL seconds
     // (this isolate, then the data centre's), so repeating a request costs no D1 read; a request is at most 200 paths,
     // read 90 at a time (3 queries). A receipt received or decided in the last 20 s may not show yet: the merger asks
     // about pull requests whose checks took minutes, and asks again before it merges a held one.
-    return json(await cachedJSON(await earliestCacheKey(paths, by), EARLIEST_TTL, () => earliestView(store, true, paths, by)));
+    return json(await cachedJSON(`${await earliestCacheKey(paths, by)}${acc ? ":acc" : ""}`, EARLIEST_TTL, () => earliestView(store, true, paths, by, acc)));
   }
   if (!store) return json({ enabled: false, live: false });
   // Only the aggregate is shared. The live switch, restore guard and all claim decisions stay independent.
@@ -76,7 +92,12 @@ async function get(req: Request) {
  *          bytes?, jobId?, attempt?, failedCheck?, receipt?: {record, sig, key_id}}]}: SHADOW ONLY (lib/acceptshadow.ts),
  *          only while OMA_ACCEPT_SHADOW is "1" (else 404 accept_shadow_disabled): records in sub_accept what crediting
  *          these checking-server accepts now WOULD decide (would_credit, refuse reasons); changes nothing else, never a
- *          state, a credit or the claims' order: {ok, shadow: true, results: [{seq, wouldCredit, refuse, sigOk}]}
+ *          state, a credit or the claims' order: {ok, shadow: true, results: [{seq, wouldCredit, refuse, sigOk, credited}]}.
+ *          With OMA_ACCEPT_CREDIT "1" (LIVE, off by default): a file whose row says would_credit with a production receipt,
+ *          still held by this claim, becomes 'accepted' (final, credit owed, mirror pending) in the same batch;
+ *          credited: true for each such file (shadow: false)
+ *   mirrored {results: [{seq, sha}]}: the bulk mirror's report: receipts credited at acceptance, now on main at sha
+ *          (mirror_state 'done'); never a credit: {ok, results: [{seq, ok}]}
  */
 async function post(req: Request) {
   const store = submitStore();
@@ -126,8 +147,9 @@ async function post(req: Request) {
       const started = Date.now();
       let replay = false, unserved = 0;
       // (unserved: files of submissions whose bodies the files' bucket could not serve, given back to the queue: lib/submitstore.ts serveClaim)
+      const acceptedHolds = await acceptHolds();
       const files = await store.claim(n, MAX_BYTES, b.claim, LEASE_SECONDS, now, new Date(cutoff).toISOString(),
-        { main, noLocal, needsLocalOnly, openPrs, onReplay: () => { replay = true; }, onUnserved: (k) => { unserved += k; } }).catch((e: unknown) => {
+        { main, noLocal, needsLocalOnly, openPrs, ...(acceptedHolds ? { acceptedHolds } : {}), onReplay: () => { replay = true; }, onUnserved: (k) => { unserved += k; } }).catch((e: unknown) => {
         // Keep payloads, tokens, file names and raw D1 errors out of this diagnostic.
         const message = String(e);
         const reason = /time.?out|timed out/i.test(message) ? "timeout" : /overload|busy/i.test(message) ? "busy"
@@ -162,8 +184,14 @@ async function post(req: Request) {
       const released = await store.releaseQuarantine(b.seq as number, now);
       return json({ ok: true, released, ...(released.length ? {} : { note: "that receipt is not quarantined" }) });
     }
-    case "owed":
-      return json({ ok: true, files: await store.owed(now, Math.min(200, Math.max(1, Math.floor(Number(b.limit) || 100)))) });
+    case "owed": {
+      // (OMA_ACCEPT_CREDIT on and not killed: the receipts credited at acceptance too, landedSha their env_commit)
+      const sh = (await acceptEnv())?.acceptShadowEnv();
+      const withAccepted = !!sh && sh.credit && !sh.kill && (await acceptKillRecord(sh.db)) === null;
+      if (withAccepted) await ensureAcceptSchema(sh!.db);
+      const limit = Math.min(200, Math.max(1, Math.floor(Number(b.limit) || 100)));
+      return json({ ok: true, files: await (withAccepted ? store.owed(now, limit, true) : store.owed(now, limit)) });
+    }
     case "main_state": {
       const r = await mainStateAction(store);
       return json(r.body, r.status);
@@ -199,16 +227,70 @@ async function post(req: Request) {
     }
     case "accept": {
       // (shadow only: writes sub_accept and nothing else; off unless OMA_ACCEPT_SHADOW is "1")
-      const sh = acceptShadowEnv();
+      const sh = (await acceptEnv())?.acceptShadowEnv();
       if (!sh) return json({ error: "accept_shadow_disabled" }, 404);
+      await store.init();   // (the live tables it reads exist, sub_meta among them)
+      // the kill switch (OMA_ACCEPT_KILL, or the D1 row a re-check mismatch wrote): no accept write at all
+      const kill = sh.kill ? "OMA_ACCEPT_KILL" : await acceptKillRecord(sh.db);
+      if (kill) return json({ error: "accept_killed", kill }, 503);
       if (typeof b.claim !== "string" || !/^[A-Za-z0-9_-]{8,64}$/.test(b.claim)) return json({ error: "bad_request", hint: "claim: 8-64 [A-Za-z0-9_-]" }, 400);
       const files = parseAcceptFiles(b.files);
       if (!files) return json({ error: "bad_request", hint: "files: 1-200 of {seq, path, sha256, ...}" }, 400);
-      await store.init();   // (the live tables it reads exist)
-      return json({ ok: true, shadow: true, results: await acceptShadow(sh.db, b.claim, files, now, { verify: sh.verify, maxAgeMs: sh.maxAgeMs }) });
+      // OMA_ACCEPT_CREDIT on: also credited at acceptance, in the same batch, each file only on its own row's evaluation
+      // (lib/submitstore.ts acceptCreditStmts); off: shadow only
+      const live = sh.credit ? (seq: number, claim: string, at: Date) => store.acceptCreditStmts(seq, claim, at) : undefined;
+      return json({ ok: true, shadow: !sh.credit, results: await acceptShadow(sh.db, b.claim, files, now, { verify: sh.verify, maxAgeMs: sh.maxAgeMs, live, prLedger: sh.prLedger }) });
+    }
+    case "mirrored": {
+      // the bulk mirror (tools/accept_mirror*): receipts credited at acceptance now on main at sha: mirror_sha, mirror_state
+      // 'done' (lib/submitstore.ts mirrored); never a credit, a state or points
+      const sh = (await acceptEnv())?.acceptShadowEnv();
+      if (!sh) return json({ error: "accept_shadow_disabled" }, 404);
+      await store.init();
+      // (the kill switch, or the credit off: the mirror refused)
+      if (!sh.credit || sh.kill || (await acceptKillRecord(sh.db)) !== null) return json({ error: "accept_mirror_off" }, 409);
+      await ensureAcceptSchema(sh.db);
+      const items = Array.isArray(b.results) && b.results.length >= 1 && b.results.length <= 500
+        && b.results.every((x: unknown) => x && typeof x === "object" && Number.isSafeInteger((x as { seq?: unknown }).seq) && (x as { seq: number }).seq > 0
+          && typeof (x as { sha?: unknown }).sha === "string" && /^[0-9a-f]{40}$/.test((x as { sha: string }).sha))
+        ? (b.results as { seq: number; sha: string }[]).map((x) => ({ seq: x.seq, sha: x.sha })) : null;
+      if (!items) return json({ error: "bad_request", hint: "results: 1-500 of {seq, sha}" }, 400);
+      return json({ ok: true, results: await store.mirrored(items, now) });
+    }
+    case "mirror_pending": {
+      // the bulk mirror's work list: receipts credited at acceptance not on main yet (read only); refused as 'mirrored' is
+      const sh = (await acceptEnv())?.acceptShadowEnv();
+      if (!sh) return json({ error: "accept_shadow_disabled" }, 404);
+      await store.init();
+      if (!sh.credit || sh.kill || (await acceptKillRecord(sh.db)) !== null) return json({ error: "accept_mirror_off" }, 409);
+      await ensureAcceptSchema(sh.db);
+      return json({ ok: true, files: await store.mirrorPending(Math.min(2000, Math.max(1, Math.floor(Number(b.limit) || 500)))) });
+    }
+    case "recheck": {
+      // a runner's re-check of files the checking server accepted (lib/acceptshadow.ts acceptRecheck): a mismatch sets
+      // the kill switch (D1 sub_meta 'accept_kill') and raises the ALERT; never a credit
+      const sh = (await acceptEnv())?.acceptShadowEnv();
+      if (!sh) return json({ error: "accept_shadow_disabled" }, 404);
+      const items = Array.isArray(b.results) && b.results.length >= 1 && b.results.length <= 200
+        && b.results.every((x: unknown) => x && typeof x === "object" && Number.isSafeInteger((x as { seq?: unknown }).seq) && (x as { seq: number }).seq > 0
+          && typeof (x as { match?: unknown }).match === "boolean")
+        ? (b.results as { seq: number; match: boolean; detail?: unknown }[]).map((x) => ({ seq: x.seq, match: x.match, detail: typeof x.detail === "string" ? x.detail : "" })) : null;
+      if (!items) return json({ error: "bad_request", hint: "results: 1-200 of {seq, match: boolean, detail?}" }, 400);
+      await store.init();
+      const r = await acceptRecheck(sh.db, items, now);
+      const bad = items.filter((x) => !x.match);
+      if (bad.length) console.error(`ALERT accept kill switch set: runner re-check mismatch on receipt(s) ${bad.map((x) => x.seq).join(", ")} (D1 sub_meta 'accept_kill'; no accept write or mirror until an operator removes it)`);
+      return json({ ok: true, killed: r.killed, results: r.results });
+    }
+    case "accept_summary": {
+      // the shadow's accuracy (read only): agreement with the real outcomes, disagreements by reason, the mirror's lag
+      const sh = (await acceptEnv())?.acceptShadowEnv();
+      if (!sh) return json({ error: "accept_shadow_disabled" }, 404);
+      await store.init();
+      return json({ ok: true, kill: sh.kill ? "OMA_ACCEPT_KILL" : await acceptKillRecord(sh.db), ...(await acceptSummary(sh.db, now)) });
     }
     default:
-      return json({ error: "bad_request", hint: "action: claim | renew | report | credit | owed | release | blockers | main_state | main_sync | main_invalidate | purge_candidates | purge_confirm | accept" }, 400);
+      return json({ error: "bad_request", hint: "action: claim | renew | report | credit | owed | release | blockers | main_state | main_sync | main_invalidate | purge_candidates | purge_confirm | accept | mirrored | mirror_pending | recheck | accept_summary" }, 400);
   }
 }
 export const GET = guarded(get);

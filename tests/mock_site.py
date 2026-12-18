@@ -7,7 +7,7 @@ main_sync.log and their bodies to main_sync.bodies; main_state_error: main_state
 of that seq is applied and answered 500, once; main_state_delay: main_state answers after that many seconds; GET /oidc:
 a token endpoint, token_slow "<n> <seconds>": the calls after the first n answered that late), claim.json (the files of
 the next claim, served once), notrecorded (receipt numbers a report answers ok: false for, once), accepts.log (the shadow 'accept' calls; accept_off, accept_fail,
-accept_slow: see the action), omitrows (receipt
+accept_slow, accept_credit: see the action), omitrows (receipt
 numbers a report's answer leaves out of its results, not recorded, once), renewslow (seconds the next renewal takes,
 once; this server answers one request at a time), renew503 ("<from> <to>", epoch seconds: renewals then answer 503,
 logged to renew503.log), report_releases (a report drops the receipts it recorded from the claim's held), report503 (the next <n> reports, the
@@ -144,7 +144,14 @@ class H(BaseHTTPRequestHandler):
             if slow: time.sleep(float(slow))
             if os.path.exists(os.path.join(D, "accept_off")): return self.send(404, {"error": "accept_shadow_disabled"})
             if os.path.exists(os.path.join(D, "accept_fail")): return self.send(500, {"error": "mock_accept_failed"})
-            return self.send(200, {"ok": True, "shadow": True, "results": [{"seq": f.get("seq"), "wouldCredit": True, "refuse": [], "sigOk": False} for f in b.get("files", [])]})
+            # (accept_credit: receipt numbers the site credits at acceptance, OMA_ACCEPT_CREDIT: answered credited, and
+            # dropped from the claim's held, as the site's state 'accepted' is no longer claimed)
+            cr = {int(x) for x in read("accept_credit", "").split() if x.isdigit()}
+            if cr:
+                held = [x for x in json.loads(read("held.json", "[]")) if x not in cr]
+                with open(os.path.join(D, "held.json"), "w") as f: json.dump(held, f)
+            return self.send(200, {"ok": True, "shadow": not cr, "results": [{"seq": f.get("seq"), "wouldCredit": True, "refuse": [], "sigOk": False,
+                                                                          "credited": f.get("seq") in cr} for f in b.get("files", [])]})
         if a == "main_state":
             if os.path.exists(os.path.join(D, "main_state_error")): return self.send(503, {"ok": False, "error": "unavailable"})
             d = read("main_state_delay", "").strip()
