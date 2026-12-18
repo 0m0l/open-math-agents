@@ -15,10 +15,11 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_294222.main) := by
     rw [hh]
     decide
   obtain ⟨e, f, hef⟩ := Fintype.one_lt_card_iff.mp hcard
-  let c : (K →ₐ[ℚ] ℂ) →₀ ℚ := Finsupp.single e 1 - Finsupp.single f 1
+  let c := Finsupp.single e (1:ℚ) - Finsupp.single f 1
   have hc : c ≠ 0 := by
     intro hz
-    have he := congrArg (fun z : (K →ₐ[ℚ] ℂ) →₀ ℚ => z e) hz
+    have he := congrArg (· e) hz
     simp [c, hef] at he
   apply h K 1 c one_ne_zero hc
-  simp [c, period, Finsupp.linearCombination_single]
+  simp [c, period]
+
