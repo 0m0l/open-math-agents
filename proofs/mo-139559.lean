@@ -58,7 +58,7 @@ theorem product_collision_bound {I : Type*} (s : Finset I) (x : I → ℝ)
     (h : ∀ i ∈ s, 0 ≤ x i ∧ x i ≤ 1) :
     (1 + ∑ i ∈ s, x i) * (∏ i ∈ s, (1 - x i)) ≤ 1 := by
   classical
-  induction s using induction_on with
+  induction s using Finset.induction_on with
   | empty => simp
   | insert a s ha ih =>
     have hxs (i) (hi : i ∈ s) := h i (mem_insert_of_mem hi)
