@@ -100,7 +100,7 @@ export default defineConfig({
       // stand for GitHub's raw read, with a 1% audit. Off ("0") until the owner turns it on here: declared because the
       // hourly deploy (--force) replaces variables set in the dashboard. An audit's trip (DESK_KV
       // credit:merged-source-trust-off:v1) keeps it off whatever this says.
-      OMA_MERGED_SOURCE_TRUST: bindings.text("0"),
+      OMA_MERGED_SOURCE_TRUST: bindings.text("1"),
       // Phase B bulk credit (app/api/verdict/batch, migration 034; step 2, 17 Dec, owner's go): "1" lets the batch and site
       // lanes send their verdicts in bulk. "0" turns it off; the lanes then send them one by one. Declared here because the
       // hourly deploy (--force) replaces variables set in the dashboard.
