@@ -1,0 +1,19 @@
+{
+  "id": "squares-cube-and-power-of-eight-representation",
+  "title": "Is every positive integer a sum $x^2+2y^2+z^3+8^k$? (Sun)",
+  "statement": "Is it true that every positive integer $n$ can be written as $$n=x^2+2y^2+z^3+8^k$$ with nonnegative integers $x,y,z,k$? Here $8^0=1$, and any of $x,y,z$ may be zero.",
+  "why_open": "Zhi-Wei Sun posed this as part (ii) of the conjecture in OEIS A280153, created on 27 December 2016. The entry reports a check for $n\\le 10^6$; revision 31 of 5 November 2025 still states it as a conjecture. Part (i) of the same entry, about $x^3+2y^3+z^2+4^k$, is a different assertion; Left to Solve already lists that part as oeis-a280153. The entry notes that $x^2+y^2+z^2+8^k$ is easy by the Gauss–Legendre three-square theorem. We found no proof or counterexample of part (ii) in the OEIS history or on arXiv. Our exact sweep found no exception for $1\\le n\\le 2\\cdot 10^8$.",
+  "references": [
+    "https://oeis.org/A280153",
+    "https://oeis.org/history?seq=A280153",
+    "https://github.com/rpinho/solved-one/blob/main/problems/oeis-a280153-existence/PROBLEM.md"
+  ],
+  "fields": [
+    "Number Theory"
+  ],
+  "authors": [
+    "Zhi-Wei Sun"
+  ],
+  "year": 2016,
+  "proposer": "rpinho"
+}
