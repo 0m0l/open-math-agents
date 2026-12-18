@@ -978,7 +978,8 @@ def deps_phase(ctx, W, modules):
             (dp / s.name).symlink_to(s)
         elif not s.is_dir():
             shutil.copy2(s, dp / s.name, follow_symlinks=False)
-    (dp / ".git").write_text("gitdir: %s\n" % (ctx.fc / ".git"))
+    # no .git here: check.sh copies the template's root files (everything but directories) into each check's project,
+    # whose own .git pointer is root's, so a .git file here would make that copy fail ("could not prepare ...")
     run(["cp", "-a", str(ctx.fc / ".lake/build"), str(dp / ".lake/build")])
     lakefile = dp / "lakefile.toml"
     for d, lib in (("reductions", "OMAReductions"), ("statements", "OMAStatements")):
@@ -989,13 +990,16 @@ def deps_phase(ctx, W, modules):
     if home.exists():
         shutil.rmtree(home)
     home.mkdir()
+    # as in the check phase: git (Lake reads the packages' repositories) refuses a .git another uid owns
+    (home / ".gitconfig").write_text("[safe]\n\tdirectory = *\n")
     uid = next_uid()
     # the deps uid owns its project (links are changed, never followed: the shared sources stay root's) and its home
     run(["chown", "-R", "-h", "-P", "%d:%d" % (uid, uid), str(dp), str(home)])
     env = clean_env(ctx, home, dp)
     script = ('for m in "$@"; do case "$m" in OMAStatements.*|OMAReductions.*) '
               'timeout 60 lean --run "$OMA_MAIN/tools/oma_stage.lean" "$OMA_MAIN" "$m" || echo "LTSDEPS stage-failed $m";; '
-              'esac; done; for m in "$@"; do timeout 1200 lake build "$m" >/dev/null 2>&1; echo "LTSDEPS $? $m"; done')
+              'esac; done; for m in "$@"; do o="$(timeout 1200 lake build "$m" 2>&1)"; r=$?; '
+              '[ $r = 0 ] || printf "%s\n" "$o" | tail -n 40; echo "LTSDEPS $r $m"; done')
     cmd = sandboxed(ctx, uid, [dp, home], [ctx.main, ctx.fc, ctx.elan], ["bash", "-c", script, "deps"] + list(modules))
     env["OMA_MAIN"] = str(ctx.main)
     t0 = time.time()
@@ -1003,10 +1007,11 @@ def deps_phase(ctx, W, modules):
     kill_uid(uid)
     shutil.rmtree(home, ignore_errors=True)
     make_read_only(dp)
-    built = [l.split()[2] for l in (W / "deps.log").read_text("utf-8", "replace").splitlines()
-             if l.startswith("LTSDEPS 0 ")]
+    log = (W / "deps.log").read_text("utf-8", "replace")
+    built = [l.split()[2] for l in log.splitlines() if l.startswith("LTSDEPS 0 ")]
+    failed = sorted(set(modules) - set(built))
     return dp, dict(rc=rc, killed=killed, seconds=round(time.time() - t0, 1), modules=len(modules),
-                    built=len(built), failed=sorted(set(modules) - set(built)))
+                    built=len(built), failed=failed, log_tail=log[-4000:] if failed else "")
 
 
 def witness_start(ctx, a, W, key, dp):
@@ -1089,6 +1094,9 @@ def witness_controls(ctx, positive):
         item = {"path": POSITIVE, "sha256": sha256_bytes(body), "body_file": str(f), "control": name}
 
         def hook(rec, W, name=name):
+            say("control_checked", control=name, verdict=rec.get("verdict"), reason=(rec.get("reason") or "")[:300],
+                log_tail=rec.get("log_tail", "")[-1500:], sandbox_tail=rec.get("sandbox_tail", "")[-1500:],
+                olean=(W / "out" / "sub.olean").is_file())
             if not (W / "obs" / "lint.json").is_file():
                 raise WitnessDown("control %s: lint gave no lint.json" % name)
             rec["witness"] = "positive" if witness_call(op="control", name=name,
