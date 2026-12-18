@@ -65,7 +65,7 @@ jobs:
           bash tests/test_unread_group_head.sh
           bash tests/test_unread_head_api.sh
       - name: Credit retry recovery
-        run: python3 -I tests/test_credit_retries.py && python3 -I tests/test_writer_credit.py && python3 -I tests/test_credit_backfill.py && python3 -I tests/test_credit_batch.py
+        run: python3 -I tests/test_credit_retries.py && python3 -I tests/test_writer_credit.py && python3 -I tests/test_credit_backfill.py && python3 -I tests/test_credit_batch.py && bash tests/test_merger_late_credit.sh
       - name: Review report vote (listing, skip unchanged, write throttle) and proposal listing (all pages)
         run: python3 -I tests/test_review_vote.py && python3 -I tests/test_proposal_vote.py
       - name: Shortest-proof rule before compiling (prooflen, batch prepare); proofs filed early closed for good
