@@ -1,173 +1,101 @@
 import OMAReductions.R_opg_monochromatic_reachability_vs_rainbow_triangles_R2_H2_R1
-import Mathlib
 
-/-!
-Sands–Sauer–Woodrow for tournaments whose arcs use at most two colours: some vertex reaches
-every other vertex by a monochromatic directed path.
+-- The two-relation proof and the colour enumeration are adapted from
+-- @gdyan2022, https://github.com/lefttosolve2/open-math-agents/pull/30164 .
+-- This specializes the finite two-colour theorem of Sands, Sauer and Woodrow.
+open Relation OMA.S_opg_monochromatic_reachability_vs_rainbow_triangles
 
-Proof by strong induction on a finite vertex set `S` (reachability is taken inside `S`).
-Suppose `S` has no such source. For each `v ∈ S` the induction hypothesis gives a source
-`s v` of `S \ {v}`. As `s v` is not a source of `S`, it does not reach `v`; so the arc
-between them is `v → s v`. Put `w = s v`, `u = s w`. Then `u ≠ v` and `u` reaches `v` by a
-path of some colour `c`. If `c` were the colour of `v → w`, then `u` would reach `w`. If
-`c` were the colour of `w → u`, then `w` would reach `v`. With only two colours available,
-the arcs `v → s v` and `s v → s (s v)` have the same colour. Along an orbit of `s` all arcs
-`s^i v → s^(i+1) v` thus have one colour. The orbit repeats, `s^i v₀ = s^j v₀` with `i < j`,
-so `s (s^i v₀)` reaches `s^i v₀` by a monochromatic path, a contradiction.
-The other hypotheses of the step are not needed.
--/
+/-- A finite nonempty subset of a preorder contains a minimal equivalence class. -/
+private theorem source_in {V : Type} [Fintype V] (S : Set V) (hn : S.Nonempty)
+    (R : V → V → Prop) (hr : ∀ u, R u u)
+    (ht : ∀ {u v w}, R u v → R v w → R u w) :
+    ∃ x ∈ S, ∀ y ∈ S, R y x → R x y := by
+  classical
+  let cone (x : V) := Finset.univ.filter (R x)
+  obtain ⟨x,hx,hmax⟩ := (Finset.univ.filter (fun x => x ∈ S)).exists_max_image (fun x => (cone x).card)
+    (by obtain ⟨u,hu⟩ := hn; exact ⟨u, by simpa using hu⟩)
+  refine ⟨x, (Finset.mem_filter.mp hx).2, ?_⟩
+  intro y hy hyx
+  by_contra hxy
+  have sub : cone x ⊆ cone y := by
+    intro z hz
+    exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, ht hyx (Finset.mem_filter.mp hz).2⟩
+  have strict : cone x ⊂ cone y := (Finset.ssubset_iff_of_subset sub).mpr
+    ⟨y, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hr y⟩,
+       fun h => hxy (Finset.mem_filter.mp h).2⟩
+  exact (Finset.card_lt_card strict).not_ge (hmax y (by simpa using hy))
 
-namespace OMA.P_ssw_two_colours
+/-- Finite tournament case of the two-colour theorem of Sands, Sauer and Woodrow.
+The two preorders are the reflexive transitive closures of the two colour classes. -/
+private theorem two_relations {V : Type} [Fintype V] (S : Set V) (hn : S.Nonempty)
+    (R B : V → V → Prop) (rr : ∀ x, R x x) (br : ∀ x, B x x)
+    (rt : ∀ {a b c}, R a b → R b c → R a c)
+    (bt : ∀ {a b c}, B a b → B b c → B a c)
+    (total : ∀ x ∈ S, ∀ y ∈ S, R x y ∨ B x y ∨ R y x ∨ B y x) :
+    ∃ x ∈ S, ∀ y ∈ S, R x y ∨ B x y := by
+  let good : Set V := {x | x ∈ S ∧ ∀ y ∈ S, R y x → R x y ∨ B x y}
+  have existsGood : good.Nonempty := by
+    obtain ⟨x,hx,h⟩ := source_in S hn R rr rt
+    exact ⟨x,hx,fun y hy hyx => Or.inl (h y hy hyx)⟩
+  obtain ⟨x,hx,hmax⟩ := source_in good existsGood B br bt
+  refine ⟨x,hx.1,?_⟩
+  by_contra h
+  let missed : Set V := {y | y ∈ S ∧ ¬ (R x y ∨ B x y)}
+  have missNonempty : missed.Nonempty := by
+    push Not at h
+    obtain ⟨y,hy,hr,hb⟩ := h
+    exact ⟨y,hy,not_or.mpr ⟨hr,hb⟩⟩
+  obtain ⟨y,hy,hred⟩ := source_in missed missNonempty R rr rt
+  have byx : B y x := by
+    rcases total x hx.1 y hy.1 with h | h | h | h
+    · exact False.elim (hy.2 (Or.inl h))
+    · exact False.elim (hy.2 (Or.inr h))
+    · exact False.elim (hy.2 (hx.2 y hy.1 h))
+    · exact h
+  have yg : y ∈ good := by
+    refine ⟨hy.1,?_⟩
+    intro z hz hzy
+    by_contra bad
+    have zm : z ∈ missed := by
+      refine ⟨hz,?_⟩
+      rintro (hxz | hxz)
+      · exact hy.2 (Or.inl (rt hxz hzy))
+      · exact bad (Or.inr (bt byx hxz))
+    exact bad (Or.inl (hred z zm hzy))
+  exact hy.2 (Or.inr (hmax y yg byx))
 
-open Relation
-
-variable {V : Type}
-
-/-- Monochromatic steps of colour `k` inside the vertex set `S`. -/
-def RS (G : Digraph V) (col : V → V → Fin 3) (S : Finset V) (k : Fin 3) (x y : V) : Prop :=
-  x ∈ S ∧ y ∈ S ∧ G.Adj x y ∧ col x y = k
-
-lemma tg_mono {G : Digraph V} {col : V → V → Fin 3} {S T : Finset V} (h : S ⊆ T) {k : Fin 3}
-    {x y : V} (hp : TransGen (RS G col S k) x y) : TransGen (RS G col T k) x y := by
-  induction hp with
-  | single hab => exact TransGen.single ⟨h hab.1, h hab.2.1, hab.2.2⟩
-  | tail _ hab ih => exact TransGen.tail ih ⟨h hab.1, h hab.2.1, hab.2.2⟩
-
-lemma tg_ne {G : Digraph V} {col : V → V → Fin 3} {S : Finset V} {c₀ : Fin 3}
-    (hc : ∀ a b, G.Adj a b → col a b ≠ c₀) {k : Fin 3} {x y : V}
-    (hp : TransGen (RS G col S k) x y) : k ≠ c₀ := by
-  induction hp with
-  | single h => exact h.2.2.2 ▸ hc _ _ h.2.2.1
-  | tail _ _ ih => exact ih
-
-lemma fin3 (a b c d : Fin 3) (ha : a ≠ d) (hb : b ≠ d) (hcd : c ≠ d) (h1 : c ≠ a)
-    (h2 : c ≠ b) : a = b := by
-  have := a.isLt; have := b.isLt; have := c.isLt; have := d.isLt
-  simp only [ne_eq, Fin.ext_iff] at *
-  omega
-
-lemma tg_forget {G : Digraph V} {col : V → V → Fin 3} {S : Finset V} {k : Fin 3} {x y : V}
-    (hp : TransGen (RS G col S k) x y) :
-    TransGen (fun x y => G.Adj x y ∧ col x y = k) x y := by
-  induction hp with
-  | single h => exact TransGen.single ⟨h.2.2.1, h.2.2.2⟩
-  | tail _ h ih => exact TransGen.tail ih ⟨h.2.2.1, h.2.2.2⟩
-
-theorem ssw [DecidableEq V] (G : Digraph V)
-    (col : V → V → Fin 3) (hT : OMA.S_opg_monochromatic_reachability_vs_rainbow_triangles.IsTournament G)
-    (c₀ : Fin 3) (hc : ∀ a b, G.Adj a b → col a b ≠ c₀) :
-    ∀ S : Finset V, S.Nonempty →
-      ∃ v ∈ S, ∀ w ∈ S, w ≠ v → ∃ k, TransGen (RS G col S k) v w := by
-  intro S
-  induction S using Finset.strongInduction with
-  | H S ih =>
-  intro hne
-  by_contra hno
-  -- every vertex `v` of `S` has a source `s v` of `S.erase v`
-  have hex : ∀ v ∈ S, ∃ u ∈ S.erase v, ∀ w ∈ S.erase v, w ≠ u →
-      ∃ k, TransGen (RS G col (S.erase v) k) u w := by
-    intro v hv
-    apply ih _ (Finset.erase_ssubset hv)
-    by_contra he
-    rw [Finset.not_nonempty_iff_eq_empty] at he
-    apply hno
-    refine ⟨v, hv, fun w hw hwv => ?_⟩
-    have : w ∈ S.erase v := Finset.mem_erase.mpr ⟨hwv, hw⟩
-    rw [he] at this
-    exact absurd this (Finset.notMem_empty w)
-  have : Nonempty V := ⟨hne.choose⟩
-  choose! s hs1 hs2 using hex
-  have sS : ∀ v ∈ S, s v ∈ S := fun v hv => Finset.mem_of_mem_erase (hs1 v hv)
-  have sne : ∀ v ∈ S, s v ≠ v := fun v hv => Finset.ne_of_mem_erase (hs1 v hv)
-  have reach : ∀ v ∈ S, ∀ w ∈ S, w ≠ v → w ≠ s v → ∃ k, TransGen (RS G col S k) (s v) w := by
-    intro v hv w hw h1 h2
-    obtain ⟨k, hk⟩ := hs2 v hv w (Finset.mem_erase.mpr ⟨h1, hw⟩) h2
-    exact ⟨k, tg_mono (Finset.erase_subset v S) hk⟩
-  have noback : ∀ v ∈ S, ∀ k, ¬ TransGen (RS G col S k) (s v) v := by
-    intro v hv k hk
-    apply hno
-    refine ⟨s v, sS v hv, fun w hw hws => ?_⟩
-    by_cases hwv : w = v
-    · subst hwv; exact ⟨k, hk⟩
-    · exact reach v hv w hw hwv hws
-  have adj : ∀ v ∈ S, G.Adj v (s v) := by
-    intro v hv
-    by_contra hna
-    have h' : G.Adj (s v) v := by
-      by_contra h2
-      exact hna ((hT.2 v (s v) (sne v hv).symm).mpr h2)
-    exact noback v hv _ (TransGen.single ⟨sS v hv, hv, h', rfl⟩)
-  have same : ∀ v ∈ S, col (s v) (s (s v)) = col v (s v) := by
-    intro v hv
-    have hw := sS v hv
-    have hu := sS (s v) hw
-    have hvw := adj v hv
-    have hwu := adj (s v) hw
-    have huv : v ≠ s (s v) := by
-      intro he
-      rw [← he] at hwu
-      exact ((hT.2 v (s v) (sne v hv).symm).mp hvw) hwu
-    obtain ⟨c, hcp⟩ := reach (s v) hw v hv (sne v hv).symm huv
-    have c1 : c ≠ col v (s v) := by
-      intro he
-      exact noback (s v) hw c (TransGen.tail hcp ⟨hv, hw, hvw, he.symm⟩)
-    have c2 : c ≠ col (s v) (s (s v)) := by
-      intro he
-      exact noback v hv c (TransGen.head ⟨hw, hu, hwu, he.symm⟩ hcp)
-    exact (fin3 _ _ c (c₀) (hc _ _ hvw) (hc _ _ hwu) (tg_ne hc hcp) c1 c2).symm
-  obtain ⟨v₀, hv₀⟩ := hne
-  have orbS : ∀ i, s^[i] v₀ ∈ S := by
-    intro i
-    induction i with
-    | zero => exact hv₀
-    | succ i ih => rw [Function.iterate_succ_apply']; exact sS _ ih
-  have colc : ∀ i, col (s^[i] v₀) (s^[i + 1] v₀) = col v₀ (s v₀) := by
-    intro i
-    induction i with
-    | zero => rfl
-    | succ i ih =>
-      rw [Function.iterate_succ_apply' s (i + 1), Function.iterate_succ_apply' s i]
-      rw [Function.iterate_succ_apply'] at ih
-      rw [same _ (orbS i), ih]
-  have path : ∀ a d, TransGen (RS G col S (col v₀ (s v₀))) (s^[a] v₀) (s^[a + d + 1] v₀) := by
-    intro a d
-    induction d with
-    | zero =>
-      refine TransGen.single ⟨orbS a, orbS _, ?_, colc a⟩
-      rw [show a + 0 + 1 = a + 1 by omega, Function.iterate_succ_apply']
-      exact adj _ (orbS a)
-    | succ d ih =>
-      refine TransGen.tail ih ⟨orbS _, orbS _, ?_, ?_⟩
-      · rw [show a + (d + 1) + 1 = (a + d + 1) + 1 by omega,
-          Function.iterate_succ_apply' s (a + d + 1)]
-        exact adj _ (orbS _)
-      · rw [show a + (d + 1) + 1 = (a + d + 1) + 1 by omega]
-        exact colc _
-  -- the orbit repeats
-  obtain ⟨i, hi, j, hj, hij, heq⟩ := Finset.exists_ne_map_eq_of_card_lt_of_maps_to
-    (s := Finset.range (S.card + 1)) (t := S) (f := fun i => s^[i] v₀)
-    (by simp) (fun i _ => orbS i)
-  have heq' : s^[i] v₀ = s^[j] v₀ := heq
-  clear heq
-  wlog hlt : i < j generalizing i j
-  · exact this j hj i hi (Ne.symm hij) heq'.symm (by omega)
-  have hv := orbS i
-  have hsv : s (s^[i] v₀) = s^[i + 1] v₀ := (Function.iterate_succ_apply' s i v₀).symm
-  by_cases hj1 : j = i + 1
-  · subst hj1
-    exact sne _ hv (hsv.trans heq'.symm)
-  · have hp := path (i + 1) (j - i - 2)
-    rw [show i + 1 + (j - i - 2) + 1 = j by omega, ← heq', ← hsv] at hp
-    exact noback _ hv _ hp
-
-end OMA.P_ssw_two_colours
+private theorem two_other (a : Fin 3) : ∃ r b : Fin 3, ∀ k : Fin 3, k ≠ a → k = r ∨ k = b := by
+  fin_cases a
+  · exact ⟨1,2,by decide⟩
+  · exact ⟨0,2,by decide⟩
+  · exact ⟨0,1,by decide⟩
 
 theorem OMA.solution :
     OMA.R_opg_monochromatic_reachability_vs_rainbow_triangles_R2_H2_R1.H1 := by
-  intro V _ _ G col _ hT _ _ ⟨c₀, hc⟩
-  classical
-  right
-  obtain ⟨v, -, hv⟩ := OMA.P_ssw_two_colours.ssw G col hT c₀ hc Finset.univ Finset.univ_nonempty
-  refine ⟨v, fun w hw => ?_⟩
-  obtain ⟨k, hk⟩ := hv w (Finset.mem_univ w) hw
-  exact ⟨k, OMA.P_ssw_two_colours.tg_forget hk⟩
+  intro V _ _ G col _ tour _ _ omitted
+  obtain ⟨k, missing⟩ := omitted
+  obtain ⟨r, b, colors⟩ := two_other k
+  let E (c : Fin 3) (x y : V) := G.Adj x y ∧ col x y = c
+  have pair {u v : V} (arc : G.Adj u v) :
+      ReflTransGen (E r) u v ∨ ReflTransGen (E b) u v := by
+    obtain h | h := colors (col u v) (missing u v arc)
+    · exact .inl (.single ⟨arc, h⟩)
+    · exact .inr (.single ⟨arc, h⟩)
+  have total (u : V) (_ : u ∈ (Set.univ : Set V)) (v : V) (_ : v ∈ (Set.univ : Set V)) :
+      ReflTransGen (E r) u v ∨ ReflTransGen (E b) u v ∨
+      ReflTransGen (E r) v u ∨ ReflTransGen (E b) v u := by
+    by_cases h : u = v
+    · subst v
+      exact .inl .refl
+    by_cases uv : G.Adj u v
+    · rcases pair uv with hr | hb
+      · exact .inl hr
+      · exact .inr (.inl hb)
+    · exact .inr (.inr (pair ((tour.2 v u (Ne.symm h)).mpr uv)))
+  obtain ⟨v, _, reaches⟩ := two_relations Set.univ Set.univ_nonempty
+    (ReflTransGen (E r)) (ReflTransGen (E b)) (fun _ => .refl) (fun _ => .refl)
+    (fun h h' => h.trans h') (fun h h' => h.trans h') total
+  refine .inr ⟨v, fun w hw => ?_⟩
+  rcases reaches w (Set.mem_univ w) with h | h
+  · exact ⟨r, (reflTransGen_iff_eq_or_transGen.mp h).resolve_left hw⟩
+  · exact ⟨b, (reflTransGen_iff_eq_or_transGen.mp h).resolve_left hw⟩

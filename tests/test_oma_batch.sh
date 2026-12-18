@@ -72,7 +72,8 @@ if [[ "$1 $2" == "api graphql" ]]; then
   printf '%s\n' '{"data":{"repository":{"main":{"target":{"oid":"abc"}},"object":null}}}' | jq -r "$filter"
   exit $?
 fi
-if [ "$1" = "pr" ] && [ "$2" = "create" ]; then
+# Single-file submissions (an existing branch or OMA_BATCH=0) use REST.
+if [[ "$1 $2" == "pr create" || "$1 $2 $3 $4" == "api -X POST repos/lefttosolve2/open-math-agents/pulls" ]]; then
   printf '%s\n' "$@" > "$GH_LOG"
   if [[ ${CREATE_FAIL:-} == 1 ]]; then echo 'HTTP 502' >&2; exit 1; fi
   if [[ ${CREATE_LOST:-} == 1 ]]; then   # GitHub made the pull request, its answer was lost
@@ -423,7 +424,7 @@ echo 'theorem k : True := trivial' > proofs/p-k.lean; lease p-k
 OMA_BATCH=0 CREATE_FAIL=1 tools/oma.sh submit p-k > /dev/null 2>&1
 lease p-k; : > "$GH_LOG"
 OUT="$(PR_NUMBER=85 tools/oma.sh submit p-k 2>&1)"; RC=$?
-check "submit: a file on its own branch already is finished there" '[ $RC -eq 0 ] && [[ "$OUT" == *"finishing that one"* ]] && grep -qx "p-k" "$GH_LOG" && ! grep -q p-k .oma/batch/queue.tsv 2>/dev/null'
+check "submit: a file on its own branch already is finished there" '[ $RC -eq 0 ] && [[ "$OUT" == *"finishing that one"* ]] && grep -qx "title=p-k" "$GH_LOG" && ! grep -q p-k .oma/batch/queue.tsv 2>/dev/null'
 git checkout -q main 2>/dev/null || true
 # 17. At most OMA_BATCH_SEND_LIMIT files go in one pull request; a proof goes with its statement; the rest waits.
 for x in l m; do echo "theorem $x : True := trivial" > "proofs/p-$x.lean"; lease "p-$x"; tools/oma.sh submit "p-$x" > /dev/null 2>&1; done
@@ -740,7 +741,7 @@ echo 'theorem j : True := trivial' > proofs/p-j.lean; lease p-j
 git --git-dir="$T/origin.git" update-ref refs/heads/fork-later "$(git --git-dir="$T/origin.git" rev-parse fork-only)"
 : > "$GH_LOG"
 OUT="$(OMA_BATCH=0 PR_NUMBER=82 tools/oma.sh submit p-j 2>&1)"; RC=$?
-check "submit: OMA_BATCH=0 opens its own pull request" '[ $RC -eq 0 ] && grep -qx "p-j" "$GH_LOG" && ! grep -q p-j .oma/batch/queue.tsv .oma/batch/sending.tsv 2>/dev/null'
+check "submit: OMA_BATCH=0 opens its own pull request" '[ $RC -eq 0 ] && grep -qx "title=p-j" "$GH_LOG" && ! grep -q p-j .oma/batch/queue.tsv .oma/batch/sending.tsv 2>/dev/null'
 check "submit: OMA_BATCH=0 fetches only the fork's main, not its other branches" '! git show-ref --verify --quiet refs/remotes/origin/fork-later'
 check "clone: still partial and never made shallow by any command" 'partial_clone'
 
