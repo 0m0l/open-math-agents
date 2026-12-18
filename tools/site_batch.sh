@@ -121,12 +121,13 @@ queue_api() {  # $1: a JSON object (the action and its fields); prints the answe
   # a checked claim was given up as lapsed.
   local out code=000 t=0 oidc m cut=0 lu=${land_until:-0} ao="$BC/api.$BASHPID.out" qu=0 act ts   # (one file per process: the lease renewal calls it meanwhile)
   (( lu == 0 )) && [[ ${QA_UNTIL:-} =~ ^[0-9]{1,12}$ ]] && qu=$(( 10#$QA_UNTIL ))
+  (( qu > $(date +%s) )) || qu=0   # (a bound already passed: the 3 tries as before)
   act=$(jq -r '.action // "?" | tostring | .[0:20]' <<< "$1" 2> /dev/null) || act="?"
   while (( t < 3 || qu > 0 )); do
     t=$(( t + 1 ))
     m=60; if (( lu > 0 )); then m=$(( lu - $(date +%s) )); (( m > 60 )) && m=60; (( m >= 1 )) || { code="none (the time kept for the checks here)"; cut=1; break; }; fi
-    # (a try after the first 3 ends by QA_UNTIL)
-    if (( t > 3 )); then m=$(( qu - $(date +%s) )); (( m > 60 )) && m=60; (( m >= 1 )) || { code="$code, then none (the lease's margin)"; break; }; fi
+    # (QA_UNTIL: every try ends by it, the first 3 included)
+    if (( qu > 0 )); then (( qu - $(date +%s) < m )) && m=$(( qu - $(date +%s) )); (( m >= 1 )) || { code="$code, then none (the bound of its tries)"; break; }; fi
     if oidc=$(token "$(( m < 30 ? m : 30 ))"); then
       # (the token's own wait spent part of it: the call gets only what is left before land_until)
       if (( lu > 0 )); then m=$(( lu - $(date +%s) )); (( m > 60 )) && m=60; (( m >= 1 )) || { code="none (the time kept for the checks here)"; cut=1; break; }; fi
@@ -138,8 +139,11 @@ queue_api() {  # $1: a JSON object (the action and its fields); prints the answe
       [[ $code == 200 ]] && {
         (( t == 1 )) || [[ -z ${QA_MARK:-} ]] || : > "$QA_MARK" || { log "the claim's retry mark could not be written ($QA_MARK)"; rm -f "$ao"; return 1; }
         # (a renewal that holds files: the lease runs at least LEASE_S from this try's start (lease_until))
+        # (one that holds nothing: the lease is gone, hold_until 0 from then on: no report held for an empty claim)
         if [[ $act == renew ]] && jq -e '.held | length > 0' "$ao" > /dev/null 2>&1; then
           { echo "$ts" > "$BC/lease.ok.$BASHPID" && mv -f "$BC/lease.ok.$BASHPID" "$BC/lease.ok"; } 2> /dev/null || true
+        elif [[ $act == renew ]] && jq -e '.held | length == 0' "$ao" > /dev/null 2>&1; then
+          : > "$BC/lease.gone" 2> /dev/null || true
         fi
         cat "$ao"; rm -f "$ao"; return 0; }
       m=$(( 5 * t ))
@@ -154,11 +158,14 @@ queue_api() {  # $1: a JSON object (the action and its fields); prints the answe
     else m=5; code="000 (no OIDC token)"; rm -f "$ao"; fi
     # (QA_UNTIL: a 4xx that is the site's answer (not 401, 408 or 429) is final: no more tries)
     if (( qu > 0 )) && [[ $code =~ ^4[0-9][0-9]$ && ! $code =~ ^(401|408|429)$ ]]; then break; fi
+    # (QA_UNTIL: no pause that would reach it, the first 3 tries' included)
+    if (( qu > 0 && $(date +%s) + (t >= 3 ? (t >= 5 ? 60 : 5 << (t - 1)) : m) >= qu )); then
+      code="$code, then none (the bound of its tries: $(date -u -d "@$qu" +%H:%M:%SZ), the lease's expiry less its margin, the landing's bound or the run's deadline)"; break
+    fi
     if (( t >= 3 )); then
       (( qu > 0 )) || break   # (the tries spent: no pause after the last one)
-      m=$(( 5 << (t - 1) )); (( m > 60 )) && m=60
-      if (( $(date +%s) + m >= qu )); then code="$code, then none (the lease's expiry less its margin, or the run's deadline: $(date -u -d "@$qu" +%H:%M:%SZ))"; break; fi
-      log "the site's queue ($act): try $t failed, HTTP $code$(jq -r '.error // empty | strings | select(test("^[A-Za-z0-9_]{1,40}$")) | ": " + .' "$ao" 2> /dev/null): again in ${m}s (tried until $(date -u -d "@$qu" +%H:%M:%SZ): the lease's expiry less its margin, or the run's deadline)"
+      m=$(( t >= 5 ? 60 : 5 << (t - 1) ))   # (20, 40, then 60 s: capped before the shift, which overflows from t = 62)
+      log "the site's queue ($act): try $t failed, HTTP $code$(jq -r '.error // empty | strings | select(test("^[A-Za-z0-9_]{1,40}$")) | ": " + .' "$ao" 2> /dev/null): again in ${m}s (tried until $(date -u -d "@$qu" +%H:%M:%SZ))"
       rm -f "$ao"; sleep "$m"; continue
     fi
     # (its pause would reach land_until: cut there)
@@ -1030,7 +1037,7 @@ lease_until() {
 }
 hold_until() {
   local u m=${SITE_LEASE_MARGIN:-120}
-  [[ -z $SPLIT ]] || { echo 0; return 0; }
+  [[ -z $SPLIT && ! -e $BC/lease.gone ]] || { echo 0; return 0; }
   [[ $m =~ ^[0-9]{1,5}$ ]] || m=120
   u=$(lease_until); (( u > 0 )) || { echo 0; return 0; }
   u=$(( u - 10#$m )); (( deadline > 0 && deadline < u )) && u=$deadline
@@ -1044,6 +1051,23 @@ hold_until() {
 land_wait_max=${SITE_LAND_WAIT_MAX:-1800}; [[ $land_wait_max =~ ^[0-9]{1,6}$ ]] || land_wait_max=1800; land_wait_max=$(( 10#$land_wait_max ))
 LAND_WAIT_T0=0
 land_wait_over() { (( LAND_WAIT_T0 > 0 && land_wait_max > 0 && land_until == 0 && $(date +%s) - LAND_WAIT_T0 >= land_wait_max )); }
+land_wait_reaches() {  # $1 seconds: a wait that long would end past the landing's bound
+  (( LAND_WAIT_T0 > 0 && land_wait_max > 0 && land_until == 0 && $(date +%s) + ${1:-0} - LAND_WAIT_T0 >= land_wait_max ))
+}
+land_bound_is() {  # $1 a QA_UNTIL from land_hold_until: true when it is the landing's own bound (a renewal that failed by it,
+  # its tries stopped within a pause (60 s) of it, is the landing's end, not a lapse), not the lease's or the deadline's
+  (( LAND_WAIT_T0 > 0 && land_wait_max > 0 && ${1:-0} > 0 && ${1:-0} == LAND_WAIT_T0 + land_wait_max ))
+}
+# land_hold_until: QA_UNTIL for the landing's renewals, only in the landing after the checks (LAND_WAIT_T0: never in a
+# remote wave, whose runner may have no land_until, so a retry there would hold up its polls, sends and waves), and
+# never past the landing's own bound
+land_hold_until() {
+  local u
+  (( LAND_WAIT_T0 > 0 && land_until == 0 )) || { echo 0; return 0; }
+  u=$(hold_until)
+  (( u > 0 && land_wait_max > 0 && LAND_WAIT_T0 + land_wait_max < u )) && u=$(( LAND_WAIT_T0 + land_wait_max ))
+  echo "$u"
+}
 # The lease (an hour) is renewed every SITE_RENEW_SECONDS (600) while this run lasts, not only between phases and before
 # each push: one Lean check may take most of an hour (LANES at a time, up to SITE_BATCH_MAX files), and a lapsed lease
 # hands the files to another job, which checks them all again. Not a child of this shell (the checks' `wait` must not
@@ -1243,7 +1267,7 @@ if (( REMOTE )); then
     log "the checking server $cw: only files that need a check with Lean on a runner (needsLocal) are claimed, up to $claim_n, and checked here"
   else [[ $claim_n =~ ^[0-9]{1,6}$ ]] && (( room >= 10#$claim_n )) || claim_n=$room; log "the checking server has room for $room files: claiming up to $claim_n"; fi
 fi
-rm -f "$BC/renewal.stop" "$BC/remote.batches" "$BC/remote.done" "$BC/remote.pending"
+rm -f "$BC/renewal.stop" "$BC/remote.batches" "$BC/remote.done" "$BC/remote.pending" "$BC/lease.ok" "$BC/lease.gone"
 # (remote: the claim's batches on the checking server still open are cancelled on any exit, die and signals included)
 # (the renewal loops stopped first, so none races the cancels; r_exit then cancels with a budget of its own)
 if [[ $SPLIT == claim ]]; then trap split_claim_trap EXIT
@@ -2713,9 +2737,11 @@ lane_land_site() {
     (( again )) || tries=$(( tries + 1 )); again=0
     lane_rescan "$LIVE"
     # only what this claim still holds may land (as before a push)
-    rq=0; rans=$(QA_UNTIL=$(hold_until) queue_api "$(jq -nc --arg c "$CLAIM" '{action: "renew", claim: $c}')") || rq=$?
+    qb=$(land_hold_until); rq=0; rans=$(QA_UNTIL=$qb queue_api "$(jq -nc --arg c "$CLAIM" '{action: "renew", claim: $c}')") || rq=$?
     held=""; (( rq )) || held=$(jq -r '.held[]?' <<< "$rans" 2>/dev/null) || held=""
     if [[ -z $held ]] && { (( rq == 3 )) || lu_over; }; then lu_stop "the site's renewal cut"; return 1; fi
+    # (no answer before the landing's bound: not a lapse, the landing's end)
+    if [[ -z $held ]] && (( rq )) && { land_wait_over || { land_bound_is "$qb" && land_wait_reaches 61; }; }; then stop=landwait; log "the landing's bound (${land_wait_max}s after the checks) came during the site's renewal: no more pushes"; return 0; fi
     if [[ -z $held ]]; then log "the claim holds nothing any more (its lease lapsed): nothing lands"; lapsed=1; return 0; fi
     for (( i = 0; i < N; i++ )); do
       if [[ ${VERDICT[$i]} == accepted && -z ${LANDED_AT[$i]:-} ]] && ! grep -qx "${SEQ[$i]}" <<< "$held"; then
@@ -2907,6 +2933,7 @@ if (( has_accepted )); then
     if (( w > 0 && ${yield_waits:-0} < 90 )) && yield_capped; then
       yield_stamp
       if (( land_until > 0 && $(date +%s) + w >= land_until )); then log "wave: the merger's turn runs into the time kept for the checks here: the rest lands after them"; return 0; fi
+      if land_wait_reaches "$w"; then stop=landwait; log "the merger's turn (${w}s) runs past the landing's bound (${land_wait_max}s after the checks): no more pushes"; break; fi
       (( ${yield_waits:-0} % 6 )) || log "the merger's turn: no opening after its newest group on main: waiting for its next"
       yield_waits=$(( ${yield_waits:-0} + 1 )); sleep "$w"; continue
     fi
@@ -2914,14 +2941,16 @@ if (( has_accepted )); then
     if (( w > 0 && gap_waits < 40 )); then
       if (( land_until > 0 && $(date +%s) + w >= land_until )); then log "wave: the push gap (${w}s) runs into the time kept for the checks here: the rest lands after them"; return 0; fi
       if ! time_left "$w"; then stop=deadline; log "the push gap (${w}s) runs past the run's deadline: no more pushes"; break; fi
+      if land_wait_reaches "$w"; then stop=landwait; log "the push gap (${w}s) runs past the landing's bound (${land_wait_max}s after the checks): no more pushes"; break; fi
       log "push gap: landing in ${w}s"; gap_waits=$(( gap_waits + 1 )); sleep "$w"; continue
     fi
     # only what this claim still holds may land (a lapsed lease: another job may have it now)
     # (a renewal cut at land_until, queue_api 3, says nothing of the lease: the wave stops as at every cut step, and the
     # files land after the checks here, renewed again then; a lapse is the site's answer, or its failure after every try)
-    rq=0; rans=$(QA_UNTIL=$(hold_until) queue_api "$(jq -nc --arg c "$CLAIM" '{action: "renew", claim: $c}')") || rq=$?
+    qb=$(land_hold_until); rq=0; rans=$(QA_UNTIL=$qb queue_api "$(jq -nc --arg c "$CLAIM" '{action: "renew", claim: $c}')") || rq=$?
     held=""; (( rq )) || held=$(jq -r '.held[]?' <<< "$rans" 2>/dev/null) || held=""
     if [[ -z $held ]] && { (( rq == 3 )) || lu_over; }; then lu_stop "the site's renewal cut"; return 0; fi
+    if [[ -z $held ]] && (( rq )) && { land_wait_over || { land_bound_is "$qb" && land_wait_reaches 61; }; }; then stop=landwait; log "the landing's bound (${land_wait_max}s after the checks) came during the site's renewal: no more pushes"; break; fi
     if [[ -z $held ]]; then log "the claim holds nothing any more (its lease lapsed): nothing lands"; lapsed=1; break; fi
     for (( i = 0; i < N; i++ )); do
       if [[ ${VERDICT[$i]} == accepted && -z ${LANDED_AT[$i]:-} ]] && ! grep -qx "${SEQ[$i]}" <<< "$held"; then
@@ -3064,6 +3093,9 @@ land_finish() {
       if (( lapsed )); then keep_place "$i" "the claim lapsed before this file was pushed: tried again"
       elif [[ $stop == deadline ]]; then keep_place "$i" "the run's deadline came before this file was pushed: tried again"
       elif [[ $stop == landwait ]]; then keep_place "$i" "not landed within ${land_wait_max}s of the end of its checks (the merger's turn, push gaps or races): tried again"
+        # (a push whose answer was lost, main not fetched since (took_late above): the file may be on main all the same;
+        # the next claim of it finds it there by its Receipt line, "landed earlier", and reports it landed then)
+        (( ${#TRIED_C[@]} )) && log "receipt ${SEQ[$i]}: deferred at the landing's bound; a push whose answer was lost may have landed it: if so, its next claim finds it on main"
       elif [[ $stop == outage ]]; then keep_place "$i" "the push to main failed (${last_refusal}), a push with no file too: GitHub, not a file; tried again"
       elif [[ $stop == closed ]]; then keep_place "$i" "main refuses every push for a reason no file controls (${last_refusal}): tried again"
       elif [[ $stop == publisher ]]; then keep_place "$i" "not landed by the publisher in this run (${last_refusal}): tried again"
