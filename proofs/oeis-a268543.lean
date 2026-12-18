@@ -76,34 +76,12 @@ lemma term (m k : ℕ) (hk : k ≤ m + 2) :
     have e : 2 * (m + 2) + k = 2 * m + k + 1 + 1 + 1 + 1 := by ring
     rw [e]
     push_cast at a1 a2 a3 a4
-    have s1 : (2 * (m:ℚ) + k + 1 - k) = 2 * m + 1 := by ring
-    have s2 : (2 * (m:ℚ) + k + 1 + 1 - k) = 2 * m + 2 := by ring
-    have s3 : (2 * (m:ℚ) + k + 1 + 1 + 1 - k) = 2 * m + 3 := by ring
-    have s4 : (2 * (m:ℚ) + k + 1 + 1 + 1 + 1 - k) = 2 * m + 4 := by ring
-    rw [s1] at a1
-    rw [s2] at a2
-    rw [s3] at a3
-    rw [s4] at a4
     rw [hy]
-    generalize (Nat.choose (2 * m + k) k : ℚ) = A at *
-    generalize (Nat.choose (2 * m + k + 1) k : ℚ) = B at *
-    generalize (Nat.choose (2 * m + k + 1 + 1) k : ℚ) = C at *
-    generalize (Nat.choose (2 * m + k + 1 + 1 + 1) k : ℚ) = D at *
-    generalize (Nat.choose (2 * m + k + 1 + 1 + 1 + 1) k : ℚ) = E at *
-    have hB : B * (2 * m + 1) = A * (2 * m + k + 1) := by linarith
-    have hC : C * (2 * m + 2) = B * (2 * m + k + 2) := by linarith
-    have hD : D * (2 * m + 3) = C * (2 * m + k + 3) := by linarith
-    have hE : E * (2 * m + 4) = D * (2 * m + k + 4) := by linarith
-    calc E * ((2 * (m:ℚ) + 1) * (2 * m + 2) * (2 * m + 3) * (2 * m + 4))
-        = (E * (2 * m + 4)) * ((2 * m + 1) * (2 * m + 2) * (2 * m + 3)) := by ring
-      _ = D * (2 * m + k + 4) * ((2 * m + 1) * (2 * m + 2) * (2 * m + 3)) := by rw [hE]
-      _ = (D * (2 * m + 3)) * (2 * m + k + 4) * ((2 * m + 1) * (2 * m + 2)) := by ring
-      _ = C * (2 * m + k + 3) * (2 * m + k + 4) * ((2 * m + 1) * (2 * m + 2)) := by rw [hD]
-      _ = (C * (2 * m + 2)) * (2 * m + k + 3) * (2 * m + k + 4) * (2 * m + 1) := by ring
-      _ = B * (2 * m + k + 2) * (2 * m + k + 3) * (2 * m + k + 4) * (2 * m + 1) := by rw [hC]
-      _ = (B * (2 * m + 1)) * (2 * m + k + 2) * (2 * m + k + 3) * (2 * m + k + 4) := by ring
-      _ = A * (2 * m + k + 1) * (2 * m + k + 2) * (2 * m + k + 3) * (2 * m + k + 4) := by rw [hB]
-      _ = _ := by ring
+    linear_combination
+      -(2 * (m:ℚ) + 1) * (2 * m + 2) * (2 * m + 3) * a4
+      - (2 * (m:ℚ) + 1) * (2 * m + 2) * (2 * m + k + 4) * a3
+      - (2 * (m:ℚ) + 1) * (2 * m + k + 3) * (2 * m + k + 4) * a2
+      - (2 * (m:ℚ) + k + 2) * (2 * m + k + 3) * (2 * m + k + 4) * a1
   have g1 : (Nat.choose (m + 2) (k + 1) : ℚ) * ((k : ℚ) + 1) = ((m : ℚ) + 2 - k) * x := by
     have h := Nat.choose_succ_right_eq (m + 2) k
     have h' : ((Nat.choose (m + 2) (k + 1) * (k + 1) : ℕ) : ℚ) = ((Nat.choose (m + 2) k * (m + 2 - k) : ℕ) : ℚ) := by
