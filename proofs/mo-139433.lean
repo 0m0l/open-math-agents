@@ -1,141 +1,116 @@
 import OMAStatements.S_mo_139433
-import Mathlib
 
-namespace OMA.P_mo_139433
-open OMA.S_mo_139433
-open Set Filter
+open Set Filter OMA.S_mo_139433
 open scoped Topology
 
-noncomputable section
+private noncomputable def window (n : ℕ) : Finset ℤ := Finset.Icc 0 (n : ℤ)
 
-def act (g : ℤ) (x : OnePoint ℤ) : OnePoint ℤ := OnePoint.map (fun n : ℤ => g + n) x
+private theorem zero_mem_window (n : ℕ) : 0 ∈ window n := by
+  simp [window]
 
-def FF (n : ℕ) : Finset ℤ := Finset.Icc 0 (n : ℤ)
+private theorem card_window (n : ℕ) : (window n).card = n + 1 := by
+  rw [window, Int.card_Icc, sub_zero, ← Int.natCast_succ, Int.toNat_natCast]
 
-lemma tally_eq_card {G : Type} (s : Finset G) (p : G → Prop) [DecidablePred p] :
-    tally s p = (s.filter p).card := by
-  unfold tally; convert rfl
-
-lemma card_FF (n : ℕ) : ((FF n).card : ℝ) = n + 1 := by
-  have h : ((FF n).card : ℤ) = n + 1 := by
-    simp only [FF, Int.card_Icc]; omega
-  have := congrArg (Int.cast : ℤ → ℝ) h
-  push_cast at this
-  exact this
-
-lemma tally_FF (g : ℤ) (n : ℕ) (hn : |g| ≤ n) :
-    ((tally (FF n) (fun a => -g + a ∈ FF n) : ℕ) : ℤ) = n + 1 - |g| := by
+private theorem tally_window (n : ℕ) (g : ℤ) :
+    tally (window n) (fun a => -g + a ∈ window n) = ((n : ℤ) + 1 - |g|).toNat := by
   classical
-  rw [tally_eq_card]
-  rcases le_or_gt 0 g with hg | hg
-  · have : (FF n).filter (fun a => -g + a ∈ FF n) = Finset.Icc g n := by
-      ext a; simp only [FF, Finset.mem_filter, Finset.mem_Icc]; omega
-    rw [this, Int.card_Icc, abs_of_nonneg hg]
-    rw [abs_of_nonneg hg] at hn
+  have hoverlap :
+      tally (window n) (fun a => -g + a ∈ window n) =
+        (Finset.Icc (max 0 g) ((n : ℤ) + min 0 g)).card := by
+    unfold tally
+    congr 1
+    ext a
+    simp only [window, Finset.mem_filter, Finset.mem_Icc]
     omega
-  · have : (FF n).filter (fun a => -g + a ∈ FF n) = Finset.Icc 0 (n + g) := by
-      ext a; simp only [FF, Finset.mem_filter, Finset.mem_Icc]; omega
-    rw [this, Int.card_Icc, abs_of_neg hg]
-    rw [abs_of_neg hg] at hn
+  rw [hoverlap, Int.card_Icc]
+  congr 1
+  by_cases hg : 0 ≤ g
+  · simp [max_eq_right hg, min_eq_left hg, abs_of_nonneg hg]
+  · have h : g ≤ 0 := le_of_not_ge hg
+    rw [max_eq_left h, min_eq_right h, abs_of_nonpos h]
     omega
 
-lemma folner : Folner FF := by
-  refine ⟨fun n => ⟨0, by simp [FF]⟩, fun g => ?_⟩
-  have hlim : Tendsto (fun n : ℕ => (1 : ℝ) - (|g| : ℝ) * (1 / ((n : ℝ) + 1))) atTop (𝓝 1) := by
-    have := (tendsto_const_nhds (x := (|g| : ℝ))).mul tendsto_one_div_add_atTop_nhds_zero_nat
-    have := (tendsto_const_nhds (x := (1 : ℝ))).sub this
-    simpa using this
-  refine hlim.congr' ?_
-  rw [EventuallyEq, eventually_atTop]
-  refine ⟨g.natAbs, fun n hn => ?_⟩
-  have hn' : |g| ≤ (n : ℤ) := by rw [Int.abs_eq_natAbs]; exact_mod_cast hn
-  have h1 := tally_FF g n hn'
-  have h2 : ((tally (FF n) (fun a => -g + a ∈ FF n) : ℕ) : ℝ) = n + 1 - |(g : ℝ)| := by
-    have := congrArg (Int.cast : ℤ → ℝ) h1
-    push_cast at this
-    exact this
-  rw [h2, card_FF]
-  have : (0 : ℝ) < n + 1 := by positivity
-  field_simp
+private theorem window_folner : Folner window := by
+  refine ⟨fun n => ⟨0, zero_mem_window n⟩, fun g => ?_⟩
+  have hzero : Tendsto (fun n : ℕ => 1 / ((n : ℝ) + 1)) atTop (𝓝 0) :=
+    tendsto_one_div_add_atTop_nhds_zero_nat
+  have hlim :
+      Tendsto (fun n : ℕ => 1 - ((|g| : ℤ) : ℝ) * (1 / ((n : ℝ) + 1))) atTop (𝓝 1) := by
+    simpa using tendsto_const_nhds.sub (hzero.const_mul ((|g| : ℤ) : ℝ))
+  apply hlim.congr'
+  filter_upwards [eventually_ge_atTop g.natAbs] with n hn
+  have hnonneg : 0 ≤ (n : ℤ) + 1 - |g| := by
+    rw [← Int.natCast_natAbs]
+    omega
+  have hcast : (((n : ℤ) + 1 - |g|).toNat : ℝ) =
+      (n : ℝ) + 1 - ((|g| : ℤ) : ℝ) := by
+    rw [← Int.cast_natCast, Int.toNat_of_nonneg hnonneg]
+    push_cast
+    rfl
+  rw [tally_window, card_window, hcast, Nat.cast_succ, sub_div, div_self (by positivity)]
+  rw [mul_one_div]
 
-def AA : Set (OnePoint ℤ) := {OnePoint.some (0 : ℤ), OnePoint.some (1 : ℤ)}
+private def shift (g : ℤ) (x : ℤ → Bool) : ℤ → Bool := fun i => x (i + g)
 
-lemma tally_le (n : ℕ) (x : OnePoint ℤ) : tally (FF n) (fun g => act g x ∈ AA) ≤ 2 := by
+private theorem shift_zero (x : ℤ → Bool) : shift 0 x = x := by
+  funext i
+  simp [shift]
+
+private def pulse : ℤ → Bool := fun i => decide (i = 0)
+
+private theorem eq_of_shift_eq_pulse {x : ℤ → Bool} {g h : ℤ}
+    (hg : shift g x = pulse) (hh : shift h x = pulse) : g = h := by
+  have hx : x g = true := by simpa [shift, pulse] using congrFun hg 0
+  have he := congrFun hh (g - h)
+  simpa [shift, pulse, hx, sub_eq_zero] using he
+
+private theorem sup_tally (n : ℕ) :
+    sSup (range (fun x => tally (window n) (fun g => shift g x ∈ ({pulse} : Set _)))) = 1 := by
   classical
-  rw [tally_eq_card]
-  induction x using OnePoint.rec with
-  | infty =>
-    have : (FF n).filter (fun g => act g OnePoint.infty ∈ AA) = ∅ := by
-      ext a; simp [act, AA]
-    rw [this]; simp
-  | coe k =>
-    have : (FF n).filter (fun g => act g (OnePoint.some k) ∈ AA) ⊆ {-k, 1 - k} := by
-      intro a ha
-      simp only [Finset.mem_filter, act, AA, OnePoint.map_some, Set.mem_insert_iff,
-        Set.mem_singleton_iff] at ha
-      simp only [Finset.mem_insert, Finset.mem_singleton]
-      rcases ha.2 with h | h
-      · left; have := OnePoint.coe_injective h; omega
-      · right; have := OnePoint.coe_injective h; omega
-    exact (Finset.card_le_card this).trans (Finset.card_le_two)
+  have hbound (x : ℤ → Bool) : tally (window n) (fun g => shift g x ∈ ({pulse} : Set _)) ≤ 1 := by
+    unfold tally
+    apply Finset.card_le_one.mpr
+    intro g hg h hh
+    exact eq_of_shift_eq_pulse (mem_singleton_iff.mp (Finset.mem_filter.mp hg).2)
+      (mem_singleton_iff.mp (Finset.mem_filter.mp hh).2)
+  have hub : ∀ a ∈ range (fun x => tally (window n) (fun g => shift g x ∈ ({pulse} : Set _))),
+      a ≤ 1 := by
+    rintro _ ⟨x, rfl⟩
+    exact hbound x
+  have hp : 1 ≤ tally (window n) (fun g => shift g pulse ∈ ({pulse} : Set _)) := by
+    unfold tally
+    exact Finset.card_pos.mpr
+      ⟨0, Finset.mem_filter.mpr ⟨zero_mem_window n, mem_singleton_iff.mpr (shift_zero pulse)⟩⟩
+  exact le_antisymm (csSup_le (range_nonempty _) hub)
+    (hp.trans (le_csSup ⟨1, hub⟩ (mem_range_self pulse)))
 
-lemma capacity_zero : capacity act FF AA = 0 := by
-  unfold capacity
+private theorem pulse_capacity : capacity shift window {pulse} = 0 := by
   apply Tendsto.limsup_eq
-  have hup : Tendsto (fun n : ℕ => (2 : ℝ) * (1 / ((n : ℝ) + 1))) atTop (𝓝 0) := by
-    simpa using (tendsto_const_nhds (x := (2 : ℝ))).mul tendsto_one_div_add_atTop_nhds_zero_nat
-  refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hup (fun n => ?_) (fun n => ?_)
-  · positivity
-  · simp only
-    rw [card_FF]
-    have hs : sSup (range (fun x => tally (FF n) (fun g => act g x ∈ AA))) ≤ 2 := by
-      apply csSup_le (Set.range_nonempty _)
-      rintro _ ⟨x, rfl⟩
-      exact tally_le n x
-    have hs' : ((sSup (range (fun x => tally (FF n) (fun g => act g x ∈ AA))) : ℕ) : ℝ) ≤ 2 := by
-      exact_mod_cast hs
-    have : (0 : ℝ) < n + 1 := by positivity
-    rw [div_le_iff₀ this]
-    calc _ ≤ (2 : ℝ) := hs'
-      _ = 2 * (1 / ((n : ℝ) + 1)) * (n + 1) := by field_simp
+  simpa only [sup_tally, card_window, Nat.cast_add, Nat.cast_one] using
+    (tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ))
 
-end
+private theorem pulse_not_thin : ¬ Thin shift {pulse} := by
+  intro hthin
+  let U : Set (ℤ → Bool) :=
+    (fun x : ℤ → Bool => x 0) ⁻¹' {true} ∩ (fun x : ℤ → Bool => x 1) ⁻¹' {true}
+  have hopen : IsOpen U :=
+    ((isOpen_discrete _).preimage (continuous_apply 0)).inter
+      ((isOpen_discrete _).preimage (continuous_apply 1))
+  have hne : U.Nonempty := ⟨fun _ => true, by simp [U]⟩
+  obtain ⟨m, V, g, _, hcover, hsub, _⟩ := hthin U hopen hne
+  obtain ⟨i, hi⟩ := mem_iUnion.mp (hcover (mem_singleton pulse))
+  have hmem : shift (g i) pulse ∈ U := hsub i ⟨pulse, hi, rfl⟩
+  obtain ⟨h0, h1⟩ := hmem
+  simp [shift, pulse] at h0 h1
+  omega
 
-end OMA.P_mo_139433
-
-open OMA.P_mo_139433 in
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_139433.main) := by
   intro h
-  have h0 : ∀ x, act 0 x = x := by
-    intro x
-    induction x using OnePoint.rec with
-    | infty => rfl
-    | coe k => simp [act]
-  have hadd : ∀ g h x, act (g + h) x = act g (act h x) := by
-    intro g h x
-    induction x using OnePoint.rec with
-    | infty => rfl
-    | coe k => simp [act, add_assoc]
-  have hcont : ∀ g, Continuous (act g) := by
-    intro g
-    exact (Homeomorph.addLeft g).onePointCongr.continuous
-  have hA : IsClosed AA := by unfold AA; exact ((Set.finite_singleton _).insert _).isClosed
-  have hT := h ℤ (OnePoint ℤ) act h0 hadd hcont FF folner AA hA capacity_zero
-  have hU : IsOpen ({OnePoint.some (0 : ℤ)} : Set (OnePoint ℤ)) := by
-    have := (OnePoint.isOpen_image_coe (s := ({(0 : ℤ)} : Set ℤ))).mpr (isOpen_discrete _)
-    simpa using this
-  obtain ⟨m, V, g, _, hcov, himg, hdisj⟩ := hT _ hU ⟨_, rfl⟩
-  obtain ⟨i, hi⟩ := Set.mem_iUnion.mp (hcov (by simp [AA] : OnePoint.some (0 : ℤ) ∈ AA))
-  obtain ⟨j, hj⟩ := Set.mem_iUnion.mp (hcov (by simp [AA] : OnePoint.some (1 : ℤ) ∈ AA))
-  have hi' : act (g i) (OnePoint.some 0) ∈ ({OnePoint.some (0 : ℤ)} : Set (OnePoint ℤ)) :=
-    himg i ⟨_, hi, rfl⟩
-  have hj' : act (g j) (OnePoint.some 1) ∈ ({OnePoint.some (0 : ℤ)} : Set (OnePoint ℤ)) :=
-    himg j ⟨_, hj, rfl⟩
-  by_cases hij : i = j
-  · subst hij
-    simp only [act, OnePoint.map_some, Set.mem_singleton_iff] at hi' hj'
-    have a1 := OnePoint.coe_injective hi'
-    have a2 := OnePoint.coe_injective hj'
-    omega
-  · exact Set.disjoint_left.mp (hdisj hij) ⟨_, hi, (Set.mem_singleton_iff.mp hi').trans rfl⟩
-      ⟨_, hj, (Set.mem_singleton_iff.mp hj')⟩
+  apply pulse_not_thin
+  refine h ℤ (ℤ → Bool) shift shift_zero ?_ ?_ window window_folner {pulse}
+    isClosed_singleton pulse_capacity
+  · intro g h x
+    funext i
+    simp [shift, add_assoc]
+  · intro g
+    exact continuous_pi fun i => continuous_apply (i + g)
