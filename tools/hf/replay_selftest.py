@@ -30,14 +30,16 @@ CASES = [
   "build": "FormalConjectures.ErdosProblems.«501»",
   "target": "type_of% @Erdos501.erdos_501.variants.gladysz_size2",
   "expect": True,
-  "path": "proofs/Erdos501.erdos_501.variants.gladysz_size2.lean"
+  "path": "proofs/Erdos501.erdos_501.variants.gladysz_size2.lean",
+  "blob": "3e62f66d34f30cf2f03f0eada4c990463611dff0"
  },
  {
   "name": "real_erdos1048",
   "build": "FormalConjectures.ErdosProblems.«1048»",
   "target": "type_of% @Erdos1048.erdos_1048.variants.r_le_one",
   "expect": True,
-  "path": "proofs/Erdos1048.erdos_1048.variants.r_le_one.lean"
+  "path": "proofs/Erdos1048.erdos_1048.variants.r_le_one.lean",
+  "blob": "9ce50cdc4a5b4f894c5664c6a29227c89bc36862"
  },
  {
   "name": "syn_ok",
@@ -142,8 +144,14 @@ for c in cases:
     if base in SYN:
         lean.write_text(SYN[base])
     else:
-        sp.run(['curl', '-fsSL', '-o', str(lean), 'https://raw.githubusercontent.com/lefttosolve2/open-math-agents/%s/%s'
-                % (MAIN, c['path'])], check=True)
+        # raw.githubusercontent.com rate-limits HF Jobs egress (429); jsDelivr serves the same pinned file
+        for url in ('https://raw.githubusercontent.com/lefttosolve2/open-math-agents/%s/%s',
+                    'https://cdn.jsdelivr.net/gh/lefttosolve2/open-math-agents@%s/%s'):
+            if sp.run(['curl', '-fsSL', '--retry', '3', '-o', str(lean), url % (MAIN, c['path'])]).returncode == 0:
+                break
+        else:
+            raise SystemExit('cannot fetch ' + c['path'])
+        assert hashlib.sha1(b'blob %d\0' % lean.stat().st_size + lean.read_bytes()).hexdigest() == c['blob'], c['path']
     if c.get('build') and c['build'] not in built:
         rc, out, err, s = run(['lake', 'build', c['build']], timeout=3000)
         say('build', module=c['build'], rc=rc, seconds=s, tail=(out + err)[-800:])

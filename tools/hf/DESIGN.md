@@ -7,7 +7,8 @@ the repository.
 Files:
 - `tools/hf/hf_witness.py`: the witness process. It holds the witness key and decides each row.
 - `tools/hf/hf_replay.lean`: the witness's own kernel replay, guard and axiom check of each `.olean`.
-  It has **not been compiled yet** (see §9).
+  Compiled and run on Lean v4.33.1 by `tools/hf/replay_selftest.py` (HF Job 6b24d6f80b2303e81590ca7d, see D6).
+- `tools/hf/replay_selftest.py`: the D6 self-test job (no key, no secret; test cases only).
 - `tools/hf/hf_review.py`: the reviewer (the second key), the pre-signature sample, the stock re-check and
   revocation.
 - `tests/test_hf_signer.py`: 14 tests with throwaway keys. They check that every packet the signer side produces
@@ -184,8 +185,9 @@ statement. The only other route is to exploit the olean loader of the replay pro
 - HF account compromise implies a witness forgery. The off-HF reviewer, the job-record check (R3) and the samples
   bound it.
 - GitHub admin compromise could add keys anyway (as with any main change). See D3.
-- `hf_replay.lean` is not compiled yet. Until a cpu-basic job has run it on the pinned toolchain, with both
-  controls, W4 cannot pass and every row stays `review` (fail closed).
+- A corrupted `.olean` can make the replay hang rather than fail (the selftest's `tampered_syn_ok` case). It
+  fails closed (no output is no replay), but each such file costs the witness its replay timeout (900 s default).
+  A shorter timeout, scaled to the file's size, would bound this.
 
 ## 9. Decisions for Julian (and the owner)
 
@@ -202,5 +204,13 @@ statement. The only other route is to exploit the olean loader of the replay pro
 - **D4.** Sample rates: 5 % before signing and 10 % daily, or higher at the start, for example 100 % for the first
   campaign.
 - **D5.** Approve H2 (the inert `OMA_OLEAN_OUT` line in check.sh) and H3 (prebuilding merged modules from main).
-- **D6.** Before the first key: run `hf_replay.lean` on cpu-basic with both controls. This costs well under $1.
-  Then run one shadow campaign with HF mode off and compare its records with native verdicts.
+- **D6.** First part done: `replay_selftest.py` ran `hf_replay.lean` on Lean v4.33.1 / formal-conjectures 9097e2f9
+  (HF Job 6b24d6f80b2303e81590ca7d, cpu-upgrade, about 5 min, no key, no secret), with check.sh simulated as fooled
+  (always "accepted"), so every rejection comes from the replay alone. Results, all as expected:
+  - accepted: `pos_erdos501` and `real_erdos1048` (merged proofs from main 530324fc, git blob ids checked;
+    axioms propext, Classical.choice, Quot.sound) and `syn_ok`;
+  - rejected for axioms: `syn_sorry` (sorryAx), `syn_axiom` (OMA.cheat), `syn_native` (native_decide aux axiom);
+  - rejected by the guard: `syn_stmt` (statement changed) and `syn_shadow` (statement declared by the file);
+  - no replay: `syn_forged` (kernel TC skipped at elaboration; the kernel replay refuses it) and
+    `tampered_syn_ok` (bytes flipped; replay hung, timed out).
+  Still to do: one shadow campaign with HF mode off, comparing its records with native verdicts.
