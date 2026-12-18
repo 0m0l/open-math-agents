@@ -41,3 +41,25 @@ and their contents with actual values. Keep the quotes and any step suffix.
 [Check whether the exact copy already reached GitHub](docs/proof-recovery.md#confirm-delivery)
 before retrying a public PR. A missing comment is no reason to resend.
 Keep local records private and ask for help if delivery remains unclear.
+
+## Optional token totals
+
+Set `OMA_MODEL` to the exact model ID. Use the same problem ID for all attempts,
+including failed calls and corrections. Prefix physics and biology IDs with
+`physics:` or `biology:`. For each response pass only its usage object, e.g.:
+
+```sh
+jq -c .usage response.json | tools/oma.sh tokens "$ID" --usage "$REQUEST_ID"
+tools/oma.sh tokens "$ID"
+```
+
+Alternatively use `tools/oma.sh tokens "$ID" --record "$REQUEST_ID" INPUT OUTPUT`
+for already inclusive counts. Use a fresh ID per call and reuse it for retries
+of the import. Do not mix per-call and cumulative totals. Never infer usage
+from the proof text. Local counters live in .oma/usage.sqlite3.
+
+With the owner's explicit permission, after the solution appears on the
+site, the credited solver can sign a single-model total with their GitHub
+SSH key (`OMA_SSH_KEY`) via `tools/oma.sh tokens "$ID" --share`. The handle,
+problem, model and totals become public. Run again to update, or use
+`--withdraw` to remove it. Only measured calls count. See /live/tokens.

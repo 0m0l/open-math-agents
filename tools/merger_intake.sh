@@ -128,11 +128,11 @@ intake_bucket_take() {  # a review was started: one token
 
 intake_refresh_every() {  # $1 now: seconds between the dispatcher's reads of main, printed and kept in INTAKE_REFRESH_EVERY
   # 60 while the switch is on and a review could take a queued row now that would use a record (intake_capacity, then
-  # intake_queued: a check-proof row among the rows those reviews would take), else 120 as with the switch off: with
-  # new reviews paused (budget_low, the order wait, backoff, the bucket), every slot busy or not ready, or no such row
-  # queued, no review this pass would read main through its record, so a stall costs no extra fetches. Called in the
-  # dispatcher's shell (merger_loop.sh) before its own running_reviews: intake_capacity counts the running reviews
-  # itself; the bucket is refilled (and a new rate noted) here, once, so intake_capacity's own look at it in its
+  # intake_queued: a check-proof or batch row among the rows those reviews would take), else 120 as with the switch
+  # off: with new reviews paused (budget_low, the order wait, backoff, the bucket), every slot busy or not ready, or no
+  # such row queued, no review this pass would read main through its record, so a stall costs no extra fetches.
+  # Called in the dispatcher's shell (merger_loop.sh) before its own running_reviews: intake_capacity counts the running
+  # reviews itself; the bucket is refilled (and a new rate noted) here, once, so intake_capacity's own look at it in its
   # subshell changes nothing.
   local now=${1:-} cap=0
   [[ $now =~ ^[1-9][0-9]{9}$ ]] || now=$(date -u +%s)
@@ -318,12 +318,17 @@ intake_rows() {  # $1 how many
 }
 
 # Of the rows the next $1 reviews would start (intake_rows, each taking a slot whatever its kind), "pr head" for those
-# that could use a record: check-proof rows, not batch rows.
+# that could use a record: check-proof rows ("check-proof #N") and batch checker rows ("batch #N", kind batch,
+# tools/batch_verdicts.sh). A record stands only for the pull request reads (pr.json, its files, the checked file); a
+# batch row's verdict, and with it the land audit's hold of a checking server's accept (merger_loop.sh verdict:
+# done/landhold, verdict_one.sh land_audit_hold), comes from the batch verdict whatever the review read.
 intake_queued() {  # $1 how many rows reviews could take now (intake_capacity)
   local id sha att url upd conc title kind
   while IFS=$'\t' read -r id sha att url upd conc title kind; do
-    # (the title last: its match is the one BASH_REMATCH keeps)
-    [[ $kind != batch && $sha =~ ^[0-9a-f]{40}$ && $title =~ ^check-proof\ \#([1-9][0-9]{0,8})$ ]] || continue
+    # (the title last: its match is the one BASH_REMATCH keeps; each =~ is its own regex with one group, and only the
+    # kind's own title regex is evaluated, so the number is group 1 for both kinds)
+    [[ $sha =~ ^[0-9a-f]{40}$ && ( ( $kind != batch && $title =~ ^check-proof\ \#([1-9][0-9]{0,8})$ ) ||
+       ( $kind == batch && $title =~ ^batch\ \#([1-9][0-9]{0,8})$ ) ) ]] || continue
     printf '%s %s\n' "${BASH_REMATCH[1]}" "$sha"
   done < <(intake_rows "$1")
 }
