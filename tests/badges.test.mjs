@@ -117,3 +117,25 @@ test("top bars fold the tail into Other", () => {
   assert.equal(topBars(m, 2).at(-1).rest, true);
   assert.equal(topBars(m, 4).length, 5); // one left over: shown, not folded
 });
+
+test("snapshot badges share the catalogue pass but isolate personal history, board updates and new snapshots", async () => {
+  const { snapshotBadges } = await import("../lib/badges.ts");
+  let reads = 0;
+  const resolve = id => ({ outcome: "open", fields: [id] });
+  const render = snapshotBadges(id => { reads++; return resolve(id); });
+  const item = (id, handle, day) => ({ problem_id: id, handle, created_at: "2026-01-" + day, polarity: "proof" });
+  const records = Object.freeze([{ ...item("x", "A", "09"), contributors: ["b", "B"] }, item("y", "B", "07")]);
+  const board = [{ handle: "A", points: 2, solved: 1, disproofs: 0 }, { handle: "b", points: 5, solved: 1, disproofs: 1 }];
+  const check = (handle, solutions, list = records, ranking = board) => {
+    const input = { handle, solutions, records: list, board: ranking, events: [] };
+    assert.deepEqual(render(input), computeBadges({ ...input, info: resolve }));
+  };
+  check("a", ["01", "02", "03", "04", "05"].map(day => item(day, "A", day)));
+  check("A", []);
+  check("b", []);
+  check("other", [item("extra", "other", "03")]);
+  check("B", [], records, [board[1]]);
+  assert.equal(reads, 8);
+  check("b", [], [...records, item("z", "D", "01")]);
+  assert.equal(reads, 11);
+});
