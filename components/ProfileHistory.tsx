@@ -46,7 +46,7 @@ function filters<T>(ctx: Context, section: Section, key: "status" | "credit" | "
       {Object.entries({ "": "All", ...labels }).map(([value, label]) => {
         const count = value ? counts.get(value) ?? 0 : rows.length;
         if (value && !count && selected !== value) return null;
-        return <Link key={value} href={profileHref(ctx.h, ctx.pages, section, { [key]: value, [section]: undefined })}
+        return <Link key={value} rel="nofollow" href={profileHref(ctx.h, ctx.pages, section, { [key]: value, [section]: undefined })}
           aria-current={selected === value ? "true" : undefined}>{label} <b>{count}</b></Link>;
       })}
       {section === "submissions" && empty.length > 0 && <details>

@@ -1,5 +1,4 @@
 import OMAStatements.S_mo_254840
-import Mathlib
 
 open OMA.S_mo_254840
 open scoped InnerProductSpace
@@ -15,16 +14,9 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_254840.main) := by
     exact Finset.sum_congr rfl (fun i _ => mul_comm _ _)
   have hz : ∀ a : S, v a ≠ 0 := by
     intro a h
-    have h1 := hinner a a
-    rw [h, inner_zero_left] at h1
-    have h2 : (∑ i, a.1 i * a.1 i : ℤ) = n := by
-      have : ∀ i, a.1 i * a.1 i = 1 := by
-        intro i; rcases hpm a.1 a.2 i with h | h <;> rw [h] <;> norm_num
-      simp [this]
-    rw [h2] at h1
-    have : (n : ℝ) = 0 := by exact_mod_cast h1.symm
-    have : n = 0 := by exact_mod_cast this
-    omega
+    let i : Fin n := ⟨0, by omega⟩
+    have e : ((a.val i : ℤ) : ℝ) = 0 := congrArg (fun u : EuclideanSpace ℝ (Fin n) => u i) h
+    rcases hpm a a.property i with h' | h' <;> rw [h'] at e <;> norm_num at e
   have ho : Pairwise fun a b : S => ⟪v a, v b⟫_ℝ = 0 := by
     intro a b hab
     rw [hinner, horth a.1 a.2 b.1 b.2 (fun h => hab (Subtype.ext h))]

@@ -24,7 +24,8 @@ test("the proofs page never turns pending PRs into accepted proofs", () => {
 test("full lists still share the page, including real results pending statement review", () => {
   const full = readFileSync(new URL("../app/solved/[kind]/page.tsx", import.meta.url), "utf8");
   assert.match(full, /export \{ default \} from "\.\.\/page"/);
-  assert.match(page, /pending: "Statements in review"/);
+  assert.match(page, /pending: "Results under review"/);
+  assert.match(full, /pending: \["Lean results under review"/);
   assert.match(page, /getSolvedForPage\(\)/);
   assert.match(page, /s\.pr_url/);
 });

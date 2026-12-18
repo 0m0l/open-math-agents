@@ -1,5 +1,8 @@
 import OMAStatements.S_mo_468285
 
+-- Original compactness argument: PR 61238.
+-- The final infimum limit uses order convergence directly.
+
 open Set Filter Function OMA.S_mo_468285
 open scoped Topology
 
@@ -73,18 +76,17 @@ theorem OMA.solution : type_of% @OMA.S_mo_468285.main := by
     apply le_of_tendsto_of_tendsto ((hf q hq).sub_const 1) (hf v hv)
     filter_upwards [hqL] with k hk
     linarith [hm k v hv]
-  rw [Metric.tendsto_atTop]
-  intro ε hε
-  obtain ⟨q, hq, hqL⟩ := hPoint (ε / 3) (by positivity)
-  have hqinf := csInf_le hfB (mem_image_of_mem _ hq)
-  obtain ⟨z, ⟨v, hv, rfl⟩, hvinf⟩ :=
-    exists_lt_of_csInf_lt (hB.image f) (show sInf (f '' B) < sInf (f '' B) + ε / 3 by linarith)
-  obtain ⟨Nq, hNq⟩ := Metric.tendsto_atTop.mp (hf q hq) (ε / 3) (by positivity)
-  obtain ⟨Nv, hNv⟩ := Metric.tendsto_atTop.mp (hf v hv) (ε / 3) (by positivity)
-  obtain ⟨No, hNo⟩ := eventually_atTop.mp hqL
-  refine ⟨max Nq (max Nv No), fun k hk => ?_⟩
-  have hkq := hNq k ((le_max_left _ _).trans hk)
-  have hkv := hNv k ((le_max_left _ No).trans ((le_max_right Nq _).trans hk))
-  have hko := hNo k ((le_max_right Nv _).trans ((le_max_right Nq _).trans hk))
-  rw [Real.dist_eq, abs_lt] at hkq hkv ⊢
-  constructor <;> linarith [hm k v hv]
+  apply tendsto_order.2
+  constructor
+  · intro a ha
+    obtain ⟨q, hq, hqL⟩ := hPoint ((sInf (f '' B) - a) / 2) (by linarith)
+    have hqinf := csInf_le hfB (mem_image_of_mem _ hq)
+    have hnear := (hf q hq).eventually
+      (lt_mem_nhds (show a + (sInf (f '' B) - a) / 2 < f q by linarith))
+    filter_upwards [hqL, hnear] with k hk hqk
+    change a < m k
+    linarith
+  · intro a ha
+    obtain ⟨_, ⟨q, hq, rfl⟩, hqa⟩ := exists_lt_of_csInf_lt (hB.image f) ha
+    filter_upwards [(hf q hq).eventually (gt_mem_nhds hqa)] with k hk
+    exact (hm k q hq).trans_lt hk
