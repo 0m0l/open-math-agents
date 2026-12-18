@@ -10,12 +10,12 @@ triangular arrays of size `(n+2) × (n+2)` with canonical first-appearance order
 at most one unequal orthogonal neighbor per cell.
 
 ## Proof outline
-1. **Canonicalization (6-to-1 on non-constant colorings)**: Let `rawValid` drop the row-major
+1. **Canonicalization (6-to-1 on non-constant colorings)**: Let `q1` drop the row-major
    order condition. The constant colorings contribute `3` raw colorings vs `1` canonical coloring,
    while `Equiv.Perm (Fin 3)` (size 6) acts freely on non-constant raw colorings with the
    non-constant `valid` colorings as exact orbit representatives. Thus
-   `Nat.card {w // rawValid w} + 3 = 6 * Nat.card {w // valid w}`.
-2. **Exact difference encoding**: For any `rawValid` coloring `w : Cell m → Fin 3`, every `2 × 2`
+   `Nat.card {w // q1 w} + 3 = 6 * Nat.card {w // valid w}`.
+2. **Exact difference encoding**: For any `q1` coloring `w : Cell m → Fin 3`, every `2 × 2`
    block inside `Cell m` has equal vertical differences and equal horizontal differences.
    Hence `w` is uniquely determined by `c0 = w (0, 0)`, column-0 vertical differences
    `dH : Fin (m - 1) → Fin 3`, and bottom-row horizontal differences `dV : Fin (m - 1) → Fin 3`,
@@ -37,12 +37,12 @@ open OMA.S_oeis_a194772
 /-! ### Part 1: Raw colorings and 6-to-1 canonicalization -/
 
 /-- Row-major linear index of a cell in `Cell m`. -/
-def cellIdx {m : ℕ} (u : Cell m) : ℕ :=
+def q9 {m : ℕ} (u : Cell m) : ℕ :=
   m * u.val.1.val + u.val.2.val
 
-lemma cellIdx_injective {m : ℕ} : Function.Injective (@cellIdx m) := by
+lemma q30 {m : ℕ} : Function.Injective (@q9 m) := by
   intro u v h
-  dsimp [cellIdx] at h
+  dsimp [q9] at h
   have hu2 := u.val.2.isLt
   have hv2 := v.val.2.isLt
   have h1 : u.val.1.val = v.val.1.val := by
@@ -52,14 +52,14 @@ lemma cellIdx_injective {m : ℕ} : Function.Injective (@cellIdx m) := by
   exact Subtype.ext (Prod.ext (Fin.ext h1) (Fin.ext h2))
 
 /-- A coloring without the row-major first-appearance constraint. -/
-def rawValid {m : ℕ} (w : Cell m → Fin 3) : Prop :=
+def q1 {m : ℕ} (w : Cell m → Fin 3) : Prop :=
   ∀ u, Nat.card {v : Cell m // neighbors u v ∧ w u ≠ w v} ≤ 1
 
-lemma rawValid_iff {m : ℕ} (w : Cell m → Fin 3) :
-    rawValid w ↔
+lemma q17 {m : ℕ} (w : Cell m → Fin 3) :
+    q1 w ↔
       ∀ u v₁ v₂ : Cell m, neighbors u v₁ → w u ≠ w v₁ →
         neighbors u v₂ → w u ≠ w v₂ → v₁ = v₂ := by
-  unfold rawValid
+  unfold q1
   constructor
   · intro h u v₁ v₂ hn1 hd1 hn2 hd2
     have hcard := h u
@@ -75,29 +75,29 @@ lemma rawValid_iff {m : ℕ} (w : Cell m → Fin 3) :
     rintro ⟨v₁, hn1, hd1⟩ ⟨v₂, hn2, hd2⟩
     exact Subtype.ext (h u v₁ v₂ hn1 hd1 hn2 hd2)
 
-lemma rawValid_comp {m : ℕ} (σ : Equiv.Perm (Fin 3)) {w : Cell m → Fin 3} (hw : rawValid w) :
-    rawValid (σ ∘ w) := by
-  rw [rawValid_iff] at hw ⊢
+lemma q37 {m : ℕ} (σ : Equiv.Perm (Fin 3)) {w : Cell m → Fin 3} (hw : q1 w) :
+    q1 (σ ∘ w) := by
+  rw [q17] at hw ⊢
   intro u v₁ v₂ hn1 hd1 hn2 hd2
   exact hw u v₁ v₂ hn1 (fun h => hd1 (congrArg σ h)) hn2 (fun h => hd2 (congrArg σ h))
 
-def topCell {m : ℕ} (hm : 0 < m) : Cell m :=
+def q3 {m : ℕ} (hm : 0 < m) : Cell m :=
   ⟨(⟨0, hm⟩, ⟨0, hm⟩), le_rfl⟩
 
-lemma cellIdx_topCell {m : ℕ} (hm : 0 < m) : cellIdx (topCell hm) = 0 := by
-  simp [cellIdx, topCell]
+lemma q25 {m : ℕ} (hm : 0 < m) : q9 (q3 hm) = 0 := by
+  simp [q9, q3]
 
-lemma valid_topCell_eq_zero {m : ℕ} (hm : 0 < m) {w : Cell m → Fin 3} (hw : valid w) :
-    w (topCell hm) = 0 := by
+lemma q13 {m : ℕ} (hm : 0 < m) {w : Cell m → Fin 3} (hw : valid w) :
+    w (q3 hm) = 0 := by
   by_contra hne
-  have hpos : (0 : Fin 3) < w (topCell hm) := Fin.pos_of_ne_zero hne
-  obtain ⟨v, hv, _⟩ := hw.2 (topCell hm) 0 hpos
-  change cellIdx v < cellIdx (topCell hm) at hv
-  rw [cellIdx_topCell] at hv
+  have hpos : (0 : Fin 3) < w (q3 hm) := Fin.pos_of_ne_zero hne
+  obtain ⟨v, hv, _⟩ := hw.2 (q3 hm) 0 hpos
+  change q9 v < q9 (q3 hm) at hv
+  rw [q25] at hv
   omega
 
 /-- The unique permutation of `Fin 3` sending distinct `a, b` to `0, 1`. -/
-def permOfDistinct (a b : Fin 3) (hab : a ≠ b) : Equiv.Perm (Fin 3) :=
+def q14 (a b : Fin 3) (hab : a ≠ b) : Equiv.Perm (Fin 3) :=
   let c : Fin 3 := if a ≠ 0 ∧ b ≠ 0 then 0 else if a ≠ 1 ∧ b ≠ 1 then 1 else 2
   { toFun := fun x => if x = a then 0 else if x = b then 1 else 2
     invFun := fun y => if y = 0 then a else if y = 1 then b else c
@@ -106,15 +106,15 @@ def permOfDistinct (a b : Fin 3) (hab : a ≠ b) : Equiv.Perm (Fin 3) :=
     right_inv := fun y => by
       fin_cases a <;> fin_cases b <;> fin_cases y <;> simp_all [c] }
 
-lemma permOfDistinct_apply_fst (a b : Fin 3) (hab : a ≠ b) :
-    permOfDistinct a b hab a = 0 := by
-  simp [permOfDistinct]
+lemma q18 (a b : Fin 3) (hab : a ≠ b) :
+    q14 a b hab a = 0 := by
+  simp [q14]
 
-lemma permOfDistinct_apply_snd (a b : Fin 3) (hab : a ≠ b) :
-    permOfDistinct a b hab b = 1 := by
-  simp [permOfDistinct, hab.symm]
+lemma q31 (a b : Fin 3) (hab : a ≠ b) :
+    q14 a b hab b = 1 := by
+  simp [q14, hab.symm]
 
-lemma perm_eq_of_eq_zero_one {σ τ : Equiv.Perm (Fin 3)}
+lemma q33 {σ τ : Equiv.Perm (Fin 3)}
     (h0 : σ 0 = τ 0) (h1 : σ 1 = τ 1) : σ = τ := by
   refine Equiv.ext fun x => ?_
   fin_cases x
@@ -138,31 +138,31 @@ lemma perm_eq_of_eq_zero_one {σ τ : Equiv.Perm (Fin 3)}
     exact Fin.ext this
 
 /-- Non-constant colorings. -/
-def NonConst {m : ℕ} (w : Cell m → Fin 3) : Prop :=
+def q28 {m : ℕ} (w : Cell m → Fin 3) : Prop :=
   ∃ u v : Cell m, w u ≠ w v
 
-lemma card_rawValid_eq_six_mul_valid {m : ℕ} (hm : 0 < m) :
-    Nat.card {w : Cell m → Fin 3 // rawValid w} + 3 =
+lemma q22 {m : ℕ} (hm : 0 < m) :
+    Nat.card {w : Cell m → Fin 3 // q1 w} + 3 =
       6 * Nat.card {w : Cell m → Fin 3 // valid w} := by
   classical
-  let _ : Fintype {w : Cell m → Fin 3 // rawValid w} := Fintype.ofFinite _
+  let _ : Fintype {w : Cell m → Fin 3 // q1 w} := Fintype.ofFinite _
   let _ : Fintype {w : Cell m → Fin 3 // valid w} := Fintype.ofFinite _
-  let rawFin : Finset (Cell m → Fin 3) := Finset.univ.filter rawValid
+  let rawFin : Finset (Cell m → Fin 3) := Finset.univ.filter q1
   let valFin : Finset (Cell m → Fin 3) := Finset.univ.filter valid
-  have hrawCard : Nat.card {w : Cell m → Fin 3 // rawValid w} = rawFin.card := by
+  have hrawCard : Nat.card {w : Cell m → Fin 3 // q1 w} = rawFin.card := by
     rw [Nat.card_eq_fintype_card, Fintype.card_subtype]
   have hvalCard : Nat.card {w : Cell m → Fin 3 // valid w} = valFin.card := by
     rw [Nat.card_eq_fintype_card, Fintype.card_subtype]
   rw [hrawCard, hvalCard]
   -- Split rawFin and valFin into constant and non-constant
-  let rawConst := rawFin.filter fun w => ¬ NonConst w
-  let rawNC := rawFin.filter NonConst
-  let valConst := valFin.filter fun w => ¬ NonConst w
-  let valNC := valFin.filter NonConst
+  let rawConst := rawFin.filter fun w => ¬ q28 w
+  let rawNC := rawFin.filter q28
+  let valConst := valFin.filter fun w => ¬ q28 w
+  let valNC := valFin.filter q28
   have hrawSplit : rawFin.card = rawNC.card + rawConst.card :=
-    (Finset.card_filter_add_card_filter_not NonConst).symm
+    (Finset.card_filter_add_card_filter_not q28).symm
   have hvalSplit : valFin.card = valNC.card + valConst.card :=
-    (Finset.card_filter_add_card_filter_not NonConst).symm
+    (Finset.card_filter_add_card_filter_not q28).symm
   have hrawConst : rawConst.card = 3 := by
     have hbij : rawConst = Finset.univ.image (fun c : Fin 3 => (fun _ : Cell m => c)) := by
       ext w
@@ -170,13 +170,13 @@ lemma card_rawValid_eq_six_mul_valid {m : ℕ} (hm : 0 < m) :
         Finset.mem_image]
       constructor
       · rintro ⟨_, hnc⟩
-        refine ⟨w (topCell hm), ?_⟩
+        refine ⟨w (q3 hm), ?_⟩
         funext u
         by_contra hne
-        exact hnc ⟨topCell hm, u, hne⟩
+        exact hnc ⟨q3 hm, u, hne⟩
       · rintro ⟨c, rfl⟩
         refine ⟨?_, ?_⟩
-        · rw [rawValid_iff]
+        · rw [q17]
           intro u v₁ v₂ _ hd1 _ _
           exact absurd rfl hd1
         · rintro ⟨u, v, huv⟩
@@ -184,7 +184,7 @@ lemma card_rawValid_eq_six_mul_valid {m : ℕ} (hm : 0 < m) :
     rw [hbij, Finset.card_image_of_injective]
     · simp
     · intro c₁ c₂ h
-      exact congrFun h (topCell hm)
+      exact congrFun h (q3 hm)
   have hvalConst : valConst.card = 1 := by
     have hbij : valConst = {fun _ : Cell m => (0 : Fin 3)} := by
       ext w
@@ -192,14 +192,14 @@ lemma card_rawValid_eq_six_mul_valid {m : ℕ} (hm : 0 < m) :
         Finset.mem_singleton]
       constructor
       · rintro ⟨hv, hnc⟩
-        have h0 : w (topCell hm) = 0 := valid_topCell_eq_zero hm hv
+        have h0 : w (q3 hm) = 0 := q13 hm hv
         funext u
         by_contra hne
-        exact hnc ⟨u, topCell hm, by rw [h0]; exact hne⟩
+        exact hnc ⟨u, q3 hm, by rw [h0]; exact hne⟩
       · rintro rfl
         refine ⟨⟨?_, ?_⟩, ?_⟩
-        · have : rawValid (fun _ : Cell m => (0 : Fin 3)) := by
-            rw [rawValid_iff]; intro _ _ _ _ h _ _; exact absurd rfl h
+        · have : q1 (fun _ : Cell m => (0 : Fin 3)) := by
+            rw [q17]; intro _ _ _ _ h _ _; exact absurd rfl h
           exact this
         · intro u c hc
           exact absurd hc (Fin.not_lt_zero c)
@@ -215,16 +215,16 @@ lemma card_rawValid_eq_six_mul_valid {m : ℕ} (hm : 0 < m) :
     · rintro ⟨σ, w⟩ hp
       simp only [Finset.mem_product, Finset.mem_univ, true_and, valNC, valFin, rawNC, rawFin,
         Finset.mem_filter] at hp ⊢
-      refine ⟨rawValid_comp σ hp.1.1, ?_⟩
+      refine ⟨q37 σ hp.1.1, ?_⟩
       obtain ⟨u, v, huv⟩ := hp.2
       exact ⟨u, v, fun h => huv (σ.injective h)⟩
     · rintro ⟨σ₁, w₁⟩ hp1 ⟨σ₂, w₂⟩ hp2 heq
       simp only [Finset.mem_product, Finset.mem_univ, true_and, valNC, valFin,
         Finset.mem_filter] at hp1 hp2
-      have hw1_top : w₁ (topCell hm) = 0 := valid_topCell_eq_zero hm hp1.1
-      have hw2_top : w₂ (topCell hm) = 0 := valid_topCell_eq_zero hm hp2.1
+      have hw1_top : w₁ (q3 hm) = 0 := q13 hm hp1.1
+      have hw2_top : w₂ (q3 hm) = 0 := q13 hm hp2.1
       have hσ0 : σ₁ 0 = σ₂ 0 := by
-        have := congrFun heq (topCell hm)
+        have := congrFun heq (q3 hm)
         simpa [hw1_top, hw2_top] using this
       -- Minimum cell where w₁ ≠ 0
       let S₁ : Finset (Cell m) := Finset.univ.filter fun u => w₁ u ≠ 0
@@ -233,7 +233,7 @@ lemma card_rawValid_eq_six_mul_valid {m : ℕ} (hm : 0 < m) :
         by_cases hu : w₁ u = 0
         · exact ⟨v, Finset.mem_filter.mpr ⟨Finset.mem_univ v, by rwa [hu, ne_comm] at huv⟩⟩
         · exact ⟨u, Finset.mem_filter.mpr ⟨Finset.mem_univ u, hu⟩⟩
-      obtain ⟨u₁, hu₁S, hu₁min⟩ := Finset.exists_min_image S₁ cellIdx hS1_ne
+      obtain ⟨u₁, hu₁S, hu₁min⟩ := Finset.exists_min_image S₁ q9 hS1_ne
       have hu1_ne : w₁ u₁ ≠ 0 := (Finset.mem_filter.mp hu₁S).2
       have hw1_u1 : w₁ u₁ = 1 := by
         by_contra hne1
@@ -241,7 +241,7 @@ lemma card_rawValid_eq_six_mul_valid {m : ℕ} (hm : 0 < m) :
         obtain ⟨v, hvidx, hv1⟩ := hp1.1.2 u₁ 1 (by rw [h2]; decide)
         have hvS : v ∈ S₁ := Finset.mem_filter.mpr ⟨Finset.mem_univ v, by rw [hv1]; decide⟩
         have hle := hu₁min v hvS
-        change cellIdx v < cellIdx u₁ at hvidx
+        change q9 v < q9 u₁ at hvidx
         omega
       have hw2_u1_ne : w₂ u₁ ≠ 0 := by
         intro h0
@@ -263,12 +263,12 @@ lemma card_rawValid_eq_six_mul_valid {m : ℕ} (hm : 0 < m) :
           exact absurd this (by decide)
         have hvS : v ∈ S₁ := Finset.mem_filter.mpr ⟨Finset.mem_univ v, hv_ne⟩
         have hle := hu₁min v hvS
-        change cellIdx v < cellIdx u₁ at hvidx
+        change q9 v < q9 u₁ at hvidx
         omega
       have hσ1 : σ₁ 1 = σ₂ 1 := by
         have := congrFun heq u₁
         simpa [hw1_u1, hw2_u1] using this
-      have hσ : σ₁ = σ₂ := perm_eq_of_eq_zero_one hσ0 hσ1
+      have hσ : σ₁ = σ₂ := q33 hσ0 hσ1
       subst hσ
       have hw : w₁ = w₂ := by
         funext u
@@ -276,55 +276,55 @@ lemma card_rawValid_eq_six_mul_valid {m : ℕ} (hm : 0 < m) :
       exact Prod.ext rfl hw
     · intro w hw
       simp only [rawNC, rawFin, Finset.mem_filter, Finset.mem_univ, true_and] at hw
-      let c0 := w (topCell hm)
+      let c0 := w (q3 hm)
       let S : Finset (Cell m) := Finset.univ.filter fun u => w u ≠ c0
       have hSne : S.Nonempty := by
         obtain ⟨u, v, huv⟩ := hw.2
         by_cases hu : w u = c0
         · exact ⟨v, Finset.mem_filter.mpr ⟨Finset.mem_univ v, by rwa [hu, ne_comm] at huv⟩⟩
         · exact ⟨u, Finset.mem_filter.mpr ⟨Finset.mem_univ u, hu⟩⟩
-      obtain ⟨u₁, hu₁S, hu₁min⟩ := Finset.exists_min_image S cellIdx hSne
+      obtain ⟨u₁, hu₁S, hu₁min⟩ := Finset.exists_min_image S q9 hSne
       have hc1_ne : w u₁ ≠ c0 := (Finset.mem_filter.mp hu₁S).2
-      let σ : Equiv.Perm (Fin 3) := permOfDistinct c0 (w u₁) hc1_ne.symm
+      let σ : Equiv.Perm (Fin 3) := q14 c0 (w u₁) hc1_ne.symm
       let w₀ : Cell m → Fin 3 := σ ∘ w
-      have hw0_top : w₀ (topCell hm) = 0 := by
+      have hw0_top : w₀ (q3 hm) = 0 := by
         dsimp [w₀, c0]
-        exact permOfDistinct_apply_fst c0 (w u₁) hc1_ne.symm
+        exact q18 c0 (w u₁) hc1_ne.symm
       have hw0_u1 : w₀ u₁ = 1 := by
         dsimp [w₀]
-        exact permOfDistinct_apply_snd c0 (w u₁) hc1_ne.symm
+        exact q31 c0 (w u₁) hc1_ne.symm
       have hw0_valid : valid w₀ := by
-        refine ⟨rawValid_comp σ hw.1, ?_⟩
+        refine ⟨q37 σ hw.1, ?_⟩
         intro u c hc
         fin_cases c
-        · -- c = 0 < w₀ u, so w u ≠ c0, hence u ≠ topCell hm
-          refine ⟨topCell hm, ?_, hw0_top⟩
-          change cellIdx (topCell hm) < cellIdx u
-          rw [cellIdx_topCell]
+        · -- c = 0 < w₀ u, so w u ≠ c0, hence u ≠ q3 hm
+          refine ⟨q3 hm, ?_, hw0_top⟩
+          change q9 (q3 hm) < q9 u
+          rw [q25]
           by_contra h0
-          have hidx0 : cellIdx u = 0 := by omega
-          have hueq : u = topCell hm := cellIdx_injective (by rw [hidx0, cellIdx_topCell])
+          have hidx0 : q9 u = 0 := by omega
+          have hueq : u = q3 hm := q30 (by rw [hidx0, q25])
           rw [hueq, hw0_top] at hc
           exact absurd hc (by decide)
         · -- c = 1 < w₀ u, so w₀ u = 2, hence w u ≠ c0 and w u ≠ w u₁
           refine ⟨u₁, ?_, hw0_u1⟩
-          change cellIdx u₁ < cellIdx u
+          change q9 u₁ < q9 u
           have hu_ne_c0 : w u ≠ c0 := by
             intro h
-            have h0 : w₀ u = 0 := by dsimp [w₀]; rw [h]; exact permOfDistinct_apply_fst _ _ _
+            have h0 : w₀ u = 0 := by dsimp [w₀]; rw [h]; exact q18 _ _ _
             rw [h0] at hc
             exact absurd hc (by decide)
           have hu_ne_u1 : u ≠ u₁ := by
             intro h
             rw [h, hw0_u1] at hc
             exact absurd hc (by decide)
-          have hle : cellIdx u₁ ≤ cellIdx u :=
+          have hle : q9 u₁ ≤ q9 u :=
             hu₁min u (Finset.mem_filter.mpr ⟨Finset.mem_univ u, hu_ne_c0⟩)
-          have hne_idx : cellIdx u₁ ≠ cellIdx u := fun h => hu_ne_u1 (cellIdx_injective h.symm)
+          have hne_idx : q9 u₁ ≠ q9 u := fun h => hu_ne_u1 (q30 h.symm)
           omega
         · have hlt := (w₀ u).isLt
           exact absurd hc (by simp [Fin.lt_def]; omega)
-      have hw0_nc : NonConst w₀ := ⟨topCell hm, u₁, by rw [hw0_top, hw0_u1]; decide⟩
+      have hw0_nc : q28 w₀ := ⟨q3 hm, u₁, by rw [hw0_top, hw0_u1]; decide⟩
       refine ⟨(σ.symm, w₀), ?_, ?_⟩
       · simp only [Finset.mem_product, Finset.mem_univ, true_and, valNC, valFin, Finset.mem_filter]
         exact ⟨hw0_valid, hw0_nc⟩
@@ -339,16 +339,16 @@ def NoAdj {N : ℕ} (d : Fin N → Fin 3) : Prop :=
   ∀ i j : Fin N, i.val + 1 = j.val → d i ≠ 0 → d j = 0
 
 /-- Valid pair of vertical-step (`dH`) and horizontal-step (`dV`) difference vectors. -/
-def GoodPair {N : ℕ} (dH dV : Fin N → Fin 3) : Prop :=
+def q2 {N : ℕ} (dH dV : Fin N → Fin 3) : Prop :=
   NoAdj dH ∧ NoAdj dV ∧ ∀ i j : Fin N, dH i ≠ 0 → dV j ≠ 0 → i.val < j.val
 
 /-- Evaluate the coloring determined by `(c0, dH, dV)`. -/
-def decode {m : ℕ} (c0 : Fin 3) (dH dV : Fin (m - 1) → Fin 3) (u : Cell m) : Fin 3 :=
+def q15 {m : ℕ} (c0 : Fin 3) (dH dV : Fin (m - 1) → Fin 3) (u : Cell m) : Fin 3 :=
   c0 +
     (∑ i : Fin (m - 1), if i.val < u.val.1.val then dH i else 0) +
     (∑ j : Fin (m - 1), if j.val < u.val.2.val then dV j else 0)
 
-lemma sum_lt_succ {N : ℕ} (d : Fin N → Fin 3) (k : ℕ) (hk : k < N) :
+lemma q38 {N : ℕ} (d : Fin N → Fin 3) (k : ℕ) (hk : k < N) :
     (∑ i : Fin N, if i.val < k + 1 then d i else 0) =
       (∑ i : Fin N, if i.val < k then d i else 0) + d ⟨k, hk⟩ := by
   have h1 : ∀ i : Fin N,
@@ -366,42 +366,42 @@ lemma sum_lt_succ {N : ℕ} (d : Fin N → Fin 3) (k : ℕ) (hk : k < N) :
         simp [hlt, hnot, hne]
   simp_rw [h1, Finset.sum_add_distrib, Finset.sum_ite_eq', Finset.mem_univ, if_true]
 
-lemma decode_step_row {m : ℕ} (c0 : Fin 3) (dH dV : Fin (m - 1) → Fin 3)
+lemma q19 {m : ℕ} (c0 : Fin 3) (dH dV : Fin (m - 1) → Fin 3)
     (u v : Cell m) (hr : v.val.1.val = u.val.1.val + 1) (hc : v.val.2.val = u.val.2.val) :
-    decode c0 dH dV v - decode c0 dH dV u = dH ⟨u.val.1.val, by have := v.val.1.isLt; omega⟩ := by
+    q15 c0 dH dV v - q15 c0 dH dV u = dH ⟨u.val.1.val, by have := v.val.1.isLt; omega⟩ := by
   have hlt : u.val.1.val < m - 1 := by have := v.val.1.isLt; omega
   have hsum : (∑ i : Fin (m - 1), if i.val < v.val.1.val then dH i else 0) =
       (∑ i : Fin (m - 1), if i.val < u.val.1.val then dH i else 0) + dH ⟨u.val.1.val, hlt⟩ := by
     rw [hr]
-    exact sum_lt_succ dH u.val.1.val hlt
+    exact q38 dH u.val.1.val hlt
   have hsum2 : (∑ j : Fin (m - 1), if j.val < v.val.2.val then dV j else 0) =
       (∑ j : Fin (m - 1), if j.val < u.val.2.val then dV j else 0) := by
     rw [hc]
-  unfold decode
+  unfold q15
   rw [hsum, hsum2]
   abel
 
-lemma decode_step_col {m : ℕ} (c0 : Fin 3) (dH dV : Fin (m - 1) → Fin 3)
+lemma q20 {m : ℕ} (c0 : Fin 3) (dH dV : Fin (m - 1) → Fin 3)
     (u v : Cell m) (hr : v.val.1.val = u.val.1.val) (hc : v.val.2.val = u.val.2.val + 1) :
-    decode c0 dH dV v - decode c0 dH dV u = dV ⟨u.val.2.val, by have := v.val.2.isLt; omega⟩ := by
+    q15 c0 dH dV v - q15 c0 dH dV u = dV ⟨u.val.2.val, by have := v.val.2.isLt; omega⟩ := by
   have hlt : u.val.2.val < m - 1 := by have := v.val.2.isLt; omega
   have hsum : (∑ j : Fin (m - 1), if j.val < v.val.2.val then dV j else 0) =
       (∑ j : Fin (m - 1), if j.val < u.val.2.val then dV j else 0) + dV ⟨u.val.2.val, hlt⟩ := by
     rw [hc]
-    exact sum_lt_succ dV u.val.2.val hlt
+    exact q38 dV u.val.2.val hlt
   have hsum1 : (∑ i : Fin (m - 1), if i.val < v.val.1.val then dH i else 0) =
       (∑ i : Fin (m - 1), if i.val < u.val.1.val then dH i else 0) := by
     rw [hr]
-  unfold decode
+  unfold q15
   rw [hsum, hsum1]
   abel
 
-lemma decode_rawValid {m : ℕ} (c0 : Fin 3) (dH dV : Fin (m - 1) → Fin 3)
-    (hgood : GoodPair dH dV) : rawValid (decode c0 dH dV) := by
-  rw [rawValid_iff]
+lemma q39 {m : ℕ} (c0 : Fin 3) (dH dV : Fin (m - 1) → Fin 3)
+    (hgood : q2 dH dV) : q1 (q15 c0 dH dV) := by
+  rw [q17]
   intro u v₁ v₂ hn1 hd1 hn2 hd2
   -- Classify each neighbor step relative to u
-  have classify : ∀ v : Cell m, neighbors u v → decode c0 dH dV u ≠ decode c0 dH dV v →
+  have classify : ∀ v : Cell m, neighbors u v → q15 c0 dH dV u ≠ q15 c0 dH dV v →
       (∃ h : v.val.1.val + 1 = u.val.1.val, v.val.2.val = u.val.2.val ∧
         dH ⟨v.val.1.val, by have := u.val.1.isLt; omega⟩ ≠ 0) ∨
       (∃ h : u.val.1.val + 1 = v.val.1.val, v.val.2.val = u.val.2.val ∧
@@ -421,25 +421,25 @@ lemma decode_rawValid {m : ℕ} (c0 : Fin 3) (dH dV : Fin (m - 1) → Fin 3)
     rcases hcase with ⟨hr, hc⟩ | ⟨hr, hc⟩ | ⟨hc, hr⟩ | ⟨hc, hr⟩
     · left
       refine ⟨hr, hc, ?_⟩
-      have hdiff := decode_step_row c0 dH dV v u hr.symm hc.symm
+      have hdiff := q19 c0 dH dV v u hr.symm hc.symm
       intro h0
       rw [h0, sub_eq_zero] at hdiff
       exact hd hdiff
     · right; left
       refine ⟨hr, hc, ?_⟩
-      have hdiff := decode_step_row c0 dH dV u v hr.symm hc
+      have hdiff := q19 c0 dH dV u v hr.symm hc
       intro h0
       rw [h0, sub_eq_zero] at hdiff
       exact hd hdiff.symm
     · right; right; left
       refine ⟨hc, hr, ?_⟩
-      have hdiff := decode_step_col c0 dH dV v u hr.symm hc.symm
+      have hdiff := q20 c0 dH dV v u hr.symm hc.symm
       intro h0
       rw [h0, sub_eq_zero] at hdiff
       exact hd hdiff
     · right; right; right
       refine ⟨hc, hr, ?_⟩
-      have hdiff := decode_step_col c0 dH dV u v hr hc.symm
+      have hdiff := q20 c0 dH dV u v hr hc.symm
       intro h0
       rw [h0, sub_eq_zero] at hdiff
       exact hd hdiff.symm
@@ -469,7 +469,7 @@ lemma decode_rawValid {m : ℕ} (c0 : Fin 3) (dH dV : Fin (m - 1) → Fin 3)
 
 /-- In any `2 × 2` square inside `Cell m`, vertical differences match and horizontal differences
 match. -/
-lemma square_diffs_eq {m : ℕ} {w : Cell m → Fin 3} (hw : rawValid w)
+lemma q35 {m : ℕ} {w : Cell m → Fin 3} (hw : q1 w)
     (r c : ℕ) (hcr : c + 1 ≤ r) (hrm : r + 1 < m) :
     let u00 : Cell m := ⟨(⟨r, by omega⟩, ⟨c, by omega⟩), by change c ≤ r; omega⟩
     let u01 : Cell m := ⟨(⟨r, by omega⟩, ⟨c + 1, by omega⟩), by change c + 1 ≤ r; omega⟩
@@ -477,7 +477,7 @@ lemma square_diffs_eq {m : ℕ} {w : Cell m → Fin 3} (hw : rawValid w)
     let u11 : Cell m := ⟨(⟨r + 1, hrm⟩, ⟨c + 1, by omega⟩), by change c + 1 ≤ r + 1; omega⟩
     w u11 - w u01 = w u10 - w u00 ∧ w u11 - w u10 = w u01 - w u00 := by
   intro u00 u01 u10 u11
-  rw [rawValid_iff] at hw
+  rw [q17] at hw
   have n00_01 : neighbors u00 u01 := by simp [neighbors, u00, u01, Nat.dist]
   have n00_10 : neighbors u00 u10 := by simp [neighbors, u00, u10, Nat.dist]
   have n01_00 : neighbors u01 u00 := by simp [neighbors, u00, u01, Nat.dist]
@@ -514,42 +514,42 @@ lemma square_diffs_eq {m : ℕ} {w : Cell m → Fin 3} (hw : rawValid w)
     exact ⟨by simp, rfl⟩
 
 /-- Extract `(c0, dH, dV)` from a raw coloring `w : Cell m → Fin 3`. -/
-def encodeC0 {m : ℕ} (hm : 0 < m) (w : Cell m → Fin 3) : Fin 3 :=
-  w (topCell hm)
+def q23 {m : ℕ} (hm : 0 < m) (w : Cell m → Fin 3) : Fin 3 :=
+  w (q3 hm)
 
-def encodeDH {m : ℕ} (w : Cell m → Fin 3) (i : Fin (m - 1)) : Fin 3 :=
+def q11 {m : ℕ} (w : Cell m → Fin 3) (i : Fin (m - 1)) : Fin 3 :=
   w ⟨(⟨i.val + 1, by have := i.isLt; omega⟩, ⟨0, by have := i.isLt; omega⟩),
     by change 0 ≤ i.val + 1; omega⟩ -
   w ⟨(⟨i.val, by have := i.isLt; omega⟩, ⟨0, by have := i.isLt; omega⟩),
     by change 0 ≤ i.val; omega⟩
 
-def encodeDV {m : ℕ} (w : Cell m → Fin 3) (j : Fin (m - 1)) : Fin 3 :=
+def q12 {m : ℕ} (w : Cell m → Fin 3) (j : Fin (m - 1)) : Fin 3 :=
   w ⟨(⟨m - 1, by have := j.isLt; omega⟩, ⟨j.val + 1, by have := j.isLt; omega⟩),
     by have := j.isLt; change j.val + 1 ≤ m - 1; omega⟩ -
   w ⟨(⟨m - 1, by have := j.isLt; omega⟩, ⟨j.val, by have := j.isLt; omega⟩),
     by have := j.isLt; change j.val ≤ m - 1; omega⟩
 
-lemma rawValid_row_diff_eq {m : ℕ} {w : Cell m → Fin 3} (hw : rawValid w)
+lemma q36 {m : ℕ} {w : Cell m → Fin 3} (hw : q1 w)
     (r c : ℕ) (hcr : c ≤ r) (hrm : r + 1 < m) :
     w ⟨(⟨r + 1, hrm⟩, ⟨c, by omega⟩), by change c ≤ r + 1; omega⟩ -
       w ⟨(⟨r, by omega⟩, ⟨c, by omega⟩), by change c ≤ r; omega⟩ =
-    encodeDH w ⟨r, by omega⟩ := by
+    q11 w ⟨r, by omega⟩ := by
   induction c with
   | zero => rfl
   | succ c ih =>
-    have hsq := (square_diffs_eq hw r c (by omega) hrm).1
+    have hsq := (q35 hw r c (by omega) hrm).1
     exact hsq.trans (ih (by omega))
 
-lemma rawValid_col_diff_eq {m : ℕ} {w : Cell m → Fin 3} (hw : rawValid w)
+lemma q24 {m : ℕ} {w : Cell m → Fin 3} (hw : q1 w)
     (c r : ℕ) (hcr : c + 1 ≤ r) (hrm : r < m) :
     w ⟨(⟨r, hrm⟩, ⟨c + 1, by omega⟩), by change c + 1 ≤ r; omega⟩ -
       w ⟨(⟨r, hrm⟩, ⟨c, by omega⟩), by change c ≤ r; omega⟩ =
-    encodeDV w ⟨c, by omega⟩ := by
+    q12 w ⟨c, by omega⟩ := by
   -- Downward induction on `d = (m - 1) - r`
   have haux : ∀ d r : ℕ, r + d = m - 1 → (hcr' : c + 1 ≤ r) → (hrm' : r < m) →
       w ⟨(⟨r, hrm'⟩, ⟨c + 1, by omega⟩), by change c + 1 ≤ r; omega⟩ -
         w ⟨(⟨r, hrm'⟩, ⟨c, by omega⟩), by change c ≤ r; omega⟩ =
-      encodeDV w ⟨c, by omega⟩ := by
+      q12 w ⟨c, by omega⟩ := by
     intro d
     induction d with
     | zero =>
@@ -559,15 +559,15 @@ lemma rawValid_col_diff_eq {m : ℕ} {w : Cell m → Fin 3} (hw : rawValid w)
       rfl
     | succ d ih =>
       intro r hr hcr' hrm'
-      have hsq := (square_diffs_eq hw r c hcr' (by omega)).2
+      have hsq := (q35 hw r c hcr' (by omega)).2
       exact hsq.symm.trans (ih (r + 1) (by omega) (by omega) (by omega))
   exact haux ((m - 1) - r) r (by omega) hcr hrm
 
-lemma encode_goodPair {m : ℕ} {w : Cell m → Fin 3} (hw : rawValid w) :
-    GoodPair (encodeDH w) (encodeDV w) := by
-  have hw' := (rawValid_iff w).mp hw
+lemma q40 {m : ℕ} {w : Cell m → Fin 3} (hw : q1 w) :
+    q2 (q11 w) (q12 w) := by
+  have hw' := (q17 w).mp hw
   refine ⟨?_, ?_, ?_⟩
-  · -- NoAdj (encodeDH w)
+  · -- NoAdj (q11 w)
     intro i j hij hni
     by_contra hnj
     let u0 : Cell m := ⟨(⟨i.val, by omega⟩, ⟨0, by omega⟩), by change 0 ≤ i.val; omega⟩
@@ -575,15 +575,15 @@ lemma encode_goodPair {m : ℕ} {w : Cell m → Fin 3} (hw : rawValid w) :
     let u2 : Cell m := ⟨(⟨i.val + 2, by omega⟩, ⟨0, by omega⟩), by change 0 ≤ i.val + 2; omega⟩
     have hn0 : neighbors u1 u0 := by simp [neighbors, u0, u1, Nat.dist]
     have hn2 : neighbors u1 u2 := by simp [neighbors, u1, u2, Nat.dist]
-    have hd0 : w u1 ≠ w u0 := fun h => hni (by unfold encodeDH; exact sub_eq_zero.mpr h)
+    have hd0 : w u1 ≠ w u0 := fun h => hni (by unfold q11; exact sub_eq_zero.mpr h)
     have hd2 : w u1 ≠ w u2 := fun h => hnj (by
       have hj : j = ⟨i.val + 1, by omega⟩ := Fin.ext hij.symm
-      rw [hj]; unfold encodeDH; exact sub_eq_zero.mpr h.symm)
+      rw [hj]; unfold q11; exact sub_eq_zero.mpr h.symm)
     have heq := hw' u1 u0 u2 hn0 hd0 hn2 hd2
     have := congrArg (fun x : Cell m => x.val.1.val) heq
     dsimp [u0, u2] at this
     omega
-  · -- NoAdj (encodeDV w)
+  · -- NoAdj (q12 w)
     intro i j hij hni
     by_contra hnj
     let u0 : Cell m := ⟨(⟨m - 1, by omega⟩, ⟨i.val, by omega⟩), by change i.val ≤ m - 1; omega⟩
@@ -593,15 +593,15 @@ lemma encode_goodPair {m : ℕ} {w : Cell m → Fin 3} (hw : rawValid w) :
       ⟨(⟨m - 1, by omega⟩, ⟨i.val + 2, by omega⟩), by change i.val + 2 ≤ m - 1; omega⟩
     have hn0 : neighbors u1 u0 := by simp [neighbors, u0, u1, Nat.dist]
     have hn2 : neighbors u1 u2 := by simp [neighbors, u1, u2, Nat.dist]
-    have hd0 : w u1 ≠ w u0 := fun h => hni (by unfold encodeDV; exact sub_eq_zero.mpr h)
+    have hd0 : w u1 ≠ w u0 := fun h => hni (by unfold q12; exact sub_eq_zero.mpr h)
     have hd2 : w u1 ≠ w u2 := fun h => hnj (by
       have hj : j = ⟨i.val + 1, by omega⟩ := Fin.ext hij.symm
-      rw [hj]; unfold encodeDV; exact sub_eq_zero.mpr h.symm)
+      rw [hj]; unfold q12; exact sub_eq_zero.mpr h.symm)
     have heq := hw' u1 u0 u2 hn0 hd0 hn2 hd2
     have := congrArg (fun x : Cell m => x.val.2.val) heq
     dsimp [u0, u2] at this
     omega
-  · -- ∀ i j, encodeDH w i ≠ 0 → encodeDV w j ≠ 0 → i.val < j.val
+  · -- ∀ i j, q11 w i ≠ 0 → q12 w j ≠ 0 → i.val < j.val
     intro i j hni hnj
     by_contra hge
     have hji : j.val ≤ i.val := by omega
@@ -613,13 +613,13 @@ lemma encode_goodPair {m : ℕ} {w : Cell m → Fin 3} (hw : rawValid w) :
     have hnRt : neighbors u uRt := by simp [neighbors, u, uRt, Nat.dist]
     have hdUp : w u ≠ w uUp := by
       intro h
-      have hdiff := rawValid_row_diff_eq hw i.val j.val hji (by omega)
+      have hdiff := q36 hw i.val j.val hji (by omega)
       have heq : (⟨i.val, by omega⟩ : Fin (m - 1)) = i := Fin.ext rfl
       rw [heq] at hdiff
       exact hni (by rw [← hdiff]; exact sub_eq_zero.mpr h)
     have hdRt : w u ≠ w uRt := by
       intro h
-      have hdiff := rawValid_col_diff_eq hw j.val (i.val + 1) (by omega) (by omega)
+      have hdiff := q24 hw j.val (i.val + 1) (by omega) (by omega)
       have heq : (⟨j.val, by omega⟩ : Fin (m - 1)) = j := Fin.ext rfl
       rw [heq] at hdiff
       exact hnj (by rw [← hdiff]; exact sub_eq_zero.mpr h.symm)
@@ -628,30 +628,30 @@ lemma encode_goodPair {m : ℕ} {w : Cell m → Fin 3} (hw : rawValid w) :
     dsimp [uUp, uRt] at this
     omega
 
-lemma decode_encode {m : ℕ} (hm : 0 < m) {w : Cell m → Fin 3} (hw : rawValid w) :
-    decode (encodeC0 hm w) (encodeDH w) (encodeDV w) = w := by
+lemma q44 {m : ℕ} (hm : 0 < m) {w : Cell m → Fin 3} (hw : q1 w) :
+    q15 (q23 hm w) (q11 w) (q12 w) = w := by
   funext u
   rcases u with ⟨⟨⟨r, hr⟩, ⟨c, hc⟩⟩, hcr⟩
   change c ≤ r at hcr
   -- First prove for c = 0 by induction on r, then for general c by induction on c
   have hcol0 : ∀ r' : ℕ, (hr' : r' < m) →
-      decode (encodeC0 hm w) (encodeDH w) (encodeDV w)
+      q15 (q23 hm w) (q11 w) (q12 w)
         ⟨(⟨r', hr'⟩, ⟨0, hm⟩), by change 0 ≤ r'; omega⟩ =
       w ⟨(⟨r', hr'⟩, ⟨0, hm⟩), by change 0 ≤ r'; omega⟩ := by
     intro r'
     induction r' with
     | zero =>
       intro hr'
-      simp [decode, encodeC0, topCell]
+      simp [q15, q23, q3]
     | succ r' ih =>
       intro hr'
-      have hstep := decode_step_row (encodeC0 hm w) (encodeDH w) (encodeDV w)
+      have hstep := q19 (q23 hm w) (q11 w) (q12 w)
         ⟨(⟨r', by omega⟩, ⟨0, hm⟩), by change 0 ≤ r'; omega⟩
         ⟨(⟨r' + 1, hr'⟩, ⟨0, hm⟩), by change 0 ≤ r' + 1; omega⟩ rfl rfl
       have hprev := ih (by omega)
       rw [hprev] at hstep
       dsimp only at hstep
-      have hdh : encodeDH w ⟨r', by omega⟩ =
+      have hdh : q11 w ⟨r', by omega⟩ =
           w ⟨(⟨r' + 1, hr'⟩, ⟨0, hm⟩), by change 0 ≤ r' + 1; omega⟩ -
             w ⟨(⟨r', by omega⟩, ⟨0, hm⟩), by change 0 ≤ r'; omega⟩ := rfl
       rw [hdh] at hstep
@@ -661,64 +661,64 @@ lemma decode_encode {m : ℕ} (hm : 0 < m) {w : Cell m → Fin 3} (hw : rawValid
   | zero =>
     exact hcol0 r hr
   | succ c ih =>
-    have hstep := decode_step_col (encodeC0 hm w) (encodeDH w) (encodeDV w)
+    have hstep := q20 (q23 hm w) (q11 w) (q12 w)
       ⟨(⟨r, hr⟩, ⟨c, by omega⟩), by change c ≤ r; omega⟩
       ⟨(⟨r, hr⟩, ⟨c + 1, hc⟩), by change c + 1 ≤ r; omega⟩ rfl rfl
     have hprev := ih (by omega) (by omega) hcol0
     rw [hprev] at hstep
-    have hcol := rawValid_col_diff_eq hw c r (by omega) hr
+    have hcol := q24 hw c r (by omega) hr
     rw [← hcol] at hstep
     have := congrArg (· + w ⟨(⟨r, hr⟩, ⟨c, by omega⟩), by change c ≤ r; omega⟩) hstep
     simpa using this
 
-lemma encode_decode {m : ℕ} (hm : 0 < m) (c0 : Fin 3) (dH dV : Fin (m - 1) → Fin 3) :
-    encodeC0 hm (decode c0 dH dV) = c0 ∧
-    encodeDH (decode c0 dH dV) = dH ∧
-    encodeDV (decode c0 dH dV) = dV := by
+lemma q45 {m : ℕ} (hm : 0 < m) (c0 : Fin 3) (dH dV : Fin (m - 1) → Fin 3) :
+    q23 hm (q15 c0 dH dV) = c0 ∧
+    q11 (q15 c0 dH dV) = dH ∧
+    q12 (q15 c0 dH dV) = dV := by
   refine ⟨?_, ?_, ?_⟩
-  · simp [encodeC0, decode, topCell]
+  · simp [q23, q15, q3]
   · ext i
-    exact congrArg Fin.val (decode_step_row c0 dH dV
+    exact congrArg Fin.val (q19 c0 dH dV
       ⟨(⟨i.val, by omega⟩, ⟨0, hm⟩), by change 0 ≤ i.val; omega⟩
       ⟨(⟨i.val + 1, by omega⟩, ⟨0, hm⟩), by change 0 ≤ i.val + 1; omega⟩ rfl rfl)
   · ext j
-    exact congrArg Fin.val (decode_step_col c0 dH dV
+    exact congrArg Fin.val (q20 c0 dH dV
       ⟨(⟨m - 1, by omega⟩, ⟨j.val, by omega⟩), by change j.val ≤ m - 1; omega⟩
       ⟨(⟨m - 1, by omega⟩, ⟨j.val + 1, by omega⟩), by change j.val + 1 ≤ m - 1; omega⟩ rfl rfl)
 
 /-- Count of `NoAdj` vectors of length `N`. -/
-noncomputable def fCount (N : ℕ) : ℕ :=
+noncomputable def q4 (N : ℕ) : ℕ :=
   Nat.card {d : Fin N → Fin 3 // NoAdj d}
 
-/-- Count of `GoodPair` vector pairs of length `N`. -/
-noncomputable def sCount (N : ℕ) : ℕ :=
-  Nat.card {p : (Fin N → Fin 3) × (Fin N → Fin 3) // GoodPair p.1 p.2}
+/-- Count of `q2` vector pairs of length `N`. -/
+noncomputable def q5 (N : ℕ) : ℕ :=
+  Nat.card {p : (Fin N → Fin 3) × (Fin N → Fin 3) // q2 p.1 p.2}
 
-lemma card_rawValid_eq_three_mul_sCount {m : ℕ} (hm : 0 < m) :
-    Nat.card {w : Cell m → Fin 3 // rawValid w} = 3 * sCount (m - 1) := by
-  have heq : {w : Cell m → Fin 3 // rawValid w} ≃
-      Fin 3 × {p : (Fin (m - 1) → Fin 3) × (Fin (m - 1) → Fin 3) // GoodPair p.1 p.2} :=
-    { toFun := fun ⟨w, hw⟩ => ⟨encodeC0 hm w, ⟨(encodeDH w, encodeDV w), encode_goodPair hw⟩⟩
-      invFun := fun ⟨c0, ⟨⟨dH, dV⟩, hg⟩⟩ => ⟨decode c0 dH dV, decode_rawValid c0 dH dV hg⟩
-      left_inv := fun ⟨w, hw⟩ => Subtype.ext (decode_encode hm hw)
+lemma q21 {m : ℕ} (hm : 0 < m) :
+    Nat.card {w : Cell m → Fin 3 // q1 w} = 3 * q5 (m - 1) := by
+  have heq : {w : Cell m → Fin 3 // q1 w} ≃
+      Fin 3 × {p : (Fin (m - 1) → Fin 3) × (Fin (m - 1) → Fin 3) // q2 p.1 p.2} :=
+    { toFun := fun ⟨w, hw⟩ => ⟨q23 hm w, ⟨(q11 w, q12 w), q40 hw⟩⟩
+      invFun := fun ⟨c0, ⟨⟨dH, dV⟩, hg⟩⟩ => ⟨q15 c0 dH dV, q39 c0 dH dV hg⟩
+      left_inv := fun ⟨w, hw⟩ => Subtype.ext (q44 hm hw)
       right_inv := fun ⟨c0, ⟨⟨dH, dV⟩, _⟩⟩ => by
-        obtain ⟨h1, h2, h3⟩ := encode_decode hm c0 dH dV
+        obtain ⟨h1, h2, h3⟩ := q45 hm c0 dH dV
         exact Prod.ext h1 (Subtype.ext (Prod.ext h2 h3)) }
   rw [Nat.card_congr heq, Nat.card_prod, Nat.card_eq_fintype_card (α := Fin 3), Fintype.card_fin]
   rfl
 
-lemma two_mul_a_eq_sCount_add_one {n : ℕ} (hn : 1 ≤ n) :
-    2 * a n = sCount (n + 1) + 1 := by
+lemma q27 {n : ℕ} (hn : 1 ≤ n) :
+    2 * a n = q5 (n + 1) + 1 := by
   have ha : a n = Nat.card {w : Cell (n + 2) → Fin 3 // valid w} := by
     unfold a; rw [if_neg (by omega)]
-  have h1 := card_rawValid_eq_six_mul_valid (m := n + 2) (by omega)
-  have h2 := card_rawValid_eq_three_mul_sCount (m := n + 2) (by omega)
+  have h1 := q22 (m := n + 2) (by omega)
+  have h2 := q21 (m := n + 2) (by omega)
   have hsub : n + 2 - 1 = n + 1 := by omega
   rw [hsub] at h2
   rw [ha]
   omega
 
-/-! ### Part 3: Recurrences and closed forms for `fCount` and `sCount` -/
+/-! ### Part 3: Recurrences and closed forms for `q4` and `q5` -/
 
 /-- Append one value at the end of a `Fin N → Fin 3` vector. -/
 def snoc3 {N : ℕ} (d : Fin N → Fin 3) (x : Fin 3) : Fin (N + 1) → Fin 3 :=
@@ -728,15 +728,15 @@ def snoc3 {N : ℕ} (d : Fin N → Fin 3) (x : Fin 3) : Fin (N + 1) → Fin 3 :=
 def init3 {N : ℕ} (d : Fin (N + 1) → Fin 3) : Fin N → Fin 3 :=
   fun i => d i.castSucc
 
-lemma init3_snoc3 {N : ℕ} (d : Fin N → Fin 3) (x : Fin 3) : init3 (snoc3 d x) = d := by
+lemma q10 {N : ℕ} (d : Fin N → Fin 3) (x : Fin 3) : init3 (snoc3 d x) = d := by
   ext i
   simp [init3, snoc3, i.isLt]
 
-lemma snoc3_last {N : ℕ} (d : Fin N → Fin 3) (x : Fin 3) :
+lemma q6 {N : ℕ} (d : Fin N → Fin 3) (x : Fin 3) :
     snoc3 d x (Fin.last N) = x := by
   simp [snoc3]
 
-lemma snoc3_init3 {N : ℕ} (d : Fin (N + 1) → Fin 3) :
+lemma q0 {N : ℕ} (d : Fin (N + 1) → Fin 3) :
     snoc3 (init3 d) (d (Fin.last N)) = d := by
   ext i
   by_cases h : i.val < N
@@ -744,11 +744,11 @@ lemma snoc3_init3 {N : ℕ} (d : Fin (N + 1) → Fin 3) :
   · have hi : i = Fin.last N := Fin.ext (by have := i.isLt; simp; omega)
     simp [snoc3, hi]
 
-lemma noAdj_init3 {N : ℕ} {d : Fin (N + 1) → Fin 3} (h : NoAdj d) : NoAdj (init3 d) := by
+lemma q16 {N : ℕ} {d : Fin (N + 1) → Fin 3} (h : NoAdj d) : NoAdj (init3 d) := by
   intro i j hij hni
   exact h i.castSucc j.castSucc hij hni
 
-lemma noAdj_snoc3_zero {N : ℕ} {d : Fin N → Fin 3} (h : NoAdj d) : NoAdj (snoc3 d 0) := by
+lemma q7 {N : ℕ} {d : Fin N → Fin 3} (h : NoAdj d) : NoAdj (snoc3 d 0) := by
   intro i j hij hni
   by_cases hj : j.val < N
   · have hi : i.val < N := by omega
@@ -756,28 +756,28 @@ lemma noAdj_snoc3_zero {N : ℕ} {d : Fin N → Fin 3} (h : NoAdj d) : NoAdj (sn
     exact h ⟨i.val, hi⟩ ⟨j.val, hj⟩ hij hni
   · simp [snoc3, hj]
 
-lemma noAdj_snoc3_zero_nz {N : ℕ} {d : Fin N → Fin 3} (h : NoAdj d) (c : Fin 3) :
+lemma q26 {N : ℕ} {d : Fin N → Fin 3} (h : NoAdj d) (c : Fin 3) :
     NoAdj (snoc3 (snoc3 d 0) c) := by
   intro i j hij hni
   by_cases hj : j.val < N + 1
   · have hi : i.val < N + 1 := by omega
     simp only [snoc3, dif_pos hi, dif_pos hj] at hni ⊢
-    exact noAdj_snoc3_zero h ⟨i.val, hi⟩ ⟨j.val, hj⟩ hij hni
+    exact q7 h ⟨i.val, hi⟩ ⟨j.val, hj⟩ hij hni
   · have hiN : i.val = N := by have := j.isLt; omega
     have hi1 : i.val < N + 1 := by omega
     have hi0 : ¬ i.val < N := by omega
     simp only [snoc3, dif_pos hi1, dif_neg hi0] at hni
     exact absurd rfl hni
 
-lemma fCount_zero : fCount 0 = 1 := by
-  unfold fCount
+lemma q49 : q4 0 = 1 := by
+  unfold q4
   have : Unique {d : Fin 0 → Fin 3 // NoAdj d} :=
     { default := ⟨Fin.elim0, fun i => Fin.elim0 i⟩
       uniq := fun ⟨d, _⟩ => Subtype.ext (funext fun i => Fin.elim0 i) }
   exact Nat.card_unique
 
-lemma fCount_one : fCount 1 = 3 := by
-  unfold fCount
+lemma q51 : q4 1 = 3 := by
+  unfold q4
   have heq : {d : Fin 1 → Fin 3 // NoAdj d} ≃ Fin 3 :=
     { toFun := fun d => d.1 0
       invFun := fun c => ⟨fun _ => c, fun i j hij => by have := i.isLt; have := j.isLt; omega⟩
@@ -785,7 +785,7 @@ lemma fCount_one : fCount 1 = 3 := by
       right_inv := fun _ => rfl }
   rw [Nat.card_congr heq, Nat.card_eq_fintype_card, Fintype.card_fin]
 
-lemma fCount_add_two (N : ℕ) : fCount (N + 2) = fCount (N + 1) + 2 * fCount N := by
+lemma q41 (N : ℕ) : q4 (N + 2) = q4 (N + 1) + 2 * q4 N := by
   classical
   let _ := Fintype.ofFinite {d : Fin (N + 2) → Fin 3 // NoAdj d}
   let _ := Fintype.ofFinite {d : Fin (N + 1) → Fin 3 // NoAdj d}
@@ -793,12 +793,12 @@ lemma fCount_add_two (N : ℕ) : fCount (N + 2) = fCount (N + 1) + 2 * fCount N 
   let A : Finset (Fin (N + 2) → Fin 3) := Finset.univ.filter NoAdj
   let B : Finset (Fin (N + 1) → Fin 3) := Finset.univ.filter NoAdj
   let C : Finset (Fin N → Fin 3) := Finset.univ.filter NoAdj
-  have hA : fCount (N + 2) = A.card := by
-    unfold fCount; rw [Nat.card_eq_fintype_card, Fintype.card_subtype]
-  have hB : fCount (N + 1) = B.card := by
-    unfold fCount; rw [Nat.card_eq_fintype_card, Fintype.card_subtype]
-  have hC : fCount N = C.card := by
-    unfold fCount; rw [Nat.card_eq_fintype_card, Fintype.card_subtype]
+  have hA : q4 (N + 2) = A.card := by
+    unfold q4; rw [Nat.card_eq_fintype_card, Fintype.card_subtype]
+  have hB : q4 (N + 1) = B.card := by
+    unfold q4; rw [Nat.card_eq_fintype_card, Fintype.card_subtype]
+  have hC : q4 N = C.card := by
+    unfold q4; rw [Nat.card_eq_fintype_card, Fintype.card_subtype]
   rw [hA, hB, hC]
   let A0 := A.filter fun d => d (Fin.last (N + 1)) = 0
   let A1 := A.filter fun d => d (Fin.last (N + 1)) ≠ 0
@@ -808,15 +808,15 @@ lemma fCount_add_two (N : ℕ) : fCount (N + 2) = fCount (N + 1) + 2 * fCount N 
     refine Finset.card_bij (fun d _ => init3 d) ?_ ?_ ?_
     · intro d hd
       simp only [A0, A, B, Finset.mem_filter, Finset.mem_univ, true_and] at hd ⊢
-      exact noAdj_init3 hd.1
+      exact q16 hd.1
     · intro d₁ h1 d₂ h2 heq
       simp only [A0, Finset.mem_filter] at h1 h2
-      rw [← snoc3_init3 d₁, ← snoc3_init3 d₂, heq, h1.2, h2.2]
+      rw [← q0 d₁, ← q0 d₂, heq, h1.2, h2.2]
     · intro d hd
       simp only [B, Finset.mem_filter, Finset.mem_univ, true_and] at hd
-      refine ⟨snoc3 d 0, ?_, init3_snoc3 d 0⟩
+      refine ⟨snoc3 d 0, ?_, q10 d 0⟩
       simp only [A0, A, Finset.mem_filter, Finset.mem_univ, true_and]
-      exact ⟨noAdj_snoc3_zero hd, snoc3_last d 0⟩
+      exact ⟨q7 hd, q6 d 0⟩
   let NZ : Finset (Fin 3) := Finset.univ.filter fun c => c ≠ 0
   have hNZ : NZ.card = 2 := by decide
   have hA1 : A1.card = 2 * C.card := by
@@ -825,7 +825,7 @@ lemma fCount_add_two (N : ℕ) : fCount (N + 2) = fCount (N + 1) + 2 * fCount N 
       · intro d hd
         simp only [A1, A, C, NZ, Finset.mem_product, Finset.mem_filter, Finset.mem_univ,
           true_and] at hd ⊢
-        exact ⟨hd.2, noAdj_init3 (noAdj_init3 hd.1)⟩
+        exact ⟨hd.2, q16 (q16 hd.1)⟩
       · intro d₁ h1 d₂ h2 heq
         simp only [A1, A, Finset.mem_filter, Finset.mem_univ, true_and] at h1 h2
         have hlast : d₁ (Fin.last (N + 1)) = d₂ (Fin.last (N + 1)) := congrArg Prod.fst heq
@@ -837,57 +837,57 @@ lemma fCount_add_two (N : ℕ) : fCount (N + 2) = fCount (N + 1) + 2 * fCount N 
           by_contra hne
           exact h2.2 (h2.1 ⟨N, by omega⟩ (Fin.last (N + 1)) (by simp) hne)
         have hinit1 : init3 d₁ = init3 d₂ := by
-          rw [← snoc3_init3 (init3 d₁), ← snoc3_init3 (init3 d₂), hinit]
+          rw [← q0 (init3 d₁), ← q0 (init3 d₂), hinit]
           have he1 : init3 d₁ (Fin.last N) = 0 := hN1
           have he2 : init3 d₂ (Fin.last N) = 0 := hN2
           rw [he1, he2]
-        rw [← snoc3_init3 d₁, ← snoc3_init3 d₂, hinit1, hlast]
+        rw [← q0 d₁, ← q0 d₂, hinit1, hlast]
       · rintro ⟨c, d⟩ hcd
         simp only [NZ, C, Finset.mem_product, Finset.mem_filter, Finset.mem_univ, true_and] at hcd
         refine ⟨snoc3 (snoc3 d 0) c, ?_, ?_⟩
         · simp only [A1, A, Finset.mem_filter, Finset.mem_univ, true_and]
-          exact ⟨noAdj_snoc3_zero_nz hcd.2 c, by simp [snoc3_last, hcd.1]⟩
-        · exact Prod.ext (snoc3_last _ _) (by rw [init3_snoc3, init3_snoc3])
+          exact ⟨q26 hcd.2 c, by simp [q6, hcd.1]⟩
+        · exact Prod.ext (q6 _ _) (by rw [q10, q10])
     rw [hbij, Finset.card_product, hNZ]
   omega
 
-lemma fCount_closed (N : ℕ) :
-    3 * (fCount N : ℤ) = 2 ^ (N + 2) - (-1 : ℤ) ^ N := by
+lemma q46 (N : ℕ) :
+    3 * (q4 N : ℤ) = 2 ^ (N + 2) - (-1 : ℤ) ^ N := by
   have haux : ∀ k : ℕ,
-      3 * (fCount k : ℤ) = 2 ^ (k + 2) - (-1 : ℤ) ^ k ∧
-      3 * (fCount (k + 1) : ℤ) = 2 ^ (k + 3) - (-1 : ℤ) ^ (k + 1) := by
+      3 * (q4 k : ℤ) = 2 ^ (k + 2) - (-1 : ℤ) ^ k ∧
+      3 * (q4 (k + 1) : ℤ) = 2 ^ (k + 3) - (-1 : ℤ) ^ (k + 1) := by
     intro k
     induction k with
     | zero =>
-      rw [fCount_zero, fCount_one]
+      rw [q49, q51]
       norm_num
     | succ k ih =>
       refine ⟨ih.2, ?_⟩
-      have hrec := fCount_add_two k
-      have hcast : (fCount (k + 2) : ℤ) = (fCount (k + 1) : ℤ) + 2 * (fCount k : ℤ) := by
+      have hrec := q41 k
+      have hcast : (q4 (k + 2) : ℤ) = (q4 (k + 1) : ℤ) + 2 * (q4 k : ℤ) := by
         exact_mod_cast hrec
       have h1 := ih.1
       have h2 := ih.2
-      calc 3 * (fCount (k + 2) : ℤ)
-          = 3 * (fCount (k + 1) : ℤ) + 2 * (3 * (fCount k : ℤ)) := by rw [hcast]; ring
+      calc 3 * (q4 (k + 2) : ℤ)
+          = 3 * (q4 (k + 1) : ℤ) + 2 * (3 * (q4 k : ℤ)) := by rw [hcast]; ring
         _ = (2 ^ (k + 3) - (-1 : ℤ) ^ (k + 1)) + 2 * (2 ^ (k + 2) - (-1 : ℤ) ^ k) := by
             rw [h1, h2]
         _ = 2 ^ (k + 4) - (-1 : ℤ) ^ (k + 2) := by ring
   exact (haux N).1
 
-lemma sCount_zero : sCount 0 = 1 := by
-  unfold sCount
-  have : Unique {p : (Fin 0 → Fin 3) × (Fin 0 → Fin 3) // GoodPair p.1 p.2} :=
+lemma q50 : q5 0 = 1 := by
+  unfold q5
+  have : Unique {p : (Fin 0 → Fin 3) × (Fin 0 → Fin 3) // q2 p.1 p.2} :=
     { default := ⟨(Fin.elim0, Fin.elim0),
         ⟨fun i => Fin.elim0 i, fun i => Fin.elim0 i, fun i => Fin.elim0 i⟩⟩
       uniq := fun ⟨⟨dH, dV⟩, _⟩ =>
         Subtype.ext (Prod.ext (funext fun i => Fin.elim0 i) (funext fun i => Fin.elim0 i)) }
   exact Nat.card_unique
 
-lemma sCount_one : sCount 1 = 5 := by
-  unfold sCount
-  let _ := Fintype.ofFinite {p : (Fin 1 → Fin 3) × (Fin 1 → Fin 3) // GoodPair p.1 p.2}
-  have heq : {p : (Fin 1 → Fin 3) × (Fin 1 → Fin 3) // GoodPair p.1 p.2} ≃
+lemma q52 : q5 1 = 5 := by
+  unfold q5
+  let _ := Fintype.ofFinite {p : (Fin 1 → Fin 3) × (Fin 1 → Fin 3) // q2 p.1 p.2}
+  have heq : {p : (Fin 1 → Fin 3) × (Fin 1 → Fin 3) // q2 p.1 p.2} ≃
       {q : Fin 3 × Fin 3 // q.1 = 0 ∨ q.2 = 0} :=
     { toFun := fun ⟨⟨dH, dV⟩, hg⟩ =>
         ⟨(dH 0, dV 0), by
@@ -907,13 +907,13 @@ lemma sCount_one : sCount 1 = 5 := by
   rw [Nat.card_congr heq, Nat.card_eq_fintype_card]
   decide
 
-lemma goodPair_init3 {N : ℕ} {dH dV : Fin (N + 1) → Fin 3} (h : GoodPair dH dV) :
-    GoodPair (init3 dH) (init3 dV) :=
-  ⟨noAdj_init3 h.1, noAdj_init3 h.2.1, fun i j hi hj => h.2.2 i.castSucc j.castSucc hi hj⟩
+lemma q29 {N : ℕ} {dH dV : Fin (N + 1) → Fin 3} (h : q2 dH dV) :
+    q2 (init3 dH) (init3 dV) :=
+  ⟨q16 h.1, q16 h.2.1, fun i j hi hj => h.2.2 i.castSucc j.castSucc hi hj⟩
 
-lemma goodPair_snoc3_zero_zero {N : ℕ} {dH dV : Fin N → Fin 3} (h : GoodPair dH dV) :
-    GoodPair (snoc3 dH 0) (snoc3 dV 0) := by
-  refine ⟨noAdj_snoc3_zero h.1, noAdj_snoc3_zero h.2.1, fun i j hi hj => ?_⟩
+lemma q32 {N : ℕ} {dH dV : Fin N → Fin 3} (h : q2 dH dV) :
+    q2 (snoc3 dH 0) (snoc3 dV 0) := by
+  refine ⟨q7 h.1, q7 h.2.1, fun i j hi hj => ?_⟩
   by_cases hiN : i.val < N
   · by_cases hjN : j.val < N
     · simp only [snoc3, dif_pos hiN, dif_pos hjN] at hi hj
@@ -921,9 +921,9 @@ lemma goodPair_snoc3_zero_zero {N : ℕ} {dH dV : Fin N → Fin 3} (h : GoodPair
     · simp [snoc3, hjN] at hj
   · simp [snoc3, hiN] at hi
 
-lemma goodPair_snoc3_zero_nz {N : ℕ} {dH dV : Fin N → Fin 3} (h : GoodPair dH dV) (c : Fin 3) :
-    GoodPair (snoc3 (snoc3 dH 0) 0) (snoc3 (snoc3 dV 0) c) := by
-  refine ⟨noAdj_snoc3_zero (noAdj_snoc3_zero h.1), noAdj_snoc3_zero_nz h.2.1 c, fun i j hi hj => ?_⟩
+lemma q34 {N : ℕ} {dH dV : Fin N → Fin 3} (h : q2 dH dV) (c : Fin 3) :
+    q2 (snoc3 (snoc3 dH 0) 0) (snoc3 (snoc3 dV 0) c) := by
+  refine ⟨q7 (q7 h.1), q26 h.2.1 c, fun i j hi hj => ?_⟩
   have hiN : i.val < N := by
     by_contra hge
     by_cases hi1 : i.val < N + 1
@@ -938,28 +938,28 @@ lemma goodPair_snoc3_zero_nz {N : ℕ} {dH dV : Fin N → Fin 3} (h : GoodPair d
     exact h.2.2 ⟨i.val, hiN⟩ ⟨j.val, hjN⟩ hi hj
   · omega
 
-lemma sCount_add_two (N : ℕ) :
-    sCount (N + 2) = sCount (N + 1) + 2 * sCount N + 2 * fCount (N + 1) := by
+lemma q42 (N : ℕ) :
+    q5 (N + 2) = q5 (N + 1) + 2 * q5 N + 2 * q4 (N + 1) := by
   classical
-  let _ := Fintype.ofFinite {p : (Fin (N + 2) → Fin 3) × (Fin (N + 2) → Fin 3) // GoodPair p.1 p.2}
-  let _ := Fintype.ofFinite {p : (Fin (N + 1) → Fin 3) × (Fin (N + 1) → Fin 3) // GoodPair p.1 p.2}
-  let _ := Fintype.ofFinite {p : (Fin N → Fin 3) × (Fin N → Fin 3) // GoodPair p.1 p.2}
+  let _ := Fintype.ofFinite {p : (Fin (N + 2) → Fin 3) × (Fin (N + 2) → Fin 3) // q2 p.1 p.2}
+  let _ := Fintype.ofFinite {p : (Fin (N + 1) → Fin 3) × (Fin (N + 1) → Fin 3) // q2 p.1 p.2}
+  let _ := Fintype.ofFinite {p : (Fin N → Fin 3) × (Fin N → Fin 3) // q2 p.1 p.2}
   let _ := Fintype.ofFinite {d : Fin (N + 1) → Fin 3 // NoAdj d}
   let P2 : Finset ((Fin (N + 2) → Fin 3) × (Fin (N + 2) → Fin 3)) :=
-    Finset.univ.filter fun p => GoodPair p.1 p.2
+    Finset.univ.filter fun p => q2 p.1 p.2
   let P1 : Finset ((Fin (N + 1) → Fin 3) × (Fin (N + 1) → Fin 3)) :=
-    Finset.univ.filter fun p => GoodPair p.1 p.2
+    Finset.univ.filter fun p => q2 p.1 p.2
   let P0 : Finset ((Fin N → Fin 3) × (Fin N → Fin 3)) :=
-    Finset.univ.filter fun p => GoodPair p.1 p.2
+    Finset.univ.filter fun p => q2 p.1 p.2
   let F1 : Finset (Fin (N + 1) → Fin 3) := Finset.univ.filter NoAdj
-  have hP2 : sCount (N + 2) = P2.card := by
-    unfold sCount; rw [Nat.card_eq_fintype_card, Fintype.card_subtype]
-  have hP1 : sCount (N + 1) = P1.card := by
-    unfold sCount; rw [Nat.card_eq_fintype_card, Fintype.card_subtype]
-  have hP0 : sCount N = P0.card := by
-    unfold sCount; rw [Nat.card_eq_fintype_card, Fintype.card_subtype]
-  have hF1 : fCount (N + 1) = F1.card := by
-    unfold fCount; rw [Nat.card_eq_fintype_card, Fintype.card_subtype]
+  have hP2 : q5 (N + 2) = P2.card := by
+    unfold q5; rw [Nat.card_eq_fintype_card, Fintype.card_subtype]
+  have hP1 : q5 (N + 1) = P1.card := by
+    unfold q5; rw [Nat.card_eq_fintype_card, Fintype.card_subtype]
+  have hP0 : q5 N = P0.card := by
+    unfold q5; rw [Nat.card_eq_fintype_card, Fintype.card_subtype]
+  have hF1 : q4 (N + 1) = F1.card := by
+    unfold q4; rw [Nat.card_eq_fintype_card, Fintype.card_subtype]
   rw [hP2, hP1, hP0, hF1]
   let idxLast : Fin (N + 2) := Fin.last (N + 1)
   let idxPen : Fin (N + 2) := ⟨N, by omega⟩
@@ -1003,19 +1003,19 @@ lemma sCount_add_two (N : ℕ) :
     refine Finset.card_bij (fun p _ => (init3 p.1, init3 p.2)) ?_ ?_ ?_
     · intro p hp
       simp only [Q1, P2, P1, Finset.mem_filter, Finset.mem_univ, true_and] at hp ⊢
-      exact goodPair_init3 hp.1
+      exact q29 hp.1
     · intro p₁ h1 p₂ h2 heq
       simp only [Q1, Finset.mem_filter] at h1 h2
       have h1' : init3 p₁.1 = init3 p₂.1 := congrArg Prod.fst heq
       have h2' : init3 p₁.2 = init3 p₂.2 := congrArg Prod.snd heq
       exact Prod.ext
-        (by rw [← snoc3_init3 p₁.1, ← snoc3_init3 p₂.1, h1', h1.2.2, h2.2.2])
-        (by rw [← snoc3_init3 p₁.2, ← snoc3_init3 p₂.2, h2', h1.2.1, h2.2.1])
+        (by rw [← q0 p₁.1, ← q0 p₂.1, h1', h1.2.2, h2.2.2])
+        (by rw [← q0 p₁.2, ← q0 p₂.2, h2', h1.2.1, h2.2.1])
     · rintro ⟨dH, dV⟩ hp
       simp only [P1, Finset.mem_filter, Finset.mem_univ, true_and] at hp
-      refine ⟨(snoc3 dH 0, snoc3 dV 0), ?_, Prod.ext (init3_snoc3 _ _) (init3_snoc3 _ _)⟩
+      refine ⟨(snoc3 dH 0, snoc3 dV 0), ?_, Prod.ext (q10 _ _) (q10 _ _)⟩
       simp only [Q1, P2, Finset.mem_filter, Finset.mem_univ, true_and]
-      exact ⟨goodPair_snoc3_zero_zero hp, snoc3_last _ _, snoc3_last _ _⟩
+      exact ⟨q32 hp, q6 _ _, q6 _ _⟩
   let NZ : Finset (Fin 3) := Finset.univ.filter fun c => c ≠ 0
   have hNZ : NZ.card = 2 := by decide
   have hQ2 : Q2.card = 2 * P0.card := by
@@ -1025,7 +1025,7 @@ lemma sCount_add_two (N : ℕ) :
       · intro p hp
         simp only [Q2, P2, P0, NZ, Finset.mem_product, Finset.mem_filter, Finset.mem_univ,
           true_and] at hp ⊢
-        exact ⟨hp.2.1, goodPair_init3 (goodPair_init3 hp.1)⟩
+        exact ⟨hp.2.1, q29 (q29 hp.1)⟩
       · intro p₁ h1 p₂ h2 heq
         simp only [Q2, P2, Finset.mem_filter, Finset.mem_univ, true_and] at h1 h2
         have hc : p₁.2 idxLast = p₂.2 idxLast := congrArg Prod.fst heq
@@ -1044,25 +1044,25 @@ lemma sCount_add_two (N : ℕ) :
           by_contra hne
           exact h2.2.1 (h2.1.2.1 idxPen idxLast (by simp [idxPen, idxLast]) hne)
         have hH1 : init3 p₁.1 = init3 p₂.1 := by
-          rw [← snoc3_init3 (init3 p₁.1), ← snoc3_init3 (init3 p₂.1), hH0]
+          rw [← q0 (init3 p₁.1), ← q0 (init3 p₂.1), hH0]
           change snoc3 _ (p₁.1 idxPen) = snoc3 _ (p₂.1 idxPen)
           rw [h1.2.2, h2.2.2]
         have hV1 : init3 p₁.2 = init3 p₂.2 := by
-          rw [← snoc3_init3 (init3 p₁.2), ← snoc3_init3 (init3 p₂.2), hV0]
+          rw [← q0 (init3 p₁.2), ← q0 (init3 p₂.2), hV0]
           change snoc3 _ (p₁.2 idxPen) = snoc3 _ (p₂.2 idxPen)
           rw [hVpen1, hVpen2]
         exact Prod.ext
-          (by rw [← snoc3_init3 p₁.1, ← snoc3_init3 p₂.1, hH1, hHlast1, hHlast2])
-          (by rw [← snoc3_init3 p₁.2, ← snoc3_init3 p₂.2, hV1, hc])
+          (by rw [← q0 p₁.1, ← q0 p₂.1, hH1, hHlast1, hHlast2])
+          (by rw [← q0 p₁.2, ← q0 p₂.2, hV1, hc])
       · rintro ⟨c, ⟨dH, dV⟩⟩ hcd
         simp only [NZ, P0, Finset.mem_product, Finset.mem_filter, Finset.mem_univ, true_and] at hcd
         refine ⟨(snoc3 (snoc3 dH 0) 0, snoc3 (snoc3 dV 0) c), ?_, ?_⟩
         · simp only [Q2, P2, Finset.mem_filter, Finset.mem_univ, true_and]
-          refine ⟨goodPair_snoc3_zero_nz hcd.2 c, ?_, ?_⟩
-          · simpa [idxLast, snoc3_last] using hcd.1
+          refine ⟨q34 hcd.2 c, ?_, ?_⟩
+          · simpa [idxLast, q6] using hcd.1
           · simp [idxPen, snoc3]
-        · exact Prod.ext (by simp [idxLast, snoc3_last])
-            (Prod.ext (by simp [init3_snoc3]) (by simp [init3_snoc3]))
+        · exact Prod.ext (by simp [idxLast, q6])
+            (Prod.ext (by simp [q10]) (by simp [q10]))
     rw [hbij, Finset.card_product, hNZ]
   have hQ3 : Q3.card = 2 * F1.card := by
     have hbij : (NZ ×ˢ F1).card = Q3.card := by
@@ -1090,7 +1090,7 @@ lemma sCount_add_two (N : ℕ) :
               rw [hieq, hlast] at hni
               exact absurd rfl hni
           refine ⟨⟨hNoAdjH, fun _ _ _ h => absurd rfl h, fun _ _ _ h => absurd rfl h⟩,
-            Or.inl ⟨rfl, by simpa [idxLast, snoc3_last] using hcd.1⟩⟩
+            Or.inl ⟨rfl, by simpa [idxLast, q6] using hcd.1⟩⟩
         · rw [if_neg hlast]
           have hNoAdjV : NoAdj (snoc3 (fun _ : Fin (N + 1) => (0 : Fin 3)) c) := by
             intro i j hij hni
@@ -1106,8 +1106,8 @@ lemma sCount_add_two (N : ℕ) :
             have hj1 : ¬ j.val < N + 1 := by
               intro h; simp [snoc3, h] at hj
             omega
-          refine ⟨⟨noAdj_snoc3_zero hcd.2, hNoAdjV, hHV⟩, Or.inr ⟨?_, ?_⟩⟩
-          · simpa [idxLast, snoc3_last] using hcd.1
+          refine ⟨⟨q7 hcd.2, hNoAdjV, hHV⟩, Or.inr ⟨?_, ?_⟩⟩
+          · simpa [idxLast, q6] using hcd.1
           · simp only [idxPen, snoc3, dif_pos (Nat.lt_succ_self N)]
             exact hlast
       · rintro ⟨c₁, d₁⟩ h1 ⟨c₂, d₂⟩ h2 heq
@@ -1117,28 +1117,28 @@ lemma sCount_add_two (N : ℕ) :
           have hH := congrArg Prod.fst heq
           have hd : d₁ = d₂ := by
             have := congrArg init3 hH
-            rwa [init3_snoc3, init3_snoc3] at this
+            rwa [q10, q10] at this
           have hc : c₁ = c₂ := by
             have := congrFun hH idxLast
-            simpa [idxLast, snoc3_last] using this
+            simpa [idxLast, q6] using this
           exact Prod.ext hc hd
         · rw [if_pos hl1, if_neg hl2] at heq
           have hV := congrFun (congrArg Prod.snd heq) idxLast
-          simp only [idxLast, snoc3_last] at hV
+          simp only [idxLast, q6] at hV
           exact absurd hV.symm h2.1
         · rw [if_neg hl1, if_pos hl2] at heq
           have hV := congrFun (congrArg Prod.snd heq) idxLast
-          simp only [idxLast, snoc3_last] at hV
+          simp only [idxLast, q6] at hV
           exact absurd hV h1.1
         · rw [if_neg hl1, if_neg hl2] at heq
           have hH := congrArg Prod.fst heq
           have hV := congrArg Prod.snd heq
           have hd : d₁ = d₂ := by
             have := congrArg init3 hH
-            rwa [init3_snoc3, init3_snoc3] at this
+            rwa [q10, q10] at this
           have hc : c₁ = c₂ := by
             have := congrFun hV idxLast
-            simpa [idxLast, snoc3_last] using this
+            simpa [idxLast, q6] using this
           exact Prod.ext hc hd
       · rintro ⟨dH, dV⟩ hp
         simp only [Q3, P2, Finset.mem_filter, Finset.mem_univ, true_and] at hp
@@ -1155,10 +1155,10 @@ lemma sCount_add_two (N : ℕ) :
             exact hhne (hp.1.1 idxPen idxLast (by simp [idxPen, idxLast]) hne)
           refine ⟨(dH idxLast, init3 dH), ?_, ?_⟩
           · simp only [NZ, F1, Finset.mem_product, Finset.mem_filter, Finset.mem_univ, true_and]
-            exact ⟨hhne, noAdj_init3 hp.1.1⟩
+            exact ⟨hhne, q16 hp.1.1⟩
           · have hl : init3 dH (Fin.last N) = 0 := hHpen
             rw [if_pos hl]
-            exact Prod.ext (snoc3_init3 dH) hVzero.symm
+            exact Prod.ext (q0 dH) hVzero.symm
         · have hHlast : dH idxLast = 0 := by
             by_contra hne
             have := hp.1.2.2 idxLast idxLast hne hvne; omega
@@ -1171,41 +1171,41 @@ lemma sCount_add_two (N : ℕ) :
             omega
           refine ⟨(dV idxLast, init3 dH), ?_, ?_⟩
           · simp only [NZ, F1, Finset.mem_product, Finset.mem_filter, Finset.mem_univ, true_and]
-            exact ⟨hvne, noAdj_init3 hp.1.1⟩
+            exact ⟨hvne, q16 hp.1.1⟩
           · have hl : init3 dH (Fin.last N) ≠ 0 := hpenne
             rw [if_neg hl]
             exact Prod.ext
-              (by rw [← hHlast]; exact snoc3_init3 dH)
-              (by rw [← hVinit]; exact snoc3_init3 dV)
+              (by rw [← hHlast]; exact q0 dH)
+              (by rw [← hVinit]; exact q0 dV)
     rw [← hbij, Finset.card_product, hNZ]
   rw [← hunion, Finset.card_union_of_disjoint (Finset.disjoint_union_left.mpr ⟨hdisj13, hdisj23⟩),
     Finset.card_union_of_disjoint hdisj12, hQ1, hQ2, hQ3]
 
-lemma sCount_closed (N : ℕ) :
-    27 * (sCount N : ℤ) = (6 * (N : ℤ) + 10) * 2 ^ (N + 2) + (6 * (N : ℤ) - 13) * (-1 : ℤ) ^ N := by
+lemma q47 (N : ℕ) :
+    27 * (q5 N : ℤ) = (6 * (N : ℤ) + 10) * 2 ^ (N + 2) + (6 * (N : ℤ) - 13) * (-1 : ℤ) ^ N := by
   have haux : ∀ k : ℕ,
-      27 * (sCount k : ℤ) =
+      27 * (q5 k : ℤ) =
         (6 * (k : ℤ) + 10) * 2 ^ (k + 2) + (6 * (k : ℤ) - 13) * (-1 : ℤ) ^ k ∧
-      27 * (sCount (k + 1) : ℤ) =
+      27 * (q5 (k + 1) : ℤ) =
         (6 * ((k + 1 : ℕ) : ℤ) + 10) * 2 ^ (k + 3) +
           (6 * ((k + 1 : ℕ) : ℤ) - 13) * (-1 : ℤ) ^ (k + 1) := by
     intro k
     induction k with
     | zero =>
-      rw [sCount_zero, sCount_one]
+      rw [q50, q52]
       norm_num
     | succ k ih =>
       refine ⟨ih.2, ?_⟩
-      have hrec := sCount_add_two k
-      have hcast : (sCount (k + 2) : ℤ) =
-          (sCount (k + 1) : ℤ) + 2 * (sCount k : ℤ) + 2 * (fCount (k + 1) : ℤ) := by
+      have hrec := q42 k
+      have hcast : (q5 (k + 2) : ℤ) =
+          (q5 (k + 1) : ℤ) + 2 * (q5 k : ℤ) + 2 * (q4 (k + 1) : ℤ) := by
         exact_mod_cast hrec
-      have hf := fCount_closed (k + 1)
+      have hf := q46 (k + 1)
       have h1 := ih.1
       have h2 := ih.2
-      calc 27 * (sCount (k + 2) : ℤ)
-          = 27 * (sCount (k + 1) : ℤ) + 2 * (27 * (sCount k : ℤ)) +
-              18 * (3 * (fCount (k + 1) : ℤ)) := by rw [hcast]; ring
+      calc 27 * (q5 (k + 2) : ℤ)
+          = 27 * (q5 (k + 1) : ℤ) + 2 * (27 * (q5 k : ℤ)) +
+              18 * (3 * (q4 (k + 1) : ℤ)) := by rw [hcast]; ring
         _ = ((6 * ((k + 1 : ℕ) : ℤ) + 10) * 2 ^ (k + 3) +
               (6 * ((k + 1 : ℕ) : ℤ) - 13) * (-1 : ℤ) ^ (k + 1)) +
             2 * ((6 * (k : ℤ) + 10) * 2 ^ (k + 2) + (6 * (k : ℤ) - 13) * (-1 : ℤ) ^ k) +
@@ -1217,14 +1217,14 @@ lemma sCount_closed (N : ℕ) :
 
 /-! ### Part 4: Parity formulas, order-5 recurrence, and power series -/
 
-lemma a_closed_unified {n : ℕ} (hn : 1 ≤ n) :
+lemma q8 {n : ℕ} (hn : 1 ≤ n) :
     54 * (a n : ℤ) = 2 * (3 * (n : ℤ) + 8) * 2 ^ (n + 3) -
       (6 * (n : ℤ) - 7) * (-1 : ℤ) ^ n + 27 := by
-  have h2a : 2 * (a n : ℤ) = (sCount (n + 1) : ℤ) + 1 := by
-    exact_mod_cast two_mul_a_eq_sCount_add_one hn
-  have hS := sCount_closed (n + 1)
+  have h2a : 2 * (a n : ℤ) = (q5 (n + 1) : ℤ) + 1 := by
+    exact_mod_cast q27 hn
+  have hS := q47 (n + 1)
   calc 54 * (a n : ℤ) = 27 * (2 * (a n : ℤ)) := by ring
-    _ = 27 * (sCount (n + 1) : ℤ) + 27 := by rw [h2a]; ring
+    _ = 27 * (q5 (n + 1) : ℤ) + 27 := by rw [h2a]; ring
     _ = (6 * ((n + 1 : ℕ) : ℤ) + 10) * 2 ^ (n + 3) +
           (6 * ((n + 1 : ℕ) : ℤ) - 13) * (-1 : ℤ) ^ (n + 1) + 27 := by rw [hS]
     _ = 2 * (3 * (n : ℤ) + 8) * 2 ^ (n + 3) - (6 * (n : ℤ) - 7) * (-1 : ℤ) ^ n + 27 := by
@@ -1232,14 +1232,14 @@ lemma a_closed_unified {n : ℕ} (hn : 1 ≤ n) :
 
 lemma a_even (n : ℕ) (hn : 1 ≤ n) (heven : n % 2 = 0) :
     27 * (a n : ℤ) = -3 * (n : ℤ) + (2 : ℤ) ^ (n + 3) * (3 * (n : ℤ) + 8) + 17 := by
-  have h := a_closed_unified hn
+  have h := q8 hn
   have hpow : (-1 : ℤ) ^ n = 1 := Even.neg_one_pow (Nat.even_iff.mpr heven)
   rw [hpow] at h
   linarith
 
 lemma a_odd (n : ℕ) (hn : 1 ≤ n) (hodd : n % 2 = 1) :
     27 * (a n : ℤ) = 3 * (n : ℤ) + (2 : ℤ) ^ (n + 3) * (3 * (n : ℤ) + 8) + 10 := by
-  have h := a_closed_unified hn
+  have h := q8 hn
   have hpow : (-1 : ℤ) ^ n = -1 := Odd.neg_one_pow (Nat.odd_iff.mpr hodd)
   rw [hpow] at h
   linarith
@@ -1253,11 +1253,11 @@ lemma a_recurrence (n : ℕ) (hn : 6 ≤ n) :
   have heq2 : n - 2 = k + 3 := by omega
   have heq3 : n - 3 = k + 2 := by omega
   rw [heq1, heq2, heq3, heq0]
-  have h5 := a_closed_unified (n := k + 5) (by omega)
-  have h4 := a_closed_unified (n := k + 4) (by omega)
-  have h3 := a_closed_unified (n := k + 3) (by omega)
-  have h2 := a_closed_unified (n := k + 2) (by omega)
-  have h0 := a_closed_unified (n := k) hk1
+  have h5 := q8 (n := k + 5) (by omega)
+  have h4 := q8 (n := k + 4) (by omega)
+  have h3 := q8 (n := k + 3) (by omega)
+  have h2 := q8 (n := k + 2) (by omega)
+  have h0 := q8 (n := k) hk1
   have h54 : 54 * ((a (k + 5) : ℤ) - (3 * a (k + 4) + a (k + 3) - 7 * a (k + 2) + 4 * a k)) = 0 := by
     calc 54 * ((a (k + 5) : ℤ) - (3 * a (k + 4) + a (k + 3) - 7 * a (k + 2) + 4 * a k))
         = (54 * (a (k + 5) : ℤ)) - 3 * (54 * (a (k + 4) : ℤ)) - (54 * (a (k + 3) : ℤ)) +
@@ -1275,12 +1275,12 @@ lemma a_recurrence (n : ℕ) (hn : 6 ≤ n) :
       _ = 0 := by push_cast; ring
   omega
 
-lemma a_zero : (a 0 : ℤ) = 0 := by simp [a]
+lemma q43 : (a 0 : ℤ) = 0 := by simp [a]
 lemma a_one : (a 1 : ℤ) = 7 := by have := a_odd 1 (by omega) rfl; omega
 lemma a_two : (a 2 : ℤ) = 17 := by have := a_even 2 (by omega) rfl; omega
-lemma a_three : (a 3 : ℤ) = 41 := by have := a_odd 3 (by omega) rfl; omega
-lemma a_four : (a 4 : ℤ) = 95 := by have := a_even 4 (by omega) rfl; omega
-lemma a_five : (a 5 : ℤ) = 219 := by have := a_odd 5 (by omega) rfl; omega
+lemma q48 : (a 3 : ℤ) = 41 := by have := a_odd 3 (by omega) rfl; omega
+lemma q53 : (a 4 : ℤ) = 95 := by have := a_even 4 (by omega) rfl; omega
+lemma q54 : (a 5 : ℤ) = 219 := by have := a_odd 5 (by omega) rfl; omega
 
 open PowerSeries in
 lemma a_gf :
@@ -1332,12 +1332,12 @@ lemma a_gf :
     split_ifs <;> ring
   rw [hR]
   match k with
-  | 0 => simp [a_zero]
-  | 1 => simp [a_zero, a_one]
-  | 2 => simp [a_zero, a_one, a_two]
-  | 3 => simp [a_zero, a_one, a_two, a_three]
-  | 4 => simp [a_one, a_two, a_three, a_four]
-  | 5 => simp [a_zero, a_two, a_three, a_four, a_five]
+  | 0 => simp [q43]
+  | 1 => simp [q43, a_one]
+  | 2 => simp [q43, a_one, a_two]
+  | 3 => simp [q43, a_one, a_two, q48]
+  | 4 => simp [a_one, a_two, q48, q53]
+  | 5 => simp [q43, a_two, q48, q53, q54]
   | k + 6 =>
     have hrec := a_recurrence (k + 6) (by omega)
     simp only [show 1 ≤ k + 6 by omega, show 2 ≤ k + 6 by omega, show 3 ≤ k + 6 by omega,

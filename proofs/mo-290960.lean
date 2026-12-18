@@ -8,7 +8,7 @@ open OMA.S_mo_290960 Filter Topology
   subst p
   constructor
   intro e
-  let I := Ideal.span ({z 0 ^ 2} : Set (analyticRing (0 : ℂ)))
+  let I := Ideal.span {z 0 ^ 2}
   let a := Ideal.Quotient.mk I (z 0)
   have ha : a^2 = 0 := by
     rw [show a^2 = Ideal.Quotient.mk I (z 0 ^ 2) by simp [a], Ideal.Quotient.eq_zero_iff_mem]
@@ -32,13 +32,14 @@ open OMA.S_mo_290960 Filter Topology
   obtain ⟨b,hb⟩ := Ideal.mem_span_singleton.mp (Ideal.Quotient.eq_zero_iff_mem.mp az)
   obtain ⟨g,hg,hb'⟩ := b.property
   have H := congrArg Subtype.val hb
-  change (↑(id : ℂ → ℂ) : G (0 : ℂ)) = (↑(id : ℂ → ℂ) : G (0 : ℂ))^2 * b.val at H
+  let u : G (0 : ℂ) := ↑(id : ℂ → ℂ)
+  change u = u^2 * b.val at H
   rw [← hb'] at H
-  change (↑(id : ℂ → ℂ) : G (0 : ℂ)) = ↑(fun t : ℂ => t^2 * g t) at H
+  change u = ↑(fun t : ℂ => t^2 * g t) at H
   have D := (Germ.coe_eq.mp H).deriv_eq
   have d : deriv (fun t : ℂ => t^2 * g t) 0 = 0 := by
     change deriv ((fun t : ℂ => t^2) * g) 0 = 0
-    have hprod := ((hasDerivAt_pow 2 (0 : ℂ)).mul hg.differentiableAt.hasDerivAt).deriv
-    simpa using hprod
+    simpa using ((hasDerivAt_pow 2 (0 : ℂ)).mul hg.differentiableAt.hasDerivAt).deriv
   rw [d] at D
   simp at D
+

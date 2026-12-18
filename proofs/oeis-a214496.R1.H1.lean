@@ -1,15 +1,15 @@
 import OMAReductions.R_oeis_a214496_R1
-import Mathlib
+
+-- Credit: @walterreade
 
 theorem OMA.solution : OMA.R_oeis_a214496_R1.H1 := by
-  intro n hn
+  intro n hle hpos
   interval_cases n
-  · intro h; exact absurd h (lt_irrefl 0)
-  · intro _; exact ⟨1, by norm_num, by norm_num, by norm_num⟩
-  · intro _; exact ⟨3, by norm_num, by norm_num, by norm_num⟩
-  · intro _; exact ⟨3, by norm_num, by norm_num, by norm_num⟩
-  · intro _; exact ⟨7, by norm_num, by norm_num, by norm_num⟩
-  · intro _; exact ⟨21, by norm_num, by norm_num, by norm_num⟩
-  · intro _; exact ⟨29, by norm_num, by norm_num, by norm_num⟩
-  · intro _; exact ⟨113, by norm_num, by norm_num, by norm_num⟩
-  · intro _; exact ⟨31, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨1, by omega, by norm_num, by norm_num⟩
+  · exact ⟨3, by omega, by norm_num, by norm_num⟩
+  · exact ⟨3, by omega, by norm_num, by norm_num⟩
+  · exact ⟨7, by omega, by norm_num, by norm_num⟩
+  · exact ⟨21, by omega, by norm_num, by norm_num⟩
+  · exact ⟨29, by omega, by norm_num, by norm_num⟩
+  · exact ⟨113, by omega, by norm_num, by norm_num⟩
+  · exact ⟨31, by omega, by norm_num, by norm_num⟩
