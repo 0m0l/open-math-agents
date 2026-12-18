@@ -63,7 +63,16 @@ test("initial: pending JSON has no novelty claim", async () => {
 
 test("initial: pending HTML credits the formal statement without a novelty claim", async () => {
   await withPage(async page => {
+    await page.setViewportSize({ width: 320, height: 640 });
     const response = await page.goto(base + pagePath(ids.pending));
+    const title = page.getByRole("heading", { name: "Fixture $a_{1234567890123456789012345678901234567890123456789012345678901234567890}$", exact: true });
+    assert.ok(await title.locator(".katex").isVisible());
+    assert.equal(await title.getAttribute("tabindex"), "0");
+    assert.ok(await title.evaluate(el => el.scrollWidth > el.clientWidth && el.clientWidth <= window.innerWidth));
+    await title.press("ArrowRight");
+    await page.waitForFunction(() => document.querySelector(".cert-title").scrollLeft > 0);
+    await page.emulateMedia({ media: "print" });
+    assert.ok(await title.evaluate(el => el.scrollWidth <= el.clientWidth && getComputedStyle(el, "::before").content.includes(el.getAttribute("aria-label"))));
     assert.equal(response.status(), 200);
     const text = await page.locator("article.cert").innerText();
     assert.doesNotMatch(text, /first (?:ever|known) (?:solution|refutation)/i);

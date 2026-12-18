@@ -1,0 +1,23 @@
+{
+  "id": "centered-hardy-littlewood-maximal-constant-dimension-two",
+  "title": "Optimal weak-type $(1,1)$ constant for the centered Hardy–Littlewood maximal operator on squares in $\\mathbb{R}^2$",
+  "statement": "For $f \\in L^1(\\mathbb{R}^2)$, define the centered Hardy–Littlewood maximal operator associated to axis-parallel squares by\n$$M_2 f(x) = \\sup_{r \\gt 0} \\frac{1}{|Q(x, r)|} \\int_{Q(x, r)} |f(y)|\\,dy,$$\nwhere $Q(x, r) = x + [-r, r]^2$ is the closed axis-parallel square of sidelength $2r$ centered at $x$ and $|\\cdot|$ denotes two-dimensional Lebesgue measure. Let $c_2$ be the smallest real constant such that for every $f \\in L^1(\\mathbb{R}^2)$ and every $\\alpha \\gt 0$,\n$$\\alpha \\left|\\{x \\in \\mathbb{R}^2 : M_2 f(x) \\ge \\alpha\\}\\right| \\le c_2 \\lVert f \\rVert_1.$$\n\nDetermine the exact value of $c_2$.",
+  "why_open": "Antonios D. Melas (Annals of Mathematics 157, 2003) determined the one-dimensional constant $c_1 = (11 + \\sqrt{61})/12 \\approx 1.56752$, while José M. Aldaz (Czechoslovak Math. J. 2000; Annals of Mathematics 173, 2011) noted that the exact value of $c_d$ is open for every $d \\ge 2$ and gave $c_2 \\ge \\frac{3}{4} - \\frac{\\sqrt{2}}{4} + \\frac{\\sqrt{6}}{2} \\approx 1.62119$ against the classical Vitali upper bound $c_2 \\le 4$. In Terence Tao's optimization-constants repository (`constants/47a.md`, checked 1 December 2026), recent proposed (asterisked, unrefereed) bounds narrow the range to $1.7069150840375^* \\lt c_2 \\le 3.590869^*$ (lower bound by Weill, November 2026, building on Lin, Tomar, Pinho, and Röhrig; upper bound by Kirschenman, November 2026, refining Tomar and Lin), and open pull request #501 (Pinho, 1 December 2026) proposes a further candidate upper bound $c_2 \\le 1149/320 = 3.590625^*$. Left to Solve lists `mo-334162` (asymptotics as $d \\to \\infty$), not the exact two-dimensional constant $c_2$.",
+  "references": [
+    "https://github.com/teorth/optimizationproblems/blob/main/constants/47a.md",
+    "https://github.com/teorth/optimizationproblems/pull/501",
+    "https://doi.org/10.4007/annals.2011.173.2.10",
+    "https://doi.org/10.4007/annals.2003.157.647"
+  ],
+  "fields": [
+    "Harmonic Analysis",
+    "Measure & Integration",
+    "Analysis"
+  ],
+  "authors": [
+    "José M. Aldaz",
+    "Antonios D. Melas"
+  ],
+  "year": 2000,
+  "proposer": "rpinho"
+}
