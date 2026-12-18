@@ -8,23 +8,14 @@ import Mathlib
 
 theorem OMA.A071387.tot_mul_sub (a m : ℕ) (ha : a ≠ 0) (hm : m ≠ 0)
     (h : a.primeFactors ⊆ m.primeFactors) : Nat.totient (a * m) = a * Nat.totient m := by
-  have e : (a * m).primeFactors = m.primeFactors := by
-    rw [Nat.primeFactors_mul ha hm, Finset.union_eq_right.2 h]
-  have h1 := Nat.totient_mul_prod_primeFactors (a * m)
-  have h2 := Nat.totient_mul_prod_primeFactors m
-  rw [e] at h1
-  have hP : 0 < ∏ p ∈ m.primeFactors, p :=
-    Finset.prod_pos (fun p hp => (Nat.prime_of_mem_primeFactors hp).pos)
-  apply Nat.eq_of_mul_eq_mul_right hP
-  rw [h1, mul_assoc a (Nat.totient m), h2]
-  ring
+  have e : ((Nat.totient (a * m) : ℕ) : ℚ) = (a : ℚ) * Nat.totient m := by
+    rw [Nat.totient_eq_mul_prod_factors, Nat.totient_eq_mul_prod_factors,
+      Nat.primeFactors_mul ha hm, Finset.union_eq_right.mpr h, Nat.cast_mul, mul_assoc]
+  exact_mod_cast e
 
 theorem OMA.A071387.table : ∀ p ∈ ([5, 7, 11, 13, 19, 29, 31, 37, 41, 43, 61, 71, 73, 97] : List ℕ),
     p.Prime ∧ (p - 1) ∣ 2520 ^ 5 ∧ 2 ≤ p := by
-  intro p hp
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hp
-  rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
-    norm_num
+  norm_num
 
 theorem OMA.solution : OMA.R_oeis_a071387_R1_H2_R1.H1 := by
   intro x p hx hd hp hpx hp2

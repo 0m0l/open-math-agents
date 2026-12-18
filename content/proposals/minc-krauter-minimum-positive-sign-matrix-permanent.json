@@ -1,0 +1,22 @@
+{
+  "id": "minc-krauter-minimum-positive-sign-matrix-permanent",
+  "title": "Kräuter's minimum positive permanent conjecture for sign matrices",
+  "statement": "For an integer $n \\ge 1$, let $\\mathcal{S}_n = \\{+1, -1\\}^{n \\times n}$ denote the set of all $n \\times n$ matrices with entries in $\\{+1, -1\\}$, and write $\\operatorname{per}(A) = \\sum_{\\sigma \\in S_n} \\prod_{i=1}^n A_{i, \\sigma(i)}$, where $S_n$ is the symmetric group of all permutations of $\\{1, \\dots, n\\}$. Since the $n \\times n$ all-ones matrix lies in $\\mathcal{S}_n$ and has permanent $n! \\gt 0$, the set $\\{A \\in \\mathcal{S}_n : \\operatorname{per}(A) \\gt 0\\}$ is nonempty.\n\nFor every integer $n \\ge 1$, is the minimum positive value of the permanent on $\\mathcal{S}_n$ given by\n\n$$\\min \\{ \\operatorname{per}(A) : A \\in \\{+1, -1\\}^{n \\times n},\\ \\operatorname{per}(A) \\gt 0 \\} = 2^{n - \\lfloor \\log_2(n + 1) \\rfloor}?$$\n\n(Because Arnold R. Kräuter and Norbert Seifter proved in 1983 that $2^{n - \\lfloor \\log_2(n + 1) \\rfloor}$ divides $\\operatorname{per}(A)$ for every $A \\in \\mathcal{S}_n$, the conjecture is equivalent to the existence, in every order $n \\ge 1$, of a matrix $A \\in \\mathcal{S}_n$ with $|\\operatorname{per}(A)| = 2^{n - \\lfloor \\log_2(n + 1) \\rfloor}$.)\n\nSource attribution: Posed by Arnold R. Kräuter (1985); catalogued as Conjecture 36 in Henryk Minc's 1987 permanent survey, reviewed by Gi-Sang Cheon and Ian M. Wanless (2005), and tracked by Yair Lavi on *Minc's list* (2026).",
+  "why_open": "Listed as open Conjecture 36 in Henryk Minc (1987), Gi-Sang Cheon and Ian M. Wanless (2005), DeVon Ingram and Alexander Razborov (Linear Algebra and its Applications 743, 2026, arXiv:2507.09433), and Yair Lavi's Minc's list tracker (2026). Explicit attaining $(\\pm 1)$-matrices were constructed for $n \\le 20$ by Ian M. Wanless (2005) and extended to $21 \\le n \\le 32$ by Lavi (2026), while 2-adic optimality of the exponent was proved by Budrevich, Guterman, and Taranin (2016); attainment for $n \\ge 33$ remains open.",
+  "references": [
+    "https://yair-lavi.com/mincs-list/conjecture-36/",
+    "https://doi.org/10.1007/BF02760670",
+    "https://doi.org/10.1080/03081080500093990",
+    "https://arxiv.org/abs/2507.09433",
+    "https://doi.org/10.1016/j.laa.2005.02.030"
+  ],
+  "fields": [
+    "Combinatorics",
+    "Linear Algebra"
+  ],
+  "authors": [
+    "Arnold R. Kräuter"
+  ],
+  "year": 1985,
+  "proposer": "rpinho"
+}
