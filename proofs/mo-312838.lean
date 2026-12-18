@@ -1,68 +1,54 @@
 import OMAStatements.S_mo_312838
-import Mathlib
 
 theorem OMA.solution : type_of% @OMA.S_mo_312838.main := by
   intro B _ _ hat
   classical
-  let f : B → B := fun x => if hx : x ≠ ⊥ then Classical.choose (hat x hx) else ⊥
-  have hf : ∀ x : B, x ≠ ⊥ → ⊥ < f x ∧ f x < x := by
-    intro x hx
-    have := Classical.choose_spec (hat x hx)
-    simp only [f, dif_pos hx]
-    exact this
-  let c : ℕ → B := fun n => (fun x => x \ f x)^[n] ⊤
-  have csucc : ∀ n, c (n + 1) = c n \ f (c n) := by
-    intro n
-    simp only [c, Function.iterate_succ_apply']
-  have cne : ∀ n, c n ≠ ⊥ := by
+  let sp : B → B := fun x => if h : x ≠ ⊥ then Classical.choose (hat x h) else ⊥
+  have sp_spec : ∀ x : B, x ≠ ⊥ → ⊥ < sp x ∧ sp x < x := fun x h => by
+    simp only [sp, dif_pos h]
+    exact Classical.choose_spec (hat x h)
+  let xs : ℕ → B := fun n => Nat.rec ⊤ (fun _ x => x \ sp x) n
+  have xs_succ : ∀ n, xs (n + 1) = xs n \ sp (xs n) := fun n => rfl
+  have xs_ne : ∀ n, xs n ≠ ⊥ := by
     intro n
     induction n with
-    | zero => simp [c]
+    | zero => exact top_ne_bot
     | succ n ih =>
-      rw [csucc]
+      rw [xs_succ]
       intro h
+      have hlt := (sp_spec _ ih).2
       rw [sdiff_eq_bot_iff] at h
-      exact absurd h (not_le_of_gt (hf _ ih).2)
-  have canti : Antitone c := by
-    apply antitone_nat_of_succ_le
+      exact absurd (lt_of_lt_of_le hlt h) (lt_irrefl _)
+  let d := ⨅ n, xs n
+  have hd : ∀ n, d ≤ xs n := fun n => iInf_le _ n
+  -- the split-off pieces
+  have y_le : ∀ n, sp (xs n) ≤ xs n \ d := by
     intro n
-    rw [csucc]
-    exact sdiff_le
-  let d : B := ⨅ n, c n
-  refine ⟨fun n => c n ⊓ dᶜ, ?_, ?_, ?_⟩
+    rw [le_sdiff]
+    refine ⟨(sp_spec _ (xs_ne n)).2.le, ?_⟩
+    have h1 : Disjoint (sp (xs n)) (xs (n + 1)) := by
+      rw [xs_succ]; exact disjoint_sdiff_self_right
+    exact h1.mono_right (hd (n + 1))
+  have y_ne : ∀ n, sp (xs n) ≠ ⊥ := fun n => (sp_spec _ (xs_ne n)).1.ne'
+  have y_disj : ∀ n, Disjoint (sp (xs n)) (xs (n + 1) \ d) := by
+    intro n
+    rw [xs_succ]
+    exact disjoint_sdiff_self_right.mono_right sdiff_le
+  refine ⟨fun n => xs n \ d, ?_, ?_, ?_⟩
   · apply strictAnti_nat_of_succ_lt
     intro n
-    -- y = f (c n) is below a n and disjoint from a (n+1)
-    have hy := hf _ (cne n)
-    have hyle : f (c n) ≤ c n ⊓ dᶜ := by
-      refine le_inf hy.2.le ?_
-      rw [le_compl_iff_disjoint_right, disjoint_iff]
-      apply le_bot_iff.mp
-      calc f (c n) ⊓ d ≤ f (c n) ⊓ c (n + 1) := inf_le_inf_left _ (iInf_le _ _)
-        _ = ⊥ := by
-          rw [csucc]
-          exact disjoint_iff.mp disjoint_sdiff_self_right
-    refine lt_of_le_of_ne (inf_le_inf_right _ (canti (Nat.le_succ n))) ?_
-    intro heq
-    have h1 : f (c n) ≤ c (n + 1) := le_trans hyle (heq ▸ inf_le_left)
-    have h2 : f (c n) ⊓ c (n + 1) = ⊥ := by
-      rw [csucc]
-      exact disjoint_iff.mp disjoint_sdiff_self_right
-    rw [inf_eq_left.mpr h1] at h2
-    exact hy.1.ne' h2
+    refine lt_of_le_of_ne (sdiff_le_sdiff_right ?_) ?_
+    · rw [xs_succ]; exact sdiff_le
+    · intro heq
+      have h1 := y_le n
+      rw [← heq] at h1
+      exact y_ne n ((y_disj n).eq_bot_of_le h1)
   · intro n h
-    have hy := hf _ (cne n)
-    have hyle : f (c n) ≤ c n ⊓ dᶜ := by
-      refine le_inf hy.2.le ?_
-      rw [le_compl_iff_disjoint_right, disjoint_iff]
-      apply le_bot_iff.mp
-      calc f (c n) ⊓ d ≤ f (c n) ⊓ c (n + 1) := inf_le_inf_left _ (iInf_le _ _)
-        _ = ⊥ := by
-          rw [csucc]
-          exact disjoint_iff.mp disjoint_sdiff_self_right
-    exact hy.1.ne' (le_bot_iff.mp (h ▸ hyle))
-  · intro x hx
-    have h1 : x ≤ d := le_iInf fun n => le_trans (hx n) inf_le_left
-    have h2 : x ≤ dᶜ := le_trans (hx 0) inf_le_right
-    exact le_bot_iff.mp (le_trans (le_inf h1 h2) (inf_compl_self d).le)
-
+    exact y_ne n (le_bot_iff.mp (h ▸ y_le n))
+  · intro c hc
+    have h1 : c ≤ d := le_iInf fun n => (hc n).trans sdiff_le
+    have h2 : Disjoint c d := by
+      have := hc 0
+      rw [le_sdiff] at this
+      exact this.2
+    exact h2.eq_bot_of_le h1

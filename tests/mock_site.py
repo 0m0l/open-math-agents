@@ -64,10 +64,10 @@ class H(BaseHTTPRequestHandler):
         b = json.loads(self.rfile.read(n) or b"{}")
         log("requests.log", {"method": "POST", "path": u.path, "action": b.get("action"), "claim": b.get("claim"), "oidc": b.get("oidc"), "n": b.get("n"),
                                  "results": len(b["results"]) if isinstance(b.get("results"), list) else None, "t": time.time(), "noLocal": b.get("noLocal"), "needsLocalOnly": b.get("needsLocalOnly"),
-                                 **({"main": b["main"]} if "main" in b else {})})
+                                 **({"main": b["main"]} if "main" in b else {}), **({"dead": b["dead"]} if "dead" in b else {})})
         if b.get("oidc") != "test-oidc": return self.send(401, {"error": "unauthorized"})
         if u.path == "/api/verdict":
-            log("verdicts.log", {"receipt": b.get("receipt"), "mergeSha": b.get("mergeSha"), "status": b.get("status")})
+            log("verdicts.log", {"receipt": b.get("receipt"), "mergeSha": b.get("mergeSha"), "status": b.get("status"), "mergedAt": b.get("mergedAt")})
             err = read("verdict_error", "").strip()   # the ledger's refusal, e.g. unknown_problem (409)
             if err: return self.send(409, {"error": err})
             return self.send(200, {"ok": True})
@@ -128,6 +128,11 @@ class H(BaseHTTPRequestHandler):
                 with open(os.path.join(D, "held.json"), "w") as f: json.dump(held, f)
             return self.send(200, {"ok": True, "results": [{"seq": r["seq"], "ok": str(r["seq"]) not in bad} for r in b.get("results", []) if str(r["seq"]) not in omit]})
         if a == "credit":
+            if os.path.exists(os.path.join(D, "credit503")):   # (credit503: the next <n> credits lost (empty: 1), answered 503, nothing recorded)
+                k = read("credit503", "").strip(); k = int(k) if k.isdigit() else 1
+                if k <= 1: os.remove(os.path.join(D, "credit503"))
+                else: open(os.path.join(D, "credit503"), "w").write(str(k - 1))
+                return self.send(503, {"error": "mock: credit lost"})
             for r in b.get("results", []): log("credits.log", r)
             return self.send(200, {"ok": True, "updated": len(b.get("results", []))})
         if a == "owed": return self.send(200, {"ok": True, "files": json.loads(read("owed.json", "[]"))})

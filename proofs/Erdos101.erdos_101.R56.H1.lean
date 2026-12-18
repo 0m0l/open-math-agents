@@ -1,97 +1,106 @@
 import OMAReductions.R_Erdos101_erdos_101_R56
-import Mathlib
-
-/-!
-# Erdos101.erdos_101.R56.H1: the diagonal dot-product law and perpendicular diagonals
-
-`2 (C - A)·(D - B)` is a signed sum of squared sides, and Lagrange's identity gives the cross product.
-A line of `B` through `A ≠ C` is `line[A, C]`, so perpendicularity of the two lines is the vanishing of
-`(C - A)·(D - B)`; perpendicular lines have a nonzero cross product and meet in exactly one point
-(Cramer's rule).
+/- References:
+Mathlib contributors, mem_affineSpan_pair_iff_exists_lineMap_eq and AffineMap.lineMap_apply_module',
+https://leanprover-community.github.io/mathlib4_docs/Mathlib/LinearAlgebra/AffineSpace/AffineSubspace/Basic.html
 -/
 
-namespace OMA.R56H1Proof
+open EuclideanGeometry OMA.R_Erdos101_erdos_101_R56
 
-lemma lm (P Q : EuclideanSpace ℝ (Fin 2)) (t : ℝ) (i : Fin 2) :
-    (AffineMap.lineMap P Q t) i = P i + t * (Q i - P i) := by
-  rw [AffineMap.lineMap_apply_module]
-  simp only [PiLp.add_apply, PiLp.smul_apply, smul_eq_mul]
-  ring
+namespace R56Geometry
 
-lemma pt_eq (P Q : EuclideanSpace ℝ (Fin 2)) (h0 : P 0 = Q 0) (h1 : P 1 = Q 1) : P = Q := by
+lemma coord (A C : ℝ²) (t : ℝ) (i : Fin 2) :
+    AffineMap.lineMap A C t i = t * (C i - A i) + A i := by
+  rw [AffineMap.lineMap_apply_module'] <;> rfl
+
+lemma chord {A C U V : ℝ²} (hu : U ∈ line[ℝ, A, C]) (hv : V ∈ line[ℝ, A, C]) :
+    ∃ t : ℝ, ∀ i : Fin 2, V i - U i = t * (C i - A i) := by
+  obtain ⟨u, rfl⟩ := mem_affineSpan_pair_iff_exists_lineMap_eq.mp hu
+  obtain ⟨v, rfl⟩ := mem_affineSpan_pair_iff_exists_lineMap_eq.mp hv
+  exact ⟨v-u, fun i => by rw [coord, coord]; ring⟩
+
+lemma length_pos {A C : ℝ²} (h : A ≠ C) :
+    0 < (C 0 - A 0)^2 + (C 1 - A 1)^2 := by
+  by_contra! hn
+  have zero₀ : (C 0 - A 0)^2 = 0 := by linarith [sq_nonneg (C 0 - A 0), sq_nonneg (C 1 - A 1)]
+  have zero₁ : (C 1 - A 1)^2 = 0 := by linarith [sq_nonneg (C 0 - A 0), sq_nonneg (C 1 - A 1)]
+  have h₀ := sub_eq_zero.mp (eq_zero_of_pow_eq_zero zero₀)
+  have h₁ := sub_eq_zero.mp (eq_zero_of_pow_eq_zero zero₁)
+  apply h
   ext i
   fin_cases i
-  · exact h0
-  · exact h1
+  · exact h₀.symm
+  · exact h₁.symm
 
-lemma npos (P Q : EuclideanSpace ℝ (Fin 2)) (h : P ≠ Q) :
-    0 < (Q 0 - P 0) ^ 2 + (Q 1 - P 1) ^ 2 := by
-  by_contra hc
-  push_neg at hc
-  apply h
-  apply pt_eq
-  · nlinarith [sq_nonneg (Q 0 - P 0), sq_nonneg (Q 1 - P 1)]
-  · nlinarith [sq_nonneg (Q 0 - P 0), sq_nonneg (Q 1 - P 1)]
+end R56Geometry
 
-lemma inter (A C B D : EuclideanSpace ℝ (Fin 2))
-    (hcr : (C 0 - A 0) * (D 1 - B 1) - (C 1 - A 1) * (D 0 - B 0) ≠ 0) :
-    ∃ P : EuclideanSpace ℝ (Fin 2), P ∈ line[ℝ, A, C] ∧ P ∈ line[ℝ, B, D] ∧
-      ∀ Q : EuclideanSpace ℝ (Fin 2), Q ∈ line[ℝ, A, C] → Q ∈ line[ℝ, B, D] → Q = P := by
-  have hi := mul_inv_cancel₀ hcr
-  refine ⟨AffineMap.lineMap A C (((B 0 - A 0) * (D 1 - B 1) - (B 1 - A 1) * (D 0 - B 0)) *
-      ((C 0 - A 0) * (D 1 - B 1) - (C 1 - A 1) * (D 0 - B 0))⁻¹),
-    AffineMap.lineMap_mem_affineSpan_pair _ _ _, ?_, ?_⟩
-  · have e : AffineMap.lineMap A C (((B 0 - A 0) * (D 1 - B 1) - (B 1 - A 1) * (D 0 - B 0)) *
-        ((C 0 - A 0) * (D 1 - B 1) - (C 1 - A 1) * (D 0 - B 0))⁻¹) =
-        AffineMap.lineMap B D (((B 0 - A 0) * (C 1 - A 1) - (B 1 - A 1) * (C 0 - A 0)) *
-        ((C 0 - A 0) * (D 1 - B 1) - (C 1 - A 1) * (D 0 - B 0))⁻¹) := by
-      apply pt_eq
-      · rw [lm, lm]; linear_combination (B 0 - A 0) * hi
-      · rw [lm, lm]; linear_combination (B 1 - A 1) * hi
-    rw [e]
-    exact AffineMap.lineMap_mem_affineSpan_pair _ _ _
-  · intro Q hQ1 hQ2
-    obtain ⟨q, rfl⟩ := mem_affineSpan_pair_iff_exists_lineMap_eq.mp hQ1
-    obtain ⟨q', hq'⟩ := mem_affineSpan_pair_iff_exists_lineMap_eq.mp hQ2
-    have c0 := congrArg (fun P : EuclideanSpace ℝ (Fin 2) => P 0) hq'
-    have c1 := congrArg (fun P : EuclideanSpace ℝ (Fin 2) => P 1) hq'
-    simp only [lm] at c0 c1
-    have hq : q * ((C 0 - A 0) * (D 1 - B 1) - (C 1 - A 1) * (D 0 - B 0)) =
-        (B 0 - A 0) * (D 1 - B 1) - (B 1 - A 1) * (D 0 - B 0) := by
-      linear_combination (D 0 - B 0) * c1 - (D 1 - B 1) * c0
-    rw [← hq, mul_assoc, hi, mul_one]
+open R56Geometry
 
-end OMA.R56H1Proof
-
-open OMA.R56H1Proof in
 theorem OMA.solution : OMA.R_Erdos101_erdos_101_R56.H1 := by
-  intro S B hB L₁ hL₁ L₂ hL₂ A B₀ C D hA hC hAC hB₀ hD hBD
-  obtain ⟨⟨a, _, b, _, _, rfl⟩, _⟩ := hB _ hL₁
-  obtain ⟨⟨a', _, b', _, _, rfl⟩, _⟩ := hB _ hL₂
-  rw [← affineSpan_pair_eq_of_mem_of_mem_of_ne hA hC hAC,
-    ← affineSpan_pair_eq_of_mem_of_mem_of_ne hB₀ hD hBD]
-  refine ⟨by ring, by ring, ⟨fun h U hU V hV W hW Z hZ => ?_, fun h => ?_⟩, fun h => ⟨?_, ?_⟩⟩
-  · have hdot : (C 0 - A 0) * (D 0 - B₀ 0) + (C 1 - A 1) * (D 1 - B₀ 1) = 0 := by
-      linear_combination (-1 / 2 : ℝ) * h
-    obtain ⟨u, rfl⟩ := mem_affineSpan_pair_iff_exists_lineMap_eq.mp hU
-    obtain ⟨v, rfl⟩ := mem_affineSpan_pair_iff_exists_lineMap_eq.mp hV
-    obtain ⟨w, rfl⟩ := mem_affineSpan_pair_iff_exists_lineMap_eq.mp hW
-    obtain ⟨z, rfl⟩ := mem_affineSpan_pair_iff_exists_lineMap_eq.mp hZ
-    simp only [lm]
-    linear_combination (v - u) * (z - w) * hdot
-  · have := h A (left_mem_affineSpan_pair ℝ A C) C (right_mem_affineSpan_pair ℝ A C)
-      B₀ (left_mem_affineSpan_pair ℝ B₀ D) D (right_mem_affineSpan_pair ℝ B₀ D)
-    linear_combination (-2 : ℝ) * this
-  · have hdot : (C 0 - A 0) * (D 0 - B₀ 0) + (C 1 - A 1) * (D 1 - B₀ 1) = 0 := by
-      linear_combination (-1 / 2 : ℝ) * h
-    linear_combination (-((C 0 - A 0) * (D 0 - B₀ 0) + (C 1 - A 1) * (D 1 - B₀ 1))) * hdot
-  · have hdot : (C 0 - A 0) * (D 0 - B₀ 0) + (C 1 - A 1) * (D 1 - B₀ 1) = 0 := by
-      linear_combination (-1 / 2 : ℝ) * h
-    have hsq : ((C 0 - A 0) * (D 1 - B₀ 1) - (C 1 - A 1) * (D 0 - B₀ 0)) ^ 2 =
-        ((C 0 - A 0) ^ 2 + (C 1 - A 1) ^ 2) * ((D 0 - B₀ 0) ^ 2 + (D 1 - B₀ 1) ^ 2) := by
-      linear_combination (-((C 0 - A 0) * (D 0 - B₀ 0) + (C 1 - A 1) * (D 1 - B₀ 1))) * hdot
-    have hp : 0 < ((C 0 - A 0) * (D 1 - B₀ 1) - (C 1 - A 1) * (D 0 - B₀ 0)) ^ 2 := by
-      rw [hsq]; exact mul_pos (npos A C hAC) (npos B₀ D hBD)
-    have hcr : (C 0 - A 0) * (D 1 - B₀ 1) - (C 1 - A 1) * (D 0 - B₀ 0) ≠ 0 := by
-      intro h0; rw [h0] at hp; norm_num at hp
-    exact inter A C B₀ D hcr
+  classical
+  intro S B hB L hL M hM A b C D hA hC hAC hb hD hbD
+  have eL := line_through (hB L hL) hA hC hAC
+  have eM := line_through (hB M hM) hb hD hbD
+  let x := C 0 - A 0
+  let y := C 1 - A 1
+  let u := D 0 - b 0
+  let v := D 1 - b 1
+  let E := ((A 0 - b 0)^2 + (A 1 - b 1)^2) + ((C 0 - D 0)^2 + (C 1 - D 1)^2)
+  let F := ((b 0 - C 0)^2 + (b 1 - C 1)^2) + ((D 0 - A 0)^2 + (D 1 - A 1)^2)
+  have law : 2*(x*u+y*v) = F-E := by dsimp [x,y,u,v,E,F]; ring
+  have gram : (x*v-y*u)^2 + (x*u+y*v)^2 = (x^2+y^2)*(u^2+v^2) := by ring
+  have orth (e : E = F) : x*u+y*v = 0 := by linarith only [law,e]
+  have allOrth (e : E = F) (U V : ℝ²) (hU : U ∈ L) (hV : V ∈ L)
+      (W Z : ℝ²) (hW : W ∈ M) (hZ : Z ∈ M) :
+      (V 0-U 0)*(Z 0-W 0)+(V 1-U 1)*(Z 1-W 1) = 0 := by
+    rw [← eL] at hU hV
+    rw [← eM] at hW hZ
+    obtain ⟨s,hs⟩ := chord hU hV
+    obtain ⟨t,ht⟩ := chord hW hZ
+    rw [hs 0,hs 1,ht 0,ht 1]
+    change s*x*(t*u)+s*y*(t*v) = 0
+    linear_combination s*t*(orth e)
+  refine ⟨law, ?_, ⟨?_, ?_⟩, ?_⟩
+  · change 4*(x*v-y*u)^2 = 4*(x^2+y^2)*(u^2+v^2)-(F-E)^2
+    rw [← law]
+    linear_combination 4*gram
+  · intro e U hU V hV W hW Z hZ
+    exact allOrth e U V hU hV W Z hW hZ
+  · intro H
+    have h : x*u+y*v = 0 := H A hA C hC b hb D hD
+    change E = F
+    linarith only [law,h]
+  · intro e
+    have area : (x*v-y*u)^2 = (x^2+y^2)*(u^2+v^2) := by
+      simpa [orth e] using gram
+    refine ⟨area, ?_⟩
+    have pos : 0 < (x^2+y^2)*(u^2+v^2) := mul_pos (length_pos hAC) (length_pos hbD)
+    have det : x*v-y*u ≠ 0 := by
+      intro hz
+      rw [hz] at area
+      linarith
+    let s := ((b 0-A 0)*v-(b 1-A 1)*u)/(x*v-y*u)
+    let t := ((b 0-A 0)*y-(b 1-A 1)*x)/(x*v-y*u)
+    let P := AffineMap.lineMap A C s
+    have meet : AffineMap.lineMap b D t = P := by
+      ext i
+      change AffineMap.lineMap b D t i = AffineMap.lineMap A C s i
+      rw [coord, coord]
+      fin_cases i
+      · change t*u+b 0 = s*x+A 0
+        dsimp only [s,t]
+        field_simp [det] <;> ring
+      · change t*v+b 1 = s*y+A 1
+        dsimp only [s,t]
+        field_simp [det] <;> ring
+    have pl : P ∈ L := by
+      rw [← eL]
+      exact mem_affineSpan_pair_iff_exists_lineMap_eq.mpr ⟨s,rfl⟩
+    have pm : P ∈ M := by
+      rw [← eM]
+      exact mem_affineSpan_pair_iff_exists_lineMap_eq.mpr ⟨t,meet⟩
+    refine ⟨P,pl,pm,?_⟩
+    intro Q ql qm
+    by_contra h
+    have hp := length_pos h
+    have hz := allOrth e Q P ql pl Q P qm pm
+    nlinarith only [hp,hz]

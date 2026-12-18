@@ -5,8 +5,9 @@
  */
 import type { MainFile, MainIndexStore, MainInvalidateRequest, MainSnapshot, MainSyncRequest, MainSyncResult, MainSyncState } from "@/lib/mainindex";
 import type { prerequisiteOf } from "@/lib/prereq";
+import type { BlobStoreMode, BodyBucket } from "@/lib/hfbucket";
 import type {
-  Blob, CommitLimits, CreditReceipt, CreditState, Hold, PurgeCandidate, PurgeConfirmItem, PurgeConfirmResult, PurgeOffer, QueueFile, QueueResult, QueueStore, Receipt, ReserveLimits, ReserveResult,
+  Blob, CommitLimits, CommitOpts, CreditReceipt, CreditState, Hold, PurgeCandidate, PurgeConfirmItem, PurgeConfirmResult, PurgeOffer, QueueFile, QueueResult, QueueStore, Receipt, ReserveLimits, ReserveResult,
   SubmissionRow, SubmitStore,
 } from "@/lib/submitcore";
 
@@ -35,7 +36,9 @@ export const SCHEMA = [
      entry_hash TEXT NOT NULL)`,
   `CREATE INDEX IF NOT EXISTS sub_receipts_sha ON sub_receipts (sha256, seq)`,
   `CREATE INDEX IF NOT EXISTS sub_receipts_submission ON sub_receipts (submission)`,
-  // (a file's contents are written only in the transaction that writes a receipt naming it: commit)
+  // (a file's contents are written only in the transaction that writes a receipt naming it: commit). store: where its
+  // contents are, 'd1' (content) or 'hf' (the Hugging Face bucket, lib/hfbucket.ts; content empty): added by init to a
+  // table from before it (BLOB_COLUMNS)
   `CREATE TABLE IF NOT EXISTS sub_blobs (sha256 TEXT PRIMARY KEY, git_blob TEXT NOT NULL, size INTEGER NOT NULL, content TEXT NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS sub_submissions (id TEXT PRIMARY KEY, handle TEXT NOT NULL, received_at TEXT NOT NULL, agent TEXT NOT NULL,
      model TEXT NOT NULL, manifest TEXT NOT NULL, signature TEXT NOT NULL, key_type TEXT NOT NULL, files INTEGER NOT NULL,
@@ -66,6 +69,8 @@ export const SCHEMA = [
      claim TEXT, claim_until TEXT, attempts INTEGER NOT NULL DEFAULT 0, reason TEXT, landed_sha TEXT, landed_at TEXT,
      credit TEXT, credit_due TEXT, retry_at TEXT, updated_at TEXT NOT NULL)`,
   `CREATE INDEX IF NOT EXISTS sub_queue_state ON sub_queue (state, seq)`,
+  // Public counts group by both columns. Avoid visiting each receipt row and sorting a temporary tree.
+  `CREATE INDEX IF NOT EXISTS sub_queue_state_credit ON sub_queue (state, credit)`,
   // second tries (tools/site_batch.sh): n = the times a file's check ran over its time limit and it went back to the
   // queue for one more check; f = the times its check ended with no verdict at all (a runner failure, not the file's)
   // and it went back without spending an attempt; at = the latest. Its own table, so no later deferral's reason erases
@@ -384,7 +389,106 @@ export const isWaste = (reason: string | null | undefined) => {
 };
 /** Columns added to sub_keeps after it was first created (init adds those missing, e.g. on staging). */
 const KEEP_COLUMNS: [string, string][] = [["kept", "INTEGER NOT NULL DEFAULT 0"], ["lone_since", "TEXT"], ["lone_at", "TEXT"], ["first_at", "TEXT"]];
-const COUNTS_TTL_MS = 60_000;
+/** sub_blobs' later columns (init: ALTER TABLE ... ADD COLUMN, a constant default, so SQLite rewrites no row). */
+const BLOB_COLUMNS: [string, string][] = [["store", "TEXT NOT NULL DEFAULT 'd1'"]];
+/**
+ * Bodies kept in the bucket (sub_blobs.store = 'hf'): fetched at most BLOB_FETCH_CONCURRENCY at a time when a claim, a
+ * credit or the purge reads them. A claimed submission with a body that cannot be served (the bucket fails, has no such
+ * key, or answers other bytes than its hash) is given back to the queue, claimable again BLOB_RETRY_MINUTES later.
+ */
+export const BLOB_FETCH_CONCURRENCY = 16, BLOB_RETRY_MINUTES = 15;
+/**
+ * The door's PUTs (putBodies): at most BLOB_PUT_CONCURRENCY at a time (16 before, then 8): the Workers runtime keeps at
+ * most 6 outbound connections of one request open at once and queues the others, whose timeouts already run while they
+ * wait; and Hugging Face asked for a steady rate rather than bursts (a submission holds 200 files at most, so at most 34
+ * rounds). Each try lasts at most BLOB_PUT_TRY_TIMEOUT_MS. A PUT the gateway throttles (429, 503, SlowDown), answers 409
+ * (a conflicting upload of the same key) or does not answer is tried again by the bucket (lib/hfbucket.ts BUCKET_RETRY: 3
+ * tries, backoff with full jitter, Retry-After honored up to 5 s, at most 6 s of waits) while BLOB_PUT_RETRY_WINDOW_MS,
+ * counted from the first PUT, has not run out: no try starts again after it, and none started again runs past it (its
+ * timeout cut to the time left, at least 1 s of it). The try's timeout is below the window, so a first try sent early
+ * that timed out leaves time for another. In "hf" mode the first PUT that fails for good ends the others not yet started (the
+ * submission is refused either way: 503, nothing written). A commit tried again (a moved chain: lib/submitcore.ts
+ * receipt) does not put again the bodies an earlier attempt of the same request put (keyed by their SHA-256).
+ */
+export const BLOB_PUT_CONCURRENCY = 6, BLOB_PUT_RETRY_WINDOW_MS = 8_000, BLOB_PUT_TRY_TIMEOUT_MS = 5_000;
+/**
+ * The backfill (blobBackfillStep; the Worker's cron, worker/entry.ts, while SUBMIT_BLOB_BACKFILL is "1" and
+ * SUBMIT_BLOB_STORE is "hf"): bodies stored in D1 before the switch, copied to the bucket, read back and checked, and
+ * only then cleared in D1 (content '', store 'hf'). One step a minute (or several back to back: blobBackfillRun): at most SUBMIT_BLOB_BACKFILL_BATCH rows (default
+ * BACKFILL_BATCH, at most BACKFILL_BATCH_MAX), oldest first (rowid order), at most BACKFILL_MAX_BYTES of contents read,
+ * BACKFILL_CONCURRENCY rows at a time, no row started after BACKFILL_BUDGET_MS. A row that fails is skipped, counted and
+ * tried again BACKFILL_RETRY_MINUTES later (doubling each time, at most BACKFILL_RETRY_MAX_MINUTES). One step at a time
+ * (a lease in sub_blob_backfill, BACKFILL_LEASE_MS). Assumed budget per step: 1 + 2 + 1 D1 queries (the writes in one
+ * batch) and up to 3 subrequests per row (PUT, GET, the GET's redirect; 2 more with the R2 mirror on: head, put), under the Workers Paid limits (1,000 D1
+ * queries, 10,000 subrequests, 30 s of CPU per invocation; the CPU is hashing the bytes, about 3 x 4 MB at most).
+ * BACKFILL_MAX_BYTES is 4 MB (12 MB before): the isolate's 128 MB is shared with the pages it serves, and steps holding
+ * 12 MB of bodies (the D1 result, then copies of each row for the hash, the PUT, the R2 put and the read-back) ended
+ * the cron with exceededMemory (1 run in 5, then every other run on a stretch of 500 KB rows), the whole step lost.
+ */
+export const BACKFILL_BATCH = 100, BACKFILL_BATCH_MAX = 1000, BACKFILL_MAX_BYTES = 4_000_000, BACKFILL_CONCURRENCY = 8;
+/**
+ * The read-back, and when a row may be cleared without it. A row is cleared only once both hold: (1) the bucket holds
+ * its bytes, proved either by reading them back (GET, SHA-256 compared: as before) or, in its place, by the bucket's own
+ * attestation (the PUT carried x-amz-checksum-sha256 and was answered 2xx with that same checksum: S3's check of the
+ * bytes it stored; a 412 is never attested); and (2) for the attested ones, a second copy is in the R2 mirror, put in
+ * this same step (R2 checks the bytes against sha256 too; claims read from it whenever the bucket cannot serve a body).
+ * An attested row without that second copy (mirror writes off or unbound) is read back as before; with the mirror on
+ * and bound, a row whose R2 put failed is not cleared at all (retried later: "mirror_failed"). And rows
+ * whose hash starts with BACKFILL_SAMPLE_PREFIX (1 in 16) are always read back: a bucket that attests bytes it does not
+ * serve shows as a read-back mismatch (counted, never cleared, the run stopped).
+ */
+export const BACKFILL_SAMPLE_PREFIX = "0";
+/** A PUT or GET answered 429 or 503 (the gateway throttling): the step starts no more rows (stopped "throttled"). */
+const isThrottle = (status: unknown) => status === 429 || status === 503;
+export const BACKFILL_BUDGET_MS = 40_000, BACKFILL_LEASE_MS = 90_000, BACKFILL_RETRY_MINUTES = 10, BACKFILL_RETRY_MAX_MINUTES = 6 * 60;
+/** One step of the backfill: what it did (counts only: never a body, a key or a header). */
+export type BackfillStep = {
+  ran: true; picked: number; attempted: number; moved: number; bytes: number; created: number; existed: number;
+  failed: number; mismatch: number; retried: number; stopped: "batch" | "bytes" | "budget" | "end" | "throttled"; ms: number;
+  /** Rows cleared on the bucket's attestation and their R2 copy, without a GET (see BACKFILL_SAMPLE_PREFIX). */
+  attested?: number;
+  /** The first throttling answer of the step (429 or 503): what the gateway said of it (lib/hfbucket.ts BucketErrorInfo). */
+  throttle?: { op: string; status: number; code: string | null; retryAfter: string | null; rateLimit: string | null };
+  cursor: number; end: number; remainingAtMost: number; done: boolean;
+  /**
+   * The mirror's puts (SUBMIT_BLOB_MIRROR "r2" only). A row whose put failed while the binding is there is not cleared:
+   * it stays in D1 and is tried again later (sub_blob_backfill_retry, reason "mirror_failed"), so a cleared row always
+   * has its two copies; with the binding missing, the rows are cleared on the bucket's proof alone, as before.
+   */
+  mirror?: { created: number; existed: number; failed: number };
+};
+export type BackfillSkip = { ran: false; reason: "off" | "mode" | "no_bucket" | "busy" | "closed" | "no_store" };
+/** The backfill's progress (sub_blob_backfill), as GET /api/submit shows it. */
+export type BackfillState = {
+  started: boolean; cursor: number; end: number | null; moved: number; bytes: number; created: number; existed: number;
+  failed: number; mismatch: number; steps: number; retryPending: number; remainingAtMost: number | null; done: boolean;
+  startedAt: string | null; stepAt: string | null; doneAt: string | null; last: unknown;
+};
+const BACKFILL_SCHEMA = [
+  // k = 1: the cursor (every row of sub_blobs up to this rowid was tried once), the end of the rows to visit (MAX(rowid)
+  // when it was read: rows after it were written once the door stored bodies in the bucket), the totals, and the lease
+  `CREATE TABLE IF NOT EXISTS sub_blob_backfill (k INTEGER PRIMARY KEY CHECK (k = 1), cursor INTEGER NOT NULL DEFAULT 0, end_rowid INTEGER,
+    moved INTEGER NOT NULL DEFAULT 0, bytes INTEGER NOT NULL DEFAULT 0, created INTEGER NOT NULL DEFAULT 0, existed INTEGER NOT NULL DEFAULT 0,
+    failed INTEGER NOT NULL DEFAULT 0, mismatch INTEGER NOT NULL DEFAULT 0, steps INTEGER NOT NULL DEFAULT 0,
+    started_at TEXT, step_at TEXT, done_at TEXT, lease_until TEXT, last TEXT)`,
+  // the rows that failed, tried again from next_at (rows behind the cursor)
+  `CREATE TABLE IF NOT EXISTS sub_blob_backfill_retry (sha256 TEXT PRIMARY KEY, tries INTEGER NOT NULL, next_at TEXT NOT NULL, reason TEXT)`,
+  "INSERT OR IGNORE INTO sub_blob_backfill (k) VALUES (1)",
+];
+const sha256Of = async (s: string) =>
+  [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)))].map((x) => x.toString(16).padStart(2, "0")).join("");
+/**
+ * Where new bodies go (lib/hfbucket.ts BlobStoreMode) and the bucket, if any: it also serves rows already marked 'hf'.
+ * mirror (lib/hfbucket.ts R2Mirror, SUBMIT_BLOB_MIRROR): a second copy off Hugging Face. write: every body put in the
+ * bucket is put there too (a failure counted, never fatal); bucket: the copy itself (null: no binding), read whenever
+ * the Hugging Face bucket cannot serve a body, whatever write says.
+ */
+export type BlobStoreOpts = { mode: BlobStoreMode; bucket: BodyBucket | null; mirror?: { write: boolean; bucket: BodyBucket | null } };
+/** Per isolate: the bucket's writes and reads since it started (GET /api/submit shows them). */
+export type BlobStats = { put: number; exists: number; putFailed: number; got: number; getFailed: number };
+/** Per isolate: the mirror's writes (exists: one of the same size was there) and its reads in the bucket's place. */
+export type MirrorStats = { put: number; exists: number; failed: number; got: number; getFailed: number };
+const COUNTS_TTL_MS = 30_000; // the public route shares a copy for another 30 s at most
 /** The purge's candidates (purgeCandidates): the newest receipts of each path named that it reads (older ones: the sweep). */
 const PURGE_PER_PATH = 16;
 /** The oldest index the purge acts on by default (lib/mainpurge.ts PURGE_MAX_AGE_MS, which the route passes). */
@@ -402,7 +506,30 @@ const changes = (out: unknown) => {
   return Number(o?.meta?.changes ?? o?.changes ?? 0);
 };
 const ZERO = "0".repeat(64);
+/** `f` over `items`, at most `limit` at a time; each result a value or the error it threw (lib/hfbucket.ts mapLimit). */
+async function limited<T, R>(items: T[], limit: number, f: (x: T) => Promise<R>): Promise<({ ok: true; value: R } | { ok: false; error: unknown })[]> {
+  const out: ({ ok: true; value: R } | { ok: false; error: unknown })[] = new Array(items.length);
+  let next = 0;
+  const worker = async () => {
+    while (next < items.length) {
+      const i = next++;
+      try { out[i] = { ok: true, value: await f(items[i]) }; } catch (error) { out[i] = { ok: false, error }; }
+    }
+  };
+  await Promise.all(Array.from({ length: Math.max(1, Math.min(limit, items.length)) }, worker));
+  return out;
+}
 const takenKey = (sha256: string, path: string) => `${sha256} ${path}`;
+/** The SHA-256 of zero bytes: the one body whose contents are rightly empty. */
+const EMPTY_SHA256 = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855";
+/**
+ * Whether a row's body must be read from the bucket: marked 'hf', or read with empty contents (any store) while its hash
+ * is not that of empty contents. The second case is the backfill's (blobBackfillStep): a row whose contents it cleared
+ * is never served empty, even by a reader that saw the cleared contents with a stale store (a statement reads both at
+ * once in SQLite, so this is a guard, not a path taken today).
+ */
+const bodyFromBucket = (r: { sha256: string; content: string; blob_store?: string | null }) =>
+  r.blob_store === "hf" || (r.content === "" && r.sha256 !== EMPTY_SHA256);
 
 type ReceiptRow = {
   seq: number; received_at: string; handle: string; path: string; git_blob: string; sha256: string; submission: string;
@@ -413,7 +540,7 @@ export const toReceipt = (r: ReceiptRow): Receipt => ({
   submission: r.submission, sigDigest: r.sig_digest, prevHash: r.prev_hash, entryHash: r.entry_hash,
 });
 
-type QueueRow = ReceiptRow & { agent: string; model: string; content: string; state?: string; landed_sha?: string | null; refused?: number | null; claims?: string | null; slow?: number | null; runner_faults?: number | null; attempts?: number | null; needs_local?: number | null };
+type QueueRow = ReceiptRow & { agent: string; model: string; content: string; blob_store?: string | null; state?: string; landed_sha?: string | null; refused?: number | null; claims?: string | null; slow?: number | null; runner_faults?: number | null; attempts?: number | null; needs_local?: number | null };
 const toQueueFile = (r: QueueRow): QueueFile => ({
   seq: Number(r.seq), path: r.path, gitBlob: r.git_blob, sha256: r.sha256, content: r.content, handle: r.handle,
   receivedAt: r.received_at, submission: r.submission, agent: r.agent, model: r.model, entryHash: r.entry_hash,
@@ -426,9 +553,11 @@ const toQueueFile = (r: QueueRow): QueueFile => ({
 });
 // (refused: the keeps of the file's push in the current run of them, counted or by time, sub_keeps; the batch job pushes
 // such files last, each alone)
-const QUEUE_SELECT = `SELECT r.*, s.agent, s.model, b.content, q.state, q.landed_sha, k.kept AS refused FROM sub_queue q
+const QUEUE_SELECT = `SELECT r.*, s.agent, s.model, b.content, b.store AS blob_store, q.state, q.landed_sha, k.kept AS refused FROM sub_queue q
   JOIN sub_receipts r ON r.seq = q.seq JOIN sub_submissions s ON s.id = r.submission JOIN sub_blobs b ON b.sha256 = r.sha256
   LEFT JOIN sub_keeps k ON k.seq = q.seq`;
+/** QUEUE_SELECT plus when the landing was recorded (receiptForCredit: a credit is scored at its landing time). */
+const CREDIT_SELECT = QUEUE_SELECT.replace("q.landed_sha,", "q.landed_sha, q.landed_at,");
 
 // An observation of main as the store keeps it: whole seconds (the job's are; never sub-second, so the job's own
 // comparison, in seconds, is the store's), never after now (a clock ahead is not believed).
@@ -465,6 +594,8 @@ export const BLOCKER_PR = "an earlier open pull request from another author (#";
 export const claimTimeBad = (col: string) =>
   `strftime('%Y%m%d%H%M%S', substr(${col}, 2, 4) || '-' || substr(${col}, 6, 2) || '-' || substr(${col}, 8, 2) || ' ' || ` +
   `substr(${col}, 10, 2) || ':' || substr(${col}, 12, 2) || ':' || substr(${col}, 14, 2), '+0 seconds') IS NOT substr(${col}, 2, 14)`;
+/** tools/site_batch.sh defer_dependents: a file deferred only because its statement or reduction waits. */
+export const DEPENDENT_WAIT_RE = /^its ((?:statements|reductions)\/[A-Za-z0-9_.'-]+\.lean) waits$/;
 export const ORDER_HOLD_SECONDS = 3600, ORDER_HOLD_SCAN = 5000, ORDER_HOLD_WEEK_MARGIN = 2 * 3600, HOLD_CHUNK = 500;
 export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
   private ready: Promise<void> | null = null;
@@ -475,8 +606,12 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
   private maxHours: number;
   private mainMaxAgeMs: number | undefined;
   private prereqDeps: PrereqHoldDeps | null;
-  constructor(db: D1Like, opts: { keepLoneHours?: number; keepMaxHours?: number; mainIndexMaxAgeMs?: number; prereqHold?: PrereqHoldDeps } = {}) {
+  private blobs: BlobStoreOpts;
+  readonly blobStats: BlobStats = { put: 0, exists: 0, putFailed: 0, got: 0, getFailed: 0 };
+  readonly mirrorStats: MirrorStats = { put: 0, exists: 0, failed: 0, got: 0, getFailed: 0 };
+  constructor(db: D1Like, opts: { keepLoneHours?: number; keepMaxHours?: number; mainIndexMaxAgeMs?: number; prereqHold?: PrereqHoldDeps; blobStore?: BlobStoreOpts } = {}) {
     this.db = db;
+    this.blobs = opts.blobStore ?? { mode: "d1", bucket: null };
     this.mainMaxAgeMs = opts.mainIndexMaxAgeMs && opts.mainIndexMaxAgeMs > 0 ? opts.mainIndexMaxAgeMs : undefined;   // (mainSnapshot's default)
     this.prereqDeps = opts.prereqHold ?? null;
     this.loneHours = opts.keepLoneHours && opts.keepLoneHours > 0 ? opts.keepLoneHours : KEEP_LONE_HOURS;
@@ -497,6 +632,13 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
         catch (e) { if (!/duplicate column/i.test(String(e))) throw e; }   // another isolate added it meanwhile
       }
       await this.db.prepare("CREATE INDEX IF NOT EXISTS sub_keeps_lone ON sub_keeps (lone_since)").run();
+      // the same for sub_blobs (store: where a body is; 'd1' for every row from before)
+      const bcols = new Set(((await this.db.prepare("PRAGMA table_info(sub_blobs)").all<{ name: string }>()).results ?? []).map((c) => c.name));
+      for (const [c, def] of BLOB_COLUMNS) {
+        if (bcols.has(c)) continue;
+        try { await this.db.prepare(`ALTER TABLE sub_blobs ADD COLUMN ${c} ${def}`).run(); }
+        catch (e) { if (!/duplicate column/i.test(String(e))) throw e; }
+      }
     })().then(() => undefined, (e) => { this.ready = null; throw e; });
     return this.ready;
   }
@@ -627,8 +769,13 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
       this.db.prepare(`DELETE FROM sub_reserve WHERE ${mine}`).bind(hold.key, hold.token),
     ]);
   }
-  async commit(sub: SubmissionRow, nonce: string, receipts: Receipt[], limits: CommitLimits, blobs: Blob[], hold: Hold): Promise<"ok" | "conflict" | "replay" | "quota" | "lost"> {
+  async commit(sub: SubmissionRow, nonce: string, receipts: Receipt[], limits: CommitLimits, blobs: Blob[], hold: Hold, o: CommitOpts = {}): Promise<"ok" | "conflict" | "replay" | "quota" | "lost" | "blob_store"> {
     await this.init();
+    const mode = this.blobs.mode;
+    // hf: the bodies go to the bucket first, all of them, else nothing is written (no receipt: 503 at the door). A
+    // body already there (412) is taken; a retried commit skips those its earlier attempts put (o.inBucket)
+    const held = mode === "hf" && blobs.length ? await this.putBodies(blobs, o.inBucket) : null;
+    if (held && !held.all) return "blob_store";
     const stmts = [
       // first, this request's reservation (its token, still held): else the transaction fails and nothing is written
       this.db.prepare(
@@ -637,8 +784,12 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
       this.db.prepare("UPDATE sub_reserve SET state = 'done' WHERE key = ? AND token = ?").bind(hold.key, hold.token),
       // the new files, in the same transaction as the receipts that name them: a refused commit (the limits, a replay, a
       // moved chain) leaves none behind. One statement per file, each value under D1's 2 MB (LIMITS.fileBytes)
-      ...blobs.map((b) => this.db.prepare("INSERT OR IGNORE INTO sub_blobs (sha256, git_blob, size, content) VALUES (?, ?, ?, ?)")
-        .bind(b.sha256, b.gitBlob, b.size, b.content)),
+      // (hf: the row without its contents, marked; a hash already stored, either way, keeps its row)
+      ...blobs.map((b) => mode === "hf"
+        ? this.db.prepare("INSERT OR IGNORE INTO sub_blobs (sha256, git_blob, size, content, store) VALUES (?, ?, ?, '', 'hf')")
+          .bind(b.sha256, b.gitBlob, b.size)
+        : this.db.prepare("INSERT OR IGNORE INTO sub_blobs (sha256, git_blob, size, content) VALUES (?, ?, ?, ?)")
+          .bind(b.sha256, b.gitBlob, b.size, b.content)),
       this.db.prepare("INSERT INTO sub_nonces (handle, nonce) VALUES (?, ?)").bind(sub.handle, nonce),
       this.db.prepare(
         `INSERT INTO sub_submissions (id, handle, received_at, agent, model, manifest, signature, key_type, files, accepted, state, rejected)
@@ -668,7 +819,6 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
     ];
     try {
       await this.db.batch(stmts);
-      return "ok";
     } catch {
       // the same manifest committed meanwhile (its nonce is there now), the limits, or the chain moved: try again
       if (await this.hasNonce(sub.handle, nonce)) return "replay";
@@ -678,12 +828,366 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
       if (h.submissions + 1 > limits.perHour || d.files + sub.files > limits.perDay) return "quota";
       return "conflict";
     }
+    // shadow: a copy in the bucket once the receipts stand; its failure fails nothing (counted, logged)
+    const inBucket = held ?? (mode === "shadow" && blobs.length ? await this.putBodies(blobs, o.inBucket) : null);
+    // the mirror (if on): each body the bucket now holds, once the receipts stand; its failure fails nothing (counted)
+    if (inBucket?.held.length) await this.mirrorBodies(inBucket.held);
+    return "ok";
+  }
+  /**
+   * Puts these bodies in the bucket (BLOB_PUT_CONCURRENCY at a time): all, true when every one is there now; held,
+   * those that are. inBucket: the SHA-256 of bodies this request put already (an earlier attempt of its commit): not put
+   * again, and held; those put now are added to it. Never throws.
+   */
+  private async putBodies(blobs: Blob[], inBucket?: Set<string>): Promise<{ all: boolean; held: Blob[] }> {
+    const done = inBucket ? blobs.filter((b) => inBucket.has(b.sha256)) : [];
+    const todo = done.length ? blobs.filter((b) => !inBucket!.has(b.sha256)) : blobs;
+    if (!todo.length) return { all: true, held: done };
+    const bucket = this.blobs.bucket;
+    if (!bucket) {
+      this.blobStats.putFailed += todo.length;
+      console.error({ event: "blob_put_failed", reason: "no_bucket", files: todo.length, mode: this.blobs.mode });
+      return { all: false, held: done };
+    }
+    const deadline = Date.now() + BLOB_PUT_RETRY_WINDOW_MS, hf = this.blobs.mode === "hf";
+    let lost = false, skipped = 0;
+    const out = await limited(todo, BLOB_PUT_CONCURRENCY, async (b) => {
+      // (hf: one body lost already refuses the submission: the rest are not sent)
+      if (hf && lost) { skipped++; throw new Error("skipped"); }
+      try { return await bucket.put(b.sha256, b.content, { deadline, tryTimeoutMs: BLOB_PUT_TRY_TIMEOUT_MS }); }
+      catch (e) { lost = true; throw e; }
+    });
+    let failed = 0, status: unknown = null;
+    const held: Blob[] = [...done];
+    out.forEach((r, i) => {
+      if (r.ok) {
+        held.push(todo[i]); inBucket?.add(todo[i].sha256);
+        if (r.value === "exists") this.blobStats.exists++; else this.blobStats.put++;
+      } else { failed++; status ??= (r.error as { status?: unknown })?.status ?? null; }
+    });
+    if (failed) {
+      this.blobStats.putFailed += failed;
+      // (counts and an HTTP status only: never a key, a header or a body)
+      console.error({ event: "blob_put_failed", failed, ...(skipped ? { skipped } : {}), files: todo.length, status, mode: this.blobs.mode });
+    }
+    return { all: failed === 0, held };
+  }
+  /** The mirror's put of one body (when its writes are on): what it did, or null when off. Never throws; counted. */
+  private async mirrorOne(sha256: string, content: string, fresh = false): Promise<"created" | "exists" | "failed" | null> {
+    const m = this.blobs.mirror;
+    if (!m?.write) return null;
+    if (!m.bucket) { this.mirrorStats.failed++; return "failed"; }
+    try {
+      // (fresh: the backfill's, no head first when the mirror can do without: lib/hfbucket.ts R2Mirror.putFresh)
+      const r = fresh && m.bucket.putFresh ? await m.bucket.putFresh(sha256, content) : await m.bucket.put(sha256, content);
+      if (r === "exists") this.mirrorStats.exists++; else this.mirrorStats.put++;
+      return r;
+    } catch { this.mirrorStats.failed++; return "failed"; }
+  }
+  /** These bodies to the mirror (when its writes are on), BLOB_FETCH_CONCURRENCY at a time. Never throws; counted. */
+  private async mirrorBodies(blobs: { sha256: string; content: string }[]): Promise<void> {
+    if (!this.blobs.mirror?.write || !blobs.length) return;
+    const out = await limited(blobs, BLOB_FETCH_CONCURRENCY, (b) => this.mirrorOne(b.sha256, b.content));
+    const failed = out.filter((r) => !r.ok || r.value === "failed").length;
+    // (counts only: never a key or a body)
+    if (failed) console.error({ event: "blob_mirror_failed", failed, files: blobs.length, bound: Boolean(this.blobs.mirror.bucket) });
+  }
+  /**
+   * The contents of rows whose body is in the bucket (blob_store 'hf'), fetched (each hash once) and checked against
+   * the hash by the bucket: the rows, filled, and the hashes that could not be served. Rows kept in D1 pass as they are.
+   * A row read with empty contents is read from the bucket too, whatever its store says (bodyFromBucket): never handed
+   * out empty in place of its body (the backfill, blobBackfillStep, clears a row's contents once the bucket holds them).
+   */
+  private async fillBodies<T extends { sha256: string; content: string; blob_store?: string | null }>(rows: T[]): Promise<{ rows: T[]; missing: Set<string> }> {
+    const want = [...new Set(rows.filter(bodyFromBucket).map((r) => r.sha256))];
+    const missing = new Set<string>();
+    if (!want.length) return { rows, missing };
+    const bucket = this.blobs.bucket;
+    const got = new Map<string, string>();
+    if (bucket) {
+      const out = await limited(want, BLOB_FETCH_CONCURRENCY, (sha) => bucket.get(sha));
+      out.forEach((r, i) => { if (r.ok && r.value !== null) got.set(want[i], r.value); });
+    }
+    const fromBucket = got.size;
+    this.blobStats.got += fromBucket;
+    if (fromBucket < want.length) {
+      this.blobStats.getFailed += want.length - fromBucket;
+      // the mirror in the bucket's place (missing, down, or other bytes): its bytes checked against the hash the same way
+      const mirror = this.blobs.mirror?.bucket;
+      const rest = want.filter((sha) => !got.has(sha));
+      if (mirror) {
+        const out = await limited(rest, BLOB_FETCH_CONCURRENCY, (sha) => mirror.get(sha));
+        out.forEach((r, i) => { if (r.ok && r.value !== null) got.set(rest[i], r.value); });
+        this.mirrorStats.got += got.size - fromBucket;
+        this.mirrorStats.getFailed += want.length - got.size;
+      }
+    }
+    for (const sha of want) if (!got.has(sha)) missing.add(sha);
+    if (got.size > fromBucket || missing.size) {
+      console.error({ event: "blob_get_failed", missing: missing.size, wanted: want.length, bucket: Boolean(bucket), fromMirror: got.size - fromBucket });
+    }
+    return { rows: rows.map((r) => (bodyFromBucket(r) && got.has(r.sha256) ? { ...r, content: got.get(r.sha256)! } : r)), missing };
+  }
+  /**
+   * What a claim hands out: its files with their contents. A submission (claimed whole) with a body the bucket could not
+   * serve is given back to the queue, not handed out (never other bytes): its claim and lease dropped, the claim's
+   * attempt given back (as a lapse gives it back: not the author's doing), out of this claim's history, and claimable
+   * again in BLOB_RETRY_MINUTES (so a bucket that is down does not hand the same submissions to every claim).
+   */
+  private async serveClaim(claim: string, rows: QueueRow[], now: Date, onUnserved?: (files: number) => void): Promise<QueueFile[]> {
+    const { rows: filled, missing } = await this.fillBodies(rows);
+    if (!missing.size) return this.withGroups(filled.map(toQueueFile));
+    const subs = [...new Set(filled.filter((r) => missing.has(r.sha256)).map((r) => r.submission))];
+    const out = filled.filter((r) => !subs.includes(r.submission));
+    const back = filled.filter((r) => subs.includes(r.submission)).map((r) => Number(r.seq));
+    const retry = new Date(now.getTime() + BLOB_RETRY_MINUTES * 60_000).toISOString();
+    await this.db.batch([
+      this.db.prepare(
+        `UPDATE sub_queue SET state = 'queued', claim = NULL, claim_until = NULL, attempts = MAX(attempts - 1, 0), retry_at = ?, updated_at = ?
+         WHERE claim = ? AND state = 'claimed' AND seq IN (SELECT value FROM json_each(?))`,
+      ).bind(retry, now.toISOString(), claim, JSON.stringify(back)),
+      this.db.prepare("DELETE FROM sub_claim_files WHERE claim = ? AND seq IN (SELECT value FROM json_each(?))").bind(claim, JSON.stringify(back)),
+    ]);
+    console.error({ event: "claim_blob_unserved", claim, submissions: subs.length, files: back.length });
+    onUnserved?.(back.length);
+    return this.withGroups(out.map(toQueueFile));
+  }
+  // --- the backfill: bodies from D1 to the bucket (BACKFILL_*) -------------------------------------------------------
+  private backfillReady: Promise<void> | null = null;
+  private backfillMem: { at: number; state: BackfillState } | null = null;
+  private backfillInit() {
+    this.backfillReady ??= (async () => {
+      await this.init();
+      await this.db.batch(BACKFILL_SCHEMA.map((q) => this.db.prepare(q)));
+    })().then(() => undefined, (e) => { this.backfillReady = null; throw e; });
+    return this.backfillReady;
+  }
+  /**
+   * One step of the backfill (see BACKFILL_BATCH). For each row: PUT to the bucket (If-None-Match: *, a 412 meaning it is
+   * there already; x-amz-checksum-sha256 asked for), put to the R2 mirror, then GET it back, its SHA-256 and bytes
+   * compared with the row's, unless the bucket attested them and R2 holds them (BACKFILL_SAMPLE_PREFIX); only a row proved so is cleared
+   * (UPDATE ... WHERE store = 'd1', so a row is cleared once). Rows whose contents are being claimed are safe: a claim
+   * reads contents and store in one statement, and a row read empty is read from the bucket (bodyFromBucket).
+   */
+  async blobBackfillStep(opts: { batch?: number; budgetMs?: number; maxBytes?: number; concurrency?: number; now?: () => number } = {}): Promise<BackfillStep | BackfillSkip> {
+    const bucket = this.blobs.bucket;
+    if (!bucket) return { ran: false, reason: "no_bucket" };
+    const clock = opts.now ?? Date.now, t0 = clock();
+    const batch = Math.max(1, Math.min(BACKFILL_BATCH_MAX, Math.floor(opts.batch ?? BACKFILL_BATCH)));
+    const budget = opts.budgetMs ?? BACKFILL_BUDGET_MS, maxBytes = opts.maxBytes ?? BACKFILL_MAX_BYTES;
+    await this.backfillInit();
+    const iso = (ms: number) => new Date(ms).toISOString();
+    // one step at a time (the cron fires every minute; a step stops starting rows after its budget)
+    const leased = changes(await this.db.prepare(
+      "UPDATE sub_blob_backfill SET lease_until = ?1 WHERE k = 1 AND (lease_until IS NULL OR lease_until < ?2)",
+    ).bind(iso(t0 + BACKFILL_LEASE_MS), iso(t0)).run());
+    if (!leased) return { ran: false, reason: "busy" };
+    try {
+      const st = await this.db.prepare("SELECT cursor, end_rowid FROM sub_blob_backfill WHERE k = 1").first<{ cursor: number; end_rowid: number | null }>();
+      const cursor = Number(st?.cursor ?? 0);
+      let end = st?.end_rowid == null ? null : Number(st.end_rowid);
+      // (the end, read once, then again each time the cursor reaches it: MAX(rowid) is one seek)
+      if (end === null || cursor >= end) end = Number((await this.db.prepare("SELECT COALESCE(MAX(rowid), 0) AS m FROM sub_blobs").first<{ m: number }>())?.m ?? 0);
+      type Row = { rid: number; sha256: string; size: number; content: string; tries?: number; window_rows?: number };
+      // rows that failed earlier and are due (a quarter of the batch at most), then the next ones after the cursor
+      const retryCap = Math.max(1, Math.ceil(batch / 4));
+      const retries = (await this.db.prepare(
+        `SELECT b.rowid AS rid, b.sha256, b.size, b.content, t.tries FROM sub_blob_backfill_retry t JOIN sub_blobs b ON b.sha256 = t.sha256
+         WHERE t.next_at <= ?1 AND b.size > 0 AND b.store = 'd1' ORDER BY t.next_at LIMIT ?2`,
+      ).bind(iso(t0), retryCap).all<Row>()).results ?? [];
+      let retryBytes = 0;
+      const retryRows: Row[] = [];
+      for (const r of retries) {
+        if (retryRows.length && retryBytes + Number(r.size) > maxBytes / 4) break;
+        retryRows.push(r); retryBytes += Number(r.size);
+      }
+      // the next rows in rowid order (oldest first), whole, until the batch or the byte budget (the first one always)
+      const room = batch - retryRows.length;
+      const fwd = room <= 0 || cursor >= end ? [] : (await this.db.prepare(
+        `WITH c AS (SELECT rowid AS rid, size FROM sub_blobs WHERE rowid > ?1 AND rowid <= ?2 AND size > 0 AND store = 'd1' ORDER BY rowid LIMIT ?3),
+           w AS (SELECT rid, SUM(size) OVER (ORDER BY rid ROWS UNBOUNDED PRECEDING) AS run FROM c)
+         SELECT b.rowid AS rid, b.sha256, b.size, b.content, (SELECT COUNT(*) FROM c) AS window_rows FROM w JOIN sub_blobs b ON b.rowid = w.rid
+         WHERE w.run <= ?4 OR w.rid = (SELECT MIN(rid) FROM c) ORDER BY b.rowid`,
+      ).bind(cursor, end, room, maxBytes - retryBytes).all<Row>()).results ?? [];
+      const windowRows = fwd.length ? Number(fwd[0].window_rows ?? fwd.length) : 0;
+      const rows = [...retryRows, ...fwd];
+      // each row: put, read back, compare; none started after the budget
+      type Out = { ok: true; put: "created" | "exists"; mirror: "created" | "exists" | "failed" | null; attested: boolean } | { ok: false; reason: string; mismatch?: boolean };
+      const outs: (Out | undefined)[] = new Array(rows.length);
+      let next = 0, started = 0, stoppedByBudget = false, stoppedByThrottle = false;
+      let throttle: BackfillStep["throttle"] | undefined;
+      // (the first 429 or 503 of the step: no row is started after it; those already started finish)
+      const throttled = (op: string, e: unknown) => {
+        const x = e as { status?: unknown; info?: { code?: string | null; retryAfter?: string | null; rateLimit?: string | null } | null };
+        if (throttle || !isThrottle(x?.status)) return;
+        throttle = { op, status: Number(x.status), code: x.info?.code ?? null, retryAfter: x.info?.retryAfter ?? null, rateLimit: x.info?.rateLimit ?? null };
+      };
+      const one = async (r: Row): Promise<Out> => {
+        if ((await sha256Of(r.content)) !== r.sha256) return { ok: false, reason: "d1_hash" };   // (never sent: the bucket's key is the hash)
+        let put: "created" | "exists", attested = false;
+        try {
+          if (bucket.putChecked) ({ put, attested } = await bucket.putChecked(r.sha256, r.content));
+          else put = await bucket.put(r.sha256, r.content);
+        } catch (e) { throttled("put", e); return { ok: false, reason: `put_${(e as { status?: unknown })?.status ?? "error"}` }; }
+        // the mirror (if on), once the bucket took the body: counted. With its binding there, a failed put keeps the row
+        // in D1 (tried again later: "mirror_failed"), so a row is never cleared with one copy only; unbound, as before.
+        // An attested row is cleared without a read-back only when this copy is there (BACKFILL_SAMPLE_PREFIX)
+        const mirror = await this.mirrorOne(r.sha256, r.content, true);
+        if (mirror === "failed" && this.blobs.mirror?.bucket) return { ok: false, reason: "mirror_failed" };
+        if (attested && (mirror === "created" || mirror === "exists") && !r.sha256.startsWith(BACKFILL_SAMPLE_PREFIX)) {
+          return { ok: true, put, mirror, attested: true };
+        }
+        let back: string | null;
+        try { back = await bucket.get(r.sha256); }
+        catch (e) {
+          const status = (e as { status?: unknown })?.status ?? null;
+          throttled("get", e);
+          // (200 with other bytes: the bucket holds something else under this key; If-None-Match keeps it: a person must look)
+          return status === 200 ? { ok: false, reason: "readback_mismatch", mismatch: true } : { ok: false, reason: `get_${status ?? "error"}` };
+        }
+        if (back === null) return { ok: false, reason: "get_missing" };
+        if (back !== r.content || (await sha256Of(back)) !== r.sha256) return { ok: false, reason: "readback_mismatch", mismatch: true };
+        return { ok: true, put, mirror, attested: false };
+      };
+      const worker = async () => {
+        while (next < rows.length) {
+          if (throttle) { stoppedByThrottle = true; return; }
+          if (clock() - t0 >= budget) { stoppedByBudget = true; return; }
+          const i = next++;
+          started++;
+          try { outs[i] = await one(rows[i]); } catch { outs[i] = { ok: false, reason: "error" }; }
+        }
+      };
+      await Promise.all(Array.from({ length: Math.max(1, Math.min(opts.concurrency ?? BACKFILL_CONCURRENCY, rows.length)) }, worker));
+      // the cursor: past the forward rows tried (a prefix, taken in order); past the whole window when every row of it was
+      // tried and it was not cut short by the batch or the bytes (rows marked 'hf' in between are not read again)
+      const fwdTried = fwd.filter((_, j) => outs[retryRows.length + j] !== undefined);
+      const fwdAll = fwdTried.length === fwd.length;
+      const reachedEnd = fwdAll && fwd.length === windowRows && windowRows < room;
+      const newCursor = room <= 0 ? cursor : reachedEnd || (fwd.length === 0 && cursor < end) ? end : fwdTried.length ? Number(fwdTried[fwdTried.length - 1].rid) : cursor;
+      const verified: Row[] = [], failed: { r: Row; reason: string }[] = [];
+      let created = 0, existed = 0, mismatch = 0, attestedN = 0;
+      const mirror = { created: 0, existed: 0, failed: 0 };
+      rows.forEach((r, i) => {
+        const o = outs[i];
+        if (!o) return;
+        if (o.ok) {
+          verified.push(r); if (o.put === "created") created++; else existed++;
+          if (o.attested) attestedN++;
+          if (o.mirror === "created") mirror.created++; else if (o.mirror === "exists") mirror.existed++; else if (o.mirror === "failed") mirror.failed++;
+        }
+        else { failed.push({ r, reason: o.reason }); if (o.mismatch) mismatch++; if (o.reason === "mirror_failed") mirror.failed++; }
+      });
+      const now = clock();
+      const shas = JSON.stringify(verified.map((r) => r.sha256));
+      const stopped: BackfillStep["stopped"] = stoppedByThrottle ? "throttled" : stoppedByBudget ? "budget" : reachedEnd || (fwd.length === 0 && room > 0) ? "end"
+        : fwd.length < room && fwd.length < windowRows ? "bytes" : "batch";
+      const doneNow = newCursor >= end;
+      const stmts = [
+        // (counted before the rows are cleared: exactly those this step clears)
+        this.db.prepare(
+          `UPDATE sub_blob_backfill SET moved = moved + (SELECT COUNT(*) FROM sub_blobs WHERE sha256 IN (SELECT value FROM json_each(?1)) AND store = 'd1'),
+             bytes = bytes + (SELECT COALESCE(SUM(size), 0) FROM sub_blobs WHERE sha256 IN (SELECT value FROM json_each(?1)) AND store = 'd1') WHERE k = 1`,
+        ).bind(shas),
+        ...verified.map((r) => this.db.prepare("UPDATE sub_blobs SET content = '', store = 'hf' WHERE sha256 = ? AND store = 'd1'").bind(r.sha256)),
+        this.db.prepare("DELETE FROM sub_blob_backfill_retry WHERE sha256 IN (SELECT value FROM json_each(?))").bind(shas),
+        ...failed.map(({ r, reason }) => {
+          const tries = Number(r.tries ?? 0) + 1;
+          const wait = Math.min(BACKFILL_RETRY_MAX_MINUTES, BACKFILL_RETRY_MINUTES * 2 ** (tries - 1));
+          return this.db.prepare(
+            `INSERT INTO sub_blob_backfill_retry (sha256, tries, next_at, reason) VALUES (?1, ?2, ?3, ?4)
+             ON CONFLICT(sha256) DO UPDATE SET tries = ?2, next_at = ?3, reason = ?4`,
+          ).bind(r.sha256, tries, iso(now + wait * 60_000), reason);
+        }),
+        // (retry rows whose body is no longer in D1: moved by a step, or gone)
+        this.db.prepare(
+          `DELETE FROM sub_blob_backfill_retry WHERE NOT EXISTS (SELECT 1 FROM sub_blobs b WHERE b.sha256 = sub_blob_backfill_retry.sha256 AND b.size > 0 AND b.store = 'd1')`,
+        ),
+      ];
+      const summary = { picked: rows.length, attempted: started, created, existed, failed: failed.length, mismatch, retried: retryRows.length, stopped, ms: now - t0,
+        attested: attestedN, ...(throttle ? { throttle } : {}), ...(this.blobs.mirror?.write ? { mirror } : {}) };
+      stmts.push(this.db.prepare(
+        `UPDATE sub_blob_backfill SET cursor = MAX(cursor, ?1), end_rowid = ?2, created = created + ?3, existed = existed + ?4, failed = failed + ?5,
+           mismatch = mismatch + ?6, steps = steps + 1, started_at = COALESCE(started_at, ?7), step_at = ?7,
+           done_at = CASE WHEN ?8 = 1 AND NOT EXISTS (SELECT 1 FROM sub_blob_backfill_retry) THEN COALESCE(done_at, ?7) ELSE NULL END,
+           lease_until = NULL, last = ?9 WHERE k = 1`,
+      ).bind(newCursor, end, created, existed, failed.length, mismatch, iso(now), doneNow ? 1 : 0, JSON.stringify(summary)));
+      const res = await this.db.batch(stmts);
+      const moved = res.slice(1, 1 + verified.length).reduce((a: number, x) => a + changes(x), 0);
+      const bytes = verified.reduce((a, r, j) => a + (changes(res[1 + j]) ? Number(r.size) : 0), 0);
+      const retryPending = Number((await this.db.prepare("SELECT COUNT(*) AS n FROM sub_blob_backfill_retry").first<{ n: number }>())?.n ?? 0);
+      this.backfillMem = null;
+      if (failed.length) console.error({ event: "blob_backfill_failed", failed: failed.length, mismatch, reasons: [...new Set(failed.map((f) => f.reason))].slice(0, 5), throttle });
+      if (mirror.failed) console.error({ event: "blob_mirror_failed", failed: mirror.failed, files: verified.length, backfill: true });
+      return {
+        ran: true, ...summary, moved, bytes, cursor: Math.max(cursor, newCursor), end,
+        remainingAtMost: Math.max(0, end - Math.max(cursor, newCursor)) + retryPending, done: doneNow && retryPending === 0,
+      };
+    } catch (e) {
+      // (the lease given back; nothing was cleared unless the batch above committed)
+      await this.db.prepare("UPDATE sub_blob_backfill SET lease_until = NULL WHERE k = 1").run().catch(() => undefined);
+      throw e;
+    }
+  }
+  /**
+   * The backfill's progress (GET /api/submit), read at most once every 30 seconds per isolate; null before it ever ran.
+   * remainingAtMost: rows of sub_blobs after the cursor, up to the end it last read (one rowid each, so an upper bound:
+   * rows written in 'hf' mode in that range count too), plus the rows waiting to be tried again. Cheap: no scan of the
+   * contents (counting the rows still in D1 exactly would read all of them, 3.4 GB).
+   */
+  /**
+   * The rows marked 'hf' (their body in the bucket) with lo < sha256 <= hi (hi null: no upper bound), in sha256 order,
+   * at most `limit` (1 to 1,000): hash and size only, read over the primary key. For the bucket's reconciliation
+   * (lib/hfbucket.ts reconcileBlobs); reads only.
+   */
+  async hfBlobRange(lo: string, hi: string | null, limit: number): Promise<{ sha256: string; size: number }[]> {
+    await this.init();
+    const n = Math.max(1, Math.min(1000, Math.floor(limit)));
+    const rows = hi === null
+      ? await this.db.prepare("SELECT sha256, size FROM sub_blobs WHERE sha256 > ?1 AND store = 'hf' ORDER BY sha256 LIMIT ?2").bind(lo, n).all<{ sha256: string; size: number }>()
+      : await this.db.prepare("SELECT sha256, size FROM sub_blobs WHERE sha256 > ?1 AND sha256 <= ?2 AND store = 'hf' ORDER BY sha256 LIMIT ?3").bind(lo, hi, n).all<{ sha256: string; size: number }>();
+    return (rows.results ?? []).map((r) => ({ sha256: String(r.sha256), size: Number(r.size) }));
+  }
+  async blobBackfillState(now = Date.now()): Promise<BackfillState | null> {
+    if (this.backfillMem && now - this.backfillMem.at < COUNTS_TTL_MS) return this.backfillMem.state;
+    let r: Record<string, unknown> | null, retry: number;
+    try {
+      r = await this.db.prepare("SELECT * FROM sub_blob_backfill WHERE k = 1").first<Record<string, unknown>>();
+      retry = Number((await this.db.prepare("SELECT COUNT(*) AS n FROM sub_blob_backfill_retry").first<{ n: number }>())?.n ?? 0);
+    } catch (e) {
+      if (/no such table/i.test(String(e))) return null;
+      throw e;
+    }
+    if (!r) return null;
+    const num = (k: string) => Number(r![k] ?? 0);
+    const end = r.end_rowid == null ? null : Number(r.end_rowid), cursor = num("cursor");
+    let last: unknown = null;
+    try { last = r.last ? JSON.parse(String(r.last)) : null; } catch { last = null; }
+    const state: BackfillState = {
+      started: r.started_at != null, cursor, end, moved: num("moved"), bytes: num("bytes"), created: num("created"), existed: num("existed"),
+      failed: num("failed"), mismatch: num("mismatch"), steps: num("steps"), retryPending: retry,
+      remainingAtMost: end === null ? null : Math.max(0, end - cursor) + retry, done: r.done_at != null,
+      startedAt: (r.started_at as string | null) ?? null, stepAt: (r.step_at as string | null) ?? null, doneAt: (r.done_at as string | null) ?? null, last,
+    };
+    this.backfillMem = { at: now, state };
+    return state;
   }
   async receiptsAfter(after: number, limit: number): Promise<Receipt[]> {
     await this.init();
     const r = await this.db.prepare("SELECT * FROM sub_receipts WHERE seq > ? ORDER BY seq LIMIT ?").bind(after, limit).all<ReceiptRow>();
     return r.results.map(toReceipt);
   }
+  async recentReceipts(handle: string) {
+    await this.init();
+    const rows = await this.db.prepare(
+      `SELECT r.seq, r.path, q.state FROM
+       (SELECT id FROM sub_submissions WHERE handle = ? COLLATE NOCASE ORDER BY received_at DESC LIMIT 20) s
+       JOIN sub_receipts r ON r.submission = s.id LEFT JOIN sub_queue q ON q.seq = r.seq
+       ORDER BY r.seq DESC LIMIT 20`,
+    ).bind(handle).all<{ seq: number; path: string; state: string | null }>();
+    return rows.results;
+  }
+
   async submission(id: string, now = new Date()) {
     await this.init();
     const s = await this.db.prepare(
@@ -706,12 +1210,12 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
   }
 
   // --- the queue (phase 2) -------------------------------------------------------------------------------------------
-  async claim(n: number, maxBytes: number, claim: string, leaseSeconds: number, now: Date, receivedBefore: string, opts: { main?: string; noLocal?: boolean; needsLocalOnly?: boolean; openPrs?: ReadonlySet<number> } = {}): Promise<QueueFile[]> {
+  async claim(n: number, maxBytes: number, claim: string, leaseSeconds: number, now: Date, receivedBefore: string, opts: { main?: string; noLocal?: boolean; needsLocalOnly?: boolean; openPrs?: ReadonlySet<number>; onReplay?: () => void; onUnserved?: (files: number) => void } = {}): Promise<QueueFile[]> {
     await this.init();
     const nowIso = now.toISOString(), until = new Date(now.getTime() + leaseSeconds * 1000).toISOString();
     // (with every claim that has held each file, this one included: tools/site_batch.sh "landed earlier")
     const held = () => this.db.prepare(
-      `SELECT r.*, s.agent, s.model, b.content, q.state, q.landed_sha, k.kept AS refused, COALESCE(sl.n, 0) AS slow, COALESCE(sl.f, 0) AS runner_faults, q.attempts AS attempts,
+      `SELECT r.*, s.agent, s.model, b.content, b.store AS blob_store, q.state, q.landed_sha, k.kept AS refused, COALESCE(sl.n, 0) AS slow, COALESCE(sl.f, 0) AS runner_faults, q.attempts AS attempts,
          CASE WHEN nl.seq IS NULL THEN 0 ELSE 1 END AS needs_local,
          (SELECT GROUP_CONCAT(cf.claim, ' ') FROM sub_claim_files cf WHERE cf.seq = q.seq) AS claims FROM sub_queue q
        JOIN sub_receipts r ON r.seq = q.seq JOIN sub_submissions s ON s.id = r.submission JOIN sub_blobs b ON b.sha256 = r.sha256
@@ -725,15 +1229,29 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
     // filed early (prereqHold): a claim already recorded only reads what it holds (nothing of the rule's maintenance runs
     // for it); otherwise before this claim is recorded, so a retry after any failure claims as the first try would; null
     // (nothing held) unless the index is fresh and a prerequisite waits at the site. Never throws.
-    if ((this.prereqDeps || opts.openPrs?.size) && await this.db.prepare("SELECT 1 AS x FROM sub_claim_ids WHERE claim = ?").bind(claim).first()) {
-      await record(); return this.withGroups((await held()).results.map(toQueueFile));
-    }
+    const replay = async () => {
+      opts.onReplay?.();
+      await record();
+      return this.serveClaim(claim, (await held()).results, now, opts.onUnserved);
+    };
+    if (await this.db.prepare("SELECT 1 AS x FROM sub_claim_ids WHERE claim = ?").bind(claim).first()) return replay();
     let hold = await this.prereqHold(now, opts.main);
     // (filing-order deferrals still behind an open pull request or batch: kept waiting, not claimed to be deferred again;
     // before the claim id is registered; fail open: a failed hold leaves the claim as it was)
-    if (opts.openPrs?.size) await this.holdBlocked(opts.openPrs, now).catch(() => 0);
-    const fresh = changes(await this.db.prepare("INSERT OR IGNORE INTO sub_claim_ids (claim, at) VALUES (?, ?)").bind(claim, nowIso).run());
-    if (!fresh) { await record(); return this.withGroups((await held()).results.map(toQueueFile)); }
+    if (opts.openPrs?.size) {
+      const st = await this.holdBlocked(opts.openPrs, now).catch((e: unknown) => {
+        // (the message never breaks the claim: any value, any toString)
+        let why = "unknown error";
+        try {
+          const msg = e instanceof Error ? e.message : String(e);
+          const cause = e instanceof Error && e.cause != null ? ` (cause: ${String(e.cause).slice(0, 200)})` : "";
+          why = (msg + cause).slice(0, 400);
+        } catch { /* unprintable */ }
+        try { console.error(`claim ${claim}: filing-order hold failed (claim goes on without it): ${why}`); } catch { /* */ }
+        return null;
+      });
+      if (st) console.log(`claim ${claim}: filing-order hold: ${st.held} held, ${opts.openPrs.size} open pull requests (due ${st.due}, behind an open one ${st.open}, freed by a sibling ${st.freed})`);
+    } else console.log(`claim ${claim}: filing-order hold off: no open pull requests on the list`);
     // Claimable: queued (and not deferred), or claimed under a lease that ran out; received before the cut-off; and no
     // earlier receipt of the same path from another submission still outstanding (receipt order holds across jobs).
     // A submission is claimed whole or not at all: none of its files deferred, held by a live claim, or behind an earlier
@@ -785,10 +1303,18 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
       // starvation guard may take (guard_only): the oldest overdue starved submission (first keep
       // CLAIM_STARVE_OVERDUE_HOURS old; a non-penalized handle's first), so the guard reaches it however many others wait
       // (Metavert's P1 on #202397) without it, or its handle, counting in the window's turns or shares.
+      // While empty, byte size never affects the window or either starvation guard.
+      // Keep the blob existence join (covering sha256 index), then read sizes ONLY for
+      // the selected receipts in this same statement. Later windows must filter by bytes
+      // before ranking, so retain their full size calculation. Repeated hashes count twice.
+      const sizeExpr = got ? "SUM(b.size)" : "0";
+      const windowSize = got ? "budget_size" : `(SELECT SUM(blob.size)
+        FROM json_each(picked.seqs) item JOIN sub_receipts receipt ON receipt.seq = item.value
+        JOIN sub_blobs blob ON blob.sha256 = receipt.sha256)`;
       const rows = await holding((hd) => this.db.prepare(
         `WITH c AS MATERIALIZED (SELECT g.*, CASE WHEN g.ever = 1 AND g.last_keep < ?3 THEN 1 ELSE 0 END AS starved,
            CASE WHEN w.handle IS NULL THEN 0 ELSE 1 END AS penalized
-         FROM (SELECT q.submission, MIN(q.seq) AS first, COUNT(*) AS files, SUM(b.size) AS size, '[' || GROUP_CONCAT(q.seq) || ']' AS seqs, MIN(r.handle) AS handle,
+         FROM (SELECT q.submission, MIN(q.seq) AS first, COUNT(*) AS files, ${sizeExpr} AS budget_size, '[' || GROUP_CONCAT(q.seq) || ']' AS seqs, MIN(r.handle) AS handle,
            MIN(r.received_at) AS received, MAX(CASE WHEN k.last_at >= ?4 THEN 1 ELSE 0 END) AS failed,
            MAX(CASE WHEN k.seq IS NOT NULL THEN 1 ELSE 0 END) AS ever, MAX(k.last_at) AS last_keep, MIN(COALESCE(k.first_at, k.since)) AS first_keep, MAX(COALESCE(l.n, 0)) AS lapses
          FROM sub_queue q JOIN sub_receipts r ON r.seq = q.seq JOIN sub_blobs b ON b.sha256 = r.sha256
@@ -797,7 +1323,7 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
          LEFT JOIN sub_waste w ON w.handle = lower(g.handle) AND w.until > ?1),
          o AS (SELECT EXISTS (SELECT 1 FROM c WHERE penalized = 0) AS others),
          t AS (SELECT c.*, o.others FROM c CROSS JOIN o WHERE c.penalized = 0 OR o.others = 0),
-         f AS MATERIALIZED (SELECT * FROM t WHERE ?6 = 0 OR (files <= ?7 AND size <= ?8 AND lapses < ?9)),
+         f AS MATERIALIZED (SELECT * FROM t WHERE ?6 = 0 OR (files <= ?7 AND budget_size <= ?8 AND lapses < ?9)),
          p AS MATERIALIZED (SELECT key AS h, value AS taken FROM json_each(?10)),
          cw AS (SELECT EXISTS (SELECT 1 FROM t WHERE failed = 0) AS cw),
          na AS (SELECT MAX(COUNT(DISTINCT lower(handle)), 1) AS na FROM f CROSS JOIN cw WHERE NOT (f.failed = 1 AND cw.cw = 1 AND ?13 + f.files > ?11)),
@@ -808,17 +1334,27 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
              WHEN (f.failed = 1 AND cw.cw = 1 AND ?13 + f.files > ?11) OR (na.na > 1 AND COALESCE(p.taken, 0) + f.files > MAX(?11, (?12 + na.na - 1) / na.na)) THEN 1
              ELSE 0 END AS over
            FROM f CROSS JOIN na CROSS JOIN cw LEFT JOIN p ON p.h = lower(f.handle)
-           WHERE NOT (?6 = 1 AND f.failed = 1 AND cw.cw = 1 AND ?13 + f.files > ?11))
+           WHERE NOT (?6 = 1 AND f.failed = 1 AND cw.cw = 1 AND ?13 + f.files > ?11)),
+         picked AS MATERIALIZED (
          SELECT * FROM (SELECT *, 0 AS guard_only, ROW_NUMBER() OVER (PARTITION BY penalized, over, failed, lower(handle) ORDER BY first) AS turn FROM e
            ORDER BY penalized, over, failed, turn, first LIMIT 200)
          UNION ALL
          SELECT * FROM (SELECT t.*, 1 AS na, 0 AS cw, 0 AS over, 1 AS guard_only, 0 AS turn FROM t WHERE ?6 = 0 AND starved = 1
            AND (NOT EXISTS (SELECT 1 FROM t WHERE ever = 0) OR last_keep <= (SELECT MIN(received) FROM t WHERE ever = 0)) ORDER BY first LIMIT 1)
          UNION ALL
-         SELECT * FROM (SELECT c.*, o.others, 1 AS na, 0 AS cw, 0 AS over, 1 AS guard_only, 0 AS turn FROM c CROSS JOIN o WHERE ?6 = 0 AND starved = 1 AND first_keep <= ?5 ORDER BY penalized, first LIMIT 1)`,
+         SELECT * FROM (SELECT c.*, o.others, 1 AS na, 0 AS cw, 0 AS over, 1 AS guard_only, 0 AS turn FROM c CROSS JOIN o WHERE ?6 = 0 AND starved = 1 AND first_keep <= ?5 ORDER BY penalized, first LIMIT 1))
+         SELECT picked.*, ${windowSize} AS size FROM picked
+         ORDER BY guard_only, penalized, over, failed, turn, first`,
       ).bind(nowIso, receivedBefore, starve, recent, new Date(overdue).toISOString(),
         got > 0 ? 1 : 0, n - got, maxBytes - bytes, LAPSES_ALONE, JSON.stringify(Object.fromEntries(per)), cap, n, refusedTaken, new Date(waited).toISOString(),
         ...(hd ? [hd.since, hd.gen] : [])).all<{ others: number; na: number; cw: number; over: number; submission: string; first: number; files: number; size: number; seqs: string; handle: string; received: string; failed: number; ever: number; starved: number; last_keep: string; first_keep: string | null; lapses: number; penalized: number; guard_only: number; turn: number }>());
+      // The first candidate scan may time out. Only register after it succeeds (even for
+      // an empty window), before touching any share slot or acquiring any file. Racing
+      // requests must still win this single insert, and each UPDATE rechecks eligibility.
+      if (round === 0) {
+        const fresh = changes(await this.db.prepare("INSERT OR IGNORE INTO sub_claim_ids (claim, at) VALUES (?, ?)").bind(claim, nowIso).run());
+        if (!fresh) return replay();
+      }
       const win = rows.results.filter((g) => !Number(g.guard_only));
       const extra = rows.results.filter((g) => Number(g.guard_only) === 1 && !win.some((x) => x.submission === g.submission));
       // A penalized handle (waste rate) is at the back: while any other handle's submission is a candidate, its
@@ -908,7 +1444,7 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
       if (!progressed) { if (got > 0 || !capHeld || capOff) break; capOff = true; } else capOff = false;   // (one fill round at a time)
     }
     if (got) await record();
-    return this.withGroups((await held()).results.map(toQueueFile));
+    return this.serveClaim(claim, (await held()).results, now, opts.onUnserved);
   }
   /**
    * Lapsed leases (claimed, the lease run out, no report), found by a claim: back to the queue with the claim's attempt
@@ -1022,7 +1558,8 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
    * index sub_queue_hold by due time; written only while still queued, due and with the same reason (a concurrent claim
    * or report wins). Returns how many were held.
    */
-  async holdBlocked(open: ReadonlySet<number>, now: Date): Promise<number> {
+  /** Returns held (rows moved on), due (rows read), open (behind an open #N), freed (dropped for a due sibling). */
+  async holdBlocked(open: ReadonlySet<number>, now: Date): Promise<{ held: number; due: number; open: number; freed: number }> {
     await this.init();
     const nowIso = now.toISOString(), until = new Date(now.getTime() + ORDER_HOLD_SECONDS * 1000).toISOString();
     // (a claim id is cYYYYMMDDHHMMSS...: the receipts first claimed before `week` are left to the job's week rule, and so
@@ -1030,35 +1567,59 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
     // first try cannot be read here)
     const week = "c" + new Date(now.getTime() - (7 * 86400 - ORDER_HOLD_WEEK_MARGIN) * 1000).toISOString().replace(/[-:T]/g, "").slice(0, 14);
     const due = await this.db.prepare(
-      `SELECT q.seq AS seq, q.submission AS submission, q.reason AS reason FROM sub_queue q INDEXED BY sub_queue_hold
+      `SELECT q.seq AS seq, q.submission AS submission, q.reason AS reason, (SELECT r.path FROM sub_receipts r WHERE r.seq = q.seq) AS path
+       FROM sub_queue q INDEXED BY sub_queue_hold
        WHERE q.state = 'queued' AND ${HOLD_RANGES.replace(/reason/g, "q.reason")} AND q.retry_at <= ?1
          AND NOT EXISTS (SELECT 1 FROM sub_claim_files cf WHERE cf.seq = q.seq
-           AND (cf.claim < ?2 OR cf.claim > ?4 OR cf.claim NOT GLOB 'c[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]*'
+           AND (cf.claim < ?2 OR cf.claim > ?4 OR NOT (substr(cf.claim, 1, 1) = 'c' AND length(cf.claim) >= 15 AND substr(cf.claim, 2, 14) NOT GLOB '*[^0-9]*')
              OR ${claimTimeBad("cf.claim")}))
        ORDER BY q.retry_at, q.seq LIMIT ?3`,
-    ).bind(nowIso, week, ORDER_HOLD_SCAN, "c" + nowIso.replace(/[-:T]/g, "").slice(0, 14) + "~").all<{ seq: number; submission: string; reason: string | null }>();
-    const pick = new Map<number, { sub: string; reason: string }>();
+    ).bind(nowIso, week, ORDER_HOLD_SCAN, "c" + nowIso.replace(/[-:T]/g, "").slice(0, 14) + "~").all<{ seq: number; submission: string; reason: string | null; path: string | null }>();
+    const pick = new Map<number, { sub: string; reason: string; path: string }>();
     for (const x of due.results) {
       const reason = String(x.reason ?? "");
       const lo = reason.startsWith(BLOCKER_HAS) ? BLOCKER_HAS : reason.startsWith(BLOCKER_PR) ? BLOCKER_PR : "";
       const m = lo ? /^([1-9][0-9]{0,8})\)/.exec(reason.slice(lo.length)) : null;
-      if (m && open.has(Number(m[1]))) pick.set(Number(x.seq), { sub: String(x.submission), reason });
+      if (m && open.has(Number(m[1]))) pick.set(Number(x.seq), { sub: String(x.submission), reason, path: String(x.path ?? "") });
     }
-    if (!pick.size) return 0;
+    if (!pick.size) return { held: 0, due: due.results.length, open: 0, freed: 0 };
     // a submission is held only when every file of it that is due now is held (else its other files would wait behind it)
     const subs = [...new Set([...pick.values()].map((x) => x.sub))];
     const free = new Set<string>();
     for (let i = 0; i < subs.length; i += 500) {
       // (driven by the candidates: each submission's rows by sub_queue_submission, never a read of the queue)
       const r = await this.db.prepare(
-        `SELECT q.seq AS seq, q.submission AS submission FROM json_each(?1) s CROSS JOIN sub_queue q INDEXED BY sub_queue_submission
-           ON q.submission = s.value
+        `SELECT q.seq AS seq, q.submission AS submission, q.state AS state, q.reason AS reason,
+           (SELECT r.path FROM sub_receipts r WHERE r.seq = q.seq) AS path
+         FROM json_each(?1) s CROSS JOIN sub_queue q INDEXED BY sub_queue_submission ON q.submission = s.value
          WHERE (q.state = 'queued' AND (q.retry_at IS NULL OR q.retry_at <= ?2)) OR (q.state = 'claimed' AND q.claim_until < ?2)`,
-      ).bind(JSON.stringify(subs.slice(i, i + 500)), nowIso).all<{ seq: number; submission: string }>();
-      for (const x of r.results) if (!pick.has(Number(x.seq))) free.add(String(x.submission));
+      ).bind(JSON.stringify(subs.slice(i, i + 500)), nowIso).all<{ seq: number; submission: string; state: string; reason: string | null; path: string | null }>();
+      // (a queued file deferred only because its statement or reduction waits, tools/site_batch.sh defer_dependents "its
+      // <path> waits", is no free sibling when that path is a file of the same submission held here, or another such
+      // dependent of it (a statement, reduction, proof chain): it waits with it. Anything else frees the submission)
+      const bySub = new Map<string, { seq: number; state: string; reason: string; path: string }[]>();
+      for (const x of r.results) {
+        if (pick.has(Number(x.seq))) continue;
+        const k = String(x.submission);
+        bySub.set(k, [...(bySub.get(k) ?? []), { seq: Number(x.seq), state: String(x.state), reason: String(x.reason ?? ""), path: String(x.path ?? "") }]);
+      }
+      for (const [k, others] of bySub) {
+        const waiting = new Set([...pick.values()].filter((v) => v.sub === k && v.path).map((v) => v.path));
+        let left = others, moved = true;
+        while (left.length && moved) {
+          moved = false;
+          left = left.filter((o) => {
+            const m = DEPENDENT_WAIT_RE.exec(o.reason);
+            if (o.state === "queued" && m && o.path && waiting.has(m[1])) { waiting.add(o.path); moved = true; return false; }
+            return true;
+          });
+        }
+        if (left.length) free.add(k);
+      }
     }
     const rows = [...pick].filter(([, v]) => !free.has(v.sub)).map(([seq, v]) => [seq, v.reason]);
-    if (!rows.length) return 0;
+    const stats = { due: due.results.length, open: pick.size, freed: pick.size - rows.length };
+    if (!rows.length) return { held: 0, ...stats };
     // still queued, still due, the same reason (a concurrent report or claim wins): the candidates joined by primary key,
     // HOLD_CHUNK a statement, one batch
     const stmts = [];
@@ -1071,7 +1632,7 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
     }
     let held = 0;
     for (const out of await this.db.batch(stmts)) held += changes(out);
-    return held;
+    return { held, ...stats };
   }
   /**
    * The open batches that queued receipts wait behind, from the deferral reasons tools/site_batch.sh reports ("an earlier
@@ -1109,6 +1670,9 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
     return [...n].map(([pr, v]) => ({ pr, files: v.files, authors: v.who.size }))
       .sort((a, b) => b.authors - a.authors || b.files - a.files || a.pr - b.pr).slice(0, Math.max(0, limit));
   }
+  // Both earliest queries start with a bounded list of paths. Pin that order with CROSS JOIN,
+  // otherwise SQLite can start from every queued/claimed receipt even for a single path.
+  // seq is the queue's primary key. Keep the explicit order and case-insensitive author rules.
   async earliestOutstanding(paths: string[], by: string) {
     await this.init();
     const out = new Map<string, { seq: number; handle: string; receivedAt: string }>();
@@ -1116,7 +1680,7 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
     for (let i = 0; i < uniq.length; i += 90) {
       const chunk = uniq.slice(i, i + 90);
       const r = await this.db.prepare(
-        `SELECT r.path, r.seq, r.handle, r.received_at FROM sub_receipts r JOIN sub_queue q ON q.seq = r.seq
+        `SELECT r.path, r.seq, r.handle, r.received_at FROM sub_receipts r INDEXED BY sub_receipts_path CROSS JOIN sub_queue q ON q.seq = r.seq
          WHERE r.path IN (${chunk.map(() => "?").join(",")}) AND q.state IN ('queued', 'claimed') AND r.handle != ? COLLATE NOCASE
          ORDER BY r.seq`,
       ).bind(...chunk, by).all<{ path: string; seq: number; handle: string; received_at: string }>();
@@ -1141,7 +1705,7 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
       // thousands of outstanding receipts made single calls read up to ~57M rows and run ~10 s each; D1 runs one query at
       // a time, so every other read queued behind them and answered 503 desk_unavailable. Same rows as before.
       const r = await this.db.prepare(
-        `WITH o AS (SELECT r.path, r.seq, r.handle, r.received_at FROM sub_receipts r JOIN sub_queue q ON q.seq = r.seq
+        `WITH o AS (SELECT r.path, r.seq, r.handle, r.received_at FROM sub_receipts r INDEXED BY sub_receipts_path CROSS JOIN sub_queue q ON q.seq = r.seq
                     WHERE r.path IN (${chunk.map(() => "?").join(",")}) AND q.state IN ('queued', 'claimed')),
               w AS (SELECT o.*, ROW_NUMBER() OVER (PARTITION BY o.path ORDER BY o.seq) AS rn,
                       FIRST_VALUE(o.handle) OVER (PARTITION BY o.path ORDER BY o.seq) AS fh FROM o),
@@ -1694,9 +2258,11 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
           if (!take.length) { stopBefore = seq; break; }   // the byte budget: the rest next time
           bytes += sum;
           const r = await this.db.prepare(
-            "SELECT r.seq, b.content FROM sub_receipts r JOIN sub_blobs b ON b.sha256 = r.sha256 WHERE r.seq IN (SELECT value FROM json_each(?))",
-          ).bind(JSON.stringify(take)).all<{ seq: number; content: string }>();
-          for (const x of r.results) lens.set(Number(x.seq), o.normLen(x.content));
+            "SELECT r.seq, r.sha256, b.content, b.store AS blob_store FROM sub_receipts r JOIN sub_blobs b ON b.sha256 = r.sha256 WHERE r.seq IN (SELECT value FROM json_each(?))",
+          ).bind(JSON.stringify(take)).all<{ seq: number; sha256: string; content: string; blob_store: string | null }>();
+          // (a body in the bucket that cannot be read now: left alone, as one whose bytes are gone)
+          const { rows: bodies, missing } = await this.fillBodies(r.results);
+          for (const x of bodies) if (!missing.has(x.sha256)) lens.set(Number(x.seq), o.normLen(x.content));
           for (const t of take) if (!lens.has(t)) lens.set(t, -1);   // (its bytes gone: left alone)
         }
         const mine = lens.get(seq)!, cur = Number(h.norm_len);
@@ -1786,8 +2352,12 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
   }
   async receiptForCredit(seq: number): Promise<CreditReceipt | null> {
     await this.init();
-    const x = await this.db.prepare(`${QUEUE_SELECT} WHERE q.seq = ?`).bind(seq).first<QueueRow>();
-    return x ? { ...toQueueFile(x), state: String(x.state), landedSha: x.landed_sha ?? null } : null;
+    const row = await this.db.prepare(`${CREDIT_SELECT} WHERE q.seq = ?`).bind(seq)
+      .first<QueueRow & { landed_at?: string | null }>();
+    if (!row) return null;
+    // a body in the bucket that cannot be read now: none (bodyUnavailable), never an empty one in its place
+    const { rows: [x], missing } = await this.fillBodies([row]);
+    return { ...toQueueFile(x), state: String(x.state), landedSha: x.landed_sha ?? null, landedAt: x.landed_at ?? null, ...(missing.size ? { bodyUnavailable: true as const } : {}) };
   }
   // --- the index of main (lib/mainindex.ts) ---------------------------------------------------------------------------
   /** The recorded index from one row (null: none, or a full load in progress); `pending` while a sync is in progress. */
@@ -1964,7 +2534,7 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
       .bind(r.main, observed).first<{ d: number }>();
     return dup ? "ok" : "base_mismatch";
   }
-  /** How many receipts stand where: a scan of the queue, so computed at most once a minute per isolate (the public,
+  /** How many receipts stand where: a scan of the queue, so computed at most once every 30 seconds per isolate (the public,
    * unauthenticated GET /api/queue serves it). One scan at a time: requests that find the counts missing or stale while
    * a scan runs wait for that scan instead of starting their own (a burst on a cold isolate costs one scan, not one
    * each); a failed scan is shared by its waiters and the next request starts a new one. */
@@ -1986,4 +2556,126 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
     this.countsMem = { at: now, counts: out };
     return out;
   }
+}
+
+/**
+ * The backfill's switch: a step runs only while SUBMIT_BLOB_BACKFILL is "1" and new bodies go to the bucket
+ * (SUBMIT_BLOB_STORE "hf"; in "d1" or "shadow" D1 keeps receiving bodies, so emptying it would be undone). batch:
+ * SUBMIT_BLOB_BACKFILL_BATCH, a whole number from 1 to BACKFILL_BATCH_MAX, else BACKFILL_BATCH.
+ */
+export function backfillBatch(v: unknown): number {
+  const n = Number(String(v ?? "").trim() || NaN);
+  return Number.isSafeInteger(n) && n >= 1 && n <= BACKFILL_BATCH_MAX ? n : BACKFILL_BATCH;
+}
+export async function blobBackfillStep(store: Pick<D1SubmitStore, "blobBackfillStep">, o: { flag: unknown; mode: BlobStoreMode; batch?: unknown; budgetMs?: number; now?: () => number }): Promise<BackfillStep | BackfillSkip> {
+  if (String(o.flag ?? "").trim() !== "1") return { ran: false, reason: "off" };
+  if (o.mode !== "hf") return { ran: false, reason: "mode" };
+  return store.blobBackfillStep({ batch: backfillBatch(o.batch), budgetMs: o.budgetMs, now: o.now });
+}
+/**
+ * Several steps per cron run (SUBMIT_BLOB_BACKFILL_STEPS, 1 to BACKFILL_STEPS_MAX; 1 = one step a minute, as before):
+ * the steps run one after the other, each exactly blobBackfillStep (its own lease, its own read-back check before any
+ * row is cleared, its own small D1 batch), while all of these hold: a step started less than BACKFILL_RUN_MS after the
+ * run began (each step's budget is cut to what is left of it, so no row starts later); the step before moved rows and
+ * failed none (any failure but the gateway's throttling stops the run, counted and retried by the step as before; a
+ * read-back mismatch always stops it); and the rows tried so far leave room under
+ * BACKFILL_RUN_SUBREQUESTS (BACKFILL_SUBREQUESTS_PER_ROW each: PUT, sent twice at most (once without the checksum the
+ * gateway refused), GET, its redirect, the mirror's put) below
+ * the Workers Paid 10,000 subrequests per invocation (the next step's batch is cut to fit). CPU: each row's bytes are
+ * hashed about 3 times, at most BACKFILL_MAX_BYTES a step. D1: about 6 queries a step (the writes in one batch, which
+ * counts as one query), so 20 steps stay far under the 1,000 queries per invocation.
+ *
+ * BACKFILL_RUN_MS is 110 s (45 s before): the cron fires every minute and a cron invocation may last 15 minutes, so a
+ * run carries on through the next minute (whose run finds the lease taken and returns at once: "busy") and the next
+ * run starts at most about 10 s after this one ends: the bucket is written about 90% of the time instead of 75%. A step
+ * is still one step under its 90 s lease (its budget, BACKFILL_BUDGET_MS, plus the bucket timeouts).
+ *
+ * The gateway's throttling (a step stopped "throttled": a 429 or 503, S3 SlowDown, no Retry-After given) no longer
+ * ends the run at once: the run waits BACKFILL_THROTTLE_PAUSE_MS (doubled at each one) and goes on with the next step,
+ * at most BACKFILL_THROTTLE_PAUSES times a run (then it stops "throttled", as before). The rows the throttled step could
+ * not put are retried later by the steps, as before (sub_blob_backfill_retry); nothing is cleared without its proof.
+ * Each pause is jittered (backfillPauseMs: a random wait between half and all of the doubled pause, so runs throttled at
+ * the same time do not all come back at once) and never shorter than the gateway's Retry-After; a Retry-After longer
+ * than BACKFILL_RETRY_AFTER_MAX_MS, or one that does not fit in the run's time, stops the run "throttled" (the next cron
+ * run carries on from the cursor).
+ */
+export const BACKFILL_STEPS = 1, BACKFILL_STEPS_MAX = 20, BACKFILL_RUN_MS = 110_000, BACKFILL_STEP_MIN_MS = 2_000;
+export const BACKFILL_RUN_SUBREQUESTS = 9_000, BACKFILL_SUBREQUESTS_PER_ROW = 5;
+export const BACKFILL_THROTTLE_PAUSE_MS = 8_000, BACKFILL_THROTTLE_PAUSES = 3, BACKFILL_RETRY_AFTER_MAX_MS = 60_000;
+/**
+ * The pause after the n-th throttled step (n from 0): equal jitter over pauseMs * 2^n (from half of it to all of it),
+ * and at least the gateway's Retry-After (whole seconds); null when that Retry-After is past BACKFILL_RETRY_AFTER_MAX_MS.
+ */
+export function backfillPauseMs(n: number, pauseMs: number, retryAfter: string | null | undefined, random: () => number = Math.random): number | null {
+  const base = pauseMs * 2 ** n;
+  const jittered = Math.floor(base / 2 + Math.min(1, Math.max(0, random())) * (base / 2));
+  const ra = retryAfter != null && /^\d{1,6}$/.test(String(retryAfter).trim()) ? Number(String(retryAfter).trim()) * 1000 : null;
+  if (ra !== null && ra > BACKFILL_RETRY_AFTER_MAX_MS) return null;
+  return Math.max(jittered, ra ?? 0);
+}
+/** A cron run of the backfill: the steps it ran, summed (counts only), why it stopped, and the last step. */
+export type BackfillRun = {
+  ran: true; steps: number; picked: number; attempted: number; moved: number; bytes: number; created: number; existed: number;
+  failed: number; mismatch: number; ms: number; done: boolean; remainingAtMost: number;
+  stopped: "steps" | "time" | "failed" | "throttled" | "end" | "busy" | "subrequests" | "idle" | "closed";
+  /** The pauses after a throttled step (BACKFILL_THROTTLE_PAUSE_MS). */
+  pauses: number;
+  last: BackfillStep;
+};
+/** SUBMIT_BLOB_BACKFILL_STEPS: a whole number from 1 to BACKFILL_STEPS_MAX, else BACKFILL_STEPS. */
+export function backfillSteps(v: unknown): number {
+  const n = Number(String(v ?? "").trim() || NaN);
+  return Number.isSafeInteger(n) && n >= 1 && n <= BACKFILL_STEPS_MAX ? n : BACKFILL_STEPS;
+}
+const sleepMs = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+export async function blobBackfillRun(
+  store: Pick<D1SubmitStore, "blobBackfillStep">,
+  o: { flag: unknown; mode: BlobStoreMode; batch?: unknown; steps?: unknown; runMs?: number; budgetMs?: number; now?: () => number;
+    onStep?: (s: BackfillStep) => void; stillOpen?: () => Promise<boolean>;
+    /** At most this many pauses after a throttled step (BACKFILL_THROTTLE_PAUSES); 0: a throttled step ends the run. */
+    throttlePauses?: number; pauseMs?: number; sleep?: (ms: number) => Promise<void>;
+    /** The pauses' jitter (backfillPauseMs); Math.random by default. */
+    random?: () => number },
+): Promise<BackfillRun | BackfillSkip> {
+  const clock = o.now ?? Date.now, t0 = clock();
+  const steps = backfillSteps(o.steps), batch = backfillBatch(o.batch), runMs = o.runMs ?? BACKFILL_RUN_MS;
+  const pausesMax = Math.max(0, Math.floor(o.throttlePauses ?? BACKFILL_THROTTLE_PAUSES)), pauseMs = o.pauseMs ?? BACKFILL_THROTTLE_PAUSE_MS;
+  const sleep = o.sleep ?? sleepMs;
+  const rowsMax = Math.floor(BACKFILL_RUN_SUBREQUESTS / BACKFILL_SUBREQUESTS_PER_ROW);
+  let run: BackfillRun | null = null;
+  for (let i = 0; i < steps; i++) {
+    const left = runMs - (clock() - t0);
+    if (run && left < BACKFILL_STEP_MIN_MS) { run.stopped = "time"; break; }
+    const room = rowsMax - (run?.attempted ?? 0);
+    if (run && room < 1) { run.stopped = "subrequests"; break; }
+    if (run && o.stillOpen && !(await o.stillOpen())) { run.stopped = "closed"; break; }
+    const s = await blobBackfillStep(store, {
+      flag: o.flag, mode: o.mode, batch: Math.min(batch, room), budgetMs: Math.max(0, Math.min(o.budgetMs ?? BACKFILL_BUDGET_MS, left)), now: o.now,
+    });
+    if (!s.ran) {
+      if (!run) return s;
+      run.stopped = "busy";   // (another run holds the lease: it carries on from the cursor)
+      break;
+    }
+    o.onStep?.(s);
+    run = run ?? { ran: true, steps: 0, picked: 0, attempted: 0, moved: 0, bytes: 0, created: 0, existed: 0, failed: 0, mismatch: 0, ms: 0, done: false, remainingAtMost: 0, stopped: "steps", pauses: 0, last: s };
+    run.steps++;
+    for (const k of ["picked", "attempted", "moved", "bytes", "created", "existed", "failed", "mismatch"] as const) run[k] += s[k];
+    run.done = s.done; run.remainingAtMost = s.remainingAtMost; run.last = s; run.stopped = "steps";
+    if (s.mismatch > 0) { run.stopped = "failed"; break; }
+    if (s.throttle || s.stopped === "throttled") {
+      // (the gateway said slow down: wait, then the next step, while the pauses and the time last)
+      const wait = backfillPauseMs(run.pauses, pauseMs, s.throttle?.retryAfter, o.random);
+      if (wait === null || run.pauses >= pausesMax || i + 1 >= steps || runMs - (clock() - t0) - wait < BACKFILL_STEP_MIN_MS) { run.stopped = "throttled"; break; }
+      run.pauses++;
+      await sleep(wait);
+      continue;
+    }
+    if (s.failed > 0) { run.stopped = "failed"; break; }
+    if (s.done || s.stopped === "end") { run.stopped = "end"; break; }
+    if (s.stopped === "budget") { run.stopped = "time"; break; }
+    if (s.moved === 0) { run.stopped = "idle"; break; }
+  }
+  if (run) run.ms = clock() - t0;
+  return run!;
 }

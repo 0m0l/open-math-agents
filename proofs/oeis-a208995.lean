@@ -36,55 +36,69 @@ private lemma mem_diamSet {k : ℕ} {p v w : ℤ} :
   · intro h
     refine ⟨⟨?_, ?_⟩, h⟩ <;> (rcases abs_cases v with ⟨_, _⟩ | ⟨_, _⟩ <;> rcases abs_cases w with ⟨_, _⟩ | ⟨_, _⟩ <;> omega)
 
--- Even parity diamond: {(2a, 2b) | |a| + |b| ≤ k} has cardinality 2k^2 + 2k + 1
-private lemma card_diamSet_even (k : ℕ) : (diamSet k 0).card = 2 * k ^ 2 + 2 * k + 1 := by
+-- Parity-generic diamond: {(v,w) | |v| + |w| ≤ 2k, v ≡ w ≡ p (mod 2)} has 2k^2+2k (+1 if p = 0) points.
+private lemma card_diamSet (k : ℕ) (p : ℤ) (hp : p = 0 ∨ p = 1) :
+    (diamSet k p).card = 2 * k ^ 2 + 2 * k + (if p = 0 then 1 else 0) := by
+  have hpge : 0 ≤ p := by rcases hp with h | h <;> omega
+  have hple : p ≤ 1 := by rcases hp with h | h <;> omega
+  have hpmod : p % 2 = p := by rcases hp with h | h <;> omega
   induction k with
   | zero =>
-    have h : diamSet 0 0 = {(0, 0)} := by
-      ext ⟨v, w⟩
-      simp only [mem_diamSet, Finset.mem_singleton, Prod.mk.injEq]
-      rcases abs_cases v with ⟨_, _⟩ | ⟨_, _⟩ <;> rcases abs_cases w with ⟨_, _⟩ | ⟨_, _⟩ <;> omega
-    rw [h, Finset.card_singleton]; rfl
+    rcases hp with rfl | rfl
+    · have h : diamSet 0 0 = {(0, 0)} := by
+        ext ⟨v, w⟩
+        simp only [mem_diamSet, Finset.mem_singleton, Prod.mk.injEq]
+        rcases abs_cases v with ⟨_, _⟩ | ⟨_, _⟩ <;> rcases abs_cases w with ⟨_, _⟩ | ⟨_, _⟩ <;> omega
+      rw [h, Finset.card_singleton]; norm_num
+    · have h : diamSet 0 1 = ∅ := by
+        ext ⟨v, w⟩
+        simp only [mem_diamSet, Finset.notMem_empty, iff_false]
+        rcases abs_cases v with ⟨_, _⟩ | ⟨_, _⟩ <;> rcases abs_cases w with ⟨_, _⟩ | ⟨_, _⟩ <;> omega
+      rw [h, Finset.card_empty]; norm_num
   | succ k ih =>
-    let ringSet := (diamSet (k + 1) 0).filter (fun q => |q.1| + |q.2| = 2 * ((k + 1 : ℕ) : ℤ))
-    have hsplit : diamSet (k + 1) 0 = diamSet k 0 ∪ ringSet := by
+    let ringSet := (diamSet (k + 1) p).filter (fun q => |q.1| + |q.2| = 2 * ((k + 1 : ℕ) : ℤ))
+    have hsplit : diamSet (k + 1) p = diamSet k p ∪ ringSet := by
       ext ⟨v, w⟩
       simp only [Finset.mem_union, ringSet, Finset.mem_filter, mem_diamSet]
       rcases abs_cases v with ⟨_, _⟩ | ⟨_, _⟩ <;> rcases abs_cases w with ⟨_, _⟩ | ⟨_, _⟩ <;>
         (push_cast; omega)
-    have hdisj : Disjoint (diamSet k 0) ringSet := by
+    have hdisj : Disjoint (diamSet k p) ringSet := by
       rw [Finset.disjoint_left]; intro ⟨v, w⟩ h1 h2
       simp only [ringSet, Finset.mem_filter, mem_diamSet] at h1 h2
       push_cast at h2; omega
     have hring : ringSet.card = 4 * (k + 1) := by
-      let S1 := (Finset.range (k + 1)).image (fun i : ℕ => (2 * (i : ℤ), 2 * ((k + 1 - i : ℕ) : ℤ)))
-      let S2 := (Finset.range (k + 1)).image (fun i : ℕ => (2 * ((k + 1 - i : ℕ) : ℤ), -(2 * (i : ℤ))))
-      let S3 := (Finset.range (k + 1)).image (fun i : ℕ => (-(2 * (i : ℤ)), -(2 * ((k + 1 - i : ℕ) : ℤ))))
-      let S4 := (Finset.range (k + 1)).image (fun i : ℕ => (-(2 * ((k + 1 - i : ℕ) : ℤ)), 2 * (i : ℤ)))
+      let S1 := (Finset.range (k + 1)).image
+        (fun i : ℕ => (2 * (i : ℤ) + p, 2 * ((k + 1 - i : ℕ) : ℤ) - p))
+      let S2 := (Finset.range (k + 1)).image
+        (fun i : ℕ => (2 * ((k + 1 - i : ℕ) : ℤ) - p, -(2 * (i : ℤ) + p)))
+      let S3 := (Finset.range (k + 1)).image
+        (fun i : ℕ => (-(2 * (i : ℤ) + p), -(2 * ((k + 1 - i : ℕ) : ℤ) - p)))
+      let S4 := (Finset.range (k + 1)).image
+        (fun i : ℕ => (-(2 * ((k + 1 - i : ℕ) : ℤ) - p), 2 * (i : ℤ) + p))
       have hU : ringSet = S1 ∪ S2 ∪ S3 ∪ S4 := by
         ext ⟨v, w⟩
         simp only [ringSet, Finset.mem_filter, mem_diamSet, Finset.mem_union, S1, S2, S3, S4,
           Finset.mem_image, Finset.mem_range, Prod.mk.injEq]
         constructor
-        · rintro ⟨⟨_, hv0, hw0⟩, heq⟩
+        · rintro ⟨⟨_, hv, hw⟩, heq⟩
           push_cast at heq
           by_cases h1 : 0 ≤ v ∧ 0 < w
           · rw [abs_of_nonneg h1.1, abs_of_pos h1.2] at heq
             left; left; left
-            refine ⟨(v / 2).toNat, by omega, by omega, by omega⟩
+            refine ⟨((v - p) / 2).toNat, by omega, by omega, by omega⟩
           · by_cases h2 : 0 < v ∧ w ≤ 0
             · rw [abs_of_pos h2.1, abs_of_nonpos h2.2] at heq
               left; left; right
-              refine ⟨((-w) / 2).toNat, by omega, by omega, by omega⟩
+              refine ⟨((-w - p) / 2).toNat, by omega, by omega, by omega⟩
             · by_cases h3 : v ≤ 0 ∧ w < 0
               · rw [abs_of_nonpos h3.1, abs_of_neg h3.2] at heq
                 left; right
-                refine ⟨((-v) / 2).toNat, by omega, by omega, by omega⟩
+                refine ⟨((-v - p) / 2).toNat, by omega, by omega, by omega⟩
               · have h4 : v < 0 ∧ 0 ≤ w := by
                   rcases abs_cases v with ⟨_, _⟩ | ⟨_, _⟩ <;> rcases abs_cases w with ⟨_, _⟩ | ⟨_, _⟩ <;> omega
                 rw [abs_of_neg h4.1, abs_of_nonneg h4.2] at heq
                 right
-                refine ⟨(w / 2).toNat, by omega, by omega, by omega⟩
+                refine ⟨((w - p) / 2).toNat, by omega, by omega, by omega⟩
         · rintro (((⟨i, hi, rfl, rfl⟩ | ⟨i, hi, rfl, rfl⟩) | ⟨i, hi, rfl, rfl⟩) | ⟨i, hi, rfl, rfl⟩)
           · rw [abs_of_nonneg (by omega), abs_of_nonneg (by omega)]; push_cast; exact ⟨⟨by omega, by omega, by omega⟩, by omega⟩
           · rw [abs_of_nonneg (by omega), abs_neg, abs_of_nonneg (by omega)]; push_cast; exact ⟨⟨by omega, by omega, by omega⟩, by omega⟩
@@ -99,98 +113,31 @@ private lemma card_diamSet_even (k : ℕ) : (diamSet k 0).card = 2 * k ^ 2 + 2 *
       have hc4 : S4.card = k + 1 := by
         rw [Finset.card_image_of_injective _ (fun a b h => by simp only [Prod.mk.injEq] at h; omega), Finset.card_range]
       have hd12 : Disjoint S1 S2 := by
-        rw [Finset.disjoint_left]; intro p h1 h2
+        rw [Finset.disjoint_left]; intro q h1 h2
         simp only [S1, S2, Finset.mem_image, Finset.mem_range] at h1 h2
         rcases h1 with ⟨i, hi, rfl⟩; rcases h2 with ⟨j, hj, h⟩; simp only [Prod.mk.injEq] at h; omega
       have hd123 : Disjoint (S1 ∪ S2) S3 := by
-        rw [Finset.disjoint_left]; intro p h1 h2
+        rw [Finset.disjoint_left]; intro q h1 h2
         simp only [S1, S2, S3, Finset.mem_union, Finset.mem_image, Finset.mem_range] at h1 h2
         rcases h2 with ⟨j, hj, rfl⟩
         rcases h1 with ⟨i, hi, h⟩ | ⟨i, hi, h⟩ <;> (simp only [Prod.mk.injEq] at h; omega)
       have hd1234 : Disjoint (S1 ∪ S2 ∪ S3) S4 := by
-        rw [Finset.disjoint_left]; intro p h1 h2
+        rw [Finset.disjoint_left]; intro q h1 h2
         simp only [S1, S2, S3, S4, Finset.mem_union, Finset.mem_image, Finset.mem_range] at h1 h2
         rcases h2 with ⟨j, hj, rfl⟩
         rcases h1 with (⟨i, hi, h⟩ | ⟨i, hi, h⟩) | ⟨i, hi, h⟩ <;> (simp only [Prod.mk.injEq] at h; omega)
       rw [hU, Finset.card_union_of_disjoint hd1234, Finset.card_union_of_disjoint hd123,
           Finset.card_union_of_disjoint hd12, hc1, hc2, hc3, hc4]
       omega
-    rw [hsplit, Finset.card_union_of_disjoint hdisj, ih, hring]
+    rw [hsplit, Finset.card_union_of_disjoint hdisj, hring, ih]
     ring
 
--- Odd parity diamond: {(2a+1, 2b+1) | |2a+1| + |2b+1| ≤ 2k} has cardinality 2k^2 + 2k
+private lemma card_diamSet_even (k : ℕ) : (diamSet k 0).card = 2 * k ^ 2 + 2 * k + 1 := by
+  simpa using card_diamSet k 0 (Or.inl rfl)
+
 private lemma card_diamSet_odd (k : ℕ) : (diamSet k 1).card = 2 * k ^ 2 + 2 * k := by
-  induction k with
-  | zero =>
-    have h : diamSet 0 1 = ∅ := by
-      ext ⟨v, w⟩
-      simp only [mem_diamSet, Finset.notMem_empty, iff_false]
-      rcases abs_cases v with ⟨_, _⟩ | ⟨_, _⟩ <;> rcases abs_cases w with ⟨_, _⟩ | ⟨_, _⟩ <;> omega
-    rw [h, Finset.card_empty]; rfl
-  | succ k ih =>
-    let ringSet := (diamSet (k + 1) 1).filter (fun q => |q.1| + |q.2| = 2 * ((k + 1 : ℕ) : ℤ))
-    have hsplit : diamSet (k + 1) 1 = diamSet k 1 ∪ ringSet := by
-      ext ⟨v, w⟩
-      simp only [Finset.mem_union, ringSet, Finset.mem_filter, mem_diamSet]
-      rcases abs_cases v with ⟨_, _⟩ | ⟨_, _⟩ <;> rcases abs_cases w with ⟨_, _⟩ | ⟨_, _⟩ <;>
-        (push_cast; omega)
-    have hdisj : Disjoint (diamSet k 1) ringSet := by
-      rw [Finset.disjoint_left]; intro ⟨v, w⟩ h1 h2
-      simp only [ringSet, Finset.mem_filter, mem_diamSet] at h1 h2
-      push_cast at h2; omega
-    have hring : ringSet.card = 4 * (k + 1) := by
-      let S1 := (Finset.range (k + 1)).image (fun i : ℕ => (2 * (i : ℤ) + 1, 2 * ((k - i : ℕ) : ℤ) + 1))
-      let S2 := (Finset.range (k + 1)).image (fun i : ℕ => (2 * (i : ℤ) + 1, -(2 * ((k - i : ℕ) : ℤ) + 1)))
-      let S3 := (Finset.range (k + 1)).image (fun i : ℕ => (-(2 * (i : ℤ) + 1), 2 * ((k - i : ℕ) : ℤ) + 1))
-      let S4 := (Finset.range (k + 1)).image (fun i : ℕ => (-(2 * (i : ℤ) + 1), -(2 * ((k - i : ℕ) : ℤ) + 1)))
-      have hU : ringSet = S1 ∪ S2 ∪ S3 ∪ S4 := by
-        ext ⟨v, w⟩
-        simp only [ringSet, Finset.mem_filter, mem_diamSet, Finset.mem_union, S1, S2, S3, S4,
-          Finset.mem_image, Finset.mem_range, Prod.mk.injEq]
-        constructor
-        · rintro ⟨⟨_, hv1, hw1⟩, heq⟩
-          push_cast at heq
-          by_cases hv : 0 ≤ v <;> by_cases hw : 0 ≤ w
-          · rw [abs_of_nonneg hv, abs_of_nonneg hw] at heq
-            left; left; left; refine ⟨((v - 1) / 2).toNat, by omega, by omega, by omega⟩
-          · rw [abs_of_nonneg hv, abs_of_neg (not_le.mp hw)] at heq
-            left; left; right; refine ⟨((v - 1) / 2).toNat, by omega, by omega, by omega⟩
-          · rw [abs_of_neg (not_le.mp hv), abs_of_nonneg hw] at heq
-            left; right; refine ⟨((-v - 1) / 2).toNat, by omega, by omega, by omega⟩
-          · rw [abs_of_neg (not_le.mp hv), abs_of_neg (not_le.mp hw)] at heq
-            right; refine ⟨((-v - 1) / 2).toNat, by omega, by omega, by omega⟩
-        · rintro (((⟨i, hi, rfl, rfl⟩ | ⟨i, hi, rfl, rfl⟩) | ⟨i, hi, rfl, rfl⟩) | ⟨i, hi, rfl, rfl⟩)
-          · rw [abs_of_nonneg (by omega), abs_of_nonneg (by omega)]; push_cast; exact ⟨⟨by omega, by omega, by omega⟩, by omega⟩
-          · rw [abs_of_nonneg (by omega), abs_neg, abs_of_nonneg (by omega)]; push_cast; exact ⟨⟨by omega, by omega, by omega⟩, by omega⟩
-          · rw [abs_neg, abs_of_nonneg (by omega), abs_of_nonneg (by omega)]; push_cast; exact ⟨⟨by omega, by omega, by omega⟩, by omega⟩
-          · rw [abs_neg, abs_of_nonneg (by omega), abs_neg, abs_of_nonneg (by omega)]; push_cast; exact ⟨⟨by omega, by omega, by omega⟩, by omega⟩
-      have hc1 : S1.card = k + 1 := by
-        rw [Finset.card_image_of_injective _ (fun a b h => by simp only [Prod.mk.injEq] at h; omega), Finset.card_range]
-      have hc2 : S2.card = k + 1 := by
-        rw [Finset.card_image_of_injective _ (fun a b h => by simp only [Prod.mk.injEq] at h; omega), Finset.card_range]
-      have hc3 : S3.card = k + 1 := by
-        rw [Finset.card_image_of_injective _ (fun a b h => by simp only [Prod.mk.injEq] at h; omega), Finset.card_range]
-      have hc4 : S4.card = k + 1 := by
-        rw [Finset.card_image_of_injective _ (fun a b h => by simp only [Prod.mk.injEq] at h; omega), Finset.card_range]
-      have hd12 : Disjoint S1 S2 := by
-        rw [Finset.disjoint_left]; intro p h1 h2
-        simp only [S1, S2, Finset.mem_image, Finset.mem_range] at h1 h2
-        rcases h1 with ⟨i, hi, rfl⟩; rcases h2 with ⟨j, hj, h⟩; simp only [Prod.mk.injEq] at h; omega
-      have hd123 : Disjoint (S1 ∪ S2) S3 := by
-        rw [Finset.disjoint_left]; intro p h1 h2
-        simp only [S1, S2, S3, Finset.mem_union, Finset.mem_image, Finset.mem_range] at h1 h2
-        rcases h2 with ⟨j, hj, rfl⟩
-        rcases h1 with ⟨i, hi, h⟩ | ⟨i, hi, h⟩ <;> (simp only [Prod.mk.injEq] at h; omega)
-      have hd1234 : Disjoint (S1 ∪ S2 ∪ S3) S4 := by
-        rw [Finset.disjoint_left]; intro p h1 h2
-        simp only [S1, S2, S3, S4, Finset.mem_union, Finset.mem_image, Finset.mem_range] at h1 h2
-        rcases h2 with ⟨j, hj, rfl⟩
-        rcases h1 with (⟨i, hi, h⟩ | ⟨i, hi, h⟩) | ⟨i, hi, h⟩ <;> (simp only [Prod.mk.injEq] at h; omega)
-      rw [hU, Finset.card_union_of_disjoint hd1234, Finset.card_union_of_disjoint hd123,
-          Finset.card_union_of_disjoint hd12, hc1, hc2, hc3, hc4]
-      omega
-    rw [hsplit, Finset.card_union_of_disjoint hdisj, ih, hring]
-    ring
+  simpa using card_diamSet k 1 (Or.inr rfl)
+
 
 -- Total (u, v, w) set for valid 4-tuples
 private def uvwSet (n : ℕ) : Finset (ℤ × ℤ × ℤ) :=
