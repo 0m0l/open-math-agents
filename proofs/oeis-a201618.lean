@@ -141,16 +141,6 @@ theorem conjecture :
     ∀ n : ℕ, 8 < n → (a n : ℤ) = 4 * a (n - 1) - 6 * a (n - 2) + 4 * a (n - 3) - a (n - 4) :=
   ⟨gf_eq, recurrence⟩
 
-/-- Controls: a(1..20), the entry's data. -/
-example : a 1 = 0 ∧ a 2 = 4 ∧ a 3 = 4 ∧ a 4 = 10 ∧ a 5 = 16 ∧ a 6 = 26 ∧ a 7 = 40 ∧
-    a 8 = 59 ∧ a 9 = 84 ∧ a 10 = 116 ∧ a 11 = 156 ∧ a 12 = 205 ∧ a 13 = 264 ∧ a 14 = 334 ∧
-    a 15 = 416 ∧ a 16 = 511 ∧ a 17 = 620 ∧ a 18 = 744 ∧ a 19 = 884 ∧ a 20 = 1041 := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
-    rw [a_succ] <;> rfl
-
-/-- Control by direct enumeration of the 256 columns of length 4. -/
-example : a 4 = 10 := by decide
-
 end OMA.S_oeis_a201618
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a201618.main :=

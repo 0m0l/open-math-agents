@@ -1,60 +1,60 @@
+-- Credit: @zhibuzhibu
 import OMAStatements.S_mo_511838
 
+namespace OMA.Work
 
-namespace D8Knapsack
-set_option maxHeartbeats 1000000 in
-lemma cert (a2 a3 a4 a5 a6 a7 a8 a9 a10 a11 a12 : ℕ) (h : 13860*a2 + 9240*a3 + 6930*a4 + 5544*a5 + 4620*a6 + 3960*a7 + 3465*a8 + 3080*a9 + 2772*a10 + 2520*a11 + 2310*a12 < 27720) :
-    13860*a2 + 9240*a3 + 6930*a4 + 5544*a5 + 4620*a6 + 3960*a7 + 3465*a8 + 3080*a9 + 2772*a10 + 2520*a11 + 2310*a12 ≤ 27713 := by
-  by_contra hnot
-  let S := 13860*a2 + 9240*a3 + 6930*a4 + 5544*a5 + 4620*a6 + 3960*a7 + 3465*a8 + 3080*a9 + 2772*a10 + 2520*a11 + 2310*a12
-  let R := 180*a2 + 120*a3 + 90*a4 + 72*a5 + 60*a6 + 45*a8 + 40*a9 + 36*a10 + 30*a12
-  let j := 27720-S
-  have hlow : 27714 ≤ S := by dsimp [S]; omega
-  have htop : S < 27720 := h
-  have hj1 : 1 ≤ j := by dsimp [j]; omega
-  have hj6 : j ≤ 6 := by dsimp [j]; omega
-  have h7 : a7 ≤ 6 := by omega
-  have h11 : a11 ≤ 10 := by omega
-  have hform : 3960*a7 + 2520*a11 + 77*R = S := by dsimp [R,S]; ring
-  have heq : 3960*a7 + 2520*a11 + 77*R+j = 27720 := by omega
-  have hm7 : (5*a7+j)%7=0 := by
-    have hh := congrArg (fun v : ℕ => v%7) heq
-    simpa [Nat.add_mod,Nat.mul_mod] using hh
-  have hm11 : (a11+j)%11=0 := by
-    have hh := congrArg (fun v : ℕ => v%11) heq
-    simpa [Nat.add_mod,Nat.mul_mod] using hh
-  dsimp [R] at heq
-  interval_cases j <;> try omega
-  all_goals
-    have h12 : a12 ≤ 1 := by omega
-    interval_cases a12 <;> try omega
-  all_goals
-    have h10 : a10 ≤ 1 := by omega
-    interval_cases a10 <;> omega
-end D8Knapsack
+def smallSum (c : ℕ → ℕ) : ℕ :=
+  180 * c 2 + 120 * c 3 + 90 * c 4 + 72 * c 5 + 60 * c 6 +
+    45 * c 8 + 40 * c 9 + 36 * c 10 + 30 * c 12
 
-namespace D8Knapsack
-open OMA.S_mo_511838
+def total (c : ℕ → ℕ) : ℕ :=
+  77 * smallSum c + 3960 * c 7 + 2520 * c 11
 
-def weight (c : ℕ → ℕ) : ℕ := 13860*(c 2) + 9240*(c 3) + 6930*(c 4) + 5544*(c 5) + 4620*(c 6) + 3960*(c 7) + 3465*(c 8) + 3080*(c 9) + 2772*(c 10) + 2520*(c 11) + 2310*(c 12)
+lemma interval12 : Finset.Icc 2 12 =
+    ({2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12} : Finset ℕ) := by
+  decide
 
-lemma scale (c : ℕ → ℕ) : (weight c : ℚ) = 27720 * sumOf c 12 := by
-  norm_num [weight, sumOf, Finset.sum_Icc_succ_top]
-  ring
+lemma scaled_sum (c : ℕ → ℕ) :
+    (27720 : ℚ) * OMA.S_mo_511838.sumOf c 12 = (total c : ℚ) := by
+  norm_num [OMA.S_mo_511838.sumOf, interval12, total, smallSum,
+    Nat.cast_add, Nat.cast_mul]
+  <;> ring
 
-end D8Knapsack
+lemma smallSum_gap (c : ℕ → ℕ) :
+    smallSum c ≠ 14 ∧ smallSum c ≠ 28 ∧ smallSum c ≠ 42 := by
+  dsimp [smallSum]
+  omega
 
-open OMA.S_mo_511838 D8Knapsack
+lemma total_bound (c : ℕ → ℕ) (h : total c < 27720) :
+    total c ≤ 27713 := by
+  by_contra hn
+  have hlo : 27714 ≤ total c := by omega
+  have h7 : c 7 ≤ 6 := by
+    dsimp [total] at h
+    omega
+  have h11 : c 11 ≤ 10 := by
+    dsimp [total] at h
+    omega
+  let d := 27720 - total c
+  have hd1 : 1 ≤ d := by omega
+  have hd6 : d ≤ 6 := by omega
+  have heq : 77 * smallSum c + 3960 * c 7 + 2520 * c 11 + d = 27720 := by
+    change total c + d = 27720
+    omega
+  have hr7 : (5 * c 7 + d) % 7 = 0 := by omega
+  have hr11 : (c 11 + d) % 11 = 0 := by omega
+  have hgap := smallSum_gap c
+  interval_cases d <;> omega
+
+end OMA.Work
 
 theorem OMA.solution : type_of% @OMA.S_mo_511838.main := by
   constructor
-  · norm_num [sumOf, best, Finset.sum_Icc_succ_top]
-  · intro c h
-    have hwq : (weight c : ℚ) < 27720 := by rw [scale]; linarith
-    have hwn : weight c < 27720 := by exact_mod_cast hwq
-    have hc := D8Knapsack.cert (c 2) (c 3) (c 4) (c 5) (c 6) (c 7) (c 8) (c 9) (c 10) (c 11) (c 12) hwn
-    have hcq : (weight c : ℚ) ≤ 27713 := by exact_mod_cast hc
-    rw [scale] at hcq
+  · norm_num [OMA.S_mo_511838.sumOf, OMA.Work.interval12, OMA.S_mo_511838.best]
+  · intro c hc
+    have hs := OMA.Work.scaled_sum c
+    have hn : (OMA.Work.total c : ℚ) < 27720 := by linarith
+    have hn' : OMA.Work.total c < 27720 := by exact_mod_cast hn
+    have hb := OMA.Work.total_bound c hn'
+    have hb' : (OMA.Work.total c : ℚ) ≤ 27713 := by exact_mod_cast hb
     linarith
-
-
