@@ -124,7 +124,8 @@ lane env -u SITE_LANE_END_FILE SITE_LANE_SECONDS=1
 # failure in either claim never loses the other; 0 (and unset, every case above) is one claim at a time, as before.
 # The stub: STUB_CHECK s of checks, then <n>.checked; STUB_GAP s before it looks at the previous claim's marker (waits for
 # it STUB_STUCK s at most: "stuck"); STUB_LAND s of landing; $fx/omode line n: check (fails in its checks), land (fails
-# while landing), killed (hangs while landing, its pids in $fx/pids: the test kills it and its shell).
+# while landing), killed (hangs while landing, its pids in $fx/pids: the test kills it and its shell), slow (lands
+# STUB_SLOW s), late (waits STUB_LATE s more before it looks at the previous claim's marker).
 cp "$fx/repo/tools/site_batch.sh" "$fx/stub-plain.sh"
 cat > "$fx/repo/tools/site_batch.sh" <<EOF
 #!/usr/bin/env bash
@@ -137,13 +138,13 @@ fail=\$(sed -n "\${n}p" "$fx/omode" 2>/dev/null)
 sleep "\${STUB_CHECK:-1}"
 [[ \$fail == check ]] && { ev end; echo "00:00:00 cannot fetch main" >&2; exit 1; }
 ev checked; [[ -z \${SITE_CHECKED_FILE:-} ]] || : > "\$SITE_CHECKED_FILE"
-sleep "\${STUB_GAP:-0}"
+sleep "\${STUB_GAP:-0}"; [[ \$fail == late ]] && sleep "\${STUB_LATE:-0}"
 t=0; while [[ -n \${SITE_LAND_AFTER:-} && ! -e \$SITE_LAND_AFTER ]]; do
   sleep 0.1; t=\$(( t + 1 )); (( t < \${STUB_STUCK:-100} * 10 )) || { ev stuck; break; }
 done
 ev land
 [[ \$fail == killed ]] && { echo "\$\$ \$PPID" > "$fx/pids"; sleep 60; }
-sleep "\${STUB_LAND:-2}"
+if [[ \$fail == slow ]]; then sleep "\${STUB_SLOW:-2}"; else sleep "\${STUB_LAND:-2}"; fi
 [[ \$fail == land ]] && { ev end; echo "00:00:00 cannot commit" >&2; exit 1; }
 ev landed; [[ -z \${SITE_LANDED_FILE:-} ]] || : > "\$SITE_LANDED_FILE"
 sleep 0.3; ev end; echo "00:00:00 claim c\$n: 4 files, 2 landed" >&2; exit 0
@@ -184,6 +185,19 @@ rm -f "$fx/events" "$fx/omode"
 lane env SITE_LANE_OVERLAP=1 SITE_LANE_OVERLAP_POLL=1 SITE_LANE_SECONDS=8 STUB_CHECK=1 STUB_LAND=0.5 STUB_GAP=3 STUB_STUCK=6
 before "end 1" "start 3" && [[ -n $(at "landed 3") ]] || fail "overlap A/B/C: the sequence did not happen: $(evs)"
 ! grep -q '^stuck' "$fx/events" && fifo || fail "overlap A/B/C: a claim waited for a marker removed under it: $(evs)"
+# Claim 2 ends early (its checks fail) while claim 1 still lands: claim 3, claimed then, lands after claim 1, the newest
+# claim still running. r2 pruned every marker below (oldest running - 1) when claim 1 ended, 1.landed with them: claim 3,
+# looking at it only then (late), waited its whole bound (stuck) and gave its files back. Now each running claim's own
+# wait target is kept: claim 3 lands at once.
+rm -f "$fx/events"; printf 'slow\ncheck\nlate\n' > "$fx/omode"
+t0=$(date +%s)
+lane env SITE_LANE_OVERLAP=1 SITE_LANE_OVERLAP_POLL=1 SITE_LANE_SECONDS=6 STUB_CHECK=1 STUB_LAND=0.5 STUB_SLOW=5 STUB_LATE=8 STUB_STUCK=8
+[[ $(given 3) == "3 $fx/bc.site.1 $fx/bc.ov/1.landed "* ]] && before "end 2" "start 3" && before "start 3" "landed 1" \
+  && before "end 1" "land 3" || fail "overlap 1/2/3: the sequence did not happen: $(evs) / $(given 3)"
+! grep -q '^stuck' "$fx/events" && [[ -n $(at "landed 3") ]] && (( $(date +%s) - t0 < 25 )) \
+  || fail "overlap 1/2/3: claim 3 waited for claim 1's marker pruned under it: $(evs)"
+grep -q "claim 3 started in slot 1 (it lands after claim 1: FIFO)" "$fx/err" || fail "overlap 1/2/3: claim 3's start: $(grep 'claim 3' "$fx/err")"
+grep -q "claim 1 ended (exit 0): its landing ended [0-9]*s after its checks" "$fx/err" || fail "overlap 1/2/3: the landing's time not logged: $(grep 'claim 1' "$fx/err")"
 # the first claim fails while it lands: the second still lands (once the first ended), and the lane goes on
 rm -f "$fx/events"; printf 'land\n' > "$fx/omode"
 lane env SITE_LANE_OVERLAP=1 SITE_LANE_OVERLAP_POLL=1 SITE_LANE_SECONDS=5 STUB_CHECK=1 STUB_LAND=2
@@ -203,6 +217,17 @@ lane env SITE_LANE_OVERLAP=1 SITE_LANE_OVERLAP_POLL=1 SITE_LANE_SECONDS=5 STUB_C
 wait "$kw"
 (( $(date +%s) - t0 < 30 )) && [[ -n $(at "landed 2") ]] && ! grep -q '^stuck' "$fx/events" || fail "overlap: a killed claim's shell held the lane or the next claim: $(evs)"
 grep -q "claim 1: its run ended without an exit status" "$fx/err" || fail "overlap: the killed claim not read: $(grep 'claim 1' "$fx/err" | tail -2)"
+# the same, and the killed claim's pid in use again by another process (here a sleep the test runs, its <n>.pid saying
+# so with another start time): not taken for the claim, which is read as ended at once
+rm -f "$fx/events" "$fx/pids"; printf 'killed\n' > "$fx/omode"
+( for k in $(seq 1 100); do [[ -s $fx/pids ]] && break; sleep 0.1; done; read -r p pp < "$fx/pids"
+  sleep 40 & echo "$! 1" > "$fx/bc.ov/1.pid"; echo "$!" > "$fx/sleeper"; kill -9 "$pp" "$p" ) &
+kw=$!
+t0=$(date +%s)
+lane env SITE_LANE_OVERLAP=1 SITE_LANE_OVERLAP_POLL=1 SITE_LANE_SECONDS=5 STUB_CHECK=1 STUB_LAND=1 STUB_STUCK=20
+wait "$kw"; kill "$(cat "$fx/sleeper")" 2> /dev/null
+(( $(date +%s) - t0 < 30 )) && [[ -n $(at "landed 2") ]] && grep -q "claim 1: its run ended without an exit status" "$fx/err" \
+  || fail "overlap: a pid used again kept a killed claim alive: $(evs)"
 # off (SITE_LANE_OVERLAP=0): one claim at a time, in the lane's one work directory, no marker, as before
 rm -f "$fx/events" "$fx/omode"
 lane env SITE_LANE_OVERLAP=0 SITE_LANE_SECONDS=4 STUB_CHECK=0.5 STUB_LAND=0.5

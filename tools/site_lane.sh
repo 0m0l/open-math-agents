@@ -200,45 +200,80 @@ else
 # claim's outbox replay leaves its rows alone (tools/batch_lib.sh outbox_open). A claim that ends is read as in the loop
 # above (post_claim, its pauses included), oldest first; the lane's time out, or a stop, starts nothing more and waits
 # for the claims still running (their deadline, SITE_DEADLINE, bounds them as above).
-OV_PID=(); OV_N=(); OV_SLOT=(); ov_stop=0
+OV_PID=(); OV_PST=(); OV_N=(); OV_SLOT=(); OV_AFTER=(); ov_stop=0
 ov_poll=$(num "${SITE_LANE_OVERLAP_POLL:-}" 5); (( ov_poll >= 1 )) || ov_poll=1
 rm -rf "$BC.ov"; mkdir -p "$BC.ov/live" || exit 1
-ov_alive() { local s; s=$(ps -o stat= -p "$1" 2> /dev/null) || return 1; [[ -n $s && $s != Z* ]]; }   # (a zombie is not)
-ov_start() {
-  local n=$claims slot=0 prev="" m d k ov="$BC.ov"   # (ov: $BC before the claim's own BC below)
-  for k in "${OV_SLOT[@]}"; do [[ $k == 0 ]] && slot=1; done
-  (( ${#OV_N[@]} )) && prev="$BC.ov/${OV_N[${#OV_N[@]} - 1]}.landed"
-  m="$BC.ov/$n"; d="$BC.site.$slot"
-  rm -rf "$d" "$m".*
-  ( BC="$d" BATCH_MAIN_REF="refs/batch/main-s$slot" SITE_DEADLINE=$(( end + after )) SITE_CHECKED_FILE="$m.checked" \
-      SITE_LANDED_FILE="$m.landed" SITE_LAND_AFTER="$prev" SITE_OUTBOX_LIVE="$ov/live" SITE_OUTBOX_LIVE_FILE="$ov/live/$n" \
-      bash "$ROOT/tools/site_batch.sh" 2> "$m.log" &
-    echo "$!" > "$m.pid"; wait "$!"; rc=$?
-    rm -f "$ov/live/$n"; : > "$m.checked"; : > "$m.landed"; echo "$rc" > "$m.rc" ) &
-  OV_PID+=("$!"); OV_N+=("$n"); OV_SLOT+=("$slot")
-  log "claim $n started in slot $slot${prev:+ (it lands after claim ${OV_N[${#OV_N[@]} - 2]}: FIFO)}"
+# ov_st <pid>: the process's start time (/proc/<pid>/stat field 22, else ps's lstart), so a pid used again by another
+# process is never taken for the claim's; nothing when there is no such process
+ov_st() {
+  local s
+  if s=$(cat "/proc/$1/stat" 2> /dev/null) && [[ -n $s ]]; then s=${s##*) }; set -- $s; printf '%s\n' "${20:-}"; return 0; fi
+  s=$(ps -o lstart= -p "$1" 2> /dev/null) && [[ -n $s ]] && printf '%s\n' "${s// /_}"
 }
+export -f ov_st
+# ov_alive <pid> [<start time>]: running (a zombie is not), and the same process (its start time, when known)
+ov_alive() {
+  local s; s=$(ps -o stat= -p "$1" 2> /dev/null) || return 1; [[ -n $s && $s != Z* ]] || return 1
+  [[ -z ${2:-} || $(ov_st "$1") == "$2" ]]
+}
+ov_start() {
+  local n=$claims slot=0 aft="" prev="" m d k ov="$BC.ov"   # (ov: $BC before the claim's own BC below)
+  for k in "${OV_SLOT[@]}"; do [[ $k == 0 ]] && slot=1; done
+  # (FIFO: the claim lands after the newest claim still running, the one it was claimed after; none: at once)
+  (( ${#OV_N[@]} )) && { aft=${OV_N[${#OV_N[@]} - 1]}; prev="$ov/$aft.landed"; }
+  m="$ov/$n"; d="$BC.site.$slot"
+  rm -rf "$d" "$m".*
+  # The claim's own process writes its pid and start time (<n>.pid), then runs tools/site_batch.sh only while the slot's
+  # shell is still its parent: a shell killed before that leaves no claim behind (nothing claimed), and one killed after
+  # leaves the pid the loop below follows
+  ( W=$BASHPID
+    BC="$d" BATCH_MAIN_REF="refs/batch/main-s$slot" SITE_DEADLINE=$(( end + after )) SITE_CHECKED_FILE="$m.checked" \
+      SITE_LANDED_FILE="$m.landed" SITE_LAND_AFTER="$prev" SITE_OUTBOX_LIVE="$ov/live" SITE_OUTBOX_LIVE_FILE="$ov/live/$n" \
+      OV_M="$m" OV_W="$W" OV_SB="$ROOT/tools/site_batch.sh" \
+      bash -c 'printf "%s %s\n" "$$" "$(ov_st "$$")" > "$OV_M.pid" || exit 1
+        [[ $(ps -o ppid= -p "$$" 2> /dev/null | tr -d " ") == "$OV_W" ]] || exit 1
+        unset OV_M OV_W; exec bash "$OV_SB"' 2> "$m.log" &
+    wait "$!"; rc=$?
+    rm -f "$ov/live/$n"; [[ -e $m.checked ]] || : > "$m.checked"; [[ -e $m.landed ]] || : > "$m.landed"; echo "$rc" > "$m.rc" ) &
+  OV_PID+=("$!"); OV_PST+=("$(ov_st "$!")"); OV_N+=("$n"); OV_SLOT+=("$slot"); OV_AFTER+=("$aft")
+  log "claim $n started in slot $slot${aft:+ (it lands after claim $aft: FIFO)}"
+}
+ov_mtime() { stat -c %Y "$1" 2> /dev/null || echo ""; }
 ov_reap() {   # the claims that ended, oldest first: read as in the loop above; 2 when one stops the lane
-  local k n m c src f keep_p=() keep_n=() keep_s=() r=0 low
+  local k n m c cst src f keep_p=() keep_st=() keep_n=() keep_s=() keep_a=() r=0 low ck ld w
   for k in "${!OV_PID[@]}"; do
     n=${OV_N[$k]}; m="$BC.ov/$n"
     if [[ ! -e $m.rc ]]; then
-      c=$(cat "$m.pid" 2> /dev/null)
-      if ov_alive "${OV_PID[$k]}" || { [[ $c =~ ^[0-9]+$ ]] && ov_alive "$c"; }; then
-        keep_p+=("${OV_PID[$k]}"); keep_n+=("$n"); keep_s+=("${OV_SLOT[$k]}"); continue
+      c=""; cst=""; [[ -s $m.pid ]] && read -r c cst < "$m.pid"
+      if ov_alive "${OV_PID[$k]}" "${OV_PST[$k]}" || { [[ $c =~ ^[0-9]+$ ]] && ov_alive "$c" "$cst"; }; then
+        keep_p+=("${OV_PID[$k]}"); keep_st+=("${OV_PST[$k]}"); keep_n+=("$n"); keep_s+=("${OV_SLOT[$k]}"); keep_a+=("${OV_AFTER[$k]}"); continue
       fi
-      # (neither the slot's shell nor its claim runs, and no exit was written: the shell was killed. Ended, failed; its
-      # markers written here, so the next claim never waits for it)
-      log "claim $n: its run ended without an exit status (its shell killed?): taken as failed"
-      rm -f "$BC.ov/live/$n"; : > "$m.checked"; : > "$m.landed"; echo 1 > "$m.rc"
+      # (neither the slot's shell nor its claim runs. The shell may have written the exit just now: read again, so an
+      # exit 5 or 9 is never hidden. None: the shell was killed. Ended, failed; its markers written here, so the next
+      # claim never waits for it)
+      if [[ ! -e $m.rc ]]; then
+        log "claim $n: its run ended without an exit status (its shell killed?): taken as failed"
+        rm -f "$BC.ov/live/$n"; [[ -e $m.checked ]] || : > "$m.checked"; [[ -e $m.landed ]] || : > "$m.landed"
+        ( set -C; echo 1 > "$m.rc" ) 2> /dev/null   # (noclobber: never over an exit status the shell wrote meanwhile)
+      fi
     fi
     wait "${OV_PID[$k]}" 2> /dev/null; src=$(cat "$m.rc" 2> /dev/null); [[ $src =~ ^[0-9]+$ ]] || src=1
     cat "$m.log" >&2
+    # (for the lane's own watch: how long its landing took after its checks, git's lock or commit-graph complaints in its
+    # log, and a live-claim file its end did not remove)
+    ck=$(ov_mtime "$m.checked"); ld=$(ov_mtime "$m.landed")
+    w=$(grep -cE '\.lock|commit-graph' "$m.log" 2> /dev/null); [[ $w =~ ^[0-9]+$ ]] || w=0
+    log "claim $n ended (exit $src): its landing ended $(( ${ld:-0} - ${ck:-0} ))s after its checks"
+    (( w )) && log "claim $n: $w git lock or commit-graph lines in its log (see above)"
+    if [[ -e $BC.ov/live/$n ]]; then log "claim $n: its live-claim file was left behind: removed"; rm -f "$BC.ov/live/$n"; fi
     post_claim "$src" "$m.log" || r=2
   done
-  OV_PID=("${keep_p[@]}"); OV_N=("${keep_n[@]}"); OV_SLOT=("${keep_s[@]}")
-  # (the markers of a claim no running claim can wait for any more: only the one just before the oldest running may be)
-  low=$(( ${#OV_N[@]} ? OV_N[0] - 1 : claims + 1 ))
+  OV_PID=("${keep_p[@]}"); OV_PST=("${keep_st[@]}"); OV_N=("${keep_n[@]}"); OV_SLOT=("${keep_s[@]}"); OV_AFTER=("${keep_a[@]}")
+  # (the markers no running claim can wait for any more: below every running claim's number and every running claim's
+  # own wait target, the claim it lands after, which need not be the one just before it: a claim in between may have
+  # ended early)
+  low=$(( claims + 1 ))
+  for k in "${OV_N[@]}" "${OV_AFTER[@]}"; do [[ $k =~ ^[0-9]+$ ]] && (( k < low )) && low=$k; done
   for f in "$BC.ov"/*.rc; do
     [[ -e $f ]] || continue; k=${f##*/}; k=${k%.rc}
     [[ $k =~ ^[0-9]+$ ]] && (( k < low )) && rm -f "$BC.ov/$k".*
@@ -254,6 +289,9 @@ while :; do
   claims=$(( claims + 1 ))
   ov_start
 done
+fi
+if (( overlap )); then   # (the lane's own watch: nothing of a claim may outlive its run)
+  left=$(ls "$BC.ov/live" 2> /dev/null | tr '\n' ' '); [[ -z $left ]] || log "live-claim files left at the lane's end: $left"
 fi
 log "$claims claims, $landed files landed"
 [[ -z ${SITE_LANE_END_FILE:-} ]] || echo "$why" > "$SITE_LANE_END_FILE" || log "cannot write $SITE_LANE_END_FILE"

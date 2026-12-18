@@ -1066,6 +1066,13 @@ land_wait_over() { (( LAND_WAIT_T0 > 0 && land_wait_max > 0 && land_until == 0 &
 OVL_AFTER=""; [[ -z $SPLIT && -n ${SITE_LAND_AFTER:-} ]] && OVL_AFTER=$SITE_LAND_AFTER
 prev_landing() { [[ -n $OVL_AFTER && ! -e $OVL_AFTER ]]; }
 ovl_mark() { [[ -z $SPLIT && -n ${1:-} ]] || return 0; : > "$1" 2> /dev/null || log "the lane's marker $1 could not be written"; }
+# OVL_GE: where the landing's quiet fetches (retip, a merged commit's fetch) put git's complaints under the overlap, so
+# lock-file and commit-graph ones (two claims' git at once) show in the claim's log: off, /dev/null as before
+OVL_GE=/dev/null; [[ -z $SPLIT && -n ${SITE_LANDED_FILE:-} ]] && OVL_GE="$BC/gitwarn"
+ovl_gitwarn() {
+  [[ $OVL_GE != /dev/null && -s $OVL_GE ]] || return 0
+  grep -E '\.lock|commit-graph' "$OVL_GE" | head -5 | while IFS= read -r l; do log "git (the lane's watch): $l"; done; : > "$OVL_GE"
+}
 LAND_FINAL=0; WAVE_SKIPPED=0   # (WAVE_SKIPPED: the last wave landed nothing for that, tools/site_batch_remote.sh)
 # The lease (an hour) is renewed every SITE_RENEW_SECONDS (600) while this run lasts, not only between phases and before
 # each push: one Lean check may take most of an hour (LANES at a time, up to SITE_BATCH_MAX files), and a lapsed lease
@@ -2437,8 +2444,9 @@ lu_fetch() {  # main fetched into refs/batch/main (BATCH_MAIN_REF), cut at land_
 # on a main that went back it would bring back what was removed), the caller plans again.
 retip() {
   local new ch i p pre watch=$'content/open_review.json\ncontent/community_review.json' t c rc w
-  if (( land_until > 0 )); then lu_fetch 2> /dev/null || return 1
-  else timeout -k 2 30 "${G[@]}" fetch -q --no-tags origin "+refs/heads/main:${BATCH_MAIN_REF:-refs/batch/main}" 2> /dev/null || return 1; fi
+  if (( land_until > 0 )); then lu_fetch 2> "${OVL_GE:-/dev/null}" || { { [[ ${OVL_GE:-/dev/null} == /dev/null ]] || ovl_gitwarn; }; return 1; }
+  else timeout -k 2 30 "${G[@]}" fetch -q --no-tags origin "+refs/heads/main:${BATCH_MAIN_REF:-refs/batch/main}" 2> "${OVL_GE:-/dev/null}" || { { [[ ${OVL_GE:-/dev/null} == /dev/null ]] || ovl_gitwarn; }; return 1; }; fi
+  { [[ ${OVL_GE:-/dev/null} == /dev/null ]] || ovl_gitwarn; }
   new=$("${G[@]}" rev-parse -q --verify ${BATCH_MAIN_REF:-refs/batch/main}) || return 1
   [[ $new != "$LIVE" ]] || return 0
   if ! GIT_NO_LAZY_FETCH=1 "${G[@]}" merge-base --is-ancestor "$LIVE" "$new" 2> /dev/null; then
@@ -2525,9 +2533,9 @@ lane_stopped() {  # $1 why: a wave (land_until, not SITE_SPLIT=land) returns cut
 lane_commit_readable() {
   local w
   "${G[@]}" cat-file -e "$1^{commit}" 2>/dev/null && return 0
-  lu_fetch 2>/dev/null
+  lu_fetch 2> "${OVL_GE:-/dev/null}"; { [[ ${OVL_GE:-/dev/null} == /dev/null ]] || ovl_gitwarn; }
   "${G[@]}" cat-file -e "$1^{commit}" 2>/dev/null && return 0
-  w=$(lu_cap 60); (( w >= 1 )) && timeout -k 2 "$w" "${G[@]}" fetch -q --no-tags --no-write-fetch-head origin "$1" 2>/dev/null
+  w=$(lu_cap 60); (( w >= 1 )) && timeout -k 2 "$w" "${G[@]}" fetch -q --no-tags --no-write-fetch-head origin "$1" 2> "${OVL_GE:-/dev/null}"; { [[ ${OVL_GE:-/dev/null} == /dev/null ]] || ovl_gitwarn; }
   "${G[@]}" cat-file -e "$1^{commit}" 2>/dev/null
 }
 lane_site_merged() {  # "<seq>=<commit>|<seq>=returned:<reason> ..." (the store's answer for the set, round 12: each
@@ -2849,7 +2857,9 @@ has_accepted=0; for (( i = 0; i < N; i++ )); do [[ ${VERDICT[$i]} == accepted &&
 if (( has_accepted )) && prev_landing; then
   if (( ! LAND_FINAL )); then WAVE_SKIPPED=1; log "wave: the lane's previous claim is still landing: this claim's accepted files land after it (FIFO)"; return 0; fi
   log "the lane's previous claim is still landing: this claim lands after it (FIFO)"
+  ovl_t0=$(date +%s)
   while prev_landing && (( ! lapsed )) && time_left 0 && ! land_wait_over; do sleep "${SITE_LAND_AFTER_POLL:-5}"; done
+  log "landwait: $(( $(date +%s) - ovl_t0 ))s waiting for the lane's previous claim to land"   # (the lane's own watch)
   prev_landing && log "the lane's previous claim is still landing, and this landing's time is up: no push"
 fi
 if (( has_accepted )); then

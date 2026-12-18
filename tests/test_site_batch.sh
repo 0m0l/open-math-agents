@@ -1726,6 +1726,8 @@ tip=$(git --git-dir="$fx/origin.git" rev-parse main)
 [[ $tip != "$main0" && $(reported 186) == "landed $tip" ]] || fail "overlap: not landed after the previous claim: $(reported 186)"
 [[ -e $fx/ov.checked && -e $fx/ov.landed ]] || fail "overlap: the lane's markers not written"
 grep -q "the lane's previous claim is still landing: this claim lands after it (FIFO)" "$fx/err" || fail "overlap: the wait not logged"
+lw=$(sed -n "s/.*landwait: \([0-9]*\)s waiting for the lane's previous claim to land.*/\1/p" "$fx/err" | tail -1)
+[[ $lw =~ ^[0-9]+$ ]] && (( lw >= 2 )) || fail "overlap: the wait's length not logged (landwait): '$lw'"
 # The previous claim still landing when this landing's bound (SITE_LAND_WAIT_MAX) is reached: nothing pushed; the file
 # goes back keeping its place (a deferral with no keep, as the landing's bound always does); the marker written.
 setup
