@@ -1,7 +1,7 @@
 import "server-only";
 import { env } from "cloudflare:workers";
 import { githubKeyLookup, kvSeqMark, LIMITS, liveStrict, restoreGuardReader, restoreGuardStrict, type GuardKV, type KeyKV, type RestoreGuard, type SeqMark, type SeqMarkKV } from "@/lib/submitcore";
-import { backfillBatch, blobBackfillStep, D1SubmitStore, type BackfillSkip, type BackfillStep, type D1Like } from "@/lib/submitstore";
+import { backfillBatch, backfillSteps, blobBackfillRun, D1SubmitStore, type BackfillRun, type BackfillSkip, type D1Like } from "@/lib/submitstore";
 import { blobMirrorMode, blobStoreMode, HF_INTAKE, HfBucket, R2Mirror, type BlobMirrorMode, type BlobStoreMode, type R2Like } from "@/lib/hfbucket";
 import { MAIN_GEN_GUARD, MAIN_INDEX_MAX_AGE_MS } from "@/lib/mainindex";
 import { prerequisiteOf } from "@/lib/prereq";
@@ -56,28 +56,36 @@ function mirrorBucket(): R2Mirror | null {
 }
 /**
  * The backfill of bodies from D1 to the bucket (lib/submitstore.ts blobBackfillStep): the Worker variables
- * SUBMIT_BLOB_BACKFILL ("1" on; anything else off) and SUBMIT_BLOB_BACKFILL_BATCH (rows per step, default 100), both
+ * SUBMIT_BLOB_BACKFILL ("1" on; anything else off), SUBMIT_BLOB_BACKFILL_BATCH (rows per step, default 100) and
+ * SUBMIT_BLOB_BACKFILL_STEPS (steps per cron run, default 1), all
  * declared in cloudflare.config.ts (the hourly deploy, --force, replaces variables set in the dashboard). It runs only
  * while SUBMIT_BLOB_STORE is "hf".
  */
-export function submitBlobBackfill(): { on: boolean; batch: number } {
-  const e = env as unknown as { SUBMIT_BLOB_BACKFILL?: unknown; SUBMIT_BLOB_BACKFILL_BATCH?: unknown };
-  return { on: String(e.SUBMIT_BLOB_BACKFILL ?? "").trim() === "1", batch: backfillBatch(e.SUBMIT_BLOB_BACKFILL_BATCH) };
+export function submitBlobBackfill(): { on: boolean; batch: number; steps: number } {
+  const e = env as unknown as { SUBMIT_BLOB_BACKFILL?: unknown; SUBMIT_BLOB_BACKFILL_BATCH?: unknown; SUBMIT_BLOB_BACKFILL_STEPS?: unknown };
+  return { on: String(e.SUBMIT_BLOB_BACKFILL ?? "").trim() === "1", batch: backfillBatch(e.SUBMIT_BLOB_BACKFILL_BATCH), steps: backfillSteps(e.SUBMIT_BLOB_BACKFILL_STEPS) };
 }
 /**
- * One step of the backfill, from the Worker's cron (worker/entry.ts scheduled, every minute): nothing unless switched on
+ * The backfill's steps, from the Worker's cron (worker/entry.ts scheduled, every minute; SUBMIT_BLOB_BACKFILL_STEPS of
+ * them back to back, 1 by default): nothing unless switched on
  * (submitBlobBackfill) in "hf" mode, with the bucket's keys set and submissions not closed by the restore guard (a
  * database being restored is left alone). Logs counts only.
  */
-export async function runBlobBackfill(): Promise<BackfillStep | BackfillSkip> {
+export async function runBlobBackfill(): Promise<BackfillRun | BackfillSkip> {
   const store = submitStore();
   if (!store) return { ran: false, reason: "no_store" };
-  const e = env as unknown as { SUBMIT_BLOB_BACKFILL?: unknown; SUBMIT_BLOB_BACKFILL_BATCH?: unknown };
+  const e = env as unknown as { SUBMIT_BLOB_BACKFILL?: unknown; SUBMIT_BLOB_BACKFILL_BATCH?: unknown; SUBMIT_BLOB_BACKFILL_STEPS?: unknown };
   if (String(e.SUBMIT_BLOB_BACKFILL ?? "").trim() === "1" && submitBlobMode() === "hf" && (await submitRestoreGuard()).closed) {
     return { ran: false, reason: "closed" };
   }
-  const out = await blobBackfillStep(store, { flag: e.SUBMIT_BLOB_BACKFILL, mode: submitBlobMode(), batch: e.SUBMIT_BLOB_BACKFILL_BATCH });
-  if (out.ran) console.log({ event: "blob_backfill_step", ...out });
+  // (SUBMIT_BLOB_BACKFILL_STEPS steps back to back, within BACKFILL_RUN_MS: lib/submitstore.ts blobBackfillRun)
+  const out = await blobBackfillRun(store, {
+    flag: e.SUBMIT_BLOB_BACKFILL, mode: submitBlobMode(), batch: e.SUBMIT_BLOB_BACKFILL_BATCH, steps: e.SUBMIT_BLOB_BACKFILL_STEPS,
+    onStep: (s) => console.log({ event: "blob_backfill_step", ...s }),
+    // (the restore guard read again before each later step: a restore that starts mid-run stops it)
+    stillOpen: async () => !(await submitRestoreGuard()).closed,
+  });
+  if (out.ran) console.log({ event: "blob_backfill_run", ...out, last: undefined });
   return out;
 }
 /**
