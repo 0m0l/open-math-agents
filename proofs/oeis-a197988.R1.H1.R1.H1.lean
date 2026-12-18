@@ -216,11 +216,11 @@ inductive Record where
  | sole (h t m r y : ℕ)
 
 def Good : Record → Prop
- | .triple m y => 0<m ∧ 2*y≤m
- | .pair n i j => i<j ∧ j<n ∧ (if i=0 then 2*j≤n else i+j≤n)
+ | .triple m y => 0 < m ∧ 2*y ≤ m
+ | .pair n i j => i < j ∧ j < n ∧ (if i=0 then 2*j ≤ n else i+j ≤ n)
  | .sole h t m r y =>
-   0<m ∧ 0<h+t ∧ 2*r≤m ∧ (t>0 → r=0) ∧ y<m ∧
-   (h+r=0 ∨ 2*(h+r)=m+2*h+3*t → 2*y≤m)
+   0 < m ∧ 0 < h+t ∧ 2*r ≤ m ∧ (t>0 → r=0) ∧ y < m ∧
+   (h+r=0 ∨ 2*(h+r)=m+2*h+3*t → 2*y ≤ m)
 
 def mass : Record → ℕ
  | .triple n _ => n
@@ -237,7 +237,7 @@ def lower : Record → Raw
     if h=0 then ae m t y
     else if t>0 then .C y (m-1-y) (h-1) (t-1)
     else if 2*r=m ∧ y=r then .H (h-1) (r-1)
-    else if y+r<m then .D y r (m-1-(y+r)) (h-1)
+    else if y+r < m then .D y r (m-1-(y+r)) (h-1)
     else .D (y+r-m) (m-r) (m-1-y) (h-1)
 
 def upper : Raw → Record
@@ -1044,7 +1044,7 @@ theorem runs_iff (h : Runs p xs x) : Runs q xs x ↔ ∀ a ∈ xs, q a = p a := 
       rw [ih h.2]
       simp only [List.forall_mem_cons,h.1]
 
-/-- Two ordered strings of deleted darts and two surviving target darts
+/-- Two ordered strings of deleted darts and two surviving hexShapeTarget darts
 specify the restored rotation uniquely. There are no conditions on the
 rest of the smaller rotation, or on the lengths of the strings. -/
 theorem two_chains {M : MapData} (K : Keep M) (iv : ∀ x, M.flip (M.flip x) = x)
@@ -1073,17 +1073,17 @@ theorem two_chains {M : MapData} (K : Keep M) (iv : ∀ x, M.flip (M.flip x) = x
     · exact (runs_iff hy).mp v _ a
 
 variable {M : MapData} {f : Dart M} {A : Finset (Dart M)}
-def Erased (M : MapData) (A : Finset (Dart M)) (d : Dart M) := d ∈ A ∨ M.flip d ∈ A
+def ErasedDart (M : MapData) (A : Finset (Dart M)) (d : Dart M) := d ∈ A ∨ M.flip d ∈ A
 
 theorem flip_closed (h : Local M) (A : Finset (Dart M)) (d : Dart M) :
-    ¬ Erased M A (M.flip d) ↔ ¬ Erased M A d := by
-  unfold Erased
+    ¬ ErasedDart M A (M.flip d) ↔ ¬ ErasedDart M A d := by
+  unfold ErasedDart
   rw [h.inv,or_comm]
 
 /-- Two consecutive erased darts at a vertex force the entire vertex
 to disappear. Indeed they belong to the same two faces. -/
 theorem two_erased (h : Local M) (a : Arc M f A) (d : Dart M)
-    (u : Erased M A d) (v : Erased M A (M.turn d)) :
+    (u : ErasedDart M A d) (v : ErasedDart M A (M.turn d)) :
     M.turn (M.turn d) = d := by
   have of1 : ∀ z ∈ A, z ∈ orbit (face M) f := fun _ m => a.sub m
   have of2 : ∀ z, M.flip z ∈ A → z ∈ outside M := by
@@ -1109,8 +1109,8 @@ theorem two_erased (h : Local M) (a : Arc M f A) (d : Dart M)
 /-- Exact splice rule at every retained face dart. If the next dart is
 deleted, jump to the other face once. No longer search is necessary. -/
 theorem splice (h : Local M) (a : Arc M f A) (K : Keep M)
-    (kept : ∀ d, K.S d ↔ ¬ Erased M A d) (x : Dart K.small)
-    (hit : Erased M A (face M (K.old x))) :
+    (kept : ∀ d, K.S d ↔ ¬ ErasedDart M A d) (x : Dart K.small)
+    (hit : ErasedDart M A (face M (K.old x))) :
     K.old (face K.small x) = face M (M.flip (face M (K.old x))) := by
   let z := K.e.symm (K.small.flip x)
   have e : face M (K.old x) = M.turn z.val := congrArg M.turn (K.flip x).symm
@@ -1204,7 +1204,7 @@ theorem exchange {M : MapData} (K : Keep M)
     rw [endpt,if_pos rfl]
     exact e
 
-/-- Reconstruction using one marked surviving dart. The second target
+/-- Reconstruction using one marked surviving dart. The second hexShapeTarget
 is calculated by walking 6-k steps along the smaller face. The list l
 orders the interior of the deleted path; the other row is its flipped
 reverse. No turn on the full set is used as an input to the formula. -/
@@ -1337,7 +1337,7 @@ structure Bare (M : MapData) (K : Keep M) (f : D M) (A : Finset (D M)) : Prop wh
   localData : Local M
   arc : Arc M f A
   inner : f ∉ outside M
-  keep : ∀ d, K.S d ↔ ¬ Erased M A d
+  keep : ∀ d, K.S d ↔ ¬ ErasedDart M A d
 
 structure Cut (M : MapData) (K : Keep M) (f : D M) (A : Finset (D M)) : Prop extends Bare M K f A where
   contact : ∀ x ∈ orbit (face M) f, OnRim M x → x ∈ vertices M A
@@ -1351,15 +1351,15 @@ variable {x y z : D M}
 theorem zone_right (e : (face M).SameCycle x y) (a : zone M f x) : zone M f y :=
   a.imp (fun h => h.trans e) (fun h => h.trans e)
 
-theorem atEdge (c : Bare M K f A) (h : Erased M A x) : zone M f x := by
+theorem atEdge (c : Bare M K f A) (h : ErasedDart M A x) : zone M f x := by
   rcases h with h|h
   · exact .inl (orb.mp (c.arc.sub h))
   · have k := c.arc.shared _ h
     unfold Shared at k; rw [c.localData.inv] at k
     exact .inr (orb.mp k)
 
-theorem paired (c : Bare M K f A) (h : Erased M A x) : Erased M A (M.flip x) := by
-  unfold Erased; rw [c.localData.inv]; exact Or.symm h
+theorem paired (c : Bare M K f A) (h : ErasedDart M A x) : ErasedDart M A (M.flip x) := by
+  unfold ErasedDart; rw [c.localData.inv]; exact Or.symm h
 
 theorem smallToOld (c : Bare M K f A) {u v : D K.small} (h : (face K.small).SameCycle u v) :
     (face M).SameCycle (K.old u) (K.old v) ∨ (zone M f (K.old u) ∧ zone M f (K.old v)) := by
@@ -1370,7 +1370,7 @@ theorem smallToOld (c : Bare M K f A) {u v : D K.small} (h : (face K.small).Same
   | succ n ih =>
     rw [pow_succ',mul_apply]
     let w := ((face K.small)^n) u
-    by_cases g : Erased M A (face M (K.old w))
+    by_cases g : ErasedDart M A (face M (K.old w))
     · have g₁ := zone_right (step _ _).symm (atEdge c g)
       have g₂ := zone_right (step _ _) (atEdge c (paired c g))
       change _ ∨ (_ ∧ zone M f (K.old (face K.small w)))
@@ -1382,7 +1382,7 @@ theorem smallToOld (c : Bare M K f A) {u v : D K.small} (h : (face K.small).Same
         rw [e]; exact step _ _
       exact ih.imp (fun h => h.trans v) (fun h => ⟨h.1,zone_right v h.2⟩)
 
-theorem safe (c : Bare M K f A) (u : D K.small) : ¬ Erased M A (K.old u) :=
+theorem safe (c : Bare M K f A) (u : D K.small) : ¬ ErasedDart M A (K.old u) :=
   (c.keep _).mp (K.e.symm u).property
 
 theorem disjoint (c : Cut M K f A) {u v : D K.small}
@@ -1411,7 +1411,7 @@ theorem simpleAfter (c : Cut M K f A) : SimpleFaces K.small := by
 
 theorem guarded {w : List ℕ} (p : IsPatch w M) (a : Arc M f A) (big : 3 ≤ A.card)
     (inner : f ∉ outside M) {s : D M} (hs : s ∈ vertices M A) (g : Guard M s)
-    (kept : ∀ d, K.S d ↔ ¬ Erased M A d) : Cut M K f A :=
+    (kept : ∀ d, K.S d ↔ ¬ ErasedDart M A d) : Cut M K f A :=
   ⟨⟨local_of_patch p,a,inner,kept⟩,fun _ hx => (patch_intersection p a big inner hs g hx).2.mp⟩
 end Disk
 end
@@ -1456,9 +1456,9 @@ theorem endOutside (c : Bare M K f A)
 
 theorem uniqueBad (c : Bare M K f A) (a : Interval M A)
     (h : (face M).SameCycle (K.old x) (K.old y)) (bx : Bad K x) (by' : Bad K y) : x=y := by
-  have p : Erased M A (face M (K.old x)) := by
+  have p : ErasedDart M A (face M (K.old x)) := by
     by_contra k; exact bx ((c.keep _).mpr k)
-  have q : Erased M A (face M (K.old y)) := by
+  have q : ErasedDart M A (face M (K.old y)) := by
     by_contra k; exact by' ((c.keep _).mpr k)
   have k := (step _ _).symm.trans (h.trans (step _ _))
   apply K.inj; apply (face M).injective
@@ -1516,7 +1516,7 @@ theorem cross (c : Bare M K f A) :
   have j := h.trans (hv.symm.sameCycle _)
   obtain ⟨u,_,r,t⟩ := followUntil (j.symm.trans (orb.mp (c.arc.sub hz)))
   have bb : Bad K u := t.resolve_left (fun b => safe c u (.inl (b.symm ▸ hz)))
-  have g : Erased M A (face M (K.old u)) := by by_contra k; exact bb ((c.keep _).mpr k)
+  have g : ErasedDart M A (face M (K.old u)) := by by_contra k; exact bb ((c.keep _).mpr k)
   refine ⟨u,j.trans r,?_⟩
   rw [splice c.localData c.arc K c.keep u g]
   rcases g with g|g
@@ -1626,7 +1626,7 @@ of IsPatch. This statement intentionally does not assert a rim pentagon
 on the output disk. -/
 theorem patchCut {w : List ℕ} (p : IsPatch w M) (a : Arc M f A) (big : 3 ≤ A.card)
     (inner : f ∉ outside M) {s : D M} (hs : s ∈ vertices M A) (g : Guard M s)
-    (kept : ∀ d, K.S d ↔ ¬ Erased M A d) (i : Interval M A) :
+    (kept : ∀ d, K.S d ↔ ¬ ErasedDart M A d) (i : Interval M A) :
     Connected K.small ∧ SimpleFaces K.small ∧ Stable K.small ∧
     (∀ d, K.small.flip (K.small.flip d) = d ∧ K.small.flip d ≠ d) ∧
     (∀ d, ¬ K.small.turn.SameCycle d (K.small.flip d)) ∧
@@ -1750,8 +1750,8 @@ namespace Disk
 variable {M : MapData} {K : Keep M} {f : D M} {A : Finset (D M)}
 theorem darts (c : Cut M K f A) : K.small.size+2*A.card=M.size := by
   let U := A ∪ A.image M.flip
-  have mem (x : D M) : x ∈ U ↔ Erased M A x := by
-    simp only [U,mem_union,mem_image,Erased]
+  have mem (x : D M) : x ∈ U ↔ ErasedDart M A x := by
+    simp only [U,mem_union,mem_image,ErasedDart]
     exact or_congr_right ( ⟨by rintro ⟨y,h,rfl⟩; rwa [c.localData.inv],
       fun h => ⟨_,h,c.localData.inv _⟩⟩)
   have dis : Disjoint A (A.image M.flip) := by
@@ -1825,7 +1825,7 @@ theorem verticesSplit (c : Cut M K f A) (endB : face M b ∉ A) :
     obtain ⟨x,_,rfl⟩ := mem_image.mp h
     by_cases k : K.S x
     · exact .inl (live_of k SameCycle.rfl)
-    have a : Erased M A x := by by_contra e; exact k ((c.keep _).mpr e)
+    have a : ErasedDart M A x := by by_contra e; exact k ((c.keep _).mpr e)
     rcases a with a|a
     · let y := (face M).symm x
       have e : M.turn.SameCycle (M.flip y) x := by
@@ -1896,8 +1896,8 @@ abbrev Valence (M : MapData) :=
 
 /-- The maximality of the arc at a bivalent vertex forces both
 darts to disappear. -/
-theorem bivalent (c : Cut M K f A) (e : Erased M A x) (h : degree M x=2) :
-    Erased M A (M.turn x) := by
+theorem bivalent (c : Cut M K f A) (e : ErasedDart M A x) (h : degree M x=2) :
+    ErasedDart M A (M.turn x) := by
   rcases e with a|a
   · have p := (c.localData.ofTwo h (step M.turn x) (c.localData.move x).symm).2
     have k : M.flip (M.turn x) = (face M).symm x := by
@@ -1908,7 +1908,7 @@ theorem bivalent (c : Cut M K f A) (e : Erased M A x) (h : degree M x=2) :
     left; rw [←g]
     exact c.arc.right _ a (by rw [g,←deg_eq (step _ _)]; exact h)
 
-theorem cubic (c : Cut M K f A) (e : Erased M A x) (k : M.turn.SameCycle x (K.old d)) :
+theorem cubic (c : Cut M K f A) (e : ErasedDart M A x) (k : M.turn.SameCycle x (K.old d)) :
     degree M x=3 := by
   rcases c.localData.deg x with h|h
   · exact h
@@ -1916,7 +1916,7 @@ theorem cubic (c : Cut M K f A) (e : Erased M A x) (k : M.turn.SameCycle x (K.ol
   have u := (c.localData.ofTwo h k ne).1
   exact (safe c.toBare d (u ▸ bivalent c e h)).elim
 
-theorem onlyOne (c : Cut M K f A) (e : Erased M A x) (g : Erased M A y)
+theorem onlyOne (c : Cut M K f A) (e : ErasedDart M A x) (g : ErasedDart M A y)
     (k : M.turn.SameCycle x (K.old d)) (t : M.turn.SameCycle x y) : x=y := by
   have three := cubic c e k
   have both {u v : D M} (a : u ∈ A) (b : M.flip v ∈ A) (j : M.turn.SameCycle u v) :
@@ -1946,7 +1946,7 @@ theorem vertexImage (K : Keep M) (d : D K.small) (x : D M) :
     exact ⟨u,orb.mpr ((K.vertex _ _).mpr h),rfl⟩
 
 theorem atEnd (c : Cut M K f A) (i : Interval M A) (r : Rooted K f)
-    (e : Erased M A x) (k : M.turn.SameCycle x (K.old d)) :
+    (e : ErasedDart M A x) (k : M.turn.SameCycle x (K.old d)) :
     degree M (K.old d)=3 ∧ degree K.small d=2 ∧ OnRim K.small d := by
   have h := cubic c e k
   have k3 := (deg_eq k).symm.trans h
@@ -1975,7 +1975,7 @@ theorem atEnd (c : Cut M K f A) (i : Interval M A) (r : Rooted K f)
 theorem valenceAfter (c : Cut M K f A) (i : Interval M A) (r : Rooted K f)
     (v : Valence M) : Valence K.small := by
   intro d
-  by_cases a : ∃ x, Erased M A x ∧ M.turn.SameCycle x (K.old d)
+  by_cases a : ∃ x, ErasedDart M A x ∧ M.turn.SameCycle x (K.old d)
   · obtain ⟨x,e,k⟩ := a
     exact .inr (atEnd c i r e k).2
   have all {x : D M} (t : M.turn.SameCycle (K.old d) x) : K.S x :=
@@ -2073,13 +2073,13 @@ theorem construct (h : Proper p M) (a : Arc M f A) (inner : f ∉ outside M)
     ∃ K : Keep M, Cut M K f A ∧ Rooted K f := by
   obtain ⟨x,hx,k⟩ := a.stop
   have z := (orb.mp (a.sub hx)).trans (step _ _)
-  have u : ¬ Erased M A (face M x) := by
+  have u : ¬ ErasedDart M A (face M x) := by
     rintro (l|l)
     · exact k l
     · have t := a.shared _ l
       unfold Shared at t; rw [h.basic.inv] at t
       exact inner (orb.mpr ((orb.mp t).trans z.symm))
-  let K := number M (fun d => ¬ Erased M A d) (flip_closed h.basic A) ⟨face M x,u⟩
+  let K := number M (fun d => ¬ ErasedDart M A d) (flip_closed h.basic A) ⟨face M x,u⟩
   refine ⟨K,⟨⟨h.basic,a,inner,fun _ => Iff.rfl⟩,?_⟩,?_⟩
   · intro y hy
     exact (a.exact_vertices h.basic big hex.le inner hs g hy).mp
@@ -2122,8 +2122,8 @@ theorem perimeter (c : Cut M K f A) (i : Interval M A) (r : Rooted K f) :
     (outside K.small).card + 2*A.card = (outside M).card + (orbit (face M) f).card := by
   let U := (outside K.small).image K.old
   let V := A ∪ A.image M.flip
-  have mem (x : D M) : x ∈ V ↔ Erased M A x := by
-    simp only [V,mem_union,mem_image,Erased]
+  have mem (x : D M) : x ∈ V ↔ ErasedDart M A x := by
+    simp only [V,mem_union,mem_image,ErasedDart]
     exact or_congr_right ⟨by rintro ⟨y,h,rfl⟩; rwa [c.localData.inv],
       fun h => ⟨_,h,c.localData.inv _⟩⟩
   have duv : Disjoint U V := by
@@ -2148,7 +2148,7 @@ theorem perimeter (c : Cut M K f A) (i : Interval M A) (r : Rooted K f) :
         exact (outsideAfter c i r y).mp h
       · exact atEdge c.toBare k
     · intro g
-      by_cases h : Erased M A x
+      by_cases h : ErasedDart M A x
       · exact .inr h
       obtain ⟨y,rfl⟩ := oldExists ((c.keep _).mpr h)
       exact .inl (mem_image.mpr ⟨_,(outsideAfter c i r y).mpr g,rfl⟩)
@@ -2160,8 +2160,8 @@ theorem perimeter (c : Cut M K f A) (i : Interval M A) (r : Rooted K f) :
   exact b
 
 theorem previous (c : Cut M K f A) (h : zone M f (K.old d)) :
-    Erased M A ((face M).symm (K.old d)) ↔
-      ∃ x, Erased M A x ∧ M.turn.SameCycle x (K.old d) := by
+    ErasedDart M A ((face M).symm (K.old d)) ↔
+      ∃ x, ErasedDart M A x ∧ M.turn.SameCycle x (K.old d) := by
   constructor
   · intro e
     exact ⟨_,paired c.toBare e,by simpa using tailFlip ((face M).symm (K.old d))⟩
@@ -2185,10 +2185,10 @@ theorem previous (c : Cut M K f A) (h : zone M f (K.old d)) :
 
 open scoped Classical in
 noncomputable def label (M : MapData) (A : Finset (D M)) (x : D M) :=
-  if Erased M A ((face M).symm x) then 2 else degree M x
+  if ErasedDart M A ((face M).symm x) then 2 else degree M x
 open scoped Classical in
 noncomputable def advance (M : MapData) (A : Finset (D M)) (x : D M) :=
-  if Erased M A (face M x) then face M (M.flip (face M x)) else face M x
+  if ErasedDart M A (face M x) then face M (M.flip (face M x)) else face M x
 
 theorem labelRule (c : Cut M K f A) (i : Interval M A) (r : Rooted K f)
     (h : d ∈ outside K.small) : degree K.small d = label M A (K.old d) := by
@@ -2266,13 +2266,13 @@ structure Stretches (M : MapData) (A : Finset (D M)) (f x y : D M) : Prop where
   room : A.card<(outside M).card
   here : (face M).SameCycle f x
   back : (face M).symm x ∈ A
-  inner : ∀ j < 6-A.card, ¬ Erased M A (((face M)^j) x)
+  inner : ∀ j < 6-A.card, ¬ ErasedDart M A (((face M)^j) x)
   front : ((face M)^(6-A.card)) x ∈ A
   across : face M (M.flip (((face M)^(6-A.card)) x)) = y
-  outer : ∀ j < (outside M).card-A.card, ¬ Erased M A (((face M)^j) y)
+  outer : ∀ j < (outside M).card-A.card, ¬ ErasedDart M A (((face M)^j) y)
 
-theorem straight {l : ℕ} (h : ∀ j < l, ¬ Erased M A (((face M)^j) x))
-    (j : ℕ) (hj : j<l) : (advance M A)^[j] x = ((face M)^j) x := by
+theorem straight {l : ℕ} (h : ∀ j < l, ¬ ErasedDart M A (((face M)^j) x))
+    (j : ℕ) (hj : j < l) : (advance M A)^[j] x = ((face M)^j) x := by
   induction j with
   | zero => rfl
   | succ j ih =>
@@ -2300,7 +2300,7 @@ theorem stretchLabel (t : Stretches M A f x y) (h : Proper p M)
   have v := t.inner j (by omega)
   rw [straight t.inner _ hj]
   have d : (face M).SameCycle f (((face M)^(j+1)) x) := sameCycle_pow_right.mpr t.here
-  have b : ¬ Erased M A ((face M).symm (((face M)^(j+1)) x)) := by
+  have b : ¬ ErasedDart M A ((face M).symm (((face M)^(j+1)) x)) := by
     rwa [pow_succ',mul_apply,Equiv.symm_apply_apply]
   rw [label,if_neg b]
   rcases h.valence (((face M)^(j+1)) x) with a|a
@@ -2334,7 +2334,7 @@ theorem readStrip (t : Stretches M A f x y) (h : Proper p M) (c : Cut M K f A) :
   apply congrArg₂ List.append
   · rw [u,List.range_succ_eq_map,List.map_cons,List.map_map]
     apply congrArg₂ List.cons
-    · exact if_pos (.inl t.back : Erased M A _)
+    · exact if_pos (.inl t.back : ErasedDart M A _)
     · have eq : (fun j => label M A ((advance M A)^[j] x)) ∘ Nat.succ =
           (fun j : ℕ => label M A ((advance M A)^[j+1] x)) := rfl
       rw [eq]
@@ -2351,7 +2351,7 @@ theorem readStrip (t : Stretches M A f x y) (h : Proper p M) (c : Cut M K f A) :
     · simp only [Function.comp_apply,add_zero,crossStep t]
       have a : M.flip ((face M).symm y) ∈ A := by
         rw [←t.across,Equiv.symm_apply_apply,c.localData.inv]; exact t.front
-      exact if_pos (.inr a : Erased M A _)
+      exact if_pos (.inr a : ErasedDart M A _)
     · apply List.map_congr_left
       intro j hj
       rw [List.mem_range] at hj
@@ -2375,9 +2375,9 @@ theorem gap {k : ℕ} {P : Equiv.Perm (Fin k)} {d x : Fin k} {S : Finset (Fin k)
     exact ⟨i,e.symm ▸ b⟩
   let n := Nat.find ex
   have hit : (P^n) x ∈ S := Nat.find_spec ex
-  have min' {j : ℕ} (hj : j<n) : (P^j) x ∉ S := Nat.find_min ex hj
-  have pos : 0<n := Nat.pos_of_ne_zero fun e => by rw [e,pow_zero,one_apply] at hit; contradiction
-  have cover (i : ℕ) (g : (P^i) x ∉ S) : ∃ j, j<n ∧ (P^j) x=(P^i) x := by
+  have min' {j : ℕ} (hj : j < n) : (P^j) x ∉ S := Nat.find_min ex hj
+  have pos : 0 < n := Nat.pos_of_ne_zero fun e => by rw [e,pow_zero,one_apply] at hit; contradiction
+  have cover (i : ℕ) (g : (P^i) x ∉ S) : ∃ j, j < n ∧ (P^j) x=(P^i) x := by
     induction i with
     | zero => exact ⟨0,pos,rfl⟩
     | succ i ih =>
@@ -2390,7 +2390,7 @@ theorem gap {k : ℕ} {P : Equiv.Perm (Fin k)} {d x : Fin k} {S : Finset (Fin k)
         rw [←t,pow_succ',mul_apply,e] at hit
         contradiction
       exact ⟨j+1,by omega,by rw [pow_succ',mul_apply,e]⟩
-  have inj {i j : ℕ} (eq : (P^i) x=(P^j) x) (hj : j<n) (q : i<j) : False := by
+  have inj {i j : ℕ} (eq : (P^i) x=(P^j) x) (hj : j < n) (q : i < j) : False := by
     obtain ⟨l,el⟩ := Nat.exists_eq_add_of_le' hj.le
     rw [el,pow_add,mul_apply,←eq,←mul_apply,←pow_add] at hit
     exact min' (by omega) hit
@@ -2529,7 +2529,7 @@ theorem framed (c : Cut M K f A) (i : Interval M A) (hex : (orbit (face M) f).ca
 namespace Frame
 variable (T : Frame M K f A k)
 include T in
-theorem positive : 0<k := by
+theorem positive : 0 < k := by
   obtain ⟨x,h,_⟩ := T.cut.arc.stop
   rw [←T.len]; exact card_pos.mpr ⟨x,h⟩
 
@@ -2542,7 +2542,7 @@ theorem pred : (face M).symm T.base ∉ A := by
   rw [show 6-A.card=5-A.card+1 by omega,pow_succ',mul_apply,Equiv.symm_apply_apply]
   exact fun g => T.stretch.inner _ (by omega : 5-A.card<6-A.card) (.inl g)
 
-theorem run : (∀ j<k, T.point j ∈ A) ∧ T.point k = K.old T.mark := by
+theorem run : (∀ j < k, T.point j ∈ A) ∧ T.point k = K.old T.mark := by
   let I := orbit (face M) f
   let S := I \ A
   have u : S ⊆ I := sdiff_subset
@@ -2560,9 +2560,9 @@ theorem run : (∀ j<k, T.point j ∈ A) ∧ T.point k = K.old T.mark := by
   have h : I.card-S.card=k := by
     have a : S.card+A.card=I.card := card_sdiff_add_card_eq_card T.cut.arc.sub
     rw [←T.len]; omega
-  change S.card<I.card ∧ (∀ j<I.card-S.card, T.point j ∉ S) ∧ T.point (I.card-S.card) ∈ S at z
+  change S.card < I.card ∧ (∀ j < I.card-S.card, T.point j ∉ S) ∧ T.point (I.card-S.card) ∈ S at z
   rw [h] at z
-  have ok (j : ℕ) (hj : j<k) : T.point j ∈ A := by
+  have ok (j : ℕ) (hj : j < k) : T.point j ∈ A := by
     by_contra n
     exact z.2.1 j hj (mem_sdiff.mpr ⟨orb.mpr (sameCycle_pow_right.mpr v),n⟩)
   refine ⟨ok,?_⟩
@@ -2578,8 +2578,8 @@ theorem run : (∀ j<k, T.point j ∈ A) ∧ T.point k = K.old T.mark := by
     (by rw [Equiv.apply_symm_apply]; exact fun e => safe T.cut.toBare T.mark (.inl e))
   exact (face M).symm.injective eq
 
-theorem distinct {i j : ℕ} (hi : i<k) (hj : j<k) (e : T.point i=T.point j) : i=j := by
-  have aux {a b : ℕ} (v : T.point a=T.point b) (l : b<k) (g : a<b) : False := by
+theorem distinct {i j : ℕ} (hi : i < k) (hj : j < k) (e : T.point i=T.point j) : i=j := by
+  have aux {a b : ℕ} (v : T.point a=T.point b) (l : b < k) (g : a < b) : False := by
     have p := T.run.2
     have t : T.point k ∉ A := fun g => safe T.cut.toBare T.mark (.inl (p ▸ g))
     obtain ⟨m,hm⟩ := Nat.exists_eq_add_of_le' l.le
@@ -2654,12 +2654,12 @@ theorem old (d : D K.small) : T.lift U e (K.old d) = L.old (e d) := by
   change U.coords ((Equiv.sumCongr e (Equiv.refl _)) (T.coords.symm (T.coords (.inl d)))) = _
   rw [Equiv.symm_apply_apply]; rfl
 
-theorem along {i : ℕ} (hi : i<k) : T.lift U e (T.point i) = U.point i := by
+theorem along {i : ℕ} (hi : i < k) : T.lift U e (T.point i) = U.point i := by
   change U.coords ((Equiv.sumCongr e (Equiv.refl _))
     (T.coords.symm (T.coords (.inr (.inl ⟨i,hi⟩))))) = _
   rw [Equiv.symm_apply_apply]; rfl
 
-theorem back {i : ℕ} (hi : i<k) :
+theorem back {i : ℕ} (hi : i < k) :
     T.lift U e (M.flip (T.point i)) = N.flip (U.point i) := by
   change U.coords ((Equiv.sumCongr e (Equiv.refl _))
     (T.coords.symm (T.coords (.inr (.inr ⟨i,hi⟩))))) = _
@@ -2667,7 +2667,7 @@ theorem back {i : ℕ} (hi : i<k) :
 
 theorem sideStep (i : ℕ) : face M (T.point i)=T.point (i+1) := by
   rw [point,point,pow_succ',mul_apply]
-theorem reverseStep (i : ℕ) (hi : i+1<k) :
+theorem reverseStep (i : ℕ) (hi : i+1 < k) :
     face M (M.flip (T.point (i+1))) = M.flip (T.point i) := by
   have z := T.cut.arc.shared _ (T.run.1 _ hi)
   have y := T.cut.arc.shared _ (T.run.1 i (by omega))
@@ -2704,7 +2704,7 @@ theorem offFace (d : D M) (hd : ¬ K.S d) :
   · exact (hd (K.e.symm x).property).elim
   · change T.lift U e (face M (T.point i.val))=face N (T.lift U e (T.point i.val))
     rw [along T U e i.isLt,sideStep,sideStep]
-    by_cases h : i.val+1<k
+    by_cases h : i.val+1 < k
     · exact T.along U e h
     · have m : i.val+1=k := by omega
       rw [m,T.run.2,U.run.2,old,em]
@@ -2718,7 +2718,7 @@ theorem offFace (d : D M) (hd : ¬ K.S d) :
           show face N (N.flip U.base)=U.y from U.stretch.across,liftY T U e ef er em]
     | succ j =>
       dsimp
-      rw [T.reverseStep j hj,U.reverseStep j hj,back T U e (by omega : j<k)]
+      rw [T.reverseStep j hj,U.reverseStep j hj,back T U e (by omega : j < k)]
 
 include ef er em in
 theorem liftTurn (d : D M) : T.lift U e (M.turn d)=N.turn (T.lift U e d) := by
@@ -2779,7 +2779,7 @@ namespace Peel
 def axis (n a : ℕ) := a=0 ∨ 2*a=n
 def down (n a : ℕ) := if a=0 then n-3 else n-2
 abbrev Site (n : ℕ) := {a : ℕ // 2*a ≤ n}
-abbrev Stop (n : ℕ) (b : Prop) := {y : ℕ // y<n ∧ (b → 2*y≤n)}
+abbrev Stop (n : ℕ) (b : Prop) := {y : ℕ // y < n ∧ (b → 2*y ≤ n)}
 abbrev Pair (n : ℕ) := {q : ℕ × ℕ // q.1 < q.2 ∧ q.2 < n ∧
     (if q.1=0 then 2*q.2 ≤ n else q.1+q.2 ≤ n)}
 structure Path where
@@ -2789,10 +2789,10 @@ structure Path where
   r : ℕ
   y : ℕ
 def Fits (n a : ℕ) (b : Prop) (p : Path) : Prop :=
-  n=p.m+2*p.h+3*p.t ∧ a=p.h+p.r ∧ 2*p.r≤p.m ∧
-  (0<p.t → p.r=0) ∧ p.y<p.m ∧ (b → 2*p.y≤p.m)
+  n=p.m+2*p.h+3*p.t ∧ a=p.h+p.r ∧ 2*p.r ≤ p.m ∧
+  (0 < p.t → p.r=0) ∧ p.y < p.m ∧ (b → 2*p.y ≤ p.m)
 abbrev All (n a : ℕ) (b : Prop) := {p : Path // Fits n a b p}
-abbrev More (n a : ℕ) (b : Prop) := {p : Path // Fits n a b p ∧ 0<p.h+p.t}
+abbrev More (n a : ℕ) (b : Prop) := {p : Path // Fits n a b p ∧ 0 < p.h+p.t}
 def push (a : ℕ) (p : Path) : Path :=
   if a=0 then {p with t := p.t+1} else {p with h := p.h+1}
 def pop (a : ℕ) (p : Path) : Path :=
@@ -2803,7 +2803,7 @@ theorem push_ok {p : Path} (e : Fits (down n a) (a-1) b p) :
   rcases p with ⟨h,t,m,r,y⟩
   simp only [Fits,down,push] at *
   split_ifs at * <;> grind
-theorem pop_ok {p : Path} (e : Fits n a b p ∧ 0<p.h+p.t) :
+theorem pop_ok {p : Path} (e : Fits n a b p ∧ 0 < p.h+p.t) :
     Fits (down n a) (a-1) b (pop a p) ∧ push a (pop a p) = p := by
   rcases p with ⟨h,t,m,r,y⟩
   simp only [Fits,down,push,pop] at *
@@ -2815,11 +2815,11 @@ def move (n a : ℕ) (b : Prop) : More n a b ≃ All (down n a) (a-1) b where
   right_inv p := by apply Subtype.ext; change pop a (push a p.val) = p.val
                     simp [pop,push]; split <;> rfl
 
-def start (n a : ℕ) (b : Prop) (ha : 2*a≤n) : Stop n b ⊕ More n a b ≃ All n a b where
+def start (n a : ℕ) (b : Prop) (ha : 2*a ≤ n) : Stop n b ⊕ More n a b ≃ All n a b where
   toFun
     | .inl y => ⟨⟨0,0,n,a,y.val⟩,by simp [Fits,ha,y.property.1]; exact y.property.2⟩
     | .inr q => ⟨q.val,q.property.1⟩
-  invFun p := if h : 0<p.val.h+p.val.t then .inr ⟨p.val,p.property,h⟩
+  invFun p := if h : 0 < p.val.h+p.val.t then .inr ⟨p.val,p.property,h⟩
     else .inl ⟨p.val.y,by
       obtain ⟨⟨i,t,m,r,y⟩,e⟩ := p
       have ee : Fits n a b ⟨i,t,m,r,y⟩ := e
@@ -2914,7 +2914,7 @@ def swap (n : ℕ) (p : ℕ × ℕ) :=
   if p.1=0 then (0,n-p.2) else (n-p.2,n-p.1)
 def flipPair (n : ℕ) (p q : Ordered n) : Prop := swap n p.val = q.val
 abbrev Double (n : ℕ) := Quot (flipPair n)
-def ok (n : ℕ) (p : ℕ × ℕ) := if p.1=0 then 2*p.2≤n else p.1+p.2≤n
+def ok (n : ℕ) (p : ℕ × ℕ) := if p.1=0 then 2*p.2 ≤ n else p.1+p.2 ≤ n
 noncomputable def choosePair (n : ℕ) (p : Ordered n) : Pair n := by
   classical
   exact ⟨if ok n p.val then p.val else swap n p.val,by
@@ -2945,7 +2945,7 @@ abbrev Quad := ℕ → ℕ → ℕ → ℕ → Prop → Type
 def full (Q : Quad) (n a : ℕ) (b : Prop) := Q (n-a) a n n b
 def outer (Q : Quad) (n a : ℕ) (b : Prop) :=
   if a=0 then Q (n-1) 0 (n-1) (n+1) b else Q (n-a-1) (a-1) n n b
-def allowed (n a : ℕ) (b : Prop) := 2*a≤n ∧ (b → axis n a)
+def allowed (n a : ℕ) (b : Prop) := 2*a ≤ n ∧ (b → axis n a)
 
 /- Q counts four-sided disks with fixed boundary labels. b requests the
    reflection quotient about the specified axis. At an intermediate
@@ -2955,23 +2955,23 @@ def allowed (n a : ℕ) (b : Prop) := 2*a≤n ∧ (b → axis n a)
 structure Rows (Q : Quad) where
   zeros : ∀ m s b, IsEmpty (Q 0 0 m s b)
   -- At a short corner, two one-side moves give (1,0,0,s-1).
-  tiny : ∀ s b, 1<s → IsEmpty (Q 1 0 1 s b)
+  tiny : ∀ s b, 1 < s → IsEmpty (Q 1 0 1 s b)
   -- Remove two positive sides, or in the zero case two individual rows.
-  parallel : ∀ u v s b, 0<u → v≤u → u+v<s → (b → u=v) →
+  parallel : ∀ u v s b, 0 < u → v ≤ u → u+v < s → (b → u=v) →
     Q u v s s b ≃ Q u v (s-1) (s-1) b
   -- Remove the fixed middle hexagon, then the three-side row.
-  center : ∀ t s b, 2≤t → t<s →
+  center : ∀ t s b, 2 ≤ t → t < s →
     Q t 0 t s b ≃ Q (t-1) 1 (t-1) s b
-  arms : ∀ t s b, 2≤t → t<s →
+  arms : ∀ t s b, 2 ≤ t → t < s →
     Q (t-1) 1 (t-1) s b ≃ Q (t-1) 0 (t-1) (s-2) b
 
 /- After promotion at one chosen rim pentagon, split on the presence
    of another. On the sole-hit side remove only the opposite row(s).
    No iterated reduction, termination, or terminal classification assumed. -/
 structure Chart (Q : Quad) where
-  rooted : ∀ n a b, 0<n → allowed n a b →
+  rooted : ∀ n a b, 0 < n → allowed n a b →
     full Q n a b ≃ Ring n b ⊕ outer Q n a b
-  plain : ∀ n, 0<n → Classes (boundary n) ≃
+  plain : ∀ n, 0 < n → Classes (boundary n) ≃
     Ring n True ⊕ Double n ⊕ (Σ i : Site n, outer Q n i.val (axis n i.val))
 
 variable {Q : Quad}
@@ -2981,16 +2981,16 @@ def nilIso (A B : Type) (ha : IsEmpty A) (hb : IsEmpty B) : A ≃ B where
   left_inv a := (ha.false a).elim
   right_inv b := (hb.false b).elim
 
-def corner (L : Rows Q) (t s : ℕ) (b : Prop) (ht : 2≤t) (hs : t<s) :
+def corner (L : Rows Q) (t s : ℕ) (b : Prop) (ht : 2 ≤ t) (hs : t < s) :
     Q t 0 t s b ≃ Q (t-1) 0 (t-1) (s-2) b :=
   (L.center t s b ht hs).trans (L.arms t s b ht hs)
 
-def shrink (L : Rows Q) (n a : ℕ) (b : Prop) (hn : 0<n) (ha : allowed n a b) :
+def shrink (L : Rows Q) (n a : ℕ) (b : Prop) (hn : 0 < n) (ha : allowed n a b) :
     outer Q n a b ≃ full Q (down n a) (a-1) b := by
   unfold outer full down
   by_cases h : a=0
   · subst a; simp only [if_true,Nat.zero_sub,Nat.sub_zero]
-    by_cases h4 : 4≤n
+    by_cases h4 : 4 ≤ n
     · have e := (corner L (n-1) (n+1) b (by omega) (by omega)).trans
         (corner L (n-1-1) (n+1-2) b (by omega) (by omega))
       rw [show n-1-1-1=n-3 by omega,show n+1-2-2=n-3 by omega] at e
@@ -3021,7 +3021,7 @@ theorem smaller {n a : ℕ} {b : Prop} (h : allowed n a b) :
     allowed (down n a) (a-1) b := by
   simp only [allowed,down,axis] at *
   split <;> grind
-theorem less {n a : ℕ} (h : 0<n) : down n a < n := by unfold down; split <;> omega
+theorem less {n a : ℕ} (h : 0 < n) : down n a < n := by unfold down; split <;> omega
 
 theorem allPaths (L : Rows Q) (C : Chart Q) (n : ℕ) :
     ∀ a b, allowed n a b → Nonempty (full Q n a b ≃ All n a b) := by
@@ -3037,18 +3037,18 @@ theorem allPaths (L : Rows Q) (C : Chart Q) (n : ℕ) :
       have := p.property
       unfold Fits at this
       omega
-    have hp : 0<n := by omega
+    have hp : 0 < n := by omega
     obtain ⟨e⟩ := ih (down n a) (less hp) (a-1) b (smaller ha)
     exact ⟨(C.rooted n a b hp ha).trans ((Equiv.sumCongr (mirrorY n b)
       (((shrink L n a b hp ha).trans e).trans (move n a b).symm)).trans (start n a b ha.1))⟩
 
-def onePath (L : Rows Q) (C : Chart Q) (n : ℕ) (h : 0<n) (i : Site n) :
+def onePath (L : Rows Q) (C : Chart Q) (n : ℕ) (h : 0 < n) (i : Site n) :
     outer Q n i.val (axis n i.val) ≃ More n i.val (axis n i.val) := by
   have ha : allowed n i.val (axis n i.val) := ⟨i.property,id⟩
   exact ((shrink L n i.val _ h ha).trans
     (allPaths L C _ _ _ (smaller ha)).some).trans (move _ _ _).symm
 
-def classify (L : Rows Q) (C : Chart Q) (n : ℕ) (h : 0<n) :
+def classify (L : Rows Q) (C : Chart Q) (n : ℕ) (h : 0 < n) :
     Classes (boundary n) ≃ Terminal n :=
   (C.plain n h).trans ((Equiv.sumCongr (mirrorY n True)
     (Equiv.sumCongr (mirrorPair n) (Equiv.sigmaCongrRight (onePath L C n h)))).trans (finish n))
@@ -3167,13 +3167,13 @@ theorem chooseBare (h : Proper p M) (a : Arc M f A) (inner : f ∉ outside M) :
     ∃ K : Keep M, Bare M K f A ∧ Rooted K f := by
   obtain ⟨x,hx,k⟩ := a.stop
   have z := (orb.mp (a.sub hx)).trans (step _ _)
-  have u : ¬ Erased M A (face M x) := by
+  have u : ¬ ErasedDart M A (face M x) := by
     rintro (l|l)
     · exact k l
     · have t := a.shared _ l
       unfold Shared at t; rw [h.basic.inv] at t
       exact inner (orb.mpr ((orb.mp t).trans z.symm))
-  let K := number M (fun d => ¬ Erased M A d) (flip_closed h.basic A) ⟨face M x,u⟩
+  let K := number M (fun d => ¬ ErasedDart M A d) (flip_closed h.basic A) ⟨face M x,u⟩
   refine ⟨K,⟨h.basic,a,inner,fun _ => Iff.rfl⟩,?_⟩
   unfold Rooted; rw [K.old_root]; exact .inl z
 
@@ -3308,7 +3308,7 @@ def enter (u : D M) : Flags M k :=
 def R : Flags M k → Flags M k
   | .inl d => s.enter (M.turn d)
   | .inr (.inl i) => if h : i.val=0 then o s.y else b ⟨i.val-1,by omega⟩
-  | .inr (.inr i) => if h : i.val+1<k then a ⟨i.val+1,h⟩ else o s.x
+  | .inr (.inr i) => if h : i.val+1 < k then a ⟨i.val+1,h⟩ else o s.x
 
 theorem onto : Function.Surjective s.R := by
   rintro (d|i|i)
@@ -3323,7 +3323,7 @@ theorem onto : Function.Surjective s.R := by
     refine ⟨b ⟨i.val-1,by omega⟩,?_⟩
     simp [b,R,a]
     rw [dif_pos (by omega)]; congr; omega
-  · by_cases h : i.val+1<k
+  · by_cases h : i.val+1 < k
     · refine ⟨a ⟨i.val+1,h⟩,?_⟩
       simp [a,b,R]
     have t : i=s.last := Fin.ext (by simp [last];omega)
@@ -3429,7 +3429,7 @@ def vertex : Flags M k → Key M
   | .inl u => vk u
   | .inr (.inl i) => s.path i.val
   | .inr (.inr i) => s.path (i.val+1)
-theorem path_inj (h : Proper p M) {i j : ℕ} (_hi : i≤k) (_hj : j≤k)
+theorem path_inj (h : Proper p M) {i j : ℕ} (_hi : i ≤ k) (_hj : j ≤ k)
     (e : s.path i=s.path j) : i=j := by
   have hx := orb.mp s.rim
   have hy : (face M).SameCycle M.root s.y := sameCycle_pow_right.mpr hx
@@ -3623,7 +3623,7 @@ theorem ac : s.A.card=k := by
   intro i j h
   exact Sum.inl.inj (Sum.inr.inj (s.put.injective h))
 theorem astep (i : Fin k) :
-    face s.big (s.put (a i))=if t : i.val+1<k then s.put (a ⟨i.val+1,t⟩) else s.f := by
+    face s.big (s.put (a i))=if t : i.val+1 < k then s.put (a ⟨i.val+1,t⟩) else s.f := by
   rw [faceStep]; simp only [J,a,b,R];split <;> rfl
 theorem bstep (i : Fin k) :
     face s.big (s.put (b i))=if i.val=0 then s.put (o s.y) else
@@ -3642,7 +3642,7 @@ theorem ainFace (i : Fin k) : (face s.big).SameCycle s.f (s.put (a i)) := by
     exact ((step _ _).trans (s.astop.sameCycle _)).symm
   | succ n ih =>
     intro j h
-    have l : j.val+1<k := by omega
+    have l : j.val+1 < k := by omega
     apply sameCycle_apply_right.mp
     rw [s.astep,dif_pos l]; exact ih _ (by simp;omega)
 
@@ -3836,7 +3836,7 @@ theorem two {N : MapData} {u v : D N} (ne : u≠v) (g : N.turn u=v) (t : N.turn 
 theorem joint (i j : Fin k) (e : i.val+1=j.val) :
     s.big.turn (s.put (b i))=s.put (a j) ∧ s.big.turn (s.put (a j))=s.put (b i) := by
   rw [turn,turn]
-  simp only [b,a,R,dif_pos (show i.val+1<k by omega),dif_neg (show j.val≠0 by omega)]
+  simp only [b,a,R,dif_pos (show i.val+1 < k by omega),dif_neg (show j.val≠0 by omega)]
   rw [show (⟨i.val+1,by omega⟩ : Fin k) = j from Fin.ext e,show (⟨j.val-1,by omega⟩ : Fin k)=i from Fin.ext (by simp; omega)]; exact ⟨rfl,rfl⟩
 
 theorem newD (i j : Fin k) (e : i.val+1=j.val) :
@@ -3881,7 +3881,7 @@ theorem valence (h : Proper p M) : Valence s.big := by
     have q : j.val+1=i.val := by simp [j]; omega
     exact .inr ⟨(s.newD j i q).2,_,s.bout j,
       ((step _ _).trans ((s.joint j i q).1.sameCycle _)).symm⟩
-  · by_cases e : i.val+1<k
+  · by_cases e : i.val+1 < k
     · exact .inr ⟨(s.newD i ⟨_,e⟩ rfl).1,_,s.bout i,SameCycle.rfl⟩
     rw [show i=s.last from Fin.ext (by simp [last];omega)]
     exact .inl (s.degX h)
@@ -3924,9 +3924,9 @@ theorem arc (h : Proper p M) : Arc s.big s.f s.A := by
     rw [s.endsAt _ g,s.astop,f,s.oldD h,if_pos (Or.inl SameCycle.rfl)] at hd';contradiction
   · rw [s.astop,f,s.memA]; simp [o,a]
 
-theorem kept (d : D s.big) : s.keep.S d ↔ ¬Erased s.big s.A d := by
+theorem kept (d : D s.big) : s.keep.S d ↔ ¬ErasedDart s.big s.A d := by
   obtain ⟨(x|i|i),rfl⟩ := s.put.surjective d <;> change s.saved _ ↔ _ <;>
-    simp [Erased,flip,saved_iff,memA,J,a,b,o]
+    simp [ErasedDart,flip,saved_iff,memA,J,a,b,o]
 theorem bare (h : Proper p M) : Bare s.big s.keep s.f s.A :=
   ⟨s.basic h,s.arc h,s.inner,s.kept⟩
 
@@ -4211,13 +4211,13 @@ theorem revTurn (d : Flags M k) : t.R (mirror e (s.R d))=mirror e d := by
     simp only [u,if_neg (by omega : k-i.val≠0)]
     congr 3
   · change t.R (mirror e (s.R (b i)))=a i.rev
-    by_cases h : i.val+1<k
+    by_cases h : i.val+1 < k
     · simp only [R,b,dif_pos h]
       change t.R (b (Fin.rev (⟨i.val+1,h⟩ : Fin k)))=_
       simp [R,b,a,Fin.rev]
       rw [dif_pos (by omega)];congr;omega
     rw [show i=s.last from Fin.ext (by simp [last];omega),rlast s t]
-    have n : ¬s.last.val+1<k := by simp [last];omega
+    have n : ¬s.last.val+1 < k := by simp [last];omega
     simp only [R,b,dif_neg n,mo]
     simp [o,left,enter,t.ne.symm]
 
@@ -4303,7 +4303,7 @@ theorem walk (q j : ℕ) (e : q+j ≤ n) : ((face M)^j) (u.d q)=u.d (q+j) := by
 def block (u : Track M n) (q : ℕ) : Prop :=
   degree M (u.d q)=2 ∧ degree M (u.d n)=2 ∧ ∀ i, q < i → i < n → degree M (u.d i)=3
 
-def site (a : 3≤k) (b : k≤5) (l : q+(6-k)=n) (w : u.block q) : Site M k where
+def site (a : 3 ≤ k) (b : k≤5) (l : q+(6-k)=n) (w : u.block q) : Site M k where
   lo := a
   hi := b
   x := u.d q
@@ -4320,7 +4320,7 @@ variable (s : Site M k) (l : q+(6-k)=n) (x : s.x=u.d q)
 include l x in
 theorem lastOld : s.y=u.d n := by rw [y,x,u.walk _ _ l.le,l]
 include l x in
-theorem untouched (i : ℕ) (e : i<q) : ¬ s.part (u.d i) := by
+theorem untouched (i : ℕ) (e : i < q) : ¬ s.part (u.d i) := by
   rintro ⟨j,h,g⟩
   rw [x,u.walk _ _ (by omega)] at g
   have := u.distinct _ _ (by omega) (by omega) g
@@ -4343,15 +4343,15 @@ theorem diff : penult s ≠ s.last := by
   intro g; have a := congrArg Fin.val g; have := s.lo
   simp only [penult,last] at a; omega
 noncomputable def follow (q i : ℕ) :=
-  if i<q then s.put (o (u.d i)) else if i=q then s.put (b s.last) else s.put (b (penult s))
+  if i < q then s.put (o (u.d i)) else if i=q then s.put (b s.last) else s.put (b (penult s))
 
 section
 variable (l : q+(6-k)=n) (x : s.x=u.d q)
 include l x in
-theorem advance (i : ℕ) (e : i<q+1) :
+theorem advance (i : ℕ) (e : i < q+1) :
     face s.big (u.follow s q i)=u.follow s q (i+1) := by
   have v := s.hi
-  by_cases f : i<q
+  by_cases f : i < q
   · have m : u.d (i+1)≠s.y := by
       rw [u.lastOld s l x]
       intro g;have := u.distinct _ _ (by omega) le_rfl g;omega
@@ -4399,7 +4399,7 @@ theorem feedEnd (h : Proper p M) :
   have m := s.lo
   have g := (s.newD (penult s) s.last (by simp [penult,last];omega)).1
   simp [deg,feed,follow,s.degX h,g]
-theorem feedOld (h : Proper p M) (i : ℕ) (e : i<q) :
+theorem feedOld (h : Proper p M) (i : ℕ) (e : i < q) :
     (u.feed s l x).deg i=u.deg i := by
   have m := s.hi
   have dis (j : ℕ) (l' : q ≤ j) (l'' : j ≤ n) : ¬ M.turn.SameCycle (u.d i) (u.d j) := by
@@ -4417,7 +4417,7 @@ end Track
 so the number of required old edges is 5-k. -/
 def Fits (w : ℕ → ℕ) : ℕ → List ℕ → Prop
   | q, [] => q=0
-  | q, k::ks => 3≤k ∧ k≤4 ∧ ∃ r, r+(5-k)=q ∧ w r=2 ∧
+  | q, k::ks => 3 ≤ k ∧ k≤4 ∧ ∃ r, r+(5-k)=q ∧ w r=2 ∧
     (∀ i, r < i → i < q → w i=3) ∧ Fits w r ks
 
 theorem fits_transport {w z : ℕ → ℕ} {ks : List ℕ} (f : Fits w q ks)
@@ -4449,7 +4449,7 @@ inductive Builds (p : ℕ) : {M : MapData} → {n : ℕ} → Track M n → List 
     (back : X.K.small=M) (mark : SameMarked X.K.small M X.frame.mark s.x)
     (tail : Builds p (u.feed s l x) ks N) : Builds p u (k::ks) N
 
-theorem buildRow (h : Proper p M) (u : Track M n) (a : 3≤k) (b : k≤5)
+theorem buildRow (h : Proper p M) (u : Track M n) (a : 3 ≤ k) (b : k≤5)
     (l : q+(6-k)=n) (w : u.block q) {ks : List ℕ} (v : Fits u.deg q ks) :
     ∃ N, Builds p u (k::ks) N ∧ Proper p N ∧ N.size=M.size+2*(k::ks).sum := by
   induction ks generalizing M n q k with
@@ -4505,7 +4505,7 @@ theorem powersDistinct {x : D M} (d : x ∈ outside M) {i j : ℕ}
     intro y m
     obtain ⟨r,rfl⟩ := ((orb.mp d).symm.trans (orb.mp m)).exists_nat_pow_eq
     exact cover r
-  have z := (card_le_card u).trans (show S.card≤j from card_image_le.trans (card_range j).le)
+  have z := (card_le_card u).trans (show S.card ≤ j from card_image_le.trans (card_range j).le)
   omega
 
 def path {x : D M} (d : x ∈ outside M) (l : n < (outside M).card) : Track M n where
@@ -4530,7 +4530,7 @@ namespace AddHex
 variable {M : MapData} {n q k p : ℕ}
 
 variable {A : Finset (D M)} {f : D M} (X : Output M f A p k)
-theorem admissible (a : 3≤k) (b : k≤5) :
+theorem admissible (a : 3 ≤ k) (b : k≤5) :
     ∃ s : Site X.K.small k, s.x=X.frame.mark := by
   let x := X.frame.mark
   let L := ((boundaryWord M X.frame.y).take ((outside M).card-k)).drop 1
@@ -4556,13 +4556,13 @@ theorem admissible (a : 3≤k) (b : k≤5) :
     | zero => omega
     | succ j => simpa [show j<5-k by omega] using z
 
-theorem bothWays (a : 3≤k) (b : k≤5) :
+theorem bothWays (a : 3 ≤ k) (b : k≤5) :
     ∃ s : Site X.K.small k, s.x=X.frame.mark ∧ Proper p s.big ∧
       s.keep.small=X.K.small ∧ Isomorphic M s.big ∧
       ∃ e : D M ≃ D s.big, (∀ d, e (M.flip d)=s.big.flip (e d)) ∧
         (∀ d, e (M.turn d)=s.big.turn (e d)) ∧
         (∀ d, e (X.K.old d)=s.put (o d)) ∧
-        (∀ i : ℕ, i<k → e (X.frame.point i)=(s.frame X.proper).point i) := by
+        (∀ i : ℕ, i < k → e (X.frame.point i)=(s.frame X.proper).point i) := by
   obtain ⟨s,g⟩ := admissible X a b
   have r : SameMarked X.K.small X.K.small X.frame.mark s.x :=
     ⟨Equiv.refl _,fun _ => rfl,fun _ => rfl,g.symm⟩
@@ -4623,9 +4623,9 @@ theorem reroot : Rooted X.K f := by
   · exact t.1
 
 theorem live {d : D X.K.small} (m : d ∈ outside X.K.small) (h : degree X.K.small d=3) :
-    degree M (X.K.old d)=3 ∧ (∀ z, Erased M A z → ¬ M.turn.SameCycle (X.K.old d) z) := by
+    degree M (X.K.old d)=3 ∧ (∀ z, ErasedDart M A z → ¬ M.turn.SameCycle (X.K.old d) z) := by
   have c := X.frame.cut
-  have e (z : D M) (r : Erased M A z) (t : M.turn.SameCycle (X.K.old d) z) : False := by
+  have e (z : D M) (r : ErasedDart M A z) (t : M.turn.SameCycle (X.K.old d) z) : False := by
     have u := (atEnd c X.frame.line X.reroot r t.symm).2.1
     omega
   refine ⟨?_,e⟩
@@ -4655,7 +4655,7 @@ open OMA.S_oeis_a197988 Disk Rim Equiv.Perm Surgery Finset AddHex
 namespace Disk.Output
 variable {M : MapData} {k p : ℕ} {A : Finset (D M)} {f : D M} (X : Output M f A p k)
 
-theorem newArc (a : 3≤k) (b : k≤5) {d : D X.K.small}
+theorem newArc (a : 3 ≤ k) (b : k≤5) {d : D X.K.small}
     (u : (face M).SameCycle f (X.K.old d)) :
     ∃ j : ℕ, j<6-k ∧ ((face X.K.small)^j) X.frame.mark=d := by
   obtain ⟨s,g⟩ := admissible X a b
@@ -4703,7 +4703,7 @@ open OMA.S_oeis_a197988 Disk Rim Equiv.Perm Surgery Finset AddHex
 namespace Disk.Output
 variable {M : MapData} {k p : ℕ} {A : Finset (D M)} {f : D M} (X : Output M f A p k)
 
-variable (a : 3≤k) (b : k≤5) {z : D M} (m : z ∈ vertices M A) (guard : Guard M z)
+variable (a : 3 ≤ k) (b : k≤5) {z : D M} (m : z ∈ vertices M A) (guard : Guard M z)
 include a b m guard in
 theorem badIff (d : D X.K.small) :
     (d ∈ outside X.K.small ∧ degree X.K.small d=3 ∧
@@ -4772,7 +4772,7 @@ noncomputable def nextD := ((face X.K.small)^(5-k)) X.frame.mark
 theorem nextRim : X.nextD ∈ outside X.K.small :=
   orb.mpr (sameCycle_pow_right.mpr (orb.mp X.marked))
 
-theorem nextFace (a : 3≤k) (b : k≤5) :
+theorem nextFace (a : 3 ≤ k) (b : k≤5) :
     (orbit (face X.K.small) (X.K.small.flip X.nextD)).image X.K.old =
       orbit (face M) (M.flip X.frame.y) := by
   obtain ⟨s,g⟩ := admissible X a b
@@ -4797,11 +4797,11 @@ variable {M : MapData} {k p : ℕ} {A : Finset (D M)} {f : D M} (X : Output M f 
 
 /-- A second cut needs the interval and its length, but no additional
 separation, contact, guard or face-size test in the smaller map. -/
-theorem continueStrip (a : 3≤k) (b : k≤5) {z : D M} (m : z ∈ vertices M A) (guard : Guard M z)
+theorem continueStrip (a : 3 ≤ k) (b : k≤5) {z : D M} (m : z ∈ vertices M A) (guard : Guard M z)
     (hex : (orbit (face M) (M.flip X.frame.y)).card=6)
     {B : Finset (D X.K.small)} (mem : X.K.small.flip X.nextD ∈ B)
     (arc : Arc X.K.small (X.K.small.flip X.nextD) B) (line : Interval X.K.small B)
-    (big : 3≤B.card) :
+    (big : 3 ≤ B.card) :
     Nonempty (Output X.K.small (X.K.small.flip X.nextD) B p B.card) := by
   have c := congrArg Finset.card (X.nextFace a b)
   rw [card_image_of_injective _ X.K.inj,hex] at c
@@ -4832,7 +4832,7 @@ namespace Slot
 variable {d : D M} (w : Slot M d k) (h : Local M)
 def rev (M : MapData) (d : D M) (i : ℕ) := M.flip (((face M)^i) d)
 def block (M : MapData) (d : D M) (k : ℕ) := (range k).image (rev M d)
-theorem mem {i : ℕ} (l : i<k) : rev M d i ∈ block M d k :=
+theorem mem {i : ℕ} (l : i < k) : rev M d i ∈ block M d k :=
   mem_image.mpr ⟨_,mem_range.mpr l,rfl⟩
 include w h in
 theorem share {x : D M} (v : x ∈ block M d k) : Shared M x := by
@@ -4840,7 +4840,7 @@ theorem share {x : D M} (v : x ∈ block M d k) : Shared M x := by
   rw [Shared,rev,h.inv]
   exact orb.mpr (sameCycle_pow_right.mpr (orb.mp w.outer))
 include w h in
-theorem link (i : ℕ) (l : i+1<k) : face M (rev M d (i+1))=rev M d i := by
+theorem link (i : ℕ) (l : i+1 < k) : face M (rev M d (i+1))=rev M d i := by
   have a := w.mid (i+1) (by omega) l
   rw [pow_succ',mul_apply] at a
   unfold rev
@@ -4884,7 +4884,7 @@ namespace Slot
 variable {d : D M} (w : Slot M d k) (h : Local M)
 include w in
 theorem count : (block M d k).card=k := by
-  have sep (i j : ℕ) (a : i<j) (b : j<k) (e : rev M d i = rev M d j) : False := by
+  have sep (i j : ℕ) (a : i < j) (b : j < k) (e : rev M d i = rev M d j) : False := by
     obtain ⟨t,rfl⟩ := Nat.exists_eq_add_of_le a.le
     unfold rev at e
     rw [pow_add,mul_apply] at e
@@ -4902,7 +4902,7 @@ theorem before {x : D M} (m : x ∈ block M d k) (t : (face M).symm x ∉ block 
     x=rev M d (k-1) := by
   obtain ⟨i,r,rfl⟩ := mem_image.mp m
   have l := mem_range.mp r
-  by_cases a : i+1<k
+  by_cases a : i+1 < k
   · exfalso;apply t;rw [←w.link h i a,Equiv.symm_apply_apply];exact mem a
   rw [show k-1=i by omega]
 
@@ -4944,9 +4944,9 @@ variable {M : MapData} {n q k p : ℕ}
 
 namespace Slot
 variable {d : D M} (w : Slot M d k) (h : Local M)
-theorem atStart (l : 0<k) : M.flip d ∈ block M d k := mem l
+theorem atStart (l : 0 < k) : M.flip d ∈ block M d k := mem l
 include w in
-theorem cut (g : Proper p M) (a : 3≤k)
+theorem cut (g : Proper p M) (a : 3 ≤ k)
     (guard : Guard M d) (hex : (orbit (face M) (M.flip d)).card=6) :
     Nonempty (Output M (M.flip d) (block M d k) p k) := by
   have u := g.basic
@@ -4969,7 +4969,7 @@ theorem end_eq : X.frame.y=((face M)^k) d := by
   rw [q,rev,X.frame.cut.localData.inv,←mul_apply,←pow_succ',show k-1+1=k by have:=w.pos;omega] at z
   exact z.symm
 include w in
-theorem passes (a : 3≤k) (b : k≤5) (guard : Guard M d) : Guard X.K.small X.nextD := by
+theorem passes (a : 3 ≤ k) (b : k≤5) (guard : Guard M d) : Guard X.K.small X.nextD := by
   have u := X.frame.cut.localData
   have t : M.turn.SameCycle d (face M (M.flip d)) := by
     rw [face,mul_apply,u.inv];exact step _ _
@@ -5015,7 +5015,7 @@ theorem tailSize (i : ℕ) (b : i < (outside M).card-k) :
     straight X.frame.stretch.outer i (by rw [X.frame.len];exact b)] at e
   exact e
 
-theorem headDeg (a : 3≤k) (b : k≤4) :
+theorem headDeg (a : 3 ≤ k) (b : k≤4) :
     degree X.K.small X.nextD=3 ∧ degree X.K.small (X.behind 0)=2 := by
   obtain ⟨s,e⟩ := admissible X a (by omega)
   rw [behind,pow_zero,one_apply,nextD,←e,←mul_apply,←pow_succ',show 5-k+1=6-k by omega]
@@ -5039,7 +5039,7 @@ def Runs (M : MapData) (v : ℕ → D M) : ℕ → List ℕ → Prop
    (∀ i, j < i → i < j+t → degree M (v i)=2) ∧ Runs M v (j+t) ts
 
 structure Line (M : MapData) (d : D M) (k : ℕ) (ts : List ℕ) : Prop where
-  lo : 3≤k
+  lo : 3 ≤ k
   hi : k≤4
   room : k+ts.sum < (outside M).card
   slot : Slot M d k
@@ -5253,7 +5253,7 @@ open OMA.S_oeis_a197988 Disk Rim Equiv.Perm Surgery Finset
 namespace AddHex.Site
 variable {M : MapData} {k p : ℕ} (s : Site M k)
 
-theorem backRun (j : ℕ) (l : j<k) :
+theorem backRun (j : ℕ) (l : j < k) :
     ((face s.big)^j) s.big.root=s.put (b ⟨k-1-j,by omega⟩) := by
   induction j with
   | zero => rfl
@@ -5325,7 +5325,7 @@ theorem lastK_cons (l : ℕ) : lastK j (l::ts)=lastK (l+1) ts := by
   cases ts.reverse <;> rfl
 
 theorem recordMore {z : D N} (a : Records p d j ts v)
-    (pos : 0<k) (w : Slot N z k) (Y : Output N (N.flip z) (Slot.block N z k) p k)
+    (pos : 0 < k) (w : Slot N z k) (Y : Output N (N.flip z) (Slot.block N z k) p k)
     (e : ((face N)^(5-lastK j ts)) v=z) :
     Records p d j (ts++[k-1]) Y.frame.mark := by
   induction a with
@@ -5342,7 +5342,7 @@ theorem recordMore {z : D N} (a : Records p d j ts v)
 
 def Packed (p : ℕ) {M : MapData} (d : D M) (ks : List ℕ) {N : MapData} (v : D N) :=
   ∃ j ts, ks.reverse=j::ts ∧ Records p d j (ts.map (·-1)) v
-theorem tailLast {ks : List ℕ} (a : 0<t) (e : (t::ks).reverse=j::ts) :
+theorem tailLast {ks : List ℕ} (a : 0 < t) (e : (t::ks).reverse=j::ts) :
     lastK j (ts.map (·-1))=t := by
   have v := congrArg List.reverse e
   rw [List.reverse_reverse,List.reverse_cons] at v
@@ -5384,10 +5384,10 @@ theorem roundTrip {N : MapData} {u : Track M n} {ks : List ℕ}
       subst r
       obtain ⟨Y,E,H⟩ := s.standard h
       rw [x] at H
-      have len : 3≤t ∧ t≤5 := by
+      have len : 3 ≤ t ∧ t≤5 := by
         cases tail with
         | add _ v _ _ _ _ _ _ _ _ _ => exact ⟨v.lo,v.hi⟩
-      have room : 6-t≤q+1 := by
+      have room : 6-t ≤ q+1 := by
         cases tail with
         | add _ _ l' _ _ _ _ _ _ _ _ => omega
       let r := q+1-(6-t)
@@ -5447,7 +5447,7 @@ variable {M N : MapData} {d x : D M} {k p q n : ℕ} {ts ks : List ℕ}
 
 theorem lap (a : d ∈ outside M) : along M d (outside M).card=d := by
   let L := (outside M).card
-  have pos : 0<L := card_pos.mpr ⟨d,a⟩
+  have pos : 0 < L := card_pos.mpr ⟨d,a⟩
   have v : (range L).image (along M d) ⊆ outside M := by
     intro y b; obtain ⟨j,_,rfl⟩ := mem_image.mp b
     exact orb.mpr (sameCycle_pow_right.mpr (orb.mp a))
@@ -5466,7 +5466,7 @@ theorem lap (a : d ∈ outside M) : along M d (outside M).card=d := by
     unfold along at e
     rw [show (face M)^L=(face M)^(L-1+1) by rw [Nat.sub_add_cancel pos],
       pow_succ',pow_succ',mul_apply,mul_apply] at e
-    exact (powersDistinct a (show L-1<L by omega) (by omega : i<L-1)
+    exact (powersDistinct a (show L-1 < L by omega) (by omega : i < L-1)
       ((face M).injective e)).elim
 end AddHex
 
@@ -5525,7 +5525,7 @@ variable {M N : MapData} {d x : D M} {k p q n : ℕ} {ts ks : List ℕ}
 def Profile (M : MapData) (v : D M) (codes : List ℕ) : Prop :=
   ∃ (k : ℕ) (ks : List ℕ) (q : ℕ) (x : D M) (a : x ∈ outside M)
     (l : q+(6-k)<(outside M).card),
-    codes=k::ks ∧ 3≤k ∧ k≤4 ∧ along M x q=v ∧
+    codes=k::ks ∧ 3 ≤ k ∧ k≤4 ∧ along M x q=v ∧
     (path a l).block q ∧ Fits (levels M x) q ks
 
 variable (X : Output M (M.flip d) (Slot.block M d k) p k)
@@ -5616,7 +5616,7 @@ theorem takeBack {v : ℕ → D X.K.small} {t j : ℕ}
       exact z
     · rw [Nat.add_assoc];exact ih w (by omega)
 
-theorem unshift {t : ℕ} (a : 3≤k) (b : k≤4) (w : Slot M d k)
+theorem unshift {t : ℕ} (a : 3 ≤ k) (b : k≤4) (w : Slot M d k)
     (l : k+(t::ts).sum < (outside M).card)
     (r : Line X.K.small X.nextD (t+1) ts) : Line M d k (t::ts) := by
   have g := r.lo
@@ -5654,7 +5654,7 @@ variable {M N : MapData} {d x : D M} {k p q n : ℕ} {ts ks : List ℕ}
 
 def codes (k : ℕ) (ts : List ℕ) := (ts.map (·+1)).reverse ++ [k]
 def Width (ks : List ℕ) := (ks.map (fun i => 5-i)).sum
-def legal (k : ℕ) (ts : List ℕ) := 3≤k ∧ k≤4 ∧ ∀ t ∈ ts, t=2 ∨ t=3
+def legal (k : ℕ) (ts : List ℕ) := 3 ≤ k ∧ k≤4 ∧ ∀ t ∈ ts, t=2 ∨ t=3
 theorem width_eq {w : ℕ → ℕ} (h : Fits w q ks) : Width ks=q := by
   induction ks generalizing q with
   | nil => exact (show q=0 from h).symm
@@ -5746,7 +5746,7 @@ theorem descend (s : Slot M d k) (t : Slot N e k)
       rw [←g];exact ((j _).trans (congrArg N.flip (walkIso f j r d i))).symm
     simp only [Slot.block,mem_image,w,Equiv.apply_eq_iff_eq]
   have C (u : D M) : Y.K.S (f u) ↔ X.K.S u := by
-    rw [X.frame.cut.keep,Y.frame.cut.keep,Erased,Erased,←j,B,B]
+    rw [X.frame.cut.keep,Y.frame.cut.keep,ErasedDart,ErasedDart,←j,B,B]
   let U : D X.K.small ≃ D Y.K.small :=
     X.K.e.symm.trans ((f.subtypeEquiv (fun i => (C i).symm)).trans Y.K.e)
   have H (u : D X.K.small) : Y.K.old (U u)=f (X.K.old u) := by
@@ -5860,8 +5860,8 @@ open OMA.S_oeis_a197988 Disk Rim Equiv.Perm Surgery Finset
 namespace AddHex
 variable {M N : MapData} {d x : D M} {k p q n : ℕ} {ts ks : List ℕ}
 
-def Safe (m : ℕ) (w : ℕ → ℕ) :=
-  ∀ i, i < m → (0 < i ∧ w i=2) ∨ (i+1<m ∧ w (i+1)=2)
+def HexSafe (m : ℕ) (w : ℕ → ℕ) :=
+  ∀ i, i < m → (0 < i ∧ w i=2) ∨ (i+1 < m ∧ w (i+1)=2)
 def Rest (M : MapData) (d : D M) (j m : ℕ) (w : ℕ → ℕ) :=
   ∀ i, 0 < i → i < m → levels M d (j+i)=w i
 
@@ -5890,7 +5890,7 @@ theorem cleanInside (u : Line M d k ts) (i : ℕ) (b : i < k+ts.sum) :
   rw [chain,chain,show k+(i-k)=i by omega,show k+(i-k+1)=i+1 by omega] at t
   exact t
 
-theorem safeGuard {m : ℕ} {w : ℕ → ℕ} (s : Safe m w) (u : Line M d k ts)
+theorem safeGuard {m : ℕ} {w : ℕ → ℕ} (s : HexSafe m w) (u : Line M d k ts)
     (l : (outside M).card=k+ts.sum+m) (r : Rest M d (k+ts.sum) m w) : Guard M d := by
   intro y h a b
   obtain ⟨j,e⟩ := ((orb.mp u.slot.outer).symm.trans (orb.mp h)).exists_nat_pow_eq
@@ -5931,15 +5931,15 @@ structure Mark where
   dart : D map
 
 variable (p k : ℕ) (ts : List ℕ) (m : ℕ) (w : ℕ → ℕ)
-def Large (x : Mark) :=
+def HexLarge (x : Mark) :=
   Proper p x.map ∧ Line x.map x.dart k ts ∧
   (outside x.map).card=k+ts.sum+m ∧ Rest x.map x.dart (k+ts.sum) m w
-def Small (x : Mark) :=
+def HexSmall (x : Mark) :=
   Proper p x.map ∧ Profile x.map x.dart (codes k ts) ∧
   (outside x.map).card=Width (codes k ts)+1+m ∧ Rest x.map x.dart (6-lastK k ts) m w
 variable {p k ts m w}
-theorem down (l : legal k ts) (s : Safe m w) {x : Mark} (a : Large p k ts m w x) :
-    ∃ y : Mark, Small p k ts m w y ∧ Records p x.dart k ts y.dart := by
+theorem down (l : legal k ts) (s : HexSafe m w) {x : Mark} (a : HexLarge p k ts m w x) :
+    ∃ y : Mark, HexSmall p k ts m w y ∧ Records p x.dart k ts y.dart := by
   obtain ⟨h,r,c,u⟩ := a
   obtain ⟨N,z,g,f,t⟩ := toProfile h r (safeGuard s r c u)
   have b := perimeterRow t l
@@ -5947,8 +5947,8 @@ theorem down (l : legal k ts) (s : Safe m w) {x : Mark} (a : Large p k ts m w x)
   · change (outside N).card=_;omega
   · intro i j v
     exact (sameRest t r i j (by omega)).trans (u i j v)
-theorem up (l : legal k ts) {y : Mark} (a : Small p k ts m w y) :
-    ∃ x : Mark, Large p k ts m w x ∧ Records p x.dart k ts y.dart := by
+theorem up (l : legal k ts) {y : Mark} (a : HexSmall p k ts m w y) :
+    ∃ x : Mark, HexLarge p k ts m w x ∧ Records p x.dart k ts y.dart := by
   obtain ⟨h,f,c,u⟩ := a
   obtain ⟨M,d,g,r,t⟩ := fromProfile l h f
   have b := perimeterRow t l
@@ -5972,10 +5972,10 @@ def MarkedClasses (P : Mark → Prop) := Quot (rel P)
 theorem sameSelf (a : Mark) : SameMarked a.map a.map a.dart a.dart :=
   ⟨Equiv.refl _,fun _ => rfl,fun _ => rfl,rfl⟩
 
-noncomputable def rowEquiv {m : ℕ} {w : ℕ → ℕ} (p : ℕ) (l : legal k ts) (s : Safe m w) :
-    MarkedClasses (Large p k ts m w) ≃ MarkedClasses (Small p k ts m w) := by
-  let A := Large p k ts m w
-  let B := Small p k ts m w
+noncomputable def rowEquiv {m : ℕ} {w : ℕ → ℕ} (p : ℕ) (l : legal k ts) (s : HexSafe m w) :
+    MarkedClasses (HexLarge p k ts m w) ≃ MarkedClasses (HexSmall p k ts m w) := by
+  let A := HexLarge p k ts m w
+  let B := HexSmall p k ts m w
   have f (x : Subtype A) : ∃ y : Subtype B, Records p x.val.dart k ts y.val.dart := by
     obtain ⟨y,a,b⟩ := down l s x.property
     exact ⟨⟨y,a⟩,b⟩
@@ -6016,7 +6016,7 @@ theorem equalRead {u v : ℕ → ℕ} {i j : ℕ}
     (h : ∀ r < n, u (i+r)=v (j+r)) : readAt u i n=readAt v j n :=
   List.map_congr_left fun r a => h r (List.mem_range.mp a)
 theorem oneRead (w : ℕ → ℕ) (j : ℕ) : readAt w j 1=[w j] := by simp [readAt]
-theorem pieceRead {w : ℕ → ℕ} {j a b : ℕ} (l : 0<k) (e : w (j+k)=b)
+theorem pieceRead {w : ℕ → ℕ} {j a b : ℕ} (l : 0 < k) (e : w (j+k)=b)
     (h : ∀ i, j < i → i < j+k → w i=a) :
     readAt w (j+1) k=List.replicate (k-1) a ++ [b] := by
   have t := splitRead w (j+1) (k-1) 1
@@ -6099,7 +6099,7 @@ theorem firstCode {j : ℕ} (e : codes k ts=j::ks) : lastK k ts=j := by
   | nil => simp [g] at e;exact e.1
   | cons x xs => simp [g] at e;exact e.1
 variable {m : ℕ} {w : ℕ → ℕ}
-theorem innerWord (u : Profile M d (codes k ts)) (b : 0<m)
+theorem innerWord (u : Profile M d (codes k ts)) (b : 0 < m)
     (c : (outside M).card=Width (codes k ts)+1+m)
     (v : Rest M d (6-lastK k ts) m w) :
     ∃ (x : D M) (j : ℕ) (L : List ℕ), codes k ts=j::L ∧ x ∈ outside M ∧
@@ -6133,7 +6133,7 @@ namespace AddHex
 variable {M N : MapData} {d x : D M} {k p q n : ℕ} {ts ks : List ℕ}
 
 variable {w : ℕ → ℕ}
-theorem parsePiece (a b : ℕ) (t : 0<k)
+theorem parsePiece (a b : ℕ) (t : 0 < k)
     (e : readAt w (q+1) k=List.replicate (k-1) a ++ [b]) :
     w (q+k)=b ∧ ∀ i, q < i → i < q+k → w i=a := by
   have g (j : ℕ) (l : j < k) :
@@ -6150,7 +6150,7 @@ theorem parsePiece (a b : ℕ) (t : 0<k)
       Nat.add_sub_of_le (by omega)] at h
     exact (Option.some.inj h).symm
 
-def Bounds (ks : List ℕ) := ∀ j ∈ ks, 3≤j ∧ j≤4
+def Bounds (ks : List ℕ) := ∀ j ∈ ks, 3 ≤ j ∧ j≤4
 theorem bounded (l : legal k ts) : Bounds (codes k ts) := by
   intro j m
   simp [codes] at m
@@ -6208,7 +6208,7 @@ def Shape (p k : ℕ) (ts : List ℕ) (m : ℕ) (w : ℕ → ℕ) (y : Mark) :=
     along y.map x (Width L)=y.dart ∧
     boundaryWord y.map x=[2] ++ joints L ++ (List.replicate (5-j) 3 ++ [2]) ++ readAt w 1 (m-1)
 
-theorem target (l : legal k ts) (b : 0<m) : Small p k ts m w=Shape p k ts m w := by
+theorem hexShapeTarget (l : legal k ts) (b : 0 < m) : HexSmall p k ts m w=Shape p k ts m w := by
   funext y
   apply propext
   constructor
@@ -6241,7 +6241,7 @@ theorem target (l : legal k ts) (b : 0<m) : Small p k ts m w=Shape p k ts m w :=
   · rw [e];change _=5-j+Width L+1+m;omega
   · intro n an bn
     have D := congrArg (fun L : List ℕ => L[n-1]?) (List.append_inj_right u p₁)
-    simp [readAt,show n-1<m-1 by omega] at D
+    simp [readAt,show n-1 < m-1 by omega] at D
     rw [firstCode e,←z,levels,chain]
     rw [show Width L+(6-j+n)=Width L+1+(6-j)+(n-1) by omega]
     rw [show 1+(n-1)=n by omega] at D
@@ -6257,27 +6257,27 @@ namespace AddHex
 variable {M N : MapData} {d x : D M} {k p q n : ℕ} {ts ks : List ℕ}
 
 def Source (p k : ℕ) (ts : List ℕ) (m : ℕ) (w : ℕ → ℕ) (y : Mark) :=
-  Large p k ts m w y ∧ boundaryWord y.map y.dart=[3] ++ strips (k::ts) ++ readAt w 1 (m-1)
+  HexLarge p k ts m w y ∧ boundaryWord y.map y.dart=[3] ++ strips (k::ts) ++ readAt w 1 (m-1)
 
 noncomputable def wordEquiv {m : ℕ} {w : ℕ → ℕ} (p : ℕ)
-    (l : legal k ts) (b : 0<m) (s : Safe m w) :
+    (l : legal k ts) (b : 0 < m) (s : HexSafe m w) :
     MarkedClasses (Source p k ts m w) ≃ MarkedClasses (Shape p k ts m w) := by
-  have e : Source p k ts m w=Large p k ts m w := by
+  have e : Source p k ts m w=HexLarge p k ts m w := by
     funext y
     apply propext
     exact ⟨And.left,fun g => ⟨g,outsideWord g.2.1 g.2.2.1 g.2.2.2⟩⟩
-  rw [e,←target l b]; exact rowEquiv p l s
+  rw [e,←hexShapeTarget l b]; exact rowEquiv p l s
 
 def singleTail (n i : ℕ) :=
   if i < 2*n then 3-i%2 else 2+i%2
 def doubleTail (i : ℕ) := 3-i%2
 def leg (n : ℕ) := List.replicate (n-1) 2 ++ [3]
 
-theorem safeSingle (a : 0<n) : Safe (4*n-1) (singleTail n) := by
+theorem safeSingle (a : 0 < n) : HexSafe (4*n-1) (singleTail n) := by
   intro i h
   unfold singleTail
   split_ifs <;> omega
-theorem safeDouble (a : 1<n) : Safe (2*n-2) doubleTail := by
+theorem safeDouble (a : 1 < n) : HexSafe (2*n-2) doubleTail := by
   intro i h
   unfold doubleTail
   omega
@@ -6285,11 +6285,11 @@ theorem legMem {i : ℕ} (h : i ∈ leg n) : i=2 ∨ i=3 := by
   simp [leg] at h
   aesop
 
-noncomputable def oneSide (a : 0<n) :
+noncomputable def oneSide (a : 0 < n) :
     MarkedClasses (Source 3 3 (leg n) (4*n-1) (singleTail n)) ≃
     MarkedClasses (Shape 3 3 (leg n) (4*n-1) (singleTail n)) :=
   wordEquiv 3 ⟨by decide,by decide,fun _ h => legMem h⟩ (by omega) (safeSingle a)
-noncomputable def twoSides (a : 1<n) :
+noncomputable def twoSides (a : 1 < n) :
     MarkedClasses (Source 3 3 (leg n ++ leg n) (2*n-2) doubleTail) ≃
     MarkedClasses (Shape 3 3 (leg n ++ leg n) (2*n-2) doubleTail) :=
   wordEquiv 3 ⟨by decide,by decide,fun _ h => (List.mem_append.mp h).elim legMem legMem⟩
@@ -6318,12 +6318,12 @@ theorem readPair (w : ℕ → ℕ) (q : ℕ)
     have f := splitRead w (q+2*n) 1 1
     rw [oneRead,oneRead,a,b] at f
     rw [f];rfl
-theorem endPair (w : ℕ → ℕ) (q : ℕ) (a : 0<n)
+theorem endPair (w : ℕ → ℕ) (q : ℕ) (a : 0 < n)
     (h : ∀ i < n-1, w (q+2*i)=2 ∧ w (q+2*i+1)=3) (e : w (q+2*(n-1))=2) :
     readAt w q (2*n-1) ++ [3]=pairs n := by
   rw [show 2*n-1=2*(n-1)+1 by omega,splitRead,readPair w q h,oneRead,e,List.append_assoc]
   exact (pairSucc (n:=n-1)).symm.trans (congrArg pairs (Nat.sub_add_cancel a))
-theorem tailOne (a : 0<n) :
+theorem tailOne (a : 0 < n) :
     readAt (singleTail n) 1 (4*n-1-1) ++ [3]=pairs (n-1) ++ side n := by
   rw [show 4*n-1-1=2*(n-1)+1+(2*n-1) by omega,splitRead,splitRead,
     readPair _ _ (by intro i l;unfold singleTail;split_ifs <;> omega),
@@ -6331,7 +6331,7 @@ theorem tailOne (a : 0<n) :
     List.append_assoc,endPair _ _ a (by intro i l;unfold singleTail;split_ifs <;> omega)
       (by unfold singleTail;split <;> omega),List.append_assoc]
   rfl
-theorem tailTwo (a : 1<n) :
+theorem tailTwo (a : 1 < n) :
     readAt doubleTail 1 (2*n-2-1) ++ [3]=pairs (n-1) := by
   rw [show 2*n-2-1=2*(n-1)-1 by omega]
   exact endPair _ _ (by omega) (by intro i h;unfold doubleTail;omega) (by unfold doubleTail;omega)
@@ -6351,22 +6351,22 @@ theorem pairStrip : strips (List.replicate n 2)=pairs n := by
   | zero => rfl
   | succ n ih =>
     rw [List.replicate_succ',stripAdd,ih,pairSucc];rfl
-theorem triple (a : 0<n) : [2,2,3] ++ pairs (n-1)=side n := by
+theorem triple (a : 0 < n) : [2,2,3] ++ pairs (n-1)=side n := by
   have t := (frontSucc (n:=n-1)).symm.trans (congrArg pairs (Nat.sub_add_cancel a))
   exact congrArg (List.cons 2) t
 theorem legStrips : strips (leg n)=pairs (n-1) ++ [2,2,3] := by
   rw [leg,stripAdd,pairStrip];rfl
 theorem firstStrip : strips (3::ts)=[2,2,3] ++ strips ts := rfl
 
-theorem originalOne (a : 0<n) {y : Mark}
+theorem originalOne (a : 0 < n) {y : Mark}
     (s : Source 3 3 (leg n) (4*n-1) (singleTail n) y) :
     boundaryWord y.map y.dart ++ [3] = [3] ++ boundary n := by
   rw [s.2,firstStrip,legStrips,List.append_assoc,tailOne a,boundary,←triple a]
   simp only [List.append_assoc]
-theorem originalTwo (a : 1<n) {y : Mark}
+theorem originalTwo (a : 1 < n) {y : Mark}
     (s : Source 3 3 (leg n ++ leg n) (2*n-2) doubleTail y) :
     boundaryWord y.map y.dart ++ [3] = [3] ++ boundary n := by
-  rw [s.2,firstStrip,stripAdd,legStrips,List.append_assoc,tailTwo a,boundary,←triple (by omega : 0<n)]
+  rw [s.2,firstStrip,stripAdd,legStrips,List.append_assoc,tailTwo a,boundary,←triple (by omega : 0 < n)]
   simp only [List.append_assoc]
 end AddHex
 
@@ -6388,11 +6388,11 @@ theorem switch : [2] ++ revPairs n = pairs n ++ [2] := by
     rfl
 
 def run3 (n : ℕ) := List.replicate n 3
-theorem codeOne (a : 0<n) : codes 3 (leg n)=4::run3 n := by
+theorem codeOne (a : 0 < n) : codes 3 (leg n)=4::run3 n := by
   have t : run3 n=List.replicate (n-1) 3 ++ [3] := by
     rw [←List.replicate_succ',Nat.sub_add_cancel a];rfl
   rw [t];simp [codes,leg]
-theorem codeTwo (a : 0<n) :
+theorem codeTwo (a : 0 < n) :
     codes 3 (leg n ++ leg n)=4::(run3 (n-1) ++ [4] ++ run3 n) := by
   have t : codes 3 (leg n ++ leg n) = (List.map (·+1) (leg n)).reverse ++ codes 3 (leg n) :=
     by simp [codes]
@@ -6405,14 +6405,14 @@ theorem joint3 : joints (run3 n)=revPairs n := by
     have t : revPairs (n+1)=revPairs n ++ [3,2] := by simp [revPairs,List.replicate_succ']
     rw [u,t,←ih];simp [joints]
 theorem jointAdd : joints (ts++ks)=joints ks ++ joints ts := by simp [joints]
-theorem suffixOne (a : 0<n) :
+theorem suffixOne (a : 0 < n) :
     readAt (singleTail n) 1 (4*n-1-1)=pairs (n-1) ++ [2] ++ pairs (n-1) ++ [2] := by
   refine @List.append_cancel_right ℕ _ [3] _ ?_
   have e : side n=[2] ++ (pairs (n-1) ++ [2,3]) := congrArg (List.cons 2) ((pairSucc (n:=n-1)).symm.trans (congrArg pairs (Nat.sub_add_cancel a))).symm
   rw [tailOne a,e]
   simp only [List.append_assoc]
   rfl
-theorem suffixTwo (a : 1<n) :
+theorem suffixTwo (a : 1 < n) :
     readAt doubleTail 1 (2*n-2-1)=pairs (n-2) ++ [2] := by
   refine @List.append_cancel_right ℕ _ [3] _ ?_
   rw [tailTwo a,List.append_assoc]
@@ -6457,7 +6457,7 @@ theorem shapeEq {L : List ℕ} {m a b c r : ℕ} {w : ℕ → ℕ}
   · rintro ⟨h,x,u,v,z⟩
     exact ⟨h,x,4,L,e,u,by rw [f];exact v,z.trans g.symm⟩
 
-noncomputable def triangleOne (a : 0<n) :
+noncomputable def triangleOne (a : 0 < n) :
     MarkedClasses (Source 3 3 (leg n) (4*n-1) (singleTail n)) ≃
     MarkedClasses (focus (n+1) (n-1) (n-1) (2*n)) := by
   have e : Shape 3 3 (leg n) (4*n-1) (singleTail n)=focus (n+1) (n-1) (n-1) (2*n) := by
@@ -6467,10 +6467,10 @@ noncomputable def triangleOne (a : 0<n) :
     rfl
   rw [←e];exact oneSide a
 
-noncomputable def triangleTwo (a : 1<n) :
+noncomputable def triangleTwo (a : 1 < n) :
     MarkedClasses (Source 3 3 (leg n ++ leg n) (2*n-2) doubleTail) ≃
     MarkedClasses (focus n n (n-2) (4*n-1)) := by
-  have l : 0<n := by omega
+  have l : 0 < n := by omega
   have r : Width (run3 (n-1) ++ [4] ++ run3 n)=4*n-1 := by
     simp only [Width,List.map_append,List.sum_append]
     change Width (run3 (n-1))+1+Width (run3 n)=_
@@ -6541,7 +6541,7 @@ theorem selected (r : Records p d k ts z) (u : Line M d k ts)
     have a := sameOrb (orb.mp (w.sub X.frame.cut.localData (Slot.mem (i:=i) (by simpa using b))))
     exact (congrArg Finset.card a).symm.trans u.size
   | @next M N d z k t ts w X _ ih =>
-    by_cases j : i<k
+    by_cases j : i < k
     · have a := sameOrb (orb.mp (w.sub X.frame.cut.localData (Slot.mem j)))
       exact (congrArg Finset.card a).symm.trans u.size
     rw [List.sum_cons] at b
@@ -6605,10 +6605,10 @@ variable {M N : MapData} {d x : D M} {k p q n : ℕ} {ts ks : List ℕ}
 
 
 def LargeHit (p k : ℕ) (ts : List ℕ) (m : ℕ) (w : ℕ → ℕ) (y : Mark) :=
-  Large p k ts m w y ∧ Hit y.map
+  HexLarge p k ts m w y ∧ Hit y.map
 def SmallHit (p k : ℕ) (ts : List ℕ) (m : ℕ) (w : ℕ → ℕ) (y : Mark) :=
-  Small p k ts m w y ∧ visible y.map y.dart k ts m
-noncomputable def rimEquiv {m : ℕ} {w : ℕ → ℕ} (p : ℕ) (l : legal k ts) (s : Safe m w) :
+  HexSmall p k ts m w y ∧ visible y.map y.dart k ts m
+noncomputable def rimEquiv {m : ℕ} {w : ℕ → ℕ} (p : ℕ) (l : legal k ts) (s : HexSafe m w) :
     MarkedClasses (LargeHit p k ts m w) ≃ MarkedClasses (SmallHit p k ts m w) := by
   let A := LargeHit p k ts m w
   let B := SmallHit p k ts m w
@@ -6662,11 +6662,11 @@ theorem patchAt (h : Proper 3 M) (g : Hit M) (a : d ∈ outside M) (v : degree M
 abbrev Sector1 (n : ℕ) := LargeHit 3 3 (leg n) (4*n-1) (singleTail n)
 abbrev Sector2 (n : ℕ) := LargeHit 3 3 (leg n ++ leg n) (2*n-2) doubleTail
 
-theorem officialOne (a : 0<n) {y : Mark} (z : Sector1 n y) : IsPatch (boundary n) y.map := by
+theorem officialOne (a : 0 < n) {y : Mark} (z : Sector1 n y) : IsPatch (boundary n) y.map := by
   obtain ⟨⟨h,r,c,u⟩,g⟩ := z
   exact patchAt h g r.slot.outer r.slot.left
     (originalOne a (y:=y) ⟨⟨h,r,c,u⟩,outsideWord r c u⟩)
-theorem officialTwo (a : 1<n) {y : Mark} (z : Sector2 n y) : IsPatch (boundary n) y.map := by
+theorem officialTwo (a : 1 < n) {y : Mark} (z : Sector2 n y) : IsPatch (boundary n) y.map := by
   obtain ⟨⟨h,r,c,u⟩,g⟩ := z
   exact patchAt h g r.slot.outer r.slot.left
     (originalTwo a (y:=y) ⟨⟨h,r,c,u⟩,outsideWord r c u⟩)
@@ -6680,7 +6680,7 @@ open OMA.S_oeis_a197988 Disk Rim Equiv.Perm Surgery Finset
 namespace AddHex
 variable {M N : MapData} {d x : D M} {k p q n : ℕ} {ts ks : List ℕ}
 
-noncomputable def rimTriangleOne (a : 0<n) :
+noncomputable def rimTriangleOne (a : 0 < n) :
     MarkedClasses (LargeHit 3 3 (leg n) (4*n-1) (singleTail n)) ≃
     MarkedClasses (fun y => focus (n+1) (n-1) (n-1) (2*n) y ∧ visible y.map y.dart 3 (leg n) (4*n-1)) := by
   have e : Shape 3 3 (leg n) (4*n-1) (singleTail n)=focus (n+1) (n-1) (n-1) (2*n) := by
@@ -6691,12 +6691,12 @@ noncomputable def rimTriangleOne (a : 0<n) :
   have U : legal 3 (leg n) := ⟨by decide,by decide,fun _ h => legMem h⟩
   have V := rimEquiv 3 U (safeSingle a)
   unfold SmallHit at V
-  rw [target U (by omega : 0 < (4*n-1)),e] at V
+  rw [hexShapeTarget U (by omega : 0 < (4*n-1)),e] at V
   exact V
-noncomputable def rimTriangleTwo (a : 1<n) :
+noncomputable def rimTriangleTwo (a : 1 < n) :
     MarkedClasses (LargeHit 3 3 (leg n ++ leg n) (2*n-2) doubleTail) ≃
     MarkedClasses (fun y => focus n n (n-2) (4*n-1) y ∧ visible y.map y.dart 3 (leg n ++ leg n) (2*n-2)) := by
-  have l : 0<n := by omega
+  have l : 0 < n := by omega
   have r : Width (run3 (n-1) ++ [4] ++ run3 n)=4*n-1 := by
     simp only [Width,List.map_append,List.sum_append]
     change Width (run3 (n-1))+1+Width (run3 n)=_
@@ -6712,7 +6712,7 @@ noncomputable def rimTriangleTwo (a : 1<n) :
   have U : legal 3 (leg n ++ leg n) := ⟨by decide,by decide,fun _ h => (List.mem_append.mp h).elim legMem legMem⟩
   have V := rimEquiv 3 U (safeDouble a)
   unfold SmallHit at V
-  rw [target U (by omega : 0 < (2*n-2)),e] at V
+  rw [hexShapeTarget U (by omega : 0 < (2*n-2)),e] at V
   exact V
 end AddHex
 
@@ -7382,23 +7382,23 @@ theorem insertWord {k n : ℕ} (o : x ∈ outside M) (m : ((face M)^k) x=a)
     boundaryWord N (s.i x)=readAt (levels M x) 0 (k+1) ++ [2] ++ readAt (levels M x) (k+1) n := by
   have out (j : ℕ) : ((face M)^j) x≠b := fun e =>
     s.inn (e ▸ (show ((face M)^j) x ∈ outside M from orb.mpr (sameCycle_pow_right.mpr (orb.mp o))))
-  have pre (j : ℕ) (g : j≤k) : ((face N)^j) (s.i x)=s.i (((face M)^j) x) := by
+  have pre (j : ℕ) (g : j ≤ k) : ((face N)^j) (s.i x)=s.i (((face M)^j) x) := by
     induction j with
     | zero => rfl
     | succ j ih =>
       rw [pow_succ',pow_succ',mul_apply,mul_apply,ih (by omega),
         s.plain _ (fun e => powersDistinct o (by omega : k < (outside M).card)
-          (by omega : j<k) (e.trans m.symm)) (out j)]
+          (by omega : j < k) (e.trans m.symm)) (out j)]
   have mid : ((face N)^(k+1)) (s.i x)=s.u := by
     rw [pow_succ',mul_apply,pre k le_rfl,m,s.stepA]
-  have post (j : ℕ) (g : j≤n) :
+  have post (j : ℕ) (g : j ≤ n) :
       ((face N)^(k+1+1+j)) (s.i x)=s.i (((face M)^(k+1+j)) x) := by
     induction j with
     | zero => rw [Nat.add_zero,Nat.add_zero,pow_succ',mul_apply,mid,s.stepU,pow_succ',mul_apply,m]
     | succ j ih =>
       rw [←Nat.add_assoc,←Nat.add_assoc (k+1) j,pow_succ',pow_succ',mul_apply,mul_apply,
         ih (by omega),s.plain _ (fun e => powersDistinct o (by omega : k+1+j < (outside M).card)
-          (by omega : k<k+1+j) (m.trans e.symm)) (out _)]
+          (by omega : k < k+1+j) (m.trans e.symm)) (out _)]
   have deg (z : D M) : degree N (s.i z)=degree M z := by
     rw [degree,s.vo,card_image_of_injective _ s.inj];rfl
   have A : readAt (levels N (s.i x)) 0 (k+1)=readAt (levels M x) 0 (k+1) := by
@@ -7449,11 +7449,11 @@ theorem triangle {j k : ℕ} (o : x ∈ outside M) (m : ((face M)^(2*j)) x=a)
 include s in
 theorem linked (h : Proper 3 M) (l : (orbit (face M) b).card=5)
     {z : D N} {k m : ℕ} {ts : List ℕ} {w : ℕ → ℕ}
-    (r : Line N z k ts) (q : legal k ts) (g : Safe m w) (pos : 0<m)
+    (r : Line N z k ts) (q : legal k ts) (g : HexSafe m w) (pos : 0 < m)
     (c : (outside M).card+1=k+ts.sum+m) (v : Rest N z (k+ts.sum) m w) :
     ∃ y : Mark, Shape 2 k ts m w y ∧ Records 2 z k ts y.dart := by
-  have A : Large 2 k ts m w ⟨N,z⟩ := ⟨s.promote h l,r,s.perimeter.trans c,v⟩
-  rw [←target q pos]
+  have A : HexLarge 2 k ts m w ⟨N,z⟩ := ⟨s.promote h l,r,s.perimeter.trans c,v⟩
+  rw [←hexShapeTarget q pos]
   exact down q g A
 end Cut2
 end Bisect
@@ -7836,14 +7836,14 @@ theorem back (y : Mark) (h : Six p y) : ∃ x : Mark, Five p x ∧ Link x y := b
   rw [s.perimeter] at m
   exact ⟨⟨M,a⟩,⟨t,s.out,v,Nat.lt_of_succ_lt_succ m,s.neighbor.mp r⟩,s,e⟩
 
-def Rel (mirror after : Bool) (x y : Mark) :=
+def BisectionRel (mirror after : Bool) (x y : Mark) :=
   SameMarked x.map y.map x.dart y.dart ∨
   (mirror=true ∧ Rev x.map y.map x.dart (y.map.flip (if after then face y.map y.dart else y.dart)))
 theorem compat (mirror : Bool) {x y z w : Mark} (h : Link x y) (g : Link z w) :
-    Rel mirror false x z ↔ Rel mirror true y w := by
+    BisectionRel mirror false x z ↔ BisectionRel mirror true y w := by
   obtain ⟨s,m⟩ := h
   obtain ⟨t,n⟩ := g
-  unfold Rel
+  unfold BisectionRel
   simp only [←m,←n,Bool.false_eq_true,if_false,if_true,t.stepA,t.fu]
   constructor
   · rintro (⟨e,f,r,i⟩|⟨b,e,f,r,i⟩)
@@ -7865,7 +7865,7 @@ namespace Bisect
 variable {M N : MapData} {p : ℕ} {a b x y : D M}
 open AddHex
 def relationOn (mirror after : Bool) (P : Mark → Prop) (x y : Subtype P) :=
-  Rel mirror after x.val y.val
+  BisectionRel mirror after x.val y.val
 noncomputable def splitEquiv (p : ℕ) (mirror : Bool) :
     Quot (relationOn mirror false (Five p)) ≃ Quot (relationOn mirror true (Six p)) := by
   let A := Five p
@@ -7969,15 +7969,15 @@ open Peel
 namespace Census
 def count (n a : ℕ) := ((n+1)*(n+2)+2*a*(n-a))/6
 
-theorem symm {a n : ℕ} (ha : a≤n) : count n (n-a)=count n a := by
+theorem symm {a n : ℕ} (ha : a ≤ n) : count n (n-a)=count n a := by
   unfold count;rw [Nat.sub_sub_self ha];congr 1;ring
 
-theorem stepCount {n a : ℕ} (h : 0<n) (l : 2*a≤n) :
+theorem stepCount {n a : ℕ} (h : 0 < n) (l : 2*a ≤ n) :
     count n a = n + count (down n a) (a-1) := by
   unfold count down
   split
   · subst a
-    by_cases s : 3≤n
+    by_cases s : 3 ≤ n
     · obtain ⟨m,rfl⟩ := Nat.exists_eq_add_of_le s
       simp only [Nat.add_sub_cancel_left,Nat.zero_sub,Nat.mul_zero,zero_mul,add_zero]
       rw [show (3+m+1)*(3+m+2)=(m+1)*(m+2)+6*(3+m) by ring];omega
@@ -7985,16 +7985,16 @@ theorem stepCount {n a : ℕ} (h : 0<n) (l : 2*a≤n) :
   · cases a with
     | zero => contradiction
     | succ a =>
-      have r : 2≤n := by omega
+      have r : 2 ≤ n := by omega
       obtain ⟨m,rfl⟩ := Nat.exists_eq_add_of_le r
-      have t : a≤m := by omega
+      have t : a ≤ m := by omega
       obtain ⟨k,rfl⟩ := Nat.exists_eq_add_of_le t
       rw [show 2+(a+k)-(a+1)=k+1 by omega,Nat.add_sub_cancel_left,Nat.add_sub_cancel,Nat.add_sub_cancel_left]
       rw [show (2+(a+k)+1)*(2+(a+k)+2)+2*(a+1)*(k+1)=
           (a+k+1)*(a+k+2)+2*a*k+6*(2+(a+k)) by ring]
       omega
 
-theorem imbalance {n a : ℕ} (l : 2*a≤n) :
+theorem imbalance {n a : ℕ} (l : 2*a ≤ n) :
     count n a = (n+1)^2/4 - ((n-2*a)^2+3)/12 := by
   have eq : 2*((n+1)*(n+2)+2*a*(n-a)) + (n-2*a)^2 = 3*(n+1)^2+1 := by
     have t : a ≤ n := by omega
@@ -8035,7 +8035,7 @@ noncomputable def cost (n a : ℕ) (b : Prop) : ℕ :=
 termination_by n
 decreasing_by exact less (by omega)
 
-theorem paths (n a : ℕ) (b : Prop) (l : 2*a≤n) :
+theorem paths (n a : ℕ) (b : Prop) (l : 2*a ≤ n) :
     Finite (All n a b) ∧ Nat.card (All n a b)=cost n a b := by
   induction n using Nat.strong_induction_on generalizing a with
   | h n ih =>
@@ -8045,24 +8045,24 @@ theorem paths (n a : ℕ) (b : Prop) (l : 2*a≤n) :
       have : IsEmpty (All 0 a b) := ⟨fun x => by
         have h := x.property;unfold Fits at h;omega⟩
       exact ⟨inferInstance,by simp⟩
-    · have pos : 0<n := by omega
-      have ha : 2*(a-1)≤down n a := by unfold down;split <;> omega
+    · have pos : 0 < n := by omega
+      have ha : 2*(a-1) ≤ down n a := by unfold down;split <;> omega
       obtain ⟨inst,t⟩ := ih _ (less (a:=a) pos) _ ha
       let e := (start n a b l).symm.trans (Equiv.sumCongr (stopIso n b) (move n a b))
       refine ⟨Finite.of_equiv _ e.symm,?_⟩
       rw [Nat.card_congr e,Nat.card_sum,t,Nat.card_eq_fintype_card,Fintype.card_fin]
 
-theorem raw (n a : ℕ) (l : 2*a≤n) : cost n a False=count n a := by
+theorem raw (n a : ℕ) (l : 2*a ≤ n) : cost n a False=count n a := by
   induction n using Nat.strong_induction_on generalizing a with
   | h n ih =>
     rw [cost];split
     · subst n;have : a=0 := by omega
       subst a;rfl
-    have pos : 0<n := by omega
+    have pos : 0 < n := by omega
     rw [stepCount pos l,ih _ (less (a:=a) pos) _ (by unfold down;split <;> omega)]
     simp [width]
 
-theorem pathQuadratic (n a : ℕ) (l : 2*a≤n) : Nat.card (All n a False)=
+theorem pathQuadratic (n a : ℕ) (l : 2*a ≤ n) : Nat.card (All n a False)=
     (n+1)^2/4-((n-2*a)^2+3)/12 :=
   (paths n a False l).2.trans ((raw n a l).trans (imbalance l))
 
@@ -8073,11 +8073,11 @@ theorem axisCount (n a : ℕ) (h : axis n a) :
     2*cost n a True=count n a+fixed n a := by
   induction n using Nat.strong_induction_on generalizing a with
   | h n ih =>
-    have l : 2*a≤n := by unfold axis at h;omega
+    have l : 2*a ≤ n := by unfold axis at h;omega
     rw [cost];split
     · subst n;have : a=0 := by omega
       subst a;rfl
-    have p : 0<n := by omega
+    have p : 0 < n := by omega
     have j := ih _ (less (a:=a) p) (a-1) (by unfold axis down at *;split <;> omega)
     rw [stepCount p l]
     simp only [width,if_true,fixed,cornerFix,down] at j ⊢
@@ -8140,11 +8140,11 @@ def reflect (x : All n a False) : All n a False :=
 theorem reflInv : Function.Involutive (@reflect n a) := by
   rintro ⟨⟨h,t,m,r,y⟩,g⟩
   apply Subtype.ext
-  have gy : y<m := g.2.2.2.2.1
+  have gy : y < m := g.2.2.2.2.1
   change Fits n a False ⟨h,t,m,r,y⟩ at g
   simp only [reflect,rev,Fits] at *
   split_ifs <;> grind
-def low (x : All n a False) := 2*x.val.y≤x.val.m
+def low (x : All n a False) := 2*x.val.y ≤ x.val.m
 theorem fixedIff (x : All n a False) :
     reflect x=x ↔ x.val.y=0 ∨ 2*x.val.y=x.val.m := by
   obtain ⟨⟨h,t,m,r,y⟩,g⟩ := x
@@ -8161,7 +8161,7 @@ def lowIso (n a : ℕ) : {x : All n a False // low x} ≃ All n a True where
 
 theorem axisFixed (h : axis n a) :
     Nat.card {x : All n a False // reflect x=x}=fixed n a := by
-  have l : 2*a≤n := by unfold axis at h;omega
+  have l : 2*a ≤ n := by unfold axis at h;omega
   obtain ⟨i,j⟩ := paths n a False l
   have t := fixedSum reflect low reflInv (@chooseLow n a)
   rw [Nat.card_congr (lowIso n a),(paths n a True l).2,j,raw n a l,axisCount n a h] at t
@@ -8183,7 +8183,7 @@ theorem pairInv : Function.Involutive (@turnPair n) := by
   simp only [turnPair,Peel.swap]
   split_ifs <;> grind
 theorem pairFixedIff (x : Ordered n) :
-    turnPair x=x ↔ (x.val.1=0 ∧ 2*x.val.2=n) ∨ (0<x.val.1 ∧ x.val.1+x.val.2=n) := by
+    turnPair x=x ↔ (x.val.1=0 ∧ 2*x.val.2=n) ∨ (0 < x.val.1 ∧ x.val.1+x.val.2=n) := by
   have h:=x.property
   rw [Subtype.ext_iff];simp only [turnPair,Peel.swap]
   split <;> grind
@@ -8228,15 +8228,15 @@ theorem pairUnique (x y : Ordered n) : choosePair n x=choosePair n y ↔
 def triFlip (x : Fin n) : Fin n := ⟨rev n x.val,by have := x.isLt;unfold rev;split <;> omega⟩
 theorem triInv : Function.Involutive (@triFlip n) := by
   intro x;apply Fin.ext;have := x.isLt;simp only [triFlip,rev];split_ifs <;> omega
-theorem triRule (x : Fin n) : 2*(triFlip x).val≤n ↔ ¬2*x.val≤n ∨ triFlip x=x := by
+theorem triRule (x : Fin n) : 2*(triFlip x).val ≤ n ↔ ¬2*x.val ≤ n ∨ triFlip x=x := by
   rw [Fin.ext_iff];have := x.isLt;simp only [triFlip,rev];split <;> omega
-def triLow (n : ℕ) : {x : Fin n // 2*x.val≤n} ≃ Stop n True where
+def triLow (n : ℕ) : {x : Fin n // 2*x.val ≤ n} ≃ Stop n True where
   toFun x := ⟨x.val.val,x.val.isLt,fun _ => x.property⟩
   invFun x := ⟨⟨x.val,x.property.1⟩,x.property.2 trivial⟩
   left_inv _ := rfl
   right_inv _ := rfl
-theorem triFixed (h : 0<n) : Nat.card {x : Fin n // triFlip x=x}=1+(if n%2=0 then 1 else 0) := by
-  have g := fixedSum triFlip (fun x : Fin n => 2*x.val≤n) triInv triRule
+theorem triFixed (h : 0 < n) : Nat.card {x : Fin n // triFlip x=x}=1+(if n%2=0 then 1 else 0) := by
+  have g := fixedSum triFlip (fun x : Fin n => 2*x.val ≤ n) triInv triRule
   rw [Nat.card_congr (triLow n),Nat.card_congr (stopIso n True),
     Nat.card_eq_fintype_card,Nat.card_eq_fintype_card,Fintype.card_fin,Fintype.card_fin] at g
   simp only [width,if_true] at g;split <;> omega
@@ -8281,7 +8281,7 @@ theorem switchInv : Function.Involutive (@switch n a) := by
     simp only [switch]
     split <;> simp_all
   · exact moreInv _
-def normal (x : Side n a) := x.1.val=false ∧ (axis n a → 2*x.2.val.y≤x.2.val.m)
+def normal (x : Side n a) := x.1.val=false ∧ (axis n a → 2*x.2.val.y ≤ x.2.val.m)
 theorem switchRule (x : Side n a) : normal (switch x) ↔ ¬normal x ∨ switch x=x := by
   have r := x.1.property
   have t := chooseLow (n:=n) (a:=a) ⟨x.2.val,x.2.property.1⟩
@@ -8324,7 +8324,7 @@ theorem invol : Function.Involutive (@mirror n) := by
   · exact congrArg (fun z => Sum.inr (Sum.inl z)) (pairInv x)
   · simp only [mirror,switchInv x]
 def keep : Oriented n → Prop
-  | .inl x => 2*x.val≤n
+  | .inl x => 2*x.val ≤ n
   | .inr (.inl x) => ok n x.val
   | .inr (.inr ⟨_,x⟩) => normal x
 theorem mirrorRule (x : Oriented n) : keep (mirror x) ↔ ¬keep x ∨ mirror x=x := by
@@ -8361,12 +8361,12 @@ noncomputable def terminalOrbit (n : ℕ) :
   (orbitIso mirror keep invol mirrorRule).trans ((canonical n).trans (finish n))
 
 theorem fromOriented
-    (g : ∀ n, 0<n → Nonempty (Classes (boundary n) ≃ Quot (fun x y : Oriented n => mirror x=y))) :
+    (g : ∀ n, 0 < n → Nonempty (Classes (boundary n) ≃ Quot (fun x y : Oriented n => mirror x=y))) :
     (∀ n : ℕ, 0 < n → Finite (Classes (boundary n))) ∧
     series * ((1-X)^4 * (1+X)^2 * (1+X+X^2)) = (X^7 + X^5 + X^4 + 2*X^3 + 2*X + 1)*X :=
   terminal_reduction fun n h => ⟨(g n h).some.trans (terminalOrbit n)⟩
 
-theorem quadLaw {Q : Quad} (L : Rows Q) (C : Chart Q) (n a : ℕ) (l : 2*a≤n) :
+theorem quadLaw {Q : Quad} (L : Rows Q) (C : Chart Q) (n a : ℕ) (l : 2*a ≤ n) :
     Finite (Q (n-a) a n n False) ∧
     Nat.card (Q (n-a) a n n False)=(n+1)^2/4-((n-2*a)^2+3)/12 := by
   obtain ⟨e⟩ := allPaths L C n a False ⟨l,False.elim⟩
@@ -8386,8 +8386,8 @@ abbrev Four := ℕ → ℕ → ℕ → ℕ → Prop
 def flat (a b c d e f : ℕ) := a+f=c+d ∧ b+c=e+f
 structure HexRules (H : Hex) : Prop where
   rot : ∀ {a b c d e f}, H a b c d e f → H b c d e f a
-  row : ∀ {a b c d e f}, H a b c d e f → 0<a → 0<c → H (a-1) (b+1) (c-1) d e f
-  long : ∀ {a d e f}, H a 0 0 d e f → 0<a → 0<d ∧ H (a-1) 0 0 (d-1) e f
+  row : ∀ {a b c d e f}, H a b c d e f → 0 < a → 0 < c → H (a-1) (b+1) (c-1) d e f
+  long : ∀ {a d e f}, H a 0 0 d e f → 0 < a → 0 < d ∧ H (a-1) 0 0 (d-1) e f
 
 variable {H : Hex} {P : Pent} {Q : Four}
 theorem balance (L : HexRules H) {a b c d e f : ℕ} (g : H a b c d e f) :
@@ -8396,11 +8396,11 @@ theorem balance (L : HexRules H) {a b c d e f : ℕ} (g : H a b c d e f) :
   induction n using Nat.strong_induction_on generalizing a b c d e f with
   | h n ih =>
     have localStep {u v w x y z : ℕ} (h : H u v w x y z) (s : u+v+w+x+y+z=n)
-        (bad : ¬flat u v w x y z) : 0<u → 0<v ∧ w=0 := by
+        (bad : ¬flat u v w x y z) : 0 < u → 0 < v ∧ w=0 := by
       intro i
       have zero : w=0 := by
         by_contra k
-        have j := ih _ (by omega : u-1+(v+1)+(w-1)+x+y+z<n) (L.row h i (by omega)) rfl
+        have j := ih _ (by omega : u-1+(v+1)+(w-1)+x+y+z < n) (L.row h i (by omega)) rfl
         unfold flat at *;omega
       subst w
       refine ⟨?_,rfl⟩
@@ -8408,7 +8408,7 @@ theorem balance (L : HexRules H) {a b c d e f : ℕ} (g : H a b c d e f) :
       have : v=0 := by omega
       subst v
       obtain ⟨r,q⟩ := L.long h i
-      have j := ih _ (by omega : u-1+0+0+(x-1)+y+z<n) q rfl
+      have j := ih _ (by omega : u-1+0+0+(x-1)+y+z < n) q rfl
       unfold flat at *;omega
     by_contra bad
     have g1 := L.rot g
@@ -8427,43 +8427,43 @@ theorem balance (L : HexRules H) {a b c d e f : ℕ} (g : H a b c d e f) :
 
 structure PentRules (H : Hex) (P : Pent) : Prop where
   rot : ∀ {a b c d e}, P a b c d e → P b c d e a
-  row : ∀ {a b c d e}, P a b c d e → 0<a → 0<c →
+  row : ∀ {a b c d e}, P a b c d e → 0 < a → 0 < c →
     (∃ i j, i+j=b ∧ H a i j c d e) ∨ P (a-1) (b+1) (c-1) d e
-  long : ∀ {a d e}, P a 0 0 d e → 0<a → 0<d ∧ P (a-1) 0 0 (d-1) e
-  back : ∀ {a b c}, P a b c 0 0 → 0<a → 0<c ∧ P (a-1) b (c-1) 0 0
+  long : ∀ {a d e}, P a 0 0 d e → 0 < a → 0 < d ∧ P (a-1) 0 0 (d-1) e
+  back : ∀ {a b c}, P a b c 0 0 → 0 < a → 0 < c ∧ P (a-1) b (c-1) 0 0
 
 theorem inequality (L : HexRules H) (R : PentRules H P)
-    {a b c d e : ℕ} (g : P a b c d e) : a≤c+d := by
+    {a b c d e : ℕ} (g : P a b c d e) : a ≤ c+d := by
   generalize t : a+b+c+d+e=n
   induction n using Nat.strong_induction_on generalizing a b c d e with
   | h n ih =>
     by_contra v
-    have pos : 0<a := by omega
+    have pos : 0 < a := by omega
     by_cases y : b=0
     · subst b
       by_cases z : c=0
       · subst c
         obtain ⟨w,u⟩ := R.long g pos
-        have j := ih _ (by omega : a-1+0+0+(d-1)+e<n) u rfl
+        have j := ih _ (by omega : a-1+0+0+(d-1)+e < n) u rfl
         omega
       rcases R.row g pos (by omega) with ⟨i,j,r,u⟩|u
       · have k := balance L u;unfold flat at k;omega
-      have j := ih _ (by omega : a-1+(0+1)+(c-1)+d+e<n) u rfl
+      have j := ih _ (by omega : a-1+(0+1)+(c-1)+d+e < n) u rfl
       omega
     by_cases w : e=0
     · subst e
       by_cases z : d=0
       · subst d
         obtain ⟨q,u⟩ := R.back g pos
-        have j := ih _ (by omega : a-1+b+(c-1)+0+0<n) u rfl
+        have j := ih _ (by omega : a-1+b+(c-1)+0+0 < n) u rfl
         omega
       rcases R.row (R.rot (R.rot (R.rot g))) (by omega) pos with ⟨i,j,r,u⟩|u
       · have k := balance L u;unfold flat at k;omega
-      have j := ih _ (by omega : a-1+b+c+(d-1)+1<n) (R.rot (R.rot u)) rfl
+      have j := ih _ (by omega : a-1+b+c+(d-1)+1 < n) (R.rot (R.rot u)) rfl
       omega
     rcases R.row (R.rot (R.rot (R.rot (R.rot g)))) (by omega) (by omega) with ⟨i,j,r,u⟩|u
     · have k := balance L u;unfold flat at k;omega
-    have j := ih _ (by omega : a+1+(b-1)+c+d+(e-1)<n) (R.rot u) rfl
+    have j := ih _ (by omega : a+1+(b-1)+c+d+(e-1) < n) (R.rot u) rfl
     omega
 end Census
 
@@ -8481,35 +8481,35 @@ theorem bound (L : HexRules H) (R : PentRules H P)
   exact ⟨inequality L R (R.rot t),inequality L R t,inequality L R (R.rot (R.rot t))⟩
 
 theorem forced (L : HexRules H) (R : PentRules H P) {a b c d : ℕ}
-    (h : a<c ∨ a+b<d ∨ a+d<b) : bare P a b c d := by
+    (h : a < c ∨ a+b < d ∨ a+d < b) : bare P a b c d := by
   intro i j v g;have := bound L R g;omega
 
 theorem markedHex (L : HexRules H) (R : PentRules H P)
-    {j k n : ℕ} (e : j+k=n) (h : 0<n) : ¬P j 0 k n n := by
+    {j k n : ℕ} (e : j+k=n) (h : 0 < n) : ¬P j 0 k n n := by
   intro g
   have := bound L R g
   omega
 
 theorem multiOrder (L : HexRules H) (R : PentRules H P)
-    {n i j : ℕ} (hi : i<n) (hj : j<n) (g : P i (n-i) j (n-j) n) : i≤j := by
+    {n i j : ℕ} (hi : i < n) (hj : j < n) (g : P i (n-i) j (n-j) n) : i ≤ j := by
   have := bound L R g;omega
-theorem splitTwice (L : HexRules H) {n i j : ℕ} (hi : i<n) (hj : j<n) :
+theorem splitTwice (L : HexRules H) {n i j : ℕ} (hi : i < n) (hj : j < n) :
     ¬H i 0 (n-i) j (n-j) n ∧ ¬H i (n-i) j 0 (n-j) n := by
   constructor <;> intro g <;> have t := balance L g <;> unfold flat at t <;> omega
-theorem triple (L : HexRules H) {n i j k : ℕ} (_hi : i<n) (hj : j<n) (hk : k<n)
+theorem triple (L : HexRules H) {n i j k : ℕ} (_hi : i < n) (hj : j < n) (hk : k < n)
     (g : H i (n-i) j (n-j) k (n-k)) : i=j ∧ j=k := by
   have t := balance L g;unfold flat at t;omega
 
 structure RowMoves (P : Pent) (Q : Quad) where
   adjacent : ∀ m s b, Q m 0 0 s b → Nonempty (Q 0 0 s m b)
-  zero : ∀ m s b, Q 0 0 m s b → 0<m ∧ 0<s ∧ Nonempty (Q 0 0 (m-1) (s-1) b)
-  right : ∀ a c d b, 0<a → 0<c → (b → a=c) → bare P 0 c d a →
+  zero : ∀ m s b, Q 0 0 m s b → 0 < m ∧ 0 < s ∧ Nonempty (Q 0 0 (m-1) (s-1) b)
+  right : ∀ a c d b, 0 < a → 0 < c → (b → a=c) → bare P 0 c d a →
     Q a 0 c d b ≃ Q (a-1) 1 (c-1) d b
-  left : ∀ a c d b, 0<d → (b → a=0 ∧ c=0) → bare P a 1 c d →
+  left : ∀ a c d b, 0 < d → (b → a=0 ∧ c=0) → bare P a 1 c d →
     Q a 1 c d b ≃ Q (a+1) 0 c (d-1) b
-  two : ∀ a c d b, 0<a → 0<c → 0<d → (b → a=c) →
+  two : ∀ a c d b, 0 < a → 0 < c → 0 < d → (b → a=c) →
     bare P a c d d → bare P c d d a → Q a c d d b ≃ Q a c (d-1) (d-1) b
-  three : ∀ a d b, 0<a → 2<d → bare P a 1 a d → bare P 1 a d a → bare P a d a 1 →
+  three : ∀ a d b, 0 < a → 2 < d → bare P a 1 a d → bare P 1 a d a → bare P a d a 1 →
     Q a 1 a d b ≃ Q a 0 a (d-2) b
 
 theorem noZeros (T : RowMoves P Q) (m s : ℕ) (b : Prop) : IsEmpty (Q 0 0 m s b) := by
@@ -8563,13 +8563,13 @@ theorem before (s : Cut2 M N a b) {k : ℕ} (o : x ∈ outside M) (m : ((face M)
     (l : k<(outside M).card) : ((face N)^k) (s.i x)=s.i a := by
   have out (j : ℕ) : ((face M)^j) x≠b := fun e =>
     s.inn (e ▸ (show ((face M)^j) x ∈ outside M from orb.mpr (sameCycle_pow_right.mpr (orb.mp o))))
-  have pre (j : ℕ) (g : j≤k) : ((face N)^j) (s.i x)=s.i (((face M)^j) x) := by
+  have pre (j : ℕ) (g : j ≤ k) : ((face N)^j) (s.i x)=s.i (((face M)^j) x) := by
     induction j with
     | zero => rfl
     | succ j ih =>
       rw [pow_succ',pow_succ',mul_apply,mul_apply,ih (by omega),
         s.plain _ (fun e => powersDistinct o (by omega : k < (outside M).card)
-          (by omega : j<k) (e.trans m.symm)) (out j)]
+          (by omega : j < k) (e.trans m.symm)) (out j)]
   rw [pre k le_rfl,m]
 
 theorem undoWord (s : Cut2 M N a b) (o : x ∈ outside M) (m : ((face M)^(2*j)) x=a)
@@ -8641,7 +8641,7 @@ theorem forceReal (g : Proper 2 M) (o : a ∈ outside M)
     rw [s.splitSide r e b];simp only [List.append_assoc]
   exact l
 
-theorem eligible {z : Mark} (g : QuadAt j k z) (n : 0<j+k)
+theorem eligible {z : Mark} (g : QuadAt j k z) (n : 0 < j+k)
     (no : ¬Real5 j 0 k (j+k) (j+k)) : Six 2 z := by
   obtain ⟨h,o,r⟩ := g
   have hex := forceReal h o r no
@@ -8662,7 +8662,7 @@ theorem realForward {z : Mark} (h : TriAt j k z) : ∃ y, QuadAt j k y ∧ Link 
   obtain ⟨g,o,w,t⟩ := h
   obtain ⟨N,⟨s⟩⟩ := Bisect.build g.basic o
   exact ⟨⟨N,s.i z.dart⟩,⟨s.promote g t,s.mark,(iffWord s).mp w⟩,s,rfl⟩
-theorem realBack {z : Mark} (h : QuadAt j k z) (n : 0<j+k)
+theorem realBack {z : Mark} (h : QuadAt j k z) (n : 0 < j+k)
     (no : ¬Real5 j 0 k (j+k) (j+k)) : ∃ x, TriAt j k x ∧ Link x z := by
   obtain ⟨x,⟨g,o,t,_⟩,s,m⟩ := Bisect.back _ (eligible h n no)
   have v := h.2.2
@@ -8680,8 +8680,8 @@ open OMA.S_oeis_a197988 Disk Rim Equiv.Perm Finset AddHex Bisect
 variable {M N : MapData} {x a b : D M} {j k : ℕ}
 theorem markedCompat {x y z w : Mark} (h : Link x y) (g : Link z w) :
     SameMarked x.map z.map x.dart z.dart ↔ SameMarked y.map w.map y.dart w.dart := by
-  simpa [Rel] using compat false h g
-noncomputable def actualSplit (n : 0<j+k) (no : ¬Real5 j 0 k (j+k) (j+k)) :
+  simpa [BisectionRel] using compat false h g
+noncomputable def actualSplit (n : 0 < j+k) (no : ¬Real5 j 0 k (j+k) (j+k)) :
     MarkedClasses (TriAt j k) ≃ MarkedClasses (QuadAt j k) := by
   let A := TriAt j k
   let B := QuadAt j k
@@ -8710,13 +8710,13 @@ noncomputable def actualSplit (n : 0<j+k) (no : ¬Real5 j 0 k (j+k) (j+k)) :
     exact Quot.sound (r:=b) (a:=F (G u)) (b:=u)
       ((markedCompat (h (G u)) (j u)).mp (sameSelf (G u).val))
 
-noncomputable def fromLocal (L : HexRules Real6) (R : PentRules Real6 Real5) (n : 0<j+k) :
+noncomputable def fromLocal (L : HexRules Real6) (R : PentRules Real6 Real5) (n : 0 < j+k) :
     MarkedClasses (TriAt j k) ≃ MarkedClasses (QuadAt j k) :=
   actualSplit n (markedHex L R rfl n)
 
 theorem reduceToLocal {Q : Quad} (L : HexRules Real6) (R : PentRules Real6 Real5)
     (T : RowMoves Real5 Q) (C : Chart Q) (e : MarkedClasses (QuadAt j k) ≃ Q j k (j+k) (j+k) False)
-    (n : 0<j+k) (h : k≤j) :
+    (n : 0 < j+k) (h : k ≤ j) :
     Finite (MarkedClasses (TriAt j k)) ∧
     Nat.card (MarkedClasses (TriAt j k))=(j+k+1)^2/4-((j-k)^2+3)/12 := by
   let f := (fromLocal L R n).trans e
@@ -8734,10 +8734,10 @@ open Peel
 namespace Census
 open OMA.S_oeis_a197988 Disk Rim Equiv.Perm Finset AddHex Bisect
 variable {M N : MapData} {x a b : D M} {j k : ℕ}
-def StopLaw (Q : Quad) := ∀ (n a : ℕ), 0<n → 2*a≤n →
+def StopLaw (Q : Quad) := ∀ (n a : ℕ), 0 < n → 2*a ≤ n →
   Nonempty (full Q n a False ≃ Fin n ⊕ outer Q n a False)
 
-theorem orientedCount {Q : Quad} (L : Rows Q) (D : StopLaw Q) (n a : ℕ) (u : 2*a≤n) :
+theorem orientedCount {Q : Quad} (L : Rows Q) (D : StopLaw Q) (n a : ℕ) (u : 2*a ≤ n) :
     Finite (full Q n a False) ∧ Nat.card (full Q n a False)=count n a := by
   induction n using Nat.strong_induction_on generalizing a with
   | h n ih =>
@@ -8747,7 +8747,7 @@ theorem orientedCount {Q : Quad} (L : Rows Q) (D : StopLaw Q) (n a : ℕ) (u : 2
       subst a
       have : IsEmpty (full Q 0 0 False) := L.zeros _ _ _
       exact ⟨inferInstance,Nat.card_of_isEmpty⟩
-    have t : 0<n := by omega
+    have t : 0 < n := by omega
     obtain ⟨e⟩ := D n a t u
     let f := e.trans (Equiv.sumCongr (Equiv.refl _) (shrink L n a False t ⟨u,False.elim⟩))
     obtain ⟨i,r⟩ := ih _ (less (a:=a) t) (a-1) (by unfold Peel.down;split <;> omega)
@@ -8757,7 +8757,7 @@ theorem orientedCount {Q : Quad} (L : Rows Q) (D : StopLaw Q) (n a : ℕ) (u : 2
 theorem siteFormula {Q : Quad} (L : HexRules Real6) (R : PentRules Real6 Real5)
     (T : RowMoves Real5 Q) (D : StopLaw Q)
     (e : MarkedClasses (QuadAt j k) ≃ Q j k (j+k) (j+k) False)
-    (n : 0<j+k) (h : k≤j) :
+    (n : 0 < j+k) (h : k ≤ j) :
     Finite (MarkedClasses (QuadAt j k)) ∧
     Nat.card (MarkedClasses (QuadAt j k))=(j+k+1)^2/4-((j-k)^2+3)/12 ∧
     Nat.card (MarkedClasses (TriAt j k))=count (j+k) k := by
@@ -8847,7 +8847,7 @@ theorem notClear {b : ℕ} (h : Proper p M) (g : x ∈ outside M)
   have o : a ∈ outside M := orb.mpr (sameCycle_pow_right.mpr (orb.mp g))
   have l := (interior _ _).mpr (Disk.Output.otherFace h.basic o)
   have f := (h.sizes _ l).resolve_right e
-  have q : 0<p := by
+  have q : 0 < p := by
     rw [←h.count];exact card_pos.mpr ⟨_,mem_filter.mpr ⟨l,f⟩⟩
   obtain ⟨z,rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : p≠0)
   obtain ⟨N,⟨s⟩⟩ := Bisect.build h.basic o
@@ -8866,15 +8866,15 @@ variable {M N : MapData} {x a b : D M} {j k : ℕ}
 def Tail (p : ℕ) (v : List ℕ) := ∃ w : List ℕ, w.length=p ∧ v=w.flatMap side
 /-- The two local deletion statements needed for exclusion. -/
 structure Deletions : Prop where
-  one : ∀ {p a b c : ℕ} {v : List ℕ} {M : MapData} {x : D M}, p≤1 → Tail (3-p) v → 0<a → 0<c →
+  one : ∀ {p a b c : ℕ} {v : List ℕ} {M : MapData} {x : D M}, p≤1 → Tail (3-p) v → 0 < a → 0 < c →
     Proper p M → x ∈ outside M → boundaryWord M x=side b ++ (side c ++ v ++ side a) →
     Clear M x b → Fill p (side (b+1) ++ (side (c-1) ++ v ++ side (a-1)))
-  long : ∀ {p a d : ℕ} {v : List ℕ}, p≤1 → Tail (2-p) v → 0<a+d →
+  long : ∀ {p a d : ℕ} {v : List ℕ}, p≤1 → Tail (2-p) v → 0 < a+d →
     Fill p (side 0 ++ side 0 ++ side d ++ v ++ side a) →
-    0<a ∧ 0<d ∧ Fill p (side 0 ++ side 0 ++ side (d-1) ++ v ++ side (a-1))
+    0 < a ∧ 0 < d ∧ Fill p (side 0 ++ side 0 ++ side (d-1) ++ v ++ side (a-1))
 
 theorem localCases (D : Deletions) {p a b c : ℕ} {v : List ℕ} (r : p≤1) (tail : Tail (3-p) v)
-    (u : 0<a) (w : 0<c) (g : Fill p (side a ++ side b ++ side c ++ v)) :
+    (u : 0 < a) (w : 0 < c) (g : Fill p (side a ++ side b ++ side c ++ v)) :
     (p=1 ∧ ∃ i j, i+j=b ∧ Fill 0 (side a ++ side i ++ side j ++ side c ++ v)) ∨
     Fill p (side (a-1) ++ side (b+1) ++ side (c-1) ++ v) := by
   have t : Fill p (side b ++ (side c ++ v ++ side a)) := by
@@ -8895,8 +8895,8 @@ theorem localCases (D : Deletions) {p a b c : ℕ} {v : List ℕ} (r : p≤1) (t
   simpa only [List.append_assoc] using rotate f
 
 theorem localLong (D : Deletions) {p a d : ℕ} {v : List ℕ} (r : p≤1) (tail : Tail (2-p) v)
-    (u : 0<a+d) (g : Fill p (side a ++ side 0 ++ side 0 ++ side d ++ v)) :
-    0<a ∧ 0<d ∧ Fill p (side (a-1) ++ side 0 ++ side 0 ++ side (d-1) ++ v) := by
+    (u : 0 < a+d) (g : Fill p (side a ++ side 0 ++ side 0 ++ side d ++ v)) :
+    0 < a ∧ 0 < d ∧ Fill p (side (a-1) ++ side 0 ++ side 0 ++ side (d-1) ++ v) := by
   simp only [List.append_assoc] at g
   obtain ⟨i,j,w⟩ := D.long (v:=v) r tail u (by simpa only [List.append_assoc] using rotate g)
   exact ⟨i,j,by simpa only [List.append_assoc] using rotate w⟩
@@ -8934,7 +8934,7 @@ theorem realPent (D : Deletions) : PentRules Real6 Real5 where
       (by decide) ⟨[b],rfl,by simp⟩ (by omega) (rot5 (rot5 h))
     exact ⟨s,rot5 (rot5 (rot5 g))⟩
 
-noncomputable def excludeAndSplit (D : Deletions) (n : 0<j+k) :
+noncomputable def excludeAndSplit (D : Deletions) (n : 0 < j+k) :
     MarkedClasses (TriAt j k) ≃ MarkedClasses (QuadAt j k) :=
   fromLocal (realHex D) (realPent D) n
 end Census
@@ -8979,7 +8979,7 @@ theorem endTwo : Smooth [2] := by
   simp at l
   rcases (show i=0 ∨ i=1 by omega) with rfl|rfl <;> decide
 
-theorem pick {f : ℕ → ℕ} {q i : ℕ} (h : readAt f q n=v) (b : i<n) :
+theorem pick {f : ℕ → ℕ} {q i : ℕ} (h : readAt f q n=v) (b : i < n) :
     v[i]?=some (f (q+i)) := by rw [←h];simp [readAt,b]
 theorem cutRead {f : ℕ → ℕ} {q : ℕ} (h : readAt f q n=u ++ v) (l : u.length=k) :
     readAt f q k=u ∧ readAt f (q+k) (n-k)=v := by
@@ -8990,17 +8990,17 @@ theorem cutRead {f : ℕ → ℕ} {q : ℕ} (h : readAt f q n=u ++ v) (l : u.len
   exact ⟨List.append_inj_left h t,List.append_inj_right h t⟩
 
 theorem safeRest {w : ℕ → ℕ} (s : Smooth v) (h : readAt w 1 v.length=v) :
-    Safe (v.length+1) w := by
+    HexSafe (v.length+1) w := by
   intro i t
   rcases s i t with j|j
   · cases i with
     | zero => simp at j
     | succ i =>
       change v[i]?=some 2 at j
-      rw [pick h (by omega : i<v.length),Nat.add_comm] at j
+      rw [pick h (by omega : i < v.length),Nat.add_comm] at j
       exact .inl ⟨by omega,Option.some.inj j⟩
   · change v[i]?=some 2 at j
-    have m : i<v.length := by
+    have m : i < v.length := by
       by_contra g;rw [List.getElem?_eq_none (by omega)] at j;contradiction
     rw [pick h m,Nat.add_comm] at j
     exact .inr ⟨by omega,Option.some.inj j⟩
@@ -9022,7 +9022,7 @@ theorem stripLen (l : ∀ i ∈ u, 0 < i) : (strips u).length=u.sum := by
   induction u with
   | nil => rfl
   | cons t ts ih =>
-    have g : 0<t := l _ (by simp)
+    have g : 0 < t := l _ (by simp)
     have e := ih (fun i m => l i (by simp [m]))
     change ((List.replicate (t-1) 2 ++ [3]) ++ strips ts).length=_
     simp only [List.length_append,List.length_replicate,List.length_singleton,e,List.sum_cons]
@@ -9042,7 +9042,7 @@ theorem readChecks (l : ∀ i ∈ u, i=2 ∨ i=3)
     rw [Nat.add_sub_cancel_left,show k+1+t=k+t+1 by omega] at f
     exact ⟨g,x,a,b,ih (fun i m => l i (by simp [m])) f y⟩
 
-theorem decodeWord (l : 0<k) (o : d ∈ outside M)
+theorem decodeWord (l : 0 < k) (o : d ∈ outside M)
     (u' : boundaryWord M d=[3] ++ (List.replicate (k-1) 2 ++ [3]) ++ v) :
     Slot M d k ∧ readAt (levels M d) (k+1) v.length=v ∧
       (outside M).card=k+1+v.length := by
@@ -9076,10 +9076,10 @@ theorem parseLine (q : Proper p M) (o : d ∈ outside M) (l : legal k u) (s : Sm
   have j : readAt W 1 v.length=v := by
     refine Eq.trans (equalRead ?_) f
     intro i _;simp [W,Nat.add_assoc]
-  have lg : Large p k u (v.length+1) W ⟨M,d⟩ :=
+  have lg : HexLarge p k u (v.length+1) W ⟨M,d⟩ :=
     ⟨q,ln,by change (outside M).card=_;omega,fun _ _ _ => rfl⟩
   obtain ⟨y,t',_⟩ := AddHex.down l (safeRest s j) lg
-  rw [target l (by omega)] at t'
+  rw [hexShapeTarget l (by omega)] at t'
   obtain ⟨hn,x,i,L,e,a,_,b⟩ := t'
   rw [Nat.add_sub_cancel,j] at b
   exact ⟨i,L,e,_,x,hn,a,b⟩
@@ -9125,7 +9125,7 @@ theorem firstSix (h : Local M) (m : face M d=x) (l : degree M x=2)
 
 theorem stepChecks (m : face M d=x) (s : Clear M x (b+1)) :
     Checks M d 3 (leg (b+1)) := by
-  have h (i : ℕ) (l : i≤b) : six M (along M d (3+2*i)) := by
+  have h (i : ℕ) (l : i ≤ b) : six M (along M d (3+2*i)) := by
     have q : along M d 1=x := by simpa [along] using m
     rw [show 3+2*i=1+2*(i+1) by omega,←chain,q]
     exact s _ (by omega)
@@ -9268,7 +9268,7 @@ open Peel
 namespace Census
 open OMA.S_oeis_a197988 Disk Rim Equiv.Perm Finset AddHex Bisect
 variable {M : MapData} {x d : D M} {p a b c k n : ℕ} {v u : List ℕ}
-theorem twoHead (h : Tail n v) (l : 0<n) (a : ℕ) :
+theorem twoHead (h : Tail n v) (l : 0 < n) (a : ℕ) :
     ∃ w, v ++ side a = 2::2::w := by
   obtain ⟨w,rfl,rfl⟩ := h
   cases w with
@@ -9278,8 +9278,8 @@ theorem twoHead (h : Tail n v) (l : 0<n) (a : ℕ) :
     | zero => cases w <;> simp [side]
     | succ x => simp [side,List.replicate_succ]
 
-theorem endsPos {z : ℕ} (l : p≤1) (r : Tail (2-p) v) (t : 0<a+z)
-    (h : Fill p (side 0 ++ side 0 ++ side z ++ v ++ side a)) : 0<a ∧ 0<z := by
+theorem endsPos {z : ℕ} (l : p≤1) (r : Tail (2-p) v) (t : 0 < a+z)
+    (h : Fill p (side 0 ++ side 0 ++ side z ++ v ++ side a)) : 0 < a ∧ 0 < z := by
   by_cases A : a=0
   · subst a
     cases z with
@@ -9385,11 +9385,11 @@ theorem provedDeletions : Deletions where
 
 theorem flatReal : HexRules Real6 := realHex provedDeletions
 theorem pentReal : PentRules Real6 Real5 := realPent provedDeletions
-theorem pentIneq {a b c d e : ℕ} (g : Real5 a b c d e) : a≤c+d :=
+theorem pentIneq {a b c d e : ℕ} (g : Real5 a b c d e) : a ≤ c+d :=
   inequality flatReal pentReal g
-theorem noException {j k : ℕ} (n : 0<j+k) : ¬Real5 j 0 k (j+k) (j+k) :=
+theorem noException {j k : ℕ} (n : 0 < j+k) : ¬Real5 j 0 k (j+k) (j+k) :=
   markedHex flatReal pentReal rfl n
-noncomputable def indexedEquiv {j k : ℕ} (n : 0<j+k) :
+noncomputable def indexedEquiv {j k : ℕ} (n : 0 < j+k) :
     MarkedClasses (TriAt j k) ≃ MarkedClasses (QuadAt j k) :=
   excludeAndSplit provedDeletions n
 end Census
@@ -9490,7 +9490,7 @@ variable {M : MapData} {x d : D M} {p a b c k n : ℕ} {v u : List ℕ}
 theorem largeOf (q : Proper p M) (o : d ∈ outside M) (l : legal k u) {f : ℕ → ℕ} (s : readAt f 1 v.length=v)
     (h : six M d) (g : Checks M d k u)
     (w : boundaryWord M d=[3] ++ (List.replicate (k-1) 2 ++ [3]) ++ (strips u ++ v)) :
-    Large p k u (v.length+1) f ⟨M,d⟩ := by
+    HexLarge p k u (v.length+1) f ⟨M,d⟩ := by
   obtain ⟨slot,t,m⟩ := decodeWord (k:=k) (lt_of_lt_of_le (by decide : 0<3) l.1) o w
   have r := stripLen (u:=u) (by intro i b;have:=l.2.2 i b;omega)
   obtain ⟨z,f⟩ := cutRead t r
@@ -9508,8 +9508,8 @@ theorem largeOf (q : Proper p M) (o : d ∈ outside M) (l : legal k u) {f : ℕ 
   cases i with
   | zero => omega
   | succ i =>
-    have g := pick j (by omega : i<v.length)
-    rw [pick s (by omega : i<v.length)] at g
+    have g := pick j (by omega : i < v.length)
+    rw [pick s (by omega : i < v.length)] at g
     rw [Nat.add_comm 1] at g
     exact (Option.some.inj g).symm
 
@@ -9519,7 +9519,7 @@ def newWord (j : ℕ) (L v : List ℕ) :=
   [2] ++ joints L ++ (List.replicate (5-j) 3 ++ [2]) ++ v
 def Clean (p k : ℕ) (u v : List ℕ) (z : Mark) :=
   Plain p (sourceWord k u v) z ∧ ∀ i < k+u.sum, six z.map (along z.map z.dart i)
-theorem checksFrom (pos : ∀ t ∈ u, 0<t) (g : ∀ i, k ≤ i → i<k+u.sum → six M (along M d i)) :
+theorem checksFrom (pos : ∀ t ∈ u, 0 < t) (g : ∀ i, k ≤ i → i < k+u.sum → six M (along M d i)) :
     Checks M d k u := by
   induction u generalizing k with
   | nil => trivial
@@ -9529,7 +9529,7 @@ theorem checksFrom (pos : ∀ t ∈ u, 0<t) (g : ∀ i, k ≤ i → i<k+u.sum �
     exact ⟨g k le_rfl (by omega),ih (fun z h => pos z (by simp [h])) (by intro i r t;exact g _ (by omega) (by omega))⟩
 
 theorem cleanEq {f : ℕ → ℕ} (l : legal k u) (s : Smooth v) (w : readAt f 1 v.length=v) :
-    Clean p k u v=Large p k u (v.length+1) f := by
+    Clean p k u v=HexLarge p k u (v.length+1) f := by
   funext z;apply propext
   constructor
   · rintro ⟨⟨h,o,t⟩,g⟩
@@ -9554,7 +9554,7 @@ noncomputable def chainEquiv {j : ℕ} {L : List ℕ} (p : ℕ) (l : legal k u)
     simp [readAt,f,List.getElem?_eq_getElem b]
   rw [cleanEq l s w]
   refine (rowEquiv p l (safeRest s w)).trans ?_
-  rw [target l (by omega)]
+  rw [hexShapeTarget l (by omega)]
   symm
   apply moveMark (Width L)
   · rintro ⟨M,x⟩ ⟨h,o,g⟩
@@ -9645,7 +9645,7 @@ noncomputable def unshiftQuad (j k : ℕ) :
     exact ⟨h,orb.mpr (sameCycle_pow_right.mpr (orb.mp o)),x,o,rfl,w⟩
   · rintro ⟨M,x⟩ ⟨h,_,y,o,t,w⟩
     exact ⟨⟨M,y⟩,⟨h,o,w⟩,congrArg (Mark.mk M) t⟩
-noncomputable def plainSite {j k : ℕ} (h : 0<j+k) :
+noncomputable def plainSite {j k : ℕ} (h : 0 < j+k) :
     MarkedClasses (TriAt j k) ≃ MarkedClasses (Plain 2 (quad j k)) :=
   (indexedEquiv h).trans (unshiftQuad j k).symm
 end Census
@@ -9737,7 +9737,7 @@ theorem clearAll {z : Mark} (f : bare Real5 a b c d') (h : Plain 2 (W a b c d') 
   have h : r=1 := by omega
   subst r
   exact f i j l ⟨N,y,g,u,by simpa [List.append_assoc] using e⟩
-noncomputable def peelA (B : 0<b) (D : 0<d') (f : bare Real5 a b c d') :
+noncomputable def peelA (B : 0 < b) (D : 0 < d') (f : bare Real5 a b c d') :
     Q4 a b c d' ≃ Q4 (a+1) (b-1) c (d'-1) := by
   have e : Plain 2 (W a b c d')=ClearWord 2 a (side b ++ side c ++ side d') := by
     funext z;apply propext;exact ⟨fun h => ⟨h,clearAll f h⟩,fun h => h.1⟩
@@ -9745,13 +9745,13 @@ noncomputable def peelA (B : 0<b) (D : 0<d') (f : bare Real5 a b c d') :
   rw [e]
   simpa [W,Nat.sub_add_cancel B,Nat.sub_add_cancel D] using
     oneSideEquiv 2 (d'-1) a (b-1) (n:=1) (v:=side c) ⟨[c],rfl,by simp⟩
-noncomputable def peelB (A : 0<a) (C : 0<c) (f : bare Real5 b c d' a) :
+noncomputable def peelB (A : 0 < a) (C : 0 < c) (f : bare Real5 b c d' a) :
     Q4 a b c d' ≃ Q4 (a-1) (b+1) (c-1) d' :=
   (spin _ _ _ _).trans ((peelA C A f).trans (spin _ _ _ _).symm)
-noncomputable def peelC (B : 0<b) (D : 0<d') (f : bare Real5 c d' a b) :
+noncomputable def peelC (B : 0 < b) (D : 0 < d') (f : bare Real5 c d' a b) :
     Q4 a b c d' ≃ Q4 a (b-1) (c+1) (d'-1) :=
   (spin _ _ _ _).trans ((peelB B D f).trans (spin _ _ _ _).symm)
-noncomputable def paired (A : 0<a) (H : a+b<s) :
+noncomputable def paired (A : 0 < a) (H : a+b < s) :
     Q4 a b s s ≃ Q4 a b (s-1) (s-1) := by
   by_cases m : b=0
   · subst b
@@ -9765,10 +9765,10 @@ noncomputable def paired (A : 0<a) (H : a+b<s) :
     peelA (by omega) (by omega) (forced flatReal pentReal (by omega))
   have r := peelB (a:=a+1) (b:=b-1) (c:=s) (d':=s-1) (by omega) (by omega)
     (forced flatReal pentReal (by omega))
-  rw [Nat.sub_add_cancel (show 1≤b by omega)] at r
+  rw [Nat.sub_add_cancel (show 1 ≤ b by omega)] at r
   exact e.trans r
 
-noncomputable def threeSteps (A : 0<a) (H : a+1<s) :
+noncomputable def threeSteps (A : 0 < a) (H : a+1 < s) :
     Q4 a 1 a s ≃ Q4 a 0 a (s-2) := by
   have e : Q4 a 1 a s ≃ Q4 (a-1) 2 (a-1) s :=
     peelB A A (forced flatReal pentReal (by omega))
@@ -9795,7 +9795,7 @@ noncomputable def actualRows : Rows oriented4 where
     (forced flatReal pentReal (by omega))
   arms t s _ h g := threeSteps (a:=t-1) (s:=s) (by omega) (by omega)
 
-theorem onlyStop {j k : ℕ} (D : StopLaw oriented4) (n : 0<j+k) (h : k≤j) :
+theorem onlyStop {j k : ℕ} (D : StopLaw oriented4) (n : 0 < j+k) (h : k ≤ j) :
     Finite (MarkedClasses (TriAt j k)) ∧
     Nat.card (MarkedClasses (TriAt j k))=(j+k+1)^2/4-((j-k)^2+3)/12 := by
   have t := orientedCount actualRows D (j+k) k (by omega)
@@ -9901,16 +9901,16 @@ open OMA.S_oeis_a197988 Disk Rim Equiv.Perm Finset AddHex Bisect
 variable {M : MapData} {x d : D M} {p a b c k n : ℕ} {v u : List ℕ}
 variable {j l m s : ℕ}
 abbrev Halt (a b c d : ℕ) := MarkedClasses (Bad a b c d)
-noncomputable def branch (a b c d : ℕ) (B : 0<b) (D : 0<d) :
+noncomputable def branch (a b c d : ℕ) (B : 0 < b) (D : 0 < d) :
     Q4 a b c d ≃ Halt a b c d ⊕ Q4 (a+1) (b-1) c (d-1) := by
   refine (partition4 a b c d).trans (Equiv.sumCongr (Equiv.refl _) ?_)
   simpa [Q4,W,Nat.sub_add_cancel B,Nat.sub_add_cancel D] using
     oneSideEquiv 2 (d-1) a (b-1) (n:=1) (v:=side c) ⟨[c],rfl,by simp⟩
 noncomputable def lastFirst (a b c d : ℕ) : Q4 a b c d ≃ Q4 d a b c := (spin _ _ _ _).symm
-noncomputable def atCorner (h : 0<n) :
+noncomputable def atCorner (h : 0 < n) :
     Q4 n 0 n n ≃ Halt n n 0 n ⊕ Q4 (n-1) 0 (n-1) (n+1) :=
   (lastFirst _ _ _ _).trans ((branch _ _ _ _ h h).trans (Equiv.sumCongr (Equiv.refl _) (spin _ _ _ _)))
-noncomputable def insidePair (J : 0<j) (K : 0<k) (N : 0<n) :
+noncomputable def insidePair (J : 0 < j) (K : 0 < k) (N : 0 < n) :
     Q4 j k n n ≃ (Halt n n j k ⊕ Halt (n-1) j (k-1) (n+1)) ⊕ Q4 (j-1) (k-1) n n := by
   have e : Q4 (n-1) j (k-1) (n+1) ≃ Halt (n-1) j (k-1) (n+1) ⊕ Q4 (j-1) (k-1) n n := by
     refine (branch _ _ _ _ J (by omega)).trans (Equiv.sumCongr (Equiv.refl _) ?_)
@@ -9921,21 +9921,21 @@ noncomputable def insidePair (J : 0<j) (K : 0<k) (N : 0<n) :
 
 def exits (n a : ℕ) : Type := if a=0 then Halt n n 0 n
   else Halt n n (n-a) a ⊕ Halt (n-1) (n-a) (a-1) (n+1)
-noncomputable def splitNow (h : 0<n) (u : 2*a≤n) :
+noncomputable def splitNow (h : 0 < n) (u : 2*a ≤ n) :
     full oriented4 n a False ≃ exits n a ⊕ outer oriented4 n a False := by
   unfold full outer exits oriented4
   by_cases l : a=0
   · subst a;rw [if_pos rfl,if_pos rfl];exact atCorner h
   rw [if_neg l,if_neg l]
   exact insidePair (by omega) (by omega) h
-noncomputable def oneStep (h : 0<n) (u : 2*a≤n) :
+noncomputable def oneStep (h : 0 < n) (u : 2*a ≤ n) :
     full oriented4 n a False ≃ exits n a ⊕ full oriented4 (Peel.down n a) (a-1) False :=
   (splitNow h u).trans (Equiv.sumCongr (Equiv.refl _) (shrink actualRows n a False h ⟨u,False.elim⟩))
 
 structure Signatures : Prop where
-  corner : ∀ n, 0<n → Nonempty (Halt n n 0 n ≃ Fin n)
-  early : ∀ j k, 0<k → 0<j → Nonempty (Halt (j+k) (j+k) j k ≃ Fin (k+1))
-  late : ∀ j k, 0<k → 0<j → Nonempty (Halt (j+k-1) j (k-1) (j+k+1) ≃ Fin (j-1))
+  corner : ∀ n, 0 < n → Nonempty (Halt n n 0 n ≃ Fin n)
+  early : ∀ j k, 0 < k → 0 < j → Nonempty (Halt (j+k) (j+k) j k ≃ Fin (k+1))
+  late : ∀ j k, 0 < k → 0 < j → Nonempty (Halt (j+k-1) j (k-1) (j+k+1) ≃ Fin (j-1))
 theorem stopNow (S : Signatures) : StopLaw oriented4 := by
   intro n a h u
   suffices e : Nonempty (exits n a ≃ Fin n) by
@@ -9946,7 +9946,7 @@ theorem stopNow (S : Signatures) : StopLaw oriented4 := by
   rw [if_neg g]
   obtain ⟨f⟩ := S.early (n-a) a (by omega) (by omega)
   obtain ⟨t⟩ := S.late (n-a) a (by omega) (by omega)
-  rw [Nat.sub_add_cancel (show a≤n by omega)] at f t
+  rw [Nat.sub_add_cancel (show a ≤ n by omega)] at f t
   exact ⟨(Equiv.sumCongr f t).trans (finSumFinEquiv.trans (finCongr (by omega)))⟩
 end Census
 
@@ -10125,7 +10125,7 @@ variable {i l j s : ℕ}
 def spot (M : MapData) (x : D M) (i : ℕ) := along M x (2*i)
 def struck (M : MapData) (x : D M) (i : ℕ) :=
   (orbit (face M) (M.flip (spot M x i))).card=5
-theorem siteDegrees (_o : x ∈ outside M) (w : boundaryWord M x=W a b c s) (m : i≤a) :
+theorem siteDegrees (_o : x ∈ outside M) (w : boundaryWord M x=W a b c s) (m : i ≤ a) :
     degree M (face M (spot M x i))=2 ∧ (0 < i → degree M (spot M x i)=3) := by
   have L := congrArg List.length w
   simp only [W,boundaryWord,List.length_map,List.length_range,List.length_append,len] at L
@@ -10148,7 +10148,7 @@ theorem siteDegrees (_o : x ∈ outside M) (w : boundaryWord M x=W a b c s) (m :
       show 2*(i+1)-(2*i+1)=1 by omega] at t
     exact Option.some.inj t.symm
 theorem collision (q : Proper 2 M) (o : x ∈ outside M) (w : boundaryWord M x=W a b c s)
-    (h : i<l) (k : l≤a) (r : struck M x i) (t : struck M x l) :
+    (h : i < l) (k : l ≤ a) (r : struck M x i) (t : struck M x l) :
     flat i (l-i) (a-l) b c s := by
   have L := congrArg List.length w
   simp only [W,boundaryWord,List.length_map,List.length_range,List.length_append,len] at L
@@ -10164,7 +10164,7 @@ theorem collision (q : Proper 2 M) (o : x ∈ outside M) (w : boundaryWord M x=W
   have C : y≠face M (face M z) := by
     have g := powersDistinct o (j:=2*l+1+1) (i:=2*i) (by omega) (by omega)
     rw [pow_succ',mul_apply,pow_succ',mul_apply] at g;exact g
-  have neq := apart q.basic oy oz (cv (by omega)) (siteDegrees o w (by omega : i≤a)).1 m A B C r
+  have neq := apart q.basic oy oz (cv (by omega)) (siteDegrees o w (by omega : i ≤ a)).1 m A B C r
   obtain ⟨N,⟨f⟩⟩ := Bisect.build q.basic oz
   have pre : along N (f.i x) (2*i)=f.i y := by
     have P (u : ℕ) (g : u≤2*i) : ((face N)^u) (f.i x)=f.i (((face M)^u) x) := by
@@ -10201,31 +10201,31 @@ open OMA.S_oeis_a197988 Disk Rim Equiv.Perm Finset AddHex Bisect
 variable {M : MapData} {x d : D M} {p a b c k n : ℕ} {v u : List ℕ}
 variable {i l s m : ℕ} {z : Mark}
 def Conditions (a b c d e : ℕ) :=
-  a≤c+d ∧ b≤d+e ∧ c≤e+a ∧ d≤a+b ∧ e≤b+c
+  a ≤ c+d ∧ b ≤ d+e ∧ c ≤ e+a ∧ d ≤ a+b ∧ e ≤ b+c
 def PentUnique := ∀ a b c d e, Conditions a b c d e →
   Nonempty (P5 a b c d e) ∧ Subsingleton (P5 a b c d e)
-def endsTogether := ∀ (n : ℕ), 0<n → ∀ (z : Mark), Plain 2 (W n n 0 n) z →
+def endsTogether := ∀ (n : ℕ), 0 < n → ∀ (z : Mark), Plain 2 (W n n 0 n) z →
   struck z.map z.dart n → struck z.map z.dart 0
-theorem badHit (h : Bad a b c s z) : ∃ i, i≤a ∧ struck z.map z.dart i := by
+theorem badHit (h : Bad a b c s z) : ∃ i, i ≤ a ∧ struck z.map z.dart i := by
   obtain ⟨⟨q,o,_⟩,u⟩ := h
   unfold Clear at u
   push Not at u
   obtain ⟨i,l,t⟩ := u
   have g : spot z.map z.dart i ∈ outside z.map := orb.mpr (sameCycle_pow_right.mpr (orb.mp o))
   exact ⟨i,l,(q.sizes _ ((interior _ _).mpr (Disk.Output.otherFace q.basic g))).resolve_right t⟩
-theorem asSite (r : Plain 2 (W a b c s) z) (m : i≤a) (h : struck z.map z.dart i) :
+theorem asSite (r : Plain 2 (W a b c s) z) (m : i ≤ a) (h : struck z.map z.dart i) :
     Site4 i (a-i) b c s (shift (2*i) z) := by
   refine ⟨r.1,orb.mpr (sameCycle_pow_right.mpr (orb.mp r.2.1)),⟨z.dart,r.2.1,rfl,?_⟩,h⟩
   rw [Nat.add_sub_of_le m];exact r.2.2
 
-theorem hitBound (r : Plain 2 (W a b c s) z) (m : i≤a) (h : struck z.map z.dart i) :
-    c≤a ∧ b≤s+i ∧ s≤a-i+b := by
+theorem hitBound (r : Plain 2 (W a b c s) z) (m : i ≤ a) (h : struck z.map z.dart i) :
+    c ≤ a ∧ b ≤ s+i ∧ s ≤ a-i+b := by
   obtain ⟨y,⟨q,_,x,o,_,w⟩,_⟩ := toFive (asSite r m h)
   have e : Real5 i (a-i) b c s := ⟨_,x,q,o,by simpa only [List.append_assoc] using w⟩
   have := bound flatReal pentReal e
   omega
 
-theorem hitFiber (P : PentUnique) (m : i≤a) (t : Conditions i (a-i) b c s)
+theorem hitFiber (P : PentUnique) (m : i ≤ a) (t : Conditions i (a-i) b c s)
     (e : ¬flat i 0 (a-i) b c s) :
     (∃ z : Subtype (Bad a b c s), struck z.val.map z.val.dart i) ∧
     ∀ x y : Subtype (Bad a b c s), struck x.val.map x.val.dart i → struck y.val.map y.val.dart i →
@@ -10252,7 +10252,7 @@ theorem hitFiber (P : PentUnique) (m : i≤a) (t : Conditions i (a-i) b c s)
   exact pullMark (2*i) l
 
 theorem byLabels (P : PentUnique) (f : Fin m → ℕ)
-    (valid : ∀ r, f r≤a ∧ Conditions (f r) (a-f r) b c s ∧ ¬flat (f r) 0 (a-f r) b c s)
+    (valid : ∀ r, f r ≤ a ∧ Conditions (f r) (a-f r) b c s ∧ ¬flat (f r) 0 (a-f r) b c s)
     (cover : ∀ z, Bad a b c s z → ∃ r, struck z.map z.dart (f r))
     (unique : ∀ z, Bad a b c s z → ∀ r t, struck z.map z.dart (f r) → struck z.map z.dart (f t) → r=t) :
     Nonempty (Halt a b c s ≃ Fin m) := by
@@ -10282,7 +10282,7 @@ open OMA.S_oeis_a197988 Disk Rim Equiv.Perm Finset AddHex Bisect
 variable {M : MapData} {x d : D M} {p a b c k n : ℕ} {v u : List ℕ}
 variable {s i l : ℕ}
 variable {z : Mark}
-theorem collisionBound (g : Bad a b c s z) (i l : ℕ) (h : i<l) (m : l≤a)
+theorem collisionBound (g : Bad a b c s z) (i l : ℕ) (h : i < l) (m : l ≤ a)
     (A : struck z.map z.dart i) (B : struck z.map z.dart l) :
     i+s=a-l+b ∧ a-i=c+s := by
   have t := collision g.1.1 g.1.2.1 g.1.2.2 h m A B
@@ -10364,7 +10364,7 @@ theorem forceZero (q : Proper 1 M) (o : x ∈ outside M)
   subst i;exact t
 
 theorem preserve4 (q : Proper 1 M) (o : d ∈ outside M) (s : Smooth v) (h : six M d)
-    (w : boundaryWord M d=[3,2,2,2,3] ++ v) (i : ℕ) (l : i≤v.length) :
+    (w : boundaryWord M d=[3,2,2,2,3] ++ v) (i : ℕ) (l : i ≤ v.length) :
     ∃ (N : MapData) (y : D N), Proper 1 N ∧ y ∈ outside N ∧ boundaryWord N y=[2,3,2] ++ v ∧
       edgeSize N y (2+i)=edgeSize M d (4+i) := by
   let f (i : ℕ) := v[i-1]?.getD 0
@@ -10379,7 +10379,7 @@ theorem preserve4 (q : Proper 1 M) (o : d ∈ outside M) (s : Smooth v) (h : six
   have z := a.2.2.1
   change (outside M).card=4+[].sum+(v.length+1) at z
   have t := sameEdge r a.2.1 i (by change 4+[].sum+i < (outside M).card;omega)
-  rw [target L (by omega)] at b
+  rw [hexShapeTarget L (by omega)] at b
   obtain ⟨g,u,k,A,e,m,r',v'⟩ := b
   change [4]=k::A at e;cases e
   change u=y at r'
@@ -10470,7 +10470,7 @@ theorem cornerRule : endsTogether := by
   change (orbit (face M) (M.flip x)).card=5
   split at m <;> omega
 
-theorem quadraticViaPent (P : PentUnique) {j k : ℕ} (n : 0<j+k) (h : k≤j) :
+theorem quadraticViaPent (P : PentUnique) {j k : ℕ} (n : 0 < j+k) (h : k ≤ j) :
     Finite (MarkedClasses (TriAt j k)) ∧
     Nat.card (MarkedClasses (TriAt j k))=(j+k+1)^2/4-((j-k)^2+3)/12 :=
   onlyStop (stopNow (signatures P cornerRule)) n h
@@ -10585,7 +10585,7 @@ theorem carry {X Y : Type} (f : X ≃ Y) (g : UniqueClass Y) : UniqueClass X :=
 def HexUnique := ∀ a b c d e f, flat a b c d e f → UniqueClass (H6 a b c d e f)
 def V (a b c d e : ℕ) := side a ++ (side b ++ side c ++ side d ++ side e)
 theorem hitEq (q : Proper 1 M) (o : x ∈ outside M) (w : boundaryWord M x=V a b c r s)
-    (g : ¬Clear M x a) : ∃ i, i≤a ∧ struck M x i ∧ flat i (a-i) b c r s := by
+    (g : ¬Clear M x a) : ∃ i, i ≤ a ∧ struck M x i ∧ flat i (a-i) b c r s := by
   unfold Clear at g;push Not at g
   obtain ⟨i,h,k⟩ := g
   have y : along M x (2*i) ∈ outside M := orb.mpr (sameCycle_pow_right.mpr (orb.mp o))
@@ -10609,7 +10609,7 @@ theorem eqPent (H : HexUnique) (F : flat j k b c r s)
       exact ⟨⟨M,y⟩,⟨q,o,w⟩,congrArg (Mark.mk M) m⟩
   simpa only [P5,V,List.append_assoc] using carry (f.trans splitAt5) (H _ _ _ _ _ _ F)
 
-theorem pentStep (H : HexUnique) (h : Conditions a b c r s) (B : 0<b) (S : 0<s)
+theorem pentStep (H : HexUnique) (h : Conditions a b c r s) (B : 0 < b) (S : 0 < s)
     (ih : Conditions (a+1) (b-1) c r (s-1) → UniqueClass (P5 (a+1) (b-1) c r (s-1))) :
     UniqueClass (P5 a b c r s) := by
   unfold Conditions at h
@@ -10665,9 +10665,9 @@ theorem pentagonLaw (H : HexUnique) : PentUnique := by
   generalize m : a+b+c+d+e=n
   induction n using Nat.strong_induction_on generalizing a b c d e with
   | h n ih =>
-    have step (p q r s t : ℕ) (B : 0<q ∧ 0<t) (L : p+q+r+s+t=n)
+    have step (p q r s t : ℕ) (B : 0 < q ∧ 0 < t) (L : p+q+r+s+t=n)
         (w : Conditions p q r s t) : UniqueClass (P5 p q r s t) :=
-      pentStep H w B.1 B.2 (fun v => ih _ (by omega : p+1+(q-1)+r+s+(t-1)<n) _ _ _ _ _ v rfl)
+      pentStep H w B.1 B.2 (fun v => ih _ (by omega : p+1+(q-1)+r+s+(t-1) < n) _ _ _ _ _ v rfl)
     unfold Conditions at h
     by_cases z : n=0
     · have A : a=0 := by omega
@@ -10677,7 +10677,7 @@ theorem pentagonLaw (H : HexUnique) : PentUnique := by
       have E : e=0 := by omega
       subst a b c d e
       exact eqPent (j:=0) (k:=0) H (by unfold flat;omega) fun _ _ q o w => pentZero q o w
-    have T : (0<b ∧ 0<e) ∨ (0<c ∧ 0<a) ∨ (0<d ∧ 0<b) ∨ (0<e ∧ 0<c) ∨ (0<a ∧ 0<d) := by omega
+    have T : (0 < b ∧ 0 < e) ∨ (0 < c ∧ 0 < a) ∨ (0 < d ∧ 0 < b) ∨ (0 < e ∧ 0 < c) ∨ (0 < a ∧ 0 < d) := by omega
     rcases T with t|t|t|t|t
     · exact step a b c d e t m h
     · exact rotate5 (step b c d e a t (by omega) (by unfold Conditions;omega))
@@ -10699,7 +10699,7 @@ def Ladder := ∀ a, UniqueClass (H6 a 0 0 a 0 0)
 theorem rotate6 (h : UniqueClass (H6 b c r s t a)) : UniqueClass (H6 a b c r s t) := by
   refine carry ?_ h
   simpa only [H6,List.append_assoc] using rotateClasses 0 (side a) (side b ++ side c ++ side r ++ side s ++ side t)
-theorem hexStep (B : 0<b) (T : 0<t) (h : UniqueClass (H6 (a+1) (b-1) c r s (t-1))) :
+theorem hexStep (B : 0 < b) (T : 0 < t) (h : UniqueClass (H6 (a+1) (b-1) c r s (t-1))) :
     UniqueClass (H6 a b c r s t) := by
   have G : Plain 0 (side a ++ (side b ++ (side c ++ side r ++ side s) ++ side t))=
       ClearWord 0 a (side b ++ (side c ++ side r ++ side s) ++ side t) := by
@@ -10716,12 +10716,12 @@ theorem hexagonLaw (L : Ladder) : HexUnique := by
   generalize m : a+b+c+d+e+f=n
   induction n using Nat.strong_induction_on generalizing a b c d e f with
   | h n ih =>
-    have step (p q r s t u : ℕ) (B : 0<q ∧ 0<u) (w : p+q+r+s+t+u=n)
+    have step (p q r s t u : ℕ) (B : 0 < q ∧ 0 < u) (w : p+q+r+s+t+u=n)
         (g : flat p q r s t u) : UniqueClass (H6 p q r s t u) := by
       unfold flat at g
-      exact hexStep B.1 B.2 (ih _ (by omega : p+1+(q-1)+r+s+t+(u-1)<n) _ _ _ _ _ _ (by unfold flat;omega) rfl)
+      exact hexStep B.1 B.2 (ih _ (by omega : p+1+(q-1)+r+s+t+(u-1) < n) _ _ _ _ _ _ (by unfold flat;omega) rfl)
     unfold flat at h
-    by_cases T : (0<b ∧ 0<f) ∨ (0<c ∧ 0<a) ∨ (0<d ∧ 0<b) ∨ (0<e ∧ 0<c) ∨ (0<f ∧ 0<d) ∨ (0<a ∧ 0<e)
+    by_cases T : (0 < b ∧ 0 < f) ∨ (0 < c ∧ 0 < a) ∨ (0 < d ∧ 0 < b) ∨ (0 < e ∧ 0 < c) ∨ (0 < f ∧ 0 < d) ∨ (0 < a ∧ 0 < e)
     · rcases T with t|t|t|t|t|t
       · exact step a b c d e f t m h
       · exact rotate6 (step b c d e f a t (by omega) (by unfold flat;omega))
@@ -10853,7 +10853,7 @@ theorem ladderLaw (B : Seed) : Ladder := by
     rw [l]
     exact rotateClasses 0 (2::2::2::2::3::v) [3]
 
-theorem quadraticViaSeed (B : Seed) {j k : ℕ} (n : 0<j+k) (h : k≤j) :
+theorem quadraticViaSeed (B : Seed) {j k : ℕ} (n : 0 < j+k) (h : k ≤ j) :
     Finite (MarkedClasses (TriAt j k)) ∧
     Nat.card (MarkedClasses (TriAt j k))=(j+k+1)^2/4-((j-k)^2+3)/12 :=
   quadraticViaPent (pentagonLaw (hexagonLaw (ladderLaw B))) n h
@@ -11055,7 +11055,7 @@ end Polygon
 theorem sixClassification : HexUnique := hexagonLaw (ladderLaw Polygon.singleHex)
 theorem fiveClassification : PentUnique := pentagonLaw sixClassification
 theorem stopClassification : Signatures := signatures fiveClassification cornerRule
-theorem siteQuadratic {j k : ℕ} (n : 0<j+k) (h : k≤j) :
+theorem siteQuadratic {j k : ℕ} (n : 0 < j+k) (h : k ≤ j) :
     Finite (MarkedClasses (TriAt j k)) ∧
     Nat.card (MarkedClasses (TriAt j k))=(j+k+1)^2/4-((j-k)^2+3)/12 :=
   quadraticViaPent fiveClassification n h
@@ -11070,9 +11070,9 @@ namespace Census
 open OMA.S_oeis_a197988 Disk Rim Equiv.Perm Finset AddHex Bisect
 variable {M : MapData} {x d : D M} {p a b c k n : ℕ} {v u : List ℕ}
 variable {j s : ℕ}
-noncomputable def eitherPair (g : 0<s) (L : a+b<s) :
+noncomputable def eitherPair (g : 0 < s) (L : a+b < s) :
     Q4 a b s s ≃ Q4 a b (s-1) (s-1) := by
-  by_cases A : 0<a
+  by_cases A : 0 < a
   · exact paired A L
   have : a=0 := by omega
   subst a
@@ -11082,7 +11082,7 @@ noncomputable def eitherPair (g : 0<s) (L : a+b<s) :
     peelA (by omega) g (forced flatReal pentReal (by omega))
   have r := peelB (a:=1) (b:=b-1) (c:=s) (d':=s-1) (by omega) g
     (forced flatReal pentReal (by omega))
-  rw [Nat.sub_add_cancel (show 1≤b by omega)] at r
+  rw [Nat.sub_add_cancel (show 1 ≤ b by omega)] at r
   exact e.trans r
 
 abbrev Rooted4 (j k : ℕ) := Q4 j k (j+k) (j+k)
@@ -11103,11 +11103,11 @@ noncomputable def switchSites : ∀ j k, Rooted4 j k ≃ Rooted4 k j
   | j+1,k+1 => (lowerBoth j k).trans ((Equiv.sumCongr (finCongr (by omega))
       (switchSites j k)).trans (lowerBoth k j).symm)
 
-noncomputable def identify (h : 0<j+k) : MarkedClasses (TriAt j k) ≃ Rooted4 j k := by
+noncomputable def identify (h : 0 < j+k) : MarkedClasses (TriAt j k) ≃ Rooted4 j k := by
   simpa only [Rooted4,quad,Q4,W,List.append_assoc] using plainSite h
 theorem allQuad (j k : ℕ) :
     Finite (Rooted4 j k) ∧ Nat.card (Rooted4 j k)=((j+k+1)*(j+k+2)+2*j*k)/6 := by
-  have g (u v : ℕ) (m : v≤u) :
+  have g (u v : ℕ) (m : v ≤ u) :
       Finite (Rooted4 u v) ∧ Nat.card (Rooted4 u v)=((u+v+1)*(u+v+2)+2*u*v)/6 := by
     have r := orientedCount actualRows (stopNow stopClassification) (u+v) v (by omega)
     unfold full count at r;rw [Nat.add_sub_cancel,mul_assoc 2 v u,mul_comm v u,←mul_assoc 2 u v] at r
@@ -11118,7 +11118,7 @@ theorem allQuad (j k : ℕ) :
   refine ⟨Finite.of_equiv _ (switchSites j k).symm,?_⟩
   rw [Nat.card_congr (switchSites j k),t,add_comm k j,mul_assoc 2 k j,mul_comm k j,←mul_assoc 2 j k]
 
-theorem allMarked (j k : ℕ) (h : 0<j+k) :
+theorem allMarked (j k : ℕ) (h : 0 < j+k) :
     Finite (MarkedClasses (TriAt j k)) ∧
     Nat.card (MarkedClasses (TriAt j k))=((j+k+1)*(j+k+2)+2*j*k)/6 := by
   have f := (allQuad j k).1
@@ -11145,7 +11145,7 @@ theorem sideMirror (n : ℕ) : side n ++ [2,2]=[2,2] ++ (side n).reverse := by
   simp only [List.reverse_singleton,List.append_assoc]
   rw [←List.append_assoc ( [2] : List ℕ) (revPairs n),AddHex.switch]
   simp only [List.append_assoc]
-theorem orient (h : IsPatch (boundary n) M) (hn : 0<n) : ∃ x ∈ outside M, boundaryWord M x=boundary n := by
+theorem orient (h : IsPatch (boundary n) M) (hn : 0 < n) : ∃ x ∈ outside M, boundaryWord M x=boundary n := by
   obtain ⟨_,_,_,_,_,_,_,_,_,_,_,_,x,o,r|r⟩ := h
   · exact ⟨x,o,r⟩
   have f : boundary n ++ [2,2]=[2,2] ++ (boundary n).reverse := by
@@ -11194,7 +11194,7 @@ open Peel
 namespace Census
 open OMA.S_oeis_a197988 Disk Rim Equiv.Perm Finset AddHex Bisect
 variable {M : MapData} {x d : D M} {p a b c k n : ℕ} {v u : List ℕ}
-theorem represent (q : IsPatch (boundary n) M) (h : 0<n) :
+theorem represent (q : IsPatch (boundary n) M) (h : 0 < n) :
     ∃ j : Fin n, ∃ y : D M, TriAt j.val (n-j.val) ⟨M,y⟩ := by
   obtain ⟨r,d,o,F,g,m,t⟩ := fromPatch q
   obtain ⟨x,v,w⟩ := orient q h
@@ -11202,7 +11202,7 @@ theorem represent (q : IsPatch (boundary n) M) (h : 0<n) :
   obtain ⟨a,_,rfl⟩ := mem_image.mp (mem_erase.mp g).2
   have H : (orbit (face M) (M.flip d)).card=5 :=
     (congrArg Finset.card (sameOrb (orb.mp t))).symm.trans m
-  have p (j : ℕ) (b : j<n) (x : D M) (v : x ∈ outside M) (w : boundaryWord M x=boundary n)
+  have p (j : ℕ) (b : j < n) (x : D M) (v : x ∈ outside M) (w : boundaryWord M x=boundary n)
       (t : struck M x j) : TriAt j (n-j) ⟨M,spot M x j⟩ :=
     ⟨r,orb.mpr (sameCycle_pow_right.mpr (orb.mp v)),⟨x,v,rfl,by rw [Nat.add_sub_of_le b.le];exact w⟩,t⟩
   by_cases a : i=2*n
@@ -11217,7 +11217,7 @@ theorem represent (q : IsPatch (boundary n) M) (h : 0<n) :
     rw [l,←k] at j
     exact ⟨⟨0,h⟩,_,p 0 h b b' f ((congrArg Finset.card j).trans H)⟩
   let j := i/2
-  have b : j<n := by omega
+  have b : j < n := by omega
   refine ⟨⟨j,b⟩,_,p j b y u z ?_⟩
   rcases (show i=2*j ∨ i=2*j+1 by omega) with m|m
   · rw [m] at e;rw [←e] at H;exact H
@@ -11274,7 +11274,7 @@ def unlabel (n : ℕ) (u : SitesAll n) : Classes (boundary n) :=
     (fun x y g => Quot.sound (r:=fun P Q : {M // IsPatch (boundary n) M} => Isomorphic P.val Q.val)
       (a:=⟨x.val.map,patchAtIndex (j:=u.1) x.property⟩) (b:=⟨y.val.map,patchAtIndex (j:=u.1) y.property⟩)
       (unroot x.property.2.1 y.property.2.1 g)) u.2
-theorem onto (h : 0<n) : Function.Surjective (unlabel n) := by
+theorem onto (h : 0 < n) : Function.Surjective (unlabel n) := by
   intro y;refine Quot.inductionOn y ?_
   rintro ⟨M,q⟩
   obtain ⟨j,x,g⟩ := represent q h
@@ -11283,7 +11283,7 @@ theorem finiteMarks (n : ℕ) : Finite (SitesAll n) := by
   have f (j : Fin n) : Finite (MarkedClasses (TriAt j.val (n-j.val))) :=
     (allMarked _ _ (by omega)).1
   unfold SitesAll;infer_instance
-theorem officialFinite (n : ℕ) (h : 0<n) : Finite (Classes (boundary n)) := by
+theorem officialFinite (n : ℕ) (h : 0 < n) : Finite (Classes (boundary n)) := by
   have := finiteMarks n
   exact Finite.of_surjective _ (onto h)
 end Census
@@ -11296,13 +11296,13 @@ open Peel
 namespace Census
 open OMA.S_oeis_a197988 Disk Rim Equiv.Perm Finset AddHex Bisect
 variable {M : MapData} {x d : D M} {p a b c k n : ℕ} {v u : List ℕ}
-theorem officialExists (n : ℕ) (h : 0<n) : Nonempty (Classes (boundary n)) := by
+theorem officialExists (n : ℕ) (h : 0 < n) : Nonempty (Classes (boundary n)) := by
   have y := (stopClassification.corner n h).some.symm ⟨0,h⟩
   have m : Rooted4 n 0 := (atCorner h).symm (.inl y)
   have p : Rooted4 0 n := switchSites n 0 m
   have t : MarkedClasses (TriAt 0 n) := (identify (by omega : 0<0+n)).symm p
   exact ⟨unlabel n ⟨⟨0,h⟩,t⟩⟩
-theorem nonemptyFinite : ∀ n : ℕ, 0<n → Nonempty (Classes (boundary n)) ∧ Finite (Classes (boundary n)) :=
+theorem nonemptyFinite : ∀ n : ℕ, 0 < n → Nonempty (Classes (boundary n)) ∧ Finite (Classes (boundary n)) :=
   fun n h => ⟨officialExists n h,officialFinite n h⟩
 end Census
 
