@@ -3,8 +3,8 @@ import Mathlib
 /-!
 # Congruences for the total number of parts of partitions with given rank or crank
 
-Source: https://arxiv.org/abs/2005.01272 (J. Lovejoy and R. Osburn, concluding section, the
-conjecture that follows the remark on further congruences for NT(m,k,n) and M_omega(m,k,n)).
+Source: https://arxiv.org/abs/2005.01272 (Song Heng Chan, Renrong Mao and Robert Osburn,
+Conjecture 4.1, the finite congruences and relations for NT(m,k,n) and M_omega(m,k,n)).
 Credit: @journeyseeker29-dotcom
 
 Definitions (as in the paper):
