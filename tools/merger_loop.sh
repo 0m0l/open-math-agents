@@ -1218,17 +1218,42 @@ pin_batch_verdict() {
 tracked_credit_intent() {
   [[ -n ${OMA_ORDER_ROW:-} && -f ${OMA_ORDER_ROW%/*}/.credit/${OMA_ORDER_ROW##*/} ]]
 }
+# The ordinary watch list can rediscover a run, but cannot restore its
+# exact intent after ordered cleanup. Keep it through existing waits.
+keep_tracked_credit_intent() {
+  if tracked_credit_intent; then ORDER_RETRY=1; fi
+}
+# If an artifact limit or another verdict would retire an exact OPEN
+# intent, allow one more check on this runner's saved-row retry cadence.
+defer_open_credit_once() {
+  tracked_credit_intent || return 1
+  local once="$ROOT/noart/credit-open.$ID.$ATT"
+  if [[ -e $once ]]; then
+    rm -f -- "$once" || :
+    return 1
+  fi
+  ORDER_RETRY=1
+  mkdir -p "$ROOT/noart" && : > "$once" || :
+  echo "$(date -u +%H:%M:%S) row $ID.$ATT: exact merge still open, checking once more before retirement" >> "$ROOT/vlog.txt"
+  return 0
+}
 late_credit_without_artifact() {
   local rc=0
   tracked_credit_intent || return 1
   (cd "$W" && OMA_LATE_CREDIT_ONLY=1 HEAD_SHA="$SHA" OMA_GONE_DIR="$ROOT/gone-prs" \
      timeout -k 5 80 bash "$B/tools/verdict_one.sh") > "$W/late-credit.log" 2>&1 || rc=$?
-  [[ $rc != 77 ]] || return 1
+  if (( rc == 77 )); then
+    [[ ${1:-} == closed ]] || return 1
+    # The newer issue response said CLOSED. Do not silently drop the
+    # intent while the canonical pull response still disagrees.
+    rc=1
+  fi
   if (( rc != 0 )); then
     ORDER_RETRY=1
     note_review_failure "$ID.$ATT" "$W/late-credit.log"
     echo "$(date -u +%H:%M:%S) row $ID.$ATT: late credit check failed, retained for retry" >> "$ROOT/vlog.txt"
   else
+    rm -f -- "$ROOT/noart/credit-open.$ID.$ATT" || :
     grep '^recovered exact late merge credit' "$W/late-credit.log" >> "$ROOT/vlog.txt" || :
   fi
 }
@@ -1245,6 +1270,7 @@ verdict() {  # $1 run id, $2 head sha, $3 attempt, $4 url, $5 old (1/0), $6 slot
      [[ $SHP =~ ^[1-9][0-9]{0,11}$ && $SHN =~ ^[0-9]{1,4}$ && $SHT =~ ^[1-9][0-9]{9}$ ]] &&
      (( $(date -u +%s) < SHT )); then
     echo "$(date -u +%H:%M:%S) #$SHP run $ID.$ATT: held for an earlier site receipt (hold $SHN), asked again in $(( SHT - $(date -u +%s) ))s, no verdict yet" >> "$ROOT/vlog.txt"
+    keep_tracked_credit_intent
     rm -f "$ROOT/done/$ID.$ATT"; return 0
   fi
   # green = accepted, but only for a run of the current check-proof (it ends with the step "Fail unless accepted"):
@@ -1293,14 +1319,16 @@ verdict() {  # $1 run id, $2 head sha, $3 attempt, $4 url, $5 old (1/0), $6 slot
     # most (an artifact that is gone stays gone; the batch checker answers that head instead)
     local NA; NA=$(( $(cat "$ROOT/noart/$ID.$ATT" 2>/dev/null || echo 0) + 1 )); [ -e "$ROOT/budget_low" ] && NA=$(( NA - 1 )); mkdir -p "$ROOT/noart"; echo "$NA" > "$ROOT/noart/$ID.$ATT"
     if [ "$NA" -ge 3 ]; then
+      defer_open_credit_once && return 0
       echo "$(date -u +%H:%M:%S) run $ID.$ATT ($TITLE): no artifact after $NA tries, left to the batch checker" >> "$ROOT/vlog.txt"; return 0
     fi
     echo "$(date -u +%H:%M:%S) run $ID.$ATT ($TITLE): no artifact yet (try $NA)" >> "$ROOT/vlog.txt"
+    keep_tracked_credit_intent
     echo "$ID" >> "$ROOT/watch.txt"; rm -f "$ROOT/done/$ID.$ATT"; return 0
   fi
   PR=$(head -c 12 "$W/artifact/pr.txt" 2>/dev/null | tr -cd '0-9'); [ -n "$PR" ] || return 0
   if [[ -e "$ROOT/done/pr.$PR.$SHA" ]]; then
-    late_credit_without_artifact || :
+    late_credit_without_artifact || defer_open_credit_once || :
     return 0   # this head already has its verdict (from check-proof or the batch checker)
   fi
   # Held by the land audit's stop (tools/verdict_one.sh land_audit_hold: done/landhold.<pr>.<head>, below): while the stop
@@ -1320,6 +1348,7 @@ verdict() {  # $1 run id, $2 head sha, $3 attempt, $4 url, $5 old (1/0), $6 slot
   # together would close an open variant of Erdős #142).
   if [ -s "$B/tools/merger_hold.txt" ] && grep -qx "$PR" <(sed 's/#.*//; s/[^0-9]//g' "$B/tools/merger_hold.txt"); then
     echo "$(date -u +%H:%M:%S) #$PR run $ID.$ATT: held (tools/merger_hold.txt), no verdict yet" >> "$ROOT/vlog.txt"
+    keep_tracked_credit_intent
     rm -f "$ROOT/done/$ID.$ATT"; return 0
   fi
   # A proof of a flagged statement (content/open_review.json "flagged" on main, no proof on main yet) that
@@ -1331,6 +1360,7 @@ verdict() {  # $1 run id, $2 head sha, $3 attempt, $4 url, $5 old (1/0), $6 slot
       echo "$(date -u +%H:%M:%S) #$PR run $ID.$ATT: $FHMSG, no verdict yet" >> "$ROOT/vlog.txt"
       # the dispatcher skips this head's runs while nothing it depends on changes (tools/flagged_hold.sh)
       if declare -F flaghold_note >/dev/null; then flaghold_note "$ROOT" "$PR" "$SHA" "$FH" || true; fi
+      keep_tracked_credit_intent
       rm -f "$ROOT/done/$ID.$ATT"; return 0
     fi
     rm -f "$ROOT/flaghold/$PR.$SHA" "$ROOT/flaghold/$PR.$SHA.ctx"
@@ -1393,7 +1423,10 @@ verdict() {  # $1 run id, $2 head sha, $3 attempt, $4 url, $5 old (1/0), $6 slot
   # it later (three times at most), instead of marking it given with nobody told
   if [ "$RC" != 0 ] && [ -s "$W/reason.txt" ] && [ ! -e "$W/remerge.flag" ]; then
     local NC; NC=$(( $(cat "$ROOT/noart/c.$ID.$ATT" 2>/dev/null || echo 0) + 1 )); mkdir -p "$ROOT/noart"; echo "$NC" > "$ROOT/noart/c.$ID.$ATT"
-    if [ "$NC" -lt 3 ]; then rm -f "$ROOT/done/$ID.$ATT"; echo "$ID" >> "$ROOT/watch.txt"; touch "$W/rerun.flag"; SUM="$SUM (comment refused, retried later)"; fi
+    if [ "$NC" -lt 3 ]; then
+      keep_tracked_credit_intent
+      rm -f "$ROOT/done/$ID.$ATT"; echo "$ID" >> "$ROOT/watch.txt"; touch "$W/rerun.flag"; SUM="$SUM (comment refused, retried later)"
+    fi
   fi
   echo "$SUM"
   if declare -F site_hold_save >/dev/null; then site_hold_save "$PR" "$SHA" "$W"; fi
@@ -1423,6 +1456,7 @@ verdict() {  # $1 run id, $2 head sha, $3 attempt, $4 url, $5 old (1/0), $6 slot
       echo "$(date -u +%H:%M:%S) #$PR run $ID.$ATT: $OUTCOME" >> "$ROOT/vlog.txt"
       if declare -F flaghold_note >/dev/null; then flaghold_note "$ROOT" "$PR" "$SHA" "$FLAGGED_ID" || true; fi
     fi
+    keep_tracked_credit_intent
     rm -f "$ROOT/done/$ID.$ATT"; return 0
   fi
   if [ -s "$W/reason.txt" ]; then
@@ -1430,10 +1464,14 @@ verdict() {  # $1 run id, $2 head sha, $3 attempt, $4 url, $5 old (1/0), $6 slot
     jq -nc --argjson pr "$PR" --arg head "$SHA" --arg r "$(head -c 300 "$W/reason.txt")" '{pr: $pr, head: $head, reason: $r}' >> "$ROOT/reasons.jsonl" 2>/dev/null || true
   fi
   # a batch rejection whose comment waits for the gate: not given yet, it comes back with the next batch pass
-  [ -e "$W/defer.flag" ] && { rm -f "$ROOT/done/$ID.$ATT"; git -C "$B" clean -fdq -- proofs reductions statements 2>/dev/null; return 0; }
+  if [ -e "$W/defer.flag" ]; then
+    keep_tracked_credit_intent
+    rm -f "$ROOT/done/$ID.$ATT"; git -C "$B" clean -fdq -- proofs reductions statements 2>/dev/null
+    return 0
+  fi
   [ -e "$W/rerun.flag" ] && echo "$ID" >> "$ROOT/watch.txt"   # a fault re-runs the check: same run id, next attempt
   if [ -e "$W/remerge.flag" ]; then                               # merge refused: try the same verdict again later
-    if tracked_credit_intent; then ORDER_RETRY=1; fi
+    keep_tracked_credit_intent
     echo $((RM + 1)) > "$ROOT/remerge/$PR"; rm -f "$ROOT/done/$ID.$ATT"
     [ "$MODE" = batch ] || echo "$ID" >> "$ROOT/watch.txt"        # a batch verdict comes back with the next pass
   fi

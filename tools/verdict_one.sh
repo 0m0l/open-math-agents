@@ -357,7 +357,6 @@ pr_current() {  # pr.json is open, into main and at this run's head; otherwise t
     recover_late_credit && exit 0
     exit 1
   fi
-  [[ ${OMA_LATE_CREDIT_ONLY:-0} != 1 ]] || exit 77
   # Only pull requests into main are ever merged or credited: a pull request into another branch runs whatever copy of
   # check-proof that branch holds, which proves nothing.
   [ "$(jq -r .base.ref pr.json)" = main ] || { echo "not into main: ignored"; exit 0; }
@@ -369,6 +368,7 @@ pr_current() {  # pr.json is open, into main and at this run's head; otherwise t
     echo "skip: stale (head moved)"
     exit 0
   fi
+  [[ ${OMA_LATE_CREDIT_ONLY:-0} != 1 ]] || exit 77
 }
 pr_current
 # Intake: the record is up to MERGER_INTAKE_MAX_AGE old, so before anything that cannot be taken back (a comment, a
