@@ -1,257 +1,194 @@
 import OMAStatements.S_mo_306904
 import Mathlib
 
+namespace OMA306904
 
-open Equiv Equiv.Perm
+open Equiv OMA.S_mo_306904
 
-namespace T306
-
-abbrev Cyc {m : ℕ} (σ : Perm (Fin m)) := Quotient (SameCycle.setoid σ)
-
-lemma sc_one {α : Type*} (σ : Perm α) (a : α) : SameCycle σ a (σ a) := ⟨1, by simp⟩
-
-lemma fwd {n : ℕ} {σ : Perm (Fin (n + 1))} {τ : Perm (Fin n)}
-    (hstep : ∀ x, SameCycle σ x.succ (τ x).succ) {i j : Fin n} (h : SameCycle τ i j) :
-    SameCycle σ i.succ j.succ := by
-  have key : ∀ k : ℕ, SameCycle σ i.succ ((τ ^ k) i).succ := by
-    intro k
-    induction k with
-    | zero => exact SameCycle.refl _ _
-    | succ k ih =>
-      rw [pow_succ', Perm.mul_apply]
-      exact ih.trans (hstep _)
-  obtain ⟨k, -, rfl⟩ := h.exists_pow_eq'
-  exact key k
-
-lemma bwd {n : ℕ} {σ : Perm (Fin (n + 1))} {τ : Perm (Fin n)} (r : Fin (n + 1) → Fin n)
-    (hr : ∀ x : Fin n, r x.succ = x)
-    (hstep : ∀ y, SameCycle τ (r y) (r (σ y))) {i j : Fin n}
-    (h : SameCycle σ i.succ j.succ) : SameCycle τ i j := by
-  obtain ⟨k, -, hk⟩ := h.exists_pow_eq'
-  have key : ∀ k : ℕ, SameCycle τ (r i.succ) (r ((σ ^ k) i.succ)) := by
-    intro k
-    induction k with
-    | zero => exact SameCycle.refl _ _
-    | succ k ih =>
-      rw [pow_succ', Perm.mul_apply]
-      exact ih.trans (hstep _)
-  have := key k
-  rwa [hk, hr, hr] at this
-
-lemma fixed_zero {n : ℕ} {σ : Perm (Fin (n + 1))} (h0 : σ 0 = 0) {y : Fin (n + 1)}
-    (h : SameCycle σ 0 y) : y = 0 := by
-  obtain ⟨k, hk⟩ := h
-  rw [← hk]
-  exact zpow_apply_eq_self_of_apply_eq_self h0 k
-
-noncomputable def phi {n : ℕ} (σ : Perm (Fin (n + 1))) (τ : Perm (Fin n))
-    (hstep : ∀ x, SameCycle σ x.succ (τ x).succ) : Cyc τ → Cyc σ :=
-  Quotient.map Fin.succ (fun _ _ h => fwd hstep h)
-
-lemma phi_mk {n : ℕ} (σ : Perm (Fin (n + 1))) (τ : Perm (Fin n))
-    (hstep : ∀ x, SameCycle σ x.succ (τ x).succ) (i : Fin n) :
-    phi σ τ hstep (Quotient.mk _ i) = Quotient.mk _ i.succ := rfl
-
-lemma phi_inj {n : ℕ} (σ : Perm (Fin (n + 1))) (τ : Perm (Fin n))
-    (hstep : ∀ x, SameCycle σ x.succ (τ x).succ)
-    (hb : ∀ i j : Fin n, SameCycle σ i.succ j.succ → SameCycle τ i j) :
-    Function.Injective (phi σ τ hstep) := by
-  intro a b hab
-  induction a using Quotient.inductionOn
-  induction b using Quotient.inductionOn
-  rw [phi_mk, phi_mk] at hab
-  exact Quotient.sound (hb _ _ (Quotient.exact hab))
-
-/-- cycles of decomposeFin.symm (succ q, τ) -/
-lemma card_succ {n : ℕ} (q : Fin n) (τ : Perm (Fin n)) :
-    Nat.card (Cyc (decomposeFin.symm (q.succ, τ))) = Nat.card (Cyc τ) := by
-  set σ : Perm (Fin (n + 1)) := decomposeFin.symm (q.succ, τ) with hσ
-  have h0 : σ 0 = q.succ := by simp [hσ]
-  have hs : ∀ x, σ x.succ = if τ x = q then 0 else (τ x).succ := by
+theorem inv_zpow {α β : Type*} (σ : Perm α) (f : α → β) (hf : ∀ i, f (σ i) = f i) (k : ℤ) :
+    ∀ x : α, f ((σ ^ k) x) = f x := by
+  induction k using Int.induction_on with
+  | zero => intro x; simp
+  | succ k ih => intro x; rw [zpow_add_one, Perm.mul_apply, ih, hf]
+  | pred k ih =>
     intro x
-    rw [hσ, decomposeFin_symm_apply_succ]
-    split_ifs with h
-    · rw [h, swap_apply_right]
-    · exact swap_apply_of_ne_of_ne (Fin.succ_ne_zero _) (fun h' => h (Fin.succ_injective _ h'))
-  have hstep : ∀ x, SameCycle σ x.succ (τ x).succ := by
-    intro x
-    by_cases hx : τ x = q
-    · have e1 : σ x.succ = 0 := by rw [hs, if_pos hx]
-      have := (sc_one σ x.succ).trans (sc_one σ (σ x.succ))
-      rwa [e1, h0, ← hx] at this
-    · have e1 : σ x.succ = (τ x).succ := by rw [hs, if_neg hx]
-      have := sc_one σ x.succ
-      rwa [e1] at this
-  let r : Fin (n + 1) → Fin n := fun y => Fin.cases q id y
-  have hr : ∀ x : Fin n, r x.succ = x := fun x => rfl
-  have hb : ∀ y, SameCycle τ (r y) (r (σ y)) := by
-    intro y
-    refine Fin.cases ?_ (fun x => ?_) y
-    · rw [h0, hr]
-      exact SameCycle.refl _ _
-    · rw [hs, hr]
-      split_ifs with hx
-      · show τ.SameCycle x q
-        rw [← hx]
-        exact sc_one τ x
-      · rw [hr]
-        exact sc_one τ x
-  have hinj := phi_inj σ τ hstep (fun i j h => bwd r hr hb h)
-  have hsurj : Function.Surjective (phi σ τ hstep) := by
-    intro c
-    induction c using Quotient.inductionOn with
-    | h y =>
-      refine Fin.cases ?_ (fun x => ?_) y
-      · refine ⟨Quotient.mk _ q, ?_⟩
-        rw [phi_mk]
-        apply Quotient.sound
-        have := (sc_one σ 0)
-        rw [h0] at this
-        exact this.symm
-      · exact ⟨Quotient.mk _ x, rfl⟩
-  exact (Nat.card_eq_of_bijective _ ⟨hinj, hsurj⟩).symm
+    rw [zpow_sub_one, Perm.mul_apply, ih]
+    have := hf (σ⁻¹ x)
+    simpa using this.symm
 
-lemma card_zero {n : ℕ} (τ : Perm (Fin n)) :
-    Nat.card (Cyc (decomposeFin.symm (0, τ))) = Nat.card (Cyc τ) + 1 := by
-  set σ : Perm (Fin (n + 1)) := decomposeFin.symm (0, τ) with hσ
-  have h0 : σ 0 = 0 := by simp [hσ]
-  have hs : ∀ x, σ x.succ = (τ x).succ := by
-    intro x
-    rw [hσ, decomposeFin_symm_apply_succ, swap_self, Equiv.refl_apply]
-  have hstep : ∀ x, SameCycle σ x.succ (τ x).succ := by
-    intro x
-    have := sc_one σ x.succ
-    rwa [hs] at this
-  have hb : ∀ i j : Fin n, SameCycle σ i.succ j.succ → SameCycle τ i j := by
-    intro i j h
-    let r : Fin (n + 1) → Fin n := fun y => Fin.cases i id y
-    refine bwd r (fun x => rfl) (fun y => ?_) h
-    refine Fin.cases ?_ (fun x => ?_) y
-    · rw [h0]
-    · rw [hs]
-      exact sc_one τ x
-  have hinj := phi_inj σ τ hstep hb
-  let psi : Option (Cyc τ) → Cyc σ := fun o => Option.elim o (Quotient.mk _ 0) (phi σ τ hstep)
-  have hne : ∀ c, phi σ τ hstep c ≠ Quotient.mk _ 0 := by
-    intro c
-    induction c using Quotient.inductionOn with
-    | h i =>
-      rw [phi_mk]
-      intro h
-      have h2 := fixed_zero h0 (Quotient.exact h).symm
-      exact Fin.succ_ne_zero _ h2
-  have hbij : Function.Bijective psi := by
-    constructor
-    · intro a b hab
-      cases a with
-      | none =>
-        cases b with
-        | none => rfl
-        | some b => exact absurd hab.symm (hne b)
-      | some a =>
-        cases b with
-        | none => exact absurd hab (hne a)
-        | some b => exact congrArg some (hinj hab)
-    · intro c
-      induction c using Quotient.inductionOn with
-      | h y =>
-        refine Fin.cases ?_ (fun x => ?_) y
-        · exact ⟨none, rfl⟩
-        · exact ⟨some (Quotient.mk _ x), rfl⟩
-  rw [← Nat.card_eq_of_bijective psi hbij, Nat.card_congr (Equiv.optionEquivSumPUnit.{0, 0} (Cyc τ)), Nat.card_sum]
+/-- functions invariant under a permutation are the functions on its cycle quotient -/
+def invEquiv {α : Type*} (σ : Perm α) (β : Type*) :
+    {f : α → β // ∀ i, f (σ i) = f i} ≃ (Quotient (Perm.SameCycle.setoid σ) → β) where
+  toFun f := Quotient.lift f.1 (by
+    intro x y h
+    obtain ⟨k, rfl⟩ := h
+    exact (inv_zpow σ f.1 f.2 k x).symm)
+  invFun g := ⟨fun i => g (Quotient.mk _ i), fun i => congrArg g (Quotient.sound
+    (Perm.sameCycle_apply_left.mpr (Perm.SameCycle.refl σ i)))⟩
+  left_inv f := by ext; rfl
+  right_inv g := by ext c; induction c using Quotient.inductionOn; rfl
+
+theorem two_pow_cycles {m : ℕ} (σ : Perm (Fin m)) :
+    Nat.card {f : Fin m → Bool // ∀ i, f (σ i) = f i} = 2 ^ Nat.card (Cycles σ) := by
+  rw [Nat.card_congr (invEquiv σ Bool), Nat.card_fun]
   simp
 
-lemma sum_cycles (n : ℕ) (z : ℝ) :
-    ∑ σ : Perm (Fin n), z ^ Nat.card (Cyc σ) = ∏ i : Fin n, (z + (i : ℕ)) := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    rw [← (decomposeFin (n := n)).symm.sum_comp, Fintype.sum_prod_type, Fin.sum_univ_succ,
-      Fin.prod_univ_castSucc]
-    simp only [card_zero, card_succ, pow_succ, ← Finset.sum_mul, ih]
-    simp only [Fin.val_castSucc, Fin.val_last, Finset.sum_const, Finset.card_univ,
-      Fintype.card_fin, nsmul_eq_mul]
+/-- p = 0 : the new point is a fixed point -/
+def stepZero {m : ℕ} (e : Perm (Fin m)) (β : Type*) :
+    {f : Fin (m + 1) → β // ∀ i, f (Perm.decomposeFin.symm (0, e) i) = f i} ≃
+      β × {g : Fin m → β // ∀ i, g (e i) = g i} where
+  toFun f := (f.1 0, ⟨fun i => f.1 i.succ, fun i => by
+    have := f.2 i.succ
+    rw [Perm.decomposeFin_symm_apply_succ] at this
+    simpa using this⟩)
+  invFun x := ⟨Fin.cons x.1 x.2.1, fun i => by
+    refine Fin.cases ?_ (fun j => ?_) i
+    · rw [Perm.decomposeFin_symm_apply_zero]
+    · rw [Perm.decomposeFin_symm_apply_succ]
+      simpa using x.2.2 j⟩
+  left_inv f := by
+    apply Subtype.ext
+    funext i
+    refine Fin.cases ?_ (fun j => ?_) i <;> simp
+  right_inv x := by
+    obtain ⟨b, g, hg⟩ := x
+    simp
+
+/-- p ≠ 0 : the new point is inserted into an existing cycle -/
+def stepSucc {m : ℕ} (e : Perm (Fin m)) (q : Fin m) (β : Type*) :
+    {f : Fin (m + 1) → β // ∀ i, f (Perm.decomposeFin.symm (q.succ, e) i) = f i} ≃
+      {g : Fin m → β // ∀ i, g (e i) = g i} where
+  toFun f := ⟨fun i => f.1 i.succ, fun i => by
+    have h0 := f.2 0
+    rw [Perm.decomposeFin_symm_apply_zero] at h0
+    have := f.2 i.succ
+    rw [Perm.decomposeFin_symm_apply_succ] at this
+    show f.1 (e i).succ = f.1 i.succ
+    by_cases h : e i = q
+    · rw [h, swap_apply_right] at this
+      rw [h, h0, this]
+    · rwa [swap_apply_of_ne_of_ne (Fin.succ_ne_zero _) (fun h' => h (Fin.succ_injective _ h'))]
+        at this⟩
+  invFun g := ⟨Fin.cons (g.1 q) g.1, fun i => by
+    refine Fin.cases ?_ (fun j => ?_) i
+    · rw [Perm.decomposeFin_symm_apply_zero]; simp
+    · rw [Perm.decomposeFin_symm_apply_succ]
+      by_cases h : e j = q
+      · rw [h, swap_apply_right]
+        have := g.2 j
+        rw [h] at this
+        simpa using this
+      · rw [swap_apply_of_ne_of_ne (Fin.succ_ne_zero _) (fun h' => h (Fin.succ_injective _ h'))]
+        simpa using g.2 j⟩
+  left_inv f := by
+    apply Subtype.ext
+    funext i
+    have h0 := f.2 0
+    rw [Perm.decomposeFin_symm_apply_zero] at h0
+    refine Fin.cases ?_ (fun j => ?_) i
+    · simpa using h0
+    · simp
+  right_inv g := by
+    apply Subtype.ext
+    funext i
+    simp
+
+theorem cycles_zero {m : ℕ} (e : Perm (Fin m)) :
+    Nat.card (Cycles (Perm.decomposeFin.symm (0, e))) = Nat.card (Cycles e) + 1 := by
+  have h1 := two_pow_cycles (Perm.decomposeFin.symm ((0 : Fin (m + 1)), e))
+  rw [Nat.card_congr (stepZero e Bool), Nat.card_prod, two_pow_cycles e] at h1
+  have h2 : 2 ^ (Nat.card (Cycles e) + 1) =
+      2 ^ Nat.card (Cycles (Perm.decomposeFin.symm ((0 : Fin (m + 1)), e))) := by
+    rw [← h1, pow_succ]; simp [mul_comm]
+  exact (Nat.pow_right_injective (le_refl 2) h2).symm
+
+theorem cycles_succ {m : ℕ} (e : Perm (Fin m)) (q : Fin m) :
+    Nat.card (Cycles (Perm.decomposeFin.symm (q.succ, e))) = Nat.card (Cycles e) := by
+  have h1 := two_pow_cycles (Perm.decomposeFin.symm (q.succ, e))
+  rw [Nat.card_congr (stepSucc e q Bool), two_pow_cycles e] at h1
+  exact (Nat.pow_right_injective (le_refl 2) h1).symm
+
+theorem sum_pow_cycles (z : ℝ) : ∀ m : ℕ,
+    ∑ σ : Perm (Fin m), z ^ Nat.card (Cycles σ) = ∏ i : Fin m, (z + (i.val : ℝ)) := by
+  intro m
+  induction m with
+  | zero =>
+    simp
+  | succ m ih =>
+    rw [← Equiv.sum_comp (Perm.decomposeFin (n := m)).symm, Fintype.sum_prod_type,
+      Fin.sum_univ_succ, Fin.prod_univ_castSucc]
+    simp only [cycles_zero, cycles_succ, pow_succ, Fin.val_castSucc, Fin.val_last]
+    rw [← Finset.sum_mul, ih]
+    simp
     ring
 
-
-open OMA.S_mo_306904
-
-lemma card_merged {m : ℕ} (a : Fin m → ℕ) (σ : Perm (Fin m)) :
-    (mergedParts a σ).card = Nat.card (Cyc σ) := by
+theorem card_mergedParts {m : ℕ} (a : Fin m → ℕ) (σ : Perm (Fin m)) :
+    (mergedParts a σ).card = Nat.card (Cycles σ) := by
   unfold mergedParts
-  simp only [Multiset.card_map, Finset.card_val, Finset.card_univ, Fintype.card_eq_nat_card]
+  rw [Multiset.card_map]
+  exact (@Nat.card_eq_fintype_card _ (Fintype.ofFinite _)).symm
 
-lemma merged_pos {m : ℕ} (a : Fin m → ℕ) (ha : ∀ i, 0 < a i) (σ : Perm (Fin m)) :
-    ∀ x ∈ mergedParts a σ, 0 < x := by
-  intro x hx
-  unfold mergedParts at hx
-  simp only [Multiset.mem_map, Finset.mem_val, Finset.mem_univ, true_and] at hx
-  obtain ⟨c, rfl⟩ := hx
-  induction c using Quotient.inductionOn with
-  | h i0 =>
-    exact Finset.sum_pos' (fun i _ => Nat.zero_le _) ⟨i0, Finset.mem_univ _, by simp [ha i0]⟩
-
-lemma merged_sum {m : ℕ} (a : Fin m → ℕ) (σ : Perm (Fin m)) :
+theorem sum_mergedParts {m : ℕ} (a : Fin m → ℕ) (σ : Perm (Fin m)) :
     (mergedParts a σ).sum = ∑ i, a i := by
-  unfold mergedParts
-  rw [← Finset.sum_eq_multiset_sum, Finset.sum_comm]
-  simp [Finset.sum_ite_eq]
-
-noncomputable def mp {m : ℕ} (a : Fin m → ℕ) (ha : ∀ i, 0 < a i) (σ : Perm (Fin m)) :
-    Nat.Partition (∑ i, a i) where
-  parts := mergedParts a σ
-  parts_pos := fun hx => merged_pos a ha σ _ hx
-  parts_sum := merged_sum a σ
-
-theorem final : ∀ (m : ℕ) (a : Fin m → ℕ), (∀ i, 0 < a i) → ∀ (z : ℝ), 0 < z →
-    (∑ b : Nat.Partition (∑ i, a i), |coefficient a b.parts| * z ^ b.parts.card) =
-      (∏ i : Fin m, (z + i.val)) / labelingFactor a := by
-  intro m a ha z _
   classical
-  have hL : (0:ℝ) < labelingFactor a := by
-    unfold labelingFactor
-    exact_mod_cast Finset.prod_pos (fun j _ => Nat.factorial_pos _)
-  have habs : ∀ b : Nat.Partition (∑ i, a i), |coefficient a b.parts| =
-      (∑ σ : Perm (Fin m), if mergedParts a σ = b.parts then (1:ℝ) else 0) / labelingFactor a := by
+  unfold mergedParts
+  rw [Finset.sum_map_val, Finset.sum_comm]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  simp
+
+theorem pos_mergedParts {m : ℕ} (a : Fin m → ℕ) (ha : ∀ i, 0 < a i) (σ : Perm (Fin m)) :
+    ∀ x ∈ mergedParts a σ, 0 < x := by
+  classical
+  unfold mergedParts
+  intro x hx
+  rw [Multiset.mem_map] at hx
+  obtain ⟨c, -, rfl⟩ := hx
+  induction c using Quotient.inductionOn with
+  | _ j =>
+    exact Finset.sum_pos' (fun i _ => Nat.zero_le _) ⟨j, Finset.mem_univ _, by simp [ha j]⟩
+
+/-- the partition whose parts are the merged parts -/
+noncomputable def partOf {m : ℕ} (a : Fin m → ℕ) (ha : ∀ i, 0 < a i) (σ : Perm (Fin m)) :
+    Nat.Partition (∑ i, a i) :=
+  ⟨mergedParts a σ, fun {i} hi => pos_mergedParts a ha σ i hi, sum_mergedParts a σ⟩
+
+end OMA306904
+
+open Equiv OMA.S_mo_306904 OMA306904
+
+theorem OMA.solution : type_of% @OMA.S_mo_306904.main := by
+  intro m a ha z hz
+  classical
+  have key : ∀ b : Nat.Partition (∑ i, a i), |coefficient a b.parts| * z ^ b.parts.card =
+      (∑ σ : Perm (Fin m), if b = partOf a ha σ then z ^ Nat.card (Cycles σ) else 0) /
+        (labelingFactor a : ℝ) := by
     intro b
-    unfold coefficient
-    rw [abs_div, abs_of_pos hL]
+    have hc : coefficient a b.parts = ((-1 : ℝ) ^ (m - b.parts.card) *
+        ∑ σ : Perm (Fin m), if b = partOf a ha σ then (1 : ℝ) else 0) /
+          (labelingFactor a : ℝ) := by
+      unfold coefficient
+      congr 1
+      rw [Finset.mul_sum]
+      refine Finset.sum_congr rfl fun σ _ => ?_
+      by_cases h : mergedParts a σ = b.parts
+      · have hb : b = partOf a ha σ := Nat.Partition.ext h.symm
+        rw [if_pos h, if_pos hb, mul_one, ← h, card_mergedParts]
+      · have hb : ¬ b = partOf a ha σ := fun hb => h (by rw [hb]; rfl)
+        rw [if_neg h, if_neg hb, mul_zero]
+    have hnn : (0 : ℝ) ≤ ∑ σ : Perm (Fin m), if b = partOf a ha σ then (1 : ℝ) else 0 :=
+      Finset.sum_nonneg fun σ _ => by split_ifs <;> norm_num
+    rw [hc, abs_div, abs_mul, abs_pow, abs_neg, abs_one, one_pow, one_mul, abs_of_nonneg hnn,
+      abs_of_nonneg (Nat.cast_nonneg _), div_mul_eq_mul_div, Finset.sum_mul]
     congr 1
-    have key : ∀ σ : Perm (Fin m), ∀ [Decidable (mergedParts a σ = b.parts)],
-        (if mergedParts a σ = b.parts then (-1:ℝ) ^ (m - Nat.card (Cycles σ)) else 0)
-          = (-1:ℝ) ^ (m - b.parts.card) * (if mergedParts a σ = b.parts then (1:ℝ) else 0) := by
-      intro σ _
-      split_ifs with h
-      · rw [mul_one, ← h, card_merged a σ]
-      · rw [mul_zero]
-    simp only [key]
-    rw [← Finset.mul_sum, abs_mul, abs_pow, abs_neg, abs_one, one_pow, one_mul,
-      abs_of_nonneg (Finset.sum_nonneg (fun σ _ => by split_ifs <;> norm_num))]
-  simp only [habs]
-  rw [← sum_cycles m z]
-  have inner : ∀ σ : Perm (Fin m),
-      ∑ b : Nat.Partition (∑ i, a i), (if mergedParts a σ = b.parts then z ^ b.parts.card else 0)
-        = z ^ Nat.card (Cyc σ) := by
-    intro σ
-    have e : ∀ b : Nat.Partition (∑ i, a i),
-        (if mergedParts a σ = b.parts then z ^ b.parts.card else 0)
-          = if mp a ha σ = b then z ^ b.parts.card else 0 := by
-      intro b
-      have : (mergedParts a σ = b.parts) ↔ (mp a ha σ = b) := by
-        rw [Nat.Partition.ext_iff]
-        rfl
-      simp only [this]
-    rw [Finset.sum_congr rfl (fun b _ => e b), Finset.sum_ite_eq]
-    simp only [Finset.mem_univ, if_true]
-    rw [← card_merged a σ]
-    rfl
-  rw [← Finset.sum_congr rfl (fun σ _ => inner σ), Finset.sum_comm, Finset.sum_div]
-  refine Finset.sum_congr rfl (fun b _ => ?_)
-  rw [div_mul_eq_mul_div, Finset.sum_mul]
+    refine Finset.sum_congr rfl fun σ _ => ?_
+    split_ifs with h
+    · rw [one_mul, h]
+      congr 1
+      exact card_mergedParts a σ
+    · rw [zero_mul]
+  simp_rw [key]
+  rw [← Finset.sum_div, Finset.sum_comm]
   congr 1
-  refine Finset.sum_congr rfl (fun σ _ => ?_)
-  split_ifs <;> ring
-
-end T306
-
-theorem OMA.solution : type_of% @OMA.S_mo_306904.main := T306.final
+  rw [← sum_pow_cycles]
+  refine Finset.sum_congr rfl fun σ _ => ?_
+  simp
