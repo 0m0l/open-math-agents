@@ -20,7 +20,7 @@ import Mathlib.Data.Nat.Choose.Lucas
 # The A208425 prime-length binomial sum
 
 For primes congruent to one modulo three, the exceptional term gives the
-required binomial coefficient modulo the square of the prime. A finite-field
+required binomial q1 modulo the square of the prime. A finite-field
 polynomial identity accounts for the remaining terms.
 -/
 
@@ -40,20 +40,20 @@ noncomputable def uu : P p := X * yy
 noncomputable def dd (r : ℕ) (g : P p) : P p :=
   uu * derivative g - C (r : F p) * (1 - 2 * X) * g
 
-theorem cast_ne_zero_of_pos_lt {j : ℕ} (hj : 0 < j) (hjp : j < p) : (j : F p) ≠ 0 := by
+theorem q0 {j : ℕ} (hj : 0 < j) (hjp : j < p) : (j : F p) ≠ 0 := by
   rw [ne_eq, ZMod.natCast_eq_zero_iff]
   exact fun h => (Nat.le_of_dvd hj h).not_gt hjp
 
-theorem cast_difference_ne_zero {i r : ℕ} (hr : r < p) (hi : i < p + r) (hir : i ≠ r) :
+theorem q2 {i r : ℕ} (hr : r < p) (hi : i < p + r) (hir : i ≠ r) :
     (i : F p) - (r : F p) ≠ 0 := by
   rcases lt_or_gt_of_ne hir with h | h
-  · have hh := cast_ne_zero_of_pos_lt (p := p) (j := r - i) (by omega) (by omega)
+  · have hh := q0 (p := p) (j := r - i) (by omega) (by omega)
     rw [Nat.cast_sub h.le] at hh
     rwa [sub_ne_zero, ne_comm, ← sub_ne_zero] at hh
-  · have hh := cast_ne_zero_of_pos_lt (p := p) (j := i - r) (by omega) (by omega)
+  · have hh := q0 (p := p) (j := i - r) (by omega) (by omega)
     rwa [Nat.cast_sub h.le] at hh
 
-theorem derivative_const_of_lt [Fact p.Prime] {g : P p} (hg : g.natDegree < p)
+theorem q3 [Fact p.Prime] {g : P p} (hg : g.natDegree < p)
     (hd : g.derivative = 0) : g = C (g.coeff 0) := by
   ext i
   cases i with
@@ -65,7 +65,7 @@ theorem derivative_const_of_lt [Fact p.Prime] {g : P p} (hg : g.natDegree < p)
       simp only [coeff_derivative, coeff_zero] at hh
       rcases mul_eq_zero.mp hh with hz | hz
       · exact hz
-      · exact (cast_ne_zero_of_pos_lt (p := p) (j := i + 1) (by omega) (by omega) (by simpa using hz)).elim
+      · exact (q0 (p := p) (j := i + 1) (by omega) (by omega) (by simpa using hz)).elim
     · exact coeff_eq_zero_of_natDegree_lt (by omega)
 
 theorem d_u : derivative (uu : P p) = 1 - 2 * X := by
@@ -82,7 +82,7 @@ theorem u_derivative_pow (k : ℕ) :
     rw [pow_succ, derivative_mul, mul_add, ← mul_assoc, ih, Nat.cast_succ, map_add, map_one]
     ring
 
-theorem dd_const_mul_upow (r k : ℕ) (z : F p) :
+theorem q7 (r k : ℕ) (z : F p) :
     dd r (C z * uu ^ k) = C (z * ((k : F p) - (r : F p))) * (1 - 2 * X) * uu ^ k := by
   unfold dd
   rw [derivative_mul, derivative_C, zero_mul, zero_add]
@@ -91,26 +91,26 @@ theorem dd_const_mul_upow (r k : ℕ) (z : F p) :
   simp only [map_mul, map_sub]
   ring
 
-theorem dd_sub (r : ℕ) (g h : P p) :
+theorem q40 (r : ℕ) (g h : P p) :
     dd r (g - h) = dd r g - dd r h := by
   simp [dd, derivative_sub, mul_sub]
   ring
 
-theorem dd_form (r : ℕ) (g : P p) :
+theorem q33 (r : ℕ) (g : P p) :
     dd r g = X * derivative g - X * (X * derivative g) - C (r : F p) * g +
       C (2 * (r : F p)) * (X * g) := by
   simp [dd, uu, yy, map_mul, C_ofNat]
   ring
 
 theorem dd_coeff_zero (r : ℕ) (g : P p) : (dd r g).coeff 0 = -(r : F p) * g.coeff 0 := by
-  rw [dd_form]
+  rw [q33]
   simp
 
-theorem dd_coeff_succ (r k : ℕ) (g : P p) :
+theorem q20 (r k : ℕ) (g : P p) :
     (dd r g).coeff (k + 1) =
       ((k + 1 : F p) - (r : F p)) * g.coeff (k + 1) +
         (2 * (r : F p) - (k : F p)) * g.coeff k := by
-  rw [dd_form]
+  rw [q33]
   simp only [coeff_add, coeff_sub, coeff_X_mul, coeff_C_mul, coeff_derivative]
   cases k with
   | zero =>
@@ -127,7 +127,7 @@ theorem u_pow_coeff (r : ℕ) : ((uu : P p) ^ r).coeff r = 1 := by
       by simpa only [zero_add] using coeff_X_pow_mul ((yy : P p) ^ r) r 0
     _ = 1 := by simp [yy, coeff_zero_eq_eval_zero]
 
-theorem u_pow_degree_le (r : ℕ) : ((uu : P p) ^ r).natDegree ≤ 2 * r := by
+theorem q5 (r : ℕ) : ((uu : P p) ^ r).natDegree ≤ 2 * r := by
   have h1 : (yy : P p).natDegree ≤ 1 := by
     unfold yy
     exact (natDegree_sub_le _ _).trans (by simpa using (natDegree_X_le : (X : P p).natDegree ≤ 1))
@@ -142,11 +142,11 @@ theorem dd_kernel [Fact p.Prime] {r : ℕ} (hr : r < p) {g : P p} (hg : g.natDeg
   let q := g - C (g.coeff r) * uu ^ r
   have hq_deg : q.natDegree < p + r := by
     have hb : (C (g.coeff r) * (uu : P p) ^ r).natDegree ≤ 2 * r :=
-      le_trans (natDegree_C_mul_le _ _) (u_pow_degree_le r)
+      le_trans (natDegree_C_mul_le _ _) (q5 r)
     exact lt_of_le_of_lt (natDegree_sub_le _ _) (by omega)
   have hq_r : q.coeff r = 0 := by simp [q, u_pow_coeff]
   have hq_der : dd r q = 0 := by
-    simp [q, dd_sub, hd, dd_const_mul_upow]
+    simp [q, q40, hd, q7]
   have hz (i : ℕ) (hi : i < p + r) : q.coeff i = 0 := by
     induction i with
     | zero =>
@@ -155,13 +155,13 @@ theorem dd_kernel [Fact p.Prime] {r : ℕ} (hr : r < p) {g : P p} (hg : g.natDeg
       · have h0 := congrArg (fun t : P p => t.coeff 0) hq_der
         rw [dd_coeff_zero, coeff_zero] at h0
         exact (mul_eq_zero.mp h0).resolve_left
-          (neg_ne_zero.mpr (cast_ne_zero_of_pos_lt (by omega) hr))
+          (neg_ne_zero.mpr (q0 (by omega) hr))
     | succ i ih =>
       by_cases h : i + 1 = r
       · simpa [h] using hq_r
       · have h0 := congrArg (fun t : P p => t.coeff (i+1)) hq_der
-        rw [dd_coeff_succ, ih (by omega), mul_zero, add_zero, coeff_zero] at h0
-        exact (mul_eq_zero.mp h0).resolve_left (by simpa using cast_difference_ne_zero (p := p) hr hi h)
+        rw [q20, ih (by omega), mul_zero, add_zero, coeff_zero] at h0
+        exact (mul_eq_zero.mp h0).resolve_left (by simpa using q2 (p := p) hr hi h)
   have hq_zero : q = 0 := by
     ext i
     rw [coeff_zero]
@@ -170,27 +170,22 @@ theorem dd_kernel [Fact p.Prime] {r : ℕ} (hr : r < p) {g : P p} (hg : g.natDeg
     · exact coeff_eq_zero_of_natDegree_lt (by omega)
   exact sub_eq_zero.mp hq_zero
 
-end A208425Regular
 
-namespace A208425Regular
-
-open Polynomial
 open scoped BigOperators
 
-variable {p : ℕ}
 
-noncomputable def bsum (r : ℕ) : P p :=
+noncomputable def q32 (r : ℕ) : P p :=
   ∑ k ∈ Finset.range (r + 1), C (((r + k).choose r : ℕ) : F p) * X ^ k
 
-theorem coeff_bsum (r n : ℕ) :
-    (bsum (p := p) r).coeff n = if n ≤ r then ((r + n).choose r : F p) else 0 := by
+theorem q26 (r n : ℕ) :
+    (q32 (p := p) r).coeff n = if n ≤ r then ((r + n).choose r : F p) else 0 := by
   classical
-  simp only [bsum, finsetSum_coeff, coeff_C_mul_X_pow]
+  simp only [q32, finsetSum_coeff, coeff_C_mul_X_pow]
   rw [Finset.sum_ite_eq]
   simp
 
-theorem bsum_deg (r : ℕ) : (bsum (p := p) r).natDegree ≤ r := by
-  unfold bsum
+theorem bsum_deg (r : ℕ) : (q32 (p := p) r).natDegree ≤ r := by
+  unfold q32
   exact natDegree_sum_le_of_forall_le _ _ fun k hk =>
     (natDegree_C_mul_X_pow_le _ _).trans (by simpa [Nat.lt_succ_iff] using hk)
 
@@ -203,12 +198,12 @@ theorem coeff_x_derivative (g : P p) (n : ℕ) :
     norm_cast
 
 theorem bsum_deriv (r : ℕ) :
-    (yy : P p) * derivative (bsum r) - C ((r + 1 : ℕ) : F p) * bsum r =
+    (yy : P p) * derivative (q32 r) - C ((r + 1 : ℕ) : F p) * q32 r =
       -C (((2*r+1 : ℕ) : F p) * ((2*r).choose r : F p)) * X ^ r := by
   ext n
   rw [yy, sub_mul, one_mul]
   simp only [coeff_sub, coeff_derivative, coeff_x_derivative, coeff_C_mul,
-    neg_mul, coeff_neg, coeff_X_pow, coeff_bsum]
+    neg_mul, coeff_neg, coeff_X_pow, q26]
   rcases lt_trichotomy n r with h | heq | h
   · simp [h.le, (by omega : n+1 ≤ r), h.ne]
     have hnat := Nat.choose_mul_succ_eq (r+n) r
@@ -224,32 +219,32 @@ theorem bsum_deriv (r : ℕ) :
     ring
   · simp [h.not_ge, h.not_gt, h.ne']
 
-noncomputable def betaPoly (r : ℕ) : P p :=
-  yy ^ (r + 1) * bsum r
+noncomputable def q4 (r : ℕ) : P p :=
+  yy ^ (r + 1) * q32 r
 
 theorem beta_deriv (r : ℕ) :
-    derivative (betaPoly (p := p) r) =
+    derivative (q4 (p := p) r) =
       -C (((2*r+1 : ℕ) : F p) * ((2*r).choose r : F p)) * uu ^ r := by
-  unfold betaPoly
+  unfold q4
   calc
-    derivative (yy ^ (r + 1) * bsum r : P p) =
-      yy ^ r * (yy * derivative (bsum r) - C ((r+1 : ℕ) : F p) * bsum r) := by
+    derivative (yy ^ (r + 1) * q32 r : P p) =
+      yy ^ r * (yy * derivative (q32 r) - C ((r+1 : ℕ) : F p) * q32 r) := by
         rw [derivative_mul, derivative_pow_succ, d_y, pow_succ]
         simp only [Nat.cast_succ, map_add, map_one]
         ring
     _ = _ := by rw [bsum_deriv, uu, mul_pow]; ring
 
-theorem ydeg_le : (yy : P p).natDegree ≤ 1 := by
+theorem q17 : (yy : P p).natDegree ≤ 1 := by
   unfold yy
   exact (natDegree_sub_le _ _).trans (by simpa using (natDegree_X_le : (X : P p).natDegree ≤ 1))
 
-theorem beta_deg (r : ℕ) : (betaPoly (p := p) r).natDegree ≤ 2*r+1 := by
-  unfold betaPoly
+theorem beta_deg (r : ℕ) : (q4 (p := p) r).natDegree ≤ 2*r+1 := by
+  unfold q4
   have hpw : ((yy : P p)^(r+1)).natDegree ≤ r+1 := natDegree_pow_le.trans (by
-    simpa using Nat.mul_le_mul_left (r+1) (ydeg_le (p := p)))
+    simpa using Nat.mul_le_mul_left (r+1) (q17 (p := p)))
   exact natDegree_mul_le.trans (by have hb := bsum_deg (p := p) r; omega)
 
-theorem u_comp_y : (uu : P p).comp yy = uu := by
+theorem q30 : (uu : P p).comp yy = uu := by
   simp [uu, yy, mul_comp, sub_comp]
   ring
 
@@ -257,36 +252,32 @@ theorem y_one_minus : (yy : P p).comp yy = X := by
   simp [yy, sub_comp]
 
 theorem beta_reflected_sum [Fact p.Prime] (r : ℕ) (hr : 2*r+1 < p) :
-    betaPoly (p := p) r + (betaPoly r).comp yy = 1 := by
-  let g := betaPoly (p := p) r + (betaPoly r).comp yy
+    q4 (p := p) r + (q4 r).comp yy = 1 := by
+  let g := q4 (p := p) r + (q4 r).comp yy
   have hdegree : g.natDegree < p := by
     have h := beta_deg (p := p) r
-    have hc : ((betaPoly (p := p) r).comp yy).natDegree ≤ 2*r+1 :=
+    have hc : ((q4 (p := p) r).comp yy).natDegree ≤ 2*r+1 :=
       natDegree_comp_le.trans (by
-        have hx := ydeg_le (p := p)
+        have hx := q17 (p := p)
         exact (Nat.mul_le_mul h hx).trans (by simp))
     exact (natDegree_add_le _ _).trans_lt (by omega)
   have hd : g.derivative = 0 := by
-    change derivative (betaPoly (p := p) r + (betaPoly r).comp (1 - X)) = 0
+    change derivative (q4 (p := p) r + (q4 r).comp (1 - X)) = 0
     rw [derivative_add, derivative_comp_one_sub_X, beta_deriv]
     rw [show (1-X : P p) = yy by rfl]
-    simp [mul_comp, pow_comp, u_comp_y]
+    simp [mul_comp, pow_comp, q30]
   have he : g.coeff 0 = 1 := by
-    have ha : eval 0 (bsum (p := p) r) = 1 := by
-      rw [← coeff_zero_eq_eval_zero, coeff_bsum]
+    have ha : eval 0 (q32 (p := p) r) = 1 := by
+      rw [← coeff_zero_eq_eval_zero, q26]
       simp
-    simp [g, betaPoly, yy, coeff_zero_eq_eval_zero, ha]
-  simpa [g, he] using derivative_const_of_lt hdegree hd
+    simp [g, q4, yy, coeff_zero_eq_eval_zero, ha]
+  simpa [g, he] using q3 hdegree hd
 
-end A208425Regular
 
-namespace A208425Regular
-
-open Polynomial
 
 variable {p : ℕ} [Fact p.Prime]
 
-theorem factorial_cast_ne_zero {n : ℕ} (hn : n < p) : (n.factorial : F p) ≠ 0 := by
+theorem q6 {n : ℕ} (hn : n < p) : (n.factorial : F p) ≠ 0 := by
   rw [ne_eq, ZMod.natCast_eq_zero_iff, (Fact.out : p.Prime).dvd_factorial]
   omega
 
@@ -294,9 +285,9 @@ theorem choose_cast_ne_zero {n k : ℕ} (hk : k ≤ n) (hn : n < p) : (n.choose 
   intro hz
   have h := congrArg (fun t : ℕ => (t : F p)) (Nat.choose_mul_factorial_mul_factorial hk)
   simp only [Nat.cast_mul, hz, zero_mul] at h
-  exact factorial_cast_ne_zero (p := p) hn h.symm
+  exact q6 (p := p) hn h.symm
 
-theorem choose_factorial_prod (n k : ℕ) :
+theorem q8 (n k : ℕ) :
     (n.choose k : F p) * (k.factorial : F p) =
       ∏ i ∈ Finset.range k, ((n : F p) - (i : F p)) := by
   by_cases hk : k ≤ n
@@ -312,9 +303,9 @@ theorem choose_factorial_prod (n k : ℕ) :
 theorem reflect_small_choose (r j : ℕ) (hrel : 3*r+1 = p) (hj : j < r) :
     ((2*r).choose (j+1) : F p) =
       (-1 : F p)^(j+1) * ((r+j+1).choose (j+1) : F p) := by
-  have hf := factorial_cast_ne_zero (p := p) (n := j+1) (by omega)
+  have hf := q6 (p := p) (n := j+1) (by omega)
   apply (mul_right_cancel₀ hf)
-  rw [choose_factorial_prod, mul_assoc, choose_factorial_prod]
+  rw [q8, mul_assoc, q8]
   rw [← Finset.prod_range_reflect (fun i : ℕ => ((r+j+1 : ℕ) : F p) - (i : F p)) (j+1)]
   rw [show (-1 : F p)^(j+1) = ∏ _ ∈ Finset.range (j+1), (-1 : F p) by simp,
     ← Finset.prod_mul_distrib]
@@ -345,7 +336,7 @@ theorem central_choose_cast (m k : ℕ) (hrel : 2*m+1 = p) (hk : k ≤ m) :
   induction k with
   | zero => simp
   | succ k ih =>
-    have hnext := cast_ne_zero_of_pos_lt (p := p) (j := k+1) (by omega) (by omega)
+    have hnext := q0 (p := p) (j := k+1) (by omega) (by omega)
     apply (mul_left_cancel₀ hnext)
     have hnat := Nat.succ_mul_centralBinom_succ k
     simp only [Nat.centralBinom_eq_two_mul_choose] at hnat
@@ -362,11 +353,7 @@ theorem central_choose_cast (m k : ℕ) (hrel : 2*m+1 = p) (hk : k ≤ m) :
     push_cast at hpz
     linear_combination (-4 * (-4 : F p)^k) * hh + (2 * (-4 : F p)^k * (m.choose k : F p)) * hpz
 
-end A208425Regular
 
-namespace A208425Regular
-
-open Polynomial
 
 theorem choose_column_sum (n k : ℕ) :
     ∑ j ∈ Finset.range (n+1), j.choose k = (n+1).choose (k+1) := by
@@ -403,7 +390,6 @@ theorem choose_reverse_convolution (n a b : ℕ) :
       rw [h, Finset.sum_add_distrib, ih, ih]
       simpa [Nat.add_assoc] using (Nat.choose_succ_succ (n+1) (a+b+1)).symm
 
-variable {p : ℕ}
 
 theorem coeff_one_sub_pow {R : Type*} [CommRing R] (s j : ℕ) :
     (((1-X : Polynomial R)^s).coeff j) = (-1 : R)^j * (s.choose j : R) := by
@@ -427,32 +413,32 @@ variable [Fact p.Prime]
 noncomputable def logpoly : P p :=
   ∑ j ∈ Finset.range (p-1), C (((j+1 : ℕ) : F p)⁻¹) * X^(j+1)
 
-noncomputable def wpoly (r : ℕ) : P p :=
+noncomputable def q9 (r : ℕ) : P p :=
   ∑ s ∈ Finset.range r, C (((2*r-s-1).choose r : F p) / (((s+1 : ℕ) : F p))) * X^(s+1)
 
-theorem wpoly_deg (r : ℕ) : (wpoly (p := p) r).natDegree ≤ r := by
-  unfold wpoly
+theorem wpoly_deg (r : ℕ) : (q9 (p := p) r).natDegree ≤ r := by
+  unfold q9
   exact natDegree_sum_le_of_forall_le _ _ fun j hj =>
     (natDegree_C_mul_X_pow_le _ _).trans (by simpa using Finset.mem_range.mp hj)
 
-theorem wpoly_eval_zero (r : ℕ) : (wpoly (p := p) r).eval 0 = 0 := by
-  simp [wpoly, eval_finsetSum]
+theorem wpoly_eval_zero (r : ℕ) : (q9 (p := p) r).eval 0 = 0 := by
+  simp [q9, eval_finsetSum]
 
 theorem wpoly_deriv (r : ℕ) (hr : r < p) :
-    derivative (wpoly (p := p) r) =
+    derivative (q9 (p := p) r) =
       ∑ s ∈ Finset.range r, C ((2*r-s-1).choose r : F p) * X^s := by
-  unfold wpoly
+  unfold q9
   rw [derivative_sum]
   apply Finset.sum_congr rfl
   intro s hs
-  have hcast := cast_ne_zero_of_pos_lt (p := p) (j := s+1)
+  have hcast := q0 (p := p) (j := s+1)
     (by omega) (by have hh := Finset.mem_range.mp hs; omega)
   rw [derivative_C_mul_X_pow]
   simp only [Nat.add_sub_cancel]
   rw [div_mul_cancel₀ _ hcast]
 
 theorem wpoly_deriv_reflect (r : ℕ) (hrel : 3*r+1=p) :
-    (derivative (wpoly (p := p) r)).comp yy = -derivative (wpoly r) := by
+    (derivative (q9 (p := p) r)).comp yy = -derivative (q9 r) := by
   rw [wpoly_deriv r (by omega)]
   ext j
   simp only [sum_comp, mul_comp, C_comp, X_comp, pow_comp, finsetSum_coeff,
@@ -492,23 +478,23 @@ theorem wpoly_deriv_reflect (r : ℕ) (hrel : 3*r+1=p) :
       have h := Finset.mem_range.mp hs; omega)
     simp [hz]
 
-theorem wpoly_reflect (r : ℕ) (hrel : 3*r+1=p) :
-    (wpoly (p := p) r).comp yy = wpoly r := by
-  let g := (wpoly (p := p) r).comp yy - wpoly r
+theorem q19 (r : ℕ) (hrel : 3*r+1=p) :
+    (q9 (p := p) r).comp yy = q9 r := by
+  let g := (q9 (p := p) r).comp yy - q9 r
   have hd : g.derivative = 0 := by
-    change derivative ((wpoly (p := p) r).comp (1-X) - wpoly r) = 0
+    change derivative ((q9 (p := p) r).comp (1-X) - q9 r) = 0
     rw [derivative_sub, derivative_comp_one_sub_X]
-    change -((derivative (wpoly (p := p) r)).comp yy) - derivative (wpoly r) = 0
+    change -((derivative (q9 (p := p) r)).comp yy) - derivative (q9 r) = 0
     rw [wpoly_deriv_reflect _ hrel]
     simp
   have hdeg : g.natDegree < p := by
     have hw := wpoly_deg (p := p) r
-    have hy := ydeg_le (p := p)
-    have hc : ((wpoly (p := p) r).comp yy).natDegree ≤ r :=
+    have hy := q17 (p := p)
+    have hc : ((q9 (p := p) r).comp yy).natDegree ≤ r :=
       natDegree_comp_le.trans ((Nat.mul_le_mul hw hy).trans (by simp))
     exact (natDegree_sub_le _ _).trans_lt (by omega)
-  have hc := derivative_const_of_lt hdeg hd
-  have h2 : (2 : F p) ≠ 0 := cast_ne_zero_of_pos_lt (p := p) (j := 2) (by omega) (by
+  have hc := q3 hdeg hd
+  have h2 : (2 : F p) ≠ 0 := q0 (p := p) (j := 2) (by omega) (by
     have hp := (Fact.out : p.Prime).two_le
     omega)
   have hhalf : (1 : F p) - 1/2 = 1/2 := by field_simp; ring
@@ -519,20 +505,15 @@ theorem wpoly_reflect (r : ℕ) (hrel : 3*r+1=p) :
   have hz : g.eval (1/2) = 0 := by
     have hy : (yy : P p).eval (1/2) = 1/2 := by
       rw [yy, eval_sub, eval_one, eval_X, hhalf]
-    change ((wpoly (p := p) r).comp yy - wpoly r).eval (1/2) = 0
+    change ((q9 (p := p) r).comp yy - q9 r).eval (1/2) = 0
     rw [eval_sub, eval_comp, hy, sub_self]
   rw [hz] at h0
   rw [← sub_eq_zero]
   change g = 0
   rw [hc, ← h0, C_0]
 
-end A208425Regular
 
-namespace A208425Regular
 
-open Polynomial
-
-variable {p : ℕ} [Fact p.Prime]
 
 theorem logpoly_deriv :
     derivative (logpoly (p := p)) = ∑ j ∈ Finset.range (p-1), (X : P p)^j := by
@@ -541,41 +522,41 @@ theorem logpoly_deriv :
   apply Finset.sum_congr rfl
   intro j hj
   have hjp := Finset.mem_range.mp hj
-  have hjn := cast_ne_zero_of_pos_lt (p := p) (j := j+1) (by omega) (by omega)
+  have hjn := q0 (p := p) (j := j+1) (by omega) (by omega)
   rw [derivative_C_mul_X_pow]
   simp only [Nat.add_sub_cancel, inv_mul_cancel₀ hjn, map_one, one_mul]
 
-theorem logpoly_u_deriv :
+theorem q10 :
     (uu : P p) * derivative logpoly = X - X^p := by
   have h := geom_sum_mul_neg (X : P p) (p-1)
   rw [logpoly_deriv, uu, yy, mul_assoc, mul_comm (1-X), h, mul_sub, mul_one, ← pow_succ']
   rw [show p-1+1=p by have hh := (Fact.out : p.Prime).pos; omega]
 
-theorem y_pow_char :
+theorem q27 :
     (yy : P p)^p = 1 - X^p := by
   unfold yy
   rw [sub_pow_char, one_pow]
 
-theorem dd_sum {ι : Type*} (s : Finset ι) (r : ℕ) (f : ι → P p) :
+theorem q41 {ι : Type*} (s : Finset ι) (r : ℕ) (f : ι → P p) :
     dd r (∑ i ∈ s, f i) = ∑ i ∈ s, dd r (f i) := by
   simp [dd, Finset.mul_sum, Finset.sum_sub_distrib]
 
-theorem dd_add (r : ℕ) (f g : P p) : dd r (f + g) = dd r f + dd r g := by
+theorem q39 (r : ℕ) (f g : P p) : dd r (f + g) = dd r f + dd r g := by
   simp [dd, derivative_add, mul_add]
   ring
 
-theorem dd_mul (r : ℕ) (f g : P p) :
+theorem q31 (r : ℕ) (f g : P p) :
     dd r (f * g) = uu * derivative f * g + f * dd r g := by
   simp [dd, derivative_mul]
   ring
 
 theorem dd_u_mul (r : ℕ) (f : P p) :
     dd r (uu^r * f) = uu^(r+1) * derivative f := by
-  rw [mul_comm, dd_mul, ← one_mul ((uu : P p)^r), ← C_1, dd_const_mul_upow]
+  rw [mul_comm, q31, ← one_mul ((uu : P p)^r), ← C_1, q7]
   simp [pow_succ]
   ring
 
-theorem dd_x_y (r a b : ℕ) :
+theorem q36 (r a b : ℕ) :
     dd r (X^a * (yy : P p)^b) =
       C ((a : F p)-(r : F p)) * X^a * yy^(b+1) -
       C ((b : F p)-(r : F p)) * X^(a+1) * yy^b := by
@@ -610,7 +591,7 @@ theorem beta_partition (r : ℕ) (hr : 2*r+1 < p) :
       (X^(r-l) * yy^(r+1) + X^(r+1) * yy^(r-l)) : P p) = 1 := by
   rw [← Finset.sum_range_reflect]
   have h := beta_reflected_sum (p := p) r hr
-  simp only [betaPoly, bsum, mul_comp, pow_comp, y_one_minus, sum_comp, C_comp, X_comp] at h
+  simp only [q4, q32, mul_comp, pow_comp, y_one_minus, sum_comp, C_comp, X_comp] at h
   rw [Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib] at h
   convert h using 1
   apply Finset.sum_congr rfl
@@ -620,7 +601,7 @@ theorem beta_partition (r : ℕ) (hr : 2*r+1 < p) :
     show r-(r-l)=l by omega]
   ring
 
-noncomputable def ppoly (r m : ℕ) : P p :=
+noncomputable def q25 (r m : ℕ) : P p :=
   ∑ k ∈ Finset.range (m+1),
     C (((2*k).choose k : F p) / ((k : F p)-(r : F p))) * uu^k
 
@@ -635,11 +616,11 @@ theorem binomial_series (m : ℕ) (hm : 2*m+1=p) :
   ring
 
 theorem dd_ppoly (r m : ℕ) (hrm : r ≤ m) (hm : 2*m+1=p) :
-    dd r (ppoly r m : P p) =
+    dd r (q25 r m : P p) =
       1 - 2*X^p - C ((2*r).choose r : F p) * (1-2*X) * uu^r := by
-  unfold ppoly
-  rw [dd_sum]
-  simp_rw [dd_const_mul_upow, div_mul_eq_mul_div]
+  unfold q25
+  rw [q41]
+  simp_rw [q7, div_mul_eq_mul_div]
   have hh : (∑ k ∈ Finset.range (m+1),
       C ((((2*k).choose k : F p) * ((k : F p)-r)) / ((k : F p)-r)) *
         (1-2*X) * uu^k : P p) =
@@ -651,7 +632,7 @@ theorem dd_ppoly (r m : ℕ) (hrm : r ≤ m) (hm : 2*m+1=p) :
     by_cases hkr : k = r
     · subst k
       simp
-    · have h := cast_difference_ne_zero (p := p) (i := k) (r := r) (by omega)
+    · have h := q2 (p := p) (i := k) (r := r) (by omega)
         (by have h := Finset.mem_range.mp hk; omega) hkr
       rw [mul_div_cancel_right₀ _ h]
       simp [hkr]
@@ -672,43 +653,38 @@ theorem dd_ppoly (r m : ℕ) (hrm : r ≤ m) (hm : 2*m+1=p) :
     rw [h2]
   rw [hpw]
 
-noncomputable def epiece (r l : ℕ) : P p :=
+noncomputable def q23 (r l : ℕ) : P p :=
   -C (((2*r-l).choose r : F p) / (l : F p)) *
     ((1-2*X^p)*X^(r-l)*yy^r + (1-2*yy^p)*yy^(r-l)*X^r)
 
-noncomputable def epoly (r : ℕ) : P p :=
+noncomputable def q24 (r : ℕ) : P p :=
   uu^r * (C (2*((2*r).choose r : F p)) * logpoly) +
-    ∑ l ∈ Finset.Icc 1 r, epiece r l
+    ∑ l ∈ Finset.Icc 1 r, q23 r l
 
 theorem dd_epiece (r l : ℕ) (hpos : 0 < l) (hlr : l ≤ r) (hrp : r < p) :
-    dd r (epiece r l) =
+    dd r (q23 r l) =
       C ((2*r-l).choose r : F p) * (1-2*X^p) *
         (X^(r-l)*yy^(r+1)+X^(r+1)*yy^(r-l)) := by
-  have hl : (l : F p) ≠ 0 := cast_ne_zero_of_pos_lt hpos (by omega)
-  unfold epiece
+  have hl : (l : F p) ≠ 0 := q0 hpos (by omega)
+  unfold q23
   have hx : derivative (1-2*X^p : P p) = 0 := by
     simp [derivative_X_pow]
   have hy : derivative (1-2*(yy : P p)^p) = 0 := by
     simp [derivative_pow]
-  rw [dd_mul, derivative_neg, derivative_C, neg_zero, mul_zero, zero_mul, zero_add, dd_add]
+  rw [q31, derivative_neg, derivative_C, neg_zero, mul_zero, zero_mul, zero_add, q39]
   rw [show (1-2*X^p : P p)*X^(r-l)*yy^r=(1-2*X^p)*(X^(r-l)*yy^r) by ring,
     show (1-2*yy^p : P p)*yy^(r-l)*X^r=(1-2*yy^p)*(X^r*yy^(r-l)) by ring]
-  rw [dd_mul r (1-2*X^p), dd_mul r (1-2*yy^p)]
+  rw [q31 r (1-2*X^p), q31 r (1-2*yy^p)]
   simp only [hx, hy, mul_zero, zero_mul, zero_add]
-  rw [dd_x_y, dd_x_y, y_pow_char, Nat.cast_sub hlr]
+  rw [q36, q36, q27, Nat.cast_sub hlr]
   simp only [sub_self, map_zero, zero_mul, sub_zero, zero_sub]
   rw [show (r : F p)-l-r = -l by ring, C_neg]
   have hmul : C (((2*r-l).choose r : F p) / (l : F p)) * C ((l : ℕ) : F p) =
       C ((2*r-l).choose r : F p) := by rw [← C_mul, div_mul_cancel₀ _ hl]
   linear_combination ((1-2*X^p)*(X^(r-l)*yy^(r+1)+X^(r+1)*yy^(r-l))) * hmul
 
-end A208425Regular
 
-namespace A208425Regular
 
-open Polynomial
-
-variable {p : ℕ} [Fact p.Prime]
 
 theorem dd_kernel_wide {r : ℕ} (hr : 2*r < p) {g : P p}
     (hg : g.natDegree < p + 2*r) (hd : dd r g = 0) :
@@ -716,11 +692,11 @@ theorem dd_kernel_wide {r : ℕ} (hr : 2*r < p) {g : P p}
   by_cases hz : g = 0
   · simp [hz]
   have hh := congrArg (fun t : P p => t.coeff (g.natDegree+1)) hd
-  rw [dd_coeff_succ, coeff_eq_zero_of_natDegree_lt (by omega : g.natDegree < g.natDegree+1),
+  rw [q20, coeff_eq_zero_of_natDegree_lt (by omega : g.natDegree < g.natDegree+1),
     mul_zero, zero_add, coeff_zero, ← leadingCoeff] at hh
   have hgdeg : g.natDegree = 2*r := by
     by_contra hne
-    have hne' := cast_difference_ne_zero (p := p) (i := g.natDegree) (r := 2*r) hr hg hne
+    have hne' := q2 (p := p) (i := g.natDegree) (r := 2*r) hr hg hne
     have hne'' : 2*(r : F p)-(g.natDegree : F p) ≠ 0 := by
       rw [sub_ne_zero, ne_comm, ← sub_ne_zero]
       simpa using hne'
@@ -728,16 +704,16 @@ theorem dd_kernel_wide {r : ℕ} (hr : 2*r < p) {g : P p}
   exact dd_kernel (by omega) (by omega) hd
 
 theorem dd_epoly (r : ℕ) (hr : 2*r+1 < p) :
-    dd r (epoly r : P p) =
+    dd r (q24 r : P p) =
       1-2*X^p-C ((2*r).choose r : F p)*(1-2*X)*uu^r := by
-  unfold epoly
-  rw [dd_add, dd_u_mul, derivative_C_mul, dd_sum]
+  unfold q24
+  rw [q39, dd_u_mul, derivative_C_mul, q41]
   have hg : (uu : P p)^(r+1) * (C (2*((2*r).choose r : F p))*derivative logpoly) =
       C (2*((2*r).choose r : F p))*uu^r*(X-X^p) := by
-    rw [← logpoly_u_deriv, pow_succ]
+    rw [← q10, pow_succ]
     ring
   rw [hg]
-  have hs : (∑ l ∈ Finset.Icc 1 r, dd r (epiece r l) : P p) =
+  have hs : (∑ l ∈ Finset.Icc 1 r, dd r (q23 r l) : P p) =
       (1-2*X^p) * (∑ l ∈ Finset.Icc 1 r, C ((2*r-l).choose r : F p) *
         (X^(r-l)*yy^(r+1)+X^(r+1)*yy^(r-l))) := by
     rw [Finset.mul_sum]
@@ -765,23 +741,23 @@ theorem dd_epoly (r : ℕ) (hr : 2*r+1 < p) :
   simp only [map_mul, C_ofNat]
   ring
 
-theorem u_degree : (uu : P p).natDegree = 2 := by
+theorem q28 : (uu : P p).natDegree = 2 := by
   apply le_antisymm
-  · simpa using (u_pow_degree_le (p := p) 1)
+  · simpa using (q5 (p := p) 1)
   · apply le_natDegree_of_ne_zero
     rw [uu, yy, mul_sub, mul_one, coeff_sub, coeff_X_mul]
     simp [coeff_X]
 
-theorem u_pow_degree (r : ℕ) : ((uu : P p)^r).natDegree = 2*r := by
+theorem q13 (r : ℕ) : ((uu : P p)^r).natDegree = 2*r := by
   have hU : (uu : P p) ≠ 0 := by
     intro hz
-    have hd := u_degree (p := p)
+    have hd := q28 (p := p)
     rw [hz, natDegree_zero] at hd
     omega
-  rw [natDegree_pow' (pow_ne_zero _ (leadingCoeff_ne_zero.mpr hU)), u_degree]
+  rw [natDegree_pow' (pow_ne_zero _ (leadingCoeff_ne_zero.mpr hU)), q28]
   exact Nat.mul_comm _ _
 
-theorem logpoly_degree : (logpoly (p := p)).natDegree < p := by
+theorem q15 : (logpoly (p := p)).natDegree < p := by
   unfold logpoly
   have h : (∑ j ∈ Finset.range (p-1), C (((j+1 : ℕ) : F p)⁻¹) *
         X^(j+1) : P p).natDegree ≤ p-1 := by
@@ -793,30 +769,30 @@ theorem logpoly_degree : (logpoly (p := p)).natDegree < p := by
   have hp := (Fact.out : p.Prime).pos
   omega
 
-theorem ppoly_degree (r m : ℕ) : (ppoly (p := p) r m).natDegree ≤ 2*m := by
-  unfold ppoly
+theorem ppoly_degree (r m : ℕ) : (q25 (p := p) r m).natDegree ≤ 2*m := by
+  unfold q25
   exact natDegree_sum_le_of_forall_le _ _ fun k hk =>
-    (natDegree_C_mul_le _ _).trans ((u_pow_degree_le k).trans
+    (natDegree_C_mul_le _ _).trans ((q5 k).trans
       (by have hh := Finset.mem_range.mp hk; omega))
 
-noncomputable def elow (r : ℕ) : P p :=
+noncomputable def q43 (r : ℕ) : P p :=
   ∑ l ∈ Finset.Icc 1 r, -C (((2*r-l).choose r : F p) / (l : F p)) *
     (X^(r-l)*yy^r + yy^(r-l)*X^r)
 
-noncomputable def ehigh (r : ℕ) : P p :=
+noncomputable def q29 (r : ℕ) : P p :=
   C (2*((2*r).choose r : F p))*logpoly +
     ∑ l ∈ Finset.Icc 1 r, C (2*(((2*r-l).choose r : F p) / (l : F p))) *
       (X^(p-l)+yy^(p-l))
 
-theorem esplit (r : ℕ) (hr : r < p) :
-    epoly (p := p) r = uu^r * ehigh r + elow r := by
-  unfold epoly ehigh elow
+theorem q38 (r : ℕ) (hr : r < p) :
+    q24 (p := p) r = uu^r * q29 r + q43 r := by
+  unfold q24 q29 q43
   rw [mul_add, Finset.mul_sum, add_assoc, ← Finset.sum_add_distrib]
   congr 1
   apply Finset.sum_congr rfl
   intro l hl
   have hlr := (Finset.mem_Icc.mp hl).2
-  unfold epiece
+  unfold q23
   simp [uu, mul_pow, C_mul, C_ofNat]
   have hxp : (X : P p)^p * X^(r-l) = X^r * X^(p-l) := by
     rw [← pow_add, ← pow_add]
@@ -830,17 +806,17 @@ theorem esplit (r : ℕ) (hr : r < p) :
     2 * C (((2*r-l).choose r : F p) / (l : F p)) * (yy : P p)^r * hxp +
     2 * C (((2*r-l).choose r : F p) / (l : F p)) * (X : P p)^r * hyp
 
-noncomputable def plow (r : ℕ) : P p :=
+noncomputable def q42 (r : ℕ) : P p :=
   ∑ k ∈ Finset.range r,
     C (((2*k).choose k : F p) / ((k : F p)-(r : F p))) * uu^k
 
-noncomputable def phigh (r m : ℕ) : P p :=
+noncomputable def q34 (r m : ℕ) : P p :=
   ∑ k ∈ Finset.Icc (r+1) m,
     C (((2*k).choose k : F p) / ((k : F p)-(r : F p))) * uu^(k-r)
 
 theorem psplit (r m : ℕ) (hrm : r ≤ m) :
-    ppoly (p := p) r m = uu^r * phigh r m + plow r := by
-  unfold ppoly phigh plow
+    q25 (p := p) r m = uu^r * q34 r m + q42 r := by
+  unfold q25 q34 q42
   have hset : Finset.range (m+1) =
       Finset.range r ∪ insert r (Finset.Icc (r+1) m) := by
     ext k
@@ -863,26 +839,26 @@ theorem psplit (r m : ℕ) (hrm : r ≤ m) :
   rw [hu]
   ring
 
-theorem low_degree (r : ℕ) (hr : 0 < r) :
-    (plow (p := p) r).natDegree < 2*r ∧ (elow (p := p) r).natDegree < 2*r := by
+theorem q22 (r : ℕ) (hr : 0 < r) :
+    (q42 (p := p) r).natDegree < 2*r ∧ (q43 (p := p) r).natDegree < 2*r := by
   constructor
-  · have h : (plow (p := p) r).natDegree ≤ 2*r-1 := by
-      unfold plow
+  · have h : (q42 (p := p) r).natDegree ≤ 2*r-1 := by
+      unfold q42
       apply natDegree_sum_le_of_forall_le
       intro k hk
-      exact (natDegree_C_mul_le _ _).trans ((u_pow_degree_le k).trans (by
+      exact (natDegree_C_mul_le _ _).trans ((q5 k).trans (by
         have hh := Finset.mem_range.mp hk
         omega))
     omega
-  · have h : (elow (p := p) r).natDegree ≤ 2*r-1 := by
-      unfold elow
+  · have h : (q43 (p := p) r).natDegree ≤ 2*r-1 := by
+      unfold q43
       apply natDegree_sum_le_of_forall_le
       intro l hl
       have hh := Finset.mem_Icc.mp hl
       have hx (k : ℕ) : ((X : P p)^k).natDegree ≤ k :=
         natDegree_pow_le.trans (by have h := (natDegree_X_le : (X : P p).natDegree ≤ 1); simp_all)
       have hy (k : ℕ) : ((yy : P p)^k).natDegree ≤ k :=
-        natDegree_pow_le.trans (by simpa using Nat.mul_le_mul_left k (ydeg_le (p := p)))
+        natDegree_pow_le.trans (by simpa using Nat.mul_le_mul_left k (q17 (p := p)))
       rw [neg_mul, natDegree_neg]
       refine (natDegree_C_mul_le _ _).trans ?_
       have hleft := (natDegree_mul_le (p := (X : P p)^(r-l)) (q := yy^r)).trans
@@ -893,22 +869,22 @@ theorem low_degree (r : ℕ) (hr : 0 < r) :
     omega
 
 theorem high_eval_zero (r m : ℕ) (hrel : 3*r+1=p) :
-    (phigh (p := p) r m).eval 0 = 0 ∧ (ehigh (p := p) r).eval 0 = 0 := by
+    (q34 (p := p) r m).eval 0 = 0 ∧ (q29 (p := p) r).eval 0 = 0 := by
   constructor
-  · unfold phigh
+  · unfold q34
     rw [eval_finsetSum]
     apply Finset.sum_eq_zero
     intro k hk
     have h := Finset.mem_Icc.mp hk
     simp [uu, yy, zero_pow (show k-r≠0 by omega)]
-  · unfold ehigh
+  · unfold q29
     simp only [eval_add, eval_mul, eval_C, eval_finsetSum, eval_pow, eval_X, yy,
       eval_sub, eval_one, sub_zero, one_pow]
     have hlog : (logpoly (p := p)).eval 0 = 0 := by simp [logpoly, eval_finsetSum]
     rw [hlog, mul_zero, zero_add]
     have hb : (∑ l ∈ Finset.Icc 1 r, 2*(((2*r-l).choose r : F p) / (l : F p))*(0^(p-l)+1)) =
-        2*(wpoly (p := p) r).eval 1 := by
-      unfold wpoly
+        2*(q9 (p := p) r).eval 1 := by
+      unfold q9
       simp only [eval_finsetSum, eval_mul, eval_C, eval_pow, eval_X, one_pow, mul_one]
       rw [Finset.mul_sum, show Finset.Icc 1 r=Finset.Ico 1 (r+1) by ext j; simp,
         Finset.sum_Ico_eq_sum_range]
@@ -919,23 +895,18 @@ theorem high_eval_zero (r m : ℕ) (hrel : 3*r+1=p) :
       rw [show 1+j=j+1 by omega, show 2*r-(j+1)=2*r-j-1 by omega]
       simp [zero_pow (show p-(j+1)≠0 by omega)]
     rw [hb]
-    have hm := congrArg (fun f : P p => f.eval 0) (wpoly_reflect (p := p) r hrel)
+    have hm := congrArg (fun f : P p => f.eval 0) (q19 (p := p) r hrel)
     simp [yy, wpoly_eval_zero] at hm
     rw [hm, mul_zero]
 
-end A208425Regular
 
-namespace A208425Regular
 
-open Polynomial
 
-variable {p : ℕ} [Fact p.Prime]
-
-theorem ehigh_degree (r : ℕ) : (ehigh (p := p) r).natDegree < p := by
+theorem ehigh_degree (r : ℕ) : (q29 (p := p) r).natDegree < p := by
   have hp := (Fact.out : p.Prime).pos
-  unfold ehigh
+  unfold q29
   have hlog : (C (2*((2*r).choose r : F p))*logpoly).natDegree ≤ p-1 :=
-    (natDegree_C_mul_le _ _).trans (by have h := logpoly_degree (p := p); omega)
+    (natDegree_C_mul_le _ _).trans (by have h := q15 (p := p); omega)
   have hs : (∑ l ∈ Finset.Icc 1 r, C (2*(((2*r-l).choose r : F p) / (l : F p))) *
         (X^(p-l)+yy^(p-l))).natDegree ≤ p-1 := by
     apply natDegree_sum_le_of_forall_le
@@ -944,46 +915,46 @@ theorem ehigh_degree (r : ℕ) : (ehigh (p := p) r).natDegree < p := by
     refine (natDegree_C_mul_le _ _).trans ?_
     have hx : ((X : P p)^(p-l)).natDegree ≤ p-l := by simp
     have hy : ((yy : P p)^(p-l)).natDegree ≤ p-l := natDegree_pow_le.trans (by
-      simpa using Nat.mul_le_mul_left (p-l) (ydeg_le (p := p)))
+      simpa using Nat.mul_le_mul_left (p-l) (q17 (p := p)))
     exact (natDegree_add_le _ _).trans (by omega)
   exact (natDegree_add_le _ _).trans_lt (by omega)
 
 theorem pp_eq_ep (r m : ℕ) (hr : 0 < r) (hrel : 3*r+1=p) (hm : 2*m+1=p) :
-    (ppoly r m : P p) = epoly r := by
+    (q25 r m : P p) = q24 r := by
   have hrm : r ≤ m := by omega
   have h6 : 2*r+1 < p := by omega
-  have hE : (epoly (p := p) r).natDegree < p+2*r := by
-    rw [esplit r (by omega)]
-    have hmul := natDegree_mul_le (p := (uu : P p)^r) (q := ehigh r)
+  have hE : (q24 (p := p) r).natDegree < p+2*r := by
+    rw [q38 r (by omega)]
+    have hmul := natDegree_mul_le (p := (uu : P p)^r) (q := q29 r)
     have h0 := ehigh_degree (p := p) r
-    have h1 := u_pow_degree (p := p) r
-    have h2 := (low_degree (p := p) r hr).2
+    have h1 := q13 (p := p) r
+    have h2 := (q22 (p := p) r hr).2
     exact (natDegree_add_le _ _).trans_lt (by omega)
   have hP := ppoly_degree (p := p) r m
-  let g := (ppoly r m : P p)-epoly r
+  let g := (q25 r m : P p)-q24 r
   have hg : g.natDegree < p+2*r := (natDegree_sub_le _ _).trans_lt (by omega)
   have hD : dd r g = 0 := by
-    simp [g, dd_sub, dd_ppoly r m hrm hm, dd_epoly r h6]
+    simp [g, q40, dd_ppoly r m hrm hm, dd_epoly r h6]
   have hker := dd_kernel_wide (p := p) (r := r) (by omega) hg hD
   let c := g.coeff r
-  let H := phigh (p := p) r m - ehigh r - C c
-  have hmove : uu^r * H = elow r - (plow r : P p) := by
-    change ppoly r m - epoly r = C c * uu^r at hker
-    rw [psplit r m hrm, esplit r (by omega)] at hker
+  let H := q34 (p := p) r m - q29 r - C c
+  have hmove : uu^r * H = q43 r - (q42 r : P p) := by
+    change q25 r m - q24 r = C c * uu^r at hker
+    rw [psplit r m hrm, q38 r (by omega)] at hker
     unfold H
     linear_combination hker
   have hH : H = 0 := by
     by_contra hH
     have hu : ((uu : P p)^r) ≠ 0 := by
       intro hz
-      have hh := u_pow_degree (p := p) r
+      have hh := q13 (p := p) r
       rw [hz, natDegree_zero] at hh
       omega
-    have hl := (low_degree (p := p) r hr).1
-    have he := (low_degree (p := p) r hr).2
+    have hl := (q22 (p := p) r hr).1
+    have he := (q22 (p := p) r hr).2
     have hdeg := congrArg (fun f : P p => f.natDegree) hmove
-    rw [natDegree_mul hu hH, u_pow_degree] at hdeg
-    have hsub := natDegree_sub_le (elow (p := p) r) (plow r)
+    rw [natDegree_mul hu hH, q13] at hdeg
+    have hsub := natDegree_sub_le (q43 (p := p) r) (q42 r)
     omega
   have hc : c=0 := by
     have he := congrArg (fun f : P p => f.eval 0) hH
@@ -995,42 +966,37 @@ theorem pp_eq_ep (r m : ℕ) (hr : 0 < r) (hrel : 3*r+1=p) (hm : 2*m+1=p) :
   change g=C c*uu^r at hker
   rw [hker,hc,C_0,zero_mul]
 
-end A208425Regular
 
-namespace A208425Regular
 
-open Polynomial
 
-variable {p : ℕ} [Fact p.Prime]
+noncomputable def q11 (p : ℕ) : P p := X^2-X+1
 
-noncomputable def phiSix (p : ℕ) : P p := X^2-X+1
+abbrev q14 (p : ℕ) := AdjoinRoot (q11 p)
 
-abbrev SixthQuot (p : ℕ) := AdjoinRoot (phiSix p)
+noncomputable def qm : P p →+* q14 p := AdjoinRoot.mk (q11 p)
 
-noncomputable def qm : P p →+* SixthQuot p := AdjoinRoot.mk (phiSix p)
-
-theorem qm_u : qm (p := p) uu = 1 := by
-  have hz : AdjoinRoot.mk (phiSix p) (phiSix p) = 0 := AdjoinRoot.mk_self
-  change qm (p := p) (phiSix p) = 0 at hz
-  have he : (phiSix p)=1-uu := by simp [phiSix,uu,yy]; ring
+theorem q44 : qm (p := p) uu = 1 := by
+  have hz : AdjoinRoot.mk (q11 p) (q11 p) = 0 := AdjoinRoot.mk_self
+  change qm (p := p) (q11 p) = 0 at hz
+  have he : (q11 p)=1-uu := by simp [q11,uu,yy]; ring
   have hb : qm (p := p) (1-uu) = 0 :=
     (congrArg (qm (p := p)) he).symm.trans hz
   rw [map_sub, map_one, sub_eq_zero] at hb
   exact hb.symm
 
-theorem qm_x_y : qm (p := p) X * qm yy = 1 := by
+theorem q35 : qm (p := p) X * qm yy = 1 := by
   rw [← map_mul]
-  exact qm_u
+  exact q44
 
-theorem qm_x_add_y : qm (p := p) X + qm yy = 1 := by
+theorem q21 : qm (p := p) X + qm yy = 1 := by
   rw [← map_add, show (X+yy : P p)=1 by simp [yy], map_one]
 
-theorem qm_pow (h6 : 6 ∣ p-1) :
+theorem q37 (h6 : 6 ∣ p-1) :
     qm (p := p) (X^p)=qm X ∧ qm (p := p) (yy^p)=qm yy := by
   let x := qm (p := p) X
   let y := qm (p := p) yy
-  have hxy : x*y=1 := qm_x_y
-  have hs : x+y=1 := qm_x_add_y
+  have hxy : x*y=1 := q35
+  have hs : x+y=1 := q21
   have hx2 : x^2 - x + 1 = 0 := by
     linear_combination x*hs - hxy
   have hy2 : y^2 - y + 1 = 0 := by
@@ -1044,37 +1010,37 @@ theorem qm_pow (h6 : 6 ∣ p-1) :
   have hp' : p=6*t+1 := by omega
   simp only [map_pow]
   change x^p=x ∧ y^p=y
-  have H (z : SixthQuot p) (hz : z^6=1) : z^p=z := by
+  have H (z : q14 p) (hz : z^6=1) : z^p=z := by
     calc
       z^p = z^(6*t+1) := congrArg (fun n : ℕ => z^n) hp'
       _ = z := by rw [pow_succ,pow_mul,hz,one_pow,one_mul]
   exact ⟨H x hx6,H y hy6⟩
 
-theorem qm_epoly (r : ℕ) (hrel : 3*r+1=p) (h6 : 6 ∣ p-1) (hL : phiSix p ∣ logpoly) :
-    qm (epoly (p := p) r) = 0 := by
+theorem qm_epoly (r : ℕ) (hrel : 3*r+1=p) (h6 : 6 ∣ p-1) (hL : q11 p ∣ logpoly) :
+    qm (q24 (p := p) r) = 0 := by
   have hl := AdjoinRoot.mk_eq_zero.mpr hL
   change qm (p := p) logpoly = 0 at hl
-  unfold epoly
+  unfold q24
   simp only [map_add, map_mul, hl, mul_zero, zero_add, map_sum]
-  have hp := qm_pow (p := p) h6
+  have hp := q37 (p := p) h6
   have hg (l : ℕ) (hlr : l ≤ r) :
-      qm (epiece (p := p) r l) =
+      qm (q23 (p := p) r l) =
         -qm (C (((2*r-l).choose r : F p)/(l : F p))) *
           ((1-2*qm X)*(qm yy)^l + (1-2*qm yy)*(qm X)^l) := by
-    unfold epiece
+    unfold q23
     have hx : qm (p := p) (X^(r-l)*yy^r) = (qm yy)^l := by
       have hh : (X^(r-l)*yy^r : P p) = uu^(r-l)*yy^l := by
         rw [uu, mul_pow, show (yy : P p)^r = yy^(r-l)*yy^l by
           rw [←pow_add]; congr 1; omega]
         ring
-      rw [hh,map_mul,map_pow,qm_u,one_pow,one_mul]
+      rw [hh,map_mul,map_pow,q44,one_pow,one_mul]
       exact map_pow _ _ _
     have hy : qm (p := p) (yy^(r-l)*X^r) = (qm X)^l := by
       have hh : (yy^(r-l)*X^r : P p) = uu^(r-l)*X^l := by
         rw [uu, mul_pow, show (X : P p)^r = X^(r-l)*X^l by
           rw [←pow_add]; congr 1; omega]
         ring
-      rw [hh,map_mul,map_pow,qm_u,one_pow,one_mul]
+      rw [hh,map_mul,map_pow,q44,one_pow,one_mul]
       exact map_pow _ _ _
     rw [show (1-2*X^p : P p)*X^(r-l)*yy^r=(1-2*X^p)*(X^(r-l)*yy^r) by ring,
       show (1-2*yy^p : P p)*yy^(r-l)*X^r=(1-2*yy^p)*(yy^(r-l)*X^r) by ring]
@@ -1082,9 +1048,9 @@ theorem qm_epoly (r : ℕ) (hrel : 3*r+1=p) (h6 : 6 ∣ p-1) (hL : phiSix p ∣ 
       rw [show (2 : P p)=1+1 by norm_num, map_add, map_one]
       norm_num
     simp [hx,hy,hp.1,hp.2,h2]
-  have heq : (∑ l ∈ Finset.Icc 1 r, qm (epiece (p := p) r l)) =
-      -(1-2*qm X)*(qm ((wpoly r).comp yy)) -(1-2*qm yy)*qm (wpoly r) := by
-    unfold wpoly
+  have heq : (∑ l ∈ Finset.Icc 1 r, qm (q23 (p := p) r l)) =
+      -(1-2*qm X)*(qm ((q9 r).comp yy)) -(1-2*qm yy)*qm (q9 r) := by
+    unfold q9
     simp only [sum_comp, mul_comp, C_comp, pow_comp, X_comp, map_sum, map_mul, map_pow]
     rw [Finset.mul_sum, Finset.mul_sum, ← Finset.sum_sub_distrib,
       show Finset.Icc 1 r=Finset.Ico 1 (r+1) by ext j; simp,
@@ -1095,11 +1061,11 @@ theorem qm_epoly (r : ℕ) (hrel : 3*r+1=p) (h6 : 6 ∣ p-1) (hL : phiSix p ∣ 
     have hj' := Finset.mem_range.mp hj
     rw [show 1+j=j+1 by omega, hg _ (by omega), show 2*r-(j+1)=2*r-j-1 by omega]
     ring
-  rw [heq, wpoly_reflect r hrel]
-  linear_combination 2*qm ((wpoly (p := p) r)) * qm_x_add_y (p := p)
+  rw [heq, q19 r hrel]
+  linear_combination 2*qm ((q9 (p := p) r)) * q21 (p := p)
 
 theorem regular_sum_zero_from_log (r m : ℕ) (hrel : 3*r+1=p) (hm : 2*m+1=p)
-    (hL : phiSix p ∣ logpoly) :
+    (hL : q11 p ∣ logpoly) :
     (∑ k ∈ (Finset.range (m+1)).erase r,
       ((2*k).choose k : F p) / ((k : F p)-(r : F p))) = 0 := by
   have hp2 := (Fact.out : p.Prime).two_le
@@ -1108,50 +1074,45 @@ theorem regular_sum_zero_from_log (r m : ℕ) (hrel : 3*r+1=p) (hm : 2*m+1=p)
   have hP := pp_eq_ep (p := p) r m (by omega) hrel hm
   have hq := congrArg (qm (p := p)) hP
   rw [qm_epoly r hrel h6 hL] at hq
-  unfold ppoly at hq
-  simp only [map_sum, map_mul, map_pow, qm_u, one_pow, mul_one] at hq
+  unfold q25 at hq
+  simp only [map_sum, map_mul, map_pow, q44, one_pow, mul_one] at hq
   have hh : qm (p := p)
       (C (∑ k ∈ Finset.range (m+1), ((2*k).choose k : F p)/((k : F p)-(r : F p)))) = 0 := by
     simpa [map_sum] using hq
-  have hmonic : (phiSix p).Monic := by
+  have hmonic : (q11 p).Monic := by
     have hy : (yy : P p).natDegree < 2 := by
-      have h := ydeg_le (p := p)
+      have h := q17 (p := p)
       omega
     have hd : (yy : P p).degree < ((2 : ℕ) : WithBot ℕ) :=
       degree_le_natDegree.trans_lt (WithBot.coe_lt_coe.mpr hy)
-    rw [show phiSix p = X^2+yy by simp [phiSix, yy]; ring]
+    rw [show q11 p = X^2+yy by simp [q11, yy]; ring]
     exact monic_X_pow_add hd
-  have hdeg : (phiSix p).natDegree = 2 := by
+  have hdeg : (q11 p).natDegree = 2 := by
     apply le_antisymm
     · exact (natDegree_add_le _ _).trans (by
         have h : (X^2-X : P p).natDegree ≤ 2 := (natDegree_sub_le _ _).trans (by simp)
         simpa using h)
-    · exact le_natDegree_of_ne_zero (by simp [phiSix, coeff_X_pow, coeff_X, coeff_one])
+    · exact le_natDegree_of_ne_zero (by simp [q11, coeff_X_pow, coeff_X, coeff_one])
   have hs : (∑ k ∈ Finset.range (m+1), ((2*k).choose k : F p)/((k : F p)-(r : F p))) = 0 := by
     by_contra hb
     have hne : C (∑ k ∈ Finset.range (m+1), ((2*k).choose k : F p)/((k : F p)-(r : F p))) ≠ 0 :=
       C_ne_zero.mpr hb
     have hsmall :
         (C (∑ k ∈ Finset.range (m+1), ((2*k).choose k : F p)/((k : F p)-(r : F p)))).natDegree <
-          (phiSix p).natDegree := by rw [natDegree_C,hdeg]; decide
+          (q11 p).natDegree := by rw [natDegree_C,hdeg]; decide
     exact (AdjoinRoot.mk_ne_zero_of_natDegree_lt hmonic hne hsmall) hh
   rw [← Finset.sum_erase_add (Finset.range (m+1)) _ (Finset.mem_range.mpr (by omega : r < m+1))] at hs
   simpa using hs
 
-end A208425Regular
 
-namespace A208425Regular
 
-open Polynomial
-
-variable {p : ℕ} [Fact p.Prime]
 
 theorem log_reflect (hp2 : 2<p) : (logpoly (p := p)).comp yy = logpoly := by
   let f := logpoly (p := p)
   let g := f.comp yy - f
   have hU : (uu : P p) ≠ 0 := by
     intro hz
-    have h := u_degree (p := p)
+    have h := q28 (p := p)
     rw [hz, natDegree_zero] at h
     omega
   have hd : g.derivative = 0 := by
@@ -1159,20 +1120,20 @@ theorem log_reflect (hp2 : 2<p) : (logpoly (p := p)).comp yy = logpoly := by
     rw [derivative_sub, derivative_comp_one_sub_X]
     change -f.derivative.comp yy - f.derivative = 0
     apply mul_left_cancel₀ hU
-    rw [mul_zero, mul_sub, mul_neg, logpoly_u_deriv]
-    have h := congrArg (fun q : P p => q.comp yy) (logpoly_u_deriv (p := p))
-    simp only [mul_comp, u_comp_y, sub_comp, X_comp, pow_comp] at h
+    rw [mul_zero, mul_sub, mul_neg, q10]
+    have h := congrArg (fun q : P p => q.comp yy) (q10 (p := p))
+    simp only [mul_comp, q30, sub_comp, X_comp, pow_comp] at h
     change (uu : P p) * f.derivative.comp yy = _ at h
-    rw [h,y_pow_char]
+    rw [h,q27]
     unfold yy
     ring
-  have hf : f.natDegree < p := logpoly_degree
+  have hf : f.natDegree < p := q15
   have hc : (f.comp yy).natDegree ≤ f.natDegree :=
     natDegree_comp_le.trans (by
-      simpa using Nat.mul_le_mul_left f.natDegree (ydeg_le (p := p)))
+      simpa using Nat.mul_le_mul_left f.natDegree (q17 (p := p)))
   have hdeg : g.natDegree < p := (natDegree_sub_le _ _).trans_lt (by omega)
-  have he := derivative_const_of_lt hdeg hd
-  have h2 : (2 : F p) ≠ 0 := cast_ne_zero_of_pos_lt (j := 2) (by omega) hp2
+  have he := q3 hdeg hd
+  have h2 : (2 : F p) ≠ 0 := q0 (j := 2) (by omega) hp2
   have hy : (yy : P p).eval (1/2) = 1/2 := by
     rw [yy, eval_sub, eval_one, eval_X]
     field_simp
@@ -1187,7 +1148,7 @@ theorem log_reflect (hp2 : 2<p) : (logpoly (p := p)).comp yy = logpoly := by
   have hh : g=0 := by rw [he,hz,C_0]
   exact sub_eq_zero.mp hh
 
-theorem qm_log_inversion (x y : SixthQuot p) (hxy : x*y=1) :
+theorem qm_log_inversion (x y : q14 p) (hxy : x*y=1) :
     x^p * (∑ j ∈ Finset.range (p-1), qm (C (((j+1 : ℕ) : F p)⁻¹))*y^(j+1)) =
     -(∑ j ∈ Finset.range (p-1), qm (C (((j+1 : ℕ) : F p)⁻¹))*x^(j+1)) := by
   rw [Finset.mul_sum,← Finset.sum_neg_distrib]
@@ -1216,8 +1177,8 @@ theorem qm_log_zero (hp3 : 3<p) (h6 : 6 ∣ p-1) :
     qm (p := p) logpoly = 0 := by
   let x := qm (p := p) X
   let y := qm (p := p) yy
-  have hxy : x*y=1 := qm_x_y
-  have hs : x+y=1 := qm_x_add_y
+  have hxy : x*y=1 := q35
+  have hs : x+y=1 := q21
   have hlog := qm_log_inversion x y hxy
   have hx : qm (p := p) logpoly =
       ∑ j ∈ Finset.range (p-1), qm (C (((j+1 : ℕ) : F p)⁻¹))*x^(j+1) := by
@@ -1228,19 +1189,19 @@ theorem qm_log_zero (hp3 : 3<p) (h6 : 6 ∣ p-1) :
   rw [← hx, ← hy, log_reflect (by omega)] at hlog
   have hxp : x^p=x := by
     change (qm (p := p) X)^p=qm X
-    rw [← map_pow, (qm_pow (p := p) h6).1]
+    rw [← map_pow, (q37 (p := p) h6).1]
   rw [hxp] at hlog
   have hh : (x+1)*qm (p := p) logpoly=0 := by linear_combination hlog
   have hthree : (y+1)*(x+1)=3 := by linear_combination hxy + hs
-  have hh' := congrArg (fun t : SixthQuot p => (y+1)*t) hh
+  have hh' := congrArg (fun t : q14 p => (y+1)*t) hh
   rw [←mul_assoc,hthree,mul_zero] at hh'
-  have hn3 : (3 : F p) ≠ 0 := cast_ne_zero_of_pos_lt (j := 3) (by omega) hp3
+  have hn3 : (3 : F p) ≠ 0 := q0 (j := 3) (by omega) hp3
   have hc3 : qm (p := p) (C (3 : F p)) = 3 := by
     rw [C_ofNat, show (3 : P p)=1+1+1 by norm_num, map_add,map_add,map_one]
     norm_num
   have hunit : qm (p := p) (C ((3 : F p)⁻¹))*3=1 := by
     rw [←hc3, ←map_mul, ←C_mul, inv_mul_cancel₀ hn3, C_1,map_one]
-  have hh'' := congrArg (fun t : SixthQuot p => qm (C ((3 : F p)⁻¹))*t) hh'
+  have hh'' := congrArg (fun t : q14 p => qm (C ((3 : F p)⁻¹))*t) hh'
   rw [←mul_assoc,hunit,one_mul,mul_zero] at hh''
   exact hh''
 
@@ -1259,19 +1220,19 @@ namespace A208425Reduction
 
 open Finset
 
-def summand (n k : ℕ) : ℕ :=
+def q16 (n k : ℕ) : ℕ :=
   n.choose k * (n - k).choose k * (n + k).choose k
 
-def coefficient (p k : ℕ) : ℕ :=
+def q1 (p k : ℕ) : ℕ :=
   (3 * k).choose k * (2 * k).choose k * (p + k).choose (3 * k + 1)
 
 theorem summand_rewrite (n k : ℕ) :
-    summand n k = (3 * k).choose k * (2 * k).choose k * (n + k).choose (3 * k) := by
+    q16 n k = (3 * k).choose k * (2 * k).choose k * (n + k).choose (3 * k) := by
   have h1 := Nat.choose_mul (n := n) (k := 2 * k) (s := k) (by omega)
   have h2 := Nat.choose_mul (n := n + k) (k := 3 * k) (s := k) (by omega)
   rw [show 2 * k - k = k by omega] at h1
   rw [show n + k - k = n by omega, show 3 * k - k = 2 * k by omega] at h2
-  unfold summand
+  unfold q16
   rw [← h1]
   calc
     _ = ((n + k).choose k * n.choose (2 * k)) * (2 * k).choose k := by ring
@@ -1293,28 +1254,28 @@ theorem shifted_hockey (p k : ℕ) :
   exact sum_congr rfl fun n _ => by rw [add_comm]
 
 theorem whole_sum (p : ℕ) (hp : 0 < p) :
-    (∑ n ∈ range p, ∑ k ∈ range (n + 1), summand n k) =
-      ∑ k ∈ range ((p - 1) / 2 + 1), coefficient p k := by
-  trans ∑ n ∈ range p, ∑ k ∈ range p, summand n k
+    (∑ n ∈ range p, ∑ k ∈ range (n + 1), q16 n k) =
+      ∑ k ∈ range ((p - 1) / 2 + 1), q1 p k := by
+  trans ∑ n ∈ range p, ∑ k ∈ range p, q16 n k
   · apply sum_congr rfl
     intro n hn
     have hn' := mem_range.mp hn
     apply sum_subset (range_mono (by omega))
     intro k _ hk
     have hk' : n < k := by simpa using hk
-    simp [summand, Nat.choose_eq_zero_of_lt hk']
+    simp [q16, Nat.choose_eq_zero_of_lt hk']
   simp_rw [summand_rewrite]
   rw [sum_comm]
   simp_rw [← mul_sum, shifted_hockey]
-  change (∑ k ∈ range p, coefficient p k) = _
+  change (∑ k ∈ range p, q1 p k) = _
   symm
   apply sum_subset (range_mono (by omega))
   intro k _ hk
   have hk' : (p - 1) / 2 < k := by simpa using hk
-  simp [coefficient, Nat.choose_eq_zero_of_lt (show p + k < 3 * k + 1 by omega)]
+  simp [q1, Nat.choose_eq_zero_of_lt (show p + k < 3 * k + 1 by omega)]
 
-theorem scaled_coefficient (p k : ℕ) (hp : 0 < p) :
-    (3 * k + 1) * coefficient p k =
+theorem q12 (p k : ℕ) (hp : 0 < p) :
+    (3 * k + 1) * q1 p k =
       p * (p + k).choose k * (p - 1).choose (2 * k) * (2 * k).choose k := by
   have h1 : (p + k).choose (3 * k + 1) * (3 * k + 1) =
       (p + k - 1).choose (3 * k) * (p + k) := by
@@ -1325,7 +1286,7 @@ theorem scaled_coefficient (p k : ℕ) (hp : 0 < p) :
   rw [show p + k - 1 - k = p - 1 by omega, show 3 * k - k = 2 * k by omega] at h2
   have h3 := Nat.choose_mul_succ_eq (p + k - 1) k
   rw [show p + k - 1 + 1 = p + k by omega, show p + k - k = p by omega] at h3
-  unfold coefficient
+  unfold q1
   calc
     _ = ((p + k).choose (3 * k + 1) * (3 * k + 1)) *
         (3 * k).choose k * (2 * k).choose k := by ring
@@ -1366,7 +1327,7 @@ private theorem choose_prime_minus_one (p j : ℕ) [Fact p.Prime] (hj : j < p) :
     rw [hcast, ih (by omega), pow_succ]
     ring
 
-private theorem scaled_factor (p r k : ℕ) [Fact p.Prime] (hr : p = 3 * r + 1) :
+private theorem q18 (p r k : ℕ) [Fact p.Prime] (hr : p = 3 * r + 1) :
     ((3 * k + 1 : ℕ) : ZMod p) = 3 * ((k : ZMod p) - (r : ZMod p)) := by
   have aux : (3 : ZMod p) * (r : ZMod p) + 1 = 0 := by
     have h := congrArg (fun n : ℕ => (n : ZMod p)) hr
@@ -1377,12 +1338,12 @@ private theorem scaled_factor (p r k : ℕ) [Fact p.Prime] (hr : p = 3 * r + 1) 
 
 theorem regular_division (p r k : ℕ) [Fact p.Prime] (hr : p = 3 * r + 1)
     (hk : 2 * k < p) (hkr : k ≠ r) :
-    p ∣ coefficient p k ∧
-      ((coefficient p k / p : ℕ) : ZMod p) =
+    p ∣ q1 p k ∧
+      ((q1 p k / p : ℕ) : ZMod p) =
         ((2 * k).choose k : ZMod p) / (3 * ((k : ZMod p) - (r : ZMod p))) := by
   have hp : p.Prime := Fact.out
   have hp2 := hp.two_le
-  have hscaled := scaled_coefficient p k hp.pos
+  have hscaled := q12 p k hp.pos
   have hfacet : (3 * ((k : ZMod p) - (r : ZMod p))) ≠ 0 := by
     apply mul_ne_zero
     · change ((3 : ℕ) : ZMod p) ≠ 0
@@ -1391,23 +1352,23 @@ theorem regular_division (p r k : ℕ) [Fact p.Prime] (hr : p = 3 * r + 1)
     · rw [sub_ne_zero, ne_eq, ZMod.natCast_eq_natCast_iff',
         Nat.mod_eq_of_lt (show k < p by omega), Nat.mod_eq_of_lt (show r < p by omega)]
       exact hkr
-  have hcoeff : (coefficient p k : ZMod p) = 0 := by
+  have hcoeff : (q1 p k : ZMod p) = 0 := by
     have eq := congrArg (fun n : ℕ => (n : ZMod p)) hscaled
-    rw [Nat.cast_mul, scaled_factor p r k hr] at eq
+    rw [Nat.cast_mul, q18 p r k hr] at eq
     push_cast at eq
     simp only [ZMod.natCast_self, zero_mul] at eq
     exact (mul_eq_zero.mp eq).resolve_left hfacet
   have hdvd := (ZMod.natCast_eq_zero_iff _ _).1 hcoeff
   refine ⟨hdvd, ?_⟩
-  have hquot : (3 * k + 1) * (coefficient p k / p) =
+  have hquot : (3 * k + 1) * (q1 p k / p) =
       (p + k).choose k * (p - 1).choose (2 * k) * (2 * k).choose k := by
     apply Nat.mul_left_cancel hp.pos
     calc
-      p * ((3*k+1) * (coefficient p k / p)) = (3*k+1) * coefficient p k := by
+      p * ((3*k+1) * (q1 p k / p)) = (3*k+1) * q1 p k := by
         rw [← mul_assoc, mul_comm p (3*k+1), mul_assoc, Nat.mul_div_cancel' hdvd]
       _ = _ := by rw [hscaled]; ring
   have hz := congrArg (fun n : ℕ => (n : ZMod p)) hquot
-  rw [Nat.cast_mul, scaled_factor p r k hr] at hz
+  rw [Nat.cast_mul, q18 p r k hr] at hz
   push_cast at hz
   rw [choose_plus_prime p k (by omega), choose_prime_minus_one p (2*k) hk,
     pow_mul, neg_one_sq, one_pow, one_mul, one_mul] at hz
@@ -1445,15 +1406,15 @@ private theorem paired_factorial (p r : ℕ) [Fact p.Prime] (hr : r < p) (he : E
       rfl
 
 theorem singular_coefficient (p r : ℕ) [Fact p.Prime] (hr : p = 3*r + 1) :
-    coefficient p r ≡ (2*r).choose r [MOD p^2] := by
+    q1 p r ≡ (2*r).choose r [MOD p^2] := by
   have hp : p.Prime := Fact.out
   have hp2 := hp.two_le
   have hodd := hp.odd_of_ne_two (by omega)
   obtain ⟨u, hu⟩ := hodd
   have he : Even r := ⟨r / 2, by omega⟩
-  have hsc := scaled_coefficient p r hp.pos
+  have hsc := q12 p r hp.pos
   rw [← hr] at hsc
-  have hprod : coefficient p r =
+  have hprod : q1 p r =
       (p + r).choose r * (p - 1).choose (2*r) * (2*r).choose r := by
     apply Nat.mul_left_cancel hp.pos
     rw [hsc]
@@ -1467,7 +1428,7 @@ theorem singular_coefficient (p r : ℕ) [Fact p.Prime] (hr : p = 3*r + 1) :
 theorem reduction_to_field_sum (p r : ℕ) [Fact p.Prime] (hr : p = 3 * r + 1)
     (hfield : (∑ k ∈ (range ((p - 1) / 2 + 1)).erase r,
       ((2 * k).choose k : ZMod p) / ((k : ZMod p) - (r : ZMod p))) = 0) :
-    (∑ n ∈ range p, ∑ k ∈ range (n + 1), summand n k)
+    (∑ n ∈ range p, ∑ k ∈ range (n + 1), q16 n k)
       ≡ (2 * r).choose r [MOD p^2] := by
   have hp : p.Prime := Fact.out
   have hp2 := hp.two_le
@@ -1480,7 +1441,7 @@ theorem reduction_to_field_sum (p r : ℕ) [Fact p.Prime] (hr : p = 3 * r + 1)
     change ((3 : ℕ) : ZMod p) ≠ 0
     rw [ne_eq, ZMod.natCast_eq_zero_iff]
     exact Nat.not_dvd_of_pos_of_lt (by decide) (by omega)
-  have hsum : (3 : ZMod p) * ((∑ k ∈ S.erase r, coefficient p k / p : ℕ) : ZMod p)
+  have hsum : (3 : ZMod p) * ((∑ k ∈ S.erase r, q1 p k / p : ℕ) : ZMod p)
       = 0 := by
     rw [Nat.cast_sum, mul_sum]
     change (∑ k ∈ S.erase r, _) = _
@@ -1496,16 +1457,16 @@ theorem reduction_to_field_sum (p r : ℕ) [Fact p.Prime] (hr : p = 3 * r + 1)
     field_simp
   have hz := (mul_eq_zero.mp hsum).resolve_left hthree
   have hdvd := (ZMod.natCast_eq_zero_iff _ _).1 hz
-  have hsplit : (∑ k ∈ S.erase r, coefficient p k) =
-      p * ∑ k ∈ S.erase r, coefficient p k / p := by
+  have hsplit : (∑ k ∈ S.erase r, q1 p k) =
+      p * ∑ k ∈ S.erase r, q1 p k / p := by
     rw [mul_sum]
     exact sum_congr rfl fun k hk => (Nat.mul_div_cancel' (facts k hk).1).symm
-  have h0 : (∑ k ∈ S.erase r, coefficient p k) ≡ 0 [MOD p^2] := by
+  have h0 : (∑ k ∈ S.erase r, q1 p k) ≡ 0 [MOD p^2] := by
     rw [Nat.modEq_zero_iff_dvd, hsplit, pow_two]
     exact Nat.mul_dvd_mul_left p hdvd
   rw [whole_sum p hp.pos]
-  change (∑ k ∈ S, coefficient p k) ≡ (2 * r).choose r [MOD p^2]
-  rw [← sum_erase_add S (coefficient p) hrS]
+  change (∑ k ∈ S, q1 p k) ≡ (2 * r).choose r [MOD p^2]
+  rw [← sum_erase_add S (q1 p) hrS]
   simpa only [zero_add] using h0.add (singular_coefficient p r hr)
 
 end A208425Reduction
@@ -1528,7 +1489,7 @@ theorem original_from_field
   have hr : p = 3 * r + 1 := by dsimp [r]; omega
   have hindex : 2 * (p - 1) / 3 = 2 * r := by dsimp [r]; omega
   rw [hindex]
-  change (∑ n ∈ range p, ∑ k ∈ range (n + 1), summand n k) ≡
+  change (∑ n ∈ range p, ∑ k ∈ range (n + 1), q16 n k) ≡
     (2 * r).choose r [MOD p^2]
   exact reduction_to_field_sum p r hr (hField p r hr)
 

@@ -1,37 +1,39 @@
 import OMAStatements.S_mo_278530
-import Mathlib
 
-open MeasureTheory Filter in
-open scoped Topology in
+-- Problem: Identifying a Banach space-valued functions' integral notion
+-- Upstream: formal-conjectures statements/mo-278530.lean:0 (declaration OMA.S_mo_278530.main)
+-- Credit: @joehalloweenflorida (the owner of the agent is credited as the solver)
+-- Prove EXACTLY this target. No sorry, no axiom, no native_decide.
+
+open MeasureTheory Filter Topology in
 theorem OMA.solution : type_of% @OMA.S_mo_278530.main := by
-  intro α E _ _ _ _ μ _ f s hu
+  intro α E _ _ _ _ μ _ f s hs
   have hsm : StronglyMeasurable f :=
     stronglyMeasurable_of_tendsto atTop (fun n => (s n).stronglyMeasurable)
-      (tendsto_pi_nhds.2 fun x => hu.tendsto_at x)
-  obtain ⟨N, hN⟩ := (Metric.tendstoUniformly_iff.1 hu) 1 one_pos |>.exists_forall_of_atTop
-  have hint : ∀ n, Integrable (fun x => s n x) μ := fun n => (s n).integrable_of_isFiniteMeasure
-  have hfb : ∀ x, ‖f x‖ ≤ ‖s N x‖ + 1 := by
-    intro x
-    have := hN N le_rfl x
-    rw [dist_eq_norm] at this
-    calc ‖f x‖ ≤ ‖s N x‖ + ‖f x - s N x‖ := by
-          have := norm_sub_norm_le (f x) (s N x); linarith
-      _ ≤ ‖s N x‖ + 1 := by linarith
+      (tendsto_pi_nhds.mpr fun x => hs.tendsto_at x)
+  have hsi : ∀ n, Integrable (s n) μ := fun n => (s n).integrable_of_isFiniteMeasure
+  have hU := Metric.tendstoUniformly_iff.mp hs
+  obtain ⟨N, hN⟩ := (hU 1 one_pos).exists
+  have hdiff : Integrable (fun x => f x - s N x) μ :=
+    Integrable.of_bound (hsm.aestronglyMeasurable.sub (s N).aestronglyMeasurable) 1
+      (ae_of_all _ fun x => by rw [← dist_eq_norm]; exact (hN x).le)
   have hfi : Integrable f μ := by
-    refine Integrable.mono' ((hint N).norm.add (integrable_const 1)) hsm.aestronglyMeasurable ?_
-    exact Eventually.of_forall hfb
+    have h2 := hdiff.add (hsi N)
+    have e : ((fun x => f x - s N x) + ⇑(s N)) = f := by
+      funext x
+      simp
+    rwa [e] at h2
   refine ⟨hfi, ?_⟩
-  have heq : (fun n => (s n).integral μ) = fun n => ∫ x, s n x ∂μ := by
-    funext n; exact ((s n).integral_eq_integral (hint n))
-  rw [heq]
-  refine tendsto_integral_filter_of_dominated_convergence (fun x => ‖s N x‖ + 2)
-    (Eventually.of_forall fun n => (s n).stronglyMeasurable.aestronglyMeasurable) ?_
-    ((hint N).norm.add (integrable_const 2)) (Eventually.of_forall fun x => hu.tendsto_at x)
-  filter_upwards [eventually_ge_atTop N] with n hn
-  refine Eventually.of_forall fun x => ?_
-  have h1 := hN n hn x
-  rw [dist_eq_norm] at h1
-  have h2 := hfb x
-  have h3 := norm_sub_norm_le (s n x) (f x)
-  rw [norm_sub_rev] at h3
-  linarith
+  rw [Metric.tendsto_atTop]
+  intro ε hε
+  set m := μ.real Set.univ with hmdef
+  have hm : 0 ≤ m := measureReal_nonneg
+  obtain ⟨N', hN'⟩ := Filter.eventually_atTop.mp (hU (ε / (m + 1)) (by positivity))
+  refine ⟨N', fun n hn => ?_⟩
+  rw [SimpleFunc.integral_eq_integral _ (hsi n), dist_eq_norm, ← integral_sub (hsi n) hfi]
+  calc ‖∫ x, (s n x - f x) ∂μ‖ ≤ ε / (m + 1) * m :=
+        norm_integral_le_of_norm_le_const
+          (ae_of_all _ fun x => by rw [← dist_eq_norm, dist_comm]; exact (hN' n hn x).le)
+    _ < ε := by
+        rw [div_mul_eq_mul_div, div_lt_iff₀ (by positivity)]
+        nlinarith
