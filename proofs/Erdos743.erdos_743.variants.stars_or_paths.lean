@@ -49,24 +49,24 @@ lemma pk {n : ℕ} (T : (k : ℕ) → SimpleGraph (Fin k)) (φ : Equiv.Perm (Fin
         fun x y h => (Equiv.swap c 0).injective (Fin.ext (by simpa using h)), ?_⟩
       rw [hc]
       rintro _ _ ⟨-, a, b, h, rfl, rfl⟩
-      simp only [starGraph_adj] at h
-      rcases h with ⟨h, rfl | rfl⟩ <;> simp [R, h, Ne.symm h] <;> omega
+      simp at h
+      rcases h with ⟨h, rfl | rfl⟩ <;> simp [R] <;> omega
     · refine ⟨s, fun x => φ.symm ⟨s + if (e x : ℕ) % 2 = 0 then M - e x / 2 else e x / 2, by split_ifs <;> omega⟩,
         le_rfl, by omega, by omega, fun x y h => e.injective (Fin.ext ?_), ?_⟩
       · simp at h; split_ifs at h <;> omega
       · rintro _ _ ⟨-, a, b, h, rfl, rfl⟩
         have := pathGraph_adj.1 (e.map_adj_iff.2 h)
-        simp only [R, Equiv.apply_symm_apply]
+        simp [R]
         split_ifs <;> omega
   obtain ⟨f, hf⟩ := ih (M - 2) (by omega) s' h3
   refine ⟨Function.update f (M + 1) g, fun k hk hkM hkp => ?_⟩
   rcases eq_or_ne k (M + 1) with rfl | hk'
-  · simp only [Function.update_self]
+  · simp
     exact ⟨hg, fun u v h => (top u v h).1, by omega⟩
   obtain ⟨i, r, d⟩ := hf k hk (by omega) (by omega)
   rw [Function.update_of_ne hk']
   refine ⟨i, fun u v h => ?_, fun l hl hlM hlp u v h => ?_⟩
-  · have := r u v h; simp only [R] at *; omega
+  · have := r u v h; simp [R] at *; omega
   · rcases eq_or_ne l (M + 1) with rfl | hl'
     · rw [Function.update_self]; exact fun h' => (top u v h').2 (r u v h)
     · rw [Function.update_of_ne hl']; exact d l hl (by omega) hlp u v h
@@ -83,15 +83,15 @@ theorem OMA.solution : type_of% @Erdos743.erdos_743.variants.stars_or_paths := b
   obtain ⟨fo, ho⟩ := pk T Fin.revPerm hT' (2 * (n / 2)) 0 (by omega)
   refine ⟨fun k => if (k : ℕ) % 2 = 0 then fe k else fo k, fun ⟨k, h1, h2⟩ => ?_,
     fun ⟨k, h1, h2⟩ ⟨l, h3, h4⟩ hkl => disjoint_edgeSet.2 (disjoint_left.2 fun u v h h' => ?_)⟩
-  · dsimp only; split_ifs
+  · dsimp; split_ifs
     exacts [(he k h1 (by omega) (by omega)).1, (ho k h1 (by omega) (by omega)).1]
-  · dsimp only at h h' hkl
+  · dsimp at h h' hkl
     split_ifs at h h' with p q q
     · exact (he k h1 (by omega) (by omega)).2.2 l hkl (by omega) (by omega) u v h h'
     · have := (he k h1 (by omega) (by omega)).2.1 u v h
       have := (ho l h3 (by omega) (by omega)).2.1 u v h'
-      simp only [R, Fin.revPerm_apply, Fin.val_rev, Equiv.Perm.coe_one, id] at *; omega
+      simp [R, Fin.revPerm_apply, Fin.val_rev] at *; omega
     · have := (ho k h1 (by omega) (by omega)).2.1 u v h
       have := (he l h3 (by omega) (by omega)).2.1 u v h'
-      simp only [R, Fin.revPerm_apply, Fin.val_rev, Equiv.Perm.coe_one, id] at *; omega
+      simp [R, Fin.revPerm_apply, Fin.val_rev] at *; omega
     · exact (ho k h1 (by omega) (by omega)).2.2 l hkl (by omega) (by omega) u v h h'

@@ -1,53 +1,69 @@
 import OMAStatements.S_erdos_662
-import Mathlib
+namespace D8Pairs
+open scoped BigOperators
 
--- Adapted from the Apache-2.0 open batch PR #185626 by xor2k.
+noncomputable def chain {n : ℕ} (i : Fin n) : ℂ := ((i.val : ℝ) : ℂ)
+
+lemma chain_dist {n : ℕ} (i j : Fin n) :
+    dist (chain i) (chain j) = |(i.val:ℝ)-(j.val:ℝ)| := by
+  exact (Complex.isometry_ofReal.dist_eq _ _).trans (Real.dist_eq _ _)
+
+lemma chain_separated {n : ℕ} : ∀ i j : Fin n,i ≠ j → 1 ≤ dist (chain i) (chain j) := by
+  intro i j hij
+  have hv : i.val ≠ j.val := by intro h;exact hij (Fin.ext h)
+  rw [chain_dist]
+  rcases lt_or_gt_of_ne hv with hi | hj
+  · have hh : (i.val:ℝ)+1 ≤ (j.val:ℝ) := by exact_mod_cast Nat.succ_le_of_lt hi
+    rw [abs_of_nonpos (by linarith)]
+    linarith
+  · have hh : (j.val:ℝ)+1 ≤ (i.val:ℝ) := by exact_mod_cast Nat.succ_le_of_lt hj
+    rw [abs_of_nonneg (by linarith)]
+    linarith
+
+lemma chain_adjacent {n : ℕ} (i j : Fin n) (h : j.val=i.val+1) :
+    dist (chain i) (chain j) = 1 := by
+  have he : (i.val:ℝ)-(j.val:ℝ) = -1 := by
+    rw [h,Nat.cast_add,Nat.cast_one]
+    ring
+  rw [chain_dist,he]
+  norm_num
+
+lemma no_uniform_bound (f : ℝ → ℕ) : ¬
+    (∀ t : ℝ,∃ N : ℕ,∀ n : ℕ,N ≤ n → ∀ x : Fin n → ℂ,
+      (∀ i j : Fin n,i ≠ j → 1 ≤ dist (x i) (x j)) →
+      ((Finset.univ : Finset (Fin n × Fin n)).filter
+        (fun p => p.1 < p.2 ∧ dist (x p.1) (x p.2) ≤ t)).card ≤ f t) := by
+  classical
+  intro h
+  obtain ⟨N,hN⟩ := h 1
+  let c := f 1
+  let n := N+c+2
+  let pairs : Finset (Fin n × Fin n) := Finset.univ.filter
+    (fun p => p.1 < p.2 ∧ dist (chain p.1) (chain p.2) ≤ 1)
+  let a : Fin (c+1) → Fin n × Fin n := fun i =>
+    (⟨i.val,by dsimp [n];omega⟩,⟨i.val+1,by dsimp [n];omega⟩)
+  have ha : ∀ i,a i ∈ pairs := by
+    intro i
+    apply Finset.mem_filter.mpr
+    refine ⟨Finset.mem_univ _,?_,?_⟩
+    · change i.val < i.val+1
+      omega
+    · rw [chain_adjacent (a i).1 (a i).2 rfl]
+  have hai : Function.Injective a := by
+    intro i j he
+    apply Fin.ext
+    exact congrArg (fun p : Fin n × Fin n => p.1.val) he
+  let b : Fin (c+1) → {p // p ∈ pairs} := fun i => ⟨a i,ha i⟩
+  have hb : Function.Injective b := by
+    intro i j he
+    exact hai (congrArg Subtype.val he)
+  have hc : c+1 ≤ pairs.card := by
+    simpa using Fintype.card_le_of_injective b hb
+  have hbound := hN n (by dsimp [n];omega) (chain (n:=n)) (chain_separated (n:=n))
+  change pairs.card ≤ c at hbound
+  omega
+
+end D8Pairs
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_erdos_662.main) := by
-  intro h
-  obtain ⟨N, hN⟩ := h 1
-  set m := max N 30 with hm
-  have hf : OMA.S_erdos_662.f 1 ≤ 25 := by
-    unfold OMA.S_erdos_662.f
-    have hsub : {z : ℂ | z ∈ OMA.S_erdos_662.triangularLattice ∧ 0 < dist z (0 : ℂ) ∧ dist z (0 : ℂ) ≤ 1}
-        ⊆ (fun p : ℤ × ℤ => (p.1 : ℂ) + (p.2 : ℂ) * OMA.S_erdos_662.omega) ''
-          ((Finset.Icc (-2 : ℤ) 2 ×ˢ Finset.Icc (-2 : ℤ) 2 : Finset (ℤ × ℤ)) : Set (ℤ × ℤ)) := by
-      rintro z ⟨⟨a, b, rfl⟩, -, h2⟩
-      refine ⟨(a, b), ?_, rfl⟩
-      have h3 : Complex.normSq ((a : ℂ) + (b : ℂ) * OMA.S_erdos_662.omega) ≤ 1 := by
-        rw [Complex.normSq_eq_norm_sq]
-        rw [Complex.dist_eq, sub_zero] at h2
-        nlinarith [norm_nonneg ((a : ℂ) + (b : ℂ) * OMA.S_erdos_662.omega)]
-      have h4 : Complex.normSq ((a : ℂ) + (b : ℂ) * OMA.S_erdos_662.omega) = (a:ℝ)^2 + a*b + b^2 := by
-        simp [Complex.normSq_apply, OMA.S_erdos_662.omega]
-        nlinarith [Real.sq_sqrt (show (0:ℝ) ≤ 3 by norm_num)]
-      rw [h4] at h3
-      have h5 : a^2 + a*b + b^2 ≤ 1 := by exact_mod_cast h3
-      simp only [Finset.coe_product, Finset.coe_Icc, Set.mem_prod, Set.mem_Icc]
-      refine ⟨⟨?_, ?_⟩, ?_, ?_⟩ <;> nlinarith [sq_nonneg (a+2*b), sq_nonneg (2*a+b), sq_nonneg (a-b)]
-    calc _ ≤ ((fun p : ℤ × ℤ => (p.1 : ℂ) + (p.2 : ℂ) * OMA.S_erdos_662.omega) ''
-          ((Finset.Icc (-2 : ℤ) 2 ×ˢ Finset.Icc (-2 : ℤ) 2 : Finset (ℤ × ℤ)) : Set (ℤ × ℤ))).ncard :=
-          Set.ncard_le_ncard hsub (Set.Finite.image _ (Finset.finite_toSet _))
-      _ ≤ _ := Set.ncard_image_le (Finset.finite_toSet _)
-      _ = 25 := by rw [Set.ncard_coe_finset]; decide
-  have := hN (m + 1) (by omega) (fun i => ((i : ℕ) : ℂ)) ?_
-  · have hc : m ≤ ((Finset.univ : Finset (Fin (m+1) × Fin (m+1))).filter
-        (fun p => p.1 < p.2 ∧ dist ((fun i : Fin (m+1) => ((i : ℕ) : ℂ)) p.1) ((fun i : Fin (m+1) => ((i : ℕ) : ℂ)) p.2) ≤ 1)).card := by
-      have := Finset.card_le_card_of_injOn (s := (Finset.univ : Finset (Fin m)))
-        (t := ((Finset.univ : Finset (Fin (m+1) × Fin (m+1))).filter
-        (fun p => p.1 < p.2 ∧ dist ((fun i : Fin (m+1) => ((i : ℕ) : ℂ)) p.1) ((fun i : Fin (m+1) => ((i : ℕ) : ℂ)) p.2) ≤ 1)))
-        (fun k => (k.castSucc, k.succ)) ?_ ?_
-      · simpa using this
-      · intro k _
-        simp [Fin.castSucc_lt_succ_iff]
-      · intro a _ b _ h
-        simpa using congrArg Prod.fst h
-    beta_reduce at this hc
-    omega
-  · intro i j hij
-    have : (i : ℕ) ≠ j := fun h => hij (Fin.ext h)
-    have e : ((i : ℕ) : ℂ) - ((j : ℕ) : ℂ) = ((((i : ℕ) : ℤ) - ((j : ℕ) : ℤ) : ℤ) : ℂ) := by push_cast; ring
-    rw [Complex.dist_eq, e, ← Complex.ofReal_intCast, Complex.norm_real, Real.norm_eq_abs, ← Int.cast_abs]
-    have : (1:ℤ) ≤ |((i : ℕ) : ℤ) - ((j : ℕ) : ℤ)| := by
-      exact Int.one_le_abs (by omega)
-    exact_mod_cast this
+  exact D8Pairs.no_uniform_bound OMA.S_erdos_662.f
