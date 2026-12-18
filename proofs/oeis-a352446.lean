@@ -23,30 +23,17 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a352446.main := by
       (fun p : ℕ × ℕ => p.1 * (2 * p.1 + 1) + 2 * p.1 * p.2 = n), 2 * p.1 := by
     rw [sum_filter, sum_product]
   rw [hL, hR]
-  apply sum_nbij' (fun p => (p.2 / 2, p.1 - 1)) (fun q => (q.2 + 1, 2 * q.1)) <;>
-    rintro ⟨m, L⟩ hp <;> simp only [mem_filter, mem_product, mem_Icc, mem_range] at hp
+  apply sum_nbij' (fun p => (p.2 / 2, p.1 - 1)) (fun q => (q.2 + 1, 2 * q.1))
+  all_goals rintro ⟨m, L⟩ hp; simp only [mem_filter, mem_product, mem_Icc, mem_range, Prod.mk.injEq] at hp ⊢
   · obtain ⟨⟨⟨hm1, hmn⟩, hL1, hLn⟩, ⟨k, rfl⟩, hcs⟩ := hp
     have hf := cs_formula m (k + k)
     rw [hcs] at hf
     obtain ⟨m', rfl⟩ : ∃ m', m = m' + 1 := ⟨m - 1, by omega⟩
-    simp only [mem_filter, mem_product, mem_Icc, mem_range]
     refine ⟨⟨⟨by omega, by omega⟩, by omega⟩, ?_⟩
-    have hk : (k + k) / 2 = k := by omega
-    rw [hk, show m' + 1 - 1 = m' by omega]
+    rw [show (k + k) / 2 = k by omega, show m' + 1 - 1 = m' by omega]
     nlinarith [hf]
-  · obtain ⟨⟨⟨hm1, hmn⟩, hLn⟩, he⟩ := hp
+  · obtain ⟨⟨⟨hk1, hkn⟩, hjn⟩, he⟩ := hp
     have hf := cs_formula (L + 1) (2 * m)
-    simp only [mem_filter, mem_product, mem_Icc, mem_range]
-    have hcs : consecSum (L + 1) (2 * m) = n := by nlinarith [hf, he]
-    refine ⟨⟨⟨by omega, ?_⟩, by omega, ?_⟩, ⟨m, by ring⟩, hcs⟩
-    · nlinarith [he]
-    · nlinarith [he]
-  · obtain ⟨⟨⟨hm1, hmn⟩, hL1, hLn⟩, ⟨k, rfl⟩, hcs⟩ := hp
-    simp only [Prod.mk.injEq]
-    omega
-  · simp only [Prod.mk.injEq]
-    omega
-  · obtain ⟨⟨⟨hm1, hmn⟩, hL1, hLn⟩, ⟨k, rfl⟩, hcs⟩ := hp
-    simp only
-    omega
-
+    refine ⟨⟨⟨by omega, ?_⟩, by omega, ?_⟩, ⟨m, by ring⟩, by nlinarith [hf, he]⟩ <;> nlinarith [he]
+  all_goals try obtain ⟨_, ⟨k, rfl⟩, _⟩ := hp
+  all_goals omega

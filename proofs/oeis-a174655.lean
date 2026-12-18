@@ -23,10 +23,8 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a174655.main := by
     linear_combination ac m
   ring_nf
   ext k
-  rw [show (X * mk a : ℤ⟦X⟧) = X ^ 1 * mk a by simp]
-  have h3 : (3 : ℤ⟦X⟧) = C 3 := by simp
-  have h2 : (2 : ℤ⟦X⟧) = C 2 := by simp
-  simp only [map_add, map_sub, map_neg, h3, h2, coeff_mul_C,
+  rw [show X * mk a = X ^ 1 * mk a by simp]
+  simp only [map_add, map_sub, map_neg, ← map_ofNat C, coeff_mul_C,
     coeff_X_pow_mul', coeff_mk, coeff_X_pow, coeff_X]
   rcases lt_or_ge k 7 with h | h
   · interval_cases k <;> decide
