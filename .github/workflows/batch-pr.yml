@@ -321,6 +321,10 @@ jobs:
           # the open-batch list shared between the jobs (tools/batch_lib.sh shared_open_batches): the repository variable
           # BATCH_LIST_SHARE=0 turns it off (each job lists by itself, as before) if its tags stay unreadable
           BATCH_LIST_SHARE: ${{ vars.BATCH_LIST_SHARE || '1' }}
+          # the open batches' heads shared between the jobs (tools/batch_lib.sh _open_heads_take: one ls-remote of every
+          # pull request's head every ~10 minutes, not one per job and pass): off by default (each job lists them, as before);
+          # the repository variable BATCH_HEADS_SHARE=1 turns it on
+          BATCH_HEADS_SHARE: ${{ vars.BATCH_HEADS_SHARE || '0' }}
           BATCH_BLOCKERS_FIRST: ${{ vars.BATCH_BLOCKERS_FIRST || '1' }}   # (0: blockers first off, tools/batch_pr.sh)
           # a batch landing's wait for the merger's turn, at most (tools/batch_lib.sh land_yield_capped; variable, 0: the 90 waits' cap alone, as before)
           BATCH_LAND_YIELD_CAP: ${{ vars.BATCH_LAND_YIELD_CAP || '600' }}
@@ -638,6 +642,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           BATCH_LIST_SHARE: ${{ vars.BATCH_LIST_SHARE || '1' }}   # (as the batch job's)
+          BATCH_HEADS_SHARE: ${{ vars.BATCH_HEADS_SHARE || '0' }}   # (as the batch job's)
           LEANFAST_URL: ${{ vars.LEANFAST_URL || '' }}
           LEANFAST_KEY_ID: ${{ secrets.LEANFAST_KEY_ID }}
           LEANFAST_SECRET: ${{ secrets.LEANFAST_SECRET }}

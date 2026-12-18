@@ -152,8 +152,8 @@ def early_candidates(seed, live, catalog, limit, shards):
             break
 
 
-# 2026-12-18 00:00 UTC. Missing, stale or partial lists have no effect.
-EXPIRES = 1797552000
+# 2026-12-25 00:00 UTC. Missing, stale or partial lists have no effect.
+EXPIRES = 1798156800
 DIGEST = '13210fe41171978cb7b11ccbfc74304e07e6634736de02d1248869b50bab5f9d'
 
 

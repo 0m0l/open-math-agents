@@ -26,7 +26,9 @@
 # unread, <map>.missing, when the map is complete this pass; 0: that is only logged, "would hold"; while the map is
 # partial, <map>.partial, an unread batch is only logged too, as a batch the loop's own map does not cover; a batch
 # that cannot land, <map>.nohead, is always only logged), SITE_MISSING_HOLD_HOURS (120: a receipt received longer ago than that is no longer held by an unread batch,
-# unless the map is partial this pass),
+# unless the map is partial this pass), SITE_DEAD_BATCHES (1: the claim names the batches the last map on this runner
+# found cannot land, so the site holds no receipt behind them; 0: not sent), SITE_DEAD_MAX_AGE (3600: an older list is
+# not sent),
 # SITE_RENEW_SECONDS (the claim's lease renewed this often while the run lasts, 600), SITE_ORDER_RETRY_SECONDS (a file
 # behind an earlier open pull request or batch is tried again after this long, 7200; at least 900). Run it more often than every 6
 # hours (KEEP_GAP_HOURS, lib/submitstore.ts).
@@ -1242,9 +1244,13 @@ split_acquired() {
 }
 split_acquired
 rm -f "$BC/claim.retried"
-ans=$(QA_MARK="$BC/claim.retried" queue_api "$(jq -nc --arg c "$CLAIM" --argjson n "$claim_n" --arg m "$MAIN_AT" --argjson nl "$NOLOCAL" --argjson lo "$LOCAL_ONLY" \
+# (dead: the open batches the last map on this runner found cannot land, tools/batch_lib.sh dead_batches: the site holds
+# no receipt behind them at this claim, lib/submitstore.ts holdBlocked; this run's map, below, still decides each one)
+DEAD=$(dead_batches); jq -e 'type == "array"' <<< "$DEAD" > /dev/null 2>&1 || DEAD='[]'
+[[ $DEAD == '[]' ]] || log "the claim names $(jq 'length' <<< "$DEAD") open batches that cannot land (no head, or unrelated to main): they hold no receipt at the site"
+ans=$(QA_MARK="$BC/claim.retried" queue_api "$(jq -nc --arg c "$CLAIM" --argjson n "$claim_n" --arg m "$MAIN_AT" --argjson nl "$NOLOCAL" --argjson lo "$LOCAL_ONLY" --argjson dead "$DEAD" \
   '{action: "claim", claim: $c, n: $n} + (if ($m | test("^[0-9a-f]{40}$")) then {main: $m} else {} end) + (if $nl == 1 then {noLocal: true} else {} end)
-   + (if $lo == 1 then {needsLocalOnly: true} else {} end)')") || die "cannot claim from the site's queue"
+   + (if $lo == 1 then {needsLocalOnly: true} else {} end) + (if ($dead | length) > 0 then {dead: $dead} else {} end)')") || die "cannot claim from the site's queue"
 SPLIT_AT=$(date +%s)
 # Bounded diagnostic from the server. Keep source files and credentials out of Actions logs.
 claim_diag=$(jq -r 'select((.claimState | IN("assigned","empty","unconfirmed")) and (.claimMs | type == "number")) | "state=\(.claimState) elapsed_ms=\(.claimMs | floor)"' <<< "$ans" 2>/dev/null) || claim_diag=""
@@ -1616,6 +1622,8 @@ open_listed() {
      (( $(date +%s) - SITE_OPEN_QUEUE_AT < 7200 && SITE_OPEN_QUEUE_AT <= $(date +%s) + 60 )) &&
      cp -f "$SITE_OPEN_QUEUE" "$BC/open-queue"; then
     [[ -f $SITE_OPEN_QUEUE.paths ]] && cp -f "$SITE_OPEN_QUEUE.paths" "$BC/open-queue.paths"
+    # (the batches updated since that list: their heads are read again, not taken shared, tools/batch_lib.sh _open_heads_take)
+    rm -f "$BC/open-queue.updated"; [[ -f $SITE_OPEN_QUEUE.updated ]] && cp -f "$SITE_OPEN_QUEUE.updated" "$BC/open-queue.updated"
     at=$SITE_OPEN_QUEUE_AT; from="the loop's list"; OPEN_FROM_LOOP=1
   else
     # none handed over: the list every job shares (tools/batch_lib.sh shared_open_batches: listed by one job for all;
@@ -1657,7 +1665,8 @@ reuse_open_paths() {
   (( at > 0 && $(date +%s) - at <= 10#$max && at <= $(date +%s) + 60 )) || return 1
   [[ -f $m && -r $m && -f $m.missing && -f $m.nohead && ! -e $m.partial ]] || return 1
   for x in "" .missing .nohead; do cp -f "$m$x" "$BC/open-paths$x" || return 1; done
-  rm -f "$BC/open-paths.partial"
+  rm -f "$BC/open-paths.partial" "$BC/open-paths.tagged" "$BC/open-paths.recheck" "$BC/open-paths.recheck.ls"
+  [[ ! -f $m.tagged ]] || cp -f "$m.tagged" "$BC/open-paths.tagged" || return 1   # (tools/batch_lib.sh open_blocker_first)
   log "the open batches' files: the loop's map from $(date -u -d "@$at" +%H:%M:%S), whole (not read again)"
 }
 open_listed && { reuse_open_paths || build_open_paths "$BC/open-queue" "$BC/open-paths" "$BC/needed-paths"; } || {
@@ -1695,7 +1704,15 @@ for h in $(for (( i = 0; i < N; i++ )); do [[ -z ${VERDICT[$i]} ]] && printf '%s
     # batch first, as tools/batch_pr.sh decides it. AT_ISO is the receipt's time cut to whole seconds, so with "<" a
     # receipt at 12:00:00.400 and a batch opened at 12:00:00 would each go ahead, both thinking they were first)
     b_pr=$(awk -F'\t' -v p="${PATHS[$i]}" -v me="${HANDLE[$i],,}" -v at="${AT_ISO[$i]}" \
-      '$1 == p && tolower($3) != me && $4 ~ /^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:]{8}Z$/ && $4 <= at { print $2; exit }' "$BC/open-paths")
+      '$1 == p && tolower($3) != me && $4 ~ /^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:]{8}Z$/ && $4 <= at { print $2 }' "$BC/open-paths")
+    if [[ -n $b_pr ]]; then
+      # (the first that has the file still: one whose head came from the shared heads is read again first,
+      # tools/batch_lib.sh open_blocker_first; unreadable: the file keeps its place, tried again)
+      b_pr=$(open_blocker_first "$BC/open-paths" "${PATHS[$i]}" $b_pr); ob_rc=$?
+      if (( ob_rc == 2 )); then
+        keep_place "$i" "whether the earlier open batch #$b_pr still has this file could not be read again (filing order)"; continue
+      fi
+    fi
     if [[ $b_pr =~ ^[0-9]+$ ]]; then
       block "$i" "an earlier open batch from another author (#$b_pr) has this file: it goes first" "$order_retry"
     fi
@@ -1719,7 +1736,8 @@ done
 #   opened (and is read first, build_open_paths). The list is the batch author's word: a file it leaves out can be
 #   taken by a site copy while the batch is unread (the author's own loss), and one it lists without holding holds
 #   that receipt only until the batch is read (the map, from its head, then decides).
-# - .nohead: a batch that cannot land; the receipt goes ahead, and the case is logged ("would hold").
+# - .nohead: a batch that cannot land; the receipt goes ahead, and the case is logged ("not held": it holds nothing).
+#   The site holds no receipt behind it either: the next claims name it (dead_batches, tools/batch_lib.sh).
 [[ -f $BC/open-queue.paths ]] || : > "$BC/open-queue.paths"   # none: every unread batch holds every later receipt
 for kind in missing nohead; do
   [[ -s $BC/open-paths.$kind ]] || continue
@@ -1740,7 +1758,7 @@ for kind in missing nohead; do
     elif [[ $kind == missing ]]; then
       log "would hold: ${SEQ[$i]} ${PATHS[$i]} behind batch #$m_pr (not read in time)"
     else
-      log "would hold: ${SEQ[$i]} ${PATHS[$i]} behind batch #$m_pr (head missing or unrelated to main: it cannot land)"
+      log "not held: ${SEQ[$i]} ${PATHS[$i]} goes ahead of batch #$m_pr (head missing or unrelated to main: it cannot land)"
     fi
   done
 done
