@@ -14,18 +14,23 @@
 #   4 receipts refused here (forged signature, another seq's receipt, expired, none, unpinned): never sent to accept
 #   5 the kill switch (accept_killed): given back, exit 0; accept off (404 at main_state): nothing claimed, exit 0; the
 #     accept turned off mid-claim (live): the report, refused in live form, is sent again released at once and recorded
-#   6 the site refuses the key -> exit 2, nothing claimed; outside the scope 403; a GitHub lane's claim id 403
+#   6 the site refuses the key (401) -> exit 2, nothing claimed; outside the scope 403; a GitHub lane's claim id 403
 #   7 config refused: a loopback gateway without the test switch, LEANFAST_SECRET in the environment, no pinned key,
 #     ACCEPT_LANE_ENABLED unset (off: exit 0, no request)
 #   8 SIGTERM while waiting: the files given back FIRST (a 429 on the report retried within the stop budget), then the
 #     batch cancelled, exit 0
 #   9 a proof whose statement is in the same claim is not sent; a content that does not match its git blob is not sent
-#  10 shadow: a sample (10 files of a room of 120), every file released at once (retryAt now, no mark), would-credit
-#     logged; claimed again (the state dir): not sent to hz1 again (the check bound), released at once
+#  10 shadow: a sample (10 files of a room of 120), every file released at once with laneSkip (the site marks it),
+#     would-credit logged; claimed again: the marked files are left out of the claim; a claim of n=10 never gives 11+
 #  11 accept in chunks under the site's body cap (a cap lowered for the test): every file credited, no 413; one
 #     unchunked call (a chunk as large as the cap allows) would have met the 413
 #  12 every site 429 logged on its own line with a count, and counted in the status file
-#  13 live: the check bound: a second check's retryAt doubled; past ACCEPT_LANE_MAX_CHECKS not sent to hz1 again
+#  13 live: the check bound: a second check's retryAt doubled; at ACCEPT_LANE_MAX_CHECKS released at once with
+#     laneSkip and marked; the lane never claims it again (the GitHub lanes take it at once)
+#  14 live: a slow batch: a defer built before the batch gets its retryAt when the report is sent (the site's floor
+#     raised to 590 s, retry 600 s, a 12 s batch): accepted, exit 0 (r2 built it early: 403, exit 2)
+#  15 a site 403 (here on claim) exits 3 (restarted by the unit); a 401 exits 2 (case 6); a report still refused
+#     after reshaping is logged and left to the lease (no stop)
 # Logs never carry the site token, the gateway secret or a file's text. Run: bash tests/test_accept_lane.sh
 set -uo pipefail
 here=$(cd "$(dirname "$0")/.." && pwd)
@@ -284,12 +289,19 @@ grep -q "accept in 1 call(s) (HTTP 200): 0 of 1 credited, 1 would credit (shadow
 grep -q "released at once" "$fx/out" || fail "10: summary"
 [[ $(jq -r 'keys | sort | join(",")' "$fx/state/checks.json") == "1001,1002,1003" ]] || fail "10: checks state $(cat "$fx/state/checks.json")"
 ! grep -q "proofs/" "$fx/state/checks.json" || fail "10: a path in the state file"
-# the same receipts claimed again: never sent to hz1 again, released at once
+# every sampled file is released with laneSkip, so the site marks it (sub_lane_skip) ...
+[[ $(jq -r .laneSkip "$MOCK_SITE/reports.log" | sort -u) == true ]] || fail "10: laneSkip $(jq -c . "$MOCK_SITE/reports.log")"
+[[ $(jq -c . "$MOCK_SITE/lane_skip.json") == "[1001,1002,1003]" ]] || fail "10: marks $(cat "$MOCK_SITE/lane_skip.json")"
+# ... and the same receipts offered again are left out of the lane's claim: not re-sampled, not sent to hz1 again
 rm -f "$MOCK_SITE/reports.log" "$MOCK_LF/posts.log" "$MOCK_SITE/claimid"; cp "$fx/claim10.json" "$MOCK_SITE/claim.json"
 lane ACCEPT_LANE_STATE_DIR="$fx/state"; st=$?
-[[ $st == 0 && ! -e $MOCK_LF/posts.log ]] || fail "10: re-checked on hz1 ($st)"
-[[ $(jq -r .reason "$MOCK_SITE/reports.log" | sort -u) == "accept lane: checked 1 times by the accept lane: left to the other lanes" ]] || fail "10: second claim $(cat "$MOCK_SITE/reports.log")"
-(( FAILS == f0 )) && ok "10 shadow: a sample of 10, released at once (no mark, no rejection), would-credit logged; never re-checked on hz1"
+[[ $st == 0 && ! -e $MOCK_LF/posts.log && ! -s $MOCK_SITE/reports.log ]] || fail "10: marked files sampled again ($st): $(cat "$MOCK_SITE/reports.log" 2> /dev/null)"
+# a shadow claim of n=10 never returns more than 10 files, even from one submission
+reset; echo shadow > "$MOCK_SITE/accept_mode"; rm -f "$fx/state/"*
+f10=(); for i in $(seq 1 14); do f10+=("$((1010 + i)):proofs/t-$i.lean:theorem t$i"); done; claim "${f10[@]}"
+lane ACCEPT_LANE_STATE_DIR="$fx/state"; st=$?
+[[ $st == 0 && $(jq -s 'length' "$MOCK_SITE/reports.log") == 10 ]] || fail "10: claim of n=10 gave $(jq -s 'length' "$MOCK_SITE/reports.log" 2> /dev/null) ($st)"
+(( FAILS == f0 )) && ok "10 shadow: a sample of 10 (never more), released at once with laneSkip, would-credit logged; marked files never sampled again"
 
 # --- 11 accept in chunks under the site's body cap ------------------------------------------------------------
 reset; f0=$FAILS
@@ -321,20 +333,50 @@ grep -q "site 429 rate_limited #1 (action main_state, retry_after 1 s)" "$fx/out
 [[ -n $(reports 1201) || -s $MOCK_SITE/accepts.log ]] || fail "12: the cycle did not go on after the 429s"
 (( FAILS == f0 )) && ok "12 every site 429 logged on its own line with its count; site_429 in the status file"
 
-# --- 13 live: the check bound --------------------------------------------------------------------------------------
+# --- 13 live: the check bound -> the site's skip mark ----------------------------------------------------------
 reset; f0=$FAILS
-rm -f "$fx/state/"*
+mkdir -p "$fx/state"; rm -f "$fx/state/"*
 claim "1301:proofs/b-1.lean:theorem b straggler"; cp "$MOCK_SITE/claim.json" "$fx/claim13.json"
 echo 30 > "$MOCK_LF/delay"
-lane ACCEPT_LANE_STATE_DIR="$fx/state" ACCEPT_LANE_WAIT_MAX=2 ACCEPT_LANE_MAX_CHECKS=2; a1=$(jq -r .retryAt <<< "$(reports 1301)")
-rm -f "$MOCK_SITE/reports.log" "$MOCK_SITE/claimid"; cp "$fx/claim13.json" "$MOCK_SITE/claim.json"
-lane ACCEPT_LANE_STATE_DIR="$fx/state" ACCEPT_LANE_WAIT_MAX=2 ACCEPT_LANE_MAX_CHECKS=2; a2=$(jq -r .retryAt <<< "$(reports 1301)")
+again13() { rm -f "$MOCK_SITE/reports.log" "$MOCK_SITE/claimid" "$MOCK_LF/posts.log"; cp "$fx/claim13.json" "$MOCK_SITE/claim.json"
+  lane ACCEPT_LANE_STATE_DIR="$fx/state" ACCEPT_LANE_WAIT_MAX=2 ACCEPT_LANE_MAX_CHECKS=3; }
+again13; a1=$(jq -r .retryAt <<< "$(reports 1301)")
+again13; a2=$(jq -r .retryAt <<< "$(reports 1301)")
 at_most "$a1" 700 && ! at_most "$a2" 1100 && at_most "$a2" 1300 || fail "13: retryAt not doubled: $a1 then $a2"
-rm -f "$MOCK_SITE/reports.log" "$MOCK_SITE/claimid" "$MOCK_LF/posts.log"; cp "$fx/claim13.json" "$MOCK_SITE/claim.json"
-lane ACCEPT_LANE_STATE_DIR="$fx/state" ACCEPT_LANE_WAIT_MAX=2 ACCEPT_LANE_MAX_CHECKS=2
-[[ ! -e $MOCK_LF/posts.log ]] || fail "13: checked a third time"
-r=$(reports 1301); [[ $(jq -r .reason <<< "$r") == "accept lane: checked 2 times by the accept lane: left to the other lanes" ]] && ! at_most "$(jq -r .retryAt <<< "$r")" 20000 || fail "13: $r"
-(( FAILS == f0 )) && ok "13 live: a second check's retryAt doubled; past ACCEPT_LANE_MAX_CHECKS never sent to hz1 again (longest retryAt)"
+[[ ! -e $MOCK_SITE/lane_skip.json || $(jq -c . "$MOCK_SITE/lane_skip.json") == "[]" ]] || fail "13: marked too early"
+again13; r=$(reports 1301)
+[[ -e $MOCK_LF/posts.log ]] || fail "13: the third check not sent"
+[[ $(jq -r '.laneSkip' <<< "$r") == true ]] && at_most "$(jq -r .retryAt <<< "$r")" 60 || fail "13: $r"
+[[ $(jq -c . "$MOCK_SITE/lane_skip.json") == "[1301]" ]] || fail "13: not marked: $(cat "$MOCK_SITE/lane_skip.json" 2> /dev/null)"
+again13
+[[ ! -e $MOCK_LF/posts.log && ! -s $MOCK_SITE/reports.log ]] || fail "13: claimed again after the mark"
+(( FAILS == f0 )) && ok "13 live: retryAt doubled per check; at ACCEPT_LANE_MAX_CHECKS released at once with laneSkip, marked, never claimed by the lane again"
+
+# --- 14 live: a slow batch; retryAt set when the report is sent ---------------------------------------------------
+reset; f0=$FAILS
+mkdir -p "$fx/state"; rm -f "$fx/state/"*
+echo 590 > "$MOCK_SITE/lane_immediate_s"; echo 12 > "$MOCK_LF/delay"
+claim "1401:statements/z-14.lean:theorem s straggler" "1402:proofs/z-14.lean:theorem p"
+lane ACCEPT_LANE_STATE_DIR="$fx/state" ACCEPT_LANE_RETRY_SECONDS=600; st=$?
+[[ $st == 0 ]] || fail "14: exit $st: $(tail -3 "$fx/out")"
+r=$(reports 1402)
+[[ $(jq -r .reason <<< "$r") == "accept lane: its prerequisite statements/z-14.lean is in this claim" ]] && ! at_most "$(jq -r .retryAt <<< "$r")" 590 || fail "14: 1402: $r"
+! grep -q "live: immediate\|refused" "$MOCK_SITE/lane.log" "$fx/out" || fail "14: a report refused: $(grep -h "immediate\|refused" "$MOCK_SITE/lane.log" "$fx/out")"
+(( FAILS == f0 )) && ok "14 live: a defer built before a 12 s batch still ~600 s away when sent (the site's floor at 590 s): accepted, exit 0"
+
+# --- 15 exit codes: a 403 refusal exits 3 (systemd restarts it); a 401 exits 2 (case 6: no restart) -----------------
+reset; f0=$FAILS
+mkdir -p "$fx/state"; rm -f "$fx/state/"*
+echo claim > "$MOCK_SITE/lane_403"
+lane ACCEPT_LANE_STATE_DIR="$fx/state"; st=$?
+[[ $st == 3 ]] && grep -q "stopping (exit 3)" "$fx/out" || fail "15: a 403 claim: exit $st (want 3): $(tail -2 "$fx/out")"
+# a report refused even after reshaping (the site's floor above the lane's retry): logged, left to the lease, no stop
+reset; rm -f "$fx/state/"*
+echo 1000 > "$MOCK_SITE/lane_immediate_s"; echo 30 > "$MOCK_LF/delay"
+claim "1501:proofs/e-1.lean:theorem e straggler"
+lane ACCEPT_LANE_STATE_DIR="$fx/state" ACCEPT_LANE_RETRY_SECONDS=600 ACCEPT_LANE_WAIT_MAX=2; st=$?
+[[ $st == 0 ]] && grep -q "report HTTP 403: 0 of 1 recorded (the rest return when the lease ends)" "$fx/out" || fail "15: outcome refused: exit $st: $(tail -2 "$fx/out")"
+(( FAILS == f0 )) && ok "15 a 403 refusal exits 3 (the unit restarts it), a 401 exits 2 (case 6); a report refused after reshaping is left to the lease"
 
 if (( FAILS )); then echo "accept lane: $FAILS FAILED"; exit 1; fi
 echo "accept lane: all cases passed"

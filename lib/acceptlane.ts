@@ -14,6 +14,21 @@
  * reads the mode from main_state's acceptMode and the gate enforces it, so a lane that guessed wrong is refused, never
  * widened.
  *
+ * Killed (OMA_ACCEPT_KILL, or the D1 row sub_meta 'accept_kill' a re-check mismatch writes; the route reads both):
+ * claim, main_state and accept answer 503 accept_killed (the lane stops); renew and report stay open for the give-back,
+ * and no rejection is taken.
+ *
+ * The lane's skip mark (LANE_SKIP_TABLE, sub_lane_skip, migration 0009): a defer row with laneSkip: true (the lane is done
+ * with that receipt: checked as often as it may, or the shadow sample's one check) marks the receipt, if the claim
+ * holds it, and is the one defer that may be released at once in live. Every lane claim (laneSkip, lib/submitstore.ts
+ * claim) then leaves out a submission with a marked receipt still queued or claimed, so the GitHub lanes take it at
+ * once and the lane never claims it again (nor does the shadow sample). The mark only narrows what lane claims see.
+ *
+ * Rejections (live): the site verifies each "rejected" row's hz1 receipt itself (laneRejections): signed by a pinned
+ * OMA_HZ1_RECEIPT_KEYS key (never a test key), over the exact record, verdict "rejected", seq/path/sha256/git_blob those
+ * of the receipt this claim holds. Anything else (unsigned, bad signature, mismatched) becomes a defer, never a
+ * rejection: a lane key cannot end another submitter's receipt on its own word.
+ *
  * Claim ids (claim, renew, report, accept): LANE_CLAIM_RE, c<UTC YYYYmmddHHMMSS>hzl<8-16 hex>: the site's claim-time
  * form (lib/submitstore.ts holdBlocked reads the 14 digits, so the filing-order holds apply to the lane's files), and
  * letters, which a GitHub lane's id (c<14 digits><digits>, tools/site_batch.sh) never has: a lane key can never replay
@@ -58,6 +73,9 @@ export const LANE_RPM_DEFAULT = 30;
 export const LANE_IMMEDIATE_S = 60;
 /** The latest retryAt a lane key may set. */
 export const LANE_DEFER_MAX_S = 6 * 3600;
+/** The delay of a rejection the site refuses (turned into a defer). */
+export const LANE_REJECT_DEFER_S = 900;
+export const LANE_SKIP_TABLE = "CREATE TABLE IF NOT EXISTS sub_lane_skip (seq INTEGER PRIMARY KEY, at TEXT NOT NULL, claim TEXT NOT NULL)";
 const NAME_RE = /^[A-Za-z0-9_.:-]{1,64}$/;
 const HEX64 = /^[0-9a-f]{64}$/;
 // (a bearer token: 32-256 URL-safe or base64 characters; shorter tokens are never taken, whatever the map says)
@@ -131,6 +149,7 @@ export function laneGate(b: Record<string, unknown>, p: LanePolicy, mode: LaneMo
   }
   const a = action as LaneAction;
   if (mode === "off" && a !== "renew" && a !== "report") return { ok: false, status: 404, error: "accept_shadow_disabled", why: "accept off" };
+  if (killed && a !== "renew" && a !== "report") return { ok: false, status: 503, error: "accept_killed", why: "killed" };
   if (a !== "main_state" && (typeof b.claim !== "string" || !LANE_CLAIM_RE.test(b.claim))) {
     return { ok: false, status: 403, error: "lane_claim_refused", why: "claim id not c<14 digits>hzl<hex>" };
   }
@@ -154,10 +173,13 @@ export function laneGate(b: Record<string, unknown>, p: LanePolicy, mode: LaneMo
           if (!Number.isFinite(at)) return { ok: false, status: 403, error: "lane_outcome_refused", why: "defer without retryAt" };
           const away = (at - nowMs) / 1000;
           if (away > LANE_DEFER_MAX_S) return { ok: false, status: 403, error: "lane_outcome_refused", why: "defer past 6 h" };
+          if (o.laneSkip !== undefined && (o.laneSkip !== true || away > LANE_IMMEDIATE_S)) {
+            return { ok: false, status: 403, error: "lane_outcome_refused", why: "laneSkip: released at once only" };
+          }
           if (mode !== "live") {
             if (away > LANE_IMMEDIATE_S) return { ok: false, status: 403, error: "lane_outcome_refused", why: "shadow: defer with a delay (give back at once)" };
             if (o.slow !== undefined || o.runnerFault !== undefined) return { ok: false, status: 403, error: "lane_outcome_refused", why: "shadow: slow or runnerFault" };
-          } else if (away <= LANE_IMMEDIATE_S) {
+          } else if (away <= LANE_IMMEDIATE_S && o.laneSkip !== true) {
             return { ok: false, status: 403, error: "lane_outcome_refused", why: "live: immediate release" };
           }
         } else if (o.outcome === "rejected") {
@@ -175,6 +197,64 @@ export function laneGate(b: Record<string, unknown>, p: LanePolicy, mode: LaneMo
     case "main_state":
       return { ok: true, action: a, body: { action: a } };
   }
+}
+
+/** The part of a D1 binding the marks and rejections use. */
+export type LaneDb = {
+  prepare(sql: string): { bind(...v: unknown[]): { first<T = Record<string, unknown>>(): Promise<T | null>; run(): Promise<unknown> } };
+};
+type Verify = (rc: unknown, expect: { seq: number; path: string; sha256: string }, now: Date) => Promise<{ ok: boolean; reason?: string; record?: Record<string, unknown> }>;
+
+/** Marks the receipts this claim holds and gives up on (laneSkip rows); returns how many were marked. */
+export async function laneSkipMarks(db: LaneDb, claim: string, results: unknown, now: Date): Promise<number> {
+  const seqs = Array.isArray(results) ? results.filter((r) => r && typeof r === "object" && (r as Record<string, unknown>).outcome === "defer"
+    && (r as Record<string, unknown>).laneSkip === true && Number.isSafeInteger((r as Record<string, unknown>).seq)).map((r) => (r as { seq: number }).seq) : [];
+  if (!seqs.length) return 0;
+  const sql = `INSERT OR IGNORE INTO sub_lane_skip (seq, at, claim) SELECT seq, ?1, ?2 FROM sub_queue
+    WHERE seq IN (SELECT value FROM json_each(?3)) AND claim = ?2 AND state = 'claimed'`;
+  const run = () => db.prepare(sql).bind(now.toISOString(), claim, JSON.stringify(seqs)).run();
+  try { await run(); }
+  catch (e) {
+    if (!/no such table/i.test(String((e as Error)?.message ?? e))) throw e;
+    await db.prepare(LANE_SKIP_TABLE).bind().run();
+    await run();
+  }
+  return seqs.length;
+}
+
+/**
+ * The lane's "rejected" rows, each verified HERE against the pinned hz1 keys (verify: lib/acceptenv.ts, the accept's
+ * own) and the receipt this claim holds: kept only for a valid production signature with verdict "rejected" and the
+ * held receipt's seq, path, sha256 and git blob; any other becomes a defer (retryAt now + LANE_REJECT_DEFER_S). The
+ * receipt is dropped from the rows passed on. Never throws for a bad row; refused: why -> count.
+ */
+export async function laneRejections(db: LaneDb, verify: Verify, claim: string, results: unknown, now: Date): Promise<{ results: unknown[]; refused: Record<string, number> }> {
+  const refused: Record<string, number> = {};
+  if (!Array.isArray(results)) return { results: [], refused };
+  const out: unknown[] = [];
+  for (const r of results) {
+    const o = (r && typeof r === "object" ? r : {}) as Record<string, unknown>;
+    if (o.outcome !== "rejected") { out.push(r); continue; }
+    const { receipt, ...row } = o;
+    let why = "";
+    const held = Number.isSafeInteger(o.seq) ? await db.prepare(
+      `SELECT r.path AS path, r.sha256 AS sha256, r.git_blob AS git_blob FROM sub_receipts r JOIN sub_queue q ON q.seq = r.seq
+       WHERE r.seq = ?1 AND q.claim = ?2 AND q.state = 'claimed'`).bind(o.seq, claim).first<{ path: string; sha256: string; git_blob: string }>() : null;
+    if (!held) why = "not_held";
+    else {
+      const v = await verify(receipt, { seq: o.seq as number, path: held.path, sha256: held.sha256 }, now);
+      const kid = String((v.record ?? {}).key_id ?? "");
+      if (!v.ok) why = v.reason ?? "refused";
+      else if (/^hz1-test/.test(kid)) why = "test_key";
+      else if (v.record?.verdict !== "rejected") why = "verdict_mismatch";
+      else if (v.record?.git_blob !== held.git_blob) why = "blob_mismatch";
+    }
+    if (!why) { out.push(row); continue; }
+    refused[why] = (refused[why] ?? 0) + 1;
+    out.push({ seq: o.seq, outcome: "defer", retryAt: new Date(now.getTime() + LANE_REJECT_DEFER_S * 1000).toISOString(),
+      reason: `accept lane: rejection receipt refused at the site (${why})` });
+  }
+  return { results: out, refused };
 }
 
 /** The part of a D1 binding used here. */

@@ -15,7 +15,7 @@ import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import { D1SubmitStore } from "../lib/submitstore.ts";
 import { resetAcceptSchema } from "../lib/acceptshadow.ts";
-import { LANE_ACTIONS, LANE_RATE_TABLE, laneGate, laneKeyName, laneMode, lanePolicy, parseLaneKeys, takeLaneRate } from "../lib/acceptlane.ts";
+import { LANE_ACTIONS, LANE_RATE_TABLE, LANE_SKIP_TABLE, laneGate, laneKeyName, laneMode, lanePolicy, laneRejections, parseLaneKeys, takeLaneRate } from "../lib/acceptlane.ts";
 import { canonicalJson, parseReceiptKeys, verifyReceipt } from "../lib/hzreceipt.ts";
 
 function d1(db) {
@@ -172,6 +172,18 @@ test("policy and gate: the five actions only, lane claim ids only; the claim cap
     { outcome: "defer", needsLocal: true }, { outcome: "defer", slowPassed: true }, {}]) {
     assert.deepEqual([rep([{ seq: 1, retryAt: ISO(900_000), ...bad }]).ok, rep([{ seq: 1, ...bad }]).error], [false, "lane_outcome_refused"], JSON.stringify(bad));
   }
+  // laneSkip: released at once in any mode (the one immediate release live takes); never with a delay
+  assert.equal(ok(rep([{ seq: 1, outcome: "defer", retryAt: ISO(0), reason: "x", laneSkip: true }])), true);
+  assert.equal(ok(rep([{ seq: 1, outcome: "defer", retryAt: ISO(0), reason: "x", laneSkip: true }], "shadow")), true);
+  assert.equal(err(rep([{ seq: 1, outcome: "defer", retryAt: ISO(900_000), reason: "x", laneSkip: true }])), "laneSkip: released at once only");
+  assert.equal(err(rep([{ seq: 1, outcome: "defer", retryAt: ISO(0), reason: "x", laneSkip: "yes" }])), "laneSkip: released at once only");
+  // killed: claim, main_state and accept 503 (the lane stops); renew and report open for the give-back
+  for (const a of ["claim", "accept", "main_state"]) for (const m of ["live", "shadow"]) {
+    const r = G({ action: a, claim: CLAIM, files: [] }, m, true);
+    assert.deepEqual([r.ok, r.status, r.error], [false, 503, "accept_killed"], `${a} ${m}`);
+  }
+  assert.equal(G({ action: "renew", claim: CLAIM }, "live", true).ok, true);
+  assert.equal(rep([{ seq: 1, outcome: "defer", retryAt: ISO(900_000), reason: "x" }], "live", true).ok, true);
   // off: renew and report only
   assert.equal(G({ action: "renew", claim: CLAIM }, "off").ok, true);
   for (const a of ["claim", "accept", "main_state"]) assert.deepEqual([G({ action: a, claim: CLAIM }, "off").status, G({ action: a, claim: CLAIM }, "off").error], [404, "accept_shadow_disabled"], a);
@@ -266,8 +278,9 @@ test("route: in scope by mode -> main_state (acceptMode), renew, claim (noLocal,
     assert.equal((await post({ action: "report", claim: CLAIM, results: [{ seq: 63, outcome: "defer", retryAt: ISO(0), reason: "x" }] }))[0], 403);
     assert.deepEqual(await post({ action: "report", claim: CLAIM, results: [{ seq: 63, outcome: "defer", retryAt: ISO(900_000), reason: "accept lane: x", runnerFault: true }] }),
       [200, { ok: true, results: [{ seq: 63, ok: true }] }]);
+    // (no receipt: the site takes no rejection on the lane's word, test "rejections" below: a defer)
     assert.deepEqual(await post({ action: "report", claim: CLAIM, results: [{ seq: 62, outcome: "rejected", reason: "Lean error" }] }), [200, { ok: true, results: [{ seq: 62, ok: true }] }]);
-    assert.equal(db.prepare("SELECT state FROM sub_queue WHERE seq = 62").get().state, "rejected");
+    assert.equal(db.prepare("SELECT state FROM sub_queue WHERE seq = 62").get().state, "queued");
     globalThis.__lane = laneOn({ reject: "0" });
     assert.equal((await post({ action: "report", claim: CLAIM, results: [{ seq: 64, outcome: "rejected", reason: "x" }] }))[0], 403, "OMA_ACCEPT_LANE_REJECT 0");
     globalThis.__acc = accFor(dbx, new Map(), { credit: true, kill: true });
@@ -346,4 +359,95 @@ test("trust: a lane-key accept credits ONLY a pinned production key's signature 
   const [, b3] = await post({ action: "accept", claim: CLAIM, files: [{ seq: T.seq, path: T.path, sha256: T.sha256, receipt: { record: S.receipts[0].record, sig: S.receipts[0].sig, key_id: S.key_id } }] });
   assert.deepEqual([b3.results[0].seq, b3.results[0].credited], [T.seq, false], "a test-key receipt is never credited");
   assert.equal(db.prepare("SELECT COUNT(*) AS n FROM sub_queue WHERE state = 'accepted'").get().n, 1, "only the good receipt");
+});
+
+test("rejections (live): the site verifies the hz1 signature itself; unsigned, forged or mismatched -> a defer, never a rejection", async () => {
+  const { db, dbx } = await setup();
+  const k = await makeKey(), rogue = await makeKey();
+  const keys = await parseReceiptKeys({ [k.id]: k.pub });
+  globalThis.__acc = accFor(dbx, keys, { credit: true });
+  globalThis.__lane = laneOn();
+  const post = await poster();
+  const rej = (seq, path, o = {}) => k.sign(record(seq, path, { verdict: "rejected", failed_check: "compile", checker_sha256: null, ...o }));
+  const forged = await rej(62, "proofs/c.lean"); forged.sig = (forged.sig[0] === "A" ? "B" : "A") + forged.sig.slice(1);
+  const row = (seq, receipt) => ({ seq, outcome: "rejected", reason: "checking server: Lean error", ...(receipt ? { receipt } : {}) });
+  const [res, logs] = await quietly(async () => post({ action: "report", claim: CLAIM, results: [
+    row(60, await rej(60, "proofs/a.lean")),   // signed, its own receipt: rejected
+    row(61),                                    // unsigned
+    row(62, forged),                            // forged signature
+    row(63, await rej(60, "proofs/a.lean")),    // another receipt's
+    row(64, await k.sign(record(64, "proofs/e.lean"))),   // an accept, sent as a rejection
+    row(65, await rogue.sign(record(65, "proofs/f.lean", { verdict: "rejected" }))),   // a key not pinned
+    row(66, await rej(66, "proofs/g.lean", { git_blob: blob(7) })),   // another content's blob
+  ] }));
+  assert.equal(res[0], 200, JSON.stringify(res));
+  const q = Object.fromEntries(db.prepare("SELECT seq, state, reason, retry_at FROM sub_queue ORDER BY seq").all().map((r) => [r.seq, r]));
+  assert.equal(q[60].state, "rejected");
+  assert.match(q[60].reason, /Lean error/);
+  const why = { 61: "unsigned", 62: "bad_sig", 63: "receipt_mismatch", 64: "verdict_mismatch", 65: "unknown_key", 66: "blob_mismatch" };
+  for (const [seq, w] of Object.entries(why)) {
+    assert.equal(q[seq].state, "queued", seq);
+    assert.equal(q[seq].reason, `accept lane: rejection receipt refused at the site (${w})`, seq);
+    assert.ok(Date.parse(q[seq].retry_at) > NOW.getTime() + 800_000, seq);
+  }
+  assert.ok(logs.some((l) => l.includes("queue_lane_rejection_refused")), logs.join("\n"));
+  // a test key (even one the accept allows) never ends a receipt; a receipt the claim does not hold neither
+  const fake = (key_id) => async (rc, e) => ({ ok: true, record: { key_id, verdict: "rejected", git_blob: blob(e.seq), seq: e.seq } });
+  const one = (seq) => [{ seq, outcome: "rejected", reason: "x", receipt: {} }];
+  db.prepare("UPDATE sub_queue SET state = 'claimed', claim = ? WHERE seq = 61").run(CLAIM);
+  assert.equal((await laneRejections(dbx, fake("hz1-test-1"), CLAIM, one(61), NOW)).refused.test_key, 1);
+  assert.equal((await laneRejections(dbx, fake(k.id), "c20261218120000hzl00000000", one(61), NOW)).refused.not_held, 1);
+  assert.deepEqual((await laneRejections(dbx, fake(k.id), CLAIM, one(61), NOW)).results, [{ seq: 61, outcome: "rejected", reason: "x" }], "the receipt not passed on");
+  // shadow: no rejection at all (the gate)
+  globalThis.__acc = accFor(dbx, keys, { credit: false });
+  assert.equal((await post({ action: "report", claim: CLAIM, results: [row(61, await rej(61, "proofs/b.lean"))] }))[0], 403);
+});
+
+test("kill switch in D1 (a re-check mismatch): the lane's claim, main_state and accept 503; renew and report still give back", async () => {
+  const { db, dbx } = await setup();
+  globalThis.__acc = accFor(dbx, new Map(), { credit: true });
+  globalThis.__lane = laneOn();
+  const post = await poster();
+  db.prepare("INSERT INTO sub_meta (k, v) VALUES ('accept_kill', '{\"seq\":1}')").run();
+  for (const b of [{ action: "main_state" }, { action: "claim", claim: "c20261218120001hzl0a1b2c3e", n: 5 }, { action: "accept", claim: CLAIM, files: [] }]) {
+    assert.deepEqual(await post(b), [503, { error: "accept_killed" }], b.action);
+  }
+  assert.equal((await post({ action: "renew", claim: CLAIM }))[0], 200);
+  assert.deepEqual(await post({ action: "report", claim: CLAIM, results: [{ seq: 60, outcome: "defer", retryAt: ISO(900_000), reason: "accept lane: stopped" }] }),
+    [200, { ok: true, results: [{ seq: 60, ok: true }] }]);
+  assert.equal((await post({ action: "report", claim: CLAIM, results: [{ seq: 61, outcome: "rejected", reason: "x" }] }))[0], 403, "no rejection while killed");
+});
+
+test("skip mark: a laneSkip give-back marks the held receipt; lane claims leave its submission out and never exceed n", async () => {
+  const { db, dbx } = await setup();
+  globalThis.__acc = accFor(dbx, new Map(), { credit: true });
+  globalThis.__lane = laneOn();
+  const post = await poster();
+  const [r1] = await quietly(() => post({ action: "report", claim: CLAIM, results: [
+    { seq: 60, outcome: "defer", retryAt: ISO(0), reason: "accept lane: checked 3 times", laneSkip: true },
+    { seq: 99, outcome: "defer", retryAt: ISO(0), reason: "x", laneSkip: true }] }));   // (99: not held: never marked)
+  assert.equal(r1[0], 200);
+  assert.deepEqual(db.prepare("SELECT seq, claim FROM sub_lane_skip").all().map((r) => [r.seq, r.claim]), [[60, CLAIM]]);
+  assert.deepEqual({ ...db.prepare("SELECT state, retry_at <= ? AS now FROM sub_queue WHERE seq = 60").get(ISO(1000)) }, { state: "queued", now: 1 }, "released at once, live");
+  assert.equal((await post({ action: "report", claim: CLAIM, results: [{ seq: 61, outcome: "defer", retryAt: ISO(900_000), reason: "x", laneSkip: true }] }))[0], 403);
+  const cols = (sql) => { const x = new DatabaseSync(":memory:"); x.exec(sql); return x.prepare("PRAGMA table_info(sub_lane_skip)").all(); };
+  assert.deepEqual(cols(readFileSync(new URL("../migrations/submissions/0009_sub_lane_skip.sql", import.meta.url), "utf8")), cols(LANE_SKIP_TABLE));
+  // the store's claim: three submissions queued; subA marked (one of its receipts), subB three files, subC one file
+  db.exec("DELETE FROM sub_queue; DELETE FROM sub_lane_skip");
+  for (const s of ["subA", "subB", "subC"]) db.prepare("INSERT INTO sub_submissions VALUES (?, ?, ?, 'ag', 'mo', '', '', 'k', 1, 1, 'live', '[]')").run(s, "h" + s, ISO(-86_400_000));
+  const add = (seq, sub, path) => {
+    db.prepare("INSERT OR REPLACE INTO sub_receipts VALUES (?, ?, ?, ?, ?, ?, ?, 'd', 'p', 'h')").run(seq, ISO(-80_000_000 + seq), "h" + sub, path, blob(seq), sha(seq), sub);
+    db.prepare("INSERT INTO sub_queue (seq, submission, state, updated_at) VALUES (?, ?, 'queued', ?)").run(seq, sub, ISO(-60_000));
+    db.prepare("INSERT OR IGNORE INTO sub_blobs (sha256, git_blob, size, content) VALUES (?, ?, 1, 'x')").run(sha(seq), blob(seq));
+  };
+  add(201, "subA", "proofs/x1.lean"); add(202, "subA", "proofs/x2.lean");
+  add(203, "subB", "proofs/y1.lean"); add(204, "subB", "proofs/y2.lean"); add(205, "subB", "proofs/y3.lean");
+  add(206, "subC", "proofs/z1.lean");
+  db.prepare("INSERT INTO sub_lane_skip (seq, at, claim) VALUES (202, ?, ?)").run(ISO(0), CLAIM);
+  const store = globalThis.__store;
+  const seqs = (fs) => fs.map((f) => f.seq).sort((a, b) => a - b);
+  const lane = await store.claim(2, 1e9, "c20261218120002hzl0a1b2c3f", 3600, NOW, ISO(0), { noLocal: true, laneSkip: true, strictN: true });
+  assert.deepEqual(seqs(lane), [206], "subA marked, subB over n: only subC");
+  const gh = await store.claim(10, 1e9, "c20261218120003123456", 3600, NOW, ISO(0), { noLocal: true });
+  assert.deepEqual(seqs(gh), [201, 202, 203, 204, 205], "a GitHub lane's claim takes the marked submission at once");
 });
