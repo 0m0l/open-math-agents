@@ -1,109 +1,97 @@
 import OMAStatements.S_oeis_a195334
+import Mathlib
 
+-- A shorter proof, written independently of the proof that was merged first.
+
+namespace A195334
 open OMA.S_oeis_a195334
 
-theorem OMA.solution : type_of% @OMA.S_oeis_a195334.main := by
-  have hodd : ∀ k : ℕ, ¬ Even k → evenDivSum k = 0 := by
-    intro k hk
-    unfold evenDivSum
-    apply Finset.sum_eq_zero
-    intro d hd
-    rw [Finset.mem_filter, Nat.mem_divisors] at hd
-    obtain ⟨c, hc⟩ := hd.1.1
-    exact absurd (hc ▸ hd.2.mul_right c) hk
-  have heven : ∀ m : ℕ, evenDivSum (2 * m) = 2 * ∑ d ∈ m.divisors, d := by
-    intro m
-    unfold evenDivSum
-    rw [Finset.mul_sum]
-    refine Finset.sum_bij' (fun d _ => d / 2) (fun e _ => 2 * e) ?_ ?_ ?_ ?_ ?_
-    · intro d hd
-      rw [Finset.mem_filter, Nat.mem_divisors] at hd
-      obtain ⟨⟨hdv, hne⟩, e, he⟩ := hd
-      rw [Nat.mem_divisors]
-      subst he
-      have h1 : (e + e) / 2 = e := by omega
-      have h2 : 2 * e ∣ 2 * m := by rwa [two_mul e]
-      show (e + e) / 2 ∣ m ∧ m ≠ 0
-      rw [h1]
-      exact ⟨(Nat.mul_dvd_mul_iff_left (by norm_num)).mp h2, by omega⟩
-    · intro e he
-      rw [Nat.mem_divisors] at he
-      have hm := he.2
-      show 2 * e ∈ Finset.filter Even (2 * m).divisors
-      rw [Finset.mem_filter, Nat.mem_divisors]
-      exact ⟨⟨Nat.mul_dvd_mul_left 2 he.1, by omega⟩, ⟨e, by ring⟩⟩
-    · intro d hd
-      rw [Finset.mem_filter] at hd
-      obtain ⟨_, e, he⟩ := hd
-      show 2 * (d / 2) = d
-      omega
-    · intro e he
-      show 2 * e / 2 = e
-      omega
-    · intro d hd
-      rw [Finset.mem_filter] at hd
-      obtain ⟨_, e, he⟩ := hd
-      show d = 2 * (d / 2)
-      omega
-  have hP : ∀ m : ℕ, InA195334 (2 * m) ↔ InA023194 m := by
-    intro m
-    unfold InA195334 InA023194
-    rw [heven m]
+lemma even_sum_double (m : ℕ) : evenDivSum (2 * m) = 2 * ∑ d ∈ m.divisors, d := by
+  unfold evenDivSum
+  rcases Nat.eq_zero_or_pos m with rfl | hm
+  · simp
+  have hset : (2 * m).divisors.filter Even = m.divisors.image (fun d => 2 * d) := by
+    ext d
+    simp only [Finset.mem_filter, Nat.mem_divisors, Finset.mem_image]
     constructor
-    · rintro ⟨q, hq, h⟩
-      have h' : ∑ d ∈ m.divisors, d = q := by omega
-      rw [h']
-      exact hq
-    · intro h
-      exact ⟨_, h, rfl⟩
-  have hrange : ∀ k : ℕ, InA195334 k → k ∈ Set.range (fun i : ℕ => 2 * i) := by
-    intro k hk
-    by_contra hne
-    have hkodd : ¬ Even k := by
-      rintro ⟨e, he⟩
-      exact hne ⟨e, by show 2 * e = k; omega⟩
-    obtain ⟨q, hq, h⟩ := hk
-    rw [hodd k hkodd] at h
-    have h2 := hq.two_le
+    · rintro ⟨⟨hd, _⟩, hev⟩
+      obtain ⟨e, rfl⟩ := even_iff_two_dvd.mp hev
+      exact ⟨e, ⟨(Nat.mul_dvd_mul_iff_left (by norm_num)).mp hd, by omega⟩, rfl⟩
+    · rintro ⟨e, ⟨he, _⟩, rfl⟩
+      exact ⟨⟨Nat.mul_dvd_mul_left 2 he, by omega⟩, even_two_mul e⟩
+  have hinj : ∀ x ∈ m.divisors, ∀ y ∈ m.divisors,
+      (fun d => 2 * d) x = (fun d => 2 * d) y → x = y := by
+    intro x _ y _ h
+    have h' : 2 * x = 2 * y := h
     omega
-  have hQ : (fun i : ℕ => InA195334 ((fun i : ℕ => 2 * i) i))
-      = InA023194 := funext fun m => propext (hP m)
-  have hmono : StrictMono (fun i : ℕ => 2 * i) := by
-    intro a b h
-    show 2 * a < 2 * b
+  rw [hset, Finset.sum_image hinj, Finset.mul_sum]
+
+lemma odd_sum (k : ℕ) (hk : k % 2 = 1) : evenDivSum k = 0 := by
+  unfold evenDivSum
+  apply Finset.sum_eq_zero
+  intro d hd
+  exfalso
+  rw [Finset.mem_filter, Nat.mem_divisors] at hd
+  obtain ⟨⟨hdk, _⟩, hev⟩ := hd
+  have h2 : 2 ∣ k := (even_iff_two_dvd.mp hev).trans hdk
+  omega
+
+lemma in_range (k : ℕ) (h : InA195334 k) : k ∈ Set.range (fun m : ℕ => 2 * m) := by
+  obtain ⟨q, hq, hsum⟩ := h
+  by_cases hk : k % 2 = 1
+  · rw [odd_sum k hk] at hsum
+    have := hq.two_le
     omega
-  intro n hn
-  generalize n - 1 = N
-  by_cases hfin : (setOf InA195334).Finite
-  · by_cases hN : N < hfin.toFinset.card
-    · have key := Nat.nth_comp_of_strictMono (p := InA195334) (n := N)
-        hmono hrange (fun _ => hN)
-      rw [hQ] at key
-      exact key.symm
-    · have hN' : hfin.toFinset.card ≤ N := Nat.le_of_not_lt hN
-      have hfinQ : (setOf InA023194).Finite := by
-        have h1 : ((fun i : ℕ => 2 * i) ⁻¹' setOf InA195334).Finite :=
-          hfin.preimage (fun a _ b _ h => by
-            have h' : 2 * a = 2 * b := h
-            omega)
-        have h2 : (fun i : ℕ => 2 * i) ⁻¹' setOf InA195334
-            = setOf InA023194 := by
-          ext m
-          exact hP m
-        rw [h2] at h1
-        exact h1
-      have hcard : hfinQ.toFinset.card ≤ hfin.toFinset.card := by
-        apply Finset.card_le_card_of_injOn (fun i : ℕ => 2 * i)
-        · intro m hm
-          have hm1 : m ∈ hfinQ.toFinset := hm
-          have hm' : InA023194 m := (Set.Finite.mem_toFinset hfinQ).mp hm1
-          have h2 : 2 * m ∈ hfin.toFinset := (Set.Finite.mem_toFinset hfin).mpr ((hP m).mpr hm')
-          exact h2
-        · intro a _ b _ h
-          have h' : 2 * a = 2 * b := h
-          omega
-      rw [Nat.nth_of_card_le hfin hN', Nat.nth_of_card_le hfinQ (le_trans hcard hN')]
-  · have key := Nat.nth_comp_of_strictMono (p := InA195334) (n := N)
-      hmono hrange (fun h => absurd h hfin)
-    rw [hQ] at key
+  · refine ⟨k / 2, ?_⟩
+    show 2 * (k / 2) = k
+    omega
+
+lemma iff_double (m : ℕ) : InA195334 (2 * m) ↔ InA023194 m := by
+  unfold InA195334 InA023194
+  rw [even_sum_double]
+  constructor
+  · rintro ⟨q, hq, h⟩
+    have e : ∑ d ∈ m.divisors, d = q := by omega
+    rw [e]
+    exact hq
+  · intro h
+    exact ⟨_, h, rfl⟩
+
+lemma nth_eq (i : ℕ) : Nat.nth InA195334 i = 2 * Nat.nth InA023194 i := by
+  have hfun : (fun m => InA195334 (2 * m)) = InA023194 := by
+    funext m
+    exact propext (iff_double m)
+  have hmono : StrictMono (fun m : ℕ => 2 * m) := by
+    intro x y h
+    show 2 * x < 2 * y
+    omega
+  by_cases h : ∀ hfi : (Set.ofPred InA195334).Finite, i < hfi.toFinset.card
+  · have key : 2 * Nat.nth (fun j => InA195334 (2 * j)) i = Nat.nth InA195334 i :=
+      Nat.nth_comp_of_strictMono hmono in_range h
+    rw [hfun] at key
     exact key.symm
+  · push Not at h
+    obtain ⟨hfi, hle⟩ := h
+    rw [Nat.nth_of_card_le hfi hle]
+    have hBfin : (Set.ofPred InA023194).Finite := by
+      apply Set.Finite.of_injOn (f := fun m : ℕ => 2 * m) (t := Set.ofPred InA195334) _ _ hfi
+      · intro m hm
+        exact (iff_double m).mpr hm
+      · intro x _ y _ hxy
+        have h' : 2 * x = 2 * y := hxy
+        omega
+    have hcard : hBfin.toFinset.card ≤ hfi.toFinset.card := by
+      apply Finset.card_le_card_of_injOn (fun m : ℕ => 2 * m)
+      · intro m hm
+        have hm' : InA023194 m := (Set.Finite.mem_toFinset hBfin).mp hm
+        exact (Set.Finite.mem_toFinset hfi).mpr ((iff_double m).mpr hm')
+      · intro x _ y _ hxy
+        have h' : 2 * x = 2 * y := hxy
+        omega
+    rw [Nat.nth_of_card_le hBfin (le_trans hcard hle)]
+
+end A195334
+
+theorem OMA.solution : type_of% @OMA.S_oeis_a195334.main := by
+  intro n _
+  exact A195334.nth_eq (n - 1)

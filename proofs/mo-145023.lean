@@ -1,50 +1,19 @@
 import OMAStatements.S_mo_145023
 import Mathlib
-
-open OMA.S_mo_145023 Filter Topology
+open OMA.S_mo_145023 Submodule
 
 theorem OMA.solution : type_of% @OMA.S_mo_145023.main := by
   intro G E T _ _ _ _ _ A hA B q χ ψ
-  let V := indLalg A B q χ ψ
-  let R (g : G) := LinearMap.funLeft E E (fun x : G => x * g)
-  have stable (g : G) (f : G → E) (hf : f ∈ V) : R g f ∈ V := by
-    constructor
-    · have h : f ∈ algSmooth A := hf.1
-      clear hf
-      induction h using Submodule.span_induction with
-      | mem f h =>
-        obtain ⟨a, ha, s, hs, rfl⟩ := h
-        apply Submodule.subset_span
-        exact ⟨_, hA a ha g, _, hs.comp_continuous (continuous_mul_const g), rfl⟩
-      | zero => simpa using (algSmooth A).zero_mem
-      | add f h _ _ hf hh => simpa using (algSmooth A).add_mem hf hh
-      | smul c f _ hf => simpa using (algSmooth A).smul_mem c hf
-    · intro b x
-      change f (b.val * x * g) = _ * f (x * g)
-      rw [mul_assoc]; exact hf.2 b (x * g)
-  let act (g : G) : V →ₗ[E] V := (R g).restrict (stable g)
-  refine ⟨⟨{ toFun := act, map_one' := ?_, map_mul' := ?_ }, fun _ _ _ => rfl⟩, ?_, ?_⟩
-  · ext f x; change f.val (x * 1) = f.val x; rw [mul_one]
-  · intro g h; ext f x; change f.val (x * (g * h)) = f.val (x * g * h); rw [mul_assoc]
-  · intro f hf x
-    have h : f ∈ algSmooth A := hf.1
-    clear hf
-    induction h using Submodule.span_induction with
-    | mem f h =>
-      obtain ⟨a, ha, s, hs, rfl⟩ := h
-      refine ⟨s x • a, A.smul_mem ha _, ?_⟩
-      filter_upwards [(hs.isOpen_fiber (s x)).mem_nhds (show x ∈ {y | s y = s x} from rfl)] with y hy
-      change a y * s y = s x * a y
-      rw [show s y = s x from hy, mul_comm]
-    | zero => exact ⟨0, A.zero_mem, .rfl⟩
-    | add a b _ _ ha hb =>
-      obtain ⟨a', ha', ea⟩ := ha; obtain ⟨b', hb', eb⟩ := hb
-      exact ⟨a' + b', A.add_mem ha' hb', ea.add eb⟩
-    | smul c a _ ha =>
-      obtain ⟨a', ha', e⟩ := ha
-      exact ⟨c • a', A.smul_mem ha' c, e.const_smul c⟩
-  · intro s hs hl a ha hA'
-    refine ⟨Submodule.subset_span ⟨a, hA', s, hl, rfl⟩, ?_⟩
-    intro b x
-    change a _ * s _ = ((χ (q b) : E) * (ψ (q b) : E)) * (a x * s x)
-    rw [ha b x, hs b x]; change ((ψ (q b) : E) * a x) * ((χ (q b) : E) * s x) = _; ring
+  have st (g : G) f (hf : f ∈ indLalg A B q χ ψ) : LinearMap.funLeft E E (· * g) f ∈ indLalg A B q χ ψ := by
+    have := mem_map_of_mem (f := LinearMap.funLeft E E (· * g)) hf.1
+    rw [algSmooth, map_span] at this
+    exact ⟨span_mono (by rintro _ ⟨_, ⟨a, ha, s, hs, rfl⟩, rfl⟩; exact ⟨_, hA a ha g, _, hs.comp_continuous (continuous_mul_const g), rfl⟩) this, fun b x => by simpa [mul_assoc] using hf.2 b (x * g)⟩
+  refine ⟨⟨⟨⟨fun g => (LinearMap.funLeft E E (· * g)).restrict (st g), ?_⟩, ?_⟩, fun _ _ _ => rfl⟩, fun f hf x => ?_, fun s hs hl a ha h => ⟨subset_span ⟨a, h, s, hl, rfl⟩, fun b x => by simp [ha b x, hs b x]; ring⟩⟩
+  · ext; simp
+  · intros; ext; simp [mul_assoc]
+  rcases hf with ⟨h, -⟩
+  induction h using span_induction with
+  | mem f h => obtain ⟨a, ha, s, hs, rfl⟩ := h; exact ⟨s x • a, A.smul_mem ha _, (hs.eventually_eq x).mono fun y hy => by simp [hy, mul_comm]⟩
+  | zero => exact ⟨0, A.zero_mem, .rfl⟩
+  | add _ _ _ _ h k => obtain ⟨a, ha, e⟩ := h; obtain ⟨b, hb, f⟩ := k; exact ⟨a + b, A.add_mem ha hb, e.add f⟩
+  | smul c _ _ h => obtain ⟨a, ha, e⟩ := h; exact ⟨c • a, A.smul_mem ha c, e.const_smul c⟩
