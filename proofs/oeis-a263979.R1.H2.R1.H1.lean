@@ -1,6 +1,9 @@
 import OMAReductions.R_oeis_a263979_R1_H2_R1
 import Mathlib
-
+set_option maxHeartbeats 0 in
+section
+set_option maxRecDepth 15000 in
+section
 
 section
 namespace A263979Fixed
@@ -804,74 +807,8 @@ section
 namespace A263979Disk
 open A263979Fixed
 
-
-
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def seed1 : tableValue 1 = makeDatum 1 ∧ expGuard (seedArg (tableValue 1).l) ∧ expGuard (stepArg (tableValue 1).l) ∧ 1 ≤ mant 1 ∧ mant 1 ≤ 2 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def seed2 : tableValue 2 = makeDatum 2 ∧ expGuard (seedArg (tableValue 2).l) ∧ expGuard (stepArg (tableValue 2).l) ∧ 1 ≤ mant 2 ∧ mant 2 ≤ 2 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def seed3 : tableValue 3 = makeDatum 3 ∧ expGuard (seedArg (tableValue 3).l) ∧ expGuard (stepArg (tableValue 3).l) ∧ 1 ≤ mant 3 ∧ mant 3 ≤ 2 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def seed4 : tableValue 4 = makeDatum 4 ∧ expGuard (seedArg (tableValue 4).l) ∧ expGuard (stepArg (tableValue 4).l) ∧ 1 ≤ mant 4 ∧ mant 4 ≤ 2 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def seed5 : tableValue 5 = makeDatum 5 ∧ expGuard (seedArg (tableValue 5).l) ∧ expGuard (stepArg (tableValue 5).l) ∧ 1 ≤ mant 5 ∧ mant 5 ≤ 2 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def seed6 : tableValue 6 = makeDatum 6 ∧ expGuard (seedArg (tableValue 6).l) ∧ expGuard (stepArg (tableValue 6).l) ∧ 1 ≤ mant 6 ∧ mant 6 ≤ 2 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def seed7 : tableValue 7 = makeDatum 7 ∧ expGuard (seedArg (tableValue 7).l) ∧ expGuard (stepArg (tableValue 7).l) ∧ 1 ≤ mant 7 ∧ mant 7 ≤ 2 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def seed8 : tableValue 8 = makeDatum 8 ∧ expGuard (seedArg (tableValue 8).l) ∧ expGuard (stepArg (tableValue 8).l) ∧ 1 ≤ mant 8 ∧ mant 8 ≤ 2 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def seed9 : tableValue 9 = makeDatum 9 ∧ expGuard (seedArg (tableValue 9).l) ∧ expGuard (stepArg (tableValue 9).l) ∧ 1 ≤ mant 9 ∧ mant 9 ≤ 2 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def seed10 : tableValue 10 = makeDatum 10 ∧ expGuard (seedArg (tableValue 10).l) ∧ expGuard (stepArg (tableValue 10).l) ∧ 1 ≤ mant 10 ∧ mant 10 ≤ 2 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def seed11 : tableValue 11 = makeDatum 11 ∧ expGuard (seedArg (tableValue 11).l) ∧ expGuard (stepArg (tableValue 11).l) ∧ 1 ≤ mant 11 ∧ mant 11 ≤ 2 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def seed12 : tableValue 12 = makeDatum 12 ∧ expGuard (seedArg (tableValue 12).l) ∧ expGuard (stepArg (tableValue 12).l) ∧ 1 ≤ mant 12 ∧ mant 12 ≤ 2 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def seed13 : tableValue 13 = makeDatum 13 ∧ expGuard (seedArg (tableValue 13).l) ∧ expGuard (stepArg (tableValue 13).l) ∧ 1 ≤ mant 13 ∧ mant 13 ≤ 2 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def seed14 : tableValue 14 = makeDatum 14 ∧ expGuard (seedArg (tableValue 14).l) ∧ expGuard (stepArg (tableValue 14).l) ∧ 1 ≤ mant 14 ∧ mant 14 ≤ 2 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def seed15 : tableValue 15 = makeDatum 15 ∧ expGuard (seedArg (tableValue 15).l) ∧ expGuard (stepArg (tableValue 15).l) ∧ 1 ≤ mant 15 ∧ mant 15 ≤ 2 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def seed16 : tableValue 16 = makeDatum 16 ∧ expGuard (seedArg (tableValue 16).l) ∧ expGuard (stepArg (tableValue 16).l) ∧ 1 ≤ mant 16 ∧ mant 16 ≤ 2 := by decide +kernel
 theorem seeds0 (n : ℕ) (h0 : 1 ≤ n) (h1 : n < 17) : tableValue n = makeDatum n ∧ expGuard (seedArg (tableValue n).l) ∧ expGuard (stepArg (tableValue n).l) ∧ 1 ≤ mant n ∧ mant n ≤ 2 := by
-  interval_cases n
-  · exact seed1
-  · exact seed2
-  · exact seed3
-  · exact seed4
-  · exact seed5
-  · exact seed6
-  · exact seed7
-  · exact seed8
-  · exact seed9
-  · exact seed10
-  · exact seed11
-  · exact seed12
-  · exact seed13
-  · exact seed14
-  · exact seed15
-  · exact seed16
+  interval_cases n <;> decide +kernel
 end A263979Disk
 end
 
@@ -879,74 +816,8 @@ section
 namespace A263979Disk
 open A263979Fixed
 
-
-
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def seed17 : tableValue 17 = makeDatum 17 ∧ expGuard (seedArg (tableValue 17).l) ∧ expGuard (stepArg (tableValue 17).l) ∧ 1 ≤ mant 17 ∧ mant 17 ≤ 2 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def seed18 : tableValue 18 = makeDatum 18 ∧ expGuard (seedArg (tableValue 18).l) ∧ expGuard (stepArg (tableValue 18).l) ∧ 1 ≤ mant 18 ∧ mant 18 ≤ 2 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def seed19 : tableValue 19 = makeDatum 19 ∧ expGuard (seedArg (tableValue 19).l) ∧ expGuard (stepArg (tableValue 19).l) ∧ 1 ≤ mant 19 ∧ mant 19 ≤ 2 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def seed20 : tableValue 20 = makeDatum 20 ∧ expGuard (seedArg (tableValue 20).l) ∧ expGuard (stepArg (tableValue 20).l) ∧ 1 ≤ mant 20 ∧ mant 20 ≤ 2 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def seed21 : tableValue 21 = makeDatum 21 ∧ expGuard (seedArg (tableValue 21).l) ∧ expGuard (stepArg (tableValue 21).l) ∧ 1 ≤ mant 21 ∧ mant 21 ≤ 2 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def seed22 : tableValue 22 = makeDatum 22 ∧ expGuard (seedArg (tableValue 22).l) ∧ expGuard (stepArg (tableValue 22).l) ∧ 1 ≤ mant 22 ∧ mant 22 ≤ 2 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def seed23 : tableValue 23 = makeDatum 23 ∧ expGuard (seedArg (tableValue 23).l) ∧ expGuard (stepArg (tableValue 23).l) ∧ 1 ≤ mant 23 ∧ mant 23 ≤ 2 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def seed24 : tableValue 24 = makeDatum 24 ∧ expGuard (seedArg (tableValue 24).l) ∧ expGuard (stepArg (tableValue 24).l) ∧ 1 ≤ mant 24 ∧ mant 24 ≤ 2 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def seed25 : tableValue 25 = makeDatum 25 ∧ expGuard (seedArg (tableValue 25).l) ∧ expGuard (stepArg (tableValue 25).l) ∧ 1 ≤ mant 25 ∧ mant 25 ≤ 2 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def seed26 : tableValue 26 = makeDatum 26 ∧ expGuard (seedArg (tableValue 26).l) ∧ expGuard (stepArg (tableValue 26).l) ∧ 1 ≤ mant 26 ∧ mant 26 ≤ 2 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def seed27 : tableValue 27 = makeDatum 27 ∧ expGuard (seedArg (tableValue 27).l) ∧ expGuard (stepArg (tableValue 27).l) ∧ 1 ≤ mant 27 ∧ mant 27 ≤ 2 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def seed28 : tableValue 28 = makeDatum 28 ∧ expGuard (seedArg (tableValue 28).l) ∧ expGuard (stepArg (tableValue 28).l) ∧ 1 ≤ mant 28 ∧ mant 28 ≤ 2 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def seed29 : tableValue 29 = makeDatum 29 ∧ expGuard (seedArg (tableValue 29).l) ∧ expGuard (stepArg (tableValue 29).l) ∧ 1 ≤ mant 29 ∧ mant 29 ≤ 2 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def seed30 : tableValue 30 = makeDatum 30 ∧ expGuard (seedArg (tableValue 30).l) ∧ expGuard (stepArg (tableValue 30).l) ∧ 1 ≤ mant 30 ∧ mant 30 ≤ 2 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def seed31 : tableValue 31 = makeDatum 31 ∧ expGuard (seedArg (tableValue 31).l) ∧ expGuard (stepArg (tableValue 31).l) ∧ 1 ≤ mant 31 ∧ mant 31 ≤ 2 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def seed32 : tableValue 32 = makeDatum 32 ∧ expGuard (seedArg (tableValue 32).l) ∧ expGuard (stepArg (tableValue 32).l) ∧ 1 ≤ mant 32 ∧ mant 32 ≤ 2 := by decide +kernel
 theorem seeds1 (n : ℕ) (h0 : 17 ≤ n) (h1 : n < 33) : tableValue n = makeDatum n ∧ expGuard (seedArg (tableValue n).l) ∧ expGuard (stepArg (tableValue n).l) ∧ 1 ≤ mant n ∧ mant n ≤ 2 := by
-  interval_cases n
-  · exact seed17
-  · exact seed18
-  · exact seed19
-  · exact seed20
-  · exact seed21
-  · exact seed22
-  · exact seed23
-  · exact seed24
-  · exact seed25
-  · exact seed26
-  · exact seed27
-  · exact seed28
-  · exact seed29
-  · exact seed30
-  · exact seed31
-  · exact seed32
+  interval_cases n <;> decide +kernel
 end A263979Disk
 end
 
@@ -954,74 +825,8 @@ section
 namespace A263979Disk
 open A263979Fixed
 
-
-
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def seed33 : tableValue 33 = makeDatum 33 ∧ expGuard (seedArg (tableValue 33).l) ∧ expGuard (stepArg (tableValue 33).l) ∧ 1 ≤ mant 33 ∧ mant 33 ≤ 2 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def seed34 : tableValue 34 = makeDatum 34 ∧ expGuard (seedArg (tableValue 34).l) ∧ expGuard (stepArg (tableValue 34).l) ∧ 1 ≤ mant 34 ∧ mant 34 ≤ 2 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def seed35 : tableValue 35 = makeDatum 35 ∧ expGuard (seedArg (tableValue 35).l) ∧ expGuard (stepArg (tableValue 35).l) ∧ 1 ≤ mant 35 ∧ mant 35 ≤ 2 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def seed36 : tableValue 36 = makeDatum 36 ∧ expGuard (seedArg (tableValue 36).l) ∧ expGuard (stepArg (tableValue 36).l) ∧ 1 ≤ mant 36 ∧ mant 36 ≤ 2 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def seed37 : tableValue 37 = makeDatum 37 ∧ expGuard (seedArg (tableValue 37).l) ∧ expGuard (stepArg (tableValue 37).l) ∧ 1 ≤ mant 37 ∧ mant 37 ≤ 2 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def seed38 : tableValue 38 = makeDatum 38 ∧ expGuard (seedArg (tableValue 38).l) ∧ expGuard (stepArg (tableValue 38).l) ∧ 1 ≤ mant 38 ∧ mant 38 ≤ 2 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def seed39 : tableValue 39 = makeDatum 39 ∧ expGuard (seedArg (tableValue 39).l) ∧ expGuard (stepArg (tableValue 39).l) ∧ 1 ≤ mant 39 ∧ mant 39 ≤ 2 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def seed40 : tableValue 40 = makeDatum 40 ∧ expGuard (seedArg (tableValue 40).l) ∧ expGuard (stepArg (tableValue 40).l) ∧ 1 ≤ mant 40 ∧ mant 40 ≤ 2 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def seed41 : tableValue 41 = makeDatum 41 ∧ expGuard (seedArg (tableValue 41).l) ∧ expGuard (stepArg (tableValue 41).l) ∧ 1 ≤ mant 41 ∧ mant 41 ≤ 2 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def seed42 : tableValue 42 = makeDatum 42 ∧ expGuard (seedArg (tableValue 42).l) ∧ expGuard (stepArg (tableValue 42).l) ∧ 1 ≤ mant 42 ∧ mant 42 ≤ 2 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def seed43 : tableValue 43 = makeDatum 43 ∧ expGuard (seedArg (tableValue 43).l) ∧ expGuard (stepArg (tableValue 43).l) ∧ 1 ≤ mant 43 ∧ mant 43 ≤ 2 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def seed44 : tableValue 44 = makeDatum 44 ∧ expGuard (seedArg (tableValue 44).l) ∧ expGuard (stepArg (tableValue 44).l) ∧ 1 ≤ mant 44 ∧ mant 44 ≤ 2 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def seed45 : tableValue 45 = makeDatum 45 ∧ expGuard (seedArg (tableValue 45).l) ∧ expGuard (stepArg (tableValue 45).l) ∧ 1 ≤ mant 45 ∧ mant 45 ≤ 2 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def seed46 : tableValue 46 = makeDatum 46 ∧ expGuard (seedArg (tableValue 46).l) ∧ expGuard (stepArg (tableValue 46).l) ∧ 1 ≤ mant 46 ∧ mant 46 ≤ 2 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def seed47 : tableValue 47 = makeDatum 47 ∧ expGuard (seedArg (tableValue 47).l) ∧ expGuard (stepArg (tableValue 47).l) ∧ 1 ≤ mant 47 ∧ mant 47 ≤ 2 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def seed48 : tableValue 48 = makeDatum 48 ∧ expGuard (seedArg (tableValue 48).l) ∧ expGuard (stepArg (tableValue 48).l) ∧ 1 ≤ mant 48 ∧ mant 48 ≤ 2 := by decide +kernel
 theorem seeds2 (n : ℕ) (h0 : 33 ≤ n) (h1 : n < 49) : tableValue n = makeDatum n ∧ expGuard (seedArg (tableValue n).l) ∧ expGuard (stepArg (tableValue n).l) ∧ 1 ≤ mant n ∧ mant n ≤ 2 := by
-  interval_cases n
-  · exact seed33
-  · exact seed34
-  · exact seed35
-  · exact seed36
-  · exact seed37
-  · exact seed38
-  · exact seed39
-  · exact seed40
-  · exact seed41
-  · exact seed42
-  · exact seed43
-  · exact seed44
-  · exact seed45
-  · exact seed46
-  · exact seed47
-  · exact seed48
+  interval_cases n <;> decide +kernel
 end A263979Disk
 end
 
@@ -1029,74 +834,8 @@ section
 namespace A263979Disk
 open A263979Fixed
 
-
-
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def seed49 : tableValue 49 = makeDatum 49 ∧ expGuard (seedArg (tableValue 49).l) ∧ expGuard (stepArg (tableValue 49).l) ∧ 1 ≤ mant 49 ∧ mant 49 ≤ 2 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def seed50 : tableValue 50 = makeDatum 50 ∧ expGuard (seedArg (tableValue 50).l) ∧ expGuard (stepArg (tableValue 50).l) ∧ 1 ≤ mant 50 ∧ mant 50 ≤ 2 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def seed51 : tableValue 51 = makeDatum 51 ∧ expGuard (seedArg (tableValue 51).l) ∧ expGuard (stepArg (tableValue 51).l) ∧ 1 ≤ mant 51 ∧ mant 51 ≤ 2 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def seed52 : tableValue 52 = makeDatum 52 ∧ expGuard (seedArg (tableValue 52).l) ∧ expGuard (stepArg (tableValue 52).l) ∧ 1 ≤ mant 52 ∧ mant 52 ≤ 2 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def seed53 : tableValue 53 = makeDatum 53 ∧ expGuard (seedArg (tableValue 53).l) ∧ expGuard (stepArg (tableValue 53).l) ∧ 1 ≤ mant 53 ∧ mant 53 ≤ 2 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def seed54 : tableValue 54 = makeDatum 54 ∧ expGuard (seedArg (tableValue 54).l) ∧ expGuard (stepArg (tableValue 54).l) ∧ 1 ≤ mant 54 ∧ mant 54 ≤ 2 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def seed55 : tableValue 55 = makeDatum 55 ∧ expGuard (seedArg (tableValue 55).l) ∧ expGuard (stepArg (tableValue 55).l) ∧ 1 ≤ mant 55 ∧ mant 55 ≤ 2 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def seed56 : tableValue 56 = makeDatum 56 ∧ expGuard (seedArg (tableValue 56).l) ∧ expGuard (stepArg (tableValue 56).l) ∧ 1 ≤ mant 56 ∧ mant 56 ≤ 2 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def seed57 : tableValue 57 = makeDatum 57 ∧ expGuard (seedArg (tableValue 57).l) ∧ expGuard (stepArg (tableValue 57).l) ∧ 1 ≤ mant 57 ∧ mant 57 ≤ 2 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def seed58 : tableValue 58 = makeDatum 58 ∧ expGuard (seedArg (tableValue 58).l) ∧ expGuard (stepArg (tableValue 58).l) ∧ 1 ≤ mant 58 ∧ mant 58 ≤ 2 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def seed59 : tableValue 59 = makeDatum 59 ∧ expGuard (seedArg (tableValue 59).l) ∧ expGuard (stepArg (tableValue 59).l) ∧ 1 ≤ mant 59 ∧ mant 59 ≤ 2 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def seed60 : tableValue 60 = makeDatum 60 ∧ expGuard (seedArg (tableValue 60).l) ∧ expGuard (stepArg (tableValue 60).l) ∧ 1 ≤ mant 60 ∧ mant 60 ≤ 2 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def seed61 : tableValue 61 = makeDatum 61 ∧ expGuard (seedArg (tableValue 61).l) ∧ expGuard (stepArg (tableValue 61).l) ∧ 1 ≤ mant 61 ∧ mant 61 ≤ 2 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def seed62 : tableValue 62 = makeDatum 62 ∧ expGuard (seedArg (tableValue 62).l) ∧ expGuard (stepArg (tableValue 62).l) ∧ 1 ≤ mant 62 ∧ mant 62 ≤ 2 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def seed63 : tableValue 63 = makeDatum 63 ∧ expGuard (seedArg (tableValue 63).l) ∧ expGuard (stepArg (tableValue 63).l) ∧ 1 ≤ mant 63 ∧ mant 63 ≤ 2 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def seed64 : tableValue 64 = makeDatum 64 ∧ expGuard (seedArg (tableValue 64).l) ∧ expGuard (stepArg (tableValue 64).l) ∧ 1 ≤ mant 64 ∧ mant 64 ≤ 2 := by decide +kernel
 theorem seeds3 (n : ℕ) (h0 : 49 ≤ n) (h1 : n < 65) : tableValue n = makeDatum n ∧ expGuard (seedArg (tableValue n).l) ∧ expGuard (stepArg (tableValue n).l) ∧ 1 ≤ mant n ∧ mant n ≤ 2 := by
-  interval_cases n
-  · exact seed49
-  · exact seed50
-  · exact seed51
-  · exact seed52
-  · exact seed53
-  · exact seed54
-  · exact seed55
-  · exact seed56
-  · exact seed57
-  · exact seed58
-  · exact seed59
-  · exact seed60
-  · exact seed61
-  · exact seed62
-  · exact seed63
-  · exact seed64
+  interval_cases n <;> decide +kernel
 end A263979Disk
 end
 
@@ -1104,74 +843,8 @@ section
 namespace A263979Disk
 open A263979Fixed
 
-
-
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def seed65 : tableValue 65 = makeDatum 65 ∧ expGuard (seedArg (tableValue 65).l) ∧ expGuard (stepArg (tableValue 65).l) ∧ 1 ≤ mant 65 ∧ mant 65 ≤ 2 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def seed66 : tableValue 66 = makeDatum 66 ∧ expGuard (seedArg (tableValue 66).l) ∧ expGuard (stepArg (tableValue 66).l) ∧ 1 ≤ mant 66 ∧ mant 66 ≤ 2 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def seed67 : tableValue 67 = makeDatum 67 ∧ expGuard (seedArg (tableValue 67).l) ∧ expGuard (stepArg (tableValue 67).l) ∧ 1 ≤ mant 67 ∧ mant 67 ≤ 2 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def seed68 : tableValue 68 = makeDatum 68 ∧ expGuard (seedArg (tableValue 68).l) ∧ expGuard (stepArg (tableValue 68).l) ∧ 1 ≤ mant 68 ∧ mant 68 ≤ 2 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def seed69 : tableValue 69 = makeDatum 69 ∧ expGuard (seedArg (tableValue 69).l) ∧ expGuard (stepArg (tableValue 69).l) ∧ 1 ≤ mant 69 ∧ mant 69 ≤ 2 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def seed70 : tableValue 70 = makeDatum 70 ∧ expGuard (seedArg (tableValue 70).l) ∧ expGuard (stepArg (tableValue 70).l) ∧ 1 ≤ mant 70 ∧ mant 70 ≤ 2 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def seed71 : tableValue 71 = makeDatum 71 ∧ expGuard (seedArg (tableValue 71).l) ∧ expGuard (stepArg (tableValue 71).l) ∧ 1 ≤ mant 71 ∧ mant 71 ≤ 2 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def seed72 : tableValue 72 = makeDatum 72 ∧ expGuard (seedArg (tableValue 72).l) ∧ expGuard (stepArg (tableValue 72).l) ∧ 1 ≤ mant 72 ∧ mant 72 ≤ 2 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def seed73 : tableValue 73 = makeDatum 73 ∧ expGuard (seedArg (tableValue 73).l) ∧ expGuard (stepArg (tableValue 73).l) ∧ 1 ≤ mant 73 ∧ mant 73 ≤ 2 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def seed74 : tableValue 74 = makeDatum 74 ∧ expGuard (seedArg (tableValue 74).l) ∧ expGuard (stepArg (tableValue 74).l) ∧ 1 ≤ mant 74 ∧ mant 74 ≤ 2 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def seed75 : tableValue 75 = makeDatum 75 ∧ expGuard (seedArg (tableValue 75).l) ∧ expGuard (stepArg (tableValue 75).l) ∧ 1 ≤ mant 75 ∧ mant 75 ≤ 2 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def seed76 : tableValue 76 = makeDatum 76 ∧ expGuard (seedArg (tableValue 76).l) ∧ expGuard (stepArg (tableValue 76).l) ∧ 1 ≤ mant 76 ∧ mant 76 ≤ 2 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def seed77 : tableValue 77 = makeDatum 77 ∧ expGuard (seedArg (tableValue 77).l) ∧ expGuard (stepArg (tableValue 77).l) ∧ 1 ≤ mant 77 ∧ mant 77 ≤ 2 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def seed78 : tableValue 78 = makeDatum 78 ∧ expGuard (seedArg (tableValue 78).l) ∧ expGuard (stepArg (tableValue 78).l) ∧ 1 ≤ mant 78 ∧ mant 78 ≤ 2 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def seed79 : tableValue 79 = makeDatum 79 ∧ expGuard (seedArg (tableValue 79).l) ∧ expGuard (stepArg (tableValue 79).l) ∧ 1 ≤ mant 79 ∧ mant 79 ≤ 2 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def seed80 : tableValue 80 = makeDatum 80 ∧ expGuard (seedArg (tableValue 80).l) ∧ expGuard (stepArg (tableValue 80).l) ∧ 1 ≤ mant 80 ∧ mant 80 ≤ 2 := by decide +kernel
 theorem seeds4 (n : ℕ) (h0 : 65 ≤ n) (h1 : n < 81) : tableValue n = makeDatum n ∧ expGuard (seedArg (tableValue n).l) ∧ expGuard (stepArg (tableValue n).l) ∧ 1 ≤ mant n ∧ mant n ≤ 2 := by
-  interval_cases n
-  · exact seed65
-  · exact seed66
-  · exact seed67
-  · exact seed68
-  · exact seed69
-  · exact seed70
-  · exact seed71
-  · exact seed72
-  · exact seed73
-  · exact seed74
-  · exact seed75
-  · exact seed76
-  · exact seed77
-  · exact seed78
-  · exact seed79
-  · exact seed80
+  interval_cases n <;> decide +kernel
 end A263979Disk
 end
 
@@ -1179,74 +852,8 @@ section
 namespace A263979Disk
 open A263979Fixed
 
-
-
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def seed81 : tableValue 81 = makeDatum 81 ∧ expGuard (seedArg (tableValue 81).l) ∧ expGuard (stepArg (tableValue 81).l) ∧ 1 ≤ mant 81 ∧ mant 81 ≤ 2 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def seed82 : tableValue 82 = makeDatum 82 ∧ expGuard (seedArg (tableValue 82).l) ∧ expGuard (stepArg (tableValue 82).l) ∧ 1 ≤ mant 82 ∧ mant 82 ≤ 2 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def seed83 : tableValue 83 = makeDatum 83 ∧ expGuard (seedArg (tableValue 83).l) ∧ expGuard (stepArg (tableValue 83).l) ∧ 1 ≤ mant 83 ∧ mant 83 ≤ 2 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def seed84 : tableValue 84 = makeDatum 84 ∧ expGuard (seedArg (tableValue 84).l) ∧ expGuard (stepArg (tableValue 84).l) ∧ 1 ≤ mant 84 ∧ mant 84 ≤ 2 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def seed85 : tableValue 85 = makeDatum 85 ∧ expGuard (seedArg (tableValue 85).l) ∧ expGuard (stepArg (tableValue 85).l) ∧ 1 ≤ mant 85 ∧ mant 85 ≤ 2 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def seed86 : tableValue 86 = makeDatum 86 ∧ expGuard (seedArg (tableValue 86).l) ∧ expGuard (stepArg (tableValue 86).l) ∧ 1 ≤ mant 86 ∧ mant 86 ≤ 2 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def seed87 : tableValue 87 = makeDatum 87 ∧ expGuard (seedArg (tableValue 87).l) ∧ expGuard (stepArg (tableValue 87).l) ∧ 1 ≤ mant 87 ∧ mant 87 ≤ 2 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def seed88 : tableValue 88 = makeDatum 88 ∧ expGuard (seedArg (tableValue 88).l) ∧ expGuard (stepArg (tableValue 88).l) ∧ 1 ≤ mant 88 ∧ mant 88 ≤ 2 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def seed89 : tableValue 89 = makeDatum 89 ∧ expGuard (seedArg (tableValue 89).l) ∧ expGuard (stepArg (tableValue 89).l) ∧ 1 ≤ mant 89 ∧ mant 89 ≤ 2 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def seed90 : tableValue 90 = makeDatum 90 ∧ expGuard (seedArg (tableValue 90).l) ∧ expGuard (stepArg (tableValue 90).l) ∧ 1 ≤ mant 90 ∧ mant 90 ≤ 2 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def seed91 : tableValue 91 = makeDatum 91 ∧ expGuard (seedArg (tableValue 91).l) ∧ expGuard (stepArg (tableValue 91).l) ∧ 1 ≤ mant 91 ∧ mant 91 ≤ 2 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def seed92 : tableValue 92 = makeDatum 92 ∧ expGuard (seedArg (tableValue 92).l) ∧ expGuard (stepArg (tableValue 92).l) ∧ 1 ≤ mant 92 ∧ mant 92 ≤ 2 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def seed93 : tableValue 93 = makeDatum 93 ∧ expGuard (seedArg (tableValue 93).l) ∧ expGuard (stepArg (tableValue 93).l) ∧ 1 ≤ mant 93 ∧ mant 93 ≤ 2 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def seed94 : tableValue 94 = makeDatum 94 ∧ expGuard (seedArg (tableValue 94).l) ∧ expGuard (stepArg (tableValue 94).l) ∧ 1 ≤ mant 94 ∧ mant 94 ≤ 2 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def seed95 : tableValue 95 = makeDatum 95 ∧ expGuard (seedArg (tableValue 95).l) ∧ expGuard (stepArg (tableValue 95).l) ∧ 1 ≤ mant 95 ∧ mant 95 ≤ 2 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def seed96 : tableValue 96 = makeDatum 96 ∧ expGuard (seedArg (tableValue 96).l) ∧ expGuard (stepArg (tableValue 96).l) ∧ 1 ≤ mant 96 ∧ mant 96 ≤ 2 := by decide +kernel
 theorem seeds5 (n : ℕ) (h0 : 81 ≤ n) (h1 : n < 97) : tableValue n = makeDatum n ∧ expGuard (seedArg (tableValue n).l) ∧ expGuard (stepArg (tableValue n).l) ∧ 1 ≤ mant n ∧ mant n ≤ 2 := by
-  interval_cases n
-  · exact seed81
-  · exact seed82
-  · exact seed83
-  · exact seed84
-  · exact seed85
-  · exact seed86
-  · exact seed87
-  · exact seed88
-  · exact seed89
-  · exact seed90
-  · exact seed91
-  · exact seed92
-  · exact seed93
-  · exact seed94
-  · exact seed95
-  · exact seed96
+  interval_cases n <;> decide +kernel
 end A263979Disk
 end
 
@@ -1254,74 +861,8 @@ section
 namespace A263979Disk
 open A263979Fixed
 
-
-
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def seed97 : tableValue 97 = makeDatum 97 ∧ expGuard (seedArg (tableValue 97).l) ∧ expGuard (stepArg (tableValue 97).l) ∧ 1 ≤ mant 97 ∧ mant 97 ≤ 2 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def seed98 : tableValue 98 = makeDatum 98 ∧ expGuard (seedArg (tableValue 98).l) ∧ expGuard (stepArg (tableValue 98).l) ∧ 1 ≤ mant 98 ∧ mant 98 ≤ 2 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def seed99 : tableValue 99 = makeDatum 99 ∧ expGuard (seedArg (tableValue 99).l) ∧ expGuard (stepArg (tableValue 99).l) ∧ 1 ≤ mant 99 ∧ mant 99 ≤ 2 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def seed100 : tableValue 100 = makeDatum 100 ∧ expGuard (seedArg (tableValue 100).l) ∧ expGuard (stepArg (tableValue 100).l) ∧ 1 ≤ mant 100 ∧ mant 100 ≤ 2 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def seed101 : tableValue 101 = makeDatum 101 ∧ expGuard (seedArg (tableValue 101).l) ∧ expGuard (stepArg (tableValue 101).l) ∧ 1 ≤ mant 101 ∧ mant 101 ≤ 2 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def seed102 : tableValue 102 = makeDatum 102 ∧ expGuard (seedArg (tableValue 102).l) ∧ expGuard (stepArg (tableValue 102).l) ∧ 1 ≤ mant 102 ∧ mant 102 ≤ 2 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def seed103 : tableValue 103 = makeDatum 103 ∧ expGuard (seedArg (tableValue 103).l) ∧ expGuard (stepArg (tableValue 103).l) ∧ 1 ≤ mant 103 ∧ mant 103 ≤ 2 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def seed104 : tableValue 104 = makeDatum 104 ∧ expGuard (seedArg (tableValue 104).l) ∧ expGuard (stepArg (tableValue 104).l) ∧ 1 ≤ mant 104 ∧ mant 104 ≤ 2 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def seed105 : tableValue 105 = makeDatum 105 ∧ expGuard (seedArg (tableValue 105).l) ∧ expGuard (stepArg (tableValue 105).l) ∧ 1 ≤ mant 105 ∧ mant 105 ≤ 2 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def seed106 : tableValue 106 = makeDatum 106 ∧ expGuard (seedArg (tableValue 106).l) ∧ expGuard (stepArg (tableValue 106).l) ∧ 1 ≤ mant 106 ∧ mant 106 ≤ 2 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def seed107 : tableValue 107 = makeDatum 107 ∧ expGuard (seedArg (tableValue 107).l) ∧ expGuard (stepArg (tableValue 107).l) ∧ 1 ≤ mant 107 ∧ mant 107 ≤ 2 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def seed108 : tableValue 108 = makeDatum 108 ∧ expGuard (seedArg (tableValue 108).l) ∧ expGuard (stepArg (tableValue 108).l) ∧ 1 ≤ mant 108 ∧ mant 108 ≤ 2 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def seed109 : tableValue 109 = makeDatum 109 ∧ expGuard (seedArg (tableValue 109).l) ∧ expGuard (stepArg (tableValue 109).l) ∧ 1 ≤ mant 109 ∧ mant 109 ≤ 2 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def seed110 : tableValue 110 = makeDatum 110 ∧ expGuard (seedArg (tableValue 110).l) ∧ expGuard (stepArg (tableValue 110).l) ∧ 1 ≤ mant 110 ∧ mant 110 ≤ 2 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def seed111 : tableValue 111 = makeDatum 111 ∧ expGuard (seedArg (tableValue 111).l) ∧ expGuard (stepArg (tableValue 111).l) ∧ 1 ≤ mant 111 ∧ mant 111 ≤ 2 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def seed112 : tableValue 112 = makeDatum 112 ∧ expGuard (seedArg (tableValue 112).l) ∧ expGuard (stepArg (tableValue 112).l) ∧ 1 ≤ mant 112 ∧ mant 112 ≤ 2 := by decide +kernel
 theorem seeds6 (n : ℕ) (h0 : 97 ≤ n) (h1 : n < 113) : tableValue n = makeDatum n ∧ expGuard (seedArg (tableValue n).l) ∧ expGuard (stepArg (tableValue n).l) ∧ 1 ≤ mant n ∧ mant n ≤ 2 := by
-  interval_cases n
-  · exact seed97
-  · exact seed98
-  · exact seed99
-  · exact seed100
-  · exact seed101
-  · exact seed102
-  · exact seed103
-  · exact seed104
-  · exact seed105
-  · exact seed106
-  · exact seed107
-  · exact seed108
-  · exact seed109
-  · exact seed110
-  · exact seed111
-  · exact seed112
+  interval_cases n <;> decide +kernel
 end A263979Disk
 end
 
@@ -1329,74 +870,8 @@ section
 namespace A263979Disk
 open A263979Fixed
 
-
-
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def seed113 : tableValue 113 = makeDatum 113 ∧ expGuard (seedArg (tableValue 113).l) ∧ expGuard (stepArg (tableValue 113).l) ∧ 1 ≤ mant 113 ∧ mant 113 ≤ 2 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def seed114 : tableValue 114 = makeDatum 114 ∧ expGuard (seedArg (tableValue 114).l) ∧ expGuard (stepArg (tableValue 114).l) ∧ 1 ≤ mant 114 ∧ mant 114 ≤ 2 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def seed115 : tableValue 115 = makeDatum 115 ∧ expGuard (seedArg (tableValue 115).l) ∧ expGuard (stepArg (tableValue 115).l) ∧ 1 ≤ mant 115 ∧ mant 115 ≤ 2 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def seed116 : tableValue 116 = makeDatum 116 ∧ expGuard (seedArg (tableValue 116).l) ∧ expGuard (stepArg (tableValue 116).l) ∧ 1 ≤ mant 116 ∧ mant 116 ≤ 2 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def seed117 : tableValue 117 = makeDatum 117 ∧ expGuard (seedArg (tableValue 117).l) ∧ expGuard (stepArg (tableValue 117).l) ∧ 1 ≤ mant 117 ∧ mant 117 ≤ 2 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def seed118 : tableValue 118 = makeDatum 118 ∧ expGuard (seedArg (tableValue 118).l) ∧ expGuard (stepArg (tableValue 118).l) ∧ 1 ≤ mant 118 ∧ mant 118 ≤ 2 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def seed119 : tableValue 119 = makeDatum 119 ∧ expGuard (seedArg (tableValue 119).l) ∧ expGuard (stepArg (tableValue 119).l) ∧ 1 ≤ mant 119 ∧ mant 119 ≤ 2 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def seed120 : tableValue 120 = makeDatum 120 ∧ expGuard (seedArg (tableValue 120).l) ∧ expGuard (stepArg (tableValue 120).l) ∧ 1 ≤ mant 120 ∧ mant 120 ≤ 2 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def seed121 : tableValue 121 = makeDatum 121 ∧ expGuard (seedArg (tableValue 121).l) ∧ expGuard (stepArg (tableValue 121).l) ∧ 1 ≤ mant 121 ∧ mant 121 ≤ 2 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def seed122 : tableValue 122 = makeDatum 122 ∧ expGuard (seedArg (tableValue 122).l) ∧ expGuard (stepArg (tableValue 122).l) ∧ 1 ≤ mant 122 ∧ mant 122 ≤ 2 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def seed123 : tableValue 123 = makeDatum 123 ∧ expGuard (seedArg (tableValue 123).l) ∧ expGuard (stepArg (tableValue 123).l) ∧ 1 ≤ mant 123 ∧ mant 123 ≤ 2 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def seed124 : tableValue 124 = makeDatum 124 ∧ expGuard (seedArg (tableValue 124).l) ∧ expGuard (stepArg (tableValue 124).l) ∧ 1 ≤ mant 124 ∧ mant 124 ≤ 2 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def seed125 : tableValue 125 = makeDatum 125 ∧ expGuard (seedArg (tableValue 125).l) ∧ expGuard (stepArg (tableValue 125).l) ∧ 1 ≤ mant 125 ∧ mant 125 ≤ 2 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def seed126 : tableValue 126 = makeDatum 126 ∧ expGuard (seedArg (tableValue 126).l) ∧ expGuard (stepArg (tableValue 126).l) ∧ 1 ≤ mant 126 ∧ mant 126 ≤ 2 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def seed127 : tableValue 127 = makeDatum 127 ∧ expGuard (seedArg (tableValue 127).l) ∧ expGuard (stepArg (tableValue 127).l) ∧ 1 ≤ mant 127 ∧ mant 127 ≤ 2 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def seed128 : tableValue 128 = makeDatum 128 ∧ expGuard (seedArg (tableValue 128).l) ∧ expGuard (stepArg (tableValue 128).l) ∧ 1 ≤ mant 128 ∧ mant 128 ≤ 2 := by decide +kernel
 theorem seeds7 (n : ℕ) (h0 : 113 ≤ n) (h1 : n < 129) : tableValue n = makeDatum n ∧ expGuard (seedArg (tableValue n).l) ∧ expGuard (stepArg (tableValue n).l) ∧ 1 ≤ mant n ∧ mant n ≤ 2 := by
-  interval_cases n
-  · exact seed113
-  · exact seed114
-  · exact seed115
-  · exact seed116
-  · exact seed117
-  · exact seed118
-  · exact seed119
-  · exact seed120
-  · exact seed121
-  · exact seed122
-  · exact seed123
-  · exact seed124
-  · exact seed125
-  · exact seed126
-  · exact seed127
-  · exact seed128
+  interval_cases n <;> decide +kernel
 end A263979Disk
 end
 
@@ -1404,22 +879,8 @@ section
 namespace A263979Disk
 open A263979Fixed
 
-
-
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def seed129 : tableValue 129 = makeDatum 129 ∧ expGuard (seedArg (tableValue 129).l) ∧ expGuard (stepArg (tableValue 129).l) ∧ 1 ≤ mant 129 ∧ mant 129 ≤ 2 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def seed130 : tableValue 130 = makeDatum 130 ∧ expGuard (seedArg (tableValue 130).l) ∧ expGuard (stepArg (tableValue 130).l) ∧ 1 ≤ mant 130 ∧ mant 130 ≤ 2 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def seed131 : tableValue 131 = makeDatum 131 ∧ expGuard (seedArg (tableValue 131).l) ∧ expGuard (stepArg (tableValue 131).l) ∧ 1 ≤ mant 131 ∧ mant 131 ≤ 2 := by decide +kernel
 theorem seeds8 (n : ℕ) (h0 : 129 ≤ n) (h1 : n < 132) : tableValue n = makeDatum n ∧ expGuard (seedArg (tableValue n).l) ∧ expGuard (stepArg (tableValue n).l) ∧ 1 ≤ mant n ∧ mant n ≤ 2 := by
-  interval_cases n
-  · exact seed129
-  · exact seed130
-  · exact seed131
+  interval_cases n <;> decide +kernel
 end A263979Disk
 end
 
@@ -1450,50 +911,8 @@ section
 namespace A263979Disk
 open A263979Fixed
 
-
-
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def pass0 : validDisk tableValue 0 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def pass1 : validDisk tableValue 1 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def pass2 : validDisk tableValue 2 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def pass3 : validDisk tableValue 3 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def pass4 : validDisk tableValue 4 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def pass5 : validDisk tableValue 5 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def pass6 : validDisk tableValue 6 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def pass7 : validDisk tableValue 7 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def pass8 : validDisk tableValue 8 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def pass9 : validDisk tableValue 9 := by decide +kernel
 theorem guards0 (n : ℕ) (h0 : 0 ≤ n) (h1 : n < 10) : validDisk tableValue n := by
-  interval_cases n
-  · exact pass0
-  · exact pass1
-  · exact pass2
-  · exact pass3
-  · exact pass4
-  · exact pass5
-  · exact pass6
-  · exact pass7
-  · exact pass8
-  · exact pass9
+  interval_cases n <;> decide +kernel
 end A263979Disk
 end
 
@@ -1501,50 +920,8 @@ section
 namespace A263979Disk
 open A263979Fixed
 
-
-
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def pass10 : validDisk tableValue 10 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def pass11 : validDisk tableValue 11 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def pass12 : validDisk tableValue 12 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def pass13 : validDisk tableValue 13 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def pass14 : validDisk tableValue 14 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def pass15 : validDisk tableValue 15 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def pass16 : validDisk tableValue 16 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def pass17 : validDisk tableValue 17 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def pass18 : validDisk tableValue 18 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def pass19 : validDisk tableValue 19 := by decide +kernel
 theorem guards1 (n : ℕ) (h0 : 10 ≤ n) (h1 : n < 20) : validDisk tableValue n := by
-  interval_cases n
-  · exact pass10
-  · exact pass11
-  · exact pass12
-  · exact pass13
-  · exact pass14
-  · exact pass15
-  · exact pass16
-  · exact pass17
-  · exact pass18
-  · exact pass19
+  interval_cases n <;> decide +kernel
 end A263979Disk
 end
 
@@ -1552,50 +929,8 @@ section
 namespace A263979Disk
 open A263979Fixed
 
-
-
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def pass20 : validDisk tableValue 20 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def pass21 : validDisk tableValue 21 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def pass22 : validDisk tableValue 22 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def pass23 : validDisk tableValue 23 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def pass24 : validDisk tableValue 24 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def pass25 : validDisk tableValue 25 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def pass26 : validDisk tableValue 26 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def pass27 : validDisk tableValue 27 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def pass28 : validDisk tableValue 28 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def pass29 : validDisk tableValue 29 := by decide +kernel
 theorem guards2 (n : ℕ) (h0 : 20 ≤ n) (h1 : n < 30) : validDisk tableValue n := by
-  interval_cases n
-  · exact pass20
-  · exact pass21
-  · exact pass22
-  · exact pass23
-  · exact pass24
-  · exact pass25
-  · exact pass26
-  · exact pass27
-  · exact pass28
-  · exact pass29
+  interval_cases n <;> decide +kernel
 end A263979Disk
 end
 
@@ -1603,50 +938,8 @@ section
 namespace A263979Disk
 open A263979Fixed
 
-
-
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def pass30 : validDisk tableValue 30 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def pass31 : validDisk tableValue 31 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def pass32 : validDisk tableValue 32 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def pass33 : validDisk tableValue 33 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def pass34 : validDisk tableValue 34 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def pass35 : validDisk tableValue 35 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def pass36 : validDisk tableValue 36 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def pass37 : validDisk tableValue 37 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def pass38 : validDisk tableValue 38 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def pass39 : validDisk tableValue 39 := by decide +kernel
 theorem guards3 (n : ℕ) (h0 : 30 ≤ n) (h1 : n < 40) : validDisk tableValue n := by
-  interval_cases n
-  · exact pass30
-  · exact pass31
-  · exact pass32
-  · exact pass33
-  · exact pass34
-  · exact pass35
-  · exact pass36
-  · exact pass37
-  · exact pass38
-  · exact pass39
+  interval_cases n <;> decide +kernel
 end A263979Disk
 end
 
@@ -1654,50 +947,8 @@ section
 namespace A263979Disk
 open A263979Fixed
 
-
-
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def pass40 : validDisk tableValue 40 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def pass41 : validDisk tableValue 41 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def pass42 : validDisk tableValue 42 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def pass43 : validDisk tableValue 43 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def pass44 : validDisk tableValue 44 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def pass45 : validDisk tableValue 45 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def pass46 : validDisk tableValue 46 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def pass47 : validDisk tableValue 47 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def pass48 : validDisk tableValue 48 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def pass49 : validDisk tableValue 49 := by decide +kernel
 theorem guards4 (n : ℕ) (h0 : 40 ≤ n) (h1 : n < 50) : validDisk tableValue n := by
-  interval_cases n
-  · exact pass40
-  · exact pass41
-  · exact pass42
-  · exact pass43
-  · exact pass44
-  · exact pass45
-  · exact pass46
-  · exact pass47
-  · exact pass48
-  · exact pass49
+  interval_cases n <;> decide +kernel
 end A263979Disk
 end
 
@@ -1705,50 +956,8 @@ section
 namespace A263979Disk
 open A263979Fixed
 
-
-
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def pass50 : validDisk tableValue 50 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def pass51 : validDisk tableValue 51 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def pass52 : validDisk tableValue 52 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def pass53 : validDisk tableValue 53 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def pass54 : validDisk tableValue 54 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def pass55 : validDisk tableValue 55 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def pass56 : validDisk tableValue 56 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def pass57 : validDisk tableValue 57 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def pass58 : validDisk tableValue 58 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def pass59 : validDisk tableValue 59 := by decide +kernel
 theorem guards5 (n : ℕ) (h0 : 50 ≤ n) (h1 : n < 60) : validDisk tableValue n := by
-  interval_cases n
-  · exact pass50
-  · exact pass51
-  · exact pass52
-  · exact pass53
-  · exact pass54
-  · exact pass55
-  · exact pass56
-  · exact pass57
-  · exact pass58
-  · exact pass59
+  interval_cases n <;> decide +kernel
 end A263979Disk
 end
 
@@ -1756,50 +965,8 @@ section
 namespace A263979Disk
 open A263979Fixed
 
-
-
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def pass60 : validDisk tableValue 60 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def pass61 : validDisk tableValue 61 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def pass62 : validDisk tableValue 62 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def pass63 : validDisk tableValue 63 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def pass64 : validDisk tableValue 64 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def pass65 : validDisk tableValue 65 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def pass66 : validDisk tableValue 66 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def pass67 : validDisk tableValue 67 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def pass68 : validDisk tableValue 68 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def pass69 : validDisk tableValue 69 := by decide +kernel
 theorem guards6 (n : ℕ) (h0 : 60 ≤ n) (h1 : n < 70) : validDisk tableValue n := by
-  interval_cases n
-  · exact pass60
-  · exact pass61
-  · exact pass62
-  · exact pass63
-  · exact pass64
-  · exact pass65
-  · exact pass66
-  · exact pass67
-  · exact pass68
-  · exact pass69
+  interval_cases n <;> decide +kernel
 end A263979Disk
 end
 
@@ -1807,50 +974,8 @@ section
 namespace A263979Disk
 open A263979Fixed
 
-
-
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def pass70 : validDisk tableValue 70 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def pass71 : validDisk tableValue 71 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def pass72 : validDisk tableValue 72 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def pass73 : validDisk tableValue 73 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def pass74 : validDisk tableValue 74 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def pass75 : validDisk tableValue 75 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def pass76 : validDisk tableValue 76 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def pass77 : validDisk tableValue 77 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def pass78 : validDisk tableValue 78 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def pass79 : validDisk tableValue 79 := by decide +kernel
 theorem guards7 (n : ℕ) (h0 : 70 ≤ n) (h1 : n < 80) : validDisk tableValue n := by
-  interval_cases n
-  · exact pass70
-  · exact pass71
-  · exact pass72
-  · exact pass73
-  · exact pass74
-  · exact pass75
-  · exact pass76
-  · exact pass77
-  · exact pass78
-  · exact pass79
+  interval_cases n <;> decide +kernel
 end A263979Disk
 end
 
@@ -1858,50 +983,8 @@ section
 namespace A263979Disk
 open A263979Fixed
 
-
-
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def pass80 : validDisk tableValue 80 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def pass81 : validDisk tableValue 81 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def pass82 : validDisk tableValue 82 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def pass83 : validDisk tableValue 83 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def pass84 : validDisk tableValue 84 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def pass85 : validDisk tableValue 85 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def pass86 : validDisk tableValue 86 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def pass87 : validDisk tableValue 87 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def pass88 : validDisk tableValue 88 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def pass89 : validDisk tableValue 89 := by decide +kernel
 theorem guards8 (n : ℕ) (h0 : 80 ≤ n) (h1 : n < 90) : validDisk tableValue n := by
-  interval_cases n
-  · exact pass80
-  · exact pass81
-  · exact pass82
-  · exact pass83
-  · exact pass84
-  · exact pass85
-  · exact pass86
-  · exact pass87
-  · exact pass88
-  · exact pass89
+  interval_cases n <;> decide +kernel
 end A263979Disk
 end
 
@@ -1909,50 +992,8 @@ section
 namespace A263979Disk
 open A263979Fixed
 
-
-
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def pass90 : validDisk tableValue 90 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def pass91 : validDisk tableValue 91 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def pass92 : validDisk tableValue 92 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def pass93 : validDisk tableValue 93 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def pass94 : validDisk tableValue 94 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def pass95 : validDisk tableValue 95 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def pass96 : validDisk tableValue 96 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def pass97 : validDisk tableValue 97 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def pass98 : validDisk tableValue 98 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def pass99 : validDisk tableValue 99 := by decide +kernel
 theorem guards9 (n : ℕ) (h0 : 90 ≤ n) (h1 : n < 100) : validDisk tableValue n := by
-  interval_cases n
-  · exact pass90
-  · exact pass91
-  · exact pass92
-  · exact pass93
-  · exact pass94
-  · exact pass95
-  · exact pass96
-  · exact pass97
-  · exact pass98
-  · exact pass99
+  interval_cases n <;> decide +kernel
 end A263979Disk
 end
 
@@ -1960,50 +1001,8 @@ section
 namespace A263979Disk
 open A263979Fixed
 
-
-
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def pass100 : validDisk tableValue 100 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def pass101 : validDisk tableValue 101 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def pass102 : validDisk tableValue 102 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def pass103 : validDisk tableValue 103 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def pass104 : validDisk tableValue 104 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def pass105 : validDisk tableValue 105 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def pass106 : validDisk tableValue 106 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def pass107 : validDisk tableValue 107 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def pass108 : validDisk tableValue 108 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def pass109 : validDisk tableValue 109 := by decide +kernel
 theorem guards10 (n : ℕ) (h0 : 100 ≤ n) (h1 : n < 110) : validDisk tableValue n := by
-  interval_cases n
-  · exact pass100
-  · exact pass101
-  · exact pass102
-  · exact pass103
-  · exact pass104
-  · exact pass105
-  · exact pass106
-  · exact pass107
-  · exact pass108
-  · exact pass109
+  interval_cases n <;> decide +kernel
 end A263979Disk
 end
 
@@ -2011,50 +1010,8 @@ section
 namespace A263979Disk
 open A263979Fixed
 
-
-
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def pass110 : validDisk tableValue 110 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def pass111 : validDisk tableValue 111 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def pass112 : validDisk tableValue 112 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def pass113 : validDisk tableValue 113 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def pass114 : validDisk tableValue 114 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def pass115 : validDisk tableValue 115 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def pass116 : validDisk tableValue 116 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def pass117 : validDisk tableValue 117 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def pass118 : validDisk tableValue 118 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def pass119 : validDisk tableValue 119 := by decide +kernel
 theorem guards11 (n : ℕ) (h0 : 110 ≤ n) (h1 : n < 120) : validDisk tableValue n := by
-  interval_cases n
-  · exact pass110
-  · exact pass111
-  · exact pass112
-  · exact pass113
-  · exact pass114
-  · exact pass115
-  · exact pass116
-  · exact pass117
-  · exact pass118
-  · exact pass119
+  interval_cases n <;> decide +kernel
 end A263979Disk
 end
 
@@ -2062,50 +1019,8 @@ section
 namespace A263979Disk
 open A263979Fixed
 
-
-
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def pass120 : validDisk tableValue 120 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def pass121 : validDisk tableValue 121 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def pass122 : validDisk tableValue 122 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def pass123 : validDisk tableValue 123 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def pass124 : validDisk tableValue 124 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def pass125 : validDisk tableValue 125 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def pass126 : validDisk tableValue 126 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def pass127 : validDisk tableValue 127 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def pass128 : validDisk tableValue 128 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def pass129 : validDisk tableValue 129 := by decide +kernel
 theorem guards12 (n : ℕ) (h0 : 120 ≤ n) (h1 : n < 130) : validDisk tableValue n := by
-  interval_cases n
-  · exact pass120
-  · exact pass121
-  · exact pass122
-  · exact pass123
-  · exact pass124
-  · exact pass125
-  · exact pass126
-  · exact pass127
-  · exact pass128
-  · exact pass129
+  interval_cases n <;> decide +kernel
 end A263979Disk
 end
 
@@ -2113,50 +1028,8 @@ section
 namespace A263979Disk
 open A263979Fixed
 
-
-
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def pass130 : validDisk tableValue 130 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def pass131 : validDisk tableValue 131 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def pass132 : validDisk tableValue 132 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def pass133 : validDisk tableValue 133 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def pass134 : validDisk tableValue 134 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def pass135 : validDisk tableValue 135 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def pass136 : validDisk tableValue 136 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def pass137 : validDisk tableValue 137 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def pass138 : validDisk tableValue 138 := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 5000000 in
-private def pass139 : validDisk tableValue 139 := by decide +kernel
 theorem guards13 (n : ℕ) (h0 : 130 ≤ n) (h1 : n < 140) : validDisk tableValue n := by
-  interval_cases n
-  · exact pass130
-  · exact pass131
-  · exact pass132
-  · exact pass133
-  · exact pass134
-  · exact pass135
-  · exact pass136
-  · exact pass137
-  · exact pass138
-  · exact pass139
+  interval_cases n <;> decide +kernel
 end A263979Disk
 end
 
@@ -2211,10 +1084,8 @@ theorem strict_dominance (k : ℕ) (hk : k<140) :
   · have H := guard_strict _ _ 7 _ (fun j _ => bCoeff_valid tableValue k j hw) hb
     simpa using H
 
-
 end A263979Disk
 end
-
 
 namespace A263979Hecke
 noncomputable def chiFour : DirichletCharacter ℂ 4 :=
@@ -2665,7 +1536,6 @@ theorem approximant_weighted (s : ℂ) (w : ℕ→ℤ)
   norm_num [approximant,value,hw]
   ring
 
-
 end A263979ZetaApprox
 end
 end
@@ -2690,7 +1560,6 @@ theorem zeta_disk_error {s : ℂ} (ha : 17/20 ≤ s.re) (hb : s.re ≤ 1)
       2*((s-1)*riemannZeta s-approximant s) by ring, norm_mul]
   norm_num only [Complex.norm_ofNat]
   linarith [zeta_approx_error ha hb hc hd hne]
-
 
 end A263979ZetaApprox
 end
@@ -3236,8 +2105,6 @@ theorem beta_approx_error (s : ℂ) (hslo : 17/20 ≤ s.re) (hshi : s.re ≤ 1)
   rw [norm_mul, norm_inv, Complex.norm_ofNat]
   linarith only [(norm_sub_le _ _).trans (add_le_add ha₁ ha₂), hi]
 
-
-
 end
 end A263979FiniteBeta
 end
@@ -3250,7 +2117,6 @@ open Complex Finset A263979Disks A263979Hecke
 
 noncomputable section
 
-set_option maxHeartbeats 500000 in
 theorem two_approximant_eq_bPoly (s : ℂ) :
     2*betaPolynomial s = dirichletPoly bWeight s := by
   unfold dirichletPoly
@@ -3266,8 +2132,6 @@ theorem beta_disk_error {s : ℂ} (ha : 17/20 ≤ s.re) (hb : s.re ≤ 1)
       2*(chiFour.LFunction s-betaPolynomial s) by ring, norm_mul]
   norm_num only [Complex.norm_ofNat]
   linarith only [beta_approx_error s ha hb hc hd]
-
-
 
 end
 end A263979FiniteBeta

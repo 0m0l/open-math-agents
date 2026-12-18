@@ -1,1006 +1,865 @@
 import OMAStatements.S_mo_250872
-/- References:
-S. Hamid Hassanzadeh, Symbolic powers of prime ideals, MathOverflow (2016), https://mathoverflow.net/questions/250872
--/
 
-namespace OMA.SymbolicDepth
+open Ideal RingTheory.Sequence
+open scoped Pointwise
+namespace OMA.Mo250872
 
-open TrivSqZeroExt
-variable {S : Type*} [CommRing S]
+noncomputable abbrev sp {D : Type*} [CommRing D] (z : D) : Ideal D := Ideal.span {z}
+lemma sp_le {D : Type*} [CommRing D] {I : Ideal D} {z : D} : sp z ≤ I ↔ z ∈ I := by
+  rw [Ideal.span_le, Set.singleton_subset_iff]
+  rfl
 
-abbrev Q (z : S) := QuadraticAlgebra S z 0
-abbrev T (z : S) := TrivSqZeroExt (Q z) (Q z)
+section
+variable {D : Type*} [CommRing D] {p k : Ideal D} [p.IsPrime] {T u X : D}
 
-def lattice (x y z : S) : Subalgebra S (T z) where
-  carrier := {r | x ∣ r.fst.im ∧ x ∣ r.snd.re - y * r.snd.im}
-  zero_mem' := by simp
-  one_mem' := by
-    change x ∣ (0 : S) ∧ x ∣ 0-y*0
-    simp
-  add_mem' := by
-    rintro a b ⟨ha, ha'⟩ ⟨hb, hb'⟩
-    change x ∣ a.fst.im + b.fst.im ∧ x ∣ a.snd.re + b.snd.re - y * (a.snd.im + b.snd.im)
-    exact ⟨dvd_add ha hb, by convert dvd_add ha' hb' using 1 <;> ring⟩
-  mul_mem' := by
-    rintro a b ⟨⟨i, hi⟩, ⟨j, hj⟩⟩ ⟨⟨k, hk⟩, ⟨l, hl⟩⟩
-    have hs₁ : a.snd.re = x * j + y * a.snd.im := sub_eq_iff_eq_add.mp hj
-    have hs₂ : b.snd.re = x * l + y * b.snd.im := sub_eq_iff_eq_add.mp hl
-    constructor
-    · change x ∣ (a.fst * b.fst).im
-      rw [QuadraticAlgebra.im_mul, hi, hk]
-      exact ⟨a.fst.re * k + i * b.fst.re, by ring⟩
-    · change x ∣ (a.fst * b.snd + a.snd * b.fst).re -
-        y * (a.fst * b.snd + a.snd * b.fst).im
-      simp only [QuadraticAlgebra.re_add, QuadraticAlgebra.im_add,
-        QuadraticAlgebra.re_mul, QuadraticAlgebra.im_mul, hi, hk, hs₁, hs₂]
-      exact ⟨a.fst.re * l + b.fst.re * j +
-        (z - y^2) * (i * b.snd.im + k * a.snd.im) -
-        x * y * (i * l + k * j), by ring⟩
-  algebraMap_mem' r := by
-    change x ∣ (0 : S) ∧ x ∣ 0 - y * 0
-    simp
+abbrev L (p : Ideal D) [p.IsPrime] := Localization.AtPrime p
+noncomputable abbrev f (p : Ideal D) [p.IsPrime] := algebraMap D (L p)
 
-abbrev R (x y z : S) := ↥(lattice x y z)
+lemma sym_def (n : ℕ) (r : D) : r ∈ p.symbolicPower n ↔ f p r ∈ (Ideal.map (f p) p)^n := by
+  unfold Ideal.symbolicPower
+  rw [Ideal.map_pow]
+  rfl
 
-def pack (x y z a b u v : S) : R x y z :=
-  ⟨⟨⟨a, x * b⟩, ⟨x * u + y * v, v⟩⟩,
-    ⟨dvd_mul_right _ _, ⟨u, by
-      change x*u+y*v-y*v = x*u
-      ring⟩⟩⟩
+lemma ext_symbolic (n : ℕ) {J : Ideal D} (heq : Ideal.map (f p) J = (Ideal.map (f p) p) ^ n)
+    (hs : ∀ s r : D, s ∉ p → s*r ∈ J → r ∈ J) : p.symbolicPower n = J := by
+  ext r
+  rw [sym_def, ← heq, IsLocalization.algebraMap_mem_map_algebraMap_iff p.primeCompl]
+  exact ⟨fun ⟨s,h,h'⟩ => hs s r h h', fun h => ⟨1, p.primeCompl.one_mem, by simpa⟩⟩
 
-theorem pack_surj (x y z : S) (r : R x y z) :
-    ∃ a b u v, pack x y z a b u v = r := by
-  obtain ⟨⟨b, hb⟩, ⟨u, hu⟩⟩ := r.property
-  exact ⟨r.val.fst.re, b, u, r.val.snd.im, Subtype.ext
-    (TrivSqZeroExt.ext (QuadraticAlgebra.ext rfl hb.symm)
-      (QuadraticAlgebra.ext (sub_eq_iff_eq_add.mp hu).symm rfl))⟩
+lemma powerStep {E : Type*} [CommRing E] (k : Ideal E) (u : E) (hk : k*k = ⊥) (n : ℕ) :
+    (sp u ⊔ k)^(n+2) = sp u * (sp u ⊔ k)^(n+1) := by
+  have h2 : (sp u ⊔ k)^2 = sp u * (sp u ⊔ k) := by
+    rw [pow_two, Ideal.sup_mul, Ideal.mul_sup k, hk, sup_bot_eq, mul_comm k]
+    exact sup_eq_left.mpr (Ideal.mul_mono_right le_sup_right)
+  calc
+    (sp u ⊔ k)^(n+2) = (sp u ⊔ k)^2*(sp u ⊔ k)^n := by rw [← pow_add, add_comm]
+    _ = _ := by rw [h2, mul_assoc, ← pow_succ']
 
-theorem pack_eq [IsDomain S] {x y z a b u v a' b' u' v' : S} (hx : x ≠ 0)
-    (h : pack x y z a b u v = pack x y z a' b' u' v') :
-    a = a' ∧ b = b' ∧ u = u' ∧ v = v' := by
-  have ha := congrArg (fun r : R x y z => r.val.fst.re) h
-  have hb := congrArg (fun r : R x y z => r.val.fst.im) h
-  have hu := congrArg (fun r : R x y z => r.val.snd.re) h
-  have hv := congrArg (fun r : R x y z => r.val.snd.im) h
-  change x * b = x * b' at hb
-  change x * u + y * v = x * u' + y * v' at hu
-  change v = v' at hv
-  rw [hv] at hu
-  exact ⟨ha, mul_left_cancel₀ hx hb, mul_left_cancel₀ hx (add_right_cancel hu), hv⟩
+lemma mapP (hp : p = sp T ⊔ sp u ⊔ k) (hu : u^2 = X^2*T) (hX : X ∉ p) :
+    Ideal.map (f p) p = sp (f p u) ⊔ Ideal.map (f p) k := by
+  have hun : IsUnit (f p X) := IsLocalization.map_units (L p) (⟨X,hX⟩ : p.primeCompl)
+  have hh : f p u ^ 2 = f p X ^ 2 * f p T := by
+    simpa only [map_mul, map_pow] using congrArg (f p) hu
+  have ht : f p T ∈ sp (f p u) := by
+    have H : f p u ^ 2 ∈ sp (f p u) := by
+      rw [pow_two]; exact Ideal.mul_mem_left _ _ (Ideal.subset_span (Set.mem_singleton _))
+    rw [hh] at H
+    exact (Ideal.unit_mul_mem_iff_mem _ (hun.pow 2)).mp H
+  have he := congrArg (Ideal.map (f p)) hp
+  simpa only [Ideal.map_sup, Ideal.map_span, Set.image_singleton, sup_eq_right.mpr (sp_le.mpr ht)] using he
 
-def packing (x y z : S) : ((S × S) × (S × S)) →ₗ[S] R x y z where
-  toFun p := pack x y z p.1.1 p.1.2 p.2.1 p.2.2
-  map_add' a b := by
-    apply Subtype.ext
-    apply TrivSqZeroExt.ext <;> apply QuadraticAlgebra.ext
-    · rfl
-    · change x * (a.1.2 + b.1.2) = x * a.1.2 + x * b.1.2
-      ring
-    · change x * (a.2.1 + b.2.1) + y * (a.2.2 + b.2.2) =
-        (x * a.2.1 + y * a.2.2) + (x * b.2.1 + y * b.2.2)
-      ring
-    · rfl
-  map_smul' c a := by
-    apply Subtype.ext
-    apply TrivSqZeroExt.ext <;> apply QuadraticAlgebra.ext
-    · rfl
-    · change x * (c * a.1.2) = c * (x * a.1.2)
-      ring
-    · change x * (c * a.2.1) + y * (c * a.2.2) = c * (x * a.2.1 + y * a.2.2)
-      ring
-    · rfl
+lemma mapped_step (hp : p = sp T ⊔ sp u ⊔ k) (hk : k*k = ⊥) (hu : u^2 = X^2*T) (hX : X ∉ p) (n : ℕ) :
+    (Ideal.map (f p) p) ^ (n+2) = sp (f p u) * (Ideal.map (f p) p) ^ (n+1) := by
+  rw [mapP hp hu hX]
+  apply powerStep
+  rw [← Ideal.map_mul, hk, Ideal.map_bot]
 
-theorem packing_surj (x y z : S) : Function.Surjective (packing x y z) := by
-  intro r
-  obtain ⟨a,b,u,v,rfl⟩ := pack_surj x y z r
-  exact ⟨((a,b),(u,v)), rfl⟩
-
-noncomputable def packingEquiv [IsDomain S] (x y z : S) (hx : x ≠ 0) :
-    ((S × S) × (S × S)) ≃ₗ[S] R x y z :=
-  LinearEquiv.ofBijective (packing x y z)
-    ⟨by
-      rintro ⟨⟨a,b⟩,⟨u,v⟩⟩ ⟨⟨a',b'⟩,⟨u',v'⟩⟩ h
-      obtain ⟨rfl,rfl,rfl,rfl⟩ := pack_eq hx h
-      rfl, packing_surj x y z⟩
-
-instance instFinite (x y z : S) : Module.Finite S (R x y z) :=
-  Module.Finite.of_surjective (packing x y z) (packing_surj x y z)
-
-instance instNoetherian [IsNoetherianRing S] (x y z : S) : IsNoetherianRing (R x y z) :=
-  IsNoetherianRing.of_finite S (R x y z)
-
-end OMA.SymbolicDepth
-
-namespace OMA.SymbolicDepth
-
-open Ideal TrivSqZeroExt
-variable {S : Type*} [CommRing S] {x y z : S}
-
-def s (z : S) : Q z := ⟨0, 1⟩
-
-theorem s_mul (q : Q z) : s z * q = ⟨z * q.im, q.re⟩ := by
-  apply QuadraticAlgebra.ext <;>
-    simp [s, QuadraticAlgebra.re_mul, QuadraticAlgebra.im_mul, mul_comm]
-
-theorem s_sq (z : S) : s z ^ 2 = algebraMap S (Q z) z := by
-  rw [pow_two, s_mul]
-  apply QuadraticAlgebra.ext <;> simp [s, QuadraticAlgebra.algebraMap_re,
-    QuadraticAlgebra.algebraMap_im]
-
-theorem s_dvd (q : Q z) : s z ∣ q ↔ z ∣ q.re := by
-  constructor
-  · rintro ⟨a, rfl⟩
-    rw [s_mul]
-    exact dvd_mul_right _ _
-  · rintro ⟨a, ha⟩
-    exact ⟨⟨q.im, a⟩, by rw [s_mul]; exact QuadraticAlgebra.ext ha rfl⟩
-
-theorem s_dvd_mul (hz : Prime z) (a b : Q z) :
-    s z ∣ a * b → s z ∣ a ∨ s z ∣ b := by
-  simp only [s_dvd, QuadraticAlgebra.re_mul]
-  intro h
-  have h' : z ∣ (a.re * b.re + z * a.im * b.im) - z * a.im * b.im :=
-    dvd_sub h ((dvd_mul_right z a.im).trans (dvd_mul_right _ b.im))
-  exact hz.dvd_or_dvd (by simpa only [add_sub_cancel_right] using h')
-
-theorem s_cancel [IsDomain S] (hz : z ≠ 0) {a b : Q z}
-    (h : s z * a = s z * b) : a = b := by
-  simp only [s_mul] at h
-  exact QuadraticAlgebra.ext (congrArg QuadraticAlgebra.im h)
-    (mul_left_cancel₀ hz (congrArg QuadraticAlgebra.re h))
-
-theorem s_pow_cancel [IsDomain S] (hz : Prime z) {a b : Q z}
-    (ha : ¬ s z ∣ a) (n : ℕ) (h : s z ^ n ∣ a * b) : s z ^ n ∣ b := by
-  induction n generalizing b with
+lemma mapped_odd (hp : p = sp T ⊔ sp u ⊔ k) (hk : k*k = ⊥) (hu : u^2 = X^2*T) (hX : X ∉ p) (n : ℕ) :
+    (Ideal.map (f p) p) ^ (2*n+1) = Ideal.map (f p) (sp (T^n)*p) := by
+  have hstep := mapped_step hp hk hu hX
+  have hun : IsUnit (f p X) := IsLocalization.map_units (L p) (⟨X,hX⟩ : p.primeCompl)
+  have he : sp (f p u) * sp (f p u) = sp (f p T) := by
+    rw [Ideal.span_singleton_mul_span_singleton, ← pow_two, ← map_pow, hu, map_mul, map_pow, ← Ideal.span_singleton_mul_span_singleton]
+    have H : sp (f p X ^ 2) = ⊤ := Ideal.span_singleton_eq_top.mpr (hun.pow 2)
+    change sp (f p X ^ 2) * sp (f p T) = sp (f p T)
+    rw [H, Ideal.top_mul]
+  induction n with
   | zero => simp
   | succ n ih =>
-    have hb : s z ∣ b := (s_dvd_mul hz a b ((dvd_pow_self _ (by omega : n+1 ≠ 0)).trans h)).resolve_left ha
-    obtain ⟨c, rfl⟩ := hb
-    obtain ⟨d, hd⟩ := h
-    have hh : a * c = s z ^ n * d := s_cancel hz.ne_zero (by
-      simpa only [pow_succ', mul_assoc, mul_left_comm] using hd)
-    obtain ⟨d', hd'⟩ := ih (show s z ^ n ∣ a * c from ⟨d, hh⟩)
-    exact ⟨d', by rw [hd', pow_succ', mul_assoc]⟩
+    rw [show 2*(n+1)+1 = (2*n+1)+2 by omega, hstep (2*n+1), hstep (2*n), ← mul_assoc, he, ih]
+    simp only [Ideal.map_mul, Ideal.map_span, Set.image_singleton, map_pow]
+    rw [← mul_assoc, Ideal.span_singleton_mul_span_singleton, pow_succ']
 
-def J (x y z : S) (n : ℕ) : Ideal (R x y z) where
-  carrier := {r | s z ^ (n+1) ∣ r.val.fst ∧ s z ^ n ∣ r.val.snd}
-  zero_mem' := by simp
-  add_mem' := by
-    intro a b ha hb
-    change s z ^ (n+1) ∣ a.val.fst ∧ s z ^ n ∣ a.val.snd at ha
-    change s z ^ (n+1) ∣ b.val.fst ∧ s z ^ n ∣ b.val.snd at hb
-    exact ⟨dvd_add ha.1 hb.1, dvd_add ha.2 hb.2⟩
-  smul_mem' a b hb := by
-    rcases hb with ⟨h₁,h₂⟩
-    change s z ^ (n + 1) ∣ a.val.fst * b.val.fst ∧
-      s z ^ n ∣ a.val.fst * b.val.snd + a.val.snd * b.val.fst
-    exact ⟨h₁.trans (dvd_mul_left _ _), dvd_add (h₂.trans (dvd_mul_left _ _))
-      ((show s z ^ n ∣ s z ^ (n+1) by rw [pow_succ]; exact dvd_mul_right _ _).trans
-        (h₁.trans (dvd_mul_left _ _)))⟩
-
-theorem mem_J {r : R x y z} {n : ℕ} :
-    r ∈ J x y z n ↔ s z ^ (n+1) ∣ r.val.fst ∧ s z ^ n ∣ r.val.snd := Iff.rfl
-
-abbrev P (x y z : S) := J x y z 0
-
-theorem mem_P {a : R x y z} : a ∈ P x y z ↔ s z ∣ a.val.fst := by
-  simp only [P, mem_J, Nat.zero_add, pow_one, pow_zero, one_dvd, and_true]
-
-theorem prime_P (x y : S) (hz : Prime z) : (P x y z).IsPrime := by
+lemma symStep (hp : p = sp T ⊔ sp u ⊔ k) (hk : k*k = ⊥) (hu : u^2 = X^2*T) (hX : X ∉ p)
+    (hinj : Function.Injective (fun r : D => u*r)) (n : ℕ) (r : D) :
+    r ∈ p.symbolicPower (n+1) ↔ u*r ∈ p.symbolicPower (n+2) := by
+  have hm := mapped_step hp hk hu hX n
+  have hh : (Ideal.map (f p) p) ^ (n+2) = Ideal.map (f p) (sp u * p^(n+1)) := by
+    rw [hm, Ideal.map_mul, Ideal.map_pow, Ideal.map_span, Set.image_singleton]
+  rw [sym_def, sym_def, hh, ← Ideal.map_pow, IsLocalization.algebraMap_mem_map_algebraMap_iff p.primeCompl,
+    IsLocalization.algebraMap_mem_map_algebraMap_iff p.primeCompl]
   constructor
-  · intro h
-    have h1 : (1 : R x y z) ∈ P x y z := by
-      rw [h]
-      exact Submodule.mem_top
-    have h2 : z ∣ (1 : S) := (s_dvd _).mp (mem_P.mp h1)
-    exact hz.not_isUnit (isUnit_of_dvd_one h2)
-  · intro a b h
-    exact (s_dvd_mul hz a.val.fst b.val.fst (mem_P.mp h)).imp mem_P.mpr mem_P.mpr
+  · rintro ⟨s,hs,hr⟩
+    exact ⟨s,hs,Ideal.mem_span_singleton_mul.mpr ⟨s*r,hr,by ring⟩⟩
+  · rintro ⟨s,hs,hr⟩
+    obtain ⟨a,ha,he⟩ := Ideal.mem_span_singleton_mul.mp hr
+    have : a = s*r := hinj (he.trans (by ring))
+    exact ⟨s,hs,this ▸ ha⟩
+end
 
-def ipow {B : Type*} [CommRing B] (I : Ideal B) (n : ℕ) : Ideal B :=
-  I ^ n
+section
+variable {D M : Type*} [CommRing D] [AddCommGroup M] [Module D M]
 
-theorem ipow_one {B : Type*} [CommRing B] (I : Ideal B) : ipow I 1 = I := pow_one I
-
-theorem ipow_succ {B : Type*} [CommRing B] (I : Ideal B) (n : ℕ) :
-    ipow I (n+1) = ipow I n * I := pow_succ I n
-
-theorem powers_le (x y z : S) (n : ℕ) :
-    ipow (P x y z) (n+1) ≤ J x y z n := by
-  induction n with
-  | zero => rw [ipow_one]
-  | succ n ih =>
-    rw [ipow_succ]
-    apply Ideal.mul_le.mpr
-    intro a ha b hb
-    obtain ⟨ha₁, ha₂⟩ := mem_J.mp (ih ha)
-    have hb₁ := mem_P.mp hb
-    change s z ^ (n + 1 + 1) ∣ a.val.fst * b.val.fst ∧
-      s z ^ (n+1) ∣ a.val.fst * b.val.snd + a.val.snd * b.val.fst
-    refine ⟨?_, dvd_add (ha₁.trans (dvd_mul_right _ _)) ?_⟩
-    · rw [pow_succ]
-      exact mul_dvd_mul ha₁ hb₁
-    · rw [pow_succ]
-      exact mul_dvd_mul ha₂ hb₁
-
-theorem J_saturated [IsDomain S] (hz : Prime z) {a b : R x y z} (ha : a ∉ P x y z)
-    (n : ℕ) (hab : a * b ∈ J x y z n) : b ∈ J x y z n := by
-  have hau := mt mem_P.mpr ha
-  obtain ⟨h₁, h₂⟩ := mem_J.mp hab
-  have hb := s_pow_cancel hz hau (n+1) h₁
-  refine ⟨hb, s_pow_cancel hz hau n ?_⟩
-  change s z ^ n ∣ a.val.fst * b.val.snd + a.val.snd * b.val.fst at h₂
-  have h₃ : s z ^ n ∣ a.val.snd * b.val.fst :=
-    ((show s z ^ n ∣ s z ^ (n+1) by rw [pow_succ]; exact dvd_mul_right _ _).trans hb).trans
-      (dvd_mul_left _ _)
-  simpa only [add_sub_cancel_right] using dvd_sub h₂ h₃
-
-theorem reScalar_mul (c : S) (q : Q z) :
-    (algebraMap S (Q z) c * q).re = c * q.re := by
-  simp [QuadraticAlgebra.re_mul, QuadraticAlgebra.algebraMap_re, QuadraticAlgebra.algebraMap_im]
-
-theorem imScalar_mul (c : S) (q : Q z) :
-    (algebraMap S (Q z) c * q).im = c * q.im := by
-  simp [QuadraticAlgebra.im_mul, QuadraticAlgebra.algebraMap_re, QuadraticAlgebra.algebraMap_im]
-
-theorem scalar_mul_T (c : S) (r : T z) :
-    algebraMap S (T z) c * r =
-      ⟨⟨c*r.fst.re, c*r.fst.im⟩, ⟨c*r.snd.re, c*r.snd.im⟩⟩ := by
-  apply TrivSqZeroExt.ext
-  · change algebraMap S (Q z) c * r.fst = _
-    exact QuadraticAlgebra.ext (reScalar_mul _ _) (imScalar_mul _ _)
-  · change algebraMap S (Q z) c * r.snd + 0 * r.fst = _
-    rw [zero_mul, add_zero]
-    exact QuadraticAlgebra.ext (reScalar_mul _ _) (imScalar_mul _ _)
-
-def liftX (x y z : S) (r : T z) : R x y z :=
-  ⟨(algebraMap S (T z) x) * r, by
-    rw [scalar_mul_T]
-    change x ∣ x * r.fst.im ∧ x ∣ x * r.snd.re - y * (x * r.snd.im)
-    exact ⟨dvd_mul_right _ _, ⟨r.snd.re - y*r.snd.im, by ring⟩⟩⟩
-
-theorem clear_X {a : R x y z} (n : ℕ) (ha : a ∈ J x y z n) :
-    (algebraMap S (R x y z) x) ^ (n+2) * a ∈
-      ipow (P x y z) (n+1) := by
-  obtain ⟨⟨b, hb⟩, ⟨c, hc⟩⟩ := mem_J.mp ha
-  let t := liftX x y z (inl (s z))
-  have ht : t ∈ P x y z := mem_P.mpr (by
-    change s z ∣ algebraMap S (Q z) x * s z
-    exact dvd_mul_left _ _)
-  let r := liftX x y z (inl b)
-  let v := liftX x y z (inr c)
-  have hv : v ∈ P x y z := mem_P.mpr (by
-    change s z ∣ algebraMap S (Q z) x * 0
-    simp)
-  have h₁ : t ^ (n+1) * r ∈ ipow (P x y z) (n+1) :=
-    Ideal.mul_mem_right _ _ (Ideal.pow_mem_pow ht _)
-  have h₂ : t ^ n * v ∈ ipow (P x y z) (n+1) := by
-    rw [ipow_succ]
-    exact Ideal.mul_mem_mul (Ideal.pow_mem_pow ht _) hv
-  have h₂' := Ideal.mul_mem_left _ (algebraMap S (R x y z) x) h₂
-  have heq : (algebraMap S (R x y z) x) ^ (n+2) * a =
-      t ^ (n+1) * r + algebraMap S (R x y z) x * (t ^ n * v) := by
-    apply Subtype.ext
-    have ht' : t.val = (algebraMap S (T z) x) * inl (s z) := rfl
-    have hr' : r.val = (algebraMap S (T z) x) * inl b := rfl
-    have hv' : v.val = (algebraMap S (T z) x) * inr c := rfl
-    change (algebraMap S (T z) x) ^ (n+2) * a.val =
-      t.val ^ (n+1) * r.val + algebraMap S (T z) x * (t.val ^ n * v.val)
-    rw [ht', hr', hv', mul_pow, mul_pow]
-    have ha' : a.val = (inl (s z ^ (n+1)) : T z) * inl b + (inl (s z ^ n) : T z) * inr c := by
-      apply TrivSqZeroExt.ext
-      · change a.val.fst = s z^(n+1)*b + s z^n*0
-        simpa using hb
-      · change a.val.snd = s z^(n+1)*0 + 0*b + (s z^n*c + 0*0)
-        simpa using hc
-    rw [ha']
-    have hp (k : ℕ) : (inl (s z) : T z) ^ k = inl (s z ^ k) :=
-      ((inlAlgHom (Q z) (Q z) (Q z)).map_pow (s z) k).symm
-    simp only [hp, pow_succ (algebraMap S (T z) x) n,
-      pow_succ (algebraMap S (T z) x) (n+1)]
-    ring
-  rw [heq]
-  exact Ideal.add_mem _ h₁ h₂'
-
-theorem mem_symbolic [IsDomain S] (hz : Prime z) (hx : ¬ z ∣ x)
-    [hP : (P x y z).IsPrime] {a : R x y z} (n : ℕ) :
-    a ∈ (P x y z).symbolicPower (n+1) ↔ a ∈ J x y z n := by
-  let P₀ := P x y z
-  let L := Localization.AtPrime P₀
-  let f := algebraMap (R x y z) L
-  change f a ∈ (ipow P₀ (n+1)).map f ↔ _
-  have hf : IsLocalization.mk' L a (1 : P₀.primeCompl) = f a := by
-    simpa only [Submonoid.coe_one, map_one, mul_one, one_mul] using
-      (IsLocalization.mk'_spec L a (1 : P₀.primeCompl))
-  rw [← hf, IsLocalization.mk'_mem_map_algebraMap_iff P₀.primeCompl L]
+lemma reg_iff_ker (r : D) : IsSMulRegular M r ↔ ∀ m : M, r • m = 0 → m = 0 := by
   constructor
-  · rintro ⟨d, hd, hda⟩
-    exact J_saturated hz hd n (powers_le x y z n hda)
-  · intro ha
-    have hx' : algebraMap S (R x y z) x ∉ P₀ := by
-      rw [mem_P, s_dvd]
-      exact hx
-    let d : P₀.primeCompl := ⟨algebraMap S (R x y z) x, hx'⟩ ^ (n+2)
-    exact ⟨d, d.property, clear_X n ha⟩
+  · intro h m hm
+    apply h
+    change r • m = r • (0 : M)
+    rwa [smul_zero]
+  · intro h a b hab
+    change r • a = r • b at hab
+    apply sub_eq_zero.mp (h _ _)
+    rw [smul_sub, hab, sub_self]
 
-end OMA.SymbolicDepth
+lemma qreg {I : Ideal D} {r : D} (h : ∀ a : D, r * a ∈ I → a ∈ I) : IsSMulRegular (D ⧸ I) r := by
+  apply (reg_iff_ker r).mpr
+  intro m
+  obtain ⟨a,rfl⟩ := Ideal.Quotient.mk_surjective m
+  intro hm
+  apply Ideal.Quotient.eq_zero_iff_mem.mpr
+  apply h
+  apply Ideal.Quotient.eq_zero_iff_mem.mp
+  simpa [map_mul, Algebra.smul_def] using hm
 
-namespace OMA.SymbolicDepth
+lemma mem_smul_q {I : Ideal D} (r a : D) : (Ideal.Quotient.mk I a) ∈ r • (⊤ : Submodule D (D ⧸ I)) ↔
+      a ∈ I ⊔ sp r := by
+  rw [Submodule.mem_smul_pointwise_iff_exists, Submodule.mem_sup]
+  constructor
+  · rintro ⟨v,-,hv⟩
+    obtain ⟨b,rfl⟩ := Ideal.Quotient.mk_surjective v
+    have he : Ideal.Quotient.mk I (a-r*b) = 0 := by
+      rw [map_sub, map_mul, sub_eq_zero]
+      simpa [Algebra.smul_def] using hv.symm
+    exact ⟨a-r*b, Ideal.Quotient.eq_zero_iff_mem.mp he, r*b,
+      Ideal.mul_mem_right _ _ (Ideal.subset_span (Set.mem_singleton _)), by ring⟩
+  · rintro ⟨b,hb,c,hc,rfl⟩
+    obtain ⟨d,rfl⟩ := Ideal.mem_span_singleton'.mp hc
+    exact ⟨Ideal.Quotient.mk I d, trivial, by simp [Algebra.smul_def, Ideal.Quotient.eq_zero_iff_mem.mpr hb, mul_comm]⟩
 
-open Ideal IsLocalRing RingTheory.Sequence
-open scoped Pointwise
+lemma qreg₂ {I : Ideal D} {r s : D} (h : ∀ a : D, s*a ∈ I ⊔ sp r → a ∈ I ⊔ sp r) :
+    IsSMulRegular (QuotSMulTop r (D ⧸ I)) s := by
+  apply (reg_iff_ker s).mpr
+  intro m
+  obtain ⟨v,rfl⟩ := Submodule.Quotient.mk_surjective _ m
+  obtain ⟨a,rfl⟩ := Ideal.Quotient.mk_surjective v
+  intro hm
+  apply (Submodule.Quotient.mk_eq_zero _).mpr
+  apply (mem_smul_q r a).mpr
+  apply h
+  apply (mem_smul_q r (s*a)).mp
+  apply (Submodule.Quotient.mk_eq_zero _).mp
+  change Submodule.Quotient.mk (p := r • (⊤ : Submodule D (D ⧸ I))) (Ideal.Quotient.mk I (s*a)) = 0
+  rw [(Ideal.Quotient.mk I).map_mul]
+  change Submodule.Quotient.mk (p := r • (⊤ : Submodule D (D ⧸ I))) (s • Ideal.Quotient.mk I a) = 0
+  rw [Submodule.Quotient.mk_smul]
+  exact hm
 
-theorem smulTop_mem {B M : Type*} [CommRing B] [AddCommGroup M] [Module B M]
-    {r : B} {m : M} :
-    m ∈ r • (⊤ : Submodule B M) ↔ ∃ u : M, r • u = m := by
-  simp only [Submodule.mem_smul_pointwise_iff_exists, Submodule.mem_top, true_and]
+lemma sqmem_iff (r : D) (w : M) : w ∈ r • (⊤ : Submodule D M) ↔ ∃ a : M, r • a = w := by
+  rw [Submodule.mem_smul_pointwise_iff_exists]
+  simp
 
-theorem reg_no_unit {B M : Type*} [CommRing B] [AddCommGroup M] [Module B M]
-    {a : B} {rs : List B} (h : IsRegular M (a :: rs)) : ¬ IsUnit a := by
-  obtain ⟨_, ht⟩ := ((isRegular_cons_iff M a rs).mp h)
-  letI := ht.nontrivial
-  rintro ⟨u, rfl⟩
-  have heq : (u : B) • (⊤ : Submodule B M) = ⊤ := by
-    ext m
-    refine ⟨fun _ => trivial, fun _ => smulTop_mem.mpr ⟨(↑u⁻¹ : B) • m, ?_⟩⟩
-    simp [smul_smul]
-  obtain ⟨a, b, hab⟩ := exists_pair_ne (QuotSMulTop (↑u : B) M)
-  exact hab ((Submodule.Quotient.subsingleton_iff.mpr heq).elim a b)
+lemma reg_nonunit [IsLocalRing D] {rs : List D} (hr : IsRegular M rs) :
+    ∀ r ∈ rs, r ∈ IsLocalRing.maximalIdeal D := by
+  intro r hm
+  change ¬ IsUnit r
+  intro hu
+  have hmem : r ∈ Ideal.ofList rs := Ideal.subset_span (show r ∈ {a | a ∈ rs} from hm)
+  have he : Ideal.ofList rs = ⊤ := Ideal.eq_top_of_isUnit_mem _ hmem hu
+  exact hr.top_ne_smul (by rw [he, Submodule.top_smul])
 
-theorem depth_le_one_of_socle {B M : Type*} [CommRing B] [IsLocalRing B]
-    [AddCommGroup M] [Module B M] {x : B} (hx : IsSMulRegular M x)
-    (w : M) (hw : ¬ ∃ t : M, x • t = w)
-    (hann : ∀ a ∈ maximalIdeal B, ∃ t : M, x • t = a • w) : Module.depth B M ≤ 1 := by
-  unfold Module.depth
-  apply sSup_le
-  rintro _ ⟨rs, h, rfl⟩
+lemma no_long_of_socle [IsLocalRing D] (x : D) (hx : IsSMulRegular M x) (w : M)
+    (hw : w ∉ x • (⊤ : Submodule D M))
+    (hs : ∀ z ∈ IsLocalRing.maximalIdeal D, z • w ∈ x • (⊤ : Submodule D M))
+    (rs : List D) (hr : IsRegular M rs) : rs.length ≤ 1 := by
+  have hm := reg_nonunit hr
   cases rs with
   | nil => simp
-  | cons a rs =>
+  | cons z rs =>
     cases rs with
     | nil => simp
-    | cons b rs =>
+    | cons q rs =>
       exfalso
-      have ha : a ∈ maximalIdeal B := by
-        simpa only [mem_maximalIdeal, mem_nonunits_iff] using reg_no_unit h
-      obtain ⟨hareg, htail⟩ := (isRegular_cons_iff M a (b :: rs)).mp h
-      have hb : b ∈ maximalIdeal B := by
-        simpa only [mem_maximalIdeal, mem_nonunits_iff] using reg_no_unit htail
-      obtain ⟨hbreg, _⟩ := (isRegular_cons_iff (QuotSMulTop a M) b rs).mp htail
-      obtain ⟨u, hu⟩ := hann a ha
-      obtain ⟨v, hv⟩ := hann b hb
-      have huv : b • u = a • v := hx (by
-        change x • (b • u) = x • (a • v)
-        rw [smul_comm x b, smul_comm x a, hu, hv, smul_comm b a])
-      have h0 : (Submodule.Quotient.mk u : QuotSMulTop a M) = 0 := hbreg (by
-        change b • (Submodule.Quotient.mk u : QuotSMulTop a M) =
-          b • (0 : QuotSMulTop a M)
-        rw [← Submodule.Quotient.mk_smul, smul_zero, Submodule.Quotient.mk_eq_zero]
-        exact smulTop_mem.mpr ⟨v, huv.symm⟩)
-      have hum : u ∈ a • (⊤ : Submodule B M) := by
-        rwa [← Submodule.Quotient.mk_eq_zero]
-      obtain ⟨t, ht⟩ := smulTop_mem.mp hum
-      exact hw ⟨t, hareg (by
-        change a • (x • t) = a • w
-        rw [smul_comm a x, ht, hu])⟩
+      obtain ⟨hz, hq⟩ := (isRegular_cons_iff M z (q :: rs)).mp hr
+      have hq' := ((isRegular_cons_iff (QuotSMulTop z M) q rs).mp hq).1
+      obtain ⟨v, hv⟩ := (sqmem_iff x _).mp (hs z (hm z (by simp)))
+      obtain ⟨a, ha⟩ := (sqmem_iff x _).mp (hs q (hm q (by simp)))
+      have hvz : q • v = z • a := hx (show x • (q • v) = x • (z • a) by rw [smul_comm x q, hv, smul_comm q z, ← ha, smul_comm z x])
+      have h0 : (Submodule.Quotient.mk (p := z • (⊤ : Submodule D M)) (q • v)) = 0 := by
+        rw [hvz, Submodule.Quotient.mk_eq_zero]
+        exact (sqmem_iff z _).mpr ⟨a, rfl⟩
+      have hv0 : (Submodule.Quotient.mk (p := z • (⊤ : Submodule D M)) v) = 0 :=
+        (reg_iff_ker q).mp hq' _ h0
+      obtain ⟨b, hb⟩ := (sqmem_iff z _).mp ((Submodule.Quotient.mk_eq_zero _).mp hv0)
+      have he : x • b = w := hz (show z • (x • b) = z • w by rw [smul_comm z x, hb, hv])
+      exact hw ((sqmem_iff x _).mpr ⟨b, he⟩)
 
-theorem depth_ge_two {B M : Type*} [CommRing B] [IsLocalRing B] [AddCommGroup M]
-    [Module B M] [Module.Finite B M] {x y : B}
-    (hx : x ∈ maximalIdeal B) (hy : y ∈ maximalIdeal B)
-    (hxr : IsSMulRegular M x) (hyr : IsSMulRegular (QuotSMulTop x M) y)
-    [Nontrivial M] : 2 ≤ Module.depth B M := by
-  have hmem : ∀ a ∈ [x, y], a ∈ maximalIdeal B := by
-    simpa using And.intro hx hy
-  have hreg : IsRegular M [x, y] :=
-    IsRegular.of_isWeaklyRegular_of_mem_maximalIdeal M hmem
-      ((isWeaklyRegular_cons_iff M x [y]).mpr
-        ⟨hxr, (isWeaklyRegular_singleton_iff _ _).mpr hyr⟩)
-  exact le_sSup (show (2 : ℕ∞) ∈ {(rs.length : ℕ∞) | (rs : List B) (_ : IsRegular M rs)} from
-    ⟨[x,y], hreg, rfl⟩)
+lemma rreg {I : Ideal D} {r : D} (h : ∀ a : D, r*a ∈ I → a ∈ I) : IsSMulRegular (D ⧸ I • (⊤ : Submodule D D)) r := by
+  have he : I • (⊤ : Submodule D D) = I := by
+    change I * ⊤ = I
+    exact Ideal.mul_top I
+  rw [he]
+  exact qreg h
 
-theorem ring_depth_dim_bound {B : Type*} [CommRing B] [IsNoetherianRing B] [IsLocalRing B]
-    {rs : List B} (hreg : IsRegular B rs) :
-    (rs.length : WithBot ℕ∞) ≤ ringKrullDim B := by
-  have hp : Ideal.ofList rs ≠ ⊤ := by simpa using Ne.symm hreg.2
-  letI : Nontrivial (B ⧸ Ideal.ofList rs) := Ideal.Quotient.nontrivial_iff.mpr hp
-  rw [← ringKrullDim_add_length_eq_ringKrullDim_of_isRegular rs hreg]
-  simpa only [zero_add] using add_le_add_left
-    (ringKrullDim_nonneg_of_nontrivial (R := B ⧸ Ideal.ofList rs)) (↑rs.length : WithBot ℕ∞)
+lemma depthLower {rs : List D} (hr : IsRegular M rs) : (rs.length : ENat) ≤ Module.depth D M := by
+  unfold Module.depth
+  exact le_sSup ⟨rs, hr, rfl⟩
 
-theorem depth_eq_three {B : Type*} [CommRing B] [IsNoetherianRing B] [IsLocalRing B]
-    (hd : ringKrullDim B ≤ 3) {rs : List B} (hreg : IsRegular B rs) (hlen : rs.length = 3) :
-    ringKrullDim B = Module.depth B B := by
-  have hd₁ : (3 : WithBot ℕ∞) ≤ ringKrullDim B := by
-    simpa [hlen] using ring_depth_dim_bound hreg
-  have hh : Module.depth B B = 3 := by
-    apply le_antisymm
-    · unfold Module.depth
-      apply sSup_le
-      rintro _ ⟨xs, hxs, rfl⟩
-      have hh := (ring_depth_dim_bound hxs).trans hd
-      exact WithBot.coe_le_coe.mp (show ((xs.length : ℕ∞) : WithBot ℕ∞) ≤
-        ((3 : ℕ∞) : WithBot ℕ∞) from hh)
-    · unfold Module.depth
-      apply le_sSup
-      exact ⟨rs, hreg, by simp [hlen]⟩
-  rw [hh]
-  exact le_antisymm hd hd₁
+lemma depthUpper (k : ℕ) (hb : ∀ rs : List D, IsRegular M rs → rs.length ≤ k) :
+    Module.depth D M ≤ k := by
+  unfold Module.depth
+  apply sSup_le
+  rintro _ ⟨rs, hr, rfl⟩
+  exact_mod_cast hb rs hr
+end
 
-theorem cm_of_regular_three {B : Type*} [CommRing B] [IsNoetherianRing B] [IsLocalRing B]
-    (hd : ringKrullDim B ≤ 3) {a b c : B}
-    (hm : ∀ u ∈ [a,b,c], u ∈ maximalIdeal B) (hr : IsRegular B [a,b,c]) :
-    IsCohenMacaulayRing B := by
-  intro P hP
-  have hp : P = maximalIdeal B := IsLocalRing.eq_maximalIdeal hP
-  have hu : P.primeCompl ≤ IsUnit.submonoid B := by
-    intro u hu
-    change IsUnit u
-    by_contra h
-    exact hu (hp.symm ▸ (by simpa [mem_maximalIdeal, mem_nonunits_iff] using h :
-      u ∈ maximalIdeal B))
-  letI : IsNoetherianRing (Localization.AtPrime P) :=
-    IsLocalization.isNoetherianRing P.primeCompl _ inferInstance
-  let e : B ≃+* Localization.AtPrime P :=
-    (IsLocalization.atUnits B P.primeCompl (S := Localization.AtPrime P) hu).toRingEquiv
-  apply depth_eq_three (rs := [a,b,c].map (algebraMap B (Localization.AtPrime P)))
-  · rwa [← RingEquiv.ringKrullDim e]
-  · exact hr.toIsWeaklyRegular.isRegular_of_isLocalization_of_mem (Localization.AtPrime P) P
-      (fun r hr => hp.symm ▸ hm r hr)
-  · simp
+abbrev B := PowerSeries ℚ
+abbrev S := PowerSeries B
+abbrev A := PowerSeries S
+abbrev M := A × A
+noncomputable abbrev Xs : S := PowerSeries.X
+noncomputable abbrev Ys : S := PowerSeries.C (PowerSeries.X : B)
+noncomputable abbrev x : A := PowerSeries.C Xs
+noncomputable abbrev y : A := PowerSeries.C Ys
+noncomputable abbrev t : A := PowerSeries.X
+noncomputable def ram : A := x ^ 2 * t
+noncomputable abbrev C := QuadraticAlgebra A ram 0
 
-end OMA.SymbolicDepth
+noncomputable def U : Module.End A M where
+  toFun v := (-x*y*v.1 + (t-y^2)*v.2, x^2*v.1 + x*y*v.2)
+  map_add' v w := by apply Prod.ext <;> dsimp <;> ring
+  map_smul' a v := by apply Prod.ext <;> dsimp <;> ring
 
-namespace OMA.SymbolicDepth
+lemma U_sq : U * U = ram • (1 : Module.End A M) + (0 : A) • U := by
+  apply LinearMap.ext
+  intro v
+  apply Prod.ext <;> simp [U, Module.End.mul_apply, ram] <;> ring
 
-open Ideal TrivSqZeroExt PowerSeries IsLocalRing
-open scoped Pointwise
-variable {S : Type*} [CommRing S] {x y z : S}
+noncomputable def action : C →ₐ[A] Module.End A M := QuadraticAlgebra.lift ⟨U, U_sq⟩
+noncomputable instance : Module C M := Module.compHom M action.toRingHom
+noncomputable instance : Module Cᵐᵒᵖ M := Module.compHom M (RingEquiv.toOpposite C).symm.toRingHom
+instance : IsCentralScalar C M := ⟨fun _ _ => rfl⟩
 
-theorem scalar_pack (c a b u v : S) :
-    algebraMap S (R x y z) c * pack x y z a b u v =
-      pack x y z (c*a) (c*b) (c*u) (c*v) := by
-  rw [← Algebra.smul_def]
-  exact ((packing x y z).map_smul c ((a,b),(u,v))).symm
+lemma action_formula (c : C) (v : M) : c • v = c.re • v + c.im • U v := by
+  change action c v = _
+  rw [action, QuadraticAlgebra.lift_apply_apply]
+  rfl
 
-theorem pack_sub (a b u v a' b' u' v' : S) :
-    pack x y z a b u v - pack x y z a' b' u' v' =
-      pack x y z (a-a') (b-b') (u-u') (v-v') := by
-  exact ((packing x y z).map_sub ((a,b),(u,v)) ((a',b'),(u',v'))).symm
-
-theorem s_pow_even (q : Q z) (k : ℕ) :
-    s z ^ (2*k) ∣ q ↔ z^k ∣ q.re ∧ z^k ∣ q.im := by
-  rw [pow_mul, s_sq, ← map_pow]
+noncomputable instance : IsScalarTower A C M := by
   constructor
-  · rintro ⟨a, rfl⟩
-    exact ⟨⟨a.re, reScalar_mul _ _⟩, ⟨a.im, imScalar_mul _ _⟩⟩
-  · rintro ⟨⟨a, ha⟩, ⟨b, hb⟩⟩
-    let c : Q z := ⟨a,b⟩
-    exact ⟨c, QuadraticAlgebra.ext (ha.trans (reScalar_mul (z^k) c).symm)
-      (hb.trans (imScalar_mul (z^k) c).symm)⟩
-
-theorem s_pow_odd (q : Q z) (k : ℕ) :
-    s z ^ (2*k+1) ∣ q ↔ z^(k+1) ∣ q.re ∧ z^k ∣ q.im := by
-  rw [pow_succ, pow_mul, s_sq, ← map_pow]
-  have he (a : Q z) :
-      (algebraMap S (Q z) (z^k) * s z) * a = ⟨z^(k+1)*a.im,z^k*a.re⟩ := by
-    rw [mul_assoc, s_mul, pow_succ]
-    apply QuadraticAlgebra.ext
-    · simp only [reScalar_mul, mul_assoc]
-    · exact imScalar_mul _ _
-  constructor
-  · rintro ⟨a, rfl⟩
-    rw [he]
-    exact ⟨dvd_mul_right _ _, dvd_mul_right _ _⟩
-  · rintro ⟨⟨a, ha⟩, ⟨b, hb⟩⟩
-    exact ⟨⟨b,a⟩, by rw [he]; exact QuadraticAlgebra.ext ha hb⟩
-
-variable {A : Type*} [CommRing A]
-
-abbrev PS (A : Type*) [CommRing A] := PowerSeries A
-noncomputable abbrev Rps (x y : A) := R (C x) (C y) (X : PS A)
-
-noncomputable def augmentation (x y : A) : Rps x y →+* A where
-  toFun r := constantCoeff r.val.fst.re
-  map_zero' := by exact map_zero constantCoeff
-  map_one' := by exact map_one constantCoeff
-  map_add' a b := by exact map_add constantCoeff a.val.fst.re b.val.fst.re
-  map_mul' a b := by
-    change constantCoeff (a.val.fst * b.val.fst).re =
-      constantCoeff a.val.fst.re * constantCoeff b.val.fst.re
-    simp [QuadraticAlgebra.re_mul]
-
-theorem unit_add_square_zero {D : Type*} [CommRing D] {a d : D}
-    (ha : IsUnit a) (hd : d*d = 0) : IsUnit (a + d) := by
-  obtain ⟨u,rfl⟩ := ha
-  let v : D := ↑u⁻¹ * d
-  have hv : v*v = 0 := by
-    dsimp [v]
-    calc
-      (↑u⁻¹ * d) * (↑u⁻¹ * d) = (↑u⁻¹ * ↑u⁻¹) * (d*d) := by ring
-      _ = 0 := by rw [hd, mul_zero]
-  have h₁ : (1+v)*(1-v) = 1 := by linear_combination -hv
-  have h₂ : (1-v)*(1+v) = 1 := by rw [mul_comm, h₁]
-  have hu : IsUnit (1+v) := ⟨⟨1+v,1-v,h₁,h₂⟩,rfl⟩
-  convert u.isUnit.mul hu using 1
-  simp [v, mul_add, ← mul_assoc]
-
-theorem unit_iff_aug (x y : A) (r : Rps x y) : IsUnit r ↔ IsUnit (augmentation x y r) := by
-  constructor
-  · exact fun h => h.map (augmentation x y)
-  · intro h
-    obtain ⟨a,b,u,v,rfl⟩ := pack_surj _ _ _ r
-    let r := pack (C x) (C y) X a b u v
-    let r' := pack (C x) (C y) X a (-b) 0 0
-    let d := a*a - X*(C x*b)*(C x*b)
-    have hd : IsUnit d := PowerSeries.isUnit_iff_constantCoeff.mpr (by
-      change IsUnit (constantCoeff (a*a - X*(C x*b)*(C x*b)))
-      change IsUnit (constantCoeff a) at h
-      simpa only [map_sub, map_mul, constantCoeff_X, zero_mul, sub_zero] using h.mul h)
-    let e := r*r' - algebraMap (PS A) (Rps x y) d
-    have he : e.val.fst = 0 := by
-      apply QuadraticAlgebra.ext
-      · change ((⟨a, C x*b⟩ : Q X) * ⟨a, C x*(-b)⟩).re - d = 0
-        simp only [QuadraticAlgebra.re_mul, d]
-        ring
-      · change ((⟨a, C x*b⟩ : Q X) * ⟨a, C x*(-b)⟩).im - 0 = 0
-        simp only [QuadraticAlgebra.im_mul]
-        ring
-    have he' : e*e = 0 := by
-      apply Subtype.ext
-      apply TrivSqZeroExt.ext <;> simp [fst_mul, snd_mul, he]
-    have hu := unit_add_square_zero (hd.map (algebraMap (PS A) (Rps x y))) he'
-    have hr : IsUnit (r*r') := by simpa [e, add_sub_cancel] using hu
-    exact isUnit_of_mul_isUnit_left hr
-
-instance local_lattice [IsLocalRing A] (x y : A) : IsLocalRing (Rps x y) := by
-  refine IsLocalRing.of_nonunits_add fun f g hf hg hfg => ?_
-  have hf' : augmentation x y f ∈ maximalIdeal A := by
-    simpa only [mem_maximalIdeal, mem_nonunits_iff, ← unit_iff_aug] using hf
-  have hg' : augmentation x y g ∈ maximalIdeal A := by
-    simpa only [mem_maximalIdeal, mem_nonunits_iff, ← unit_iff_aug] using hg
-  have ht := (maximalIdeal A).add_mem hf' hg'
-  rw [← map_add, mem_maximalIdeal, mem_nonunits_iff, ← unit_iff_aug] at ht
-  exact ht hfg
-
-theorem mem_max_aug [IsLocalRing A] {x y : A} {r : Rps x y} :
-    r ∈ maximalIdeal (Rps x y) ↔ augmentation x y r ∈ maximalIdeal A := by
-  simp only [mem_maximalIdeal, mem_nonunits_iff, unit_iff_aug]
-
-theorem mem_max_scalar [IsLocalRing A] {x y : A} {a : PS A} :
-    algebraMap (PS A) (Rps x y) a ∈ maximalIdeal (Rps x y) ↔
-      constantCoeff a ∈ maximalIdeal A := mem_max_aug
-
-theorem dvd_X_pow_C_mul [IsDomain A] {c : A} (hc : c ≠ 0) (k : ℕ) (f : PS A) :
-    (X : PS A)^k ∣ C c * f ↔ (X : PS A)^k ∣ f := by
-  rw [PowerSeries.X_pow_dvd_iff, PowerSeries.X_pow_dvd_iff]
-  simp only [coeff_C_mul, mul_eq_zero, hc, false_or]
-
-theorem mem_J_odd [IsDomain A] {x y : A} (hx : x ≠ 0) (k : ℕ) (a b u v : PS A) :
-    pack (C x) (C y) X a b u v ∈ J (C x) (C y) X (2*k) ↔
-    (X : PS A)^(k+1) ∣ a ∧ (X : PS A)^k ∣ b ∧
-      (X : PS A)^k ∣ u ∧ (X : PS A)^k ∣ v := by
-  change (s (X : PS A))^(2*k+1) ∣ (⟨a, C x*b⟩ : Q X) ∧
-    (s (X : PS A))^(2*k) ∣ (⟨C x*u+C y*v,v⟩ : Q X) ↔ _
-  rw [s_pow_odd, s_pow_even, and_assoc]
-  change (X : PS A)^(k+1) ∣ a ∧ (X : PS A)^k ∣ C x*b ∧
-    ((X : PS A)^k ∣ C x*u+C y*v ∧ (X : PS A)^k ∣ v) ↔ _
-  rw [dvd_X_pow_C_mul hx]
-  constructor
-  · rintro ⟨ha,hb,hu,hv⟩
-    have hy := hv.trans (dvd_mul_left v (C y))
-    exact ⟨ha,hb,(dvd_X_pow_C_mul hx k u).mp
-      (by simpa only [add_sub_cancel_right] using dvd_sub hu hy),hv⟩
-  · rintro ⟨ha,hb,hu,hv⟩
-    exact ⟨ha,hb,dvd_add ((dvd_X_pow_C_mul hx k u).mpr hu) (hv.trans (dvd_mul_left v (C y))),hv⟩
-
-theorem mem_J_even [IsDomain A] {x y : A} (hx : x ≠ 0) (k : ℕ) (a b u v : PS A) :
-    pack (C x) (C y) X a b u v ∈ J (C x) (C y) X (2*k+1) ↔
-    (X : PS A)^(k+1) ∣ a ∧ (X : PS A)^(k+1) ∣ b ∧
-      (X : PS A)^(k+1) ∣ C x*u+C y*v ∧ (X : PS A)^k ∣ v := by
-  change (s (X : PS A))^(2*k+1+1) ∣ (⟨a, C x*b⟩ : Q X) ∧
-    (s (X : PS A))^(2*k+1) ∣ (⟨C x*u+C y*v,v⟩ : Q X) ↔ _
-  rw [show 2*k+1+1 = 2*(k+1) by omega, s_pow_even, s_pow_odd]
-  change ((X : PS A)^(k+1) ∣ a ∧ (X : PS A)^(k+1) ∣ C x*b) ∧
-    ((X : PS A)^(k+1) ∣ C x*u+C y*v ∧ (X : PS A)^k ∣ v) ↔ _
-  rw [dvd_X_pow_C_mul hx, and_assoc]
-
-theorem ps_X_prime [IsDomain A] : Prime (X : PS A) := by
-  refine ⟨PowerSeries.X_ne_zero, ?_, ?_⟩
-  · intro h
-    have h' := h.map (constantCoeff (R := A))
-    rw [constantCoeff_X] at h'
-    exact not_isUnit_zero h'
-  · intro a b h
-    rw [X_dvd_iff, map_mul, mul_eq_zero] at h
-    exact h.imp X_dvd_iff.mpr X_dvd_iff.mpr
-
-end OMA.SymbolicDepth
-
-namespace OMA.SymbolicDepth
-
-open Ideal PowerSeries IsLocalRing RingTheory.Sequence TrivSqZeroExt
-open scoped Pointwise
-
-theorem smul_injective_from_zero {B M : Type*} [CommRing B] [AddCommGroup M] [Module B M]
-    {x : B} (h : ∀ a : M, x • a = 0 → a = 0) : IsSMulRegular M x := by
-  intro a b e
-  apply sub_eq_zero.mp
-  exact h _ (by rw [smul_sub]; exact sub_eq_zero.mpr e)
-
-noncomputable def qDepth {B : Type*} [CommRing B] (I : Ideal B) : ℕ∞ :=
-  Module.depth B (B ⧸ I)
-
-def qRegular {B : Type*} [CommRing B] (I : Ideal B) (x : B) : Prop :=
-  IsSMulRegular (B ⧸ I) x
-
-def qRegularNext {B : Type*} [CommRing B] (I : Ideal B) (x y : B) : Prop :=
-  IsSMulRegular (QuotSMulTop x (B ⧸ I)) y
-
-theorem quotient_regular {B : Type*} [CommRing B] {I : Ideal B} {x : B}
-    (hx : ∀ a, x*a ∈ I → a ∈ I) : qRegular I x := by
-  unfold qRegular
-  apply smul_injective_from_zero
-  intro a ha
-  obtain ⟨a,rfl⟩ := Ideal.Quotient.mk_surjective a
-  rw [Ideal.Quotient.eq_zero_iff_mem]
-  apply hx
-  rw [← Ideal.Quotient.eq_zero_iff_mem, map_mul]
-  exact ha
-
-theorem quotient_mod_smul_regular {B : Type*} [CommRing B] {I : Ideal B} {x y : B}
-    (h : ∀ a b, y*a - x*b ∈ I → ∃ c, a-x*c ∈ I) :
-    qRegularNext I x y := by
-  unfold qRegularNext
-  apply smul_injective_from_zero
-  intro a ha
-  induction a using Submodule.Quotient.induction_on with
-  | _ a =>
-    rw [← Submodule.Quotient.mk_smul, Submodule.Quotient.mk_eq_zero] at ha
-    rw [Submodule.Quotient.mk_eq_zero]
-    obtain ⟨b, hb⟩ := smulTop_mem.mp ha
-    obtain ⟨a,rfl⟩ := Ideal.Quotient.mk_surjective a
-    obtain ⟨b,rfl⟩ := Ideal.Quotient.mk_surjective b
-    have hh : y*a - x*b ∈ I := (Ideal.Quotient.mk_eq_mk_iff_sub_mem _ _).mp
-      (by simpa only [Algebra.smul_def, Ideal.Quotient.algebraMap_eq, map_mul] using hb.symm)
-    obtain ⟨c,hc⟩ := h a b hh
-    refine smulTop_mem.mpr ⟨Ideal.Quotient.mk I c, ?_⟩
-    have hh' := (Ideal.Quotient.mk_eq_mk_iff_sub_mem _ _).mpr hc
-    simpa only [Algebra.smul_def, Ideal.Quotient.algebraMap_eq, map_mul] using hh'.symm
-
-theorem qDepth_ge_two {B : Type*} [CommRing B] [IsLocalRing B]
-    (I : Ideal B) (hi : I ≠ ⊤) {x y : B}
-    (hx : x ∈ maximalIdeal B) (hy : y ∈ maximalIdeal B)
-    (hxr : qRegular I x) (hyr : qRegularNext I x y) :
-    2 ≤ qDepth I := by
-  letI : Nontrivial (B ⧸ I) := Ideal.Quotient.nontrivial_iff.mpr hi
-  exact depth_ge_two hx hy hxr hyr
-
-theorem qDepth_le_one {B : Type*} [CommRing B] [IsLocalRing B]
-    (I : Ideal B) {x w : B} (hx : qRegular I x)
-    (hn : ∀ b : B, w-x*b ∉ I)
-    (ha : ∀ a ∈ maximalIdeal B, ∃ b : B, a*w-x*b ∈ I) :
-    qDepth I ≤ 1 := by
-  apply depth_le_one_of_socle hx (Ideal.Quotient.mk I w)
-  · rintro ⟨a,ha⟩
-    obtain ⟨a,rfl⟩ := Ideal.Quotient.mk_surjective a
-    apply hn a
-    apply (Ideal.Quotient.mk_eq_mk_iff_sub_mem _ _).mp
-    simpa only [Algebra.smul_def, Ideal.Quotient.algebraMap_eq, map_mul] using ha.symm
-  · intro a ham
-    obtain ⟨b,hb⟩ := ha a ham
-    refine ⟨Ideal.Quotient.mk I b, ?_⟩
-    have he := (Ideal.Quotient.mk_eq_mk_iff_sub_mem _ _).mpr hb
-    simpa only [Algebra.smul_def, Ideal.Quotient.algebraMap_eq, map_mul] using he.symm
-
-variable {A : Type*} [CommRing A] [IsDomain A] {x y : A}
-
-theorem coefficient_lift (hx : Prime x) (hxy : ¬x ∣ y) (k : ℕ) (a b : PS A)
-    (h : (X : PS A)^k ∣ C y*a - C x*b) :
-    ∃ d : PS A, (X : PS A)^k ∣ a-C x*d := by
-  classical
-  have hdiv : ∀ i < k, x ∣ coeff i a := by
-    intro i hi
-    have he := X_pow_dvd_iff.mp h i hi
-    simp only [map_sub, coeff_C_mul, sub_eq_zero] at he
-    exact (hx.dvd_or_dvd ⟨_,he⟩).resolve_left hxy
-  let d := PowerSeries.mk (fun i => if hi : i < k then Classical.choose (hdiv i hi) else 0)
-  refine ⟨d, X_pow_dvd_iff.mpr fun i hi => ?_⟩
-  rw [map_sub, coeff_C_mul, sub_eq_zero, show coeff i d =
-    Classical.choose (hdiv i hi) by simp [d, coeff_mk, hi]]
-  exact Classical.choose_spec (hdiv i hi)
-
-noncomputable abbrev rx (x y : A) : Rps x y := algebraMap (PS A) (Rps x y) (C x)
-noncomputable abbrev ry (x y : A) : Rps x y := algebraMap (PS A) (Rps x y) (C y)
-noncomputable abbrev rz (x y : A) : Rps x y := algebraMap (PS A) (Rps x y) (X : PS A)
-
-theorem rx_regular (hx : x ≠ 0) (n : ℕ) :
-    qRegular (J (C x) (C y) X n) (rx x y) := by
-  apply quotient_regular
-  intro a ha
-  refine J_saturated (ps_X_prime (A := A)) ?_ n ha
-  rw [mem_P, s_dvd, X_dvd_iff]
-  change constantCoeff (C x) ≠ 0
-  rwa [constantCoeff_C]
-
-theorem ry_regular_odd (hx : Prime x) (hxy : ¬x ∣ y) (k : ℕ) :
-    qRegularNext (J (C x) (C y) X (2*k)) (rx x y) (ry x y) := by
-  apply quotient_mod_smul_regular
-  intro a b
-  obtain ⟨a₁,a₂,a₃,a₄,rfl⟩ := pack_surj _ _ _ a
-  obtain ⟨b₁,b₂,b₃,b₄,rfl⟩ := pack_surj _ _ _ b
-  unfold rx ry
-  simp only [scalar_pack, pack_sub, mem_J_odd hx.ne_zero]
-  rintro ⟨h₁,h₂,h₃,h₄⟩
-  obtain ⟨d₁, hd₁⟩ := coefficient_lift hx hxy (k+1) a₁ b₁ h₁
-  obtain ⟨d₂, hd₂⟩ := coefficient_lift hx hxy k a₂ b₂ h₂
-  obtain ⟨d₃, hd₃⟩ := coefficient_lift hx hxy k a₃ b₃ h₃
-  obtain ⟨d₄, hd₄⟩ := coefficient_lift hx hxy k a₄ b₄ h₄
-  exact ⟨pack _ _ _ d₁ d₂ d₃ d₄, by
-    simpa only [scalar_pack, pack_sub, mem_J_odd hx.ne_zero] using
-      (show _ ∧ _ ∧ _ ∧ _ from ⟨hd₁,hd₂,hd₃,hd₄⟩)⟩
-
-theorem depth_odd [IsLocalRing A] (hx : Prime x) (hxy : ¬x ∣ y)
-    (hxm : x ∈ maximalIdeal A) (hym : y ∈ maximalIdeal A) (k : ℕ) :
-    2 ≤ qDepth (J (C x) (C y) X (2*k)) := by
-  have hi : J (C x) (C y) X (2*k) ≠ ⊤ := by
-    intro he
-    have hmem : pack (C x) (C y) X 1 0 0 0 ∈ J (C x) (C y) X (2*k) := by
-      rw [he]
-      exact Submodule.mem_top
-    have hd := (mem_J_odd hx.ne_zero k 1 0 0 0).mp hmem
-    have hc := X_pow_dvd_iff.mp hd.1 0 (by omega)
-    simpa using hc
-  apply qDepth_ge_two _ hi (x := rx x y) (y := ry x y)
-  · exact mem_max_scalar.mpr (by simpa using hxm)
-  · exact mem_max_scalar.mpr (by simpa using hym)
-  · exact rx_regular hx.ne_zero (2*k)
-  · exact ry_regular_odd hx hxy k
-
-noncomputable abbrev witness (x y : A) (k : ℕ) : Rps x y :=
-  pack (C x) (C y) X 0 0 (X^k) 0
-
-theorem even_witness_nonzero [IsLocalRing A] (hx : x ≠ 0)
-    (hxm : x ∈ maximalIdeal A) (hym : y ∈ maximalIdeal A) (k : ℕ) (a : Rps x y) :
-    witness x y k - rx x y*a ∉ J (C x) (C y) X (2*k+1) := by
-  obtain ⟨a₁,a₂,a₃,a₄,rfl⟩ := pack_surj _ _ _ a
-  unfold witness rx
-  simp only [scalar_pack, pack_sub, mem_J_even hx]
-  rintro ⟨_,_,hdvd,_⟩
-  have hc := X_pow_dvd_iff.mp hdvd k (Nat.lt_succ_self k)
-  simp only [map_add, coeff_C_mul, map_sub, coeff_X_pow, if_pos rfl, if_true, map_zero] at hc
-  have hc' : x * (1 - (x*coeff k a₃+y*coeff k a₄)) = 0 := by
-    linear_combination hc
-  have he : (1 : A) = x*coeff k a₃+y*coeff k a₄ :=
-    sub_eq_zero.mp ((mul_eq_zero.mp hc').resolve_left hx)
-  have h₁ := (maximalIdeal A).mul_mem_right (coeff k a₃) hxm
-  have h₂ := (maximalIdeal A).mul_mem_right (coeff k a₄) hym
-  have hone : (1 : A) ∈ maximalIdeal A := by
-    rw [he]
-    exact (maximalIdeal A).add_mem h₁ h₂
-  exact (maximalIdeal.isMaximal A).ne_top (Ideal.eq_top_of_isUnit_mem _ hone isUnit_one)
-
-theorem even_witness_ann [IsLocalRing A] (hx : x ≠ 0)
-    (hgen : ∀ a ∈ maximalIdeal A, ∃ b c : A, a = x*b + y*c)
-    (k : ℕ) (a : Rps x y) (ha : a ∈ maximalIdeal (Rps x y)) :
-    ∃ b : Rps x y, a*witness x y k - rx x y*b ∈ J (C x) (C y) X (2*k+1) := by
-  have hm := mem_max_aug.mp ha
-  obtain ⟨b,c,hbc⟩ := hgen _ hm
-  let b' := pack (C x) (C y) X 0 0 ((X : PS A)^k*C b) ((X : PS A)^k*C c)
-  refine ⟨b', ?_⟩
-  let f := a.val.fst.re
-  have hbc' : constantCoeff f = x*b+y*c := hbc
-  have hg : (X : PS A) ∣ f - (C x*C b+C y*C c) := by
-    rw [X_dvd_iff]
-    simp [hbc']
-  have h₁ : (X : PS A)^(k+1) ∣ C x*X^k * (f - (C x*C b+C y*C c)) := by
-    rw [pow_succ, mul_comm (C x) _, mul_assoc]
-    exact mul_dvd_mul (dvd_refl _) (hg.trans (dvd_mul_left _ _))
-  have h₂ : (X : PS A)^k ∣
-      a.val.fst.im * (C x*X^k) - C x*(X^k*C c) := by
-    exact ⟨a.val.fst.im * C x - C x * C c, by ring⟩
-  have hw : (a*witness x y k).val =
-      ⟨0, ⟨f*(C x*X^k), a.val.fst.im*(C x*X^k)⟩⟩ := by
-    apply TrivSqZeroExt.ext
-    · change a.val.fst * (⟨0, C x*0⟩ : Q X) = 0
-      have hz : (⟨0, C x*0⟩ : Q X) = 0 := by
-        apply QuadraticAlgebra.ext <;> simp
-      rw [hz, mul_zero]
-    · change a.val.fst * (⟨C x*X^k+C y*0, 0⟩ : Q X) +
-        a.val.snd * (⟨0, C x*0⟩ : Q X) = _
-      have hz : (⟨0, C x*0⟩ : Q X) = 0 := by
-        apply QuadraticAlgebra.ext <;> simp
-      rw [hz, mul_zero, add_zero]
-      apply QuadraticAlgebra.ext <;> simp [QuadraticAlgebra.re_mul, QuadraticAlgebra.im_mul, f]
-  change (s (X : PS A))^(2*k+1+1) ∣ (a*witness x y k-rx x y*b').val.fst ∧
-    (s (X : PS A))^(2*k+1) ∣ (a*witness x y k-rx x y*b').val.snd
-  rw [show 2*k+1+1 = 2*(k+1) by omega, s_pow_even, s_pow_odd]
-  unfold rx b'
-  rw [scalar_pack]
-  have hv : (a*witness x y k -
-      pack (C x) (C y) X (C x*0) (C x*0) (C x*(X^k*C b)) (C x*(X^k*C c))).val =
-      (a*witness x y k).val -
-      (pack (C x) (C y) X (C x*0) (C x*0) (C x*(X^k*C b)) (C x*(X^k*C c))).val := rfl
-  rw [hv, hw]
-  refine ⟨⟨?_,?_⟩,?_,?_⟩
-  · change (X : PS A)^(k+1) ∣ (0 : PS A) - C x*0
-    simp
-  · change (X : PS A)^(k+1) ∣ (0 : PS A) - C x*(C x*0)
-    simp
-  · convert h₁ using 1
-    change f*(C x*X^k) -
-        (C x*(C x*(X^k*C b))+C y*(C x*(X^k*C c))) = _
-    ring
-  · exact h₂
-
-theorem depth_even [IsLocalRing A] (hx : x ≠ 0) (hxm : x ∈ maximalIdeal A)
-    (hym : y ∈ maximalIdeal A)
-    (hgen : ∀ a ∈ maximalIdeal A, ∃ b c : A, a = x*b + y*c) (k : ℕ) :
-    qDepth (J (C x) (C y) X (2*k+1)) ≤ 1 :=
-  qDepth_le_one _ (rx_regular hx (2*k+1))
-    (even_witness_nonzero hx hxm hym k) (even_witness_ann hx hgen k)
-
-end OMA.SymbolicDepth
-
-namespace OMA.SymbolicDepth
-
-open Ideal PowerSeries IsLocalRing RingTheory.Sequence
-open scoped Pointwise
-
-theorem max_ps_iff {D : Type*} [CommRing D] [IsLocalRing D] (f : PS D) :
-    f ∈ maximalIdeal (PS D) ↔ constantCoeff f ∈ maximalIdeal D := by
-  simp only [mem_maximalIdeal, mem_nonunits_iff, isUnit_iff_constantCoeff]
-
-theorem ps_X_in_max (D : Type*) [CommRing D] [IsLocalRing D] :
-    (X : PS D) ∈ maximalIdeal (PS D) := by
-  rw [max_ps_iff, constantCoeff_X]
-  exact (maximalIdeal D).zero_mem
-
-theorem max_span_ps_le {D : Type*} [CommRing D] [IsLocalRing D] [IsNoetherianRing D] :
-    (maximalIdeal (PS D)).spanFinrank ≤ (maximalIdeal D).spanFinrank + 1 := by
-  have he : (maximalIdeal (PS D)).map constantCoeff = maximalIdeal D := by
-    refine le_antisymm ((map_le_iff_le_comap).mpr fun f hf => (max_ps_iff f).mp hf) ?_
-    intro a ha
-    have hca : C a ∈ maximalIdeal (PS D) := (max_ps_iff _).mpr (by simpa using ha)
-    simpa using Ideal.mem_map_of_mem constantCoeff hca
-  have h := PowerSeries.spanFinrank_le_spanFinrank_map_constantCoeff_add_one_of_X_mem
-    (I := maximalIdeal (PS D)) (ps_X_in_max D)
-  rwa [he] at h
-
-theorem power_weak {D : Type*} [CommRing D] [IsDomain D] (rs : List D)
-    (hr : IsWeaklyRegular D rs) : IsWeaklyRegular (PS D) (X :: rs.map C) := by
-  let q : PS D →+* D := constantCoeff
-  letI : Module (PS D) D := Module.compHom D q
-  let f : PS D →ₗ[PS D] D :=
-    { toFun := q
-      map_add' := q.map_add
-      map_smul' := fun a b => q.map_mul a b }
-  have hsurj : Function.Surjective f := fun d => ⟨C d, constantCoeff_C d⟩
-  have hker : f.ker = (X : PS D) • (⊤ : Submodule (PS D) (PS D)) := by
-    rw [← Submodule.ideal_span_singleton_smul, Ideal.smul_eq_mul, Ideal.mul_top]
-    ext r
-    rw [Ideal.mem_span_singleton, X_dvd_iff, LinearMap.mem_ker]
-    rfl
-  let e : QuotSMulTop (X : PS D) (PS D) ≃ₗ[PS D] D :=
-    (Submodule.quotEquivOfEq _ _ hker.symm).trans (f.quotKerEquivOfSurjective hsurj)
-  apply IsWeaklyRegular.cons (IsSMulRegular.of_ne_zero PowerSeries.X_ne_zero)
-  apply (e.toAddEquiv.isWeaklyRegular_congr
-    (List.forall₂_map_left_iff.mpr (List.forall₂_same.mpr (fun d _ m => ?_)))).mpr hr
-  change e (C d • m) = d * e m
+  intro a c v
+  change action (a • c) v = a • action c v
   rw [map_smul]
-  change q (C d) * e m = d * e m
-  rw [show q (C d) = d from constantCoeff_C d]
+  rfl
 
-theorem integral_dim_le {D E : Type*} [CommRing D] [CommRing E] [Algebra D E]
-    [Algebra.IsIntegral D E] : ringKrullDim E ≤ ringKrullDim D := by
-  refine Order.krullDim_le_of_strictMono (fun P : PrimeSpectrum E =>
-    PrimeSpectrum.comap (algebraMap D E) P) ?_
-  intro P Q hPQ
-  change P.asIdeal.comap (algebraMap D E) < Q.asIdeal.comap (algebraMap D E)
-  haveI : P.asIdeal.IsPrime := P.isPrime
-  exact Ideal.IsIntegral.comap_lt_comap (R := D) hPQ
+instance : IsScalarTower A Cᵐᵒᵖ M where
+  smul_assoc a c v := smul_assoc a c.unop v
 
-abbrev Coeff1 := PS ℚ
-abbrev Coeff2 := PS Coeff1
-abbrev Base := PS Coeff2
-noncomputable abbrev X₀ : Coeff2 := X
-noncomputable abbrev Y₀ : Coeff2 := C (X : Coeff1)
-noncomputable abbrev Counterexample := Rps X₀ Y₀
+noncomputable abbrev R := TrivSqZeroExt C M
+noncomputable instance : CommRing R := TrivSqZeroExt.commRing
+noncomputable abbrev sc := algebraMap A R
+noncomputable abbrev T : R := sc t
+noncomputable abbrev X : R := sc x
+noncomputable abbrev Y : R := sc y
+noncomputable abbrev u : R := TrivSqZeroExt.inl QuadraticAlgebra.omega
+noncomputable abbrev elem (a b c d : A) : R := ⟨⟨a,b⟩,c,d⟩
 
-theorem x₀_mem : X₀ ∈ maximalIdeal Coeff2 := ps_X_in_max Coeff1
+noncomputable def evalC : C →+* S where
+  toFun c := PowerSeries.constantCoeff c.re
+  map_one' := by rfl
+  map_zero' := by rfl
+  map_add' c d := by change PowerSeries.constantCoeff (c.re + d.re) = _; exact map_add _ _ _
+  map_mul' c d := by simp [QuadraticAlgebra.re_mul, ram]
 
-theorem y₀_mem : Y₀ ∈ maximalIdeal Coeff2 := by
-  apply (max_ps_iff _).mpr
-  rw [constantCoeff_C]
-  exact ps_X_in_max ℚ
+noncomputable def ev : R →+* S := evalC.comp (TrivSqZeroExt.fstHom C C M).toRingHom
+lemma ev_def (r : R) : ev r = PowerSeries.constantCoeff r.fst.re := rfl
+noncomputable def P : Ideal R := RingHom.ker ev
+instance : P.IsPrime := RingHom.ker_isPrime ev
 
-theorem max_coeff2 (a : Coeff2) (ha : a ∈ maximalIdeal Coeff2) :
-    ∃ b c, a = X₀*b + Y₀*c := by
-  have hm := (max_ps_iff _).mp ((max_ps_iff a).mp ha)
-  have hzero : constantCoeff (constantCoeff a) = 0 := by
-    simpa [mem_maximalIdeal, mem_nonunits_iff, isUnit_iff_ne_zero] using hm
-  obtain ⟨c,hc⟩ := X_dvd_iff.mpr hzero
-  have hdiv : (X : Coeff2) ∣ a - C (constantCoeff a) :=
-    X_dvd_iff.mpr (by simp)
-  obtain ⟨b,hb⟩ := hdiv
-  refine ⟨b,C c,?_⟩
-  have hh := sub_eq_iff_eq_add.mp hb
-  simpa only [hc, map_mul] using hh
+lemma unit_test (r : R) : IsUnit r ↔ IsUnit (ev r) := by
+  rw [TrivSqZeroExt.isUnit_iff_isUnit_fst, QuadraticAlgebra.isUnit_iff_norm_isUnit, PowerSeries.isUnit_iff_constantCoeff, ev_def]
+  let z : C := r.fst
+  change IsUnit (PowerSeries.constantCoeff (z.re*z.re + (0:A)*z.re*z.im - ram*z.im*z.im)) ↔
+    IsUnit (PowerSeries.constantCoeff z.re)
+  simp [ram]
 
-theorem counterexample_dim : ringKrullDim Counterexample ≤ 3 := by
-  have hfield : (maximalIdeal ℚ).spanFinrank = 0 := by
-    have he : maximalIdeal ℚ = ⊥ := by
-      ext t
-      simp [mem_maximalIdeal, mem_nonunits_iff, isUnit_iff_ne_zero]
-    rw [he]
+instance : IsLocalRing R := by
+  apply IsLocalRing.of_is_unit_or_is_unit_of_add_one
+  intro a b h
+  rw [unit_test, unit_test]
+  apply IsLocalRing.isUnit_or_isUnit_of_add_one
+  rw [← ev.map_add, h, ev.map_one]
+
+noncomputable def coords : R ≃ₗ[A] (A × A) × M where
+  toFun r := ((r.fst.re, r.fst.im), r.snd)
+  invFun p := ⟨⟨p.1.1,p.1.2⟩,p.2⟩
+  left_inv r := by cases r; rfl
+  right_inv p := by rcases p with ⟨⟨a,b⟩,v⟩; rfl
+  map_add' _ _ := rfl
+  map_smul' _ _ := rfl
+
+instance : Module.Finite A R := Module.Finite.of_injective coords.toLinearMap coords.injective
+instance : IsNoetherianRing R := IsNoetherianRing.of_finite A R
+
+lemma sc_mul_elem (a b c d e : A) : sc a * elem b c d e = elem (a*b) (a*c) (a*d) (a*e) := by
+  rw [← Algebra.smul_def]
+  rfl
+
+lemma u_mul_elem (b c d e : A) : u * elem b c d e = elem (x^2*t*c) b (-x*y*d+(t-y^2)*e) (x^2*d+x*y*e) := by
+  apply TrivSqZeroExt.ext
+  · change QuadraticAlgebra.omega * (⟨b,c⟩ : C) = ⟨x^2*t*c,b⟩
+    rw [QuadraticAlgebra.omega_mul_mk]
+    simp [ram]
+  · simp [action_formula, TrivSqZeroExt.snd_mul, U]
+
+lemma u_sq : u ^ 2 = X ^ 2 * T := by
+  calc
+    u ^ 2 = u * elem 0 1 0 0 := pow_two u
+    _ = sc (x^2*t) := by
+      rw [u_mul_elem]
+      change elem (x^2*t*1) 0 (-x*y*0+(t-y^2)*0) (x^2*0+x*y*0) = elem (x^2*t) 0 0 0
+      simp only [mul_one, mul_zero, add_zero]
+    _ = _ := by rw [sc.map_mul, sc.map_pow]
+
+lemma scalar_inj (a : A) (ha : a ≠ 0) : Function.Injective (fun r : R => sc a * r) := by
+  rintro ⟨⟨b,c⟩,d,e⟩ ⟨⟨f,g⟩,h,i⟩ heq
+  change sc a * elem b c d e = sc a * elem f g h i at heq
+  rw [sc_mul_elem, sc_mul_elem] at heq
+  have H : ∀ p q : A, a*p = a*q → p=q := fun _ _ => mul_left_cancel₀ ha
+  congr 2
+  · exact H _ _ (congrArg (fun r : R => r.fst.re) heq)
+  · exact H _ _ (congrArg (fun r : R => r.fst.im) heq)
+  · exact H _ _ (congrArg (fun r : R => r.snd.1) heq)
+  · exact H _ _ (congrArg (fun r : R => r.snd.2) heq)
+
+lemma dvs (a b c d e : A) : sc a ∣ elem b c d e ↔ a ∣ b ∧ a ∣ c ∧ a ∣ d ∧ a ∣ e := by
+  constructor
+  · rintro ⟨⟨⟨q,r⟩,s,w⟩, hh⟩
+    change elem b c d e = sc a * elem q r s w at hh
+    rw [sc_mul_elem] at hh
+    exact ⟨⟨q, congrArg (fun r : R => r.fst.re) hh⟩, ⟨r, congrArg (fun r : R => r.fst.im) hh⟩,
+      ⟨s, congrArg (fun r : R => r.snd.1) hh⟩, ⟨w, congrArg (fun r : R => r.snd.2) hh⟩⟩
+  · rintro ⟨⟨q,rfl⟩,⟨r,rfl⟩,⟨s,rfl⟩,⟨w,rfl⟩⟩
+    exact ⟨elem q r s w, (sc_mul_elem ..).symm⟩
+
+lemma decomp (a b c d : A) : elem a b c d = sc a + u * sc b + TrivSqZeroExt.inr (c,d) := by
+  rw [mul_comm u, show u = elem 0 1 0 0 from rfl, sc_mul_elem]
+  simp only [mul_zero, mul_one]
+  apply TrivSqZeroExt.ext
+  · apply QuadraticAlgebra.ext <;> simp <;> rfl
+  · change (c,d) = ((0,0) : M) + (0,0) + (c,d)
     simp
-  have h1 := max_span_ps_le (D := ℚ)
-  have h2 := max_span_ps_le (D := Coeff1)
-  have h3 := max_span_ps_le (D := Coeff2)
-  have hb : (maximalIdeal Base).spanFinrank ≤ 3 := by
-    change (maximalIdeal (PS Coeff2)).spanFinrank ≤ 3
-    change (maximalIdeal Coeff1).spanFinrank ≤ _ at h1
-    change (maximalIdeal Coeff2).spanFinrank ≤ _ at h2
-    omega
-  letI : Algebra.IsIntegral Base Counterexample := Algebra.IsIntegral.of_finite Base Counterexample
-  refine (integral_dim_le (D := Base) (E := Counterexample)).trans
-    ((ringKrullDim_le_spanFinrank_maximalIdeal Base).trans ?_)
-  exact_mod_cast hb
 
-theorem counterexample_CM : IsCohenMacaulayRing Counterexample := by
-  let rs : List Base := [X, C X₀, C Y₀]
-  have h1 : IsWeaklyRegular Coeff1 [(X : Coeff1)] := by
-    apply (isWeaklyRegular_singleton_iff _ _).mpr
-    exact IsSMulRegular.of_ne_zero PowerSeries.X_ne_zero
-  have h2 : IsWeaklyRegular Coeff2 [X₀,Y₀] := by
-    simpa only [List.map_cons,List.map_nil] using power_weak [(X : Coeff1)] h1
-  have h3 : IsWeaklyRegular Base rs := by
-    simpa only [List.map_cons,List.map_nil] using power_weak [X₀,Y₀] h2
-  let e := packingEquiv (C X₀) (C Y₀) (X : Base) (by
-    intro hz
-    have h := congrArg (constantCoeff (R := Coeff2)) hz
-    simpa [X₀] using h)
-  let line := Module.Basis.singleton Unit Base
-  let pair := line.prod line
-  letI : Module.Free Base Counterexample := Module.Free.of_basis ((pair.prod pair).map e)
-  have hw : IsWeaklyRegular Counterexample (rs.map (algebraMap Base Counterexample)) :=
-    h3.of_flat
-  change IsWeaklyRegular Counterexample [rz X₀ Y₀, rx X₀ Y₀, ry X₀ Y₀] at hw
-  have hmem : ∀ a ∈ [rz X₀ Y₀, rx X₀ Y₀, ry X₀ Y₀], a ∈ maximalIdeal Counterexample := by
+noncomputable def K : Ideal R := RingHom.ker (TrivSqZeroExt.fstHom C C M).toRingHom
+
+lemma memP (a b c d : A) : elem a b c d ∈ P ↔ t ∣ a := PowerSeries.X_dvd_iff.symm
+
+lemma p_decomp : P = sp T ⊔ sp u ⊔ K := by
+  apply le_antisymm
+  · rintro ⟨⟨a,b⟩,c,d⟩ hr
+    change elem a b c d ∈ P at hr
+    obtain ⟨q,rfl⟩ := (memP a b c d).mp hr
+    change elem (t*q) b c d ∈ _
+    have h₁ : T * sc q ∈ sp T := Ideal.mul_mem_right _ _ (Ideal.subset_span (Set.mem_singleton _))
+    have h₂ : u * sc b ∈ sp u := Ideal.mul_mem_right _ _ (Ideal.subset_span (Set.mem_singleton _))
+    have h₃ : TrivSqZeroExt.inr (c,d) ∈ K := rfl
+    rw [decomp, sc.map_mul]
+    exact Ideal.add_mem _ (Ideal.add_mem _ ((le_sup_left : sp T ≤ sp T ⊔ sp u).trans le_sup_left h₁)
+      ((le_sup_right : sp u ≤ sp T ⊔ sp u).trans le_sup_left h₂)) ((le_sup_right : K ≤ _ ) h₃)
+  · apply sup_le (sup_le _ _) _
+    · exact sp_le.mpr (by change PowerSeries.constantCoeff t = 0; simp)
+    · exact sp_le.mpr rfl
+    · rintro ⟨a,v⟩ ha
+      change a = 0 at ha
+      subst a
+      rfl
+
+lemma k_sq : K * K = ⊥ := by
+  rw [eq_bot_iff]
+  apply Ideal.mul_le.mpr
+  rintro ⟨a,v⟩ ha ⟨b,w⟩ hb
+  change a = 0 at ha
+  change b = 0 at hb
+  subst a b
+  change TrivSqZeroExt.inr v * TrivSqZeroExt.inr w ∈ _
+  simp
+
+lemma X_notP : X ∉ P := by
+  change PowerSeries.constantCoeff x ≠ 0
+  simpa only [PowerSeries.constantCoeff_C] using (PowerSeries.X_ne_zero (R := B))
+
+lemma u_inj : Function.Injective (fun r : R => u*r) := by
+  intro a b hab
+  have hx : x ≠ 0 := fun h => X_notP (by change PowerSeries.constantCoeff x = 0; rw [h,map_zero])
+  apply scalar_inj (x^2*t) (mul_ne_zero (pow_ne_zero _ hx) PowerSeries.X_ne_zero)
+  have he : sc (x^2*t) = u*u := by rw [← pow_two u, u_sq, sc.map_mul, sc.map_pow]
+  change sc (x^2*t)*a = sc (x^2*t)*b
+  change u*a = u*b at hab
+  rw [he, mul_assoc, mul_assoc, hab]
+
+lemma test_mod_T (s r : R) (hs : s ∉ P) (h : T ∣ s*r) : T ∣ r := by
+  rcases s with ⟨⟨a,b⟩,c,d⟩
+  change PowerSeries.constantCoeff a ≠ 0 at hs
+  change T ∣ elem a b c d * r at h
+  let p := u * sc b
+  let q : R := TrivSqZeroExt.inr (c,d)
+  have hp : T ∣ p^2 := by
+    change T ∣ (u*sc b)^2
+    rw [mul_pow, u_sq]
+    exact ⟨X^2 * sc b ^ 2, by ring⟩
+  have hq : q^2 = 0 := by simp [q, pow_two]
+  have h3 : T ∣ (p+q)^3 := by
+    rw [show (p+q)^3 = p^2 * (p+3*q) + q^2*(3*p+q) by ring, hq, zero_mul, add_zero]
+    exact dvd_mul_of_dvd_left hp _
+  let v := p+q
+  have he : (sc a + v) * r = elem a b c d * r := by rw [decomp a b c d]; dsimp [v,p,q]; ring
+  have h4 : T ∣ sc a ^ 3 * r := by
+    have hplus : sc a ^ 3 * r + v^3*r ∈ sp T := by
+      apply Ideal.mem_span_singleton.mpr
+      rw [show sc a ^ 3 * r + v^3*r = (sc a^2 - sc a*v + v^2)*((sc a+v)*r) by ring, he]
+      exact dvd_mul_of_dvd_right h _
+    have hlast : v^3*r ∈ sp T := Ideal.mem_span_singleton.mpr (dvd_mul_of_dvd_left h3 _)
+    exact Ideal.mem_span_singleton.mp (by simpa only [add_sub_cancel_right] using (sp T).sub_mem hplus hlast)
+  rcases r with ⟨⟨a₁,b₁⟩,c₁,d₁⟩
+  change T ∣ sc a ^ 3 * elem a₁ b₁ c₁ d₁ at h4
+  rw [← sc.map_pow, sc_mul_elem, dvs] at h4
+  change T ∣ elem a₁ b₁ c₁ d₁
+  rw [dvs]
+  have f (w : A) (hw : t ∣ a^3*w) : t ∣ w := by
+    rw [PowerSeries.X_dvd_iff, map_mul, map_pow] at hw
+    exact PowerSeries.X_dvd_iff.mpr ((mul_eq_zero.mp hw).resolve_left (pow_ne_zero _ hs))
+  exact ⟨f _ h4.1, f _ h4.2.1, f _ h4.2.2.1, f _ h4.2.2.2⟩
+
+lemma test_mod_pow (s r : R) (hs : s ∉ P) (n : ℕ) (h : T^n ∣ s*r) : T^n ∣ r := by
+  induction n generalizing r with
+  | zero => simp
+  | succ n ih =>
+    have ht : T ∣ T^(n+1) := ⟨T^n, pow_succ' _ _⟩
+    obtain ⟨q,rfl⟩ := test_mod_T s r hs (ht.trans h)
+    have hh : T^n ∣ s*q := by
+      obtain ⟨v,hv⟩ := h
+      refine ⟨v, scalar_inj t PowerSeries.X_ne_zero ?_⟩
+      change T*(s*q) = T*(T^n*v)
+      rw [← mul_assoc, mul_comm T s, mul_assoc, hv, pow_succ' T n, mul_assoc]
+    obtain ⟨w,hw⟩ := ih q hh
+    exact ⟨w, by rw [hw, pow_succ' T n, mul_assoc]⟩
+
+noncomputable def Q (k : ℕ) : Ideal R := sp (T^k)*P
+lemma Q_sat (n : ℕ) (s r : R) (hs : s ∉ P) (h : s*r ∈ Q n) : r ∈ Q n := by
+  obtain ⟨a,ha,he⟩ := Ideal.mem_span_singleton_mul.mp h
+  obtain ⟨b,rfl⟩ := test_mod_pow s r hs n ⟨a,he.symm⟩
+  have hab : a = s*b := scalar_inj (t^n) (pow_ne_zero _ PowerSeries.X_ne_zero) (by
+    simpa only [sc.map_pow, mul_left_comm s (T^n)] using he)
+  have hb : b ∈ P := ((inferInstance : P.IsPrime).mem_or_mem (hab ▸ ha)).resolve_left hs
+  exact Ideal.mem_span_singleton_mul.mpr ⟨b,hb,rfl⟩
+
+lemma q_symbolic (n : ℕ) : P.symbolicPower (2*n+1) = Q n :=
+  ext_symbolic _ (mapped_odd p_decomp k_sq u_sq X_notP n).symm (Q_sat n)
+
+noncomputable abbrev E (n : ℕ) := P.symbolicPower (2*n+2)
+lemma even_mem (n : ℕ) (r : R) : r ∈ E n ↔ u*r ∈ Q (n+1) := by
+  have h := symStep p_decomp k_sq u_sq X_notP u_inj (2*n+1) r
+  rwa [show 2*n+1+2 = 2*(n+1)+1 by omega, q_symbolic] at h
+
+lemma q_mem (n : ℕ) (a b c d : A) : elem a b c d ∈ Q n ↔ t^(n+1) ∣ a ∧ t^n ∣ b ∧ t^n ∣ c ∧ t^n ∣ d := by
+  change elem a b c d ∈ sp (T^n) * P ↔ _
+  rw [Ideal.mem_span_singleton_mul]
+  constructor
+  · rintro ⟨⟨⟨a',b'⟩,c',d'⟩,ha,he⟩
+    obtain ⟨z,hz⟩ := (memP a' b' c' d').mp ha
+    change T^n * elem a' b' c' d' = elem a b c d at he
+    rw [← sc.map_pow, sc_mul_elem] at he
+    refine ⟨⟨z, ?_⟩,⟨b',?_⟩,⟨c',?_⟩,⟨d',?_⟩⟩
+    · have h := (congrArg (fun r : R => r.fst.re) he).symm
+      change a = t^n*a' at h
+      rwa [hz, ← mul_assoc, ← pow_succ t n] at h
+    · exact (congrArg (fun r : R => r.fst.im) he).symm
+    · exact (congrArg (fun r : R => r.snd.1) he).symm
+    · exact (congrArg (fun r : R => r.snd.2) he).symm
+  · rintro ⟨⟨a',rfl⟩,⟨b',rfl⟩,⟨c',rfl⟩,⟨d',rfl⟩⟩
+    refine ⟨elem (t*a') b' c' d', (memP ..).mpr (dvd_mul_right _ _), ?_⟩
+    rw [← sc.map_pow, sc_mul_elem, ← mul_assoc, ← pow_succ t n]
+
+lemma s_decomp (a : S) (ha : ¬ IsUnit a) : ∃ b c : S, a = Xs*b + Ys*c := by
+  have h₀ : PowerSeries.constantCoeff (PowerSeries.constantCoeff a) = 0 := by
+    by_contra he
+    exact ha (PowerSeries.isUnit_iff_constantCoeff.mpr (PowerSeries.isUnit_iff_constantCoeff.mpr (isUnit_iff_ne_zero.mpr he)))
+  obtain ⟨d,hd⟩ := PowerSeries.X_dvd_iff.mpr h₀
+  have hdvd : Xs ∣ a - PowerSeries.C (PowerSeries.constantCoeff a) := by
+    rw [PowerSeries.X_dvd_iff, map_sub, PowerSeries.constantCoeff_C, sub_self]
+  obtain ⟨b,hb⟩ := hdvd
+  refine ⟨b, PowerSeries.C d, ?_⟩
+  rw [← (PowerSeries.C (R := B)).map_mul, ← hd, ← hb]
+  ring
+
+lemma max_split (r : R) (h : r ∈ IsLocalRing.maximalIdeal R) :
+    ∃ b c : S, r - X*sc (PowerSeries.C b) - Y*sc (PowerSeries.C c) ∈ P := by
+  have hm : ¬ IsUnit (ev r) := fun hr => h ((unit_test r).mpr hr)
+  obtain ⟨b,c,he⟩ := s_decomp (ev r) hm
+  refine ⟨b,c,?_⟩
+  change ev (r-X*sc (PowerSeries.C b)-Y*sc (PowerSeries.C c)) = 0
+  rw [ev.map_sub, ev.map_sub, ev.map_mul, ev.map_mul]
+  change ev r - PowerSeries.constantCoeff x * PowerSeries.constantCoeff (PowerSeries.C b) -
+    PowerSeries.constantCoeff y * PowerSeries.constantCoeff (PowerSeries.C c) = 0
+  simp only [PowerSeries.constantCoeff_C, he]
+  ring
+
+lemma x_reg_coeff (n : ℕ) (a : A) : t^n ∣ x*a ↔ t^n ∣ a := by
+  simp only [PowerSeries.X_pow_dvd_iff, PowerSeries.coeff_C_mul, mul_eq_zero, PowerSeries.X_ne_zero, false_or]
+
+lemma x_dvd_coeff (a : A) : x ∣ a ↔ ∀ i, PowerSeries.constantCoeff (PowerSeries.coeff i a) = 0 := by
+  constructor
+  · rintro ⟨b,rfl⟩ i
+    simp
+  · intro h
+    have hh (i : ℕ) : Xs ∣ PowerSeries.coeff i a := PowerSeries.X_dvd_iff.mpr (h i)
+    choose g hg using hh
+    refine ⟨PowerSeries.mk g, ?_⟩
+    apply PowerSeries.ext
+    intro i
+    simpa only [PowerSeries.coeff_C_mul, PowerSeries.coeff_mk] using hg i
+
+lemma modx_coeff (n : ℕ) (a : A) : a ∈ sp (t^n) ⊔ sp x ↔ ∀ i < n, PowerSeries.constantCoeff (PowerSeries.coeff i a) = 0 := by
+  rw [Submodule.mem_sup]
+  constructor
+  · rintro ⟨b,hb,c,hc,rfl⟩ i hi
+    have hbi := PowerSeries.X_pow_dvd_iff.mp (Ideal.mem_span_singleton.mp hb) i hi
+    rw [map_add, hbi, zero_add]
+    exact (x_dvd_coeff c).mp (Ideal.mem_span_singleton.mp hc) i
+  · intro h
+    let b : A := PowerSeries.mk (fun i => if i < n then 0 else PowerSeries.coeff i a)
+    refine ⟨b, Ideal.mem_span_singleton.mpr (PowerSeries.X_pow_dvd_iff.mpr ?_), a-b,
+      Ideal.mem_span_singleton.mpr ((x_dvd_coeff _).mpr ?_), by ring⟩
+    · intro i hi
+      simp [b,hi]
+    · intro i
+      by_cases hi : i < n
+      · simpa [b,hi] using h i hi
+      · simp [b,hi]
+
+lemma y_reg_modx (n : ℕ) (a : A) : y*a ∈ sp (t^n) ⊔ sp x ↔ a ∈ sp (t^n) ⊔ sp x := by
+  simp only [modx_coeff, PowerSeries.coeff_C_mul, map_mul, PowerSeries.constantCoeff_C,
+    mul_eq_zero, PowerSeries.X_ne_zero, false_or]
+
+lemma add_coord {I : Ideal R} {J H : Ideal A}
+    (hh : ∀ a b c d, elem a b c d ∈ I ↔ a ∈ J ∧ b ∈ H ∧ c ∈ H ∧ d ∈ H)
+    (z a b c d : A) : elem a b c d ∈ I ⊔ sp (sc z) ↔
+      a ∈ J ⊔ sp z ∧ b ∈ H ⊔ sp z ∧ c ∈ H ⊔ sp z ∧ d ∈ H ⊔ sp z := by
+  constructor
+  · intro h
+    obtain ⟨⟨⟨p,q⟩,v,w⟩, hp, ⟨⟨p',q'⟩,v',w'⟩, hp', he⟩ := Submodule.mem_sup.mp h
+    have ⟨h₁,h₂,h₃,h₄⟩ := (hh p q v w).mp hp
+    have ⟨j₁,j₂,j₃,j₄⟩ := (dvs z p' q' v' w').mp (Ideal.mem_span_singleton.mp hp')
+    exact ⟨Submodule.mem_sup.mpr ⟨p,h₁,p',Ideal.mem_span_singleton.mpr j₁,congrArg (fun r : R => r.fst.re) he⟩,
+      Submodule.mem_sup.mpr ⟨q,h₂,q',Ideal.mem_span_singleton.mpr j₂,congrArg (fun r : R => r.fst.im) he⟩,
+      Submodule.mem_sup.mpr ⟨v,h₃,v',Ideal.mem_span_singleton.mpr j₃,congrArg (fun r : R => r.snd.1) he⟩,
+      Submodule.mem_sup.mpr ⟨w,h₄,w',Ideal.mem_span_singleton.mpr j₄,congrArg (fun r : R => r.snd.2) he⟩⟩
+  · rintro ⟨h₁,h₂,h₃,h₄⟩
+    obtain ⟨p,hp,p',hp',rfl⟩ := Submodule.mem_sup.mp h₁
+    obtain ⟨q,hq,q',hq',rfl⟩ := Submodule.mem_sup.mp h₂
+    obtain ⟨v,hv,v',hv',rfl⟩ := Submodule.mem_sup.mp h₃
+    obtain ⟨w,hw,w',hw',rfl⟩ := Submodule.mem_sup.mp h₄
+    exact Submodule.mem_sup.mpr ⟨elem p q v w,(hh ..).mpr ⟨hp,hq,hv,hw⟩,
+      elem p' q' v' w', Ideal.mem_span_singleton.mpr ((dvs ..).mpr
+      ⟨Ideal.mem_span_singleton.mp hp',Ideal.mem_span_singleton.mp hq',Ideal.mem_span_singleton.mp hv',Ideal.mem_span_singleton.mp hw'⟩),rfl⟩
+
+lemma x_Q (n : ℕ) (r : R) (h : X*r ∈ Q n) : r ∈ Q n := by
+  rcases r with ⟨⟨a,b⟩,c,d⟩
+  change X * elem a b c d ∈ Q n at h
+  change elem a b c d ∈ Q n
+  simpa only [sc_mul_elem, q_mem, x_reg_coeff] using h
+
+lemma y_Q (n : ℕ) (r : R) (h : Y*r ∈ Q n ⊔ sp X) : r ∈ Q n ⊔ sp X := by
+  rcases r with ⟨⟨a,b⟩,c,d⟩
+  change Y * elem a b c d ∈ Q n ⊔ sp X at h
+  have hh := add_coord (I := Q n) (J := sp (t^(n+1))) (H := sp (t^n))
+    (fun a b c d => by simp only [q_mem, Ideal.mem_span_singleton]) x
+  simp only [sc_mul_elem, hh, y_reg_modx] at h
+  exact (hh ..).mpr h
+
+lemma xyz_mem : T ∈ IsLocalRing.maximalIdeal R ∧ X ∈ IsLocalRing.maximalIdeal R ∧ Y ∈ IsLocalRing.maximalIdeal R := by
+  refine ⟨?_,?_,?_⟩
+  · change ¬ IsUnit T
+    rw [unit_test]
+    change ¬ IsUnit (PowerSeries.constantCoeff t)
+    simp
+  · change ¬ IsUnit X
+    rw [unit_test]
+    change ¬ IsUnit (PowerSeries.constantCoeff x)
+    simp [PowerSeries.isUnit_iff_constantCoeff]
+  · change ¬ IsUnit Y
+    rw [unit_test]
+    change ¬ IsUnit (PowerSeries.constantCoeff y)
+    simp [PowerSeries.isUnit_iff_constantCoeff]
+
+lemma xyz_list : ∀ r ∈ [T,X,Y], r ∈ IsLocalRing.maximalIdeal R := by
+  intro r hr
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+  rcases hr with rfl | rfl | rfl
+  exacts [xyz_mem.1,xyz_mem.2.1,xyz_mem.2.2]
+
+lemma odd_depth (n : ℕ) : 2 ≤ Module.depth R (R ⧸ P.symbolicPower (2*n+1)) := by
+  rw [q_symbolic]
+  have : Nontrivial (R ⧸ Q n) := by
+    apply nontrivial_of_ne (1 : R ⧸ Q n) 0
+    intro h
+    have hQ : (1 : R) ∈ Q n := Ideal.Quotient.eq_zero_iff_mem.mp h
+    have hP : (1 : R) ∈ P := Ideal.mul_le_right hQ
+    apply (inferInstance : P.IsPrime).ne_top
+    apply top_unique
+    intro a _
+    simpa only [mul_one] using Ideal.mul_mem_left P a hP
+  have hm : ∀ r ∈ [X,Y], r ∈ IsLocalRing.maximalIdeal R := by
+    intro r hr
+    exact xyz_list r (List.mem_cons_of_mem T hr)
+  have hr : IsWeaklyRegular (R ⧸ Q n) [X,Y] := by
+    rw [isWeaklyRegular_cons_iff, isWeaklyRegular_singleton_iff]
+    exact ⟨qreg (x_Q n), qreg₂ (y_Q n)⟩
+  exact depthLower (IsRegular.of_isWeaklyRegular_of_mem_maximalIdeal _ hm hr)
+
+lemma x_E (n : ℕ) : IsSMulRegular (R ⧸ E n) X := by
+  apply qreg
+  intro a ha
+  apply (even_mem n a).mpr
+  apply x_Q
+  rw [mul_left_comm X u]
+  exact (even_mem n (X*a)).mp ha
+
+noncomputable def w (n : ℕ) : R := elem 0 0 (t^n) 0
+noncomputable def w' (n : ℕ) : R := elem 0 0 0 (t^n)
+noncomputable def lam (n : ℕ) (r : R) : S :=
+  Xs * PowerSeries.coeff n r.snd.1 + Ys * PowerSeries.coeff n r.snd.2
+
+lemma lam_E (n : ℕ) (r : R) (hr : r ∈ E n) : lam n r = 0 := by
+  rcases r with ⟨⟨a,b⟩,c,d⟩
+  change elem a b c d ∈ E n at hr
+  have h := (even_mem n _).mp hr
+  rw [u_mul_elem, q_mem] at h
+  have hc := PowerSeries.X_pow_dvd_iff.mp h.2.2.2 n (Nat.lt_succ_self n)
+  rw [show x^2*c+x*y*d = x*(x*c)+x*(y*d) by ring, map_add,
+    PowerSeries.coeff_C_mul, PowerSeries.coeff_C_mul, PowerSeries.coeff_C_mul, PowerSeries.coeff_C_mul, ← mul_add] at hc
+  exact (mul_eq_zero.mp hc).resolve_left PowerSeries.X_ne_zero
+
+lemma w_not (n : ℕ) : w n ∉ E n ⊔ sp X := by
+  intro h
+  obtain ⟨a,ha,b,hb,he⟩ := Submodule.mem_sup.mp h
+  obtain ⟨z,hz⟩ := Ideal.mem_span_singleton.mp hb
+  have H := congrArg (lam n) (he.symm.trans (congrArg (a + ·) hz))
+  have hadd : ∀ r s : R, lam n (r+s) = lam n r + lam n s := by
+    intro r s
+    simp only [lam,TrivSqZeroExt.snd_add,Prod.fst_add,Prod.snd_add,map_add]
+    ring
+  have hsc : lam n (X*z) = Xs*lam n z := by
+    rcases z with ⟨⟨a,b⟩,c,d⟩
+    change lam n (X*elem a b c d) = _
+    rw [sc_mul_elem]
+    change Xs * PowerSeries.coeff n (x*c) + Ys * PowerSeries.coeff n (x*d) =
+      Xs * (Xs * PowerSeries.coeff n c + Ys * PowerSeries.coeff n d)
+    simp only [PowerSeries.coeff_C_mul]
+    ring
+  rw [hadd, lam_E n a ha, zero_add, hsc] at H
+  have h1 : lam n (w n) = Xs := by simp [lam,w]
+  rw [h1] at H
+  have h2 : 1 = lam n z := mul_left_cancel₀ PowerSeries.X_ne_zero (by simpa only [mul_one] using H)
+  have h0 := congrArg (fun s : S => PowerSeries.constantCoeff (PowerSeries.constantCoeff s)) h2
+  simp [lam] at h0
+
+lemma T_w (n : ℕ) : T*w n ∈ Q (n+1) := by
+  simp only [w, sc_mul_elem, mul_zero, q_mem, dvd_zero, true_and, and_true]
+  rw [← pow_succ' t n]
+
+lemma p_w (n : ℕ) (r : R) (hr : r ∈ P) : r*w n ∈ E n := by
+  rw [p_decomp] at hr
+  obtain ⟨a,ha,b,hb,rfl⟩ := Submodule.mem_sup.mp hr
+  obtain ⟨c,hc,d,hd,rfl⟩ := Submodule.mem_sup.mp ha
+  obtain ⟨v,hv⟩ := Ideal.mem_span_singleton.mp hc
+  obtain ⟨z,hz⟩ := Ideal.mem_span_singleton.mp hd
+  have hk : b*w n = 0 := by
+    have hh := Ideal.mul_mem_mul hb (show w n ∈ K from rfl)
+    rwa [k_sq, Ideal.mem_bot] at hh
+  rw [add_mul, add_mul, hk, add_zero, hv, hz]
+  apply Ideal.add_mem
+  · rw [mul_right_comm]
+    apply Ideal.mul_mem_right
+    exact (even_mem n _).mpr (Ideal.mul_mem_left _ _ (T_w n))
+  · rw [mul_right_comm]
+    apply Ideal.mul_mem_right
+    apply (even_mem n _).mpr
+    rw [← mul_assoc, ← pow_two u, u_sq, mul_assoc]
+    exact Ideal.mul_mem_left _ _ (T_w n)
+
+lemma shift_w (n : ℕ) : Y*w n - X*w' n ∈ E n := by
+  apply (even_mem n _).mpr
+  have h : Y*w n - X*w' n = elem 0 0 (y*t^n) (-(x*t^n)) := by
+    rw [w, w', sc_mul_elem, sc_mul_elem]
+    simp only [mul_zero]
+    change elem (0-0) (0-0) (y*t^n-0) (0-x*t^n) = _
+    simp
+  rw [h,u_mul_elem, show -x*y*(y*t^n)+(t-y^2)*(-(x*t^n)) = t^(n+1)*(-x) by rw [pow_succ' t n]; ring,
+    show x^2*(y*t^n)+x*y*(-(x*t^n)) = 0 by ring]
+  simp [q_mem]
+
+lemma w_socle (n : ℕ) (r : R) (hr : r ∈ IsLocalRing.maximalIdeal R) : r*w n ∈ E n ⊔ sp X := by
+  obtain ⟨b,c,hp⟩ := max_split r hr
+  have he : r*w n = (r-X*sc (PowerSeries.C b)-Y*sc (PowerSeries.C c))*w n +
+    (Y*w n-X*w' n)*sc (PowerSeries.C c) + X*(sc (PowerSeries.C b)*w n + w' n*sc (PowerSeries.C c)) := by ring
+  rw [he]
+  apply Ideal.add_mem
+  · apply (show E n ≤ E n ⊔ sp X from le_sup_left)
+    exact Ideal.add_mem _ (p_w _ _ hp) (Ideal.mul_mem_right _ _ (shift_w n))
+  · apply (show sp X ≤ E n ⊔ sp X from le_sup_right)
+    exact Ideal.mul_mem_right _ _ (Ideal.subset_span (Set.mem_singleton _))
+
+lemma even_depth (n : ℕ) : Module.depth R (R ⧸ E n) ≤ 1 := by
+  have hn : (Ideal.Quotient.mk (E n) (w n)) ∉ X • (⊤ : Submodule R (R ⧸ E n)) :=
+    fun h => w_not n ((mem_smul_q X (w n)).mp h)
+  apply depthUpper 1
+  apply no_long_of_socle X (x_E n) _ hn
+  intro r hr
+  rw [Algebra.smul_def]
+  change Ideal.Quotient.mk (E n) r * Ideal.Quotient.mk (E n) (w n) ∈ _
+  rw [← (Ideal.Quotient.mk (E n)).map_mul]
+  exact (mem_smul_q _ _).mpr (w_socle n r hr)
+
+lemma tx_reg (r : R) (h : X*r ∈ sp T) : r ∈ sp T := by
+  rcases r with ⟨⟨a,b⟩,c,d⟩
+  change X*elem a b c d ∈ sp T at h
+  change elem a b c d ∈ sp T
+  have hh := x_reg_coeff 1
+  simp only [pow_one] at hh
+  simpa only [Ideal.mem_span_singleton, sc_mul_elem, dvs, hh] using h
+
+lemma txy_reg (r : R) (h : Y*r ∈ sp T ⊔ sp X) : r ∈ sp T ⊔ sp X := by
+  rcases r with ⟨⟨a,b⟩,c,d⟩
+  change Y*elem a b c d ∈ sp T ⊔ sp X at h
+  have hh := add_coord (I := sp T) (J := sp (t^1)) (H := sp (t^1))
+    (fun a b c d => by simp only [pow_one, Ideal.mem_span_singleton, dvs]) x
+  simp only [sc_mul_elem, hh, y_reg_modx] at h
+  exact (hh ..).mpr h
+
+lemma cm_regs : IsRegular R [T,X,Y] := by
+  apply IsRegular.of_isWeaklyRegular_of_mem_maximalIdeal R xyz_list
+  constructor
+  intro i hi
+  simp at hi
+  interval_cases i
+  · apply rreg
+    intro r hr
+    simp only [List.take_zero, Ideal.ofList_nil, Ideal.mem_bot] at hr ⊢
+    exact scalar_inj t PowerSeries.X_ne_zero (by simpa using hr)
+  · change IsSMulRegular (R ⧸ Ideal.ofList [T] • (⊤ : Submodule R R)) X
+    rw [Ideal.ofList_singleton]
+    exact rreg tx_reg
+  · change IsSMulRegular (R ⧸ Ideal.ofList [T,X] • (⊤ : Submodule R R)) Y
+    have he : Ideal.ofList [T,X] = sp T ⊔ sp X := by
+      rw [show [T,X] = [T] ++ [X] by rfl, Ideal.ofList_append, Ideal.ofList_singleton, Ideal.ofList_singleton]
+    rw [he]
+    exact rreg txy_reg
+
+set_option maxHeartbeats 1500000 in
+set_option synthInstance.maxHeartbeats 150000 in
+lemma dim_le_three : ringKrullDim R ≤ 3 := by
+  classical
+  let F : Finset R := {T,X,Y}
+  let m := IsLocalRing.maximalIdeal R
+  let I : Ideal R := Ideal.span (F : Set R)
+  have hgen : T ∈ I ∧ X ∈ I ∧ Y ∈ I := by
+    refine ⟨Ideal.subset_span ?_, Ideal.subset_span ?_, Ideal.subset_span ?_⟩ <;>
+      change _ ∈ F <;> simp only [F,Finset.mem_insert,Finset.mem_singleton,true_or,or_true]
+  have hIm : I ≤ m := by
+    apply Ideal.span_le.mpr
     intro a ha
-    simp only [List.mem_cons,List.mem_nil_iff,or_false] at ha
+    change a ∈ F at ha
+    simp only [F,Finset.mem_insert,Finset.mem_singleton] at ha
     rcases ha with rfl | rfl | rfl
-    · exact mem_max_scalar.mpr (by simpa using (maximalIdeal Coeff2).zero_mem)
-    · exact mem_max_scalar.mpr (by simpa using x₀_mem)
-    · exact mem_max_scalar.mpr (by simpa using y₀_mem)
-  exact cm_of_regular_three counterexample_dim hmem
-    (IsRegular.of_isWeaklyRegular_of_mem_maximalIdeal Counterexample hmem hw)
+    exacts [xyz_mem.1,xyz_mem.2.1,xyz_mem.2.2]
+  have hP : P ≤ I.radical := by
+    rw [p_decomp]
+    apply sup_le (sup_le _ _) _
+    · exact sp_le.mpr (Ideal.le_radical hgen.1)
+    · apply sp_le.mpr
+      exact ⟨2, u_sq ▸ Ideal.mul_mem_left I _ hgen.1⟩
+    · intro b hb
+      have hh := Ideal.mul_mem_mul hb hb
+      rw [k_sq, Ideal.mem_bot, ← pow_two] at hh
+      exact ⟨2, hh ▸ I.zero_mem⟩
+  have hh : m ≤ I.radical := by
+    intro r hr
+    obtain ⟨b,c,hp⟩ := max_split r hr
+    have H := (I.radical).add_mem (hP hp) (Ideal.le_radical (Ideal.mul_mem_right (sc (PowerSeries.C c)) I hgen.2.2))
+    have H' := (I.radical).add_mem H (Ideal.le_radical (Ideal.mul_mem_right (sc (PowerSeries.C b)) I hgen.2.1))
+    simpa only [sub_add_cancel] using H'
+  have hmmin : m ∈ I.minimalPrimes := by
+    refine ⟨⟨inferInstance,hIm⟩, ?_⟩
+    intro a ha hle
+    let : a.IsPrime := ha.1
+    exact hh.trans (by simpa only [Ideal.IsPrime.radical] using (Ideal.radical_mono ha.2))
+  have hheight := Ideal.height_le_card_of_mem_minimalPrimes_span_finset hmmin
+  have hcard : F.card ≤ 3 := by
+    calc
+      F.card ≤ ({X,Y} : Finset R).card + 1 := Finset.card_insert_le _ _
+      _ ≤ 3 := by
+        have h := Finset.card_insert_le X ({Y} : Finset R)
+        rw [Finset.card_singleton] at h
+        omega
+  rw [← IsLocalRing.maximalIdeal_height_eq_ringKrullDim]
+  change (↑m.height : WithBot ENat) ≤ (↑(3 : ENat) : WithBot ENat)
+  exact WithBot.coe_le_coe.mpr (hheight.trans (by exact_mod_cast hcard : (F.card : ENat) ≤ 3))
 
-end OMA.SymbolicDepth
+lemma cm_dim : ringKrullDim R = (Module.depth R R : WithBot ENat) := by
+  have length_le (rs : List R) (hr : IsRegular R rs) : (rs.length : WithBot ENat) ≤ ringKrullDim R := by
+    have he := ringKrullDim_add_length_eq_ringKrullDim_of_isRegular rs hr
+    let : Nontrivial (R ⧸ Ideal.ofList rs) := by
+      have h := hr.quot_ofList_smul_nontrivial ⊤
+      rw [show Ideal.ofList rs • (⊤ : Submodule R R) = Ideal.ofList rs from Ideal.mul_top _] at h
+      exact h
+    rw [← he]
+    exact le_add_of_nonneg_left ringKrullDim_nonneg_of_nontrivial
+  have h3 : (3 : ENat) ≤ Module.depth R R := depthLower cm_regs
+  have hd : Module.depth R R = 3 := le_antisymm (depthUpper 3 (fun rs h => by
+    exact_mod_cast (length_le rs h).trans dim_le_three)) h3
+  have hle : (3 : WithBot ENat) ≤ ringKrullDim R := length_le _ cm_regs
+  rw [hd,le_antisymm dim_le_three hle]
+  rfl
 
-open OMA.SymbolicDepth
+section
+variable {D E M N : Type*} [CommRing D] [CommRing E]
+  [AddCommGroup M] [AddCommGroup N] [Module D M] [Module E N]
+
+lemma depth_map_le (f : D ≃+* E) (e : M ≃+ N) (h : ∀ d m, e (d • m) = f d • e m) : Module.depth D M ≤ Module.depth E N := by
+  unfold Module.depth
+  apply sSup_le
+  rintro d ⟨rs, hr, rfl⟩
+  apply le_sSup
+  refine ⟨rs.map f, ?_, by simp⟩
+  apply (AddEquiv.isRegular_congr (e := e) (bs := rs.map f) ?_).mp hr
+  clear hr
+  induction rs with
+  | nil => exact List.Forall₂.nil
+  | cons a rs ih => exact List.Forall₂.cons (h a) ih
+
+lemma depth_iso (f : D ≃+* E) (e : M ≃+ N) (h : ∀ d m, e (d • m) = f d • e m) : Module.depth D M = Module.depth E N := by
+  apply le_antisymm (depth_map_le f e h)
+  apply depth_map_le f.symm e.symm
+  intro d m
+  apply e.injective
+  simp only [AddEquiv.apply_symm_apply, h, RingEquiv.apply_symm_apply]
+end
+
+lemma cm_local_to_cm {D : Type*} [CommRing D] [IsLocalRing D]
+    (h : ringKrullDim D = (Module.depth D D : WithBot ENat)) : IsCohenMacaulayRing D := by
+  intro p hp
+  have he : p = IsLocalRing.maximalIdeal D := IsLocalRing.eq_maximalIdeal hp
+  have hu : p.primeCompl ≤ IsUnit.submonoid D := by
+    intro x hx
+    change x ∉ p at hx
+    rw [he] at hx
+    change ¬ ¬ IsUnit x at hx
+    exact not_not.mp hx
+  let e : D ≃+* Localization.AtPrime p := (IsLocalization.atUnits D p.primeCompl hu).toRingEquiv
+  rw [← ringKrullDim_eq_of_ringEquiv e, ← depth_iso e e.toAddEquiv (fun a b => e.map_mul a b)]
+  exact h
+
+end OMA.Mo250872
+
+open OMA.Mo250872
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_250872.main) := by
   intro h
-  let P₀ : Ideal Counterexample := P (PowerSeries.C X₀) (PowerSeries.C Y₀) PowerSeries.X
-  letI : P₀.IsPrime := prime_P _ _ (ps_X_prime (A := Coeff2))
-  obtain ⟨N,hN⟩ := h Counterexample counterexample_CM P₀
-  have hx : Prime X₀ := ps_X_prime
-  have hxy : ¬X₀ ∣ Y₀ := by
-    rw [PowerSeries.X_dvd_iff, PowerSeries.constantCoeff_C]
-    exact PowerSeries.X_ne_zero
-  have hz : ¬(PowerSeries.X : Base) ∣ PowerSeries.C X₀ := by
-    rw [PowerSeries.X_dvd_iff, PowerSeries.constantCoeff_C]
-    exact hx.ne_zero
-  have he (n : ℕ) : P₀.symbolicPower (n+1) =
-      J (PowerSeries.C X₀) (PowerSeries.C Y₀) PowerSeries.X n :=
-    by
-      ext a
-      exact mem_symbolic (ps_X_prime (A := Coeff2)) hz n
-  have hodd := hN (2*N+1) (by omega)
-  have heven := hN (2*N+1+1) (by omega)
-  change qDepth (P₀.symbolicPower (2*N+1)) = qDepth (P₀.symbolicPower N) at hodd
-  change qDepth (P₀.symbolicPower (2*N+1+1)) = qDepth (P₀.symbolicPower N) at heven
-  rw [he] at hodd heven
-  have hle : (2 : ℕ∞) ≤ 1 := (depth_odd hx hxy x₀_mem y₀_mem N).trans
-    ((hodd.trans heven.symm).le.trans (depth_even hx.ne_zero x₀_mem y₀_mem max_coeff2 N))
-  norm_num at hle
+  obtain ⟨N,hN⟩ := h R (cm_local_to_cm cm_dim) P
+  have ho := odd_depth N
+  have he := even_depth N
+  rw [hN (2*N+1) (by omega)] at ho
+  change Module.depth R (R ⧸ P.symbolicPower (2*N+2)) ≤ 1 at he
+  rw [hN (2*N+2) (by omega)] at he
+  have hn : (2 : ENat) ≤ 1 := ho.trans he
+  exact (by norm_num : ¬ (2 : ENat) ≤ 1) hn
