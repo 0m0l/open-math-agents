@@ -14,7 +14,7 @@ MAIN = sys.argv[1]
 assert len(MAIN) == 40
 W = Path('/w'); T = W / 't'
 PREFIX, INDEX = 'lean-fc433-v1-20261216-1656', '96f5a49c583acc4fa6386c2f0f2bee27bc44527bf8f24ee070bda0df416e0e97'
-PROBE = 'import Lean\nopen Lean\n#check @readModuleData\n#check @importModules\n#check @Environment.replay\n#check @Kernel.Environment.addDecl\n#check @Core.CoreM.toIO\n#check @Syntax.decodeNameLit\n#check @ModuleData.constNames\n#check @Lean.Kernel.Environment.replay\n#check @Environment.toKernelEnv\n#check @List.idxOf\n#check @Environment.freeRegions\n#check @Kernel.Environment.find?\n#check @Environment.contains\n#print Core.Context\n'
+PROBE = 'import Lean\nopen Lean\n#check @readModuleData\n#check @importModules\n#check @Environment.replay\n#check @Kernel.Environment.addDecl\n#check @Core.CoreM.toIO\n#check @Syntax.decodeNameLit\n#check @ModuleData.constNames\n#check @Environment.toKernelEnv\n#check @List.idxOf\n#check @Environment.freeRegions\n#check @Kernel.Environment.find?\n#check @Environment.contains\n#print Core.Context\n'
 SYN = {
  "syn_ok": "theorem OMA.solution : type_of% @Nat.add_comm := fun n m => Nat.add_comm n m\n",
  "syn_sorry": "theorem OMA.solution : type_of% @Nat.add_comm := by sorry\n",
@@ -113,7 +113,10 @@ ENV = {'PATH': '%s/elan/bin:/usr/local/bin:/usr/bin:/bin' % W, 'HOME': str(W / '
        'LANG': 'C.UTF-8', 'TMPDIR': str(W / 'home')}
 def run(cmd, timeout=1800):
     t = time.time()
-    r = sp.run(cmd, cwd=FC, env=ENV, capture_output=True, timeout=timeout)
+    try:
+        r = sp.run(cmd, cwd=FC, env=ENV, capture_output=True, timeout=timeout)
+    except sp.TimeoutExpired as e:  # as the witness: no answer in time is no replay
+        return 124, (e.stdout or b'').decode('utf-8', 'replace'), 'timeout', round(time.time() - t, 1)
     return r.returncode, r.stdout.decode('utf-8', 'replace'), r.stderr.decode('utf-8', 'replace'), round(time.time() - t, 1)
 say('cache', seconds=round(time.time() - t0, 1), toolchain=(FC / 'lean-toolchain').read_text().strip(),
     lean=run(['lean', '--version'])[1].strip())
@@ -160,7 +163,7 @@ for c in cases:
                 target=c['target'], theorem='OMA.solution')
     spec, thm, skip = Wt['guard_spec'](lint)
     rc, out, err, s = run(['lake', 'env', 'lean', '--run', str(T / 'hf_replay.lean'), str(olean), *spec, '--', thm, *skip],
-                          timeout=900)
+                          timeout=120 if c.get('from') else 900)
     replay = None
     if rc == 0 and out.strip():
         try:
