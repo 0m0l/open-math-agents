@@ -1,0 +1,8 @@
+shadow
+# Land audit switch (.github/workflows/land-audit.yml, tools/land_audit.py): the first word is read.
+#   on      audit every land-mode [site] and BATCH_REMOTE=1 landing with the stock tools/check.sh; a MISMATCH writes
+#           .github/land-audit-stop on main (land mode and BATCH_REMOTE stop) and alerts
+#   shadow  audit and alert, never write the stop
+#   off     nothing runs (the rollback). Turning it off does not clear a stop: delete .github/land-audit-stop by hand.
+# Shipped as shadow. Set it to on once a real audit run on ubuntu-latest (real bubblewrap, real Lean) has come back green,
+# and a run started (workflow_dispatch) with start_at at the commit that merged this feature has been audited.
