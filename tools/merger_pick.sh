@@ -214,7 +214,8 @@ merger_next_rows() {  # $1 how many
     IFS=$'\t' read -r id _ att _ <<< "$row"
     [[ ! -e $ROOT/done/$id.$att && "$id.$att" =~ ^[A-Za-z0-9][A-Za-z0-9_.-]*$ ]] || continue
     if (( PICKED_SETTLED )) && [[ ! -e "${ORDER_ROWS:-$ROOT/review-rows}/$id.$att" &&
-                                  ! -e "$ROOT/writer-turns/$id.$att" ]]; then continue; fi
+                                  ! -e "$ROOT/writer-turns/$id.$att" &&
+                                  ! -f "${ORDER_ROWS:-$ROOT/review-rows}/.credit/$id.$att" ]]; then continue; fi
     n=$(( n + 1 ))
     [[ -z $PICKED_HEAD ]] || SLOT_HEADS[next$n]=$PICKED_HEAD
     printf '%s\n' "$row"
