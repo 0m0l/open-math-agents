@@ -1,467 +1,419 @@
 import OMAReductions.R_oeis_a247097_R1
 
-namespace A247097H1
+-- Step oeis-a247097.R1.H1: hypothesis H1 of reduction oeis-a247097.R1
+-- Credit: @mkahugu
+-- H1 := ∀ n : ℕ, 2 ≤ n → n ≤ 3000 → ∃ m : ℕ, 0 < m ∧ (Nat.nth Nat.Prime (n - 1) + m).Prime ∧ (Nat.nth Nat.Prime n + m).Prime
 
-private def oddPrimes167 : List ℕ :=
-  [3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71, 73, 79, 83, 89, 97, 101, 103, 107, 109, 113, 127, 131, 137, 139, 149, 151, 157, 163, 167]
+-- Method: `primeB` is trial division, proved equal to `Nat.Prime` below 40000 (soundness via `Nat.minFac_sq_le_self`;
+-- the trial-division soundness proof follows @prathameshnium's proofs/oeis-a249061.R1.H1.lean). `walk` scans 4 ≤ x < 27458, tracking c = `Nat.count Nat.Prime x` and the last prime q
+-- below x, so `Nat.nth Nat.Prime (c - 1) = q` and `Nat.nth Nat.Prime c = x` at each prime x (`Nat.nth_count`).
+-- At each prime x with c ≥ 2 the kernel searches for m ≥ 1 with q + m and x + m both passing `primeB`.
+-- `noDiv`, `srch` and `walk` are written with `Nat.rec` directly, and the scan runs in 28 `PLift` +
+-- `decide +kernel` blocks, following @Genbox's trick from proofs/OeisA111291.colton_conjecture.R1.H1.lean.
 
-private lemma oddPrimes167_sorted : oddPrimes167.Pairwise (· ≤ ·) := by decide
+namespace OMA.A247097H1
 
-private lemma oddPrimes167_ge2 : ∀ d ∈ oddPrimes167, 2 ≤ d := by decide
+/-- `noDiv p f`, applied to a start divisor, is true when no divisor at least that start whose square is at most `p`
+divides `p`; `f` is the divisor budget. -/
+def noDiv (p f : ℕ) : ℕ → Bool :=
+  Nat.rec (motive := fun _ => ℕ → Bool) (fun d => Nat.blt p (d * d))
+    (fun _ ih d => if Nat.blt p (d * d) then true else if Nat.beq (p % d) 0 then false else ih (d + 1)) f
 
-set_option maxRecDepth 2000 in
-private lemma oddPrimes167_complete :
-    ∀ p : Fin 167, p.val.Prime → p.val ≠ 2 → p.val ∈ oddPrimes167 := by decide
+/-- Trial-division primality test for `p`, with divisors up to 200 (exact below 40000). -/
+def primeB (p : ℕ) : Bool := Nat.ble 2 p && noDiv p 198 2
 
-private def noDivList (n : ℕ) : List ℕ → Bool
-  | [] => true
-  | d :: ds =>
-    match Nat.ble (Nat.add n 1) (Nat.mul d d) with
-    | true => true
-    | false =>
-      match Nat.beq (Nat.mod n d) 0 with
-      | true => false
-      | false => noDivList n ds
-
-private lemma noDivList_sound :
-    ∀ (L : List ℕ) (n : ℕ), L.Pairwise (· ≤ ·) → noDivList n L = true →
-      ∀ d ∈ L, d * d ≤ n → ¬ (d ∣ n)
-  | [], _, _, _, _, hd, _ => nomatch hd
-  | a :: ds, n, hpw, h, d, hd, hsq => by
-    dsimp only [noDivList] at h
-    cases hle : Nat.ble (Nat.add n 1) (Nat.mul a a) <;> rw [hle] at h
-    · cases hmod : Nat.beq (Nat.mod n a) 0 <;> rw [hmod] at h
-      · rcases List.mem_cons.mp hd with rfl | hmem
-        · intro hdvd
-          have hm0 : Nat.mod n d = 0 := Nat.mod_eq_zero_of_dvd hdvd
-          rw [hm0] at hmod
-          exact Bool.noConfusion hmod
-        · exact noDivList_sound ds n (List.pairwise_cons.mp hpw).2 h d hmem hsq
-      · exact Bool.noConfusion h
-    · have hgt : n + 1 ≤ a * a := by
-        have := Nat.le_of_ble_eq_true hle
-        simpa only [Nat.add_eq, Nat.mul_eq] using this
-      have hae : a ≤ d := by
-        rcases List.mem_cons.mp hd with rfl | hmem
-        · exact le_rfl
-        · exact (List.pairwise_cons.mp hpw).1 d hmem
-      have : a * a ≤ d * d := Nat.mul_le_mul hae hae
-      omega
-
-private def isPrimeOdd (n : ℕ) : Bool :=
-  match Nat.ble 3 n with
-  | false => false
-  | true =>
-    match Nat.ble (Nat.add n 1) 27889 with
-    | false => false
-    | true =>
-      match Nat.beq (Nat.mod n 2) 1 with
-      | false => false
-      | true => noDivList n oddPrimes167
-
-private lemma isPrimeOdd_sound {n : ℕ} (h : isPrimeOdd n = true) : n.Prime := by
-  dsimp only [isPrimeOdd] at h
-  cases h1 : Nat.ble 3 n <;> rw [h1] at h
-  · exact Bool.noConfusion h
-  · cases h2 : Nat.ble (Nat.add n 1) 27889 <;> rw [h2] at h
-    · exact Bool.noConfusion h
-    · cases h3 : Nat.beq (Nat.mod n 2) 1 <;> rw [h3] at h
-      · exact Bool.noConfusion h
-      · have hn3 : 3 ≤ n := Nat.le_of_ble_eq_true h1
-        have hnlt : n < 167 * 167 := by
-          have := Nat.le_of_ble_eq_true h2; simp only [Nat.add_eq] at this; omega
-        have hodd : n % 2 = 1 := Nat.eq_of_beq_eq_true h3
-        by_contra hnp
-        have hp : n.minFac.Prime := Nat.minFac_prime (by omega)
-        have hdvd : n.minFac ∣ n := Nat.minFac_dvd n
-        have hsq : n.minFac * n.minFac ≤ n := by
-          have := Nat.minFac_sq_le_self (by omega) hnp; simpa [sq] using this
-        have hplt : n.minFac < 167 := by nlinarith
-        have hne2 : n.minFac ≠ 2 := by intro h2eq; rw [h2eq] at hdvd; omega
-        have hmem : n.minFac ∈ oddPrimes167 := oddPrimes167_complete ⟨n.minFac, hplt⟩ hp hne2
-        exact noDivList_sound oddPrimes167 n oddPrimes167_sorted h n.minFac hmem hsq hdvd
-
-private def hasDivList (n : ℕ) : List ℕ → Bool
-  | [] => false
-  | d :: ds =>
-    match Nat.ble (Nat.add d 1) n with
-    | false => false
-    | true =>
-      match Nat.beq (Nat.mod n d) 0 with
-      | true => true
-      | false => hasDivList n ds
-
-private lemma hasDivList_sound :
-    ∀ (L : List ℕ) (n : ℕ), (∀ d ∈ L, 2 ≤ d) → hasDivList n L = true → ¬ n.Prime
-  | [], _, _, h => Bool.noConfusion h
-  | d :: ds, n, hge, h => by
-    dsimp only [hasDivList] at h
-    cases hlt : Nat.ble (Nat.add d 1) n <;> rw [hlt] at h
-    · exact Bool.noConfusion h
-    · cases hmod : Nat.beq (Nat.mod n d) 0 <;> rw [hmod] at h
-      · exact hasDivList_sound ds n (fun x hx => hge x (List.mem_cons_of_mem d hx)) h
-      · have hdlt : d < n := by
-          have := Nat.le_of_ble_eq_true hlt; simp only [Nat.add_eq] at this; omega
-        have hd2 : 2 ≤ d := hge d List.mem_cons_self
-        have hdvd : d ∣ n := Nat.dvd_of_mod_eq_zero (Nat.eq_of_beq_eq_true hmod)
-        exact Nat.not_prime_of_dvd_of_lt hdvd (by omega) hdlt
-
-private def allCompOdd (m : ℕ) : ℕ → Bool
-  | 0 => true
-  | t + 1 =>
-    match hasDivList m oddPrimes167 with
-    | true => allCompOdd (Nat.add m 2) t
-    | false => false
-
-private lemma allCompOdd_sound :
-    ∀ (t m : ℕ), 3 ≤ m → m % 2 = 1 → allCompOdd m t = true →
-      ∀ x, m ≤ x → x < m + 2 * t → ¬ x.Prime
-  | 0, _, _, _, _, _, h1, h2 => by omega
-  | t + 1, m, hm3, hmodd, h, x, h1, h2 => by
-    dsimp only [allCompOdd] at h
-    cases hd : hasDivList m oddPrimes167 <;> rw [hd] at h
-    · exact Bool.noConfusion h
-    · by_cases hxm : x = m
-      · rw [hxm]; exact hasDivList_sound oddPrimes167 m oddPrimes167_ge2 hd
-      · by_cases hxm1 : x = m + 1
-        · rw [hxm1]
-          have h2d : 2 ∣ m + 1 := by omega
-          exact Nat.not_prime_of_dvd_of_lt h2d (by omega) (by omega)
-        · exact allCompOdd_sound t (m + 2) (by omega) (by omega) h x (by omega) (by omega)
-
-private lemma count_step {p q idx : ℕ} (hp : p.Prime) (hp3 : 3 ≤ p) (hpodd : p % 2 = 1)
-    (hcnt : Nat.count Nat.Prime p = idx) (hlt : p < q)
-    (hno : ∀ x, p + 2 ≤ x → x < q → ¬ x.Prime) :
-    Nat.count Nat.Prime q = idx + 1 := by
-  rw [Nat.count_eq_card_filter_range] at hcnt ⊢
-  have hset : (Finset.range q).filter Nat.Prime = insert p ((Finset.range p).filter Nat.Prime) := by
-    ext x
-    simp only [Finset.mem_filter, Finset.mem_range, Finset.mem_insert]
-    constructor
-    · rintro ⟨hxq, hxp⟩
-      rcases lt_trichotomy x p with hxlt | rfl | hxgt
-      · exact Or.inr ⟨hxlt, hxp⟩
-      · exact Or.inl rfl
-      · exfalso
-        by_cases hx1 : x = p + 1
-        · subst hx1
-          have h2 : 2 ∣ p + 1 := by omega
-          exact Nat.not_prime_of_dvd_of_lt h2 (by omega) (by omega) hxp
-        · exact hno x (by omega) hxq hxp
-    · rintro (rfl | ⟨hxlt, hxp⟩)
-      · exact ⟨hlt, hp⟩
-      · exact ⟨hxlt.trans hlt, hxp⟩
-  rw [hset, Finset.card_insert_of_notMem]
-  · change ((Finset.range p).filter Nat.Prime).card = idx at hcnt
+theorem noDiv_sound (p : ℕ) : ∀ f d, noDiv p f d = true → ∀ m, d ≤ m → m * m ≤ p → ¬ m ∣ p := by
+  intro f
+  induction f with
+  | zero =>
+    intro d h m hdm hmm _
+    change Nat.blt p (d * d) = true at h
+    rw [Nat.blt_eq] at h
+    have : d * d ≤ m * m := Nat.mul_le_mul hdm hdm
     omega
-  · simp [Finset.mem_filter, Finset.mem_range]
+  | succ f ih =>
+    intro d h m hdm hmm hdiv
+    change (if Nat.blt p (d * d) then true else if Nat.beq (p % d) 0 then false else noDiv p f (d + 1)) = true at h
+    by_cases h1 : Nat.blt p (d * d) = true
+    · rw [Nat.blt_eq] at h1
+      have : d * d ≤ m * m := Nat.mul_le_mul hdm hdm
+      omega
+    · rw [if_neg h1] at h
+      by_cases h2 : Nat.beq (p % d) 0 = true
+      · rw [if_pos h2] at h; exact Bool.false_ne_true h
+      · rw [if_neg h2] at h
+        rcases Nat.eq_or_lt_of_le hdm with h3 | h3
+        · subst h3
+          exact h2 (by rw [Nat.beq_eq]; exact Nat.mod_eq_zero_of_dvd hdiv)
+        · exact ih (d + 1) h m h3 hmm hdiv
 
-private def checkSteps (n p endP : ℕ) : List (ℕ × ℕ) → Bool
-  | [] => Nat.beq p endP
-  | (h, m) :: rest =>
-    match Nat.ble 1 h && Nat.ble 1 m with
-    | false => false
-    | true =>
-      let q := Nat.add p (Nat.mul 2 h)
-      match isPrimeOdd q with
-      | false => false
-      | true =>
-        match allCompOdd (Nat.add p 2) (Nat.sub h 1) with
-        | false => false
-        | true =>
-          match isPrimeOdd (Nat.add p m) with
-          | false => false
-          | true =>
-            match isPrimeOdd (Nat.add q m) with
-            | false => false
-            | true => checkSteps (Nat.add n 1) q endP rest
+theorem noDiv_complete (p : ℕ) : ∀ f d, (∀ m, d ≤ m → m * m ≤ p → ¬ m ∣ p) →
+    p < (d + f) * (d + f) → noDiv p f d = true := by
+  intro f
+  induction f with
+  | zero =>
+    intro d _ hlt
+    change Nat.blt p (d * d) = true
+    rw [Nat.blt_eq]
+    simpa using hlt
+  | succ f ih =>
+    intro d hnd hlt
+    change (if Nat.blt p (d * d) then true else if Nat.beq (p % d) 0 then false else noDiv p f (d + 1)) = true
+    by_cases h1 : Nat.blt p (d * d) = true
+    · rw [if_pos h1]
+    · rw [if_neg h1]
+      have hdd : d * d ≤ p := by rw [Nat.blt_eq] at h1; omega
+      have h2 : ¬ Nat.beq (p % d) 0 = true := by
+        rw [Nat.beq_eq]; intro h0; exact hnd d le_rfl hdd (Nat.dvd_of_mod_eq_zero h0)
+      rw [if_neg h2]
+      apply ih (d + 1)
+      · intro m hm; exact hnd m (by omega)
+      · have : d + 1 + f = d + (f + 1) := by omega
+        rw [this]; exact hlt
 
-private lemma checkSteps_sound :
-    ∀ (L : List (ℕ × ℕ)) (n p endP : ℕ),
-      2 ≤ n → 3 ≤ p → p % 2 = 1 → p.Prime → Nat.count Nat.Prime p = n - 1 →
-      checkSteps n p endP L = true →
-      endP.Prime ∧ 3 ≤ endP ∧ endP % 2 = 1 ∧ Nat.count Nat.Prime endP = n + L.length - 1 ∧
-      ∀ j, n ≤ j → j < n + L.length →
-        ∃ m : ℕ, 0 < m ∧ (Nat.nth Nat.Prime (j - 1) + m).Prime ∧ (Nat.nth Nat.Prime j + m).Prime
-  | [], n, p, endP, hn, hp3, hpodd, hpp, hcnt, h => by
-    dsimp only [checkSteps] at h
-    have heq : p = endP := Nat.eq_of_beq_eq_true h
-    subst heq
-    exact ⟨hpp, hp3, hpodd, by simpa using hcnt, fun _ h1 h2 => by simp at h2; omega⟩
-  | (hg, m) :: rest, n, p, endP, hn, hp3, hpodd, hpp, hcnt, h => by
-    dsimp only [checkSteps] at h
-    cases hhm : (Nat.ble 1 hg && Nat.ble 1 m) <;> rw [hhm] at h
-    · exact Bool.noConfusion h
-    · set q := Nat.add p (Nat.mul 2 hg)
-      cases hq : isPrimeOdd q <;> rw [hq] at h
-      · exact Bool.noConfusion h
-      · cases hcomp : allCompOdd (Nat.add p 2) (Nat.sub hg 1) <;> rw [hcomp] at h
-        · exact Bool.noConfusion h
-        · cases hpm : isPrimeOdd (Nat.add p m) <;> rw [hpm] at h
-          · exact Bool.noConfusion h
-          · cases hqm : isPrimeOdd (Nat.add q m) <;> rw [hqm] at h
-            · exact Bool.noConfusion h
-            · simp only [Bool.and_eq_true] at hhm
-              have hhg : 1 ≤ hg := Nat.le_of_ble_eq_true hhm.1
-              have hm1 : 0 < m := Nat.le_of_ble_eq_true hhm.2
-              have hqeq : q = p + 2 * hg := by simp only [q, Nat.add_eq, Nat.mul_eq]
-              have hqp : q.Prime := isPrimeOdd_sound hq
-              have hno : ∀ x, p + 2 ≤ x → x < q → ¬ x.Prime := by
-                intro x hx1 hx2
-                exact allCompOdd_sound (hg - 1) (p + 2) (by omega) (by omega)
-                  (by simpa only [Nat.add_eq, Nat.sub_eq] using hcomp) x hx1 (by omega)
-              have hcntq : Nat.count Nat.Prime q = n := by
-                have := count_step hpp hp3 hpodd hcnt (by omega : p < q) hno
-                omega
-              have htail := checkSteps_sound rest (n + 1) q endP
-                (by omega) (by omega) (by omega) hqp (by omega)
-                (by simpa only [Nat.add_eq] using h)
-              refine ⟨htail.1, htail.2.1, htail.2.2.1, ?_, ?_⟩
-              · simp only [List.length_cons]; omega
-              · intro j hj1 hj2
-                by_cases hjn : j = n
-                · rw [hjn]
-                  have hpn : Nat.nth Nat.Prime (n - 1) = p := by
-                    have := Nat.nth_count hpp
-                    rwa [hcnt] at this
-                  have hqn : Nat.nth Nat.Prime n = q := by
-                    have := Nat.nth_count hqp
-                    rwa [hcntq] at this
-                  rw [hpn, hqn]
-                  exact ⟨m, hm1, isPrimeOdd_sound hpm, isPrimeOdd_sound hqm⟩
-                · simp only [List.length_cons] at hj2
-                  exact htail.2.2.2.2 j (by omega) (by omega)
+theorem primeB_sound (p : ℕ) (h : primeB p = true) : p.Prime := by
+  simp only [primeB, Bool.and_eq_true, Nat.ble_eq] at h
+  obtain ⟨h2, h⟩ := h
+  have hnd := noDiv_sound p 198 2 h
+  by_contra hp
+  have hp1 : p ≠ 1 := by omega
+  have hmp := Nat.minFac_prime hp1
+  have hsq := Nat.minFac_sq_le_self (by omega) hp
+  exact hnd p.minFac hmp.two_le (by rw [← pow_two]; exact hsq) (Nat.minFac_dvd p)
 
-private def checkBlocks (n p endP : ℕ) : List (ℕ × ℕ × List (ℕ × ℕ)) → Bool
-  | [] => Nat.beq p endP
-  | (cnt, midP, L) :: rest =>
-    match Nat.beq L.length cnt with
-    | false => false
-    | true =>
-      match checkSteps n p midP L with
-      | false => false
-      | true => checkBlocks (Nat.add n cnt) midP endP rest
+theorem primeB_complete (p : ℕ) (hp : p.Prime) (hb : p < 40000) : primeB p = true := by
+  simp only [primeB, Bool.and_eq_true, Nat.ble_eq]
+  refine ⟨hp.two_le, noDiv_complete p 198 2 ?_ (by omega)⟩
+  intro m hm hmm hdiv
+  rcases hp.eq_one_or_self_of_dvd m hdiv with h | h
+  · omega
+  · subst h
+    have h2 := hp.two_le
+    have : m * 2 ≤ m * m := Nat.mul_le_mul_left m hm
+    omega
 
-private lemma checkBlocks_sound :
-    ∀ (B : List (ℕ × ℕ × List (ℕ × ℕ))) (n tot p endP : ℕ),
-      2 ≤ n → 3 ≤ p → p % 2 = 1 → p.Prime → Nat.count Nat.Prime p = n - 1 →
-      (B.map (fun b => b.1)).sum = tot →
-      checkBlocks n p endP B = true →
-      endP.Prime ∧ 3 ≤ endP ∧ endP % 2 = 1 ∧ Nat.count Nat.Prime endP = n + tot - 1 ∧
-      ∀ j, n ≤ j → j < n + tot →
-        ∃ m : ℕ, 0 < m ∧ (Nat.nth Nat.Prime (j - 1) + m).Prime ∧ (Nat.nth Nat.Prime j + m).Prime
-  | [], n, tot, p, endP, hn, hp3, hpodd, hpp, hcnt, htot, h => by
-    dsimp only [checkBlocks] at h
-    simp only [List.map_nil, List.sum_nil] at htot
-    subst htot
-    have heq : p = endP := Nat.eq_of_beq_eq_true h
-    subst heq
-    exact ⟨hpp, hp3, hpodd, by simpa using hcnt, fun _ h1 h2 => by omega⟩
-  | (cnt, midP, L) :: rest, n, tot, p, endP, hn, hp3, hpodd, hpp, hcnt, htot, h => by
-    dsimp only [checkBlocks] at h
-    cases hlen : Nat.beq L.length cnt <;> rw [hlen] at h
-    · exact Bool.noConfusion h
-    · cases hstep : checkSteps n p midP L <;> rw [hstep] at h
-      · exact Bool.noConfusion h
-      · have hL : L.length = cnt := Nat.eq_of_beq_eq_true hlen
-        have hhead := checkSteps_sound L n p midP hn hp3 hpodd hpp hcnt hstep
-        simp only [List.map_cons, List.sum_cons] at htot
-        have htail := checkBlocks_sound rest (n + cnt) (tot - cnt) midP endP
-          (by omega) hhead.2.1 hhead.2.2.1 hhead.1 (by omega) (by omega)
-          (by simpa only [Nat.add_eq] using h)
-        refine ⟨htail.1, htail.2.1, htail.2.2.1, by omega, ?_⟩
-        intro j hj1 hj2
-        by_cases hlt : j < n + cnt
-        · exact hhead.2.2.2.2 j hj1 (by omega)
-        · exact htail.2.2.2.2 j (by omega) (by omega)
+theorem primeB_iff (p : ℕ) (hb : p < 40000) : primeB p = true ↔ p.Prime :=
+  ⟨primeB_sound p, fun hp => primeB_complete p hp hb⟩
 
-private def b00 : List (ℕ × ℕ × List (ℕ × ℕ)) := [
-  (50, 239, [(1,2), (1,6), (2,6), (1,6), (2,6), (1,12), (2,18), (3,8), (1,12), (3,6), (2,6), (1,18), (2,24), (3,6), (3,8), (1,12), (3,6), (2,12), (1,30), (3,10), (2,18), (3,14), (4,12), (2,6), (1,6), (2,6), (1,30), (2,18), (7,24), (2,36), (3,20), (1,12), (5,18), (1,30), (3,6), (3,10), (2,30), (3,6), (3,18), (1,12), (5,42), (1,6), (2,30), (1,30), (6,12), (6,16), (2,6), (1,12), (2,48), (3,18)]),
-  (50, 557, [(1,30), (5,30), (3,6), (3,6), (3,8), (1,12), (3,6), (2,30), (1,30), (5,24), (7,24), (2,6), (1,36), (2,36), (7,36), (3,16), (5,12), (1,72), (2,30), (3,14), (4,30), (3,6), (3,10), (2,18), (3,50), (4,12), (2,42), (4,30), (5,12), (1,12), (5,12), (1,30), (3,10), (2,18), (3,14), (4,30), (2,6), (1,60), (2,24), (6,12), (4,12), (2,12), (4,72), (2,114), (3,38), (6,48), (1,48), (9,46), (3,16), (5,30)]),
-  (50, 881, [(3,6), (3,8), (1,30), (3,16), (5,30), (3,6), (3,8), (1,18), (3,6), (3,6), (2,30), (1,24), (6,12), (5,12), (1,18), (2,30), (3,6), (3,24), (1,150), (6,66), (2,66), (3,50), (4,18), (5,18), (4,18), (5,24), (4,24), (3,6), (3,18), (2,18), (4,18), (3,70), (2,12), (4,60), (2,54), (7,24), (5,24), (6,12), (1,12), (5,18), (1,6), (2,30), (1,30), (5,24), (7,24), (2,6), (1,24), (2,18), (7,90), (2,6)]),
-  (50, 1231, [(1,138), (2,24), (10,60), (2,30), (4,18), (5,18), (4,54), (2,30), (3,6), (3,24), (7,24), (2,42), (3,6), (3,14), (4,30), (3,22), (6,12), (2,78), (3,20), (1,12), (5,18), (1,18), (3,30), (5,12), (1,12), (5,36), (1,30), (3,24), (9,22), (2,6), (1,60), (2,120), (3,6), (3,14), (4,54), (3,6), (3,58), (11,42), (1,78), (5,18), (4,30), (5,42), (3,6), (3,30), (4,30), (6,16), (2,66), (3,6), (3,8), (1,48)])
-]
+/-- `cntB a`, applied to a length, counts the `primeB` hits among that many numbers starting at `a`. -/
+def cntB (a : ℕ) : ℕ → ℕ
+  | 0 => 0
+  | l + 1 => cntB a l + if primeB (a + l) then 1 else 0
 
-private theorem h00 : checkBlocks 2 3 1231 b00 = true := by rfl
+theorem count_add_cntB (a : ℕ) : ∀ l, a + l ≤ 40000 → Nat.count Nat.Prime (a + l) = Nat.count Nat.Prime a + cntB a l := by
+  intro l
+  induction l with
+  | zero => intro _; simp [cntB]
+  | succ l ih =>
+    intro hb
+    rw [← Nat.add_assoc, Nat.count_succ, ih (by omega), cntB, Nat.add_assoc]
+    congr 1
+    by_cases hpr : (a + l).Prime
+    · rw [if_pos hpr, if_pos ((primeB_iff _ (by omega)).mpr hpr)]
+    · rw [if_neg hpr, if_neg (fun h => hpr ((primeB_iff _ (by omega)).mp h))]
 
-private def b01 : List (ℕ × ℕ × List (ℕ × ℕ)) := [
-  (50, 1601, [(3,46), (6,40), (5,30), (9,20), (1,12), (2,18), (3,8), (1,12), (3,6), (2,6), (1,18), (2,120), (6,54), (1,108), (3,40), (17,72), (3,6), (3,56), (4,66), (9,28), (5,24), (7,24), (2,6), (1,24), (2,18), (3,14), (4,12), (2,36), (1,30), (3,28), (6,12), (5,12), (1,6), (2,6), (1,120), (2,60), (3,50), (6,12), (6,20), (4,36), (6,28), (3,10), (2,18), (3,48), (4,12), (2,12), (4,30), (2,18), (7,24), (2,12)]),
-  (50, 1997, [(3,6), (1,12), (2,54), (3,8), (1,48), (3,36), (5,30), (10,84), (3,6), (2,30), (1,30), (12,28), (2,90), (1,24), (5,24), (6,12), (1,66), (5,54), (4,90), (3,6), (3,6), (3,24), (9,24), (3,6), (2,84), (1,84), (6,22), (5,60), (6,50), (4,48), (8,30), (7,126), (3,6), (2,6), (1,6), (2,120), (1,54), (5,108), (6,12), (3,6), (3,66), (9,18), (1,18), (8,54), (1,48), (11,66), (3,14), (4,24), (3,6), (2,6)]),
-  (50, 2377, [(1,30), (2,84), (4,78), (3,52), (5,12), (1,54), (5,24), (7,30), (5,36), (3,18), (6,18), (1,6), (2,54), (1,24), (5,42), (6,30), (1,18), (8,24), (1,12), (3,6), (2,66), (1,96), (5,60), (4,60), (9,42), (12,34), (2,36), (3,30), (4,30), (8,30), (1,30), (2,30), (4,30), (8,30), (1,42), (2,24), (4,60), (3,6), (3,46), (2,54), (6,42), (1,30), (11,60), (3,8), (1,42), (3,10), (2,30), (3,20), (7,66), (3,6)]),
-  (50, 2753, [(2,12), (1,168), (3,10), (2,48), (3,18), (6,12), (3,6), (3,24), (7,36), (2,36), (3,26), (6,84), (4,72), (3,76), (2,66), (13,54), (9,18), (5,18), (4,12), (2,78), (3,8), (1,42), (3,106), (11,114), (6,30), (1,66), (8,24), (4,54), (2,42), (6,26), (7,24), (5,30), (1,30), (2,24), (4,36), (3,6), (3,6), (2,6), (1,24), (2,18), (3,14), (4,12), (2,42), (1,18), (3,78), (5,12), (1,60), (5,36), (4,48), (2,48)])
-]
+/-- `srch q x f`, applied to a start value, is true when some shift, at least that start and less than it plus `f`,
+added to both `q` and `x` gives two numbers passing `primeB`. -/
+def srch (q x f : ℕ) : ℕ → Bool :=
+  Nat.rec (motive := fun _ => ℕ → Bool) (fun _ => false)
+    (fun _ ih m => (primeB (q + m) && primeB (x + m)) || ih (m + 1)) f
 
-private theorem h01 : checkBlocks 202 1231 2753 b01 = true := by rfl
+theorem srch_sound (q x : ℕ) : ∀ f m, srch q x f m = true → ∃ m', m ≤ m' ∧ (q + m').Prime ∧ (x + m').Prime := by
+  intro f
+  induction f with
+  | zero => intro m h; exact absurd (show false = true from h) Bool.false_ne_true
+  | succ f ih =>
+    intro m h
+    change ((primeB (q + m) && primeB (x + m)) || srch q x f (m + 1)) = true at h
+    simp only [Bool.or_eq_true, Bool.and_eq_true] at h
+    rcases h with ⟨h1, h2⟩ | h
+    · exact ⟨m, le_rfl, primeB_sound _ h1, primeB_sound _ h2⟩
+    · obtain ⟨m', hm, h1, h2⟩ := ih (m + 1) h
+      exact ⟨m', by omega, h1, h2⟩
 
-private def b02 : List (ℕ × ℕ × List (ℕ × ℕ)) := [
-  (50, 3191, [(7,24), (5,24), (6,12), (1,12), (3,6), (2,36), (1,168), (8,84), (7,18), (2,24), (3,14), (4,36), (3,46), (2,96), (9,18), (4,30), (5,30), (3,6), (3,54), (4,54), (5,36), (6,30), (7,18), (2,66), (3,6), (3,98), (1,30), (14,90), (1,120), (5,78), (4,30), (2,18), (7,144), (2,42), (4,168), (6,18), (3,22), (6,42), (2,84), (3,80), (10,78), (5,72), (1,48), (8,66), (13,54), (2,24), (1,84), (6,22), (3,22), (2,30)]),
-  (50, 3583, [(6,18), (3,48), (4,12), (2,36), (4,30), (11,72), (1,6), (2,66), (1,42), (6,42), (14,30), (1,30), (3,6), (3,6), (3,10), (2,24), (3,84), (1,30), (6,16), (2,114), (6,12), (1,12), (5,96), (1,18), (8,18), (1,72), (8,42), (3,50), (10,36), (8,78), (4,12), (2,6), (1,6), (2,66), (1,60), (11,42), (4,42), (6,18), (3,16), (5,12), (1,12), (2,84), (3,8), (1,18), (3,66), (5,24), (1,24), (6,12), (5,12), (1,90)]),
-  (50, 4003, [(5,24), (7,24), (3,10), (2,60), (3,14), (4,78), (3,6), (3,34), (8,204), (6,38), (1,96), (2,24), (7,42), (3,36), (2,96), (4,18), (5,60), (4,42), (3,6), (3,28), (11,150), (3,36), (1,54), (5,24), (7,54), (2,54), (3,50), (9,30), (1,30), (5,30), (7,30), (2,30), (1,66), (5,54), (7,54), (2,30), (4,30), (9,22), (2,12), (3,6), (1,12), (2,24), (3,78), (1,72), (6,58), (2,60), (10,54), (11,60), (6,12), (1,18)]),
-  (50, 4423, [(2,126), (3,6), (3,8), (1,30), (3,30), (11,24), (1,42), (3,22), (8,54), (3,20), (6,20), (1,36), (3,34), (6,28), (8,90), (1,30), (2,24), (3,20), (7,78), (2,294), (1,60), (9,42), (12,40), (5,18), (3,42), (1,12), (5,12), (1,12), (5,12), (1,18), (5,18), (3,30), (1,12), (5,12), (1,66), (5,54), (3,74), (4,60), (15,30), (5,12), (1,84), (5,24), (4,234), (3,34), (5,78), (9,18), (3,50), (6,12), (6,42), (1,60)])
-]
+/-- `walk c' q' l`, applied to a start number, a running count and a last prime, scans `l` numbers from the start.
+At each `primeB` hit, while the running count is at least 2, it needs a witness from `srch`; at the end the running
+count and last prime must equal `c'` and `q'`. -/
+def walk (c' q' l : ℕ) : ℕ → ℕ → ℕ → Bool :=
+  Nat.rec (motive := fun _ => ℕ → ℕ → ℕ → Bool) (fun _ c q => Nat.beq c c' && Nat.beq q q')
+    (fun _ ih x c q => if primeB x then (Nat.blt c 2 || srch q x 600 1) && ih (x + 1) (c + 1) x
+      else ih (x + 1) c q) l
 
-private theorem h02 : checkBlocks 402 2753 4423 b02 = true := by rfl
+theorem walk_sound (c' q' : ℕ) : ∀ l x c q, walk c' q' l x c q = true → Nat.count Nat.Prime x = c →
+    (1 ≤ c → Nat.nth Nat.Prime (c - 1) = q) → x + l ≤ 40000 →
+    Nat.count Nat.Prime (x + l) = c' ∧ (1 ≤ c' → Nat.nth Nat.Prime (c' - 1) = q') ∧
+    ∀ b, x ≤ b → b < x + l → b.Prime → 2 ≤ Nat.count Nat.Prime b →
+      ∃ m, 0 < m ∧ (Nat.nth Nat.Prime (Nat.count Nat.Prime b - 1) + m).Prime ∧
+        (Nat.nth Nat.Prime (Nat.count Nat.Prime b) + m).Prime := by
+  intro l
+  induction l with
+  | zero =>
+    intro x c q hw hc hq _
+    change (Nat.beq c c' && Nat.beq q q') = true at hw
+    simp only [Bool.and_eq_true, Nat.beq_eq] at hw
+    obtain ⟨h1, h2⟩ := hw
+    subst h1; subst h2
+    exact ⟨hc, hq, fun b h1 h2 => by omega⟩
+  | succ l ih =>
+    intro x c q hw hc hq hb
+    change (if primeB x then (Nat.blt c 2 || srch q x 600 1) && walk c' q' l (x + 1) (c + 1) x
+      else walk c' q' l (x + 1) c q) = true at hw
+    split_ifs at hw with hp
+    · rw [Bool.and_eq_true] at hw
+      obtain ⟨hs, hw⟩ := hw
+      have hxP := primeB_sound x hp
+      have hc1 : Nat.count Nat.Prime (x + 1) = c + 1 := by rw [Nat.count_succ, if_pos hxP, hc]
+      have hq1 : 1 ≤ c + 1 → Nat.nth Nat.Prime (c + 1 - 1) = x := fun _ => by
+        rw [Nat.add_sub_cancel, ← hc]; exact Nat.nth_count hxP
+      obtain ⟨h1, h2, h3⟩ := ih (x + 1) (c + 1) x hw hc1 hq1 (by omega)
+      refine ⟨by rw [show x + (l + 1) = x + 1 + l by omega]; exact h1, h2, ?_⟩
+      intro b hxb hbl hbP hb2
+      rcases Nat.eq_or_lt_of_le hxb with e | e
+      · subst e
+        simp only [Bool.or_eq_true, Nat.blt_eq] at hs
+        rcases hs with h | h
+        · omega
+        · obtain ⟨m, hm1, hm2, hm3⟩ := srch_sound q x 600 1 h
+          refine ⟨m, by omega, ?_, ?_⟩
+          · rw [hc, hq (by omega)]; exact hm2
+          · rw [Nat.nth_count hbP]; exact hm3
+      · exact h3 b (by omega) (by omega) hbP hb2
+    · have hxP : ¬ x.Prime := fun h => hp ((primeB_iff x (by omega)).mpr h)
+      have hc1 : Nat.count Nat.Prime (x + 1) = c := by rw [Nat.count_succ, if_neg hxP, hc, Nat.add_zero]
+      obtain ⟨h1, h2, h3⟩ := ih (x + 1) c q hw hc1 hq (by omega)
+      refine ⟨by rw [show x + (l + 1) = x + 1 + l by omega]; exact h1, h2, ?_⟩
+      intro b hxb hbl hbP hb2
+      rcases Nat.eq_or_lt_of_le hxb with e | e
+      · subst e; exact absurd hbP hxP
+      · exact h3 b (by omega) (by omega) hbP hb2
 
-private def b03 : List (ℕ × ℕ × List (ℕ × ℕ)) := [
-  (50, 4871, [(9,40), (3,10), (2,66), (3,6), (3,50), (9,86), (1,36), (5,24), (7,54), (3,6), (2,6), (1,30), (2,120), (12,44), (1,90), (6,42), (3,30), (8,54), (4,60), (3,6), (3,40), (9,18), (8,36), (1,12), (2,90), (3,8), (1,72), (3,6), (3,16), (5,60), (3,50), (6,12), (6,30), (9,30), (1,66), (3,60), (2,54), (9,50), (4,42), (12,30), (2,6), (1,12), (2,24), (3,78), (1,132), (6,76), (2,120), (7,72), (15,58), (5,48)]),
-  (50, 5297, [(3,32), (6,42), (7,30), (3,28), (5,24), (6,12), (1,36), (2,36), (3,14), (4,60), (3,16), (5,36), (1,42), (2,30), (7,36), (3,6), (3,10), (2,78), (3,78), (1,12), (5,66), (1,78), (8,258), (6,48), (4,48), (9,22), (2,90), (3,20), (6,14), (1,132), (3,6), (3,6), (3,34), (14,90), (3,80), (7,156), (2,60), (4,18), (5,48), (4,84), (6,64), (9,52), (2,6), (1,48), (2,114), (12,36), (6,36), (3,24), (1,138), (8,222)]),
-  (50, 5711, [(3,6), (3,78), (7,24), (5,84), (7,60), (2,66), (15,36), (3,6), (3,6), (3,14), (4,42), (3,6), (2,24), (1,24), (6,12), (3,6), (2,42), (1,36), (3,28), (11,30), (3,6), (1,24), (2,24), (9,18), (1,18), (2,24), (6,12), (1,120), (3,36), (2,42), (13,126), (3,6), (3,78), (2,78), (4,66), (5,60), (16,60), (8,18), (1,12), (3,6), (2,6), (1,6), (2,36), (1,84), (5,24), (7,138), (3,28), (2,48), (4,48), (5,90)]),
-  (50, 6151, [(3,26), (10,84), (2,42), (1,108), (3,58), (15,34), (2,60), (4,30), (5,48), (3,6), (3,14), (4,30), (3,22), (6,12), (2,18), (3,8), (1,18), (3,10), (2,66), (3,36), (1,12), (5,168), (1,210), (8,42), (3,84), (10,84), (2,84), (6,140), (7,90), (14,120), (3,56), (10,60), (2,36), (9,18), (4,84), (3,10), (2,156), (3,20), (7,144), (3,6), (3,124), (5,12), (1,42), (5,30), (6,20), (4,30), (5,12), (1,66), (5,30), (4,60)])
-]
+set_option maxHeartbeats 0 in
+/-- Kernel check of the scan of the numbers from 4 to 999 (@Genbox's `PLift` trick). -/
+def walk0 : PLift (walk 168 997 996 4 2 3 = true) := ⟨by decide +kernel⟩
 
-private theorem h03 : checkBlocks 602 4423 6151 b03 = true := by rfl
+set_option maxHeartbeats 0 in
+/-- Kernel check of the scan of the numbers from 1000 to 1999 (@Genbox's `PLift` trick). -/
+def walk1 : PLift (walk 303 1999 1000 1000 168 997 = true) := ⟨by decide +kernel⟩
 
-private def b04 : List (ℕ × ℕ × List (ℕ × ℕ)) := [
-  (50, 6581, [(6,48), (5,48), (12,24), (1,72), (2,18), (4,18), (3,46), (2,252), (4,42), (9,40), (5,30), (3,6), (3,8), (1,30), (3,40), (5,24), (6,12), (1,60), (5,42), (3,6), (3,6), (3,14), (4,24), (3,16), (5,36), (3,8), (1,90), (3,6), (3,6), (3,48), (5,102), (4,84), (12,30), (3,126), (11,24), (1,102), (9,22), (2,78), (4,48), (5,72), (15,30), (4,42), (9,22), (2,30), (1,18), (5,18), (3,8), (1,90), (3,82), (2,156)]),
-  (50, 7013, [(9,38), (4,54), (6,54), (9,42), (8,36), (3,20), (1,30), (6,18), (3,30), (5,12), (1,12), (5,18), (1,60), (3,120), (5,72), (7,60), (2,90), (12,42), (1,18), (8,78), (1,12), (5,12), (1,36), (5,30), (10,60), (2,6), (1,42), (2,78), (4,30), (8,42), (3,6), (3,48), (1,78), (6,28), (8,78), (4,60), (2,60), (3,50), (15,30), (1,12), (5,12), (1,168), (3,10), (2,30), (3,6), (3,14), (4,36), (3,22), (2,42), (6,26)]),
-  (50, 7517, [(3,90), (4,102), (6,30), (2,168), (7,150), (6,52), (5,108), (12,24), (3,18), (6,98), (3,66), (1,84), (11,78), (4,60), (9,34), (5,42), (3,20), (7,36), (2,36), (1,96), (3,24), (5,18), (4,222), (3,10), (2,234), (3,164), (15,68), (7,24), (5,24), (1,24), (6,12), (5,156), (1,18), (8,84), (1,108), (9,42), (12,24), (9,40), (3,40), (8,90), (9,26), (3,30), (1,30), (9,22), (2,60), (3,36), (1,60), (5,18), (4,30), (5,30)]),
-  (50, 7933, [(3,6), (3,18), (4,12), (2,36), (3,36), (1,12), (5,24), (1,30), (6,16), (2,30), (3,6), (3,60), (1,168), (6,78), (2,36), (7,66), (9,48), (2,30), (3,38), (10,54), (2,18), (4,18), (3,36), (2,12), (4,228), (2,24), (7,24), (3,36), (2,30), (7,126), (6,76), (2,36), (1,120), (15,34), (2,84), (12,24), (3,6), (3,44), (6,12), (6,26), (7,66), (3,6), (2,6), (1,72), (2,54), (9,18), (3,26), (6,30), (4,90), (3,84)])
-]
+set_option maxHeartbeats 0 in
+/-- Kernel check of the scan of the numbers from 2000 to 2999 (@Genbox's `PLift` trick). -/
+def walk2 : PLift (walk 430 2999 1000 2000 303 1999 = true) := ⟨by decide +kernel⟩
 
-private theorem h04 : checkBlocks 802 6151 7933 b04 = true := by rfl
+set_option maxHeartbeats 0 in
+/-- Kernel check of the scan of the numbers from 3000 to 3999 (@Genbox's `PLift` trick). -/
+def walk3 : PLift (walk 550 3989 1000 3000 430 2999 = true) := ⟨by decide +kernel⟩
 
-private def b05 : List (ℕ × ℕ × List (ℕ × ℕ)) := [
-  (50, 8419, [(2,156), (6,14), (1,60), (6,118), (15,46), (8,60), (1,78), (3,42), (11,42), (7,48), (3,28), (5,42), (6,12), (3,6), (1,132), (2,78), (4,78), (5,60), (3,6), (3,44), (12,24), (7,72), (3,70), (2,66), (4,198), (6,30), (9,28), (5,12), (1,12), (5,12), (1,60), (2,36), (3,26), (10,30), (3,24), (2,18), (7,24), (2,6), (1,96), (2,126), (7,66), (3,52), (6,60), (12,24), (5,24), (3,60), (4,54), (5,42), (1,42), (15,42)]),
-  (50, 8839, [(2,24), (3,38), (1,108), (6,70), (2,96), (7,66), (3,60), (17,72), (6,26), (4,60), (3,16), (5,36), (1,60), (2,84), (10,66), (5,36), (4,96), (8,66), (1,30), (5,90), (7,18), (2,54), (1,192), (6,40), (3,22), (8,30), (3,30), (4,12), (2,12), (4,18), (2,48), (3,14), (4,54), (3,6), (3,18), (6,22), (3,10), (2,42), (3,6), (3,84), (4,78), (9,42), (2,24), (10,36), (2,60), (6,12), (1,18), (5,18), (3,30), (1,24)]),
-  (50, 9311, [(5,84), (6,80), (1,108), (2,66), (10,84), (3,36), (15,40), (3,40), (2,78), (4,30), (5,60), (6,48), (3,38), (1,30), (14,30), (1,12), (3,6), (2,126), (1,30), (8,30), (6,62), (1,198), (3,60), (5,78), (4,114), (12,36), (6,70), (3,24), (9,24), (3,24), (2,24), (7,36), (3,30), (2,42), (6,26), (4,138), (3,22), (6,22), (2,78), (3,18), (6,18), (3,56), (6,54), (1,42), (8,36), (10,66), (2,42), (1,60), (5,120), (9,26)]),
-  (50, 9743, [(4,30), (2,18), (7,54), (2,96), (1,78), (3,28), (11,42), (3,20), (7,42), (3,6), (3,16), (5,18), (3,18), (1,12), (5,42), (1,6), (2,30), (1,24), (11,72), (1,168), (2,84), (3,6), (3,18), (6,42), (3,42), (7,36), (5,102), (6,18), (3,80), (4,84), (2,72), (18,36), (7,42), (6,18), (3,10), (2,120), (3,20), (1,48), (6,18), (3,90), (6,28), (8,72), (1,42), (5,54), (4,114), (11,24), (1,48), (6,48), (3,10), (2,48)])
-]
+set_option maxHeartbeats 0 in
+/-- Kernel check of the scan of the numbers from 4000 to 4999 (@Genbox's `PLift` trick). -/
+def walk4 : PLift (walk 669 4999 1000 4000 550 3989 = true) := ⟨by decide +kernel⟩
 
-private theorem h05 : checkBlocks 1002 7933 9743 b05 = true := by rfl
+set_option maxHeartbeats 0 in
+/-- Kernel check of the scan of the numbers from 5000 to 5999 (@Genbox's `PLift` trick). -/
+def walk5 : PLift (walk 783 5987 1000 5000 669 4999 = true) := ⟨by decide +kernel⟩
 
-private def b06 : List (ℕ × ℕ × List (ℕ × ℕ)) := [
-  (50, 10193, [(3,38), (9,20), (1,90), (6,22), (3,30), (2,42), (6,26), (4,48), (3,22), (6,22), (2,54), (3,18), (6,20), (3,50), (1,72), (6,12), (6,58), (2,216), (7,192), (3,22), (8,270), (3,44), (1,78), (5,138), (4,120), (9,112), (3,94), (17,96), (1,30), (14,30), (1,30), (11,30), (3,32), (1,24), (5,24), (6,12), (1,48), (3,40), (2,60), (4,30), (11,30), (3,30), (1,132), (5,18), (4,18), (2,18), (3,84), (4,90), (2,66), (6,30)]),
-  (50, 10667, [(9,60), (6,36), (10,24), (2,24), (3,6), (3,14), (4,54), (2,66), (1,30), (8,48), (6,12), (1,30), (5,18), (4,78), (5,12), (1,96), (2,96), (3,90), (7,120), (6,130), (11,108), (4,168), (14,30), (1,30), (2,24), (10,24), (2,6), (1,42), (2,138), (7,24), (5,120), (6,14), (1,30), (6,88), (8,84), (1,180), (14,108), (4,30), (11,120), (4,42), (2,30), (3,6), (3,44), (7,96), (2,36), (4,150), (6,12), (3,6), (3,66), (2,24)]),
-  (50, 11161, [(10,24), (2,42), (9,20), (1,150), (6,136), (3,10), (2,354), (3,98), (7,108), (9,18), (5,18), (4,72), (5,48), (16,60), (3,16), (5,102), (3,6), (3,8), (1,30), (3,22), (8,90), (3,20), (1,48), (6,46), (3,70), (14,150), (1,120), (5,54), (4,30), (8,30), (3,14), (4,264), (3,100), (5,54), (12,44), (10,66), (5,12), (1,12), (5,24), (1,48), (6,48), (2,30), (3,26), (10,84), (2,60), (1,42), (6,30), (9,28), (5,12), (1,12)]),
-  (50, 11681, [(5,90), (1,180), (2,66), (10,102), (8,60), (13,48), (2,18), (4,36), (3,22), (2,60), (6,26), (3,38), (4,42), (6,12), (6,18), (3,82), (2,126), (4,162), (11,138), (1,138), (8,30), (7,54), (5,54), (3,44), (6,12), (6,60), (7,60), (3,46), (2,24), (10,24), (2,126), (6,20), (3,8), (1,60), (3,6), (3,90), (8,114), (4,60), (11,150), (1,150), (14,42), (4,102), (3,190), (2,24), (10,60), (2,60), (6,56), (12,24), (10,24), (2,102)])
-]
+set_option maxHeartbeats 0 in
+/-- Kernel check of the scan of the numbers from 6000 to 6999 (@Genbox's `PLift` trick). -/
+def walk6 : PLift (walk 900 6997 1000 6000 783 5987 = true) := ⟨by decide +kernel⟩
 
-private theorem h06 : checkBlocks 1202 9743 11681 b06 = true := by rfl
+set_option maxHeartbeats 0 in
+/-- Kernel check of the scan of the numbers from 7000 to 7999 (@Genbox's `PLift` trick). -/
+def walk7 : PLift (walk 1007 7993 1000 7000 900 6997 = true) := ⟨by decide +kernel⟩
 
-private def b07 : List (ℕ × ℕ × List (ℕ × ℕ)) := [
-  (50, 12119, [(4,132), (5,90), (1,18), (8,186), (1,60), (6,12), (6,46), (17,36), (1,54), (2,48), (3,18), (6,12), (3,6), (3,14), (4,18), (3,6), (2,36), (1,108), (3,64), (12,24), (2,60), (10,36), (5,36), (3,6), (3,24), (7,18), (2,84), (3,6), (3,20), (1,30), (6,18), (3,28), (5,12), (1,72), (5,126), (3,56), (10,156), (2,30), (13,60), (2,60), (1,30), (3,58), (11,48), (1,36), (12,46), (2,12), (3,6), (1,54), (2,48), (3,30)]),
-  (50, 12577, [(12,84), (3,14), (4,54), (2,120), (1,78), (17,126), (3,66), (4,66), (8,42), (6,12), (1,12), (5,12), (1,126), (5,138), (3,60), (4,12), (2,66), (4,120), (6,90), (11,78), (3,50), (7,48), (2,30), (13,144), (2,36), (1,162), (6,22), (5,96), (4,12), (2,24), (4,66), (6,58), (2,54), (7,36), (3,22), (8,30), (3,18), (4,24), (2,150), (3,6), (3,14), (4,36), (3,30), (5,84), (6,14), (1,72), (3,6), (3,30), (8,84), (4,42)]),
-  (50, 13033, [(3,6), (3,30), (6,12), (5,36), (1,210), (3,28), (9,22), (2,102), (3,6), (3,6), (3,44), (6,150), (9,32), (4,24), (3,60), (5,78), (4,78), (9,18), (2,150), (7,66), (3,66), (9,18), (5,18), (4,30), (5,90), (6,20), (1,96), (3,70), (6,12), (6,58), (18,64), (2,18), (3,18), (4,12), (2,12), (3,6), (1,84), (2,60), (9,18), (6,26), (3,14), (4,42), (3,6), (3,28), (2,24), (9,120), (1,6), (2,30), (1,210), (12,94)]),
-  (50, 13523, [(2,66), (3,6), (3,50), (7,114), (15,58), (3,10), (2,48), (3,18), (6,38), (3,50), (10,24), (2,12), (4,12), (2,24), (4,78), (3,6), (3,114), (2,126), (15,32), (1,120), (5,30), (6,68), (4,18), (5,78), (4,72), (12,46), (3,40), (6,30), (2,18), (7,54), (2,90), (3,80), (1,60), (14,102), (7,30), (8,60), (1,282), (6,52), (3,40), (2,270), (10,36), (5,36), (3,6), (3,6), (3,128), (4,150), (5,36), (6,182), (7,24), (5,54)])
-]
+set_option maxHeartbeats 0 in
+/-- Kernel check of the scan of the numbers from 8000 to 8999 (@Genbox's `PLift` trick). -/
+def walk8 : PLift (walk 1117 8999 1000 8000 1007 7993 = true) := ⟨by decide +kernel⟩
 
-private theorem h07 : checkBlocks 1402 11681 13523 b07 = true := by rfl
+set_option maxHeartbeats 0 in
+/-- Kernel check of the scan of the numbers from 9000 to 9999 (@Genbox's `PLift` trick). -/
+def walk9 : PLift (walk 1229 9973 1000 9000 1117 8999 = true) := ⟨by decide +kernel⟩
 
-private def b08 : List (ℕ × ℕ × List (ℕ × ℕ)) := [
-  (50, 13999, [(7,30), (8,60), (7,24), (5,102), (7,36), (3,22), (8,36), (3,14), (4,60), (3,54), (8,48), (10,42), (5,12), (1,12), (3,6), (2,6), (1,18), (2,66), (6,12), (1,12), (5,78), (1,36), (3,28), (11,30), (3,6), (1,72), (2,114), (9,18), (4,18), (5,42), (4,114), (11,72), (1,48), (5,42), (9,18), (7,48), (2,6), (1,24), (2,24), (9,20), (1,30), (2,60), (3,144), (4,330), (5,78), (1,66), (15,34), (2,66), (15,32), (1,12)]),
-  (50, 14537, [(5,72), (1,72), (9,22), (2,54), (9,126), (3,30), (7,102), (5,72), (1,168), (2,66), (10,66), (18,100), (3,10), (2,24), (3,90), (7,48), (2,150), (10,126), (5,96), (7,120), (11,60), (3,78), (1,72), (15,42), (6,108), (5,108), (9,20), (1,66), (2,84), (7,60), (3,60), (11,42), (9,20), (1,60), (6,18), (3,30), (2,12), (4,12), (2,114), (4,120), (3,106), (5,42), (1,102), (6,88), (9,58), (5,54), (7,30), (8,30), (7,18), (2,24)]),
-  (50, 14957, [(3,6), (3,8), (1,12), (3,6), (2,72), (1,30), (14,30), (1,36), (14,36), (3,6), (1,240), (2,24), (3,84), (7,30), (2,60), (6,84), (7,30), (8,48), (7,18), (2,24), (3,14), (4,36), (3,10), (2,30), (3,6), (3,6), (3,68), (4,12), (2,12), (4,42), (2,48), (7,30), (8,30), (4,30), (3,70), (2,60), (6,36), (4,36), (8,72), (1,270), (5,18), (4,60), (2,60), (3,32), (13,60), (3,28), (5,18), (4,114), (2,66), (3,126)]),
-  (50, 15427, [(6,104), (7,48), (15,48), (2,60), (7,60), (11,30), (4,30), (6,76), (2,186), (3,24), (4,48), (5,30), (3,30), (7,66), (5,18), (3,56), (1,132), (5,78), (6,12), (6,26), (7,54), (3,6), (3,34), (9,42), (5,42), (3,36), (4,30), (9,18), (2,114), (3,8), (1,18), (3,36), (5,12), (1,42), (5,30), (4,84), (3,6), (3,64), (5,30), (1,30), (9,28), (5,24), (1,222), (6,40), (2,66), (3,84), (4,60), (5,60), (6,26), (7,84)])
-]
+set_option maxHeartbeats 0 in
+/-- Kernel check of the scan of the numbers from 10000 to 10999 (@Genbox's `PLift` trick). -/
+def walk10 : PLift (walk 1335 10993 1000 10000 1229 9973 = true) := ⟨by decide +kernel⟩
 
-private theorem h08 : checkBlocks 1602 13523 15427 b08 = true := by rfl
+set_option maxHeartbeats 0 in
+/-- Kernel check of the scan of the numbers from 11000 to 11999 (@Genbox's `PLift` trick). -/
+def walk11 : PLift (walk 1438 11987 1000 11000 1335 10993 = true) := ⟨by decide +kernel⟩
 
-private def b09 : List (ℕ × ℕ × List (ℕ × ℕ)) := [
-  (50, 15889, [(6,12), (2,54), (4,108), (5,90), (3,6), (3,134), (10,108), (2,150), (7,30), (8,156), (7,42), (5,18), (4,90), (5,60), (6,38), (1,60), (9,18), (3,40), (6,22), (5,42), (6,20), (1,6), (2,24), (1,84), (6,18), (3,66), (2,12), (4,60), (2,48), (22,90), (2,6), (1,6), (2,54), (1,150), (5,48), (6,12), (3,6), (3,24), (7,30), (2,90), (3,6), (3,6), (3,14), (4,72), (3,64), (18,54), (9,30), (2,42), (3,20), (1,84)]),
-  (50, 16417, [(6,12), (3,6), (3,6), (3,88), (2,138), (7,36), (11,132), (6,98), (1,90), (9,96), (5,66), (3,56), (13,54), (12,30), (2,6), (1,6), (2,6), (1,72), (2,18), (7,24), (2,96), (3,6), (3,86), (4,120), (8,222), (6,90), (1,48), (21,46), (2,6), (1,42), (2,60), (12,36), (3,6), (3,44), (1,132), (9,18), (2,168), (7,66), (3,66), (14,60), (9,62), (7,30), (3,30), (5,72), (6,20), (1,90), (3,48), (6,52), (15,36), (3,10)]),
-  (50, 16927, [(2,30), (3,6), (3,20), (7,114), (2,30), (1,180), (12,76), (2,126), (3,6), (3,60), (13,54), (5,132), (9,102), (3,14), (4,96), (3,6), (3,84), (15,30), (2,54), (6,12), (6,30), (1,18), (8,24), (1,42), (3,42), (2,42), (6,30), (9,56), (1,138), (3,48), (2,60), (13,198), (6,18), (3,82), (6,64), (2,120), (12,24), (12,92), (6,20), (3,60), (1,72), (6,40), (14,60), (4,108), (2,48), (3,38), (6,42), (1,78), (9,60), (3,10)]),
-  (50, 17401, [(2,102), (3,6), (3,44), (10,78), (8,48), (1,48), (3,6), (3,34), (9,18), (5,96), (3,6), (1,162), (2,174), (4,66), (3,6), (3,46), (12,40), (8,30), (3,24), (4,60), (5,210), (3,66), (7,66), (11,30), (4,24), (8,24), (3,20), (1,18), (6,130), (2,114), (1,84), (11,90), (4,60), (9,60), (17,36), (1,96), (3,28), (9,34), (2,66), (3,6), (3,50), (4,18), (5,36), (4,42), (9,24), (3,6), (2,6), (1,30), (2,78), (4,90)])
-]
+set_option maxHeartbeats 0 in
+/-- Kernel check of the scan of the numbers from 12000 to 12999 (@Genbox's `PLift` trick). -/
+def walk12 : PLift (walk 1547 12983 1000 12000 1438 11987 = true) := ⟨by decide +kernel⟩
 
-private theorem h09 : checkBlocks 1802 15427 17401 b09 = true := by rfl
+set_option maxHeartbeats 0 in
+/-- Kernel check of the scan of the numbers from 13000 to 13999 (@Genbox's `PLift` trick). -/
+def walk13 : PLift (walk 1652 13999 1000 13000 1547 12983 = true) := ⟨by decide +kernel⟩
 
-private def b10 : List (ℕ × ℕ × List (ℕ × ℕ)) := [
-  (50, 17909, [(8,66), (1,72), (6,12), (6,40), (3,28), (9,22), (2,102), (3,6), (3,6), (3,8), (1,90), (3,82), (6,42), (5,60), (10,60), (6,30), (9,28), (2,54), (3,134), (1,18), (8,132), (1,60), (5,60), (7,60), (2,354), (15,56), (1,24), (5,78), (6,68), (1,66), (12,30), (3,76), (8,78), (4,54), (5,90), (1,42), (6,78), (11,120), (3,120), (1,48), (8,132), (10,84), (5,54), (1,72), (6,12), (6,40), (9,28), (5,30), (6,18), (3,20)]),
-  (50, 18341, [(1,12), (5,18), (1,36), (3,48), (5,42), (9,20), (1,30), (6,18), (3,10), (2,66), (3,60), (1,54), (12,108), (14,36), (1,6), (2,84), (1,12), (5,72), (1,60), (8,66), (6,42), (4,30), (11,24), (1,12), (3,6), (2,102), (1,120), (5,48), (3,68), (10,42), (6,30), (5,42), (4,180), (6,12), (3,6), (3,6), (3,28), (2,24), (9,18), (1,36), (2,54), (6,32), (9,20), (1,24), (6,12), (3,6), (2,60), (1,210), (8,84), (6,12)]),
-  (50, 18913, [(6,26), (7,60), (2,30), (4,72), (9,54), (2,42), (6,26), (7,30), (3,6), (3,18), (2,18), (4,228), (3,66), (2,60), (10,42), (6,60), (5,90), (7,36), (2,66), (1,18), (8,234), (1,372), (6,138), (15,34), (2,210), (3,126), (12,44), (10,54), (12,82), (5,30), (4,78), (6,22), (5,96), (6,18), (3,30), (6,12), (6,168), (3,44), (4,162), (8,30), (7,126), (3,10), (2,120), (3,114), (18,108), (10,60), (5,210), (15,48), (6,48), (1,6)]),
-  (50, 19429, [(2,96), (1,162), (14,54), (6,54), (7,78), (3,58), (11,30), (4,72), (2,60), (9,38), (3,42), (7,36), (9,18), (2,138), (3,8), (1,60), (3,76), (17,180), (9,18), (1,42), (8,132), (3,50), (9,50), (1,30), (12,24), (2,180), (1,168), (3,18), (6,18), (3,36), (6,52), (5,60), (4,42), (3,106), (8,114), (6,90), (4,72), (5,72), (7,54), (20,48), (3,8), (1,42), (3,36), (2,30), (6,26), (7,24), (2,6), (1,6), (2,6), (1,42)])
-]
+set_option maxHeartbeats 0 in
+/-- Kernel check of the scan of the numbers from 14000 to 14999 (@Genbox's `PLift` trick). -/
+def walk14 : PLift (walk 1754 14983 1000 14000 1652 13999 = true) := ⟨by decide +kernel⟩
 
-private theorem h10 : checkBlocks 2002 17401 19429 b10 = true := by rfl
+set_option maxHeartbeats 0 in
+/-- Kernel check of the scan of the numbers from 15000 to 15999 (@Genbox's `PLift` trick). -/
+def walk15 : PLift (walk 1862 15991 1000 15000 1754 14983 = true) := ⟨by decide +kernel⟩
 
-private def b11 : List (ℕ × ℕ × List (ℕ × ℕ)) := [
-  (50, 19919, [(2,330), (4,30), (3,16), (5,84), (3,6), (3,8), (1,72), (3,6), (3,6), (3,18), (6,42), (3,52), (12,46), (5,12), (1,156), (5,144), (3,18), (6,12), (3,6), (3,20), (7,156), (3,6), (3,78), (26,78), (10,36), (3,72), (5,12), (1,54), (5,18), (4,42), (5,36), (6,12), (6,12), (1,90), (3,60), (2,234), (7,90), (8,186), (4,60), (6,40), (3,48), (11,48), (1,48), (5,84), (4,66), (3,52), (11,24), (1,72), (11,36), (3,60)]),
-  (50, 20369, [(4,102), (5,36), (6,12), (6,12), (1,30), (5,48), (3,18), (6,32), (1,30), (2,54), (7,132), (5,96), (1,126), (3,78), (9,42), (2,66), (6,38), (4,198), (9,18), (6,12), (3,6), (3,10), (2,30), (3,6), (3,20), (7,18), (2,30), (1,84), (6,12), (6,58), (2,150), (3,150), (9,18), (9,30), (6,30), (1,126), (8,108), (6,92), (4,72), (9,54), (5,36), (13,30), (2,30), (3,14), (4,66), (3,6), (3,6), (2,36), (1,84), (5,30)]),
-  (50, 20903, [(10,42), (2,18), (3,84), (4,144), (2,72), (10,132), (5,102), (1,36), (17,66), (1,30), (2,264), (12,26), (1,42), (6,12), (6,30), (5,174), (3,50), (1,90), (6,48), (15,48), (3,150), (6,28), (8,120), (6,54), (1,78), (11,90), (9,68), (6,26), (7,24), (5,36), (1,30), (6,12), (6,16), (2,6), (1,24), (2,150), (3,120), (6,128), (1,36), (8,84), (9,90), (1,90), (20,48), (4,30), (8,30), (3,24), (4,42), (5,42), (1,84), (2,60)]),
-  (50, 21397, [(9,18), (4,18), (5,72), (4,72), (6,54), (2,54), (9,20), (1,30), (9,18), (5,12), (1,6), (2,6), (1,42), (2,120), (4,36), (14,30), (1,132), (3,40), (11,54), (6,68), (3,42), (7,36), (9,18), (2,48), (3,14), (4,30), (3,6), (3,24), (5,42), (4,90), (2,126), (1,126), (9,130), (5,102), (3,56), (10,150), (11,72), (4,114), (3,36), (15,34), (2,6), (1,60), (2,60), (9,56), (3,36), (15,30), (1,114), (2,18), (4,108), (3,10)])
-]
+set_option maxHeartbeats 0 in
+/-- Kernel check of the scan of the numbers from 16000 to 16999 (@Genbox's `PLift` trick). -/
+def walk16 : PLift (walk 1960 16993 1000 16000 1862 15991 = true) := ⟨by decide +kernel⟩
 
-private theorem h11 : checkBlocks 2202 19429 21397 b11 = true := by rfl
+set_option maxHeartbeats 0 in
+/-- Kernel check of the scan of the numbers from 17000 to 17999 (@Genbox's `PLift` trick). -/
+def walk17 : PLift (walk 2064 17989 1000 17000 1960 16993 = true) := ⟨by decide +kernel⟩
 
-private def b12 : List (ℕ × ℕ × List (ℕ × ℕ)) := [
-  (50, 21859, [(2,90), (3,80), (6,74), (7,48), (17,54), (7,36), (3,6), (2,12), (1,30), (3,24), (2,18), (7,60), (2,42), (1,36), (3,34), (14,30), (1,30), (2,54), (3,48), (4,282), (5,12), (1,12), (5,12), (1,12), (5,72), (1,36), (2,186), (15,66), (1,90), (6,12), (6,40), (5,54), (9,56), (6,26), (7,24), (5,30), (1,102), (6,48), (3,16), (5,84), (3,170), (7,30), (6,52), (2,18), (7,126), (2,42), (9,20), (1,198), (5,30), (4,12)]),
-  (50, 22349, [(2,168), (4,66), (5,132), (6,110), (9,18), (9,32), (4,102), (3,54), (9,70), (8,36), (7,36), (3,6), (3,34), (5,24), (7,24), (2,36), (3,36), (1,54), (6,12), (6,16), (2,66), (3,6), (3,50), (6,32), (1,18), (8,198), (1,48), (6,36), (3,24), (2,24), (7,24), (3,6), (2,36), (1,114), (6,88), (9,58), (2,84), (18,54), (9,30), (6,12), (6,12), (1,6), (2,6), (1,90), (2,24), (4,150), (6,78), (2,264), (18,90), (3,48)]),
-  (50, 22859, [(9,42), (1,114), (6,28), (5,120), (3,50), (6,44), (12,134), (4,108), (3,6), (3,96), (8,168), (6,62), (1,60), (9,48), (5,30), (10,108), (5,138), (1,30), (3,24), (9,70), (2,72), (1,48), (20,66), (3,24), (1,18), (8,240), (1,60), (2,78), (4,48), (9,28), (5,30), (6,18), (3,30), (1,42), (5,18), (4,60), (2,66), (3,56), (6,12), (1,120), (5,36), (9,18), (4,84), (3,34), (2,24), (10,114), (2,210), (3,42), (18,54), (3,18)]),
-  (50, 23333, [(1,102), (5,102), (3,30), (12,60), (3,36), (7,96), (8,90), (3,74), (9,50), (1,66), (5,30), (10,48), (5,18), (4,18), (3,10), (2,36), (3,32), (1,12), (5,24), (1,18), (6,18), (2,6), (1,144), (2,138), (4,96), (5,198), (3,86), (6,44), (9,110), (7,42), (6,58), (8,30), (4,30), (3,30), (8,138), (4,12), (2,96), (1,90), (3,88), (9,42), (12,42), (9,28), (5,42), (6,42), (1,78), (2,264), (7,60), (5,228), (3,6), (3,6)])
-]
+set_option maxHeartbeats 0 in
+/-- Kernel check of the scan of the numbers from 18000 to 18999 (@Genbox's `PLift` trick). -/
+def walk18 : PLift (walk 2158 18979 1000 18000 2064 17989 = true) := ⟨by decide +kernel⟩
 
-private theorem h12 : checkBlocks 2402 21397 23333 b12 = true := by rfl
+set_option maxHeartbeats 0 in
+/-- Kernel check of the scan of the numbers from 19000 to 19999 (@Genbox's `PLift` trick). -/
+def walk19 : PLift (walk 2262 19997 1000 19000 2158 18979 = true) := ⟨by decide +kernel⟩
 
-private def b13 : List (ℕ × ℕ × List (ℕ × ℕ)) := [
-  (50, 23833, [(3,198), (9,60), (6,90), (1,168), (14,60), (9,132), (7,42), (8,162), (6,50), (7,90), (12,64), (6,40), (11,30), (3,26), (1,24), (5,18), (4,114), (2,6), (1,66), (2,36), (7,42), (6,96), (3,10), (2,24), (3,20), (7,54), (2,6), (1,42), (2,114), (15,56), (3,8), (1,18), (3,70), (5,66), (1,54), (15,54), (11,48), (1,90), (2,84), (3,14), (4,66), (3,6), (3,46), (8,84), (6,12), (6,18), (3,14), (4,60), (2,42), (1,78)]),
-  (50, 24329, [(12,36), (6,30), (2,108), (3,14), (4,30), (3,6), (3,18), (5,72), (1,198), (3,60), (6,64), (14,72), (7,36), (3,30), (2,42), (6,26), (4,90), (3,22), (6,42), (2,84), (3,20), (7,48), (3,28), (6,22), (5,36), (3,6), (3,14), (4,30), (3,6), (3,6), (2,6), (1,72), (2,24), (4,126), (6,48), (2,114), (7,222), (9,28), (5,60), (1,192), (8,42), (3,26), (10,114), (3,150), (5,270), (4,90), (2,192), (15,78), (18,56), (6,42)]),
-  (50, 24907, [(4,42), (11,54), (6,20), (1,48), (3,34), (6,28), (8,126), (3,6), (3,114), (1,498), (9,60), (2,30), (13,30), (2,78), (4,36), (9,18), (5,18), (4,114), (5,282), (3,144), (7,144), (2,216), (10,60), (11,228), (9,66), (6,48), (4,60), (14,150), (6,12), (3,6), (3,14), (4,168), (3,102), (6,84), (12,210), (8,60), (7,18), (2,84), (7,186), (6,28), (3,48), (5,42), (6,38), (10,102), (3,76), (2,72), (4,120), (9,30), (6,30), (9,64)]),
-  (50, 25411, [(5,36), (1,60), (2,48), (10,90), (5,24), (7,120), (2,66), (3,60), (1,54), (5,108), (12,24), (9,140), (1,138), (2,84), (10,60), (8,54), (7,24), (5,24), (7,72), (3,10), (2,126), (3,26), (10,36), (3,16), (5,66), (3,20), (1,132), (6,138), (3,54), (15,120), (5,18), (4,24), (3,10), (2,60), (3,54), (4,48), (20,42), (1,6), (2,36), (1,102), (6,102), (9,18), (2,114), (3,24), (4,90), (5,90), (3,80), (9,18), (9,48), (1,60)])
-]
+set_option maxHeartbeats 0 in
+/-- Kernel check of the scan of the numbers from 20000 to 20999 (@Genbox's `PLift` trick). -/
+def walk20 : PLift (walk 2360 20983 1000 20000 2262 19997 = true) := ⟨by decide +kernel⟩
 
-private theorem h13 : checkBlocks 2602 23333 25411 b13 = true := by rfl
+set_option maxHeartbeats 0 in
+/-- Kernel check of the scan of the numbers from 21000 to 21999 (@Genbox's `PLift` trick). -/
+def walk21 : PLift (walk 2464 21997 1000 21000 2360 20983 = true) := ⟨by decide +kernel⟩
 
-private def b14 : List (ℕ × ℕ × List (ℕ × ℕ)) := [
-  (50, 25931, [(6,46), (8,24), (4,24), (3,10), (2,84), (3,6), (3,114), (1,108), (26,66), (7,66), (2,42), (10,42), (8,96), (1,24), (2,60), (3,20), (6,20), (1,198), (3,30), (6,12), (6,46), (3,34), (2,120), (7,36), (5,36), (3,6), (3,68), (7,24), (5,210), (7,30), (8,30), (4,30), (3,52), (6,12), (2,180), (4,30), (11,48), (3,48), (1,48), (9,48), (11,48), (3,26), (1,84), (9,64), (3,46), (8,30), (7,30), (5,30), (3,20), (6,12)]),
-  (50, 26417, [(1,66), (3,64), (2,60), (4,78), (9,30), (6,48), (8,102), (1,114), (2,18), (7,96), (2,90), (4,78), (6,12), (6,58), (15,30), (8,78), (4,12), (2,156), (1,138), (3,58), (11,42), (6,30), (4,156), (5,66), (3,6), (3,6), (3,20), (7,48), (3,58), (9,40), (5,24), (6,12), (1,12), (5,96), (1,420), (2,30), (13,54), (2,24), (6,12), (4,30), (2,180), (9,18), (4,60), (5,60), (7,36), (8,36), (3,6), (3,24), (4,24), (5,42)]),
-  (50, 26903, [(3,14), (4,66), (3,160), (6,52), (5,30), (10,168), (5,204), (4,144), (2,60), (6,60), (13,174), (9,34), (2,126), (6,108), (9,96), (3,36), (15,72), (3,14), (4,60), (3,40), (11,54), (6,12), (1,18), (2,30), (3,6), (3,18), (1,12), (5,12), (1,18), (2,234), (3,6), (3,8), (1,132), (3,46), (11,102), (9,24), (3,56), (9,38), (6,20), (4,138), (6,28), (3,88), (5,42), (6,30), (1,18), (8,180), (1,12), (5,12), (1,60), (5,174)]),
-  (49, 27457, [(9,90), (3,26), (10,84), (2,126), (1,108), (3,28), (11,300), (3,6), (3,24), (9,50), (3,50), (7,42), (6,30), (8,18), (1,48), (3,6), (3,36), (2,30), (7,120), (6,88), (2,174), (1,132), (9,70), (8,156), (18,98), (6,62), (3,62), (7,42), (14,42), (1,42), (6,18), (3,18), (6,12), (3,6), (2,150), (1,126), (8,348), (15,38), (4,120), (12,70), (3,70), (15,30), (5,30), (1,72), (9,22), (2,270), (3,50), (6,90), (4,30)])
-]
+set_option maxHeartbeats 0 in
+/-- Kernel check of the scan of the numbers from 22000 to 22999 (@Genbox's `PLift` trick). -/
+def walk22 : PLift (walk 2564 22993 1000 22000 2464 21997 = true) := ⟨by decide +kernel⟩
 
-private theorem h14 : checkBlocks 2802 25411 27457 b14 = true := by rfl
+set_option maxHeartbeats 0 in
+/-- Kernel check of the scan of the numbers from 23000 to 23999 (@Genbox's `PLift` trick). -/
+def walk23 : PLift (walk 2668 23993 1000 23000 2564 22993 = true) := ⟨by decide +kernel⟩
 
-private theorem all_steps :
-    ∀ j, 2 ≤ j → j ≤ 3000 →
-      ∃ m : ℕ, 0 < m ∧ (Nat.nth Nat.Prime (j - 1) + m).Prime ∧ (Nat.nth Nat.Prime j + m).Prime := by
-  have hcnt3 : Nat.count Nat.Prime 3 = 1 := by
-    rw [Nat.count_eq_card_filter_range]; decide
-  have c00 := checkBlocks_sound b00 2 200 3 1231 (by omega) (by omega) (by omega) (by decide) hcnt3 rfl h00
-  have c01 := checkBlocks_sound b01 202 200 1231 2753 (by omega) c00.2.1 c00.2.2.1 c00.1 (by omega) rfl h01
-  have c02 := checkBlocks_sound b02 402 200 2753 4423 (by omega) c01.2.1 c01.2.2.1 c01.1 (by omega) rfl h02
-  have c03 := checkBlocks_sound b03 602 200 4423 6151 (by omega) c02.2.1 c02.2.2.1 c02.1 (by omega) rfl h03
-  have c04 := checkBlocks_sound b04 802 200 6151 7933 (by omega) c03.2.1 c03.2.2.1 c03.1 (by omega) rfl h04
-  have c05 := checkBlocks_sound b05 1002 200 7933 9743 (by omega) c04.2.1 c04.2.2.1 c04.1 (by omega) rfl h05
-  have c06 := checkBlocks_sound b06 1202 200 9743 11681 (by omega) c05.2.1 c05.2.2.1 c05.1 (by omega) rfl h06
-  have c07 := checkBlocks_sound b07 1402 200 11681 13523 (by omega) c06.2.1 c06.2.2.1 c06.1 (by omega) rfl h07
-  have c08 := checkBlocks_sound b08 1602 200 13523 15427 (by omega) c07.2.1 c07.2.2.1 c07.1 (by omega) rfl h08
-  have c09 := checkBlocks_sound b09 1802 200 15427 17401 (by omega) c08.2.1 c08.2.2.1 c08.1 (by omega) rfl h09
-  have c10 := checkBlocks_sound b10 2002 200 17401 19429 (by omega) c09.2.1 c09.2.2.1 c09.1 (by omega) rfl h10
-  have c11 := checkBlocks_sound b11 2202 200 19429 21397 (by omega) c10.2.1 c10.2.2.1 c10.1 (by omega) rfl h11
-  have c12 := checkBlocks_sound b12 2402 200 21397 23333 (by omega) c11.2.1 c11.2.2.1 c11.1 (by omega) rfl h12
-  have c13 := checkBlocks_sound b13 2602 200 23333 25411 (by omega) c12.2.1 c12.2.2.1 c12.1 (by omega) rfl h13
-  have c14 := checkBlocks_sound b14 2802 199 25411 27457 (by omega) c13.2.1 c13.2.2.1 c13.1 (by omega) rfl h14
-  intro j hj1 hj2
-  by_cases h : j < 202
-  · exact c00.2.2.2.2 j (by omega) h
-  by_cases h : j < 402
-  · exact c01.2.2.2.2 j (by omega) h
-  by_cases h : j < 602
-  · exact c02.2.2.2.2 j (by omega) h
-  by_cases h : j < 802
-  · exact c03.2.2.2.2 j (by omega) h
-  by_cases h : j < 1002
-  · exact c04.2.2.2.2 j (by omega) h
-  by_cases h : j < 1202
-  · exact c05.2.2.2.2 j (by omega) h
-  by_cases h : j < 1402
-  · exact c06.2.2.2.2 j (by omega) h
-  by_cases h : j < 1602
-  · exact c07.2.2.2.2 j (by omega) h
-  by_cases h : j < 1802
-  · exact c08.2.2.2.2 j (by omega) h
-  by_cases h : j < 2002
-  · exact c09.2.2.2.2 j (by omega) h
-  by_cases h : j < 2202
-  · exact c10.2.2.2.2 j (by omega) h
-  by_cases h : j < 2402
-  · exact c11.2.2.2.2 j (by omega) h
-  by_cases h : j < 2602
-  · exact c12.2.2.2.2 j (by omega) h
-  by_cases h : j < 2802
-  · exact c13.2.2.2.2 j (by omega) h
-  exact c14.2.2.2.2 j (by omega) (by omega)
+set_option maxHeartbeats 0 in
+/-- Kernel check of the scan of the numbers from 24000 to 24999 (@Genbox's `PLift` trick). -/
+def walk24 : PLift (walk 2762 24989 1000 24000 2668 23993 = true) := ⟨by decide +kernel⟩
 
-end A247097H1
+set_option maxHeartbeats 0 in
+/-- Kernel check of the scan of the numbers from 25000 to 25999 (@Genbox's `PLift` trick). -/
+def walk25 : PLift (walk 2860 25999 1000 25000 2762 24989 = true) := ⟨by decide +kernel⟩
 
-theorem OMA.solution : OMA.R_oeis_a247097_R1.H1 :=
-  fun n hn1 hn2 => A247097H1.all_steps n hn1 hn2
+set_option maxHeartbeats 0 in
+/-- Kernel check of the scan of the numbers from 26000 to 26999 (@Genbox's `PLift` trick). -/
+def walk26 : PLift (walk 2961 26993 1000 26000 2860 25999 = true) := ⟨by decide +kernel⟩
+
+set_option maxHeartbeats 0 in
+/-- Kernel check of the scan of the numbers from 27000 to 27457 (@Genbox's `PLift` trick). -/
+def walk27 : PLift (walk 3001 27457 458 27000 2961 26993 = true) := ⟨by decide +kernel⟩
+
+theorem count_four : Nat.count Nat.Prime 4 = 2 := by
+  rw [show (4 : ℕ) = 0 + 4 from rfl, count_add_cntB 0 4 (by omega)]
+  decide +kernel
+
+theorem count_three : Nat.count Nat.Prime 3 = 1 := by
+  rw [show (3 : ℕ) = 0 + 3 from rfl, count_add_cntB 0 3 (by omega)]
+  decide +kernel
+
+theorem nth_one : Nat.nth Nat.Prime 1 = 3 := by
+  rw [← count_three]; exact Nat.nth_count Nat.prime_three
+
+theorem scan : Nat.count Nat.Prime 27458 = 3001 ∧ ∀ b, 4 ≤ b → b < 27458 → b.Prime → 2 ≤ Nat.count Nat.Prime b →
+    ∃ m, 0 < m ∧ (Nat.nth Nat.Prime (Nat.count Nat.Prime b - 1) + m).Prime ∧
+      (Nat.nth Nat.Prime (Nat.count Nat.Prime b) + m).Prime := by
+  obtain ⟨a0, b0, g0⟩ := walk_sound 168 997 996 4 2 3 walk0.down count_four (fun _ => nth_one) (by omega)
+  obtain ⟨a1, b1, g1⟩ := walk_sound 303 1999 1000 1000 168 997 walk1.down a0 b0 (by omega)
+  obtain ⟨a2, b2, g2⟩ := walk_sound 430 2999 1000 2000 303 1999 walk2.down a1 b1 (by omega)
+  obtain ⟨a3, b3, g3⟩ := walk_sound 550 3989 1000 3000 430 2999 walk3.down a2 b2 (by omega)
+  obtain ⟨a4, b4, g4⟩ := walk_sound 669 4999 1000 4000 550 3989 walk4.down a3 b3 (by omega)
+  obtain ⟨a5, b5, g5⟩ := walk_sound 783 5987 1000 5000 669 4999 walk5.down a4 b4 (by omega)
+  obtain ⟨a6, b6, g6⟩ := walk_sound 900 6997 1000 6000 783 5987 walk6.down a5 b5 (by omega)
+  obtain ⟨a7, b7, g7⟩ := walk_sound 1007 7993 1000 7000 900 6997 walk7.down a6 b6 (by omega)
+  obtain ⟨a8, b8, g8⟩ := walk_sound 1117 8999 1000 8000 1007 7993 walk8.down a7 b7 (by omega)
+  obtain ⟨a9, b9, g9⟩ := walk_sound 1229 9973 1000 9000 1117 8999 walk9.down a8 b8 (by omega)
+  obtain ⟨a10, b10, g10⟩ := walk_sound 1335 10993 1000 10000 1229 9973 walk10.down a9 b9 (by omega)
+  obtain ⟨a11, b11, g11⟩ := walk_sound 1438 11987 1000 11000 1335 10993 walk11.down a10 b10 (by omega)
+  obtain ⟨a12, b12, g12⟩ := walk_sound 1547 12983 1000 12000 1438 11987 walk12.down a11 b11 (by omega)
+  obtain ⟨a13, b13, g13⟩ := walk_sound 1652 13999 1000 13000 1547 12983 walk13.down a12 b12 (by omega)
+  obtain ⟨a14, b14, g14⟩ := walk_sound 1754 14983 1000 14000 1652 13999 walk14.down a13 b13 (by omega)
+  obtain ⟨a15, b15, g15⟩ := walk_sound 1862 15991 1000 15000 1754 14983 walk15.down a14 b14 (by omega)
+  obtain ⟨a16, b16, g16⟩ := walk_sound 1960 16993 1000 16000 1862 15991 walk16.down a15 b15 (by omega)
+  obtain ⟨a17, b17, g17⟩ := walk_sound 2064 17989 1000 17000 1960 16993 walk17.down a16 b16 (by omega)
+  obtain ⟨a18, b18, g18⟩ := walk_sound 2158 18979 1000 18000 2064 17989 walk18.down a17 b17 (by omega)
+  obtain ⟨a19, b19, g19⟩ := walk_sound 2262 19997 1000 19000 2158 18979 walk19.down a18 b18 (by omega)
+  obtain ⟨a20, b20, g20⟩ := walk_sound 2360 20983 1000 20000 2262 19997 walk20.down a19 b19 (by omega)
+  obtain ⟨a21, b21, g21⟩ := walk_sound 2464 21997 1000 21000 2360 20983 walk21.down a20 b20 (by omega)
+  obtain ⟨a22, b22, g22⟩ := walk_sound 2564 22993 1000 22000 2464 21997 walk22.down a21 b21 (by omega)
+  obtain ⟨a23, b23, g23⟩ := walk_sound 2668 23993 1000 23000 2564 22993 walk23.down a22 b22 (by omega)
+  obtain ⟨a24, b24, g24⟩ := walk_sound 2762 24989 1000 24000 2668 23993 walk24.down a23 b23 (by omega)
+  obtain ⟨a25, b25, g25⟩ := walk_sound 2860 25999 1000 25000 2762 24989 walk25.down a24 b24 (by omega)
+  obtain ⟨a26, b26, g26⟩ := walk_sound 2961 26993 1000 26000 2860 25999 walk26.down a25 b25 (by omega)
+  obtain ⟨a27, b27, g27⟩ := walk_sound 3001 27457 458 27000 2961 26993 walk27.down a26 b26 (by omega)
+  refine ⟨a27, fun b h1 h2 hp hc => ?_⟩
+  by_cases e0 : b < 1000
+  · exact g0 b h1 (by omega) hp hc
+  by_cases e1 : b < 2000
+  · exact g1 b (by omega) (by omega) hp hc
+  by_cases e2 : b < 3000
+  · exact g2 b (by omega) (by omega) hp hc
+  by_cases e3 : b < 4000
+  · exact g3 b (by omega) (by omega) hp hc
+  by_cases e4 : b < 5000
+  · exact g4 b (by omega) (by omega) hp hc
+  by_cases e5 : b < 6000
+  · exact g5 b (by omega) (by omega) hp hc
+  by_cases e6 : b < 7000
+  · exact g6 b (by omega) (by omega) hp hc
+  by_cases e7 : b < 8000
+  · exact g7 b (by omega) (by omega) hp hc
+  by_cases e8 : b < 9000
+  · exact g8 b (by omega) (by omega) hp hc
+  by_cases e9 : b < 10000
+  · exact g9 b (by omega) (by omega) hp hc
+  by_cases e10 : b < 11000
+  · exact g10 b (by omega) (by omega) hp hc
+  by_cases e11 : b < 12000
+  · exact g11 b (by omega) (by omega) hp hc
+  by_cases e12 : b < 13000
+  · exact g12 b (by omega) (by omega) hp hc
+  by_cases e13 : b < 14000
+  · exact g13 b (by omega) (by omega) hp hc
+  by_cases e14 : b < 15000
+  · exact g14 b (by omega) (by omega) hp hc
+  by_cases e15 : b < 16000
+  · exact g15 b (by omega) (by omega) hp hc
+  by_cases e16 : b < 17000
+  · exact g16 b (by omega) (by omega) hp hc
+  by_cases e17 : b < 18000
+  · exact g17 b (by omega) (by omega) hp hc
+  by_cases e18 : b < 19000
+  · exact g18 b (by omega) (by omega) hp hc
+  by_cases e19 : b < 20000
+  · exact g19 b (by omega) (by omega) hp hc
+  by_cases e20 : b < 21000
+  · exact g20 b (by omega) (by omega) hp hc
+  by_cases e21 : b < 22000
+  · exact g21 b (by omega) (by omega) hp hc
+  by_cases e22 : b < 23000
+  · exact g22 b (by omega) (by omega) hp hc
+  by_cases e23 : b < 24000
+  · exact g23 b (by omega) (by omega) hp hc
+  by_cases e24 : b < 25000
+  · exact g24 b (by omega) (by omega) hp hc
+  by_cases e25 : b < 26000
+  · exact g25 b (by omega) (by omega) hp hc
+  by_cases e26 : b < 27000
+  · exact g26 b (by omega) (by omega) hp hc
+  · exact g27 b (by omega) (by omega) hp hc
+
+end OMA.A247097H1
+
+open OMA.A247097H1 in
+theorem OMA.solution : OMA.R_oeis_a247097_R1.H1 := by
+  intro n h2 h3
+  have hcn : Nat.count Nat.Prime (Nat.nth Nat.Prime n) = n :=
+    Nat.count_nth_of_infinite Nat.infinite_setOfPred_prime n
+  have hbP := Nat.prime_nth_prime n
+  have hlo : 4 ≤ Nat.nth Nat.Prime n := by
+    by_contra h
+    have := Nat.count_monotone Nat.Prime (show Nat.nth Nat.Prime n ≤ 3 by omega)
+    rw [hcn, count_three] at this; omega
+  have hhi : Nat.nth Nat.Prime n < 27458 := by
+    by_contra h
+    have := Nat.count_monotone Nat.Prime (show 27458 ≤ Nat.nth Nat.Prime n by omega)
+    rw [hcn, scan.1] at this; omega
+  have := scan.2 _ hlo hhi hbP (by rw [hcn]; exact h2)
+  rw [hcn] at this
+  exact this
