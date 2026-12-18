@@ -57,8 +57,9 @@ test("the catalogue copies the original theorem signature without its proof", t 
 test("catalogue versions track each partition independently and cuts preserve Unicode", t => {
   const cwd = fs.mkdtempSync(path.join(os.tmpdir(), "oma-data-"));
   t.after(() => fs.rmSync(cwd, { recursive: true, force: true }));
-  for (const dir of ["scripts", "data", "public", "content"]) fs.mkdirSync(path.join(cwd, dir));
-  fs.copyFileSync(new URL("../scripts/build_data.mjs", import.meta.url), path.join(cwd, "scripts/build_data.mjs"));
+  for (const dir of ["scripts", "lib", "data", "public", "content"]) fs.mkdirSync(path.join(cwd, dir));
+  for (const file of ["scripts/build_data.mjs", "lib/levelcore.ts"])
+    fs.copyFileSync(new URL("../" + file, import.meta.url), path.join(cwd, file));
   const write = (file, value) => fs.writeFileSync(path.join(cwd, file),
     file.endsWith(".gz") ? gzipSync(JSON.stringify(value)) : JSON.stringify(value));
   const read = file => fs.readFileSync(path.join(cwd, file), "utf8");

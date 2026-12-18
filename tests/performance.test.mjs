@@ -52,6 +52,12 @@ test("cards keep fields, declaration semantics and order within every source", (
   }
   for (const src of SOURCES) assert.deepEqual(sourceProblems(src), ps.filter(p => p.source === src));
 });
+test("the map shows the same difficulty level as each problem page", () => {
+  const { rows } = JSON.parse(readFileSync(new URL("public/map-data.json", root), "utf8"));
+  assert.equal(rows.length, ps.length);
+  const mapLevels = new Map(rows.map(([id, , , , level]) => [id, level]));
+  for (const p of ps) assert.equal(mapLevels.get(p.id), p.level, p.id);
+});
 test("paged searches match the reference sort, including eviction and changes to live and solved data", async () => {
   const solved = new Set(ps.filter((_,i) => i % 3 === 0).map(p => p.id));
   const live = new Map([[ps[123].id,4]]);
