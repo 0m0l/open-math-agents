@@ -2633,6 +2633,12 @@ class SolePublisher:
             self.admission_closed = True
         plan = current_plan()
         if plan:
+            if time.time() < self.fetch_not_before:
+                # Under the fetch backoff a staged attempt waits too: no ls-remote, no fence or landed() fetch until
+                # fetch_not_before (b981821 recovered every pass, 720 ls-remote calls an hour under HTTP 429). It stays
+                # staged (the barrier holds), and is reconciled or fenced once the backoff ends.
+                self.inflight, self.tips = plan, None
+                return max(1.0, min(10.0, self.fetch_not_before - time.time()))
             self.recover(plan)
             # Settled or released: go on at once. Still staged (a push may land until the release hold): poll the remote
             # every 10 s, not every second.
@@ -2709,7 +2715,14 @@ class SolePublisher:
             if not locked:
                 self.inflight, self.tips = plan, None
                 return  # Another writer's push is running: reconciled at the next pass.
-            self._recover(plan)
+            try:
+                self._recover(plan)
+            except (subprocess.TimeoutExpired, subprocess.CalledProcessError) as error:
+                # A refused ls-remote or fence/landed() fetch backs off (kept on disk) before it is raised, as observe()
+                # and prepare() do: the next pass, or a restart, waits for fetch_not_before before recovering again.
+                self.remote_failed(error)
+                error.fetch_noted = True
+                raise
 
     def _recover(self, plan):
         repo, root = self.repo, self.root

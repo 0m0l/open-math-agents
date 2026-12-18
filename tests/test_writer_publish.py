@@ -2579,6 +2579,205 @@ class SolePublisherTest(PublisherTest):
         self.assertEqual(most, 3)
         self.assertEqual([self.fake.rows[n]['disposition'] for n in (1, 2, 3)], ['retry'] * 3)
 
+    # --- r4: review of b981821 (Codex, Neon): a staged plan's recovery obeys the backoff -----------------------------
+
+    def staged_publisher(self):
+        """A sole publisher whose turn pushed rows 1 and 2 but never heard confirm() (not committed): the store keeps
+        the staged attempt and the remote has its landing, as when a 429 outage starts during the push's reply."""
+        private, order, deadline = self.setup_handoff()
+        self.use(deadline)
+        self.fake.admission(deadline)
+        publisher = self.sole(private, order, deadline)
+        for row in self.rows[:2]:
+            self.assertEqual(self.offer(row, row['pr']), 'acknowledged')
+        publisher.observe()
+
+        def lossy(sql):
+            if 'merger_handoff.confirm(' in sql:
+                raise RuntimeError('durable acknowledgement could not be confirmed')
+            return self.fake(sql)
+        with patch.object(writer, 'store', lossy), patch('sys.stdout', new_callable=__import__('io').StringIO):
+            with self.assertRaises(RuntimeError):
+                publisher.turn(60, 30, 150)
+        publisher.tips = None   # As run() does after a deferral.
+        plan = self.fake.attempt
+        self.assertIsNotNone(plan)
+        self.assertEqual(writer.remote_tips(private)[writer.MAIN], plan['main_after'])
+        self.staged_args = (private, order, deadline)
+        return publisher, plan
+
+    def move_main(self):
+        """Another commit on main after the staged landing: landed() must then fetch main to find the plan on it."""
+        self.git('fetch', '-q', 'origin', writer.MAIN)
+        tree = self.git('rev-parse', 'FETCH_HEAD^{tree}')
+        later = self.git('commit-tree', tree, '-p', 'FETCH_HEAD', '-m', 'a later commit on main')
+        self.git('push', '-q', 'origin', f'{later}:{writer.MAIN}')
+
+    def run_staged_hour(self, refuse_ls_remote, heal_at=None):
+        """run() for one simulated hour with a staged plan (staged_publisher) while GitHub answers HTTP 429 to every
+        fetch and, with refuse_ls_remote, to every ls-remote, until heal_at seconds (never: None). Returns the
+        publisher, the plan, the remote calls [(seconds, kind)], the store's confirm/release times, and the log."""
+        publisher, plan = self.staged_publisher()
+        start = time.time()
+        self.use(int(start) + 7200)
+
+        class Clock:
+            now = start
+
+            def time(self):
+                return self.now
+
+            def monotonic(self):
+                return 1e6 + self.now - start
+
+            def sleep(self, seconds):
+                before = self.now
+                self.now += max(0.0, seconds)
+                if heal_at is not None and before - start < heal_at <= self.now - start:
+                    healed.append(publisher.fetch_not_before - start)   # The backoff left when GitHub heals.
+
+        class Heartbeat:
+            def open(self, until):
+                pass
+
+            def close(self):
+                pass
+
+            def stop(self):
+                pass
+
+        clock, calls, settled, healed = Clock(), [], [], []
+        refusal = 'error: RPC failed; HTTP 429 curl 22 The requested URL returned error: 429\n'
+        real_git, real_fetch = writer.git, writer.fetch_refs
+
+        def refused():
+            return heal_at is None or clock.now - start < heal_at
+
+        def git(repo, *args, **options):
+            for kind in ('ls-remote', 'push'):
+                if kind in args:
+                    calls.append((clock.now - start, kind))
+            if 'ls-remote' in args and refuse_ls_remote and refused():
+                raise subprocess.CalledProcessError(128, ['git', '-C', str(repo), *args], stderr=refusal)
+            return real_git(repo, *args, **options)
+
+        def fetch(repo, refs, **options):
+            calls.append((clock.now - start, 'fetch'))
+            if refused():
+                raise subprocess.CalledProcessError(128, ['timeout', 'git', 'fetch', 'origin', *refs], stderr=refusal)
+            return real_fetch(repo, refs, **options)
+
+        def store(sql, **options):
+            for name in ('confirm', 'release_fenced'):
+                if f'merger_handoff.{name}(' in sql:
+                    settled.append((clock.now - start, name))
+            return self.fake(sql)
+
+        publisher.deadline = start + 3600
+        publisher.heartbeat = Heartbeat()
+        with (patch.object(writer, 'time', clock), patch.object(writer, 'git', git),
+              patch.object(writer, 'fetch_refs', fetch), patch.object(writer, 'store', store),
+              patch.object(writer, 'import_review_objects', return_value=set()),
+              patch('sys.stdout', new_callable=__import__('io').StringIO) as out):
+            publisher.run()
+        return publisher, plan, calls, settled, healed, out.getvalue()
+
+    def test_an_hour_of_http_429_with_a_staged_plan_is_bounded_and_keeps_the_plan(self):
+        """b981821: recover(plan) ran before the backoff gate and run() retried every 5 s, so a staged plan sent 720
+        ls-remote calls an hour under 429. Its recovery now waits for the backoff like every other GitHub read; the
+        plan stays staged (never released or confirmed without an answer) and nothing is pushed again."""
+        publisher, plan, calls, settled, healed, out = self.run_staged_hour(refuse_ls_remote=True)
+        kinds = [kind for _, kind in calls]
+        self.assertLessEqual(kinds.count('ls-remote'), 15, calls)   # (30, 60, ... 600 s: about 10 an hour)
+        self.assertGreaterEqual(kinds.count('ls-remote'), 5, calls)
+        self.assertEqual(kinds.count('fetch') + kinds.count('push'), 0, calls)
+        self.assertEqual(settled, [])
+        self.assertEqual(self.fake.attempt, plan)
+        self.assertEqual(publisher.inflight, plan)
+        self.assertEqual(publisher.fetch_backoff, writer.FETCH_BACKOFF_MAX)
+        self.assertEqual(self.fake.credits, [])
+        self.assertEqual(sorted(json.loads((self.root / writer.FETCH_WAITS).read_text())), ['backoff', 'chunk',
+                                                                                            'not_before', 'rows'])
+
+    def test_an_hour_of_http_429_on_the_recovery_fetch_alone_is_bounded(self):
+        """ls-remote answers but landed()'s fetch of main gets 429 (2 calls a pass, 1,440 an hour in b981821): one
+        ls-remote and one fetch a backoff."""
+        publisher, plan, calls, settled, healed, out = self.run_staged_hour_moved(refuse_ls_remote=False)
+        kinds = [kind for _, kind in calls]
+        self.assertLessEqual(kinds.count('ls-remote'), 15, calls)
+        self.assertLessEqual(kinds.count('fetch'), 15, calls)
+        self.assertGreaterEqual(kinds.count('fetch'), 5, calls)
+        self.assertEqual(kinds.count('push'), 0, calls)
+        self.assertEqual(settled, [])
+        self.assertEqual((self.fake.attempt, publisher.inflight), (plan, plan))
+        self.assertIn('GitHub fetch rate: no candidate fetch for 600s', out)
+
+    def run_staged_hour_moved(self, refuse_ls_remote, heal_at=None):
+        real = self.staged_publisher
+
+        def staged():
+            result = real()
+            self.move_main()
+            return result
+        with patch.object(self, 'staged_publisher', staged):
+            return self.run_staged_hour(refuse_ls_remote, heal_at)
+
+    def assert_recovered_once_promptly(self, runner):
+        """Refused for 30 minutes, then GitHub answers: confirmed once, as soon as the backoff then left ends."""
+        publisher, plan, calls, settled, healed, out = runner(heal_at=1800)
+        refused = [kind for at, kind in calls if at < 1800]
+        self.assertLessEqual(len(refused), 2 * 8, calls)       # (30 + 60 + ... + 480 + 600 s: 7 passes before 1,800 s)
+        self.assertEqual([name for _, name in settled], ['confirm'], settled)
+        self.assertLessEqual(settled[0][0], max(1800, healed[0]) + 11, (settled, healed))   # (one 10 s poll at most)
+        self.assertIsNone(self.fake.attempt)
+        self.assertIsNone(publisher.inflight)
+        self.assertEqual(sorted(self.fake.credits), sorted((m['id'], m['merge']) for m in plan['members']))
+        self.assertEqual(len(list((self.root / 'done').glob('pr.*'))), 2)
+        self.assertEqual([kind for _, kind in calls].count('push'), 0)   # Never pushed again.
+
+    def test_a_staged_plan_is_recovered_once_promptly_when_ls_remote_answers_again(self):
+        self.assert_recovered_once_promptly(lambda heal_at: self.run_staged_hour(True, heal_at))
+
+    def test_a_staged_plan_is_recovered_once_promptly_when_its_fetch_answers_again(self):
+        self.assert_recovered_once_promptly(lambda heal_at: self.run_staged_hour_moved(False, heal_at))
+
+    def test_a_refused_recovery_records_its_backoff_before_the_raise_and_a_restart_keeps_it(self):
+        publisher, plan = self.staged_publisher()
+        refusal = subprocess.CalledProcessError(128, ['git', '-C', 'x', 'ls-remote', 'origin'],
+                                                stderr='The requested URL returned error: 429\n')
+        with (patch.object(writer, 'remote_tips', side_effect=refusal),
+              patch('sys.stdout', new_callable=__import__('io').StringIO)):
+            with self.assertRaises(subprocess.CalledProcessError) as raised:
+                publisher.step()
+        # Recorded before run() sees the error (kept on disk), and run() does not back off a second time.
+        kept = json.loads((self.root / writer.FETCH_WAITS).read_text())
+        self.assertEqual((kept['backoff'], publisher.fetch_backoff), (writer.FETCH_BACKOFF_MIN,) * 2)
+        self.assertGreater(kept['not_before'], time.time() + writer.FETCH_BACKOFF_MIN - 5)
+        self.assertTrue(getattr(raised.exception, 'fetch_noted', False))
+        publisher.remote_failed(raised.exception)
+        self.assertEqual(publisher.fetch_backoff, writer.FETCH_BACKOFF_MIN)
+        # Under the backoff: no remote read at all, the plan stays staged, a 1 to 10 s poll.
+        with (patch.object(writer, 'remote_tips', side_effect=AssertionError('unexpected ls-remote')),
+              patch.object(writer, 'fetch_refs', side_effect=AssertionError('unexpected fetch'))):
+            delay = publisher.step()
+            self.assertTrue(1 <= delay <= 10, delay)
+            self.assertEqual((publisher.inflight, self.fake.attempt), (plan, plan))
+            # A restart keeps the remaining wait (FETCH_WAITS), and recovers nothing before it ends either.
+            restarted = self.sole(*self.staged_args)
+            self.assertEqual(restarted.fetch_not_before, kept['not_before'])
+            delay = restarted.step()
+            self.assertTrue(1 <= delay <= 10, delay)
+            self.assertEqual((restarted.inflight, self.fake.attempt), (plan, plan))
+        # Once it ends, the restarted process recovers the plan: confirmed once, settled.
+        restarted.fetch_not_before = time.time() - 1
+        with patch('sys.stdout', new_callable=__import__('io').StringIO):
+            restarted.step()
+        restarted.heartbeat.stop()
+        publisher.heartbeat.stop()
+        self.assertIsNone(self.fake.attempt)
+        self.assertIsNone(restarted.inflight)
+        self.assertEqual(sorted(self.fake.credits), sorted((m['id'], m['merge']) for m in plan['members']))
+
     def test_the_tips_are_not_fetched_once_the_budget_is_blocked(self):
         repo = self.root / 'cold'
         repo.mkdir()
