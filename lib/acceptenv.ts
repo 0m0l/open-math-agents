@@ -1,7 +1,7 @@
 import "server-only";
 import { env } from "cloudflare:workers";
 import { MAIN_INDEX_MAX_AGE_MS } from "@/lib/mainindex";
-import { acceptCreditOn, acceptShadowOn, prLedgerRead, type PrLedger } from "@/lib/acceptshadow";
+import { acceptCreditOn, acceptShadowOn } from "@/lib/acceptshadow";
 import { parseReceiptKeys, verifyReceipt, type ReceiptCheck } from "@/lib/hzreceipt";
 import type { D1Like } from "@/lib/submitstore";
 
@@ -17,8 +17,9 @@ import type { D1Like } from "@/lib/submitstore";
  *                             the first 16 hex digits of its sha256: lib/hzreceipt.ts parseReceiptKeys)
  *   OMA_HZ1_RECEIPT_TEST "1"  the test keys (hz1-test*) are verified too: shadow only, never credited (not declared: off)
  * The PR intake ledger (merger_handoff.pr_ingest_pending, the writer Postgres) is not reachable from the Worker (no
- * binding, no Postgres driver in the lockfile): prLedger reads its D1 copy instead (pr_ledger, filled by the queue's
- * 'pr_ledger_put': lib/acceptshadow.ts prLedgerRead), unknown ('pr_ledger_unknown') until it is fresh (60 min).
+ * binding, no Postgres driver in the lockfile): the accept reads its D1 copy instead (pr_ledger_g, filled by the queue's
+ * 'pr_ledger_put': lib/acceptshadow.ts), in its own transaction: unknown ('pr_ledger_unknown') until a seed is complete,
+ * fresh (60 min) and through the receipt's time.
  */
 export function acceptCreditLive(): boolean {
   return acceptCreditOn((env as unknown as { OMA_ACCEPT_CREDIT?: unknown }).OMA_ACCEPT_CREDIT);
@@ -32,9 +33,18 @@ function maxAgeMs(): number {   // (lib/submitenv.ts mainIndexMaxAgeMs: the door
 }
 let receiptKeys: { src: string; keys: Promise<Map<string, Uint8Array>> } | null = null;
 export type AcceptEnv = {
-  db: D1Like; maxAgeMs: number; credit: boolean; kill: boolean; prLedger: PrLedger | null;
+  db: D1Like; maxAgeMs: number; credit: boolean; kill: boolean;
   verify: (rc: unknown, expect: { seq: number; path: string; sha256: string }, now: Date) => Promise<ReceiptCheck>;
 };
+/**
+ * The holds of receipts credited at acceptance (lib/acceptholds.ts): the D1 binding and the two switches, whatever
+ * OMA_ACCEPT_SHADOW says (review P1-3: the documented rollback, CREDIT 0, KILL 1, SHADOW 0, made acceptShadowEnv null
+ * and dropped every hold of an accepted file not mirrored yet). Null only without the binding.
+ */
+export function acceptHoldsEnv(): { db: D1Like; credit: boolean; kill: boolean } | null {
+  const e = env as unknown as { SUBMISSIONS?: D1Like };
+  return e.SUBMISSIONS ? { db: e.SUBMISSIONS, credit: acceptCreditLive(), kill: acceptKillEnv() } : null;
+}
 /** On while OMA_ACCEPT_SHADOW or OMA_ACCEPT_CREDIT is "1" and the D1 binding exists; else null (the action: 404). */
 export function acceptShadowEnv(): AcceptEnv | null {
   const e = env as unknown as { OMA_ACCEPT_SHADOW?: unknown; OMA_ACCEPT_CREDIT?: unknown; OMA_HZ1_RECEIPT_KEYS?: unknown; OMA_HZ1_RECEIPT_TEST?: unknown; SUBMISSIONS?: D1Like };
@@ -44,6 +54,6 @@ export function acceptShadowEnv(): AcceptEnv | null {
   const src = `${allowTest ? 1 : 0}|${typeof e.OMA_HZ1_RECEIPT_KEYS === "string" ? e.OMA_HZ1_RECEIPT_KEYS : ""}`;
   if (!receiptKeys || receiptKeys.src !== src) receiptKeys = { src, keys: parseReceiptKeys(e.OMA_HZ1_RECEIPT_KEYS ?? "{}", { allowTest }) };
   const keys = receiptKeys.keys;
-  return { db: e.SUBMISSIONS, maxAgeMs: maxAgeMs(), credit, kill: acceptKillEnv(), prLedger: prLedgerRead(e.SUBMISSIONS, () => new Date()),
+  return { db: e.SUBMISSIONS, maxAgeMs: maxAgeMs(), credit, kill: acceptKillEnv(),
     verify: async (rc, expect, now) => verifyReceipt(rc, await keys, expect, now) };
 }

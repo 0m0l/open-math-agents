@@ -1396,6 +1396,17 @@ run_claim
 ! jq -e 'select(.action == "claim")' "$MOCK_SITE/requests.log" > /dev/null 2>&1 || fail "17b claim: claimed under the stop"
 grep -qxE "[0-9]{2}:[0-9]{2}:[0-9]{2} the checking server[^:]*: nothing claimed" "$fx/err.claim" || fail "17b claim: $(tail -2 "$fx/err.claim")"
 
+# 17c. (review P1-5) split_progress: a file of a batch this job looked up that the site credited at the checking
+# server's accept (VERDICT credited: final there, mirrored to main later) is progress, as one landed or rejected; one
+# still waiting is not (before: credited was not counted, so the lane's split runs stalled)
+(
+  eval "$(sed -n '/^split_progress() {/,/^}/p' "$here/tools/site_split.sh")"
+  split_out() { printf '%s\n' "$*"; }
+  N=2; declare -A RBAT=([0]=b1 [1]=b1) SPLIT_HERE=() LANDED_AT=(); VERDICT=(defer credited)
+  [[ $(split_progress) == progress=1 ]] || { echo "credited not progress"; exit 1; }
+  VERDICT=(defer defer); [[ -z $(split_progress) ]] || { echo "a deferral taken as progress"; exit 1; }
+) || fail "17c: split_progress and a credited file"
+
 # 18. Mutation checks: each guard below, broken in a copy of the tools (TOOLS), makes its case fail.
 # mutant <name> <case> <file> <from> <to> [<from> <to>]...: every <from> in <file> exactly once, else the check itself fails
 mutant() {

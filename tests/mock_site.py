@@ -153,6 +153,7 @@ class H(BaseHTTPRequestHandler):
             return self.send(200, {"ok": True, "shadow": not cr, "results": [{"seq": f.get("seq"), "wouldCredit": True, "wouldCreditSansLedger": True, "refuse": [], "sigOk": False,
                                                                           "credited": f.get("seq") in cr} for f in b.get("files", [])]})
         if a == "recheck":   # (the lane's sampled re-checks of the checking server's accepts, RECHECK_ONE_IN: rechecks.log)
+            if os.path.exists(os.path.join(D, "recheck_fail")): return self.send(503, {"error": "mock_recheck_failed"})   # (nothing logged)
             for r in b.get("results", []): log("rechecks.log", r)
             return self.send(200, {"ok": True, "updated": len(b.get("results", [])), "mismatches": sum(1 for r in b.get("results", []) if not r.get("match"))})
         if a == "main_state":

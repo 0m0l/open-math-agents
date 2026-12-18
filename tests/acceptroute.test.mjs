@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import { DatabaseSync } from "node:sqlite";
 import { D1SubmitStore } from "../lib/submitstore.ts";
-import { resetAcceptSchema } from "../lib/acceptshadow.ts";
+import { ACCEPT_SCHEMA, resetAcceptSchema, resetAcceptUnmirrored } from "../lib/acceptshadow.ts";
 
 function d1(db) {
   const mk = (sql, args) => ({
@@ -35,7 +35,9 @@ const STUBS = {
     export const submitRestoreGuardStrict = async () => ({ closed: false, checkpoint: null }); export const mainIndexMaxAgeMs = () => 1800000;
     export const submitSeqMark = { floor: async () => 0, seen: async () => {}, strictFloor: async () => 0 };`,
   // (the Worker's accept settings: globalThis.__acc, or null for every switch off)
-  "@/lib/acceptenv": `export const acceptShadowEnv = () => globalThis.__acc ?? null; export const acceptCreditLive = () => !!globalThis.__acc?.credit;`,
+  // (acceptHoldsEnv: the binding and the two switches whatever OMA_ACCEPT_SHADOW says: globalThis.__hold, else from __acc)
+  "@/lib/acceptenv": `export const acceptShadowEnv = () => globalThis.__acc ?? null; export const acceptCreditLive = () => !!globalThis.__acc?.credit;
+    export const acceptHoldsEnv = () => globalThis.__hold ?? (globalThis.__acc ? { db: globalThis.__acc.db, credit: !!globalThis.__acc.credit, kill: !!globalThis.__acc.kill } : null);`,
 };
 registerHooks({
   resolve(specifier, context, next) {
@@ -52,7 +54,7 @@ registerHooks({
 const NOW = new Date();
 const ISO = (ms) => new Date(NOW.getTime() + ms).toISOString();
 async function setup() {
-  resetAcceptSchema();
+  resetAcceptSchema(); resetAcceptUnmirrored(); globalThis.__hold = undefined;
   const db = new DatabaseSync(":memory:"), dbx = d1(db);
   globalThis.__store = new D1SubmitStore(dbx);
   await globalThis.__store.init();
@@ -128,17 +130,39 @@ test("the kill switch: OMA_ACCEPT_KILL or a re-check mismatch refuses every acce
   assert.deepEqual(await post({ action: "owed", oidc: "good" }), [200, { ok: true, files: [] }]);
 });
 
-test("pr_ledger_put: the lanes' OIDC identity only; a put lands in pr_ledger and sub_meta; a bad body refused", async () => {
+test("pr_ledger_put: the lanes' OIDC identity only; a delta before a seed refused (409); a seed lands in pr_ledger_g and sub_meta; a bad body refused", async () => {
   const { db, dbx } = await setup();
   const { POST } = await import("../app/api/queue/route.ts");
   const post = async (b) => { const r = await POST(new Request("https://x.y/api/queue", { method: "POST", body: JSON.stringify(b) })); return [r.status, await r.json()]; };
   globalThis.__acc = acc(dbx);
   const put = { action: "pr_ledger_put", through_at: ISO(-60_000), rows: [{ path: "proofs/a.lean", filing_at: ISO(-7200_000), pr: 12 }] };
   for (const oidc of [undefined, "bad"]) assert.deepEqual(await post({ ...put, oidc }), [401, { error: "unauthorized" }]);
-  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM sqlite_master WHERE name = 'pr_ledger'").get().n, 0, "nothing written");
-  assert.deepEqual(await post({ ...put, oidc: "good" }), [200, { ok: true, applied: 1, throughAt: ISO(-60_000) }]);
-  assert.deepEqual({ ...db.prepare("SELECT path, filing_at, pr FROM pr_ledger").get() }, { path: "proofs/a.lean", filing_at: ISO(-7200_000), pr: 12 });
-  // the same put again: nothing replaced (through_at did not advance)
-  assert.deepEqual(await post({ ...put, oidc: "good" }), [200, { ok: true, applied: 0, throughAt: ISO(-60_000) }]);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM sqlite_master WHERE name = 'pr_ledger_g'").get().n, 0, "nothing written");
+  assert.deepEqual(await post({ ...put, oidc: "good" }), [409, { error: "pr_ledger_not_seeded" }]);
+  assert.deepEqual(await post({ ...put, oidc: "good", seed: { gen: "s1", final: true } }), [200, { ok: true, applied: 1, throughAt: ISO(-60_000), gen: "s1", seeded: true }]);
+  assert.deepEqual({ ...db.prepare("SELECT gen, path, filing_at, pr FROM pr_ledger_g").get() }, { gen: "s1", path: "proofs/a.lean", filing_at: ISO(-7200_000), pr: 12 });
+  // the same put again as a delta: nothing replaced (through_at did not advance)
+  assert.deepEqual(await post({ ...put, oidc: "good" }), [200, { ok: true, applied: 0, throughAt: ISO(-60_000), gen: "s1", seeded: true }]);
   assert.equal((await post({ ...put, oidc: "good", rows: [{ path: "proofs/a.lean", filing_at: "soon", pr: 1 }] }))[0], 400);
+});
+
+test("P1-3 (reproduced first): the documented rollback (CREDIT 0, KILL 1, SHADOW 0) keeps every accepted, unmirrored path held; so do rows still pending with every switch off", async () => {
+  const { db, dbx } = await setup();
+  const { GET } = await import("../app/api/queue/route.ts");
+  // receipt 5 credited at acceptance (state accepted, mirror pending): it holds proofs/a.lean
+  for (const q of ACCEPT_SCHEMA) db.exec(q);
+  db.prepare("UPDATE sub_queue SET state = 'accepted', claim = NULL, claim_until = NULL, landed_at = ? WHERE seq = 5").run(ISO(0));
+  db.prepare("INSERT INTO sub_accept (seq, path, sha256, accepted_at, updated_at, would_credit, would_credit_sans_ledger, mirror_state) VALUES (5, 'proofs/a.lean', ?, ?, ?, 1, 1, 'pending')").run("1".repeat(64), ISO(0), ISO(0));
+  const view = async () => (await (await GET(new Request("https://x.y/api/queue?view=earliest&paths=proofs/a.lean"))).json()).earliest["proofs/a.lean"];
+  // (08045ec: the holds went through acceptShadowEnv, null here: no hold)
+  globalThis.__acc = undefined;
+  globalThis.__hold = { db: dbx, credit: false, kill: true };
+  assert.equal((await view())?.accepted, true, "KILL 1, SHADOW 0: held");
+  resetAcceptUnmirrored();
+  globalThis.__hold = { db: dbx, credit: false, kill: false };
+  assert.equal((await view())?.accepted, true, "every switch off, a row still pending: held");
+  // mirrored: no hold left; a 'none' is then kept a minute
+  db.prepare("UPDATE sub_accept SET mirror_state = 'done', mirror_sha = ? WHERE seq = 5").run("a".repeat(40));
+  resetAcceptUnmirrored();
+  assert.equal((await view())?.accepted, undefined, "mirrored: no hold");
 });

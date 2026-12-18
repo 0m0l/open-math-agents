@@ -94,8 +94,10 @@ async function get(req: Request) {
  *   mirrored {seqs, mirror_sha, already?, lagSeconds?}: those receipts' bytes are on main in mirror_sha (mirror_state
  *          'done'); idempotent, never a credit: {ok, updated}. Both: 409 accept_killed (the kill switch) or
  *          accept_credit_off (OMA_ACCEPT_CREDIT off)
- *   pr_ledger_put {through_at, rows: [{path, filing_at, pr}]}: the PR ledger bridge (lib/acceptshadow.ts prLedgerPut):
- *          the earliest open pull request per path (filing_at and pr null: none open now); {ok, applied, throughAt}
+ *   pr_ledger_put {through_at, rows: [{path, filing_at, pr, merged_at?}], seed?: {gen, final}}: the PR ledger bridge
+ *          (lib/acceptshadow.ts prLedgerPut): per path the earliest open pull request (filing_at and pr null: none open
+ *          now) and the latest merge, in generations (a seed's chunks, then deltas): {ok, applied, throughAt, gen,
+ *          seeded}; 409 pr_ledger_not_seeded (a delta before a seed is complete) or pr_ledger_seed_stale
  */
 async function post(req: Request) {
   const store = submitStore();
@@ -237,7 +239,7 @@ async function post(req: Request) {
       // OMA_ACCEPT_CREDIT on: also credited at acceptance, in the same batch, each file only on its own row's evaluation
       // (lib/submitstore.ts acceptCreditStmts); off: shadow only
       const live = sh.credit ? (seq: number, claim: string, at: Date) => store.acceptCreditStmts(seq, claim, at) : undefined;
-      return json({ ok: true, shadow: !sh.credit, results: await acceptShadow(sh.db, b.claim, files, now, { verify: sh.verify, maxAgeMs: sh.maxAgeMs, live, prLedger: sh.prLedger }) });
+      return json({ ok: true, shadow: !sh.credit, results: await acceptShadow(sh.db, b.claim, files, now, { verify: sh.verify, maxAgeMs: sh.maxAgeMs, live }) });
     }
     case "mirrored":
     case "mirror_pending": {
@@ -274,9 +276,12 @@ async function post(req: Request) {
       const sh = (await acceptEnv())?.acceptShadowEnv();
       if (!sh) return json({ error: "accept_shadow_disabled" }, 404);
       const put = parsePrLedgerPut(b, now);
-      if (!put) return json({ error: "bad_request", hint: `through_at: ISO time (not ahead of now); rows: 0-${PR_LEDGER_MAX_ROWS} of {path, filing_at: ISO or null, pr: integer or null}, each path once` }, 400);
+      if (!put) return json({ error: "bad_request", hint: `through_at: ISO time (not ahead of now); rows: 0-${PR_LEDGER_MAX_ROWS} of {path, filing_at: ISO or null, pr: integer or null, merged_at?: ISO or null}, each path once; seed?: {gen, final}` }, 400);
       await store.init();   // (sub_meta)
-      return json({ ok: true, ...(await prLedgerPut(sh.db, put, now)) });
+      const r = await prLedgerPut(sh.db, put, now);
+      // (409: a delta before any seed is complete, or a seed generation not above the complete one: nothing written)
+      if ("error" in r) return json(r, 409);
+      return json({ ok: true, ...r });
     }
     case "recheck": {
       // a runner's re-check of files the checking server accepted (lib/acceptshadow.ts acceptRecheck): a mismatch sets

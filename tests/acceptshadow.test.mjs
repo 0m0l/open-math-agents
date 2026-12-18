@@ -8,7 +8,7 @@ import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
 import { D1SubmitStore } from "../lib/submitstore.ts";
-import { ACCEPT_SCHEMA, acceptKillRecord, acceptRecheck, acceptShadow, acceptShadowOn, acceptSummary, acceptedCreditGate, parseAcceptFiles, parsePrLedgerPut, PR_LEDGER_SCHEMA, prLedgerPut, prLedgerRead, resetAcceptSchema, resetPrLedgerSchema } from "../lib/acceptshadow.ts";
+import { ACCEPT_SCHEMA, acceptUnmirroredExist, resetAcceptUnmirrored, ACCEPT_MAX_PREREQS, acceptKillRecord, acceptRecheck, acceptShadow, acceptShadowOn, acceptSummary, acceptedCreditGate, parseAcceptFiles, parsePrLedgerPut, PR_LEDGER_SCHEMA, prLedgerPut, resetAcceptSchema, resetPrLedgerSchema } from "../lib/acceptshadow.ts";
 import { canonicalJson, parseReceiptKeys, verifyReceipt } from "../lib/hzreceipt.ts";
 
 const NOW = new Date("2026-12-19T00:00:00Z");
@@ -45,9 +45,10 @@ async function makeKey() {
 
 const CLAIM = "c20261219000000abcd", ENV = "e".repeat(40), STMT = "statements/s1.lean", STMT_BLOB = "5".repeat(40);
 const sha = (n) => String(n % 10).repeat(64), blob = (n) => String(n % 10).repeat(40);
-/** A store with its tables, an index of main (fresh unless `stale`) and receipts: [seq, path, state, claim?]. */
-async function setup(rows, { stale = false } = {}) {
-  resetAcceptSchema();
+/** A store with its tables, an index of main (fresh unless `stale`), receipts: [seq, path, state, claim?], and a PR
+ *  ledger seeded complete through NOW with no open pull request (unless ledger: false: none). */
+async function setup(rows, { stale = false, ledger = true } = {}) {
+  resetAcceptSchema(); resetPrLedgerSchema(); resetAcceptUnmirrored();
   const db = new DatabaseSync(":memory:");
   const store = new D1SubmitStore(d1(db));
   await store.init();
@@ -60,17 +61,17 @@ async function setup(rows, { stale = false } = {}) {
     db.prepare("INSERT INTO sub_queue (seq, submission, state, claim, claim_until, landed_sha, updated_at) VALUES (?, 'sub1', ?, ?, ?, ?, ?)")
       .run(seq, state, claim ?? null, claim ? ISO(3600_000) : null, state === "landed" ? "f".repeat(40) : null, ISO(-60_000));
   }
+  if (ledger) db.prepare("INSERT INTO sub_meta (k, v) VALUES ('pr_ledger_gen', 'g0'), ('pr_ledger_through', ?)").run(ISO(0));
   return { db, dbx: d1(db), store };
 }
-const dump = (db) => Object.fromEntries(db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT IN ('sub_accept', 'sub_accept_fill') ORDER BY name").all()
+const dump = (db) => Object.fromEntries(db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT IN ('sub_accept', 'sub_accept_fill', 'pr_ledger_g') ORDER BY name").all()
   .map(({ name }) => [name, db.prepare(`SELECT * FROM ${name}`).all()]));
-const file = (seq, path, o = {}) => ({ seq, path, sha256: sha(seq), gitBlob: blob(seq), envCommit: ENV, verdict: "accepted", prereqs: [{ path: STMT, blob: STMT_BLOB }], ...o });
+const file = (seq, path, o = {}) => ({ seq, path, sha256: sha(seq), gitBlob: blob(seq), envCommit: ENV, verdict: "accepted", prereqs: [{ path: STMT, blob: STMT_BLOB }], admit: "ok", ...o });
 async function deps(o = {}) {
   const k = o.key ?? await makeKey();
   const keys = await parseReceiptKeys({ [k.id]: k.pub, ...(o.test ? { [S.key_id]: S.pub_b64 } : {}) }, { allowTest: o.test === true });
   return { k, deps: { maxAgeMs: 30 * 60_000, verify: (rc, e, now) => verifyReceipt(rc, keys, e, now),
-    // (the PR intake ledger: by default no open pull request on any path; o.ledger: another, null: none reachable)
-    prLedger: o.ledger === undefined ? async (ps) => new Map(ps.map((p) => [p, null])) : o.ledger, ...(o.store ? { live: (q, c, n) => o.store.acceptCreditStmts(q, c, n) } : {}) } };
+    ...(o.store ? { live: (q, c, n) => o.store.acceptCreditStmts(q, c, n) } : {}) } };
 }
 const receiptFor = (k, f, o = {}) => k.sign({
   alg: "ed25519", attempt: 1, bytes: 12, checker_sha256: "c".repeat(64), checks: ["compile", "guard", "axioms"], env_commit: f.envCommit, expires: Math.floor(NOW.getTime() / 1000) + 3600,
@@ -93,10 +94,10 @@ test("the flag, the files' shapes and the table's two statements (migration and 
   const MIG5 = readFileSync(new URL("../migrations/submissions/0005_sub_accept_fill.sql", import.meta.url), "utf8");
   const objs = (sqls) => { const db = new DatabaseSync(":memory:"); for (const q of sqls) db.exec(q); return db.prepare("SELECT type, name, tbl_name FROM sqlite_master WHERE name LIKE 'sub_accept%' ORDER BY name").all().map((x) => ({ ...x })); };
   assert.deepEqual(objs([MIG, MIG5]), objs(ACCEPT_SCHEMA));
-  const lcols = (sqls) => { const db = new DatabaseSync(":memory:"); for (const q of sqls) db.exec(q); return db.prepare("PRAGMA table_info(pr_ledger)").all(); };
-  const MIG3 = readFileSync(new URL("../migrations/submissions/0003_pr_ledger.sql", import.meta.url), "utf8");
-  assert.deepEqual(lcols([MIG3]), lcols(PR_LEDGER_SCHEMA));
-  assert.ok(lcols(PR_LEDGER_SCHEMA).length === 5);
+  const lcols = (sqls) => { const db = new DatabaseSync(":memory:"); for (const q of sqls) db.exec(q); return db.prepare("PRAGMA table_info(pr_ledger_g)").all(); };
+  const MIG6 = readFileSync(new URL("../migrations/submissions/0006_pr_ledger_gen.sql", import.meta.url), "utf8");
+  assert.deepEqual(lcols([MIG6]), lcols(PR_LEDGER_SCHEMA));
+  assert.ok(lcols(PR_LEDGER_SCHEMA).length === 7);
 });
 
 test("would credit: held, its own bytes, a fresh index of env_commit, prerequisites as on main, first of its path", async () => {
@@ -149,7 +150,7 @@ test("each refuse reason, recorded (never acted on)", async () => {
   const want = {
     21: ["not_held"], 22: ["unsigned", "sha_mismatch"], 23: ["env_commit_unknown"], 24: ["prereq_changed"], 25: ["path_landed"],
     26: ["earlier_outstanding"], 27: ["unsigned"], 28: ["not_accepted"], 29: ["test_key"], 30: ["unsigned", "prereq_unreadable"],
-    31: ["unsigned", "not_held", "path_mismatch", "sha_mismatch", "blob_mismatch"],
+    31: ["unsigned", "not_held", "path_mismatch", "sha_mismatch", "blob_mismatch", "pr_ledger_unknown"],
   };
   for (const [seq, reasons] of Object.entries(want)) {
     assert.deepEqual(got[seq]?.refuse, reasons, `receipt ${seq}: ${JSON.stringify(got[seq])}`);
@@ -174,7 +175,7 @@ test("each refuse reason, recorded (never acted on)", async () => {
 test("hz1's TEST receipt end to end: would credit only while test keys are allowed", async () => {
   const T = JSON.parse(S.receipts[0].record);
   const rows = [[1, T.path, "claimed", CLAIM, T.sha256, T.git_blob]];
-  const f = { seq: 1, path: T.path, sha256: T.sha256, receipt: { record: S.receipts[0].record, sig: S.receipts[0].sig, key_id: S.key_id } };
+  const f = { seq: 1, path: T.path, sha256: T.sha256, admit: "ok", receipt: { record: S.receipts[0].record, sig: S.receipts[0].sig, key_id: S.key_id } };
   const on = await setup(rows); on.db.prepare("UPDATE main_sync SET commit_sha = ?, obs_commit = ?").run(T.env_commit, T.env_commit);
   on.deps = (await deps({ test: true })).deps;
   assert.deepEqual(await run(on, [f]), [{ seq: 1, wouldCredit: true, wouldCreditSansLedger: true, refuse: [], sigOk: true, credited: false }]);
@@ -189,7 +190,7 @@ test("hz1's TEST receipt end to end: would credit only while test keys are allow
   const R = JSON.parse(S.receipts[1].record);
   const rj = await setup([[2, R.path, "claimed", CLAIM, R.sha256, R.git_blob]]); rj.db.prepare("UPDATE main_sync SET commit_sha = ?, obs_commit = ?").run(R.env_commit, R.env_commit);
   rj.deps = (await deps({ test: true })).deps;
-  assert.deepEqual((await run(rj, [{ seq: 2, path: R.path, sha256: R.sha256, receipt: { record: S.receipts[1].record, sig: S.receipts[1].sig, key_id: S.key_id } }]))[0].refuse, ["not_accepted"]);
+  assert.deepEqual((await run(rj, [{ seq: 2, path: R.path, sha256: R.sha256, admit: "ok", receipt: { record: S.receipts[1].record, sig: S.receipts[1].sig, key_id: S.key_id } }]))[0].refuse, ["not_accepted"]);
 });
 
 test("prerequisites: null (unknown) is never 'none'; [] is none; a blob not main's is refused", async () => {
@@ -271,7 +272,7 @@ test("live: never a test key, unknown prerequisites, an unsigned, unheld or expi
   t.db.prepare("UPDATE sub_queue SET claim_until = ? WHERE seq = 73").run(ISO(-1));
   const sig = async (f, o) => ({ ...f, receipt: await receiptFor(k, f, o) });
   const res = await run(t, [
-    { seq: 1, path: T.path, sha256: T.sha256, receipt: { record: S.receipts[0].record, sig: S.receipts[0].sig, key_id: S.key_id } },
+    { seq: 1, path: T.path, sha256: T.sha256, admit: "ok", receipt: { record: S.receipts[0].record, sig: S.receipts[0].sig, key_id: S.key_id } },
     await sig(file(70, "proofs/p.lean"), { prereqs: null }), file(71, "proofs/u.lean"),
     await sig(file(72, "proofs/o.lean")), await sig(file(73, "proofs/x.lean")),
   ]);
@@ -335,7 +336,7 @@ test("hz1's PRODUCTION receipt (snapshot dc69c68, env 6a3b428): would credit wit
   assert.notEqual(rec.snapshot_commit, rec.env_commit, "the fixture: a reused snapshot");
   const MAIN = "a1".repeat(20);   // (the index's commit: a later commit of main than env_commit)
   const keys = await parseReceiptKeys({ [P.key_id]: P.pub_b64 });
-  const dp = { maxAgeMs: 30 * 60_000, verify: (rc, e, now) => verifyReceipt(rc, keys, e, now), prLedger: async (ps) => new Map(ps.map((p) => [p, null])) };
+  const dp = { maxAgeMs: 30 * 60_000, verify: (rc, e, now) => verifyReceipt(rc, keys, e, now) };
   const mk = async () => {
     const t = await setup([[rec.seq, rec.path, "claimed", CLAIM, rec.sha256, rec.git_blob]]); t.deps = dp;
     t.db.prepare("UPDATE main_sync SET commit_sha = ?, obs_commit = ?").run(MAIN, MAIN);
@@ -344,7 +345,7 @@ test("hz1's PRODUCTION receipt (snapshot dc69c68, env 6a3b428): would credit wit
   };
   // (the lane's fields: what its result says; the receipt's own fields win)
   const lane = { seq: rec.seq, path: rec.path, sha256: rec.sha256, gitBlob: rec.git_blob, envCommit: rec.env_commit, snapshotCommit: rec.snapshot_commit,
-    verdict: "accepted", prereqs: null, receipt: { record: P.record, sig: P.sig, key_id: P.key_id } };
+    verdict: "accepted", prereqs: null, admit: "ok", receipt: { record: P.record, sig: P.sig, key_id: P.key_id } };
   const t = await mk();
   const [r] = await run(t, [{ ...lane, envOnMain: { env: rec.env_commit, main: MAIN } }]);
   assert.deepEqual(r, { seq: rec.seq, wouldCredit: true, wouldCreditSansLedger: true, refuse: [], sigOk: true, credited: false });
@@ -359,59 +360,98 @@ test("hz1's PRODUCTION receipt (snapshot dc69c68, env 6a3b428): would credit wit
 });
 
 // --- filing order across lanes: the PR intake ledger ------------------------------------------------------------------
-test("an open pull request filed before the receipt refuses it (earlier_pr); no readable ledger refuses every file (pr_ledger_unknown)", async () => {
+test("an open pull request filed at or before the receipt refuses it (earlier_pr); no complete ledger refuses every file (pr_ledger_unknown)", async () => {
   const rows = [[90, "proofs/a.lean", "claimed", CLAIM], [91, "proofs/b.lean", "claimed", CLAIM], [92, "proofs/c.lean", "claimed", CLAIM]];
-  const { k } = await deps();
+  const { k, deps: dp } = await deps();
   const files = async () => Promise.all([90, 91, 92].map(async (n, i) => { const f = file(n, rows[i][1]); return { ...f, receipt: await receiptFor(k, f) }; }));
-  const at = (ledger) => deps({ key: k, ledger }).then((x) => x.deps);
   // (received a day before NOW: a. a pull request filed two days before; b. one filed after the receipt; c. none open)
-  const t = await setup(rows);
-  t.deps = await at(async () => new Map([["proofs/a.lean", ISO(-2 * 86_400_000)], ["proofs/b.lean", ISO(-3600_000)], ["proofs/c.lean", null]]));
+  const t = await setup(rows); t.deps = dp;
+  await run(t, [file(92, "proofs/c.lean")]);   // (the table created)
+  const row = t.db.prepare("INSERT INTO pr_ledger_g (gen, path, filing_at, pr, through_at, updated_at) VALUES ('g0', ?, ?, ?, ?, ?)");
+  row.run("proofs/a.lean", ISO(-2 * 86_400_000), 7, ISO(0), ISO(0)); row.run("proofs/b.lean", ISO(-3600_000), 8, ISO(0), ISO(0));
   assert.deepEqual((await run(t, await files())).map((r) => [r.refuse, r.wouldCredit, r.wouldCreditSansLedger]), [[["earlier_pr"], false, true], [[], true, true], [[], true, true]]);
-  for (const ledger of [null, async () => { throw new Error("down"); }, async () => new Map([["proofs/a.lean", null]])]) {
-    const u = await setup(rows); u.deps = await at(ledger);
-    assert.deepEqual((await run(u, await files())).map((r) => [r.wouldCredit, r.refuse]),
-      ledger === null || String(ledger).includes("throw") ? [[false, ["pr_ledger_unknown"]], [false, ["pr_ledger_unknown"]], [false, ["pr_ledger_unknown"]]]
-        : [[true, []], [false, ["pr_ledger_unknown"]], [false, ["pr_ledger_unknown"]]], "a path the ledger did not answer for is unknown");
-  }
+  // a row of another generation (a seed under way, an old one) is never read
+  const o = await setup(rows); o.deps = dp;
+  await run(o, [file(92, "proofs/c.lean")]);
+  o.db.prepare("INSERT INTO pr_ledger_g (gen, path, filing_at, pr, through_at, updated_at) VALUES ('g1', 'proofs/a.lean', ?, 7, ?, ?)").run(ISO(-2 * 86_400_000), ISO(0), ISO(0));
+  assert.deepEqual((await run(o, await files()))[0].refuse, []);
+  // no generation complete, or its through_at stale: unknown for every file
+  const u = await setup(rows, { ledger: false }); u.deps = dp;
+  assert.deepEqual((await run(u, await files())).map((r) => [r.wouldCredit, r.refuse]), [[false, ["pr_ledger_unknown"]], [false, ["pr_ledger_unknown"]], [false, ["pr_ledger_unknown"]]]);
+  const st = await setup(rows); st.deps = dp;
+  st.db.prepare("UPDATE sub_meta SET v = ? WHERE k = 'pr_ledger_through'").run(ISO(-61 * 60_000));
+  assert.deepEqual((await run(st, await files())).map((r) => r.refuse), [["pr_ledger_unknown"], ["pr_ledger_unknown"], ["pr_ledger_unknown"]]);
 });
 
-// --- the PR ledger bridge (pr_ledger in D1, the queue's 'pr_ledger_put') -------------------------------------------------
-test("the PR ledger bridge: fresh, a path with no open PR credits; an earlier PR refuses; stale or never put: unknown; only newer puts replace", async () => {
-  const rows = [[140, "proofs/a.lean", "claimed", CLAIM], [141, "proofs/b.lean", "claimed", CLAIM], [142, "proofs/c.lean", "claimed", CLAIM]];
-  const { k } = await deps();
-  const files = async () => Promise.all([140, 141, 142].map(async (n, i) => { const f = file(n, rows[i][1]); return { ...f, receipt: await receiptFor(k, f) }; }));
-  const go = async (put, now = NOW) => {
-    const t = await setup(rows); resetPrLedgerSchema();
-    for (const p of put) {
-      const parsed = parsePrLedgerPut(p, NOW);
-      assert.ok(parsed, JSON.stringify(p));
-      await prLedgerPut(t.dbx, parsed, NOW);
-    }
-    t.deps = (await deps({ key: k, ledger: prLedgerRead(t.dbx, () => now) })).deps;
-    return { t, res: (await run(t, await files(), now)).map((r) => [r.seq, r.wouldCredit, r.refuse]) };
-  };
-  // never put: unknown for every file
-  assert.deepEqual((await go([])).res, [[140, false, ["pr_ledger_unknown"]], [141, false, ["pr_ledger_unknown"]], [142, false, ["pr_ledger_unknown"]]]);
-  // fresh (through 10 min ago): a. a PR filed two days before the receipt (earlier_pr); b. one filed after it (credits);
-  // c. no row (no open PR: credits)
-  const fresh = { through_at: ISO(-600_000), rows: [{ path: "proofs/a.lean", filing_at: ISO(-2 * 86_400_000), pr: 7 }, { path: "proofs/b.lean", filing_at: ISO(-3600_000), pr: 8 }] };
-  const { t, res } = await go([fresh]);
-  assert.deepEqual(res, [[140, false, ["earlier_pr"]], [141, true, []], [142, true, []]]);
-  assert.equal(t.db.prepare("SELECT v FROM sub_meta WHERE k = 'pr_ledger_through'").get().v, ISO(-600_000));
-  // stale: through_at more than 60 min behind now
-  assert.deepEqual((await go([{ ...fresh, through_at: ISO(-61 * 60_000) }])).res.map((r) => r[2]), [["pr_ledger_unknown"], ["pr_ledger_unknown"], ["pr_ledger_unknown"]]);
-  // a's PR closed (filing_at and pr null) in a newer put: credits; an older put (replayed) changes nothing, through_at stays
-  const closed = { through_at: ISO(-300_000), rows: [{ path: "proofs/a.lean", filing_at: null, pr: null }] };
-  const old = { through_at: ISO(-900_000), rows: [{ path: "proofs/a.lean", filing_at: ISO(-2 * 86_400_000), pr: 7 }] };
-  const z = await go([fresh, closed, old]);
-  assert.deepEqual(z.res, [[140, true, []], [141, true, []], [142, true, []]]);
-  assert.equal(z.t.db.prepare("SELECT v FROM sub_meta WHERE k = 'pr_ledger_through'").get().v, ISO(-300_000));
-  assert.deepEqual({ ...z.t.db.prepare("SELECT filing_at, pr, through_at FROM pr_ledger WHERE path = 'proofs/a.lean'").get() }, { filing_at: null, pr: null, through_at: ISO(-300_000) });
-  // the put's shape: refused when through_at is ahead of now, a path is bad or twice, filing_at without a PR number
+// --- the PR ledger bridge (pr_ledger_g in D1, the queue's 'pr_ledger_put') ----------------------------------------------
+const put = async (t, p, now = NOW) => { const x = parsePrLedgerPut(p, now); assert.ok(x, JSON.stringify(p)); return prLedgerPut(t.dbx, x, now); };
+test("P1-1 (reproduced first): a put before a complete seed (rows: [] or a seed's first chunk) never makes the paths it leaves out read 'no open PR'", async () => {
+  const rows = [[150, "proofs/a.lean", "claimed", CLAIM]];
+  const { k, deps: dp } = await deps();
+  const f = file(150, "proofs/a.lean"), signed = async () => [{ ...f, receipt: await receiptFor(k, f) }];
+  // (08045ec: one put of rows: [] advanced pr_ledger_through, and proofs/a.lean, with an open PR the sender had not sent
+  // yet, read "no open PR": credited)
+  const t = await setup(rows, { ledger: false }); t.deps = dp;
+  assert.deepEqual(await put(t, { through_at: ISO(-60_000), rows: [] }), { error: "pr_ledger_not_seeded" });
+  assert.equal(t.db.prepare("SELECT COUNT(*) AS n FROM sub_meta WHERE k LIKE 'pr_ledger%'").get().n, 0, "nothing written");
+  assert.deepEqual((await run(t, await signed()))[0].refuse, ["pr_ledger_unknown"]);
+  // the first chunk of a seed (2 chunks): still unknown; its rows invisible
+  assert.equal((await put(t, { through_at: ISO(-60_000), seed: { gen: "s1", final: false }, rows: [{ path: "proofs/z.lean", filing_at: ISO(-7200_000), pr: 3 }] })).seeded, false);
+  assert.deepEqual((await run(t, await signed()))[0].refuse, ["pr_ledger_unknown"]);
+  // a delta during the seed: refused until it completes
+  assert.deepEqual(await put(t, { through_at: ISO(-30_000), rows: [] }), { error: "pr_ledger_not_seeded" });
+  // the last chunk: complete, through its through_at; a.lean's open PR (filed before the receipt) refuses it
+  const done = await put(t, { through_at: ISO(-60_000), seed: { gen: "s1", final: true }, rows: [{ path: "proofs/a.lean", filing_at: ISO(-2 * 86_400_000), pr: 4 }] });
+  assert.deepEqual(done, { applied: 1, throughAt: ISO(-60_000), gen: "s1", seeded: true });
+  assert.deepEqual((await run(t, await signed()))[0].refuse, ["earlier_pr"]);
+  // its PR closed (a delta): credits; a replayed older put changes nothing; an older seed gen is refused
+  assert.equal((await put(t, { through_at: ISO(-20_000), rows: [{ path: "proofs/a.lean", filing_at: null, pr: null }] })).applied, 1);
+  assert.equal((await put(t, { through_at: ISO(-50_000), rows: [{ path: "proofs/a.lean", filing_at: ISO(-2 * 86_400_000), pr: 4 }] })).applied, 0);
+  assert.deepEqual(await put(t, { through_at: ISO(-10_000), seed: { gen: "s0", final: true }, rows: [] }), { error: "pr_ledger_seed_stale" });
+  assert.deepEqual((await run(t, await signed()))[0].refuse, []);
+  assert.equal(t.db.prepare("SELECT v FROM sub_meta WHERE k = 'pr_ledger_through'").get().v, ISO(-20_000));
+});
+
+test("P1-1 (reproduced first): freshness is not coverage: a receipt received after the ledger's through_at is unknown", async () => {
+  // (through 10:00, a PR filed 10:05, the receipt received 10:10: 08045ec credited it)
+  const t = await setup([[160, "proofs/a.lean", "claimed", CLAIM]], { ledger: false });
+  const { k, deps: dp } = await deps(); t.deps = dp;
+  t.db.prepare("UPDATE sub_receipts SET received_at = ? WHERE seq = 160").run(ISO(-20 * 60_000));
+  await put(t, { through_at: ISO(-30 * 60_000), seed: { gen: "s1", final: true }, rows: [] });
+  const f = file(160, "proofs/a.lean");
+  assert.deepEqual((await run(t, [{ ...f, receipt: await receiptFor(k, f) }]))[0].refuse, ["pr_ledger_unknown"]);
+  await put(t, { through_at: ISO(-60_000), rows: [] });
+  assert.deepEqual((await run(t, [{ ...f, receipt: await receiptFor(k, f) }]))[0].refuse, [], "through the receipt's time: read");
+});
+
+test("P1-2 (reproduced first): a merged PR is a barrier until the site's index of main passes the merge; a later put keeps it", async () => {
+  const t = await setup([[170, "proofs/a.lean", "claimed", CLAIM]], { ledger: false });
+  const { k, deps: dp } = await deps(); t.deps = dp;
+  const f = file(170, "proofs/a.lean"), go = async () => (await run(t, [{ ...f, receipt: await receiptFor(k, f) }]))[0].refuse;
+  // (the index observed its commit 1 min ago; a PR on a.lean merged 30 s ago: not in it. 08045ec: the ledger dropped the
+  // path at merge and the accept read "no open PR")
+  await put(t, { through_at: ISO(-10_000), seed: { gen: "s1", final: true }, rows: [{ path: "proofs/a.lean", filing_at: null, pr: 9, merged_at: ISO(-30_000) }] });
+  assert.deepEqual(await go(), ["pr_merged_unsynced"]);
+  // the sender drops the path (no open PR, no merge): the merge is kept until the index passes it
+  await put(t, { through_at: ISO(-5_000), rows: [{ path: "proofs/a.lean", filing_at: null, pr: null }] });
+  assert.equal(t.db.prepare("SELECT merged_at FROM pr_ledger_g WHERE path = 'proofs/a.lean'").get().merged_at, ISO(-30_000));
+  assert.deepEqual(await go(), ["pr_merged_unsynced"]);
+  // an observation of a later commit, not the index's own: not passed
+  t.db.prepare("UPDATE main_sync SET observed_at = ?, obs_commit = ?").run(ISO(0), "9".repeat(40));
+  assert.deepEqual(await go(), ["pr_merged_unsynced"]);
+  // the index's commit observed after the merge: passed (and then a later put drops it)
+  t.db.prepare("UPDATE main_sync SET observed_at = ?, obs_commit = commit_sha").run(ISO(60_000));
+  assert.deepEqual(await go(), []);
+  await put(t, { through_at: ISO(0), rows: [{ path: "proofs/a.lean", filing_at: null, pr: null }] }, new Date(NOW.getTime() + 70_000));
+  assert.equal(t.db.prepare("SELECT merged_at FROM pr_ledger_g WHERE path = 'proofs/a.lean'").get().merged_at, null);
+});
+
+test("the put's shape: refused when through_at is ahead of now, a path is bad or twice, filing_at without a PR number, a bad seed or merged_at", () => {
   for (const bad of [{ through_at: ISO(3600_000), rows: [] }, { through_at: "yesterday", rows: [] }, { through_at: ISO(0), rows: [{ path: "../x.lean", filing_at: null, pr: null }] },
     { through_at: ISO(0), rows: [{ path: "proofs/a.lean", filing_at: null }, { path: "proofs/a.lean", filing_at: null }] },
-    { through_at: ISO(0), rows: [{ path: "proofs/a.lean", filing_at: ISO(0), pr: null }] }, { through_at: ISO(0) }]) assert.equal(parsePrLedgerPut(bad, NOW), null, JSON.stringify(bad));
+    { through_at: ISO(0), rows: [{ path: "proofs/a.lean", filing_at: ISO(0), pr: null }] }, { through_at: ISO(0) },
+    { through_at: ISO(0), rows: [], seed: { gen: "a b", final: true } }, { through_at: ISO(0), rows: [], seed: { gen: "s1" } },
+    { through_at: ISO(0), rows: [{ path: "proofs/a.lean", filing_at: null, merged_at: "soon" }] }]) assert.equal(parsePrLedgerPut(bad, NOW), null, JSON.stringify(bad));
 });
 
 // --- the shadow comparison --------------------------------------------------------------------------------------------
@@ -475,19 +515,19 @@ test("S1: the outcome fill is bounded (200 open rows a call, from a cursor): row
 
 test("no ledger (pr_ledger_unknown on every row): would_credit_sans_ledger and the full reason list keep the shadow's number useful", async () => {
   const rows = [[110, "proofs/a.lean", "claimed", CLAIM], [111, "proofs/b.lean", "claimed", CLAIM], [112, "proofs/c.lean", "claimed", CLAIM], [113, "proofs/d.lean", "claimed", CLAIM]];
-  const t = await setup(rows);
-  const { k, deps: dp } = await deps({ ledger: null }); t.deps = dp;
+  const t = await setup(rows, { ledger: false });
+  const { k, deps: dp } = await deps(); t.deps = dp;
   const sig = async (f, o) => ({ ...f, receipt: await receiptFor(k, f, o) });
   const res = await run(t, [await sig(file(110, "proofs/a.lean")), file(111, "proofs/b.lean"), await sig(file(112, "proofs/c.lean")),
     await sig(file(113, "proofs/d.lean", { envCommit: "9".repeat(40) }), { prereqs: null })]);
   assert.deepEqual(res.map((r) => [r.seq, r.wouldCredit, r.wouldCreditSansLedger, r.refuse]), [
     [110, false, true, ["pr_ledger_unknown"]], [111, false, false, ["unsigned", "pr_ledger_unknown"]], [112, false, true, ["pr_ledger_unknown"]],
-    [113, false, false, ["prereqs_unknown", "pr_ledger_unknown", "env_commit_unknown"]]]);
+    [113, false, false, ["prereqs_unknown", "env_commit_unknown", "pr_ledger_unknown"]]]);
   assert.deepEqual(t.db.prepare("SELECT seq, would_credit, would_credit_sans_ledger, refuse_reason FROM sub_accept ORDER BY seq").all().map((x) => ({ ...x })), [
     { seq: 110, would_credit: 0, would_credit_sans_ledger: 1, refuse_reason: "pr_ledger_unknown" },
     { seq: 111, would_credit: 0, would_credit_sans_ledger: 0, refuse_reason: "unsigned,pr_ledger_unknown" },
     { seq: 112, would_credit: 0, would_credit_sans_ledger: 1, refuse_reason: "pr_ledger_unknown" },
-    { seq: 113, would_credit: 0, would_credit_sans_ledger: 0, refuse_reason: "prereqs_unknown,pr_ledger_unknown,env_commit_unknown" }]);
+    { seq: 113, would_credit: 0, would_credit_sans_ledger: 0, refuse_reason: "prereqs_unknown,env_commit_unknown,pr_ledger_unknown" }]);
   // what really happened: 110 and 111 landed, 112 and 113 rejected
   const set = t.db.prepare("UPDATE sub_queue SET state = ?, landed_sha = ? WHERE seq = ?");
   set.run("landed", "a".repeat(40), 110); set.run("landed", "b".repeat(40), 111); set.run("rejected", null, 112); set.run("rejected", null, 113);
@@ -586,7 +626,48 @@ test("P2: the claim's hold of an accepted, unmirrored path covers an EARLIER rec
 test("P2: the ledger put's applied count is each upsert's own change count (two puts in the same millisecond)", async () => {
   resetPrLedgerSchema();
   const t = await setup([]);
-  const put = { throughAt: ISO(-60_000), rows: [{ path: "proofs/a.lean", filingAt: ISO(-7200_000), pr: 12 }] };
-  assert.equal((await prLedgerPut(t.dbx, put, NOW)).applied, 1);
-  assert.equal((await prLedgerPut(t.dbx, put, NOW)).applied, 0, "the same put again, the same now: nothing replaced");
+  const p = { throughAt: ISO(-60_000), rows: [{ path: "proofs/a.lean", filingAt: ISO(-7200_000), pr: 12, mergedAt: null }], seed: null };
+  assert.equal((await prLedgerPut(t.dbx, p, NOW)).applied, 1);
+  assert.equal((await prLedgerPut(t.dbx, p, NOW)).applied, 0, "the same put again, the same now: nothing replaced");
+});
+
+test("P1-7 (reproduced first): more than 100 prerequisites are refused (prereqs_too_many), never cut to the first 100", async () => {
+  const t = await setup([[180, "proofs/a.lean", "claimed", CLAIM]]);
+  const { k, deps: dp } = await deps(); t.deps = dp;
+  // (101 prerequisites, the 101st (sorted) a blob not main's: 08045ec cut it away and credited)
+  const many = Array.from({ length: ACCEPT_MAX_PREREQS }, (_, i) => ({ path: `statements/m${String(i).padStart(3, "0")}.lean`, blob: "4".repeat(40) }));
+  for (const p of many) t.db.prepare("INSERT INTO main_files (path, blob, load_gen) VALUES (?, ?, 2)").run(p.path, p.blob);
+  const f = file(180, "proofs/a.lean", { prereqs: [...many, { path: "statements/zz.lean", blob: "6".repeat(40) }] });
+  const [r] = await run(t, [{ ...f, receipt: await receiptFor(k, f) }]);
+  assert.deepEqual([r.wouldCredit, r.refuse], [false, ["prereqs_too_many"]]);
+  // exactly 100, all main's: fine
+  const t2 = await setup([[181, "proofs/a.lean", "claimed", CLAIM]]); t2.deps = dp;
+  for (const p of many) t2.db.prepare("INSERT INTO main_files (path, blob, load_gen) VALUES (?, ?, 2)").run(p.path, p.blob);
+  const f2 = file(181, "proofs/a.lean", { prereqs: many });
+  assert.deepEqual((await run(t2, [{ ...f2, receipt: await receiptFor(k, f2) }]))[0].refuse, []);
+});
+
+test("P1-4 (reproduced first): a file the lane's own landing rules do not admit now (headers, flags, rules, stop) is never credited (not_admitted)", async () => {
+  const t = await setup([[190, "proofs/a.lean", "claimed", CLAIM], [191, "proofs/b.lean", "claimed", CLAIM], [192, "proofs/c.lean", "claimed", CLAIM]]);
+  const { k, deps: dp } = await deps({ store: t.store }); t.deps = dp;
+  const sig = async (f) => ({ ...f, receipt: await receiptFor(k, f) });
+  // (08045ec credited a shorter replacement that dropped main's -- Credit: line: the lane's header rule runs only in plan())
+  const res = await run(t, [await sig(file(190, "proofs/a.lean", { admit: "replacement proof for proofs/a.lean must preserve existing -- Credit: and -- Source: header lines" })),
+    await sig(file(191, "proofs/b.lean", { admit: undefined })), await sig(file(192, "proofs/c.lean"))]);
+  assert.deepEqual(res.map((r) => [r.seq, r.refuse, r.credited]), [[190, ["not_admitted"], false], [191, ["not_admitted"], false], [192, [], true]]);
+  assert.deepEqual(t.db.prepare("SELECT seq, state FROM sub_queue ORDER BY seq").all().map((x) => [x.seq, x.state]), [[190, "claimed"], [191, "claimed"], [192, "accepted"]]);
+});
+
+test("P1-3: whether any receipt credited at acceptance is not mirrored yet (the holds after a rollback): no table, none, one; a 'none' kept 60 s", async () => {
+  const t = await setup([]);
+  assert.equal(await acceptUnmirroredExist(t.dbx, 0), false, "no table: none");
+  resetAcceptUnmirrored();
+  for (const q of ACCEPT_SCHEMA) t.db.exec(q);
+  assert.equal(await acceptUnmirroredExist(t.dbx, 0), false);
+  t.db.prepare("INSERT INTO sub_accept (seq, path, sha256, accepted_at, updated_at, would_credit, would_credit_sans_ledger, mirror_state) VALUES (1, 'proofs/a.lean', ?, ?, ?, 1, 1, 'pending')").run(sha(1), ISO(0), ISO(0));
+  assert.equal(await acceptUnmirroredExist(t.dbx, 30_000), false, "(kept: CREDIT off makes no new pending row)");
+  assert.equal(await acceptUnmirroredExist(t.dbx, 61_000), true);
+  assert.equal(await acceptUnmirroredExist(t.dbx, 62_000), true, "a pending row: read each time");
+  const bad = { prepare: () => ({ first: async () => { throw new Error("D1_ERROR: overloaded"); } }) };
+  assert.equal(await acceptUnmirroredExist(bad, 0), true, "unreadable: held (fail closed)");
 });

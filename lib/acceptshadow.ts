@@ -12,7 +12,7 @@
  *
  * Per file, in ONE D1 transaction (one INSERT ... SELECT per file, all in one batch, the answer read in the same batch),
  * the refuse reasons (would_credit = 1 when there is none; refuse_reason: ALL of them, comma-joined, never just the first;
- * would_credit_sans_ledger = 1 when there is none but the PR ledger's, earlier_pr and pr_ledger_unknown (ACCEPT_LEDGER_REASONS):
+ * would_credit_sans_ledger = 1 when there is none but the PR ledger's, earlier_pr, pr_merged_unsynced and pr_ledger_unknown (ACCEPT_LEDGER_REASONS):
  * what would happen with the ledger check excluded, the shadow's useful number while the ledger cannot be read):
  *   unsigned, malformed, not_canonical, test_key, unknown_key, key_mismatch, bad_sig, bad_version, bad_alg, expired,
  *   receipt_mismatch    (lib/hzreceipt.ts: the receipt; a missing one is 'unsigned' and the file is still evaluated on
@@ -35,12 +35,24 @@
  *                       carries null engine, parity and checker_sha256: fine there, never for an accept)
  *   path_landed         another receipt of the same path is landed or accepted (the live path would not credit this one as new)
  *   earlier_outstanding a lower receipt of the same path is still queued or claimed (the live path would defer)
- *   earlier_pr          the PR intake ledger (merger_handoff.pr_ingest_pending, filing_at: the writer Postgres) has an open
- *                       pull request on the path filed before this receipt was received (filing order across lanes). The
- *                       owner's decision (18 Dec 2026, final; the only behaviour, no switch): the EARLIER filing wins, so
- *                       such a file is never credited at acceptance and stays on the normal landing path
- *   pr_ledger_unknown   that ledger could not be read: its D1 copy (pr_ledger, the queue's 'pr_ledger_put': the
- *                       Worker cannot reach the Postgres) never filled or more than 60 min behind; never credited without it
+ *   earlier_pr          the PR intake ledger (merger_handoff.pr_ingest_pending, filing_at: the writer Postgres; its D1 copy,
+ *                       pr_ledger_g) has an open pull request on the path filed at or before this receipt was received
+ *                       (filing order across lanes). The owner's decision (18 Dec 2026, final; the only behaviour, no
+ *                       switch): the EARLIER filing wins, so such a file is never credited at acceptance and stays on the
+ *                       normal landing path
+ *   pr_merged_unsynced  a pull request on the path merged (the ledger's merged_at) and the site's index of main has not
+ *                       passed that merge yet (main_sync's own commit observed more than a minute after it): main_sync can
+ *                       lag up to 30 min, and a merged path is a barrier until the index shows it (review P1-2)
+ *   pr_ledger_unknown   that ledger cannot be read as complete for this receipt: no seed of it finished (a generation:
+ *                       sub_meta 'pr_ledger_gen'), its through_at more than 60 min behind now, or BEFORE the receipt was
+ *                       received (freshness is not coverage: a pull request filed after through_at is not in it; review
+ *                       P1-1); never credited without it
+ * The ledger is read in the same D1 transaction as the row, after the receipt's signature was checked (review P1-1).
+ *   not_admitted        the lane did not say its own landing rules admit the file now (admit "ok": a replacement keeps
+ *                       main's -- Credit: and -- Source: lines, the proof admission rules are unchanged, a new proof's
+ *                       statement is not flagged in review, no land audit stop: tools/site_batch.sh accept_admit, the rules
+ *                       plan() applies before a landing; review P1-4)
+ *   prereqs_too_many    more than ACCEPT_MAX_PREREQS prerequisites (never cut: review P1-7)
  * snapshot_commit is stored only (hz1 reuses a snapshot whose tools/, data/, statements/ and reductions/ trees match
  * env_commit's; it is never compared with main): env_commit is judged as above, and every prerequisite's blob against
  * main_files. lts_check_commit is stored as given (its real value only at go-live).
@@ -101,9 +113,6 @@ export const ACCEPT_FILL_ADVANCE = `INSERT INTO sub_accept_fill (k, after) SELEC
    ON CONFLICT (k) DO UPDATE SET after = excluded.after`;
 /** The kill switch's D1 row (sub_meta k): written by a runner re-check mismatch, removed by an operator only. */
 export const ACCEPT_KILL_KEY = "accept_kill";
-/** Per path, the filing time of the earliest open pull request on it (null: none open), from the PR intake ledger
- *  (merger_handoff.pr_ingest_pending, the writer Postgres); throws when the ledger cannot be read. */
-export type PrLedger = (paths: string[]) => Promise<Map<string, string | null>>;
 export const ACCEPT_MAX_FILES = 200;
 const HEX40 = /^[0-9a-f]{40}$/, HEX64 = /^[0-9a-f]{64}$/;
 const PATH_RE = /^(proofs|reductions|statements)\/[A-Za-z0-9_.'-]+\.lean$/;   // (lib/submitcore.ts PATH_SHAPE_RE)
@@ -116,10 +125,14 @@ export type AcceptFile = {
   bytes: number | null; jobId: string | null; attempt: number | null; failedCheck: string | null;
   /** the lane's attestation that env commit `env` is an ancestor of (or equal to) main commit `main` (null: none) */
   envOnMain: { env: string; main: string } | null;
+  /** the lane's own landing rules on the file now: "ok", else why not (null: not said: refused 'not_admitted') */
+  admit: string | null;
 };
 export type AcceptResult = { seq: number; wouldCredit: boolean; wouldCreditSansLedger: boolean; refuse: string[]; sigOk: boolean; credited: boolean };
 /** The PR intake ledger's reasons: left out of would_credit_sans_ledger (and of acceptSummary's sansLedger). */
-export const ACCEPT_LEDGER_REASONS = ["earlier_pr", "pr_ledger_unknown"] as const;
+export const ACCEPT_LEDGER_REASONS = ["earlier_pr", "pr_merged_unsynced", "pr_ledger_unknown"] as const;
+/** At most this many prerequisites a file (more: prereqs_too_many, never cut). */
+export const ACCEPT_MAX_PREREQS = 100;
 
 export function acceptShadowOn(v: unknown): boolean { return String(v ?? "").trim() === "1"; }
 /** OMA_ACCEPT_CREDIT, the LIVE switch (default off; the owner's and Julian's go): "1" only. */
@@ -146,7 +159,7 @@ export function parseAcceptFiles(v: unknown): AcceptFile[] | null {
       prereqs: f.prereqs ?? null, verdict: str(f.verdict, 40), receipt: f.receipt ?? null,
       bytes: Number.isSafeInteger(f.bytes) ? (f.bytes as number) : null, jobId: str(f.jobId, 100),
       attempt: Number.isSafeInteger(f.attempt) ? (f.attempt as number) : null, failedCheck: str(f.failedCheck, 100),
-      envOnMain: envOnMainOf(f.envOnMain),
+      envOnMain: envOnMainOf(f.envOnMain), admit: str(f.admit, 200),
     });
   }
   return out;
@@ -169,16 +182,24 @@ export function normPrereqs(v: unknown): { path: string; blob: string }[] | null
     if (typeof p !== "string" || !PRE_RE.test(p) || p.includes("..") || typeof b !== "string" || !HEX40.test(b)) return null;
     out.push({ path: p, blob: b });
   }
-  return out.sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0)).slice(0, 100);
+  // (never cut: more than ACCEPT_MAX_PREREQS is refused by the caller, prereqs_too_many; review P1-7)
+  return out.sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
 }
 
 // One file's row, its reasons computed in SQL from the live tables (read only) and the JS ones (?15), in one statement.
 // ?1 seq ?2 claim ?3 path ?4 sha256 ?5 git_blob ?6 env_commit ?7 lts_check_commit ?8 toolchain ?9 prereqs JSON ?10 record
 // ?11 sig ?12 key_id ?13 sig_ok ?14 now ?15 JS reasons ("a,b,") ?16 the oldest observation of main still usable
-// ?17 bytes ?18 job_id ?19 attempt ?20 failed_check ?21 snapshot_commit ?22 checker_sha256 ?23 the earliest open pull
-// request's filing time on the path (PR intake ledger; NULL: none) ?24 the main commit the lane attests env_commit (?6)
+// ?17 bytes ?18 job_id ?19 attempt ?20 failed_check ?21 snapshot_commit ?22 checker_sha256 ?23 the oldest through_at of
+// the PR ledger still fresh (now less PR_LEDGER_MAX_LAG_MS) ?24 the main commit the lane attests env_commit (?6)
 // is an ancestor of (NULL: none, or an attestation of another env_commit)
 const reason = (cond: string, name: string) => `CASE WHEN ${cond} THEN '${name},' ELSE '' END`;
+// the PR ledger (pr_ledger_g, below): its complete generation and the time it is complete through
+const LEDGER_GEN = `(SELECT v FROM sub_meta WHERE k = 'pr_ledger_gen')`;
+const LEDGER_THROUGH = `(SELECT v FROM sub_meta WHERE k = 'pr_ledger_through')`;
+/** SQL: the site's index of main has passed a merge at `m` (an ISO time): its own commit (obs_commit = commit_sha,
+ *  published, no sync pending) observed on main more than 60 s after it. Anything else: not passed (a barrier). */
+export const mergePassed = (m: string) => `EXISTS (SELECT 1 FROM main_sync ms WHERE ms.k = 1 AND ms.commit_sha != '' AND ms.pending IS NULL
+  AND ms.obs_commit = ms.commit_sha AND ms.observed_at IS NOT NULL AND julianday(ms.observed_at) > julianday(${m}) + 60.0 / 86400)`;
 // (x.r, the reasons comma-joined, without the ledger's: empty when nothing else refuses)
 const sansLedger = ACCEPT_LEDGER_REASONS.reduce((e, n) => `replace(${e}, ',${n},', ',')`, "(',' || x.r || ',')");
 export const ACCEPT_UPSERT = `INSERT INTO sub_accept (seq, claim, path, sha256, git_blob, env_commit, lts_check_commit, toolchain,
@@ -199,7 +220,11 @@ export const ACCEPT_UPSERT = `INSERT INTO sub_accept (seq, claim, path, sha256, 
      ${reason("json_array_length(COALESCE(?9, '[]')) > 0 AND NOT EXISTS (SELECT 1 FROM main_sync WHERE k = 1 AND commit_sha != '')", "prereq_unverifiable")} ||
      ${reason("EXISTS (SELECT 1 FROM sub_receipts r JOIN sub_queue q ON q.seq = r.seq WHERE r.path = ?3 AND r.seq != ?1 AND q.state IN ('landed', 'accepted'))", "path_landed")} ||
      ${reason("EXISTS (SELECT 1 FROM sub_receipts r JOIN sub_queue q ON q.seq = r.seq WHERE r.path = ?3 AND r.seq < ?1 AND q.state IN ('queued', 'claimed'))", "earlier_outstanding")} ||
-     ${reason("?23 IS NOT NULL AND julianday(?23) <= julianday((SELECT received_at FROM sub_receipts WHERE seq = ?1))", "earlier_pr")}
+     ${reason(`EXISTS (SELECT 1 FROM pr_ledger_g l WHERE l.gen = ${LEDGER_GEN} AND l.path = ?3 AND l.filing_at IS NOT NULL
+        AND julianday(l.filing_at) <= julianday((SELECT received_at FROM sub_receipts WHERE seq = ?1)))`, "earlier_pr")} ||
+     ${reason(`EXISTS (SELECT 1 FROM pr_ledger_g l WHERE l.gen = ${LEDGER_GEN} AND l.path = ?3 AND l.merged_at IS NOT NULL AND NOT ${mergePassed("l.merged_at")})`, "pr_merged_unsynced")} ||
+     ${reason(`${LEDGER_GEN} IS NULL OR ${LEDGER_THROUGH} IS NULL OR julianday(${LEDGER_THROUGH}) < julianday(?23)
+        OR (SELECT received_at FROM sub_receipts WHERE seq = ?1) IS NULL OR julianday(${LEDGER_THROUGH}) < julianday((SELECT received_at FROM sub_receipts WHERE seq = ?1))`, "pr_ledger_unknown")}
    , ',') AS r) x WHERE true
    ON CONFLICT (seq) DO UPDATE SET claim = excluded.claim, path = excluded.path, sha256 = excluded.sha256, git_blob = excluded.git_blob,
      env_commit = excluded.env_commit, lts_check_commit = excluded.lts_check_commit, toolchain = excluded.toolchain,
@@ -217,8 +242,8 @@ export type AcceptDeps = {
   /** OMA_ACCEPT_CREDIT only (else absent: shadow): lib/submitstore.ts acceptCreditStmts, run in the same batch right after
    *  each file's row, so a file is credited at acceptance only on that row's own evaluation. */
   live?: (seq: number, claim: string, now: Date) => D1Stmt[];
-  /** The PR intake ledger (PrLedger); null or absent: not reachable, every file refused 'pr_ledger_unknown'. */
-  prLedger?: PrLedger | null;
+  /** The PR ledger's freshness (default PR_LEDGER_MAX_LAG_MS): read in SQL, in the row's own statement. */
+  ledgerMaxLagMs?: number;
 };
 
 let schemaDone: WeakSet<object> = new WeakSet();
@@ -235,9 +260,9 @@ export function resetAcceptSchema() { schemaDone = new WeakSet(); }
  */
 export async function acceptShadow(db: D1Like, claim: string, files: AcceptFile[], now: Date, deps: AcceptDeps): Promise<AcceptResult[]> {
   await ensureAcceptSchema(db);
-  // (the ledger once for the call; unreadable: every file 'pr_ledger_unknown')
-  let ledger: Map<string, string | null> | null = null;
-  if (deps.prLedger) { try { ledger = await deps.prLedger([...new Set(files.map((f) => f.path))]); } catch { ledger = null; } }
+  await ensurePrLedgerSchema(db);
+  // (the PR ledger: read by each row's own statement, in the batch's transaction, after the receipt was verified)
+  const ledgerFrom = new Date(now.getTime() - (deps.ledgerMaxLagMs ?? PR_LEDGER_MAX_LAG_MS)).toISOString();
   const nowIso = now.toISOString(), usableFrom = new Date(now.getTime() - deps.maxAgeMs).toISOString();
   const stmts = [];
   const sigOk = new Map<number, boolean>();
@@ -258,15 +283,16 @@ export async function acceptShadow(db: D1Like, claim: string, files: AcceptFile[
     // (a good receipt's own prereqs, null included: null or absent is unknown, never "none")
     const preRaw = rc.ok && rec ? rec.prereqs : f.prereqs;
     const unknownPre = preRaw === null || preRaw === undefined;
-    const pre = unknownPre ? null : normPrereqs(preRaw);
+    const tooMany = !unknownPre && typeof preRaw === "object" && (Array.isArray(preRaw) ? preRaw.length : Object.keys(preRaw as object).length) > ACCEPT_MAX_PREREQS;
+    const pre = unknownPre || tooMany ? null : normPrereqs(preRaw);
     const js: string[] = [];
     if (!rc.ok) js.push(rc.reason);
     if (verdict !== "accepted") js.push("not_accepted");   // (credit only for an accept: none said, none)
     if (unknownPre) js.push("prereqs_unknown");
+    else if (tooMany) js.push("prereqs_too_many");
     else if (pre === null) js.push("prereq_unreadable");
+    if (f.admit !== "ok") js.push("not_admitted");
     if (rc.ok && verdict === "accepted" && checker === null) js.push("checker_unknown");
-    const filed = ledger?.get(f.path);
-    if (!ledger || filed === undefined) js.push("pr_ledger_unknown");
     sigOk.set(f.seq, rc.ok);
     const r = rc as { bytes?: string };
     const sig = f.receipt && typeof f.receipt === "object" ? (f.receipt as Record<string, unknown>) : null;
@@ -278,7 +304,7 @@ export async function acceptShadow(db: D1Like, claim: string, files: AcceptFile[
       pick<number | null>("bytes", f.bytes, (x) => Number.isSafeInteger(x)), pick<string | null>("job_id", f.jobId, (x) => typeof x === "string" && x.length <= 100),
       pick<number | null>("attempt", f.attempt, (x) => Number.isSafeInteger(x)),
       rc.ok && rec ? (typeof rec.failed_check === "string" ? rec.failed_check.slice(0, 100) : null) : f.failedCheck,
-      snapshot, checker, typeof filed === "string" ? filed : null,
+      snapshot, checker, ledgerFrom,
       // (the lane's attestation counts only for the env_commit evaluated: a good receipt's own, else the lane's)
       envCommit && f.envOnMain && f.envOnMain.env === envCommit ? f.envOnMain.main : null,
     ));
@@ -309,6 +335,28 @@ export function acceptedCreditGate(state: string, creditOn: boolean, acc: { envC
   return { ok: true };
 }
 
+/**
+ * Whether any receipt credited at acceptance is not mirrored yet (sub_accept mirror_state 'pending': the partial index
+ * sub_accept_mirror_pending, one row read). No table: false (never on). Unreadable: true (fail closed: the paths held).
+ * A false answer is kept per isolate for ACCEPT_UNMIRRORED_TTL_MS: with OMA_ACCEPT_CREDIT off no row becomes pending, and
+ * with it on the holds are on anyway; a true one is read again each time (a hold never outlives its mirror by more).
+ */
+export const ACCEPT_UNMIRRORED_TTL_MS = 60_000;
+let unmirroredNone: WeakMap<object, number> = new WeakMap();
+export async function acceptUnmirroredExist(db: D1Like, now = Date.now()): Promise<boolean> {
+  const at = unmirroredNone.get(db as object);
+  if (at !== undefined && now - at < ACCEPT_UNMIRRORED_TTL_MS) return false;
+  try {
+    const r = await db.prepare("SELECT 1 AS x FROM sub_accept WHERE mirror_state = 'pending' LIMIT 1").first<{ x: number }>();
+    if (r) return true;
+  } catch (e) {
+    if (!/no such table/i.test(String(e))) return true;
+  }
+  unmirroredNone.set(db as object, now);
+  return false;
+}
+/** (tests: forget the answers kept) */
+export function resetAcceptUnmirrored() { unmirroredNone = new WeakMap(); }
 /** The kill switch as D1 holds it (sub_meta 'accept_kill'): its record, or null. Unreadable: killed (fail closed). */
 export async function acceptKillRecord(db: D1Like): Promise<string | null> {
   try {
@@ -392,21 +440,34 @@ export async function acceptSummary(db: D1Like, now: Date) {
 
 // --- the PR ledger bridge (gap B) --------------------------------------------------------------------------------------
 /**
- * The Worker cannot reach the writer Postgres (merger_handoff.pr_ingest_pending), so a job that can (the merger side)
- * pushes the earliest OPEN pull request per path into D1 with the queue's 'pr_ledger_put' action (the lanes' OIDC
- * identity, no new secret): pr_ledger, one row per path (filing_at and pr NULL: no open pull request on it now, e.g.
- * after its PR closed), and sub_meta 'pr_ledger_through', the time the sender's view of the ledger is complete through
- * (never decreasing). A row replaces the path's old one only when its put's through_at is later than the row's (a late or
- * replayed put never undoes a newer one). The ledger is read as complete: a path with no row has no open pull request.
- * prLedgerRead (AcceptDeps.prLedger): unknown (every file 'pr_ledger_unknown') while through_at is unset or more than
- * PR_LEDGER_MAX_LAG_MS (60 min) behind now; else per path its earliest open filing, or null (none).
+ * The Worker cannot reach the writer Postgres (merger_handoff.pr_ingest_pending), so a job that can (the ingester,
+ * .github/workflows/pr-ingest.yml, or a lane: the queue's 'pr_ledger_put', OIDC) pushes per path the earliest OPEN pull
+ * request (filing_at, pr) and the latest MERGE of one (merged_at) into D1, in GENERATIONS (review P1-1: before, the first
+ * put, even rows: [] or the first chunk of a seed, made every path it left out read "no open PR"):
+ *  - a SEED {seed: {gen, final}}: a full sweep, in chunks of at most PR_LEDGER_MAX_ROWS rows, every chunk with the same
+ *    gen (increasing: a gen at or below the complete one is refused) and through_at, the time the sweep's view is
+ *    complete through. Its rows are invisible until its LAST chunk (final: true), which makes it the complete
+ *    generation (sub_meta 'pr_ledger_gen') and sets 'pr_ledger_through' to its through_at, in one batch. A path with no
+ *    row in the complete generation has no open pull request.
+ *  - a DELTA (no seed): only once a seed is complete (else 409 pr_ledger_not_seeded); its rows go into the complete
+ *    generation (and into a seed under way, so it is not stale when it completes); 'pr_ledger_through' only increases.
+ * A row replaces the path's row of its generation only when its put's through_at is later (a late or replayed put never
+ * undoes a newer one); a merge not yet passed by the site's index of main (mergePassed) is kept on any later row of the
+ * path until it is (review P1-2: the ingester drops a path at merge, main_sync lags up to 30 min).
+ * The accept reads it in SQL, in its own transaction (ACCEPT_UPSERT): 'pr_ledger_unknown' while no generation is
+ * complete, its through_at is more than PR_LEDGER_MAX_LAG_MS (60 min) behind now, or is before the receipt was received.
+ * Old generations' rows are never read again (left in place; nothing deletes them in a batch).
  */
 export const PR_LEDGER_SCHEMA = [
-  `CREATE TABLE IF NOT EXISTS pr_ledger (path TEXT PRIMARY KEY, filing_at TEXT, pr INTEGER, through_at TEXT NOT NULL, updated_at TEXT NOT NULL)`,
+  `CREATE TABLE IF NOT EXISTS pr_ledger_g (gen TEXT NOT NULL, path TEXT NOT NULL, filing_at TEXT, pr INTEGER, merged_at TEXT,
+     through_at TEXT NOT NULL, updated_at TEXT NOT NULL, PRIMARY KEY (gen, path)) WITHOUT ROWID`,
 ];
 export const PR_LEDGER_THROUGH_KEY = "pr_ledger_through";
+export const PR_LEDGER_GEN_KEY = "pr_ledger_gen";
+export const PR_LEDGER_SEED_KEY = "pr_ledger_seed_open";
 export const PR_LEDGER_MAX_LAG_MS = 60 * 60_000;
 export const PR_LEDGER_MAX_ROWS = 2000;
+const GEN_RE = /^[A-Za-z0-9_.:-]{1,64}$/;
 let ledgerSchemaDone: WeakSet<object> = new WeakSet();
 export async function ensurePrLedgerSchema(db: D1Like) {
   if (!ledgerSchemaDone.has(db as object)) { await db.batch(PR_LEDGER_SCHEMA.map((s) => db.prepare(s))); ledgerSchemaDone.add(db as object); }
@@ -414,54 +475,92 @@ export async function ensurePrLedgerSchema(db: D1Like) {
 export function resetPrLedgerSchema() { ledgerSchemaDone = new WeakSet(); }
 const isoOk = (x: unknown): x is string => typeof x === "string" && x.length <= 40 && /^\d{4}-\d\d-\d\dT/.test(x) && Number.isFinite(Date.parse(x));
 const iso = (x: string) => new Date(Date.parse(x)).toISOString();
-export type PrLedgerRow = { path: string; filingAt: string | null; pr: number | null };
-/** The put's body, checked: {through_at, rows: [{path, filing_at, pr}]} (filing_at null: none open, pr then ignored;
- *  filing_at set: pr a positive integer); through_at not more than 5 minutes ahead of now. null: refused. */
-export function parsePrLedgerPut(b: Record<string, unknown>, now: Date): { throughAt: string; rows: PrLedgerRow[] } | null {
+export type PrLedgerRow = { path: string; filingAt: string | null; pr: number | null; mergedAt: string | null };
+export type PrLedgerPutBody = { throughAt: string; rows: PrLedgerRow[]; seed: { gen: string; final: boolean } | null };
+/** The put's body, checked: {through_at, rows: [{path, filing_at, pr, merged_at?}], seed?: {gen, final}} (filing_at
+ *  null: none open, pr then ignored unless merged_at; filing_at set: pr a positive integer; merged_at: an ISO time or
+ *  null); through_at not more than 5 minutes ahead of now. null: refused. */
+export function parsePrLedgerPut(b: Record<string, unknown>, now: Date): PrLedgerPutBody | null {
   if (!isoOk(b.through_at) || Date.parse(b.through_at) > now.getTime() + 5 * 60_000) return null;
   if (!Array.isArray(b.rows) || b.rows.length > PR_LEDGER_MAX_ROWS) return null;
+  let seed: PrLedgerPutBody["seed"] = null;
+  if (b.seed !== undefined && b.seed !== null) {
+    const sd = b.seed as Record<string, unknown>;
+    if (typeof sd !== "object" || Array.isArray(sd) || typeof sd.gen !== "string" || !GEN_RE.test(sd.gen) || typeof sd.final !== "boolean") return null;
+    seed = { gen: sd.gen, final: sd.final };
+  }
   const rows: PrLedgerRow[] = [], seen = new Set<string>();
   for (const x of b.rows as unknown[]) {
     if (!x || typeof x !== "object") return null;
     const r = x as Record<string, unknown>;
     if (typeof r.path !== "string" || !PATH_RE.test(r.path) || seen.has(r.path)) return null;
     seen.add(r.path);
-    if (r.filing_at === null || r.filing_at === undefined) { rows.push({ path: r.path, filingAt: null, pr: null }); continue; }
+    if (r.merged_at !== undefined && r.merged_at !== null && !isoOk(r.merged_at)) return null;
+    const mergedAt = isoOk(r.merged_at) ? iso(r.merged_at) : null;
+    if (r.filing_at === null || r.filing_at === undefined) { rows.push({ path: r.path, filingAt: null, pr: null, mergedAt }); continue; }
     if (!isoOk(r.filing_at) || !Number.isSafeInteger(r.pr) || (r.pr as number) <= 0) return null;
-    rows.push({ path: r.path, filingAt: iso(r.filing_at), pr: r.pr as number });
+    rows.push({ path: r.path, filingAt: iso(r.filing_at), pr: r.pr as number, mergedAt });
   }
-  return { throughAt: iso(b.through_at), rows };
+  return { throughAt: iso(b.through_at), rows, seed };
 }
-/** Applies a put in one batch: each row only over an older one; through_at kept as the latest seen. */
-export async function prLedgerPut(db: D1Like, put: { throughAt: string; rows: PrLedgerRow[] }, now: Date): Promise<{ applied: number; throughAt: string }> {
+/**
+ * Applies a put in ONE batch (see above). {applied: rows changed, throughAt: the complete generation's, gen, seeded:
+ * whether a generation is complete} or {error: pr_ledger_not_seeded (a delta before any seed) | pr_ledger_seed_stale (a
+ * seed gen at or below the complete one)}.
+ */
+export async function prLedgerPut(db: D1Like, put: PrLedgerPutBody, now: Date):
+  Promise<{ applied: number; throughAt: string | null; gen: string | null; seeded: boolean } | { error: string }> {
   await ensurePrLedgerSchema(db);
-  const nowIso = now.toISOString();
-  const stmts: D1Stmt[] = put.rows.map((r) => db.prepare(
-    `INSERT INTO pr_ledger (path, filing_at, pr, through_at, updated_at) VALUES (?1, ?2, ?3, ?4, ?5)
-     ON CONFLICT (path) DO UPDATE SET filing_at = excluded.filing_at, pr = excluded.pr, through_at = excluded.through_at, updated_at = excluded.updated_at
-     WHERE julianday(excluded.through_at) > julianday(pr_ledger.through_at)`,
-  ).bind(r.path, r.filingAt, r.pr, put.throughAt, nowIso));
-  stmts.push(db.prepare(
-    `INSERT INTO sub_meta (k, v) VALUES (?1, ?2) ON CONFLICT (k) DO UPDATE SET v = excluded.v WHERE julianday(excluded.v) > julianday(sub_meta.v)`,
-  ).bind(PR_LEDGER_THROUGH_KEY, put.throughAt));
-  stmts.push(db.prepare("SELECT v FROM sub_meta WHERE k = ?").bind(PR_LEDGER_THROUGH_KEY));
+  const nowIso = now.toISOString(), stmts: D1Stmt[] = [];
+  const meta = (k: string) => `(SELECT v FROM sub_meta WHERE k = '${k}')`;
+  // (a seed's guard: its gen above the complete one; a delta's: a generation complete)
+  const guard = put.seed ? `NOT EXISTS (SELECT 1 FROM sub_meta WHERE k = '${PR_LEDGER_GEN_KEY}' AND v >= ?6)` : `${meta(PR_LEDGER_GEN_KEY)} IS NOT NULL`;
+  const keepMerge = `CASE WHEN excluded.merged_at IS NOT NULL AND (pr_ledger_g.merged_at IS NULL OR ${mergePassed("pr_ledger_g.merged_at")}
+      OR julianday(excluded.merged_at) >= julianday(pr_ledger_g.merged_at)) THEN excluded.merged_at
+    WHEN pr_ledger_g.merged_at IS NOT NULL AND NOT ${mergePassed("pr_ledger_g.merged_at")} THEN pr_ledger_g.merged_at ELSE excluded.merged_at END`;
+  const upsert = (gen: string) => `INSERT INTO pr_ledger_g (gen, path, filing_at, pr, merged_at, through_at, updated_at)
+      SELECT ${gen}, ?1, ?2, ?3, ?7, ?4, ?5 WHERE ${guard} AND ${gen} IS NOT NULL
+    ON CONFLICT (gen, path) DO UPDATE SET filing_at = excluded.filing_at, pr = excluded.pr, merged_at = ${keepMerge},
+      through_at = excluded.through_at, updated_at = excluded.updated_at
+    WHERE julianday(excluded.through_at) > julianday(pr_ledger_g.through_at)`;
+  const gens = put.seed ? ["?6"] : [meta(PR_LEDGER_GEN_KEY), meta(PR_LEDGER_SEED_KEY)];
+  for (const r of put.rows) for (const g of gens) {
+    stmts.push(db.prepare(upsert(g)).bind(r.path, r.filingAt, r.pr, put.throughAt, nowIso, put.seed?.gen ?? null, r.mergedAt));
+  }
+  const nRows = stmts.length;
+  if (put.seed) {
+    if (!put.seed.final) {
+      stmts.push(db.prepare(`INSERT INTO sub_meta (k, v) SELECT ?1, ?2 WHERE NOT EXISTS (SELECT 1 FROM sub_meta WHERE k = ?3 AND v >= ?2)
+        ON CONFLICT (k) DO UPDATE SET v = excluded.v`).bind(PR_LEDGER_SEED_KEY, put.seed.gen, PR_LEDGER_GEN_KEY));
+    } else {
+      // the last chunk: the generation complete, through_at its own (whatever the older one's), the seed no longer open
+      const ok = `EXISTS (SELECT 1 FROM sub_meta WHERE k = '${PR_LEDGER_SEED_KEY}' AND v = ?2) AND NOT EXISTS (SELECT 1 FROM sub_meta WHERE k = '${PR_LEDGER_GEN_KEY}' AND v >= ?2)`;
+      stmts.push(
+        db.prepare(`INSERT INTO sub_meta (k, v) SELECT ?1, ?3 WHERE ${ok} ON CONFLICT (k) DO UPDATE SET v = excluded.v`).bind(PR_LEDGER_THROUGH_KEY, put.seed.gen, put.throughAt),
+        db.prepare(`INSERT INTO sub_meta (k, v) SELECT ?1, ?2 WHERE ${ok} ON CONFLICT (k) DO UPDATE SET v = excluded.v`).bind(PR_LEDGER_GEN_KEY, put.seed.gen),
+        db.prepare("DELETE FROM sub_meta WHERE k = ?1 AND v = ?2 AND EXISTS (SELECT 1 FROM sub_meta WHERE k = ?3 AND v = ?2)").bind(PR_LEDGER_SEED_KEY, put.seed.gen, PR_LEDGER_GEN_KEY),
+      );
+    }
+  } else {
+    stmts.push(db.prepare(
+      `INSERT INTO sub_meta (k, v) SELECT ?1, ?2 WHERE ${meta(PR_LEDGER_GEN_KEY)} IS NOT NULL
+       ON CONFLICT (k) DO UPDATE SET v = excluded.v WHERE julianday(excluded.v) > julianday(sub_meta.v)`,
+    ).bind(PR_LEDGER_THROUGH_KEY, put.throughAt));
+  }
+  stmts.push(db.prepare(`SELECT ${meta(PR_LEDGER_GEN_KEY)} AS gen, ${meta(PR_LEDGER_THROUGH_KEY)} AS through, ${meta(PR_LEDGER_SEED_KEY)} AS seed`));
+  // (refused before anything is written when the state says so; the statements' own guards hold if it changed meanwhile)
+  const pre = await db.prepare(`SELECT ${meta(PR_LEDGER_GEN_KEY)} AS gen, ${meta(PR_LEDGER_SEED_KEY)} AS seed`).first<{ gen: string | null; seed: string | null }>();
+  if (!put.seed && !pre?.gen) return { error: "pr_ledger_not_seeded" };
+  if (put.seed && pre?.gen && pre.gen >= put.seed.gen) return { error: "pr_ledger_seed_stale" };
+  if (put.seed?.final) {
+    // (the seed open, in the same batch, before its final statements: a seed of one chunk too)
+    stmts.splice(nRows, 0, db.prepare(`INSERT INTO sub_meta (k, v) SELECT ?1, ?2 WHERE NOT EXISTS (SELECT 1 FROM sub_meta WHERE k = ?3 AND v >= ?2)
+      ON CONFLICT (k) DO UPDATE SET v = excluded.v`).bind(PR_LEDGER_SEED_KEY, put.seed.gen, PR_LEDGER_GEN_KEY));
+  }
   const res = (await db.batch(stmts)) as { results?: Record<string, unknown>[]; meta?: { changes?: number }; changes?: number | bigint }[];
   // (applied: the rows each upsert changed, from its own result: a count by updated_at also matched an earlier put of
   // the same millisecond, review P2)
-  const applied = res.slice(0, put.rows.length).reduce((n, o) => n + Number(o?.meta?.changes ?? o?.changes ?? 0), 0);
-  return { applied, throughAt: String(res.at(-1)?.results?.[0]?.v ?? put.throughAt) };
-}
-/** AcceptDeps.prLedger over D1: throws (every file 'pr_ledger_unknown') when through_at is unset or stale. */
-export function prLedgerRead(db: D1Like, now: () => Date, maxLagMs = PR_LEDGER_MAX_LAG_MS): PrLedger {
-  return async (paths) => {
-    await ensurePrLedgerSchema(db);
-    const [t, r] = (await db.batch([
-      db.prepare("SELECT v FROM sub_meta WHERE k = ?").bind(PR_LEDGER_THROUGH_KEY),
-      db.prepare("SELECT path, filing_at FROM pr_ledger WHERE path IN (SELECT value FROM json_each(?))").bind(JSON.stringify(paths)),
-    ])) as { results?: Record<string, unknown>[] }[];
-    const through = Date.parse(String(t.results?.[0]?.v ?? ""));
-    if (!Number.isFinite(through) || now().getTime() - through > maxLagMs) throw new Error("pr_ledger_stale");
-    const got = new Map((r.results ?? []).map((x) => [String(x.path), typeof x.filing_at === "string" ? x.filing_at : null] as const));
-    return new Map<string, string | null>(paths.map((p): [string, string | null] => [p, got.get(p) ?? null]));
-  };
+  const applied = res.slice(0, nRows).reduce((n, o) => n + Number(o?.meta?.changes ?? o?.changes ?? 0), 0);
+  const st = res.at(-1)?.results?.[0] ?? {};
+  return { applied, throughAt: typeof st.through === "string" && st.gen ? st.through : null, gen: typeof st.gen === "string" ? st.gen : null, seeded: typeof st.gen === "string" };
 }
