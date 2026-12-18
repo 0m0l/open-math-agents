@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Synthetic main, no network, no Lean. Exercise the hook independently of signatures.
 set -euo pipefail
-unset BATCH_HF_HOLD
+unset BATCH_HF_HOLD BATCH_HF_CAMPAIGN_SHA256 BATCH_HF_INDEX_SHA256 BATCH_HF_LOCAL_HOLD
 repo=$(cd "$(dirname "$0")/.." && pwd)
 T=$(mktemp -d)
 trap 'rm -rf "$T"' EXIT
@@ -102,6 +102,60 @@ printf '42 %s m1\n43 %s m2\n44 %s m3\n' "$H" "$M" "$H" > "$BC/open.txt"
 printf 'm1\t%s\t1\t1\tproofs/a.lean\t1\nm2\t%s\t2\t1\tproofs/a.lean\t1\nm3\t%s\t3\t1\tproofs/b.lean\t1\n' \
     "$H" "$M" "$H" > "$BC/meta.tsv"
 [[ $(pick 2) == "42 $H m1" ]]
+# Receipt delivery can only use an ordinary, currently available filing.
+(
+  export BATCH_HF_HOLD="|43@$M|"
+  [[ -z $(pick 0 receipt) ]]   # 42 filed first on this same path
+  export BATCH_HF_HOLD="|42@$H|"
+  [[ $(pick 0 receipt) == "42 $H m1" && $(pick 0) == "44 $H m3" ]]
+  printf '%s\n42\t%s\n' "$(date -u +%s)" "$H" > "$BATCH_CENSUS/green-queue.tsv"
+  [[ -z $(pick 0 receipt) && -z $(pick 2 receipt) ]]
+  rm "$BATCH_CENSUS/green-queue.tsv"
+  printf '1970-01-01T00:15:02Z\n' > "$BATCH_CENSUS/cursor"
+  BATCH_HF_HOLD="|44@$H|"
+  [[ -z $(pick 0 receipt) && $(pick 1) == "42 $H m1" ]]
+  BATCH_HF_HOLD="|42@$H|"
+  [[ $(pick 0 receipt) == "42 $H m1" ]]
+  rm "$BATCH_CENSUS/cursor"
+  LANE_ITEM[1]="43 $M m2"
+  [[ -z $(pick 0 receipt) ]]
+  unset "LANE_ITEM[1]"
+  printf '42\t%s\n' "$H" > "$BC/reviewed.tsv"
+  [[ -z $(pick 0 receipt) ]]
+  rm "$BC/reviewed.tsv"
+  printf '42\t%s\t1\tfailed\n' "$H" > "$BC/done.tsv"
+  [[ -z $(pick 0 receipt) ]]
+  : > "$BC/done.tsv"
+  printf '42\t%s\n' "$H" > "$BC/deferred.tsv"
+  [[ -z $(pick 0 receipt) ]]
+  rm "$BC/deferred.tsv"
+  export BATCH_HF_MODE=reuse BATCH_HF_CAMPAIGN_SHA256="$(printf '%064x' 1)"
+  export BATCH_DESCRIBE_MAX=2
+  printf '1 %s a\n2 %s b\n42 %s c\n42 %s d\n' "$H" "$M" "$M" "$H" > "$BC/new.txt"
+  describe_window
+  [[ $(cat "$BC/new.txt") == "$(printf '1 %s a\n2 %s b\n42 %s d' "$H" "$M" "$H")" ]]
+  # Missing packet, mismatched head, read error and local early verdict are
+  # all non-decisions. The receipt opportunity never enters a Lean lane.
+  prepare() { fixture "$1"; : > "$1/root/tools/hf_scope.txt"; return "${PREPARE_RC:-1}"; }
+  sandbox() { touch "$T/compiled"; }
+  record() { touch "$T/record"; }
+  sed "s/ m1$/ $M/" "$BC/open.txt" > "$T/known"
+  mv "$T/known" "$BC/open.txt"
+  sed "s/^m1/$M/" "$BC/meta.tsv" > "$T/known"
+  mv "$T/known" "$BC/meta.tsv"
+  for kind in hold wrong reject error; do
+    HF_TEST_KIND=$kind hf_delivery_tick
+    [[ -s $BC/hf-wait.tsv && ! -e $T/compiled && ! -e $T/record ]]
+    : > "$BC/hf-wait.tsv"
+  done
+  PREPARE_RC=0 HF_TEST_KIND=ok hf_delivery_tick
+  [[ -s $BC/hf-wait.tsv && ! -e $T/compiled && ! -e $T/record ]]
+  : > "$BC/hf-wait.tsv"
+  sed "s/ $M$/ m1/" "$BC/open.txt" > "$T/known"
+  mv "$T/known" "$BC/open.txt"
+  sed "s/^$M/m1/" "$BC/meta.tsv" > "$T/known"
+  mv "$T/known" "$BC/meta.tsv"
+)
 hf_hold 42 "$H" "$W"
 [[ $(pick 2) == "44 $H m3" && ! -s $BC/done.tsv && ! -s $BC/verdicts.jsonl ]]
 sed 's/ m1$/ refreshed/' "$BC/open.txt" > "$T/refresh"
@@ -114,6 +168,90 @@ printf '42\t%s\t1\n' "$H" > "$BC/hf-wait.tsv"
 hf_hold 42 "$M" "$W"
 [[ $(pick 2) == "42 $H m1" ]]
 
+# Indexed runs never dispatch a held revision to a different owner. All
+# normal ordering, settled, green, review and active-lane checks still apply.
+(
+  fixture "$W"
+  : > "$W/root/tools/hf_scope.txt"
+  export BATCH_HF_HOLD="|42@$H|43@$M|44@$H|" BATCH_HF_MODE=reuse
+  export BATCH_HF_INDEX_SHA256="$(printf '%064x' 8)" BATCH_HF_LOCAL_HOLD="|43@$M|"
+  [[ -z $(pick 0 receipt) ]]
+  HF_TEST_KIND=ok expect 20 42 "$H" worker 0
+  export BATCH_HF_LOCAL_HOLD="|42@$H|"
+  BATCH_HF_CAMPAIGN_SHA256="$BATCH_HF_INDEX_SHA256" HF_TEST_KIND=ok expect 20 42 "$H" worker 0
+  HF_TEST_KIND=ok expect 0 42 "$H" worker 0
+  rm "$W/verdict.json"
+  [[ $(pick 0 receipt) == "42 $H m1" ]]
+  printf '%s\n42\t%s\n' "$(date -u +%s)" "$H" > "$BATCH_CENSUS/green-queue.tsv"
+  [[ -z $(pick 0 receipt) ]]
+  rm "$BATCH_CENSUS/green-queue.tsv"
+  LANE_ITEM[1]="43 $M m2"
+  [[ -z $(pick 2 receipt) ]]
+  unset "LANE_ITEM[1]"
+  printf '42\t%s\n' "$H" > "$BC/reviewed.tsv"
+  [[ -z $(pick 0 receipt) ]]
+  rm "$BC/reviewed.tsv"
+  printf '1970-01-01T00:15:02Z\n' > "$BATCH_CENSUS/cursor"
+  BATCH_HF_LOCAL_HOLD="|44@$H|"
+  [[ -z $(pick 0 receipt) ]]
+  rm "$BATCH_CENSUS/cursor"
+  # 42 was already tried, 43 is a later filing on that same file. 44
+  # must get its own first opportunity before a second attempt on 42.
+  export BATCH_HF_LOCAL_HOLD="$BATCH_HF_HOLD"
+  printf '42\t%s\t1\tproofs/a.lean\n' "$H" > "$BC/hf-wait.tsv"
+  [[ $(pick 0 receipt) == "44 $H m3" && $(pick 2) == "42 $H m1" ]]
+  printf '44\t%s\t2\tproofs/b.lean\n' "$H" >> "$BC/hf-wait.tsv"
+  [[ $(pick 0 receipt) == "42 $H m1" ]]
+  : > "$BC/hf-wait.tsv"
+)
+# Only a local exact head can extend the ordinary 400 rows. A malformed
+# remainder cannot suppress or reorder any ordinary row.
+(
+  export BC="$T/windows" BATCH_HF_MODE=reuse BATCH_HF_INDEX_SHA256="$(printf '%064x' 8)"
+  export BATCH_HF_HOLD='|' BATCH_HF_LOCAL_HOLD='|'
+  mkdir "$BC"
+  for ((n=1; n<=500; n++)); do
+    printf '%d %040x %040x\n' "$n" "$n" "$((n+1000))"
+    if (( n>400 )); then
+      printf -v head '%040x' "$n"
+      BATCH_HF_HOLD+="$n@$head|"
+      if (( n>452 )); then BATCH_HF_LOCAL_HOLD+="$n@$head|"; fi
+    fi
+  done > "$BC/all"
+  head -n 400 "$BC/all" > "$BC/ordinary"
+  verify_window() {
+    : > "$BC/describe_tried.txt"
+    describe_window
+    head -n 400 "$BC/new.txt" | cmp - "$BC/ordinary"
+    [[ $(wc -l < "$BC/new.txt") -eq $1 ]]
+  }
+  cp "$BC/all" "$BC/new.txt"; verify_window 448
+  tail -n 48 "$BC/new.txt" | cmp - <(tail -n 48 "$BC/all")
+  cp "$BC/all" "$BC/new.txt"; BATCH_HF_LOCAL_HOLD='|' verify_window 400
+  cp "$BC/all" "$BC/new.txt"; BATCH_HF_LOCAL_HOLD="$BATCH_HF_HOLD" verify_window 400
+  cp "$BC/all" "$BC/new.txt"; BATCH_HF_HOLD="|499@$(printf '%040x' 499)|500@$M|" verify_window 401
+  cp "$BC/all" "$BC/new.txt"; tail -1 "$BC/all" >> "$BC/new.txt"; verify_window 400
+  cp "$BC/all" "$BC/new.txt"; echo '501 invalid' >> "$BC/new.txt"; verify_window 400
+)
+# Bound bursts even on a busy runner. Yield to completed lanes, shutdown,
+# empty eligibility or the original one-packet mode.
+(
+  declare -A LANE_PID=([1]=$$)
+  export BC="$T/burst" BATCH_HF_INDEX_SHA256="$(printf '%064x' 8)"
+  mkdir "$BC"
+  BATCH_DEADLINE=$(( EPOCHSECONDS + 60 ))
+  busy() { echo "${ACTIVE:-1}"; }
+  hf_delivery_tick() { HF_RECEIPT_SELECTED=${AVAILABLE:-1}; count=$(( count+1 )); }
+  check_wave() { count=0; hf_delivery_wave; [[ $count == "$1" ]]; }
+  check_wave 4
+  AVAILABLE=0 check_wave 1
+  ACTIVE=0 check_wave 1
+  BATCH_HF_INDEX_SHA256='' check_wave 1
+  LANE_PID[1]=999999999
+  check_wave 1
+  LANE_PID[1]=$$
+  touch "$BC/stop"; check_wave 1
+)
 # Drive the actual worker. A hold creates no verdict, a verified acceptance
 # reaches record exactly once, and neither path starts the original sandbox.
 export BATCH_DEADLINE=$(( $(date +%s) + 60 ))
@@ -166,4 +304,5 @@ grep -Fq 'vars.BATCH_HF_HOLD' "$repo/.github/workflows/check-proof.yml"
 grep -Fq 'github.event.pull_request.head.sha' "$repo/.github/workflows/check-proof.yml"
 grep -Fq 'BATCH_HF_HOLD:' "$repo/.github/workflows/batch-pr.yml"
 grep -Fq 'BATCH_HF_HOLD:' "$repo/.github/workflows/batch-check.yml"
+grep -Fq 'vars.BATCH_HF_CAMPAIGN_SHA256' "$repo/.github/workflows/batch-check.yml"
 echo "HF gate routes, fail-closed holds, priority and worker reuse passed."
