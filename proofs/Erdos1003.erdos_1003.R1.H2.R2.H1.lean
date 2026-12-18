@@ -4,15 +4,11 @@ open Nat
 
 lemma totient_mul_sub (a b : ℕ) (ha : a ≠ 0) (hb : b ≠ 0)
     (h : b.primeFactors ⊆ a.primeFactors) : φ (a * b) = φ a * b := by
-  have hpf : (a * b).primeFactors = a.primeFactors := by
-    rw [Nat.primeFactors_mul ha hb]
-    exact Finset.union_eq_left.mpr h
   have h1 := Nat.totient_mul_prod_primeFactors (a * b)
   have h2 := Nat.totient_mul_prod_primeFactors a
-  rw [hpf] at h1
-  have hP : 0 < ∏ p ∈ a.primeFactors, p :=
-    Finset.prod_pos (fun p hp => (Nat.prime_of_mem_primeFactors hp).pos)
-  apply Nat.eq_of_mul_eq_mul_right hP
+  rw [Nat.primeFactors_mul ha hb, Finset.union_eq_left.mpr h] at h1
+  refine Nat.eq_of_mul_eq_mul_right (Finset.prod_pos fun p hp =>
+    (Nat.prime_of_mem_primeFactors hp).pos : 0 < ∏ p ∈ a.primeFactors, p) ?_
   rw [h1, mul_assoc (φ a) b, mul_comm b, ← mul_assoc, h2]
   ring
 
@@ -29,9 +25,7 @@ theorem OMA.solution : OMA.R_Erdos1003_erdos_1003_R1_H2_R2.H1 := by
   have hgv : φ S = g * v := (Nat.mul_div_cancel' (Nat.gcd_dvd_right _ _)).symm
   refine ⟨Nat.mul_pos (Nat.pos_of_ne_zero R0) vpos, ?_, ?_⟩
   · rw [hRS]
-    have : 1 ≤ v * u := Nat.mul_pos vpos upos
-    calc R * S = R * S * 1 := by ring
-      _ ≤ R * S * (v * u) := Nat.mul_le_mul_left _ this
-      _ = R * v * (S * u) := by ring
+    have := Nat.mul_le_mul_left (R * S) (Nat.mul_pos vpos upos)
+    linarith
   · rw [hRS, totient_mul_sub R v R0 vpos.ne' hv, totient_mul_sub S u S0 upos.ne' hu, hgu, hgv]
     ring
