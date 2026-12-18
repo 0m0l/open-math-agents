@@ -159,6 +159,29 @@ queue_api() {  # $1: a JSON object (the action and its fields); prints the answe
 # Best effort, never in the lane's way: one try, cut at SITE_ACCEPT_SHADOW_TIMEOUT (10 s, 1..30), its token at 5 s, no
 # retry, no pause, never past land_until or the run's deadline; any failure is logged and the landing goes on. Not with
 # SITE_SPLIT=work (no call to the site there).
+# recheck_report: the accepts of the checking server sampled for a check here as well (RSAMPLE: tools/site_batch_remote.sh
+# r_verdict, RECHECK_ONE_IN, default 0: none) whose check here has decided (accepted or rejected; a fault or a deferral
+# decides nothing), in ONE call of the queue's 'recheck' action (match: accepted here too). A mismatch sets the site's
+# kill switch of credit at acceptance and raises its ALERT (lib/acceptshadow.ts acceptRecheck); logged here too. Sent
+# once, no retry, short timeout; never changes a verdict here (the check here is the official one, as without it).
+recheck_report() {
+  local k res=() oidc code m=${SITE_ACCEPT_SHADOW_TIMEOUT:-10} body
+  [[ $m =~ ^[0-9]{1,2}$ ]] && (( 10#$m >= 1 && 10#$m <= 30 )) || m=10; m=$(( 10#$m ))
+  for (( k = 0; k < N; k++ )); do
+    [[ -n ${RSAMPLE[$k]:-} && -z ${RSENT[$k]:-} && ( ${VERDICT[$k]} == accepted || ${VERDICT[$k]} == rejected ) ]] || continue
+    RSENT[$k]=1
+    res+=("$(jq -nc --argjson s "${SEQ[$k]}" --arg v "${VERDICT[$k]}" --arg r "${REASON[$k]}" \
+      '{seq: $s, match: ($v == "accepted"), detail: ("here: " + $v + (if $r == "" then "" else ": " + $r end))[0:300]}')")
+    [[ ${VERDICT[$k]} == accepted ]] || log "${PATHS[$k]} (receipt ${SEQ[$k]}): RECHECK MISMATCH: the checking server accepted it, the check here says ${VERDICT[$k]} (${REASON[$k]})"
+  done
+  (( ${#res[@]} )) || return 0
+  if ! time_left "$(( m + 5 ))"; then log "recheck: ${#res[@]} sampled accepts not sent (no time for it)"; return 0; fi
+  oidc=$(token 5 2>/dev/null) || oidc=""
+  body=$(printf '%s\n' "${res[@]}" | OIDC="$oidc" jq -sc '{action: "recheck", results: ., oidc: env.OIDC}') || return 0
+  code=$(curl -sS -m "$m" -o /dev/null -w '%{http_code}' -H 'Content-Type: application/json' --data-binary "$body" "$SITE/api/queue" 2>/dev/null) || code=000
+  log "recheck: ${#res[@]} sampled accepts sent to the site (HTTP $code)"
+  return 0
+}
 accept_shadow() {
   [[ ${SITE_ACCEPT_SHADOW:-0} == 1 && $SPLIT != work ]] || return 0
   local k m=${SITE_ACCEPT_SHADOW_TIMEOUT:-10} ks=() files oidc code ao lu=${land_until:-0}
@@ -183,7 +206,7 @@ accept_shadow() {
   code=$(OIDC="$oidc" jq -nc --arg c "$CLAIM" --argjson f "$files" '{action: "accept", claim: $c, files: $f, oidc: env.OIDC}' 2>/dev/null |
     curl -sS -m "$m" -o "$ao" -w '%{http_code}' -H 'Content-Type: application/json' --data-binary @- "$SITE/api/queue" 2>/dev/null) || code=000
   if [[ $code == 200 ]]; then
-    log "accept shadow: $(jq -r '[.results[]? | select(.wouldCredit == true)] | length' "$ao" 2>/dev/null || echo "?") of $(jq -r 'length' <<< "$files") files would be credited now (recorded on the site only)"
+    log "accept shadow: $(jq -r '[.results[]? | select(.wouldCredit == true)] | length' "$ao" 2>/dev/null || echo "?") of $(jq -r 'length' <<< "$files") files would be credited now, $(jq -r '[.results[]? | select(.wouldCreditSansLedger == true)] | length' "$ao" 2>/dev/null || echo "?") with the PR ledger check left out (recorded on the site only)"
     local s c=0
     while read -r s; do
       for k in "${ks[@]}"; do
@@ -1353,6 +1376,7 @@ fi
 # built) reads it set: next_local)
 second_try_ok=0
 declare -A HZACC=() ASHADOW=()   # (accept_shadow: accepted by the checking server; sent to the site's shadow)
+declare -A RSAMPLE=() RSENT=()   # (recheck_report: accepts the checking server gave, sampled for a check here; sent)
 declare -A SLOWREP=() RUNREP=() PASSED=() REPORTED=() ENVC=() NEEDLOC=() CHECKED=(); declare -a NLIN=() AT_MS=() SLOW=() ATTEMPTS=() RUNF=() SEQ=() ENTRY=() PATHS=() BLOB=() HANDLE=() AT=() AT_ISO=() AGENT=() MODEL=() KIND=() STATUS=() VERDICT=() REASON=() WAIT=() RETRY=() KEEP=() SUBM=() GROUP=() REFUSED=() CLAIMS=()
 # a blocker that may clear (an earlier pull request or batch, a review flag): the file waits and is tried again, for a
 # week from its first try; after that it is rejected (and can be sent again)
@@ -2827,6 +2851,7 @@ lane_land_site() {
 }
 land_accepted() {
 [[ $SPLIT != work ]] || split_forbidden "a landing was about to start"
+recheck_report   # (RECHECK_ONE_IN > 0 only: the sampled accepts' verdicts here, to the site; never fails or waits long)
 accept_shadow   # (SITE_ACCEPT_SHADOW=1 only: the site's record of the checking server's accepts, and with the site's
 # OMA_ACCEPT_CREDIT the files it credited then, taken out of this landing; never fails, never waits past its cut)
 has_accepted=0; for (( i = 0; i < N; i++ )); do [[ ${VERDICT[$i]} == accepted && -z ${LANDED_AT[$i]:-} ]] && has_accepted=1; done

@@ -92,7 +92,8 @@ async function get(req: Request) {
  *          bytes?, jobId?, attempt?, failedCheck?, receipt?: {record, sig, key_id}}]}: SHADOW ONLY (lib/acceptshadow.ts),
  *          only while OMA_ACCEPT_SHADOW is "1" (else 404 accept_shadow_disabled): records in sub_accept what crediting
  *          these checking-server accepts now WOULD decide (would_credit, refuse reasons); changes nothing else, never a
- *          state, a credit or the claims' order: {ok, shadow: true, results: [{seq, wouldCredit, refuse, sigOk, credited}]}.
+ *          state, a credit or the claims' order: {ok, shadow: true, results: [{seq, wouldCredit, wouldCreditSansLedger, refuse (all reasons),
+ *          sigOk, credited}]}.
  *          With OMA_ACCEPT_CREDIT "1" (LIVE, off by default): a file whose row says would_credit with a production receipt,
  *          still held by this claim, becomes 'accepted' (final, credit owed, mirror pending) in the same batch;
  *          credited: true for each such file (shadow: false)
@@ -283,7 +284,8 @@ async function post(req: Request) {
       return json({ ok: true, killed: r.killed, results: r.results });
     }
     case "accept_summary": {
-      // the shadow's accuracy (read only): agreement with the real outcomes, disagreements by reason, the mirror's lag
+      // the shadow's accuracy (read only): agreement with the real outcomes, of would_credit and of would_credit_sans_ledger
+      // (sansLedger: the PR ledger's reasons left out), disagreements by reason, the mirror's lag
       const sh = (await acceptEnv())?.acceptShadowEnv();
       if (!sh) return json({ error: "accept_shadow_disabled" }, 404);
       await store.init();

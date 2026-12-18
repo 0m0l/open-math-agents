@@ -718,6 +718,13 @@ r_verdict() {
       # pass); only a pass of what this claim meant to check: its prerequisites and own path at env_commit those of
       # START or this claim (r_ctx_rej, as for a rejection), else its counts stay (an accept plan() then refuses with
       # r_ctx_same, a context never meant, is no pass)
+      # (RECHECK_ONE_IN=N > 0, default 0: off: about one accept in N is checked here as well, through the runner's path
+      # (r_local), and tools/site_batch.sh recheck_report sends the site whether the two verdicts agree (the queue's
+      # 'recheck': a mismatch sets the site's accept kill switch). Such a file is not credited at acceptance. Not with
+      # SITE_SPLIT (the land job checks nothing itself))
+      if [[ -z ${SPLIT:-} && ${RECHECK_ONE_IN:-0} =~ ^[1-9][0-9]{0,5}$ ]] && (( RANDOM % 10#$RECHECK_ONE_IN == 0 )); then
+        RSAMPLE[$i]=1; r_local "$i" "a sampled re-check of the checking server's accept (one in $RECHECK_ONE_IN)"; return
+      fi
       VERDICT[$i]=accepted; REASON[$i]=""; ENVC[$i]=$ec; CHECKED["$i"]=1; HZACC[$i]=1   # (HZACC: tools/site_batch.sh accept_shadow)
       if [[ ${SLOW[$i]} =~ ^[1-9][0-9]*$ || ${RUNF[$i]} =~ ^[1-9][0-9]*$ ]]; then
         if r_ctx_rej "$i" "$ec"; then PASSED[$i]=1

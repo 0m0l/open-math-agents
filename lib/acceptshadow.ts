@@ -11,7 +11,9 @@
  * submitstore.ts acceptCreditStmts); everything above holds for the shadow, and for any file the live path leaves alone.
  *
  * Per file, in ONE D1 transaction (one INSERT ... SELECT per file, all in one batch, the answer read in the same batch),
- * the refuse reasons (would_credit = 1 when there is none; refuse_reason: all of them, comma-joined):
+ * the refuse reasons (would_credit = 1 when there is none; refuse_reason: ALL of them, comma-joined, never just the first;
+ * would_credit_sans_ledger = 1 when there is none but the PR ledger's, earlier_pr and pr_ledger_unknown (ACCEPT_LEDGER_REASONS):
+ * what would happen with the ledger check excluded, the shadow's useful number while the ledger cannot be read):
  *   unsigned, malformed, not_canonical, test_key, unknown_key, key_mismatch, bad_sig, bad_version, bad_alg, expired,
  *   receipt_mismatch    (lib/hzreceipt.ts: the receipt; a missing one is 'unsigned' and the file is still evaluated on
  *                       the lane's fields; a refused receipt's fields are never used, the lane's are)
@@ -57,19 +59,21 @@ export const ACCEPT_SCHEMA = [
      git_blob TEXT, env_commit TEXT, lts_check_commit TEXT, toolchain TEXT, prereqs TEXT NOT NULL DEFAULT '[]',
      bytes INTEGER, job_id TEXT, attempt INTEGER, failed_check TEXT,
      record TEXT, verdict_sig TEXT, key_id TEXT, sig_ok INTEGER NOT NULL DEFAULT 0, accepted_at TEXT NOT NULL,
-     updated_at TEXT NOT NULL, seen INTEGER NOT NULL DEFAULT 1, would_credit INTEGER NOT NULL, refuse_reason TEXT,
+     updated_at TEXT NOT NULL, seen INTEGER NOT NULL DEFAULT 1, would_credit INTEGER NOT NULL, would_credit_sans_ledger INTEGER NOT NULL, refuse_reason TEXT,
      mirror_sha TEXT, mirror_state TEXT, mirror_at TEXT, checker_sha256 TEXT, snapshot_commit TEXT,
      outcome TEXT, outcome_sha TEXT, outcome_reason TEXT, outcome_at TEXT, recheck TEXT, recheck_at TEXT)`,
   `CREATE INDEX IF NOT EXISTS sub_accept_at ON sub_accept (accepted_at)`,
   `CREATE INDEX IF NOT EXISTS sub_accept_open ON sub_accept (seq) WHERE outcome IS NULL`,
-  // the shadow's decision next to what really happened (landed at a sha, or rejected); agree NULL while undecided or
-  // credited at acceptance (no other outcome to compare with)
+  // the shadow's decision next to what really happened (landed at a sha, or rejected); agree (and agree_sans_ledger, the
+  // same for would_credit_sans_ledger) NULL while undecided or credited at acceptance (no other outcome to compare with)
   `CREATE VIEW IF NOT EXISTS sub_accept_vs_outcome AS
-     SELECT a.seq, a.path, a.would_credit, a.refuse_reason, a.accepted_at,
+     SELECT a.seq, a.path, a.would_credit, a.would_credit_sans_ledger, a.refuse_reason, a.accepted_at,
        COALESCE(a.outcome, CASE WHEN q.state IN ('landed', 'rejected') THEN q.state END) AS outcome,
        COALESCE(a.outcome_sha, CASE WHEN q.state = 'landed' THEN q.landed_sha END) AS outcome_sha,
        CASE COALESCE(a.outcome, CASE WHEN q.state IN ('landed', 'rejected') THEN q.state END)
-         WHEN 'landed' THEN a.would_credit = 1 WHEN 'rejected' THEN a.would_credit = 0 END AS agree
+         WHEN 'landed' THEN a.would_credit = 1 WHEN 'rejected' THEN a.would_credit = 0 END AS agree,
+       CASE COALESCE(a.outcome, CASE WHEN q.state IN ('landed', 'rejected') THEN q.state END)
+         WHEN 'landed' THEN a.would_credit_sans_ledger = 1 WHEN 'rejected' THEN a.would_credit_sans_ledger = 0 END AS agree_sans_ledger
      FROM sub_accept a LEFT JOIN sub_queue q ON q.seq = a.seq`,
 ];
 /** The real outcome of each row not decided yet (run in every accept batch): never changes anything but sub_accept. */
@@ -91,7 +95,9 @@ export type AcceptFile = {
   toolchain: string | null; prereqs: unknown; verdict: string | null; receipt: unknown; snapshotCommit: string | null;
   bytes: number | null; jobId: string | null; attempt: number | null; failedCheck: string | null;
 };
-export type AcceptResult = { seq: number; wouldCredit: boolean; refuse: string[]; sigOk: boolean; credited: boolean };
+export type AcceptResult = { seq: number; wouldCredit: boolean; wouldCreditSansLedger: boolean; refuse: string[]; sigOk: boolean; credited: boolean };
+/** The PR intake ledger's reasons: left out of would_credit_sans_ledger (and of acceptSummary's sansLedger). */
+export const ACCEPT_LEDGER_REASONS = ["earlier_pr", "pr_ledger_unknown"] as const;
 
 export function acceptShadowOn(v: unknown): boolean { return String(v ?? "").trim() === "1"; }
 /** OMA_ACCEPT_CREDIT, the LIVE switch (default off; the owner's and Julian's go): "1" only. */
@@ -143,10 +149,13 @@ export function normPrereqs(v: unknown): { path: string; blob: string }[] | null
 // ?17 bytes ?18 job_id ?19 attempt ?20 failed_check ?21 snapshot_commit ?22 checker_sha256 ?23 the earliest open pull
 // request's filing time on the path (PR intake ledger; NULL: none)
 const reason = (cond: string, name: string) => `CASE WHEN ${cond} THEN '${name},' ELSE '' END`;
+// (x.r, the reasons comma-joined, without the ledger's: empty when nothing else refuses)
+const sansLedger = ACCEPT_LEDGER_REASONS.reduce((e, n) => `replace(${e}, ',${n},', ',')`, "(',' || x.r || ',')");
 export const ACCEPT_UPSERT = `INSERT INTO sub_accept (seq, claim, path, sha256, git_blob, env_commit, lts_check_commit, toolchain,
      prereqs, bytes, job_id, attempt, failed_check, record, verdict_sig, key_id, sig_ok, accepted_at, updated_at, seen, would_credit, refuse_reason,
-     snapshot_commit, checker_sha256)
-   SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?17, ?18, ?19, ?20, ?10, ?11, ?12, ?13, ?14, ?14, 1, CASE WHEN x.r = '' THEN 1 ELSE 0 END, NULLIF(x.r, ''), ?21, ?22
+     snapshot_commit, checker_sha256, would_credit_sans_ledger)
+   SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?17, ?18, ?19, ?20, ?10, ?11, ?12, ?13, ?14, ?14, 1, CASE WHEN x.r = '' THEN 1 ELSE 0 END, NULLIF(x.r, ''), ?21, ?22,
+     CASE WHEN trim(${sansLedger}, ',') = '' THEN 1 ELSE 0 END
    FROM (SELECT rtrim(?15 ||
      ${reason("NOT EXISTS (SELECT 1 FROM sub_queue WHERE seq = ?1 AND claim = ?2 AND state = 'claimed' AND claim_until >= ?14)", "not_held")} ||
      ${reason("(SELECT path FROM sub_receipts WHERE seq = ?1) IS NOT ?3", "path_mismatch")} ||
@@ -167,7 +176,7 @@ export const ACCEPT_UPSERT = `INSERT INTO sub_accept (seq, claim, path, sha256, 
      prereqs = excluded.prereqs, bytes = excluded.bytes, job_id = excluded.job_id, attempt = excluded.attempt,
      failed_check = excluded.failed_check, record = excluded.record, verdict_sig = excluded.verdict_sig, key_id = excluded.key_id,
      sig_ok = excluded.sig_ok, updated_at = excluded.updated_at, seen = sub_accept.seen + 1, would_credit = excluded.would_credit,
-     refuse_reason = excluded.refuse_reason, snapshot_commit = excluded.snapshot_commit, checker_sha256 = excluded.checker_sha256
+     would_credit_sans_ledger = excluded.would_credit_sans_ledger, refuse_reason = excluded.refuse_reason, snapshot_commit = excluded.snapshot_commit, checker_sha256 = excluded.checker_sha256
    WHERE sub_accept.mirror_state IS NULL`;   // (a row credited at acceptance is final: never re-evaluated)
 
 export type AcceptDeps = {
@@ -245,11 +254,11 @@ export async function acceptShadow(db: D1Like, claim: string, files: AcceptFile[
   }
   stmts.push(db.prepare(ACCEPT_OUTCOME_FILL).bind(nowIso));
   // (credited: the row is in state 'accepted' now, whether this call or an earlier one made it so: a retry answers the same)
-  stmts.push(db.prepare(`SELECT a.seq, a.would_credit, a.refuse_reason, q.state FROM sub_accept a LEFT JOIN sub_queue q ON q.seq = a.seq
+  stmts.push(db.prepare(`SELECT a.seq, a.would_credit, a.would_credit_sans_ledger, a.refuse_reason, q.state FROM sub_accept a LEFT JOIN sub_queue q ON q.seq = a.seq
       WHERE a.seq IN (SELECT value FROM json_each(?)) ORDER BY a.seq`).bind(JSON.stringify(files.map((f) => f.seq))));
-  const res = (await db.batch(stmts)) as { results?: { seq: number; would_credit: number; refuse_reason: string | null; state: string | null }[] }[];
+  const res = (await db.batch(stmts)) as { results?: { seq: number; would_credit: number; would_credit_sans_ledger: number; refuse_reason: string | null; state: string | null }[] }[];
   return (res.at(-1)?.results ?? []).map((x) => ({
-    seq: Number(x.seq), wouldCredit: Number(x.would_credit) === 1, refuse: x.refuse_reason ? x.refuse_reason.split(",") : [], sigOk: sigOk.get(Number(x.seq)) ?? false,
+    seq: Number(x.seq), wouldCredit: Number(x.would_credit) === 1, wouldCreditSansLedger: Number(x.would_credit_sans_ledger) === 1, refuse: x.refuse_reason ? x.refuse_reason.split(",") : [], sigOk: sigOk.get(Number(x.seq)) ?? false,
     credited: x.state === "accepted",
   }));
 }
@@ -278,12 +287,12 @@ export async function acceptKillRecord(db: D1Like): Promise<string | null> {
 
 /**
  * A runner's re-check of files credited (or that would be credited) at acceptance (the queue's 'recheck' action; the lane
- * re-checks about one in RECHECK_ONE_IN on a runner with the stock tools/check.sh): each result is stored on its row
+ * re-checks about one accept in N through its own checking path when its RECHECK_ONE_IN=N, default 0: none; 100 meant;
+ * tools/site_batch_remote.sh r_verdict, tools/site_batch.sh recheck_report): each result is stored on its row
  * (recheck ok|mismatch); ONE mismatch writes the kill switch's D1 row (sub_meta 'accept_kill': what, when) in the same
  * batch, so every later accept write and mirror call is refused until an operator removes it. Never a credit, a state
  * or points. Returns whether the switch is now set.
  */
-export const RECHECK_ONE_IN = 100;
 export async function acceptRecheck(db: D1Like, items: { seq: number; match: boolean; detail: string }[], now: Date): Promise<{ killed: boolean; results: { seq: number; ok: boolean }[] }> {
   await ensureAcceptSchema(db);
   const nowIso = now.toISOString(), stmts: D1Stmt[] = [];
@@ -305,23 +314,31 @@ export async function acceptRecheck(db: D1Like, items: { seq: number; match: boo
  * rejected), how many agree (would_credit and landed, or refused and rejected), the disagreements by refuse reason
  * (refused but landed: each of its reasons once; would credit but rejected: 'would_credit'), the rows still undecided,
  * and the mirror's lag (accepted_at -> mirror_at: done rows' median and largest, pending rows' count and oldest).
+ * sansLedger: the same agreement for would_credit_sans_ledger (the PR ledger's reasons left out, ACCEPT_LEDGER_REASONS;
+ * its byReason without them), and wouldCredit / wouldCreditSansLedger: how many rows each would credit.
  */
 export async function acceptSummary(db: D1Like, now: Date) {
   await ensureAcceptSchema(db);
   const [g, m] = (await db.batch([
-    db.prepare(`SELECT would_credit, refuse_reason, outcome, COUNT(*) AS n FROM sub_accept_vs_outcome GROUP BY would_credit, refuse_reason, outcome`),
+    db.prepare(`SELECT would_credit, would_credit_sans_ledger, refuse_reason, outcome, COUNT(*) AS n FROM sub_accept_vs_outcome
+      GROUP BY would_credit, would_credit_sans_ledger, refuse_reason, outcome`),
     db.prepare(`SELECT mirror_state, accepted_at, mirror_at FROM sub_accept WHERE mirror_state IS NOT NULL ORDER BY accepted_at LIMIT 5000`),
   ])) as { results?: Record<string, unknown>[] }[];
-  let rows = 0, decided = 0, agree = 0, undecided = 0;
-  const byReason: Record<string, number> = {};
+  let rows = 0, decided = 0, agree = 0, undecided = 0, wouldCredit = 0, wouldCreditSansLedger = 0, agreeSans = 0;
+  const byReason: Record<string, number> = {}, byReasonSans: Record<string, number> = {};
+  const ledgerReason = new Set<string>(ACCEPT_LEDGER_REASONS);
   for (const x of g.results ?? []) {
-    const n = Number(x.n), wc = Number(x.would_credit) === 1, oc = x.outcome as string | null;
+    const n = Number(x.n), wc = Number(x.would_credit) === 1, ws = Number(x.would_credit_sans_ledger) === 1, oc = x.outcome as string | null;
     rows += n;
+    if (wc) wouldCredit += n;
+    if (ws) wouldCreditSansLedger += n;
     if (oc !== "landed" && oc !== "rejected") { undecided += n; continue; }
     decided += n;
-    if ((oc === "landed") === wc) { agree += n; continue; }
-    const reasons = wc ? ["would_credit"] : String(x.refuse_reason ?? "").split(",").filter(Boolean);
-    for (const r of reasons) byReason[r] = (byReason[r] ?? 0) + n;
+    const all = String(x.refuse_reason ?? "").split(",").filter(Boolean);
+    if ((oc === "landed") === wc) agree += n;
+    else for (const r of wc ? ["would_credit"] : all) byReason[r] = (byReason[r] ?? 0) + n;
+    if ((oc === "landed") === ws) agreeSans += n;
+    else for (const r of ws ? ["would_credit"] : all.filter((r) => !ledgerReason.has(r))) byReasonSans[r] = (byReasonSans[r] ?? 0) + n;
   }
   const lags: number[] = [];
   let pending = 0, oldestPendingS: number | null = null;
@@ -332,7 +349,8 @@ export async function acceptSummary(db: D1Like, now: Date) {
   }
   lags.sort((a, b) => a - b);
   return {
-    rows, decided, agree, disagree: decided - agree, undecided, byReason,
+    rows, decided, agree, disagree: decided - agree, undecided, byReason, wouldCredit, wouldCreditSansLedger,
+    sansLedger: { agree: agreeSans, disagree: decided - agreeSans, byReason: byReasonSans },
     mirror: { done: lags.length, medianLagS: lags.length ? lags[Math.floor(lags.length / 2)] : null, maxLagS: lags.length ? lags[lags.length - 1] : null, pending, oldestPendingS },
   };
 }
