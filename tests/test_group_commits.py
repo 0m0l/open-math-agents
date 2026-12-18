@@ -7,10 +7,12 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 import group_commits
+import verify_writer_head
 
 
 class GroupCommitsTest(unittest.TestCase):
@@ -64,7 +66,7 @@ class GroupCommitsTest(unittest.TestCase):
                               capture_output=True, text=True)
 
     def test_filtered_group_push_and_ordinary_fallback(self):
-        self.add_submissions([f"proofs/group-{i}.lean" for i in range(5, 9)])
+        self.add_submissions([f"proofs/group-{i}.lean" for i in range(5, 18)])
         root = Path.cwd()
         writer = root / "base_1"
         self.base.rename(writer)
@@ -85,8 +87,10 @@ class GroupCommitsTest(unittest.TestCase):
         config = (writer / ".git/config").read_bytes()
         # Run the production leader and its result publication, with only the
         # remote and the spool redirected to this private fixture.
-        functions = (ROOT / "tools/git_merge.sh").read_text().split("try_group_build() {", 1)[1]
-        functions = "try_group_build() {" + functions.split("\nfor ROUND in ", 1)[0]
+        source = (ROOT / "tools/git_merge.sh").read_text()
+        ref_retry = source[source.index("REFS_FAIL="):source.index("\nmerge_alone()")]
+        functions = ref_retry + source[source.index("\ntry_group_build()"):source.index("\nfor (( ROUND=")]
+        functions = functions.replace("/tmp/oma-last-group-push", '"$GITHUB_WORKSPACE/last-group-push"')
         work = root / "work_1"
         work.mkdir()
         (work / "base").symlink_to(writer, target_is_directory=True)
@@ -96,6 +100,9 @@ class GroupCommitsTest(unittest.TestCase):
         self.req = spool / "req"
         (spool / "res").mkdir()
         templates = [(self.req / str(i)).read_text().strip().split("\t") for i in range(len(self.heads))]
+        # Production request IDs start with a fixed-width epoch timestamp.
+        for request in self.req.iterdir():
+            request.unlink()
         script = functions + '''
 G="git -C base"; MAXCHAIN=60; RACE="non-fast-forward"; MYREPO=$(git -C base rev-parse --absolute-git-dir)
 ID=(-c user.name=fixture -c user.email=fixture@example.test)
@@ -127,6 +134,15 @@ lead
             (4, "transport-disabled", None),
             (4, "transport-policy", None),
             (4, "transport-permanent", None),
+            (8, "complete-pilot", "filtered"),
+            (8, "expired-pilot", "group"),
+            (17, "complete-pilot", "group"),
+            (8, "transport-complete", "filtered complete-retry"),
+            (8, "transport-complete-changed", None),
+            (8, "transport-complete-fetch-error", None),
+            (8, "transport-complete-disabled-during-fetch", None),
+            (8, "transport-complete-rate-limited", None),
+            (8, "transport-complete-lost-ack", "filtered confirmed-push"),
             (4, "incomplete-pack", "group pack-retry"),
             (4, "missing-source", "group"),
             (3, "use", "index"),
@@ -186,16 +202,24 @@ lead
                     (root / "merger_out.txt").touch()
                     hook = remote / "hooks/pre-receive"
                     hook.write_text("#!/bin/sh\nrm -f hooks/pre-receive\n"
-                                    "echo 'remote detail that stays private' >&2\nexit 1\n")
+                                    "echo 'remote detail that stays private' >&2\n"
+                                    # an object id with 403 in it is not an HTTP 403 (this made the test flaky)
+                                    "echo 'see object 4030c0ffee' >&2\nexit 1\n")
                     hook.chmod(0o755)
-                env = dict(os.environ, GITHUB_WORKSPACE=str(root), Q=str(spool))
+                # These are independent pushes to a local fixture repository.
+                env = dict(os.environ, GITHUB_WORKSPACE=str(root), Q=str(spool), OMA_PUSH_GAP="0")
                 retry_marker = policy / "merger-transport-retry"
                 retry_marker.unlink(missing_ok=True)
+                if case in ("complete-pilot", "expired-pilot"):
+                    switch.write_text("use-small 1 4102444800\n")
+                    until = 1000000000 if case == "expired-pilot" else 4102444800
+                    retry_marker.write_text(f"complete 1 {until}\n")
                 if case.startswith("transport-"):
                     switch.write_text("use 1 4102444800\n")
                     if case != "transport-disabled":
                         until = 1000000000 if case == "transport-expired" else 4102444800
-                        retry_marker.write_text(f"use 1 {until}\n")
+                        retry_mode = "complete" if case.startswith("transport-complete") else "use"
+                        retry_marker.write_text(f"{retry_mode} 1 {until}\n")
                     (root / "merger_out.txt").touch()
                     shim = root / case
                     shim.mkdir()
@@ -203,19 +227,40 @@ lead
                     wrapper.write_text("""#!/bin/sh
 case " $* " in
   *" push "*)
-    echo attempt >> "$PUSH_COUNT"
+    for arg do ref=$arg; done
+    echo "$ref" >> "$PUSH_COUNT"
     count=$(wc -l < "$PUSH_COUNT")
     if [ "$count" -gt 1 ] && [ "$TEST_CASE" = transport-retry ]; then exec "$REAL_GIT" "$@"; fi
+    if [ "$count" -gt 1 ]; then
+      case "$TEST_CASE" in
+        transport-complete|transport-complete-lost-ack)
+          case " $* " in *"--git-dir="*) exit 2 ;; esac
+          "$REAL_GIT" "$@" || exit 1
+          [ "$TEST_CASE" = transport-complete ] && exit 0 ;;
+      esac
+    fi
     if [ "$TEST_CASE" = transport-ack ] || { [ "$TEST_CASE" = transport-double-ack ] && [ "$count" -gt 1 ]; }; then
       "$REAL_GIT" "$@" || exit 1
     fi
     if [ "$TEST_CASE" = transport-stale ]; then "$REAL_GIT" --git-dir="$SERVER" update-ref refs/pull/1/head "$OTHER"; fi
     if [ "$TEST_CASE" = transport-main-moved ]; then "$REAL_GIT" --git-dir="$SERVER" update-ref refs/heads/main "$OTHER"; fi
-    if [ "$TEST_CASE" = transport-policy ]; then echo "RPC failed: HTTP 403" >&2; else echo "RPC failed: connection reset" >&2; fi
+    case "$TEST_CASE" in
+      transport-policy) echo "RPC failed: HTTP 403" >&2 ;;
+      transport-complete-rate-limited) echo "RPC failed: HTTP 429" >&2 ;;
+      *) echo "RPC failed: connection reset" >&2 ;;
+    esac
     exit 1 ;;
+  *" --no-write-fetch-head "*)
+    case "$TEST_CASE" in
+      transport-complete-fetch-error) exit 1 ;;
+      transport-complete-disabled-during-fetch) rm "$GITHUB_WORKSPACE/base/.github/merger-transport-retry" ;;
+      transport-complete-changed) "$REAL_GIT" --git-dir="$SERVER" update-ref refs/pull/1/head "$OTHER" ;;
+    esac ;;
 esac
 exec "$REAL_GIT" "$@"
 """)
+                    if case.startswith("transport-complete"):
+                        switch.write_text("use-small 1 4102444800\n")
                     wrapper.chmod(0o755)
                     env.update(PATH=str(shim) + os.pathsep + env["PATH"], REAL_GIT=shutil.which("git"),
                                PUSH_COUNT=str(shim / "count"), TEST_CASE=case, SERVER=str(remote), OTHER=self.heads[1])
@@ -226,9 +271,10 @@ exec "$REAL_GIT" "$@"
                     fields[0] = str(i + 1)
                     fields[4] = str(os.getpid())
                     fields[6] = str(writer / ".git") if case not in ("missing-source", "missing-slot") else "-"
-                    (self.req / str(i)).write_text("\t".join(fields) + "\n")
+                    (self.req / f"{i:03}").write_text("\t".join(fields) + "\n")
                 run = subprocess.run(["bash", "-u", "-c", script], cwd=target, text=True,
                                      env=env, capture_output=True)
+                self.assertEqual(len(list((spool / "res").iterdir())), count, run.stderr)
                 if small:
                     if case == "small-fallback":
                         server("update-ref", "refs/pull/2/head", self.heads[1])
@@ -244,15 +290,18 @@ exec "$REAL_GIT" "$@"
                     (policy / "merger-group-build").write_text("use 1 4102444800\n")
                 self.assertEqual(run.returncode, 0, run.stderr)
                 if case.startswith("transport-"):
-                    expected = 2 if case in ("transport-retry", "transport-double-ack", "transport-permanent") else 1
-                    self.assertEqual(len((shim / "count").read_text().splitlines()), expected, run.stderr)
-                    if case == "transport-stale":
+                    expected = 2 if case in ("transport-retry", "transport-double-ack", "transport-permanent",
+                                             "transport-complete", "transport-complete-lost-ack") else 1
+                    pushed = (shim / "count").read_text().splitlines()
+                    self.assertEqual(len(pushed), expected, run.stderr)
+                    self.assertEqual(len(set(pushed)), 1, "a retry must use the very same commit")
+                    if case in ("transport-stale", "transport-complete-changed"):
                         server("update-ref", "refs/pull/1/head", self.heads[0])
                     if builder is None:
                         expected_main = self.heads[1] if case == "transport-main-moved" else self.main
                         self.assertEqual(server("rev-parse", "main"), expected_main)
                         for i in range(count):
-                            receipt = spool / "res" / str(i)
+                            receipt = spool / "res" / f"{i:03}"
                             self.assertEqual(receipt.read_text(), "ALONE\t-\n")
                             receipt.unlink()
                         continue
@@ -261,14 +310,15 @@ exec "$REAL_GIT" "$@"
                     self.assertRegex((root / "merger_out.txt").read_text(),
                                      r"^\d\d:\d\d:\d\d writer fallback: 4/4 individual, slot=1, builder=group, reason=other-refusal\n$")
                     for i in range(count):
-                        receipt = spool / "res" / str(i)
+                        receipt = spool / "res" / f"{i:03}"
                         self.assertEqual(receipt.read_text(), "ALONE\t-\n")
                         receipt.unlink()
                     continue
                 self.assertIn("builder=" + builder, run.stderr)
+                self.assertIn(f"slot={target.name.removeprefix('work_')} requests={count}\n", run.stderr)
                 parent = self.main
                 for i, (path, head) in enumerate(zip(self.paths[:count], self.heads[:count], strict=True)):
-                    receipt = spool / "res" / str(i)
+                    receipt = spool / "res" / f"{i:03}"
                     result, commit = receipt.read_text().strip().split("\t")
                     self.assertEqual(result, "OK")
                     self.assertEqual(server("show", "-s", "--format=%P", commit), parent + " " + head)
@@ -327,6 +377,38 @@ exec "$REAL_GIT" "$@"
 
 
 class WriterHeadTest(unittest.TestCase):
+    def test_group_advertisement_requires_a_complete_exact_reply(self):
+        refs = ["refs/heads/main", "refs/pull/21/head", "refs/pull/22/head"]
+        head = "a" * 40
+        main = "b" * 40
+        def entry(oid, ref):
+            return verify_writer_head.packet(f"{oid} {ref}\n".encode())
+        rows = entry(head, refs[1]) + entry(main, refs[0])
+        end = b"0000\n200 application/x-git-upload-pack-result"
+        with patch("verify_writer_head.subprocess.run") as run:
+            def read(body):
+                run.return_value = subprocess.CompletedProcess([], 0, body)
+                return verify_writer_head.advertised_refs("https://github.com/o/r.git", "o/r", refs)
+            self.assertEqual(read(rows + entry(head, "refs/heads/main-old") + end), {refs[0]: main, refs[1]: head})
+            request = run.call_args.kwargs["input"]
+            for ref in refs:
+                self.assertIn(verify_writer_head.packet(f"ref-prefix {ref}\n".encode()), request)
+            for bad in (rows, b"ffff" + rows[4:] + end, rows + entry(head, refs[0]) + end,
+                        rows + entry(head, "refs/pull/999/head") + end, rows + end + b"x"):
+                with self.assertRaises(ValueError):
+                    read(bad)
+
+    def test_only_group_publication_gets_the_longer_read(self):
+        main, head = "refs/heads/main", "refs/pull/21/head"
+        end = b"0000\n200 application/x-git-upload-pack-result"
+        with patch("verify_writer_head.subprocess.run") as run:
+            run.return_value = subprocess.CompletedProcess([], 0, end)
+            for refs, seconds in (([head], 3), ([main], 3), ([head, "refs/pull/21/merge"], 3), ([main, head], 8)):
+                verify_writer_head.advertised_refs("https://github.com/o/r.git", "o/r", refs)
+                command = run.call_args.args[0]
+                self.assertEqual(command[command.index("--max-time") + 1], str(seconds))
+                self.assertEqual(run.call_args.kwargs["timeout"], seconds + 1)
+
     def test_packet_and_fallback_through_writer(self):
         # Deliberately stop at the next writer check. This exercises admission
         # and its ordinary fallback without needing a pushable repository.

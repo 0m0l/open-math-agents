@@ -9,6 +9,8 @@ import Mathlib
 
 namespace OMAmo326123H1
 
+open Nat
+
 /-- If every prime factor of `n > 0` is `1` modulo `M ≥ 2`, then so is `n`. -/
 theorem mod_eq_one_of_prime_factors (M : ℕ) (hM : 2 ≤ M) :
     ∀ n : ℕ, 0 < n → (∀ p : ℕ, p.Prime → p ∣ n → p % M = 1) → n % M = 1 := by
@@ -16,35 +18,28 @@ theorem mod_eq_one_of_prime_factors (M : ℕ) (hM : 2 ≤ M) :
   induction n using Nat.strong_induction_on with
   | _ n ih =>
     intro hn hp
-    rcases Nat.lt_or_ge n 2 with h1 | h1
+    rcases lt_or_ge n 2 with h1 | h1
     · have : n = 1 := by omega
       subst this
-      exact Nat.mod_eq_of_lt (by omega)
-    · have hmin := Nat.minFac_prime (show n ≠ 1 by omega)
-      have hdvd := Nat.minFac_dvd n
-      obtain ⟨k, hk⟩ := hdvd
-      have hkpos : 0 < k := by
-        rcases Nat.eq_zero_or_pos k with h0 | h0
-        · rw [h0, mul_zero] at hk
-          omega
-        · exact h0
+      exact mod_eq_of_lt (by omega)
+    · have hmin := minFac_prime (show n ≠ 1 by omega)
+      obtain ⟨k, hk⟩ := minFac_dvd n
+      have hkpos : 0 < k := pos_of_ne_zero fun h0 => by simp [h0] at hk; omega
       have hklt : k < n := by
         rw [hk]
         have : 2 ≤ n.minFac := hmin.two_le
         nlinarith
       have hk1 : k % M = 1 := ih k hklt hkpos fun p hp' hpk => hp p hp' (by rw [hk]; exact Dvd.dvd.mul_left hpk _)
       have hp1 : n.minFac % M = 1 := hp _ hmin ⟨k, hk⟩
-      rw [hk, Nat.mul_mod, hp1, hk1]
-      exact Nat.mod_eq_of_lt (by omega)
+      rw [hk, mul_mod, hp1, hk1]
+      exact mod_eq_of_lt (by omega)
 
 /-- No odd `n > 1` divides `2 ^ n + 2`: every prime factor `p` of such an `n` has `2 ^ (n - 1) = -1`
 modulo `p`, so with `n - 1 = 2 ^ s m`, `m` odd, the order of `2 ^ m` modulo `p` is `2 ^ (s + 1)`, and
 `p ≡ 1 (mod 2 ^ (s + 1))`; then `n ≡ 1 (mod 2 ^ (s + 1))`, against `2 ^ s ∥ n - 1`. -/
 theorem odd_not_dvd (n : ℕ) (hn1 : 1 < n) (hodd : Odd n) (h : n ∣ 2 ^ n + 2) : False := by
-  obtain ⟨s, m, hm, hsm⟩ := Nat.exists_eq_two_pow_mul_odd (show n - 1 ≠ 0 by omega)
-  have hM : 2 ≤ 2 ^ (s + 1) := by
-    calc 2 = 2 ^ 1 := by norm_num
-      _ ≤ 2 ^ (s + 1) := Nat.pow_le_pow_right (by norm_num) (by omega)
+  obtain ⟨s, m, hm, hsm⟩ := exists_eq_two_pow_mul_odd (show n - 1 ≠ 0 by omega)
+  have hM : 2 ≤ 2 ^ (s + 1) := Nat.le_self_pow (by omega) 2
   have key : ∀ p : ℕ, p.Prime → p ∣ n → p % 2 ^ (s + 1) = 1 := by
     intro p hpp hpn
     haveI := Fact.mk hpp
@@ -56,14 +51,14 @@ theorem odd_not_dvd (n : ℕ) (hn1 : 1 < n) (hodd : Odd n) (h : n ∣ 2 ^ n + 2)
       intro h2
       have h2' : ((2 : ℕ) : ZMod p) = 0 := by exact_mod_cast h2
       have := (ZMod.natCast_eq_zero_iff 2 p).1 h2'
-      have := Nat.le_of_dvd (by norm_num) this
+      have := le_of_dvd (by norm_num) this
       have := hpp.two_le
       omega
     have h1 : (2 : ZMod p) ^ (n - 1) = -1 := by
       have h0 : ((2 ^ n + 2 : ℕ) : ZMod p) = 0 := (ZMod.natCast_eq_zero_iff _ _).2 (hpn.trans h)
       push_cast at h0
       have e : (2 : ZMod p) ^ n = 2 * 2 ^ (n - 1) := by
-        rw [← pow_succ']
+        rw [← _root_.pow_succ']
         congr 1
         omega
       rw [e] at h0
@@ -88,12 +83,12 @@ theorem odd_not_dvd (n : ℕ) (hn1 : 1 < n) (hodd : Odd n) (h : n ∣ 2 ^ n + 2)
     rw [hord] at hdv
     obtain ⟨c, hc⟩ := hdv
     have hp1 : p = 2 ^ (s + 1) * c + 1 := by have := hpp.two_le; omega
-    rw [hp1, Nat.mul_add_mod]
-    exact Nat.mod_eq_of_lt (by omega)
+    rw [hp1, mul_add_mod]
+    exact mod_eq_of_lt (by omega)
   have hn := mod_eq_one_of_prime_factors (2 ^ (s + 1)) hM n (by omega) key
   -- 2 ^ (s + 1) divides n - 1 = 2 ^ s m, so m is even
   have hdvd : 2 ^ (s + 1) ∣ n - 1 := by
-    have := Nat.div_add_mod n (2 ^ (s + 1))
+    have := div_add_mod n (2 ^ (s + 1))
     rw [hn] at this
     exact ⟨n / 2 ^ (s + 1), by omega⟩
   rw [hsm, pow_succ] at hdvd
@@ -103,27 +98,27 @@ theorem odd_not_dvd (n : ℕ) (hn1 : 1 < n) (hodd : Odd n) (h : n ∣ 2 ^ n + 2)
 
 end OMAmo326123H1
 
-open OMAmo326123H1 in
+open Nat OMAmo326123H1 in
 theorem OMA.solution : OMA.R_mo_326123_R1.H1 := by
   intro n hn h hsq
   have h1093 : 1093 ∣ n := (dvd_pow_self 1093 (by norm_num)).trans hsq
   have hn1 : 1 < n := by
-    have := Nat.le_of_dvd hn hsq
+    have := le_of_dvd hn hsq
     omega
   -- 2 has order 364 modulo 1093, and 2 ^ r = -2 there forces r = 183, so n is odd
-  have hmod : (2 ^ n + 2) % 1093 = 0 := Nat.mod_eq_zero_of_dvd (h1093.trans h)
+  have hmod : (2 ^ n + 2) % 1093 = 0 := mod_eq_zero_of_dvd (h1093.trans h)
   have h364 : 2 ^ 364 % 1093 = 1 := by decide +kernel
   have hper : 2 ^ n % 1093 = 2 ^ (n % 364) % 1093 := by
     have e : 2 ^ n = (2 ^ 364) ^ (n / 364) * 2 ^ (n % 364) := by
-      rw [← pow_mul, ← pow_add, Nat.div_add_mod]
-    rw [e, Nat.mul_mod, Nat.pow_mod, h364]
+      rw [← pow_mul, ← pow_add, div_add_mod]
+    rw [e, mul_mod, pow_mod, h364]
     simp
   have hr : (2 ^ (n % 364) + 2) % 1093 = 0 := by
-    rw [Nat.add_mod, ← hper, ← Nat.add_mod]
+    rw [add_mod, ← hper, ← add_mod]
     exact hmod
   have hcheck : ∀ r, r < 364 → (2 ^ r + 2) % 1093 = 0 → r % 2 = 1 := by decide +kernel
   have hodd : Odd n := by
-    have h1 := hcheck (n % 364) (Nat.mod_lt _ (by norm_num)) hr
-    have h2 : n % 364 % 2 = n % 2 := Nat.mod_mod_of_dvd n (by norm_num : 2 ∣ 364)
-    exact Nat.odd_iff.2 (h2 ▸ h1)
+    have h1 := hcheck (n % 364) (mod_lt _ (by norm_num)) hr
+    have h2 : n % 364 % 2 = n % 2 := mod_mod_of_dvd n (by norm_num : 2 ∣ 364)
+    exact odd_iff.2 (h2 ▸ h1)
   exact odd_not_dvd n hn1 hodd h

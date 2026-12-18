@@ -8,6 +8,7 @@ mkdir -p "$ROOT/base/.github" "$ROOT/done" "$ROOT/review-rows"
 cd "$ROOT"
 touch queue.tsv verdicts.log
 source "$repo/tools/merger_workers.sh"
+source "$repo/tools/merger_handoff.sh"
 source "$repo/tools/merger_order.sh"
 source "$repo/tools/merger_pick.sh"
 sed -n '/^budget() {/,/^}/p' "$repo/tools/merger_loop.sh" > budget.sh
@@ -94,12 +95,39 @@ if can_admit_review_slot 3; then exit 1; fi
 OMA_ORDER_MODE=use; ORDER_END=$(( NOW - 1 ))
 if can_admit_review_slot 3; then exit 1; fi
 ORDER_END=$expiry; can_admit_review_slot 3
+declare -A SYNC_PIDS=()
 NEW_CHECKOUT=0
-df() { printf 'heading\nvolume 1 2 %s 4 /\n' "$FREE"; }
+df() {
+  printf 'heading\nvolume 1 2 %s 4 /\n' "$FREE"
+  [[ ${DF_FAIL:-0} = 0 ]]
+}
 FREE=3100
+if can_prepare_review_slot 1; then exit 1; fi
 if can_prepare_review_slot 3; then exit 1; fi
-FREE=5000; can_prepare_review_slot 3
+mkdir -p "$ROOT/base_2"
+if can_prepare_review_slot 2; then exit 1; fi
+NOW=$(( NOW + 1 )); FREE=5000; can_prepare_review_slot 3
 if can_prepare_review_slot 4; then exit 1; fi
+NOW=$(( NOW + 1 )); DF_FAIL=1
+if can_prepare_review_slot 1 || review_disk_fits "$SZ"; then exit 1; fi
+NOW=$(( NOW + 1 )); DF_FAIL=0; FREE=unknown
+if can_prepare_review_slot 2 || review_disk_fits "$SZ"; then exit 1; fi
+NOW=$(( NOW + 1 )); FREE=3172
+can_prepare_review_slot 2; review_disk_fits "$SZ"
+rmdir "$ROOT/base_2"
+# The live dispatcher check is only a reservation. Recheck after acquiring
+# the copy lock so a drop while waiting cannot consume the reserve.
+(
+  sed -n '/^sync_slot() {/,/^}/p' "$repo/tools/merger_loop.sh" > sync.sh
+  source sync.sh
+  flock() { FREE=3171; }
+  copy_review_checkout() { touch "$ROOT/copied"; }
+  if sync_slot 1; then exit 1; fi
+  [[ ! -e "$ROOT/copied" ]]
+  flock() { FREE=3172; }
+  sync_slot 1
+  [[ -f "$ROOT/copied" ]]
+)
 unset -f df
 
 # Alternate two observed windows. A first or stale observation cannot grant
@@ -186,7 +214,7 @@ rem_value=13995; sample 14000; [[ $(cat slots_cap) = 12 ]]
 declare -A SPID=() SLOT_TICKET=() SLOT_HEADS=() SLOT_ROW=() SLOT_FAST=()
 ORDER_DIR="$ROOT/order"; mkdir -p "$ORDER_DIR"
 echo "use $expiry" > "$ROOT/base/.github/merger-review-order"
-ORDER_SEQ=0; ORDER_ROWS="$ROOT/review-rows"; ORDER_BROKEN=0; LAST_ORDER_RETRY=$NOW
+ORDER_SEQ=0; ORDER_ROWS="$ROOT/review-rows"; ORDER_ADMIT_AFTER=0; LAST_ORDER_RETRY=$NOW
 QI=0; LAST_QSAVE=$NOW; START=0; QL=()
 for (( n=1; n<=25; n++ )); do
   printf -v row '%s\t%040d\t1\turl\t2026-01-01T00:00:00Z\tsuccess\tcheck-proof #%s\t' "$n" "$n" "$n"
@@ -194,13 +222,16 @@ for (( n=1; n<=25; n++ )); do
 done
 declare -A SYNCED=() SYNCED_AT=() SYNC_RETRY=() SYNC_PIDS=() SYNC_REVS=()
 TOOLS_REV=version-one; COLD_SYNC=""; MAXS=4
+FREE=5000; clock=$NOW
+date() { if [[ "${!#}" == +%s ]]; then echo "$clock"; else command date "$@"; fi; }
+df() { printf 'heading\nvolume 1 2 %s 4 /\n' "$FREE"; }
 sync_slot() {
   [[ ${SYNC_FAIL:-0} = 0 ]] || return 1
   while [[ -e "$ROOT/pause-copy" && ! -e "$ROOT/finish" ]]; do sleep .05; done
   mkdir -p "$ROOT/base_$1"
 }
 verdict() { while [[ ! -e "$ROOT/finish" ]]; do sleep .05; done; }
-step() { NOW=$(date +%s); source ./admit.sh || return $?; }
+step() { clock=$(( clock + 1 )); NOW=$clock; source ./admit.sh || return $?; }
 touch budget_low; step; [[ "$QI" = 0 ]]; rm budget_low
 SYNC_FAIL=1; step; finish_slot_sync wait
 [[ "$QI" = 0 && ! -e done/1.1 && ${SYNC_RETRY[1]} -gt "$NOW" ]]; SYNC_FAIL=0
@@ -211,19 +242,65 @@ touch pause-copy; step
 [[ "$QI" = 1 && -n ${SYNC_PIDS[3]:-} && ! -e done/2.1 ]]
 kill "${SPID[2]}"; wait "${SPID[2]}" || true
 step; [[ "$QI" = 2 && -n ${SYNC_PIDS[3]:-} && ! -e done/3.1 ]]
+# A handed-off worker releases review capacity while its checkout and turn
+# remain owned. On expiry the old worker counts against ordinary admission.
+(
+  dispatcher="$ROOT/admit.sh"
+  ROOT="$ROOT/handoff"; mkdir -p "$ROOT/base/.github" "$ROOT/base_1" "$ROOT/base_2" "$ROOT/base_3" "$ROOT/done" "$ROOT/review-rows"
+  cd "$ROOT"; cp "$dispatcher" admit.sh
+  SLOTS=2; MAXS=3; HIGH_SLOT=0; QI=0
+  ORDER_DIR="$ROOT/order"; mkdir "$ORDER_DIR"
+  ORDER_ROWS="$ROOT/review-rows"; ORDER_SEQ=0
+  LAST_ORDER_RETRY=$NOW
+  SPID=(); SLOT_ROW=(); SLOT_TICKET=(); SLOT_FAST=(); SLOT_HEADS=()
+  SYNCED=(); SYNCED_AT=(); SYNC_PIDS=(); SYNC_REVS=(); SYNC_RETRY=(); COLD_SYNC=""
+  for slot in 1 2 3; do SYNCED[$slot]=$TOOLS_REV; SYNCED_AT[$slot]=$NOW; done
+  printf 'use %s\n' "$expiry" > "$ROOT/base/.github/merger-review-order"
+  printf 'use %s\n' "$expiry" > "$ROOT/base/.github/merger-writer-receipts"
+  printf 'use 1 %s\n' "$expiry" > "$ROOT/base/.github/merger-writer-handoff"
+  step; [[ $QI == 2 && $BUSY == 2 ]]
+  mkdir "$ROOT/work_1"
+  touch "$ROOT/work_1/writer-waiting"
+  step; [[ $QI == 3 && $BUSY == 2 && $WRITER_WAITING == 1 && -s "$ORDER_ROWS/1.1" ]]
+  printf 'use 1 %s\n' "$NOW" > "$ROOT/base/.github/merger-writer-handoff"
+  step; [[ $QI == 3 && $BUSY == 3 && $LIVE_SLOT_LIMIT == 2 ]]
+  touch "$ROOT/finish"
+  wait
+)
 # A trusted tools update during the delayed copy invalidates its result.
 TOOLS_REV=version-two; rm pause-copy; finish_slot_sync wait
 [[ ${SYNCED[3]} = version-one ]]
 SYNC_RETRY[1]=0
 for (( k=0; k<6; k++ )); do step; finish_slot_sync wait; done
 [[ "$QI" = 5 && "$BUSY" = 4 && ${SYNCED[3]} = version-two ]]
+# An active worker keeps its lease. A newly idle warm slot cannot take a row
+# under the reserve, but can do so as soon as disk is available again.
+kill "${SPID[1]}"; wait "${SPID[1]}" || true
+FREE=3071; step; [[ "$QI" = 5 && "$BUSY" = 3 && ! -e done/6.1 ]]
+FREE=5000; step; [[ "$QI" = 6 && "$BUSY" = 4 ]]
 # No admissions while high slots drain after an expiry, even if low slots are vacant.
 echo "use 40 $(( NOW - 1 ))" > "$control"
 kill "${SPID[1]}" "${SPID[2]}"
 wait "${SPID[1]}" || true; wait "${SPID[2]}" || true
-step; [[ "$QI" = 5 && "$BUSY" = 2 ]]
+step; [[ "$QI" = 6 && "$BUSY" = 2 ]]
 touch finish; wait
-step; finish_slot_sync wait; step; [[ "$QI" -ge 6 ]]
+step; finish_slot_sync wait; step; [[ "$QI" -ge 7 ]]
+wait
+# With ordering off, a failed journal write leaves the row at the cursor.
+# Restore the journal and prove an ordinary active worker has a saved row.
+rm -f "$ROOT/base/.github/merger-review-order" finish
+failed_row=$QI; normal_rows=$ORDER_ROWS
+ORDER_ROWS="$ROOT/not-a-directory/rows"; touch "$ROOT/not-a-directory"
+step
+[[ $OMA_ORDER_MODE == off && $QI == "$failed_row" && $ORDER_ADMIT_AFTER -gt "$NOW" ]]
+ORDER_ROWS=$normal_rows; NOW=$ORDER_ADMIT_AFTER; LAST_ORDER_RETRY=$NOW
+# The dispatcher runs without errexit, including when reaping a killed worker.
+source ./admit.sh || exit $?
+[[ $OMA_ORDER_MODE == off && $QI -gt "$failed_row" && $BUSY -gt 0 ]]
+IFS=$'\t' read -r queued_id _ queued_attempt _ <<< "${QL[$failed_row]}"
+[[ -s "$ORDER_ROWS/$queued_id.$queued_attempt" && -e "done/$queued_id.$queued_attempt" ]]
+touch finish; wait
+unset -f date df
 echo 'Timed worker capacity, disk limit, budget pause, expiry, and checkout retry passed.'
 
 # Two existing, idle destinations can copy at once under the timed trial.
@@ -231,6 +308,7 @@ echo 'Timed worker capacity, disk limit, budget pause, expiry, and checkout retr
 (
   ROOT="$ROOT/pairs"; mkdir -p "$ROOT/base/.github"
   SYNC_PIDS=(); SYNC_REVS=(); SYNCED=(); SYNCED_AT=(); SYNC_RETRY=(); COLD_SYNC=""
+  unset REVIEW_DISK_AT REVIEW_DISK_PAUSED REVIEW_DISK_COPY_LOG
   NOW=$(date +%s); TOOLS_REV=first; SZ=100; SLOTS=4; NEW_CHECKOUT=0
   policy="$ROOT/base/.github/merger-warm-checkouts"
   echo "pair $(( NOW + 100 ))" > "$policy"
@@ -241,6 +319,7 @@ echo 'Timed worker capacity, disk limit, budget pause, expiry, and checkout retr
   [[ ${#SYNC_PIDS[@]} == 1 && -n ${SYNC_PIDS[1]:-} ]]
   FREE=3400; NOW=$(( NOW + 1 )); ready_review_slot 4 || :
   [[ ${#SYNC_PIDS[@]} == 1 ]]
+  SYNCED[2]=older; SYNCED_AT[2]=$NOW
   ready_review_slot 2 || :; ready_review_slot 3 || :
   [[ ${#SYNC_PIDS[@]} == 2 && -n ${SYNC_PIDS[2]:-} ]]
   echo "pair $NOW" > "$policy"; TOOLS_REV=second; touch "$ROOT/go-1"
@@ -351,6 +430,25 @@ echo 'Timed worker capacity, disk limit, budget pause, expiry, and checkout retr
     echo "$value" > "$policy"
     TOOLS_REV=$batch; use_reviewed_checkout_revision; [[ $TOOLS_REV == "$batch" ]]
   done
+)
+
+(
+  # Below the emergency floor, idle slot copies are released (highest first, two per minute);
+  # a slot with a live review or copy keeps its checkout.
+  unset SPID SYNC_PIDS SYNCED SYNCED_AT; declare -A SPID=() SYNC_PIDS=() SYNCED=() SYNCED_AT=()
+  HIGH_SLOT=4; SLOTS=4; NOW=1000000000; unset REVIEW_DISK_RECLAIM_AT
+  for s in 1 2 3 4; do mkdir -p "$ROOT/base_$s"; SYNCED[$s]=x; SYNCED_AT[$s]=1; done
+  sleep 60 & SPID[4]=$!
+  SYNC_PIDS[3]=99999
+  review_disk_free() { echo 5000; }
+  reclaim_review_disk 2>/dev/null; [[ -d "$ROOT/base_1" && -d "$ROOT/base_2" ]]
+  review_disk_free() { echo 1000; }
+  NOW=$((NOW + 1)); reclaim_review_disk 2>/dev/null; [[ -d "$ROOT/base_1" && -d "$ROOT/base_2" ]]  # at most once a minute
+  NOW=$((NOW + 60)); reclaim_review_disk 2>/dev/null
+  [[ -d "$ROOT/base_4" && -d "$ROOT/base_3" && ! -d "$ROOT/base_2" && ! -d "$ROOT/base_1" ]]
+  [[ -z ${SYNCED[2]:-} && -z ${SYNCED[1]:-} && -n ${SYNCED[4]:-} ]]
+  kill "${SPID[4]}" 2>/dev/null; wait "${SPID[4]}" 2>/dev/null || true
+  rm -rf "$ROOT"/base_[34]
 )
 
 python3 -I "$repo/tests/test_rejected_diff.py"

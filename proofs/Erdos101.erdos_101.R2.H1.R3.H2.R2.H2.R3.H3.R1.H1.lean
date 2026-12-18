@@ -12,6 +12,21 @@ import OMAReductions.R_Erdos101_erdos_101_R2_H1_R3_H2_R2_H2_R3_H3_R1
 -- Erdos211.determinedLines and three API lemmas about it are restated here exactly as in the
 -- upstream formal-conjectures file for Erdos Problem 211, for the same reason.
 -- The bridge in OMA.FewOrdinary is the one from my proof of Erdos101.erdos_101.R3.H2.R3.H1.
+--
+-- Shortening note (changes to the reproduced code above and below):
+-- Removed: OMA.Grid652.finite_grid_realization (inlined into plane_grid_realization),
+--   OMA.Grid652.split_drawing (merged into plane_drawing_bound), OMA.Melchior211.arrangement
+--   (inlined into melchior), OMA.Melchior211.melchior_of_planar (replaced by melchior), and the
+--   whole OMA.FewOrdinary namespace: ncard_inter_eq, mem_lines_iff, two_le_count,
+--   collinear_of_isLine, count_lt_card, four_le_two (their arguments are inlined into OMA.solution).
+-- Added: OMA.Melchior211.melchior (Melchior's sum bound over ℕ, calling plane_drawing_bound
+--   directly for an arbitrary finite index type instead of edges encoded as natural numbers).
+-- Rewritten: OMA.Grid652.plane_grid_realization, OMA.Grid652.plane_drawing_bound (now indexed by a
+--   Fintype with all of Q as vertex set, no S/inside, and with the body of split_drawing),
+--   OMA.Grid652.circulation_support_card, OMA.Grid652.faceBoundary and
+--   OMA.Grid652.euler_of_face_potentials (specialized from a general field k to ℚ, dropping the
+--   variable k), OMA.Melchior211.two_rays (parity of the multiple of π via ray_period),
+--   OMA.Melchior211.pencil_ge (Finset.exists_mem_ne), and OMA.solution.
 
 namespace Erdos211
 
@@ -51,6 +66,7 @@ end Erdos211
 Draw the two lifts of each determined line and join consecutive lifts around each dual circle.
 This planar graph has twice as many vertices as determined lines and twice as many edges as
 point-line incidences. The planar edge bound thus gives the result. Credit: @JaviSoto. -/
+-- Modified in this file: see the shortening note at the top for every changed declaration.
 
 /- # Euler's edge bound for simple graphs drawn by arcs in the plane
 
@@ -60,6 +76,7 @@ the graph as a minor of a finite grid subgraph. Discrete integration identifies 
 with the differences of face potentials, a property preserved by contracting connected branch
 sets. Rank-nullity and counting the nonzero entries of face boundaries give `E ≤ 3V`.
 Credit: @JaviSoto. -/
+-- Modified in this file: see the shortening note at the top for every changed declaration.
 
 section
 
@@ -222,21 +239,6 @@ lemma eventually_rasterAt_disjoint_iff {K L : Set (ℝ × ℝ)}
       (show snap (scale h p) ∈ rasterAt h K from ⟨_,⟨p,hp,rfl⟩,snap_mem _⟩)
       (show snap (scale h p) ∈ rasterAt h L from ⟨_,⟨p,hq,rfl⟩,snap_mem _⟩)
 
-/-- A finite family of compact connected plane sets admits finite connected lattice models
-    with exactly the same intersection relation, and the mesh may be chosen arbitrarily fine. -/
-theorem finite_grid_realization {ι : Type*} [Finite ι] (K : ι → Set (ℝ × ℝ))
-    (hc : ∀ i, IsCompact (K i)) (hp : ∀ i, IsPreconnected (K i)) :
-    ∀ᶠ h in 𝓝[>] (0 : ℝ),
-      (∀ i, (rasterAt h (K i)).Finite ∧ (squareGrid.induce (rasterAt h (K i))).Preconnected) ∧
-      (∀ i j, Disjoint (rasterAt h (K i)) (rasterAt h (K j)) ↔ Disjoint (K i) (K j)) := by
-  have pairs : ∀ᶠ h in 𝓝[>] (0 : ℝ),
-      ∀ i j, Disjoint (rasterAt h (K i)) (rasterAt h (K j)) ↔ Disjoint (K i) (K j) := by
-    exact Filter.eventually_all.2 fun i => Filter.eventually_all.2 fun j =>
-      eventually_rasterAt_disjoint_iff (hc i) (hc j)
-  filter_upwards [pairs] with h hh
-  exact ⟨fun i => ⟨raster_finite ((hc i).image (scale_continuous h)),
-    raster_preconnected ((hp i).image _ (scale_continuous h).continuousOn)⟩, hh⟩
-
 open scoped EuclideanGeometry
 
 def coords (p : ℝ²) : ℝ × ℝ := (p 0, p 1)
@@ -257,11 +259,12 @@ theorem plane_grid_realization {ι : Type*} [Finite ι] (K : ι → Set ℝ²)
     ∃ A : ι → Set (ℤ × ℤ),
       (∀ i, (A i).Finite ∧ (squareGrid.induce (A i)).Preconnected) ∧
       (∀ i j, Disjoint (A i) (A j) ↔ Disjoint (K i) (K j)) := by
-  obtain ⟨h, h₁, h₂⟩ := (finite_grid_realization (fun i => coords '' K i)
-    (fun i => (hc i).image coords_continuous)
-    (fun i => (hp i).image _ coords_continuous.continuousOn)).exists
-  exact ⟨_,h₁,fun i j => (h₂ i j).trans (Set.disjoint_image_iff coords_injective)⟩
-
+  have hK i := (hc i).image coords_continuous
+  obtain ⟨h,hh⟩ := (Filter.eventually_all.2 fun i => Filter.eventually_all.2 fun j =>
+    eventually_rasterAt_disjoint_iff (hK i) (hK j)).exists
+  exact ⟨fun i => rasterAt h (coords '' K i), fun i => ⟨raster_finite ((hK i).image (scale_continuous h)),
+    raster_preconnected (((hp i).image _ coords_continuous.continuousOn).image _
+      (scale_continuous h).continuousOn)⟩, fun i j => (hh i j).trans (Set.disjoint_image_iff coords_injective)⟩
 
 end OMA.Grid652
 
@@ -502,15 +505,15 @@ open scoped BigOperators
 namespace OMA.Grid652
 
 variable {V E F : Type*} [Fintype V] [Fintype E] [Fintype F]
-variable {k : Type*} [Field k]
 
 omit [Fintype V] in
 /-- A nonzero circulation on a finite simple graph uses at least three edges. Both the
     ordinary oriented incidence matrix and the unsigned matrix over ZMod 2 satisfy this. -/
-lemma circulation_support_card [DecidableEq k] (edge : E → Finset V)
+-- Shortened: this lemma is now stated over ℚ only, so the ZMod 2 case in the docstring above is no longer covered.
+lemma circulation_support_card (edge : E → Finset V)
     (two : ∀ e, (edge e).card = 2) (simple : Function.Injective edge)
-    (M : Matrix V E k) (suppM : ∀ v e, M v e ≠ 0 ↔ v ∈ edge e)
-    {z : E → k} (hne : z ≠ 0) (hcycle : M.mulVec z = 0) :
+    (M : Matrix V E ℚ) (suppM : ∀ v e, M v e ≠ 0 ↔ v ∈ edge e)
+    {z : E → ℚ} (hne : z ≠ 0) (hcycle : M.mulVec z = 0) :
     3 ≤ (Finset.univ.filter fun e => z e ≠ 0).card := by
   classical
   let S := Finset.univ.filter fun e => z e ≠ 0
@@ -551,18 +554,18 @@ lemma circulation_support_card [DecidableEq k] (edge : E → Finset V)
 
 /-- Boundary of one dual face. Its value on a primal edge is determined by the two
     adjacent faces, which may coincide. -/
-noncomputable def faceBoundary (l r : E → F) (f : F) (e : E) : k := by
+noncomputable def faceBoundary (l r : E → F) (f : F) (e : E) : ℚ := by
   classical exact (if l e = f then 1 else 0) - (if r e = f then 1 else 0)
 
 /-- Euler's weak edge bound for graphs whose cycle space is generated by edge differences
     of face potentials and whose individual face boundaries have zero divergence. -/
 theorem euler_of_face_potentials (edge : E → Finset V) (two : ∀ e, (edge e).card = 2)
-    (simple : Function.Injective edge) (M : Matrix V E k) (suppM : ∀ v e, M v e ≠ 0 ↔ v ∈ edge e)
+    (simple : Function.Injective edge) (M : Matrix V E ℚ) (suppM : ∀ v e, M v e ≠ 0 ↔ v ∈ edge e)
     (l r : E → F) (hface : ∀ f, M.mulVec (faceBoundary l r f) = 0)
-    (hfill : ∀ z : E → k, M.mulVec z = 0 → ∃ c : F → k, ∀ e, z e = c (l e) - c (r e)) :
+    (hfill : ∀ z : E → ℚ, M.mulVec z = 0 → ∃ c : F → ℚ, ∀ e, z e = c (l e) - c (r e)) :
     Fintype.card E ≤ 3 * Fintype.card V := by
   classical
-  let B := faceBoundary (k := k) l r
+  let B := faceBoundary l r
   let A : Finset F := Finset.univ.filter fun f => B f ≠ 0
   have doubleCount : A.card • (3 : ℕ) ≤ (Finset.univ : Finset E).card • 2 := by
     apply Finset.card_nsmul_le_card_nsmul (fun f e => B f e ≠ 0)
@@ -577,7 +580,7 @@ theorem euler_of_face_potentials (edge : E → Finset V) (two : ∀ e, (edge e).
       simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hn
       exact hz (by simp [B, faceBoundary, Ne.symm hn.1, Ne.symm hn.2])
   let column (f : A) := B f.val
-  have hspan : LinearMap.ker M.mulVecLin ≤ Submodule.span k (Set.range column) := by
+  have hspan : LinearMap.ker M.mulVecLin ≤ Submodule.span ℚ (Set.range column) := by
     intro z hz
     obtain ⟨c,hc⟩ := hfill z (by exact hz)
     have hcomb : z = ∑ f : F, c f • B f := by
@@ -593,7 +596,7 @@ theorem euler_of_face_potentials (edge : E → Finset V) (two : ∀ e, (edge e).
     · exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨⟨f,hf⟩,rfl⟩)
     · have hzero : B f = 0 := by simpa [A] using hf
       simp [hzero]
-  have hker := (Submodule.finrank_mono hspan).trans (finrank_range_le_card (R := k) column)
+  have hker := (Submodule.finrank_mono hspan).trans (finrank_range_le_card (R := ℚ) column)
   have hrange := (LinearMap.range M.mulVecLin).finrank_le
   have htotal := M.mulVecLin.finrank_range_add_finrank_ker
   simp only [finrank_pi, Fintype.card_coe] at hker hrange htotal
@@ -919,6 +922,7 @@ end OMA.Grid652
 
 /- Splitting a finite plane drawing into disjoint vertex stars and the
 middle thirds of its arcs, with exactly the original incidence relation. -/
+-- Modified in this file: see the shortening note at the top for every changed declaration.
 namespace OMA.Grid652
 open Set
 open scoped EuclideanGeometry Classical
@@ -1005,56 +1009,54 @@ private lemma DrawArc.middle_meets {Q} (d : DrawArc Q) (b : Bool) :
 
 /-- Each branch set consists of its vertex and the adjacent outer thirds. Each
 connector is a middle third. The compact pieces can then be rasterized jointly. -/
-theorem split_drawing (Q : Finset ℝ²) (S : Finset Q) (E : Finset ℕ)
-    (edge : ℕ → Finset Q) (curve : ℕ → Set ℝ²)
-    (hd : ∀ i ∈ E, ∃ x y : Q, x ≠ y ∧ edge i = {x,y} ∧
+theorem plane_drawing_bound (Q : Finset ℝ²) {ι : Type*} [Fintype ι]
+    (edge : ι → Finset Q) (curve : ι → Set ℝ²)
+    (hd : ∀ i, ∃ x y : Q, x ≠ y ∧ edge i = {x,y} ∧
       ∃ γ : Path (x : ℝ²) (y : ℝ²), Function.Injective γ ∧ curve i = range γ ∧
         ∀ v : Q, (v : ℝ²) ∈ curve i → v ∈ edge i)
-    (hcross : ∀ i ∈ E, ∀ j ∈ E, i ≠ j → curve i ∩ curve j ⊆
+    (inj : Function.Injective edge)
+    (hcross : ∀ i j, i ≠ j → curve i ∩ curve j ⊆
       Subtype.val '' ((edge i ∩ edge j : Finset Q) : Set Q)) :
-    ∃ (B : S → Set ℝ²) (C : E → Set ℝ²),
-      (∀ v, (B v).Nonempty ∧ IsCompact (B v) ∧ IsPreconnected (B v)) ∧
-      (∀ e, IsCompact (C e) ∧ IsPreconnected (C e)) ∧
-      (∀ v w, v ≠ w → Disjoint (B v) (B w)) ∧
-      (∀ e f, e ≠ f → Disjoint (C e) (C f)) ∧
-      (∀ e v, ¬ Disjoint (C e) (B v) ↔ v.val ∈ edge e.val) := by
+    Fintype.card ι ≤ 3 * Q.card := by
   classical
-  have arcs (e : E) : ∃ d : DrawArc Q, edge e.val = {d.src,d.dst} ∧
-      curve e.val = range d.path := by
-    obtain ⟨x,y,_,hed,γ,hi,hγ,hv⟩ := hd e e.2
-    refine ⟨⟨x,y,γ,hi,fun v h => ?_⟩, hed, hγ⟩
+  have arcs (e : ι) : ∃ d : DrawArc Q, d.src ≠ d.dst ∧ edge e = {d.src,d.dst} ∧
+      curve e = range d.path := by
+    obtain ⟨x,y,hne,hed,γ,hi,hγ,hv⟩ := hd e
+    refine ⟨⟨x,y,γ,hi,fun v h => ?_⟩, hne, hed, hγ⟩
     simpa only [hed, Finset.mem_insert, Finset.mem_singleton] using hv v (hγ ▸ h)
-  choose d ends full using arcs
-  have crossing {e f : E} (hef : e ≠ f) {z : ℝ²} (he : z ∈ range (d e).path)
+  choose d hne ends full using arcs
+  have crossing {e f : ι} (hef : e ≠ f) {z : ℝ²} (he : z ∈ range (d e).path)
       (hf : z ∈ range (d f).path) : ∃ v : Q, (v : ℝ²) = z := by
-    have h := hcross e e.2 f f.2 (fun h => hef (Subtype.ext h))
-      ⟨(full e).symm ▸ he, (full f).symm ▸ hf⟩
+    have h := hcross e f hef ⟨(full e).symm ▸ he, (full f).symm ▸ hf⟩
     exact ⟨h.choose,h.choose_spec.2⟩
-  let tips (v : S) := {p : E × Bool // (d p.1).tip p.2 = v.val}
-  let part (v : S) : Option (tips v) → Set ℝ²
-    | none => {(v.val : ℝ²)}
+  let tips (v : Q) := {p : ι × Bool // (d p.1).tip p.2 = v}
+  let part (v : Q) : Option (tips v) → Set ℝ²
+    | none => {(v : ℝ²)}
     | some p => (d p.val.1).outer p.val.2
-  let B (v : S) := ⋃ k, part v k
-  have piece (v : S) (k : Option (tips v)) :
-      (v.val : ℝ²) ∈ part v k ∧ IsCompact (part v k) ∧ IsPreconnected (part v k) := by
+  let B (v : Q) := ⋃ k, part v k
+  have piece (v : Q) (k : Option (tips v)) :
+      (v : ℝ²) ∈ part v k ∧ IsCompact (part v k) ∧ IsPreconnected (part v k) := by
     cases k with
     | none => exact ⟨mem_singleton _, isCompact_singleton, isPreconnected_singleton⟩
     | some p => simpa only [part, ← p.property] using (d p.val.1).outer_props p.val.2
-  have memB {v : S} {z : ℝ²} (h : z ∈ B v) :
-      z = (v.val : ℝ²) ∨ ∃ e b, (d e).tip b = v.val ∧ z ∈ (d e).outer b := by
+  have memB {v : Q} {z : ℝ²} (h : z ∈ B v) :
+      z = (v : ℝ²) ∨ ∃ e b, (d e).tip b = v ∧ z ∈ (d e).outer b := by
     obtain ⟨k,hk⟩ := mem_iUnion.mp h
     cases k with
     | none => exact Or.inl hk
     | some p => exact Or.inr ⟨_,_,p.property,hk⟩
-  have vertexB {v : S} (x : Q) (h : (x : ℝ²) ∈ B v) : x = v.val := by
+  have vertexB {v : Q} (x : Q) (h : (x : ℝ²) ∈ B v) : x = v := by
     rcases memB h with hx | ⟨e,b,ht,hx⟩
     · exact Subtype.ext hx
     · exact ((d e).outer_vertex b x hx).trans ht
-  have wholeOuter {e : E} {b z} (h : z ∈ (d e).outer b) : z ∈ range (d e).path :=
+  have wholeOuter {e : ι} {b z} (h : z ∈ (d e).outer b) : z ∈ range (d e).path :=
     ⟨h.choose, h.choose_spec.2⟩
-  have wholeMiddle {e : E} {z} (h : z ∈ (d e).middle) : z ∈ range (d e).path :=
+  have wholeMiddle {e : ι} {z} (h : z ∈ (d e).middle) : z ∈ range (d e).path :=
     ⟨h.choose, h.choose_spec.2⟩
-  refine ⟨B,fun e => (d e).middle, ?_, ?_, ?_, ?_, ?_⟩
+  rw [← Fintype.card_coe Q]
+  refine grid_patch_bound (fun e => (d e).src) (fun e => (d e).dst) hne
+    (fun e f h => inj ((ends e).trans (h.trans (ends f).symm))) B (fun e => (d e).middle)
+    ?_ ?_ ?_ ?_ ?_
   · intro v
     exact ⟨⟨_,mem_iUnion.mpr ⟨none,(piece v none).1⟩⟩,
       isCompact_iUnion (fun k => (piece v k).2.1),
@@ -1066,7 +1068,6 @@ theorem split_drawing (Q : Finset ℝ²) (S : Finset Q) (E : Finset ℕ)
     apply disjoint_left.mpr
     intro z hv hw
     apply hne
-    apply Subtype.ext
     rcases memB hv with rfl | ⟨e,b,ht,he⟩
     · exact vertexB _ hw
     rcases memB hw with rfl | ⟨f,c,hu,hf⟩
@@ -1089,52 +1090,14 @@ theorem split_drawing (Q : Finset ℝ²) (S : Finset Q) (E : Finset ℕ)
       · exact ((d e).middle_avoids _ he).elim
       by_cases h : e = f
       · subst f
-        rw [ends, ← ht]
+        rw [← ht]
         cases b <;> simp [DrawArc.tip]
       · obtain ⟨x,rfl⟩ := crossing h (wholeMiddle he) (wholeOuter hf)
         exact ((d e).middle_avoids x he).elim
     · intro hv
-      have side : ∃ b, (d e).tip b = v.val := by
-        rw [ends, Finset.mem_insert, Finset.mem_singleton] at hv
-        exact hv.elim (fun h => ⟨false,h.symm⟩) (fun h => ⟨true,h.symm⟩)
-      obtain ⟨b,hb⟩ := side
+      obtain ⟨b,hb⟩ : ∃ b, (d e).tip b = v := hv.elim (⟨false,·⟩) (⟨true,·⟩)
       obtain ⟨z,hz,hleg⟩ := (d e).middle_meets b
       exact not_disjoint_iff.mpr ⟨z,hz,mem_iUnion.mpr ⟨some (⟨(e,b),hb⟩ : tips v),hleg⟩⟩
-
-end OMA.Grid652
-
-namespace OMA.Grid652
-open Set
-open scoped EuclideanGeometry Classical
-
-theorem plane_drawing_bound (Q : Finset ℝ²) (S : Finset Q) (E : Finset ℕ)
-    (edge : ℕ → Finset Q) (curve : ℕ → Set ℝ²)
-    (hd : ∀ i ∈ E, ∃ x y : Q, x ≠ y ∧ edge i = {x,y} ∧
-      ∃ γ : Path (x : ℝ²) (y : ℝ²), Function.Injective γ ∧ curve i = range γ ∧
-        ∀ v : Q, (v : ℝ²) ∈ curve i → v ∈ edge i)
-    (inside : ∀ i ∈ E, edge i ⊆ S) (inj : Set.InjOn edge (E : Set ℕ))
-    (cross : ∀ i ∈ E, ∀ j ∈ E, i ≠ j → curve i ∩ curve j ⊆
-      Subtype.val '' ((edge i ∩ edge j : Finset Q) : Set Q)) : E.card ≤ 3 * S.card := by
-  classical
-  have ep (e : E) : ∃ s t : S, s ≠ t ∧ edge e.val = {s.val,t.val} := by
-    obtain ⟨x,y,hne,hed,_⟩ := hd e e.2
-    have hx := inside e e.2 (show x ∈ edge e.val by simp [hed])
-    have hy := inside e e.2 (show y ∈ edge e.val by simp [hed])
-    exact ⟨⟨x,hx⟩,⟨y,hy⟩,fun h => hne (congrArg Subtype.val h),hed⟩
-  choose s t hne hed using ep
-  have simple : Function.Injective (fun e => ({s e,t e} : Finset S)) := by
-    intro e f h
-    apply Subtype.ext
-    apply inj e.2 f.2
-    rw [hed e, hed f]
-    simpa using congrArg (Finset.image (Subtype.val : S → Q)) h
-  obtain ⟨B,C,hB,hC,hBB,hCC,ht⟩ := split_drawing Q S E edge curve hd cross
-  have touch (e : E) (v : S) : ¬ Disjoint (C e) (B v) ↔ s e = v ∨ t e = v := by
-    rw [ht, hed e, Finset.mem_insert, Finset.mem_singleton]
-    constructor
-    · exact fun h => h.imp (fun h => Subtype.ext h.symm) (fun h => Subtype.ext h.symm)
-    · exact fun h => h.imp (fun h => congrArg Subtype.val h.symm) (fun h => congrArg Subtype.val h.symm)
-  simpa using grid_patch_bound s t hne simple B C hB hC hBB hCC touch
 
 end OMA.Grid652
 
@@ -1558,25 +1521,10 @@ private lemma two_rays {p : ℝ²} {s t : ℝ} (h : lineAt p s = lineAt p t) :
   have he := lineAt_mem.mp hv
   change (p 0+ -sin t)*cos s + (p 1+cos t)*sin s = _ at he
   have hz : sin (s-t) = 0 := by rw [Real.sin_sub]; dsimp [proj] at he; linarith
-  have hsq := Real.sin_sq_add_cos_sq (s-t)
-  rw [hz,zero_pow (by decide : 2≠0),zero_add] at hsq
-  rcases sq_eq_one_iff.mp hsq with hcos | hcos
-  · left
-    have hc : cos s = cos t := by
-      calc cos s = cos ((s-t)+t) := congrArg cos (sub_add_cancel s t).symm
-           _ = _ := by rw [Real.cos_add,hcos,hz]; ring
-    have hs : sin s = sin t := by
-      calc sin s = sin ((s-t)+t) := congrArg sin (sub_add_cancel s t).symm
-           _ = _ := by rw [Real.sin_add,hcos,hz]; ring
-    simp only [ray,proj,hc,hs]
-  · right
-    have hc : cos s = -cos t := by
-      calc cos s = cos ((s-t)+t) := congrArg cos (sub_add_cancel s t).symm
-           _ = _ := by rw [Real.cos_add,hcos,hz]; ring
-    have hs : sin s = -sin t := by
-      calc sin s = sin ((s-t)+t) := congrArg sin (sub_add_cancel s t).symm
-           _ = _ := by rw [Real.sin_add,hcos,hz]; ring
-    simp only [ray,proj,Real.cos_add_pi,Real.sin_add_pi,hc,hs]
+  obtain ⟨n,hn⟩ := Real.sin_eq_zero_iff.mp hz
+  obtain ⟨k,rfl|rfl⟩ := n.even_or_odd'
+  · exact .inl ((ray_period _ _ _).2 ⟨k,by push_cast at hn; linarith⟩)
+  · exact .inr ((ray_period _ _ _).2 ⟨k,by push_cast at hn; linarith⟩)
 
 private structure Axis (l : AffineSubspace ℝ ℝ²) where
   base : ℝ²
@@ -1677,12 +1625,8 @@ private lemma pencil_count (A : Finset ℝ²) :
 private lemma pencil_ge {A : Finset ℝ²} (hsize : 2 ≤ A.card)
     (hn : ∀ l : AffineSubspace ℝ ℝ², IsLine l → (A.filter fun p => p ∈ l).card < A.card)
     (p : A) : 2 ≤ (pencil p).card := by
-  obtain ⟨x,hx,y,hy,hxy⟩ := one_lt_card.mp (show 1 < A.card by omega)
-  have other : ∃ q ∈ A, p.val ≠ q := by
-    by_cases h : p.val=x
-    · exact ⟨y,hy,h ▸ hxy⟩
-    · exact ⟨x,hx,h⟩
-  obtain ⟨q,hq,hpq⟩ := other
+  obtain ⟨q,hq,hpq⟩ := exists_mem_ne (show 1 < A.card by omega) p.val
+  replace hpq := Ne.symm hpq
   let l : determinedLines A := ⟨line[ℝ,p.val,q],mem_determinedLines.mpr ⟨_,p.property,_,hq,hpq,rfl⟩⟩
   have outside : ∃ b ∈ A, b ∉ l.val := by
     by_contra! h
@@ -1746,6 +1690,7 @@ end OMA.Melchior211
 
 
 /- Apply the plane edge bound to the two-sheeted incidence drawing. -/
+-- Modified in this file: see the shortening note at the top for every changed declaration.
 namespace OMA.Melchior211
 open Finset EuclideanGeometry Erdos211
 open scoped Classical EuclideanGeometry
@@ -1759,12 +1704,6 @@ private lemma cycle_mem {Q : Finset ℝ²} {F : ℝ → ℝ²} {g m}
   rintro (rfl | rfl)
   · exact ⟨0,γ.source⟩
   · exact ⟨1,γ.target⟩
-
-private noncomputable def arrangement {A : Finset ℝ²} (hsize : 2 ≤ A.card)
-    (hn : ∀ l : AffineSubspace ℝ ℝ², IsLine l → (A.filter fun p => p ∈ l).card < A.card)
-    (p : A) : LocalCycle (vertices A) (ray p.val) opp (pencil p).card :=
-  cycle _ _ _ _ (pencil_ge hsize hn p) (angles p).choose (angles p).choose_spec.1
-    (ray_continuous p.val) (ray_period p.val) (ray_opp p.val) (angles p).choose_spec.2
 
 private abbrev ArcTag (A : Finset ℝ²) := (p : A) × Fin (2*(pencil p).card)
 
@@ -1800,164 +1739,56 @@ private theorem arrangement_simple {A : Finset ℝ²}
   obtain rfl := (D p).simple he
   rfl
 
-theorem melchior_of_planar
-    (planar : ∀ (Q : Finset ℝ²) (S : Finset Q) (E : Finset ℕ)
-      (edge : ℕ → Finset Q) (curve : ℕ → Set ℝ²),
-      (∀ i ∈ E, ∃ x y : Q, x≠y ∧ edge i={x,y} ∧
-        ∃ γ : Path x.val y.val, Function.Injective γ ∧ curve i=Set.range γ ∧
-          ∀ v : Q, v.val ∈ curve i → v ∈ edge i) →
-      (∀ i ∈ E, edge i ⊆ S) → Set.InjOn edge (E : Set ℕ) →
-      (∀ i ∈ E, ∀ j ∈ E, i≠j → curve i ∩ curve j ⊆
-        Subtype.val '' ((edge i ∩ edge j : Finset Q) : Set Q)) → E.card ≤ 3*S.card)
-    (A : Finset ℝ²) (hn : 2 ≤ A.card)
+theorem melchior (A : Finset ℝ²) (hn : 2 ≤ A.card)
     (hcap : ∀ l : AffineSubspace ℝ ℝ², IsLine l → (A.filter fun p => p ∈ l).card < A.card) :
-    (∑ l ∈ determinedLines A, ((A.filter fun p => p ∈ l).card : ℝ)) ≤
-      3 * ((determinedLines A).card : ℝ) := by
-  let Q := vertices A
-  let D := arrangement hn hcap
-  let encode (u : ArcTag A) := (Fintype.equivFin (ArcTag A) u).val
-  have hinj : Function.Injective encode := Fin.val_injective.comp (Fintype.equivFin _).injective
-  let E := univ.image encode
-  let edge := Function.extend encode (fun u => (D u.1).edge u.2) (fun _ => ∅)
-  let curve := Function.extend encode (fun u => (D u.1).curve u.2) (fun _ => ∅)
-  have e_eq (u : ArcTag A) : edge (encode u)=(D u.1).edge u.2 := hinj.extend_apply _ _ u
-  have c_eq (u : ArcTag A) : curve (encode u)=(D u.1).curve u.2 := hinj.extend_apply _ _ u
-  have size := card_image_of_injective (univ : Finset (ArcTag A)) hinj
-  have graph : E.card ≤ 3 * Q.card := by
-    have bound := planar Q univ E edge curve
-    simp only [card_univ,Fintype.card_coe] at bound
-    apply bound
-    · intro i hi
-      obtain ⟨u,_,rfl⟩ := mem_image.mp hi
-      rw [e_eq,c_eq]
-      exact (D u.1).drawn u.2
-    · exact fun _ _ => subset_univ _
-    · intro i hi j hj h
-      obtain ⟨u,_,rfl⟩ := mem_image.mp hi
-      obtain ⟨v,_,rfl⟩ := mem_image.mp hj
-      rw [e_eq,e_eq] at h
-      exact congrArg encode (arrangement_simple D h)
-    · intro i hi j hj hne z hz
-      obtain ⟨⟨p,i'⟩,_,rfl⟩ := mem_image.mp hi
-      obtain ⟨⟨q,j'⟩,_,rfl⟩ := mem_image.mp hj
-      obtain ⟨h₁,h₂⟩ := hz
-      rw [c_eq] at h₁ h₂
-      have hz : z ∈ Q := by
-        by_cases hpq : p=q
-        · subst q
-          by_contra hz
-          obtain rfl := (D p).uniqueOutside i' j' z hz h₁ h₂
-          exact hne rfl
-        · obtain ⟨l,_,b,rfl⟩ := classify hpq ((D p).on _ h₁) ((D q).on _ h₂)
-          exact mem_image.mpr ⟨(l,b),mem_univ _,rfl⟩
-      refine ⟨⟨z,hz⟩,?_,rfl⟩
-      rw [e_eq,e_eq]
-      exact mem_inter.mpr ⟨(cycle_mem _ _ _).mp h₁,(cycle_mem _ _ _).mp h₂⟩
-  change (univ.image encode).card ≤ 3*(vertices A).card at graph
-  rw [size,card_univ,vertices_card] at graph
-  change Fintype.card ((p : A) × Fin (2*(pencil p).card)) ≤ _ at graph
-  rw [Fintype.card_sigma] at graph
-  simp only [Fintype.card_fin, ← mul_sum, pencil_count] at graph
-  have h : (∑ l ∈ determinedLines A, (A.filter fun p => p ∈ l).card) ≤
-      3*(determinedLines A).card := by omega
-  exact_mod_cast h
+    ∑ l ∈ determinedLines A, (A.filter fun p => p ∈ l).card ≤ 3 * (determinedLines A).card := by
+  let D p := cycle _ _ _ _ (pencil_ge hn hcap p) (angles p).choose (angles p).choose_spec.1
+    (ray_continuous p.val) (ray_period p.val) (ray_opp p.val) (angles p).choose_spec.2
+  have graph := OMA.Grid652.plane_drawing_bound (vertices A) (fun u : ArcTag A => (D u.1).edge u.2)
+    (fun u => (D u.1).curve u.2) (fun u => (D u.1).drawn u.2) (arrangement_simple D) ?_
+  · rw [vertices_card, Fintype.card_sigma] at graph
+    simp only [Fintype.card_fin, ← mul_sum, pencil_count] at graph
+    omega
+  rintro ⟨p,i'⟩ ⟨q,j'⟩ hne z ⟨h₁,h₂⟩
+  have hz : z ∈ vertices A := by
+    by_cases hpq : p=q
+    · subst q
+      by_contra hz
+      obtain rfl := (D p).uniqueOutside i' j' z hz h₁ h₂
+      exact hne rfl
+    · obtain ⟨l,_,b,rfl⟩ := classify hpq ((D p).on _ h₁) ((D q).on _ h₂)
+      exact mem_image.mpr ⟨(l,b),mem_univ _,rfl⟩
+  exact ⟨⟨z,hz⟩,mem_inter.mpr ⟨(cycle_mem _ _ _).mp h₁,(cycle_mem _ _ _).mp h₂⟩,rfl⟩
 
 end OMA.Melchior211
-
-namespace OMA.FewOrdinary
-
-open EuclideanGeometry Erdos211
-open scoped Classical
-
-lemma ncard_inter_eq (T : Finset ℝ²) (L : AffineSubspace ℝ ℝ²) :
-    ((L : Set ℝ²) ∩ (T : Set ℝ²)).ncard = (T.filter fun p => p ∈ L).card := by
-  have h : ((L : Set ℝ²) ∩ (T : Set ℝ²)) = ((T.filter fun p => p ∈ L : Finset ℝ²) : Set ℝ²) := by
-    ext p
-    simp [and_comm]
-  rw [h, Set.ncard_coe_finset]
-
-lemma mem_lines_iff (k : ℕ) (T : Finset ℝ²) (L : AffineSubspace ℝ ℝ²) :
-    L ∈ linesWithPointsFor k (T : Set ℝ²) ↔
-      L ∈ determinedLines T ∧ (T.filter fun p => p ∈ L).card = k := by
-  rw [← ncard_inter_eq]
-  constructor
-  · intro h
-    dsimp only [linesWithPointsFor] at h
-    obtain ⟨⟨p, hp, q, hq, hpq, rfl⟩, hk⟩ := h
-    exact ⟨Finset.mem_image.mpr ⟨(p, q), Finset.mem_offDiag.mpr ⟨hp, hq, hpq⟩, rfl⟩, hk⟩
-  · rintro ⟨h, hk⟩
-    have h' : L ∈ T.offDiag.image fun p : ℝ² × ℝ² => line[ℝ, p.1, p.2] := h
-    obtain ⟨⟨p, q⟩, hpq, rfl⟩ := Finset.mem_image.mp h'
-    obtain ⟨hp, hq, hne⟩ := Finset.mem_offDiag.mp hpq
-    dsimp only [linesWithPointsFor]
-    exact ⟨⟨p, hp, q, hq, hne, rfl⟩, hk⟩
-
-lemma two_le_count {T : Finset ℝ²} {L : AffineSubspace ℝ ℝ²} (h : L ∈ determinedLines T) :
-    2 ≤ (T.filter fun p => p ∈ L).card := by
-  have h' : L ∈ T.offDiag.image fun p : ℝ² × ℝ² => line[ℝ, p.1, p.2] := h
-  obtain ⟨⟨p, q⟩, hpq, rfl⟩ := Finset.mem_image.mp h'
-  obtain ⟨hp, hq, hne⟩ := Finset.mem_offDiag.mp hpq
-  have hsub : ({p, q} : Finset ℝ²) ⊆ T.filter fun x => x ∈ line[ℝ, p, q] := by
-    intro x hx
-    rcases Finset.mem_insert.mp hx with hx | hx
-    · rw [hx]
-      exact Finset.mem_filter.mpr ⟨hp, left_mem_affineSpan_pair ℝ _ _⟩
-    · rw [Finset.mem_singleton.mp hx]
-      exact Finset.mem_filter.mpr ⟨hq, right_mem_affineSpan_pair ℝ _ _⟩
-  calc 2 = ({p, q} : Finset ℝ²).card := (Finset.card_pair hne).symm
-    _ ≤ _ := Finset.card_le_card hsub
-
-lemma collinear_of_isLine {L : AffineSubspace ℝ ℝ²} (h : IsLine L) : Collinear ℝ (L : Set ℝ²) := by
-  rw [collinear_iff_finrank_le_one]
-  have e : vectorSpan ℝ (L : Set ℝ²) = L.direction := (AffineSubspace.direction_eq_vectorSpan L).symm
-  rw [e]
-  exact le_of_eq h
-
-lemma count_lt_card {T : Finset ℝ²} (h5 : 5 ≤ T.card) (hT : NonCollinearFor 5 (T : Set ℝ²))
-    (L : AffineSubspace ℝ ℝ²) (hL : IsLine L) : (T.filter fun p => p ∈ L).card < T.card := by
-  by_contra hge
-  have large : 5 ≤ (T.filter fun p => p ∈ L).card := by omega
-  obtain ⟨U, sub, five⟩ := Finset.exists_subset_card_eq large
-  apply hT (U : Set ℝ²) (Finset.coe_subset.mpr (sub.trans (Finset.filter_subset ..)))
-    U.finite_toSet (by simpa using five)
-  exact (collinear_of_isLine hL).subset (fun p hp => (Finset.mem_filter.mp (sub hp)).2)
-
-/-- Melchior: with no five collinear points there are at most as many four-point lines as
-two-point lines. -/
-lemma four_le_two {T : Finset ℝ²} (h5 : 5 ≤ T.card) (hT : NonCollinearFor 5 (T : Set ℝ²)) :
-    ((determinedLines T).filter fun L => (T.filter fun p => p ∈ L).card = 4).card ≤
-      ((determinedLines T).filter fun L => (T.filter fun p => p ∈ L).card = 2).card := by
-  have mel := OMA.Melchior211.melchior_of_planar OMA.Grid652.plane_drawing_bound T (by omega)
-    (count_lt_card h5 hT)
-  have melN : ∑ L ∈ determinedLines T, (T.filter fun p => p ∈ L).card ≤
-      3 * (determinedLines T).card := by exact_mod_cast mel
-  have key : ∑ L ∈ determinedLines T,
-        (3 + if (T.filter fun p => p ∈ L).card = 4 then 1 else 0) ≤
-      ∑ L ∈ determinedLines T, ((T.filter fun p => p ∈ L).card +
-        if (T.filter fun p => p ∈ L).card = 2 then 1 else 0) := by
-    apply Finset.sum_le_sum
-    intro L hL
-    have h2 := two_le_count hL
-    split_ifs <;> omega
-  rw [Finset.sum_add_distrib, Finset.sum_add_distrib, Finset.sum_const, smul_eq_mul,
-    ← Finset.card_filter, ← Finset.card_filter] at key
-  omega
-
-end OMA.FewOrdinary
 
 open EuclideanGeometry Erdos211 in
 open scoped Classical in
 theorem OMA.solution : OMA.R_Erdos101_erdos_101_R2_H1_R3_H2_R2_H2_R3_H3_R1.H1 := by
   intro T h5 hcap
-  have e4 : linesWithPointsFor 4 (T : Set ℝ²) =
-      (((determinedLines T).filter fun L => (T.filter fun p => p ∈ L).card = 4 :
-        Finset (AffineSubspace ℝ ℝ²)) : Set (AffineSubspace ℝ ℝ²)) := by
+  have e (k : ℕ) : linesWithPointsFor k (T : Set ℝ²) =
+      ((determinedLines T).filter fun L => (T.filter fun p => p ∈ L).card = k : Finset _) := by
     ext L
-    rw [OMA.FewOrdinary.mem_lines_iff, Finset.mem_coe, Finset.mem_filter]
-  have e2 : linesWithPointsFor 2 (T : Set ℝ²) =
-      (((determinedLines T).filter fun L => (T.filter fun p => p ∈ L).card = 2 :
-        Finset (AffineSubspace ℝ ℝ²)) : Set (AffineSubspace ℝ ℝ²)) := by
-    ext L
-    rw [OMA.FewOrdinary.mem_lines_iff, Finset.mem_coe, Finset.mem_filter]
-  rw [e4, e2, Set.ncard_coe_finset, Set.ncard_coe_finset]
-  exact OMA.FewOrdinary.four_le_two h5 hcap
+    rw [Finset.coe_filter, Set.mem_ofPred_eq, ← Set.ncard_coe_finset, Finset.coe_filter,
+      mem_determinedLines]
+    exact and_congr (by simp) (by rw [Set.inter_comm]; rfl)
+  rw [e, e, Set.ncard_coe_finset, Set.ncard_coe_finset]
+  have mel := OMA.Melchior211.melchior T (by omega) fun L hL => by
+    by_contra! hge
+    obtain ⟨U, sub, five⟩ := Finset.exists_subset_card_eq (h5.trans hge)
+    refine hcap U (Finset.coe_subset.mpr (sub.trans (Finset.filter_subset ..))) U.finite_toSet
+      (by simpa using five) ((collinear_iff_finrank_le_one.2 ?_).subset
+        fun p hp => (Finset.mem_filter.mp (sub hp)).2)
+    rw [← L.direction_eq_vectorSpan]
+    exact hL.le
+  have key : ∑ L ∈ determinedLines T, (3 + if (T.filter fun p => p ∈ L).card = 4 then 1 else 0) ≤
+      ∑ L ∈ determinedLines T, ((T.filter fun p => p ∈ L).card +
+        if (T.filter fun p => p ∈ L).card = 2 then 1 else 0) := by
+    refine Finset.sum_le_sum fun L hL => ?_
+    obtain ⟨a,ha,b,hb,hab,rfl⟩ := mem_determinedLines.mp hL
+    have : 1 < (T.filter fun p => p ∈ line[ℝ,a,b]).card := Finset.one_lt_card.mpr
+      ⟨a,by simp [ha,left_mem_affineSpan_pair],b,by simp [hb,right_mem_affineSpan_pair],hab⟩
+    split_ifs <;> omega
+  rw [Finset.sum_add_distrib, Finset.sum_add_distrib, Finset.sum_const, smul_eq_mul,
+    ← Finset.card_filter, ← Finset.card_filter] at key
+  omega

@@ -82,17 +82,10 @@ private theorem riccati (F : Series) (hInv : B * (1 - F) = 1) :
     F = F * F + X - X * F + C 2 * (X ^ 2 * derivative ℤ F) := by
   have hdiff := congrArg (fun f : Series => derivative ℤ f) hInv
   simp only [Derivation.leibniz, map_sub, derivative_one, zero_sub, smul_eq_mul, mul_neg] at hdiff
-  have hder : (derivative ℤ B) * (1 - F) = B * (derivative ℤ F) := by
-    linear_combination hdiff
-  have hBscaled : B * (1 - F) ^ 2 = 1 - F := by
-    rw [pow_two, ← mul_assoc, hInv, one_mul]
-  have hDscaled : derivative ℤ B * (1 - F) ^ 2 = derivative ℤ F := calc
-    _ = (derivative ℤ B * (1-F)) * (1-F) := by ring
-    _ = (B * derivative ℤ F) * (1-F) := by rw [hder]
-    _ = (B * (1-F)) * derivative ℤ F := by ring
-    _ = _ := by rw [hInv, one_mul]
-  linear_combination (1-F)^2 * factorial_derivative - (1-X) * hBscaled +
-    C 2 * X^2 * hDscaled
+  -- Eliminate B and its derivative using the inverse identity and its derivative.
+  linear_combination (1 - F)^2 * factorial_derivative +
+    C 2 * X^2 * (1 - F) * hdiff -
+    ((1 - X) * (1 - F) - C 2 * X^2 * derivative ℤ F) * hInv
 
 private lemma coeff_square (a : ℕ → ℤ) (n : ℕ) :
     coeff (n+1) (A a * A a) = ∑ k ∈ Icc 1 n, a k * a (n+1-k) := by
@@ -108,11 +101,11 @@ private lemma coeff_square (a : ℕ → ℤ) (n : ℕ) :
   have hm := mem_Icc.mp hk
   rw [coeff_A_pos a (by omega : 0 < k), coeff_A_pos a (by omega : 0 < n+1-k)]
 
-theorem recurrence :
-    ∀ a : ℕ → ℤ, OMA.S_oeis_a000698.IsA000698 a →
-    a 1 = 1 ∧
-    ∀ n : ℕ, 1 ≤ n →
-      a (n + 1) = (2 * (n : ℤ) - 1) * a n + ∑ k ∈ Finset.Icc 1 n, a k * a (n + 1 - k) := by
+end A000698
+
+open A000698
+
+theorem OMA.solution : type_of% @OMA.S_oeis_a000698.main := by
   intro a ha
   refine ⟨?_, ?_⟩
   · simpa using ha.2 1 (by decide)
@@ -127,7 +120,3 @@ theorem recurrence :
       PowerSeries.coeff_derivative] at h
     push_cast at h ⊢
     linear_combination h
-
-end A000698
-
-theorem OMA.solution : type_of% @OMA.S_oeis_a000698.main := A000698.recurrence

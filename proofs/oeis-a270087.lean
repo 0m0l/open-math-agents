@@ -34,8 +34,6 @@ theorem OMA.a270087_bg : ∀ t : ℕ, ∀ i j : ℤ,
     exact OMA.a270087_step t i j (ih i j (by omega)) (ih (i + 1) j (by omega)) (ih (i - 1) j (by omega))
       (ih i (j + 1) (by omega)) (ih i (j - 1) (by omega))
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
 /-- From step 4 on, the whole plane blinks. -/
 theorem OMA.a270087_unif : ∀ t : ℕ, 4 ≤ t → ∀ i j : ℤ, cell 73 t i j = decide (t % 2 = 1) := by
   intro t ht
@@ -65,23 +63,15 @@ theorem OMA.a270087_cntq (t : ℕ) (ht : 4 ≤ t) :
     (onCount 73 t : ℚ) = (2 * (t : ℚ) ^ 2 + 2 * (t : ℚ) + (1 / 2)) + (-1 : ℚ) ^ t * (-2 * (t : ℚ) ^ 2 - 2 * (t : ℚ) - (1 / 2)) := by
   rw [OMA.a270087_cnt t ht]
   rcases Nat.even_or_odd t with he | ho
-  · rw [if_neg (by have := Nat.even_iff.mp he; omega), Even.neg_one_pow he]; push_cast; ring
-  · rw [if_pos (Nat.odd_iff.mp ho), Odd.neg_one_pow ho]; push_cast; ring
+  · rw [if_neg (by have := Nat.even_iff.1 he; omega), Even.neg_one_pow he]; push_cast; ring
+  · rw [if_pos (Nat.odd_iff.1 ho), Odd.neg_one_pow ho]; push_cast; ring
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
 theorem OMA.a270087_c0 : onCount 73 0 = 1 := by decide
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
 theorem OMA.a270087_c1 : onCount 73 1 = 4 := by decide
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
 theorem OMA.a270087_c2 : onCount 73 2 = 5 := by decide
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
 theorem OMA.a270087_c3 : onCount 73 3 = 40 := by decide
 
 theorem OMA.a270087_c4 : onCount 73 4 = 0 := by
@@ -114,7 +104,6 @@ theorem OMA.a270087_v3 : a 3 = 40 := by
   rw [OMA.a270087_c3]
   norm_num
 
-set_option maxHeartbeats 1000000 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a270087.main := by
   have v0 := OMA.a270087_v0
   have v1 := OMA.a270087_v1
@@ -201,35 +190,5 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a270087.main := by
     | 9 => simp [v0, v1, v2, v3, v4, v5, v6, v7, v8, v9] <;> norm_num
     | (m + 10) =>
       have hq := hgf m
-      have s1 : m + 10 - 1 = m + 9 := by omega
-      have c1 : (1 : ℕ) ≤ m + 10 := by omega
-      have t1 : ¬ (m + 9 = 0) := by omega
-      have s2 : m + 10 - 2 = m + 8 := by omega
-      have c2 : (2 : ℕ) ≤ m + 10 := by omega
-      have t2 : ¬ (m + 8 = 0) := by omega
-      have s3 : m + 10 - 3 = m + 7 := by omega
-      have c3 : (3 : ℕ) ≤ m + 10 := by omega
-      have t3 : ¬ (m + 7 = 0) := by omega
-      have s4 : m + 10 - 4 = m + 6 := by omega
-      have c4 : (4 : ℕ) ≤ m + 10 := by omega
-      have t4 : ¬ (m + 6 = 0) := by omega
-      have s5 : m + 10 - 5 = m + 5 := by omega
-      have c5 : (5 : ℕ) ≤ m + 10 := by omega
-      have t5 : ¬ (m + 5 = 0) := by omega
-      have s6 : m + 10 - 6 = m + 4 := by omega
-      have c6 : (6 : ℕ) ≤ m + 10 := by omega
-      have t6 : ¬ (m + 4 = 0) := by omega
-      have s7 : m + 10 - 7 = m + 3 := by omega
-      have c7 : (7 : ℕ) ≤ m + 10 := by omega
-      have t7 : ¬ (m + 3 = 0) := by omega
-      have s8 : m + 10 - 8 = m + 2 := by omega
-      have c8 : (8 : ℕ) ≤ m + 10 := by omega
-      have t8 : ¬ (m + 2 = 0) := by omega
-      have s9 : m + 10 - 9 = m + 1 := by omega
-      have c9 : (9 : ℕ) ≤ m + 10 := by omega
-      have t9 : ¬ (m + 1 = 0) := by omega
-      have s10 : m + 10 - 10 = m := by omega
-      have c10 : (10 : ℕ) ≤ m + 10 := by omega
-      have t0 : ¬ (m + 10 = 0) := by omega
-      simp only [s1, c1, t1, s2, c2, t2, s3, c3, t3, s4, c4, t4, s5, c5, t5, s6, c6, t6, s7, c7, t7, s8, c8, t8, s9, c9, t9, s10, c10, t0, if_true, zero_le, if_false, Nat.sub_zero]
-      rw [hq]; ring
+      simp
+      linear_combination hq

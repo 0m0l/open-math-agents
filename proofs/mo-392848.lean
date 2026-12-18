@@ -1,16 +1,9 @@
 import OMAStatements.S_mo_392848
 import Mathlib
 
-namespace OMA.P392848
-
 open OMA.S_mo_392848
 
-theorem main : ∀ (X Z : Type) [MetricSpace X] (f : X → Z), Function.Surjective f →
-    (∀ a b : Z, (∃ x : X, f x = a ∧ f x = b) ↔ a = b) ∧
-    ((∃ m : MetricSpace Z, m.dist = gap f) ↔
-      ∀ a b : Z, a ≠ b → ∃ u : Z → ℝ,
-        (∀ x y : X, |u (f x) - u (f y)| ≤ dist x y) ∧
-        u a < u b ∧ u b - u a = gap f a b) := by
+theorem OMA.solution : type_of% @OMA.S_mo_392848.main := by
   intro X Z _ f hf
   have ne (a b : Z) : (values f a b).Nonempty := by
     obtain ⟨x,rfl⟩ := hf a
@@ -59,6 +52,3 @@ theorem main : ∀ (X Z : Type) [MetricSpace X] (f : X → Z), Function.Surjecti
       obtain ⟨u,_,hlt,hu⟩ := test a b h
       linarith
 
-end OMA.P392848
-
-theorem OMA.solution : type_of% @OMA.S_mo_392848.main := OMA.P392848.main

@@ -1,5 +1,7 @@
 import FormalConjectures.Wikipedia.NoetherProblem
 
+/-! The invariant-field map is constructed as an algebra homomorphism, so scalar compatibility follows from its structure. -/
+
 namespace OMA.Noether2
 
 open MvPolynomial NoetherProblem Equiv
@@ -8,7 +10,7 @@ noncomputable abbrev ph (K : Type) {ι : Type} [Field K] (σ : Perm ι) :
     FractionRing (MvPolynomial ι K) ≃ₐ[K] FractionRing (MvPolynomial ι K) :=
   IsFractionRing.algEquivOfAlgEquiv (renameEquiv K σ)
 
-variable {K L ι : Type} [Field K] [Field L] [Fintype ι] [Algebra K L]
+variable {K L ι : Type} [Field K] [Field L] [Algebra K L]
 
 lemma pa (σ : Perm ι) (a : MvPolynomial ι K) :
     ph K σ (algebraMap _ _ a) = algebraMap _ _ (rename σ a) := by
@@ -19,6 +21,8 @@ lemma p1 (y : FractionRing (MvPolynomial ι K)) : ph K (1 : Perm ι) y = y := by
   obtain ⟨a, b, -, rfl⟩ := IsFractionRing.div_surjective (A := MvPolynomial ι K) y
   simp [rename_id]
 
+variable [Fintype ι]
+
 lemma m (e : L ≃ₐ[K] FractionRing (MvPolynomial ι K)) (E : IntermediateField K L)
     (hE : ∀ x : L, x ∈ E ↔ ∀ σ : Perm ι, e.symm (ph K σ (e x)) = x) :
     IsRationalExtension K E (Fin (Fintype.card ι)) := by
@@ -27,17 +31,17 @@ lemma m (e : L ≃ₐ[K] FractionRing (MvPolynomial ι K)) (E : IntermediateFiel
   set A := MvPolynomial ι K
   set FR := FractionRing A
   let s := esymmAlgEquiv ι K rfl
-  let f : P →+* L := (e.symm : FR →+* L).comp ((algebraMap A FR).comp
-    ((symmetricSubalgebra ι K).val.toRingHom.comp (s : P →+* symmetricSubalgebra ι K)))
-  have hf : ∀ p, f p = e.symm (algebraMap A FR (s p : A)) := fun _ => rfl
+  let f : P →ₐ[K] L := e.symm.toAlgHom.comp ((IsScalarTower.toAlgHom K A FR).comp
+    ((symmetricSubalgebra ι K).val.comp s.toAlgHom))
   have fmem : ∀ p, f p ∈ E := fun p => (hE _).2 fun σ => by
-    rw [hf, AlgEquiv.apply_symm_apply, pa, (s p).2 σ]
-  let g : P →+* E := f.codRestrict E fmem
+    dsimp [f]
+    rw [AlgEquiv.apply_symm_apply, pa, (s p).2 σ]
+  let g : P →ₐ[K] E := f.codRestrict E.toSubalgebra fmem
   have ginj : Function.Injective g := fun p q h => s.injective (Subtype.ext
     (IsFractionRing.injective A FR (e.symm.injective (congrArg Subtype.val h))))
-  letI : Algebra P E := g.toAlgebra
+  let : Algebra P E := g.toAlgebra
   have hg : ∀ p, (algebraMap P E p : L) = e.symm (algebraMap A FR (s p : A)) := fun _ => rfl
-  haveI : FaithfulSMul P E := (faithfulSMul_iff_algebraMap_injective P E).2 ginj
+  have : FaithfulSMul P E := (faithfulSMul_iff_algebraMap_injective P E).2 ginj
   have hsurj : ∀ z : E, ∃ x y, z = algebraMap P E x / algebraMap P E y := fun z => by
     have hz : ∀ σ : Perm ι, ph K σ (e z) = e z := fun σ => e.symm_apply_eq.1 ((hE z).1 z.2 σ)
     obtain ⟨p, q, hq, hpq⟩ := IsFractionRing.div_surjective (A := A) (e z)
@@ -51,7 +55,7 @@ lemma m (e : L ≃ₐ[K] FractionRing (MvPolynomial ι K)) (E : IntermediateFiel
       simp only [hQd, map_prod, rename_rename]
       exact Fintype.prod_equiv (Equiv.mulLeft τ) _ _ fun σ => rfl
     have hQ0 : Q ≠ 0 := Finset.prod_ne_zero_iff.2 fun σ _ =>
-      (map_ne_zero_iff _ (rename_injective _ σ.injective)).2 hq0
+      by simpa using (renameEquiv K σ).injective.ne hq0
     have hkey : algebraMap A FR (p * R) = e z * algebraMap A FR Q := by
       rw [← hpq, hR, map_mul, map_mul, div_mul_eq_mul_div, eq_div_iff haq]
       ring
@@ -59,14 +63,11 @@ lemma m (e : L ≃ₐ[K] FractionRing (MvPolynomial ι K)) (E : IntermediateFiel
       rw [← pa, hkey, map_mul, hz, pa, hQsym τ])
     refine ⟨s.symm ⟨p * R, hPsym⟩, s.symm ⟨Q, hQsym⟩, ?_⟩
     have hgy : algebraMap P E (s.symm ⟨Q, hQsym⟩) ≠ 0 :=
-      (map_ne_zero_iff _ ginj).2 ((map_ne_zero_iff _ s.symm.injective).2 fun h =>
-        hQ0 (congrArg Subtype.val h))
+      (map_ne_zero_iff _ ginj).2 (by simpa [Subtype.ext_iff] using hQ0)
     rw [eq_div_iff hgy]
     exact Subtype.ext (e.injective (by simpa [hg] using hkey.symm))
-  haveI : IsFractionRing P E := IsFractionRing.of_field P E hsurj
-  haveI : IsScalarTower K P E := .of_algebraMap_eq fun k => Subtype.ext (by
-    rw [hg, AlgEquiv.commutes]
-    exact (e.symm.commutes k).symm.trans (congrArg e.symm (IsScalarTower.algebraMap_apply K A FR k)))
+  have : IsFractionRing P E := IsFractionRing.of_field P E hsurj
+  have : IsScalarTower K P E := .of_algebraMap_eq' g.comp_algebraMap.symm
   exact ⟨⟨((IsLocalization.algEquiv (nonZeroDivisors P) (FractionRing P) E).restrictScalars K).symm⟩⟩
 
 end OMA.Noether2

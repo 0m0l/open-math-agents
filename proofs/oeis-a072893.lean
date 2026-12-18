@@ -1,80 +1,54 @@
 import OMAStatements.S_oeis_a072893
 import Mathlib
 
-/-!
-# OEIS A072893: a(5) - a(4) = 1
-
-Original disproof (Lane B, koolkao). With the recurrence of the entry's name, x = 1, 2, 6, 8, 9 reach the fixed
-pair (1, 1) (so c(k) = 1 from then on), while x = 3, 4, 5, 7 reach a cycle of pairs containing a value other
-than 1 (so c(k) ≠ 1 infinitely often). Hence the terms start 1, 2, 6, 8, 9, and a(5) - a(4) = 1 with 4 > 2,
-contradicting conjecture (2).
--/
+-- Disproof of conjecture (2): the terms start 1, 2, 6, 8, 9, so a 5 - a 4 = 1.
+-- x is a term iff the pair orbit of (1, x) reaches the fixed pair (1, 1); the non-terms 3, 4, 5, 7
+-- stay in a finite step-closed list of pairs avoiding (1, 1).
 
 namespace OMA.P_oeis_a072893
-
 open OMA.S_oeis_a072893 Filter
 
-theorem step_one : step (1, 1) = (1, 1) := by decide
+theorem mem (x : ℤ) (T : ℕ) (h : step^[T] (1, x) = (1, 1)) (hx : 1 ≤ x) : InSeq x :=
+  ⟨hx, eventually_atTop.2 ⟨T + 1, fun k hk => by
+    rw [show k = k - 1 + 1 by omega, show k - 1 = (k - 1 - T) + T by omega]
+    change (step^[_ + T] _).1 = 1
+    rw [Function.iterate_add_apply, h, Function.iterate_fixed (by decide : step (1, 1) = (1, 1))]⟩⟩
 
-theorem c_eq (x : ℤ) (T m : ℕ) : c x (T + m + 1) = (step^[m] (step^[T] (1, x))).1 := by
-  unfold c
-  rw [show T + m + 1 - 1 = m + T by omega, Function.iterate_add_apply]
+def L : List (ℤ × ℤ) := [3, 4, 5, 7].flatMap fun x => (List.range 20).map fun n => step^[n] (1, x)
 
-theorem mem_of (x : ℤ) (hx : 1 ≤ x) (T : ℕ) (h : step^[T] (1, x) = (1, 1)) : InSeq x := by
-  refine ⟨hx, eventually_atTop.2 ⟨T + 1, fun k hk => ?_⟩⟩
-  obtain ⟨m, rfl⟩ : ∃ m, k = T + m + 1 := ⟨k - T - 1, by omega⟩
-  rw [c_eq, h, Function.iterate_fixed step_one]
-
-theorem not_mem_of (x : ℤ) (T p j : ℕ) (hp : 0 < p) (h : step^[p] (step^[T] (1, x)) = step^[T] (1, x))
-    (hj : (step^[j] (step^[T] (1, x))).1 ≠ 1) : ¬ InSeq x := by
+theorem out (x : ℤ) (hx : (1, x) ∈ L) : ¬ InSeq x := by
   rintro ⟨-, hev⟩
   obtain ⟨K, hK⟩ := eventually_atTop.1 hev
-  have hper : ∀ r : ℕ, step^[p * r] (step^[T] (1, x)) = step^[T] (1, x) := by
-    intro r
-    induction r with
-    | zero => simp
-    | succ r ih => rw [Nat.mul_succ, Function.iterate_add_apply, h, ih]
-  have := hK (T + (j + p * K) + 1) (by nlinarith)
-  rw [c_eq, Function.iterate_add_apply, hper] at this
-  exact hj this
-
-theorem in1 : InSeq 1 := mem_of 1 le_rfl 0 rfl
-theorem in2 : InSeq 2 := mem_of 2 (by norm_num) 5 (by decide +kernel)
-theorem in6 : InSeq 6 := mem_of 6 (by norm_num) 11 (by decide +kernel)
-theorem in8 : InSeq 8 := mem_of 8 (by norm_num) 10 (by decide +kernel)
-theorem in9 : InSeq 9 := mem_of 9 (by norm_num) 29 (by decide +kernel)
-theorem out0 : ¬ InSeq 0 := fun h => absurd h.1 (by norm_num)
-theorem out3 : ¬ InSeq 3 := not_mem_of 3 0 6 1 (by norm_num) (by decide +kernel) (by decide +kernel)
-theorem out4 : ¬ InSeq 4 := not_mem_of 4 6 1 0 (by norm_num) (by decide +kernel) (by decide +kernel)
-theorem out5 : ¬ InSeq 5 := not_mem_of 5 11 1 0 (by norm_num) (by decide +kernel) (by decide +kernel)
-theorem out7 : ¬ InSeq 7 := not_mem_of 7 24 1 0 (by norm_num) (by decide +kernel) (by decide +kernel)
-
-open Classical in
-theorem count8 : Nat.count (fun m : ℕ => InSeq (m : ℤ)) 8 = 3 := by
-  simp only [Nat.count_succ, Nat.count_zero, Nat.cast_ofNat, Nat.cast_one, Nat.cast_zero,
-    out0, in1, in2, out3, out4, out5, in6, out7, if_true, if_false]
-
-theorem a4 : a 4 = 8 := by
-  classical
-  have h8 : InSeq ((8 : ℕ) : ℤ) := by exact_mod_cast in8
-  unfold a
-  rw [show (4 - 1 : ℕ) = 3 from rfl, ← count8, Nat.nth_count h8]
-
-theorem a5 : a 5 = 9 := by
-  classical
-  have h9 : InSeq ((9 : ℕ) : ℤ) := by exact_mod_cast in9
-  have hc : Nat.count (fun m : ℕ => InSeq (m : ℤ)) 9 = 4 := by
-    rw [Nat.count_succ, count8]
-    simp [in8]
-  unfold a
-  rw [show (5 - 1 : ℕ) = 4 from rfl, ← hc, Nat.nth_count h9]
+  have hL : ∀ p ∈ L, step p ∈ L := by decide +kernel
+  have : ∀ n, step^[n] (1, x) ∈ L := fun n => by
+    induction n with
+    | zero => exact hx
+    | succ n ih => rw [Function.iterate_succ_apply']; exact hL _ ih
+  have h1 : (step^[K] (1, x)).1 = 1 := hK (K + 1) (by omega)
+  have h2 : (step^[K + 1] (1, x)).1 = 1 := hK (K + 2) (by omega)
+  rw [Function.iterate_succ_apply'] at h2
+  have e : step^[K] (1, x) = (1, 1) := Prod.ext h1 (by unfold step at h2; split_ifs at h2 <;> exact h2)
+  have := this K
+  rw [e] at this
+  revert this
+  decide +kernel
 
 end OMA.P_oeis_a072893
 
-open OMA.S_oeis_a072893 OMA.P_oeis_a072893 in
+open OMA.S_oeis_a072893 OMA.P_oeis_a072893 Classical in
 theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a072893.main) := by
   rintro ⟨-, h, -⟩
   have := h 4 (by norm_num)
-  rw [a5, a4] at this
+  have o0 : ¬ InSeq 0 := fun h => by simpa using h.1
+  have c : Nat.count (fun m : ℕ => InSeq m) 8 = 3 := by
+    simp [Nat.count_succ, o0, mem 1 0 (by decide +kernel) (by norm_num), mem 2 5 (by decide +kernel) (by norm_num),
+      out 3 (by decide), out 4 (by decide), out 5 (by decide), mem 6 11 (by decide +kernel) (by norm_num),
+      out 7 (by decide)]
+  have i8 : InSeq 8 := mem 8 10 (by decide +kernel) (by norm_num)
+  have i9 : InSeq 9 := mem 9 29 (by decide +kernel) (by norm_num)
+  have c9 : Nat.count (fun m : ℕ => InSeq m) 9 = 4 := by rw [Nat.count_succ, c]; simp [i8]
+  have a4 : a 4 = 8 := by have := Nat.nth_count (p := fun m : ℕ => InSeq m) i8; rwa [c] at this
+  have a5 : a 5 = 9 := by have := Nat.nth_count (p := fun m : ℕ => InSeq m) i9; rwa [c9] at this
+  rw [a4, a5] at this
   revert this
   decide

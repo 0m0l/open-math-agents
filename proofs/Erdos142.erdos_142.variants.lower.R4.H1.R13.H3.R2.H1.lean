@@ -1,53 +1,49 @@
 import OMAReductions.R_Erdos142_erdos_142_variants_lower_R4_H1_R13_H3_R2
 
-/-!
-# Shorter proof of `Erdos142.erdos_142.variants.lower.R4.H1.R13.H3.R2.H1`
--/
-
+-- Reduce `S` modulo `p`. For a progression `a + i d` in the image with lifts `f i ∈ S`, induction gives
+-- `f i = f 0 + i (f 1 - f 0)` in `ℤ`, since both sides are congruent and less than `2 N < p` apart.
+-- Read forwards or backwards this is a progression in `S` (the argument of the first merged proof).
+open Finset in
 theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R4_H1_R13_H3_R2.H1 := by
-  intro k N p hk hp S hS hfree
-  have : NeZero p := ⟨by omega⟩
-  have hlt : ∀ x ∈ S, x < p := fun x hx => by have := (Finset.mem_Icc.mp (hS hx)).2; omega
-  refine ⟨S.image (Nat.cast : ℕ → ZMod p), Finset.card_image_of_injOn fun x hx y hy hxy => ?_, ?_⟩
-  · have h1 := ZMod.val_cast_of_lt (hlt x hx)
-    have h2 := ZMod.val_cast_of_lt (hlt y hy)
-    rw [← h1, ← h2, hxy]
-  · rintro ⟨a, d, hd, hmem⟩
-    choose! x hxS hxe using fun i hi => Finset.mem_image.mp (hmem i hi)
-    have hbd : ∀ i, i < k → 1 ≤ x i ∧ x i ≤ N := fun i hi => Finset.mem_Icc.mp (hS (hxS i hi))
-    set δ : ℤ := (x 1 : ℤ) - x 0
-    have hform : ∀ i, i < k → (x i : ℤ) = x 0 + i * δ := by
-      intro i
+  classical
+  intro k N p hk hp S hS hS'
+  have b x (h : x ∈ S) := mem_Icc.1 (hS h)
+  refine ⟨S.image Nat.cast, card_image_of_injOn fun x hx y hy h => ?_, ?_⟩
+  · have := b x hx
+    have := b y hy
+    have h := (ZMod.natCast_eq_natCast_iff' x y p).1 h
+    rwa [Nat.mod_eq_of_lt (by omega), Nat.mod_eq_of_lt (by omega)] at h
+  · rintro ⟨a, d, hd, h⟩
+    choose! f m e using fun i j => mem_image.1 (h i j)
+    have e0 := e 0 (by omega)
+    have e1 := e 1 (by omega)
+    have b0 := b _ (m 0 (by omega))
+    have b1 := b _ (m 1 (by omega))
+    have key i : i < k → (f i : ℤ) = f 0 + i * (f 1 - f 0) := by
       induction i with
-      | zero => intro _; simp
+      | zero => simp
       | succ i ih =>
-        intro hi
-        have hz : (((x (i + 1) : ℤ) - x i - δ : ℤ) : ZMod p) = 0 := by
-          push_cast [δ]
-          rw [hxe (i + 1) hi, hxe i (by omega), hxe 1 (by omega), hxe 0 (by omega)]
-          push_cast; ring
-        have b1 := hbd (i + 1) hi; have b2 := hbd i (by omega)
-        have b3 := hbd 1 (by omega); have b4 := hbd 0 (by omega)
-        have hstep := Int.eq_zero_of_abs_lt_dvd ((ZMod.intCast_zmod_eq_zero_iff_dvd _ p).mp hz)
-          (abs_lt.mpr ⟨by omega, by omega⟩)
-        have := ih (by omega)
-        push_cast; linarith
-    have hδ0 : δ ≠ 0 := fun h0 => hd <| by
-      have h10 : x 1 = x 0 := by omega
-      have e1 := hxe 1 (by omega); have e0 := hxe 0 (by omega)
-      rw [h10, e0] at e1; simpa using e1
-    apply hfree
-    rcases lt_or_gt_of_ne hδ0 with hneg | hpos
-    · refine ⟨x (k - 1), (-δ).toNat, by omega, fun i hi => ?_⟩
-      have h1 := hform (k - 1 - i) (by omega); have h2 := hform (k - 1) (by omega)
-      have heq : x (k - 1) + i * (-δ).toNat = x (k - 1 - i) := by
-        have ht : ((-δ).toNat : ℤ) = -δ := Int.toNat_of_nonneg (by omega)
-        have hki : ((k - 1 - i : ℕ) : ℤ) = ((k - 1 : ℕ) : ℤ) - i := by omega
-        exact_mod_cast (by push_cast; rw [ht, h1, h2, hki]; ring : ((x (k - 1) + i * (-δ).toNat : ℕ) : ℤ) = x (k - 1 - i))
-      rw [heq]; exact hxS _ (by omega)
-    · refine ⟨x 0, δ.toNat, by omega, fun i hi => ?_⟩
-      have h1 := hform i hi
-      have heq : x 0 + i * δ.toNat = x i := by
-        have ht : (δ.toNat : ℤ) = δ := Int.toNat_of_nonneg (by omega)
-        exact_mod_cast (by push_cast; rw [ht, h1] : ((x 0 + i * δ.toNat : ℕ) : ℤ) = x i)
-      rw [heq]; exact hxS i hi
+        intro j
+        have c := ih (by omega)
+        have := b _ (m i (by omega))
+        have := b _ (m _ j)
+        have z : (p : ℤ) ∣ f (i + 1) - f i - (f 1 - f 0) := by
+          rw [← ZMod.intCast_zmod_eq_zero_iff_dvd]
+          push_cast
+          rw [e _ j, e i (by omega), e1, e0]
+          push_cast
+          ring
+        have := Int.eq_zero_of_abs_lt_dvd z (by rw [abs_lt]; omega)
+        push_cast
+        linarith
+    rcases lt_trichotomy (f 0) (f 1) with l | l | l
+    · refine hS' ⟨f 0, f 1 - f 0, by omega, fun i j => ?_⟩
+      convert m i j
+      zify [l.le]
+      rw [key i j]
+    · exact hd (by simpa [← l, e0] using e1)
+    · refine hS' ⟨f (k - 1), f 0 - f 1, by omega, fun i j => ?_⟩
+      convert m (k - 1 - i) (by omega)
+      zify [l.le]
+      rw [key _ (by omega), key (k - 1 - i) (by omega), (by omega : ((k - 1 - i : ℕ) : ℤ) = (k - 1 : ℕ) - i)]
+      ring

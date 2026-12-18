@@ -1,0 +1,343 @@
+#!/usr/bin/env bash
+# tools/batch_census.sh lists check-proof runs in 15-minute slices after the first census (GitHub returns at most
+# 1,000 runs per query), and puts heads check-proof accepted into rej.tsv next to the ones it rejected, so the batch
+# shards skip both. The green runs themselves still reach the merger through its own queue, which this does not touch.
+set -euo pipefail
+repo=$(cd "$(dirname "$0")/.." && pwd)
+T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
+now=$(date -u +%s); cursor=$(( now - 3600 ))
+iso() { date -u -d "@$1" +%Y-%m-%dT%H:%M:%SZ; }
+H1=$(printf 'a%.0s' {1..40}); H2=$(printf 'b%.0s' {1..40}); H3=$(printf 'c%.0s' {1..40}); H4=$(printf 'd%.0s' {1..40})
+H5=$(printf 'e%.0s' {1..40}); H6=$(printf 'f%.0s' {1..40}); H7=$(printf '7%.0s' {1..40}); H8=$(printf '8%.0s' {1..40})
+H9=$(printf '9%.0s' {1..40})
+export H4 H5 H6 H7 H8 H9
+export GAP_START=$(( cursor + 900 )) FIXTURE_NOW=$now REAL_DATE
+REAL_DATE=$(command -v date)
+# The previous census has a known rejection outside the look-back.
+mkdir -p "$T/prev"; iso "$cursor" > "$T/prev/cursor"; : > "$T/prev/done.tsv"; : > "$T/prev/rej.tsv"; : > "$T/prev/verdicts.jsonl"
+printf '22\t%s\t%s\n' "$H5" "$(iso $((cursor - 32400)))" > "$T/prev/rej.tsv"
+(cd "$T/prev" && python3 -c 'import zipfile; z=zipfile.ZipFile("prev.zip","w"); [z.write(f) for f in ("cursor","done.tsv","rej.tsv","verdicts.jsonl")]')
+# check-proof runs: a rejection 5 h before the cursor, an acceptance 30 min before it, an acceptance after it,
+# and an acceptance 3 h before the cursor (older than the one-hour look-back for green runs: not listed again)
+cat > "$T/runs.json" <<EOF
+[{"display_title":"check-proof #11","head_sha":"$H1","created_at":"$(iso $((cursor - 18000)))","conclusion":"failure"},
+ {"display_title":"check-proof #12","head_sha":"$H2","created_at":"$(iso $((cursor - 1800)))","conclusion":"success"},
+ {"display_title":"check-proof #13","head_sha":"$H3","created_at":"$(iso $((cursor + 600)))","conclusion":"success"},
+ {"display_title":"check-proof #14","head_sha":"$H4","created_at":"$(iso $((cursor - 10800)))","conclusion":"success"},
+ {"display_title":"check-proof #7","head_sha":"$H6","created_at":"$(iso $((GAP_START + 10)))","run_attempt":2,"conclusion":"failure"},
+ {"display_title":"check-proof #9","head_sha":"$H7","created_at":"$(iso $((GAP_START + 50)))","conclusion":"failure"},
+ {"display_title":"check-proof #11","head_sha":"$H1","created_at":"$(iso $((GAP_START + 2000)))","conclusion":"failure"}]
+EOF
+cat > "$T/gh" <<'EOF'
+#!/usr/bin/env bash
+[[ $1 == api ]] || exit 9; shift
+url="" jq="."
+while (( $# )); do case $1 in --paginate) ;; -H) shift ;; --jq) jq=$2; shift ;; *) url=$1 ;; esac; shift; done
+echo "$url" >> "$FAKE/calls"
+case $url in
+  *actions/artifacts\?name=*) [[ -n ${FAIL_ARTIFACTS:-} ]] && { echo 'HTTP 502' >&2; exit 1; } ;;&
+  *actions/artifacts\?name=bcensus*)
+    if [[ -n ${NO_CHECKPOINT:-} ]]; then body='{"artifacts":[]}'
+    elif [[ -n ${EARLY_FIXTURE:-} ]]; then
+      body='{"artifacts":[{"id":9,"expired":false,"workflow_run":{"id":9}},{"id":8,"expired":false,"workflow_run":{"id":8}},{"id":1,"expired":false,"workflow_run":{"id":7}}]}'
+    else body='{"artifacts":[{"id":1,"expired":false,"workflow_run":{"id":7}}]}'; fi ;;
+  *actions/artifacts\?name=bv-0*)
+    if [[ ${EARLY_FIXTURE:-} == yes ]]; then body='{"artifacts":[{"id":2,"expired":false,"workflow_run":{"id":7}}]}'
+    else body='{"artifacts":[]}'; fi ;;
+  *actions/artifacts\?name=*) body='{"artifacts":[]}' ;;
+  */actions/runs/7) body='{"id":7,"path":".github/workflows/batch-check.yml","head_branch":"main","event":"schedule","repository":{"full_name":"o/r"},"head_repository":{"full_name":"o/r"}}' ;;
+  */actions/runs/8) body='{"id":8,"path":".github/workflows/batch-check.yml","head_branch":"main","event":"pull_request","repository":{"full_name":"o/r"},"head_repository":{"full_name":"o/r"}}' ;;
+  */actions/artifacts/1/zip) cat "${CHECKPOINT_ZIP:-$FAKE/prev/prev.zip}"; exit 0 ;;
+  */actions/artifacts/2/zip) cat "$FAKE/prev/prev.zip"; exit 0 ;;
+  *check-proof.yml/runs\?status=*)
+    # FAIL_FIRST: the first attempt of every slice of that status fails; FAIL_ALWAYS: every attempt does
+    if [[ -n ${FAIL_ALWAYS:-} && $url == *status=$FAIL_ALWAYS* ]]; then exit 1; fi
+    if [[ -n ${FAIL_ALL:-} ]]; then exit 1; fi
+    # FAIL_OVER: a window of rejections longer than that many seconds always fails (GitHub's 502 on busy hours)
+    if [[ -n ${FAIL_ONLY_FROM:-} && $url == *status=failure* ]]; then
+      [[ $url == *"created=$FAIL_ONLY_FROM.."* ]] && exit 1
+    elif [[ -n ${FAIL_OVER:-} && $url == *status=failure* ]]; then
+      r=${url#*created=}; (( $(date -u -d "${r#*..}" +%s) - $(date -u -d "${r%..*}" +%s) > FAIL_OVER )) && exit 1
+    fi
+    if [[ -n ${FAIL_FIRST:-} && $url == *status=$FAIL_FIRST* ]] && ! grep -qxF "$url" "$FAKE/failed" 2>/dev/null; then
+      echo "$url" >> "$FAKE/failed"; exit 1
+    fi
+    st=${url#*status=}; st=${st%%&*}; range=${url#*created=}; from=${range%..*}; to=${range#*..}
+    body=$(jq -c --arg s "$st" --arg f "$from" --arg t "$to" '{workflow_runs: [.[] | select(.conclusion == $s and .created_at >= $f and .created_at <= $t)]}' "$FAKE/runs.json")
+    if [[ -n ${FAIL_PAGE_TWO:-} && $st == failure && $from == "$(date -u -d "@$GAP_START" +%FT%TZ)" ]]; then
+      jq -r "$jq" <<< "$(jq -c '{workflow_runs: [.workflow_runs[-1]]}' <<< "$body")"
+      echo 'HTTP 502 on page two' >&2; exit 1
+    fi ;;
+  *check-proof.yml/runs\?head_sha=*)
+    case $url in
+      *"head_sha=$H6&"*) body='{"total_count":1,"workflow_runs":[]}' ;; # incomplete exact-head response
+      *"head_sha=$H7&"*) echo 'HTTP 502 on exact-head read' >&2; exit 1 ;;
+      *"head_sha=$H5&"*) exit 7 ;; # a previously rejected head should never be queried
+      *"head_sha=$H4&"*) body="{\"total_count\":1,\"workflow_runs\":[{\"display_title\":\"check-proof #14\",\"head_sha\":\"$H4\",\"status\":\"completed\",\"conclusion\":\"success\"}]}" ;;
+      *"head_sha=$H8&"*) body="{\"total_count\":1,\"workflow_runs\":[{\"display_title\":\"check-proof #21\",\"head_sha\":\"$H8\",\"status\":\"completed\",\"conclusion\":\"failure\"}]}" ;;
+      *) body='{"total_count":0,"workflow_runs":[]}' ;;
+    esac ;;
+  search/issues*) body='{"items":[]}' ;;
+  */branches/merger-state)
+    [[ -n ${MERGER_DONE:-} ]] || exit 1
+    body="{\"commit\":{\"sha\":\"$(printf '1%.0s' {1..40})\",\"commit\":{\"committer\":{\"date\":\"$(date -u -d "@$((FIXTURE_NOW - 60))" +%FT%TZ)\"}}}}" ;;
+  */contents/done.list\?*) cat "$MERGER_DONE"; exit 0 ;;
+  */contents/queue.tsv\?*) cat "${MERGER_QUEUE:-/dev/null}"; exit 0 ;;
+  */contents/flaghold.tsv\?*) [[ -n ${MERGER_HOLDS:-} ]] || exit 1; cat "$MERGER_HOLDS"; exit 0 ;;
+  *) exit 1 ;;
+esac
+jq -r "$jq" <<< "$body"
+EOF
+chmod +x "$T/gh"; mkdir -p "$T/bin"; ln -s "$T/gh" "$T/bin/gh"
+cat > "$T/bin/date" <<'EOF'
+#!/usr/bin/env bash
+if [[ $* == '-u +%s' ]]; then echo "$FIXTURE_NOW"; else exec "$REAL_DATE" "$@"; fi
+EOF
+chmod +x "$T/bin/date"
+early_seed() {
+  PATH="$T/bin:$PATH" FAKE=$T GH_TOKEN=x REPO=o/r OUT="$T/early" GITHUB_RUN_ID=9 \
+    EARLY_FIXTURE="$1" bash "$repo/tools/batch_census.sh" --early-seed
+}
+early_seed yes
+[[ -f "$T/early/census/rej.tsv" && -f "$T/early/shard/done.tsv" ]]
+! grep -qE '/actions/runs/9|/actions/artifacts/(8|9)/zip|check-proof.yml' "$T/calls"
+rm -rf "$T/early"
+if early_seed no-shard; then echo 'accepted an incomplete early seed'; exit 1; fi
+: > "$T/calls"
+PATH="$T/bin:$PATH" FAKE=$T GH_TOKEN=x REPO=o/r OUT="$T/out" MAX_SHARDS=2 GITHUB_SERVER_URL="$T/nowhere" \
+  bash "$repo/tools/batch_census.sh" > "$T/log" 2>&1 || { cat "$T/log"; exit 1; }
+rej="$T/out/rej.tsv"
+grep -q "^11	$H1	" "$rej"                       # the rejection, as before
+grep -q "^12	$H2	" "$rej" && grep -q "^13	$H3	" "$rej"   # the acceptances: skipped by the shards
+! grep -q "^14	" "$rej"                           # older than the look-back for green runs
+# Success must be distinguishable from rejection, even after the next checkpoint.
+grep -q "^12	$H2	.*	green$" "$rej"
+grep -q "^12	$H2	.*	green$" "$T/out/done.tsv"
+! grep -q "^11	$H1	" "$T/out/done.tsv"
+# 15-minute slices, newest first: the failure listing reaches back 6 h before the cursor, the success listing 1 h
+grep 'status=failure' "$T/calls" | head -n 1 | grep -q "created=$(iso $((now - 900)))..$(iso "$now")"
+grep 'status=failure' "$T/calls" | tail -n 1 | grep -q "created=$(iso $((cursor - 21600)))..$(iso $((cursor - 21600 + 900)))"
+grep 'status=success' "$T/calls" | head -n 1 | grep -q "created=$(iso $((now - 900)))..$(iso "$now")"
+grep 'status=success' "$T/calls" | tail -n 1 | grep -q "created=$(iso $((cursor - 3600)))..$(iso $((cursor - 2700)))"
+[[ $(grep -c 'status=failure' "$T/calls") -ge 28 && $(grep -c 'status=success' "$T/calls") -ge 8 ]]
+[[ $(cat "$T/out/cursor") == "$(iso "$now")" ]]
+cp "$rej" "$T/control-rej"; cp "$T/out/cursor" "$T/control-cursor"
+# the first census (no previous one) keeps 6-hour slices and lists no green runs
+rm -rf "$T/out"; : > "$T/calls"
+NO_CHECKPOINT=1 PATH="$T/bin:$PATH" FAKE=$T GH_TOKEN=x REPO=o/r OUT="$T/out" MAX_SHARDS=2 GITHUB_SERVER_URL="$T/nowhere" \
+  bash "$repo/tools/batch_census.sh" > "$T/log" 2>&1 || { cat "$T/log"; exit 1; }
+! grep -q 'status=success' "$T/calls"
+grep 'status=failure' "$T/calls" | head -n 1 | grep -q "created=$(iso $((now - 21600)))..$(iso "$now")"
+grep 'status=failure' "$T/calls" | tail -n 1 | grep -q "created=2026-11-24T18:00:00Z\.\."
+# A slice that fails once is retried. A lasting failure in either scan is recorded.
+run() { rm -rf "$T/out"; : > "$T/calls"; rm -f "$T/failed"; PATH="$T/bin:$PATH" FAKE=$T GH_TOKEN=x REPO=o/r OUT="$T/out" \
+  MAX_SHARDS=2 GITHUB_SERVER_URL="$T/nowhere" CENSUS_RETRY_PAUSE=0 "$@" bash "$repo/tools/batch_census.sh" > "$T/log" 2>&1; }
+run env FAIL_FIRST=failure; grep -q "^11	$H1	" "$T/out/rej.tsv" && grep -q "^12	$H2	" "$T/out/rej.tsv"
+run env FAIL_ALWAYS=success CENSUS_SPLIT_BUDGET=-1
+grep -q "^11	$H1	" "$T/out/rej-partial.tsv" && ! grep -q "^12	" "$T/out/rej-partial.tsv"
+grep -q "^success	" "$T/out/rejection-gaps.tsv"
+# a window of rejections that keeps failing is read in 5-minute parts: nothing is lost
+run env FAIL_OVER=300 || { cat "$T/log"; exit 1; }
+grep -q "^11	$H1	" "$T/out/rej.tsv" && grep -q "^12	$H2	" "$T/out/rej.tsv"
+grep -q "read in 300-second parts" "$T/log"
+grep 'status=failure' "$T/calls" | grep -q "created=$(iso $((cursor - 21600)))..$(iso $((cursor - 21600 + 300)))"
+[[ ! -e "$T/out/rejection-gaps.tsv" ]]
+# ... and in 1-minute parts when 5 minutes still fail
+run env FAIL_OVER=60 || { cat "$T/log"; exit 1; }
+grep -q "^11	$H1	" "$T/out/rej.tsv" && grep -q "read in 60-second parts" "$T/log"
+# Rejections in the normal look-back remain pending even when a later green run is readable.
+run env FAIL_ALWAYS=failure CENSUS_SPLIT_BUDGET=-1
+grep -q "^failure	" "$T/out/rejection-gaps.tsv"
+[[ ! -e "$T/out/rej.tsv" ]]
+! grep -q "^11	" "$T/out/rej-partial.tsv" && grep -q "^12	$H2	" "$T/out/rej-partial.tsv"
+[[ $(cat "$T/out/cursor") == "$(iso "$cursor")" ]]
+# nothing readable at all: the cursor stays where the previous census left it (never moves backwards or empties)
+run env FAIL_ALWAYS=failure FAIL_ALL=1 || { cat "$T/log"; exit 1; }
+[[ $(cat "$T/out/cursor") == "$(iso "$cursor")" ]]
+# the split stops after its time budget: the remaining window is saved for replay
+run env FAIL_OVER=300 CENSUS_SPLIT_BUDGET=-1 || { cat "$T/log"; exit 1; }
+! grep -q "second parts" "$T/log" && grep -q "failure history incomplete" "$T/log"
+# An incomplete first census still finishes (the shards run on what it read), but saves no cursor: the next census
+# starts from the beginning again.
+run env NO_CHECKPOINT=1 FAIL_PAGE_TWO=1 FAIL_ALL=1 CENSUS_SPLIT_BUDGET=-1 || { cat "$T/log"; exit 1; }
+grep -q "bootstrap incomplete" "$T/log"
+[[ ! -e "$T/out/cursor" && -s "$T/out/rejection-gaps.tsv" && -e "$T/out/rej-partial.tsv" && -e "$T/out/done.tsv" ]]
+# Every call fails, artifact listings included: the census still finishes and writes its artifact.
+run env FAIL_ARTIFACTS=1 FAIL_ALL=1 || { cat "$T/log"; exit 1; }
+grep -q "cannot list artifacts named bcensus" "$T/log"
+[[ ! -e "$T/out/cursor" && -s "$T/out/rejection-gaps.tsv" && -e "$T/out/rej-partial.tsv" && -e "$T/out/verdicts.jsonl" ]]
+# With a checkpoint and every listing failing, the previous cursor and rejections are kept and the gap covers the
+# whole look-back.
+run env FAIL_ALL=1 CENSUS_SPLIT_BUDGET=-1 || { cat "$T/log"; exit 1; }
+[[ $(cat "$T/out/cursor") == "$(iso "$cursor")" ]] && grep -q "^22	$H5	" "$T/out/rej-partial.tsv"
+grep -qx "$(printf 'failure\t%s\t%s' $((cursor - 21600)) "$now")" "$T/out/rejection-gaps.tsv"
+# after the split budget a failing window costs one request: no retries
+[[ $(grep -c 'status=failure' "$T/calls") == 28 ]]
+# The listing budget: once spent, nothing more is asked for and the rest is saved as a gap; the census finishes.
+run env CENSUS_LIST_BUDGET=-1 CENSUS_SUCCESS_BUDGET=-1 || { cat "$T/log"; exit 1; }
+! grep -q 'check-proof.yml/runs?status=' "$T/calls"
+grep -q "failure listing budget spent" "$T/log"
+grep -qx "$(printf 'failure\t%s\t%s' $((cursor - 21600)) "$now")" "$T/out/rejection-gaps.tsv"
+grep -qx "$(printf 'success\t%s\t%s' $((cursor - 3600)) "$now")" "$T/out/rejection-gaps.tsv"
+[[ $(cat "$T/out/cursor") == "$(iso "$cursor")" ]]
+# A failing window does not stop the scan: older windows are still read, and the gap spans only what failed.
+run env FAIL_OVER=0 FAIL_ONLY_FROM="$(iso $((now - 1800)))" CENSUS_SPLIT_BUDGET=-1 || { cat "$T/log"; exit 1; }
+grep -q "^11	$H1	" "$T/out/rej-partial.tsv"
+grep -qx "$(printf 'failure\t%s\t%s' $((now - 1800)) $((now - 900)))" "$T/out/rejection-gaps.tsv"
+[[ $(cat "$T/out/cursor") == "$(iso $((now - 1800)))" ]]   # the cursor moves up to the gap, never past it
+
+# Fail after receiving one page, after advancing beyond the previous cursor.
+# The missing page includes a rerun for old PR #7, with a much older head.
+run env FAIL_PAGE_TWO=1 CENSUS_SPLIT_BUDGET=-1
+[[ $(grep -c "HTTP 502 on page two" "$T/log") == 1 ]]
+[[ $(cat "$T/out/cursor") == "$(iso "$GAP_START")" ]]
+[[ $(cat "$T/out/rejection-gaps.tsv") == "$(printf 'failure\t%s\t%s' "$GAP_START" $((GAP_START + 900)))" ]]
+grep -q "^22	$H5	" "$T/out/rej-partial.tsv"
+if grep -Eq '^(7|9)[[:space:]]' "$T/out/rej-partial.tsv"; then
+  echo "a partially read window leaked into the checkpoint" >&2; exit 1
+fi
+(cd "$T/out" && zip -q "$T/interrupted.zip" cursor done.tsv rej-partial.tsv rejection-gaps.tsv verdicts.jsonl)
+(
+  export BC="$T/worker" BATCH_CENSUS="$T/out" WS="$repo" GH_TOKEN=x GITHUB_REPOSITORY=o/r
+  export FAKE=$T PATH="$T/bin:$PATH" BATCH_DEADLINE=$(( now + 2700 ))
+  mkdir -p "$BC"
+  cp "$BATCH_CENSUS/rej-partial.tsv" "$BC/rej.tsv"
+  sed '/^case "$CMD" in/,$d' "$repo/tools/batch_check.sh" > "$T/shard.sh"
+  source "$T/shard.sh"
+  printf '%s\t%s\t%s\t1\tproofs/%s.lean\t1\n' \
+    m7 "$H6" 1 a m8 "$H6" 2 a m9 "$H7" 3 b m10 "$H4" 4 c m21 "$H8" 5 d m22 "$H5" 6 e m23 "$H9" 7 g > "$BC/meta.tsv"
+  git() {
+    for item in "7 $H6" "8 $H6" "9 $H7" "10 $H4" "21 $H8" "22 $H5" "23 $H9"; do
+      read -r pr head <<< "$item"
+      printf '%s\trefs/pull/%s/head\nm%s\trefs/pull/%s/merge\n' "$head" "$pr" "$pr" "$pr"
+    done
+  }
+  refresh_worker_main() { LAST_MAIN=$now; }
+  describe() { :; }
+  prepare() { mkdir -p "$1"; echo '{"verdict":"accepted"}' > "$1/verdict.json"; }
+  worker > "$T/worker.log" 2>&1 || { cat "$T/worker.log"; exit 1; }
+  # Only the first four picks are looked up (those that fail the lookup are deferred, #10 passes it). After that the
+  # shard goes on without lookups instead of stopping: at least one head that was never looked up is checked. #22
+  # was rejected in the history read and is never picked or looked up.
+  [[ $(grep -c 'head_sha=' "$T/calls") == 4 ]]
+  while IFS=$'\t' read -r pr head; do grep -q "head_sha=$head" "$T/calls"; done < "$BC/deferred.tsv"
+  ! grep -q "head_sha=$H5" "$T/calls"
+  checked=$(jq -r '.pr' "$BC/verdicts.jsonl" | sort -n | tr '\n' ' ')
+  [[ " $checked" == *" 10 "* && " $checked" != *" 22 "* ]]
+  unlooked=0
+  for pr in $checked; do
+    ! grep -q "^$pr	" "$BC/deferred.tsv" || { echo "deferred #$pr was checked" >&2; exit 1; }
+    head=$(awk -v m="m$pr" '$1 == m {print $2}' "$BC/meta.tsv")
+    grep -q "head_sha=$head" "$T/calls" || unlooked=$(( unlooked + 1 ))
+  done
+  (( unlooked >= 1 ))
+  grep -q "exact-head lookups used up; checking without them" "$T/worker.log"
+)
+run env CHECKPOINT_ZIP="$T/interrupted.zip"
+grep -q "^7	$H6	" "$T/out/rej.tsv"
+cmp "$T/control-rej" "$T/out/rej.tsv"
+cmp "$T/control-cursor" "$T/out/cursor"
+[[ ! -e "$T/out/rejection-gaps.tsv" ]]
+# The route discovery (batch_check.sh discover, in the background) is waited for up to CENSUS_DISCOVERY_WAIT (real
+# seconds, at least 60) from its start, then published; past the wait it is stopped and what it wrote is published;
+# without a wait it is stopped as soon as the census ends, as before. The previous census's head answers are kept for
+# heads it did not reach.
+mkdir -p "$T/gw/tools"
+cat > "$T/gw/tools/batch_check.sh" <<'EOF2'
+#!/usr/bin/env bash
+[[ $1 == discover ]] || exit 9
+echo "${BATCH_DEADLINE:-unset}" > "$FAKE/discover.deadline"
+command sleep "${STUB_BEFORE:-0}"
+printf '5\t%s\t%s\tproofs/Five.lean\n' "$H8" "$H9" >> "$5"
+printf '%s\tx\tproofs/New.lean\n' "$H8" >> "$HEAD_CACHE_OUT"
+printf '5\t%s\tproofs/New.lean\n' "$H8" >> "$HEAD_ROUTES_OUT"
+command sleep "${STUB_AFTER:-0}"
+EOF2
+chmod +x "$T/gw/tools/batch_check.sh"
+mkdir -p "$T/prevh"; cp "$T/prev/cursor" "$T/prev/done.tsv" "$T/prev/rej.tsv" "$T/prev/verdicts.jsonl" "$T/prevh/"
+printf '%s\tx\tproofs/Old.lean\n%s\tx\tproofs/Kept.lean\n' "$H8" "$H9" > "$T/prevh/heads.tsv"
+printf '5\t%s\tproofs/Old.lean\n6\t%s\tproofs/Kept.lean\n' "$H8" "$H9" > "$T/prevh/head-routes.tsv"
+(cd "$T/prevh" && python3 -c 'import zipfile; z=zipfile.ZipFile("prev.zip","w"); [z.write(f) for f in ("cursor","done.tsv","rej.tsv","verdicts.jsonl","heads.tsv","head-routes.tsv")]')
+# (a) waited for: a wait under 60 s counts as 60, the discovery's deadline 30 s before its end
+t0=$EPOCHSECONDS
+run env GITHUB_WORKSPACE="$T/gw" CHECKPOINT_ZIP="$T/prevh/prev.zip" CENSUS_DISCOVERY_BUDGET=60 CENSUS_DISCOVERY_WAIT=10 STUB_BEFORE=1 || { cat "$T/log"; exit 1; }
+t1=$EPOCHSECONDS
+grep -q "^5	$H8	$H9	proofs/Five.lean\$" "$T/out/discovery.tsv" && grep -q "census: 1 shared exact routes" "$T/log" || { echo "discovery not waited for"; cat "$T/log"; exit 1; }
+d=$(cat "$T/discover.deadline"); (( d >= t0 + 30 && d <= t1 + 30 )) || { echo "discovery deadline $d (census $t0-$t1)"; exit 1; }
+grep -q "^$H8	x	proofs/New.lean\$" "$T/out/heads.tsv" && grep -q "^$H9	x	proofs/Kept.lean\$" "$T/out/heads.tsv" &&
+  ! grep -q "proofs/Old.lean" "$T/out/heads.tsv" || { echo "head answers not merged"; cat "$T/out/heads.tsv"; exit 1; }
+# (head routes are not carried: only what this discovery described)
+grep -q "^5	$H8	proofs/New.lean\$" "$T/out/head-routes.tsv" && ! grep -q "Kept.lean\|Old.lean" "$T/out/head-routes.tsv" ||
+  { echo "head routes carried"; cat "$T/out/head-routes.tsv"; exit 1; }
+# (the kept answers are capped, newest last)
+run env GITHUB_WORKSPACE="$T/gw" CHECKPOINT_ZIP="$T/prevh/prev.zip" CENSUS_DISCOVERY_BUDGET=60 CENSUS_DISCOVERY_WAIT=10 CENSUS_HEAD_CACHE_MAX=1 || { cat "$T/log"; exit 1; }
+[[ $(wc -l < "$T/out/heads.tsv") == 1 ]] && grep -q "^$H8	x	proofs/New.lean\$" "$T/out/heads.tsv" || { echo "head answers not capped"; cat "$T/out/heads.tsv"; exit 1; }
+# (b) past the wait (60 s): stopped, what it wrote published
+t0=$EPOCHSECONDS
+run env GITHUB_WORKSPACE="$T/gw" CENSUS_DISCOVERY_BUDGET=600 CENSUS_DISCOVERY_WAIT=60 STUB_AFTER=600 || { cat "$T/log"; exit 1; }
+el=$(( EPOCHSECONDS - t0 ))
+grep -q "route discovery still running after .*: stopped" "$T/log" && grep -q "census: 1 shared exact routes" "$T/log" && (( el >= 60 && el < 120 )) ||
+  { echo "discovery past its wait (${el}s)"; cat "$T/log"; exit 1; }
+# (c) no wait: stopped as soon as the census ends, before it wrote anything
+rm -f "$T/discover.deadline"
+run env GITHUB_WORKSPACE="$T/gw" CENSUS_DISCOVERY_BUDGET=60 STUB_BEFORE=60 || { cat "$T/log"; exit 1; }
+grep -q "census: 0 shared exact routes" "$T/log" && [[ $(cat "$T/discover.deadline" 2> /dev/null || echo 0) == 0 ]] ||
+  { echo "no wait: discovery not stopped at once"; cat "$T/log"; exit 1; }
+# A checking server's accept held by the land audit's stop (the merger's done/landhold.<pr>.<head>, tools/verdict_one.sh
+# land_audit_hold) is listed for the batch checker's stock check at once (not 6 hours later), queued or not, while its
+# newest verdict is still the server's accept and the merger has not given the head its verdict (round 2, item 4).
+H10=$(printf '3%.0s' {1..40}); H11=$(printf '4%.0s' {1..40}); H12=$(printf '5%.0s' {1..40}); H13=$(printf '6%.0s' {1..40})
+mkdir -p "$T/held"; cp "$T/prev/cursor" "$T/prev/rej.tsv" "$T/held/"
+printf '31\t%s\t%s\tproofs/Held.lean\n32\t%s\t%s\tproofs/Local.lean\n33\t%s\t%s\tproofs/Given.lean\n34\t%s\t%s\tproofs/Tie.lean\n' \
+  "$H10" $((now - 60)) "$H11" $((now - 60)) "$H12" $((now - 60)) "$H13" $((now - 60)) > "$T/held/done.tsv"
+{ printf '{"pr":31,"head":"%s","t":%s,"verdict":"accepted","checker":"remote"}\n' "$H10" $((now - 60))
+  printf '{"pr":32,"head":"%s","t":%s,"verdict":"accepted","checker":"remote"}\n' "$H11" $((now - 120))
+  printf '{"pr":32,"head":"%s","t":%s,"verdict":"accepted"}\n' "$H11" $((now - 60))
+  printf '{"pr":33,"head":"%s","t":%s,"verdict":"accepted","checker":"remote"}\n' "$H12" $((now - 60))
+  # (round 3: the stock recheck in the same second as the server's accept, listed before it: the stock word wins)
+  printf '{"pr":34,"head":"%s","t":%s,"verdict":"rejected"}\n' "$H13" $((now - 60))
+  printf '{"pr":34,"head":"%s","t":%s,"verdict":"accepted","checker":"remote"}\n' "$H13" $((now - 60)); } > "$T/held/verdicts.jsonl"
+(cd "$T/held" && python3 -c 'import zipfile; z=zipfile.ZipFile("prev.zip","w"); [z.write(f) for f in ("cursor","done.tsv","rej.tsv","verdicts.jsonl")]')
+printf 'landhold.31.%s\nlandhold.32.%s\nlandhold.33.%s\npr.33.%s\nlandhold.34.%s\n' "$H10" "$H11" "$H12" "$H12" "$H13" > "$T/held/done.list"
+printf '9\t%s\t3\thttps://github.com/o/r/actions/runs/9\tw\tsuccess\tbatch #31\tbatch\n' "$H10" > "$T/held/queue.tsv"
+run env CHECKPOINT_ZIP="$T/held/prev.zip" MERGER_DONE="$T/held/done.list" MERGER_QUEUE="$T/held/queue.tsv" || { cat "$T/log"; exit 1; }
+grep -q "^31	$H10	$((now - 60))\$" "$T/out/recheck.tsv" || { echo "a held remote accept not listed for the stock check at once"; cat "$T/out/recheck.tsv"; exit 1; }
+! grep -q "^32	" "$T/out/recheck.tsv" || { echo "a held head whose newest verdict is the stock check's listed again"; exit 1; }
+! grep -q "^33	" "$T/out/recheck.tsv" || { echo "a held head the merger already gave its verdict listed again"; exit 1; }
+! grep -q "^34	" "$T/out/recheck.tsv" || { echo "a held head whose stock verdict came in the same second as the server's accept listed again"; exit 1; }
+# (round 3: the verdicts published again keep the newer stock verdict of a head, not the older server's accept)
+python3 -I - "$T/out/verdicts.jsonl" <<'PY' || { echo "the census published an older checking server's accept over a newer stock verdict"; cat "$T/out/verdicts.jsonl"; exit 1; }
+import json, sys
+rows = [json.loads(l) for l in open(sys.argv[1])]
+by = {r["pr"]: r for r in rows if r.get("pr") in (31, 32)}
+sys.exit(0 if by.get(32, {}).get("checker") is None and by[32].get("verdict") == "accepted" and by.get(31, {}).get("checker") == "remote" else 1)
+PY
+# A head held both for its flagged statement (the merger's flaghold.tsv, confirmed against the trusted checkout) and
+# by the land audit's stop is skipped and counted, not listed: the flag hold returns before the head gets its verdict,
+# so its landhold mark stays, and once the stock verdict aged out of verdicts.jsonl (3 h) it would be listed again every
+# 3 hours. A head with only a land hold, or whose flag was lifted, is still listed at once.
+H14=$(printf '0%.0s' {1..40}); H15=$(printf '1%.0s' {1..40}); H16=$(printf '2%.0s' {1..40}); H17=$(printf 'ab%.0s' {1..20})
+mkdir -p "$T/fw/proofs" "$T/fw/content" "$T/flagheld"; touch "$T/fw/proofs/Other.lean"
+echo '{"flagged":{"Flag":{}}}' > "$T/fw/content/open_review.json"; echo '{}' > "$T/fw/content/community_review.json"
+git -C "$T/fw" init -q && git -C "$T/fw" add . &&
+  git -C "$T/fw" -c user.name=test -c user.email=test@example.org -c commit.gpgsign=false commit -qm fixture
+cp "$T/prev/cursor" "$T/prev/rej.tsv" "$T/flagheld/"
+# 41: doubly held, its verdict 4 h old (gone from verdicts.jsonl); 42: the same, 7 h old (the ordinary recovery's age
+# too); 43: land hold only; 44: in flaghold.tsv, but its statement is no longer flagged (the flag lifted)
+printf '41\t%s\t%s\tproofs/Flag.lean\n42\t%s\t%s\tproofs/Flag.lean\n43\t%s\t%s\tproofs/Open.lean\n44\t%s\t%s\tproofs/Lifted.lean\n' \
+  "$H14" $((now - 14400)) "$H15" $((now - 25200)) "$H16" $((now - 14400)) "$H17" $((now - 14400)) > "$T/flagheld/done.tsv"
+: > "$T/flagheld/verdicts.jsonl"
+(cd "$T/flagheld" && python3 -c 'import zipfile; z=zipfile.ZipFile("prev.zip","w"); [z.write(f) for f in ("cursor","done.tsv","rej.tsv","verdicts.jsonl")]')
+printf 'landhold.41.%s\nlandhold.42.%s\nlandhold.43.%s\nlandhold.44.%s\n' "$H14" "$H15" "$H16" "$H17" > "$T/flagheld/done.list"
+E40=$(printf '9%.0s' {1..40})
+printf '41.%s\tFlag\tv1 41 %s Flag %s - - %s\n42.%s\tFlag\tv1 42 %s Flag %s - - %s\n44.%s\tLifted\tv1 44 %s Lifted %s - - %s\n' \
+  "$H14" "$H14" "$E40" $((now - 120)) "$H15" "$H15" "$E40" $((now - 120)) "$H17" "$H17" "$E40" $((now - 120)) > "$T/flagheld/holds.tsv"
+: > "$T/flagheld/queue.tsv"
+run env GITHUB_WORKSPACE="$T/fw" CHECKPOINT_ZIP="$T/flagheld/prev.zip" MERGER_DONE="$T/flagheld/done.list" \
+  MERGER_QUEUE="$T/flagheld/queue.tsv" MERGER_HOLDS="$T/flagheld/holds.tsv" || { cat "$T/log"; exit 1; }
+! grep -q "^41	" "$T/out/recheck.tsv" || { echo "a flag-held head with a land hold listed once its verdict aged out"; cat "$T/out/recheck.tsv"; exit 1; }
+! grep -q "^42	" "$T/out/recheck.tsv" || { echo "a flag-held head with a land hold listed (ordinary age)"; cat "$T/out/recheck.tsv"; exit 1; }
+grep -q "^43	$H16	" "$T/out/recheck.tsv" || { echo "a head with only a land hold not listed"; cat "$T/out/recheck.tsv"; exit 1; }
+grep -q "^44	$H17	" "$T/out/recheck.tsv" || { echo "a land-held head whose flag was lifted not listed"; cat "$T/out/recheck.tsv"; exit 1; }
+grep -q "census: skipped 2 rechecks for flagged statements" "$T/log" || { echo "the doubly held heads not counted as skipped"; cat "$T/log"; exit 1; }
+echo "batch census: newest-first slices, retries, window splits, listing budgets, always-finish (bootstrap and all-fail) and exact-head recovery after a pagination failure passed."

@@ -88,3 +88,68 @@ check 1 0 rejected rest,artifact
 rm -f "$policy"
 check 1 1 accepted rest
 echo 'Passed bounded workflow step verification, budget and ordinary fallback.'
+
+# The PR reader runs in the private work directory at the ordinary PR lookup.
+# The query projects exactly the values used by the worker and its credit writers.
+(
+  source "$repo/tools/merger_pr_read.sh"
+  export GITHUB_WORKSPACE="$ROOT" PR=7 HEAD_SHA="$head"
+  mkdir -p "$ROOT/work_1/artifact"
+  cd "$ROOT/work_1"
+  # The running poller grants this optional read from the existing shared budget sample.
+  touch "$ROOT/base/.github/merger-step-reads"
+  step_read_budget "$(date +%s)" 9900 10000 "$(( $(date +%s)+1800 ))" 100
+  policy="$ROOT/base/.github/merger-pr-reads"
+  tick() { echo "$1" >> "$ROOT/pr-phases"; }
+  gh() {
+    if [[ $1 == api && $2 == graphql ]]; then
+      echo query >> "$ROOT/pr-calls"; cat "$ROOT/query-pr.json"
+    elif [[ $# == 2 && $1 == api && $2 == repos/owner/repo/pulls/7 ]]; then
+      echo rest >> "$ROOT/pr-calls"; cat "$ROOT/ordinary-pr.json"
+    else return 1; fi
+  }
+  export -f gh
+  jq -n --arg head "$head" '{data:{repository:{nameWithOwner:"owner/repo",pullRequest:{
+    number:7,url:"https://github.com/owner/repo/pull/7",state:"OPEN",baseRefName:"main",headRefOid:$head,
+    isDraft:false,title:"A proof",body:"Agent: Example\nAttribution for this proof",createdAt:"2026-11-28T12:34:56Z",
+    author:{__typename:"User",login:"author"},labels:{totalCount:1,pageInfo:{hasNextPage:false},nodes:[{name:"test"}]}
+  }}}}' > "$ROOT/good-pr.json"
+  cp "$ROOT/good-pr.json" "$ROOT/query-pr.json"
+  jq -n --arg head "$head" '{number:7,html_url:"https://github.com/owner/repo/pull/7",state:"open",base:{ref:"main"},
+    head:{sha:$head},draft:false,title:"A proof",body:"Agent: Example\nAttribution for this proof",
+    created_at:"2026-11-28T12:34:56Z",user:{login:"author"},labels:[{name:"test",id:9}],merged:false,merged_at:null}' > "$ROOT/ordinary-pr.json"
+  printf '%s\n' '{"verdict":"accepted"}' > artifact/verdict.json
+  check_pr() {
+    : > "$ROOT/pr-calls"; : > "$ROOT/pr-phases"
+    read_current_review_pr
+    [[ $(paste -sd, "$ROOT/pr-calls") == "$1" && $(cat "$ROOT/pr-phases") == "$2" ]]
+    if [[ $1 == *rest ]]; then cmp pr.json "$ROOT/ordinary-pr.json"; fi
+  }
+  check_pr rest ""
+  echo 'shadow 1 4102444800' > "$policy"
+  check_pr query,rest prmatch
+  jq '.data.repository.pullRequest.body="different attribution"' "$ROOT/good-pr.json" > "$ROOT/query-pr.json"
+  check_pr query,rest prdifferent
+  cp "$ROOT/good-pr.json" "$ROOT/query-pr.json"
+  echo 'use 1 4102444800' > "$policy"
+  check_pr query prquery
+  jq -e --slurpfile rest "$ROOT/ordinary-pr.json" '. == ($rest[0] | .labels |= map({name}))' pr.json >/dev/null
+  for alter in '.errors=[{message:"unavailable"}]' '.data.repository.nameWithOwner="other/repo"' \
+      '.data.repository.pullRequest.headRefOid="other"' '.data.repository.pullRequest.state="CLOSED"' \
+      '.data.repository.pullRequest.baseRefName="other"' '.data.repository.pullRequest.isDraft=true' \
+      '.data.repository.pullRequest.labels.pageInfo.hasNextPage=true' '.data.repository.pullRequest.labels.totalCount=2' \
+      '.data.repository.pullRequest.author.__typename="Bot"' '.data.repository.pullRequest.createdAt=null' \
+      '.data.repository.pullRequest.url="https://github.com/owner/repo/pull/8"' '.data.repository.pullRequest.body=null'; do
+    jq "$alter" "$ROOT/good-pr.json" > "$ROOT/query-pr.json"
+    check_pr query,rest prfallback
+  done
+  cat "$ROOT/good-pr.json" "$ROOT/good-pr.json" > "$ROOT/query-pr.json"
+  check_pr query,rest prfallback
+  cp "$ROOT/good-pr.json" "$ROOT/query-pr.json"
+  echo '{"verdict":"rejected"}' > artifact/verdict.json
+  check_pr rest ""
+  echo '{"verdict":"accepted"}' > artifact/verdict.json
+  touch "$ROOT/budget_low"; check_pr rest ""; rm "$ROOT/budget_low"
+  echo 'use 1 1000000000' > "$policy"; check_pr rest ""
+)
+echo 'Passed current-head PR reads, attribution fields and ordinary fallback.'

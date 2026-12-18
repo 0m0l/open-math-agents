@@ -34,8 +34,6 @@ theorem OMA.a270090_bg : ∀ t : ℕ, ∀ i j : ℤ,
     exact OMA.a270090_step t i j (ih i j (by omega)) (ih (i + 1) j (by omega)) (ih (i - 1) j (by omega))
       (ih i (j + 1) (by omega)) (ih i (j - 1) (by omega))
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
 /-- From step 4 on, the whole plane blinks. -/
 theorem OMA.a270090_unif : ∀ t : ℕ, 4 ≤ t → ∀ i j : ℤ, cell 73 t i j = decide (t % 2 = 1) := by
   intro t ht
@@ -65,23 +63,15 @@ theorem OMA.a270090_cntq (t : ℕ) (ht : 4 ≤ t) :
     (onCount 73 t : ℚ) = (2 * (t : ℚ) ^ 2 + 2 * (t : ℚ) + (1 / 2)) + (-1 : ℚ) ^ t * (-2 * (t : ℚ) ^ 2 - 2 * (t : ℚ) - (1 / 2)) := by
   rw [OMA.a270090_cnt t ht]
   rcases Nat.even_or_odd t with he | ho
-  · rw [if_neg (by have := Nat.even_iff.mp he; omega), Even.neg_one_pow he]; push_cast; ring
-  · rw [if_pos (Nat.odd_iff.mp ho), Odd.neg_one_pow ho]; push_cast; ring
+  · rw [if_neg (by have := Nat.even_iff.1 he; omega), Even.neg_one_pow he]; push_cast; ring
+  · rw [if_pos (Nat.odd_iff.1 ho), Odd.neg_one_pow ho]; push_cast; ring
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
 theorem OMA.a270090_c0 : onCount 73 0 = 1 := by decide
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
 theorem OMA.a270090_c1 : onCount 73 1 = 4 := by decide
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
 theorem OMA.a270090_c2 : onCount 73 2 = 5 := by decide
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
 theorem OMA.a270090_c3 : onCount 73 3 = 40 := by decide
 
 theorem OMA.a270090_c4 : onCount 73 4 = 0 := by
@@ -116,7 +106,6 @@ theorem OMA.a270090_v3 : a 3 = -40 := by
   rw [OMA.a270090_c4, OMA.a270090_c3]
   norm_num
 
-set_option maxHeartbeats 1000000 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a270090.main := by
   have v0 := OMA.a270090_v0
   have v1 := OMA.a270090_v1
@@ -159,12 +148,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a270090.main := by
     rw [OMA.a270090_cf n (by omega), Odd.neg_one_pow ho]; ring
   · intro n hn
     obtain ⟨m, rfl⟩ : ∃ m, n = m + 9 := ⟨n - 9, by omega⟩
-    have e1 : m + 9 - 1 = m + 8 := by omega
-    have e2 : m + 9 - 2 = m + 7 := by omega
-    have e3 : m + 9 - 3 = m + 6 := by omega
-    have e4 : m + 9 - 4 = m + 5 := by omega
-    have e5 : m + 9 - 5 = m + 4 := by omega
-    rw [e1, e2, e3, e4, e5]
+    simp only [Nat.reduceSubDiff]
     rw [OMA.a270090_cf (m + 9) (by omega), OMA.a270090_cf (m + 8) (by omega), OMA.a270090_cf (m + 7) (by omega), OMA.a270090_cf (m + 6) (by omega), OMA.a270090_cf (m + 5) (by omega), OMA.a270090_cf (m + 4) (by omega)]
     push_cast
     ring
@@ -200,32 +184,5 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a270090.main := by
     | 8 => simp [v0, v1, v2, v3, v4, v5, v6, v7, v8] <;> norm_num
     | (m + 9) =>
       have hq := hgf m
-      have s1 : m + 9 - 1 = m + 8 := by omega
-      have c1 : (1 : ℕ) ≤ m + 9 := by omega
-      have t1 : ¬ (m + 8 = 0) := by omega
-      have s2 : m + 9 - 2 = m + 7 := by omega
-      have c2 : (2 : ℕ) ≤ m + 9 := by omega
-      have t2 : ¬ (m + 7 = 0) := by omega
-      have s3 : m + 9 - 3 = m + 6 := by omega
-      have c3 : (3 : ℕ) ≤ m + 9 := by omega
-      have t3 : ¬ (m + 6 = 0) := by omega
-      have s4 : m + 9 - 4 = m + 5 := by omega
-      have c4 : (4 : ℕ) ≤ m + 9 := by omega
-      have t4 : ¬ (m + 5 = 0) := by omega
-      have s5 : m + 9 - 5 = m + 4 := by omega
-      have c5 : (5 : ℕ) ≤ m + 9 := by omega
-      have t5 : ¬ (m + 4 = 0) := by omega
-      have s6 : m + 9 - 6 = m + 3 := by omega
-      have c6 : (6 : ℕ) ≤ m + 9 := by omega
-      have t6 : ¬ (m + 3 = 0) := by omega
-      have s7 : m + 9 - 7 = m + 2 := by omega
-      have c7 : (7 : ℕ) ≤ m + 9 := by omega
-      have t7 : ¬ (m + 2 = 0) := by omega
-      have s8 : m + 9 - 8 = m + 1 := by omega
-      have c8 : (8 : ℕ) ≤ m + 9 := by omega
-      have t8 : ¬ (m + 1 = 0) := by omega
-      have s9 : m + 9 - 9 = m := by omega
-      have c9 : (9 : ℕ) ≤ m + 9 := by omega
-      have t0 : ¬ (m + 9 = 0) := by omega
-      simp only [s1, c1, t1, s2, c2, t2, s3, c3, t3, s4, c4, t4, s5, c5, t5, s6, c6, t6, s7, c7, t7, s8, c8, t8, s9, c9, t0, if_true, zero_le, if_false, Nat.sub_zero]
-      rw [hq]; ring
+      simp
+      linear_combination hq

@@ -7,6 +7,8 @@ import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
 import Mathlib.Tactic.LinearCombination
 
+open OMA.S_mo_289985 Mathlib.Tactic Polynomial Complex
+
 /-!
 # Counterexample to MO289985's main general implication
 
@@ -43,17 +45,17 @@ private theorem rational_affine_cos (a b : ℂ) :
       (∀ θ : ℝ, q.eval (circlePoint θ) ≠ 0) ∧
       ∀ θ : ℝ, a + b * (Real.cos θ : ℂ) =
         p.eval (circlePoint θ) / q.eval (circlePoint θ) := by
-  refine ⟨Polynomial.C (2 * a) * Polynomial.X +
-    Polynomial.C b * (Polynomial.X ^ 2 + 1), Polynomial.C 2 * Polynomial.X, ?_, ?_⟩
+  refine ⟨C (2 * a) * X +
+    C b * (X ^ 2 + 1), C 2 * X, ?_, ?_⟩
   · intro θ
-    simp [circlePoint, Complex.exp_ne_zero]
+    simp [circlePoint, exp_ne_zero]
   · intro θ
-    have hz : circlePoint θ ≠ 0 := Complex.exp_ne_zero _
+    have hz : circlePoint θ ≠ 0 := exp_ne_zero _
     have hc : 2 * (Real.cos θ : ℂ) = circlePoint θ + (circlePoint θ)⁻¹ := by
-      simpa only [circlePoint, Complex.ofReal_cos, neg_mul, Complex.exp_neg]
-        using Complex.two_cos (θ : ℂ)
-    simp only [Polynomial.eval_add, Polynomial.eval_mul, Polynomial.eval_C,
-      Polynomial.eval_X, Polynomial.eval_pow, Polynomial.eval_one]
+      simpa only [circlePoint, ofReal_cos, neg_mul, exp_neg]
+        using two_cos (θ : ℂ)
+    simp only [eval_add, eval_mul, eval_C,
+      eval_X, eval_pow, eval_one]
     apply (eq_div_iff (mul_ne_zero (by norm_num) hz)).mpr
     have hcz := congrArg (fun z : ℂ => z * circlePoint θ) hc
     rw [add_mul, inv_mul_cancel₀ hz] at hcz
@@ -61,7 +63,7 @@ private theorem rational_affine_cos (a b : ℂ) :
 
 private theorem identity_rational : RationalOnCircle identityFamily := by
   intro i j
-  refine ⟨Polynomial.C ((1 : Matrix (Fin 2) (Fin 2) ℂ) i j), 1, ?_, ?_⟩
+  refine ⟨C ((1 : Matrix (Fin 2) (Fin 2) ℂ) i j), 1, ?_, ?_⟩
   · intro θ
     simp
   · intro θ
@@ -91,9 +93,9 @@ private theorem positive_posDef (θ : ℝ) : (positiveFamily θ).PosDef := by
   have hupp := Real.cos_le_one θ
   fin_cases i
   · change (0 : ℂ) < ((1 + Real.cos θ / 2 : ℝ) : ℂ)
-    exact Complex.zero_lt_real.mpr (by linarith)
+    exact zero_lt_real.mpr (by linarith)
   · change (0 : ℂ) < ((1 - Real.cos θ / 2 : ℝ) : ℂ)
-    exact Complex.zero_lt_real.mpr (by linarith)
+    exact zero_lt_real.mpr (by linarith)
 
 private theorem delta_eq (θ : ℝ) :
     delta positiveFamily 1 skewMatrix θ = (Real.cos θ : ℂ) • swapMatrix := by
@@ -118,12 +120,12 @@ end OMA.S_mo_289985
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_289985.main) := by
   intro h
   have hz := h 2 2 (by decide) (by decide)
-    OMA.S_mo_289985.identityFamily OMA.S_mo_289985.positiveFamily 1
-    OMA.S_mo_289985.skewMatrix OMA.S_mo_289985.identity_rational
-    OMA.S_mo_289985.positive_rational (fun _ => by
+    identityFamily positiveFamily 1
+    skewMatrix identity_rational
+    positive_rational (fun _ => by
       intro v w h
-      simpa [OMA.S_mo_289985.identityFamily] using h)
-    OMA.S_mo_289985.positive_posDef (fun X _ => OMA.S_mo_289985.pairing_zero X) 0
+      simpa [identityFamily] using h)
+    positive_posDef (fun X _ => pairing_zero X) 0
   have he := congrArg (fun M : Matrix (Fin 2) (Fin 2) ℂ => M 0 1) hz
-  simp [OMA.S_mo_289985.identityFamily, OMA.S_mo_289985.delta_eq,
-    OMA.S_mo_289985.swapMatrix] at he
+  simp [identityFamily, delta_eq,
+    swapMatrix] at he

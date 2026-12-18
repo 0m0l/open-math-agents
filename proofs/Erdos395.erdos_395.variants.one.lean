@@ -1,15 +1,19 @@
 import FormalConjectures.ErdosProblems.«395»
 
+-- Original proof: @ldy985. Previous simplifications: PR #99638 and @uchiha-asha.
+-- For the perpendicular unit vectors 1 and i, each of the four signed sums
+-- has squared norm two.
+
+open Complex
+
 theorem OMA.solution : type_of% @Erdos395.erdos_395.variants.one := by
   rintro ⟨c, hc, h⟩
-  let z : Fin 2 → ℂ := ![1, Complex.I]
-  have k := h 2 (by decide) z (by intro i; fin_cases i <;> simp [z])
-  have : Erdos395.signedSumCount z 1 = 0 :=
-    (congrArg Set.ncard (Set.eq_empty_of_forall_notMem fun ε hε => by
-      have hs (i) : (ε i : ℝ) ^ 2 = 1 := by exact_mod_cast sq_eq_one_iff.mpr (hε.1 i).symm
-      have : ‖∑ i, (ε i : ℂ) * z i‖ ^ 2 = 2 := by
-        dsimp [z]
-        norm_num [Fin.sum_univ_two, Complex.sq_norm, Complex.normSq_apply, ← sq, hs]
-      nlinarith [norm_nonneg (∑ i, (ε i : ℂ) * z i), hε.2])).trans (Set.ncard_empty _)
-  norm_num [this] at k
-  linarith
+  let z : Fin 2 → ℂ := ![1, I]
+  specialize h 2 (by decide) z (by simp [Fin.forall_fin_two, z])
+  obtain ⟨ε, signs, bound⟩ := Set.nonempty_of_ncard_ne_zero
+    (show Erdos395.signedSumCount z 1 ≠ 0 by
+      intro hz
+      norm_num [hz] at h
+      linarith)
+  rcases signs 0 with h₀ | h₀ <;> rcases signs 1 with h₁ | h₁ <;>
+    norm_num [Fin.sum_univ_two, z, h₀, h₁, norm_def, normSq_apply] at bound

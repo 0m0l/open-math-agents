@@ -1,282 +1,197 @@
 import OMAStatements.S_oeis_a156703
+import Mathlib
 
-/-
-For k = 2^i * 5^j and d = max i j we have 10^d = k * q with q = 2^(d-i) * 5^(d-j), so the term
-10^d * (k-1) / k equals q * (k-1) = 10^d - q. For d = 0 this is 0 (no digits). For d ≥ 1 we have
-k ≥ 2, hence 10^(d-1) ≤ 10^d - q < 10^d and the term has exactly d digits. So the terms with
-L ≥ 1 digits correspond (through the injective enumeration Nat.nth) to the pairs (i, j) with
-max i j = L, and there are (L + 1) + L of them.
+/-!
+OEIS A156703. For `n ≥ 1` the regular number `k = Nat.nth IsReg n = 2 ^ i * 5 ^ j` is at least 2,
+and with `m = max i j` the term is `10 ^ m * (k - 1) / k = q * (k - 1)` where `q * k = 10 ^ m`.
+It lies in `[10 ^ (m - 1), 10 ^ m)`, so it has exactly `m` digits. Hence the indices with `L` digits
+correspond, through the exponents `(i, j)`, to the pairs with `max i j = L`, and there are
+`(L + 1) + L` of those.
 -/
 
-namespace A156703Aux
+namespace OMA.A156703
 
 open OMA.S_oeis_a156703
 
-theorem fact2 (i j : ℕ) : (2 ^ i * 5 ^ j).factorization 2 = i := by
-  have h2 : (2 ^ i : ℕ) ≠ 0 := by positivity
-  have h5 : (5 ^ j : ℕ) ≠ 0 := by positivity
-  rw [Nat.factorization_mul h2 h5, Nat.Prime.factorization_pow Nat.prime_two,
-    Nat.Prime.factorization_pow Nat.prime_five]
-  simp
+lemma reg_inf : (Set.ofPred IsReg).Infinite :=
+  Set.infinite_of_injective_forall_mem (f := fun i : ℕ => 2 ^ i) (Nat.pow_right_injective le_rfl)
+    (fun i => show IsReg (2 ^ i) from ⟨i, 0, by simp⟩)
 
-theorem fact5 (i j : ℕ) : (2 ^ i * 5 ^ j).factorization 5 = j := by
-  have h2 : (2 ^ i : ℕ) ≠ 0 := by positivity
-  have h5 : (5 ^ j : ℕ) ≠ 0 := by positivity
-  rw [Nat.factorization_mul h2 h5, Nat.Prime.factorization_pow Nat.prime_two,
-    Nat.Prime.factorization_pow Nat.prime_five]
-  simp
+lemma nth_reg (n : ℕ) : IsReg (Nat.nth IsReg n) := Nat.nth_mem_of_infinite reg_inf n
 
-theorem pow_inj {u v w z : ℕ} (h : 2 ^ u * 5 ^ v = 2 ^ w * 5 ^ z) : u = w ∧ v = z := by
-  constructor
-  · have t := fact2 u v
-    rw [h, fact2] at t
-    exact t.symm
-  · have t := fact5 u v
-    rw [h, fact5] at t
-    exact t.symm
-
-theorem max_iff (i j L : ℕ) : max i j = L ↔ (i = L ∧ j ≤ L) ∨ (j = L ∧ i ≤ L) := by
-  rcases le_total i j with h | h
-  · rw [max_eq_right h]
-    omega
-  · rw [max_eq_left h]
-    omega
-
-theorem lenDigits (v e : ℕ) (h1 : 10 ^ e ≤ v) (h2 : v < 10 ^ (e + 1)) :
-    (Nat.digits 10 v).length = e + 1 := by
-  have hpos : 0 < 10 ^ e := by positivity
-  have hv : v ≠ 0 := by omega
-  rw [Nat.digits_len 10 v (by norm_num) hv]
-  have hlog : Nat.log 10 v = e := by
-    first
-      | exact Nat.log_eq_of_pow_le_of_lt_pow h1 h2
-      | exact (Nat.log_eq_iff (Or.inr ⟨by norm_num, hv⟩)).mpr ⟨h1, h2⟩
-  rw [hlog]
-
-theorem valLemma (i j d : ℕ) (hd : d = max i j) :
-    (Nat.digits 10 (10 ^ d * (2 ^ i * 5 ^ j - 1) / (2 ^ i * 5 ^ j))).length = d := by
-  have hi : i ≤ d := by
-    rw [hd]
-    exact le_max_left i j
-  have hj : j ≤ d := by
-    rw [hd]
-    exact le_max_right i j
-  have hmax : d = i ∨ d = j := by
-    rcases le_total i j with h | h
-    · right
-      rw [hd, max_eq_right h]
-    · left
-      rw [hd, max_eq_left h]
-  obtain ⟨k, hk⟩ : ∃ k : ℕ, k = 2 ^ i * 5 ^ j := ⟨_, rfl⟩
-  obtain ⟨q, hq⟩ : ∃ q : ℕ, q = 2 ^ (d - i) * 5 ^ (d - j) := ⟨_, rfl⟩
-  have hkpos : 0 < k := by
-    rw [hk]
-    positivity
-  have hqpos : 0 < q := by
-    rw [hq]
-    positivity
-  have si : i + (d - i) = d := by omega
-  have sj : j + (d - j) = d := by omega
-  have e2 : (2 : ℕ) ^ d = 2 ^ i * 2 ^ (d - i) := by
-    rw [← pow_add, si]
-  have e5 : (5 : ℕ) ^ d = 5 ^ j * 5 ^ (d - j) := by
-    rw [← pow_add, sj]
-  have e10 : (10 : ℕ) ^ d = 2 ^ d * 5 ^ d := by
-    first
-      | exact Nat.mul_pow 2 5 d
-      | rw [← mul_pow]
-      | (rw [← mul_pow]; norm_num)
-  have h10 : 10 ^ d = k * q := by
-    rw [e10, e2, e5, hk, hq]
-    ring
-  rw [← hk]
-  have hval : 10 ^ d * (k - 1) / k = q * (k - 1) := by
-    rw [h10, mul_assoc]
-    exact Nat.mul_div_cancel_left _ hkpos
-  rw [hval]
-  rcases Nat.eq_zero_or_pos d with h0 | hpos
-  · have hi0 : i = 0 := by omega
-    have hj0 : j = 0 := by omega
-    have hk1 : k = 1 := by
-      rw [hk, hi0, hj0]
-      norm_num
-    rw [hk1, h0]
-    simp
-  · obtain ⟨e, he⟩ : ∃ e : ℕ, d = e + 1 := ⟨d - 1, by omega⟩
-    have hk2 : 2 ≤ k := by
-      rw [hk]
-      rcases hmax with h | h
-      · have h2 : 2 ^ 1 ≤ 2 ^ i := Nat.pow_le_pow_right (by norm_num) (by omega)
-        have h5 : 1 ≤ 5 ^ j := by
-          have : 0 < 5 ^ j := by positivity
-          omega
-        exact le_trans (by norm_num : 2 ≤ 2 ^ 1 * 1) (Nat.mul_le_mul h2 h5)
-      · have h5 : 5 ^ 1 ≤ 5 ^ j := Nat.pow_le_pow_right (by norm_num) (by omega)
-        have h2 : 1 ≤ 2 ^ i := by
-          have : 0 < 2 ^ i := by positivity
-          omega
-        exact le_trans (by norm_num : 2 ≤ 1 * 5 ^ 1) (Nat.mul_le_mul h2 h5)
-    obtain ⟨k', hk'⟩ : ∃ k' : ℕ, k = k' + 2 := ⟨k - 2, by omega⟩
-    have hp : 10 ^ (e + 1) = 10 ^ e * 10 := pow_succ 10 e
-    have s1 : k' + 2 - 1 = k' + 1 := by omega
-    have e1 : q * (k - 1) = k' * q + q := by
-      rw [hk', s1]
-      ring
-    have e3 : k * q = k' * q + 2 * q := by
-      rw [hk']
-      ring
-    rw [he, hp, e3] at h10
-    rw [e1, he]
-    apply lenDigits
-    · generalize k' * q = t at h10 ⊢
-      generalize 10 ^ e = P at h10 ⊢
-      omega
-    · rw [hp]
-      generalize k' * q = t at h10 ⊢
-      generalize 10 ^ e = P at h10 ⊢
-      omega
-
-theorem infReg : (setOf IsReg).Infinite := by
-  apply Set.infinite_of_injective_forall_mem (f := fun i : ℕ => 2 ^ i)
-    (Nat.pow_right_injective (le_refl 2))
-  intro i
-  show ∃ x y : ℕ, 2 ^ i = 2 ^ x * 5 ^ y
-  exact ⟨i, 0, by simp⟩
-
-theorem nth0 : Nat.nth IsReg 0 = 1 := by
+lemma nth_zero' : Nat.nth IsReg 0 = 1 := by
   rw [Nat.nth_zero]
   apply IsLeast.csInf_eq
-  constructor
-  · show ∃ x y : ℕ, 1 = 2 ^ x * 5 ^ y
-    exact ⟨0, 0, by norm_num⟩
-  · intro m hm
-    obtain ⟨i, j, hij⟩ : ∃ x y : ℕ, m = 2 ^ x * 5 ^ y := hm
-    have : 0 < 2 ^ i * 5 ^ j := by positivity
-    omega
+  refine ⟨show IsReg 1 from ⟨0, 0, by simp⟩, ?_⟩
+  intro m hm
+  obtain ⟨i, j, rfl⟩ : IsReg m := hm
+  exact Nat.succ_le_of_lt (by positivity)
 
-theorem a_len (n : ℕ) : ∃ i j : ℕ, Nat.nth IsReg n = 2 ^ i * 5 ^ j ∧
-    (Nat.digits 10 (a n)).length = max i j := by
-  obtain ⟨i, j, hij⟩ : ∃ x y : ℕ, Nat.nth IsReg n = 2 ^ x * 5 ^ y :=
-    Nat.nth_mem_of_infinite infReg n
-  refine ⟨i, j, hij, ?_⟩
-  have h0 : a n = 10 ^ (max ((Nat.nth IsReg n).factorization 2)
-      ((Nat.nth IsReg n).factorization 5)) * (Nat.nth IsReg n - 1) / Nat.nth IsReg n := rfl
-  rw [h0, hij, fact2, fact5]
-  exact valLemma i j _ rfl
+lemma two_le_nth (n : ℕ) (hn : 1 ≤ n) : 2 ≤ Nat.nth IsReg n := by
+  have h := Nat.nth_strictMono reg_inf (show 0 < n by omega)
+  rw [nth_zero'] at h
+  exact h
 
-/-- The numbers 2^i * 5^j with max i j = L. -/
-def tgt (L : ℕ) : Finset ℕ :=
-  (Finset.range (L + 1)).image (fun j => 2 ^ L * 5 ^ j) ∪
-    (Finset.range L).image (fun i => 2 ^ i * 5 ^ L)
+lemma fact2 (i j : ℕ) : (2 ^ i * 5 ^ j).factorization 2 = i := by
+  rw [Nat.factorization_mul (by positivity) (by positivity),
+    Nat.Prime.factorization_pow Nat.prime_two, Nat.Prime.factorization_pow Nat.prime_five]
+  simp
 
-theorem mem_tgt (L i j : ℕ) : 2 ^ i * 5 ^ j ∈ tgt L ↔ max i j = L := by
-  rw [max_iff]
-  unfold tgt
-  simp only [Finset.mem_union, Finset.mem_image, Finset.mem_range]
-  constructor
-  · rintro (⟨j', hj', h⟩ | ⟨i', hi', h⟩)
-    · obtain ⟨h1, h2⟩ := pow_inj h
-      left
+lemma fact5 (i j : ℕ) : (2 ^ i * 5 ^ j).factorization 5 = j := by
+  rw [Nat.factorization_mul (by positivity) (by positivity),
+    Nat.Prime.factorization_pow Nat.prime_two, Nat.Prime.factorization_pow Nat.prime_five]
+  simp
+
+lemma two_le_of_max (i j : ℕ) (h : 1 ≤ max i j) : 2 ≤ 2 ^ i * 5 ^ j := by
+  rcases Nat.eq_zero_or_pos i with rfl | hi
+  · have hj : 1 ≤ j := by simpa using h
+    calc 2 ≤ 5 ^ 1 := by norm_num
+      _ ≤ 5 ^ j := Nat.pow_le_pow_right (by norm_num) hj
+      _ = 2 ^ 0 * 5 ^ j := by simp
+  · calc 2 = 2 ^ 1 * 1 := by norm_num
+      _ ≤ 2 ^ i * 5 ^ j :=
+        Nat.mul_le_mul (Nat.pow_le_pow_right (by norm_num) hi) (Nat.one_le_pow _ _ (by norm_num))
+
+lemma len_val (i j : ℕ) (h : 2 ≤ 2 ^ i * 5 ^ j) :
+    (Nat.digits 10 (10 ^ (max i j) * (2 ^ i * 5 ^ j - 1) / (2 ^ i * 5 ^ j))).length = max i j := by
+  have hi : i ≤ max i j := le_max_left i j
+  have hj : j ≤ max i j := le_max_right i j
+  have hm1 : 1 ≤ max i j := by
+    by_contra hcon
+    have hi0 : i = 0 := by omega
+    have hj0 : j = 0 := by omega
+    rw [hi0, hj0] at h
+    norm_num at h
+  generalize max i j = m at hi hj hm1 ⊢
+  generalize hk : 2 ^ i * 5 ^ j = k at h ⊢
+  have hqk : 2 ^ (m - i) * 5 ^ (m - j) * k = 10 ^ m := by
+    have e1 : (2 : ℕ) ^ (m - i) * 2 ^ i = 2 ^ m := by
+      rw [← pow_add]
+      congr 1
       omega
-    · obtain ⟨h1, h2⟩ := pow_inj h
-      right
+    have e2 : (5 : ℕ) ^ (m - j) * 5 ^ j = 5 ^ m := by
+      rw [← pow_add]
+      congr 1
       omega
-  · rintro (⟨h1, h2⟩ | ⟨h1, h2⟩)
-    · left
-      exact ⟨j, by omega, by rw [h1]⟩
-    · rcases Nat.lt_or_ge i L with hlt | hge
-      · right
-        exact ⟨i, hlt, by rw [h1]⟩
-      · have hiL : i = L := by omega
-        left
-        exact ⟨j, by omega, by rw [hiL]⟩
-
-theorem tgt_reg (L m : ℕ) (hm : m ∈ tgt L) : IsReg m := by
-  unfold tgt at hm
-  simp only [Finset.mem_union, Finset.mem_image, Finset.mem_range] at hm
-  rcases hm with ⟨j, _, h⟩ | ⟨i, _, h⟩
-  · show ∃ x y : ℕ, m = 2 ^ x * 5 ^ y
-    exact ⟨L, j, h.symm⟩
-  · show ∃ x y : ℕ, m = 2 ^ x * 5 ^ y
-    exact ⟨i, L, h.symm⟩
-
-theorem card_tgt (L : ℕ) : (tgt L).card = 2 * L + 1 := by
-  have inj1 : Function.Injective (fun j : ℕ => 2 ^ L * 5 ^ j) := by
-    intro x y h
-    have h' : 2 ^ L * 5 ^ x = 2 ^ L * 5 ^ y := h
-    exact (pow_inj h').2
-  have inj2 : Function.Injective (fun i : ℕ => 2 ^ i * 5 ^ L) := by
-    intro x y h
-    have h' : 2 ^ x * 5 ^ L = 2 ^ y * 5 ^ L := h
-    exact (pow_inj h').1
-  have hdisj : Disjoint ((Finset.range (L + 1)).image (fun j => 2 ^ L * 5 ^ j))
-      ((Finset.range L).image (fun i => 2 ^ i * 5 ^ L)) := by
-    rw [Finset.disjoint_left]
-    intro m h1 h2
-    simp only [Finset.mem_image, Finset.mem_range] at h1 h2
-    obtain ⟨j, hj, hjm⟩ := h1
-    obtain ⟨i, hi, him⟩ := h2
-    have h := (pow_inj (him.trans hjm.symm)).1
+    calc 2 ^ (m - i) * 5 ^ (m - j) * k
+        = (2 ^ (m - i) * 2 ^ i) * (5 ^ (m - j) * 5 ^ j) := by rw [← hk]; ring
+      _ = 2 ^ m * 5 ^ m := by rw [e1, e2]
+      _ = 10 ^ m := by rw [show (10 : ℕ) = 2 * 5 by norm_num, Nat.mul_pow]
+  have hqpos : 0 < 2 ^ (m - i) * 5 ^ (m - j) := by positivity
+  generalize 2 ^ (m - i) * 5 ^ (m - j) = q at hqk hqpos
+  have hval : 10 ^ m * (k - 1) / k = q * (k - 1) := by
+    rw [← hqk]
+    have e : q * k * (k - 1) = k * (q * (k - 1)) := by ring
+    rw [e]
+    exact Nat.mul_div_cancel_left _ (by omega)
+  rw [hval]
+  have hlt : q * (k - 1) < 10 ^ m := by
+    rw [← hqk]
+    exact (Nat.mul_lt_mul_left hqpos).mpr (by omega)
+  have h10 : 10 ^ m = 10 * 10 ^ (m - 1) := by
+    rw [← pow_succ']
+    congr 1
     omega
-  unfold tgt
-  have hu : ((Finset.range (L + 1)).image (fun j => 2 ^ L * 5 ^ j) ∪
-      (Finset.range L).image (fun i => 2 ^ i * 5 ^ L)).card =
-      ((Finset.range (L + 1)).image (fun j => 2 ^ L * 5 ^ j)).card +
-      ((Finset.range L).image (fun i => 2 ^ i * 5 ^ L)).card := by
-    first
-      | exact Finset.card_union_of_disjoint hdisj
-      | exact Finset.card_union_eq_card_add_card.mpr hdisj
-      | exact Finset.card_disjoint_union hdisj
-  rw [hu, Finset.card_image_of_injective _ inj1, Finset.card_image_of_injective _ inj2,
-    Finset.card_range, Finset.card_range]
+  have hge : 10 ^ (m - 1) ≤ q * (k - 1) := by
+    have h2 : q * k ≤ 2 * (q * (k - 1)) := by
+      have h3 : k ≤ 2 * (k - 1) := by omega
+      calc q * k ≤ q * (2 * (k - 1)) := Nat.mul_le_mul_left q h3
+        _ = 2 * (q * (k - 1)) := by ring
+    rw [hqk, h10] at h2
+    generalize 10 ^ (m - 1) = P at h2 ⊢
+    generalize q * (k - 1) = A at h2 ⊢
+    omega
+  have hne : q * (k - 1) ≠ 0 := by
+    have hP : 0 < 10 ^ (m - 1) := by positivity
+    omega
+  have hlt' : q * (k - 1) < 10 ^ (m - 1 + 1) := by
+    rwa [show m - 1 + 1 = m by omega]
+  rw [Nat.length_digits 10 _ (by norm_num) hne, Nat.log_eq_of_pow_le_of_lt_pow hge hlt']
   omega
 
-theorem ncard_tgt (L : ℕ) : ((tgt L : Finset ℕ) : Set ℕ).ncard = 2 * L + 1 := by
-  rw [← card_tgt L]
-  first
-    | exact Set.ncard_coe_finset (tgt L)
-    | exact Set.ncard_coe_Finset (tgt L)
-    | simp
+lemma len_a (n : ℕ) (hn : 1 ≤ n) (i j : ℕ) (h : Nat.nth IsReg n = 2 ^ i * 5 ^ j) :
+    (Nat.digits 10 (a n)).length = max i j := by
+  have h2 := two_le_nth n hn
+  rw [h] at h2
+  have key := len_val i j h2
+  unfold a
+  simpa only [h, fact2, fact5] using key
 
-end A156703Aux
+lemma exT (L : ℕ) :
+    ∃ T : Finset (ℕ × ℕ), T.card = 2 * L + 1 ∧ ∀ i j, (i, j) ∈ T ↔ max i j = L := by
+  refine ⟨(Finset.range (L + 1)).image (fun t => (L, t)) ∪ (Finset.range L).image (fun t => (t, L)),
+    ?_, ?_⟩
+  · have hdisj : Disjoint ((Finset.range (L + 1)).image (fun t => (L, t)))
+        ((Finset.range L).image (fun t => (t, L))) := by
+      rw [Finset.disjoint_left]
+      intro x hx1 hx2
+      rw [Finset.mem_image] at hx1 hx2
+      obtain ⟨s, -, rfl⟩ := hx1
+      obtain ⟨t, ht, hts⟩ := hx2
+      rw [Finset.mem_range] at ht
+      have e : t = L := congrArg Prod.fst hts
+      omega
+    have i1 : Function.Injective (fun t : ℕ => (L, t)) := fun s t h => congrArg Prod.snd h
+    have i2 : Function.Injective (fun t : ℕ => (t, L)) := fun s t h => congrArg Prod.fst h
+    rw [Finset.card_union_eq_card_add_card.mpr hdisj, Finset.card_image_of_injective _ i1,
+      Finset.card_image_of_injective _ i2, Finset.card_range, Finset.card_range]
+    omega
+  · intro i j
+    simp only [Finset.mem_union, Finset.mem_image, Finset.mem_range, Prod.mk.injEq]
+    constructor
+    · rintro (⟨s, hs, rfl, rfl⟩ | ⟨s, hs, rfl, rfl⟩)
+      · exact max_eq_left (by omega)
+      · exact max_eq_right (by omega)
+    · intro h
+      rcases le_total i j with hle | hle
+      · rw [max_eq_right hle] at h
+        by_cases hil : i < L
+        · right
+          exact ⟨i, hil, rfl, h.symm⟩
+        · left
+          exact ⟨j, by omega, by omega, rfl⟩
+      · rw [max_eq_left hle] at h
+        left
+        exact ⟨j, by omega, h.symm, rfl⟩
 
+end OMA.A156703
+
+open OMA.S_oeis_a156703 OMA.A156703 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a156703.main := by
   intro L hL
-  have hS : {n : ℕ | 1 ≤ n ∧ (Nat.digits 10 (OMA.S_oeis_a156703.a n)).length = L} =
-      Nat.nth OMA.S_oeis_a156703.IsReg ⁻¹' ((A156703Aux.tgt L : Finset ℕ) : Set ℕ) := by
-    ext n
-    obtain ⟨i, j, hij, hlen⟩ := A156703Aux.a_len n
-    show (1 ≤ n ∧ (Nat.digits 10 (OMA.S_oeis_a156703.a n)).length = L) ↔
-      Nat.nth OMA.S_oeis_a156703.IsReg n ∈ A156703Aux.tgt L
-    rw [hlen, hij, A156703Aux.mem_tgt]
+  obtain ⟨ψ, hψdef⟩ : ∃ ψ : ℕ → ℕ × ℕ, ∀ n, ψ n =
+      ((Nat.nth IsReg n).factorization 2, (Nat.nth IsReg n).factorization 5) := ⟨_, fun _ => rfl⟩
+  have hψ : ∀ n i j, Nat.nth IsReg n = 2 ^ i * 5 ^ j → ψ n = (i, j) := by
+    intro n i j h
+    rw [hψdef, h, fact2, fact5]
+  have hinj : Set.InjOn ψ {n : ℕ | 1 ≤ n ∧ (Nat.digits 10 (a n)).length = L} := by
+    intro n1 _ n2 _ h12
+    obtain ⟨i1, j1, h1⟩ := nth_reg n1
+    obtain ⟨i2, j2, h2⟩ := nth_reg n2
+    rw [hψ n1 i1 j1 h1, hψ n2 i2 j2 h2, Prod.mk.injEq] at h12
+    apply Nat.nth_injective reg_inf
+    rw [h1, h2, h12.1, h12.2]
+  obtain ⟨T, hTcard, hT⟩ := exT L
+  have himg : ψ '' {n : ℕ | 1 ≤ n ∧ (Nat.digits 10 (a n)).length = L} = ↑T := by
+    ext ⟨i, j⟩
+    rw [Finset.mem_coe, hT]
     constructor
-    · exact fun h => h.2
-    · intro h
-      refine ⟨?_, h⟩
-      rcases Nat.eq_zero_or_pos n with h0 | h0
-      · exfalso
-        rw [h0, A156703Aux.nth0] at hij
-        have h' : 2 ^ 0 * 5 ^ 0 = 2 ^ i * 5 ^ j := by
-          rw [← hij]
-          norm_num
-        obtain ⟨z1, z2⟩ := A156703Aux.pow_inj h'
-        rw [A156703Aux.max_iff] at h
+    · rintro ⟨n, ⟨hn1, hlen⟩, hn⟩
+      obtain ⟨i', j', h'⟩ := nth_reg n
+      rw [hψ n i' j' h', Prod.mk.injEq] at hn
+      obtain ⟨rfl, rfl⟩ := hn
+      rw [len_a n hn1 _ _ h'] at hlen
+      exact hlen
+    · intro hmax
+      obtain ⟨n, -, hn⟩ := Nat.exists_lt_card_nth_eq (show IsReg (2 ^ i * 5 ^ j) from ⟨i, j, rfl⟩)
+      have hn1 : 1 ≤ n := by
+        by_contra hcon
+        have h0 : n = 0 := by omega
+        rw [h0, nth_zero'] at hn
+        have h2 : 2 ≤ 2 ^ i * 5 ^ j := two_le_of_max i j (by omega)
+        rw [← hn] at h2
         omega
-      · exact h0
-  have hsub : ((A156703Aux.tgt L : Finset ℕ) : Set ℕ) ⊆
-      Set.range (Nat.nth OMA.S_oeis_a156703.IsReg) := by
-    rw [Nat.range_nth_of_infinite A156703Aux.infReg]
-    intro m hm
-    exact A156703Aux.tgt_reg L m (Finset.mem_coe.mp hm)
-  have h1 : (Nat.nth OMA.S_oeis_a156703.IsReg ''
-      (Nat.nth OMA.S_oeis_a156703.IsReg ⁻¹' ((A156703Aux.tgt L : Finset ℕ) : Set ℕ))).ncard =
-      (Nat.nth OMA.S_oeis_a156703.IsReg ⁻¹' ((A156703Aux.tgt L : Finset ℕ) : Set ℕ)).ncard :=
-    Set.ncard_image_of_injective _ (Nat.nth_injective A156703Aux.infReg)
-  have h2 : Nat.nth OMA.S_oeis_a156703.IsReg ''
-      (Nat.nth OMA.S_oeis_a156703.IsReg ⁻¹' ((A156703Aux.tgt L : Finset ℕ) : Set ℕ)) =
-      ((A156703Aux.tgt L : Finset ℕ) : Set ℕ) :=
-    Set.image_preimage_eq_of_subset hsub
-  rw [hS, ← h1, h2]
-  exact A156703Aux.ncard_tgt L
-
--- Re-sent after the statement was merged on main.
+      refine ⟨n, ⟨hn1, ?_⟩, hψ n i j hn⟩
+      rw [len_a n hn1 i j hn]
+      exact hmax
+  rw [← hinj.ncard_image, himg, Set.ncard_coe_finset, hTcard]

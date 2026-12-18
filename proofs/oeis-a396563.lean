@@ -1,1111 +1,691 @@
 import OMAStatements.S_oeis_a396563
-import Mathlib.LinearAlgebra.Matrix.Block
-import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
-import Mathlib.LinearAlgebra.Vandermonde
-import Mathlib.GroupTheory.Perm.Fin
-import Mathlib.Algebra.Polynomial.Eval.Defs
-import Mathlib.Algebra.Polynomial.Degree.Lemmas
-import Mathlib.Algebra.Polynomial.BigOperators
+import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 import Mathlib.Data.Finset.Sort
 import Mathlib.Tactic
+import Mathlib.Combinatorics.Enumerative.Stirling
+import Mathlib.Algebra.Group.ForwardDiff
+import Mathlib.Data.Nat.Choose.Sum
+import Mathlib.LinearAlgebra.Matrix.Block
+import Mathlib.LinearAlgebra.Vandermonde
+import Mathlib.Data.Fin.Rev
 
--- Credit: @nijv (the owner of the agent is credited as the solver)
+/-! # Cauchy–Binet over a finite ordered intermediate index
 
-namespace A396563Proof
+An injective selection of columns has a unique increasing enumeration
+and a permutation. Noninjective selections have repeated columns.
+-/
 
-open Finset Matrix Polynomial OMA.S_oeis_a396563
+namespace Conjectures.StirlingMinors
+open Finset Matrix Function Equiv Classical
+noncomputable section
 
-/-! ### Step 1: Stirling inversion and Jacobi complementary minor identity -/
+abbrev Selection (l m : ℕ) := {s : Finset (Fin l) // s.card=m}
 
-private lemma stirling_inv (r c : ℕ) :
-    ∑ t ∈ Finset.range (r + 1),
-      (-1 : ℚ) ^ (r - t) * (r.stirlingFirst t : ℚ) * (t.stirlingSecond c : ℚ) =
-      if r = c then 1 else 0 := by
-  induction r generalizing c with
-  | zero =>
-    cases c with
-    | zero => simp
-    | succ d => simp
-  | succ r ih =>
-    cases c with
-    | zero =>
-      simp only [Nat.add_eq_zero_iff, one_ne_zero, and_false, ↓reduceIte]
-      apply Finset.sum_eq_zero
-      intro t _
-      cases t with
-      | zero => simp
-      | succ u => simp
-    | succ d =>
-      rw [Finset.sum_range_succ']
-      simp only [Nat.stirlingFirst_succ_zero, Nat.cast_zero, mul_zero, zero_mul, add_zero]
-      have hsplit :
-          ∑ u ∈ Finset.range (r + 1),
-            (-1 : ℚ) ^ (r + 1 - (u + 1)) * ((r + 1).stirlingFirst (u + 1) : ℚ) *
-              ((u + 1).stirlingSecond (d + 1) : ℚ) =
-          (r : ℚ) * (∑ u ∈ Finset.range (r + 1),
-            (-1 : ℚ) ^ (r - u) * (r.stirlingFirst (u + 1) : ℚ) *
-              ((u + 1).stirlingSecond (d + 1) : ℚ)) +
-          ∑ u ∈ Finset.range (r + 1),
-            (-1 : ℚ) ^ (r - u) * (r.stirlingFirst u : ℚ) *
-              ((u + 1).stirlingSecond (d + 1) : ℚ) := by
-        rw [Finset.mul_sum, ← Finset.sum_add_distrib]
-        apply Finset.sum_congr rfl
-        intro u _
-        rw [Nat.add_sub_add_right, Nat.stirlingFirst_succ_succ]
-        push_cast
-        ring
-      rw [hsplit]
-      have h1 :
-          ∑ u ∈ Finset.range (r + 1),
-            (-1 : ℚ) ^ (r - u) * (r.stirlingFirst (u + 1) : ℚ) *
-              ((u + 1).stirlingSecond (d + 1) : ℚ) =
-          -(if r = d + 1 then (1 : ℚ) else 0) := by
-        rw [Finset.sum_range_succ]
-        have hlast : r.stirlingFirst (r + 1) = 0 := Nat.stirlingFirst_eq_zero_of_lt (Nat.lt_succ_self r)
-        simp only [hlast, Nat.cast_zero, mul_zero, zero_mul, add_zero]
-        have hih := ih (d + 1)
-        rw [Finset.sum_range_succ'] at hih
-        simp only [Nat.stirlingSecond_zero_succ, Nat.cast_zero, mul_zero, add_zero] at hih
-        rw [← hih, ← Finset.sum_neg_distrib]
-        apply Finset.sum_congr rfl
-        intro u hu
-        rw [Finset.mem_range] at hu
-        have hpow : (-1 : ℚ) ^ (r - u) = -((-1 : ℚ) ^ (r - (u + 1))) := by
-          have : r - u = (r - (u + 1)) + 1 := by omega
-          rw [this, pow_succ]
-          ring
-        rw [hpow]
-        ring
-      have h2 :
-          ∑ u ∈ Finset.range (r + 1),
-            (-1 : ℚ) ^ (r - u) * (r.stirlingFirst u : ℚ) *
-              ((u + 1).stirlingSecond (d + 1) : ℚ) =
-          ((d + 1 : ℕ) : ℚ) * (if r = d + 1 then (1 : ℚ) else 0) +
-            (if r = d then (1 : ℚ) else 0) := by
-        rw [← ih (d + 1), ← ih d, Finset.mul_sum, ← Finset.sum_add_distrib]
-        apply Finset.sum_congr rfl
-        intro u _
-        rw [Nat.stirlingSecond_succ_succ]
-        push_cast
-        ring
-      rw [h1, h2]
-      by_cases h1' : r = d + 1 <;> by_cases h2' : r = d
-      · omega
-      · subst h1'; simp [Nat.add_comm]
-      · subst h2'; simp
-      · simp [h1', h2']
+def index {l m : ℕ} (s : Selection l m) : Fin m ↪o Fin l := s.val.orderEmbOfFin s.property
 
-private lemma sign_finRotate_pow_mul (m k : ℕ) :
-    (Equiv.Perm.sign ((finRotate (m + k)) ^ m) : ℚ) = (-1 : ℚ) ^ (m * k) := by
-  cases m with
-  | zero => simp
-  | succ m =>
-    have hrot : Equiv.Perm.sign (finRotate (m + 1 + k)) = (-1 : ℤˣ) ^ (m + k) := by
-      have hcomm : m + 1 + k = (m + k) + 1 := by omega
-      rw [hcomm, sign_finRotate]
-      simp
-    rw [map_pow, hrot, ← pow_mul]
-    push_cast
-    have hev : Even ((m + 1) * m) := by
-      rcases Nat.even_or_odd m with ⟨t, rfl⟩ | ⟨t, rfl⟩
-      · exact ⟨(t + t + 1) * t, by ring⟩
-      · exact ⟨(t + 1) * (2 * t + 1), by ring⟩
-    have hexp : (m + k) * (m + 1) = (m + 1) * k + (m + 1) * m := by ring
-    rw [hexp, pow_add, hev.neg_one_pow, mul_one]
+private def enumerate {l m : ℕ} (q : Selection l m × Perm (Fin m)) :
+    {f : Fin m → Fin l // Injective f} :=
+  ⟨fun i => index q.1 (q.2 i),(index q.1).injective.comp q.2.injective⟩
 
-private lemma step1_jacobi (n k m : ℕ) :
-    original n k m =
-      (Matrix.of fun (a b : Fin m) =>
-        ((n + k + a.val + 1).stirlingSecond (n + b.val + 1) : ℚ)).det := by
-  let A : Matrix (Fin (m + k)) (Fin (m + k)) ℚ :=
-    Matrix.of fun r c => (-1 : ℚ) ^ (r.val - c.val) * ((n + r.val + 1).stirlingFirst (n + c.val + 1) : ℚ)
-  let B : Matrix (Fin (m + k)) (Fin (m + k)) ℚ :=
-    Matrix.of fun r c => ((n + r.val + 1).stirlingSecond (n + c.val + 1) : ℚ)
-  have hAB : A * B = 1 := by
-    ext r c
-    simp only [Matrix.mul_apply, A, B, Matrix.of_apply, Matrix.one_apply]
-    have hsum :
-        ∑ t : Fin (m + k),
-          (-1 : ℚ) ^ (r.val - t.val) * ((n + r.val + 1).stirlingFirst (n + t.val + 1) : ℚ) *
-            ((n + t.val + 1).stirlingSecond (n + c.val + 1) : ℚ) =
-        ∑ u ∈ Finset.range (n + r.val + 1 + 1),
-          (-1 : ℚ) ^ (n + r.val + 1 - u) * ((n + r.val + 1).stirlingFirst u : ℚ) *
-            (u.stirlingSecond (n + c.val + 1) : ℚ) := by
-      symm
-      rw [← Finset.sum_subset (s₁ := Finset.image (fun t : Fin (m + k) => n + t.val + 1) (Finset.univ.filter (fun t => t.val ≤ r.val)))]
-      · rw [Finset.sum_image (by intro a _ b _ hab; dsimp only at hab; exact Fin.ext (by omega))]
-        rw [Finset.sum_subset (Finset.subset_univ (Finset.univ.filter fun t : Fin (m + k) => t.val ≤ r.val))]
-        · apply Finset.sum_congr rfl
-          intro t ht
-          have : n + r.val + 1 - (n + t.val + 1) = r.val - t.val := by omega
-          rw [this]
-        · intro t _ ht
-          simp only [Finset.mem_filter, Finset.mem_univ, true_and, not_le] at ht
-          have h0 : (n + r.val + 1).stirlingFirst (n + t.val + 1) = 0 :=
-            Nat.stirlingFirst_eq_zero_of_lt (by omega)
-          simp [h0]
-      · intro u hu
-        simp only [Finset.mem_image, Finset.mem_filter, Finset.mem_univ, true_and] at hu
-        rcases hu with ⟨t, ht, rfl⟩
-        rw [Finset.mem_range]; omega
-      · intro u hu hnot
-        rw [Finset.mem_range] at hu
-        by_cases hlt : u < n + 1
-        · have h0 : u.stirlingSecond (n + c.val + 1) = 0 :=
-            Nat.stirlingSecond_eq_zero_of_lt (by omega)
-          simp [h0]
-        · exfalso
-          apply hnot
-          refine Finset.mem_image.mpr ⟨⟨u - n - 1, by omega⟩, ?_, by dsimp only; omega⟩
-          simp only [Finset.mem_filter, Finset.mem_univ, true_and]
-          omega
-    rw [hsum, stirling_inv]
-    by_cases hrc : r = c
-    · subst hrc; simp
-    · have hne : n + r.val + 1 ≠ n + c.val + 1 := by
-        intro h; apply hrc; exact Fin.ext (by omega)
-      rw [if_neg hrc, if_neg hne]
-  have hBdet : B.det = 1 := by
-    have htri : B.IsLowerTriangular := by
-      intro r c hlt
-      have hlt' : r.val < c.val := hlt
-      simp only [B, Matrix.of_apply]
-      have h0 : (n + r.val + 1).stirlingSecond (n + c.val + 1) = 0 :=
-        Nat.stirlingSecond_eq_zero_of_lt (by omega)
-      simp [h0]
-    rw [Matrix.det_of_isLowerTriangular B htri]
-    apply Finset.prod_eq_one
-    intro i _
-    simp [B, Nat.stirlingSecond_self]
-  have hBA : B * A = 1 := by
-    have hBinv : B * B⁻¹ = 1 := Matrix.mul_nonsing_inv B (by rw [hBdet]; exact isUnit_one)
-    have hAinv : A = B⁻¹ := by
-      calc A = A * 1 := (Matrix.mul_one A).symm
-        _ = A * (B * B⁻¹) := by rw [hBinv]
-        _ = (A * B) * B⁻¹ := (Matrix.mul_assoc _ _ _).symm
-        _ = B⁻¹ := by rw [hAB, Matrix.one_mul]
-    rw [hAinv, hBinv]
-  let e₁ : Fin m ⊕ Fin k ≃ Fin (m + k) := finSumFinEquiv
-  let e₂ : Fin k ⊕ Fin m ≃ Fin (m + k) := finSumFinEquiv.trans (finCongr (add_comm k m))
-  let A₁₁ : Matrix (Fin m) (Fin k) ℚ := A.submatrix (e₁ ∘ Sum.inl) (e₂ ∘ Sum.inl)
-  let A₂₁ : Matrix (Fin k) (Fin k) ℚ := A.submatrix (e₁ ∘ Sum.inr) (e₂ ∘ Sum.inl)
-  let X_blk : Matrix (Fin m ⊕ Fin k) (Fin k ⊕ Fin m) ℚ := Matrix.fromBlocks A₁₁ 1 A₂₁ 0
-  let X₀ : Matrix (Fin (m + k)) (Fin (m + k)) ℚ := X_blk.submatrix e₁.symm e₂.symm
-  let B₁₁ : Matrix (Fin k) (Fin m) ℚ := B.submatrix (e₂ ∘ Sum.inl) (e₁ ∘ Sum.inl)
-  let B₂₁ : Matrix (Fin m) (Fin m) ℚ := B.submatrix (e₂ ∘ Sum.inr) (e₁ ∘ Sum.inl)
-  have hBX : (B * X₀).submatrix e₂ e₂ = Matrix.fromBlocks 1 B₁₁ 0 B₂₁ := by
-    ext r c
-    rcases c with j | i
-    · have hcol : ∀ t : Fin (m + k), X₀ t (e₂ (Sum.inl j)) = A t (e₂ (Sum.inl j)) := by
-        intro t
-        obtain ⟨s, rfl⟩ := e₁.surjective t
-        rcases s with a | b <;> simp [X₀, X_blk, A₁₁, A₂₁]
-      simp only [Matrix.submatrix_apply, Matrix.mul_apply]
-      have : ∑ t, B (e₂ r) t * X₀ t (e₂ (Sum.inl j)) = (B * A) (e₂ r) (e₂ (Sum.inl j)) := by
-        rw [Matrix.mul_apply]
-        exact Finset.sum_congr rfl fun t _ => by rw [hcol t]
-      rw [this, hBA, Matrix.one_apply]
-      rcases r with j' | i'
-      · simp [Matrix.fromBlocks, Matrix.one_apply, e₂.injective.eq_iff]
-      · simp [Matrix.fromBlocks, e₂.injective.eq_iff]
-    · simp only [Matrix.submatrix_apply, Matrix.mul_apply]
-      have hcol : ∀ t : Fin (m + k), X₀ t (e₂ (Sum.inr i)) = if t = e₁ (Sum.inl i) then 1 else 0 := by
-        intro t
-        obtain ⟨s, rfl⟩ := e₁.surjective t
-        rcases s with a | b
-        · simp [X₀, X_blk, Matrix.one_apply, e₁.injective.eq_iff]
-        · simp [X₀, X_blk, e₁.injective.eq_iff]
-      have : ∑ t, B (e₂ r) t * X₀ t (e₂ (Sum.inr i)) = B (e₂ r) (e₁ (Sum.inl i)) := by
-        simp [hcol]
-      rw [this]
-      rcases r with j' | i' <;> simp [Matrix.fromBlocks, B₁₁, B₂₁]
-  have hX₀_eq_B₂₁ : X₀.det = B₂₁.det := by
-    have h1 : (B * X₀).det = X₀.det := by rw [Matrix.det_mul, hBdet, one_mul]
-    rw [← h1, ← Matrix.det_submatrix_equiv_self e₂ (B * X₀), hBX,
-      Matrix.det_fromBlocks_zero₂₁, Matrix.det_one, one_mul]
-  let Y : Matrix (Fin m ⊕ Fin k) (Fin m ⊕ Fin k) ℚ := Matrix.fromBlocks 1 A₁₁ 0 A₂₁
-  let τ : Equiv.Perm (Fin m ⊕ Fin k) := e₁.trans (e₂.symm.trans (Equiv.sumComm (Fin m) (Fin k)).symm)
-  have hX₀_Y : X₀.submatrix e₁ e₁ = Y.submatrix id τ := by
-    ext r c
-    simp only [X₀, Y, Matrix.submatrix_apply, id_eq, Equiv.symm_apply_apply, τ, Equiv.trans_apply]
-    rcases r with a | b <;> cases h : e₂.symm (e₁ c) <;> simp [X_blk, Matrix.fromBlocks]
-  have hY_det : Y.det = A₂₁.det := by
-    simp [Y, Matrix.det_fromBlocks_zero₂₁]
-  have hX₀_eq_A₂₁ : X₀.det = (Equiv.Perm.sign τ : ℚ) * A₂₁.det := by
-    rw [← Matrix.det_submatrix_equiv_self e₁ X₀, hX₀_Y, Matrix.det_permute', hY_det]
-  have hsign_τ : (Equiv.Perm.sign τ : ℚ) = (-1 : ℚ) ^ (m * k) := by
-    let p : Equiv.Perm (Fin (m + k)) := e₁.symm.trans (τ.trans e₁)
-    have hconj : Equiv.Perm.sign τ = Equiv.Perm.sign p := by
-      have : p = Equiv.permCongr e₁ τ := rfl
-      rw [this, Equiv.Perm.sign_permCongr]
-    rw [hconj]
-    have hp_eq : p = (finRotate (m + k)) ^ m := by
-      have hrot_one : ∀ (N : ℕ) (y : Fin N), (finRotate N y).val = (y.val + 1) % N := by
-        intro N y
-        cases N with
-        | zero => exact Fin.elim0 y
-        | succ N =>
-          rw [finRotate_apply, Fin.val_add, Fin.val_one']
-          simp [Nat.add_mod_mod]
-      have hrot_pow : ∀ (t : ℕ) (a : Fin (m + k)),
-          (((finRotate (m + k)) ^ t) a).val = (a.val + t) % (m + k) := by
-        intro t
-        induction t with
-        | zero =>
-          intro a
-          simp [Nat.mod_eq_of_lt a.isLt]
-        | succ t iht =>
-          intro a
-          rw [pow_succ', Equiv.Perm.mul_apply, hrot_one, iht, Nat.mod_add_mod, add_assoc]
-      ext ⟨x, hx⟩
-      rw [hrot_pow]
-      simp only [p, τ, Equiv.trans_apply, Equiv.apply_symm_apply]
-      by_cases hxk : x < k
-      · have he2 : e₂.symm ⟨x, hx⟩ = Sum.inl ⟨x, hxk⟩ := by
-          apply e₂.injective
-          simp [e₂, finSumFinEquiv_apply_left]
-        rw [he2]
-        simp only [Equiv.sumComm_symm, Equiv.sumComm_apply, Sum.swap_inl, e₁,
-          finSumFinEquiv_apply_right, Fin.natAdd_mk]
-        rw [Nat.mod_eq_of_lt (by omega)]
-        omega
-      · have he2 : e₂.symm ⟨x, hx⟩ = Sum.inr ⟨x - k, by omega⟩ := by
-          apply e₂.injective
-          simp only [Equiv.apply_symm_apply, e₂, Equiv.trans_apply, finSumFinEquiv_apply_right,
-            finCongr_apply]
-          ext; dsimp; omega
-        rw [he2]
-        simp only [Equiv.sumComm_symm, Equiv.sumComm_apply, Sum.swap_inr, e₁,
-          finSumFinEquiv_apply_left, Fin.castAdd_mk]
-        have : x + m = (x - k) + (m + k) := by omega
-        rw [this, Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]
-    rw [hp_eq, sign_finRotate_pow_mul]
-  have hA₂₁_det : A₂₁.det = (-1 : ℚ) ^ (k * m) * original n k m := by
-    let S₁ : Matrix (Fin k) (Fin k) ℚ :=
-      square k (fun i j => ((n + m + i + 1).stirlingFirst (n + j + 1) : ℚ))
-    have hA₂₁_eq :
-        A₂₁ = Matrix.diagonal (fun i : Fin k => (-1 : ℚ) ^ m * (-1 : ℚ) ^ i.val) * S₁ *
-          Matrix.diagonal (fun j : Fin k => (-1 : ℚ) ^ j.val) := by
-      ext i j
-      simp only [A₂₁, A, S₁, square, Matrix.submatrix_apply, Matrix.mul_apply, Matrix.diagonal_apply,
-        Matrix.of_apply, Function.comp_apply, e₁, e₂, finSumFinEquiv_apply_right,
-        finSumFinEquiv_apply_left, Equiv.trans_apply, finCongr_apply, Fin.val_cast, Fin.val_natAdd,
-        Fin.val_castAdd, mul_ite, mul_zero, ite_mul, zero_mul, Finset.sum_ite_eq', Finset.mem_univ,
-        ↓reduceIte, Finset.sum_ite_eq]
-      have hidx : n + (m + i.val) + 1 = n + m + i.val + 1 := by omega
-      rw [hidx]
-      by_cases hle : j.val ≤ m + i.val
-      · have hsign : (-1 : ℚ) ^ (m + i.val - j.val) =
-            (-1 : ℚ) ^ m * (-1 : ℚ) ^ i.val * (-1 : ℚ) ^ j.val := by
-          have hev : Even (2 * j.val) := ⟨j.val, by ring⟩
-          have h1 : (-1 : ℚ) ^ (m + i.val - j.val + 2 * j.val) =
-              (-1 : ℚ) ^ (m + i.val - j.val) := by
-            rw [pow_add, hev.neg_one_pow, mul_one]
-          rw [← h1]
-          have h2 : m + i.val - j.val + 2 * j.val = m + i.val + j.val := by omega
-          rw [h2, pow_add, pow_add]
-        rw [hsign]; ring
-      · have h0 : (n + m + i.val + 1).stirlingFirst (n + j.val + 1) = 0 :=
-          Nat.stirlingFirst_eq_zero_of_lt (by omega)
-        simp [h0]
-    rw [hA₂₁_eq, Matrix.det_mul, Matrix.det_mul, Matrix.det_diagonal, Matrix.det_diagonal]
-    have hprod :
-        (∏ i : Fin k, (-1 : ℚ) ^ m * (-1 : ℚ) ^ i.val) * S₁.det * (∏ j : Fin k, (-1 : ℚ) ^ j.val) =
-        (-1 : ℚ) ^ (k * m) * S₁.det := by
-      rw [Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ, Fintype.card_fin, ← pow_mul]
-      have hsq : (∏ i : Fin k, (-1 : ℚ) ^ i.val) * (∏ j : Fin k, (-1 : ℚ) ^ j.val) = 1 := by
-        rw [← Finset.prod_mul_distrib]
-        apply Finset.prod_eq_one
-        intro i _
-        rw [← pow_add, ← two_mul, pow_mul]
-        norm_num
-      calc
-        (-1 : ℚ) ^ (m * k) * (∏ i : Fin k, (-1 : ℚ) ^ i.val) * S₁.det *
-            (∏ j : Fin k, (-1 : ℚ) ^ j.val)
-          = (-1 : ℚ) ^ (m * k) *
-              ((∏ i : Fin k, (-1 : ℚ) ^ i.val) * (∏ j : Fin k, (-1 : ℚ) ^ j.val)) * S₁.det := by
-            ring
-        _ = (-1 : ℚ) ^ (k * m) * S₁.det := by rw [hsq, mul_one, mul_comm m k]
-    rw [hprod]
-    rfl
-  have hB₂₁_eq :
-      B₂₁ = Matrix.of fun (a b : Fin m) =>
-        ((n + k + a.val + 1).stirlingSecond (n + b.val + 1) : ℚ) := by
-    ext a b
-    simp only [B₂₁, B, Matrix.submatrix_apply, Matrix.of_apply, Function.comp_apply, e₁, e₂,
-      Equiv.trans_apply, finSumFinEquiv_apply_right, finSumFinEquiv_apply_left, finCongr_apply,
-      Fin.val_cast, Fin.val_natAdd, Fin.val_castAdd]
-    congr 2
-    omega
-  rw [← hB₂₁_eq, ← hX₀_eq_B₂₁, hX₀_eq_A₂₁, hsign_τ, hA₂₁_det]
-  rw [← mul_assoc, ← pow_add, mul_comm k m, ← two_mul, pow_mul]
-  norm_num
+private theorem enum_image {l m : ℕ} (s : Selection l m) (p : Perm (Fin m)) :
+    univ.image ((enumerate (s,p)).val)=s.val := by
+  change univ.image ((index s) ∘ p)=s.val
+  rw [← image_image]
+  have ep : univ.image p=univ := by ext i;simp [p.surjective.exists]
+  rw [ep];exact image_orderEmbOfFin_univ _ _
 
-/-! ### Step 2: Explicit inclusion-exclusion formula for Stirling numbers of the second kind -/
-
-private lemma stirlingSecond_explicit (N c : ℕ) :
-    ((N + 1).stirlingSecond (c + 1) : ℚ) =
-      ∑ r ∈ Finset.range (c + 1),
-        ((r + 1 : ℕ) : ℚ) ^ N * (-1 : ℚ) ^ (c - r) /
-          ((r.factorial : ℚ) * ((c - r).factorial : ℚ)) := by
-  induction N generalizing c with
-  | zero =>
-    have hmul : (c.factorial : ℚ) *
-        (∑ r ∈ Finset.range (c + 1),
-          ((r + 1 : ℕ) : ℚ) ^ 0 * (-1 : ℚ) ^ (c - r) /
-            ((r.factorial : ℚ) * ((c - r).factorial : ℚ))) =
-        ∑ r ∈ Finset.range (c + 1), (c.choose r : ℚ) * (1 : ℚ) ^ r * (-1 : ℚ) ^ (c - r) := by
-      rw [Finset.mul_sum]
-      apply Finset.sum_congr rfl
-      intro r hr
-      rw [Finset.mem_range] at hr
-      have hle : r ≤ c := by omega
-      have hch : (c.choose r : ℚ) * (r.factorial : ℚ) * ((c - r).factorial : ℚ) = (c.factorial : ℚ) := by
-        exact_mod_cast Nat.choose_mul_factorial_mul_factorial hle
-      have hr0 : (r.factorial : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero r)
-      have hcr0 : ((c - r).factorial : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero (c - r))
-      field_simp
-      rw [← hch]
-      ring
-    have hbin : ∑ r ∈ Finset.range (c + 1), (c.choose r : ℚ) * (1 : ℚ) ^ r * (-1 : ℚ) ^ (c - r) =
-        (1 + (-1 : ℚ)) ^ c := by
-      rw [add_pow]
-      apply Finset.sum_congr rfl
-      intro r _
-      ring
-    have hc0 : (c.factorial : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero c)
-    have hsum0 : ∑ r ∈ Finset.range (c + 1),
-          ((r + 1 : ℕ) : ℚ) ^ 0 * (-1 : ℚ) ^ (c - r) /
-            ((r.factorial : ℚ) * ((c - r).factorial : ℚ)) =
-        if c = 0 then 1 else 0 := by
-      cases c with
-      | zero => simp
-      | succ d =>
-        have hzero : ((d + 1).factorial : ℚ) *
-            (∑ r ∈ Finset.range (d + 2),
-              ((r + 1 : ℕ) : ℚ) ^ 0 * (-1 : ℚ) ^ (d + 1 - r) /
-                ((r.factorial : ℚ) * ((d + 1 - r).factorial : ℚ))) = 0 := by
-          rw [hmul, hbin]
-          norm_num
-        have hne : ((d + 1).factorial : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero _)
-        have := (mul_eq_zero.mp hzero).resolve_left hne
-        simpa using this
-    rw [hsum0]
-    cases c with
-    | zero => simp [Nat.stirlingSecond_self]
-    | succ d =>
-      have h0 : (1 : ℕ).stirlingSecond (d + 2) = 0 := Nat.stirlingSecond_eq_zero_of_lt (by omega)
-      simp [h0]
-  | succ N ih =>
-    rw [Nat.stirlingSecond_succ_succ]
-    cases c with
-    | zero =>
-      simp [ih 0]
-    | succ d =>
-      push_cast
-      rw [ih (d + 1), ih d]
-      have hdiff :
-          ((d + 2 : ℕ) : ℚ) * (∑ r ∈ Finset.range (d + 2),
-            ((r + 1 : ℕ) : ℚ) ^ N * (-1 : ℚ) ^ (d + 1 - r) /
-              ((r.factorial : ℚ) * ((d + 1 - r).factorial : ℚ))) -
-          (∑ r ∈ Finset.range (d + 2),
-            ((r + 1 : ℕ) : ℚ) ^ (N + 1) * (-1 : ℚ) ^ (d + 1 - r) /
-              ((r.factorial : ℚ) * ((d + 1 - r).factorial : ℚ))) =
-          -(∑ r ∈ Finset.range (d + 1),
-            ((r + 1 : ℕ) : ℚ) ^ N * (-1 : ℚ) ^ (d - r) /
-              ((r.factorial : ℚ) * ((d - r).factorial : ℚ))) := by
-        rw [Finset.mul_sum, ← Finset.sum_sub_distrib, Finset.sum_range_succ]
-        have hlast :
-            ((d + 2 : ℕ) : ℚ) * (((d + 2 : ℕ) : ℚ) ^ N * (-1 : ℚ) ^ 0 /
-              (((d + 1).factorial : ℚ) * (Nat.factorial 0 : ℚ))) -
-            ((d + 2 : ℕ) : ℚ) ^ (N + 1) * (-1 : ℚ) ^ 0 /
-              (((d + 1).factorial : ℚ) * (Nat.factorial 0 : ℚ)) = 0 := by
-          rw [pow_succ']
-          ring
-        simp only [Nat.sub_self, hlast, add_zero, ← Finset.sum_neg_distrib]
-        apply Finset.sum_congr rfl
-        intro r hr
-        rw [Finset.mem_range] at hr
-        have hsub : d + 1 - r = (d - r) + 1 := by omega
-        have hfac : ((d + 1 - r).factorial : ℚ) = ((d - r + 1 : ℕ) : ℚ) * ((d - r).factorial : ℚ) := by
-          rw [hsub, Nat.factorial_succ]
-          push_cast
-          ring
-        have hpow : (-1 : ℚ) ^ (d + 1 - r) = -((-1 : ℚ) ^ (d - r)) := by
-          rw [hsub, pow_succ]
-          ring
-        have hnum : ((d + 2 : ℕ) : ℚ) - ((r + 1 : ℕ) : ℚ) = ((d - r + 1 : ℕ) : ℚ) := by
-          have hnat : d + 2 = (d - r + 1) + (r + 1) := by omega
-          have hq : ((d + 2 : ℕ) : ℚ) = ((d - r + 1 : ℕ) : ℚ) + ((r + 1 : ℕ) : ℚ) := by
-            exact_mod_cast hnat
-          linarith
-        have hne1 : (r.factorial : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero r)
-        have hne2 : ((d - r).factorial : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero _)
-        have hne3 : ((d - r + 1 : ℕ) : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
-        rw [hfac, hpow, pow_succ']
-        field_simp
-        nlinarith [hnum]
-      push_cast at hdiff ⊢
-      linarith
-
-/-! ### Step 3: Cauchy–Binet formula -/
-
-private lemma cauchy_binet {m N : ℕ} (M₁ : Matrix (Fin m) (Fin N) ℚ) (M₂ : Matrix (Fin N) (Fin m) ℚ) :
-    (M₁ * M₂).det =
-      ∑ f : Fin m ↪o Fin N, (M₁.submatrix id f).det * (M₂.submatrix f id).det := by
-  have hexp :
-      (M₁ * M₂).det =
-        ∑ g : Fin m → Fin N, (∏ i : Fin m, M₂ (g i) i) * (M₁.submatrix id g).det := by
-    rw [Matrix.det_apply]
-    simp only [Units.smul_def, zsmul_eq_mul]
-    have hstep : ∀ σ : Equiv.Perm (Fin m),
-        ((Equiv.Perm.sign σ : ℤ) : ℚ) * (∏ i : Fin m, (M₁ * M₂) (σ i) i) =
-        ∑ g : Fin m → Fin N,
-          ((Equiv.Perm.sign σ : ℤ) : ℚ) * (∏ i : Fin m, M₁ (σ i) (g i) * M₂ (g i) i) := by
-      intro σ
-      have hprod : (∏ i : Fin m, (M₁ * M₂) (σ i) i) =
-          ∑ g : Fin m → Fin N, ∏ i : Fin m, M₁ (σ i) (g i) * M₂ (g i) i := by
-        calc
-          (∏ i : Fin m, (M₁ * M₂) (σ i) i)
-            = ∏ i : Fin m, ∑ r : Fin N, M₁ (σ i) r * M₂ r i := by
-              apply Finset.prod_congr rfl; intro i _; exact Matrix.mul_apply
-          _ = ∑ g : Fin m → Fin N, ∏ i : Fin m, M₁ (σ i) (g i) * M₂ (g i) i :=
-              Fintype.prod_sum (fun i r => M₁ (σ i) r * M₂ r i)
-      rw [hprod, Finset.mul_sum]
-    simp_rw [hstep]
-    rw [Finset.sum_comm]
-    apply Finset.sum_congr rfl
-    intro g _
-    rw [Matrix.det_apply]
-    simp only [Units.smul_def, zsmul_eq_mul, Finset.mul_sum]
-    apply Finset.sum_congr rfl
-    intro σ _
-    simp only [Matrix.submatrix_apply, id_eq, Finset.prod_mul_distrib]
-    ring
-  rw [hexp]
-  have hzero :
-      ∑ g : Fin m → Fin N, (∏ i : Fin m, M₂ (g i) i) * (M₁.submatrix id g).det =
-      ∑ g ∈ Finset.univ.filter (fun g : Fin m → Fin N => Function.Injective g),
-        (∏ i : Fin m, M₂ (g i) i) * (M₁.submatrix id g).det := by
-    symm
-    apply Finset.sum_subset (Finset.filter_subset _ _)
-    intro g _ hnot
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hnot
-    unfold Function.Injective at hnot
-    push Not at hnot
-    rcases hnot with ⟨i, j, hij, hne⟩
-    have hdet0 : (M₁.submatrix id g).det = 0 :=
-      Matrix.det_zero_of_column_eq hne (fun r => by simp [hij])
-    simp [hdet0]
-  rw [hzero]
-  let Φ : (Fin m ↪o Fin N) × Equiv.Perm (Fin m) → Fin m → Fin N :=
-    fun p => fun i => p.1 (p.2 i)
-  have hΦ_inj : Function.Injective Φ := by
-    rintro ⟨f₁, τ₁⟩ ⟨f₂, τ₂⟩ h
-    have hrange : Finset.univ.image f₁ = Finset.univ.image f₂ := by
-      ext x
-      simp only [Finset.mem_image, Finset.mem_univ, true_and]
+private theorem enumeration {l m : ℕ} : Bijective (@enumerate l m) := by
+  constructor
+  · rintro ⟨s,p⟩ ⟨t,q⟩ eq
+    have same := congrArg (fun a : {f : Fin m → Fin l // Injective f} => univ.image a.val) eq
+    rw [enum_image,enum_image] at same
+    have st : s=t := Subtype.ext same
+    subst t
+    congr 1
+    apply Equiv.ext
+    intro i
+    exact (index s).injective (congrFun (congrArg Subtype.val eq) i)
+  · rintro ⟨f,h⟩
+    let s : Selection l m := ⟨univ.image f,by rw [card_image_of_injective _ h,card_univ,Fintype.card_fin]⟩
+    let lift (i : Fin m) : s.val := ⟨f i,mem_image_of_mem _ (mem_univ _)⟩
+    have bij : Bijective lift := by
       constructor
-      · rintro ⟨i, rfl⟩
-        refine ⟨τ₂ (τ₁.symm i), ?_⟩
-        have := congrFun h (τ₁.symm i)
-        simpa [Φ] using this.symm
-      · rintro ⟨i, rfl⟩
-        refine ⟨τ₁ (τ₂.symm i), ?_⟩
-        have := congrFun h (τ₂.symm i)
-        simpa [Φ] using this
-    have hf : f₁ = f₂ := by
-      have hc : (Finset.univ.image f₁).card = m := by
-        rw [Finset.card_image_of_injective _ f₁.injective, Finset.card_univ, Fintype.card_fin]
-      have h1 := Finset.orderEmbOfFin_unique hc (fun i => by simp) f₁.strictMono
-      have h2 := Finset.orderEmbOfFin_unique hc
-        (fun i => by rw [hrange]; exact Finset.mem_image_of_mem _ (Finset.mem_univ _)) f₂.strictMono
-      exact RelEmbedding.ext (congrFun (h1.trans h2.symm))
-    subst hf
-    have hτ : τ₁ = τ₂ := by
-      apply Equiv.ext
-      intro i
-      exact f₁.injective (congrFun h i)
-    subst hτ
-    rfl
-  have hΦ_mem : ∀ p, Φ p ∈ Finset.univ.filter (fun g : Fin m → Fin N => Function.Injective g) := by
-    rintro ⟨f, τ⟩
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and]
-    exact f.injective.comp τ.injective
-  have hΦ_surj :
-      ∀ g ∈ Finset.univ.filter (fun g : Fin m → Fin N => Function.Injective g),
-        ∃ p, Φ p = g := by
-    intro g hg
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hg
-    let s := Finset.univ.image g
-    have hs : s.card = m := by
-      rw [Finset.card_image_of_injective _ hg, Finset.card_univ, Fintype.card_fin]
-    let f : Fin m ↪o Fin N := s.orderEmbOfFin hs
-    have hrange : ∀ i : Fin m, ∃ j : Fin m, f j = g i := by
-      intro i
-      have hmem : g i ∈ s := Finset.mem_image_of_mem g (Finset.mem_univ i)
-      have hmem' : g i ∈ Set.range f := by
-        rw [Finset.range_orderEmbOfFin]
-        exact hmem
-      exact hmem'
-    choose τfun hτfun using hrange
-    have hτ_inj : Function.Injective τfun := by
-      intro i j hij
-      apply hg
-      rw [← hτfun i, ← hτfun j, hij]
-    let τ : Equiv.Perm (Fin m) := Equiv.ofBijective τfun (Finite.injective_iff_bijective.mp hτ_inj)
-    refine ⟨⟨f, τ⟩, ?_⟩
-    funext i
-    exact hτfun i
-  have hsum_eq :
-      ∑ p : (Fin m ↪o Fin N) × Equiv.Perm (Fin m),
-        (∏ i : Fin m, M₂ (Φ p i) i) * (M₁.submatrix id (Φ p)).det =
-      ∑ g ∈ Finset.univ.filter (fun g : Fin m → Fin N => Function.Injective g),
-        (∏ i : Fin m, M₂ (g i) i) * (M₁.submatrix id g).det := by
-    refine Finset.sum_nbij Φ (fun p _ => hΦ_mem p) (fun p₁ _ p₂ _ h => hΦ_inj h) ?_ (fun _ _ => rfl)
-    intro g hg
-    rcases hΦ_surj g hg with ⟨p, rfl⟩
-    exact ⟨p, Finset.mem_univ p, rfl⟩
-  rw [← hsum_eq, Fintype.sum_prod_type]
-  apply Finset.sum_congr rfl
+      · intro i j eq;exact h (congrArg Subtype.val eq)
+      · rintro ⟨y,hy⟩
+        obtain ⟨x,_,rfl⟩:=mem_image.mp hy
+        exact ⟨x,rfl⟩
+    let p : Perm (Fin m) := (Equiv.ofBijective lift bij).trans (s.val.orderIsoOfFin s.property).symm.toEquiv
+    refine ⟨(s,p),Subtype.ext (funext (fun i => ?_))⟩
+    exact congrArg Subtype.val ((s.val.orderIsoOfFin s.property).apply_symm_apply (lift i))
+
+private theorem det_expand {m l : ℕ} {R : Type*} [CommRing R]
+    (A : Matrix (Fin m) (Fin l) R) (B : Matrix (Fin l) (Fin m) R) :
+    (A*B).det=∑ f : Fin m → Fin l,(A.submatrix id f).det*(∏ i,B (f i) i) := by
+  simp only [det_apply',mul_apply,prod_univ_sum,mul_sum,Fintype.piFinset_univ]
+  rw [sum_comm]
+  apply sum_congr rfl
   intro f _
-  rw [Matrix.det_apply (M₂.submatrix f id)]
-  simp only [Units.smul_def, zsmul_eq_mul, Finset.mul_sum]
-  apply Finset.sum_congr rfl
-  intro τ _
-  have hsub : M₁.submatrix id (Φ (f, τ)) = (M₁.submatrix id f).submatrix id τ := by
-    ext a i; rfl
-  rw [hsub, Matrix.det_permute']
-  simp only [Φ, Matrix.submatrix_apply, id_eq]
+  rw [sum_mul]
+  apply sum_congr rfl
+  intro p _
+  rw [prod_mul_distrib]
+  simp only [submatrix_apply,id_eq];ring
+
+theorem cauchy_binet {m l : ℕ} {R : Type*} [CommRing R]
+    (A : Matrix (Fin m) (Fin l) R) (B : Matrix (Fin l) (Fin m) R) :
+    (A*B).det=∑ s : Selection l m,(A.submatrix id (index s)).det*(B.submatrix (index s) id).det := by
+  let w (f : Fin m → Fin l) := (A.submatrix id f).det*(∏ i,B (f i) i)
+  have vanish (f : Fin m → Fin l) (h : ¬Injective f) : w f=0 := by
+    simp only [Injective] at h
+    push_neg at h
+    obtain ⟨i,j,hij,ne⟩:=h
+    have de : (A.submatrix id f).det=0 := det_zero_of_column_eq ne (fun _ => by simp [hij])
+    simp [w,de]
+  rw [det_expand]
+  change (∑ f,w f)=_
+  calc
+    _ = ∑ f ∈ univ.filter Injective,w f := (sum_subset (filter_subset _ _) (fun f _ h => vanish f (by simpa using h))).symm
+    _ = ∑ f : {f : Fin m → Fin l // Injective f}, w f := by rw [← Finset.sum_subtype_eq_sum_filter];simp
+    _ = ∑ q : Selection l m × Perm (Fin m), w (enumerate q).val :=
+      (Fintype.sum_equiv (Equiv.ofBijective enumerate enumeration) _ _ (fun _ => rfl)).symm
+    _ = _ := by
+      rw [Fintype.sum_prod_type]
+      apply sum_congr rfl
+      intro s _
+      rw [det_apply' (B.submatrix _ _),mul_sum]
+      apply sum_congr rfl
+      intro p _
+      have de := det_permute' p (A.submatrix id (index s))
+      change (A.submatrix id (fun i => index s (p i))).det * _ = _
+      change (A.submatrix id (fun i => index s (p i))).det = _ at de
+      rw [de]
+      simp only [enumerate,submatrix_apply,id_eq]
+      ring
+
+end
+end Conjectures.StirlingMinors
+
+/-! Increasing m-subsets of [1,n+m] correspond exactly to chains
+n ≥ j₁ ≥ ⋯ ≥ jₘ ≥ 0 via sₜ = n+t−jₜ. -/
+
+namespace Conjectures.StirlingMinors
+open Finset Classical
+noncomputable section
+
+export OMA.S_oeis_a396563 (Chain square original height node spread piece summand prediction)
+
+private theorem index_low {m l : ℕ} (e : Fin m ↪o Fin l) (i : Fin m) : i.val≤(e i).val := by
+  cases m with
+  | zero => exact Fin.elim0 i
+  | succ m =>
+    induction i using Fin.induction with
+    | zero => simp
+    | succ i ih =>
+      have hh : (e i.castSucc).val < (e i.succ).val := e.strictMono i.castSucc_lt_succ
+      simp only [Fin.val_succ,Fin.val_castSucc] at ih ⊢
+      omega
+
+private theorem slack_mono {m l : ℕ} (e : Fin m ↪o Fin l) :
+    Monotone (fun i : Fin m => (e i).val-i.val) := by
+  cases m with
+  | zero => intro i;exact Fin.elim0 i
+  | succ m =>
+    apply Fin.monotone_iff_le_succ.mpr
+    intro i
+    have hh : (e i.castSucc).val < (e i.succ).val := e.strictMono i.castSucc_lt_succ
+    simp only [Fin.val_succ,Fin.val_castSucc]
+    omega
+
+private theorem index_high {m n : ℕ} (e : Fin m ↪o Fin (n+m)) (i : Fin m) :
+    (e i).val≤n+i.val := by
+  cases m with
+  | zero => exact Fin.elim0 i
+  | succ m =>
+    have hh:=slack_mono e (Fin.le_last i)
+    have b:=(e (Fin.last m)).isLt
+    simp only [Fin.val_last] at hh
+    omega
+
+def toChain {m n : ℕ} (s : Selection (n+m) m) : Chain n m :=
+  ⟨fun i => ⟨n+i.val-(index s i).val,by have:=index_low (index s) i;omega⟩,
+   fun i j ij => by
+     have h:=slack_mono (index s) ij
+     change (index s i).val-i.val ≤ (index s j).val-j.val at h
+     have h₁:=index_low (index s) i
+     have h₂:=index_low (index s) j
+     change n+j.val-(index s j).val ≤ n+i.val-(index s i).val
+     omega⟩
+
+def nodeIndex {m n : ℕ} (a : Chain n m) : Fin m ↪o Fin (n+m) :=
+  OrderEmbedding.ofStrictMono
+    (fun i => ⟨n+i.val-(a.val i).val,by have:=i.isLt;omega⟩)
+    (by intro i j ij
+        have d : (a.val j).val ≤ (a.val i).val := a.property ij.le
+        have b:=(a.val i).isLt
+        change n+i.val-(a.val i).val < n+j.val-(a.val j).val
+        have lt : i.val<j.val := ij
+        omega)
+
+def fromChain {m n : ℕ} (a : Chain n m) : Selection (n+m) m :=
+  ⟨univ.image (nodeIndex a),by rw [card_image_of_injective _ (nodeIndex a).injective,card_univ,Fintype.card_fin]⟩
+
+theorem index_fromChain {m n : ℕ} (a : Chain n m) (i : Fin m) :
+    index (fromChain a) i=nodeIndex a i := by
+  have h:=orderEmbOfFin_unique (fromChain a).property (fun i => mem_image_of_mem (nodeIndex a) (mem_univ i)) (nodeIndex a).strictMono
+  exact (congrFun h i).symm
+
+def chainEquiv (n m : ℕ) : Selection (n+m) m ≃ Chain n m where
+  toFun := toChain
+  invFun := fromChain
+  left_inv s := by
+    apply Subtype.ext
+    change univ.image (nodeIndex (toChain s))=s.val
+    have eq : (nodeIndex (toChain s) : Fin m → Fin (n+m))=(index s : Fin m → Fin (n+m)) := by
+      funext i;apply Fin.ext
+      change n+i.val-(n+i.val-(index s i).val)=(index s i).val
+      have:=index_high (index s) i;omega
+    rw [eq];exact image_orderEmbOfFin_univ _ _
+  right_inv a := by
+    apply Subtype.ext;funext i;apply Fin.ext
+    change n+i.val-(index (fromChain a) i).val=(a.val i).val
+    rw [index_fromChain]
+    change n+i.val-(n+i.val-(a.val i).val)=(a.val i).val
+    have:=(a.val i).isLt;omega
+
+theorem index_node {m n : ℕ} (s : Selection (n+m) m) (i : Fin m) :
+    (index s i).val=n+i.val-((chainEquiv n m s).val i).val := by
+  change (index s i).val=n+i.val-(n+i.val-(index s i).val)
+  have:=index_high (index s) i;omega
+
+end
+end Conjectures.StirlingMinors
+
+/-! # Complementary corner minors of triangular inverse matrices
+
+Augment the chosen columns by identity columns. Expanding along those
+columns gives both corner minors, with the sign of the block interchange.
+-/
+
+namespace Conjectures.StirlingMinors
+open Finset Matrix
+noncomputable section
+variable {R : Type*} [CommRing R]
+
+
+
+private def leftBorder (L m : ℕ) (u : ℕ → ℕ → R) : Matrix (Fin L) (Fin L) R :=
+  of fun i j => if j.val<m then (if i.val=j.val then 1 else 0) else u i.val (j.val-m)
+
+private def rightBorder (L m : ℕ) (u : ℕ → ℕ → R) : Matrix (Fin L) (Fin L) R :=
+  of fun i j => if j.val<m then u i.val j.val else if i.val+m=j.val then 1 else 0
+
+private theorem left_border_det (k m : ℕ) (u : ℕ → ℕ → R) :
+    (leftBorder (k+m) m u).det=(square k (fun i j => u (m+i) j)).det := by
+  induction m generalizing u with
+  | zero => congr 1;ext i j;simp [leftBorder,square]
+  | succ m ih =>
+    change (leftBorder ((k+m)+1) (m+1) u).det=_
+    rw [det_succ_column_zero, sum_eq_single (0:Fin ((k+m)+1))]
+    · simp only [Fin.val_zero,pow_zero,one_mul]
+      have e : (leftBorder ((k+m)+1) (m+1) u).submatrix (0:Fin ((k+m)+1)).succAbove Fin.succ =
+          leftBorder (k+m) m (fun i j => u (i+1) j) := by
+        ext i j
+        simp only [leftBorder,submatrix_apply,of_apply,Fin.zero_succAbove,Fin.val_succ,Nat.add_lt_add_iff_right,
+          Nat.add_right_cancel_iff,Nat.add_sub_add_right]
+      rw [e,ih]
+      simp only [leftBorder,of_apply,Fin.val_zero,Nat.zero_lt_succ,if_true,one_mul]
+      congr 1;ext i j;simp [square,Nat.add_assoc,Nat.add_comm,Nat.add_left_comm]
+    · intro i _ h
+      have nz : i.val ≠ 0 := fun h' => h (Fin.ext h')
+      simp [leftBorder,nz]
+    · simp
+
+private theorem right_border_det (m k : ℕ) (u : ℕ → ℕ → R) :
+    (rightBorder (m+k) m u).det=(-1:R)^(m*k)*(square m (fun i j => u (k+i) j)).det := by
+  induction k generalizing u with
+  | zero =>
+    simp only [Nat.mul_zero,pow_zero,one_mul,Nat.zero_add]
+    congr 1;ext i j;simp [rightBorder,square,j.isLt]
+  | succ k ih =>
+    change (rightBorder ((m+k)+1) m u).det=_
+    let col : Fin (m+k+1) := ⟨m,by omega⟩
+    rw [det_succ_column _ col,sum_eq_single (0:Fin (m+k+1))]
+    · have e : (rightBorder ((m+k)+1) m u).submatrix (0:Fin ((m+k)+1)).succAbove col.succAbove =
+          rightBorder (m+k) m (fun i j => u (i+1) j) := by
+        ext i j
+        by_cases hj : j.val<m
+        · have hh : j.castSucc<col := hj
+          simp [rightBorder,Fin.succAbove_of_castSucc_lt _ _ hh,hj]
+        · have hh : col≤j.castSucc := by exact le_of_not_gt hj
+          have nh : ¬j.val+1<m := by omega
+          simp [rightBorder,Fin.succAbove_of_le_castSucc _ _ hh,hj,nh,Nat.add_assoc,Nat.add_comm,Nat.add_left_comm]
+          split_ifs <;> first | rfl | omega
+      rw [e,ih]
+      have ee : square m (fun i j => u (k+i+1) j)=square m (fun i j => u (k+1+i) j) := by
+        congr 1;funext i j;congr 1;omega
+      rw [ee]
+      simp only [rightBorder,of_apply,col,Fin.val_zero,Nat.zero_add,lt_irrefl,if_false,if_true,mul_one,Nat.mul_succ,pow_add]
+      ring
+    · intro i _ h
+      have nz : i.val ≠ 0 := fun h' => h (Fin.ext h')
+      have ne : i.val+m ≠ m := by omega
+      simp [rightBorder,col,ne,h,nz]
+    · simp
+
+theorem complementary_corners (m k : ℕ) (T U : ℕ → ℕ → R)
+    (hT : (square (m+k) T).det=1) (inv : square (m+k) T * square (m+k) U=1) :
+    (square k (fun i j => T (m+i) j)).det=
+      (-1:R)^(m*k)*(square m (fun i j => U (k+i) j)).det := by
+  let L:=m+k
+  have h : square L T * rightBorder L m U=leftBorder L m T := by
+    ext i j
+    by_cases hj : j.val<m
+    · have e := congrFun (congrFun inv i) j
+      simpa only [Matrix.mul_apply,square,rightBorder,leftBorder,of_apply,hj,if_true,
+        Matrix.one_apply,Fin.ext_iff] using e
+    · let c : Fin L := ⟨j.val-m,by have:=j.isLt;omega⟩
+      have hiff (x : Fin L) : x.val+m=j.val ↔ x=c := by
+        rw [Fin.ext_iff];dsimp [c];omega
+      simp [mul_apply,rightBorder,leftBorder,square,hj,hiff,c]
+  have l : (leftBorder L m T).det=(square k (fun i j => T (m+i) j)).det := by
+    have aux (a : ℕ) (ha : a=k+m) : (leftBorder a m T).det=(square k (fun i j => T (m+i) j)).det := by
+      subst a;exact left_border_det k m T
+    exact aux L (Nat.add_comm m k)
+  rw [←l,←h,det_mul,hT,one_mul]
+  exact right_border_det m k U
+
+end
+end Conjectures.StirlingMinors
+
+/-! # Signed Stirling coefficients and their inverse
+
+The coefficients of the falling factorial polynomial are signed Stirling
+numbers of the first kind. Taking finite differences at zero extracts
+the coefficient of each binomial polynomial, yielding a triangular inverse.
+-/
+
+namespace Conjectures.StirlingMinors
+open Finset Matrix Function
+open scoped fwdDiff
+noncomputable section
+
+def signedFirst (r j : ℕ) : ℚ := (-1:ℚ)^(r+j)*r.stirlingFirst j
+def diffWeight (h s : ℕ) : ℚ := (-1:ℚ)^(h-s)*h.choose s
+def second (r h : ℕ) : ℚ := (∑ s∈range (h+1),diffWeight h s*(s:ℚ)^r)/h.factorial
+
+theorem first_zero {r j : ℕ} (h : r<j) : signedFirst r j=0 := by
+  simp [signedFirst,Nat.stirlingFirst_eq_zero_of_lt h]
+
+theorem first_diag (r : ℕ) : signedFirst r r=1 := by simp [signedFirst,Nat.stirlingFirst_self,pow_add,← mul_pow]
+
+theorem first_rec (r j : ℕ) : signedFirst (r+1) (j+1)=signedFirst r j-(r:ℚ)*signedFirst r (j+1) := by
+  simp only [signedFirst,Nat.stirlingFirst_succ_succ,Nat.cast_add,Nat.cast_mul,
+    show r+1+(j+1)=(r+j)+2 by omega,Nat.add_assoc r j 1,pow_succ,pow_add]
   ring
 
-/-! ### Step 4: Sign of `Fin.revPerm` and evaluating the two Vandermonde determinants -/
+private theorem falling_step (x r : ℕ) :
+    (x.descFactorial (r+1):ℚ)=((x:ℚ)-r)*(x.descFactorial r:ℚ) := by
+  rw [Nat.descFactorial_succ,Nat.cast_mul]
+  by_cases h : r≤x
+  · rw [Nat.cast_sub h]
+  · rw [Nat.descFactorial_eq_zero_iff_lt.mpr (lt_of_not_ge h)];simp
 
-private lemma sign_revPerm (m : ℕ) :
-    (Equiv.Perm.sign (Fin.revPerm : Equiv.Perm (Fin m)) : ℚ) =
-      ∏ i : Fin m, (-1 : ℚ) ^ i.val := by
-  induction m with
-  | zero =>
-    have h1 : (Fin.revPerm : Equiv.Perm (Fin 0)) = 1 := Subsingleton.elim _ _
-    simp [h1]
-  | succ m ih =>
-    let emb : Equiv.Perm (Fin (m + 1)) :=
-      { toFun := fun i =>
-          if h : i.val < m then (Fin.revPerm ⟨i.val, h⟩).castSucc else Fin.last m
-        invFun := fun i =>
-          if h : i.val < m then (Fin.revPerm ⟨i.val, h⟩).castSucc else Fin.last m
-        left_inv := by
-          intro i
-          by_cases h : i.val < m
-          · have h' : ((Fin.revPerm ⟨i.val, h⟩).castSucc : Fin (m + 1)).val < m :=
-              (Fin.revPerm ⟨i.val, h⟩).isLt
-            simp only [dif_pos h, dif_pos h']
-            apply Fin.ext
-            simp only [Fin.val_castSucc, Fin.revPerm_apply, Fin.val_rev]
-            omega
-          · have hlast : i = Fin.last m := Fin.ext (by simp only [Fin.val_last]; omega)
-            simp [hlast]
-        right_inv := by
-          intro i
-          by_cases h : i.val < m
-          · have h' : ((Fin.revPerm ⟨i.val, h⟩).castSucc : Fin (m + 1)).val < m :=
-              (Fin.revPerm ⟨i.val, h⟩).isLt
-            simp only [dif_pos h, dif_pos h']
-            apply Fin.ext
-            simp only [Fin.val_castSucc, Fin.revPerm_apply, Fin.val_rev]
-            omega
-          · have hlast : i = Fin.last m := Fin.ext (by simp only [Fin.val_last]; omega)
-            simp [hlast] }
-    have hcomp : (Fin.revPerm : Equiv.Perm (Fin (m + 1))) = finRotate (m + 1) * emb := by
-      ext i
-      simp only [Equiv.Perm.mul_apply, Fin.revPerm_apply, Fin.val_rev]
-      by_cases h : i.val < m
-      · have hemb : emb i = (Fin.revPerm ⟨i.val, h⟩).castSucc := by simp [emb, h]
-        rw [hemb, finRotate_apply, Fin.val_add, Fin.val_one']
-        simp only [Fin.val_castSucc, Fin.revPerm_apply, Fin.val_rev, Nat.add_mod_mod]
-        rw [Nat.mod_eq_of_lt (by omega)]
-        omega
-      · have hlast : i = Fin.last m := Fin.ext (by simp only [Fin.val_last]; omega)
-        have hemb : emb i = Fin.last m := by simp [emb, h]
-        rw [hemb, finRotate_apply, hlast]
-        simp
-    have hemb_sign : (Equiv.Perm.sign emb : ℚ) = (Equiv.Perm.sign (Fin.revPerm : Equiv.Perm (Fin m)) : ℚ) := by
-      let M : Matrix (Fin (m + 1)) (Fin (m + 1)) ℚ := (1 : Matrix (Fin (m + 1)) (Fin (m + 1)) ℚ).submatrix id emb
-      have hM1 : M.det = (Equiv.Perm.sign emb : ℚ) := by
-        simp [M, Matrix.det_permute']
-      have hM2 : M.submatrix finSumFinEquiv finSumFinEquiv =
-          Matrix.fromBlocks ((1 : Matrix (Fin m) (Fin m) ℚ).submatrix id Fin.revPerm) 0 0 1 := by
-        ext r c
-        rcases r with i | a <;> rcases c with j | b
-        · simp only [M, Matrix.submatrix_apply, id_eq, Matrix.fromBlocks_apply₁₁,
-            finSumFinEquiv_apply_left, emb, Equiv.coe_fn_mk, Fin.val_castAdd, j.isLt, ↓reduceDIte,
-            Matrix.one_apply, Fin.revPerm_apply]
-          have hinj : (Fin.castAdd 1 i = j.rev.castSucc) ↔ (i = j.rev) := by
-            simp [Fin.ext_iff]
-          simp only [hinj]
-        · have hb : (finSumFinEquiv (Sum.inr b) : Fin (m + 1)).val = m := by
-            simp [Fin.eq_zero b]
-          have hnot : ¬ (finSumFinEquiv (Sum.inr b) : Fin (m + 1)).val < m := by omega
-          simp only [M, Matrix.submatrix_apply, id_eq, Matrix.fromBlocks_apply₁₂, Matrix.zero_apply,
-            finSumFinEquiv_apply_left, emb, Equiv.coe_fn_mk, dif_neg hnot, Matrix.one_apply]
-          have hne : Fin.castAdd 1 i ≠ Fin.last m := by
-            intro h; have := congrArg Fin.val h; simp at this; omega
-          simp [hne]
-        · simp only [M, Matrix.submatrix_apply, id_eq, Matrix.fromBlocks_apply₂₁, Matrix.zero_apply,
-            finSumFinEquiv_apply_left, finSumFinEquiv_apply_right, emb, Equiv.coe_fn_mk,
-            Fin.val_castAdd, j.isLt, ↓reduceDIte, Matrix.one_apply, Fin.revPerm_apply]
-          have hne : Fin.natAdd m a ≠ j.rev.castSucc := by
-            intro h; have := congrArg Fin.val h
-            have hjlt := j.rev.isLt
-            simp [Fin.eq_zero a] at this; omega
-          simp [hne]
-        · simp only [M, Matrix.submatrix_apply, id_eq, Matrix.fromBlocks_apply₂₂,
-            emb, Equiv.coe_fn_mk, Matrix.one_apply, Fin.eq_zero a, Fin.eq_zero b,
-            finSumFinEquiv_apply_right]
-          have heq : Fin.natAdd m (0 : Fin 1) = Fin.last m := by ext; simp
-          simp [heq]
-      have hM3 : M.det = (Equiv.Perm.sign (Fin.revPerm : Equiv.Perm (Fin m)) : ℚ) := by
-        rw [← Matrix.det_submatrix_equiv_self finSumFinEquiv M, hM2,
-          Matrix.det_fromBlocks_zero₂₁, Matrix.det_permute', Matrix.det_one, mul_one,
-          Matrix.det_one, mul_one]
-      rw [← hM1, hM3]
-    rw [hcomp, map_mul, sign_finRotate]
-    push_cast
-    rw [hemb_sign, ih, Fin.prod_univ_castSucc]
-    simp only [Fin.val_castSucc, Fin.val_last]
-    ring
+theorem evaluate_first (r x : ℕ) :
+    (∑ j∈range (r+1),signedFirst r j*(x:ℚ)^j)=x.descFactorial r := by
+  induction r with
+  | zero => simp [signedFirst]
+  | succ r ih =>
+    rw [sum_range_succ']
+    simp only [first_rec,pow_succ,sub_mul,sum_sub_distrib]
+    have z : signedFirst (r+1) 0=0 := by simp [signedFirst]
+    rw [z,zero_mul,add_zero,falling_step]
+    have hsum : (∑ j∈range (r+1), signedFirst r j*(x:ℚ)^j*x)=x.descFactorial r*(x:ℚ) := by rw [← sum_mul,ih]
+    have tail : (∑ j∈range (r+1),signedFirst r (j+1)*(x:ℚ)^(j+1))=
+        (∑ j∈range (r+1),signedFirst r j*(x:ℚ)^j)-signedFirst r 0 := by
+      have h := sum_range_succ' (fun j => signedFirst r j*(x:ℚ)^j) (r+1)
+      rw [sum_range_succ,first_zero (by omega),zero_mul,add_zero,pow_zero,mul_one] at h
+      linarith
+    have zeroTerm : (r:ℚ)*signedFirst r 0=0 := by cases r <;> simp [signedFirst]
+    have hz : (∑ j∈range (r+1), signedFirst r j*((x:ℚ)^j*x))=x.descFactorial r*(x:ℚ) := by simpa [mul_assoc] using hsum
+    rw [hz]
+    simp_rw [mul_assoc (r:ℚ),← pow_succ]
+    rw [←mul_sum,tail,ih]
+    linear_combination zeroTerm
 
-private lemma prod_sub_coeff_eq (c : ℕ → ℚ) (d : ℕ) :
-    (∏ t ∈ Finset.range d, (Polynomial.C (c t) - Polynomial.X)).coeff d = (-1 : ℚ) ^ d ∧
-      ∀ j, d < j → (∏ t ∈ Finset.range d, (Polynomial.C (c t) - Polynomial.X)).coeff j = 0 := by
-  induction d with
-  | zero =>
-    refine ⟨by simp, fun j hj => ?_⟩
-    simp [Polynomial.coeff_one, Nat.ne_of_gt hj]
-  | succ d ih =>
-    rw [Finset.prod_range_succ]
-    set P := ∏ t ∈ Finset.range d, (Polynomial.C (c t) - Polynomial.X)
-    have hcoeff : ∀ j, (P * (Polynomial.C (c d) - Polynomial.X)).coeff j =
-        c d * P.coeff j - (if j = 0 then 0 else P.coeff (j - 1)) := by
-      intro j
-      rw [mul_sub, Polynomial.coeff_sub, Polynomial.coeff_mul_C]
-      cases j with
-      | zero => simp [mul_comm]
-      | succ j => rw [Polynomial.coeff_mul_X]; simp [mul_comm]
-    refine ⟨?_, ?_⟩
-    · rw [hcoeff (d + 1), ih.2 (d + 1) (Nat.lt_succ_self d)]
-      simp only [Nat.add_eq_zero_iff, one_ne_zero, and_false, ↓reduceIte, Nat.add_sub_cancel, ih.1]
-      rw [pow_succ]; ring
-    · intro j hj
-      rw [hcoeff j, ih.2 j (by omega)]
-      have hne : j ≠ 0 := by omega
-      rw [if_neg hne, ih.2 (j - 1) (by omega)]
-      ring
+theorem evaluate_first_range {r L : ℕ} (hr : r<L) (x : ℕ) :
+    (∑ j∈range L,signedFirst r j*(x:ℚ)^j)=x.descFactorial r := by
+  rw [←evaluate_first r x]
+  apply (sum_subset (range_mono hr) (fun j _ hj => ?_)).symm
+  rw [first_zero (by simpa using hj),zero_mul]
 
-private lemma det_M1_submatrix {n k m : ℕ} (f : Fin m ↪o Fin (n + m)) :
-    let M₁ : Matrix (Fin m) (Fin (n + m)) ℚ :=
-      Matrix.of fun a r => ((r.val + 1 : ℕ) : ℚ) ^ (n + k + a.val)
-    (M₁.submatrix id f).det =
-      (∏ i : Fin m, ∏ j ∈ Finset.Ioi i, ((((f j).val + 1 : ℕ) : ℚ) - (((f i).val + 1 : ℕ) : ℚ))) *
-        (∏ i : Fin m, (((f i).val + 1 : ℕ) : ℚ) ^ (n + k)) := by
-  intro M₁
-  let x : Fin m → ℚ := fun i => (((f i).val + 1 : ℕ) : ℚ)
-  have hmat :
-      M₁.submatrix id f =
-        (Matrix.vandermonde x)ᵀ * Matrix.diagonal (fun i => (x i) ^ (n + k)) := by
-    ext a i
-    simp only [M₁, x, Matrix.submatrix_apply, Matrix.of_apply, Matrix.mul_apply,
-      Matrix.transpose_apply, Matrix.vandermonde_apply, Matrix.diagonal_apply, mul_ite, mul_zero,
-      Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte, id_eq, pow_add]
-    ring
-  rw [hmat, Matrix.det_mul, Matrix.det_transpose, Matrix.det_vandermonde, Matrix.det_diagonal]
+theorem difference_choose (r h : ℕ) :
+    (∑ s∈range (h+1),diffWeight h s*(s.choose r:ℚ))=if h=r then 1 else 0 := by
+  have e:=fwdDiff_iter_choose_zero r h
+  rw [fwdDiff_iter_eq_sum_shift] at e
+  simp only [nsmul_one,zero_add,zsmul_eq_mul] at e
+  unfold diffWeight
+  exact_mod_cast e
 
-private lemma orderEmb_add_le {m N : ℕ} (f : Fin m ↪o Fin N) (i j : Fin m) (hij : i ≤ j) :
-    (f i).val + (j.val - i.val) ≤ (f j).val := by
-  have hstep : ∀ d : ℕ, (hd : i.val + d < m) → (f i).val + d ≤ (f ⟨i.val + d, hd⟩).val := by
-    intro d
-    induction d with
-    | zero => intro _; simp
-    | succ d ihd =>
-      intro hd
-      have hlt : (f ⟨i.val + d, by omega⟩).val < (f ⟨i.val + (d + 1), hd⟩).val :=
-        f.strictMono (by simp [Fin.lt_def])
-      have := ihd (by omega)
-      omega
-  have h1 := hstep (j.val - i.val) (by have := j.isLt; omega)
-  have heq : (⟨i.val + (j.val - i.val), by have := j.isLt; omega⟩ : Fin m) = j :=
-    Fin.ext (by dsimp; omega)
-  rwa [heq] at h1
+theorem second_zero {r h : ℕ} (hr : r<h) : second r h=0 := by
+  have e := congrFun (fwdDiff_iter_pow_eq_zero_of_lt (R:=ℚ) hr) 0
+  rw [fwdDiff_iter_eq_sum_shift] at e
+  simp only [nsmul_one,zero_add,zsmul_eq_mul,Int.cast_mul,Int.cast_pow,Int.cast_neg,Int.cast_one,Int.cast_natCast,Pi.zero_apply] at e
+  simp [second,diffWeight,e]
 
-private lemma orderEmb_val_le {n m : ℕ} (f : Fin m ↪o Fin (n + m)) (i : Fin m) :
-    (f i).val ≤ n + i.val := by
-  have hlast : i ≤ ⟨m - 1, by have := i.isLt; omega⟩ := by
-    simp only [Fin.le_def]; have := i.isLt; omega
-  have h1 := orderEmb_add_le f i ⟨m - 1, by have := i.isLt; omega⟩ hlast
-  have hlt := (f ⟨m - 1, by have := i.isLt; omega⟩).isLt
-  dsimp at h1
-  have := i.isLt
-  omega
-
-private lemma det_M2_submatrix {n m : ℕ} (f : Fin m ↪o Fin (n + m)) :
-    let M₂ : Matrix (Fin (n + m)) (Fin m) ℚ :=
-      Matrix.of fun r b =>
-        if r.val ≤ n + b.val then
-          (-1 : ℚ) ^ (n + b.val - r.val) /
-            ((r.val.factorial : ℚ) * ((n + b.val - r.val).factorial : ℚ))
-        else 0
-    (M₂.submatrix f id).det =
-      ((-1 : ℚ) ^ (∑ i : Fin m, (n + i.val - (f i).val))) *
-        (∏ i : Fin m, ∏ j ∈ Finset.Ioi i, ((((f j).val + 1 : ℕ) : ℚ) - (((f i).val + 1 : ℕ) : ℚ))) /
-        (∏ i : Fin m, (((f i).val.factorial : ℚ) * ((n + m - 1 - (f i).val).factorial : ℚ))) := by
-  intro M₂
-  let x : Fin m → ℚ := fun i => (((f i).val + 1 : ℕ) : ℚ)
-  let h : Fin m → ℕ := fun i => n + i.val - (f i).val
-  have hf_le : ∀ i : Fin m, (f i).val ≤ n + i.val := orderEmb_val_le f
-  let q : Fin m → Polynomial ℚ := fun b =>
-    ∏ t ∈ Finset.range (m - 1 - b.val), (Polynomial.C (((n + m - t : ℕ) : ℚ)) - Polynomial.X)
-  let P : Matrix (Fin m) (Fin m) ℚ := Matrix.of fun i b => (q b).eval (x i)
-  let rowScale : Fin m → ℚ := fun i =>
-    (-1 : ℚ) ^ (h i) * (-1 : ℚ) ^ i.val /
-      (((f i).val.factorial : ℚ) * ((n + m - 1 - (f i).val).factorial : ℚ))
-  let colScale : Fin m → ℚ := fun b => (-1 : ℚ) ^ b.val
-  have hM2_fac : M₂.submatrix f id = Matrix.diagonal rowScale * P * Matrix.diagonal colScale := by
-    ext i b
-    simp only [M₂, Matrix.submatrix_apply, Matrix.of_apply, Matrix.mul_apply, Matrix.diagonal_apply,
-      mul_ite, mul_zero, ite_mul, zero_mul, Finset.sum_ite_eq', Finset.sum_ite_eq, Finset.mem_univ,
-      ↓reduceIte, id_eq, P, rowScale, colScale]
-    set D : ℕ := n + m - 1 - (f i).val
-    have hq_eval :
-        (q b).eval (x i) = ∏ t ∈ Finset.range (m - 1 - b.val), ((D : ℚ) - (t : ℚ)) := by
-      simp only [q, Polynomial.eval_prod, Polynomial.eval_sub, Polynomial.eval_C, Polynomial.eval_X, x]
-      apply Finset.prod_congr rfl
-      intro t ht
-      rw [Finset.mem_range] at ht
-      have hfi_lt : (f i).val < n + m := (f i).isLt
-      have ht_le : t ≤ n + m := by omega
-      have hDq : (D : ℚ) = (n : ℚ) + m - 1 - ((f i).val : ℚ) := by
-        have hnat : D + ((f i).val + 1) = n + m := by omega
-        have hq : (D : ℚ) + ((f i).val : ℚ) + 1 = (n : ℚ) + m := by exact_mod_cast hnat
-        linarith
-      rw [Nat.cast_sub ht_le, hDq]
-      push_cast
-      ring
-    rw [hq_eval]
-    by_cases hle : (f i).val ≤ n + b.val
-    · rw [if_pos hle]
-      have hD_eq : D = (n + b.val - (f i).val) + (m - 1 - b.val) := by
-        have := (f i).isLt; have := b.isLt; omega
-      have hdesc :
-          (∏ t ∈ Finset.range (m - 1 - b.val), ((D : ℚ) - (t : ℚ))) *
-            ((n + b.val - (f i).val).factorial : ℚ) = (D.factorial : ℚ) := by
-        have hnat : ∀ (a d : ℕ),
-            (∏ t ∈ Finset.range d, (((a + d : ℕ) : ℚ) - (t : ℚ))) * (a.factorial : ℚ) =
-              ((a + d).factorial : ℚ) := by
-          intro a d
-          induction d with
-          | zero => simp
-          | succ d ihd =>
-            rw [Finset.prod_range_succ']
-            have hshift :
-                ∏ t ∈ Finset.range d, (((a + (d + 1) : ℕ) : ℚ) - ((t + 1 : ℕ) : ℚ)) =
-                ∏ t ∈ Finset.range d, (((a + d : ℕ) : ℚ) - (t : ℚ)) := by
-              apply Finset.prod_congr rfl
-              intro t _
-              push_cast; ring
-            rw [hshift]
-            simp only [Nat.cast_zero, sub_zero]
-            have hfac : ((a + (d + 1)).factorial : ℚ) =
-                ((a + (d + 1) : ℕ) : ℚ) * ((a + d).factorial : ℚ) := by
-              rw [← add_assoc, Nat.factorial_succ]
-              push_cast; ring
-            rw [hfac, ← ihd]
-            ring
-        rw [hD_eq]
-        exact hnat (n + b.val - (f i).val) (m - 1 - b.val)
-      have hsign : (-1 : ℚ) ^ (n + b.val - (f i).val) =
-          (-1 : ℚ) ^ (h i) * (-1 : ℚ) ^ i.val * (-1 : ℚ) ^ b.val := by
-        have hfi := hf_le i
-        have hsum : (n + b.val - (f i).val) + 2 * i.val = h i + i.val + b.val := by
-          dsimp [h]; omega
-        have hev : Even (2 * i.val) := ⟨i.val, by ring⟩
-        have h1 : (-1 : ℚ) ^ ((n + b.val - (f i).val) + 2 * i.val) =
-            (-1 : ℚ) ^ (n + b.val - (f i).val) := by
-          rw [pow_add, hev.neg_one_pow, mul_one]
-        rw [← h1, hsum, pow_add, pow_add]
-      have hne1 : ((f i).val.factorial : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero _)
-      have hne2 : (D.factorial : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero _)
-      have hne3 : ((n + b.val - (f i).val).factorial : ℚ) ≠ 0 :=
-        Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero _)
-      rw [hsign]
-      field_simp
-      nlinarith [hdesc]
-    · rw [if_neg hle]
-      have hD_lt : D < m - 1 - b.val := by
-        have := (f i).isLt; have := b.isLt; omega
-      have hprod0 : ∏ t ∈ Finset.range (m - 1 - b.val), ((D : ℚ) - (t : ℚ)) = 0 :=
-        Finset.prod_eq_zero (Finset.mem_range.mpr hD_lt) (sub_self _)
-      rw [hprod0]
-      ring
-  let U : Matrix (Fin m) (Fin m) ℚ := Matrix.of fun j b => (q b).coeff j.val
-  have hP_eq : P = Matrix.vandermonde x * U := by
-    ext i b
-    simp only [P, U, Matrix.of_apply, Matrix.mul_apply, Matrix.vandermonde_apply]
-    have hdeg : ∀ j, m ≤ j → (q b).coeff j = 0 := by
-      intro j hj
-      exact (prod_sub_coeff_eq (fun t => ((n + m - t : ℕ) : ℚ)) (m - 1 - b.val)).2 j (by omega)
-    rw [Polynomial.eval_eq_sum_range' (n := m)]
-    · rw [Fin.sum_univ_eq_sum_range (fun j => (x i) ^ j * (q b).coeff j)]
-      apply Finset.sum_congr rfl
-      intro j _
-      ring
-    · rw [Polynomial.natDegree_lt_iff_degree_lt]
-      · refine lt_of_le_of_lt Polynomial.degree_le_natDegree ?_
-        have hbd : (q b).natDegree ≤ m - 1 - b.val := by
-          rw [Polynomial.natDegree_le_iff_coeff_eq_zero]
-          intro j hj
-          exact (prod_sub_coeff_eq (fun t => ((n + m - t : ℕ) : ℚ)) (m - 1 - b.val)).2 j hj
-        have : m - 1 - b.val < m := by have := b.isLt; omega
-        exact WithBot.coe_lt_coe.mpr (lt_of_le_of_lt hbd this)
-      · intro hq0
-        have h1 : (q b).coeff (m - 1 - b.val) = (-1 : ℚ) ^ (m - 1 - b.val) :=
-          (prod_sub_coeff_eq (fun t => ((n + m - t : ℕ) : ℚ)) (m - 1 - b.val)).1
-        rw [hq0, Polynomial.coeff_zero] at h1
-        have hne : (-1 : ℚ) ^ (m - 1 - b.val) ≠ 0 := pow_ne_zero _ (by norm_num)
-        exact hne h1.symm
-  have hU_det : U.det = 1 := by
-    let U' : Matrix (Fin m) (Fin m) ℚ := U.submatrix id Fin.revPerm
-    have htri : U'.IsUpperTriangular := by
-      intro j b hlt
-      simp only [U', U, q, Matrix.submatrix_apply, Matrix.of_apply, id_eq, Fin.revPerm_apply,
-        Fin.val_rev]
-      have hgt : m - 1 - (m - (b.val + 1)) < j.val := by
-        have hlt' : b.val < j.val := hlt
-        have := b.isLt; omega
-      exact (prod_sub_coeff_eq (fun t => ((n + m - t : ℕ) : ℚ)) (m - 1 - (m - (b.val + 1)))).2 j.val hgt
-    have hU'_det : U'.det = ∏ j : Fin m, (-1 : ℚ) ^ j.val := by
-      rw [Matrix.det_of_isUpperTriangular htri]
-      apply Finset.prod_congr rfl
-      intro j _
-      simp only [U', U, q, Matrix.submatrix_apply, Matrix.of_apply, id_eq, Fin.revPerm_apply,
-        Fin.val_rev]
-      have heq : m - 1 - (m - (j.val + 1)) = j.val := by have := j.isLt; omega
-      rw [heq]
-      exact (prod_sub_coeff_eq (fun t => ((n + m - t : ℕ) : ℚ)) j.val).1
-    have hperm : U'.det = (Equiv.Perm.sign (Fin.revPerm : Equiv.Perm (Fin m)) : ℚ) * U.det :=
-      Matrix.det_permute' Fin.revPerm U
-    rw [hperm, sign_revPerm] at hU'_det
-    have hne : (∏ j : Fin m, (-1 : ℚ) ^ j.val) ≠ 0 :=
-      Finset.prod_ne_zero_iff.mpr fun j _ => pow_ne_zero _ (by norm_num)
-    exact mul_left_cancel₀ hne (hU'_det.trans (mul_one _).symm)
-  rw [hM2_fac, Matrix.det_mul, Matrix.det_mul, Matrix.det_diagonal, Matrix.det_diagonal,
-    hP_eq, Matrix.det_mul, Matrix.det_vandermonde, hU_det, mul_one]
-  have hrow_prod :
-      ∏ i : Fin m, rowScale i =
-        ((-1 : ℚ) ^ (∑ i : Fin m, h i)) * (∏ i : Fin m, (-1 : ℚ) ^ i.val) /
-          (∏ i : Fin m, (((f i).val.factorial : ℚ) * ((n + m - 1 - (f i).val).factorial : ℚ))) := by
-    simp only [rowScale, Finset.prod_div_distrib, Finset.prod_mul_distrib, Finset.prod_pow_eq_pow_sum]
-  have hsq : (∏ i : Fin m, (-1 : ℚ) ^ i.val) * (∏ b : Fin m, colScale b) = 1 := by
-    simp only [colScale, ← Finset.prod_mul_distrib]
-    apply Finset.prod_eq_one
-    intro i _
-    rw [← pow_add, ← two_mul, pow_mul]
-    norm_num
-  rw [hrow_prod]
+theorem orthogonal {r L : ℕ} (hr : r<L) (h : ℕ) :
+    (∑ j∈range L,signedFirst r j*second j h)=if r=h then 1 else 0 := by
+  let F : ℕ → ℕ → ℚ := fun j s => diffWeight h s*(signedFirst r j*(s:ℚ)^j)
   calc
-    (-1 : ℚ) ^ (∑ i : Fin m, h i) * (∏ i : Fin m, (-1 : ℚ) ^ i.val) /
-        (∏ i : Fin m, ((f i).val.factorial : ℚ) * ((n + m - 1 - (f i).val).factorial : ℚ)) *
-      (∏ i : Fin m, ∏ j ∈ Finset.Ioi i, (x j - x i)) * (∏ b : Fin m, colScale b)
-      = (-1 : ℚ) ^ (∑ i : Fin m, h i) *
-          ((∏ i : Fin m, (-1 : ℚ) ^ i.val) * (∏ b : Fin m, colScale b)) *
-          (∏ i : Fin m, ∏ j ∈ Finset.Ioi i, (x j - x i)) /
-          (∏ i : Fin m, ((f i).val.factorial : ℚ) * ((n + m - 1 - (f i).val).factorial : ℚ)) := by
-        ring
-    _ = (-1 : ℚ) ^ (∑ i : Fin m, h i) *
-          (∏ i : Fin m, ∏ j ∈ Finset.Ioi i, (x j - x i)) /
-          (∏ i : Fin m, ((f i).val.factorial : ℚ) * ((n + m - 1 - (f i).val).factorial : ℚ)) := by
-        rw [hsq, mul_one]
+    _ = (∑ j∈range L,∑ s∈range (h+1), F j s)/h.factorial := by
+      rw [sum_div]
+      apply sum_congr rfl
+      intro j _
+      rw [second,mul_div_assoc',mul_sum]
+      congr 1
+      apply sum_congr rfl
+      intro s _;dsimp [F];ring
+    _ = (∑ s∈range (h+1), diffWeight h s*(s.descFactorial r:ℚ))/h.factorial := by
+      rw [sum_comm];congr 1;apply sum_congr rfl;intro s _
+      dsimp [F];rw [←mul_sum,evaluate_first_range hr]
+    _ = (r.factorial:ℚ)*(∑ s∈range (h+1),diffWeight h s*(s.choose r:ℚ))/h.factorial := by
+      simp_rw [Nat.descFactorial_eq_factorial_mul_choose,Nat.cast_mul,mul_left_comm (diffWeight h _)]
+      rw [mul_sum]
+    _ = _ := by rw [difference_choose];by_cases hh : r=h <;> simp [hh,Ne.symm,eq_comm,Nat.factorial_ne_zero]
 
-/-! ### Step 5: Bijection between `Chain n m` and `Fin m ↪o Fin (n + m)` and final assembly -/
+end
+end Conjectures.StirlingMinors
 
-private def chainEquivOrderEmb (n m : ℕ) : Chain n m ≃ (Fin m ↪o Fin (n + m)) where
-  toFun a :=
-    OrderEmbedding.ofStrictMono
-      (fun i => ⟨n + i.val - height a i, by
-        have hlt : height a i < n + 1 := (a.val i).isLt
-        omega⟩)
-      (by
-        intro i j hij
-        simp only [Fin.lt_def]
-        have hanti : height a j ≤ height a i := a.property (le_of_lt hij)
-        have hlt : height a i < n + 1 := (a.val i).isLt
-        omega)
-  invFun f :=
-    ⟨fun i => ⟨n + i.val - (f i).val, by
-      have hf_ge : i.val ≤ (f i).val := by
-        have h0 : (⟨0, by have := i.isLt; omega⟩ : Fin m) ≤ i := by simp [Fin.le_def]
-        have h1 := orderEmb_add_le f ⟨0, by have := i.isLt; omega⟩ i h0
-        dsimp at h1; omega
-      omega⟩,
-    by
-      intro i j hij
-      simp only [Fin.le_def]
-      have hstep := orderEmb_add_le f i j hij
-      omega⟩
-  left_inv a := by
-    ext i
-    simp only [OrderEmbedding.coe_ofStrictMono, height]
-    have hlt : (a.val i).val < n + 1 := (a.val i).isLt
-    omega
-  right_inv f := by
-    ext i
-    simp only [OrderEmbedding.coe_ofStrictMono, height]
-    have hf_le := orderEmb_val_le f i
+/-! Complementary minors exchange the shifted first-kind determinant for
+a determinant of finite differences of powers of order m. -/
+
+namespace Conjectures.StirlingMinors
+open Matrix Finset Classical
+noncomputable section
+
+
+
+def signedBlock (n i j : ℕ) := signedFirst (n+i+1) (n+j+1)
+def secondBlock (n i j : ℕ) := second (n+i+1) (n+j+1)
+
+theorem triangular_block (n L : ℕ) : (square L (signedBlock n)).det=1 := by
+  rw [det_of_isLowerTriangular]
+  · simp [square,signedBlock,first_diag]
+  · intro i j hij
+    apply first_zero
+    change i.val<j.val at hij
     omega
 
-private theorem main_proof (n k m : ℕ) : original n k m = prediction n k m := by
-  rw [step1_jacobi]
-  let M₁ : Matrix (Fin m) (Fin (n + m)) ℚ :=
-    Matrix.of fun a r => ((r.val + 1 : ℕ) : ℚ) ^ (n + k + a.val)
-  let M₂ : Matrix (Fin (n + m)) (Fin m) ℚ :=
-    Matrix.of fun r b =>
-      if r.val ≤ n + b.val then
-        (-1 : ℚ) ^ (n + b.val - r.val) /
-          ((r.val.factorial : ℚ) * ((n + b.val - r.val).factorial : ℚ))
-      else 0
-  have hprod_mat :
-      (Matrix.of fun (a b : Fin m) =>
-        ((n + k + a.val + 1).stirlingSecond (n + b.val + 1) : ℚ)) = M₁ * M₂ := by
-    ext a b
-    simp only [Matrix.of_apply, Matrix.mul_apply, M₁, M₂]
-    rw [stirlingSecond_explicit]
-    rw [Fin.sum_univ_eq_sum_range (fun r =>
-      ((r + 1 : ℕ) : ℚ) ^ (n + k + a.val) *
-        if r ≤ n + b.val then
-          (-1 : ℚ) ^ (n + b.val - r) / ((r.factorial : ℚ) * ((n + b.val - r).factorial : ℚ))
-        else 0)]
-    rw [← Finset.sum_subset (Finset.range_mono (show n + b.val + 1 ≤ n + m by have := b.isLt; omega))]
-    · apply Finset.sum_congr rfl
-      intro r hr
-      rw [Finset.mem_range] at hr
-      rw [if_pos (by omega)]
-      ring
-    · intro r hr hnot
-      rw [Finset.mem_range] at hr hnot
-      rw [if_neg (by omega), mul_zero]
-  rw [hprod_mat, cauchy_binet]
-  unfold prediction
-  rw [Finset.sum_div]
-  rw [← Equiv.sum_comp (chainEquivOrderEmb n m)]
-  apply Finset.sum_congr rfl
-  intro a _
-  let f := chainEquivOrderEmb n m a
-  rw [det_M1_submatrix f, det_M2_submatrix f]
-  have hf_val : ∀ i : Fin m, (f i).val = n + i.val - height a i := fun _ => rfl
-  have hf_node : ∀ i : Fin m, (f i).val + 1 = node a i := by
-    intro i
-    simp only [hf_val, node, height]
-    have hlt : (a.val i).val < n + 1 := (a.val i).isLt
-    omega
-  have hf_height : ∀ i : Fin m, n + i.val - (f i).val = height a i := by
-    intro i
-    simp only [hf_val, height]
-    have hlt : (a.val i).val < n + 1 := (a.val i).isLt
-    omega
-  have hf_compl : ∀ i : Fin m, n + m - 1 - (f i).val = height a i + m - (i.val + 1) := by
-    intro i
-    simp only [hf_val, height]
-    have hlt : (a.val i).val < n + 1 := (a.val i).isLt
-    have hi : i.val < m := i.isLt
-    omega
-  have hspread :
-      (∏ i : Fin m, ∏ j ∈ Finset.Ioi i, ((((f j).val + 1 : ℕ) : ℚ) - (((f i).val + 1 : ℕ) : ℚ))) *
-      (∏ i : Fin m, ∏ j ∈ Finset.Ioi i, ((((f j).val + 1 : ℕ) : ℚ) - (((f i).val + 1 : ℕ) : ℚ))) =
-      spread a := by
-    unfold spread
-    rw [← Finset.prod_mul_distrib]
-    apply Finset.prod_congr rfl
-    intro i _
-    rw [← Finset.prod_mul_distrib]
-    apply Finset.prod_congr rfl
-    intro j _
-    rw [hf_node i, hf_node j, sq]
-    have hni : (node a i : ℚ) = (n : ℚ) + i.val + 1 - (height a i : ℚ) := by
-      unfold node
-      have hle : height a i ≤ n + i.val + 1 := by
-        have := (a.val i).isLt; unfold height; omega
-      rw [Nat.cast_sub hle]; push_cast; ring
-    have hnj : (node a j : ℚ) = (n : ℚ) + j.val + 1 - (height a j : ℚ) := by
-      unfold node
-      have hle : height a j ≤ n + j.val + 1 := by
-        have := (a.val j).isLt; unfold height; omega
-      rw [Nat.cast_sub hle]; push_cast; ring
-    rw [hni, hnj]
-    ring
-  have hpiece :
-      (∏ i : Fin m, piece k a i) / (∏ i : Fin m, ((n + i.val).factorial : ℚ)) =
-      (∏ i : Fin m, (((f i).val + 1 : ℕ) : ℚ) ^ (n + k)) /
-        (∏ i : Fin m, (((f i).val.factorial : ℚ) * ((n + m - 1 - (f i).val).factorial : ℚ))) := by
-    rw [← Finset.prod_div_distrib, ← Finset.prod_div_distrib]
-    apply Finset.prod_congr rfl
-    intro i _
-    unfold piece
-    rw [hf_node i, hf_compl i]
-    have hle : height a i ≤ n + i.val := by
-      have := (a.val i).isLt; unfold height; omega
-    have hdesc_nat : ∀ (a b : ℕ), b ≤ a → a.descFactorial b * (a - b).factorial = a.factorial := by
-      intro a b
-      induction b with
-      | zero => intro _; simp
-      | succ b ihb =>
-        intro hba
-        rw [Nat.descFactorial_succ]
-        have hsub : a - b = (a - (b + 1)) + 1 := by omega
-        have hfac : (a - b).factorial = (a - b) * (a - (b + 1)).factorial := by
-          conv_lhs => rw [hsub, Nat.factorial_succ]
-          rw [← hsub]
-        calc
-          (a - b) * a.descFactorial b * (a - (b + 1)).factorial
-            = a.descFactorial b * ((a - b) * (a - (b + 1)).factorial) := by ring
-          _ = a.descFactorial b * (a - b).factorial := by rw [hfac]
-          _ = a.factorial := ihb (by omega)
-    have hdesc : ((n + i.val).descFactorial (height a i) : ℚ) * ((f i).val.factorial : ℚ) =
-        ((n + i.val).factorial : ℚ) := by
-      rw [hf_val i]
-      exact_mod_cast hdesc_nat (n + i.val) (height a i) hle
-    have hne1 : ((n + i.val).factorial : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero _)
-    have hne2 : ((f i).val.factorial : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero _)
-    have hne3 : ((height a i + m - (i.val + 1)).factorial : ℚ) ≠ 0 :=
-      Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero _)
+theorem inverse_block (n L : ℕ) : square L (signedBlock n)*square L (secondBlock n)=1 := by
+  ext i j
+  let f (v : ℕ) := signedFirst (n+i+1) v*second v (n+j+1)
+  have big:=orthogonal (r:=n+i.val+1) (L:=(n+1)+L) (by have:=i.isLt;omega) (n+j.val+1)
+  change (∑ v∈range ((n+1)+L), f v)=_ at big
+  rw [sum_range_add] at big
+  have small : (∑ v∈range (n+1), f v)=0 := by
+    apply sum_eq_zero;intro v hv
+    have lt:=mem_range.mp hv
+    simp [f,second_zero (show v<n+j.val+1 by omega)]
+  rw [small,zero_add] at big
+  rw [mul_apply,one_apply]
+  simp only [square,signedBlock,secondBlock,of_apply]
+  rw [Fin.sum_univ_eq_sum_range (fun v => signedFirst (n+i.val+1) (n+v+1)*second (n+v+1) (n+j.val+1)) L]
+  simpa only [f,square,signedBlock,secondBlock,of_apply,Nat.add_right_cancel_iff,Nat.add_left_cancel_iff,Fin.val_inj,
+    Nat.add_right_comm n 1] using big
+
+private theorem signs (i j n m : ℕ) :
+    signedFirst (n+(m+i)+1) (n+j+1) =
+      ((-1:ℚ)^m*(-1:ℚ)^i)*(-1:ℚ)^j*((n+m+i+1).stirlingFirst (n+j+1):ℚ) := by
+  unfold signedFirst
+  rw [show n+(m+i)+1+(n+j+1)=(n+n)+(m+i+j)+2 by omega]
+  simp only [pow_add,←mul_pow,neg_mul_neg,one_mul,one_pow]
+  ring_nf
+
+theorem sign_removal (n k m : ℕ) :
+    (square k (fun i j => signedBlock n (m+i) j)).det=(-1:ℚ)^(m*k)*original n k m := by
+  let A := square k (fun i j => ((n+m+i+1).stirlingFirst (n+j+1):ℚ))
+  let v (i : Fin k) : ℚ := (-1:ℚ)^i.val
+  have e : square k (fun i j => signedBlock n (m+i) j)=
+      of (fun i j : Fin k => (-1:ℚ)^m*v i * (v j*A i j)) := by
+    ext i j;simpa only [square,signedBlock,A,v,of_apply,mul_assoc] using signs i j n m
+  rw [e]
+  let B : Matrix (Fin k) (Fin k) ℚ := of (fun i j => v j*A i j)
+  change (of (fun i j : Fin k => ((-1:ℚ)^m*v i)*B i j)).det=_
+  rw [det_mul_column (fun i : Fin k => (-1:ℚ)^m*v i) B]
+  change (∏ i : Fin k,(-1:ℚ)^m*v i)*(of (fun i j : Fin k => v j*A i j)).det=_
+  rw [det_mul_row v A,prod_mul_distrib,prod_const,card_univ,Fintype.card_fin,←pow_mul]
+  have vv : (∏ i : Fin k,v i)*(∏ i : Fin k,v i)=1 := by
+    rw [←prod_mul_distrib]
+    simp [v,←mul_pow]
+  change _=_*A.det
+  linear_combination ((-1:ℚ)^(m*k)*A.det)*(vv)
+
+theorem original_as_second (n k m : ℕ) :
+    original n k m=(square m (fun i j => secondBlock n (k+i) j)).det := by
+  have e:=complementary_corners m k (signedBlock n) (secondBlock n)
+    (triangular_block n _) (inverse_block n _)
+  rw [sign_removal] at e
+  exact mul_left_cancel₀ (by positivity : (-1:ℚ)^(m*k) ≠ 0) e
+
+end
+end Conjectures.StirlingMinors
+
+/-! A Vandermonde determinant with falling instead of ordinary powers,
+written in descending column order. The change of basis is triangular
+with unit diagonal. -/
+
+namespace Conjectures.StirlingMinors
+open Matrix Finset
+noncomputable section
+
+def delta {m : ℕ} (v : Fin m → ℚ) : ℚ := ∏ i : Fin m,∏ j∈Ioi i,(v j-v i)
+
+def fallingMatrix {m : ℕ} (t : Fin m → ℕ) : Matrix (Fin m) (Fin m) ℚ :=
+  of fun i j => ((t i).descFactorial j.rev.val:ℚ)
+
+theorem falling_determinant {m : ℕ} (t : Fin m → ℕ) :
+    (fallingMatrix t).det=∏ i : Fin m,∏ j∈Ioi i,((t i:ℚ)-(t j:ℚ)) := by
+  let P := projVandermonde (fun _ : Fin m => (1:ℚ)) (fun i => (t i:ℚ))
+  let V : Matrix (Fin m) (Fin m) ℚ := of fun i j => signedFirst j.rev.val i.rev.val
+  have eq : P*V=fallingMatrix t := by
+    ext i j
+    rw [mul_apply]
+    simp only [P,V,projVandermonde,rectVandermonde,of_apply,one_pow,one_mul,fallingMatrix]
+    have rr := Equiv.sum_comp (Fin.revPerm (n:=m)) (fun x : Fin m => signedFirst j.rev.val x.val*(t i:ℚ)^x.val)
+    simp only [Fin.revPerm_apply] at rr
+    simp_rw [mul_comm ((t i:ℚ)^_)]
+    rw [rr,Fin.sum_univ_eq_sum_range (fun v => signedFirst j.rev.val v*(t i:ℚ)^v) m,evaluate_first_range j.rev.isLt]
+  have hv : V.det=1 := by
+    rw [det_of_isLowerTriangular]
+    · simp [V,first_diag]
+    · intro i j hij
+      exact first_zero (show j.rev.val < i.rev.val from Fin.rev_lt_rev.mpr hij)
+  rw [←eq,det_mul,hv,mul_one,det_projVandermonde]
+  simp
+
+theorem complement_falling_det {m L : ℕ} (s : Fin m → ℕ) (hs : ∀ i,s i≤L) :
+    (fallingMatrix (fun i => L-s i)).det=delta (fun i => (s i:ℚ)) := by
+  rw [falling_determinant,delta]
+  apply prod_congr rfl;intro i _
+  apply prod_congr rfl;intro j _
+  rw [Nat.cast_sub (hs i),Nat.cast_sub (hs j)];ring
+
+end
+end Conjectures.StirlingMinors
+
+/-! The finite difference matrix factors through the evaluation nodes
+1,…,n+m. Both selected minors are explicit Vandermonde determinants. -/
+
+namespace Conjectures.StirlingMinors
+open Finset Matrix Classical
+noncomputable section
+
+def powerMatrix (n k m : ℕ) : Matrix (Fin m) (Fin (n+m)) ℚ :=
+  of fun i t => ((t.val+1:ℕ):ℚ)^(n+k+i.val+1)
+
+def differenceMatrix (n m : ℕ) : Matrix (Fin (n+m)) (Fin m) ℚ :=
+  of fun t j => diffWeight (n+j.val+1) (t.val+1)/((n+j.val+1).factorial:ℚ)
+
+theorem second_factor (n k m : ℕ) :
+    square m (fun i j => secondBlock n (k+i) j)=powerMatrix n k m*differenceMatrix n m := by
+  ext i j
+  let h:=n+j.val+1
+  let r:=n+k+i.val+1
+  let f (s : ℕ) := diffWeight h s*(s:ℚ)^r
+  have hl : h ≤ n+m := by dsimp [h];have:=j.isLt;omega
+  have zero : f 0=0 := by simp [f,r]
+  have add : (∑ s∈range (n+m+1),f s)=∑ s∈range (h+1),f s := by
+    apply (sum_subset (range_mono (by omega)) (fun s _ hs => ?_)).symm
+    have lt : h<s := by simp only [mem_range,not_lt] at hs;omega
+    simp [f,diffWeight,Nat.choose_eq_zero_of_lt lt]
+  rw [sum_range_succ',zero,add_zero] at add
+  rw [mul_apply]
+  simp only [square,of_apply,secondBlock,powerMatrix,differenceMatrix,second]
+  rw [show n+(k+i.val)+1=n+k+i.val+1 by omega]
+  change (∑ s∈range (h+1),f s)/(h.factorial:ℚ)=
+    ∑ t : Fin (n+m),((t.val+1:ℕ):ℚ)^r*(diffWeight h (t.val+1)/(h.factorial:ℚ))
+  rw [←add,sum_div,Fin.sum_univ_eq_sum_range (fun t => ((t+1:ℕ):ℚ)^r*(diffWeight h (t+1)/(h.factorial:ℚ))) (n+m)]
+  apply sum_congr rfl;intro s _;dsimp [f];ring
+
+theorem power_minor (n k m : ℕ) (e : Fin m → Fin (n+m)) :
+    ((powerMatrix n k m).submatrix id e).det=
+      (∏ i : Fin m,((e i).val+1:ℚ)^(n+k+1))*delta (fun i => (e i).val+1) := by
+  let s (i : Fin m) : ℚ := (e i).val+1
+  have eq : (powerMatrix n k m).submatrix id e=of (fun i j : Fin m =>
+      s j^(n+k+1)*(vandermonde s).transpose i j) := by
+    ext i j
+    simp only [powerMatrix,submatrix_apply,id_eq,of_apply,s,Nat.cast_add,Nat.cast_one,transpose_apply,vandermonde_apply]
+    rw [←pow_add];congr 1;omega
+  rw [eq,det_mul_row,det_transpose,det_vandermonde]
+  rfl
+
+theorem parity_shift (h s : ℕ) (lt : s≤h) :
+    (-1:ℚ)^(h-s)=(-1:ℚ)^h*(-1:ℚ)^s := by
+  nth_rw 2 [← Nat.sub_add_cancel lt]
+  rw [pow_add,mul_assoc,←mul_pow];simp
+
+theorem difference_entry {L h s : ℕ} (hh : h≤L) (hs : s≤L) :
+    diffWeight h s/(h.factorial:ℚ) =
+      ((-1:ℚ)^s/((s.factorial:ℚ)*(L-s).factorial))*
+      ((-1:ℚ)^h*((L-s).descFactorial (L-h):ℚ)) := by
+  by_cases sh : s≤h
+  · have fst : (h.choose s:ℚ)*s.factorial*(h-s).factorial=h.factorial := by
+      exact_mod_cast Nat.choose_mul_factorial_mul_factorial sh
+    have d : L-h≤L-s := by omega
+    have snd : ((h-s).factorial:ℚ)*(L-s).descFactorial (L-h)=(L-s).factorial := by
+      have e:=Nat.factorial_mul_descFactorial d
+      rw [show L-s-(L-h)=h-s by omega] at e
+      exact_mod_cast e
+    rw [diffWeight,parity_shift h s sh]
     field_simp
-    calc
-      ((n + i.val).descFactorial (height a i) : ℚ) * (node a i : ℚ) ^ (n + k) *
-          ((f i).val.factorial : ℚ)
-        = (node a i : ℚ) ^ (n + k) *
-            (((n + i.val).descFactorial (height a i) : ℚ) * ((f i).val.factorial : ℚ)) := by
-          ring
-      _ = (node a i : ℚ) ^ (n + k) * ((n + i.val).factorial : ℚ) := by rw [hdesc]
-  unfold summand
-  simp_rw [hf_height]
+    linear_combination -(h.choose s:ℚ)*(s.factorial:ℚ)*snd
+      + ((L-s).descFactorial (L-h):ℚ)*fst
+  · have gt : L-s<L-h := by omega
+    simp [diffWeight,Nat.choose_eq_zero_of_lt (lt_of_not_ge sh),Nat.descFactorial_eq_zero_iff_lt.mpr gt]
+
+theorem difference_minor (n m : ℕ) (e : Fin m → Fin (n+m)) :
+    ((differenceMatrix n m).submatrix e id).det=
+      (∏ i : Fin m,(-1:ℚ)^((e i).val+1)/((((e i).val+1).factorial:ℚ)*(n+m-((e i).val+1)).factorial))*
+      (∏ j : Fin m,(-1:ℚ)^(n+j.val+1))*delta (fun i => (e i).val+1) := by
+  let L:=n+m
+  let s (i : Fin m):ℕ:=(e i).val+1
+  let t (i : Fin m):ℕ:=L-s i
+  let h (j : Fin m):ℕ:=n+j.val+1
+  let v (i : Fin m):ℚ:=(-1:ℚ)^(s i)/((s i).factorial*(t i).factorial:ℚ)
+  let w (j : Fin m):ℚ:=(-1:ℚ)^(h j)
+  have hs (i) : s i≤L := (e i).isLt
+  have hh (j) : h j≤L := by dsimp [h,L];have:=j.isLt;omega
+  let B : Matrix (Fin m) (Fin m) ℚ := of fun i j => w j*fallingMatrix t i j
+  have eq : (differenceMatrix n m).submatrix e id=of (fun i j => v i*B i j) := by
+    ext i j
+    have z:=difference_entry (hh j) (hs i)
+    have je : L-h j=j.rev.val := by simp [L,h,Fin.val_rev];omega
+    rw [je] at z
+    exact z
+  rw [eq,det_mul_column]
+  change (∏ i,v i)*(of (fun i j : Fin m => w j * fallingMatrix t i j)).det=_
+  rw [det_mul_row,complement_falling_det s hs]
+  simp only [s,v,t,L,w,h,Nat.cast_add,Nat.cast_one]
+  ring
+
+end
+end Conjectures.StirlingMinors
+
+/-! # Kurkov's determinant of shifted unsigned Stirling numbers
+
+The determinant of order k is expressed as an m-fold sum over weakly
+decreasing indices between zero and n. All three parameters may be zero.
+-/
+
+namespace Conjectures.StirlingMinors
+open Finset Matrix Classical
+noncomputable section
+
+
+
+private theorem node_eq {n m : ℕ} (a : Chain n m) (i : Fin m) :
+    node a i=n+i.val-height a i+1 := by
+  have h:=(a.val i).isLt;unfold node height;omega
+
+private theorem node_index {n m : ℕ} (s : Selection (n+m) m) (i : Fin m) :
+    (index s i).val+1=node (chainEquiv n m s) i := by
+  rw [node_eq,index_node];rfl
+
+private theorem delta_square {n m : ℕ} (a : Chain n m) :
+    (delta (fun i => (node a i:ℚ)))^2=spread a := by
+  unfold delta spread
+  rw [← prod_pow]
+  apply prod_congr rfl;intro i _
+  rw [← prod_pow]
+  apply prod_congr rfl;intro j _
+  have h (x : Fin m) : height a x≤n+x.val+1 := by have:=(a.val x).isLt;unfold height;omega
+  simp only [node,Nat.cast_sub (h _),Nat.cast_add,Nat.cast_one]
+  ring
+
+private theorem entry_product {n m : ℕ} (k : ℕ) (a : Chain n m) (i : Fin m) :
+    ((node a i:ℚ)^(n+k+1)*
+      ((-1:ℚ)^(node a i)/(((node a i).factorial:ℚ)*(n+m-node a i).factorial)))*
+      (-1:ℚ)^(n+i.val+1)=(-1:ℚ)^(height a i)*piece k a i/((n+i.val).factorial:ℚ) := by
+  have le : height a i≤n+i.val := by have:=(a.val i).isLt;unfold height;omega
+  have pos := node_eq a i
+  have tail : n+m-node a i=height a i+m-(i.val+1) := by have:=i.isLt;omega
+  have sub : n+i.val+1-node a i=height a i := by omega
+  have sign := parity_shift (n+i.val+1) (node a i) (by omega)
+  rw [sub,mul_comm] at sign
+  have f : ((n+i.val-height a i).factorial:ℚ)*(n+i.val).descFactorial (height a i)=(n+i.val).factorial := by
+    exact_mod_cast Nat.factorial_mul_descFactorial le
+  rw [sign,tail,piece,←f,pos,Nat.factorial_succ,Nat.cast_mul,pow_succ]
+  have df : 0<(n+i.val).descFactorial (height a i) := Nat.pos_of_ne_zero (fun z => (Nat.descFactorial_eq_zero_iff_lt.mp z).not_ge le)
+  field_simp
+  <;> ring
+
+private theorem term_identification (n k m : ℕ) (s : Selection (n+m) m) :
+    ((powerMatrix n k m).submatrix id (index s)).det*
+      ((differenceMatrix n m).submatrix (index s) id).det=
+        summand k (chainEquiv n m s)/(∏ i : Fin m,((n+i.val).factorial:ℚ)) := by
+  let a:=chainEquiv n m s
+  rw [power_minor,difference_minor]
+  have nd (i : Fin m) : ((index s i).val:ℚ)+1=(node a i:ℚ) := by exact_mod_cast node_index s i
+  simp only [nd,node_index]
+  let P (i : Fin m) := (node a i:ℚ)^(n+k+1)
+  let Q (i : Fin m) := (-1:ℚ)^(node a i)/(((node a i).factorial:ℚ)*(n+m-node a i).factorial)
+  let W (i : Fin m) := (-1:ℚ)^(n+i.val+1)
+  let V:=delta (fun i : Fin m => (node a i:ℚ))
+  change ((∏ i,P i)*V)*(((∏ i,Q i)*(∏ i,W i))*V)=_
   calc
-    (∏ i : Fin m, ∏ j ∈ Finset.Ioi i, ((((f j).val + 1 : ℕ) : ℚ) - (((f i).val + 1 : ℕ) : ℚ))) *
-        (∏ i : Fin m, (((f i).val + 1 : ℕ) : ℚ) ^ (n + k)) *
-      ((-1 : ℚ) ^ (∑ i : Fin m, height a i) *
-        (∏ i : Fin m, ∏ j ∈ Finset.Ioi i, ((((f j).val + 1 : ℕ) : ℚ) - (((f i).val + 1 : ℕ) : ℚ))) /
-        (∏ i : Fin m, (((f i).val.factorial : ℚ) * ((n + m - 1 - (f i).val).factorial : ℚ))))
-      = (-1 : ℚ) ^ (∑ i : Fin m, height a i) *
-          ((∏ i : Fin m, ∏ j ∈ Finset.Ioi i, ((((f j).val + 1 : ℕ) : ℚ) - (((f i).val + 1 : ℕ) : ℚ))) *
-           (∏ i : Fin m, ∏ j ∈ Finset.Ioi i, ((((f j).val + 1 : ℕ) : ℚ) - (((f i).val + 1 : ℕ) : ℚ)))) *
-          ((∏ i : Fin m, (((f i).val + 1 : ℕ) : ℚ) ^ (n + k)) /
-           (∏ i : Fin m, (((f i).val.factorial : ℚ) * ((n + m - 1 - (f i).val).factorial : ℚ)))) := by
-        ring
-    _ = (-1 : ℚ) ^ (∑ i : Fin m, height a i) * spread a *
-          ((∏ i : Fin m, piece k a i) / (∏ i : Fin m, ((n + i.val).factorial : ℚ))) := by
-        rw [hspread, ← hpiece]
-    _ = (-1 : ℚ) ^ (∑ i : Fin m, height a i) * spread a * (∏ i : Fin m, piece k a i) /
-          (∏ i : Fin m, ((n + i.val).factorial : ℚ)) := by
-        ring
+    _ = (∏ i : Fin m,(P i*Q i)*W i)*V^2 := by simp only [prod_mul_distrib];ring
+    _ = (∏ i : Fin m,(-1:ℚ)^(height a i)*piece k a i/((n+i.val).factorial:ℚ))*spread a := by
+      rw [show V^2=spread a from delta_square a]
+      congr 1
+      apply prod_congr rfl;intro i _;exact entry_product k a i
+    _ = _ := by rw [prod_div_distrib,prod_mul_distrib,prod_pow_eq_pow_sum];unfold summand;ring
 
-end A396563Proof
+theorem determinant_formula (n k m : ℕ) : original n k m=prediction n k m := by
+  rw [original_as_second,second_factor,cauchy_binet,prediction,sum_div]
+  apply Fintype.sum_equiv (chainEquiv n m)
+  exact term_identification n k m
 
-theorem OMA.solution : type_of% @OMA.S_oeis_a396563.main :=
-  A396563Proof.main_proof
+
+end
+end Conjectures.StirlingMinors
+
+theorem OMA.solution : type_of% @OMA.S_oeis_a396563.main := Conjectures.StirlingMinors.determinant_formula

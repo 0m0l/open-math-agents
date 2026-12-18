@@ -136,19 +136,10 @@ theorem cover {m : ℕ} (x : ℕ → ℤ) (h0 : x 0 = 1)
         · exact Or.inr (List.mem_cons_of_mem _ h)
       · exact Or.inr List.mem_cons_self
 
-def memb (N : ℕ) : List ℕ → Bool
-  | [] => false
-  | a :: l => Nat.beq a N || memb N l
+def memb (N : ℕ) (l : List ℕ) : Bool := l.contains N
 
-theorem memb_false {N : ℕ} : ∀ {l : List ℕ}, (!(memb N l)) = true → N ∉ l
-  | [] => by simp
-  | a :: l => by
-    intro h
-    simp only [memb, Bool.not_or, Bool.and_eq_true] at h
-    intro hm
-    rcases List.mem_cons.1 hm with rfl | hm
-    · simp at h
-    · exact memb_false h.2 hm
+theorem memb_false {N : ℕ} {l : List ℕ} (h : (!(memb N l)) = true) : N ∉ l := by
+  simpa [memb] using h
 
 theorem beq_false {a b : ℕ} (h : (!(Nat.beq a b)) = true) : a ≠ b := by
   rintro rfl
@@ -256,92 +247,14 @@ theorem mem_ext' {U : List ℕ} {c : ℕ} (hc : c ∈ ops U) (h0 : c ≠ 0) (hn 
   simp only [ext, List.mem_map, List.mem_filter, mem_nub]
   exact ⟨c, ⟨hc, by simp [h0, hn]⟩, rfl⟩
 
-def leq : List ℕ → List ℕ → Bool
-  | [], [] => true
-  | a :: l, b :: m => Nat.beq a b && leq l m
-  | _, _ => false
+def memL (v : List ℕ) (S : List (List ℕ)) : Bool := S.contains v
 
-theorem leq_eq : ∀ {l m : List ℕ}, leq l m = true → l = m
-  | [], [], _ => rfl
-  | a :: l, b :: m, h => by
-    simp only [leq, Bool.and_eq_true] at h
-    rw [Nat.eq_of_beq_eq_true h.1, leq_eq h.2]
-  | [], _ :: _, h => by simp [leq] at h
-  | _ :: _, [], h => by simp [leq] at h
-
-def memL (v : List ℕ) : List (List ℕ) → Bool
-  | [] => false
-  | u :: S => leq v u || memL v S
-
-theorem memL_mem {v : List ℕ} : ∀ {S : List (List ℕ)}, memL v S = true → v ∈ S
-  | [], h => by simp [memL] at h
-  | u :: S, h => by
-    simp only [memL, Bool.or_eq_true] at h
-    rcases h with h | h
-    · rw [leq_eq h]; exact List.mem_cons_self
-    · exact List.mem_cons_of_mem _ (memL_mem h)
+theorem memL_mem {v : List ℕ} {S : List (List ℕ)} (h : memL v S = true) : v ∈ S :=
+  List.contains_iff_mem.mp h
 
 /-- The 59 distinct value sets after four steps, sorted. -/
 def S4 : List (List ℕ) :=
-  [[1, 2, 3, 4, 5],
-  [1, 2, 3, 4, 6],
-  [1, 2, 3, 4, 7],
-  [1, 2, 3, 4, 8],
-  [1, 2, 3, 4, 9],
-  [1, 2, 3, 4, 12],
-  [1, 2, 3, 4, 16],
-  [1, 2, 3, 5, 6],
-  [1, 2, 3, 5, 7],
-  [1, 2, 3, 5, 8],
-  [1, 2, 3, 5, 9],
-  [1, 2, 3, 5, 10],
-  [1, 2, 3, 5, 15],
-  [1, 2, 3, 5, 25],
-  [1, 2, 3, 6, 7],
-  [1, 2, 3, 6, 8],
-  [1, 2, 3, 6, 9],
-  [1, 2, 3, 6, 12],
-  [1, 2, 3, 6, 18],
-  [1, 2, 3, 6, 36],
-  [1, 2, 3, 7, 9],
-  [1, 2, 3, 8, 9],
-  [1, 2, 3, 9, 10],
-  [1, 2, 3, 9, 11],
-  [1, 2, 3, 9, 12],
-  [1, 2, 3, 9, 18],
-  [1, 2, 3, 9, 27],
-  [1, 2, 3, 9, 81],
-  [1, 2, 4, 5, 6],
-  [1, 2, 4, 5, 7],
-  [1, 2, 4, 5, 8],
-  [1, 2, 4, 5, 9],
-  [1, 2, 4, 5, 10],
-  [1, 2, 4, 5, 16],
-  [1, 2, 4, 5, 20],
-  [1, 2, 4, 5, 25],
-  [1, 2, 4, 6, 7],
-  [1, 2, 4, 6, 8],
-  [1, 2, 4, 6, 10],
-  [1, 2, 4, 6, 12],
-  [1, 2, 4, 6, 16],
-  [1, 2, 4, 6, 24],
-  [1, 2, 4, 6, 36],
-  [1, 2, 4, 7, 8],
-  [1, 2, 4, 8, 9],
-  [1, 2, 4, 8, 10],
-  [1, 2, 4, 8, 12],
-  [1, 2, 4, 8, 16],
-  [1, 2, 4, 8, 32],
-  [1, 2, 4, 8, 64],
-  [1, 2, 4, 12, 16],
-  [1, 2, 4, 14, 16],
-  [1, 2, 4, 15, 16],
-  [1, 2, 4, 16, 17],
-  [1, 2, 4, 16, 18],
-  [1, 2, 4, 16, 20],
-  [1, 2, 4, 16, 32],
-  [1, 2, 4, 16, 64],
-  [1, 2, 4, 16, 256]]
+  ((L 4).map (List.insertionSort (fun a b : ℕ => a ≤ b))).eraseDups
 
 theorem s4cov : (L 4).all (fun T => memL (List.insertionSort (fun a b : ℕ => a ≤ b) T) S4) = true := by
   decide +kernel
@@ -349,50 +262,31 @@ theorem s4cov : (L 4).all (fun T => memL (List.insertionSort (fun a b : ℕ => a
 /-- The sets one step after the elements 3j, 3j+1, 3j+2 of S4. -/
 def chunk (j : ℕ) : Bool := ((S4.drop (3 * j)).take 3).all (fun U => (ext U).all (good 3358))
 
-theorem c0 : chunk 0 = true := by decide +kernel
 
-theorem c1 : chunk 1 = true := by decide +kernel
 
-theorem c2 : chunk 2 = true := by decide +kernel
 
-theorem c3 : chunk 3 = true := by decide +kernel
 
-theorem c4 : chunk 4 = true := by decide +kernel
 
-theorem c5 : chunk 5 = true := by decide +kernel
 
-theorem c6 : chunk 6 = true := by decide +kernel
 
-theorem c7 : chunk 7 = true := by decide +kernel
 
-theorem c8 : chunk 8 = true := by decide +kernel
 
-theorem c9 : chunk 9 = true := by decide +kernel
 
-theorem c10 : chunk 10 = true := by decide +kernel
 
-theorem c11 : chunk 11 = true := by decide +kernel
 
-theorem c12 : chunk 12 = true := by decide +kernel
 
-theorem c13 : chunk 13 = true := by decide +kernel
 
-theorem c14 : chunk 14 = true := by decide +kernel
 
-theorem c15 : chunk 15 = true := by decide +kernel
 
-theorem c16 : chunk 16 = true := by decide +kernel
 
-theorem c17 : chunk 17 = true := by decide +kernel
 
-theorem c18 : chunk 18 = true := by decide +kernel
 
-theorem c19 : chunk 19 = true := by decide +kernel
 
 theorem lenS4 : S4.length = 59 := by decide +kernel
 
 theorem low4 : (List.range 5).all (fun j => (L j).all (good 3358)) = true := by decide +kernel
 
+set_option maxHeartbeats 400000000 in
 theorem check3358 : ∀ j ≤ 5, ∀ T ∈ L j, ∃ T' : List ℕ, (∀ v, v ∈ T' ↔ v ∈ T) ∧
     good 3358 T' = true := by
   intro j hj T hT
@@ -401,8 +295,7 @@ theorem check3358 : ∀ j ≤ 5, ∀ T ∈ L j, ∃ T' : List ℕ, (∀ v, v ∈
     exact ⟨T, fun v => Iff.rfl, List.all_eq_true.1 this T hT⟩
   · have hc : ∀ i < 20, chunk i = true := by
       intro i hi
-      interval_cases i
-      exacts [c0, c1, c2, c3, c4, c5, c6, c7, c8, c9, c10, c11, c12, c13, c14, c15, c16, c17, c18, c19]
+      interval_cases i <;> decide +kernel
     have h5 : S4.all (fun U => (ext U).all (good 3358)) = true :=
       all_of_chunks _ 3 20 _ (by rw [lenS4]; norm_num) (fun i hi => hc i hi)
     rw [L, List.mem_flatMap] at hT

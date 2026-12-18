@@ -1,11 +1,17 @@
 import FormalConjectures.ErdosProblems.«151»
 
-theorem OMA.solution : type_of% @Erdos151.erdos_151.variants.cliqueFree_three := λ n G hG => by
-  have ⟨I, hI⟩ := (Nat.sSup_mem ⟨0, λ _ _ => ⟨∅, by simp, rfl⟩⟩
-    ⟨_, λ k hk => let ⟨s, h⟩ := hk G hG; h.2 ▸ s.card_le_univ⟩ :
-    Erdos151.H n ∈ _) G hG
-  refine Nat.sInf_le ⟨Iᶜ, λ t ⟨⟨c, _⟩, d⟩ => ?_, by simp [I.card_compl, hI.2]; rfl⟩
-  simp
-  by_contra! h
-  have ⟨a, ha, b, hb, hab⟩ := Finset.one_lt_card.1 d
-  exact hI.1 (h a ha) (h b hb) hab (c ha hb hab)
+/-!
+The complement of an independent set meets every clique containing an edge.
+Adapted from the merged Left to Solve proof, originally credited to Genbox,
+using the version shortened by MMexicann at commit 8da583074d0.
+Licensed under the Apache License, Version 2.0.
+-/
+
+theorem OMA.solution : type_of% @Erdos151.erdos_151.variants.cliqueFree_three := λ n G g => by
+  have ⟨I, i, r⟩ := (Nat.sSup_mem ⟨0, λ _ _ => ⟨∅, by simp, rfl⟩⟩
+    ⟨_, λ _ h => let ⟨s, i⟩ := h G g; i.2 ▸ s.card_le_univ⟩ :
+    Erdos151.H n ∈ _) G g
+  refine Nat.sInf_le ⟨Iᶜ, λ t ⟨⟨c, _⟩, d⟩ => ?_, by simp [I.card_compl, r]; rfl⟩
+  -- If a clique missed the complement, two distinct vertices in it would belong to I.
+  simp [Set.Pairwise] at i c ⊢
+  grind only [Finset.one_lt_card]

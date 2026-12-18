@@ -1,6 +1,8 @@
 import OMAStatements.S_oeis_a350410
 import Mathlib
 
+open PowerSeries
+
 namespace OMA.S_oeis_a350410
 
 open PowerSeries BigOperators
@@ -53,10 +55,10 @@ private lemma sum_telescoping (M : ℕ) (hM : 1 ≤ M) :
 
 /-- Coefficient of `X^n` in `(P + a * X^n)^k` when `coeff 0 P = -1` and `n ≥ 1`:
 equals `[X^n] P^k + k * (-1)^(k - 1) * a`. -/
-private lemma coeff_add_monomial_pow (P : PowerSeries ℚ) (hP0 : PowerSeries.coeff 0 P = -1)
+private lemma coeff_add_monomial_pow (P : PowerSeries ℚ) (hP0 : coeff 0 P = -1)
     (a : ℚ) (n : ℕ) (hn : 1 ≤ n) (k : ℕ) :
-    PowerSeries.coeff n ((P + PowerSeries.C a * PowerSeries.X ^ n) ^ k) =
-      PowerSeries.coeff n (P ^ k) + (k : ℚ) * (-1 : ℚ) ^ (k - 1) * a := by
+    coeff n ((P + C a * X ^ n) ^ k) =
+      coeff n (P ^ k) + (k : ℚ) * (-1 : ℚ) ^ (k - 1) * a := by
   rw [add_pow, map_sum]
   cases k with
   | zero => simp
@@ -65,61 +67,61 @@ private lemma coeff_add_monomial_pow (P : PowerSeries ℚ) (hP0 : PowerSeries.co
       rw [Finset.sum_range_succ, Finset.sum_range_succ]
       simp only [Nat.sub_self, pow_zero, mul_one, Nat.choose_self, Nat.cast_one,
         Nat.add_sub_cancel_left, pow_one, Nat.choose_succ_self_right, Nat.add_sub_cancel]
-      have hrest : ∑ i ∈ Finset.range k, PowerSeries.coeff n
-          (P ^ i * (PowerSeries.C a * PowerSeries.X ^ n) ^ (k + 1 - i) * (Nat.choose (k + 1) i : PowerSeries ℚ)) = 0 := by
+      have hrest : ∑ i ∈ Finset.range k, coeff n
+          (P ^ i * (C a * X ^ n) ^ (k + 1 - i) * (Nat.choose (k + 1) i : PowerSeries ℚ)) = 0 := by
         refine Finset.sum_eq_zero fun i hi => ?_
         have hik : i < k := Finset.mem_range.mp hi
         have hge2 : 2 ≤ k + 1 - i := by omega
-        have hrew : P ^ i * (PowerSeries.C a * PowerSeries.X ^ n) ^ (k + 1 - i) * (Nat.choose (k + 1) i : PowerSeries ℚ) =
-            PowerSeries.X ^ (n * (k + 1 - i)) *
-              (P ^ i * PowerSeries.C (a ^ (k + 1 - i)) * (Nat.choose (k + 1) i : PowerSeries ℚ)) := by
+        have hrew : P ^ i * (C a * X ^ n) ^ (k + 1 - i) * (Nat.choose (k + 1) i : PowerSeries ℚ) =
+            X ^ (n * (k + 1 - i)) *
+              (P ^ i * C (a ^ (k + 1 - i)) * (Nat.choose (k + 1) i : PowerSeries ℚ)) := by
           rw [mul_pow, ← pow_mul, ← map_pow]; ring
-        rw [hrew, PowerSeries.coeff_X_pow_mul', if_neg (by nlinarith)]
+        rw [hrew, coeff_X_pow_mul', if_neg (by nlinarith)]
       rw [hrest, zero_add, add_comm]
       congr 1
-      have hrew : P ^ k * (PowerSeries.C a * PowerSeries.X ^ n) * ((k + 1 : ℕ) : PowerSeries ℚ) =
-          PowerSeries.C (((k + 1 : ℕ) : ℚ) * a) * (PowerSeries.X ^ n * P ^ k) := by
-        rw [show ((k + 1 : ℕ) : PowerSeries ℚ) = PowerSeries.C ((k + 1 : ℕ) : ℚ) by rw [map_natCast],
+      have hrew : P ^ k * (C a * X ^ n) * ((k + 1 : ℕ) : PowerSeries ℚ) =
+          C (((k + 1 : ℕ) : ℚ) * a) * (X ^ n * P ^ k) := by
+        rw [show ((k + 1 : ℕ) : PowerSeries ℚ) = C ((k + 1 : ℕ) : ℚ) by rw [map_natCast],
             map_mul]
         ring
-      rw [hrew, PowerSeries.coeff_C_mul, PowerSeries.coeff_X_pow_mul', if_pos (le_refl n), Nat.sub_self,
-          PowerSeries.coeff_zero_eq_constantCoeff, map_pow, ← PowerSeries.coeff_zero_eq_constantCoeff, hP0]
+      rw [hrew, coeff_C_mul, coeff_X_pow_mul', if_pos (le_refl n), Nat.sub_self,
+          coeff_zero_eq_constantCoeff, map_pow, ← coeff_zero_eq_constantCoeff, hP0]
       ring
 
 /-- Derivative identity for integer power series: `n * [X^n] B^k = k * [X^(n-1)] (B^(k-1) * B')`.
 Hence `k ∣ n * [X^n] B^k` in `ℤ`! -/
 private lemma dvd_mul_coeff_pow_int (B : PowerSeries ℤ) (k n : ℕ) (_hk : 1 ≤ k) (hn : 1 ≤ n) :
-    (k : ℤ) ∣ (n : ℤ) * PowerSeries.coeff n (B ^ k) := by
-  have hderiv : PowerSeries.derivative ℤ (B ^ k) =
-      (k : PowerSeries ℤ) * B ^ (k - 1) * PowerSeries.derivative ℤ B := by
+    (k : ℤ) ∣ (n : ℤ) * coeff n (B ^ k) := by
+  have hderiv : derivative ℤ (B ^ k) =
+      (k : PowerSeries ℤ) * B ^ (k - 1) * derivative ℤ B := by
     rw [Derivation.leibniz_pow, nsmul_eq_mul, smul_eq_mul]; ring
-  have hc := congrArg (PowerSeries.coeff (n - 1)) hderiv
-  rw [PowerSeries.coeff_derivative, show n - 1 + 1 = n by omega,
-      show (((n - 1 : ℕ) : ℤ) + 1) = (n : ℤ) by omega, mul_comm (PowerSeries.coeff n (B ^ k)),
-      mul_assoc, show (k : PowerSeries ℤ) = PowerSeries.C (k : ℤ) by rw [map_natCast],
-      PowerSeries.coeff_C_mul] at hc
-  exact ⟨PowerSeries.coeff (n - 1) (B ^ (k - 1) * PowerSeries.derivative ℤ B), hc⟩
+  have hc := congrArg (coeff (n - 1)) hderiv
+  rw [coeff_derivative, show n - 1 + 1 = n by omega,
+      show (((n - 1 : ℕ) : ℤ) + 1) = (n : ℤ) by omega, mul_comm (coeff n (B ^ k)),
+      mul_assoc, show (k : PowerSeries ℤ) = C (k : ℤ) by rw [map_natCast],
+      coeff_C_mul] at hc
+  exact ⟨coeff (n - 1) (B ^ (k - 1) * derivative ℤ B), hc⟩
 
 /-- Integer lifting: if `P : PowerSeries ℚ` has integer coefficients, then `P = B.map (Int.castRingHom ℚ)`
 and `coeff m (P ^ k) = (coeff m (B ^ k) : ℚ)`. -/
 private lemma coeff_pow_int_lift (P : PowerSeries ℚ)
-    (hP : ∀ j, ∃ z : ℤ, PowerSeries.coeff j P = (z : ℚ)) :
-    ∃ B : PowerSeries ℤ, ∀ k m, PowerSeries.coeff m (P ^ k) = ((PowerSeries.coeff m (B ^ k) : ℤ) : ℚ) := by
+    (hP : ∀ j, ∃ z : ℤ, coeff j P = (z : ℚ)) :
+    ∃ B : PowerSeries ℤ, ∀ k m, coeff m (P ^ k) = ((coeff m (B ^ k) : ℤ) : ℚ) := by
   choose z hz using hP
-  refine ⟨PowerSeries.mk z, fun k m => ?_⟩
-  have hPeq : P = (PowerSeries.mk z).map (Int.castRingHom ℚ) := by
-    apply PowerSeries.ext; intro j
-    rw [PowerSeries.coeff_map, PowerSeries.coeff_mk, Int.coe_castRingHom, hz j]
-  rw [hPeq, ← map_pow, PowerSeries.coeff_map, Int.coe_castRingHom]
+  refine ⟨mk z, fun k m => ?_⟩
+  have hPeq : P = (mk z).map (Int.castRingHom ℚ) := by
+    apply ext; intro j
+    rw [coeff_map, coeff_mk, Int.coe_castRingHom, hz j]
+  rw [hPeq, ← map_pow, coeff_map, Int.coe_castRingHom]
 
 theorem main_proof :
     ∀ A : PowerSeries ℚ,
-      PowerSeries.coeff 0 A = -1 →
-      PowerSeries.coeff 1 A = 1 →
+      coeff 0 A = -1 →
+      coeff 1 A = 1 →
       (∀ n : ℕ, 2 ≤ n →
-        PowerSeries.coeff n (∑ m ∈ Finset.range (n + 1),
-          PowerSeries.C ((1 : ℚ) / ((Nat.factorial m : ℕ) : ℚ)) * A ^ (m ^ 2)) = 0) →
-      ∀ n : ℕ, ∃ z : ℤ, PowerSeries.coeff n A = (z : ℚ) := by
+        coeff n (∑ m ∈ Finset.range (n + 1),
+          C ((1 : ℚ) / ((Nat.factorial m : ℕ) : ℚ)) * A ^ (m ^ 2)) = 0) →
+      ∀ n : ℕ, ∃ z : ℤ, coeff n A = (z : ℚ) := by
   intro A hA0 hA1 hEq n
   induction n using Nat.strong_induction_on with
   | h N ih =>
@@ -128,51 +130,51 @@ theorem main_proof :
     by_cases hN1 : N = 1
     · subst hN1; exact ⟨1, by simp [hA1]⟩
     have hN2 : 2 ≤ N := by omega
-    set Aprev : PowerSeries ℚ := PowerSeries.mk fun j => if j < N then PowerSeries.coeff j A else 0
-    have hAprev0 : PowerSeries.coeff 0 Aprev = -1 := by simp [Aprev, show 0 < N by omega, hA0]
-    have hAprev_int : ∀ j, ∃ z : ℤ, PowerSeries.coeff j Aprev = (z : ℚ) := fun j => by
-      rw [PowerSeries.coeff_mk]; split_ifs with hj
+    set Aprev : PowerSeries ℚ := mk fun j => if j < N then coeff j A else 0
+    have hAprev0 : coeff 0 Aprev = -1 := by simp [Aprev, show 0 < N by omega, hA0]
+    have hAprev_int : ∀ j, ∃ z : ℤ, coeff j Aprev = (z : ℚ) := fun j => by
+      rw [coeff_mk]; split_ifs with hj
       · exact ih j hj
       · exact ⟨0, by simp⟩
     obtain ⟨B, hB⟩ := coeff_pow_int_lift Aprev hAprev_int
-    have hA_agree : ∀ k : ℕ, PowerSeries.coeff N (A ^ k) =
-        PowerSeries.coeff N ((Aprev + PowerSeries.C (PowerSeries.coeff N A) * PowerSeries.X ^ N) ^ k) := by
+    have hA_agree : ∀ k : ℕ, coeff N (A ^ k) =
+        coeff N ((Aprev + C (coeff N A) * X ^ N) ^ k) := by
       intro k
-      have hbase : ∀ j ≤ N, PowerSeries.coeff j A =
-          PowerSeries.coeff j (Aprev + PowerSeries.C (PowerSeries.coeff N A) * PowerSeries.X ^ N) := by
+      have hbase : ∀ j ≤ N, coeff j A =
+          coeff j (Aprev + C (coeff N A) * X ^ N) := by
         intro j hj
-        rw [map_add, PowerSeries.coeff_C_mul, PowerSeries.coeff_X_pow]
-        simp only [Aprev, PowerSeries.coeff_mk]
+        rw [map_add, coeff_C_mul, coeff_X_pow]
+        simp only [Aprev, coeff_mk]
         by_cases hjeq : j = N
         · subst hjeq; simp
         · rw [if_pos (by omega), if_neg hjeq, mul_zero, add_zero]
-      have hpow : ∀ t r, r ≤ N → PowerSeries.coeff r (A ^ t) =
-          PowerSeries.coeff r ((Aprev + PowerSeries.C (PowerSeries.coeff N A) * PowerSeries.X ^ N) ^ t) := by
+      have hpow : ∀ t r, r ≤ N → coeff r (A ^ t) =
+          coeff r ((Aprev + C (coeff N A) * X ^ N) ^ t) := by
         intro t; induction t with
         | zero => intro r _; rfl
         | succ t iht =>
             intro r hr
-            rw [pow_succ, pow_succ, PowerSeries.coeff_mul, PowerSeries.coeff_mul,
-                Finset.Nat.sum_antidiagonal_eq_sum_range_succ (fun a b => PowerSeries.coeff a (A ^ t) * PowerSeries.coeff b A),
+            rw [pow_succ, pow_succ, coeff_mul, coeff_mul,
+                Finset.Nat.sum_antidiagonal_eq_sum_range_succ (fun a b => coeff a (A ^ t) * coeff b A),
                 Finset.Nat.sum_antidiagonal_eq_sum_range_succ
-                  (fun a b => PowerSeries.coeff a ((Aprev + PowerSeries.C (PowerSeries.coeff N A) * PowerSeries.X ^ N) ^ t) *
-                    PowerSeries.coeff b (Aprev + PowerSeries.C (PowerSeries.coeff N A) * PowerSeries.X ^ N))]
+                  (fun a b => coeff a ((Aprev + C (coeff N A) * X ^ N) ^ t) *
+                    coeff b (Aprev + C (coeff N A) * X ^ N))]
             refine Finset.sum_congr rfl fun a ha => ?_
             have har : a ≤ r := Nat.lt_succ_iff.mp (Finset.mem_range.mp ha)
             rw [iht a (by omega), hbase (r - a) (by omega)]
       exact hpow k N (le_refl N)
-    have hrec : PowerSeries.coeff N A *
+    have hrec : coeff N A *
           (∑ m ∈ Finset.Icc 1 (N), ((-1 : ℚ) ^ (m ^ 2 - 1) * ((m ^ 2 : ℕ) : ℚ)) / ((Nat.factorial m : ℕ) : ℚ)) +
-        (∑ m ∈ Finset.Icc 1 (N), PowerSeries.coeff N (Aprev ^ (m ^ 2)) / ((Nat.factorial m : ℕ) : ℚ)) = 0 := by
+        (∑ m ∈ Finset.Icc 1 (N), coeff N (Aprev ^ (m ^ 2)) / ((Nat.factorial m : ℕ) : ℚ)) = 0 := by
       have h0 := hEq N hN2
-      simp only [map_sum, PowerSeries.coeff_C_mul] at h0
+      simp only [map_sum, coeff_C_mul] at h0
       rw [Finset.sum_range_succ'] at h0
       simp only [zero_pow (by norm_num : 2 ≠ 0), pow_zero, Nat.factorial_zero, Nat.cast_one, div_one,
-        one_mul, PowerSeries.coeff_one, show N ≠ 0 by omega, ↓reduceIte, add_zero] at h0
+        one_mul, coeff_one, show N ≠ 0 by omega, ↓reduceIte, add_zero] at h0
       have hIcc : ∑ k ∈ Finset.range (N),
-          (1 / ((Nat.factorial (k + 1) : ℕ) : ℚ)) * PowerSeries.coeff N (A ^ ((k + 1) ^ 2)) =
+          (1 / ((Nat.factorial (k + 1) : ℕ) : ℚ)) * coeff N (A ^ ((k + 1) ^ 2)) =
           ∑ m ∈ Finset.Icc 1 (N),
-            (1 / ((Nat.factorial m : ℕ) : ℚ)) * PowerSeries.coeff N (A ^ (m ^ 2)) := by
+            (1 / ((Nat.factorial m : ℕ) : ℚ)) * coeff N (A ^ (m ^ 2)) := by
         refine Finset.sum_nbij (fun k => k + 1) ?_ ?_ ?_ ?_
         · intro k hk; simp only [Finset.mem_range, Finset.mem_Icc] at hk ⊢; omega
         · intro a _ b _ hab; dsimp only at hab; omega
@@ -182,12 +184,12 @@ theorem main_proof :
       rw [hIcc] at h0
       rw [Finset.mul_sum, ← Finset.sum_add_distrib, ← h0]
       refine Finset.sum_congr rfl fun m _ => ?_
-      rw [hA_agree (m ^ 2), coeff_add_monomial_pow Aprev hAprev0 (PowerSeries.coeff N A) N (by omega) (m ^ 2)]
+      rw [hA_agree (m ^ 2), coeff_add_monomial_pow Aprev hAprev0 (coeff N A) N (by omega) (m ^ 2)]
       ring
     -- Last term `m = N`: `(N - 1)! / N! * [X^N] B^(N^2) = (1 / N) * [X^N] B^(N^2)`!
-    have hdvd_last : (N : ℤ) ∣ PowerSeries.coeff N (B ^ (N ^ 2)) := by
+    have hdvd_last : (N : ℤ) ∣ coeff N (B ^ (N ^ 2)) := by
       have h1 := dvd_mul_coeff_pow_int B (N ^ 2) N (by nlinarith) (by omega)
-      have h1' : (N : ℤ) * (N : ℤ) ∣ (N : ℤ) * PowerSeries.coeff N (B ^ (N ^ 2)) := by
+      have h1' : (N : ℤ) * (N : ℤ) ∣ (N : ℤ) * coeff N (B ^ (N ^ 2)) := by
         convert h1 using 1; push_cast; ring
       have hN0 : (N : ℤ) ≠ 0 := by omega
       obtain ⟨c, hc⟩ := h1'
@@ -195,18 +197,18 @@ theorem main_proof :
     obtain ⟨c_last, hc_last⟩ := hdvd_last
     have hsum_int : ∃ S : ℤ,
         ((Nat.factorial (N - 1) : ℕ) : ℚ) *
-          ∑ m ∈ Finset.Icc 1 N, PowerSeries.coeff N (Aprev ^ (m ^ 2)) / ((Nat.factorial m : ℕ) : ℚ) = (S : ℚ) := by
+          ∑ m ∈ Finset.Icc 1 N, coeff N (Aprev ^ (m ^ 2)) / ((Nat.factorial m : ℕ) : ℚ) = (S : ℚ) := by
       have hIcc : Finset.Icc 1 N = insert N (Finset.Icc 1 (N - 1)) := by
         ext x; simp only [Finset.mem_Icc, Finset.mem_insert]; omega
       have hnot : N ∉ Finset.Icc 1 (N - 1) := by simp; omega
       rw [hIcc, Finset.sum_insert hnot, mul_add, Finset.mul_sum]
       have hrest : ∀ m ∈ Finset.Icc 1 (N - 1),
           ∃ z : ℤ, ((Nat.factorial (N - 1) : ℕ) : ℚ) *
-            (PowerSeries.coeff N (Aprev ^ (m ^ 2)) / ((Nat.factorial m : ℕ) : ℚ)) = (z : ℚ) := by
+            (coeff N (Aprev ^ (m ^ 2)) / ((Nat.factorial m : ℕ) : ℚ)) = (z : ℚ) := by
         intro m hm
         have hle : m ≤ N - 1 := (Finset.mem_Icc.mp hm).2
         obtain ⟨q, hq⟩ := Nat.factorial_dvd_factorial hle
-        refine ⟨(q : ℤ) * PowerSeries.coeff N (B ^ (m ^ 2)), ?_⟩
+        refine ⟨(q : ℤ) * coeff N (B ^ (m ^ 2)), ?_⟩
         rw [hB (m ^ 2) N, hq]
         have hfm : ((Nat.factorial m : ℕ) : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero m)
         push_cast; field_simp [hfm]
@@ -236,19 +238,19 @@ theorem main_proof :
           Even.neg_one_pow ⟨N - 1, by ring⟩]
       ring
     have h1 : (-1 : ℚ) ^ N * ((Nat.factorial (N - 1) : ℕ) : ℚ) *
-        (PowerSeries.coeff N A * ((-1 : ℚ) ^ (N - 1) / ((Nat.factorial (N - 1) : ℕ) : ℚ))) =
-        -PowerSeries.coeff N A := by
+        (coeff N A * ((-1 : ℚ) ^ (N - 1) / ((Nat.factorial (N - 1) : ℕ) : ℚ))) =
+        -coeff N A := by
       have : ((Nat.factorial (N - 1) : ℕ) : ℚ) * ((-1 : ℚ) ^ (N - 1) / ((Nat.factorial (N - 1) : ℕ) : ℚ)) =
           (-1 : ℚ) ^ (N - 1) := by field_simp [hf0]
       calc (-1 : ℚ) ^ N * ((Nat.factorial (N - 1) : ℕ) : ℚ) *
-            (PowerSeries.coeff N A * ((-1 : ℚ) ^ (N - 1) / ((Nat.factorial (N - 1) : ℕ) : ℚ)))
-        _ = PowerSeries.coeff N A * ((-1 : ℚ) ^ N * (((Nat.factorial (N - 1) : ℕ) : ℚ) *
+            (coeff N A * ((-1 : ℚ) ^ (N - 1) / ((Nat.factorial (N - 1) : ℕ) : ℚ)))
+        _ = coeff N A * ((-1 : ℚ) ^ N * (((Nat.factorial (N - 1) : ℕ) : ℚ) *
               ((-1 : ℚ) ^ (N - 1) / ((Nat.factorial (N - 1) : ℕ) : ℚ)))) := by ring
-        _ = PowerSeries.coeff N A * ((-1 : ℚ) ^ N * (-1 : ℚ) ^ (N - 1)) := by rw [this]
-        _ = -PowerSeries.coeff N A := by rw [hsign]; ring
+        _ = coeff N A * ((-1 : ℚ) ^ N * (-1 : ℚ) ^ (N - 1)) := by rw [this]
+        _ = -coeff N A := by rw [hsign]; ring
     rw [mul_add, h1] at hcoeff_eq
     have h2 : (-1 : ℚ) ^ N * ((Nat.factorial (N - 1) : ℕ) : ℚ) *
-        ∑ m ∈ Finset.Icc 1 N, PowerSeries.coeff N (Aprev ^ (m ^ 2)) / ((Nat.factorial m : ℕ) : ℚ) =
+        ∑ m ∈ Finset.Icc 1 N, coeff N (Aprev ^ (m ^ 2)) / ((Nat.factorial m : ℕ) : ℚ) =
         ((-1 : ℤ) ^ N * S : ℤ) := by
       rw [mul_assoc, hS]; push_cast; ring
     linarith

@@ -7,19 +7,6 @@ open OMA.R_Erdos1052_erdos_1052_R1
 
 namespace MediumComplement
 
-theorem simple_mod_three {n p : ℕ} (hn : Erdos1052.IsUnitaryPerfect n)
-    (h5 : 5 ∈ n.primeFactors) (he5 : n.factorization 5 = 1)
-    (hp : p ∈ n.primeFactors) (hep : n.factorization p = 1) (hne : p ≠ 5)
-    (h9 : ¬9 ∣ n) : p % 3 ≠ 2 := by
-  intro hr
-  have hsub : ({p,5} : Finset ℕ) ⊆ n.primeFactors := by
-    simpa only [Finset.insert_subset_iff, Finset.singleton_subset_iff] using And.intro hp h5
-  have hd := Finset.prod_dvd_prod_of_subset _ _ (fun t => 1+t^n.factorization t) hsub
-  rw [Finset.prod_insert (by simpa using hne), Finset.prod_singleton, hep, he5,
-    pow_one, pow_one, prod_eq_two_mul hn] at hd
-  exact h9 ((by decide : Nat.Coprime 9 2).dvd_of_dvd_mul_left
-    ((Nat.mul_dvd_mul (by omega : 3 ∣ 1+p) (by decide : 3 ∣ 1+5)).trans hd))
-
 theorem simple_residue_one {n p : ℕ} {S : Finset ℕ}
     (hn : Erdos1052.IsUnitaryPerfect n)
     (hS : ∀ q, q ∈ S ↔ q.Prime ∧ q ≠ 2 ∧ q ^ 2 ∣ n)
@@ -42,7 +29,15 @@ theorem simple_residue_one {n p : ℕ} {S : Finset ℕ}
       omega
     omega
   have hm5 := Nat.mem_primeFactors.mpr ⟨Nat.prime_five, h5, hn0⟩
-  have hr2 := simple_mod_three hn hm5 he5 hp he (by omega) h9
+  have hr2 : p % 3 ≠ 2 := by
+    intro hr
+    have hsub : ({p,5} : Finset ℕ) ⊆ n.primeFactors := by
+      simpa only [Finset.insert_subset_iff, Finset.singleton_subset_iff] using And.intro hp hm5
+    have hd := Finset.prod_dvd_prod_of_subset _ _ (fun t => 1+t^n.factorization t) hsub
+    rw [Finset.prod_insert (by simp only [Finset.mem_singleton]; omega), Finset.prod_singleton, he, he5,
+      pow_one, pow_one, prod_eq_two_mul hn] at hd
+    exact h9 ((by decide : Nat.Coprime 9 2).dvd_of_dvd_mul_left
+      ((Nat.mul_dvd_mul (by omega : 3 ∣ 1+p) (by decide : 3 ∣ 1+5)).trans hd))
   have hr0 : p % 3 ≠ 0 := by
     intro hz
     have hd : 3 ∣ p := Nat.dvd_of_mod_eq_zero hz
@@ -69,4 +64,3 @@ theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H2_R1_H1_R1_H1_R1_H2_
   refine ⟨0, ?_⟩
   intro n hn _ S hS hlo _ _ _ h5 _ _ _ _ _ _ _ _ _ _ _ _
   rw [MediumComplement.complement_count_zero _ hn hS (fun q hq => (hlo q hq).1) h5]
-

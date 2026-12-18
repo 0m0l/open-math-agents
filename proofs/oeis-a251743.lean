@@ -1,5 +1,7 @@
 import OMAStatements.S_oeis_a251743
 
+open PowerSeries
+
 namespace OMA.S_oeis_a251743
 
 theorem choose_pow (n : ℕ) : Nat.choose (2 ^ (n + 1)) 2 + 2 ^ n = 2 ^ n * 2 ^ (n + 1) := by
@@ -37,9 +39,9 @@ theorem gform (n : ℕ) : (a n : ℚ) = (3 * 2 ^ n + 2 * 4 ^ n - 5) / 3 := by
 
 theorem zform (n : ℕ) : (3 * a n + 5 : ℤ) = 3 * 2 ^ n + 2 * 4 ^ n := by exact_mod_cast key n
 
-theorem coeffG (m : ℕ) : PowerSeries.coeff m G = (3 * 2 ^ m + 2 * 4 ^ m - 5) / 3 := by
+theorem coeffG (m : ℕ) : coeff m G = (3 * 2 ^ m + 2 * 4 ^ m - 5) / 3 := by
   unfold G
-  rw [PowerSeries.coeff_mk]
+  rw [coeff_mk]
   split_ifs with h
   · subst h; norm_num
   · exact gform m
@@ -68,26 +70,26 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a251743.main := by
     have z4 := zform (m + 4)
     simp only [pow_succ] at z0 z1 z2 z3 z4
     linarith
-  · have h8 : (PowerSeries.C (8 : ℚ)) = 8 := map_ofNat _ 8
-    have h14 : (PowerSeries.C (14 : ℚ)) = 14 := map_ofNat _ 14
-    have h7 : (PowerSeries.C (7 : ℚ)) = 7 := map_ofNat _ 7
-    have h3 : (PowerSeries.C (3 : ℚ)) = 3 := map_ofNat _ 3
-    have hL : G * ((PowerSeries.X - 1) * (2 * PowerSeries.X - 1) * (4 * PowerSeries.X - 1))
-        = PowerSeries.C 8 * (G * PowerSeries.X ^ 3) - PowerSeries.C 14 * (G * PowerSeries.X ^ 2)
-          + PowerSeries.C 7 * (G * PowerSeries.X ^ 1) - G := by
+  · have h8 : (C (8 : ℚ)) = 8 := map_ofNat _ 8
+    have h14 : (C (14 : ℚ)) = 14 := map_ofNat _ 14
+    have h7 : (C (7 : ℚ)) = 7 := map_ofNat _ 7
+    have h3 : (C (3 : ℚ)) = 3 := map_ofNat _ 3
+    have hL : G * ((X - 1) * (2 * X - 1) * (4 * X - 1))
+        = C 8 * (G * X ^ 3) - C 14 * (G * X ^ 2)
+          + C 7 * (G * X ^ 1) - G := by
       rw [h8, h14, h7]; ring
-    have hR : PowerSeries.X * (8 * PowerSeries.X - 3 : PowerSeries ℚ)
-        = PowerSeries.C 8 * PowerSeries.X ^ 2 - PowerSeries.C 3 * PowerSeries.X ^ 1 := by
+    have hR : X * (8 * X - 3 : PowerSeries ℚ)
+        = C 8 * X ^ 2 - C 3 * X ^ 1 := by
       rw [h8, h3]; ring
     rw [hL, hR]
     ext n
-    simp only [map_sub, map_add, PowerSeries.coeff_C_mul, PowerSeries.coeff_mul_X_pow',
-      PowerSeries.coeff_X_pow, coeffG]
+    simp only [map_sub, map_add, coeff_C_mul, coeff_mul_X_pow',
+      coeff_X_pow, coeffG]
     rcases n with _ | _ | _ | n
     · norm_num
     · norm_num
     · norm_num
     · simp only [show ¬ (n + 1 + 1 + 1 < 3) from by omega, show n + 1 + 1 + 1 - 3 = n from by omega,
         show n + 1 + 1 + 1 - 2 = n + 1 from by omega, show n + 1 + 1 + 1 - 1 = n + 2 from by omega]
-      simp [PowerSeries.coeff_C, pow_succ]
+      simp [coeff_C, pow_succ]
       ring

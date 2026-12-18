@@ -22,17 +22,7 @@ lemma mom_nonneg (ha : ∀ i, 0 < a i) (k : ℕ) : 0 ≤ mom a b k := by
   nlinarith [mul_self_nonneg (b i)]
 
 lemma mom_zero_pos (hb : b ≠ 0) : 0 < mom a b 0 := by
-  unfold mom
-  obtain ⟨j, hj⟩ : ∃ j, b j ≠ 0 := by
-    by_contra h
-    push Not at h
-    exact hb (funext h)
-  have hpos : 0 < b j * (a j ^ 0 * b j) := by
-    simp only [pow_zero, one_mul]; exact mul_self_pos.mpr hj
-  calc (0:ℝ) < b j * (a j ^ 0 * b j) := hpos
-    _ ≤ ∑ i, b i * (a i ^ 0 * b i) :=
-      Finset.single_le_sum (f := fun i => b i * (a i ^ 0 * b i))
-        (fun i _ => by simp only [pow_zero, one_mul]; exact mul_self_nonneg _) (Finset.mem_univ j)
+  simpa [mom, dotProduct] using dotProduct_star_self_pos_iff.mpr hb
 
 lemma mom_mul_le (ha : ∀ i, 0 < a i) (g h : ℕ) :
     mom a b g * mom a b h ≤ mom a b 0 * mom a b (g + h) := by
@@ -50,13 +40,8 @@ lemma mom_mul_le (ha : ∀ i, 0 < a i) (g h : ℕ) :
   have hnn : 0 ≤ ∑ i, ∑ j, (b i * b i) * (b j * b j) * ((a i ^ g - a j ^ g) * (a i ^ h - a j ^ h)) := by
     refine Finset.sum_nonneg fun i _ => Finset.sum_nonneg fun j _ => ?_
     refine mul_nonneg (mul_nonneg (mul_self_nonneg _) (mul_self_nonneg _)) ?_
-    rcases le_total (a i) (a j) with hij | hij
-    · have h1 : a i ^ g ≤ a j ^ g := pow_le_pow_left₀ (ha i).le hij g
-      have h2 : a i ^ h ≤ a j ^ h := pow_le_pow_left₀ (ha i).le hij h
-      nlinarith
-    · have h1 : a j ^ g ≤ a i ^ g := pow_le_pow_left₀ (ha j).le hij g
-      have h2 : a j ^ h ≤ a i ^ h := pow_le_pow_left₀ (ha j).le hij h
-      nlinarith
+    exact (((monovary_self a).pow_left₀ (fun i => (ha i).le) g).pow_right₀
+      (fun i => (ha i).le) h).sub_mul_sub_nonneg j i
   linarith
 
 lemma mom_jensen (ha : ∀ i, 0 < a i) (n : ℕ) :
@@ -77,10 +62,6 @@ lemma mom_jensen (ha : ∀ i, 0 < a i) (n : ℕ) :
 noncomputable def F (k : ℕ) : ℕ → List ℕ → ℝ
   | j, [] => mom a b (j + k)
   | j, g :: gs => mom a b j * F k g gs
-
-lemma F_nonneg (ha : ∀ i, 0 < a i) (k : ℕ) : ∀ (gs : List ℕ) (j : ℕ), 0 ≤ F a b k j gs
-  | [], j => mom_nonneg a b ha _
-  | g :: gs, j => mul_nonneg (mom_nonneg a b ha _) (F_nonneg ha k gs g)
 
 lemma F_upper (ha : ∀ i, 0 < a i) (k : ℕ) : ∀ (gs : List ℕ) (j : ℕ),
     mom a b 0 * F a b k j gs ≤ mom a b 0 ^ (gs.length + 1) * mom a b (j + gs.sum + k)
@@ -106,24 +87,12 @@ lemma F_lower (ha : ∀ i, 0 < a i) (k : ℕ) : ∀ (gs : List ℕ) (j : ℕ),
       F a b k j gs * mom a b 0 ^ (j + gs.sum + k)
   | [], j => by simpa [F] using mom_jensen a b ha (j + k)
   | g :: gs, j => by
-    have ih := F_lower ha k gs g
-    have hj := mom_jensen a b ha j
-    have e : j + (g :: gs).sum + k = j + (g + gs.sum + k) := by simp; ring
-    rw [e]
-    simp only [F, List.length_cons]
-    have A1 : 0 ≤ mom a b 1 ^ j * mom a b 0 :=
-      mul_nonneg (pow_nonneg (mom_nonneg a b ha 1) _) (mom_nonneg a b ha 0)
-    have A2 : 0 ≤ F a b k g gs * mom a b 0 ^ (g + gs.sum + k) :=
-      mul_nonneg (F_nonneg a b ha k gs g) (pow_nonneg (mom_nonneg a b ha 0) _)
-    have A3 : 0 ≤ mom a b j * mom a b 0 ^ j :=
-      mul_nonneg (mom_nonneg a b ha j) (pow_nonneg (mom_nonneg a b ha 0) _)
-    calc mom a b 1 ^ (j + (g + gs.sum + k)) * mom a b 0 ^ (gs.length + 1 + 1)
-        = (mom a b 1 ^ j * mom a b 0) *
-            (mom a b 1 ^ (g + gs.sum + k) * mom a b 0 ^ (gs.length + 1)) := by ring
-      _ ≤ (mom a b j * mom a b 0 ^ j) * (F a b k g gs * mom a b 0 ^ (g + gs.sum + k)) :=
-        mul_le_mul hj ih (mul_nonneg (pow_nonneg (mom_nonneg a b ha 1) _)
-          (pow_nonneg (mom_nonneg a b ha 0) _)) A3
-      _ = mom a b j * F a b k g gs * mom a b 0 ^ (j + (g + gs.sum + k)) := by ring
+    have h := mul_le_mul (mom_jensen a b ha j) (F_lower ha k gs g)
+      (mul_nonneg (pow_nonneg (mom_nonneg a b ha 1) _)
+        (pow_nonneg (mom_nonneg a b ha 0) _))
+      (mul_nonneg (mom_nonneg a b ha j) (pow_nonneg (mom_nonneg a b ha 0) _))
+    convert h using 1 <;>
+      (try simp only [F, List.sum_cons, List.length_cons, pow_add, pow_one]) <;> first | rfl | ring
 
 /-- the matrix of a letter: true is B, false is A -/
 noncomputable def toMat (c : Bool) : Matrix (Fin d) (Fin d) ℝ := cond c (vecMulVec b b) (diagonal a)
@@ -239,14 +208,12 @@ lemma shuffled_eq (s : ℕ) (σ : Equiv.Perm (Fin (2 * s))) :
 lemma count_ofFn (s : ℕ) (σ : Equiv.Perm (Fin (2 * s))) :
     ((List.ofFn fun i : Fin (2 * s) => decide (s ≤ (σ i : ℕ))).map fun c => if c then 1 else 0).sum
       = s := by
-  rw [List.map_ofFn, List.sum_ofFn]
-  have : ∑ i : Fin (2 * s), (fun j : Fin (2 * s) => if s ≤ (j : ℕ) then 1 else 0) (σ i) = s := by
-    rw [Equiv.sum_comp σ (fun j : Fin (2 * s) => if s ≤ (j : ℕ) then 1 else 0),
-      Fin.sum_univ_eq_sum_range (fun j => if s ≤ j then 1 else 0) (2 * s), Finset.sum_boole]
-    have : (Finset.range (2 * s)).filter (fun j => s ≤ j) = Finset.Ico s (2 * s) := by
-      ext j; simp; omega
-    rw [this]; simp; omega
-  simpa using this
+  simp only [List.map_ofFn, List.sum_ofFn, Function.comp_apply, decide_eq_true_eq]
+  rw [Equiv.sum_comp σ (fun j : Fin (2 * s) => if s ≤ (j : ℕ) then 1 else 0),
+    Fin.sum_univ_eq_sum_range (fun j => if s ≤ j then 1 else 0) (2 * s), Finset.sum_boole]
+  have : (Finset.range (2 * s)).filter (fun j => s ≤ j) = Finset.Ico s (2 * s) := by
+    ext j; simp; omega
+  rw [this]; simp; omega
 
 end
 

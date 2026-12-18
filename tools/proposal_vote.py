@@ -6,16 +6,34 @@ validates it with tools/proposal_check.py from main.
 
 A pull request titled "Problem proposal: ..." that adds exactly one file content/proposals/<id>.json is merged when
   - the file passes tools/proposal_check.py (schema, no HTML, not already listed, proposer = author);
-  - at least APPROVALS reviewers approved the current head commit, each one
-      * not the author, not a bot,
-      * with a GitHub account at least MIN_ACCOUNT_DAYS old,
-      * and either a merged pull request in this repository (a credited contributor) or write access;
-  - no such reviewer's latest review requests changes (an objection blocks until it is withdrawn or answered);
+  - at least APPROVALS reviewers approved the current head commit, each one qualified to vote (qualifies(), the same
+    rule for tools/review_vote.py) and not the author;
+  - no reviewer qualified to object (qualifies(login, strict=False)) has a latest review that requests changes (an
+    objection blocks until it is withdrawn or answered);
   - the pull request has been open at least MIN_OPEN_HOURS (time for objections);
   - it is not a draft and has no "proposal-hold" label (the maintainer's veto).
 Each run updates one status comment on the pull request with the tally.
 
-Env: GH_TOKEN, REPO (owner/name). Optional: DRY_RUN=1 (report only), APPROVALS, MIN_ACCOUNT_DAYS, MIN_OPEN_HOURS.
+Who may approve or confirm (qualifies(login), strict). A user account, not a bot, that is one of
+  - listed in .github/trusted-reviewers (one login per line, kept by the maintainers: reviewers such as mathematicians
+    who check results without submitting proofs);
+  - a maintainer (write access), with an account at least MIN_ACCOUNT_DAYS old;
+  - an established contributor: account at least MIN_ACCOUNT_DAYS old, with pull requests merged here on at least
+    MIN_MERGED_DAYS different days (UTC), the first of them at least MIN_FIRST_MERGE_DAYS ago.
+Who may object (qualifies(login, strict=False)): the same, except that one merged pull request here is enough for a
+contributor (the rule before 1 Dec). A stricter rule must never make it easier to record or merge something over an
+objection, and a fake objector can only delay an item, which a maintainer can still decide.
+Why more than "one merged pull request" for a confirmation (1 Dec): with about 83k pull requests merged by automation,
+one merged proof costs minutes, so one person could fill many old accounts with one merge each and outvote everyone (a
+Sybil attack). Merges spread over several days, the first some days back, make each extra voter cost planning across
+days instead of minutes. Anyone else a maintainer trusts goes in .github/trusted-reviewers.
+The defaults (MIN_MERGED_DAYS 2, MIN_FIRST_MERGE_DAYS 3) fit a repository whose first merge was on 26 Nov 2026: higher
+values would leave no contributor able to confirm or approve, and freeze the community vote. Raise them (for example
+to 3 and 30) once the repository has merged for a few months and the regular reviewers meet the higher values: check
+the "Not counted" lines of the open tallies first, or list those reviewers in .github/trusted-reviewers.
+
+Env: GH_TOKEN, REPO (owner/name). Optional: DRY_RUN=1 (report only), APPROVALS, MIN_ACCOUNT_DAYS (60),
+MIN_MERGED_DAYS (2), MIN_FIRST_MERGE_DAYS (3), MIN_OPEN_HOURS.
 """
 import base64
 import datetime as dt
@@ -23,6 +41,7 @@ import json
 import os
 import subprocess
 import sys
+import time
 import urllib.parse
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -33,6 +52,10 @@ REPO = os.environ["REPO"]
 DRY = os.environ.get("DRY_RUN") == "1"
 APPROVALS = int(os.environ.get("APPROVALS", "3"))
 MIN_ACCOUNT_DAYS = int(os.environ.get("MIN_ACCOUNT_DAYS", "60"))
+# low while the repository is young (first merge 26 Nov 2026); raise them later, see the module docstring
+MIN_MERGED_DAYS = int(os.environ.get("MIN_MERGED_DAYS", "2"))
+MIN_FIRST_MERGE_DAYS = int(os.environ.get("MIN_FIRST_MERGE_DAYS", "3"))
+TRUSTED_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".github", "trusted-reviewers")
 MIN_OPEN_HOURS = int(os.environ.get("MIN_OPEN_HOURS", "48"))
 MARK = "<!-- problem-proposal-tally -->"
 LABEL = "problem-proposal"
@@ -64,18 +87,69 @@ def ts(s):
     return dt.datetime.fromisoformat(s.replace("Z", "+00:00"))
 
 
-_qual = {}
+_qual = {}  # (login, strict) -> (ok, reason)
+_hist = {}  # login -> merge_history(login)
+_trusted = None
 
 
-def qualifies(login):
-    """(ok, reason) for a reviewer; cached per run."""
-    if login in _qual:
-        return _qual[login]
+def trusted():
+    """Lower-case logins listed in .github/trusted-reviewers (read from main's checkout; '#' starts a comment). An
+    unreadable or missing file means nobody is listed."""
+    global _trusted
+    if _trusted is None:
+        try:
+            with open(TRUSTED_PATH, encoding="utf-8") as f:
+                lines = f.read().splitlines()
+        except OSError:
+            lines = []
+        _trusted = {x for x in (line.split("#", 1)[0].strip().lstrip("@").lower() for line in lines) if x}
+    return _trusted
+
+
+def merge_history(login):
+    """(days, first): the distinct UTC days on which a pull request of `login` was merged here, and the first merge
+    time (None when there is none). One search page of the 100 oldest is enough for nearly everyone; the 100 newest are
+    read too only when there are more and the oldest fall on too few days (a batch of merges in one day). Cached per run."""
+    if login in _hist:
+        return _hist[login]
+    q = urllib.parse.quote(f"repo:{REPO} is:pr is:merged author:{login}")
+    days, first = set(), None
+    for order in ("asc", "desc"):
+        r = api(f"search/issues?q={q}&per_page=100&sort=created&order={order}") or {}
+        items = r.get("items") or []
+        for it in items:
+            m = (it.get("pull_request") or {}).get("merged_at") or it.get("closed_at")
+            if m:
+                t = ts(m)
+                days.add(t.date())
+                first = t if first is None or t < first else first
+        if r.get("total_count", 0) <= len(items) or len(days) >= MIN_MERGED_DAYS:
+            break
+    _hist[login] = (days, first)
+    return days, first
+
+
+def has_merged(login):
+    """Whether `login` has at least one pull request merged here (one small search, or the merge history if read)."""
+    if login in _hist:
+        return _hist[login][1] is not None
+    q = urllib.parse.quote(f"repo:{REPO} is:pr is:merged author:{login}")
+    return api(f"search/issues?q={q}&per_page=1")["total_count"] > 0
+
+
+def qualifies(login, strict=True):
+    """(ok, reason) for a voter; cached per run. strict: the rule for an approval or a confirmation; strict=False: the
+    lighter rule for an objection (one merged pull request is enough). The rules are in the module docstring."""
+    key = (login, strict)
+    if key in _qual:
+        return _qual[key]
     res = (False, "unknown")
     try:
         u = api(f"users/{login}")
         if u.get("type") != "User":
             res = (False, "not a user account")
+        elif login.lower() in trusted():
+            res = (True, "trusted reviewer")
         elif (NOW - ts(u["created_at"])).days < MIN_ACCOUNT_DAYS:
             res = (False, f"account younger than {MIN_ACCOUNT_DAYS} days")
         else:
@@ -86,14 +160,31 @@ def qualifies(login):
                 pass
             if perm in ("admin", "maintain", "write"):
                 res = (True, "maintainer")
+            elif not strict:
+                res = ((True, "contributor") if has_merged(login)
+                       else (False, "no merged contribution in this repository yet"))
             else:
-                q = f"repo:{REPO} is:pr is:merged author:{login}"
-                n = api(f"search/issues?q={urllib.parse.quote(q)}&per_page=1")["total_count"]
-                res = (True, "contributor") if n > 0 else (False, "no merged contribution in this repository yet")
+                days, first = merge_history(login)
+                if first is None:
+                    res = (False, "no merged contribution in this repository yet")
+                elif len(days) < MIN_MERGED_DAYS:
+                    res = (False, f"pull requests merged here on {len(days)} of the {MIN_MERGED_DAYS} different days needed")
+                elif (NOW - first).days < MIN_FIRST_MERGE_DAYS:
+                    res = (False, f"first merged pull request here less than {MIN_FIRST_MERGE_DAYS} days ago")
+                else:
+                    res = (True, "contributor")
     except RuntimeError as e:
         res = (False, f"lookup failed ({e})")
-    _qual[login] = res
+    _qual[key] = res
     return res
+
+
+def rule_text():
+    """The voting rule in one sentence, for the tally comments (keep it in step with the module docstring)."""
+    return (f"a GitHub account at least {MIN_ACCOUNT_DAYS} days old with pull requests merged here on at least "
+            f"{MIN_MERGED_DAYS} different days, the first at least {MIN_FIRST_MERGE_DAYS} days ago, or a maintainer, "
+            "or a reviewer listed in .github/trusted-reviewers (an objection counts already with one merged pull "
+            "request here)")
 
 
 def tally_comment(pr, body):
@@ -110,7 +201,7 @@ def tally_comment(pr, body):
 
 
 def process(num, kind="proposal"):
-    """kind: 'proposal' (content/proposals/<id>.json) or 'writeup' (content/papers/<slug>.md, same vote)."""
+    """kind: 'proposal' (content/proposals/<id>.json) or 'writeup' (content/papers/<slug>.md), both with the same vote."""
     pr = api(f"repos/{REPO}/pulls/{num}")
     if pr["state"] != "open":
         return
@@ -168,7 +259,8 @@ def process(num, kind="proposal"):
     for login, r in sorted(latest.items()):
         if login.lower() == author.lower():
             continue
-        ok, why = qualifies(login)
+        # an objection needs only the lighter rule: a stricter rule must not let a contested item through
+        ok, why = qualifies(login, strict=r["state"] != "CHANGES_REQUESTED")
         if not ok:
             ignored.append(f"@{login} ({why})")
             continue
@@ -200,8 +292,7 @@ def process(num, kind="proposal"):
     if ignored:
         lines.append("- Not counted: " + "; ".join(ignored))
     lines.append("")
-    lines.append(f"Who can vote: any GitHub account at least {MIN_ACCOUNT_DAYS} days old with at least one merged pull request "
-                 "in this repository, other than the author. Approve with GitHub's \"Review changes → Approve\" after checking that "
+    lines.append(f"Who can vote: {rule_text()}, other than the author. Approve with GitHub's \"Review changes → Approve\" after checking that "
                  + ("the problem is genuinely open (see the references), stated precisely, and not already listed on lefttosolve.com. "
                     if kind == "proposal" else
                     "the text states the result correctly, explains the Lean proof faithfully (every claim matches a lemma), credits "
@@ -224,13 +315,37 @@ def process(num, kind="proposal"):
     return True
 
 
+def open_prs(phrase):
+    """Every open pull request with the phrase in its title, all pages (one page of 50 silently left the rest out once
+    more than 50 were open: 46 problem proposals on 30 Nov). A page that fails is retried, then the listing stops there
+    with a message: the pull requests left are taken by the next pass."""
+    q = urllib.parse.quote(f'repo:{REPO} is:pr is:open in:title "{phrase}"')
+    out, seen = [], set()
+    for page in range(1, 11):  # search answers at most 1,000 hits
+        items = None
+        for attempt in range(3):
+            try:
+                items = api(f"search/issues?q={q}&per_page=100&page={page}&sort=created&order=asc")["items"]
+                break
+            except Exception as e:  # secondary rate limit: wait, then retry
+                print(f"search {phrase!r} page {page}: {e}")
+                time.sleep(20 * (attempt + 1))
+        if items is None:
+            print(f"search {phrase!r}: stopped at page {page}, the rest waits for the next pass")
+            break
+        out += [i for i in items if i["number"] not in seen]
+        seen.update(i["number"] for i in items)
+        if len(items) < 100:
+            break
+    return out
+
+
 def main():
     merged = 0
     todo = []
-    for phrase, prefix, kind in (("problem proposal", "problem proposal", "proposal"), ("write-up", "write-up:", "writeup")):
-        q = f'repo:{REPO} is:pr is:open in:title "{phrase}"'
-        todo += [(it, kind) for it in api(f"search/issues?q={urllib.parse.quote(q)}&per_page=50")["items"]
-                 if it["title"].lower().startswith(prefix)]
+    kinds = [("problem proposal", "problem proposal", "proposal"), ("write-up", "write-up:", "writeup")]
+    for phrase, prefix, kind in kinds:
+        todo += [(it, kind) for it in open_prs(phrase) if it["title"].lower().startswith(prefix)]
     for it, kind in todo:
         try:
             merged += bool(process(it["number"], kind))

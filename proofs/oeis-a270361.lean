@@ -10,8 +10,6 @@ then m = m' because both are below p, hence q = q'. Otherwise p divides m + m', 
 0 < m + m' < 2p gives m + m' = p, which is impossible: m + m' is even and p is odd.
 -/
 
-namespace OMA.P270361
-
 lemma key (p q m : ℕ) (hp : p.Prime) (ho : Odd p) (hq : q.Prime) (hqo : Odd q) (hqp : q < p)
     (hm : p * q - 1 = m * m) : Even m ∧ m < p ∧ p * q = m * m + 1 := by
   have h1 : p * q = m * m + 1 := by
@@ -25,8 +23,7 @@ lemma key (p q m : ℕ) (hp : p.Prime) (ho : Odd p) (hq : q.Prime) (hqo : Odd q)
   · by_contra hge
     nlinarith [Nat.mul_le_mul (not_lt.1 hge) (not_lt.1 hge), Nat.mul_lt_mul_of_pos_left hqp hp.pos]
 
-lemma main' : ∀ p : ℕ, p.Prime → Odd p →
-    {q : ℕ | q.Prime ∧ Odd q ∧ q < p ∧ IsSquare (p * q - 1)}.Subsingleton := by
+theorem OMA.solution : type_of% @OMA.S_oeis_a270361.main := by
   intro p hp ho q ⟨hq, hqo, hqp, m, hm⟩ q' ⟨hq', hqo', hqp', m', hm'⟩
   obtain ⟨he, hl, h1⟩ := key p q m hp ho hq hqo hqp hm
   obtain ⟨he', hl', h1'⟩ := key p q' m' hp ho hq' hqo' hqp' hm'
@@ -58,7 +55,3 @@ lemma main' : ∀ p : ℕ, p.Prime → Odd p →
       · rfl
     subst hk1
     omega
-
-end OMA.P270361
-
-theorem OMA.solution : type_of% @OMA.S_oeis_a270361.main := OMA.P270361.main'

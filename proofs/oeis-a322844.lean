@@ -4,7 +4,11 @@ import Mathlib.Tactic
 /-!
 OEIS A322844, https://oeis.org/A322844/internal, asks for the principal
 minor sums of the matrix from OEIS A317614. The formal statement uses
-zero-based indices. Proof credit: @grp06.
+zero-based indices. Original proof and rank-two argument: @grp06.
+Paired centered-moment simplification: @follperson with OpenAI Codex.
+
+Pairing consecutive indices makes the centered moment m*A-B increase by
+1-2*n*m². This single induction supplies both parity cases.
 -/
 
 namespace OMA.S_oeis_a322844
@@ -93,96 +97,68 @@ private theorem prefix_identity (n r : ℕ) :
     simp only [momentA, momentB, momentE, momentJ, Finset.sum_range_succ]
     ring
 
-private theorem even_moments (n m : ℕ) :
-    momentA n (2 * m) = 2 * (n : ℚ) * (m : ℚ)^2 + m ∧
-    momentB n (2 * m) =
-      8 * (n : ℚ) * ((m : ℚ) - 1) * m * (2 * (m : ℚ) - 1) / 6 +
-      (6 * (n : ℚ) + 2) * m * ((m : ℚ) - 1) / 2 + 2 * (n : ℚ) * m ∧
-    momentE (2 * m) = 0 ∧ momentJ (2 * m) = -(m : ℚ) := by
+private theorem paired_moments (n m : ℕ) :
+    momentA n (2*m) = 2 * (n : ℚ) * (m : ℚ)^2 + m ∧
+    momentE (2*m) = 0 ∧ momentJ (2*m) = -(m : ℚ) ∧
+    (m : ℚ) * momentA n (2*m) - momentB n (2*m) =
+      m - (n : ℚ) * m * (m-1) * (2*m-1) / 3 := by
   induction m with
   | zero => norm_num [momentA, momentB, momentE, momentJ]
   | succ m ih =>
-    obtain ⟨ha, hb, he, hj⟩ := ih
-    have hsplit (f : ℕ → ℚ) :
-        (∑ i ∈ Finset.range (2 * (m + 1)), f i) =
-          (∑ i ∈ Finset.range (2 * m), f i) + f (2 * m) + f (2 * m + 1) := by
-      rw [show 2 * (m + 1) = (2 * m + 1) + 1 by omega,
+    obtain ⟨ha, he, hj, hd⟩ := ih
+    have hs (f : ℕ → ℚ) :
+        (∑ i ∈ Finset.range (2 * (m+1)), f i) =
+          (∑ i ∈ Finset.range (2*m), f i) + f (2*m) + f (2*m+1) := by
+      rw [show 2*(m+1) = (2*m+1)+1 by omega,
         Finset.sum_range_succ, Finset.sum_range_succ]
-    have hEven : (2 * m) % 2 = 0 := by omega
-    have hOdd : (2 * m + 1) % 2 ≠ 0 := by omega
-    simp only [momentA] at ha
-    simp only [momentB] at hb
-    simp only [momentE] at he
-    simp only [momentJ] at hj
+    have hEven : (2*m) % 2 = 0 := by omega
+    have hOdd : (2*m+1) % 2 ≠ 0 := by omega
+    simp only [momentA, momentB, momentE, momentJ] at *
+    simp only [alpha, epsilon] at ha he hj hd
+    simp only [hs, alpha, epsilon, hEven, hOdd, if_true, if_false]
+    push_cast
     refine ⟨?_, ?_, ?_, ?_⟩
-    · rw [momentA, hsplit (alpha n), ha]
-      simp only [alpha, hEven, hOdd, if_true, if_false] <;> push_cast <;> ring
-    · rw [momentB, hsplit (fun i => (i : ℚ) * alpha n i), hb]
-      simp only [alpha, hEven, hOdd, if_true, if_false] <;> push_cast <;> ring
-    · rw [momentE, hsplit epsilon, he]
-      simp only [epsilon, hEven, hOdd, if_true, if_false] <;> ring
-    · rw [momentJ, hsplit (fun i => (i : ℚ) * epsilon i), hj]
-      simp only [epsilon, hEven, hOdd, if_true, if_false] <;> push_cast <;> ring
-
-private theorem odd_moments (n m : ℕ) :
-    momentA n (2 * m + 1) =
-      2 * (n : ℚ) * (m : ℚ)^2 + m + (2 * (n : ℚ) * m + 1) ∧
-    momentB n (2 * m + 1) =
-      8 * (n : ℚ) * ((m : ℚ) - 1) * m * (2 * (m : ℚ) - 1) / 6 +
-      (6 * (n : ℚ) + 2) * m * ((m : ℚ) - 1) / 2 + 2 * (n : ℚ) * m +
-      (2 * (m : ℚ)) * (2 * (n : ℚ) * m + 1) ∧
-    momentE (2 * m + 1) = 1 ∧ momentJ (2 * m + 1) = (m : ℚ) := by
-  obtain ⟨ha, hb, he, hj⟩ := even_moments n m
-  have hEven : (2 * m) % 2 = 0 := by omega
-  simp only [momentA] at ha
-  simp only [momentB] at hb
-  simp only [momentE] at he
-  simp only [momentJ] at hj
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · rw [momentA, Finset.sum_range_succ, ha]
-    simp only [alpha, hEven, if_true] <;> push_cast <;> ring
-  · rw [momentB, Finset.sum_range_succ, hb]
-    simp only [alpha, hEven, if_true] <;> push_cast <;> ring
-  · rw [momentE, Finset.sum_range_succ, he]
-    simp [epsilon, hEven]
-  · rw [momentJ, Finset.sum_range_succ, hj]
-    simp only [epsilon, hEven, if_true] <;> push_cast <;> ring
+    · rw [ha]; ring
+    · simpa using he
+    · rw [hj]; ring
+    · linear_combination hd + ha
 
 private theorem two_trace_abs (n : ℕ) (hn : 1 < n) :
     |principalTwo n| = formula n := by
   have hprefix : principalTwo n = momentA n n * momentJ n -
       momentB n n * momentE n := prefix_identity n n
+  obtain ⟨ha, he, hj, hd⟩ := paired_moments n (n/2)
   by_cases hp : n % 2 = 0
-  · have hshape : n = 2 * (n / 2) := by omega
-    obtain ⟨ha, hb, he, hj⟩ := even_moments n (n / 2)
-    rw [← hshape] at ha hb he hj
-    have hvalue : principalTwo n = -((n : ℚ)^2 * (1 + (n : ℚ)^2) / 4) := by
-      rw [hprefix, ha, hb, he, hj]
-      have hc : (n : ℚ) = 2 * ((n / 2 : ℕ) : ℚ) := by exact_mod_cast hshape
-      generalize (n / 2 : ℕ) = m at hc ⊢
+  · have hshape : n = 2*(n/2) := by omega
+    rw [← hshape] at ha he hj hd
+    have hc : (n : ℚ) = 2*((n/2 : ℕ) : ℚ) := by exact_mod_cast hshape
+    have hv : principalTwo n = -((n : ℚ)^2 * (1+(n : ℚ)^2)/4) := by
+      rw [hprefix, ha, he, hj]
       rw [hc]
       ring
-    have hnonneg : 0 ≤ (n : ℚ)^2 * (1 + (n : ℚ)^2) / 4 := by positivity
-    rw [hvalue, abs_of_nonpos (neg_nonpos.mpr hnonneg), neg_neg, formula, hp]
-    push_cast <;> ring
+    rw [hv, abs_of_nonpos (neg_nonpos.mpr (by positivity)), neg_neg, formula, hp]
+    push_cast; ring
   · have hmod : n % 2 = 1 := by omega
-    have hshape : n = 2 * (n / 2) + 1 := by omega
-    obtain ⟨ha, hb, he, hj⟩ := odd_moments n (n / 2)
-    rw [← hshape] at ha hb he hj
-    have hvalue : principalTwo n = -((n : ℚ)^2 * ((n : ℚ)^2 - 1) / 12) := by
-      rw [hprefix, ha, hb, he, hj]
-      have hc : (n : ℚ) = 2 * ((n / 2 : ℕ) : ℚ) + 1 := by exact_mod_cast hshape
-      generalize (n / 2 : ℕ) = m at hc ⊢
-      rw [hc]
+    have hshape : n = 2*(n/2)+1 := by omega
+    have hc : (n : ℚ) = 2*((n/2 : ℕ) : ℚ)+1 := by exact_mod_cast hshape
+    have ho : momentA n (2*(n/2)+1) * momentJ (2*(n/2)+1) -
+        momentB n (2*(n/2)+1) * momentE (2*(n/2)+1) =
+        -(n : ℚ) * (n/2 : ℕ) * ((n/2 : ℕ)+1) * (2*(n/2 : ℕ)+1) / 3 := by
+      simp only [momentA, momentB, momentE, momentJ] at ha he hj hd ⊢
+      simp only [Finset.sum_range_succ, alpha, epsilon,
+        show (2*(n/2)) % 2 = 0 by omega, if_true]
+      simp only [alpha, epsilon] at ha he hj hd
+      rw [he, hj]
+      push_cast
+      linear_combination hd
+    rw [← hshape] at ho
+    have hv : principalTwo n = -((n : ℚ)^2 * ((n : ℚ)^2-1)/12) := by
+      rw [hprefix, ho, hc]
       ring
-    have hOne : (1 : ℚ) ≤ (n : ℚ) := by exact_mod_cast (show 1 ≤ n by omega)
-    have hSquare : 0 ≤ (n : ℚ)^2 - 1 := by
-      have hprod := mul_nonneg (sub_nonneg.mpr hOne) (show 0 ≤ (n : ℚ) + 1 by positivity)
-      nlinarith only [hprod]
-    have hnonneg : 0 ≤ (n : ℚ)^2 * ((n : ℚ)^2 - 1) / 12 :=
-      div_nonneg (mul_nonneg (sq_nonneg _) hSquare) (by norm_num)
-    rw [hvalue, abs_of_nonpos (neg_nonpos.mpr hnonneg), neg_neg, formula, hmod]
-    push_cast <;> ring
+    have hOne : (1 : ℚ) ≤ n := by exact_mod_cast (show 1 ≤ n by omega)
+    have hsq : 0 ≤ (n : ℚ)^2-1 := by nlinarith
+    rw [hv, abs_of_nonpos (neg_nonpos.mpr (by positivity)), neg_neg, formula, hmod]
+    push_cast; ring
 
 end OMA.S_oeis_a322844
 

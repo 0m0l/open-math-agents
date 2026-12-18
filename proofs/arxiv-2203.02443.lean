@@ -522,16 +522,17 @@ private lemma invCount_zero_strictMono {m : ℕ} [NeZero m] (f : Equiv.Perm (Fin
 
 private lemma strictMono_perm_eq_id {m : ℕ} [NeZero m] (f : Equiv.Perm (Fin m))
     (hf : StrictMono f) : ∀ t : Fin m, f t = t := by
-  have hge : ∀ t : Fin m, t ≤ f t := fun t => by
+  have hge : ∀ (g : Fin m → Fin m), StrictMono g → ∀ t : Fin m, t ≤ g t := by
+    intro g hg t
     obtain ⟨n, hn⟩ := t
     induction n with
     | zero => exact Fin.zero_le _
     | succ n ih =>
-        have hlt : f ⟨n, by omega⟩ < f ⟨n + 1, hn⟩ := hf (by simp [Fin.lt_def])
-        have hle : (⟨n, by omega⟩ : Fin m) ≤ f ⟨n, by omega⟩ := ih (by omega)
-        change n + 1 ≤ (f ⟨n + 1, hn⟩).val
-        have h1 : n ≤ (f ⟨n, by omega⟩).val := hle
-        have h2 : (f ⟨n, by omega⟩).val < (f ⟨n + 1, hn⟩).val := hlt
+        have hlt : g ⟨n, by omega⟩ < g ⟨n + 1, hn⟩ := hg (by simp [Fin.lt_def])
+        have hle : (⟨n, by omega⟩ : Fin m) ≤ g ⟨n, by omega⟩ := ih (by omega)
+        change n + 1 ≤ (g ⟨n + 1, hn⟩).val
+        have h1 : n ≤ (g ⟨n, by omega⟩).val := hle
+        have h2 : (g ⟨n, by omega⟩).val < (g ⟨n + 1, hn⟩).val := hlt
         omega
   have hinv_mono : StrictMono f.symm := by
     intro a b hab
@@ -540,24 +541,9 @@ private lemma strictMono_perm_eq_id {m : ℕ} [NeZero m] (f : Equiv.Perm (Fin m)
     have := hf.monotone hle
     simp only [Equiv.apply_symm_apply] at this
     exact not_lt_of_ge this hab
-  have hle : ∀ t : Fin m, f t ≤ t := fun t => by
-    have := hge (f t)
-    -- use same argument on f.symm
-    have hge_symm : ∀ s : Fin m, s ≤ f.symm s := fun s => by
-      obtain ⟨n, hn⟩ := s
-      induction n with
-      | zero => exact Fin.zero_le _
-      | succ n ih =>
-          have hlt : f.symm ⟨n, by omega⟩ < f.symm ⟨n + 1, hn⟩ := hinv_mono (by simp [Fin.lt_def])
-          have hle' : (⟨n, by omega⟩ : Fin m) ≤ f.symm ⟨n, by omega⟩ := ih (by omega)
-          change n + 1 ≤ (f.symm ⟨n + 1, hn⟩).val
-          have h1 : n ≤ (f.symm ⟨n, by omega⟩).val := hle'
-          have h2 : (f.symm ⟨n, by omega⟩).val < (f.symm ⟨n + 1, hn⟩).val := hlt
-          omega
-    have := hge_symm (f t)
-    simpa using this
   intro t
-  exact le_antisymm (hle t) (hge t)
+  exact le_antisymm (by simpa using hge f.symm hinv_mono (f t)) (hge f hf t)
+
 
 private lemma exists_adj_inv {m : ℕ} [NeZero m] (f : Equiv.Perm (Fin m)) (hpos : 0 < invCount f) :
     ∃ p : ℕ, ∃ hp : p + 1 < m, f ⟨p + 1, hp⟩ < f ⟨p, by omega⟩ := by
@@ -735,6 +721,96 @@ private lemma H2_greedyInv {m : ℕ} [NeZero m] (t : Fin m) :
       simp only [H2p, H2m, Finset.mem_filter, Finset.mem_univ, true_and, greedyInv, if_neg h0]
       omega
 
+private lemma brick_reduce {m : ℕ} [NeZero m] {a : Fin m → ℝ}
+    (ha_pos : ∀ j, 0 < a j) (ha_anti : Antitone a) {r : ℕ} (hr1 : 1 ≤ r) (hrm : r ≤ m)
+    {n : ℕ} (ih : ∀ k < n, ∀ τ : Equiv.Perm (Fin m),
+      invCount ((greedyEquiv m).symm.trans τ) ≤ k →
+      cyclicProduct m r τ a ≤ cyclicProduct m r (greedy m) a)
+    (τ : Equiv.Perm (Fin m)) (hinv : invCount ((greedyEquiv m).symm.trans τ) ≤ n)
+    (c : Fin m) (Hp Hm : Finset (Fin m)) (hdisj : Disjoint Hp Hm)
+    (hmap : ∀ x, x ∈ Hp ↔ c - x ∈ Hm) (b : ℕ)
+    (hcp : cyclicProduct m r τ a ≤ cyclicProduct m r (polarizePerm c Hp Hm hdisj hmap τ) a)
+    (h1 : ∀ t : Fin m, t.val % 2 = b → ∀ hlt : t.val + 1 < m,
+      greedyInv m t ∈ Hp ∧ c - greedyInv m t = greedyInv m ⟨t.val + 1, hlt⟩)
+    (h2 : ∀ t : Fin m, t.val % 2 ≠ b → t.val ≠ 0 →
+      greedyInv m t ∈ Hm ∧
+        c - greedyInv m t = greedyInv m ⟨t.val - 1, Nat.lt_of_le_of_lt (Nat.sub_le _ _) t.isLt⟩)
+    (hz : ∀ t : Fin m, t.val = 0 → t.val % 2 ≠ b → greedyInv m t ∉ Hp ∧ greedyInv m t ∉ Hm)
+    (hn : ∀ t : Fin m, t.val % 2 = b → ¬ t.val + 1 < m → greedyInv m t ∉ Hp ∧ greedyInv m t ∉ Hm)
+    (p : ℕ) (hp : p + 1 < m) (hpbar : p % 2 = b)
+        (hpinv : ((greedyEquiv m).symm.trans τ) ⟨p + 1, hp⟩ <
+      ((greedyEquiv m).symm.trans τ) ⟨p, by omega⟩) :
+    cyclicProduct m r τ a ≤ cyclicProduct m r (greedy m) a := by
+  set τ' := polarizePerm c Hp Hm hdisj hmap τ
+  set f : Equiv.Perm (Fin m) := (greedyEquiv m).symm.trans τ
+  set σ : Fin m → Fin m := fun t => greedy m (polarizeSwap c Hp Hm τ (greedyInv m t))
+  have hσ_inv : Function.Involutive σ := fun t => by
+    dsimp only [σ]
+    rw [greedyInv_greedy, polarizeSwap_involutive c Hp Hm hdisj hmap τ, greedy_greedyInv]
+  have hf'_eq : ((greedyEquiv m).symm.trans τ' : Fin m → Fin m) = f ∘ σ := by
+    funext t
+    change τ' (greedyInv m t) = τ (greedyInv m (σ t))
+    dsimp only [τ', polarizePerm, σ]
+    simp [greedyInv_greedy]
+  have hσ_move : ∀ t : Fin m, σ t = t ∨
+      (t.val % 2 = b ∧ (σ t).val = t.val + 1) ∨
+      (t.val % 2 ≠ b ∧ (σ t).val + 1 = t.val) := by
+    intro t
+    dsimp only [σ]
+    unfold polarizeSwap
+    by_cases hmod : t.val % 2 = b
+    · by_cases hlt : t.val + 1 < m
+      · obtain ⟨hmem, href⟩ := h1 t hmod hlt
+        split_ifs with hc
+        · right; left
+          rw [href, greedy_greedyInv]
+          exact ⟨hmod, rfl⟩
+        · left; exact greedy_greedyInv m t
+      · obtain ⟨hnp, hnm⟩ := hn t hmod hlt
+        rw [if_neg (by simp [hnp, hnm])]
+        left; exact greedy_greedyInv m t
+    · by_cases ht0 : t.val = 0
+      · obtain ⟨hnp, hnm⟩ := hz t ht0 hmod
+        rw [if_neg (by simp [hnp, hnm])]
+        left; exact greedy_greedyInv m t
+      · obtain ⟨hmem, href⟩ := h2 t hmod ht0
+        split_ifs with hc
+        · right; right
+          rw [href, greedy_greedyInv]
+          exact ⟨hmod, by simp; omega⟩
+        · left; exact greedy_greedyInv m t
+  have hσ_sort : ∀ t : Fin m, ∀ ht : t.val + 1 < m, t.val % 2 = b →
+      f (σ t) ≤ f (σ ⟨t.val + 1, ht⟩) := by
+    intro t ht htb
+    have h1' := congrFun hf'_eq t
+    have h2' := congrFun hf'_eq ⟨t.val + 1, ht⟩
+    dsimp only [Function.comp_apply] at h1' h2'
+    rw [← h1', ← h2']
+    change τ' (greedyInv m t) ≤ τ' (greedyInv m ⟨t.val + 1, ht⟩)
+    obtain ⟨hp_mem, href⟩ := h1 t htb ht
+    have hm_mem : greedyInv m ⟨t.val + 1, ht⟩ ∈ Hm := by
+      rw [← href]; exact (hmap _).mp hp_mem
+    have hm_np : greedyInv m ⟨t.val + 1, ht⟩ ∉ Hp := Finset.disjoint_right.mp hdisj hm_mem
+    rw [polarizePerm_apply, polarizePerm_apply, if_pos hp_mem, if_neg hm_np, if_pos hm_mem]
+    have href2 : c - greedyInv m ⟨t.val + 1, ht⟩ = greedyInv m t := by
+      rw [← href, sub_sub_cancel]
+    rw [href, href2, max_comm]
+    exact le_trans (min_le_left _ _) (le_max_left _ _)
+  have hσp : σ ⟨p, by omega⟩ = ⟨p + 1, hp⟩ := by
+    dsimp only [σ]
+    unfold polarizeSwap
+    obtain ⟨hp_mem, href⟩ := h1 ⟨p, by omega⟩ hpbar hp
+    have hlt : τ (c - greedyInv m ⟨p, by omega⟩) < τ (greedyInv m ⟨p, by omega⟩) := by
+      rw [href]; exact hpinv
+    rw [if_pos (Or.inl ⟨hp_mem, hlt⟩), href, greedy_greedyInv]
+  have hinv_lt : invCount ((greedyEquiv m).symm.trans τ') < invCount f := by
+    have heq : invCount ((greedyEquiv m).symm.trans τ') = invCount (f ∘ σ) := by
+      unfold invCount
+      rw [hf'_eq]
+    rw [heq]
+    exact invCount_brick_lt f b σ hσ_inv hσ_move hσ_sort p hp hpinv hσp
+  exact le_trans hcp (ih _ (lt_of_lt_of_le hinv_lt hinv) τ' le_rfl)
+
 private lemma main_by_inv {m : ℕ} [NeZero m] (a : Fin m → ℝ)
     (ha_pos : ∀ j, 0 < a j) (ha_anti : Antitone a)
     {r : ℕ} (hr1 : 1 ≤ r) (hrm : r ≤ m) :
@@ -756,152 +832,23 @@ private lemma main_by_inv {m : ℕ} [NeZero m] (a : Fin m → ℝ)
       · have hpos : 0 < invCount f := Nat.pos_of_ne_zero h0
         rcases exists_adj_inv f hpos with ⟨p, hp, hpinv⟩
         by_cases hp2 : p % 2 = 0
-        · set τ' := polarizePerm (-1 : Fin m) (H1p m) (H1m m) (H1_disj m) (H1_map m) τ
-          have hcp := cyclicProduct_le_polarize a ha_pos ha_anti hr1 hrm
+        · have hcp := cyclicProduct_le_polarize a ha_pos ha_anti hr1 hrm
             (-1 : Fin m) (H1p m) (H1m m) (H1_disj m) (H1_map m) (H1_sep hrm) τ
-          set σ : Fin m → Fin m :=
-            fun t => greedy m (polarizeSwap (-1 : Fin m) (H1p m) (H1m m) τ (greedyInv m t))
-          have hσ_inv : Function.Involutive σ := fun t => by
-            dsimp only [σ]
-            rw [greedyInv_greedy, polarizeSwap_involutive (-1 : Fin m) (H1p m) (H1m m)
-              (H1_disj m) (H1_map m) τ, greedy_greedyInv]
-          have hf_eq : ∀ t, f t = τ (greedyInv m t) := fun _ => rfl
-          have hf'_eq : ((greedyEquiv m).symm.trans τ' : Fin m → Fin m) = f ∘ σ := by
-            funext t
-            change τ' (greedyInv m t) = τ (greedyInv m (σ t))
-            dsimp only [τ', polarizePerm, σ]
-            simp [greedyInv_greedy]
-          have hσ_move : ∀ t : Fin m, σ t = t ∨
-              (t.val % 2 = 0 ∧ (σ t).val = t.val + 1) ∨
-              (t.val % 2 ≠ 0 ∧ (σ t).val + 1 = t.val) := by
-            intro t
-            dsimp only [σ]
-            unfold polarizeSwap
-            by_cases hmod : t.val % 2 = 0
-            · by_cases hlt : t.val + 1 < m
-              · rcases (H1_greedyInv t).1 hmod hlt with ⟨hmem, href⟩
-                split_ifs with hcond
-                · right; left
-                  rw [href, greedy_greedyInv]
-                  exact ⟨hmod, rfl⟩
-                · left; exact greedy_greedyInv m t
-              · rcases (H1_greedyInv t).2.2 ⟨hmod, hlt⟩ with ⟨hnp, hnm⟩
-                rw [if_neg (by simp [hnp, hnm])]
-                left; exact greedy_greedyInv m t
-            · have h1 : t.val % 2 = 1 := by omega
-              rcases (H1_greedyInv t).2.1 h1 with ⟨hmem, href⟩
-              split_ifs with hcond
-              · right; right
-                rw [href, greedy_greedyInv]
-                exact ⟨hmod, by simp; omega⟩
-              · left; exact greedy_greedyInv m t
-          have hσ_sort : ∀ t : Fin m, ∀ ht : t.val + 1 < m, t.val % 2 = 0 →
-              f (σ t) ≤ f (σ ⟨t.val + 1, ht⟩) := by
-            intro t ht htb
-            have h1 := congrFun hf'_eq t
-            have h2 := congrFun hf'_eq ⟨t.val + 1, ht⟩
-            dsimp only [Function.comp_apply] at h1 h2
-            rw [← h1, ← h2]
-            change τ' (greedyInv m t) ≤ τ' (greedyInv m ⟨t.val + 1, ht⟩)
-            rcases (H1_greedyInv t).1 htb ht with ⟨hp_mem, href⟩
-            have hm_mem : greedyInv m ⟨t.val + 1, ht⟩ ∈ H1m m := by
-              rw [← href]; exact (H1_map m _).mp hp_mem
-            have hm_np : greedyInv m ⟨t.val + 1, ht⟩ ∉ H1p m :=
-              Finset.disjoint_right.mp (H1_disj m) hm_mem
-            rw [polarizePerm_apply, polarizePerm_apply, if_pos hp_mem, if_neg hm_np, if_pos hm_mem]
-            have href2 : (-1 : Fin m) - greedyInv m ⟨t.val + 1, ht⟩ = greedyInv m t := by
-              rw [← href, sub_sub_cancel]
-            rw [href, href2, max_comm]
-            exact le_trans (min_le_left _ _) (le_max_left _ _)
-          have hσp : σ ⟨p, by omega⟩ = ⟨p + 1, hp⟩ := by
-            dsimp only [σ]
-            unfold polarizeSwap
-            rcases (H1_greedyInv ⟨p, by omega⟩).1 hp2 hp with ⟨hp_mem, href⟩
-            have hlt : τ ((-1 : Fin m) - greedyInv m ⟨p, by omega⟩) < τ (greedyInv m ⟨p, by omega⟩) := by
-              rw [href]; exact hpinv
-            rw [if_pos (Or.inl ⟨hp_mem, hlt⟩), href, greedy_greedyInv]
-          have hinv_lt : invCount ((greedyEquiv m).symm.trans τ') < invCount f := by
-            have heq : invCount ((greedyEquiv m).symm.trans τ') = invCount (f ∘ σ) := by
-              unfold invCount
-              rw [hf'_eq]
-            rw [heq]
-            exact invCount_brick_lt f 0 σ hσ_inv hσ_move hσ_sort p hp hpinv hσp
-          exact le_trans hcp (ih _ (lt_of_lt_of_le hinv_lt hinv) τ' le_rfl)
+          exact brick_reduce ha_pos ha_anti hr1 hrm ih τ hinv (-1 : Fin m) (H1p m) (H1m m)
+            (H1_disj m) (H1_map m) 0 hcp (fun t h ht => (H1_greedyInv t).1 h ht)
+            (fun t h ht0 => (H1_greedyInv t).2.1 (by omega))
+            (fun t ht0 h => absurd (by omega : t.val % 2 = 0) h)
+            (fun t h hlt => (H1_greedyInv t).2.2 ⟨h, hlt⟩) p hp hp2
+            hpinv
         · have hp1 : p % 2 = 1 := by omega
-          set τ' := polarizePerm (0 : Fin m) (H2p m) (H2m m) (H2_disj m) (H2_map m) τ
           have hcp := cyclicProduct_le_polarize a ha_pos ha_anti hr1 hrm
             (0 : Fin m) (H2p m) (H2m m) (H2_disj m) (H2_map m) (H2_sep hrm) τ
-          set σ : Fin m → Fin m :=
-            fun t => greedy m (polarizeSwap (0 : Fin m) (H2p m) (H2m m) τ (greedyInv m t))
-          have hσ_inv : Function.Involutive σ := fun t => by
-            dsimp only [σ]
-            rw [greedyInv_greedy, polarizeSwap_involutive (0 : Fin m) (H2p m) (H2m m)
-              (H2_disj m) (H2_map m) τ, greedy_greedyInv]
-          have hf'_eq : ((greedyEquiv m).symm.trans τ' : Fin m → Fin m) = f ∘ σ := by
-            funext t
-            change τ' (greedyInv m t) = τ (greedyInv m (σ t))
-            dsimp only [τ', polarizePerm, σ]
-            simp [greedyInv_greedy]
-          have hσ_move : ∀ t : Fin m, σ t = t ∨
-              (t.val % 2 = 1 ∧ (σ t).val = t.val + 1) ∨
-              (t.val % 2 ≠ 1 ∧ (σ t).val + 1 = t.val) := by
-            intro t
-            dsimp only [σ]
-            unfold polarizeSwap
-            by_cases hmod : t.val % 2 = 1
-            · by_cases hlt : t.val + 1 < m
-              · rcases (H2_greedyInv t).1 hmod hlt with ⟨hmem, href⟩
-                split_ifs with hcond
-                · right; left
-                  rw [href, greedy_greedyInv]
-                  exact ⟨hmod, rfl⟩
-                · left; exact greedy_greedyInv m t
-              · rcases (H2_greedyInv t).2.2 (Or.inr ⟨hmod, hlt⟩) with ⟨hnp, hnm⟩
-                rw [if_neg (by simp [hnp, hnm])]
-                left; exact greedy_greedyInv m t
-            · by_cases ht0 : t.val = 0
-              · rcases (H2_greedyInv t).2.2 (Or.inl ht0) with ⟨hnp, hnm⟩
-                rw [if_neg (by simp [hnp, hnm])]
-                left; exact greedy_greedyInv m t
-              · have h0' : t.val % 2 = 0 := by omega
-                rcases (H2_greedyInv t).2.1 ⟨h0', by omega⟩ with ⟨hmem, href⟩
-                split_ifs with hcond
-                · right; right
-                  rw [href, greedy_greedyInv]
-                  exact ⟨hmod, by simp; omega⟩
-                · left; exact greedy_greedyInv m t
-          have hσ_sort : ∀ t : Fin m, ∀ ht : t.val + 1 < m, t.val % 2 = 1 →
-              f (σ t) ≤ f (σ ⟨t.val + 1, ht⟩) := by
-            intro t ht htb
-            have h1 := congrFun hf'_eq t
-            have h2 := congrFun hf'_eq ⟨t.val + 1, ht⟩
-            dsimp only [Function.comp_apply] at h1 h2
-            rw [← h1, ← h2]
-            change τ' (greedyInv m t) ≤ τ' (greedyInv m ⟨t.val + 1, ht⟩)
-            rcases (H2_greedyInv t).1 htb ht with ⟨hp_mem, href⟩
-            have hm_mem : greedyInv m ⟨t.val + 1, ht⟩ ∈ H2m m := by
-              rw [← href]; exact (H2_map m _).mp hp_mem
-            have hm_np : greedyInv m ⟨t.val + 1, ht⟩ ∉ H2p m :=
-              Finset.disjoint_right.mp (H2_disj m) hm_mem
-            rw [polarizePerm_apply, polarizePerm_apply, if_pos hp_mem, if_neg hm_np, if_pos hm_mem]
-            have href2 : (0 : Fin m) - greedyInv m ⟨t.val + 1, ht⟩ = greedyInv m t := by
-              rw [← href, sub_sub_cancel]
-            rw [href, href2, max_comm]
-            exact le_trans (min_le_left _ _) (le_max_left _ _)
-          have hσp : σ ⟨p, by omega⟩ = ⟨p + 1, hp⟩ := by
-            dsimp only [σ]
-            unfold polarizeSwap
-            rcases (H2_greedyInv ⟨p, by omega⟩).1 hp1 hp with ⟨hp_mem, href⟩
-            have hlt : τ ((0 : Fin m) - greedyInv m ⟨p, by omega⟩) < τ (greedyInv m ⟨p, by omega⟩) := by
-              rw [href]; exact hpinv
-            rw [if_pos (Or.inl ⟨hp_mem, hlt⟩), href, greedy_greedyInv]
-          have hinv_lt : invCount ((greedyEquiv m).symm.trans τ') < invCount f := by
-            have heq : invCount ((greedyEquiv m).symm.trans τ') = invCount (f ∘ σ) := by
-              unfold invCount
-              rw [hf'_eq]
-            rw [heq]
-            exact invCount_brick_lt f 1 σ hσ_inv hσ_move hσ_sort p hp hpinv hσp
-          exact le_trans hcp (ih _ (lt_of_lt_of_le hinv_lt hinv) τ' le_rfl)
+          exact brick_reduce ha_pos ha_anti hr1 hrm ih τ hinv (0 : Fin m) (H2p m) (H2m m)
+            (H2_disj m) (H2_map m) 1 hcp (fun t h ht => (H2_greedyInv t).1 h ht)
+            (fun t h ht0 => (H2_greedyInv t).2.1 ⟨by omega, by omega⟩)
+            (fun t ht0 h => (H2_greedyInv t).2.2 (Or.inl ht0))
+            (fun t h hlt => (H2_greedyInv t).2.2 (Or.inr ⟨h, hlt⟩)) p hp hp1
+            hpinv
 
 end Arxiv220302443Proof
 

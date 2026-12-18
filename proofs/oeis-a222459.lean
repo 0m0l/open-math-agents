@@ -273,13 +273,10 @@ theorem gf : PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) 
     (1 - 270 * X + 1547 * X ^ 2) = 7 * X * (7 - 41 * X) := by
   set A := PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) with hA
   have e1 : A * (1 - 270 * X + 1547 * X ^ 2) = A - A * X ^ 1 * C 270 + A * X ^ 2 * C 1547 := by
-    rw [show (270 : ℚ⟦X⟧) = C 270 from (map_ofNat C 270).symm,
-      show (1547 : ℚ⟦X⟧) = C 1547 from (map_ofNat C 1547).symm]
+    simp only [map_ofNat]
     ring
   have e2 : (7 : ℚ⟦X⟧) * X * (7 - 41 * X) = X ^ 1 * C 49 - X ^ 2 * C 287 := by
-    rw [show (7 : ℚ⟦X⟧) = C 7 from (map_ofNat C 7).symm,
-      show (41 : ℚ⟦X⟧) = C 41 from (map_ofNat C 41).symm, show (49 : ℚ) = 7 * 7 by norm_num,
-      show (287 : ℚ) = 7 * 41 by norm_num, map_mul, map_mul]
+    simp only [map_ofNat]
     ring
   rw [e1, e2]
   ext n
@@ -289,13 +286,8 @@ theorem gf : PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) 
   · simp [a_one]
   · simp [a_one, a_two]
     norm_num
-  · have h := a_rec n
-    have hq : ((a (n + 3) : ℕ) : ℚ) + 1547 * a (n + 1) = 270 * a (n + 2) := by exact_mod_cast h
-    simp only [show ¬ (n + 3 = 0) by omega, show ¬ (n + 3 - 1 = 0) by omega, if_false,
-      show 1 ≤ n + 3 by omega, show 2 ≤ n + 3 by omega, if_true, show ¬ (n + 3 = 1) by omega,
-      show ¬ (n + 3 = 2) by omega, show n + 3 - 1 = n + 2 by omega,
-      show n + 3 - 2 = n + 1 by omega, show ¬ (n + 2 = 0) by omega,
-      show ¬ (n + 1 = 0) by omega]
+  · have hq : (a (n + 3) : ℚ) + 1547 * a (n + 1) = 270 * a (n + 2) := by exact_mod_cast a_rec n
+    simp (disch := omega)
     linear_combination hq
 
 /-- Barker's closed form, for n >= 1. -/
@@ -308,12 +300,9 @@ theorem closed_form : ∀ n : ℕ, 1 ≤ n → (a n : ℝ) =
     (135 + Real.sqrt 16678) ^ n * (5294 + 41 * Real.sqrt 16678) with hG
   have Grec : ∀ n, G (n + 2) = 270 * G (n + 1) - 1547 * G n := by
     intro n
-    simp only [hG]
     have h1 : (135 - Real.sqrt 16678) ^ 2 = 270 * (135 - Real.sqrt 16678) - 1547 := by nlinarith [s2]
     have h2 : (135 + Real.sqrt 16678) ^ 2 = 270 * (135 + Real.sqrt 16678) - 1547 := by nlinarith [s2]
-    rw [show (135 - Real.sqrt 16678) ^ (n + 2) = (135 - Real.sqrt 16678) ^ n * (135 - Real.sqrt 16678) ^ 2
-      by ring, show (135 + Real.sqrt 16678) ^ (n + 2) = (135 + Real.sqrt 16678) ^ n *
-      (135 + Real.sqrt 16678) ^ 2 by ring, h1, h2]
+    simp only [hG, pow_add, pow_one, h1, h2]
     ring
   have G0 : G 0 = 82 * Real.sqrt 16678 := by
     simp only [hG]

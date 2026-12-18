@@ -28,15 +28,14 @@ theorem a_odd (j : ℕ) : a (2 * j + 1) = 2 * 4 ^ j * g (j + 1) := by
 
 theorem g_succ (j : ℕ) : g (j + 1) = ((j : ℝ) + 3 / 2) / ((j : ℝ) + 1) * g j := by
   unfold g gbinom
-  have h1 : ((j + 1 : ℕ) : ℝ) + 1 / 2 + 1 = ((j : ℝ) + 1 / 2 + 1) + 1 := by push_cast; ring
-  have h2 : ((j + 1 : ℕ) : ℝ) + 1 / 2 - 1 / 2 + 1 = ((j : ℝ) + 1) + 1 := by push_cast; ring
-  have h3 : (j : ℝ) + 1 / 2 - 1 / 2 + 1 = (j : ℝ) + 1 := by ring
-  rw [h1, h2, h3, Real.Gamma_add_one (s := (j : ℝ) + 1 / 2 + 1) (by positivity),
+  push_cast
+  rw [show (j : ℝ) + 1 + 1 / 2 + 1 = ((j : ℝ) + 1 / 2 + 1) + 1 by ring,
+    show (j : ℝ) + 1 + 1 / 2 - 1 / 2 + 1 = ((j : ℝ) + 1) + 1 by ring,
+    show (j : ℝ) + 1 / 2 - 1 / 2 + 1 = (j : ℝ) + 1 by ring,
+    Real.Gamma_add_one (s := (j : ℝ) + 1 / 2 + 1) (by positivity),
     Real.Gamma_add_one (s := (j : ℝ) + 1) (by positivity)]
-  have g1 : Real.Gamma ((j : ℝ) + 1 / 2 + 1) ≠ 0 := (Real.Gamma_pos_of_pos (by positivity)).ne'
-  have g2 : Real.Gamma ((j : ℝ) + 1) ≠ 0 := (Real.Gamma_pos_of_pos (by positivity)).ne'
-  have g3 : Real.Gamma ((1 : ℝ) / 2 + 1) ≠ 0 := (Real.Gamma_pos_of_pos (by norm_num)).ne'
-  have hj : (j : ℝ) + 1 ≠ 0 := by positivity
+  have := (Real.Gamma_pos_of_pos (by positivity : (0 : ℝ) < (j : ℝ) + 1 / 2 + 1)).ne'
+  have := (Real.Gamma_pos_of_pos (by positivity : (0 : ℝ) < (j : ℝ) + 1)).ne'
   field_simp
   ring
 
@@ -51,7 +50,6 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a242172.main := by
     subst hj
     rw [show i + 1 + (i + 1) = 2 * (i + 1) by ring, show 2 * (i + 1) - 1 = 2 * i + 1 by omega,
       show 2 * (i + 1) - 2 = 2 * i by omega, a_even, a_odd, a_even, g_succ]
-    have hi : (i : ℝ) + 1 ≠ 0 := by positivity
     push_cast
     field_simp
     ring
@@ -59,7 +57,6 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a242172.main := by
     subst hj
     rw [show 2 * (i + 1) + 1 - 1 = 2 * (i + 1) by omega, show 2 * (i + 1) + 1 - 2 = 2 * i + 1 by omega,
       a_odd, a_even, a_odd, g_succ (i + 1)]
-    have hi : ((i + 1 : ℕ) : ℝ) + 1 ≠ 0 := by positivity
-    push_cast at hi ⊢
+    push_cast
     field_simp
     ring

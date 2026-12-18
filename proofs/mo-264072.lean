@@ -1,148 +1,97 @@
 import OMAStatements.S_mo_264072
 
-/-!
-# MathOverflow 264072, Problem D: `β(p) - Δ(C_p) ≤ 1` fails at `p = 37`
-
-Written with Claude Code (AI-assisted).
-
-Source of the problem: Taras Banakh, MathOverflow question 264072
-(https://mathoverflow.net/questions/264072), Problem D.
-
-Source of the counterexample: the community-wiki answer by Mamuka Jibladze on the same page
-(https://mathoverflow.net/a/264119), which reports from a Mathematica computation that
-`β(37) = 9` while `Δ(C_37) = 7`. This file only re-checks that reported counterexample inside
-Lean; the mathematical content is due to that answer.
-
-Proof. Take `p = 37`.
-* `Δ(C_37) ≤ 7`: the set `{0, 1, 2, 4, 10, 15, 22}` is a difference-basis of `ZMod 37`
-  (all 37 residues are differences; checked by `decide`).
-* `β(37) ≥ 9`: for each of the 12 generators `g` of the unit group, the residue `w g` in the
-  table below is not a difference of two of `g^1, ..., g^8`, so `B_8` is not a difference-basis,
-  and neither is any smaller `B_k`. Generators are recognised by `g^18 ≠ 1` and `g^12 ≠ 1`,
-  which every element of order 36 satisfies. (The generator hypothesis matters: for the
-  non-generators 7, 9, 12, 16, 33, 34 the set `B_8` is a difference-basis.)
-* The set defining `β(37)` is nonempty: `g = 2` is a generator and `{2^1, ..., 2^9}` is a
-  difference-basis. So the infimum is attained and `β(37) ≥ 9 > 7 + 1 ≥ Δ(C_37) + 1`.
--/
-
--- Problem mo-264072
--- Credit: @timlantin
-
-namespace OMA.P264072
-
 open OMA.S_mo_264072
 
-/-- For each generator `a` of `(ZMod 37)ˣ`, a residue that is not a difference of two of
-`a^1, ..., a^8`. The entry at `0` is `1`, because `0` also passes the two power tests used
-below and its powers only give the difference `0`; the entries at the other residues are unused. -/
-def w (a : ZMod 37) : ZMod 37 :=
-  (([1, 0, 3, 0, 0, 10, 0, 0, 0, 0, 0, 0, 0, 6, 0, 14, 0, 9, 9, 18, 1, 0, 3, 0, 17, 0, 0, 0, 0,
-    0, 0, 0, 11, 0, 0, 3, 0] : List ℕ).getD a.val 0 : ℕ)
+lemma prime_37 : Nat.Prime 37 := by decide
 
-set_option maxRecDepth 100000 in
-theorem miss : ∀ a : ZMod 37, a ^ 18 ≠ 1 → a ^ 12 ≠ 1 →
-    ∀ i j : Fin 8, w a ≠ a ^ (i.val + 1) - a ^ (j.val + 1) := by
-  decide
+def B7 : Finset (ZMod 37) := {1, 3, 20, 26, 27, 35, 36}
 
-set_option maxRecDepth 100000 in
-theorem cover : ∀ x : ZMod 37, ∃ i j : Fin 9,
-    x = (2 : ZMod 37) ^ (i.val + 1) - (2 : ZMod 37) ^ (j.val + 1) := by
-  decide
+lemma B7_card : B7.card = 7 := by decide
 
-set_option maxRecDepth 100000 in
-theorem delta_cover : ∀ x : ZMod 37,
-    ∃ a ∈ ({0, 1, 2, 4, 10, 15, 22} : Finset (ZMod 37)),
-    ∃ b ∈ ({0, 1, 2, 4, 10, 15, 22} : Finset (ZMod 37)), x = a - b := by
-  decide
-
-set_option maxRecDepth 100000 in
-theorem ord2 : ∀ m : Fin 36, 0 < m.val → (2 : ZMod 37) ^ m.val ≠ 1 := by
-  decide
-
-theorem delta_le : Delta (ZMod 37) ≤ 7 := by
-  apply Nat.sInf_le
-  refine ⟨{0, 1, 2, 4, 10, 15, 22}, by decide, ?_⟩
+lemma B7_basis : IsDifferenceBasis (B7 : Set (ZMod 37)) := by
+  have h : ∀ x : ZMod 37, ∃ a ∈ B7, ∃ b ∈ B7, x = a - b := by decide +kernel
   intro x
-  obtain ⟨a, ha, b, hb, h⟩ := delta_cover x
-  exact ⟨a, Finset.mem_coe.2 ha, b, Finset.mem_coe.2 hb, h⟩
+  obtain ⟨a, ha, b, hb, hEq⟩ := h x
+  exact ⟨a, Finset.mem_coe.mpr ha, b, Finset.mem_coe.mpr hb, hEq⟩
 
-theorem card_units37 : Nat.card (ZMod 37)ˣ = 36 := by
-  have : Fact (Nat.Prime 37) := ⟨by norm_num⟩
-  rw [Nat.card_eq_fintype_card, ZMod.card_units]
+lemma delta_37_le : Delta (ZMod 37) ≤ 7 :=
+  Nat.sInf_le ⟨B7, B7_card, B7_basis⟩
 
-/-- The unit `2` of `ZMod 37`. -/
-def g2 : (ZMod 37)ˣ := ⟨2, 19, by decide, by decide⟩
+def g2 : (ZMod 37)ˣ := Units.mkOfMulEqOne 2 19 (by decide)
 
-theorem g2_top : Subgroup.zpowers g2 = ⊤ := by
-  have ho : orderOf g2 = 36 := by
-    rw [orderOf_eq_iff (by norm_num)]
-    refine ⟨?_, ?_⟩
-    · apply Units.ext
-      rw [Units.val_pow_eq_pow_val]
-      show (2 : ZMod 37) ^ 36 = 1
-      decide
-    · intro m hm hpos h
-      have h' := congrArg Units.val h
-      rw [Units.val_pow_eq_pow_val] at h'
-      exact ord2 ⟨m, hm⟩ hpos h'
-  apply Subgroup.eq_top_of_card_eq
-  rw [Nat.card_zpowers, ho, card_units37]
+lemma g2_val : (g2 : ZMod 37) = 2 := rfl
 
-theorem gen_pow (g : (ZMod 37)ˣ) (hg : Subgroup.zpowers g = ⊤) (n : ℕ) (hn0 : 0 < n)
-    (hn : n < 36) : (g : ZMod 37) ^ n ≠ 1 := by
-  have ho : orderOf g = 36 := by
-    rw [← Nat.card_zpowers, hg, Subgroup.card_top, card_units37]
-  intro h
-  have h1 : g ^ n = 1 := by
+lemma g2_pow_18_ne : (2 : ZMod 37) ^ 18 ≠ 1 := by decide
+
+lemma g2_pow_12_ne : (2 : ZMod 37) ^ 12 ≠ 1 := by decide
+
+lemma zpowers_g2_top : Subgroup.zpowers g2 = ⊤ := by
+  have h : ∀ x : ZMod 37, x ≠ 0 → ∃ i : Fin 36, (2 : ZMod 37) ^ i.1 = x := by decide +kernel
+  rw [eq_top_iff]
+  intro u _
+  have hu0 : (u : ZMod 37) ≠ 0 := by
+    intro h0
+    have h1 := u.mul_inv
+    rw [h0, zero_mul] at h1
+    exact absurd h1 (by decide)
+  obtain ⟨i, hi⟩ := h (u : ZMod 37) hu0
+  refine ⟨(i.1 : ℤ), ?_⟩
+  apply Units.ext
+  simpa [g2_val] using hi
+
+lemma g2_basis_36 : IsDifferenceBasis (powerSet 37 g2 36) := by
+  have h : ∀ x : ZMod 37, ∃ i : Fin 36, ∃ j : Fin 36,
+      x = (2 : ZMod 37) ^ (i.1 + 1) - (2 : ZMod 37) ^ (j.1 + 1) := by decide +kernel
+  intro x
+  obtain ⟨i, j, hij⟩ := h x
+  refine ⟨((g2 ^ (i.1 + 1) : (ZMod 37)ˣ) : ZMod 37),
+    ⟨i.1 + 1, by omega, by omega, rfl⟩,
+    ((g2 ^ (j.1 + 1) : (ZMod 37)ˣ) : ZMod 37),
+    ⟨j.1 + 1, by omega, by omega, rfl⟩, ?_⟩
+  simpa [g2_val] using hij
+
+lemma pow_ne_one_of_zpowers_top {g : (ZMod 37)ˣ} (hg : Subgroup.zpowers g = ⊤)
+    {n : ℕ} (hn : (2 : ZMod 37) ^ n ≠ 1) : (g : ZMod 37) ^ n ≠ 1 := by
+  intro hgn
+  have hmem : g2 ∈ Subgroup.zpowers g := by rw [hg]; trivial
+  obtain ⟨m, hm⟩ := hmem
+  have hgn' : g ^ n = 1 := by
     apply Units.ext
-    rw [Units.val_pow_eq_pow_val, h]
-    rfl
-  have h2 := Nat.le_of_dvd hn0 (orderOf_dvd_of_pow_eq_one h1)
-  omega
+    simpa using hgn
+  have hg2n : g2 ^ n = 1 := by
+    rw [← hm, ← zpow_natCast, ← zpow_mul, mul_comm, zpow_mul, zpow_natCast, hgn', one_zpow]
+  have hval : (2 : ZMod 37) ^ n = 1 := by
+    have := congrArg (fun z : (ZMod 37)ˣ => (z : ZMod 37)) hg2n
+    simpa [g2_val] using this
+  exact hn hval
 
-theorem not_basis8 (g : (ZMod 37)ˣ) (hg : Subgroup.zpowers g = ⊤) :
-    ¬ IsDifferenceBasis (powerSet 37 g 8) := by
-  intro hb
-  obtain ⟨a, ⟨i, hi1, hi8, rfl⟩, b, ⟨j, hj1, hj8, rfl⟩, h⟩ := hb (w (g : ZMod 37))
-  rw [Units.val_pow_eq_pow_val, Units.val_pow_eq_pow_val] at h
-  have hm := miss (g : ZMod 37) (gen_pow g hg 18 (by norm_num) (by norm_num))
-    (gen_pow g hg 12 (by norm_num) (by norm_num)) ⟨i - 1, by omega⟩ ⟨j - 1, by omega⟩
-  apply hm
-  show w (g : ZMod 37) = (g : ZMod 37) ^ (i - 1 + 1) - (g : ZMod 37) ^ (j - 1 + 1)
-  rw [Nat.sub_add_cancel hi1, Nat.sub_add_cancel hj1]
-  exact h
+lemma no_basis_8_check :
+    ∀ a : ZMod 37, a ^ 18 ≠ 1 → a ^ 12 ≠ 1 →
+      ∃ x : ZMod 37, ∀ i : Fin 8, ∀ j : Fin 8,
+        x ≠ a ^ (i.1 + 1) - a ^ (j.1 + 1) := by
+  decide +kernel
 
-theorem beta_mem : ∃ g : (ZMod 37)ˣ, Subgroup.zpowers g = ⊤ ∧
-    IsDifferenceBasis (powerSet 37 g 9) := by
-  refine ⟨g2, g2_top, ?_⟩
-  intro x
-  obtain ⟨i, j, h⟩ := cover x
-  refine ⟨(2 : ZMod 37) ^ (i.val + 1), ⟨i.val + 1, Nat.succ_le_succ (Nat.zero_le _),
-    Nat.succ_le_of_lt i.isLt, ?_⟩, (2 : ZMod 37) ^ (j.val + 1),
-    ⟨j.val + 1, Nat.succ_le_succ (Nat.zero_le _), Nat.succ_le_of_lt j.isLt, ?_⟩, h⟩
-  · rw [Units.val_pow_eq_pow_val]
-    rfl
-  · rw [Units.val_pow_eq_pow_val]
-    rfl
-
-theorem beta_ge : 9 ≤ beta 37 := by
+lemma nine_le_beta_37 : 9 ≤ beta 37 := by
+  refine le_csInf ⟨36, g2, zpowers_g2_top, g2_basis_36⟩ ?_
+  rintro k ⟨g, hg, hbasis⟩
   by_contra hlt
-  have hk : beta 37 ≤ 8 := by omega
-  have hmem : ∃ g : (ZMod 37)ˣ, Subgroup.zpowers g = ⊤ ∧
-      IsDifferenceBasis (powerSet 37 g (beta 37)) :=
-    Nat.sInf_mem (s := {k : ℕ | ∃ g : (ZMod 37)ˣ, Subgroup.zpowers g = ⊤ ∧
-      IsDifferenceBasis (powerSet 37 g k)}) ⟨9, beta_mem⟩
-  obtain ⟨g, hg, hb⟩ := hmem
-  apply not_basis8 g hg
-  intro x
-  obtain ⟨a, ⟨i, hi1, hik, ha⟩, b, ⟨j, hj1, hjk, hb'⟩, h⟩ := hb x
-  exact ⟨a, ⟨i, hi1, le_trans hik hk, ha⟩, b, ⟨j, hj1, le_trans hjk hk, hb'⟩, h⟩
+  have hk8 : k ≤ 8 := by omega
+  have h18 := pow_ne_one_of_zpowers_top hg g2_pow_18_ne
+  have h12 := pow_ne_one_of_zpowers_top hg g2_pow_12_ne
+  obtain ⟨x, hx⟩ := no_basis_8_check (g : ZMod 37) h18 h12
+  obtain ⟨a, ⟨i, hi1, hik, rfl⟩, b, ⟨j, hj1, hjk, rfl⟩, hEq⟩ := hbasis x
+  have hi8 : i - 1 < 8 := by omega
+  have hj8 : j - 1 < 8 := by omega
+  have hsub := hx ⟨i - 1, hi8⟩ ⟨j - 1, hj8⟩
+  have hi_eq : i - 1 + 1 = i := by omega
+  have hj_eq : j - 1 + 1 = j := by omega
+  rw [hi_eq, hj_eq] at hsub
+  exact hsub (by simpa using hEq)
 
-end OMA.P264072
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_264072.main) := by
   intro h
-  have h1 := h 37 (by norm_num)
-  have h2 := OMA.P264072.delta_le
-  have h3 := OMA.P264072.beta_ge
+  have h37 := h 37 prime_37
+  have hd := delta_37_le
+  have hb := nine_le_beta_37
   omega

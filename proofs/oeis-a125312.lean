@@ -7,6 +7,8 @@ import Mathlib.Data.Nat.Choose.Sum
 import Mathlib.NumberTheory.Chebyshev
 import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Analysis.SpecialFunctions.Stirling
+-- oeis-a125312: shorter proof (unused auxiliary lemmas removed)
+-- Credit: @yongukpark
 
 /-! # Repeated partial sums after deleting the triangularly placed terms
 
@@ -393,29 +395,6 @@ theorem log_bounds {n : ℕ} (hn : 16≤n) :
     rw [Real.log_pow] at fac
     push_cast at le
     linarith
-
-theorem logarithmic_limit :
-    Tendsto (fun n : ℕ => Real.log (rowSum primes n)/((n:ℝ)*Real.log n)) atTop (𝓝 1) := by
-  have hlog : Tendsto (fun n : ℕ => Real.log n) atTop atTop := Real.tendsto_log_atTop.comp tendsto_natCast_atTop_atTop
-  have lo : Tendsto (fun n : ℕ => 1-(Real.log n)⁻¹) atTop (𝓝 1) := by
-    simpa using (tendsto_const_nhds (x:=(1:ℝ))).sub (tendsto_inv_atTop_zero.comp hlog)
-  have hi : Tendsto (fun n : ℕ => 1+4/(n:ℝ)) atTop (𝓝 1) := by
-    simpa using (tendsto_const_nhds (x:=(1:ℝ))).add (tendsto_const_div_atTop_nhds_zero_nat (4:ℝ))
-  apply tendsto_of_tendsto_of_tendsto_of_le_of_le' lo hi
-  · filter_upwards [eventually_ge_atTop 16] with n hn
-    have p : 1<(n:ℝ) := by exact_mod_cast (show 1<n by omega)
-    have l := Real.log_pos p
-    apply (le_div_iff₀ (mul_pos (by linarith) l)).mpr
-    calc
-      (1-(Real.log n)⁻¹)*((n:ℝ)*Real.log n)=(n:ℝ)*Real.log n-n := by field_simp [l.ne']
-      _ ≤ _ := (log_bounds hn).1
-  · filter_upwards [eventually_ge_atTop 16] with n hn
-    have p : 1<(n:ℝ) := by exact_mod_cast (show 1<n by omega)
-    have l := Real.log_pos p
-    apply (div_le_iff₀ (mul_pos (by linarith) l)).mpr
-    calc
-      _ ≤ (n:ℝ)*Real.log n+4*Real.log n := (log_bounds hn).2
-      _ = (1+4/(n:ℝ))*((n:ℝ)*Real.log n) := by field_simp [show (n:ℝ)≠0 by linarith]
 
 theorem linear_gap :
     Tendsto (fun n : ℕ => Real.log (rowSum primes n)-(2*n-3:ℝ)) atTop atTop := by

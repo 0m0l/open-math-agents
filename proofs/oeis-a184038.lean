@@ -4,86 +4,92 @@ namespace OMA.S_oeis_a184038
 
 open PowerSeries Finset
 
+abbrev P := Fin 4 × Fin 4
+abbrev P4 := Fin 4 × Fin 4 × Fin 4 × Fin 4
+abbrev M := Multiset (Fin 4)
+abbrev A (n : ℕ) := Fin (n + 1) → Fin 9 → Fin 4
+abbrev S (n : ℕ) := Finset (A n)
+
 
 
 /-! ### Multisets of two and four values -/
 
 set_option maxHeartbeats 4000000 in
 lemma canc_h : ∀ a x b y e g : Fin 4,
-    ({a, x, b, y} : Multiset (Fin 4)) = {x, e, y, g} → ({a, b} : Multiset (Fin 4)) = {e, g} := by
+    ({a, x, b, y} : M) = {x, e, y, g} → ({a, b} : M) = {e, g} := by
   decide +kernel
 
 set_option maxHeartbeats 4000000 in
 lemma canc_v : ∀ a x b y e g : Fin 4,
-    ({a, x, b, y} : Multiset (Fin 4)) = {b, y, e, g} → ({a, x} : Multiset (Fin 4)) = {e, g} := by
+    ({a, x, b, y} : M) = {b, y, e, g} → ({a, x} : M) = {e, g} := by
   decide +kernel
 
 set_option maxHeartbeats 4000000 in
 lemma uncanc_h : ∀ a x b y e g : Fin 4,
-    ({a, b} : Multiset (Fin 4)) = {e, g} → ({a, x, b, y} : Multiset (Fin 4)) = {x, e, y, g} := by
+    ({a, b} : M) = {e, g} → ({a, x, b, y} : M) = {x, e, y, g} := by
   decide +kernel
 
 set_option maxHeartbeats 4000000 in
 lemma uncanc_v : ∀ a x b y e g : Fin 4,
-    ({a, x} : Multiset (Fin 4)) = {e, g} → ({a, x, b, y} : Multiset (Fin 4)) = {b, y, e, g} := by
+    ({a, x} : M) = {e, g} → ({a, x, b, y} : M) = {b, y, e, g} := by
   decide +kernel
 
-lemma pair_left : ∀ a b c : Fin 4, ({a, b} : Multiset (Fin 4)) = {a, c} → b = c := by
+lemma pair_left : ∀ a b c : Fin 4, ({a, b} : M) = {a, c} → b = c := by
   decide +kernel
 
-lemma pair_right : ∀ a b c : Fin 4, ({a, b} : Multiset (Fin 4)) = {c, b} → a = c := by
+lemma pair_right : ∀ a b c : Fin 4, ({a, b} : M) = {c, b} → a = c := by
   decide +kernel
 
-lemma pair_swap : ∀ a b c d : Fin 4, ({a, b} : Multiset (Fin 4)) = {c, d} → c ≠ a →
+lemma pair_swap : ∀ a b c d : Fin 4, ({a, b} : M) = {c, d} → c ≠ a →
     c = b ∧ d = a := by
   decide +kernel
 
-lemma pair_symm : ∀ a b : Fin 4, ({a, b} : Multiset (Fin 4)) = {b, a} := by
+lemma pair_symm : ∀ a b : Fin 4, ({a, b} : M) = {b, a} := by
   decide +kernel
 
 /-! ### The array read through natural-number indices -/
 
 /-- Entry (i, j) of the array, 0 outside it. -/
-def F {n : ℕ} (f : Fin (n + 1) → Fin 9 → Fin 4) (i j : ℕ) : Fin 4 :=
+def F {n : ℕ} (f : A n) (i j : ℕ) : Fin 4 :=
   if h : i < n + 1 ∧ j < 9 then f ⟨i, h.1⟩ ⟨j, h.2⟩ else 0
 
-lemma F_mk {n : ℕ} (f : Fin (n + 1) → Fin 9 → Fin 4) (i : Fin (n + 1)) (j : Fin 9) :
+lemma F_mk {n : ℕ} (f : A n) (i : Fin (n + 1)) (j : Fin 9) :
     F f i j = f i j := by
   simp [F, i.isLt, j.isLt]
 
-lemma blk_F {n : ℕ} (f : Fin (n + 1) → Fin 9 → Fin 4) (i : Fin n) (j : Fin 8) :
+lemma blk_F {n : ℕ} (f : A n) (i : Fin n) (j : Fin 8) :
     blk f i j = {F f i j, F f i (j + 1), F f (i + 1) j, F f (i + 1) (j + 1)} := by
   simp only [blk, ← F_mk, Fin.val_castSucc, Fin.val_succ]
 
 /-- Horizontally adjacent subblocks agree: in two consecutive rows the columns j and j + 2 carry
 the same multiset. -/
-def Hc {n : ℕ} (f : Fin (n + 1) → Fin 9 → Fin 4) : Prop :=
+def Hc {n : ℕ} (f : A n) : Prop :=
   ∀ i j : ℕ, i < n → j + 2 < 9 →
-    ({F f i j, F f (i + 1) j} : Multiset (Fin 4)) = {F f i (j + 2), F f (i + 1) (j + 2)}
+    ({F f i j, F f (i + 1) j} : M) = {F f i (j + 2), F f (i + 1) (j + 2)}
 
 /-- Vertically adjacent subblocks agree: in two consecutive columns the rows i and i + 2 carry the
 same multiset. -/
-def Vc {n : ℕ} (f : Fin (n + 1) → Fin 9 → Fin 4) : Prop :=
+def Vc {n : ℕ} (f : A n) : Prop :=
   ∀ i j : ℕ, i + 1 < n → j + 1 < 9 →
-    ({F f i j, F f i (j + 1)} : Multiset (Fin 4)) = {F f (i + 2) j, F f (i + 2) (j + 1)}
+    ({F f i j, F f i (j + 1)} : M) = {F f (i + 2) j, F f (i + 2) (j + 1)}
 
 /-- Every row has period 2. -/
-def RP {n : ℕ} (f : Fin (n + 1) → Fin 9 → Fin 4) : Prop :=
+def RP {n : ℕ} (f : A n) : Prop :=
   ∀ i j : ℕ, i ≤ n → j + 2 < 9 → F f i j = F f i (j + 2)
 
 /-- Every column has period 2. -/
-def CP {n : ℕ} (f : Fin (n + 1) → Fin 9 → Fin 4) : Prop :=
+def CP {n : ℕ} (f : A n) : Prop :=
   ∀ i j : ℕ, i + 1 < n → j < 9 → F f i j = F f (i + 2) j
 
 /-- All 2 X 2 subblocks carry the same multiset. -/
-def Valid {n : ℕ} (f : Fin (n + 1) → Fin 9 → Fin 4) : Prop :=
+def Valid {n : ℕ} (f : A n) : Prop :=
   ∀ i i' : Fin n, ∀ j j' : Fin 8, blk f i j = blk f i' j'
 
 /-- The subblock multiset at natural-number indices. -/
-def B {n : ℕ} (f : Fin (n + 1) → Fin 9 → Fin 4) (i j : ℕ) : Multiset (Fin 4) :=
+def B {n : ℕ} (f : A n) (i j : ℕ) : M :=
   {F f i j, F f i (j + 1), F f (i + 1) j, F f (i + 1) (j + 1)}
 
-lemma valid_iff {n : ℕ} (f : Fin (n + 1) → Fin 9 → Fin 4) : Valid f ↔ Hc f ∧ Vc f := by
+lemma valid_iff {n : ℕ} (f : A n) : Valid f ↔ Hc f ∧ Vc f := by
   constructor
   · intro hv
     refine ⟨fun i j hi hj => ?_, fun i j hi hj => ?_⟩
@@ -116,10 +122,10 @@ lemma valid_iff {n : ℕ} (f : Fin (n + 1) → Fin 9 → Fin 4) : Valid f ↔ Hc
 /-! ### The dichotomy: all rows or all columns have period 2 -/
 
 /-- Row i has period 2. -/
-def rp {n : ℕ} (f : Fin (n + 1) → Fin 9 → Fin 4) (i : ℕ) : Prop :=
+def rp {n : ℕ} (f : A n) (i : ℕ) : Prop :=
   ∀ j, j + 2 < 9 → F f i j = F f i (j + 2)
 
-lemma rp_succ {n : ℕ} {f : Fin (n + 1) → Fin 9 → Fin 4} (hh : Hc f) (i : ℕ) (hi : i < n) :
+lemma rp_succ {n : ℕ} {f : A n} (hh : Hc f) (i : ℕ) (hi : i < n) :
     rp f i ↔ rp f (i + 1) := by
   constructor
   · intro h j hj
@@ -131,16 +137,16 @@ lemma rp_succ {n : ℕ} {f : Fin (n + 1) → Fin 9 → Fin 4} (hh : Hc f) (i : �
     rw [h j hj] at e
     exact pair_right _ _ _ e
 
-lemma rp_all {n : ℕ} {f : Fin (n + 1) → Fin 9 → Fin 4} (hh : Hc f) (i : ℕ) (hi : i ≤ n) :
+lemma rp_all {n : ℕ} {f : A n} (hh : Hc f) (i : ℕ) (hi : i ≤ n) :
     rp f 0 ↔ rp f i := by
   induction i with
   | zero => exact Iff.rfl
   | succ i ih => exact (ih (by omega)).trans (rp_succ hh i (by omega))
 
-lemma v_lemma {n : ℕ} {f : Fin (n + 1) → Fin 9 → Fin 4} (hv : Vc f) (i : ℕ) (hi : i + 1 < n)
+lemma v_lemma {n : ℕ} {f : A n} (hv : Vc f) (i : ℕ) (hi : i + 1 < n)
     (hnp : ¬ rp f i) : ∀ j, j < 9 → F f (i + 2) j = F f i j := by
   have hp : ∀ j, j + 1 < 9 →
-      ({F f i j, F f i (j + 1)} : Multiset (Fin 4)) = {F f (i + 2) j, F f (i + 2) (j + 1)} :=
+      ({F f i j, F f i (j + 1)} : M) = {F f (i + 2) j, F f (i + 2) (j + 1)} :=
     fun j hj => hv i j hi hj
   by_cases h0 : F f (i + 2) 0 = F f i 0
   · intro j hj
@@ -172,7 +178,7 @@ lemma v_lemma {n : ℕ} {f : Fin (n + 1) → Fin 9 → Fin 4} (hv : Vc f) (i : �
     have k2 := (key (j + 1) (by omega)).1
     exact k1.symm.trans k2
 
-lemma dichotomy {n : ℕ} {f : Fin (n + 1) → Fin 9 → Fin 4} (hh : Hc f) (hv : Vc f) :
+lemma dichotomy {n : ℕ} {f : A n} (hh : Hc f) (hv : Vc f) :
     RP f ∨ CP f := by
   by_cases h : rp f 0
   · left
@@ -182,36 +188,36 @@ lemma dichotomy {n : ℕ} {f : Fin (n + 1) → Fin 9 → Fin 4} (hh : Hc f) (hv 
     intro i j hi hj
     exact (v_lemma hv i hi (fun hr => h ((rp_all hh i (by omega)).2 hr)) j hj).symm
 
-lemma RP_Hc {n : ℕ} {f : Fin (n + 1) → Fin 9 → Fin 4} (h : RP f) : Hc f := by
+lemma RP_Hc {n : ℕ} {f : A n} (h : RP f) : Hc f := by
   intro i j hi hj
   rw [h i j (by omega) hj, h (i + 1) j (by omega) hj]
 
-lemma CP_Vc {n : ℕ} {f : Fin (n + 1) → Fin 9 → Fin 4} (h : CP f) : Vc f := by
+lemma CP_Vc {n : ℕ} {f : A n} (h : CP f) : Vc f := by
   intro i j hi hj
   rw [h i j hi (by omega), h i (j + 1) hi hj]
 
 /-! ### Counting sequences of pairs whose multisets have period 2 -/
 
 /-- The multiset of a pair. -/
-def ms (p : Fin 4 × Fin 4) : Multiset (Fin 4) := {p.1, p.2}
+def ms (p : P) : M := {p.1, p.2}
 
 /-- Sequences of pairs whose multisets agree at distance 2. -/
-def per2 {K : ℕ} (g : Fin K → Fin 4 × Fin 4) : Prop :=
+def per2 {K : ℕ} (g : Fin K → P) : Prop :=
   ∀ i j : Fin K, j.val = i.val + 2 → ms (g i) = ms (g j)
 
 instance {K : ℕ} : DecidablePred (@per2 K) := fun g => by unfold per2; infer_instance
 
 /-- The pairs with the multiset of p. -/
-def cls (p : Fin 4 × Fin 4) : Finset (Fin 4 × Fin 4) := univ.filter (fun p' => ms p' = ms p)
+def cls (p : P) : Finset (P) := univ.filter (fun p' => ms p' = ms p)
 
-lemma cls_card : ∀ p : Fin 4 × Fin 4, (cls p).card = if p.1 = p.2 then 1 else 2 := by
+lemma cls_card : ∀ p : P, (cls p).card = if p.1 = p.2 then 1 else 2 := by
   decide +kernel
 
 /-- The entries allowed at position i once the first two entries are p0 and p1. -/
-def tt {K : ℕ} (p0 p1 : Fin 4 × Fin 4) (i : Fin K) : Finset (Fin 4 × Fin 4) :=
+def tt {K : ℕ} (p0 p1 : P) (i : Fin K) : Finset (P) :=
   if i.val = 0 then {p0} else if i.val = 1 then {p1} else if i.val % 2 = 0 then cls p0 else cls p1
 
-lemma per2_mod {K : ℕ} {g : Fin K → Fin 4 × Fin 4} (hg : per2 g) (h2 : 2 ≤ K) :
+lemma per2_mod {K : ℕ} {g : Fin K → P} (hg : per2 g) (h2 : 2 ≤ K) :
     ∀ i : Fin K, ms (g i) = ms (g ⟨i.val % 2, by omega⟩) := by
   intro i
   obtain ⟨i, hi⟩ := i
@@ -225,8 +231,8 @@ lemma per2_mod {K : ℕ} {g : Fin K → Fin 4 × Fin 4} (hg : per2 g) (h2 : 2 �
       have e2 : (⟨(i - 2) % 2, by omega⟩ : Fin K) = ⟨i % 2, by omega⟩ := Fin.ext (by simp; omega)
       rw [e2]
 
-lemma fiber_eq {K : ℕ} (h2 : 2 ≤ K) (p0 p1 : Fin 4 × Fin 4) :
-    (univ.filter (fun g : Fin K → Fin 4 × Fin 4 => per2 g)).filter
+lemma fiber_eq {K : ℕ} (h2 : 2 ≤ K) (p0 p1 : P) :
+    (univ.filter (fun g : Fin K → P => per2 g)).filter
       (fun g => (g ⟨0, by omega⟩, g ⟨1, by omega⟩) = (p0, p1)) =
       Fintype.piFinset (tt p0 p1) := by
   ext g
@@ -303,7 +309,7 @@ lemma prod_range_par (c0 c1 : ℕ) : ∀ K, 2 ≤ K →
           show (2 * (s + 1) + 1 + 1 + 1) / 2 - 1 = s + 1 by omega]
         ring
 
-lemma prod_tt {K : ℕ} (h2 : 2 ≤ K) (p0 p1 : Fin 4 × Fin 4) :
+lemma prod_tt {K : ℕ} (h2 : 2 ≤ K) (p0 p1 : P) :
     ∏ i : Fin K, (tt p0 p1 i).card =
       (cls p0).card ^ ((K + 1) / 2 - 1) * (cls p1).card ^ (K / 2 - 1) := by
   have e : ∀ i : Fin K, (tt p0 p1 i).card =
@@ -317,25 +323,25 @@ lemma prod_tt {K : ℕ} (h2 : 2 ≤ K) (p0 p1 : Fin 4 × Fin 4) :
       if m % 2 = 0 then (cls p0).card else (cls p1).card) K]
   exact prod_range_par _ _ K h2
 
-lemma sum_cls_pow (e : ℕ) : ∑ p : Fin 4 × Fin 4, (cls p).card ^ e = 4 + 12 * 2 ^ e := by
-  have h : ∀ p : Fin 4 × Fin 4, (cls p).card ^ e = if p.1 = p.2 then 1 else 2 ^ e := by
+lemma sum_cls_pow (e : ℕ) : ∑ p : P, (cls p).card ^ e = 4 + 12 * 2 ^ e := by
+  have h : ∀ p : P, (cls p).card ^ e = if p.1 = p.2 then 1 else 2 ^ e := by
     intro p
     rw [cls_card]
     split_ifs <;> simp
   rw [Finset.sum_congr rfl (fun p _ => h p), Finset.sum_ite, Finset.sum_const, Finset.sum_const,
     smul_eq_mul, smul_eq_mul, mul_one]
-  have c1 : (univ.filter (fun p : Fin 4 × Fin 4 => p.1 = p.2)).card = 4 := by decide
-  have c2 : (univ.filter (fun p : Fin 4 × Fin 4 => ¬ p.1 = p.2)).card = 12 := by decide
+  have c1 : (univ.filter (fun p : P => p.1 = p.2)).card = 4 := by decide
+  have c2 : (univ.filter (fun p : P => ¬ p.1 = p.2)).card = 12 := by decide
   rw [c1, c2]
 
 /-- The number of sequences of K >= 2 pairs whose multisets have period 2. -/
 lemma card_per2 {K : ℕ} (h2 : 2 ≤ K) :
-    ((univ : Finset (Fin K → Fin 4 × Fin 4)).filter per2).card =
+    ((univ : Finset (Fin K → P)).filter per2).card =
       (4 + 12 * 2 ^ ((K + 1) / 2 - 1)) * (4 + 12 * 2 ^ (K / 2 - 1)) := by
   rw [Finset.card_eq_sum_card_fiberwise (f := fun g => (g ⟨0, by omega⟩, g ⟨1, by omega⟩))
     (t := univ) (by simp)]
-  have hf : ∀ q : (Fin 4 × Fin 4) × (Fin 4 × Fin 4),
-      (((univ : Finset (Fin K → Fin 4 × Fin 4)).filter per2).filter
+  have hf : ∀ q : (P) × (P),
+      (((univ : Finset (Fin K → P)).filter per2).filter
         (fun g => (g ⟨0, by omega⟩, g ⟨1, by omega⟩) = q)).card =
         (cls q.1).card ^ ((K + 1) / 2 - 1) * (cls q.2).card ^ (K / 2 - 1) := by
     rintro ⟨p0, p1⟩
@@ -345,7 +351,7 @@ lemma card_per2 {K : ℕ} (h2 : 2 ≤ K) :
 
 /-! ### Arrays with rows of period 2, with columns of period 2, and with both -/
 
-lemma RP_mod {n : ℕ} {f : Fin (n + 1) → Fin 9 → Fin 4} (h : RP f) (i : ℕ) (hi : i ≤ n) :
+lemma RP_mod {n : ℕ} {f : A n} (h : RP f) (i : ℕ) (hi : i ≤ n) :
     ∀ j, j < 9 → F f i j = F f i (j % 2) := by
   intro j hj
   induction j using Nat.strong_induction_on with
@@ -356,7 +362,7 @@ lemma RP_mod {n : ℕ} {f : Fin (n + 1) → Fin 9 → Fin 4} (h : RP f) (i : ℕ
       rw [show j - 2 + 2 = j by omega] at e
       rw [← e, ih (j - 2) (by omega) (by omega), show (j - 2) % 2 = j % 2 by omega]
 
-lemma CP_mod {n : ℕ} {f : Fin (n + 1) → Fin 9 → Fin 4} (h : CP f) (j : ℕ) (hj : j < 9) :
+lemma CP_mod {n : ℕ} {f : A n} (h : CP f) (j : ℕ) (hj : j < 9) :
     ∀ i, i ≤ n → F f i j = F f (i % 2) j := by
   intro i hi
   induction i using Nat.strong_induction_on with
@@ -368,18 +374,18 @@ lemma CP_mod {n : ℕ} {f : Fin (n + 1) → Fin 9 → Fin 4} (h : CP f) (j : ℕ
       rw [← e, ih (i - 2) (by omega) (by omega), show (i - 2) % 2 = i % 2 by omega]
 
 /-- Rows of period 2 are determined by their first two entries. -/
-def ofRows {n : ℕ} (g : Fin (n + 1) → Fin 4 × Fin 4) : Fin (n + 1) → Fin 9 → Fin 4 :=
+def ofRows {n : ℕ} (g : Fin (n + 1) → P) : A n :=
   fun i j => if j.val % 2 = 0 then (g i).1 else (g i).2
 
 /-- Columns of period 2 are determined by their first two entries. -/
-def ofCols {n : ℕ} (h : Fin 9 → Fin 4 × Fin 4) : Fin (n + 1) → Fin 9 → Fin 4 :=
+def ofCols {n : ℕ} (h : Fin 9 → P) : A n :=
   fun i j => if i.val % 2 = 0 then (h j).1 else (h j).2
 
-lemma F_ofRows {n : ℕ} (g : Fin (n + 1) → Fin 4 × Fin 4) (i j : ℕ) (hi : i ≤ n) (hj : j < 9) :
+lemma F_ofRows {n : ℕ} (g : Fin (n + 1) → P) (i j : ℕ) (hi : i ≤ n) (hj : j < 9) :
     F (ofRows g) i j = if j % 2 = 0 then (g ⟨i, by omega⟩).1 else (g ⟨i, by omega⟩).2 := by
   simp [F, ofRows, show i < n + 1 by omega, hj]
 
-lemma F_ofCols {n : ℕ} (h : Fin 9 → Fin 4 × Fin 4) (i j : ℕ) (hi : i ≤ n) (hj : j < 9) :
+lemma F_ofCols {n : ℕ} (h : Fin 9 → P) (i j : ℕ) (hi : i ≤ n) (hj : j < 9) :
     F (ofCols (n := n) h) i j = if i % 2 = 0 then (h ⟨j, hj⟩).1 else (h ⟨j, hj⟩).2 := by
   simp [F, ofCols, show i < n + 1 by omega, hj]
 
@@ -387,8 +393,8 @@ instance {n : ℕ} : DecidablePred (@Valid n) := fun f => by unfold Valid; infer
 
 open Classical in
 lemma card_RV (n : ℕ) :
-    ((univ : Finset (Fin (n + 1) → Fin 9 → Fin 4)).filter (fun f => RP f ∧ Vc f)).card =
-      ((univ : Finset (Fin (n + 1) → Fin 4 × Fin 4)).filter per2).card := by
+    ((univ : S n).filter (fun f => RP f ∧ Vc f)).card =
+      ((univ : Finset (Fin (n + 1) → P)).filter per2).card := by
   refine Finset.card_bij' (fun f _ => fun i => (f i 0, f i 1)) (fun g _ => ofRows g) ?_ ?_ ?_ ?_
   · intro f hf
     simp only [mem_filter, mem_univ, true_and] at hf ⊢
@@ -431,8 +437,8 @@ lemma card_RV (n : ℕ) :
 
 open Classical in
 lemma card_CH (n : ℕ) (hn : 1 ≤ n) :
-    ((univ : Finset (Fin (n + 1) → Fin 9 → Fin 4)).filter (fun f => CP f ∧ Hc f)).card =
-      ((univ : Finset (Fin 9 → Fin 4 × Fin 4)).filter per2).card := by
+    ((univ : S n).filter (fun f => CP f ∧ Hc f)).card =
+      ((univ : Finset (Fin 9 → P)).filter per2).card := by
   refine Finset.card_bij' (fun f _ => fun j => (f ⟨0, by omega⟩ j, f ⟨1, by omega⟩ j))
     (fun h _ => ofCols h) ?_ ?_ ?_ ?_
   · intro f hf
@@ -475,13 +481,13 @@ lemma card_CH (n : ℕ) (hn : 1 ≤ n) :
 
 open Classical in
 lemma card_RC (n : ℕ) (hn : 1 ≤ n) :
-    ((univ : Finset (Fin (n + 1) → Fin 9 → Fin 4)).filter (fun f => RP f ∧ CP f)).card = 256 := by
-  have e : ((univ : Finset (Fin (n + 1) → Fin 9 → Fin 4)).filter (fun f => RP f ∧ CP f)).card =
-      (univ : Finset (Fin 4 × Fin 4 × Fin 4 × Fin 4)).card := by
+    ((univ : S n).filter (fun f => RP f ∧ CP f)).card = 256 := by
+  have e : ((univ : S n).filter (fun f => RP f ∧ CP f)).card =
+      (univ : Finset (P4)).card := by
     refine Finset.card_bij'
-      (fun (f : Fin (n + 1) → Fin 9 → Fin 4) _ => (f ⟨0, by omega⟩ 0, f ⟨0, by omega⟩ 1,
+      (fun (f : A n) _ => (f ⟨0, by omega⟩ 0, f ⟨0, by omega⟩ 1,
         f ⟨1, by omega⟩ 0, f ⟨1, by omega⟩ 1))
-      (fun (x : Fin 4 × Fin 4 × Fin 4 × Fin 4) _ => fun (i : Fin (n + 1)) (j : Fin 9) =>
+      (fun (x : P4) _ => fun (i : Fin (n + 1)) (j : Fin 9) =>
         if i.val % 2 = 0 then (if j.val % 2 = 0 then x.1 else x.2.1) else
         (if j.val % 2 = 0 then x.2.2.1 else x.2.2.2)) ?_ ?_ ?_ ?_
     · intro f _
@@ -515,12 +521,12 @@ lemma card_RC (n : ℕ) (hn : 1 ≤ n) :
 open Classical in
 /-- The number of (n+1) X 9 arrays with all subblocks carrying the same multiset. -/
 lemma count (n : ℕ) (hn : 1 ≤ n) :
-    ((univ : Finset (Fin (n + 1) → Fin 9 → Fin 4)).filter Valid).card + 256 =
+    ((univ : S n).filter Valid).card + 256 =
       (4 + 12 * 2 ^ ((n + 1 + 1) / 2 - 1)) * (4 + 12 * 2 ^ ((n + 1) / 2 - 1)) +
       (4 + 12 * 2 ^ ((9 + 1) / 2 - 1)) * (4 + 12 * 2 ^ (9 / 2 - 1)) := by
-  have hU : ((univ : Finset (Fin (n + 1) → Fin 9 → Fin 4)).filter Valid) =
-      ((univ : Finset (Fin (n + 1) → Fin 9 → Fin 4)).filter (fun f => RP f ∧ Vc f)) ∪
-      ((univ : Finset (Fin (n + 1) → Fin 9 → Fin 4)).filter (fun f => CP f ∧ Hc f)) := by
+  have hU : ((univ : S n).filter Valid) =
+      ((univ : S n).filter (fun f => RP f ∧ Vc f)) ∪
+      ((univ : S n).filter (fun f => CP f ∧ Hc f)) := by
     ext f
     simp only [mem_filter, mem_univ, true_and, mem_union, valid_iff]
     constructor
@@ -531,9 +537,9 @@ lemma count (n : ℕ) (hn : 1 ≤ n) :
     · rintro (⟨h, hv⟩ | ⟨h, hh⟩)
       · exact ⟨RP_Hc h, hv⟩
       · exact ⟨hh, CP_Vc h⟩
-  have hI : ((univ : Finset (Fin (n + 1) → Fin 9 → Fin 4)).filter (fun f => RP f ∧ Vc f)) ∩
-      ((univ : Finset (Fin (n + 1) → Fin 9 → Fin 4)).filter (fun f => CP f ∧ Hc f)) =
-      ((univ : Finset (Fin (n + 1) → Fin 9 → Fin 4)).filter (fun f => RP f ∧ CP f)) := by
+  have hI : ((univ : S n).filter (fun f => RP f ∧ Vc f)) ∩
+      ((univ : S n).filter (fun f => CP f ∧ Hc f)) =
+      ((univ : S n).filter (fun f => RP f ∧ CP f)) := by
     ext f
     simp only [mem_filter, mem_univ, true_and, mem_inter]
     constructor
@@ -546,10 +552,10 @@ lemma count (n : ℕ) (hn : 1 ≤ n) :
 
 /-! ### The closed forms, the recurrence and the generating function -/
 
-lemma a_valid (n : ℕ) : a n = ((univ : Finset (Fin (n + 1) → Fin 9 → Fin 4)).filter Valid).card / 16 :=
+lemma a_valid (n : ℕ) : a n = ((univ : S n).filter Valid).card / 16 :=
   rfl
 
-lemma closed_even' (t : ℕ) : a (2 * (t + 1)) = 9 * 2 ^ t + 9 * 2 ^ (2 * t + 1) + 1210 := by
+lemma ce (t : ℕ) : a (2 * (t + 1)) = 9 * 2 ^ t + 9 * 2 ^ (2 * t + 1) + 1210 := by
   have h := count (2 * (t + 1)) (by omega)
   rw [show (2 * (t + 1) + 1 + 1) / 2 - 1 = t + 1 by omega,
     show (2 * (t + 1) + 1) / 2 - 1 = t by omega] at h
@@ -563,7 +569,7 @@ lemma closed_even' (t : ℕ) : a (2 * (t + 1)) = 9 * 2 ^ t + 9 * 2 ^ (2 * t + 1)
     nlinarith [h]
   rw [e, Nat.mul_div_cancel_left _ (by norm_num)]
 
-lemma closed_odd' (t : ℕ) : a (2 * t + 1) = 9 * 2 ^ (2 * t) + 3 * 2 ^ (t + 1) + 1210 := by
+lemma co (t : ℕ) : a (2 * t + 1) = 9 * 2 ^ (2 * t) + 3 * 2 ^ (t + 1) + 1210 := by
   have h := count (2 * t + 1) (by omega)
   rw [show (2 * t + 1 + 1 + 1) / 2 - 1 = t by omega,
     show (2 * t + 1 + 1) / 2 - 1 = t by omega] at h
@@ -580,13 +586,13 @@ lemma closed_odd' (t : ℕ) : a (2 * t + 1) = 9 * 2 ^ (2 * t) + 3 * 2 ^ (t + 1) 
 theorem closed_even : ∀ n : ℕ, 1 ≤ n → n % 2 = 0 → a n = 9 * 2 ^ (n / 2 - 1) + 9 * 2 ^ (n - 1) + 1210 := by
   intro n hn he
   obtain ⟨t, rfl⟩ : ∃ t, n = 2 * (t + 1) := ⟨n / 2 - 1, by omega⟩
-  rw [closed_even' t, show 2 * (t + 1) / 2 - 1 = t by omega, show 2 * (t + 1) - 1 = 2 * t + 1 by omega]
+  rw [ce t, show 2 * (t + 1) / 2 - 1 = t by omega, show 2 * (t + 1) - 1 = 2 * t + 1 by omega]
 
 /-- Barker's closed form for odd n. -/
 theorem closed_odd : ∀ n : ℕ, n % 2 = 1 → a n = 9 * 2 ^ (n - 1) + 3 * 2 ^ ((n + 1) / 2) + 1210 := by
   intro n ho
   obtain ⟨t, rfl⟩ : ∃ t, n = 2 * t + 1 := ⟨n / 2, by omega⟩
-  rw [closed_odd' t, show 2 * t + 1 - 1 = 2 * t by omega, show (2 * t + 1 + 1) / 2 = t + 1 by omega]
+  rw [co t, show 2 * t + 1 - 1 = 2 * t by omega, show (2 * t + 1 + 1) / 2 = t + 1 by omega]
 
 /-- a(n + 4) = 3 a(n + 3) - 6 a(n + 1) + 4 a(n) for n >= 1. -/
 lemma a_rec (n : ℕ) (hn : 1 ≤ n) :
@@ -594,12 +600,12 @@ lemma a_rec (n : ℕ) (hn : 1 ≤ n) :
   rcases Nat.even_or_odd' n with ⟨t, rfl | rfl⟩
   · obtain ⟨s, rfl⟩ : ∃ s, t = s + 1 := ⟨t - 1, by omega⟩
     rw [show 2 * (s + 1) + 4 = 2 * (s + 2 + 1) by ring, show 2 * (s + 1) + 3 = 2 * (s + 2) + 1 by ring,
-      closed_even' (s + 2), closed_odd' (s + 2), closed_odd' (s + 1), closed_even' s]
+      ce (s + 2), co (s + 2), co (s + 1), ce s]
     push_cast
     ring
   · rw [show 2 * t + 1 + 4 = 2 * (t + 2) + 1 by ring, show 2 * t + 1 + 3 = 2 * (t + 1 + 1) by ring,
-      show 2 * t + 1 + 1 = 2 * (t + 1) by ring, closed_odd' (t + 2), closed_even' (t + 1),
-      closed_even' t, closed_odd' t]
+      show 2 * t + 1 + 1 = 2 * (t + 1) by ring, co (t + 2), ce (t + 1),
+      ce t, co t]
     push_cast
     ring
 

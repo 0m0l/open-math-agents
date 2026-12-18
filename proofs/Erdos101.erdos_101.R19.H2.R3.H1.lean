@@ -1,194 +1,71 @@
 import OMAReductions.R_Erdos101_erdos_101_R19_H2_R3
-import Mathlib
 
--- Step Erdos101.erdos_101.R19.H2.R3.H1: hypothesis H1 of reduction Erdos101.erdos_101.R19.H2.R3 (PR 68018).
--- Rainbow tripartition by averaging over all colourings chi : S -> Fin 3.
--- For an ordered triple (a, b, c) of distinct points of S, exactly 3^(|S| - 3) colourings give
--- a, b, c the colours 0, 1, 2 (Fintype.piFinset count). Every T in H has at least 6 orderings
--- (a, b, c) in S^3 with {a, b, c} = T. Summing, the colourings together see
--- at least 6 |H| 3^(|S| - 3) = (2/9) |H| 3^|S| triples (a, b, c) in A x B x C with {a, b, c} in H,
--- where A, B, C are the three colour classes, so some colouring has 9 * count >= 2 |H|.
--- The general statement is proved for any type with decidable equality and then specialised.
-
-namespace Desk2R68018H1
-
-open Finset
-
-lemma card_filter_three {ι : Type*} [Fintype ι] [DecidableEq ι] (i j k : ι)
-    (hij : i ≠ j) (hik : i ≠ k) (hjk : j ≠ k) :
-    (univ.filter (fun χ : ι → Fin 3 => χ i = 0 ∧ χ j = 1 ∧ χ k = 2)).card =
-      3 ^ (Fintype.card ι - 3) := by
-  let t : ι → Finset (Fin 3) := fun x =>
-    if x = i then {0} else if x = j then {1} else if x = k then {2} else univ
-  have hset : univ.filter (fun χ : ι → Fin 3 => χ i = 0 ∧ χ j = 1 ∧ χ k = 2) =
-      Fintype.piFinset t := by
-    ext χ
-    simp only [mem_filter, mem_univ, true_and, Fintype.mem_piFinset, t]
-    constructor
-    · rintro ⟨h0, h1, h2⟩ x
-      by_cases hxi : x = i
-      · subst hxi; simp [h0]
-      · by_cases hxj : x = j
-        · subst hxj; simp [hxi, h1]
-        · by_cases hxk : x = k
-          · subst hxk; simp [hxi, hxj, h2]
-          · simp [hxi, hxj, hxk]
-    · intro h
-      have h0 := h i
-      have h1 := h j
-      have h2 := h k
-      simp [Ne.symm hij, Ne.symm hik, Ne.symm hjk] at h0 h1 h2
-      exact ⟨h0, h1, h2⟩
-  rw [hset, Fintype.card_piFinset]
-  have hc : ∀ x, (t x).card = if x ∈ ({i, j, k} : Finset ι) then 1 else 3 := by
-    intro x
-    by_cases hxi : x = i
-    · subst hxi; simp [t]
-    · by_cases hxj : x = j
-      · subst hxj; simp [t, hxi]
-      · by_cases hxk : x = k
-        · subst hxk; simp [t, hxi, hxj]
-        · simp [t, hxi, hxj, hxk]
-  simp_rw [hc]
-  rw [Finset.prod_ite, Finset.prod_const_one, one_mul, Finset.prod_const]
-  have hcomp : univ.filter (fun x => x ∉ ({i, j, k} : Finset ι)) = ({i, j, k} : Finset ι)ᶜ := by
-    ext x; simp
-  rw [hcomp, card_compl, Finset.card_eq_three.mpr ⟨i, j, k, hij, hik, hjk, rfl⟩]
-
-lemma distinct_of_card_three {α : Type*} [DecidableEq α] {a b c : α}
-    (h : ({a, b, c} : Finset α).card = 3) : a ≠ b ∧ a ≠ c ∧ b ≠ c := by
-  refine ⟨?_, ?_, ?_⟩ <;> rintro rfl
-  · have := Finset.card_le_two (a := a) (b := c)
-    simp at h
-    omega
-  · have := Finset.card_le_two (a := a) (b := b)
-    rw [Finset.pair_comm] at this
-    simp at h
-    omega
-  · have := Finset.card_le_two (a := a) (b := b)
-    simp at h
-    omega
-
-lemma triple_eq_of_perm {α : Type*} [DecidableEq α] {x y z : α} (t : α × α × α)
-    (ht : t = (x, y, z) ∨ t = (x, z, y) ∨ t = (y, x, z) ∨ t = (y, z, x) ∨ t = (z, x, y) ∨
-      t = (z, y, x)) :
-    ({t.1, t.2.1, t.2.2} : Finset α) = {x, y, z} := by
-  apply Finset.ext
-  intro w
-  rcases ht with rfl | rfl | rfl | rfl | rfl | rfl <;>
-    simp only [mem_insert, mem_singleton] <;> tauto
-
-lemma mem_of_perm {α : Type*} {S : Finset α} {x y z : α} (hx : x ∈ S) (hy : y ∈ S) (hz : z ∈ S)
-    (t : α × α × α)
-    (ht : t = (x, y, z) ∨ t = (x, z, y) ∨ t = (y, x, z) ∨ t = (y, z, x) ∨ t = (z, x, y) ∨
-      t = (z, y, x)) :
-    t ∈ S ×ˢ S ×ˢ S := by
-  rcases ht with rfl | rfl | rfl | rfl | rfl | rfl <;>
-    exact mem_product.mpr ⟨by assumption, mem_product.mpr ⟨by assumption, by assumption⟩⟩
-
-lemma six_le_fiber {α : Type*} [DecidableEq α] (S : Finset α) (H : Finset (Finset α))
-    (hH : H ⊆ S.powersetCard 3) (T : Finset α) (hT : T ∈ H) :
-    6 ≤ (((S ×ˢ S ×ˢ S).filter (fun t => ({t.1, t.2.1, t.2.2} : Finset α) ∈ H)).filter
-      (fun t => ({t.1, t.2.1, t.2.2} : Finset α) = T)).card := by
-  have hT' := hH hT
-  rw [mem_powersetCard] at hT'
-  obtain ⟨hTS, hTc⟩ := hT'
-  obtain ⟨x, y, z, hxy, hxz, hyz, rfl⟩ := card_eq_three.mp hTc
-  have hx : x ∈ S := hTS (by simp)
-  have hy : y ∈ S := hTS (by simp)
-  have hz : z ∈ S := hTS (by simp)
-  have hsix : ({(x, y, z), (x, z, y), (y, x, z), (y, z, x), (z, x, y), (z, y, x)} :
-      Finset (α × α × α)).card = 6 := by
-    simp [hxy, hxz, hyz, hxy.symm, hxz.symm, hyz.symm]
-  rw [← hsix]
-  apply card_le_card
-  intro t ht
-  simp only [mem_insert, mem_singleton] at ht
-  have key := triple_eq_of_perm t ht
-  rw [mem_filter, mem_filter, key]
-  exact ⟨⟨mem_of_perm hx hy hz t ht, hT⟩, rfl⟩
-
-theorem rainbow_tripartition {α : Type*} [DecidableEq α] (S : Finset α)
-    (H : Finset (Finset α)) (hH : H ⊆ S.powersetCard 3) :
-    ∃ (A B C : Finset α), A ⊆ S ∧ B ⊆ S ∧ C ⊆ S ∧ A ∪ B ∪ C = S ∧
-      Disjoint A B ∧ Disjoint A C ∧ Disjoint B C ∧
-      2 * H.card ≤
-        9 * ((A ×ˢ B ×ˢ C).filter (fun t => ({t.1, t.2.1, t.2.2} : Finset α) ∈ H)).card := by
-  let col : (S → Fin 3) → α → Fin 3 := fun χ x => if h : x ∈ S then χ ⟨x, h⟩ else 0
-  let A : (S → Fin 3) → Finset α := fun χ => S.filter (fun x => col χ x = 0)
-  let B : (S → Fin 3) → Finset α := fun χ => S.filter (fun x => col χ x = 1)
-  let C : (S → Fin 3) → Finset α := fun χ => S.filter (fun x => col χ x = 2)
-  let O := (S ×ˢ S ×ˢ S).filter (fun t => ({t.1, t.2.1, t.2.2} : Finset α) ∈ H)
-  let r : (S → Fin 3) → ℕ := fun χ =>
-    ((A χ ×ˢ B χ ×ˢ C χ).filter (fun t => ({t.1, t.2.1, t.2.2} : Finset α) ∈ H)).card
-  have hr : ∀ χ, r χ =
-      (O.filter (fun t => col χ t.1 = 0 ∧ col χ t.2.1 = 1 ∧ col χ t.2.2 = 2)).card := by
-    intro χ
-    simp only [r]
-    congr 1
-    ext t
-    simp only [A, B, C, O, mem_filter, mem_product]
-    tauto
-  have hcount : ∀ t ∈ O, (univ.filter (fun χ : S → Fin 3 =>
-      col χ t.1 = 0 ∧ col χ t.2.1 = 1 ∧ col χ t.2.2 = 2)).card = 3 ^ (S.card - 3) := by
-    intro t ht
-    simp only [O, mem_filter, mem_product] at ht
-    obtain ⟨⟨ha, hb, hc⟩, hT⟩ := ht
-    have hT3 := (mem_powersetCard.mp (hH hT)).2
-    obtain ⟨hab, hac, hbc⟩ := distinct_of_card_three hT3
-    have hf : (univ.filter (fun χ : S → Fin 3 =>
-        col χ t.1 = 0 ∧ col χ t.2.1 = 1 ∧ col χ t.2.2 = 2)) =
-        univ.filter (fun χ : S → Fin 3 =>
-          χ ⟨t.1, ha⟩ = 0 ∧ χ ⟨t.2.1, hb⟩ = 1 ∧ χ ⟨t.2.2, hc⟩ = 2) := by
-      ext χ
-      simp only [col, mem_filter, mem_univ, true_and, dif_pos ha, dif_pos hb, dif_pos hc]
-    rw [hf, card_filter_three, Fintype.card_coe]
-    · exact fun h => hab (congrArg Subtype.val h)
-    · exact fun h => hac (congrArg Subtype.val h)
-    · exact fun h => hbc (congrArg Subtype.val h)
-  have hsum : ∑ χ : S → Fin 3, r χ = O.card * 3 ^ (S.card - 3) := by
-    simp only [hr, card_filter]
-    rw [Finset.sum_comm]
-    rw [Finset.sum_congr rfl (fun t ht => by rw [← card_filter])]
-    rw [Finset.sum_congr rfl hcount, sum_const, smul_eq_mul]
-  have hO : 6 * H.card ≤ O.card := by
-    rw [card_eq_sum_card_fiberwise (f := fun t : α × α × α => ({t.1, t.2.1, t.2.2} : Finset α))
-      (s := O) (t := H) (fun t ht => (mem_filter.mp ht).2)]
-    calc 6 * H.card = ∑ _T ∈ H, 6 := by rw [sum_const, smul_eq_mul, mul_comm]
-      _ ≤ _ := sum_le_sum (fun T hT => six_le_fiber S H hH T hT)
-  have hmain : ∑ _χ : S → Fin 3, 2 * H.card ≤ ∑ χ : S → Fin 3, 9 * r χ := by
-    rw [show ∑ χ : S → Fin 3, 9 * r χ = 9 * ∑ χ : S → Fin 3, r χ from (mul_sum _ _ _).symm,
-      hsum, sum_const, smul_eq_mul, card_univ, Fintype.card_fun, Fintype.card_coe,
-      Fintype.card_fin]
-    rcases Nat.eq_zero_or_pos H.card with h0 | hpos
-    · rw [h0]; simp
-    · obtain ⟨T, hT⟩ := card_pos.mp hpos
-      have hT' := mem_powersetCard.mp (hH hT)
-      have h3 : 3 ≤ S.card := hT'.2 ▸ card_le_card hT'.1
-      have hp : 3 ^ S.card = 3 ^ (S.card - 3) * 27 := by
-        rw [show (27 : ℕ) = 3 ^ 3 by norm_num, ← pow_add, Nat.sub_add_cancel h3]
-      rw [hp]
-      calc 3 ^ (S.card - 3) * 27 * (2 * H.card) = 9 * ((6 * H.card) * 3 ^ (S.card - 3)) := by ring
-        _ ≤ 9 * (O.card * 3 ^ (S.card - 3)) :=
-          Nat.mul_le_mul_left 9 (Nat.mul_le_mul_right _ hO)
-  obtain ⟨χ, -, hχ⟩ := exists_le_of_sum_le univ_nonempty hmain
-  have hv : ∀ v : Fin 3, v = 0 ∨ v = 1 ∨ v = 2 := by decide
-  refine ⟨A χ, B χ, C χ, filter_subset _ _, filter_subset _ _, filter_subset _ _, ?_, ?_, ?_, ?_, hχ⟩
-  · ext x
-    simp only [A, B, C, mem_union, mem_filter]
-    constructor
-    · rintro ((⟨h, -⟩ | ⟨h, -⟩) | ⟨h, -⟩) <;> exact h
-    · intro h
-      rcases hv (col χ x) with h0 | h1 | h2
-      · exact Or.inl (Or.inl ⟨h, h0⟩)
-      · exact Or.inl (Or.inr ⟨h, h1⟩)
-      · exact Or.inr ⟨h, h2⟩
-  · exact disjoint_filter.mpr (fun x _ h0 h1 => by rw [h0] at h1; exact absurd h1 (by decide))
-  · exact disjoint_filter.mpr (fun x _ h0 h1 => by rw [h0] at h1; exact absurd h1 (by decide))
-  · exact disjoint_filter.mpr (fun x _ h0 h1 => by rw [h0] at h1; exact absurd h1 (by decide))
-
-end Desk2R68018H1
-
-theorem OMA.solution : OMA.R_Erdos101_erdos_101_R19_H2_R3.H1 := by
-  intro S H hH
-  exact Desk2R68018H1.rainbow_tripartition S H hH
+open EuclideanGeometry Finset
+open scoped Classical in
+theorem OMA.solution : OMA.R_Erdos101_erdos_101_R19_H2_R3.H1 := fun S H hH => by
+  let good (f : S → Fin 3) (T : Finset ℝ²) := Function.Injective fun x : {x : S // x.1 ∈ T} => f x.1
+  have hsubT (T : Finset ℝ²) (hs : T ⊆ S) : Fintype.card {x : S // x.1 ∈ T} = T.card := by
+    rw [← Fintype.card_coe T]
+    exact Fintype.card_congr ⟨fun x => ⟨x.1.1, x.2⟩, fun x => ⟨⟨x.1, hs x.2⟩, x.2⟩, fun _ => rfl, fun _ => rfl⟩
+  have hcnt : ∀ T ∈ H, 2 * 3 ^ S.card ≤ 9 * (univ.filter (good · T)).card := fun T hT => by
+    obtain ⟨hs, h3⟩ := mem_powersetCard.1 (hH hT)
+    have h3S : 3 ≤ S.card := h3 ▸ card_le_card hs
+    have hcp : Fintype.card {x : S // x.1 ∈ T} = 3 := (hsubT T hs).trans h3
+    have hcnp : Fintype.card {x : S // ¬ x.1 ∈ T} = S.card - 3 := by
+      rw [Fintype.card_subtype_compl, hcp, Fintype.card_coe]
+    have e0 : {f : S → Fin 3 // good f T} ≃
+        {gh : ({x : S // x.1 ∈ T} → Fin 3) × ({x : S // ¬ x.1 ∈ T} → Fin 3) // Function.Injective gh.1} :=
+      (Equiv.piEquivPiSubtypeProd (fun x : S => x.1 ∈ T) fun _ => Fin 3).subtypeEquiv fun _ => Iff.rfl
+    have hc : (univ.filter (good · T)).card = 6 * 3 ^ (S.card - 3) := by
+      rw [← Fintype.card_subtype, ← Nat.card_eq_fintype_card, Nat.card_congr e0,
+        Nat.card_congr Equiv.prodSubtypeFstEquivSubtypeProd, Nat.card_prod,
+        Nat.card_congr (Equiv.subtypeInjectiveEquivEmbedding _ _), Nat.card_eq_fintype_card,
+        Fintype.card_embedding_eq, Nat.card_eq_fintype_card, Fintype.card_fun, hcp, hcnp, Fintype.card_fin]
+      rfl
+    rw [hc, show 3 ^ S.card = 27 * 3 ^ (S.card - 3) by
+      rw [show (27 : ℕ) = 3 ^ 3 by decide, ← pow_add]; congr 1; omega]; omega
+  have hcmp : ∑ _ : S → Fin 3, 2 * H.card ≤ ∑ f : S → Fin 3, 9 * (H.filter (good f)).card := by
+    rw [sum_const, card_univ, Fintype.card_fun, Fintype.card_coe, Fintype.card_fin, smul_eq_mul, ← mul_sum,
+      show ∑ f : S → Fin 3, (H.filter (good f)).card = ∑ T ∈ H, (univ.filter (good · T)).card by
+        simp only [card_filter]; exact sum_comm,
+      mul_sum, show 3 ^ S.card * (2 * H.card) = H.card * (2 * 3 ^ S.card) by ring, ← smul_eq_mul, ← sum_const]
+    exact sum_le_sum hcnt
+  obtain ⟨f, -, hf⟩ := exists_le_of_sum_le univ_nonempty hcmp
+  let g (p : ℝ²) : Fin 3 := if h : p ∈ S then f ⟨p, h⟩ else 0
+  let Sc (i : Fin 3) := S.filter (g · = i)
+  have hdisj (i j) (hij : i ≠ j) : Disjoint (Sc i) (Sc j) :=
+    disjoint_left.2 fun _ h1 h2 => hij ((mem_filter.1 h1).2.symm.trans (mem_filter.1 h2).2)
+  have hunion : Sc 0 ∪ Sc 1 ∪ Sc 2 = S := by
+    ext p; simp only [Sc, mem_union, mem_filter]
+    exact ⟨by rintro ((h | h) | h) <;> exact h.1, fun hp => by
+      rcases (by decide : ∀ c : Fin 3, c = 0 ∨ c = 1 ∨ c = 2) (g p) with h | h | h <;> simp [hp, h]⟩
+  have hinj : (H.filter (good f)).card ≤
+      ((Sc 0 ×ˢ Sc 1 ×ˢ Sc 2).filter fun t => ({t.1, t.2.1, t.2.2} : Finset ℝ²) ∈ H).card := by
+    have hpick : ∀ T ∈ H.filter (good f), ∃ t ∈ (Sc 0 ×ˢ Sc 1 ×ˢ Sc 2).filter
+        (fun t => ({t.1, t.2.1, t.2.2} : Finset ℝ²) ∈ H), ({t.1, t.2.1, t.2.2} : Finset ℝ²) = T :=
+      fun T hT => by
+      obtain ⟨hTH, hg⟩ := mem_filter.1 hT
+      obtain ⟨hTS, hT3⟩ := mem_powersetCard.1 (hH hTH)
+      have hbij := (Fintype.bijective_iff_injective_and_card _).2 ⟨hg, by rw [hsubT T hTS, hT3, Fintype.card_fin]⟩
+      obtain ⟨x0, hx0⟩ := hbij.2 0; obtain ⟨x1, hx1⟩ := hbij.2 1; obtain ⟨x2, hx2⟩ := hbij.2 2
+      have heq : ({x0.1.1, x1.1.1, x2.1.1} : Finset ℝ²) = T := by
+        ext y; simp only [mem_insert, mem_singleton]
+        refine ⟨by rintro (rfl | rfl | rfl); exacts [x0.2, x1.2, x2.2], fun hy => ?_⟩
+        rcases (by decide : ∀ c : Fin 3, c = 0 ∨ c = 1 ∨ c = 2) (f ⟨y, hTS hy⟩) with h | h | h
+        · exact .inl (congrArg (·.1.1) (@hg ⟨⟨y, hTS hy⟩, hy⟩ x0 (h.trans hx0.symm)))
+        · exact .inr (.inl (congrArg (·.1.1) (@hg ⟨⟨y, hTS hy⟩, hy⟩ x1 (h.trans hx1.symm))))
+        · exact .inr (.inr (congrArg (·.1.1) (@hg ⟨⟨y, hTS hy⟩, hy⟩ x2 (h.trans hx2.symm))))
+      exact ⟨(x0.1.1, x1.1.1, x2.1.1), mem_filter.2 ⟨mem_product.2
+        ⟨mem_filter.2 ⟨x0.1.2, by simpa [g, x0.1.2] using hx0⟩, mem_product.2
+          ⟨mem_filter.2 ⟨x1.1.2, by simpa [g, x1.1.2] using hx1⟩,
+            mem_filter.2 ⟨x2.1.2, by simpa [g, x2.1.2] using hx2⟩⟩⟩, heq.symm ▸ hTH⟩, heq⟩
+    choose φ hφ using hpick
+    refine card_le_card_of_injOn (fun T => if h : T ∈ H.filter (good f) then φ T h else 0)
+      (fun T hT => by simp only [mem_coe] at hT ⊢; rw [dif_pos hT]; exact (hφ T hT).1)
+      fun T1 h1 T2 h2 he => ?_
+    simp only [mem_coe] at h1 h2; dsimp only at he
+    rw [dif_pos h1, dif_pos h2] at he
+    rw [← (hφ T1 h1).2, ← (hφ T2 h2).2, he]
+  exact ⟨Sc 0, Sc 1, Sc 2, filter_subset _ _, filter_subset _ _, filter_subset _ _,
+    hunion, hdisj 0 1 (by decide), hdisj 0 2 (by decide), hdisj 1 2 (by decide),
+    hf.trans (Nat.mul_le_mul_left 9 hinj)⟩

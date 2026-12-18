@@ -1,4 +1,5 @@
 import OMAStatements.S_oeis_a195279
+open Finset
 
 namespace OMA.S_oeis_a195279
 
@@ -32,12 +33,12 @@ def φ (n : ℕ) (k : ℕ × ℕ × ℕ × ℕ × ℕ) : Fin 3 → Fin 3 → ℤ
 
 /-- The triples (p, q, r) in [0, m]^3 with q ≤ p + r ≤ q + m. -/
 def Tri (m : ℕ) : Finset (ℕ × ℕ × ℕ) :=
-  (Finset.range (m + 1) ×ˢ Finset.range (m + 1) ×ˢ Finset.range (m + 1)).filter
+  (range (m + 1) ×ˢ range (m + 1) ×ˢ range (m + 1)).filter
     fun t => t.2.1 ≤ t.1 + t.2.2 ∧ t.1 + t.2.2 ≤ t.2.1 + m
 
 /-- The step tuples of the triangles. -/
 def Steps (n : ℕ) : Finset (ℕ × ℕ × ℕ × ℕ × ℕ) :=
-  Finset.range (2 * n + 1) ×ˢ Finset.range (2 * n + 1) ×ˢ Tri (2 * n)
+  range (2 * n + 1) ×ˢ range (2 * n + 1) ×ˢ Tri (2 * n)
 
 theorem φ_inj (n : ℕ) : Function.Injective (φ n) := by
   rintro ⟨k1, k5, k2, k3, k4⟩ ⟨l1, l5, l2, l3, l4⟩ h
@@ -59,8 +60,8 @@ theorem ext9 {x y : Fin 3 → Fin 3 → ℤ} (h00 : x 0 0 = y 0 0) (h01 : x 0 1 
 theorem set_eq (n : ℕ) :
     {x : Fin 3 → Fin 3 → ℤ | good n x ∧ x 0 0 = 0} = φ n '' (Steps n : Set _) := by
   ext x
-  simp only [Set.mem_setOf_eq, Set.mem_image, Finset.mem_coe, Steps, Tri, Finset.mem_product,
-    Finset.mem_filter, Finset.mem_range, Prod.exists]
+  simp only [Set.mem_setOf_eq, Set.mem_image, mem_coe, Steps, Tri, mem_product,
+    mem_filter, mem_range, Prod.exists]
   rw [good_iff]
   constructor
   · rintro ⟨⟨⟨h01, h02, h12⟩, e1, e2, e3, e4, e5, e6⟩, h00⟩
@@ -83,103 +84,103 @@ theorem a_eq (n : ℕ) : a n = (Steps n).card := by
 
 theorem card_steps (n : ℕ) : (Steps n).card = (2 * n + 1) ^ 2 * (Tri (2 * n)).card := by
   unfold Steps
-  rw [Finset.card_product, Finset.card_product, Finset.card_range]
+  rw [card_product, card_product, card_range]
   ring
 
 /-- Gauss's sum, reflected. -/
-theorem L1 (q : ℕ) : (∑ p ∈ Finset.range (q + 1), (q - p)) * 2 = q * (q + 1) := by
+theorem L1 (q : ℕ) : (∑ p ∈ range (q + 1), (q - p)) * 2 = q * (q + 1) := by
   induction q with
   | zero => simp
   | succ q ih =>
-    rw [Finset.sum_range_succ, Nat.sub_self, add_zero]
-    have : ∑ p ∈ Finset.range (q + 1), (q + 1 - p) = ∑ p ∈ Finset.range (q + 1), ((q - p) + 1) := by
-      refine Finset.sum_congr rfl (fun p hp => ?_)
-      rw [Finset.mem_range] at hp
+    rw [sum_range_succ, Nat.sub_self, add_zero]
+    have : ∑ p ∈ range (q + 1), (q + 1 - p) = ∑ p ∈ range (q + 1), ((q - p) + 1) := by
+      refine sum_congr rfl (fun p hp => ?_)
+      rw [mem_range] at hp
       omega
-    rw [this, Finset.sum_add_distrib, Finset.sum_const, Finset.card_range, smul_eq_mul, mul_one,
+    rw [this, sum_add_distrib, sum_const, card_range, smul_eq_mul, mul_one,
       add_mul, ih]
     ring
 
-theorem L2 (m : ℕ) : (∑ q ∈ Finset.range (m + 1), q * (q + 1)) * 3 = m * (m + 1) * (m + 2) := by
+theorem L2 (m : ℕ) : (∑ q ∈ range (m + 1), q * (q + 1)) * 3 = m * (m + 1) * (m + 2) := by
   induction m with
   | zero => simp
   | succ m ih =>
-    rw [Finset.sum_range_succ, add_mul, ih]
+    rw [sum_range_succ, add_mul, ih]
     ring
 
 /-- The triples with p + r < q. -/
 def B1 (m : ℕ) : Finset (ℕ × ℕ × ℕ) :=
-  (Finset.range (m + 1) ×ˢ Finset.range (m + 1) ×ˢ Finset.range (m + 1)).filter
+  (range (m + 1) ×ˢ range (m + 1) ×ˢ range (m + 1)).filter
     fun t => t.1 + t.2.2 < t.2.1
 
 /-- The triples with p + r > q + m. -/
 def B2 (m : ℕ) : Finset (ℕ × ℕ × ℕ) :=
-  (Finset.range (m + 1) ×ˢ Finset.range (m + 1) ×ˢ Finset.range (m + 1)).filter
+  (range (m + 1) ×ˢ range (m + 1) ×ˢ range (m + 1)).filter
     fun t => t.2.1 + m < t.1 + t.2.2
 
 theorem card_split (m : ℕ) : (Tri m).card + (B1 m).card + (B2 m).card = (m + 1) ^ 3 := by
-  have hc : (Finset.range (m + 1) ×ˢ Finset.range (m + 1) ×ˢ Finset.range (m + 1)).card =
+  have hc : (range (m + 1) ×ˢ range (m + 1) ×ˢ range (m + 1)).card =
       (m + 1) ^ 3 := by
-    rw [Finset.card_product, Finset.card_product, Finset.card_range]
+    rw [card_product, card_product, card_range]
     ring
   rw [← hc]
   unfold Tri B1 B2
-  rw [Finset.card_filter, Finset.card_filter, Finset.card_filter, ← Finset.sum_add_distrib,
-    ← Finset.sum_add_distrib, Finset.card_eq_sum_ones]
-  refine Finset.sum_congr rfl (fun t _ => ?_)
+  rw [card_filter, card_filter, card_filter, ← sum_add_distrib,
+    ← sum_add_distrib, card_eq_sum_ones]
+  refine sum_congr rfl (fun t _ => ?_)
   split_ifs <;> omega
 
 theorem card_B2 (m : ℕ) : (B2 m).card = (B1 m).card := by
   unfold B1 B2
-  apply Finset.card_nbij' (fun t => (m - t.1, m - t.2.1, m - t.2.2))
+  apply card_nbij' (fun t => (m - t.1, m - t.2.1, m - t.2.2))
     (fun t => (m - t.1, m - t.2.1, m - t.2.2))
   · rintro ⟨p, q, r⟩ ht
-    simp only [Finset.coe_filter, Finset.mem_product, Finset.mem_range, Set.mem_setOf_eq] at ht ⊢
+    simp only [coe_filter, mem_product, mem_range, Set.mem_setOf_eq] at ht ⊢
     omega
   · rintro ⟨p, q, r⟩ ht
-    simp only [Finset.coe_filter, Finset.mem_product, Finset.mem_range, Set.mem_setOf_eq] at ht ⊢
+    simp only [coe_filter, mem_product, mem_range, Set.mem_setOf_eq] at ht ⊢
     omega
   · rintro ⟨p, q, r⟩ ht
-    simp only [Finset.coe_filter, Finset.mem_product, Finset.mem_range, Set.mem_setOf_eq] at ht
+    simp only [coe_filter, mem_product, mem_range, Set.mem_setOf_eq] at ht
     simp only [Prod.mk.injEq]
     omega
   · rintro ⟨p, q, r⟩ ht
-    simp only [Finset.coe_filter, Finset.mem_product, Finset.mem_range, Set.mem_setOf_eq] at ht
+    simp only [coe_filter, mem_product, mem_range, Set.mem_setOf_eq] at ht
     simp only [Prod.mk.injEq]
     omega
 
 theorem card_B1 (m : ℕ) : (B1 m).card * 6 = m * (m + 1) * (m + 2) := by
-  have inner : ∀ q ∈ Finset.range (m + 1), ∀ p ∈ Finset.range (m + 1),
-      (∑ r ∈ Finset.range (m + 1), if p + r < q then 1 else 0) = q - p := by
+  have inner : ∀ q ∈ range (m + 1), ∀ p ∈ range (m + 1),
+      (∑ r ∈ range (m + 1), if p + r < q then 1 else 0) = q - p := by
     intro q hq p _
-    rw [Finset.mem_range] at hq
-    rw [← Finset.card_filter]
-    have : (Finset.range (m + 1)).filter (fun r => p + r < q) = Finset.range (q - p) := by
+    rw [mem_range] at hq
+    rw [← card_filter]
+    have : (range (m + 1)).filter (fun r => p + r < q) = range (q - p) := by
       ext r
-      simp only [Finset.mem_filter, Finset.mem_range]
+      simp only [mem_filter, mem_range]
       omega
-    rw [this, Finset.card_range]
-  have mid : ∀ q ∈ Finset.range (m + 1),
-      (∑ p ∈ Finset.range (m + 1), ∑ r ∈ Finset.range (m + 1), if p + r < q then 1 else 0) * 2 =
+    rw [this, card_range]
+  have mid : ∀ q ∈ range (m + 1),
+      (∑ p ∈ range (m + 1), ∑ r ∈ range (m + 1), if p + r < q then 1 else 0) * 2 =
         q * (q + 1) := by
     intro q hq
-    rw [Finset.sum_congr rfl (inner q hq)]
-    rw [Finset.mem_range] at hq
-    have hs : ∑ p ∈ Finset.range (m + 1), (q - p) = ∑ p ∈ Finset.range (q + 1), (q - p) := by
+    rw [sum_congr rfl (inner q hq)]
+    rw [mem_range] at hq
+    have hs : ∑ p ∈ range (m + 1), (q - p) = ∑ p ∈ range (q + 1), (q - p) := by
       symm
-      apply Finset.sum_subset
-      · exact Finset.range_subset_range.2 (by omega)
+      apply sum_subset
+      · exact range_subset_range.2 (by omega)
       · intro p _ hp
-        rw [Finset.mem_range] at hp
+        rw [mem_range] at hp
         omega
     rw [hs]
     exact L1 q
-  have hB : (B1 m).card = ∑ p ∈ Finset.range (m + 1), ∑ q ∈ Finset.range (m + 1),
-      ∑ r ∈ Finset.range (m + 1), if p + r < q then 1 else 0 := by
+  have hB : (B1 m).card = ∑ p ∈ range (m + 1), ∑ q ∈ range (m + 1),
+      ∑ r ∈ range (m + 1), if p + r < q then 1 else 0 := by
     unfold B1
-    rw [Finset.card_filter]
-    simp only [Finset.sum_product]
-  rw [hB, Finset.sum_comm, ← L2 m, ← Finset.sum_congr rfl mid, ← Finset.sum_mul]
+    rw [card_filter]
+    simp only [sum_product]
+  rw [hB, sum_comm, ← L2 m, ← sum_congr rfl mid, ← sum_mul]
   ring
 
 theorem card_tri (m : ℕ) : (Tri m).card * 3 + m * (m + 1) * (m + 2) = 3 * (m + 1) ^ 3 := by
@@ -204,9 +205,7 @@ theorem recurrence (n : ℕ) (hn : 6 < n) :
     (a n : ℤ) = 6 * a (n - 1) - 15 * a (n - 2) + 20 * a (n - 3) - 15 * a (n - 4) +
       6 * a (n - 5) - a (n - 6) := by
   obtain ⟨q, rfl⟩ : ∃ q, n = q + 6 := ⟨n - 6, by omega⟩
-  simp only [show q + 6 - 1 = q + 5 by omega, show q + 6 - 2 = q + 4 by omega,
-    show q + 6 - 3 = q + 3 by omega, show q + 6 - 4 = q + 2 by omega, show q + 6 - 5 = q + 1 by omega,
-    show q + 6 - 6 = q by omega]
+  simp (disch := omega) only [Nat.add_sub_assoc, Nat.reduceSub, Nat.add_zero]
   have h0 := a_closed q
   have h1 := a_closed (q + 1)
   have h2 := a_closed (q + 2)
@@ -250,16 +249,8 @@ theorem gf : PowerSeries.mk (fun n => if n = 0 then (0 : ℤ) else a n) * (1 - X
   · interval_cases n <;> simp [v1, v2, v3, v4, v5, v6]
   · obtain ⟨q, rfl⟩ : ∃ q, n = q + 7 := ⟨n - 7, by omega⟩
     have h := recurrence (q + 7) (by omega)
-    simp only [show q + 7 - 1 = q + 6 by omega, show q + 7 - 2 = q + 5 by omega,
-      show q + 7 - 3 = q + 4 by omega, show q + 7 - 4 = q + 3 by omega,
-      show q + 7 - 5 = q + 2 by omega, show q + 7 - 6 = q + 1 by omega] at h ⊢
-    simp only [show ¬ q + 7 = 0 by omega, show ¬ q + 6 = 0 by omega, show ¬ q + 5 = 0 by omega,
-      show ¬ q + 4 = 0 by omega, show ¬ q + 3 = 0 by omega, show ¬ q + 2 = 0 by omega,
-      show ¬ q + 1 = 0 by omega, show 1 ≤ q + 7 by omega, show 2 ≤ q + 7 by omega,
-      show 3 ≤ q + 7 by omega, show 4 ≤ q + 7 by omega, show 5 ≤ q + 7 by omega,
-      show 6 ≤ q + 7 by omega, show ¬ q + 7 = 1 by omega, show ¬ q + 7 = 2 by omega,
-      show ¬ q + 7 = 3 by omega, show ¬ q + 7 = 4 by omega, show ¬ q + 7 = 5 by omega,
-      show ¬ q + 7 = 6 by omega, if_true, if_false]
+    simp (disch := omega) only [Nat.add_sub_assoc, Nat.reduceSub, Nat.add_zero] at h ⊢
+    simp (disch := omega) only [if_pos, if_neg]
     rw [h]
     ring
 

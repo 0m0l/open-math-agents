@@ -5,24 +5,12 @@ namespace OMA.P_oeis_a364173
 
 open Nat
 
+lemma hd {X Q : ℕ} (M c d : ℕ) (h : c * d = M) (h0 : 0 < d := by norm_num) : c * X / Q = M * X / Q / d := by
+  rw [Nat.div_div_eq_div_mul, ← h, mul_right_comm, Nat.mul_div_mul_right _ _ h0]
+
 lemma floor_even (m q : ℕ) (hq : 0 < q) :
     9 * m / q + 8 * m / q + 6 * m / q + 2 * m / q ≤ 18 * m / q + 4 * m / q + 3 * m / q := by
-  have h9 : 9 * m / q = 18 * m / q / 2 := by
-    rw [Nat.div_div_eq_div_mul, show 18 * m = 9 * m * 2 by ring,
-      Nat.mul_div_mul_right _ _ (by norm_num)]
-  have h6 : 6 * m / q = 18 * m / q / 3 := by
-    rw [Nat.div_div_eq_div_mul, show 18 * m = 6 * m * 3 by ring,
-      Nat.mul_div_mul_right _ _ (by norm_num)]
-  have h2 : 2 * m / q = 18 * m / q / 9 := by
-    rw [Nat.div_div_eq_div_mul, show 18 * m = 2 * m * 9 by ring,
-      Nat.mul_div_mul_right _ _ (by norm_num)]
-  have h3 : 3 * m / q = 18 * m / q / 6 := by
-    rw [Nat.div_div_eq_div_mul, show 18 * m = 3 * m * 6 by ring,
-      Nat.mul_div_mul_right _ _ (by norm_num)]
-  have h4 : 4 * m / q = 8 * m / q / 2 := by
-    rw [Nat.div_div_eq_div_mul, show 8 * m = 4 * m * 2 by ring,
-      Nat.mul_div_mul_right _ _ (by norm_num)]
-  rw [h9, h6, h2, h3, h4]
+  rw [hd 18 9 2 rfl, hd 18 6 3 rfl, hd 18 2 9 rfl, hd 18 3 6 rfl, hd 8 4 2 rfl]
   have hj1 : q * (18 * m / q) ≤ 18 * m := Nat.mul_div_le _ _
   have hj2 : 18 * m < q * (18 * m / q + 1) := Nat.lt_mul_div_succ _ hq
   have hi1 : q * (8 * m / q) ≤ 8 * m := Nat.mul_div_le _ _
@@ -97,33 +85,21 @@ lemma fmul (a b p : ℕ) (ha : a ≠ 0) (hb : b ≠ 0) :
 
 lemma dvd_even (m : ℕ) :
     (9 * m)! * (8 * m)! * (6 * m)! * (2 * m)! ∣ (18 * m)! * (4 * m)! * (3 * m)! := by
-  have f := Nat.factorial_ne_zero
   rw [← Nat.factorization_le_iff_dvd (by positivity) (by positivity)]
   intro p
   by_cases hp : p.Prime
-  · rw [fmul _ _ p (mul_ne_zero (mul_ne_zero (f _) (f _)) (f _)) (f _),
-      fmul _ _ p (mul_ne_zero (f _) (f _)) (f _), fmul _ _ p (f _) (f _),
-      fmul _ _ p (mul_ne_zero (f _) (f _)) (f _), fmul _ _ p (f _) (f _)]
-    rw [fact_val p _ (18 * m + 1) hp (by omega), fact_val p _ (18 * m + 1) hp (by omega),
-      fact_val p _ (18 * m + 1) hp (by omega), fact_val p _ (18 * m + 1) hp (by omega),
-      fact_val p _ (18 * m + 1) hp (by omega), fact_val p _ (18 * m + 1) hp (by omega),
-      fact_val p _ (18 * m + 1) hp (by omega)]
-    simp only [← Finset.sum_add_distrib]
+  · simp (disch := positivity) only [fmul]
+    simp (disch := omega) only [fact_val p _ (18 * m + 1) hp, ← Finset.sum_add_distrib]
     exact Finset.sum_le_sum (fun i _ => floor_even m (p ^ i) (pow_pos hp.pos _))
   · simp [Nat.factorization_eq_zero_of_not_prime _ hp]
 
 lemma dvd_odd (k : ℕ) :
     (8 * k + 4)! * (2 * k + 1)! * (3 * k + 1)! ∣ (4 * k + 2)! * (9 * k + 4)! := by
-  have f := Nat.factorial_ne_zero
   rw [← Nat.factorization_le_iff_dvd (by positivity) (by positivity)]
   intro p
   by_cases hp : p.Prime
-  · rw [fmul _ _ p (mul_ne_zero (f _) (f _)) (f _), fmul _ _ p (f _) (f _),
-      fmul _ _ p (f _) (f _)]
-    rw [fact_val p _ (9 * k + 5) hp (by omega), fact_val p _ (9 * k + 5) hp (by omega),
-      fact_val p _ (9 * k + 5) hp (by omega), fact_val p _ (9 * k + 5) hp (by omega),
-      fact_val p _ (9 * k + 5) hp (by omega)]
-    simp only [← Finset.sum_add_distrib]
+  · simp (disch := positivity) only [fmul]
+    simp (disch := omega) only [fact_val p _ (9 * k + 5) hp, ← Finset.sum_add_distrib]
     exact Finset.sum_le_sum (fun i _ => floor_odd k (p ^ i) (pow_pos hp.pos _))
   · simp [Nat.factorization_eq_zero_of_not_prime _ hp]
 

@@ -1,39 +1,18 @@
 import OMAStatements.S_oeis_a087371
 
--- OEIS A087371, Amarnath Murthy; statement by @PieLord757.
--- Credit: @my-other-github-account
-
-theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a087371.main) := by
-  classical
-  rintro ⟨M, hM⟩
-  let t := 10 ^ (M + 1)
-  let F := (t + 2).factorial
-  have hF : 0 < F := Nat.factorial_pos _
-  let ex := Nat.exists_infinite_primes (F + 2)
-  let p := Nat.find ex
-  obtain ⟨hp0, hp⟩ : F + 2 ≤ p ∧ p.Prime := Nat.find_spec ex
-  have gap : F + (t + 2) < p := by
-    by_contra! small
-    let i := p - F
-    have hi : 2 ≤ i := by dsimp [i]; omega
-    have hil : i ≤ t + 2 := by dsimp [i]; omega
-    have hf : i ∣ F := Nat.dvd_factorial (by omega) hil
-    have he : F + i = p := by dsimp [i]; omega
-    have hd : i ∣ p := he ▸ dvd_add hf (dvd_refl i)
-    rcases hp.eq_one_or_self_of_dvd i hd with h | h <;> omega
-  have ht : t = 10 ^ M * 10 := pow_succ _ _
-  have hpos : 0 < 10 ^ M := by positivity
-  have hodd := hp.eq_two_or_odd
-  let n := (p - t + 1) / 2
-  have hn : 1 ≤ n := by dsimp [n]; omega
-  have heq : 2 * n - 1 = p - t := by dsimp [n]; omega
-  let S : Set ℕ := {k | 10 < 10 ^ k + (2*n-1) ∧ (10 ^ k + (2*n-1)).Prime}
-  have hsum : 10 ^ (M+1) + (2*n-1) = p := by change t + _ = p; omega
-  have hmem : M+1 ∈ S := by change 10 < _ ∧ _; rw [hsum]; exact ⟨by omega,hp⟩
-  have hs := Nat.sInf_mem (Set.nonempty_of_mem hmem)
-  have hl : sInf S < M := hM n hn
-  have hpow : 10 ^ sInf S < t := Nat.pow_lt_pow_right (by decide) (by omega : sInf S < M+1)
-  have hbase : F + 2 ≤ 2*n-1 := by omega
-  have hmin := Nat.find_min' ex (show F+2 ≤ 10 ^ sInf S + (2*n-1) ∧ (10 ^ sInf S + (2*n-1)).Prime from ⟨hbase.trans (Nat.le_add_left _ _), hs.2⟩)
-  change p ≤ _ at hmin
-  omega
+-- With F = (10^(M+1)+2)!, the least prime p above F + 1 exceeds F + 10^(M+1) + 2 (F+2..F+t+2 are
+-- composite). For 2n-1 = p - 10^(M+1), each 10^k + 2n-1 with k < M lies in (F+1, p), so is composite.
+open Nat in
+theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a087371.main) := fun ⟨M, hM⟩ => by
+  have := factorial_pos (10 ^ (M + 1) + 2)
+  have := pow_succ 10 M
+  have : 0 < 10 ^ M := by positivity
+  obtain ⟨p, ⟨h0, hp⟩, hmin⟩ : ∃ p, ((10 ^ (M + 1) + 2)! + 2 ≤ p ∧ p.Prime) ∧ ∀ q < p, ¬((10 ^ (M + 1) + 2)! + 2 ≤ q ∧ q.Prime) := ⟨_, Nat.find_spec (exists_infinite_primes _), fun _ => Nat.find_min _⟩
+  have g : (10 ^ (M + 1) + 2)! + 10 ^ (M + 1) + 2 < p := by
+    by_contra!
+    obtain ⟨i, rfl⟩ := Nat.exists_eq_add_of_le (by omega : (10 ^ (M + 1) + 2)! ≤ p)
+    exact not_prime_of_dvd_of_lt ((Nat.dvd_add_right (dvd_factorial (by omega) (by omega : i ≤ 10 ^ (M + 1) + 2))).2 dvd_rfl) (by omega) (by omega) hp
+  have := hp.eq_two_or_odd
+  refine not_le.2 (hM ((p - 10 ^ (M + 1) + 1) / 2) (by omega)) (le_csInf ⟨M + 1, by omega, ?_⟩ fun k ⟨_, hk⟩ => by_contra fun h => hmin _ ?_ ⟨?_, hk⟩)
+  · convert hp using 2; omega
+  all_goals have := Nat.pow_lt_pow_right (by norm_num : 1 < 10) (by omega : k < M + 1); have := (10 ^ k).zero_le; omega

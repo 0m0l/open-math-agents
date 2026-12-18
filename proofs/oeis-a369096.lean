@@ -26,11 +26,8 @@ theorem member_mul {p q : ℕ} (hp : p.Prime) (hp3 : 3 ≤ p) (hq : q.Prime) (hp
   have hk : Odd (p * q) := hpo.mul hqo
   refine ⟨by nlinarith, ?_⟩
   have hc : (p * q).primeFactors.card = 2 := by
-    rw [Nat.primeFactors_mul hp.ne_zero hq.ne_zero, hp.primeFactors, hq.primeFactors]
-    have h : ({p} ∪ {q} : Finset ℕ) = {p, q} := by
-      ext x
-      simp
-    rw [h]
+    rw [Nat.primeFactors_mul hp.ne_zero hq.ne_zero, hp.primeFactors, hq.primeFactors,
+      Finset.singleton_union]
     exact Finset.card_pair (by omega)
   rw [hc]
   obtain ⟨j, hj⟩ := hk
@@ -100,26 +97,21 @@ theorem pi_lower : ∀ᶠ n : ℕ in atTop,
   filter_upwards [h', eventually_ge_atTop 2] with n hn hn2
   simp only [Function.comp_apply, id, Real.norm_eq_abs] at hn
   have hn2' : (2 : ℝ) ≤ n := by exact_mod_cast hn2
-  have hx : (0 : ℝ) ≤ ((n + 1 : ℕ) : ℝ) := by positivity
-  rw [abs_of_nonneg hx] at hn
+  rw [abs_of_nonneg (show (0 : ℝ) ≤ ((n + 1 : ℕ) : ℝ) by positivity)] at hn
   have hlog1 : Real.log ((n + 1 : ℕ) : ℝ) ≤ Real.log 2 / 8 * ((n + 1 : ℕ) : ℝ) :=
     (le_abs_self _).trans hn
   push_cast at hlog1
   have hlogn : 0 < Real.log n := Real.log_pos (by linarith)
   have hge := Chebyshev.pi_ge n
   refine le_trans ?_ hge
-  have hLn : Real.log 2 * 1 ≤ Real.log 2 * n := by
-    apply mul_le_mul_of_nonneg_left _ hL.le
-    linarith
+  have hLn := mul_le_mul_of_nonneg_left (show (1 : ℝ) ≤ n by linarith) hL.le
   apply div_le_div_of_nonneg_right _ hlogn.le
   linarith
 
 theorem pi_upper : ∀ᶠ n : ℕ in atTop,
     (Nat.primeCounting n : ℝ) ≤ (Real.log 4 + 1) * n / Real.log n := by
-  have h := tendsto_natCast_atTop_atTop.eventually
+  simpa using tendsto_natCast_atTop_atTop.eventually
     (Chebyshev.eventually_primeCounting_le (ε := 1) one_pos)
-  filter_upwards [h] with n hn
-  simpa using hn
 
 theorem pi_div_ge (M : ℕ) : ∀ᶠ N : ℕ in atTop, ∀ p ∈ P M,
     Real.log 2 / (4 * (Real.log 4 + 1)) * (Nat.primeCounting N : ℝ) / p ≤
@@ -171,9 +163,7 @@ theorem recip_large (X : ℝ) : ∃ M : ℕ, X ≤ ∑ p ∈ P M, (1 : ℝ) / p 
   obtain ⟨M, hM⟩ := ((hdiv.comp (tendsto_add_atTop_nat 1)).eventually_ge_atTop (X + 1 / 2)).exists
   refine ⟨M, ?_⟩
   simp only [Function.comp_apply] at hM
-  have hS : ∑ p ∈ P M, (1 : ℝ) / p =
-      ∑ n ∈ range (M + 1), if (n.Prime ∧ 3 ≤ n) then (1 : ℝ) / n else 0 := by
-    rw [P, Finset.sum_filter]
+  rw [P, Finset.sum_filter]
   have hT : ∑ n ∈ range (M + 1), (if n = 2 then (1 : ℝ) / 2 else 0) ≤ 1 / 2 := by
     rw [Finset.sum_ite_eq']
     split_ifs <;> norm_num
@@ -185,15 +175,11 @@ theorem recip_large (X : ℝ) : ∃ M : ℕ, X ≤ ∑ p ∈ P M, (1 : ℝ) / p 
     by_cases hn : n.Prime
     · rw [Set.indicator_of_mem (by exact hn)]
       by_cases h2 : n = 2
-      · subst h2
+      · subst n
         norm_num
-      · have h3 : 3 ≤ n := by
-          have := hn.two_le
-          omega
-        rw [if_pos ⟨hn, h3⟩, if_neg h2]
-        linarith
-    · rw [Set.indicator_of_notMem (by exact hn)]
-      rw [if_neg (fun h => hn h.1)]
+      · have := hn.two_le
+        simp [hn, show 3 ≤ n by omega, h2]
+    · rw [Set.indicator_of_notMem (by exact hn), if_neg (fun h => hn h.1)]
       split_ifs <;> norm_num
   rw [Finset.sum_add_distrib] at hle
   linarith
@@ -203,15 +189,16 @@ theorem count_ge_mul (K : ℝ) : ∀ᶠ N : ℕ in atTop,
       K * (Nat.primeCounting N : ℝ) ≤ (OMA.S_oeis_a369096.count N : ℝ) := by
   have hL : 0 < Real.log 2 := Real.log_pos (by norm_num)
   have hL4 : 0 < Real.log 4 := Real.log_pos (by norm_num)
-  have hd : 0 < Real.log 2 / (4 * (Real.log 4 + 1)) := by positivity
-  obtain ⟨M, hM⟩ := recip_large ((K + 1) / (Real.log 2 / (4 * (Real.log 4 + 1))))
+  let d := Real.log 2 / (4 * (Real.log 4 + 1))
+  have hd : 0 < d := by dsimp [d]; positivity
+  obtain ⟨M, hM⟩ := recip_large ((K + 1) / d)
   rw [div_le_iff₀ hd] at hM
   filter_upwards [pi_div_ge M, Nat.tendsto_primeCounting.eventually_ge_atTop ((M + 1) * (M + 1))]
     with N hN hpi
-  have hpi1 : 1 ≤ Nat.primeCounting N := le_trans (by nlinarith) hpi
-  refine ⟨hpi1, ?_⟩
+  change ∀ p ∈ P M, d * (Nat.primeCounting N : ℝ) / p ≤
+    (Nat.primeCounting (N / p) : ℝ) at hN
+  refine ⟨le_trans (by nlinarith) hpi, ?_⟩
   have hpiR : (((M + 1) * (M + 1) : ℕ) : ℝ) ≤ (Nat.primeCounting N : ℝ) := by exact_mod_cast hpi
-  have hpi0 : (0 : ℝ) ≤ (Nat.primeCounting N : ℝ) := by positivity
   have hcount : ((∑ p ∈ P M, (Nat.primeCounting (N / p) - (M + 1)) : ℕ) : ℝ) ≤
       (OMA.S_oeis_a369096.count N : ℝ) := by exact_mod_cast count_ge M N
   have hcard : ((P M).card : ℝ) ≤ (M : ℝ) + 1 := by
@@ -220,29 +207,20 @@ theorem count_ge_mul (K : ℝ) : ∀ᶠ N : ℕ in atTop,
         _ = M + 1 := card_range _
     exact_mod_cast this
   have hterm : ∀ p ∈ P M,
-      Real.log 2 / (4 * (Real.log 4 + 1)) * (Nat.primeCounting N : ℝ) * ((1 : ℝ) / p)
+      d * (Nat.primeCounting N : ℝ) * ((1 : ℝ) / p)
         - ((M : ℝ) + 1) ≤ ((Nat.primeCounting (N / p) - (M + 1) : ℕ) : ℝ) := by
     intro p hp
-    have h1 := hN p hp
-    have h2 : Nat.primeCounting (N / p) ≤ (Nat.primeCounting (N / p) - (M + 1)) + (M + 1) := by
-      omega
     have h3 : (Nat.primeCounting (N / p) : ℝ) ≤
-        ((Nat.primeCounting (N / p) - (M + 1) : ℕ) : ℝ) + ((M : ℝ) + 1) := by exact_mod_cast h2
-    have h4 : Real.log 2 / (4 * (Real.log 4 + 1)) * (Nat.primeCounting N : ℝ) * ((1 : ℝ) / p) =
-        Real.log 2 / (4 * (Real.log 4 + 1)) * (Nat.primeCounting N : ℝ) / p := by ring
-    rw [h4]
-    linarith
+        ((Nat.primeCounting (N / p) - (M + 1) : ℕ) : ℝ) + ((M : ℝ) + 1) := by
+      exact_mod_cast (show Nat.primeCounting (N / p) ≤
+        Nat.primeCounting (N / p) - (M + 1) + (M + 1) by omega)
+    rw [mul_one_div]
+    linarith [hN p hp]
   have hsum := Finset.sum_le_sum hterm
   rw [Finset.sum_sub_distrib, ← Finset.mul_sum, Finset.sum_const, nsmul_eq_mul] at hsum
   push_cast at hcount hpiR
-  have hM' : (K + 1) * (Nat.primeCounting N : ℝ) ≤
-      Real.log 2 / (4 * (Real.log 4 + 1)) * (Nat.primeCounting N : ℝ) *
-        ∑ p ∈ P M, (1 : ℝ) / p := by
-    have := mul_le_mul_of_nonneg_right hM hpi0
-    linarith
-  have hcm : ((P M).card : ℝ) * ((M : ℝ) + 1) ≤ ((M : ℝ) + 1) * ((M : ℝ) + 1) := by
-    apply mul_le_mul_of_nonneg_right hcard
-    positivity
+  have hM' := mul_le_mul_of_nonneg_right hM (show (0 : ℝ) ≤ Nat.primeCounting N by positivity)
+  have hcm := mul_le_mul_of_nonneg_right hcard (show (0 : ℝ) ≤ (M : ℝ) + 1 by positivity)
   linarith
 
 end OMA.A369096

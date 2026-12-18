@@ -9,43 +9,33 @@ import FormalConjectures.ErdosProblems.«902»
 open Finset
 
 theorem OMA.solution : type_of% @Erdos902.erdos_902.variants.f_two := by
-  refine le_antisymm Erdos902.f_two_le (le_csInf ⟨7, ?_⟩ ?_)
+  refine IsLeast.csInf_eq ⟨?_, ?_⟩
   · exact ⟨by norm_num, ⟨fun a b => b - a ∈ ({1, 2, 4} : Finset (Fin 7))⟩,
       ⟨by decide, by decide⟩, by unfold Erdos902.HasPropertyS; decide +kernel⟩
   · rintro m ⟨hm, G, hG, hS⟩
     classical
     have : Nontrivial (Fin m) := Fin.nontrivial_iff_two_le.2 hm
-    have h3 (v) : 3 ≤ #{x | G.Adj x v} := by
+    have noLoop {a b} (h : G.Adj a b) : a ≠ b := fun e => hG.1 a (e ▸ h)
+    let edge (x y : Fin m) : ℕ := if G.Adj x y then 1 else 0
+    have indeg (v) : 3 ≤ ∑ x, edge x v := by
+      simp only [edge, ← card_filter]
+      have common (u) (hu : u ≠ v) : ∃ a, G.Adj a v ∧ G.Adj a u := by
+        obtain ⟨a, -, ha⟩ := hS {v, u} (card_pair hu.symm)
+        exact ⟨a, ha v (by simp), ha u (by simp)⟩
       obtain ⟨u, hu⟩ := exists_ne v
-      obtain ⟨a, -, h1⟩ := hS {v, u} (card_pair hu.symm)
-      obtain ⟨b, -, h2⟩ := hS {v, a} (card_pair fun h => hG.1 v (h ▸ h1 v (by simp)))
-      obtain ⟨c, -, h3⟩ := hS {v, b} (card_pair fun h => hG.1 v (h ▸ h2 v (by simp)))
-      have hab : a ≠ b := fun h => hG.1 a (h ▸ h2 a (by simp))
-      have hbc : b ≠ c := fun h => hG.1 b (h ▸ h3 b (by simp))
-      have hac : a ≠ c := fun h => (hG.2 a b hab).1 (h ▸ h3 b (by simp)) (h2 a (by simp))
-      refine (card_eq_three.2 ⟨a, b, c, hab, hac, hbc, rfl⟩).symm.le.trans (card_le_card ?_)
-      intro y hy
-      simp only [mem_insert, mem_singleton] at hy
-      rcases hy with rfl | rfl | rfl
-      · simpa using h1 v (by simp)
-      · simpa using h2 v (by simp)
-      · simpa using h3 v (by simp)
-    let I (x y : Fin m) : ℕ := if G.Adj x y then 1 else 0
-    have hI (x y : Fin m) : I x y + I y x + (if x = y then 1 else 0) = 1 := by
-      by_cases h : x = y
-      · subst y; simp [I, hG.1]
-      · by_cases e : G.Adj x y
-        · simp [I, h, e, (hG.2 x y h).1 e]
-        · simp [I, h, e, (hG.2 y x (Ne.symm h)).2 e]
-    have hi (v : Fin m) : (∑ x, I x v) = #{x | G.Adj x v} := by
-      simp only [I, card_filter]
-    have h2 : ∑ y : Fin m, ∑ x : Fin m, (I x y + I y x + (if x = y then 1 else 0)) = m*m := by
-      simp [hI]
-    simp only [sum_add_distrib, hi, sum_ite_eq', mem_univ, if_true, sum_const, card_univ, Fintype.card_fin, smul_eq_mul, mul_one] at h2
-    rw [sum_comm (f := fun y x => I y x)] at h2
-    simp only [hi] at h2
-    have h1 := sum_le_sum (fun v (_ : v ∈ univ) => h3 v)
-    simp only [sum_const, card_univ, Fintype.card_fin, smul_eq_mul] at h1
-    by_contra hlt
-    have : m < 7 := by omega
-    interval_cases m <;> omega
+      obtain ⟨a, ha, _⟩ := common u hu
+      obtain ⟨b, hb, hba⟩ := common a (noLoop ha)
+      obtain ⟨c, hc, hcb⟩ := common b (noLoop hb)
+      have hac : a ≠ c := by
+        rintro rfl
+        exact (hG.2 b a (noLoop hba)).1 hba hcb
+      exact (card_eq_three.2 ⟨a, b, c, (noLoop hba).symm, hac, (noLoop hcb).symm, rfl⟩).symm.le.trans
+        (card_le_card (by simp [insert_subset_iff, ha, hb, hc]))
+    have h (x y : Fin m) : edge x y + edge y x + (if x = y then 1 else 0) = 1 := by
+      unfold edge
+      split_ifs <;> grind [Digraph.IsTournament]
+    have total := congrArg (fun f : Fin m → Fin m → ℕ => ∑ y, ∑ x, f x y) (funext fun x => funext (h x))
+    simp [sum_add_distrib, sum_comm (f := fun y x => edge y x)] at total
+    have lower := sum_le_sum (s := univ) fun v _ => indeg v
+    simp at lower
+    exact Nat.le_of_mul_le_mul_left (by nlinarith : m * 7 ≤ m * m) (by omega)

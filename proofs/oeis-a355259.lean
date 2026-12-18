@@ -1,5 +1,6 @@
 import OMAStatements.S_oeis_a355259
 import Mathlib
+open Finset Nat Polynomial
 
 -- Problem: A355259, the interpolating polynomials of the columns of A355257 generate those columns.
 -- Upstream: formal-conjectures statements/oeis-a355259.lean:0 (declaration OMA.S_oeis_a355259.main)
@@ -21,39 +22,31 @@ noncomputable def P (k : ℕ) : ℚ[X] :=
 
 theorem evalP (k n : ℕ) : (P k).eval (n : ℚ) = (A n (k + 1) : ℚ) := by
   unfold P A
-  rw [Polynomial.eval_finset_sum, Nat.cast_sum]
-  apply Finset.sum_congr rfl
-  intro j hj
-  rw [Finset.mem_Icc] at hj
-  rw [Polynomial.eval_mul, Polynomial.eval_C, ascPochhammer_nat_eq_natCast_ascFactorial,
-    Nat.ascFactorial_eq_factorial_mul_choose']
-  have e : n + (k + 1) - j - 1 = n + (k + 1 - j) - 1 := by omega
-  rw [e]
+  rw [eval_finset_sum, cast_sum]
+  refine sum_congr rfl fun j hj => ?_
+  rw [mem_Icc] at hj
+  rw [eval_mul, eval_C, ascPochhammer_nat_eq_natCast_ascFactorial,
+    ascFactorial_eq_factorial_mul_choose']
+  rw [show n + (k + 1) - j - 1 = n + (k + 1 - j) - 1 by omega]
   have hf : ((k + 1 - j).factorial : ℚ) ≠ 0 := by positivity
-  simp only [Nat.cast_mul]
+  simp only [cast_mul]
   field_simp
 
-theorem degP (k : ℕ) : (P k).degree < ((Finset.range (k + 1)).card : WithBot ℕ) := by
-  rw [Finset.card_range]
+theorem degP (k : ℕ) : (P k).degree < ((range (k + 1)).card : WithBot ℕ) := by
+  rw [card_range]
   have h : (P k).natDegree ≤ k := by
-    unfold P
-    apply Polynomial.natDegree_sum_le_of_forall_le
-    intro j hj
-    rw [Finset.mem_Icc] at hj
-    refine (Polynomial.natDegree_C_mul_le _ _).trans ?_
+    refine natDegree_sum_le_of_forall_le _ _ fun j hj => (natDegree_C_mul_le _ _).trans ?_
+    rw [mem_Icc] at hj
     rw [ascPochhammer_natDegree]
     omega
-  calc (P k).degree ≤ (P k).natDegree := Polynomial.degree_le_natDegree
-    _ < ((k + 1 : ℕ) : WithBot ℕ) := by exact_mod_cast Nat.lt_succ_of_le h
+  exact degree_le_natDegree.trans_lt (by exact_mod_cast lt_succ_of_le h)
 
 theorem solve :
     ∀ k : ℕ, ∀ n : ℕ,
       (Lagrange.interpolate (Finset.range (k + 1)) (Nat.cast (R := ℚ))
         (fun m => (A m (k + 1) : ℚ))).eval (n : ℚ) = (A n (k + 1) : ℚ) := by
   intro k n
-  have hinj : Set.InjOn (Nat.cast (R := ℚ)) (Finset.range (k + 1) : Set ℕ) :=
-    Nat.cast_injective.injOn
-  rw [← Lagrange.eq_interpolate_of_eval_eq (r := fun m => (A m (k + 1) : ℚ)) (f := P k) hinj
+  rw [← Lagrange.eq_interpolate_of_eval_eq (r := fun m => (A m (k + 1) : ℚ)) (f := P k) cast_injective.injOn
     (degP k) (fun i _ => evalP k i)]
   exact evalP k n
 
