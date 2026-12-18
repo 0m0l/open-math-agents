@@ -63,12 +63,6 @@ theorem state_snd_length (a1 : ℕ) (d1 : ℤ) (k : ℕ) : (state a1 d1 k).2.len
   | succ k ih => rw [state_succ, step_snd, List.length_cons, ih]
 
 /-- Index `0` is junk: it repeats `a(1)`. -/
-theorem aSeq_zero (a1 : ℕ) (d1 : ℤ) : aSeq a1 d1 0 = a1 := rfl
-
-/-- Index `0` is junk: it repeats `d(1)`. -/
-theorem dSeq_zero (a1 : ℕ) (d1 : ℤ) : dSeq a1 d1 0 = d1 := rfl
-
-/-- `a(k+1)` is the newest value of `state a1 d1 k`. -/
 theorem aSeq_succ_eq_head (a1 : ℕ) (d1 : ℤ) (k : ℕ) :
     aSeq a1 d1 (k + 1) = (state a1 d1 k).1.getD 0 0 := by
   unfold aSeq
@@ -152,17 +146,6 @@ theorem mem_state_snd (a1 : ℕ) (d1 : ℤ) (k : ℕ) (z : ℤ) :
         exact Or.inl rfl
 
 /-- The candidate set of one step is nonempty, for arbitrary lists. -/
-theorem step_set_nonempty (A : List ℕ) (D : List ℤ) (x : ℕ) :
-    {v : ℕ | 1 ≤ v ∧ v ∉ A ∧ ((v : ℤ) - x) ∉ D}.Nonempty := by
-  obtain ⟨v, hv⟩ := Infinite.exists_notMem_finset
-    (insert 0 (A.toFinset ∪ D.toFinset.image (fun z : ℤ => (z + x).toNat)))
-  simp only [Finset.mem_insert, Finset.mem_union, List.mem_toFinset, Finset.mem_image, not_or,
-    not_exists, not_and] at hv
-  obtain ⟨h0, hA, hD⟩ := hv
-  refine ⟨v, by omega, hA, fun h => hD _ h ?_⟩
-  omega
-
-/-- The candidate set read off the lists of `state` is the one described by `aSeq` and `dSeq`. -/
 theorem state_set_eq (a1 : ℕ) (d1 : ℤ) (k : ℕ) :
     {v : ℕ | 1 ≤ v ∧ v ∉ (state a1 d1 k).1 ∧
       ((v : ℤ) - ((state a1 d1 k).1.getD 0 0 : ℕ)) ∉ (state a1 d1 k).2} =
@@ -221,21 +204,6 @@ theorem aSeq_succ_le {a1 : ℕ} {d1 : ℤ} {n v : ℕ} (hn : 1 ≤ n) (hv : 1 �
 /-- **Specification, as a least element.** For `n ≥ 1`, with `A_n` the set of `a(1), ..., a(n)` and
 `D_n` the set of `d(1), ..., d(n)`, the term `a(n+1)` is the least `v ≥ 1` with `v ∉ A_n` and
 `v - a(n) ∉ D_n`. -/
-theorem aSeq_succ_isLeast (a1 : ℕ) (d1 : ℤ) {n : ℕ} (hn : 1 ≤ n) :
-    IsLeast {v : ℕ | 1 ≤ v ∧ v ∉ (Finset.Icc 1 n).image (aSeq a1 d1) ∧
-      (v : ℤ) - aSeq a1 d1 n ∉ (Finset.Icc 1 n).image (dSeq a1 d1)} (aSeq a1 d1 (n + 1)) := by
-  obtain ⟨h1, h2, h3⟩ := aSeq_succ_mem a1 d1 hn
-  constructor
-  · refine ⟨h1, ?_, ?_⟩
-    · simp only [Finset.mem_image, Finset.mem_Icc, not_exists, not_and, and_imp]
-      exact h2
-    · simp only [Finset.mem_image, Finset.mem_Icc, not_exists, not_and, and_imp]
-      exact h3
-  · rintro v ⟨hv, hA, hD⟩
-    simp only [Finset.mem_image, Finset.mem_Icc, not_exists, not_and, and_imp] at hA hD
-    exact aSeq_succ_le hn hv hA hD
-
-/-- Everything below the chosen value is blocked: visited, or reached by a used difference. -/
 theorem blocked_of_lt {a1 : ℕ} {d1 : ℤ} {n v : ℕ} (hn : 1 ≤ n) (hv : 1 ≤ v)
     (hlt : v < aSeq a1 d1 (n + 1)) :
     (∃ i, 1 ≤ i ∧ i ≤ n ∧ aSeq a1 d1 i = v) ∨
@@ -250,15 +218,6 @@ theorem blocked_of_lt {a1 : ℕ} {d1 : ℤ} {n v : ℕ} (hn : 1 ≤ n) (hv : 1 �
 /-! 2. Basic facts -/
 
 /-- `a(n+1) ≥ 1` for `n ≥ 1`. -/
-theorem aSeq_succ_pos (a1 : ℕ) (d1 : ℤ) {n : ℕ} (hn : 1 ≤ n) : 1 ≤ aSeq a1 d1 (n + 1) :=
-  (aSeq_succ_mem a1 d1 hn).1
-
-/-- `a(n) ≥ 1` for `n ≥ 2` (and `a(1) = a1` may be `0`). -/
-theorem aSeq_pos (a1 : ℕ) (d1 : ℤ) {n : ℕ} (hn : 2 ≤ n) : 1 ≤ aSeq a1 d1 n := by
-  obtain ⟨k, rfl⟩ : ∃ k, n = k + 1 := ⟨n - 1, by omega⟩
-  exact aSeq_succ_pos a1 d1 (by omega)
-
-/-- The new value differs from all earlier ones. -/
 theorem aSeq_succ_ne {a1 : ℕ} {d1 : ℤ} {i n : ℕ} (hi : 1 ≤ i) (hin : i ≤ n) :
     aSeq a1 d1 i ≠ aSeq a1 d1 (n + 1) :=
   (aSeq_succ_mem a1 d1 (le_trans hi hin)).2.1 i hi hin
@@ -298,24 +257,6 @@ theorem dSeq_injOn (a1 : ℕ) (d1 : ℤ) : Set.InjOn (dSeq a1 d1) {n : ℕ | 1 �
   · exact absurd h.symm (dSeq_ne_of_lt hj hij)
 
 /-- Injectivity of `a` on the indices `≥ 1`, as an equivalence. -/
-theorem aSeq_inj {a1 : ℕ} {d1 : ℤ} {i j : ℕ} (hi : 1 ≤ i) (hj : 1 ≤ j) :
-    aSeq a1 d1 i = aSeq a1 d1 j ↔ i = j :=
-  ⟨fun h => aSeq_injOn a1 d1 hi hj h, fun h => h ▸ rfl⟩
-
-/-- Injectivity of `d` on the indices `≥ 1`, as an equivalence. -/
-theorem dSeq_inj {a1 : ℕ} {d1 : ℤ} {i j : ℕ} (hi : 1 ≤ i) (hj : 1 ≤ j) :
-    dSeq a1 d1 i = dSeq a1 d1 j ↔ i = j :=
-  ⟨fun h => dSeq_injOn a1 d1 hi hj h, fun h => h ▸ rfl⟩
-
-/-- A difference is never `0` from the second term on. -/
-theorem dSeq_ne_zero (a1 : ℕ) (d1 : ℤ) {n : ℕ} (hn : 2 ≤ n) : dSeq a1 d1 n ≠ 0 := by
-  obtain ⟨k, rfl⟩ : ∃ k, n = k + 1 := ⟨n - 1, by omega⟩
-  have hk : 1 ≤ k := by omega
-  rw [dSeq_succ a1 d1 hk]
-  have := aSeq_succ_ne (a1 := a1) (d1 := d1) hk le_rfl
-  omega
-
-/-- `d(n) = a(n) - a(n-1)` for `n ≥ 2`. -/
 theorem dSeq_eq_sub (a1 : ℕ) (d1 : ℤ) {n : ℕ} (hn : 2 ≤ n) :
     dSeq a1 d1 n = (aSeq a1 d1 n : ℤ) - aSeq a1 d1 (n - 1) := by
   obtain ⟨k, rfl⟩ : ∃ k, n = k + 1 := ⟨n - 1, by omega⟩
@@ -369,34 +310,6 @@ theorem sum_dSeq_Icc (a1 : ℕ) (d1 : ℤ) {n : ℕ} (hn : 1 ≤ n) :
   rfl
 
 /-- A difference is less than `2n`: `d(n) < 2n` for `n ≥ 2`. -/
-theorem dSeq_lt_two_mul (a1 : ℕ) (d1 : ℤ) {n : ℕ} (hn : 2 ≤ n) : dSeq a1 d1 n < 2 * n := by
-  have h1 := dSeq_eq_sub a1 d1 hn
-  have h2 := aSeq_le_two_mul a1 d1 hn
-  omega
-
-/-- A down-step is shorter than the height it starts from: `-d(n) < a(n-1)` for `n ≥ 2`. -/
-theorem neg_dSeq_lt (a1 : ℕ) (d1 : ℤ) {n : ℕ} (hn : 2 ≤ n) :
-    -dSeq a1 d1 n < aSeq a1 d1 (n - 1) := by
-  have h1 := dSeq_eq_sub a1 d1 hn
-  have h2 := aSeq_pos a1 d1 hn
-  omega
-
-/-- Step `n + 1` goes up exactly when its difference is positive. -/
-theorem dSeq_succ_pos_iff (a1 : ℕ) (d1 : ℤ) {n : ℕ} (hn : 1 ≤ n) :
-    0 < dSeq a1 d1 (n + 1) ↔ aSeq a1 d1 n < aSeq a1 d1 (n + 1) := by
-  rw [dSeq_succ a1 d1 hn]
-  omega
-
-/-- Step `n + 1` goes down exactly when its difference is negative. -/
-theorem dSeq_succ_neg_iff (a1 : ℕ) (d1 : ℤ) {n : ℕ} (hn : 1 ≤ n) :
-    dSeq a1 d1 (n + 1) < 0 ↔ aSeq a1 d1 (n + 1) < aSeq a1 d1 n := by
-  rw [dSeq_succ a1 d1 hn]
-  omega
-
-/-! 3. Part (A): every positive integer is visited -/
-
-/-- Distinct negative integers have a very negative sum: `2 * sum + c * (c + 1) ≤ 0` for a finite
-set of `c` negative integers. -/
 theorem sum_neg_le (s : Finset ℤ) :
     (∀ z ∈ s, z < 0) → 2 * ∑ z ∈ s, z + (s.card : ℤ) * ((s.card : ℤ) + 1) ≤ 0 := by
   refine Finset.induction_on_min s ?_ ?_

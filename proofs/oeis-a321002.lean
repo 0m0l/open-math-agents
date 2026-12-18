@@ -34,10 +34,10 @@ theorem pair_sum (f : ℕ → ℕ) (a : ℕ) : ∀ k : ℕ,
       sum_Ico_succ_top (by omega), ih, show a + (k + 1) = (a + k) + 1 by ring, sum_Ico_succ_top (by omega)]
     ring
 
-theorem block_split (n : ℕ) :
-    ∑ i ∈ Ico (2 ^ (n + 1)) (2 ^ (n + 2)), A175046 i =
-      ∑ j ∈ Ico (2 ^ n) (2 ^ (n + 1)), (A175046 (2 * j) + A175046 (2 * j + 1)) := by
-  have := pair_sum A175046 (2 ^ n) (2 ^ n)
+theorem block_split (f : ℕ → ℕ) (n : ℕ) :
+    ∑ i ∈ Ico (2 ^ (n + 1)) (2 ^ (n + 2)), f i =
+      ∑ j ∈ Ico (2 ^ n) (2 ^ (n + 1)), (f (2 * j) + f (2 * j + 1)) := by
+  have := pair_sum f (2 ^ n) (2 ^ n)
   rw [show 2 * 2 ^ n = 2 ^ (n + 1) by ring, show 2 * (2 ^ n + 2 ^ n) = 2 ^ (n + 2) by ring,
     show 2 ^ n + 2 ^ n = 2 ^ (n + 1) by ring] at this
   exact this
@@ -46,7 +46,7 @@ theorem T_succ (n : ℕ) :
     ∑ i ∈ Ico (2 ^ (n + 1)) (2 ^ (n + 2)), A175046 i =
       6 * ∑ j ∈ Ico (2 ^ n) (2 ^ (n + 1)), A175046 j +
         ∑ j ∈ Ico (2 ^ n) (2 ^ (n + 1)), (if j % 2 = 0 then 3 else 1) := by
-  rw [block_split, mul_sum, ← sum_add_distrib]
+  rw [block_split A175046, mul_sum, ← sum_add_distrib]
   refine sum_congr rfl fun j hj => ?_
   simp only [mem_Ico] at hj
   have hj1 : 1 ≤ j := le_trans (Nat.one_le_two_pow) hj.1
@@ -58,10 +58,7 @@ theorem T_succ (n : ℕ) :
 
 theorem parity_sum (n : ℕ) :
     ∑ j ∈ Ico (2 ^ (n + 1)) (2 ^ (n + 2)), (if j % 2 = 0 then 3 else 1) = 2 ^ (n + 2) := by
-  have := pair_sum (fun j => if j % 2 = 0 then 3 else 1) (2 ^ n) (2 ^ n)
-  rw [show 2 * 2 ^ n = 2 ^ (n + 1) by ring, show 2 * (2 ^ n + 2 ^ n) = 2 ^ (n + 2) by ring,
-    show 2 ^ n + 2 ^ n = 2 ^ (n + 1) by ring] at this
-  rw [this]
+  rw [block_split (fun j => if j % 2 = 0 then 3 else 1)]
   have e : ∀ j, (if 2 * j % 2 = 0 then 3 else 1) + (if (2 * j + 1) % 2 = 0 then 3 else 1) = 4 := by
     intro j; rw [if_pos (by omega), if_neg (by omega)]
   simp only [e, sum_const, Nat.card_Ico, smul_eq_mul]
@@ -82,11 +79,8 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a321002.main := by
       unfold OMA.S_oeis_a321002.a
       simp only [show m + 1 + 1 ≠ 0 by omega, show m + 1 ≠ 0 by omega, if_false,
         show m + 1 + 1 - 1 = m + 1 by omega, show m + 1 - 1 = m by omega]
-      have h1 : 2 ^ m ≤ 20 * 6 ^ m := by
-        calc 2 ^ m ≤ 6 ^ m := Nat.pow_le_pow_left (by norm_num) m
-          _ ≤ 20 * 6 ^ m := by omega
+      have h1 : 2 ^ m ≤ 20 * 6 ^ m := by have := Nat.pow_le_pow_left (show 2 ≤ 6 by norm_num) m; omega
       have h2 : 2 ^ (m + 1) ≤ 20 * 6 ^ (m + 1) := by
-        calc 2 ^ (m + 1) ≤ 6 ^ (m + 1) := Nat.pow_le_pow_left (by norm_num) _
-          _ ≤ 20 * 6 ^ (m + 1) := by omega
+        have := Nat.pow_le_pow_left (show 2 ≤ 6 by norm_num) (m + 1); omega
       zify [h1, h2]
       ring
