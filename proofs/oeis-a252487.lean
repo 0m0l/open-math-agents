@@ -1,4 +1,17 @@
 import OMAStatements.S_oeis_a252487
+open Complex renaming norm_exp_I_mul_ofReal → 𝒥,exp → 𝒩,norm_natCast → 𝒶,norm_real → 𝓌,exp_add → 𝓖,real_smul → 𝓬,ofReal_im → 𝓭,norm_exp → 𝓱,mul_re → 𝓿,exp_int_mul_two_pi_mul_I → 𝔉,mul_conj → 𝔎,ofReal_natCast → 𝔢,ofReal_prod → 𝔰,ofReal_sub → 𝔵,ofReal_one → 𝔶,ofReal_mul → 𝔷,ofReal_inj → 𝔸,ofReal_exp → 𝔹,natCast_re → 𝔾,ofReal_re → 𝕂,sq_norm → 𝕕,re_sum → 𝕘,mul_im → 𝕙,ext → 𝕥,im → 𝕧,sub_re → 𝖃,re_le_norm → 𝖄,one_cpow → 𝖅,ofReal_pow → 𝖆,ofReal_inv → 𝖇,ofReal_injective → 𝖈,norm_exp_I_mul_ofReal_sub_one → 𝖉,normSq_eq_norm_sq → 𝖊,mul_I_re → 𝖋,mul_I_im → 𝖌,exp_re → 𝖍,continuous_ofReal → 𝖎,conj_ofReal → 𝖏,abs_re_le_norm → 𝖐,I_re → 𝖑,I_im → 𝖒
+open Filter.Eventually renaming of_forall → 𝒸
+open Finset renaming sum_le_sum → 𝒢,mem_filter → 𝒦,Icc → 𝒰,range → 𝒲,sum_congr → 𝒳,mem_Ico → 𝒴,mul_sum → 𝒷,univ → 𝒹,mem_Icc → 𝒻,Ico → 𝒽,mem_univ → 𝓂,mem_range → 𝓃,sum_nonneg → 𝓈,sum_sub_distrib → 𝓊,card_univ → 𝓋,sum_const → 𝓎,mem_product → 𝓐,sum_le_sum_of_subset_of_nonneg → 𝓓,sum_insert → 𝓛,sum_comm → 𝓦,sum_bij' → 𝓧,prod_pos → 𝓨,induction_on → 𝓩,prod_const → 𝓯,dvd_prod_of_mem → 𝓸,sum_range_succ → 𝓻,sum_mul → 𝔀,add_sum_erase → 𝔃,prod_insert → 𝔇,sum_filter → 𝔍,sum_fiberwise_of_maps_to → 𝔏,mem_erase → 𝔐,sum_mul_sq_le_sq_mul_sq → 𝔑,sum_Ico_eq_sum_range → 𝔗,Ioo → 𝔙,prod_div_distrib → 𝔡,sum_neg_distrib → 𝔦,sum_add_distrib → 𝔧,card_singleton → 𝔬,prod_le_prod' → 𝔯,card_le_card → 𝔴,prod_le_one → 𝕁,prod_congr → 𝕊,sum_nbij' → 𝕒,sum_image → 𝕓,sum_apply → 𝕔,mem_Ioo → 𝕞,sum_singleton → 𝖓,sum_range_add → 𝖔,sum_product' → 𝖕,sum_product → 𝖖,sum_Ico_eq_sub → 𝖗,prod_univ_sum → 𝖘,prod_pow_eq_pow_sum → 𝖙,prod_pow → 𝖚,prod_mul_distrib → 𝖛,prod_eq_zero_iff → 𝖜,mem_image → 𝖝,mem_biUnion → 𝖞,le_sup → 𝖟,image_subset_iff → Ā,erase_eq_of_notMem → ā,card_range → Ă,card_pos → ă,card_le_mul_card_image_of_maps_to → Ą,card_filter_le → ą,card_erase_of_mem → Ć,card_eq_sum_card_fiberwise → ć,card_biUnion_le → Ĉ
+open Fintype renaming card → 𝒬,mem_piFinset → 𝒵,piFinset → 𝒾,sum_bijective → 𝓠,prod_sum_type → 𝓢,card_fin → 𝓰,card_le_of_injective → 𝔓,prod_prod_type → 𝔟,card_piFinset → 𝔥,card_pi → 𝕐,sum_prod_type → 𝕹,sum_equiv → 𝕺,prod_sum → 𝕻,one_lt_card → 𝕼,equivFinOfCardEq → 𝕽,card_units → 𝕾,card_pos_iff → 𝕿,card_filter_piFinset_const_eq_of_mem → 𝖀,card_congr → 𝖁,bijective_iff_injective_and_card → 𝖂
+open Function renaming Periodic → 𝓒,Injective → 𝓗,uncurry → 𝔊,comp_apply → 𝕶,Surjective → 𝕷,Bijective → 𝕸
+open Int renaming natCast_natAbs → 𝕗,card_Ioo → 𝕭
+open List renaming replicate → 𝒜,sum_ofFn → Ĭ,prod_cons → ĭ,ofFn_get → Į,mem_map → į,mem_cons → İ,map_ofFn → ı,length_cons → Ĳ,le_sum_of_mem → ĳ
+open Nat renaming pow_le_pow_right → 𝒯,cast_nonneg → 𝒱,pow_le_pow_left → 𝒿,cast_pow → 𝓆,cast_ofNat → 𝓏,add_comm → 𝓑,le_log2 → 𝓔,mul_le_mul_left → 𝓘,exists_eq_add_of_le → 𝓜,cast_mul → 𝓣,prime_seven → 𝓪,cast_sub → 𝓫,pos_of_ne_zero → 𝓮,lt_succ_of_le → 𝓲,add_left_comm → 𝓳,add_assoc → 𝓴,mul_comm → 𝓼,cast_add → 𝓽,div_mul_le_self → 𝔈,cast_pos → 𝔒,ModEq → 𝔖,log2_lt → 𝔘,mod_add_div → 𝔚,mod_lt → 𝔞,cast_zero → 𝔩,cast_succ → 𝔪,mul_dvd_mul_iff_left → 𝔫,le_mul_of_pos_right → 𝔮,floor_le → 𝔱,card_Ico → 𝔲,one_le_iff_ne_zero → 𝔳,eq_one_of_dvd_one → 𝕀,zero_le → 𝕃,mul_le_mul_right → 𝕄,lt_floor_add_one → 𝕆,pos_iff_ne_zero → 𝕍,add_left_cancel → 𝕎,add_le_add_left → 𝕏,sub_le → 𝕖,add_sub_of_le → 𝕝,lt_succ_self → 𝕠,lt_of_not_ge → 𝕡,log2_self_le → 𝕢,le_add_left → 𝕣,div_le_self → 𝕤,le_of_dvd → 𝕨,dvd_prime → 𝕩,le_of_lt → 𝕪,cast_one → 𝕫,card_Icc → 𝕬,sInf_le → 𝕮,Prime → 𝕱
+open Nat.ModEq renaming cancel_left_of_coprime → 𝔅
+open Real renaming norm_eq_abs → 𝓅,exp → 𝓇,pi_pos → 𝓍,sqrt → 𝓙,log → 𝓵,rpow_nonneg → 𝓶,exp_pos → 𝓹,pi_lt_four → 𝓾,rpow_mul_natCast → 𝔂,cos_le_one_sub_mul_cos_sq → 𝔔,cos → 𝔜,rpow_neg → 𝔤,sqrt_nonneg → 𝕚,pi_gt_three → 𝕛,cos_pi_sub → 𝕟,exp_zero → 𝕦,sin → 𝕰,sum_mul_le_sqrt_mul_sqrt → č,sqrt_pos → Ď,sqrt_mul → ď,sq_sqrt → Đ,sin_sq_eq_half_sub → đ,sin_le_sin_of_le_of_le_pi_div_two → Ē,sin_ge_sub_cube → ē,rpow_natCast → Ĕ,rpow_mul → ĕ,rpow_le_rpow_of_exponent_le → Ė,rpow_le_one_of_one_le_of_nonpos → ė,rpow_le_one → Ę,one_rpow → Ě,norm_exp_I_mul_ofReal_sub_one_le → ě,mul_self_sqrt → Ĝ,mul_abs_le_abs_sin → ĝ,log_pow → Ğ,log_nonneg → ğ,log_le_sub_one_of_pos → Ġ,log_le_log → ġ,exp_one_lt_three → Ģ,exp_neg → ģ,exp_nat_mul → Ĥ,exp_lt_exp → ĥ,exp_le_one_iff → Ħ,exp_le_exp → ħ,exists_rat_abs_sub_le_and_den_le → Ĩ,cos_neg → ĩ,cos_add_two_pi → Ī,add_one_le_exp → ī
+open Set renaming mem_iUnion → 𝔄,Ioc_subset_Icc_self → 𝔭,InjOn → 𝕯
+open ZMod renaming stdAddChar → 𝒞,natCast_zmod_val → 𝓀,natCast_eq_zero_iff → 𝓁,stdAddChar_apply → 𝓥,isUnit_iff_coprime → 𝓷,val_natCast_of_lt → 𝓺,toCircle_natCast → 𝔁,natCast_eq_natCast_iff → 𝔛,card → 𝔨,val_injective → 𝕌,val → Ċ,toCircle_apply → ċ,isPrimitive_stdAddChar → Č
+
 
 -- Credit: @JohannesDav
 
@@ -7,36 +20,36 @@ section
 namespace A252487Research
 
 noncomputable def seventhB (q a : ℕ) : ℂ :=
-  (q:ℂ)⁻¹ * ∑ x ∈ Finset.range q,
-    Complex.exp (2*(Real.pi:ℂ)*Complex.I*(a*x^7:ℕ)/(q:ℂ))
+  (q:ℂ)⁻¹ * ∑ x ∈ 𝒲            q,
+    𝒩           (2*(Real.pi:ℂ)*Complex.I*(a*x^7:ℕ)/(q:ℂ))
 
 
 theorem zmod_sum_range {q : ℕ} [NeZero q] {A : Type*} [AddCommMonoid A] (f : ZMod q → A) :
-    ∑ x : ZMod q, f x = ∑ x ∈ Finset.range q, f x := by
+    ∑ x : ZMod q, f x = ∑ x ∈ 𝒲            q, f x := by
   classical
-  apply Finset.sum_nbij' ZMod.val (fun x : ℕ => (x:ZMod q))
-  · intro x _; exact Finset.mem_range.mpr x.val_lt
-  · intro _ _; exact Finset.mem_univ _
-  · intro x _; exact ZMod.natCast_zmod_val x
-  · intro x hx; exact ZMod.val_natCast_of_lt (Finset.mem_range.mp hx)
-  · intro x _; rw [ZMod.natCast_zmod_val]
+  apply 𝕒                Ċ        (fun x : ℕ => (x:ZMod q))
+  · intro x _; exact 𝓃.mpr                x.val_lt
+  · intro _ _; exact 𝓂               _
+  · intro x _; exact 𝓀                     x
+  · intro x hx; exact 𝓺                      (𝓃.mp                hx)
+  · intro x _; rw [𝓀                    ]
 
 theorem seventhB_eq {q : ℕ} [NeZero q] (a : ℕ) :
-    seventhB q a = (q:ℂ)⁻¹ * ∑ x : ZMod q, ZMod.stdAddChar ((a:ZMod q)*x^7) := by
+    seventhB q a = (q:ℂ)⁻¹ * ∑ x : ZMod q, 𝒞               ((a:ZMod q)*x^7) := by
   rw [seventhB,zmod_sum_range]
   congr 1
-  apply Finset.sum_congr rfl
+  apply 𝒳                rfl
   intro x _
-  rw [← Nat.cast_pow, ← Nat.cast_mul, ZMod.stdAddChar_apply,ZMod.toCircle_natCast]
+  rw [← 𝓆           , ← 𝓣           , 𝓥                    ,𝔁                    ]
 
 theorem seventhB_one (a : ℕ) : seventhB 1 a = 1 := by simp [seventhB]
 
 theorem shifted_primitive {q : ℕ} [NeZero q] {a : ℕ} (hc : a.Coprime q) :
-    (ZMod.stdAddChar.mulShift (a:ZMod q)).IsPrimitive := by
+    (𝒞.mulShift               (a:ZMod q)).IsPrimitive := by
   apply AddChar.zmod_char_primitive_of_eq_one_only_at_zero
   intro x h
-  rw [AddChar.mulShift_apply, (ZMod.isPrimitive_stdAddChar q).zmod_char_eq_one_iff] at h
-  apply ((ZMod.isUnit_iff_coprime a q).mpr hc).mul_left_cancel
+  rw [AddChar.mulShift_apply, (Č                           q).zmod_char_eq_one_iff] at h
+  apply ((𝓷                       a q).mpr hc).mul_left_cancel
   simpa using h
 
 end A252487Research
@@ -50,67 +63,67 @@ private def joinRes {m n : ℕ} (u : ZMod m × ZMod n) : ZMod (m*n) :=
   ↑(n*u.1.val+m*u.2.val)
 
 private theorem join_bij {m n : ℕ} [NeZero m] [NeZero n] (hc : m.Coprime n) :
-    Function.Bijective (@joinRes m n) := by
-  apply (Fintype.bijective_iff_injective_and_card _).mpr
-  refine ⟨?_,by simp [ZMod.card]⟩
+    𝕸                  (@joinRes m n) := by
+  apply (𝖂                                        _).mpr
+  refine ⟨?_,by simp [𝔨        ]⟩
   intro u v huv
   change (↑(n*u.1.val+m*u.2.val) : ZMod (m*n)) = ↑(n*v.1.val+m*v.2.val) at huv
-  have he := (ZMod.natCast_eq_natCast_iff ..).mp huv
+  have he := (𝔛                           ..).mp huv
   apply Prod.ext
   · have h := he.of_dvd (dvd_mul_right m n)
-    have hv : m*u.2.val ≡ m*v.2.val [MOD m] := by simp [Nat.ModEq]
-    exact ZMod.val_injective m ((Nat.ModEq.cancel_left_of_coprime hc (hv.add_right_cancel h)).eq_of_lt_of_lt u.1.val_lt v.1.val_lt)
+    have hv : m*u.2.val ≡ m*v.2.val [MOD m] := by simp [𝔖        ]
+    exact 𝕌                  m ((𝔅                                hc (hv.add_right_cancel h)).eq_of_lt_of_lt u.1.val_lt v.1.val_lt)
   · have h := he.of_dvd (dvd_mul_left n m)
-    have hv : n*u.1.val ≡ n*v.1.val [MOD n] := by simp [Nat.ModEq]
-    exact ZMod.val_injective n ((Nat.ModEq.cancel_left_of_coprime hc.symm (hv.add_left_cancel h)).eq_of_lt_of_lt u.2.val_lt v.2.val_lt)
+    have hv : n*u.1.val ≡ n*v.1.val [MOD n] := by simp [𝔖        ]
+    exact 𝕌                  n ((𝔅                                hc.symm (hv.add_left_cancel h)).eq_of_lt_of_lt u.2.val_lt v.2.val_lt)
 
 private theorem char_at {q : ℕ} [NeZero q] (a k : ℕ) :
-    ZMod.stdAddChar ((a : ZMod q)*(k : ZMod q)^7) =
-     Complex.exp (2*(Real.pi:ℂ)*Complex.I*(a*k^7 : ℕ)/q) := by
-  rw [← Nat.cast_pow,← Nat.cast_mul,ZMod.stdAddChar_apply,ZMod.toCircle_natCast]
+    𝒞               ((a : ZMod q)*(k : ZMod q)^7) =
+     𝒩           (2*(Real.pi:ℂ)*Complex.I*(a*k^7 : ℕ)/q) := by
+  rw [← 𝓆           ,← 𝓣           ,𝓥                    ,𝔁                    ]
 
 private theorem char_factor {m n : ℕ} [NeZero m] [NeZero n] (a i : ℕ) :
-    ZMod.stdAddChar ((a : ZMod (m*n))*(↑(n*i) : ZMod (m*n))^7) =
-    ZMod.stdAddChar ((↑(a*n^6): ZMod m)*(i : ZMod m)^7) := by
+    𝒞               ((a : ZMod (m*n))*(↑(n*i) : ZMod (m*n))^7) =
+    𝒞               ((↑(a*n^6): ZMod m)*(i : ZMod m)^7) := by
   rw [char_at,char_at]
   congr 1
   push_cast
   field_simp
 
 private theorem char_factor' {m n : ℕ} [NeZero m] [NeZero n] (a i : ℕ) :
-    ZMod.stdAddChar ((a : ZMod (m*n))*(↑(m*i) : ZMod (m*n))^7) =
-    ZMod.stdAddChar ((↑(a*m^6): ZMod n)*(i : ZMod n)^7) := by
+    𝒞               ((a : ZMod (m*n))*(↑(m*i) : ZMod (m*n))^7) =
+    𝒞               ((↑(a*m^6): ZMod n)*(i : ZMod n)^7) := by
   rw [char_at,char_at]
   congr 1
   push_cast
   field_simp
 
 private theorem join_formula {m n : ℕ} [NeZero m] [NeZero n] (a : ℕ) (u : ZMod m × ZMod n) :
-    ZMod.stdAddChar ((a : ZMod (m*n))*(joinRes u)^7) =
-      ZMod.stdAddChar ((↑(a*n^6): ZMod m)*u.1^7) * ZMod.stdAddChar ((↑(a*m^6):ZMod n)*u.2^7) := by
+    𝒞               ((a : ZMod (m*n))*(joinRes u)^7) =
+      𝒞               ((↑(a*n^6): ZMod m)*u.1^7) * 𝒞               ((↑(a*m^6):ZMod n)*u.2^7) := by
   let x : ZMod (m*n) := ↑(n*u.1.val)
   let y : ZMod (m*n) := ↑(m*u.2.val)
   have hxy : x*y=0 := by
     dsimp [x,y]
-    rw [← Nat.cast_mul,ZMod.natCast_eq_zero_iff]
+    rw [← 𝓣           ,𝓁                       ]
     exact ⟨u.1.val*u.2.val,by ring⟩
   have hpow : (x+y)^7 = x^7+y^7 := by
     linear_combination
       (7*x^5+21*x^4*y+35*x^3*y^2+35*x^2*y^3+21*x*y^4+7*y^5)*hxy
-  have hj : joinRes u = x+y := Nat.cast_add .. 
-  rw [hj,hpow,mul_add, ZMod.stdAddChar.map_add_eq_mul]
+  have hj : joinRes u = x+y := 𝓽            .. 
+  rw [hj,hpow,mul_add, 𝒞.map_add_eq_mul              ]
   dsimp only [x,y]
-  rw [char_factor,char_factor',ZMod.natCast_zmod_val,ZMod.natCast_zmod_val]
+  rw [char_factor,char_factor',𝓀                    ,𝓀                    ]
 
 /-- Chinese remainder identity with coprime numerators carried explicitly. -/
 theorem seventhB_mul {m n : ℕ} [NeZero m] [NeZero n] (hc : m.Coprime n) (a : ℕ) :
     seventhB (m*n) a = seventhB m (a*n^6)*seventhB n (a*m^6) := by
-  simp only [seventhB_eq,Nat.cast_mul,mul_inv_rev]
-  have hh := Fintype.sum_bijective _ (join_bij hc)
-    (fun u => ZMod.stdAddChar ((a:ZMod (m*n))*(joinRes u)^7))
-    (fun x : ZMod (m*n) => ZMod.stdAddChar ((a:ZMod (m*n))*x^7)) (fun _ => rfl)
-  rw [← hh,Fintype.sum_prod_type]
-  simp_rw [join_formula, ← Finset.mul_sum, ← Finset.sum_mul]
+  simp only [seventhB_eq,𝓣           ,mul_inv_rev]
+  have hh := 𝓠                     _ (join_bij hc)
+    (fun u => 𝒞               ((a:ZMod (m*n))*(joinRes u)^7))
+    (fun x : ZMod (m*n) => 𝒞               ((a:ZMod (m*n))*x^7)) (fun _ => rfl)
+  rw [← hh,𝕹                    ]
+  simp_rw [join_formula, ← 𝒷             , ← 𝔀             ]
   push_cast
   ring
 
@@ -126,9 +139,9 @@ variable {K : Type*} [Field K] [Fintype K] [DecidableEq K]
 
 /-- Cardinality of each seventh-power fiber is at most seven. -/
 theorem seventh_fiber_bound (b : K) :
-    (Finset.univ.filter (fun x : K => x^7=b)).card ≤ 7 := by
+    (𝒹.filter           (fun x : K => x^7=b)).card ≤ 7 := by
   classical
-  have he : Finset.univ.filter (fun x : K => x^7=b) =
+  have he : 𝒹.filter           (fun x : K => x^7=b) =
       (Polynomial.nthRoots 7 b).toFinset := by
     ext x
     simp [Polynomial.mem_nthRoots (by decide : 0<7)]
@@ -137,9 +150,9 @@ theorem seventh_fiber_bound (b : K) :
 
 /-- Absolute value of the nonprincipal multiplicative Gauss sum. -/
 theorem gauss_norm_sq {χ : MulChar K ℂ} (hχ : χ≠1) {ψ : AddChar K ℂ}
-    (hψ : ψ.IsPrimitive) : ‖gaussSum χ ψ‖^2 = Fintype.card K := by
-  apply Complex.ofReal_inj.mp
-  rw [Complex.sq_norm, ← Complex.mul_conj]
+    (hψ : ψ.IsPrimitive) : ‖gaussSum χ ψ‖^2 = 𝒬            K := by
+  apply 𝔸.mp                 
+  rw [𝕕              , ← 𝔎               ]
   change gaussSum χ ψ * star (gaussSum χ ψ) = _
   rw [star_gaussSum_eq]
   exact_mod_cast gaussSum_mul_gaussSum_eq_card hχ hψ
@@ -150,63 +163,63 @@ def transform (ψ : AddChar K ℂ) (w : K → ℝ) (a : K) : ℂ :=
 private theorem prod_transform (ψ : AddChar K ℂ) (w : K → ℝ) (a : K) :
     transform ψ w a * (starRingEnd ℂ) (transform ψ w a) =
     ∑ x : K, ∑ y : K, (w x * w y : ℝ) * ψ (a*(x-y)) := by
-  simp only [transform,map_sum,map_mul,Complex.conj_ofReal,Finset.sum_mul,Finset.mul_sum,
-    ← ψ.map_neg_eq_conj,Complex.ofReal_mul]
-  rw [Finset.sum_comm]
-  apply Finset.sum_congr rfl
+  simp only [transform,map_sum,map_mul,𝖏                  ,𝔀             ,𝒷             ,
+    ← ψ.map_neg_eq_conj,𝔷                 ]
+  rw [𝓦              ]
+  apply 𝒳                rfl
   intro x _
-  apply Finset.sum_congr rfl
+  apply 𝒳                rfl
   intro y _
   rw [mul_sub, sub_eq_add_neg, ψ.map_add_eq_mul]
   ring
 
 theorem finite_plancherel {ψ : AddChar K ℂ} (hψ : ψ.IsPrimitive) (w : K → ℝ) :
-    ∑ a : K, ‖transform ψ w a‖^2 = Fintype.card K * ∑ x : K, w x^2 := by
-  apply Complex.ofReal_inj.mp
+    ∑ a : K, ‖transform ψ w a‖^2 = 𝒬            K * ∑ x : K, w x^2 := by
+  apply 𝔸.mp                 
   push_cast
   have hh (a : K) : ((‖transform ψ w a‖ : ℝ) : ℂ)^2 =
       ∑ x : K, ∑ y : K, (w x * w y : ℝ) * ψ (a*(x-y)) := by
-    rw [← Complex.ofReal_pow,Complex.sq_norm,← Complex.mul_conj,prod_transform]
+    rw [← 𝖆                 ,𝕕              ,← 𝔎               ,prod_transform]
   simp_rw [hh]
-  rw [Finset.sum_comm]
+  rw [𝓦              ]
   calc
     _ = ∑ x : K, ∑ y : K, (w x*w y : ℝ) * ∑ a : K, ψ (a*(x-y)) := by
-      apply Finset.sum_congr rfl
+      apply 𝒳                rfl
       intro x _
-      rw [Finset.sum_comm]
-      simp only [Finset.mul_sum]
+      rw [𝓦              ]
+      simp only [𝒷             ]
     _ = _ := by
       simp_rw [AddChar.sum_mulShift _ hψ, sub_eq_zero]
-      simp [mul_ite,Finset.mul_sum, pow_two,mul_comm]
+      simp [mul_ite,𝒷             , pow_two,mul_comm]
 
 
-def count7 (z : K) : ℕ := (Finset.univ.filter (fun x : K => x^7=z)).card
+def count7 (z : K) : ℕ := (𝒹.filter           (fun x : K => x^7=z)).card
 
 private theorem count7_sum {A : Type*} [AddCommMonoid A] (f : K → A) :
     ∑ z : K, count7 z • f z = ∑ x : K, f (x^7) := by
   classical
   calc
-    _ = ∑ z : K, ∑ x ∈ Finset.univ.filter (fun x : K => x^7=z), f (x^7) := by
-      apply Finset.sum_congr rfl
+    _ = ∑ z : K, ∑ x ∈ 𝒹.filter           (fun x : K => x^7=z), f (x^7) := by
+      apply 𝒳                rfl
       intro z _
-      rw [count7, ← Finset.sum_const]
-      apply Finset.sum_congr rfl
+      rw [count7, ← 𝓎               ]
+      apply 𝒳                rfl
       intro x hx
-      rw [(Finset.mem_filter.mp hx).2]
-    _ = _ := Finset.sum_fiberwise_of_maps_to (fun _ _ => Finset.mem_univ _) _
+      rw [(𝒦.mp                 hx).2]
+    _ = _ := 𝔏                               (fun _ _ => 𝓂               _) _
 
 def weight7 (x : K) : ℝ := count7 x - 1
 
-theorem weight7_energy : ∑ x : K, weight7 x ^ 2 ≤ 6 * ((Fintype.card K : ℝ)-1) := by
+theorem weight7_energy : ∑ x : K, weight7 x ^ 2 ≤ 6 * ((𝒬            K : ℝ)-1) := by
   classical
   have hzero : count7 (0 : K) = 1 := by
-    have h : Finset.univ.filter (fun x : K => x^7=0) = {0} := by ext; simp
-    rw [count7,h,Finset.card_singleton]
-  have hcount : ∑ x : K, (count7 x : ℝ) = Fintype.card K := by
+    have h : 𝒹.filter           (fun x : K => x^7=0) = {0} := by ext; simp
+    rw [count7,h,𝔬                    ]
+  have hcount : ∑ x : K, (count7 x : ℝ) = 𝒬            K := by
     simpa using (count7_sum (fun _ : K => (1 : ℝ)))
   calc
     _ ≤ ∑ x : K, (5*(count7 x : ℝ)+1-if x=0 then 6 else 0) := by
-      apply Finset.sum_le_sum
+      apply 𝒢                
       intro x _
       by_cases hx : x=0
       · subst x; norm_num [weight7,hzero]
@@ -215,7 +228,7 @@ theorem weight7_energy : ∑ x : K, weight7 x ^ 2 ≤ 6 * ((Fintype.card K : ℝ
         have hn : (0 : ℝ) ≤ count7 x := by positivity
         nlinarith [mul_nonneg hn (sub_nonneg.mpr hu)]
     _ = _ := by
-      rw [Finset.sum_sub_distrib, Finset.sum_add_distrib, ← Finset.mul_sum, hcount]
+      rw [𝓊                     , 𝔧                     , ← 𝒷             , hcount]
       simp
       ring
 
@@ -223,41 +236,41 @@ theorem weight7_energy : ∑ x : K, weight7 x ^ 2 ≤ 6 * ((Fintype.card K : ℝ
 def powSum (ψ : AddChar K ℂ) (a : K) : ℂ := ∑ x : K, ψ (a*x^7)
 
 private theorem transform_weight {ψ : AddChar K ℂ} (hψ : ψ.IsPrimitive) (a : K) :
-    transform ψ weight7 a = powSum ψ a - if a=0 then Fintype.card K else 0 := by
-  simp only [transform, weight7, Complex.ofReal_sub, Complex.ofReal_one, sub_mul, one_mul,
-    Finset.sum_sub_distrib]
+    transform ψ weight7 a = powSum ψ a - if a=0 then 𝒬            K else 0 := by
+  simp only [transform, weight7, 𝔵                 , 𝔶                 , sub_mul, one_mul,
+    𝓊                     ]
   congr 1
   · simpa [nsmul_eq_mul,powSum] using count7_sum (fun x : K => ψ (a*x))
   · simpa only [mul_comm a] using AddChar.sum_mulShift a hψ
 
 private theorem weight_bilinear {ψ : AddChar K ℂ} (hψ : ψ.IsPrimitive) :
     ∑ a : K, (weight7 a : ℂ)* transform ψ weight7 a =
-      ((Fintype.card K : ℂ)-1)*powSum ψ 1 := by
+      ((𝒬            K : ℂ)-1)*powSum ψ 1 := by
   classical
   have hzero : count7 (0 : K) = 1 := by
-    have h : Finset.univ.filter (fun x : K => x^7=0) = {0} := by ext; simp
-    rw [count7,h,Finset.card_singleton]
-  have h1 : ∑ a : K, powSum ψ a = Fintype.card K := by
-    unfold powSum; rw [Finset.sum_comm]
+    have h : 𝒹.filter           (fun x : K => x^7=0) = {0} := by ext; simp
+    rw [count7,h,𝔬                    ]
+  have h1 : ∑ a : K, powSum ψ a = 𝒬            K := by
+    unfold powSum; rw [𝓦              ]
     simp_rw [AddChar.sum_mulShift _ hψ]
     simp
   have h2 (x : K) (hx : x≠0) : powSum ψ (x^7) = powSum ψ 1 := by
     simp only [powSum,one_mul,← mul_pow]
-    exact Fintype.sum_bijective _ (mulLeft_bijective₀ x hx) _ _ (fun _ => rfl)
+    exact 𝓠                     _ (mulLeft_bijective₀ x hx) _ _ (fun _ => rfl)
   have h3 : ∑ x : K, powSum ψ (x^7) =
-      (Fintype.card K : ℂ) + ((Fintype.card K : ℂ)-1)*powSum ψ 1 := by
-    rw [← Finset.add_sum_erase _ _ (Finset.mem_univ (0 : K))]
-    have hz : powSum ψ ((0:K)^7) = Fintype.card K := by simp [powSum]
+      (𝒬            K : ℂ) + ((𝒬            K : ℂ)-1)*powSum ψ 1 := by
+    rw [← 𝔃                    _ _ (𝓂               (0 : K))]
+    have hz : powSum ψ ((0:K)^7) = 𝒬            K := by simp [powSum]
     rw [hz]
     congr 1
-    change ∑ x ∈ Finset.univ.erase (0:K), powSum ψ (x^7) = _
-    rw [Finset.sum_congr rfl (fun x hx => h2 x (Finset.mem_erase.mp hx).1),Finset.sum_const,
-      Finset.card_erase_of_mem (Finset.mem_univ _), Finset.card_univ,nsmul_eq_mul,
-      Nat.cast_sub (Fintype.card_pos_iff.mpr inferInstance),Nat.cast_one]
+    change ∑ x ∈ 𝒹.erase           (0:K), powSum ψ (x^7) = _
+    rw [𝒳                rfl (fun x hx => h2 x (𝔐.mp                hx).1),𝓎               ,
+      Ć                        (𝓂               _), 𝓋               ,nsmul_eq_mul,
+      𝓫            (𝕿.mpr                    inferInstance),𝕫           ]
   calc
     _ = (∑ a : K, (count7 a : ℂ)*powSum ψ a) - ∑ a : K, powSum ψ a := by
-      rw [← Finset.sum_sub_distrib]
-      apply Finset.sum_congr rfl
+      rw [← 𝓊                     ]
+      apply 𝒳                rfl
       intro a _
       rw [transform_weight hψ]
       by_cases ha : a=0
@@ -272,43 +285,43 @@ private theorem weight_bilinear {ψ : AddChar K ℂ} (hψ : ψ.IsPrimitive) :
 /-- An elementary prime-level Gauss bound from a centered bilinear sum and Plancherel.
 Every fiber of the seventh-power map has at most seven elements. -/
 theorem seventh_gauss_bound {ψ : AddChar K ℂ} (hψ : ψ.IsPrimitive) :
-    ‖∑ x : K, ψ (x^7)‖ ≤ 6*Real.sqrt (Fintype.card K) := by
+    ‖∑ x : K, ψ (x^7)‖ ≤ 6*𝓙         (𝒬            K) := by
   classical
   let E := ∑ x : K, weight7 x ^ 2
-  have he : 0≤E := Finset.sum_nonneg (fun _ _ => sq_nonneg _)
-  have hsize : (1:ℝ)<Fintype.card K := by exact_mod_cast Fintype.one_lt_card
-  have hnorm : ((Fintype.card K : ℝ)-1)*‖powSum ψ 1‖ ≤ Real.sqrt (Fintype.card K)*E := by
+  have he : 0≤E := 𝓈                 (fun _ _ => sq_nonneg _)
+  have hsize : (1:ℝ)<𝒬            K := by exact_mod_cast 𝕼                  
+  have hnorm : ((𝒬            K : ℝ)-1)*‖powSum ψ 1‖ ≤ 𝓙         (𝒬            K)*E := by
     calc
-      _ = ‖((Fintype.card K : ℂ)-1)*powSum ψ 1‖ := by
+      _ = ‖((𝒬            K : ℂ)-1)*powSum ψ 1‖ := by
         rw [norm_mul]
-        have hc : ((Fintype.card K : ℂ)-1) = (((Fintype.card K : ℝ)-1 : ℝ) : ℂ) := by push_cast; rfl
-        rw [hc, Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg (by linarith)]
+        have hc : ((𝒬            K : ℂ)-1) = (((𝒬            K : ℝ)-1 : ℝ) : ℂ) := by push_cast; rfl
+        rw [hc, 𝓌                , 𝓅               , abs_of_nonneg (by linarith)]
       _ ≤ ∑ a : K, ‖weight7 a‖ * ‖transform ψ weight7 a‖ := by
         rw [← weight_bilinear hψ]
-        simpa only [norm_mul,Complex.norm_real] using
-          (norm_sum_le (Finset.univ : Finset K) (fun a => (weight7 a : ℂ)*transform ψ weight7 a))
-      _ ≤ Real.sqrt (∑ a : K, ‖weight7 a‖^2) *
-            Real.sqrt (∑ a : K, ‖transform ψ weight7 a‖^2) := Real.sum_mul_le_sqrt_mul_sqrt _ _ _
+        simpa only [norm_mul,𝓌                ] using
+          (norm_sum_le (𝒹           : Finset K) (fun a => (weight7 a : ℂ)*transform ψ weight7 a))
+      _ ≤ 𝓙         (∑ a : K, ‖weight7 a‖^2) *
+            𝓙         (∑ a : K, ‖transform ψ weight7 a‖^2) := č                             _ _ _
       _ = _ := by
-        simp_rw [Real.norm_eq_abs,sq_abs]
-        rw [finite_plancherel hψ,Real.sqrt_mul (by positivity : 0≤(Fintype.card K : ℝ))]
-        change E.sqrt * ((Fintype.card K : ℝ).sqrt * E.sqrt) = _
-        rw [← mul_assoc, mul_comm E.sqrt, mul_assoc, Real.mul_self_sqrt he]
-  have hb : E ≤ 6*((Fintype.card K : ℝ)-1) := weight7_energy
-  have h := hnorm.trans (mul_le_mul_of_nonneg_left hb (Real.sqrt_nonneg _))
-  have hf : ‖powSum ψ 1‖ ≤ 6*Real.sqrt (Fintype.card K) := by
-    apply (le_of_mul_le_mul_left (a := (Fintype.card K : ℝ)-1) _ (by linarith))
+        simp_rw [𝓅               ,sq_abs]
+        rw [finite_plancherel hψ,ď             (by positivity : 0≤(𝒬            K : ℝ))]
+        change E.sqrt * ((𝒬            K : ℝ).sqrt * E.sqrt) = _
+        rw [← mul_assoc, mul_comm E.sqrt, mul_assoc, Ĝ                  he]
+  have hb : E ≤ 6*((𝒬            K : ℝ)-1) := weight7_energy
+  have h := hnorm.trans (mul_le_mul_of_nonneg_left hb (𝕚                _))
+  have hf : ‖powSum ψ 1‖ ≤ 6*𝓙         (𝒬            K) := by
+    apply (le_of_mul_le_mul_left (a := (𝒬            K : ℝ)-1) _ (by linarith))
     convert h using 1 <;> ring
   simpa only [powSum,one_mul] using hf
 
 
 /-- If the seventh-power map permutes the units, its complete sum vanishes. -/
-theorem seventh_gauss_zero (hc : ¬7 ∣ Fintype.card K - 1) {ψ : AddChar K ℂ} (hψ : ψ.IsPrimitive) :
+theorem seventh_gauss_zero (hc : ¬7 ∣ 𝒬            K - 1) {ψ : AddChar K ℂ} (hψ : ψ.IsPrimitive) :
     ∑ x : K, ψ (x^7) = 0 := by
   have hcop : (Nat.card Kˣ).Coprime 7 := by
-    rw [Nat.card_eq_fintype_card,Fintype.card_units]
-    exact ((Nat.prime_seven.coprime_iff_not_dvd).mpr hc).symm
-  have hsur : Function.Surjective (fun x : K => x^7) := by
+    rw [Nat.card_eq_fintype_card,𝕾                 ]
+    exact ((𝓪.coprime_iff_not_dvd              ).mpr hc).symm
+  have hsur : 𝕷                   (fun x : K => x^7) := by
     intro x
     by_cases hx : x=0
     · exact ⟨0,by simp [hx]⟩
@@ -316,7 +329,7 @@ theorem seventh_gauss_zero (hc : ¬7 ∣ Fintype.card K - 1) {ψ : AddChar K ℂ
     exact ⟨u,by simpa using congrArg Units.val hu⟩
   have hb := (Finite.surjective_iff_bijective.mp hsur)
   calc
-    _ = ∑ x : K, ψ x := Fintype.sum_bijective _ hb _ _ (fun _ => rfl)
+    _ = ∑ x : K, ψ x := 𝓠                     _ hb _ _ (fun _ => rfl)
     _ = 0 := by simpa using AddChar.sum_mulShift (1:K) hψ
 
 end A252487Research
@@ -352,8 +365,8 @@ theorem seventh_stationary_sum {n : ℕ} [NeZero n] (ψ : AddChar (ZMod n) ℂ)
     · have hn : ψ (7*h*x^6)-1 ≠ 0 := sub_ne_zero.mpr fun he => hc ((hp.zmod_char_eq_one_iff n _).mp he)
       field_simp
     · simp_all
-  simp_rw [← step, Finset.sum_sub_distrib]
-  exact sub_eq_zero.mpr (Fintype.sum_equiv (Equiv.addRight h) _ _ (by intro x; rfl))
+  simp_rw [← step, 𝓊                     ]
+  exact sub_eq_zero.mpr (𝕺                 (Equiv.addRight h) _ _ (by intro x; rfl))
 
 private theorem sum_on_multiples {p q : ℕ} [NeZero q] (ψ : AddChar (ZMod q) ℂ)
     (hp : ψ.IsPrimitive) (h : ZMod q) (hh : 7*h^2=0) (h7 : h^7=0)
@@ -364,8 +377,8 @@ private theorem sum_on_multiples {p q : ℕ} [NeZero q] (ψ : AddChar (ZMod q) �
   calc
     _ = (∑ x : ZMod q, if 7*h*x^6 ≠ 0 then ψ (x^7) else 0) +
         ∑ x : ZMod q, (if p ∣ x.val then ψ (x^7) else 0) := by
-      rw [← Finset.sum_add_distrib]
-      apply Finset.sum_congr rfl
+      rw [← 𝔧                     ]
+      apply 𝒳                rfl
       intro x _
       by_cases hd : p ∣ x.val <;> simp [hc,hd]
     _ = _ := by rw [hs,zero_add]
@@ -378,22 +391,22 @@ theorem seventh_sum_prime_pow {p : ℕ} (hprime : p.Prime) (hneq : p ≠ 7) (j :
   let h : ZMod (p^(j+2)) := ↑(p^(j+1))
   have hpow (b : ℕ) (hb : j+2 ≤ (j+1)*b) : h^b=0 := by
     dsimp [h]
-    rw [← Nat.cast_pow, ZMod.natCast_eq_zero_iff, ← pow_mul]
+    rw [← 𝓆           , 𝓁                       , ← pow_mul]
     exact pow_dvd_pow p hb
   apply sum_on_multiples ψ hψ h (by rw [hpow 2 (by omega),mul_zero]) (hpow 7 (by omega))
   intro x
   have val : 7*h*x^6 = (((p^(j+1)*(7*x.val^6) : ℕ)) : ZMod (p^(j+2))) := by
     dsimp [h]
     push_cast
-    rw [ZMod.natCast_zmod_val]
+    rw [𝓀                    ]
     ring
-  rw [val,ZMod.natCast_eq_zero_iff]
+  rw [val,𝓁                       ]
   generalize x.val = v
   rw [show p^(j+2)=p^(j+1)*p by rw [pow_succ],
-      Nat.mul_dvd_mul_iff_left (pow_pos hprime.pos _),hprime.dvd_mul]
+      𝔫                        (pow_pos hprime.pos _),hprime.dvd_mul]
   constructor
   · rintro (hd|hd)
-    · exact ((Nat.dvd_prime Nat.prime_seven).mp hd |>.elim hprime.ne_one hneq).elim
+    · exact ((𝕩             𝓪              ).mp hd |>.elim hprime.ne_one hneq).elim
     · exact hprime.dvd_of_dvd_pow hd
   · exact fun hd => Or.inr (dvd_pow hd (by decide : 6≠0))
 
@@ -407,39 +420,39 @@ theorem seventh_sum_seven_pow (j : ℕ) (ψ : AddChar (ZMod (7^(j+3))) ℂ) (hψ
   have h7 : h^7 = ((7^((j+1)*7) : ℕ) : ZMod (7^(j+3))) := by
     dsimp [h]; push_cast; rw [pow_mul]
   apply sum_on_multiples ψ hψ h
-    ((hh.trans <| (ZMod.natCast_eq_zero_iff ..).mpr (pow_dvd_pow 7 (by omega))))
-    ((h7.trans <| (ZMod.natCast_eq_zero_iff ..).mpr (pow_dvd_pow 7 (by omega))))
+    ((hh.trans <| (𝓁                        ..).mpr (pow_dvd_pow 7 (by omega))))
+    ((h7.trans <| (𝓁                        ..).mpr (pow_dvd_pow 7 (by omega))))
   intro x
   have val : 7*h*x^6 = (((7^(j+2)*x.val^6 : ℕ)) : ZMod (7^(j+3))) := by
-    dsimp [h]; push_cast; rw [ZMod.natCast_zmod_val,pow_succ (7 : ZMod (7^(j+3))) (j+1)]; ring
-  rw [val,ZMod.natCast_eq_zero_iff]
+    dsimp [h]; push_cast; rw [𝓀                    ,pow_succ (7 : ZMod (7^(j+3))) (j+1)]; ring
+  rw [val,𝓁                       ]
   generalize x.val = v
   rw [show 7^(j+3)=7^(j+2)*7 by rw [pow_succ],
-    Nat.mul_dvd_mul_iff_left (by positivity)]
-  exact ⟨Nat.prime_seven.dvd_of_dvd_pow,fun hd => dvd_pow hd (by decide : 6≠0)⟩
+    𝔫                        (by positivity)]
+  exact ⟨𝓪.dvd_of_dvd_pow              ,fun hd => dvd_pow hd (by decide : 6≠0)⟩
 
 
 private theorem sum_multiples_as_range {p q m : ℕ} [NeZero q] (hp : 0 < p) (hq : q=p*m)
     (f : ZMod q → ℂ) :
     (∑ x : ZMod q, if p ∣ x.val then f x else 0) =
-      ∑ y ∈ Finset.range m, f (↑(p*y)) := by
+      ∑ y ∈ 𝒲            m, f (↑(p*y)) := by
   classical
-  rw [← Finset.sum_filter]
-  have ht (y : ℕ) (hy : y ∈ Finset.range m) : p*y < q := by
+  rw [← 𝔍                ]
+  have ht (y : ℕ) (hy : y ∈ 𝒲            m) : p*y < q := by
     rw [hq]
-    exact Nat.mul_lt_mul_of_pos_left (Finset.mem_range.mp hy) hp
-  have hv (x : ZMod q) (hx : x ∈ Finset.univ.filter (fun z : ZMod q => p ∣ z.val)) :
+    exact Nat.mul_lt_mul_of_pos_left (𝓃.mp                hy) hp
+  have hv (x : ZMod q) (hx : x ∈ 𝒹.filter           (fun z : ZMod q => p ∣ z.val)) :
       ↑(p*(x.val/p)) = x := by
-    rw [Nat.mul_div_cancel' (Finset.mem_filter.mp hx).2, ZMod.natCast_zmod_val]
-  apply Finset.sum_nbij' (fun x : ZMod q => x.val/p) (fun y : ℕ => (↑(p*y) : ZMod q))
+    rw [Nat.mul_div_cancel' (𝒦.mp                 hx).2, 𝓀                    ]
+  apply 𝕒                (fun x : ZMod q => x.val/p) (fun y : ℕ => (↑(p*y) : ZMod q))
   · intro x hx
-    apply Finset.mem_range.mpr
-    exact (Nat.div_lt_iff_lt_mul hp).mpr (by simpa [← hq, Nat.mul_comm m p] using x.val_lt)
+    apply 𝓃.mpr               
+    exact (Nat.div_lt_iff_lt_mul hp).mpr (by simpa [← hq, 𝓼            m p] using x.val_lt)
   · intro y hy
-    exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, by rw [ZMod.val_natCast_of_lt (ht y hy)]; exact dvd_mul_right p y⟩
+    exact 𝒦.mpr                 ⟨𝓂               _, by rw [𝓺                      (ht y hy)]; exact dvd_mul_right p y⟩
   · exact hv
   · intro y hy
-    rw [ZMod.val_natCast_of_lt (ht y hy), Nat.mul_div_cancel_left y hp]
+    rw [𝓺                      (ht y hy), Nat.mul_div_cancel_left y hp]
   · intro x hx
     rw [hv x hx]
 
@@ -451,18 +464,18 @@ theorem seventh_small_level {p t : ℕ} (hp : 0<p) (ht : t+1≤7) [NeZero (p^(t+
     ∑ x : ZMod (p^(t+1)), ψ (x^7) = (p^t : ℕ) := by
   rw [hs,sum_multiples_as_range hp (pow_succ' p t)]
   have h (y : ℕ) : (↑(p*y) : ZMod (p^(t+1)))^7=0 := by
-    rw [← Nat.cast_pow, ZMod.natCast_eq_zero_iff, mul_pow]
+    rw [← 𝓆           , 𝓁                       , mul_pow]
     exact dvd_mul_of_dvd_left (pow_dvd_pow p ht) _
   simp_rw [h]
   simp
 
 private theorem sum_period_blocks {f : ℕ → ℂ} {d : ℕ} (hp : ∀ y, f (d+y) = f y) (k : ℕ) :
-    ∑ y ∈ Finset.range (d*k), f y = k * ∑ y ∈ Finset.range d, f y := by
+    ∑ y ∈ 𝒲            (d*k), f y = k * ∑ y ∈ 𝒲            d, f y := by
   induction k with
   | zero => simp
   | succ k ih =>
-    rw [Nat.mul_succ, Nat.add_comm (d*k) d, Finset.sum_range_add]
-    simp only [hp,ih,Nat.cast_succ]
+    rw [Nat.mul_succ, 𝓑            (d*k) d, 𝖔                   ]
+    simp only [hp,ih,𝔪            ]
     ring
 
 /-- The large-level recurrence as an unnormalized sum. The lower-level character is
@@ -472,15 +485,15 @@ theorem seventh_large_level {p : ℕ} (hp : 0<p) (j : ℕ) [NeZero (p^(j+7))]
     (hs : ∑ x : ZMod (p^(j+7)), ψ (x^7) =
       ∑ x : ZMod (p^(j+7)), if p ∣ x.val then ψ (x^7) else 0) :
     ∑ x : ZMod (p^(j+7)), ψ (x^7) =
-       (p^6 : ℕ) * ∑ y ∈ Finset.range (p^j), ψ ((↑(p*y))^7) := by
+       (p^6 : ℕ) * ∑ y ∈ 𝒲            (p^j), ψ ((↑(p*y))^7) := by
   rw [hs,sum_multiples_as_range hp (pow_succ' p (j+6)),pow_add p j 6]
   apply sum_period_blocks
   intro y
   apply congrArg ψ
-  rw [← Nat.cast_pow,← Nat.cast_pow,ZMod.natCast_eq_natCast_iff]
-  have h : p^j+y ≡ y [MOD p^j] := by simp [Nat.ModEq]
+  rw [← 𝓆           ,← 𝓆           ,𝔛                          ]
+  have h : p^j+y ≡ y [MOD p^j] := by simp [𝔖        ]
   have hmm := (h.pow 7).mul_left' (p^7)
-  simpa [mul_pow, pow_add, Nat.mul_comm] using hmm
+  simpa [mul_pow, pow_add, 𝓼           ] using hmm
 
 end A252487Research
 
@@ -499,38 +512,38 @@ private theorem nearZero_bounds {q : ℕ} [NeZero q] (x : ZMod q) : 2*nearZero x
   omega
 
 private theorem cos_signed {q : ℕ} [NeZero q] (x : ZMod q) :
-    (ZMod.stdAddChar x).re = Real.cos (2*Real.pi*nearZero x/q) := by
-  rw [ZMod.stdAddChar_apply, ZMod.toCircle_apply]
+    (𝒞               x).re = 𝔜        (2*Real.pi*nearZero x/q) := by
+  rw [𝓥                    , ċ                  ]
   have hr : 2*(Real.pi : ℂ)*Complex.I*(x.val : ℂ)/q =
       ((2*Real.pi*x.val/q : ℝ) : ℂ)*Complex.I := by push_cast; ring
-  rw [hr,Complex.exp_re]
-  simp only [Complex.mul_I_re,Complex.ofReal_im,neg_zero,Real.exp_zero,Complex.mul_I_im,Complex.ofReal_re,one_mul]
+  rw [hr,𝖍             ]
+  simp only [𝖋               ,𝓭                ,neg_zero,𝕦            ,𝖌               ,𝕂                ,one_mul]
   have hq : (q : ℝ) ≠ 0 := by exact_mod_cast NeZero.ne q
   dsimp [nearZero]
   by_cases h : x.val ≤ q-x.val
   · rw [min_eq_left h]
-  · rw [min_eq_right (by omega : q-x.val≤x.val),Nat.cast_sub (Nat.le_of_lt x.val_lt)]
+  · rw [min_eq_right (by omega : q-x.val≤x.val),𝓫            (𝕪            x.val_lt)]
     rw [show 2*Real.pi*((q:ℝ)-x.val)/q = -(2*Real.pi*x.val/q)+2*Real.pi by field_simp;ring,
-      Real.cos_add_two_pi,Real.cos_neg]
+      Ī                  ,ĩ           ]
 
 private theorem cos_chords {q : ℕ} [NeZero q] (x : ZMod q) :
     let d := nearZero x
-    (q:ℝ)^2 * (ZMod.stdAddChar x).re ≤ q^2 - 2*((2*d:ℕ):ℝ)^2 ∧
-    (q:ℝ)^2 * (-(ZMod.stdAddChar x).re) ≤ q^2 - 2*((q-2*d:ℕ):ℝ)^2 := by
+    (q:ℝ)^2 * (𝒞               x).re ≤ q^2 - 2*((2*d:ℕ):ℝ)^2 ∧
+    (q:ℝ)^2 * (-(𝒞               x).re) ≤ q^2 - 2*((q-2*d:ℕ):ℝ)^2 := by
   dsimp only
   have hq : (0:ℝ)<q := by exact_mod_cast NeZero.pos q
   have hd : (0:ℝ)≤nearZero x := by positivity
   have hd' : 2*(nearZero x : ℝ) ≤ q := by exact_mod_cast nearZero_bounds x
   let u := 2*Real.pi*nearZero x/q
   have hu₀ : 0≤u := by dsimp [u]; positivity
-  have huπ : u≤Real.pi := (div_le_iff₀ hq).mpr (by nlinarith [mul_le_mul_of_nonneg_left hd' Real.pi_pos.le])
-  have hc := Real.cos_le_one_sub_mul_cos_sq (x:=u) (by rw [abs_of_nonneg hu₀]; exact huπ)
-  have hc' := Real.cos_le_one_sub_mul_cos_sq (x:=Real.pi-u)
+  have huπ : u≤Real.pi := (div_le_iff₀ hq).mpr (by nlinarith [mul_le_mul_of_nonneg_left hd' 𝓍.le          ])
+  have hc := 𝔔                              (x:=u) (by rw [abs_of_nonneg hu₀]; exact huπ)
+  have hc' := 𝔔                              (x:=Real.pi-u)
     (by rw [abs_of_nonneg (by linarith : 0≤Real.pi-u)]; linarith)
-  rw [Real.cos_pi_sub] at hc'
-  rw [cos_signed]; change _ * Real.cos u ≤ _ ∧ _ * (-Real.cos u) ≤ _
+  rw [𝕟              ] at hc'
+  rw [cos_signed]; change _ * 𝔜        u ≤ _ ∧ _ * (-𝔜        u) ≤ _
   push_cast
-  rw [Nat.cast_sub (nearZero_bounds x)]
+  rw [𝓫            (nearZero_bounds x)]
   push_cast
   constructor
   · have := mul_le_mul_of_nonneg_left hc (sq_nonneg (q:ℝ))
@@ -558,34 +571,34 @@ set_option maxHeartbeats 3000000 in
 theorem table49 : ∀ a : ZMod 49, a.val.Coprime 49 → chordTable 49 a := by decide
 
 private theorem std_sum_real {q : ℕ} [NeZero q] (a : ZMod q) :
-    (starRingEnd ℂ) (∑ x : ZMod q, ZMod.stdAddChar (a*x^7)) =
-      ∑ x : ZMod q, ZMod.stdAddChar (a*x^7) := by
+    (starRingEnd ℂ) (∑ x : ZMod q, 𝒞               (a*x^7)) =
+      ∑ x : ZMod q, 𝒞               (a*x^7) := by
   rw [map_sum]
   simp_rw [← AddChar.map_neg_eq_conj]
-  convert Fintype.sum_bijective _ (Equiv.neg (ZMod q)).bijective
-    (fun x : ZMod q => ZMod.stdAddChar (-(a*x^7))) (fun x : ZMod q => ZMod.stdAddChar (a*x^7)) ?_ using 1
+  convert 𝓠                     _ (Equiv.neg (ZMod q)).bijective
+    (fun x : ZMod q => 𝒞               (-(a*x^7))) (fun x : ZMod q => 𝒞               (a*x^7)) ?_ using 1
   intro x
   congr 1
   change -(a*x^7)=a*(-x)^7
   ring
 
 theorem chord_complete_sum {q : ℕ} [NeZero q] (a : ZMod q) (h : chordTable q a) :
-    ‖∑ x : ZMod q, ZMod.stdAddChar (a*x^7)‖ ≤ 10/11*(q:ℝ) := by
-  let z := ∑ x : ZMod q, ZMod.stdAddChar (a*x^7)
+    ‖∑ x : ZMod q, 𝒞               (a*x^7)‖ ≤ 10/11*(q:ℝ) := by
+  let z := ∑ x : ZMod q, 𝒞               (a*x^7)
   have hz : (starRingEnd ℂ) z = z := std_sum_real a
-  have him := congrArg Complex.im hz
+  have him := congrArg 𝕧          hz
   simp at him
   have habs : ‖z‖ = |z.re| := by
-    have hr : z = (z.re : ℂ) := Complex.ext rfl (by simp only [Complex.ofReal_im]; linarith)
+    have hr : z = (z.re : ℂ) := 𝕥           rfl (by simp only [𝓭                ]; linarith)
     calc
       _ = ‖(z.re : ℂ)‖ := congrArg _ hr
       _ = _ := by simp
   have hq : (0:ℝ)<q := by exact_mod_cast NeZero.pos q
-  have hre : z.re = ∑ x : ZMod q, (ZMod.stdAddChar (a*x^7)).re := by simp [z,Complex.re_sum]
-  have h₁ := Finset.sum_le_sum (s:=Finset.univ) (fun (x : ZMod q) _ => (cos_chords (a*x^7)).1)
-  have h₂ := Finset.sum_le_sum (s:=Finset.univ) (fun (x : ZMod q) _ => (cos_chords (a*x^7)).2)
-  simp only [← Finset.mul_sum,Finset.sum_sub_distrib,Finset.sum_const,Finset.card_univ,
-    ZMod.card,nsmul_eq_mul,Finset.sum_neg_distrib,← hre] at h₁ h₂
+  have hre : z.re = ∑ x : ZMod q, (𝒞               (a*x^7)).re := by simp [z,𝕘             ]
+  have h₁ := 𝒢                 (s:=𝒹          ) (fun (x : ZMod q) _ => (cos_chords (a*x^7)).1)
+  have h₂ := 𝒢                 (s:=𝒹          ) (fun (x : ZMod q) _ => (cos_chords (a*x^7)).2)
+  simp only [← 𝒷             ,𝓊                     ,𝓎               ,𝓋               ,
+    𝔨        ,nsmul_eq_mul,𝔦                     ,← hre] at h₁ h₂
   obtain ⟨hn,hp⟩ := h
   have hn' : (q:ℝ)^3 ≤ 22*∑ x : ZMod q, ((2*nearZero (a*x^7):ℕ):ℝ)^2 := by exact_mod_cast hn
   have hp' : (q:ℝ)^3 ≤ 22*∑ x : ZMod q, ((q-2*nearZero (a*x^7):ℕ):ℝ)^2 := by exact_mod_cast hp
@@ -600,42 +613,42 @@ theorem chord_complete_sum {q : ℕ} [NeZero q] (a : ZMod q) (h : chordTable q a
 
 
 private theorem sharp_cos {t : ℝ} (ht : 0≤t) (ht' : t≤1) :
-    Real.cos (π*t) ≤ 1-2*(3*t/2-(3*t/2)^3/6)^2 := by
-  have hg := Real.sin_ge_sub_cube (x := 3*t/2) (by positivity)
-  have hm : Real.sin (3*t/2) ≤ Real.sin (π*t/2) :=
-    Real.sin_le_sin_of_le_of_le_pi_div_two (by nlinarith [Real.pi_pos])
-      (by nlinarith [mul_le_mul_of_nonneg_left ht' Real.pi_pos.le])
-      (by nlinarith [mul_le_mul_of_nonneg_right Real.pi_gt_three.le ht])
+    𝔜        (π*t) ≤ 1-2*(3*t/2-(3*t/2)^3/6)^2 := by
+  have hg := ē                    (x := 3*t/2) (by positivity)
+  have hm : 𝕰        (3*t/2) ≤ 𝕰        (π*t/2) :=
+    Ē                                      (by nlinarith [𝓍          ])
+      (by nlinarith [mul_le_mul_of_nonneg_left ht' 𝓍.le          ])
+      (by nlinarith [mul_le_mul_of_nonneg_right 𝕛.le                ht])
   have hpos : 0≤3*t/2-(3*t/2)^3/6 := by
     have ht2 := mul_le_mul_of_nonneg_left ht' ht
     have ht3 := mul_le_mul_of_nonneg_left ht' (sq_nonneg t)
     nlinarith
   have hh := pow_le_pow_left₀ hpos (hg.trans hm) 2
-  rw [Real.sin_sq_eq_half_sub,show 2*(π*t/2)=π*t by ring] at hh
+  rw [đ                      ,show 2*(π*t/2)=π*t by ring] at hh
   linarith
 
 def ChordDen (q : ℕ) := 48*q^3
 def ChordNum (q v : ℕ) := 3*v*(24*q^2-9*v^2)
 
 private theorem sharp_discrete {q v : ℕ} (hq : 0<q) (hv : v≤q) :
-    (ChordDen q : ℝ)^2 * Real.cos (π*(v/q : ℝ)) ≤
+    (ChordDen q : ℝ)^2 * 𝔜        (π*(v/q : ℝ)) ≤
       (ChordDen q : ℝ)^2 - 2*(ChordNum q v : ℝ)^2 := by
   have hqr : (0:ℝ)<q := by exact_mod_cast hq
   have hvr : (v:ℝ)≤q := by exact_mod_cast hv
   have ht := sharp_cos (t:=(v:ℝ)/q) (by positivity) ((div_le_one hqr).mpr hvr)
   have hd : 9*v^2 ≤ 24*q^2 := by
-    have := Nat.pow_le_pow_left hv 2
+    have := 𝒿                   hv 2
     omega
   apply (mul_le_mul_of_nonneg_left ht (sq_nonneg (ChordDen q : ℝ))).trans_eq
-  simp only [ChordDen,ChordNum,Nat.cast_mul,Nat.cast_pow,Nat.cast_sub hd,Nat.cast_ofNat]
+  simp only [ChordDen,ChordNum,𝓣           ,𝓆           ,𝓫            hd,𝓏             ]
   field_simp
   ring
 
 private theorem sharp_point {q : ℕ} [NeZero q] (x : ZMod q) :
     let v := 2*nearZero x
-    (ChordDen q : ℝ)^2 * (ZMod.stdAddChar x).re ≤
+    (ChordDen q : ℝ)^2 * (𝒞               x).re ≤
         (ChordDen q : ℝ)^2 - 2*(ChordNum q v : ℝ)^2 ∧
-    (ChordDen q : ℝ)^2 * (-(ZMod.stdAddChar x).re) ≤
+    (ChordDen q : ℝ)^2 * (-(𝒞               x).re) ≤
         (ChordDen q : ℝ)^2 - 2*(ChordNum q (q-v) : ℝ)^2 := by
   dsimp only
   rw [cos_signed]
@@ -645,9 +658,9 @@ private theorem sharp_point {q : ℕ} [NeZero q] (x : ZMod q) :
   rw [he]
   refine ⟨sharp_discrete hq hv,?_⟩
   have he' : π*((↑(q-2*nearZero x : ℕ):ℝ)/q) = π-π*((↑(2*nearZero x : ℕ):ℝ)/q) := by
-    rw [Nat.cast_sub hv]
+    rw [𝓫            hv]
     field_simp
-  simpa only [he',Real.cos_pi_sub] using sharp_discrete hq (Nat.sub_le q (2*nearZero x))
+  simpa only [he',𝕟              ] using sharp_discrete hq (𝕖          q (2*nearZero x))
 
 def sharpTable (q : ℕ) [NeZero q] (a : ZMod q) (k m : ℕ) : Prop :=
     (m-k)*q*(ChordDen q)^2 ≤ (2*m) * ∑ x : ZMod q, (ChordNum q (2*nearZero (a*x^7)))^2 ∧
@@ -659,27 +672,27 @@ instance (q : ℕ) [NeZero q] (a : ZMod q) (k m : ℕ) : Decidable (sharpTable q
 
 
 theorem sharp_complete_sum {q : ℕ} [NeZero q] (a : ZMod q) {k m : ℕ} (hk : k ≤ m)
-    (h : sharpTable q a k m) : (m:ℝ)*‖∑ x : ZMod q, ZMod.stdAddChar (a*x^7)‖ ≤ k*q := by
-  let z := ∑ x : ZMod q, ZMod.stdAddChar (a*x^7)
-  have him := congrArg Complex.im (std_sum_real a)
+    (h : sharpTable q a k m) : (m:ℝ)*‖∑ x : ZMod q, 𝒞               (a*x^7)‖ ≤ k*q := by
+  let z := ∑ x : ZMod q, 𝒞               (a*x^7)
+  have him := congrArg 𝕧          (std_sum_real a)
   change (starRingEnd ℂ z).im = z.im at him
   simp at him
-  have hr : z = (z.re : ℂ) := Complex.ext rfl (by simp only [Complex.ofReal_im]; linarith)
+  have hr : z = (z.re : ℂ) := 𝕥           rfl (by simp only [𝓭                ]; linarith)
   have habs : ‖z‖ = |z.re| := by
     calc
       _ = ‖(z.re : ℂ)‖ := congrArg _ hr
       _ = _ := by simp
-  have hre : z.re = ∑ x : ZMod q, (ZMod.stdAddChar (a*x^7)).re := by simp [z,Complex.re_sum]
-  have h₁ := Finset.sum_le_sum (s:=Finset.univ) (fun (x : ZMod q) _ => (sharp_point (a*x^7)).1)
-  have h₂ := Finset.sum_le_sum (s:=Finset.univ) (fun (x : ZMod q) _ => (sharp_point (a*x^7)).2)
-  simp only [← Finset.mul_sum,Finset.sum_sub_distrib,Finset.sum_const,Finset.card_univ,
-    ZMod.card,nsmul_eq_mul,Finset.sum_neg_distrib,← hre] at h₁ h₂
+  have hre : z.re = ∑ x : ZMod q, (𝒞               (a*x^7)).re := by simp [z,𝕘             ]
+  have h₁ := 𝒢                 (s:=𝒹          ) (fun (x : ZMod q) _ => (sharp_point (a*x^7)).1)
+  have h₂ := 𝒢                 (s:=𝒹          ) (fun (x : ZMod q) _ => (sharp_point (a*x^7)).2)
+  simp only [← 𝒷             ,𝓊                     ,𝓎               ,𝓋               ,
+    𝔨        ,nsmul_eq_mul,𝔦                     ,← hre] at h₁ h₂
   obtain ⟨hn,hp⟩ := h
   have hn' : (↑(m-k):ℝ)*q*(ChordDen q:ℝ)^2 ≤ (2*m)*
       ∑ x : ZMod q, (ChordNum q (2*nearZero (a*x^7)) : ℝ)^2 := by exact_mod_cast hn
   have hp' : (↑(m-k):ℝ)*q*(ChordDen q:ℝ)^2 ≤ (2*m)*
       ∑ x : ZMod q, (ChordNum q (q-2*nearZero (a*x^7)) : ℝ)^2 := by exact_mod_cast hp
-  rw [Nat.cast_sub hk] at hn' hp'
+  rw [𝓫            hk] at hn' hp'
   have hm : (0:ℝ) ≤ m := by positivity
   have hq : 0<q := NeZero.pos q
   have hd : 0<(ChordDen q : ℝ)^2 := by unfold ChordDen; positivity
@@ -725,16 +738,16 @@ namespace A252487Research
 
 private theorem local_nonunits {p t a : ℕ} (hp : p.Prime) (ht : 2≤t) (ht7 : p=7 → 3≤t)
     [NeZero (p^t)] (hc : a.Coprime (p^t)) :
-    let ψ := ZMod.stdAddChar.mulShift (a : ZMod (p^t))
+    let ψ := 𝒞.mulShift               (a : ZMod (p^t))
     ∑ x, ψ (x^7) = ∑ x : ZMod (p^t), if p ∣ x.val then ψ (x^7) else 0 := by
   by_cases he : p=7
   · subst p
-    obtain ⟨j,hj⟩ := Nat.exists_eq_add_of_le (ht7 rfl)
+    obtain ⟨j,hj⟩ := 𝓜                       (ht7 rfl)
     have hj' : t = j+3 := by omega
     clear hj
     subst t
     exact seventh_sum_seven_pow _ _ (shifted_primitive hc)
-  · obtain ⟨j,hj⟩ := Nat.exists_eq_add_of_le ht
+  · obtain ⟨j,hj⟩ := 𝓜                       ht
     have hj' : t = j+2 := by omega
     clear hj
     subst t
@@ -743,12 +756,12 @@ private theorem local_nonunits {p t a : ℕ} (hp : p.Prime) (ht : 2≤t) (ht7 : 
 theorem seventhB_small_level {p t a : ℕ} (hp : p.Prime) (ht : 2≤t) (ht' : t≤7)
     (ht7 : p=7 → 3≤t) (hc : a.Coprime (p^t)) : seventhB (p^t) a = (p:ℂ)⁻¹ := by
   haveI : NeZero p := ⟨hp.ne_zero⟩
-  obtain ⟨j,hj⟩ := Nat.exists_eq_add_of_le (by omega : 1≤t)
+  obtain ⟨j,hj⟩ := 𝓜                       (by omega : 1≤t)
   have hj' : t=j+1 := by omega
   clear hj
   subst t
   have hs := seventh_small_level hp.pos ht'
-      (ZMod.stdAddChar.mulShift (a:ZMod (p^(j+1)))) (local_nonunits hp ht ht7 hc)
+      (𝒞.mulShift               (a:ZMod (p^(j+1)))) (local_nonunits hp ht ht7 hc)
   rw [seventhB_eq]
   simp only [AddChar.mulShift_apply] at hs
   rw [hs]
@@ -759,13 +772,13 @@ theorem seventhB_small_level {p t a : ℕ} (hp : p.Prime) (ht : 2≤t) (ht' : t�
 theorem seventhB_raise {p a : ℕ} (hp : p.Prime) (j : ℕ) (hc : a.Coprime (p^(j+7))) :
     seventhB (p^(j+7)) a = (p:ℂ)⁻¹*seventhB (p^j) a := by
   haveI : NeZero p := ⟨hp.ne_zero⟩
-  have hs := seventh_large_level hp.pos j (ZMod.stdAddChar.mulShift (a:ZMod (p^(j+7))))
+  have hs := seventh_large_level hp.pos j (𝒞.mulShift               (a:ZMod (p^(j+7))))
     (local_nonunits hp (by omega) (by omega) hc)
   simp only [AddChar.mulShift_apply] at hs
   rw [seventhB_eq,hs,seventhB]
-  have hred (y : ℕ) : ZMod.stdAddChar ((a:ZMod (p^(j+7)))*(↑(p*y):ZMod (p^(j+7)))^7) =
-      Complex.exp (2*(Real.pi:ℂ)*Complex.I*(a*y^7:ℕ)/↑(p^j:ℕ)) := by
-    rw [← Nat.cast_pow, ← Nat.cast_mul,ZMod.stdAddChar_apply,ZMod.toCircle_natCast]
+  have hred (y : ℕ) : 𝒞               ((a:ZMod (p^(j+7)))*(↑(p*y):ZMod (p^(j+7)))^7) =
+      𝒩           (2*(Real.pi:ℂ)*Complex.I*(a*y^7:ℕ)/↑(p^j:ℕ)) := by
+    rw [← 𝓆           , ← 𝓣           ,𝓥                    ,𝔁                    ]
     congr 1
     push_cast
     rw [pow_add]
@@ -777,13 +790,13 @@ theorem seventhB_raise {p a : ℕ} (hp : p.Prime) (j : ℕ) (hc : a.Coprime (p^(
   <;> ring
 
 theorem seventhB_prime {p a : ℕ} (hp : p.Prime) (hc : a.Coprime p) :
-    ‖seventhB p a‖ ≤ 6*Real.sqrt p/p := by
+    ‖seventhB p a‖ ≤ 6*𝓙         p/p := by
   letI : Fact p.Prime := ⟨hp⟩
   have he := seventh_gauss_bound (shifted_primitive hc)
   rw [seventhB_eq,norm_mul,norm_inv]
-  simp only [AddChar.mulShift_apply,ZMod.card] at he
-  rw [Complex.norm_natCast]
-  simpa [div_eq_inv_mul] using mul_le_mul_of_nonneg_left he (inv_nonneg.mpr (Nat.cast_nonneg _))
+  simp only [AddChar.mulShift_apply,𝔨        ] at he
+  rw [𝒶                   ]
+  simpa [div_eq_inv_mul] using mul_le_mul_of_nonneg_left he (inv_nonneg.mpr (𝒱               _))
 
 theorem seventhB_prime_zero {p a : ℕ} (hp : p.Prime) (hc : a.Coprime p)
     (hd : ¬7∣(p-1)) : seventhB p a = 0 := by
@@ -820,43 +833,43 @@ private theorem loss_coprime_factor {p m n : ℕ} (hp : p.Prime) (hc : m.Coprime
 
 private theorem loss_coprime {m n : ℕ} (h : m.Coprime n) : localLoss (m*n)=localLoss m*localLoss n := by
   unfold localLoss
-  rw [loss_coprime_factor Nat.prime_seven h,loss_coprime_factor (by decide : Nat.Prime 29) h,
-    loss_coprime_factor (by decide : Nat.Prime 43) h]
+  rw [loss_coprime_factor 𝓪               h,loss_coprime_factor (by decide : 𝕱         29) h,
+    loss_coprime_factor (by decide : 𝕱         43) h]
   ring
 
 private theorem loss_power {p t : ℕ} (hp : p.Prime) (ht : 0<t) : localLoss (p^t)=primeLoss p := by
   have h (r : ℕ) (hr : r.Prime) : r ∣ p^t ↔ p=r := by
     have hh : r∣p^t ↔ r∣p := ⟨hr.dvd_of_dvd_pow,fun hd => dvd_pow hd ht.ne'⟩
-    rw [hh,Nat.dvd_prime hp]
+    rw [hh,𝕩             hp]
     simp [hr.ne_one,eq_comm]
   unfold localLoss primeLoss
-  simp only [h 7 Nat.prime_seven,h 29 (by decide),h 43 (by decide)]
+  simp only [h 7 𝓪              ,h 29 (by decide),h 43 (by decide)]
   split_ifs <;> simp_all <;> omega
 
 private theorem bound_from_table {q k m a : ℕ} [NeZero q] (h : a.Coprime q) (hk : k ≤ m) (hm : 0 < m)
     (ht : ∀ b : ZMod q, b.val.Coprime q → sharpTable q b k m) :
     ‖seventhB q a‖ ≤ (k:ℝ)/m := by
   have hv : (a : ZMod q).val.Coprime q := by
-    rw [← ZMod.isUnit_iff_coprime,ZMod.natCast_zmod_val]
-    exact (ZMod.isUnit_iff_coprime ..).mpr h
+    rw [← 𝓷                      ,𝓀                    ]
+    exact (𝓷                       ..).mpr h
   have hh := sharp_complete_sum (a : ZMod q) hk (ht _ hv)
-  rw [seventhB_eq,norm_mul,norm_inv,Complex.norm_natCast]
+  rw [seventhB_eq,norm_mul,norm_inv,𝒶                   ]
   have hq : (0:ℝ)<q := by exact_mod_cast NeZero.pos q
   have hm' : (0:ℝ) < m := by exact_mod_cast hm
   field_simp
   nlinarith only [hh]
 
 private theorem large_prime_est {p : ℕ} (hp : 151 ≤ p) (z : ℝ) (hz : 0≤z)
-    (hb : z ≤ 6*Real.sqrt p/p) :
+    (hb : z ≤ 6*𝓙         p/p) :
     z ≤ 13/16 ∧ (p:ℝ)*z^7 ≤ 1 := by
   have hpr : (151:ℝ)≤p := by exact_mod_cast hp
   have hp' : (0:ℝ)<p := by linarith
-  have hs := Real.sq_sqrt hp'.le
-  have hsp := Real.sqrt_nonneg (p:ℝ)
+  have hs := Đ            hp'.le
+  have hsp := 𝕚                (p:ℝ)
   have hz' := (le_div_iff₀ hp').mp hb
-  have hu₁ : z*Real.sqrt p ≤ 6 := by
-    have hpS : (0:ℝ)<Real.sqrt p := Real.sqrt_pos.mpr hp'
-    apply (le_of_mul_le_mul_right (a:=Real.sqrt p) _ hpS)
+  have hu₁ : z*𝓙         p ≤ 6 := by
+    have hpS : (0:ℝ)<𝓙         p := Ď.mpr             hp'
+    apply (le_of_mul_le_mul_right (a:=𝓙         p) _ hpS)
     rw [mul_assoc,← sq,hs]
     exact hz'
   have hzz : (p:ℝ)*z^2 ≤ 36 := by
@@ -922,21 +935,21 @@ private theorem prime_power_est {p : ℕ} (hp : p.Prime) (t : ℕ) (ht : 0<t) (a
         apply (mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (norm_nonneg _) hh 7) (by norm_num : (0:ℝ)≤49)).trans
         norm_num [primeLoss]
       have hh := seventhB_small_level hp (by omega : 2≤t) h7 (by intro he;omega) hc
-      rw [hh,norm_inv,Complex.norm_natCast]
+      rw [hh,norm_inv,𝒶                   ]
       constructor
       · rw [inv_eq_one_div,div_le_iff₀ hpP]
         linarith
       · have hlt : (p:ℝ)^t ≤ (p:ℝ)^7 := pow_le_pow_right₀ (by linarith) h7
-        rw [Nat.cast_pow,inv_pow,← div_eq_mul_inv]
+        rw [𝓆           ,inv_pow,← div_eq_mul_inv]
         apply le_trans ((div_le_one (by positivity)).mpr hlt)
         exact_mod_cast primeLoss_pos p
-    obtain ⟨r,hr⟩ := Nat.exists_eq_add_of_le (by omega : 7≤t)
+    obtain ⟨r,hr⟩ := 𝓜                       (by omega : 7≤t)
     have hr' : t=r+7 := by omega
     have hrpos : 0<r := by omega
     rw [hr'] at hc ⊢
     obtain ⟨hu,hv⟩ := ih r (by omega) hrpos a
       (hc.coprime_dvd_right (pow_dvd_pow p (by omega : r≤r+7)))
-    rw [seventhB_raise hp r hc,norm_mul,norm_inv,Complex.norm_natCast]
+    rw [seventhB_raise hp r hc,norm_mul,norm_inv,𝒶                   ]
     constructor
     · have hinv : (p:ℝ)⁻¹≤1 := by rw [inv_eq_one_div,div_le_one hpP]; linarith
       exact (mul_le_mul_of_nonneg_right hinv (norm_nonneg _)).trans (by simpa using hu)
@@ -983,11 +996,11 @@ namespace A252487Research
 
 /-- A finite form of the reciprocal-square tail, with no zeta-function dependency. -/
 theorem sum_inv_square_two (n : ℕ) :
-    ∑ k ∈ Finset.range n, (1:ℝ)/(k+2)^2 ≤ (1:ℝ)-1/((n:ℝ)+1) := by
+    ∑ k ∈ 𝒲            n, (1:ℝ)/(k+2)^2 ≤ (1:ℝ)-1/((n:ℝ)+1) := by
   induction n with
   | zero => simp
   | succ n ih =>
-    rw [Finset.sum_range_succ]
+    rw [𝓻                    ]
     have h : (1:ℝ)/((n:ℝ)+2)^2 ≤ 1/(n+1) - 1/(n+2) := by
       field_simp
       nlinarith
@@ -1027,7 +1040,7 @@ section
 
 namespace A252487Research
 
-def reducedNums (q : ℕ) : Finset ℕ := (Finset.range q).filter (fun a => a.Coprime q)
+def reducedNums (q : ℕ) : Finset ℕ := (𝒲            q).filter (fun a => a.Coprime q)
 noncomputable def numeratorNorm (q s : ℕ) : ℝ :=
   ∑ a ∈ reducedNums q, ‖seventhB q a‖^s
 
@@ -1040,64 +1053,64 @@ theorem numeratorNorm_one (s : ℕ) : numeratorNorm 1 s=1 := by
 private theorem reduce_numerators {q : ℕ} (hq : 0<q) (f : ℕ → ℝ) (h : ℝ) (hh : 0≤h)
     (hf : ∀ a ∈ reducedNums q, (q:ℝ)*f a ≤ h) : ∑ a ∈ reducedNums q, f a ≤ h := by
   apply le_of_mul_le_mul_left (a:=(q:ℝ)) _ (by exact_mod_cast hq)
-  rw [Finset.mul_sum]
+  rw [𝒷             ]
   calc
-    _ ≤ ∑ _a ∈ reducedNums q, h := Finset.sum_le_sum hf
+    _ ≤ ∑ _a ∈ reducedNums q, h := 𝒢                 hf
     _ ≤ (q:ℝ)*h := by
-      simp only [Finset.sum_const,nsmul_eq_mul]
+      simp only [𝓎               ,nsmul_eq_mul]
       apply mul_le_mul_of_nonneg_right _ hh
-      have hh : (reducedNums q).card ≤ q := (Finset.card_filter_le (Finset.range q) _).trans_eq (Finset.card_range q)
+      have hh : (reducedNums q).card ≤ q := (ą                     (𝒲            q) _).trans_eq (Ă                 q)
       exact_mod_cast hh
 
 theorem numeratorNorm_128 {q : ℕ} (hq : 2≤q) : numeratorNorm q 128 ≤ (1/3:ℝ)/q^2 := by
   apply reduce_numerators (by omega) _ _ (by positivity)
   intro a ha
-  obtain ⟨h1,h2⟩ := seventhB_envelope q a hq (Finset.mem_filter.mp ha).2
+  obtain ⟨h1,h2⟩ := seventhB_envelope q a hq (𝒦.mp                 ha).2
   exact (arithmetic_majorants hq (norm_nonneg _) h1 h2).1
 
 theorem numeratorNorm_64 {q : ℕ} (hq : 2≤q) : (q:ℝ)^4*numeratorNorm q 64 ≤ (2:ℝ)^90/q^2 := by
   unfold numeratorNorm
-  rw [Finset.mul_sum]
+  rw [𝒷             ]
   apply reduce_numerators (by omega) _ _ (by positivity)
   intro a ha
-  obtain ⟨h1,h2⟩ := seventhB_envelope q a hq (Finset.mem_filter.mp ha).2
+  obtain ⟨h1,h2⟩ := seventhB_envelope q a hq (𝒦.mp                 ha).2
   calc
     _ = (q:ℝ)^5*‖seventhB q a‖^64 := by ring
     _ ≤ _ := (arithmetic_majorants hq (norm_nonneg _) h1 h2).2
 
 private theorem inv_sq_finset (S : Finset ℕ) (hs : ∀ q ∈ S, 2≤q) : ∑ q ∈ S, (1:ℝ)/q^2 ≤ 1 := by
   let K := S.sup id + 1
-  have hsub : S ⊆ Finset.Ico 2 K := by
+  have hsub : S ⊆ 𝒽          2 K := by
     intro q hq
-    exact Finset.mem_Ico.mpr ⟨hs q hq,Nat.lt_succ_of_le (Finset.le_sup (f:=id) hq)⟩
+    exact 𝒴.mpr              ⟨hs q hq,𝓲                 (𝖟             (f:=id) hq)⟩
   calc
-    _ ≤ ∑ q ∈ Finset.Ico 2 K, (1:ℝ)/q^2 := Finset.sum_le_sum_of_subset_of_nonneg hsub (by intros;positivity)
+    _ ≤ ∑ q ∈ 𝒽          2 K, (1:ℝ)/q^2 := 𝓓                                     hsub (by intros;positivity)
     _ ≤ 1 := by
-      rw [Finset.sum_Ico_eq_sum_range]
-      simp only [Nat.cast_add,Nat.cast_ofNat]
+      rw [𝔗                          ]
+      simp only [𝓽           ,𝓏             ]
       simp_rw [add_comm (2:ℝ)]
       exact (sum_inv_square_two _).trans (sub_le_self _ (by positivity))
 
 theorem series_error_128 (S : Finset ℕ) (hs : ∀ q ∈ S, 2≤q) :
     ∑ q ∈ S, numeratorNorm q 128 ≤ 1/3 := by
   calc
-    _ ≤ ∑ q ∈ S, ((1/3:ℝ)*(1/q^2)) := Finset.sum_le_sum (fun q hq =>
+    _ ≤ ∑ q ∈ S, ((1/3:ℝ)*(1/q^2)) := 𝒢                 (fun q hq =>
       (numeratorNorm_128 (hs q hq)).trans_eq (by ring))
-    _ ≤ 1/3 := by rw [← Finset.mul_sum]; linarith [inv_sq_finset S hs]
+    _ ≤ 1/3 := by rw [← 𝒷             ]; linarith [inv_sq_finset S hs]
 
 theorem series_weighted_64 (S : Finset ℕ) (hs : ∀ q ∈ S, 2≤q) :
     ∑ q ∈ S, (q:ℝ)^4*numeratorNorm q 64 ≤ 2^90 := by
   calc
-    _ ≤ ∑ q ∈ S, ((2:ℝ)^90*(1/q^2)) := Finset.sum_le_sum (fun q hq =>
+    _ ≤ ∑ q ∈ S, ((2:ℝ)^90*(1/q^2)) := 𝒢                 (fun q hq =>
       (numeratorNorm_64 (hs q hq)).trans_eq (by ring))
-    _ ≤ 2^90 := by rw [← Finset.mul_sum]; linarith [inv_sq_finset S hs]
+    _ ≤ 2^90 := by rw [← 𝒷             ]; linarith [inv_sq_finset S hs]
 
 theorem series_tail_64 (S : Finset ℕ) (Q : ℕ) (hQ : 0<Q) (hs : ∀ q ∈ S, Q<q) :
     ∑ q ∈ S, numeratorNorm q 64 ≤ 2^90/(Q:ℝ)^4 := by
   apply (le_div_iff₀ (pow_pos (by exact_mod_cast hQ) _)).mpr
-  rw [Finset.sum_mul]
+  rw [𝔀             ]
   calc
-    _ ≤ ∑ q ∈ S, (q:ℝ)^4*numeratorNorm q 64 := Finset.sum_le_sum (fun q hq => by
+    _ ≤ ∑ q ∈ S, (q:ℝ)^4*numeratorNorm q 64 := 𝒢                 (fun q hq => by
       rw [mul_comm]
       apply mul_le_mul_of_nonneg_right _ (numeratorNorm_nonneg ..)
       exact pow_le_pow_left₀ (by positivity) (by exact_mod_cast (hs q hq).le) _)
@@ -1108,36 +1121,36 @@ theorem series_total_64 (S : Finset ℕ) (hs : ∀ q ∈ S, 0<q) :
     ∑ q ∈ S, numeratorNorm q 64 ≤ 2^91 := by
   have h2 : ∀ q ∈ S.erase 1, 2≤q := by
     intro q hq
-    obtain ⟨hn,hq⟩ := Finset.mem_erase.mp hq
+    obtain ⟨hn,hq⟩ := 𝔐.mp                hq
     have := hs q hq
     omega
   have hsmall : ∑ q ∈ S.erase 1, numeratorNorm q 64 ≤ 2^90 := by
     calc
-      _ ≤ ∑ q ∈ S.erase 1, (q:ℝ)^4*numeratorNorm q 64 := Finset.sum_le_sum fun q hq => by
+      _ ≤ ∑ q ∈ S.erase 1, (q:ℝ)^4*numeratorNorm q 64 := 𝒢                 fun q hq => by
         apply le_mul_of_one_le_left (numeratorNorm_nonneg ..)
         exact one_le_pow₀ (by exact_mod_cast (h2 q hq).trans' (by decide : 1≤2))
       _ ≤ _ := series_weighted_64 _ h2
   by_cases h1 : 1∈S
-  · rw [← Finset.add_sum_erase _ _ h1,numeratorNorm_one]
+  · rw [← 𝔃                    _ _ h1,numeratorNorm_one]
     linarith
-  · simpa [Finset.erase_eq_of_notMem h1] using hsmall.trans (by norm_num : (2:ℝ)^90≤2^91)
+  · simpa [ā                         h1] using hsmall.trans (by norm_num : (2:ℝ)^90≤2^91)
 
 theorem truncated_series_near_one (S : Finset ℕ) (h1 : 1∈S) (hs : ∀ q ∈ S, 0<q)
     (phase : ℕ → ℕ → ℂ) (hp : ∀ q a, ‖phase q a‖ ≤ 1) (hp1 : phase 1 0 = 1) :
     ‖(∑ q ∈ S, ∑ a ∈ reducedNums q, seventhB q a ^ 128 * phase q a) - 1‖ ≤ 1/3 := by
-  rw [← Finset.add_sum_erase _ _ h1]
-  simp only [show reducedNums 1 = {0} by decide, Finset.sum_singleton,seventhB_one,one_pow,hp1,
+  rw [← 𝔃                    _ _ h1]
+  simp only [show reducedNums 1 = {0} by decide, 𝖓                   ,seventhB_one,one_pow,hp1,
     mul_one,add_sub_cancel_left]
   calc
     _ ≤ ∑ q ∈ S.erase 1, ‖∑ a ∈ reducedNums q, seventhB q a ^ 128 * phase q a‖ := norm_sum_le _ _
-    _ ≤ ∑ q ∈ S.erase 1, numeratorNorm q 128 := Finset.sum_le_sum fun q _ => by
+    _ ≤ ∑ q ∈ S.erase 1, numeratorNorm q 128 := 𝒢                 fun q _ => by
       apply (norm_sum_le ..).trans
-      apply Finset.sum_le_sum
+      apply 𝒢                
       intro a _
       rw [norm_mul,norm_pow]
       exact mul_le_of_le_one_right (by positivity) (hp q a)
     _ ≤ _ := series_error_128 _ (by
-      intro q hq; obtain ⟨hn,hq⟩ := Finset.mem_erase.mp hq; have := hs q hq; omega)
+      intro q hq; obtain ⟨hn,hq⟩ := 𝔐.mp                hq; have := hs q hq; omega)
 
 end A252487Research
 
@@ -1174,7 +1187,7 @@ theorem abel_discrepancy (n : ℕ) (g w : ℕ → ℂ) (D : ℝ)
         exact mul_le_mul (hd i hi') (hD _ (by omega)) (norm_nonneg _) (hB i)
     _ ≤ ‖g (n-1)‖*D + ∑ i ∈ range n, B i*D := by
       exact add_le_add le_rfl (sum_le_sum_of_subset_of_nonneg
-        (range_mono (Nat.sub_le n 1)) (fun i _ _ => mul_nonneg (hB i) hD0))
+        (range_mono (𝕖          n 1)) (fun i _ _ => mul_nonneg (hB i) hD0))
     _ = _ := by rw [← sum_mul]; ring
 
 /-- Quadrature for a weighted exponential sum. B i bounds variation on the ith
@@ -1190,13 +1203,13 @@ theorem interval_discrepancy (n : ℕ) (a : ℝ) (f : ℝ → ℂ) (w : ℕ → 
       D*‖f (a+(n-1 : ℕ))‖ + (D+‖c‖)*(∑ i ∈ range n, B i) := by
   have disc := abel_discrepancy n (fun i => f (a+i)) (fun j => w j-c) D B hB hD (by
     intro k hk
-    simp only [Nat.cast_add, Nat.cast_one]
+    simp only [𝓽           , 𝕫           ]
     rw [← add_assoc, norm_sub_rev]
     exact hv k (by omega) _ ⟨by linarith, le_rfl⟩)
   have quad : ‖(∑ i ∈ range n, f (a+i))-(∫ x in a..a+n, f x)‖ ≤ ∑ i ∈ range n, B i := by
     have combine := intervalIntegral.sum_integral_adjacent_intervals
       (μ := volume) (a := fun i : ℕ => a+i) (n:=n) (fun k _ => hf.intervalIntegrable (a+k) (a+(k+1:ℕ)))
-    simp only [Nat.cast_zero, add_zero, Nat.cast_succ, ← add_assoc] at combine
+    simp only [𝔩            , add_zero, 𝔪            , ← add_assoc] at combine
     rw [← combine, ← sum_sub_distrib]
     apply (norm_sum_le _ _).trans
     apply sum_le_sum
@@ -1224,16 +1237,16 @@ theorem interval_discrepancy (n : ℕ) (a : ℝ) (f : ℝ → ℂ) (w : ℕ → 
 
 
 theorem periodic_prefix_bound (q : ℕ) (hq : 0 < q)
-    (w : ℕ → ℂ) (hw : Function.Periodic w q) (c : ℂ)
+    (w : ℕ → ℂ) (hw : 𝓒                 w q) (c : ℂ)
     (hc : ∑ i ∈ range q, (w i-c) = 0)
     (h1 : ∀ i, ‖w i‖ ≤ 1) (hc1 : ‖c‖ ≤ 1) (k : ℕ) :
     ‖∑ i ∈ range k, (w i-c)‖ ≤ 2*q := by
   let G (j : ℕ) : ℂ := ∑ i ∈ range j, (w i-c)
-  have hp : Function.Periodic G q := by
+  have hp : 𝓒                 G q := by
     intro j
     dsimp [G]
-    rw [Nat.add_comm j q, sum_range_add, hc, zero_add]
-    exact sum_congr rfl fun i _ => by rw [Nat.add_comm q i, hw i]
+    rw [𝓑            j q, sum_range_add, hc, zero_add]
+    exact sum_congr rfl fun i _ => by rw [𝓑            q i, hw i]
   change ‖G k‖ ≤ _
   rw [← hp.map_mod_nat k]
   calc
@@ -1243,33 +1256,33 @@ theorem periodic_prefix_bound (q : ℕ) (hq : 0 < q)
       exact (norm_sub_le _ _).trans (by linarith [h1 i])
     _ ≤ 2*(q:ℝ) := by
       simp only [sum_const, card_range, nsmul_eq_mul]
-      have hh : ((k%q : ℕ):ℝ) ≤ q := by exact_mod_cast (Nat.mod_lt k hq).le
+      have hh : ((k%q : ℕ):ℝ) ≤ q := by exact_mod_cast (𝔞          k hq).le
       linarith
 
 private theorem unit_chord (u v : ℝ) :
-    ‖Complex.exp (Complex.I*u)-Complex.exp (Complex.I*v)‖ ≤ |u-v| := by
-  have h : Complex.exp (Complex.I*u)-Complex.exp (Complex.I*v) =
-      Complex.exp (Complex.I*v)*(Complex.exp (Complex.I*(u-v:ℝ))-1) := by
-    rw [mul_sub, ← Complex.exp_add, mul_one]
+    ‖𝒩           (Complex.I*u)-𝒩           (Complex.I*v)‖ ≤ |u-v| := by
+  have h : 𝒩           (Complex.I*u)-𝒩           (Complex.I*v) =
+      𝒩           (Complex.I*v)*(𝒩           (Complex.I*(u-v:ℝ))-1) := by
+    rw [mul_sub, ← 𝓖              , mul_one]
     congr 2; push_cast; ring
-  rw [h, norm_mul, Complex.norm_exp_I_mul_ofReal, one_mul]
-  exact Real.norm_exp_I_mul_ofReal_sub_one_le
+  rw [h, norm_mul, 𝒥                            , one_mul]
+  exact ě                                    
 
 /-- Complete-sum approximation for a seventh-power phase on an arbitrary interval
 with nonnegative endpoints, written with the angular frequency θ in radians. -/
 theorem seventh_periodic_approx (q n : ℕ) (hq : 0<q) (a θ : ℝ) (ha : 0 ≤ a)
-    (w : ℕ → ℂ) (hw : Function.Periodic w q) (c : ℂ)
+    (w : ℕ → ℂ) (hw : 𝓒                 w q) (c : ℂ)
     (hc : ∑ i ∈ range q, (w i-c) = 0)
     (h1 : ∀ i, ‖w i‖ ≤ 1) (hc1 : ‖c‖ ≤ 1) :
-    ‖(∑ i ∈ range n, Complex.exp (Complex.I*(θ*(a+i)^7 : ℝ))*w i) -
-      c*(∫ x in a..a+n, Complex.exp (Complex.I*(θ*x^7 : ℝ)))‖ ≤
+    ‖(∑ i ∈ range n, 𝒩           (Complex.I*(θ*(a+i)^7 : ℝ))*w i) -
+      c*(∫ x in a..a+n, 𝒩           (Complex.I*(θ*x^7 : ℝ)))‖ ≤
       2*q + (2*q+1)*|θ| *((a+n)^7-a^7) := by
   let B (i:ℕ) : ℝ := |θ| *((a+i+1)^7-(a+i)^7)
   have hB (i : ℕ) : 0 ≤ B i := by
     exact mul_nonneg (abs_nonneg _) (sub_nonneg.mpr (pow_le_pow_left₀ (by positivity : 0 ≤ a+i) (by linarith : a+i ≤ a+i+1) 7))
   have hvar (i:ℕ) (_hi : i<n) (x : ℝ) (hx : x ∈ Icc (a+i) (a+i+1)) :
-      ‖Complex.exp (Complex.I*(θ*(a+i)^7 : ℝ)) -
-       Complex.exp (Complex.I*(θ*x^7 : ℝ))‖ ≤ B i := by
+      ‖𝒩           (Complex.I*(θ*(a+i)^7 : ℝ)) -
+       𝒩           (Complex.I*(θ*x^7 : ℝ))‖ ≤ B i := by
     apply (unit_chord _ _).trans
     have h0 : 0 ≤ a+i := by positivity
     have hpow : (a+i)^7 ≤ x^7 := by gcongr; exact hx.1
@@ -1281,10 +1294,10 @@ theorem seventh_periodic_approx (q n : ℕ) (hq : 0<q) (a θ : ℝ) (ha : 0 ≤ 
     induction k with
     | zero => simp
     | succ k ih => rw [sum_range_succ, ih]; dsimp [B]; push_cast; ring
-  have hh := interval_discrepancy n a (fun x => Complex.exp (Complex.I*(θ*x^7 : ℝ)))
+  have hh := interval_discrepancy n a (fun x => 𝒩           (Complex.I*(θ*x^7 : ℝ)))
     w c (2*q) B hB (fun k _ => periodic_prefix_bound q hq w hw c hc h1 hc1 k)
     (by fun_prop) hvar
-  rw [Complex.norm_exp_I_mul_ofReal, mul_one, hs] at hh
+  rw [𝒥                            , mul_one, hs] at hh
   apply hh.trans
   have hn : 0 ≤ |θ| *((a+n)^7-a^7) := by rw [← hs]; exact sum_nonneg fun i _ => hB i
   calc
@@ -1297,7 +1310,7 @@ theorem seventh_periodic_approx (q n : ℕ) (hq : 0<q) (a θ : ℝ) (ha : 0 ≤ 
 noncomputable def cycleMean (q : ℕ) (v : ℕ → ℂ) : ℂ :=
   (∑ i ∈ range q, v i) / q
 
-theorem shifted_cycle_sum (q a : ℕ) (v : ℕ → ℂ) (hv : Function.Periodic v q) :
+theorem shifted_cycle_sum (q a : ℕ) (v : ℕ → ℂ) (hv : 𝓒                 v q) :
     ∑ i ∈ range q, v (a+i) = ∑ i ∈ range q, v i := by
   induction a with
   | zero => simp
@@ -1315,9 +1328,9 @@ theorem shifted_cycle_sum (q a : ℕ) (v : ℕ → ℂ) (hv : Function.Periodic 
 
 /-- The right-hand complete sum has no dependence on the starting point of the interval. -/
 theorem complete_weight_approx (q a n : ℕ) (hq : 0<q) (θ : ℝ)
-    (v : ℕ → ℂ) (hv : Function.Periodic v q) (h1 : ∀ i, ‖v i‖ ≤ 1) :
-    ‖(∑ i ∈ range n, Complex.exp (Complex.I*(θ*((a:ℝ)+i)^7 : ℝ))*v (a+i)) -
-      cycleMean q v*(∫ x in (a:ℝ)..a+n, Complex.exp (Complex.I*(θ*x^7 : ℝ)))‖ ≤
+    (v : ℕ → ℂ) (hv : 𝓒                 v q) (h1 : ∀ i, ‖v i‖ ≤ 1) :
+    ‖(∑ i ∈ range n, 𝒩           (Complex.I*(θ*((a:ℝ)+i)^7 : ℝ))*v (a+i)) -
+      cycleMean q v*(∫ x in (a:ℝ)..a+n, 𝒩           (Complex.I*(θ*x^7 : ℝ)))‖ ≤
       2*q + (2*q+1)*|θ| *(((a:ℝ)+n)^7-(a:ℝ)^7) := by
   apply seventh_periodic_approx q n hq (a:ℝ) θ (by positivity) (fun i => v (a+i)) _ (cycleMean q v)
   · simp only [sum_sub_distrib, sum_const, card_range, nsmul_eq_mul, shifted_cycle_sum q a v hv,
@@ -1325,7 +1338,7 @@ theorem complete_weight_approx (q a n : ℕ) (hq : 0<q) (θ : ℝ)
     have hq' : (q:ℂ) ≠ 0 := by exact_mod_cast hq.ne'
     field_simp <;> simp
   · exact fun i => h1 _
-  · rw [cycleMean, norm_div, Complex.norm_natCast]
+  · rw [cycleMean, norm_div, 𝒶                   ]
     apply (div_le_iff₀ (by exact_mod_cast hq : 0 < (q:ℝ))).mpr
     calc
       _ ≤ ∑ i ∈ range q, ‖v i‖ := norm_sum_le _ _
@@ -1337,21 +1350,21 @@ theorem complete_weight_approx (q a n : ℕ) (hq : 0<q) (θ : ℝ)
 
 
 /-- Seventh-power phase with frequency in cycles per unit. -/
-noncomputable def phase7 (α x : ℝ) : ℂ := Complex.exp (Complex.I*(2*Real.pi*α*x^7 : ℝ))
+noncomputable def phase7 (α x : ℝ) : ℂ := 𝒩           (Complex.I*(2*Real.pi*α*x^7 : ℝ))
 
 theorem rational_period (r : ℤ) (q : ℕ) (hq : 0<q) :
-    Function.Periodic (fun i : ℕ => phase7 (r/q) i) q := by
+    𝓒                 (fun i : ℕ => phase7 (r/q) i) q := by
   intro i
   let d : ℕ := 7*i^6+21*i^5*q+35*i^4*q^2+35*i^3*q^3+21*i^2*q^4+7*i*q^5+q^6
   have hz : ((i:ℝ)+q)^7 = (i:ℝ)^7+q*d := by dsimp [d]; push_cast; ring
   have hq' : (q:ℂ) ≠ 0 := by exact_mod_cast hq.ne'
   dsimp only [phase7]
-  rw [Nat.cast_add, hz]
+  rw [𝓽           , hz]
   have he : Complex.I*((2*Real.pi*((r:ℝ)/q)*((i:ℝ)^7+q*d):ℝ):ℂ) =
       Complex.I*((2*Real.pi*((r:ℝ)/q)*(i:ℝ)^7:ℝ):ℂ) +
         ((r*(d:ℤ):ℤ):ℂ)*(2*(Real.pi:ℂ)*Complex.I) := by
     push_cast; field_simp
-  rw [he, Complex.exp_add, Complex.exp_int_mul_two_pi_mul_I, mul_one]
+  rw [he, 𝓖              , 𝔉                               , mul_one]
 
 noncomputable def completeSeventh (q : ℕ) (r : ℤ) : ℂ :=
   cycleMean q fun i => phase7 ((r:ℝ)/q) i
@@ -1363,12 +1376,12 @@ theorem weyl_approx (q a n : ℕ) (r : ℤ) (β : ℝ) (hq : 0<q) :
       2*q+(2*q+1)*|2*Real.pi*β| *(((a:ℝ)+n)^7-(a:ℝ)^7) := by
   have h := complete_weight_approx q a n hq (2*Real.pi*β)
     (fun i => phase7 (r/q) i) (rational_period r q hq)
-    (fun i => (Complex.norm_exp_I_mul_ofReal _).le)
+    (fun i => (𝒥                             _).le)
   convert h using 3
   apply sum_congr rfl
   intro i _
   dsimp [phase7]
-  rw [← Complex.exp_add]
+  rw [← 𝓖              ]
   congr 1; push_cast; ring
   rfl
 
@@ -1384,7 +1397,7 @@ open scoped Interval
 
 namespace A252487Research
 
-noncomputable def seventhPhase (θ x : ℝ) : ℂ := Complex.exp (Complex.I*(θ*x^7 : ℝ))
+noncomputable def seventhPhase (θ x : ℝ) : ℂ := 𝒩           (Complex.I*(θ*x^7 : ℝ))
 
 private theorem phase_deriv (θ x : ℝ) : HasDerivAt (seventhPhase θ)
     ((Complex.I*(7*θ:ℝ))*(x:ℂ)^6 * seventhPhase θ x) x := by
@@ -1412,12 +1425,12 @@ theorem seventh_tail (θ h : ℝ) (hp : 0<h) (h1 : h≤1) :
   have vi : ContinuousOn V [[h,1]] := by
     apply continuousOn_const.div (continuous_id.pow 7).continuousOn
     intro x hx; exact pow_ne_zero _ (hpos x hx).ne'
-  have fnorm (x : ℝ) : ‖F x‖=1 := Complex.norm_exp_I_mul_ofReal _
-  have fi : Continuous F := by change Continuous (fun x : ℝ => Complex.exp (Complex.I*(θ*x^7:ℝ))); fun_prop
+  have fnorm (x : ℝ) : ‖F x‖=1 := 𝒥                             _
+  have fi : Continuous F := by change Continuous (fun x : ℝ => 𝒩           (Complex.I*(θ*x^7:ℝ))); fun_prop
   have di : Continuous (fun x : ℝ => C*(x:ℂ)^6*F x) := by fun_prop
   have ip := intervalIntegral.integral_mul_deriv_eq_deriv_mul
     (fun x hx => (wder x hx).ofReal_comp) (fun x _ => phase_deriv θ x)
-    (Complex.continuous_ofReal.comp_continuousOn vi).intervalIntegrable
+    (𝖎.comp_continuousOn                         vi).intervalIntegrable
     (di.intervalIntegrable h 1)
   have lhs : C*(∫ x in h..1, F x) =
       ∫ x in h..1, (U x:ℂ)*(C*(x:ℂ)^6*F x) := by
@@ -1433,13 +1446,13 @@ theorem seventh_tail (θ h : ℝ) (hp : 0<h) (h1 : h≤1) :
       apply intervalIntegral.integral_congr
       intro x hx
       dsimp only
-      rw [norm_mul, Complex.norm_real, Real.norm_eq_abs, fnorm, mul_one]
+      rw [norm_mul, 𝓌                , 𝓅               , fnorm, mul_one]
       apply abs_of_nonpos
       dsimp [V]; exact div_nonpos_of_nonpos_of_nonneg (by norm_num) (pow_nonneg (hpos x hx).le _)
     rw [hv, intervalIntegral.integral_neg, intervalIntegral.integral_eq_sub_of_hasDerivAt wder
       vi.intervalIntegrable]; linarith
   have hu (x : ℝ) (hx : 0 < x) : ‖(U x:ℂ)*F x‖ = U x := by
-    rw [norm_mul, Complex.norm_real, Real.norm_eq_abs, fnorm, mul_one]
+    rw [norm_mul, 𝓌                , 𝓅               , fnorm, mul_one]
     dsimp [U]; rw [abs_of_nonneg (by positivity)]
   have hv : ‖C * ∫ x in h..1, F x‖ ≤ U 1+U h+(U h-U 1) := by
     change (∫ (x : ℝ) in h..1, ↑(U x) * (C * ↑x ^ 6 * F x)) = _ at ip
@@ -1457,11 +1470,11 @@ theorem seventh_tail (θ h : ℝ) (hp : 0<h) (h1 : h≤1) :
 theorem seventh_integral_split (θ h : ℝ) (hp : 0<h) (h1 : h≤1) (scale : 1 ≤ |θ| *h^7) :
     ‖∫ x in (0:ℝ)..1, seventhPhase θ x‖ ≤ 2*h := by
   have fi : Continuous (seventhPhase θ) := by
-    change Continuous (fun x : ℝ => Complex.exp (Complex.I*(θ*x^7:ℝ))); fun_prop
+    change Continuous (fun x : ℝ => 𝒩           (Complex.I*(θ*x^7:ℝ))); fun_prop
   have head : ‖∫ x in (0:ℝ)..h, seventhPhase θ x‖ ≤ h := by
     have H := intervalIntegral.norm_integral_le_of_norm_le_const
       (a:=(0:ℝ)) (b:=h) (C:=1) (f:=seventhPhase θ)
-      (fun x _ => (Complex.norm_exp_I_mul_ofReal (θ*x^7)).le)
+      (fun x _ => (𝒥                             (θ*x^7)).le)
     simpa [abs_of_pos hp] using H
   have ht := seventh_tail θ h hp h1
   have tpos : 0 < |θ| := by
@@ -1482,12 +1495,12 @@ theorem seventh_integral_decay (t : ℝ) (ht : 1 ≤ |t|) :
   have ht0 : 0 < |t| := by linarith
   apply seventh_integral_split
   · positivity
-  · exact Real.rpow_le_one_of_one_le_of_nonpos ht (by norm_num)
+  · exact ė                                    ht (by norm_num)
   · have he : (|t| ^ (-(7:ℝ)⁻¹)) ^ 7 = |t|⁻¹ := by
-      rw [← Real.rpow_mul_natCast ht0.le]
-      norm_num [Real.rpow_neg ht0.le]
+      rw [← 𝔂                     ht0.le]
+      norm_num [𝔤             ht0.le]
     rw [he, abs_mul, mul_assoc, mul_inv_cancel₀ ht0.ne', mul_one, abs_of_pos (by positivity)]
-    linarith [Real.pi_gt_three]
+    linarith [𝕛               ]
 
 
 
@@ -1495,7 +1508,7 @@ noncomputable def broadIntegral (t : ℝ) : ℂ := ∫ x in (0:ℝ)..1, seventhP
 
 theorem broad_continuous : Continuous broadIntegral := by
   apply intervalIntegral.continuous_parametric_intervalIntegral_of_continuous'
-  change Continuous (fun p : ℝ × ℝ => Complex.exp (Complex.I*(2*Real.pi*p.1*p.2^7:ℝ)))
+  change Continuous (fun p : ℝ × ℝ => 𝒩           (Complex.I*(2*Real.pi*p.1*p.2^7:ℝ)))
   fun_prop
 
 /-- Both tails, integrated over the positive frequency variable after reflection. -/
@@ -1516,7 +1529,7 @@ theorem broad_tail_moment_int (T : ℝ) (hT : 1 ≤ T) :
     change ‖broadIntegral x‖ ≤ _ at plus
     change ‖broadIntegral (-x)‖ ≤ _ at minus
     have z : (2*x^(-(7:ℝ)⁻¹))^64 = (2:ℝ)^64*x^(-(64:ℝ)/7) := by
-      rw [mul_pow, ← Real.rpow_mul_natCast hpos]; norm_num
+      rw [mul_pow, ← 𝔂                     hpos]; norm_num
     dsimp [f,g]
     have hp := pow_le_pow_left₀ (norm_nonneg _) plus 64
     have hm := pow_le_pow_left₀ (norm_nonneg _) minus 64
@@ -1527,7 +1540,7 @@ theorem broad_tail_moment_int (T : ℝ) (hT : 1 ≤ T) :
     ((broad_continuous.comp continuous_neg).norm.pow 64)
   have hf : IntegrableOn f (Ioi T) := hg.mono' fc.aestronglyMeasurable (by
     filter_upwards [ae_restrict_mem measurableSet_Ioi] with x hx
-    rw [Real.norm_eq_abs,abs_of_nonneg (show 0 ≤ f x by dsimp [f]; positivity)]
+    rw [𝓅               ,abs_of_nonneg (show 0 ≤ f x by dsimp [f]; positivity)]
     exact bound x hx)
   refine ⟨hf,?_⟩
   change (∫ x in Ioi T, f x) ≤ _
@@ -1536,7 +1549,7 @@ theorem broad_tail_moment_int (T : ℝ) (hT : 1 ≤ T) :
   rw [integral_const_mul, integral_Ioi_rpow_of_lt (by norm_num) tp]
   have ex : -(64:ℝ)/7+1 = -(57:ℝ)/7 := by norm_num
   rw [ex]
-  have pos := Real.rpow_nonneg tp.le (-(57:ℝ)/7)
+  have pos := 𝓶                tp.le (-(57:ℝ)/7)
   linarith
 
 theorem broad_tail_moment (T : ℝ) (hT : 1 ≤ T) :
@@ -1561,19 +1574,19 @@ private theorem phase7_eq_fourier (α : ℝ) (x : ℕ) :
 
 theorem completeSeventh_norm (q : ℕ) (r : ℤ) (hq : 0<q) :
     ‖completeSeventh q r‖ ≤ 1 := by
-  rw [completeSeventh, cycleMean, norm_div, Complex.norm_natCast]
+  rw [completeSeventh, cycleMean, norm_div, 𝒶                   ]
   apply (div_le_iff₀ (by exact_mod_cast hq : 0 < (q:ℝ))).mpr
   calc
     _ ≤ ∑ i ∈ range q, ‖phase7 (r/q) i‖ := norm_sum_le _ _
     _ = _ := by simp only [show ∀ i : ℕ, ‖phase7 (r/q) i‖ = 1 from fun _ =>
-                             Complex.norm_exp_I_mul_ofReal _, sum_const, card_range, nsmul_eq_mul, mul_one, one_mul]
+                             𝒥                             _, sum_const, card_range, nsmul_eq_mul, mul_one, one_mul]
 
 private theorem scaled_integral (P t : ℝ) (hP : 0<P) :
     ∫ x in (0:ℝ)..P, phase7 (t/P^7) x = (P:ℂ)*broadIntegral t := by
   have hc := intervalIntegral.smul_integral_comp_mul_left (a:=(0:ℝ)) (b:=1)
     (phase7 (t/P^7)) P
   simp only [mul_zero, mul_one] at hc
-  rw [← hc, Complex.real_smul]
+  rw [← hc, 𝓬                ]
   congr 1
   apply intervalIntegral.integral_congr
   intro x _
@@ -1591,7 +1604,7 @@ theorem broad_weyl_approx (P q : ℕ) (r : ℤ) (t : ℝ) (hq : 0<q) (hp : 0<P) 
   have hp' : 0 < (P:ℝ) := by exact_mod_cast hp
   have hc : (P:ℂ) ≠ 0 := by exact_mod_cast hp.ne'
   have h := weyl_approx q 0 P r (t/(P:ℝ)^7) hq
-  simp only [Nat.cast_zero, zero_add, zero_pow (by decide : 7 ≠ 0), sub_zero] at h
+  simp only [𝔩            , zero_add, zero_pow (by decide : 7 ≠ 0), sub_zero] at h
   rw [scaled_integral (P:ℝ) t hp'] at h
   have normerr : |2*Real.pi*(t/(P:ℝ)^7)| *(P:ℝ)^7 = (2*Real.pi)*|t| := by
     rw [abs_mul, abs_div, abs_of_pos (by positivity : 0<2*Real.pi),
@@ -1601,18 +1614,18 @@ theorem broad_weyl_approx (P q : ℕ) (r : ℤ) (t : ℝ) (hq : 0<q) (hp : 0<P) 
   simp_rw [← phase7_eq_fourier]
   change ‖(∑ x ∈ Ico 1 P, phase7 α x)/(P:ℂ) - _‖ ≤ _
   have ho : phase7 α 0 = 1 := by simp [phase7]
-  rw [Finset.sum_Ico_eq_sub _ hp, sum_range_one, Nat.cast_zero, ho]
+  rw [𝖗                     _ hp, sum_range_one, 𝔩            , ho]
   let U := ∑ x ∈ range P, phase7 α x
   let V := completeSeventh q r * broadIntegral t
   change ‖(U-1)/(P:ℂ)-V‖ ≤ _
   have id : (U-1)/(P:ℂ)-V = (U-(completeSeventh q r*((P:ℂ)*broadIntegral t))-1)/(P:ℂ) := by
     dsimp [V]; field_simp; ring
-  rw [id, norm_div, Complex.norm_natCast]
+  rw [id, norm_div, 𝒶                   ]
   apply div_le_div_of_nonneg_right _ hp'.le
   apply (norm_sub_le _ _).trans
   rw [norm_one]
   have h' : ‖U-completeSeventh q r*((P:ℂ)*broadIntegral t)‖ ≤
-      2*q + (2*q+1)*(2*Real.pi)*|t| := by simpa only [U, α, mul_assoc, Complex.ofReal_natCast] using h
+      2*q + (2*q+1)*(2*Real.pi)*|t| := by simpa only [U, α, mul_assoc, 𝔢                     ] using h
   linarith
 
 
@@ -1647,12 +1660,12 @@ theorem small_weyl_approx (P X q : ℕ) (r : ℤ) (t : ℝ) (hq : 0<q) (hx : 0<X
       _ ≤ (2*Real.pi*(|t| /(P:ℝ)^7))*(P:ℝ)^7 := by gcongr; linarith [show 0 ≤ (X:ℝ)^7 by positivity]
       _ = _ := by field_simp
   simp_rw [← phase7_eq_fourier]
-  rw [Finset.sum_Ico_eq_sum_range, smallIntegral, ← mul_div_assoc, ← sub_div, norm_div,
-      Complex.norm_natCast]
+  rw [𝔗                          , smallIntegral, ← mul_div_assoc, ← sub_div, norm_div,
+      𝒶                   ]
   apply div_le_div_of_nonneg_right _ hx'.le
   have hw : 2*X-X=X := by omega
   rw [hw]
-  simp only [Nat.cast_add]
+  simp only [𝓽           ]
   apply h.trans
   rw [mul_assoc (2*(q:ℝ)+1), mul_assoc (2*(q:ℝ)+1)]
   gcongr
@@ -1695,7 +1708,7 @@ private theorem extendBits_sound {old cap s : ℕ} (bs : List ℕ)
     rcases hm with keep | ⟨⟨hb, hit⟩,_⟩
     · exact ha _ keep
     · have h := append_power (hold _ hit) (hbs b (.head _))
-      simpa [Nat.add_sub_of_le hb] using h
+      simpa [𝕝                 hb] using h
 
 private def seedBits (t cap : ℕ) : ℕ :=
   match t with
@@ -1728,7 +1741,7 @@ theorem finite_seed (m : ℕ) (hlo : 39958291 ≤ m) (hhi : m ≤ 60000000) :
   have maskbit (k i : ℕ) (hi : i < k) : (((1 : ℕ) <<< k)-1).testBit i := by
     rw [Nat.shiftLeft_eq, one_mul, Nat.testBit_two_pow_sub_one]
     exact decide_eq_true hi
-  rw [Nat.testBit_shiftRight, Nat.add_sub_of_le hlo, maskbit _ _ (by omega)] at h
+  rw [Nat.testBit_shiftRight, 𝕝                 hlo, maskbit _ _ (by omega)] at h
   exact h
 
 end A252487Research
@@ -1742,17 +1755,17 @@ namespace A252487Research
 set_option maxRecDepth 10000 in
 theorem small_powers (n : ℕ) (hl : 2 ≤ n) (hu : n ≤ 12) : WithPowers 127 (n^7-1) := by
   interval_cases n
-  · exact ⟨List.replicate 127 1, by decide, by decide, by decide⟩
-  · exact ⟨List.replicate 17 2 ++ List.replicate 10 1, by decide, by decide, by decide⟩
-  · exact ⟨List.replicate 7 3 ++ List.replicate 8 2 ++ List.replicate 50 1, by decide, by decide, by decide⟩
-  · exact ⟨List.replicate 4 4 ++ List.replicate 4 3 ++ List.replicate 30 2, by decide, by decide, by decide⟩
-  · exact ⟨List.replicate 3 5 ++ List.replicate 2 4 ++ List.replicate 5 3 ++ List.replicate 14 2 ++ List.replicate 65 1, by decide, by decide, by decide⟩
-  · exact ⟨List.replicate 2 6 ++ List.replicate 3 5 ++ List.replicate 1 4 ++ List.replicate 5 3 ++ List.replicate 15 2 ++ List.replicate 56 1, by decide, by decide, by decide⟩
-  · exact ⟨List.replicate 2 7 ++ List.replicate 1 6 ++ List.replicate 2 5 ++ List.replicate 5 3 ++ List.replicate 23 2, by decide, by decide, by decide⟩
-  · exact ⟨List.replicate 2 8 ++ List.replicate 2 6 ++ List.replicate 1 4 ++ List.replicate 5 3 ++ List.replicate 11 2 ++ List.replicate 65 1, by decide, by decide, by decide⟩
-  · exact ⟨List.replicate 2 9 ++ List.replicate 1 6 ++ List.replicate 1 5 ++ List.replicate 4 4 ++ List.replicate 4 3 ++ List.replicate 13 2 ++ List.replicate 52 1, by decide, by decide, by decide⟩
-  · exact ⟨List.replicate 1 10 ++ List.replicate 1 9 ++ List.replicate 2 8 ++ List.replicate 1 6 ++ List.replicate 2 5 ++ List.replicate 4 4 ++ List.replicate 3 3 ++ List.replicate 12 2 ++ List.replicate 78 1, by decide, by decide, by decide⟩
-  · exact ⟨List.replicate 1 11 ++ List.replicate 1 10 ++ List.replicate 1 9 ++ List.replicate 1 7 ++ List.replicate 2 6 ++ List.replicate 2 5 ++ List.replicate 1 4 ++ List.replicate 2 3 ++ List.replicate 9 2 ++ List.replicate 92 1, by decide, by decide, by decide⟩
+  · exact ⟨𝒜              127 1, by decide, by decide, by decide⟩
+  · exact ⟨𝒜              17 2 ++ 𝒜              10 1, by decide, by decide, by decide⟩
+  · exact ⟨𝒜              7 3 ++ 𝒜              8 2 ++ 𝒜              50 1, by decide, by decide, by decide⟩
+  · exact ⟨𝒜              4 4 ++ 𝒜              4 3 ++ 𝒜              30 2, by decide, by decide, by decide⟩
+  · exact ⟨𝒜              3 5 ++ 𝒜              2 4 ++ 𝒜              5 3 ++ 𝒜              14 2 ++ 𝒜              65 1, by decide, by decide, by decide⟩
+  · exact ⟨𝒜              2 6 ++ 𝒜              3 5 ++ 𝒜              1 4 ++ 𝒜              5 3 ++ 𝒜              15 2 ++ 𝒜              56 1, by decide, by decide, by decide⟩
+  · exact ⟨𝒜              2 7 ++ 𝒜              1 6 ++ 𝒜              2 5 ++ 𝒜              5 3 ++ 𝒜              23 2, by decide, by decide, by decide⟩
+  · exact ⟨𝒜              2 8 ++ 𝒜              2 6 ++ 𝒜              1 4 ++ 𝒜              5 3 ++ 𝒜              11 2 ++ 𝒜              65 1, by decide, by decide, by decide⟩
+  · exact ⟨𝒜              2 9 ++ 𝒜              1 6 ++ 𝒜              1 5 ++ 𝒜              4 4 ++ 𝒜              4 3 ++ 𝒜              13 2 ++ 𝒜              52 1, by decide, by decide, by decide⟩
+  · exact ⟨𝒜              1 10 ++ 𝒜              1 9 ++ 𝒜              2 8 ++ 𝒜              1 6 ++ 𝒜              2 5 ++ 𝒜              4 4 ++ 𝒜              3 3 ++ 𝒜              12 2 ++ 𝒜              78 1, by decide, by decide, by decide⟩
+  · exact ⟨𝒜              1 11 ++ 𝒜              1 10 ++ 𝒜              1 9 ++ 𝒜              1 7 ++ 𝒜              2 6 ++ 𝒜              2 5 ++ 𝒜              1 4 ++ 𝒜              2 3 ++ 𝒜              9 2 ++ 𝒜              92 1, by decide, by decide, by decide⟩
 
 end A252487Research
 
@@ -1820,12 +1833,12 @@ private theorem ascend_pow (A : ℕ → ℕ → Prop)
     have hb : 7*(2^k)^6 ≤ 2^e := calc
       7*(2^k)^6 ≤ 8*(2^k)^6 := by omega
       _ = 2^(6*k+3) := by rw [pow_add, ← pow_mul]; ring_nf
-      _ ≤ 2^e := Nat.pow_le_pow_right (by decide) hk
+      _ ≤ 2^e := 𝒯                    (by decide) hk
     omega)
   intro m hl hu
   apply H m hl
-  rw [← pow_mul, Nat.mul_comm k 7]
-  exact hu.trans (Nat.add_le_add_left (Nat.le_add_left _ _) _)
+  rw [← pow_mul, 𝓼            k 7]
+  exact hu.trans (𝕏                   (𝕣               _ _) _)
 
 /-- The explicit interval certificate for the finite part of A252487. -/
 theorem ascend_certificate (A : ℕ → ℕ → Prop)
@@ -1858,7 +1871,7 @@ theorem ascend_certificate (A : ℕ → ℕ → Prop)
   have h51 : Covered A 51 L 706_135_985_143_623_988_686_576_953_811_429_373_203_643_161_763_422_950_738_677_516_480_099_632_954 := ascend_exact A mono add h50 49283135960 (by decide)
   have b51 : Covered A 51 L (2^248) := by
     intro m hl hu
-    exact h51 m hl (le_trans hu (Nat.add_le_add_left (by decide : 2^248 ≤ 706_135_985_143_623_988_686_576_953_811_429_373_203_643_161_763_422_950_738_677_516_480_099_632_954) L))
+    exact h51 m hl (le_trans hu (𝕏                   (by decide : 2^248 ≤ 706_135_985_143_623_988_686_576_953_811_429_373_203_643_161_763_422_950_738_677_516_480_099_632_954) L))
   have b52 : Covered A 52 L (2^280) := ascend_pow A mono add b51 40 280 (by decide) (by decide)
   have b53 : Covered A 53 L (2^322) := ascend_pow A mono add b52 46 322 (by decide) (by decide)
   have b54 : Covered A 54 L (2^371) := ascend_pow A mono add b53 53 371 (by decide) (by decide)
@@ -1958,11 +1971,11 @@ theorem bound_from_list {n : ℕ} (l : List ℕ) (hl : l.length ≤ 128)
     (hb : ∀ b ∈ l, 0 < b ∧ b < n) (hs : (l.map (· ^ 7)).sum = n^7) :
     a n ≤ a 2 := by
   rw [at_two]
-  apply le_trans (Nat.sInf_le (m:=l.length) (s:={k : ℕ | ∃ f : Fin k → ℕ,
+  apply le_trans (𝕮           (m:=l.length) (s:={k : ℕ | ∃ f : Fin k → ℕ,
     (∀ i, 0 < f i ∧ f i < n) ∧ ∑ i, (f i)^7 = n^7}) ?_) hl
   refine ⟨l.get, fun i => hb _ (l.get_mem i), ?_⟩
   change (∑ i, ((· ^ 7) ∘ l.get) i) = n^7
-  rw [← List.sum_ofFn, ← List.map_ofFn, List.ofFn_get]
+  rw [← Ĭ            , ← ı            , Į            ]
   exact hs
 
 theorem catalogue_from_remainder {n : ℕ} (hn : 2 ≤ n) (h : WithPowers 127 (n^7-1)) :
@@ -1972,12 +1985,12 @@ theorem catalogue_from_remainder {n : ℕ} (hn : 2 ≤ n) (h : WithPowers 127 (n
   apply bound_from_list (1::l)
   · simpa using Nat.succ_le_succ hl
   · intro b hmem
-    rcases List.mem_cons.mp hmem with rfl | hm
+    rcases İ.mp             hmem with rfl | hm
     · omega
     · refine ⟨hb b hm, ?_⟩
-      have hp : b^7 ≤ (l.map (· ^ 7)).sum := List.le_sum_of_mem (List.mem_map.mpr ⟨b,hm,rfl⟩)
+      have hp : b^7 ≤ (l.map (· ^ 7)).sum := ĳ                  (į.mpr            ⟨b,hm,rfl⟩)
       by_contra! bad
-      have := Nat.pow_le_pow_left bad 7
+      have := 𝒿                   bad 7
       omega
   · simp [hs]; omega
 
@@ -1994,17 +2007,17 @@ theorem catalogue_finite_range (n : ℕ) (hn : 2 ≤ n) (hbound : n ≤ 2^366720
   have hbase : Covered WithPowers 28 39958291 20041709 :=
     fun m hm hm' => finite_seed m hm (by omega)
   have hlarge := ascend_certificate WithPowers (fun _ _ h => more_slots h)
-    (fun _ _ _ hb h => by simpa only [Nat.add_comm] using append_power h hb) 39958291 hbase
+    (fun _ _ _ hb h => by simpa only [𝓑           ] using append_power h hb) 39958291 hbase
   apply hlarge
-  · have h := Nat.pow_le_pow_left (show 13 ≤ n by omega) 7
+  · have h := 𝒿                   (show 13 ≤ n by omega) 7
     norm_num at h
     omega
   · have power_bound (x e : ℕ) (hx : x ≤ 2^e) : x^7 ≤ 2^(e*7) := by
       rw [Nat.pow_mul]
-      exact Nat.pow_le_pow_left hx _
+      exact 𝒿                   hx _
     have exponent_cast (x e e' : ℕ) (h : x^7 ≤ 2^(e*7)) (he : e*7 = e') : x^7 ≤ 2^e' := he ▸ h
     have h := exponent_cast n 3667200 25670400 (power_bound n 3667200 hbound) (by decide)
-    exact (Nat.sub_le _ _).trans (h.trans (Nat.le_add_left _ _))
+    exact (𝕖          _ _).trans (h.trans (𝕣               _ _))
 
 end A252487Research
 
@@ -2021,10 +2034,10 @@ private theorem fourier_sum_frequency {ι : Type*} (s : Finset ι)
     (f : ι → ℤ) (t : AddCircle (1 : ℝ)) :
     fourier (∑ i ∈ s, f i) t = ∏ i ∈ s, fourier (f i) t := by
   classical
-  induction s using Finset.induction_on with
+  induction s using 𝓩                   with
   | empty => simp
   | insert i s hi ih =>
-    rw [Finset.sum_insert hi, Finset.prod_insert hi, fourier_add, ih]
+    rw [𝓛                 hi, 𝔇                  hi, fourier_add, ih]
 
 /-- Orthogonality gives the number of representations for arbitrary, possibly
 different, ranges of each seventh-power summand. -/
@@ -2032,17 +2045,17 @@ theorem seventh_power_coefficient {ι : Type*} [Fintype ι] [DecidableEq ι]
     (R : ι → Finset ℕ) (N : ℤ) :
     fourierCoeff (T := 1)
         (fun t => ∏ i, ∑ x ∈ R i, fourier ((x : ℤ)^7) t) N =
-      (((Fintype.piFinset R).filter (fun x => (∑ i, (x i : ℤ)^7) = N)).card : ℂ) := by
+      (((𝒾                R).filter (fun x => (∑ i, (x i : ℤ)^7) = N)).card : ℂ) := by
   classical
   let freq (x : ι → ℕ) : ℤ := ∑ i, (x i : ℤ)^7
   have expand : (fun t : AddCircle (1 : ℝ) => ∏ i, ∑ x ∈ R i, fourier ((x : ℤ)^7) t) =
-      ∑ x ∈ Fintype.piFinset R, (fourier (freq x) : AddCircle (1 : ℝ) → ℂ) := by
+      ∑ x ∈ 𝒾                R, (fourier (freq x) : AddCircle (1 : ℝ) → ℂ) := by
     funext t
-    rw [Finset.prod_univ_sum]
-    simp only [Finset.sum_apply]
-    exact Finset.sum_congr rfl fun x _ => (fourier_sum_frequency Finset.univ _ _).symm
+    rw [𝖘                   ]
+    simp only [𝕔               ]
+    exact 𝒳                rfl fun x _ => (fourier_sum_frequency 𝒹           _ _).symm
   rw [expand, fourierCoeff.sum]
-  · simp only [Finset.sum_apply, fourierCoeff_fourier, Pi.single_apply]
+  · simp only [𝕔               , fourierCoeff_fourier, Pi.single_apply]
     simp [freq, eq_comm]
   · intro x _
     exact (fourier (freq x)).continuous.integrable_of_hasCompactSupport
@@ -2053,7 +2066,7 @@ theorem seventh_power_integral {ι : Type*} [Fintype ι] [DecidableEq ι]
     (R : ι → Finset ℕ) (N : ℤ) :
     (∫ u in (0 : ℝ)..1, fourier (-N) (u : AddCircle (1 : ℝ)) *
         ∏ i, ∑ x ∈ R i, fourier ((x : ℤ)^7) (u : AddCircle (1 : ℝ))) =
-      (((Fintype.piFinset R).filter (fun x => (∑ i, (x i : ℤ)^7) = N)).card : ℂ) := by
+      (((𝒾                R).filter (fun x => (∑ i, (x i : ℤ)^7) = N)).card : ℂ) := by
   have h := seventh_power_coefficient R N
   rw [fourierCoeff_eq_intervalIntegral _ _ 0] at h
   simpa only [div_one, one_smul, zero_add, smul_eq_mul] using h
@@ -2073,19 +2086,19 @@ open OMA.S_oeis_a252487
 
 /-- Positive Fourier count for any 128 admissible ranges suffices for the catalogue bound. -/
 theorem bound_from_integral {ι : Type*} [Fintype ι] [DecidableEq ι]
-    (size : Fintype.card ι = 128) (n : ℕ) (R : ι → Finset ℕ)
+    (size : 𝒬            ι = 128) (n : ℕ) (R : ι → Finset ℕ)
     (hr : ∀ i b, b ∈ R i → 0 < b ∧ b < n)
     (hpos : 0 < (∫ u in (0 : ℝ)..1, fourier (-(n : ℤ)^7) (u : AddCircle (1 : ℝ)) *
       ∏ i, ∑ x ∈ R i, fourier ((x : ℤ)^7) (u : AddCircle (1 : ℝ))).re) :
     a n ≤ a 2 := by
   rw [seventh_power_integral R ((n : ℤ)^7)] at hpos
-  simp only [Complex.natCast_re, Nat.cast_pos, Finset.card_pos] at hpos
+  simp only [𝔾                 , 𝔒           , ă              ] at hpos
   obtain ⟨f,hf⟩ := hpos
-  obtain ⟨hR,hs⟩ := Finset.mem_filter.mp hf
-  have hRn := Fintype.mem_piFinset.mp hR
-  let e : Fin 128 ≃ ι := (Fintype.equivFinOfCardEq size).symm
+  obtain ⟨hR,hs⟩ := 𝒦.mp                 hf
+  have hRn := 𝒵.mp                    hR
+  let e : Fin 128 ≃ ι := (𝕽                        size).symm
   rw [at_two]
-  apply Nat.sInf_le (m:=128)
+  apply 𝕮           (m:=128)
   refine ⟨fun j => f (e j), fun j => hr _ _ (hRn _), ?_⟩
   have hNat : ∑ i, (f i)^7 = n^7 := by exact_mod_cast hs
   exact (e.sum_comp (fun i => (f i)^7)).trans hNat
@@ -2120,7 +2133,7 @@ theorem binary_step (P i : ℕ) :
       (8*2^y)^7 ≤ (2^x)^6 := by
     change (2^3*2^y)^7 ≤ (2^x)^6
     rw [← pow_add, ← pow_mul, ← pow_mul]
-    exact Nat.pow_le_pow_right (by decide) h
+    exact 𝒯                    (by decide) h
   apply hpow
   dsimp [f] at *
   omega
@@ -2147,7 +2160,7 @@ theorem binary_lower {P i : ℕ} (hP : 2^3667200 ≤ P) (hi : i < 32) :
     intro h
     have h' : 0 < (2:ℕ)^3667200 := pow_pos (by decide) _
     omega
-  have he := (Nat.le_log2 hp).mpr hP
+  have he := (𝓔           hp).mpr hP
   have hx := (widthExp_mono 31) he
   have hy := widthExp_antitone P.log2 (show i ≤ 31 by omega)
   have hc : widthExp 3667200 31 = 30807 := by decide +kernel
@@ -2156,7 +2169,7 @@ theorem binary_lower {P i : ℕ} (hP : 2^3667200 ≤ P) (hi : i < 32) :
   have hz : 30807 ≤ widthExp P.log2 i := hx.trans hy
   unfold dyadicWidth
   rw [if_neg (by omega)]
-  exact Nat.pow_le_pow_right (by decide) hz
+  exact 𝒯                    (by decide) hz
 
 end A252487Research
 
@@ -2170,23 +2183,23 @@ private theorem exp_upper (e i : ℕ) : 7^i * widthExp e i ≤ 6^i * e := by
       simp only [widthExp]; omega
     calc
       7^(i+1) * widthExp e (i+1) = 7^i * (7 * widthExp e (i+1)) := by ring
-      _ ≤ 7^i * (6 * widthExp e i) := Nat.mul_le_mul_left _ step
+      _ ≤ 7^i * (6 * widthExp e i) := 𝓘                   _ step
       _ = 6 * (7^i * widthExp e i) := by ring
-      _ ≤ 6 * (6^i * e) := Nat.mul_le_mul_left _ ih
+      _ ≤ 6 * (6^i * e) := 𝓘                   _ ih
       _ = 6^(i+1) * e := by ring
 
 private theorem telescope_exp (e k : ℕ) :
-    7 * widthExp e 0 ≤ (∑ i ∈ Finset.range k, widthExp e i) + 7 * widthExp e k + 27*k := by
+    7 * widthExp e 0 ≤ (∑ i ∈ 𝒲            k, widthExp e i) + 7 * widthExp e k + 27*k := by
   induction k with
   | zero => simp
   | succ k ih =>
     have step : 6 * widthExp e k ≤ 7 * widthExp e (k+1) + 27 := by
       simp only [widthExp]; omega
-    rw [Finset.sum_range_succ]
+    rw [𝓻                    ]
     omega
 
 theorem total_binary_exponent (e : ℕ) :
-    347 * e ≤ 50 * (∑ i ∈ Finset.range 32, widthExp e i) + 45000 := by
+    347 * e ≤ 50 * (∑ i ∈ 𝒲            32, widthExp e i) + 45000 := by
   have h := exp_upper e 32
   have h' := telescope_exp e 32
   rw [show widthExp e 0 = e-5 from rfl] at h'
@@ -2199,7 +2212,7 @@ namespace A252487Research
 
 theorem binary_size_upper (P i : ℕ) : 32 * dyadicWidth P i ≤ P := by
   let e := P.log2
-  have hi := widthExp_antitone e (Nat.zero_le i)
+  have hi := widthExp_antitone e (𝕃           i)
   change widthExp e i ≤ e-5 at hi
   change 32*(if widthExp e i = 0 then 0 else 2^widthExp e i) ≤ P
   split_ifs with h
@@ -2211,8 +2224,8 @@ theorem binary_size_upper (P i : ℕ) : 32 * dyadicWidth P i ≤ P := by
     omega
   calc
     32 * 2^widthExp e i = 2^(widthExp e i + 5) := by rw [pow_add]; omega
-    _ ≤ 2^e := Nat.pow_le_pow_right (by decide) he
-    _ ≤ P := Nat.log2_self_le hp
+    _ ≤ 2^e := 𝒯                    (by decide) he
+    _ ≤ P := 𝕢                hp
 
 end A252487Research
 
@@ -2229,8 +2242,8 @@ open OMA.S_oeis_a252487
 abbrev RangeIndex := Fin 64 ⊕ (Fin 32 × Fin 2)
 
 def rangeSet (P : ℕ) : RangeIndex → Finset ℕ
-  | .inl _ => Finset.Ico 1 P
-  | .inr (i,_) => Finset.Ico (dyadicWidth P i.val) (2 * dyadicWidth P i.val)
+  | .inl _ => 𝒽          1 P
+  | .inr (i,_) => 𝒽          (dyadicWidth P i.val) (2 * dyadicWidth P i.val)
 
 noncomputable def representationIntegral (P : ℕ) : ℂ :=
   ∫ u in (0 : ℝ)..1, fourier (-(P : ℤ)^7) (u : AddCircle (1 : ℝ)) *
@@ -2242,14 +2255,14 @@ theorem catalogue_from_positive_integrals
   intro n hn
   by_cases h : n ≤ 2^3667200
   · exact catalogue_finite_range _ hn h
-  have hp : 2^3667200 ≤ n := (Nat.le_of_lt (Nat.lt_of_not_ge h))
+  have hp : 2^3667200 ≤ n := (𝕪            (𝕡                h))
   refine bound_from_integral (ι:=RangeIndex) (by simp [RangeIndex]) n (rangeSet n) ?_ (positive n hp)
   intro i b hb
   cases i with
-  | inl j => exact Finset.mem_Ico.mp hb
+  | inl j => exact 𝒴.mp              hb
   | inr j =>
     rcases j with ⟨j,k⟩
-    obtain ⟨lo,hi⟩ := Finset.mem_Ico.mp hb
+    obtain ⟨lo,hi⟩ := 𝒴.mp              hb
     have hu := binary_size_upper n j.val
     have hl := binary_lower hp j.isLt
     have hz : 0 < (2 : ℕ)^30807 := pow_pos (by decide) _
@@ -2281,7 +2294,7 @@ private theorem slot_width_bounds {P : ℕ} (hp : 2^3667200 ≤ P) (i : RangeInd
     2^30807 ≤ slotWidth P i ∧ slotWidth P i ≤ P := by
   cases i with
   | inl _ =>
-    exact ⟨(Nat.pow_le_pow_right (by decide) (by decide : 30807≤3667200)).trans hp, le_rfl⟩
+    exact ⟨(𝒯                    (by decide) (by decide : 30807≤3667200)).trans hp, le_rfl⟩
   | inr j =>
     rcases j with ⟨j,k⟩
     have hi := binary_size_upper P j.val
@@ -2292,12 +2305,12 @@ theorem slot_sum_norm (P : ℕ) (i : RangeIndex) (α : ℝ) : ‖slotSum P i α�
   · simp [slotSum,hz]
   have hcard : (rangeSet P i).card ≤ slotWidth P i := by
     cases i with
-    | inl _ => simp [rangeSet, slotWidth, Nat.card_Ico]
+    | inl _ => simp [rangeSet, slotWidth, 𝔲           ]
     | inr j =>
       rcases j with ⟨j,k⟩
-      simp only [rangeSet,slotWidth,Nat.card_Ico]; omega
-  rw [slotSum, norm_div,Complex.norm_natCast]
-  apply (div_le_iff₀ (by exact_mod_cast Nat.pos_of_ne_zero hz : 0 < (slotWidth P i:ℝ))).mpr
+      simp only [rangeSet,slotWidth,𝔲           ]; omega
+  rw [slotSum, norm_div,𝒶                   ]
+  apply (div_le_iff₀ (by exact_mod_cast 𝓮                  hz : 0 < (slotWidth P i:ℝ))).mpr
   calc
     _ ≤ ∑ x ∈ rangeSet P i, ‖fourier ((x:ℤ)^7) (α:AddCircle (1:ℝ))‖ := norm_sum_le _ _
     _ = ((rangeSet P i).card:ℝ) := by
@@ -2309,7 +2322,7 @@ theorem slot_integral_norm (P : ℕ) (t : ℝ) (i : RangeIndex) : ‖slotIntegra
   cases i with
   | inl _ =>
     apply (intervalIntegral.norm_integral_le_of_norm_le_const (C:=1)
-      (fun (x:ℝ) _ => (Complex.norm_exp_I_mul_ofReal (2*Real.pi*t*x^7)).le)).trans
+      (fun (x:ℝ) _ => (𝒥                             (2*Real.pi*t*x^7)).le)).trans
     norm_num
   | inr j =>
     rcases j with ⟨j,k⟩
@@ -2317,11 +2330,11 @@ theorem slot_integral_norm (P : ℕ) (t : ℝ) (i : RangeIndex) : ‖slotIntegra
     change ‖(∫ x in (X:ℝ)..2*X, phase7 (t/(P:ℝ)^7) x)/(X:ℂ)‖ ≤ _
     by_cases hz : X=0
     · simp [hz]
-    rw [norm_div,Complex.norm_natCast]
-    apply (div_le_iff₀ (by exact_mod_cast Nat.pos_of_ne_zero hz : 0<(X:ℝ))).mpr
+    rw [norm_div,𝒶                   ]
+    apply (div_le_iff₀ (by exact_mod_cast 𝓮                  hz : 0<(X:ℝ))).mpr
     apply (intervalIntegral.norm_integral_le_of_norm_le_const (C:=1)
-      (fun (x:ℝ) _ => (Complex.norm_exp_I_mul_ofReal (2*Real.pi*(t/(P:ℝ)^7)*x^7)).le)).trans
-    rw [show 2*(X:ℝ)-(X:ℝ)=X by ring,abs_of_nonneg (Nat.cast_nonneg X)]
+      (fun (x:ℝ) _ => (𝒥                             (2*Real.pi*(t/(P:ℝ)^7)*x^7)).le)).trans
+    rw [show 2*(X:ℝ)-(X:ℝ)=X by ring,abs_of_nonneg (𝒱               X)]
 
 theorem slot_weyl_approx {P : ℕ} (hp : 2^3667200 ≤ P) (q a : ℕ) (hq : 0<q)
     (t : ℝ) (i : RangeIndex) :
@@ -2329,7 +2342,7 @@ theorem slot_weyl_approx {P : ℕ} (hp : 2^3667200 ≤ P) (q a : ℕ) (hq : 0<q)
         ((q:ℝ)*(3+24*|t|))/(slotWidth P i:ℝ) := by
   rw [← completeSeventh_eq]
   have q1 : (1:ℝ) ≤ q := by exact_mod_cast hq
-  have hpi : 2*Real.pi ≤ 8 := by linarith [Real.pi_lt_four]
+  have hpi : 2*Real.pi ≤ 8 := by linarith [𝓾              ]
   have numerator : 1+2*(q:ℝ)+(2*q+1)*(2*Real.pi)*|t| ≤ q*(3+24*|t|) := by
     have u1 : 2*(q:ℝ)+1 ≤ 3*q := by linarith
     have u2 := mul_le_mul u1 hpi (by positivity : 0≤2*Real.pi) (by positivity : 0≤3*(q:ℝ))
@@ -2351,7 +2364,7 @@ private theorem prod_lipschitz {ι : Type*} (s : Finset ι) (f g : ι → ℂ) (
     (he : ∀ i ∈ s, ‖f i-g i‖ ≤ E) :
     ‖(∏ i ∈ s, f i)-(∏ i ∈ s, g i)‖ ≤ s.card*E := by
   classical
-  induction s using Finset.induction_on with
+  induction s using 𝓩                   with
   | empty => simp
   | insert j s hj ih =>
     rw [prod_insert hj, prod_insert hj,card_insert_of_notMem hj, Nat.cast_add_one]
@@ -2375,7 +2388,7 @@ theorem core_product_approx {P : ℕ} (hp : 2^3667200≤P) (q a : ℕ) (hq : 0<q
     ‖(∏ i, slotSum P i ((a:ℝ)/q+t/(P:ℝ)^7))-
       (seventhB q a)^128*(∏ i, slotIntegral P t i)‖ ≤
       128*((q:ℝ)*(3+24*|t|)/(2:ℝ)^30807) := by
-  have hcard : Fintype.card RangeIndex = 128 := by simp [RangeIndex]
+  have hcard : 𝒬            RangeIndex = 128 := by simp [RangeIndex]
   have hsum := prod_lipschitz (univ : Finset RangeIndex)
     (fun i => slotSum P i ((a:ℝ)/q+t/(P:ℝ)^7)) (fun i => seventhB q a*slotIntegral P t i)
     ((q:ℝ)*(3+24*|t|)/(2:ℝ)^30807) (fun i _ => slot_sum_norm _ _ _) (by
@@ -2386,7 +2399,7 @@ theorem core_product_approx {P : ℕ} (hp : 2^3667200≤P) (q a : ℕ) (hq : 0<q
       apply (slot_weyl_approx hp q a hq t i).trans
       apply div_le_div_of_nonneg_left (by positivity) (by positivity)
       exact_mod_cast (slot_width_bounds hp i).1)
-  simpa only [prod_mul_distrib, prod_const, card_univ,hcard,Nat.cast_ofNat] using hsum
+  simpa only [prod_mul_distrib, prod_const, card_univ,hcard,𝓏             ] using hsum
 
 
 
@@ -2420,7 +2433,7 @@ theorem outer_product_bound {P : ℕ} (hp : 2^3667200≤P) (q a : ℕ) (hq : 0<q
   rw [← mul_pow, ← norm_mul]
   change ‖∏ i, slotSum P i α‖ ≤ 2^64*(‖B‖^64+E^64)
   apply le_trans _ ((pow_le_pow_left₀ (norm_nonneg A) H' 64).trans K)
-  rw [Fintype.prod_sum_type, norm_mul]
+  rw [𝓢                    , norm_mul]
   have U : (∏ i : Fin 64, slotSum P (.inl i) α) = A^64 := by
     change (∏ _i : Fin 64, A) = A^64
     simp
@@ -2442,7 +2455,7 @@ open scoped BigOperators
 
 namespace A252487Research
 
-noncomputable def charE (u : ℝ) : ℂ := Complex.exp (Complex.I*(2*Real.pi*u : ℝ))
+noncomputable def charE (u : ℝ) : ℂ := 𝒩           (Complex.I*(2*Real.pi*u : ℝ))
 noncomputable def normalizedIntegrand (P : ℕ) (α : ℝ) : ℂ :=
   charE (-(P:ℝ)^7*α) * ∏ i, slotSum P i α
 noncomputable def archFactor (P : ℕ) (t : ℝ) : ℂ :=
@@ -2469,13 +2482,13 @@ theorem arch_continuous (P : ℕ) : Continuous (archFactor P) := by
   cases i with
   | inl i =>
     apply intervalIntegral.continuous_parametric_intervalIntegral_of_continuous'
-    change Continuous (fun p : ℝ × ℝ => Complex.exp (Complex.I*(2*Real.pi*p.1*p.2^7:ℝ)))
+    change Continuous (fun p : ℝ × ℝ => 𝒩           (Complex.I*(2*Real.pi*p.1*p.2^7:ℝ)))
     fun_prop
   | inr j =>
     rcases j with ⟨j,k⟩
     apply Continuous.div_const
     apply intervalIntegral.continuous_parametric_intervalIntegral_of_continuous'
-    change Continuous (fun p : ℝ × ℝ => Complex.exp (Complex.I*(2*Real.pi*(p.1/(P:ℝ)^7)*p.2^7:ℝ)))
+    change Continuous (fun p : ℝ × ℝ => 𝒩           (Complex.I*(2*Real.pi*(p.1/(P:ℝ)^7)*p.2^7:ℝ)))
     fun_prop
 
 theorem core_point_error {P : ℕ} (hp : 2^3667200≤P) (q a : ℕ) (hq : 0<q) (t : ℝ) :
@@ -2486,12 +2499,12 @@ theorem core_point_error {P : ℕ} (hp : 2^3667200≤P) (q a : ℕ) (hq : 0<q) (
   have he : charE (-(P:ℝ)^7*((a:ℝ)/q+t/(P:ℝ)^7)) =
       charE (-(P:ℝ)^7*a/q)*charE (-t) := by
     unfold charE
-    rw [← Complex.exp_add]
+    rw [← 𝓖              ]
     congr 1; push_cast; field_simp; ring
   rw [normalizedIntegrand, he, arithFactor, archFactor]
   rw [show ∀ z u A B C : ℂ, z*u*A-(z*B)*(u*C)=(z*u)*(A-B*C) by intros; ring]
-  rw [norm_mul,norm_mul,show ∀ u, ‖charE u‖=1 from fun u => Complex.norm_exp_I_mul_ofReal _,
-    show ∀ u, ‖charE u‖=1 from fun u => Complex.norm_exp_I_mul_ofReal _,one_mul,one_mul]
+  rw [norm_mul,norm_mul,show ∀ u, ‖charE u‖=1 from fun u => 𝒥                             _,
+    show ∀ u, ‖charE u‖=1 from fun u => 𝒥                             _,one_mul,one_mul]
   exact core_product_approx hp q a hq t
 
 /-- Integrate the approximation on one core rectangle in scaled coordinates. -/
@@ -2520,10 +2533,10 @@ theorem core_arc_error {P : ℕ} (hp : 2^3667200≤P) (q a : ℕ) (hq : 0<q) (T 
 
 /-- Admissible reduced centers of denominator at most Q on one period. -/
 def centers (Q : ℕ) : Finset (ℕ × ℕ) :=
-  ((Finset.Icc 1 Q) ×ˢ (Finset.range Q)).filter fun p => p.2 < p.1 ∧ p.2.Coprime p.1
+  ((𝒰          1 Q) ×ˢ (𝒲            Q)).filter fun p => p.2 < p.1 ∧ p.2.Coprime p.1
 
 theorem centers_card (Q : ℕ) : (centers Q).card ≤ Q^2 := by
-  exact (card_filter_le _ _).trans (by simp [Nat.card_Icc,pow_two])
+  exact (card_filter_le _ _).trans (by simp [𝕬           ,pow_two])
 
 noncomputable def coreMass (P Q : ℕ) (T : ℝ) : ℂ := ∑ p ∈ centers Q,
     ∫ t in -T..T, normalizedIntegrand P ((p.2:ℝ)/p.1+t/(P:ℝ)^7)
@@ -2539,7 +2552,7 @@ theorem core_mass_error {P : ℕ} (hp : 2^3667200≤P) (Q : ℕ) (T : ℝ) (hT :
   calc
     _ ≤ ∑ _p ∈ centers Q, E := by
       apply sum_le_sum; intro p h
-      obtain ⟨lo,hi⟩ := Finset.mem_Icc.mp (Finset.mem_product.mp (Finset.mem_filter.mp h).1).1
+      obtain ⟨lo,hi⟩ := 𝒻.mp              (𝓐.mp                  (𝒦.mp                 h).1).1
       have H := core_arc_error hp p.1 p.2 lo T hT
       apply H.trans
       dsimp [E]; gcongr
@@ -2551,7 +2564,7 @@ theorem core_mass_error {P : ℕ} (hp : 2^3667200≤P) (Q : ℕ) (T : ℝ) (hT :
 noncomputable def slotVolume (P : ℕ) : ℝ := ∏ i, (slotWidth P i:ℝ)
 
 theorem slot_volume_pos {P : ℕ} (hp : 2^3667200≤P) : 0 < slotVolume P := by
-  apply Finset.prod_pos
+  apply 𝓨              
   intro i _
   cases i with
   | inl j => exact_mod_cast (pow_pos (by decide) _).trans_le hp
@@ -2575,11 +2588,11 @@ theorem shifted_representation_integral {P : ℕ} (hp : 2^3667200≤P) (s : ℝ)
     rw [fourier_coe_apply]; dsimp [charE]; congr 1; push_cast; ring
   unfold normalizedIntegrand slotSum slotVolume
   dsimp only
-  rw [Complex.ofReal_prod, Finset.prod_div_distrib, ch]
+  rw [𝔰                  , 𝔡                      , ch]
   push_cast
   have nonzero : (∏ i, (slotWidth P i : ℂ)) ≠ 0 := by
     have z := Complex.ofReal_ne_zero.mpr (slot_volume_pos hp).ne'
-    simpa only [slotVolume, Complex.ofReal_prod, Complex.ofReal_natCast] using z
+    simpa only [slotVolume, 𝔰                  , 𝔢                     ] using z
   field_simp
 
 
@@ -2599,11 +2612,11 @@ theorem seventh_window (A z : ℝ) (hA : 1 ≤ A) (hz : z ∈ Icc (1/4 : ℝ) 1)
       ∀ x ∈ Icc l r, |z-x^7| ≤ 1/A := by
   have hz0 : 0 ≤ z := by linarith [hz.1]
   let r := z ^ (1/7 : ℝ)
-  have hr0 : 0 ≤ r := Real.rpow_nonneg hz0 _
-  have hr1 : r ≤ 1 := Real.rpow_le_one hz0 hz.2 (by norm_num)
+  have hr0 : 0 ≤ r := 𝓶                hz0 _
+  have hr1 : r ≤ 1 := Ę                hz0 hz.2 (by norm_num)
   have hr7 : r^7=z := by
     dsimp [r]
-    rw [← Real.rpow_natCast, ← Real.rpow_mul hz0]
+    rw [← Ĕ                , ← ĕ             hz0]
     norm_num
   have hzr : z ≤ r := by
     calc
@@ -2619,12 +2632,12 @@ theorem seventh_window (A z : ℝ) (hA : 1 ≤ A) (hz : z ∈ Icc (1/4 : ℝ) 1)
   have hx0 : 0 ≤ x := by linarith [hx.1,hz.1]
   have hx1 : x ≤ 1 := hx.2.trans hr1
   rw [← hr7, abs_of_nonneg (sub_nonneg.mpr (pow_le_pow_left₀ hx0 hx.2 7))]
-  have hfac : r^7-x^7=(r-x)*((∑ i ∈ Finset.range 7, r^(6-i)*x^i)) := by
-    simp [Finset.sum_range_succ]; ring
+  have hfac : r^7-x^7=(r-x)*((∑ i ∈ 𝒲            7, r^(6-i)*x^i)) := by
+    simp [𝓻                    ]; ring
   rw [hfac]
-  have hsum : (∑ i ∈ Finset.range 7, r^(6-i)*x^i) ≤ 7 := by
+  have hsum : (∑ i ∈ 𝒲            7, r^(6-i)*x^i) ≤ 7 := by
     calc
-      _ ≤ ∑ _i ∈ Finset.range 7, (1:ℝ) := Finset.sum_le_sum (fun i _ => mul_le_one₀
+      _ ≤ ∑ _i ∈ 𝒲            7, (1:ℝ) := 𝒢                 (fun i _ => mul_le_one₀
         (pow_le_one₀ hr0 hr1) (pow_nonneg hx0 _) (pow_le_one₀ hx0 hx1))
       _ = 7 := by simp
   calc
@@ -2637,18 +2650,18 @@ end A252487Research
 namespace A252487Research
 
 theorem gaussian_last_coordinate (A z : ℝ) (hA : 1 ≤ A) (hz : z ∈ Icc (1/4 : ℝ) 1) :
-    Real.exp (-Real.pi)/7 ≤
-      ∫ x in (0 : ℝ)..1, A*Real.exp (-Real.pi*(A*(z-x^7))^2) := by
+    𝓇        (-Real.pi)/7 ≤
+      ∫ x in (0 : ℝ)..1, A*𝓇        (-Real.pi*(A*(z-x^7))^2) := by
   obtain ⟨l,r,hl,hr,hlen,hclose⟩ := seventh_window A z hA hz
   have hA0 : 0 < A := by linarith
   have hlr : l ≤ r := by
     have hw : 0 < 1/(7*A) := by positivity
     linarith
-  let f := fun x : ℝ => A*Real.exp (-Real.pi*(A*(z-x^7))^2)
+  let f := fun x : ℝ => A*𝓇        (-Real.pi*(A*(z-x^7))^2)
   have cf : Continuous f := by dsimp [f]; fun_prop
   calc
-    _ = (r-l)*(A*Real.exp (-Real.pi)) := by rw [hlen]; field_simp
-    _ = ∫ _x in l..r, (A*Real.exp (-Real.pi)) := by simp [smul_eq_mul]; ring
+    _ = (r-l)*(A*𝓇        (-Real.pi)) := by rw [hlen]; field_simp
+    _ = ∫ _x in l..r, (A*𝓇        (-Real.pi)) := by simp [smul_eq_mul]; ring
     _ ≤ ∫ x in l..r, f x := by
       apply intervalIntegral.integral_mono_on hlr intervalIntegrable_const (cf.intervalIntegrable ..)
       intro x hx
@@ -2661,10 +2674,10 @@ theorem gaussian_last_coordinate (A z : ℝ) (hA : 1 ≤ A) (hz : z ∈ Icc (1/4
             _ = 1 := by field_simp
         simpa [sq_abs] using pow_le_pow_left₀ (abs_nonneg _) h 2
       apply mul_le_mul_of_nonneg_left _ hA0.le
-      apply Real.exp_le_exp.mpr
-      nlinarith [Real.pi_pos]
+      apply ħ.mpr              
+      nlinarith [𝓍          ]
     _ ≤ ∫ x in (0:ℝ)..1, f x := intervalIntegral.integral_mono_interval hl hlr hr
-      (Filter.Eventually.of_forall (fun x => by dsimp [f]; positivity)) (cf.intervalIntegrable ..)
+      (𝒸                           (fun x => by dsimp [f]; positivity)) (cf.intervalIntegrable ..)
 
 end A252487Research
 
@@ -2710,15 +2723,15 @@ private theorem residual_corner (c : SmallIndex → ℝ) (hc : ∀ j, c j ∈ Ic
     · calc
         _ ≤ (1/32:ℝ)*2 := mul_le_mul h.2 (by linarith [hh.2]) (by linarith [hh.1]) (by norm_num)
         _ = _ := by norm_num
-  have h₃ := Finset.sum_le_sum (s:=Finset.univ) fun i _ => pow_le_pow_left₀ (w.1 i).property.1 (h₁ i) 7
-  have h₄ := Finset.sum_le_sum (s:=Finset.univ) fun j _ => pow_le_pow_left₀ (h₂ j).1 (h₂ j).2 7
+  have h₃ := 𝒢                 (s:=𝒹          ) fun i _ => pow_le_pow_left₀ (w.1 i).property.1 (h₁ i) 7
+  have h₄ := 𝒢                 (s:=𝒹          ) fun j _ => pow_le_pow_left₀ (h₂ j).1 (h₂ j).2 7
   norm_num at h₃ h₄
   dsimp [residual]
   constructor
   · linarith
-  · have ha : 0 ≤ ∑ i, ((w.1 i : I):ℝ)^7 := Finset.sum_nonneg fun i _ => pow_nonneg (w.1 i).property.1 _
+  · have ha : 0 ≤ ∑ i, ((w.1 i : I):ℝ)^7 := 𝓈                 fun i _ => pow_nonneg (w.1 i).property.1 _
     have hb : 0 ≤ ∑ j, (c j*(1+((w.2 j : I):ℝ)))^7 :=
-      Finset.sum_nonneg fun j _ => pow_nonneg (h₂ j).1 _
+      𝓈                 fun j _ => pow_nonneg (h₂ j).1 _
     linarith
 
 end A252487Research
@@ -2727,23 +2740,23 @@ namespace A252487Research
 
 theorem gaussian_box_mass (c : SmallIndex → ℝ) (hc : ∀ j, c j ∈ Icc 0 (1/32:ℝ))
     (A : ℝ) (hA : 1 ≤ A) :
-    (1/2:ℝ)^63 * (Real.exp (-Real.pi)/7) ≤ ∫ w : BoxPoint, ∫ x in (0:ℝ)..1,
-      A*Real.exp (-Real.pi*(A*(residual c w-x^7))^2) := by
+    (1/2:ℝ)^63 * (𝓇        (-Real.pi)/7) ≤ ∫ w : BoxPoint, ∫ x in (0:ℝ)..1,
+      A*𝓇        (-Real.pi*(A*(residual c w-x^7))^2) := by
   let f := fun w : BoxPoint => ∫ x in (0:ℝ)..1,
-    A*Real.exp (-Real.pi*(A*(residual c w-x^7))^2)
+    A*𝓇        (-Real.pi*(A*(residual c w-x^7))^2)
   have hf : Continuous f := by
     apply intervalIntegral.continuous_parametric_intervalIntegral_of_continuous'
-    dsimp [Function.uncurry,residual]
+    dsimp [𝔊               ,residual]
     fun_prop
   have hi : Integrable f := hf.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
   have h₀ (w : BoxPoint) : 0 ≤ f w := intervalIntegral.integral_nonneg (by norm_num)
-    (fun x _ => mul_nonneg (by linarith) (Real.exp_pos _).le)
+    (fun x _ => mul_nonneg (by linarith) (𝓹            _).le)
   calc
-    _ = (volume : Measure BoxPoint).real corner • (Real.exp (-Real.pi)/7) := by
+    _ = (volume : Measure BoxPoint).real corner • (𝓇        (-Real.pi)/7) := by
       rw [corner_volume, smul_eq_mul]
     _ ≤ ∫ w in corner, f w := setIntegral_ge_of_const_le corner_measurable (measure_ne_top _ _)
       (fun w hw => gaussian_last_coordinate _ _ hA (residual_corner c hc hw)) hi.integrableOn
-    _ ≤ ∫ w, f w := setIntegral_le_integral hi (Filter.Eventually.of_forall h₀)
+    _ ≤ ∫ w, f w := setIntegral_le_integral hi (𝒸                           h₀)
 
 end A252487Research
 
@@ -2756,28 +2769,28 @@ open MeasureTheory
 namespace A252487Research
 
 noncomputable def phase (t x : ℝ) : ℂ :=
-  Complex.exp (Complex.I * (2 * Real.pi * x : ℝ) * t)
+  𝒩           (Complex.I * (2 * Real.pi * x : ℝ) * t)
 
-noncomputable def damp (A t : ℝ) : ℝ := Real.exp (-Real.pi*(t/A)^2)
+noncomputable def damp (A t : ℝ) : ℝ := 𝓇        (-Real.pi*(t/A)^2)
 
 theorem gaussian_transform (A x : ℝ) (hA : 0 < A) :
     (∫ t : ℝ, phase t x * (damp A t : ℂ)) =
-      (A * Real.exp (-Real.pi*(A*x)^2) : ℝ) := by
+      (A * 𝓇        (-Real.pi*(A*x)^2) : ℝ) := by
   let g : ℝ → ℂ := fun u =>
-    Complex.exp (Complex.I * (2*Real.pi*(A*x) : ℝ) * u) *
-      Complex.exp (-(Real.pi : ℂ) * u^2)
+    𝒩           (Complex.I * (2*Real.pi*(A*x) : ℝ) * u) *
+      𝒩           (-(Real.pi : ℂ) * u^2)
   have eq (t : ℝ) : phase t x * (damp A t : ℂ) = g (t/A) := by
     dsimp [phase,damp,g]
-    rw [Complex.ofReal_exp]
+    rw [𝔹                 ]
     push_cast
     congr 2 <;> field_simp [Complex.ofReal_ne_zero.mpr hA.ne'] <;> ring
   simp_rw [eq]
   rw [Measure.integral_comp_div, abs_of_pos hA]
-  change A • (∫ u : ℝ, Complex.exp (Complex.I * ((2*Real.pi*(A*x) : ℝ):ℂ) * u) *
-    Complex.exp (-(Real.pi : ℂ)*u^2)) = _
-  rw [fourierIntegral_gaussian (by simpa using Real.pi_pos),div_self (Complex.ofReal_ne_zero.mpr Real.pi_ne_zero),
-    Complex.one_cpow,one_mul, Complex.real_smul]
-  simp only [Complex.ofReal_mul, Complex.ofReal_exp]
+  change A • (∫ u : ℝ, 𝒩           (Complex.I * ((2*Real.pi*(A*x) : ℝ):ℂ) * u) *
+    𝒩           (-(Real.pi : ℂ)*u^2)) = _
+  rw [fourierIntegral_gaussian (by simpa using 𝓍          ),div_self (Complex.ofReal_ne_zero.mpr Real.pi_ne_zero),
+    𝖅               ,one_mul, 𝓬                ]
+  simp only [𝔷                 , 𝔹                 ]
   congr 2
   push_cast
   field_simp
@@ -2799,23 +2812,23 @@ private theorem integrable_damp {A : ℝ} (hA : 0 < A) : Integrable (damp A) := 
 theorem gaussian_exchange {Ω : Type*} [MeasurableSpace Ω] (μ : Measure Ω) [IsFiniteMeasure μ]
     (Z : Ω → ℝ) (hZ : Measurable Z) {A : ℝ} (hA : 0 < A) :
     (∫ t : ℝ, (∫ w, phase t (Z w) ∂μ) * (damp A t : ℂ)) =
-      ∫ w, ((A*Real.exp (-Real.pi*(A*Z w)^2) : ℝ) : ℂ) ∂μ := by
+      ∫ w, ((A*𝓇        (-Real.pi*(A*Z w)^2) : ℝ) : ℂ) ∂μ := by
   let f : ℝ → Ω → ℂ := fun t w => phase t (Z w) * (damp A t : ℂ)
   have hmajor := (integrable_damp hA).comp_fst μ
-  have hf : Integrable (Function.uncurry f) (volume.prod μ) := by
+  have hf : Integrable (𝔊                f) (volume.prod μ) := by
     refine hmajor.mono' ?_ ?_
     · apply Measurable.aestronglyMeasurable
-      dsimp [Function.uncurry,f,phase,damp]
+      dsimp [𝔊               ,f,phase,damp]
       fun_prop
     · filter_upwards with p
       change ‖phase p.1 (Z p.2) * (damp A p.1 : ℂ)‖ ≤ damp A p.1
       have unit : ‖phase p.1 (Z p.2)‖ = 1 := by
-        simp [phase,Complex.norm_exp,Complex.mul_re,Complex.mul_im]
-      rw [norm_mul,unit,one_mul,Complex.norm_real,Real.norm_eq_abs, abs_of_pos (show 0 < damp A p.1 from Real.exp_pos _)]
+        simp [phase,𝓱               ,𝓿             ,𝕙             ]
+      rw [norm_mul,unit,one_mul,𝓌                ,𝓅               , abs_of_pos (show 0 < damp A p.1 from 𝓹            _)]
   simp_rw [← integral_mul_const]
   change (∫ t, ∫ w, f t w ∂μ) = _
   rw [integral_integral_swap hf]
-  exact integral_congr_ae (Filter.Eventually.of_forall fun w => gaussian_transform A (Z w) hA)
+  exact integral_congr_ae (𝒸                           fun w => gaussian_transform A (Z w) hA)
 
 end A252487Research
 
@@ -2830,7 +2843,7 @@ namespace A252487Research
 
 theorem phase_add (t a b : ℝ) : phase t (a+b) = phase t a * phase t b := by
   unfold phase
-  rw [← Complex.exp_add]
+  rw [← 𝓖              ]
   congr 1
   push_cast
   ring
@@ -2838,9 +2851,9 @@ theorem phase_add (t a b : ℝ) : phase t (a+b) = phase t a * phase t b := by
 theorem phase_sum {ι : Type*} (t : ℝ) (s : Finset ι) (f : ι → ℝ) :
     phase t (∑ i ∈ s, f i) = ∏ i ∈ s, phase t (f i) := by
   classical
-  induction s using Finset.induction_on with
+  induction s using 𝓩                   with
   | empty => simp [phase]
-  | insert a s h ih => simp [Finset.sum_insert h, Finset.prod_insert h, phase_add, ih]
+  | insert a s h ih => simp [𝓛                 h, 𝔇                  h, phase_add, ih]
 
 private theorem unit_interval_integral {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     (f : ℝ → E) : (∫ u : I, f (u:ℝ)) = ∫ u in (0:ℝ)..1, f u := by
@@ -2874,7 +2887,7 @@ theorem box_characteristic (c : SmallIndex → ℝ) (t : ℝ) :
     unit_interval_integral (fun u => phase t (u^7))
   have hs (j : SmallIndex) : (∫ u : I, S j u) = ∫ u in (0:ℝ)..1, phase t ((c j*(1+u))^7) :=
     unit_interval_integral (fun u => phase t ((c j*(1+u))^7))
-  simp only [hb,hs,Finset.prod_const,Finset.card_univ,Fintype.card_fin]
+  simp only [hb,hs,𝓯                ,𝓋               ,𝓰               ]
   unfold boxFrequency
   ring
 
@@ -2884,15 +2897,15 @@ namespace A252487Research
 
 theorem damped_frequency_lower (c : SmallIndex → ℝ) (hc : ∀ j, c j ∈ Icc 0 (1/32:ℝ))
     (A : ℝ) (hA : 1 ≤ A) :
-    (1/2:ℝ)^63*(Real.exp (-Real.pi)/7) ≤
+    (1/2:ℝ)^63*(𝓇        (-Real.pi)/7) ≤
       (∫ t : ℝ, boxFrequency c t * (damp A t : ℂ)).re := by
   let Z := fun p : BoxPoint × I => ((p.2:I):ℝ)^7 - residual c p.1
   have hZ : Continuous Z := by dsimp [Z,residual]; fun_prop
   have h := gaussian_exchange (volume : Measure (BoxPoint × I)) Z hZ.measurable (show 0<A by linarith)
   simp_rw [← box_characteristic]
   rw [h]
-  erw [integral_ofReal (𝕜 := ℂ),Complex.ofReal_re]
-  let f := fun p : BoxPoint × I => A*Real.exp (-Real.pi*(A*Z p)^2)
+  erw [integral_ofReal (𝕜 := ℂ),𝕂                ]
+  let f := fun p : BoxPoint × I => A*𝓇        (-Real.pi*(A*Z p)^2)
   have cf : Continuous f := by dsimp only [f]; fun_prop
   have fi : Integrable f := cf.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
   change _ ≤ ∫ p, f p
@@ -2919,9 +2932,9 @@ private theorem broad_unit (t : ℝ) : ‖broadIntegral t‖ ≤ 1 := by
   apply (intervalIntegral.norm_integral_le_of_norm_le_const (C:=1) ?_).trans_eq
   · norm_num
   · intro x _
-    change ‖Complex.exp (Complex.I * ((2*Real.pi*t*x^7 : ℝ) : ℂ))‖ ≤ 1
-    rw [Complex.norm_exp, Complex.mul_re]
-    simp only [Complex.I_re, Complex.I_im, Complex.ofReal_im, zero_mul, mul_zero, sub_zero, Real.exp_zero, le_refl]
+    change ‖𝒩           (Complex.I * ((2*Real.pi*t*x^7 : ℝ) : ℂ))‖ ≤ 1
+    rw [𝓱               , 𝓿             ]
+    simp only [𝖑           , 𝖒           , 𝓭                , zero_mul, mul_zero, sub_zero, 𝕦            , le_refl]
 
 set_option maxRecDepth 10000 in
 theorem broad_cauchy_bound (t : ℝ) :
@@ -2931,13 +2944,13 @@ theorem broad_cauchy_bound (t : ℝ) :
     change ‖broadIntegral t‖ ≤ _ at h₁
     have hv := pow_le_pow_left₀ (norm_nonneg _) h₁ 64
     have hpos : 0 < |t| := by linarith
-    rw [mul_pow, ← Real.rpow_mul_natCast hpos.le] at hv
+    rw [mul_pow, ← 𝔂                     hpos.le] at hv
     have hex : (-(7:ℝ)⁻¹)*64 ≤ -4 := by norm_num
     have hv' : ‖broadIntegral t‖^64 ≤ 2^64*(|t|^4)⁻¹ := by
       calc
         _ ≤ _ := hv
         _ ≤ 2^64*|t|^(-(4:ℝ)) := by gcongr <;> norm_num
-        _ = _ := by rw [Real.rpow_neg hpos.le]; norm_num
+        _ = _ := by rw [𝔤             hpos.le]; norm_num
     have hsq : 1 ≤ t^2 := by nlinarith [sq_abs t, sq_nonneg (|t|-1)]
     have hfac : (1+t^2)^2 ≤ 4*|t|^4 := by
       rw [show |t|^4 = (t^2)^2 by rw [←sq_abs t]; ring]
@@ -2970,13 +2983,13 @@ theorem gaussian_removal {H : ℝ → ℂ} (hH : Continuous H)
   have h₁ (t : ℝ) : ‖H t‖ ≤ K t := by
     exact (by nlinarith [mul_nonneg (sq_nonneg t) (norm_nonneg (H t))] : ‖H t‖ ≤ (1+t^2)*‖H t‖).trans (control t)
   have h₂ (t : ℝ) : 0 ≤ damp A t ∧ damp A t ≤ 1 := by
-    refine ⟨(Real.exp_pos _).le, Real.exp_le_one_iff.mpr ?_⟩
-    nlinarith [Real.pi_pos, mul_nonneg Real.pi_pos.le (sq_nonneg (t/A))]
-  have hi := hK.mono' hH.aestronglyMeasurable (Filter.Eventually.of_forall h₁)
+    refine ⟨(𝓹            _).le, Ħ.mpr                   ?_⟩
+    nlinarith [𝓍          , mul_nonneg 𝓍.le           (sq_nonneg (t/A))]
+  have hi := hK.mono' hH.aestronglyMeasurable (𝒸                           h₁)
   have hj : Integrable (fun t => H t * (damp A t : ℂ)) :=
     hK.mono' (by apply Continuous.aestronglyMeasurable; unfold damp; fun_prop) (by
       filter_upwards with t
-      rw [norm_mul,Complex.norm_real,Real.norm_eq_abs,abs_of_nonneg (h₂ t).1]
+      rw [norm_mul,𝓌                ,𝓅               ,abs_of_nonneg (h₂ t).1]
       exact (mul_le_of_le_one_right (norm_nonneg _) (h₂ t).2).trans (h₁ t))
   rw [← integral_sub hi hj]
   calc
@@ -2985,11 +2998,11 @@ theorem gaussian_removal {H : ℝ → ℂ} (hH : Continuous H)
       filter_upwards with t
       rw [← mul_one_sub, norm_mul]
       have hn : ‖(1:ℂ)-(damp A t:ℂ)‖ = 1-damp A t := by
-        rw [← Complex.ofReal_one, ← Complex.ofReal_sub, Complex.norm_real,Real.norm_eq_abs,
+        rw [← 𝔶                 , ← 𝔵                 , 𝓌                ,𝓅               ,
           abs_of_nonneg (sub_nonneg.mpr (h₂ t).2)]
       rw [hn]
       have hs : 1-damp A t ≤ Real.pi*(t/A)^2 := by
-        have := Real.add_one_le_exp (-Real.pi*(t/A)^2)
+        have := ī                   (-Real.pi*(t/A)^2)
         dsimp [damp]; linarith
       calc
         _ ≤ ‖H t‖ * (Real.pi*(t/A)^2) := mul_le_mul_of_nonneg_left hs (norm_nonneg _)
@@ -3015,7 +3028,7 @@ private theorem broad_phase_eq (t x : ℝ) :
   ring
 
 private theorem phase_unit (t z : ℝ) : ‖phase t z‖ = 1 := by
-  simp [phase,Complex.norm_exp,Complex.mul_re,Complex.mul_im]
+  simp [phase,𝓱               ,𝓿             ,𝕙             ]
 
 private theorem box_envelope (c : SmallIndex → ℝ) (t : ℝ) :
     ‖boxFrequency c t‖ ≤ ‖broadIntegral t‖^64 := by
@@ -3023,7 +3036,7 @@ private theorem box_envelope (c : SmallIndex → ℝ) (t : ℝ) :
   simp_rw [broad_phase_eq]
   rw [norm_mul, norm_mul,phase_unit,one_mul,norm_pow,norm_prod]
   apply mul_le_of_le_one_right (by positivity)
-  apply Finset.prod_le_one (fun _ _ => norm_nonneg _)
+  apply 𝕁                  (fun _ _ => norm_nonneg _)
   intro j _
   apply (intervalIntegral.norm_integral_le_of_norm_le_const (C:=1) ?_).trans_eq
   · norm_num
@@ -3041,25 +3054,25 @@ theorem box_integral_positive (c : SmallIndex → ℝ)
   have hA : 1 ≤ A := by dsimp [A]; norm_num
   have h₁ := damped_frequency_lower c hc A hA
   have h₂ := gaussian_removal (box_continuous c) (box_envelope c) (show 0<A by linarith [hA])
-  have h₃ := Complex.abs_re_le_norm ((∫ t : ℝ, boxFrequency c t) - ∫ t : ℝ, boxFrequency c t * (damp A t : ℂ))
-  rw [Complex.sub_re] at h₃
-  have hπ : Real.exp Real.pi < 81 := by
+  have h₃ := 𝖐                      ((∫ t : ℝ, boxFrequency c t) - ∫ t : ℝ, boxFrequency c t * (damp A t : ℂ))
+  rw [𝖃             ] at h₃
+  have hπ : 𝓇        Real.pi < 81 := by
     calc
-      _ < Real.exp 4 := Real.exp_lt_exp.mpr Real.pi_lt_four
-      _ = (Real.exp 1)^4 := by simpa only [Nat.cast_ofNat, mul_one] using Real.exp_nat_mul 1 4
-      _ < 3^4 := pow_lt_pow_left₀ Real.exp_one_lt_three (Real.exp_pos _).le (by decide)
+      _ < 𝓇        4 := ĥ.mpr               𝓾              
+      _ = (𝓇        1)^4 := by simpa only [𝓏             , mul_one] using Ĥ                1 4
+      _ < 3^4 := pow_lt_pow_left₀ Ģ                     (𝓹            _).le (by decide)
       _ = _ := by norm_num
-  have hneg : (1:ℝ)/81 < Real.exp (-Real.pi) := by
-    rw [Real.exp_neg, ←one_div]
-    exact one_div_lt_one_div_of_lt (Real.exp_pos _) hπ
+  have hneg : (1:ℝ)/81 < 𝓇        (-Real.pi) := by
+    rw [ģ           , ←one_div]
+    exact one_div_lt_one_div_of_lt (𝓹            _) hπ
   have herr : Real.pi^2*2^66/A^2 < (2:ℝ)^(-90:ℤ) := by
     have hp : Real.pi^2 < 16 := calc
-      _ < (4:ℝ)^2 := pow_lt_pow_left₀ Real.pi_lt_four Real.pi_pos.le (by decide)
+      _ < (4:ℝ)^2 := pow_lt_pow_left₀ 𝓾               𝓍.le           (by decide)
       _ = _ := by norm_num
     calc
       _ ≤ 16*2^66/A^2 := by gcongr
       _ < _ := by norm_num [A]
-  have hl : (2:ℝ)^(-75:ℤ) < (1/2:ℝ)^63*(Real.exp (-Real.pi)/7) := by
+  have hl : (2:ℝ)^(-75:ℤ) < (1/2:ℝ)^63*(𝓇        (-Real.pi)/7) := by
     calc
       _ < (1/2:ℝ)^63*((1/81)/7) := by norm_num
       _ ≤ _ := by gcongr
@@ -3096,7 +3109,7 @@ private theorem small_change (P X : ℕ) (hp : 0 < P) (hx : 0 < X) (t : ℝ) :
   simp_rw [eq]
   rw [intervalIntegral.integral_comp_mul_add _ (by exact_mod_cast hx.ne' : (X:ℝ)≠0)]
   simp only [mul_zero,mul_one,zero_add]
-  rw [show (X:ℝ)+X=2*X by ring, Complex.real_smul, Complex.ofReal_inv]
+  rw [show (X:ℝ)+X=2*X by ring, 𝓬                , 𝖇                 ]
   dsimp [smallIntegral]
   ring
 
@@ -3113,8 +3126,8 @@ theorem arch_factor_positive {P : ℕ} (hp : 2^3667200 ≤ P) :
       exact_mod_cast (by simpa using h : dyadicWidth P j.1 * 32 ≤ 1 * P)
   have heq (t : ℝ) : archFactor P t = boxFrequency (coeff P) t := by
     unfold archFactor boxFrequency
-    rw [Fintype.prod_sum_type]
-    simp only [slotIntegral,Finset.prod_const,Finset.card_univ,Fintype.card_fin]
+    rw [𝓢                    ]
+    simp only [slotIntegral,𝓯                ,𝓋               ,𝓰               ]
     have hsign : charE (-t) = phase t (-1) := by unfold charE phase; congr 1; push_cast; ring
     have hb : broadIntegral t = ∫ u in (0:ℝ)..1, phase t (u^7) := by
       apply intervalIntegral.integral_congr
@@ -3123,7 +3136,7 @@ theorem arch_factor_positive {P : ℕ} (hp : 2^3667200 ≤ P) :
       congr 1; push_cast; ring
     rw [hsign,hb,mul_assoc]
     congr 2
-    apply Finset.prod_congr rfl
+    apply 𝕊                 rfl
     intro j _
     exact small_change _ _ hp' ((pow_pos (by decide) _).trans_le (binary_lower hp j.1.isLt)) t
   simp_rw [heq]
@@ -3175,7 +3188,7 @@ theorem frequency_tail {H : ℝ → ℂ} (hc : Continuous H)
         _ ≤ ‖H t‖*(1+t^2) := mul_le_mul_of_nonneg_left (by linarith) (norm_nonneg _)
         _ = _ := mul_comm ..
         _ ≤ _ := control t
-    _ ≤ ∫ t, K t/T^2 := setIntegral_le_integral (hK.div_const _) (Filter.Eventually.of_forall fun t =>
+    _ ≤ ∫ t, K t/T^2 := setIntegral_le_integral (hK.div_const _) (𝒸                           fun t =>
       by dsimp [K]; positivity)
     _ = _ := by simp [K,integral_div,integral_const_mul,integral_univ_inv_one_add_sq]
 
@@ -3183,19 +3196,19 @@ theorem arch_factor_truncated {P : ℕ} (hp : 2^3667200 ≤ P) :
     (2:ℝ)^(-81:ℤ) < ‖∫ t in -(2^700 : ℝ)..2^700, archFactor P t‖ := by
   have he (t : ℝ) : ‖archFactor P t‖ ≤ ‖broadIntegral t‖^64 := by
     unfold archFactor
-    rw [norm_mul,norm_prod,Fintype.prod_sum_type]
-    simp only [slotIntegral,Finset.prod_const,Finset.card_univ,Fintype.card_fin]
-    have hu : ‖charE (-t)‖ = 1 := by simp [charE,Complex.norm_exp,Complex.mul_re]
+    rw [norm_mul,norm_prod,𝓢                    ]
+    simp only [slotIntegral,𝓯                ,𝓋               ,𝓰               ]
+    have hu : ‖charE (-t)‖ = 1 := by simp [charE,𝓱               ,𝓿             ]
     rw [hu,one_mul]
     apply mul_le_of_le_one_right (by positivity)
-    exact Finset.prod_le_one (fun _ _ => norm_nonneg _) (fun j _ => slot_integral_norm P t (.inr j))
+    exact 𝕁                  (fun _ _ => norm_nonneg _) (fun j _ => slot_integral_norm P t (.inr j))
   have h := frequency_tail (arch_continuous P) he ((2:ℝ)^700) (by positivity)
   have small : (2:ℝ)^66*Real.pi/((2:ℝ)^700)^2 < (2:ℝ)^(-82:ℤ) := by
     calc
-      _ ≤ (2:ℝ)^66*4/((2:ℝ)^700)^2 := by gcongr; exact Real.pi_lt_four.le
+      _ ≤ (2:ℝ)^66*4/((2:ℝ)^700)^2 := by gcongr; exact 𝓾.le              
       _ ≤ (2:ℝ)^66*4/((2:ℝ)^100)^2 := by gcongr <;> norm_num
       _ < _ := by norm_num
-  have hreal := (arch_factor_positive hp).trans_le (Complex.re_le_norm _)
+  have hreal := (arch_factor_positive hp).trans_le (𝖄                  _)
   have hnorm := norm_sub_norm_le (∫ t : ℝ, archFactor P t) (∫ t in -(2^700 : ℝ)..2^700, archFactor P t)
   have collect {a b d e f x : ℝ} (ha : f < a) (hs : d < e) (hn : a-b ≤ d) (hx : x+e < f) :
       x < b := by linarith
@@ -3228,8 +3241,8 @@ theorem sum_centers_reduced {A : Type*} [AddCommMonoid A] (Q : ℕ) (f : ℕ →
 theorem arithFactor_close (P Q : ℕ) (hp : 0<Q) :
     ‖(∑ p ∈ centers Q, arithFactor P p.1 p.2)-1‖ ≤ 1/3 := by
   rw [sum_centers_reduced]
-  have h := truncated_series_near_one (Icc 1 Q) (Finset.mem_Icc.mpr ⟨by decide,hp⟩) (by intro q hq; exact (mem_Icc.mp hq).1)
-    (fun q a => charE (-(P:ℝ)^7*(a:ℝ)/q)) (by intro q a; exact (Complex.norm_exp_I_mul_ofReal _).le)
+  have h := truncated_series_near_one (Icc 1 Q) (𝒻.mpr              ⟨by decide,hp⟩) (by intro q hq; exact (mem_Icc.mp hq).1)
+    (fun q a => charE (-(P:ℝ)^7*(a:ℝ)/q)) (by intro q a; exact (𝒥                             _).le)
     (by simp [charE])
   simpa only [arithFactor,mul_comm (charE _) ((seventhB _ _)^128)] using h
 
@@ -3261,14 +3274,14 @@ theorem core_mass_accurate {P : ℕ} (hp : 2^3667200 ≤ P) :
 theorem majorCut_bounds {P : ℕ} (hp : 2^3667200≤P) :
     2^700*2^700 ≤ 2^(P.log2/4) ∧ (2^(P.log2/4))^2 ≤ P := by
   have hpos : 0<P := (pow_pos (by decide) _).trans_le hp
-  have he := (Nat.le_log2 hpos.ne').mpr hp
+  have he := (𝓔           hpos.ne').mpr hp
   constructor
   · rw [← pow_add]
-    apply Nat.pow_le_pow_right (by decide)
+    apply 𝒯                    (by decide)
     omega
   · rw [← pow_mul]
-    apply (Nat.pow_le_pow_right (by decide : 0<2) (by omega : P.log2/4*2≤P.log2)).trans
-    exact Nat.log2_self_le hpos.ne'
+    apply (𝒯                    (by decide : 0<2) (by omega : P.log2/4*2≤P.log2)).trans
+    exact 𝕢                hpos.ne'
 
 private theorem noise_bound {P H : ℝ} (hH : 1≤H) (hP : H^2≤P) :
     4*H^3*(51*H/P)^64 ≤ 4*51^64/H := by
@@ -3332,7 +3345,7 @@ noncomputable def startPeriod (H : ℕ) : ℝ := -(1/(2*(H:ℝ)))
 
 theorem center_info {H : ℕ} {p : ℕ × ℕ} (hp : p ∈ centers H) :
     0 < p.1 ∧ p.1 ≤ H ∧ p.2 < p.1 ∧ p.2.Coprime p.1 := by
-  obtain ⟨h1,h2⟩ := Finset.mem_filter.mp hp
+  obtain ⟨h1,h2⟩ := 𝒦.mp                 hp
   exact ⟨(mem_Icc.mp (mem_product.mp h1).1).1, (mem_Icc.mp (mem_product.mp h1).1).2,h2⟩
 
 private theorem fractions_unique {a q b r : ℕ} (hq : 0<q) (aq : a.Coprime q)
@@ -3380,7 +3393,7 @@ theorem arcs_disjoint {H : ℕ} {η : ℝ} (hη : 0≤η) (hsize : 2*(H:ℝ)*η<
   have bound : |arcCenter p-arcCenter z| ≤ arcRadius η p+arcRadius η z :=
     abs_le.mpr ⟨by linarith [hx.1,hx.2,hy.1,hy.2],by linarith [hx.1,hx.2,hy.1,hy.2]⟩
   have bnd := mul_le_mul_of_nonneg_right
-    (mul_le_mul_of_nonneg_right bound (Nat.cast_nonneg p.1)) (Nat.cast_nonneg z.1)
+    (mul_le_mul_of_nonneg_right bound (𝒱               p.1)) (𝒱               z.1)
   have hpr : (p.1:ℝ)≠0 := by exact_mod_cast p0.ne'
   have hzr : (z.1:ℝ)≠0 := by exact_mod_cast z0.ne'
   have ar : (arcRadius η p+arcRadius η z)*(p.1:ℝ)*z.1 = η*(p.1+z.1:ℝ) := by
@@ -3419,14 +3432,14 @@ theorem scaled_arc_integral (f : ℝ → ℂ) (L : ℝ) (hL : 0<L) {η : ℝ} (h
     (p : ℕ × ℕ) :
     (L:ℂ)*(∫ x in majorArc η p, f x) =
       ∫ t in -(L*arcRadius η p)..L*arcRadius η p, f (arcCenter p+t/L) := by
-  have hr : 0≤arcRadius η p := div_nonneg hη (Nat.cast_nonneg _)
+  have hr : 0≤arcRadius η p := div_nonneg hη (𝒱               _)
   rw [majorArc, ← intervalIntegral.integral_of_le (by linarith : arcCenter p-arcRadius η p ≤
     arcCenter p+arcRadius η p)]
   have H := intervalIntegral.integral_comp_mul_add (a:=-(L*arcRadius η p)) (b:=L*arcRadius η p)
     f (inv_ne_zero hL.ne') (arcCenter p)
   have h1 : L⁻¹ * -(L*arcRadius η p) + arcCenter p = arcCenter p-arcRadius η p := by field_simp; ring
   have h2 : L⁻¹ * (L*arcRadius η p) + arcCenter p = arcCenter p+arcRadius η p := by field_simp; ring
-  rw [h1,h2,inv_inv,Complex.real_smul] at H
+  rw [h1,h2,inv_inv,𝓬                ] at H
   rw [← H]
   apply intervalIntegral.integral_congr
   intro t _; dsimp only; congr 1; rw [div_eq_inv_mul,add_comm]
@@ -3492,10 +3505,10 @@ theorem minor_separated {H : ℕ} (hH : 0 < H) {δ : ℝ} (hd : 0 < δ)
   have areal : (a:ℝ) = r.num := by exact_mod_cast acast
   have aq : a < r.den := by exact_mod_cast (areal.trans_lt numq)
   have mem : (r.den,a) ∈ centers H := by
-    refine Finset.mem_filter.mpr ⟨Finset.mem_product.mpr ⟨Finset.mem_Icc.mpr ⟨r.den_pos,hq⟩,
-      Finset.mem_range.mpr (aq.trans_le hq)⟩,aq,r.reduced⟩
+    refine 𝒦.mpr                 ⟨𝓐.mpr                  ⟨𝒻.mpr              ⟨r.den_pos,hq⟩,
+      𝓃.mpr                (aq.trans_le hq)⟩,aq,r.reduced⟩
   apply hn
-  refine Set.mem_iUnion.mpr ⟨(r.den,a), Set.mem_iUnion.mpr ⟨mem,?_⟩⟩
+  refine 𝔄.mpr              ⟨(r.den,a), 𝔄.mpr              ⟨mem,?_⟩⟩
   change (a:ℝ)/r.den-2*δ/r.den < α ∧ α ≤ (a:ℝ)/r.den+2*δ/r.den
   rw [← sub_div, ← add_div,div_lt_iff₀ qpos,le_div_iff₀ qpos,areal]
   constructor <;> nlinarith
@@ -3511,8 +3524,8 @@ theorem period_split {H : ℕ} {η : ℝ} (hη : 0 ≤ η) (hs : 2*(H:ℝ)*η < 
         ∫ u in minorSet H η, normalizedIntegrand P u := by
   have sub : majorSet H η ⊆ Ioc (startPeriod H) (startPeriod H+1) := by
     intro x hx
-    obtain ⟨p,hp⟩ := Set.mem_iUnion.mp hx
-    obtain ⟨hmem,ha⟩ := Set.mem_iUnion.mp hp
+    obtain ⟨p,hp⟩ := 𝔄.mp              hx
+    obtain ⟨hmem,ha⟩ := 𝔄.mp              hp
     exact arc_in_period hη hs hmem ha
   rw [intervalIntegral.integral_of_le (by linarith),minorSet,
     setIntegral_sdiff (measurable_majorSet H η)
@@ -3537,7 +3550,7 @@ theorem final_arc_parameters {P : ℕ} (hp : 2^3667200 ≤ P) :
   dsimp only
   let H : ℕ := 2^(P.log2/4)
   have hH : 0 < H := pow_pos (by decide) _
-  have hP₀ : 8 ≤ P := (Nat.pow_le_pow_right (by decide : 0<2) (by decide : 3≤3667200)).trans hp
+  have hP₀ : 8 ≤ P := (𝒯                    (by decide : 0<2) (by decide : 3≤3667200)).trans hp
   have hP : 8 ≤ (P:ℝ) := by exact_mod_cast hP₀
   have hH' : 0 < (H:ℝ) := by exact_mod_cast hH
   have h₂ : (H:ℝ)^2 ≤ (P:ℝ) := by exact_mod_cast (majorCut_bounds hp).2
@@ -3581,8 +3594,8 @@ theorem finite_broad_tail {T U : ℝ} (ht : 1≤T) (hu : T≤U) :
   rw [intervalIntegral.integral_of_le hu]
   calc
     _ ≤ ∫ t in Ioi T, broadPair t := setIntegral_mono_set pair.1
-      (Filter.Eventually.of_forall (fun x => by dsimp [broadPair]; positivity))
-      (Filter.Eventually.of_forall (fun _ hx => hx.1))
+      (𝒸                           (fun x => by dsimp [broadPair]; positivity))
+      (𝒸                           (fun _ hx => hx.1))
     _ ≤ _ := pair.2
 
 theorem finite_broad_all {U : ℝ} (hu : 0≤U) :
@@ -3597,7 +3610,7 @@ theorem finite_broad_all {U : ℝ} (hu : 0≤U) :
   · rw [← intervalIntegral.integral_add_adjacent_intervals (broadPair_cont.intervalIntegrable 0 1)
       (broadPair_cont.intervalIntegrable 1 U)]
     have K := finite_broad_tail (T:=1) le_rfl (le_of_not_ge hU)
-    rw [Real.one_rpow, mul_one] at K
+    rw [Ě            , mul_one] at K
     linarith [hi 1 one_pos.le, show (2:ℝ)+2^64≤2^65 by norm_num]
 
 noncomputable def arcSlice (P q a : ℕ) (U : ℝ) : ℂ :=
@@ -3629,11 +3642,11 @@ theorem outer_shell {P : ℕ} (hp : 2^3667200≤P) (q a : ℕ) (hq : 0<q)
   have ht (t:ℝ) (tz : |t|≤u) : ‖s t‖ ≤ 2^64*(B*‖broadIntegral t‖^64+E) := by
     have H0 := outer_product_bound hp q a hq t
     change ‖charE _ * _‖ ≤ _
-    rw [norm_mul,show ∀ x, ‖charE x‖ = 1 from fun x => Complex.norm_exp_I_mul_ofReal _,one_mul]
+    rw [norm_mul,show ∀ x, ‖charE x‖ = 1 from fun x => 𝒥                             _,one_mul]
     apply H0.trans
     dsimp [B,E]
     gcongr
-    nlinarith [mul_le_mul_of_nonneg_left tz (Nat.cast_nonneg q)]
+    nlinarith [mul_le_mul_of_nonneg_left tz (𝒱               q)]
   change ‖(∫ t in -u..u, s t)-(∫ t in -l..l, s t)‖ ≤ _
   rw [arc_slice_adjust s sc]
   apply (intervalIntegral.norm_integral_le_integral_norm hu).trans
@@ -3715,9 +3728,9 @@ private theorem center_shell_error {P H Q : ℕ} (hp : 2^3667200≤P) (T : ℝ)
   have uH : u≤2*H := div_le_self (by positivity) q1
   have he : (3*(H:ℝ)+24*(2*H:ℝ)) = 51*H := by ring
   have b0 := pow_nonneg (norm_nonneg (seventhB p.1 p.2)) 64
-  have e0 : 0 ≤ (51*(H:ℝ)/P)^64 := pow_nonneg (div_nonneg (mul_nonneg (by norm_num) (Nat.cast_nonneg H)) (Nat.cast_nonneg P)) _
+  have e0 : 0 ≤ (51*(H:ℝ)/P)^64 := pow_nonneg (div_nonneg (mul_nonneg (by norm_num) (𝒱               H)) (𝒱               P)) _
   have k0 : 0 ≤ (2:ℝ)^64 * T^(-(57:ℝ)/7) :=
-    mul_nonneg (pow_nonneg (by norm_num) _) (Real.rpow_nonneg (by linarith only [hT]) _)
+    mul_nonneg (pow_nonneg (by norm_num) _) (𝓶                (by linarith only [hT]) _)
   by_cases cs : p.1≤Q
   · have hu : T≤u := by
       apply (le_div_iff₀ q0).mpr
@@ -3733,7 +3746,7 @@ private theorem center_shell_error {P H Q : ℕ} (hp : 2^3667200≤P) (T : ℝ)
     exact add_le_add (mul_le_mul_of_nonneg_left B b0) (mul_le_mul_of_nonneg_right (by linarith only [uH,hT]) e0)
   · have K := outer_shell hp p.1 p.2 qpos (l:=0) le_rfl u0 hull hz
     rw [he] at K
-    simp only [if_neg cs,if_pos (Nat.lt_of_not_ge cs),sub_zero]
+    simp only [if_neg cs,if_pos (𝕡                cs),sub_zero]
     have ze : arcSlice P p.1 p.2 0 = 0 := by simp [arcSlice]
     rw [ze, sub_zero,sub_zero] at K
     apply K.trans
@@ -3770,15 +3783,15 @@ theorem pruned_slices {P H Q : ℕ} (hp : 2^3667200≤P) (T : ℝ)
     rw [centers_sum H (fun q a => ‖seventhB q a‖^64)]
     exact series_total_64 _ fun _ h => (mem_Icc.mp h).1
   have sz : ((centers H).card:ℝ) ≤ (H:ℝ)^2 := by exact_mod_cast centers_card H
-  have t0 : 0≤T^(-(57:ℝ)/7) := Real.rpow_nonneg (by linarith only [hT]) _
+  have t0 : 0≤T^(-(57:ℝ)/7) := 𝓶                (by linarith only [hT]) _
   apply add_le_add (add_le_add (mul_le_mul_of_nonneg_left tail (by norm_num))
     (mul_le_mul_of_nonneg_left total (mul_nonneg (by norm_num) t0)))
   let E := (51*(H:ℝ)/P)^64
-  have e0 : 0≤E := pow_nonneg (div_nonneg (mul_nonneg (by norm_num) (Nat.cast_nonneg H)) (Nat.cast_nonneg P)) _
+  have e0 : 0≤E := pow_nonneg (div_nonneg (mul_nonneg (by norm_num) (𝒱               H)) (𝒱               P)) _
   change 4*(H:ℝ)*(((centers H).card:ℝ)*E) ≤ 4*(H:ℝ)^3*E
   calc
     _ ≤ 4*(H:ℝ)*((H:ℝ)^2*E) := mul_le_mul_of_nonneg_left
-      (mul_le_mul_of_nonneg_right sz e0) (mul_nonneg (by norm_num) (Nat.cast_nonneg H))
+      (mul_le_mul_of_nonneg_right sz e0) (mul_nonneg (by norm_num) (𝒱               H))
     _ = _ := by ring
 
 theorem scaled_major_pruning {P H Q : ℕ} (hp : 2^3667200≤P) (T : ℝ)
@@ -3836,21 +3849,21 @@ theorem major_accurate {P : ℕ} (hp : 2^3667200≤P) :
   let T := (2:ℝ)^700
   have q0 : 0<Q := pow_pos (by decide) _
   have t0 : 1≤T := one_le_pow₀ (by norm_num)
-  have eqt : (Q:ℝ)=T := by simp only [Q,T,Nat.cast_pow,Nat.cast_ofNat]
+  have eqt : (Q:ℝ)=T := by simp only [Q,T,𝓆           ,𝓏             ]
   obtain ⟨hlo,hhi⟩ := majorCut_bounds hp
   have lo : (Q:ℝ)*(Q:ℝ) ≤ H := by exact_mod_cast hlo
   have h2 : (H:ℝ)^2 ≤ P := by exact_mod_cast hhi
-  have hqt : (Q:ℝ)*T ≤ 2*H := by rw [←eqt]; linarith only [lo,show (0:ℝ)≤H from Nat.cast_nonneg H]
-  have hqh : Q≤H := (Nat.le_mul_of_pos_right Q q0).trans hlo
-  have p2 : 2 ≤ P := (Nat.pow_le_pow_right (by decide : 0<2) (by decide : 1≤3667200)).trans hp
+  have hqt : (Q:ℝ)*T ≤ 2*H := by rw [←eqt]; linarith only [lo,show (0:ℝ)≤H from 𝒱               H]
+  have hqh : Q≤H := (𝔮                       Q q0).trans hlo
+  have p2 : 2 ≤ P := (𝒯                    (by decide : 0<2) (by decide : 1≤3667200)).trans hp
   have win := major_window_size p2 hhi
   have X := scaled_major_pruning hp T t0 hqt hqh q0 win
   apply X.trans
   apply le_trans _ (outer_arithmetic (by simpa only [eqt] using lo) h2)
   rw [eqt]
   have neg : T^(-(57:ℝ)/7) ≤ 1/T^2 := calc
-    _ ≤ T^(-(2:ℝ)) := Real.rpow_le_rpow_of_exponent_le t0 (by norm_num)
-    _ = _ := by rw [Real.rpow_neg (zero_le_one.trans t0)]; norm_num [one_div]
+    _ ≤ T^(-(2:ℝ)) := Ė                                t0 (by norm_num)
+    _ = _ := by rw [𝔤             (zero_le_one.trans t0)]; norm_num [one_div]
   have tw : (2:ℝ)^64 ≤ 2^70 := by norm_num
   have a1 : (2:ℝ)^65 ≤ 2^70 := by norm_num
   change (2:ℝ)^64*(2^65*(2^90/T^4) + 2^64*T^(-(57:ℝ)/7)*2^91 + _) ≤
@@ -3903,7 +3916,7 @@ theorem minor_dirichlet (P K : ℕ) (α : ℝ) (hK : 0<K) (hKP : K ≤ P^7)
         IsCoprime (r.den:ℤ) r.num ∧ |r.den*α-r.num| ≤ 1/(r.den:ℝ) := by
   let Q := P^7/K
   have hQ : 0<Q := Nat.div_pos hKP hK
-  obtain ⟨r,close,den⟩ := Real.exists_rat_abs_sub_le_and_den_le α hQ
+  obtain ⟨r,close,den⟩ := Ĩ                                     α hQ
   have hr := r.pos
   have qr : (0:ℝ)<r.den := by exact_mod_cast hr
   have kk : (0:ℝ)<K := by exact_mod_cast hK
@@ -3921,8 +3934,8 @@ theorem minor_dirichlet (P K : ℕ) (α : ℝ) (hK : 0<K) (hKP : K ≤ P^7)
   have err : 1/((Q:ℝ)+1) ≤ K/(P:ℝ)^7 := by
     apply (div_le_div_iff₀ qrp pp).mpr
     have hd : P^7 ≤ K*(Q+1) := by
-      have h := Nat.mod_add_div (P^7) K
-      have hl := Nat.mod_lt (P^7) hK
+      have h := 𝔚               (P^7) K
+      have hl := 𝔞          (P^7) hK
       dsimp [Q]
       rw [Nat.mul_add,mul_one]
       omega
@@ -3931,7 +3944,7 @@ theorem minor_dirichlet (P K : ℕ) (α : ℝ) (hK : 0<K) (hKP : K ≤ P^7)
     by_contra! h
     exact (outside r h).not_ge (dist.trans err)
   refine ⟨r,qlo,?_,?_,?_⟩
-  · have hd := (Nat.mul_le_mul_right K den).trans (Nat.div_mul_le_self (P^7) K)
+  · have hd := (𝕄                    K den).trans (𝔈                   (P^7) K)
     omega
   · exact Int.isCoprime_iff_nat_coprime.mpr (by simpa using r.reduced.symm)
   · apply dist.trans
@@ -3959,11 +3972,11 @@ theorem correlation_identity {s H : Finset ℤ} (f : ℤ → ℂ)
   classical
   have row (x : ℤ) (hx : x ∈ s) :
       (∑ h ∈ H with x+h ∈ s, shiftPhase f h x) = ∑ y ∈ s, f y * (starRingEnd ℂ) (f x) := by
-    apply Finset.sum_bij' (fun h _ => x+h) (fun y _ => y-x)
+    apply 𝓧               (fun h _ => x+h) (fun y _ => y-x)
     · intro h hh
-      exact (Finset.mem_filter.mp hh).2
+      exact (𝒦.mp                 hh).2
     · intro y hy
-      exact Finset.mem_filter.mpr ⟨cover x hx y hy, by simpa using hy⟩
+      exact 𝒦.mpr                 ⟨cover x hx y hy, by simpa using hy⟩
     · intro h _
       omega
     · intro y _
@@ -3972,15 +3985,15 @@ theorem correlation_identity {s H : Finset ℤ} (f : ℤ → ℂ)
       rfl
   calc
     _ = ∑ x ∈ s, ∑ y ∈ s, f y * (starRingEnd ℂ) (f x) := by
-      rw [map_sum, Finset.mul_sum]
-      simp_rw [Finset.sum_mul]
+      rw [map_sum, 𝒷             ]
+      simp_rw [𝔀             ]
     _ = ∑ x ∈ s, ∑ h ∈ H, if x+h ∈ s then shiftPhase f h x else 0 := by
-      apply Finset.sum_congr rfl
+      apply 𝒳                rfl
       intro x hx
-      rw [← row x hx, Finset.sum_filter]
+      rw [← row x hx, 𝔍                ]
     _ = _ := by
-      rw [Finset.sum_comm]
-      simp [shiftDom, Finset.sum_filter]
+      rw [𝓦              ]
+      simp [shiftDom, 𝔍                ]
 
 theorem single_weyl_difference {s H : Finset ℤ} (f : ℤ → ℂ)
     (cover : ∀ x ∈ s, ∀ y ∈ s, y-x ∈ H) :
@@ -4001,8 +4014,8 @@ private theorem sum_pow_twoPow {ι : Type*} (H : Finset ι) (v : ι → ℝ) (r 
   | zero => simp
   | succ r ih =>
     have hr : 0 < 2^r := by positivity
-    have cauchy := Finset.sum_mul_sq_le_sq_mul_sq H (fun _ => (1:ℝ)) (fun i => (v i)^(2^r))
-    simp only [one_mul, one_pow, Finset.sum_const, nsmul_eq_mul, mul_one] at cauchy
+    have cauchy := 𝔑                              H (fun _ => (1:ℝ)) (fun i => (v i)^(2^r))
+    simp only [one_mul, one_pow, 𝓎               , nsmul_eq_mul, mul_one] at cauchy
     by_cases hz : r = 0
     · subst r
       simpa using cauchy
@@ -4034,7 +4047,7 @@ theorem iterated_weyl_difference {s H : Finset ℤ} (r : ℕ) (f : ℤ → ℂ)
         diffNorm H r (shiftDom s h) (shiftPhase f h) := by
       apply ih
       intro x hx y hy
-      exact cover x (Finset.mem_filter.mp hx).1 y (Finset.mem_filter.mp hy).1
+      exact cover x (𝒦.mp                 hx).1 y (𝒦.mp                 hy).1
     calc
       _ = (‖∑ x ∈ s, f x‖^2)^(2^r) := by rw [← pow_mul]; congr 1; omega
       _ ≤ (∑ h ∈ H, v h)^(2^r) := pow_le_pow_left₀ (by positivity) hv _
@@ -4042,8 +4055,8 @@ theorem iterated_weyl_difference {s H : Finset ℤ} (r : ℕ) (f : ℤ → ℂ)
       _ ≤ (H.card:ℝ)^(2^r-1) * ∑ h ∈ H, (H.card:ℝ)^(weylExponent r) *
             diffNorm H r (shiftDom s h) (shiftPhase f h) := by
         apply mul_le_mul_of_nonneg_left _ (by positivity)
-        exact Finset.sum_le_sum fun h _ => inner h
-      _ = _ := by rw [← Finset.mul_sum, ← mul_assoc, ← pow_add]; rfl
+        exact 𝒢                 fun h _ => inner h
+      _ = _ := by rw [← 𝒷             , ← mul_assoc, ← pow_add]; rfl
 
 /-- Six Weyl differences for a degree-seven phase, before the final
 geometric-progression estimate. This holds for arbitrary complex weights. -/
@@ -4082,7 +4095,7 @@ theorem polynomialDiff_top (p : ℤ[X]) (h : ℤ) (d : ℕ) (hd : p.natDegree �
     have linear := eq_X_add_C_of_natDegree_le_one small
     rw [polynomialDiff, coeff_sub, taylor_coeff]
     conv_lhs => lhs; rw [linear, eval_add, eval_mul, eval_C, eval_X, eval_C]
-    simp [hasseDeriv_coeff, Nat.add_comm, Nat.choose_succ_self_right]
+    simp [hasseDeriv_coeff, 𝓑           , Nat.choose_succ_self_right]
     ring
 
 noncomputable def iteratedPolynomialDiff (p : ℤ[X]) (steps : List ℤ) : ℤ[X] :=
@@ -4096,12 +4109,12 @@ theorem iteratedPolynomialDiff_top (p : ℤ[X]) (steps : List ℤ) (d : ℕ)
   induction steps generalizing p with
   | nil => simpa [iteratedPolynomialDiff] using hd
   | cons h t ih =>
-    have bound : p.natDegree ≤ (d+t.length)+1 := by simpa [Nat.add_assoc] using hd
+    have bound : p.natDegree ≤ (d+t.length)+1 := by simpa [𝓴            ] using hd
     obtain ⟨hdeg,hcoeff⟩ := polynomialDiff_top p h (d+t.length) bound
     obtain ⟨deg,coeff⟩ := ih (polynomialDiff h p) hdeg
     refine ⟨deg,?_⟩
     change (iteratedPolynomialDiff (polynomialDiff h p) t).coeff d = _
-    rw [coeff,hcoeff,List.length_cons,List.prod_cons,Nat.ascFactorial_succ]
+    rw [coeff,hcoeff,Ĳ               ,ĭ             ,Nat.ascFactorial_succ]
     rw [show d + (t.length + 1) = (d+t.length)+1 by omega]
     push_cast
     ring
@@ -4123,7 +4136,7 @@ theorem shiftPhase_fourier (p : ℤ[X]) (θ : AddCircle (1:ℝ)) (h x : ℤ) :
   rfl
 
 theorem shiftDom_Ico (a b h : ℤ) :
-    shiftDom (Finset.Ico a b) h = Finset.Ico (max a (a-h)) (min b (b-h)) := by
+    shiftDom (𝒽          a b) h = 𝒽          (max a (a-h)) (min b (b-h)) := by
   ext x
   simp [shiftDom]
   omega
@@ -4132,28 +4145,28 @@ private theorem fourier_nat_mul (m : ℤ) (θ : AddCircle (1:ℝ)) (j : ℕ) :
     fourier (m*(j:ℤ)) θ = (fourier m θ)^j := by
   induction j with
   | zero => simp
-  | succ j ih => simp only [Nat.cast_succ, mul_add, mul_one, fourier_add, ih, pow_succ]
+  | succ j ih => simp only [𝔪            , mul_add, mul_one, fourier_add, ih, pow_succ]
 
 private theorem linearPhase_sum (a b m c : ℤ) (θ : AddCircle (1:ℝ)) :
-    ∑ x ∈ Finset.Ico a b, fourier (m*x+c) θ =
-      fourier (m*a+c) θ * ∑ j ∈ Finset.range ((b-a).toNat), (fourier m θ)^j := by
-  rw [Finset.mul_sum]
-  apply Finset.sum_bij' (fun x _ => (x-a).toNat) (fun j _ => a+(j:ℤ))
+    ∑ x ∈ 𝒽          a b, fourier (m*x+c) θ =
+      fourier (m*a+c) θ * ∑ j ∈ 𝒲            ((b-a).toNat), (fourier m θ)^j := by
+  rw [𝒷             ]
+  apply 𝓧               (fun x _ => (x-a).toNat) (fun j _ => a+(j:ℤ))
   · intro x hx
-    simp only [Finset.mem_Ico] at hx
-    simp only [Finset.mem_range]
+    simp only [𝒴             ] at hx
+    simp only [𝓃               ]
     omega
   · intro j hj
-    simp only [Finset.mem_range] at hj
-    simp only [Finset.mem_Ico]
+    simp only [𝓃               ] at hj
+    simp only [𝒴             ]
     omega
   · intro x hx
-    simp only [Finset.mem_Ico] at hx
+    simp only [𝒴             ] at hx
     omega
   · intro j _
     omega
   · intro x hx
-    simp only [Finset.mem_Ico] at hx
+    simp only [𝒴             ] at hx
     rw [← fourier_nat_mul, ← fourier_add, Int.toNat_of_nonneg (by omega)]
     congr 2
     ring
@@ -4165,16 +4178,16 @@ noncomputable def geometricCap (P : ℕ) (θ : AddCircle (1:ℝ)) (m : ℤ) : �
 
 theorem linearPhase_bound (a b m c : ℤ) (P : ℕ) (hP : (b-a).toNat ≤ P)
     (θ : AddCircle (1:ℝ)) :
-    ‖∑ x ∈ Finset.Ico a b, fourier (m*x+c) θ‖ ≤ geometricCap P θ m := by
+    ‖∑ x ∈ 𝒽          a b, fourier (m*x+c) θ‖ ≤ geometricCap P θ m := by
   rw [linearPhase_sum, norm_mul, fourier_apply (n := m*a+c), Circle.norm_coe, one_mul]
   let z := fourier m θ
   have hz : ‖z‖ = 1 := Circle.norm_coe _
   let k := (b-a).toNat
-  have hsize : ‖∑ j ∈ Finset.range k, z^j‖ ≤ (P:ℝ) := calc
-    _ ≤ ∑ j ∈ Finset.range k, ‖z^j‖ := norm_sum_le _ _
+  have hsize : ‖∑ j ∈ 𝒲            k, z^j‖ ≤ (P:ℝ) := calc
+    _ ≤ ∑ j ∈ 𝒲            k, ‖z^j‖ := norm_sum_le _ _
     _ = (k:ℝ) := by simp [norm_pow,hz]
     _ ≤ _ := by exact_mod_cast hP
-  change ‖∑ j ∈ Finset.range k, z^j‖ ≤ if z=1 then (P:ℝ) else min (P:ℝ) (2/‖z-1‖)
+  change ‖∑ j ∈ 𝒲            k, z^j‖ ≤ if z=1 then (P:ℝ) else min (P:ℝ) (2/‖z-1‖)
   by_cases h1 : z=1
   · rw [if_pos h1]
     exact hsize
@@ -4194,18 +4207,18 @@ private theorem diffNorm_polynomial_bound (P : ℕ) (H : Finset ℤ) (θ : AddCi
     (r : ℕ) (p : ℤ[X]) (a b : ℤ) (hP : (b-a).toNat ≤ P) (m : List ℤ → ℤ)
     (hlin : ∀ t : List ℤ, t.length = r → ∃ c : ℤ, ∀ x : ℤ,
       (iteratedPolynomialDiff p t).eval x = m t*x+c) :
-    diffNorm H r (Finset.Ico a b) (fun x => fourier (p.eval x) θ) ≤
+    diffNorm H r (𝒽          a b) (fun x => fourier (p.eval x) θ) ≤
       shiftSum H r (fun t => geometricCap P θ (m t)) := by
   induction r generalizing p a b m with
   | zero =>
     obtain ⟨c,hc⟩ := hlin [] rfl
-    change ‖∑ x ∈ Finset.Ico a b, fourier (p.eval x) θ‖ ≤ geometricCap P θ (m [])
+    change ‖∑ x ∈ 𝒽          a b, fourier (p.eval x) θ‖ ≤ geometricCap P θ (m [])
     change ∀ x : ℤ, p.eval x = m []*x+c at hc
     simp_rw [hc]
     exact linearPhase_bound _ _ _ _ _ hP _
   | succ r ih =>
     change (∑ h ∈ H, _) ≤ ∑ h ∈ H, _
-    apply Finset.sum_le_sum
+    apply 𝒢                
     intro h _
     rw [shiftDom_Ico]
     have heq : shiftPhase (fun y => fourier (p.eval y) θ) h =
@@ -4220,25 +4233,25 @@ private theorem diffNorm_polynomial_bound (P : ℕ) (H : Finset ℤ) (θ : AddCi
 The terminal weight has frequency 5040 times the product of the six shifts. -/
 theorem seventh_power_weyl (P : ℕ) (θ : AddCircle (1:ℝ)) (a b : ℤ)
     (hP : (b-a).toNat ≤ P) :
-    ‖∑ x ∈ Finset.Ico a b, fourier (x^7) θ‖^64 ≤
-      (2*(P:ℝ))^57 * shiftSum (Finset.Ioo (-(P:ℤ)) (P:ℤ)) 6
+    ‖∑ x ∈ 𝒽          a b, fourier (x^7) θ‖^64 ≤
+      (2*(P:ℝ))^57 * shiftSum (𝔙          (-(P:ℤ)) (P:ℤ)) 6
         (fun t => geometricCap P θ (5040*t.prod)) := by
-  let H := Finset.Ioo (-(P:ℤ)) (P:ℤ)
+  let H := 𝔙          (-(P:ℤ)) (P:ℤ)
   let f := fun x : ℤ => fourier (x^7) θ
-  have cover : ∀ x ∈ Finset.Ico a b, ∀ y ∈ Finset.Ico a b, y-x ∈ H := by
+  have cover : ∀ x ∈ 𝒽          a b, ∀ y ∈ 𝒽          a b, y-x ∈ H := by
     intro x hx y hy
-    simp only [Finset.mem_Ico] at hx hy
-    simp only [H,Finset.mem_Ioo]
+    simp only [𝒴             ] at hx hy
+    simp only [H,𝕞             ]
     omega
   have hD := diffNorm_polynomial_bound P H θ 6 (X^7) a b hP
     (fun t => 5040*t.prod) sixth_polynomial_phase
   have hcard : (H.card:ℝ) ≤ 2*(P:ℝ) := by
-    have hc : H.card ≤ 2*P := by simp only [H,Int.card_Ioo]; omega
+    have hc : H.card ≤ 2*P := by simp only [H,𝕭           ]; omega
     exact_mod_cast hc
   have hnn (r : ℕ) (s : Finset ℤ) (g : ℤ → ℂ) : 0 ≤ diffNorm H r s g := by
     induction r generalizing s g with
     | zero => exact norm_nonneg _
-    | succ r ih => exact Finset.sum_nonneg fun h _ => ih _ _
+    | succ r ih => exact 𝓈                 fun h _ => ih _ _
   apply (sixth_weyl_difference f cover).trans
   apply mul_le_mul (pow_le_pow_left₀ (by positivity) hcard 57) _ (hnn ..) (by positivity)
   simpa [f] using hD
@@ -4253,26 +4266,26 @@ theorem chord_ge_nearest (m : ℤ) (α : ℝ) :
   let t := x-(k:ℝ)
   have hsmall : |t| ≤ 1/2 := abs_sub_round x
   have arg : |Real.pi*t| ≤ Real.pi/2 := by
-    rw [abs_mul,abs_of_pos Real.pi_pos]
-    nlinarith [mul_le_mul_of_nonneg_left hsmall Real.pi_pos.le]
-  have sine := Real.mul_abs_le_abs_sin arg
-  rw [abs_mul,abs_of_pos Real.pi_pos] at sine
+    rw [abs_mul,abs_of_pos 𝓍          ]
+    nlinarith [mul_le_mul_of_nonneg_left hsmall 𝓍.le          ]
+  have sine := ĝ                       arg
+  rw [abs_mul,abs_of_pos 𝓍          ] at sine
   have hpi : 2/Real.pi*(Real.pi*|t|) = 2*|t| := by field_simp
   rw [hpi] at sine
   have hphase : fourier m (α : AddCircle (1:ℝ)) =
-      Complex.exp (Complex.I * (((2 * Real.pi * t : ℝ)) : ℂ)) := by
+      𝒩           (Complex.I * (((2 * Real.pi * t : ℝ)) : ℂ)) := by
     rw [fourier_coe_apply]
-    have hper := Complex.exp_int_mul_two_pi_mul_I k
+    have hper := 𝔉                                k
     calc
-      _ = Complex.exp (Complex.I * (((2*Real.pi*t:ℝ)):ℂ) +
+      _ = 𝒩           (Complex.I * (((2*Real.pi*t:ℝ)):ℂ) +
             (k:ℂ) * (2*(Real.pi:ℂ)*Complex.I)) := by
         congr 1
         dsimp [t,x]
         push_cast
         ring
-      _ = _ := by rw [Complex.exp_add, hper, mul_one]
-  rw [hphase,Complex.norm_exp_I_mul_ofReal_sub_one, show 2*Real.pi*t/2 = Real.pi*t by ring,
-    Real.norm_eq_abs, abs_mul, abs_of_pos (by norm_num : (0:ℝ)<2)]
+      _ = _ := by rw [𝓖              , hper, mul_one]
+  rw [hphase,𝖉                                    , show 2*Real.pi*t/2 = Real.pi*t by ring,
+    𝓅               , abs_mul, abs_of_pos (by norm_num : (0:ℝ)<2)]
   change 4*|t| ≤ _
   linarith
 
@@ -4313,7 +4326,7 @@ private theorem split_divisor {k : ℕ} (b : Fin k → ℕ) (d : ℕ) (hd : d �
     ∃ v : Fin k → ℕ, (∀ j, v j ∣ b j) ∧ ∏ j, v j = d := by
   induction k generalizing d with
   | zero =>
-    have : d = 1 := Nat.eq_one_of_dvd_one (by simpa using hd)
+    have : d = 1 := 𝕀                     (by simpa using hd)
     exact ⟨fun _ => 1, fun _ => one_dvd _, by simpa using this.symm⟩
   | succ k ih =>
     rw [Fin.prod_univ_succ] at hd
@@ -4333,9 +4346,9 @@ theorem factor_matrix {r k : ℕ} (a : Fin r → ℕ) (b : Fin k → ℕ)
   | zero =>
     have hprod : ∏ j, b j = 1 := by simpa using heq.symm
     refine ⟨fun _ _ => 1, fun _ _ => Nat.zero_lt_one, fun i => i.elim0, fun j => ?_⟩
-    have hd : b j ∣ ∏ i, b i := Finset.dvd_prod_of_mem b (Finset.mem_univ j)
+    have hd : b j ∣ ∏ i, b i := 𝓸                      b (𝓂               j)
     rw [hprod] at hd
-    simp [Nat.eq_one_of_dvd_one hd]
+    simp [𝕀                     hd]
   | succ r ih =>
     rw [Fin.prod_univ_succ] at heq
     have hdiv : a 0 ∣ ∏ j, b j := ⟨_,heq.symm⟩
@@ -4351,7 +4364,7 @@ theorem factor_matrix {r k : ℕ} (a : Fin r → ℕ) (b : Fin k → ℕ)
       exact Nat.pos_of_mul_pos_left this
     have hrem : ∏ i : Fin r, a i.succ = ∏ j, w j := by
       simp_rw [hw] at heq
-      rw [Finset.prod_mul_distrib,hvprod] at heq
+      rw [𝖛                      ,hvprod] at heq
       exact Nat.eq_of_mul_eq_mul_left (ha 0) heq
     obtain ⟨M,hpos,hrow,hcol⟩ := ih (fun i => a i.succ) w (fun i => ha i.succ) hwpos hrem
     refine ⟨Fin.cons v M, fun i => Fin.cases hvpos hpos i, fun i => Fin.cases hvprod hrow i, fun j => ?_⟩
@@ -4359,7 +4372,7 @@ theorem factor_matrix {r k : ℕ} (a : Fin r → ℕ) (b : Fin k → ℕ)
 
 /-- The box of positive k-tuples with every coordinate bounded by X. -/
 def factorBox (k X : ℕ) : Finset (Fin k → ℕ) :=
-  Fintype.piFinset fun _ => Finset.Icc 1 X
+  𝒾                fun _ => 𝒰          1 X
 
 /-- The tuples in the box whose product is precisely m. -/
 def factorFiber (k X m : ℕ) : Finset (Fin k → ℕ) :=
@@ -4367,7 +4380,7 @@ def factorFiber (k X m : ℕ) : Finset (Fin k → ℕ) :=
 
 private theorem mem_factorFiber {k X m : ℕ} {a : Fin k → ℕ} :
     a ∈ factorFiber k X m ↔ (∀ i, 0 < a i ∧ a i ≤ X) ∧ ∏ i, a i = m := by
-  simp [factorFiber,factorBox,Fintype.mem_piFinset, Nat.one_le_iff_ne_zero,Nat.pos_iff_ne_zero]
+  simp [factorFiber,factorBox,𝒵                   , 𝔳                     ,𝕍                  ]
 
 /-- The square of the number of k-factor tuples is bounded by the number
 of k²-factor tuples. Each tuple pair has an encoding whose row and column
@@ -4388,24 +4401,24 @@ theorem factorFiber_square_le (k X m : ℕ) (hm : m ≤ X) :
     let w : Fin (k*k) → ℕ := fun t => g (finProdFinEquiv.symm t)
     have hprod : ∏ t, w t = m := calc
       _ = ∏ ij, g ij := finProdFinEquiv.symm.prod_comp g
-      _ = ∏ i, ∏ j, M i j := Fintype.prod_prod_type g
+      _ = ∏ i, ∏ j, M i j := 𝔟                      g
       _ = m := by simp_rw [hr]; exact ax.2
     have wp (t) : 0 < w t := hpos _ _
-    have mp : 0 < m := hprod ▸ Finset.prod_pos (fun t _ => wp t)
+    have mp : 0 < m := hprod ▸ 𝓨               (fun t _ => wp t)
     have hw : w ∈ factorFiber (k*k) X m := by
       refine mem_factorFiber.mpr ⟨fun t => ⟨wp t, ?_⟩,hprod⟩
-      have ht : w t ∣ ∏ i, w i := Finset.dvd_prod_of_mem w (Finset.mem_univ t)
+      have ht : w t ∣ ∏ i, w i := 𝓸                      w (𝓂               t)
       rw [hprod] at ht
-      exact (Nat.le_of_dvd mp ht).trans hm
+      exact (𝕨             mp ht).trans hm
     exact ⟨⟨w,hw⟩,by simpa only [w,Equiv.symm_apply_apply,g] using hr,
       by simpa only [w,Equiv.symm_apply_apply,g] using hc⟩
   choose pack row col using enc
-  have hinj : Function.Injective pack := by
+  have hinj : 𝓗                  pack := by
     intro u v h
     apply Prod.ext <;> apply Subtype.ext <;> funext i
     · rw [← row u i, h, row v i]
     · rw [← col u i, h, col v i]
-  simpa [A,B,sq] using Fintype.card_le_of_injective pack hinj
+  simpa [A,B,sq] using 𝔓                            pack hinj
 
 /-- Positive tuples whose product is at most X. -/
 def factorHyperbola (k X : ℕ) : Finset (Fin k → ℕ) :=
@@ -4418,84 +4431,84 @@ theorem factorHyperbola_card (k X : ℕ) :
   classical
   let S := factorHyperbola (k+1) X
   let tag (u : Fin (k+1) → ℕ) := fun j : Fin k => (u j.succ).log2
-  let T := Fintype.piFinset fun _ : Fin k => Finset.range (X.log2+1)
+  let T := 𝒾                fun _ : Fin k => 𝒲            (X.log2+1)
   have prop {u : Fin (k+1) → ℕ} (hu : u ∈ S) :
       (∀ i, 0 < u i ∧ u i ≤ X) ∧ ∏ i, u i ≤ X := by
-    simpa [S,factorHyperbola,factorBox,Fintype.mem_piFinset,
-      Nat.one_le_iff_ne_zero,Nat.pos_iff_ne_zero] using hu
+    simpa [S,factorHyperbola,factorBox,𝒵                   ,
+      𝔳                     ,𝕍                  ] using hu
   have maps : ∀ u ∈ S, tag u ∈ T := by
     intro u hu
-    apply Fintype.mem_piFinset.mpr
+    apply 𝒵.mpr                   
     intro j
-    rw [Finset.mem_range]
+    rw [𝓃               ]
     have hj := (prop hu).1 j.succ
     have hx : X ≠ 0 := by omega
     have hjne : u j.succ ≠ 0 := by omega
-    have hsmall := (Nat.le_log2 hjne).mp (le_rfl : (u j.succ).log2 ≤ _)
-    exact Nat.lt_succ_of_le ((Nat.le_log2 hx).mpr (hsmall.trans hj.2))
+    have hsmall := (𝓔           hjne).mp (le_rfl : (u j.succ).log2 ≤ _)
+    exact 𝓲                 ((𝓔           hx).mpr (hsmall.trans hj.2))
   have fiber (b : Fin k → ℕ) (_hb : b ∈ T) : (S.filter (fun u => tag u = b)).card ≤ X := by
     let w (j : Fin k) := 2^(b j)
     let W := ∏ j, w j
-    let bins : Fin (k+1) → Finset ℕ := Fin.cons (Finset.Icc 1 (X/W))
-      (fun j => Finset.Ico (w j) (2*w j))
-    have sub : S.filter (fun u => tag u=b) ⊆ Fintype.piFinset bins := by
+    let bins : Fin (k+1) → Finset ℕ := Fin.cons (𝒰          1 (X/W))
+      (fun j => 𝒽          (w j) (2*w j))
+    have sub : S.filter (fun u => tag u=b) ⊆ 𝒾                bins := by
       intro u hu
-      obtain ⟨mem,eq⟩ := Finset.mem_filter.mp hu
+      obtain ⟨mem,eq⟩ := 𝒦.mp                 hu
       have hu := prop mem
       have L (j : Fin k) : w j ≤ u j.succ ∧ u j.succ < 2*w j := by
         have tagj : (u j.succ).log2 = b j := congrFun eq j
         have hp := (hu.1 j.succ).1.ne'
-        have low := (Nat.le_log2 hp).mp tagj.ge
-        have high := (Nat.log2_lt hp).mp (Nat.lt_succ_of_le tagj.le)
+        have low := (𝓔           hp).mp tagj.ge
+        have high := (𝔘           hp).mp (𝓲                 tagj.le)
         exact ⟨low,by simpa [w,pow_succ,mul_comm] using high⟩
-      apply Fintype.mem_piFinset.mpr
+      apply 𝒵.mpr                   
       intro i
       refine Fin.cases ?_ (fun j => ?_) i
-      · change u 0 ∈ Finset.Icc 1 (X/W)
-        apply Finset.mem_Icc.mpr
+      · change u 0 ∈ 𝒰          1 (X/W)
+        apply 𝒻.mpr             
         refine ⟨(hu.1 0).1, (Nat.le_div_iff_mul_le ?_).mpr ?_⟩
-        · exact Finset.prod_pos fun _ _ => pow_pos (by decide) _
-        · have hW : W ≤ ∏ j : Fin k, u j.succ := Finset.prod_le_prod' (fun j _ => (L j).1)
+        · exact 𝓨               fun _ _ => pow_pos (by decide) _
+        · have hW : W ≤ ∏ j : Fin k, u j.succ := 𝔯                    (fun j _ => (L j).1)
           have ht := hu.2
           rw [Fin.prod_univ_succ] at ht
-          exact (Nat.mul_le_mul_left (u 0) hW).trans ht
-      · exact Finset.mem_Ico.mpr (L j)
+          exact (𝓘                   (u 0) hW).trans ht
+      · exact 𝒴.mpr              (L j)
     calc
-      _ ≤ (Fintype.piFinset bins).card := Finset.card_le_card sub
+      _ ≤ (𝒾                bins).card := 𝔴                   sub
       _ = (X/W)*W := by
-        rw [Fintype.card_piFinset,Fin.prod_univ_succ]
-        simp [bins,Nat.card_Icc,Nat.card_Ico,W,two_mul]
-      _ ≤ X := Nat.div_mul_le_self X W
-  have bound := Finset.card_le_mul_card_image_of_maps_to maps X fiber
-  simpa [T,S,Fintype.card_piFinset] using bound
+        rw [𝔥                    ,Fin.prod_univ_succ]
+        simp [bins,𝕬           ,𝔲           ,W,two_mul]
+      _ ≤ X := 𝔈                   X W
+  have bound := Ą                                        maps X fiber
+  simpa [T,S,𝔥                    ] using bound
 
 theorem sixth_divisor_second_moment (X : ℕ) :
-    ∑ m ∈ Finset.Icc 1 X, (factorFiber 6 X m).card^2 ≤ X*(X.log2+1)^35 := by
+    ∑ m ∈ 𝒰          1 X, (factorFiber 6 X m).card^2 ≤ X*(X.log2+1)^35 := by
   classical
-  have eq : (factorHyperbola 36 X).card = ∑ m ∈ Finset.Icc 1 X, (factorFiber 36 X m).card := by
+  have eq : (factorHyperbola 36 X).card = ∑ m ∈ 𝒰          1 X, (factorFiber 36 X m).card := by
     let val (u : Fin 36 → ℕ) := ∏ i, u i
-    have maps : Set.MapsTo val (factorHyperbola 36 X : Set (Fin 36 → ℕ)) (Finset.Icc 1 X : Set ℕ) := by
+    have maps : Set.MapsTo val (factorHyperbola 36 X : Set (Fin 36 → ℕ)) (𝒰          1 X : Set ℕ) := by
       intro u hu
-      have h := Finset.mem_filter.mp hu
-      apply Finset.mem_Icc.mpr
+      have h := 𝒦.mp                 hu
+      apply 𝒻.mpr             
       refine ⟨?_,h.2⟩
       change 0 < ∏ i, u i
-      apply Finset.prod_pos
+      apply 𝓨              
       intro i _
-      exact (Finset.mem_Icc.mp (Fintype.mem_piFinset.mp h.1 i)).1
-    rw [Finset.card_eq_sum_card_fiberwise maps]
-    apply Finset.sum_congr rfl
+      exact (𝒻.mp              (𝒵.mp                    h.1 i)).1
+    rw [ć                                 maps]
+    apply 𝒳                rfl
     intro m hm
     congr 1
     ext u
-    simp only [factorFiber,factorHyperbola,Finset.mem_filter,val]
-    have := (Finset.mem_Icc.mp hm).2
+    simp only [factorFiber,factorHyperbola,𝒦                ,val]
+    have := (𝒻.mp              hm).2
     aesop
   calc
-    _ ≤ ∑ m ∈ Finset.Icc 1 X, (factorFiber 36 X m).card := by
-      apply Finset.sum_le_sum
+    _ ≤ ∑ m ∈ 𝒰          1 X, (factorFiber 36 X m).card := by
+      apply 𝒢                
       intro m hm
-      exact factorFiber_square_le 6 X m (Finset.mem_Icc.mp hm).2
+      exact factorFiber_square_le 6 X m (𝒻.mp              hm).2
     _ = _ := eq.symm
     _ ≤ _ := factorHyperbola_card 35 X
 
@@ -4509,25 +4522,25 @@ namespace A252487Research
 
 private theorem shiftSum_prod_eq (r : ℕ) (H : Finset ℤ) (w : ℤ → ℝ) :
     shiftSum H r (fun t => w t.prod) =
-      ∑ u ∈ Fintype.piFinset (fun _ : Fin r => H), w (∏ i, u i) := by
+      ∑ u ∈ 𝒾                (fun _ : Fin r => H), w (∏ i, u i) := by
   classical
   induction r generalizing w with
-  | zero => simp [shiftSum,Fintype.piFinset]
+  | zero => simp [shiftSum,𝒾               ]
   | succ r ih =>
     change ∑ v ∈ H, shiftSum H r (fun t => w (v*t.prod)) = _
     have he (v : ℤ) : shiftSum H r (fun t => w (v*t.prod)) =
-        ∑ u ∈ Fintype.piFinset (fun _ : Fin r => H), w (v*∏ i, u i) := ih (fun z => w (v*z))
+        ∑ u ∈ 𝒾                (fun _ : Fin r => H), w (v*∏ i, u i) := ih (fun z => w (v*z))
     simp_rw [he]
-    rw [← Finset.sum_product']
+    rw [← 𝖕                  ]
     let join (p : ℤ × (Fin r → ℤ)) : Fin (r+1) → ℤ := Fin.cons p.1 p.2
     let split (f : Fin (r+1) → ℤ) : ℤ × (Fin r → ℤ) := (f 0,fun i => f i.succ)
-    apply Finset.sum_bij' (fun p _ => join p) (fun f _ => split f)
+    apply 𝓧               (fun p _ => join p) (fun f _ => split f)
     · intro p hp
-      obtain ⟨hv,ht⟩ := Finset.mem_product.mp hp
-      exact Fintype.mem_piFinset.mpr (fun i => Fin.cases hv (Fintype.mem_piFinset.mp ht) i)
+      obtain ⟨hv,ht⟩ := 𝓐.mp                  hp
+      exact 𝒵.mpr                    (fun i => Fin.cases hv (𝒵.mp                    ht) i)
     · intro f hf
-      have h := Fintype.mem_piFinset.mp hf
-      exact Finset.mem_product.mpr ⟨h 0,Fintype.mem_piFinset.mpr (fun i => h i.succ)⟩
+      have h := 𝒵.mp                    hf
+      exact 𝓐.mpr                  ⟨h 0,𝒵.mpr                    (fun i => h i.succ)⟩
     · intro p _
       simp [split,join]
     · intro f _
@@ -4537,7 +4550,7 @@ private theorem shiftSum_prod_eq (r : ℕ) (H : Finset ℤ) (w : ℤ → ℝ) :
       simp [join,Fin.prod_univ_succ]
 
 private noncomputable def signedBox (k P : ℕ) : Finset (Fin k → ℤ) :=
-  Fintype.piFinset fun _ => Finset.Ioo (-(P:ℤ)) (P:ℤ)
+  𝒾                fun _ => 𝔙          (-(P:ℤ)) (P:ℤ)
 
 private def absProd {k : ℕ} (u : Fin k → ℤ) := ∏ i, (u i).natAbs
 
@@ -4545,23 +4558,23 @@ private theorem zeroShift_count (k P : ℕ) (hP : 0 < P) :
     ((signedBox k P).filter (fun u => absProd u=0)).card ≤ k*(2*P)^(k-1) := by
   classical
   let S := signedBox k P
-  let H := Finset.Ioo (-(P:ℤ)) (P:ℤ)
+  let H := 𝔙          (-(P:ℤ)) (P:ℤ)
   let Z (i : Fin k) := S.filter (fun u => u i=0)
-  have cover : S.filter (fun u => absProd u=0) ⊆ Finset.univ.biUnion Z := by
+  have cover : S.filter (fun u => absProd u=0) ⊆ 𝒹.biUnion           Z := by
     intro u hu
-    obtain ⟨hs,hz⟩ := Finset.mem_filter.mp hu
-    obtain ⟨i,_,hi⟩ := Finset.prod_eq_zero_iff.mp hz
-    apply Finset.mem_biUnion.mpr
-    exact ⟨i,Finset.mem_univ _,Finset.mem_filter.mpr ⟨hs,by simpa using hi⟩⟩
+    obtain ⟨hs,hz⟩ := 𝒦.mp                 hu
+    obtain ⟨i,_,hi⟩ := 𝖜.mp                       hz
+    apply 𝖞.mpr                 
+    exact ⟨i,𝓂               _,𝒦.mpr                 ⟨hs,by simpa using hi⟩⟩
   have h0 : (0:ℤ) ∈ H := by simp [H]; omega
-  have hc : H.card ≤ 2*P := by simp only [H,Int.card_Ioo]; omega
+  have hc : H.card ≤ 2*P := by simp only [H,𝕭           ]; omega
   calc
-    _ ≤ (Finset.univ.biUnion Z).card := Finset.card_le_card cover
-    _ ≤ ∑ i : Fin k, (Z i).card := Finset.card_biUnion_le
+    _ ≤ (𝒹.biUnion           Z).card := 𝔴                   cover
+    _ ≤ ∑ i : Fin k, (Z i).card := Ĉ                     
     _ ≤ ∑ _i : Fin k, (2*P)^(k-1) := by
-      apply Finset.sum_le_sum
+      apply 𝒢                
       intro i _
-      have heq := Fintype.card_filter_piFinset_const_eq_of_mem H i h0
+      have heq := 𝖀                                            H i h0
       simpa [Z,S,signedBox,H] using heq.trans_le (pow_le_pow_left' hc _)
     _ = _ := by simp
 
@@ -4571,15 +4584,15 @@ private theorem signed_fiber_count (k P X m : ℕ) (hm : 0 < m) (hmX : m ≤ X) 
   classical
   let A := ↥((signedBox k P).filter (fun u => absProd u=m))
   have mem (u : A) : (fun i => (u.val i).natAbs) ∈ factorFiber k X m := by
-    have hp : absProd u.val = m := (Finset.mem_filter.mp u.prop).2
-    apply Finset.mem_filter.mpr
-    refine ⟨Fintype.mem_piFinset.mpr (fun i => ?_),hp⟩
+    have hp : absProd u.val = m := (𝒦.mp                 u.prop).2
+    apply 𝒦.mpr                
+    refine ⟨𝒵.mpr                    (fun i => ?_),hp⟩
     have dvd : (u.val i).natAbs ∣ m := by
-      exact (Finset.dvd_prod_of_mem (fun j => (u.val j).natAbs) (Finset.mem_univ i)).trans (dvd_of_eq hp)
-    exact Finset.mem_Icc.mpr ⟨Nat.pos_of_dvd_of_pos dvd hm,(Nat.le_of_dvd hm dvd).trans hmX⟩
+      exact (𝓸                      (fun j => (u.val j).natAbs) (𝓂               i)).trans (dvd_of_eq hp)
+    exact 𝒻.mpr              ⟨Nat.pos_of_dvd_of_pos dvd hm,(𝕨             hm dvd).trans hmX⟩
   let pack (u : A) : (Fin k → Bool) × ↥(factorFiber k X m) :=
     (fun i => decide (0 ≤ u.val i),⟨_,mem u⟩)
-  have inj : Function.Injective pack := by
+  have inj : 𝓗                  pack := by
     intro u v h
     apply Subtype.ext
     funext i
@@ -4588,44 +4601,44 @@ private theorem signed_fiber_count (k P X m : ℕ) (hm : 0 < m) (hmX : m ≤ X) 
       congrFun (congrArg Subtype.val (congrArg Prod.snd h)) i
     by_cases hu : 0 ≤ u.val i <;> by_cases hv : 0 ≤ v.val i <;>
       simp [hu,hv] at hc <;> omega
-  simpa [A] using Fintype.card_le_of_injective pack inj
+  simpa [A] using 𝔓                            pack inj
 
 private theorem signed_sum_bound (k P : ℕ) (hP : 0 < P) (w : ℕ → ℝ) (hw : ∀ m, 0 ≤ w m) :
     ∑ u ∈ signedBox k P, w (absProd u) ≤
       ((k*(2*P)^(k-1):ℕ):ℝ)*w 0 +
-      (2:ℝ)^k * ∑ m ∈ Finset.Icc 1 (P^k), ((factorFiber k (P^k) m).card:ℝ)*w m := by
+      (2:ℝ)^k * ∑ m ∈ 𝒰          1 (P^k), ((factorFiber k (P^k) m).card:ℝ)*w m := by
   classical
   let S := signedBox k P
   let X := P^k
-  have maps : ∀ u ∈ S, absProd u ∈ Finset.Icc 0 X := by
+  have maps : ∀ u ∈ S, absProd u ∈ 𝒰          0 X := by
     intro u hu
-    apply Finset.mem_Icc.mpr
-    refine ⟨Nat.zero_le _,?_⟩
+    apply 𝒻.mpr             
+    refine ⟨𝕃           _,?_⟩
     calc
       _ ≤ ∏ _i : Fin k, P := by
-        apply Finset.prod_le_prod'
+        apply 𝔯                   
         intro i _
-        have hi := Finset.mem_Ioo.mp (Fintype.mem_piFinset.mp hu i)
+        have hi := 𝕞.mp              (𝒵.mp                    hu i)
         omega
       _ = _ := by simp [X]
   let count (m : ℕ) := (S.filter (fun u => absProd u = m)).card
-  have heq : ∑ u ∈ S, w (absProd u) = ∑ m ∈ Finset.Icc 0 X, (count m:ℝ)* w m := by
-    rw [← Finset.sum_fiberwise_of_maps_to maps (fun u => w (absProd u))]
-    apply Finset.sum_congr rfl
+  have heq : ∑ u ∈ S, w (absProd u) = ∑ m ∈ 𝒰          0 X, (count m:ℝ)* w m := by
+    rw [← 𝔏                               maps (fun u => w (absProd u))]
+    apply 𝒳                rfl
     intro m _
     trans ∑ _u ∈ S.filter (fun u => absProd u=m), w m
-    · apply Finset.sum_congr rfl
+    · apply 𝒳                rfl
       intro u hu
-      rw [(Finset.mem_filter.mp hu).2]
+      rw [(𝒦.mp                 hu).2]
     · simp [count]
-  have hI : Finset.Icc 0 X = insert 0 (Finset.Icc 1 X) := by ext m; simp; omega
-  rw [heq, hI, Finset.sum_insert (by simp), Finset.mul_sum]
+  have hI : 𝒰          0 X = insert 0 (𝒰          1 X) := by ext m; simp; omega
+  rw [heq, hI, 𝓛                 (by simp), 𝒷             ]
   apply add_le_add
   · apply mul_le_mul_of_nonneg_right _ (hw 0)
     exact_mod_cast zeroShift_count k P hP
-  · apply Finset.sum_le_sum
+  · apply 𝒢                
     intro m hm
-    have hmem := Finset.mem_Icc.mp hm
+    have hmem := 𝒻.mp              hm
     have bound := signed_fiber_count k P X m hmem.1 hmem.2
     rw [← mul_assoc]
     apply mul_le_mul_of_nonneg_right _ (hw m)
@@ -4662,9 +4675,9 @@ theorem spacingCap_le_cap (P : ℕ) (x : ℝ) : spacingCap P x ≤ P := by
 with d₆ and nearest-integer weights on ordinary positive integers. -/
 theorem seventh_power_weyl_grouped (P : ℕ) (hP : 0 < P) (α : ℝ) (a b : ℤ)
     (hlen : (b-a).toNat ≤ P) :
-    ‖∑ x ∈ Finset.Ico a b, fourier (x^7) (α : AddCircle (1:ℝ))‖^64 ≤
+    ‖∑ x ∈ 𝒽          a b, fourier (x^7) (α : AddCircle (1:ℝ))‖^64 ≤
       (2*(P:ℝ))^57 * (6*(2*(P:ℝ))^5*P +
-        64*∑ m ∈ Finset.Icc 1 (P^6), ((factorFiber 6 (P^6) m).card:ℝ) *
+        64*∑ m ∈ 𝒰          1 (P^6), ((factorFiber 6 (P^6) m).card:ℝ) *
           spacingCap P ((5040*m:ℕ)*α)) := by
   apply (seventh_power_weyl P (α : AddCircle (1:ℝ)) a b hlen).trans
   apply mul_le_mul_of_nonneg_left _ (by positivity)
@@ -4675,11 +4688,11 @@ theorem seventh_power_weyl_grouped (P : ℕ) (hP : 0 < P) (α : ℝ) (a b : ℤ)
   rw [shiftSum_prod_eq 6 _ (fun z => geometricCap P (α:AddCircle (1:ℝ)) (5040*z))]
   calc
     _ ≤ ∑ u ∈ S, w (absProd u) := by
-      apply Finset.sum_le_sum
+      apply 𝒢                
       intro u _
       let z := ∏ i, u i
-      have hz : z.natAbs = absProd u := map_prod Int.natAbsHom u Finset.univ
-      have hnat : (absProd u:ℤ) = |z| := by rw [← hz,Int.natCast_natAbs]
+      have hz : z.natAbs = absProd u := map_prod Int.natAbsHom u 𝒹          
+      have hnat : (absProd u:ℤ) = |z| := by rw [← hz,𝕗                 ]
       have hg : geometricCap P (α:AddCircle (1:ℝ)) (5040*z) =
           geometricCap P (α:AddCircle (1:ℝ)) (5040*(absProd u:ℤ)) := by
         rw [hnat]
@@ -4687,7 +4700,7 @@ theorem seventh_power_weyl_grouped (P : ℕ) (hP : 0 < P) (α : ℝ) (a b : ℤ)
         · rw [abs_of_nonneg h]
         · rw [abs_of_neg h, mul_neg, geometricCap_neg]
       apply hg.trans_le
-      simpa only [w,Nat.cast_mul,Nat.cast_ofNat,Int.cast_mul,Int.cast_ofNat,Int.cast_natCast] using
+      simpa only [w,𝓣           ,𝓏             ,Int.cast_mul,Int.cast_ofNat,Int.cast_natCast] using
         geometricCap_le_spacingCap P α (5040*(absProd u:ℤ))
     _ ≤ _ := by
       rw [w0] at sum_bound
@@ -4697,36 +4710,36 @@ theorem seventh_power_weyl_grouped (P : ℕ) (hP : 0 < P) (α : ℝ) (a b : ℤ)
 /-- Cauchy-Schwarz and the divisor moment remove multiplicities, leaving only
 one ordinary spacing sum. -/
 theorem weighted_divisor_cauchy (Y P : ℕ) (α : ℝ) :
-    (∑ m ∈ Finset.Icc 1 Y, ((factorFiber 6 Y m).card:ℝ) *
+    (∑ m ∈ 𝒰          1 Y, ((factorFiber 6 Y m).card:ℝ) *
        spacingCap P ((5040*m:ℕ)*α))^2 ≤
      ((Y:ℝ)*((Y.log2:ℝ)+1)^35) *
-       ((P:ℝ)* ∑ z ∈ Finset.Icc 1 (5040*Y), spacingCap P (z*α)) := by
+       ((P:ℝ)* ∑ z ∈ 𝒰          1 (5040*Y), spacingCap P (z*α)) := by
   classical
-  let s := Finset.Icc 1 Y
+  let s := 𝒰          1 Y
   let B (m : ℕ) := spacingCap P ((m:ℝ)*α)
   have elem (m : ℕ) : B m^2 ≤ P*B m := by
     rw [sq]
     exact mul_le_mul_of_nonneg_right (spacingCap_le_cap _ _) (spacingCap_nonneg _ _)
-  have push : ∑ m ∈ s, B (5040*m) ≤ ∑ z ∈ Finset.Icc 1 (5040*Y), B z := by
+  have push : ∑ m ∈ s, B (5040*m) ≤ ∑ z ∈ 𝒰          1 (5040*Y), B z := by
     let g (x:ℕ) := 5040*x
-    have inj : Set.InjOn g (s:Set ℕ) := by intro x _ y _ h; dsimp [g] at h; omega
-    have sub : s.image g ⊆ Finset.Icc 1 (5040*Y) := by
+    have inj : 𝕯         g (s:Set ℕ) := by intro x _ y _ h; dsimp [g] at h; omega
+    have sub : s.image g ⊆ 𝒰          1 (5040*Y) := by
       intro z hz
-      obtain ⟨x,hx,rfl⟩ := Finset.mem_image.mp hz
-      have := Finset.mem_Icc.mp hx
-      apply Finset.mem_Icc.mpr
+      obtain ⟨x,hx,rfl⟩ := 𝖝.mp                hz
+      have := 𝒻.mp              hx
+      apply 𝒻.mpr             
       dsimp [g]
       omega
-    rw [← Finset.sum_image inj]
-    exact Finset.sum_le_sum_of_subset_of_nonneg sub (fun z _ _ => spacingCap_nonneg _ _)
+    rw [← 𝕓                inj]
+    exact 𝓓                                     sub (fun z _ _ => spacingCap_nonneg _ _)
   have bd : ∑ m ∈ s, ((factorFiber 6 Y m).card:ℝ)^2 ≤ (Y:ℝ)*((Y.log2:ℝ)+1)^35 := by
     exact_mod_cast sixth_divisor_second_moment Y
-  have be : ∑ m ∈ s, B (5040*m)^2 ≤ P * ∑ z ∈ Finset.Icc 1 (5040*Y), B z := calc
-    _ ≤ ∑ m ∈ s, (P:ℝ)*B (5040*m) := Finset.sum_le_sum fun m _ => elem _
-    _ = _ := (Finset.mul_sum ..).symm
+  have be : ∑ m ∈ s, B (5040*m)^2 ≤ P * ∑ z ∈ 𝒰          1 (5040*Y), B z := calc
+    _ ≤ ∑ m ∈ s, (P:ℝ)*B (5040*m) := 𝒢                 fun m _ => elem _
+    _ = _ := (𝒷              ..).symm
     _ ≤ _ := mul_le_mul_of_nonneg_left push (by positivity)
-  exact (Finset.sum_mul_sq_le_sq_mul_sq s (fun m => ((factorFiber 6 Y m).card:ℝ))
-    (fun m => B (5040*m))).trans (mul_le_mul bd be (Finset.sum_nonneg fun _ _ => sq_nonneg _) (by positivity))
+  exact (𝔑                              s (fun m => ((factorFiber 6 Y m).card:ℝ))
+    (fun m => B (5040*m))).trans (mul_le_mul bd be (𝓈                 fun _ _ => sq_nonneg _) (by positivity))
 
 end A252487Research
 
@@ -4744,10 +4757,10 @@ private noncomputable def slot (q : ℕ) (α : ℝ) (m : ℕ) : ℕ :=
 
 private theorem block_gap {q m n : ℕ} (hq : 0 < q) (hb : (2*m)/q = (2*n)/q) :
     |(m:ℝ)-n| < (q:ℝ)/2 := by
-  have hm := Nat.mod_add_div (2*m) q
-  have hn := Nat.mod_add_div (2*n) q
-  have hm' := Nat.mod_lt (2*m) hq
-  have hn' := Nat.mod_lt (2*n) hq
+  have hm := 𝔚               (2*m) q
+  have hn := 𝔚               (2*n) q
+  have hm' := 𝔞          (2*m) hq
+  have hn' := 𝔞          (2*n) hq
   rw [hb] at hm
   have h1 : (2:ℤ)*m < 2*n+q := by omega
   have h2 : (2:ℤ)*n < 2*m+q := by omega
@@ -4760,10 +4773,10 @@ private theorem slot_gap {q m n : ℕ} (α : ℝ) (hq : 0<q)
     (hs : (0 ≤ spacingResidual α m) ↔ 0 ≤ spacingResidual α n)
     (hc : slot q α m = slot q α n) :
     (q:ℝ)*|spacingResidual α m - spacingResidual α n| < 1/2 := by
-  have qm := Nat.floor_le (show 0 ≤ 2*(q:ℝ)*|spacingResidual α m| by positivity)
-  have qn := Nat.floor_le (show 0 ≤ 2*(q:ℝ)*|spacingResidual α n| by positivity)
-  have m1 := Nat.lt_floor_add_one (2*(q:ℝ)*|spacingResidual α m|)
-  have n1 := Nat.lt_floor_add_one (2*(q:ℝ)*|spacingResidual α n|)
+  have qm := 𝔱            (show 0 ≤ 2*(q:ℝ)*|spacingResidual α m| by positivity)
+  have qn := 𝔱            (show 0 ≤ 2*(q:ℝ)*|spacingResidual α n| by positivity)
+  have m1 := 𝕆                    (2*(q:ℝ)*|spacingResidual α m|)
+  have n1 := 𝕆                    (2*(q:ℝ)*|spacingResidual α n|)
   change (slot q α m:ℝ) ≤ _ at qm
   change (slot q α n:ℝ) ≤ _ at qn
   change _ < (slot q α m:ℝ)+1 at m1
@@ -4810,7 +4823,7 @@ private theorem phase_tag_injective {a : ℤ} {q : ℕ} {α : ℝ} (hq : 0<q)
   have hdvd := cop.dvd_of_dvd_mul_left vz
   have absd : d.natAbs < (q:ℤ).natAbs := by
     have h1 : |d| < (q:ℤ) := by exact_mod_cast (show |(d:ℝ)| < q by linarith)
-    simpa only [Int.natAbs_natCast, ← Int.natCast_natAbs, Nat.cast_lt] using h1
+    simpa only [Int.natAbs_natCast, ← 𝕗                 , Nat.cast_lt] using h1
   have := Int.eq_zero_of_dvd_of_natAbs_lt_natAbs hdvd absd
   dsimp [d] at this
   omega
@@ -4819,12 +4832,12 @@ private theorem phase_tag_injective {a : ℤ} {q : ℕ} {α : ℝ} (hq : 0<q)
 The integer q need only be positive. -/
 theorem rational_spacing (P X q : ℕ) (a : ℤ) (α : ℝ) (hq : 0 < q)
     (cop : IsCoprime (q:ℤ) a) (approx : |q*α-a| ≤ 1/(q:ℝ)) :
-    ∑ m ∈ Finset.Icc 1 X, spacingCap P (m*α) ≤
-      4*((X:ℝ)/q+1)*(P+q*(1+Real.log q)) := by
+    ∑ m ∈ 𝒰          1 X, spacingCap P (m*α) ≤
+      4*((X:ℝ)/q+1)*(P+q*(1+𝓵        q)) := by
   classical
-  let S := Finset.Icc 1 X
+  let S := 𝒰          1 X
   let blocks := (2*X)/q+1
-  let T := Finset.range blocks ×ˢ ((Finset.univ : Finset Bool) ×ˢ Finset.Icc 0 q)
+  let T := 𝒲            blocks ×ˢ ((𝒹           : Finset Bool) ×ˢ 𝒰          0 q)
   let tag (m:ℕ) : ℕ × Bool × ℕ :=
     ((2*m)/q,decide (0 ≤ spacingResidual α m),slot q α m)
   let W (j : ℕ) : ℝ := if j=0 then P else (q:ℝ)/j
@@ -4832,28 +4845,28 @@ theorem rational_spacing (P X q : ℕ) (a : ℤ) (α : ℝ) (hq : 0 < q)
   have nw (j : ℕ) : 0 ≤ W j := by dsimp [W]; split_ifs <;> positivity
   have maps : ∀ m ∈ S, tag m ∈ T := by
     intro m hm
-    have hmx := (Finset.mem_Icc.mp hm).2
-    apply Finset.mem_product.mpr
-    refine ⟨Finset.mem_range.mpr (Nat.lt_succ_of_le (Nat.div_le_div_right (by omega))),?_⟩
-    apply Finset.mem_product.mpr
-    refine ⟨Finset.mem_univ _,Finset.mem_Icc.mpr ⟨Nat.zero_le _,?_⟩⟩
+    have hmx := (𝒻.mp              hm).2
+    apply 𝓐.mpr                 
+    refine ⟨𝓃.mpr                (𝓲                 (Nat.div_le_div_right (by omega))),?_⟩
+    apply 𝓐.mpr                 
+    refine ⟨𝓂               _,𝒻.mpr              ⟨𝕃           _,?_⟩⟩
     have sm : |spacingResidual α m| ≤ 1/2 := abs_sub_round _
     have bound : 2*(q:ℝ)*|spacingResidual α m| ≤ q := by
       nlinarith [mul_le_mul_of_nonneg_left sm qr.le]
     simpa [slot,tag] using Nat.floor_mono bound
-  have inj : Set.InjOn tag (S : Set ℕ) := by
+  have inj : 𝕯         tag (S : Set ℕ) := by
     intro m _ n _ h
     apply phase_tag_injective hq cop approx (congrArg Prod.fst h) _ (congrArg (fun p => p.2.2) h)
     have hc : decide (0 ≤ spacingResidual α m) = decide (0 ≤ spacingResidual α n) := congrArg (fun p => p.2.1) h
     by_cases hm : 0 ≤ spacingResidual α m <;> by_cases hn : 0 ≤ spacingResidual α n <;> simp_all only [decide_true,decide_false,iff_self,Bool.false_eq_true,Bool.true_eq_false]
   have term (m:ℕ) : spacingCap P (m*α) ≤ W (slot q α m) := by
     have hdnn : 0 ≤ nearestDist (m*α) := abs_nonneg _
-    have flo := Nat.floor_le (show 0 ≤ 2*(q:ℝ)*|spacingResidual α m| by positivity)
+    have flo := 𝔱            (show 0 ≤ 2*(q:ℝ)*|spacingResidual α m| by positivity)
     change (slot q α m:ℝ) ≤ 2*(q:ℝ)*nearestDist (m*α) at flo
     by_cases h0 : slot q α m = 0
     · simp only [W,h0,if_true,spacingCap]
       split_ifs <;> first | exact le_rfl | exact min_le_left _ _
-    · have hslot : (0:ℝ)<slot q α m := by exact_mod_cast Nat.pos_of_ne_zero h0
+    · have hslot : (0:ℝ)<slot q α m := by exact_mod_cast 𝓮                  h0
       have hd : 0 < nearestDist (m*α) := by
         by_contra! h
         have := le_antisymm h hdnn
@@ -4863,36 +4876,36 @@ theorem rational_spacing (P X q : ℕ) (a : ℤ) (α : ℝ) (hq : 0 < q)
       apply (min_le_right _ _).trans
       apply (div_le_div_iff₀ (by positivity) hslot).mpr
       linarith
-  have cells : ∑ j ∈ Finset.Icc 0 q, W j ≤ P+q*(1+Real.log q) := by
-    have hI : Finset.Icc 0 q = insert 0 (Finset.Icc 1 q) := by ext i; simp; omega
-    rw [hI,Finset.sum_insert (by simp)]
+  have cells : ∑ j ∈ 𝒰          0 q, W j ≤ P+q*(1+𝓵        q) := by
+    have hI : 𝒰          0 q = insert 0 (𝒰          1 q) := by ext i; simp; omega
+    rw [hI,𝓛                 (by simp)]
     change (if (0:ℕ)=0 then (P:ℝ) else _) + _ ≤ _
     simp only [if_true,add_le_add_iff_left]
-    have frac : ∑ j ∈ Finset.Icc 1 q, W j = (q:ℝ) * (harmonic q:ℝ) := by
-      rw [harmonic_eq_sum_Icc,Rat.cast_sum,Finset.mul_sum]
-      apply Finset.sum_congr rfl
+    have frac : ∑ j ∈ 𝒰          1 q, W j = (q:ℝ) * (harmonic q:ℝ) := by
+      rw [harmonic_eq_sum_Icc,Rat.cast_sum,𝒷             ]
+      apply 𝒳                rfl
       intro j hj
-      have hjp := (Finset.mem_Icc.mp hj).1
+      have hjp := (𝒻.mp              hj).1
       simp [W,show j ≠ 0 by omega,div_eq_mul_inv]
     rw [frac]
     exact mul_le_mul_of_nonneg_left (harmonic_le_one_add_log q) qr.le
   have count : (blocks:ℝ) ≤ 2*(X:ℝ)/q+1 := by
-    have h := Nat.div_mul_le_self (2*X) q
+    have h := 𝔈                   (2*X) q
     have hn : ((2*X/q:ℕ):ℝ) * ↑q ≤ 2*(X:ℝ) := by exact_mod_cast h
     simpa [blocks] using add_le_add_right ((le_div_iff₀ qr).mpr hn) 1
-  have non : 0 ≤ (P:ℝ)+q*(1+Real.log q) := by
-    have hlog := Real.log_nonneg (show 1 ≤ (q:ℝ) by exact_mod_cast hq)
+  have non : 0 ≤ (P:ℝ)+q*(1+𝓵        q) := by
+    have hlog := ğ               (show 1 ≤ (q:ℝ) by exact_mod_cast hq)
     positivity
   calc
-    _ ≤ ∑ m ∈ S, W (tag m).2.2 := Finset.sum_le_sum fun m _ => term m
-    _ = ∑ t ∈ S.image tag, W t.2.2 := (Finset.sum_image (f := fun t : ℕ × Bool × ℕ => W t.2.2) inj).symm
-    _ ≤ ∑ t ∈ T, W t.2.2 := Finset.sum_le_sum_of_subset_of_nonneg
-      (Finset.image_subset_iff.mpr maps) (fun t _ _ => nw _)
-    _ = (blocks:ℝ)*2*∑ j ∈ Finset.Icc 0 q, W j := by
-      simp [T,Finset.sum_product, mul_assoc,two_mul]
+    _ ≤ ∑ m ∈ S, W (tag m).2.2 := 𝒢                 fun m _ => term m
+    _ = ∑ t ∈ S.image tag, W t.2.2 := (𝕓                (f := fun t : ℕ × Bool × ℕ => W t.2.2) inj).symm
+    _ ≤ ∑ t ∈ T, W t.2.2 := 𝓓                                    
+      (Ā.mpr                       maps) (fun t _ _ => nw _)
+    _ = (blocks:ℝ)*2*∑ j ∈ 𝒰          0 q, W j := by
+      simp [T,𝖖                 , mul_assoc,two_mul]
       ring
     _ ≤ _ := by
-      apply mul_le_mul _ cells (Finset.sum_nonneg fun _ _ => nw _) (by positivity)
+      apply mul_le_mul _ cells (𝓈                 fun _ _ => nw _) (by positivity)
       rw [mul_div_assoc] at count
       linarith
 
@@ -4917,8 +4930,8 @@ private theorem minor_margins (e : ℕ) (he : 3600000 ≤ e) :
     norm_num
   refine ⟨by omega,?_,?_⟩
   · rw [← pow_mul, ← pow_mul, ← pow_add, ← pow_add]
-    exact Nat.pow_le_pow_right (by decide) (by omega)
-  · exact Nat.pow_le_pow_right (by decide) (by omega)
+    exact 𝒯                    (by decide) (by omega)
+  · exact 𝒯                    (by decide) (by omega)
 
 private theorem approx_algebra (p q K A : ℝ) (hp : 1 ≤ p) (hA : 1 ≤ A) (hK : 0<K)
     (hkq : K≤q) (hkp : K≤p) (hbig : q*K≤2*p^7) :
@@ -4964,14 +4977,14 @@ private theorem spacing_normalize (P q K A : ℕ) (a : ℤ) (α : ℝ)
     (qpos : 0<q) (cop : IsCoprime (q:ℤ) a) (approx : |q*α-a| ≤ 1/(q:ℝ))
     (hP : (1:ℝ)≤P) (hA : (1:ℝ)≤A) (hK : (0:ℝ)<K)
     (hkq' : (K:ℝ)≤q) (hkp' : (K:ℝ)≤P) (hqhi' : (q:ℝ)*K ≤ 2*(P:ℝ)^7)
-    (hlog : 1+Real.log q ≤ (A:ℝ)) :
-    (∑ z ∈ Finset.Icc 1 (5040*P^6 : ℕ), spacingCap P ((z:ℝ)*α)) * K ≤ 65536*(P:ℝ)^7*A := by
+    (hlog : 1+𝓵        q ≤ (A:ℝ)) :
+    (∑ z ∈ 𝒰          1 (5040*P^6 : ℕ), spacingCap P ((z:ℝ)*α)) * K ≤ 65536*(P:ℝ)^7*A := by
   have castX : ((5040*P^6:ℕ):ℝ) = 5040*(P:ℝ)^6 := by push_cast; ring
   have ht := rational_spacing P (5040*P^6) q a α qpos cop approx
   rw [castX] at ht
   have nonc : (0:ℝ) ≤ 4*(5040*(P:ℝ)^6/q+1) := by positivity
-  have hnext := enlarge_spacing _ (4*(5040*(P:ℝ)^6/q+1)) P q (1+Real.log q) A
-    ht nonc (Nat.cast_nonneg _) hlog
+  have hnext := enlarge_spacing _ (4*(5040*(P:ℝ)^6/q+1)) P q (1+𝓵        q) A
+    ht nonc (𝒱               _) hlog
   exact (mul_le_mul_of_nonneg_right hnext hK.le).trans
     (approx_algebra P q K A hP hA hK hkq' hkp' hqhi')
 
@@ -5005,7 +5018,7 @@ theorem minor_weyl_pointwise (P q : ℕ) (a : ℤ) (α : ℝ) (lo hi : ℤ)
     (hlarge : 3600000 ≤ P.log2) (hlen : (hi-lo).toNat ≤ P)
     (cop : IsCoprime (q:ℤ) a) (approx : |q*α-a| ≤ 1/(q:ℝ))
     (qlo : 2^(P.log2/4) ≤ q) (qhi : q*2^(P.log2/4) ≤ 2*P^7) :
-    ‖∑ x ∈ Finset.Ico lo hi, fourier (x^7) (α : AddCircle (1:ℝ))‖^64 *
+    ‖∑ x ∈ 𝒽          lo hi, fourier (x^7) (α : AddCircle (1:ℝ))‖^64 *
       (2:ℝ)^(P.log2/10) ≤ (P:ℝ)^64 := by
   let e := P.log2
   let A : ℕ := 2^(e/1000)
@@ -5017,13 +5030,13 @@ theorem minor_weyl_pointwise (P q : ℕ) (a : ℤ) (α : ℝ) (lo hi : ℤ)
     have pz : P=0 := by omega
     rw [pz] at hlarge
     exact (by decide : ¬ 3600000 ≤ Nat.log2 0) hlarge
-  have eLo : 2^e ≤ P := (Nat.le_log2 pp.ne').mp le_rfl
-  have eHi : P < 2^(e+1) := (Nat.log2_lt pp.ne').mp (Nat.lt_succ_self _)
+  have eLo : 2^e ≤ P := (𝓔           pp.ne').mp le_rfl
+  have eHi : P < 2^(e+1) := (𝔘           pp.ne').mp (𝕠                _)
   have kpos : 0<K := pow_pos (by decide) _
   have apos : 0<A := pow_pos (by decide) _
   have bpos : 0<B := pow_pos (by decide) _
   have hkq : K≤q := qlo
-  have hkp : K≤P := (Nat.pow_le_pow_right (by decide : 0<2) (Nat.div_le_self e 4)).trans eLo
+  have hkp : K≤P := (𝒯                    (by decide : 0<2) (𝕤               e 4)).trans eLo
   have qpos := kpos.trans_le hkq
   obtain ⟨size,budget,hbe⟩ := minor_margins e he
   have hbp : B≤P := hbe.trans eLo
@@ -5031,36 +5044,36 @@ theorem minor_weyl_pointwise (P q : ℕ) (a : ℤ) (α : ℝ) (lo hi : ℤ)
     have hhi : P^6 < 2^((e+1)*6) := by
       rw [pow_mul]
       exact Nat.pow_lt_pow_left eHi (by decide)
-    have hlog := (Nat.log2_lt (pow_ne_zero 6 pp.ne')).mpr hhi
+    have hlog := (𝔘           (pow_ne_zero 6 pp.ne')).mpr hhi
     dsimp [A]; omega
   have qbound : q ≤ 2*P^7 := by
-    have hh : q ≤ q*K := Nat.le_mul_of_pos_right q kpos
+    have hh : q ≤ q*K := 𝔮                       q kpos
     exact hh.trans qhi
   have qbin : q ≤ 2^(7*(e+1)+1) := calc
     _ ≤ 2*P^7 := qbound
     _ ≤ 2*(2^(e+1))^7 := by gcongr
-    _ = _ := by rw [← pow_mul,pow_succ, Nat.mul_comm (e+1) 7, Nat.mul_comm]
-  have hlog : 1+Real.log q ≤ (A:ℝ) := by
+    _ = _ := by rw [← pow_mul,pow_succ, 𝓼            (e+1) 7, 𝓼           ]
+  have hlog : 1+𝓵        q ≤ (A:ℝ) := by
     have qb : (q:ℝ) ≤ (2:ℝ)^(7*(e+1)+1) := by exact_mod_cast qbin
-    have h := Real.log_le_log (by exact_mod_cast qpos) qb
-    rw [Real.log_pow] at h
-    have h2 : Real.log 2 ≤ 1 := by
-      linarith [Real.log_le_sub_one_of_pos (by norm_num : (0:ℝ)<2)]
+    have h := ġ               (by exact_mod_cast qpos) qb
+    rw [Ğ           ] at h
+    have h2 : 𝓵        2 ≤ 1 := by
+      linarith [Ġ                          (by norm_num : (0:ℝ)<2)]
     have hs : 7*(e+1)+2 ≤ A := by dsimp [A]; omega
     have hmul := mul_le_mul_of_nonneg_left h2 (by positivity : (0:ℝ)≤((7*(e+1)+1:ℕ):ℝ))
-    exact le_trans (by exact_mod_cast (show (1:ℝ)+Real.log q ≤ ((7*(e+1)+2:ℕ):ℝ) by
+    exact le_trans (by exact_mod_cast (show (1:ℝ)+𝓵        q ≤ ((7*(e+1)+2:ℕ):ℝ) by
       push_cast at h hmul ⊢; linarith)) (by exact_mod_cast hs)
-  let D : ℝ := ∑ m ∈ Finset.Icc 1 (P^6), ((factorFiber 6 (P^6) m).card:ℝ) *
+  let D : ℝ := ∑ m ∈ 𝒰          1 (P^6), ((factorFiber 6 (P^6) m).card:ℝ) *
         spacingCap P ((5040*m:ℕ)*α)
-  let T : ℝ := ∑ z ∈ Finset.Icc 1 (5040*P^6 : ℕ), spacingCap P ((z:ℝ)*α)
+  let T : ℝ := ∑ z ∈ 𝒰          1 (5040*P^6 : ℕ), spacingCap P ((z:ℝ)*α)
   have dpos : 0≤D := by
     dsimp only [D]
-    apply Finset.sum_nonneg
+    apply 𝓈                
     intro m _
-    exact mul_nonneg (Nat.cast_nonneg _) (spacingCap_nonneg _ _)
+    exact mul_nonneg (𝒱               _) (spacingCap_nonneg _ _)
   have tpos : 0≤T := by
     dsimp only [T]
-    apply Finset.sum_nonneg
+    apply 𝓈                
     intro z _
     exact spacingCap_nonneg _ _
   have hK : (0:ℝ)<K := by exact_mod_cast kpos
@@ -5076,17 +5089,17 @@ theorem minor_weyl_pointwise (P q : ℕ) (a : ℤ) (α : ℝ) (lo hi : ℤ)
     change D^2 ≤ ((P^6:ℕ):ℝ)*(((P^6).log2:ℝ)+1)^35*((P:ℝ)*T) at h
     push_cast at h
     have hbl : ((P^6).log2:ℝ)+1 ≤ A := by exact_mod_cast bd
-    exact combine_cauchy P A T K D (((P^6).log2:ℝ)+1) (Nat.cast_nonneg _) (Nat.cast_nonneg _)
-      tpos hK.le (add_nonneg (Nat.cast_nonneg _) zero_le_one) hbl h ts
+    exact combine_cauchy P A T K D (((P^6).log2:ℝ)+1) (𝒱               _) (𝒱               _)
+      tpos hK.le (add_nonneg (𝒱               _) zero_le_one) hbl h ts
   have hbu : 65536*(A:ℝ)^36*(B:ℝ)^2 ≤ K := by exact_mod_cast budget
-  have dB := divisor_weight_small P A B K D hP hA (Nat.cast_pos.mpr bpos) hK dpos hbu ds
+  have dB := divisor_weight_small P A B K D hP hA (𝔒.mpr            bpos) hK dpos hbu ds
   have f := seventh_power_weyl_grouped P pp α lo hi hlen
   change _ ≤ (2*(P:ℝ))^57*(6*(2*(P:ℝ))^5*P+64*D) at f
   have hbp' : (B:ℝ) ≤ P := Nat.cast_le.mpr hbp
   have bscale : (B:ℝ) = (2:ℝ)^(e/10)*2^80 := by
     change ((2^(e/10+80):ℕ):ℝ) = _
-    rw [Nat.cast_pow,Nat.cast_ofNat,pow_add]
-  exact finish_point P B ((2:ℝ)^(e/10)) D _ (Nat.cast_nonneg _) (Nat.cast_nonneg _)
+    rw [𝓆           ,𝓏             ,pow_add]
+  exact finish_point P B ((2:ℝ)^(e/10)) D _ (𝒱               _) (𝒱               _)
     bscale hbp' dB f
 
 end A252487Research
@@ -5100,8 +5113,8 @@ namespace A252487Research
 /-- Consecutive seventh powers on a range starting at X are more than X^6 apart. -/
 private theorem seventh_gap {X x y : ℕ} (hx : X ≤ x) (hxy : x < y) :
     x^7 + X^6 < y^7 := by
-  have hpow : X^6 ≤ x^6 := Nat.pow_le_pow_left hx 6
-  have hstep : (x+1)^7 ≤ y^7 := Nat.pow_le_pow_left hxy 7
+  have hpow : X^6 ≤ x^6 := 𝒿                   hx 6
+  have hstep : (x+1)^7 ≤ y^7 := 𝒿                   hxy 7
   calc
     x^7 + X^6 ≤ x^7 + x^6 := by omega
     _ < (x+1)^7 := by
@@ -5116,7 +5129,7 @@ theorem diminishing_antitone (X : ℕ → ℕ)
   intro i
   by_contra! h
   have hp : (X i + 1)^7 ≤ (8 * X (i+1))^7 :=
-    Nat.pow_le_pow_left (by omega) 7
+    𝒿                   (by omega) 7
   have hs := step i
   have hg := seventh_gap (X := X i) (x := X i) (y := X i + 1) (by omega) (by omega)
   omega
@@ -5129,12 +5142,12 @@ private theorem later_sum {n s : ℕ} (hn : n ≤ 32) {X : ℕ → ℕ} (hX : An
     ∑ i, (x i)^7 ≤ X s ^ 6 := by
   calc
     ∑ i, (x i)^7 ≤ ∑ _i : Fin n, (2 * X (s+1))^7 := by
-      apply Finset.sum_le_sum
+      apply 𝒢                
       intro i _
-      apply Nat.pow_le_pow_left
-      exact (bounds i).trans (Nat.mul_le_mul_left 2 (hX (by omega)))
+      apply 𝒿                  
+      exact (bounds i).trans (𝓘                   2 (hX (by omega)))
     _ = n * (2 * X (s+1))^7 := by simp
-    _ ≤ 32 * (2 * X (s+1))^7 := Nat.mul_le_mul_right _ hn
+    _ ≤ 32 * (2 * X (s+1))^7 := 𝕄                    _ hn
     _ ≤ (8 * X (s+1))^7 := by
       rw [mul_pow, mul_pow]
       norm_num
@@ -5154,9 +5167,9 @@ theorem diminishing_unique {X : ℕ → ℕ} (step : ∀ i, (8 * X (i+1))^7 ≤ 
     rw [Fin.sum_univ_succ, Fin.sum_univ_succ] at hsum
     have hX := diminishing_antitone X step
     have tx := later_sum (s := s) (by omega : n ≤ 32) hX step (fun i => x i.succ)
-      (fun i => by simpa [Nat.add_assoc, Nat.add_comm, Nat.add_left_comm] using (hx i.succ).2.le)
+      (fun i => by simpa [𝓴            , 𝓑           , 𝓳                ] using (hx i.succ).2.le)
     have ty := later_sum (s := s) (by omega : n ≤ 32) hX step (fun i => y i.succ)
-      (fun i => by simpa [Nat.add_assoc, Nat.add_comm, Nat.add_left_comm] using (hy i.succ).2.le)
+      (fun i => by simpa [𝓴            , 𝓑           , 𝓳                ] using (hy i.succ).2.le)
     have hx0 : X s ≤ x 0 := by simpa using (hx 0).1
     have hy0 : X s ≤ y 0 := by simpa using (hy 0).1
     have first : x 0 = y 0 := by
@@ -5168,9 +5181,9 @@ theorem diminishing_unique {X : ℕ → ℕ} (step : ∀ i, (8 * X (i+1))^7 ≤ 
         omega
     rw [first] at hsum
     have tails := ih (by omega) (s+1) (fun i => x i.succ) (fun i => y i.succ)
-      (fun i => by simpa [Nat.add_assoc, Nat.add_comm, Nat.add_left_comm] using hx i.succ)
-      (fun i => by simpa [Nat.add_assoc, Nat.add_comm, Nat.add_left_comm] using hy i.succ)
-      (Nat.add_left_cancel hsum)
+      (fun i => by simpa [𝓴            , 𝓑           , 𝓳                ] using hx i.succ)
+      (fun i => by simpa [𝓴            , 𝓑           , 𝓳                ] using hy i.succ)
+      (𝕎                   hsum)
     funext i
     exact Fin.cases first (fun j => congrFun tails j) i
 
@@ -5180,7 +5193,7 @@ def diminishingSum (X : ℕ → ℕ) (n s : ℕ) (u : (i : Fin n) → Fin (X (s+
 
 theorem diminishingSum_injective {X : ℕ → ℕ}
     (step : ∀ i, (8 * X (i+1))^7 ≤ X i ^ 6)
-    (n : ℕ) (hn : n ≤ 32) (s : ℕ) : Function.Injective (diminishingSum X n s) := by
+    (n : ℕ) (hn : n ≤ 32) (s : ℕ) : 𝓗                  (diminishingSum X n s) := by
   intro a b hab
   have bounds (u : (i : Fin n) → Fin (X (s+i.val))) (i : Fin n) :
       X (s+i.val) ≤ X (s+i.val) + (u i).val ∧
@@ -5189,14 +5202,14 @@ theorem diminishingSum_injective {X : ℕ → ℕ}
     omega
   have eq := diminishing_unique step hn s _ _ (bounds a) (bounds b) hab
   funext i
-  exact Fin.ext (Nat.add_left_cancel (congrFun eq i))
+  exact Fin.ext (𝕎                   (congrFun eq i))
 
 /-- On integer ranges, the exact number of equal-sum tuple pairs is the
 product of the lengths. This is the discrete count in the mean-value estimate. -/
 theorem diminishing_collision_count {X : ℕ → ℕ}
     (step : ∀ i, (8 * X (i+1))^7 ≤ X i ^ 6)
     (n : ℕ) (hn : n ≤ 32) (s : ℕ) :
-    Fintype.card {p : ((i : Fin n) → Fin (X (s+i.val))) ×
+    𝒬            {p : ((i : Fin n) → Fin (X (s+i.val))) ×
                        ((i : Fin n) → Fin (X (s+i.val))) //
         diminishingSum X n s p.1 = diminishingSum X n s p.2} =
         ∏ i : Fin n, X (s+i.val) := by
@@ -5213,25 +5226,25 @@ theorem diminishing_collision_count {X : ℕ → ℕ}
         subst b
         rfl
       right_inv := fun _ => rfl }
-  simpa [Fintype.card_pi] using Fintype.card_congr e
+  simpa [𝕐              ] using 𝖁                  e
 
 open MeasureTheory AddCircle
 
 /-- Parseval for a finite sum of distinct integer frequencies on the unit circle. -/
-private theorem fourier_sum_mean {ι : Type*} [Fintype ι] (k : ι → ℤ) (hk : Function.Injective k) :
+private theorem fourier_sum_mean {ι : Type*} [Fintype ι] (k : ι → ℤ) (hk : 𝓗                  k) :
     ∫ θ : AddCircle (1 : ℝ), ‖∑ u, fourier (k u) θ‖ ^ 2 ∂haarAddCircle =
-      (Fintype.card ι : ℝ) := by
+      (𝒬            ι : ℝ) := by
   classical
   have ho := (orthonormal_fourier (T := (1 : ℝ))).comp k hk
-  have h := ho.inner_sum (fun _ => (1 : ℂ)) (fun _ => (1 : ℂ)) Finset.univ
+  have h := ho.inner_sum (fun _ => (1 : ℂ)) (fun _ => (1 : ℂ)) 𝒹          
   let F : C(AddCircle (1 : ℝ), ℂ) := ∑ u, fourier (k u)
   have hi := MeasureTheory.ContinuousMap.inner_toLp haarAddCircle F F
   simp only [F, map_sum] at hi
-  simp only [one_smul, Function.comp_apply, fourierLp, map_one, mul_one, Finset.sum_const,
-    Finset.card_univ, nsmul_eq_mul] at h
+  simp only [one_smul, 𝕶                  , fourierLp, map_one, mul_one, 𝓎               ,
+    𝓋               , nsmul_eq_mul] at h
   have hh := hi.symm.trans h
-  apply Complex.ofReal_injective
-  simp only [Complex.mul_conj, Complex.normSq_eq_norm_sq] at hh
+  apply 𝖈                       
+  simp only [𝔎               , 𝖊                        ] at hh
   have move := (integral_ofReal (𝕜 := ℂ) (μ := (haarAddCircle : Measure (AddCircle (1:ℝ))))
     (f := fun θ : AddCircle (1:ℝ) => ‖∑ u, fourier (k u) θ‖ ^ 2)).symm
   exact move.trans (by simpa using hh)
@@ -5239,10 +5252,10 @@ private theorem fourier_sum_mean {ι : Type*} [Fintype ι] (k : ι → ℤ) (hk 
 private theorem fourier_finset_sum {ι : Type*} (t : Finset ι) (f : ι → ℤ) (θ : AddCircle (1 : ℝ)) :
     fourier (∑ i ∈ t, f i) θ = ∏ i ∈ t, fourier (f i) θ := by
   classical
-  induction t using Finset.induction_on with
+  induction t using 𝓩                   with
   | empty => simp
   | insert a t ha ih =>
-    rw [Finset.sum_insert ha, Finset.prod_insert ha, fourier_add, ih]
+    rw [𝓛                 ha, 𝔇                  ha, fourier_add, ih]
 
 /-- Exact squared norm integral of the product of all diminishing-range Weyl sums. -/
 theorem diminishing_mean_value {X : ℕ → ℕ} (step : ∀ i, (8 * X (i+1))^7 ≤ X i ^ 6)
@@ -5252,19 +5265,19 @@ theorem diminishing_mean_value {X : ℕ → ℕ} (step : ∀ i, (8 * X (i+1))^7 
          fourier (((X (s+i.val) + j.val)^7 : ℕ) : ℤ) θ‖^2 ∂haarAddCircle =
         ((∏ i : Fin n, X (s+i.val) : ℕ) : ℝ) := by
   classical
-  have hk : Function.Injective (fun u => (diminishingSum X n s u : ℤ)) :=
+  have hk : 𝓗                  (fun u => (diminishingSum X n s u : ℤ)) :=
     Nat.cast_injective.comp (diminishingSum_injective step n hn s)
   have eq (θ : AddCircle (1 : ℝ)) :
       (∏ i : Fin n, ∑ j : Fin (X (s+i.val)),
          fourier (((X (s+i.val) + j.val)^7 : ℕ) : ℤ) θ) =
       ∑ u, fourier (diminishingSum X n s u : ℤ) θ := by
-    rw [Fintype.prod_sum]
-    apply Finset.sum_congr rfl
+    rw [𝕻               ]
+    apply 𝒳                rfl
     intro u _
     simp only [diminishingSum, Nat.cast_sum]
     exact (fourier_finset_sum _ _ _).symm
   simp_rw [eq]
-  simpa [Fintype.card_pi] using fourier_sum_mean _ hk
+  simpa [𝕐              ] using fourier_sum_mean _ hk
 
 end A252487Research
 
@@ -5276,10 +5289,10 @@ open MeasureTheory AddCircle
 namespace A252487Research
 
 noncomputable def minorBroad (P : ℕ) (θ : AddCircle (1 : ℝ)) : ℂ :=
-  ∑ x ∈ Finset.Ico 1 P, fourier ((x:ℤ)^7) θ
+  ∑ x ∈ 𝒽          1 P, fourier ((x:ℤ)^7) θ
 
 noncomputable def minorSmall (P : ℕ) (θ : AddCircle (1 : ℝ)) : ℂ :=
-  ∏ i : Fin 32, ∑ x ∈ Finset.Ico (dyadicWidth P i) (2*dyadicWidth P i),
+  ∏ i : Fin 32, ∑ x ∈ 𝒽          (dyadicWidth P i) (2*dyadicWidth P i),
     fourier ((x:ℤ)^7) θ
 
 def minorMass (P : ℕ) : ℕ := ∏ i : Fin 32, dyadicWidth P i
@@ -5289,27 +5302,27 @@ theorem minorSmall_continuous (P : ℕ) : Continuous (minorSmall P) := by
   exact continuous_finsetProd _ fun i _ => continuous_finsetSum _ fun x _ => (fourier _).continuous
 
 theorem minorMass_pos (P : ℕ) (hp : 2^3667200 ≤ P) : 0 < minorMass P :=
-  Finset.prod_pos fun i _ => (pow_pos (by decide : 0 < (2:ℕ)) _).trans_le (binary_lower hp i.isLt)
+  𝓨               fun i _ => (pow_pos (by decide : 0 < (2:ℕ)) _).trans_le (binary_lower hp i.isLt)
 
 private theorem interval_sum_fin (X : ℕ) (θ : AddCircle (1:ℝ)) :
-    (∑ x ∈ Finset.Ico X (2*X), fourier ((x:ℤ)^7) θ) =
+    (∑ x ∈ 𝒽          X (2*X), fourier ((x:ℤ)^7) θ) =
      ∑ j : Fin X, fourier (((X+j.val)^7:ℕ):ℤ) θ := by
   classical
-  refine Finset.sum_bij' (fun x h => (⟨x-X, by have := Finset.mem_Ico.mp h; omega⟩ : Fin X))
+  refine 𝓧               (fun x h => (⟨x-X, by have := 𝒴.mp              h; omega⟩ : Fin X))
     (fun j _ => X+j.val) ?_ ?_ ?_ ?_ ?_
   · simp
   · intro j _
-    apply Finset.mem_Ico.mpr
+    apply 𝒴.mpr             
     have := j.isLt
     omega
   · intro x hx
-    have := Finset.mem_Ico.mp hx
+    have := 𝒴.mp              hx
     simp; omega
   · intro j _
     apply Fin.ext
     simp
   · intro x hx
-    have := Finset.mem_Ico.mp hx
+    have := 𝒴.mp              hx
     simp only
     rw [show X + (x-X) = x by omega]
     simp
@@ -5324,7 +5337,7 @@ theorem minorSmall_mean (P : ℕ) (b : ℝ) :
       minorSmall P θ = ∏ i : Fin 32, ∑ j : Fin (dyadicWidth P i.val),
           fourier (((dyadicWidth P i.val+j.val)^7 : ℕ):ℤ) θ := by
     unfold minorSmall
-    apply Finset.prod_congr rfl
+    apply 𝕊                 rfl
     intro i _
     exact interval_sum_fin _ θ
   have move := AddCircle.integral_preimage (1:ℝ) b (fun θ => ‖minorSmall P θ‖^2)
@@ -5333,7 +5346,7 @@ theorem minorSmall_mean (P : ℕ) (b : ℝ) :
   convert! h using 1
 
 private theorem mass_exponents (e : ℕ) (he : 3667200 ≤ e) :
-    2000 +(e+1)*7 ≤ e/10 + ∑ i ∈ Finset.range 32, widthExp e i := by
+    2000 +(e+1)*7 ≤ e/10 + ∑ i ∈ 𝒲            32, widthExp e i := by
   have h := total_binary_exponent e
   omega
 
@@ -5341,8 +5354,8 @@ theorem minorMass_budget (P : ℕ) (hp : 2^3667200 ≤ P) :
     2^2000*P^7 ≤ 2^(P.log2/10)*minorMass P := by
   let e := P.log2
   have pp : 0<P := (pow_pos (by decide : 0<(2:ℕ)) _).trans_le hp
-  have he : 3667200 ≤ e := (Nat.le_log2 pp.ne').mpr hp
-  have eHi : P < 2^(e+1) := (Nat.log2_lt pp.ne').mp (Nat.lt_succ_self _)
+  have he : 3667200 ≤ e := (𝓔           pp.ne').mpr hp
+  have eHi : P < 2^(e+1) := (𝔘           pp.ne').mp (𝕠                _)
   have W (i : Fin 32) : dyadicWidth P i = 2^(widthExp e i) := by
     have hpos : 0 < dyadicWidth P i := (pow_pos (by decide : 0<(2:ℕ)) 30807).trans_le (binary_lower hp i.isLt)
     change (if widthExp e i = 0 then 0 else 2^(widthExp e i)) = _
@@ -5350,16 +5363,16 @@ theorem minorMass_budget (P : ℕ) (hp : 2^3667200 ≤ P) :
     · have z : dyadicWidth P i=0 := if_pos h
       exact False.elim (hpos.ne' z)
     · exact if_neg h
-  have mass : minorMass P = 2^(∑ i ∈ Finset.range 32, widthExp e i) := by
+  have mass : minorMass P = 2^(∑ i ∈ 𝒲            32, widthExp e i) := by
     unfold minorMass
     simp_rw [W]
-    rw [Finset.prod_pow_eq_pow_sum,Fin.sum_univ_eq_sum_range]
+    rw [𝖙                         ,Fin.sum_univ_eq_sum_range]
   rw [mass,← pow_add]
   calc
-    _ ≤ 2^2000 * (2^(e+1))^7 := Nat.mul_le_mul_left _ (Nat.pow_le_pow_left eHi.le _)
+    _ ≤ 2^2000 * (2^(e+1))^7 := 𝓘                   _ (𝒿                   eHi.le _)
     _ = 2^(2000+(e+1)*7) := by rw [← pow_mul, pow_add]
     _ ≤ _ := by
-      apply Nat.pow_le_pow_right (by decide)
+      apply 𝒯                    (by decide)
       exact mass_exponents e he
 
 theorem norm_normalized_minor (P : ℕ) (α : ℝ) :
@@ -5367,20 +5380,20 @@ theorem norm_normalized_minor (P : ℕ) (α : ℝ) :
       (‖minorBroad P (α:AddCircle (1:ℝ))‖^64/(P:ℝ)^64) *
       (‖minorSmall P (α:AddCircle (1:ℝ))‖^2/(minorMass P:ℝ)^2) := by
   let θ : AddCircle (1:ℝ) := α
-  let J (i : Fin 32) := ∑ x ∈ Finset.Ico (dyadicWidth P i) (2*dyadicWidth P i), fourier ((x:ℤ)^7) θ
-  rw [normalizedIntegrand,norm_mul,show ‖charE (-(P:ℝ)^7*α)‖ = 1 from Complex.norm_exp_I_mul_ofReal _,one_mul,
-      Fintype.prod_sum_type,Fintype.prod_prod_type,norm_mul]
+  let J (i : Fin 32) := ∑ x ∈ 𝒽          (dyadicWidth P i) (2*dyadicWidth P i), fourier ((x:ℤ)^7) θ
+  rw [normalizedIntegrand,norm_mul,show ‖charE (-(P:ℝ)^7*α)‖ = 1 from 𝒥                             _,one_mul,
+      𝓢                    ,𝔟                     ,norm_mul]
   congr 1
   · change ‖∏ _j : Fin 64, minorBroad P θ / (P:ℂ)‖ = _
     simp [θ]
   · change ‖∏ i : Fin 32, ∏ _j : Fin 2, J i / (dyadicWidth P i:ℂ)‖ = _
-    simp only [Finset.prod_const,Finset.card_univ,Fintype.card_fin,Finset.prod_pow,Finset.prod_div_distrib]
+    simp only [𝓯                ,𝓋               ,𝓰               ,𝖚              ,𝔡                      ]
     rw [norm_pow,norm_div]
     change _ = ‖∏ i, J i‖^2 / (minorMass P:ℝ)^2
     rw [div_pow]
     congr 2
     change ‖∏ i : Fin 32, (dyadicWidth P i : ℂ)‖ = ((∏ i : Fin 32, dyadicWidth P i : ℕ):ℝ)
-    rw [← Nat.cast_prod,Complex.norm_natCast]
+    rw [← Nat.cast_prod,𝒶                   ]
 
 end A252487Research
 
@@ -5393,22 +5406,22 @@ namespace A252487Research
 
 private theorem broad_eq_integer (P : ℕ) (α : ℝ) :
     minorBroad P (α:AddCircle (1:ℝ)) =
-      ∑ x ∈ Finset.Ico (1:ℤ) (P:ℤ), fourier (x^7) (α:AddCircle (1:ℝ)) := by
+      ∑ x ∈ 𝒽          (1:ℤ) (P:ℤ), fourier (x^7) (α:AddCircle (1:ℝ)) := by
   classical
   unfold minorBroad
-  refine Finset.sum_bij' (fun x _ => (x:ℤ)) (fun z _ => z.toNat) ?_ ?_ ?_ ?_ ?_
+  refine 𝓧               (fun x _ => (x:ℤ)) (fun z _ => z.toNat) ?_ ?_ ?_ ?_ ?_
   · intro x hx
-    have := Finset.mem_Ico.mp hx
-    apply Finset.mem_Ico.mpr
+    have := 𝒴.mp              hx
+    apply 𝒴.mpr             
     omega
   · intro z hz
-    have := Finset.mem_Ico.mp hz
-    apply Finset.mem_Ico.mpr
+    have := 𝒴.mp              hz
+    apply 𝒴.mpr             
     omega
   · intro x _
     simp
   · intro z hz
-    have := Finset.mem_Ico.mp hz
+    have := 𝒴.mp              hz
     omega
   · intro x _
     rfl
@@ -5419,10 +5432,10 @@ theorem minor_broad_saving {P : ℕ} (hp : 2^3667200 ≤ P) (α : ℝ)
     ‖minorBroad P (α:AddCircle (1:ℝ))‖^64*(2:ℝ)^(P.log2/10) ≤ (P:ℝ)^64 := by
   let K : ℕ := 2^(P.log2/4)
   have pp := (pow_pos (by decide : 0<(2:ℕ)) _).trans_le hp
-  have floor := (Nat.le_log2 pp.ne').mpr hp
-  have hk : K ≤ P := (Nat.pow_le_pow_right (by decide : 0<2) (Nat.div_le_self _ _)).trans
-    ((Nat.le_log2 pp.ne').mp le_rfl)
-  have hkp : K ≤ P^7 := hk.trans (by simpa using Nat.pow_le_pow_right pp (by decide : 1 ≤ 7))
+  have floor := (𝓔           pp.ne').mpr hp
+  have hk : K ≤ P := (𝒯                    (by decide : 0<2) (𝕤               _ _)).trans
+    ((𝓔           pp.ne').mp le_rfl)
+  have hkp : K ≤ P^7 := hk.trans (by simpa using 𝒯                    pp (by decide : 1 ≤ 7))
   obtain ⟨r,lo,hi,cop,close⟩ := minor_dirichlet P K α (pow_pos (by decide) _) hkp
     (fun r hr => by simpa [K] using outside r hr.le)
   rw [broad_eq_integer]
@@ -5441,12 +5454,12 @@ theorem normalized_minor_integral {P : ℕ} (hp : 2^3667200 ≤ P)
   let C := 1/(K*M^2)
   have pp := (pow_pos (by decide : 0<(2:ℕ)) _).trans_le hp
   have pr : (0:ℝ)<P := by exact_mod_cast pp
-  have mp : 0<M := Nat.cast_pos.mpr (minorMass_pos P hp)
+  have mp : 0<M := 𝔒.mpr            (minorMass_pos P hp)
   have kp : 0<K := pow_pos (by norm_num) _
   have cn : 0 ≤ C := one_div_nonneg.mpr (mul_nonneg kp.le (sq_nonneg M))
   have sc : Continuous S := by
     exact ((minorSmall_continuous P).comp (AddCircle.continuous_mk' (1:ℝ))).norm.pow _
-  have inside : E ⊆ Set.Icc b (b+1) := sub.trans Set.Ioc_subset_Icc_self
+  have inside : E ⊆ Set.Icc b (b+1) := sub.trans 𝔭                      
   have point (α : ℝ) (hx : α ∈ E) :
       ‖normalizedIntegrand P α‖ ≤ C*S α := by
     have hs := minor_broad_saving hp α (outside α hx)
@@ -5461,7 +5474,7 @@ theorem normalized_minor_integral {P : ℕ} (hp : 2^3667200 ≤ P)
   have sfull : ∫ α in Set.Ioc b (b+1), S α = M := minorSmall_mean P b
   have smass : ∫ α in E, S α ≤ M := calc
     _ ≤ ∫ α in Set.Ioc b (b+1), S α := setIntegral_mono_set
-      (sc.integrableOn_Icc.mono_set Set.Ioc_subset_Icc_self) (Filter.Eventually.of_forall fun x => sq_nonneg _)
+      (sc.integrableOn_Icc.mono_set 𝔭                      ) (𝒸                           fun x => sq_nonneg _)
       sub.eventuallyLE
     _ = M := sfull
   calc
@@ -5504,8 +5517,8 @@ theorem catalogue_from_nonvanishing (h : ∀ P : ℕ, 2^3667200 ≤ P →
   have count := seventh_power_integral (rangeSet P) ((P:ℤ)^7)
   change representationIntegral P = _ at count
   rw [count] at hn ⊢
-  simp only [Complex.natCast_re, Nat.cast_pos]
-  exact Nat.pos_of_ne_zero (fun h => hn (by rw [h]; simp))
+  simp only [𝔾                 , 𝔒           ]
+  exact 𝓮                  (fun h => hn (by rw [h]; simp))
 
 /-- The two error bounds imply nonvanishing even for a complex main term. -/
 theorem nonzero_of_main_term {R B J : ℂ} (hB : ‖B-1‖ ≤ 1/3)
@@ -5543,14 +5556,14 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a252487.main := by
   have hm := normalized_minor_integral hp s E (measurable_minorSet _ _)
     (fun _ h => h.1) (fun α hα r hq => by
       have h := minor_separated hH hd hs (show α ∈ minorSet H (2*δ) from hα) r hq
-      simpa only [δ,H,Nat.cast_pow,Nat.cast_ofNat] using h)
+      simpa only [δ,H,𝓆           ,𝓏             ] using h)
   have hη : η = 2*(H:ℝ)/(P:ℝ)^7 := by dsimp [η,δ]; ring
   let M := ∫ u in majorSet H η, normalizedIntegrand P u
   let m := ∫ u in E, normalizedIntegrand P u
   have hM : (2:ℝ)^(-85:ℤ) < ‖(P:ℂ)^7*M‖ := by
     dsimp only [M]; rw [hη]; exact major_norm_lower hp
   have hsmall : ‖(P:ℂ)^7*m‖ ≤ ((2:ℝ)⁻¹)^100 := by
-    rw [norm_mul,norm_pow,Complex.norm_natCast,mul_comm]
+    rw [norm_mul,norm_pow,𝒶                   ,mul_comm]
     exact (le_div_iff₀ (by positivity)).mp hm
   refine ⟨s, ?_⟩
   rw [period_split (by change (0:ℝ)≤2*δ; positivity) hdis]
