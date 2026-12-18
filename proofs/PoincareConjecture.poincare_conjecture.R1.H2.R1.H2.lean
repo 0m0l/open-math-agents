@@ -1,5 +1,7 @@
 import OMAReductions.R_PoincareConjecture_poincare_conjecture_R1_H2_R1
 
+open AddCommGrpCat
+
 /-!
 Each generating simplex vanishes in the local quotient outside its compact image. Compactly supported chains form a subgroup, and the coproduct property shows it is the entire chain group. Naturality passes this property to homology.
 -/
@@ -8,7 +10,7 @@ open scoped Simplicial
 noncomputable section
 namespace CompactChains
 
-abbrev F := (singularChainComplexFunctor AddCommGrpCat.{0}).obj (AddCommGrpCat.of ℤ)
+abbrev F := (singularChainComplexFunctor AddCommGrpCat.{0}).obj (of ℤ)
 abbrev C (M : Type) [TopologicalSpace M] := F.obj (TopCat.of M)
 abbrev O (M : Type) [TopologicalSpace M] (x : M) := TopCat.of ↥({x}ᶜ : Set M)
 abbrev inclu {M : Type} [TopologicalSpace M] (x : M) : O M x ⟶ TopCat.of M :=
@@ -34,7 +36,7 @@ lemma kill {M : Type} [TopologicalSpace M] (x : M) (n : ℕ) (c : (F.obj (O M x)
 
 lemma simplex_carried (M : Type) [TopologicalSpace M] (n : ℕ)
     (s : (TopCat.toSSet.obj (TopCat.of M)) _⦋n⦌) (v : ℤ) :
-    ((TopCat.toSSet.obj (TopCat.of M)).ιChainComplex (R := AddCommGrpCat.of ℤ) s) v ∈
+    ((TopCat.toSSet.obj (TopCat.of M)).ιChainComplex (R := of ℤ) s) v ∈
       carried M n := by
   let f : SimplexCategory.toTop.{0}.obj ⦋n⦌ ⟶ TopCat.of M := s.down
   letI : CompactSpace (SimplexCategory.toTop.{0}.obj ⦋n⦌) :=
@@ -48,12 +50,12 @@ lemma simplex_carried (M : Type) [TopologicalSpace M] (n : ℕ)
     apply ULift.ext
     change CategoryStruct.comp l (inclu x) = f
     rfl
-  have h := SSet.ι_chainComplexMap_f (X := TopCat.toSSet.obj (O M x)) (Y := TopCat.toSSet.obj (TopCat.of M)) (R := AddCommGrpCat.of ℤ)
+  have h := SSet.ι_chainComplexMap_f (X := TopCat.toSSet.obj (O M x)) (Y := TopCat.toSSet.obj (TopCat.of M)) (R := of ℤ)
     (f := TopCat.toSSet.map (inclu x)) s'
   rw [eq] at h
   have e := congrArg (fun g => g v) h
-  change (chainIncl x).f n (((TopCat.toSSet.obj (O M x)).ιChainComplex (R := AddCommGrpCat.of ℤ) s') v) =
-    ((TopCat.toSSet.obj (TopCat.of M)).ιChainComplex (R := AddCommGrpCat.of ℤ) s) v at e
+  change (chainIncl x).f n (((TopCat.toSSet.obj (O M x)).ιChainComplex (R := of ℤ) s') v) =
+    ((TopCat.toSSet.obj (TopCat.of M)).ιChainComplex (R := of ℤ) s) v at e
   rw [← e]
   exact kill _ _ _
 
@@ -61,14 +63,14 @@ theorem all_carried (M : Type) [TopologicalSpace M] (n : ℕ) (c : (C M).X n) :
     c ∈ carried M n := by
   let X := TopCat.toSSet.obj (TopCat.of M)
   let A := carried M n
-  let inc : AddCommGrpCat.of A ⟶ (C M).X n := AddCommGrpCat.ofHom A.subtype
-  let fac (s : X _⦋n⦌) : AddCommGrpCat.of ℤ ⟶ AddCommGrpCat.of A :=
-    AddCommGrpCat.ofHom ((X.ιChainComplex (R := AddCommGrpCat.of ℤ) s).hom.codRestrict A (simplex_carried M n s))
-  let lift : (C M).X n ⟶ AddCommGrpCat.of A := Sigma.desc fac
+  let inc : of A ⟶ (C M).X n := ofHom A.subtype
+  let fac (s : X _⦋n⦌) : of ℤ ⟶ of A :=
+    ofHom ((X.ιChainComplex (R := of ℤ) s).hom.codRestrict A (simplex_carried M n s))
+  let lift : (C M).X n ⟶ of A := Sigma.desc fac
   have h : CategoryStruct.comp lift inc = 𝟙 ((C M).X n) := by
     apply SSet.chainComplex_hom_ext
     intro s
-    change CategoryStruct.comp (Sigma.ι (fun _ : X _⦋n⦌ => AddCommGrpCat.of ℤ) s) (CategoryStruct.comp (Sigma.desc fac) inc) = CategoryStruct.comp (Sigma.ι (fun _ : X _⦋n⦌ => AddCommGrpCat.of ℤ) s) (𝟙 _)
+    change CategoryStruct.comp (Sigma.ι (fun _ : X _⦋n⦌ => of ℤ) s) (CategoryStruct.comp (Sigma.desc fac) inc) = CategoryStruct.comp (Sigma.ι (fun _ : X _⦋n⦌ => of ℤ) s) (𝟙 _)
     rw [Sigma.ι_desc_assoc, Category.comp_id]
     rfl
   have e := congrArg (fun f => f c) h
@@ -76,14 +78,14 @@ theorem all_carried (M : Type) [TopologicalSpace M] (n : ℕ) (c : (C M).X n) :
 
 theorem support (M : Type) [TopologicalSpace M] (a : (C M).homology 3) :
     ∃ K : Set M, IsCompact K ∧ ∀ x ∉ K, HomologicalComplex.homologyMap (loc x) 3 a = 0 := by
-  obtain ⟨z,rfl⟩ := (AddCommGrpCat.epi_iff_surjective ((C M).homologyπ 3)).mp inferInstance a
+  obtain ⟨z,rfl⟩ := (epi_iff_surjective ((C M).homologyπ 3)).mp inferInstance a
   obtain ⟨K,hK,hs⟩ := all_carried M 3 ((C M).iCycles 3 z)
   refine ⟨K,hK,fun x hx => ?_⟩
   have h := hs x hx
   let φ := loc x
   have hc := congrArg (fun f => f z) (HomologicalComplex.cyclesMap_i φ 3)
   have hz : HomologicalComplex.cyclesMap φ 3 z = 0 := by
-    apply (AddCommGrpCat.mono_iff_injective ((cokernel (chainIncl x)).iCycles 3)).mp inferInstance
+    apply (mono_iff_injective ((cokernel (chainIncl x)).iCycles 3)).mp inferInstance
     rw [map_zero]
     exact hc.trans h
   have hn := congrArg (fun f => f z) (HomologicalComplex.homologyπ_naturality φ 3)

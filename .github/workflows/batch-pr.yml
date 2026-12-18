@@ -39,6 +39,10 @@ permissions:
 # for the slowest shard (4-5 Dec: runs waited a median 54 minutes for the previous one, the lanes idle 10% of the time).
 # The lanes stay in this workflow: the site takes the queue's OIDC token from batch-pr.yml on main only (lib/ghoidc.ts,
 # app/api/queue).
+# Phase B bulk credit (tools/credit_batch.py, /api/verdict/batch; step 2, 17 Dec, owner's go): every job sends its
+# credit in bulk. "0" turns it off (one by one, as before). The merger (backlog.yml) does not read this.
+env:
+  OMA_CREDIT_BATCH: "1"
 concurrency:
   group: ${{ inputs.lane && format('batch-pr-{0}', inputs.lane) || 'batch-pr' }}
   cancel-in-progress: false
@@ -61,6 +65,8 @@ jobs:
         shard: ${{ fromJSON(inputs.lane && format('[{0}]', toJSON(inputs.lane)) || (inputs.pr || inputs.dry_run || inputs.credit_only || inputs.site_release) && '[0]' || '[0, 1, 2, 3, 4, 5]') }}
     timeout-minutes: 300
     env:
+      # Temporary hold only. This contains no keys or verdicts.
+      BATCH_HF_HOLD: ${{ vars.BATCH_HF_HOLD || '' }}
       ELAN_HOME: /mnt/oma/elan
       OMA_FC: /mnt/oma/fc
       BC: /mnt/oma/batch
@@ -197,6 +203,32 @@ jobs:
           sudo sysctl -q -w kernel.apparmor_restrict_unprivileged_userns=0 || true
           bwrap --unshare-all --die-with-parent --ro-bind /usr /usr --symlink usr/bin /bin --symlink usr/lib /lib \
             --symlink usr/lib64 /lib64 --proc /proc --dev /dev --tmpfs /tmp /usr/bin/true
+      # The loop's start, spread out (17 Dec, run 50011800444: its 6 shards and both site lanes started within 10 seconds
+      # and cloned main's whole history together, 8 clones at once; site-0's took 15.5 minutes, the previous loop's shard
+      # 4 died on a clone refused with 429, and GitHub refused the merger's reads meanwhile). Each job of the loop waits
+      # its turn before its first read of GitHub here (the pinned formal-conjectures, the clone, then the open batches'
+      # list and heads): shard s waits s steps (shard 0 none), site-0 2.5 and site-1 5.5 (the lanes start a few seconds
+      # after shard 0 has dispatched them). A step is the repository variable BATCH_STAGGER_SECONDS (60, at most 120; 0:
+      # no wait, as before). A shard's loop is shortened by its wait (BATCH_LOOP_MINUTES, below), so the run still ends
+      # when it did and the next loop does not start later. A maintainer's run (pr, dry_run, credit_only, site_release)
+      # does not wait. After the work directory: the restarts' time budget still counts from the job's start.
+      - name: Stagger the loop's start
+        if: ${{ !inputs.pr && !inputs.dry_run && !inputs.credit_only && !inputs.site_release }}
+        timeout-minutes: 15
+        env:
+          SHARD: ${{ matrix.shard }}
+          STEP: ${{ vars.BATCH_STAGGER_SECONDS || '60' }}
+        run: |
+          [[ $STEP =~ ^[0-9]{1,3}$ ]] && STEP=$(( 10#$STEP )) || STEP=60
+          (( STEP <= 120 )) || STEP=120
+          case $SHARD in
+            [0-9]) d=$(( SHARD * STEP )) ;;
+            site-0) d=$(( STEP * 5 / 2 )) ;;
+            site-1) d=$(( STEP * 11 / 2 )) ;;
+            *) d=0 ;;
+          esac
+          echo "LOOP_START_DELAY=$d" >> "$GITHUB_ENV"
+          if (( d > 0 )); then echo "loop start spread out: $SHARD waits ${d}s before reading GitHub"; sleep "$d"; fi
       - name: Pinned formal-conjectures
         id: fc
         if: ${{ steps.nolocal.outputs.nolocal != '1' }}
@@ -228,7 +260,7 @@ jobs:
       - name: Main with history, for the checks and the batch commit
         run: |
           git clone -q --single-branch --branch main --no-tags --filter=blob:none --no-checkout "https://github.com/${{ github.repository }}" "$WS"
-          git -C "$WS" sparse-checkout set tools data reductions statements
+          git -C "$WS" sparse-checkout set tools data reductions statements .github
           git -C "$WS" checkout -q main
       # The shared open-batch map (tools/batch_lib.sh build_open_paths): the file lists of the batch heads read by the
       # last jobs on main that saved it (the loop's shard 0 and the site lanes, below), so this job does not start by reading ~4,000 heads again
@@ -289,6 +321,10 @@ jobs:
           # the open-batch list shared between the jobs (tools/batch_lib.sh shared_open_batches): the repository variable
           # BATCH_LIST_SHARE=0 turns it off (each job lists by itself, as before) if its tags stay unreadable
           BATCH_LIST_SHARE: ${{ vars.BATCH_LIST_SHARE || '1' }}
+          # the open batches' heads shared between the jobs (tools/batch_lib.sh _open_heads_take: one ls-remote of every
+          # pull request's head every ~10 minutes, not one per job and pass): off by default (each job lists them, as before);
+          # the repository variable BATCH_HEADS_SHARE=1 turns it on
+          BATCH_HEADS_SHARE: ${{ vars.BATCH_HEADS_SHARE || '0' }}
           BATCH_BLOCKERS_FIRST: ${{ vars.BATCH_BLOCKERS_FIRST || '1' }}   # (0: blockers first off, tools/batch_pr.sh)
           # a batch landing's wait for the merger's turn, at most (tools/batch_lib.sh land_yield_capped; variable, 0: the 90 waits' cap alone, as before)
           BATCH_LAND_YIELD_CAP: ${{ vars.BATCH_LAND_YIELD_CAP || '600' }}
@@ -299,7 +335,13 @@ jobs:
           BATCH_BLOCKERS_PER_PASS: ${{ vars.BATCH_BLOCKERS_PER_PASS || '4' }}
           BATCH_BLOCKERS_SHARE: ${{ vars.BATCH_BLOCKERS_SHARE || '50' }}   # (percent of a pass blockers may start in)
           SHARD_SITE_CLAIMS: ${{ vars.SITE_CLAIMS_PER_PASS || '1' }}   # (the loop's shards: site claims per pass, below)
-          SHARD_SITE_MAX: ${{ vars.SHARD_SITE_BATCH_MAX || '10' }}   # (the loop's shards: files per site claim, below)
+          SHARD_SITE_MAX: ${{ vars.SHARD_SITE_BATCH_MAX || '' }}   # (the loop's shards: files per site claim, below; unset: 10, or 200 under .github/publisher-lanes)
+          # the decision store (tools/writer_admission.py offer-lane / wait), read only while .github/publisher-lanes is
+          # "use" on main (tools/batch_lib.sh publisher_lanes_on): the [batch] and [site] landings go to the publisher;
+          # and by the credit of a landing that carries the publisher's Published-by line (publisher_landing: its owner
+          # is the store's word, else its credit stays owed). A landing without the line never asks it. Owner secret.
+          OMA_WRITER_PG_URL: ${{ secrets.OMA_WRITER_PG_URL }}
+          OMA_WRITER_PG_CA_PEM: ${{ vars.OMA_WRITER_PG_CA_PEM }}
           BATCH_SWEEP_ALONE: ${{ vars.BATCH_SWEEP_ALONE || '1' }}   # (shard 0 sweeps credit only; 0: it also checks its share, tools/batch_pr.sh)
           # the loop's shards that take site claims (tools/batch_pr.sh SITE_CLAIM_SHARDS; variable, default "0,1": shard 0
           # and shard 1, which sweeps no credit, so needsLocal files never wait only behind shard 0's sweeps; the lanes take
@@ -308,6 +350,19 @@ jobs:
         run: |
           set -o pipefail
           date +%s > "$RUNNER_TEMP/work-start"
+          if [[ -n $OMA_WRITER_PG_CA_PEM ]]; then   # (the store's CA, as writer-database-preflight.yml)
+            OMA_WRITER_PG_CA_FILE=$(mktemp "$RUNNER_TEMP/oma-writer-ca.XXXXXXXX"); printf '%s\n' "$OMA_WRITER_PG_CA_PEM" > "$OMA_WRITER_PG_CA_FILE"
+            export OMA_WRITER_PG_CA_FILE
+          fi
+          unset OMA_WRITER_PG_CA_PEM
+          # files per site claim in the loop's shards: the variable SHARD_SITE_BATCH_MAX, else 10, or 200 while
+          # .github/publisher-lanes on main reads "use <expiry>" (PB4: one claim is one landing request to the publisher),
+          # decided at every claim on main as last fetched (tools/batch_pr.sh site_pass: SITE_BATCH_MAX_LANES and
+          # SITE_BATCH_MAX_OFF), not once at the start of a 200-minute loop: a switch turned off mid-run never leaves
+          # 200-file claims to be pushed by the lane itself
+          if [[ -z $SHARD_SITE_MAX ]]; then
+            SHARD_SITE_MAX=10; export SITE_BATCH_MAX_LANES=200 SITE_BATCH_MAX_OFF=10
+          fi
           if [[ -n $SITE_RELEASE ]]; then
             bash tools/site_batch.sh --release "$SITE_RELEASE" 2>&1 | tee batch-report.txt   # a maintainer's release, alone
           elif [[ -n $PR ]]; then
@@ -325,7 +380,8 @@ jobs:
             # site lanes take the bulk of the site's queue, the shards what only they take (needsLocal files, a queue under
             # 500, the lanes down). 10 Dec: a shard's one claim of 100 files held 4 of the 6 shards for 80-231 minutes
             # each (42% of their time), checking no [batch] meanwhile
-            BATCH_LOOP_MINUTES=200 BATCH_SHARDS=6 BATCH_SHARD=${{ matrix.shard }} SITE_CLAIMS_PER_PASS="$SHARD_SITE_CLAIMS" SITE_BATCH_MAX="$SHARD_SITE_MAX" \
+            # (200 minutes less this shard's wait at the start: Stagger the loop's start)
+            BATCH_LOOP_MINUTES=$(( 200 - ${LOOP_START_DELAY:-0} / 60 )) BATCH_SHARDS=6 BATCH_SHARD=${{ matrix.shard }} SITE_CLAIMS_PER_PASS="$SHARD_SITE_CLAIMS" SITE_BATCH_MAX="$SHARD_SITE_MAX" \
               bash tools/batch_pr.sh --loop 2>&1 | tee batch-report.txt   # shard 0 also sweeps
           fi
       - name: Start the next loop
@@ -536,20 +592,41 @@ jobs:
           (( ok )) || { echo "::error title=batch-pr::input lane: '$LANE' is not one of: $SITE_LANES"; exit 1; }
           if [[ -n $OTHER ]]; then echo "::error title=batch-pr::input lane: a lane runs alone (no pr, dry_run, credit_only or site_release)"; exit 1; fi
           echo "the site lane $LANE (split)"
+      # The checking server, before main's clone below: the split's claim has no Lean (tools/site_batch.sh forces
+      # SITE_NO_LOCAL_LEAN=1 and SITE_REMOTE_ACCEPT=land for SITE_SPLIT=claim), so without SITE_REMOTE_WAVES=1, LEANFAST_URL
+      # and the secrets LEANFAST_KEY_ID and LEANFAST_SECRET it exits 9 before anything is claimed. Stop here, in seconds, with
+      # the reason, instead of after the clone (17 Dec: both lanes of loop 50011800444 cloned main 15 min under GitHub's
+      # refusals, then exit 9 at 13:45:01Z). The same test as tools/site_batch.sh's REMOTE (SITE_SECOND_TRY is not passed
+      # to the claim: its default, 1).
+      - name: The checking server (the split has no Lean)
+        env:
+          WAVES: ${{ vars.SITE_REMOTE_WAVES || '0' }}
+          URL: ${{ vars.LEANFAST_URL || '' }}
+          KEYS: ${{ secrets.LEANFAST_KEY_ID != '' && secrets.LEANFAST_SECRET != '' && '1' || '' }}
+        run: |
+          if [[ $WAVES != 1 || -z $URL || -z $KEYS ]]; then
+            echo "::error title=Site lane split::SITE_SPLIT=claim has no Lean and needs the checking server: variable SITE_REMOTE_WAVES=1 (now '${WAVES:0:20}'), variable LEANFAST_URL ($([[ -n $URL ]] && echo set || echo unset)), secrets LEANFAST_KEY_ID and LEANFAST_SECRET ($([[ -n $KEYS ]] && echo set || echo 'one or both unset')): nothing claimed. Set them, or unset SITE_LANE_SPLIT so the lanes run in the hosted batch job"
+            exit 9
+          fi
+          echo "the checking server is set up (SITE_REMOTE_WAVES=1, LEANFAST_URL and keys set)"
+      # (.github: the lanes' switch, .github/publisher-lanes, read from here when main's blob is the same (tools/batch_lib.sh
+      # publisher_lanes_on): the clone below is blob-less and leaves .github out, so reading it there fetched it from GitHub)
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262   # v4
         with:
           ref: main
           fetch-depth: 1
           persist-credentials: false
+          # (.github: the land audit's switch and stop, read by tools/site_batch.sh from this checkout)
           sparse-checkout: |
             tools
             data
+            .github
       - name: Main with history, for the rules
         run: |
           sudo mkdir -p /mnt/oma && sudo chown "$(id -u):$(id -g)" /mnt/oma
           mkdir -p "$RUNNER_TEMP/split"
           git clone -q --single-branch --branch main --no-tags --filter=blob:none --no-checkout "https://github.com/${{ github.repository }}" "$RUNNER_TEMP/split/ws"
-          git -C "$RUNNER_TEMP/split/ws" sparse-checkout set tools data reductions statements
+          git -C "$RUNNER_TEMP/split/ws" sparse-checkout set tools data reductions statements .github
           git -C "$RUNNER_TEMP/split/ws" checkout -q main
       # the shared open-batch map (the batch job's), for the filing order; restored only: the loop's shard 0 saves it
       - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830   # v4
@@ -565,13 +642,26 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           BATCH_LIST_SHARE: ${{ vars.BATCH_LIST_SHARE || '1' }}   # (as the batch job's)
+          BATCH_HEADS_SHARE: ${{ vars.BATCH_HEADS_SHARE || '0' }}   # (as the batch job's)
           LEANFAST_URL: ${{ vars.LEANFAST_URL || '' }}
           LEANFAST_KEY_ID: ${{ secrets.LEANFAST_KEY_ID }}
           LEANFAST_SECRET: ${{ secrets.LEANFAST_SECRET }}
           SITE_REMOTE_WAVES: ${{ vars.SITE_REMOTE_WAVES || '0' }}
+          # the decision store, for the credit this job sends itself (a claim with no work for the checking server, or
+          # one whose receipts all landed earlier, is credited here): a landing that carries the sole publisher's
+          # Published-by line is the publisher's only by the store's word (tools/batch_lib.sh publisher_landing), and
+          # its credit stays owed without it. Owner secret OMA_WRITER_PG_URL and variable OMA_WRITER_PG_CA_PEM, as the
+          # batch job and site_land (docs/durable-publisher.md). A landing without the line never asks the store.
+          OMA_WRITER_PG_URL: ${{ secrets.OMA_WRITER_PG_URL }}
+          OMA_WRITER_PG_CA_PEM: ${{ vars.OMA_WRITER_PG_CA_PEM }}
         run: |
           set -o pipefail
           D=$RUNNER_TEMP/split
+          if [[ -n $OMA_WRITER_PG_CA_PEM ]]; then   # (the store's CA, as writer-database-preflight.yml)
+            OMA_WRITER_PG_CA_FILE=$(mktemp "$RUNNER_TEMP/oma-writer-ca.XXXXXXXX"); printf '%s\n' "$OMA_WRITER_PG_CA_PEM" > "$OMA_WRITER_PG_CA_FILE"
+            export OMA_WRITER_PG_CA_FILE
+          fi
+          unset OMA_WRITER_PG_CA_PEM
           export WS="$D/ws" BC="$D/bc" SITE_SPLIT=claim SITE_SPLIT_CLAIM="$D/claim.json" SITE_SPLIT_OUT="$D/out" SITE_SPLIT_ACQUIRED="$D/acquired"
           # (the lane's rule, tools/site_lane.sh: a short queue is left to the shards; the batch loop's next run starts the
           # lane again)
@@ -708,20 +798,24 @@ jobs:
       # (the job's start, for its deadline: the time limit counts the setup too)
       - name: The job's start
         run: echo "LAND_T0=$(date +%s)" >> "$GITHUB_ENV"
+      # (.github: the lanes' switch, .github/publisher-lanes, read from here when main's blob is the same (tools/batch_lib.sh
+      # publisher_lanes_on): the clone below is blob-less and leaves .github out, so reading it there fetched it from GitHub)
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262   # v4
         with:
           ref: main
           fetch-depth: 1
           persist-credentials: false
+          # (.github: the land audit's switch and stop, read by tools/site_batch.sh from this checkout)
           sparse-checkout: |
             tools
             data
+            .github
       - name: Main with history, for the landing
         if: ${{ needs.site_claim.outputs.work == '1' }}
         run: |
           mkdir -p "$RUNNER_TEMP/split"
           git clone -q --single-branch --branch main --no-tags --filter=blob:none --no-checkout "https://github.com/${{ github.repository }}" "$RUNNER_TEMP/split/ws"
-          git -C "$RUNNER_TEMP/split/ws" sparse-checkout set tools data reductions statements
+          git -C "$RUNNER_TEMP/split/ws" sparse-checkout set tools data reductions statements .github
           git -C "$RUNNER_TEMP/split/ws" checkout -q main
       # (claim.json, from this run's claim job; checked against its digest. Missing or changed: the claim is given back
       # from the claim job's outputs)
@@ -750,8 +844,19 @@ jobs:
           LEANFAST_SECRET: ${{ secrets.LEANFAST_SECRET }}
           SITE_REMOTE_WAVES: ${{ vars.SITE_REMOTE_WAVES || '0' }}
           SITE_LAND_YIELD_CAP: ${{ vars.SITE_LAND_YIELD_CAP || '600' }}   # (a landing's wait for the merger's turn, at most; 0: no cap of its own)
+          # the decision store (tools/writer_admission.py offer-lane / wait / settle), read only while
+          # .github/publisher-lanes is "use" on main: this job's [site] landing goes to the publisher; and by the credit
+          # of a landing that carries the publisher's Published-by line (else that credit stays owed). Owner secret
+          # OMA_WRITER_PG_URL and variable OMA_WRITER_PG_CA_PEM, as the work job above (docs/durable-publisher.md)
+          OMA_WRITER_PG_URL: ${{ secrets.OMA_WRITER_PG_URL }}
+          OMA_WRITER_PG_CA_PEM: ${{ vars.OMA_WRITER_PG_CA_PEM }}
         run: |
           D=$RUNNER_TEMP/split; rc=0
+          if [[ -n $OMA_WRITER_PG_CA_PEM ]]; then   # (the store's CA, as writer-database-preflight.yml)
+            OMA_WRITER_PG_CA_FILE=$(mktemp "$RUNNER_TEMP/oma-writer-ca.XXXXXXXX"); printf '%s\n' "$OMA_WRITER_PG_CA_PEM" > "$OMA_WRITER_PG_CA_FILE"
+            export OMA_WRITER_PG_CA_FILE
+          fi
+          unset OMA_WRITER_PG_CA_PEM
           # (the deadline: this job's time limit less 10 minutes, from the job's start; the wait for the work run, then
           # SITE_SPLIT_LAND_MIN of its own)
           [[ $LAND_T0 =~ ^[0-9]{10}$ ]] || LAND_T0=$(date +%s)

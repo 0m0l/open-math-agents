@@ -629,94 +629,6 @@ lemma ideal_prod {K : Type*} [Field K] [NumberField K] (T : Finset (Ideal (𝓞 
     rw [Multiset.mem_toFinset] at hp
     rw [Multiset.count_eq_zero_of_notMem hp, pow_zero]
 
-lemma cube_class {K : Type*} [Field K] [NumberField K] (Q : Set ℕ) (hQ : Q.Infinite) (u : ℕ → 𝓞 K)
-    (hu : ∀ q ∈ Q, u q ≠ 0) (N : 𝓞 K) (hN : N ≠ 0)
-    (hp : ∀ q ∈ Q, ∀ p : Ideal (𝓞 K), p.IsPrime → u q ∈ p → N ∈ p) :
-    ∃ Q' ⊆ Q, Q'.Infinite ∧ ∀ q1 ∈ Q', ∀ q2 ∈ Q', ∃ x y : 𝓞 K, x ≠ 0 ∧ y ≠ 0 ∧ u q1 * x ^ 3 = u q2 * y ^ 3 := by
-  classical
-  set T : Finset (Ideal (𝓞 K)) := (normalizedFactors (Ideal.span {N})).toFinset with hT
-  have hNs : Ideal.span {N} ≠ 0 := by
-    rw [Ne, Ideal.zero_eq_bot, Ideal.span_singleton_eq_bot]; exact hN
-  have hTne : ∀ p ∈ T, p ≠ 0 := by
-    intro p hpT
-    exact (prime_of_normalized_factor p (Multiset.mem_toFinset.1 hpT)).ne_zero
-  let I : ℕ → Ideal (𝓞 K) := fun q => Ideal.span {u q}
-  have hI : ∀ q ∈ Q, I q ≠ 0 := by
-    intro q hq
-    rw [Ne, Ideal.zero_eq_bot, Ideal.span_singleton_eq_bot]; exact hu q hq
-  have hIT : ∀ q ∈ Q, ∀ p ∈ normalizedFactors (I q), p ∈ T := by
-    intro q hq p hpm
-    have hpr := prime_of_normalized_factor p hpm
-    have hdv := dvd_of_mem_normalizedFactors hpm
-    have hmem : u q ∈ p := Ideal.dvd_span_singleton.1 hdv
-    have hNm := hp q hq p (Ideal.isPrime_of_prime hpr) hmem
-    rw [hT, Multiset.mem_toFinset, mem_normalizedFactors_iff hNs]
-    exact ⟨hpr, Ideal.dvd_span_singleton.2 hNm⟩
-  let J : ℕ → Ideal (𝓞 K) := fun q => ∏ p ∈ T, p ^ ((normalizedFactors (I q)).count p / 3)
-  have hJ : ∀ q, J q ≠ 0 := by
-    intro q
-    exact Finset.prod_ne_zero_iff.2 fun p hpT => pow_ne_zero _ (hTne p hpT)
-  let A : (T → Fin 3) → Ideal (𝓞 K) := fun c => ∏ p : T, (p : Ideal (𝓞 K)) ^ (c p : ℕ)
-  let col : ℕ → (T → Fin 3) := fun q p => ⟨(normalizedFactors (I q)).count (p : Ideal (𝓞 K)) % 3, Nat.mod_lt _ (by norm_num)⟩
-  have hdec : ∀ q ∈ Q, I q = A (col q) * J q ^ 3 := by
-    intro q hq
-    conv_lhs => rw [ideal_prod T (I q) (hI q hq) (hIT q hq)]
-    have : A (col q) = ∏ p ∈ T, p ^ ((normalizedFactors (I q)).count p % 3) := by
-      rw [← Finset.prod_coe_sort]
-    rw [this, ← Finset.prod_pow, ← Finset.prod_mul_distrib]
-    apply Finset.prod_congr rfl
-    intro p _
-    rw [← pow_mul, ← pow_add]
-    congr 1
-    omega
-  let cl : ℕ → ClassGroup (𝓞 K) := fun q => ClassGroup.mk0 ⟨J q, mem_nonZeroDivisors_iff_ne_zero.2 (hJ q)⟩
-  obtain ⟨Q1, hQ1, hQ1i, hQ1c⟩ := inf_fiber Q hQ (fun q => (col q, cl q)) (Set.toFinite _)
-  have hunit : ∀ q1 ∈ Q1, ∀ q2 ∈ Q1, ∃ (ε : (𝓞 K)ˣ) (x y : 𝓞 K), x ≠ 0 ∧ y ≠ 0 ∧ u q1 * x ^ 3 = ε * (u q2 * y ^ 3) := by
-    intro q1 h1 q2 h2
-    have hc := hQ1c q1 h1 q2 h2
-    simp only [Prod.mk.injEq] at hc
-    obtain ⟨hc1, hc2⟩ := hc
-    obtain ⟨x, y, hx, hy, hxy⟩ := ClassGroup.mk0_eq_mk0_iff.1 hc2
-    simp only at hxy
-    refine ?_
-    have e : Ideal.span {u q1 * x ^ 3} = Ideal.span {u q2 * y ^ 3} := by
-      rw [← Ideal.span_singleton_mul_span_singleton, ← Ideal.span_singleton_mul_span_singleton,
-        ← Ideal.span_singleton_pow, ← Ideal.span_singleton_pow]
-      have d1 := hdec q1 (hQ1 h1)
-      have d2 := hdec q2 (hQ1 h2)
-      change I q1 * _ = I q2 * _
-      rw [d1, d2, hc1]
-      calc A (col q2) * J q1 ^ 3 * Ideal.span {x} ^ 3 = A (col q2) * (Ideal.span {x} * J q1) ^ 3 := by ring
-        _ = A (col q2) * (Ideal.span {y} * J q2) ^ 3 := by rw [hxy]
-        _ = _ := by ring
-    rw [Ideal.span_singleton_eq_span_singleton] at e
-    obtain ⟨ε, hε⟩ := e.symm
-    exact ⟨ε, x, y, hx, hy, by rw [← hε]; ring⟩
-  obtain ⟨q0, hq0⟩ := hQ1i.nonempty
-  have hunit0 : ∀ q : ℕ, ∃ ε : (𝓞 K)ˣ, q ∈ Q1 → ∃ x y : 𝓞 K, x ≠ 0 ∧ y ≠ 0 ∧ u q * x ^ 3 = ε * (u q0 * y ^ 3) := by
-    intro q
-    by_cases hq : q ∈ Q1
-    · obtain ⟨ε, h⟩ := hunit q hq q0 hq0
-      exact ⟨ε, fun _ => h⟩
-    · exact ⟨1, fun h => absurd h hq⟩
-  choose ε hε using hunit0
-  haveI := units_cubes (K := K)
-  obtain ⟨Q2, hQ2, hQ2i, hQ2c⟩ := inf_fiber Q1 hQ1i
-    (fun q => (QuotientGroup.mk (ε q) : (𝓞 K)ˣ ⧸ (powMonoidHom 3 : (𝓞 K)ˣ →* (𝓞 K)ˣ).range)) (Set.toFinite _)
-  refine ⟨Q2, hQ2.trans hQ1, hQ2i, fun q1 h1 q2 h2 => ?_⟩
-  have hc := hQ2c q1 h1 q2 h2
-  rw [QuotientGroup.eq] at hc
-  obtain ⟨η, hη⟩ := hc
-  have hη' : ε q2 = ε q1 * η ^ 3 := by
-    have : η ^ 3 = (ε q1)⁻¹ * ε q2 := hη
-    rw [this]; group
-  obtain ⟨x1, y1, hx1, hy1, e1⟩ := hε q1 (hQ2 h1)
-  obtain ⟨x2, y2, hx2, hy2, e2⟩ := hε q2 (hQ2 h2)
-  refine ⟨x1 * (η : 𝓞 K) * y2, x2 * y1, mul_ne_zero (mul_ne_zero hx1 η.ne_zero) hy2, mul_ne_zero hx2 hy1, ?_⟩
-  rw [hη'] at e2
-  push_cast at e2
-  linear_combination ((η : 𝓞 K) * y2) ^ 3 * e1 - y1 ^ 3 * e2
-
 lemma exists_big {K : Type*} [Field K] [NumberField K] (x : K) (hx : IsIntegral ℤ x) (h0 : x ≠ 0) :
     ∃ σ : K →+* ℂ, 1 ≤ ‖σ x‖ := by
   by_contra! hcon
@@ -1034,56 +946,6 @@ namespace OMA.Smooth
 
 open NumberField
 
-lemma prime_in_ideal {R : Type*} [CommRing R] (p : Ideal R) (hp : p.IsPrime) :
-    ∀ M : ℕ, M ≠ 0 → (M : R) ∈ p → ∃ r : ℕ, r.Prime ∧ r ∣ M ∧ (r : R) ∈ p := by
-  intro M
-  induction M using Nat.strong_induction_on with
-  | _ M ih =>
-    intro h0 hM
-    by_cases h1 : M = 1
-    · exfalso
-      rw [h1, Nat.cast_one] at hM
-      exact hp.ne_top ((Ideal.eq_top_iff_one p).2 hM)
-    · have hpr := Nat.minFac_prime h1
-      obtain ⟨k, hk⟩ := Nat.minFac_dvd M
-      have hk0 : k ≠ 0 := by rintro rfl; rw [mul_zero] at hk; exact h0 hk
-      have hlt : k < M := by
-        have := hpr.two_le
-        have hkpos := Nat.pos_of_ne_zero hk0
-        calc k < 2 * k := by omega
-          _ ≤ M.minFac * k := Nat.mul_le_mul_right k this
-          _ = M := hk.symm
-      rw [hk, Nat.cast_mul] at hM
-      rcases hp.mem_or_mem hM with h | h
-      · exact ⟨_, hpr, Nat.minFac_dvd M, h⟩
-      · obtain ⟨r, a, b, c⟩ := ih k hlt hk0 h
-        exact ⟨r, a, b.trans ⟨M.minFac, by rw [mul_comm]; exact hk⟩, c⟩
-
-lemma factor_dvd {R : Type*} [CommRing R] [IsDomain R] [CharZero R] (e : ℕ) (he : Odd e) (z : R) (hz : z ^ e = 1) (hz1 : z ≠ 1) (q : ℕ) :
-    (q : R) + z ∣ (((q ^ e + 1) / (q + 1) : ℕ) : R) := by
-  have hd : q + 1 ∣ q ^ e + 1 := by
-    have := Odd.nat_add_dvd_pow_add_pow q 1 he
-    simpa using this
-  have hM : ((q ^ e + 1) / (q + 1)) * (q + 1) = q ^ e + 1 := Nat.div_mul_cancel hd
-  set M := (q ^ e + 1) / (q + 1)
-  have hM' : (M : R) * ((q : R) + 1) = (q : R) ^ e + 1 := by exact_mod_cast hM
-  have hs : (M : R) = ∑ i ∈ range e, (-(q : R)) ^ i := by
-    have g := geom_sum_mul (-(q : R)) e
-    rw [he.neg_pow] at g
-    have hq : (q : R) + 1 ≠ 0 := by exact_mod_cast Nat.succ_ne_zero q
-    apply mul_right_cancel₀ hq
-    linear_combination hM' + g
-  have hz0 : ∑ i ∈ range e, z ^ i = 0 := by
-    have g := geom_sum_mul z e
-    rw [hz, sub_self] at g
-    exact (mul_eq_zero.1 g).resolve_right (sub_ne_zero.2 hz1)
-  have : -(q : R) - z ∣ (M : R) := by
-    rw [hs, ← sub_zero (∑ i ∈ range e, (-(q : R)) ^ i), ← hz0, ← sum_sub_distrib]
-    exact dvd_sum fun i _ => sub_dvd_pow_sub_pow _ _ i
-  have e2 : (q : R) + z = -(-(q : R) - z) := by ring
-  rw [e2, neg_dvd]
-  exact this
-
 lemma u_ne {R : Type*} [CommRing R] [CharZero R] (e : ℕ) (he : Odd e) (z : R) (hz : z ^ e = 1) (q : ℕ) :
     (q : R) + z ≠ 0 := by
   intro h
@@ -1091,26 +953,6 @@ lemma u_ne {R : Type*} [CommRing R] [CharZero R] (e : ℕ) (he : Odd e) (z : R) 
   rw [this, he.neg_pow] at hz
   have h2 : ((q ^ e + 1 : ℕ) : R) = 0 := by push_cast; linear_combination -hz
   exact Nat.succ_ne_zero _ (Nat.cast_eq_zero.1 h2)
-
-lemma smooth_classes {K : Type*} [Field K] [NumberField K] (P e : ℕ) (he : Odd e) (z : 𝓞 K) (hz : z ^ e = 1) (hz1 : z ≠ 1)
-    (Q : Set ℕ) (hQ : Q.Infinite) (hQs : ∀ q ∈ Q, ∀ r : ℕ, r.Prime → r ∣ (q ^ e + 1) / (q + 1) → r ≤ P) :
-    ∃ Q' ⊆ Q, Q'.Infinite ∧ ∀ q1 ∈ Q', ∀ q2 ∈ Q', ∃ x y : 𝓞 K, x ≠ 0 ∧ y ≠ 0 ∧ ((q1 : 𝓞 K) + z) * x ^ 3 = ((q2 : 𝓞 K) + z) * y ^ 3 := by
-  apply cube_class Q hQ (fun q => (q : 𝓞 K) + z) (fun q _ => u_ne e he z hz q) ((P.factorial : ℕ) : 𝓞 K)
-  · exact_mod_cast P.factorial_ne_zero
-  · intro q hq p hp hmem
-    have hM : (((q ^ e + 1) / (q + 1) : ℕ) : 𝓞 K) ∈ p := p.mem_of_dvd (factor_dvd e he z hz hz1 q) hmem
-    have h0 : (q ^ e + 1) / (q + 1) ≠ 0 := by
-      have hd : q + 1 ∣ q ^ e + 1 := by
-        have := Odd.nat_add_dvd_pow_add_pow q 1 he
-        simpa using this
-      have := Nat.div_mul_cancel hd
-      intro h
-      rw [h, zero_mul] at this
-      omega
-    obtain ⟨r, hr, hrd, hrp⟩ := prime_in_ideal p hp _ h0 hM
-    have hle := hQs q hq r hr hrd
-    have hdf : r ∣ P.factorial := Nat.dvd_factorial hr.pos hle
-    exact p.mem_of_dvd (Nat.cast_dvd_cast hdf) hrp
 
 lemma natInt {K : Type*} [Field K] (n : ℕ) : IsIntegral ℤ (n : K) := by
   have := isIntegral_algebraMap (R := ℤ) (A := K) (x := (n : ℤ))
