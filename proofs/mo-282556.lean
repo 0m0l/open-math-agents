@@ -1,36 +1,15 @@
 import OMAStatements.S_mo_282556
 import Mathlib
-open OMA.S_mo_282556
-abbrev H := Multiplicative (ZMod 2 × ZMod 2)
-def i : H →* Equiv.Perm (ZMod 2 × ZMod 2) where
-  toFun h := Equiv.addLeft h.toAdd
-  map_one' := by decide
-  map_mul' := by decide
-def j : Multiplicative (ZMod 2) →* Equiv.Perm (ZMod 2 × ZMod 2) where
-  toFun k := Equiv.addLeft (0,k.toAdd)
-  map_one' := by decide
-  map_mul' := by decide
-def a : Char H where
-  toFun h := .ofAdd h.toAdd.1
-  map_one' := by decide
-  map_mul' := by decide
+open OMA.S_mo_282556 Multiplicative
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_282556.main) := by
   intro t
-  have e := (t _ H _ i j (by decide) (by decide) a 1 (by decide))
-  suffices h : ∀ u v, Relation.EqvGen (Edge i j) u v → (u = .inl a ↔ v = .inl a) from nomatch (h _ _ e).mp rfl
-  intro u v d
-  induction d with
-  | rel u v h =>
-    obtain ⟨c,rfl,rfl⟩ := h
-    simp
-    intro e
-    have f := congrArg c (show Equiv.prodComm _ _ * i (.ofAdd (1,0)) = i (.ofAdd (0,1)) * Equiv.prodComm _ _ by decide)
-    rw [map_mul, map_mul, mul_comm (c _)] at f
-    have g := mul_right_cancel f
-    change (c.comp i) _ = (c.comp i) _ at g
-    rw [e] at g
-    exact absurd g (by decide)
-  | refl => rfl
-  | symm _ _ _ ih => exact ih.symm
-  | trans _ _ _ _ _ ih ik => exact ih.trans ik
+  let i : Multiplicative (ZMod 2) →* Multiplicative (ZMod 4) := .mk' (fun h => ofAdd (2 * h.toAdd.val)) (by decide)
+  have hi : Function.Injective i := by decide
+  have b (c : Char _) : c.comp i ≠ .id _ := fun e => by
+    have := DFunLike.congr_fun e (ofAdd 1)
+    rw [MonoidHom.comp_apply, show i (ofAdd 1) = ofAdd 1 * ofAdd 1 from rfl, map_mul] at this
+    revert this; generalize c _ = y; revert y; decide
+  have := (Equivalence.eqvGen_iff (r := fun u v : Char _ ⊕ Char _ => u = .inl (.id _) ↔ v = .inl (.id _)) ⟨fun _ => .rfl, .symm, .trans⟩).1
+    (Relation.EqvGen.eqvGen_mono (fun u v ⟨c, h1, h2⟩ => by simp [h1, h2, b]) _ _ (t _ _ _ i i hi hi (.id _) (.id _) fun h k e => hi e))
+  simp at this
