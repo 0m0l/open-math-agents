@@ -50,6 +50,9 @@ def verify(commits, requests, main, scratch):
         result = subprocess.check_output([sys.executable, "-I", "base/tools/prooflen.py", old, new])
         if result.split()[:1] != [b"shorter"]:
             return False
+        if subprocess.run([sys.executable, "-I", "base/tools/prooflen.py", "--check-headers", old, new],
+                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode != 0:
+            return False
     return True
 
 

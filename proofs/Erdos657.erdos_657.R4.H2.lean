@@ -171,21 +171,6 @@ theorem dist_eq_complex (x y : ℝ²) : dist x y = ‖zc x - zc y‖ := by
   ring
 
 /-- `‖1 - exp (ψ I)‖ = 2 |sin (ψ/2)|`. -/
-theorem norm_one_sub_exp (ψ : ℝ) :
-    ‖(1 : ℂ) - Complex.exp (ψ * Complex.I)‖ = 2 * |Real.sin (ψ / 2)| := by
-  rw [norm_sub_rev, ← mul_comm Complex.I (ψ : ℂ), Complex.norm_exp_I_mul_ofReal_sub_one,
-    Real.norm_eq_abs, abs_mul, abs_two]
-
-/-- On the unit circle, the argument determines the point. -/
-theorem arg_inj {u v : ℂ} (hu : ‖u‖ = 1) (hv : ‖v‖ = 1)
-    (h : Complex.arg u = Complex.arg v) : u = v := by
-  calc u = ‖u‖ * Complex.exp (Complex.arg u * Complex.I) :=
-        (Complex.norm_mul_exp_arg_mul_I u).symm
-    _ = ‖v‖ * Complex.exp (Complex.arg v * Complex.I) := by rw [hu, hv, h]
-    _ = v := Complex.norm_mul_exp_arg_mul_I v
-
-/-- The angular coordinate of `x` with respect to the circle with centre `c` and
-radius `r`. -/
 noncomputable def ang (c : ℝ²) (r : ℝ) (x : ℝ²) : ℝ := Complex.arg ((zc x - zc c) / r)
 
 theorem norm_zc_sub (c : ℝ²) (r : ℝ) {x : ℝ²} (hx : dist x c = r) :
@@ -336,21 +321,6 @@ theorem card_le_two_mul_card_image_sin {Λ : Finset ℝ}
   omega
 
 /-- Every realised arc `|a - b|` of a set `Λ ⊆ (0, 2π)` lies in `(0, 2π)`. -/
-theorem distanceSet_bounds {Λ : Finset ℝ} (hΛ : ∀ x ∈ Λ, 0 < x ∧ x < 2 * π) :
-    ∀ d ∈ distanceSet Λ, 0 < d ∧ d < 2 * π := by
-  intro d hd
-  have hd' : d ∈ Λ.offDiag.image (fun p : ℝ × ℝ => dist p.1 p.2) := by
-    simpa [distanceSet] using hd
-  obtain ⟨p, hp, hpd⟩ := Finset.mem_image.1 hd'
-  rw [← hpd]
-  have hoff := Finset.mem_offDiag.1 hp
-  have h1 : 0 < p.1 ∧ p.1 < 2 * π := hΛ p.1 hoff.1
-  have h2 : 0 < p.2 ∧ p.2 < 2 * π := hΛ p.2 hoff.2.1
-  refine ⟨dist_pos.2 hoff.2.2, ?_⟩
-  rw [Real.dist_eq, abs_lt]
-  exact ⟨by linarith [h2.2, h1.1], by linarith [h1.2, h2.1]⟩
-
-/-- The set of chord half-sines of the realised arcs of `Λ`. -/
 noncomputable def chordSet (Λ : Finset ℝ) : Finset ℝ :=
   (distanceSet Λ).image (fun d => Real.sin (d / 2))
 
