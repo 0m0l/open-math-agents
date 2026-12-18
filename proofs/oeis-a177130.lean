@@ -1,15 +1,15 @@
 import OMAStatements.S_oeis_a177130
 
-namespace QuadraticA177130
-
 open OMA.S_oeis_a177130 PowerSeries
 
-private theorem prefixLength : ∀ n : ℕ, (aList n).length = n + 1
+noncomputable section
+
+theorem prefixLength : ∀ n : ℕ, (aList n).length = n + 1
   | 0 => rfl
   | 1 => rfl
   | n + 2 => by simp [aList, prefixLength (n + 1)]
 
-private theorem prefixCoefficient (n i : ℕ) (hi : i ≤ n) : (aList n).getD i 0 = a i := by
+theorem prefixCoefficient (n i : ℕ) (hi : i ≤ n) : (aList n).getD i 0 = a i := by
   induction n with
   | zero => obtain rfl : i = 0 := by omega
             rfl
@@ -21,16 +21,16 @@ private theorem prefixCoefficient (n i : ℕ) (hi : i ≤ n) : (aList n).getD i 
       · simp_all [aList, prefixLength]
     · rfl
 
-private theorem convRec (n : ℕ) : a (n + 2) = ∑ p ∈ Finset.range (n+2), a p * a (n+1-p) + 1 := by
+theorem convRec (n : ℕ) : a (n + 2) = ∑ p ∈ Finset.range (n+2), a p * a (n+1-p) + 1 := by
   rw [a, aList]
   simp only [List.getD_append_right, prefixLength, le_refl, Nat.sub_self, List.getD_cons_zero, add_left_inj]
   exact Finset.sum_congr rfl fun p hp => by
     rw [prefixCoefficient _ _ (by simp at hp; omega), prefixCoefficient _ _ (by omega)]
 
-private noncomputable abbrev Xz : PowerSeries ℤ := X
-private noncomputable def A : PowerSeries ℤ := mk a
+abbrev Xz : PowerSeries ℤ := X
+def A : PowerSeries ℤ := mk a
 
-private theorem A_quad : A = 1 + C 8*Xz + Xz*A^2 + Xz^2*mk 1 := by
+theorem A_quad : A = 1 + C 8*Xz + Xz*A^2 + Xz^2*mk 1 := by
   ext n
   rcases n with _ | _ | n
   · simp [A, Xz, a, aList]
@@ -40,47 +40,43 @@ private theorem A_quad : A = 1 + C 8*Xz + Xz*A^2 + Xz^2*mk 1 := by
     simp [sq, coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ (fun i j => a i * a j)]
     linear_combination convRec n
 
-private noncomputable def B : PowerSeries ℤ :=
+def B : PowerSeries ℤ :=
   (1-Xz) - C 2 * Xz * (1-Xz) * A
 
-private noncomputable def G : PowerSeries ℤ := C 1 + C (-6) * Xz^1 + C (-23) * Xz^2 + C 56 * Xz^3 + C (-28) * Xz^4
+def G : PowerSeries ℤ := C 1 + C (-6) * Xz^1 + C (-23) * Xz^2 + C 56 * Xz^3 + C (-28) * Xz^4
 
-private theorem squareRelation : B^2 = G := by
+theorem squareRelation : B^2 = G := by
   have := A_quad
   simp only [B, G, map_one, map_neg, map_ofNat] at this ⊢
   linear_combination (-4*Xz*(1-Xz)^2) * this + (-4*Xz^3*(1-Xz)) * mk_one_mul_one_sub_eq_one ℤ
 
-private theorem derivativeMul (f g : PowerSeries ℤ) :
+theorem derivativeMul (f g : PowerSeries ℤ) :
     d⁄dX ℤ (f*g) = f*d⁄dX ℤ g + g*d⁄dX ℤ f := by
   simpa only [smul_eq_mul] using (PowerSeries.derivative ℤ).leibniz f g
 
-private theorem derivativeB : d⁄dX ℤ B =
+theorem derivativeB : d⁄dX ℤ B =
     -1 - 2*(1-2*Xz)*A - 2*Xz*(1-Xz)*d⁄dX ℤ A := by
   simp only [B, map_sub, Derivation.map_one_eq_zero, derivative_X, derivativeMul,
     derivative_C]
   simp only [map_ofNat]
   ring
 
-private theorem derivativeG : d⁄dX ℤ G = -6 + -46 * Xz + 168 * Xz^2 + -112 * Xz^3 := by
+theorem derivativeG : d⁄dX ℤ G = -6 + -46 * Xz + 168 * Xz^2 + -112 * Xz^3 := by
   simp only [G, map_add, derivative_X, derivativeMul, derivative_C, derivative_pow]
   norm_num
   ring
 
-private noncomputable def P : PowerSeries ℤ := C (1)*Xz^1 + C (-6)*Xz^2 + C (-23)*Xz^3 + C (56)*Xz^4 + C (-28)*Xz^5
-private noncomputable def Q : PowerSeries ℤ := C (1)*Xz^0 + C (-4)*Xz^1 + C (5)*Xz^2
-private noncomputable def R : PowerSeries ℤ := C (1)*Xz^0 + C (14)*Xz^1 + C (-28)*Xz^2 + C (14)*Xz^3
+def P : PowerSeries ℤ := C (1)*Xz^1 + C (-6)*Xz^2 + C (-23)*Xz^3 + C (56)*Xz^4 + C (-28)*Xz^5
+def Q : PowerSeries ℤ := C (1)*Xz^0 + C (-4)*Xz^1 + C (5)*Xz^2
+def R : PowerSeries ℤ := C (1)*Xz^0 + C (14)*Xz^1 + C (-28)*Xz^2 + C (14)*Xz^3
 
-private theorem differential : P*d⁄dX ℤ A + Q*A = R := by
+theorem differential : P*d⁄dX ℤ A + Q*A = R := by
   have h := congrArg (d⁄dX ℤ) squareRelation
   rw [derivative_pow, derivativeB, derivativeG] at h
   have := squareRelation
   apply mul_left_cancel₀ (show (4 : ℤ⟦X⟧) * (1-Xz) ≠ 0 from fun h => by simpa [Xz, map_ofNat] using congrArg constantCoeff h)
   simp only [P, Q, R, B, G, map_one, map_neg, map_ofNat, Nat.cast_ofNat, Nat.add_one_sub_one, pow_one] at h this ⊢
   linear_combination (-(1-Xz - 2*Xz*(1-Xz)*A))*h + 2*(-1 - 2*(1-2*Xz)*A - 2*Xz*(1-Xz)*d⁄dX ℤ A)*this
-
-end QuadraticA177130
-
-open QuadraticA177130 PowerSeries
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a177130.main := by
   intro n hn
