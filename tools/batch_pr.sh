@@ -153,8 +153,17 @@ case "${1:-}" in
           > "$b" 2>/dev/null || : > "$b"
       fi
       # first only once per run: a blocker already taken in this run (left open: a fault, a push refused) goes back to the
-      # order as before, so one that fails every time does not take every pass's first turn
-      while IFS=$'\t' read -r n _; do [[ $n =~ ^[1-9][0-9]*$ && -z ${blk_done[$n]:-} ]] && printf '%s\n' "$n"; done < "$b" > "$b.new"
+      # order as before, so one that fails every time does not take every pass's first turn. Never first: a batch this
+      # pass's map found cannot land ($BC.open-paths.nohead: no head on GitHub, or one unrelated to main): its check
+      # fails at once and frees no receipt (the site's claims no longer hold receipts behind it either, tools/site_batch.sh
+      # dead_batches); it keeps its place in the order below
+      local -A dead=()
+      if [[ -f $BC.open-paths.nohead ]]; then
+        while read -r n _; do [[ $n =~ ^[1-9][0-9]*$ ]] && dead[$n]=1; done < "$BC.open-paths.nohead"
+      fi
+      while IFS=$'\t' read -r n _; do [[ $n =~ ^[1-9][0-9]*$ && -z ${blk_done[$n]:-} && -z ${dead[$n]:-} ]] && printf '%s\n' "$n"; done < "$b" > "$b.new"
+      (( ${#dead[@]} )) && n=$(awk -F'\t' 'FILENAME == ARGV[1] { d[$1] = 1; next } ($1 in d)' "$BC.open-paths.nohead" "$b" | wc -l) && (( n )) &&
+        echo "$(date -u +%H:%M:%S) blockers: $n listed by the site cannot land (no head, or unrelated to main): not taken first" >&2
       mv -f "$b.new" "$b"
       awk -F'\t' 'FILENAME == ARGV[1] { if ($1 ~ /^[1-9][0-9]*$/ && !($1 in r)) r[$1] = FNR; next }
         { split($0, f, /[ \t]+/); if (f[1] in r) print r[f[1]] "\t" $0 }' "$b" "$1" | sort -t$'\t' -k1,1n | cut -f2- > "$2"
@@ -211,6 +220,9 @@ case "${1:-}" in
         awk 'FILENAME == ARGV[1] { split($0, f, /[ \t]+/); open[f[1]] = 1; next } ($1 in open)' \
           "$BC.queue" "$BC.open-paths.good$x" > "$BC.open-paths$x" || return 1
       done
+      # (its batches whose heads came from the shared heads: checked again before they turn a file away, as when built)
+      rm -f "$BC.open-paths.tagged" "$BC.open-paths.recheck" "$BC.open-paths.recheck.ls"
+      [[ ! -f $BC.open-paths.good.tagged ]] || cp -f "$BC.open-paths.good.tagged" "$BC.open-paths.tagged" || return 1
       : > "$BC.open-paths.partial"   # (the batches opened since are not in it)
     }
     while (( $(date +%s) < end )); do
@@ -237,6 +249,8 @@ case "${1:-}" in
         if [[ -s $BC.queue ]]; then
           map_ok_at=$BATCH_OPEN_PATHS_AT
           for x in "" .missing .nohead; do cp -f "$BC.open-paths$x" "$BC.open-paths.good$x" || map_ok_at=0; done
+          rm -f "$BC.open-paths.good.tagged"   # (tools/batch_lib.sh open_blocker_first)
+          [[ ! -f $BC.open-paths.tagged ]] || cp -f "$BC.open-paths.tagged" "$BC.open-paths.good.tagged" || map_ok_at=0
         fi
       elif (( map_ok_at > 0 )) && keep_last_map; then
         echo "the open batches could not be read this pass: the map from $(date -u -d "@$map_ok_at" +%H:%M:%S) kept (its batches still open)" >&2
@@ -247,16 +261,21 @@ case "${1:-}" in
       else blockers_order "$BC.queue" "$BC.order"; fi
       did=0; declare -A this_pass=(); li=0; blk_taken=0; ord_taken=0
       # Leave the blocker prefix and the filing-order map intact. Rank only
-      # the normal work of this shard after a complete, fresh map.
+      # the normal work of this shard after a complete, fresh map. The dead batches (the map's .nohead: no head, cannot
+      # land, never blockers) are set aside and keep their places (tools/batch_lib.sh order_live, order_put_back): the
+      # map always has some, and the ranking needs every other row's head.
       if (( ! NOLOCAL && ! sweep_only && BATCH_OPEN_PATHS_AT > 0 )) &&
          [[ ! -e $BC.open-paths.partial &&
             -f $BC.open-paths.missing && ! -s $BC.open-paths.missing &&
-            -f $BC.open-paths.nohead && ! -s $BC.open-paths.nohead &&
+            -f $BC.open-paths.nohead &&
             -s $BC.open-paths.heads && -f $ROOT/tools/batch_routes.py ]]; then
-        if python3 -IB "$ROOT/tools/batch_routes.py" priority "$BC.order" "$BC.open-paths.heads" \
-            "$BLOCKERS" "$shards" "$shard" "${BATCH_SWEEP_ALONE:-0}" > "$BC.priority.tmp"; then
-          mv -f "$BC.priority.tmp" "$BC.order" || echo "keeping original batch order" >&2
+        if order_live "$BC.order" "$BC.open-paths.nohead" > "$BC.order.live" &&
+           python3 -IB "$ROOT/tools/batch_routes.py" priority "$BC.order.live" "$BC.open-paths.heads" \
+            "$BLOCKERS" "$shards" "$shard" "${BATCH_SWEEP_ALONE:-0}" > "$BC.priority.tmp" &&
+           order_put_back "$BC.order" "$BC.open-paths.nohead" "$BC.priority.tmp" > "$BC.priority.all"; then
+          mv -f "$BC.priority.all" "$BC.order" || echo "keeping original batch order" >&2
         fi
+        rm -f "$BC.order.live" "$BC.priority.tmp" "$BC.priority.all"
       fi
       blk_cap=${BATCH_BLOCKERS_PER_PASS:-4}; [[ $blk_cap =~ ^[0-9]{1,4}$ ]] || blk_cap=4; blk_cap=$(( 10#$blk_cap ))
       blk_share=${BATCH_BLOCKERS_SHARE:-50}; [[ $blk_share =~ ^[0-9]{1,2}$|^100$ ]] || blk_share=50; blk_share=$(( 10#$blk_share ))
@@ -625,8 +644,15 @@ if (( ! TOO_MANY && ! CREDIT_ONLY )); then
     fi
     unset r_seq r_at
     b_pr=""
-    [[ -z $BATCH_OPEN_PATHS ]] || b_pr=$(awk -F'\t' -v p="$p" -v pr="$PR" -v me="$me" '$1 == p && $2 + 0 < pr + 0 && tolower($3) != me { print $2; exit }' "$BATCH_OPEN_PATHS") ||
+    [[ -z $BATCH_OPEN_PATHS ]] || b_pr=$(awk -F'\t' -v p="$p" -v pr="$PR" -v me="$me" '$1 == p && $2 + 0 < pr + 0 && tolower($3) != me { print $2 }' "$BATCH_OPEN_PATHS") ||
       die "cannot read the open batches (filing order): tried again later" 4
+    if [[ -n $b_pr ]]; then
+      # (the first of them that has the file still: one whose head the map took from the shared heads is read again
+      # first, tools/batch_lib.sh open_blocker_first; none: the file goes on; unreadable: the batch is tried again later,
+      # neither turned away nor closed on a head not read)
+      b_pr=$(open_blocker_first "$BATCH_OPEN_PATHS" "$p" $b_pr); ob_rc=$?
+      (( ob_rc != 2 )) || die "#$PR: whether the earlier open batch #$b_pr still has $p could not be read again (filing order): tried again later" 4
+    fi
     if [[ $b_pr =~ ^[0-9]+$ ]]; then
       VERDICT[$i]=rejected; REASON[$i]="an earlier open batch from another author (#$b_pr) has this file: it goes first. Send this file again if that one does not merge it"
     fi
