@@ -6,24 +6,24 @@ open OMA.S_oeis_a272175
 /-! Proof of oeis-a272175.R1.H1: for each n ≤ 200 there is k > 0 with
 (k^2 + 1) mod (sum of the distinct prime factors of k^2 + 1) = prime(n).
 
-`a272175_PL` lists the first 200 primes; a trial-division walk over every gap shows
-`Nat.count Nat.Prime (a272175_PL[i]) = i`, so `pr (i + 1)` is the listed prime. `a272175_CT[i]` gives a
+`q5` lists the first 200 primes; a trial-division walk over every gap shows
+`Nat.count Nat.Prime (q5[i]) = i`, so `pr (i + 1)` is the listed prime. `q11[i]` gives a
 witness k with the prime factorisation of k^2 + 1 (with multiplicity); by uniqueness of
 factorisation its prime factors are those of the list, and the kernel checks the residue. -/
 
-/-- `a272175_trial p fuel d`: no `m` with `d ≤ m` and `m * m ≤ p` divides `p` (given enough fuel). -/
-def a272175_trial (p : ℕ) : ℕ → ℕ → Bool
+/-- `q0 p fuel d`: no `m` with `d ≤ m` and `m * m ≤ p` divides `p` (given enough fuel). -/
+def q0 (p : ℕ) : ℕ → ℕ → Bool
   | 0, _ => true
-  | fuel + 1, d => p < d * d || (p % d != 0 && a272175_trial p fuel (d + 1))
+  | fuel + 1, d => p < d * d || (p % d != 0 && q0 p fuel (d + 1))
 
-theorem a272175_trial_spec (p : ℕ) :
+theorem q1 (p : ℕ) :
     ∀ fuel d, p < (d + fuel) * (d + fuel) →
-      (a272175_trial p fuel d = true ↔ ∀ m, d ≤ m → m * m ≤ p → ¬ m ∣ p) := by
+      (q0 p fuel d = true ↔ ∀ m, d ≤ m → m * m ≤ p → ¬ m ∣ p) := by
   intro fuel
   induction fuel with
   | zero =>
     intro d hd
-    simp only [a272175_trial, true_iff]
+    simp only [q0, true_iff]
     intro m hm hmm
     have : d * d ≤ m * m := Nat.mul_le_mul hm hm
     simp at hd
@@ -31,7 +31,7 @@ theorem a272175_trial_spec (p : ℕ) :
   | succ fuel ih =>
     intro d hd
     have ih' := ih (d + 1) (by rw [show d + 1 + fuel = d + (fuel + 1) by omega]; exact hd)
-    simp only [a272175_trial, Bool.or_eq_true, decide_eq_true_eq, Bool.and_eq_true, bne_iff_ne,
+    simp only [q0, Bool.or_eq_true, decide_eq_true_eq, Bool.and_eq_true, bne_iff_ne,
       ne_eq, ih']
     constructor
     · rintro (h | ⟨h1, h2⟩) m hm hmm hdvd
@@ -48,12 +48,12 @@ theorem a272175_trial_spec (p : ℕ) :
         exact h m (by omega) hmm
 
 /-- Boolean primality test by trial division up to the square root. -/
-def a272175_isPrime (p : ℕ) : Bool := 2 ≤ p && a272175_trial p (Nat.sqrt p + 1) 2
+def q2 (p : ℕ) : Bool := 2 ≤ p && q0 p (Nat.sqrt p + 1) 2
 
-theorem a272175_isPrime_iff (p : ℕ) : a272175_isPrime p = true ↔ p.Prime := by
+theorem q3 (p : ℕ) : q2 p = true ↔ p.Prime := by
   rw [Nat.prime_def_le_sqrt]
-  simp only [a272175_isPrime, Bool.and_eq_true, decide_eq_true_eq]
-  rw [a272175_trial_spec p (Nat.sqrt p + 1) 2 (by
+  simp only [q2, Bool.and_eq_true, decide_eq_true_eq]
+  rw [q1 p (Nat.sqrt p + 1) 2 (by
     have := Nat.lt_succ_sqrt p
     nlinarith)]
   constructor
@@ -63,7 +63,7 @@ theorem a272175_isPrime_iff (p : ℕ) : a272175_isPrime p = true ↔ p.Prime := 
     exact ⟨h2, fun m hm hmm => h m hm (Nat.le_sqrt.mpr hmm)⟩
 
 /-- Over a gap with no prime after the prime `p`, the prime count goes up by one. -/
-theorem a272175_count_gap (p : ℕ) (hp : p.Prime) : ∀ g : ℕ, 0 < g → (∀ k, 0 < k → k < g → ¬ (p + k).Prime) →
+theorem q4 (p : ℕ) (hp : p.Prime) : ∀ g : ℕ, 0 < g → (∀ k, 0 < k → k < g → ¬ (p + k).Prime) →
     Nat.count Nat.Prime (p + g) = Nat.count Nat.Prime p + 1 := by
   intro g
   induction g with
@@ -76,18 +76,18 @@ theorem a272175_count_gap (p : ℕ) (hp : p.Prime) : ∀ g : ℕ, 0 < g → (∀
     · rw [ih hg (fun k hk1 hk2 => hgap k hk1 (by omega)), if_neg (hgap g hg (by omega))]
 
 /-- The first 200 primes. -/
-def a272175_PL : List ℕ := [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71, 73, 79, 83, 89, 97, 101, 103, 107, 109, 113, 127, 131, 137, 139, 149, 151, 157, 163, 167, 173, 179, 181, 191, 193, 197, 199, 211, 223, 227, 229, 233, 239, 241, 251, 257, 263, 269, 271, 277, 281, 283, 293, 307, 311, 313, 317, 331, 337, 347, 349, 353, 359, 367, 373, 379, 383, 389, 397, 401, 409, 419, 421, 431, 433, 439, 443, 449, 457, 461, 463, 467, 479, 487, 491, 499, 503, 509, 521, 523, 541, 547, 557, 563, 569, 571, 577, 587, 593, 599, 601, 607, 613, 617, 619, 631, 641, 643, 647, 653, 659, 661, 673, 677, 683, 691, 701, 709, 719, 727, 733, 739, 743, 751, 757, 761, 769, 773, 787, 797, 809, 811, 821, 823, 827, 829, 839, 853, 857, 859, 863, 877, 881, 883, 887, 907, 911, 919, 929, 937, 941, 947, 953, 967, 971, 977, 983, 991, 997, 1009, 1013, 1019, 1021, 1031, 1033, 1039, 1049, 1051, 1061, 1063, 1069, 1087, 1091, 1093, 1097, 1103, 1109, 1117, 1123, 1129, 1151, 1153, 1163, 1171, 1181, 1187, 1193, 1201, 1213, 1217, 1223]
+def q5 : List ℕ := [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71, 73, 79, 83, 89, 97, 101, 103, 107, 109, 113, 127, 131, 137, 139, 149, 151, 157, 163, 167, 173, 179, 181, 191, 193, 197, 199, 211, 223, 227, 229, 233, 239, 241, 251, 257, 263, 269, 271, 277, 281, 283, 293, 307, 311, 313, 317, 331, 337, 347, 349, 353, 359, 367, 373, 379, 383, 389, 397, 401, 409, 419, 421, 431, 433, 439, 443, 449, 457, 461, 463, 467, 479, 487, 491, 499, 503, 509, 521, 523, 541, 547, 557, 563, 569, 571, 577, 587, 593, 599, 601, 607, 613, 617, 619, 631, 641, 643, 647, 653, 659, 661, 673, 677, 683, 691, 701, 709, 719, 727, 733, 739, 743, 751, 757, 761, 769, 773, 787, 797, 809, 811, 821, 823, 827, 829, 839, 853, 857, 859, 863, 877, 881, 883, 887, 907, 911, 919, 929, 937, 941, 947, 953, 967, 971, 977, 983, 991, 997, 1009, 1013, 1019, 1021, 1031, 1033, 1039, 1049, 1051, 1061, 1063, 1069, 1087, 1091, 1093, 1097, 1103, 1109, 1117, 1123, 1129, 1151, 1153, 1163, 1171, 1181, 1187, 1193, 1201, 1213, 1217, 1223]
 
 /-- `q` is prime, larger than `p`, and nothing strictly between them is prime. -/
-def a272175_gapOK (p q : ℕ) : Bool :=
-  decide (p < q) && a272175_isPrime q && (List.range (q - p - 1)).all (fun j => !a272175_isPrime (p + 1 + j))
+def q6 (p q : ℕ) : Bool :=
+  decide (p < q) && q2 q && (List.range (q - p - 1)).all (fun j => !q2 (p + 1 + j))
 
-theorem a272175_chain_ok :
-    (List.range 199).all (fun i => a272175_gapOK (a272175_PL.getD i 0) (a272175_PL.getD (i + 1) 0)) = true := by
+theorem q7 :
+    (List.range 199).all (fun i => q6 (q5.getD i 0) (q5.getD (i + 1) 0)) = true := by
   decide +kernel
 
-theorem a272175_chain : ∀ i, i < 200 →
-    (a272175_PL.getD i 0).Prime ∧ Nat.count Nat.Prime (a272175_PL.getD i 0) = i := by
+theorem q8 : ∀ i, i < 200 →
+    (q5.getD i 0).Prime ∧ Nat.count Nat.Prime (q5.getD i 0) = i := by
   intro i
   induction i with
   | zero =>
@@ -98,37 +98,37 @@ theorem a272175_chain : ∀ i, i < 200 →
   | succ i ih =>
     intro hi
     obtain ⟨hp, hc⟩ := ih (by omega)
-    have hg := List.all_eq_true.1 a272175_chain_ok i (List.mem_range.2 (by omega))
-    simp only [a272175_gapOK, Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true, List.mem_range,
+    have hg := List.all_eq_true.1 q7 i (List.mem_range.2 (by omega))
+    simp only [q6, Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true, List.mem_range,
       Bool.not_eq_true'] at hg
     obtain ⟨⟨hlt, hq⟩, hgap⟩ := hg
-    set p := a272175_PL.getD i 0
-    set q := a272175_PL.getD (i + 1) 0
-    have hqP : q.Prime := (a272175_isPrime_iff q).1 hq
+    set p := q5.getD i 0
+    set q := q5.getD (i + 1) 0
+    have hqP : q.Prime := (q3 q).1 hq
     refine ⟨hqP, ?_⟩
-    have hcount := a272175_count_gap p hp (q - p) (by omega) (fun k hk1 hk2 => by
+    have hcount := q4 p hp (q - p) (by omega) (fun k hk1 hk2 => by
       have h := hgap (k - 1) (by omega)
       rw [show p + 1 + (k - 1) = p + k by omega] at h
       intro hpk
-      rw [(a272175_isPrime_iff (p + k)).2 hpk] at h
+      rw [(q3 (p + k)).2 hpk] at h
       exact Bool.noConfusion h)
     rw [show p + (q - p) = q by omega, hc] at hcount
     exact hcount
 
-theorem a272175_pr (i : ℕ) (hi : i < 200) : pr (i + 1) = a272175_PL.getD i 0 := by
-  obtain ⟨hp, hc⟩ := a272175_chain i hi
+theorem q9 (i : ℕ) (hi : i < 200) : pr (i + 1) = q5.getD i 0 := by
+  obtain ⟨hp, hc⟩ := q8 i hi
   have h := Nat.nth_count hp
   rw [hc] at h
   unfold pr
   simpa using h
 
-theorem a272175_primeFactors (n : ℕ) (l : List ℕ) (hprod : l.prod = n) (hpr : ∀ p ∈ l, p.Prime) :
+theorem q10 (n : ℕ) (l : List ℕ) (hprod : l.prod = n) (hpr : ∀ p ∈ l, p.Prime) :
     n.primeFactors = l.toFinset := by
   rw [← Nat.toFinset_factors]
   exact List.toFinset_eq_of_perm _ _ (Nat.primeFactorsList_unique hprod hpr).symm
 
 /-- Witness `k` for prime number `i + 1`, with the prime factors of `k^2 + 1` (with multiplicity). -/
-def a272175_CT : List (ℕ × List ℕ) := [
+def q11 : List (ℕ × List ℕ) := [
   (13, [2, 5, 17]),
   (3, [2, 5]),
   (68, [5, 5, 5, 37]),
@@ -331,38 +331,38 @@ def a272175_CT : List (ℕ × List ℕ) := [
   (16546, [293, 449, 2081])
 ]
 
-def a272175_entryOK (i : ℕ) : Bool :=
-  decide (0 < (a272175_CT.getD i (0, [])).1) &&
-  decide ((a272175_CT.getD i (0, [])).2.prod = (a272175_CT.getD i (0, [])).1 ^ 2 + 1) &&
-  (a272175_CT.getD i (0, [])).2.all a272175_isPrime &&
-  decide (((a272175_CT.getD i (0, [])).1 ^ 2 + 1) % (∑ q ∈ (a272175_CT.getD i (0, [])).2.toFinset, q) =
-    a272175_PL.getD i 0)
+def q12 (i : ℕ) : Bool :=
+  decide (0 < (q11.getD i (0, [])).1) &&
+  decide ((q11.getD i (0, [])).2.prod = (q11.getD i (0, [])).1 ^ 2 + 1) &&
+  (q11.getD i (0, [])).2.all q2 &&
+  decide (((q11.getD i (0, [])).1 ^ 2 + 1) % (∑ q ∈ (q11.getD i (0, [])).2.toFinset, q) =
+    q5.getD i 0)
 
 set_option maxRecDepth 100000 in
-theorem a272175_cert0 : (List.range' 0 50).all a272175_entryOK = true := by decide +kernel
+theorem q13 : (List.range' 0 50).all q12 = true := by decide +kernel
 set_option maxRecDepth 100000 in
-theorem a272175_cert1 : (List.range' 50 50).all a272175_entryOK = true := by decide +kernel
+theorem q14 : (List.range' 50 50).all q12 = true := by decide +kernel
 set_option maxRecDepth 100000 in
-theorem a272175_cert2 : (List.range' 100 50).all a272175_entryOK = true := by decide +kernel
+theorem q15 : (List.range' 100 50).all q12 = true := by decide +kernel
 set_option maxRecDepth 100000 in
-theorem a272175_cert3 : (List.range' 150 50).all a272175_entryOK = true := by decide +kernel
+theorem q16 : (List.range' 150 50).all q12 = true := by decide +kernel
 
-theorem a272175_entry (i : ℕ) (hi : i < 200) : a272175_entryOK i = true := by
+theorem q17 (i : ℕ) (hi : i < 200) : q12 i = true := by
   rcases (show i < 50 ∨ (50 ≤ i ∧ i < 100) ∨ (100 ≤ i ∧ i < 150) ∨ (150 ≤ i ∧ i < 200) by omega) with
     h | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩
-  · exact List.all_eq_true.1 a272175_cert0 i (by rw [List.mem_range'_1]; omega)
-  · exact List.all_eq_true.1 a272175_cert1 i (by rw [List.mem_range'_1]; omega)
-  · exact List.all_eq_true.1 a272175_cert2 i (by rw [List.mem_range'_1]; omega)
-  · exact List.all_eq_true.1 a272175_cert3 i (by rw [List.mem_range'_1]; omega)
+  · exact List.all_eq_true.1 q13 i (by rw [List.mem_range'_1]; omega)
+  · exact List.all_eq_true.1 q14 i (by rw [List.mem_range'_1]; omega)
+  · exact List.all_eq_true.1 q15 i (by rw [List.mem_range'_1]; omega)
+  · exact List.all_eq_true.1 q16 i (by rw [List.mem_range'_1]; omega)
 
 theorem OMA.solution : OMA.R_oeis_a272175_R1.H1 := by
   intro n hn hle
   obtain ⟨i, rfl⟩ : ∃ i, n = i + 1 := ⟨n - 1, by omega⟩
   have hi : i < 200 := by omega
-  have he := a272175_entry i hi
-  simp only [a272175_entryOK, Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true] at he
+  have he := q17 i hi
+  simp only [q12, Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true] at he
   obtain ⟨⟨⟨hk, hprod⟩, hprime⟩, hmod⟩ := he
-  refine ⟨(a272175_CT.getD i (0, [])).1, hk, ?_⟩
-  rw [a272175_primeFactors _ _ hprod (fun p hp => (a272175_isPrime_iff p).1 (hprime p hp)),
-    a272175_pr i hi]
+  refine ⟨(q11.getD i (0, [])).1, hk, ?_⟩
+  rw [q10 _ _ hprod (fun p hp => (q3 p).1 (hprime p hp)),
+    q9 i hi]
   exact hmod

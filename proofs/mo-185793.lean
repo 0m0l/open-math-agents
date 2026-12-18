@@ -17,13 +17,11 @@ lemma atom_norm (n : ℕ) : ‖atom n‖ = (n:ℝ) := by
 
 lemma atom_int : Integrable atom μ := by
   rw [integrable_geometricMeasure_iff half_ne]
-  have hh := (summable_pow_mul_geometric_of_norm_lt_one 1
-    (r := (1/2:ℝ)) (by norm_num)).mul_left (1/2:ℝ)
-  convert hh using 1
+  convert ((summable_pow_mul_geometric_of_norm_lt_one 1
+    (r := (1/2:ℝ)) (by norm_num)).mul_left (1/2:ℝ)) using 1
   congr 1
   funext n
-  rw [atom_norm]
-  norm_num [halfP]
+  norm_num [halfP, atom_norm]
   ring
 
 noncomputable def term (u : H) (n : ℕ) : ℝ :=
@@ -40,29 +38,16 @@ lemma mass_repr (u : H) :
   norm_num [halfP]
 
 lemma mass_lt_top (u : H) (hu : ‖u‖ < Real.log 2) : mass u < ⊤ := by
-  apply Summable.tsum_ofReal_lt_top
-  let r := Real.exp ‖u‖ / 2
-  have hr : |r| < 1 := by
-    have h := Real.exp_lt_exp.mpr hu
-    rw [Real.exp_log (by norm_num : (0:ℝ)<2)] at h
-    dsimp [r]
-    rw [abs_of_nonneg (by positivity)]
-    linarith
-  apply Summable.of_nonneg_of_le (fun n => show 0 ≤ term u n by unfold term; positivity)
-    (f := fun n : ℕ => r^n)
-  · intro n
-    have hin := real_inner_le_norm u (atom n)
-    rw [atom_norm] at hin
-    have hh := Real.exp_le_exp.mpr hin
-    rw [mul_comm ‖u‖, Real.exp_nat_mul] at hh
-    unfold term r
-    calc
-      _ ≤ (Real.exp ‖u‖)^n * ((1/2:ℝ)^n*(1/2)) := by gcongr
-      _ ≤ (Real.exp ‖u‖)^n * (1/2:ℝ)^n := by
-        apply mul_le_mul_of_nonneg_left _ (by positivity)
-        exact mul_le_of_le_one_right (by positivity) (by norm_num)
-      _ = _ := by simp [div_eq_mul_inv, mul_pow]
-  · exact summable_geometric_of_norm_lt_one hr
+  have hr : |Real.exp ‖u‖ / 2| < 1 := by
+    rw [abs_of_nonneg (by positivity), div_lt_iff₀ (by norm_num), one_mul]
+    exact (Real.exp_lt_exp.mpr hu).trans_eq (Real.exp_log (by norm_num))
+  refine Summable.tsum_ofReal_lt_top
+    (((summable_geometric_of_norm_lt_one hr).mul_right (1/2 : ℝ)).of_nonneg_of_le
+      (fun n => by unfold term; positivity) fun n => ?_)
+  have h := Real.exp_le_exp.mpr (real_inner_le_norm u (atom n))
+  rw [atom_norm, mul_comm ‖u‖, Real.exp_nat_mul] at h
+  simpa [term, div_eq_mul_inv, mul_pow, mul_assoc] using
+    mul_le_mul_of_nonneg_right h (show 0 ≤ (1/2:ℝ)^n * (1/2) by positivity)
 
 lemma atom_bound (u : H) (n : ℕ) :
     ((n * inner ℝ u (e n) - (n+1)*Real.log 2 : ℝ) : EReal) ≤ ENNReal.log (mass u) := by
@@ -86,10 +71,8 @@ lemma e_bound (u : H) {n : ℕ} (hn : 1 ≤ n) :
     simpa only [Nat.cast_zero, zero_mul, zero_add, one_mul, zero_sub] using atom_bound u 0
   have h : ((inner ℝ u (e n) - 2*Real.log 2 : ℝ) : EReal) ≤ ENNReal.log (mass u) := by
     by_cases hc : inner ℝ u (e n) ≤ Real.log 2
-    · apply le_trans _ hz
-      exact EReal.coe_le_coe_iff.mpr (by linarith)
-    · apply le_trans _ (atom_bound u n)
-      apply EReal.coe_le_coe_iff.mpr
+    · exact (EReal.coe_le_coe_iff.mpr (by linarith)).trans hz
+    · refine (EReal.coe_le_coe_iff.mpr ?_).trans (atom_bound u n)
       have h₁ : 1 ≤ (n:ℝ) := by exact_mod_cast hn
       nlinarith [mul_nonneg (sub_nonneg.mpr h₁) (sub_nonneg.mpr (le_of_not_ge hc))]
   apply (EReal.sub_le_sub (le_refl _) h).trans
@@ -112,7 +95,6 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_185793.main) := by
   obtain ⟨Ω,mΩ,P,N,hm,hl,hi,hP⟩ := exists_iid ℕ μ
   let X (i : ℕ) := atom ∘ N i
   have hmA : Measurable atom := measurable_of_countable _
-  have hmX (i : ℕ) : Measurable (X i) := hmA.comp (hm i)
   have hp : MeasurePreserving (N 0) P μ := ⟨hm 0,(hl 0).map_eq⟩
   have hcg (u : H) : cumulant P (X 0) u = ENNReal.log (mass u) := by
     unfold cumulant
@@ -123,11 +105,10 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_185793.main) := by
     rw [mem_interior_iff_mem_nhds, Metric.mem_nhds_iff]
     refine ⟨Real.log 2, Real.log_pos (by norm_num), ?_⟩
     intro u hu
-    change cumulant P (X 0) u < ⊤
-    rw [hcg, ENNReal.log_lt_top_iff]
+    rw [mem_setOf_eq, hcg, ENNReal.log_lt_top_iff]
     apply mass_lt_top
     simpa [Metric.mem_ball] using hu
-  have hgood := (h H Ω P X hmX (hp.integrable_comp_of_integrable atom_int)
+  have hgood := (h H Ω P X (fun i => hmA.comp (hm i)) (hp.integrable_comp_of_integrable atom_int)
     (hi.comp (fun _ => atom) (fun _ => hmA))
     (fun i => ((hl i).identDistrib (hl 0)).comp hmA) hdom).1 (2*Real.log 2)
   have hmem (n : ℕ) : rate P (X 0) (e (n+1)) ≤ ((2*Real.log 2 : ℝ) : EReal) := by
@@ -138,5 +119,5 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_185793.main) := by
   obtain ⟨a,_,φ,hφ,hlim⟩ := hgood.tendsto_subseq (x := fun n => e (n+1)) hmem
   obtain ⟨j,hj⟩ := Metric.cauchySeq_iff.mp hlim.cauchySeq 1 (by norm_num)
   have hh := hj j le_rfl (j+1) (by omega)
-  have hne : φ j + 1 ≠ φ (j+1) + 1 := Nat.succ_ne_succ_iff.mpr (hφ (Nat.lt_succ_self j)).ne
-  exact (not_lt_of_ge (separated _ _ hne)) hh
+  exact (not_lt_of_ge (separated _ _ (Nat.succ_ne_succ_iff.mpr
+    (hφ (Nat.lt_succ_self j)).ne))) hh
