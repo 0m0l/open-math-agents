@@ -422,4 +422,11 @@ Still open from the review's "should fix" list (items 7-10, 12): not changed her
 
 harness (witness mode) -> witness wire -> `hf_review.py review` (throwaway reviewer key, R3 job record and R5 native
 results simulated in the job) -> `hf_gate.evidence()` + `match()` per case in a local repository built from main.
-See the job id and results in the commit that records the run.
+Run: HF Job 6b252dee1ba84414f2832e40 (cpu-upgrade, about 12 min, no secret, no token; files fetched at ef173e6c and
+sha256-checked): `all_ok`. Controls as expected (positive positive; negative rejected by check.sh, sorryAx, and by the
+replay). Case 1 (Erdos1048 r_le_one): positive, statement `FormalConjectures.ErdosProblems.«1048»` recorded, sampled
+by the reviewer (100 %: first campaign), signed, gate `evidence()` + `match()` accepted. Case 2 (Erdos1003 R1.H1):
+check.sh and the replay accept it (guard ok, allowed axioms, the reduction's prebuilt olean hash recorded), row
+`review` (`statement deps`: native only), gate refused. Cases 3 (sorry) and 4 (shadow): rejected by check.sh, review,
+gate refused. Adversarial: a reviewer-signed accept of every row, and the positive with swapped bytes, both refused
+by the gate. The replay's search path lists the toolchain's lib/lean once and no missing directory.
