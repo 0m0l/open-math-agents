@@ -64,7 +64,7 @@ class H(BaseHTTPRequestHandler):
         b = json.loads(self.rfile.read(n) or b"{}")
         log("requests.log", {"method": "POST", "path": u.path, "action": b.get("action"), "claim": b.get("claim"), "oidc": b.get("oidc"), "n": b.get("n"),
                                  "results": len(b["results"]) if isinstance(b.get("results"), list) else None, "t": time.time(), "noLocal": b.get("noLocal"), "needsLocalOnly": b.get("needsLocalOnly"),
-                                 **({"main": b["main"]} if "main" in b else {})})
+                                 **({"main": b["main"]} if "main" in b else {}), **({"dead": b["dead"]} if "dead" in b else {})})
         if b.get("oidc") != "test-oidc": return self.send(401, {"error": "unauthorized"})
         if u.path == "/api/verdict":
             log("verdicts.log", {"receipt": b.get("receipt"), "mergeSha": b.get("mergeSha"), "status": b.get("status"), "mergedAt": b.get("mergedAt")})

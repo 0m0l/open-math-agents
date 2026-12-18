@@ -86,8 +86,20 @@ comment_gate() {  # one rejection comment per 8 seconds for all the merger's slo
 # tools/merger.v2 existed must not report twice, so it does nothing here.
 if [ -e base/tools/merger.v2 ] && [ -z "${MERGER_V2:-}" ]; then exit 0; fi
 if [ -e base/tools/merger.v3 ] && [ -z "${MERGER_V3:-}" ]; then exit 0; fi   # the v3 merger has taken over
-PR=$(head -c 12 artifact/pr.txt | tr -cd '0-9')
-[ -n "$PR" ] || exit 0
+credit_intent=""
+if [[ -n ${OMA_ORDER_ROW:-} && -n ${CREDIT_RETRY_FILE:-} ]]; then
+  credit_intent="${OMA_ORDER_ROW%/*}/.credit/${OMA_ORDER_ROW##*/}"
+fi
+if [[ ${OMA_LATE_CREDIT_ONLY:-0} == 1 ]]; then
+  # The dispatcher may lack the verdict artifact on a new runner. A saved
+  # writer intent permits verification of the closed PR, never a new merge.
+  [[ -n $credit_intent && -f $credit_intent ]] || exit 77
+  IFS=$'\t' read -r PR recorded_head _ < "$credit_intent" || exit 1
+  [[ $PR =~ ^[1-9][0-9]{0,8}$ && $recorded_head == "$HEAD_SHA" && $HEAD_SHA =~ ^[a-f0-9]{40}$ ]] || exit 1
+else
+  PR=$(head -c 12 artifact/pr.txt | tr -cd '0-9')
+  [ -n "$PR" ] || exit 0
+fi
 # A trusted rejection cannot reach the writer. Earlier publication lets
 # unrelated reviews proceed while this worker still verifies and reports it.
 release_rejected_turn() {
@@ -252,7 +264,9 @@ read_pr_rest() {
       (.head.sha | type == "string" and test("^[0-9a-f]{40}$"))))'
 }
 read_pr() {
-  if [[ -n ${GITHUB_WORKSPACE:-} && -r "$GITHUB_WORKSPACE/base/.github/merger-pr-reads" ]]; then
+  if [[ ${OMA_LATE_CREDIT_ONLY:-0} == 1 ]]; then
+    read_pr_rest
+  elif [[ -n ${GITHUB_WORKSPACE:-} && -r "$GITHUB_WORKSPACE/base/.github/merger-pr-reads" ]]; then
     source base/tools/merger_step_read.sh
     source base/tools/merger_pr_read.sh
     read_current_review_pr read_pr_rest
@@ -297,7 +311,8 @@ REVIEW_TREE="" REVIEW_PENDING=""
 # checked file. Any doubt: today's reads.
 INTAKE=0 INTAKE_LIVE=0
 rm -f -- intake-head.flag intake-evidence 2>/dev/null || :
-if source "$(dirname "${BASH_SOURCE[0]}")/merger_intake.sh" 2>/dev/null && intake_take; then
+if [[ ${OMA_LATE_CREDIT_ONLY:-0} != 1 ]] &&
+    source "$(dirname "${BASH_SOURCE[0]}")/merger_intake.sh" 2>/dev/null && intake_take; then
   tick intake; : > pr.err
 elif ! read_pr 2> pr.err; then
   cat pr.err >&2
@@ -306,8 +321,42 @@ elif ! read_pr 2> pr.err; then
 fi
 rm -f -- "$GONE_DIR/$PR" 2>/dev/null || true
 cat pr.err >&2 2>/dev/null || true
+recover_late_credit() {
+  local pr head path blob extra merge
+  [[ -n $credit_intent && -f $credit_intent ]] || return 0
+  IFS=$'\t' read -r pr head path blob extra < "$credit_intent" || return 1
+  [[ -z $extra && $pr == "$PR" && $pr =~ ^[1-9][0-9]{0,8}$ && $head == "$HEAD_SHA" &&
+     $head =~ ^[a-f0-9]{40}$ && $blob =~ ^[a-f0-9]{40}$ &&
+     $path =~ ^(proofs|reductions|statements)/[A-Za-z0-9_.\'-]+[.]lean$ ]] || return 0
+  jq -e '(.number | type == "number") and (.merged | type == "boolean") and
+    (.base.ref | type == "string") and (.head.sha | type == "string") and
+    (.changed_files | type == "number")' pr.json >/dev/null || return 1
+  jq -e --argjson pr "$PR" --arg head "$head" '.number == $pr and .merged == true and
+    .base.ref == "main" and .head.sha == $head and .changed_files == 1' pr.json >/dev/null || return 0
+  merge=$(jq -er '.merge_commit_sha | select(type == "string" and test("^[0-9a-f]{40}$"))' pr.json) || return 1
+  timeout -k 1 15 bash -c 'gh "$@"' _ api "repos/$REPO/commits/$merge" > late-merge.json || return 1
+  jq -e 'def oid: type == "string" and test("^[0-9a-f]{40}$");
+    type == "object" and (.sha | oid) and (.committer.login | type == "string" and length > 0) and
+    (.parents | type == "array" and all(.[]; .sha | oid)) and
+    (.files | type == "array" and all(.[]; (.sha | oid) and (.filename | type == "string") and
+      (.status | type == "string"))) and
+    (.commit.message | type == "string")' late-merge.json >/dev/null || return 1
+  # GitHub can mark a second PR with the same head merged. Credit only this PR's own checked one-file push.
+  jq -e --arg head "$head" --arg merge "$merge" --arg suffix " (#$PR)" --arg path "$path" --arg blob "$blob" '
+    .sha == $merge and .committer.login == "github-actions[bot]" and
+    (.parents | length == 2) and .parents[1].sha == $head and
+    (.commit.message | split("\n")[0] | endswith($suffix)) and (.files | length == 1) and
+    (.files[0] | .filename == $path and .sha == $blob and
+      (.status == "added" or (.status == "modified" and (.filename | startswith("proofs/")))))' \
+    late-merge.json >/dev/null || return 0
+  printf '%s %s %s\n' "$PR" "$head" "$merge" >> "$CREDIT_RETRY_FILE" || return 1
+  echo "recovered exact late merge credit for #$PR ($merge)"
+}
 pr_current() {  # pr.json is open, into main and at this run's head; otherwise this run ends here
-  [ "$(jq -r .state pr.json)" = open ] || exit 0   # merged or closed meanwhile: nothing to report
+  if [[ $(jq -r .state pr.json) != open ]]; then
+    recover_late_credit && exit 0
+    exit 1
+  fi
   # Only pull requests into main are ever merged or credited: a pull request into another branch runs whatever copy of
   # check-proof that branch holds, which proves nothing.
   [ "$(jq -r .base.ref pr.json)" = main ] || { echo "not into main: ignored"; exit 0; }
@@ -319,6 +368,7 @@ pr_current() {  # pr.json is open, into main and at this run's head; otherwise t
     echo "skip: stale (head moved)"
     exit 0
   fi
+  [[ ${OMA_LATE_CREDIT_ONLY:-0} != 1 ]] || exit 77
 }
 pr_current
 # Intake: the record is up to MERGER_INTAKE_MAX_AGE old, so before anything that cannot be taken back (a comment, a
@@ -1567,6 +1617,7 @@ case "$VERDICT" in
         local ready=no
         jq -e '.draft == false' pr.json >/dev/null && ready=yes
         PR="$PR" HEAD_SHA="$HEAD_SHA" FPATH="$FPATH" MODE="$MODE" OMA_WRITER_READY="$ready" OMA_VERDICT_T0="$T0" \
+          OMA_CREDIT_INTENT="$credit_intent" \
           OMA_INTAKE_BLOB="${INTAKE_BLOB:-}" OMA_INTAKE_FLAG="$PWD/intake-head.flag" \
           OMA_GM_TICKS="$PWD/gm_ticks" TITLE="$(jq -r '.title // ""' pr.json)" bash base/tools/git_merge.sh 2> git_merge.log
       }
