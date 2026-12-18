@@ -18,7 +18,7 @@ section PolyPart
 
 open Polynomial
 
-theorem a056243_poly (m : ℕ) :
+theorem q0 (m : ℕ) :
     ∑ j ∈ Finset.range (m + 1),
       Polynomial.C ((-1 : ℤ) ^ (m - j) * (m.choose j : ℤ)) * (X + 1) ^ (m + 2 + 2 * j) =
       (X + 1) ^ (m + 2) * (X + Polynomial.C 2) ^ m * X ^ m := by
@@ -36,7 +36,7 @@ theorem a056243_poly (m : ℕ) :
         ring
     _ = _ := by rw [← h1]; ring
 
-theorem a056243_sum (m : ℕ) :
+theorem q1 (m : ℕ) :
     a (m + 3) = ∑ j ∈ Finset.range (m + 1),
       (-1 : ℤ) ^ (m - j) * (m.choose j : ℤ) * ((m + 2 + 2 * j).choose (m + 2) : ℤ) := by
   unfold a T
@@ -45,15 +45,15 @@ theorem a056243_sum (m : ℕ) :
   rw [show m + 3 + 2 * j - 1 = m + 2 + 2 * j by omega,
     Nat.choose_symm_of_eq_add (show m + 2 + 2 * j = 2 * j + (m + 2) by omega)]
 
-theorem a056243_coeff (m : ℕ) :
+theorem q2 (m : ℕ) :
     a (m + 3) = ((X + 1 : ℤ[X]) ^ (m + 2) * (X + Polynomial.C 2) ^ m).coeff 2 := by
-  have h := congrArg (fun p : ℤ[X] => p.coeff (2 + m)) (a056243_poly m)
+  have h := congrArg (fun p : ℤ[X] => p.coeff (2 + m)) (q0 m)
   simp only [coeff_mul_X_pow, finsetSum_coeff, coeff_C_mul, coeff_X_add_one_pow] at h
-  rw [← h, a056243_sum]
+  rw [← h, q1]
   refine Finset.sum_congr rfl (fun j _ => ?_)
   rw [show 2 + m = m + 2 by omega]
 
-theorem a056243_choose2 (n : ℕ) : ((n.choose 2 : ℕ) : ℤ) * 2 = (n : ℤ) * ((n : ℤ) - 1) := by
+theorem q3 (n : ℕ) : ((n.choose 2 : ℕ) : ℤ) * 2 = (n : ℤ) * ((n : ℤ) - 1) := by
   induction n with
   | zero => simp
   | succ n ih =>
@@ -61,8 +61,8 @@ theorem a056243_choose2 (n : ℕ) : ((n.choose 2 : ℕ) : ℤ) * 2 = (n : ℤ) *
     push_cast
     linear_combination ih
 
-theorem a056243_closed8 (m : ℕ) : 8 * a (m + 3) = 2 ^ m * (9 * (m : ℤ) ^ 2 + 19 * m + 8) := by
-  rw [a056243_coeff, coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
+theorem q4 (m : ℕ) : 8 * a (m + 3) = 2 ^ m * (9 * (m : ℤ) ^ 2 + 19 * m + 8) := by
+  rw [q2, coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
   simp only [Finset.sum_range_succ, Finset.sum_range_zero, coeff_X_add_one_pow,
     coeff_X_add_C_pow]
   rcases m with _ | _ | k
@@ -70,8 +70,8 @@ theorem a056243_closed8 (m : ℕ) : 8 * a (m + 3) = 2 ^ m * (9 * (m : ℤ) ^ 2 +
   · norm_num
   · simp only [show k + 1 + 1 - (2 - 0) = k by omega, show k + 1 + 1 - (2 - 1) = k + 1 by omega,
       show k + 1 + 1 - (2 - 2) = k + 2 by omega]
-    have c1 := a056243_choose2 (k + 1 + 1)
-    have c2 := a056243_choose2 (k + 1 + 1 + 2)
+    have c1 := q3 (k + 1 + 1)
+    have c2 := q3 (k + 1 + 1 + 2)
     simp only [Nat.sub_zero, Nat.sub_self, Nat.choose_one_right, Nat.choose_zero_right,
       show 2 - 1 = 1 from rfl]
     push_cast at c1 c2 ⊢
@@ -79,10 +79,10 @@ theorem a056243_closed8 (m : ℕ) : 8 * a (m + 3) = 2 ^ m * (9 * (m : ℤ) ^ 2 +
 
 end PolyPart
 
-theorem a056243_closedQ (n : ℕ) (hn : 3 ≤ n) :
+theorem q5 (n : ℕ) (hn : 3 ≤ n) :
     (a n : ℚ) = (2 : ℚ) ^ ((n : ℤ) - 6) * (32 - 35 * (n : ℚ) + 9 * (n : ℚ) ^ 2) := by
   obtain ⟨m, rfl⟩ : ∃ m, n = m + 3 := ⟨n - 3, by omega⟩
-  have h := a056243_closed8 m
+  have h := q4 m
   have h' : (8 : ℚ) * (a (m + 3) : ℚ) = 2 ^ m * (9 * (m : ℚ) ^ 2 + 19 * m + 8) := by
     exact_mod_cast h
   have hz : (2 : ℚ) ^ (((m + 3 : ℕ) : ℤ) - 6) = 2 ^ m / 8 := by
@@ -94,7 +94,7 @@ theorem a056243_closedQ (n : ℕ) (hn : 3 ≤ n) :
   linear_combination (1 / 8 : ℚ) * h'
 
 open PowerSeries in
-theorem a056243_gf :
+theorem q6 :
     PowerSeries.mk a * (1 - 2 * X) ^ 3 = X ^ 3 * (1 + 3 * X - X ^ 2) := by
   set A : ℤ⟦X⟧ := PowerSeries.mk a with hA
   have hl : A * (1 - 2 * X) ^ 3 =
@@ -116,10 +116,10 @@ theorem a056243_gf :
       show j + 6 - 3 = j + 3 by omega,
       show ¬ (j + 6 = 3) by omega, show ¬ (j + 6 = 4) by omega,
       show ¬ (j + 6 = 5) by omega, if_true, if_false]
-    have c3 := a056243_closed8 (j + 3)
-    have c2 := a056243_closed8 (j + 2)
-    have c1 := a056243_closed8 (j + 1)
-    have c0 := a056243_closed8 j
+    have c3 := q4 (j + 3)
+    have c2 := q4 (j + 2)
+    have c1 := q4 (j + 1)
+    have c0 := q4 j
     have h8 : 8 * (a (j + 6) - 6 * a (j + 5) + 12 * a (j + 4) - 8 * a (j + 3)) = 0 := by
       push_cast at c3 c2 c1 c0
       linear_combination c3 - 6 * c2 + 12 * c1 - 8 * c0
@@ -129,4 +129,4 @@ theorem a056243_gf :
 end OMA.Helpers
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a056243.main :=
-  ⟨OMA.Helpers.a056243_closedQ, OMA.Helpers.a056243_gf⟩
+  ⟨OMA.Helpers.q5, OMA.Helpers.q6⟩
