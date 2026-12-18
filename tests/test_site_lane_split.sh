@@ -485,6 +485,9 @@ run_land
 (( RC == 0 )) && [[ $(main_now) == "$m5o" ]] || fail "5o: rc $RC, landed $(landed_diff "$m5o" "$(main_now)") $(tail -3 "$fx/err.land")"
 q() { jq -c --argjson s "$1" 'select(.seq == $s) | {outcome, slow, runnerFault, slowPassed, needsLocal, keep}' "$MOCK_SITE/reports.log"; }
 [[ $(q 41) == '{"outcome":"defer","slow":true,"runnerFault":null,"slowPassed":null,"needsLocal":true,"keep":null}' ]] || fail "5o: slow $(q 41)"
+# (the Lean timeout: claimable again only after SITE_TIMEOUT_COOLDOWN_SECONDS, 4 hours)
+t41=$(jq -r 'select(.seq == 41) | .retryAt' "$MOCK_SITE/reports.log" | tail -1)
+(( $(date -u -d "$t41" +%s) - $(date +%s) >= 14400 - 300 )) || fail "5o: the Lean timeout back at $t41, before its cooldown"
 [[ $(q 42) == '{"outcome":"defer","slow":null,"runnerFault":true,"slowPassed":null,"needsLocal":null,"keep":null}' ]] || fail "5o: runnerFault $(q 42)"
 [[ $(q 43) == '{"outcome":"defer","slow":null,"runnerFault":null,"slowPassed":null,"needsLocal":null,"keep":null}' &&
    $(reported 43) == "defer the checking server did not run its check (cancelled): tried again" ]] || fail "5o: not run $(q 43) $(reported 43)"

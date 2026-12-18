@@ -55,7 +55,9 @@
 #                                   against main's very file (r_replace_meta); else (a replacement not so weighed, no parity, a proof's sorry) it is
 #                                   checked here; check: checked here
 #   fault, timed_out in phase lean  the second-try rule (tools/site_batch.sh "Second tries") when Lean had (nearly) the
-#   with timeout_s >= MIN_LEAN_S    whole try: the first goes back with "slow" (no try used). The second try is never
+#   with timeout_s >= MIN_LEAN_S    whole try: the first goes back with "slow" (no try used), claimable again only
+#                                   after SITE_TIMEOUT_COOLDOWN_SECONDS (14400: tools/site_batch.sh; so is one held to
+#                                   the env rules below, uncounted). The second try is never
 #                                   sent: a file owed a check alone (slow >= 1, or its last attempt) is checked here,
 #                                   alone, as on main (remote_checks, before anything is sent; a second one rejected
 #                                   there); the rejection of a second timeout here stays only as a guard. Both only under the rejection's env rules (an
@@ -241,7 +243,7 @@ r_infra() {
   log "checking server: $n files not checked there ($why)$([[ $r_fault == local ]] && echo ": checked here")"
   for k; do
     [[ -z ${VERDICT[$k]} ]] || continue
-    if [[ ${SPLIT:-} == land ]]; then split_box_back "$k" "$why"
+    if [[ ${SPLIT:-} == land ]]; then split_box_back "$k" "$why" "${R_INFRA_RETRY:-}"
     elif [[ $r_fault == local ]]; then r_local "$k" "$why"; else block "$k" "$why" "${R_INFRA_RETRY:-900}"; fi
   done
 }
@@ -666,6 +668,9 @@ r_verdict() {
   # (a Lean timeout that counts as the author's: Lean had (nearly) the whole try; the second-try rule below)
   lean=0
   [[ $v != accepted && $v != rejected && $to == true && $ph == lean && $reason != "timeout: waited over"* ]] && (( 10#$tos >= r_minlean )) && lean=1
+  # (such a file ran (nearly) the whole try on the server: back no sooner than SITE_TIMEOUT_COOLDOWN_SECONDS, counted or
+  # not (r_infra below: checked against another main or other prerequisites than meant; its wait, the split's box-back's))
+  if (( lean )); then local R_INFRA_RETRY=${timeout_cooldown:-14400}; fi
   # (every verdict that counts for or against the author, a counted timeout included: bounded, as every deferral that
   # is the server's doing: r_infra)
   # (an accept lands only in land mode, for a new file (or a proof replacing one on main the server weighed by the shortest-proof rule: r_replace_meta) whose prerequisite landed, with the parity checks and an
@@ -727,7 +732,7 @@ r_verdict() {
       if (( lean )); then
         # (the second-try rule, as a timeout here: only when Lean itself had (nearly) the whole try)
         if (( SLOW[i] == 0 )); then
-          keep_place "$i" "second try: a check ran over its time limit; it is checked once more in a later batch" "$second_retry"; SLOWREP[$i]=1
+          keep_place "$i" "second try: a check ran over its time limit; it is checked once more in a later batch" "${timeout_cooldown:-14400}"; SLOWREP[$i]=1
         else
           VERDICT[$i]=rejected
           REASON[$i]=$(printf '%s' "timeout: checked again, in a later batch than an earlier check that ran over its time limit, it ran over its time limit again; make it faster and send it again ($reason)" | cut -c1-300)

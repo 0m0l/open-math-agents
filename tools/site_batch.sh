@@ -1890,6 +1890,12 @@ runner_max=${SITE_RUNNER_FAULTS:-3}; [[ $runner_max =~ ^[0-9]{1,2}$ ]] || runner
 max_attempts=${SITE_MAX_ATTEMPTS:-5}; [[ $max_attempts =~ ^[1-9][0-9]?$ ]] || max_attempts=5   # lib/submitstore.ts MAX_ATTEMPTS
 second_retry=${SITE_SECOND_TRY_SECONDS:-600}; [[ $second_retry =~ ^[0-9]{1,6}$ ]] || second_retry=600
 second_retry=$(( 10#$second_retry < 60 ? 60 : 10#$second_retry ))
+# A Lean timeout on the checking server (tools/site_batch_remote.sh r_verdict): the file goes back for its second try
+# only after SITE_TIMEOUT_COOLDOWN_SECONDS (14400: 4 hours; at least SITE_SECOND_TRY_SECONDS, at most a day), and so does
+# one whose timeout could not count (checked against another main or other prerequisites than meant): a file that ran
+# 30 minutes there is not sent again within hours (hz1, 18 Dec: 54 timeouts from 22 inputs, one input 8 times in 9 h)
+timeout_cooldown=${SITE_TIMEOUT_COOLDOWN_SECONDS:-14400}; [[ $timeout_cooldown =~ ^[0-9]{1,6}$ ]] || timeout_cooldown=14400
+timeout_cooldown=$(( 10#$timeout_cooldown < second_retry ? second_retry : 10#$timeout_cooldown > 86400 ? 86400 : 10#$timeout_cooldown ))
 retry_worthy() {  # $1 index (an older site): a fault, a timeout or a resource failure, checked once more alone
   jq -e '.verdict == "fault" or ((.reason // "") | test("timed? ?out|time limit|memory|resources|killed"; "i"))' "$BC/v.$1.json" >/dev/null 2>&1
 }

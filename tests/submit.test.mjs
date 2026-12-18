@@ -15,7 +15,7 @@ import {
 } from "../lib/submitcore.ts";
 import { isShorter, normLen } from "../lib/mainindex.ts";
 import { D1SubmitStore, DEPENDENT_WAIT_RE, HOLD_RANGES, claimTimeBad, ORDER_HOLD_SECONDS, SECOND_TRY_NOTE, KEEP_HOURS, KEEP_LONE_HOURS, KEEP_MAX, KEEP_MAX_HOURS, MAX_ATTEMPTS, LAPSES_ALONE, LAPSES_ALONE_MAX,
-  WASTE_MIN_DECIDED, WASTE_PENALTY_HOURS, WASTE_WINDOW_DAYS, isWaste, BLOCKER_RE } from "../lib/submitstore.ts";
+  WASTE_MIN_DECIDED, WASTE_PENALTY_HOURS, WASTE_WINDOW_DAYS, isWaste, BLOCKER_RE, SLOW_SHARED_DAYS } from "../lib/submitstore.ts";
 
 const dir = mkdtempSync(join(tmpdir(), "oma-submit-"));
 test.after(() => rmSync(dir, { recursive: true, force: true }));
@@ -3022,6 +3022,42 @@ test("the queue: second tries (sub_slow): counted from a slow deferral, given in
   await s.report(`claimslow0${k}`, [{ seq: 1, outcome: "rejected", reason: "timeout: checked alone, in a later batch, it ran over its time limit" }], t);
   view = await s.submission(a.submission);
   assert.deepEqual([view.receipts[0].state, view.receipts[0].reason], ["rejected", "timeout: checked alone, in a later batch, it ran over its time limit"]);
+});
+
+test("the queue: a timeout counts for the same bytes at the same path in any receipt (slow 1 in the claim, for SLOW_SHARED_DAYS)", { skip: !sqlite && "node:sqlite unavailable" }, async () => {
+  const db = new sqlite.DatabaseSync(":memory:");
+  const s = new D1SubmitStore(d1(db));
+  const t0 = new Date();
+  const bytes = "the same slow proof";
+  const a = await acceptSubmission(s, lookup, await body("alice", { "proofs/p.lean": bytes }), t0, { live: true });
+  assert.ok(a.ok);
+  const c1 = await s.claim(1, 8e6, "claimshare01", 3600, t0, FAR);
+  assert.deepEqual(c1.map((f) => [f.seq, f.slow]), [[1, 0]]);
+  // its first check ran over its time limit on the checking server: back with slow (the lane's cooldown, its retryAt)
+  const t1 = new Date(t0.getTime() + 4 * 3600_000);
+  await s.report("claimshare01", parseResults([{ seq: 1, outcome: "defer", retryAt: t1.toISOString(), reason: "second try: a check ran over its time limit", slow: true }]), t0);
+  assert.deepEqual(await s.claim(1, 8e6, "claimshare02", 3600, new Date(t1.getTime() - 60_000), FAR), [], "not claimable before its cooldown");
+  // its second try (alone) timed out too: rejected, saying so
+  const c2 = await s.claim(1, 8e6, "claimshare03", 3600, t1, FAR);
+  assert.deepEqual(c2.map((f) => [f.seq, f.slow]), [[1, 1]]);
+  await s.report("claimshare03", [{ seq: 1, outcome: "rejected", reason: "timeout: checked alone, in a later batch than an earlier check that ran over its time limit, it ran over its time limit again" }], t1);
+  // the same bytes at the same path again (another author, or the same one sending it again): owed a check alone at once,
+  // so never sent to the checking server for a first try of its own; other bytes, or another path, are not
+  const t2 = new Date(t1.getTime() + 60_000);
+  const time = t2.toISOString().replace(/\.\d+Z$/, "Z");
+  const b = await acceptSubmission(s, lookup, await body("bob", { "proofs/p.lean": bytes }, OTHER.key, { time }), t2, { live: true });
+  assert.ok(b.ok, JSON.stringify(b));
+  const c = await acceptSubmission(s, lookup, await body("alice", { "proofs/q.lean": bytes }, ED.key, { time }), t2, { live: true });
+  assert.ok(c.ok, JSON.stringify(c));
+  const c3 = await s.claim(5, 8e6, "claimshare04", 3600, t2, FAR);
+  assert.deepEqual(c3.map((f) => [f.path, f.slow, f.runnerFaults]).sort(), [["proofs/p.lean", 1, 0], ["proofs/q.lean", 0, 0]]);
+  assert.equal(db.prepare("SELECT COUNT(*) AS c FROM sub_slow WHERE seq IN (2, 3)").get().c, 0, "nothing written for the other receipts");
+  // after SLOW_SHARED_DAYS the other receipt's timeout no longer counts
+  const bseq = c3.find((f) => f.path === "proofs/p.lean").seq;
+  await s.report("claimshare04", parseResults(c3.map((f) => ({ seq: f.seq, outcome: "defer", retryAt: t2.toISOString(), reason: "x" }))), t2);
+  const late = new Date(t1.getTime() + (SLOW_SHARED_DAYS * 24 + 1) * 3600_000);
+  const c4 = await s.claim(5, 8e6, "claimshare05", 3600, late, FAR);
+  assert.deepEqual(c4.filter((f) => f.seq === bseq).map((f) => f.slow), [0]);
 });
 
 test("the queue: needsLocal (a job without Lean gave a file back for a hosted runner): a claim with noLocal leaves its submission out, any other claim takes it, a deferral without it clears the mark", { skip: !sqlite && "node:sqlite unavailable" }, async () => {

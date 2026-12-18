@@ -346,16 +346,17 @@ split_restore() {
   (( i == N )) || die "claim.json: $i decisions for $N files"
 }
 
-# split_box_back <index> <reason> (land): what the rented runner could have caused, never the author's: back keeping
-# its place (no try, no week, no flag); once SITE_SPLIT_BOX_RETURNS earlier claims have held the receipt (the site's
-# "claims", this one aside), back for a hosted runner instead (needsLocal), so a runner that keeps failing a file never
-# keeps it from landing
+# split_box_back <index> <reason> [<seconds>] (land): what the rented runner could have caused, never the author's: back
+# keeping its place (no try, no week, no flag), tried again in <seconds> (keep_place's 900 when none: r_infra gives
+# SITE_TIMEOUT_COOLDOWN_SECONDS for a Lean timeout that could not count); once SITE_SPLIT_BOX_RETURNS earlier claims have
+# held the receipt (the site's "claims", this one aside), back for a hosted runner instead (needsLocal), so a runner
+# that keeps failing a file never keeps it from landing
 split_box_back() {
   local i=$1 why=$2 c n=0
   [[ -z ${VERDICT[$i]} ]] || return 0
   for c in ${CLAIMS[$i]:-}; do [[ $c == "$CLAIM" ]] || n=$(( n + 1 )); done
   if (( SPLIT_BOX_MAX > 0 && n >= SPLIT_BOX_MAX )); then needs_hosted "$i" "$why (held by $n claims before: not left to the rented runner again)"
-  else keep_place "$i" "$why"; fi
+  else keep_place "$i" "$why" "${3:-}"; fi
 }
 
 # split_left (claim): 0 when a file is left for the checking server. First, a file whose name the split never lands

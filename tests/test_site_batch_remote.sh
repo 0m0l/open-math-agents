@@ -221,6 +221,9 @@ until_polled() {
 }
 slow() { jq --argjson s "$1" --argjson n "$2" 'map(if .seq == $s then . + {slow: $n} else . end)' "$MOCK_SITE/claim.json" > "$fx/cj" && mv "$fx/cj" "$MOCK_SITE/claim.json"; }
 runf() { jq --argjson s "$1" --argjson n "$2" 'map(if .seq == $s then . + {runnerFaults: $n} else . end)' "$MOCK_SITE/claim.json" > "$fx/cj" && mv "$fx/cj" "$MOCK_SITE/claim.json"; }
+# retry_in <seq>: seconds from now to the retryAt of its last report (-1: none)
+retry_in() { local t; t=$(jq -r --argjson s "$1" 'select(.seq == $s) | .retryAt // ""' "$MOCK_SITE/reports.log" 2>/dev/null | tail -1)
+  if [[ -n $t ]] && t=$(date -u -d "$t" +%s 2>/dev/null); then echo $(( t - $(date +%s) )); else echo -1; fi; }
 # flags <seq>: the deferral's flags as reported ("slow runnerFault slowPassed keep", those present, in that order)
 flags() { jq -r --argjson s "$1" 'select(.seq == $s) | [(if .slow then "slow" else empty end), (if .runnerFault then "runnerFault" else empty end), (if .slowPassed then "slowPassed" else empty end), (if .keep then "keep" else empty end)] | join(" ")' "$MOCK_SITE/reports.log" 2>/dev/null | tail -1; }
 # shellcheck disable=SC2120  # (no arguments here: one claim each)
@@ -297,6 +300,15 @@ printf '%s\n' "31 statements/t1.lean alice slowpoke" "32 proofs/s2.lean bob p-s2
 SITE_REMOTE_ACCEPT=land run || fail "timeout: $(tail -5 "$fx/err")"
 jq -e 'select(.seq == 31 and .outcome == "defer" and .slow == true and (.reason | startswith("second try:")))' "$MOCK_SITE/reports.log" > /dev/null || fail "timeout, first: $(reported 31)"
 [[ $(reported 32) == landed* ]] && (( $(local_checks) == 0 )) || fail "timeout, first: others $(reported 32), local $(local_checks)"
+# (claimable again only after SITE_TIMEOUT_COOLDOWN_SECONDS, 4 hours, so the checking server does not get it within
+# hours; a shorter one from the environment, never under SITE_SECOND_TRY_SECONDS)
+(( $(retry_in 31) >= 14400 - 120 && $(retry_in 31) <= 14400 + 60 )) || fail "timeout, first: back in $(retry_in 31) s, not 4 hours"
+setup; echo "34 statements/t1.lean alice slowpoke" | claim
+SITE_TIMEOUT_COOLDOWN_SECONDS=3600 SITE_REMOTE_ACCEPT=land run || fail "timeout, cooldown: $(tail -5 "$fx/err")"
+(( $(retry_in 34) >= 3600 - 120 && $(retry_in 34) <= 3600 + 60 )) && [[ $(flags 34) == slow ]] || fail "timeout, cooldown 3600: back in $(retry_in 34) s ($(flags 34))"
+setup; echo "35 statements/t1.lean alice slowpoke" | claim
+SITE_TIMEOUT_COOLDOWN_SECONDS=60 SITE_REMOTE_ACCEPT=land run || fail "timeout, cooldown: $(tail -5 "$fx/err")"
+(( $(retry_in 35) >= 600 - 120 && $(retry_in 35) <= 600 + 60 )) || fail "timeout, cooldown 60: back in $(retry_in 35) s, not SITE_SECOND_TRY_SECONDS"
 setup; echo "33 statements/t1.lean alice slowpoke" | claim; slow 33 1
 SITE_REMOTE_ACCEPT=land run || fail "timeout, second: $(tail -5 "$fx/err")"
 [[ $(reported 33) == landed* && $(local_checks) == 1 && $(posts) == 0 ]] && grep -q "statements/t1.lean: checked alone (slow 1" "$fx/err" ||
@@ -799,12 +811,14 @@ echo s5 > "$fx/seed/statements/s5.lean"; git -C "$fx/seed" add -A; git -C "$fx/s
 echo "$main0" > "$MOCK_LF/env"
 SITE_REMOTE_ACCEPT=land run || fail "2 env: $(tail -5 "$fx/err")"
 [[ $(reported 381) == "defer the checking server checked it against an older main than this claim needs"* ]] || fail "2 env: $(reported 381)"
+(( $(retry_in 381) >= 14400 - 120 )) || fail "2 env: a Lean timeout back in $(retry_in 381) s, before the cooldown"
 setup; echo "382 proofs/s2.lean alice slowpoke-s2" | claim
 echo "s2 changed" > "$fx/seed/statements/s2.lean"; git -C "$fx/seed" commit -qam m1; git -C "$fx/seed" rev-parse HEAD > "$MOCK_LF/env"
 echo "git -C '$fx/seed' push -q 'file://$fx/origin.git' main" > "$MOCK_LF/onpost"
 SITE_REMOTE_ACCEPT=land run || fail "2 ctx: $(tail -5 "$fx/err")"
 [[ $(reported 382) == "defer a prerequisite the checking server checked it against is not the one this claim meant: checked again" ]] || fail "2 ctx: $(reported 382)"
 ! jq -e 'select(.seq == 382 and .slow)' "$MOCK_SITE/reports.log" > /dev/null || fail "2 ctx: counted as slow"
+(( $(retry_in 382) >= 14400 - 120 )) || fail "2 ctx: a Lean timeout back in $(retry_in 382) s, before the cooldown"
 
 fi
 # 39. (3) A part never waits for more room than can ever be had: the server's limit (4) less this claim's file in

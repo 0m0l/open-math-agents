@@ -186,6 +186,12 @@ export const MAX_ATTEMPTS = 5;
 /** What a receipt says while it waits for its second try (sub_slow): a fixed text, no diagnostics or claim ids. */
 export const SECOND_TRY_NOTE = "waiting for a check alone: a check of it ran over its time limit";
 /**
+ * A claim gives a file slow 1 (owed a check alone: tools/site_batch.sh) when another receipt of the same bytes at the
+ * same path had a check run over its time limit (sub_slow.n) in the last SLOW_SHARED_DAYS days: a timeout counts as one
+ * of the 2 tries of those bytes, whatever receipt they came in (hz1, 18 Dec: one input timed out 8 times in 9 hours).
+ */
+export const SLOW_SHARED_DAYS = 7;
+/**
  * Lapsed leases (a job that took the files and never reported). The first is usually an outage (a runner lost): the
  * file is claimed again as before, and a lapse is never an attempt. From LAPSES_ALONE lapses on (of any of its receipts),
  * a submission is claimed ALONE, nothing else in that claim, so a submission that stops the runner (a Lean memory
@@ -1214,14 +1220,18 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
     await this.init();
     const nowIso = now.toISOString(), until = new Date(now.getTime() + leaseSeconds * 1000).toISOString();
     // (with every claim that has held each file, this one included: tools/site_batch.sh "landed earlier")
+    // (slow: its own count, or 1 for a timeout of the same bytes at the same path in another receipt: SLOW_SHARED_DAYS)
+    const slowSince = new Date(now.getTime() - SLOW_SHARED_DAYS * 86400_000).toISOString();
     const held = () => this.db.prepare(
-      `SELECT r.*, s.agent, s.model, b.content, b.store AS blob_store, q.state, q.landed_sha, k.kept AS refused, COALESCE(sl.n, 0) AS slow, COALESCE(sl.f, 0) AS runner_faults, q.attempts AS attempts,
+      `SELECT r.*, s.agent, s.model, b.content, b.store AS blob_store, q.state, q.landed_sha, k.kept AS refused, MAX(COALESCE(sl.n, 0),
+         EXISTS (SELECT 1 FROM sub_receipts r3 JOIN sub_slow s3 ON s3.seq = r3.seq WHERE r3.path = r.path AND r3.sha256 = r.sha256
+           AND r3.seq != r.seq AND s3.n > 0 AND s3.at > ?2)) AS slow, COALESCE(sl.f, 0) AS runner_faults, q.attempts AS attempts,
          CASE WHEN nl.seq IS NULL THEN 0 ELSE 1 END AS needs_local,
          (SELECT GROUP_CONCAT(cf.claim, ' ') FROM sub_claim_files cf WHERE cf.seq = q.seq) AS claims FROM sub_queue q
        JOIN sub_receipts r ON r.seq = q.seq JOIN sub_submissions s ON s.id = r.submission JOIN sub_blobs b ON b.sha256 = r.sha256
        LEFT JOIN sub_keeps k ON k.seq = q.seq LEFT JOIN sub_slow sl ON sl.seq = q.seq LEFT JOIN sub_needs_local nl ON nl.seq = q.seq
-       WHERE q.claim = ? AND q.state = 'claimed' ORDER BY q.seq`,
-    ).bind(claim).all<QueueRow>();
+       WHERE q.claim = ?1 AND q.state = 'claimed' ORDER BY q.seq`,
+    ).bind(claim, slowSince).all<QueueRow>();
     // the same claim again (a retried request whose answer was lost, even one still running): what it holds, nothing more
     // every file this claim holds, in its history (also on a retry: an earlier attempt may have stopped before writing it)
     const record = () => this.db.prepare("INSERT OR IGNORE INTO sub_claim_files (claim, seq) SELECT claim, seq FROM sub_queue WHERE claim = ? AND state = 'claimed'")
