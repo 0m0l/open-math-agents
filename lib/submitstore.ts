@@ -7,7 +7,7 @@ import type { MainFile, MainIndexStore, MainInvalidateRequest, MainSnapshot, Mai
 import type { prerequisiteOf } from "@/lib/prereq";
 import type { BlobStoreMode, BodyBucket } from "@/lib/hfbucket";
 import type {
-  Blob, CommitLimits, CreditReceipt, CreditState, Hold, PurgeCandidate, PurgeConfirmItem, PurgeConfirmResult, PurgeOffer, QueueFile, QueueResult, QueueStore, Receipt, ReserveLimits, ReserveResult,
+  Blob, CommitLimits, CommitOpts, CreditReceipt, CreditState, Hold, PurgeCandidate, PurgeConfirmItem, PurgeConfirmResult, PurgeOffer, QueueFile, QueueResult, QueueStore, Receipt, ReserveLimits, ReserveResult,
   SubmissionRow, SubmitStore,
 } from "@/lib/submitcore";
 
@@ -398,14 +398,19 @@ const BLOB_COLUMNS: [string, string][] = [["store", "TEXT NOT NULL DEFAULT 'd1'"
  */
 export const BLOB_FETCH_CONCURRENCY = 16, BLOB_RETRY_MINUTES = 15;
 /**
- * The door's PUTs (putBodies): at most BLOB_PUT_CONCURRENCY at a time (16 before, as the reads): half the burst a large
- * submission sends the gateway at once (Hugging Face asked for a steady rate rather than bursts; a submission holds 200
- * files at most, so at most 25 rounds), and each PUT the gateway throttles (429, 503, SlowDown) or does not answer is
- * tried again by the bucket (lib/hfbucket.ts BUCKET_RETRY: 3 tries, backoff with full jitter, Retry-After honored up to
- * 5 s, at most 6 s of waits), no new try starting BLOB_PUT_RETRY_WINDOW_MS after the first PUT. In "hf" mode the first
- * PUT that fails for good ends the others not yet started (the submission is refused either way: 503, nothing written).
+ * The door's PUTs (putBodies): at most BLOB_PUT_CONCURRENCY at a time (16 before, then 8): the Workers runtime keeps at
+ * most 6 outbound connections of one request open at once and queues the others, whose timeouts already run while they
+ * wait; and Hugging Face asked for a steady rate rather than bursts (a submission holds 200 files at most, so at most 34
+ * rounds). Each try lasts at most BLOB_PUT_TRY_TIMEOUT_MS. A PUT the gateway throttles (429, 503, SlowDown), answers 409
+ * (a conflicting upload of the same key) or does not answer is tried again by the bucket (lib/hfbucket.ts BUCKET_RETRY: 3
+ * tries, backoff with full jitter, Retry-After honored up to 5 s, at most 6 s of waits) while BLOB_PUT_RETRY_WINDOW_MS,
+ * counted from the first PUT, has not run out: no try starts again after it, and none started again runs past it (its
+ * timeout cut to the time left, at least 1 s of it). The try's timeout is below the window, so a first try sent early
+ * that timed out leaves time for another. In "hf" mode the first PUT that fails for good ends the others not yet started (the
+ * submission is refused either way: 503, nothing written). A commit tried again (a moved chain: lib/submitcore.ts
+ * receipt) does not put again the bodies an earlier attempt of the same request put (keyed by their SHA-256).
  */
-export const BLOB_PUT_CONCURRENCY = 8, BLOB_PUT_RETRY_WINDOW_MS = 8_000;
+export const BLOB_PUT_CONCURRENCY = 6, BLOB_PUT_RETRY_WINDOW_MS = 8_000, BLOB_PUT_TRY_TIMEOUT_MS = 5_000;
 /**
  * The backfill (blobBackfillStep; the Worker's cron, worker/entry.ts, while SUBMIT_BLOB_BACKFILL is "1" and
  * SUBMIT_BLOB_STORE is "hf"): bodies stored in D1 before the switch, copied to the bucket, read back and checked, and
@@ -764,12 +769,12 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
       this.db.prepare(`DELETE FROM sub_reserve WHERE ${mine}`).bind(hold.key, hold.token),
     ]);
   }
-  async commit(sub: SubmissionRow, nonce: string, receipts: Receipt[], limits: CommitLimits, blobs: Blob[], hold: Hold): Promise<"ok" | "conflict" | "replay" | "quota" | "lost" | "blob_store"> {
+  async commit(sub: SubmissionRow, nonce: string, receipts: Receipt[], limits: CommitLimits, blobs: Blob[], hold: Hold, o: CommitOpts = {}): Promise<"ok" | "conflict" | "replay" | "quota" | "lost" | "blob_store"> {
     await this.init();
     const mode = this.blobs.mode;
     // hf: the bodies go to the bucket first, all of them, else nothing is written (no receipt: 503 at the door). A
-    // body already there (412) is taken; a retried commit puts them again (the same keys: nothing changes)
-    const held = mode === "hf" && blobs.length ? await this.putBodies(blobs) : null;
+    // body already there (412) is taken; a retried commit skips those its earlier attempts put (o.inBucket)
+    const held = mode === "hf" && blobs.length ? await this.putBodies(blobs, o.inBucket) : null;
     if (held && !held.all) return "blob_store";
     const stmts = [
       // first, this request's reservation (its token, still held): else the transaction fails and nothing is written
@@ -824,40 +829,46 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
       return "conflict";
     }
     // shadow: a copy in the bucket once the receipts stand; its failure fails nothing (counted, logged)
-    const inBucket = held ?? (mode === "shadow" && blobs.length ? await this.putBodies(blobs) : null);
+    const inBucket = held ?? (mode === "shadow" && blobs.length ? await this.putBodies(blobs, o.inBucket) : null);
     // the mirror (if on): each body the bucket now holds, once the receipts stand; its failure fails nothing (counted)
     if (inBucket?.held.length) await this.mirrorBodies(inBucket.held);
     return "ok";
   }
   /**
-   * Puts these bodies in the bucket (BLOB_FETCH_CONCURRENCY at a time): all, true when every one is there now; held,
-   * those that are. Never throws.
+   * Puts these bodies in the bucket (BLOB_PUT_CONCURRENCY at a time): all, true when every one is there now; held,
+   * those that are. inBucket: the SHA-256 of bodies this request put already (an earlier attempt of its commit): not put
+   * again, and held; those put now are added to it. Never throws.
    */
-  private async putBodies(blobs: Blob[]): Promise<{ all: boolean; held: Blob[] }> {
+  private async putBodies(blobs: Blob[], inBucket?: Set<string>): Promise<{ all: boolean; held: Blob[] }> {
+    const done = inBucket ? blobs.filter((b) => inBucket.has(b.sha256)) : [];
+    const todo = done.length ? blobs.filter((b) => !inBucket!.has(b.sha256)) : blobs;
+    if (!todo.length) return { all: true, held: done };
     const bucket = this.blobs.bucket;
     if (!bucket) {
-      this.blobStats.putFailed += blobs.length;
-      console.error({ event: "blob_put_failed", reason: "no_bucket", files: blobs.length, mode: this.blobs.mode });
-      return { all: false, held: [] };
+      this.blobStats.putFailed += todo.length;
+      console.error({ event: "blob_put_failed", reason: "no_bucket", files: todo.length, mode: this.blobs.mode });
+      return { all: false, held: done };
     }
     const deadline = Date.now() + BLOB_PUT_RETRY_WINDOW_MS, hf = this.blobs.mode === "hf";
     let lost = false, skipped = 0;
-    const out = await limited(blobs, BLOB_PUT_CONCURRENCY, async (b) => {
+    const out = await limited(todo, BLOB_PUT_CONCURRENCY, async (b) => {
       // (hf: one body lost already refuses the submission: the rest are not sent)
       if (hf && lost) { skipped++; throw new Error("skipped"); }
-      try { return await bucket.put(b.sha256, b.content, { deadline }); }
+      try { return await bucket.put(b.sha256, b.content, { deadline, tryTimeoutMs: BLOB_PUT_TRY_TIMEOUT_MS }); }
       catch (e) { lost = true; throw e; }
     });
     let failed = 0, status: unknown = null;
-    const held: Blob[] = [];
+    const held: Blob[] = [...done];
     out.forEach((r, i) => {
-      if (r.ok) { held.push(blobs[i]); if (r.value === "exists") this.blobStats.exists++; else this.blobStats.put++; }
-      else { failed++; status ??= (r.error as { status?: unknown })?.status ?? null; }
+      if (r.ok) {
+        held.push(todo[i]); inBucket?.add(todo[i].sha256);
+        if (r.value === "exists") this.blobStats.exists++; else this.blobStats.put++;
+      } else { failed++; status ??= (r.error as { status?: unknown })?.status ?? null; }
     });
     if (failed) {
       this.blobStats.putFailed += failed;
       // (counts and an HTTP status only: never a key, a header or a body)
-      console.error({ event: "blob_put_failed", failed, ...(skipped ? { skipped } : {}), files: blobs.length, status, mode: this.blobs.mode });
+      console.error({ event: "blob_put_failed", failed, ...(skipped ? { skipped } : {}), files: todo.length, status, mode: this.blobs.mode });
     }
     return { all: failed === 0, held };
   }
