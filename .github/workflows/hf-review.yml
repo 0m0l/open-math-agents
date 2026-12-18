@@ -1,7 +1,8 @@
 # HF reviewer (tools/hf/DESIGN.md §5 R0-R7, §7): the second key, off the HF account. OFF unless the repository
 # variable BATCH_HF_MODE is `reuse` (every job checks it), and only on main.
 #
-# After an hf-campaign run (or by hand with its run id), three jobs:
+# After an hf-campaign run (or by hand with its run id), a gate job (no secret, no environment: the listed keys) and
+# three jobs:
 #   draw    (environment hf-reviewer): verifies the HF job record from the HF API (R3, read-only token), the witness
 #           part and every record (R1-R4), binds the campaign (R0) and draws the pre-signature sample (R5), all in
 #           the reviewer state; prints the plan: [{pr, head, path, blob, base}]
@@ -57,10 +58,38 @@ on:
 permissions:
   contents: read
 jobs:
-  draw:
+  # No secret and no environment: every job that enters the hf-reviewer environment needs this one to succeed with
+  # ready=true, which it gives only when main's tools/hf_trusted_keys.json lists a witness and a reviewer key (as
+  # hf-campaign.yml's build job checks). So with BATCH_HF_MODE=reuse but an empty list, no secret is exposed to any job.
+  gate:
     if: >-
       vars.BATCH_HF_MODE == 'reuse' && github.ref == 'refs/heads/main' &&
       (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      ready: ${{ steps.keys.outputs.ready }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout: tools
+      - name: Listed keys
+        id: keys
+        run: |
+          ready=$(python3 -I -c 'import json; d = json.load(open("tools/hf_trusted_keys.json")); print("true" if d["witness"] and d["reviewer"] else "false")')
+          echo "ready=$ready" >> "$GITHUB_OUTPUT"
+          [ "$ready" = true ] || echo "tools/hf_trusted_keys.json lists no witness or no reviewer key: nothing to do"
+
+  draw:
+    needs: gate
+    if: >-
+      vars.BATCH_HF_MODE == 'reuse' && github.ref == 'refs/heads/main' &&
+      needs.gate.result == 'success' && needs.gate.outputs.ready == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     environment: hf-reviewer
@@ -367,9 +396,10 @@ jobs:
           retention-days: 7
 
   finish:
-    needs: [draw, native]
+    needs: [gate, draw, native]
     if: >-
       always() && vars.BATCH_HF_MODE == 'reuse' && github.ref == 'refs/heads/main' &&
+      needs.gate.result == 'success' && needs.gate.outputs.ready == 'true' &&
       needs.draw.result == 'success' && needs.draw.outputs.plan != '' && needs.draw.outputs.plan != '[]'
     runs-on: ubuntu-latest
     timeout-minutes: 20
