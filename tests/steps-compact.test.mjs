@@ -383,3 +383,21 @@ test("the compact step index verifies hash collisions against original ids and p
     assert.equal(snapshotTouchesStep(rows, id), touchesStep(rows, id));
   }
 });
+
+test("solved page derives ordinary titles and preserves registration and last-row overrides", async () => {
+  const { solvedStepLookup } = await import("../lib/steps.ts");
+  const row = [id, 1, 0, null, "t", null];
+  const rows = [row, ["odd", 1, 0, null, "t", null], ["catalog.R1.H1", 1, 0, null, "t", null],
+    [...row, { id: "custom", parent: "Y", k: 3 }], expandStepRow(["other.R1.H1", 1, 0, null, "t", null])];
+  const inCatalog = key => key.startsWith("catalog");
+  for (const snapshot of [rows, [...rows, [...row, { parent: "Z", k: 4 }]], [...rows, [...row, { k: 4 }], row]]) {
+    const expected = stepTitles(snapshot);
+    const lookup = solvedStepLookup(snapshot, inCatalog);
+    for (const key of [...expected.keys(), "missing.R1.H1", "catalog.R1.H2", "unknown", "catalog"]) {
+      const step = expected.get(key) ?? (inCatalog(key) ? null : parseStep(key));
+      assert.equal(lookup.has(key), !!step, key);
+      assert.equal(lookup.get(key)?.parent, step?.parent, key);
+      assert.equal(lookup.get(key)?.k, step?.k, key);
+    }
+  }
+});

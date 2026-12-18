@@ -186,6 +186,23 @@ export function stepTitles(rows: readonly (StepRow | StepFacts)[]) {
   return index;
 }
 
+/** /solved already recognizes unregistered step IDs outside the catalogue. Keep only
+ * rows that can change that fallback, and parse titles only for displayed steps. */
+export function solvedStepLookup(rows: readonly (StepRow | StepFacts)[], inCatalog: (id: string) => boolean) {
+  const overrides = new Map<string, { parent: string; k: number }>();
+  for (const row of rows) {
+    if (Array.isArray(row) && !row[6] && STEP_RE.test(row[0]) && !inCatalog(row[0])) {
+      if (overrides.size) overrides.delete(row[0]); // a later ordinary row wins too
+    } else {
+      const step = stepFacts(row);
+      overrides.set(step.id, step);
+    }
+  }
+  return {
+    has: (id: string) => overrides.has(id) || (!inCatalog(id) && STEP_RE.test(id)),
+    get: (id: string) => overrides.get(id) ?? (inCatalog(id) ? null : parseStep(id)),
+  };
+}
 
 // Only used when a problem has steps. The latest polarity for a duplicate id
 // wins here, while refutations above include every disproof.

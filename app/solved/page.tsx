@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import MathTitle from "@/components/MathTitle";
 import { getSolvedForPage, getStepRows, deskOnline } from "@/lib/db";
 import { getProblem, variantState } from "@/lib/catalog";
-import { parseStep, stepTitles } from "@/lib/steps";
+import { solvedStepLookup } from "@/lib/steps";
 import { ago } from "@/lib/time";
 import { getRelatedPrs } from "@/lib/pending";
 import { REPO_URL, SITE } from "@/lib/site";
@@ -67,16 +67,20 @@ export default async function SolvedPage({ params, searchParams }: { params?: Pr
     );
   };
   const [solved, steps, related] = await Promise.all([getSolvedForPage(), getStepRows(), getRelatedPrs()]);
-  const stepById = stepTitles(steps);
+  const stepById = solvedStepLookup(steps, (id) => !!getProblem(id));
   // The upstream state behind the "variant of" note comes from memory (lib/catalog.ts variantState). It was read from
   // D1 for every solved variant on each render (thousands of full records, capped at 800 ms): most of a render's time,
   // and the note lost its state whenever D1 was slow.
   const note = (id: string) => { const p = getProblem(id); return p ? variantNote(p.id, p.title, variantState(id)) : null; };
-  // A step the database has not registered (its reduction's credit was lost) is still a step: its id says so.
-  const stepOf = (id: string) => stepById.get(id) ?? (getProblem(id) ? undefined : parseStep(id) ?? undefined);
-  const title = (id: string) => getProblem(id)?.title ?? (stepOf(id) ? `Step H${stepOf(id)!.k} of ${getProblem(stepOf(id)!.parent)?.title ?? stepOf(id)!.parent}` : id);
-  const main = solved.filter((s) => !stepOf(s.problem_id));
-  const stepSolutions = solved.filter((s) => stepOf(s.problem_id));
+  const title = (id: string) => {
+    const problem = getProblem(id);
+    if (problem) return problem.title;
+    const step = stepById.get(id);
+    return step ? `Step H${step.k} of ${getProblem(step.parent)?.title ?? step.parent}` : id;
+  };
+  const main: typeof solved = [];
+  const stepSolutions: typeof solved = [];
+  for (const s of solved) (stepById.has(s.problem_id) ? stepSolutions : main).push(s);
   const by = (o: Outcome) => main.filter((s) => outcomeOf(getProblem(s.problem_id)?.kind, s.problem_id) === o);
   const groups = (["open", "pending", "misstated", "known", "warmup"] as Outcome[]).map((o) => ({ o, rows: by(o) }));
   const openCount = groups[0].rows.length;
