@@ -125,6 +125,76 @@ mkdir cold/state; cp state/queue.tsv cold/state/queue.tsv; : > cold/state/done.l
 python3 -I "$repo/tools/merger_turn.py" checkpoint cold/review-rows cold/state
 cmp state/credit-intents.tsv cold/state/credit-intents.tsv
 
+# A cold runner may no longer be able to download the original batch verdict.
+# Drive the actual dispatch function with the restored intent, absent artifact,
+# and the same closed PR. The recovered path may only read GitHub and enqueue.
+export ROOT="$work/cold" MERGER_V2=1 MERGER_V3=1
+mkdir -p "$ROOT/base_1" "$ROOT/done"
+ln -s "$repo/tools" "$ROOT/base_1/tools"
+cp pr commit "$ROOT/base_1/"
+export OMA_ORDER_ROW="$ROOT/review-rows/99.1"
+# Source only the dispatch definitions; never start the production polling loop.
+source <(sed -n '/^tracked_credit_intent() {/,/^refresh   #/p' "$repo/tools/merger_loop.sh" | sed '$d')
+note_review_failure() { :; }
+missing_batch_verdict() { echo 'unexpected missing verdict: exact closed intent was never reached' >&2; return 1; }
+fixture="$work"
+export fixture
+gh() {
+  printf '%s\n' "$2" >> "$GH_CALLS"
+  case $2 in
+    repos/o/r/pulls/7) cat "$fixture/pr" ;;
+    repos/o/r/commits/"$MERGE") [[ ! -e $fixture/transient ]] && cat "$fixture/commit" ;;
+    *) return 1 ;;
+  esac
+}
+export -f gh
+: > calls
+ORDER_RETRY=0
+verdict 99 "$HEAD_SHA" 1 https://example.invalid/99 0 1 success 'batch #7' batch
+[[ $(cat "$CREDIT_RETRY_FILE") == "$expected" && $ORDER_RETRY == 0 && $(wc -l < calls) == 2 ]] ||
+  { cat "$ROOT/work_1/late-credit.log" >&2; echo 'cold dispatcher missed exact pending credit without artifact' >&2; exit 1; }
+rm "$CREDIT_RETRY_FILE"
+touch transient
+: > calls
+ORDER_RETRY=0
+verdict 99 "$HEAD_SHA" 1 https://example.invalid/99 0 1 success 'batch #7' batch
+[[ -s "$ROOT/review-rows/.credit/99.1" && $ORDER_RETRY == 1 ]]
+ensure_no_credit
+rm transient
+
+# The exact helper is also reached when the ordinary workflow artifact has
+# expired. An existing settlement from another run is not proof of credit
+# for a wire push already in flight from this row.
+: > calls
+ORDER_RETRY=0
+verdict 99 "$HEAD_SHA" 1 https://example.invalid/99 0 1 failure 'old check' ''
+[[ $(cat "$CREDIT_RETRY_FILE") == "$expected" && $ORDER_RETRY == 0 &&
+   $(grep -c '^repos/' calls) == 2 ]]
+rm "$CREDIT_RETRY_FILE"
+mkdir -p "$ROOT/batch/99"
+cp artifact/* "$ROOT/batch/99/"
+touch "$ROOT/done/pr.7.$HEAD_SHA"
+: > calls
+ORDER_RETRY=0
+verdict 99 "$HEAD_SHA" 1 https://example.invalid/99 0 1 success 'batch #7' batch
+[[ $(cat "$CREDIT_RETRY_FILE") == "$expected" && $ORDER_RETRY == 0 && $(wc -l < calls) == 2 ]]
+rm "$CREDIT_RETRY_FILE" "$ROOT/done/pr.7.$HEAD_SHA"
+
+# An ordinary no-artifact row does not receive additional lookup traffic.
+: > calls
+ORDER_RETRY=0
+OMA_ORDER_ROW="$ROOT/review-rows/100.1" verdict 100 "$HEAD_SHA" 1 https://example.invalid/100 0 1 failure 'old check' ''
+[[ $(wc -l < calls) == 1 ]]; ensure_no_credit
+
+# A refusal can queue a new review while the group is still landing. Drive
+# the actual parent result handling with a synthetic worker result (no merge).
+mkdir -p "$ROOT/base_2/tools" "$ROOT/remerge"
+printf 'touch remerge.flag\n' > "$ROOT/base_2/tools/verdict_one.sh"
+ORDER_RETRY=0
+verdict 99 "$HEAD_SHA" 1 https://example.invalid/99 0 2 success 'batch #7' batch
+[[ $ORDER_RETRY == 1 && -s "$ROOT/review-rows/.credit/99.1" &&
+   $(cat "$ROOT/remerge/7") == 1 ]]; ensure_no_credit
+
 # Overlapping retries can report the same exact obligation, but there is only one item to settle.
 # Independent slot files exercise the real entrypoint rather than sharing its transient response file.
 export OMA_ORDER_ROW="$work/cold/review-rows/99.1"

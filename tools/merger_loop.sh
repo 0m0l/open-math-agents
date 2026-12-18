@@ -1212,6 +1212,26 @@ pin_batch_verdict() {
       ($current | length) == 1 and del(.batch) == $current[0])' \
     "$dir/order.json" >&"$ORDER_FD" 2>/dev/null || :
 }
+# Exact retry evidence can outlive the review artifact or a duplicate verdict.
+# Do not add a lookup to the wider queue. A currently open PR falls back to
+# normal artifact/settlement handling; failed reads retain the review row.
+tracked_credit_intent() {
+  [[ -n ${OMA_ORDER_ROW:-} && -f ${OMA_ORDER_ROW%/*}/.credit/${OMA_ORDER_ROW##*/} ]]
+}
+late_credit_without_artifact() {
+  local rc=0
+  tracked_credit_intent || return 1
+  (cd "$W" && OMA_LATE_CREDIT_ONLY=1 HEAD_SHA="$SHA" OMA_GONE_DIR="$ROOT/gone-prs" \
+     timeout -k 5 80 bash "$B/tools/verdict_one.sh") > "$W/late-credit.log" 2>&1 || rc=$?
+  [[ $rc != 77 ]] || return 1
+  if (( rc != 0 )); then
+    ORDER_RETRY=1
+    note_review_failure "$ID.$ATT" "$W/late-credit.log"
+    echo "$(date -u +%H:%M:%S) row $ID.$ATT: late credit check failed, retained for retry" >> "$ROOT/vlog.txt"
+  else
+    grep '^recovered exact late merge credit' "$W/late-credit.log" >> "$ROOT/vlog.txt" || :
+  fi
+}
 verdict() {  # $1 run id, $2 head sha, $3 attempt, $4 url, $5 old (1/0), $6 slot, $7 conclusion, $8 title, $9 mode
   local ID="$1" SHA="$2" ATT="$3" URL="$4" OLD="$5" B="$ROOT/base_$6" W="$ROOT/work_$6" CONC="$7" TITLE="$8" MODE="${9:-}" PR
   rm -rf "$W" && mkdir -p "$W" && ln -s "$B" "$W/base" || return 1
@@ -1261,12 +1281,14 @@ verdict() {  # $1 run id, $2 head sha, $3 attempt, $4 url, $5 old (1/0), $6 slot
       mkdir -p "$W/artifact" && cp -- "$OMA_ORDER_TICKET" "$W/artifact/verdict.json" &&
         jq -er '.batch.pr' "$W/artifact/verdict.json" > "$W/artifact/pr.txt" || return 1
     elif [ ! -s "$ROOT/batch/$ID/verdict.json" ]; then
+      late_credit_without_artifact && return 0
       missing_batch_verdict "$ID" "$SHA" "$ATT" "$URL" "$TITLE"   # tools/merger_order.sh: retry, acknowledge or release
       return 0
     else
       cp -r "$ROOT/batch/$ID" "$W/artifact" || return 1
     fi
   elif ! gh run download "$ID" --repo "$REPO" -n verdict -D "$W/artifact" >/dev/null 2>&1; then
+    late_credit_without_artifact && return 0
     # not finished yet (left the in-progress list for a re-run or a queue) or no artifact: look again later, twice at
     # most (an artifact that is gone stays gone; the batch checker answers that head instead)
     local NA; NA=$(( $(cat "$ROOT/noart/$ID.$ATT" 2>/dev/null || echo 0) + 1 )); [ -e "$ROOT/budget_low" ] && NA=$(( NA - 1 )); mkdir -p "$ROOT/noart"; echo "$NA" > "$ROOT/noart/$ID.$ATT"
@@ -1277,7 +1299,10 @@ verdict() {  # $1 run id, $2 head sha, $3 attempt, $4 url, $5 old (1/0), $6 slot
     echo "$ID" >> "$ROOT/watch.txt"; rm -f "$ROOT/done/$ID.$ATT"; return 0
   fi
   PR=$(head -c 12 "$W/artifact/pr.txt" 2>/dev/null | tr -cd '0-9'); [ -n "$PR" ] || return 0
-  [ -e "$ROOT/done/pr.$PR.$SHA" ] && return 0   # this head already has its verdict (from check-proof or the batch checker)
+  if [[ -e "$ROOT/done/pr.$PR.$SHA" ]]; then
+    late_credit_without_artifact || :
+    return 0   # this head already has its verdict (from check-proof or the batch checker)
+  fi
   # Held by the land audit's stop (tools/verdict_one.sh land_audit_hold: done/landhold.<pr>.<head>, below): while the stop
   # is still on main as this merger reads it, kept again (row and file turn) without a worker or a read; the batch
   # checker's new verdict for this head (the census lists it at once) is a new row, whose receipt retires this one above.
@@ -1408,6 +1433,7 @@ verdict() {  # $1 run id, $2 head sha, $3 attempt, $4 url, $5 old (1/0), $6 slot
   [ -e "$W/defer.flag" ] && { rm -f "$ROOT/done/$ID.$ATT"; git -C "$B" clean -fdq -- proofs reductions statements 2>/dev/null; return 0; }
   [ -e "$W/rerun.flag" ] && echo "$ID" >> "$ROOT/watch.txt"   # a fault re-runs the check: same run id, next attempt
   if [ -e "$W/remerge.flag" ]; then                               # merge refused: try the same verdict again later
+    if tracked_credit_intent; then ORDER_RETRY=1; fi
     echo $((RM + 1)) > "$ROOT/remerge/$PR"; rm -f "$ROOT/done/$ID.$ATT"
     [ "$MODE" = batch ] || echo "$ID" >> "$ROOT/watch.txt"        # a batch verdict comes back with the next pass
   fi
@@ -1965,7 +1991,8 @@ while [ "$(date -u +%s)" -lt "$END" ]; do
       # run can retire even when its artifact is unavailable on a cold runner.
       # A row with a saved review row or file turn (a given-up filing-order turn) goes through a worker instead,
       # which retires both (tools/merger_order.sh), so no stale file turn blocks the path.
-      if [[ ! -e "${ORDER_ROWS:-$ROOT/review-rows}/$ID.$ATT" && ! -e "$ROOT/writer-turns/$ID.$ATT" ]]; then
+      if [[ ! -e "${ORDER_ROWS:-$ROOT/review-rows}/$ID.$ATT" && ! -e "$ROOT/writer-turns/$ID.$ATT" &&
+            ! -f "${ORDER_ROWS:-$ROOT/review-rows}/.credit/$ID.$ATT" ]]; then
         touch "done/$ID.$ATT" || { QI=$((QI - 1)); break; }
         i=$(( i - 1 )); continue
       fi
