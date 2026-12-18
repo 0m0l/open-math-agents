@@ -263,7 +263,7 @@ class HarnessSide(unittest.TestCase):
         H['WITNESS']['client'] = c = FakeClient()
         rec = {}
         H['observe_case'](dict(pr='5', path='proofs/q.lean'), rec, self.lane)
-        self.assertEqual(rec['witness'], 'positive')
+        self.assertEqual((rec['witness'], rec['pr']), ('positive', '5'))  # pr also on a solo retry's record
         (req,) = c.calls
         self.assertEqual((req['op'], req['pr']), ('observe', '5'))
         self.assertEqual(req['obs'], dict(body=str(self.lane / 'root/proofs/q.lean'), lint=str(self.lane / 'obs/lint.json'),

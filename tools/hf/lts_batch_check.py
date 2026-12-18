@@ -1070,8 +1070,9 @@ def witness_call(**req):
 
 
 def observe_case(it, rec, W):
-    """H4, after a case's final check, before its lane directory is removed."""
+    """H4, after a case's final check, before its lane directory is removed (also after a solo retry)."""
     case = WITNESS["cases"][it["pr"]]
+    rec["pr"] = it["pr"]
     if not (W / "obs" / "lint.json").is_file():
         say("witness_skip", pr=it["pr"], why="no lint.json")
         return
@@ -1394,7 +1395,6 @@ def main():
             if a.lanes > 1 and needs_solo_retry(rec, ov_now):
                 return
             it["_ov"] = ov_now
-            rec["pr"] = it["pr"]
             observe_case(it, rec, Wl)
         return hook
 

@@ -112,7 +112,7 @@ verdict.json is not enough. To get a positive row, an attacker must also produce
 independent kernel replay, the guard and the axiom audit in another process. That is a kernel-checked proof of the
 statement. The only other route is to exploit the olean loader of the replay process (§8).
 
-## 4. Harness changes (not in this branch: lts_batch_check.py lives in the HF dataset)
+## 4. Harness changes (tools/hf/lts_batch_check.py; the copy in the HF dataset is still v4)
 
 - **H1.** At startup:
 
@@ -292,5 +292,22 @@ Run: HF Job 6b24ff7cecc075d8acbb3e8d (cpu-upgrade, about 8 min, no key, no secre
 ("does not have the catalogued statement's type", "universe parameters differ", "declared by the submission"); the
 two sorry controls pass the guard and are refused by the axiom audit (sorryAx). `--local` gives the same results for
 the 26 cases that need no Mathlib.
+
+### D8. Harness self-test in witness mode (`harness_selftest.py`)
+
+`tools/hf/harness_selftest.py` runs `lts_batch_check.py --witness` end to end on HF with a throwaway witness key made
+in the job (no secret, no token), taking this branch as "main" (its `tools/check.sh` has the H2 line): both pinned
+controls, two merged proofs (Erdos1048 `r_le_one`, and the Erdos1003 R1.H1 step, which imports a merged reduction and
+so has one H3 dep) and two forged cases (Erdos1048 by the upstream `sorry` declaration; Erdos1003 R1.H1 through a
+shadowing `OMA.OMA.…H1`). The job checks the wire's signature, both measurements and each row against its record.
+
+- Job 6b250a3e1ba84414f282f357 (fork 88df7b61): stopped at the positive control. The deps phase built nothing (the
+  deps uid had no `safe.directory`), and the deps project's `.git` pointer file made check.sh's template copy fail.
+- Job 6b250dfe1ba84414f282fbec (fork da7b6211, both fixed; cpu-upgrade, about 6 min): `all_ok`. Deps phase built
+  the 3 modules in 53 s; `lake env` search path = the 8 package lib dirs, `/w/deps/.lake/build/lib/lean` and the
+  toolchain's, all passing `trusted_dir`. Controls: positive accepted and positive; negative rejected by check.sh
+  (sorryAx) and by the replay. Cases: 1048 and the 1003 step positive (replay guard ok, axioms the allowed three,
+  the step's dep olean hash recorded); both forged cases review (check.sh: sorryAx; guard "does not have the
+  catalogued statement's type"). The replay of check.sh's own olean (with `oma_guard.lean` inserted) works.
 
 Still open from the review's "should fix" list (items 7-12): not changed here.
