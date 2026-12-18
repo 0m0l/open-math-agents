@@ -3,7 +3,8 @@ import { verifyWorkflowToken } from "@/lib/ghoidc";
 import { getPrList } from "@/lib/submissions";
 import { cachedJSON } from "@/lib/edgecache";
 import { BLOCKERS_MAX, BLOCKERS_TTL, EARLIEST_TTL, PATH_SHAPE_RE, HANDLE_RE, QUEUE_BODY_MAX, deadBatchSet, earliestCacheKey, earliestView, openPrSet, parseCredits, parseResults, readLimited, restoreGate } from "@/lib/submitcore";
-import { mainIndexMaxAgeMs, submitLive, submitLiveStrict, submitRestoreGuard, submitRestoreGuardStrict, submitSeqMark, submitStore } from "@/lib/submitenv";
+import { acceptShadowEnv, mainIndexMaxAgeMs, submitLive, submitLiveStrict, submitRestoreGuard, submitRestoreGuardStrict, submitSeqMark, submitStore } from "@/lib/submitenv";
+import { acceptShadow, parseAcceptFiles } from "@/lib/acceptshadow";
 import { isShorter, mainInvalidateAction, mainStateAction, mainSyncAction, normLen } from "@/lib/mainindex";
 import { purgeCandidatesAction, purgeConfirmAction, purgeGate } from "@/lib/mainpurge";
 
@@ -71,7 +72,11 @@ async function get(req: Request) {
  *          {ok, rejected, already_on_main, not_shorter}
  * (purge_*: nothing while the site is not live or its receipt log is being restored: skipped "closed")
  *   main_invalidate {commit, gen, main, observedAt}: the index of that generation made unusable (main rolled back below
- *          it, observed strictly after the record's observation); {ok, result: ok|base_mismatch, state}
+ *          it, observed strictly after the record's observation); {ok, result: ok|base_mismatch, state} *   accept {claim, files: [{seq, path, sha256, gitBlob?, envCommit?, ltsCheckCommit?, toolchain?, prereqs?, verdict?,
+ *          bytes?, jobId?, attempt?, failedCheck?, receipt?: {record, sig, key_id}}]}: SHADOW ONLY (lib/acceptshadow.ts),
+ *          only while OMA_ACCEPT_SHADOW is "1" (else 404 accept_shadow_disabled): records in sub_accept what crediting
+ *          these checking-server accepts now WOULD decide (would_credit, refuse reasons); changes nothing else, never a
+ *          state, a credit or the claims' order: {ok, shadow: true, results: [{seq, wouldCredit, refuse, sigOk}]}
  */
 async function post(req: Request) {
   const store = submitStore();
@@ -192,8 +197,18 @@ async function post(req: Request) {
       const r = await mainInvalidateAction(store, b, now);
       return json(r.body, r.status);
     }
+    case "accept": {
+      // (shadow only: writes sub_accept and nothing else; off unless OMA_ACCEPT_SHADOW is "1")
+      const sh = acceptShadowEnv();
+      if (!sh) return json({ error: "accept_shadow_disabled" }, 404);
+      if (typeof b.claim !== "string" || !/^[A-Za-z0-9_-]{8,64}$/.test(b.claim)) return json({ error: "bad_request", hint: "claim: 8-64 [A-Za-z0-9_-]" }, 400);
+      const files = parseAcceptFiles(b.files);
+      if (!files) return json({ error: "bad_request", hint: "files: 1-200 of {seq, path, sha256, ...}" }, 400);
+      await store.init();   // (the live tables it reads exist)
+      return json({ ok: true, shadow: true, results: await acceptShadow(sh.db, b.claim, files, now, { verify: sh.verify, maxAgeMs: sh.maxAgeMs }) });
+    }
     default:
-      return json({ error: "bad_request", hint: "action: claim | renew | report | credit | owed | release | blockers | main_state | main_sync | main_invalidate | purge_candidates | purge_confirm" }, 400);
+      return json({ error: "bad_request", hint: "action: claim | renew | report | credit | owed | release | blockers | main_state | main_sync | main_invalidate | purge_candidates | purge_confirm | accept" }, 400);
   }
 }
 export const GET = guarded(get);

@@ -147,6 +147,44 @@ queue_api() {  # $1: a JSON object (the action and its fields); prints the answe
   done
   log "the site's queue answered HTTP $code$(jq -r '.error // empty | strings | select(test("^[A-Za-z0-9_]{1,40}$")) | ": " + .' "$ao" 2> /dev/null)"; rm -f "$ao"; return $(( cut ? 3 : 1 ))
 }
+# accept_shadow: SHADOW of credit at the checking server's accept (lib/acceptshadow.ts; the queue's 'accept' action),
+# only with SITE_ACCEPT_SHADOW=1 (default 0: nothing, no call). Called by land_accepted before a landing: the files the
+# checking server accepted (HZACC: r_verdict in tools/site_batch_remote.sh) that are about to land and were not sent yet
+# (ASHADOW), in ONE call, with what the server's result says of each (content_sha256, env_commit, its signed receipt when
+# it has one). The site only records what it would decide; this run reads nothing from the answer but counts for the log.
+# Best effort, never in the lane's way: one try, cut at SITE_ACCEPT_SHADOW_TIMEOUT (10 s, 1..30), its token at 5 s, no
+# retry, no pause, never past land_until or the run's deadline; any failure is logged and the landing goes on. Not with
+# SITE_SPLIT=work (no call to the site there).
+accept_shadow() {
+  [[ ${SITE_ACCEPT_SHADOW:-0} == 1 && $SPLIT != work ]] || return 0
+  local k m=${SITE_ACCEPT_SHADOW_TIMEOUT:-10} ks=() files oidc code ao lu=${land_until:-0}
+  [[ $m =~ ^[0-9]{1,2}$ ]] && (( 10#$m >= 1 && 10#$m <= 30 )) || m=10; m=$(( 10#$m ))
+  for (( k = 0; k < N; k++ )); do
+    [[ -n ${HZACC[$k]:-} && -z ${ASHADOW[$k]:-} && ${VERDICT[$k]} == accepted && -z ${LANDED_AT[$k]:-} && -s $BC/v.$k.json ]] && ks+=("$k")
+  done
+  (( ${#ks[@]} )) || return 0
+  for k in "${ks[@]}"; do ASHADOW[$k]=1; done   # (sent once, whatever comes of it: no retry)
+  if ! time_left "$(( m + 5 ))" || (( lu > 0 && $(date +%s) + m + 5 >= lu )); then log "accept shadow: not sent (no time for it)"; return 0; fi
+  files=$(for k in "${ks[@]}"; do
+    jq -c --argjson s "${SEQ[$k]}" --arg p "${PATHS[$k]}" --arg b "${BLOB[$k]}" '
+      {seq: $s, path: $p, gitBlob: $b, sha256: (.content_sha256 // null), envCommit: (.env_commit // null),
+       ltsCheckCommit: (.lts_check_commit // null), toolchain: (.toolchain // null), prereqs: (.prereqs // null),
+       verdict: (.verdict // null), bytes: (.content_bytes // .bytes // null), jobId: (.job_id // null),
+       attempt: (.attempt // null), failedCheck: (.failed_check // null), receipt: (.receipt // null)}
+      | select((.sha256 | type) == "string" and (.sha256 | test("^[0-9a-f]{64}$")))' "$BC/v.$k.json" 2>/dev/null
+  done | jq -sc '.' 2>/dev/null) || files=""
+  if [[ -z $files || $files == "[]" ]]; then log "accept shadow: nothing to send (no content_sha256 in the results)"; return 0; fi
+  oidc=$(token 5 2>/dev/null) && [[ -n $oidc ]] || { log "accept shadow: not sent (no OIDC token)"; return 0; }
+  ao="$BC/accept.$BASHPID.out"
+  code=$(OIDC="$oidc" jq -nc --arg c "$CLAIM" --argjson f "$files" '{action: "accept", claim: $c, files: $f, oidc: env.OIDC}' 2>/dev/null |
+    curl -sS -m "$m" -o "$ao" -w '%{http_code}' -H 'Content-Type: application/json' --data-binary @- "$SITE/api/queue" 2>/dev/null) || code=000
+  if [[ $code == 200 ]]; then
+    log "accept shadow: $(jq -r '[.results[]? | select(.wouldCredit == true)] | length' "$ao" 2>/dev/null || echo "?") of $(jq -r 'length' <<< "$files") files would be credited now (recorded on the site only)"
+  else
+    log "accept shadow: the site answered HTTP $code$(jq -r '.error // empty | strings | select(test("^[A-Za-z0-9_]{1,40}$")) | ": " + .' "$ao" 2> /dev/null) (nothing else changes)"
+  fi
+  rm -f "$ao"; return 0
+}
 if [[ ${1:-} == --release ]]; then
   [[ ${2:-} =~ ^[1-9][0-9]*$ ]] || die "usage: site_batch.sh --release <receipt number>"
   ans=$(queue_api "$(jq -nc --argjson s "$2" '{action: "release", seq: $s}')") || die "the site refused or failed the release"
@@ -1289,6 +1327,7 @@ fi
 # (second_try_ok: set below, once the claim is read; 0 until then, so a report made before (the filing-order map not
 # built) reads it set: next_local)
 second_try_ok=0
+declare -A HZACC=() ASHADOW=()   # (accept_shadow: accepted by the checking server; sent to the site's shadow)
 declare -A SLOWREP=() RUNREP=() PASSED=() REPORTED=() ENVC=() NEEDLOC=() CHECKED=(); declare -a NLIN=() AT_MS=() SLOW=() ATTEMPTS=() RUNF=() SEQ=() ENTRY=() PATHS=() BLOB=() HANDLE=() AT=() AT_ISO=() AGENT=() MODEL=() KIND=() STATUS=() VERDICT=() REASON=() WAIT=() RETRY=() KEEP=() SUBM=() GROUP=() REFUSED=() CLAIMS=()
 # a blocker that may clear (an earlier pull request or batch, a review flag): the file waits and is tried again, for a
 # week from its first try; after that it is rejected (and can be sent again)
@@ -2765,6 +2804,7 @@ land_accepted() {
 [[ $SPLIT != work ]] || split_forbidden "a landing was about to start"
 has_accepted=0; for (( i = 0; i < N; i++ )); do [[ ${VERDICT[$i]} == accepted && -z ${LANDED_AT[$i]:-} ]] && has_accepted=1; done
 if (( has_accepted )); then
+  accept_shadow   # (SITE_ACCEPT_SHADOW=1 only: the site's shadow record of the checking server's accepts; never fails)
   lane_restore_pending
   # (the push gap's 40 waits, and the merger's turn's 90, are per landing (one wave), not per claim, and the gap's start
   # again after each push: once used up, every later push of the claim went with no gap at all, 9 Dec
