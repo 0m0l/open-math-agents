@@ -23,6 +23,7 @@ DER = bytes.fromhex('302a300506032b6570032100')
 # A campaign may name a listed key, never introduce one. Empty refuses all.
 TRUSTED_KEYS = Path(__file__).with_name('hf_trusted_keys.json')
 KEYS_SCHEMA = 'lts/hf-trusted-keys/1'
+EXPIRY_MIN, EXPIRY_MAX = 900, 10800  # tools/hf/hf_witness.py
 FILES = frozenset(('tools/check.sh tools/lint.py tools/proof_checkout.py tools/prooflen.py '
                    'tools/large_proofs.txt tools/oma_audit.lean tools/oma_guard.lean tools/oma_stage.lean '
                    'data/catalog.json data/extra.json data/extra2.json data/extra3.json.gz data/placeholders.json').split())
@@ -183,7 +184,8 @@ def evidence(raw, cfg, wire, now):
     start, end, expiry = [witness[k] for k in ('started', 'finished', 'expires')]
     require(all(type(t) is int for t in (start, end, expiry, reviewer['issued'])))
     require(cfg['opens'] <= start <= end <= reviewer['issued'] <= now < min(expiry, cfg['closes']))
-    require(expiry == end + 900)
+    # The campaign's window (tools/hf/DESIGN.md R2): 15 min to 3 h after the witness finished, default 1 h.
+    require(EXPIRY_MIN <= expiry - end <= EXPIRY_MAX)
     report = witness['report']
     exact(report, 'context measurements controls rows')
     require(report['context'] == cfg['context'] and report['measurements'] == [cfg['runtime']] * 2)
@@ -230,7 +232,9 @@ _SELECTED = {
 
 def import_matches(lint, required, repo, base, root):
     module = lint['imports']
-    if module == 'Mathlib' or re.fullmatch(r'FormalConjectures(?:\.[A-Za-z0-9_]+)+', module):
+    # formal-conjectures modules: plain parts, or a «»-escaped one as the catalog writes the numbered ones
+    # (FormalConjectures.ErdosProblems.«1048»); nothing else that could name another library.
+    if module == 'Mathlib' or re.fullmatch(r'FormalConjectures(?:\.(?:[A-Za-z0-9_]+|«[A-Za-z0-9_]+»))+', module):
         require(not required)
         return
     # Limit merged imports to a single, unambiguous Mathlib-only statement.
@@ -312,7 +316,7 @@ def fetch_packet(pin, folder='campaigns', *, window=None):
     require(type(window) is int and window >= 0)
     conn = http.client.HTTPSConnection('raw.githubusercontent.com', timeout=2)
     try:
-        # A previous 404 must not be cached for the entire 15-minute receipt.
+        # A previous 404 must not be cached for the entire receipt window.
         path = ('/lefttosolve2/open-math-agents/refs/heads/hf-receipts/' + folder + '/'
                 + pin + '.json?window=' + str(window))
         conn.request('GET', path, headers={'Accept': 'application/json', 'Cache-Control': 'no-cache'})

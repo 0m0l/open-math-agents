@@ -705,6 +705,17 @@ hf_delivery_tick
         self.init(b'import OtherLib\n')
         self.invoke(self.wire())
 
+    def test_formal_conjectures_imports(self):
+        for module in ('Mathlib', 'FormalConjectures.ErdosProblems.\u00ab1048\u00bb', 'FormalConjectures.Wikipedia.Foo_1'):
+            g['import_matches'](dict(imports=module), {}, self.repo, None, self.repo)
+        for module in ('FormalConjectures.\u00abA.B\u00bb', 'FormalConjectures.\u00ab\u00bb', 'FormalConjecturesX.A',
+                       'FormalConjectures.A.\u00ab1\u00bb.\u00ab', 'OMAReductions.R_x'):
+            with self.subTest(module=module), self.assertRaises((ValueError, KeyError)):
+                g['import_matches'](dict(imports=module), {}, self.repo, None, self.repo)
+        with self.assertRaises(ValueError):  # a formal-conjectures import never comes with prerequisites
+            g['import_matches'](dict(imports='FormalConjectures.ErdosProblems.\u00ab1048\u00bb'), {'statements/a.lean': None},
+                                self.repo, None, self.repo)
+
     def test_statement_module(self):
         path = 'statements/example-1.lean'
         file = self.repo / path

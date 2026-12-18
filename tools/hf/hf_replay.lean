@@ -11,7 +11,8 @@ Mathlib/formal-conjectures cache and the merged modules the harness built from m
 It never elaborates source and never runs code from the olean (initializers stay disabled):
   1. reads the submission module's constants from <olean>;
   2. refuses any import other than `Init`, <import> (lint's `imports`) and `Mathlib`/`Mathlib.*`, as tools/lint.py
-     allows in the source (and any `import all`), then imports only those (trusted oleans);
+     allows in the source (and any `import all`), and an olean that does not import <import> itself; then imports
+     only those (trusted oleans);
   3. re-adds every constant of the submission through the kernel (`Environment.replay`), so a forged or truncated
      olean, or one built against a different statement, fails here;
   4. on the replayed environment, rebuilds the statement guard exactly as tools/oma_guard.lean does (expected type
@@ -158,6 +159,9 @@ def main (args : List String) : IO UInt32 := do
     let (mod, _region) ← readModuleData olean
     for i in mod.imports do
       unless allowedImport allow i do throw <| IO.userError s!"import {i.module} not allowed"
+    -- the statement the witness records for the row (lint's `imports`) must be one this replay really imports
+    unless mod.imports.any (fun i => i.module == allow) do
+      throw <| IO.userError s!"the olean does not import {allow}"
     let base ← importModules mod.imports {}
     let mut fresh : Std.HashMap Name ConstantInfo := {}
     for name in mod.constNames, ci in mod.constants do

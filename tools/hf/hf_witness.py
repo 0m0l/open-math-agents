@@ -53,7 +53,11 @@ REPLAY_SCHEMA = 'lts/hf-replay/1'
 POSITIVE = 'proofs/Erdos501.erdos_501.variants.gladysz_size2.lean'
 CONTROL = [POSITIVE, 'neg/wrong/' + POSITIVE]  # as tools/hf_gate.py CONTROL
 ALLOWED_AXIOMS = frozenset(('propext', 'Classical.choice', 'Quot.sound'))  # as tools/check.sh
-EXPIRY = 900  # tools/hf_gate.py: expires == finished + 900
+# tools/hf_gate.py: EXPIRY_MIN <= expires - finished <= EXPIRY_MAX. The window is the campaign's (context.expiry,
+# pinned by the context hash), default EXPIRY: it must cover the reviewer's pre-signature native re-checks (a Mathlib
+# proof can take most of an hour on a GitHub runner) and the worker's use of the packet (DESIGN.md R2).
+EXPIRY, EXPIRY_MIN, EXPIRY_MAX = 3600, 900, 10800
+MEASURE_LIMIT = 1 << 30  # a runtime file larger than 1 GiB is refused
 DER = bytes.fromhex('302a300506032b6570032100')    # SubjectPublicKeyInfo prefix, Ed25519
 PKCS8 = bytes.fromhex('302e020100300506032b657004220420')
 WITNESS_UIDS = range(45000, 50000)  # the witness's replays; the harness's checks use 50000-65000
@@ -204,11 +208,10 @@ def measure(spec):
     require(type(files) is dict and type(values) is dict and files, 'bad runtime spec')
     digests = {}
     for label, path in sorted(files.items()):
-        h = hashlib.sha256()
-        with open(path, 'rb') as f:
-            for chunk in iter(lambda: f.read(1 << 20), b''):
-                h.update(chunk)
-        digests[label] = h.hexdigest()
+        # the file the path names now (python3 is usually a link to python3.X), then opened without following any
+        # link in any component, bounded, regular, one read: what is hashed is what trusted_file() checks
+        require(type(path) is str and os.path.isabs(path), 'runtime path must be absolute')
+        digests[label] = safe_sha256(os.path.realpath(path), MEASURE_LIMIT, one_link=False)
     require(all(type(v) is str for v in values.values()), 'bad runtime value')
     return sha(encode({'files': digests, 'values': values}))
 
@@ -285,8 +288,19 @@ def module_file(module):
 
 def statement_module(path):
     """tools/hf_gate.py import_matches(): the module of a merged statement file."""
-    require(re.fullmatch(r'statements/[A-Za-z0-9_.\'-]+\.lean', path) is not None, 'not a statement file')
+    require(type(path) is str and re.fullmatch(r'statements/[A-Za-z0-9_.\'-]+\.lean', path) is not None,
+            'not a statement file')
     return 'OMAStatements.S_' + re.sub('[^A-Za-z0-9]', '_', path[len('statements/'):-len('.lean')])
+
+
+def merged_module(path):
+    """The module tools/oma_stage.lean stages a merged file as: statements/x.lean -> OMAStatements.S_x,
+    reductions/x.lean -> OMAReductions.R_x; None for anything else (never raises: files[1:] is campaign data)."""
+    m = re.fullmatch(r"(statements|reductions)/([A-Za-z0-9_.'-]+)\.lean", path) if type(path) is str else None
+    if m is None:
+        return None
+    lib, prefix = ('OMAStatements', 'S_') if m.group(1) == 'statements' else ('OMAReductions', 'R_')
+    return lib + '.' + prefix + re.sub('[^A-Za-z0-9]', '_', m.group(2))
 
 
 def allowed_import(module, lint_import):
@@ -428,6 +442,9 @@ def judge(path, lint, verdict, replay, olean, old=None):
     if type(imports) is not list or not imports or not all(type(m) is str and allowed_import(m, lint['imports'])
                                                            for m in imports):
         return False, 'replay imports'
+    # the statement module recorded for the row (lint's `imports`) must be one the replay actually imported
+    if lint['imports'] not in imports:
+        return False, 'replay did not import the lint statement'
     return True, ''
 
 
@@ -476,6 +493,32 @@ def replay_env(toolchain, roots, home):
             'PATH': REPLAY_PATH, 'LANG': 'C.UTF-8'}
 
 
+def bounded_run(argv, env, cwd, timeout, keep):
+    """Run the replay with stdin closed and stderr discarded; keep only the last `keep` bytes of its stdout (a hostile
+    olean cannot make the witness buffer without bound). Returns (exit code or None on timeout, tail of stdout)."""
+    import threading
+    p = sp.Popen(argv, env=env, cwd=cwd, stdin=sp.DEVNULL, stdout=sp.PIPE, stderr=sp.DEVNULL, close_fds=True)
+    tail = bytearray()
+
+    def pump():
+        for chunk in iter(lambda: p.stdout.read(1 << 16), b''):
+            tail.extend(chunk)
+            if len(tail) > keep:
+                del tail[:len(tail) - keep]
+
+    t = threading.Thread(target=pump, daemon=True)
+    t.start()
+    try:
+        rc = p.wait(timeout=timeout)
+    except sp.TimeoutExpired:
+        p.kill()
+        p.wait()
+        rc = None
+    t.join(5)
+    p.stdout.close()
+    return rc, bytes(tail)
+
+
 class Witness:
     def __init__(self, signer, campaign_raw, context, runtime_spec, replay, clock=time.time):
         self.signer, self.clock, self.replay_cfg = signer, clock, replay
@@ -501,6 +544,8 @@ class Witness:
         require(type(roots) is list and roots and all(type(r) is str for r in roots), 'replay search path')
         require(type(replay.get('timeout', 900)) is int and 0 < replay.get('timeout', 900) <= 3600, 'replay timeout')
         require(type(replay.get('nproc', 64)) is int and 0 < replay.get('nproc', 64) <= 4096, 'replay nproc')
+        self.expiry = context.get('expiry', EXPIRY)
+        require(type(self.expiry) is int and EXPIRY_MIN <= self.expiry <= EXPIRY_MAX, 'context expiry')
         require(type(runtime_spec) is dict and type(runtime_spec.get('files')) is dict, 'bad runtime spec')
         measured = runtime_spec['files']
         require({'python3', 'lean', 'lts_sandbox.py', 'hf_replay.lean'} <= set(measured),
@@ -516,12 +561,8 @@ class Witness:
         self.prebuilt, self.statements = {}, {}
         for case in cfg['cases'].values():
             for path, _, _ in case['files'][1:]:
-                try:
-                    module = statement_module(path)
-                except WitnessError:
-                    self.prebuilt[path] = None
-                    continue
-                self.prebuilt[path] = self._statement(module)
+                module = merged_module(path)
+                self.prebuilt[path] = self._statement(module) if module else None
         self.started = int(clock())
         require(cfg['opens'] <= self.started < cfg['closes'], 'outside the campaign window')
         self.rows, self.records, self.controls = {}, {}, {}
@@ -538,7 +579,8 @@ class Witness:
         self.replay_lean = trusted_file(files['hf_replay.lean'])
         self.lean = trusted_file(files['lean'])
         require(self.lean == os.path.join(self.toolchain, 'bin', 'lean'), 'measured lean is not the toolchain lean')
-        self.search = self.roots + [os.path.join(self.toolchain, 'lib', 'lean')]
+        lib = os.path.join(self.toolchain, 'lib', 'lean')
+        self.search = [r for r in self.roots if r != lib] + [lib]  # Lean adds the toolchain's itself: once, last
         return [self.toolchain, self.python, self.sandbox, self.replay_lean, self.lean]
 
     def resolve(self, module):
@@ -578,14 +620,12 @@ class Witness:
             argv = [self.python, '-I', self.sandbox, '--uid', str(uid), '--nproc', str(self.replay_cfg.get('nproc', 64)),
                     '--rw', home] + [a for d in ro for a in ('--ro', d)] + ['--']
             argv += replay_command(self.lean, self.replay_lean, olean, imports, spec, theorem, skip)
-            r = sp.run(argv, env=replay_env(self.toolchain, self.roots, home), stdin=sp.DEVNULL, capture_output=True,
-                       timeout=self.replay_cfg.get('timeout', 900), cwd=cwd)
-        except sp.TimeoutExpired:
-            return None
+            rc, stdout = bounded_run(argv, replay_env(self.toolchain, self.roots, home), cwd,
+                                     self.replay_cfg.get('timeout', 900), 4 * LIMITS['replay'])
         finally:
             kill_uid(uid)
             sp.run(['rm', '-rf', '--one-file-system', home, cwd], check=False)
-        out = r.stdout.strip().split(b'\n')[-1] if r.returncode == 0 else b''
+        out = stdout.strip().split(b'\n')[-1] if rc == 0 else b''
         if not out or len(out) > LIMITS['replay']:
             return None
         try:
@@ -635,7 +675,12 @@ class Witness:
             return record, 'statement olean'
         if module == 'Mathlib' or module.startswith('FormalConjectures.'):
             return record, '' if not deps else 'statement deps'
-        if len(files) == 2 and statement_module(files[1][0]) == module and deps == [[files[1][0], got[2]]]:
+        # a merged reduction (a step's target) or several prerequisites: native only, as hf_gate.import_matches()
+        try:
+            single = len(files) == 2 and statement_module(files[1][0]) == module
+        except WitnessError:
+            single = False
+        if single and deps == [[files[1][0], got[2]]]:
             return record, ''
         return record, 'statement deps'
 
@@ -647,6 +692,12 @@ class Witness:
             require(blob(body) == oid and sha(body) == digest, 'staged bytes differ from the pinned case')
         files = case['files'] if case is not None else [None]
         deps = self._deps(obs, files)
+        try:
+            return self._judge_case(path, obs, case, files, deps, body, force_replay)
+        except Exception as e:  # anything else about one case is that case's review row, never a campaign abort
+            return False, 'witness error: %s' % type(e).__name__, body, None, None, None, None, deps, None
+
+    def _judge_case(self, path, obs, case, files, deps, body, force_replay):
         try:  # written by the sandbox: anything unreadable is a non-positive row, never a crash of the job
             lint = decode_untrusted(safe_read(obs['lint'], LIMITS['lint']))
         except (WitnessError, OSError):
@@ -749,7 +800,7 @@ class Witness:
         finished = int(self.clock())
         require(self.started <= finished < self.cfg['closes'], 'finished outside the campaign window')
         doc = dict(schema=OBS_SCHEMA, request=self.cfg['request'], challenge=self.cfg['challenge'],
-                   started=self.started, finished=finished, expires=finished + EXPIRY, reusable=False,
+                   started=self.started, finished=finished, expires=finished + self.expiry, reusable=False,
                    report=dict(context=self.cfg['context'], measurements=self.measurements, controls=CONTROL,
                                rows=[self.rows[p] for p in sorted(self.rows, key=int)]))
         records = [self.records[p] for p in sorted(self.records, key=int)]

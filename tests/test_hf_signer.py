@@ -50,6 +50,12 @@ if mode == 'axiom':
     out['axioms'] = ['propext', 'sorryAx']
 if mode == 'theorem':
     out['theorem'] = 'Other.thm'
+if mode == 'noallow':
+    out['imports'] = ['Init', 'Mathlib.Data.Nat.Basic']
+if mode == 'flood':  # a valid line, then 4 MB more: the witness keeps a bounded tail, and the last line is junk
+    print(json.dumps(out))
+    sys.stdout.write('x' * (4 << 20) + '\n')
+    sys.exit(0)
 if mode == 'nan':
     print('{"schema": NaN}')
     sys.exit(0)
@@ -175,7 +181,9 @@ class Fixture(unittest.TestCase):
         return w.finish()
 
     def native(self, records, prs=None):
-        return {str(r['pr']): dict(verdict='accepted', lint=r['lint']) for r in records
+        """The native re-check results the reviewer is given: {pr: {verdict, lint, head, blob}} (DESIGN.md R5)."""
+        return {str(r['pr']): dict(verdict='accepted', lint=r['lint'], head=self.cases[str(r['pr'])]['head'],
+                                   blob=r['blob']) for r in records
                 if r['observed'] == 'positive' and (prs is None or str(r['pr']) in prs)}
 
 
@@ -294,7 +302,7 @@ class Reviewer(Fixture):
         chosen = p.exception.prs
         self.assertTrue(chosen)
         native = self.native(records)
-        native[chosen[0]] = dict(verdict='rejected', lint=native[chosen[0]]['lint'])
+        native[chosen[0]] = dict(native[chosen[0]], verdict='rejected')
         with self.assertRaises(R['Mismatch']) as m:
             R['review'](self.raw, part, self.job, records, native, self.review_signer, self.keys, self.now,
                         self.state)
@@ -331,7 +339,7 @@ class Reviewer(Fixture):
         part, records = self.run_job()
         native = self.native(records)
         self.assertTrue(R['stock_recheck'](records, native, self.keys, self.witness_signer.public, rate=1.0))
-        native['44'] = dict(verdict='rejected', lint=native['44']['lint'])
+        native['44'] = dict(native['44'], verdict='rejected')
         with self.assertRaises(R['Mismatch']) as m:
             R['stock_recheck'](records, native, self.keys, self.witness_signer.public, rate=1.0)
         self.assertEqual(json.loads(m.exception.alert['revoked'])['witness'], [])
@@ -627,6 +635,7 @@ class MustFixR3(Fixture):
         with self.assertRaises(R['Pending']) as p:  # the first campaigns: every positive is re-checked natively
             self.review(part, records)
         self.assertEqual(p.exception.prs, positives)
+        R['resolve'](self.state, self.native(records))  # else the pending samples are drawn again (item 1 of r4)
         for i in range(R['FULL_CAMPAIGNS']):
             (self.state / ('%064x.signed' % i)).write_bytes(b'')
         self.cfg['challenge'] = '8' * 64
@@ -755,7 +764,8 @@ class MustFixR3(Fixture):
                 R['check_record'](bad, row, self.cases['42'], self.cfg, sha(self.raw))
         rec = next(r for r in records if r['pr'] == 44)
         good = dict(rec, item=sha(enc(case)), deps=[['statements/s.lean', 'e' * 64]],
-                    statement=['OMAStatements.S_s', 'e' * 64])
+                    statement=['OMAStatements.S_s', 'e' * 64],
+                    replay=dict(rec['replay'], imports=['Init', 'OMAStatements.S_s']))
         row = dict(row, pr=44, lint=rec['lint'], item=sha(enc(case)))
         R['check_record'](good, row, case, self.cfg, sha(self.raw))
         with self.assertRaises(ValueError):  # the dependency must be the statement olean
@@ -807,6 +817,160 @@ class MustFixR3(Fixture):
         o['body'] = str(self.d / 'to-body' / 'sub.lean')
         with self.assertRaises(Err):  # the harness's own staged file: a fault of the job
             w.observe('42', o)
+
+
+class MustFixR4(Fixture):
+    """Review of claude/hf-signer-r3 664b8c8 (fixed on claude/hf-e2e-r1): 1 re-roll by expiry, 2 native results bound
+    to head and blob, 5 a reduction prerequisite is a row, 6 the lint statement must be replayed, 7 the daily stock
+    sample is kept; nits: bounded replay output, per-case faults, measure()."""
+
+    def review(self, part, records, native=None, now=None, **kw):
+        return R['review'](self.raw, part, self.job, records, {} if native is None else native, self.review_signer,
+                           self.keys, self.now if now is None else now, self.state, **kw)
+
+    def test_1_expiry_with_pending_samples_alerts_and_the_heads_are_drawn_again(self):
+        self.assertGreaterEqual(W['EXPIRY'], 2700)  # 45 min at least for Mathlib-sized native re-checks
+        self.assertEqual((W['EXPIRY_MIN'], W['EXPIRY_MAX']), (G['EXPIRY_MIN'], G['EXPIRY_MAX']))
+        part, records = self.run_job()
+        finished = json.loads(base64.b64decode(part.split('.')[0]))['finished']
+        self.assertEqual(json.loads(base64.b64decode(part.split('.')[0]))['expires'], finished + W['EXPIRY'])
+        with self.assertRaises(R['Pending']) as p:
+            self.review(part, records)
+        late = finished + W['EXPIRY']
+        with self.assertRaises(R['Alert']) as a:  # the window closed with re-checks missing: an alert, not exit 3
+            self.review(part, records, now=late)
+        self.assertEqual(a.exception.alert['alert'], 'hf-sample-expired')
+        self.assertEqual(a.exception.alert['prs'], p.exception.prs)
+        # the same heads in a new campaign, past the full-check phase and at the smallest sample: every pending
+        # (pr, head, blob) is drawn again, whatever the new seed
+        for i in range(R['FULL_CAMPAIGNS']):
+            (self.state / ('%064x.signed' % i)).write_bytes(b'')
+        self.cfg['challenge'] = '7' * 64
+        self.raw = enc(self.cfg)
+        part2, records2 = self.run_job()
+        with self.assertRaises(R['Pending']) as q:
+            self.review(part2, records2, minimum=1, rate=0.01)
+        self.assertEqual(q.exception.prs, p.exception.prs)
+        # a native result for another head is no result: still pending; for this head, it resolves the old sample too
+        native = self.native(records2)
+        stale = {k: dict(v, head='e' * 40) for k, v in native.items()}
+        with self.assertRaises(R['Pending']):
+            self.review(part2, records2, stale, minimum=1, rate=0.01)
+        packet = self.review(part2, records2, native, minimum=1, rate=0.01)
+        self.assertTrue(json.loads(packet)['receipt'])
+        self.assertEqual([d for d in R['samples'](self.state).values() if not d['done']], [])
+        # a context may choose the window, within the gate's bounds only
+        for bad in (W['EXPIRY_MIN'] - 1, W['EXPIRY_MAX'] + 1, '3600'):
+            self.context['expiry'] = bad
+            self.recampaign()
+            with self.assertRaisesRegex(W['WitnessError'], 'context expiry'):
+                self.witness()
+        # CLI: exit 5 and the alert name
+        self.context.pop('expiry')
+        self.recampaign()
+        self.cfg['challenge'] = '6' * 64
+        self.raw = enc(self.cfg)
+        part3, records3 = self.run_job()
+        files = {}
+        for k, v in dict(campaign=self.raw, witness=part3.encode(), job=enc(self.job),
+                         records=b''.join(enc(r) + b'\n' for r in records3), rechecks=b'{}', keys=self.keys).items():
+            files[k] = self.d / ('cli-' + k)
+            files[k].write_bytes(v)
+        args = ['review'] + [x for k, f in files.items() for x in ('--' + k, str(f))] + ['--state', str(self.state)]
+        with mock.patch('sys.stdin', mock.Mock(readline=lambda: self.rkey + '\n')), \
+                mock.patch('time.time', lambda: finished + 10 ** 5), mock.patch('builtins.print') as out:
+            self.assertEqual(R['main'](args), 5)
+        self.assertEqual(json.loads(out.call_args[0][0])['alert'], 'hf-sample-expired')
+
+    def test_2_native_results_must_be_for_the_case_head_and_blob(self):
+        part, records = self.run_job()
+        native = self.native(records)
+        for field in ('head', 'blob'):
+            wrong = {k: dict(v, **{field: 'f' * 40}) for k, v in native.items()}
+            with self.assertRaises(R['Pending']):  # not a result for this case
+                self.review(part, records, wrong)
+            missing = {k: {x: y for x, y in v.items() if x != field} for k, v in native.items()}
+            with self.assertRaises(R['Pending']):
+                self.review(part, records, missing)
+        bad = dict(native)
+        bad['42'] = dict(native['42'], lint='0' * 64)
+        with self.assertRaises(R['Mismatch']):
+            self.review(part, records, bad)
+
+    def test_5_a_reduction_prerequisite_is_a_review_row_not_a_campaign_abort(self):
+        red = b'import Mathlib\nnamespace OMA.R_r\ndef H1 : Prop := True\nend OMA.R_r\n'
+        (self.lib / 'OMAReductions').mkdir(mode=0o755)
+        (self.lib / 'OMAReductions' / 'R_r.olean').write_bytes(b'reduction olean')
+        src = self.d / 'R_r.lean'
+        src.write_bytes(red)
+        self.cases['44'] = dict(self.cases['44'], files=self.cases['44']['files'] + [['reductions/r.lean', blob(red),
+                                                                                      sha(red)]])
+        self.recampaign()
+        w = self.witness()
+        self.assertEqual(w.prebuilt['reductions/r.lean'][2], sha(b'reduction olean'))  # measured at start, too
+        self.controls(w)
+        name, data = self.bodies['44']
+        o = dict(self.obs('red', name, data, lint_extra=dict(imports='OMAReductions.R_r')),
+                 deps=[dict(source=str(src), olean=str(self.lib / 'OMAReductions' / 'R_r.olean'))])
+        self.assertFalse(w.observe('44', o))
+        self.assertEqual(w.records['44']['why'], 'statement deps')  # native only, as hf_gate.import_matches()
+        self.assertEqual(w.records['44']['deps'], [['reductions/r.lean', sha(b'reduction olean')]])
+        # any other fault while judging one case is that case's review row
+        name, data = self.bodies['42']
+        with mock.patch.object(w, '_statement_ok', side_effect=KeyError('x')):
+            self.assertFalse(w.observe('42', self.obs('boom', name, data)))
+        self.assertEqual(w.records['42']['why'], 'witness error: KeyError')
+        self.assertEqual([r['observed'] for r in w.finish()[1]], ['review', 'missing', 'review'])
+
+    def test_6_the_recorded_statement_must_be_imported_by_the_replay(self):
+        w = self.witness()
+        self.controls(w)
+        name, data = self.bodies['42']
+        self.assertFalse(w.observe('42', self.obs('na', name, data, olean='noallow')))
+        self.assertEqual(w.records['42']['why'], 'replay did not import the lint statement')
+        self.assertIn('the olean does not import', (TOOLS / 'hf' / 'hf_replay.lean').read_text())
+
+    def test_7_the_daily_stock_sample_is_kept_and_a_missed_day_alerts(self):
+        records = [dict(pr=n, observed='positive', lint='a' * 64, blob='b' * 40) for n in range(100, 140)]
+        recheck = lambda native, **kw: R['stock_recheck'](records, native, self.keys, self.witness_signer.public,
+                                                          state=self.state, **kw)
+        with self.assertRaises(R['Pending']) as p:
+            recheck({}, today='2026-12-18')
+        for rate in (0.5, 1.0):  # calling again (any rate) cannot draw another sample for the day
+            with self.assertRaises(R['Pending']) as q:
+                recheck({}, rate=rate, today='2026-12-18')
+            self.assertEqual(q.exception.prs, p.exception.prs)
+        with self.assertRaises(R['Alert']) as a:  # the next day, the 18th was never completed
+            recheck({}, today='2026-12-19')
+        self.assertEqual((a.exception.alert['alert'], a.exception.alert['days']),
+                         ('hf-stock-recheck-missing', ['2026-12-18']))
+        with self.assertRaises(R['Alert']) as b:  # completing it late is still an alert for the missing ones
+            recheck({}, day='2026-12-18', today='2026-12-19')
+        self.assertEqual(b.exception.alert['prs'], p.exception.prs)
+        native = {pr: dict(verdict='accepted', lint='a' * 64, blob='b' * 40) for pr in p.exception.prs}
+        self.assertEqual(recheck(native, day='2026-12-18', today='2026-12-19'), p.exception.prs)
+        with self.assertRaises(R['Pending']):  # the 19th's own sample, no alert left
+            recheck({}, today='2026-12-19')
+        with self.assertRaises(ValueError):  # a past day is completed, never drawn late
+            recheck({}, day='2026-12-01', today='2026-12-19')
+
+    def test_nits_bounded_replay_output_and_measure(self):
+        w = self.witness()
+        self.controls(w)
+        name, data = self.bodies['42']
+        self.assertFalse(w.observe('42', self.obs('fl', name, data, olean='flood')))  # 4 MB of output: no replay
+        self.assertIsNone(w.records['42']['replay'])
+        rc, tail = W['bounded_run']([PYTHON, '-c', 'print("y" * 3000000)'], {}, str(self.d), 30, 1000)
+        self.assertEqual((rc, len(tail)), (0, 1000))
+        fifo = self.d / 'fifo'
+        os.mkfifo(fifo)
+        for bad in (str(fifo), str(self.d), 'relative/path'):
+            with self.assertRaises(W['WitnessError']):
+                W['measure'](dict(files={'x': bad}, values={}))
+        link = self.d / 'python3-link'
+        os.symlink(PYTHON, link)  # a link names the file it resolves to (as /usr/local/bin/python3)
+        self.assertEqual(W['measure'](dict(files={'p': str(link)}, values={})),
+                         W['measure'](dict(files={'p': PYTHON}, values={})))
 
 
 class ReplaySelftestCases(unittest.TestCase):

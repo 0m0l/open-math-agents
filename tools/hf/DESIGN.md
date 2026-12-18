@@ -40,7 +40,7 @@ A packet is `{campaign, receipt}`, and the receipt is `witness_body.witness_sig.
 | verdict, guard, axioms, replay | `row.result` = sha(result record); the record (`lts/hf-result/1`) holds verdict, reason, olean sha256, the replay output (guard, axioms, constant count, imports, search path), the guard kind, the prebuilt prerequisites' olean sha256 (`deps`), the statement module and the sha256 of the olean the replay imports for it (`statement`), runtime and checker | witness; the records are published next to the packet; the reviewer checks each one |
 | both control files | `context.controls` = {name: [blob id, sha256]}, inside `campaign.context` | campaign author; the witness checks the control bytes |
 | positive or not | `row.observed` ∈ positive / review | witness (§3) |
-| not_after | `witness.expires = finished + 900`, `campaign.closes` (at most 6 h after opens), and the key's own `not_after` in the allow-list | witness, campaign, main |
+| not_after | `witness.expires = finished + context.expiry` (default 3600 s; the gate takes 900 to 10800), `campaign.closes` (at most 6 h after opens), and the key's own `not_after` in the allow-list | witness, campaign, main |
 | job id | `review.job` (the 24-hex HF job id); the reviewer's state binds one job id and one witness part to each campaign (R0) | reviewer, from the HF API |
 | job command, image, flavor, secrets | `campaign.request` = sha(normalized job spec) | the reviewer compares it with the HF API record |
 | which PRs are accepted | `review.accepted` (positive rows only) | reviewer |
@@ -128,7 +128,7 @@ verdict.json is not enough. To get a positive row, an attacker must also produce
 independent kernel replay, the guard and the axiom audit in another process. That is a kernel-checked proof of the
 statement. The only other route is to exploit the olean loader of the replay process (§8).
 
-## 4. Harness changes (not in this branch: lts_batch_check.py lives in the HF dataset)
+## 4. Harness changes (tools/hf/lts_batch_check.py; the copy in the HF dataset is still v4)
 
 - **H1.** At startup:
 
@@ -198,7 +198,10 @@ statement. The only other route is to exploit the olean loader of the replay pro
 - **R1.** The campaign passes `hf_gate.policy()` and names this reviewer key. The witness key and its own key are listed for their roles in
   main's `hf_trusted_keys.json`, and neither is past its `not_after`.
 - **R2.** The witness signature verifies, with the exact schema, request, challenge, controls, measurements and
-  context. `expires == finished + 900`. The current time is before `min(expires, closes)`.
+  context. `900 <= expires - finished <= 10800` (the campaign's `context.expiry`, default 3600 s: long enough for
+  the pre-signature native re-checks of Mathlib proofs, then for the worker to use the packet). The reviewer signs
+  only before `min(expires, closes)`; when that passes with sampled re-checks still missing it exits 5 with
+  `hf-sample-expired` (an alert, not a silent failure), see R5.
 - **R3.** HF API record of the job (read-only token):
   - `id` is 24 hex and the status is COMPLETED;
   - sha(normalized spec: image digest, command, flavor, secret names) equals `campaign.request`;
@@ -207,7 +210,12 @@ statement. The only other route is to exploit the olean loader of the replay pro
   fields, repeats the case, lint, runtime and check.sh blob, says accepted, is a proof or disproof of a case with no
   `old`, lists one prebuilt olean hash per `files[1:]` entry, has a replay with guard ok and its imports, and its
   axioms are a subset of the allowed three.
-- **R5.** The pre-signature sample (§7) is re-checked natively with the same verdict and lint.
+- **R5.** The pre-signature sample (§7) is re-checked natively with the same verdict and lint, for the case's head
+  and blob (native results are `{verdict, lint, head, blob}`; a result for another head or blob is no result).
+  Every drawn `(pr, head, blob)` is stored in `--state` before it is printed, and stays pending until its native
+  result is recorded (`review`, or `hf_review.py resolve`). In any later campaign, a positive with the pr, head or
+  blob of a pending sample is drawn again: outliving the window (exit 5) and re-submitting the held head in a new
+  campaign does not buy a fresh sample.
 - **R6.** It signs `{campaign, job, report, issued, parity: reviewed, checks: [compile, guard, axioms], accepted}`.
 - **R7.** Self-check: `hf_gate.evidence()` on the result must return exactly the positives. Otherwise nothing is
   published.
@@ -244,7 +252,10 @@ statement. The only other route is to exploit the olean loader of the replay pro
   - Missing re-checks: exit 2, nothing signed.
 - **After acceptance (stock, not blocking).**
   - A daily job re-checks ⌈10 %⌉ (at least 2) of all HF accepts of the last 24 h natively (`hf_review.py recheck`).
-  - Seeded by fresh urandom (printed with the pending PRs, then passed back with `--seed`), never by the records.
+  - Seeded by fresh urandom, never by the records, and drawn once per UTC day: `recheck-<day>.json` in `--state`
+    holds the seed and the chosen PRs (with lint and blob) before they are printed, so calling again cannot draw
+    another sample. A day not completed (`recheck-<day>.done`) once it is over makes every later call exit 5
+    (`hf-stock-recheck-missing`) until it is completed with `--day`.
   - The rate is decision D4.
 - **On any mismatch** (exit 4, alert JSON):
   1. Set the repository variable `BATCH_HF_MODE=off` at once. hf_route then defers every held head, and nothing is
@@ -267,6 +278,19 @@ statement. The only other route is to exploit the olean loader of the replay pro
 - A corrupted `.olean` can make the replay hang rather than fail (the selftest's `tampered_syn_ok` case). It
   fails closed (no output is no replay), but each such file costs the witness its replay timeout (900 s default).
   A shorter timeout, scaled to the file's size, would bound this.
+
+- **Open (review of 664b8c8, items 3 and 4).** For a plain proof the olean is not tied to its source: the replay
+  proves that *some* compiled file proves the catalogued statement with allowed axioms, not that it is the PR's file
+  (W2b keeps every kind where that matters native-only). And a merged statement's olean is tied to the prebuilt
+  bytes measured at the witness's start, not to a hash the campaign pins: the fix is to pin the expected H3 olean
+  hash of each `files[1:]` statement in `context` (built once from main by a trusted job) and make the witness
+  compare. Not done here.
+- **Proposal-based problems are never HF accepts.** `hf_gate.match()` refuses a root holding
+  `content/proposals/`, and `policy()` only allows `reductions/`/`statements/` in `files[1:]`, while
+  `proof_checkout.py --prerequisites` lists `content/proposals/<id>.json`: such a case falls back to the native check
+  (fail-safe; the harness stages the proposal for lint, the witness may still mark it positive, the gate refuses).
+  Steps that import a merged reduction (`OMAReductions.*`) are native-only too (`import_matches()`); the witness now
+  records them as `statement deps` rows (prebuilt olean hash recorded) instead of aborting the campaign.
 
 ## 9. Decisions for Julian (and the owner)
 
@@ -349,6 +373,25 @@ took about 1 s to check. The guard's refusals are its own messages
 two sorry controls pass the guard and are refused by the axiom audit (sorryAx). `--local` gives the same results for
 the 26 cases that need no Mathlib.
 
+### D8. Harness self-test in witness mode (`harness_selftest.py`)
+
+`tools/hf/harness_selftest.py` runs `lts_batch_check.py --witness` end to end on HF with a throwaway witness key made
+in the job (no secret, no token), taking this branch as "main" (its `tools/check.sh` has the H2 line): both pinned
+controls, two merged proofs (Erdos1048 `r_le_one`, and the Erdos1003 R1.H1 step, which imports a merged reduction and
+so has one H3 dep) and two forged cases (Erdos1048 by the upstream `sorry` declaration; Erdos1003 R1.H1 through a
+shadowing `OMA.OMA.…H1`). The job checks the wire's signature, both measurements and each row against its record.
+
+- Job 6b250a3e1ba84414f282f357 (fork 88df7b61): stopped at the positive control. The deps phase built nothing (the
+  deps uid had no `safe.directory`), and the deps project's `.git` pointer file made check.sh's template copy fail.
+- Job 6b250dfe1ba84414f282fbec (fork da7b6211, both fixed; cpu-upgrade, about 6 min): `all_ok`. Deps phase built
+  the 3 modules in 53 s; `lake env` search path = the 8 package lib dirs, `/w/deps/.lake/build/lib/lean` and the
+  toolchain's, all passing `trusted_dir`. Controls: positive accepted and positive; negative rejected by check.sh
+  (sorryAx) and by the replay. Cases: 1048 and the 1003 step positive (replay guard ok, axioms the allowed three,
+  the step's dep olean hash recorded); both forged cases review (check.sh: sorryAx; guard "does not have the
+  catalogued statement's type"). The replay of check.sh's own olean (with `oma_guard.lean` inserted) works.
+- Job 6b25108e1ba84414f2830105 (fork 39bdd3b7, the retried case's record now has its pr; about 10 min, of which
+  4 min fetching main from GitHub): `all_ok` again, same verdicts (`verdicts_sha256` 85bd7fa3…).
+
 Still open from the review's "should fix" list (items 7-10, 12): not changed here. Item 11 is fixed in §11.
 
 ## 11. Review of 5ad826c: what was fixed
@@ -362,6 +405,21 @@ Still open from the review's "should fix" list (items 7-10, 12): not changed her
 | Gate defense in depth | `match()` refuses `old`, `skipAxiomsOf` and anything outside `proofs/` | `tests/test_hf_gate.py` `test_hf_accepts_only_new_plain_proofs`, `test_hf_never_accepts_a_replacement` |
 | Path checks | W5c: `open_nofollow` on every component | `test_paths_refuse_symlinks_in_any_component` |
 
-Note (not changed): `hf_gate.import_matches()` accepts `FormalConjectures` modules only with `[A-Za-z0-9_]` parts. If
-the catalog's import for a target is written with `«»` (as the self-test's `FormalConjectures.ErdosProblems.«501»`),
-such a row is never an HF accept and falls back to the native check. The witness records those statements either way.
+## 12. Review of 664b8c8 and the integration with the harness (claude/hf-e2e-r1)
+
+| Item | Fix | Test |
+|---|---|---|
+| 1 (must) re-roll by expiry | samples kept across campaigns in `--state`; pending ones are drawn again; expiry with pending = exit 5 `hf-sample-expired`; window `context.expiry`, default 3600 s, gate bounds 900-10800 | `MustFixR4.test_1_…` |
+| 2 native results not tied to head | `{verdict, lint, head, blob}` compared with the case | `MustFixR4.test_2_…` |
+| 5 reduction prerequisite aborted the campaign | `merged_module()`; `statement deps` row; any other per-case fault is a `witness error` row | `MustFixR4.test_5_…` |
+| 6 recorded statement vs replay | the replay refuses an olean that does not import lint's module; witness and reviewer require it in `imports` | `MustFixR4.test_6_…` |
+| 7 stateless stock re-check | one sample per UTC day in `--state`; a missed day alerts | `MustFixR4.test_7_…` |
+| nits | replay stdout read through a bounded tail (`bounded_run`); `measure()` hashes the resolved file without following links, bounded | `MustFixR4.test_nits_…` |
+| harness gaps | replay.json is `{python, toolchain, search_path, timeout, nproc}`; runtime measures `python3` and the toolchain `lean`; missing search-path dirs and the toolchain lib/lean are left out (the replay adds it once); `--keep-lint`, `--cache-restored` | `tests/test_hf_harness.py` |
+| gate `«»` imports | `import_matches()` accepts `FormalConjectures` parts written `«[A-Za-z0-9_]+»` (every numbered Erdős problem; before, none of them could be an HF accept) | `test_formal_conjectures_imports` |
+
+### D9. End-to-end self-test (`harness_selftest.py`)
+
+harness (witness mode) -> witness wire -> `hf_review.py review` (throwaway reviewer key, R3 job record and R5 native
+results simulated in the job) -> `hf_gate.evidence()` + `match()` per case in a local repository built from main.
+See the job id and results in the commit that records the run.

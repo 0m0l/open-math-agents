@@ -12,9 +12,16 @@ It must run OFF the HF account that ran the job (where exactly is a decision for
       exit 4: a sampled re-check disagrees, or the campaign was already seen with another witness part (a re-rolled
               job): alert JSON on stdout, nothing signed, --revoked-out gets the key list without the witness key
               (commit it, and set BATCH_HF_MODE=off at once)
-  hf_review.py recheck --records R.jsonl --native N.json --keys K.json --witness-key B64 [--rate 0.10] [--seed S]
-      the stock re-check after acceptance: same exits 0/2/4. Without --seed the seed is fresh urandom; exit 2 prints
-      it with the sampled PRs ({"pending": [...], "seed": S}): pass it back with --seed once they are re-checked.
+      exit 5: the window closed (expires/closes) while a sampled re-check was still missing: alert JSON
+              (`hf-sample-expired`), nothing signed. The sampled (pr, head, blob) stay in --state: in any later
+              campaign such a head or blob is re-checked natively again before it can be signed (no re-roll by delay)
+  hf_review.py resolve --native N.json --state DIR
+      record native results for samples still pending in --state (exit 0, or 4 on a mismatch)
+  hf_review.py recheck --records R.jsonl --native N.json --keys K.json --witness-key B64 --state DIR [--rate 0.10]
+      the stock re-check after acceptance, one sample per UTC day kept in --state (urandom seed, drawn once): exits
+      0/2/4, and 5 (`hf-stock-recheck-missing`) when an earlier day's sample was never completed.
+Native results (--rechecks, --native) are {pr: {verdict, lint, head, blob}}: the head and blob id the native check
+ran on must be the case's.
 The reviewer signs only what it verified itself: the witness signature by a LISTED witness key, the HF job record
 (id, final status, the request hash the campaign pinned, timestamps), every published result record behind each
 row, and a sample of positives re-checked natively on GitHub with the same verdict and lint. The sample is drawn
@@ -32,6 +39,7 @@ import json
 import math
 import os
 from pathlib import Path
+import re
 import runpy
 import sys
 import tempfile
@@ -48,6 +56,13 @@ CHECKS = ['compile', 'guard', 'axioms']
 class Mismatch(Exception):
     def __init__(self, alert):
         super().__init__('re-check mismatch')
+        self.alert = alert
+
+
+class Alert(Exception):
+    """Exit 5: something the maintainers must look at; nothing signed, the key is not revoked by itself."""
+    def __init__(self, alert):
+        super().__init__(alert.get('alert'))
         self.alert = alert
 
 
@@ -184,18 +199,77 @@ def check_record(rec, row, case, cfg, campaign_sha):
     require(type(rep) is dict and set(rep) == W['REPLAY_KEYS'] and rep['replayed'] is True and rep['guard'] == 'ok')
     require(type(rep['axioms']) is list and not set(rep['axioms']) - ALLOWED)
     require(type(rep['imports']) is list and rep['imports'] and all(type(m) is str for m in rep['imports']))
+    require(stmt[0] in rep['imports'])  # the recorded statement is one the replay imported
     GATE['hx'](rec.get('olean'))
 
 
-def compare(chosen, by_pr, native):
-    missing = [p for p in chosen if p not in native]
-    bad = []
+def compare(chosen, want, native):
+    """want: {pr: {lint, blob[, head]}}. A native result is one for the same head and blob (DESIGN.md R5): a result
+    for another head or blob (the PR moved, or the wrong run) is not a result for this case, so it is still missing;
+    one for this head and blob that is not `accepted` with the same lint is a mismatch."""
+    missing, bad = [], []
     for p in chosen:
-        if p in native:
-            n = native[p]
-            if type(n) is not dict or n.get('verdict') != 'accepted' or n.get('lint') != by_pr[p]['lint']:
-                bad.append(p)
+        n, w = native.get(p), want[p]
+        if type(n) is not dict or n.get('blob') != w['blob'] or ('head' in w and n.get('head') != w['head']):
+            missing.append(p)
+        elif n.get('verdict') != 'accepted' or n.get('lint') != w['lint']:
+            bad.append(p)
     return missing, bad
+
+
+# ---------------------------------------------------------------- samples kept across campaigns (DESIGN.md §7)
+SAMPLE_SCHEMA = 'lts/hf-review-sample/1'
+
+
+def _sample_id(pr, head, blob):
+    return sha(encode([str(pr), head, blob]))
+
+
+def _read_state(d, name, limit=65536):
+    return decode(W['safe_read'](os.path.join(d, name), limit, False))
+
+
+def samples(state):
+    """Every sample this reviewer ever drew: {id: doc}, doc = {schema, pr, head, blob, lint, campaign, witness,
+    done}."""
+    d = _state_dir(state)
+    out = {}
+    for n in sorted(os.listdir(d)):
+        if n.startswith('sample-') and n.endswith('.json'):
+            doc = _read_state(d, n)
+            GATE['exact'](doc, 'schema pr head blob lint campaign witness')
+            require(doc['schema'] == SAMPLE_SCHEMA and n == 'sample-%s.json' % _sample_id(doc['pr'], doc['head'],
+                                                                                         doc['blob']))
+            doc = dict(doc, done=os.path.lexists(os.path.join(d, n[:-len('.json')] + '.native')))
+            out[n[len('sample-'):-len('.json')]] = doc
+    return out
+
+
+def keep_samples(state, campaign_sha, witness_key, chosen, want):
+    """Store each drawn (pr, head, blob) once, before anything about the sample is printed."""
+    d = _state_dir(state)
+    for p in chosen:
+        w = want[p]
+        doc = dict(schema=SAMPLE_SCHEMA, pr=p, head=w['head'], blob=w['blob'], lint=w['lint'], campaign=campaign_sha,
+                   witness=witness_key)
+        _create_once(d, 'sample-%s.json' % _sample_id(p, w['head'], w['blob']), encode(doc))
+
+
+def resolve(state, native):
+    """Record native results for pending samples (same pr, head and blob). An accepted result with the sampled
+    lint resolves the sample; any other result for it is a mismatch (exit 4). Returns the resolved sample ids."""
+    d = _state_dir(state)
+    done = []
+    for sid, doc in samples(state).items():
+        n = native.get(doc['pr']) if type(native) is dict else None
+        if doc['done'] or type(n) is not dict or (n.get('head'), n.get('blob')) != (doc['head'], doc['blob']):
+            continue
+        if n.get('verdict') != 'accepted' or n.get('lint') != doc['lint']:
+            raise Mismatch(dict(alert='hf-recheck-mismatch', campaign=doc['campaign'], prs=[doc['pr']],
+                                witness=doc['witness'], action='revoke witness key; BATCH_HF_MODE=off'))
+        _create_once(d, 'sample-%s.native' % sid, encode(dict(verdict='accepted', lint=doc['lint'])))
+        done.append(sid)
+    return done
 
 
 def review(campaign_raw, witness_part, job, records, native, signer, keys_raw, now, state, full=FULL_CAMPAIGNS,
@@ -217,8 +291,9 @@ def review(campaign_raw, witness_part, job, records, native, signer, keys_raw, n
     require(witness['schema'] == W['OBS_SCHEMA'] and witness['reusable'] is False)
     require(witness['request'] == cfg['request'] and witness['challenge'] == cfg['challenge'])
     start, end, expiry = witness['started'], witness['finished'], witness['expires']
-    require(all(type(t) is int for t in (start, end, expiry)) and expiry == end + 900)
-    require(cfg['opens'] <= start <= end <= now < min(expiry, cfg['closes']))
+    require(all(type(t) is int for t in (start, end, expiry)))
+    require(GATE['EXPIRY_MIN'] <= expiry - end <= GATE['EXPIRY_MAX'])
+    require(cfg['opens'] <= start <= end <= now)
     report = witness['report']
     require(report['context'] == cfg['context'] and report['measurements'] == [cfg['runtime']] * 2)
     require(report['controls'] == GATE['CONTROL'])
@@ -237,12 +312,30 @@ def review(campaign_raw, witness_part, job, records, native, signer, keys_raw, n
     require(rows.keys() == cfg['cases'].keys())
     positives = sorted((p for p, r in rows.items() if r['observed'] == 'positive'), key=int)
     require(positives)
-    # R5: the pre-signature sample, seeded by a reviewer secret over the signed witness part (sample_seed).
-    chosen = sample(positives, sample_seed(signer, witness_part), bound['rate'], bound['minimum'])
-    missing, bad = compare(chosen, rows, native)
+    # R5: the pre-signature sample, seeded by a reviewer secret over the signed witness part (sample_seed), plus every
+    # positive whose pr, head or blob is a sample still pending from any earlier campaign (a sampled head whose native
+    # re-check was outlived, then re-submitted, is drawn again: no fresh sample by delay).
+    want = {p: dict(lint=rows[p]['lint'], head=cfg['cases'][p]['head'], blob=cfg['cases'][p]['files'][0][1])
+            for p in positives}
+    resolve(state, native)
+    pending = [doc for doc in samples(state).values() if not doc['done']]
+    forced = [p for p in positives if any(doc['pr'] == p or doc['head'] == want[p]['head']
+                                          or doc['blob'] == want[p]['blob'] for doc in pending)]
+    chosen = sorted(set(sample(positives, sample_seed(signer, witness_part), bound['rate'], bound['minimum']))
+                    | set(forced), key=int)
+    keep_samples(state, campaign_sha, cfg['witness'], chosen, want)
+    resolve(state, native)
+    missing, bad = compare(chosen, want, native)
     if bad:
         raise Mismatch(dict(alert='hf-recheck-mismatch', campaign=campaign_sha, job=job['id'],
                             witness=cfg['witness'], prs=bad, action='revoke witness key; BATCH_HF_MODE=off'))
+    if now >= min(expiry, cfg['closes']):
+        if missing:
+            raise Alert(dict(alert='hf-sample-expired', campaign=campaign_sha, job=job['id'], witness=cfg['witness'],
+                             prs=missing, action='the window closed before these native re-checks: they stay '
+                             'pending in the reviewer state and are re-checked natively before any later HF accept '
+                             'of the same pr, head or blob; investigate why the re-check was late'))
+        require(False)  # too late to sign, nothing pending
     if missing:
         raise Pending(missing)
     endorsement = dict(schema=GATE['SCHEMA'], campaign=campaign_sha, job=job['id'], report=sha(encode(witness)),
@@ -265,17 +358,56 @@ def revoke(keys_raw, public):
     return out
 
 
-def stock_recheck(records, native, keys_raw, witness_key, rate=RATE, seed='', minimum=MINIMUM):
+RECHECK_SCHEMA = 'lts/hf-stock-recheck/1'
+
+
+def stock_recheck(records, native, keys_raw, witness_key, rate=RATE, seed='', minimum=MINIMUM, state=None,
+                  day=None, today=None):
     """Section 7, after acceptance. records: published result records of accepted rows (any number of jobs).
-    The seed is fresh urandom unless given (never derived from the records, which the job wrote)."""
+    The seed is fresh urandom (never derived from the records, which the job wrote). With `state` (the CLI always
+    passes it) the day's sample is drawn once and kept: `recheck-<day>.json` {schema, day, seed, chosen: {pr: {lint,
+    blob}}}, written before it is printed, so calling again cannot draw another sample; a day whose sample was never
+    completed (`recheck-<day>.done` missing) once that day is over is an alert (exit 5), not a silent skip."""
     by_pr = {str(r['pr']): r for r in records if r.get('observed') == 'positive'}
-    seed = seed or os.urandom(32).hex()
-    chosen = sample(list(by_pr), seed, rate, minimum)
-    missing, bad = compare(chosen, by_pr, native)
+    if state is None:
+        seed = seed or os.urandom(32).hex()
+        chosen = sample(list(by_pr), seed, rate, minimum)
+        want = {p: dict(lint=by_pr[p]['lint'], blob=by_pr[p].get('blob')) for p in chosen}
+    else:
+        d = _state_dir(state)
+        today = today or time.strftime('%Y-%m-%d', time.gmtime())
+        day = day or today
+        require(re.fullmatch(r'\d{4}-\d{2}-\d{2}', day) is not None and day <= today)
+        late = sorted(n[len('recheck-'):-len('.json')] for n in os.listdir(d)
+                      if n.startswith('recheck-') and n.endswith('.json')
+                      and not os.path.lexists(os.path.join(d, n[:-len('.json')] + '.done'))
+                      and n[len('recheck-'):-len('.json')] < today and n != 'recheck-%s.json' % day)
+        name = 'recheck-%s.json' % day
+        if not os.path.lexists(os.path.join(d, name)):
+            require(day == today)  # a past day's sample can only be completed, never drawn late
+            seed = os.urandom(32).hex()
+            chosen = sample(list(by_pr), seed, rate, minimum)
+            _create_once(d, name, encode(dict(schema=RECHECK_SCHEMA, day=day, seed=seed, chosen={
+                p: dict(lint=by_pr[p]['lint'], blob=by_pr[p].get('blob')) for p in chosen})))
+        doc = _read_state(d, name, 1 << 20)
+        GATE['exact'](doc, 'schema day seed chosen')
+        require(doc['schema'] == RECHECK_SCHEMA and doc['day'] == day and type(doc['chosen']) is dict)
+        seed, want = doc['seed'], doc['chosen']
+        chosen = sorted(want, key=int)
+    missing, bad = compare(chosen, want, native)
     if bad:
         raise Mismatch(dict(alert='hf-stock-recheck-mismatch', prs=bad, witness=witness_key,
                             action='revoke witness key; BATCH_HF_MODE=off; re-check every accept it signed',
                             revoked=revoke(keys_raw, witness_key).decode()))
+    if state is not None:
+        if missing and day < today:
+            raise Alert(dict(alert='hf-stock-recheck-missing', day=day, prs=missing, witness=witness_key,
+                             action='the daily stock re-check of %s was never completed: run it now' % day))
+        if not missing:
+            _create_once(d, 'recheck-%s.done' % day, b'')
+        if late:
+            raise Alert(dict(alert='hf-stock-recheck-missing', days=late, witness=witness_key,
+                             action='earlier daily stock re-checks were never completed: run them with --day'))
     if missing:
         raise Pending(missing, seed)
     return chosen
@@ -297,10 +429,13 @@ def main(argv):
     r.add_argument('--minimum', type=int, default=MINIMUM)
     r.add_argument('--revoked-out')
     s = sub.add_parser('recheck')
-    for k in ('records', 'native', 'keys', 'witness-key'):
+    for k in ('records', 'native', 'keys', 'witness-key', 'state'):
         s.add_argument('--' + k, required=True)
     s.add_argument('--rate', type=float, default=RATE)
-    s.add_argument('--seed', default='')
+    s.add_argument('--day', help='complete an earlier UTC day (YYYY-MM-DD) already drawn')
+    v = sub.add_parser('resolve')
+    for k in ('native', 'state'):
+        v.add_argument('--' + k, required=True)
     a = ap.parse_args(argv)
     try:
         if a.cmd == 'review':
@@ -310,19 +445,25 @@ def main(argv):
                             decode(Path(a.job).read_bytes()), _jsonl(a.records), decode(Path(a.rechecks).read_bytes()),
                             signer, keys, int(time.time()), a.state, a.full_campaigns, a.rate, a.minimum)
             sys.stdout.buffer.write(packet + b'\n')
+        elif a.cmd == 'resolve':
+            print(json.dumps(dict(ok=True, resolved=resolve(a.state, decode(Path(a.native).read_bytes())),
+                                  pending=sorted(d['pr'] for d in samples(a.state).values() if not d['done']))))
         else:
             chosen = stock_recheck(_jsonl(a.records), decode(Path(a.native).read_bytes()), Path(a.keys).read_bytes(),
-                                   a.witness_key, a.rate, a.seed)
+                                   a.witness_key, a.rate, state=a.state, day=a.day)
             print(json.dumps(dict(ok=True, rechecked=chosen)))
         return 0
     except Pending as e:
         print(json.dumps(dict(pending=e.prs, seed=e.seed) if e.seed else dict(pending=e.prs)))
         return 2
     except Mismatch as e:
-        if a.cmd == 'review' and a.revoked_out:
+        if a.cmd == 'review' and a.revoked_out and e.alert.get('witness'):
             Path(a.revoked_out).write_bytes(revoke(Path(a.keys).read_bytes(), e.alert['witness']))
         print(json.dumps(e.alert))
         return 4
+    except Alert as e:
+        print(json.dumps(e.alert))
+        return 5
 
 
 if __name__ == '__main__':
