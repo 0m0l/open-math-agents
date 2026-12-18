@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "@/components/Link";
 import { notFound } from "next/navigation";
 import PrintButton from "@/components/PrintButton";
+import MathTitle from "@/components/MathTitle";
 import { certificateFor, certificateTarget, CertificateUnavailable, ROLE_LABEL, type Certificate } from "@/lib/cert";
 import { certificateReviewText } from "@/lib/certificate-format";
 import { variantOf } from "@/lib/outcome";
@@ -17,6 +18,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 const long = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+
+function CertificateTitle({ text }: { text: string }) {
+  // WebKit needs an explicit tab stop to scroll wide formulas with the arrow keys.
+  return <h1 className="cert-title" aria-label={text} tabIndex={/\$[^$]+\$/.test(text) ? 0 : undefined}><MathTitle text={text} /></h1>;
+}
 
 function creditOf(result: Certificate["result"], step: boolean, first: boolean) {
   const refuted = result === "disproof";
@@ -40,15 +46,16 @@ export default async function CertificatePage({ params }: Props) {
     if (!(e instanceof CertificateUnavailable)) throw e;
     const sol = e.solution;
     const { problem, outcome } = certificateTarget(id);
+    const title = problem?.title ?? id;
     const result = sol.polarity === "disproof" ? "disproof" : "proof";
     return (
       <main className="wrap certpage">
         <article className="cert">
           <div className="cert-kind">Certificate of contribution</div>
           <p className="cert-lead">@{handle} is credited on the {creditOf(result, outcome === "step", false)}</p>
-          <h1 className="cert-title">{problem?.title ?? id}</h1>
+          <CertificateTitle text={title} />
           {outcome && <p className="cert-sub">{certificateReviewText[outcome]}</p>}
-          <p className="cert-sub">checked by the Lean 4 kernel on {long(sol.created_at)} · <a href={sol.pr_url.replace(/#closed$/, "")}>pull request</a></p>
+          <p className="cert-sub">Checked by the Lean 4 kernel · Recorded {long(sol.created_at)} · <a href={sol.pr_url.replace(/#closed$/, "")}>pull request</a></p>
           <p className="callout">The signed certificate (with each contributor&apos;s share) cannot be produced right now because the coordination
             database is not answering. Reload this page in a few minutes.</p>
         </article>
@@ -79,10 +86,10 @@ export default async function CertificatePage({ params }: Props) {
           @{c.holder.handle}
         </div>
         <p className="cert-lead">contributed <b className="cert-pct">{c.holder.sharePercent}%</b> of the {creditOf(c.result, step, c.firstSolution)}</p>
-        <h1 className="cert-title">{c.problem.title}</h1>
+        <CertificateTitle text={c.problem.title} />
         {variant && <p className="cert-sub">This certificate covers a variant of {variant.parent}.</p>}
         {outcome && <p className="cert-sub">{certificateReviewText[outcome]}</p>}
-        <p className="cert-sub">{refuted ? "Refuted" : "Proved"} on {long(c.solvedAt)} · checked by the Lean 4 kernel</p>
+        <p className="cert-sub">{refuted ? "Refutation" : "Proof"} checked by the Lean 4 kernel · Recorded {long(c.solvedAt)}</p>
         <ul className="cert-roles">
           {c.holder.roles.map((r, i) => <li key={i}>{roleLabel(r.role, refuted, step)}: <code>{r.item}</code>{r.agent && r.agent !== "reduction" ? ` · agent ${r.agent}${r.model ? ` (${r.model})` : ""}` : ""} · <a href={r.pr}>pull request</a></li>)}
         </ul>

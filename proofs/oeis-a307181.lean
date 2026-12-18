@@ -14,40 +14,40 @@ import OMAStatements.S_oeis_a307181
 
 open OMA.S_oeis_a307181
 
-theorem bool_eq_not_of_ne81 : ∀ a b : Bool, a ≠ b → b = !a := by decide
+theorem q24 : ∀ a b : Bool, a ≠ b → b = !a := by decide
 
 /-- Fibonacci strings (no two consecutive true entries). -/
-def IsFib81 {n : ℕ} (v : Fin n → Bool) : Prop :=
+def q0 {n : ℕ} (v : Fin n → Bool) : Prop :=
   ∀ i j : Fin n, j.val = i.val + 1 → ¬ (v i = true ∧ v j = true)
 
-instance {n : ℕ} (v : Fin n → Bool) : Decidable (IsFib81 v) := by
-  unfold IsFib81
+instance {n : ℕ} (v : Fin n → Bool) : Decidable (q0 v) := by
+  unfold q0
   infer_instance
 
 /-- Both linear neighbours of position i in v are false. -/
-def goodF81 {n : ℕ} (v : Fin n → Bool) (i : Fin n) : Prop :=
+def q12 {n : ℕ} (v : Fin n → Bool) (i : Fin n) : Prop :=
   (∀ j : Fin n, j.val + 1 = i.val → v j = false) ∧
   (∀ j : Fin n, j.val = i.val + 1 → v j = false)
 
-instance {n : ℕ} (v : Fin n → Bool) (i : Fin n) : Decidable (goodF81 v i) := by
-  unfold goodF81
+instance {n : ℕ} (v : Fin n → Bool) (i : Fin n) : Decidable (q12 v i) := by
+  unfold q12
   infer_instance
 
 /-- Degree of a Fibonacci string in the Fibonacci cube. -/
-def degF81 {n : ℕ} (v : Fin n → Bool) : ℕ :=
-  (Finset.univ.filter (fun i : Fin n => goodF81 v i)).card
+def q9 {n : ℕ} (v : Fin n → Bool) : ℕ :=
+  (Finset.univ.filter (fun i : Fin n => q12 v i)).card
 
 /-- Cyclic neighbours of position i in v are false (valid for n >= 2). -/
-def goodL81 {n : ℕ} (v : Fin n → Bool) (i : Fin n) : Prop :=
-  goodF81 v i ∧
+def q15 {n : ℕ} (v : Fin n → Bool) (i : Fin n) : Prop :=
+  q12 v i ∧
   (i.val = 0 → ∀ j : Fin n, j.val + 1 = n → v j = false) ∧
   (i.val + 1 = n → ∀ j : Fin n, j.val = 0 → v j = false)
 
-instance {n : ℕ} (v : Fin n → Bool) (i : Fin n) : Decidable (goodL81 v i) := by
-  unfold goodL81
+instance {n : ℕ} (v : Fin n → Bool) (i : Fin n) : Decidable (q15 v i) := by
+  unfold q15
   infer_instance
 
-theorem deg_eq_flip81 {n : ℕ} (v : Fin n → Bool) :
+theorem q36 {n : ℕ} (v : Fin n → Bool) :
     deg v = (Finset.univ.filter (fun i : Fin n => IsLuc (Function.update v i (!v i)))).card := by
   unfold deg
   symm
@@ -86,7 +86,7 @@ theorem deg_eq_flip81 {n : ℕ} (v : Fin n → Bool) :
         have hmem : j ∈ Finset.univ.filter (fun k : Fin n => v k ≠ u k) := by
           rw [hi]
           exact Finset.mem_singleton_self j
-        exact bool_eq_not_of_ne81 (v j) (u j) (Finset.mem_filter.1 hmem).2
+        exact q24 (v j) (u j) (Finset.mem_filter.1 hmem).2
       · rw [Function.update_of_ne hj]
         have hnot : j ∉ Finset.univ.filter (fun k : Fin n => v k ≠ u k) := by
           rw [hi, Finset.mem_singleton]
@@ -96,11 +96,11 @@ theorem deg_eq_flip81 {n : ℕ} (v : Fin n → Bool) :
     rw [hu_eq] at hluc
     exact ⟨i, Finset.mem_filter.2 ⟨Finset.mem_univ _, hluc⟩, hu_eq.symm⟩
 
-theorem flip_iff_goodL81 {n : ℕ} (hn : 2 ≤ n) (v : Fin n → Bool) (hv : IsLuc v) (i : Fin n) :
-    IsLuc (Function.update v i (!v i)) ↔ goodL81 v i := by
+theorem q29 {n : ℕ} (hn : 2 ≤ n) (v : Fin n → Bool) (hv : IsLuc v) (i : Fin n) :
+    IsLuc (Function.update v i (!v i)) ↔ q15 v i := by
   cases hvi : v i with
   | true =>
-    have hg : goodL81 v i := by
+    have hg : q15 v i := by
       refine ⟨⟨fun j hj => ?_, fun j hj => ?_⟩, fun hi0 j hj => ?_, fun hin j hj => ?_⟩
       · cases hvj : v j with
         | false => rfl
@@ -188,36 +188,36 @@ theorem flip_iff_goodL81 {n : ℕ} (hn : 2 ≤ n) (v : Fin n → Bool) (hv : IsL
           · rw [Function.update_of_ne hpi] at hp; rw [Function.update_of_ne hqi] at hq
             exact hv.2 p q hp0 hqn ⟨hp, hq⟩
 
-theorem deg_eq_goodL81 {n : ℕ} (hn : 2 ≤ n) (v : Fin n → Bool) (hv : IsLuc v) :
-    deg v = (Finset.univ.filter (fun i : Fin n => goodL81 v i)).card := by
-  rw [deg_eq_flip81]
+theorem q22 {n : ℕ} (hn : 2 ≤ n) (v : Fin n → Bool) (hv : IsLuc v) :
+    deg v = (Finset.univ.filter (fun i : Fin n => q15 v i)).card := by
+  rw [q36]
   congr 1
-  exact Finset.filter_congr (fun i _ => flip_iff_goodL81 hn v hv i)
+  exact Finset.filter_congr (fun i _ => q29 hn v hv i)
 
 /-- The first bit of v (if any) is false. -/
-def first81 {n : ℕ} (v : Fin n → Bool) : Prop :=
+def q6 {n : ℕ} (v : Fin n → Bool) : Prop :=
   ∀ j : Fin n, j.val = 0 → v j = false
 
-instance {n : ℕ} (v : Fin n → Bool) : Decidable (first81 v) := by
-  unfold first81
+instance {n : ℕ} (v : Fin n → Bool) : Decidable (q6 v) := by
+  unfold q6
   infer_instance
 
 /-- The last bit of v (if any) is false. -/
-def last81 {n : ℕ} (v : Fin n → Bool) : Prop :=
+def q14 {n : ℕ} (v : Fin n → Bool) : Prop :=
   ∀ j : Fin n, j.val + 1 = n → v j = false
 
-instance {n : ℕ} (v : Fin n → Bool) : Decidable (last81 v) := by
-  unfold last81
+instance {n : ℕ} (v : Fin n → Bool) : Decidable (q14 v) := by
+  unfold q14
   infer_instance
 
-theorem first_cons81 {m : ℕ} (b : Bool) (w : Fin m → Bool) :
-    first81 (Fin.cons (α := fun _ => Bool) b w) ↔ b = false := by
+theorem q10 {m : ℕ} (b : Bool) (w : Fin m → Bool) :
+    q6 (Fin.cons (α := fun _ => Bool) b w) ↔ b = false := by
   constructor
   · intro h; have h0 := h 0 rfl; rw [Fin.cons_zero] at h0; exact h0
   · intro hb j hj; have ej : j = 0 := Fin.ext hj; rw [ej, Fin.cons_zero]; exact hb
 
-theorem last_snoc81 {m : ℕ} (u : Fin m → Bool) (b : Bool) :
-    last81 (Fin.snoc (α := fun _ => Bool) u b) ↔ b = false := by
+theorem q32 {m : ℕ} (u : Fin m → Bool) (b : Bool) :
+    q14 (Fin.snoc (α := fun _ => Bool) u b) ↔ b = false := by
   constructor
   · intro h
     have h1 := h (Fin.last m) (by simp)
@@ -228,8 +228,8 @@ theorem last_snoc81 {m : ℕ} (u : Fin m → Bool) (b : Bool) :
     rw [ej, Fin.snoc_last]
     exact hb
 
-theorem isFib_cons81 {m : ℕ} (b : Bool) (w : Fin m → Bool) :
-    IsFib81 (Fin.cons (α := fun _ => Bool) b w) ↔ (b = true → first81 w) ∧ IsFib81 w := by
+theorem q8 {m : ℕ} (b : Bool) (w : Fin m → Bool) :
+    q0 (Fin.cons (α := fun _ => Bool) b w) ↔ (b = true → q6 w) ∧ q0 w := by
   constructor
   · intro h
     refine ⟨fun hb j hj => ?_, fun i j hij ⟨hi, hj⟩ => ?_⟩
@@ -256,8 +256,8 @@ theorem isFib_cons81 {m : ℕ} (b : Bool) (w : Fin m → Bool) :
       · rw [Fin.cons_succ] at hp hq
         exact h2 p' q' (by simp at hpq; omega) ⟨hp, hq⟩
 
-theorem isFib_snoc_false81 {m : ℕ} (u : Fin m → Bool) :
-    IsFib81 (Fin.snoc (α := fun _ => Bool) u false) ↔ IsFib81 u := by
+theorem q17 {m : ℕ} (u : Fin m → Bool) :
+    q0 (Fin.snoc (α := fun _ => Bool) u false) ↔ q0 u := by
   constructor
   · intro h i j hij ⟨hi, hj⟩
     have hstep : j.castSucc.val = i.castSucc.val + 1 := by simp [hij]
@@ -274,8 +274,8 @@ theorem isFib_snoc_false81 {m : ℕ} (u : Fin m → Bool) :
       · rw [Fin.snoc_last] at hq; exact absurd hq (by decide)
     · rw [Fin.snoc_last] at hp; exact absurd hp (by decide)
 
-theorem goodF_cons_zero81 {m : ℕ} (b : Bool) (w : Fin m → Bool) :
-    goodF81 (Fin.cons (α := fun _ => Bool) b w) 0 ↔ first81 w := by
+theorem q13 {m : ℕ} (b : Bool) (w : Fin m → Bool) :
+    q12 (Fin.cons (α := fun _ => Bool) b w) 0 ↔ q6 w := by
   constructor
   · intro ⟨_, hR⟩ j hj
     have h := hR j.succ (by simp [hj])
@@ -287,8 +287,8 @@ theorem goodF_cons_zero81 {m : ℕ} (b : Bool) (w : Fin m → Bool) :
     · simp at hj
     · rw [Fin.cons_succ]; exact hw j' (by simp at hj; omega)
 
-theorem goodF_cons_succ81 {m : ℕ} (b : Bool) (w : Fin m → Bool) (i : Fin m) :
-    goodF81 (Fin.cons (α := fun _ => Bool) b w) i.succ ↔ goodF81 w i ∧ (i.val = 0 → b = false) := by
+theorem q7 {m : ℕ} (b : Bool) (w : Fin m → Bool) (i : Fin m) :
+    q12 (Fin.cons (α := fun _ => Bool) b w) i.succ ↔ q12 w i ∧ (i.val = 0 → b = false) := by
   constructor
   · intro ⟨hL, hR⟩
     refine ⟨⟨fun j hj => ?_, fun j hj => ?_⟩, fun hi0 => ?_⟩
@@ -304,51 +304,51 @@ theorem goodF_cons_succ81 {m : ℕ} (b : Bool) (w : Fin m → Bool) (i : Fin m) 
       · simp at hj
       · rw [Fin.cons_succ]; exact hR j' (by simp at hj; omega)
 
-theorem degF_cons_false81 {m : ℕ} (w : Fin m → Bool) :
-    degF81 (Fin.cons (α := fun _ => Bool) false w) = degF81 w + if first81 w then 1 else 0 := by
-  unfold degF81
+theorem q20 {m : ℕ} (w : Fin m → Bool) :
+    q9 (Fin.cons (α := fun _ => Bool) false w) = q9 w + if q6 w then 1 else 0 := by
+  unfold q9
   rw [Finset.card_filter, Finset.card_filter, Fin.sum_univ_succ, add_comm]
   congr 1
   · apply Finset.sum_congr rfl
     intro i _
-    have hiff : goodF81 (Fin.cons (α := fun _ => Bool) false w) i.succ ↔ goodF81 w i := by
-      rw [goodF_cons_succ81]
+    have hiff : q12 (Fin.cons (α := fun _ => Bool) false w) i.succ ↔ q12 w i := by
+      rw [q7]
       exact ⟨fun h => h.1, fun h => ⟨h, fun _ => rfl⟩⟩
     exact if_congr hiff rfl rfl
-  · exact if_congr (goodF_cons_zero81 false w) rfl rfl
+  · exact if_congr (q13 false w) rfl rfl
 
-theorem degF_cons_true_false81 {m : ℕ} (u : Fin m → Bool) :
-    degF81 (Fin.cons (α := fun _ => Bool) true (Fin.cons (α := fun _ => Bool) false u)) =
-      degF81 u + 1 := by
-  unfold degF81
+theorem q21 {m : ℕ} (u : Fin m → Bool) :
+    q9 (Fin.cons (α := fun _ => Bool) true (Fin.cons (α := fun _ => Bool) false u)) =
+      q9 u + 1 := by
+  unfold q9
   rw [Finset.card_filter, Finset.card_filter, Fin.sum_univ_succ, Fin.sum_univ_succ]
-  have h0 : goodF81 (Fin.cons (α := fun _ => Bool) true (Fin.cons (α := fun _ => Bool) false u)) 0 :=
-    (goodF_cons_zero81 true _).2 ((first_cons81 false u).2 rfl)
-  have h1 : ¬ goodF81 (Fin.cons (α := fun _ => Bool) true (Fin.cons (α := fun _ => Bool) false u))
+  have h0 : q12 (Fin.cons (α := fun _ => Bool) true (Fin.cons (α := fun _ => Bool) false u)) 0 :=
+    (q13 true _).2 ((q10 false u).2 rfl)
+  have h1 : ¬ q12 (Fin.cons (α := fun _ => Bool) true (Fin.cons (α := fun _ => Bool) false u))
       (0 : Fin (m + 1)).succ := by
-    rw [goodF_cons_succ81]
+    rw [q7]
     rintro ⟨-, hb⟩
     exact absurd (hb rfl) (by decide)
   rw [if_pos h0, if_neg h1, zero_add, add_comm]
   congr 1
   apply Finset.sum_congr rfl
   intro i _
-  have hiff : goodF81 (Fin.cons (α := fun _ => Bool) true (Fin.cons (α := fun _ => Bool) false u))
-      i.succ.succ ↔ goodF81 u i := by
-    rw [goodF_cons_succ81, goodF_cons_succ81]
+  have hiff : q12 (Fin.cons (α := fun _ => Bool) true (Fin.cons (α := fun _ => Bool) false u))
+      i.succ.succ ↔ q12 u i := by
+    rw [q7, q7]
     constructor
     · rintro ⟨⟨hg, -⟩, -⟩; exact hg
     · intro hg; refine ⟨⟨hg, fun _ => rfl⟩, fun h => by simp at h⟩
   exact if_congr hiff rfl rfl
 
-theorem degF_snoc_false81 {m : ℕ} (u : Fin m → Bool) :
-    degF81 (Fin.snoc (α := fun _ => Bool) u false) = degF81 u + if last81 u then 1 else 0 := by
-  unfold degF81
+theorem q27 {m : ℕ} (u : Fin m → Bool) :
+    q9 (Fin.snoc (α := fun _ => Bool) u false) = q9 u + if q14 u then 1 else 0 := by
+  unfold q9
   rw [Finset.card_filter, Finset.card_filter, Fin.sum_univ_castSucc]
   congr 1
   · apply Finset.sum_congr rfl
     intro i _
-    have hiff : goodF81 (Fin.snoc (α := fun _ => Bool) u false) i.castSucc ↔ goodF81 u i := by
+    have hiff : q12 (Fin.snoc (α := fun _ => Bool) u false) i.castSucc ↔ q12 u i := by
       constructor
       · intro ⟨hL, hR⟩
         refine ⟨fun j hj => ?_, fun j hj => ?_⟩
@@ -363,7 +363,7 @@ theorem degF_snoc_false81 {m : ℕ} (u : Fin m → Bool) :
           · rw [Fin.snoc_castSucc]; exact hR j' (by simp at hj; omega)
           · rw [Fin.snoc_last]
     exact if_congr hiff rfl rfl
-  · have hlast : goodF81 (Fin.snoc (α := fun _ => Bool) u false) (Fin.last m) ↔ last81 u := by
+  · have hlast : q12 (Fin.snoc (α := fun _ => Bool) u false) (Fin.last m) ↔ q14 u := by
       constructor
       · intro ⟨hL, _⟩ j hj
         have h := hL j.castSucc (by simp [hj])
@@ -377,8 +377,8 @@ theorem degF_snoc_false81 {m : ℕ} (u : Fin m → Bool) :
         · have := j.isLt; simp at hj; omega
     exact if_congr hlast rfl rfl
 
-theorem first_snoc_false81 {m : ℕ} (u : Fin m → Bool) :
-    first81 (Fin.snoc (α := fun _ => Bool) u false) ↔ first81 u := by
+theorem q25 {m : ℕ} (u : Fin m → Bool) :
+    q6 (Fin.snoc (α := fun _ => Bool) u false) ↔ q6 u := by
   constructor
   · intro h j hj
     have h' := h j.castSucc (by simp [hj])
@@ -389,40 +389,40 @@ theorem first_snoc_false81 {m : ℕ} (u : Fin m → Bool) :
     · rw [Fin.snoc_castSucc]; exact h j' (by simp at hj; omega)
     · rw [Fin.snoc_last]
 
-theorem degF_0u0_81 {m : ℕ} (u : Fin m → Bool) :
-    degF81 (Fin.cons (α := fun _ => Bool) false (Fin.snoc (α := fun _ => Bool) u false)) =
-      degF81 u + (if first81 u then 1 else 0) + (if last81 u then 1 else 0) := by
-  rw [degF_cons_false81, degF_snoc_false81]
-  have hf := if_congr (first_snoc_false81 u) (rfl : 1 = 1) (rfl : 0 = 0)
+theorem q39 {m : ℕ} (u : Fin m → Bool) :
+    q9 (Fin.cons (α := fun _ => Bool) false (Fin.snoc (α := fun _ => Bool) u false)) =
+      q9 u + (if q6 u then 1 else 0) + (if q14 u then 1 else 0) := by
+  rw [q20, q27]
+  have hf := if_congr (q25 u) (rfl : 1 = 1) (rfl : 0 = 0)
   rw [hf]
   omega
 
 /-- Lucas cube properties for 0w and 10u0. -/
-theorem isLuc_cons_false81 {m : ℕ} (w : Fin (m + 1) → Bool) :
-    IsLuc (Fin.cons (α := fun _ => Bool) false w) ↔ IsFib81 w := by
+theorem q16 {m : ℕ} (w : Fin (m + 1) → Bool) :
+    IsLuc (Fin.cons (α := fun _ => Bool) false w) ↔ q0 w := by
   constructor
   · intro h
-    exact ((isFib_cons81 false w).1 h.1).2
+    exact ((q8 false w).1 h.1).2
   · intro hw
-    refine ⟨(isFib_cons81 false w).2 ⟨fun h => absurd h (by decide), hw⟩,
+    refine ⟨(q8 false w).2 ⟨fun h => absurd h (by decide), hw⟩,
       fun i j hi0 _ ⟨hi, _⟩ => ?_⟩
     have ei : i = 0 := Fin.ext hi0
     rw [ei, Fin.cons_zero] at hi
     exact absurd hi (by decide)
 
-theorem deg_cons_false81 {m : ℕ} (w : Fin (m + 1) → Bool) (hw : IsFib81 w) :
+theorem q28 {m : ℕ} (w : Fin (m + 1) → Bool) (hw : q0 w) :
     deg (Fin.cons (α := fun _ => Bool) false w) =
-      degF81 w + if first81 w ∧ last81 w then 1 else 0 := by
-  have hluc : IsLuc (Fin.cons (α := fun _ => Bool) false w) := (isLuc_cons_false81 w).2 hw
-  rw [deg_eq_goodL81 (by omega) _ hluc]
-  unfold degF81
+      q9 w + if q6 w ∧ q14 w then 1 else 0 := by
+  have hluc : IsLuc (Fin.cons (α := fun _ => Bool) false w) := (q16 w).2 hw
+  rw [q22 (by omega) _ hluc]
+  unfold q9
   rw [Finset.card_filter, Finset.card_filter, Fin.sum_univ_succ, add_comm]
   congr 1
   · apply Finset.sum_congr rfl
     intro i _
-    have hiff : goodL81 (Fin.cons (α := fun _ => Bool) false w) i.succ ↔ goodF81 w i := by
-      unfold goodL81
-      rw [goodF_cons_succ81]
+    have hiff : q15 (Fin.cons (α := fun _ => Bool) false w) i.succ ↔ q12 w i := by
+      unfold q15
+      rw [q7]
       constructor
       · rintro ⟨⟨hg, -⟩, -, -⟩; exact hg
       · intro hg
@@ -430,9 +430,9 @@ theorem deg_cons_false81 {m : ℕ} (w : Fin (m + 1) → Bool) (hw : IsFib81 w) :
         have ej : j = 0 := Fin.ext hj
         rw [ej, Fin.cons_zero]
     exact if_congr hiff rfl rfl
-  · have h0 : goodL81 (Fin.cons (α := fun _ => Bool) false w) 0 ↔ first81 w ∧ last81 w := by
-      unfold goodL81
-      rw [goodF_cons_zero81]
+  · have h0 : q15 (Fin.cons (α := fun _ => Bool) false w) 0 ↔ q6 w ∧ q14 w := by
+      unfold q15
+      rw [q13]
       constructor
       · rintro ⟨hf, h0n, -⟩
         refine ⟨hf, fun j hj => ?_⟩
@@ -446,11 +446,11 @@ theorem deg_cons_false81 {m : ℕ} (w : Fin (m + 1) → Bool) (hw : IsFib81 w) :
         · rw [Fin.cons_succ]; exact hl j' (by simp at hj; omega)
     exact if_congr h0 rfl rfl
 
-theorem isLuc_cons_true81 {m : ℕ} (w : Fin (m + 1) → Bool) :
-    IsLuc (Fin.cons (α := fun _ => Bool) true w) ↔ IsFib81 w ∧ first81 w ∧ last81 w := by
+theorem q19 {m : ℕ} (w : Fin (m + 1) → Bool) :
+    IsLuc (Fin.cons (α := fun _ => Bool) true w) ↔ q0 w ∧ q6 w ∧ q14 w := by
   constructor
   · intro ⟨h1, h2⟩
-    obtain ⟨hf, hfib⟩ := (isFib_cons81 true w).1 h1
+    obtain ⟨hf, hfib⟩ := (q8 true w).1 h1
     refine ⟨hfib, hf rfl, fun j hj => ?_⟩
     cases hwj : w j with
     | false => rfl
@@ -460,46 +460,46 @@ theorem isLuc_cons_true81 {m : ℕ} (w : Fin (m + 1) → Bool) :
         rw [Fin.cons_succ]; exact hwj
       exact (h2 0 j.succ rfl (by simp [hj]) ⟨h0, hlast⟩).elim
   · rintro ⟨hfib, hf, hl⟩
-    refine ⟨(isFib_cons81 true w).2 ⟨fun _ => hf, hfib⟩, fun i j hi0 hjn ⟨hi, hj⟩ => ?_⟩
+    refine ⟨(q8 true w).2 ⟨fun _ => hf, hfib⟩, fun i j hi0 hjn ⟨hi, hj⟩ => ?_⟩
     rcases Fin.eq_zero_or_eq_succ j with rfl | ⟨j', rfl⟩
     · simp at hjn
     · rw [Fin.cons_succ] at hj
       rw [hl j' (by simp at hjn; omega)] at hj
       exact absurd hj (by decide)
 
-theorem deg_10u0_81 {m : ℕ} (u : Fin m → Bool) (hu : IsFib81 u) :
+theorem q38 {m : ℕ} (u : Fin m → Bool) (hu : q0 u) :
     deg (Fin.cons (α := fun _ => Bool) true
         (Fin.cons (α := fun _ => Bool) false (Fin.snoc (α := fun _ => Bool) u false))) =
-      degF81 u + 1 := by
+      q9 u + 1 := by
   let w : Fin (m + 2) → Bool :=
     Fin.cons (α := fun _ => Bool) false (Fin.snoc (α := fun _ => Bool) u false)
   let v : Fin (m + 3) → Bool := Fin.cons (α := fun _ => Bool) true w
-  have hw_fib : IsFib81 w :=
-    (isFib_cons81 false _).2 ⟨fun h => absurd h (by decide), (isFib_snoc_false81 u).2 hu⟩
-  have hw_first : first81 w := (first_cons81 false _).2 rfl
-  have hw_last : last81 w := by
+  have hw_fib : q0 w :=
+    (q8 false _).2 ⟨fun h => absurd h (by decide), (q17 u).2 hu⟩
+  have hw_first : q6 w := (q10 false _).2 rfl
+  have hw_last : q14 w := by
     intro j hj
     rcases Fin.eq_zero_or_eq_succ j with rfl | ⟨j', rfl⟩
     · simp at hj
     · show (Fin.snoc (α := fun _ => Bool) u false) j' = false
-      exact (last_snoc81 u false).2 rfl j' (by simp at hj; omega)
-  have hv_luc : IsLuc v := (isLuc_cons_true81 w).2 ⟨hw_fib, hw_first, hw_last⟩
-  change deg v = degF81 u + 1
-  rw [deg_eq_goodL81 (by omega) v hv_luc]
-  unfold degF81
+      exact (q32 u false).2 rfl j' (by simp at hj; omega)
+  have hv_luc : IsLuc v := (q19 w).2 ⟨hw_fib, hw_first, hw_last⟩
+  change deg v = q9 u + 1
+  rw [q22 (by omega) v hv_luc]
+  unfold q9
   rw [Finset.card_filter, Finset.card_filter, Fin.sum_univ_succ, Fin.sum_univ_succ,
     Fin.sum_univ_castSucc]
-  have h0 : goodL81 v 0 := by
-    refine ⟨(goodF_cons_zero81 true w).2 hw_first, fun _ j hj => ?_, fun h => by simp at h⟩
+  have h0 : q15 v 0 := by
+    refine ⟨(q13 true w).2 hw_first, fun _ j hj => ?_, fun h => by simp at h⟩
     rcases Fin.eq_zero_or_eq_succ j with rfl | ⟨j', rfl⟩
     · simp at hj
     · show w j' = false
       exact hw_last j' (by simp at hj; omega)
-  have h1 : ¬ goodL81 v (0 : Fin (m + 2)).succ := by
+  have h1 : ¬ q15 v (0 : Fin (m + 2)).succ := by
     rintro ⟨hg, -, -⟩
-    have := ((goodF_cons_succ81 true w 0).1 hg).2 rfl
+    have := ((q7 true w 0).1 hg).2 rfl
     exact absurd this (by decide)
-  have hlast : ¬ goodL81 v ((Fin.last m).succ.succ) := by
+  have hlast : ¬ q15 v ((Fin.last m).succ.succ) := by
     rintro ⟨-, -, hn0⟩
     have h := hn0 (by simp) 0 rfl
     have hv0 : v 0 = true := by show Fin.cons (α := fun _ => Bool) true w 0 = true; rw [Fin.cons_zero]
@@ -509,9 +509,9 @@ theorem deg_10u0_81 {m : ℕ} (u : Fin m → Bool) (hu : IsFib81 u) :
   congr 1
   apply Finset.sum_congr rfl
   intro j _
-  have hiff : goodL81 v (j.castSucc.succ.succ) ↔ goodF81 u j := by
-    unfold goodL81
-    rw [goodF_cons_succ81, goodF_cons_succ81]
+  have hiff : q15 v (j.castSucc.succ.succ) ↔ q12 u j := by
+    unfold q15
+    rw [q7, q7]
     constructor
     · rintro ⟨⟨⟨hg, -⟩, -⟩, -, -⟩
       refine ⟨fun k hk => ?_, fun k hk => ?_⟩
@@ -528,35 +528,35 @@ theorem deg_10u0_81 {m : ℕ} (u : Fin m → Bool) (hu : IsFib81 u) :
         · rw [Fin.snoc_last]
   exact if_congr hiff rfl rfl
 
-/-- Sum of f (degF81 v) over Fibonacci strings with first bit false / true. -/
+/-- Sum of f (q9 v) over Fibonacci strings with first bit false / true. -/
 def SA81 (n : ℕ) (f : ℕ → ℤ) : ℤ :=
-  ∑ v ∈ Finset.univ.filter (fun v : Fin n → Bool => IsFib81 v ∧ first81 v), f (degF81 v)
+  ∑ v ∈ Finset.univ.filter (fun v : Fin n → Bool => q0 v ∧ q6 v), f (q9 v)
 
 def SB81 (n : ℕ) (f : ℕ → ℤ) : ℤ :=
-  ∑ v ∈ Finset.univ.filter (fun v : Fin n → Bool => IsFib81 v ∧ ¬ first81 v), f (degF81 v)
+  ∑ v ∈ Finset.univ.filter (fun v : Fin n → Bool => q0 v ∧ ¬ q6 v), f (q9 v)
 
-theorem SA81_zero (f : ℕ → ℤ) : SA81 0 f = f 0 := by
+theorem q34 (f : ℕ → ℤ) : SA81 0 f = f 0 := by
   unfold SA81
-  have e : Finset.univ.filter (fun v : Fin 0 → Bool => IsFib81 v ∧ first81 v) = {Fin.elim0} := by
+  have e : Finset.univ.filter (fun v : Fin 0 → Bool => q0 v ∧ q6 v) = {Fin.elim0} := by
     ext v
     simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_singleton]
     exact ⟨fun _ => funext fun i => Fin.elim0 i, fun _ => ⟨fun i => Fin.elim0 i, fun i => Fin.elim0 i⟩⟩
   rw [e, Finset.sum_singleton]
-  have hd : degF81 (Fin.elim0 : Fin 0 → Bool) = 0 := by unfold degF81; simp
+  have hd : q9 (Fin.elim0 : Fin 0 → Bool) = 0 := by unfold q9; simp
   rw [hd]
 
-theorem SB81_zero (f : ℕ → ℤ) : SB81 0 f = 0 := by
+theorem q31 (f : ℕ → ℤ) : SB81 0 f = 0 := by
   unfold SB81
-  have e : Finset.univ.filter (fun v : Fin 0 → Bool => IsFib81 v ∧ ¬ first81 v) = ∅ := by
+  have e : Finset.univ.filter (fun v : Fin 0 → Bool => q0 v ∧ ¬ q6 v) = ∅ := by
     ext v
     simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.notMem_empty, iff_false]
     rintro ⟨-, hnf⟩
     exact hnf (fun i => Fin.elim0 i)
   rw [e, Finset.sum_empty]
 
-theorem SB81_one (f : ℕ → ℤ) : SB81 1 f = f 1 := by
+theorem q37 (f : ℕ → ℤ) : SB81 1 f = f 1 := by
   unfold SB81
-  have e : Finset.univ.filter (fun v : Fin 1 → Bool => IsFib81 v ∧ ¬ first81 v) =
+  have e : Finset.univ.filter (fun v : Fin 1 → Bool => q0 v ∧ ¬ q6 v) =
       {fun _ => true} := by
     ext v
     simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_singleton]
@@ -573,9 +573,9 @@ theorem SB81_one (f : ℕ → ℤ) : SB81 1 f = f 1 := by
       refine ⟨fun i j hij => by have := i.isLt; have := j.isLt; omega, fun hf => ?_⟩
       exact absurd (hf 0 rfl) (by decide)
   rw [e, Finset.sum_singleton]
-  have hd : degF81 (fun _ : Fin 1 => true) = 1 := by
-    unfold degF81
-    have ef : Finset.univ.filter (fun i : Fin 1 => goodF81 (fun _ : Fin 1 => true) i) = {0} := by
+  have hd : q9 (fun _ : Fin 1 => true) = 1 := by
+    unfold q9
+    have ef : Finset.univ.filter (fun i : Fin 1 => q12 (fun _ : Fin 1 => true) i) = {0} := by
       ext i
       simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_singleton]
       exact ⟨fun _ => Fin.ext (by have := i.isLt; omega),
@@ -584,122 +584,122 @@ theorem SB81_one (f : ℕ → ℤ) : SB81 1 f = f 1 := by
     rw [ef, Finset.card_singleton]
   rw [hd]
 
-theorem SA81_succ (m : ℕ) (f : ℕ → ℤ) :
+theorem q30 (m : ℕ) (f : ℕ → ℤ) :
     SA81 (m + 1) f = SA81 m (fun d => f (d + 1)) + SB81 m f := by
   unfold SA81 SB81
   rw [Finset.sum_filter, Finset.sum_filter, Finset.sum_filter]
   have hcons := Fintype.sum_equiv (Fin.consEquiv (fun _ : Fin (m + 1) => Bool))
     (fun p : Bool × (Fin m → Bool) =>
-      if IsFib81 (Fin.cons (α := fun _ => Bool) p.1 p.2) ∧
-          first81 (Fin.cons (α := fun _ => Bool) p.1 p.2)
-      then f (degF81 (Fin.cons (α := fun _ => Bool) p.1 p.2)) else 0)
-    (fun v : Fin (m + 1) → Bool => if IsFib81 v ∧ first81 v then f (degF81 v) else 0)
+      if q0 (Fin.cons (α := fun _ => Bool) p.1 p.2) ∧
+          q6 (Fin.cons (α := fun _ => Bool) p.1 p.2)
+      then f (q9 (Fin.cons (α := fun _ => Bool) p.1 p.2)) else 0)
+    (fun v : Fin (m + 1) → Bool => if q0 v ∧ q6 v then f (q9 v) else 0)
     (fun _ => rfl)
   rw [← hcons, Fintype.sum_prod_type, Fintype.sum_bool]
   have ht : ∑ w : Fin m → Bool,
-      (if IsFib81 (Fin.cons (α := fun _ => Bool) true w) ∧
-          first81 (Fin.cons (α := fun _ => Bool) true w)
-      then f (degF81 (Fin.cons (α := fun _ => Bool) true w)) else 0) = 0 := by
+      (if q0 (Fin.cons (α := fun _ => Bool) true w) ∧
+          q6 (Fin.cons (α := fun _ => Bool) true w)
+      then f (q9 (Fin.cons (α := fun _ => Bool) true w)) else 0) = 0 := by
     apply Finset.sum_eq_zero
     intro w _
     rw [if_neg]
     rintro ⟨-, hf⟩
-    exact absurd ((first_cons81 true w).1 hf) (by decide)
+    exact absurd ((q10 true w).1 hf) (by decide)
   rw [ht, zero_add, ← Finset.sum_add_distrib]
   apply Finset.sum_congr rfl
   intro w _
-  by_cases hw : IsFib81 w
-  · have hcf : IsFib81 (Fin.cons (α := fun _ => Bool) false w) :=
-      (isFib_cons81 false w).2 ⟨fun h => absurd h (by decide), hw⟩
-    have hff : first81 (Fin.cons (α := fun _ => Bool) false w) := (first_cons81 false w).2 rfl
-    rw [if_pos ⟨hcf, hff⟩, degF_cons_false81 w]
-    by_cases hfw : first81 w
+  by_cases hw : q0 w
+  · have hcf : q0 (Fin.cons (α := fun _ => Bool) false w) :=
+      (q8 false w).2 ⟨fun h => absurd h (by decide), hw⟩
+    have hff : q6 (Fin.cons (α := fun _ => Bool) false w) := (q10 false w).2 rfl
+    rw [if_pos ⟨hcf, hff⟩, q20 w]
+    by_cases hfw : q6 w
     · rw [if_pos hfw, if_pos ⟨hw, hfw⟩, if_neg (fun h => h.2 hfw), add_zero]
     · rw [if_neg hfw, add_zero, if_neg (fun h => hfw h.2), if_pos ⟨hw, hfw⟩, zero_add]
-  · rw [if_neg (fun h => hw ((isFib_cons81 false w).1 h.1).2),
+  · rw [if_neg (fun h => hw ((q8 false w).1 h.1).2),
       if_neg (fun h => hw h.1), if_neg (fun h => hw h.1), add_zero]
 
-theorem SB81_succ_succ (m : ℕ) (f : ℕ → ℤ) :
+theorem q18 (m : ℕ) (f : ℕ → ℤ) :
     SB81 (m + 2) f = SA81 m (fun d => f (d + 1)) + SB81 m (fun d => f (d + 1)) := by
   unfold SA81 SB81
   rw [Finset.sum_filter, Finset.sum_filter, Finset.sum_filter]
   have hcons1 := Fintype.sum_equiv (Fin.consEquiv (fun _ : Fin (m + 2) => Bool))
     (fun p : Bool × (Fin (m + 1) → Bool) =>
-      if IsFib81 (Fin.cons (α := fun _ => Bool) p.1 p.2) ∧
-          ¬ first81 (Fin.cons (α := fun _ => Bool) p.1 p.2)
-      then f (degF81 (Fin.cons (α := fun _ => Bool) p.1 p.2)) else 0)
-    (fun v : Fin (m + 2) → Bool => if IsFib81 v ∧ ¬ first81 v then f (degF81 v) else 0)
+      if q0 (Fin.cons (α := fun _ => Bool) p.1 p.2) ∧
+          ¬ q6 (Fin.cons (α := fun _ => Bool) p.1 p.2)
+      then f (q9 (Fin.cons (α := fun _ => Bool) p.1 p.2)) else 0)
+    (fun v : Fin (m + 2) → Bool => if q0 v ∧ ¬ q6 v then f (q9 v) else 0)
     (fun _ => rfl)
   rw [← hcons1, Fintype.sum_prod_type, Fintype.sum_bool]
   have hf0 : ∑ w : Fin (m + 1) → Bool,
-      (if IsFib81 (Fin.cons (α := fun _ => Bool) false w) ∧
-          ¬ first81 (Fin.cons (α := fun _ => Bool) false w)
-      then f (degF81 (Fin.cons (α := fun _ => Bool) false w)) else 0) = 0 := by
+      (if q0 (Fin.cons (α := fun _ => Bool) false w) ∧
+          ¬ q6 (Fin.cons (α := fun _ => Bool) false w)
+      then f (q9 (Fin.cons (α := fun _ => Bool) false w)) else 0) = 0 := by
     apply Finset.sum_eq_zero
     intro w _
     rw [if_neg]
     rintro ⟨-, hnf⟩
-    exact hnf ((first_cons81 false w).2 rfl)
+    exact hnf ((q10 false w).2 rfl)
   rw [hf0, add_zero]
   have hcons2 := Fintype.sum_equiv (Fin.consEquiv (fun _ : Fin (m + 1) => Bool))
     (fun p : Bool × (Fin m → Bool) =>
-      if IsFib81 (Fin.cons (α := fun _ => Bool) true (Fin.cons (α := fun _ => Bool) p.1 p.2)) ∧
-          ¬ first81 (Fin.cons (α := fun _ => Bool) true (Fin.cons (α := fun _ => Bool) p.1 p.2))
-      then f (degF81 (Fin.cons (α := fun _ => Bool) true (Fin.cons (α := fun _ => Bool) p.1 p.2)))
+      if q0 (Fin.cons (α := fun _ => Bool) true (Fin.cons (α := fun _ => Bool) p.1 p.2)) ∧
+          ¬ q6 (Fin.cons (α := fun _ => Bool) true (Fin.cons (α := fun _ => Bool) p.1 p.2))
+      then f (q9 (Fin.cons (α := fun _ => Bool) true (Fin.cons (α := fun _ => Bool) p.1 p.2)))
       else 0)
     (fun w : Fin (m + 1) → Bool =>
-      if IsFib81 (Fin.cons (α := fun _ => Bool) true w) ∧
-          ¬ first81 (Fin.cons (α := fun _ => Bool) true w)
-      then f (degF81 (Fin.cons (α := fun _ => Bool) true w)) else 0)
+      if q0 (Fin.cons (α := fun _ => Bool) true w) ∧
+          ¬ q6 (Fin.cons (α := fun _ => Bool) true w)
+      then f (q9 (Fin.cons (α := fun _ => Bool) true w)) else 0)
     (fun _ => rfl)
   rw [← hcons2, Fintype.sum_prod_type, Fintype.sum_bool]
   have htt : ∑ u : Fin m → Bool,
-      (if IsFib81 (Fin.cons (α := fun _ => Bool) true (Fin.cons (α := fun _ => Bool) true u)) ∧
-          ¬ first81 (Fin.cons (α := fun _ => Bool) true (Fin.cons (α := fun _ => Bool) true u))
-      then f (degF81 (Fin.cons (α := fun _ => Bool) true (Fin.cons (α := fun _ => Bool) true u)))
+      (if q0 (Fin.cons (α := fun _ => Bool) true (Fin.cons (α := fun _ => Bool) true u)) ∧
+          ¬ q6 (Fin.cons (α := fun _ => Bool) true (Fin.cons (α := fun _ => Bool) true u))
+      then f (q9 (Fin.cons (α := fun _ => Bool) true (Fin.cons (α := fun _ => Bool) true u)))
       else 0) = 0 := by
     apply Finset.sum_eq_zero
     intro u _
     rw [if_neg]
     rintro ⟨hfib, -⟩
-    have hf1 := ((isFib_cons81 true _).1 hfib).1 rfl
-    exact absurd ((first_cons81 true u).1 hf1) (by decide)
+    have hf1 := ((q8 true _).1 hfib).1 rfl
+    exact absurd ((q10 true u).1 hf1) (by decide)
   rw [htt, zero_add, ← Finset.sum_add_distrib]
   apply Finset.sum_congr rfl
   intro u _
-  by_cases hu : IsFib81 u
-  · have hfu : IsFib81 (Fin.cons (α := fun _ => Bool) false u) :=
-      (isFib_cons81 false u).2 ⟨fun h => absurd h (by decide), hu⟩
-    have htfu : IsFib81 (Fin.cons (α := fun _ => Bool) true
+  by_cases hu : q0 u
+  · have hfu : q0 (Fin.cons (α := fun _ => Bool) false u) :=
+      (q8 false u).2 ⟨fun h => absurd h (by decide), hu⟩
+    have htfu : q0 (Fin.cons (α := fun _ => Bool) true
         (Fin.cons (α := fun _ => Bool) false u)) :=
-      (isFib_cons81 true _).2 ⟨fun _ => (first_cons81 false u).2 rfl, hfu⟩
-    have hnt : ¬ first81 (Fin.cons (α := fun _ => Bool) true
+      (q8 true _).2 ⟨fun _ => (q10 false u).2 rfl, hfu⟩
+    have hnt : ¬ q6 (Fin.cons (α := fun _ => Bool) true
         (Fin.cons (α := fun _ => Bool) false u)) := by
-      intro h; exact absurd ((first_cons81 true _).1 h) (by decide)
-    rw [if_pos ⟨htfu, hnt⟩, degF_cons_true_false81 u]
-    by_cases hfirst : first81 u
+      intro h; exact absurd ((q10 true _).1 h) (by decide)
+    rw [if_pos ⟨htfu, hnt⟩, q21 u]
+    by_cases hfirst : q6 u
     · rw [if_pos ⟨hu, hfirst⟩, if_neg (fun h => h.2 hfirst), add_zero]
     · rw [if_neg (fun h => hfirst h.2), if_pos ⟨hu, hfirst⟩, zero_add]
-  · rw [if_neg (fun h => hu ((isFib_cons81 false u).1 ((isFib_cons81 true _).1 h.1).2).2),
+  · rw [if_neg (fun h => hu ((q8 false u).1 ((q8 true _).1 h.1).2).2),
       if_neg (fun h => hu h.1), if_neg (fun h => hu h.1), add_zero]
 
-theorem sum_fib_split81 (n : ℕ) (f : ℕ → ℤ) :
-    ∑ v ∈ Finset.univ.filter (fun v : Fin n → Bool => IsFib81 v), f (degF81 v) =
+theorem q11 (n : ℕ) (f : ℕ → ℤ) :
+    ∑ v ∈ Finset.univ.filter (fun v : Fin n → Bool => q0 v), f (q9 v) =
       SA81 n f + SB81 n f := by
   unfold SA81 SB81
   rw [Finset.sum_filter, Finset.sum_filter, Finset.sum_filter, ← Finset.sum_add_distrib]
   apply Finset.sum_congr rfl
   intro v _
-  by_cases hv : IsFib81 v
-  · by_cases hf : first81 v
+  by_cases hv : q0 v
+  · by_cases hf : q6 v
     · rw [if_pos hv, if_pos ⟨hv, hf⟩, if_neg (fun h => h.2 hf), add_zero]
     · rw [if_pos hv, if_neg (fun h => hf h.2), if_pos ⟨hv, hf⟩, zero_add]
   · rw [if_neg hv, if_neg (fun h => hv h.1), if_neg (fun h => hv h.1), add_zero]
 
 /-- Reversal symmetry: number of Fibonacci strings ending in 0 equals number starting in 0. -/
-theorem sum_last_eq_first81 (m : ℕ) :
-    ∑ u ∈ Finset.univ.filter (fun u : Fin m → Bool => IsFib81 u),
-        (if last81 u then (1 : ℤ) else 0) =
+theorem q23 (m : ℕ) :
+    ∑ u ∈ Finset.univ.filter (fun u : Fin m → Bool => q0 u),
+        (if q14 u then (1 : ℤ) else 0) =
       SA81 m (fun _ => 1) := by
   unfold SA81
   rw [Finset.sum_filter, Finset.sum_filter]
@@ -708,10 +708,10 @@ theorem sum_last_eq_first81 (m : ℕ) :
       invFun := fun u i => u i.rev
       left_inv := fun u => by funext i; simp
       right_inv := fun u => by funext i; simp }
-  rw [← Fintype.sum_equiv e _ (fun u => if IsFib81 u ∧ first81 u then (1 : ℤ) else 0) (fun _ => rfl)]
+  rw [← Fintype.sum_equiv e _ (fun u => if q0 u ∧ q6 u then (1 : ℤ) else 0) (fun _ => rfl)]
   apply Finset.sum_congr rfl
   intro u _
-  have hfib : IsFib81 (e u) ↔ IsFib81 u := by
+  have hfib : q0 (e u) ↔ q0 u := by
     constructor
     · intro h i j hij ⟨hi, hj⟩
       have hstep : i.rev.val = j.rev.val + 1 := by
@@ -727,7 +727,7 @@ theorem sum_last_eq_first81 (m : ℕ) :
         simp only [Fin.val_rev]
         omega
       exact h j.rev i.rev hstep ⟨hj, hi⟩
-  have hfl : first81 (e u) ↔ last81 u := by
+  have hfl : q6 (e u) ↔ q14 u := by
     constructor
     · intro h j hj
       have h' := h j.rev (by have := j.isLt; simp only [Fin.val_rev]; omega)
@@ -736,31 +736,31 @@ theorem sum_last_eq_first81 (m : ℕ) :
       exact h'
     · intro h j hj
       exact h j.rev (by have := j.isLt; simp only [Fin.val_rev]; omega)
-  by_cases hu : IsFib81 u
-  · by_cases hl : last81 u
+  by_cases hu : q0 u
+  · by_cases hl : q14 u
     · rw [if_pos hu, if_pos hl, if_pos ⟨hfib.2 hu, hfl.2 hl⟩]
     · rw [if_pos hu, if_neg hl, if_neg (fun h => hl (hfl.1 h.2))]
   · rw [if_neg hu, if_neg (fun h => hu (hfib.1 h.1))]
 
 /-- Bijection between Fibonacci strings of length m+2 with first and last bits false and
 all Fibonacci strings of length m. -/
-theorem sum_0u0_81 (m : ℕ) (g : (Fin (m + 2) → Bool) → ℤ) :
-    ∑ w ∈ Finset.univ.filter (fun w : Fin (m + 2) → Bool => IsFib81 w ∧ first81 w ∧ last81 w),
+theorem q35 (m : ℕ) (g : (Fin (m + 2) → Bool) → ℤ) :
+    ∑ w ∈ Finset.univ.filter (fun w : Fin (m + 2) → Bool => q0 w ∧ q6 w ∧ q14 w),
         g w =
-      ∑ u ∈ Finset.univ.filter (fun u : Fin m → Bool => IsFib81 u),
+      ∑ u ∈ Finset.univ.filter (fun u : Fin m → Bool => q0 u),
         g (Fin.cons (α := fun _ => Bool) false (Fin.snoc (α := fun _ => Bool) u false)) := by
   symm
   refine Finset.sum_bij (fun u _ =>
       Fin.cons (α := fun _ => Bool) false (Fin.snoc (α := fun _ => Bool) u false)) ?_ ?_ ?_ ?_
   · intro u hu
     have hfib := (Finset.mem_filter.1 hu).2
-    refine Finset.mem_filter.2 ⟨Finset.mem_univ _, ?_, (first_cons81 false _).2 rfl, ?_⟩
-    · exact (isFib_cons81 false _).2 ⟨fun h => absurd h (by decide), (isFib_snoc_false81 u).2 hfib⟩
+    refine Finset.mem_filter.2 ⟨Finset.mem_univ _, ?_, (q10 false _).2 rfl, ?_⟩
+    · exact (q8 false _).2 ⟨fun h => absurd h (by decide), (q17 u).2 hfib⟩
     · intro j hj
       rcases Fin.eq_zero_or_eq_succ j with rfl | ⟨j', rfl⟩
       · simp at hj
       · rw [Fin.cons_succ]
-        exact (last_snoc81 u false).2 rfl j' (by simp at hj; omega)
+        exact (q32 u false).2 rfl j' (by simp at hj; omega)
   · intro u1 _ u2 _ heq
     funext i
     have h := congrFun heq i.castSucc.succ
@@ -769,7 +769,7 @@ theorem sum_0u0_81 (m : ℕ) (g : (Fin (m + 2) → Bool) → ℤ) :
   · intro w hw
     obtain ⟨hfib, hf, hl⟩ := (Finset.mem_filter.1 hw).2
     let u : Fin m → Bool := fun i => w i.castSucc.succ
-    have hu_fib : IsFib81 u := by
+    have hu_fib : q0 u := by
       intro i j hij ⟨hi, hj⟩
       exact hfib i.castSucc.succ j.castSucc.succ (by simp [hij]) ⟨hi, hj⟩
     refine ⟨u, Finset.mem_filter.2 ⟨Finset.mem_univ _, hu_fib⟩, ?_⟩
@@ -785,7 +785,7 @@ theorem sum_0u0_81 (m : ℕ) (g : (Fin (m + 2) → Bool) → ℤ) :
   · intro _ _; rfl
 
 /-- The miracle identity expressing a(m + 3) purely in terms of Fibonacci cube moments. -/
-theorem lucas_miracle81 (m : ℕ) :
+theorem q33 (m : ℕ) :
     (a (m + 3) : ℤ) =
       (SA81 (m + 2) (fun d => (d : ℤ) ^ 2) + SB81 (m + 2) (fun d => (d : ℤ) ^ 2)) +
       (SA81 m (fun d => (d : ℤ) ^ 2) + SB81 m (fun d => (d : ℤ) ^ 2)) +
@@ -812,26 +812,26 @@ theorem lucas_miracle81 (m : ℕ) :
         (if IsLuc (Fin.cons (α := fun _ => Bool) true w)
           then ((deg (Fin.cons (α := fun _ => Bool) true w) ^ 2 : ℕ) : ℤ) else 0) =
         ∑ w ∈ Finset.univ.filter (fun w : Fin (m + 2) → Bool =>
-            IsFib81 w ∧ first81 w ∧ last81 w),
+            q0 w ∧ q6 w ∧ q14 w),
           ((deg (Fin.cons (α := fun _ => Bool) true w) ^ 2 : ℕ) : ℤ) := by
       rw [Finset.sum_filter]
       apply Finset.sum_congr rfl
       intro w _
-      exact if_congr (isLuc_cons_true81 w) rfl rfl
-    rw [e1, sum_0u0_81 m]
-    have e2 : ∑ u ∈ Finset.univ.filter (fun u : Fin m → Bool => IsFib81 u),
+      exact if_congr (q19 w) rfl rfl
+    rw [e1, q35 m]
+    have e2 : ∑ u ∈ Finset.univ.filter (fun u : Fin m → Bool => q0 u),
         ((deg (Fin.cons (α := fun _ => Bool) true
           (Fin.cons (α := fun _ => Bool) false (Fin.snoc (α := fun _ => Bool) u false))) ^ 2 : ℕ) : ℤ) =
-        ∑ u ∈ Finset.univ.filter (fun u : Fin m → Bool => IsFib81 u),
-          ((degF81 u : ℤ) ^ 2 + 2 * (degF81 u : ℤ) + 1) := by
+        ∑ u ∈ Finset.univ.filter (fun u : Fin m → Bool => q0 u),
+          ((q9 u : ℤ) ^ 2 + 2 * (q9 u : ℤ) + 1) := by
       apply Finset.sum_congr rfl
       intro u hu
-      rw [deg_10u0_81 u (Finset.mem_filter.1 hu).2]
+      rw [q38 u (Finset.mem_filter.1 hu).2]
       push_cast
       ring
     rw [e2, Finset.sum_add_distrib, Finset.sum_add_distrib, ← Finset.mul_sum,
-      sum_fib_split81 m (fun d => (d : ℤ) ^ 2), sum_fib_split81 m (fun d => (d : ℤ)),
-      sum_fib_split81 m (fun _ => 1)]
+      q11 m (fun d => (d : ℤ) ^ 2), q11 m (fun d => (d : ℤ)),
+      q11 m (fun _ => 1)]
   -- Part 0: v = Fin.cons false w
   have part0 : ∑ w : Fin (m + 2) → Bool,
       (if IsLuc (Fin.cons (α := fun _ => Bool) false w)
@@ -843,68 +843,68 @@ theorem lucas_miracle81 (m : ℕ) :
     have e1 : ∑ w : Fin (m + 2) → Bool,
         (if IsLuc (Fin.cons (α := fun _ => Bool) false w)
           then ((deg (Fin.cons (α := fun _ => Bool) false w) ^ 2 : ℕ) : ℤ) else 0) =
-        ∑ w ∈ Finset.univ.filter (fun w : Fin (m + 2) → Bool => IsFib81 w),
-          ((degF81 w : ℤ) ^ 2 +
-            if first81 w ∧ last81 w then 2 * (degF81 w : ℤ) + 1 else 0) := by
+        ∑ w ∈ Finset.univ.filter (fun w : Fin (m + 2) → Bool => q0 w),
+          ((q9 w : ℤ) ^ 2 +
+            if q6 w ∧ q14 w then 2 * (q9 w : ℤ) + 1 else 0) := by
       rw [Finset.sum_filter]
       apply Finset.sum_congr rfl
       intro w _
-      by_cases hw : IsFib81 w
-      · rw [if_pos ((isLuc_cons_false81 w).2 hw), if_pos hw, deg_cons_false81 w hw]
-        by_cases hfl : first81 w ∧ last81 w
+      by_cases hw : q0 w
+      · rw [if_pos ((q16 w).2 hw), if_pos hw, q28 w hw]
+        by_cases hfl : q6 w ∧ q14 w
         · rw [if_pos hfl, if_pos hfl]; push_cast; ring
         · rw [if_neg hfl, if_neg hfl, add_zero, add_zero]; push_cast; rfl
-      · rw [if_neg (fun h => hw ((isLuc_cons_false81 w).1 h)), if_neg hw]
-    rw [e1, Finset.sum_add_distrib, sum_fib_split81 (m + 2) (fun d => (d : ℤ) ^ 2)]
-    have e2 : ∑ w ∈ Finset.univ.filter (fun w : Fin (m + 2) → Bool => IsFib81 w),
-        (if first81 w ∧ last81 w then 2 * (degF81 w : ℤ) + 1 else 0) =
+      · rw [if_neg (fun h => hw ((q16 w).1 h)), if_neg hw]
+    rw [e1, Finset.sum_add_distrib, q11 (m + 2) (fun d => (d : ℤ) ^ 2)]
+    have e2 : ∑ w ∈ Finset.univ.filter (fun w : Fin (m + 2) → Bool => q0 w),
+        (if q6 w ∧ q14 w then 2 * (q9 w : ℤ) + 1 else 0) =
         ∑ w ∈ Finset.univ.filter (fun w : Fin (m + 2) → Bool =>
-            IsFib81 w ∧ first81 w ∧ last81 w),
-          (2 * (degF81 w : ℤ) + 1) := by
+            q0 w ∧ q6 w ∧ q14 w),
+          (2 * (q9 w : ℤ) + 1) := by
       rw [Finset.sum_filter, Finset.sum_filter]
       apply Finset.sum_congr rfl
       intro w _
-      by_cases hw : IsFib81 w
-      · by_cases hfl : first81 w ∧ last81 w
+      by_cases hw : q0 w
+      · by_cases hfl : q6 w ∧ q14 w
         · rw [if_pos hw, if_pos hfl, if_pos ⟨hw, hfl⟩]
         · rw [if_pos hw, if_neg hfl, if_neg (fun h => hfl h.2)]
       · rw [if_neg hw, if_neg (fun h => hw h.1)]
-    rw [e2, sum_0u0_81 m]
-    have e3 : ∑ u ∈ Finset.univ.filter (fun u : Fin m → Bool => IsFib81 u),
-        (2 * (degF81 (Fin.cons (α := fun _ => Bool) false
+    rw [e2, q35 m]
+    have e3 : ∑ u ∈ Finset.univ.filter (fun u : Fin m → Bool => q0 u),
+        (2 * (q9 (Fin.cons (α := fun _ => Bool) false
           (Fin.snoc (α := fun _ => Bool) u false)) : ℤ) + 1) =
-        ∑ u ∈ Finset.univ.filter (fun u : Fin m → Bool => IsFib81 u),
-          (2 * (degF81 u : ℤ) + 2 * (if first81 u then (1 : ℤ) else 0) +
-            2 * (if last81 u then (1 : ℤ) else 0) + 1) := by
+        ∑ u ∈ Finset.univ.filter (fun u : Fin m → Bool => q0 u),
+          (2 * (q9 u : ℤ) + 2 * (if q6 u then (1 : ℤ) else 0) +
+            2 * (if q14 u then (1 : ℤ) else 0) + 1) := by
       apply Finset.sum_congr rfl
       intro u _
-      rw [degF_0u0_81 u]
-      by_cases hf : first81 u <;> by_cases hl : last81 u
+      rw [q39 u]
+      by_cases hf : q6 u <;> by_cases hl : q14 u
       · rw [if_pos hf, if_pos hl, if_pos hf, if_pos hl]; push_cast; ring
       · rw [if_pos hf, if_neg hl, if_pos hf, if_neg hl]; push_cast; ring
       · rw [if_neg hf, if_pos hl, if_neg hf, if_pos hl]; push_cast; ring
       · rw [if_neg hf, if_neg hl, if_neg hf, if_neg hl]; push_cast; ring
-    have hfsum : ∑ u ∈ Finset.univ.filter (fun u : Fin m → Bool => IsFib81 u),
-        (if first81 u then (1 : ℤ) else 0) = SA81 m (fun _ => 1) := by
+    have hfsum : ∑ u ∈ Finset.univ.filter (fun u : Fin m → Bool => q0 u),
+        (if q6 u then (1 : ℤ) else 0) = SA81 m (fun _ => 1) := by
       unfold SA81
       rw [Finset.sum_filter, Finset.sum_filter]
       apply Finset.sum_congr rfl
       intro u _
-      by_cases hu : IsFib81 u
-      · by_cases hf : first81 u
+      by_cases hu : q0 u
+      · by_cases hf : q6 u
         · rw [if_pos hu, if_pos hf, if_pos ⟨hu, hf⟩]
         · rw [if_pos hu, if_neg hf, if_neg (fun h => hf h.2)]
       · rw [if_neg hu, if_neg (fun h => hu h.1)]
     rw [e3, Finset.sum_add_distrib, Finset.sum_add_distrib, Finset.sum_add_distrib,
       ← Finset.mul_sum, ← Finset.mul_sum, ← Finset.mul_sum,
-      sum_fib_split81 m (fun d => (d : ℤ)), sum_fib_split81 m (fun _ => 1), hfsum,
-      sum_last_eq_first81]
+      q11 m (fun d => (d : ℤ)), q11 m (fun _ => 1), hfsum,
+      q23]
     ring
   rw [part1, part0]
   ring
 
 /-- Pure algebraic elimination for the Lucas cube Zagreb sequence. -/
-theorem luc_moments_rec81 (A0 B0 A1 B1 A2 B2 : ℕ → ℤ)
+theorem q26 (A0 B0 A1 B1 A2 B2 : ℕ → ℤ)
     (h00 : A0 0 = 1) (hb01 : B0 1 = 1)
     (hA0 : ∀ m, A0 (m + 1) = A0 m + B0 m)
     (hB0 : ∀ m, B0 (m + 2) = A0 m + B0 m)
@@ -986,8 +986,8 @@ theorem luc_moments_rec81 (A0 B0 A1 B1 A2 B2 : ℕ → ℤ)
   have u0 := eT0 m
   linarith
 
-theorem a_one81 : a 1 = 0 := by decide
-theorem a_two81 : a 2 = 6 := by decide
+theorem q40 : a 1 = 0 := by decide
+theorem q41 : a 2 = 6 := by decide
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a307181.main := by
   obtain ⟨A0, hA0def⟩ : ∃ g : ℕ → ℤ, ∀ n, g n = SA81 n (fun _ => 1) := ⟨_, fun _ => rfl⟩
@@ -1004,42 +1004,42 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a307181.main := by
     intro n c f; unfold SA81; exact (Finset.mul_sum _ _ _).symm
   have hSB_mul : ∀ n (c : ℤ) (f : ℕ → ℤ), SB81 n (fun d => c * f d) = c * SB81 n f := by
     intro n c f; unfold SB81; exact (Finset.mul_sum _ _ _).symm
-  have hA0_0 : A0 0 = 1 := by rw [hA0def, SA81_zero]
-  have hB0_0 : B0 0 = 0 := by rw [hB0def, SB81_zero]
-  have hB0_1 : B0 1 = 1 := by rw [hB0def, SB81_one]
-  have hA1_0 : A1 0 = 0 := by rw [hA1def, SA81_zero]; norm_num
-  have hB1_0 : B1 0 = 0 := by rw [hB1def, SB81_zero]
-  have hB1_1 : B1 1 = 1 := by rw [hB1def, SB81_one]; norm_num
-  have hA2_0 : A2 0 = 0 := by rw [hA2def, SA81_zero]; norm_num
-  have hB2_0 : B2 0 = 0 := by rw [hB2def, SB81_zero]
-  have hB2_1 : B2 1 = 1 := by rw [hB2def, SB81_one]; norm_num
+  have hA0_0 : A0 0 = 1 := by rw [hA0def, q34]
+  have hB0_0 : B0 0 = 0 := by rw [hB0def, q31]
+  have hB0_1 : B0 1 = 1 := by rw [hB0def, q37]
+  have hA1_0 : A1 0 = 0 := by rw [hA1def, q34]; norm_num
+  have hB1_0 : B1 0 = 0 := by rw [hB1def, q31]
+  have hB1_1 : B1 1 = 1 := by rw [hB1def, q37]; norm_num
+  have hA2_0 : A2 0 = 0 := by rw [hA2def, q34]; norm_num
+  have hB2_0 : B2 0 = 0 := by rw [hB2def, q31]
+  have hB2_1 : B2 1 = 1 := by rw [hB2def, q37]; norm_num
   have hA0 : ∀ m, A0 (m + 1) = A0 m + B0 m := by
-    intro m; rw [hA0def, SA81_succ, ← hA0def, ← hB0def]
+    intro m; rw [hA0def, q30, ← hA0def, ← hB0def]
   have hB0 : ∀ m, B0 (m + 2) = A0 m + B0 m := by
-    intro m; rw [hB0def, SB81_succ_succ, ← hA0def, ← hB0def]
+    intro m; rw [hB0def, q18, ← hA0def, ← hB0def]
   have hA1 : ∀ m, A1 (m + 1) = A1 m + A0 m + B1 m := by
     intro m
-    rw [hA1def, SA81_succ]
+    rw [hA1def, q30]
     have e : (fun d : ℕ => ((d + 1 : ℕ) : ℤ)) = (fun d : ℕ => (d : ℤ) + 1) := by
       funext d; push_cast; rfl
     rw [e, hSA_add, ← hA1def, ← hA0def, ← hB1def]
   have hB1 : ∀ m, B1 (m + 2) = A1 m + A0 m + B1 m + B0 m := by
     intro m
-    rw [hB1def, SB81_succ_succ]
+    rw [hB1def, q18]
     have e : (fun d : ℕ => ((d + 1 : ℕ) : ℤ)) = (fun d : ℕ => (d : ℤ) + 1) := by
       funext d; push_cast; rfl
     rw [e, hSA_add, hSB_add, ← hA1def, ← hA0def, ← hB1def, ← hB0def]
     ring
   have hA2 : ∀ m, A2 (m + 1) = A2 m + 2 * A1 m + A0 m + B2 m := by
     intro m
-    rw [hA2def, SA81_succ]
+    rw [hA2def, q30]
     have e : (fun d : ℕ => ((d + 1 : ℕ) : ℤ) ^ 2) =
         (fun d : ℕ => ((d : ℤ) ^ 2 + 2 * (d : ℤ)) + 1) := by
       funext d; push_cast; ring
     rw [e, hSA_add, hSA_add, hSA_mul, ← hA2def, ← hA1def, ← hA0def, ← hB2def]
   have hB2 : ∀ m, B2 (m + 2) = A2 m + 2 * A1 m + A0 m + B2 m + 2 * B1 m + B0 m := by
     intro m
-    rw [hB2def, SB81_succ_succ]
+    rw [hB2def, q18]
     have e : (fun d : ℕ => ((d + 1 : ℕ) : ℤ) ^ 2) =
         (fun d : ℕ => ((d : ℤ) ^ 2 + 2 * (d : ℤ)) + 1) := by
       funext d; push_cast; ring
@@ -1051,11 +1051,11 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a307181.main := by
       (A2 (m + 2) + B2 (m + 2)) + (A2 m + B2 m) + 4 * (A1 m + B1 m) +
         4 * A0 m + 2 * (A0 m + B0 m) := by
     intro m
-    rw [← hb, lucas_miracle81 m, ← hA2def, ← hB2def, ← hA1def, ← hB1def, ← hA0def, ← hB0def,
+    rw [← hb, q33 m, ← hA2def, ← hB2def, ← hA1def, ← hB1def, ← hA0def, ← hB0def,
       ← hA2def m, ← hB2def m]
   have hrec : ∀ m, b (m + 9) = 3 * b (m + 8) - 5 * b (m + 6) + 3 * b (m + 4) + b (m + 3) := by
     intro m
-    have h := luc_moments_rec81 A0 B0 A1 B1 A2 B2 hA0_0 hB0_1 hA0 hB0 hA1 hB1 hA2 hB2 m
+    have h := q26 A0 B0 A1 B1 A2 B2 hA0_0 hB0_1 hA0 hB0 hA1 hB1 hA2 hB2 m
     dsimp only at h
     rw [show m + 9 = (m + 6) + 3 by omega, show m + 8 = (m + 5) + 3 by omega,
       show m + 6 = (m + 3) + 3 by omega, show m + 4 = (m + 1) + 3 by omega,
@@ -1097,8 +1097,8 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a307181.main := by
   have hB2_6 : B2 6 = 102 := by have := hB2 4; linarith
   have hA2_7 : A2 7 = 401 := by have := hA2 6; linarith
   have hB2_7 : B2 7 = 225 := by have := hB2 5; linarith
-  have vb1 : b 1 = 0 := by rw [← hb, a_one81]; rfl
-  have vb2 : b 2 = 6 := by rw [← hb, a_two81]; rfl
+  have vb1 : b 1 = 0 := by rw [← hb, q40]; rfl
+  have vb2 : b 2 = 6 := by rw [← hb, q41]; rfl
   have vb3 : b 3 = 12 := by have := hmir 0; linarith
   have vb4 : b 4 = 40 := by have := hmir 1; linarith
   have vb5 : b 5 = 90 := by have := hmir 2; linarith
