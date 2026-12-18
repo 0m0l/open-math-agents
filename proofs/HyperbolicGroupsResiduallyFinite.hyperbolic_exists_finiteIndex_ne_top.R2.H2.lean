@@ -1,5 +1,18 @@
 import OMAReductions.R_HyperbolicGroupsResiduallyFinite_hyperbolic_exists_finiteIndex_ne_top_R2
 import Mathlib
+open Bool renaming false_eq_true → 𝓎,cond_false → 𝔳
+open Finset renaming univ → 𝒡,mem_univ → 𝒦,range → 𝒪,sum_congr → 𝒭,mem_range → 𝒱,sum_le_sum → 𝒸,mem_filter → 𝓂,sum_fiberwise_of_maps_to → 𝓆,sum_const → 𝓊,card_univ → 𝓙,mem_image → 𝓠,abs_sum_le_sum_abs → 𝓱,ne_of_mem_erase → 𝓽,sum_range_succ → 𝔀,sum_range_add → 𝔁,add_sum_erase → 𝔂,card_image_of_injective → 𝔊,sum_nbij → 𝔍,Ico → 𝔐,mem_coe → 𝔑,card_erase_of_mem → 𝔔,sum_add_distrib → 𝔜,sum_range_one → 𝔤,mem_Ico → 𝔵
+open Fintype renaming card → 𝒝,card_congr → 𝒾,ofFinite → 𝓜,card_subtype_compl → 𝓰,card_fin → 𝓷,card_subtype_le → 𝔖,card_pos_iff → 𝔣,card_unique → 𝔦,sum_equiv → 𝔬,card_sum → 𝔯,card_coe → 𝔰
+open Function renaming minimalPeriod → 𝒜,Involutive → 𝒞,Injective → 𝒥,iterate_injOn_Iio_minimalPeriod → 𝒹,iterate_minimalPeriod → 𝓋,IsPeriodicPt → 𝓛,Surjective → 𝔄,comp_def → 𝔇,LeftInverse → 𝔢
+open Function.Embedding renaming coeFn_mk → 𝓒
+open Function.IsPeriodicPt renaming minimalPeriod_le → 𝔃
+open Group renaming Generators → 𝒤
+open List renaming getElem_ofFn → 𝒠,length_ofFn → 𝒣,ofFn → 𝒨,length_cons → 𝒯,ext_getElem → 𝒰,getElem_cons_succ → 𝒴,formPerm_apply_mem_of_mem → 𝒵,formPerm_apply_lt_getElem → 𝒶,prod_cons → 𝒷,rotate_append_length_eq → 𝒻,prod_append → 𝒼,length_pos_of_ne_nil → 𝒿,getElem_append_right → 𝓀,map_append → 𝓁,take_succ_eq_append_getElem → 𝓃,map_cons → 𝓄,getElem_append_left → 𝓅,mem_map_of_mem → 𝓇,getElem_mem → 𝓉,nodup_cons → 𝓏,mem_cons → 𝓐,getElem_pmap → 𝓑,mem_cons_of_mem → 𝓔,length_pmap → 𝓗,getElem_map → 𝓘,length_map → 𝓚,sum_cons → 𝓡,mem_pmap → 𝓢,formPerm_apply_of_notMem → 𝓥,take_succ_cons → 𝓧,prod_singleton → 𝓨,getElem_rotate → 𝓩,getElem_of_mem → 𝓪,formPerm_apply_getLast → 𝓫,ofFn_succ → 𝓬,length_rotate → 𝓭,length_append → 𝓮,length_drop → 𝓵,cons_append → 𝓶,mem_map → 𝓺,isChain_singleton → 𝓻,getElem_cons_zero → 𝓼,mem_append → 𝓾,rotate_cons_succ → 𝓿,mem_reverse → 𝔈,cons_ne_nil → 𝔉,sum_append → 𝔋,mem_rotate → 𝔌,toFinset_card_of_nodup → 𝔏,map_ofFn → 𝔓,formPerm_cons_cons → 𝔕,take_of_length_le → 𝔚,isChain_cons_cons → 𝔛,prod_inv_reverse → 𝔝,getElem_reverse → 𝔡,length_reverse → 𝔥,map_singleton → 𝔧,append_of_mem → 𝔨,mem_toFinset → 𝔪,getElem_drop → 𝔫,map_reverse → 𝔭,isChain_nil → 𝔮,nil_append → 𝔲,take_zero → 𝔴
+open List.Nodup renaming of_map → 𝓲,getElem_inj_iff → 𝔒
+open Monoid.CoprodI renaming of → 𝒩,Word → 𝓦,induction_on → 𝔎
+open Nat renaming card_eq_fintype_card → 𝒢,zero_le → 𝒲,cast_nonneg → 𝒳,strong_induction_on → 𝒺,card_congr → 𝒽,card → 𝓈,mod_lt → 𝓌,sub_zero → 𝓍,sub_le → 𝓓,mod_eq_of_lt → 𝓖,exists_eq_succ_of_ne_zero → 𝓣,add_assoc → 𝓳,sub_sub_self → 𝓴,add_zero → 𝓹,ceil → 𝔅,mod_self → 𝔆,sub_self → 𝔗,mul_succ → 𝔘,add_comm → 𝔙,one_pos → 𝔞,add_mod → 𝔟,add_sub_of_le → 𝔩,mod_add_div → 𝔱
+open Set renaming range → 𝒬
+
 
 /-!
 # Small cancellation over free products of hyperbolic groups
@@ -50,30 +63,30 @@ namespace PermCycles
 open scoped Classical
 variable {A : Type*} [Fintype A]
 abbrev Cycles (f : Perm A) := Quotient (Perm.SameCycle.setoid f)
-noncomputable instance (f : Perm A) : Fintype (Cycles f) := Fintype.ofFinite _
+noncomputable instance (f : Perm A) : Fintype (Cycles f) := 𝓜 _
 def cl (f : Perm A) (a : A) : Cycles f := Quotient.mk _ a
 omit [Fintype A] in
 theorem cl_eq_iff (f : Perm A) (a b : A) :
     cl f a = cl f b ↔ f.SameCycle a b := Quotient.eq
 omit [Fintype A] in
-theorem cl_surjective (f : Perm A) : Function.Surjective (cl f) := Quotient.mk_surjective
+theorem cl_surjective (f : Perm A) : 𝔄 (cl f) := Quotient.mk_surjective
 noncomputable def orbit (f : Perm A) (a : A) : Finset A := by
   classical
-  exact Finset.univ.filter (f.SameCycle a)
+  exact 𝒡.filter (f.SameCycle a)
 theorem mem_orbit (f : Perm A) (a b : A) : b ∈ orbit f a ↔ f.SameCycle a b := by
   classical
   simp [orbit]
 theorem orbit_eq_image (f : Perm A) (a : A) {n : ℕ} (hn : 0 < n)
     (hp : (f^n) a = a) :
-    orbit f a = Finset.univ.image (fun i : Fin n => (f^i.val) a) := by
+    orbit f a = 𝒡.image (fun i : Fin n => (f^i.val) a) := by
   classical
   ext b
-  rw [mem_orbit,Finset.mem_image]
+  rw [mem_orbit,𝓠]
   constructor
   · intro hb
     obtain ⟨k,hk⟩ := hb.exists_nat_pow_eq
-    refine ⟨⟨k % n,Nat.mod_lt _ hn⟩,Finset.mem_univ _,?_⟩
-    have hp' : Function.IsPeriodicPt (f : A → A) n a := by
+    refine ⟨⟨k % n,𝓌 _ hn⟩,𝒦 _,?_⟩
+    have hp' : 𝓛 (f : A → A) n a := by
       change f^[n] a = a
       simpa only [← Perm.coe_pow] using hp
     calc
@@ -83,11 +96,10 @@ theorem orbit_eq_image (f : Perm A) (a : A) {n : ℕ} (hn : 0 < n)
   · rintro ⟨⟨k,hk⟩,_,rfl⟩
     exact (Perm.sameCycle_pow_right).mpr (Perm.SameCycle.refl f a)
 theorem orbit_card_of_period (f : Perm A) (a : A) {n : ℕ} (hn : 0 < n)
-    (hp : (f^n) a = a) (hinj : Function.Injective (fun i : Fin n => (f^i.val) a)) :
+    (hp : (f^n) a = a) (hinj : 𝒥 (fun i : Fin n => (f^i.val) a)) :
     (orbit f a).card = n := by
   classical
-  rw [orbit_eq_image f a hn hp,Finset.card_image_of_injective _ hinj,Finset.card_univ,
-    Fintype.card_fin]
+  rw [orbit_eq_image f a hn hp,𝔊 _ hinj,𝓙, 𝓷]
 noncomputable def fiberOrbitEquiv (f : Perm A) (a : A) :
     {b : A // cl f b = cl f a} ≃ (orbit f a) where
   toFun b := ⟨b, by simpa only [mem_orbit] using (cl_eq_iff f b a).mp b.property |>.symm⟩
@@ -95,24 +107,24 @@ noncomputable def fiberOrbitEquiv (f : Perm A) (a : A) :
   left_inv _ := rfl
   right_inv _ := rfl
 theorem card_fiber (f : Perm A) (a : A) :
-    Fintype.card {b : A // cl f b = cl f a} = (orbit f a).card := by
+    𝒝 {b : A // cl f b = cl f a} = (orbit f a).card := by
   classical
-  simpa only [Fintype.card_coe] using Fintype.card_congr (fiberOrbitEquiv f a)
+  simpa only [𝔰] using 𝒾 (fiberOrbitEquiv f a)
 theorem sum_card_fibers (f : Perm A) :
-    (∑ c : Cycles f, Fintype.card {a : A // cl f a = c}) = Fintype.card A := by
+    (∑ c : Cycles f, 𝒝 {a : A // cl f a = c}) = 𝒝 A := by
   classical
   rw [← Fintype.card_sigma]
-  exact Fintype.card_congr (Equiv.sigmaFiberEquiv (cl f))
+  exact 𝒾 (Equiv.sigmaFiberEquiv (cl f))
 theorem card_eq_mul_cycles (f : Perm A) (n : ℕ)
     (h : ∀ a, (orbit f a).card = n) :
-    Fintype.card A = n * Fintype.card (Cycles f) := by
+    𝒝 A = n * 𝒝 (Cycles f) := by
   classical
   rw [← sum_card_fibers f]
-  have hf (c : Cycles f) : Fintype.card {a : A // cl f a = c} = n := by
+  have hf (c : Cycles f) : 𝒝 {a : A // cl f a = c} = n := by
     obtain ⟨a,rfl⟩ := cl_surjective f c
     rw [card_fiber f a,h a]
   simp [hf,mul_comm]
-theorem orbit_card_involution (f : Perm A) (h : Function.Involutive f)
+theorem orbit_card_involution (f : Perm A) (h : 𝒞 f)
     (hne : ∀ a, f a ≠ a) (a : A) : (orbit f a).card = 2 := by
   apply orbit_card_of_period f a (by omega : 0 < 2)
   · simpa [pow_two] using h a
@@ -141,15 +153,15 @@ theorem orbit_card_three (f : Perm A) (a : A) (hp : (f^3) a = a)
     exact False.elim (hne (f.injective hx))
   · rfl
 theorem minimalPeriod_pos (f : Perm A) (a : A) :
-    0 < Function.minimalPeriod (f : A → A) a :=
+    0 < 𝒜 (f : A → A) a :=
   Function.minimalPeriod_pos_of_mem_periodicPts (f.injective.mem_periodicPts a)
 theorem orbit_card_eq_minimalPeriod (f : Perm A) (a : A) :
-    (orbit f a).card = Function.minimalPeriod (f : A → A) a := by
+    (orbit f a).card = 𝒜 (f : A → A) a := by
   apply orbit_card_of_period f a (minimalPeriod_pos f a)
-  · exact Function.iterate_minimalPeriod
+  · exact 𝓋
   · intro i j hij
     apply Fin.ext
-    exact Function.iterate_injOn_Iio_minimalPeriod i.isLt j.isLt hij
+    exact 𝒹 i.isLt j.isLt hij
 omit [Fintype A] in
 theorem cl_apply (f : Perm A) (a : A) : cl f (f a) = cl f a :=
   (cl_eq_iff f _ _).mpr ((Perm.sameCycle_apply_left).mpr (Perm.SameCycle.refl f a))
@@ -175,12 +187,12 @@ theorem descend_cl {B : Type*} (f : Perm A) (q : A → B)
 theorem swap_merges (f : Perm A) {a b : A} (hab : ¬ f.SameCycle a b) :
     (Equiv.swap a b * f).SameCycle a b := by
   let g := Equiv.swap a b * f
-  let n := Function.minimalPeriod (f : A → A) a
+  let n := 𝒜 (f : A → A) a
   have hn : 0 < n := minimalPeriod_pos f a
-  have ha : (f^n) a = a := Function.iterate_minimalPeriod
+  have ha : (f^n) a = a := 𝓋
   have hnfix (k : ℕ) (hk : 0 < k) (hkn : k < n) : (f^k) a ≠ a := by
     intro he
-    have hij := Function.iterate_injOn_Iio_minimalPeriod (f := (f : A → A))
+    have hij := 𝒹 (f := (f : A → A))
       (x := a) hkn hn he
     omega
   have hnb (k : ℕ) : (f^k) a ≠ b := by
@@ -197,7 +209,7 @@ theorem swap_merges (f : Perm A) {a b : A} (hab : ¬ f.SameCycle a b) :
       · simpa only [pow_succ',Perm.mul_apply] using hnfix (k+1) (by omega) hk
       · simpa only [pow_succ',Perm.mul_apply] using hnb (k+1)
   have hg : (g^n) a = b := by
-    obtain ⟨k,hk⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : n ≠ 0)
+    obtain ⟨k,hk⟩ := 𝓣 (by omega : n ≠ 0)
     rw [hk,pow_succ',Perm.mul_apply,hm k (by omega)]
     change Equiv.swap a b (f ((f^k) a)) = b
     have hh : f ((f^k) a) = a := by simpa only [hk,pow_succ',Perm.mul_apply] using ha
@@ -221,15 +233,15 @@ theorem old_cycles_of_swap_merged (f : Perm A) (a b : A)
     · simpa only [Equiv.swap_apply_of_ne_of_ne ha hb] using hz
   exact (cl_eq_iff g x y).mp (invariant_sameCycle f (cl g) step hxy)
 theorem card_subtype_ne_add_one {C : Type*} [Fintype C] (c : C) :
-    Nat.card {x : C // x ≠ c} + 1 = Fintype.card C := by
+    𝓈 {x : C // x ≠ c} + 1 = 𝒝 C := by
   classical
-  have he : Finset.univ.filter (fun x : C => x ≠ c) = Finset.univ.erase c := by
+  have he : 𝒡.filter (fun x : C => x ≠ c) = 𝒡.erase c := by
     ext x
     simp
-  rw [Nat.card_eq_fintype_card,Fintype.card_subtype,he]
-  simpa only [Finset.card_univ] using Finset.card_erase_add_one (Finset.mem_univ c)
+  rw [𝒢,Fintype.card_subtype,he]
+  simpa only [𝓙] using Finset.card_erase_add_one (𝒦 c)
 theorem cycles_card_swap_of_not_same (f : Perm A) {a b : A} (hab : ¬ f.SameCycle a b) :
-    Fintype.card (Cycles (Equiv.swap a b * f)) + 1 = Fintype.card (Cycles f) := by
+    𝒝 (Cycles (Equiv.swap a b * f)) + 1 = 𝒝 (Cycles f) := by
   let g := Equiv.swap a b * f
   have hm : g.SameCycle a b := swap_merges f hab
   have hc : cl f a ≠ cl f b := fun h => hab ((cl_eq_iff f a b).mp h)
@@ -260,11 +272,11 @@ theorem cycles_card_swap_of_not_same (f : Perm A) {a b : A} (hab : ¬ f.SameCycl
     by_cases h : c = cl f b
     · simpa [collapse,h] using hj
     · simp only [collapse,if_neg h]
-  have hleft : Function.LeftInverse (fun c => j c.val) Q := by
+  have hleft : 𝔢 (fun c => j c.val) Q := by
     intro c
     induction c using Quotient.inductionOn with
     | h x => exact hjc (cl f x)
-  have hsurj : Function.Surjective Q := by
+  have hsurj : 𝔄 Q := by
     intro c
     obtain ⟨x,hx⟩ := cl_surjective f c.val
     refine ⟨cl g x,?_⟩
@@ -272,17 +284,17 @@ theorem cycles_card_swap_of_not_same (f : Perm A) {a b : A} (hab : ¬ f.SameCycl
     change collapse (cl f x) = c.val
     rw [hx]
     simp only [collapse,if_neg c.property]
-  have hcard := Fintype.card_congr (Equiv.ofBijective Q ⟨hleft.injective,hsurj⟩)
+  have hcard := 𝒾 (Equiv.ofBijective Q ⟨hleft.injective,hsurj⟩)
   rw [hcard]
-  rw [← Nat.card_eq_fintype_card]
+  rw [← 𝒢]
   exact card_subtype_ne_add_one (cl f b)
 theorem swap_splits (f : Perm A) {a b : A} (hne : a ≠ b) (hab : f.SameCycle a b) :
     ¬ (Equiv.swap a b * f).SameCycle a b := by
-  let n := Function.minimalPeriod (f : A → A) a
+  let n := 𝒜 (f : A → A) a
   have hn : 0 < n := minimalPeriod_pos f a
-  have hp : (f^n) a = a := Function.iterate_minimalPeriod
+  have hp : (f^n) a = a := 𝓋
   have hb : b ∈ orbit f a := (mem_orbit f a b).mpr hab
-  rw [orbit_eq_image f a hn hp,Finset.mem_image] at hb
+  rw [orbit_eq_image f a hn hp,𝓠] at hb
   obtain ⟨⟨k,hkn⟩,_,hk⟩ := hb
   have hk0 : 0 < k := by
     by_contra hh
@@ -292,12 +304,12 @@ theorem swap_splits (f : Perm A) {a b : A} (hne : a ≠ b) (hab : f.SameCycle a 
   have hfb (j : ℕ) (hjk : j < k) : (f^j) a ≠ b := by
     intro hj
     have he : (f^j) a = (f^k) a := hj.trans hk.symm
-    have hinj := Function.iterate_injOn_Iio_minimalPeriod (f := (f : A → A))
+    have hinj := 𝒹 (f := (f : A → A))
       (x := a) (by omega : j < n) hkn he
     omega
   have hfa (j : ℕ) (hj : 0 < j) (hjk : j < k) : (f^j) a ≠ a := by
     intro he
-    have hinj := Function.iterate_injOn_Iio_minimalPeriod (f := (f : A → A))
+    have hinj := 𝒹 (f := (f : A → A))
       (x := a) (by omega : j < n) hn he
     omega
   let g := Equiv.swap a b * f
@@ -311,19 +323,19 @@ theorem swap_splits (f : Perm A) {a b : A} (hne : a ≠ b) (hab : f.SameCycle a 
       · simpa only [pow_succ',Perm.mul_apply] using hfa (j+1) (by omega) hjk
       · simpa only [pow_succ',Perm.mul_apply] using hfb (j+1) hjk
   have hgk : (g^k) a = a := by
-    obtain ⟨j,rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : k ≠ 0)
+    obtain ⟨j,rfl⟩ := 𝓣 (by omega : k ≠ 0)
     rw [pow_succ',Perm.mul_apply,hgf j (by omega)]
     change Equiv.swap a b (f ((f^j) a)) = a
     have hh : f ((f^j) a) = b := by simpa only [pow_succ',Perm.mul_apply] using hk
     rw [hh,Equiv.swap_apply_right]
   intro hgab
   have hmem := (mem_orbit g a b).mpr hgab
-  rw [orbit_eq_image g a hk0 hgk,Finset.mem_image] at hmem
+  rw [orbit_eq_image g a hk0 hgk,𝓠] at hmem
   obtain ⟨⟨j,hjk⟩,_,hj⟩ := hmem
   exact hfb j hjk ((hgf j hjk).symm.trans hj)
 theorem cycles_card_swap_of_same (f : Perm A) {a b : A} (hne : a ≠ b)
     (hab : f.SameCycle a b) :
-    Fintype.card (Cycles (Equiv.swap a b * f)) = Fintype.card (Cycles f) + 1 := by
+    𝒝 (Cycles (Equiv.swap a b * f)) = 𝒝 (Cycles f) + 1 := by
   have h := cycles_card_swap_of_not_same (Equiv.swap a b * f) (swap_splits f hne hab)
   have he : Equiv.swap a b * (Equiv.swap a b * f) = f := by
     rw [← mul_assoc,Equiv.swap_mul_self,one_mul]
@@ -354,9 +366,9 @@ omit [Fintype A] in
 theorem joinPair_eq_of_rel (s : Setoid A) {a b : A} (hab : s a b) :
     joinPair s a b = s := le_antisymm (joinPair_le le_rfl hab) (le_joinPair s a b)
 theorem card_joinPair (s : Setoid A) {a b : A} (hab : ¬ s a b) :
-    Nat.card (Quotient (joinPair s a b)) + 1 = Nat.card (Quotient s) := by
-  let : Fintype (Quotient s) := Fintype.ofFinite _
-  let : Fintype (Quotient (joinPair s a b)) := Fintype.ofFinite _
+    𝓈 (Quotient (joinPair s a b)) + 1 = 𝓈 (Quotient s) := by
+  let : Fintype (Quotient s) := 𝓜 _
+  let : Fintype (Quotient (joinPair s a b)) := 𝓜 _
   let c : A → Quotient s := Quotient.mk s
   have hc : c a ≠ c b := fun h => hab (Quotient.exact h)
   let collapse : Quotient s → Quotient s := fun v => if v = c b then c a else v
@@ -382,11 +394,11 @@ theorem card_joinPair (s : Setoid A) {a b : A} (hab : ¬ s a b) :
     by_cases h : v = c b
     · simpa [collapse,h] using hj
     · simp only [collapse,if_neg h]
-  have hleft : Function.LeftInverse (fun v => j v.val) Q := by
+  have hleft : 𝔢 (fun v => j v.val) Q := by
     intro v
     induction v using Quotient.inductionOn with
     | h x => exact hjc (c x)
-  have hsurj : Function.Surjective Q := by
+  have hsurj : 𝔄 Q := by
     intro v
     obtain ⟨x,hx⟩ := Quotient.mk_surjective v.val
     refine ⟨Quotient.mk _ x,?_⟩
@@ -394,12 +406,12 @@ theorem card_joinPair (s : Setoid A) {a b : A} (hab : ¬ s a b) :
     change collapse (c x) = v.val
     rw [show c x = v.val from hx]
     simp only [collapse,if_neg v.property]
-  rw [Nat.card_congr (Equiv.ofBijective Q ⟨hleft.injective,hsurj⟩)]
-  simpa only [Nat.card_eq_fintype_card] using card_subtype_ne_add_one (c b)
+  rw [𝒽 (Equiv.ofBijective Q ⟨hleft.injective,hsurj⟩)]
+  simpa only [𝒢] using card_subtype_ne_add_one (c b)
 abbrev components (f g : Perm A) : Setoid A :=
   Perm.SameCycle.setoid f ⊔ Perm.SameCycle.setoid g
-noncomputable def cycleCount (f : Perm A) : ℕ := Nat.card (Cycles f)
-noncomputable def componentCount (f g : Perm A) : ℕ := Nat.card (Quotient (components f g))
+noncomputable def cycleCount (f : Perm A) : ℕ := 𝓈 (Cycles f)
+noncomputable def componentCount (f g : Perm A) : ℕ := 𝓈 (Quotient (components f g))
 theorem sameCycle_le_of_step (f : Perm A) (s : Setoid A) (h : ∀ a, s a (f a)) :
     Perm.SameCycle.setoid f ≤ s := by
   intro x y hxy
@@ -450,12 +462,12 @@ theorem components_swap_of_not_same (f g : Perm A) {a b : A}
       · exact le_sup_right
     · exact (show Perm.SameCycle.setoid (Equiv.swap a b * f) ≤
         components (Equiv.swap a b * f) g from le_sup_left) (swap_merges f hab)
-theorem cycleCount_one : cycleCount (1 : Perm A) = Fintype.card A := by
-  have hinj : Function.Injective (cl (1 : Perm A)) := by
+theorem cycleCount_one : cycleCount (1 : Perm A) = 𝒝 A := by
+  have hinj : 𝒥 (cl (1 : Perm A)) := by
     intro x y h
     exact Perm.sameCycle_one.mp ((cl_eq_iff 1 x y).mp h)
-  have hh := Nat.card_congr (Equiv.ofBijective (cl (1 : Perm A)) ⟨hinj,cl_surjective 1⟩)
-  simpa only [cycleCount,Nat.card_eq_fintype_card] using hh.symm
+  have hh := 𝒽 (Equiv.ofBijective (cl (1 : Perm A)) ⟨hinj,cl_surjective 1⟩)
+  simpa only [cycleCount,𝒢] using hh.symm
 omit [Fintype A] in
 theorem components_one (g : Perm A) : components 1 g = Perm.SameCycle.setoid g := by
   apply sup_eq_right.mpr
@@ -468,7 +480,7 @@ theorem componentCount_one (g : Perm A) : componentCount 1 g = cycleCount g := b
   simp only [componentCount,components_one,cycleCount,Cycles]
 theorem cycleCount_swap_of_not_same (f : Perm A) {a b : A} (hab : ¬ f.SameCycle a b) :
     cycleCount (Equiv.swap a b * f) + 1 = cycleCount f := by
-  simpa only [cycleCount,Nat.card_eq_fintype_card] using cycles_card_swap_of_not_same f hab
+  simpa only [cycleCount,𝒢] using cycles_card_swap_of_not_same f hab
 theorem cycleCount_swap_le (f : Perm A) (a b : A) :
     cycleCount (Equiv.swap a b * f) ≤ cycleCount f + 1 := by
   by_cases h : a = b
@@ -479,14 +491,13 @@ theorem cycleCount_swap_le (f : Perm A) (a b : A) :
     omega
   by_cases hab : f.SameCycle a b
   · have hs := cycles_card_swap_of_same f h hab
-    simpa only [cycleCount,Nat.card_eq_fintype_card] using hs.le
+    simpa only [cycleCount,𝒢] using hs.le
   · have hs := cycleCount_swap_of_not_same f hab
     omega
 theorem euler_bound (f g : Perm A) :
-    cycleCount f + cycleCount g + cycleCount (f*g) ≤
-      Fintype.card A + 2 * componentCount f g := by
+    cycleCount f + cycleCount g + cycleCount (f*g) ≤ 𝒝 A + 2 * componentCount f g := by
   generalize hn : f.support.card = n
-  induction n using Nat.strong_induction_on generalizing f with
+  induction n using 𝒺 generalizing f with
   | h n ih =>
     by_cases hf : f = 1
     · subst f
@@ -604,7 +615,7 @@ theorem components_conjugate_swap (f g : Perm A) {a b : A}
 noncomputable def rePair (reverse : Perm A) (a b : A) : Perm A :=
   Equiv.swap (reverse a) b * reverse * Equiv.swap (reverse a) b
 omit [Fintype A] in
-theorem rePair_vertex (reverse face : Perm A) (hi : Function.Involutive reverse) (a b : A) :
+theorem rePair_vertex (reverse face : Perm A) (hi : 𝒞 reverse) (a b : A) :
     rePair reverse a b * face =
       Equiv.swap (reverse a) b * Equiv.swap a (reverse b) * (reverse * face) := by
   unfold rePair
@@ -617,14 +628,14 @@ theorem cycleCount_conj (f t : Perm A) : cycleCount (t*f*t⁻¹) = cycleCount f 
     intro x y
     change f.SameCycle x y ↔ (t*f*t⁻¹).SameCycle (t x) (t y)
     simp [Perm.sameCycle_conj])
-  exact (Nat.card_congr e).symm
+  exact (𝒽 e).symm
 omit [Fintype A] in
 theorem cycleCount_rePair (reverse : Perm A) (a b : A) :
     cycleCount (rePair reverse a b) = cycleCount reverse := by
   simpa only [rePair,Equiv.swap_inv] using cycleCount_conj reverse (Equiv.swap (reverse a) b)
 omit [Fintype A] in
-theorem rePair_involutive (reverse : Perm A) (hi : Function.Involutive reverse) (a b : A) :
-    Function.Involutive (rePair reverse a b) := by
+theorem rePair_involutive (reverse : Perm A) (hi : 𝒞 reverse) (a b : A) :
+    𝒞 (rePair reverse a b) := by
   intro z
   simp only [rePair,Perm.mul_apply,Equiv.swap_apply_self]
   rw [hi,Equiv.swap_apply_self]
@@ -656,10 +667,9 @@ theorem rePair_apply_reverse_a (reverse : Perm A) (hn : ∀ z, reverse z ≠ z) 
   simp only [rePair,Perm.mul_apply,Equiv.swap_apply_left]
   exact Equiv.swap_apply_of_ne_of_ne (reverse.injective.ne hab.symm) (hn b)
 def PlanarMap (reverse face : Perm A) : Prop :=
-  cycleCount reverse + cycleCount face + cycleCount (reverse*face) =
-    Fintype.card A + 2*componentCount reverse face
+  cycleCount reverse + cycleCount face + cycleCount (reverse*face) = 𝒝 A + 2*componentCount reverse face
 theorem planar_rePair {C : Type*} (reverse face : Perm A)
-    (hi : Function.Involutive reverse) (hn : ∀ z, reverse z ≠ z)
+    (hi : 𝒞 reverse) (hn : ∀ z, reverse z ≠ z)
     (color : A → C) (hcolor : ∀ z, color ((reverse*face) z) = color z)
     {a b : A} (hab : color a ≠ color b)
     (hleft : color (reverse a) = color b) (hright : color a = color (reverse b))
@@ -678,7 +688,7 @@ theorem planar_rePair {C : Type*} (reverse face : Perm A)
     (swap_sameCycle_away v color hcolor a (reverse b) (reverse a) b haway1 haway2).mpr hcycle
   have hsplit : cycleCount v' = cycleCount u + 1 := by
     have h := cycles_card_swap_of_same u hpair hucycle
-    simpa only [← hv',cycleCount,Nat.card_eq_fintype_card] using h
+    simpa only [← hv',cycleCount,𝒢] using h
   have hnab : a ≠ reverse b := by
     intro h
     apply hpair
@@ -687,7 +697,7 @@ theorem planar_rePair {C : Type*} (reverse face : Perm A)
     by_cases hc : v.SameCycle a (reverse b)
     · have hh := cycles_card_swap_of_same v hnab hc
       have hh' : cycleCount u = cycleCount v + 1 := by
-        simpa only [cycleCount,Nat.card_eq_fintype_card] using hh
+        simpa only [cycleCount,𝒢] using hh
       omega
     · have hh : cycleCount u + 1 = cycleCount v := cycleCount_swap_of_not_same v hc
       omega
@@ -703,12 +713,9 @@ theorem planar_rePair {C : Type*} (reverse face : Perm A)
       simp only [componentCount,hj,joinPair_eq_of_rel _ hc]
     have hbound := euler_bound r' face
     dsimp [PlanarMap] at hplanar ⊢
-    change cycleCount reverse + cycleCount face + cycleCount v =
-      Fintype.card A + 2*componentCount reverse face at hplanar
-    change cycleCount r' + cycleCount face + cycleCount v' ≤
-      Fintype.card A + 2*componentCount r' face at hbound
-    change cycleCount r' + cycleCount face + cycleCount v' =
-      Fintype.card A + 2*componentCount r' face
+    change cycleCount reverse + cycleCount face + cycleCount v = 𝒝 A + 2*componentCount reverse face at hplanar
+    change cycleCount r' + cycleCount face + cycleCount v' ≤ 𝒝 A + 2*componentCount r' face at hbound
+    change cycleCount r' + cycleCount face + cycleCount v' = 𝒝 A + 2*componentCount r' face
     omega
   · have hcomp : componentCount reverse face + 1 = componentCount r' face := by
       simpa only [componentCount,hj] using card_joinPair (components r' face) hc
@@ -740,10 +747,8 @@ theorem planar_rePair {C : Type*} (reverse face : Perm A)
     have hmerge := cycleCount_swap_of_not_same u hns
     rw [hret2] at hmerge
     dsimp [PlanarMap] at hplanar ⊢
-    change cycleCount reverse + cycleCount face + cycleCount v =
-      Fintype.card A + 2*componentCount reverse face at hplanar
-    change cycleCount r' + cycleCount face + cycleCount v' =
-      Fintype.card A + 2*componentCount r' face
+    change cycleCount reverse + cycleCount face + cycleCount v = 𝒝 A + 2*componentCount reverse face at hplanar
+    change cycleCount r' + cycleCount face + cycleCount v' = 𝒝 A + 2*componentCount r' face
     omega
 end Release075.PermCycles
 namespace Release075.PermCycles
@@ -759,15 +764,14 @@ theorem invariant_pred_sameCycle (f : Perm A) (p : A → Prop)
   | succ n ih => simpa only [pow_succ',Perm.mul_apply,hp] using ih
 theorem card_quotient_partition (s : Setoid A) (p : A → Prop)
     (hp : ∀ a b, s a b → (p a ↔ p b)) :
-    Nat.card (Quotient s) = Nat.card (Quotient (s.comap (Subtype.val : {a // p a} → A))) +
-      Nat.card (Quotient (s.comap (Subtype.val : {a // ¬p a} → A))) := by
+    𝓈 (Quotient s) = 𝓈 (Quotient (s.comap (Subtype.val : {a // p a} → A))) + 𝓈 (Quotient (s.comap (Subtype.val : {a // ¬p a} → A))) := by
   let q : Quotient s → Prop := Quotient.lift p (fun a b h => propext (hp a b h))
   let e₁ := Equiv.subtypeQuotientEquivQuotientSubtype p (s₁ := s)
     (s₂ := s.comap Subtype.val) q (fun _ => Iff.rfl) (fun _ _ => Iff.rfl)
   let e₂ := Equiv.subtypeQuotientEquivQuotientSubtype (fun a => ¬p a) (s₁ := s)
     (s₂ := s.comap Subtype.val) (fun a => ¬ q a) (fun _ => Iff.rfl) (fun _ _ => Iff.rfl)
-  rw [← Nat.card_congr e₁,← Nat.card_congr e₂,← Nat.card_sum]
-  exact (Nat.card_congr (Equiv.sumCompl q)).symm
+  rw [← 𝒽 e₁,← 𝒽 e₂,← Nat.card_sum]
+  exact (𝒽 (Equiv.sumCompl q)).symm
 theorem cycleCount_partition (f : Perm A) (p : A → Prop) (hp : ∀ a, p (f a) ↔ p a) :
     cycleCount f = cycleCount (f.subtypePerm hp) +
       cycleCount (f.subtypePerm (p := fun a => ¬p a) (fun a => not_congr (hp a))) := by
@@ -843,8 +847,8 @@ theorem PlanarMap.restrict {f g : Perm A} (h : PlanarMap f g) (p : A → Prop)
     ← Perm.subtypePerm_mul (p := fun a => ¬p a) f g (fun a => not_congr (hf a))
       (fun a => not_congr (hg a))] at hFG
   have hC := componentCount_partition f g p hf hg
-  have hA : Fintype.card A = Fintype.card {a // p a} + Fintype.card {a // ¬p a} := by
-    simpa only [Fintype.card_sum] using (Fintype.card_congr (Equiv.sumCompl p)).symm
+  have hA : 𝒝 A = 𝒝 {a // p a} + 𝒝 {a // ¬p a} := by
+    simpa only [𝔯] using (𝒾 (Equiv.sumCompl p)).symm
   have hB := euler_bound (f.subtypePerm (p := fun a => ¬p a) (fun a => not_congr (hf a)))
     (g.subtypePerm (p := fun a => ¬p a) (fun a => not_congr (hg a)))
   have hB' := euler_bound (f.subtypePerm hf) (g.subtypePerm hg)
@@ -873,8 +877,7 @@ theorem sameCycle_intertwine (f : Perm A) (g : Perm B) (e : A ≃ B)
     refine ⟨(n:ℤ),e.injective ?_⟩
     rwa [zpow_natCast,pow_intertwine f g e he]
 theorem cycleCount_intertwine (f : Perm A) (g : Perm B) (e : A ≃ B)
-    (he : ∀ a, e (f a) = g (e a)) : cycleCount f = cycleCount g :=
-  Nat.card_congr (Quotient.congr e (sameCycle_intertwine f g e he))
+    (he : ∀ a, e (f a) = g (e a)) : cycleCount f = cycleCount g := 𝒽 (Quotient.congr e (sameCycle_intertwine f g e he))
 omit [Fintype B] in
 theorem components_map (f g : Perm A) (f' g' : Perm B) (e : A → B)
     (hf : ∀ a, e (f a) = f' (e a)) (hg : ∀ a, e (g a) = g' (e a)) :
@@ -908,8 +911,7 @@ theorem components_intertwine (f g : Perm A) (f' g' : Perm B) (e : A ≃ B)
     simpa only [Setoid.comap_rel,e.symm_apply_apply] using hh
 theorem componentCount_intertwine (f g : Perm A) (f' g' : Perm B) (e : A ≃ B)
     (hf : ∀ a, e (f a) = f' (e a)) (hg : ∀ a, e (g a) = g' (e a)) :
-    componentCount f g = componentCount f' g' :=
-  Nat.card_congr (Quotient.congr e (components_intertwine f g f' g' e hf hg))
+    componentCount f g = componentCount f' g' := 𝒽 (Quotient.congr e (components_intertwine f g f' g' e hf hg))
 def leftPred : A ⊕ B → Prop := Sum.elim (fun _ => True) (fun _ => False)
 def leftEquiv : {z : A ⊕ B // leftPred z} ≃ A where
   toFun z := match z with
@@ -960,7 +962,7 @@ theorem PlanarMap.sum {f g : Perm A} {f' g' : Perm B}
     (h : PlanarMap f g) (h' : PlanarMap f' g') :
     PlanarMap (f.sumCongr f') (g.sumCongr g') := by
   unfold PlanarMap at *
-  rw [sum_mul,cycleCount_sum,cycleCount_sum,cycleCount_sum,componentCount_sum,Fintype.card_sum]
+  rw [sum_mul,cycleCount_sum,cycleCount_sum,cycleCount_sum,componentCount_sum,𝔯]
   omega
 end Release075.PermCycles
 end OAI
@@ -979,8 +981,7 @@ omit [Fintype A] in
 theorem componentCount_comm (f g : Perm A) : componentCount f g = componentCount g f := by
   simp only [componentCount,components_comm f g]
 theorem PlanarMap.symm {f g : Perm A} (h : PlanarMap f g) : PlanarMap g f := by
-  simpa only [PlanarMap,cycleCount_mul_comm g f,componentCount_comm g f,
-    Nat.add_comm (cycleCount g) (cycleCount f)] using h
+  simpa only [PlanarMap,cycleCount_mul_comm g f,componentCount_comm g f, 𝔙 (cycleCount g) (cycleCount f)] using h
 theorem PlanarMap.swap_left {f g : Perm A} (hp : PlanarMap f g) {a b : A}
     (hab : f.SameCycle a b) : PlanarMap (Equiv.swap a b * f) g := by
   by_cases he : a = b
@@ -990,7 +991,7 @@ theorem PlanarMap.swap_left {f g : Perm A} (hp : PlanarMap f g) {a b : A}
     rwa [one_mul]
   let f' := Equiv.swap a b * f
   have hc : cycleCount f' = cycleCount f + 1 := by
-    simpa only [cycleCount,Nat.card_eq_fintype_card] using cycles_card_swap_of_same f he hab
+    simpa only [cycleCount,𝒢] using cycles_card_swap_of_same f he hab
   have hns : ¬ f'.SameCycle a b := swap_splits f he hab
   have hret : Equiv.swap a b * f' = f := by
     dsimp [f']; rw [←mul_assoc,Equiv.swap_mul_self,one_mul]
@@ -1052,7 +1053,7 @@ open Equiv
 open scoped Classical
 variable {A : Type*} [Fintype A]
 omit [Fintype A] in
-theorem rePair_color {C : Type*} (r f : Perm A) (hi : Function.Involutive r)
+theorem rePair_color {C : Type*} (r f : Perm A) (hi : 𝒞 r)
     (color : A → C) (hc : ∀ z, color ((r*f) z) = color z) {a b : A}
     (hl : color (r a) = color b) (hr : color a = color (r b)) :
     ∀ z, color ((rePair r a b*f) z) = color z := by
@@ -1061,7 +1062,7 @@ theorem rePair_color {C : Type*} (r f : Perm A) (hi : Function.Involutive r)
   change color (Equiv.swap (r a) b (Equiv.swap a (r b) ((r*f) z))) = color z
   rw [color_swap color hl,color_swap color hr,hc]
 theorem planar_rePair_allow {C : Type*} (r f : Perm A)
-    (hi : Function.Involutive r) (hn : ∀ z, r z ≠ z)
+    (hi : 𝒞 r) (hn : ∀ z, r z ≠ z)
     (color : A → C) (hc : ∀ z, color ((r*f) z) = color z)
     {a b : A} (hab : color a ≠ color b)
     (hl : color (r a) = color b) (hr : color a = color (r b))
@@ -1076,7 +1077,7 @@ theorem planar_rePair_allow {C : Type*} (r f : Perm A)
     rwa [hr]
   · exact planar_rePair r f hi hn color hc hab hl hr h hcy hp
 omit [Fintype A] in
-theorem rePair_other_edge (r : Perm A) (hi : Function.Involutive r) {a b z : A}
+theorem rePair_other_edge (r : Perm A) (hi : 𝒞 r) {a b z : A}
     (hza : z ≠ a) (hzb : z ≠ b) (hra : r z ≠ a) (hrb : r z ≠ b) :
     rePair r a b z = r z := by
   have hzra : z ≠ r a := by intro h; apply hra; rw [h,hi]
@@ -1085,7 +1086,7 @@ theorem rePair_other_edge (r : Perm A) (hi : Function.Involutive r) {a b z : A}
 
 omit [Fintype A] in
 theorem range_invariant {B : Type*} (r : Perm A) (t : Perm B) (e : B → A)
-    (he : ∀ b, r (e b) = e (t b)) (a : A) : r a ∈ Set.range e ↔ a ∈ Set.range e := by
+    (he : ∀ b, r (e b) = e (t b)) (a : A) : r a ∈ 𝒬 e ↔ a ∈ 𝒬 e := by
   constructor
   · rintro ⟨b,hb⟩
     refine ⟨t⁻¹ b,r.injective ?_⟩
@@ -1108,9 +1109,9 @@ variable {A B : Type*} [Fintype A] [Fintype B]
 theorem cycleCount_delete_range (f : Perm A) (t : Perm B) (e : B ↪ A)
     (he : ∀ b, f (e b) = e (t b)) :
     cycleCount f = cycleCount t + cycleCount
-      (f.subtypePerm (p := fun a => a ∉ Set.range e)
+      (f.subtypePerm (p := fun a => a ∉ 𝒬 e)
         (fun a => not_congr (range_invariant f t e he a))) := by
-  have h := cycleCount_partition f (fun a => a ∈ Set.range e) (range_invariant f t e he)
+  have h := cycleCount_partition f (fun a => a ∈ 𝒬 e) (range_invariant f t e he)
   have hh : cycleCount t = cycleCount (f.subtypePerm (range_invariant f t e he)) := by
     apply cycleCount_intertwine t _ (Equiv.ofInjective e e.injective)
     intro b
@@ -1136,16 +1137,15 @@ theorem formPerm_append_cons (x y : A) (xs ys : List A) :
     (x :: xs ++ y :: ys).formPerm = (x :: xs).formPerm *
       Equiv.swap ((x::xs).getLast (by simp)) y * (y::ys).formPerm := by
   induction xs generalizing x with
-  | nil => simp only [List.cons_append,List.nil_append,List.formPerm_cons_cons,List.formPerm_singleton,
+  | nil => simp only [𝓶,𝔲,𝔕,List.formPerm_singleton,
       List.getLast_singleton,one_mul]
   | cons z xs ih =>
-    simpa only [List.cons_append,List.formPerm_cons_cons,List.getLast_cons_cons,mul_assoc] using
+    simpa only [𝓶,𝔕,List.getLast_cons_cons,mul_assoc] using
       congrArg (fun p : Perm A => Equiv.swap x z * p) (ih z)
 theorem formPerm_concat (x y : A) (xs ys : List A) (hy : y ∉ x::xs) :
     (x :: xs ++ y :: ys).formPerm =
       Equiv.swap x y * ((x::xs).formPerm * (y::ys).formPerm) := by
-  rw [formPerm_append_cons,Equiv.mul_swap_eq_swap_mul,
-    List.formPerm_apply_getLast,List.formPerm_apply_of_notMem hy,mul_assoc]
+  rw [formPerm_append_cons,Equiv.mul_swap_eq_swap_mul, 𝓫,𝓥 hy,mul_assoc]
 def IsBoundary (f : Perm A) (l : List A) : Prop :=
   l.Nodup ∧ ∀ a ∈ l, f a = l.formPerm a
 theorem IsBoundary.mem_iff {f : Perm A} {l : List A} (h : IsBoundary f l) (a : A) :
@@ -1160,7 +1160,7 @@ theorem IsBoundary.mem_iff {f : Perm A} {l : List A} (h : IsBoundary f l) (a : A
     rwa [f.injective he] at hb
   · intro ha
     rw [h.2 a ha]
-    exact List.formPerm_apply_mem_of_mem ha
+    exact 𝒵 ha
 theorem IsBoundary.not_mem_iff {f : Perm A} {l : List A} (h : IsBoundary f l) (a : A) :
     f a ∉ l ↔ a ∉ l := not_congr (h.mem_iff a)
 theorem formPerm_embedding {B : Type*} (e : A ↪ B) (l : List A) (a : A) :
@@ -1177,7 +1177,7 @@ theorem IsBoundary.conjugate {B : Type*} {f : Perm A} {g : Perm B} {l : List A}
     IsBoundary g (l.map e) := by
   refine ⟨h.1.map e.injective,?_⟩
   intro b hb
-  obtain ⟨a,ha,rfl⟩ := List.mem_map.mp hb
+  obtain ⟨a,ha,rfl⟩ := 𝓺.mp hb
   rw [he,h.2 a ha]
   exact (formPerm_embedding e l a).symm
 theorem IsBoundary.rotate {f : Perm A} {l : List A} (h : IsBoundary f l) (n : ℕ) :
@@ -1185,7 +1185,7 @@ theorem IsBoundary.rotate {f : Perm A} {l : List A} (h : IsBoundary f l) (n : �
   refine ⟨List.nodup_rotate.mpr h.1,?_⟩
   intro a ha
   rw [List.formPerm_rotate l h.1 n]
-  exact h.2 a (List.mem_rotate.mp ha)
+  exact h.2 a (𝔌.mp ha)
 end Release075
 namespace Release075.PermCycles
 open Equiv
@@ -1206,15 +1206,14 @@ theorem components_split_right_le (r f : Perm A) {a b : A}
   rw [hj]
   exact le_joinPair _ a b
 theorem fold_pair {C E : Type*} (r f : Perm A)
-    (hi : Function.Involutive r) (hn : ∀ a, r a ≠ a)
-    (label : A → E) (flip : E → E) (hflip : Function.Involutive flip)
+    (hi : 𝒞 r) (hn : ∀ a, r a ≠ a)
+    (label : A → E) (flip : E → E) (hflip : 𝒞 flip)
     (color : E → C) (hedge : ∀ e, color e ≠ color (flip e))
     (hl : ∀ a, label (r a) = flip (label a))
     (hc : ∀ a, color (label ((r*f) a)) = color (label a))
     (hp : PlanarMap r f) {a b : A} (hab : a ≠ b)
     (hf : f b = a) (he : label a = flip (label b)) :
-    ∃ r' f' : Perm A,
-      Function.Involutive r' ∧ (∀ z, r' z ≠ z) ∧ PlanarMap r' f' ∧
+    ∃ r' f' : Perm A, 𝒞 r' ∧ (∀ z, r' z ≠ z) ∧ PlanarMap r' f' ∧
       (∀ z, label (r' z) = flip (label z)) ∧
       (∀ z, color (label ((r'*f') z)) = color (label z)) ∧
       r' a = b ∧ r' b = a ∧ f' a = b ∧ f' b = a ∧
@@ -1275,7 +1274,7 @@ namespace Release075.PermCycles
 open Equiv
 open scoped Classical
 variable {A : Type*} [Fintype A]
-theorem PlanarMap.involution (r : Perm A) (h : Function.Involutive r) : PlanarMap r r := by
+theorem PlanarMap.involution (r : Perm A) (h : 𝒞 r) : PlanarMap r r := by
   have hr : r*r = 1 := Equiv.ext h
   have hc : componentCount r r = cycleCount r := by
     simp only [componentCount,components,sup_idem,cycleCount,Cycles]
@@ -1290,8 +1289,8 @@ open scoped Classical
 variable {A : Type*}
 theorem IsBoundary.step {f : Perm A} {l : List A} (h : IsBoundary f l)
     (n : ℕ) (hn : n+1 < l.length) : f l[n] = l[n+1] := by
-  rw [h.2 _ (List.getElem_mem _)]
-  exact List.formPerm_apply_lt_getElem l h.1 n hn
+  rw [h.2 _ (𝓉 _)]
+  exact 𝒶 l h.1 n hn
 theorem IsBoundary.erase_pair {f : Perm A} {a b : A} {l : List A}
     (h : IsBoundary f (b::a::l)) :
     IsBoundary (Equiv.swap b (f a)*f) l ∧
@@ -1305,17 +1304,17 @@ theorem IsBoundary.erase_pair {f : Perm A} {a b : A} {l : List A}
       have hfa : f a = c := h.step 1 (by simp)
       have hcb : c ∉ [b,a] := by
         have hh := h.1
-        simp only [List.nodup_cons,List.mem_cons] at hh ⊢
+        simp only [𝓏,𝓐] at hh ⊢
         tauto
       have hperm : (b::a::c::cs : List A).formPerm =
           Equiv.swap b c * (Equiv.swap b a * (c::cs).formPerm) := by
-        simpa only [List.formPerm_pair, List.cons_append, List.nil_append] using formPerm_concat b c [a] cs hcb
-      have hmem : (c::cs).formPerm z ∈ c::cs := List.formPerm_apply_mem_of_mem hz
+        simpa only [List.formPerm_pair, 𝓶, 𝔲] using formPerm_concat b c [a] cs hcb
+      have hmem : (c::cs).formPerm z ∈ c::cs := 𝒵 hz
       have hnb : (c::cs).formPerm z ≠ b := by
-        intro he; apply h.1.notMem; rw [←he]; exact List.mem_cons_of_mem a hmem
+        intro he; apply h.1.notMem; rw [←he]; exact 𝓔 a hmem
       have hna : (c::cs).formPerm z ≠ a := by
         intro he; apply h.1.of_cons.notMem; rwa [←he]
-      have hzfull : z ∈ b::a::c::cs := List.mem_cons_of_mem b (List.mem_cons_of_mem a hz)
+      have hzfull : z ∈ b::a::c::cs := 𝓔 b (𝓔 a hz)
       rw [Perm.mul_apply, hfa, h.2 z hzfull, hperm]
       simp only [Perm.mul_apply, Equiv.swap_apply_self,
         Equiv.swap_apply_of_ne_of_ne hnb hna]
@@ -1375,15 +1374,15 @@ theorem IsBoundary.join {f : Perm A} {x y : A} {xs ys : List A}
   rw [formPerm_concat x y xs ys (fun h => hd h (by simp))]
   simp only [Perm.mul_apply]
   congr 1
-  rcases List.mem_append.mp hz with hz|hz
-  · rw [List.formPerm_apply_of_notMem (fun h => hd hz h),hx.2 z hz]
-  · rw [List.formPerm_apply_of_notMem (fun h => hd h (List.formPerm_apply_mem_of_mem hz)),
+  rcases 𝓾.mp hz with hz|hz
+  · rw [𝓥 (fun h => hd hz h),hx.2 z hz]
+  · rw [𝓥 (fun h => hd h (𝒵 hz)),
       hy.2 z hz]
 theorem IsBoundary.swap_outside {f : Perm A} {x y : A} {xs ys : List A}
     (hx : IsBoundary f (x::xs)) (hy : IsBoundary f (y::ys))
     (z : A) (hz : z ∉ (x::xs) ++ (y::ys)) :
     (Equiv.swap x y * f) z = f z := by
-  have hn := not_or.mp (List.mem_append.not.mp hz)
+  have hn := not_or.mp (𝓾.not.mp hz)
   apply Equiv.swap_apply_of_ne_of_ne
   · intro he; apply (hx.not_mem_iff z).mpr hn.1; simp [he]
   · intro he; apply (hy.not_mem_iff z).mpr hn.2; simp [he]
@@ -1396,14 +1395,14 @@ open scoped Classical
 variable {A : Type*} [Fintype A]
 omit [Fintype A] in
 theorem cycleCount_inv (f : Perm A) : cycleCount f⁻¹ = cycleCount f := by
-  apply Nat.card_congr
+  apply 𝒽
   exact Quotient.congr (Equiv.refl A) (fun _ _ => Perm.sameCycle_inv)
 omit [Fintype A] in
 theorem components_inv_right (r f : Perm A) : components r f⁻¹ = components r f := by
   have hf : Perm.SameCycle.setoid f⁻¹ = Perm.SameCycle.setoid f :=
     Setoid.ext (fun _ _ => Perm.sameCycle_inv)
   simp only [components,hf]
-theorem PlanarMap.inv_right {r f : Perm A} (hi : Function.Involutive r)
+theorem PlanarMap.inv_right {r f : Perm A} (hi : 𝒞 r)
     (hp : PlanarMap r f) : PlanarMap r f⁻¹ := by
   have hr : r⁻¹ = r := by
     apply inv_eq_of_mul_eq_one_left
@@ -1460,7 +1459,7 @@ theorem at_min (p : Path M a b) (i : ℕ) : p.point (min i p.length) = p.point i
   · rw [min_eq_right (by omega),p.last,p.stable i (by omega)]
 def Geodesic (p : Path M a b) : Prop := p.length = M.dist a b
 def Mem (p : Path M a b) (x : V) : Prop := ∃ i ≤ p.length, p.point i = x
-theorem start_mem (p : Path M a b) : p.Mem a := ⟨0,Nat.zero_le _,p.zero⟩
+theorem start_mem (p : Path M a b) : p.Mem a := ⟨0,𝒲 _,p.zero⟩
 theorem end_mem (p : Path M a b) : p.Mem b := ⟨p.length,le_rfl,p.last⟩
 def nil (a : V) : Path M a a where
   length := 0
@@ -1483,7 +1482,7 @@ def append (p : Path M a b) (q : Path M b c) : Path M a c where
     · simpa only [if_pos h,if_pos (show i < p.length by omega)] using p.step i (by omega)
     · by_cases h' : i < p.length
       · have he : i+1 = p.length := by omega
-        simpa only [if_pos h',if_neg h,he,Nat.sub_self,q.zero,p.last,ite_self] using p.step i h'
+        simpa only [if_pos h',if_neg h,he,𝔗,q.zero,p.last,ite_self] using p.step i h'
       · simpa only [if_neg h',if_neg h,show i+1-p.length = (i-p.length)+1 by omega] using
           q.step (i-p.length) (by omega)
 theorem length_append (p : Path M a b) (q : Path M b c) :
@@ -1494,7 +1493,7 @@ theorem append_at_left (p : Path M a b) (q : Path M b c) {i : ℕ} (hi : i ≤ p
   split_ifs with h
   · rfl
   · have he : i = p.length := by omega
-    simp only [he,Nat.sub_self,q.zero,p.last]
+    simp only [he,𝔗,q.zero,p.last]
 theorem append_at_right (p : Path M a b) (q : Path M b c) (i : ℕ) :
     (p.append q).point (p.length+i) = q.point i := by
   change (if p.length+i < p.length then _ else _) = _
@@ -1502,7 +1501,7 @@ theorem append_at_right (p : Path M a b) (q : Path M b c) (i : ℕ) :
 def reverse (p : Path M a b) : Path M b a where
   length := p.length
   point i := p.point (p.length-i)
-  zero := by simpa only [Nat.sub_zero] using p.last
+  zero := by simpa only [𝓍] using p.last
   stable i hi := by simpa only [Nat.sub_eq_zero_of_le hi] using p.zero
   step i hi := by
     rw [M.symm]
@@ -1513,20 +1512,20 @@ def sub (p : Path M a b) (i j : ℕ) (hij : i ≤ j) (hj : j ≤ p.length) :
     Path M (p.point i) (p.point j) where
   length := j-i
   point k := p.point (min (i+k) j)
-  zero := by simp only [Nat.add_zero,min_eq_left hij]
+  zero := by simp only [𝓹,min_eq_left hij]
   stable k hk := by rw [min_eq_right (by omega)]
   step k hk := by
     rw [min_eq_left (show i+k ≤ j by omega),min_eq_left (show i+(k+1) ≤ j by omega)]
-    simpa only [Nat.add_assoc] using p.step (i+k) (by omega)
+    simpa only [𝓳] using p.step (i+k) (by omega)
 theorem sub_at (p : Path M a b) {i j k : ℕ} (hij : i ≤ j) (hj : j ≤ p.length)
     (hk : k ≤ j-i) : (p.sub i j hij hj).point k = p.point (i+k) := by
   change p.point (min (i+k) j) = _
   rw [min_eq_left (by omega)]
 theorem mem_reverse_iff (p : Path M a b) (x : V) : p.reverse.Mem x ↔ p.Mem x := by
   constructor
-  · rintro ⟨i,hi,hx⟩; exact ⟨p.length-i,Nat.sub_le _ _,hx⟩
+  · rintro ⟨i,hi,hx⟩; exact ⟨p.length-i,𝓓 _ _,hx⟩
   · rintro ⟨i,hi,hx⟩
-    exact ⟨p.length-i,Nat.sub_le _ _,by simpa only [reverse,Nat.sub_sub_self hi] using hx⟩
+    exact ⟨p.length-i,𝓓 _ _,by simpa only [reverse,𝓴 hi] using hx⟩
 theorem mem_sub (p : Path M a b) {i j : ℕ} (hij : i ≤ j) (hj : j ≤ p.length)
     {x : V} (hx : (p.sub i j hij hj).Mem x) : p.Mem x := by
   obtain ⟨k,hk,hx⟩ := hx
@@ -1548,21 +1547,21 @@ theorem mem_append_iff (p : Path M a b) (q : Path M b c) (x : V) :
 theorem dist_at_le (p : Path M a b) {i j : ℕ} (hij : i ≤ j) (hj : j ≤ p.length) :
     M.dist (p.point i) (p.point j) ≤ j-i := by
   induction j, hij using Nat.le_induction with
-  | base => simp only [M.self,Nat.sub_self,le_refl]
+  | base => simp only [M.self,𝔗,le_refl]
   | succ j hij ih =>
     have h := M.triangle (p.point i) (p.point j) (p.point (j+1))
     have h' := p.step j (by omega)
     have hh := ih (by omega)
     omega
 theorem dist_le_length (p : Path M a b) : M.dist a b ≤ p.length := by
-  simpa only [p.zero,p.last,Nat.sub_zero] using p.dist_at_le (Nat.zero_le _) le_rfl
+  simpa only [p.zero,p.last,𝓍] using p.dist_at_le (𝒲 _) le_rfl
 theorem geodesic_dist_at (p : Path M a b) (hp : p.Geodesic)
     {i j : ℕ} (hij : i ≤ j) (hj : j ≤ p.length) :
     M.dist (p.point i) (p.point j) = j-i := by
-  have h₁ := p.dist_at_le (i:=0) (j:=i) (Nat.zero_le _) (hij.trans hj)
+  have h₁ := p.dist_at_le (i:=0) (j:=i) (𝒲 _) (hij.trans hj)
   have h₂ := p.dist_at_le (i:=j) (j:=p.length) hj le_rfl
   have h₃ := p.dist_at_le hij hj
-  rw [p.zero,Nat.sub_zero] at h₁
+  rw [p.zero,𝓍] at h₁
   rw [p.last] at h₂
   have h₄ := M.triangle a (p.point i) b
   have h₅ := M.triangle (p.point i) (p.point j) b
@@ -1570,7 +1569,7 @@ theorem geodesic_dist_at (p : Path M a b) (hp : p.Geodesic)
   omega
 theorem geodesic_start_dist (p : Path M a b) (hp : p.Geodesic) {i : ℕ} (hi : i ≤ p.length) :
     M.dist a (p.point i) = i := by
-  simpa only [p.zero,Nat.sub_zero] using p.geodesic_dist_at hp (Nat.zero_le _) hi
+  simpa only [p.zero,𝓍] using p.geodesic_dist_at hp (𝒲 _) hi
 theorem geodesic_end_dist (p : Path M a b) (hp : p.Geodesic) {i : ℕ} (hi : i ≤ p.length) :
     M.dist (p.point i) b = p.length-i := by
   simpa only [p.last] using p.geodesic_dist_at hp hi le_rfl
@@ -1582,19 +1581,19 @@ theorem geodesic_sub (p : Path M a b) (hp : p.Geodesic)
     {i j : ℕ} (hij : i ≤ j) (hj : j ≤ p.length) : (p.sub i j hij hj).Geodesic :=
   (p.geodesic_dist_at hp hij hj).symm
 def integral (p : Path M a b) (F : V → V → ℤ) : ℤ :=
-  ∑ i ∈ Finset.range p.length, F (p.point i) (p.point (i+1))
+  ∑ i ∈ 𝒪 p.length, F (p.point i) (p.point (i+1))
 theorem integral_nil (a : V) (F : V → V → ℤ) : (nil (M:=M) a).integral F = 0 := by
   simp [integral,nil]
 theorem integral_append (p : Path M a b) (q : Path M b c) (F : V → V → ℤ) :
     (p.append q).integral F = p.integral F+q.integral F := by
   unfold integral
-  rw [length_append,Finset.sum_range_add]
+  rw [length_append,𝔁]
   congr 1
-  · apply Finset.sum_congr rfl
+  · apply 𝒭 rfl
     intro i hi
-    rw [p.append_at_left q (by have := Finset.mem_range.mp hi; omega),
-      p.append_at_left q (by have := Finset.mem_range.mp hi; omega)]
-  · apply Finset.sum_congr rfl
+    rw [p.append_at_left q (by have := 𝒱.mp hi; omega),
+      p.append_at_left q (by have := 𝒱.mp hi; omega)]
+  · apply 𝒭 rfl
     intro i _
     rw [p.append_at_right q i,show p.length+i+1 = p.length+(i+1) by omega,p.append_at_right]
 end Path
@@ -1656,8 +1655,8 @@ namespace Path
 variable {a b c d e f : V}
 theorem dist_start_mem (p : Path M a b) {x : V} (hx : p.Mem x) : M.dist a x ≤ p.length := by
   obtain ⟨i,hi,rfl⟩ := hx
-  have h := p.dist_at_le (Nat.zero_le i) hi
-  rw [p.zero,Nat.sub_zero] at h
+  have h := p.dist_at_le (𝒲 i) hi
+  rw [p.zero,𝓍] at h
   omega
 theorem dist_end_mem (p : Path M a b) {x : V} (hx : p.Mem x) : M.dist b x ≤ p.length := by
   exact p.reverse.dist_start_mem ((p.mem_reverse_iff x).mpr hx)
@@ -1762,7 +1761,7 @@ theorem integral_form_nonneg (p : Path M a b) (hp : p.Geodesic) (o : V) (T : ℕ
     0 ≤ p.integral (M.form o a T) := by
   apply Finset.sum_nonneg
   intro i hi
-  have hi' := Finset.mem_range.mp hi
+  have hi' := 𝒱.mp hi
   rw [Metric.form,p.geodesic_start_dist hp (by omega : i+1 ≤ p.length),
     p.geodesic_start_dist hp (by omega : i ≤ p.length)]
   have h₁ := M.tent_nonneg o T (p.point i)
@@ -1777,24 +1776,24 @@ theorem integral_form_quadratic (p : Path M a b) (hp : p.Geodesic) {t T : ℕ}
     rw [p.geodesic_end_dist hp ht] at hend
     dsimp [k]
     omega
-  have hnneg : ∀ i ∈ Finset.range p.length,
+  have hnneg : ∀ i ∈ 𝒪 p.length,
       0 ≤ M.form (p.point t) a T (p.point i) (p.point (i+1)) := by
     intro i hi
-    have hi' := Finset.mem_range.mp hi
+    have hi' := 𝒱.mp hi
     rw [Metric.form,p.geodesic_start_dist hp (by omega : i+1 ≤ p.length),
       p.geodesic_start_dist hp (by omega : i ≤ p.length)]
     have h₁ := M.tent_nonneg (p.point t) T (p.point i)
     have h₂ := M.tent_nonneg (p.point t) T (p.point (i+1))
     push_cast
     nlinarith
-  have hsub : Finset.Ico t (t+k) ⊆ Finset.range p.length := by
+  have hsub : 𝔐 t (t+k) ⊆ 𝒪 p.length := by
     intro i hi
-    simp only [Finset.mem_Ico,Finset.mem_range] at *
+    simp only [𝔵,𝒱] at *
     omega
-  have hlarge : ∀ i ∈ Finset.Ico t (t+k),
+  have hlarge : ∀ i ∈ 𝔐 t (t+k),
       (k:ℤ) ≤ M.form (p.point t) a T (p.point i) (p.point (i+1)) := by
     intro i hi
-    obtain ⟨hti,hit⟩ := Finset.mem_Ico.mp hi
+    obtain ⟨hti,hit⟩ := 𝔵.mp hi
     have hiA : i+1 ≤ p.length := by omega
     have hdi := p.geodesic_dist_at hp hti (by omega : i ≤ p.length)
     rw [Metric.form,p.geodesic_start_dist hp hiA,
@@ -1807,17 +1806,16 @@ theorem integral_form_quadratic (p : Path M a b) (hp : p.Geodesic) {t T : ℕ}
     push_cast
     nlinarith
   calc
-    ((T/2:ℕ):ℤ)^2 = ∑ _i ∈ Finset.Ico t (t+k), (k:ℤ) := by
+    ((T/2:ℕ):ℤ)^2 = ∑ _i ∈ 𝔐 t (t+k), (k:ℤ) := by
       simp [Nat.card_Ico,k,pow_two]
-    _ ≤ ∑ i ∈ Finset.Ico t (t+k), M.form (p.point t) a T (p.point i) (p.point (i+1)) :=
-      Finset.sum_le_sum hlarge
+    _ ≤ ∑ i ∈ 𝔐 t (t+k), M.form (p.point t) a T (p.point i) (p.point (i+1)) := 𝒸 hlarge
     _ ≤ p.integral (M.form (p.point t) a T) := by
       exact Finset.sum_le_sum_of_subset_of_nonneg hsub (fun i hi _ => hnneg i hi)
 theorem integral_form_zero (p : Path M a b) {o z : V} {T : ℕ}
     (hfar : ∀ x, p.Mem x → T ≤ M.dist o x) : p.integral (M.form o z T) = 0 := by
   apply Finset.sum_eq_zero
   intro i hi
-  have hi' := Finset.mem_range.mp hi
+  have hi' := 𝒱.mp hi
   exact M.form_zero (hfar _ ⟨i,by omega,rfl⟩) (hfar _ ⟨i+1,by omega,rfl⟩)
 end Path
 def CochainBound (M : Metric V) (B : ℕ) : Prop :=
@@ -1836,7 +1834,7 @@ theorem shortBypass_quadratic {B T K : ℕ} {o : V}
   rw [p.integral_append,q.integral_form_zero hfar,add_zero] at h₂
   have h₃ := le_abs_self (p.integral (M.form (p.point t) a T))
   have hlen : ((p.append q).length:ℤ) ≤ K := by exact_mod_cast hK
-  have hmul := mul_le_mul_of_nonneg_left hlen (Nat.cast_nonneg B : (0:ℤ) ≤ B)
+  have hmul := mul_le_mul_of_nonneg_left hlen (𝒳 B : (0:ℤ) ≤ B)
   omega
 end Release075.Discrete
 end OAI
@@ -1912,7 +1910,7 @@ theorem shortBypass_arm (hgeo : GeodesicSpace M)
   have hlα : l ≤ (p.length+s.length-q.length)/2 := hlu.trans huα
   have huA : u ≤ p.length := by omega
   have huC : u ≤ s.length := by omega
-  have hlt : l ≤ t := Nat.sub_le _ _
+  have hlt : l ≤ t := 𝓓 _ _
   have htu : t ≤ u := by dsimp [u]; omega
   let A := p.sub l u hlu huA
   let S := s.sub l u hlu huC
@@ -1936,7 +1934,7 @@ theorem shortBypass_arm (hgeo : GeodesicSpace M)
         change (shortPath hgeo (s.point l) (p.point l)).length = 0
         rw [shortPath_length,hl,p.zero,s.zero,M.self]
       have h := hfar a (Or.inr s.start_mem)
-      simpa only [hL0,Nat.add_zero,hl,p.zero] using h
+      simpa only [hL0,𝓹,hl,p.zero] using h
     · rw [M.symm (p.point t) (p.point l),p.geodesic_dist_at hp hlt ht]
       dsimp [l] at *
       omega
@@ -1949,7 +1947,7 @@ theorem shortBypass_arm (hgeo : GeodesicSpace M)
     · change t-l ≤ u-l
       omega
     · rw [show A.point (t-l) = p.point (l+(t-l)) from p.sub_at hlu huA (by omega)]
-      rw [Nat.add_sub_of_le hlt]
+      rw [𝔩 hlt]
   · change (u-l)+(U.length+(u-l)+L.length) ≤ 10*R
     dsimp [u,l]
     omega
@@ -1976,17 +1974,17 @@ theorem shortBypass_center (hgeo : GeodesicSpace M)
   let x := α-8*R
   let y := β-8*R
   let z := γ-8*R
-  have hxα : x ≤ α := Nat.sub_le _ _
-  have hyβ : y ≤ β := Nat.sub_le _ _
-  have hzγ : z ≤ γ := Nat.sub_le _ _
+  have hxα : x ≤ α := 𝓓 _ _
+  have hyβ : y ≤ β := 𝓓 _ _
+  have hzγ : z ≤ γ := 𝓓 _ _
   have hxt : x ≤ t := by dsimp [x]; omega
   have hty : t ≤ p.length-y := by dsimp [y]; omega
   have hxp : x ≤ p.length-y := hxt.trans hty
-  have hyp : p.length-y ≤ p.length := Nat.sub_le _ _
+  have hyp : p.length-y ≤ p.length := 𝓓 _ _
   have hyq : y ≤ q.length-z := by omega
-  have hzq : q.length-z ≤ q.length := Nat.sub_le _ _
+  have hzq : q.length-z ≤ q.length := 𝓓 _ _
   have hxs : x ≤ s.length-z := by omega
-  have hzs : s.length-z ≤ s.length := Nat.sub_le _ _
+  have hzs : s.length-z ≤ s.length := 𝓓 _ _
   let P := p.sub x (p.length-y) hxp hyp
   let Q := q.sub y (q.length-z) hyq hzq
   let S := s.sub x (s.length-z) hxs hzs
@@ -2018,7 +2016,7 @@ theorem shortBypass_center (hgeo : GeodesicSpace M)
         change (shortPath hgeo (s.point x) (p.point x)).length = 0
         rw [shortPath_length,hx,p.zero,s.zero,M.self]
       have hf := hfar a (Or.inr s.start_mem)
-      simpa only [hl,Nat.add_zero,hx,p.zero] using hf
+      simpa only [hl,𝓹,hx,p.zero] using hf
     · rw [M.symm (p.point t) (p.point x),p.geodesic_dist_at hp hxt ht]
       dsimp [x] at *
       omega
@@ -2027,9 +2025,9 @@ theorem shortBypass_center (hgeo : GeodesicSpace M)
     by_cases hy : y = 0
     · have hl : Y.length = 0 := by
         change (shortPath hgeo (p.point (p.length-y)) (q.point y)).length = 0
-        rw [shortPath_length,hy,Nat.sub_zero,p.last,q.zero,M.self]
+        rw [shortPath_length,hy,𝓍,p.last,q.zero,M.self]
       have hf := hfar b (Or.inl q.start_mem)
-      simpa only [hl,Nat.add_zero,hy,Nat.sub_zero,p.last] using hf
+      simpa only [hl,𝓹,hy,𝓍,p.last] using hf
     · rw [p.geodesic_dist_at hp hty hyp]
       dsimp [y] at *
       omega
@@ -2038,15 +2036,15 @@ theorem shortBypass_center (hgeo : GeodesicSpace M)
     by_cases hz : z = 0
     · have hl : Z.length = 0 := by
         change (shortPath hgeo (q.point (q.length-z)) (s.point (s.length-z))).length = 0
-        simp only [shortPath_length,hz,Nat.sub_zero,q.last,s.last,M.self]
+        simp only [shortPath_length,hz,𝓍,q.last,s.last,M.self]
       have hf := hfar c (Or.inl q.end_mem)
-      simpa only [hl,Nat.add_zero,hz,Nat.sub_zero,q.last] using hf
+      simpa only [hl,𝓹,hz,𝓍,q.last] using hf
     · have ha := M.triangle a (p.point t) c
       rw [p.geodesic_start_dist hp ht] at ha
       have hc := M.triangle (p.point t) (q.point (q.length-z)) c
       rw [q.geodesic_end_dist hq hzq] at hc
       have hzz : z ≤ q.length := by omega
-      rw [Nat.sub_sub_self hzz] at hc
+      rw [𝓴 hzz] at hc
       change s.length = M.dist a c at hs
       dsimp [z] at *
       omega
@@ -2060,7 +2058,7 @@ theorem shortBypass_center (hgeo : GeodesicSpace M)
     · change t-x ≤ p.length-y-x
       omega
     · rw [show P.point (t-x) = p.point (x+(t-x)) from p.sub_at hxp hyp (by omega)]
-      rw [Nat.add_sub_of_le hxt]
+      rw [𝔩 hxt]
   · change (p.length-y-x)+(Y.length+(q.length-z-y)+Z.length+(s.length-z-x)+X.length) ≤ 60*R
     dsimp [x,y,z] at *
     omega
@@ -2083,13 +2081,13 @@ theorem shortBypass_triangle (hgeo : GeodesicSpace M)
   by_cases hright : p.length-t+4*R < (p.length+q.length-s.length)/2
   · have hn : SideNear T p.reverse s q := (hthin.1.reverse T).swap T
     have hr := shortBypass_arm hgeo (p.geodesic_reverse hp) hs hq hR
-      (t:=p.length-t) (Nat.sub_le _ _) hn
+      (t:=p.length-t) (𝓓 _ _) hn
       (fun x hx => by
         change T ≤ M.dist (p.point (p.length-(p.length-t))) x
-        rw [Nat.sub_sub_self ht]
+        rw [𝓴 ht]
         exact hfar x hx.symm) hright
     change ShortBypass M T (p.point (p.length-(p.length-t))) (10*R) at hr
-    rw [Nat.sub_sub_self ht] at hr
+    rw [𝓴 ht] at hr
     exact enlarge (by dsimp [R]; omega) hr
   · apply enlarge (K:=60*R) (by dsimp [R]; omega)
     exact shortBypass_center hgeo hp hq hs hR ht hthin hfar (by omega) (by omega)
@@ -2273,7 +2271,7 @@ theorem near_point (hc : X.Connected) (δ : ℕ)
   have hQ0 : Q 0 := ⟨w, q.start_mem_support, by simp [Walk.getVert_zero]⟩
   set t0 := Nat.findGreatest Q p.length with ht0
   have ht0le : t0 ≤ p.length := Nat.findGreatest_le _
-  have hQt0 : Q t0 := Nat.findGreatest_spec (P := Q) (Nat.zero_le _) hQ0
+  have hQt0 : Q t0 := Nat.findGreatest_spec (P := Q) (𝒲 _) hQ0
   obtain ⟨a, haq, had⟩ := hQt0
   obtain ⟨g1, g2⟩ := geo_vert hc p hp ht0le
   have ha1 := on_geo hc q hq haq
@@ -2329,11 +2327,11 @@ theorem four_point (hc : X.Connected) (δ : ℕ)
     rcases hb with hb | hb
     · exact Or.inl hb
     · right
-      rw [Walk.support_reverse, List.mem_reverse] at hb
+      rw [Walk.support_reverse, 𝔈] at hb
       exact hb)
   have T2 := (thin s u r.reverse hs hu hrr).2.2
   have hbr : b ∈ r.reverse.support := by
-    rw [Walk.support_reverse, List.mem_reverse]; exact hb
+    rw [Walk.support_reverse, 𝔈]; exact hb
   obtain ⟨c, hc', hcd⟩ := T2 b hbr
   have tri := hc.dist_triangle (u := w) (v := b) (w := c)
   rcases hc' with hc' | hc'
@@ -2387,18 +2385,18 @@ theorem closure_top (hc : (mulCayley S).Connected) : Subgroup.closure S = ⊤ :=
 section
 variable (hS : S.Finite)
 
-noncomputable def eqv (hS : S.Finite) : S ≃ Fin (Nat.card S) :=
+noncomputable def eqv (hS : S.Finite) : S ≃ Fin (𝓈 S) :=
   haveI := hS.to_subtype
   Finite.equivFin S
 
 noncomputable def gens (hS : S.Finite) (hcl : Subgroup.closure S = ⊤) :
-    Group.Generators G (Fin (Nat.card S)) :=
-  (Group.Generators.ofSet hcl).reindex (eqv hS).symm
+    𝒤 G (Fin (𝓈 S)) :=
+  (𝒤.ofSet hcl).reindex (eqv hS).symm
 
-theorem gens_val (hS : S.Finite) (hcl : Subgroup.closure S = ⊤) (i : Fin (Nat.card S)) :
+theorem gens_val (hS : S.Finite) (hcl : Subgroup.closure S = ⊤) (i : Fin (𝓈 S)) :
     (gens hS hcl).val i = ((eqv hS).symm i).1 := rfl
 
-theorem gens_val_mem (hS : S.Finite) (hcl : Subgroup.closure S = ⊤) (i : Fin (Nat.card S)) :
+theorem gens_val_mem (hS : S.Finite) (hcl : Subgroup.closure S = ⊤) (i : Fin (𝓈 S)) :
     (gens hS hcl).val i ∈ S := ((eqv hS).symm i).2
 
 theorem gens_exists (hS : S.Finite) (hcl : Subgroup.closure S = ⊤) {g : G} (hg : g ∈ S) :
@@ -2407,31 +2405,31 @@ theorem gens_exists (hS : S.Finite) (hcl : Subgroup.closure S = ⊤) {g : G} (hg
 
 theorem walk_word (hS : S.Finite) (hcl : Subgroup.closure S = ⊤) {a b : G}
     (p : (mulCayley S).Walk a b) :
-    ∃ l : List (Fin (Nat.card S) × Bool), l.length = p.length ∧
+    ∃ l : List (Fin (𝓈 S) × Bool), l.length = p.length ∧
       (gens hS hcl).wordProd l = a⁻¹ * b := by
   induction p with
-  | nil => exact ⟨[], rfl, by rw [Group.Generators.wordProd_nil, inv_mul_cancel]⟩
+  | nil => exact ⟨[], rfl, by rw [𝒤.wordProd_nil, inv_mul_cancel]⟩
   | @cons a a' b hadj p ih =>
     obtain ⟨l, hl, hw⟩ := ih
     rcases ((adj_iff S a a').1 hadj).2 with h | h
     · obtain ⟨i, hi⟩ := gens_exists hS hcl h
-      refine ⟨(i, true) :: l, by rw [List.length_cons, Walk.length_cons, hl], ?_⟩
-      rw [Group.Generators.wordProd_cons, hw, hi]
+      refine ⟨(i, true) :: l, by rw [𝒯, Walk.length_cons, hl], ?_⟩
+      rw [𝒤.wordProd_cons, hw, hi]
       simp only [cond_true]
       group
     · obtain ⟨i, hi⟩ := gens_exists hS hcl h
-      refine ⟨(i, false) :: l, by rw [List.length_cons, Walk.length_cons, hl], ?_⟩
-      rw [Group.Generators.wordProd_cons, hw]
-      simp only [Bool.cond_false, hi]
+      refine ⟨(i, false) :: l, by rw [𝒯, Walk.length_cons, hl], ?_⟩
+      rw [𝒤.wordProd_cons, hw]
+      simp only [𝔳, hi]
       group
 
 theorem word_dist (hS : S.Finite) (hcl : Subgroup.closure S = ⊤)
-    (hc : (mulCayley S).Connected) (l : List (Fin (Nat.card S) × Bool)) (a : G) :
+    (hc : (mulCayley S).Connected) (l : List (Fin (𝓈 S) × Bool)) (a : G) :
     (mulCayley S).dist a (a * (gens hS hcl).wordProd l) ≤ l.length := by
   induction l generalizing a with
   | nil =>
-    rw [Group.Generators.wordProd_nil, mul_one, SimpleGraph.dist_self]
-    exact Nat.zero_le _
+    rw [𝒤.wordProd_nil, mul_one, SimpleGraph.dist_self]
+    exact 𝒲 _
   | cons e l ih =>
     obtain ⟨i, b⟩ := e
     have h1 : (mulCayley S).dist a (a * cond b ((gens hS hcl).val i) ((gens hS hcl).val i)⁻¹) ≤ 1 := by
@@ -2448,10 +2446,10 @@ theorem word_dist (hS : S.Finite) (hcl : Subgroup.closure S = ⊤)
     have h2 := ih (a * cond b ((gens hS hcl).val i) ((gens hS hcl).val i)⁻¹)
     have h3 := hc.dist_triangle (u := a) (v := a * cond b ((gens hS hcl).val i) ((gens hS hcl).val i)⁻¹)
       (w := a * (gens hS hcl).wordProd ((i, b) :: l))
-    rw [Group.Generators.wordProd_cons]
-    simp only [List.length_cons]
+    rw [𝒤.wordProd_cons]
+    simp only [𝒯]
     rw [← mul_assoc]
-    rw [Group.Generators.wordProd_cons] at h3
+    rw [𝒤.wordProd_cons] at h3
     rw [← mul_assoc] at h3
     omega
 
@@ -2470,7 +2468,7 @@ theorem dist_eq_wordLength (hS : S.Finite) (hcl : Subgroup.closure S = ⊤)
 theorem hyper_of_word (h : WordHyperbolic G) : Group.IsHyperbolic G := by
   obtain ⟨S, hS, hc, δ, hthin⟩ := h
   have hcl := closure_top hc
-  refine ⟨⟨Nat.card S, gens hS hcl, (3 * δ + 1 : ℕ), ?_⟩⟩
+  refine ⟨⟨𝓈 S, gens hS hcl, (3 * δ + 1 : ℕ), ?_⟩⟩
   intro w x y z
   have hd : ∀ a b : G, @dist G (gens hS hcl).normedGroup.toPseudoMetricSpace.toDist a b
       = ((mulCayley S).dist a b : ℝ) := by
@@ -2525,7 +2523,7 @@ open OAI.Release075.Discrete
 
 section WordMetric
 
-variable {A ι : Type} [Group A] (P : Group.Generators A ι)
+variable {A ι : Type} [Group A] (P : 𝒤 A ι)
 
 noncomputable def wordMetric : Metric A where
   dist x y := P.wordLength (x⁻¹ * y)
@@ -2545,9 +2543,9 @@ noncomputable def wordPathOfList (x : A) (l : List (ι × Bool)) :
   length := l.length
   point k := x * P.wordProd (l.take k)
   zero := by simp
-  stable k hk := by rw [List.take_of_length_le hk]
+  stable k hk := by rw [𝔚 hk]
   step k hk := by
-    rw [wordMetric_dist, List.take_succ_eq_append_getElem hk, P.wordProd_append]
+    rw [wordMetric_dist, 𝓃 hk, P.wordProd_append]
     have hmul : (x * P.wordProd (l.take k))⁻¹ * (x * (P.wordProd (l.take k) * P.wordProd [l[k]])) =
         P.wordProd [l[k]] := by group
     rw [hmul]
@@ -2610,20 +2608,20 @@ theorem lipForm_triangle_bound (F G : V → ℤ)
         rw [abs_mul, abs_mul]
     _ ≤ (M.dist x y : ℤ) * (M.dist y z : ℤ) + (M.dist x y : ℤ) * (M.dist y z : ℤ) :=
         add_le_add
-          (mul_le_mul hFy hGz (abs_nonneg _) (Nat.cast_nonneg _))
-          (mul_le_mul hGy hFz (abs_nonneg _) (Nat.cast_nonneg _))
+          (mul_le_mul hFy hGz (abs_nonneg _) (𝒳 _))
+          (mul_le_mul hGy hFz (abs_nonneg _) (𝒳 _))
     _ = 2 * (M.dist x y : ℤ) * (M.dist y z : ℤ) := by ring
 
 theorem integral_reverse_lipForm (F G : V → ℤ) {a b : V} (p : Path M a b) :
     p.reverse.integral (lipForm F G) = -p.integral (lipForm F G) := by
   unfold Path.integral
-  change ∑ i ∈ Finset.range p.length,
+  change ∑ i ∈ 𝒪 p.length,
       lipForm F G (p.reverse.point i) (p.reverse.point (i + 1)) =
-    -(∑ i ∈ Finset.range p.length, lipForm F G (p.point i) (p.point (i + 1)))
+    -(∑ i ∈ 𝒪 p.length, lipForm F G (p.point i) (p.point (i + 1)))
   rw [← Finset.sum_neg_distrib, ← Finset.sum_range_reflect]
-  apply Finset.sum_congr rfl
+  apply 𝒭 rfl
   intro i hi
-  have hi' : i < p.length := Finset.mem_range.mp hi
+  have hi' : i < p.length := 𝒱.mp hi
   have h1 : p.reverse.point (p.length - 1 - i) = p.point (i + 1) := by
     change p.point (p.length - (p.length - 1 - i)) = p.point (i + 1)
     congr 1; omega
@@ -2638,10 +2636,10 @@ theorem integral_loop_quad (F G : V → ℤ)
     {x : V} (p : Path M x x) :
     |p.integral (lipForm F G)| ≤ 2 * (p.length : ℤ) * (p.length : ℤ) := by
   have htel : p.integral (lipForm F G) =
-      ∑ i ∈ Finset.range p.length,
+      ∑ i ∈ 𝒪 p.length,
         (lipForm F G x (p.point i) + lipForm F G (p.point i) (p.point (i + 1)) +
           lipForm F G (p.point (i + 1)) x) := by
-    have hsum : (∑ i ∈ Finset.range p.length,
+    have hsum : (∑ i ∈ 𝒪 p.length,
         (lipForm F G x (p.point i) + lipForm F G (p.point (i + 1)) x)) = 0 := by
       have hrewrite : ∀ i, lipForm F G x (p.point i) + lipForm F G (p.point (i + 1)) x =
           lipForm F G x (p.point i) - lipForm F G x (p.point (i + 1)) := by
@@ -2650,31 +2648,31 @@ theorem integral_loop_quad (F G : V → ℤ)
       rw [Finset.sum_range_sub' (fun i => lipForm F G x (p.point i)) p.length,
           p.zero, p.last, sub_self]
     unfold Path.integral
-    have hsplit : (∑ i ∈ Finset.range p.length,
+    have hsplit : (∑ i ∈ 𝒪 p.length,
         (lipForm F G x (p.point i) + lipForm F G (p.point i) (p.point (i + 1)) +
           lipForm F G (p.point (i + 1)) x)) =
-        (∑ i ∈ Finset.range p.length, lipForm F G (p.point i) (p.point (i + 1))) +
-        (∑ i ∈ Finset.range p.length,
+        (∑ i ∈ 𝒪 p.length, lipForm F G (p.point i) (p.point (i + 1))) +
+        (∑ i ∈ 𝒪 p.length,
           (lipForm F G x (p.point i) + lipForm F G (p.point (i + 1)) x)) := by
-      rw [← Finset.sum_add_distrib]
-      apply Finset.sum_congr rfl
+      rw [← 𝔜]
+      apply 𝒭 rfl
       intro i _; ring
     rw [hsplit, hsum, add_zero]
   rw [htel]
   calc
-    |∑ i ∈ Finset.range p.length,
+    |∑ i ∈ 𝒪 p.length,
         (lipForm F G x (p.point i) + lipForm F G (p.point i) (p.point (i + 1)) +
           lipForm F G (p.point (i + 1)) x)|
-      ≤ ∑ i ∈ Finset.range p.length,
+      ≤ ∑ i ∈ 𝒪 p.length,
           |lipForm F G x (p.point i) + lipForm F G (p.point i) (p.point (i + 1)) +
-            lipForm F G (p.point (i + 1)) x| := Finset.abs_sum_le_sum_abs _ _
-    _ ≤ ∑ _i ∈ Finset.range p.length, (2 * (p.length : ℤ)) := by
-        apply Finset.sum_le_sum
+            lipForm F G (p.point (i + 1)) x| := 𝓱 _ _
+    _ ≤ ∑ _i ∈ 𝒪 p.length, (2 * (p.length : ℤ)) := by
+        apply 𝒸
         intro i hi
-        have hi' : i < p.length := Finset.mem_range.mp hi
+        have hi' : i < p.length := 𝒱.mp hi
         have htri := lipForm_triangle_bound (M := M) F G hF hG x (p.point i) (p.point (i + 1))
         have hd1 : (M.dist x (p.point i) : ℤ) ≤ p.length := by
-          have := p.dist_at_le (Nat.zero_le i) (by omega)
+          have := p.dist_at_le (𝒲 i) (by omega)
           rw [p.zero] at this
           exact_mod_cast (this.trans (by omega : i - 0 ≤ p.length))
         have hd2 : (M.dist (p.point i) (p.point (i + 1)) : ℤ) ≤ 1 := by
@@ -2684,36 +2682,36 @@ theorem integral_loop_quad (F G : V → ℤ)
           apply mul_le_mul
           · linarith
           · exact hd2
-          · exact Nat.cast_nonneg _
-          · linarith [Nat.cast_nonneg (α := ℤ) p.length]
+          · exact 𝒳 _
+          · linarith [𝒳 (α := ℤ) p.length]
         linarith
     _ = 2 * (p.length : ℤ) * (p.length : ℤ) := by
-        rw [Finset.sum_const, Finset.card_range, nsmul_eq_mul]; ring
+        rw [𝓊, Finset.card_range, nsmul_eq_mul]; ring
 
 theorem integral_rotate {x : V} (p : Path M x x) {s : ℕ} (hs : s ≤ p.length) (F : V → V → ℤ) :
     ((p.sub s p.length hs le_rfl).append
-      ((p.sub 0 s (Nat.zero_le s) hs).castEnds (p.zero.trans p.last.symm) rfl)).integral F =
+      ((p.sub 0 s (𝒲 s) hs).castEnds (p.zero.trans p.last.symm) rfl)).integral F =
       p.integral F := by
   have h1 : (p.sub s p.length hs le_rfl).integral F =
-      ∑ i ∈ Finset.range (p.length - s), F (p.point (s + i)) (p.point (s + i + 1)) := by
+      ∑ i ∈ 𝒪 (p.length - s), F (p.point (s + i)) (p.point (s + i + 1)) := by
     unfold Path.integral
-    apply Finset.sum_congr rfl
+    apply 𝒭 rfl
     intro i hi
-    have hi' : i < p.length - s := Finset.mem_range.mp hi
+    have hi' : i < p.length - s := 𝒱.mp hi
     rw [p.sub_at hs le_rfl (by omega), p.sub_at hs le_rfl (by omega)]
-    rw [Nat.add_assoc]
-  have h2 : (p.sub 0 s (Nat.zero_le s) hs).integral F =
-      ∑ i ∈ Finset.range s, F (p.point i) (p.point (i + 1)) := by
+    rw [𝓳]
+  have h2 : (p.sub 0 s (𝒲 s) hs).integral F =
+      ∑ i ∈ 𝒪 s, F (p.point i) (p.point (i + 1)) := by
     unfold Path.integral
-    apply Finset.sum_congr rfl
+    apply 𝒭 rfl
     intro i hi
-    have hi' : i < s := Finset.mem_range.mp hi
-    rw [p.sub_at (Nat.zero_le s) hs (by omega), p.sub_at (Nat.zero_le s) hs (by omega)]
+    have hi' : i < s := 𝒱.mp hi
+    rw [p.sub_at (𝒲 s) hs (by omega), p.sub_at (𝒲 s) hs (by omega)]
     simp
   rw [Path.integral_append, Path.castEnds_integral, h1, h2, add_comm]
   unfold Path.integral
   have hlen : p.length = s + (p.length - s) := by omega
-  conv_rhs => rw [hlen, Finset.sum_range_add]
+  conv_rhs => rw [hlen, 𝔁]
 
 theorem integral_split_geodesic (F G : V → ℤ) {a b : V}
     (p1 : Path M a b) (p2 : Path M b a) (γ : Path M a b) :
@@ -2727,7 +2725,7 @@ end LipForm
 
 section HyperbolicLipBound
 
-variable {A ι : Type} [Group A] (P : Group.Generators A ι)
+variable {A ι : Type} [Group A] (P : 𝒤 A ι)
 
 theorem four_point_shortcut {δ : ℝ} (hP : P.IsHyperbolicWith δ) {t : ℕ}
     (ht : 2 * δ < (t : ℝ)) {x u y v : A}
@@ -2770,15 +2768,15 @@ theorem hyperbolic_lipForm_linear {δ : ℝ} (hP : P.IsHyperbolicWith δ)
     (F G : A → ℤ)
     (hF : ∀ x y, |F x - F y| ≤ (wordMetric P).dist x y)
     (hG : ∀ x y, |G x - G y| ≤ (wordMetric P).dist x y) :
-    let t := max 1 (Nat.ceil (2 * δ) + 1)
+    let t := max 1 (𝔅 (2 * δ) + 1)
     ∀ (x : A) (p : Path (wordMetric P) x x),
       |p.integral (lipForm F G)| ≤ ((32 * t * t : ℕ) : ℤ) * p.length := by
   intro t
   have ht_pos : 1 ≤ t := le_max_left _ _
   have ht_gt : 2 * δ < (t : ℝ) := by
-    have h1 : (Nat.ceil (2 * δ) + 1 : ℕ) ≤ t := le_max_right _ _
-    have h2 : 2 * δ ≤ (Nat.ceil (2 * δ) : ℝ) := Nat.le_ceil _
-    have h3 : ((Nat.ceil (2 * δ) + 1 : ℕ) : ℝ) ≤ (t : ℝ) := by exact_mod_cast h1
+    have h1 : (𝔅 (2 * δ) + 1 : ℕ) ≤ t := le_max_right _ _
+    have h2 : 2 * δ ≤ (𝔅 (2 * δ) : ℝ) := Nat.le_ceil _
+    have h3 : ((𝔅 (2 * δ) + 1 : ℕ) : ℝ) ≤ (t : ℝ) := by exact_mod_cast h1
     push_cast at h3
     linarith
   suffices hmain : ∀ L : ℕ, ∀ (x : A) (p : Path (wordMetric P) x x),
@@ -2786,13 +2784,13 @@ theorem hyperbolic_lipForm_linear {δ : ℝ} (hP : P.IsHyperbolicWith δ)
     intro x p
     exact hmain p.length x p le_rfl
   intro L
-  induction L using Nat.strong_induction_on with
+  induction L using 𝒺 with
   | h L ih =>
     intro x p hpL
     by_cases hsmall : p.length ≤ 2 * t
     · have hq := integral_loop_quad (M := wordMetric P) F G hF hG p
       have hlen : (p.length : ℤ) ≤ 2 * t := by exact_mod_cast hsmall
-      have h0 : (0 : ℤ) ≤ (p.length : ℤ) := Nat.cast_nonneg _
+      have h0 : (0 : ℤ) ≤ (p.length : ℤ) := 𝒳 _
       have h1 : 2 * (p.length : ℤ) * (p.length : ℤ) ≤ 4 * (t : ℤ) * (p.length : ℤ) := by
         nlinarith
       have ht1 : (1 : ℤ) ≤ t := by exact_mod_cast ht_pos
@@ -2801,16 +2799,16 @@ theorem hyperbolic_lipForm_linear {δ : ℝ} (hP : P.IsHyperbolicWith δ)
       nlinarith
     · push Not at hsmall
       have hpos : 0 < p.length := by omega
-      have hne : (Finset.range p.length).Nonempty := ⟨0, Finset.mem_range.mpr hpos⟩
+      have hne : (𝒪 p.length).Nonempty := ⟨0, 𝒱.mpr hpos⟩
       obtain ⟨m, hm_mem, hm_max⟩ :=
-        Finset.exists_max_image (Finset.range p.length) (fun i => (wordMetric P).dist x (p.point i)) hne
-      have hm_lt : m < p.length := Finset.mem_range.mp hm_mem
+        Finset.exists_max_image (𝒪 p.length) (fun i => (wordMetric P).dist x (p.point i)) hne
+      have hm_lt : m < p.length := 𝒱.mp hm_mem
       let s : ℕ := if t ≤ m then m - t else p.length + m - t
       have hs_le : s ≤ p.length := by
         dsimp [s]; split_ifs <;> omega
       let p1 := p.sub s p.length hs_le le_rfl
       let p2 : Path (wordMetric P) (p.point p.length) (p.point s) :=
-        (p.sub 0 s (Nat.zero_le s) hs_le).castEnds (p.zero.trans p.last.symm) rfl
+        (p.sub 0 s (𝒲 s) hs_le).castEnds (p.zero.trans p.last.symm) rfl
       let p' : Path (wordMetric P) (p.point s) (p.point s) := p1.append p2
       have hp'_len : p'.length = p.length := by
         change (p.length - s) + s = p.length
@@ -2826,18 +2824,18 @@ theorem hyperbolic_lipForm_linear {δ : ℝ} (hP : P.IsHyperbolicWith δ)
           exact p.sub_at hs_le le_rfl (by omega)
         · have hj2 : p.length - s ≤ j := by omega
           by_cases hje : j = p'.length
-          · refine ⟨s % p.length, Nat.mod_lt _ hpos, ?_⟩
+          · refine ⟨s % p.length, 𝓌 _ hpos, ?_⟩
             rw [hje, p'.last]
             by_cases hsp : s = p.length
-            · rw [hsp, Nat.mod_self, p.last, p.zero]
-            · rw [Nat.mod_eq_of_lt (by omega)]
+            · rw [hsp, 𝔆, p.last, p.zero]
+            · rw [𝓖 (by omega)]
           · refine ⟨j - (p.length - s), by omega, ?_⟩
             have hadd : p1.length + (j - (p.length - s)) = j := by
               change (p.length - s) + (j - (p.length - s)) = j; omega
             have h := p1.append_at_right p2 (j - (p.length - s))
             rw [hadd] at h
             rw [h, Path.castEnds_point]
-            simpa using p.sub_at (Nat.zero_le s) hs_le (by omega)
+            simpa using p.sub_at (𝒲 s) hs_le (by omega)
       have hp'_t : p'.point t = p.point m := by
         by_cases htm : t ≤ m
         · have hs_eq : s = m - t := if_pos htm
@@ -2850,57 +2848,57 @@ theorem hyperbolic_lipForm_linear {δ : ℝ} (hP : P.IsHyperbolicWith δ)
           have h2 := p1.append_at_right p2 m
           rw [h1] at h2
           rw [h2, Path.castEnds_point]
-          simpa using p.sub_at (Nat.zero_le s) hs_le (by omega)
+          simpa using p.sub_at (𝒲 s) hs_le (by omega)
       have hmax_all : ∀ j, j ≤ p'.length →
           P.wordLength (x⁻¹ * p'.point j) ≤ P.wordLength (x⁻¹ * p'.point t) := by
         intro j hj
         obtain ⟨i, hi, heq⟩ := hp'_mem j hj
         rw [heq, hp'_t]
-        exact hm_max i (Finset.mem_range.mpr hi)
+        exact hm_max i (𝒱.mpr hi)
       have h2t_le : 2 * t ≤ p'.length := by omega
       let u := p'.point 0
       let y := p'.point t
       let v := p'.point (2 * t)
       have huy : P.wordLength (u⁻¹ * y) ≤ t := by
-        simpa [u, y, wordMetric_dist] using p'.dist_at_le (Nat.zero_le t) (by omega)
+        simpa [u, y, wordMetric_dist] using p'.dist_at_le (𝒲 t) (by omega)
       have hyv : P.wordLength (y⁻¹ * v) ≤ t := by
         have := p'.dist_at_le (i := t) (j := 2 * t) (by omega) h2t_le
         simpa [y, v, wordMetric_dist, show 2 * t - t = t by omega] using this
       have hshort : P.wordLength (u⁻¹ * v) < 2 * t :=
         four_point_shortcut P hP ht_gt huy hyv
-          (hmax_all 0 (Nat.zero_le _)) (hmax_all (2 * t) h2t_le)
+          (hmax_all 0 (𝒲 _)) (hmax_all (2 * t) h2t_le)
       let γ := geoWordPath P u v
       have hγ_len : γ.length < 2 * t := by
         rw [geoWordPath_length]; exact hshort
-      let head : Path (wordMetric P) u v := p'.sub 0 (2 * t) (Nat.zero_le _) h2t_le
+      let head : Path (wordMetric P) u v := p'.sub 0 (2 * t) (𝒲 _) h2t_le
       let tail : Path (wordMetric P) v u :=
         (p'.sub (2 * t) p'.length h2t_le le_rfl).castEnds rfl (p'.last.trans p'.zero.symm)
       have htail_int : p'.integral (lipForm F G) =
           (head.append tail).integral (lipForm F G) := by
         have h1 : head.integral (lipForm F G) =
-            ∑ i ∈ Finset.range (2 * t), lipForm F G (p'.point i) (p'.point (i + 1)) := by
+            ∑ i ∈ 𝒪 (2 * t), lipForm F G (p'.point i) (p'.point (i + 1)) := by
           unfold Path.integral
-          apply Finset.sum_congr rfl
+          apply 𝒭 rfl
           intro i hi
-          have hi' : i < 2 * t := Finset.mem_range.mp hi
+          have hi' : i < 2 * t := 𝒱.mp hi
           simpa [head] using congrArg₂ (lipForm F G)
-            (p'.sub_at (Nat.zero_le _) h2t_le (k := i) (by omega))
-            (p'.sub_at (Nat.zero_le _) h2t_le (k := i + 1) (by omega))
+            (p'.sub_at (𝒲 _) h2t_le (k := i) (by omega))
+            (p'.sub_at (𝒲 _) h2t_le (k := i + 1) (by omega))
         have h2 : (p'.sub (2 * t) p'.length h2t_le le_rfl).integral (lipForm F G) =
-            ∑ i ∈ Finset.range (p'.length - 2 * t),
+            ∑ i ∈ 𝒪 (p'.length - 2 * t),
               lipForm F G (p'.point (2 * t + i)) (p'.point (2 * t + i + 1)) := by
           unfold Path.integral
-          apply Finset.sum_congr rfl
+          apply 𝒭 rfl
           intro i hi
-          have hi' : i < p'.length - 2 * t := Finset.mem_range.mp hi
+          have hi' : i < p'.length - 2 * t := 𝒱.mp hi
           have := congrArg₂ (lipForm F G)
             (p'.sub_at h2t_le le_rfl (k := i) (by omega))
             (p'.sub_at h2t_le le_rfl (k := i + 1) (by omega))
-          simpa [Nat.add_assoc] using this
+          simpa [𝓳] using this
         rw [Path.integral_append head tail, Path.castEnds_integral, h1, h2]
         unfold Path.integral
         have hlen : p'.length = 2 * t + (p'.length - 2 * t) := by omega
-        conv_lhs => rw [hlen, Finset.sum_range_add]
+        conv_lhs => rw [hlen, 𝔁]
       have hsplit := integral_split_geodesic (M := wordMetric P) F G head tail γ
       let qloop : Path (wordMetric P) u u := head.append γ.reverse
       let ploop : Path (wordMetric P) u u := γ.append tail
@@ -2909,7 +2907,7 @@ theorem hyperbolic_lipForm_linear {δ : ℝ} (hP : P.IsHyperbolicWith δ)
       have hq_bound : |qloop.integral (lipForm F G)| ≤ ((32 * t * t : ℕ) : ℤ) := by
         have hq := integral_loop_quad (M := wordMetric P) F G hF hG qloop
         have hql : (qloop.length : ℤ) ≤ 4 * t := by exact_mod_cast hq_len
-        have h0 : 0 ≤ (qloop.length : ℤ) := Nat.cast_nonneg _
+        have h0 : 0 ≤ (qloop.length : ℤ) := 𝒳 _
         have hmul : (qloop.length : ℤ) * (qloop.length : ℤ) ≤ (4 * t : ℤ) * (4 * t : ℤ) :=
           mul_le_mul hql hql h0 (by linarith)
         push_cast
@@ -2926,7 +2924,7 @@ theorem hyperbolic_lipForm_linear {δ : ℝ} (hP : P.IsHyperbolicWith δ)
           |qloop.integral (lipForm F G)| + |ploop.integral (lipForm F G)| := by
         rw [← hp'_int, htail_int, hsplit]
         exact abs_add_le _ _
-      have hC_nonneg : (0 : ℤ) ≤ ((32 * t * t : ℕ) : ℤ) := Nat.cast_nonneg _
+      have hC_nonneg : (0 : ℤ) ≤ ((32 * t * t : ℕ) : ℤ) := 𝒳 _
       nlinarith
 
 /-- Concatenating geodesic word paths for a list of increments `l` whose product is `1` yields a
@@ -2935,7 +2933,7 @@ noncomputable def geoChainPath (x : A) : (l : List A) → Path (wordMetric P) x 
   | [] => (Path.nil x).castEnds rfl (mul_one x).symm
   | a :: l =>
       (geoWordPath P x (x * a)).append
-        ((geoChainPath (x * a) l).castEnds rfl (by rw [List.prod_cons, mul_assoc]))
+        ((geoChainPath (x * a) l).castEnds rfl (by rw [𝒷, mul_assoc]))
 
 theorem geoChainPath_length (x : A) (l : List A) :
     (geoChainPath P x l).length = (l.map P.wordLength).sum := by
@@ -2961,24 +2959,24 @@ theorem geoChainPath_integral (x : A) (l : List A) (F : A → A → ℤ) :
     change ((geoWordPath P x (x * a)).append
       ((geoChainPath P (x * a) l).castEnds rfl _)).integral F = _
     rw [Path.integral_append, Path.castEnds_integral, ih (x * a)]
-    simp only [List.length_cons, Fin.sum_univ_succ]
+    simp only [𝒯, Fin.sum_univ_succ]
     have hcong : ∀ a₁ a₂ b₁ b₂ : A, a₁ = a₂ → b₁ = b₂ →
         (geoWordPath P a₁ b₁).integral F = (geoWordPath P a₂ b₂).integral F := by
       rintro _ _ _ _ rfl rfl; rfl
     congr 1
     · exact hcong _ _ _ _ (by simp) (by simp)
-    · apply Finset.sum_congr rfl
+    · apply 𝒭 rfl
       intro k _
       exact hcong _ _ _ _
-        (by simp [List.take_succ_cons, List.prod_cons, mul_assoc])
-        (by simp [List.take_succ_cons, List.prod_cons, mul_assoc])
+        (by simp [𝓧, 𝒷, mul_assoc])
+        (by simp [𝓧, 𝒷, mul_assoc])
 
 theorem hyperbolic_geoChain_linear {δ : ℝ} (hP : P.IsHyperbolicWith δ)
     (F G : A → ℤ)
     (hF : ∀ x y, |F x - F y| ≤ (wordMetric P).dist x y)
     (hG : ∀ x y, |G x - G y| ≤ (wordMetric P).dist x y)
     (x : A) (l : List A) (hl : l.prod = 1) :
-    let t := max 1 (Nat.ceil (2 * δ) + 1)
+    let t := max 1 (𝔅 (2 * δ) + 1)
     |(geoChainPath P x l).integral (lipForm F G)| ≤
       ((32 * t * t : ℕ) : ℤ) * (l.map P.wordLength).sum := by
   intro t
@@ -2999,8 +2997,7 @@ section CycleProd
 
 variable {D A : Type*} [Fintype D] [Group A]
 
-noncomputable def cycleList (f : Perm D) (c : D → A) (d : D) : List A :=
-  List.ofFn fun k : Fin (Function.minimalPeriod f d) => c ((f ^ (k : ℕ)) d)
+noncomputable def cycleList (f : Perm D) (c : D → A) (d : D) : List A := 𝒨 fun k : Fin (𝒜 f d) => c ((f ^ (k : ℕ)) d)
 
 noncomputable def cycleProd (f : Perm D) (c : D → A) (d : D) : A :=
   (cycleList f c d).prod
@@ -3013,38 +3010,36 @@ theorem perm_pow_apply_eq_iterate (f : Perm D) (k : ℕ) (d : D) :
   | succ k ih =>
     rw [pow_succ', Perm.mul_apply, ih, Function.iterate_succ_apply']
 
-theorem minimalPeriod_perm_pos (f : Perm D) (d : D) : 0 < Function.minimalPeriod f d :=
+theorem minimalPeriod_perm_pos (f : Perm D) (d : D) : 0 < 𝒜 f d :=
   minimalPeriod_pos f d
 
 theorem iterate_minimalPeriod_perm (f : Perm D) (d : D) :
-    (f ^ Function.minimalPeriod f d) d = d := by
+    (f ^ 𝒜 f d) d = d := by
   rw [perm_pow_apply_eq_iterate]
-  exact Function.iterate_minimalPeriod
+  exact 𝓋
 
 theorem perm_pow_ne_self_of_lt_minimalPeriod (f : Perm D) (d : D) {k : ℕ}
-    (hk0 : 0 < k) (hkm : k < Function.minimalPeriod f d) : (f ^ k) d ≠ d := by
+    (hk0 : 0 < k) (hkm : k < 𝒜 f d) : (f ^ k) d ≠ d := by
   rw [perm_pow_apply_eq_iterate]
   intro h
-  have hle : Function.minimalPeriod f d ≤ k :=
-    Function.IsPeriodicPt.minimalPeriod_le hk0 h
+  have hle : 𝒜 f d ≤ k := 𝔃 hk0 h
   omega
 
 theorem minimalPeriod_eq_of_pow (f : Perm D) (d : D) {m : ℕ} (hm0 : 0 < m)
     (hper : (f ^ m) d = d) (hmin : ∀ k, 0 < k → k < m → (f ^ k) d ≠ d) :
-    Function.minimalPeriod f d = m := by
-  have hper' : Function.IsPeriodicPt f m d := by
+    𝒜 f d = m := by
+  have hper' : 𝓛 f m d := by
     change f^[m] d = d
     rw [← perm_pow_apply_eq_iterate]
     exact hper
-  have hle : Function.minimalPeriod f d ≤ m :=
-    Function.IsPeriodicPt.minimalPeriod_le hm0 hper'
+  have hle : 𝒜 f d ≤ m := 𝔃 hm0 hper'
   have hpos := minimalPeriod_perm_pos f d
   by_contra hne
-  have hlt : Function.minimalPeriod f d < m := lt_of_le_of_ne hle hne
+  have hlt : 𝒜 f d < m := lt_of_le_of_ne hle hne
   exact hmin _ hpos hlt (iterate_minimalPeriod_perm f d)
 
 theorem minimalPeriod_perm_apply (f : Perm D) (d : D) :
-    Function.minimalPeriod f (f d) = Function.minimalPeriod f d := by
+    𝒜 f (f d) = 𝒜 f d := by
   apply minimalPeriod_eq_of_pow f (f d) (minimalPeriod_perm_pos f d)
   · rw [← Perm.mul_apply, ← pow_succ, pow_succ', Perm.mul_apply, iterate_minimalPeriod_perm]
   · intro k hk0 hkm heq
@@ -3057,7 +3052,7 @@ theorem list_prod_rotate_one_eq_one_iff (l : List A) :
   cases l with
   | nil => simp
   | cons a t =>
-    simp only [List.rotate_cons_succ, List.rotate_zero, List.prod_append, List.prod_cons,
+    simp only [𝓿, List.rotate_zero, 𝒼, 𝒷,
       List.prod_nil, mul_one]
     constructor
     · intro h
@@ -3072,21 +3067,21 @@ theorem cycleList_apply (f : Perm D) (c : D → A) (d : D) :
   unfold cycleList
   have hm := minimalPeriod_perm_apply f d
   have hpos := minimalPeriod_perm_pos f d
-  apply List.ext_getElem
+  apply 𝒰
   · simp [hm]
   · intro i hi1 hi2
-    have hi : i < Function.minimalPeriod f d := by simpa [hm] using hi1
-    simp only [List.getElem_ofFn, List.getElem_rotate, List.length_ofFn]
-    have hidx : (i + 1) % Function.minimalPeriod f d =
-        if i + 1 < Function.minimalPeriod f d then i + 1 else 0 := by
+    have hi : i < 𝒜 f d := by simpa [hm] using hi1
+    simp only [𝒠, 𝓩, 𝒣]
+    have hidx : (i + 1) % 𝒜 f d =
+        if i + 1 < 𝒜 f d then i + 1 else 0 := by
       split_ifs with hlt
-      · exact Nat.mod_eq_of_lt hlt
-      · have heq : i + 1 = Function.minimalPeriod f d := by omega
-        rw [heq, Nat.mod_self]
+      · exact 𝓖 hlt
+      · have heq : i + 1 = 𝒜 f d := by omega
+        rw [heq, 𝔆]
     rw [hidx]
     split_ifs with hlt
     · rw [← Perm.mul_apply, ← pow_succ]
-    · have heq : i + 1 = Function.minimalPeriod f d := by omega
+    · have heq : i + 1 = 𝒜 f d := by omega
       rw [← Perm.mul_apply, ← pow_succ, heq, iterate_minimalPeriod_perm, pow_zero, Perm.one_apply]
 
 theorem cycleProd_apply_eq_one_iff (f : Perm D) (c : D → A) (d : D) :
@@ -3107,7 +3102,7 @@ theorem sameCycle_iff_exists_nat_pow (f : Perm D) (a b : D) :
   · intro h
     obtain ⟨n, rfl⟩ := h
     have hm := minimalPeriod_perm_pos f a
-    let m : ℤ := Function.minimalPeriod f a
+    let m : ℤ := 𝒜 f a
     have hm0 : 0 < m := Int.natCast_pos.mpr hm
     let r : ℕ := (n % m).toNat
     refine ⟨r, ?_⟩
@@ -3151,8 +3146,8 @@ theorem cycleProd_sameCycle_eq_one_iff (f : Perm D) (c : D → A) {a b : D}
 
 theorem cycleProd_fixed (f : Perm D) (c : D → A) {d : D} (h : f d = d) :
     cycleProd f c d = c d := by
-  have hm : Function.minimalPeriod f d = 1 := by
-    apply minimalPeriod_eq_of_pow f d Nat.one_pos (by simpa using h)
+  have hm : 𝒜 f d = 1 := by
+    apply minimalPeriod_eq_of_pow f d 𝔞 (by simpa using h)
     intro k hk0 hk1; omega
   unfold cycleProd cycleList
   rw [hm]
@@ -3161,7 +3156,7 @@ theorem cycleProd_fixed (f : Perm D) (c : D → A) {d : D} (h : f d = d) :
 theorem cycleProd_pair (f : Perm D) (c : D → A) {d₁ d₂ : D}
     (hne : d₁ ≠ d₂) (h1 : f d₁ = d₂) (h2 : f d₂ = d₁) :
     cycleProd f c d₁ = c d₁ * c d₂ := by
-  have hm : Function.minimalPeriod f d₁ = 2 := by
+  have hm : 𝒜 f d₁ = 2 := by
     apply minimalPeriod_eq_of_pow f d₁ (by omega)
     · rw [pow_two, Perm.mul_apply, h1, h2]
     · intro k hk0 hk2
@@ -3169,7 +3164,7 @@ theorem cycleProd_pair (f : Perm D) (c : D → A) {d₁ d₂ : D}
       subst hk
       simpa [h1] using hne.symm
   unfold cycleProd cycleList
-  rw [hm, List.ofFn_succ, List.ofFn_succ, List.ofFn_zero]
+  rw [hm, 𝓬, 𝓬, List.ofFn_zero]
   simp [h1]
 
 theorem cycleProd_swap_away (f : Perm D) (c : D → A) {a b z : D}
@@ -3189,7 +3184,7 @@ theorem cycleProd_swap_away (f : Perm D) (c : D → A) {a b z : D}
         rw [Perm.mul_apply, pow_succ', Perm.mul_apply]
       rw [hstep]
       exact Equiv.swap_apply_of_ne_of_ne (fun h => ha (h ▸ hsc)) (fun h => hb (h ▸ hsc))
-  have hm : Function.minimalPeriod f' z = Function.minimalPeriod f z := by
+  have hm : 𝒜 f' z = 𝒜 f z := by
     apply minimalPeriod_eq_of_pow f' z (minimalPeriod_perm_pos f z)
     · rw [hpow, iterate_minimalPeriod_perm]
     · intro k hk0 hkm
@@ -3198,18 +3193,18 @@ theorem cycleProd_swap_away (f : Perm D) (c : D → A) {a b z : D}
   change (cycleList f' c z).prod = (cycleList f c z).prod
   congr 1
   unfold cycleList
-  apply List.ext_getElem
-  · simp only [List.length_ofFn]; exact hm
+  apply 𝒰
+  · simp only [𝒣]; exact hm
   · intro i hi1 hi2
-    simp only [List.getElem_ofFn]
+    simp only [𝒠]
     rw [hpow]
 
 theorem cycleProd_swap_merge (f : Perm D) (c : D → A) {a b : D}
     (hab : ¬ f.SameCycle a b) :
     cycleProd (Equiv.swap a b * f) c a = cycleProd f c a * cycleProd f c b := by
   let f' := Equiv.swap a b * f
-  let m₁ := Function.minimalPeriod f a
-  let m₂ := Function.minimalPeriod f b
+  let m₁ := 𝒜 f a
+  let m₂ := 𝒜 f b
   have hm₁ : 0 < m₁ := minimalPeriod_perm_pos f a
   have hm₂ : 0 < m₂ := minimalPeriod_perm_pos f b
   have h1 : ∀ k, k < m₁ → (f' ^ k) a = (f ^ k) a := by
@@ -3240,7 +3235,7 @@ theorem cycleProd_swap_merge (f : Perm D) (c : D → A) {a b : D}
     | zero => intro _; simpa using hjump
     | succ j ih =>
       intro hj
-      rw [← Nat.add_assoc, pow_succ', Perm.mul_apply, ih (by omega)]
+      rw [← 𝓳, pow_succ', Perm.mul_apply, ih (by omega)]
       have hstep : f' ((f ^ j) b) = Equiv.swap a b ((f ^ (j + 1)) b) := by
         dsimp only [f']; rw [Perm.mul_apply, pow_succ', Perm.mul_apply]
       rw [hstep]
@@ -3257,7 +3252,7 @@ theorem cycleProd_swap_merge (f : Perm D) (c : D → A) {a b : D}
     have hstep : f' ((f ^ (m₂ - 1)) b) = Equiv.swap a b ((f ^ ((m₂ - 1) + 1)) b) := by
       dsimp only [f']; rw [Perm.mul_apply, pow_succ', Perm.mul_apply]
     rw [hstep, ← hm2eq, iterate_minimalPeriod_perm, Equiv.swap_apply_right]
-  have hm' : Function.minimalPeriod f' a = m₁ + m₂ := by
+  have hm' : 𝒜 f' a = m₁ + m₂ := by
     apply minimalPeriod_eq_of_pow f' a (by omega) hret
     intro k hk0 hkm
     by_cases hlt : k < m₁
@@ -3270,18 +3265,18 @@ theorem cycleProd_swap_merge (f : Perm D) (c : D → A) {a b : D}
       exact hab ((sameCycle_iff_exists_nat_pow f b a).mpr ⟨k - m₁, h⟩).symm
   have hlist : cycleList f' c a = cycleList f c a ++ cycleList f c b := by
     unfold cycleList
-    apply List.ext_getElem
-    · simp only [List.length_ofFn, List.length_append]; exact hm'
+    apply 𝒰
+    · simp only [𝒣, 𝓮]; exact hm'
     · intro i hi1 hi2
       have hi : i < m₁ + m₂ := by
-        rw [List.length_ofFn] at hi1; exact hm' ▸ hi1
-      simp only [List.getElem_ofFn, List.getElem_append, List.length_ofFn]
+        rw [𝒣] at hi1; exact hm' ▸ hi1
+      simp only [𝒠, List.getElem_append, 𝒣]
       split_ifs with hlt
       · rw [h1 i hlt]
       · have hsub : i = m₁ + (i - m₁) := by omega
         conv_lhs => rw [hsub, h2 (i - m₁) (by omega)]
   change (cycleList f' c a).prod = (cycleList f c a).prod * (cycleList f c b).prod
-  rw [hlist, List.prod_append]
+  rw [hlist, 𝒼]
 
 theorem cycleProd_swap_split (f : Perm D) (c : D → A) {a b : D}
     (hne : a ≠ b) (hab : f.SameCycle a b) :
@@ -3305,7 +3300,7 @@ theorem cycleProd_subtypePerm (f : Perm D) (c : D → A) (p : D → Prop)
     | succ k ih =>
       rw [pow_succ', Perm.mul_apply, pow_succ', Perm.mul_apply]
       exact congrArg f ih
-  have hm : Function.minimalPeriod g x = Function.minimalPeriod f x.val := by
+  have hm : 𝒜 g x = 𝒜 f x.val := by
     apply minimalPeriod_eq_of_pow g x (minimalPeriod_perm_pos f x.val)
     · apply Subtype.ext; rw [hpow, iterate_minimalPeriod_perm]
     · intro k hk0 hkm heq
@@ -3314,10 +3309,10 @@ theorem cycleProd_subtypePerm (f : Perm D) (c : D → A) (p : D → Prop)
   change (cycleList g (fun y => c y.val) x).prod = (cycleList f c x.val).prod
   congr 1
   unfold cycleList
-  apply List.ext_getElem
-  · simp only [List.length_ofFn]; exact hm
+  apply 𝒰
+  · simp only [𝒣]; exact hm
   · intro i hi1 hi2
-    simp only [List.getElem_ofFn]
+    simp only [𝒠]
     rw [hpow]
 
 end CycleProd
@@ -3328,31 +3323,31 @@ variable {D : Type*} [Fintype D]
 
 open scoped Classical
 
-theorem cycleCount_eq_card (f : Perm D) : cycleCount f = Fintype.card (Cycles f) := by
-  simpa [cycleCount] using Nat.card_eq_fintype_card (α := Cycles f)
+theorem cycleCount_eq_card (f : Perm D) : cycleCount f = 𝒝 (Cycles f) := by
+  simpa [cycleCount] using 𝒢 (α := Cycles f)
 
 theorem orbit_card_ge_bound (f : Perm D) (k : ℕ)
-    (hk : ∀ d : D, k ≤ Function.minimalPeriod f d) :
-    k * cycleCount f ≤ Fintype.card D := by
+    (hk : ∀ d : D, k ≤ 𝒜 f d) :
+    k * cycleCount f ≤ 𝒝 D := by
   have hsum := sum_card_fibers f
   rw [← hsum, cycleCount_eq_card]
   calc
-    k * Fintype.card (Cycles f) = ∑ _c : Cycles f, k := by
-      rw [Finset.sum_const, Finset.card_univ, smul_eq_mul, mul_comm]
-    _ ≤ ∑ c : Cycles f, Fintype.card {a : D // cl f a = c} := by
-      apply Finset.sum_le_sum
+    k * 𝒝 (Cycles f) = ∑ _c : Cycles f, k := by
+      rw [𝓊, 𝓙, smul_eq_mul, mul_comm]
+    _ ≤ ∑ c : Cycles f, 𝒝 {a : D // cl f a = c} := by
+      apply 𝒸
       intro c _
       obtain ⟨d, rfl⟩ := cl_surjective f c
       rw [card_fiber, orbit_card_eq_minimalPeriod]
       exact hk d
 
 theorem orbit_card_ge_two_except_one (f : Perm D) (c₀ : Cycles f)
-    (hge : ∀ d : D, cl f d ≠ c₀ → 2 ≤ Function.minimalPeriod f d) :
-    2 * cycleCount f ≤ Fintype.card D + 1 := by
+    (hge : ∀ d : D, cl f d ≠ c₀ → 2 ≤ 𝒜 f d) :
+    2 * cycleCount f ≤ 𝒝 D + 1 := by
   have hsum := sum_card_fibers f
   have hle : ∑ c : Cycles f, (if c = c₀ then 1 else 2) ≤
-      ∑ c : Cycles f, Fintype.card {a : D // cl f a = c} := by
-    apply Finset.sum_le_sum
+      ∑ c : Cycles f, 𝒝 {a : D // cl f a = c} := by
+    apply 𝒸
     intro c _
     obtain ⟨d, rfl⟩ := cl_surjective f c
     rw [card_fiber, orbit_card_eq_minimalPeriod]
@@ -3362,29 +3357,28 @@ theorem orbit_card_ge_two_except_one (f : Perm D) (c₀ : Cycles f)
   rw [hsum] at hle
   have hleft : (∑ c : Cycles f, (if c = c₀ then (1 : ℕ) else 2)) + 1 = 2 * cycleCount f := by
     have hsplit : ∑ c : Cycles f, (if c = c₀ then (1 : ℕ) else 2) =
-        1 + ∑ c ∈ Finset.univ.erase c₀, (2 : ℕ) := by
-      rw [← Finset.add_sum_erase _ _ (Finset.mem_univ c₀)]
+        1 + ∑ c ∈ 𝒡.erase c₀, (2 : ℕ) := by
+      rw [← 𝔂 _ _ (𝒦 c₀)]
       simp only [ite_true]
       congr 1
-      apply Finset.sum_congr rfl
+      apply 𝒭 rfl
       intro c hc
-      simp [Finset.ne_of_mem_erase hc]
-    rw [hsplit, Finset.sum_const, Finset.card_erase_of_mem (Finset.mem_univ c₀),
-        Finset.card_univ, smul_eq_mul, ← cycleCount_eq_card]
+      simp [𝓽 hc]
+    rw [hsplit, 𝓊, 𝔔 (𝒦 c₀), 𝓙, smul_eq_mul, ← cycleCount_eq_card]
     have hpos : 0 < cycleCount f := by
-      rw [cycleCount_eq_card]; exact Fintype.card_pos_iff.mpr ⟨c₀⟩
+      rw [cycleCount_eq_card]; exact 𝔣.mpr ⟨c₀⟩
     omega
   omega
 
 theorem orbit_card_ge_three_outside (f : Perm D) (S : Finset D)
-    (hge : ∀ d : D, (∀ s ∈ S, ¬ f.SameCycle d s) → 3 ≤ Function.minimalPeriod f d) :
-    3 * cycleCount f ≤ Fintype.card D + 2 * S.card := by
+    (hge : ∀ d : D, (∀ s ∈ S, ¬ f.SameCycle d s) → 3 ≤ 𝒜 f d) :
+    3 * cycleCount f ≤ 𝒝 D + 2 * S.card := by
   let hit : Finset (Cycles f) := S.image (cl f)
   have hhit_card : hit.card ≤ S.card := Finset.card_image_le
   have hsum := sum_card_fibers f
   have hle : ∑ c : Cycles f, (if c ∈ hit then 1 else 3) ≤
-      ∑ c : Cycles f, Fintype.card {a : D // cl f a = c} := by
-    apply Finset.sum_le_sum
+      ∑ c : Cycles f, 𝒝 {a : D // cl f a = c} := by
+    apply 𝒸
     intro c _
     obtain ⟨d, rfl⟩ := cl_surjective f c
     rw [card_fiber, orbit_card_eq_minimalPeriod]
@@ -3393,31 +3387,31 @@ theorem orbit_card_ge_three_outside (f : Perm D) (S : Finset D)
     · apply hge d
       intro s hs hsc
       apply hmem
-      exact Finset.mem_image.mpr ⟨s, hs, (cl_eq_iff f s d).mpr hsc.symm⟩
+      exact 𝓠.mpr ⟨s, hs, (cl_eq_iff f s d).mpr hsc.symm⟩
   rw [hsum] at hle
   have hleft : (∑ c : Cycles f, (if c ∈ hit then (1 : ℕ) else 3)) + 2 * hit.card =
       3 * cycleCount f := by
     have hadd : ∑ c : Cycles f, ((if c ∈ hit then (1 : ℕ) else 3) + (if c ∈ hit then 2 else 0)) =
         ∑ _c : Cycles f, (3 : ℕ) := by
-      apply Finset.sum_congr rfl
+      apply 𝒭 rfl
       intro c _
       split_ifs <;> omega
-    rw [Finset.sum_add_distrib] at hadd
+    rw [𝔜] at hadd
     have h2 : ∑ c : Cycles f, (if c ∈ hit then (2 : ℕ) else 0) = 2 * hit.card := by
       rw [← Finset.sum_filter]
-      have hflt : Finset.univ.filter (fun c : Cycles f => c ∈ hit) = hit := by
+      have hflt : 𝒡.filter (fun c : Cycles f => c ∈ hit) = hit := by
         ext c; simp
-      rw [hflt, Finset.sum_const, smul_eq_mul, mul_comm]
+      rw [hflt, 𝓊, smul_eq_mul, mul_comm]
     have h3 : ∑ _c : Cycles f, (3 : ℕ) = 3 * cycleCount f := by
-      rw [Finset.sum_const, Finset.card_univ, smul_eq_mul, mul_comm, cycleCount_eq_card]
+      rw [𝓊, 𝓙, smul_eq_mul, mul_comm, cycleCount_eq_card]
     rw [h2, h3] at hadd
     exact hadd
   omega
 
 theorem bipartite_half_card (r : Perm D) (isBlack : D → Bool)
     (hrB : ∀ d, isBlack (r d) = !isBlack d) :
-    Fintype.card D = 2 * Fintype.card {d : D // isBlack d = true} ∧
-      Fintype.card {d : D // isBlack d = false} = Fintype.card {d : D // isBlack d = true} := by
+    𝒝 D = 2 * 𝒝 {d : D // isBlack d = true} ∧
+      𝒝 {d : D // isBlack d = false} = 𝒝 {d : D // isBlack d = true} := by
   let e : {d : D // isBlack d = true} ≃ {d : D // isBlack d = false} :=
     { toFun := fun x => ⟨r x.val, by rw [hrB, x.property]; rfl⟩
       invFun := fun y => ⟨r.symm y.val, by
@@ -3426,29 +3420,25 @@ theorem bipartite_half_card (r : Perm D) (isBlack : D → Bool)
         cases hb : isBlack (r.symm y.val) <;> simp [hb] at h ⊢⟩
       left_inv := fun x => Subtype.ext (r.symm_apply_apply x.val)
       right_inv := fun y => Subtype.ext (r.apply_symm_apply y.val) }
-  have heq : Fintype.card {d : D // isBlack d = false} =
-      Fintype.card {d : D // isBlack d = true} := (Fintype.card_congr e).symm
-  have hpart : Fintype.card D =
-      Fintype.card {d : D // isBlack d = true} + Fintype.card {d : D // isBlack d = false} := by
-    have h := Fintype.card_subtype_compl (fun d : D => isBlack d = true)
-    have heq2 : Fintype.card {d : D // ¬ (isBlack d = true)} =
-        Fintype.card {d : D // isBlack d = false} := by
-      apply Fintype.card_congr
+  have heq : 𝒝 {d : D // isBlack d = false} = 𝒝 {d : D // isBlack d = true} := (𝒾 e).symm
+  have hpart : 𝒝 D = 𝒝 {d : D // isBlack d = true} + 𝒝 {d : D // isBlack d = false} := by
+    have h := 𝓰 (fun d : D => isBlack d = true)
+    have heq2 : 𝒝 {d : D // ¬ (isBlack d = true)} = 𝒝 {d : D // isBlack d = false} := by
+      apply 𝒾
       exact Equiv.subtypeEquivRight (fun d => by cases isBlack d <;> simp)
     omega
   exact ⟨by omega, heq⟩
 
 theorem bipartite_euler_identity (r f : Perm D)
-    (hi : Function.Involutive r) (hn : ∀ d, r d ≠ d)
+    (hi : 𝒞 r) (hn : ∀ d, r d ≠ d)
     (hp : PlanarMap r f) (hconn : componentCount r f = 1)
     (isBlack : D → Bool)
     (hrB : ∀ d, isBlack (r d) = !isBlack d)
     (hvB : ∀ d, isBlack ((r * f) d) = isBlack d) :
     cycleCount f +
       cycleCount ((r * f).subtypePerm (p := fun d => isBlack d = true) (fun d => by rw [hvB])) +
-      cycleCount ((r * f).subtypePerm (p := fun d => isBlack d = false) (fun d => by rw [hvB])) =
-      Fintype.card {d : D // isBlack d = true} + 2 := by
-  have hcardR : Fintype.card D = 2 * cycleCount r := by
+      cycleCount ((r * f).subtypePerm (p := fun d => isBlack d = false) (fun d => by rw [hvB])) = 𝒝 {d : D // isBlack d = true} + 2 := by
+  have hcardR : 𝒝 D = 2 * cycleCount r := by
     rw [cycleCount_eq_card]
     exact card_eq_mul_cycles r 2 (fun d => orbit_card_involution r hi hn d)
   have hhalf := bipartite_half_card r isBlack hrB
@@ -3465,26 +3455,25 @@ theorem bipartite_euler_identity (r f : Perm D)
   omega
 
 theorem closed_sphere_euler_contradiction (r f : Perm D)
-    (hi : Function.Involutive r) (hn : ∀ d, r d ≠ d)
+    (hi : 𝒞 r) (hn : ∀ d, r d ≠ d)
     (hp : PlanarMap r f) (hconn : componentCount r f = 1)
     (isBlack : D → Bool)
     (hrB : ∀ d, isBlack (r d) = !isBlack d)
     (hvB : ∀ d, isBlack ((r * f) d) = isBlack d)
-    (hface64 : ∀ d, Function.minimalPeriod f d = 64)
-    (hwhite3 : ∀ d, isBlack d = false → 3 ≤ Function.minimalPeriod (r * f) d)
+    (hface64 : ∀ d, 𝒜 f d = 64)
+    (hwhite3 : ∀ d, isBlack d = false → 3 ≤ 𝒜 (r * f) d)
     (z₀ : D) (hz₀ : isBlack z₀ = true)
     (hblack2 : ∀ d, isBlack d = true → ¬ (r * f).SameCycle d z₀ →
-      2 ≤ Function.minimalPeriod (r * f) d) : False := by
+      2 ≤ 𝒜 (r * f) d) : False := by
   have heuler := bipartite_euler_identity r f hi hn hp hconn isBlack hrB hvB
   have hhalf := bipartite_half_card r isBlack hrB
-  have hcardF : Fintype.card D = 64 * cycleCount f := by
+  have hcardF : 𝒝 D = 64 * cycleCount f := by
     rw [cycleCount_eq_card]
     exact card_eq_mul_cycles f 64 (fun d => by rw [orbit_card_eq_minimalPeriod]; exact hface64 d)
-  have hH : Fintype.card {d : D // isBlack d = true} = 32 * cycleCount f := by omega
+  have hH : 𝒝 {d : D // isBlack d = true} = 32 * cycleCount f := by omega
   let vB := (r * f).subtypePerm (p := fun d => isBlack d = true) (fun d => by rw [hvB])
   let vW := (r * f).subtypePerm (p := fun d => isBlack d = false) (fun d => by rw [hvB])
-  have hperB : ∀ x : {d : D // isBlack d = true},
-      Function.minimalPeriod vB x = Function.minimalPeriod (r * f) x.val := by
+  have hperB : ∀ x : {d : D // isBlack d = true}, 𝒜 vB x = 𝒜 (r * f) x.val := by
     intro x
     have hpow : ∀ k, ((vB ^ k) x).val = ((r * f) ^ k) x.val := by
       intro k; induction k with
@@ -3495,8 +3484,7 @@ theorem closed_sphere_euler_contradiction (r f : Perm D)
     · intro k hk0 hkm heq
       exact perm_pow_ne_self_of_lt_minimalPeriod (r * f) x.val hk0 hkm
         ((hpow k).symm.trans (congrArg Subtype.val heq))
-  have hperW : ∀ x : {d : D // isBlack d = false},
-      Function.minimalPeriod vW x = Function.minimalPeriod (r * f) x.val := by
+  have hperW : ∀ x : {d : D // isBlack d = false}, 𝒜 vW x = 𝒜 (r * f) x.val := by
     intro x
     have hpow : ∀ k, ((vW ^ k) x).val = ((r * f) ^ k) x.val := by
       intro k; induction k with
@@ -3507,7 +3495,7 @@ theorem closed_sphere_euler_contradiction (r f : Perm D)
     · intro k hk0 hkm heq
       exact perm_pow_ne_self_of_lt_minimalPeriod (r * f) x.val hk0 hkm
         ((hpow k).symm.trans (congrArg Subtype.val heq))
-  have hBbound : 2 * cycleCount vB ≤ Fintype.card {d : D // isBlack d = true} + 1 := by
+  have hBbound : 2 * cycleCount vB ≤ 𝒝 {d : D // isBlack d = true} + 1 := by
     apply orbit_card_ge_two_except_one vB (cl vB ⟨z₀, hz₀⟩)
     intro x hx
     rw [hperB]
@@ -3522,7 +3510,7 @@ theorem closed_sphere_euler_contradiction (r f : Perm D)
       | zero => rfl
       | succ t ih => rw [pow_succ', Perm.mul_apply, pow_succ', Perm.mul_apply]; exact congrArg (r * f) ih
     rw [hpow, hk]
-  have hWbound : 3 * cycleCount vW ≤ Fintype.card {d : D // isBlack d = false} := by
+  have hWbound : 3 * cycleCount vW ≤ 𝒝 {d : D // isBlack d = false} := by
     apply orbit_card_ge_bound vW 3
     intro x
     rw [hperW]
@@ -3539,10 +3527,10 @@ theorem formPerm_sameCycle_of_nodup {l : List D} (hnd : l.Nodup) {x y : D}
     | succ k ih =>
       intro hk
       rw [pow_succ', Perm.mul_apply, ih (by omega)]
-      have := List.formPerm_apply_lt_getElem l hnd k (by omega)
+      have := 𝒶 l hnd k (by omega)
       simpa using this
-  obtain ⟨i, hi, rfl⟩ := List.getElem_of_mem hx
-  obtain ⟨j, hj, rfl⟩ := List.getElem_of_mem hy
+  obtain ⟨i, hi, rfl⟩ := 𝓪 hx
+  obtain ⟨j, hj, rfl⟩ := 𝓪 hy
   have h1 : l.formPerm.SameCycle (l[0]'(by omega)) l[i] :=
     (sameCycle_iff_exists_nat_pow _ _ _).mpr ⟨i, hpow i hi⟩
   have h2 : l.formPerm.SameCycle (l[0]'(by omega)) l[j] :=
@@ -3550,7 +3538,7 @@ theorem formPerm_sameCycle_of_nodup {l : List D} (hnd : l.Nodup) {x y : D}
   exact h1.symm.trans h2
 
 theorem disk_euler_bound (r f : Perm D)
-    (hi : Function.Involutive r) (hn : ∀ d, r d ≠ d)
+    (hi : 𝒞 r) (hn : ∀ d, r d ≠ d)
     (hp : PlanarMap r f) (hconn : componentCount r f = 1)
     (isBlack : D → Bool)
     (hrB : ∀ d, isBlack (r d) = !isBlack d)
@@ -3558,10 +3546,10 @@ theorem disk_euler_bound (r f : Perm D)
     (bdry : List D) (hbdry : OAI.Release075.IsBoundary f bdry)
     (B : ℕ) (hBpos : 0 < B) (hbdry_len : bdry.length = 2 * B)
     (hbdry_white : (bdry.filter (fun d => !isBlack d)).length = B)
-    (hface64 : ∀ d, d ∉ bdry → Function.minimalPeriod f d = 64)
-    (hblack2 : ∀ d, isBlack d = true → 2 ≤ Function.minimalPeriod (r * f) d)
+    (hface64 : ∀ d, d ∉ bdry → 𝒜 f d = 64)
+    (hblack2 : ∀ d, isBlack d = true → 2 ≤ 𝒜 (r * f) d)
     (hwhite3 : ∀ d, isBlack d = false →
-      (∀ b ∈ bdry, ¬ (r * f).SameCycle d b) → 3 ≤ Function.minimalPeriod (r * f) d) :
+      (∀ b ∈ bdry, ¬ (r * f).SameCycle d b) → 3 ≤ 𝒜 (r * f) d) :
     26 * (cycleCount f - 1) + 6 ≤ 3 * B := by
   have heuler := bipartite_euler_identity r f hi hn hp hconn isBlack hrB hvB
   have hhalf := bipartite_half_card r isBlack hrB
@@ -3600,9 +3588,9 @@ theorem disk_euler_bound (r f : Perm D)
     let _ : Unique (Cycles (f.subtypePerm (p := fun d => d ∈ bdry) hbdry_inv')) :=
       uniqueOfSubsingleton (cl _ ⟨b₀, hb₀⟩)
     rw [cycleCount_eq_card]
-    exact Fintype.card_unique
+    exact 𝔦
   let fInt := f.subtypePerm (p := fun d => d ∉ bdry) (fun d => not_congr (hbdry_inv' d))
-  have hcardInt : Fintype.card {d : D // d ∉ bdry} = 64 * cycleCount fInt := by
+  have hcardInt : 𝒝 {d : D // d ∉ bdry} = 64 * cycleCount fInt := by
     rw [cycleCount_eq_card]
     apply card_eq_mul_cycles fInt 64
     intro x
@@ -3617,24 +3605,23 @@ theorem disk_euler_bound (r f : Perm D)
       have h64 := hface64 x.val x.property
       exact perm_pow_ne_self_of_lt_minimalPeriod f x.val hk0 (by omega)
         ((hpow k).symm.trans (congrArg Subtype.val heq))
-  have hcardBdry : Fintype.card {d : D // d ∈ bdry} = 2 * B := by
-    have heq : Fintype.card {d : D // d ∈ bdry} = bdry.toFinset.card :=
-      (Fintype.card_congr (Equiv.subtypeEquivRight (fun _ => List.mem_toFinset.symm))).trans
-        (Fintype.card_coe bdry.toFinset)
-    rw [heq, List.toFinset_card_of_nodup hbdry.1, hbdry_len]
-  have hcardAll : Fintype.card D = Fintype.card {d : D // d ∈ bdry} + Fintype.card {d : D // d ∉ bdry} := by
-    have h1 := Fintype.card_subtype_compl (fun d : D => d ∈ bdry)
-    have h2 := Fintype.card_subtype_le (fun d : D => d ∈ bdry)
+  have hcardBdry : 𝒝 {d : D // d ∈ bdry} = 2 * B := by
+    have heq : 𝒝 {d : D // d ∈ bdry} = bdry.toFinset.card :=
+      (𝒾 (Equiv.subtypeEquivRight (fun _ => 𝔪.symm))).trans
+        (𝔰 bdry.toFinset)
+    rw [heq, 𝔏 hbdry.1, hbdry_len]
+  have hcardAll : 𝒝 D = 𝒝 {d : D // d ∈ bdry} + 𝒝 {d : D // d ∉ bdry} := by
+    have h1 := 𝓰 (fun d : D => d ∈ bdry)
+    have h2 := 𝔖 (fun d : D => d ∈ bdry)
     omega
   have hfInt_eq : cycleCount fInt = cycleCount f - 1 := by
     have h1 : cycleCount f = 1 + cycleCount fInt := by
       simpa only [hbdry_one, fInt] using hfpart
     omega
-  have hH : Fintype.card {d : D // isBlack d = true} = 32 * (cycleCount f - 1) + B := by omega
+  have hH : 𝒝 {d : D // isBlack d = true} = 32 * (cycleCount f - 1) + B := by omega
   let vB := (r * f).subtypePerm (p := fun d => isBlack d = true) (fun d => by rw [hvB])
   let vW := (r * f).subtypePerm (p := fun d => isBlack d = false) (fun d => by rw [hvB])
-  have hperB : ∀ x : {d : D // isBlack d = true},
-      Function.minimalPeriod vB x = Function.minimalPeriod (r * f) x.val := by
+  have hperB : ∀ x : {d : D // isBlack d = true}, 𝒜 vB x = 𝒜 (r * f) x.val := by
     intro x
     have hpow : ∀ k, ((vB ^ k) x).val = ((r * f) ^ k) x.val := by
       intro k; induction k with
@@ -3645,8 +3632,7 @@ theorem disk_euler_bound (r f : Perm D)
     · intro k hk0 hkm heq
       exact perm_pow_ne_self_of_lt_minimalPeriod (r * f) x.val hk0 hkm
         ((hpow k).symm.trans (congrArg Subtype.val heq))
-  have hperW : ∀ x : {d : D // isBlack d = false},
-      Function.minimalPeriod vW x = Function.minimalPeriod (r * f) x.val := by
+  have hperW : ∀ x : {d : D // isBlack d = false}, 𝒜 vW x = 𝒜 (r * f) x.val := by
     intro x
     have hpow : ∀ k, ((vW ^ k) x).val = ((r * f) ^ k) x.val := by
       intro k; induction k with
@@ -3657,23 +3643,22 @@ theorem disk_euler_bound (r f : Perm D)
     · intro k hk0 hkm heq
       exact perm_pow_ne_self_of_lt_minimalPeriod (r * f) x.val hk0 hkm
         ((hpow k).symm.trans (congrArg Subtype.val heq))
-  have hBbound : 2 * cycleCount vB ≤ Fintype.card {d : D // isBlack d = true} := by
+  have hBbound : 2 * cycleCount vB ≤ 𝒝 {d : D // isBlack d = true} := by
     apply orbit_card_ge_bound vB 2
     intro x; rw [hperB]; exact hblack2 x.val x.property
   let SW : Finset {d : D // isBlack d = false} :=
-    Finset.univ.filter (fun x => x.val ∈ bdry)
+    𝒡.filter (fun x => x.val ∈ bdry)
   have hSW_card : SW.card = B := by
     have himg : (SW.image Subtype.val) = (bdry.filter (fun d => !isBlack d)).toFinset := by
       ext d
-      simp only [Finset.mem_image, SW, Finset.mem_filter, Finset.mem_univ, true_and,
-        List.mem_toFinset, List.mem_filter, Bool.not_eq_true']
+      simp only [𝓠, SW, 𝓂, 𝒦, true_and, 𝔪, List.mem_filter, Bool.not_eq_true']
       constructor
       · rintro ⟨⟨d', hd'⟩, hmem, rfl⟩; exact ⟨hmem, hd'⟩
       · rintro ⟨hmem, hd'⟩; exact ⟨⟨d, hd'⟩, hmem, rfl⟩
     have hcard_eq : SW.card = (SW.image Subtype.val).card :=
-      (Finset.card_image_of_injective SW Subtype.val_injective).symm
-    rw [hcard_eq, himg, List.toFinset_card_of_nodup (hbdry.1.filter _), hbdry_white]
-  have hWbound : 3 * cycleCount vW ≤ Fintype.card {d : D // isBlack d = false} + 2 * B := by
+      (𝔊 SW Subtype.val_injective).symm
+    rw [hcard_eq, himg, 𝔏 (hbdry.1.filter _), hbdry_white]
+  have hWbound : 3 * cycleCount vW ≤ 𝒝 {d : D // isBlack d = false} + 2 * B := by
     rw [← hSW_card]
     apply orbit_card_ge_three_outside vW SW
     intro x hx
@@ -3733,7 +3718,7 @@ theorem stepLetter_ne_one (h_ne : ∀ r j, letter r j ≠ 1) (r : R) (ε : Bool)
 def IsRFace {D : Type*} [Fintype D] (next : Perm D) (isBlack : D → Bool)
     (fac : D → V) (corner : D → A) (d : D) : Prop :=
   isBlack d = true →
-    Function.minimalPeriod next d = 64 ∧
+    𝒜 next d = 64 ∧
     ∃ (r : R) (ε : Bool) (j₀ : Fin 32), ∀ k : Fin 32,
       isBlack ((next ^ (2 * k.val)) d) = true ∧
       isBlack ((next ^ (2 * k.val + 1)) d) = false ∧
@@ -3763,7 +3748,7 @@ theorem IsRFace.minimalPeriod_white {D : Type*} [Fintype D] {r next : Perm D} {i
     (hvB : ∀ d, isBlack ((r * next) d) = isBlack d)
     {d : D} (hd : isBlack d = false)
     (hf : IsRFace tag letter next isBlack fac corner (next.symm d)) :
-    Function.minimalPeriod next d = 64 := by
+    𝒜 next d = 64 := by
   have hb : isBlack (next.symm d) = true := by
     rw [isBlack_next_inv_of_bipartite r next isBlack hrB hvB, hd]; rfl
   have h1 := (hf hb).1
@@ -3803,14 +3788,14 @@ theorem IsRFace.subtype {D : Type*} [Fintype D] {next : Perm D} {isBlack : D →
     simpa only [hpow] using hspec k
 
 theorem perm_pow_mod_64 {D : Type*} [Fintype D] {next : Perm D} {d : D}
-    (h64 : Function.minimalPeriod next d = 64) (m : ℕ) :
+    (h64 : 𝒜 next d = 64) (m : ℕ) :
     (next ^ m) d = (next ^ (m % 64)) d := by
   have hper : (next ^ 64) d = d := by rw [← h64]; exact iterate_minimalPeriod_perm next d
   have hmul : ∀ q : ℕ, (next ^ (64 * q)) d = d := by
     intro q; induction q with
     | zero => simp
     | succ q ih =>
-      rw [Nat.mul_succ, pow_add, Perm.mul_apply, hper, ih]
+      rw [𝔘, pow_add, Perm.mul_apply, hper, ih]
   have hdiv : m = m % 64 + 64 * (m / 64) := by omega
   conv_lhs => rw [hdiv, pow_add, Perm.mul_apply, hmul]
 
@@ -3828,16 +3813,16 @@ theorem fin32_sub_one_ne_self (j : Fin 32) : j - 1 ≠ j := by
 
 theorem white_deg_ge_two {D : Type*} [Fintype D] {r next : Perm D}
     {isBlack : D → Bool} {fac : D → V} {corner : D → A}
-    (h_inj : ∀ s, Function.Injective (tag s))
+    (h_inj : ∀ s, 𝒥 (tag s))
     (hrB : ∀ d, isBlack (r d) = !isBlack d)
     (hvB : ∀ d, isBlack ((r * next) d) = isBlack d)
     (hfacR : ∀ d, fac (r d) = fac d)
     {d : D} (hd : isBlack d = false)
     (hf : IsRFace tag letter next isBlack fac corner (next.symm d)) :
-    2 ≤ Function.minimalPeriod (r * next) d := by
+    2 ≤ 𝒜 (r * next) d := by
   have hpos := minimalPeriod_perm_pos (r * next) d
   by_contra hlt
-  have h1 : Function.minimalPeriod (r * next) d = 1 := by omega
+  have h1 : 𝒜 (r * next) d = 1 := by omega
   have hfix : (r * next) d = d := by
     have := iterate_minimalPeriod_perm (r * next) d
     rw [h1, pow_one] at this
@@ -3873,8 +3858,8 @@ structure DipoleData {D : Type*} (next : Perm D) (isBlack : D → Bool)
   y : Fin 64 → D
   hx_next : ∀ k : Fin 64, next (x k) = x (k + 1)
   hy_next : ∀ k : Fin 64, next (y (k + 1)) = y k
-  hx_inj : Function.Injective x
-  hy_inj : Function.Injective y
+  hx_inj : 𝒥 x
+  hy_inj : 𝒥 y
   hxy_disj : ∀ i j : Fin 64, x i ≠ y j
   hx_black : ∀ k : Fin 64, isBlack (x k) = (k.val % 2 == 1)
   hy_black : ∀ k : Fin 64, isBlack (y k) = (k.val % 2 == 0)
@@ -3883,19 +3868,19 @@ structure DipoleData {D : Type*} (next : Perm D) (isBlack : D → Bool)
 
 theorem dipole_of_white_deg_two {D : Type*} [Fintype D] {r next : Perm D}
     {isBlack : D → Bool} {fac : D → V} {corner : D → A}
-    (h_inj : ∀ s, Function.Injective (tag s))
+    (h_inj : ∀ s, 𝒥 (tag s))
     (h_meet : ∀ s₁ s₂ j k u v, j ≠ k → tag s₁ j = tag s₂ u → tag s₁ k = tag s₂ v → s₁ = s₂)
-    (hi : Function.Involutive r)
+    (hi : 𝒞 r)
     (hrB : ∀ d, isBlack (r d) = !isBlack d)
     (hvB : ∀ d, isBlack ((r * next) d) = isBlack d)
     (hfacR : ∀ d, fac (r d) = fac d)
-    {d₁ : D} (hd₁ : isBlack d₁ = false) (hdeg : Function.minimalPeriod (r * next) d₁ = 2)
+    {d₁ : D} (hd₁ : isBlack d₁ = false) (hdeg : 𝒜 (r * next) d₁ = 2)
     (hf₁ : IsRFace tag letter next isBlack fac corner (next.symm d₁))
     (hf₂ : IsRFace tag letter next isBlack fac corner (next.symm ((r * next) d₁))) :
     ∃ dip : DipoleData next isBlack fac corner,
       dip.x 0 = d₁ ∧ dip.y 0 = r d₁ ∧ r (dip.x 0) = dip.y 0 := by
   let d₂ := (r * next) d₁
-  have hd₂_ne : d₂ ≠ d₁ := perm_pow_ne_self_of_lt_minimalPeriod (r * next) d₁ Nat.one_pos (by omega)
+  have hd₂_ne : d₂ ≠ d₁ := perm_pow_ne_self_of_lt_minimalPeriod (r * next) d₁ 𝔞 (by omega)
   have hv₂ : (r * next) d₂ = d₁ := by
     have := iterate_minimalPeriod_perm (r * next) d₁
     rw [hdeg, pow_two, Perm.mul_apply] at this
@@ -3975,7 +3960,7 @@ theorem dipole_of_white_deg_two {D : Type*} [Fintype D] {r next : Perm D}
     obtain ⟨m, hm⟩ := (sameCycle_iff_exists_nat_pow next b₁ b₂).mp hsc
     have hm' := perm_pow_mod_64 hper₁ m
     rw [hm] at hm'
-    have hlt : m % 64 < 64 := Nat.mod_lt _ (by omega)
+    have hlt : m % 64 < 64 := 𝓌 _ (by omega)
     have hpar : (m % 64) % 2 = 0 := by
       have hblk : ∀ t : ℕ, isBlack ((next ^ t) b₁) = (t % 2 == 0) := by
         intro t; induction t with
@@ -4001,7 +3986,7 @@ theorem dipole_of_white_deg_two {D : Type*} [Fintype D] {r next : Perm D}
       rw [hj2_eq] at hk_eq
       cases ε₁ with
       | false =>
-        simp only [stepIdx, Bool.false_eq_true, ↓reduceIte] at hk_eq
+        simp only [stepIdx, 𝓎, ↓reduceIte] at hk_eq
         have h := congrArg (fun t => j₁ - t) hk_eq
         simpa using h
       | true =>
@@ -4049,13 +4034,13 @@ theorem dipole_of_white_deg_two {D : Type*} [Fintype D] {r next : Perm D}
     | succ t iht =>
       intro z
       rw [pow_succ, Perm.mul_apply, pow_succ', Perm.mul_apply, next.apply_symm_apply, iht]
-  have hper_d₁ : Function.minimalPeriod next d₁ = 64 :=
+  have hper_d₁ : 𝒜 next d₁ = 64 :=
     IsRFace.minimalPeriod_white tag letter hrB hvB hd₁ hf₁
-  have hper_rd₁ : Function.minimalPeriod next (r d₁) = 64 := by
+  have hper_rd₁ : 𝒜 next (r d₁) = 64 := by
     rw [← hnd₂]
     have h1 := IsRFace.minimalPeriod_white tag letter hrB hvB hd₂B hf₂
     rw [minimalPeriod_perm_apply, h1]
-  have hper_rd₁_symm : Function.minimalPeriod next.symm (r d₁) = 64 := by
+  have hper_rd₁_symm : 𝒜 next.symm (r d₁) = 64 := by
     apply minimalPeriod_eq_of_pow next.symm (r d₁) (by omega)
     · apply (next ^ 64).injective
       rw [hns_pow, ← hper_rd₁, iterate_minimalPeriod_perm]
@@ -4116,10 +4101,10 @@ theorem dipole_of_white_deg_two {D : Type*} [Fintype D] {r next : Perm D}
     have hk : (k + 1).val = (k.val + 1) % 64 := rfl
     rw [hk]
     by_cases hlt : k.val + 1 < 64
-    · rw [Nat.mod_eq_of_lt hlt, pow_succ', Perm.mul_apply, next.apply_symm_apply]
+    · rw [𝓖 hlt, pow_succ', Perm.mul_apply, next.apply_symm_apply]
     · have hk63 : k.val = 63 := by omega
       rw [hk63]
-      simp only [Nat.reduceAdd, Nat.mod_self, pow_zero, Perm.one_apply]
+      simp only [Nat.reduceAdd, 𝔆, pow_zero, Perm.one_apply]
       have h64 : (next.symm ^ 64) (r d₁) = r d₁ := by
         rw [← hper_rd₁_symm]; exact iterate_minimalPeriod_perm next.symm (r d₁)
       apply next.symm.injective
@@ -4222,8 +4207,8 @@ theorem componentCount_eq_one_iff (r f : Perm D) [Nonempty D] :
     componentCount r f = 1 ↔ ∀ a b : D, components r f a b := by
   constructor
   · intro h a b
-    have hcard : Fintype.card (Quotient (components r f)) = 1 := by
-      simpa [componentCount] using (Nat.card_eq_fintype_card (α := Quotient (components r f))).symm.trans h
+    have hcard : 𝒝 (Quotient (components r f)) = 1 := by
+      simpa [componentCount] using (𝒢 (α := Quotient (components r f))).symm.trans h
     have hsub : Subsingleton (Quotient (components r f)) := Fintype.card_le_one_iff_subsingleton.mp hcard.le
     exact Quotient.exact (Subsingleton.elim (Quotient.mk (components r f) a) (Quotient.mk (components r f) b))
   · intro h
@@ -4235,7 +4220,7 @@ theorem componentCount_eq_one_iff (r f : Perm D) [Nonempty D] :
       exact Quotient.sound (h a b)
     obtain ⟨d₀⟩ := ‹Nonempty D›
     let _ : Unique (Quotient (components r f)) := uniqueOfSubsingleton (Quotient.mk _ d₀)
-    simpa [componentCount] using (Nat.card_eq_fintype_card (α := Quotient (components r f))).trans Fintype.card_unique
+    simpa [componentCount] using (𝒢 (α := Quotient (components r f))).trans 𝔦
 
 theorem components_r_inv (r f : Perm D) (a b : D) :
     components r f (r a) b ↔ components r f a b := by
@@ -4270,7 +4255,7 @@ variable {A V R Q : Type} [Group A] [Group Q]
 
 theorem dipole_repair_step {D : Type} [Fintype D]
     {r next : Perm D} {isBlack : D → Bool} {fac : D → V} {corner : D → A}
-    (hi : Function.Involutive r) (hn : ∀ d, r d ≠ d)
+    (hi : 𝒞 r) (hn : ∀ d, r d ≠ d)
     (hp : PlanarMap r next) (hconn : componentCount r next = 1)
     (hrB : ∀ d, isBlack (r d) = !isBlack d)
     (hvB : ∀ d, isBlack ((r * next) d) = isBlack d)
@@ -4284,7 +4269,7 @@ theorem dipole_repair_step {D : Type} [Fintype D]
     let r' := rePair r a b
     let vt := r * next
     let vt' := r' * next
-    Function.Involutive r' ∧
+    𝒞 r' ∧
     (∀ d, r' d ≠ d) ∧
     PlanarMap r' next ∧
     (∀ d, isBlack (r' d) = !isBlack d) ∧
@@ -4341,7 +4326,7 @@ theorem dipole_repair_step {D : Type} [Fintype D]
   have hcy_ub : vt.SameCycle (r a) b := by
     have h2 : (vt ^ 2) b = r a := by rw [pow_two, Perm.mul_apply, hvt_b, hvt_prev]
     exact ((sameCycle_iff_exists_nat_pow vt b (r a)).mpr ⟨2, h2⟩).symm
-  have hi' : Function.Involutive r' := rePair_involutive r hi a b
+  have hi' : 𝒞 r' := rePair_involutive r hi a b
   have hn' : ∀ d, r' d ≠ d := rePair_ne r hn a b
   have hp' : PlanarMap r' next :=
     planar_rePair_allow r next hi hn isBlack hvB hcol_ab hcol_ra hcol_rb hcy_ub hp
@@ -4461,7 +4446,7 @@ theorem dipole_repair_step {D : Type} [Fintype D]
   have hcp_b : ∀ d, isBlack d = isBlack b →
       cycleProd vt' corner d = cycleProd (Equiv.swap u b * vt) corner d := by
     intro d hd
-    have hm : Function.minimalPeriod vt' d = Function.minimalPeriod (Equiv.swap u b * vt) d := by
+    have hm : 𝒜 vt' d = 𝒜 (Equiv.swap u b * vt) d := by
       apply minimalPeriod_eq_of_pow vt' d (minimalPeriod_perm_pos _ d)
       · rw [hpow_b d hd, iterate_minimalPeriod_perm]
       · intro n hn0 hnm
@@ -4469,15 +4454,15 @@ theorem dipole_repair_step {D : Type} [Fintype D]
         exact perm_pow_ne_self_of_lt_minimalPeriod _ d hn0 hnm
     unfold cycleProd cycleList
     congr 1
-    apply List.ext_getElem
-    · simp only [List.length_ofFn]; exact hm
+    apply 𝒰
+    · simp only [𝒣]; exact hm
     · intro i hi1 hi2
-      simp only [List.getElem_ofFn]
+      simp only [𝒠]
       rw [hpow_b d hd]
   have hcp_a : ∀ d, isBlack d = isBlack a →
       cycleProd vt' corner d = cycleProd vt_mid corner d := by
     intro d hd
-    have hm : Function.minimalPeriod vt' d = Function.minimalPeriod vt_mid d := by
+    have hm : 𝒜 vt' d = 𝒜 vt_mid d := by
       apply minimalPeriod_eq_of_pow vt' d (minimalPeriod_perm_pos _ d)
       · rw [hpow_a d hd, iterate_minimalPeriod_perm]
       · intro n hn0 hnm
@@ -4485,10 +4470,10 @@ theorem dipole_repair_step {D : Type} [Fintype D]
         exact perm_pow_ne_self_of_lt_minimalPeriod _ d hn0 hnm
     unfold cycleProd cycleList
     congr 1
-    apply List.ext_getElem
-    · simp only [List.length_ofFn]; exact hm
+    apply 𝒰
+    · simp only [𝒣]; exact hm
     · intro i hi1 hi2
-      simp only [List.getElem_ofFn]
+      simp only [𝒠]
       rw [hpow_a d hd]
   have hsc_b_iff : ∀ d₁ d₂, isBlack d₁ = isBlack b →
       (vt'.SameCycle d₁ d₂ ↔ (Equiv.swap u b * vt).SameCycle d₁ d₂) := by
@@ -4573,7 +4558,7 @@ theorem dipole_repair_step {D : Type} [Fintype D]
     have h := cycles_card_swap_of_same vt_mid hrne hmid_ub
     have heq : Equiv.swap u b * vt_mid = vt' := hvt_eq.symm
     rw [heq] at h
-    simpa only [cycleCount, Nat.card_eq_fintype_card] using h
+    simpa only [cycleCount, 𝒢] using h
   refine ⟨hcy_ub, hrne, hvt'_b, hvt'_prev, hb_prev_ne, hfor_b, hfor_a_away, ?_⟩
   by_cases hcomp_ub : components r' next u b
   · left
@@ -4589,7 +4574,7 @@ theorem dipole_repair_step {D : Type} [Fintype D]
       intro hsc
       have hs := cycles_card_swap_of_same vt ha_ne_v hsc
       have hs' : cycleCount vt_mid = cycleCount vt + 1 := by
-        simpa only [vt_mid, cycleCount, Nat.card_eq_fintype_card] using hs
+        simpa only [vt_mid, cycleCount, 𝒢] using hs
       omega
     refine ⟨hcomp1, hnot_av, ?_, ?_⟩
     · rw [hcp_a a rfl]
@@ -4731,7 +4716,7 @@ theorem dipole_repair_step {D : Type} [Fintype D]
 theorem dipole_repair_val {D : Type} [Fintype D]
     {r next : Perm D} {isBlack : D → Bool} {fac : D → V} {corner : D → A}
     {e : V → A →* Q} {val : D → Q}
-    (hi : Function.Involutive r) (hn : ∀ d, r d ≠ d)
+    (hi : 𝒞 r) (hn : ∀ d, r d ≠ d)
     (hrB : ∀ d, isBlack (r d) = !isBlack d)
     (hvB : ∀ d, isBlack ((r * next) d) = isBlack d)
     (hfacB : ∀ d, isBlack d = true → fac ((r * next) d) = fac d)
@@ -4868,7 +4853,7 @@ structure ClosedSphere where
   [finiteDart : Fintype Dart]
   reverse : Perm Dart
   next : Perm Dart
-  reverse_involutive : Function.Involutive reverse
+  reverse_involutive : 𝒞 reverse
   reverse_ne : ∀ d, reverse d ≠ d
   planar : PlanarMap reverse next
   isBlack : Dart → Bool
@@ -4932,19 +4917,19 @@ theorem sameCycle_subtype_vert {D : Type*} [Fintype D] (r next : Perm D) (p : D 
 
 theorem card_subtype_lt_of_not_mem {D : Type*} [Fintype D] (p : D → Prop)
     {d₁ : D} (hnot : ¬ p d₁) :
-    Fintype.card {d : D // p d} < Fintype.card D := by
-  have h1 := Fintype.card_subtype_compl p
-  have h2 := Fintype.card_subtype_le p
-  have hpos : 0 < Fintype.card {d : D // ¬ p d} := Fintype.card_pos_iff.mpr ⟨⟨d₁, hnot⟩⟩
+    𝒝 {d : D // p d} < 𝒝 D := by
+  have h1 := 𝓰 p
+  have h2 := 𝔖 p
+  have hpos : 0 < 𝒝 {d : D // ¬ p d} := 𝔣.mpr ⟨⟨d₁, hnot⟩⟩
   omega
 
 theorem dipole_full_black_prod_one {D : Type*} [Fintype D]
     {r next : Perm D} {isBlack : D → Bool} {fac : D → V} {corner : D → A}
-    (hi : Function.Involutive r)
+    (hi : 𝒞 r)
     (dip : DipoleData next isBlack fac corner)
     (hfull : ∀ j : Fin 64, r (dip.x j) = dip.y j)
     {d : D} (hdB : isBlack d = true)
-    (hmem : d ∈ Set.range dip.x ∨ d ∈ Set.range dip.y) :
+    (hmem : d ∈ 𝒬 dip.x ∨ d ∈ 𝒬 dip.y) :
     cycleProd (r * next) corner d = 1 := by
   rcases hmem with ⟨j, rfl⟩ | ⟨j, rfl⟩
   · have hj_odd : j.val % 2 = 1 := by
@@ -4981,18 +4966,17 @@ theorem dipole_full_black_prod_one {D : Type*} [Fintype D]
     exact dip.hxy_corner j hj_even
 
 theorem no_one_defect_sphere
-    (h_inj : ∀ s, Function.Injective (tag s))
+    (h_inj : ∀ s, 𝒥 (tag s))
     (h_meet : ∀ s₁ s₂ j k u v, j ≠ k → tag s₁ j = tag s₂ u → tag s₁ k = tag s₂ v → s₁ = s₂)
     (h_ne : ∀ s j, letter s j ≠ 1) :
-    ∀ (N : ℕ) (S : ClosedSphere tag letter),
-      Fintype.card S.Dart ≤ N →
+    ∀ (N : ℕ) (S : ClosedSphere tag letter), 𝒝 S.Dart ≤ N →
       ∀ (z₀ : S.Dart), S.isBlack z₀ = true →
       cycleProd (S.reverse * S.next) S.corner z₀ ≠ 1 →
       (∀ d, S.isBlack d = true → ¬ (S.reverse * S.next).SameCycle d z₀ →
         cycleProd (S.reverse * S.next) S.corner d = 1) →
       False := by
   intro N
-  induction N using Nat.strong_induction_on with
+  induction N using 𝒺 with
   | h N ih =>
     intro S hN z₀ hz₀B hdef huniq
     haveI : Nonempty S.Dart := ⟨z₀⟩
@@ -5005,7 +4989,7 @@ theorem no_one_defect_sphere
           ((components S.reverse S.next).symm (hconn_all b))
       -- Step 2: check if all white vertices have degree ≥ 3
       by_cases hwhite3 : ∀ d : S.Dart, S.isBlack d = false →
-          3 ≤ Function.minimalPeriod (S.reverse * S.next) d
+          3 ≤ 𝒜 (S.reverse * S.next) d
       · apply closed_sphere_euler_contradiction S.reverse S.next
           S.reverse_involutive S.reverse_ne S.planar hconn
           S.isBlack S.isBlack_reverse S.isBlack_vert
@@ -5022,7 +5006,7 @@ theorem no_one_defect_sphere
           have hcne : S.corner d ≠ 1 := IsRFace.corner_ne_one tag letter h_ne hdB (S.faces d)
           have hpos := minimalPeriod_perm_pos (S.reverse * S.next) d
           by_contra hlt
-          have h1 : Function.minimalPeriod (S.reverse * S.next) d = 1 := by omega
+          have h1 : 𝒜 (S.reverse * S.next) d = 1 := by omega
           have hfix : (S.reverse * S.next) d = d := by
             have := iterate_minimalPeriod_perm (S.reverse * S.next) d
             rw [h1, pow_one] at this; exact this
@@ -5030,16 +5014,16 @@ theorem no_one_defect_sphere
           exact hcne hcp1
       · push Not at hwhite3
         obtain ⟨d₁, hd₁W, hdeg_lt⟩ := hwhite3
-        have hdeg_ge : 2 ≤ Function.minimalPeriod (S.reverse * S.next) d₁ :=
+        have hdeg_ge : 2 ≤ 𝒜 (S.reverse * S.next) d₁ :=
           white_deg_ge_two tag letter h_inj S.isBlack_reverse S.isBlack_vert S.fac_reverse
             hd₁W (S.faces (S.next.symm d₁))
-        have hdeg2 : Function.minimalPeriod (S.reverse * S.next) d₁ = 2 := by omega
+        have hdeg2 : 𝒜 (S.reverse * S.next) d₁ = 2 := by omega
         obtain ⟨dip, _, _, hdip0⟩ := dipole_of_white_deg_two tag letter h_inj h_meet
           S.reverse_involutive S.isBlack_reverse S.isBlack_vert S.fac_reverse
           hd₁W hdeg2 (S.faces (S.next.symm d₁)) (S.faces (S.next.symm ((S.reverse * S.next) d₁)))
         -- Helper to apply IH on a proper invariant subset of S.Dart with a new reverse r'
         have apply_ih_sub : ∀ (r' : Perm S.Dart)
-            (hi' : Function.Involutive r') (hn' : ∀ d, r' d ≠ d) (hp' : PlanarMap r' S.next)
+            (hi' : 𝒞 r') (hn' : ∀ d, r' d ≠ d) (hp' : PlanarMap r' S.next)
             (hrB' : ∀ d, S.isBlack (r' d) = !S.isBlack d)
             (hvB' : ∀ d, S.isBlack ((r' * S.next) d) = S.isBlack d)
             (hfacR' : ∀ d, S.fac (r' d) = S.fac d)
@@ -5058,12 +5042,12 @@ theorem no_one_defect_sphere
               fac := S.fac, fac_reverse := hfacR', fac_vert_black := hfacB',
               corner := S.corner, faces := S.faces }
           let Ssub := S'.restrict p hpr hpn
-          have hcard_lt : Fintype.card Ssub.Dart < N :=
+          have hcard_lt : 𝒝 Ssub.Dart < N :=
             (card_subtype_lt_of_not_mem p hout).trans_le hN
           have hveq : Ssub.reverse * Ssub.next =
               (r' * S.next).subtypePerm (fun d => by rw [Perm.mul_apply]; exact (hpr (S.next d)).trans (hpn d)) :=
             subtype_vert_eq r' S.next p hpr hpn
-          apply ih (Fintype.card Ssub.Dart) hcard_lt Ssub le_rfl ⟨z, hzp⟩ hzB
+          apply ih (𝒝 Ssub.Dart) hcard_lt Ssub le_rfl ⟨z, hzp⟩ hzB
           · exact (cycleProd_subtype_vert r' S.next p hpr hpn S.corner ⟨z, hzp⟩).symm ▸ hzdef
           · intro x hxB hnot_sc
             have hnot_sc' : ¬ (r' * S.next).SameCycle x.val z :=
@@ -5072,8 +5056,7 @@ theorem no_one_defect_sphere
               (hzuniq x.val x.property hxB hnot_sc')
         -- Inner induction on steps left (64 - k)
         suffices hloop : ∀ (rem : ℕ) (k : ℕ), 1 ≤ k → k ≤ 64 → rem = 64 - k →
-            ∀ (r : Perm S.Dart),
-              Function.Involutive r → (∀ d, r d ≠ d) → PlanarMap r S.next →
+            ∀ (r : Perm S.Dart), 𝒞 r → (∀ d, r d ≠ d) → PlanarMap r S.next →
               componentCount r S.next = 1 →
               (∀ d, S.isBlack (r d) = !S.isBlack d) →
               (∀ d, S.isBlack ((r * S.next) d) = S.isBlack d) →
@@ -5095,10 +5078,10 @@ theorem no_one_defect_sphere
           intro k hk1 hk64 hrem r hi hn hp hc hrB hvB hfacR hfacB hprev z hzB hzdef hzuniq
           have hk_eq : k = 64 := by omega
           have hfull : ∀ j : Fin 64, r (dip.x j) = dip.y j := fun j => hprev j (by omega)
-          let p : S.Dart → Prop := fun d => d ∉ Set.range dip.x ∧ d ∉ Set.range dip.y
+          let p : S.Dart → Prop := fun d => d ∉ 𝒬 dip.x ∧ d ∉ 𝒬 dip.y
           have hpr : ∀ d, p (r d) ↔ p d := by
-            have h1 : ∀ d, (r d ∈ Set.range dip.x ∨ r d ∈ Set.range dip.y) ↔
-                (d ∈ Set.range dip.x ∨ d ∈ Set.range dip.y) := by
+            have h1 : ∀ d, (r d ∈ 𝒬 dip.x ∨ r d ∈ 𝒬 dip.y) ↔
+                (d ∈ 𝒬 dip.x ∨ d ∈ 𝒬 dip.y) := by
               intro d; constructor
               · rintro (⟨j, hj⟩ | ⟨j, hj⟩)
                 · exact Or.inr ⟨j, by rw [← hfull j, hj, hi]⟩
@@ -5108,11 +5091,11 @@ theorem no_one_defect_sphere
                 · exact Or.inl ⟨j, by rw [← hfull j, hi]⟩
             intro d; have h1d := h1 d; dsimp only [p]; tauto
           have hpn : ∀ d, p (S.next d) ↔ p d := by
-            have h1 : ∀ d, S.next d ∈ Set.range dip.x ↔ d ∈ Set.range dip.x := by
+            have h1 : ∀ d, S.next d ∈ 𝒬 dip.x ↔ d ∈ 𝒬 dip.x := by
               intro d; constructor
               · rintro ⟨j, hj⟩; exact ⟨j - 1, S.next.injective (by rw [dip.hx_next, sub_add_cancel]; exact hj)⟩
               · rintro ⟨j, rfl⟩; exact ⟨j + 1, (dip.hx_next j).symm⟩
-            have h2 : ∀ d, S.next d ∈ Set.range dip.y ↔ d ∈ Set.range dip.y := by
+            have h2 : ∀ d, S.next d ∈ 𝒬 dip.y ↔ d ∈ 𝒬 dip.y := by
               intro d; constructor
               · rintro ⟨j, hj⟩; exact ⟨j + 1, S.next.injective (by rw [dip.hy_next]; exact hj)⟩
               · rintro ⟨j, rfl⟩
@@ -5121,7 +5104,7 @@ theorem no_one_defect_sphere
           have hzp : p z := by
             dsimp only [p]
             by_contra hnot
-            have hmem : z ∈ Set.range dip.x ∨ z ∈ Set.range dip.y := by tauto
+            have hmem : z ∈ 𝒬 dip.x ∨ z ∈ 𝒬 dip.y := by tauto
             exact hzdef (dipole_full_black_prod_one hi dip hfull hzB hmem)
           have hout : ¬ p (dip.x 0) := fun h => h.1 ⟨0, rfl⟩
           exact apply_ih_sub r hi hn hp hrB hvB hfacR hfacB p hpr hpn (dip.x 0) hout z hzp hzB
@@ -5466,12 +5449,12 @@ theorem no_one_defect_sphere
       have hpr : ∀ d, p (S.reverse d) ↔ p d := fun d => components_r_inv S.reverse S.next d z₀
       have hpn : ∀ d, p (S.next d) ↔ p d := fun d => components_f_inv S.reverse S.next d z₀
       let Ssub := S.restrict p hpr hpn
-      have hcard_lt : Fintype.card Ssub.Dart < N :=
+      have hcard_lt : 𝒝 Ssub.Dart < N :=
         (card_subtype_lt_of_not_mem p hout).trans_le hN
       have hveq : Ssub.reverse * Ssub.next =
           (S.reverse * S.next).subtypePerm (fun d => by rw [Perm.mul_apply]; exact (hpr (S.next d)).trans (hpn d)) :=
         subtype_vert_eq S.reverse S.next p hpr hpn
-      apply ih (Fintype.card Ssub.Dart) hcard_lt Ssub le_rfl ⟨z₀, (components _ _).refl z₀⟩ hz₀B
+      apply ih (𝒝 Ssub.Dart) hcard_lt Ssub le_rfl ⟨z₀, (components _ _).refl z₀⟩ hz₀B
       · exact (cycleProd_subtype_vert S.reverse S.next p hpr hpn S.corner ⟨z₀, (components _ _).refl z₀⟩).symm ▸ hdef
       · intro x hxB hns
         have hns' : ¬ (S.reverse * S.next).SameCycle x.val z₀ :=
@@ -5491,7 +5474,7 @@ structure BipartiteFilling (W : List (V × A)) where
   [finiteDart : Fintype Dart]
   reverse : Perm Dart
   next : Perm Dart
-  reverse_involutive : Function.Involutive reverse
+  reverse_involutive : 𝒞 reverse
   reverse_ne : ∀ d, reverse d ≠ d
   planar : PlanarMap reverse next
   isBlack : Dart → Bool
@@ -5542,7 +5525,7 @@ theorem boundary_filter_white_len {D : Type*} (isBlack : D → Bool) (bdry : Lis
         have ht_alt : ∀ (k : ℕ) (hk : k < t.length), isBlack t[k] = (k % 2 == 0) := by
           intro k hk
           have h := halt' (k + 2) (by simp; omega)
-          simpa [Nat.add_mod] using h
+          simpa [𝔟] using h
         simp [List.filter_cons, hx, hy, ih t ht_len ht_alt]
   exact hgen B bdry hlen halt
 
@@ -5581,47 +5564,46 @@ noncomputable def BipartiteFilling.restrict {tag : R → Fin 32 → V} {letter :
     have hnodup : (F.boundary.pmap (fun d hd => (⟨d, hbdry_p d hd⟩ : {d // p d})) (fun _ h => h)).Nodup := by
       have := F.boundary_cycle.1
       rw [← hmap] at this
-      exact List.Nodup.of_map _ this
+      exact 𝓲 _ this
     refine ⟨hnodup, ?_⟩
     intro x hx
     apply Subtype.ext
     have hxv : x.val ∈ F.boundary := by
-      rw [← hmap]; exact List.mem_map_of_mem hx
+      rw [← hmap]; exact 𝓇 hx
     have hfp := formPerm_embedding emb
       (F.boundary.pmap (fun d hd => (⟨d, hbdry_p d hd⟩ : {d // p d})) (fun _ h => h)) x
-    simp only [emb, hmap, Function.Embedding.coeFn_mk] at hfp
+    simp only [emb, hmap, 𝓒] at hfp
     exact (F.boundary_cycle.2 x.val hxv).trans hfp
-  boundary_even := by rw [List.length_pmap]; exact F.boundary_even
+  boundary_even := by rw [𝓗]; exact F.boundary_even
   boundary_black_alt := fun k hk => by
-    have hk' : k < F.boundary.length := by simpa [List.length_pmap] using hk
-    simpa [List.getElem_pmap] using F.boundary_black_alt k hk'
+    have hk' : k < F.boundary.length := by simpa [𝓗] using hk
+    simpa [𝓑] using F.boundary_black_alt k hk'
   boundary_word := fun k hk => by
-    simpa [List.getElem_pmap] using F.boundary_word k hk
+    simpa [𝓑] using F.boundary_word k hk
   interior_faces := fun x hx => by
     have hxv : x.val ∉ F.boundary := by
       intro hmem
       apply hx
-      exact List.mem_pmap.mpr ⟨x.val, hmem, rfl⟩
+      exact 𝓢.mpr ⟨x.val, hmem, rfl⟩
     exact (F.interior_faces x.val hxv).subtype tag letter hn
 
 theorem exists_reduced_filling
-    (h_inj : ∀ s, Function.Injective (tag s))
+    (h_inj : ∀ s, 𝒥 (tag s))
     (h_meet : ∀ s₁ s₂ j k u v, j ≠ k → tag s₁ j = tag s₂ u → tag s₁ k = tag s₂ v → s₁ = s₂)
     (h_ne : ∀ s j, letter s j ≠ 1)
     {W : List (V × A)} (hWne : W ≠ []) (hW1 : ∀ p ∈ W, p.2 ≠ 1) :
-    ∀ (N : ℕ) (F : BipartiteFilling tag letter e W),
-      Fintype.card F.Dart ≤ N →
+    ∀ (N : ℕ) (F : BipartiteFilling tag letter e W), 𝒝 F.Dart ≤ N →
       ∃ F' : BipartiteFilling tag letter e W,
         componentCount F'.reverse F'.next = 1 ∧
         26 * (cycleCount F'.next - 1) + 6 ≤ 3 * W.length := by
   intro N
-  induction N using Nat.strong_induction_on with
+  induction N using 𝒺 with
   | h N ih =>
     intro F hN
-    have hWpos : 0 < W.length := List.length_pos_of_ne_nil hWne
+    have hWpos : 0 < W.length := 𝒿 hWne
     have hbdry_pos : 0 < F.boundary.length := by rw [F.boundary_even]; omega
     let b₀ : F.Dart := F.boundary[0]
-    have hb₀_mem : b₀ ∈ F.boundary := List.getElem_mem hbdry_pos
+    have hb₀_mem : b₀ ∈ F.boundary := 𝓉 hbdry_pos
     haveI : Nonempty F.Dart := ⟨b₀⟩
     have hbdry_same_comp : ∀ (r' : Perm F.Dart),
         ∀ d ∈ F.boundary, components r' F.next d b₀ := by
@@ -5640,7 +5622,7 @@ theorem exists_reduced_filling
               | zero => exact hd
               | succ j ihj =>
                 rw [pow_succ', Perm.mul_apply]
-                exact List.formPerm_apply_mem_of_mem ihj
+                exact 𝒵 ihj
             exact F.boundary_cycle.2 _ hmem
         exact (sameCycle_iff_exists_nat_pow F.next d b₀).mpr ⟨t, by rw [hpow, ht]⟩
       exact (show Perm.SameCycle.setoid F.next ≤ components r' F.next from le_sup_right) hsc_next
@@ -5653,7 +5635,7 @@ theorem exists_reduced_filling
       -- Check if every interior white vertex has degree ≥ 3
       by_cases hwhite3 : ∀ d : F.Dart, F.isBlack d = false →
           (∀ b ∈ F.boundary, ¬ (F.reverse * F.next).SameCycle d b) →
-          3 ≤ Function.minimalPeriod (F.reverse * F.next) d
+          3 ≤ 𝒜 (F.reverse * F.next) d
       · refine ⟨F, hconn, ?_⟩
         apply disk_euler_bound F.reverse F.next F.reverse_involutive F.reverse_ne F.planar hconn
           F.isBlack F.isBlack_reverse F.isBlack_vert F.boundary F.boundary_cycle W.length hWpos
@@ -5673,7 +5655,7 @@ theorem exists_reduced_filling
           have hcp1 := F.black_monodromy d hdB
           have hcne : F.corner d ≠ 1 := by
             by_cases hmem : d ∈ F.boundary
-            · obtain ⟨idx, hidx, rfl⟩ := List.getElem_of_mem hmem
+            · obtain ⟨idx, hidx, rfl⟩ := 𝓪 hmem
               have heven : idx % 2 = 0 := by
                 have := F.boundary_black_alt idx hidx
                 rw [hdB] at this; simp at this; exact this
@@ -5683,11 +5665,11 @@ theorem exists_reduced_filling
               have hceq : F.corner F.boundary[idx] = (W[idx / 2]).2 := by
                 simpa only [h2k] using hw
               rw [hceq]
-              exact hW1 (W[idx / 2]) (List.getElem_mem hk_lt)
+              exact hW1 (W[idx / 2]) (𝓉 hk_lt)
             · exact IsRFace.corner_ne_one tag letter h_ne hdB (F.interior_faces d hmem)
           have hpos := minimalPeriod_perm_pos (F.reverse * F.next) d
           by_contra hlt
-          have h1 : Function.minimalPeriod (F.reverse * F.next) d = 1 := by omega
+          have h1 : 𝒜 (F.reverse * F.next) d = 1 := by omega
           have hfix : (F.reverse * F.next) d = d := by
             have := iterate_minimalPeriod_perm (F.reverse * F.next) d
             rw [h1, pow_one] at this; exact this
@@ -5702,10 +5684,10 @@ theorem exists_reduced_filling
           hd₁_int _ h (Perm.sameCycle_apply_right.mpr (Perm.SameCycle.refl _ d₁))
         have hnot_inv : ∀ d, d ∉ F.boundary → F.next.symm d ∉ F.boundary := fun d hd hm =>
           hd (by have := (F.boundary_cycle.mem_iff (F.next.symm d)).mpr hm; rwa [F.next.apply_symm_apply] at this)
-        have hdeg_ge : 2 ≤ Function.minimalPeriod (F.reverse * F.next) d₁ :=
+        have hdeg_ge : 2 ≤ 𝒜 (F.reverse * F.next) d₁ :=
           white_deg_ge_two tag letter h_inj F.isBlack_reverse F.isBlack_vert F.fac_reverse
             hd₁W (F.interior_faces (F.next.symm d₁) (hnot_inv d₁ hd₁_not_bdry))
-        have hdeg2 : Function.minimalPeriod (F.reverse * F.next) d₁ = 2 := by omega
+        have hdeg2 : 𝒜 (F.reverse * F.next) d₁ = 2 := by omega
         obtain ⟨dip, hdipx0, hdipy0, hdip0⟩ := dipole_of_white_deg_two tag letter h_inj h_meet
           F.reverse_involutive F.isBlack_reverse F.isBlack_vert F.fac_reverse
           hd₁W hdeg2 (F.interior_faces (F.next.symm d₁) (hnot_inv d₁ hd₁_not_bdry))
@@ -5751,7 +5733,7 @@ theorem exists_reduced_filling
           exact ⟨hx_not j.val j.isLt, hy_not j.val j.isLt⟩
         -- Helper: apply IH to a strict invariant subset containing F.boundary
         have apply_ih_fill : ∀ (r' : Perm F.Dart)
-            (hi' : Function.Involutive r') (hn' : ∀ d, r' d ≠ d) (hp' : PlanarMap r' F.next)
+            (hi' : 𝒞 r') (hn' : ∀ d, r' d ≠ d) (hp' : PlanarMap r' F.next)
             (hrB' : ∀ d, F.isBlack (r' d) = !F.isBlack d)
             (hvB' : ∀ d, F.isBlack ((r' * F.next) d) = F.isBlack d)
             (hfacR' : ∀ d, F.fac (r' d) = F.fac d)
@@ -5794,31 +5776,30 @@ theorem exists_reduced_filling
                 let emb : {d // p d} ↪ F.Dart := ⟨Subtype.val, Subtype.val_injective⟩
                 have hnodup : (F.boundary.pmap (fun d hd => (⟨d, hbp d hd⟩ : {d // p d}))
                     (fun _ h => h)).Nodup := by
-                  have := F.boundary_cycle.1; rw [← hmap] at this; exact List.Nodup.of_map _ this
+                  have := F.boundary_cycle.1; rw [← hmap] at this; exact 𝓲 _ this
                 refine ⟨hnodup, ?_⟩
                 intro x hx
                 apply Subtype.ext
-                have hxv : x.val ∈ F.boundary := by rw [← hmap]; exact List.mem_map_of_mem hx
+                have hxv : x.val ∈ F.boundary := by rw [← hmap]; exact 𝓇 hx
                 have hfp := formPerm_embedding emb
                   (F.boundary.pmap (fun d hd => (⟨d, hbp d hd⟩ : {d // p d})) (fun _ h => h)) x
-                simp only [emb, hmap, Function.Embedding.coeFn_mk] at hfp
+                simp only [emb, hmap, 𝓒] at hfp
                 exact (F.boundary_cycle.2 x.val hxv).trans hfp
-              boundary_even := by rw [List.length_pmap]; exact F.boundary_even
+              boundary_even := by rw [𝓗]; exact F.boundary_even
               boundary_black_alt := fun k hk => by
-                have hk' : k < F.boundary.length := by simpa [List.length_pmap] using hk
-                simpa [List.getElem_pmap] using F.boundary_black_alt k hk'
+                have hk' : k < F.boundary.length := by simpa [𝓗] using hk
+                simpa [𝓑] using F.boundary_black_alt k hk'
               boundary_word := fun k hk => by
-                simpa [List.getElem_pmap] using F.boundary_word k hk
+                simpa [𝓑] using F.boundary_word k hk
               interior_faces := fun x hx => by
-                have hxv : x.val ∉ F.boundary := fun hm => hx (List.mem_pmap.mpr ⟨x.val, hm, rfl⟩)
+                have hxv : x.val ∉ F.boundary := fun hm => hx (𝓢.mpr ⟨x.val, hm, rfl⟩)
                 exact (F.interior_faces x.val hxv).subtype tag letter hpn }
-          have hcard_lt : Fintype.card Fsub.Dart < N :=
+          have hcard_lt : 𝒝 Fsub.Dart < N :=
             (card_subtype_lt_of_not_mem p hout).trans_le hN
-          exact ih (Fintype.card Fsub.Dart) hcard_lt Fsub le_rfl
+          exact ih (𝒝 Fsub.Dart) hcard_lt Fsub le_rfl
         -- Inner 63-step isolation loop
         suffices hloop : ∀ (rem : ℕ) (k : ℕ), 1 ≤ k → k ≤ 64 → rem = 64 - k →
-            ∀ (r : Perm F.Dart),
-              Function.Involutive r → (∀ d, r d ≠ d) → PlanarMap r F.next →
+            ∀ (r : Perm F.Dart), 𝒞 r → (∀ d, r d ≠ d) → PlanarMap r F.next →
               componentCount r F.next = 1 →
               (∀ d, F.isBlack (r d) = !F.isBlack d) →
               (∀ d, F.isBlack ((r * F.next) d) = F.isBlack d) →
@@ -5840,10 +5821,10 @@ theorem exists_reduced_filling
         | zero =>
           intro k hk1 hk64 hrem r hi hn hp hc hrB hvB hfacR hfacB hbm hvalW hvalC hprev
           have hfull : ∀ j : Fin 64, r (dip.x j) = dip.y j := fun j => hprev j (by omega)
-          let p : F.Dart → Prop := fun d => d ∉ Set.range dip.x ∧ d ∉ Set.range dip.y
+          let p : F.Dart → Prop := fun d => d ∉ 𝒬 dip.x ∧ d ∉ 𝒬 dip.y
           have hpr : ∀ d, p (r d) ↔ p d := by
-            have h1 : ∀ d, (r d ∈ Set.range dip.x ∨ r d ∈ Set.range dip.y) ↔
-                (d ∈ Set.range dip.x ∨ d ∈ Set.range dip.y) := by
+            have h1 : ∀ d, (r d ∈ 𝒬 dip.x ∨ r d ∈ 𝒬 dip.y) ↔
+                (d ∈ 𝒬 dip.x ∨ d ∈ 𝒬 dip.y) := by
               intro d; constructor
               · rintro (⟨j, hj⟩ | ⟨j, hj⟩)
                 · exact Or.inr ⟨j, by rw [← hfull j, hj, hi]⟩
@@ -5853,11 +5834,11 @@ theorem exists_reduced_filling
                 · exact Or.inl ⟨j, by rw [← hfull j, hi]⟩
             intro d; have h1d := h1 d; dsimp only [p]; tauto
           have hpn : ∀ d, p (F.next d) ↔ p d := by
-            have h1 : ∀ d, F.next d ∈ Set.range dip.x ↔ d ∈ Set.range dip.x := by
+            have h1 : ∀ d, F.next d ∈ 𝒬 dip.x ↔ d ∈ 𝒬 dip.x := by
               intro d; constructor
               · rintro ⟨j, hj⟩; exact ⟨j - 1, F.next.injective (by rw [dip.hx_next, sub_add_cancel]; exact hj)⟩
               · rintro ⟨j, rfl⟩; exact ⟨j + 1, (dip.hx_next j).symm⟩
-            have h2 : ∀ d, F.next d ∈ Set.range dip.y ↔ d ∈ Set.range dip.y := by
+            have h2 : ∀ d, F.next d ∈ 𝒬 dip.y ↔ d ∈ 𝒬 dip.y := by
               intro d; constructor
               · rintro ⟨j, hj⟩; exact ⟨j + 1, F.next.injective (by rw [dip.hy_next]; exact hj)⟩
               · rintro ⟨j, rfl⟩
@@ -5988,7 +5969,7 @@ theorem exists_reduced_filling
                     have hveq : SB.reverse * SB.next =
                         (r' * F.next).subtypePerm (fun d => by rw [Perm.mul_apply]; exact (hpBr (F.next d)).trans (hpBn d)) :=
                       subtype_vert_eq r' F.next pB hpBr hpBn
-                    apply no_one_defect_sphere tag letter h_inj h_meet h_ne (Fintype.card SB.Dart)
+                    apply no_one_defect_sphere tag letter h_inj h_meet h_ne (𝒝 SB.Dart)
                       SB le_rfl ⟨v, hv_comp⟩ hvB_v
                     · rw [cycleProd_subtype_vert r' F.next pB hpBr hpBn F.corner ⟨v, hv_comp⟩]; exact hne1
                     · intro x hxB hns
@@ -6046,7 +6027,7 @@ theorem exists_reduced_filling
                     have hveq : SA.reverse * SA.next =
                         (r' * F.next).subtypePerm (fun d => by rw [Perm.mul_apply]; exact (hpAr (F.next d)).trans (hpAn d)) :=
                       subtype_vert_eq r' F.next pA hpAr hpAn
-                    apply no_one_defect_sphere tag letter h_inj h_meet h_ne (Fintype.card SA.Dart)
+                    apply no_one_defect_sphere tag letter h_inj h_meet h_ne (𝒝 SA.Dart)
                       SA le_rfl ⟨a, ha_comp⟩ haB
                     · rw [cycleProd_subtype_vert r' F.next pA hpAr hpAn F.corner ⟨a, ha_comp⟩]; exact hne1
                     · intro x hxB hns
@@ -6081,9 +6062,9 @@ theorem exists_reduced_filling
       have hpr : ∀ d, p (F.reverse d) ↔ p d := fun d => components_r_inv F.reverse F.next d b₀
       have hpn : ∀ d, p (F.next d) ↔ p d := fun d => components_f_inv F.reverse F.next d b₀
       let Fsub := F.restrict p hpr hpn (hbdry_same_comp F.reverse)
-      have hcard_lt : Fintype.card Fsub.Dart < N :=
+      have hcard_lt : 𝒝 Fsub.Dart < N :=
         (card_subtype_lt_of_not_mem p hout).trans_le hN
-      exact ih (Fintype.card Fsub.Dart) hcard_lt Fsub le_rfl
+      exact ih (𝒝 Fsub.Dart) hcard_lt Fsub le_rfl
 
 end BipartiteFillingSection
 
@@ -6101,27 +6082,25 @@ variable {A V R : Type} [Group A]
 
 abbrev FreeProd (V A : Type) [Group A] := Monoid.CoprodI (fun _ : V => A)
 
-def relWord (r : R) : List (V × A) :=
-  List.ofFn fun j : Fin 32 => (tag r j, letter r j)
+def relWord (r : R) : List (V × A) := 𝒨 fun j : Fin 32 => (tag r j, letter r j)
 
-def relWordSigned (r : R) (ε : Bool) : List (V × A) :=
-  List.ofFn fun j : Fin 32 =>
+def relWordSigned (r : R) (ε : Bool) : List (V × A) := 𝒨 fun j : Fin 32 =>
     (tag r (stepIdx ε 0 j), stepLetter letter r ε (stepIdx ε 0 j))
 
 def wordEval (W : List (V × A)) : FreeProd V A :=
-  (W.map fun p => Monoid.CoprodI.of (M := fun _ : V => A) (i := p.1) p.2).prod
+  (W.map fun p => 𝒩 (M := fun _ : V => A) (i := p.1) p.2).prod
 
 theorem wordEval_nil : wordEval ([] : List (V × A)) = 1 := rfl
 
 theorem wordEval_cons (p : V × A) (W : List (V × A)) :
-    wordEval (p :: W) = Monoid.CoprodI.of (M := fun _ : V => A) (i := p.1) p.2 * wordEval W := rfl
+    wordEval (p :: W) = 𝒩 (M := fun _ : V => A) (i := p.1) p.2 * wordEval W := rfl
 
 theorem wordEval_append (W₁ W₂ : List (V × A)) :
     wordEval (W₁ ++ W₂) = wordEval W₁ * wordEval W₂ := by
-  simp only [wordEval, List.map_append, List.prod_append]
+  simp only [wordEval, 𝓁, 𝒼]
 
 def relSubgroup : Subgroup (FreeProd V A) :=
-  Subgroup.normalClosure (Set.range fun r : R => wordEval (relWord tag letter r))
+  Subgroup.normalClosure (𝒬 fun r : R => wordEval (relWord tag letter r))
 
 instance : (relSubgroup tag letter).Normal := by
   unfold relSubgroup; infer_instance
@@ -6130,15 +6109,14 @@ abbrev QuotGroup := FreeProd V A ⧸ relSubgroup tag letter
 
 def factorHom (v : V) : A →* QuotGroup tag letter :=
   (QuotientGroup.mk' (relSubgroup tag letter)).comp
-    (Monoid.CoprodI.of (M := fun _ : V => A) (i := v))
+    (𝒩 (M := fun _ : V => A) (i := v))
 
 theorem factorHom_rel (r : R) :
-    (List.ofFn fun j : Fin 32 => factorHom tag letter (tag r j) (letter r j)).prod = 1 := by
-  have hmap : (List.ofFn fun j : Fin 32 => factorHom tag letter (tag r j) (letter r j)) =
-      ((relWord tag letter r).map fun p =>
-        Monoid.CoprodI.of (M := fun _ : V => A) (i := p.1) p.2).map
+    (𝒨 fun j : Fin 32 => factorHom tag letter (tag r j) (letter r j)).prod = 1 := by
+  have hmap : (𝒨 fun j : Fin 32 => factorHom tag letter (tag r j) (letter r j)) =
+      ((relWord tag letter r).map fun p => 𝒩 (M := fun _ : V => A) (i := p.1) p.2).map
         (QuotientGroup.mk' (relSubgroup tag letter)) := by
-    simp [relWord, factorHom, List.map_ofFn, Function.comp_def]
+    simp [relWord, factorHom, 𝔓, 𝔇]
   rw [hmap, ← map_list_prod]
   exact (QuotientGroup.eq_one_iff _).mpr (Subgroup.subset_normalClosure ⟨r, rfl⟩)
 
@@ -6147,7 +6125,7 @@ theorem factorHom_iSup_eq_top :
   apply top_unique
   intro q _
   obtain ⟨x, rfl⟩ := QuotientGroup.mk'_surjective (relSubgroup tag letter) q
-  induction x using Monoid.CoprodI.induction_on with
+  induction x using 𝔎 with
   | one => exact Subgroup.one_mem _
   | of v a =>
     exact Subgroup.mem_iSup_of_mem v ⟨a, rfl⟩
@@ -6162,29 +6140,27 @@ theorem relWordSigned_true (r : R) :
 
 theorem wordEval_relWordSigned_false (r : R) :
     wordEval (relWordSigned tag letter r false) =
-      (Monoid.CoprodI.of (M := fun _ : V => A) (i := tag r 0) (letter r 0))⁻¹ *
-      (wordEval (relWord tag letter r))⁻¹ *
-      Monoid.CoprodI.of (M := fun _ : V => A) (i := tag r 0) (letter r 0) := by
-  let L : List (FreeProd V A) := List.ofFn fun j : Fin 32 =>
-    Monoid.CoprodI.of (M := fun _ : V => A) (i := tag r j) (letter r j)
+      (𝒩 (M := fun _ : V => A) (i := tag r 0) (letter r 0))⁻¹ *
+      (wordEval (relWord tag letter r))⁻¹ * 𝒩 (M := fun _ : V => A) (i := tag r 0) (letter r 0) := by
+  let L : List (FreeProd V A) := 𝒨 fun j : Fin 32 => 𝒩 (M := fun _ : V => A) (i := tag r j) (letter r j)
   have hL : wordEval (relWord tag letter r) = L.prod := by
     unfold wordEval relWord
-    rw [List.map_ofFn]; rfl
+    rw [𝔓]; rfl
   have hrev : (wordEval (relWord tag letter r))⁻¹ = (L.reverse.map Inv.inv).prod := by
-    rw [hL, List.prod_inv_reverse, List.map_reverse]
+    rw [hL, 𝔝, 𝔭]
   have h1 : wordEval (relWordSigned tag letter r false) =
-      (List.ofFn fun j : Fin 32 =>
-        (Monoid.CoprodI.of (M := fun _ : V => A) (i := tag r (-j)) (letter r (-j)))⁻¹).prod := by
+      (𝒨 fun j : Fin 32 =>
+        (𝒩 (M := fun _ : V => A) (i := tag r (-j)) (letter r (-j)))⁻¹).prod := by
     unfold wordEval relWordSigned
-    rw [List.map_ofFn]
-    simp only [Function.comp_def, stepIdx, stepLetter, Bool.false_eq_true, ↓reduceIte, zero_sub, map_inv]
-  have h2 : (List.ofFn fun j : Fin 32 =>
-        (Monoid.CoprodI.of (M := fun _ : V => A) (i := tag r (-j)) (letter r (-j)))⁻¹) =
-      (Monoid.CoprodI.of (M := fun _ : V => A) (i := tag r 0) (letter r 0))⁻¹ ::
-      (List.ofFn fun j : Fin 31 =>
-        (Monoid.CoprodI.of (M := fun _ : V => A) (i := tag r ⟨31 - j.val, by omega⟩)
+    rw [𝔓]
+    simp only [𝔇, stepIdx, stepLetter, 𝓎, ↓reduceIte, zero_sub, map_inv]
+  have h2 : (𝒨 fun j : Fin 32 =>
+        (𝒩 (M := fun _ : V => A) (i := tag r (-j)) (letter r (-j)))⁻¹) =
+      (𝒩 (M := fun _ : V => A) (i := tag r 0) (letter r 0))⁻¹ ::
+      (𝒨 fun j : Fin 31 =>
+        (𝒩 (M := fun _ : V => A) (i := tag r ⟨31 - j.val, by omega⟩)
           (letter r ⟨31 - j.val, by omega⟩))⁻¹) := by
-    rw [List.ofFn_succ]
+    rw [𝓬]
     simp only [neg_zero, List.cons.injEq, true_and]
     congr 1; ext j
     have hneg : -(j.succ : Fin 32) = ⟨31 - j.val, by omega⟩ := by
@@ -6194,22 +6170,22 @@ theorem wordEval_relWordSigned_false (r : R) :
       omega
     rw [hneg]
   have h3 : (L.reverse.map Inv.inv) =
-      (List.ofFn fun j : Fin 31 =>
-        (Monoid.CoprodI.of (M := fun _ : V => A) (i := tag r ⟨31 - j.val, by omega⟩)
+      (𝒨 fun j : Fin 31 =>
+        (𝒩 (M := fun _ : V => A) (i := tag r ⟨31 - j.val, by omega⟩)
           (letter r ⟨31 - j.val, by omega⟩))⁻¹) ++
-      [(Monoid.CoprodI.of (M := fun _ : V => A) (i := tag r 0) (letter r 0))⁻¹] := by
-    apply List.ext_getElem (by simp [L])
+      [(𝒩 (M := fun _ : V => A) (i := tag r 0) (letter r 0))⁻¹] := by
+    apply 𝒰 (by simp [L])
     intro i hi1 hi2
-    simp only [L, List.length_map, List.length_reverse, List.length_ofFn] at hi1
-    simp only [L, List.getElem_map, List.getElem_reverse, List.length_ofFn, List.getElem_ofFn]
+    simp only [L, 𝓚, 𝔥, 𝒣] at hi1
+    simp only [L, 𝓘, 𝔡, 𝒣, 𝒠]
     by_cases hlt : i < 31
-    · rw [List.getElem_append_left (by simp; omega)]
-      simp only [List.getElem_ofFn]
+    · rw [𝓅 (by simp; omega)]
+      simp only [𝒠]
     · have hi31 : i = 31 := by omega
       subst hi31
-      rw [List.getElem_append_right (by simp)]
+      rw [𝓀 (by simp)]
       simp
-  rw [h1, h2, hrev, h3, List.prod_cons, List.prod_append, List.prod_singleton]
+  rw [h1, h2, hrev, h3, 𝒷, 𝒼, 𝓨]
   group
 
 theorem wordEval_relWordSigned_mem (r : R) (ε : Bool) :
@@ -6224,7 +6200,7 @@ theorem wordEval_relWordSigned_mem (r : R) (ε : Bool) :
       (relSubgroup tag letter).inv_mem (Subgroup.subset_normalClosure ⟨r, rfl⟩)
     have hnorm : (relSubgroup tag letter).Normal := inferInstance
     have := hnorm.conj_mem _ hmem
-      (Monoid.CoprodI.of (M := fun _ : V => A) (i := tag r 0) (letter r 0))⁻¹
+      (𝒩 (M := fun _ : V => A) (i := tag r 0) (letter r 0))⁻¹
     simpa [inv_inv] using this
 
 end QuotientDef
@@ -6310,72 +6286,72 @@ noncomputable def BipartiteFilling.rotate {W : List (V × A)}
   val_corner := F.val_corner
   boundary := F.boundary.rotate (2 * m)
   boundary_cycle := F.boundary_cycle.rotate (2 * m)
-  boundary_even := by rw [List.length_rotate, List.length_rotate, F.boundary_even]
+  boundary_even := by rw [𝓭, 𝓭, F.boundary_even]
   boundary_black_alt := fun k hk => by
-    rw [List.length_rotate] at hk
+    rw [𝓭] at hk
     have hne : 0 < F.boundary.length := by omega
-    rw [List.getElem_rotate]
-    have hidx : (k + 2 * m) % F.boundary.length < F.boundary.length := Nat.mod_lt _ hne
+    rw [𝓩]
+    have hidx : (k + 2 * m) % F.boundary.length < F.boundary.length := 𝓌 _ hne
     rw [F.boundary_black_alt _ hidx]
     have hpar : ((k + 2 * m) % F.boundary.length) % 2 = k % 2 := by
       rw [F.boundary_even, Nat.mod_mod_of_dvd _ (dvd_mul_right 2 W.length)]
       omega
     rw [hpar]
   boundary_word := fun k hk => by
-    rw [List.length_rotate] at hk
+    rw [𝓭] at hk
     have hWpos : 0 < W.length := by omega
     have hBpos : 0 < F.boundary.length := by rw [F.boundary_even]; omega
     have h2k : 2 * k < F.boundary.length := by rw [F.boundary_even]; omega
-    rw [List.getElem_rotate, List.getElem_rotate]
+    rw [𝓩, 𝓩]
     have hmod : (2 * k + 2 * m) % F.boundary.length = 2 * ((k + m) % W.length) := by
       rw [F.boundary_even, ← mul_add, Nat.mul_mod_mul_left]
-    have hkm : (k + m) % W.length < W.length := Nat.mod_lt _ hWpos
+    have hkm : (k + m) % W.length < W.length := 𝓌 _ hWpos
     have h1 := F.boundary_word ((k + m) % W.length) hkm
     simpa only [hmod] using h1
-  interior_faces := fun d hd => F.interior_faces d (by simpa [List.mem_rotate] using hd)
+  interior_faces := fun d hd => F.interior_faces d (by simpa [𝔌] using hd)
 
 theorem isBoundary_ofFn_fin {α : Type*} {n : ℕ} (hn : 0 < n) (f : Perm α) (g : Fin n → α)
-    (hg : Function.Injective g)
-    (hstep : ∀ k : Fin n, f (g k) = g ⟨(k.val + 1) % n, Nat.mod_lt _ hn⟩) :
-    IsBoundary f (List.ofFn g) := by
-  have hnd : (List.ofFn g).Nodup := List.nodup_ofFn.mpr hg
+    (hg : 𝒥 g)
+    (hstep : ∀ k : Fin n, f (g k) = g ⟨(k.val + 1) % n, 𝓌 _ hn⟩) :
+    IsBoundary f (𝒨 g) := by
+  have hnd : (𝒨 g).Nodup := List.nodup_ofFn.mpr hg
   refine ⟨hnd, ?_⟩
   intro p hp
   obtain ⟨k, rfl⟩ := List.mem_ofFn.mp hp
   rw [hstep k]
   by_cases hk : k.val + 1 < n
-  · have h1 := List.formPerm_apply_lt_getElem (List.ofFn g) hnd k.val (by rw [List.length_ofFn]; exact hk)
-    have hmod : (⟨(k.val + 1) % n, Nat.mod_lt _ hn⟩ : Fin n) = ⟨k.val + 1, hk⟩ := by
-      apply Fin.ext; exact Nat.mod_eq_of_lt hk
+  · have h1 := 𝒶 (𝒨 g) hnd k.val (by rw [𝒣]; exact hk)
+    have hmod : (⟨(k.val + 1) % n, 𝓌 _ hn⟩ : Fin n) = ⟨k.val + 1, hk⟩ := by
+      apply Fin.ext; exact 𝓖 hk
     rw [hmod]
-    simpa only [List.getElem_ofFn] using h1.symm
+    simpa only [𝒠] using h1.symm
   · have hklast : k.val + 1 = n := by have := k.isLt; omega
-    obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : n ≠ 0)
-    have hcons : List.ofFn g = g 0 :: List.ofFn (fun i : Fin m => g i.succ) := List.ofFn_succ
-    have h1 := List.formPerm_apply_getLast (g 0) (List.ofFn fun i : Fin m => g i.succ)
-    have hlast : (g 0 :: List.ofFn fun i : Fin m => g i.succ).getLast (List.cons_ne_nil _ _) = g k := by
-      have hne : List.ofFn g ≠ [] := by rw [hcons]; exact List.cons_ne_nil _ _
-      have hgl : (g 0 :: List.ofFn fun i : Fin m => g i.succ).getLast (List.cons_ne_nil _ _) =
-          (List.ofFn g).getLast hne := by
+    obtain ⟨m, rfl⟩ := 𝓣 (by omega : n ≠ 0)
+    have hcons : 𝒨 g = g 0 :: 𝒨 (fun i : Fin m => g i.succ) := 𝓬
+    have h1 := 𝓫 (g 0) (𝒨 fun i : Fin m => g i.succ)
+    have hlast : (g 0 :: 𝒨 fun i : Fin m => g i.succ).getLast (𝔉 _ _) = g k := by
+      have hne : 𝒨 g ≠ [] := by rw [hcons]; exact 𝔉 _ _
+      have hgl : (g 0 :: 𝒨 fun i : Fin m => g i.succ).getLast (𝔉 _ _) =
+          (𝒨 g).getLast hne := by
         simp only [← hcons]
       rw [hgl, List.getLast_eq_getElem]
-      simp only [List.getElem_ofFn, List.length_ofFn]
+      simp only [𝒠, 𝒣]
       congr 1; apply Fin.ext; change m = k.val; omega
-    have hmod0 : (⟨(k.val + 1) % (m + 1), Nat.mod_lt _ hn⟩ : Fin (m + 1)) = 0 := by
-      apply Fin.ext; change (k.val + 1) % (m + 1) = 0; rw [hklast, Nat.mod_self]
+    have hmod0 : (⟨(k.val + 1) % (m + 1), 𝓌 _ hn⟩ : Fin (m + 1)) = 0 := by
+      apply Fin.ext; change (k.val + 1) % (m + 1) = 0; rw [hklast, 𝔆]
     rw [hmod0, hcons]
     rw [hlast] at h1
     exact h1.symm
 
 theorem isBoundary_ofFn_fin64 {α : Type*} (f : Perm α) (g : Fin 64 → α)
-    (hg : Function.Injective g) (hstep : ∀ k : Fin 64, f (g k) = g (k + 1)) :
-    IsBoundary f (List.ofFn g) :=
+    (hg : 𝒥 g) (hstep : ∀ k : Fin 64, f (g k) = g (k + 1)) :
+    IsBoundary f (𝒨 g) :=
   isBoundary_ofFn_fin (by omega : 0 < 64) f g hg fun k => by
     rw [hstep k]
     congr 1
 
 noncomputable def BipartiteFilling.ofRelator
-    (he_rel : ∀ r : R, (List.ofFn fun j : Fin 32 => e (tag r j) (letter r j)).prod = 1)
+    (he_rel : ∀ r : R, (𝒨 fun j : Fin 32 => e (tag r j) (letter r j)).prod = 1)
     (r : R) (ε : Bool) : BipartiteFilling tag letter e (relWordSigned tag letter r ε) := by
   let revP : Perm (Bool × Fin 64) :=
     { toFun := fun p => (!p.1, (63 : Fin 64) - p.2)
@@ -6393,7 +6369,7 @@ noncomputable def BipartiteFilling.ofRelator
       invFun := fun p => (p.1, p.2 - 1)
       left_inv := fun ⟨s, k⟩ => by ext <;> simp
       right_inv := fun ⟨s, k⟩ => by ext <;> simp }
-  have hrev_inv : Function.Involutive revP := fun p => revP.left_inv p
+  have hrev_inv : 𝒞 revP := fun p => revP.left_inv p
   have hrev_ne : ∀ p, revP p ≠ p := fun ⟨s, k⟩ h => by
     have := congrArg Prod.fst h; cases s <;> simp [revP] at this
   have hvt_eq : ∀ p : Bool × Fin 64, (revP * nxtP) p = (!p.1, (62 : Fin 64) - p.2) := by
@@ -6402,7 +6378,7 @@ noncomputable def BipartiteFilling.ofRelator
     congr 1; apply Fin.ext
     rw [Fin.val_sub, Fin.val_sub, Fin.val_add]
     have := k.isLt; change (64 - (k.val + 1) % 64 + 63) % 64 = (64 - k.val + 62) % 64; omega
-  have hvt_inv : Function.Involutive (revP * nxtP) := by
+  have hvt_inv : 𝒞 (revP * nxtP) := by
     intro ⟨s, k⟩
     rw [hvt_eq, hvt_eq]
     ext
@@ -6411,7 +6387,7 @@ noncomputable def BipartiteFilling.ofRelator
   have hvt_ne : ∀ p, (revP * nxtP) p ≠ p := fun ⟨s, k⟩ h => by
     rw [hvt_eq] at h
     have := congrArg Prod.fst h; cases s <;> simp at this
-  have hcard : Fintype.card (Bool × Fin 64) = 128 := by simp
+  have hcard : 𝒝 (Bool × Fin 64) = 128 := by simp
   have hcc_rev : cycleCount revP = 64 := by
     have h := card_eq_mul_cycles revP 2 (fun p => orbit_card_involution revP hrev_inv hrev_ne p)
     rw [hcard, ← cycleCount_eq_card] at h; omega
@@ -6426,7 +6402,7 @@ noncomputable def BipartiteFilling.ofRelator
       rw [pow_succ', Perm.mul_apply, iht]
       change (s, k + Fin.ofNat 64 t + 1) = (s, k + Fin.ofNat 64 (t + 1))
       congr 1; apply Fin.ext; simp [Fin.val_add]; omega
-  have hnxt_per : ∀ p : Bool × Fin 64, Function.minimalPeriod nxtP p = 64 := by
+  have hnxt_per : ∀ p : Bool × Fin 64, 𝒜 nxtP p = 64 := by
     rintro ⟨s, k⟩
     apply minimalPeriod_eq_of_pow nxtP (s, k) (by omega)
     · rw [hnxt_pow]; simp
@@ -6505,60 +6481,59 @@ noncomputable def BipartiteFilling.ofRelator
   -- Partial products along the exterior boundary (in Q)
   let extLetter : Fin 32 → Q := fun m =>
     e (tag r (stepIdx ε 0 m)) (stepLetter letter r ε (stepIdx ε 0 m))
-  have hext_prod_one : (List.ofFn extLetter).prod = 1 := by
+  have hext_prod_one : (𝒨 extLetter).prod = 1 := by
     cases ε with
     | true =>
-      have h1 : (List.ofFn extLetter) = List.ofFn (fun j : Fin 32 => e (tag r j) (letter r j)) := by
+      have h1 : (𝒨 extLetter) = 𝒨 (fun j : Fin 32 => e (tag r j) (letter r j)) := by
         congr 1; ext j; simp [extLetter, stepIdx, stepLetter]
       rw [h1]; exact he_rel r
     | false =>
-      have h1 : (List.ofFn extLetter) =
+      have h1 : (𝒨 extLetter) =
           (e (tag r 0) (letter r 0))⁻¹ ::
-          (List.ofFn fun j : Fin 31 => (e (tag r ⟨31 - j.val, by omega⟩) (letter r ⟨31 - j.val, by omega⟩))⁻¹) := by
-        rw [List.ofFn_succ]
+          (𝒨 fun j : Fin 31 => (e (tag r ⟨31 - j.val, by omega⟩) (letter r ⟨31 - j.val, by omega⟩))⁻¹) := by
+        rw [𝓬]
         congr 1
         · simp [extLetter, stepIdx, stepLetter]
         · congr 1; ext j
           have hneg : -(j.succ : Fin 32) = ⟨31 - j.val, by omega⟩ := by
             apply Fin.ext; rw [Fin.val_neg']; simp only [Fin.val_succ]; omega
           simp [extLetter, stepIdx, stepLetter, hneg]
-      have h2 : (List.ofFn fun j : Fin 32 => e (tag r j) (letter r j)).reverse.map Inv.inv =
-          (List.ofFn fun j : Fin 31 => (e (tag r ⟨31 - j.val, by omega⟩) (letter r ⟨31 - j.val, by omega⟩))⁻¹) ++
+      have h2 : (𝒨 fun j : Fin 32 => e (tag r j) (letter r j)).reverse.map Inv.inv =
+          (𝒨 fun j : Fin 31 => (e (tag r ⟨31 - j.val, by omega⟩) (letter r ⟨31 - j.val, by omega⟩))⁻¹) ++
           [(e (tag r 0) (letter r 0))⁻¹] := by
-        apply List.ext_getElem (by simp)
+        apply 𝒰 (by simp)
         intro i hi1 hi2
-        simp only [List.length_map, List.length_reverse, List.length_ofFn] at hi1
-        simp only [List.getElem_map, List.getElem_reverse, List.length_ofFn, List.getElem_ofFn]
+        simp only [𝓚, 𝔥, 𝒣] at hi1
+        simp only [𝓘, 𝔡, 𝒣, 𝒠]
         by_cases hlt : i < 31
-        · rw [List.getElem_append_left (by simp; omega)]
-          simp only [List.getElem_ofFn]
+        · rw [𝓅 (by simp; omega)]
+          simp only [𝒠]
         · have hi31 : i = 31 := by omega
           subst hi31
-          rw [List.getElem_append_right (by simp)]
+          rw [𝓀 (by simp)]
           simp
-      have hrev := List.prod_inv_reverse (List.ofFn fun j : Fin 32 => e (tag r j) (letter r j))
-      rw [he_rel r, inv_one, ← List.map_reverse, h2, List.prod_append, List.prod_singleton] at hrev
-      rw [h1, List.prod_cons]
-      have : (List.ofFn fun j : Fin 31 =>
+      have hrev := 𝔝 (𝒨 fun j : Fin 32 => e (tag r j) (letter r j))
+      rw [he_rel r, inv_one, ← 𝔭, h2, 𝒼, 𝓨] at hrev
+      rw [h1, 𝒷]
+      have : (𝒨 fun j : Fin 31 =>
           (e (tag r ⟨31 - j.val, by omega⟩) (letter r ⟨31 - j.val, by omega⟩))⁻¹).prod =
           e (tag r 0) (letter r 0) :=
         eq_inv_of_mul_eq_one_left hrev.symm |> fun h => by simpa using h
       rw [this, inv_mul_cancel]
-  let prefProd : ℕ → Q := fun t => ((List.ofFn extLetter).take t).prod
+  let prefProd : ℕ → Q := fun t => ((𝒨 extLetter).take t).prod
   have hpref32 : prefProd 32 = 1 := by
     dsimp [prefProd]
-    rw [List.take_of_length_le (by simp)]
+    rw [𝔚 (by simp)]
     exact hext_prod_one
   have hpref_succ : ∀ (m : Fin 32), prefProd (m.val + 1) = prefProd m.val * extLetter m := by
     intro m
     dsimp [prefProd]
-    rw [List.take_succ_eq_append_getElem (by simp), List.prod_append, List.prod_singleton,
-        List.getElem_ofFn]
+    rw [𝓃 (by simp), 𝒼, 𝓨, 𝒠]
   -- Value on white darts: for (false, 2m + 1), prefProd (m + 1); for (true, k), same as (false, 62 - k)
   let valExt : Fin 64 → Q := fun k => prefProd (((k.val + 1) / 2) % 32)
   let valFn : Bool × Fin 64 → Q := fun p =>
     if p.1 then valExt ((62 : Fin 64) - p.2) else valExt p.2
-  let bdryList : List (Bool × Fin 64) := List.ofFn fun k : Fin 64 => (false, k)
+  let bdryList : List (Bool × Fin 64) := 𝒨 fun k : Fin 64 => (false, k)
   refine
     { Dart := Bool × Fin 64
       finiteDart := inferInstance
@@ -6640,7 +6615,7 @@ noncomputable def BipartiteFilling.ofRelator
             by_cases hk0 : k.val = 0 <;> omega
           rw [hleft, hright]
           by_cases hm31 : m.val < 31
-          · rw [Nat.mod_eq_of_lt (by omega : m.val + 1 < 32)]
+          · rw [𝓖 (by omega : m.val + 1 < 32)]
             exact hpref_succ m
           · have hm_eq : m.val = 31 := by have := m.isLt; omega
             rw [hm_eq, show (31 + 1) % 32 = 0 by decide]
@@ -6669,7 +6644,7 @@ noncomputable def BipartiteFilling.ofRelator
             congr 1; cases ε <;> simp [stepLetter]
           rw [hinv_step]
           by_cases hm31 : m.val < 31
-          · rw [Nat.mod_eq_of_lt (by omega : m.val + 1 < 32), hpref_succ m]
+          · rw [𝓖 (by omega : m.val + 1 < 32), hpref_succ m]
             group
           · have hm_eq : m.val = 31 := by have := m.isLt; omega
             rw [hm_eq, show (31 + 1) % 32 = 0 by decide]
@@ -6682,10 +6657,10 @@ noncomputable def BipartiteFilling.ofRelator
         (fun _ _ h => congrArg Prod.snd h) (fun _ => rfl)
       boundary_even := by simp [bdryList, relWordSigned]
       boundary_black_alt := fun k hk => by
-        simp only [bdryList, List.getElem_ofFn, isBlk]
+        simp only [bdryList, 𝒠, isBlk]
       boundary_word := fun k hk => by
         have hk32 : k < 32 := by simpa [relWordSigned] using hk
-        simp only [bdryList, relWordSigned, List.getElem_ofFn, facFn, corFn, Bool.false_eq_true,
+        simp only [bdryList, relWordSigned, 𝒠, facFn, corFn, 𝓎,
           ↓reduceIte]
         have hhalf2k : half ⟨2 * k, by omega⟩ = ⟨k, hk32⟩ := by
           apply Fin.ext; dsimp [half]; omega
@@ -6704,7 +6679,7 @@ noncomputable def BipartiteFilling.ofRelator
         have hval0 : (k + Fin.ofNat 64 (2 * m.val)).val = (k.val + 2 * m.val) % 64 := by
           simp [Fin.val_add]
         have hval1 : (k + Fin.ofNat 64 (2 * m.val + 1)).val = (k.val + 2 * m.val + 1) % 64 := by
-          simp [Fin.val_add, Nat.add_assoc]
+          simp [Fin.val_add, 𝓳]
         have hh0 : half (k + Fin.ofNat 64 (2 * m.val)) = half k + m := by
           apply Fin.ext; dsimp only [half]; rw [hval0]
           change (k.val + 2 * m.val) % 64 / 2 = (k.val / 2 + m.val) % 32
@@ -6737,12 +6712,12 @@ noncomputable def BipartiteFilling.whisker (v : V) (a : A) :
       invFun := fun k => k - 1
       left_inv := fun k => by fin_cases k <;> decide
       right_inv := fun k => by fin_cases k <;> decide }
-  have hrev_inv : Function.Involutive revP := fun k => revP.left_inv k
+  have hrev_inv : 𝒞 revP := fun k => revP.left_inv k
   have hrev_ne : ∀ k, revP k ≠ k := fun k => by fin_cases k <;> decide
   have hcc_rev : cycleCount revP = 2 := by
     have h := card_eq_mul_cycles revP 2 (fun k => orbit_card_involution revP hrev_inv hrev_ne k)
-    rw [Fintype.card_fin, ← cycleCount_eq_card] at h; omega
-  have hnxt_per : ∀ k : Fin 4, Function.minimalPeriod nxtP k = 4 := by
+    rw [𝓷, ← cycleCount_eq_card] at h; omega
+  have hnxt_per : ∀ k : Fin 4, 𝒜 nxtP k = 4 := by
     intro k
     apply minimalPeriod_eq_of_pow nxtP k (by omega)
     · fin_cases k <;> decide
@@ -6751,7 +6726,7 @@ noncomputable def BipartiteFilling.whisker (v : V) (a : A) :
       rcases this with rfl | rfl | rfl <;> fin_cases k <;> decide
   have hcc_nxt : cycleCount nxtP = 1 := by
     have h := card_eq_mul_cycles nxtP 4 (fun k => by rw [orbit_card_eq_minimalPeriod]; exact hnxt_per k)
-    rw [Fintype.card_fin, ← cycleCount_eq_card] at h; omega
+    rw [𝓷, ← cycleCount_eq_card] at h; omega
   have hvt0 : (revP * nxtP) 0 = 2 := by decide
   have hvt2 : (revP * nxtP) 2 = 0 := by decide
   have hvt1 : (revP * nxtP) 1 = 1 := by decide
@@ -6762,8 +6737,8 @@ noncomputable def BipartiteFilling.whisker (v : V) (a : A) :
       intro k; dsimp [q]; fin_cases k <;> decide
     have hpart := cycleCount_partition (revP * nxtP) q hp
     have h1 : cycleCount ((revP * nxtP).subtypePerm hp) = 1 := by
-      have hcard : Fintype.card {k : Fin 4 // q k} = 2 := by
-        convert (by decide : Fintype.card {k : Fin 4 // k = 0 ∨ k = 2} = 2)
+      have hcard : 𝒝 {k : Fin 4 // q k} = 2 := by
+        convert (by decide : 𝒝 {k : Fin 4 // k = 0 ∨ k = 2} = 2)
       have h2 := card_eq_mul_cycles ((revP * nxtP).subtypePerm hp) 2 (fun x => by
         rw [orbit_card_eq_minimalPeriod]
         apply minimalPeriod_eq_of_pow _ x (by omega)
@@ -6779,11 +6754,11 @@ noncomputable def BipartiteFilling.whisker (v : V) (a : A) :
     let q' : Fin 4 → Prop := fun k => ¬ q k
     have hp' : ∀ k : Fin 4, q' ((revP * nxtP) k) ↔ q' k := fun k => not_congr (hp k)
     have h2 : cycleCount ((revP * nxtP).subtypePerm hp') = 2 := by
-      have hcard : Fintype.card {k : Fin 4 // q' k} = 2 := by
-        convert (by decide : Fintype.card {k : Fin 4 // ¬ (k = 0 ∨ k = 2)} = 2)
+      have hcard : 𝒝 {k : Fin 4 // q' k} = 2 := by
+        convert (by decide : 𝒝 {k : Fin 4 // ¬ (k = 0 ∨ k = 2)} = 2)
       have hf := card_eq_mul_cycles ((revP * nxtP).subtypePerm hp') 1 (fun x => by
         rw [orbit_card_eq_minimalPeriod]
-        apply minimalPeriod_eq_of_pow _ x Nat.one_pos
+        apply minimalPeriod_eq_of_pow _ x 𝔞
         · rcases x with ⟨k, hk⟩; dsimp [q', q] at hk
           apply Subtype.ext; rw [pow_one]; change (revP * nxtP) k = k
           fin_cases k <;> simp [hvt1, hvt3] at hk ⊢
@@ -6800,7 +6775,7 @@ noncomputable def BipartiteFilling.whisker (v : V) (a : A) :
       fin_cases k <;> decide
     exact (components revP nxtP).trans ((components revP nxtP).symm (hall x)) (hall y)
   have hplanar : PlanarMap revP nxtP := by
-    dsimp [PlanarMap]; rw [Fintype.card_fin]; omega
+    dsimp [PlanarMap]; rw [𝓷]; omega
   let isBlk : Fin 4 → Bool := fun k => (k.val % 2 == 0)
   let corFn : Fin 4 → A := fun k => if k = 0 then a else a⁻¹
   let valFn : Fin 4 → Q := fun k => if k = 1 then e v a else 1
@@ -6842,10 +6817,10 @@ noncomputable def BipartiteFilling.whisker (v : V) (a : A) :
         have hnd : ([0, 1, 2, 3] : List (Fin 4)).Nodup := by decide
         refine ⟨hnd, ?_⟩
         intro k _
-        have h0 := @List.formPerm_apply_lt_getElem (Fin 4) (Classical.decEq _) [0, 1, 2, 3] hnd 0 (by decide)
-        have h1 := @List.formPerm_apply_lt_getElem (Fin 4) (Classical.decEq _) [0, 1, 2, 3] hnd 1 (by decide)
-        have h2 := @List.formPerm_apply_lt_getElem (Fin 4) (Classical.decEq _) [0, 1, 2, 3] hnd 2 (by decide)
-        have h3 := @List.formPerm_apply_getLast (Fin 4) (Classical.decEq _) 0 [1, 2, 3]
+        have h0 := @𝒶 (Fin 4) (Classical.decEq _) [0, 1, 2, 3] hnd 0 (by decide)
+        have h1 := @𝒶 (Fin 4) (Classical.decEq _) [0, 1, 2, 3] hnd 1 (by decide)
+        have h2 := @𝒶 (Fin 4) (Classical.decEq _) [0, 1, 2, 3] hnd 2 (by decide)
+        have h3 := @𝓫 (Fin 4) (Classical.decEq _) 0 [1, 2, 3]
         fin_cases k
         · exact h0.symm
         · exact h1.symm
@@ -6863,8 +6838,8 @@ noncomputable def BipartiteFilling.append {W₁ W₂ : List (V × A)}
   · subst hW₁; simpa using F₂
   · by_cases hW₂ : W₂ = []
     · subst hW₂; simpa using F₁
-    · have h1pos : 0 < F₁.boundary.length := by rw [F₁.boundary_even]; have := List.length_pos_of_ne_nil hW₁; omega
-      have h2pos : 0 < F₂.boundary.length := by rw [F₂.boundary_even]; have := List.length_pos_of_ne_nil hW₂; omega
+    · have h1pos : 0 < F₁.boundary.length := by rw [F₁.boundary_even]; have := 𝒿 hW₁; omega
+      have h2pos : 0 < F₂.boundary.length := by rw [F₂.boundary_even]; have := 𝒿 hW₂; omega
       let x : F₁.Dart := F₁.boundary[0]
       let y : F₂.Dart := F₂.boundary[0]
       let g : Q := F₁.val (F₁.reverse x) * (F₂.val (F₂.reverse y))⁻¹
@@ -6880,7 +6855,7 @@ noncomputable def BipartiteFilling.append {W₁ W₂ : List (V × A)}
       let sw : Perm (F₁.Dart ⊕ F₂.Dart) :=
         @Equiv.swap (F₁.Dart ⊕ F₂.Dart) (Classical.decEq _) (Sum.inl x) (Sum.inr y)
       let nxtS : Perm (F₁.Dart ⊕ F₂.Dart) := sw * nxt0
-      have hrev_inv : Function.Involutive revS := by
+      have hrev_inv : 𝒞 revS := by
         rintro (d | d)
         · exact congrArg Sum.inl (F₁.reverse_involutive d)
         · exact congrArg Sum.inr (F₂.reverse_involutive d)
@@ -6956,8 +6931,8 @@ noncomputable def BipartiteFilling.append {W₁ W₂ : List (V × A)}
         F₂.boundary_cycle.conjugate ⟨Sum.inr, Sum.inr_injective⟩ (fun _ => rfl)
       have hdisj : List.Disjoint bdry1 bdry2 := by
         intro z hz1 hz2
-        obtain ⟨a, _, rfl⟩ := List.mem_map.mp hz1
-        obtain ⟨b, _, h⟩ := List.mem_map.mp hz2
+        obtain ⟨a, _, rfl⟩ := 𝓺.mp hz1
+        obtain ⟨b, _, h⟩ := 𝓺.mp hz2
         exact Sum.inl_ne_inr h.symm
       have hbdryS : IsBoundary nxtS (bdry1 ++ bdry2) := by
         have h1 : bdry1 = Sum.inl x :: xs.map Sum.inl := by simp [bdry1, hxs]
@@ -7015,8 +6990,7 @@ noncomputable def BipartiteFilling.append {W₁ W₂ : List (V × A)}
               | zero => rfl
               | succ t iht => rw [pow_succ', Perm.mul_apply, iht, pow_succ', Perm.mul_apply]; rfl
             rcases d with a | b
-            · have hm : Function.minimalPeriod (revS * nxtS) (Sum.inl a) =
-                  Function.minimalPeriod (F₁.reverse * F₁.next) a := by
+            · have hm : 𝒜 (revS * nxtS) (Sum.inl a) = 𝒜 (F₁.reverse * F₁.next) a := by
                 apply minimalPeriod_eq_of_pow _ _ (minimalPeriod_perm_pos _ a)
                 · rw [hpow, hpow_inl, iterate_minimalPeriod_perm]
                 · intro t ht0 htm heq
@@ -7025,13 +6999,12 @@ noncomputable def BipartiteFilling.append {W₁ W₂ : List (V × A)}
               have hlist : cycleList (revS * nxtS) corS (Sum.inl a) =
                   cycleList (F₁.reverse * F₁.next) F₁.corner a := by
                 unfold cycleList
-                apply List.ext_getElem (by simp only [List.length_ofFn]; exact hm)
+                apply 𝒰 (by simp only [𝒣]; exact hm)
                 intro i hi1 hi2
-                simp only [List.getElem_ofFn]
+                simp only [𝒠]
                 rw [hpow, hpow_inl]; rfl
               unfold cycleProd; rw [hlist]; exact F₁.black_monodromy a hd
-            · have hm : Function.minimalPeriod (revS * nxtS) (Sum.inr b) =
-                  Function.minimalPeriod (F₂.reverse * F₂.next) b := by
+            · have hm : 𝒜 (revS * nxtS) (Sum.inr b) = 𝒜 (F₂.reverse * F₂.next) b := by
                 apply minimalPeriod_eq_of_pow _ _ (minimalPeriod_perm_pos _ b)
                 · rw [hpow, hpow_inr, iterate_minimalPeriod_perm]
                 · intro t ht0 htm heq
@@ -7040,9 +7013,9 @@ noncomputable def BipartiteFilling.append {W₁ W₂ : List (V × A)}
               have hlist : cycleList (revS * nxtS) corS (Sum.inr b) =
                   cycleList (F₂.reverse * F₂.next) F₂.corner b := by
                 unfold cycleList
-                apply List.ext_getElem (by simp only [List.length_ofFn]; exact hm)
+                apply 𝒰 (by simp only [𝒣]; exact hm)
                 intro i hi1 hi2
-                simp only [List.getElem_ofFn]
+                simp only [𝒠]
                 rw [hpow, hpow_inr]; rfl
               unfold cycleProd; rw [hlist]; exact F₂.black_monodromy b hd
           val := valS
@@ -7062,31 +7035,31 @@ noncomputable def BipartiteFilling.append {W₁ W₂ : List (V × A)}
           boundary := bdry1 ++ bdry2
           boundary_cycle := hbdryS
           boundary_even := by
-            simp only [List.length_append, bdry1, bdry2, List.length_map,
+            simp only [𝓮, bdry1, bdry2, 𝓚,
               F₁.boundary_even, F₂.boundary_even]
             omega
           boundary_black_alt := fun k hk => by
             by_cases hlt : k < bdry1.length
-            · rw [List.getElem_append_left hlt]
-              simp only [bdry1, List.getElem_map, isBlkS, Sum.elim_inl]
+            · rw [𝓅 hlt]
+              simp only [bdry1, 𝓘, isBlkS, Sum.elim_inl]
               exact F₁.boundary_black_alt k (by simpa [bdry1] using hlt)
-            · rw [List.getElem_append_right (by omega)]
-              simp only [bdry2, List.getElem_map, isBlkS, Sum.elim_inr]
+            · rw [𝓀 (by omega)]
+              simp only [bdry2, 𝓘, isBlkS, Sum.elim_inr]
               have hlen1 : bdry1.length = 2 * W₁.length := by simp [bdry1, F₁.boundary_even]
               have hk2 : k - bdry1.length < F₂.boundary.length := by
-                simp only [List.length_append, bdry2, List.length_map] at hk; omega
+                simp only [𝓮, bdry2, 𝓚] at hk; omega
               rw [F₂.boundary_black_alt _ hk2]
               have hpar : (k - bdry1.length) % 2 = k % 2 := by omega
               rw [hpar]
           boundary_word := fun k hk => by
             by_cases hlt : k < W₁.length
             · have h2k : 2 * k < bdry1.length := by simp [bdry1, F₁.boundary_even]; omega
-              rw [List.getElem_append_left h2k, List.getElem_append_left hlt]
+              rw [𝓅 h2k, 𝓅 hlt]
               simpa [bdry1, facS, corS] using F₁.boundary_word k hlt
             · have hlen1 : bdry1.length = 2 * W₁.length := by simp [bdry1, F₁.boundary_even]
               have h2k : bdry1.length ≤ 2 * k := by omega
-              rw [List.getElem_append_right h2k, List.getElem_append_right (by omega)]
-              have hk2 : k - W₁.length < W₂.length := by rw [List.length_append] at hk; omega
+              rw [𝓀 h2k, 𝓀 (by omega)]
+              have hk2 : k - W₁.length < W₂.length := by rw [𝓮] at hk; omega
               have hsub : 2 * k - bdry1.length = 2 * (k - W₁.length) := by omega
               simpa [bdry2, facS, corS, hsub] using F₂.boundary_word (k - W₁.length) hk2
           interior_faces := fun d hd => by
@@ -7098,8 +7071,8 @@ noncomputable def BipartiteFilling.append {W₁ W₂ : List (V × A)}
               intro t; induction t with
               | zero => exact hd
               | succ t iht =>
-                rw [pow_succ', Perm.mul_apply, List.mem_append, not_or]
-                rw [List.mem_append, not_or] at iht
+                rw [pow_succ', Perm.mul_apply, 𝓾, not_or]
+                rw [𝓾, not_or] at iht
                 exact ⟨(hbd1.not_mem_iff _).mpr iht.1, (hbd2.not_mem_iff _).mpr iht.2⟩
             have hpow : ∀ t, (nxtS ^ t) d = (nxt0 ^ t) d := by
               intro t; induction t with
@@ -7109,7 +7082,7 @@ noncomputable def BipartiteFilling.append {W₁ W₂ : List (V × A)}
                 exact hout _ (hnot_pow t)
             intro hdB
             rcases d with a | b
-            · have ha_not : a ∉ F₁.boundary := fun hm => hd (List.mem_append_left _ (List.mem_map_of_mem hm))
+            · have ha_not : a ∉ F₁.boundary := fun hm => hd (List.mem_append_left _ (𝓇 hm))
               obtain ⟨hper, r₀, ε₀, j₀, hspec⟩ := F₁.interior_faces a ha_not hdB
               have hpow_a : ∀ t, (nxtS ^ t) (Sum.inl a) = Sum.inl ((F₁.next ^ t) a) := by
                 intro t; rw [hpow t]
@@ -7123,7 +7096,7 @@ noncomputable def BipartiteFilling.append {W₁ W₂ : List (V × A)}
                   rw [hpow_a] at heq
                   exact perm_pow_ne_self_of_lt_minimalPeriod F₁.next a ht0 (by omega) (Sum.inl.inj heq)
               · intro m; simpa only [hpow_a, isBlkS, facS, corS, Sum.elim_inl] using hspec m
-            · have hb_not : b ∉ F₂.boundary := fun hm => hd (List.mem_append_right _ (List.mem_map_of_mem hm))
+            · have hb_not : b ∉ F₂.boundary := fun hm => hd (List.mem_append_right _ (𝓇 hm))
               obtain ⟨hper, r₀, ε₀, j₀, hspec⟩ := F₂.interior_faces b hb_not hdB
               have hpow_b : ∀ t, (nxtS ^ t) (Sum.inr b) = Sum.inr ((F₂.next ^ t) b) := by
                 intro t; rw [hpow t]
@@ -7143,7 +7116,7 @@ noncomputable def BipartiteFilling.conjugate {W : List (V × A)}
     BipartiteFilling tag letter e (((v, a) :: W) ++ [(v, a⁻¹)]) := by
   have hrot1 : ([(v, a), (v, a⁻¹)] : List (V × A)).rotate 1 = [(v, a⁻¹), (v, a)] := rfl
   have hrot2 : (([(v, a⁻¹), (v, a)] ++ W) : List (V × A)).rotate 1 = ((v, a) :: W) ++ [(v, a⁻¹)] := by
-    simp [List.rotate_cons_succ]
+    simp [𝓿]
   have Fw : BipartiteFilling tag letter e [(v, a⁻¹), (v, a)] :=
     hrot1 ▸ (BipartiteFilling.whisker tag letter e v a).rotate tag letter e 1
   have Fapp := Fw.append tag letter e F
@@ -7171,7 +7144,7 @@ theorem perm_apply_swap {D : Type*} (g : Perm D) (x y z : D) :
     · rw [Equiv.swap_apply_of_ne_of_ne h1 h2,
           Equiv.swap_apply_of_ne_of_ne (fun h => h1 (g.injective h)) (fun h => h2 (g.injective h))]
 
-theorem rePair_eq_self {D : Type*} [Fintype D] (r : Perm D) (hi : Function.Involutive r) {a b : D}
+theorem rePair_eq_self {D : Type*} [Fintype D] (r : Perm D) (hi : 𝒞 r) {a b : D}
     (h : r a = b) : rePair r a b = r := by
   ext z
   have hrb : r b = a := by rw [← h, hi]
@@ -7194,7 +7167,7 @@ theorem cycleProd_skip_merge (vt : Perm D) (c : D → A) {b₁ a : D}
     exact Equiv.swap_apply_of_ne_of_ne
       (fun h => hd1 (vt.injective (h.trans hstep.symm)))
       (fun h => hda (vt.injective h))
-  let m := Function.minimalPeriod vt b₁
+  let m := 𝒜 vt b₁
   have hm_ge2 : 2 ≤ m := by
     have hpos := minimalPeriod_perm_pos vt b₁
     by_contra hlt
@@ -7224,7 +7197,7 @@ theorem cycleProd_skip_merge (vt : Perm D) (c : D → A) {b₁ a : D}
             rw [← Perm.mul_apply, ← pow_succ', h, hstep])
           exact perm_pow_ne_self_of_lt_minimalPeriod vt b₁ (by omega) (by omega) h1
         rw [hvt'_other _ hne_b₁ hne_a, ← Perm.mul_apply, ← pow_succ']
-  have hm' : Function.minimalPeriod vt' b₁ = m - 1 := by
+  have hm' : 𝒜 vt' b₁ = m - 1 := by
     apply minimalPeriod_eq_of_pow vt' b₁ (by omega)
     · rw [hpow_b₁ (m - 1) (by omega) (by omega), show m - 1 + 1 = m by omega]
       exact iterate_minimalPeriod_perm vt b₁
@@ -7233,52 +7206,52 @@ theorem cycleProd_skip_merge (vt : Perm D) (c : D → A) {b₁ a : D}
       exact perm_pow_ne_self_of_lt_minimalPeriod vt b₁ (by omega) (by omega)
   have hcp_b₁ : cycleProd vt' c' b₁ = cycleProd vt c b₁ := by
     have hlist_vt : cycleList vt c b₁ =
-        c b₁ :: c a :: List.ofFn (fun j : Fin (m - 2) => c ((vt ^ (j.val + 2)) b₁)) := by
+        c b₁ :: c a :: 𝒨 (fun j : Fin (m - 2) => c ((vt ^ (j.val + 2)) b₁)) := by
       unfold cycleList
-      apply List.ext_getElem
-      · simp only [List.length_ofFn, List.length_cons]; change m = (m - 2) + 1 + 1; omega
+      apply 𝒰
+      · simp only [𝒣, 𝒯]; change m = (m - 2) + 1 + 1; omega
       · intro i hi1 hi2
-        simp only [List.getElem_ofFn]
+        simp only [𝒠]
         cases i with
         | zero => simp
         | succ i =>
           cases i with
           | zero => simp [hstep]
           | succ i =>
-            simp only [List.getElem_cons_succ, List.getElem_ofFn]
+            simp only [𝒴, 𝒠]
     have hlist_vt' : cycleList vt' c' b₁ =
-        (c b₁ * c a) :: List.ofFn (fun j : Fin (m - 2) => c ((vt ^ (j.val + 2)) b₁)) := by
+        (c b₁ * c a) :: 𝒨 (fun j : Fin (m - 2) => c ((vt ^ (j.val + 2)) b₁)) := by
       unfold cycleList
-      apply List.ext_getElem
-      · simp only [List.length_ofFn, List.length_cons, hm']; omega
+      apply 𝒰
+      · simp only [𝒣, 𝒯, hm']; omega
       · intro i hi1 hi2
-        simp only [List.getElem_ofFn]
+        simp only [𝒠]
         cases i with
         | zero => simp [c']
         | succ i =>
-          simp only [List.getElem_cons_succ, List.getElem_ofFn]
+          simp only [𝒴, 𝒠]
           have hi_lt : i + 1 < m := by
-            rw [List.length_ofFn, hm'] at hi1; omega
+            rw [𝒣, hm'] at hi1; omega
           rw [hpow_b₁ (i + 1) (by omega) hi_lt]
           have hne : (vt ^ (i + 2)) b₁ ≠ b₁ :=
             perm_pow_ne_self_of_lt_minimalPeriod vt b₁ (by omega) (by
-              rw [List.length_ofFn, hm'] at hi1; omega)
+              rw [𝒣, hm'] at hi1; omega)
           simp only [c', if_neg hne]
     unfold cycleProd
-    rw [hlist_vt, hlist_vt', List.prod_cons, List.prod_cons, List.prod_cons, mul_assoc]
+    rw [hlist_vt, hlist_vt', 𝒷, 𝒷, 𝒷, mul_assoc]
   refine ⟨hcp_b₁, ?_, ?_⟩
   · intro d hda hsc
     obtain ⟨t, ht⟩ := (sameCycle_iff_exists_nat_pow vt b₁ d).mp hsc.symm
     have ht_mod : (vt ^ (t % m)) b₁ = d := by
-      have hdiv : t = t % m + m * (t / m) := (Nat.mod_add_div t m).symm
+      have hdiv : t = t % m + m * (t / m) := (𝔱 t m).symm
       have hmul : ∀ q, (vt ^ (m * q)) b₁ = b₁ := by
         intro q; induction q with
         | zero => simp
         | succ q ihq =>
-          rw [Nat.mul_succ, pow_add, Perm.mul_apply, iterate_minimalPeriod_perm, ihq]
+          rw [𝔘, pow_add, Perm.mul_apply, iterate_minimalPeriod_perm, ihq]
       rw [hdiv, pow_add, Perm.mul_apply, hmul] at ht
       exact ht
-    have htm_lt : t % m < m := Nat.mod_lt t (by omega)
+    have htm_lt : t % m < m := 𝓌 t (by omega)
     by_cases h0 : t % m = 0
     · rw [h0, pow_zero, Perm.one_apply] at ht_mod
       rw [← ht_mod]
@@ -7299,7 +7272,7 @@ theorem cycleProd_skip_merge (vt : Perm D) (c : D → A) {b₁ a : D}
           hns (((sameCycle_iff_exists_nat_pow vt d a).mpr ⟨k, h⟩).trans
             ((sameCycle_iff_exists_nat_pow vt b₁ a).mpr ⟨1, by rw [pow_one, hstep]⟩).symm)
         exact hvt'_other _ h1 h2
-    have hm_d : Function.minimalPeriod vt' d = Function.minimalPeriod vt d := by
+    have hm_d : 𝒜 vt' d = 𝒜 vt d := by
       apply minimalPeriod_eq_of_pow vt' d (minimalPeriod_perm_pos vt d)
       · rw [hpow_d, iterate_minimalPeriod_perm]
       · intro k hk0 hkm heq
@@ -7307,9 +7280,9 @@ theorem cycleProd_skip_merge (vt : Perm D) (c : D → A) {b₁ a : D}
         exact perm_pow_ne_self_of_lt_minimalPeriod vt d hk0 hkm heq
     have hlist : cycleList vt' c' d = cycleList vt c d := by
       unfold cycleList
-      apply List.ext_getElem (by simp only [List.length_ofFn]; exact hm_d)
+      apply 𝒰 (by simp only [𝒣]; exact hm_d)
       intro i hi1 hi2
-      simp only [List.getElem_ofFn, hpow_d]
+      simp only [𝒠, hpow_d]
       have hne : (vt ^ i) d ≠ b₁ := fun h => hns ((sameCycle_iff_exists_nat_pow vt d b₁).mpr ⟨i, h⟩)
       simp only [c', if_neg hne]
     unfold cycleProd; rw [hlist]
@@ -7340,7 +7313,7 @@ theorem BipartiteFilling.connected_component_contains_boundary {W : List (V × A
           | zero => exact hd
           | succ j ihj =>
             rw [pow_succ', Perm.mul_apply]
-            exact List.formPerm_apply_mem_of_mem ihj
+            exact 𝒵 ihj
         exact F.boundary_cycle.2 _ hmem
     exact (sameCycle_iff_exists_nat_pow F.next d b₀).mpr ⟨t, by rw [hpow, ht]⟩
   exact (show Perm.SameCycle.setoid F.next ≤ components r' F.next from le_sup_right) hsc_next
@@ -7350,7 +7323,7 @@ noncomputable def BipartiteFilling.foldOne {v : V} {W : List (V × A)}
     BipartiteFilling tag letter e W := by
   by_cases hW : W = []
   · subst hW; exact BipartiteFilling.empty tag letter e
-  · have hWpos : 0 < W.length := List.length_pos_of_ne_nil hW
+  · have hWpos : 0 < W.length := 𝒿 hW
     have hblen : F.boundary.length = 2 * (W.length + 1) := by simpa using F.boundary_even
     let b := F.boundary[0]'(by omega)
     let a := F.boundary[1]'(by omega)
@@ -7388,7 +7361,7 @@ noncomputable def BipartiteFilling.foldOne {v : V} {W : List (V × A)}
       change (r * f).SameCycle b (r (f b)) at h
       rw [hnext_ba] at h
       exact h.symm
-    have hi' : Function.Involutive r' := rePair_involutive r hi a b
+    have hi' : 𝒞 r' := rePair_involutive r hi a b
     have hn' : ∀ z, r' z ≠ z := rePair_ne r hn a b
     have hp_mid : PlanarMap r' f :=
       planar_rePair_allow r f hi hn F.isBlack F.isBlack_vert hcol_ab hleft hright hcy_rab F.planar
@@ -7467,8 +7440,7 @@ noncomputable def BipartiteFilling.foldOne {v : V} {W : List (V × A)}
       have hcp_eq : ∀ z, F.isBlack z = true →
           cycleProd (r' * f') F.corner z = cycleProd (Equiv.swap (r a) b * (r * f)) F.corner z := by
         intro z hz
-        have hm : Function.minimalPeriod (r' * f') z =
-            Function.minimalPeriod (Equiv.swap (r a) b * (r * f)) z := by
+        have hm : 𝒜 (r' * f') z = 𝒜 (Equiv.swap (r a) b * (r * f)) z := by
           apply minimalPeriod_eq_of_pow _ _ (minimalPeriod_perm_pos _ z)
           · rw [hvt_all_eq z hz, iterate_minimalPeriod_perm]
           · intro t ht0 htm heq
@@ -7476,9 +7448,9 @@ noncomputable def BipartiteFilling.foldOne {v : V} {W : List (V × A)}
             exact perm_pow_ne_self_of_lt_minimalPeriod _ z ht0 htm heq
         unfold cycleProd cycleList
         congr 1
-        apply List.ext_getElem (by simp only [List.length_ofFn]; exact hm)
+        apply 𝒰 (by simp only [𝒣]; exact hm)
         intro i hi1 hi2
-        simp only [List.getElem_ofFn, hvt_all_eq z hz]
+        simp only [𝒠, hvt_all_eq z hz]
       intro z hz hzb
       rw [hcp_eq z hz]
       by_cases hu : r a = b
@@ -7571,8 +7543,8 @@ noncomputable def BipartiteFilling.foldOne {v : V} {W : List (V × A)}
     have hrest_p : ∀ z ∈ rest, p z := by
       intro z hz
       have hnd := F.boundary_cycle.1
-      rw [hbdry_eq, List.nodup_cons, List.nodup_cons] at hnd
-      exact ⟨fun h => hnd.2.1 (h ▸ hz), fun h => hnd.1 (List.mem_cons_of_mem a (h ▸ hz))⟩
+      rw [hbdry_eq, 𝓏, 𝓏] at hnd
+      exact ⟨fun h => hnd.2.1 (h ▸ hz), fun h => hnd.1 (𝓔 a (h ▸ hz))⟩
     let bdrySub : List {z : F.Dart // p z} := rest.pmap (fun z hz => ⟨z, hrest_p z hz⟩) (fun _ h => h)
     have hmap : bdrySub.map Subtype.val = rest := by simp [bdrySub]
     refine
@@ -7600,46 +7572,46 @@ noncomputable def BipartiteFilling.foldOne {v : V} {W : List (V × A)}
         boundary_cycle := by
           let emb : {z // p z} ↪ F.Dart := ⟨Subtype.val, Subtype.val_injective⟩
           have hnd : bdrySub.Nodup := by
-            have := herase.1.1; rw [← hmap] at this; exact List.Nodup.of_map _ this
+            have := herase.1.1; rw [← hmap] at this; exact 𝓲 _ this
           refine ⟨hnd, ?_⟩
           intro x hx
           apply Subtype.ext
-          have hxv : x.val ∈ rest := by rw [← hmap]; exact List.mem_map_of_mem hx
+          have hxv : x.val ∈ rest := by rw [← hmap]; exact 𝓇 hx
           have hfp := formPerm_embedding emb bdrySub x
-          simp only [emb, hmap, Function.Embedding.coeFn_mk] at hfp
+          simp only [emb, hmap, 𝓒] at hfp
           exact (herase.1.2 x.val hxv).trans hfp
         boundary_even := by
-          simp only [bdrySub, List.length_pmap, rest, List.length_drop, hblen]; omega
+          simp only [bdrySub, 𝓗, rest, 𝓵, hblen]; omega
         boundary_black_alt := fun k hk => by
           have hk' : k < rest.length := by simpa [bdrySub] using hk
           have hk2 : k + 2 < F.boundary.length := by
-            simp only [rest, List.length_drop] at hk'; omega
+            simp only [rest, 𝓵] at hk'; omega
           have hget : bdrySub[k].val = F.boundary[k + 2]'hk2 := by
-            simp [bdrySub, rest, Nat.add_comm]
+            simp [bdrySub, rest, 𝔙]
           rw [hget, F.boundary_black_alt (k + 2) hk2]
-          simp [Nat.add_mod]
+          simp [𝔟]
         boundary_word := fun k hk => by
           have hk2 : 2 * (k + 1) < F.boundary.length := by omega
           have hget : (bdrySub[2 * k]'(by simp [bdrySub, rest, hblen]; omega)).val =
               F.boundary[2 * (k + 1)]'hk2 := by
-            simp only [bdrySub, List.getElem_pmap, rest, List.getElem_drop]
+            simp only [bdrySub, 𝓑, rest, 𝔫]
             congr 1; omega
           have hw := F.boundary_word (k + 1) (by simp; exact hk)
-          simpa only [hget, List.getElem_cons_succ] using hw
+          simpa only [hget, 𝒴] using hw
         interior_faces := fun x hx => by
           have hx_not_full : x.val ∉ F.boundary := by
-            rw [hbdry_eq, List.mem_cons, List.mem_cons]
+            rw [hbdry_eq, 𝓐, 𝓐]
             rintro (h1 | h2 | h3)
             · exact x.property.2 h1
             · exact x.property.1 h2
-            · exact hx (List.mem_pmap.mpr ⟨x.val, h3, rfl⟩)
+            · exact hx (𝓢.mpr ⟨x.val, h3, rfl⟩)
           have hpow : ∀ t, (f' ^ t) x.val = (f ^ t) x.val := fun t =>
             same_outside_boundary_pow (f := f) (g := f') (l := b :: a :: rest)
               (hbdry_eq ▸ F.boundary_cycle) herase.2 (hbdry_eq ▸ hx_not_full) t
           have hf_int : IsRFace tag letter f' F.isBlack F.fac F.corner x.val := by
             intro hxB
             obtain ⟨hper, r₀, ε₀, j₀, hspec⟩ := F.interior_faces x.val hx_not_full hxB
-            change Function.minimalPeriod f x.val = 64 at hper
+            change 𝒜 f x.val = 64 at hper
             refine ⟨?_, r₀, ε₀, j₀, ?_⟩
             · apply minimalPeriod_eq_of_pow f' x.val (by omega)
               · rw [hpow, ← hper, iterate_minimalPeriod_perm]
@@ -7650,7 +7622,7 @@ noncomputable def BipartiteFilling.foldOne {v : V} {W : List (V × A)}
           exact hf_int.subtype tag letter hpf }
 
 noncomputable def BipartiteFilling.foldMergeConnected
-    (h_inj : ∀ s, Function.Injective (tag s))
+    (h_inj : ∀ s, 𝒥 (tag s))
     (h_meet : ∀ s₁ s₂ j k u v, j ≠ k → tag s₁ j = tag s₂ u → tag s₁ k = tag s₂ v → s₁ = s₂)
     (h_ne : ∀ s j, letter s j ≠ 1)
     {v : V} {a₁ a₂ : A} {W : List (V × A)}
@@ -7694,7 +7666,7 @@ noncomputable def BipartiteFilling.foldMergeConnected
   have hnd_bdry := F.boundary_cycle.1
   rw [hbdry_eq] at hnd_bdry
   have hb₁_ne_a : b₁ ≠ a := by
-    intro h; rw [List.nodup_cons] at hnd_bdry; exact hnd_bdry.1 (by simp [h])
+    intro h; rw [𝓏] at hnd_bdry; exact hnd_bdry.1 (by simp [h])
   have hb₁_ne_b : b₁ ≠ b := fun h => by rw [h, hbW] at hb₁B; simp at hb₁B
   let hi := F.reverse_involutive
   let hn := F.reverse_ne
@@ -7713,7 +7685,7 @@ noncomputable def BipartiteFilling.foldMergeConnected
     change vt.SameCycle b (r (f b)) at h
     rw [hnext_ba] at h
     exact h.symm
-  have hi' : Function.Involutive r' := rePair_involutive r hi a b
+  have hi' : 𝒞 r' := rePair_involutive r hi a b
   have hn' : ∀ z, r' z ≠ z := rePair_ne r hn a b
   have hp₁ : PlanarMap r' f :=
     planar_rePair_allow r f hi hn F.isBlack F.isBlack_vert hcol_ab hleft hright hcy_ub F.planar
@@ -7786,14 +7758,14 @@ noncomputable def BipartiteFilling.foldMergeConnected
                 rw [pow_succ', Perm.mul_apply]; dsimp [vt_mid]; rw [Perm.mul_apply, color_swap F.isBlack hright]
                 exact (F.isBlack_vert _).trans ihm
             exact hvt₁_black _ hBt
-        have hm : Function.minimalPeriod vt₁ z = Function.minimalPeriod vt_mid z := by
+        have hm : 𝒜 vt₁ z = 𝒜 vt_mid z := by
           apply minimalPeriod_eq_of_pow _ _ (minimalPeriod_perm_pos _ z)
           · rw [hpow, iterate_minimalPeriod_perm]
           · intro t ht0 htm heq; rw [hpow] at heq
             exact perm_pow_ne_self_of_lt_minimalPeriod _ z ht0 htm heq
         unfold cycleProd cycleList; congr 1
-        apply List.ext_getElem (by simp only [List.length_ofFn]; exact hm)
-        intro i _ _; simp only [List.getElem_ofFn, hpow]
+        apply 𝒰 (by simp only [𝒣]; exact hm)
+        intro i _ _; simp only [𝒠, hpow]
       have hsc_mid : ∀ z w, F.isBlack z = true → (vt₁.SameCycle z w ↔ vt_mid.SameCycle z w) := by
         intro z w hz
         have hpow : ∀ t, (vt₁ ^ t) z = (vt_mid ^ t) z := by
@@ -7822,16 +7794,16 @@ noncomputable def BipartiteFilling.foldMergeConnected
             (by rw [hleft, haB, hbW]; decide) (by rw [← hright, hleft, haB, hbW]; decide)).mpr hcy_ub
         have hcv1 : cycleCount vt_mid = cycleCount vt + 1 := by
           have h := cycles_card_swap_of_same vt ha_ne_v₁ hsc_av
-          simpa only [vt_mid, cycleCount, Nat.card_eq_fintype_card] using h
+          simpa only [vt_mid, cycleCount, 𝒢] using h
         have hcv2 : cycleCount vt₁ = cycleCount vt_mid + 1 := by
           have h := cycles_card_swap_of_same vt_mid hu_eq hmid_ub
           have heq : Equiv.swap u b * vt_mid = vt₁ := hvt₁_eq.symm
           rw [heq] at h
-          simpa only [cycleCount, Nat.card_eq_fintype_card] using h
+          simpa only [cycleCount, 𝒢] using h
         have hcomp2 : componentCount r' f = 2 := by
           dsimp [PlanarMap] at hp₁; have hpf0 := F.planar; dsimp [PlanarMap] at hpf0
-          change cycleCount r' + cycleCount f + cycleCount vt₁ = Fintype.card F.Dart + 2 * componentCount r' f at hp₁
-          change cycleCount r + cycleCount f + cycleCount vt = Fintype.card F.Dart + 2 * componentCount r f at hpf0
+          change cycleCount r' + cycleCount f + cycleCount vt₁ = 𝒝 F.Dart + 2 * componentCount r' f at hp₁
+          change cycleCount r + cycleCount f + cycleCount vt = 𝒝 F.Dart + 2 * componentCount r f at hpf0
           omega
         have hj : components r f = joinPair (components r' f) u b :=
           components_conjugate_swap r f (sameCycle_mul_le_components r f hcy_ub)
@@ -7905,7 +7877,7 @@ noncomputable def BipartiteFilling.foldMergeConnected
           have hveq : SB.reverse * SB.next =
               vt₁.subtypePerm (fun d => by rw [Perm.mul_apply]; exact (hpBr (f d)).trans (hpBn d)) :=
             subtype_vert_eq r' f pB hpBr hpBn
-          apply no_one_defect_sphere tag letter h_inj h_meet h_ne (Fintype.card SB.Dart)
+          apply no_one_defect_sphere tag letter h_inj h_meet h_ne (𝒝 SB.Dart)
             SB le_rfl ⟨v₁, hvu_comp⟩ (hright.symm.trans haB)
           · rw [cycleProd_subtype_vert r' f pB hpBr hpBn F.corner ⟨v₁, hvu_comp⟩]; exact hne1
           · intro x hxB hns
@@ -8053,12 +8025,11 @@ noncomputable def BipartiteFilling.foldMergeConnected
       exact F.val_corner z hz
   -- STEP D: Erase (b, a) via rotate + erase_pair + rotate, and restrict to p z := z ≠ a ∧ z ≠ b!
   have hrot1 : F.boundary.rotate 1 = b :: a :: (w₂ :: rest ++ [b₁]) := by
-    rw [hbdry_eq]; simp [List.rotate_cons_succ]
+    rw [hbdry_eq]; simp [𝓿]
   have herase := (hrot1 ▸ F.boundary_cycle.rotate 1).erase_pair
   have hrot_back : (w₂ :: rest ++ [b₁]).rotate (rest.length + 1) = b₁ :: w₂ :: rest := by
-    have h : (w₂ :: rest ++ [b₁]).rotate (w₂ :: rest).length = [b₁] ++ (w₂ :: rest) :=
-      List.rotate_append_length_eq (w₂ :: rest) [b₁]
-    simpa [List.length_cons] using h
+    have h : (w₂ :: rest ++ [b₁]).rotate (w₂ :: rest).length = [b₁] ++ (w₂ :: rest) := 𝒻 (w₂ :: rest) [b₁]
+    simpa [𝒯] using h
   have hbdry_new : IsBoundary f' (b₁ :: w₂ :: rest) := by
     rw [← hrot_back]
     have h1 := herase.1.rotate (rest.length + 1)
@@ -8072,9 +8043,9 @@ noncomputable def BipartiteFilling.foldMergeConnected
   let bdryList : List F.Dart := b₁ :: w₂ :: rest
   have hbdry_p : ∀ z ∈ bdryList, p z := by
     intro z hz
-    simp only [bdryList, List.mem_cons] at hz
+    simp only [bdryList, 𝓐] at hz
     have hnd := hnd_bdry
-    rw [List.nodup_cons, List.nodup_cons, List.nodup_cons] at hnd
+    rw [𝓏, 𝓏, 𝓏] at hnd
     rcases hz with rfl | rfl | hrest
     · exact ⟨hb₁_ne_a, hb₁_ne_b⟩
     · exact ⟨fun h => by rw [h, haB] at hw₂W; simp at hw₂W,
@@ -8109,16 +8080,16 @@ noncomputable def BipartiteFilling.foldMergeConnected
         let emb : {z // p z} ↪ F.Dart := ⟨Subtype.val, Subtype.val_injective⟩
         have hnd : bdrySub.Nodup := by
           have h1 : bdryList.Nodup := hbdry_new.1
-          rw [← hmap] at h1; exact List.Nodup.of_map _ h1
+          rw [← hmap] at h1; exact 𝓲 _ h1
         refine ⟨hnd, ?_⟩
         intro x hx
         apply Subtype.ext
-        have hxv : x.val ∈ bdryList := by rw [← hmap]; exact List.mem_map_of_mem hx
+        have hxv : x.val ∈ bdryList := by rw [← hmap]; exact 𝓇 hx
         have hfp := formPerm_embedding emb bdrySub x
-        simp only [emb, hmap, Function.Embedding.coeFn_mk] at hfp
+        simp only [emb, hmap, 𝓒] at hfp
         exact (hbdry_new.2 x.val hxv).trans hfp
       boundary_even := by
-        simp only [bdrySub, List.length_pmap, bdryList, List.length_cons, rest, List.length_drop, hblen]
+        simp only [bdrySub, 𝓗, bdryList, 𝒯, rest, 𝓵, hblen]
         omega
       boundary_black_alt := fun k hk => by
         have hk' : k < bdryList.length := by simpa [bdrySub] using hk
@@ -8131,9 +8102,9 @@ noncomputable def BipartiteFilling.foldMergeConnected
           | zero => simpa [bdryList] using hw₂W
           | succ k =>
             have hk4 : k + 4 < F.boundary.length := by
-              simp only [bdryList, List.length_cons, rest, List.length_drop] at hk'; omega
+              simp only [bdryList, 𝒯, rest, 𝓵] at hk'; omega
             have hget2 : bdryList[k + 2]'hk' = F.boundary[k + 4]'hk4 := by
-              simp [bdryList, rest, Nat.add_comm]
+              simp [bdryList, rest, 𝔙]
             rw [hget2, F.boundary_black_alt (k + 4) hk4]
             have hpar : (k + 4) % 2 = (k + 1 + 1) % 2 := by omega
             rw [hpar]
@@ -8142,7 +8113,7 @@ noncomputable def BipartiteFilling.foldMergeConnected
         | zero =>
           have hget : (bdrySub[0]'(by simp [bdrySub, bdryList])).val = b₁ := by
             simp [bdrySub, bdryList]
-          simp only [Nat.mul_zero, List.getElem_cons_zero]
+          simp only [Nat.mul_zero, 𝓼]
           rw [hget]
           exact ⟨hbw0.1, by simp [corner']⟩
         | succ k =>
@@ -8151,30 +8122,30 @@ noncomputable def BipartiteFilling.foldMergeConnected
           have h2k_lt : 2 * (k + 2) < F.boundary.length := by omega
           have hget : (bdrySub[2 * (k + 1)]'(by simp [bdrySub, bdryList, rest, hblen]; omega)).val =
               F.boundary[2 * (k + 2)]'h2k_lt := by
-            simp only [bdrySub, List.getElem_pmap, bdryList, rest]
+            simp only [bdrySub, 𝓑, bdryList, rest]
             have hidx : 2 * (k + 1) = (2 * k) + 2 := by omega
-            simp only [hidx, List.getElem_cons_succ, List.getElem_drop]
+            simp only [hidx, 𝒴, 𝔫]
             congr 1; omega
           have hne_b₁ : F.boundary[2 * (k + 2)]'h2k_lt ≠ b₁ := by
             intro h
             have hnd := F.boundary_cycle.1
-            have := (List.Nodup.getElem_inj_iff hnd).mp h
+            have := (𝔒 hnd).mp h
             omega
           have hw := F.boundary_word (k + 2) hk_orig
-          simp only [List.getElem_cons_succ] at hw ⊢
+          simp only [𝒴] at hw ⊢
           rw [hget]
           exact ⟨hw.1, by simp only [corner', if_neg hne_b₁]; exact hw.2⟩
       interior_faces := fun x hx => by
         have hx_not_full : x.val ∉ F.boundary := by
-          rw [hbdry_eq, List.mem_cons, List.mem_cons, List.mem_cons, List.mem_cons]
+          rw [hbdry_eq, 𝓐, 𝓐, 𝓐, 𝓐]
           rintro (h1 | h2 | h3 | h4 | h5)
-          · exact hx (List.mem_pmap.mpr ⟨x.val, by simp [bdryList, h1], rfl⟩)
+          · exact hx (𝓢.mpr ⟨x.val, by simp [bdryList, h1], rfl⟩)
           · exact x.property.2 h2
           · exact x.property.1 h3
-          · exact hx (List.mem_pmap.mpr ⟨x.val, by simp [bdryList, h4], rfl⟩)
-          · exact hx (List.mem_pmap.mpr ⟨x.val, by simp [bdryList, h5], rfl⟩)
+          · exact hx (𝓢.mpr ⟨x.val, by simp [bdryList, h4], rfl⟩)
+          · exact hx (𝓢.mpr ⟨x.val, by simp [bdryList, h5], rfl⟩)
         have hx_not_rot : x.val ∉ b :: a :: (w₂ :: rest ++ [b₁]) := by
-          rw [← hrot1, List.mem_rotate]; exact hx_not_full
+          rw [← hrot1, 𝔌]; exact hx_not_full
         have hpow : ∀ t, (f' ^ t) x.val = (f ^ t) x.val := fun t =>
           same_outside_boundary_pow (f := f) (g := f') (l := b :: a :: (w₂ :: rest ++ [b₁]))
             (hrot1 ▸ F.boundary_cycle.rotate 1) (by
@@ -8184,7 +8155,7 @@ noncomputable def BipartiteFilling.foldMergeConnected
         have hf_int : IsRFace tag letter f' F.isBlack F.fac corner' x.val := by
           intro hxB
           obtain ⟨hper, r₀, ε₀, j₀, hspec⟩ := F.interior_faces x.val hx_not_full hxB
-          change Function.minimalPeriod f x.val = 64 at hper
+          change 𝒜 f x.val = 64 at hper
           refine ⟨?_, r₀, ε₀, j₀, ?_⟩
           · apply minimalPeriod_eq_of_pow f' x.val (by omega)
             · rw [hpow, ← hper, iterate_minimalPeriod_perm]
@@ -8207,7 +8178,7 @@ noncomputable def BipartiteFilling.foldMergeConnected
         exact hf_int.subtype tag letter hpf }
 
 noncomputable def BipartiteFilling.foldMerge
-    (h_inj : ∀ s, Function.Injective (tag s))
+    (h_inj : ∀ s, 𝒥 (tag s))
     (h_meet : ∀ s₁ s₂ j k u v, j ≠ k → tag s₁ j = tag s₂ u → tag s₁ k = tag s₂ v → s₁ = s₂)
     (h_ne : ∀ s j, letter s j ≠ 1)
     {v : V} {a₁ a₂ : A} {W : List (V × A)}
@@ -8219,7 +8190,7 @@ noncomputable def BipartiteFilling.foldMerge
   have hpCr : ∀ d, pC (F_in.reverse d) ↔ pC d := fun d => components_r_inv F_in.reverse F_in.next d b_seed
   have hpCn : ∀ d, pC (F_in.next d) ↔ pC d := fun d => components_f_inv F_in.reverse F_in.next d b_seed
   let F := F_in.restrict pC hpCr hpCn
-    (F_in.connected_component_contains_boundary tag letter e b_seed (List.getElem_mem _) F_in.reverse)
+    (F_in.connected_component_contains_boundary tag letter e b_seed (𝓉 _) F_in.reverse)
   exact F.foldMergeConnected tag letter e h_inj h_meet h_ne
     (componentCount_subtype_comp F_in.reverse F_in.next b_seed)
 
@@ -8227,24 +8198,24 @@ noncomputable def BipartiteFilling.foldOneAt {v : V} {W₁ W₂ : List (V × A)}
     (F : BipartiteFilling tag letter e (W₁ ++ (v, 1) :: W₂)) :
     BipartiteFilling tag letter e (W₁ ++ W₂) := by
   have h1 : (W₁ ++ (v, 1) :: W₂).rotate W₁.length = (v, 1) :: (W₂ ++ W₁) := by
-    rw [List.rotate_append_length_eq]; rfl
-  have h2 : (W₂ ++ W₁).rotate W₂.length = W₁ ++ W₂ := List.rotate_append_length_eq W₂ W₁
+    rw [𝒻]; rfl
+  have h2 : (W₂ ++ W₁).rotate W₂.length = W₁ ++ W₂ := 𝒻 W₂ W₁
   have F1 : BipartiteFilling tag letter e ((v, 1) :: (W₂ ++ W₁)) :=
     h1 ▸ F.rotate tag letter e W₁.length
   have F2 : BipartiteFilling tag letter e (W₂ ++ W₁) := F1.foldOne tag letter e
   exact h2 ▸ F2.rotate tag letter e W₂.length
 
 noncomputable def BipartiteFilling.foldMergeAt
-    (h_inj : ∀ s, Function.Injective (tag s))
+    (h_inj : ∀ s, 𝒥 (tag s))
     (h_meet : ∀ s₁ s₂ j k u v, j ≠ k → tag s₁ j = tag s₂ u → tag s₁ k = tag s₂ v → s₁ = s₂)
     (h_ne : ∀ s j, letter s j ≠ 1)
     {v : V} {a₁ a₂ : A} {W₁ W₂ : List (V × A)}
     (F : BipartiteFilling tag letter e (W₁ ++ (v, a₁) :: (v, a₂) :: W₂)) :
     BipartiteFilling tag letter e (W₁ ++ (v, a₁ * a₂) :: W₂) := by
   have h1 : (W₁ ++ (v, a₁) :: (v, a₂) :: W₂).rotate W₁.length = (v, a₁) :: (v, a₂) :: (W₂ ++ W₁) := by
-    rw [List.rotate_append_length_eq]; rfl
+    rw [𝒻]; rfl
   have h2 : (((v, a₁ * a₂) :: W₂) ++ W₁).rotate (W₂.length + 1) = W₁ ++ (v, a₁ * a₂) :: W₂ := by
-    simpa [List.length_cons] using List.rotate_append_length_eq ((v, a₁ * a₂) :: W₂) W₁
+    simpa [𝒯] using 𝒻 ((v, a₁ * a₂) :: W₂) W₁
   have F1 : BipartiteFilling tag letter e ((v, a₁) :: (v, a₂) :: (W₂ ++ W₁)) :=
     h1 ▸ F.rotate tag letter e W₁.length
   have F2 : BipartiteFilling tag letter e (((v, a₁ * a₂) :: W₂) ++ W₁) :=
@@ -8265,12 +8236,12 @@ theorem exists_same_adj_of_not_isChain {W : List (V × A)}
     (h : ¬ W.IsChain (fun p q => p.1 ≠ q.1)) :
     ∃ W₁ W₂ v a₁ a₂, W = W₁ ++ (v, a₁) :: (v, a₂) :: W₂ := by
   induction W with
-  | nil => exact absurd List.isChain_nil h
+  | nil => exact absurd 𝔮 h
   | cons p t ih =>
     cases t with
-    | nil => exact absurd (List.isChain_singleton p) h
+    | nil => exact absurd (𝓻 p) h
     | cons q t' =>
-      rw [List.isChain_cons_cons] at h
+      rw [𝔛] at h
       by_cases hpq : p.1 = q.1
       · exact ⟨[], t', p.1, p.2, q.2, by rcases p with ⟨v, a₁⟩; rcases q with ⟨v', a₂⟩; dsimp at hpq; subst hpq; rfl⟩
       · have hnot : ¬ (q :: t').IsChain (fun x y => x.1 ≠ y.1) := fun hc => h ⟨hpq, hc⟩
@@ -8278,7 +8249,7 @@ theorem exists_same_adj_of_not_isChain {W : List (V × A)}
         exact ⟨p :: W₁, W₂, v, a₁, a₂, by rw [heq]; rfl⟩
 
 theorem exists_reduced_filling_of_raw {Q : Type} [Group Q] {e : V → A →* Q}
-    (h_inj : ∀ s, Function.Injective (tag s))
+    (h_inj : ∀ s, 𝒥 (tag s))
     (h_meet : ∀ s₁ s₂ j k u v, j ≠ k → tag s₁ j = tag s₂ u → tag s₁ k = tag s₂ v → s₁ = s₂)
     (h_ne : ∀ s j, letter s j ≠ 1) :
     ∀ (n : ℕ) (W : List (V × A)), W.length ≤ n →
@@ -8286,13 +8257,13 @@ theorem exists_reduced_filling_of_raw {Q : Type} [Group Q] {e : V → A →* Q}
       ∃ W', IsReducedWord W' ∧ wordEval W' = wordEval W ∧
         Nonempty (BipartiteFilling tag letter e W') := by
   intro n
-  induction n using Nat.strong_induction_on with
+  induction n using 𝒺 with
   | h n ih =>
     intro W hlen ⟨F⟩
     by_cases h1 : ∃ p ∈ W, p.2 = 1
     · obtain ⟨⟨v, a⟩, hmem, ha1⟩ := h1
       dsimp at ha1; subst ha1
-      obtain ⟨W₁, W₂, rfl⟩ := List.append_of_mem hmem
+      obtain ⟨W₁, W₂, rfl⟩ := 𝔨 hmem
       have hF' : BipartiteFilling tag letter e (W₁ ++ W₂) := F.foldOneAt tag letter e
       have hlen' : (W₁ ++ W₂).length < n := by simp at hlen ⊢; omega
       obtain ⟨W', hred, heval, hfill⟩ := ih (W₁ ++ W₂).length hlen' (W₁ ++ W₂) le_rfl ⟨hF'⟩
@@ -8314,24 +8285,24 @@ theorem exists_reduced_filling_of_raw {Q : Type} [Group Q] {e : V → A →* Q}
 theorem reduced_word_unique {W₁ W₂ : List (V × A)}
     (h1 : IsReducedWord W₁) (h2 : IsReducedWord W₂) (heq : wordEval W₁ = wordEval W₂) :
     W₁ = W₂ := by
-  let toWord : (W : List (V × A)) → IsReducedWord W → Monoid.CoprodI.Word (fun _ : V => A) :=
+  let toWord : (W : List (V × A)) → IsReducedWord W → 𝓦 (fun _ : V => A) :=
     fun W hW =>
       { toList := W.map fun p => ⟨p.1, p.2⟩
         ne_one := fun l hl => by
-          obtain ⟨p, hp, rfl⟩ := List.mem_map.mp hl
+          obtain ⟨p, hp, rfl⟩ := 𝓺.mp hl
           exact hW.1 p hp
         chain_ne := List.isChain_map_of_isChain (fun p : V × A => (⟨p.1, p.2⟩ : Σ _ : V, A))
           (fun _ _ h => h) hW.2 }
   have hprod : ∀ W hW, (toWord W hW).prod = wordEval W := fun W hW => by
-    unfold Monoid.CoprodI.Word.prod wordEval
-    simp [toWord, List.map_map, Function.comp_def]
+    unfold 𝓦.prod wordEval
+    simp [toWord, List.map_map, 𝔇]
   have hw_eq : toWord W₁ h1 = toWord W₂ h2 :=
-    Monoid.CoprodI.Word.equiv.symm.injective (by
+    𝓦.equiv.symm.injective (by
       change (toWord W₁ h1).prod = (toWord W₂ h2).prod
       rw [hprod W₁ h1, hprod W₂ h2, heq])
   have hlist_eq : (W₁.map fun p => (⟨p.1, p.2⟩ : Σ _ : V, A)) =
-      (W₂.map fun p => (⟨p.1, p.2⟩ : Σ _ : V, A)) := congrArg Monoid.CoprodI.Word.toList hw_eq
-  have hinj : Function.Injective (fun p : V × A => (⟨p.1, p.2⟩ : Σ _ : V, A)) := by
+      (W₂.map fun p => (⟨p.1, p.2⟩ : Σ _ : V, A)) := congrArg 𝓦.toList hw_eq
+  have hinj : 𝒥 (fun p : V × A => (⟨p.1, p.2⟩ : Σ _ : V, A)) := by
     rintro ⟨v₁, a₁⟩ ⟨v₂, a₂⟩ h
     cases h; rfl
   exact List.map_injective_iff.mpr hinj hlist_eq
@@ -8345,7 +8316,7 @@ theorem raw_fillable_of_mem_relSubgroup {x : FreeProd V A}
       Nonempty (BipartiteFilling tag letter (factorHom tag letter) W)
   have hconj_P : ∀ g y, P y → P (g * y * g⁻¹) := by
     intro g
-    induction g using Monoid.CoprodI.induction_on with
+    induction g using 𝔎 with
     | one => intro y hy; simpa using hy
     | of v a =>
       intro y ⟨W, hW, ⟨F⟩⟩
@@ -8380,17 +8351,16 @@ theorem raw_fillable_of_mem_relSubgroup {x : FreeProd V A}
       exact ⟨BipartiteFilling.ofRelator tag letter (factorHom tag letter) (factorHom_rel tag letter) r true⟩
     · have hF_false := BipartiteFilling.ofRelator tag letter (factorHom tag letter)
         (factorHom_rel tag letter) r false
-      have hinv_eq : (wordEval (relWord tag letter r))⁻¹ =
-          Monoid.CoprodI.of (M := fun _ : V => A) (i := tag r 0) (letter r 0) *
+      have hinv_eq : (wordEval (relWord tag letter r))⁻¹ = 𝒩 (M := fun _ : V => A) (i := tag r 0) (letter r 0) *
           wordEval (relWordSigned tag letter r false) *
-          (Monoid.CoprodI.of (M := fun _ : V => A) (i := tag r 0) (letter r 0))⁻¹ := by
+          (𝒩 (M := fun _ : V => A) (i := tag r 0) (letter r 0))⁻¹ := by
         rw [wordEval_relWordSigned_false]; group
       rw [hinv_eq]
       exact hconj_P _ _ ⟨relWordSigned tag letter r false, rfl, ⟨hF_false⟩⟩
   exact (hle hx).1
 
 theorem fillable_of_reduced_mem
-    (h_inj : ∀ s, Function.Injective (tag s))
+    (h_inj : ∀ s, 𝒥 (tag s))
     (h_meet : ∀ s₁ s₂ j k u v, j ≠ k → tag s₁ j = tag s₂ u → tag s₁ k = tag s₂ v → s₁ = s₂)
     (h_ne : ∀ s j, letter s j ≠ 1)
     {W : List (V × A)} (hred : IsReducedWord W) (hmem : wordEval W ∈ relSubgroup tag letter) :
@@ -8402,23 +8372,23 @@ theorem fillable_of_reduced_mem
   exact hW_eq ▸ hfill'
 
 theorem factorHom_injective
-    (h_inj : ∀ s, Function.Injective (tag s))
+    (h_inj : ∀ s, 𝒥 (tag s))
     (h_meet : ∀ s₁ s₂ j k u v, j ≠ k → tag s₁ j = tag s₂ u → tag s₁ k = tag s₂ v → s₁ = s₂)
     (h_ne : ∀ s j, letter s j ≠ 1)
-    (v : V) : Function.Injective (factorHom tag letter v) := by
+    (v : V) : 𝒥 (factorHom tag letter v) := by
   rw [injective_iff_map_eq_one]
   intro a ha
   by_contra ha1
   have hmem : wordEval [(v, a)] ∈ relSubgroup tag letter := by
-    have h1 : wordEval [(v, a)] = Monoid.CoprodI.of (M := fun _ : V => A) (i := v) a := by
+    have h1 : wordEval [(v, a)] = 𝒩 (M := fun _ : V => A) (i := v) a := by
       simp [wordEval]
     rw [h1]
     exact (QuotientGroup.eq_one_iff _).mp ha
   have hred : IsReducedWord [(v, a)] :=
-    ⟨fun p hp => by simp at hp; rw [hp]; exact ha1, List.isChain_singleton _⟩
+    ⟨fun p hp => by simp at hp; rw [hp]; exact ha1, 𝓻 _⟩
   obtain ⟨F⟩ := fillable_of_reduced_mem tag letter h_inj h_meet h_ne hred hmem
   obtain ⟨F', _, hbound⟩ := exists_reduced_filling tag letter (factorHom tag letter)
-    h_inj h_meet h_ne (by simp) hred.1 (Fintype.card F.Dart) F le_rfl
+    h_inj h_meet h_ne (by simp) hred.1 (𝒝 F.Dart) F le_rfl
   simp only [List.length_singleton] at hbound
   omega
 
@@ -8448,7 +8418,7 @@ theorem wordHyperbolic_of_cochainBound {G : Type} [Group G] {S : Set G}
     hp hq (by change r.reverse.length = (mulCayley S).dist x z; rw [Walk.length_reverse, SimpleGraph.dist_comm]; exact hr)
   have hmem_rev : ∀ w, (walkPath (mulCayley S) hconn r.reverse).Mem w ↔ w ∈ r.support := by
     intro w
-    rw [walkPath_mem, Walk.support_reverse, List.mem_reverse]
+    rw [walkPath_mem, Walk.support_reverse, 𝔈]
   refine ⟨?_, ?_, ?_⟩
   · intro a ha
     have ha' : (walkPath (mulCayley S) hconn p).Mem a := (walkPath_mem _ _ p).mpr ha
@@ -8525,7 +8495,7 @@ end CochainToHyperbolic
 
 section WordPathHelpers
 
-variable {A ι : Type} [Group A] (P : Group.Generators A ι)
+variable {A ι : Type} [Group A] (P : 𝒤 A ι)
 
 noncomputable def transPath (x₀ : A) {a b : A} (p : Path (wordMetric P) a b) :
     Path (wordMetric P) (x₀ * a) (x₀ * b) where
@@ -8549,7 +8519,7 @@ noncomputable def transChainPath : (l : List A) → Path (wordMetric P) 1 l.prod
   | [] => Path.nil 1
   | a :: l =>
       (geoWordPath P 1 a).append
-        ((transPath P a (transChainPath l)).castEnds (mul_one a) List.prod_cons.symm)
+        ((transPath P a (transChainPath l)).castEnds (mul_one a) 𝒷.symm)
 
 theorem transChainPath_length (l : List A) :
     (transChainPath P l).length = (l.map P.wordLength).sum := by
@@ -8573,13 +8543,13 @@ theorem transChainPath_integral (l : List A) (F : A → A → ℤ) :
     change ((geoWordPath P 1 a).append
       ((transPath P a (transChainPath P l)).castEnds _ _)).integral F = _
     rw [Path.integral_append, Path.castEnds_integral, transPath_integral, ih]
-    simp only [List.length_cons, Fin.sum_univ_succ]
+    simp only [𝒯, Fin.sum_univ_succ]
     congr 1
-    · simp only [Fin.val_zero, List.take_zero, List.prod_nil, one_mul]
+    · simp only [Fin.val_zero, 𝔴, List.prod_nil, one_mul]
       rfl
-    · apply Finset.sum_congr rfl
+    · apply 𝒭 rfl
       intro k _
-      simp only [Fin.val_succ, List.take_succ_cons, List.prod_cons, mul_assoc, List.getElem_cons_succ]
+      simp only [Fin.val_succ, 𝓧, 𝒷, mul_assoc, 𝒴]
 
 noncomputable def liftPath {Q : Type} {M_Q : Discrete.Metric Q} (φ : A → Q)
     (hφ : ∀ x y, M_Q.dist (φ x) (φ y) ≤ (wordMetric P).dist x y)
@@ -8626,15 +8596,15 @@ section QuotCochainBound
 variable {A V R : Type} [Group A] [Fintype V] [Fintype R]
   (tag : R → Fin 32 → V) (letter : R → Fin 32 → A)
 
-structure Seg {n : ℕ} (P : Group.Generators A (Fin n)) (V : Type) where
+structure Seg {n : ℕ} (P : 𝒤 A (Fin n)) (V : Type) where
   v : V
   a : A
   path : Path (wordMetric P) 1 a
 
-def segWord {n : ℕ} {P : Group.Generators A (Fin n)} (L : List (Seg P V)) : List (V × A) :=
+def segWord {n : ℕ} {P : 𝒤 A (Fin n)} (L : List (Seg P V)) : List (V × A) :=
   L.map fun s => (s.v, s.a)
 
-def segLen {n : ℕ} {P : Group.Generators A (Fin n)} (L : List (Seg P V)) : ℕ :=
+def segLen {n : ℕ} {P : 𝒤 A (Fin n)} (L : List (Seg P V)) : ℕ :=
   (L.map fun s => s.path.length).sum
 
 def evalWordInQ (W : List (V × A)) : QuotGroup tag letter :=
@@ -8653,9 +8623,9 @@ theorem evalWordInQ_cons (p : V × A) (W : List (V × A)) :
 
 theorem evalWordInQ_append (W₁ W₂ : List (V × A)) :
     evalWordInQ tag letter (W₁ ++ W₂) = evalWordInQ tag letter W₁ * evalWordInQ tag letter W₂ := by
-  simp only [evalWordInQ, List.map_append, List.prod_append]
+  simp only [evalWordInQ, 𝓁, 𝒼]
 
-noncomputable def segInt {n : ℕ} {P : Group.Generators A (Fin n)}
+noncomputable def segInt {n : ℕ} {P : 𝒤 A (Fin n)}
     (ω : QuotGroup tag letter → QuotGroup tag letter → ℤ) :
     QuotGroup tag letter → List (Seg P V) → ℤ
   | _, [] => 0
@@ -8668,10 +8638,9 @@ private theorem list_sum_eq_fin_sum {M : Type} [AddCommMonoid M] (l : List M) :
   induction l with
   | nil => simp
   | cons a l ih =>
-    simp only [List.length_cons, List.sum_cons, Fin.sum_univ_succ, Fin.val_zero, Fin.val_succ,
-      List.getElem_cons_zero, List.getElem_cons_succ, ih]
+    simp only [𝒯, 𝓡, Fin.sum_univ_succ, Fin.val_zero, Fin.val_succ, 𝓼, 𝒴, ih]
 
-theorem segInt_append {n : ℕ} {P : Group.Generators A (Fin n)}
+theorem segInt_append {n : ℕ} {P : 𝒤 A (Fin n)}
     (ω : QuotGroup tag letter → QuotGroup tag letter → ℤ)
     (x : QuotGroup tag letter) (L₁ L₂ : List (Seg P V)) :
     segInt tag letter ω x (L₁ ++ L₂) =
@@ -8679,11 +8648,11 @@ theorem segInt_append {n : ℕ} {P : Group.Generators A (Fin n)}
   induction L₁ generalizing x with
   | nil => simp [segInt, segWord, evalWordInQ]
   | cons s L₁ ih =>
-    rw [List.cons_append, segInt, segInt, ih,
+    rw [𝓶, segInt, segInt, ih,
       show segWord (s :: L₁) = (s.v, s.a) :: segWord L₁ from rfl,
       evalWordInQ_cons, ← mul_assoc, add_assoc]
 
-noncomputable def wordCornerInt {n : ℕ} (P : Group.Generators A (Fin n))
+noncomputable def wordCornerInt {n : ℕ} (P : 𝒤 A (Fin n))
     (ω : QuotGroup tag letter → QuotGroup tag letter → ℤ) :
     QuotGroup tag letter → List (V × A) → ℤ
   | _, [] => 0
@@ -8692,7 +8661,7 @@ noncomputable def wordCornerInt {n : ℕ} (P : Group.Generators A (Fin n))
         (fun a₁ a₂ => ω (x * factorHom tag letter v a₁) (x * factorHom tag letter v a₂)) +
       wordCornerInt P ω (x * factorHom tag letter v a) W
 
-theorem wordCornerInt_eq_sum {n : ℕ} (P : Group.Generators A (Fin n))
+theorem wordCornerInt_eq_sum {n : ℕ} (P : 𝒤 A (Fin n))
     (ω : QuotGroup tag letter → QuotGroup tag letter → ℤ)
     (x : QuotGroup tag letter) (W : List (V × A)) :
     wordCornerInt tag letter P ω x W =
@@ -8705,41 +8674,40 @@ theorem wordCornerInt_eq_sum {n : ℕ} (P : Group.Generators A (Fin n))
   | nil => simp [wordCornerInt]
   | cons p W ih =>
     rcases p with ⟨v, a⟩
-    simp only [wordCornerInt, List.length_cons, Fin.sum_univ_succ]
+    simp only [wordCornerInt, 𝒯, Fin.sum_univ_succ]
     congr 1
-    · simp only [Fin.val_zero, List.take_zero, evalWordInQ_nil, mul_one, List.getElem_cons_zero]
+    · simp only [Fin.val_zero, 𝔴, evalWordInQ_nil, mul_one, 𝓼]
       rfl
     · rw [ih]
-      apply Finset.sum_congr rfl
+      apply 𝒭 rfl
       intro k _
-      simp only [Fin.val_succ, List.take_succ_cons, evalWordInQ_cons, mul_assoc, List.getElem_cons_succ]
+      simp only [Fin.val_succ, 𝓧, evalWordInQ_cons, mul_assoc, 𝒴]
 
-theorem exists_same_adj_seg {n : ℕ} {P : Group.Generators A (Fin n)} {L : List (Seg P V)}
+theorem exists_same_adj_seg {n : ℕ} {P : 𝒤 A (Fin n)} {L : List (Seg P V)}
     (h : ¬ (segWord L).IsChain (fun p q => p.1 ≠ q.1)) :
     ∃ (L₁ L₂ : List (Seg P V)) (s₁ s₂ : Seg P V),
       L = L₁ ++ s₁ :: s₂ :: L₂ ∧ s₁.v = s₂.v := by
   induction L with
-  | nil => exact absurd List.isChain_nil h
+  | nil => exact absurd 𝔮 h
   | cons s t ih =>
     cases t with
-    | nil => exact absurd (List.isChain_singleton _) h
+    | nil => exact absurd (𝓻 _) h
     | cons s' t' =>
-      simp only [segWord, List.map_cons, List.isChain_cons_cons] at h
+      simp only [segWord, 𝓄, 𝔛] at h
       by_cases hv : s.v = s'.v
       · exact ⟨[], t', s, s', rfl, hv⟩
       · have hnot : ¬ (segWord (s' :: t')).IsChain (fun p q => p.1 ≠ q.1) := by
-          simp only [segWord, List.map_cons]
+          simp only [segWord, 𝓄]
           exact fun hc => h ⟨hv, hc⟩
         obtain ⟨L₁, L₂, s₁, s₂, heq, hv'⟩ := ih hnot
         exact ⟨s :: L₁, L₂, s₁, s₂, by rw [heq]; rfl, hv'⟩
 
 theorem quotGroup_cochainBound
-    (h_inj : ∀ s, Function.Injective (tag s))
+    (h_inj : ∀ s, 𝒥 (tag s))
     (h_meet : ∀ s₁ s₂ j k u v, j ≠ k → tag s₁ j = tag s₂ u → tag s₁ k = tag s₂ v → s₁ = s₂)
     (h_ne : ∀ s j, letter s j ≠ 1)
-    {n : ℕ} (P : Group.Generators A (Fin n)) {δ : ℝ} (hP : P.IsHyperbolicWith δ) :
-    let S_Q : Set (QuotGroup tag letter) :=
-      Set.range fun p : V × Fin n => factorHom tag letter p.1 (P.val p.2)
+    {n : ℕ} (P : 𝒤 A (Fin n)) {δ : ℝ} (hP : P.IsHyperbolicWith δ) :
+    let S_Q : Set (QuotGroup tag letter) := 𝒬 fun p : V × Fin n => factorHom tag letter p.1 (P.val p.2)
     ∃ (hS_fin : S_Q.Finite) (hS_conn : (mulCayley S_Q).Connected) (B_Q : ℕ),
       CochainBound (graphMetric (mulCayley S_Q) hS_conn) B_Q := by
   intro S_Q
@@ -8750,7 +8718,7 @@ theorem quotGroup_cochainBound
     rw [eq_top_iff, ← factorHom_iSup_eq_top tag letter]
     refine iSup_le fun v => ?_
     rintro _ ⟨a, rfl⟩
-    have ha : a ∈ Subgroup.closure (Set.range P.val) := by
+    have ha : a ∈ Subgroup.closure (𝒬 P.val) := by
       have := P.closure_eq_top; rw [this]; trivial
     induction ha using Subgroup.closure_induction with
     | mem x hx =>
@@ -8770,20 +8738,20 @@ theorem quotGroup_cochainBound
     have hwalk : ∀ (z : Q) (ls : List (Fin n × Bool)),
         M_Q.dist z (z * e v (P.wordProd ls)) ≤ ls.length := by
       intro z ls; induction ls generalizing z with
-      | nil => rw [Group.Generators.wordProd_nil, map_one, mul_one, M_Q.self]; exact Nat.zero_le _
+      | nil => rw [𝒤.wordProd_nil, map_one, mul_one, M_Q.self]; exact 𝒲 _
       | cons hd tl ih =>
         rcases hd with ⟨i, b⟩
-        rw [Group.Generators.wordProd_cons, map_mul, ← mul_assoc]
+        rw [𝒤.wordProd_cons, map_mul, ← mul_assoc]
         have hstep : M_Q.dist z (z * e v (cond b (P.val i) (P.val i)⁻¹)) ≤ 1 := by
           by_cases h1 : z = z * e v (cond b (P.val i) (P.val i)⁻¹)
-          · rw [← h1, M_Q.self]; exact Nat.zero_le _
+          · rw [← h1, M_Q.self]; exact 𝒲 _
           · apply le_of_eq
             change (mulCayley S_Q).dist z _ = 1
             rw [SimpleGraph.dist_eq_one_iff_adj, OAIBridge.adj_iff]
             refine ⟨h1, ?_⟩
             cases b
             · right
-              simp only [Bool.cond_false]
+              simp only [𝔳]
               have hm : (z * e v (P.val i)⁻¹)⁻¹ * z = e v (P.val i) := by
                 rw [map_inv]; group
               rw [hm]; exact ⟨(v, i), rfl⟩
@@ -8794,13 +8762,13 @@ theorem quotGroup_cochainBound
         have h2 := ih (z * e v (cond b (P.val i) (P.val i)⁻¹))
         have htri := M_Q.triangle z (z * e v (cond b (P.val i) (P.val i)⁻¹))
           (z * e v (cond b (P.val i) (P.val i)⁻¹) * e v (P.wordProd tl))
-        simp only [List.length_cons]
+        simp only [𝒯]
         omega
     have h := hwalk (q * e v x) l
     rw [mul_assoc, ← map_mul, hxy] at h
     exact h.trans hl
   -- Pulled-back tent and dist functions are 1-Lipschitz on wordMetric P
-  let t : ℕ := max 1 (Nat.ceil (2 * δ) + 1)
+  let t : ℕ := max 1 (𝔅 (2 * δ) + 1)
   let C_A : ℕ := 32 * t * t
   have hloop_A : ∀ (o b : Q) (T : ℕ) (v : V) (q : Q) (x₀ : A) (γ : Path (wordMetric P) x₀ x₀),
       |γ.integral (fun a₁ a₂ => M_Q.form o b T (q * e v a₁) (q * e v a₂))| ≤
@@ -8814,14 +8782,14 @@ theorem quotGroup_cochainBound
       (M_Q.int_dist_sub_le b (q * e v x) (q * e v y)).trans (by exact_mod_cast hLip_e v q x y)
     exact hyperbolic_lipForm_linear P hP F G hF hG x₀ γ
   -- Maximum generator word length of relator letters
-  let M : ℕ := Finset.univ.sup (fun p : R × Fin 32 => P.wordLength (letter p.1 p.2))
+  let M : ℕ := 𝒡.sup (fun p : R × Fin 32 => P.wordLength (letter p.1 p.2))
   have hM_bound : ∀ (r : R) (ε : Bool) (j : Fin 32), P.wordLength (stepLetter letter r ε j) ≤ M := by
     intro r ε j
     cases ε
-    · simp only [stepLetter, Bool.false_eq_true, ↓reduceIte, wordLength_inv_eq]
-      exact Finset.le_sup (f := fun p : R × Fin 32 => P.wordLength (letter p.1 p.2)) (Finset.mem_univ (r, j))
+    · simp only [stepLetter, 𝓎, ↓reduceIte, wordLength_inv_eq]
+      exact Finset.le_sup (f := fun p : R × Fin 32 => P.wordLength (letter p.1 p.2)) (𝒦 (r, j))
     · simp only [stepLetter, ↓reduceIte]
-      exact Finset.le_sup (f := fun p : R × Fin 32 => P.wordLength (letter p.1 p.2)) (Finset.mem_univ (r, j))
+      exact Finset.le_sup (f := fun p : R × Fin 32 => P.wordLength (letter p.1 p.2)) (𝒦 (r, j))
   let B_Q : ℕ := 3 * C_A + 32 * M * C_A + 2 * (32 * M) * (32 * M)
   refine ⟨hS_fin, hS_conn, B_Q, ?_⟩
   intro o b x T p
@@ -8831,7 +8799,7 @@ theorem quotGroup_cochainBound
       ∃ L : List (Seg P V),
         segLen L ≤ m ∧
         x * evalWordInQ tag letter (segWord L) = p.point m ∧
-        segInt tag letter ω x L = ∑ i ∈ Finset.range m, ω (p.point i) (p.point (i + 1)) := by
+        segInt tag letter ω x L = ∑ i ∈ 𝒪 m, ω (p.point i) (p.point (i + 1)) := by
     intro m
     induction m with
     | zero =>
@@ -8843,7 +8811,7 @@ theorem quotGroup_cochainBound
       have hstep_dist : M_Q.dist (p.point m) (p.point (m + 1)) ≤ 1 := p.step m (by omega)
       by_cases heq : p.point m = p.point (m + 1)
       · refine ⟨L, by omega, by rw [hend, heq], ?_⟩
-        rw [Finset.sum_range_succ, ← hint, ← heq]
+        rw [𝔀, ← hint, ← heq]
         have h0 : ω (p.point m) (p.point m) = 0 := M_Q.form_self o b (p.point m) T
         omega
       · have hadj : (mulCayley S_Q).Adj (p.point m) (p.point (m + 1)) := by
@@ -8864,15 +8832,15 @@ theorem quotGroup_cochainBound
           · dsimp only at hvi
             let γ0 := wordPathOfList P 1 [(i, true)]
             have hprod0 : 1 * P.wordProd [(i, true)] = P.val i := by
-              simp [Group.Generators.wordProd_cons]
+              simp [𝒤.wordProd_cons]
             let γ : Path (wordMetric P) 1 (P.val i) := γ0.castEnds rfl hprod0
             have hpm : p.point m * e v (P.val i) = p.point (m + 1) := by
               dsimp only [e]; rw [hvi]; group
             refine ⟨v, P.val i, γ, rfl, hpm, ?_⟩
             rw [Path.castEnds_integral]
             unfold Path.integral
-            change ∑ k ∈ Finset.range 1, ω (p.point m * e v (γ0.point k)) (p.point m * e v (γ0.point (k + 1))) = _
-            rw [Finset.sum_range_one]
+            change ∑ k ∈ 𝒪 1, ω (p.point m * e v (γ0.point k)) (p.point m * e v (γ0.point (k + 1))) = _
+            rw [𝔤]
             have hp0 : γ0.point 0 = 1 := γ0.zero
             have hp1 : γ0.point 1 = P.val i := by
               change γ0.point γ0.length = P.val i; rw [γ0.last, hprod0]
@@ -8880,15 +8848,15 @@ theorem quotGroup_cochainBound
           · dsimp only at hvi
             let γ0 := wordPathOfList P 1 [(i, false)]
             have hprod0 : 1 * P.wordProd [(i, false)] = (P.val i)⁻¹ := by
-              simp [Group.Generators.wordProd_cons]
+              simp [𝒤.wordProd_cons]
             let γ : Path (wordMetric P) 1 (P.val i)⁻¹ := γ0.castEnds rfl hprod0
             have hpm : p.point m * e v (P.val i)⁻¹ = p.point (m + 1) := by
               dsimp only [e]; rw [map_inv, hvi]; group
             refine ⟨v, (P.val i)⁻¹, γ, rfl, hpm, ?_⟩
             rw [Path.castEnds_integral]
             unfold Path.integral
-            change ∑ k ∈ Finset.range 1, ω (p.point m * e v (γ0.point k)) (p.point m * e v (γ0.point (k + 1))) = _
-            rw [Finset.sum_range_one]
+            change ∑ k ∈ 𝒪 1, ω (p.point m * e v (γ0.point k)) (p.point m * e v (γ0.point (k + 1))) = _
+            rw [𝔤]
             have hp0 : γ0.point 0 = 1 := γ0.zero
             have hp1 : γ0.point 1 = (P.val i)⁻¹ := by
               change γ0.point γ0.length = (P.val i)⁻¹; rw [γ0.last, hprod0]
@@ -8896,14 +8864,14 @@ theorem quotGroup_cochainBound
         obtain ⟨v, a, γ, hγlen, hpm, hγint⟩ := hex_seg
         let s : Seg P V := ⟨v, a, γ⟩
         refine ⟨L ++ [s], ?_, ?_, ?_⟩
-        · simp only [segLen, List.map_append, List.sum_append, List.map_singleton, List.sum_singleton]
+        · simp only [segLen, 𝓁, 𝔋, 𝔧, List.sum_singleton]
           change segLen L + γ.length ≤ m + 1
           omega
         · have hsw : segWord (L ++ [s]) = segWord L ++ [(s.v, s.a)] := by
-            simp only [segWord, List.map_append, List.map_singleton]
+            simp only [segWord, 𝓁, 𝔧]
           rw [hsw, evalWordInQ_append, evalWordInQ_cons, evalWordInQ_nil, mul_one, ← mul_assoc, hend]
           exact hpm
-        · rw [segInt_append, hint, hend, Finset.sum_range_succ]
+        · rw [segInt_append, hint, hend, 𝔀]
           simp only [segInt, add_zero, s]
           rw [hγint]
   obtain ⟨L₀, hL₀len, hL₀end, hL₀int⟩ := hdecomp p.length le_rfl
@@ -8918,18 +8886,18 @@ theorem quotGroup_cochainBound
         |segInt tag letter ω x L - segInt tag letter ω x L'| ≤
           (C_A : ℤ) * ((segLen L : ℤ) - (segLen L' : ℤ)) := by
     intro k
-    induction k using Nat.strong_induction_on with
+    induction k using 𝒺 with
     | h k ih =>
       intro L hLlen
       by_cases h1 : ∃ s ∈ L, s.a = 1
       · obtain ⟨s, hs_mem, hsa⟩ := h1
-        obtain ⟨L₁, L₂, rfl⟩ := List.append_of_mem hs_mem
+        obtain ⟨L₁, L₂, rfl⟩ := 𝔨 hs_mem
         let L_mid := L₁ ++ L₂
         have hlen_lt : L_mid.length < k := by simp [L_mid] at hLlen ⊢; omega
         have hsegLen_eq : segLen (L₁ ++ s :: L₂) = segLen L_mid + s.path.length := by
-          simp only [segLen, L_mid, List.map_append, List.map_cons, List.sum_append, List.sum_cons]; omega
+          simp only [segLen, L_mid, 𝓁, 𝓄, 𝔋, 𝓡]; omega
         have hwordEval_eq : wordEval (segWord L_mid) = wordEval (segWord (L₁ ++ s :: L₂)) := by
-          simp only [segWord, L_mid, List.map_append, List.map_cons, wordEval_append, wordEval_cons,
+          simp only [segWord, L_mid, 𝓁, 𝓄, wordEval_append, wordEval_cons,
             hsa, map_one, one_mul]
         have hdiff_s : |segInt tag letter ω x (L₁ ++ s :: L₂) - segInt tag letter ω x L_mid| ≤
             (C_A : ℤ) * (s.path.length : ℤ) := by
@@ -8964,7 +8932,7 @@ theorem quotGroup_cochainBound
         by_cases hc : (segWord L).IsChain (fun p q => p.1 ≠ q.1)
         · refine ⟨L, ⟨?_, hc⟩, rfl, le_rfl, by simp⟩
           intro p hp
-          obtain ⟨s, hs, rfl⟩ := List.mem_map.mp hp
+          obtain ⟨s, hs, rfl⟩ := 𝓺.mp hp
           exact h1 s hs
         · obtain ⟨L₁, L₂, s₁, s₂, rfl, hv⟩ := exists_same_adj_seg hc
           let γ₁₂ : Path (wordMetric P) 1 (s₁.a * s₂.a) :=
@@ -8973,11 +8941,11 @@ theorem quotGroup_cochainBound
           let L_mid := L₁ ++ s₁₂ :: L₂
           have hlen_lt : L_mid.length < k := by simp [L_mid] at hLlen ⊢; omega
           have hsegLen_eq : segLen L_mid = segLen (L₁ ++ s₁ :: s₂ :: L₂) := by
-            simp only [segLen, L_mid, List.map_append, List.map_cons, List.sum_append, List.sum_cons]
+            simp only [segLen, L_mid, 𝓁, 𝓄, 𝔋, 𝓡]
             change (L₁.map _).sum + ((s₁.path.length + s₂.path.length) + (L₂.map _).sum) = _
             omega
           have hwordEval_eq : wordEval (segWord L_mid) = wordEval (segWord (L₁ ++ s₁ :: s₂ :: L₂)) := by
-            simp only [segWord, L_mid, s₁₂, List.map_append, List.map_cons, wordEval_append,
+            simp only [segWord, L_mid, s₁₂, 𝓁, 𝓄, wordEval_append,
               wordEval_cons, hv, map_mul, mul_assoc]
           have hint_eq : segInt tag letter ω x L_mid = segInt tag letter ω x (L₁ ++ s₁ :: s₂ :: L₂) := by
             rw [segInt_append, segInt_append]
@@ -8996,7 +8964,7 @@ theorem quotGroup_cochainBound
     induction Ls generalizing z with
     | nil => simp [segInt, segWord, wordCornerInt, segLen]
     | cons s Ls ih =>
-      simp only [segInt, segWord, List.map_cons, wordCornerInt, segLen, List.sum_cons]
+      simp only [segInt, segWord, 𝓄, wordCornerInt, segLen, 𝓡]
       have h1 : |s.path.integral (fun a₁ a₂ => ω (z * e s.v a₁) (z * e s.v a₂)) -
           (geoWordPath P 1 s.a).integral (fun a₁ a₂ => ω (z * e s.v a₁) (z * e s.v a₂))| ≤
           2 * (C_A : ℤ) * (s.path.length : ℤ) := by
@@ -9024,7 +8992,7 @@ theorem quotGroup_cochainBound
         rw [← hint_loop]
         calc |loop.integral _| ≤ (C_A : ℤ) * (loop.length : ℤ) := hloop_A o b T s.v z 1 loop
           _ ≤ (C_A : ℤ) * (2 * (s.path.length : ℤ)) :=
-              mul_le_mul_of_nonneg_left (by exact_mod_cast hlen_loop) (Nat.cast_nonneg _)
+              mul_le_mul_of_nonneg_left (by exact_mod_cast hlen_loop) (𝒳 _)
           _ = 2 * (C_A : ℤ) * (s.path.length : ℤ) := by ring
       have h2 := ih (z * e s.v s.a)
       have htri : |(s.path.integral (fun a₁ a₂ => ω (z * e s.v a₁) (z * e s.v a₂)) +
@@ -9054,7 +9022,7 @@ theorem quotGroup_cochainBound
       intro Ls; induction Ls with
       | nil => simp [segWord, segLen]
       | cons s Ls ih =>
-        simp only [segWord, segLen, List.map_cons, List.sum_cons] at ih ⊢
+        simp only [segWord, segLen, 𝓄, 𝓡] at ih ⊢
         have hs_le : P.wordLength s.a ≤ s.path.length := by
           have h := s.path.dist_le_length
           simpa [wordMetric_dist] using h
@@ -9067,10 +9035,10 @@ theorem quotGroup_cochainBound
       | nil => intro _; simp
       | cons hd tl ih =>
         intro hne1
-        simp only [List.length_cons, List.map_cons, List.sum_cons]
+        simp only [𝒯, 𝓄, 𝓡]
         have h1 : 1 ≤ P.wordLength hd.2 :=
           wordLength_pos_of_ne_one P (hne1 hd List.mem_cons_self)
-        have h2 := ih (fun q hq => hne1 q (List.mem_cons_of_mem hd hq))
+        have h2 := ih (fun q hq => hne1 q (𝓔 hd hq))
         omega
     exact hgen W hred.1
   have hW_mem : wordEval W ∈ relSubgroup tag letter := by
@@ -9085,8 +9053,8 @@ theorem quotGroup_cochainBound
     · rw [hWnil]; simp [wordCornerInt]; positivity
     · obtain ⟨F₀⟩ := fillable_of_reduced_mem tag letter h_inj h_meet h_ne hred hW_mem
       obtain ⟨F₁, _, heuler⟩ := exists_reduced_filling tag letter e h_inj h_meet h_ne hWnil hred.1
-        (Fintype.card F₀.Dart) F₀ le_rfl
-      have hWpos : 0 < W.length := List.length_pos_of_ne_nil hWnil
+        (𝒝 F₀.Dart) F₀ le_rfl
+      have hWpos : 0 < W.length := 𝒿 hWnil
       have hb1pos : 0 < F₁.boundary.length := by rw [F₁.boundary_even]; omega
       let g_shift : Q := x * (F₁.val (F₁.reverse (F₁.boundary[0]'hb1pos)))⁻¹
       let F := F₁.shiftVal tag letter e g_shift
@@ -9108,15 +9076,15 @@ theorem quotGroup_cochainBound
         fun d => by rw [F.isBlack_vert d]
       let vtBlk : Perm Blk := (F.reverse * F.next).subtypePerm hvt_blk
       have hsum_A : |∑ d : Blk, Φ d| ≤ (C_A : ℤ) * ((∑ d : Blk, WL d : ℕ) : ℤ) := by
-        have hpart := (Finset.sum_fiberwise_of_maps_to (s := Finset.univ) (t := Finset.univ)
-          (g := cl vtBlk) (f := Φ) (fun _ _ => Finset.mem_univ _)).symm
-        have hpartW := (Finset.sum_fiberwise_of_maps_to (s := Finset.univ) (t := Finset.univ)
-          (g := cl vtBlk) (f := WL) (fun _ _ => Finset.mem_univ _)).symm
+        have hpart := (𝓆 (s := 𝒡) (t := 𝒡)
+          (g := cl vtBlk) (f := Φ) (fun _ _ => 𝒦 _)).symm
+        have hpartW := (𝓆 (s := 𝒡) (t := 𝒡)
+          (g := cl vtBlk) (f := WL) (fun _ _ => 𝒦 _)).symm
         rw [hpart, hpartW, Nat.cast_sum, Finset.mul_sum]
-        refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun c _ => ?_)
+        refine (𝓱 _ _).trans (𝒸 fun c _ => ?_)
         obtain ⟨d₀, rfl⟩ := cl_surjective vtBlk c
-        let m := Function.minimalPeriod (F.reverse * F.next) d₀.val
-        have hm_eq : Function.minimalPeriod vtBlk d₀ = m := by
+        let m := 𝒜 (F.reverse * F.next) d₀.val
+        have hm_eq : 𝒜 vtBlk d₀ = m := by
           have hpow : ∀ k, ((vtBlk ^ k) d₀).val = ((F.reverse * F.next) ^ k) d₀.val := by
             intro k; induction k with
             | zero => rfl
@@ -9131,13 +9099,13 @@ theorem quotGroup_cochainBound
               ((hpow k).symm.trans (congrArg Subtype.val heq))
         -- Bijection Fin m ≃ {d : Blk // cl vtBlk d = cl vtBlk d₀}
         have hfib_sum : ∀ {β : Type} [AddCommMonoid β] (f : Blk → β),
-            ∑ d ∈ Finset.univ.filter (fun d : Blk => cl vtBlk d = cl vtBlk d₀), f d =
+            ∑ d ∈ 𝒡.filter (fun d : Blk => cl vtBlk d = cl vtBlk d₀), f d =
               ∑ k : Fin m, f ((vtBlk ^ k.val) d₀) := by
           intro β _ f_fn
           symm
-          apply Finset.sum_nbij (fun k : Fin m => (vtBlk ^ k.val) d₀)
+          apply 𝔍 (fun k : Fin m => (vtBlk ^ k.val) d₀)
           · intro k _
-            simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+            simp only [𝓂, 𝒦, true_and]
             exact Quotient.sound ((sameCycle_iff_exists_nat_pow vtBlk d₀ _).mpr ⟨k.val, rfl⟩).symm
           · intro k₁ _ k₂ _ heq
             change (vtBlk ^ k₁.val) d₀ = (vtBlk ^ k₂.val) d₀ at heq
@@ -9153,24 +9121,24 @@ theorem quotGroup_cochainBound
             · exact hlt_imp k₁ k₂ hlt heq
             · exact hlt_imp k₂ k₁ hgt heq.symm
           · intro d hd
-            simp only [Finset.mem_coe, Finset.mem_filter, Finset.mem_univ, true_and] at hd
+            simp only [𝔑, 𝓂, 𝒦, true_and] at hd
             have hsc : vtBlk.SameCycle d₀ d := (Quotient.exact hd).symm
             obtain ⟨t, ht⟩ := (sameCycle_iff_exists_nat_pow vtBlk d₀ d).mp hsc
             have hpos_m : 0 < m := minimalPeriod_perm_pos _ d₀.val
-            refine ⟨⟨t % m, Nat.mod_lt t hpos_m⟩, Finset.mem_univ _, ?_⟩
-            have hdiv : t = t % m + m * (t / m) := (Nat.mod_add_div t m).symm
+            refine ⟨⟨t % m, 𝓌 t hpos_m⟩, 𝒦 _, ?_⟩
+            have hdiv : t = t % m + m * (t / m) := (𝔱 t m).symm
             have hmul : ∀ q, (vtBlk ^ (m * q)) d₀ = d₀ := by
               intro q; induction q with
               | zero => simp
               | succ q ihq =>
                 have hm_fix : (vtBlk ^ m) d₀ = d₀ := by rw [← hm_eq, iterate_minimalPeriod_perm]
-                rw [Nat.mul_succ, pow_add, Perm.mul_apply, hm_fix, ihq]
+                rw [𝔘, pow_add, Perm.mul_apply, hm_fix, ihq]
             rw [hdiv, pow_add, Perm.mul_apply, hmul] at ht
             exact ht
           · intro _ _; rfl
         rw [hfib_sum Φ, hfib_sum WL]
         let clist := cycleList (F.reverse * F.next) F.corner d₀.val
-        have hclist_len : clist.length = m := List.length_ofFn
+        have hclist_len : clist.length = m := 𝒣
         have hclist_prod : clist.prod = 1 := F.black_monodromy d₀.val d₀.property
         have hpow_val : ∀ k, ((vtBlk ^ k) d₀).val = ((F.reverse * F.next) ^ k) d₀.val := by
           intro k; induction k with
@@ -9197,9 +9165,9 @@ theorem quotGroup_cochainBound
             rw [hnext_eq, F.val_corner _ ((vtBlk ^ k) d₀).property, ihk (by omega), hfac_const k,
                 mul_assoc, ← map_mul]
             congr 2
-            rw [List.take_succ_eq_append_getElem (by omega), List.prod_append, List.prod_singleton]
+            rw [𝓃 (by omega), 𝒼, 𝓨]
             congr 1
-            simp only [clist, cycleList, List.getElem_ofFn, hpow_val]
+            simp only [clist, cycleList, 𝒠, hpow_val]
         let γ_loop : Path (wordMetric P) 1 1 := (transChainPath P clist).castEnds rfl hclist_prod
         have hγ_int : γ_loop.integral (fun a₁ a₂ =>
             ω (F.val (F.reverse d₀.val) * e (F.fac d₀.val) a₁)
@@ -9207,10 +9175,10 @@ theorem quotGroup_cochainBound
             ∑ k : Fin m, Φ ((vtBlk ^ k.val) d₀) := by
           rw [Path.castEnds_integral, transChainPath_integral]
           rw [← Fin.sum_congr' _ hclist_len]
-          apply Finset.sum_congr rfl
+          apply 𝒭 rfl
           intro k _
           have hget : clist[k.val]'(by omega) = F.corner ((vtBlk ^ k.val) d₀).val := by
-            simp only [clist, cycleList, List.getElem_ofFn, hpow_val]
+            simp only [clist, cycleList, 𝒠, hpow_val]
           have hcong : ∀ a₁ a₂ : A, a₁ = a₂ →
               (geoWordPath P 1 a₁).integral (fun u₁ u₂ =>
                 ω (F.val (F.reverse d₀.val) * e (F.fac d₀.val) ((clist.take k.val).prod * u₁))
@@ -9224,9 +9192,9 @@ theorem quotGroup_cochainBound
           exact hcong _ _ hget
         have hγ_len : γ_loop.length = ∑ k : Fin m, WL ((vtBlk ^ k.val) d₀) := by
           rw [Path.castEnds_length, transChainPath_length, list_sum_eq_fin_sum]
-          have hlen_eq : (clist.map P.wordLength).length = m := by rw [List.length_map, hclist_len]
-          refine Fintype.sum_equiv (finCongr hlen_eq) _ _ fun k => ?_
-          simp only [List.getElem_map, clist, cycleList, List.getElem_ofFn, WL, hpow_val]
+          have hlen_eq : (clist.map P.wordLength).length = m := by rw [𝓚, hclist_len]
+          refine 𝔬 (finCongr hlen_eq) _ _ fun k => ?_
+          simp only [𝓘, clist, cycleList, 𝒠, WL, hpow_val]
           rfl
         rw [← hγ_int, ← hγ_len]
         exact hloop_A o b T (F.fac d₀.val) (F.val (F.reverse d₀.val)) 1 γ_loop
@@ -9240,7 +9208,7 @@ theorem quotGroup_cochainBound
           have hsc : F.next.SameCycle d.val b₀ := Quotient.exact h
           obtain ⟨t, ht⟩ := (sameCycle_iff_exists_nat_pow F.next b₀ d.val).mp hsc.symm
           rw [← ht]
-          have hb₀m : b₀ ∈ F.boundary := List.getElem_mem hbpos
+          have hb₀m : b₀ ∈ F.boundary := 𝓉 hbpos
           clear ht hsc h
           induction t with
           | zero => exact hb₀m
@@ -9248,7 +9216,7 @@ theorem quotGroup_cochainBound
             rw [pow_succ', Perm.mul_apply]
             exact (F.boundary_cycle.mem_iff _).mpr iht
         · intro hd
-          have hsc_fp := formPerm_sameCycle_of_nodup F.boundary_cycle.1 hd (List.getElem_mem hbpos)
+          have hsc_fp := formPerm_sameCycle_of_nodup F.boundary_cycle.1 hd (𝓉 hbpos)
           obtain ⟨t, ht⟩ := (sameCycle_iff_exists_nat_pow F.boundary.formPerm d.val b₀).mp hsc_fp
           have hpow : ∀ k, (F.next ^ k) d.val = (F.boundary.formPerm ^ k) d.val := by
             intro k; induction k with
@@ -9258,11 +9226,11 @@ theorem quotGroup_cochainBound
               have hm : (F.boundary.formPerm ^ k) d.val ∈ F.boundary := by
                 clear ihk; induction k with
                 | zero => exact hd
-                | succ j ihj => rw [pow_succ', Perm.mul_apply]; exact List.formPerm_apply_mem_of_mem ihj
+                | succ j ihj => rw [pow_succ', Perm.mul_apply]; exact 𝒵 ihj
               exact F.boundary_cycle.2 _ hm
           exact Quotient.sound ((sameCycle_iff_exists_nat_pow F.next d.val b₀).mpr ⟨t, by rw [hpow, ht]⟩)
       -- Boundary fiber sum = wordCornerInt x W and WL sum = (W.map wordLength).sum
-      let bdryBlk := Finset.univ.filter (fun d : Blk => cl F.next d.val = c_bdry)
+      let bdryBlk := 𝒡.filter (fun d : Blk => cl F.next d.val = c_bdry)
       have hbdry_blk_sum : ∀ {β : Type} [AddCommMonoid β] (f : Blk → β),
           ∑ d ∈ bdryBlk, f d =
             ∑ k : Fin W.length,
@@ -9270,25 +9238,25 @@ theorem quotGroup_cochainBound
                 by simpa using F.boundary_black_alt (2 * k.val) (by rw [F.boundary_even]; omega)⟩ := by
         intro β _ f_fn
         symm
-        apply Finset.sum_nbij (fun k : Fin W.length =>
+        apply 𝔍 (fun k : Fin W.length =>
           ⟨F.boundary[2 * k.val]'(by rw [F.boundary_even]; omega),
             by simpa using F.boundary_black_alt (2 * k.val) (by rw [F.boundary_even]; omega)⟩)
         · intro k _
-          simp only [bdryBlk, Finset.mem_filter, Finset.mem_univ, true_and, hface_bdry]
-          exact List.getElem_mem _
+          simp only [bdryBlk, 𝓂, 𝒦, true_and, hface_bdry]
+          exact 𝓉 _
         · intro k₁ _ k₂ _ heq
           have hv : F.boundary[2 * k₁.val]'(by rw [F.boundary_even]; omega) =
               F.boundary[2 * k₂.val]'(by rw [F.boundary_even]; omega) := congrArg Subtype.val heq
-          have hidx := (List.Nodup.getElem_inj_iff F.boundary_cycle.1).mp hv
+          have hidx := (𝔒 F.boundary_cycle.1).mp hv
           apply Fin.ext; omega
         · intro d hd
-          simp only [Finset.mem_coe, bdryBlk, Finset.mem_filter, Finset.mem_univ, true_and, hface_bdry] at hd
-          obtain ⟨idx, hidx, hget⟩ := List.getElem_of_mem hd
+          simp only [𝔑, bdryBlk, 𝓂, 𝒦, true_and, hface_bdry] at hd
+          obtain ⟨idx, hidx, hget⟩ := 𝓪 hd
           have heven : idx % 2 = 0 := by
             have := F.boundary_black_alt idx hidx
             rw [hget, d.property] at this; simp at this; exact this
           have hk_lt : idx / 2 < W.length := by rw [F.boundary_even] at hidx; omega
-          refine ⟨⟨idx / 2, hk_lt⟩, Finset.mem_univ _, Subtype.ext ?_⟩
+          refine ⟨⟨idx / 2, hk_lt⟩, 𝒦 _, Subtype.ext ?_⟩
           have h2 : 2 * (idx / 2) = idx := by omega
           simpa only [h2] using hget
         · intro _ _; rfl
@@ -9311,7 +9279,7 @@ theorem quotGroup_cochainBound
           have hbB : F.isBlack (F.boundary[2 * k]'h2k) = true := by
             simpa using F.boundary_black_alt (2 * k) h2k
           have hwW : F.isBlack (F.boundary[2 * k + 1]'h2k1) = false := by
-            simpa [Nat.add_mod] using F.boundary_black_alt (2 * k + 1) h2k1
+            simpa [𝔟] using F.boundary_black_alt (2 * k + 1) h2k1
           have hv1 := F.val_vert_white (F.boundary[2 * k + 1]'h2k1) hwW
           rw [Perm.mul_apply, hstep2] at hv1
           have hv2 := F.val_corner (F.boundary[2 * k]'h2k) hbB
@@ -9319,12 +9287,11 @@ theorem quotGroup_cochainBound
           have hbw := F.boundary_word k (by omega)
           have h2s : 2 * (k + 1) = 2 * k + 2 := by omega
           simp only [h2s]
-          rw [hv1, hv2, ihk (by omega), hbw.1, hbw.2,
-              List.take_succ_eq_append_getElem (by omega), evalWordInQ_append,
+          rw [hv1, hv2, ihk (by omega), hbw.1, hbw.2, 𝓃 (by omega), evalWordInQ_append,
               evalWordInQ_cons, evalWordInQ_nil, mul_one, mul_assoc]
       have hbdry_Φ : ∑ d ∈ bdryBlk, Φ d = wordCornerInt tag letter P ω x W := by
         rw [hbdry_blk_sum Φ, wordCornerInt_eq_sum]
-        apply Finset.sum_congr rfl
+        apply 𝒭 rfl
         intro k _
         have hbw := F.boundary_word k.val k.isLt
         have hvk := hbdry_val k.val k.isLt
@@ -9344,13 +9311,13 @@ theorem quotGroup_cochainBound
         exact hcong _ _ hbw.2
       have hbdry_WL : ∑ d ∈ bdryBlk, WL d = (W.map fun s => P.wordLength s.2).sum := by
         rw [hbdry_blk_sum WL, list_sum_eq_fin_sum]
-        refine Fintype.sum_equiv (finCongr (List.length_map _).symm) _ _ fun k => ?_
-        simp only [finCongr_apply, Fin.val_cast, WL, List.getElem_map, (F.boundary_word k.val k.isLt).2]
+        refine 𝔬 (finCongr (𝓚 _).symm) _ _ fun k => ?_
+        simp only [finCongr_apply, Fin.val_cast, WL, 𝓘, (F.boundary_word k.val k.isLt).2]
       -- Interior face bound for every c ≠ c_bdry!
       have hint_face : ∀ c : Cycles F.next, c ≠ c_bdry →
-          |∑ d ∈ Finset.univ.filter (fun d : Blk => cl F.next d.val = c), Φ d| ≤
+          |∑ d ∈ 𝒡.filter (fun d : Blk => cl F.next d.val = c), Φ d| ≤
             2 * ((32 * M : ℕ) : ℤ) * ((32 * M : ℕ) : ℤ) ∧
-          (∑ d ∈ Finset.univ.filter (fun d : Blk => cl F.next d.val = c), WL d) ≤ 32 * M := by
+          (∑ d ∈ 𝒡.filter (fun d : Blk => cl F.next d.val = c), WL d) ≤ 32 * M := by
         intro c hc
         obtain ⟨z₀, rfl⟩ := cl_surjective F.next c
         let d₀ : F.Dart := if F.isBlack z₀ then z₀ else F.next z₀
@@ -9359,7 +9326,7 @@ theorem quotGroup_cochainBound
           cases hzb : F.isBlack z₀ with
           | true => simp [hzb]
           | false =>
-            simp only [Bool.false_eq_true, ↓reduceIte]
+            simp only [𝓎, ↓reduceIte]
             rw [isBlack_next_of_bipartite F.reverse F.next F.isBlack F.isBlack_reverse F.isBlack_vert, hzb]
             rfl
         have hd₀_cl : cl F.next d₀ = cl F.next z₀ := by
@@ -9367,20 +9334,20 @@ theorem quotGroup_cochainBound
           cases hzb : F.isBlack z₀ with
           | true => simp
           | false =>
-            simp only [Bool.false_eq_true, ↓reduceIte]
+            simp only [𝓎, ↓reduceIte]
             exact Quotient.sound (Perm.sameCycle_apply_left.mpr (Perm.SameCycle.refl F.next z₀))
         have hd₀_not : d₀ ∉ F.boundary := fun hm =>
           hc (hd₀_cl.symm.trans ((hface_bdry ⟨d₀, hd₀B⟩).mpr hm))
         obtain ⟨hper, r₀, ε₀, j₀, hspec⟩ := F.interior_faces d₀ hd₀_not hd₀B
-        let faceBlk := Finset.univ.filter (fun d : Blk => cl F.next d.val = cl F.next z₀)
+        let faceBlk := 𝒡.filter (fun d : Blk => cl F.next d.val = cl F.next z₀)
         have hface_sum : ∀ {β : Type} [AddCommMonoid β] (f : Blk → β),
             ∑ d ∈ faceBlk, f d =
               ∑ k : Fin 32, f ⟨(F.next ^ (2 * k.val)) d₀, (hspec k).1⟩ := by
           intro β _ f_fn
           symm
-          apply Finset.sum_nbij (fun k : Fin 32 => ⟨(F.next ^ (2 * k.val)) d₀, (hspec k).1⟩)
+          apply 𝔍 (fun k : Fin 32 => ⟨(F.next ^ (2 * k.val)) d₀, (hspec k).1⟩)
           · intro k _
-            simp only [faceBlk, Finset.mem_filter, Finset.mem_univ, true_and]
+            simp only [faceBlk, 𝓂, 𝒦, true_and]
             exact (Quotient.sound ((sameCycle_iff_exists_nat_pow F.next d₀ _).mpr ⟨2 * k.val, rfl⟩).symm).trans hd₀_cl
           · intro k₁ _ k₂ _ heq
             have hv : (F.next ^ (2 * k₁.val)) d₀ = (F.next ^ (2 * k₂.val)) d₀ := congrArg Subtype.val heq
@@ -9397,11 +9364,11 @@ theorem quotGroup_cochainBound
             · exact heq'
             · exact False.elim (hlt_imp k₂ k₁ hgt hv.symm)
           · intro d hd
-            simp only [Finset.mem_coe, faceBlk, Finset.mem_filter, Finset.mem_univ, true_and] at hd
+            simp only [𝔑, faceBlk, 𝓂, 𝒦, true_and] at hd
             have hsc : F.next.SameCycle d₀ d.val := (Quotient.exact (hd.trans hd₀_cl.symm)).symm
             obtain ⟨t, ht⟩ := (sameCycle_iff_exists_nat_pow F.next d₀ d.val).mp hsc
             rw [perm_pow_mod_64 hper t] at ht
-            have ht64 : t % 64 < 64 := Nat.mod_lt t (by omega)
+            have ht64 : t % 64 < 64 := 𝓌 t (by omega)
             have ht_even : (t % 64) % 2 = 0 := by
               by_contra hodd
               let k : Fin 32 := ⟨(t % 64) / 2, by omega⟩
@@ -9409,7 +9376,7 @@ theorem quotGroup_cochainBound
               have hW := (hspec k).2.1
               rw [h2k1, ht, d.property] at hW
               simp at hW
-            refine ⟨⟨(t % 64) / 2, by omega⟩, Finset.mem_univ _, Subtype.ext ?_⟩
+            refine ⟨⟨(t % 64) / 2, by omega⟩, 𝒦 _, Subtype.ext ?_⟩
             have h2k : 2 * ((t % 64) / 2) = t % 64 := by omega
             simpa only [h2k] using ht
           · intro _ _; rfl
@@ -9417,7 +9384,7 @@ theorem quotGroup_cochainBound
           rw [hface_sum WL]
           calc ∑ k : Fin 32, WL ⟨(F.next ^ (2 * k.val)) d₀, (hspec k).1⟩
               ≤ ∑ _k : Fin 32, M := by
-                apply Finset.sum_le_sum
+                apply 𝒸
                 intro k _
                 dsimp only [WL]
                 rw [(hspec k).2.2.2.2]
@@ -9442,7 +9409,7 @@ theorem quotGroup_cochainBound
         have hbuild_loop : ∀ (m : ℕ) (hm : m ≤ 32),
             ∃ (lp : Path M_Q (F.val (F.reverse d₀)) (F.val (F.reverse ((F.next ^ (2 * m)) d₀)))),
               lp.length ≤ m * M ∧
-              lp.integral ω = ∑ i ∈ Finset.range m,
+              lp.integral ω = ∑ i ∈ 𝒪 m,
                 if hi : i < 32 then Φ ⟨(F.next ^ (2 * i)) d₀, (hspec ⟨i, hi⟩).1⟩ else 0 := by
           intro m
           induction m with
@@ -9473,8 +9440,7 @@ theorem quotGroup_cochainBound
               have hseglen : seg.length = P.wordLength cm := by
                 rw [liftPath_length, geoWordPath_length, inv_one, one_mul]
               rw [hseglen, Nat.add_mul, one_mul]; omega
-            · rw [Path.integral_append, hint, Path.castEnds_integral, liftPath_integral,
-                  Finset.sum_range_succ, dif_pos (by omega : m < 32)]
+            · rw [Path.integral_append, hint, Path.castEnds_integral, liftPath_integral, 𝔀, dif_pos (by omega : m < 32)]
         obtain ⟨lp, hlp_len, hlp_int⟩ := hbuild_loop 32 le_rfl
         have h64 : (F.next ^ (2 * 32)) d₀ = d₀ := by
           change (F.next ^ 64) d₀ = d₀; rw [← hper, iterate_minimalPeriod_perm]
@@ -9483,7 +9449,7 @@ theorem quotGroup_cochainBound
         have hclosed_int : closedLp.integral ω = ∑ d ∈ faceBlk, Φ d := by
           rw [Path.castEnds_integral, hlp_int, hface_sum Φ]
           rw [← Fin.sum_univ_eq_sum_range (fun i => if hi : i < 32 then Φ ⟨(F.next ^ (2 * i)) d₀, (hspec ⟨i, hi⟩).1⟩ else 0) 32]
-          apply Finset.sum_congr rfl
+          apply 𝒭 rfl
           intro k _
           simp only [dif_pos k.isLt]
         have hquad := integral_loop_quad (M := M_Q)
@@ -9495,69 +9461,66 @@ theorem quotGroup_cochainBound
           have h1 : |closedLp.integral ω| ≤ 2 * (closedLp.length : ℤ) * (closedLp.length : ℤ) := hquad
           have h2 : (closedLp.length : ℤ) * (closedLp.length : ℤ) ≤
               ((32 * M : ℕ) : ℤ) * ((32 * M : ℕ) : ℤ) :=
-            mul_le_mul hcl_len hcl_len (Nat.cast_nonneg _) (Nat.cast_nonneg _)
+            mul_le_mul hcl_len hcl_len (𝒳 _) (𝒳 _)
           linarith
         exact ⟨hface_Φ, hface_WL⟩
       -- Combine PART A and PART B!
       have hsum_faces_Φ : ∑ d : Blk, Φ d =
           wordCornerInt tag letter P ω x W +
-          ∑ c ∈ Finset.univ.erase c_bdry,
-            ∑ d ∈ Finset.univ.filter (fun d : Blk => cl F.next d.val = c), Φ d := by
-        have hpart := (Finset.sum_fiberwise_of_maps_to (s := Finset.univ) (t := Finset.univ)
-          (g := fun d : Blk => cl F.next d.val) (f := Φ) (fun _ _ => Finset.mem_univ _)).symm
-        rw [hpart, ← Finset.add_sum_erase Finset.univ _ (Finset.mem_univ c_bdry), hbdry_Φ]
+          ∑ c ∈ 𝒡.erase c_bdry,
+            ∑ d ∈ 𝒡.filter (fun d : Blk => cl F.next d.val = c), Φ d := by
+        have hpart := (𝓆 (s := 𝒡) (t := 𝒡)
+          (g := fun d : Blk => cl F.next d.val) (f := Φ) (fun _ _ => 𝒦 _)).symm
+        rw [hpart, ← 𝔂 𝒡 _ (𝒦 c_bdry), hbdry_Φ]
       have hsum_faces_WL : ∑ d : Blk, WL d =
           (W.map fun s => P.wordLength s.2).sum +
-          ∑ c ∈ Finset.univ.erase c_bdry,
-            ∑ d ∈ Finset.univ.filter (fun d : Blk => cl F.next d.val = c), WL d := by
-        have hpart := (Finset.sum_fiberwise_of_maps_to (s := Finset.univ) (t := Finset.univ)
-          (g := fun d : Blk => cl F.next d.val) (f := WL) (fun _ _ => Finset.mem_univ _)).symm
-        rw [hpart, ← Finset.add_sum_erase Finset.univ _ (Finset.mem_univ c_bdry), hbdry_WL]
-      have herase_card : (Finset.univ.erase c_bdry).card = cycleCount F.next - 1 := by
-        rw [Finset.card_erase_of_mem (Finset.mem_univ c_bdry), Finset.card_univ, cycleCount_eq_card]
+          ∑ c ∈ 𝒡.erase c_bdry,
+            ∑ d ∈ 𝒡.filter (fun d : Blk => cl F.next d.val = c), WL d := by
+        have hpart := (𝓆 (s := 𝒡) (t := 𝒡)
+          (g := fun d : Blk => cl F.next d.val) (f := WL) (fun _ _ => 𝒦 _)).symm
+        rw [hpart, ← 𝔂 𝒡 _ (𝒦 c_bdry), hbdry_WL]
+      have herase_card : (𝒡.erase c_bdry).card = cycleCount F.next - 1 := by
+        rw [𝔔 (𝒦 c_bdry), 𝓙, cycleCount_eq_card]
       have hWL_tot : ∑ d : Blk, WL d ≤ p.length + 32 * M * p.length := by
         rw [hsum_faces_WL]
-        have hint_sum : ∑ c ∈ Finset.univ.erase c_bdry,
-            ∑ d ∈ Finset.univ.filter (fun d : Blk => cl F.next d.val = c), WL d ≤
+        have hint_sum : ∑ c ∈ 𝒡.erase c_bdry,
+            ∑ d ∈ 𝒡.filter (fun d : Blk => cl F.next d.val = c), WL d ≤
             (cycleCount F.next - 1) * (32 * M) := by
-          calc ∑ c ∈ Finset.univ.erase c_bdry,
-                ∑ d ∈ Finset.univ.filter (fun d : Blk => cl F.next d.val = c), WL d
-              ≤ ∑ _c ∈ Finset.univ.erase c_bdry, (32 * M) :=
-                Finset.sum_le_sum fun c hc => (hint_face c (Finset.ne_of_mem_erase hc)).2
+          calc ∑ c ∈ 𝒡.erase c_bdry,
+                ∑ d ∈ 𝒡.filter (fun d : Blk => cl F.next d.val = c), WL d
+              ≤ ∑ _c ∈ 𝒡.erase c_bdry, (32 * M) := 𝒸 fun c hc => (hint_face c (𝓽 hc)).2
             _ = (cycleCount F.next - 1) * (32 * M) := by
-                rw [Finset.sum_const, smul_eq_mul, herase_card]
+                rw [𝓊, smul_eq_mul, herase_card]
         have hmul_le : (cycleCount F.next - 1) * (32 * M) ≤ p.length * (32 * M) :=
           Nat.mul_le_mul_right (32 * M) hfR_le
         have hW_p : (W.map fun s => P.wordLength s.2).sum ≤ p.length := by omega
         linarith
-      have hint_Φ_tot : |∑ c ∈ Finset.univ.erase c_bdry,
-            ∑ d ∈ Finset.univ.filter (fun d : Blk => cl F.next d.val = c), Φ d| ≤
+      have hint_Φ_tot : |∑ c ∈ 𝒡.erase c_bdry,
+            ∑ d ∈ 𝒡.filter (fun d : Blk => cl F.next d.val = c), Φ d| ≤
           ((2 * (32 * M) * (32 * M) : ℕ) : ℤ) * (p.length : ℤ) := by
-        calc |∑ c ∈ Finset.univ.erase c_bdry,
-              ∑ d ∈ Finset.univ.filter (fun d : Blk => cl F.next d.val = c), Φ d|
-            ≤ ∑ c ∈ Finset.univ.erase c_bdry,
-                |∑ d ∈ Finset.univ.filter (fun d : Blk => cl F.next d.val = c), Φ d| :=
-              Finset.abs_sum_le_sum_abs _ _
-          _ ≤ ∑ _c ∈ Finset.univ.erase c_bdry, (2 * ((32 * M : ℕ) : ℤ) * ((32 * M : ℕ) : ℤ)) :=
-              Finset.sum_le_sum fun c hc => (hint_face c (Finset.ne_of_mem_erase hc)).1
+        calc |∑ c ∈ 𝒡.erase c_bdry,
+              ∑ d ∈ 𝒡.filter (fun d : Blk => cl F.next d.val = c), Φ d|
+            ≤ ∑ c ∈ 𝒡.erase c_bdry,
+                |∑ d ∈ 𝒡.filter (fun d : Blk => cl F.next d.val = c), Φ d| := 𝓱 _ _
+          _ ≤ ∑ _c ∈ 𝒡.erase c_bdry, (2 * ((32 * M : ℕ) : ℤ) * ((32 * M : ℕ) : ℤ)) := 𝒸 fun c hc => (hint_face c (𝓽 hc)).1
           _ = ((cycleCount F.next - 1 : ℕ) : ℤ) * (2 * ((32 * M : ℕ) : ℤ) * ((32 * M : ℕ) : ℤ)) := by
-              rw [Finset.sum_const, nsmul_eq_mul, herase_card]
+              rw [𝓊, nsmul_eq_mul, herase_card]
           _ ≤ (p.length : ℤ) * (2 * ((32 * M : ℕ) : ℤ) * ((32 * M : ℕ) : ℤ)) :=
               mul_le_mul_of_nonneg_right (by exact_mod_cast hfR_le) (by positivity)
           _ = ((2 * (32 * M) * (32 * M) : ℕ) : ℤ) * (p.length : ℤ) := by push_cast; ring
       have hW_eq_sub : wordCornerInt tag letter P ω x W =
           (∑ d : Blk, Φ d) -
-          ∑ c ∈ Finset.univ.erase c_bdry,
-            ∑ d ∈ Finset.univ.filter (fun d : Blk => cl F.next d.val = c), Φ d := by
+          ∑ c ∈ 𝒡.erase c_bdry,
+            ∑ d ∈ 𝒡.filter (fun d : Blk => cl F.next d.val = c), Φ d := by
         linarith
       have hWL_cast : ((∑ d : Blk, WL d : ℕ) : ℤ) ≤ (p.length : ℤ) + ((32 * M : ℕ) : ℤ) * (p.length : ℤ) := by
         exact_mod_cast hWL_tot
       have hA_bound : |∑ d : Blk, Φ d| ≤
           (C_A : ℤ) * ((p.length : ℤ) + ((32 * M : ℕ) : ℤ) * (p.length : ℤ)) :=
-        hsum_A.trans (mul_le_mul_of_nonneg_left hWL_cast (Nat.cast_nonneg _))
+        hsum_A.trans (mul_le_mul_of_nonneg_left hWL_cast (𝒳 _))
       calc |wordCornerInt tag letter P ω x W|
-          ≤ |∑ d : Blk, Φ d| + |∑ c ∈ Finset.univ.erase c_bdry,
-              ∑ d ∈ Finset.univ.filter (fun d : Blk => cl F.next d.val = c), Φ d| := by
+          ≤ |∑ d : Blk, Φ d| + |∑ c ∈ 𝒡.erase c_bdry,
+              ∑ d ∈ 𝒡.filter (fun d : Blk => cl F.next d.val = c), Φ d| := by
             rw [hW_eq_sub]; exact abs_sub _ _
         _ ≤ (C_A : ℤ) * ((p.length : ℤ) + ((32 * M : ℕ) : ℤ) * (p.length : ℤ)) +
             ((2 * (32 * M) * (32 * M) : ℕ) : ℤ) * (p.length : ℤ) := add_le_add hA_bound hint_Φ_tot
@@ -9582,7 +9545,7 @@ theorem quotGroup_cochainBound
     have he2 : (segInt tag letter ω x L - wordCornerInt tag letter P ω x W) +
         wordCornerInt tag letter P ω x W = segInt tag letter ω x L := by ring
     rw [he1] at h1; rw [he2] at h2; linarith
-  have hC_nonneg : (0 : ℤ) ≤ (C_A : ℤ) := Nat.cast_nonneg _
+  have hC_nonneg : (0 : ℤ) ≤ (C_A : ℤ) := 𝒳 _
   have hstep13 : (C_A : ℤ) * ((segLen L₀ : ℤ) - (segLen L : ℤ)) + 2 * (C_A : ℤ) * (segLen L : ℤ) ≤
       2 * (C_A : ℤ) * (p.length : ℤ) := by
     have h1 : (segLen L₀ : ℤ) + (segLen L : ℤ) ≤ 2 * (p.length : ℤ) := by linarith
@@ -9605,12 +9568,12 @@ end QuotCochainBound
 theorem sparse_free_product_small_cancellation :
     ∀ (A : Type) [Group A] [Group.IsHyperbolic A]
       (V R : Type) [Finite V] [Finite R] (tag : R → Fin 32 → V) (letter : R → Fin 32 → A),
-      (∀ r, Function.Injective (tag r)) →
+      (∀ r, 𝒥 (tag r)) →
       (∀ r s j k u v, j ≠ k → tag r j = tag s u → tag r k = tag s v → r = s) →
       (∀ r j, letter r j ≠ 1) →
       ∃ (Q : Type) (_ : Group Q) (_ : Group.IsHyperbolic Q) (e : V → A →* Q),
-        (∀ v, Function.Injective (e v)) ∧ (⨆ v, (e v).range) = ⊤ ∧
-        ∀ r, (List.ofFn fun j => e (tag r j) (letter r j)).prod = 1 := by
+        (∀ v, 𝒥 (e v)) ∧ (⨆ v, (e v).range) = ⊤ ∧
+        ∀ r, (𝒨 fun j => e (tag r j) (letter r j)).prod = 1 := by
   intro A _ _ V R _ _ tag letter h_inj h_meet h_ne
   by_cases hV : IsEmpty V
   · refine ⟨PUnit, inferInstance, isHyperbolic_punit, fun v => hV.elim v,
@@ -9619,8 +9582,8 @@ theorem sparse_free_product_small_cancellation :
     intro x _
     have hx : x = 1 := Subsingleton.elim x 1
     rw [hx]; exact Subgroup.one_mem _
-  · haveI : Fintype V := Fintype.ofFinite V
-    haveI : Fintype R := Fintype.ofFinite R
+  · haveI : Fintype V := 𝓜 V
+    haveI : Fintype R := 𝓜 R
     obtain ⟨n, P, δ, hP⟩ := Group.IsHyperbolic.exists_isHyperbolicWith A
     obtain ⟨hS_fin, hS_conn, B_Q, hCB⟩ :=
       quotGroup_cochainBound tag letter h_inj h_meet h_ne P hP
