@@ -6,6 +6,18 @@ import Mathlib.Topology.Homotopy.Lifting
 import Mathlib.Topology.Covering.AddCircle
 import Mathlib.Topology.MetricSpace.HausdorffDistance
 import Mathlib.Topology.UniformSpace.UniformConvergence
+open Bool renaming and_eq_true → 𝓑,or_eq_true → 𝓙,or_comm → 𝔷
+open Complex renaming exp → 𝒩,continuous_ofReal → 𝒲,norm_real → 𝒶,norm_exp_ofReal_mul_I → 𝓆,continuous_exp → 𝓌,isCoveringMap_exp → 𝓐,exp_eq_exp_iff_exists_int → 𝓲,exp_two_pi_mul_I → 𝓽,ofReal_zero → 𝔄,ofReal_one → 𝔇,mul_im → 𝔐,ofReal_re → 𝔚,ofReal_im → 𝔛,ofReal_exp → 𝔜,exp_ne_zero → 𝔞,exp_add → 𝔟,continuous_im → 𝔡
+open Filter renaming mem_of_superset → 𝓪,inter_mem → 𝔎,eventually_atTop → 𝔱
+open Finset renaming mem_univ → 𝒜,sum_insert → 𝒪,sum_le_sum_of_subset_of_nonneg → 𝒯,mem_filter → 𝒱,sum_singleton → 𝒳,univ → 𝒵,subset_univ → 𝒷,card_insert_of_notMem → 𝒻,single_le_sum → 𝒾,mem_singleton → 𝒿,mem_insert → 𝓀,sum_add_distrib → 𝓇,mul_sum → 𝓍,sum_eq_single → 𝓎,sum_ite_eq' → 𝓓,sum_subset → 𝓦,card_singleton → 𝓭,sum_mul → 𝓯,sum_le_sum → 𝓳,sum_eq_add → 𝓴,sum_congr → 𝓵,eq_of_subset_of_card_le → 𝓶,inf'_le → 𝓹,mem_singleton_self → 𝓼,mem_cons_of_mem → 𝓾,sum_erase_add → 𝔁,mem_cons_self → 𝔂,card_eq_three → 𝔃,sum_lt_sum → 𝔊,le_sup' → 𝔑,sup'_le_iff → 𝔣,sup'_cons → 𝔤,sum_pos' → 𝔥,sum_nonneg → 𝔦,sum_eq_zero → 𝔧,not_subset → 𝔨,not_nonempty_iff_eq_empty → 𝔩,mem_insert_self → 𝔪,mem_insert_of_mem → 𝔫,mem_erase → 𝔬,lt_inf'_iff → 𝔭,insert_nonempty → 𝔮,inf'_cons → 𝔯,exists_mem_eq_inf' → 𝔰
+open Finset.Nonempty renaming cons_induction → 𝓮
+open Function renaming Surjective → 𝓏,Injective → 𝓰,surjective_id → 𝔙
+open Int renaming floor_nonneg → 𝒥,toNat_of_nonneg → 𝒬,lt_floor_add_one → 𝒴,floor_le → 𝓈,toNat → 𝓊,fract → 𝓋,floor_lt → 𝓒,floor_eq_iff → 𝓫,cast_natCast → 𝓸,cast_zero → 𝔗
+open List renaming mem_finRange → 𝒹,finRange → 𝓁,all_eq_true → 𝓃,mem_toFinset → 𝓗,any_eq_true → 𝓩,mem_map → 𝓬,not_mem_nil → 𝔴,mem_flatMap → 𝔵,mem_cons → 𝔶
+open Nat renaming mod_eq_of_lt → 𝒞,mod_lt → 𝒢,mod_self → 𝒽,lt_of_lt_of_le → 𝓅,add_mod → 𝓉,sub_add_cancel → 𝓔,add_le_add_right → 𝓘,add_sub_cancel' → 𝓚,cast_sub → 𝓛,cast_one → 𝓜,unpair → 𝓢,pos_of_ne_zero → 𝓣,mod_eq_sub_mod → 𝓥,mod_mod → 𝓧,pair → 𝓱,add_mod_left → 𝓷,div_add_mod → 𝓻,cast_zero → 𝓿,floor → 𝔀,zero_add → 𝔅,lt_floor_add_one → 𝔉,mul_le_mul_left → 𝔍,unpair_pair → 𝔔,add_assoc → 𝔖,floor_le → 𝔘
+open Real renaming norm_eq_abs → 𝒸,dist_eq → 𝓖,log → 𝔈,exp_log → 𝔳
+open Set renaming univ → 𝒰,disjoint_left → 𝓂,range → 𝓠,not_nonempty_iff_eq_empty → 𝓺,disjoint_right → 𝔏,OrdConnected → 𝔒
+
 
 -- Problem: Does absolute retract imply convex structure?
 -- Upstream: formal-conjectures statements/mo-409299.lean:0 (declaration OMA.S_mo_409299.main)
@@ -106,13 +118,13 @@ private lemma exists_thickening_disjoint_of_isClosed {A B : Set X}
       have hB_comp : IsCompact B := hBc.isCompact
       have hpos : ∀ a ∈ A, 0 < Metric.infDist a B := by
         intro a ha
-        have hna : a ∉ B := Set.disjoint_left.mp hAB ha
+        have hna : a ∉ B := 𝓂.mp                 hAB ha
         exact (hBc.notMem_iff_infDist_pos hBne).mp hna
       have hcont : Continuous (fun a : X => Metric.infDist a B) := Metric.continuous_infDist_pt B
       obtain ⟨a₀, ha₀, hmin⟩ := hA_comp.exists_isMinOn hAne hcont.continuousOn
       set d := Metric.infDist a₀ B
       have hd : 0 < d := hpos a₀ ha₀
-      refine ⟨d / 2, half_pos hd, Set.disjoint_left.mpr ?_⟩
+      refine ⟨d / 2, half_pos hd, 𝓂.mpr                 ?_⟩
       intro x hxA hxB
       rw [Metric.mem_thickening_iff] at hxA hxB
       obtain ⟨a, ha, hxa⟩ := hxA
@@ -125,10 +137,10 @@ private lemma exists_thickening_disjoint_of_isClosed {A B : Set X}
       have hle : d ≤ Metric.infDist a B := hmin ha
       have hle2 : Metric.infDist a B ≤ dist a b := Metric.infDist_le_dist_of_mem hb
       linarith
-    · rw [Set.not_nonempty_iff_eq_empty] at hBne
+    · rw [𝓺                            ] at hBne
       refine ⟨1, zero_lt_one, ?_⟩
       simp [hBne]
-  · rw [Set.not_nonempty_iff_eq_empty] at hAne
+  · rw [𝓺                            ] at hAne
     refine ⟨1, zero_lt_one, ?_⟩
     simp [hAne]
 
@@ -136,7 +148,7 @@ private lemma separate_closed (V : VanDeVelConvexity X) {A B : Set X}
     (hAc : IsClosed A) (hA : A ∈ V.convexSets)
     (hBc : IsClosed B) (hB : B ∈ V.convexSets) (hAB : Disjoint A B) :
     ∃ P R : Set X, IsClosed P ∧ P ∈ V.convexSets ∧ IsClosed R ∧ R ∈ V.convexSets ∧
-      P ∪ R = Set.univ ∧ Disjoint A R ∧ Disjoint P B := by
+      P ∪ R = 𝒰        ∧ Disjoint A R ∧ Disjoint P B := by
   obtain ⟨r, hr, hdisj⟩ := exists_thickening_disjoint_of_isClosed hAc hBc hAB
   obtain ⟨δ, hδ, hcomp⟩ := V.compatible r hr
   have hA' : hull V.convexSets (Metric.thickening δ A) ⊆ Metric.thickening r A := hcomp A hA
@@ -148,11 +160,11 @@ private lemma separate_closed (V : VanDeVelConvexity X) {A B : Set X}
   refine ⟨closure Q, closure Qᶜ, isClosed_closure, closure_mem V hQ,
     isClosed_closure, closure_mem V hQc, ?_, ?_, ?_⟩
   · rw [← closure_union, Set.union_compl_self, closure_univ]
-  · refine Set.disjoint_left.mpr fun a ha haR => ?_
+  · refine 𝓂.mpr                 fun a ha haR => ?_
     obtain ⟨q, hq, haq⟩ := Metric.mem_closure_iff.mp haR δ hδ
     have hqQ : q ∈ Q := hAQ (subset_hull V _ (Metric.mem_thickening_iff.mpr ⟨a, ha, by rwa [dist_comm]⟩))
     exact hq hqQ
-  · refine Set.disjoint_left.mpr fun b hbP hb => ?_
+  · refine 𝓂.mpr                 fun b hbP hb => ?_
     obtain ⟨q, hq, hbq⟩ := Metric.mem_closure_iff.mp hbP δ hδ
     have hqQc : q ∈ Qᶜ := hBQc (subset_hull V _ (Metric.mem_thickening_iff.mpr ⟨b, hb, by rwa [dist_comm]⟩))
     exact hqQc hq
@@ -164,7 +176,7 @@ private structure DyadicLevel (V : VanDeVelConvexity X) (n : ℕ) where
   P_conv : ∀ k, P k ∈ V.convexSets
   R_closed : ∀ k, IsClosed (R k)
   R_conv : ∀ k, R k ∈ V.convexSets
-  cover : ∀ k, P k ∪ R k = Set.univ
+  cover : ∀ k, P k ∪ R k = 𝒰       
   disj : ∀ j k, j < k → k ≤ 2 ^ n → Disjoint (P j) (R k)
 
 private lemma DyadicLevel.P_mono {V : VanDeVelConvexity X} {n : ℕ} (L : DyadicLevel V n)
@@ -172,7 +184,7 @@ private lemma DyadicLevel.P_mono {V : VanDeVelConvexity X} {n : ℕ} (L : Dyadic
   rcases eq_or_lt_of_le hjk with rfl | hlt
   · exact Subset.rfl
   · intro x hx
-    have hnotR : x ∉ L.R k := Set.disjoint_left.mp (L.disj j k hlt hk) hx
+    have hnotR : x ∉ L.R k := 𝓂.mp                 (L.disj j k hlt hk) hx
     have hmem : x ∈ L.P k ∪ L.R k := by rw [L.cover k]; trivial
     exact hmem.resolve_right hnotR
 
@@ -181,7 +193,7 @@ private lemma DyadicLevel.R_anti {V : VanDeVelConvexity X} {n : ℕ} (L : Dyadic
   rcases eq_or_lt_of_le hjk with rfl | hlt
   · exact Subset.rfl
   · intro x hx
-    have hnotP : x ∉ L.P j := Set.disjoint_right.mp (L.disj j k hlt hk) hx
+    have hnotP : x ∉ L.P j := 𝔏.mp                  (L.disj j k hlt hk) hx
     have hmem : x ∈ L.P j ∪ L.R j := by rw [L.cover j]; trivial
     exact hmem.resolve_left hnotP
 
@@ -190,17 +202,17 @@ private noncomputable def dyadicNext (V : VanDeVelConvexity X) {n : ℕ} (L : Dy
   classical
   have hmid : ∀ j : ℕ, j < 2 ^ n →
       ∃ P' R' : Set X, IsClosed P' ∧ P' ∈ V.convexSets ∧ IsClosed R' ∧ R' ∈ V.convexSets ∧
-        P' ∪ R' = Set.univ ∧ Disjoint (L.P j) R' ∧ Disjoint P' (L.R (j + 1)) := by
+        P' ∪ R' = 𝒰        ∧ Disjoint (L.P j) R' ∧ Disjoint P' (L.R (j + 1)) := by
     intro j hj
     exact separate_closed V (L.P_closed j) (L.P_conv j) (L.R_closed (j + 1)) (L.R_conv (j + 1))
       (L.disj j (j + 1) (Nat.lt_succ_self j) hj)
   let midP : ℕ → Set X := fun j =>
-    if hj : j < 2 ^ n then (hmid j hj).choose else Set.univ
+    if hj : j < 2 ^ n then (hmid j hj).choose else 𝒰       
   let midR : ℕ → Set X := fun j =>
     if hj : j < 2 ^ n then (hmid j hj).choose_spec.choose else ∅
   have hmid_spec : ∀ j (hj : j < 2 ^ n),
       IsClosed (midP j) ∧ midP j ∈ V.convexSets ∧ IsClosed (midR j) ∧ midR j ∈ V.convexSets ∧
-      midP j ∪ midR j = Set.univ ∧ Disjoint (L.P j) (midR j) ∧ Disjoint (midP j) (L.R (j + 1)) := by
+      midP j ∪ midR j = 𝒰        ∧ Disjoint (L.P j) (midR j) ∧ Disjoint (midP j) (L.R (j + 1)) := by
     intro j hj
     dsimp only [midP, midR]
     rw [dif_pos hj, dif_pos hj]
@@ -251,7 +263,7 @@ private noncomputable def dyadicNext (V : VanDeVelConvexity X) {n : ℕ} (L : Dy
       have hsubP : midP (j / 2) ⊆ L.P (j / 2 + 1) := by
         intro x hx
         have hnotR : x ∉ L.R (j / 2 + 1) :=
-          Set.disjoint_left.mp (hmid_spec (j / 2) hjlt).2.2.2.2.2.2 hx
+          𝓂.mp                 (hmid_spec (j / 2) hjlt).2.2.2.2.2.2 hx
         have hmem : x ∈ L.P (j / 2 + 1) ∪ L.R (j / 2 + 1) := by rw [L.cover]; trivial
         exact hmem.resolve_right hnotR
       have hsubP2 : L.P (j / 2 + 1) ⊆ L.P (k / 2) := L.P_mono (by omega) (by omega)
@@ -262,8 +274,8 @@ private noncomputable def dyadicTower (V : VanDeVelConvexity X) {A B : Set X}
     (hBc : IsClosed B) (hB : B ∈ V.convexSets) (hAB : Disjoint A B) :
     ∀ n : ℕ, DyadicLevel V n
   | 0 =>
-    { P := fun k => if k = 0 then A else Set.univ
-      R := fun k => if k = 0 then Set.univ else B
+    { P := fun k => if k = 0 then A else 𝒰       
+      R := fun k => if k = 0 then 𝒰        else B
       P_closed := fun k => by split_ifs <;> [exact hAc; exact isClosed_univ]
       P_conv := fun k => by split_ifs <;> [exact hA; exact V.univ_mem]
       R_closed := fun k => by split_ifs <;> [exact isClosed_univ; exact hBc]
@@ -296,7 +308,7 @@ private lemma dyadicTower_scale (V : VanDeVelConvexity X) {A B : Set X}
   | succ m ih =>
     have h1 := dyadicTower_even V hAc hA hBc hB hAB (n + m) (2 ^ m * k)
     have hmul : 2 ^ (m + 1) * k = 2 * (2 ^ m * k) := by ring
-    rw [← Nat.add_assoc, hmul]
+    rw [← 𝔖            , hmul]
     exact ⟨h1.1.trans ih.1, h1.2.trans ih.2⟩
 
 private lemma convex_urysohn (V : VanDeVelConvexity X) {A B : Set X}
@@ -316,21 +328,21 @@ private lemma convex_urysohn (V : VanDeVelConvexity X) {A B : Set X}
   have hT0 : ∀ n, (T n).P 0 = A := by
     intro n
     have h := (dyadicTower_scale V hAc hA hBc hB hAB 0 n 0).1
-    rw [hTP_cast (Nat.zero_add n), mul_zero] at h
+    rw [hTP_cast (𝔅            n), mul_zero] at h
     simpa [T, dyadicTower] using h
-  have hT1 : ∀ n, (T n).P (2 ^ n) = Set.univ ∧ (T n).R (2 ^ n) = B := by
+  have hT1 : ∀ n, (T n).P (2 ^ n) = 𝒰        ∧ (T n).R (2 ^ n) = B := by
     intro n
     have h := dyadicTower_scale V hAc hA hBc hB hAB 0 n 1
-    rw [hTP_cast (Nat.zero_add n), hTR_cast (Nat.zero_add n), mul_one] at h
+    rw [hTP_cast (𝔅            n), hTR_cast (𝔅            n), mul_one] at h
     simpa [T, dyadicTower] using h
-  have hT0P1 : (T 0).P 1 = Set.univ := by simpa using (hT1 0).1
+  have hT0P1 : (T 0).P 1 = 𝒰        := by simpa using (hT1 0).1
   have hT0R1 : (T 0).R 1 = B := by simpa using (hT1 0).2
   have hscale_mul : ∀ (m n k : ℕ), n ≤ m →
       ((2 ^ (m - n) * k : ℕ) : ℝ) = (2 ^ m : ℝ) * ((k : ℝ) / (2 ^ n : ℝ)) := by
     intro m n k hnm
     have hpos : (0 : ℝ) < (2 ^ n : ℝ) := by positivity
     have hpow : (2 : ℝ) ^ (m - n) * (2 : ℝ) ^ n = (2 : ℝ) ^ m := by
-      rw [← pow_add, Nat.sub_add_cancel hnm]
+      rw [← pow_add, 𝓔                  hnm]
     push_cast
     rw [← mul_div_assoc, eq_div_iff hpos.ne']
     calc (2 : ℝ) ^ (m - n) * (k : ℝ) * (2 : ℝ) ^ n
@@ -344,10 +356,10 @@ private lemma convex_urysohn (V : VanDeVelConvexity X) {A B : Set X}
     let m := max n₁ n₂
     have h1 : (T m).P (2 ^ (m - n₁) * k₁) = (T n₁).P k₁ := by
       have h := (dyadicTower_scale V hAc hA hBc hB hAB n₁ (m - n₁) k₁).1
-      rwa [hTP_cast (Nat.add_sub_cancel' (le_max_left n₁ n₂))] at h
+      rwa [hTP_cast (𝓚                   (le_max_left n₁ n₂))] at h
     have h2 : (T m).R (2 ^ (m - n₂) * k₂) = (T n₂).R k₂ := by
       have h := (dyadicTower_scale V hAc hA hBc hB hAB n₂ (m - n₂) k₂).2
-      rwa [hTR_cast (Nat.add_sub_cancel' (le_max_right n₁ n₂))] at h
+      rwa [hTR_cast (𝓚                   (le_max_right n₁ n₂))] at h
     rw [← h1, ← h2]
     apply (T m).disj
     · have hposm : (0 : ℝ) < (2 ^ m : ℝ) := by positivity
@@ -356,8 +368,8 @@ private lemma convex_urysohn (V : VanDeVelConvexity X) {A B : Set X}
         exact mul_lt_mul_of_pos_left hlt hposm
       exact_mod_cast hcast
     · have hm2 : 2 ^ (m - n₂) * 2 ^ n₂ = 2 ^ m := by
-        rw [← pow_add, Nat.sub_add_cancel (le_max_right n₁ n₂)]
-      calc 2 ^ (m - n₂) * k₂ ≤ 2 ^ (m - n₂) * 2 ^ n₂ := Nat.mul_le_mul_left _ hk₂
+        rw [← pow_add, 𝓔                  (le_max_right n₁ n₂)]
+      calc 2 ^ (m - n₂) * k₂ ≤ 2 ^ (m - n₂) * 2 ^ n₂ := 𝔍                   _ hk₂
       _ = 2 ^ m := hm2
   have hP_mono_cross : ∀ (n₁ k₁ n₂ k₂ : ℕ), k₁ ≤ 2 ^ n₁ → k₂ ≤ 2 ^ n₂ →
       (k₁ : ℝ) / (2 ^ n₁ : ℝ) ≤ (k₂ : ℝ) / (2 ^ n₂ : ℝ) →
@@ -366,10 +378,10 @@ private lemma convex_urysohn (V : VanDeVelConvexity X) {A B : Set X}
     let m := max n₁ n₂
     have h1 : (T m).P (2 ^ (m - n₁) * k₁) = (T n₁).P k₁ := by
       have h := (dyadicTower_scale V hAc hA hBc hB hAB n₁ (m - n₁) k₁).1
-      rwa [hTP_cast (Nat.add_sub_cancel' (le_max_left n₁ n₂))] at h
+      rwa [hTP_cast (𝓚                   (le_max_left n₁ n₂))] at h
     have h2 : (T m).P (2 ^ (m - n₂) * k₂) = (T n₂).P k₂ := by
       have h := (dyadicTower_scale V hAc hA hBc hB hAB n₂ (m - n₂) k₂).1
-      rwa [hTP_cast (Nat.add_sub_cancel' (le_max_right n₁ n₂))] at h
+      rwa [hTP_cast (𝓚                   (le_max_right n₁ n₂))] at h
     rw [← h1, ← h2]
     apply (T m).P_mono
     · have hposm : (0 : ℝ) < (2 ^ m : ℝ) := by positivity
@@ -378,8 +390,8 @@ private lemma convex_urysohn (V : VanDeVelConvexity X) {A B : Set X}
         exact mul_le_mul_of_nonneg_left hle hposm.le
       exact_mod_cast hcast
     · have hm2 : 2 ^ (m - n₂) * 2 ^ n₂ = 2 ^ m := by
-        rw [← pow_add, Nat.sub_add_cancel (le_max_right n₁ n₂)]
-      calc 2 ^ (m - n₂) * k₂ ≤ 2 ^ (m - n₂) * 2 ^ n₂ := Nat.mul_le_mul_left _ hk₂
+        rw [← pow_add, 𝓔                  (le_max_right n₁ n₂)]
+      calc 2 ^ (m - n₂) * k₂ ≤ 2 ^ (m - n₂) * 2 ^ n₂ := 𝔍                   _ hk₂
       _ = 2 ^ m := hm2
   let S : X → Set ℝ := fun x =>
     {q : ℝ | ∃ (n k : ℕ), k ≤ 2 ^ n ∧ q = (k : ℝ) / (2 ^ n : ℝ) ∧ x ∈ (T n).P k}
@@ -411,13 +423,13 @@ private lemma convex_urysohn (V : VanDeVelConvexity X) {A B : Set X}
     have hgap : (1 : ℝ) < (b - a) * (2 ^ n : ℝ) := by
       rw [div_lt_iff₀ (sub_pos.mpr hab)] at h2n
       linarith
-    let k : ℕ := Nat.floor (a * (2 ^ n : ℝ)) + 1
+    let k : ℕ := 𝔀         (a * (2 ^ n : ℝ)) + 1
     have hka : a * (2 ^ n : ℝ) < (k : ℝ) := by
-      simpa [k] using Nat.lt_floor_add_one (a * (2 ^ n : ℝ))
+      simpa [k] using 𝔉                    (a * (2 ^ n : ℝ))
     have hkb : (k : ℝ) < b * (2 ^ n : ℝ) := by
-      have hfl : (Nat.floor (a * (2 ^ n : ℝ)) : ℝ) ≤ a * (2 ^ n : ℝ) :=
-        Nat.floor_le (mul_nonneg ha h2pos.le)
-      have hkcast : (k : ℝ) = (Nat.floor (a * (2 ^ n : ℝ)) : ℝ) + 1 := by simp [k]
+      have hfl : (𝔀         (a * (2 ^ n : ℝ)) : ℝ) ≤ a * (2 ^ n : ℝ) :=
+        𝔘            (mul_nonneg ha h2pos.le)
+      have hkcast : (k : ℝ) = (𝔀         (a * (2 ^ n : ℝ)) : ℝ) + 1 := by simp [k]
       linarith
     have hk_le : k ≤ 2 ^ n := by
       have hle1 : (k : ℝ) ≤ (2 ^ n : ℝ) := by
@@ -432,7 +444,7 @@ private lemma convex_urysohn (V : VanDeVelConvexity X) {A B : Set X}
     have hlt_open : ∀ t : ℝ, IsOpen {y : X | u y < t} := by
       intro t
       by_cases ht1 : 1 < t
-      · have : {y : X | u y < t} = Set.univ := by
+      · have : {y : X | u y < t} = 𝒰        := by
           ext y; simp only [mem_setOf_eq, mem_univ, iff_true]; exact lt_of_le_of_lt (hu_range y).2 ht1
         rw [this]; exact isOpen_univ
       · by_cases ht0 : t ≤ 0
@@ -450,7 +462,7 @@ private lemma convex_urysohn (V : VanDeVelConvexity X) {A B : Set X}
               obtain ⟨q, ⟨n₁, k₁, hk₁, rfl, hy₁⟩, hqt⟩ := (csInf_lt_iff (hS_bdd y) (hS_ne y)).mp hy
               obtain ⟨n₂, k₂, hk₂, hq12, hq2t⟩ := hdyadic_between hqt (by positivity) ht1
               have hdis := hdisj_cross n₁ k₁ n₂ k₂ hk₁ hk₂ hq12
-              exact ⟨n₂, k₂, hk₂, hq2t, Set.disjoint_left.mp hdis hy₁⟩
+              exact ⟨n₂, k₂, hk₂, hq2t, 𝓂.mp                 hdis hy₁⟩
             · rintro ⟨n, k, hk, hkt, hyR⟩
               have hyP : y ∈ (T n).P k := by
                 have hmem : y ∈ (T n).P k ∪ (T n).R k := by rw [(T n).cover]; trivial
@@ -462,7 +474,7 @@ private lemma convex_urysohn (V : VanDeVelConvexity X) {A B : Set X}
     have hgt_open : ∀ t : ℝ, IsOpen {y : X | t < u y} := by
       intro t
       by_cases ht0 : t < 0
-      · have : {y : X | t < u y} = Set.univ := by
+      · have : {y : X | t < u y} = 𝒰        := by
           ext y; simp only [mem_setOf_eq, mem_univ, iff_true]; exact lt_of_lt_of_le ht0 (hu_range y).1
         rw [this]; exact isOpen_univ
       · by_cases ht1 : 1 ≤ t
@@ -497,7 +509,7 @@ private lemma convex_urysohn (V : VanDeVelConvexity X) {A B : Set X}
     have hyU := hball hy
     have h1 : u x - ε < u y := hyU.1
     have h2 : u y < u x + ε := hyU.2
-    rw [Real.dist_eq, abs_lt]
+    rw [𝓖           , abs_lt]
     exact ⟨by linarith, by linarith⟩
   · intro x
     exact ⟨hu_nonneg x, hu_le_one x⟩
@@ -516,11 +528,11 @@ private lemma convex_urysohn (V : VanDeVelConvexity X) {A B : Set X}
       have hlt' : (k : ℝ) / (2 ^ n : ℝ) < ((1 : ℕ) : ℝ) / (2 ^ 0 : ℝ) := by simpa using hlt
       have hdis := hdisj_cross n k 0 1 hk (by simp) hlt'
       have hxR : x ∈ (T 0).R 1 := by rw [hT0R1]; exact hx
-      exact Set.disjoint_left.mp hdis hxP hxR
+      exact 𝓂.mp                 hdis hxP hxR
   · -- {x | u x ≤ t} ∈ V.convexSets
     intro t
     by_cases ht1 : 1 ≤ t
-    · have : {x : X | u x ≤ t} = Set.univ := by
+    · have : {x : X | u x ≤ t} = 𝒰        := by
         ext x; simp only [mem_setOf_eq, mem_univ, iff_true]
         exact le_trans (hu_le_one x) ht1
       rw [this]; exact V.univ_mem
@@ -552,7 +564,7 @@ private lemma convex_urysohn (V : VanDeVelConvexity X) {A B : Set X}
   · -- {x | t ≤ u x} ∈ V.convexSets
     intro t
     by_cases ht0 : t ≤ 0
-    · have : {x : X | t ≤ u x} = Set.univ := by
+    · have : {x : X | t ≤ u x} = 𝒰        := by
         ext x; simp only [mem_setOf_eq, mem_univ, iff_true]
         exact le_trans ht0 (hu_nonneg x)
       rw [this]; exact V.univ_mem
@@ -581,7 +593,7 @@ private lemma convex_urysohn (V : VanDeVelConvexity X) {A B : Set X}
             obtain ⟨n₂, k₂, hk₂, hq1_lt_q2, hq2_lt_t⟩ := hdyadic_between hq1_lt_t (by positivity) ht1
             have hxR2 : x ∈ (T n₂).R k₂ := hx _ ⟨n₂, k₂, hk₂, hq2_lt_t, rfl⟩
             have hxnotP1 : x ∉ (T n₁).P k₁ :=
-              Set.disjoint_right.mp (hdisj_cross n₁ k₁ n₂ k₂ hk₁ hk₂ hq1_lt_q2) hxR2
+              𝔏.mp                  (hdisj_cross n₁ k₁ n₂ k₂ hk₁ hk₂ hq1_lt_q2) hxR2
             have hge := hu_ge x n₁ k₁ hk₁ hxnotP1
             linarith
         rw [heq]; exact V.sInter_mem F hFsub
@@ -599,7 +611,7 @@ private lemma open_interval_preimage_mem (V : VanDeVelConvexity X) {u : X → �
     (hge : ∀ t : ℝ, {x | t ≤ u x} ∈ V.convexSets) (a b : ℝ) :
     {x | a < u x ∧ u x < b} ∈ V.convexSets := by
   have h1 : {x | a < u x} ∈ V.convexSets := by
-    let F : Set (Set X) := Set.range (fun n : ℕ => {x : X | a + 1 / ((n : ℝ) + 1) ≤ u x})
+    let F : Set (Set X) := 𝓠         (fun n : ℕ => {x : X | a + 1 / ((n : ℝ) + 1) ≤ u x})
     have hFsub : F ⊆ V.convexSets := by
       rintro _ ⟨n, rfl⟩; exact hge _
     have hFdir : DirectedOn (· ⊆ ·) F := by
@@ -609,13 +621,13 @@ private lemma open_interval_preimage_mem (V : VanDeVelConvexity X) {u : X → �
       · intro x hx
         have hx' : a + 1 / ((m : ℝ) + 1) ≤ u x := hx
         have hle' : (1 : ℝ) / ((k : ℝ) + 1) ≤ 1 / ((m : ℝ) + 1) :=
-          one_div_le_one_div_of_le (by positivity) (by exact_mod_cast Nat.add_le_add_right (le_max_left m n) 1)
+          one_div_le_one_div_of_le (by positivity) (by exact_mod_cast 𝓘                    (le_max_left m n) 1)
         show a + 1 / ((k : ℝ) + 1) ≤ u x
         linarith
       · intro x hx
         have hx' : a + 1 / ((n : ℝ) + 1) ≤ u x := hx
         have hle' : (1 : ℝ) / ((k : ℝ) + 1) ≤ 1 / ((n : ℝ) + 1) :=
-          one_div_le_one_div_of_le (by positivity) (by exact_mod_cast Nat.add_le_add_right (le_max_right m n) 1)
+          one_div_le_one_div_of_le (by positivity) (by exact_mod_cast 𝓘                    (le_max_right m n) 1)
         show a + 1 / ((k : ℝ) + 1) ≤ u x
         linarith
     have heq : {x | a < u x} = ⋃₀ F := by
@@ -630,7 +642,7 @@ private lemma open_interval_preimage_mem (V : VanDeVelConvexity X) {u : X → �
         linarith
     rw [heq]; exact V.sUnion_mem F hFsub hFdir
   have h2 : {x | u x < b} ∈ V.convexSets := by
-    let F : Set (Set X) := Set.range (fun n : ℕ => {x : X | u x ≤ b - 1 / ((n : ℝ) + 1)})
+    let F : Set (Set X) := 𝓠         (fun n : ℕ => {x : X | u x ≤ b - 1 / ((n : ℝ) + 1)})
     have hFsub : F ⊆ V.convexSets := by
       rintro _ ⟨n, rfl⟩; exact hle _
     have hFdir : DirectedOn (· ⊆ ·) F := by
@@ -640,13 +652,13 @@ private lemma open_interval_preimage_mem (V : VanDeVelConvexity X) {u : X → �
       · intro x hx
         have hx' : u x ≤ b - 1 / ((m : ℝ) + 1) := hx
         have hle' : (1 : ℝ) / ((k : ℝ) + 1) ≤ 1 / ((m : ℝ) + 1) :=
-          one_div_le_one_div_of_le (by positivity) (by exact_mod_cast Nat.add_le_add_right (le_max_left m n) 1)
+          one_div_le_one_div_of_le (by positivity) (by exact_mod_cast 𝓘                    (le_max_left m n) 1)
         show u x ≤ b - 1 / ((k : ℝ) + 1)
         linarith
       · intro x hx
         have hx' : u x ≤ b - 1 / ((n : ℝ) + 1) := hx
         have hle' : (1 : ℝ) / ((k : ℝ) + 1) ≤ 1 / ((n : ℝ) + 1) :=
-          one_div_le_one_div_of_le (by positivity) (by exact_mod_cast Nat.add_le_add_right (le_max_right m n) 1)
+          one_div_le_one_div_of_le (by positivity) (by exact_mod_cast 𝓘                    (le_max_right m n) 1)
         show u x ≤ b - 1 / ((k : ℝ) + 1)
         linarith
     have heq : {x | u x < b} = ⋃₀ F := by
@@ -674,8 +686,8 @@ private lemma exists_separating_cp_seq [Nonempty X] (V : VanDeVelConvexity X) :
   classical
   obtain ⟨q, hq⟩ := TopologicalSpace.exists_dense_seq X
   let mkCP : ℕ → CPMap V := fun n =>
-    let p1 := Nat.unpair n
-    let p2 := Nat.unpair p1.2
+    let p1 := 𝓢          n
+    let p2 := 𝓢          p1.2
     let i := p1.1
     let j := p2.1
     let r := p2.2
@@ -726,7 +738,7 @@ private lemma exists_separating_cp_seq [Nonempty X] (V : VanDeVelConvexity X) :
       _ < δ := by linarith
     exact (chull_mono V hb).trans (hcomp {y} (V.singleton_mem y))
   have hdisj : Disjoint A B := by
-    refine Set.disjoint_left.mpr fun z hzA hzB => ?_
+    refine 𝓂.mpr                 fun z hzA hzB => ?_
     obtain ⟨w₁, hw₁, hzx⟩ := Metric.mem_thickening_iff.mp (hAsub hzA)
     obtain ⟨w₂, hw₂, hzy⟩ := Metric.mem_thickening_iff.mp (hBsub hzB)
     rw [mem_singleton_iff] at hw₁ hw₂
@@ -735,11 +747,11 @@ private lemma exists_separating_cp_seq [Nonempty X] (V : VanDeVelConvexity X) :
     rw [dist_comm x z] at htri
     dsimp only [d] at hzx hzy
     linarith
-  let n := Nat.pair i (Nat.pair j r)
+  let n := 𝓱        i (𝓱        j r)
   refine ⟨n, ?_⟩
   have hspec : (mkCP n).toFun x = 0 ∧ (mkCP n).toFun y = 1 := by
     dsimp only [mkCP, n]
-    simp only [Nat.unpair_pair]
+    simp only [𝔔              ]
     rw [dif_pos hdisj]
     have hh := (convex_urysohn V (isClosed_chull V (Metric.ball (q i) (1 / ((r : ℝ) + 1))))
       (chull_mem V _) (isClosed_chull V (Metric.ball (q j) (1 / ((r : ℝ) + 1))))
@@ -763,11 +775,11 @@ private lemma lsc_approx_interp {Y : Type*} [MetricSpace Y] [CompactSpace Y]
     intro y
     obtain ⟨W₁, hW₁, h1⟩ := ha_usc y (a y + η / 2) (by linarith)
     obtain ⟨W₂, hW₂, h2⟩ := hb_lsc y (a y - η / 2) (by linarith [hab y])
-    obtain ⟨U, hUsub, hUopen, hyU⟩ := mem_nhds_iff.mp (Filter.inter_mem hW₁ hW₂)
+    obtain ⟨U, hUsub, hUopen, hyU⟩ := mem_nhds_iff.mp (𝔎                hW₁ hW₂)
     exact ⟨U, hUopen, hyU, fun y' hy' => ⟨by linarith [h1 y' (hUsub hy').1], by linarith [h2 y' (hUsub hy').2]⟩⟩
   choose U hU_open hyU hU_prop using hcov
   obtain ⟨S, hScov⟩ := isCompact_univ.elim_finite_subcover U hU_open (fun y _ => mem_iUnion.mpr ⟨y, hyU y⟩)
-  by_cases hfull : ∃ i ∈ S, U i = Set.univ
+  by_cases hfull : ∃ i ∈ S, U i = 𝒰       
   · obtain ⟨i, _, hi⟩ := hfull
     refine ⟨fun _ => a i, continuous_const, fun y => ?_⟩
     exact hU_prop i y (by rw [hi]; trivial)
@@ -787,7 +799,7 @@ private lemma lsc_approx_interp {Y : Type*} [MetricSpace Y] [CompactSpace Y]
       have hy : y ∈ ⋃ i ∈ S, U i := hScov (mem_univ y)
       simp only [mem_iUnion] at hy
       obtain ⟨i₀, hi₀, hyi₀⟩ := hy
-      exact Finset.sum_pos' (fun i _ => hφ_nonneg i y) ⟨i₀, hi₀, (hφ_pos i₀ hi₀ y).mpr hyi₀⟩
+      exact 𝔥               (fun i _ => hφ_nonneg i y) ⟨i₀, hi₀, (hφ_pos i₀ hi₀ y).mpr hyi₀⟩
     let g : Y → ℝ := fun y => (∑ i ∈ S, φ i y * a i) / denom y
     refine ⟨g, Continuous.div (continuous_finset_sum S fun i _ => (hφ_cont i).mul continuous_const)
       (continuous_finset_sum S fun i _ => hφ_cont i) (fun y => (hdenom_pos y).ne'), fun y => ?_⟩
@@ -798,9 +810,9 @@ private lemma lsc_approx_interp {Y : Type*} [MetricSpace Y] [CompactSpace Y]
     constructor
     · rw [lt_div_iff₀ (hdenom_pos y)]
       have hmul : (a y - η / 2) * denom y = ∑ i ∈ S, φ i y * (a y - η / 2) := by
-        dsimp only [denom]; rw [Finset.mul_sum]; refine Finset.sum_congr rfl fun i _ => mul_comm _ _
+        dsimp only [denom]; rw [𝓍             ]; refine 𝓵                rfl fun i _ => mul_comm _ _
       rw [hmul]
-      apply Finset.sum_lt_sum
+      apply 𝔊                
       · intro i hi
         by_cases hyi : y ∈ U i
         · exact mul_le_mul_of_nonneg_left (hU_prop i y hyi).1.le (hφ_nonneg i y)
@@ -809,9 +821,9 @@ private lemma lsc_approx_interp {Y : Type*} [MetricSpace Y] [CompactSpace Y]
       · exact ⟨i₀, hi₀, mul_lt_mul_of_pos_left (hU_prop i₀ y hyi₀).1 hpos₀⟩
     · rw [div_lt_iff₀ (hdenom_pos y)]
       have hmul : (b y + η / 2) * denom y = ∑ i ∈ S, φ i y * (b y + η / 2) := by
-        dsimp only [denom]; rw [Finset.mul_sum]; refine Finset.sum_congr rfl fun i _ => mul_comm _ _
+        dsimp only [denom]; rw [𝓍             ]; refine 𝓵                rfl fun i _ => mul_comm _ _
       rw [hmul]
-      apply Finset.sum_lt_sum
+      apply 𝔊                
       · intro i hi
         by_cases hyi : y ∈ U i
         · exact mul_le_mul_of_nonneg_left (hU_prop i y hyi).2.le (hφ_nonneg i y)
@@ -875,7 +887,7 @@ private lemma lsc_refine_step {Y : Type*} [MetricSpace Y] [CompactSpace Y]
       · push_neg at h1' h2'
         have hconn : IsPreconnected (u.toFun '' F y) :=
           (V.preconnected (F y) (hF_cv y)).image u.toFun u.continuous_toFun.continuousOn
-        have hord : Set.OrdConnected (u.toFun '' F y) := hconn.ordConnected
+        have hord : 𝔒                (u.toFun '' F y) := hconn.ordConnected
         have hmem : g y ∈ u.toFun '' F y :=
           hord.out ⟨x₁, hx₁, rfl⟩ ⟨x₂, hx₂, rfl⟩ ⟨by linarith, by linarith⟩
         obtain ⟨x₃, hx₃, hx₃eq⟩ := hmem
@@ -908,9 +920,9 @@ private lemma lsc_refine_step {Y : Type*} [MetricSpace Y] [CompactSpace Y]
       have hopen : IsOpen (g ⁻¹' Metric.ball (g y₀) (ρ / 2)) :=
         Metric.isOpen_ball.preimage hg_cont
       have hmem : y₀ ∈ g ⁻¹' Metric.ball (g y₀) (ρ / 2) := by simp [half_pos hρ]
-      exact Filter.mem_of_superset (hopen.mem_nhds hmem) fun y hy => by
-        simpa [Metric.mem_ball, Real.dist_eq] using hy
-    refine ⟨W₁ ∩ {y | |g y - g y₀| < ρ / 2}, Filter.inter_mem hW₁ hW₂, fun y hy => ?_⟩
+      exact 𝓪                      (hopen.mem_nhds hmem) fun y hy => by
+        simpa [Metric.mem_ball, 𝓖           ] using hy
+    refine ⟨W₁ ∩ {y | |g y - g y₀| < ρ / 2}, 𝔎                hW₁ hW₂, fun y hy => ?_⟩
     obtain ⟨x, hxF, hxU'⟩ := hW₁prop y hy.1
     have hgdiff : |g y - g y₀| < ρ / 2 := hy.2
     have hlo_ρ : ρ ≤ u.toFun x₀ - (g y₀ - η) := min_le_left _ _
@@ -942,7 +954,7 @@ private lemma vanDeVel_selection [Nonempty X] {Y : Type*} [MetricSpace Y] [Compa
   classical
   obtain ⟨u, hu_sep⟩ := exists_separating_cp_seq V
   let step : ∀ n : ℕ, RefineState V → (Y → ℝ) × RefineState V := fun n st =>
-    let p := Nat.unpair n
+    let p := 𝓢          n
     let k := p.1
     let m := p.2
     let η : ℝ := (1 / 2 : ℝ) ^ (m + 1)
@@ -959,11 +971,11 @@ private lemma vanDeVel_selection [Nonempty X] {Y : Type*} [MetricSpace Y] [Compa
       Continuous (gseq n) ∧
       (∀ y, (seq (n + 1)).F y ⊆ (seq n).F y) ∧
       (∀ y, ∀ x ∈ (seq (n + 1)).F y,
-        |(u (Nat.unpair n).1).toFun x - gseq n y| ≤ (1 / 2 : ℝ) ^ ((Nat.unpair n).2 + 1)) := by
+        |(u (𝓢          n).1).toFun x - gseq n y| ≤ (1 / 2 : ℝ) ^ ((𝓢          n).2 + 1)) := by
     intro n
     dsimp only [gseq, seq, step]
     have hh := (lsc_refine_step V (seq n).ne (seq n).cl (seq n).cv (seq n).lsc
-      (u (Nat.unpair n).1) (by positivity : 0 < (1 / 2 : ℝ) ^ ((Nat.unpair n).2 + 1))).choose_spec.choose_spec
+      (u (𝓢          n).1) (by positivity : 0 < (1 / 2 : ℝ) ^ ((𝓢          n).2 + 1))).choose_spec.choose_spec
     exact ⟨hh.1, hh.2.2.2.2.2.1, hh.2.2.2.2.2.2⟩
   have hanti : ∀ y, Antitone (fun n => (seq n).F y) := fun y =>
     antitone_nat_of_succ_le (fun n => (hstep_spec n).2.1 y)
@@ -980,23 +992,23 @@ private lemma vanDeVel_selection [Nonempty X] {Y : Type*} [MetricSpace Y] [Compa
   have hs_in_0 : ∀ y, s y ∈ F₀ y := fun y => hs_in_n y 0
   have hcont_coord : ∀ k : ℕ, Continuous (fun y => (u k).toFun (s y)) := by
     intro k
-    have hlim : TendstoUniformly (fun m y => gseq (Nat.pair k m) y)
+    have hlim : TendstoUniformly (fun m y => gseq (𝓱        k m) y)
         (fun y => (u k).toFun (s y)) atTop := by
       rw [Metric.tendstoUniformly_iff]
       intro ε hε
       obtain ⟨N, hN⟩ := exists_pow_lt_of_lt_one hε (by norm_num : (1 / 2 : ℝ) < 1)
-      refine Filter.eventually_atTop.mpr ⟨N, fun m hm y => ?_⟩
-      have hosc := (hstep_spec (Nat.pair k m)).2.2 y (s y) (hs_in_n y (Nat.pair k m + 1))
-      simp only [Nat.unpair_pair] at hosc
-      rw [Real.dist_eq]
-      calc |(u k).toFun (s y) - gseq (Nat.pair k m) y|
+      refine 𝔱.mpr                       ⟨N, fun m hm y => ?_⟩
+      have hosc := (hstep_spec (𝓱        k m)).2.2 y (s y) (hs_in_n y (𝓱        k m + 1))
+      simp only [𝔔              ] at hosc
+      rw [𝓖           ]
+      calc |(u k).toFun (s y) - gseq (𝓱        k m) y|
         ≤ (1 / 2 : ℝ) ^ (m + 1) := hosc
       _ ≤ (1 / 2 : ℝ) ^ N := pow_le_pow_of_le_one (by positivity) (by norm_num) (by omega)
       _ < ε := hN
-    exact hlim.continuous (Filter.Frequently.of_forall fun m => (hstep_spec (Nat.pair k m)).1)
+    exact hlim.continuous (Filter.Frequently.of_forall fun m => (hstep_spec (𝓱        k m)).1)
   let Φ : X → (ℕ → ℝ) := fun x k => (u k).toFun x
   have hΦ_cont : Continuous Φ := continuous_pi (fun k => (u k).continuous_toFun)
-  have hΦ_inj : Function.Injective Φ := by
+  have hΦ_inj : 𝓰                  Φ := by
     intro x y hxy
     by_contra hne
     obtain ⟨k, hk⟩ := hu_sep x y hne
@@ -1011,13 +1023,13 @@ private lemma exists_selection_homotopy_of_vanDeVel [Nontrivial X]
     (hH₀ : ∀ x, H (0, x) = x₀) (hH₁ : ∀ x, H (1, x) = x) :
     ∃ (t₀ : I) (C : I → Set X),
       0 < (t₀ : ℝ) ∧
-      (∀ t : I, (t : ℝ) < t₀ → C t ≠ Set.univ) ∧
+      (∀ t : I, (t : ℝ) < t₀ → C t ≠ 𝒰       ) ∧
       ∃ s : {t : I // t ≤ t₀} × X → X,
         Continuous s ∧
         (∀ x, s (⟨t₀, le_rfl⟩, x) = x) ∧
         (∀ t : {t : I // t ≤ t₀}, (t.1 : ℝ) < t₀ → ∀ x, s (t, x) ∈ C t.1) := by
   classical
-  let K : I → Set X := fun t => (fun x => H (t, x)) '' Set.univ
+  let K : I → Set X := fun t => (fun x => H (t, x)) '' 𝒰       
   let C : I → Set X := fun t => chull V (K t)
   have hC_ne : ∀ t, (C t).Nonempty := fun t => ⟨H (t, x₀), subset_chull V _ ⟨x₀, mem_univ _, rfl⟩⟩
   have hC_cl : ∀ t, IsClosed (C t) := fun t => isClosed_chull V _
@@ -1046,19 +1058,19 @@ private lemma exists_selection_homotopy_of_vanDeVel [Nontrivial X]
       · intro hy; exact ⟨x₀, (hH₀ x₀).trans hy.symm⟩
     rw [show C 0 = chull V (K 0) from rfl, hK0]
     exact chull_eq_self V isClosed_singleton (V.singleton_mem x₀)
-  have hC1 : C 1 = Set.univ := by
-    have hK1 : K 1 = Set.univ := by
+  have hC1 : C 1 = 𝒰        := by
+    have hK1 : K 1 = 𝒰        := by
       ext y; simp only [K, mem_image, mem_univ, true_and, iff_true]; exact ⟨y, hH₁ y⟩
     rw [show C 1 = chull V (K 1) from rfl, hK1]
     exact Set.eq_univ_of_univ_subset (subset_chull V _)
-  let T : Set ℝ := {r : ℝ | ∃ t : I, (t : ℝ) = r ∧ C t = Set.univ}
+  let T : Set ℝ := {r : ℝ | ∃ t : I, (t : ℝ) = r ∧ C t = 𝒰       }
   have hT_ne : T.Nonempty := ⟨1, 1, rfl, hC1⟩
   have hT_bdd : BddBelow T := ⟨0, by rintro r ⟨t, rfl, _⟩; exact t.2.1⟩
   let r₀ : ℝ := sInf T
   have hr₀_0 : 0 ≤ r₀ := le_csInf hT_ne (by rintro r ⟨t, rfl, _⟩; exact t.2.1)
   have hr₀_1 : r₀ ≤ 1 := csInf_le hT_bdd ⟨1, rfl, hC1⟩
   let t₀ : I := ⟨r₀, hr₀_0, hr₀_1⟩
-  have hCt₀ : C t₀ = Set.univ := by
+  have hCt₀ : C t₀ = 𝒰        := by
     ext x
     simp only [mem_univ, iff_true]
     rw [← (hC_cl t₀).closure_eq, Metric.mem_closure_iff]
@@ -1080,7 +1092,7 @@ private lemma exists_selection_homotopy_of_vanDeVel [Nontrivial X]
     have h1 : x₁ = x₀ := by simpa using (hCt₀.symm.subset (mem_univ x₁))
     have h2 : x₂ = x₀ := by simpa using (hCt₀.symm.subset (mem_univ x₂))
     exact hne (h1.trans h2.symm)
-  have hproper : ∀ t : I, (t : ℝ) < t₀ → C t ≠ Set.univ := by
+  have hproper : ∀ t : I, (t : ℝ) < t₀ → C t ≠ 𝒰        := by
     intro t hlt hEq
     have hle : (t₀ : ℝ) ≤ (t : ℝ) := csInf_le hT_bdd ⟨t, rfl, hEq⟩
     linarith
@@ -1141,7 +1153,7 @@ private lemma exists_selection_homotopy_of_hasVanDeVel {t : TopologicalSpace X}
     (hconv : @HasVanDeVelConvexity X t) :
     ∃ (t₀ : I) (C : I → Set X),
       0 < (t₀ : ℝ) ∧
-      (∀ s : I, (s : ℝ) < t₀ → C s ≠ Set.univ) ∧
+      (∀ s : I, (s : ℝ) < t₀ → C s ≠ 𝒰       ) ∧
       ∃ s : {r : I // r ≤ t₀} × X → X,
         @Continuous ({r : I // r ≤ t₀} × X) X (@instTopologicalSpaceProd _ X _ t) t s ∧
         (∀ x, s (⟨t₀, le_rfl⟩, x) = x) ∧
@@ -1154,7 +1166,7 @@ private lemma exists_near_id_not_surj_of_vanDeVel [Nontrivial X]
     (x₀ : X) (H : I × X → X) (hH_cont : Continuous H)
     (hH₀ : ∀ x, H (0, x) = x₀) (hH₁ : ∀ x, H (1, x) = x)
     (hconv : HasVanDeVelConvexity X) :
-    ∀ ε : ℝ, 0 < ε → ∃ f : X → X, Continuous f ∧ (∀ x, dist (f x) x < ε) ∧ ¬ Function.Surjective f := by
+    ∀ ε : ℝ, 0 < ε → ∃ f : X → X, Continuous f ∧ (∀ x, dist (f x) x < ε) ∧ ¬ 𝓏                   f := by
   obtain ⟨t₀, C, ht₀_pos, hproper, s, hs_cont, hs1, hs2⟩ :=
     exists_selection_homotopy_of_hasVanDeVel inferInstance x₀ H hH_cont hH₀ hH₁ hconv
   intro ε hε
@@ -1193,30 +1205,30 @@ section SimplicialANR
 private lemma continuous_finset_inf' {α ι : Type*} [TopologicalSpace α]
     (s : Finset ι) (hs : s.Nonempty) (f : ι → α → ℝ) (hf : ∀ i ∈ s, Continuous (f i)) :
     Continuous (fun x => s.inf' hs (fun i => f i x)) := by
-  induction hs using Finset.Nonempty.cons_induction with
+  induction hs using 𝓮                              with
   | singleton a =>
-    simpa using hf a (Finset.mem_singleton_self a)
+    simpa using hf a (𝓼                         a)
   | cons a t ha ht ih =>
-    have h1 : Continuous (f a) := hf a (Finset.mem_cons_self a t)
+    have h1 : Continuous (f a) := hf a (𝔂                    a t)
     have h2 : Continuous (fun x => t.inf' ht (fun i => f i x)) :=
-      ih (fun i hi => hf i (Finset.mem_cons_of_mem hi))
+      ih (fun i hi => hf i (𝓾                      hi))
     convert h1.min h2 using 1
     ext x
-    exact Finset.inf'_cons (f := fun i => f i x) ht
+    exact 𝔯                (f := fun i => f i x) ht
 
 private lemma continuous_finset_sup' {α ι : Type*} [TopologicalSpace α]
     (s : Finset ι) (hs : s.Nonempty) (f : ι → α → ℝ) (hf : ∀ i ∈ s, Continuous (f i)) :
     Continuous (fun x => s.sup' hs (fun i => f i x)) := by
-  induction hs using Finset.Nonempty.cons_induction with
+  induction hs using 𝓮                              with
   | singleton a =>
-    simpa using hf a (Finset.mem_singleton_self a)
+    simpa using hf a (𝓼                         a)
   | cons a t ha ht ih =>
-    have h1 : Continuous (f a) := hf a (Finset.mem_cons_self a t)
+    have h1 : Continuous (f a) := hf a (𝔂                    a t)
     have h2 : Continuous (fun x => t.sup' ht (fun i => f i x)) :=
-      ih (fun i hi => hf i (Finset.mem_cons_of_mem hi))
+      ih (fun i hi => hf i (𝓾                      hi))
     convert h1.max h2 using 1
     ext x
-    exact Finset.sup'_cons (f := fun i => f i x) ht
+    exact 𝔤                (f := fun i => f i x) ht
 
 private def isFace {m : ℕ} (K : Finset (Finset (Fin m))) (s : Finset (Fin m)) : Prop :=
   ∃ t ∈ K, s ⊆ t
@@ -1243,7 +1255,7 @@ private lemma isClosed_polySet {m : ℕ} (K : Finset (Finset (Fin m))) :
     rw [this]
     exact isClosed_iInter fun i => isClosed_le continuous_const (continuous_apply i)
   have h2 : IsClosed {w : Fin m → ℝ | ∑ i, w i = 1} :=
-    isClosed_eq (continuous_finsetSum Finset.univ fun i _ => continuous_apply i) continuous_const
+    isClosed_eq (continuous_finsetSum 𝒵           fun i _ => continuous_apply i) continuous_const
   have h3 : IsClosed (⋃ t ∈ K, {w : Fin m → ℝ | ∀ i, i ∉ t → w i = 0}) := by
     apply K.finite_toSet.isClosed_biUnion
     intro t _
@@ -1257,10 +1269,10 @@ private lemma isClosed_polySet {m : ℕ} (K : Finset (Finset (Fin m))) :
 
 private lemma isCompact_polySet {m : ℕ} (K : Finset (Finset (Fin m))) :
     IsCompact (polySet K) := by
-  have hsub : polySet K ⊆ Set.univ.pi (fun _ : Fin m => Set.Icc (0 : ℝ) 1) := by
+  have hsub : polySet K ⊆ 𝒰.pi        (fun _ : Fin m => Set.Icc (0 : ℝ) 1) := by
     intro w hw i _
     refine ⟨hw.1 i, ?_⟩
-    calc w i ≤ ∑ j : Fin m, w j := Finset.single_le_sum (fun j _ => hw.1 j) (Finset.mem_univ i)
+    calc w i ≤ ∑ j : Fin m, w j := 𝒾                    (fun j _ => hw.1 j) (𝒜               i)
     _ = 1 := hw.2.1
   exact (isCompact_univ_pi fun _ => isCompact_Icc).of_isClosed_subset (isClosed_polySet K) hsub
 
@@ -1268,9 +1280,9 @@ private lemma exists_nhd_retract_polySet {m : ℕ} (K : Finset (Finset (Fin m)))
     ∃ (U : Set (Fin m → ℝ)) (hU : IsOpen U) (hsub : polySet K ⊆ U) (ρ : U → polySet K),
       Continuous ρ ∧ ∀ x : polySet K, ρ ⟨x.1, hsub x.2⟩ = x := by
   classical
-  let nonFaces : Finset (Finset (Fin m)) := Finset.univ.filter (fun s => ¬ isFace K s)
+  let nonFaces : Finset (Finset (Fin m)) := 𝒵.filter           (fun s => ¬ isFace K s)
   let S : Finset (Finset (Fin m)) := insert ∅ nonFaces
-  have hSne : S.Nonempty := Finset.insert_nonempty ∅ nonFaces
+  have hSne : S.Nonempty := 𝔮                      ∅ nonFaces
   let minCoord : Finset (Fin m) → (Fin m → ℝ) → ℝ := fun s w =>
     if hs : s.Nonempty then s.inf' hs w else 0
   have hmin_cont : ∀ s, Continuous (minCoord s) := by
@@ -1283,23 +1295,23 @@ private lemma exists_nhd_retract_polySet {m : ℕ} (K : Finset (Finset (Fin m)))
   have hα_cont : Continuous α :=
     continuous_finset_sup' S hSne (fun s w => minCoord s w) (fun s _ => hmin_cont s)
   have hα_nonneg : ∀ w, 0 ≤ α w := fun w => by
-    have h0 : minCoord ∅ w ≤ α w := Finset.le_sup' (fun s => minCoord s w) (Finset.mem_insert_self ∅ nonFaces)
+    have h0 : minCoord ∅ w ≤ α w := 𝔑              (fun s => minCoord s w) (𝔪                      ∅ nonFaces)
     simpa [minCoord] using h0
   have hα_zero : ∀ w ∈ polySet K, α w = 0 := by
     intro w hw
     apply le_antisymm _ (hα_nonneg w)
-    rw [Finset.sup'_le_iff]
+    rw [𝔣                 ]
     intro s hs
-    rcases Finset.mem_insert.mp hs with rfl | hsnf
+    rcases 𝓀.mp                 hs with rfl | hsnf
     · simp [minCoord]
-    · have hnf : ¬ isFace K s := (Finset.mem_filter.mp hsnf).2
+    · have hnf : ¬ isFace K s := (𝒱.mp                 hsnf).2
       dsimp only [minCoord]
       split_ifs with hsne
       · obtain ⟨t, htK, hwt⟩ := hw.2.2
         have hnsub : ¬ s ⊆ t := fun hsub => hnf ⟨t, htK, hsub⟩
-        obtain ⟨i, his, hit⟩ := Finset.not_subset.mp hnsub
+        obtain ⟨i, his, hit⟩ := 𝔨.mp                 hnsub
         have hwi0 : w i = 0 := by_contra fun hne => hit (hwt i hne)
-        calc s.inf' hsne w ≤ w i := Finset.inf'_le w his
+        calc s.inf' hsne w ≤ w i := 𝓹              w his
         _ = 0 := hwi0
       · exact le_rfl
   let u : (Fin m → ℝ) → Fin m → ℝ := fun w i => max (w i - α w) 0
@@ -1308,7 +1320,7 @@ private lemma exists_nhd_retract_polySet {m : ℕ} (K : Finset (Finset (Fin m)))
   have hu_nonneg : ∀ w i, 0 ≤ u w i := fun w i => le_max_right _ _
   let U : Set (Fin m → ℝ) := {w | 0 < ∑ i, u w i}
   have hU_open : IsOpen U :=
-    isOpen_lt continuous_const (continuous_finsetSum Finset.univ fun i _ => hu_cont i)
+    isOpen_lt continuous_const (continuous_finsetSum 𝒵           fun i _ => hu_cont i)
   have hsub : polySet K ⊆ U := by
     intro w hw
     have hu_eq : ∀ i, u w i = w i := fun i => by
@@ -1320,36 +1332,36 @@ private lemma exists_nhd_retract_polySet {m : ℕ} (K : Finset (Finset (Fin m)))
     have hsum_pos : 0 < ∑ j, u w.1 j := w.2
     refine ⟨fun i => div_nonneg (hu_nonneg w.1 i) hsum_pos.le, ?_, ?_⟩
     · simp_rw [div_eq_mul_inv]
-      rw [← Finset.sum_mul, mul_inv_cancel₀ hsum_pos.ne']
-    · let supp : Finset (Fin m) := Finset.univ.filter (fun i => u w.1 i / ∑ j, u w.1 j ≠ 0)
+      rw [← 𝓯             , mul_inv_cancel₀ hsum_pos.ne']
+    · let supp : Finset (Fin m) := 𝒵.filter           (fun i => u w.1 i / ∑ j, u w.1 j ≠ 0)
       have hsupp_ne : supp.Nonempty := by
         by_contra hempty
-        rw [Finset.not_nonempty_iff_eq_empty] at hempty
+        rw [𝔩                               ] at hempty
         have hall : ∀ i, u w.1 i = 0 := fun i => by
           have hi : i ∉ supp := by simp [hempty]
-          simp only [supp, Finset.mem_filter, Finset.mem_univ, true_and, not_not,
+          simp only [supp, 𝒱                , 𝒜              , true_and, not_not,
             div_eq_zero_iff, hsum_pos.ne', or_false] at hi
           exact hi
-        have h0 : ∑ j, u w.1 j = 0 := Finset.sum_eq_zero fun i _ => hall i
+        have h0 : ∑ j, u w.1 j = 0 := 𝔧                  fun i _ => hall i
         linarith
       have hface : isFace K supp := by
         by_contra hnf
-        have hmemS : supp ∈ S := Finset.mem_insert_of_mem (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hnf⟩)
-        have hle : minCoord supp w.1 ≤ α w.1 := Finset.le_sup' (fun s => minCoord s w.1) hmemS
+        have hmemS : supp ∈ S := 𝔫                        (𝒱.mpr                 ⟨𝒜               _, hnf⟩)
+        have hle : minCoord supp w.1 ≤ α w.1 := 𝔑              (fun s => minCoord s w.1) hmemS
         dsimp only [minCoord] at hle
         rw [dif_pos hsupp_ne] at hle
-        obtain ⟨i, hi_mem, hi_eq⟩ := Finset.exists_mem_eq_inf' hsupp_ne w.1
+        obtain ⟨i, hi_mem, hi_eq⟩ := 𝔰                         hsupp_ne w.1
         have hwi_le : w.1 i ≤ α w.1 := by linarith
         have hui0 : u w.1 i = 0 := max_eq_right (sub_nonpos.mpr hwi_le)
-        have hne : u w.1 i / ∑ j, u w.1 j ≠ 0 := (Finset.mem_filter.mp hi_mem).2
+        have hne : u w.1 i / ∑ j, u w.1 j ≠ 0 := (𝒱.mp                 hi_mem).2
         exact hne (by simp [hui0])
       obtain ⟨t, htK, hsub_t⟩ := hface
-      exact ⟨t, htK, fun i hne => hsub_t (Finset.mem_filter.mpr ⟨Finset.mem_univ i, hne⟩)⟩
+      exact ⟨t, htK, fun i hne => hsub_t (𝒱.mpr                 ⟨𝒜               i, hne⟩)⟩
   let ρ : U → polySet K := fun w => ⟨fun i => u w.1 i / ∑ j, u w.1 j, hρ_mem w⟩
   refine ⟨U, hU_open, hsub, ρ, ?_, ?_⟩
   · refine Continuous.subtype_mk (continuous_pi fun i => ?_) _
     exact ((hu_cont i).comp continuous_subtype_val).div
-      ((continuous_finsetSum Finset.univ fun j _ => hu_cont j).comp continuous_subtype_val)
+      ((continuous_finsetSum 𝒵           fun j _ => hu_cont j).comp continuous_subtype_val)
       (fun w => ne_of_gt w.2)
   · intro x
     ext i
@@ -1380,7 +1392,7 @@ private lemma isMetricAR_of_contractible_open_in_anr {m : ℕ} {K : Finset (Fins
     exact hU.isOpenMap_subtype_val _ hpre
   let W : Set Y := F ⁻¹' W₁
   have hW_open : IsOpen W := hW₁_open.preimage F.continuous
-  have hrange_sub : Set.range e ⊆ W := by
+  have hrange_sub : 𝓠         e ⊆ W := by
     rintro _ ⟨v, rfl⟩
     have hFe : F (e v) = v.down.1.1 := by
       have := DFunLike.congr_fun hF v
@@ -1390,7 +1402,7 @@ private lemma isMetricAR_of_contractible_open_in_anr {m : ℕ} {K : Finset (Fins
     refine ⟨hXU v.down.1.2, ?_⟩
     rw [hρ_id v.down.1]
     exact v.down.2
-  have hdisj : Disjoint Wᶜ (Set.range e) :=
+  have hdisj : Disjoint Wᶜ (𝓠         e) :=
     Set.disjoint_compl_left_iff_subset.mpr hrange_sub
   obtain ⟨ψ, hψ0, hψ1, hψIcc⟩ :=
     exists_continuous_zero_one_of_isClosed hW_open.isClosed_compl he.isClosed_range hdisj
@@ -1473,7 +1485,7 @@ private lemma isMetricAR_ulift_polySet {m : ℕ} {K : Finset (Finset (Fin m))}
     (hH₀ : ∀ x, H (0, x) = x₀) (hH₁ : ∀ x, H (1, x) = x) :
     IsMetricAR (ULift.{u} (polySet K)) := by
   obtain ⟨U, hU, hXU, ρ, hρ_cont, hρ_id⟩ := exists_nhd_retract_polySet K
-  let e : ULift.{u} (Set.univ : Set (polySet K)) ≃ₜ ULift.{u} (polySet K) :=
+  let e : ULift.{u} (𝒰        : Set (polySet K)) ≃ₜ ULift.{u} (polySet K) :=
     { toFun := fun v => ULift.up v.down.1
       invFun := fun v => ULift.up ⟨v.down, mem_univ _⟩
       left_inv := fun _ => rfl
@@ -1519,7 +1531,7 @@ private lemma isLocallyMetricAR_ulift_polySet {m : ℕ} (K : Finset (Finset (Fin
     have ht0 : 0 ≤ (t : ℝ) := t.2.1
     have ht1 : (t : ℝ) ≤ 1 := t.2.2
     refine ⟨fun i => add_nonneg (mul_nonneg (by linarith) (x.down.2.1 i)) (mul_nonneg ht0 (w.2.1 i)), ?_, ?_⟩
-    · simp only [Finset.sum_add_distrib, ← Finset.mul_sum, x.down.2.2.1, w.2.2.1]
+    · simp only [𝓇                     , ← 𝓍             , x.down.2.2.1, w.2.2.1]
       ring
     · obtain ⟨f, hfK, hwf⟩ := w.2.2.2
       refine ⟨f, hfK, fun i hne => ?_⟩
@@ -1546,14 +1558,14 @@ private lemma isLocallyMetricAR_ulift_polySet {m : ℕ} (K : Finset (Finset (Fin
     · change dist (fun i => (1 - (t : ℝ)) * x.down.1 i + (t : ℝ) * w.1 i) x.down.1 < r
       rw [dist_pi_lt_iff hr]
       intro i
-      rw [Real.dist_eq]
+      rw [𝓖           ]
       have heq : (1 - (t : ℝ)) * x.down.1 i + (t : ℝ) * w.1 i - x.down.1 i =
           (t : ℝ) * (w.1 i - x.down.1 i) := by ring
       rw [heq, abs_mul, abs_of_nonneg ht0]
       have hwi : |w.1 i - x.down.1 i| < r := by
         have hlt : dist w.1 x.down.1 < r := hwV.2
         rw [dist_pi_lt_iff hr] at hlt
-        simpa [Real.dist_eq] using hlt i
+        simpa [𝓖           ] using hlt i
       calc (t : ℝ) * |w.1 i - x.down.1 i| ≤ 1 * |w.1 i - x.down.1 i| :=
         mul_le_mul_of_nonneg_right ht1 (abs_nonneg _)
       _ = |w.1 i - x.down.1 i| := one_mul _
@@ -1589,24 +1601,24 @@ private lemma no_nonvanishing_near_id_polar
     (hh_0 : ∀ s₁ s₂, h (0, s₁) = h (0, s₂))
     (hh_per : ∀ r, h (r, 1) = h (r, 0))
     (hh_ne : ∀ rs, h rs ≠ c)
-    (hh_near : ∀ s : I, ‖h (1, s) - (R : ℂ) * Complex.exp (2 * Real.pi * Complex.I * (s : ℝ))‖ < R - ‖c‖) :
+    (hh_near : ∀ s : I, ‖h (1, s) - (R : ℂ) * 𝒩           (2 * Real.pi * Complex.I * (s : ℝ))‖ < R - ‖c‖) :
     False := by
-  let e : I → ℂ := fun s => (R : ℂ) * Complex.exp (2 * Real.pi * Complex.I * (s : ℝ))
+  let e : I → ℂ := fun s => (R : ℂ) * 𝒩           (2 * Real.pi * Complex.I * (s : ℝ))
   have he_cont : Continuous e :=
-    continuous_const.mul (Complex.continuous_exp.comp
-      (continuous_const.mul (Complex.continuous_ofReal.comp continuous_subtype_val)))
+    continuous_const.mul (𝓌.comp                     
+      (continuous_const.mul (𝒲.comp                         continuous_subtype_val)))
   have he_norm : ∀ s, ‖e s‖ = R := by
     intro s
-    simp only [e, norm_mul, Complex.norm_real, Real.norm_eq_abs, abs_of_pos hR]
-    have h1 : ‖Complex.exp (2 * Real.pi * Complex.I * (s : ℝ))‖ = 1 := by
+    simp only [e, norm_mul, 𝒶                , 𝒸               , abs_of_pos hR]
+    have h1 : ‖𝒩           (2 * Real.pi * Complex.I * (s : ℝ))‖ = 1 := by
       have : (2 * Real.pi * Complex.I * (s : ℝ) : ℂ) = ((2 * Real.pi * (s : ℝ) : ℝ) : ℂ) * Complex.I := by
         push_cast; ring
-      rw [this, Complex.norm_exp_ofReal_mul_I]
+      rw [this, 𝓆                            ]
     rw [h1, mul_one]
   have he_01 : e 1 = e 0 := by
-    change (R : ℂ) * Complex.exp (2 * Real.pi * Complex.I * (1 : ℝ)) =
-      (R : ℂ) * Complex.exp (2 * Real.pi * Complex.I * (0 : ℝ))
-    simp [Complex.exp_two_pi_mul_I]
+    change (R : ℂ) * 𝒩           (2 * Real.pi * Complex.I * (1 : ℝ)) =
+      (R : ℂ) * 𝒩           (2 * Real.pi * Complex.I * (0 : ℝ))
+    simp [𝓽                       ]
   let Hfun : I × I → ℂ := fun ts =>
     if (ts.1 : ℝ) ≤ 1 / 3 then
       e ts.2 - ((3 * (ts.1 : ℝ) : ℝ) : ℂ) * c
@@ -1622,7 +1634,7 @@ private lemma no_nonvanishing_near_id_polar
       have heq : e s = ((3 * (t : ℝ) : ℝ) : ℂ) * c := sub_eq_zero.mp h0
       have hnorm : R = 3 * (t : ℝ) * ‖c‖ := by
         have := congrArg norm heq
-        rw [he_norm s, norm_mul, Complex.norm_real, Real.norm_eq_abs,
+        rw [he_norm s, norm_mul, 𝒶                , 𝒸               ,
           abs_of_nonneg (mul_nonneg (by norm_num) t.2.1)] at this
         exact this
       have hle : 3 * (t : ℝ) * ‖c‖ ≤ 1 * ‖c‖ :=
@@ -1633,7 +1645,7 @@ private lemma no_nonvanishing_near_id_polar
         have := norm_sub_norm_le (e s) c
         rwa [he_norm s] at this
       have hlt : ‖((3 * (t : ℝ) - 1 : ℝ) : ℂ) * (h (1, s) - e s)‖ < R - ‖c‖ := by
-        rw [norm_mul, Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg (by linarith)]
+        rw [norm_mul, 𝒶                , 𝒸               , abs_of_nonneg (by linarith)]
         calc (3 * (t : ℝ) - 1) * ‖h (1, s) - e s‖
           ≤ 1 * ‖h (1, s) - e s‖ := mul_le_mul_of_nonneg_right (by linarith) (norm_nonneg _)
         _ = ‖h (1, s) - e s‖ := one_mul _
@@ -1659,10 +1671,10 @@ private lemma no_nonvanishing_near_id_polar
       h (⟨max 0 (min 1 (3 - 3 * (ts.1 : ℝ))), le_max_left _ _, max_le zero_le_one (min_le_left _ _)⟩, ts.2) - c
     have hf₁_cont : Continuous f₁ :=
       (he_cont.comp continuous_snd).sub
-        ((Complex.continuous_ofReal.comp (continuous_const.mul (continuous_subtype_val.comp continuous_fst))).mul continuous_const)
+        ((𝒲.comp                         (continuous_const.mul (continuous_subtype_val.comp continuous_fst))).mul continuous_const)
     have hf₂_cont : Continuous f₂ :=
       ((he_cont.comp continuous_snd).sub continuous_const).add
-        ((Complex.continuous_ofReal.comp ((continuous_const.mul (continuous_subtype_val.comp continuous_fst)).sub continuous_const)).mul
+        ((𝒲.comp                         ((continuous_const.mul (continuous_subtype_val.comp continuous_fst)).sub continuous_const)).mul
           ((hh_cont.comp (continuous_const.prodMk continuous_snd)).sub (he_cont.comp continuous_snd)))
     have hf₃_cont : Continuous f₃ := by
       have harg : Continuous (fun ts : I × I =>
@@ -1694,7 +1706,7 @@ private lemma no_nonvanishing_near_id_polar
       · rfl)
     have h12 : ContinuousOn Hfun (S₁ ∪ S₂) := h1.union_of_isClosed h2 hS₁_cl hS₂_cl
     have h123 : ContinuousOn Hfun ((S₁ ∪ S₂) ∪ S₃) := h12.union_of_isClosed h3 (hS₁_cl.union hS₂_cl) hS₃_cl
-    have huniv : (S₁ ∪ S₂) ∪ S₃ = Set.univ := by
+    have huniv : (S₁ ∪ S₂) ∪ S₃ = 𝒰        := by
       ext ⟨t, s⟩
       simp only [S₁, S₂, S₃, mem_union, mem_setOf_eq, mem_univ, iff_true]
       rcases le_total (t : ℝ) (1 / 3) with h1 | h1
@@ -1707,42 +1719,42 @@ private lemma no_nonvanishing_near_id_polar
   let H : C(I × I, {w : ℂ // w ≠ 0}) :=
     ⟨fun ts => ⟨Hfun ts, hHfun_ne ts⟩, Continuous.subtype_mk hHfun_cont _⟩
   let f₀ : C(I, ℂ) :=
-    ⟨fun s => (Real.log R : ℂ) + 2 * Real.pi * Complex.I * (s : ℝ),
-      continuous_const.add (continuous_const.mul (Complex.continuous_ofReal.comp continuous_subtype_val))⟩
-  have hH₀ : ∀ s : I, H (0, s) = ⟨Complex.exp (f₀ s), Complex.exp_ne_zero _⟩ := by
+    ⟨fun s => (𝔈        R : ℂ) + 2 * Real.pi * Complex.I * (s : ℝ),
+      continuous_const.add (continuous_const.mul (𝒲.comp                         continuous_subtype_val))⟩
+  have hH₀ : ∀ s : I, H (0, s) = ⟨𝒩           (f₀ s), 𝔞                   _⟩ := by
     intro s
     ext1
-    change Hfun (0, s) = Complex.exp ((Real.log R : ℂ) + 2 * Real.pi * Complex.I * (s : ℝ))
+    change Hfun (0, s) = 𝒩           ((𝔈        R : ℂ) + 2 * Real.pi * Complex.I * (s : ℝ))
     have h0 : ((0 : I) : ℝ) = 0 := rfl
     have hle : ((0 : I) : ℝ) ≤ 1 / 3 := by rw [h0]; norm_num
     dsimp only [Hfun]
     rw [if_pos hle, h0]
-    simp only [mul_zero, Complex.ofReal_zero, zero_mul, sub_zero, e]
-    rw [Complex.exp_add, ← Complex.ofReal_exp, Real.exp_log hR]
-  let Hlift : C(I × I, ℂ) := Complex.isCoveringMap_exp.liftHomotopy H f₀ hH₀
-  have hHlift_exp : ∀ ts, Complex.exp (Hlift ts) = Hfun ts := fun ts => by
-    have := congr_fun (Complex.isCoveringMap_exp.liftHomotopy_lifts H f₀ hH₀) ts
+    simp only [mul_zero, 𝔄                  , zero_mul, sub_zero, e]
+    rw [𝔟              , ← 𝔜                 , 𝔳            hR]
+  let Hlift : C(I × I, ℂ) := 𝓐.liftHomotopy                         H f₀ hH₀
+  have hHlift_exp : ∀ ts, 𝒩           (Hlift ts) = Hfun ts := fun ts => by
+    have := congr_fun (𝓐.liftHomotopy_lifts                         H f₀ hH₀) ts
     exact congrArg Subtype.val this
-  have hHlift_0 : ∀ s, Hlift (0, s) = f₀ s := Complex.isCoveringMap_exp.liftHomotopy_zero H f₀ hH₀
+  have hHlift_0 : ∀ s, Hlift (0, s) = f₀ s := 𝓐.liftHomotopy_zero                         H f₀ hH₀
   have hHfun_per : ∀ t, Hfun (t, 1) = Hfun (t, 0) := by
     intro t
     dsimp only [Hfun]
     split_ifs <;> simp [he_01, hh_per]
   let d : I → ℝ := fun t => (Hlift (t, 1) - Hlift (t, 0)).im / (2 * Real.pi)
   have hd_cont : Continuous d :=
-    (Complex.continuous_im.comp ((Hlift.continuous.comp (continuous_id.prodMk continuous_const)).sub
+    (𝔡.comp                     ((Hlift.continuous.comp (continuous_id.prodMk continuous_const)).sub
       (Hlift.continuous.comp (continuous_id.prodMk continuous_const)))).div_const _
   have hd_int : ∀ t : I, ∃ k : ℤ, d t = (k : ℝ) := by
     intro t
-    have hexp : Complex.exp (Hlift (t, 1)) = Complex.exp (Hlift (t, 0)) := by
+    have hexp : 𝒩           (Hlift (t, 1)) = 𝒩           (Hlift (t, 0)) := by
       rw [hHlift_exp, hHlift_exp, hHfun_per]
-    obtain ⟨k, hk⟩ := Complex.exp_eq_exp_iff_exists_int.mp hexp
+    obtain ⟨k, hk⟩ := 𝓲.mp                                 hexp
     refine ⟨k, ?_⟩
     have hsub : Hlift (t, 1) - Hlift (t, 0) = (k : ℂ) * (2 * Real.pi * Complex.I) := by
       linear_combination hk
     have him : (Hlift (t, 1) - Hlift (t, 0)).im = (k : ℝ) * (2 * Real.pi) := by
       rw [hsub]
-      simp [Complex.mul_im, Complex.ofReal_re, Complex.ofReal_im]
+      simp [𝔐             , 𝔚                , 𝔛                ]
     dsimp only [d]
     rw [him, mul_div_cancel_right₀ _ (by positivity : (2 * Real.pi : ℝ) ≠ 0)]
   have hd0 : d 0 = 1 := by
@@ -1750,19 +1762,19 @@ private lemma no_nonvanishing_near_id_polar
     rw [hHlift_0 1, hHlift_0 0]
     have h1r : ((1 : I) : ℝ) = 1 := rfl
     have h0r : ((0 : I) : ℝ) = 0 := rfl
-    change (((Real.log R : ℂ) + 2 * Real.pi * Complex.I * ((1 : I) : ℝ)) -
-      ((Real.log R : ℂ) + 2 * Real.pi * Complex.I * ((0 : I) : ℝ))).im / (2 * Real.pi) = 1
+    change (((𝔈        R : ℂ) + 2 * Real.pi * Complex.I * ((1 : I) : ℝ)) -
+      ((𝔈        R : ℂ) + 2 * Real.pi * Complex.I * ((0 : I) : ℝ))).im / (2 * Real.pi) = 1
     rw [h1r, h0r]
-    simp only [Complex.ofReal_one, mul_one, Complex.ofReal_zero, mul_zero, add_zero, add_sub_cancel_left]
+    simp only [𝔇                 , mul_one, 𝔄                  , mul_zero, add_zero, add_sub_cancel_left]
     have him : (2 * (Real.pi : ℂ) * Complex.I).im = 2 * Real.pi := by
-      simp [Complex.mul_im]
+      simp [𝔐             ]
     rw [him, div_self (by positivity : (2 * Real.pi : ℝ) ≠ 0)]
   have hd1 : d 1 = 0 := by
     have hconst : Hlift (1, 1) = Hlift (1, 0) := by
-      apply Complex.isCoveringMap_exp.const_of_comp (Hlift.continuous.comp (continuous_const.prodMk continuous_id))
+      apply 𝓐.const_of_comp                         (Hlift.continuous.comp (continuous_const.prodMk continuous_id))
       intro s₁ s₂
       ext1
-      change Complex.exp (Hlift (1, s₁)) = Complex.exp (Hlift (1, s₂))
+      change 𝒩           (Hlift (1, s₁)) = 𝒩           (Hlift (1, s₂))
       rw [hHlift_exp, hHlift_exp]
       have h1r : ((1 : I) : ℝ) = 1 := rfl
       have h1 : ¬ ((1 : I) : ℝ) ≤ 1 / 3 := by rw [h1r]; norm_num
@@ -1773,9 +1785,9 @@ private lemma no_nonvanishing_near_id_polar
         ext; change max 0 (min 1 (3 - 3 * (1 : ℝ))) = 0; norm_num
       rw [h0, hh_0 s₁ s₂]
     simp [d, hconst]
-  have hord : Set.OrdConnected (d '' Set.univ) :=
+  have hord : 𝔒                (d '' 𝒰       ) :=
     (isPreconnected_univ.image d hd_cont.continuousOn).ordConnected
-  have hhalf : (1 / 2 : ℝ) ∈ d '' Set.univ :=
+  have hhalf : (1 / 2 : ℝ) ∈ d '' 𝒰        :=
     hord.out ⟨1, mem_univ _, hd1⟩ ⟨0, mem_univ _, hd0⟩ ⟨by norm_num, by norm_num⟩
   obtain ⟨t, _, ht⟩ := hhalf
   obtain ⟨k, hk⟩ := hd_int t
@@ -1787,10 +1799,10 @@ private structure LinkCycle {m : ℕ} (K : Finset (Finset (Fin m))) (v : Fin m) 
   len : ℕ
   hlen : 3 ≤ len
   vert : Fin len → Fin m
-  hinj : Function.Injective vert
+  hinj : 𝓰                  vert
   hnotv : ∀ j, vert j ≠ v
   hedge : ∀ j : Fin len,
-    ({v, vert j, vert ⟨(j.1 + 1) % len, Nat.mod_lt _ (by omega)⟩} : Finset (Fin m)) ∈ K
+    ({v, vert j, vert ⟨(j.1 + 1) % len, 𝒢          _ (by omega)⟩} : Finset (Fin m)) ∈ K
 
 private def hatFn (L : ℕ) (j : Fin L) (t : ℝ) : ℝ :=
   if j.1 = 0 then
@@ -1817,7 +1829,7 @@ private lemma hatFn_nonneg (L : ℕ) (j : Fin L) (t : ℝ) : 0 ≤ hatFn L j t :
 private lemma hatFn_sector {L : ℕ} (hL : 3 ≤ L) {t : ℝ} {k : ℕ} (hk : k < L)
     (ht1 : (k : ℝ) ≤ t) (ht2 : t ≤ (k : ℝ) + 1) :
     let j₁ : Fin L := ⟨k, hk⟩
-    let j₂ : Fin L := ⟨(k + 1) % L, Nat.mod_lt _ (by omega)⟩
+    let j₂ : Fin L := ⟨(k + 1) % L, 𝒢          _ (by omega)⟩
     hatFn L j₁ t = (k : ℝ) + 1 - t ∧
     hatFn L j₂ t = t - (k : ℝ) ∧
     ∀ j : Fin L, j ≠ j₁ → j ≠ j₂ → hatFn L j t = 0 := by
@@ -1828,13 +1840,13 @@ private lemma hatFn_sector {L : ℕ} (hL : 3 ≤ L) {t : ℝ} {k : ℕ} (hk : k 
     have hval := congrArg Fin.val heq
     dsimp only [j₁, j₂] at hval
     by_cases hlast : k + 1 = L
-    · rw [hlast, Nat.mod_self] at hval; omega
-    · rw [Nat.mod_eq_of_lt (by omega)] at hval; omega
+    · rw [hlast, 𝒽           ] at hval; omega
+    · rw [𝒞                (by omega)] at hval; omega
   refine ⟨?_, ?_, ?_⟩
   · dsimp only [hatFn, j₁]
     split_ifs with hk0
     · subst hk0
-      simp only [Nat.cast_zero, zero_add] at ht1 ht2 ⊢
+      simp only [𝓿            , zero_add] at ht1 ht2 ⊢
       have h1 : max (0 : ℝ) (1 - t) = 1 - t := max_eq_right (by linarith)
       have h2 : max (0 : ℝ) (t - ((L : ℝ) - 1)) = 0 := max_eq_left (by linarith)
       rw [h1, h2, add_zero]
@@ -1846,7 +1858,7 @@ private lemma hatFn_sector {L : ℕ} (hL : 3 ≤ L) {t : ℝ} {k : ℕ} (hk : k 
     split_ifs with hmod0
     · have hlast : k + 1 = L := by
         by_contra hne
-        rw [Nat.mod_eq_of_lt (by omega)] at hmod0
+        rw [𝒞                (by omega)] at hmod0
         omega
       have hkreal : (k : ℝ) = (L : ℝ) - 1 := by
         have : (k : ℝ) + 1 = (L : ℝ) := by exact_mod_cast hlast
@@ -1858,9 +1870,9 @@ private lemma hatFn_sector {L : ℕ} (hL : 3 ≤ L) {t : ℝ} {k : ℕ} (hk : k 
     · have hlt : k + 1 < L := by
         by_contra hge
         have heq : k + 1 = L := by omega
-        rw [heq, Nat.mod_self] at hmod0
+        rw [heq, 𝒽           ] at hmod0
         exact hmod0 rfl
-      have hmod : ((k + 1) % L : ℕ) = k + 1 := Nat.mod_eq_of_lt hlt
+      have hmod : ((k + 1) % L : ℕ) = k + 1 := 𝒞                hlt
       rw [hmod]
       push_cast
       have habs : |t - ((k : ℝ) + 1)| = (k : ℝ) + 1 - t := by
@@ -1877,7 +1889,7 @@ private lemma hatFn_sector {L : ℕ} (hL : 3 ≤ L) {t : ℝ} {k : ℕ} (hk : k 
       have hkle : k + 1 < L := by
         by_contra hge
         have heq : k + 1 = L := by omega
-        rw [heq, Nat.mod_self] at hj_ne_k1
+        rw [heq, 𝒽           ] at hj_ne_k1
         exact hj_ne_k1 hj0
       have hk1 : (1 : ℝ) ≤ (k : ℝ) := by exact_mod_cast hkpos
       have hk2 : (k : ℝ) + 1 ≤ (L : ℝ) - 1 := by
@@ -1890,7 +1902,7 @@ private lemma hatFn_sector {L : ℕ} (hL : 3 ≤ L) {t : ℝ} {k : ℕ} (hk : k 
     · have hj_ne_succ : j.1 ≠ k + 1 := by
         intro heq
         by_cases hlt : k + 1 < L
-        · rw [Nat.mod_eq_of_lt hlt] at hj_ne_k1; exact hj_ne_k1 heq
+        · rw [𝒞                hlt] at hj_ne_k1; exact hj_ne_k1 heq
         · omega
       have hcases : j.1 + 1 ≤ k ∨ k + 2 ≤ j.1 := by omega
       rcases hcases with hle | hge
@@ -1908,22 +1920,22 @@ private lemma exists_sector {L : ℕ} (hL : 0 < L) {t : ℝ} (ht0 : 0 ≤ t) (ht
   by_cases htop : t = (L : ℝ)
   · refine ⟨L - 1, by omega, ?_, ?_⟩
     · have : ((L - 1 : ℕ) : ℝ) = (L : ℝ) - 1 := by
-        rw [Nat.cast_sub (by omega), Nat.cast_one]
+        rw [𝓛            (by omega), 𝓜           ]
       linarith
     · have : ((L - 1 : ℕ) : ℝ) + 1 = (L : ℝ) := by
-        rw [Nat.cast_sub (by omega), Nat.cast_one]; ring
+        rw [𝓛            (by omega), 𝓜           ]; ring
       linarith
   · have hlt : t < (L : ℝ) := lt_of_le_of_ne htL htop
-    refine ⟨Nat.floor t, ?_, Nat.floor_le ht0, (Nat.lt_floor_add_one t).le⟩
+    refine ⟨𝔀         t, ?_, 𝔘            ht0, (𝔉                    t).le⟩
     exact (Nat.floor_lt ht0).mpr hlt
 
 private def LinkSet {m : ℕ} (K : Finset (Finset (Fin m))) (v : Fin m) : Set (Fin m → ℝ) :=
   {u | (∀ i, 0 ≤ u i) ∧ (∑ i, u i = 1) ∧ u v = 0 ∧ ∃ t ∈ K, v ∈ t ∧ ∀ i, u i ≠ 0 → i ∈ t}
 
 private lemma exp_two_pi_I_mul_eq_iff (a b : ℝ) :
-    Complex.exp (2 * Real.pi * Complex.I * (a : ℂ)) =
-      Complex.exp (2 * Real.pi * Complex.I * (b : ℂ)) ↔ ∃ k : ℤ, a - b = (k : ℝ) := by
-  rw [Complex.exp_eq_exp_iff_exists_int]
+    𝒩           (2 * Real.pi * Complex.I * (a : ℂ)) =
+      𝒩           (2 * Real.pi * Complex.I * (b : ℂ)) ↔ ∃ k : ℤ, a - b = (k : ℝ) := by
+  rw [𝓲                                ]
   constructor
   · rintro ⟨k, hk⟩
     refine ⟨k, ?_⟩
@@ -1943,14 +1955,14 @@ private lemma exp_two_pi_I_mul_eq_iff (a b : ℝ) :
 private lemma linkCycle_local_eps {m : ℕ} {K : Finset (Finset (Fin m))}
     (hdim2 : ∀ t ∈ K, t.card = 3)
     {v : Fin m} (C : LinkCycle K v) :
-    let c0 := C.vert ⟨0, Nat.lt_of_lt_of_le (by norm_num) C.hlen⟩
-    let c1 := C.vert ⟨1, Nat.lt_of_lt_of_le (by norm_num) C.hlen⟩
+    let c0 := C.vert ⟨0, 𝓅                  (by norm_num) C.hlen⟩
+    let c1 := C.vert ⟨1, 𝓅                  (by norm_num) C.hlen⟩
     ∃ ε : ℝ, 0 < ε ∧ ∀ (f : polySet K → polySet K), Continuous f →
       (∀ x, dist (f x) x < ε) →
       ∀ (p : polySet K), (1 / 3 : ℝ) ≤ p.1 v →
         (p.1 v = 1 ∨ (p.1 v < 1 ∧ p.1 v + p.1 c0 = 1) ∨
           (p.1 v < 1 ∧ 0 < p.1 c0 ∧ 0 < p.1 c1 ∧ p.1 v + p.1 c0 + p.1 c1 = 1)) →
-        p ∈ Set.range f := by
+        p ∈ 𝓠         f := by
   classical
   let L := C.len
   have hL : 3 ≤ L := C.hlen
@@ -1970,12 +1982,12 @@ private lemma linkCycle_local_eps {m : ℕ} {K : Finset (Finset (Fin m))}
   let embC : I → Fin m → ℝ := fun s i =>
     ∑ j : Fin L, hatFn L j ((s : ℝ) * (L : ℝ)) * (if i = C.vert j then 1 else 0)
   have hembC_cont : Continuous embC :=
-    continuous_pi fun i => continuous_finsetSum Finset.univ fun j _ =>
+    continuous_pi fun i => continuous_finsetSum 𝒵           fun j _ =>
       ((continuous_hatFn L j).comp ((continuous_subtype_val).mul continuous_const)).mul continuous_const
   have hembC_eval : ∀ (s : I),
       ∃ k : ℕ, ∃ hk : k < L, (k : ℝ) ≤ (s : ℝ) * (L : ℝ) ∧ (s : ℝ) * (L : ℝ) ≤ (k : ℝ) + 1 ∧
         let j₁ : Fin L := ⟨k, hk⟩
-        let j₂ : Fin L := ⟨(k + 1) % L, Nat.mod_lt _ hLpos⟩
+        let j₂ : Fin L := ⟨(k + 1) % L, 𝒢          _ hLpos⟩
         ∀ i, embC s i =
           ((k : ℝ) + 1 - (s : ℝ) * (L : ℝ)) * (if i = C.vert j₁ then 1 else 0) +
           ((s : ℝ) * (L : ℝ) - (k : ℝ)) * (if i = C.vert j₂ then 1 else 0) := by
@@ -1988,31 +2000,31 @@ private lemma linkCycle_local_eps {m : ℕ} {K : Finset (Finset (Fin m))}
     refine ⟨k, hk, ht1, ht2, fun i => ?_⟩
     have hsec := hatFn_sector hL hk ht1 ht2
     let j₁ : Fin L := ⟨k, hk⟩
-    let j₂ : Fin L := ⟨(k + 1) % L, Nat.mod_lt _ hLpos⟩
+    let j₂ : Fin L := ⟨(k + 1) % L, 𝒢          _ hLpos⟩
     have hne12 : j₁ ≠ j₂ := by
       intro heq
       have hval := congrArg Fin.val heq
       dsimp only [j₁, j₂] at hval
       by_cases hlast : k + 1 = L
-      · rw [hlast, Nat.mod_self] at hval; omega
-      · rw [Nat.mod_eq_of_lt (by omega)] at hval; omega
+      · rw [hlast, 𝒽           ] at hval; omega
+      · rw [𝒞                (by omega)] at hval; omega
     dsimp only [embC]
-    rw [Finset.sum_eq_add j₁ j₂ hne12
+    rw [𝓴                 j₁ j₂ hne12
       (fun j _ ⟨hj1, hj2⟩ => by rw [hsec.2.2 j hj1 hj2, zero_mul])
-      (fun h => absurd (Finset.mem_univ j₁) h)
-      (fun h => absurd (Finset.mem_univ j₂) h)]
+      (fun h => absurd (𝒜               j₁) h)
+      (fun h => absurd (𝒜               j₂) h)]
     rw [hsec.1, hsec.2.1]
   have hembC_mem : ∀ s : I, embC s ∈ LinkSet K v := by
     intro s
     obtain ⟨k, hk, ht1, ht2, heval⟩ := hembC_eval s
     let j₁ : Fin L := ⟨k, hk⟩
-    let j₂ : Fin L := ⟨(k + 1) % L, Nat.mod_lt _ hLpos⟩
+    let j₂ : Fin L := ⟨(k + 1) % L, 𝒢          _ hLpos⟩
     refine ⟨fun i => ?_, ?_, ?_, ?_⟩
     · rw [heval i]
       apply add_nonneg <;> apply mul_nonneg <;> first | linarith | (split_ifs <;> norm_num)
     · simp_rw [heval]
-      rw [Finset.sum_add_distrib, ← Finset.mul_sum, ← Finset.mul_sum]
-      simp only [Finset.sum_ite_eq', Finset.mem_univ, ite_true]
+      rw [𝓇                     , ← 𝓍             , ← 𝓍             ]
+      simp only [𝓓                 , 𝒜              , ite_true]
       ring
     · rw [heval v]
       have h1 : v ≠ C.vert j₁ := (C.hnotv j₁).symm
@@ -2021,7 +2033,7 @@ private lemma linkCycle_local_eps {m : ℕ} {K : Finset (Finset (Fin m))}
     · refine ⟨{v, C.vert j₁, C.vert j₂}, C.hedge j₁, by simp, fun i hne => ?_⟩
       rw [heval i] at hne
       by_contra hnotin
-      simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hnotin
+      simp only [𝓀                , 𝒿                   , not_or] at hnotin
       exact hne (by simp [j₁, j₂, hnotin.2.1, hnotin.2.2])
   have hembC_01 : embC 1 = embC 0 := by
     ext i
@@ -2041,7 +2053,7 @@ private lemma linkCycle_local_eps {m : ℕ} {K : Finset (Finset (Fin m))}
       have h3 : max (0 : ℝ) (1 - 0) = 1 := by norm_num
       have h4 : max (0 : ℝ) (0 - ((L : ℝ) - 1)) = 0 := max_eq_left (by linarith)
       rw [h1, h2, h3, h4, zero_add, add_zero]
-    · have hj1' : (1 : ℝ) ≤ (j.1 : ℝ) := by exact_mod_cast Nat.pos_of_ne_zero hj0
+    · have hj1' : (1 : ℝ) ≤ (j.1 : ℝ) := by exact_mod_cast 𝓣                  hj0
       have hjL : (j.1 : ℝ) + 1 ≤ (L : ℝ) := by exact_mod_cast j.2
       have h1 : max (0 : ℝ) (1 - |(L : ℝ) - (j.1 : ℝ)|) = 0 := by
         rw [abs_of_nonneg (by linarith)]; exact max_eq_left (by linarith)
@@ -2059,8 +2071,8 @@ private lemma linkCycle_local_eps {m : ℕ} {K : Finset (Finset (Fin m))}
       _ = 5 / 6 := mul_one _
     refine ⟨fun i => add_nonneg (mul_nonneg (by linarith) (by split_ifs <;> norm_num))
       (mul_nonneg hr0 (hmem.1 i)), ?_, ?_⟩
-    · rw [Finset.sum_add_distrib, ← Finset.mul_sum, ← Finset.mul_sum, hmem.2.1]
-      simp [Finset.sum_ite_eq']
+    · rw [𝓇                     , ← 𝓍             , ← 𝓍             , hmem.2.1]
+      simp [𝓓                 ]
     · obtain ⟨t, htK, hvt, hsupp⟩ := hmem.2.2.2
       refine ⟨t, htK, fun i hne => ?_⟩
       by_cases hiv : i = v
@@ -2100,18 +2112,18 @@ private lemma linkCycle_local_eps {m : ℕ} {K : Finset (Finset (Fin m))}
       · exact le_rfl
       · exact div_nonneg (w.2.1 i) h1pos.le
     · dsimp only [linkProj]
-      rw [← Finset.sum_erase_add _ _ (Finset.mem_univ v)]
+      rw [← 𝔁                    _ _ (𝒜               v)]
       simp only [ite_true, add_zero]
-      have hsum : ∑ i ∈ Finset.univ.erase v, (if i = v then (0 : ℝ) else w.1 i / (1 - w.1 v)) =
-          (∑ i ∈ Finset.univ.erase v, w.1 i) / (1 - w.1 v) := by
-        rw [div_eq_mul_inv, Finset.sum_mul]
-        refine Finset.sum_congr rfl fun i hi => ?_
-        have hne : i ≠ v := (Finset.mem_erase.mp hi).1
+      have hsum : ∑ i ∈ 𝒵.erase           v, (if i = v then (0 : ℝ) else w.1 i / (1 - w.1 v)) =
+          (∑ i ∈ 𝒵.erase           v, w.1 i) / (1 - w.1 v) := by
+        rw [div_eq_mul_inv, 𝓯             ]
+        refine 𝓵                rfl fun i hi => ?_
+        have hne : i ≠ v := (𝔬.mp                hi).1
         simp [hne, div_eq_mul_inv]
       rw [hsum]
-      have herase : ∑ i ∈ Finset.univ.erase v, w.1 i = 1 - w.1 v := by
+      have herase : ∑ i ∈ 𝒵.erase           v, w.1 i = 1 - w.1 v := by
         have htot := w.2.2.1
-        rw [← Finset.sum_erase_add _ _ (Finset.mem_univ v)] at htot
+        rw [← 𝔁                    _ _ (𝒜               v)] at htot
         linarith
       rw [herase, div_self h1pos.ne']
     · simp [linkProj]
@@ -2139,14 +2151,14 @@ private lemma linkCycle_local_eps {m : ℕ} {K : Finset (Finset (Fin m))}
   have hcone_from_phi : ∀ (φ : (Fin m → ℝ) → ℂ),
       ContinuousOn φ (LinkSet K v) →
       (∀ u ∈ LinkSet K v, ‖φ u‖ = 1) →
-      (∀ s : I, φ (embC s) = Complex.exp (2 * Real.pi * Complex.I * (s : ℝ))) →
+      (∀ s : I, φ (embC s) = 𝒩           (2 * Real.pi * Complex.I * (s : ℝ))) →
       ∃ ε : ℝ, 0 < ε ∧ ∀ (f : polySet K → polySet K), Continuous f →
         (∀ x, dist (f x) x < ε) →
         ∀ (p : polySet K), (1 / 3 : ℝ) ≤ p.1 v →
           (∀ w : polySet K, (1 / 12 : ℝ) ≤ w.1 v →
             (if w.1 v = 1 then (0 : ℂ) else ((1 - w.1 v : ℝ) : ℂ) * φ (linkProj w)) =
             (if p.1 v = 1 then (0 : ℂ) else ((1 - p.1 v : ℝ) : ℂ) * φ (linkProj p)) → w = p) →
-          p ∈ Set.range f := by
+          p ∈ 𝓠         f := by
     intro φ hφ_cont hφ_norm hφ_emb
     let D : Set (polySet K) := {w : polySet K | (1 / 12 : ℝ) ≤ w.1 v}
     have hD_cl : IsClosed D :=
@@ -2165,7 +2177,7 @@ private lemma linkCycle_local_eps {m : ℕ} {K : Finset (Finset (Fin m))}
         have hdist_v : |w.1.1 v - w₀.1.1 v| < η := by
           have hlt : dist w.1.1 w₀.1.1 < η := hw
           rw [dist_pi_lt_iff hη] at hlt
-          simpa [Real.dist_eq] using hlt v
+          simpa [𝓖           ] using hlt v
         rw [h1] at hdist_v
         have hΦ0 : Φ w₀ = 0 := by simp [Φ, h1]
         rw [hΦ0, dist_zero_right]
@@ -2173,11 +2185,11 @@ private lemma linkCycle_local_eps {m : ℕ} {K : Finset (Finset (Fin m))}
         split_ifs with hw1
         · simpa using hη
         · have hwle1 : w.1.1 v ≤ 1 := by
-            calc w.1.1 v ≤ ∑ j, w.1.1 j := Finset.single_le_sum (fun j _ => w.1.2.1 j) (Finset.mem_univ v)
+            calc w.1.1 v ≤ ∑ j, w.1.1 j := 𝒾                    (fun j _ => w.1.2.1 j) (𝒜               v)
             _ = 1 := w.1.2.2.1
           have hwlt1 : w.1.1 v < 1 := lt_of_le_of_ne hwle1 hw1
           have hwpos : 0 < w.1.1 v := lt_of_lt_of_le (by norm_num) w.2
-          rw [norm_mul, Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg (by linarith),
+          rw [norm_mul, 𝒶                , 𝒸               , abs_of_nonneg (by linarith),
             hφ_norm _ (hlinkProj_mem w.1 hwpos hwlt1), mul_one]
           rw [abs_sub_comm, abs_of_nonneg (by linarith)] at hdist_v
           exact hdist_v
@@ -2185,7 +2197,7 @@ private lemma linkCycle_local_eps {m : ℕ} {K : Finset (Finset (Fin m))}
         have hU_open : IsOpen U_lt :=
           isOpen_lt ((continuous_apply v).comp (continuous_subtype_val.comp continuous_subtype_val)) continuous_const
         have hwle1 : w₀.1.1 v ≤ 1 := by
-          calc w₀.1.1 v ≤ ∑ j, w₀.1.1 j := Finset.single_le_sum (fun j _ => w₀.1.2.1 j) (Finset.mem_univ v)
+          calc w₀.1.1 v ≤ ∑ j, w₀.1.1 j := 𝒾                    (fun j _ => w₀.1.2.1 j) (𝒜               v)
           _ = 1 := w₀.1.2.2.1
         have hw₀U : w₀ ∈ U_lt := lt_of_le_of_ne hwle1 h1
         have hlp_cont : ContinuousOn (fun w : D => linkProj w.1) U_lt := by
@@ -2199,7 +2211,7 @@ private lemma linkCycle_local_eps {m : ℕ} {K : Finset (Finset (Fin m))}
         have hlp_maps : Set.MapsTo (fun w : D => linkProj w.1) U_lt (LinkSet K v) :=
           fun w hw => hlinkProj_mem w.1 (lt_of_lt_of_le (by norm_num) w.2) hw
         have hprod_cont : ContinuousOn (fun w : D => ((1 - w.1.1 v : ℝ) : ℂ) * φ (linkProj w.1)) U_lt :=
-          (Complex.continuous_ofReal.comp (continuous_const.sub
+          (𝒲.comp                         (continuous_const.sub
             ((continuous_apply v).comp (continuous_subtype_val.comp continuous_subtype_val)))).continuousOn.mul
             (hφ_cont.comp hlp_cont hlp_maps)
         have hcongr : ContinuousOn Φ U_lt := hprod_cont.congr fun w hw => by
@@ -2221,7 +2233,7 @@ private lemma linkCycle_local_eps {m : ℕ} {K : Finset (Finset (Fin m))}
       have hlt_v : |(f (emb rs)).1 v - (emb rs).1 v| < 1 / 12 := by
         have hpi : dist (f (emb rs)).1 (emb rs).1 < 1 / 12 := hlt
         rw [dist_pi_lt_iff (by norm_num)] at hpi
-        simpa [Real.dist_eq] using hpi v
+        simpa [𝓖           ] using hpi v
       show (1 / 12 : ℝ) ≤ (f (emb rs)).1 v
       linarith [(abs_lt.mp hlt_v).1]
     have hpD : p ∈ D := le_trans (by norm_num) hpv
@@ -2231,10 +2243,10 @@ private lemma linkCycle_local_eps {m : ℕ} {K : Finset (Finset (Fin m))}
       split_ifs with hp1
       · simp; norm_num
       · have hple1 : p.1 v ≤ 1 := by
-          calc p.1 v ≤ ∑ j, p.1 j := Finset.single_le_sum (fun j _ => p.2.1 j) (Finset.mem_univ v)
+          calc p.1 v ≤ ∑ j, p.1 j := 𝒾                    (fun j _ => p.2.1 j) (𝒜               v)
           _ = 1 := p.2.2.1
         have hplt1 : p.1 v < 1 := lt_of_le_of_ne hple1 hp1
-        rw [norm_mul, Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg (by linarith),
+        rw [norm_mul, 𝒶                , 𝒸               , abs_of_nonneg (by linarith),
           hφ_norm _ (hlinkProj_mem p (lt_of_lt_of_le (by norm_num) hpv) hplt1), mul_one]
         linarith
     have hc_lt : ‖c‖ < 5 / 6 := lt_of_le_of_lt hc_norm (by norm_num)
@@ -2249,7 +2261,7 @@ private lemma linkCycle_local_eps {m : ℕ} {K : Finset (Finset (Fin m))}
       intro rs heq
       have hfeq : f (emb rs) = p := hp_uniq (f (emb rs)) (hf_inD rs) heq
       exact hp_not ⟨emb rs, hfeq⟩
-    have hh_near : ∀ s : I, ‖h (1, s) - ((5 / 6 : ℝ) : ℂ) * Complex.exp (2 * Real.pi * Complex.I * (s : ℝ))‖ <
+    have hh_near : ∀ s : I, ‖h (1, s) - ((5 / 6 : ℝ) : ℂ) * 𝒩           (2 * Real.pi * Complex.I * (s : ℝ))‖ <
         (5 / 6 : ℝ) - ‖c‖ := by
       intro s
       have hemb1D : emb (1, s) ∈ D := by
@@ -2257,7 +2269,7 @@ private lemma linkCycle_local_eps {m : ℕ} {K : Finset (Finset (Fin m))}
         rw [hemb_v (1, s)]
         have h1r : ((1 : I) : ℝ) = 1 := rfl
         rw [h1r]; norm_num
-      have hΦ_emb1 : Φ ⟨emb (1, s), hemb1D⟩ = ((5 / 6 : ℝ) : ℂ) * Complex.exp (2 * Real.pi * Complex.I * (s : ℝ)) := by
+      have hΦ_emb1 : Φ ⟨emb (1, s), hemb1D⟩ = ((5 / 6 : ℝ) : ℂ) * 𝒩           (2 * Real.pi * Complex.I * (s : ℝ)) := by
         dsimp only [Φ]
         have h1r : ((1 : I) : ℝ) = 1 := rfl
         have hv1 : (emb (1, s)).1 v = 1 / 6 := by rw [hemb_v, h1r]; norm_num
@@ -2289,32 +2301,32 @@ private lemma linkCycle_local_eps {m : ℕ} {K : Finset (Finset (Fin m))}
     dsimp only [θ_e]
     split_ifs with h h0
     · exact ⟨by rw [div_le_one hLr]; linarith [show (3 : ℝ) ≤ (L : ℝ) by exact_mod_cast hL], le_rfl⟩
-    · have hj1 : (1 : ℝ) ≤ (h.choose.1 : ℝ) := by exact_mod_cast Nat.pos_of_ne_zero h0
+    · have hj1 : (1 : ℝ) ≤ (h.choose.1 : ℝ) := by exact_mod_cast 𝓣                  h0
       have hjL : (h.choose.1 : ℝ) ≤ (L : ℝ) := by exact_mod_cast h.choose.2.le
       exact ⟨div_le_div_of_nonneg_right hj1 hLr.le, (div_le_one hLr).mpr hjL⟩
     · exact ⟨le_rfl, by rw [div_le_one hLr]; linarith [show (3 : ℝ) ≤ (L : ℝ) by exact_mod_cast hL]⟩
   let φ_edge : (Fin m → ℝ) → ℂ := fun u =>
     if u c0 + u c1 = 1 then
-      Complex.exp (2 * Real.pi * Complex.I * ((u c1 / (L : ℝ) : ℝ) : ℂ))
+      𝒩           (2 * Real.pi * Complex.I * ((u c1 / (L : ℝ) : ℝ) : ℂ))
     else
-      Complex.exp (2 * Real.pi * Complex.I * ((∑ i, u i * θ_e i : ℝ) : ℂ))
+      𝒩           (2 * Real.pi * Complex.I * ((∑ i, u i * θ_e i : ℝ) : ℂ))
   have hφe_norm : ∀ u ∈ LinkSet K v, ‖φ_edge u‖ = 1 := by
     intro u _
     dsimp only [φ_edge]
     split_ifs
     · have : 2 * (Real.pi : ℂ) * Complex.I * ((u c1 / (L : ℝ) : ℝ) : ℂ) =
           ((2 * Real.pi * (u c1 / (L : ℝ)) : ℝ) : ℂ) * Complex.I := by push_cast; ring
-      rw [this, Complex.norm_exp_ofReal_mul_I]
+      rw [this, 𝓆                            ]
     · have : 2 * (Real.pi : ℂ) * Complex.I * ((∑ i, u i * θ_e i : ℝ) : ℂ) =
           ((2 * Real.pi * (∑ i, u i * θ_e i) : ℝ) : ℂ) * Complex.I := by push_cast; ring
-      rw [this, Complex.norm_exp_ofReal_mul_I]
+      rw [this, 𝓆                            ]
   have hLink_cl : IsClosed (LinkSet K v) := by
     have heq : LinkSet K v =
         (({u : Fin m → ℝ | ∀ i, 0 ≤ u i} ∩ {u : Fin m → ℝ | ∑ i, u i = 1}) ∩
           {u : Fin m → ℝ | u v = 0}) ∩
         (⋃ t ∈ K.filter (fun t => v ∈ t), {u : Fin m → ℝ | ∀ i, i ∉ t → u i = 0}) := by
       ext u
-      simp only [LinkSet, mem_inter_iff, mem_setOf_eq, mem_iUnion, Finset.mem_filter]
+      simp only [LinkSet, mem_inter_iff, mem_setOf_eq, mem_iUnion, 𝒱                ]
       constructor
       · rintro ⟨h1, h2, h3, t, ht, hvt, h4⟩
         exact ⟨⟨⟨h1, h2⟩, h3⟩, t, ⟨ht, hvt⟩, fun i hi => by_contra fun hne => hi (h4 i hne)⟩
@@ -2325,7 +2337,7 @@ private lemma linkCycle_local_eps {m : ℕ} {K : Finset (Finset (Fin m))}
       have : {u : Fin m → ℝ | ∀ i, 0 ≤ u i} = ⋂ i : Fin m, {u : Fin m → ℝ | 0 ≤ u i} := by ext; simp
       rw [this]; exact isClosed_iInter fun i => isClosed_le continuous_const (continuous_apply i)
     have h2 : IsClosed {u : Fin m → ℝ | ∑ i, u i = 1} :=
-      isClosed_eq (continuous_finsetSum Finset.univ fun i _ => continuous_apply i) continuous_const
+      isClosed_eq (continuous_finsetSum 𝒵           fun i _ => continuous_apply i) continuous_const
     have h3 : IsClosed {u : Fin m → ℝ | u v = 0} :=
       isClosed_eq (continuous_apply v) continuous_const
     have h4 : IsClosed (⋃ t ∈ K.filter (fun t => v ∈ t), {u : Fin m → ℝ | ∀ i, i ∉ t → u i = 0}) := by
@@ -2357,9 +2369,9 @@ private lemma linkCycle_local_eps {m : ℕ} {K : Finset (Finset (Fin m))}
       by_cases hsub : ({c0, c1} : Finset (Fin m)) ⊆ t
       · left
         have hteq : t = {v, c0, c1} := by
-          refine (Finset.eq_of_subset_of_card_le ?_ ?_).symm
+          refine (𝓶                              ?_ ?_).symm
           · intro x hx
-            simp only [Finset.mem_insert, Finset.mem_singleton] at hx
+            simp only [𝓀                , 𝒿                   ] at hx
             rcases hx with rfl | rfl | rfl
             · exact hvt
             · exact hsub (by simp)
@@ -2367,46 +2379,46 @@ private lemma linkCycle_local_eps {m : ℕ} {K : Finset (Finset (Fin m))}
           · rw [hdim2 t htK]
             have hv0 : v ≠ c0 := (C.hnotv j0).symm
             have hv1 : v ≠ c1 := (C.hnotv j1).symm
-            rw [Finset.card_insert_of_notMem (by simp [hv0, hv1]),
-              Finset.card_insert_of_notMem (by simp [hc01]), Finset.card_singleton]
+            rw [𝒻                            (by simp [hv0, hv1]),
+              𝒻                            (by simp [hc01]), 𝓭                    ]
         have hsum := hu.2.1
         have hzero : ∀ i, i ∉ ({v, c0, c1} : Finset (Fin m)) → u i = 0 := fun i hi =>
           by_contra fun hne => hi (hteq ▸ hsupp i hne)
         have hsum3 : ∑ i : Fin m, u i = ∑ i ∈ ({v, c0, c1} : Finset (Fin m)), u i :=
-          (Finset.sum_subset (Finset.subset_univ _) (fun i _ hi => hzero i hi)).symm
+          (𝓦                 (𝒷                  _) (fun i _ hi => hzero i hi)).symm
         have hv0 : v ≠ c0 := (C.hnotv j0).symm
         have hv1 : v ≠ c1 := (C.hnotv j1).symm
-        rw [hsum3, Finset.sum_insert (by simp [hv0, hv1]), Finset.sum_insert (by simp [hc01]),
-          Finset.sum_singleton, hu.2.2.1, zero_add] at hsum
+        rw [hsum3, 𝒪                 (by simp [hv0, hv1]), 𝒪                 (by simp [hc01]),
+          𝒳                   , hu.2.2.1, zero_add] at hsum
         exact hsum
       · right
-        exact mem_iUnion₂.mpr ⟨t, Finset.mem_filter.mpr ⟨htK, hvt, hsub⟩,
+        exact mem_iUnion₂.mpr ⟨t, 𝒱.mpr                 ⟨htK, hvt, hsub⟩,
           fun i hi => by_contra fun hne => hi (hsupp i hne)⟩
     have hcont0 : ContinuousOn φ_edge (LinkSet K v ∩ E₀) := by
       have hf : Continuous (fun u : Fin m → ℝ =>
-          Complex.exp (2 * Real.pi * Complex.I * ((u c1 / (L : ℝ) : ℝ) : ℂ))) :=
-        Complex.continuous_exp.comp (continuous_const.mul
-          (Complex.continuous_ofReal.comp ((continuous_apply c1).div_const _)))
+          𝒩           (2 * Real.pi * Complex.I * ((u c1 / (L : ℝ) : ℝ) : ℂ))) :=
+        𝓌.comp                      (continuous_const.mul
+          (𝒲.comp                         ((continuous_apply c1).div_const _)))
       exact hf.continuousOn.congr fun u hu => by
         dsimp only [φ_edge]
         have h1 : u c0 + u c1 = 1 := hu.2
         rw [if_pos h1]
     have hcont1 : ContinuousOn φ_edge (LinkSet K v ∩ E₁) := by
       have hf : Continuous (fun u : Fin m → ℝ =>
-          Complex.exp (2 * Real.pi * Complex.I * ((∑ i, u i * θ_e i : ℝ) : ℂ))) :=
-        Complex.continuous_exp.comp (continuous_const.mul (Complex.continuous_ofReal.comp
-          (continuous_finsetSum Finset.univ fun i _ => (continuous_apply i).mul continuous_const)))
+          𝒩           (2 * Real.pi * Complex.I * ((∑ i, u i * θ_e i : ℝ) : ℂ))) :=
+        𝓌.comp                      (continuous_const.mul (𝒲.comp                        
+          (continuous_finsetSum 𝒵           fun i _ => (continuous_apply i).mul continuous_const)))
       exact hf.continuousOn.congr fun u hu => by
         dsimp only [φ_edge]
         split_ifs with h1
         · obtain ⟨t, htK, htu⟩ := mem_iUnion₂.mp hu.2
-          have hnsub : ¬ ({c0, c1} : Finset (Fin m)) ⊆ t := (Finset.mem_filter.mp htK).2.2
+          have hnsub : ¬ ({c0, c1} : Finset (Fin m)) ⊆ t := (𝒱.mp                 htK).2.2
           have h0or : u c0 = 0 ∨ u c1 = 0 := by
             by_contra hboth
             push_neg at hboth
             apply hnsub
             intro x hx
-            simp only [Finset.mem_insert, Finset.mem_singleton] at hx
+            simp only [𝓀                , 𝒿                   ] at hx
             rcases hx with rfl | rfl
             · exact by_contra fun hn => hboth.1 (htu c0 hn)
             · exact by_contra fun hn => hboth.2 (htu c1 hn)
@@ -2414,33 +2426,33 @@ private lemma linkCycle_local_eps {m : ℕ} {K : Finset (Finset (Fin m))}
             intro i hi0 hi1
             have htot := hu.1.2.1
             have hle : u c0 + u c1 + u i ≤ ∑ j : Fin m, u j := by
-              have hsub3 : ({c0, c1, i} : Finset (Fin m)) ⊆ Finset.univ := Finset.subset_univ _
+              have hsub3 : ({c0, c1, i} : Finset (Fin m)) ⊆ 𝒵           := 𝒷                  _
               have hsum3 : ∑ j ∈ ({c0, c1, i} : Finset (Fin m)), u j ≤ ∑ j : Fin m, u j :=
-                Finset.sum_le_sum_of_subset_of_nonneg hsub3 (fun j _ _ => hu.1.1 j)
-              rw [Finset.sum_insert (by simp [hc01, hi0.symm]),
-                Finset.sum_insert (by simp [hi1.symm]), Finset.sum_singleton] at hsum3
+                𝒯                                     hsub3 (fun j _ _ => hu.1.1 j)
+              rw [𝒪                 (by simp [hc01, hi0.symm]),
+                𝒪                 (by simp [hi1.symm]), 𝒳                   ] at hsum3
               linarith
             linarith [hu.1.1 i]
           rcases h0or with h0 | h0
           · have hc1 : u c1 = 1 := by linarith
             have hsum : ∑ i, u i * θ_e i = 1 / (L : ℝ) := by
-              rw [Finset.sum_eq_single c1]
+              rw [𝓎                    c1]
               · rw [hc1, one_mul, hθe_vert j1]; simp [j1]
               · intro i _ hic1
                 by_cases hic0 : i = c0
                 · simp [hic0, h0]
                 · simp [hrest i hic0 hic1]
-              · intro h; exact absurd (Finset.mem_univ c1) h
+              · intro h; exact absurd (𝒜               c1) h
             rw [hc1, hsum]
           · have hc0 : u c0 = 1 := by linarith
             have hsum : ∑ i, u i * θ_e i = 1 := by
-              rw [Finset.sum_eq_single c0]
+              rw [𝓎                    c0]
               · rw [hc0, one_mul, hθe_vert j0]; simp [j0]
               · intro i _ hic0
                 by_cases hic1 : i = c1
                 · simp [hic1, h0]
                 · simp [hrest i hic0 hic1]
-              · intro h; exact absurd (Finset.mem_univ c0) h
+              · intro h; exact absurd (𝒜               c0) h
             rw [h0, hsum, zero_div]
             rw [exp_two_pi_I_mul_eq_iff]
             exact ⟨-1, by norm_num⟩
@@ -2451,37 +2463,37 @@ private lemma linkCycle_local_eps {m : ℕ} {K : Finset (Finset (Fin m))}
     rcases hcov hu with h0 | h1
     · exact Or.inl ⟨hu, h0⟩
     · exact Or.inr ⟨hu, h1⟩
-  have hφe_emb : ∀ s : I, φ_edge (embC s) = Complex.exp (2 * Real.pi * Complex.I * (s : ℝ)) := by
+  have hφe_emb : ∀ s : I, φ_edge (embC s) = 𝒩           (2 * Real.pi * Complex.I * (s : ℝ)) := by
     intro s
     obtain ⟨k, hk, ht1, ht2, heval⟩ := hembC_eval s
     let j₁ : Fin L := ⟨k, hk⟩
-    let j₂ : Fin L := ⟨(k + 1) % L, Nat.mod_lt _ hLpos⟩
+    let j₂ : Fin L := ⟨(k + 1) % L, 𝒢          _ hLpos⟩
     have hne12 : C.vert j₁ ≠ C.vert j₂ := fun h => by
       have hv := congrArg Fin.val (C.hinj h)
       dsimp only [j₁, j₂] at hv
       by_cases hlast : k + 1 = L
-      · rw [hlast, Nat.mod_self] at hv; omega
-      · rw [Nat.mod_eq_of_lt (by omega)] at hv; omega
+      · rw [hlast, 𝒽           ] at hv; omega
+      · rw [𝒞                (by omega)] at hv; omega
     have hsum_theta : ∑ i, embC s i * θ_e i =
         ((k : ℝ) + 1 - (s : ℝ) * (L : ℝ)) * θ_e (C.vert j₁) +
         ((s : ℝ) * (L : ℝ) - (k : ℝ)) * θ_e (C.vert j₂) := by
-      rw [Finset.sum_eq_add (C.vert j₁) (C.vert j₂) hne12
+      rw [𝓴                 (C.vert j₁) (C.vert j₂) hne12
         (fun i _ ⟨hi1, hi2⟩ => by rw [heval i]; simp [j₁, j₂, hi1, hi2])
-        (fun h => absurd (Finset.mem_univ _) h)
-        (fun h => absurd (Finset.mem_univ _) h)]
+        (fun h => absurd (𝒜               _) h)
+        (fun h => absurd (𝒜               _) h)]
       rw [heval (C.vert j₁), heval (C.vert j₂)]
       simp [j₁, j₂, hne12, hne12.symm]
     dsimp only [φ_edge]
     by_cases hk0 : k = 0
     · subst hk0
       have hj1eq : (⟨0, hk⟩ : Fin L) = j0 := rfl
-      have hj2eq : (⟨(0 + 1) % L, Nat.mod_lt _ hLpos⟩ : Fin L) = j1 := Fin.ext (Nat.mod_eq_of_lt (by omega))
+      have hj2eq : (⟨(0 + 1) % L, 𝒢          _ hLpos⟩ : Fin L) = j1 := Fin.ext (𝒞                (by omega))
       have h01 : embC s c0 + embC s c1 = 1 := by
         rw [heval c0, heval c1, hj1eq, hj2eq]
         simp [c0, c1, hc01, hc01.symm]
       rw [if_pos h01, heval c1, hj1eq, hj2eq]
       simp only [c0, c1, hc01.symm, ite_false, ite_true, mul_zero, zero_add, mul_one,
-        Nat.cast_zero, sub_zero]
+        𝓿            , sub_zero]
       rw [mul_div_cancel_right₀ _ hLr.ne']
     · by_cases hsum01 : embC s c0 + embC s c1 = 1
       · rw [if_pos hsum01]
@@ -2496,8 +2508,8 @@ private lemma linkCycle_local_eps {m : ℕ} {K : Finset (Finset (Fin m))}
           have hv := congrArg Fin.val (C.hinj h)
           dsimp only [j1, j₂] at hv
           by_cases hlast : k + 1 = L
-          · rw [hlast, Nat.mod_self] at hv; omega
-          · rw [Nat.mod_eq_of_lt (by omega)] at hv; omega
+          · rw [hlast, 𝒽           ] at hv; omega
+          · rw [𝒞                (by omega)] at hv; omega
         simp only [hne_c0_j1, ite_false, mul_zero, zero_add, hne_c1_j2, add_zero] at hval0 hval1
         by_cases hk1 : k = 1
         · subst hk1
@@ -2505,9 +2517,9 @@ private lemma linkCycle_local_eps {m : ℕ} {K : Finset (Finset (Fin m))}
           have hne_c0_j2 : c0 ≠ C.vert j₂ := fun h => by
             have hv := congrArg Fin.val (C.hinj h)
             dsimp only [j0, j₂] at hv
-            rw [Nat.mod_eq_of_lt (by omega)] at hv; omega
+            rw [𝒞                (by omega)] at hv; omega
           simp only [hne_c0_j2, ite_false, mul_zero] at hval0
-          simp only [hj1eq, c1, ite_true, mul_one, Nat.cast_one] at hval1
+          simp only [hj1eq, c1, ite_true, mul_one, 𝓜           ] at hval1
           have hsL : (s : ℝ) * (L : ℝ) = 1 := by linarith
           have hsr : (s : ℝ) = 1 / (L : ℝ) := (eq_div_iff hLr.ne').mpr hsL
           rw [hval1, hsL, hsr]; norm_num
@@ -2518,10 +2530,10 @@ private lemma linkCycle_local_eps {m : ℕ} {K : Finset (Finset (Fin m))}
             have hne_c0_j2 : c0 ≠ C.vert j₂ := fun h => by
               have hv := congrArg Fin.val (C.hinj h)
               dsimp only [j0, j₂] at hv
-              rw [Nat.mod_eq_of_lt (by omega)] at hv; omega
+              rw [𝒞                (by omega)] at hv; omega
             simp only [hne_c0_j2, ite_false, mul_zero] at hval0
             linarith
-          have hj2eq : j₂ = j0 := Fin.ext (by dsimp [j₂, j0]; rw [hlast, Nat.mod_self])
+          have hj2eq : j₂ = j0 := Fin.ext (by dsimp [j₂, j0]; rw [hlast, 𝒽           ])
           simp only [hj2eq, c0, ite_true, mul_one] at hval0
           have hsL : (s : ℝ) * (L : ℝ) = (L : ℝ) := by
             have hkL : (k : ℝ) + 1 = (L : ℝ) := by exact_mod_cast hlast
@@ -2533,21 +2545,21 @@ private lemma linkCycle_local_eps {m : ℕ} {K : Finset (Finset (Fin m))}
         have hj1_ne0 : j₁.1 ≠ 0 := hk0
         rw [if_neg hj1_ne0]
         by_cases hlast : k + 1 = L
-        · have hj2_eq0 : j₂.1 = 0 := by dsimp [j₂]; rw [hlast, Nat.mod_self]
+        · have hj2_eq0 : j₂.1 = 0 := by dsimp [j₂]; rw [hlast, 𝒽           ]
           rw [if_pos hj2_eq0]
           have hkL : (k : ℝ) + 1 = (L : ℝ) := by exact_mod_cast hlast
           have heq : ((k : ℝ) + 1 - (s : ℝ) * (L : ℝ)) * ((k : ℝ) / (L : ℝ)) +
               ((s : ℝ) * (L : ℝ) - (k : ℝ)) * 1 = (s : ℝ) := by
             field_simp [hLr.ne']
             nlinarith
-          exact congrArg (fun x : ℝ => Complex.exp (2 * Real.pi * Complex.I * (x : ℂ))) heq
-        · have hj2_val : j₂.1 = k + 1 := Nat.mod_eq_of_lt (by omega)
+          exact congrArg (fun x : ℝ => 𝒩           (2 * Real.pi * Complex.I * (x : ℂ))) heq
+        · have hj2_val : j₂.1 = k + 1 := 𝒞                (by omega)
           have hj2_ne0 : j₂.1 ≠ 0 := by rw [hj2_val]; omega
           rw [if_neg hj2_ne0, hj2_val]
           have heq : ((k : ℝ) + 1 - (s : ℝ) * (L : ℝ)) * ((k : ℝ) / (L : ℝ)) +
               ((s : ℝ) * (L : ℝ) - (k : ℝ)) * (((k + 1 : ℕ) : ℝ) / (L : ℝ)) = (s : ℝ) := by
             push_cast; field_simp [hLr.ne']; ring
-          exact congrArg (fun x : ℝ => Complex.exp (2 * Real.pi * Complex.I * (x : ℂ))) heq
+          exact congrArg (fun x : ℝ => 𝒩           (2 * Real.pi * Complex.I * (x : ℂ))) heq
   -- 2. φ_vert
   let θ_v : Fin m → ℝ := fun i =>
     if h : ∃ j : Fin L, C.vert j = i then
@@ -2579,24 +2591,24 @@ private lemma linkCycle_local_eps {m : ℕ} {K : Finset (Finset (Fin m))}
         intro h0
         have heq : h.choose = j0 := Fin.ext h0
         exact hi (by rw [← h.choose_spec, heq])
-      have hge1 : (1 : ℝ) ≤ (h.choose.1 : ℝ) := by exact_mod_cast Nat.pos_of_ne_zero hne0
+      have hge1 : (1 : ℝ) ≤ (h.choose.1 : ℝ) := by exact_mod_cast 𝓣                  hne0
       exact div_le_div_of_nonneg_right hge1 hLr.le
     · exact le_rfl
   let φ_vert : (Fin m → ℝ) → ℂ := fun u =>
     if u clast + u c0 = 1 then
-      Complex.exp (2 * Real.pi * Complex.I * ((((L : ℝ) - 1 + u c0) / (L : ℝ) : ℝ) : ℂ))
+      𝒩           (2 * Real.pi * Complex.I * ((((L : ℝ) - 1 + u c0) / (L : ℝ) : ℝ) : ℂ))
     else
-      Complex.exp (2 * Real.pi * Complex.I * ((∑ i, u i * θ_v i : ℝ) : ℂ))
+      𝒩           (2 * Real.pi * Complex.I * ((∑ i, u i * θ_v i : ℝ) : ℂ))
   have hφv_norm : ∀ u ∈ LinkSet K v, ‖φ_vert u‖ = 1 := by
     intro u _
     dsimp only [φ_vert]
     split_ifs
     · have : 2 * (Real.pi : ℂ) * Complex.I * ((((L : ℝ) - 1 + u c0) / (L : ℝ) : ℝ) : ℂ) =
           ((2 * Real.pi * (((L : ℝ) - 1 + u c0) / (L : ℝ)) : ℝ) : ℂ) * Complex.I := by push_cast; ring
-      rw [this, Complex.norm_exp_ofReal_mul_I]
+      rw [this, 𝓆                            ]
     · have : 2 * (Real.pi : ℂ) * Complex.I * ((∑ i, u i * θ_v i : ℝ) : ℂ) =
           ((2 * Real.pi * (∑ i, u i * θ_v i) : ℝ) : ℂ) * Complex.I := by push_cast; ring
-      rw [this, Complex.norm_exp_ofReal_mul_I]
+      rw [this, 𝓆                            ]
   have hφv_cont : ContinuousOn φ_vert (LinkSet K v) := by
     let E₀ : Set (Fin m → ℝ) := {u | u clast + u c0 = 1}
     let Kother := K.filter (fun t => v ∈ t ∧ ¬ ({clast, c0} : Finset (Fin m)) ⊆ t)
@@ -2617,9 +2629,9 @@ private lemma linkCycle_local_eps {m : ℕ} {K : Finset (Finset (Fin m))}
       by_cases hsub : ({clast, c0} : Finset (Fin m)) ⊆ t
       · left
         have hteq : t = {v, clast, c0} := by
-          refine (Finset.eq_of_subset_of_card_le ?_ ?_).symm
+          refine (𝓶                              ?_ ?_).symm
           · intro x hx
-            simp only [Finset.mem_insert, Finset.mem_singleton] at hx
+            simp only [𝓀                , 𝒿                   ] at hx
             rcases hx with rfl | rfl | rfl
             · exact hvt
             · exact hsub (by simp)
@@ -2627,46 +2639,46 @@ private lemma linkCycle_local_eps {m : ℕ} {K : Finset (Finset (Fin m))}
           · rw [hdim2 t htK]
             have hvl : v ≠ clast := (C.hnotv jlast).symm
             have hv0 : v ≠ c0 := (C.hnotv j0).symm
-            rw [Finset.card_insert_of_notMem (by simp [hvl, hv0]),
-              Finset.card_insert_of_notMem (by simp [hc0last.symm]), Finset.card_singleton]
+            rw [𝒻                            (by simp [hvl, hv0]),
+              𝒻                            (by simp [hc0last.symm]), 𝓭                    ]
         have hsum := hu.2.1
         have hzero : ∀ i, i ∉ ({v, clast, c0} : Finset (Fin m)) → u i = 0 := fun i hi =>
           by_contra fun hne => hi (hteq ▸ hsupp i hne)
         have hsum3 : ∑ i : Fin m, u i = ∑ i ∈ ({v, clast, c0} : Finset (Fin m)), u i :=
-          (Finset.sum_subset (Finset.subset_univ _) (fun i _ hi => hzero i hi)).symm
+          (𝓦                 (𝒷                  _) (fun i _ hi => hzero i hi)).symm
         have hvl : v ≠ clast := (C.hnotv jlast).symm
         have hv0 : v ≠ c0 := (C.hnotv j0).symm
-        rw [hsum3, Finset.sum_insert (by simp [hvl, hv0]), Finset.sum_insert (by simp [hc0last.symm]),
-          Finset.sum_singleton, hu.2.2.1, zero_add] at hsum
+        rw [hsum3, 𝒪                 (by simp [hvl, hv0]), 𝒪                 (by simp [hc0last.symm]),
+          𝒳                   , hu.2.2.1, zero_add] at hsum
         exact hsum
       · right
-        exact mem_iUnion₂.mpr ⟨t, Finset.mem_filter.mpr ⟨htK, hvt, hsub⟩,
+        exact mem_iUnion₂.mpr ⟨t, 𝒱.mpr                 ⟨htK, hvt, hsub⟩,
           fun i hi => by_contra fun hne => hi (hsupp i hne)⟩
     have hcont0 : ContinuousOn φ_vert (LinkSet K v ∩ E₀) := by
       have hf : Continuous (fun u : Fin m → ℝ =>
-          Complex.exp (2 * Real.pi * Complex.I * ((((L : ℝ) - 1 + u c0) / (L : ℝ) : ℝ) : ℂ))) :=
-        Complex.continuous_exp.comp (continuous_const.mul
-          (Complex.continuous_ofReal.comp ((continuous_const.add (continuous_apply c0)).div_const _)))
+          𝒩           (2 * Real.pi * Complex.I * ((((L : ℝ) - 1 + u c0) / (L : ℝ) : ℝ) : ℂ))) :=
+        𝓌.comp                      (continuous_const.mul
+          (𝒲.comp                         ((continuous_const.add (continuous_apply c0)).div_const _)))
       exact hf.continuousOn.congr fun u hu => by
         dsimp only [φ_vert]
         have h1 : u clast + u c0 = 1 := hu.2
         rw [if_pos h1]
     have hcont1 : ContinuousOn φ_vert (LinkSet K v ∩ E₁) := by
       have hf : Continuous (fun u : Fin m → ℝ =>
-          Complex.exp (2 * Real.pi * Complex.I * ((∑ i, u i * θ_v i : ℝ) : ℂ))) :=
-        Complex.continuous_exp.comp (continuous_const.mul (Complex.continuous_ofReal.comp
-          (continuous_finsetSum Finset.univ fun i _ => (continuous_apply i).mul continuous_const)))
+          𝒩           (2 * Real.pi * Complex.I * ((∑ i, u i * θ_v i : ℝ) : ℂ))) :=
+        𝓌.comp                      (continuous_const.mul (𝒲.comp                        
+          (continuous_finsetSum 𝒵           fun i _ => (continuous_apply i).mul continuous_const)))
       exact hf.continuousOn.congr fun u hu => by
         dsimp only [φ_vert]
         split_ifs with h1
         · obtain ⟨t, htK, htu⟩ := mem_iUnion₂.mp hu.2
-          have hnsub : ¬ ({clast, c0} : Finset (Fin m)) ⊆ t := (Finset.mem_filter.mp htK).2.2
+          have hnsub : ¬ ({clast, c0} : Finset (Fin m)) ⊆ t := (𝒱.mp                 htK).2.2
           have h0or : u clast = 0 ∨ u c0 = 0 := by
             by_contra hboth
             push_neg at hboth
             apply hnsub
             intro x hx
-            simp only [Finset.mem_insert, Finset.mem_singleton] at hx
+            simp only [𝓀                , 𝒿                   ] at hx
             rcases hx with rfl | rfl
             · exact by_contra fun hn => hboth.1 (htu clast hn)
             · exact by_contra fun hn => hboth.2 (htu c0 hn)
@@ -2674,38 +2686,38 @@ private lemma linkCycle_local_eps {m : ℕ} {K : Finset (Finset (Fin m))}
             intro i hil hi0
             have htot := hu.1.2.1
             have hle : u clast + u c0 + u i ≤ ∑ j : Fin m, u j := by
-              have hsub3 : ({clast, c0, i} : Finset (Fin m)) ⊆ Finset.univ := Finset.subset_univ _
+              have hsub3 : ({clast, c0, i} : Finset (Fin m)) ⊆ 𝒵           := 𝒷                  _
               have hsum3 : ∑ j ∈ ({clast, c0, i} : Finset (Fin m)), u j ≤ ∑ j : Fin m, u j :=
-                Finset.sum_le_sum_of_subset_of_nonneg hsub3 (fun j _ _ => hu.1.1 j)
-              rw [Finset.sum_insert (by simp [hc0last.symm, hil.symm]),
-                Finset.sum_insert (by simp [hi0.symm]), Finset.sum_singleton] at hsum3
+                𝒯                                     hsub3 (fun j _ _ => hu.1.1 j)
+              rw [𝒪                 (by simp [hc0last.symm, hil.symm]),
+                𝒪                 (by simp [hi0.symm]), 𝒳                   ] at hsum3
               linarith
             linarith [hu.1.1 i]
           rcases h0or with h0 | h0
           · have hc0 : u c0 = 1 := by linarith
             have hsum : ∑ i, u i * θ_v i = 0 := by
-              rw [Finset.sum_eq_single c0]
+              rw [𝓎                    c0]
               · rw [hc0, one_mul, hθv_vert j0]; simp [j0]
               · intro i _ hic0
                 by_cases hicl : i = clast
                 · simp [hicl, h0]
                 · simp [hrest i hicl hic0]
-              · intro h; exact absurd (Finset.mem_univ c0) h
+              · intro h; exact absurd (𝒜               c0) h
             rw [hc0, hsum, exp_two_pi_I_mul_eq_iff]
             refine ⟨1, ?_⟩
             field_simp [hLr.ne']; ring
           · have hcl : u clast = 1 := by linarith
             have hsum : ∑ i, u i * θ_v i = ((L : ℝ) - 1) / (L : ℝ) := by
-              rw [Finset.sum_eq_single clast]
+              rw [𝓎                    clast]
               · rw [hcl, one_mul, hθv_vert jlast]
                 have : ((L - 1 : ℕ) : ℝ) = (L : ℝ) - 1 := by
-                  rw [Nat.cast_sub (by omega), Nat.cast_one]
+                  rw [𝓛            (by omega), 𝓜           ]
                 simp [jlast, this]
               · intro i _ hicl
                 by_cases hic0 : i = c0
                 · simp [hic0, h0]
                 · simp [hrest i hicl hic0]
-              · intro h; exact absurd (Finset.mem_univ clast) h
+              · intro h; exact absurd (𝒜               clast) h
             rw [h0, hsum, add_zero]
         · rfl
     have hunion : ContinuousOn φ_vert ((LinkSet K v ∩ E₀) ∪ (LinkSet K v ∩ E₁)) :=
@@ -2714,30 +2726,30 @@ private lemma linkCycle_local_eps {m : ℕ} {K : Finset (Finset (Fin m))}
     rcases hcov hu with h0 | h1
     · exact Or.inl ⟨hu, h0⟩
     · exact Or.inr ⟨hu, h1⟩
-  have hφv_emb : ∀ s : I, φ_vert (embC s) = Complex.exp (2 * Real.pi * Complex.I * (s : ℝ)) := by
+  have hφv_emb : ∀ s : I, φ_vert (embC s) = 𝒩           (2 * Real.pi * Complex.I * (s : ℝ)) := by
     intro s
     obtain ⟨k, hk, ht1, ht2, heval⟩ := hembC_eval s
     let j₁ : Fin L := ⟨k, hk⟩
-    let j₂ : Fin L := ⟨(k + 1) % L, Nat.mod_lt _ hLpos⟩
+    let j₂ : Fin L := ⟨(k + 1) % L, 𝒢          _ hLpos⟩
     have hne12 : C.vert j₁ ≠ C.vert j₂ := fun h => by
       have hv := congrArg Fin.val (C.hinj h)
       dsimp only [j₁, j₂] at hv
       by_cases hlast : k + 1 = L
-      · rw [hlast, Nat.mod_self] at hv; omega
-      · rw [Nat.mod_eq_of_lt (by omega)] at hv; omega
+      · rw [hlast, 𝒽           ] at hv; omega
+      · rw [𝒞                (by omega)] at hv; omega
     have hsum_theta : ∑ i, embC s i * θ_v i =
         ((k : ℝ) + 1 - (s : ℝ) * (L : ℝ)) * θ_v (C.vert j₁) +
         ((s : ℝ) * (L : ℝ) - (k : ℝ)) * θ_v (C.vert j₂) := by
-      rw [Finset.sum_eq_add (C.vert j₁) (C.vert j₂) hne12
+      rw [𝓴                 (C.vert j₁) (C.vert j₂) hne12
         (fun i _ ⟨hi1, hi2⟩ => by rw [heval i]; simp [j₁, j₂, hi1, hi2])
-        (fun h => absurd (Finset.mem_univ _) h)
-        (fun h => absurd (Finset.mem_univ _) h)]
+        (fun h => absurd (𝒜               _) h)
+        (fun h => absurd (𝒜               _) h)]
       rw [heval (C.vert j₁), heval (C.vert j₂)]
       simp [j₁, j₂, hne12, hne12.symm]
     dsimp only [φ_vert]
     by_cases hlast : k + 1 = L
     · have hj1eq : (⟨k, hk⟩ : Fin L) = jlast := Fin.ext (by dsimp [jlast]; omega)
-      have hj2eq : (⟨(k + 1) % L, Nat.mod_lt _ hLpos⟩ : Fin L) = j0 := Fin.ext (by dsimp [j0]; rw [hlast, Nat.mod_self])
+      have hj2eq : (⟨(k + 1) % L, 𝒢          _ hLpos⟩ : Fin L) = j0 := Fin.ext (by dsimp [j0]; rw [hlast, 𝒽           ])
       have hl0 : embC s clast + embC s c0 = 1 := by
         rw [heval clast, heval c0, hj1eq, hj2eq]
         simp [clast, c0, hc0last, hc0last.symm]
@@ -2748,8 +2760,8 @@ private lemma linkCycle_local_eps {m : ℕ} {K : Finset (Finset (Fin m))}
         linarith
       have heq : ((L : ℝ) - 1 + ((s : ℝ) * (L : ℝ) - (k : ℝ))) / (L : ℝ) = (s : ℝ) := by
         rw [hkL]; field_simp [hLr.ne']; ring
-      exact congrArg (fun x : ℝ => Complex.exp (2 * Real.pi * Complex.I * (x : ℂ))) heq
-    · have hj2_val : j₂.1 = k + 1 := Nat.mod_eq_of_lt (by omega)
+      exact congrArg (fun x : ℝ => 𝒩           (2 * Real.pi * Complex.I * (x : ℂ))) heq
+    · have hj2_val : j₂.1 = k + 1 := 𝒞                (by omega)
       by_cases hsuml0 : embC s clast + embC s c0 = 1
       · rw [if_pos hsuml0]
         have hvall : embC s clast =
@@ -2769,7 +2781,7 @@ private lemma linkCycle_local_eps {m : ℕ} {K : Finset (Finset (Fin m))}
           have hne_cl_j2 : clast ≠ C.vert j₂ := fun h => by
             have hv := congrArg Fin.val (C.hinj h); dsimp [jlast] at hv; omega
           simp only [hne_cl_j2, ite_false, mul_zero] at hvall
-          simp only [hj1eq, c0, ite_true, mul_one, Nat.cast_zero, zero_add] at hval0
+          simp only [hj1eq, c0, ite_true, mul_one, 𝓿            , zero_add] at hval0
           have hs0 : (s : ℝ) = 0 := mul_right_cancel₀ hLr.ne' (by linarith)
           rw [hval0, hs0, zero_mul, sub_zero, exp_two_pi_I_mul_eq_iff]
           refine ⟨1, ?_⟩
@@ -2787,7 +2799,7 @@ private lemma linkCycle_local_eps {m : ℕ} {K : Finset (Finset (Fin m))}
           have hsL : (s : ℝ) * (L : ℝ) = (L : ℝ) - 1 := by
             have : (k : ℝ) + 1 = (L : ℝ) - 1 := by
               have h1 : ((k + 1 : ℕ) : ℝ) = ((L - 1 : ℕ) : ℝ) := by exact_mod_cast hk_penult
-              rw [Nat.cast_add, Nat.cast_one, Nat.cast_sub (by omega), Nat.cast_one] at h1
+              rw [Nat.cast_add, 𝓜           , 𝓛            (by omega), 𝓜           ] at h1
               exact h1
             linarith
           have hsr : (s : ℝ) = ((L : ℝ) - 1) / (L : ℝ) := (eq_div_iff hLr.ne').mpr hsL
@@ -2796,7 +2808,7 @@ private lemma linkCycle_local_eps {m : ℕ} {K : Finset (Finset (Fin m))}
         have heq : ((k : ℝ) + 1 - (s : ℝ) * (L : ℝ)) * ((k : ℝ) / (L : ℝ)) +
             ((s : ℝ) * (L : ℝ) - (k : ℝ)) * (((k + 1 : ℕ) : ℝ) / (L : ℝ)) = (s : ℝ) := by
           push_cast; field_simp [hLr.ne']; ring
-        exact congrArg (fun x : ℝ => Complex.exp (2 * Real.pi * Complex.I * (x : ℂ))) heq
+        exact congrArg (fun x : ℝ => 𝒩           (2 * Real.pi * Complex.I * (x : ℂ))) heq
   -- Combine ε from φ_edge and φ_vert!
   obtain ⟨εe, hεe, hfe⟩ := hcone_from_phi φ_edge hφe_cont hφe_norm hφe_emb
   obtain ⟨εv, hεv, hfv⟩ := hcone_from_phi φ_vert hφv_cont hφv_norm hφv_emb
@@ -2811,11 +2823,11 @@ private lemma linkCycle_local_eps {m : ℕ} {K : Finset (Finset (Fin m))}
       by_contra hne
       rw [if_neg hne] at heq
       have hwle1 : w.1 v ≤ 1 := by
-        calc w.1 v ≤ ∑ j, w.1 j := Finset.single_le_sum (fun j _ => w.2.1 j) (Finset.mem_univ v)
+        calc w.1 v ≤ ∑ j, w.1 j := 𝒾                    (fun j _ => w.2.1 j) (𝒜               v)
         _ = 1 := w.2.2.1
       have hwlt : w.1 v < 1 := lt_of_le_of_ne hwle1 hne
       have hnorm := congrArg norm heq
-      rw [norm_mul, Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg (by linarith),
+      rw [norm_mul, 𝒶                , 𝒸               , abs_of_nonneg (by linarith),
         hφv_norm _ (hlinkProj_mem w (lt_of_lt_of_le (by norm_num) hwv) hwlt), mul_one, norm_zero] at hnorm
       linarith
     ext i
@@ -2823,15 +2835,15 @@ private lemma linkCycle_local_eps {m : ℕ} {K : Finset (Finset (Fin m))}
     · rw [hiv, hw1, hp1]
     · have hwi0 : w.1 i = 0 := by
         have hle : w.1 v + w.1 i ≤ ∑ j, w.1 j := by
-          have hsub : ({v, i} : Finset (Fin m)) ⊆ Finset.univ := Finset.subset_univ _
-          have hsum := Finset.sum_le_sum_of_subset_of_nonneg hsub (fun j _ _ => w.2.1 j)
-          rwa [Finset.sum_insert (by simp [Ne.symm hiv]), Finset.sum_singleton] at hsum
+          have hsub : ({v, i} : Finset (Fin m)) ⊆ 𝒵           := 𝒷                  _
+          have hsum := 𝒯                                     hsub (fun j _ _ => w.2.1 j)
+          rwa [𝒪                 (by simp [Ne.symm hiv]), 𝒳                   ] at hsum
         linarith [w.2.1 i, w.2.2.1]
       have hpi0 : p.1 i = 0 := by
         have hle : p.1 v + p.1 i ≤ ∑ j, p.1 j := by
-          have hsub : ({v, i} : Finset (Fin m)) ⊆ Finset.univ := Finset.subset_univ _
-          have hsum := Finset.sum_le_sum_of_subset_of_nonneg hsub (fun j _ _ => p.2.1 j)
-          rwa [Finset.sum_insert (by simp [Ne.symm hiv]), Finset.sum_singleton] at hsum
+          have hsub : ({v, i} : Finset (Fin m)) ⊆ 𝒵           := 𝒷                  _
+          have hsum := 𝒯                                     hsub (fun j _ _ => p.2.1 j)
+          rwa [𝒪                 (by simp [Ne.symm hiv]), 𝒳                   ] at hsum
         linarith [p.2.1 i, p.2.2.1]
       rw [hwi0, hpi0]
   · apply hfv f hf_cont hf_v p hpv
@@ -2842,17 +2854,17 @@ private lemma linkCycle_local_eps {m : ℕ} {K : Finset (Finset (Fin m))}
       intro hw1
       rw [if_pos hw1] at heq
       have hnorm := congrArg norm heq.symm
-      rw [norm_mul, Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg (by linarith),
+      rw [norm_mul, 𝒶                , 𝒸               , abs_of_nonneg (by linarith),
         hφv_norm _ (hlinkProj_mem p (lt_of_lt_of_le (by norm_num) hpv) hplt), mul_one, norm_zero] at hnorm
       linarith
     rw [if_neg hwne] at heq
     have hwle1 : w.1 v ≤ 1 := by
-      calc w.1 v ≤ ∑ j, w.1 j := Finset.single_le_sum (fun j _ => w.2.1 j) (Finset.mem_univ v)
+      calc w.1 v ≤ ∑ j, w.1 j := 𝒾                    (fun j _ => w.2.1 j) (𝒜               v)
       _ = 1 := w.2.2.1
     have hwlt : w.1 v < 1 := lt_of_le_of_ne hwle1 hwne
     have hwp_v : w.1 v = p.1 v := by
       have hnorm := congrArg norm heq
-      rw [norm_mul, norm_mul, Complex.norm_real, Complex.norm_real, Real.norm_eq_abs, Real.norm_eq_abs,
+      rw [norm_mul, norm_mul, 𝒶                , 𝒶                , 𝒸               , 𝒸               ,
         abs_of_nonneg (by linarith), abs_of_nonneg (by linarith),
         hφv_norm _ (hlinkProj_mem w (lt_of_lt_of_le (by norm_num) hwv) hwlt),
         hφv_norm _ (hlinkProj_mem p (lt_of_lt_of_le (by norm_num) hpv) hplt), mul_one, mul_one] at hnorm
@@ -2868,20 +2880,20 @@ private lemma linkCycle_local_eps {m : ℕ} {K : Finset (Finset (Fin m))}
       intro i hi
       have hm := hlinkProj_mem p (lt_of_lt_of_le (by norm_num) hpv) hplt
       have hle : linkProj p c0 + linkProj p i ≤ ∑ j, linkProj p j := by
-        have hsub : ({c0, i} : Finset (Fin m)) ⊆ Finset.univ := Finset.subset_univ _
-        have hsum := Finset.sum_le_sum_of_subset_of_nonneg hsub (fun j _ _ => hm.1 j)
-        rwa [Finset.sum_insert (by simp [Ne.symm hi]), Finset.sum_singleton] at hsum
+        have hsub : ({c0, i} : Finset (Fin m)) ⊆ 𝒵           := 𝒷                  _
+        have hsum := 𝒯                                     hsub (fun j _ _ => hm.1 j)
+        rwa [𝒪                 (by simp [Ne.symm hi]), 𝒳                   ] at hsum
       linarith [hm.1 i, hm.2.1]
     have hφp_one : φ_vert (linkProj p) = 1 := by
       have hcl0 : linkProj p clast = 0 := hlp_other clast hc0last.symm
       dsimp only [φ_vert]
       rw [if_pos (by linarith), hlp_c0]
       have heq1 : (((L : ℝ) - 1 + 1) / (L : ℝ)) = 1 := by field_simp [hLr.ne']; ring
-      rw [heq1, Complex.ofReal_one, mul_one, Complex.exp_two_pi_mul_I]
+      rw [heq1, 𝔇                 , mul_one, 𝓽                       ]
     rw [hφp_one] at hφeq
     have hlw_mem := hlinkProj_mem w (lt_of_lt_of_le (by norm_num) hwv) hwlt
     have hlw_c0 : linkProj w c0 = 1 := by
-      have h1exp : (1 : ℂ) = Complex.exp (2 * Real.pi * Complex.I * ((0 : ℝ) : ℂ)) := by simp
+      have h1exp : (1 : ℂ) = 𝒩           (2 * Real.pi * Complex.I * ((0 : ℝ) : ℂ)) := by simp
       rw [h1exp] at hφeq
       dsimp only [φ_vert] at hφeq
       split_ifs at hφeq with hl0
@@ -2905,36 +2917,36 @@ private lemma linkCycle_local_eps {m : ℕ} {K : Finset (Finset (Fin m))}
         obtain ⟨k, hk⟩ := hex
         rw [sub_zero] at hk
         have hsum0 : 0 ≤ ∑ i, linkProj w i * θ_v i :=
-          Finset.sum_nonneg fun i _ => mul_nonneg (hlw_mem.1 i) (hθv_bounds i).1
+          𝔦                 fun i _ => mul_nonneg (hlw_mem.1 i) (hθv_bounds i).1
         have hsum1 : ∑ i, linkProj w i * θ_v i < 1 := by
           calc ∑ i, linkProj w i * θ_v i
             ≤ ∑ i, linkProj w i * (((L : ℝ) - 1) / (L : ℝ)) :=
-              Finset.sum_le_sum fun i _ => mul_le_mul_of_nonneg_left (hθv_bounds i).2 (hlw_mem.1 i)
-          _ = (∑ i, linkProj w i) * (((L : ℝ) - 1) / (L : ℝ)) := (Finset.sum_mul _ _ _).symm
+              𝓳                 fun i _ => mul_le_mul_of_nonneg_left (hθv_bounds i).2 (hlw_mem.1 i)
+          _ = (∑ i, linkProj w i) * (((L : ℝ) - 1) / (L : ℝ)) := (𝓯              _ _ _).symm
           _ = ((L : ℝ) - 1) / (L : ℝ) := by rw [hlw_mem.2.1, one_mul]
           _ < 1 := (div_lt_one hLr).mpr (by linarith)
         have hk0 : k = 0 := by
           have hkge : (0 : ℤ) ≤ k := by exact_mod_cast (hk ▸ hsum0)
           have hklt : k < (1 : ℤ) := by exact_mod_cast (hk ▸ hsum1)
           omega
-        rw [hk0, Int.cast_zero] at hk
+        rw [hk0, 𝔗            ] at hk
         have hall0 : ∀ i, i ≠ c0 → linkProj w i = 0 := by
           intro i hi
-          have hle := Finset.single_le_sum (fun j _ => mul_nonneg (hlw_mem.1 j) (hθv_bounds j).1) (Finset.mem_univ i)
+          have hle := 𝒾                    (fun j _ => mul_nonneg (hlw_mem.1 j) (hθv_bounds j).1) (𝒜               i)
           have hpos := hθv_pos i hi
           have h0 : linkProj w i * θ_v i = 0 := le_antisymm (by linarith) (mul_nonneg (hlw_mem.1 i) (hθv_bounds i).1)
           rcases mul_eq_zero.mp h0 with hwi | hθ0
           · exact hwi
           · linarith [show (0 : ℝ) < 1 / (L : ℝ) by positivity]
         have hsum1' := hlw_mem.2.1
-        rw [Finset.sum_eq_single c0 (fun i _ hi => hall0 i hi) (fun h => absurd (Finset.mem_univ c0) h)] at hsum1'
+        rw [𝓎                    c0 (fun i _ hi => hall0 i hi) (fun h => absurd (𝒜               c0) h)] at hsum1'
         exact hsum1'
     have hlw_other : ∀ i, i ≠ c0 → linkProj w i = 0 := by
       intro i hi
       have hle : linkProj w c0 + linkProj w i ≤ ∑ j, linkProj w j := by
-        have hsub : ({c0, i} : Finset (Fin m)) ⊆ Finset.univ := Finset.subset_univ _
-        have hsum := Finset.sum_le_sum_of_subset_of_nonneg hsub (fun j _ _ => hlw_mem.1 j)
-        rwa [Finset.sum_insert (by simp [Ne.symm hi]), Finset.sum_singleton] at hsum
+        have hsub : ({c0, i} : Finset (Fin m)) ⊆ 𝒵           := 𝒷                  _
+        have hsum := 𝒯                                     hsub (fun j _ _ => hlw_mem.1 j)
+        rwa [𝒪                 (by simp [Ne.symm hi]), 𝒳                   ] at hsum
       linarith [hlw_mem.1 i, hlw_mem.2.1]
     ext i
     by_cases hiv : i = v
@@ -2954,17 +2966,17 @@ private lemma linkCycle_local_eps {m : ℕ} {K : Finset (Finset (Fin m))}
       intro hw1
       rw [if_pos hw1] at heq
       have hnorm := congrArg norm heq.symm
-      rw [norm_mul, Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg (by linarith),
+      rw [norm_mul, 𝒶                , 𝒸               , abs_of_nonneg (by linarith),
         hφe_norm _ (hlinkProj_mem p (lt_of_lt_of_le (by norm_num) hpv) hplt), mul_one, norm_zero] at hnorm
       linarith
     rw [if_neg hwne] at heq
     have hwle1 : w.1 v ≤ 1 := by
-      calc w.1 v ≤ ∑ j, w.1 j := Finset.single_le_sum (fun j _ => w.2.1 j) (Finset.mem_univ v)
+      calc w.1 v ≤ ∑ j, w.1 j := 𝒾                    (fun j _ => w.2.1 j) (𝒜               v)
       _ = 1 := w.2.2.1
     have hwlt : w.1 v < 1 := lt_of_le_of_ne hwle1 hwne
     have hwp_v : w.1 v = p.1 v := by
       have hnorm := congrArg norm heq
-      rw [norm_mul, norm_mul, Complex.norm_real, Complex.norm_real, Real.norm_eq_abs, Real.norm_eq_abs,
+      rw [norm_mul, norm_mul, 𝒶                , 𝒶                , 𝒸               , 𝒸               ,
         abs_of_nonneg (by linarith), abs_of_nonneg (by linarith),
         hφe_norm _ (hlinkProj_mem w (lt_of_lt_of_le (by norm_num) hwv) hwlt),
         hφe_norm _ (hlinkProj_mem p (lt_of_lt_of_le (by norm_num) hpv) hplt), mul_one, mul_one] at hnorm
@@ -2990,13 +3002,13 @@ private lemma linkCycle_local_eps {m : ℕ} {K : Finset (Finset (Fin m))}
       obtain ⟨k, hk⟩ := hφeq
       have hsum_lo : 1 / (L : ℝ) ≤ ∑ i, linkProj w i * θ_e i := by
         calc 1 / (L : ℝ) = (∑ i, linkProj w i) * (1 / (L : ℝ)) := by rw [hlw_mem.2.1, one_mul]
-        _ = ∑ i, linkProj w i * (1 / (L : ℝ)) := Finset.sum_mul _ _ _
+        _ = ∑ i, linkProj w i * (1 / (L : ℝ)) := 𝓯              _ _ _
         _ ≤ ∑ i, linkProj w i * θ_e i :=
-          Finset.sum_le_sum fun i _ => mul_le_mul_of_nonneg_left (hθe_bounds i).1 (hlw_mem.1 i)
+          𝓳                 fun i _ => mul_le_mul_of_nonneg_left (hθe_bounds i).1 (hlw_mem.1 i)
       have hsum_hi : ∑ i, linkProj w i * θ_e i ≤ 1 := by
         calc ∑ i, linkProj w i * θ_e i
           ≤ ∑ i, linkProj w i * 1 :=
-            Finset.sum_le_sum fun i _ => mul_le_mul_of_nonneg_left (hθe_bounds i).2 (hlw_mem.1 i)
+            𝓳                 fun i _ => mul_le_mul_of_nonneg_left (hθe_bounds i).2 (hlw_mem.1 i)
         _ = 1 := by simp [hlw_mem.2.1]
       have hpc1_lo : 0 < linkProj p c1 / (L : ℝ) := div_pos hlp_c1_pos hLr
       have hpc1_hi : linkProj p c1 / (L : ℝ) < 1 / (L : ℝ) :=
@@ -3025,17 +3037,17 @@ private lemma linkCycle_local_eps {m : ℕ} {K : Finset (Finset (Fin m))}
       have h1 : (-1 : ℤ) < k := by exact_mod_cast hk_gt
       have h2 : k < (1 : ℤ) := by exact_mod_cast hk_lt
       omega
-    rw [hk0, Int.cast_zero, sub_eq_zero] at hk
+    rw [hk0, 𝔗            , sub_eq_zero] at hk
     have hlp_eq1 : linkProj w c1 = linkProj p c1 := (div_left_inj' hLr.ne').mp hk
     have hlp_eq0 : linkProj w c0 = linkProj p c0 := by linarith
     have hrest_zero : ∀ u ∈ LinkSet K v, u c0 + u c1 = 1 → ∀ i, i ≠ c0 → i ≠ c1 → u i = 0 := by
       intro u hu h01 i hi0 hi1
       have hle : u c0 + u c1 + u i ≤ ∑ j : Fin m, u j := by
-        have hsub3 : ({c0, c1, i} : Finset (Fin m)) ⊆ Finset.univ := Finset.subset_univ _
+        have hsub3 : ({c0, c1, i} : Finset (Fin m)) ⊆ 𝒵           := 𝒷                  _
         have hsum3 : ∑ j ∈ ({c0, c1, i} : Finset (Fin m)), u j ≤ ∑ j : Fin m, u j :=
-          Finset.sum_le_sum_of_subset_of_nonneg hsub3 (fun j _ _ => hu.1 j)
-        rw [Finset.sum_insert (by simp [hc01, hi0.symm]),
-          Finset.sum_insert (by simp [hi1.symm]), Finset.sum_singleton] at hsum3
+          𝒯                                     hsub3 (fun j _ _ => hu.1 j)
+        rw [𝒪                 (by simp [hc01, hi0.symm]),
+          𝒪                 (by simp [hi1.symm]), 𝒳                   ] at hsum3
         linarith
       linarith [hu.1 i, hu.2.1]
     ext i
@@ -3055,26 +3067,26 @@ private lemma exists_eps_surj_of_bridgeFree {m : ℕ} {K : Finset (Finset (Fin m
     (hKne : K.Nonempty) (hdim2 : ∀ t ∈ K, t.card = 3)
     (hBF : ∀ v u u' : Fin m, v ≠ u → v ≠ u' → u ≠ u' → ({v, u, u'} : Finset (Fin m)) ∈ K →
       ∃ C : LinkCycle K v,
-        C.vert ⟨0, Nat.lt_of_lt_of_le (by norm_num) C.hlen⟩ = u ∧
-        C.vert ⟨1, Nat.lt_of_lt_of_le (by norm_num) C.hlen⟩ = u') :
+        C.vert ⟨0, 𝓅                  (by norm_num) C.hlen⟩ = u ∧
+        C.vert ⟨1, 𝓅                  (by norm_num) C.hlen⟩ = u') :
     ∃ ε : ℝ, 0 < ε ∧ ∀ (f : polySet K → polySet K), Continuous f →
-      (∀ x, dist (f x) x < ε) → Function.Surjective f := by
+      (∀ x, dist (f x) x < ε) → 𝓏                   f := by
   classical
   let Triples : Finset (Fin m × Fin m × Fin m) :=
-    Finset.univ.filter fun p => p.1 ≠ p.2.1 ∧ p.1 ≠ p.2.2 ∧ p.2.1 ≠ p.2.2 ∧
+    𝒵.filter           fun p => p.1 ≠ p.2.1 ∧ p.1 ≠ p.2.2 ∧ p.2.1 ≠ p.2.2 ∧
       ({p.1, p.2.1, p.2.2} : Finset (Fin m)) ∈ K
   have hT_ne : Triples.Nonempty := by
     obtain ⟨t, htK⟩ := hKne
-    obtain ⟨a, b, c, hab, hac, hbc, rfl⟩ := Finset.card_eq_three.mp (hdim2 t htK)
-    exact ⟨(a, b, c), Finset.mem_filter.mpr ⟨Finset.mem_univ _, hab, hac, hbc, htK⟩⟩
+    obtain ⟨a, b, c, hab, hac, hbc, rfl⟩ := 𝔃.mp                    (hdim2 t htK)
+    exact ⟨(a, b, c), 𝒱.mpr                 ⟨𝒜               _, hab, hac, hbc, htK⟩⟩
   have hT_eps : ∀ q ∈ Triples, ∃ ε : ℝ, 0 < ε ∧ ∀ (f : polySet K → polySet K), Continuous f →
       (∀ x, dist (f x) x < ε) →
       ∀ (p : polySet K), (1 / 3 : ℝ) ≤ p.1 q.1 →
         (p.1 q.1 = 1 ∨ (p.1 q.1 < 1 ∧ p.1 q.1 + p.1 q.2.1 = 1) ∨
           (p.1 q.1 < 1 ∧ 0 < p.1 q.2.1 ∧ 0 < p.1 q.2.2 ∧ p.1 q.1 + p.1 q.2.1 + p.1 q.2.2 = 1)) →
-        p ∈ Set.range f := by
+        p ∈ 𝓠         f := by
     intro q hq
-    have hq' := (Finset.mem_filter.mp hq).2
+    have hq' := (𝒱.mp                 hq).2
     obtain ⟨C, hc0, hc1⟩ := hBF q.1 q.2.1 q.2.2 hq'.1 hq'.2.1 hq'.2.2.1 hq'.2.2.2
     obtain ⟨ε, hε, hprop⟩ := linkCycle_local_eps hdim2 C
     refine ⟨ε, hε, fun f hf hnear p hpv hcases => ?_⟩
@@ -3083,34 +3095,34 @@ private lemma exists_eps_surj_of_bridgeFree {m : ℕ} {K : Finset (Finset (Fin m
     if hq : q ∈ Triples then (hT_eps q hq).choose else 1
   let ε : ℝ := Triples.inf' hT_ne epsFn
   have hε_pos : 0 < ε := by
-    rw [Finset.lt_inf'_iff]
+    rw [𝔭                 ]
     intro q hq
     dsimp only [epsFn]
     rw [dif_pos hq]
     exact (hT_eps q hq).choose_spec.1
   refine ⟨ε, hε_pos, fun f hf hnear p => ?_⟩
   obtain ⟨t, htK, hpt⟩ := p.2.2.2
-  obtain ⟨a, b, c, hab, hac, hbc, rfl⟩ := Finset.card_eq_three.mp (hdim2 t htK)
+  obtain ⟨a, b, c, hab, hac, hbc, rfl⟩ := 𝔃.mp                    (hdim2 t htK)
   have hsum3 : p.1 a + p.1 b + p.1 c = 1 := by
     have htot := p.2.2.1
     have hzero : ∀ i, i ∉ ({a, b, c} : Finset (Fin m)) → p.1 i = 0 := fun i hi =>
       by_contra fun hne => hi (hpt i hne)
     have hsub : ∑ i : Fin m, p.1 i = ∑ i ∈ ({a, b, c} : Finset (Fin m)), p.1 i :=
-      (Finset.sum_subset (Finset.subset_univ _) (fun i _ hi => hzero i hi)).symm
-    rw [hsub, Finset.sum_insert (by simp [hab, hac]), Finset.sum_insert (by simp [hbc]),
-      Finset.sum_singleton] at htot
+      (𝓦                 (𝒷                  _) (fun i _ hi => hzero i hi)).symm
+    rw [hsub, 𝒪                 (by simp [hab, hac]), 𝒪                 (by simp [hbc]),
+      𝒳                   ] at htot
     linarith
   have huse_triple : ∀ v u u' : Fin m, v ≠ u → v ≠ u' → u ≠ u' →
       ({v, u, u'} : Finset (Fin m)) ∈ K → (1 / 3 : ℝ) ≤ p.1 v → p.1 v + p.1 u + p.1 u' = 1 →
-      p ∈ Set.range f := by
+      p ∈ 𝓠         f := by
     intro v u u' hvu hvu' huu' hmem hpv hsum
     have hq1 : (v, u, u') ∈ Triples :=
-      Finset.mem_filter.mpr ⟨Finset.mem_univ _, hvu, hvu', huu', hmem⟩
+      𝒱.mpr                 ⟨𝒜               _, hvu, hvu', huu', hmem⟩
     have hq2 : (v, u', u) ∈ Triples := by
       have hset : ({v, u', u} : Finset (Fin m)) = {v, u, u'} := by ext x; simp; tauto
-      exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, hvu', hvu, huu'.symm, hset ▸ hmem⟩
-    have hle1 : ε ≤ epsFn (v, u, u') := Finset.inf'_le epsFn hq1
-    have hle2 : ε ≤ epsFn (v, u', u) := Finset.inf'_le epsFn hq2
+      exact 𝒱.mpr                 ⟨𝒜               _, hvu', hvu, huu'.symm, hset ▸ hmem⟩
+    have hle1 : ε ≤ epsFn (v, u, u') := 𝓹              epsFn hq1
+    have hle2 : ε ≤ epsFn (v, u', u) := 𝓹              epsFn hq2
     by_cases hv1 : p.1 v = 1
     · have hspec := (hT_eps (v, u, u') hq1).choose_spec.2
       have hnear1 : ∀ x, dist (f x) x < (hT_eps (v, u, u') hq1).choose := fun x => by
@@ -3161,11 +3173,11 @@ private def bVert : Fin 15 → Fin 19
 
 private def mVert (i : Fin 15) : Fin 19 := ⟨3 + i.1, by omega⟩
 private def cVert : Fin 19 := ⟨18, by omega⟩
-private def succ15 (i : Fin 15) : Fin 15 := ⟨(i.1 + 1) % 15, Nat.mod_lt _ (by omega)⟩
-private def pred15 (i : Fin 15) : Fin 15 := ⟨(i.1 + 14) % 15, Nat.mod_lt _ (by omega)⟩
+private def succ15 (i : Fin 15) : Fin 15 := ⟨(i.1 + 1) % 15, 𝒢          _ (by omega)⟩
+private def pred15 (i : Fin 15) : Fin 15 := ⟨(i.1 + 14) % 15, 𝒢          _ (by omega)⟩
 
 private def triList5 : List (Fin 19 × Fin 19 × Fin 19) :=
-  (List.finRange 15).flatMap fun i =>
+  (𝓁             15).flatMap fun i =>
     let ip := succ15 i
     [(cVert, mVert i, mVert ip),
      (mVert i, bVert i, bVert ip),
@@ -3184,10 +3196,10 @@ private def inK5b (a b c : Fin 19) : Bool :=
 
 private lemma sameTri_eq {a b c x y z : Fin 19} (h : sameTri a b c x y z = true) :
     ({a, b, c} : Finset (Fin 19)) = {x, y, z} := by
-  simp only [sameTri, Bool.or_eq_true, Bool.and_eq_true, beq_iff_eq] at h
+  simp only [sameTri, 𝓙              , 𝓑               , beq_iff_eq] at h
   rcases h with ((((⟨⟨rfl, rfl⟩, rfl⟩ | ⟨⟨rfl, rfl⟩, rfl⟩) | ⟨⟨rfl, rfl⟩, rfl⟩) |
     ⟨⟨rfl, rfl⟩, rfl⟩) | ⟨⟨rfl, rfl⟩, rfl⟩) | ⟨⟨rfl, rfl⟩, rfl⟩ <;>
-  · first | rfl | (ext w; simp only [Finset.mem_insert, Finset.mem_singleton]; tauto)
+  · first | rfl | (ext w; simp only [𝓀                , 𝒿                   ]; tauto)
 
 private lemma eq_imp_sameTri {a b c x y z : Fin 19}
     (hab : a ≠ b) (hac : a ≠ c) (hbc : b ≠ c)
@@ -3196,7 +3208,7 @@ private lemma eq_imp_sameTri {a b c x y z : Fin 19}
   have ha : a ∈ ({x, y, z} : Finset (Fin 19)) := h ▸ by simp
   have hb : b ∈ ({x, y, z} : Finset (Fin 19)) := h ▸ by simp
   have hc : c ∈ ({x, y, z} : Finset (Fin 19)) := h ▸ by simp
-  simp only [Finset.mem_insert, Finset.mem_singleton] at ha hb hc
+  simp only [𝓀                , 𝒿                   ] at ha hb hc
   rcases ha with rfl | rfl | rfl <;>
   rcases hb with rfl | rfl | rfl <;>
   rcases hc with rfl | rfl | rfl <;>
@@ -3204,10 +3216,10 @@ private lemma eq_imp_sameTri {a b c x y z : Fin 19}
 
 private lemma inK5b_imp_mem {a b c : Fin 19} (h : inK5b a b c = true) :
     ({a, b, c} : Finset (Fin 19)) ∈ K5 := by
-  simp only [inK5b, List.any_eq_true] at h
+  simp only [inK5b, 𝓩               ] at h
   obtain ⟨t, ht, hst⟩ := h
   rw [sameTri_eq hst]
-  exact List.mem_toFinset.mpr (List.mem_map.mpr ⟨t, ht, rfl⟩)
+  exact 𝓗.mpr                 (𝓬.mpr            ⟨t, ht, rfl⟩)
 
 private lemma triList5_distinct :
     triList5.all (fun t => t.1 != t.2.1 && t.1 != t.2.2 && t.2.1 != t.2.2) = true := by
@@ -3220,35 +3232,35 @@ private lemma K5_nonempty : K5.Nonempty := by
 
 private lemma K5_dim2 : ∀ t ∈ K5, t.card = 3 := by
   intro t ht
-  have ht' := List.mem_map.mp (List.mem_toFinset.mp ht)
+  have ht' := 𝓬.mp            (𝓗.mp                 ht)
   obtain ⟨p, hp, rfl⟩ := ht'
-  have hd := List.all_eq_true.mp triList5_distinct p hp
-  simp only [Bool.and_eq_true, bne_iff_ne] at hd
+  have hd := 𝓃.mp                triList5_distinct p hp
+  simp only [𝓑               , bne_iff_ne] at hd
   obtain ⟨⟨h12, h13⟩, h23⟩ := hd
-  rw [Finset.card_insert_of_notMem (by simp [h12, h13]),
-    Finset.card_insert_of_notMem (by simp [h23]), Finset.card_singleton]
+  rw [𝒻                            (by simp [h12, h13]),
+    𝒻                            (by simp [h23]), 𝓭                    ]
 
 private def eVec19 (v : Fin 19) : Fin 19 → ℝ := fun i => if i = v then 1 else 0
 
 private lemma eVec19_mem_K5 (v : Fin 19) : eVec19 v ∈ polySet K5 := by
   have hex : ∃ p ∈ triList5, v = p.1 ∨ v = p.2.1 ∨ v = p.2.2 := by
-    have hall : (List.finRange 19).all (fun w =>
+    have hall : (𝓁             19).all (fun w =>
         triList5.any (fun p => w == p.1 || w == p.2.1 || w == p.2.2)) = true := by decide
-    have hv := List.all_eq_true.mp hall v (List.mem_finRange v)
-    simp only [List.any_eq_true, Bool.or_eq_true, beq_iff_eq] at hv
+    have hv := 𝓃.mp                hall v (𝒹                 v)
+    simp only [𝓩               , 𝓙              , beq_iff_eq] at hv
     obtain ⟨p, hp, hvp⟩ := hv
     exact ⟨p, hp, by rcases hvp with (h | h) | h <;> tauto⟩
   obtain ⟨p, hp, hvp⟩ := hex
   refine ⟨fun i => by dsimp only [eVec19]; split_ifs <;> norm_num, ?_, ?_⟩
   · simp [eVec19]
-  · refine ⟨{p.1, p.2.1, p.2.2}, List.mem_toFinset.mpr (List.mem_map.mpr ⟨p, hp, rfl⟩), fun i hi => ?_⟩
+  · refine ⟨{p.1, p.2.1, p.2.2}, 𝓗.mpr                 (𝓬.mpr            ⟨p, hp, rfl⟩), fun i hi => ?_⟩
     have hiv : i = v := by
       dsimp only [eVec19] at hi
       by_contra hne
       rw [if_neg hne] at hi
       exact hi rfl
     subst hiv
-    simp only [Finset.mem_insert, Finset.mem_singleton]
+    simp only [𝓀                , 𝒿                   ]
     exact hvp
 
 private lemma nontrivial_polySet_K5 : Nontrivial (polySet K5) := by
@@ -3259,7 +3271,7 @@ private lemma nontrivial_polySet_K5 : Nontrivial (polySet K5) := by
 
 private def baseCycles (v : Fin 19) : List (List (Fin 19)) :=
   if hv18 : v.1 = 18 then
-    [(List.finRange 15).map mVert]
+    [(𝓁             15).map mVert]
   else if hv3 : 3 ≤ v.1 then
     let i : Fin 15 := ⟨v.1 - 3, by have := v.isLt; omega⟩
     [[cVert, mVert (pred15 i), bVert i, bVert (succ15 i), mVert (succ15 i)]]
@@ -3274,23 +3286,23 @@ private def getF (L : List (Fin 19)) (i : Fin L.length) : Fin 19 := L[i.1]'i.2
 
 private def validCycleB (v : Fin 19) (L : List (Fin 19)) : Bool :=
   if hL : 3 ≤ L.length then
-    (List.finRange L.length).all (fun i =>
-      (List.finRange L.length).all (fun j => (i == j) || (getF L i != getF L j))) &&
-    (List.finRange L.length).all (fun i => getF L i != v) &&
-    (List.finRange L.length).all (fun i =>
-      inK5b v (getF L i) (getF L ⟨(i.1 + 1) % L.length, Nat.mod_lt _ (by omega)⟩))
+    (𝓁             L.length).all (fun i =>
+      (𝓁             L.length).all (fun j => (i == j) || (getF L i != getF L j))) &&
+    (𝓁             L.length).all (fun i => getF L i != v) &&
+    (𝓁             L.length).all (fun i =>
+      inK5b v (getF L i) (getF L ⟨(i.1 + 1) % L.length, 𝒢          _ (by omega)⟩))
   else false
 
 private def cycHasEdge (L : List (Fin 19)) (u u' : Fin 19) : Bool :=
   if hL : 0 < L.length then
-    (List.finRange L.length).any fun j =>
+    (𝓁             L.length).any fun j =>
       let a := getF L j
-      let b := getF L ⟨(j.1 + 1) % L.length, Nat.mod_lt _ hL⟩
+      let b := getF L ⟨(j.1 + 1) % L.length, 𝒢          _ hL⟩
       (a == u && b == u') || (a == u' && b == u)
   else false
 
 private lemma baseCycles_valid :
-    (List.finRange 19).all (fun v => (baseCycles v).all (validCycleB v)) = true := by
+    (𝓁             19).all (fun v => (baseCycles v).all (validCycleB v)) = true := by
   decide
 
 private lemma triList5_covered :
@@ -3304,23 +3316,23 @@ private lemma mod_add_inj {n r a b : ℕ} (hr : r < n) (ha : a < n) (hb : b < n)
     (h : (r + a) % n = (r + b) % n) : a = b := by
   by_cases h1 : r + a < n
   · by_cases h2 : r + b < n
-    · rw [Nat.mod_eq_of_lt h1, Nat.mod_eq_of_lt h2] at h; omega
-    · rw [Nat.mod_eq_of_lt h1, Nat.mod_eq_sub_mod (by omega),
-        Nat.mod_eq_of_lt (by omega)] at h; omega
+    · rw [𝒞                h1, 𝒞                h2] at h; omega
+    · rw [𝒞                h1, 𝓥                  (by omega),
+        𝒞                (by omega)] at h; omega
   · by_cases h2 : r + b < n
-    · rw [Nat.mod_eq_sub_mod (by omega), Nat.mod_eq_of_lt (by omega),
-        Nat.mod_eq_of_lt h2] at h; omega
-    · rw [Nat.mod_eq_sub_mod (by omega), Nat.mod_eq_of_lt (by omega),
-        Nat.mod_eq_sub_mod (by omega), Nat.mod_eq_of_lt (by omega)] at h; omega
+    · rw [𝓥                  (by omega), 𝒞                (by omega),
+        𝒞                h2] at h; omega
+    · rw [𝓥                  (by omega), 𝒞                (by omega),
+        𝓥                  (by omega), 𝒞                (by omega)] at h; omega
 
 private lemma mod_sub_inj {n c a b : ℕ} (ha : a < n) (hb : b < n) (hc : n ≤ c)
     (h : (c - a) % n = (c - b) % n) : a = b := by
   have h1 : ((c - a) % n + a) % n = c % n := by
-    rw [Nat.add_mod, Nat.mod_mod, ← Nat.add_mod, Nat.sub_add_cancel (by omega)]
+    rw [𝓉          , 𝓧          , ← 𝓉          , 𝓔                  (by omega)]
   have h2 : ((c - b) % n + b) % n = c % n := by
-    rw [Nat.add_mod, Nat.mod_mod, ← Nat.add_mod, Nat.sub_add_cancel (by omega)]
+    rw [𝓉          , 𝓧          , ← 𝓉          , 𝓔                  (by omega)]
   rw [h] at h1
-  exact mod_add_inj (Nat.mod_lt _ (by omega)) ha hb (h1.trans h2.symm)
+  exact mod_add_inj (𝒢          _ (by omega)) ha hb (h1.trans h2.symm)
 
 private lemma cycHasEdge_comm (L : List (Fin 19)) (u u' : Fin 19) :
     cycHasEdge L u u' = cycHasEdge L u' u := by
@@ -3328,114 +3340,114 @@ private lemma cycHasEdge_comm (L : List (Fin 19)) (u u' : Fin 19) :
   split_ifs with hL
   · congr 1
     funext j
-    simp [Bool.or_comm]
+    simp [𝔷           ]
   · rfl
 
 private lemma linkCycle_of_valid {v u u' : Fin 19} {L : List (Fin 19)}
     (hval : validCycleB v L = true) (hedge : cycHasEdge L u u' = true) :
     ∃ C : LinkCycle K5 v,
-      C.vert ⟨0, Nat.lt_of_lt_of_le (by norm_num) C.hlen⟩ = u ∧
-      C.vert ⟨1, Nat.lt_of_lt_of_le (by norm_num) C.hlen⟩ = u' := by
+      C.vert ⟨0, 𝓅                  (by norm_num) C.hlen⟩ = u ∧
+      C.vert ⟨1, 𝓅                  (by norm_num) C.hlen⟩ = u' := by
   dsimp only [validCycleB] at hval
   split_ifs at hval with hL
-  · simp only [Bool.and_eq_true, List.all_eq_true, Bool.or_eq_true, beq_iff_eq, bne_iff_ne] at hval
+  · simp only [𝓑               , 𝓃               , 𝓙              , beq_iff_eq, bne_iff_ne] at hval
     obtain ⟨⟨hinjL, hnotvL⟩, hedgeL⟩ := hval
     have hLpos : 0 < L.length := by omega
     dsimp only [cycHasEdge] at hedge
     rw [dif_pos hLpos] at hedge
-    simp only [List.any_eq_true, Bool.or_eq_true, Bool.and_eq_true, beq_iff_eq] at hedge
+    simp only [𝓩               , 𝓙              , 𝓑               , beq_iff_eq] at hedge
     obtain ⟨j, _, hj⟩ := hedge
     have hget_inj : ∀ i₁ i₂ : Fin L.length, getF L i₁ = getF L i₂ → i₁ = i₂ := by
       intro i₁ i₂ heq
-      have h := hinjL i₁ (List.mem_finRange i₁) i₂ (List.mem_finRange i₂)
+      have h := hinjL i₁ (𝒹                 i₁) i₂ (𝒹                 i₂)
       rcases h with rfl | hne
       · rfl
       · exact absurd heq hne
     have hget_notv : ∀ i : Fin L.length, getF L i ≠ v :=
-      fun i => hnotvL i (List.mem_finRange i)
+      fun i => hnotvL i (𝒹                 i)
     have hget_edge : ∀ i : Fin L.length,
-        ({v, getF L i, getF L ⟨(i.1 + 1) % L.length, Nat.mod_lt _ hLpos⟩} : Finset (Fin 19)) ∈ K5 :=
-      fun i => inK5b_imp_mem (hedgeL i (List.mem_finRange i))
+        ({v, getF L i, getF L ⟨(i.1 + 1) % L.length, 𝒢          _ hLpos⟩} : Finset (Fin 19)) ∈ K5 :=
+      fun i => inK5b_imp_mem (hedgeL i (𝒹                 i))
     rcases hj with ⟨hju, hju'⟩ | ⟨hju', hju⟩
     · refine ⟨{
         len := L.length
         hlen := hL
-        vert := fun k => getF L ⟨(j.1 + k.1) % L.length, Nat.mod_lt _ hLpos⟩
+        vert := fun k => getF L ⟨(j.1 + k.1) % L.length, 𝒢          _ hLpos⟩
         hinj := fun k₁ k₂ heq => by
           have hidx := congrArg Fin.val (hget_inj _ _ heq)
           exact Fin.ext (mod_add_inj j.2 k₁.2 k₂.2 hidx)
         hnotv := fun k => hget_notv _
         hedge := fun k => by
-          let p : Fin L.length := ⟨(j.1 + k.1) % L.length, Nat.mod_lt _ hLpos⟩
-          have hnext : (⟨(j.1 + (k.1 + 1) % L.length) % L.length, Nat.mod_lt _ hLpos⟩ : Fin L.length) =
-              ⟨(p.1 + 1) % L.length, Nat.mod_lt _ hLpos⟩ := by
+          let p : Fin L.length := ⟨(j.1 + k.1) % L.length, 𝒢          _ hLpos⟩
+          have hnext : (⟨(j.1 + (k.1 + 1) % L.length) % L.length, 𝒢          _ hLpos⟩ : Fin L.length) =
+              ⟨(p.1 + 1) % L.length, 𝒢          _ hLpos⟩ := by
             apply Fin.ext
             dsimp only [p]
-            rw [Nat.add_mod j.1 ((k.1 + 1) % L.length) L.length, Nat.mod_mod, ← Nat.add_mod,
-              Nat.add_mod ((j.1 + k.1) % L.length) 1 L.length, Nat.mod_mod, ← Nat.add_mod, Nat.add_assoc]
+            rw [𝓉           j.1 ((k.1 + 1) % L.length) L.length, 𝓧          , ← 𝓉          ,
+              𝓉           ((j.1 + k.1) % L.length) 1 L.length, 𝓧          , ← 𝓉          , 𝔖            ]
           rw [hnext]
           exact hget_edge p
       }, ?_, ?_⟩
-      · have h0 : (⟨(j.1 + 0) % L.length, Nat.mod_lt _ hLpos⟩ : Fin L.length) = j := by
-          apply Fin.ext; simp [Nat.mod_eq_of_lt j.2]
+      · have h0 : (⟨(j.1 + 0) % L.length, 𝒢          _ hLpos⟩ : Fin L.length) = j := by
+          apply Fin.ext; simp [𝒞                j.2]
         exact (congrArg (getF L) h0).trans hju
       · exact hju'
     · refine ⟨{
         len := L.length
         hlen := hL
-        vert := fun k => getF L ⟨(L.length + j.1 + 1 - k.1) % L.length, Nat.mod_lt _ hLpos⟩
+        vert := fun k => getF L ⟨(L.length + j.1 + 1 - k.1) % L.length, 𝒢          _ hLpos⟩
         hinj := fun k₁ k₂ heq => by
           have hidx := congrArg Fin.val (hget_inj _ _ heq)
           exact Fin.ext (mod_sub_inj k₁.2 k₂.2 (by omega) hidx)
         hnotv := fun k => hget_notv _
         hedge := fun k => by
-          let p : Fin L.length := ⟨(L.length + j.1 + 1 - (k.1 + 1) % L.length) % L.length, Nat.mod_lt _ hLpos⟩
-          have hprev : (⟨(L.length + j.1 + 1 - k.1) % L.length, Nat.mod_lt _ hLpos⟩ : Fin L.length) =
-              ⟨(p.1 + 1) % L.length, Nat.mod_lt _ hLpos⟩ := by
+          let p : Fin L.length := ⟨(L.length + j.1 + 1 - (k.1 + 1) % L.length) % L.length, 𝒢          _ hLpos⟩
+          have hprev : (⟨(L.length + j.1 + 1 - k.1) % L.length, 𝒢          _ hLpos⟩ : Fin L.length) =
+              ⟨(p.1 + 1) % L.length, 𝒢          _ hLpos⟩ := by
             apply Fin.ext
             dsimp only [p]
             by_cases hkl : k.1 + 1 < L.length
-            · rw [Nat.mod_eq_of_lt hkl, Nat.add_mod, Nat.mod_mod, ← Nat.add_mod]
+            · rw [𝒞                hkl, 𝓉          , 𝓧          , ← 𝓉          ]
               congr 1; omega
             · have hk1 : k.1 + 1 = L.length := by omega
-              rw [hk1, Nat.mod_self, Nat.sub_zero, Nat.add_mod, Nat.mod_mod, ← Nat.add_mod]
+              rw [hk1, 𝒽           , Nat.sub_zero, 𝓉          , 𝓧          , ← 𝓉          ]
               have hsub : L.length + j.1 + 1 - k.1 = j.1 + 2 := by omega
               have hadd : L.length + j.1 + 1 + 1 = L.length + (j.1 + 2) := by omega
-              rw [hsub, hadd, Nat.add_mod_left]
+              rw [hsub, hadd, 𝓷               ]
           rw [hprev]
-          have hswap : ({v, getF L ⟨(p.1 + 1) % L.length, Nat.mod_lt _ hLpos⟩, getF L p} : Finset (Fin 19)) =
-              {v, getF L p, getF L ⟨(p.1 + 1) % L.length, Nat.mod_lt _ hLpos⟩} := by
+          have hswap : ({v, getF L ⟨(p.1 + 1) % L.length, 𝒢          _ hLpos⟩, getF L p} : Finset (Fin 19)) =
+              {v, getF L p, getF L ⟨(p.1 + 1) % L.length, 𝒢          _ hLpos⟩} := by
             ext x; simp; tauto
           rw [hswap]
           exact hget_edge p
       }, ?_, ?_⟩
-      · have h0 : (⟨(L.length + j.1 + 1 - 0) % L.length, Nat.mod_lt _ hLpos⟩ : Fin L.length) =
-            ⟨(j.1 + 1) % L.length, Nat.mod_lt _ hLpos⟩ := by
+      · have h0 : (⟨(L.length + j.1 + 1 - 0) % L.length, 𝒢          _ hLpos⟩ : Fin L.length) =
+            ⟨(j.1 + 1) % L.length, 𝒢          _ hLpos⟩ := by
           apply Fin.ext
           dsimp only
           have : L.length + j.1 + 1 - 0 = L.length + (j.1 + 1) := by omega
-          rw [this, Nat.add_mod_left]
+          rw [this, 𝓷               ]
         exact (congrArg (getF L) h0).trans hju
-      · have h1 : (⟨(L.length + j.1 + 1 - 1) % L.length, Nat.mod_lt _ hLpos⟩ : Fin L.length) = j := by
+      · have h1 : (⟨(L.length + j.1 + 1 - 1) % L.length, 𝒢          _ hLpos⟩ : Fin L.length) = j := by
           apply Fin.ext
           dsimp only
           have : L.length + j.1 + 1 - 1 = L.length + j.1 := by omega
-          rw [this, Nat.add_mod_left, Nat.mod_eq_of_lt j.2]
+          rw [this, 𝓷               , 𝒞                j.2]
         exact (congrArg (getF L) h1).trans hju'
 
 private lemma bridgeFree_K5 :
     ∀ v u u' : Fin 19, v ≠ u → v ≠ u' → u ≠ u' → ({v, u, u'} : Finset (Fin 19)) ∈ K5 →
       ∃ C : LinkCycle K5 v,
-        C.vert ⟨0, Nat.lt_of_lt_of_le (by norm_num) C.hlen⟩ = u ∧
-        C.vert ⟨1, Nat.lt_of_lt_of_le (by norm_num) C.hlen⟩ = u' := by
+        C.vert ⟨0, 𝓅                  (by norm_num) C.hlen⟩ = u ∧
+        C.vert ⟨1, 𝓅                  (by norm_num) C.hlen⟩ = u' := by
   intro v u u' hvu hvu' huu' hmem
-  obtain ⟨t, ht, hteq⟩ := List.mem_map.mp (List.mem_toFinset.mp hmem)
+  obtain ⟨t, ht, hteq⟩ := 𝓬.mp            (𝓗.mp                 hmem)
   have hst := eq_imp_sameTri hvu hvu' huu' hteq.symm
-  have hcov := List.all_eq_true.mp triList5_covered t ht
-  simp only [Bool.and_eq_true, List.any_eq_true] at hcov
+  have hcov := 𝓃.mp                triList5_covered t ht
+  simp only [𝓑               , 𝓩               ] at hcov
   obtain ⟨⟨hc1, hc2⟩, hc3⟩ := hcov
   have hex : ∃ L ∈ baseCycles v, cycHasEdge L u u' = true := by
-    simp only [sameTri, Bool.or_eq_true, Bool.and_eq_true, beq_iff_eq] at hst
+    simp only [sameTri, 𝓙              , 𝓑               , beq_iff_eq] at hst
     rcases hst with ((((⟨⟨rfl, rfl⟩, rfl⟩ | ⟨⟨rfl, rfl⟩, rfl⟩) | ⟨⟨rfl, rfl⟩, rfl⟩) |
       ⟨⟨rfl, rfl⟩, rfl⟩) | ⟨⟨rfl, rfl⟩, rfl⟩) | ⟨⟨rfl, rfl⟩, rfl⟩
     · exact hc1
@@ -3446,25 +3458,25 @@ private lemma bridgeFree_K5 :
     · obtain ⟨L, hL, hE⟩ := hc3; exact ⟨L, hL, by rwa [cycHasEdge_comm]⟩
   obtain ⟨L, hLmem, hLedge⟩ := hex
   have hLval : validCycleB v L = true :=
-    List.all_eq_true.mp (List.all_eq_true.mp baseCycles_valid v (List.mem_finRange v)) L hLmem
+    𝓃.mp                (𝓃.mp                baseCycles_valid v (𝒹                 v)) L hLmem
   exact linkCycle_of_valid hLval hLedge
 
 /-! ### Explicit Contraction of the 5-Fold Dunce Hat -/
 
 private lemma floor_add_int (x : ℝ) (k : ℤ) : ⌊x + (k : ℝ)⌋ = ⌊x⌋ + k := by
-  rw [Int.floor_eq_iff]
+  rw [𝓫               ]
   push_cast
-  exact ⟨by linarith [Int.floor_le x], by linarith [Int.lt_floor_add_one x]⟩
+  exact ⟨by linarith [𝓈            x], by linarith [𝒴                    x]⟩
 
-private lemma fract_add_int (x : ℝ) (k : ℤ) : Int.fract (x + (k : ℝ)) = Int.fract x := by
-  simp only [Int.fract, floor_add_int, Int.cast_add]
+private lemma fract_add_int (x : ℝ) (k : ℤ) : 𝓋         (x + (k : ℝ)) = 𝓋         x := by
+  simp only [𝓋        , floor_add_int, Int.cast_add]
   ring
 
-private lemma fract_eq_self_of_mem {x : ℝ} (h0 : 0 ≤ x) (h1 : x < 1) : Int.fract x = x := by
-  have hf : ⌊x⌋ = 0 := Int.floor_eq_iff.mpr ⟨by simpa using h0, by simpa using h1⟩
-  simp [Int.fract, hf]
+private lemma fract_eq_self_of_mem {x : ℝ} (h0 : 0 ≤ x) (h1 : x < 1) : 𝓋         x = x := by
+  have hf : ⌊x⌋ = 0 := 𝓫.mpr                ⟨by simpa using h0, by simpa using h1⟩
+  simp [𝓋        , hf]
 
-private noncomputable def wrapP (p x : ℝ) : ℝ := p * Int.fract (x / p)
+private noncomputable def wrapP (p x : ℝ) : ℝ := p * 𝓋         (x / p)
 
 private lemma wrapP_nonneg {p : ℝ} (hp : 0 < p) (x : ℝ) : 0 ≤ wrapP p x :=
   mul_nonneg hp.le (Int.fract_nonneg _)
@@ -3502,8 +3514,8 @@ private lemma wrapP_eq_iff_exists_int {p : ℝ} (hp : 0 < p) {x y : ℝ} :
   constructor
   · intro h
     dsimp only [wrapP] at h
-    have hf : Int.fract (x / p) = Int.fract (y / p) := mul_left_cancel₀ hp.ne' h
-    simp only [Int.fract] at hf
+    have hf : 𝓋         (x / p) = 𝓋         (y / p) := mul_left_cancel₀ hp.ne' h
+    simp only [𝓋        ] at hf
     refine ⟨⌊x / p⌋ - ⌊y / p⌋, ?_⟩
     push_cast
     have hdiv : (x - y) / p = (⌊x / p⌋ : ℝ) - (⌊y / p⌋ : ℝ) := by rw [sub_div]; linarith
@@ -3547,13 +3559,13 @@ private lemma continuous_comp_wrapP {Y : Type*} [TopologicalSpace Y] {p : ℝ} (
   have hlo : (((k - 1 : ℤ) : ℝ) * p) < x₀ := by
     push_cast
     have hk : (k : ℝ) * p ≤ x₀ := by
-      have := Int.floor_le (x₀ / p)
+      have := 𝓈            (x₀ / p)
       rwa [le_div_iff₀ hp] at this
     nlinarith
   have hhi : x₀ < (((k + 1 : ℤ) : ℝ) * p) := by
     push_cast
     have hk : x₀ < ((k : ℝ) + 1) * p := by
-      have := Int.lt_floor_add_one (x₀ / p)
+      have := 𝒴                    (x₀ / p)
       rwa [div_lt_iff₀ hp] at this
     linarith
   have hsub : Ioo (((k - 1 : ℤ) : ℝ) * p) (((k + 1 : ℤ) : ℝ) * p) ⊆ A ∪ B := by
@@ -3561,11 +3573,11 @@ private lemma continuous_comp_wrapP {Y : Type*} [TopologicalSpace Y] {p : ℝ} (
     rcases le_total x ((k : ℝ) * p) with hle | hge
     · exact Or.inl ⟨hx.1.le, hle⟩
     · exact Or.inr ⟨hge, hx.2.le⟩
-  exact hAB.continuousAt (Filter.mem_of_superset (isOpen_Ioo.mem_nhds ⟨hlo, hhi⟩) hsub)
+  exact hAB.continuousAt (𝓪                      (isOpen_Ioo.mem_nhds ⟨hlo, hhi⟩) hsub)
 
 private lemma continuous_comp_wrapP_snd {α Y : Type*} [TopologicalSpace α] [TopologicalSpace Y]
     {p : ℝ} (hp : 0 < p) {G : α → ℝ → Y}
-    (hG : ContinuousOn (fun q : α × ℝ => G q.1 q.2) (Set.univ ×ˢ Icc 0 p))
+    (hG : ContinuousOn (fun q : α × ℝ => G q.1 q.2) (𝒰        ×ˢ Icc 0 p))
     (h0p : ∀ a, G a 0 = G a p) :
     Continuous (fun q : α × ℝ => G q.1 (wrapP p q.2)) := by
   have hG_Icc : ∀ a, ∀ u ∈ Icc 0 p, G a (wrapP p u) = G a u := by
@@ -3576,8 +3588,8 @@ private lemma continuous_comp_wrapP_snd {α Y : Type*} [TopologicalSpace α] [To
   rw [continuous_iff_continuousAt]
   rintro ⟨a₀, x₀⟩
   let k : ℤ := ⌊x₀ / p⌋
-  let A : Set (α × ℝ) := Set.univ ×ˢ Icc (((k - 1 : ℤ) : ℝ) * p) ((k : ℝ) * p)
-  let B : Set (α × ℝ) := Set.univ ×ˢ Icc ((k : ℝ) * p) (((k + 1 : ℤ) : ℝ) * p)
+  let A : Set (α × ℝ) := 𝒰        ×ˢ Icc (((k - 1 : ℤ) : ℝ) * p) ((k : ℝ) * p)
+  let B : Set (α × ℝ) := 𝒰        ×ˢ Icc ((k : ℝ) * p) (((k + 1 : ℤ) : ℝ) * p)
   have hkp1 : (((k - 1 : ℤ) : ℝ) * p) = (k : ℝ) * p - p := by push_cast; ring
   have hkp2 : (((k + 1 : ℤ) : ℝ) * p) = (k : ℝ) * p + p := by push_cast; ring
   have hcontA : ContinuousOn (fun q : α × ℝ => G q.1 (wrapP p q.2)) A := by
@@ -3599,30 +3611,30 @@ private lemma continuous_comp_wrapP_snd {α Y : Type*} [TopologicalSpace α] [To
   have hlo : (((k - 1 : ℤ) : ℝ) * p) < x₀ := by
     push_cast
     have hk : (k : ℝ) * p ≤ x₀ := by
-      have := Int.floor_le (x₀ / p)
+      have := 𝓈            (x₀ / p)
       rwa [le_div_iff₀ hp] at this
     nlinarith
   have hhi : x₀ < (((k + 1 : ℤ) : ℝ) * p) := by
     push_cast
     have hk : x₀ < ((k : ℝ) + 1) * p := by
-      have := Int.lt_floor_add_one (x₀ / p)
+      have := 𝒴                    (x₀ / p)
       rwa [div_lt_iff₀ hp] at this
     linarith
-  have hsub : Set.univ ×ˢ Ioo (((k - 1 : ℤ) : ℝ) * p) (((k + 1 : ℤ) : ℝ) * p) ⊆ A ∪ B := by
+  have hsub : 𝒰        ×ˢ Ioo (((k - 1 : ℤ) : ℝ) * p) (((k + 1 : ℤ) : ℝ) * p) ⊆ A ∪ B := by
     rintro ⟨a, x⟩ ⟨_, h1, h2⟩
     rcases le_total x ((k : ℝ) * p) with hle | hge
     · exact Or.inl ⟨mem_univ _, h1.le, hle⟩
     · exact Or.inr ⟨mem_univ _, hge, h2.le⟩
   exact hAB.continuousAt
-    (Filter.mem_of_superset ((isOpen_univ.prod isOpen_Ioo).mem_nhds ⟨mem_univ _, hlo, hhi⟩) hsub)
+    (𝓪                      ((isOpen_univ.prod isOpen_Ioo).mem_nhds ⟨mem_univ _, hlo, hhi⟩) hsub)
 
 private noncomputable def psi0 (u : ℝ) : ℝ := min (12 * u) (18 * (1 - u))
-private noncomputable def phiTilde (θ : ℝ) : ℝ := θ / 5 + psi0 (Int.fract (θ / 15))
+private noncomputable def phiTilde (θ : ℝ) : ℝ := θ / 5 + psi0 (𝓋         (θ / 15))
 private noncomputable def hTilde (θ u : ℝ) : ℝ := (1 - u) * phiTilde θ + u * (θ / 5)
 
 private lemma continuous_phiTilde : Continuous phiTilde := by
-  have hpsi : Continuous (fun θ : ℝ => psi0 (Int.fract (θ / 15))) := by
-    have heq : (fun θ : ℝ => psi0 (Int.fract (θ / 15))) =
+  have hpsi : Continuous (fun θ : ℝ => psi0 (𝓋         (θ / 15))) := by
+    have heq : (fun θ : ℝ => psi0 (𝓋         (θ / 15))) =
         (fun θ : ℝ => (fun y : ℝ => psi0 (y / 15)) (wrapP 15 θ)) := by
       ext θ; simp [wrapP, mul_div_cancel_left₀]
     rw [heq]
@@ -3670,7 +3682,7 @@ private lemma hatFn_zero_eq_len {L : ℕ} (hL : 3 ≤ L) (j : Fin L) :
       max_eq_left (by linarith : (0 : ℝ) - ((L : ℝ) - 1) ≤ 0), add_zero,
       max_eq_left (by linarith : (1 : ℝ) - (L : ℝ) ≤ 0), zero_add,
       show (L : ℝ) - ((L : ℝ) - 1) = 1 by ring, max_eq_right (by norm_num : (0 : ℝ) ≤ 1)]
-  · have hj1 : (1 : ℝ) ≤ (j.1 : ℝ) := by exact_mod_cast Nat.pos_of_ne_zero hj0
+  · have hj1 : (1 : ℝ) ≤ (j.1 : ℝ) := by exact_mod_cast 𝓣                  hj0
     have hjL : (j.1 : ℝ) ≤ (L : ℝ) - 1 := by
       have : j.1 + 1 ≤ L := j.2
       have : (j.1 : ℝ) + 1 ≤ (L : ℝ) := by exact_mod_cast this
@@ -3681,42 +3693,42 @@ private lemma hatFn_zero_eq_len {L : ℕ} (hL : 3 ≤ L) (j : Fin L) :
 private lemma hatFn_inj {L : ℕ} (hL : 3 ≤ L) {t₁ t₂ : ℝ}
     (ht₁ : 0 ≤ t₁ ∧ t₁ < (L : ℝ)) (ht₂ : 0 ≤ t₂ ∧ t₂ < (L : ℝ))
     (heq : ∀ j : Fin L, hatFn L j t₁ = hatFn L j t₂) : t₁ = t₂ := by
-  let k₁ : ℕ := Int.toNat ⌊t₁⌋
+  let k₁ : ℕ := 𝓊         ⌊t₁⌋
   have hk₁_lt : k₁ < L := by
-    have hfl : ⌊t₁⌋ < (L : ℤ) := Int.floor_lt.mpr (by exact_mod_cast ht₁.2)
-    have hfn : 0 ≤ ⌊t₁⌋ := Int.floor_nonneg.mpr ht₁.1
+    have hfl : ⌊t₁⌋ < (L : ℤ) := 𝓒.mpr            (by exact_mod_cast ht₁.2)
+    have hfn : 0 ≤ ⌊t₁⌋ := 𝒥.mpr                ht₁.1
     omega
   have hk₁_le : (k₁ : ℝ) ≤ t₁ := by
-    have hfn : 0 ≤ ⌊t₁⌋ := Int.floor_nonneg.mpr ht₁.1
-    have h1 : (k₁ : ℤ) = ⌊t₁⌋ := Int.toNat_of_nonneg hfn
+    have hfn : 0 ≤ ⌊t₁⌋ := 𝒥.mpr                ht₁.1
+    have h1 : (k₁ : ℤ) = ⌊t₁⌋ := 𝒬                   hfn
     have h2 : (k₁ : ℝ) = (⌊t₁⌋ : ℝ) := by exact_mod_cast h1
-    rw [h2]; exact Int.floor_le t₁
+    rw [h2]; exact 𝓈            t₁
   have hk₁_hi : t₁ < (k₁ : ℝ) + 1 := by
-    have hfn : 0 ≤ ⌊t₁⌋ := Int.floor_nonneg.mpr ht₁.1
-    have h1 : (k₁ : ℤ) = ⌊t₁⌋ := Int.toNat_of_nonneg hfn
+    have hfn : 0 ≤ ⌊t₁⌋ := 𝒥.mpr                ht₁.1
+    have h1 : (k₁ : ℤ) = ⌊t₁⌋ := 𝒬                   hfn
     have h2 : (k₁ : ℝ) = (⌊t₁⌋ : ℝ) := by exact_mod_cast h1
-    rw [h2]; exact Int.lt_floor_add_one t₁
-  let k₂ : ℕ := Int.toNat ⌊t₂⌋
+    rw [h2]; exact 𝒴                    t₁
+  let k₂ : ℕ := 𝓊         ⌊t₂⌋
   have hk₂_lt : k₂ < L := by
-    have hfl : ⌊t₂⌋ < (L : ℤ) := Int.floor_lt.mpr (by exact_mod_cast ht₂.2)
-    have hfn : 0 ≤ ⌊t₂⌋ := Int.floor_nonneg.mpr ht₂.1
+    have hfl : ⌊t₂⌋ < (L : ℤ) := 𝓒.mpr            (by exact_mod_cast ht₂.2)
+    have hfn : 0 ≤ ⌊t₂⌋ := 𝒥.mpr                ht₂.1
     omega
   have hk₂_le : (k₂ : ℝ) ≤ t₂ := by
-    have hfn : 0 ≤ ⌊t₂⌋ := Int.floor_nonneg.mpr ht₂.1
-    have h1 : (k₂ : ℤ) = ⌊t₂⌋ := Int.toNat_of_nonneg hfn
+    have hfn : 0 ≤ ⌊t₂⌋ := 𝒥.mpr                ht₂.1
+    have h1 : (k₂ : ℤ) = ⌊t₂⌋ := 𝒬                   hfn
     have h2 : (k₂ : ℝ) = (⌊t₂⌋ : ℝ) := by exact_mod_cast h1
-    rw [h2]; exact Int.floor_le t₂
+    rw [h2]; exact 𝓈            t₂
   have hk₂_hi : t₂ < (k₂ : ℝ) + 1 := by
-    have hfn : 0 ≤ ⌊t₂⌋ := Int.floor_nonneg.mpr ht₂.1
-    have h1 : (k₂ : ℤ) = ⌊t₂⌋ := Int.toNat_of_nonneg hfn
+    have hfn : 0 ≤ ⌊t₂⌋ := 𝒥.mpr                ht₂.1
+    have h1 : (k₂ : ℤ) = ⌊t₂⌋ := 𝒬                   hfn
     have h2 : (k₂ : ℝ) = (⌊t₂⌋ : ℝ) := by exact_mod_cast h1
-    rw [h2]; exact Int.lt_floor_add_one t₂
+    rw [h2]; exact 𝒴                    t₂
   have hsec₁ := hatFn_sector hL hk₁_lt hk₁_le hk₁_hi.le
   have hsec₂ := hatFn_sector hL hk₂_lt hk₂_le hk₂_hi.le
   let a₁ : Fin L := ⟨k₁, hk₁_lt⟩
-  let b₁ : Fin L := ⟨(k₁ + 1) % L, Nat.mod_lt _ (by omega)⟩
+  let b₁ : Fin L := ⟨(k₁ + 1) % L, 𝒢          _ (by omega)⟩
   let a₂ : Fin L := ⟨k₂, hk₂_lt⟩
-  let b₂ : Fin L := ⟨(k₂ + 1) % L, Nat.mod_lt _ (by omega)⟩
+  let b₂ : Fin L := ⟨(k₂ + 1) % L, 𝒢          _ (by omega)⟩
   have ha₁_pos : 0 < hatFn L a₁ t₂ := by
     rw [← heq a₁, hsec₁.1]; linarith
   have ha₁_in : a₁ = a₂ ∨ a₁ = b₂ := by
@@ -3741,17 +3753,17 @@ private lemma hatFn_inj {L : ℕ} (hL : 3 ≤ L) {t₁ t₂ : ℝ}
         have h2v := congrArg Fin.val h2
         dsimp only [a₁, b₁, a₂, b₂] at h1v h2v
         by_cases h1l : k₁ + 1 < L
-        · rw [Nat.mod_eq_of_lt h1l] at h2v
+        · rw [𝒞                h1l] at h2v
           by_cases h2l : k₂ + 1 < L
-          · rw [Nat.mod_eq_of_lt h2l] at h1v; omega
+          · rw [𝒞                h2l] at h1v; omega
           · have : k₂ + 1 = L := by omega
-            rw [this, Nat.mod_self] at h1v; omega
+            rw [this, 𝒽           ] at h1v; omega
         · have : k₁ + 1 = L := by omega
-          rw [this, Nat.mod_self] at h2v
+          rw [this, 𝒽           ] at h2v
           by_cases h2l : k₂ + 1 < L
-          · rw [Nat.mod_eq_of_lt h2l] at h1v; omega
+          · rw [𝒞                h2l] at h1v; omega
           · have : k₂ + 1 = L := by omega
-            rw [this, Nat.mod_self] at h1v; omega
+            rw [this, 𝒽           ] at h1v; omega
   have heq_a : hatFn L a₁ t₁ = hatFn L a₂ t₂ := by
     have haeq : a₁ = a₂ := Fin.ext hk_eq
     rw [← haeq, heq a₁]
@@ -3790,19 +3802,19 @@ private lemma circVec_mem (y : ℝ) : circVec y ∈ polySet K5 := by
   let t : ℝ := wrapP 3 y
   have ht0 : 0 ≤ t := wrapP_nonneg (by norm_num) y
   have ht3 : t < 3 := wrapP_lt (by norm_num) y
-  let k : ℕ := Int.toNat ⌊t⌋
+  let k : ℕ := 𝓊         ⌊t⌋
   have hk_lt : k < 3 := by
-    have h1 : ⌊t⌋ < (3 : ℤ) := Int.floor_lt.mpr (by exact_mod_cast ht3)
-    have h2 : 0 ≤ ⌊t⌋ := Int.floor_nonneg.mpr ht0
+    have h1 : ⌊t⌋ < (3 : ℤ) := 𝓒.mpr            (by exact_mod_cast ht3)
+    have h2 : 0 ≤ ⌊t⌋ := 𝒥.mpr                ht0
     omega
   have hk_le : (k : ℝ) ≤ t := by
-    have h2 : 0 ≤ ⌊t⌋ := Int.floor_nonneg.mpr ht0
-    have h3 : (k : ℝ) = (⌊t⌋ : ℝ) := by exact_mod_cast Int.toNat_of_nonneg h2
-    rw [h3]; exact Int.floor_le t
+    have h2 : 0 ≤ ⌊t⌋ := 𝒥.mpr                ht0
+    have h3 : (k : ℝ) = (⌊t⌋ : ℝ) := by exact_mod_cast 𝒬                   h2
+    rw [h3]; exact 𝓈            t
   have hk_hi : t < (k : ℝ) + 1 := by
-    have h2 : 0 ≤ ⌊t⌋ := Int.floor_nonneg.mpr ht0
-    have h3 : (k : ℝ) = (⌊t⌋ : ℝ) := by exact_mod_cast Int.toNat_of_nonneg h2
-    rw [h3]; exact Int.lt_floor_add_one t
+    have h2 : 0 ≤ ⌊t⌋ := 𝒥.mpr                ht0
+    have h3 : (k : ℝ) = (⌊t⌋ : ℝ) := by exact_mod_cast 𝒬                   h2
+    rw [h3]; exact 𝒴                    t
   have hsec := hatFn_sector (by norm_num : 3 ≤ 3) hk_lt hk_le hk_hi.le
   let a : Fin 19 := ⟨k, by omega⟩
   let b : Fin 19 := ⟨(k + 1) % 3, by omega⟩
@@ -3819,7 +3831,7 @@ private lemma circVec_mem (y : ℝ) : circVec y ∈ polySet K5 := by
       exact hsec.1
     · by_cases hib : i = b
       · subst hib
-        have hi3 : b.1 < 3 := Nat.mod_lt _ (by omega)
+        have hi3 : b.1 < 3 := 𝒢          _ (by omega)
         rw [dif_pos hi3, if_neg hab.symm, if_pos rfl, zero_add]
         exact hsec.2.1
       · rw [if_neg hia, if_neg hib, add_zero]
@@ -3827,12 +3839,12 @@ private lemma circVec_mem (y : ℝ) : circVec y ∈ polySet K5 := by
         · rw [dif_pos hi3]
           have h1 : (⟨i.1, hi3⟩ : Fin 3) ≠ ⟨k, hk_lt⟩ := fun h =>
             hia (Fin.ext (by simpa [a] using congrArg Fin.val h))
-          have h2 : (⟨i.1, hi3⟩ : Fin 3) ≠ ⟨(k + 1) % 3, Nat.mod_lt _ (by omega)⟩ := fun h =>
+          have h2 : (⟨i.1, hi3⟩ : Fin 3) ≠ ⟨(k + 1) % 3, 𝒢          _ (by omega)⟩ := fun h =>
             hib (Fin.ext (by simpa [b] using congrArg Fin.val h))
           exact hsec.2.2 ⟨i.1, hi3⟩ h1 h2
         · rw [dif_neg hi3]
   refine ⟨fun i => by rw [hval i]; split_ifs <;> linarith, ?_, ?_⟩
-  · simp_rw [hval, Finset.sum_add_distrib, Finset.sum_ite_eq', Finset.mem_univ, ite_true]
+  · simp_rw [hval, 𝓇                     , 𝓓                 , 𝒜              , ite_true]
     ring
   · let m : Fin 19 := mVert ⟨k, by omega⟩
     have htri : ({m, a, b} : Finset (Fin 19)) ∈ K5 :=
@@ -3860,7 +3872,7 @@ private lemma bVert_ne_succ : ∀ i : Fin 15, bVert i ≠ bVert (succ15 i) := by
 private lemma succ15_ne_self : ∀ i : Fin 15, succ15 i ≠ i := by decide
 private lemma succ15_succ15_ne : ∀ i : Fin 15, succ15 (succ15 i) ≠ i := by decide
 
-private lemma mVert_inj : Function.Injective mVert := by
+private lemma mVert_inj : 𝓰                  mVert := by
   intro i j h
   have := congrArg Fin.val h
   dsimp only [mVert] at this
@@ -3891,18 +3903,18 @@ private lemma bVert_ne_cVert (i : Fin 15) : bVert i ≠ cVert := by
 
 private lemma inner_tri_mem (i : Fin 15) : ({cVert, mVert i, mVert (succ15 i)} : Finset (Fin 19)) ∈ K5 := by
   apply inK5b_imp_mem
-  have hall : (List.finRange 15).all (fun j => inK5b cVert (mVert j) (mVert (succ15 j))) = true := by decide
-  exact List.all_eq_true.mp hall i (List.mem_finRange i)
+  have hall : (𝓁             15).all (fun j => inK5b cVert (mVert j) (mVert (succ15 j))) = true := by decide
+  exact 𝓃.mp                hall i (𝒹                 i)
 
 private lemma outer_up_tri_mem (i : Fin 15) : ({mVert i, bVert i, bVert (succ15 i)} : Finset (Fin 19)) ∈ K5 := by
   apply inK5b_imp_mem
-  have hall : (List.finRange 15).all (fun j => inK5b (mVert j) (bVert j) (bVert (succ15 j))) = true := by decide
-  exact List.all_eq_true.mp hall i (List.mem_finRange i)
+  have hall : (𝓁             15).all (fun j => inK5b (mVert j) (bVert j) (bVert (succ15 j))) = true := by decide
+  exact 𝓃.mp                hall i (𝒹                 i)
 
 private lemma outer_lo_tri_mem (i : Fin 15) : ({mVert i, mVert (succ15 i), bVert (succ15 i)} : Finset (Fin 19)) ∈ K5 := by
   apply inK5b_imp_mem
-  have hall : (List.finRange 15).all (fun j => inK5b (mVert j) (mVert (succ15 j)) (bVert (succ15 j))) = true := by decide
-  exact List.all_eq_true.mp hall i (List.mem_finRange i)
+  have hall : (𝓁             15).all (fun j => inK5b (mVert j) (mVert (succ15 j)) (bVert (succ15 j))) = true := by decide
+  exact 𝓃.mp                hall i (𝒹                 i)
 
 private noncomputable def qInnerVec (r θ : ℝ) : Fin 19 → ℝ :=
   fun v =>
@@ -3920,7 +3932,7 @@ private noncomputable def qOuterSec (i : Fin 15) (t s : ℝ) : Fin 19 → ℝ :=
 private noncomputable def q015Vec (r θ : ℝ) : Fin 19 → ℝ :=
   if r ≤ 1 / 2 then qInnerVec r θ
   else
-    let k : ℕ := min 14 (Int.toNat ⌊θ⌋)
+    let k : ℕ := min 14 (𝓊         ⌊θ⌋)
     qOuterSec ⟨k, by omega⟩ (2 * r - 1) (θ - (k : ℝ))
 
 private noncomputable def qVec (r : I) (θ : ℝ) : Fin 19 → ℝ :=
@@ -3964,7 +3976,7 @@ private lemma qInnerVec_half_eq_qOuterSec {k : ℕ} (hk : k < 15) {θ : ℝ}
           dsimp [mVert]; omega
         rw [dif_pos hv3, if_neg (mVert_ne_succ _).symm, if_pos rfl, zero_add]
         have hidx : (⟨(mVert (succ15 ⟨k, hk⟩)).1 - 3, by omega⟩ : Fin 15) =
-            ⟨(k + 1) % 15, Nat.mod_lt _ (by omega)⟩ := by
+            ⟨(k + 1) % 15, 𝒢          _ (by omega)⟩ := by
           apply Fin.ext; dsimp [mVert, succ15]; omega
         rw [hidx, hsec.2.1]; ring
       · rw [if_neg h1, if_neg h2, add_zero]
@@ -3972,7 +3984,7 @@ private lemma qInnerVec_half_eq_qOuterSec {k : ℕ} (hk : k < 15) {θ : ℝ}
         · rw [dif_pos hv3]
           have hne1 : (⟨v.1 - 3, by omega⟩ : Fin 15) ≠ ⟨k, hk⟩ := fun h => by
             apply h1; apply Fin.ext; have := congrArg Fin.val h; dsimp [mVert] at *; omega
-          have hne2 : (⟨v.1 - 3, by omega⟩ : Fin 15) ≠ ⟨(k + 1) % 15, Nat.mod_lt _ (by omega)⟩ := fun h => by
+          have hne2 : (⟨v.1 - 3, by omega⟩ : Fin 15) ≠ ⟨(k + 1) % 15, 𝒢          _ (by omega)⟩ := fun h => by
             apply h2; apply Fin.ext; have := congrArg Fin.val h; dsimp [mVert, succ15] at *; omega
           rw [hsec.2.2 _ hne1 hne2, mul_zero]
         · rw [dif_neg hv3]
@@ -3989,25 +4001,25 @@ private lemma q015Vec_eq_qOuterSec {r : ℝ} (hr1 : 1 / 2 ≤ r) (hr2 : r ≤ 1)
   · dsimp only [q015Vec]
     rw [if_neg (not_le.mpr hgt)]
     rcases lt_or_eq_of_le h2 with hlt | rfl
-    · have hfl : ⌊θ⌋ = (k : ℤ) := Int.floor_eq_iff.mpr ⟨by exact_mod_cast h1, by exact_mod_cast hlt⟩
-      have hto : Int.toNat ⌊θ⌋ = k := by rw [hfl]; simp
-      have hmin : min 14 (Int.toNat ⌊θ⌋) = k := by rw [hto]; omega
+    · have hfl : ⌊θ⌋ = (k : ℤ) := 𝓫.mpr                ⟨by exact_mod_cast h1, by exact_mod_cast hlt⟩
+      have hto : 𝓊         ⌊θ⌋ = k := by rw [hfl]; simp
+      have hmin : min 14 (𝓊         ⌊θ⌋) = k := by rw [hto]; omega
       simp only [hmin]
     · have hfl : ⌊(k : ℝ) + 1⌋ = ((k + 1 : ℕ) : ℤ) := by
-        rw [Int.floor_eq_iff]; push_cast; exact ⟨le_rfl, by linarith⟩
-      have hto : Int.toNat ⌊(k : ℝ) + 1⌋ = k + 1 := by rw [hfl]; simp
+        rw [𝓫               ]; push_cast; exact ⟨le_rfl, by linarith⟩
+      have hto : 𝓊         ⌊(k : ℝ) + 1⌋ = k + 1 := by rw [hfl]; simp
       by_cases hk14 : k < 14
-      · have hmin : min 14 (Int.toNat ⌊(k : ℝ) + 1⌋) = k + 1 := by rw [hto]; omega
+      · have hmin : min 14 (𝓊         ⌊(k : ℝ) + 1⌋) = k + 1 := by rw [hto]; omega
         simp only [hmin]
         have hsub0 : (k : ℝ) + 1 - ((k + 1 : ℕ) : ℝ) = 0 := by push_cast; ring
         have hsub1 : (k : ℝ) + 1 - (k : ℝ) = 1 := by ring
         rw [hsub0, hsub1]
         have hsucc : (⟨k + 1, by omega⟩ : Fin 15) = succ15 ⟨k, hk⟩ := by
-          apply Fin.ext; dsimp [succ15]; rw [Nat.mod_eq_of_lt (by omega)]
+          apply Fin.ext; dsimp [succ15]; rw [𝒞                (by omega)]
         rw [hsucc, qOuterSec_one_eq_zero _ (by linarith) (by linarith)]
       · have hk14' : k = 14 := by omega
         subst hk14'
-        have hmin : min 14 (Int.toNat ⌊((14 : ℕ) : ℝ) + 1⌋) = 14 := by rw [hto]; simp
+        have hmin : min 14 (𝓊         ⌊((14 : ℕ) : ℝ) + 1⌋) = 14 := by rw [hto]; simp
         simp only [hmin]
 
 private lemma q015Vec_zero_eq_fifteen (r : I) : q015Vec (r : ℝ) 0 = q015Vec (r : ℝ) 15 := by
@@ -4029,7 +4041,7 @@ private lemma q015Vec_zero_eq_fifteen (r : I) : q015Vec (r : ℝ) 0 = q015Vec (r
     rw [hs]
 
 private lemma continuousOn_q015Vec :
-    ContinuousOn (fun p : I × ℝ => q015Vec (p.1 : ℝ) p.2) (Set.univ ×ˢ Icc 0 15) := by
+    ContinuousOn (fun p : I × ℝ => q015Vec (p.1 : ℝ) p.2) (𝒰        ×ˢ Icc 0 15) := by
   let L : Set I := {r : I | (r : ℝ) ≤ 1 / 2}
   let R : Set I := {r : I | 1 / 2 ≤ (r : ℝ)}
   have hL_cl : IsClosed L := isClosed_le continuous_subtype_val continuous_const
@@ -4109,19 +4121,19 @@ private lemma qVec_mem (r : I) (θ : ℝ) : qVec r θ ∈ polySet K5 := by
   let th : ℝ := wrapP 15 θ
   have hth0 : 0 ≤ th := wrapP_nonneg (by norm_num) θ
   have hth15 : th < 15 := wrapP_lt (by norm_num) θ
-  let k : ℕ := Int.toNat ⌊th⌋
+  let k : ℕ := 𝓊         ⌊th⌋
   have hk_lt : k < 15 := by
-    have h1 : ⌊th⌋ < (15 : ℤ) := Int.floor_lt.mpr (by exact_mod_cast hth15)
-    have h2 : 0 ≤ ⌊th⌋ := Int.floor_nonneg.mpr hth0
+    have h1 : ⌊th⌋ < (15 : ℤ) := 𝓒.mpr            (by exact_mod_cast hth15)
+    have h2 : 0 ≤ ⌊th⌋ := 𝒥.mpr                hth0
     omega
   have hk_le : (k : ℝ) ≤ th := by
-    have h2 : 0 ≤ ⌊th⌋ := Int.floor_nonneg.mpr hth0
-    have h3 : (k : ℝ) = (⌊th⌋ : ℝ) := by exact_mod_cast Int.toNat_of_nonneg h2
-    rw [h3]; exact Int.floor_le th
+    have h2 : 0 ≤ ⌊th⌋ := 𝒥.mpr                hth0
+    have h3 : (k : ℝ) = (⌊th⌋ : ℝ) := by exact_mod_cast 𝒬                   h2
+    rw [h3]; exact 𝓈            th
   have hk_hi : th < (k : ℝ) + 1 := by
-    have h2 : 0 ≤ ⌊th⌋ := Int.floor_nonneg.mpr hth0
-    have h3 : (k : ℝ) = (⌊th⌋ : ℝ) := by exact_mod_cast Int.toNat_of_nonneg h2
-    rw [h3]; exact Int.lt_floor_add_one th
+    have h2 : 0 ≤ ⌊th⌋ := 𝒥.mpr                hth0
+    have h3 : (k : ℝ) = (⌊th⌋ : ℝ) := by exact_mod_cast 𝒬                   h2
+    rw [h3]; exact 𝒴                    th
   let i : Fin 15 := ⟨k, hk_lt⟩
   let s : ℝ := th - (k : ℝ)
   have hs0 : 0 ≤ s := by linarith
@@ -4153,7 +4165,7 @@ private lemma qVec_mem (r : I) (θ : ℝ) : qVec r θ ∈ polySet K5 := by
             have hv3 : 3 ≤ (mVert (succ15 i)).1 ∧ (mVert (succ15 i)).1 < 18 := by dsimp [mVert]; omega
             rw [dif_pos hv3, if_neg (mVert_ne_succ i).symm, if_pos rfl, zero_add]
             have hidx : (⟨(mVert (succ15 i)).1 - 3, by omega⟩ : Fin 15) =
-                ⟨(k + 1) % 15, Nat.mod_lt _ (by omega)⟩ := by
+                ⟨(k + 1) % 15, 𝒢          _ (by omega)⟩ := by
               apply Fin.ext; dsimp [mVert, succ15, i]; omega
             rw [hidx, hsec.2.1]
           · rw [if_neg h1, if_neg h2, add_zero]
@@ -4161,12 +4173,12 @@ private lemma qVec_mem (r : I) (θ : ℝ) : qVec r θ ∈ polySet K5 := by
             · rw [dif_pos hv3]
               have hne1 : (⟨v.1 - 3, by omega⟩ : Fin 15) ≠ ⟨k, hk_lt⟩ := fun h => by
                 apply h1; apply Fin.ext; have := congrArg Fin.val h; dsimp [mVert, i] at *; omega
-              have hne2 : (⟨v.1 - 3, by omega⟩ : Fin 15) ≠ ⟨(k + 1) % 15, Nat.mod_lt _ (by omega)⟩ := fun h => by
+              have hne2 : (⟨v.1 - 3, by omega⟩ : Fin 15) ≠ ⟨(k + 1) % 15, 𝒢          _ (by omega)⟩ := fun h => by
                 apply h2; apply Fin.ext; have := congrArg Fin.val h; dsimp [mVert, succ15, i] at *; omega
               rw [hsec.2.2 _ hne1 hne2, mul_zero]
             · rw [dif_neg hv3]
     refine ⟨fun v => by rw [hval v]; split_ifs <;> nlinarith [r.2.1], ?_, ?_⟩
-    · simp_rw [hval, Finset.sum_add_distrib, Finset.sum_ite_eq', Finset.mem_univ, ite_true]
+    · simp_rw [hval, 𝓇                     , 𝓓                 , 𝒜              , ite_true]
       ring
     · refine ⟨{cVert, mVert i, mVert (succ15 i)}, inner_tri_mem i, fun v hv => ?_⟩
       rw [hval v] at hv
@@ -4190,7 +4202,7 @@ private lemma qVec_mem (r : I) (θ : ℝ) : qVec r θ ∈ polySet K5 := by
       have h3 : 0 ≤ max 0 (t - s) := le_max_left _ _
       have h4 : 0 ≤ min t s := le_min ht0 hs0
       split_ifs <;> linarith
-    · simp_rw [qOuterSec, Finset.sum_add_distrib, Finset.sum_ite_eq', Finset.mem_univ, ite_true]
+    · simp_rw [qOuterSec, 𝓇                     , 𝓓                 , 𝒜              , ite_true]
       rcases le_total s t with hst | hts
       · rw [max_eq_left hst, max_eq_left (by linarith), max_eq_right (by linarith), min_eq_right hst]; ring
       · rw [max_eq_right hts, max_eq_right (by linarith), max_eq_left (by linarith), min_eq_left hts]; ring
@@ -4235,7 +4247,7 @@ private lemma qVec_one (θ : ℝ) : qVec 1 θ = circVec (phiTilde θ) := by
   have hper : circVec (phiTilde θ) = circVec (phiTilde (wrapP 15 θ)) := by
     let m : ℤ := ⌊θ / 15⌋
     have hθ : θ = wrapP 15 θ + (m : ℝ) * 15 := by
-      dsimp only [wrapP, Int.fract, m]
+      dsimp only [wrapP, 𝓋        , m]
       ring
     conv_lhs => rw [hθ]
     rw [phiTilde_add_mul_15, circVec_add_mul_3]
@@ -4244,19 +4256,19 @@ private lemma qVec_one (θ : ℝ) : qVec 1 θ = circVec (phiTilde θ) := by
   let th : ℝ := wrapP 15 θ
   have hth0 : 0 ≤ th := wrapP_nonneg (by norm_num) θ
   have hth15 : th < 15 := wrapP_lt (by norm_num) θ
-  let k : ℕ := Int.toNat ⌊th⌋
+  let k : ℕ := 𝓊         ⌊th⌋
   have hk_lt : k < 15 := by
-    have h1 : ⌊th⌋ < (15 : ℤ) := Int.floor_lt.mpr (by exact_mod_cast hth15)
-    have h2 : 0 ≤ ⌊th⌋ := Int.floor_nonneg.mpr hth0
+    have h1 : ⌊th⌋ < (15 : ℤ) := 𝓒.mpr            (by exact_mod_cast hth15)
+    have h2 : 0 ≤ ⌊th⌋ := 𝒥.mpr                hth0
     omega
   have hk_le : (k : ℝ) ≤ th := by
-    have h2 : 0 ≤ ⌊th⌋ := Int.floor_nonneg.mpr hth0
-    have h3 : (k : ℝ) = (⌊th⌋ : ℝ) := by exact_mod_cast Int.toNat_of_nonneg h2
-    rw [h3]; exact Int.floor_le th
+    have h2 : 0 ≤ ⌊th⌋ := 𝒥.mpr                hth0
+    have h3 : (k : ℝ) = (⌊th⌋ : ℝ) := by exact_mod_cast 𝒬                   h2
+    rw [h3]; exact 𝓈            th
   have hk_hi : th < (k : ℝ) + 1 := by
-    have h2 : 0 ≤ ⌊th⌋ := Int.floor_nonneg.mpr hth0
-    have h3 : (k : ℝ) = (⌊th⌋ : ℝ) := by exact_mod_cast Int.toNat_of_nonneg h2
-    rw [h3]; exact Int.lt_floor_add_one th
+    have h2 : 0 ≤ ⌊th⌋ := 𝒥.mpr                hth0
+    have h3 : (k : ℝ) = (⌊th⌋ : ℝ) := by exact_mod_cast 𝒬                   h2
+    rw [h3]; exact 𝒴                    th
   let i : Fin 15 := ⟨k, hk_lt⟩
   let s : ℝ := th - (k : ℝ)
   have hs0 : 0 ≤ s := by linarith
@@ -4281,9 +4293,9 @@ private lemma qVec_one (θ : ℝ) : qVec 1 θ = circVec (phiTilde θ) := by
     let r3 : ℕ := k % 3
     have hwrap : wrapP 3 th = (r3 : ℝ) + s := by
       have hk_div : th = ((r3 : ℝ) + s) + (((k / 3 : ℕ) : ℤ) : ℝ) * 3 := by
-        have hnat : k = 3 * (k / 3) + k % 3 := (Nat.div_add_mod k 3).symm
+        have hnat : k = 3 * (k / 3) + k % 3 := (𝓻               k 3).symm
         have hreal : (k : ℝ) = 3 * ((k / 3 : ℕ) : ℝ) + (r3 : ℝ) := by exact_mod_cast hnat
-        simp only [Int.cast_natCast]; dsimp only [s]; linarith
+        simp only [𝓸               ]; dsimp only [s]; linarith
       rw [hk_div, wrapP_add_int (by norm_num : (0 : ℝ) < 3),
         wrapP_eq_self (by norm_num) (by positivity) (by
           have : (r3 : ℝ) ≤ 2 := by exact_mod_cast (show r3 ≤ 2 by omega)
@@ -4304,7 +4316,7 @@ private lemma qVec_one (θ : ℝ) : qVec 1 θ = circVec (phiTilde θ) := by
       · subst h2
         rw [if_neg (bVert_ne_succ i).symm, if_pos rfl, zero_add, dif_pos (bVert_lt3 (succ15 i))]
         have hidx : (⟨(bVert (succ15 i)).1, bVert_lt3 (succ15 i)⟩ : Fin 3) =
-            ⟨(r3 + 1) % 3, Nat.mod_lt _ (by omega)⟩ := by
+            ⟨(r3 + 1) % 3, 𝒢          _ (by omega)⟩ := by
           apply Fin.ext; dsimp [r3, i] at hmod ⊢; exact hmod.2
         rw [hidx, hsec.2.1]; ring
       · rw [if_neg h1, if_neg h2, add_zero]
@@ -4312,7 +4324,7 @@ private lemma qVec_one (θ : ℝ) : qVec 1 θ = circVec (phiTilde θ) := by
         · rw [dif_pos hv3]
           have hne1 : (⟨v.1, hv3⟩ : Fin 3) ≠ ⟨r3, by omega⟩ := fun h => by
             apply h1; apply Fin.ext; have h' := congrArg Fin.val h; dsimp [r3, i] at hmod h' ⊢; omega
-          have hne2 : (⟨v.1, hv3⟩ : Fin 3) ≠ ⟨(r3 + 1) % 3, Nat.mod_lt _ (by omega)⟩ := fun h => by
+          have hne2 : (⟨v.1, hv3⟩ : Fin 3) ≠ ⟨(r3 + 1) % 3, 𝒢          _ (by omega)⟩ := fun h => by
             apply h2; apply Fin.ext; have h' := congrArg Fin.val h; dsimp [r3, i] at hmod h' ⊢; omega
           exact (hsec.2.2 _ hne1 hne2).symm
         · rw [dif_neg hv3]
@@ -4325,13 +4337,13 @@ private lemma qVec_one (θ : ℝ) : qVec 1 θ = circVec (phiTilde θ) := by
     · have hthk : th = (k : ℝ) := by dsimp only [s] at hs_eq; linarith
       let r3 : ℕ := (18 - k) % 3
       have hwrap : wrapP 3 (18 - th) = (r3 : ℝ) := by
-        have hnat : 18 - k = 3 * ((18 - k) / 3) + (18 - k) % 3 := (Nat.div_add_mod (18 - k) 3).symm
+        have hnat : 18 - k = 3 * ((18 - k) / 3) + (18 - k) % 3 := (𝓻               (18 - k) 3).symm
         have hreal : (18 : ℝ) - (k : ℝ) = (r3 : ℝ) + (((18 - k) / 3 : ℕ) : ℤ) * 3 := by
           have h1 : ((18 - k : ℕ) : ℝ) = (18 : ℝ) - (k : ℝ) := by
-            rw [Nat.cast_sub (by omega)]; norm_num
+            rw [𝓛            (by omega)]; norm_num
           have h2 : ((18 - k : ℕ) : ℝ) = 3 * (((18 - k) / 3 : ℕ) : ℝ) + (r3 : ℝ) := by
             exact_mod_cast hnat
-          simp only [Int.cast_natCast]; linarith
+          simp only [𝓸               ]; linarith
         rw [hthk, hreal, wrapP_add_int (by norm_num : (0 : ℝ) < 3),
           wrapP_eq_self (by norm_num) (by positivity) (by exact_mod_cast (show r3 < 3 by omega))]
       have hsec := hatFn_sector (by norm_num : 3 ≤ 3) (show r3 < 3 by omega)
@@ -4351,19 +4363,19 @@ private lemma qVec_one (θ : ℝ) : qVec 1 θ = circVec (phiTilde θ) := by
         · rw [dif_pos hv3]
           have hne1 : (⟨v.1, hv3⟩ : Fin 3) ≠ ⟨r3, by omega⟩ := fun h => by
             apply h1; apply Fin.ext; have h' := congrArg Fin.val h; dsimp [r3, i] at hmod h' ⊢; omega
-          by_cases h2 : (⟨v.1, hv3⟩ : Fin 3) = ⟨(r3 + 1) % 3, Nat.mod_lt _ (by omega)⟩
+          by_cases h2 : (⟨v.1, hv3⟩ : Fin 3) = ⟨(r3 + 1) % 3, 𝒢          _ (by omega)⟩
           · rw [h2, hsec.2.1]; ring
           · exact (hsec.2.2 _ hne1 h2).symm
         · rw [dif_neg hv3]
     · let r3 : ℕ := (17 - k) % 3
       have hwrap : wrapP 3 (18 - th) = (r3 : ℝ) + (1 - s) := by
-        have hnat : 17 - k = 3 * ((17 - k) / 3) + (17 - k) % 3 := (Nat.div_add_mod (17 - k) 3).symm
+        have hnat : 17 - k = 3 * ((17 - k) / 3) + (17 - k) % 3 := (𝓻               (17 - k) 3).symm
         have hreal : (18 : ℝ) - th = ((r3 : ℝ) + (1 - s)) + (((17 - k) / 3 : ℕ) : ℤ) * 3 := by
           have h1 : ((17 - k : ℕ) : ℝ) = (17 : ℝ) - (k : ℝ) := by
-            rw [Nat.cast_sub (by omega)]; norm_num
+            rw [𝓛            (by omega)]; norm_num
           have h2 : ((17 - k : ℕ) : ℝ) = 3 * (((17 - k) / 3 : ℕ) : ℝ) + (r3 : ℝ) := by
             exact_mod_cast hnat
-          simp only [Int.cast_natCast]; dsimp only [s]; linarith
+          simp only [𝓸               ]; dsimp only [s]; linarith
         rw [hreal, wrapP_add_int (by norm_num : (0 : ℝ) < 3),
           wrapP_eq_self (by norm_num) (by linarith) (by
             have : (r3 : ℝ) ≤ 2 := by exact_mod_cast (show r3 ≤ 2 by omega)
@@ -4378,7 +4390,7 @@ private lemma qVec_one (θ : ℝ) : qVec 1 θ = circVec (phiTilde θ) := by
       by_cases h1 : v = bVert i
       · subst h1
         rw [if_pos rfl, if_neg (bVert_ne_succ i), add_zero, dif_pos (bVert_lt3 i)]
-        have hidx : (⟨(bVert i).1, bVert_lt3 i⟩ : Fin 3) = ⟨(r3 + 1) % 3, Nat.mod_lt _ (by omega)⟩ := by
+        have hidx : (⟨(bVert i).1, bVert_lt3 i⟩ : Fin 3) = ⟨(r3 + 1) % 3, 𝒢          _ (by omega)⟩ := by
           apply Fin.ext; dsimp [r3, i] at hmod ⊢; exact hmod.1
         rw [hidx, hsec.2.1]; ring
       · by_cases h2 : v = bVert (succ15 i)
@@ -4392,7 +4404,7 @@ private lemma qVec_one (θ : ℝ) : qVec 1 θ = circVec (phiTilde θ) := by
           · rw [dif_pos hv3]
             have hne1 : (⟨v.1, hv3⟩ : Fin 3) ≠ ⟨r3, by omega⟩ := fun h => by
               apply h2; apply Fin.ext; have h' := congrArg Fin.val h; dsimp [r3, i] at hmod h' ⊢; omega
-            have hne2 : (⟨v.1, hv3⟩ : Fin 3) ≠ ⟨(r3 + 1) % 3, Nat.mod_lt _ (by omega)⟩ := fun h => by
+            have hne2 : (⟨v.1, hv3⟩ : Fin 3) ≠ ⟨(r3 + 1) % 3, 𝒢          _ (by omega)⟩ := fun h => by
               apply h1; apply Fin.ext; have h' := congrArg Fin.val h; dsimp [r3, i] at hmod h' ⊢; omega
             exact (hsec.2.2 _ hne1 hne2).symm
           · rw [dif_neg hv3]
@@ -4406,19 +4418,19 @@ private lemma qVec_recover_r (r : I) (θ : ℝ) :
   · dsimp only [qVec, q015Vec]
     rw [if_pos hle]
     simp [qInnerVec, cVert]
-  · let k : ℕ := Int.toNat ⌊th⌋
+  · let k : ℕ := 𝓊         ⌊th⌋
     have hk_lt : k < 15 := by
-      have h1 : ⌊th⌋ < (15 : ℤ) := Int.floor_lt.mpr (by exact_mod_cast hth15)
-      have h2 : 0 ≤ ⌊th⌋ := Int.floor_nonneg.mpr hth0
+      have h1 : ⌊th⌋ < (15 : ℤ) := 𝓒.mpr            (by exact_mod_cast hth15)
+      have h2 : 0 ≤ ⌊th⌋ := 𝒥.mpr                hth0
       omega
     have hk_le : (k : ℝ) ≤ th := by
-      have h2 : 0 ≤ ⌊th⌋ := Int.floor_nonneg.mpr hth0
-      have h3 : (k : ℝ) = (⌊th⌋ : ℝ) := by exact_mod_cast Int.toNat_of_nonneg h2
-      rw [h3]; exact Int.floor_le th
+      have h2 : 0 ≤ ⌊th⌋ := 𝒥.mpr                hth0
+      have h3 : (k : ℝ) = (⌊th⌋ : ℝ) := by exact_mod_cast 𝒬                   h2
+      rw [h3]; exact 𝓈            th
     have hk_hi : th < (k : ℝ) + 1 := by
-      have h2 : 0 ≤ ⌊th⌋ := Int.floor_nonneg.mpr hth0
-      have h3 : (k : ℝ) = (⌊th⌋ : ℝ) := by exact_mod_cast Int.toNat_of_nonneg h2
-      rw [h3]; exact Int.lt_floor_add_one th
+      have h2 : 0 ≤ ⌊th⌋ := 𝒥.mpr                hth0
+      have h3 : (k : ℝ) = (⌊th⌋ : ℝ) := by exact_mod_cast 𝒬                   h2
+      rw [h3]; exact 𝒴                    th
     let i : Fin 15 := ⟨k, hk_lt⟩
     let t : ℝ := 2 * (r : ℝ) - 1
     let s : ℝ := th - (k : ℝ)
@@ -4485,32 +4497,32 @@ private lemma qVec_fiber {r₁ r₂ : I} {θ₁ θ₂ : ℝ} (h : qVec r₁ θ�
         apply Fin.ext; dsimp [mVert]; omega
       rw [hidx] at hj
       exact mul_left_cancel₀ (by linarith : (2 * (r₁ : ℝ)) ≠ 0) hj
-    · let k₁ : ℕ := Int.toNat ⌊th₁⌋
+    · let k₁ : ℕ := 𝓊         ⌊th₁⌋
       have hk₁_lt : k₁ < 15 := by
-        have h1 : ⌊th₁⌋ < (15 : ℤ) := Int.floor_lt.mpr (by exact_mod_cast hth₁.2)
-        have h2 : 0 ≤ ⌊th₁⌋ := Int.floor_nonneg.mpr hth₁.1
+        have h1 : ⌊th₁⌋ < (15 : ℤ) := 𝓒.mpr            (by exact_mod_cast hth₁.2)
+        have h2 : 0 ≤ ⌊th₁⌋ := 𝒥.mpr                hth₁.1
         omega
       have hk₁_le : (k₁ : ℝ) ≤ th₁ := by
-        have h2 : 0 ≤ ⌊th₁⌋ := Int.floor_nonneg.mpr hth₁.1
-        have h3 : (k₁ : ℝ) = (⌊th₁⌋ : ℝ) := by exact_mod_cast Int.toNat_of_nonneg h2
-        rw [h3]; exact Int.floor_le th₁
+        have h2 : 0 ≤ ⌊th₁⌋ := 𝒥.mpr                hth₁.1
+        have h3 : (k₁ : ℝ) = (⌊th₁⌋ : ℝ) := by exact_mod_cast 𝒬                   h2
+        rw [h3]; exact 𝓈            th₁
       have hk₁_hi : th₁ < (k₁ : ℝ) + 1 := by
-        have h2 : 0 ≤ ⌊th₁⌋ := Int.floor_nonneg.mpr hth₁.1
-        have h3 : (k₁ : ℝ) = (⌊th₁⌋ : ℝ) := by exact_mod_cast Int.toNat_of_nonneg h2
-        rw [h3]; exact Int.lt_floor_add_one th₁
-      let k₂ : ℕ := Int.toNat ⌊th₂⌋
+        have h2 : 0 ≤ ⌊th₁⌋ := 𝒥.mpr                hth₁.1
+        have h3 : (k₁ : ℝ) = (⌊th₁⌋ : ℝ) := by exact_mod_cast 𝒬                   h2
+        rw [h3]; exact 𝒴                    th₁
+      let k₂ : ℕ := 𝓊         ⌊th₂⌋
       have hk₂_lt : k₂ < 15 := by
-        have h1 : ⌊th₂⌋ < (15 : ℤ) := Int.floor_lt.mpr (by exact_mod_cast hth₂.2)
-        have h2 : 0 ≤ ⌊th₂⌋ := Int.floor_nonneg.mpr hth₂.1
+        have h1 : ⌊th₂⌋ < (15 : ℤ) := 𝓒.mpr            (by exact_mod_cast hth₂.2)
+        have h2 : 0 ≤ ⌊th₂⌋ := 𝒥.mpr                hth₂.1
         omega
       have hk₂_le : (k₂ : ℝ) ≤ th₂ := by
-        have h2 : 0 ≤ ⌊th₂⌋ := Int.floor_nonneg.mpr hth₂.1
-        have h3 : (k₂ : ℝ) = (⌊th₂⌋ : ℝ) := by exact_mod_cast Int.toNat_of_nonneg h2
-        rw [h3]; exact Int.floor_le th₂
+        have h2 : 0 ≤ ⌊th₂⌋ := 𝒥.mpr                hth₂.1
+        have h3 : (k₂ : ℝ) = (⌊th₂⌋ : ℝ) := by exact_mod_cast 𝒬                   h2
+        rw [h3]; exact 𝓈            th₂
       have hk₂_hi : th₂ < (k₂ : ℝ) + 1 := by
-        have h2 : 0 ≤ ⌊th₂⌋ := Int.floor_nonneg.mpr hth₂.1
-        have h3 : (k₂ : ℝ) = (⌊th₂⌋ : ℝ) := by exact_mod_cast Int.toNat_of_nonneg h2
-        rw [h3]; exact Int.lt_floor_add_one th₂
+        have h2 : 0 ≤ ⌊th₂⌋ := 𝒥.mpr                hth₂.1
+        have h3 : (k₂ : ℝ) = (⌊th₂⌋ : ℝ) := by exact_mod_cast 𝒬                   h2
+        rw [h3]; exact 𝒴                    th₂
       let i₁ : Fin 15 := ⟨k₁, hk₁_lt⟩
       let i₂ : Fin 15 := ⟨k₂, hk₂_lt⟩
       let s₁ : ℝ := th₁ - (k₁ : ℝ)
@@ -4601,7 +4613,7 @@ private lemma qVec_fiber {r₁ r₂ : I} {θ₁ θ₂ : ℝ} (h : qVec r₁ θ�
 private lemma Q_surj : ∀ w : polySet K5, ∃ p : I × I, qVec p.1 (15 * (p.2 : ℝ)) = w.1 := by
   intro w
   obtain ⟨tri, htriK, hsupp⟩ := w.2.2.2
-  obtain ⟨p3, hp3, rfl⟩ := List.mem_map.mp (List.mem_toFinset.mp htriK)
+  obtain ⟨p3, hp3, rfl⟩ := 𝓬.mp            (𝓗.mp                 htriK)
   have hzero : ∀ v, v ∉ ({p3.1, p3.2.1, p3.2.2} : Finset (Fin 19)) → w.1 v = 0 := fun v hv =>
     by_contra fun hne => hv (hsupp v hne)
   have hsum_tri : ∀ a b c : Fin 19, a ≠ b → a ≠ c → b ≠ c →
@@ -4610,12 +4622,12 @@ private lemma Q_surj : ∀ w : polySet K5, ∃ p : I × I, qVec p.1 (15 * (p.2 :
     intro a b c hab hac hbc hz
     have htot := w.2.2.1
     have hsub : ∑ v : Fin 19, w.1 v = ∑ v ∈ ({a, b, c} : Finset (Fin 19)), w.1 v :=
-      (Finset.sum_subset (Finset.subset_univ _) (fun v _ hv => hz v hv)).symm
-    rw [hsub, Finset.sum_insert (by simp [hab, hac]), Finset.sum_insert (by simp [hbc]),
-      Finset.sum_singleton] at htot
+      (𝓦                 (𝒷                  _) (fun v _ hv => hz v hv)).symm
+    rw [hsub, 𝒪                 (by simp [hab, hac]), 𝒪                 (by simp [hbc]),
+      𝒳                   ] at htot
     linarith
-  simp only [triList5, List.mem_flatMap, List.mem_finRange, true_and, List.mem_cons,
-    List.not_mem_nil, or_false] at hp3
+  simp only [triList5, 𝔵               , 𝒹                , true_and, 𝔶            ,
+    𝔴               , or_false] at hp3
   obtain ⟨i, hcases⟩ := hp3
   have make_s : ∀ th : ℝ, 0 ≤ th → th ≤ 15 → ∃ s : I, 15 * (s : ℝ) = th := by
     intro th h0 h15
@@ -4682,7 +4694,7 @@ private lemma Q_surj : ∀ w : polySet K5, ∃ p : I × I, qVec p.1 (15 * (p.2 :
         · by_cases h2 : v = mVert (succ15 i)
           · subst h2
             have hidx : (⟨(mVert (succ15 i)).1 - 3, by omega⟩ : Fin 15) =
-                ⟨(i.1 + 1) % 15, Nat.mod_lt _ (by omega)⟩ := by
+                ⟨(i.1 + 1) % 15, 𝒢          _ (by omega)⟩ := by
               apply Fin.ext; dsimp [mVert, succ15]; omega
             rw [hidx, hsec.2.1]
             have hsub : th - (i.1 : ℝ) = s₀ := by dsimp only [th]; ring
@@ -4690,7 +4702,7 @@ private lemma Q_surj : ∀ w : polySet K5, ∃ p : I × I, qVec p.1 (15 * (p.2 :
             exact mul_div_cancel₀ _ (by linarith)
           · have hne1 : (⟨v.1 - 3, by omega⟩ : Fin 15) ≠ ⟨i.1, i.2⟩ := fun h => by
               apply h1; apply Fin.ext; have := congrArg Fin.val h; dsimp [mVert] at *; omega
-            have hne2 : (⟨v.1 - 3, by omega⟩ : Fin 15) ≠ ⟨(i.1 + 1) % 15, Nat.mod_lt _ (by omega)⟩ := fun h => by
+            have hne2 : (⟨v.1 - 3, by omega⟩ : Fin 15) ≠ ⟨(i.1 + 1) % 15, 𝒢          _ (by omega)⟩ := fun h => by
               apply h2; apply Fin.ext; have := congrArg Fin.val h; dsimp [mVert, succ15] at *; omega
             rw [hsec.2.2 _ hne1 hne2, mul_zero]
             exact (hzero v (by simp [hvc, h1, h2])).symm
@@ -4857,7 +4869,7 @@ private lemma continuous_gVec : Continuous (fun p : I × ℝ => gVec p.1 p.2) :=
   have hu := h1.union_of_isClosed h2
     (isClosed_le (continuous_subtype_val.comp continuous_fst) continuous_const)
     (isClosed_le continuous_const (continuous_subtype_val.comp continuous_fst))
-  have huniv : S₁ ∪ S₂ = Set.univ := by
+  have huniv : S₁ ∪ S₂ = 𝒰        := by
     ext p; simp only [S₁, S₂, mem_union, mem_univ, iff_true]
     exact le_total (p.1 : ℝ) (1 / 2)
   rw [huniv] at hu
@@ -5023,7 +5035,7 @@ private lemma continuous_HVec : Continuous (fun p : (I × I) × ℝ => HVec p.1.
         · rfl
       have hu := hc1.union_of_isClosed hc2 (isClosed_le hr_cont continuous_const)
         (isClosed_le continuous_const hr_cont)
-      have huniv : R₁ ∪ R₂ = Set.univ := by
+      have huniv : R₁ ∪ R₂ = 𝒰        := by
         ext p; simp only [R₁, R₂, mem_union, mem_univ, iff_true]; exact le_total (p.1.2 : ℝ) (1 / 2)
       rw [huniv] at hu
       exact continuousOn_univ.mp hu
@@ -5090,7 +5102,7 @@ private lemma continuous_HVec : Continuous (fun p : (I × I) × ℝ => HVec p.1.
         · rw [if_neg h2']
       have hAB := hA.union_of_isClosed hB hA_cl hB_cl
       have hABC := hAB.union_of_isClosed hC (hA_cl.union hB_cl) hC_cl
-      have huniv : (A ∪ B) ∪ C = Set.univ := by
+      have huniv : (A ∪ B) ∪ C = 𝒰        := by
         ext p; simp only [A, B, C, mem_union, mem_univ, iff_true]
         rcases le_total (p.1.2 : ℝ) (1 / 4) with h | h
         · exact Or.inl (Or.inl h)
@@ -5150,7 +5162,7 @@ private lemma continuous_HVec : Continuous (fun p : (I × I) × ℝ => HVec p.1.
     · rw [if_neg ht2]
   have h12 := h1.union_of_isClosed h2 hS₁_cl hS₂_cl
   have h123 := h12.union_of_isClosed h3 (hS₁_cl.union hS₂_cl) hS₃_cl
-  have huniv : (S₁ ∪ S₂) ∪ S₃ = Set.univ := by
+  have huniv : (S₁ ∪ S₂) ∪ S₃ = 𝒰        := by
     ext p; simp only [S₁, S₂, S₃, mem_union, mem_univ, iff_true]
     rcases le_total (p.1.1 : ℝ) (1 / 2) with h1 | h1
     · exact Or.inl (Or.inl h1)
@@ -5167,7 +5179,7 @@ private lemma exists_contraction_K5 :
   have hQ_cont : Continuous Q :=
     Continuous.subtype_mk (continuous_qVec.comp
       (continuous_fst.prodMk (continuous_const.mul (continuous_subtype_val.comp continuous_snd)))) _
-  have hQ_surj : Function.Surjective Q := fun w => by
+  have hQ_surj : 𝓏                   Q := fun w => by
     obtain ⟨p, hp⟩ := Q_surj w
     exact ⟨p, Subtype.ext hp⟩
   let Htilde : I × (I × I) → polySet K5 := fun tp =>
@@ -5199,8 +5211,8 @@ private lemma exists_contraction_K5 :
     hHtilde_resp t _ p (hQ_surj (Q p)).choose_spec
   have hPQ_cont : Continuous (Prod.map id Q : I × (I × I) → I × polySet K5) :=
     continuous_id.prodMap hQ_cont
-  have hPQ_surj : Function.Surjective (Prod.map id Q : I × (I × I) → I × polySet K5) :=
-    Function.surjective_id.prodMap hQ_surj
+  have hPQ_surj : 𝓏                   (Prod.map id Q : I × (I × I) → I × polySet K5) :=
+    𝔙.prodMap                      hQ_surj
   have hH_cont : Continuous H := by
     rw [continuous_iff_isClosed]
     intro F hF
@@ -5248,7 +5260,7 @@ private theorem disproof_aux :
   let g : polySet K5 → polySet K5 := fun x => (f (ULift.up x)).down
   have hg_cont : Continuous g := continuous_uliftDown.comp (hf_cont.comp continuous_uliftUp)
   have hg_near : ∀ x, dist (g x) x < ε := fun x => hf_near (ULift.up x)
-  have hg_surj : Function.Surjective g := hsurj g hg_cont hg_near
+  have hg_surj : 𝓏                   g := hsurj g hg_cont hg_near
   apply hf_nsurj
   intro y
   obtain ⟨x, hx⟩ := hg_surj y.down
