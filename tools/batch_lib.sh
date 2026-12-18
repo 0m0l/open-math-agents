@@ -219,6 +219,20 @@ dead_batches() {
       s = "["; for (i = 1; i <= k; i++) s = s (i > 1 ? "," : "") n[i]; print s "]" }' "$f" 2>/dev/null || echo '[]'
 }
 
+# The dead batches (build_open_paths' <map>.nohead: they cannot land) set aside from a pass's order and put back, so the
+# order of the others can change (tools/batch_pr.sh: batch_routes.py priority needs every row's head, which a dead batch
+# has not). order_live <order> <nohead>: the order's rows but the dead ones. order_put_back <order> <nohead> <live>: the
+# order, its live rows replaced in turn by <live>'s (the dead ones in their places); 1 (nothing whole) when <live> has
+# another number of rows.
+order_live() {
+  awk 'FILENAME == ARGV[1] { if ($1 ~ /^[1-9][0-9]*$/) d[$1] = 1; next } !($1 in d)' "$2" "$1"
+}
+order_put_back() {
+  awk 'FILENAME == ARGV[1] { if ($1 ~ /^[1-9][0-9]*$/) d[$1] = 1; next } FILENAME == ARGV[2] { p[++k] = $0; next }
+    { if ($1 in d) print; else if (++i <= k) print p[i]; else bad = 1 }
+    END { exit (bad || i != k) }' "$2" "$3" "$1"
+}
+
 # The open batches' heads, shared (BATCH_HEADS_SHARE=1; off by default, and any other value: every map lists them
 # itself, as before; batch-pr.yml's repository variable turns it on). A job that
 # listed refs/pull/*/head (build_open_paths) publishes the heads of its list's batches, unless a shared listing under
@@ -229,7 +243,9 @@ dead_batches() {
 # (only from a clock within 30 s of GitHub's, as the lists). Another job takes the newest such tag under
 # BATCH_HEADS_SHARE_SECONDS (600) old, with the tags shared_open_batches has just read (SOB_REFS, under 300 s old; else
 # one read of those tags), and fetches by name the heads of the batches of its queue that it does not hold, or that
-# were updated since the shared list (<queue>.updated, from _sob_reconcile: a push updates a pull request): a fetch of
+# were updated since the shared heads were listed (_open_heads_updated: the REST list of pull requests read at map
+# time, not the search index; required, it failing: listed here) or since the shared list (<queue>.updated, from
+# _sob_reconcile: a push updates a pull request): a fetch of
 # named refs asks GitHub for those refs only, unlike ls-remote. Over BATCH_HEADS_SHARE_REREAD (300) of them, a fetch or a
 # check that fails, a tag that fails its checks or none young enough: 1 (listed here, as before). A head shared that
 # moved since is at most BATCH_HEADS_SHARE_SECONDS old in the map, which is a filing-order snapshot anyway (each pass's
@@ -259,7 +275,7 @@ _open_heads_take() {  # $1 the queue, $2 out: the heads ("<sha>\t<ref>" lines), 
     awk -v lim=$(( now + 60 )) '$1 <= lim' | sort -n | tail -1)
   OPEN_HEADS_NEWEST=${at:-0}
   [[ -n $at ]] && (( now - at < secs )) || return 1
-  rm -f "$out.shared" "$out.again" "$out.nohead"
+  rm -f "$out.shared" "$out.again" "$out.nohead" "$out.updated"
   timeout -k 5 120 git -C "$WS" fetch -q --no-tags origin "+refs/tags/oma-open-batches/heads/$at:$r" 2>/dev/null ||
     { echo "open batches map: the shared heads heads/$at could not be fetched: listed here" >&2; return 1; }
   # (a partial clone: the files are fetched when read, so each read is time-boxed; lazy fetching on whatever the caller set)
@@ -273,10 +289,20 @@ _open_heads_take() {  # $1 the queue, $2 out: the heads ("<sha>\t<ref>" lines), 
     echo "open batches map: the shared heads heads/$at could not be read or fail their checks: listed here" >&2
     rm -f "$out.shared" "$out.nohead"; return 1
   fi
-  # the batches whose head is read again by name: not in the shared heads (new since), or updated since the shared list.
-  # (one with no head then is taken as such: "nohead" in the map, as a listing here would find it)
+  # the batches updated since these heads were listed (from heads/<at> - 120 s), read now from the REST list of pull
+  # requests (not the search index, which lags): required, as a push since (a file added to a batch) is otherwise unseen
+  # until the tag is old, and another author could land that file first (<queue>.updated alone covers the list's time,
+  # not the tag's, and only up to its reconcile). Not read whole: listed here.
+  if ! _open_heads_updated "$at" > "$out.updated"; then
+    echo "open batches map: the pull requests updated since the shared heads heads/$at could not be read: listed here" >&2
+    rm -f "$out.shared" "$out.nohead" "$out.updated"; return 1
+  fi
+  # the batches whose head is read again by name: not in the shared heads (new since), or updated since they were listed
+  # (read just now, or since the shared list). (one with no head then is taken as such: "nohead" in the map, as a
+  # listing here would find it)
   while IFS=$'\t' read -r _ k; do k=${k#refs/pull/}; have[${k%/head}]=1; done < "$out.shared"
   while read -r k; do have[$k]=1; done < "$out.nohead"; rm -f "$out.nohead"
+  while read -r k; do [[ $k =~ ^[1-9][0-9]*$ ]] && again[$k]=1; done < "$out.updated"; rm -f "$out.updated"
   if [[ -f $queue.updated ]]; then while read -r k; do [[ $k =~ ^[1-9][0-9]*$ ]] && again[$k]=1; done < "$queue.updated"; fi
   while read -r k _; do
     [[ $k =~ ^[1-9][0-9]*$ && -z ${seen[$k]:-} ]] || continue
@@ -308,6 +334,60 @@ _open_heads_take() {  # $1 the queue, $2 out: the heads ("<sha>\t<ref>" lines), 
     { rm -f "$out.shared" "$out.again" "$out.tagged"; return 1; }
   rm -f "$out.shared" "$out.again"
   echo "open batches map: the heads shared at $(date -u -d "@$at" +%H:%M:%S) (heads/$at, $(( now - at )) s old), ${#reread[@]} read again by name (new or updated since)" >&2
+}
+_open_heads_updated() {  # $1 when the shared heads were listed: the pull requests updated since ($1 - 120 s: the
+  # clocks' slack), one number a line, read now from the REST list of pull requests (repos/<repo>/pulls, newest update
+  # first), NOT the search: the search answers from an index that can lag a push by minutes, and a batch pushed since the
+  # tag but not yet indexed would keep its stale head for the pass (another author could land its file first). Paged
+  # back (BATCH_HEADS_SHARE_PER_PAGE, 100) until an update older than that; state=all, so a pull request closed or merged
+  # meanwhile stays in the list (with state=open it would leave it, and the next page would start one later: one pull
+  # request skipped). One updated while the pages are read moves to the front (it could be skipped on a later page): when
+  # more than one page was read, the first page is read again and must reach back past the newest update first seen.
+  # Each page tried 3 times, all within BATCH_LIST_SHARE_SYNC_SECONDS (180 s), at most BATCH_HEADS_SHARE_PAGES (10)
+  # pages. 1 when it cannot be read whole (no gh or REPO, a page that fails or is malformed, too many pages, the deadline,
+  # the first page not reaching back): never a partial answer (the caller then lists every head, as before)
+  local since got u n deadline tries w page=0 pp maxp done=0 first="" last cnt
+  [[ $1 =~ ^[1-9][0-9]{8,10}$ && -n ${REPO:-} ]] && command -v gh > /dev/null 2>&1 || return 1
+  since=$(date -u -d "@$(( $1 - 120 ))" +%Y-%m-%dT%H:%M:%SZ) || return 1
+  deadline=$(( $(date +%s) + $(_sob_n "${BATCH_LIST_SHARE_SYNC_SECONDS:-}" 180 10 3600) ))
+  w=$(_sob_n "${BATCH_LIST_SHARE_SYNC_RETRY:-}" 20 0 600)
+  pp=$(_sob_n "${BATCH_HEADS_SHARE_PER_PAGE:-}" 100 1 100); maxp=$(_sob_n "${BATCH_HEADS_SHARE_PAGES:-}" 10 1 100)
+  local -A upd=()
+  _ohu_page() {  # $1 page: its "<updated_at> <number>" lines in $got (1: not read within the deadline)
+    tries=0
+    until got=$(timeout 60 gh api "repos/$REPO/pulls?state=all&sort=updated&direction=desc&per_page=$pp&page=$1" \
+      --jq '.[] | "\(.updated_at) \(.number)"') &&
+      { [[ -z $got ]] || ! grep -qvE '^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z [1-9][0-9]*$' <<< "$got"; }; do
+      (( ++tries < 3 )) && (( $(date +%s) + tries * w < deadline )) || return 1
+      sleep $(( tries * w ))
+    done
+    (( $(date +%s) <= deadline ))
+  }
+  while (( ! done )); do
+    (( ++page <= maxp )) || return 1
+    _ohu_page "$page" || return 1
+    cnt=0
+    while read -r u n; do
+      [[ -n $u ]] || continue
+      cnt=$(( cnt + 1 )); [[ -n $first ]] || first=$u
+      if [[ $u < $since ]]; then done=1; break; fi
+      upd[$n]=1
+    done <<< "$got"
+    if (( cnt < pp )); then done=1; fi   # (the end of the list)
+    if (( ! done )); then sleep "${BATCH_LIST_GAP:-2}"; fi
+  done
+  if (( page > 1 )); then
+    # (updated while the pages were read: on the first page now, which must reach back past the newest update seen then)
+    _ohu_page 1 || return 1
+    cnt=0; last=""
+    while read -r u n; do
+      [[ -n $u ]] || continue
+      cnt=$(( cnt + 1 )); last=$u
+      [[ $u < $since ]] || upd[$n]=1
+    done <<< "$got"
+    (( cnt < pp )) || [[ $last < ${first:-$since} ]] || return 1
+  fi
+  (( ${#upd[@]} == 0 )) || printf '%s\n' "${!upd[@]}"
 }
 _open_heads_publish() {  # $1 the heads just listed for the queue ("<sha>\t<ref>" lines), $2 when that listing began,
   # $3 the queue: shared as refs/tags/oma-open-batches/heads/<$2>, unless the newest shared heads seen
