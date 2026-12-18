@@ -4,7 +4,7 @@ import { reductionHypotheses, trimHypothesisTail } from "../lib/auditstatic.ts";
 // old format on 11 Dec (no difference). Run: node --experimental-strip-types --no-warnings --test tests/steps-compact.test.mjs
 import assert from "node:assert/strict";
 import test from "node:test";
-import { reductionNamespace, stepTitles, ledgerStepIndex, touchesStep, snapshotRefutations, expandStepRow, parseStep, reductionModule } from "../lib/steps.ts";
+import { reductionNamespace, solvedStepLookup, stepTitles, ledgerStepIndex, touchesStep, snapshotRefutations, expandStepRow, parseStep, reductionModule } from "../lib/steps.ts";
 
 const id = "Erdos470.erdos_470.parts.ii.R3.H2.R1.H2";
 const red = "Erdos470.erdos_470.parts.ii.R3.H2.R1";
@@ -384,13 +384,15 @@ test("the compact step index verifies hash collisions against original ids and p
   }
 });
 
-test("solved page derives ordinary titles and preserves registration and last-row overrides", async () => {
-  const { solvedStepLookup } = await import("../lib/steps.ts");
+test("solved page derives ordinary titles and preserves registration and last-row overrides", () => {
   const row = [id, 1, 0, null, "t", null];
   const rows = [row, ["odd", 1, 0, null, "t", null], ["catalog.R1.H1", 1, 0, null, "t", null],
     [...row, { id: "custom", parent: "Y", k: 3 }], expandStepRow(["other.R1.H1", 1, 0, null, "t", null])];
   const inCatalog = key => key.startsWith("catalog");
-  for (const snapshot of [rows, [...rows, [...row, { parent: "Z", k: 4 }]], [...rows, [...row, { k: 4 }], row]]) {
+  const override = [...row, { parent: "Z", k: 4 }];
+  const expanded = rows.map(r => Array.isArray(r) ? expandStepRow(r) : r);
+  for (const snapshot of [[], rows, expanded, [...rows, override], [...rows, override, row],
+    [...expanded, expandStepRow(override)], [...expanded, override, expandStepRow(row)]]) {
     const expected = stepTitles(snapshot);
     const lookup = solvedStepLookup(snapshot, inCatalog);
     for (const key of [...expected.keys(), "missing.R1.H1", "catalog.R1.H2", "unknown", "catalog"]) {

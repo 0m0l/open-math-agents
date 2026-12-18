@@ -186,16 +186,20 @@ export function stepTitles(rows: readonly (StepRow | StepFacts)[]) {
   return index;
 }
 
-/** /solved already recognizes unregistered step IDs outside the catalogue. Keep only
- * rows that can change that fallback, and parse titles only for displayed steps. */
+/** /solved can derive ordinary titles from the ID even after allSteps expands the
+ * shared rows. Keep only exceptions, including registered IDs in the catalogue. */
 export function solvedStepLookup(rows: readonly (StepRow | StepFacts)[], inCatalog: (id: string) => boolean) {
   const overrides = new Map<string, { parent: string; k: number }>();
   for (const row of rows) {
-    if (Array.isArray(row) && !row[6] && STEP_RE.test(row[0]) && !inCatalog(row[0])) {
-      if (overrides.size) overrides.delete(row[0]); // a later ordinary row wins too
+    // A compact row without extras encodes its parent and k entirely in the ID.
+    const step = Array.isArray(row) && !row[6] ? row[0] : stepFacts(row);
+    const id = typeof step === "string" ? step : step.id;
+    const m = STEP_RE.exec(id);
+    const matchesId = m && (typeof step === "string" || (step.parent === m[1] && step.k === Number(m[3])));
+    if (matchesId && !inCatalog(id)) {
+      if (overrides.size) overrides.delete(id); // a later ordinary row wins too
     } else {
-      const step = stepFacts(row);
-      overrides.set(step.id, step);
+      overrides.set(id, typeof step === "string" ? stepFacts(row) : step);
     }
   }
   return {

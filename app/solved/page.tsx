@@ -73,24 +73,34 @@ export default async function SolvedPage({ params, searchParams }: { params?: Pr
   // and the note lost its state whenever D1 was slow.
   const note = (id: string) => { const p = getProblem(id); return p ? variantNote(p.id, p.title, variantState(id)) : null; };
   const title = (id: string) => {
-    const problem = getProblem(id);
-    if (problem) return problem.title;
+    const name = getProblem(id)?.title;
+    if (name != null) return name;
     const step = stepById.get(id);
     return step ? `Step H${step.k} of ${getProblem(step.parent)?.title ?? step.parent}` : id;
   };
-  const main: typeof solved = [];
-  const stepSolutions: typeof solved = [];
-  for (const s of solved) (stepById.has(s.problem_id) ? stepSolutions : main).push(s);
-  const by = (o: Outcome) => main.filter((s) => outcomeOf(getProblem(s.problem_id)?.kind, s.problem_id) === o);
-  const groups = (["open", "pending", "misstated", "known", "warmup"] as Outcome[]).map((o) => ({ o, rows: by(o) }));
-  const openCount = groups[0].rows.length;
+  const by: Record<Outcome, typeof solved> = { open: [], pending: [], misstated: [], known: [], warmup: [], step: [] };
+  // The related-PR list only needs the intersection, not a second index of every result.
+  const solvedIds = new Set<string>();
+  for (const s of solved) {
+    const id = s.problem_id;
+    if (related?.byId.has(id)) solvedIds.add(id);
+    if (stepById.has(id)) {
+      by.step.push(s);
+    } else {
+      const o = outcomeOf(getProblem(id)?.kind, id);
+      // outcomeOf also returns "step" for unknown IDs. Only actual steps belong in that list.
+      if (o !== "step") by[o].push(s);
+    }
+  }
+  const stepSolutions = by.step;
+  const groups = (["open", "pending", "misstated", "known", "warmup"] as const).map((o) => ({ o, rows: by[o] }));
+  const openCount = by.open.length;
   const sections = groups.filter(({ o, rows }) => rows.length > 0 || o === "open" || o === "known");
   // A page past the end of the full list is no page.
   if (full !== undefined && page > 1) {
-    const n = full === "step" ? stepSolutions.length : groups.find((g) => g.o === full)?.rows.length ?? 0;
+    const n = by[full as Outcome].length;
     if ((page - 1) * pageRowsOf(full as Outcome) >= n) notFound();
   }
-  const solvedIds = new Set(solved.map((s) => s.problem_id));
   const awaiting = Array.from(related?.byId.keys() ?? []).filter((id) => getProblem(id)?.kind === "open" && !solvedIds.has(id))
     .sort((a, b) => (getProblem(b)?.fame ?? 0) - (getProblem(a)?.fame ?? 0));
   return (
