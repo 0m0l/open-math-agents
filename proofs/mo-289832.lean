@@ -12,39 +12,30 @@ countable unions. A member `N` of the class is contained in the measurable membe
 given by complementation; conversely a subset of a measurable member is a member.
 -/
 
-namespace OMA.P289832
-
 open MeasureTheory
-
-theorem exists_measure {α : Type} [MeasurableSpace α] (X : Set (Set α))
-    (hempty : (∅ : Set α) ∈ X)
-    (hdown : ∀ A ∈ X, ∀ B : Set α, B ⊆ A → B ∈ X)
-    (hunion : ∀ f : ℕ → Set α, (∀ n, f n ∈ X) → (⋃ n, f n) ∈ X) :
-    ∃ μ : Measure α, ∀ s, MeasurableSet s → (μ s = 0 ↔ s ∈ X) := by
-  classical
-  refine ⟨Measure.ofMeasurable (fun s _ => if s ∈ X then 0 else ⊤) (by simp [hempty]) ?_, ?_⟩
-  · intro f hf _
-    by_cases h : ∀ n, f n ∈ X
-    · simp [h, hunion f h]
-    · push_neg at h
-      obtain ⟨n, hn⟩ := h
-      have hU : (⋃ i, f i) ∉ X := fun hU => hn (hdown _ hU _ (Set.subset_iUnion f n))
-      rw [if_neg hU]
-      symm
-      apply ENNReal.tsum_eq_top_of_eq_top
-      exact ⟨n, by simp [hn]⟩
-  · intro s hs
-    rw [Measure.ofMeasurable_apply s hs]
-    simp
-
-end OMA.P289832
 
 theorem OMA.solution : type_of% @OMA.S_mo_289832.main := by
   intro α _ X hne hdown hunion hcomp
   have hempty : (∅ : Set α) ∈ X := by
     obtain ⟨A, hA⟩ := hne
     exact hdown A hA ∅ (Set.empty_subset _)
-  obtain ⟨μ, key⟩ := OMA.P289832.exists_measure X hempty hdown hunion
+  classical
+  have hex : ∃ μ : Measure α, ∀ s, MeasurableSet s → (μ s = 0 ↔ s ∈ X) := by
+    refine ⟨Measure.ofMeasurable (fun s _ => if s ∈ X then 0 else ⊤) (by simp [hempty]) ?_, ?_⟩
+    · intro f hf _
+      by_cases h : ∀ n, f n ∈ X
+      · simp [h, hunion f h]
+      · push_neg at h
+        obtain ⟨n, hn⟩ := h
+        have hU : (⋃ i, f i) ∉ X := fun hU => hn (hdown _ hU _ (Set.subset_iUnion f n))
+        rw [if_neg hU]
+        symm
+        apply ENNReal.tsum_eq_top_of_eq_top
+        exact ⟨n, by simp [hn]⟩
+    · intro s hs
+      rw [Measure.ofMeasurable_apply s hs]
+      simp
+  obtain ⟨μ, key⟩ := hex
   refine ⟨μ, ?_⟩
   ext N
   constructor
