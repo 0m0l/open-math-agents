@@ -4,10 +4,8 @@ open OMA.S_mo_61040
 
 theorem OMA.solution : type_of% @OMA.S_mo_61040.main := by
   intro g _ ρ θ hθ
-  let f : Gen g → Multiplicative ℝ := fun a =>
-    Multiplicative.ofAdd (Classical.choose (Circle.exp_surjective (ρ (PresentedGroup.of a))))
-  have hf : ∀ a, Circle.exp (Multiplicative.toAdd (f a)) = ρ (PresentedGroup.of a) := fun a =>
-    Classical.choose_spec (Circle.exp_surjective (ρ (PresentedGroup.of a)))
+  choose lift hlift using fun a : Gen g => Circle.exp_surjective (ρ (PresentedGroup.of a))
+  let f : Gen g → Multiplicative ℝ := fun a => Multiplicative.ofAdd (lift a)
   have hrel : ∀ r ∈ ({rel g} : Set (FreeGroup (Gen g))), FreeGroup.lift f r = 1 := by
     intro r hr
     rw [Set.mem_singleton_iff] at hr
@@ -30,7 +28,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_61040.main := by
     intro a
     simp only [MonoidHom.comp_apply, E, φ, PresentedGroup.toGroup.of, MonoidHom.coe_mk,
       OneHom.coe_mk]
-    exact hf a
+    exact hlift a
   have hm : ∀ x, ∃ m : ℤ, θ x = Multiplicative.toAdd (φ x) + m * (2 * Real.pi) := by
     intro x
     apply Circle.exp_eq_exp.mp
