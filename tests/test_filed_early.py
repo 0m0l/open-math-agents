@@ -1,0 +1,713 @@
+"""verdict_one.sh: a proof filed before its statement or reduction reached main is rejected for good (owner, #146024).
+
+Labelled filed-early, explained and closed; the label keeps a later head from reviving it. A proof whose prerequisite
+was on main when it was filed, and any other rejection, are handled as before.
+
+12 Dec: the prerequisite's arrival is the earlier of merged_at and its merge commit's committer time (merged_at trails
+the merger's push by up to minutes: 430 proofs opened in that window were closed), a proof opened within the grace
+before it is not filed early, and a pull request labelled filed-early-reopened is judged as opened at its reopening
+(never grandfathered, its leftover filed-early label not final)."""
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import tempfile
+import unittest
+
+REPO = Path(__file__).resolve().parents[1]
+MISSING_STATEMENT = "lint: {id} has no Lean statement yet: send statements/{id}.lean first (it must be reviewed and merged)"
+MISSING_REDUCTION = ("lint: a step needs its reduction merged first: wait for reductions/{red}.lean on main before "
+                     "filing proofs/{id}.lean")
+GH = """#!/bin/sh
+printf '%s\\n' "$*" >> "$GH_LOG"
+case "$*" in
+  "api repos/example/test/pulls/7") cat "$PR_JSON" ;;
+  "api repos/example/test/commits?"*) cat "$ADDED_AT" ;;
+  "api repos/example/test/commits/"*"/pulls?per_page=100") cat "$MERGED_AT" ;;
+  "api repos/example/test/commits/"*" --jq .commit.committer.date // empty")
+    sha=${2#repos/example/test/commits/}
+    if [ -s "$COMMITTED_AT.$sha" ]; then cat "$COMMITTED_AT.$sha"; else exit 1; fi ;;
+  "api -X PUT repos/example/test/pulls/7/merge"*) echo '{"merged": true, "sha": "0000000000000000000000000000000000000001"}' ;;
+  *"/comments -f body="*|*"/labels -f labels[]="*|"api -X PATCH repos/example/test/pulls/7 -f state=closed") ;;
+  *) exit 1 ;;
+esac
+"""
+
+
+class FiledEarlyTest(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.root = Path(temp.name)
+        self.source, self.slot, self.bin = self.root / "origin", self.root / "work_1", self.root / "bin"
+        for d in (self.source, self.slot / "artifact", self.bin):
+            d.mkdir(parents=True)
+        self.git("init", "-q", "-b", "main")
+        self.git("config", "user.email", "t@example.com")
+        self.git("config", "user.name", "t")
+        (self.source / "README").write_text("main\n")
+        for d in ("statements", "reductions", "data"):   # main always has these: lint checks them out from main
+            (self.source / d).mkdir()
+            (self.source / d / ".keep").write_text("")
+        self.git("add", ".")
+        self.git("commit", "-qm", "main")
+        (self.bin / "gh").write_text(GH)
+        (self.bin / "gh").chmod(0o755)
+        (self.bin / "flock").write_text("#!/bin/sh\nexit 1\n")   # the comment gate stays closed
+        (self.bin / "flock").chmod(0o755)
+
+    def git(self, *args, cwd=None):
+        return subprocess.check_output(["git", "-C", str(cwd or self.source), *args], text=True).strip()
+
+    def on_main(self, path):
+        (self.source / path).parent.mkdir(parents=True, exist_ok=True)
+        (self.source / path).write_text("merged\n")
+        self.git("add", ".")
+        self.git("commit", "-qm", "prerequisite")
+
+    def run_verdict(self, pid, verdict, reason, created="2026-11-30T07:00:00Z", added="2026-11-30T07:30:00Z", labels=(),
+                    merged_at=None, title=None, path=None, extra_env=None, history=None, committed=None,
+                    merge_sha="c" * 40):
+        path = path or f"proofs/{pid}.lean"
+        main = self.git("rev-parse", "main")
+        self.git("checkout", "-q", "-B", f"pr-{pid}")
+        (self.source / path).parent.mkdir(exist_ok=True)
+        (self.source / path).write_text("proof\n")
+        self.git("add", ".")
+        self.git("commit", "-qm", "proof")
+        head = self.git("rev-parse", "HEAD")
+        merge = self.git("commit-tree", "HEAD^{tree}", "-p", main, "-p", head, "-m", "merge")
+        self.git("update-ref", "refs/pull/7/merge", merge)
+        self.git("checkout", "-q", "main")
+        shutil.rmtree(self.slot / "base", ignore_errors=True)
+        subprocess.run(["git", "clone", "-q", self.source.as_uri(), "base"], cwd=self.slot, check=True)
+        (self.slot / "base/data").mkdir(exist_ok=True)
+        (self.slot / "base/data/catalog.json").write_text('{"problems": []}')
+        (self.slot / "base/tools").mkdir(exist_ok=True)
+        (self.slot / "artifact/pr.txt").write_text("7\n")
+        (self.slot / "artifact/verdict.json").write_text(json.dumps({"verdict": verdict, "reason": reason}))
+        pr = {"number": 7, "state": "open", "base": {"ref": "main"}, "head": {"sha": head}, "changed_files": 1,
+              "created_at": created, "draft": False, "labels": [{"name": n} for n in labels]}
+        if title is not None:
+            pr["title"] = title
+        (self.root / "pr.json").write_text(json.dumps(pr))
+        # the commits API answer for the prerequisite, as verdict_one.sh's --jq prints it: "<count> <oldest date>"
+        prereq = (f"reductions/{pid.rsplit('.', 1)[0]}.lean" if ".R" in pid and pid.rsplit(".", 1)[1].startswith("H")
+                  else f"statements/{pid}.lean")
+        present = subprocess.run(["git", "-C", str(self.source), "cat-file", "-e", f"main:{prereq}"]).returncode == 0
+        # commits API: "<count> <sha of the oldest commit>"; commits/<sha>/pulls: when its pull request was merged
+        if history is None:
+            history = f"1 {'a' * 40}" if present else "0 -"
+        (self.root / "added").write_text(history + "\n")
+        at = added if merged_at is None else merged_at
+        prereq_id = prereq.split("/", 1)[1][:-len(".lean")]
+        pulls = [{"number": 3, "merged_at": "2026-11-30T06:00:00Z", "base": {"ref": "main"}, "title": prereq_id + ".H1",
+                  "merge_commit_sha": "d" * 40}]
+        if at:   # the pull request that brought the prerequisite; the other one is a step proof built on its branch
+            pulls.append({"number": 2, "merged_at": at, "base": {"ref": "main"}, "title": prereq_id + " ",
+                          **({"merge_commit_sha": merge_sha} if merge_sha else {})})
+        (self.root / "merged").write_text(json.dumps(pulls))
+        # the merge commit on main: by default dated when merged_at says (GitHub without lag)
+        for old in self.root.glob("committed.*"):
+            old.unlink()
+        if merge_sha and (committed or at):
+            (self.root / f"committed.{merge_sha}").write_text((committed or at) + "\n")
+        (self.slot / "base/tools/lint.py").write_text(
+            'import json\nprint(json.dumps({"ok": True, "errors": [], "polarity": "proof", "type": "proof", "kind": "open"}))\n')
+        log = self.root / "gh.log"
+        log.write_text("")
+        for name in ("reason.txt", "decision.txt", "order_hold.flag"):
+            (self.slot / name).unlink(missing_ok=True)
+        env = {**os.environ, "REPO": "example/test", "HEAD_SHA": head, "RUN_URL": "https://example.invalid/run",
+               "RUN_ID": "1", "RUN_ATTEMPT": "1", "GH_LOG": str(log), "PR_JSON": str(self.root / "pr.json"),
+               "ADDED_AT": str(self.root / "added"), "MERGED_AT": str(self.root / "merged"),
+               "COMMITTED_AT": str(self.root / "committed"), "PATH": str(self.bin) + os.pathsep + os.environ["PATH"]}
+        env["RELINT"] = str(self.slot / "relint.json")
+        env.pop("GITHUB_WORKSPACE", None)
+        env.pop("OMA_PREREQ_CACHE", None)
+        # The fixtures date pull requests on 30 Nov morning; move the grandfathering cutoff before them so the rule
+        # itself is tested (the grandfathering tests below set their own cutoff).
+        env["OMA_FILED_EARLY_RULE_AT"] = "2000-01-01T00:00:00Z"
+        env.update(extra_env or {})
+        result = subprocess.run(["bash", REPO / "tools/verdict_one.sh"], cwd=self.slot, env=env, text=True,
+                                capture_output=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        calls = log.read_text()
+        reason_file = self.slot / "reason.txt"
+        return result.stdout, calls, reason_file.read_text() if reason_file.exists() else ""
+
+    def assert_closed(self, out, calls, reason, prerequisite):
+        self.assertIn("REJECTED for good (filed early)", out)
+        self.assertIn("labels -f labels[]=filed-early", calls)
+        self.assertIn("api -X PATCH repos/example/test/pulls/7 -f state=closed", calls)
+        self.assertIn("open a new pull request once it is on main", calls)
+        self.assertIn(f"filed before its prerequisite `{prerequisite}`", reason)
+
+    def assert_open(self, calls):
+        self.assertNotIn("state=closed", calls)
+        self.assertNotIn("filed-early", calls)
+
+    def test_statement_missing_on_main(self):
+        self.assert_closed(*self.run_verdict("mo-1", "rejected", MISSING_STATEMENT.format(id="mo-1")),
+                           "statements/mo-1.lean")
+
+    def test_step_whose_reduction_is_missing(self):
+        reason = MISSING_REDUCTION.format(red="X.x.R1", id="X.x.R1.H2")
+        self.assert_closed(*self.run_verdict("X.x.R1.H2", "rejected", reason), "reductions/X.x.R1.lean")
+
+    def test_prerequisite_merged_after_the_pull_request_was_opened(self):
+        self.on_main("statements/mo-2.lean")
+        out, calls, reason = self.run_verdict("mo-2", "rejected", MISSING_STATEMENT.format(id="mo-2"),
+                                              created="2026-11-30T07:00:00Z", added="2026-11-30T07:30:00Z")
+        self.assertIn("commits?sha=main&path=statements/mo-2.lean", calls)
+        self.assert_closed(out, calls, reason, "statements/mo-2.lean")
+
+    def test_prerequisite_already_merged_when_filed(self):
+        self.on_main("statements/mo-3.lean")
+        out, calls, reason = self.run_verdict("mo-3", "rejected", MISSING_STATEMENT.format(id="mo-3"),
+                                              created="2026-11-30T08:00:00Z", added="2026-11-30T07:30:00Z")
+        self.assert_open(calls)
+        self.assertEqual(reason, MISSING_STATEMENT.format(id="mo-3") + "\n")
+
+    def test_other_rejections_unchanged(self):
+        out, calls, reason = self.run_verdict("mo-4", "rejected", "does not compile")
+        self.assert_open(calls)
+        self.assertEqual(reason, "does not compile\n")
+
+    def test_pushed_again_after_its_statement_merged(self):
+        # #143154: opened 07:26:11, statement merged 07:52:18, new head 07:53:17 passes the checker
+        self.on_main("statements/mo-7.lean")
+        out, calls, reason = self.run_verdict("mo-7", "accepted", "kernel accepted", created="2026-11-30T07:26:11Z",
+                                              merged_at="2026-11-30T07:52:18Z")
+        self.assert_closed(out, calls, reason, "statements/mo-7.lean")
+        self.assertNotIn("/merge", calls)
+
+    def test_merge_time_not_commit_time(self):
+        # the statement's commit is dated before the proof PR (contributor's clock), its merge after: filed early
+        self.on_main("statements/mo-8.lean")
+        out, calls, reason = self.run_verdict("mo-8", "accepted", "kernel accepted", created="2026-11-30T07:00:00Z",
+                                              added="2026-11-29T21:25:27Z", merged_at="2026-11-30T08:58:40Z")
+        self.assertIn("commits/" + "a" * 40 + "/pulls", calls)
+        self.assert_closed(out, calls, reason, "statements/mo-8.lean")
+
+    def test_accepted_after_its_statement_merged_is_merged(self):
+        self.on_main("statements/mo-9.lean")
+        out, calls, reason = self.run_verdict("mo-9", "accepted", "kernel accepted", created="2026-11-30T09:00:00Z",
+                                              merged_at="2026-11-30T08:58:40Z")
+        self.assert_open(calls)
+        self.assertIn("api -X PUT repos/example/test/pulls/7/merge", calls)
+
+    def test_grandfathered_rejection_not_closed(self):
+        out, calls, reason = self.run_verdict("mo-31", "rejected", MISSING_STATEMENT.format(id="mo-31"),
+                                              extra_env={"OMA_FILED_EARLY_RULE_AT": "2026-11-30T09:35:32Z"})
+        self.assertNotIn("REJECTED for good", out)
+        self.assert_open(calls)
+
+    def test_grandfathered_accepted_is_merged(self):
+        self.on_main("statements/mo-32.lean")
+        out, calls, reason = self.run_verdict("mo-32", "accepted", "kernel accepted", created="2026-11-30T07:00:00Z",
+                                              merged_at="2026-11-30T08:58:40Z",
+                                              extra_env={"OMA_FILED_EARLY_RULE_AT": "2026-11-30T09:35:32Z"})
+        self.assert_open(calls)
+        self.assertIn("api -X PUT repos/example/test/pulls/7/merge", calls)
+
+    def test_accepted_step_whose_reduction_merged_later(self):
+        self.on_main("reductions/Y.y.R2.lean")
+        out, calls, reason = self.run_verdict("Y.y.R2.H1", "accepted", "kernel accepted", created="2026-11-30T07:00:00Z",
+                                              merged_at="2026-11-30T07:10:00Z")
+        self.assert_closed(out, calls, reason, "reductions/Y.y.R2.lean")
+
+    def test_accepted_catalogue_problem_unaffected(self):
+        out, calls, reason = self.run_verdict("Erdos1.erdos_1", "accepted", "kernel accepted")
+        self.assert_open(calls)
+        self.assertIn("api -X PUT repos/example/test/pulls/7/merge", calls)
+
+    def test_no_merged_pull_request_leaves_it_open(self):
+        self.on_main("statements/mo-10.lean")
+        out, calls, reason = self.run_verdict("mo-10", "accepted", "kernel accepted", merged_at="")
+        self.assert_open(calls)
+
+    def test_api_failure_leaves_it_open(self):
+        (self.bin / "gh").write_text(GH.replace('"api repos/example/test/commits?"*) cat "$ADDED_AT" ;;',
+                                                '"api repos/example/test/commits?"*) exit 1 ;;'))
+        out, calls, reason = self.run_verdict("mo-6", "rejected", MISSING_STATEMENT.format(id="mo-6"))
+        self.assert_open(calls)
+
+    def test_label_keeps_a_new_head_closed(self):
+        out, calls, reason = self.run_verdict("mo-5", "accepted", "kernel accepted", labels=("filed-early",))
+        self.assert_closed(out, calls, reason, "statements/mo-5.lean")
+        self.assertNotIn("/merge", calls)
+
+    def assert_untouched(self, out, calls, reason):
+        # an infrastructure proposal: no verdict of any kind reaches the pull request
+        self.assertIn("skip: infrastructure proposal", out)
+        for call in ("/merge", "/comments", "/labels", "state=closed", "commits?"):
+            self.assertNotIn(call, calls)
+        self.assertEqual(reason, "")
+        self.assertFalse((self.slot / "decision.txt").exists())
+
+    def test_infra_proposal_accepted_is_never_merged(self):
+        self.assert_untouched(*self.run_verdict("Erdos2.erdos_2", "accepted", "kernel accepted",
+                                                title="[infra] faster merger"))
+
+    def test_infra_proposal_any_case_and_rejection(self):
+        self.assert_untouched(*self.run_verdict("mo-11", "rejected", MISSING_STATEMENT.format(id="mo-11"),
+                                                title="  [INFRA]: batch census cache"))
+
+    def test_infra_proposal_not_closed_for_good(self):
+        self.assert_untouched(*self.run_verdict("mo-12", "accepted", "kernel accepted", labels=("filed-early",),
+                                                title="[Infra] lint speed-up"))
+
+    def test_infra_only_as_prefix(self):
+        out, calls, reason = self.run_verdict("Erdos3.erdos_3", "accepted", "kernel accepted",
+                                              title="Erdos3.erdos_3 [infra]")
+        self.assertIn("api -X PUT repos/example/test/pulls/7/merge", calls)
+
+
+    # Flagged statements (content/open_review.json "flagged" on main): a proof of such an id, while main has none,
+    # gets no verdict at all, like a number in tools/merger_hold.txt.
+    def flag_on_main(self, flagged, file="content/open_review.json", confirmed=()):
+        path = self.source / file
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps({"about": "", "confirmed": {i: {"pr": 1} for i in confirmed},
+                                    "flagged": {i: {"pr": 1, "reason": "vacuous"} for i in flagged}}))
+        self.git("add", ".")
+        self.git("commit", "-qm", "review")
+
+    def assert_held(self, out, calls, reason, pid):
+        self.assertIn(f"held: statement {pid} is flagged", out)
+        for call in ("/merge", "/comments", "/labels", "state=closed", "commits?"):
+            self.assertNotIn(call, calls)
+        self.assertEqual(reason, "")
+        self.assertTrue((self.slot / "order_hold.flag").exists())   # merger_loop.sh: not marked done, comes back
+
+    def assert_not_held(self, out):
+        self.assertNotIn("held: statement", out)
+        self.assertFalse((self.slot / "order_hold.flag").exists())
+
+    def test_flagged_accepted_proof_is_held(self):
+        self.on_main("statements/mo-20.lean")
+        self.flag_on_main(["mo-20"])
+        self.assert_held(*self.run_verdict("mo-20", "accepted", "kernel accepted", created="2026-11-30T09:00:00Z",
+                                           merged_at="2026-11-30T08:58:40Z"), "mo-20")
+
+    def test_flagged_catalogue_problem_and_rejection_held(self):
+        self.flag_on_main(["Erdos20.erdos_20", "mo-27"])
+        self.assert_held(*self.run_verdict("Erdos20.erdos_20", "accepted", "kernel accepted"), "Erdos20.erdos_20")
+        self.assert_held(*self.run_verdict("mo-27", "rejected", MISSING_STATEMENT.format(id="mo-27")), "mo-27")
+
+    def test_flagged_step_held_and_filed_early_not_applied(self):
+        self.on_main("reductions/Z.z.R1.lean")
+        self.flag_on_main(["Z.z.R1.H2"])
+        self.assert_held(*self.run_verdict("Z.z.R1.H2", "accepted", "kernel accepted", created="2026-11-30T07:00:00Z",
+                                           merged_at="2026-11-30T07:10:00Z"), "Z.z.R1.H2")
+
+    def test_flagged_in_community_review_held(self):
+        self.flag_on_main([])
+        self.flag_on_main(["Erdos21.erdos_21"], file="content/community_review.json")
+        self.assert_held(*self.run_verdict("Erdos21.erdos_21", "accepted", "kernel accepted"), "Erdos21.erdos_21")
+
+    def test_resolved_flag_is_merged(self):
+        self.flag_on_main(["Erdos23.erdos_23"], confirmed=["Erdos22.erdos_22"])
+        out, calls, reason = self.run_verdict("Erdos22.erdos_22", "accepted", "kernel accepted")
+        self.assert_not_held(out)
+        self.assertIn("api -X PUT repos/example/test/pulls/7/merge", calls)
+
+    def test_flagged_statement_pull_request_not_held(self):
+        self.flag_on_main(["mo-24"])
+        out, calls, reason = self.run_verdict("mo-24", "accepted", "kernel accepted", path="statements/mo-24.lean")
+        self.assert_not_held(out)
+        self.assertIn("api -X PUT repos/example/test/pulls/7/merge", calls)
+
+    def test_review_file_read_from_main_not_worktree(self):
+        self.flag_on_main(["Erdos25.erdos_25"])
+        hold = REPO / "tools/flagged_hold.sh"
+        def held(pid, *dirs):
+            return subprocess.run(["bash", "-c", 'source "$0"; flagged_hold "$@"', str(hold), pid, *map(str, dirs)],
+                                  capture_output=True, text=True)
+        self.run_verdict("Erdos26.erdos_26", "accepted", "kernel accepted")
+        base = self.slot / "base"
+        review = base / "content/open_review.json"
+        self.assertEqual(held("Erdos25.erdos_25", base).returncode, 0)
+        # a pull request's copy in the worktree (unflagging one id, flagging another) changes nothing
+        review.write_text(json.dumps({"flagged": {"Erdos26.erdos_26": {}}}))
+        self.assertEqual(held("Erdos25.erdos_25", base).returncode, 0)
+        self.assertNotEqual(held("Erdos26.erdos_26", base).returncode, 0)
+        (base / "proofs").mkdir(exist_ok=True)
+        (base / "proofs/Erdos25.erdos_25.lean").write_text("unmerged\n")   # the checked file copied in: not on main
+        self.assertEqual(held("Erdos25.erdos_25", base).returncode, 0)
+        # a checkout without the review file is skipped for the next one; a proof on main ends the hold
+        self.assertEqual(held("Erdos25.erdos_25", self.root, self.root / "missing", base).returncode, 0)
+        self.on_main("proofs/Erdos25.erdos_25.lean")
+        subprocess.run(["git", "-C", str(base), "fetch", "-q", "origin", "main"], check=True)
+        subprocess.run(["git", "-C", str(base), "reset", "-q", "--hard", "FETCH_HEAD"], check=True)
+        self.assertNotEqual(held("Erdos25.erdos_25", base).returncode, 0)
+        self.assertNotEqual(held("bad id;x", base).returncode, 0)
+
+
+    def test_prerequisite_merge_time_cached_across_steps(self):
+        cache = self.root / "prereq-cache"
+        env = {"OMA_PREREQ_CACHE": str(cache)}
+        path = "reductions/Y.y.R3.lean"
+        self.on_main(path)
+        _, first_calls, _ = self.run_verdict("Y.y.R3.H1", "accepted", "kernel accepted",
+                                             created="2026-11-30T08:00:00Z", extra_env=env)
+        self.assertIn("commits/" + "a" * 40 + "/pulls", first_calls)
+        self.assert_open_with_history(first_calls, path)
+        _, later_calls, _ = self.run_verdict("Y.y.R3.H2", "accepted", "kernel accepted",
+                                             created="2026-11-30T08:05:00Z", extra_env=env)
+        self.assert_open_with_history(later_calls, path)
+        self.assertNotIn("/pulls?per_page=100", later_calls)
+        out, early_calls, reason = self.run_verdict("Y.y.R3.H3", "accepted", "kernel accepted", extra_env=env)
+        self.assertIn("commits?sha=main&path=" + path, early_calls)
+        self.assertNotIn("/pulls?per_page=100", early_calls)
+        self.assert_closed(out, early_calls, reason, path)
+
+    def assert_open_with_history(self, calls, path):
+        self.assert_open(calls)
+        self.assertIn("commits?sha=main&path=" + path, calls)
+        self.assertIn("api -X PUT repos/example/test/pulls/7/merge", calls)
+
+    def test_changed_first_commit_invalidates_cached_merge_time(self):
+        path = "statements/mo-31.lean"
+        self.on_main(path)
+        env = {"OMA_PREREQ_CACHE": str(self.root / "prereq-cache")}
+        self.run_verdict("mo-31", "accepted", "kernel accepted",
+                         created="2026-11-30T08:00:00Z", extra_env=env)
+        out, calls, reason = self.run_verdict("mo-31", "accepted", "kernel accepted",
+                                              created="2026-11-30T08:00:00Z", merged_at="2026-11-30T08:30:00Z",
+                                              extra_env=env, history=f"1 {'b' * 40}")
+        self.assertIn("commits/" + "b" * 40 + "/pulls", calls)
+        self.assert_closed(out, calls, reason, path)
+
+    def test_missing_local_prerequisite_still_checks_live_history(self):
+        out, calls, reason = self.run_verdict("mo-32", "accepted", "kernel accepted", history=f"1 {'a' * 40}")
+        self.assert_closed(out, calls, reason, "statements/mo-32.lean")
+
+    def test_incomplete_path_history_does_not_close_or_populate_cache(self):
+        cache = self.root / "prereq-cache"
+        self.on_main("statements/mo-33.lean")
+        _, calls, _ = self.run_verdict("mo-33", "accepted", "kernel accepted",
+                                       extra_env={"OMA_PREREQ_CACHE": str(cache)}, history=f"100 {'a' * 40}")
+        self.assert_open(calls)
+        self.assertNotIn("/pulls?per_page=100", calls)
+        self.assertEqual(list(cache.glob("*")), [])
+
+    def test_absent_prerequisite_is_not_cached(self):
+        cache = self.root / "prereq-cache"
+        env = {"OMA_PREREQ_CACHE": str(cache)}
+        path = "statements/mo-34.lean"
+        out, calls, reason = self.run_verdict("mo-34", "rejected", MISSING_STATEMENT.format(id="mo-34"),
+                                              extra_env=env)
+        self.assert_closed(out, calls, reason, path)
+        self.assertEqual(list(cache.glob("*")), [])
+        self.on_main(path)
+        _, calls, _ = self.run_verdict("mo-34", "accepted", "kernel accepted",
+                                       created="2026-11-30T08:00:00Z", extra_env=env)
+        self.assert_open(calls)
+        self.assertIn("/pulls?per_page=100", calls)
+        self.assertEqual(len(list(cache.glob("*"))), 1)
+
+    def test_mismatched_cache_falls_back_and_refreshes(self):
+        runner_temp = self.root / "runner-temp"
+        env = {"GITHUB_WORKSPACE": str(self.root), "RUNNER_TEMP": str(runner_temp)}
+        path = "statements/mo-35.lean"
+        self.on_main(path)
+        self.run_verdict("mo-35", "accepted", "kernel accepted",
+                         created="2026-11-30T08:00:00Z", extra_env=env)
+        entry, = (runner_temp / "oma-prereq-merged").glob("*")
+        entry.write_text("other/repo\t" + path + "\t" + "a" * 40 + "\tat 2026-11-30T01:00:00Z\n")
+        out, calls, reason = self.run_verdict("mo-35", "accepted", "kernel accepted", extra_env=env)
+        self.assertIn("/pulls?per_page=100", calls)
+        self.assert_closed(out, calls, reason, path)
+        self.assertTrue(entry.read_text().startswith("example/test\t"))
+
+
+    # ---- 12 Dec: GitHub's merged_at trails the merger's push --------------------------------------------------------
+    def test_opened_after_the_push_before_merged_at_is_merged(self):
+        # #262496: statements/mo-224887.lean pushed to main 02:58:11, proof opened 02:58:43, merged_at 02:58:49
+        self.on_main("statements/mo-40.lean")
+        out, calls, reason = self.run_verdict("mo-40", "accepted", "kernel accepted", created="2026-12-12T02:58:43Z",
+                                              merged_at="2026-12-12T02:58:49Z", committed="2026-12-12T02:58:11Z")
+        self.assertIn("commits/" + "c" * 40 + " --jq", calls)
+        self.assert_open(calls)
+        self.assertIn("api -X PUT repos/example/test/pulls/7/merge", calls)
+
+    def test_lag_of_minutes_on_a_rejection_not_closed(self):
+        # #209522: pushed 13:47:12, opened 13:58:46, merged_at 14:03:06; the lint said no statement (stale base)
+        self.on_main("statements/mo-41.lean")
+        out, calls, reason = self.run_verdict("mo-41", "rejected", MISSING_STATEMENT.format(id="mo-41"),
+                                              created="2026-12-06T13:58:46Z", merged_at="2026-12-06T14:03:06Z",
+                                              committed="2026-12-06T13:47:12Z")
+        self.assert_open(calls)
+        self.assertEqual(reason, MISSING_STATEMENT.format(id="mo-41") + "\n")
+
+    def test_committer_time_with_offset(self):
+        self.on_main("statements/mo-42.lean")
+        out, calls, reason = self.run_verdict("mo-42", "accepted", "kernel accepted", created="2026-12-12T02:58:43Z",
+                                              merged_at="2026-12-12T03:10:00Z", committed="2026-12-12T03:58:11+01:00")
+        self.assert_open(calls)
+
+    def publication_clock(self, days_later=5):
+        # Merger run 48002316789 confirmed both statements at 2026-12-08 08:15:20 UTC.
+        confirmed = 1796717720
+        clock = self.bin / "date"
+        clock.write_text('#!/bin/sh\nif [ "$*" = "-u +%%s" ]; then echo %d; else exec "%s" "$@"; fi\n'
+                         % (confirmed + days_later * 86400, shutil.which("date")))
+        clock.chmod(0o755)
+        return confirmed
+
+    @unittest.skipUnless(shutil.which("flock"), "requires native flock")
+    def test_statement_merge_records_confirmation_for_dependent_proof(self):
+        # Exercise the actual merge-success hook, including the SHA from the REST response.
+        env = {"GITHUB_WORKSPACE": str(self.root), "MERGE_SHA": "b" * 40}
+        path = "statements/mo-52.lean"
+        sha = "0" * 39 + "1"
+        stamp = self.publication_clock(days_later=0)
+        (self.bin / "flock").unlink()  # use the real publication lock
+        _, calls, _ = self.run_verdict("mo-52", "accepted", "ok", path=path, extra_env=env)
+        self.assertIn("api -X PUT repos/example/test/pulls/7/merge", calls)
+        records = self.root / "publications.tsv"
+        self.assertEqual(records.read_text(), f"{stamp}\t{sha}\t{path}\n")
+        self.on_main(path)
+        _, calls, _ = self.run_verdict("mo-52", "accepted", "ok", created="2026-12-08T08:18:08Z",
+                                       merged_at="2026-12-08T08:55:37Z", committed="2026-12-08T08:14:08Z",
+                                       merge_sha=sha, extra_env=env)
+        self.assert_open(calls)
+        self.assertIn("api -X PUT repos/example/test/pulls/7/merge", calls)
+        self.assertEqual(records.read_text().splitlines(), [f"{stamp}\t{sha}\t{path}"])
+
+    def test_publisher_landed_statement_records_confirmation_for_dependent_proof(self):
+        # The sole publisher (tools/writer_publish.py) lands a statement and records it (record_publications, in
+        # settled()); a dependent proof opened after that landing is not filed early when GitHub reports the merge late.
+        import sys
+        sys.path.insert(0, str(REPO / "tools"))
+        import writer_publish
+        path = "statements/mo-56.lean"
+        self.on_main(path)
+        sha = self.git("rev-parse", "main")
+        stamp = self.publication_clock(days_later=0)
+        env = {"GITHUB_WORKSPACE": str(self.root)}
+
+        def check():
+            return self.run_verdict("mo-56", "accepted", "ok", created="2026-12-08T08:18:08Z",
+                                    merged_at="2026-12-08T08:55:37Z", committed="2026-12-08T08:14:08Z",
+                                    merge_sha=sha, extra_env=env)
+
+        self.assert_closed(*check(), path)  # Without the publisher's record: filed early.
+        plan = dict(members=[dict(id=1, head="a" * 40, merge=sha)])
+        self.assertEqual(writer_publish.record_publications(self.root, self.source, plan, now=stamp),
+                         [f"{stamp}\t{sha}\t{path}\n"])
+        self.assertEqual((self.root / "publications.tsv").read_text(), f"{stamp}\t{sha}\t{path}\n")
+        _, calls, _ = check()
+        self.assert_open(calls)
+        self.assertIn("api -X PUT repos/example/test/pulls/7/merge", calls)
+
+    def test_unconfirmed_rest_response_cannot_record_a_sha(self):
+        (self.bin / "gh").write_text(GH.replace('"merged": true', '"merged": false'))
+        (self.bin / "flock").write_text("#!/bin/sh\nexit 0\n")
+        _, calls, _ = self.run_verdict("mo-54", "accepted", "ok", path="statements/mo-54.lean",
+                                       extra_env={"GITHUB_WORKSPACE": str(self.root)})
+        self.assertIn("api -X PUT repos/example/test/pulls/7/merge", calls)
+        self.assertFalse((self.root / "publications.tsv").exists())
+
+    @unittest.skipUnless(shutil.which("flock"), "requires native flock")
+    def test_graphql_success_without_sha_cannot_record_inherited_sha(self):
+        (self.bin / "flock").unlink()
+        (self.source / "tools").mkdir()
+        (self.source / "tools/merger_spacing.sh").write_text('writer_api_merge() { echo "$*" >> "$GH_LOG"; }\n')
+        self.git("add", "tools/merger_spacing.sh")
+        self.git("commit", "-qm", "mock deferred GraphQL merge")
+        (self.root / ".graphql-merge").mkdir()
+        (self.root / ".graphql-merge/7").touch()
+        env = {"GITHUB_WORKSPACE": str(self.root), "MERGE_SHA": "b" * 40,
+               "OMA_WRITER_SPACING": "1", "OMA_ORDER_ROW": str(self.root / "7")}
+        _, calls, _ = self.run_verdict("mo-53", "accepted", "ok", path="statements/mo-53.lean", extra_env=env)
+        self.assertIn("pr merge 7", calls)
+        self.assertFalse((self.root / "publications.tsv").exists())
+
+    def test_confirmed_publications_with_lag_beyond_cap(self):
+        confirmed = self.publication_clock()
+        records = self.root / "publications.tsv"
+        cache = self.root / "cache"
+        env = {"GITHUB_WORKSPACE": str(self.root), "OMA_PREREQ_CACHE": str(cache)}
+        for pr, pid, opened, merged, sha in (
+            (226839, "mo-252077", "08:18:08", "08:55:37", "813f38ed5861db56d15844755e861935902c144e"),
+            (226840, "mo-368471", "08:18:27", "09:19:24", "d3592770ac00098eb963d799edd22c5ffc19218d"),
+        ):
+            with self.subTest(pr=pr):
+                path = f"statements/{pid}.lean"
+                self.on_main(path)
+
+                def replay(verdict="accepted", reason="kernel accepted"):
+                    return self.run_verdict(pid, verdict, reason, created=f"2026-12-08T{opened}Z",
+                                            merged_at=f"2026-12-08T{merged}Z", committed="2026-12-08T08:14:08Z",
+                                            merge_sha=sha, extra_env=env)
+
+                def reads(calls):
+                    return [line for line in calls.splitlines() if line.startswith("api repos/") and " -f " not in line]
+
+                baseline = replay()
+                self.assert_closed(*baseline, path)
+                self.assertEqual(len(reads(baseline[1])), 4)
+                records.write_text(f"{confirmed}\t{sha}\t{path}\n")
+                _, cached, _ = replay()
+                self.assert_open(cached)
+                self.assertIn("api -X PUT repos/example/test/pulls/7/merge", cached)
+                self.assertEqual(reads(cached), reads(baseline[1])[:2])  # PR and live path history only
+                shutil.rmtree(cache)
+                _, cold, _ = replay()
+                self.assert_open(cold)
+                self.assertIn("api -X PUT repos/example/test/pulls/7/merge", cold)
+                self.assertEqual(reads(cold), reads(baseline[1]))
+                self.assertLessEqual(cold.count("api "), baseline[1].count("api "))
+                # Removing the timing penalty must not turn a failed check into an acceptance.
+                reason = MISSING_STATEMENT.format(id=pid)
+                _, failed, saved_reason = replay("rejected", reason)
+                self.assert_open(failed)
+                self.assertNotIn("pulls/7/merge", failed)
+                self.assertEqual(saved_reason, reason + "\n")
+                # Legacy cache rows have no authenticated merge identity for the override.
+                entry, = cache.iterdir()
+                entry.write_text(entry.read_text().replace("at3 ", "at2 ").replace(" " + sha, ""))
+                legacy = replay()
+                self.assert_closed(*legacy, path)
+                self.assertEqual(reads(legacy[1]), reads(cached))
+                self.assertLessEqual(cached.count("api "), legacy[1].count("api "))
+
+    def test_reduction_confirmation_boundaries(self):
+        now = self.publication_clock() + 5 * 86400
+        path = "reductions/Y.y.R2.lean"
+        self.on_main(path)
+        records = self.root / "publications.tsv"
+        opened = now - 5 * 86400 + 168
+        def row(t):
+            return f"{t}\t{'c' * 40}\t{path}\n"
+
+        for evidence, valid in ((row(opened).rstrip(), False), (row(opened + 1), False),
+                                (row(now - 604800), False), (row(now - 604799), True),
+                                (row(opened + 1) + row(opened), True)):
+            with self.subTest(evidence=evidence):
+                records.write_text(evidence)
+                result = self.run_verdict("Y.y.R2.H1", "accepted", "ok", created="2026-12-08T08:18:08Z",
+                                          merged_at="2026-12-08T09:00:00Z",
+                                          extra_env={"GITHUB_WORKSPACE": str(self.root)})
+                if valid:
+                    self.assert_open(result[1])
+                else:
+                    self.assert_closed(*result, path)
+
+    def test_invalid_confirmation_does_not_override_early_filing(self):
+        confirmed = self.publication_clock()
+        path = "statements/mo-51.lean"
+        self.on_main(path)
+        sha = "c" * 40
+        records = self.root / "publications.tsv"
+        for stamp, oid, file in ((confirmed + 600, sha, path), (confirmed - 3 * 86400, sha, path),
+                                 ("invalid", sha, path), (confirmed, "d" * 40, path), (confirmed, sha, path + "x")):
+            with self.subTest(stamp=stamp, oid=oid, file=file):
+                records.write_text(f"{stamp}\t{oid}\t{file}\n")
+                self.assert_closed(*self.run_verdict("mo-51", "accepted", "kernel accepted",
+                                   created="2026-12-08T08:18:08Z", merged_at="2026-12-08T09:00:00Z",
+                                   extra_env={"GITHUB_WORKSPACE": str(self.root)}), path)
+
+    def test_within_grace_not_filed_early(self):
+        self.on_main("statements/mo-43.lean")
+        out, calls, reason = self.run_verdict("mo-43", "accepted", "kernel accepted", created="2026-11-30T07:00:00Z",
+                                              merged_at="2026-11-30T07:04:59Z")
+        self.assert_open(calls)
+        out, calls, reason = self.run_verdict("mo-43", "accepted", "kernel accepted", created="2026-11-30T07:00:00Z",
+                                              merged_at="2026-11-30T07:04:59Z", extra_env={"OMA_FILED_EARLY_GRACE": "0"})
+        self.assert_closed(out, calls, reason, "statements/mo-43.lean")
+
+    def test_filed_well_before_the_push_still_closed(self):
+        self.on_main("statements/mo-44.lean")
+        out, calls, reason = self.run_verdict("mo-44", "accepted", "kernel accepted", created="2026-11-30T07:00:00Z",
+                                              merged_at="2026-11-30T09:00:00Z", committed="2026-11-30T08:30:00Z")
+        self.assert_closed(out, calls, reason, "statements/mo-44.lean")
+
+    def test_merge_commit_unreadable_leaves_it_open(self):
+        self.on_main("statements/mo-45.lean")
+        out, calls, reason = self.run_verdict("mo-45", "accepted", "kernel accepted", merge_sha=None)
+        self.assert_open(calls)
+        self.on_main("statements/mo-46.lean")
+        (self.bin / "gh").write_text(GH.replace('if [ -s "$COMMITTED_AT.$sha" ]; then cat "$COMMITTED_AT.$sha"; else exit 1; fi',
+                                                "echo ''"))
+        out, calls, reason = self.run_verdict("mo-46", "accepted", "kernel accepted")
+        self.assert_open(calls)
+
+    def test_old_cache_line_from_merged_at_is_not_reused(self):
+        runner_temp = self.root / "runner-temp"
+        env = {"GITHUB_WORKSPACE": str(self.root), "RUNNER_TEMP": str(runner_temp)}
+        path = "statements/mo-47.lean"
+        self.on_main(path)
+        self.run_verdict("mo-47", "accepted", "kernel accepted", created="2026-11-30T08:00:00Z", extra_env=env)
+        entry, = (runner_temp / "oma-prereq-merged").glob("*")
+        self.assertTrue(entry.read_text().rstrip().endswith("\tat3 2026-11-30T07:30:00Z " + "c" * 40))
+        # a line written before the fix (merged_at alone, "at"): read again from the API, not trusted
+        entry.write_text("example/test\t" + path + "\t" + "a" * 40 + "\tat 2026-11-30T09:00:00Z\n")
+        out, calls, reason = self.run_verdict("mo-47", "accepted", "kernel accepted", created="2026-11-30T08:00:00Z",
+                                              extra_env=env)
+        self.assertIn("/pulls?per_page=100", calls)
+        self.assert_open(calls)
+
+    def test_committer_time_cannot_backdate_more_than_the_max_lag(self):
+        # a committer date is the commit's own claim: at most FILED_EARLY_MAX_LAG (1800 s) before merged_at counts
+        self.on_main("statements/mo-50.lean")
+        out, calls, reason = self.run_verdict("mo-50", "accepted", "kernel accepted", created="2026-11-30T08:00:00Z",
+                                              merged_at="2026-11-30T09:00:00Z", committed="2020-01-01T00:00:00Z")
+        self.assert_closed(out, calls, reason, "statements/mo-50.lean")
+        out, calls, reason = self.run_verdict("mo-50", "accepted", "kernel accepted", created="2026-11-30T08:31:00Z",
+                                              merged_at="2026-11-30T09:00:00Z", committed="2020-01-01T00:00:00Z")
+        self.assert_open(calls)
+
+    # ---- reopened by the owner: judged as opened at its reopening -------------------------------------------------
+    REOPENED = {"OMA_FILED_EARLY_REOPEN_AT": "2026-12-12T13:30:00Z"}
+
+    def test_reopened_then_pushed_for_an_absent_statement_is_closed(self):
+        # the exemption is for the pull request's own proof, not for pre-filing another problem from an old pull request
+        out, calls, reason = self.run_verdict("mo-48", "rejected", MISSING_STATEMENT.format(id="mo-48"),
+                                              labels=("filed-early-reopened",), extra_env=self.REOPENED)
+        self.assertIn("judged as opened at 2026-12-12T13:30:00Z", out)
+        self.assert_closed(out, calls, reason, "statements/mo-48.lean")
+
+    def test_reopened_then_pushed_for_a_statement_merged_after_the_reopening_is_closed(self):
+        self.on_main("statements/mo-51.lean")
+        out, calls, reason = self.run_verdict("mo-51", "accepted", "kernel accepted", created="2026-11-30T07:00:00Z",
+                                              merged_at="2026-12-13T08:00:00Z", labels=("filed-early-reopened",),
+                                              extra_env=self.REOPENED)
+        self.assert_closed(out, calls, reason, "statements/mo-51.lean")
+
+    def test_reopened_is_never_grandfathered(self):
+        self.on_main("statements/mo-52.lean")
+        env = {**self.REOPENED, "OMA_FILED_EARLY_RULE_AT": "2026-11-30T09:35:32Z"}
+        out, calls, reason = self.run_verdict("mo-52", "accepted", "kernel accepted", created="2026-11-29T07:00:00Z",
+                                              merged_at="2026-12-13T08:00:00Z", labels=("filed-early-reopened",),
+                                              extra_env=env)
+        self.assert_closed(out, calls, reason, "statements/mo-52.lean")
+        # its own proof: the statement was on main before the reopening
+        out, calls, reason = self.run_verdict("mo-52", "accepted", "kernel accepted", created="2026-11-29T07:00:00Z",
+                                              merged_at="2026-12-01T08:00:00Z", labels=("filed-early-reopened",),
+                                              extra_env=env)
+        self.assert_open(calls)
+
+    def test_reopened_with_a_rejection_for_another_reason_stays_open(self):
+        self.on_main("statements/mo-53.lean")
+        out, calls, reason = self.run_verdict("mo-53", "rejected", "lean: error", created="2026-11-30T07:00:00Z",
+                                              merged_at="2026-11-30T08:58:40Z", labels=("filed-early", "filed-early-reopened"),
+                                              extra_env=self.REOPENED)
+        self.assert_open(calls)
+        self.assertEqual(reason, "lean: error\n")
+
+    def test_reopened_label_wins_over_a_leftover_filed_early_label(self):
+        self.on_main("statements/mo-49.lean")
+        out, calls, reason = self.run_verdict("mo-49", "accepted", "kernel accepted", created="2026-11-30T07:00:00Z",
+                                              merged_at="2026-11-30T08:58:40Z",
+                                              labels=("filed-early", "filed-early-reopened"))
+        self.assert_open(calls)
+        self.assertIn("api -X PUT repos/example/test/pulls/7/merge", calls)
+
+
+if __name__ == "__main__":
+    unittest.main()

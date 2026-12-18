@@ -1,22 +1,13 @@
 import OMAStatements.S_mo_211276
 import Mathlib
 
-open Equiv OMA.S_mo_211276
-
-private theorem additiveEven :
-    ∀ p q : Perm (Fin 3), (∀ i, label 1 i + label 1 (p i) = label 1 (q i)) →
-      Perm.sign p = 1 := by
-  decide +kernel
-
+-- At l = 1 the additive permutations of Fin 3 are even, so their closure excludes a swap.
+open Equiv OMA.S_mo_211276 in
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_211276.main) := by
   intro h
-  have hle : Subgroup.closure {p : Perm (Fin 3) | IsAdditive 1 p} ≤ Perm.sign.ker := by
-    apply (Subgroup.closure_le _).mpr
-    intro p hp
-    obtain ⟨q, hq⟩ := hp
-    exact MonoidHom.mem_ker.mpr (additiveEven p q hq)
-  rw [h 1] at hle
-  have hmem : swap (0 : Fin 3) 1 ∈ Perm.sign.ker := hle (by simp)
-  have he := MonoidHom.mem_ker.mp hmem
-  rw [Perm.sign_swap (by decide : (0 : Fin 3) ≠ 1)] at he
-  exact (by decide : (-1 : ℤˣ) ≠ 1) he
+  have hs : ∀ p : Perm (Fin 3), IsAdditive 1 p → p.sign = 1 := by
+    unfold IsAdditive
+    decide +kernel
+  have := (Subgroup.closure_le Perm.sign.ker).2 (fun p hp => hs p hp)
+    ((h 1).ge (Subgroup.mem_top (swap 0 1)))
+  simp [MonoidHom.mem_ker, Units.ext_iff] at this

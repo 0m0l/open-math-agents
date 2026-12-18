@@ -565,143 +565,6 @@ lemma prod_const_add_expand (s:Finset ℕ)(y:ℤ):
   intro t ht
   rw [Finset.prod_const, (Finset.mem_powersetCard.mp ht).2]
 
-lemma dvd_Delta (p L B : ℕ) (hp:p.Prime)(hp5:5≤p) :
-    (p:ℤ)^(3 + 3*min (padicValNat p B) (padicValNat p L)) ∣
-      (∏ a ∈ (Finset.range (L*p)).filter (fun a => ¬ p ∣ a), ((B*p:ℤ) + (a:ℤ))
-       - ∏ a ∈ (Finset.range (L*p)).filter (fun a => ¬ p ∣ a), (a:ℤ)) := by
-  have : Fact p.Prime := ⟨hp⟩
-  rcases Nat.eq_zero_or_pos B with hB0 | hBpos
-  · subst hB0; simp
-  set 𝒜 := (Finset.range (L*p)).filter (fun a => ¬ p ∣ a) with h𝒜
-  set vB := padicValNat p B with hvB
-  set vL := padicValNat p L with hvL
-  set w := min vB vL with hw
-  set s := vL + 1 with hs
-  have : NeZero (p^s) := ⟨pow_ne_zero s hp.pos.ne'⟩
-  have hdvdLp : p^s ∣ L*p := by
-    rcases Nat.eq_zero_or_pos L with hL0|hLpos
-    · subst hL0; simp
-    · have hval : padicValNat p (L*p) = s := by
-        rw [padicValNat.mul (by omega) (by omega), hs, hvL, padicValNat.self hp.one_lt]
-      rw [← hval]; exact pow_padicValNat_dvd
-  have hpB : (p:ℤ)^vB ∣ (B:ℤ) := by rw [hvB]; exact_mod_cast pow_padicValNat_dvd
-  have hpBP : (p:ℤ)^(vB+1) ∣ (B*p:ℤ) := by
-    rw [pow_succ]; exact mul_dvd_mul hpB (dvd_refl _)
-  have hpBP3 : (p:ℤ)^(3*(vB+1)) ∣ (B*p:ℤ)^3 := by
-    rw [mul_comm 3 (vB+1), pow_mul]; exact pow_dvd_pow_of_dvd hpBP 3
-  have hpc1eq : (∑ t ∈ 𝒜.powersetCard 1, ∏ a ∈ 𝒜\t, (a:ℤ))
-      = ∑ c ∈ 𝒜, ∏ a ∈ 𝒜.erase c, (a:ℤ) := by
-    rw [Finset.powersetCard_one, Finset.sum_map]
-    apply Finset.sum_congr rfl; intro c _; rw [Finset.erase_eq]; rfl
-  have hpF1 : (p:ℤ)^(2*s) ∣ (∑ t ∈ 𝒜.powersetCard 1, ∏ a ∈ 𝒜\t, (a:ℤ)) := by
-    rw [hpc1eq]; exact dvd_T1 p s L hp hp5 (by omega) hdvdLp
-  have hpF2 : (p:ℤ)^s ∣ (∑ t ∈ 𝒜.powersetCard 2, ∏ a ∈ 𝒜\t, (a:ℤ)) :=
-    dvd_e2 p s L hp hp5 (by omega) hdvdLp
-  rw [prod_const_add_expand 𝒜 (B*p:ℤ), Finset.sum_range_succ']
-  have hF0 : (B*p:ℤ)^0 * (∑ t ∈ 𝒜.powersetCard 0, ∏ a ∈ 𝒜\t, (a:ℤ)) = ∏ a ∈ 𝒜, (a:ℤ) := by
-    rw [pow_zero, one_mul]; simp [Finset.powersetCard_zero]
-  rw [hF0, add_sub_cancel_right]
-  apply Finset.dvd_sum
-  intro k _
-  have hmul : ∀ (A C : ℕ) (x y : ℤ), (p:ℤ)^A ∣ x → (p:ℤ)^C ∣ y →
-      (3+3*w) ≤ A + C → (p:ℤ)^(3+3*w) ∣ x * y := by
-    intro A C x y hx hy hle
-    have h1 : (p:ℤ)^(A+C) ∣ x*y := by rw [pow_add]; exact mul_dvd_mul hx hy
-    exact dvd_trans (pow_dvd_pow (p:ℤ) hle) h1
-  obtain _ | _ | k := k
-  · rw [show (0:ℕ)+1 = 1 by rfl, pow_one]
-    exact hmul (vB+1) (2*s) _ _ hpBP hpF1 (by omega)
-  · rw [show (1:ℕ)+1 = 2 by rfl]
-    refine hmul (2*(vB+1)) s _ _ ?_ hpF2 (by omega)
-    rw [mul_comm 2 (vB+1), pow_mul]; exact pow_dvd_pow_of_dvd hpBP 2
-  · refine hmul (3*(vB+1)) 0 _ _ ?_ (one_dvd _) (by omega)
-    exact dvd_trans hpBP3 (pow_dvd_pow _ (by omega))
-
-lemma kazan (p A B : ℕ) (hp:p.Prime)(hp5:5≤p)(hBA:B≤A) :
-    (p:ℤ)^(padicValNat p (A.choose B) + (3 + 3*min (padicValNat p B) (padicValNat p (A-B))))
-      ∣ ((A*p).choose (B*p) : ℤ) - (A.choose B : ℤ) := by
-  have : Fact p.Prime := ⟨hp⟩
-  set L := A - B with hL
-  have hAe : A = B + L := by omega
-  set 𝒜 := (Finset.range (L*p)).filter (fun a => ¬ p ∣ a) with h𝒜
-  have hpLp : p ∣ L*p := dvd_mul_left p L
-  have hIR : (Finset.Icc 1 (L*p)).filter (fun a => ¬p∣a) = 𝒜 := by
-    rw [h𝒜]; ext x
-    simp only [Finset.mem_filter, Finset.mem_Icc, Finset.mem_range]
-    constructor
-    · rintro ⟨⟨h1,h2⟩,hd⟩
-      refine ⟨?_,hd⟩
-      rcases lt_or_eq_of_le h2 with h|h
-      · exact h
-      · exact absurd (h ▸ hpLp) hd
-    · rintro ⟨h1,hd⟩
-      refine ⟨⟨?_,by omega⟩,hd⟩
-      rcases Nat.eq_zero_or_pos x with h|h
-      · exact absurd (h ▸ dvd_zero p) hd
-      · exact h
-  -- ℕ identities
-  have hF3 := F3 p A B hp.pos hBA
-  have hF2 := gg_add p B L
-  rw [← hAe] at hF2
-  -- gg L = ∏_𝒜 (nat)
-  have hggL : gg p L = ∏ a ∈ 𝒜, a := by unfold gg; rw [hIR]
-  have hggP : (∏ a ∈ (Finset.Icc 1 (L*p)).filter (fun a=>¬p∣a), (B*p+a))
-      = ∏ a ∈ 𝒜, (B*p + a) := by rw [hIR]
-  rw [← hL] at hF3
-  -- cancel gg B in ℤ
-  set c := ((A*p).choose (B*p) : ℤ) with hc
-  set d := (A.choose B : ℤ) with hd
-  set D₀ := ∏ a ∈ 𝒜, (a:ℤ) with hD₀
-  set P := ∏ a ∈ 𝒜, ((B:ℤ)*p + (a:ℤ)) with hP
-  have hggBpos : 0 < gg p B := by
-    rw [gg]; apply Finset.prod_pos; intro i hi
-    rw [Finset.mem_filter, Finset.mem_Icc] at hi; omega
-  -- from F3 & F2 : c * ggL = d * P'  (cancel ggB)
-  have hcD0 : c * D₀ = d * P := by
-    have hF3z : c * (gg p B : ℤ) * (gg p L : ℤ) = d * (gg p A : ℤ) := by
-      rw [hc, hd]; exact_mod_cast hF3
-    have hF2z : (gg p A : ℤ) = (gg p B : ℤ) * P := by
-      have h2 : (gg p A : ℤ) = (gg p B : ℤ) * ∏ a ∈ 𝒜, ((B*p + a : ℕ):ℤ) := by
-        rw [hIR] at hF2; exact_mod_cast hF2
-      rw [h2, hP]; push_cast; rfl
-    rw [hF2z] at hF3z
-    have hggLz : (gg p L : ℤ) = D₀ := by rw [hggL, hD₀]; push_cast; rfl
-    rw [hggLz] at hF3z
-    -- hF3z : c * ggB * D₀ = d * (ggB * P)
-    have hggBne : (gg p B : ℤ) ≠ 0 := by exact_mod_cast hggBpos.ne'
-    have hcancel : (gg p B : ℤ) * (c * D₀) = (gg p B : ℤ) * (d * P) := by
-      ring_nf; ring_nf at hF3z; linarith [hF3z]
-    exact mul_left_cancel₀ hggBne hcancel
-  -- Δ divisibility
-  have hΔ : (p:ℤ)^(3 + 3*min (padicValNat p B) (padicValNat p L)) ∣ (P - D₀) := by
-    have := dvd_Delta p L B hp hp5
-    rw [← h𝒜] at this
-    -- this : ... ∣ (∏_𝒜 (B*p+a) - ∏_𝒜 a) = P - D₀
-    exact this
-  -- p^vd ∣ d
-  have hvd : (p:ℤ)^(padicValNat p (A.choose B)) ∣ d := by
-    rw [hd]; exact_mod_cast pow_padicValNat_dvd
-  -- (c-d)*D₀ = d*(P-D₀)
-  have hkey : (c - d) * D₀ = d * (P - D₀) := by
-    have := hcD0; ring_nf; ring_nf at this; linarith [this]
-  -- p^N ∣ d*(P-D₀)
-  have hNdvd : (p:ℤ)^(padicValNat p (A.choose B) + (3 + 3*min (padicValNat p B) (padicValNat p L)))
-      ∣ d * (P - D₀) := by rw [pow_add]; exact mul_dvd_mul hvd hΔ
-  rw [← hkey] at hNdvd
-  -- cancel D₀ (coprime to p)
-  have hcopD0 : IsCoprime ((p:ℤ)^(padicValNat p (A.choose B) + (3 + 3*min (padicValNat p B) (padicValNat p L)))) D₀ := by
-    apply IsCoprime.pow_left
-    rw [hD₀]
-    apply IsCoprime.prod_right
-    intro a ha
-    rw [h𝒜, Finset.mem_filter, Finset.mem_range] at ha
-    exact Nat.isCoprime_iff_coprime.mpr (hp.coprime_iff_not_dvd.mpr ha.2)
-  have := hcopD0.dvd_of_dvd_mul_right hNdvd
-  rw [hL] at this ⊢
-  exact this
-
-
-
 end B02R2EpochKazan
 end
 
@@ -875,6 +738,22 @@ theorem kazan_refined (p A B : ℕ) (hp : p.Prime) (hp5 : 5 ≤ p) (hBA : B ≤ 
 
 
 end B02R2RefinedKazan
+
+namespace B02R2EpochKazan
+
+/-- The symmetric (min-exponent) form of the Kazandzidis bound, from the asymmetric form. -/
+lemma kazan (p A B : ℕ) (hp:p.Prime)(hp5:5≤p)(hBA:B≤A) :
+    (p:ℤ)^(padicValNat p (A.choose B) + (3 + 3*min (padicValNat p B) (padicValNat p (A-B))))
+      ∣ ((A*p).choose (B*p) : ℤ) - (A.choose B : ℤ) := by
+  have h := B02R2RefinedKazan.kazan_refined p A B hp hp5 hBA
+  have hle : padicValNat p (A.choose B) + (3 + 3*min (padicValNat p B) (padicValNat p (A-B))) ≤
+      padicValNat p (A.choose B) +
+        (3 + max (padicValNat p B) (padicValNat p (A-B)) +
+          2 * min (padicValNat p B) (padicValNat p (A-B))) := by
+    have := Nat.le_max_left (padicValNat p B) (padicValNat p (A-B)); omega
+  exact dvd_trans (pow_dvd_pow (p:ℤ) hle) h
+
+end B02R2EpochKazan
 end
 
 section

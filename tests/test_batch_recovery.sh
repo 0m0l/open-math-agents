@@ -6,7 +6,7 @@ python3 -I "$repo/tests/test_batch_artifacts.py"
 python3 -I "$repo/tests/test_batch_handover.py"
 scratch=$(mktemp -d)
 trap 'rm -rf "$scratch"' EXIT
-export FIXTURE=$scratch REPO=fixture/repo MAX_SHARDS=0
+export FIXTURE=$scratch REPO=fixture/repo MAX_SHARDS=0 GITHUB_SERVER_URL="file://$scratch/remotes"
 export SHARD=0 SHARDS=1 WS=$repo BC="$scratch/state" OUT="$scratch/state"
 mkdir -p "$scratch/bin" "$scratch/prior"
 export PATH="$scratch/bin:$PATH"
@@ -27,8 +27,9 @@ case "$*" in
   *'artifacts?name=bcensus'*) printf '1\t42\n' ;;
   *'actions/runs/42 '*) echo 42 ;;
   *'artifacts/1/zip') cat "$FIXTURE/prior.zip" ;;
-  *'branches/merger-state '*) printf '%040d\t%s\n' 1 "$SAVED" ;;
-  *'contents/done.list?'*) cat "$FIXTURE/markers" ;;
+  *'branches/merger-state '*) [ "${NO_BRANCH:-0}" = 0 ] && printf '%s\t%s\n' "${FIXTURE_SHA:-0000000000000000000000000000000000000001}" "$SAVED" ;;
+  *'contents/done.list?'*) [ "${NO_DONE:-0}" = 0 ] && cat "$FIXTURE/markers" ;;
+  *'contents/flaghold.tsv?'*) cat "$FIXTURE/holds" ;;
   *'contents/queue.tsv?'*) [ "${NO_QUEUE:-0}" = 0 ] && cat "$FIXTURE/queue" ;;
   *'check-proof.yml/runs?'*|*'search/issues?'*) exit 0 ;;
   *) echo "unexpected API request $*" >&2; exit 1 ;;
@@ -59,6 +60,183 @@ jq -e --arg head "$lost" '.pr == 1 and .head == $head and .rechecked and .verdic
 [[ -z $(pick 2) ]]
 echo 'Only the lost decision was checked again, and the new receipt drained it.'
 
+# Lose both the original run marker and the review. An accepted proof still
+# holds its turn after a restart. A fresh complete checkpoint can recover it.
+(
+  export BC="$scratch/restart" OUT="$scratch/restart"
+  mkdir -p "$BC"
+  printf '4\t%s\t%s\tproofs/a.lean\n4\t%s\t%s\n' "$queued" "$old" "$queued" "$old" >> "$scratch/prior/done.tsv"
+  (cd "$scratch/prior" && zip -q "$scratch/prior.zip" done.tsv)
+  NO_QUEUE=1 bash "$repo/tools/batch_census.sh"
+  grep -Fxq "$(printf '4\t%s\t%s\tproofs/a.lean' "$queued" "$old")" "$BC/done.tsv"
+  printf '4 %s m4\n5 %s m5\n' "$queued" "$queued" > "$BC/open.txt"
+  printf 'm4\t%s\t1\t1\tproofs/a.lean\t1\nm5\t%s\t2\t1\tproofs/a.lean\t1\n' "$queued" "$queued" > "$BC/meta.tsv"
+  : > "$BC/reviewed.tsv"
+  [[ -z $(pick 2) ]]
+  bash "$repo/tools/batch_census.sh"
+  grep -Fxq "$(printf '4\t%s\t%s' "$queued" "$old")" "$BC/recheck.tsv"
+  [[ $(pick 2) == "4 $queued m4" ]]
+  # The same revision is intentionally held. Keep its original place and
+  # timestamp, but let unrelated work through until main lifts the hold.
+  export GITHUB_WORKSPACE="$scratch/main"
+  git init -q "$GITHUB_WORKSPACE"
+  main_commit() {
+    git -C "$GITHUB_WORKSPACE" add .
+    git -C "$GITHUB_WORKSPACE" -c user.name=test -c user.email=test@example.org commit -qm fixture
+  }
+  mkdir -p "$GITHUB_WORKSPACE"/{content,proofs}
+  touch "$GITHUB_WORKSPACE/proofs/other.lean"
+  echo '{"flagged":{"a":{}}}' > "$GITHUB_WORKSPACE/content/open_review.json"
+  echo '{}' > "$GITHUB_WORKSPACE/content/community_review.json"
+  main_commit
+  printf '4.%s\ta\tv1 4 %s a %s - - %s\n' "$queued" "$queued" "$lost" "$now" > "$scratch/holds"
+  bash "$repo/tools/batch_census.sh"
+  [[ $(cat "$BC/recheck.tsv") == "$(printf '1\t%s\t%s' "$lost" "$old")" ]]
+  grep -Fxq "$(printf '4\t%s\t%s\tproofs/a.lean' "$queued" "$old")" "$BC/done.tsv"
+  [[ -z $(pick 2) ]]
+  printf '6 %s m6\n' "$lost" >> "$BC/open.txt"
+  printf 'm6\t%s\t3\t1\tproofs/b.lean\t1\n' "$lost" >> "$BC/meta.tsv"
+  [[ $(pick 2) == "6 $lost m6" ]]
+  echo '{}' > "$GITHUB_WORKSPACE/content/open_review.json"
+  main_commit
+  bash "$repo/tools/batch_census.sh"
+  [[ $(pick 2) == "4 $queued m4" ]]
+  echo '{"flagged":{"a":{}}}' > "$GITHUB_WORKSPACE/content/community_review.json"
+  main_commit
+  bash "$repo/tools/batch_census.sh"
+  [[ $(pick 2) == "6 $lost m6" ]]
+  mv "$scratch/holds" "$scratch/saved-holds"
+  bash "$repo/tools/batch_census.sh"
+  [[ $(pick 2) == "4 $queued m4" ]]
+  sed "s/$queued/$lost/g" "$scratch/saved-holds" > "$scratch/holds"
+  bash "$repo/tools/batch_census.sh"
+  [[ $(pick 2) == "4 $queued m4" ]]
+  printf '4.%s\tb\tv1 4 %s b %s - - %s\n' "$queued" "$queued" "$lost" "$now" > "$scratch/holds"
+  bash "$repo/tools/batch_census.sh"
+  [[ $(pick 2) == "4 $queued m4" ]]  # wrong path
+  cat "$scratch/saved-holds" >> "$scratch/holds"
+  bash "$repo/tools/batch_census.sh"
+  [[ $(pick 2) == "4 $queued m4" ]]  # conflicting rows
+  mv "$scratch/saved-holds" "$scratch/holds"
+  # A technical fault must still recover even with a matching held path.
+  (
+    export FIXTURE="$scratch/held-source"
+    mkdir "$FIXTURE"
+    cp "$scratch"/{holds,markers,queue,prior.zip} "$FIXTURE/"
+    printf '4\t%s\tinvalid\tproofs/a.lean\n' "$queued" > "$FIXTURE/done.tsv"
+    (cd "$FIXTURE" && zip -q prior.zip done.tsv)
+    bash "$repo/tools/batch_census.sh"
+    grep -Fxq "$(printf '4\t%s\t0' "$queued")" "$BC/recheck.tsv"
+    cp "$scratch/prior.zip" "$FIXTURE/"
+    printf 'fault.4.%s\n' "$queued" >> "$FIXTURE/markers"
+    bash "$repo/tools/batch_census.sh"
+    [[ $(pick 2) == "4 $queued m4" ]]
+
+    # Individual successes carry no path. Only an exact success preceding
+    # the hold qualifies. A newer success, missing evidence or fault must retry.
+    cp "$scratch/markers" "$FIXTURE/"
+    printf '4\t%s\t%s\tgreen\n' "$queued" "$old" > "$FIXTURE/done.tsv"
+    for evidence in missing invalid newer held fault newer_path late_green late_path; do
+      case $evidence in
+        missing) stamp="" ;;
+        invalid) stamp=invalid ;;
+        newer) stamp=$(date -u -d "@$((now + 1))" +%FT%TZ) ;;
+        held) stamp=$(date -u -d "@$old" +%FT%TZ) ;;
+        fault) printf 'fault.4.%s\n' "$queued" >> "$FIXTURE/markers" ;;
+        newer_path)
+          cp "$scratch/markers" "$FIXTURE/"
+          printf '4\t%s\t%s\tproofs/a.lean\n' "$queued" "$old" > "$FIXTURE/done.tsv"
+          stamp=$(date -u -d "@$((now + 1))" +%FT%TZ) ;;
+        late_green|late_path)
+          # The check passed before the hold, but the census first saw it later.
+          stamp=$(date -u -d "@$((old - 60))" +%FT%TZ)
+          printf '4.%s\ta\tv1 4 %s a %s - - %s\n' "$queued" "$queued" "$lost" "$((old - 30))" > "$FIXTURE/holds"
+          if [[ $evidence == late_green ]]; then
+            printf '4\t%s\t%s\tgreen\n' "$queued" "$old" > "$FIXTURE/done.tsv"
+          else
+            # A path can instead be a newer batch result. Keep recovery available.
+            printf '4\t%s\t%s\tproofs/a.lean\n' "$queued" "$old" > "$FIXTURE/done.tsv"
+          fi ;;
+      esac
+      : > "$FIXTURE/rej.tsv"
+      if [[ -n $stamp ]]; then printf '4\t%s\t%s\tgreen\n' "$queued" "$stamp" > "$FIXTURE/rej.tsv"; fi
+      (cd "$FIXTURE" && zip -q prior.zip done.tsv rej.tsv)
+      bash "$repo/tools/batch_census.sh"
+      if [[ $evidence == held || $evidence == late_green ]]; then
+        [[ $(pick 2) == "6 $lost m6" ]]
+        grep -Fxq "$(printf '4\t%s\t%s\tgreen' "$queued" "$old")" "$BC/done.tsv"
+      else
+        [[ $(pick 2) == "4 $queued m4" ]]
+      fi
+    done
+  )
+  touch "$GITHUB_WORKSPACE/proofs/a.lean"
+  main_commit
+  bash "$repo/tools/batch_census.sh"
+  [[ $(pick 2) == "4 $queued m4" ]]
+  rm "$scratch/holds"
+  sed -n '1,3p' "$scratch/prior/done.tsv" > "$scratch/old"
+  mv "$scratch/old" "$scratch/prior/done.tsv"
+  (cd "$scratch/prior" && zip -q "$scratch/prior.zip" done.tsv)
+)
+
+# An exhausted individual check is a checker fault. Its old check-proof
+# failure must not hide it, and an exact later decision must retire it.
+(
+  export BC="$scratch/faults" OUT="$scratch/faults" FIXTURE="$scratch/faults-source"
+  mkdir -p "$BC" "$FIXTURE"
+  cp "$scratch/queue" "$FIXTURE/queue"
+  printf 'fault.6.%s\n' "$lost" > "$FIXTURE/markers"
+  printf '6\t%s\twhen\n' "$lost" > "$scratch/prior/rej.tsv"
+  (cd "$scratch/prior" && zip -q "$FIXTURE/prior.zip" done.tsv verdicts.jsonl cursor rej.tsv)
+  bash "$repo/tools/batch_census.sh"
+  printf '6 %s m6\n7 %s m7\n' "$lost" "$queued" > "$BC/open.txt"
+  printf 'm6\t%s\t1\t1\tproofs/a.lean\t1\nm7\t%s\t2\t1\tproofs/a.lean\t1\n' "$lost" "$queued" > "$BC/meta.tsv"
+  [[ $(pick 2) == "6 $lost m6" ]]
+  printf 'pr.6.%s\n' "$lost" >> "$FIXTURE/markers"
+  bash "$repo/tools/batch_census.sh"
+  [[ $(pick 2) == "7 $queued m7" ]]
+)
+
+# A retry can reach the merger after the census scanned the original run.
+# Its older failure must not let a later proof for the same file jump ahead.
+(
+  export BC="$scratch/retry" OUT="$scratch/retry" FIXTURE="$scratch/retry-source"
+  mkdir -p "$BC" "$FIXTURE"
+  cp "$scratch/prior/"{cursor,verdicts.jsonl} "$FIXTURE"
+  : > "$FIXTURE/markers"
+  : > "$FIXTURE/done.tsv"
+  before=$(date -u -d "@$old" +%FT%TZ)
+  printf '8\t%s\t%s\n' "$lost" "$before" > "$FIXTURE/rej.tsv"
+  printf '99\t%s\t2\thttps://github.com/fixture/repo/actions/runs/99\t%s\tsuccess\tcheck-proof #8\n' "$lost" "$SAVED" > "$FIXTURE/queue"
+  printf '8 %s m8\n9 %s m9\n' "$lost" "$queued" > "$BC/open.txt"
+  printf 'm8\t%s\t1\t1\tproofs/a.lean\t1\nm9\t%s\t2\t1\tproofs/a.lean\t1\n' "$lost" "$queued" > "$BC/meta.tsv"
+  retry_census() {
+    (cd "$FIXTURE" && zip -q prior.zip done.tsv verdicts.jsonl cursor rej.tsv)
+    bash "$repo/tools/batch_census.sh"
+  }
+  retry_census
+  for mode in 0 1 2; do [[ -z $(pick "$mode") ]]; done
+  grep -Fxq "$(printf '8\t%s\t%s\tgreen' "$lost" "$SAVED")" "$BC/rej.tsv"
+  # A newer individual success supersedes a batch rejection. An older
+  # success cannot revive a subsequently rejected proof.
+  printf '8\t%s\t%s\tfailed\n' "$lost" "$((old+1))" > "$FIXTURE/done.tsv"
+  cp "$BC/rej.tsv" "$FIXTURE/rej.tsv"
+  retry_census
+  [[ -z $(pick 2) ]]
+  : > "$FIXTURE/queue"
+  printf '8\t%s\t%s\tgreen\n' "$lost" "$(date -u -d "@$((old+180))" +%FT%TZ)" > "$FIXTURE/rej.tsv"
+  retry_census
+  [[ $(pick 2) == "8 $lost m8" ]]
+  printf '8\t%s\t%s\tgreen\n' "$lost" "$before" > "$FIXTURE/rej.tsv"
+  retry_census
+  [[ $(pick 2) == "9 $queued m9" ]]
+  printf 'pr.8.%s\n' "$lost" > "$FIXTURE/markers"
+  printf '8\t%s\t%s\tgreen\n' "$lost" "$SAVED" > "$FIXTURE/rej.tsv"
+  retry_census
+  [[ $(pick 2) == "9 $queued m9" ]]
+)
+
 # The discovery step fetches only unseen, eligible merge refs. A different
 # revision of the same PR and an undelivered batch receipt still need review.
 (
@@ -77,6 +255,34 @@ echo 'Only the lost decision was checked again, and the new receipt drained it.'
   describe
   printf '1 %s m1\n2 %s m2\n2 %s m3\n' "$lost" "$reviewed" "$lost" > "$BC/expected"
   cmp "$BC/expected" "$BC/new.txt"
+)
+
+# Refresh only exact dispositions. A newer head of the same PR and provisional
+# run markers remain selectable, and a failed read keeps the last good file.
+(
+  export WS="$scratch/worker-repo" BC="$scratch/worker-state"
+  mkdir -p "$BC"
+  git init -q "$WS"
+  touch "$BC/done.tsv"
+  mkdir -p "$WS/tools"
+  cp "$repo/tools/batch_routes.py" "$WS/tools/"
+  git -C "$WS" config user.name test
+  git -C "$WS" config user.email test@example.org
+  git -C "$WS" remote add origin "$WS"
+  printf '9\t%s\n' "$lost" > "$BC/reviewed.tsv"
+  printf 'pr.3.%s\npr.3.short\nb4-0123456789ab.3\n' "$queued" > "$WS/done.list"
+  git -C "$WS" add done.list
+  git -C "$WS" commit -qm checkpoint
+  git -C "$WS" branch merger-state
+  refresh_reviewed_heads
+  printf '3\t%s\n9\t%s\n' "$queued" "$lost" > "$BC/expected"
+  cmp "$BC/expected" "$BC/reviewed.tsv"
+  printf '3 %s m1\n4 %s m2\n' "$reviewed" "$queued" > "$BC/open.txt"
+  printf 'm1\t%s\t1\t1\tproofs/a.lean\t1\nm2\t%s\t2\t1\tproofs/b.lean\t1\n' "$reviewed" "$queued" > "$BC/meta.tsv"
+  [[ $(pick 2) == "3 $reviewed m1" ]]
+  git -C "$WS" branch -D merger-state >/dev/null
+  if refresh_reviewed_heads 2>/dev/null; then exit 1; fi
+  cmp "$BC/expected" "$BC/reviewed.tsv"
 )
 
 # Two shards exchange only complete, unambiguous file routes. Even on a
@@ -104,6 +310,22 @@ echo 'Only the lost decision was checked again, and the new receipt drained it.'
   python3 -I "$repo/tools/batch_routes.py" load "$BC/routes.tsv" "$BC/other_routes.tsv" "$other" 2
   [[ ! -s "$BC/other_routes.tsv" ]]
   describe; cmp "$BC/open.txt" "$BC/new.txt"
+)
+
+# A new cohort can use the same verified census without restarting a wave.
+(
+  export BC="$scratch/route-worker" BATCH_CENSUS="$scratch/route-census" SHARDS=64
+  mkdir -p "$BC" "$BATCH_CENSUS"
+  printf '%s\t%s\tproofs/a.lean\n' "$lost" "$reviewed" > "$BATCH_CENSUS/routes.tsv"
+  for SHARD in 0 24 31 32 63; do
+    load_worker_routes
+    python3 -I "$WS/tools/batch_routes.py" load "$BATCH_CENSUS/routes.tsv" "$BC/expected" "$SHARD" "$SHARDS"
+    cmp "$BC/expected" "$BC/other_routes.tsv"
+    rm "$BC/other_routes.tsv"
+  done
+  SHARD=24; SHARDS=48; load_worker_routes; [[ ! -e "$BC/other_routes.tsv" ]]
+  SHARDS=64; mv "$BATCH_CENSUS/routes.tsv" "$BATCH_CENSUS/saved"
+  load_worker_routes; [[ ! -e "$BC/other_routes.tsv" ]]
 )
 
 # A green individual check only changes the order of fresh picks on the trial shards.
@@ -140,6 +362,48 @@ echo 'Only the lost decision was checked again, and the new receipt drained it.'
   [[ $(pick 0) == "11 $head1 m1" ]]
 )
 
+# The REST API can time out on a large checkpoint. Its replacement is a
+# bounded Git read; only a fresh, complete queue can establish a lost review.
+(
+  remote="$scratch/remotes/fixture/repo.git"
+  git init -q -b merger-state "$remote"
+  git -C "$remote" config user.name Replay
+  git -C "$remote" config user.email replay@example.com
+  cp "$scratch/markers" "$remote/done.list"
+  printf '99\t%s\t1\thttps://github.com/fixture/repo/actions/runs/99\tdate\tsuccess\tcheck-proof #3\n' "$queued" > "$remote/queue.tsv"
+  git -C "$remote" add done.list queue.tsv
+  git -C "$remote" commit -qm checkpoint
+  pin=$(git -C "$remote" rev-parse HEAD)
+  NO_BRANCH=1 bash "$repo/tools/batch_census.sh"
+  [[ $(cat "$BC/reviewed.tsv") == "$(printf '2\t%s' "$reviewed")" ]]
+  [[ $(cat "$BC/recheck.tsv") == "$(printf '1\t%s\t%s' "$lost" "$old")" ]]
+  [[ $(tail -1 "$BC/green-queue.tsv") == "$(printf '3\t%s' "$queued")" ]]
+  cp "$BC/recheck.tsv" "$scratch/expected-recheck"
+  cp "$BC/reviewed.tsv" "$scratch/expected-reviewed"
+  # A newer checkpoint now makes #1 ineligible. A partial API read of the
+  # earlier commit must finish from that same commit, even after the ref moves.
+  printf 'pr.1.%s\n' "$lost" >> "$remote/done.list"
+  git -C "$remote" commit -qam newer
+  NO_DONE=1 FIXTURE_SHA="$pin" bash "$repo/tools/batch_census.sh"
+  cmp "$BC/reviewed.tsv" "$scratch/expected-reviewed"
+  cmp "$BC/recheck.tsv" "$scratch/expected-recheck"
+  NO_QUEUE=1 FIXTURE_SHA="$pin" bash "$repo/tools/batch_census.sh"
+  cmp "$BC/recheck.tsv" "$scratch/expected-recheck"
+  # A failed queue read retains positive receipts only. It must not recover
+  # from the previous invocation's queue or infer a decision from an old one.
+  git -C "$remote" rm -q queue.tsv
+  git -C "$remote" commit -qm 'missing optional queue'
+  NO_BRANCH=1 bash "$repo/tools/batch_census.sh"
+  [[ -s "$BC/reviewed.tsv" && ! -s "$BC/recheck.tsv" && ! -s "$BC/green-queue.tsv" ]]
+  cp "$scratch/queue" "$remote/queue.tsv"
+  git -C "$remote" add queue.tsv
+  GIT_COMMITTER_DATE="$old +0000" git -C "$remote" commit -qm 'old checkpoint'
+  NO_BRANCH=1 bash "$repo/tools/batch_census.sh"
+  [[ -s "$BC/reviewed.tsv" && ! -s "$BC/recheck.tsv" && ! -s "$BC/green-queue.tsv" ]]
+  NO_BRANCH=1 GITHUB_SERVER_URL="file://$scratch/absent" bash "$repo/tools/batch_census.sh"
+  [[ ! -s "$BC/reviewed.tsv" && ! -s "$BC/recheck.tsv" && ! -s "$BC/green-queue.tsv" ]]
+)
+
 # An unavailable pinned commit sends only its chunk through named refs. A ref
 # that moved during either fetch is never described as the earlier merge.
 (
@@ -172,6 +436,35 @@ echo 'Only the lost decision was checked again, and the new receipt drained it.'
   [[ $(git -C "$WS" rev-parse refs/oma/m/10) = "$merged" && $(git -C "$WS" rev-parse refs/oma/m/11) = "$merged" ]]
   [[ $(cat "$BC/new_m.txt") = "$merged" ]]
   cut -f1,2,4,5,6 "$BC/meta.tsv" > "$BC/actual"; cmp "$BC/expected" "$BC/actual"
+  # One interrupted tree read must not turn the first file of a two-file PR
+  # into a reusable route. Other complete diffs and the later retry survive.
+  git -C "$remote" checkout -q submitted
+  echo second > "$remote/proofs/second.lean"
+  git -C "$remote" add proofs/second.lean && git -C "$remote" commit -qm second
+  two_head=$(git -C "$remote" rev-parse HEAD)
+  git -C "$remote" checkout -q --detach "$merged^1"
+  git -C "$remote" merge -q --no-ff submitted -m two
+  two_merge=$(git -C "$remote" rev-parse HEAD)
+  git -C "$remote" update-ref refs/pull/12/merge "$two_merge"
+  printf '10 %s %s\n12 %s %s\n' "$head" "$merged" "$two_head" "$two_merge" > "$BC/open.txt"
+  : > "$BC/meta.tsv"
+  git() {
+    if [[ " $* " != *" diff-tree "* ]]; then command git "$@"; return; fi
+    local pairs; pairs=$(cat)
+    if grep -q "^$two_merge " <<< "$pairs"; then
+      command git "$@" <<< "$(grep "^$two_merge " <<< "$pairs")" | sed -n '1,2p'
+      return 1
+    fi
+    command git "$@" <<< "$pairs"
+  }
+  describe
+  cut -f1,2,4,5,6 "$BC/meta.tsv" > "$BC/actual"; cmp "$BC/expected" "$BC/actual"
+  unset -f git
+  describe
+  [[ $(awk -F'\t' -v m="$two_merge" '$1 == m {print $4}' "$BC/meta.tsv") == 2 ]]
+  python3 -I "$repo/tools/batch_routes.py" publish "$BC/meta.tsv" "$BC/routes.tsv" 0 1
+  [[ $(cut -f1 "$BC/routes.tsv") == "$merged" ]]
+
 )
 
 # A terminal receipt can precede a batch result for the same revision. A cold
@@ -183,7 +476,7 @@ echo 'Only the lost decision was checked again, and the new receipt drained it.'
   cat > "$ROOT/bin/gh" <<'MOCK'
 #!/bin/sh
 case "$2" in
-  *'actions/artifacts?per_page='*) printf '24\tbv-0\t42\n' ;;
+  *'actions/artifacts?per_page='*) sleep "${DISCOVERY_DELAY:-0}"; printf '24\tbv-0\t42\n' ;;
   *'actions/runs/42') echo 'https://github.com/fixture/repo/actions/runs/42' ;;
   *) exit 1 ;;
 esac
@@ -214,9 +507,104 @@ MOCK
   read_batch > "$ROOT/repeated"
   cmp "$ROOT/rows" "$ROOT/repeated"
   [[ "$dest/verdict.json" -ef "$ROOT/old-verdict" ]]
+  # Record the actual budget after discovery, then shorten the wait.
+  export REAL_TIMEOUT
+  REAL_TIMEOUT=$(command -v timeout)
+  cat > "$ROOT/bin/timeout" <<'MOCK'
+#!/bin/sh
+echo "$3" > "$ROOT/limit"
+shift 3
+exec "$REAL_TIMEOUT" -k 1 1 "$@"
+MOCK
+  cat > "$ROOT/bin/git" <<'MOCK'
+#!/bin/sh
+trap '' TERM
+echo $$ > "$ROOT/git.pid"
+printf '%040d\trefs/pull/11/head\n' 9
+exec sleep 30
+MOCK
+  chmod +x "$ROOT/bin/timeout"
+  DISCOVERY_DELAY=2 "$REAL_TIMEOUT" 15 bash "$repo/tools/batch_verdicts.sh" > "$ROOT/fallback"
+  cmp "$ROOT/rows" "$ROOT/fallback"
+  [[ $(cat "$ROOT/limit") -le 209 && ! -e "$ROOT/batchv/refs.txt" && ! -e "$ROOT/batchv/refs.tmp" ]]
+  if kill -0 "$(cat "$ROOT/git.pid")" 2>/dev/null; then exit 1; fi
+  rm "$ROOT/bin/timeout"
+  printf '#!/bin/sh\ncat "$ROOT/refs"\n' > "$ROOT/bin/git"
   sed 's/"accepted"/"fault"/' "$ROOT/batchv/art/24.jsonl" > "$ROOT/changed"
   mv "$ROOT/changed" "$ROOT/batchv/art/24.jsonl"
   read_batch > "$ROOT/rows"
   jq -e '.verdict == "fault"' "$dest/verdict.json" > /dev/null
   jq -e '.verdict == "accepted"' "$ROOT/old-verdict" > /dev/null
+)
+
+# The PR's merge base already has its reduction, but the sandbox was prepared
+# from older main. Keep the exact head eligible and test the fresh tree again.
+(
+  WS="$scratch/stale-checkout"; BC="$scratch/prerequisite-state"; W="$BC/work"
+  mkdir -p "$W/root" "$BC" && touch "$BC/done.tsv" "$BC/verdicts.jsonl"
+  git init -q -b main "$WS"
+  git -C "$WS" config user.name Replay; git -C "$WS" config user.email replay@example.com
+  git -C "$WS" commit -qm start --allow-empty
+  stale=$(git -C "$WS" rev-parse HEAD)
+  mkdir -p "$WS/reductions" "$WS/statements"
+  dep=reductions/sample.R1.lean
+  echo reduction > "$WS/$dep"; echo statement > "$WS/statements/sample.lean"
+  git -C "$WS" add . && git -C "$WS" commit -qm prerequisites
+  base=$(git -C "$WS" rev-parse HEAD)
+  git -C "$WS" switch -qc submission
+  mkdir "$WS/proofs"; echo proof > "$WS/proofs/sample.R1.H2.lean"
+  git -C "$WS" add proofs && git -C "$WS" commit -qm proof
+  head=$(git -C "$WS" rev-parse HEAD)
+  git -C "$WS" checkout -q --detach "$base"
+  git -C "$WS" merge -q --no-ff submission -m merge
+  merge=$(git -C "$WS" rev-parse HEAD)
+  git clone -q --bare "$WS" "$scratch/prerequisites.git"
+  git -C "$WS" remote add origin "file://$scratch/prerequisites.git"
+  git -C "$WS" checkout -q --detach "$stale"
+  reject() {
+    printf '%s' "$1" > "$W/file"
+    jq -n --arg dep "$2" '{verdict:"rejected",reason:"missing prerequisite",missingPrerequisite:$dep}' > "$W/verdict.json"
+  }
+  # Use prepare() to write the path exactly as it will appear on a real worker.
+  mkdir -p "$WS/tools" "$WS/data" "$WS/reductions" "$WS/statements"
+  (
+    cp() { return 1; }
+    prepare "$W" 11 "$merge"
+    jq -e '.verdict == "fault"' "$W/verdict.json" >/dev/null
+  )
+  if prepare "$W" 11 "$merge"; then echo "expected a sandbox check" >&2; exit 1; fi
+  jq -n --arg dep "$dep" '{verdict:"rejected",reason:"missing prerequisite",missingPrerequisite:$dep}' > "$W/verdict.json"
+  # A just-failed periodic fetch must not delay the on-demand prerequisite refresh.
+  LAST_MAIN=0 LAST_MAIN_ATTEMPT=$(date -u +%s)
+  record "$W" 11 "$merge" "$head"
+  [[ $RECORDED == 0 && ! -s "$BC/done.tsv" && ! -s "$BC/verdicts.jsonl" && -f "$WS/$dep" ]]
+  [[ $LAST_MAIN -ge $LAST_MAIN_ATTEMPT && $(git -C "$WS" rev-parse HEAD) == "$base" ]]
+  # The retry still has to pass. Any new compile rejection records the usual result.
+  printf '{"verdict":"rejected","reason":"does not compile"}\n' > "$W/verdict.json"
+  record "$W" 11 "$merge" "$head"
+  [[ $RECORDED == 1 ]]; jq -e '.head == $h and .reason == "does not compile"' --arg h "$head" "$BC/verdicts.jsonl" >/dev/null
+  reject proofs/sample.lean statements/sample.lean
+  record "$W" 12 "$merge" "$head"; [[ $RECORDED == 0 ]]
+  reject proofs/other.lean statements/other.lean
+  record "$W" 13 "$merge" "$head"; [[ $RECORDED == 1 ]]
+  reject proofs/other.lean "$dep"
+  record "$W" 14 "$merge" "$head"; [[ $RECORDED == 1 ]]
+  # Filed early (#146024): the merge's first parent lacks the reduction although main has it now. The rejection is
+  # published (the merger closes the pull request); only a stale worker copy is rechecked.
+  early=$(git -C "$WS" commit-tree "$head^{tree}" -p "$stale" -p "$head" -m early-merge)
+  git -C "$WS" checkout -q --detach "$base"
+  reject proofs/sample.R1.H2.lean "$dep"
+  record "$W" 17 "$early" "$head"; [[ $RECORDED == 1 ]]
+  tail -1 "$BC/verdicts.jsonl" | jq -e '.pr == 17 and .verdict == "rejected"' >/dev/null
+  reject proofs/sample.R1.H2.lean "$dep"
+  record "$W" 18 "$merge" "$head"; [[ $RECORDED == 0 ]]
+  git -C "$WS" checkout -q --detach "$stale"
+  # A removal on current main is authoritative. A failed refresh is a bounded checker fault.
+  git --git-dir="$scratch/prerequisites.git" update-ref refs/heads/main "$stale"
+  git -C "$WS" checkout -q --detach "$stale"
+  reject proofs/sample.R1.H2.lean "$dep"
+  record "$W" 15 "$merge" "$head"; [[ $RECORDED == 1 ]]
+  git -C "$WS" remote set-url origin "file://$scratch/missing-remote"
+  for attempt in 1 2 3; do record "$W" 16 "$merge" "$head"; done
+  tail -1 "$BC/verdicts.jsonl" | jq -e '.pr == 16 and .verdict == "fault"' >/dev/null
 )

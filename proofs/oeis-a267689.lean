@@ -1,6 +1,5 @@
 import OMAStatements.S_oeis_a267689
 
-/-! The binary value of a Rule 199 row is determined by its positive odd holes and its last bit. -/
 
 namespace Rule199
 open OMA.S_oeis_a267689 Finset
@@ -11,35 +10,19 @@ instance (n : ℕ) (i : ℤ) : Decidable (hole n i) := by unfold hole; infer_ins
 
 def row (n : ℕ) (i : ℤ) : Bool := if hole n i then false else true
 
-lemma start (i : ℤ) : cell 199 1 i = row 1 i := by
-  by_cases hl : i < -1
-  · have h : ¬ hole 1 i := by unfold hole; omega
-    simp (disch := omega) only [cell, row, if_neg h, decide_eq_false, decide_eq_true]
-    decide
-  by_cases hr : 1 < i
-  · have h : ¬ hole 1 i := by unfold hole; omega
-    simp (disch := omega) only [cell, row, if_neg h, decide_eq_false, decide_eq_true]
-    decide
-  interval_cases i <;> decide
-
-lemma advance (n : ℕ) (hn : 1 ≤ n) (i : ℤ) :
-    ruleOut 199 (row n (i-1)) (row n i) (row n (i+1)) = row (n+1) i := by
-  by_cases l : hole n (i-1) <;> by_cases c : hole n i <;>
-    by_cases r : hole n (i+1) <;> by_cases v : hole (n+1) i <;>
-    simp [row,l,c,r,v] <;> first | decide | (exfalso; simp only [hole, Nat.cast_succ] at *; omega)
-
-lemma phase_succ (k : ℕ) (i : ℤ) : cell 199 (k+1) i = row (k+1) i := by
-  induction k generalizing i with
-  | zero => exact start i
-  | succ k ih =>
-    change ruleOut 199 (cell 199 (k+1) (i-1)) (cell 199 (k+1) i)
-      (cell 199 (k+1) (i+1)) = row ((k+1)+1) i
-    rw [ih, ih, ih]
-    exact advance (k+1) (by omega) i
-
 lemma phase (n : ℕ) (hn : 1 ≤ n) (i : ℤ) : cell 199 n i = row n i := by
-  rw [show n=(n-1)+1 by omega]
-  exact phase_succ (n-1) i
+  induction n, hn using Nat.le_induction generalizing i with
+  | base =>
+    by_cases h : -1 ≤ i ∧ i ≤ 1
+    · obtain ⟨h, h'⟩ := h; interval_cases i <;> decide
+    rw [row, if_neg (by unfold hole; omega)]
+    simp (disch := omega) only [cell, ruleOut, decide_eq_false]
+    rfl
+  | succ n hn ih =>
+    simp only [cell, ih]
+    by_cases l : hole n (i-1) <;> by_cases c : hole n i <;>
+      by_cases r : hole n (i+1) <;> by_cases v : hole (n+1) i <;>
+      simp [row,l,c,r,v] <;> first | decide | (simp only [hole, Nat.cast_succ] at *; omega)
 
 def weight (n j : ℕ) : ℤ :=
   if cell 199 n ((j : ℤ)-n) then (2 : ℤ)^(2*n-j) else 0
@@ -71,17 +54,14 @@ lemma boundaries (n : ℕ) (hn : 1 ≤ n) :
   · simp only [weight, phase (n+1) (by omega), row, Nat.cast_zero, if_neg hl,
       Nat.sub_zero, pow_mul]
     norm_num
-    all_goals (intro h; unfold hole at h; omega)
   · simp only [weight, phase (n+1) (by omega), row, if_pos hr]
     rfl
   · simp only [weight, phase n hn, row, if_pos hend]
     rfl
   · rw [weight, phase (n+1) (by omega), row, if_congr hbit rfl rfl]
     by_cases h : n%2=0
-    · have h' : n%2 ≠ 1 := by omega
-      simp [h,h',show 2*(n+1)-(2*n+1)=1 by omega]
-    · have h' : n%2=1 := by omega
-      simp [h,h']
+    · simp [h,show 2*(n+1)-(2*n+1)=1 by omega]
+    · simp [show n%2=1 by omega]
 
 theorem one_step (n : ℕ) (hn : 1 ≤ n) :
     a (n+1) = 2*a n + (4 : ℤ)^(n+1) + (if n%2=0 then 2 else 0) := by
@@ -104,21 +84,18 @@ end Rule199
 namespace Rule199
 open OMA.S_oeis_a267689 PowerSeries
 
-lemma four_step (k : ℕ) : a (k+5) = 6*a (k+4)-7*a (k+3)-6*a (k+2)+8*a (k+1) := by
+theorem recurrence (n : ℕ) (hn : 5 ≤ n) :
+    (a n : ℚ) = 6*a (n-1)-7*a (n-2)-6*a (n-3)+8*a (n-4) := by
+  obtain ⟨k, rfl⟩ : ∃ k, n = k+5 := ⟨n-5, by omega⟩
   have h1 := one_step (k+1) (by omega)
   have h2 := one_step (k+2) (by omega)
   have h3 := one_step (k+3) (by omega)
   have h4 := one_step (k+4) (by omega)
+  simp
+  norm_cast
   by_cases h : k%2=0 <;>
     simp (disch := omega) only [if_pos,if_neg,pow_add] at h1 h2 h3 h4 <;>
     linear_combination h4 - 4*h3 - h2 + 4*h1
-
-theorem recurrence (n : ℕ) (hn : 5 ≤ n) :
-    (a n : ℚ) = 6*a (n-1)-7*a (n-2)-6*a (n-3)+8*a (n-4) := by
-  have f := four_step (n-5)
-  rw [show n-5+5=n by omega,show n-5+4=n-1 by omega,show n-5+3=n-2 by omega,
-    show n-5+2=n-3 by omega,show n-5+1=n-4 by omega] at f
-  exact_mod_cast f
 
 theorem generating :
     PowerSeries.mk (fun n => (a n : ℚ)) *
@@ -142,12 +119,7 @@ theorem generating :
   · have h := recurrence n hn
     simp (disch := omega) only [if_pos,if_neg]
     norm_num <;> linarith
-  · have h0 : a 0=1 := by decide
-    have h1 : a 1=6 := by decide
-    have h2 : a 2=28 := by decide
-    have h3 : a 3=122 := by decide
-    have h4 : a 4=500 := by decide
-    interval_cases n <;> norm_num [h0,h1,h2,h3,h4]
+  · interval_cases n <;> norm_num <;> norm_cast
 
 end Rule199
 

@@ -1,9 +1,8 @@
 import OMAStatements.S_mo_468166
-import Mathlib
 
 open MvPolynomial Finset OMA.S_mo_468166
 
-private theorem small_monomial {d : ℕ} (m : Fin d →₀ ℕ)
+lemma Q4 {d : ℕ} (m : Fin d →₀ ℕ)
     (h : ∑ i ∈ m.support, m i ≤ 1) :
     m=0 ∨ ∃ i, m=Finsupp.single i 1 := by
   by_cases h0 : m=0
@@ -31,13 +30,13 @@ private theorem small_monomial {d : ℕ} (m : Fin d →₀ ℕ)
     have hzi : m i = 0 := Finsupp.notMem_support_iff.mp hni
     simp [hi,hzi]
 
-private theorem affine_expansion {d : ℕ} (g : MvPolynomial (Fin d) ℂ) (hg : g.totalDegree=1) :
+lemma Q3 {d : ℕ} (g : MvPolynomial (Fin d) ℂ) (hg : g.totalDegree=1) :
     g = C (g.coeff 0) + ∑ i, C (g.coeff (Finsupp.single i 1)) * X i := by
   classical
   ext m
   simp only [coeff_add,coeff_sum,coeff_C_mul,coeff_C,coeff_X]
   by_cases hl : (∑ i ∈ m.support,m i) ≤ 1
-  · rcases small_monomial m hl with h0 | ⟨j,hj⟩
+  · rcases Q4 m hl with h0 | ⟨j,hj⟩
     · subst m
       simp [Finsupp.single_eq_zero]
     · subst m
@@ -59,12 +58,12 @@ private theorem affine_expansion {d : ℕ} (g : MvPolynomial (Fin d) ℂ) (hg : 
     have hz : g.coeff m=0 := coeff_eq_zero_of_totalDegree_lt (by rw [hg]; omega)
     simp [Ne.symm h0,hs,hz]
 
-private theorem affine_eval {d : ℕ} (g : MvPolynomial (Fin d) ℂ) (hg : g.totalDegree=1) :
+lemma Q5 {d : ℕ} (g : MvPolynomial (Fin d) ℂ) (hg : g.totalDegree=1) :
     ∃ c : ℂ, ∃ a : Fin d → ℂ, (∃ i,a i ≠ 0) ∧
       ∀ v, eval v g = c + ∑ i, a i*v i := by
   let c := g.coeff 0
   let a : Fin d → ℂ := fun i => g.coeff (Finsupp.single i 1)
-  have he := affine_expansion g hg
+  have he := Q3 g hg
   change g = C c + ∑ i, C (a i)*X i at he
   refine ⟨c,a,?_,?_⟩
   · by_contra! h
@@ -74,31 +73,31 @@ private theorem affine_eval {d : ℕ} (g : MvPolynomial (Fin d) ℂ) (hg : g.tot
     rw [he]
     simp
 
-private def vector {d : ℕ} (i : Fin d) (s : Finset (Fin d)) (v : Fin d → ℂ) (z : ℂ) :
+def Q1 {d : ℕ} (i : Fin d) (s : Finset (Fin d)) (v : Fin d → ℂ) (z : ℂ) :
     Fin d → ℂ := fun j => if j=i then z else if j∈s then v j else 0
 
-private theorem vector_sum {d : ℕ} {s : Finset (Fin d)} {i : Fin d}
+lemma Q0 {d : ℕ} {s : Finset (Fin d)} {i : Fin d}
     (hi : i ∉ s) (v : Fin d → ℂ) (z : ℂ)
     (f : Fin d → ℂ → ℂ) (h0 : ∀ j,f j 0 = 0) :
-    (∑ j, f j (vector i s v z j)) = f i z + ∑ j ∈ s, f j (v j) := by
+    (∑ j, f j (Q1 i s v z j)) = f i z + ∑ j ∈ s, f j (v j) := by
   classical
   calc
-    _ = ∑ j ∈ insert i s, f j (vector i s v z j) := by
+    _ = ∑ j ∈ insert i s, f j (Q1 i s v z j) := by
       symm
       apply sum_subset (subset_univ _)
       intro j _ hj
       have he : j ≠ i ∧ j ∉ s := by simpa using hj
-      simp [vector,he.1,he.2,h0]
+      simp [Q1,he.1,he.2,h0]
     _ = _ := by
       rw [sum_insert hi]
-      rw [show vector i s v z i = z by simp [vector]]
+      rw [show Q1 i s v z i = z by simp [Q1]]
       congr 1
       apply sum_congr rfl
       intro j hj
       have hji : j ≠ i := fun e => hi (e ▸ hj)
-      simp [vector,hji,hj]
+      simp [Q1,hji,hj]
 
-private theorem eval_form {d n : ℕ} (x : Fin d → ℂ) :
+lemma Q2 {d n : ℕ} (x : Fin d → ℂ) :
     eval x (form d n) = 2*(∑ j, x j^(2*n))-(∑ j, x j^n)^2 := by
   unfold form
   simp
@@ -111,7 +110,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_468166.main := by
   | nil =>
     have hh := congrArg (eval (0 : Fin (4+m) → ℂ)) he
     have hz : eval (0 : Fin (4+m) → ℂ) (form (4+m) n) = 0 := by
-      rw [eval_form]
+      rw [Q2]
       simp [zero_pow (by omega : 2*n ≠ 0),zero_pow hn.ne']
     cases sign
     · change eval (0 : Fin (4+m) → ℂ) 1 = eval (0 : Fin (4+m) → ℂ) (form (4+m) n) at hh
@@ -121,7 +120,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_468166.main := by
       rw [map_one,map_neg,hz,neg_zero] at hh
       exact one_ne_zero hh
   | cons g ls =>
-    obtain ⟨c,a,⟨i,hi⟩,ha⟩ := affine_eval g (hl g (by simp))
+    obtain ⟨c,a,⟨i,hi⟩,ha⟩ := Q5 g (hl g (by simp))
     have vanishes (x : Fin (4+m) → ℂ) (hx : eval x g=0) :
         eval x (form (4+m) n) = 0 := by
       have hh := congrArg (eval x) he
@@ -129,44 +128,44 @@ theorem OMA.solution : type_of% @OMA.S_mo_468166.main := by
       cases sign <;> simpa using hh.symm
     have hc : c=0 := by
       let z : ℂ := -c/a i
-      let x := vector i ∅ (fun _ => 0) z
+      let x := Q1 i ∅ (fun _ => 0) z
       have hx : eval x g=0 := by
         rw [ha]
-        change c + (∑ j, a j*vector i ∅ (fun _ => 0) z j)=0
-        rw [vector_sum (by simp) _ _ (fun j v => a j*v) (fun _ => mul_zero _),sum_empty,add_zero]
+        change c + (∑ j, a j*Q1 i ∅ (fun _ => 0) z j)=0
+        rw [Q0 (by simp) _ _ (fun j v => a j*v) (fun _ => mul_zero _),sum_empty,add_zero]
         dsimp [z]
         field_simp [hi]
         ring
       have hh := vanishes x hx
-      rw [eval_form] at hh
-      change 2*(∑ j, vector i ∅ (fun _ => 0) z j^(2*n)) -
-        (∑ j, vector i ∅ (fun _ => 0) z j^n)^2 = 0 at hh
-      rw [vector_sum (by simp) _ _ (fun _ v => v^(2*n)) (fun _ => zero_pow (by omega)),
-        vector_sum (by simp) _ _ (fun _ v => v^n) (fun _ => zero_pow hn.ne')] at hh
+      rw [Q2] at hh
+      change 2*(∑ j, Q1 i ∅ (fun _ => 0) z j^(2*n)) -
+        (∑ j, Q1 i ∅ (fun _ => 0) z j^n)^2 = 0 at hh
+      rw [Q0 (by simp) _ _ (fun _ v => v^(2*n)) (fun _ => zero_pow (by omega)),
+        Q0 (by simp) _ _ (fun _ v => v^n) (fun _ => zero_pow hn.ne')] at hh
       simp only [sum_empty,add_zero,show 2*n=n*2 by omega,pow_mul] at hh
       have hz : (z^n)^2=0 := by linear_combination hh
-      have hzero : z = 0 := by
+      have v1 : z = 0 := by
         by_contra h
         exact pow_ne_zero _ (pow_ne_zero _ h) hz
-      dsimp [z] at hzero
-      exact neg_eq_zero.mp ((div_eq_zero_iff.mp hzero).resolve_right hi)
+      dsimp [z] at v1
+      exact neg_eq_zero.mp ((div_eq_zero_iff.mp v1).resolve_right hi)
     let b : Fin (4+m) → ℂ := fun j => -a j/a i
     have root (j : Fin (4+m)) (hj : j ≠ i) : (b j)^n=1 := by
-      let x := vector i {j} (fun _ => 1) (b j)
+      let x := Q1 i {j} (fun _ => 1) (b j)
       have his : i ∉ ({j} : Finset (Fin (4+m))) := by simp [Ne.symm hj]
       have hx : eval x g=0 := by
         rw [ha,hc,zero_add]
-        change (∑ k, a k*vector i {j} (fun _ => 1) (b j) k)=0
-        rw [vector_sum his _ _ (fun k v => a k*v) (fun _ => mul_zero _),sum_singleton,mul_one]
+        change (∑ k, a k*Q1 i {j} (fun _ => 1) (b j) k)=0
+        rw [Q0 his _ _ (fun k v => a k*v) (fun _ => mul_zero _),sum_singleton,mul_one]
         dsimp [b]
         field_simp [hi]
         ring
       have hh := vanishes x hx
-      rw [eval_form] at hh
-      change 2*(∑ k, vector i {j} (fun _ => 1) (b j) k^(2*n)) -
-        (∑ k, vector i {j} (fun _ => 1) (b j) k^n)^2=0 at hh
-      rw [vector_sum his _ _ (fun _ v => v^(2*n)) (fun _ => zero_pow (by omega)),
-        vector_sum his _ _ (fun _ v => v^n) (fun _ => zero_pow hn.ne')] at hh
+      rw [Q2] at hh
+      change 2*(∑ k, Q1 i {j} (fun _ => 1) (b j) k^(2*n)) -
+        (∑ k, Q1 i {j} (fun _ => 1) (b j) k^n)^2=0 at hh
+      rw [Q0 his _ _ (fun _ v => v^(2*n)) (fun _ => zero_pow (by omega)),
+        Q0 his _ _ (fun _ v => v^n) (fun _ => zero_pow hn.ne')] at hh
       simp only [sum_singleton,one_pow,show 2*n=n*2 by omega,pow_mul] at hh
       have hq : ((b j)^n-1)^2=0 := by linear_combination hh
       exact sub_eq_zero.mp (by
@@ -175,7 +174,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_468166.main := by
     have card_test (S : Finset (Fin (4+m))) (his : i ∉ S) :
         2*(((S.card:ℂ)^n)^2+(S.card:ℂ))-((S.card:ℂ)^n+(S.card:ℂ))^2=0 := by
       let v : Fin (4+m) → ℂ := fun j => (b j)⁻¹
-      let x := vector i S v (S.card:ℂ)
+      let x := Q1 i S v (S.card:ℂ)
       have vpow (j : Fin (4+m)) (hj : j ∈ S) : (v j)^n=1 := by
         dsimp [v]
         rw [inv_pow,root j (fun e => his (e ▸ hj)),inv_one]
@@ -192,17 +191,17 @@ theorem OMA.solution : type_of% @OMA.S_mo_468166.main := by
         field_simp [hb]
       have hx : eval x g=0 := by
         rw [ha,hc,zero_add]
-        change (∑ j, a j*vector i S v (S.card:ℂ) j)=0
-        rw [vector_sum his _ _ (fun j u => a j*u) (fun _ => mul_zero _)]
+        change (∑ j, a j*Q1 i S v (S.card:ℂ) j)=0
+        rw [Q0 his _ _ (fun j u => a j*u) (fun _ => mul_zero _)]
         have hsum : ∑ j ∈ S, a j*v j = ∑ _j ∈ S, -a i := sum_congr rfl vc
         rw [hsum,sum_const,nsmul_eq_mul]
         ring
       have hh := vanishes x hx
-      rw [eval_form] at hh
-      change 2*(∑ j, vector i S v (S.card:ℂ) j^(2*n)) -
-        (∑ j, vector i S v (S.card:ℂ) j^n)^2=0 at hh
-      rw [vector_sum his _ _ (fun _ u => u^(2*n)) (fun _ => zero_pow (by omega)),
-        vector_sum his _ _ (fun _ u => u^n) (fun _ => zero_pow hn.ne')] at hh
+      rw [Q2] at hh
+      change 2*(∑ j, Q1 i S v (S.card:ℂ) j^(2*n)) -
+        (∑ j, Q1 i S v (S.card:ℂ) j^n)^2=0 at hh
+      rw [Q0 his _ _ (fun _ u => u^(2*n)) (fun _ => zero_pow (by omega)),
+        Q0 his _ _ (fun _ u => u^n) (fun _ => zero_pow hn.ne')] at hh
       have h₁ : ∑ j ∈ S, (v j)^n = (S.card:ℂ) := by
         rw [sum_congr rfl (fun j hj => vpow j hj)]
         simp
@@ -216,10 +215,10 @@ theorem OMA.solution : type_of% @OMA.S_mo_468166.main := by
     have hu : 3 ≤ u.card := by simp [u,Finset.card_erase_of_mem]
     obtain ⟨S,hSu,hS⟩ := Finset.exists_subset_card_eq (s:=u) (n:=2) (by omega)
     have hiS : i ∉ S := fun h => by simpa [u] using hSu h
-    have htest := card_test S hiS
-    rw [hS] at htest
-    norm_num only [Nat.cast_ofNat] at htest
-    have hm₂ : ((2:ℂ)^n)*((2:ℂ)^n-4)=0 := by linear_combination htest
+    have v0 := card_test S hiS
+    rw [hS] at v0
+    norm_num only [Nat.cast_ofNat] at v0
+    have hm₂ : ((2:ℂ)^n)*((2:ℂ)^n-4)=0 := by linear_combination v0
     have hb₂ : (2:ℂ)^n = 4 := sub_eq_zero.mp
       ((mul_eq_zero.mp hm₂).resolve_left (pow_ne_zero _ (by norm_num)))
     have hn₂ : (2:ℕ)^n = 2^2 := by exact_mod_cast hb₂

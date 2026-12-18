@@ -22,10 +22,7 @@ private theorem eraseDups_of_nodup {α : Type*} [BEq α] [LawfulBEq α]
   | nil => rfl
   | cons x xs ih =>
     obtain ⟨hx, ht⟩ := List.nodup_cons.mp h
-    rw [List.eraseDups_cons, List.filter_eq_self.mpr, ih ht]
-    intro y hy
-    have hne : y ≠ x := fun he => hx (he ▸ hy)
-    simp [hne]
+    simp only [List.eraseDups_cons, ← bne_eq, List.filter_bne_eq_self_of_not_mem hx, ih ht]
 
 private theorem cumulative_nodup (n : ℕ) : (cumulative n).Nodup := by
   cases n with
@@ -54,26 +51,22 @@ private theorem generated_div {x y : ℚ}
   exact Or.inr (List.mem_flatMap.mpr ⟨x, hxm, List.mem_map.mpr ⟨y, hyn, rfl⟩⟩)
 
 private theorem generated_one : ∃ n, (1 : ℚ) ∈ cumulative n :=
-  ⟨0, by simp [cumulative]⟩
+  ⟨0, by decide⟩
 
 /-- Both inverse cases reduce the denominator of a positive fraction at most one. -/
 private theorem generated_fraction (b a : ℕ) (ha : 0 < a) (hab : a ≤ b) :
     ∃ n, (a : ℚ) / (b : ℚ) ∈ cumulative n := by
   induction b using Nat.strong_induction_on generalizing a with
   | h b ih =>
-    by_cases he : a = b
-    · subst b
-      have haQ : (0 : ℚ) < a := by exact_mod_cast ha
-      simpa only [div_self (ne_of_gt haQ)] using generated_one
-    have hab' : a < b := lt_of_le_of_ne hab he
-    have hd : 0 < b - a := by omega
-    have hdb : b - a < b := by omega
+    rcases eq_or_lt_of_le hab with rfl | hab'
+    · have haQ : (a : ℚ) ≠ 0 := by positivity
+      simpa only [div_self haQ] using generated_one
     have haQ : (0 : ℚ) < a := by exact_mod_cast ha
     have hbQ : (0 : ℚ) < b := by exact_mod_cast (ha.trans_le hab)
     have hdQ : (0 : ℚ) < (b : ℚ) - a := sub_pos.mpr (by exact_mod_cast hab')
     have hcast : ((b - a : ℕ) : ℚ) = (b : ℚ) - a := Nat.cast_sub hab
     by_cases hsmall : a ≤ b - a
-    · have h := ih (b - a) hdb a ha hsmall
+    · have h := ih (b - a) (by omega) a ha hsmall
       have heq : ((a : ℚ) / ((b - a : ℕ) : ℚ)) / (1 + (a : ℚ) / ((b - a : ℕ) : ℚ)) =
           (a : ℚ) / (b : ℚ) := by
         rw [hcast]
@@ -81,7 +74,7 @@ private theorem generated_fraction (b a : ℕ) (ha : 0 < a) (hab : a ≤ b) :
         ring
       rw [← heq]
       exact generated_div h h
-    · have h := ih a hab' (b - a) hd (by omega)
+    · have h := ih a hab' (b - a) (by omega) (by omega)
       have heq : (1 : ℚ) / (1 + ((b - a : ℕ) : ℚ) / (a : ℚ)) = (a : ℚ) / (b : ℚ) := by
         rw [hcast]
         field_simp [ne_of_gt haQ, ne_of_gt hbQ]
@@ -93,19 +86,14 @@ private theorem generated_rat {r : ℚ} (hr : 0 < r) (hr' : r ≤ 1) :
     ∃ n, r ∈ cumulative n := by
   have hn : 0 < r.num := Rat.num_pos.mpr hr
   have hnAbs : 0 < r.num.natAbs := by omega
-  have hcast : (r.num.natAbs : ℚ) = (r.num : ℚ) := by
-    rw [← Int.cast_natCast, Int.natAbs_of_nonneg hn.le]
   have hrep : (r.num.natAbs : ℚ) / (r.den : ℚ) = r := by
-    rw [hcast, Rat.num_div_den]
+    rw [← Int.cast_natCast, Int.natAbs_of_nonneg hn.le, Rat.num_div_den]
   have hd : (0 : ℚ) < r.den := by exact_mod_cast r.den_pos
   have hle : (r.num.natAbs : ℚ) ≤ (r.den : ℚ) := by
-    have h : (r.num.natAbs : ℚ) / (r.den : ℚ) ≤ 1 := by
-      rw [hrep]
-      exact hr'
-    simpa only [one_mul] using (div_le_iff₀ hd).mp h
-  have hnd : r.num.natAbs ≤ r.den := by exact_mod_cast hle
+    have h := (div_le_iff₀ hd).mp (hrep.symm ▸ hr')
+    simpa using h
   rw [← hrep]
-  exact generated_fraction r.den r.num.natAbs hnAbs hnd
+  exact generated_fraction r.den r.num.natAbs hnAbs (by exact_mod_cast hle)
 
 private theorem lookup_in_later_prefix {m n i : ℕ} {r : ℚ} (hmn : m ≤ n)
     (h : (cumulative m)[i]? = some r) : (cumulative n)[i]? = some r := by

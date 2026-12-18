@@ -36,17 +36,14 @@ private theorem count_bound (K N : ℕ) (hK : 0 < K) (hN : (2*K).factorial*K ≤
 theorem OMA.solution : type_of% @OMA.S_oeis_a396605.main := by
   apply Metric.tendsto_atTop.mpr
   intro ε hε
-  obtain ⟨K,hK⟩ := exists_nat_gt (1/ε)
-  have hkpos : (0:ℝ) < K := lt_trans (by positivity : 0<1/ε) hK
-  have hkNat : 0 < K := by exact_mod_cast hkpos
+  obtain ⟨k, hk⟩ := exists_nat_one_div_lt hε
+  let K := k + 1
+  have hK : 0 < K := Nat.succ_pos _
   refine ⟨max 1 ((2*K).factorial*K), ?_⟩
   intro N hN
   have hnpos : (0:ℝ) < N := by exact_mod_cast (show 0<N by omega)
-  have hb := count_bound K N hkNat (le_trans (le_max_right ..) hN)
-  have hc : (zeroCount N:ℝ)*K ≤ N := by exact_mod_cast (Nat.le_div_iff_mul_le hkNat).mp hb
-  rw [Real.dist_eq,sub_zero,abs_of_nonneg (by positivity)]
-  have hratio : (zeroCount N:ℝ)/N ≤ 1/K := by
-    rw [div_le_div_iff₀ hnpos hkpos]; simpa using hc
-  exact hratio.trans_lt ((div_lt_iff₀ hkpos).mpr (by
-    have := (div_lt_iff₀ hε).mp hK
-    linarith))
+  have hb := count_bound K N hK (le_trans (le_max_right ..) hN)
+  rw [Real.dist_eq, sub_zero, abs_of_nonneg (by positivity)]
+  refine lt_of_le_of_lt (b := 1 / (K : ℝ)) ?_ (by simpa [K] using hk)
+  rw [div_le_div_iff₀ hnpos (show (0 : ℝ) < K by exact_mod_cast hK), one_mul]
+  exact_mod_cast (Nat.le_div_iff_mul_le hK).mp hb

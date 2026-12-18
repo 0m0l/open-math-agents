@@ -47,29 +47,6 @@ lemma win2 (F : ℤ → ℤ → ℕ) (r : ℕ)
   exact win (fun x => ∑ j ∈ Finset.range (2 * r + 1), F x ((j : ℤ) - (r : ℤ))) r
     (fun x hx => Finset.sum_eq_zero (fun j _ => hF x _ (by omega))) m
 
-lemma compl2 (p : ℤ → ℤ → Bool) (t : ℕ) :
-    (∑ i ∈ Finset.range (2 * t + 1), ∑ j ∈ Finset.range (2 * t + 1),
-        (if p ((i : ℤ) - (t : ℤ)) ((j : ℤ) - (t : ℤ)) then 1 else 0)) +
-      (∑ i ∈ Finset.range (2 * t + 1), ∑ j ∈ Finset.range (2 * t + 1),
-        (if p ((i : ℤ) - (t : ℤ)) ((j : ℤ) - (t : ℤ)) then 0 else 1)) =
-      (2 * t + 1) * (2 * t + 1) := by
-  rw [← Finset.sum_add_distrib]
-  have h : ∀ i ∈ Finset.range (2 * t + 1),
-      (∑ j ∈ Finset.range (2 * t + 1), (if p ((i : ℤ) - (t : ℤ)) ((j : ℤ) - (t : ℤ)) then 1 else 0)) +
-      (∑ j ∈ Finset.range (2 * t + 1), (if p ((i : ℤ) - (t : ℤ)) ((j : ℤ) - (t : ℤ)) then 0 else 1))
-      = 2 * t + 1 := by
-    intro i _
-    rw [← Finset.sum_add_distrib]
-    have h2 : ∀ j ∈ Finset.range (2 * t + 1),
-        (if p ((i : ℤ) - (t : ℤ)) ((j : ℤ) - (t : ℤ)) then 1 else 0) +
-        (if p ((i : ℤ) - (t : ℤ)) ((j : ℤ) - (t : ℤ)) then 0 else 1) = 1 := by
-      intro j _
-      split_ifs <;> rfl
-    rw [Finset.sum_congr rfl h2]
-    simp
-  rw [Finset.sum_congr rfl h]
-  simp
-
 /-- the value of a cell at distance `d = |i| + |j|` from the origin after `t` steps -/
 def v (t d : ℕ) : Bool :=
   decide ((t % 2 = 0 ∧ d ≤ t ∧ d % 4 = t % 4) ∨

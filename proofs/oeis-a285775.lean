@@ -1,4 +1,6 @@
 import OMAStatements.S_oeis_a285775
+-- oeis-a285775: shorter proof (unused auxiliary lemmas removed)
+-- Credit: @yongukpark
 
 namespace OMA.S_oeis_a285775
 
@@ -247,20 +249,6 @@ lemma v7 : a 7 = 11111111 := vals 7 (by norm_num)
 lemma v8 : a 8 = 0 := vals 8 (by norm_num)
 lemma v9 : a 9 = 1111111111 := vals 9 (by norm_num)
 lemma v10 : a 10 = 0 := vals 10 (by norm_num)
-lemma v11 : a 11 = 111111111111 := vals 11 (by norm_num)
-lemma v12 : a 12 = 0 := vals 12 (by norm_num)
-lemma v13 : a 13 = 11111111111111 := vals 13 (by norm_num)
-lemma v14 : a 14 = 0 := vals 14 (by norm_num)
-lemma v15 : a 15 = 1111111111111111 := vals 15 (by norm_num)
-lemma v16 : a 16 = 0 := vals 16 (by norm_num)
-lemma v17 : a 17 = 111111111111111111 := vals 17 (by norm_num)
-lemma v18 : a 18 = 0 := vals 18 (by norm_num)
-lemma v19 : a 19 = 11111111111111111111 := vals 19 (by norm_num)
-lemma v20 : a 20 = 0 := vals 20 (by norm_num)
-lemma v21 : a 21 = 1111111111111111111111 := vals 21 (by norm_num)
-lemma v22 : a 22 = 0 := vals 22 (by norm_num)
-lemma v23 : a 23 = 111111111111111111111111 := vals 23 (by norm_num)
-
 lemma low_form (n : ℕ) :
     a n = ∑ d ∈ Finset.range (n + 1), if state n ((d : ℤ), (d : ℤ)) then 10 ^ d else 0 := rfl
 
@@ -418,15 +406,6 @@ theorem recurrence3 (n : ℕ) (hn : 8 ≤ n) : (a n : ℤ) = (((101 : ℤ) * (a 
 
 
 open PowerSeries in
-/-- All the proved formula lines of the entry, together. -/
-theorem formulas :
-    (PowerSeries.mk (fun n => (a n : ℚ)) = ((1 + 10*X - 100*X ^ 2 + 100*X ^ 3 - X ^ 4 + X ^ 5 + 100*X ^ 6 - 100*X ^ 7)) * (((1 - X)*(1 + X)*(1 - 10*X)*(1 + 10*X)))⁻¹) ∧
-    (∀ n : ℕ, 4 ≤ n → n % 2 = 0 → (a n : ℚ) = (0 : ℚ)) ∧
-    (∀ n : ℕ, 4 ≤ n → n % 2 = 1 → (a n : ℚ) = ((((10 : ℚ) ^ (n + 1)) - (1 : ℚ)) / (9 : ℚ))) ∧
-    (∀ n : ℕ, 8 ≤ n → (a n : ℤ) = (((101 : ℤ) * (a (n - 2) : ℤ)) - ((100 : ℤ) * (a (n - 4) : ℤ)))) :=
-  ⟨gf0, closed1, closed2, recurrence3⟩
-
-
 /-! ## The statement's definitions and the bridge -/
 
 open PowerSeries

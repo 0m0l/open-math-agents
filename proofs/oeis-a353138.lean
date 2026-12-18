@@ -77,108 +77,11 @@ theorem chk7 : go 7 9 7 0 = true := by decide +kernel
 
 theorem chk8 : go 8 9 8 0 = true := by decide +kernel
 
-theorem chk9_0 : go 9 8 9 0 = true := by decide +kernel
+theorem chk9 : go 9 9 9 0 = true :=
+  go_split 9 8 9 0 fun c hc => by interval_cases c <;> decide +kernel
 
-theorem chk9_1 : go 9 8 8 387420489 = true := by decide +kernel
-
-theorem chk9_2 : go 9 8 7 774840978 = true := by decide +kernel
-
-theorem chk9_3 : go 9 8 6 1162261467 = true := by decide +kernel
-
-theorem chk9_4 : go 9 8 5 1549681956 = true := by decide +kernel
-
-theorem chk9_5 : go 9 8 4 1937102445 = true := by decide +kernel
-
-theorem chk9_6 : go 9 8 3 2324522934 = true := by decide +kernel
-
-theorem chk9_7 : go 9 8 2 2711943423 = true := by decide +kernel
-
-theorem chk9_8 : go 9 8 1 3099363912 = true := by decide +kernel
-
-theorem chk9_9 : go 9 8 0 3486784401 = true := by decide +kernel
-
-theorem chk9 : go 9 9 9 0 = true := by
-  refine go_split 9 8 9 0 fun c hc => ?_
-  interval_cases c
-  · exact chk9_0
-  · exact chk9_1
-  · exact chk9_2
-  · exact chk9_3
-  · exact chk9_4
-  · exact chk9_5
-  · exact chk9_6
-  · exact chk9_7
-  · exact chk9_8
-  · exact chk9_9
-
-theorem chk10_0 : go 10 8 10 0 = true := by decide +kernel
-
-theorem chk10_1_0 : go 10 7 9 1000000000 = true := by decide +kernel
-
-theorem chk10_1_1 : go 10 7 8 1100000000 = true := by decide +kernel
-
-theorem chk10_1_2 : go 10 7 7 1200000000 = true := by decide +kernel
-
-theorem chk10_1_3 : go 10 7 6 1300000000 = true := by decide +kernel
-
-theorem chk10_1_4 : go 10 7 5 1400000000 = true := by decide +kernel
-
-theorem chk10_1_5 : go 10 7 4 1500000000 = true := by decide +kernel
-
-theorem chk10_1_6 : go 10 7 3 1600000000 = true := by decide +kernel
-
-theorem chk10_1_7 : go 10 7 2 1700000000 = true := by decide +kernel
-
-theorem chk10_1_8 : go 10 7 1 1800000000 = true := by decide +kernel
-
-theorem chk10_1_9 : go 10 7 0 1900000000 = true := by decide +kernel
-
-theorem chk10_1 : go 10 8 9 1000000000 = true := by
-  refine go_split 10 7 9 1000000000 fun c hc => ?_
-  interval_cases c
-  · exact chk10_1_0
-  · exact chk10_1_1
-  · exact chk10_1_2
-  · exact chk10_1_3
-  · exact chk10_1_4
-  · exact chk10_1_5
-  · exact chk10_1_6
-  · exact chk10_1_7
-  · exact chk10_1_8
-  · exact chk10_1_9
-
-theorem chk10_2 : go 10 8 8 2000000000 = true := by decide +kernel
-
-theorem chk10_3 : go 10 8 7 3000000000 = true := by decide +kernel
-
-theorem chk10_4 : go 10 8 6 4000000000 = true := by decide +kernel
-
-theorem chk10_5 : go 10 8 5 5000000000 = true := by decide +kernel
-
-theorem chk10_6 : go 10 8 4 6000000000 = true := by decide +kernel
-
-theorem chk10_7 : go 10 8 3 7000000000 = true := by decide +kernel
-
-theorem chk10_8 : go 10 8 2 8000000000 = true := by decide +kernel
-
-theorem chk10_9 : go 10 8 1 9000000000 = true := by decide +kernel
-
-theorem chk10_10 : go 10 8 0 10000000000 = true := by decide +kernel
-
-theorem chk10 : go 10 9 10 0 = true := by
-  refine go_split 10 8 10 0 fun c hc => ?_
-  interval_cases c
-  · exact chk10_0
-  · exact chk10_1
-  · exact chk10_2
-  · exact chk10_3
-  · exact chk10_4
-  · exact chk10_5
-  · exact chk10_6
-  · exact chk10_7
-  · exact chk10_8
-  · exact chk10_9
-  · exact chk10_10
+theorem chk10 : go 10 9 10 0 = true :=
+  go_split 10 8 10 0 fun c hc => by interval_cases c <;> decide +kernel
 
 theorem chk11 : go 11 9 11 0 = true := by decide +kernel
 

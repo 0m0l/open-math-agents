@@ -1,396 +1,206 @@
 import FormalConjectures.Paper.PudlakFiniteDomainConjectures
 
--- The reachability relation and stack-machine lifting adapt the credited construction
--- in proofs/ComplexityTheory.P_subset_BPP.lean in this repository.
--- Here the decider preserves an input copy and its terminal state starts a branch.
+/-!
+Under P = NP the NP-complete language L is decided by a polytime machine M; the retraction
+r w = if L w then w else y (y a fixed element of L) is a p-optimal proof system, since it fixes L
+pointwise and every proof system Q is simulated by h := Q. Polytime of r is shown by building a
+machine N that copies its input to an auxiliary stack, restores it onto both its own stack and the
+input stack of the lifted M, runs M, inspects the output bit and either halts or clears the stack
+and writes y.
+
+Reused from the incumbent proof: the whole argument and machine design (the reachability-in-time
+relation RIn, adapted there from the credited construction in proofs/ComplexityTheory.P_subset_BPP.lean;
+the copy/restore/inspect/clear phases; the statement lifting with halt redirected to inspection; the
+put fallback writer; the stack layout mk with its update lemmas; the initList/haltList stack lemmas;
+the iterate simulation lemma; the time bound 3n + 4 + t; the final retraction argument).
+New here: per-step lemmas folded into the run inductions via RIn.head with a single generic step
+equation, reverseAux accumulators to make the inductions definitional, configurations typed without
+the machine parameters, a flexible bound in RIn.trans instead of RIn.mono, no load in the clear phase,
+and a shorter final assembly.
+-/
 open Turing Computability ComplexityTheory
 
-namespace OMA.Retraction
-
-/-! Reachability of a configuration within a step budget, as a `Prop`. -/
+namespace OMA.R
 
 def RIn {σ : Type} (f : σ → Option σ) (a : σ) (b : Option σ) (m : ℕ) : Prop :=
   ∃ n ≤ m, (flip bind f)^[n] (some a) = b
 
-lemma RIn.single {σ : Type} {f : σ → Option σ} {a b : σ} (h : f a = some b) :
-    RIn f a (some b) 1 :=
-  ⟨1, le_rfl, h⟩
+section
+variable {σ : Type} {f : σ → Option σ} {a b : σ} {c : Option σ} {m k j : ℕ}
 
-lemma RIn.trans {σ : Type} {f : σ → Option σ} {a b : σ} {c : Option σ} {m₁ m₂ : ℕ}
-    (h₁ : RIn f a (some b) m₁) (h₂ : RIn f b c m₂) : RIn f a c (m₁ + m₂) := by
-  obtain ⟨n₁, hn₁, e₁⟩ := h₁
-  obtain ⟨n₂, hn₂, e₂⟩ := h₂
-  refine ⟨n₂ + n₁, by omega, ?_⟩
-  rw [Function.iterate_add_apply, e₁, e₂]
+lemma RIn.one (h : f a = some b) : RIn f a (some b) 1 := ⟨1, le_rfl, h⟩
 
-lemma RIn.mono {σ : Type} {f : σ → Option σ} {a : σ} {b : Option σ} {m m' : ℕ}
-    (h : RIn f a b m) (hm : m ≤ m') : RIn f a b m' := by
-  obtain ⟨n, hn, e⟩ := h
-  exact ⟨n, hn.trans hm, e⟩
+lemma RIn.head (h : f a = some b) : RIn f b c m → RIn f a c (m + 1)
+  | ⟨n, g, e⟩ => ⟨n + 1, by omega, by show (flip bind f)^[n] (f a) = _; rw [h, e]⟩
 
--- Copy and restore duplicate the encoded input on the external stack and the decider input.
--- After the decider halts, inspect its bit and clear the external stack only on rejection.
-inductive Ph
-  | copy
-  | restore
-  | inspect
-  | clear
+lemma RIn.trans : RIn f a (some b) m → RIn f b c k → m + k ≤ j → RIn f a c j
+  | ⟨n, h, e⟩, ⟨n', h', e'⟩, _ => ⟨n' + n, by omega, by rw [Function.iterate_add_apply, e, e']⟩
+
+end
+
+inductive Ph | cp | rs | ins | clr
   deriving DecidableEq
 
-instance : Fintype Ph :=
-  ⟨{Ph.copy, Ph.restore, Ph.inspect, Ph.clear}, by intro x; cases x <;> simp⟩
+instance : Fintype Ph := ⟨{.cp, .rs, .ins, .clr}, by intro x; cases x <;> simp⟩
 
 variable (M : FinTM2) (e : M.Γ M.k₀ ≃ Bool)
 
 abbrev G : Bool ⊕ M.K → Type := fun k => Sum.casesOn (motive := fun _ => Type) k (fun _ => Bool) M.Γ
 
-def liftStmt : TM2.Stmt M.Γ M.Λ M.σ → TM2.Stmt (G M) (M.Λ ⊕ Ph) (M.σ × Option Bool)
-  | .push k f q => .push (Sum.inr k) (fun v => f v.1) (liftStmt q)
-  | .peek k f q => .peek (Sum.inr k) (fun v o => (f v.1 o, v.2)) (liftStmt q)
-  | .pop k f q => .pop (Sum.inr k) (fun v o => (f v.1 o, v.2)) (liftStmt q)
-  | .load a q => .load (fun v => (a v.1, v.2)) (liftStmt q)
-  | .branch f q₁ q₂ => .branch (fun v => f v.1) (liftStmt q₁) (liftStmt q₂)
-  | .goto f => .goto (fun v => Sum.inl (f v.1))
-  | .halt => .goto fun _ => Sum.inr .inspect
+abbrev St := TM2.Stmt (G M) (M.Λ ⊕ Ph) (M.σ × Option Bool)
 
--- Embed the fixed fallback in the finite control of the new machine.
-def put : List Bool → TM2.Stmt (G M) (M.Λ ⊕ Ph) (M.σ × Option Bool) →
-    TM2.Stmt (G M) (M.Λ ⊕ Ph) (M.σ × Option Bool)
+abbrev C := TM2.Cfg (G M) (M.Λ ⊕ Ph) (M.σ × Option Bool)
+
+def lift : TM2.Stmt M.Γ M.Λ M.σ → St M
+  | .push k f q => .push (.inr k) (f ·.1) (lift q)
+  | .peek k f q => .peek (.inr k) (fun v o => (f v.1 o, v.2)) (lift q)
+  | .pop k f q => .pop (.inr k) (fun v o => (f v.1 o, v.2)) (lift q)
+  | .load a q => .load (fun v => (a v.1, v.2)) (lift q)
+  | .branch f p q => .branch (f ·.1) (lift p) (lift q)
+  | .goto f => .goto fun v => .inl (f v.1)
+  | .halt => .goto fun _ => .inr .ins
+
+def put : List Bool → St M → St M
   | [], q => q
-  | b :: bs, q => put bs (.push (Sum.inl false) (fun _ => b) q)
+  | b :: l, q => put l (.push (.inl false) (fun _ => b) q)
 
-def prog (outE : M.Γ M.k₁ ≃ Bool) (fallback : List Bool) :
-    M.Λ ⊕ Ph → TM2.Stmt (G M) (M.Λ ⊕ Ph) (M.σ × Option Bool)
-  | Sum.inl l => liftStmt M (M.m l)
-  | Sum.inr .copy =>
-    .pop (Sum.inl false) (fun v o => (v.1, o)) <|
-      .branch (fun v => v.2.isSome)
-        (.push (Sum.inl true) (fun v => v.2.getD false) <| .goto fun _ => Sum.inr .copy)
-        (.goto fun _ => Sum.inr .restore)
-  | Sum.inr .restore =>
-    .pop (Sum.inl true) (fun v o => (v.1, o)) <|
-      .branch (fun v => v.2.isSome)
-        (.push (Sum.inl false) (fun v => v.2.getD false) <|
-         .push (Sum.inr M.k₀) (fun v => e.symm (v.2.getD false)) <| .goto fun _ => Sum.inr .restore)
-        (.goto fun _ => Sum.inl M.main)
-  | Sum.inr .inspect =>
-    .pop (Sum.inr M.k₁) (fun v o => (v.1, o.map outE)) <|
-      .branch (fun v => v.2.getD false)
-        (.load (fun _ => (M.initialState, none)) .halt)
-        (.goto fun _ => Sum.inr .clear)
-  | Sum.inr .clear =>
-    .pop (Sum.inl false) (fun v o => (v.1, o)) <|
-      .branch (fun v => v.2.isSome) (.goto fun _ => Sum.inr .clear)
-        (put M fallback (.load (fun _ => (M.initialState, none)) .halt))
+def prog (outE : M.Γ M.k₁ ≃ Bool) (y : List Bool) : M.Λ ⊕ Ph → St M
+  | .inl l => lift M (M.m l)
+  | .inr .cp => .pop (.inl false) (fun v o => (v.1, o)) <| .branch (·.2.isSome)
+      (.push (.inl true) (·.2.getD false) <| .goto fun _ => .inr .cp) (.goto fun _ => .inr .rs)
+  | .inr .rs => .pop (.inl true) (fun v o => (v.1, o)) <| .branch (·.2.isSome)
+      (.push (.inl false) (·.2.getD false) <| .push (.inr M.k₀) (e.symm <| ·.2.getD false) <|
+        .goto fun _ => .inr .rs) (.goto fun _ => .inl M.main)
+  | .inr .ins => .pop (.inr M.k₁) (fun v o => (v.1, o.map outE)) <| .branch (·.2.getD false)
+      (.load (fun _ => (M.initialState, none)) .halt) (.goto fun _ => .inr .clr)
+  | .inr .clr => .pop (.inl false) (fun v o => (v.1, o)) <| .branch (·.2.isSome)
+      (.goto fun _ => .inr .clr) (put M y .halt)
 
-def N (outE : M.Γ M.k₁ ≃ Bool) (fallback : List Bool) : FinTM2 :=
-  letI := M.kFin
-  letI := M.ΛFin
-  letI := M.σFin
-  { K := Bool ⊕ M.K
-    k₀ := Sum.inl false
-    k₁ := Sum.inl false
-    Γ := G M
-    Λ := M.Λ ⊕ Ph
-    main := Sum.inr .copy
-    σ := M.σ × Option Bool
-    initialState := (M.initialState, none)
-    Γk₀Fin := inferInstanceAs (Fintype Bool)
-    m := prog M e outE fallback }
+def N (outE : M.Γ M.k₁ ≃ Bool) (y : List Bool) : FinTM2 :=
+  letI := M.kFin; letI := M.ΛFin; letI := M.σFin
+  { K := Bool ⊕ M.K, k₀ := .inl false, k₁ := .inl false, Γ := G M, Λ := M.Λ ⊕ Ph, main := .inr .cp
+    σ := M.σ × Option Bool, initialState := (M.initialState, none)
+    Γk₀Fin := inferInstanceAs (Fintype Bool), m := prog M e outE y }
 
-def mk (i a : List Bool) (S : ∀ k, List (M.Γ k)) : ∀ k : Bool ⊕ M.K, List (G M k)
-  | Sum.inl false => i
-  | Sum.inl true => a
-  | Sum.inr k => S k
+def mk (i a : List Bool) (S : ∀ k, List (M.Γ k)) : ∀ k, List (G M k)
+  | .inl false => i
+  | .inl true => a
+  | .inr k => S k
 
-variable {M} {e}
+def cf (l : Ph) (o : Option Bool) (i a : List Bool) (S : ∀ k, List (M.Γ k)) : C M :=
+  ⟨some (.inr l), (M.initialState, o), mk M i a S⟩
 
-lemma upd_inp (i a : List Bool) (i' : List (G M (Sum.inl false))) (S : ∀ k, List (M.Γ k)) :
-    Function.update (mk M i a S) (Sum.inl false) i' = mk M i' a S := by
-  funext k
-  rcases k with (_ | _) | k <;> simp [Function.update, mk]
+def lc (i : List Bool) (c : M.Cfg) : C M :=
+  ⟨some (c.l.elim (.inr .ins) .inl), (c.var, none), mk M i [] c.stk⟩
 
-lemma upd_aux (i a : List Bool) (a' : List (G M (Sum.inl true))) (S : ∀ k, List (M.Γ k)) :
-    Function.update (mk M i a S) (Sum.inl true) a' = mk M i a' S := by
-  funext k
-  rcases k with (_ | _) | k <;> simp [Function.update, mk]
+variable {M e} {outE : M.Γ M.k₁ ≃ Bool} {y : List Bool}
 
-lemma upd_inr (i a : List Bool) (S : ∀ k, List (M.Γ k)) (k : M.K) (v : List (G M (Sum.inr k))) :
-    Function.update (mk M i a S) (Sum.inr k) v = mk M i a (Function.update S k v) := by
-  funext k'
-  rcases k' with (_ | _) | k'
-  · simp [Function.update, mk]
-  · simp [Function.update, mk]
-  · by_cases h : k' = k
-    · subst h
-      simp [Function.update, mk]
-    · simp [Function.update, mk, h]
+lemma u0 (i a v : List Bool) (S) : Function.update (mk M i a S) (.inl false) v = mk M v a S := by
+  funext k; rcases k with (_ | _) | k <;> simp [Function.update, mk]
 
-variable {outE : M.Γ M.k₁ ≃ Bool} {fallback : List Bool}
+lemma u1 (i a v : List Bool) (S) : Function.update (mk M i a S) (.inl true) v = mk M i v S := by
+  funext k; rcases k with (_ | _) | k <;> simp [Function.update, mk]
 
--- Every simulated configuration retains the word i. A halted decider transfers control
--- to the inspect phase of the enclosing machine.
-def liftCfg (i : List Bool) (c : TM2.Cfg M.Γ M.Λ M.σ) : (N M e outE fallback).Cfg :=
-  ⟨some (match c.l with | none => Sum.inr .inspect | some l => Sum.inl l), (c.var, none), mk M i [] c.stk⟩
+lemma u2 (i a : List Bool) (S k v) :
+    Function.update (mk M i a S) (.inr k) v = mk M i a (Function.update S k v) := by
+  funext k'; rcases k' with (_ | _) | k' <;> simp [Function.update, mk]
+  rcases eq_or_ne k' k with rfl | h <;> simp [*]
 
-def cfg (l : Ph) (o : Option Bool) (i a : List Bool) (S : ∀ k, List (M.Γ k)) :
-    (N M e outE fallback).Cfg :=
-  ⟨some (Sum.inr l), (M.initialState, o), mk M i a S⟩
+lemma I (tm : FinTM2) (s) : initList tm s = ⟨some tm.main, tm.initialState, Function.update (fun _ => []) tm.k₀ s⟩ := by
+  unfold initList; congr; funext k; rcases eq_or_ne k tm.k₀ with rfl | h <;> simp [*]
 
-lemma stepAux_lift (i : List Bool) (q : TM2.Stmt M.Γ M.Λ M.σ) (v : M.σ) (S : ∀ k, List (M.Γ k)) :
-    TM2.stepAux (liftStmt M q) (v, none) (mk M i [] S) = liftCfg (e := e) (outE := outE) (fallback := fallback) i (TM2.stepAux q v S) := by
+lemma H (tm : FinTM2) (s) : haltList tm s = ⟨none, tm.initialState, Function.update (fun _ => []) tm.k₁ s⟩ := by
+  unfold haltList; congr; funext k; rcases eq_or_ne k tm.k₁ with rfl | h <;> simp [*]
+
+lemma i0 (i : List Bool) : initList (N M e outE y) i = cf M .cp none i [] fun _ => [] := by
+  unfold initList cf; congr; funext k; rcases k with (_ | _) | k <;> rfl
+
+lemma h0 (i : List Bool) : haltList (N M e outE y) i = ⟨none, (M.initialState, none), mk M i [] fun _ => []⟩ := by
+  unfold haltList; congr; funext k; rcases k with (_ | _) | k <;> rfl
+
+lemma stp (l o i a S) : (N M e outE y).step (cf M l o i a S) =
+    some (TM2.stepAux (prog M e outE y (.inr l)) (M.initialState, o) (mk M i a S)) := rfl
+
+lemma lft (i : List Bool) (q) (v : M.σ) (S) :
+    TM2.stepAux (lift M q) (v, none) (mk M i [] S) = lc M i (TM2.stepAux q v S) := by
   induction q generalizing v S with
-  | push k f q ih =>
-    simp only [liftStmt, TM2.stepAux]
-    rw [upd_inr]
-    exact ih _ _
-  | peek k f q ih =>
-    simp only [liftStmt, TM2.stepAux]
-    exact ih _ _
-  | pop k f q ih =>
-    simp only [liftStmt, TM2.stepAux]
-    rw [upd_inr]
-    exact ih _ _
-  | load a q ih =>
-    simp only [liftStmt, TM2.stepAux]
-    exact ih _ _
-  | branch f q₁ q₂ ih₁ ih₂ =>
-    simp only [liftStmt, TM2.stepAux, ih₁, ih₂]
-    cases f v <;> rfl
-  | goto f => rfl
-  | halt => rfl
+  | branch f p q h g => simp only [lift, TM2.stepAux, h, g]; cases f v <;> rfl
+  | _ => simp [lift, TM2.stepAux, u2, *] <;> rfl
 
-lemma step_sim {i : List Bool} {c d : M.Cfg} (h : M.step c = some d) :
-    (N M e outE fallback).step (liftCfg i c) = some (liftCfg i d) := by
-  rcases c with ⟨_ | l, v, S⟩
-  · cases h
-  · change some (TM2.stepAux (M.m l) v S) = some d at h
-    cases Option.some.inj h
-    change some (TM2.stepAux (liftStmt M (M.m l)) (v, none) (mk M i [] S)) = _
-    exact congrArg some (stepAux_lift (e := e) (outE := outE) (fallback := fallback) i (M.m l) v S)
-
-lemma iterate_sim (i : List Bool) (n : ℕ) (c d : M.Cfg)
-    (h : (flip bind M.step)^[n] (some c) = some d) :
-    (flip bind (N M e outE fallback).step)^[n] (some (liftCfg i c)) = some (liftCfg i d) := by
+lemma sim (i : List Bool) (c d : M.Cfg) (n : ℕ) (h : (flip bind M.step)^[n] (some c) = some d) :
+    (flip bind (N M e outE y).step)^[n] (some (lc M i c)) = some (lc M i d) := by
   induction n generalizing d with
-  | zero =>
-    cases Option.some.inj h
-    rfl
+  | zero => cases h; rfl
   | succ n ih =>
-    rw [Function.iterate_succ_apply'] at h ⊢
-    generalize hv : (flip bind M.step)^[n] (some c) = o at h
-    cases o with
-    | none => cases h
-    | some v =>
-      rw [ih v hv]
-      exact step_sim h
+    rw [Function.iterate_succ_apply'] at *
+    revert h; cases g : (flip bind M.step)^[n] (some c) with
+    | none => rintro ⟨⟩
+    | some u =>
+      rw [ih u g]; revert u; rintro ⟨_ | l, v, S⟩ - ⟨⟩
+      exact congrArg some (lft i _ v S)
 
-lemma copy_step (o : Option Bool) (b : Bool) (i a : List Bool) (S : ∀ k, List (M.Γ k)) :
-    (N M e outE fallback).step (cfg .copy o (b :: i) a S) =
-      some (cfg .copy (some b) i (b :: a) S) := by
-  change some (TM2.stepAux (prog M e outE fallback (.inr .copy)) _ _) = _
-  simp [prog, TM2.stepAux, mk, upd_inp, upd_aux, cfg]
-  rfl
-
-lemma copy_nil (o : Option Bool) (a : List Bool) (S : ∀ k, List (M.Γ k)) :
-    (N M e outE fallback).step (cfg .copy o [] a S) = some (cfg .restore none [] a S) := by
-  change some (TM2.stepAux (prog M e outE fallback (.inr .copy)) _ _) = _
-  simp [prog, TM2.stepAux, mk, upd_inp, cfg]
-  rfl
-
-lemma restore_step (o : Option Bool) (b : Bool) (i a : List Bool) (S : ∀ k, List (M.Γ k)) :
-    (N M e outE fallback).step (cfg .restore o i (b :: a) S) =
-      some (cfg .restore (some b) (b :: i) a (Function.update S M.k₀ (e.symm b :: S M.k₀))) := by
-  change some (TM2.stepAux (prog M e outE fallback (.inr .restore)) _ _) = _
-  simp [prog, TM2.stepAux, mk, upd_inp, upd_aux, upd_inr, cfg]
-  rfl
-
-lemma restore_nil (o : Option Bool) (i : List Bool) (S : ∀ k, List (M.Γ k)) :
-    (N M e outE fallback).step (cfg .restore o i [] S) =
-      some (liftCfg i ⟨some M.main, M.initialState, S⟩) := by
-  change some (TM2.stepAux (prog M e outE fallback (.inr .restore)) _ _) = _
-  simp [prog, TM2.stepAux, mk, upd_aux, cfg, liftCfg]
-  rfl
-
-lemma copy_run (i a : List Bool) (o : Option Bool) (S : ∀ k, List (M.Γ k)) :
-    RIn (N M e outE fallback).step (cfg .copy o i a S)
-      (some (cfg .restore none [] (i.reverse ++ a) S)) (i.length + 1) := by
-  induction i generalizing a o with
-  | nil => exact RIn.single (copy_nil o a S)
-  | cons b i ih =>
-    have := RIn.trans (RIn.single (copy_step (e := e) (outE := outE) (fallback := fallback) o b i a S))
-      (ih (b :: a) (some b))
-    simpa [List.reverse_cons, List.append_assoc, Nat.add_comm] using this
-
-lemma restore_run (i a : List Bool) (o : Option Bool) (S : ∀ k, List (M.Γ k)) :
-    RIn (N M e outE fallback).step (cfg .restore o i a S)
-      (some (liftCfg (a.reverse ++ i) ⟨some M.main, M.initialState,
-        Function.update S M.k₀ ((a.map e.symm).reverse ++ S M.k₀)⟩)) (a.length + 1) := by
-  induction a generalizing i o S with
-  | nil =>
-    simp only [List.map_nil, List.reverse_nil, List.nil_append, Function.update_eq_self]
-    exact RIn.single (restore_nil o i S)
-  | cons b a ih =>
-    have := RIn.trans (RIn.single (restore_step (e := e) (outE := outE) (fallback := fallback) o b i a S))
-      (ih (b :: i) (some b) _)
-    simp only [Function.update_self, Function.update_idem] at this
-    simpa [List.reverse_cons, List.append_assoc, Nat.add_comm] using this
-
-lemma init_N (i : List Bool) :
-    initList (N M e outE fallback) i = cfg .copy none i [] (fun _ => []) := by
-  simp only [initList, cfg]
-  congr 1
-  funext k
-  rcases k with (_ | _) | k <;> rfl
-
-lemma halt_N (i : List Bool) :
-    haltList (N M e outE fallback) i =
-      ⟨none, (M.initialState, none), mk M i [] (fun _ => [])⟩ := by
-  simp only [haltList]
-  congr 1
-  funext k
-  rcases k with (_ | _) | k <;> rfl
-
-lemma init_stack (s : List (M.Γ M.k₀)) :
-    (initList M s).stk = Function.update (fun _ => []) M.k₀ s := by
-  funext k
-  by_cases h : k = M.k₀
-  · subst h
-    simp [initList]
-  · simp [initList, h, Function.update_of_ne]
-
-lemma halt_stack (s : List (M.Γ M.k₁)) :
-    (haltList M s).stk = Function.update (fun _ => []) M.k₁ s := by
-  funext k
-  by_cases h : k = M.k₁
-  · subst h
-    simp [haltList]
-  · simp [haltList, h, Function.update_of_ne]
-
-lemma put_aux (bs : List Bool) (q : TM2.Stmt (G M) (M.Λ ⊕ Ph) (M.σ × Option Bool))
-    (v : M.σ × Option Bool) (i a : List Bool) (S : ∀ k, List (M.Γ k)) :
-    TM2.stepAux (put M bs q) v (mk M i a S) = TM2.stepAux q v (mk M (bs ++ i) a S) := by
-  induction bs generalizing q with
+lemma put_aux (l : List Bool) (q v i a S) :
+    TM2.stepAux (put M l q) v (mk M i a S) = TM2.stepAux q v (mk M (l ++ i) a S) := by
+  induction l generalizing q with
   | nil => rfl
-  | cons b bs ih =>
-    rw [put, ih]
-    simp only [TM2.stepAux, mk, upd_inp, List.cons_append]
+  | cons b l ih => rw [put, ih]; simp [TM2.stepAux, mk, u0]
 
-lemma clear_step (o : Option Bool) (b : Bool) (i : List Bool) :
-    (N M e outE fallback).step (cfg .clear o (b :: i) [] (fun _ => [])) =
-      some (cfg .clear (some b) i [] (fun _ => [])) := by
-  change some (TM2.stepAux (prog M e outE fallback (.inr .clear)) _ _) = _
-  simp [prog, TM2.stepAux, mk, upd_inp, cfg]
-  rfl
+lemma cpr (i a : List Bool) (o S) : RIn (N M e outE y).step (cf M .cp o i a S)
+    (some (cf M .rs none [] (i.reverseAux a) S)) (i.length + 1) := by
+  induction i generalizing a o with
+  | nil => exact RIn.one (by rw [stp]; simp [prog, TM2.stepAux, mk, u0, cf] <;> rfl)
+  | cons b i ih => exact RIn.head (by rw [stp]; simp [prog, TM2.stepAux, mk, u0, u1, cf] <;> rfl) (ih _ _)
 
-lemma clear_nil (o : Option Bool) :
-    (N M e outE fallback).step (cfg .clear o [] [] (fun _ => [])) =
-      some (haltList (N M e outE fallback) fallback) := by
-  rw [halt_N]
-  change some (TM2.stepAux (prog M e outE fallback (.inr .clear)) _ _) = _
-  simp [prog, TM2.stepAux, upd_inp, cfg, mk, put_aux]
-  rfl
+lemma rsr (i a : List Bool) (o S) : RIn (N M e outE y).step (cf M .rs o i a S)
+    (some (lc M (a.reverseAux i) ⟨some M.main, M.initialState,
+      Function.update S M.k₀ ((a.map e.symm).reverseAux (S M.k₀))⟩)) (a.length + 1) := by
+  induction a generalizing i o S with
+  | nil => exact RIn.one (by rw [stp]; simp [prog, TM2.stepAux, mk, u1, lc] <;> rfl)
+  | cons b a ih =>
+    simpa using RIn.head (by rw [stp]; simp [prog, TM2.stepAux, mk, u0, u1, u2, cf] <;> rfl)
+      (ih (b :: i) (some b) (Function.update S M.k₀ (e.symm b :: S M.k₀)))
 
-lemma clear_run (o : Option Bool) (i : List Bool) :
-    RIn (N M e outE fallback).step (cfg .clear o i [] (fun _ => []))
-      (some (haltList (N M e outE fallback) fallback)) (i.length + 1) := by
+lemma clr (i : List Bool) (o) : RIn (N M e outE y).step (cf M .clr o i [] fun _ => [])
+    (some ⟨none, (M.initialState, none), mk M y [] fun _ => []⟩) (i.length + 1) := by
   induction i generalizing o with
-  | nil => exact RIn.single (clear_nil o)
-  | cons b i ih =>
-    have := RIn.trans (RIn.single (clear_step (M := M) (e := e) (outE := outE) (fallback := fallback) o b i))
-      (ih (some b))
-    simpa [Nat.add_comm] using this
+  | nil => exact RIn.one (by rw [stp]; simp [prog, TM2.stepAux, mk, u0, put_aux] <;> rfl)
+  | cons b i ih => exact RIn.head (by rw [stp]; simp [prog, TM2.stepAux, mk, u0, cf] <;> rfl) (ih _)
 
-lemma inspect (b : Bool) (i : List Bool) :
-    RIn (N M e outE fallback).step (liftCfg i (haltList M [outE.symm b]))
-      (some (haltList (N M e outE fallback) (if b then i else fallback))) (i.length + 2) := by
-  cases b with
-  | true =>
-    refine (RIn.single ?_).mono (by omega)
-    change (N M e outE fallback).step (liftCfg i (haltList M [outE.symm true])) = some (haltList (N M e outE fallback) i)
-    erw [halt_N (M := M) (e := e) (outE := outE) (fallback := fallback) i]
-    change some (TM2.stepAux (prog M e outE fallback (.inr .inspect)) (M.initialState, none)
-      (mk M i [] (haltList M [outE.symm true]).stk)) = _
-    rw [halt_stack]
-    simp [prog, TM2.stepAux, mk, upd_inr, Function.update_idem] <;> rfl
-  | false =>
-    have first : (N M e outE fallback).step (liftCfg i (haltList M [outE.symm false])) =
-        some (cfg .clear (some false) i [] (fun _ => [])) := by
-      change some (TM2.stepAux (prog M e outE fallback (.inr .inspect)) (M.initialState, none)
-        (mk M i [] (haltList M [outE.symm false]).stk)) = _
-      rw [halt_stack]
-      simp [prog, TM2.stepAux, mk, upd_inr, Function.update_idem, cfg] <;> rfl
-    exact ((RIn.single first).trans (clear_run (some false) i)).mono (by omega)
+lemma ins (b : Bool) (i : List Bool) : RIn (N M e outE y).step
+    (cf M .ins none i [] (haltList M [outE.symm b]).stk)
+    (some ⟨none, (M.initialState, none), mk M (if b then i else y) [] fun _ => []⟩) (i.length + 2) := by
+  cases b
+  · exact RIn.head (by rw [stp, H]; simp [prog, TM2.stepAux, mk, u2, cf] <;> rfl) (clr i _)
+  · exact RIn.head (by rw [stp, H]; simp [prog, TM2.stepAux, mk, u2] <;> rfl) ⟨0, by omega, rfl⟩
 
--- Copy, restore, and rejection each cost at most one traversal of the input.
-lemma run (i : List Bool) (b : Bool) (t : ℕ)
-    (h : TM2OutputsInTime M (i.map e.symm) (some [outE.symm b]) t) :
-    RIn (N M e outE fallback).step (initList (N M e outE fallback) i)
-      (some (haltList (N M e outE fallback) (if b then i else fallback))) (3 * i.length + 4 + t) := by
-  rw [init_N]
-  have a := copy_run (M := M) (e := e) (outE := outE) (fallback := fallback) i [] none (fun _ => [])
-  have d := restore_run (M := M) (e := e) (outE := outE) (fallback := fallback) [] i.reverse none (fun _ => [])
-  simp only [List.append_nil, List.reverse_reverse, List.length_reverse, List.map_reverse] at a d
-  have t0 : (⟨some M.main, M.initialState, Function.update (fun _ => []) M.k₀ (i.map e.symm)⟩ : M.Cfg) =
-      initList M (i.map e.symm) := by
-    congr 1
-    exact (init_stack _).symm
-  rw [t0] at d
-  obtain ⟨⟨n, hn⟩, hle⟩ := h
-  have old : RIn (N M e outE fallback).step (liftCfg i (initList M (i.map e.symm)))
-      (some (liftCfg i (haltList M [outE.symm b]))) t :=
-    ⟨n, hle, iterate_sim i n _ _ hn⟩
-  exact (((a.trans d).trans old).trans (inspect b i)).mono (by omega)
+lemma run (i : List Bool) (b t) (h : TM2OutputsInTime M (i.map e.symm) (some [outE.symm b]) t) :
+    RIn (N M e outE y).step (initList _ i) (some (haltList (N M e outE y) (if b then i else y)))
+      (3 * i.length + 4 + t) := by
+  obtain ⟨⟨n, h⟩, g⟩ := h
+  have d := rsr (M := M) (e := e) (outE := outE) (y := y) [] (i.reverseAux []) none fun _ => []
+  simp [← I] at d
+  rw [i0]
+  exact (cpr i [] none _).trans (d.trans (RIn.trans ⟨n, g, sim i _ _ n h⟩
+    ((ins b i).trans ⟨0, le_rfl, congrArg some (h0 _).symm⟩ le_rfl) le_rfl) le_rfl) (by omega)
 
-lemma branch_poly (L : DecisionProblem) (y : List Bool) (poly : IsPolyTime L) :
-    IsPolyTime (fun w => if L w then w else y) := by
-  obtain ⟨D⟩ := poly
-  let M := D.tm
-  let e := D.inputAlphabet
-  let outE := D.outputAlphabet
-  let fallback := BitstringEncoding.bitEncode y
-  refine ⟨{ tm := N M e outE fallback
-            inputAlphabet := Equiv.refl Bool
-            outputAlphabet := Equiv.refl Bool
-            time := 3 * Polynomial.X + 4 + D.time
-            outputsFun := fun w => ?_ }⟩
-  let i := BitstringEncoding.bitEncode w
-  have hm : TM2OutputsInTime M (i.map e.symm) (some [outE.symm (L w)]) (D.time.eval i.length) :=
-    D.outputsFun w
-  have hw := run (M := M) (e := e) (outE := outE) (fallback := fallback) i (L w) _ hm
-  apply Classical.choice
-  obtain ⟨n, hle, hs⟩ := hw
-  constructor
-  refine ⟨⟨n, ?_⟩, ?_⟩
-  · change (flip bind (N M e outE fallback).step)^[n]
-      (some (initList (N M e outE fallback) (i.map id))) =
-        some (haltList (N M e outE fallback) ((BitstringEncoding.bitEncode (if L w then w else y)).map id))
-    have eo : (BitstringEncoding.bitEncode (if L w then w else y)).map (id : Bool → Bool) =
-        (if L w then i else fallback) := by
-      rw [List.map_id]
-      cases h : L w <;> simp [i, fallback, h]
-    exact ((congrArg (fun x : List Bool => (flip bind (N M e outE fallback).step)^[n]
-      (some (initList (N M e outE fallback) x))) (List.map_id i)).trans hs).trans
-        (congrArg (fun x : List Bool => some (haltList (N M e outE fallback) x)) eo.symm)
-  · simpa [Polynomial.eval_add, Polynomial.eval_mul, Polynomial.eval_X, i, BitstringEncoding.bitEncode] using hle
+lemma bp (L : DecisionProblem) (y : List Bool) (h : IsPolyTime L) :
+    IsPolyTime fun w => if L w then w else y := by
+  obtain ⟨D⟩ := h
+  exact ⟨{ tm := N D.tm D.inputAlphabet D.outputAlphabet (BitstringEncoding.bitEncode y)
+           inputAlphabet := .refl Bool
+           outputAlphabet := .refl Bool
+           time := 3 * .X + 4 + D.time
+           outputsFun := fun w => Classical.choice <| by
+             obtain ⟨n, h, g⟩ := run (y := BitstringEncoding.bitEncode y) _ (L w) _ (D.outputsFun w)
+             refine ⟨⟨⟨n, ?_⟩, by simpa using h⟩⟩
+             erw [List.map_id, List.map_id]
+             revert g; cases L w <;> exact id }⟩
 
-end OMA.Retraction
-
-open ComplexityTheory PudlakFiniteDomain
+end OMA.R
 
 theorem OMA.solution : type_of% @PudlakFiniteDomain.sat_no_p_optimal_proof_system.variants.exists_of_P_eq_NP := by
-  intro eq L complete nonemptyL
-  obtain ⟨y, hy⟩ := nonemptyL
-  have dec : L ∈ P := eq ▸ complete.mem
-  let r := fun w => if L w then w else y
-  have time : IsPolyTime r := OMA.Retraction.branch_poly L y dec
-  have sound (w) : L (r w) = true := by
-    by_cases h : L w = true
-    · simpa [r, h] using h
-    · simpa [r, h] using hy
-  have fixed (w) (hw : L w = true) : r w = w := by simp [r, hw]
-  refine ⟨r, ⟨time, fun z => ⟨fun hz => ⟨z, fixed z hz⟩, ?_⟩⟩, ?_⟩
-  · rintro ⟨w, rfl⟩
-    exact sound w
-  · intro Q hQ
-    exact ⟨Q, hQ.1, fun w => fixed (Q w) ((hQ.2 (Q w)).2 ⟨w, rfl⟩)⟩
+  intro h L c ⟨y, hy⟩
+  refine ⟨fun w => if L w then w else y, ⟨OMA.R.bp L y (h ▸ c.1 : L ∈ P), fun z =>
+    ⟨fun g => ⟨z, by simp [g]⟩, ?_⟩⟩, fun Q g => ⟨Q, g.1, fun w => by simp [(g.2 _).2 ⟨w, rfl⟩]⟩⟩
+  rintro ⟨w, rfl⟩
+  by_cases g : L w <;> simp [g, hy]

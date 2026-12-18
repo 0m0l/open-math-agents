@@ -1,4 +1,6 @@
 import OMAStatements.S_oeis_a302182
+-- oeis-a302182: shorter proof (unused auxiliary lemmas removed)
+-- Credit: @yongukpark
 
 namespace OMA.S_oeis_a302182
 
@@ -136,10 +138,10 @@ lemma cnt_neg (N : ℕ) {h z : ℤ} (y : ℤ) (hh : h < 0 ∨ z < 0) : cnt N h y
   omega
 
 lemma cond_cons {N : ℕ} (c : Fin 6) (w : Fin N → Fin 6) (h y z : ℤ) (hh : 0 ≤ h) (hz : 0 ≤ z) :
-    ((∀ t ≤ N + 1, 0 ≤ h + (pt (Fin.cons c w : Fin (N + 1) → Fin 6) t).1 ∧
-        0 ≤ z + (pt (Fin.cons c w : Fin (N + 1) → Fin 6) t).2.2) ∧
-      h + (pt (Fin.cons c w : Fin (N + 1) → Fin 6) (N + 1)).1 = 0 ∧
-      y + (pt (Fin.cons c w : Fin (N + 1) → Fin 6) (N + 1)).2.1 = 0) ↔
+    ((∀ t ≤ N + 1, 0 ≤ h + (pt (Fin.cons c w) t).1 ∧
+        0 ≤ z + (pt (Fin.cons c w) t).2.2) ∧
+      h + (pt (Fin.cons c w) (N + 1)).1 = 0 ∧
+      y + (pt (Fin.cons c w) (N + 1)).2.1 = 0) ↔
     ((∀ t ≤ N, 0 ≤ (h + (step c).1) + (pt w t).1 ∧ 0 ≤ (z + (step c).2.2) + (pt w t).2.2) ∧
       (h + (step c).1) + (pt w N).1 = 0 ∧ (y + (step c).2.1) + (pt w N).2.1 = 0) := by
   rw [pt_cons]
@@ -693,39 +695,17 @@ lemma X_eq_zero : ∀ N, X N = 0
 
 /-! ### The recurrence -/
 
-/-- Mathar's expression at n = 2N + 6, from the cross relations and the abb recurrence. -/
-lemma mathar_even (N : ℕ) :
-    ((2 * (N : ℤ) + 6) + 2) * ((2 * (N : ℤ) + 6) + 3) ^ 2 * S (N + 3) +
-      4 * (2 * (2 * (N : ℤ) + 6) ^ 3 + 7 * (2 * (N : ℤ) + 6) ^ 2 + 7 * (2 * (N : ℤ) + 6) + 4) * SO (N + 2) +
-      4 * (-25 * (2 * (N : ℤ) + 6) ^ 3 - 28 * (2 * (N : ℤ) + 6) ^ 2 + 54 * (2 * (N : ℤ) + 6) + 35) * S (N + 2) +
-      32 * (-10 * (2 * (N : ℤ) + 6) ^ 3 + 26 * (2 * (N : ℤ) + 6) ^ 2 - 23 * (2 * (N : ℤ) + 6) + 40) * SO (N + 1) +
-      48 * ((2 * (N : ℤ) + 6) - 3) * (53 * (2 * (N : ℤ) + 6) ^ 2 - 161 * (2 * (N : ℤ) + 6) + 77) * S (N + 1) +
-      576 * (2 * (2 * (N : ℤ) + 6) + 3) * ((2 * (N : ℤ) + 6) - 3) * ((2 * (N : ℤ) + 6) - 4) * SO N +
-      (-8640) * ((2 * (N : ℤ) + 6) - 5) * ((2 * (N : ℤ) + 6) - 3) * ((2 * (N : ℤ) + 6) - 4) * S N = 0 := by
-  have hX0 := X_eq_zero N
-  have hX1 := X_eq_zero (N + 1)
-  have hX2 := X_eq_zero (N + 2)
-  have hb0 := b_eq_zero N
-  have hb1 := b_eq_zero (N + 1)
-  simp only [X, b, l0, l1, l2, Nat.add_assoc, Nat.reduceAdd] at hX0 hX1 hX2 hb0 hb1
-  push_cast at hX0 hX1 hX2 hb0 hb1
-  have hD : (4 * ((N : ℤ) + 1) * 4 * ((N : ℤ) + 2) * 4 * ((N : ℤ) + 3) : ℤ) ≠ 0 := by positivity
-  refine (mul_eq_zero.1 ?_).resolve_left hD
-  linear_combination (4976640 + 13768704 * (N : ℤ) + 14376960 * (N : ℤ) ^ 2 + 7096320 * (N : ℤ) ^ 3 + 1658880 * (N : ℤ) ^ 4 + 147456 * (N : ℤ) ^ 5) * hX0 +
-    (-2030592 - 5137408 * (N : ℤ) - 4862976 * (N : ℤ) ^ 2 - 2194432 * (N : ℤ) ^ 3 - 479232 * (N : ℤ) ^ 4 - 40960 * (N : ℤ) ^ 5) * hX1 +
-    (93440 + 218752 * (N : ℤ) + 186624 * (N : ℤ) ^ 2 + 74368 * (N : ℤ) ^ 3 + 14080 * (N : ℤ) ^ 4 + 1024 * (N : ℤ) ^ 5) * hX2 +
-    (-230400 - 436224 * (N : ℤ) - 248832 * (N : ℤ) ^ 2 - 43008 * (N : ℤ) ^ 3) * hb0 +
-    (9728 + 17664 * (N : ℤ) + 9472 * (N : ℤ) ^ 2 + 1536 * (N : ℤ) ^ 3) * hb1
+def ME (n a1 a2 a3 a4 a5 a6 a7 : ℤ) : ℤ :=
+  (n + 2) * (n + 3) ^ 2 * a1 + 4 * (2 * n ^ 3 + 7 * n ^ 2 + 7 * n + 4) * a2 +
+    4 * (-25 * n ^ 3 - 28 * n ^ 2 + 54 * n + 35) * a3 +
+    32 * (-10 * n ^ 3 + 26 * n ^ 2 - 23 * n + 40) * a4 +
+    48 * (n - 3) * (53 * n ^ 2 - 161 * n + 77) * a5 +
+    576 * (2 * n + 3) * (n - 3) * (n - 4) * a6 + (-8640) * (n - 5) * (n - 3) * (n - 4) * a7
 
-/-- Mathar's expression at n = 2N + 7, from the cross relations and the abb recurrence. -/
-lemma mathar_odd (N : ℕ) :
-    ((2 * (N : ℤ) + 7) + 2) * ((2 * (N : ℤ) + 7) + 3) ^ 2 * SO (N + 3) +
-      4 * (2 * (2 * (N : ℤ) + 7) ^ 3 + 7 * (2 * (N : ℤ) + 7) ^ 2 + 7 * (2 * (N : ℤ) + 7) + 4) * S (N + 3) +
-      4 * (-25 * (2 * (N : ℤ) + 7) ^ 3 - 28 * (2 * (N : ℤ) + 7) ^ 2 + 54 * (2 * (N : ℤ) + 7) + 35) * SO (N + 2) +
-      32 * (-10 * (2 * (N : ℤ) + 7) ^ 3 + 26 * (2 * (N : ℤ) + 7) ^ 2 - 23 * (2 * (N : ℤ) + 7) + 40) * S (N + 2) +
-      48 * ((2 * (N : ℤ) + 7) - 3) * (53 * (2 * (N : ℤ) + 7) ^ 2 - 161 * (2 * (N : ℤ) + 7) + 77) * SO (N + 1) +
-      576 * (2 * (2 * (N : ℤ) + 7) + 3) * ((2 * (N : ℤ) + 7) - 3) * ((2 * (N : ℤ) + 7) - 4) * S (N + 1) +
-      (-8640) * ((2 * (N : ℤ) + 7) - 5) * ((2 * (N : ℤ) + 7) - 3) * ((2 * (N : ℤ) + 7) - 4) * SO N = 0 := by
+lemma mathar_both (N : ℕ) :
+    ME (2 * (N : ℤ) + 6) (S (N + 3)) (SO (N + 2)) (S (N + 2)) (SO (N + 1)) (S (N + 1)) (SO N) (S N) = 0 ∧
+      ME (2 * (N : ℤ) + 7) (SO (N + 3)) (S (N + 3)) (SO (N + 2)) (S (N + 2)) (SO (N + 1)) (S (N + 1)) (SO N) = 0 := by
+  set n : ℤ := (N : ℤ)
   have hX0 := X_eq_zero N
   have hX1 := X_eq_zero (N + 1)
   have hX2 := X_eq_zero (N + 2)
@@ -733,17 +713,26 @@ lemma mathar_odd (N : ℕ) :
   have hb0 := b_eq_zero N
   have hb1 := b_eq_zero (N + 1)
   have hb2 := b_eq_zero (N + 2)
-  simp only [X, b, l0, l1, l2, Nat.add_assoc, Nat.reduceAdd] at hX0 hX1 hX2 hX3 hb0 hb1 hb2
-  push_cast at hX0 hX1 hX2 hX3 hb0 hb1 hb2
-  have hD : (4 * ((N : ℤ) + 1) * 4 * ((N : ℤ) + 2) * 4 * ((N : ℤ) + 3) * 4 * ((N : ℤ) + 4) : ℤ) ≠ 0 := by positivity
-  refine (mul_eq_zero.1 ?_).resolve_left hD
-  linear_combination (-318504960 - 1035141120 * (N : ℤ) - 1344798720 * (N : ℤ) ^ 2 - 895795200 * (N : ℤ) ^ 3 - 322928640 * (N : ℤ) ^ 4 - 59719680 * (N : ℤ) ^ 5 - 4423680 * (N : ℤ) ^ 6) * hX0 +
-    (228114432 + 646582272 * (N : ℤ) + 720893952 * (N : ℤ) ^ 2 + 410050560 * (N : ℤ) ^ 3 + 126486528 * (N : ℤ) ^ 4 + 20164608 * (N : ℤ) ^ 5 + 1302528 * (N : ℤ) ^ 6) * hX1 +
-    (-19525632 - 50607104 * (N : ℤ) - 50380288 * (N : ℤ) ^ 2 - 25160704 * (N : ℤ) ^ 3 - 6735360 * (N : ℤ) ^ 4 - 924672 * (N : ℤ) ^ 5 - 51200 * (N : ℤ) ^ 6) * hX2 +
-    (345600 + 848640 * (N : ℤ) + 784384 * (N : ℤ) ^ 2 + 357376 * (N : ℤ) ^ 3 + 86016 * (N : ℤ) ^ 4 + 10496 * (N : ℤ) ^ 5 + 512 * (N : ℤ) ^ 6) * hX3 +
-    (8847360 + 18432000 * (N : ℤ) + 12902400 * (N : ℤ) ^ 2 + 3686400 * (N : ℤ) ^ 3 + 368640 * (N : ℤ) ^ 4) * hb0 +
-    (-417792 - 894976 * (N : ℤ) - 652288 * (N : ℤ) ^ 2 - 195584 * (N : ℤ) ^ 3 - 20480 * (N : ℤ) ^ 4) * hb1 +
-    (13824 + 28416 * (N : ℤ) + 19456 * (N : ℤ) ^ 2 + 5376 * (N : ℤ) ^ 3 + 512 * (N : ℤ) ^ 4) * hb2
+  simp only [ME, X, b, l0, l1, l2, Nat.add_assoc, Nat.reduceAdd] at *
+  push_cast at *
+  constructor
+  · have hD : (4 ^ 3 * ((N : ℤ) + 1) * ((N : ℤ) + 2) * ((N : ℤ) + 3) : ℤ) ≠ 0 := by positivity
+    refine (mul_eq_zero.1 ?_).resolve_left hD
+    linear_combination 18432*(n+1)*(n+2)*(n+3)*(2*n+3)*(4*n+15) * hX0 +
+      -1024*(n+1)*(n+3)*(40*n^3+308*n^2+791*n+661) * hX1 +
+      128*(n+1)*(n+2)*(8*n^3+86*n^2+307*n+365) * hX2 +
+      -3072*(n+1)*(n+3)*(14*n+25) * hb0 +
+      256*(n+1)*(n+2)*(6*n+19) * hb1
+  · have hD : (4 ^ 4 * ((N : ℤ) + 1) * ((N : ℤ) + 2) * ((N : ℤ) + 3) * ((N : ℤ) + 4) : ℤ) ≠ 0 := by positivity
+    refine (mul_eq_zero.1 ?_).resolve_left hD
+    linear_combination -2211840*(n+1)*(n+2)^2*(n+3)*(n+4)*(2*n+3) * hX0 +
+      6144*(n+1)*(n+2)*(n+3)*(n+4)*(212*n^2+1162*n+1547) * hX1 +
+      -512*(n+1)*(n+2)*(n+4)*(100*n^3+1106*n^2+4013*n+4767) * hX2 +
+      256*(n+1)*(n+2)*(n+3)*(n+5)^2*(2*n+9) * hX3 +
+      368640*(n+1)*(n+2)*(n+3)*(n+4) * hb0 +
+      -1024*(n+1)*(n+2)*(n+4)*(20*n+51) * hb1 +
+      256*(n+1)*(n+2)*(n+3)*(2*n+9) * hb2
+
 
 /-- Mathar's recurrence, for every n ≥ 6. -/
 theorem conjecture :
@@ -762,75 +751,17 @@ theorem conjecture :
       show 2 * N + 6 - 5 = 2 * N + 1 by omega, show 2 * N + 6 - 6 = 2 * N by omega,
       show 2 * N + 6 = 2 * (N + 3) by ring, a_even, a_even, a_even, a_even, a_odd, a_odd, a_odd]
     push_cast
-    linear_combination mathar_even N
+    have he := (mathar_both N).1
+    simp only [ME] at he
+    linear_combination he
   · rw [show 2 * N + 7 - 1 = 2 * (N + 3) by omega, show 2 * N + 7 - 2 = 2 * (N + 2) + 1 by omega,
       show 2 * N + 7 - 3 = 2 * (N + 2) by omega, show 2 * N + 7 - 4 = 2 * (N + 1) + 1 by omega,
       show 2 * N + 7 - 5 = 2 * (N + 1) by omega, show 2 * N + 7 - 6 = 2 * N + 1 by omega,
       show 2 * N + 7 = 2 * (N + 3) + 1 by ring, a_even, a_even, a_even, a_odd, a_odd, a_odd, a_odd]
     push_cast
-    linear_combination mathar_odd N
-
-/-- Controls: the entry's data a(0..25). -/
-theorem controls :
-    a 0 = 1 ∧ a 1 = 1 ∧ a 2 = 5 ∧ a 3 = 12 ∧ a 4 = 62 ∧ a 5 = 200 ∧ a 6 = 1065 ∧ a 7 = 3990 ∧ a 8 =
-    21714 ∧ a 9 = 89082 ∧ a 10 = 492366 ∧ a 11 = 2147376 ∧ a 12 = 12004740 ∧ a 13 = 54718092 ∧ a 14
-    = 308559537 ∧ a 15 = 1454116950 ∧ a 16 = 8255788970 ∧ a 17 = 39935276810 ∧ a 18 = 227976044010 ∧
-    a 19 = 1126178350440 ∧ a 20 = 6457854821340 ∧ a 21 = 32456552441040 ∧ a 22 = 186814834574550 ∧ a
-    23 = 952569927106980 ∧ a 24 = 5500292590186380 ∧ a 25 = 28391993275117500 := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
-  ?_, ?_, ?_, ?_⟩
-  · rw [← Int.natCast_inj, show (0 : ℕ) = 2 * 0 from rfl, a_even]
-    decide +kernel
-  · rw [← Int.natCast_inj, show (1 : ℕ) = 2 * 0 + 1 from rfl, a_odd]
-    decide +kernel
-  · rw [← Int.natCast_inj, show (2 : ℕ) = 2 * 1 from rfl, a_even]
-    decide +kernel
-  · rw [← Int.natCast_inj, show (3 : ℕ) = 2 * 1 + 1 from rfl, a_odd]
-    decide +kernel
-  · rw [← Int.natCast_inj, show (4 : ℕ) = 2 * 2 from rfl, a_even]
-    decide +kernel
-  · rw [← Int.natCast_inj, show (5 : ℕ) = 2 * 2 + 1 from rfl, a_odd]
-    decide +kernel
-  · rw [← Int.natCast_inj, show (6 : ℕ) = 2 * 3 from rfl, a_even]
-    decide +kernel
-  · rw [← Int.natCast_inj, show (7 : ℕ) = 2 * 3 + 1 from rfl, a_odd]
-    decide +kernel
-  · rw [← Int.natCast_inj, show (8 : ℕ) = 2 * 4 from rfl, a_even]
-    decide +kernel
-  · rw [← Int.natCast_inj, show (9 : ℕ) = 2 * 4 + 1 from rfl, a_odd]
-    decide +kernel
-  · rw [← Int.natCast_inj, show (10 : ℕ) = 2 * 5 from rfl, a_even]
-    decide +kernel
-  · rw [← Int.natCast_inj, show (11 : ℕ) = 2 * 5 + 1 from rfl, a_odd]
-    decide +kernel
-  · rw [← Int.natCast_inj, show (12 : ℕ) = 2 * 6 from rfl, a_even]
-    decide +kernel
-  · rw [← Int.natCast_inj, show (13 : ℕ) = 2 * 6 + 1 from rfl, a_odd]
-    decide +kernel
-  · rw [← Int.natCast_inj, show (14 : ℕ) = 2 * 7 from rfl, a_even]
-    decide +kernel
-  · rw [← Int.natCast_inj, show (15 : ℕ) = 2 * 7 + 1 from rfl, a_odd]
-    decide +kernel
-  · rw [← Int.natCast_inj, show (16 : ℕ) = 2 * 8 from rfl, a_even]
-    decide +kernel
-  · rw [← Int.natCast_inj, show (17 : ℕ) = 2 * 8 + 1 from rfl, a_odd]
-    decide +kernel
-  · rw [← Int.natCast_inj, show (18 : ℕ) = 2 * 9 from rfl, a_even]
-    decide +kernel
-  · rw [← Int.natCast_inj, show (19 : ℕ) = 2 * 9 + 1 from rfl, a_odd]
-    decide +kernel
-  · rw [← Int.natCast_inj, show (20 : ℕ) = 2 * 10 from rfl, a_even]
-    decide +kernel
-  · rw [← Int.natCast_inj, show (21 : ℕ) = 2 * 10 + 1 from rfl, a_odd]
-    decide +kernel
-  · rw [← Int.natCast_inj, show (22 : ℕ) = 2 * 11 from rfl, a_even]
-    decide +kernel
-  · rw [← Int.natCast_inj, show (23 : ℕ) = 2 * 11 + 1 from rfl, a_odd]
-    decide +kernel
-  · rw [← Int.natCast_inj, show (24 : ℕ) = 2 * 12 from rfl, a_even]
-    decide +kernel
-  · rw [← Int.natCast_inj, show (25 : ℕ) = 2 * 12 + 1 from rfl, a_odd]
-    decide +kernel
+    have he := (mathar_both N).2
+    simp only [ME] at he
+    linear_combination he
 
 end OMA.S_oeis_a302182
 

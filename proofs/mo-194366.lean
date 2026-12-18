@@ -1,7 +1,5 @@
 import OMAStatements.S_mo_194366
-import Mathlib
 
-namespace OMA.P_mo_194366
 
 open OMA.S_mo_194366
 
@@ -10,10 +8,10 @@ private theorem wordsNodup (n : ℕ) : (words n).Nodup := by
   | zero => simp [words]
   | succ n ih =>
       rw [words, List.nodup_append']
-      refine ⟨ih.map (fun _ _ h => (List.cons.inj h).2),
-        ih.map (fun _ _ h => (List.cons.inj h).2), ?_⟩
+      refine ⟨ih.map fun _ _ h => (List.cons.inj h).2,
+        ih.map fun _ _ h => (List.cons.inj h).2, ?_⟩
       intro w ha hb
-      obtain ⟨a, -, rfl⟩ := List.mem_map.mp ha
+      obtain ⟨a, -, rfl⟩ := List.mem_map.1 ha
       simp at hb
 
 private theorem matchesTrue (r b : ℕ) (recent w : List Bool) (counts target : Counts) :
@@ -33,23 +31,13 @@ private theorem countWords (n r b : ℕ) (recent : List Bool) (counts target : C
       ways target n r b recent counts := by
   induction n generalizing r b recent counts with
   | zero =>
-      by_cases h : r = 0 ∧ b = 0 ∧ counts = target
-      · simp [words, fits, consume, ways, h]
-      · simp [words, fits, consume, ways, h]
-        intro hr hb hc
-        exact h ⟨hr.symm, hb.symm, hc⟩
+      by_cases h : r = 0 ∧ b = 0 ∧ counts = target <;> simp [words, fits, consume, ways, h] <;> aesop
   | succ n ih =>
       simp only [words, List.filter_append, List.length_append, List.filter_map, List.length_map,
         Function.comp_def, matchesTrue, matchesFalse, ways]
-      by_cases hr : r = 0 <;> by_cases hb : b = 0 <;> simp [hr, hb, ih]
+      by_cases r = 0 <;> by_cases b = 0 <;> simp [*]
 
-theorem main : ∀ (r b : ℕ) (target : Counts),
-    probability r b target =
-      (ways target (r + b) r b [] 0 : ℚ) / ((r + b).choose r : ℚ) := by
+theorem OMA.solution : type_of% @OMA.S_mo_194366.main := by
   intro r b target
   unfold probability
   rw [← List.toFinset_filter, List.toFinset_card_of_nodup ((wordsNodup _).filter _), countWords]
-
-end OMA.P_mo_194366
-
-theorem OMA.solution : type_of% @OMA.S_mo_194366.main := OMA.P_mo_194366.main

@@ -1,4 +1,6 @@
 import OMAStatements.S_oeis_a339946
+-- oeis-a339946: shorter proof (unused auxiliary lemmas removed)
+-- Credit: @yongukpark
 
 /-!
 # Bala's supercongruence a_m(p) ≡ a_m(1) (mod p^5) for A339946
@@ -129,15 +131,11 @@ this package.
 - Z. Chen, Q. Wang, Y. Feng, *Mathematics* 14 (2026) 2832.
 -/
 
-
 namespace OeisA339946
 
 open OMA.S_oeis_a339946
 
 open Finset PowerSeries
-
-/-- OEIS A339946: $a(n) = [x^n]\, 1/P_n\bigl(\frac{1-x}{1+x}\bigr)$. -/
-noncomputable def a339946 (n : ℕ) : ℚ := coeff n (Polynomial.aeval mobius (legendreP n))⁻¹
 
 /-- OEIS A361717: $a(n) = \sum_{k=0}^{n-1} \binom{n-1}{k}^2 \binom{n+k}{k}$. -/
 def a361717 (n : ℕ) : ℕ := ∑ k ∈ Finset.range n, (n - 1).choose k ^ 2 * (n + k).choose k
@@ -145,11 +143,6 @@ def a361717 (n : ℕ) : ℕ := ∑ k ∈ Finset.range n, (n - 1).choose k ^ 2 * 
 /-- $S(n) = \sum_{k=1}^{n} \frac1k \binom{n}{k}^2 \binom{n+k}{k}^2$. -/
 def s357511 (n : ℕ) : ℚ :=
   ∑ k ∈ Finset.Icc 1 n, 1 / (k : ℚ) * (n.choose k : ℚ) ^ 2 * ((n + k).choose k : ℚ) ^ 2
-
-/-- OEIS A357511: $a(n)$ is the numerator of $S(n)$; the empty sum gives $a(0) = 0$. -/
-def a357511 (n : ℕ) : ℤ := (s357511 n).num
-
-/-! ## Part 1. Series supported on, or vanishing on, the multiples of `p` -/
 
 section General
 
@@ -945,10 +938,6 @@ theorem hsum2_zmod (hp5 : 5 ≤ p) : (hsum2 (p - 1) : ZMod p) = 0 :=
 omit hp in
 theorem p_cube : (p : ZMod (p ^ 3)) ^ 3 = 0 := by rw [← Nat.cast_pow, ZMod.natCast_self]
 
-theorem one_inv : (1 : ZMod (p ^ 3))⁻¹ = 1 := by
-  have h := natCast_mul_inv_of_lt (p := p) (K := 3) (x := 1) one_pos hp.out.one_lt
-  rwa [Nat.cast_one, one_mul] at h
-
 /-- `C(p-1+k, k) = (p/k)(1 + p H_{k-1})` modulo `p ^ 3`, written with `k = j + 1`. -/
 theorem choose_A {j : ℕ} (hj : j + 1 < p) :
     (((p + j).choose (j + 1) : ℕ) : ZMod (p ^ 3)) =
@@ -1177,31 +1166,6 @@ theorem partB (hp5 : 5 ≤ p) :
   have := p_sq_mul_eq_zero (2 * B + 5) hφ
   linear_combination this
 
-theorem a361717_zmod (hp5 : 5 ≤ p) :
-    ((a361717 (p - 1) : ℕ) : ZMod (p ^ 3)) = 1 - 2 * p - p ^ 2 := by
-  set A := ∑ j ∈ range (p - 2),
-      ((j + 1 + 1 : ℕ) : ZMod (p ^ 3)) ^ 2 * ((j + 1 : ℕ) : ZMod (p ^ 3))⁻¹ with hAdef
-  set B := ∑ j ∈ range (p - 2),
-      ((j + 1 + 1 : ℕ) : ZMod (p ^ 3)) ^ 2 * ((j + 1 : ℕ) : ZMod (p ^ 3))⁻¹ *
-        (hsum j - 2 * hsum (j + 1 + 1) + 2) with hBdef
-  have hsplit : ((a361717 (p - 1) : ℕ) : ZMod (p ^ 3)) = 1 + (p * A + p ^ 2 * B) := by
-    rw [a361717, show p - 1 - 1 = p - 2 by omega,
-      show range (p - 1) = range (p - 2 + 1) by congr 1; omega, sum_range_succ', Nat.cast_add,
-      Nat.cast_sum, hAdef, hBdef, mul_sum, mul_sum, ← sum_add_distrib]
-    simp only [Nat.choose_zero_right, one_pow, mul_one, Nat.cast_one, add_zero]
-    rw [add_comm]
-    congr 1
-    refine sum_congr rfl fun j hj => ?_
-    rw [show p - 1 + (j + 1) = p + j by omega, term_C (by have := mem_range.1 hj; omega)]
-    ring
-  rw [hsplit]
-  have hA := partA hp5
-  have hB := partB hp5
-  rw [← hAdef] at hA
-  rw [← hBdef] at hB
-  linear_combination (2 : ZMod (p ^ 3))⁻¹ * (hA + hB) -
-    ((p : ZMod (p ^ 3)) * A + p ^ 2 * B + 2 * p + p ^ 2) * two_mul_inv_two hp5
-
 end Cube2
 
 /-! ## Part 3. A357511 modulo `p ^ 4` -/
@@ -1355,21 +1319,6 @@ theorem p_sq_H3 (h7 : 7 ≤ p) :
   linear_combination (2 : ZMod (p ^ 4))⁻¹ * h3 -
     ((p : ZMod (p ^ 4)) ^ 2 * ∑ i ∈ range (p - 1), f i ^ 3) * h22
 
-theorem sum_V_zero (h7 : 7 ≤ p) :
-    ∑ j ∈ range (p - 1), ((j + 1 : ℕ) : ZMod (p ^ 4))⁻¹ *
-      ((((p - 1).choose (j + 1)) ^ 2 * ((p - 1 + (j + 1)).choose (j + 1)) ^ 2 : ℕ) :
-        ZMod (p ^ 4)) = 0 := by
-  have e : ∀ j ∈ range (p - 1), ((j + 1 : ℕ) : ZMod (p ^ 4))⁻¹ *
-      ((((p - 1).choose (j + 1)) ^ 2 * ((p - 1 + (j + 1)).choose (j + 1)) ^ 2 : ℕ) :
-        ZMod (p ^ 4)) =
-      p ^ 2 * ((j + 1 : ℕ) : ZMod (p ^ 4))⁻¹ ^ 3 -
-        2 * p ^ 3 * ((j + 1 : ℕ) : ZMod (p ^ 4))⁻¹ ^ 4 := by
-    intro j hj
-    rw [V_formula (by have := mem_range.1 hj; omega)]
-    ring
-  rw [sum_congr rfl e, sum_sub_distrib, ← mul_sum, ← mul_sum]
-  linear_combination p_sq_H3 h7 - 2 * p_cube_H4 h7
-
 end Quart
 
 /-! ## Main theorems -/
@@ -1390,179 +1339,6 @@ theorem am_congr (m : ℕ) (hm : 1 ≤ m) (p : ℕ) (hp : p.Prime) (h7 : 7 ≤ p
   rw [hz']
   push_cast
   ring
-
-/-- Bala (A339946, Dec 2020): for every prime $p \ge 7$, $a(p) \equiv a(1) \pmod{p^5}$. -/
-theorem a339946_congr (p : ℕ) (hp : p.Prime) (h7 : 7 ≤ p) :
-    ∃ z : ℤ, a339946 p - a339946 1 = (p : ℚ) ^ 5 * z := by
-  have e : ∀ n, a339946 n = am 1 n := fun n => by rw [a339946, am, one_mul]
-  rw [e, e]
-  exact am_congr 1 le_rfl p hp h7
-
-/-- Bala (A361717, Conjecture 2): for every prime $p \ne 3$,
-$a(p-1) \equiv 1 - 2p - p^2 \pmod{p^3}$. -/
-theorem a361717_conj2 (p : ℕ) (hp : p.Prime) (h3 : p ≠ 3) :
-    (a361717 (p - 1) : ℤ) ≡ 1 - 2 * p - p ^ 2 [ZMOD p ^ 3] := by
-  rcases Nat.lt_or_ge p 5 with h | hp5
-  · interval_cases p
-    · exact absurd hp Nat.not_prime_zero
-    · exact absurd hp Nat.not_prime_one
-    · decide
-    · exact absurd rfl h3
-    · exact absurd hp (by decide)
-  · have := Fact.mk hp
-    have h := a361717_zmod hp5
-    have h' : ((a361717 (p - 1) : ℤ) : ZMod (p ^ 3)) = ((1 - 2 * p - p ^ 2 : ℤ) : ZMod (p ^ 3)) := by
-      push_cast; exact h
-    rw [ZMod.intCast_eq_intCast_iff] at h'
-    simpa using h'
-
-/-- Bala (A357511): for every prime $p \ge 7$, $a(p-1) \equiv 0 \pmod{p^4}$. This is known
-(O. Kutal, 2026; Z. Chen, Q. Wang, Y. Feng, *Mathematics* 14 (2026) 2832). -/
-theorem a357511_congr (p : ℕ) (hp : p.Prime) (h7 : 7 ≤ p) : (p : ℤ) ^ 4 ∣ a357511 (p - 1) := by
-  have := Fact.mk hp
-  have hdvd : ∀ k ∈ Icc 1 (p - 1), k ∣ (p - 1).factorial :=
-    fun k hk => Nat.dvd_factorial (mem_Icc.1 hk).1 (mem_Icc.1 hk).2
-  set M : ℕ := ∑ k ∈ Icc 1 (p - 1),
-    (p - 1).factorial / k * (p - 1).choose k ^ 2 * (p - 1 + k).choose k ^ 2 with hM
-  have hMQ : (M : ℚ) = (p - 1).factorial * s357511 (p - 1) := by
-    rw [hM, s357511, Nat.cast_sum, mul_sum]
-    refine sum_congr rfl fun k hk => ?_
-    have hk0 : (k : ℚ) ≠ 0 := by have := (mem_Icc.1 hk).1; positivity
-    rw [Nat.cast_mul, Nat.cast_mul, Nat.cast_div (hdvd k hk) hk0, Nat.cast_pow, Nat.cast_pow]
-    field_simp
-  have hMz : (M : ZMod (p ^ 4)) = 0 := by
-    rw [hM, Nat.cast_sum, ← Finset.Ico_add_one_right_eq_Icc, Finset.sum_Ico_eq_sum_range,
-      Nat.add_sub_cancel]
-    have e : ∀ j ∈ range (p - 1), (((p - 1).factorial / (1 + j) * (p - 1).choose (1 + j) ^ 2 *
-        (p - 1 + (1 + j)).choose (1 + j) ^ 2 : ℕ) : ZMod (p ^ 4)) =
-        ((p - 1).factorial : ZMod (p ^ 4)) * (((j + 1 : ℕ) : ZMod (p ^ 4))⁻¹ *
-          ((((p - 1).choose (j + 1)) ^ 2 * ((p - 1 + (j + 1)).choose (j + 1)) ^ 2 : ℕ) :
-            ZMod (p ^ 4))) := by
-      intro j hj
-      rw [add_comm 1 j]
-      have hj' := mem_range.1 hj
-      have hd : (p - 1).factorial / (j + 1) * (j + 1) = (p - 1).factorial :=
-        Nat.div_mul_cancel (Nat.dvd_factorial (by omega) (by omega))
-      have hu := natCast_mul_inv_of_lt (p := p) (K := 4) (x := j + 1) (by omega) (by omega)
-      have hdc := congrArg (fun n : ℕ => (n : ZMod (p ^ 4))) hd
-      simp only [Nat.cast_mul] at hdc ⊢
-      linear_combination
-        (-(((p - 1).factorial / (j + 1) : ℕ) : ZMod (p ^ 4)) *
-          ((((p - 1).choose (j + 1)) ^ 2 : ℕ) : ZMod (p ^ 4)) *
-          ((((p - 1 + (j + 1)).choose (j + 1)) ^ 2 : ℕ) : ZMod (p ^ 4))) * hu +
-        (((j + 1 : ℕ) : ZMod (p ^ 4))⁻¹ * ((((p - 1).choose (j + 1)) ^ 2 : ℕ) : ZMod (p ^ 4)) *
-          ((((p - 1 + (j + 1)).choose (j + 1)) ^ 2 : ℕ) : ZMod (p ^ 4))) * hdc
-    rw [sum_congr rfl e, ← mul_sum, sum_V_zero h7, mul_zero]
-  have hpM : (p : ℤ) ^ 4 ∣ (M : ℤ) := by
-    have := (ZMod.natCast_eq_zero_iff M (p ^ 4)).1 hMz
-    exact_mod_cast this
-  set S := s357511 (p - 1)
-  have hnum : (S.num : ℚ) = S * S.den :=
-    (div_eq_iff (by exact_mod_cast S.den_nz)).1 (Rat.num_div_den S)
-  have hint : S.num * ((p - 1).factorial : ℤ) = (M : ℤ) * S.den := by
-    have : (S.num : ℚ) * (p - 1).factorial = (M : ℚ) * S.den := by rw [hnum, hMQ]; ring
-    exact_mod_cast this
-  have hcop : IsCoprime ((p : ℤ) ^ 4) ((p - 1).factorial : ℤ) := by
-    have : Nat.Coprime (p ^ 4) (p - 1).factorial :=
-      Nat.Coprime.pow_left 4 ((Nat.Prime.coprime_iff_not_dvd hp).2
-        (fun h => by have := (Nat.Prime.dvd_factorial hp).1 h; omega))
-    exact_mod_cast Nat.isCoprime_iff_coprime.2 this
-  have h4 : (p : ℤ) ^ 4 ∣ S.num * ((p - 1).factorial : ℤ) := by
-    rw [hint]; exact dvd_mul_of_dvd_left hpM _
-  exact hcop.dvd_of_dvd_mul_right h4
-
-/-- Sharpness at $p = 5$: $a_m(5) \equiv 2 + 625 m^2 \pmod{5^5}$ for every $m \ge 1$. -/
-theorem am_five (m : ℕ) (hm : 1 ≤ m) : ∃ z : ℤ, am m 5 = 2 + 625 * (m : ℚ) ^ 2 + 5 ^ 5 * z := by
-  have h := cz_five hm
-  have h' : ((cz m 5 : ℤ) : ZMod (5 ^ 5)) = ((2 + 625 * (m : ℤ) ^ 2 : ℤ) : ZMod (5 ^ 5)) := by
-    push_cast; exact h
-  rw [ZMod.intCast_eq_intCast_iff_dvd_sub] at h'
-  obtain ⟨z, hz⟩ := h'
-  refine ⟨-z, ?_⟩
-  rw [am_eq_cz]
-  have : cz m 5 = 2 + 625 * (m : ℤ) ^ 2 - 5 ^ 5 * z := by push_cast at hz; linarith
-  rw [this]; push_cast; ring
-
-/-- At $p = 5$, $a_m(5) \equiv a_m(1) \pmod{5^5}$ holds exactly when $5 \mid m$. So $p \ge 7$ is
-the optimal uniform range. -/
-theorem am_five_congr_iff (m : ℕ) (hm : 1 ≤ m) :
-    (∃ z : ℤ, am m 5 - am m 1 = (5 : ℚ) ^ 5 * z) ↔ 5 ∣ m := by
-  obtain ⟨w, hw⟩ := am_five m hm
-  rw [hw, am_eq_cz, cz_one m hm]
-  constructor
-  · rintro ⟨z, hz⟩
-    have hint : (625 : ℤ) * m ^ 2 = 5 ^ 5 * (z - w) := by
-      have : ((625 * (m : ℤ) ^ 2 : ℤ) : ℚ) = ((5 ^ 5 * (z - w) : ℤ) : ℚ) := by
-        push_cast at hz ⊢; linarith
-      exact_mod_cast this
-    have hdvd : (5 : ℤ) ∣ (m : ℤ) ^ 2 := ⟨z - w, by linarith⟩
-    have : 5 ∣ m ^ 2 := by exact_mod_cast hdvd
-    exact Nat.prime_five.dvd_of_dvd_pow this
-  · rintro ⟨k, rfl⟩
-    exact ⟨w + 5 * k ^ 2, by push_cast; ring⟩
-
-/-! ## Sanity checks of the definitions -/
-
-theorem C_half_mul_two : Polynomial.C (2⁻¹ : ℚ) * 2 = 1 := by
-  rw [← map_ofNat Polynomial.C 2, ← map_mul]; norm_num
-
-theorem legendreP_one : legendreP 1 = Polynomial.X := by
-  simp [legendreP, Polynomial.shiftedLegendre, Finset.sum_range_succ]
-  linear_combination (Polynomial.X - 1) * C_half_mul_two
-
-theorem legendreP_two : legendreP 2 = Polynomial.C (3 / 2) * Polynomial.X ^ 2 - Polynomial.C (1 / 2) := by
-  have h3 : Polynomial.C (3 / 2 : ℚ) = 3 * Polynomial.C 2⁻¹ := by
-    rw [← map_ofNat Polynomial.C 3, ← map_mul]; norm_num
-  simp [legendreP, Polynomial.shiftedLegendre, Finset.sum_range_succ, Nat.choose, h3]
-  linear_combination (3 * Polynomial.C (2⁻¹ : ℚ) * Polynomial.X ^ 2 -
-    6 * Polynomial.C (2⁻¹ : ℚ) * Polynomial.X + 3 * Polynomial.C (2⁻¹ : ℚ) - 1) * C_half_mul_two
-
-theorem am_isInt (m n : ℕ) : ∃ z : ℤ, am m n = z := ⟨cz m n, am_eq_cz m n⟩
-
-theorem am_one (m : ℕ) (hm : 1 ≤ m) : am m 1 = 2 := by
-  rw [am_eq_cz, cz_one m hm]; norm_num
-
-theorem a339946_one : a339946 1 = 2 := by
-  rw [show a339946 1 = am 1 1 by rw [a339946, am, one_mul], am_one 1 le_rfl]
-
-theorem cz_one_two : cz 1 2 = 24 := by
-  have hQ := Qz_mul_inv 2
-  set I := invOfUnit (Qz 2) 1 with hI
-  have e : ∀ n, coeff n (Qz 2 * I) = coeff n (1 : ℤ⟦X⟧) := fun n => by rw [hQ]
-  have h0 := e 0
-  have h1 := e 1
-  have h2 := e 2
-  simp only [coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk, Finset.sum_range_succ,
-    Finset.sum_range_zero, Qz, coeff_mk, coeff_one] at h0 h1 h2
-  norm_num [Nat.choose] at h0 h1 h2
-  rw [cz, coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero, coeff_one_add_X_pow]
-  norm_num [Nat.choose]
-  linarith
-
-theorem a339946_two : a339946 2 = 24 := by
-  rw [show a339946 2 = am 1 2 by rw [a339946, am, one_mul], am_eq_cz, cz_one_two]; norm_num
-
-theorem a361717_first : [a361717 0, a361717 1, a361717 2, a361717 3, a361717 4, a361717 5] =
-    [0, 1, 4, 27, 216, 1875] := by
-  decide
-
-theorem a357511_zero : a357511 0 = 0 := by simp [a357511, s357511]
-
-theorem a357511_two : a357511 2 = 54 := by
-  have e : s357511 2 = ((54 : ℤ) : ℚ) := by
-    simp [s357511, Finset.sum_Icc_succ_top, Nat.choose]
-    norm_num
-  rw [a357511, e, Rat.num_intCast]
-
-theorem s357511_three : s357511 3 = 2182 / 3 := by
-  simp [s357511, Finset.sum_Icc_succ_top, Nat.choose]
-  norm_num
-
-theorem a357511_three : a357511 3 = 2182 := by
-  have e : ((2182 : ℤ) : ℚ) / ((3 : ℤ) : ℚ) = 2182 / 3 := by norm_num
-  rw [a357511, s357511_three, ← e]
-  exact Rat.num_div_eq_of_coprime (by norm_num) (by decide)
 
 end OeisA339946
 

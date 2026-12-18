@@ -159,25 +159,11 @@ theorem Ext.exists_firstMissing {s t : Node} (h : Ext s t) (hne : s ≠ t) :
   intro x hx
   exact t.wf.not_lt_min _ hx
 
-/-- The first missing element is unique. -/
-theorem FirstMissing.unique {s t : Node} {v w : ℕ} (hv : FirstMissing s t v)
-    (hw : FirstMissing s t w) : v = w := by
-  by_contra hvw
-  rcases t.total v hv.1 w hw.1 hvw with h | h
-  · exact hv.2.1 (hw.2.2 v h)
-  · exact hw.2.1 (hv.2.2 w h)
-
 /-- The set of an initial segment of `t` is everything below its first missing element. -/
 theorem Ext.R_eq_of_firstMissing {u t : Node} {v : ℕ} (h : Ext u t) (hv : FirstMissing u t v) :
     u.R = {x | t.lt x v} := by
   ext x
   exact ⟨fun hx => h.2.2 x hx v hv.1 hv.2.1, fun hx => hv.2.2 x hx⟩
-
-theorem Ext.R_eq_sep {u t : Node} {v : ℕ} (h : Ext u t) (hv : FirstMissing u t v) :
-    u.R = {x ∈ t.R | t.lt x v} := by
-  rw [h.R_eq_of_firstMissing hv]
-  ext x
-  exact ⟨fun hx => ⟨(t.supp x v hx).1, hx⟩, fun hx => hx.2⟩
 
 /-- The order of an initial segment of `t` is the restriction of the order of `t`. -/
 theorem Ext.lt_iff_of_firstMissing {u t : Node} {v : ℕ} (h : Ext u t) (hv : FirstMissing u t v)
@@ -257,13 +243,6 @@ theorem triangle_free_coloring_of_map {V : Type*} (K : SimpleGraph V) (e : V →
   · exact oriented x y h hxy
   · exact fun heq => oriented y x h hxy.symm heq.symm
 
-/-- Claim B: every triangle-free subgraph of `G` has a colouring by `Option ℕ`. -/
-theorem triangle_free_coloring (H : G.Subgraph)
-    (hH : ∀ a b c, H.Adj a b → H.Adj b c → H.Adj a c → False) :
-    ∃ f : H.verts → Option ℕ, ∀ x y, H.coe.Adj x y → f x ≠ f y :=
-  triangle_free_coloring_of_map H.coe Subtype.val Subtype.val_injective
-    (fun _ _ h => H.adj_sub h) (fun a b c hab hbc hac => hH a.1 b.1 c.1 hab hbc hac)
-
 /- ## Glue -/
 
 /-- (a) A graph with no odd cycle of length at most `3` has no triangle. -/
@@ -328,12 +307,6 @@ theorem chromaticCardinal_le_aleph0_of_noShortOddCycle {V : Type u} (K : SimpleG
   obtain ⟨f, hf⟩ :=
     triangle_free_coloring_of_map K e he hK (triangle_free_of_noShortOddCycle K h3)
   exact chromaticCardinal_le_aleph0_of_fun K f hf
-
-/-- The same for a subgraph of `G` itself. -/
-theorem subgraph_chromaticCardinal_le_aleph0 (H : G.Subgraph)
-    (h3 : Erdos740.NoShortOddCycle H.coe 3) : H.coe.chromaticCardinal ≤ Cardinal.aleph0 :=
-  chromaticCardinal_le_aleph0_of_noShortOddCycle H.coe Subtype.val Subtype.val_injective
-    (fun _ _ h => H.adj_sub h) h3
 
 /-- Assembly: Claim A (no proper colouring of `G` by `ℕ`) refutes the statement in every universe,
 through the copy of `G` on `ULift Node`. -/

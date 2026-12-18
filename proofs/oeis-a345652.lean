@@ -1,307 +1,275 @@
 import OMAStatements.S_oeis_a345652
 import Mathlib
 
-namespace OMA.P_oeis_a345652
+/-!
+# OEIS A345652: a(p)^2 = 1 (mod p) for every prime p
 
--- 1. Hurwitz product, power, divided power, and exponential on ℕ → ℤ
-private def hmul (f g : ℕ → ℤ) (n : ℕ) : ℤ :=
-  ∑ k ∈ Finset.range (n + 1), (Nat.choose n k : ℤ) * f k * g (n - k)
+The hypothesis says A' = H A with A(0) = 1, where A = sum a(n) X^n / n! and
+H = -X e^(-X) = sum g(k) X^k / k!, g(k) = (-1)^k k. Note g(0) = 0.
 
-private def hpow (f : ℕ → ℤ) : ℕ → ℕ → ℤ
-  | 0, n => if n = 0 then 1 else 0
-  | m + 1, n => hmul f (hpow f m) n
+For an integer t let u_t(n) = n! [X^n] A^t. Then u_t(0) = 1 and
+u_t(n+1) = t * sum_k C(n,k) g(k) u_t(n-k), so u_t(n) = P_n(t) for integer
+polynomials P_n with P_n(0) = 0 (n >= 1) and deg P_n <= n/2 (because g(0) = 0).
 
-private def hdivpow (f : ℕ → ℤ) : ℕ → ℕ → ℤ
-  | 0, n => if n = 0 then 1 else 0
-  | _ + 1, 0 => 0
-  | m + 1, n + 1 =>
-      ∑ k ∈ Finset.range (n + 1),
-        (Nat.choose n k : ℤ) * f (k + 1) * hdivpow f m (n - k)
+1. A^(s+t) = A^s A^t gives u_(s+t)(p) = sum_k C(p,k) u_s(k) u_t(p-k), which is
+   u_s(p) + u_t(p) mod p. Hence P_p(t) = t P_p(1) on all of ZMod p.
+2. P_p - P_p(1) X has degree < p over ZMod p and vanishes on all p points, so it
+   is zero: P_p(1) = [t^1] P_p = g(p-1) (mod p).
+3. a(p) = P_p(1) = g(p-1) = (-1)^(p-1) (p-1) = (-1)^p (mod p), so a(p)^2 = 1.
 
-private def hexp (f : ℕ → ℤ) (n : ℕ) : ℤ :=
-  ∑ m ∈ Finset.range (n + 1), hdivpow f m n
+In fact the proof shows a(p) = -1 (mod p) for odd p, and more generally
+a(p) = g(p-1) (mod p) for any integer g with g(0) = 0. All power-series identities
+are obtained from uniqueness of solutions of F' = K F (ode_unique).
+-/
 
-private lemma hdivpow_gt (f : ℕ → ℤ) : ∀ m n : ℕ, n < m → hdivpow f m n = 0 := by
-  intro m
-  induction m with
-  | zero => intro n h; omega
-  | succ _m ih =>
-    intro n h
+namespace OMA.A345652Proof
+
+open Finset
+
+/-- Exponential generating function of a sequence. -/
+noncomputable def egf (x : ℕ → ℚ) : PowerSeries ℚ :=
+  PowerSeries.mk fun i => x i / (i.factorial : ℚ)
+
+theorem coeff_egf (x : ℕ → ℚ) (n : ℕ) :
+    PowerSeries.coeff n (egf x) = x n / (n.factorial : ℚ) := by
+  simp [egf]
+
+theorem coeff_egf_mul (x y : ℕ → ℚ) (n : ℕ) :
+    PowerSeries.coeff n (egf x * egf y) =
+      (∑ k ∈ range (n + 1), (n.choose k : ℚ) * x k * y (n - k)) / (n.factorial : ℚ) := by
+  rw [PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk, Finset.sum_div]
+  refine Finset.sum_congr rfl fun k hk => ?_
+  have hk : k ≤ n := Nat.lt_succ_iff.mp (Finset.mem_range.mp hk)
+  rw [coeff_egf, coeff_egf, Nat.cast_choose ℚ hk]
+  have h1 : (k.factorial : ℚ) ≠ 0 := by positivity
+  have h2 : ((n - k).factorial : ℚ) ≠ 0 := by positivity
+  have h3 : (n.factorial : ℚ) ≠ 0 := by positivity
+  field_simp
+
+/-- Uniqueness for the linear differential equation `F' = K F`. -/
+theorem ode_unique {F G K : PowerSeries ℚ} (hF : PowerSeries.derivative ℚ F = K * F)
+    (hG : PowerSeries.derivative ℚ G = K * G)
+    (h0 : PowerSeries.coeff 0 F = PowerSeries.coeff 0 G) : F = G := by
+  ext n
+  induction n using Nat.strong_induction_on with
+  | _ n ih =>
     cases n with
-    | zero => rfl
+    | zero => exact h0
     | succ n =>
-      simp only [hdivpow]
-      refine Finset.sum_eq_zero fun k hk => ?_
-      have hkn : k ≤ n := Nat.lt_succ_iff.mp (Finset.mem_range.mp hk)
-      rw [ih (n - k) (by omega), mul_zero]
+      have e1 := congrArg (PowerSeries.coeff n) hF
+      have e2 := congrArg (PowerSeries.coeff n) hG
+      rw [PowerSeries.coeff_derivative, PowerSeries.coeff_mul] at e1 e2
+      have hs : ∑ q ∈ antidiagonal n, PowerSeries.coeff q.1 K * PowerSeries.coeff q.2 F =
+          ∑ q ∈ antidiagonal n, PowerSeries.coeff q.1 K * PowerSeries.coeff q.2 G := by
+        refine Finset.sum_congr rfl fun q hq => ?_
+        have := Finset.HasAntidiagonal.mem_antidiagonal.mp hq
+        rw [ih q.2 (by omega)]
+      have hn : ((n : ℚ) + 1) ≠ 0 := by positivity
+      exact mul_right_cancel₀ hn (e1.trans (hs.trans e2.symm))
 
-private lemma hdivpow_one (f : ℕ → ℤ) (n : ℕ) (hn : 1 ≤ n) : hdivpow f 1 n = f n := by
-  cases n with
-  | zero => omega
-  | succ n =>
-    simp only [hdivpow]
-    rw [Finset.sum_eq_single n]
-    · simp
-    · intro k hk hne
-      have hkn : k ≤ n := Nat.lt_succ_iff.mp (Finset.mem_range.mp hk)
-      simp [show n - k ≠ 0 by omega]
-    · intro h; exact absurd (Finset.mem_range.mpr (Nat.lt_succ_self n)) h
+section General
 
-private lemma hdivpow_self (f : ℕ → ℤ) (m : ℕ) : hdivpow f m m = f 1 ^ m := by
-  induction m with
-  | zero => simp [hdivpow]
-  | succ m ih =>
-    simp only [hdivpow]
-    rw [Finset.sum_eq_single 0]
-    · simp [ih, pow_succ']
-    · intro k hk hk0
-      have hkm : k ≤ m := Nat.lt_succ_iff.mp (Finset.mem_range.mp hk)
-      rw [hdivpow_gt f m (m - k) (by omega), mul_zero]
-    · intro h; exact absurd (Finset.mem_range.mpr (Nat.succ_pos m)) h
+variable (g : ℕ → ℤ)
 
-private lemma hexp_zero (f : ℕ → ℤ) : hexp f 0 = 1 := by
-  simp [hexp, hdivpow]
+/-- `P n` is a polynomial in `t`; its value at `t` is `n!` times the `n`-th
+coefficient of `A ^ t`, where `A' = H A`, `H = ∑ g k X^k / k!`, `A(0) = 1`. -/
+noncomputable def P : ℕ → Polynomial ℤ
+  | 0 => 1
+  | n + 1 => Polynomial.X * ∑ k : Fin (n + 1), ((n.choose k : ℤ) * g k) • P (n - k)
+decreasing_by omega
 
-private lemma hexp_succ (f : ℕ → ℤ) (n : ℕ) :
-    hexp f (n + 1) = hmul (fun k => f (k + 1)) (hexp f) n := by
-  simp only [hexp, hmul]
-  rw [Finset.sum_range_succ']
-  simp only [hdivpow, Nat.succ_ne_zero, ↓reduceIte, add_zero]
-  rw [Finset.sum_comm]
-  refine Finset.sum_congr rfl fun k hk => ?_
-  have hkn : k ≤ n := Nat.lt_succ_iff.mp (Finset.mem_range.mp hk)
-  rw [Finset.mul_sum]
-  have hsplit : ∑ m ∈ Finset.range (n + 1),
-        (Nat.choose n k : ℤ) * f (k + 1) * hdivpow f m (n - k) =
-      ∑ m ∈ Finset.range (n - k + 1),
-        (Nat.choose n k : ℤ) * f (k + 1) * hdivpow f m (n - k) := by
-    symm
-    refine Finset.sum_subset (Finset.range_mono (by omega)) fun m _ hm => ?_
-    simp only [Finset.mem_range, not_lt] at hm
-    rw [hdivpow_gt f m (n - k) (by omega), mul_zero]
-  exact hsplit
+theorem P_zero : P g 0 = 1 := by rw [P]
 
--- 2. Relate hdivpow and hpow via PowerSeries ℚ egf:
-private noncomputable def egf (f : ℕ → ℤ) : PowerSeries ℚ :=
-  PowerSeries.mk fun n => (f n : ℚ) / (Nat.factorial n : ℚ)
+theorem P_succ (n : ℕ) : P g (n + 1) =
+    Polynomial.X * ∑ k ∈ range (n + 1), ((n.choose k : ℤ) * g k) • P g (n - k) := by
+  rw [P, Finset.sum_range (fun k => ((n.choose k : ℤ) * g k) • P g (n - k))]
 
-private lemma egf_mul (f g : ℕ → ℤ) : egf f * egf g = egf (hmul f g) := by
+noncomputable def u (s : ℤ) (n : ℕ) : ℤ := (P g n).eval s
+
+theorem u_zero (s : ℤ) : u g s 0 = 1 := by simp [u, P_zero]
+
+theorem u_succ (s : ℤ) (n : ℕ) : u g s (n + 1) =
+    s * ∑ k ∈ range (n + 1), (n.choose k : ℤ) * g k * u g s (n - k) := by
+  simp [u, P_succ, Polynomial.eval_finsetSum, mul_assoc]
+
+noncomputable def H : PowerSeries ℚ := egf fun n => (g n : ℚ)
+
+noncomputable def E (s : ℤ) : PowerSeries ℚ := egf fun n => (u g s n : ℚ)
+
+theorem E_deriv (s : ℤ) :
+    PowerSeries.derivative ℚ (E g s) = (s : ℚ) • (H g * E g s) := by
   ext n
-  rw [PowerSeries.coeff_mul,
-    Finset.Nat.sum_antidiagonal_eq_sum_range_succ
-      (f := fun i j => PowerSeries.coeff i (egf f) * PowerSeries.coeff j (egf g))]
-  simp only [egf, PowerSeries.coeff_mk, hmul, Int.cast_sum, Finset.sum_div]
-  refine Finset.sum_congr rfl fun k hk => ?_
-  have hkn : k ≤ n := Nat.lt_succ_iff.mp (Finset.mem_range.mp hk)
-  have hch : (Nat.choose n k : ℚ) * (Nat.factorial k : ℚ) * (Nat.factorial (n - k) : ℚ) =
-      (Nat.factorial n : ℚ) := by
-    exact_mod_cast Nat.choose_mul_factorial_mul_factorial hkn
-  have hfk : (Nat.factorial k : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero k)
-  have hfnk : (Nat.factorial (n - k) : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero (n - k))
-  have hfn : (Nat.factorial n : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero n)
+  rw [PowerSeries.coeff_derivative, PowerSeries.coeff_smul, H, E, coeff_egf_mul, coeff_egf,
+    u_succ, Nat.factorial_succ]
+  have h3 : (n.factorial : ℚ) ≠ 0 := by positivity
   push_cast
-  field_simp [hfk, hfnk, hfn]
-  linear_combination (f k : ℚ) * (g (n - k) : ℚ) * hch.symm
+  simp only [smul_eq_mul]
+  field_simp
 
-private lemma egf_deriv (f : ℕ → ℤ) :
-    PowerSeries.derivative ℚ (egf f) = egf (fun n => f (n + 1)) := by
-  ext n
-  rw [PowerSeries.coeff_derivative]
-  simp only [egf, PowerSeries.coeff_mk, Nat.factorial_succ, Nat.cast_mul]
-  have hn1 : ((n + 1 : ℕ) : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.succ_ne_zero n)
-  have hfn : (Nat.factorial n : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero n)
+theorem coeff_zero_E (s : ℤ) : PowerSeries.coeff 0 (E g s) = 1 := by
+  simp [E, coeff_egf, u_zero]
+
+theorem E_add (s t : ℤ) : E g (s + t) = E g s * E g t := by
+  apply ode_unique (K := ((s + t : ℤ) : ℚ) • H g)
+  · rw [E_deriv, smul_mul_assoc]
+  · rw [Derivation.leibniz, E_deriv, E_deriv]
+    simp only [smul_eq_mul, Algebra.smul_def, Int.cast_add, map_add]
+    ring
+  · rw [coeff_zero_E, PowerSeries.coeff_mul]
+    simp [coeff_zero_E]
+
+theorem u_add (s t : ℤ) (n : ℕ) :
+    u g (s + t) n = ∑ k ∈ range (n + 1), (n.choose k : ℤ) * u g s k * u g t (n - k) := by
+  have e := congrArg (PowerSeries.coeff n) (E_add g s t)
+  rw [E, coeff_egf] at e
+  rw [show E g s * E g t = egf (fun n => (u g s n : ℚ)) * egf (fun n => (u g t n : ℚ)) from rfl,
+    coeff_egf_mul] at e
+  have h3 : (n.factorial : ℚ) ≠ 0 := by positivity
+  rw [div_left_inj' h3] at e
+  exact_mod_cast e
+
+theorem u_at_zero (n : ℕ) : u g 0 (n + 1) = 0 := by
+  simp [u_succ]
+
+variable {p : ℕ} [hp : Fact p.Prime]
+
+theorem u_add_one_mod (s : ℤ) :
+    ((u g (s + 1) p : ℤ) : ZMod p) = (u g s p : ZMod p) + (u g 1 p : ZMod p) := by
+  obtain ⟨q, rfl⟩ : ∃ q, p = q + 1 := ⟨p - 1, (Nat.sub_add_cancel hp.out.one_le).symm⟩
+  rw [u_add]
   push_cast
-  field_simp [hn1, hfn]
+  rw [Finset.sum_range_succ, Finset.sum_range_succ', Finset.sum_eq_zero]
+  · simp [u_zero]
+    ring
+  · intro k hk
+    have hk := Finset.mem_range.mp hk
+    have hd : q + 1 ∣ (q + 1).choose (k + 1) := hp.out.dvd_choose_self (by omega) (by omega)
+    rw [(ZMod.natCast_eq_zero_iff _ _).mpr hd]
+    ring
 
-private lemma egf_hpow (f : ℕ → ℤ) (m : ℕ) : egf f ^ m = egf (hpow f m) := by
+theorem u_nat_mod (m : ℕ) : ((u g m p : ℤ) : ZMod p) = (m : ZMod p) * (u g 1 p : ZMod p) := by
   induction m with
   | zero =>
-    ext n; simp only [pow_zero, PowerSeries.coeff_one, egf, PowerSeries.coeff_mk, hpow]
-    split_ifs with h <;> simp [h]
+    obtain ⟨q, hq⟩ : ∃ q, p = q + 1 := ⟨p - 1, (Nat.sub_add_cancel hp.out.one_le).symm⟩
+    have h0 : u g 0 p = 0 := by rw [hq]; exact u_at_zero g q
+    simp [h0]
   | succ m ih =>
-    rw [pow_succ', ih, egf_mul]; rfl
+    have := u_add_one_mod g (p := p) (m : ℤ)
+    push_cast at this ⊢
+    rw [this, ih]
+    ring
 
-private lemma egf_hdivpow (f : ℕ → ℤ) (hf0 : f 0 = 0) (m : ℕ) :
-    (1 / (Nat.factorial m : ℚ)) • egf f ^ m = egf (hdivpow f m) := by
-  induction m with
-  | zero =>
+theorem natDegree_P (hg : g 0 = 0) : ∀ n, (P g n).natDegree ≤ n / 2 := by
+  intro n
+  induction n using Nat.strong_induction_on with
+  | _ n ih =>
+    cases n with
+    | zero => simp [P_zero]
+    | succ n =>
+      rcases Nat.eq_zero_or_pos n with h | h
+      · subst h; simp [P_succ, hg]
+      · rw [P_succ]
+        have hS : (∑ k ∈ range (n + 1), ((n.choose k : ℤ) * g k) • P g (n - k)).natDegree
+            ≤ (n - 1) / 2 := by
+          refine Polynomial.natDegree_sum_le_of_forall_le _ _ fun k hk => ?_
+          rcases Nat.eq_zero_or_pos k with hk0 | hk0
+          · subst hk0; simp [hg]
+          · refine (Polynomial.natDegree_smul_le _ _).trans ((ih (n - k) (by omega)).trans ?_)
+            exact Nat.div_le_div_right (by omega)
+        refine (Polynomial.natDegree_mul_le).trans ?_
+        have := Polynomial.natDegree_X_le (R := ℤ)
+        omega
+
+theorem coeff_P_zero (m : ℕ) : (P g m).coeff 0 = if m = 0 then 1 else 0 := by
+  cases m with
+  | zero => simp [P_zero]
+  | succ m => simp [P_succ]
+
+theorem coeff_P_one (n : ℕ) : (P g (n + 1)).coeff 1 = g n := by
+  rw [P_succ, Polynomial.coeff_X_mul, Polynomial.finsetSum_coeff]
+  simp only [Polynomial.coeff_smul, coeff_P_zero, smul_eq_mul]
+  rw [Finset.sum_eq_single n]
+  · simp
+  · intro k hk hkn
+    have := Finset.mem_range.mp hk
+    have : n - k ≠ 0 := by omega
+    simp [this]
+  · intro h; exact absurd (Finset.mem_range.mpr (Nat.lt_succ_self n)) h
+
+/-- The congruence `a p ≡ g (p - 1) (mod p)` when `g 0 = 0`. -/
+theorem u_one_mod (hg : g 0 = 0) : ((u g 1 p : ℤ) : ZMod p) = (g (p - 1) : ZMod p) := by
+  have hp2 := hp.out.two_le
+  set D : Polynomial (ZMod p) :=
+    (P g p).map (Int.castRingHom (ZMod p)) - Polynomial.C ((u g 1 p : ℤ) : ZMod p) * Polynomial.X
+    with hD
+  have hzero : D = 0 := by
+    refine Polynomial.eq_zero_of_natDegree_lt_card_of_eval_eq_zero D Function.injective_id
+      (fun r => ?_) ?_
+    · have hr : r = (((r.val : ℕ) : ℤ) : ZMod p) := by simp
+      dsimp only [id]
+      rw [hD, Polynomial.eval_sub, hr, Polynomial.eval_intCast_map, Polynomial.eval_mul,
+        Polynomial.eval_C, Polynomial.eval_X]
+      have := u_nat_mod g (p := p) r.val
+      simp only [u] at this
+      simp only [eq_intCast, Int.cast_natCast]
+      rw [this]; simp only [u]; ring
+    · rw [ZMod.card]
+      refine (Polynomial.natDegree_sub_le _ _).trans_lt (max_lt ?_ ?_)
+      · refine (Polynomial.natDegree_map_le).trans_lt ?_
+        have := natDegree_P g hg p
+        omega
+      · refine (Polynomial.natDegree_C_mul_le _ _).trans_lt ?_
+        have := Polynomial.natDegree_X_le (R := ZMod p)
+        omega
+  have h1 := congrArg (fun q => Polynomial.coeff q 1) hzero
+  have hc : (P g p).coeff 1 = g (p - 1) := by
+    obtain ⟨q, hq⟩ : ∃ q, p = q + 1 := ⟨p - 1, (Nat.sub_add_cancel hp.out.one_le).symm⟩
+    rw [hq, coeff_P_one, Nat.add_sub_cancel]
+  simp only [hD, Polynomial.coeff_sub, Polynomial.coeff_map, Polynomial.coeff_C_mul_X,
+    Polynomial.coeff_zero, hc, if_true, eq_intCast] at h1
+  rw [sub_eq_zero] at h1
+  exact h1.symm
+
+end General
+
+end OMA.A345652Proof
+
+open OMA.A345652Proof in
+theorem OMA.solution : type_of% @OMA.S_oeis_a345652.main := by
+  intro a ha0 hA p hp
+  have := Fact.mk hp
+  simp only at hA
+  set g : ℕ → ℤ := fun k => (-1) ^ k * (k : ℤ) with hg
+  have hg0 : g 0 = 0 := by simp [hg]
+  have hH : (-PowerSeries.X * PowerSeries.mk (fun n => (-1 : ℚ) ^ n / (Nat.factorial n : ℚ)))
+      = H g := by
     ext n
-    simp only [Nat.factorial_zero, Nat.cast_one, div_one, one_smul, pow_zero,
-      PowerSeries.coeff_one, egf, PowerSeries.coeff_mk, hdivpow]
-    split_ifs with h <;> simp [h]
-  | succ m ih =>
-    apply PowerSeries.ext
-    intro n
+    rw [H, coeff_egf, neg_mul, map_neg]
     cases n with
-    | zero =>
-      simp only [PowerSeries.coeff_smul, smul_eq_mul, PowerSeries.coeff_zero_eq_constantCoeff,
-        map_pow, egf, PowerSeries.constantCoeff_mk, hf0, Int.cast_zero, zero_div,
-        zero_pow (Nat.succ_ne_zero m), mul_zero, hdivpow]
+    | zero => simp [hg]
     | succ n =>
-      have hderiv : PowerSeries.derivative ℚ ((1 / (Nat.factorial (m + 1) : ℚ)) • egf f ^ (m + 1)) =
-          PowerSeries.derivative ℚ (egf f) * ((1 / (Nat.factorial m : ℚ)) • egf f ^ m) := by
-        have hds : ∀ (c : ℚ) (F : PowerSeries ℚ),
-            PowerSeries.derivative ℚ (c • F) = c • PowerSeries.derivative ℚ F := by
-          intro c F; ext r; simp only [PowerSeries.coeff_derivative, PowerSeries.coeff_smul, smul_eq_mul]; ring
-        rw [hds, PowerSeries.derivative_pow]
-        ext r
-        simp only [PowerSeries.coeff_smul, smul_eq_mul, Nat.factorial_succ, Nat.cast_mul,
-          Nat.add_sub_cancel]
-        have h1 : PowerSeries.coeff r (((m + 1 : ℕ) : PowerSeries ℚ) * egf f ^ m * PowerSeries.derivative ℚ (egf f)) =
-            ((m + 1 : ℕ) : ℚ) * PowerSeries.coeff r (PowerSeries.derivative ℚ (egf f) * egf f ^ m) := by
-          rw [show ((m + 1 : ℕ) : PowerSeries ℚ) * egf f ^ m * PowerSeries.derivative ℚ (egf f) =
-            ((m + 1 : ℕ) : PowerSeries ℚ) * (PowerSeries.derivative ℚ (egf f) * egf f ^ m) by ring,
-            ← nsmul_eq_mul, map_nsmul, nsmul_eq_mul]
-        rw [h1, PowerSeries.coeff_mul, PowerSeries.coeff_mul]
-        have hm1 : ((m + 1 : ℕ) : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.succ_ne_zero m)
-        have hfm : (Nat.factorial m : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero m)
-        simp only [PowerSeries.coeff_smul, smul_eq_mul, Finset.mul_sum]
-        refine Finset.sum_congr rfl fun ij _ => ?_
-        field_simp [hm1, hfm]
-      have hc := congr_arg (PowerSeries.coeff n) hderiv
-      rw [PowerSeries.coeff_derivative, ih, egf_deriv, egf_mul] at hc
-      have hn1 : ((n + 1 : ℕ) : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.succ_ne_zero n)
-      have hfn : (Nat.factorial n : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero n)
-      have hc' : PowerSeries.coeff (n + 1) ((1 / (Nat.factorial (m + 1) : ℚ)) • egf f ^ (m + 1)) *
-            ((n + 1 : ℕ) : ℚ) =
-          (hmul (fun k => f (k + 1)) (hdivpow f m) n : ℚ) / (Nat.factorial n : ℚ) := by
-        simpa [egf, PowerSeries.coeff_mk] using hc
-      have hrhs : PowerSeries.coeff (n + 1) (egf (hdivpow f (m + 1))) =
-          (hmul (fun k => f (k + 1)) (hdivpow f m) n : ℚ) / (Nat.factorial (n + 1) : ℚ) := by
-        simp [egf, hdivpow, hmul]
-      rw [hrhs, Nat.factorial_succ n, Nat.cast_mul]
-      field_simp [hn1, hfn] at hc' ⊢
-      linarith
-
-private lemma fact_mul_hdivpow (f : ℕ → ℤ) (hf0 : f 0 = 0) (m n : ℕ) :
-    (Nat.factorial m : ℤ) * hdivpow f m n = hpow f m n := by
-  have h1 := congr_arg (PowerSeries.coeff n) (egf_hdivpow f hf0 m)
-  rw [egf_hpow] at h1
-  simp only [PowerSeries.coeff_smul, smul_eq_mul, egf, PowerSeries.coeff_mk] at h1
-  have hfm : (Nat.factorial m : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero m)
-  have hfn : (Nat.factorial n : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero n)
-  have hq : ((Nat.factorial m : ℤ) * hdivpow f m n : ℚ) = (hpow f m n : ℚ) := by
-    push_cast
-    field_simp [hfm, hfn] at h1 ⊢
-    linarith
-  exact_mod_cast hq
-
--- 3. For prime p and m >= 2, p ∣ hpow f m p whenever f 0 = 0!
-private lemma hpow_zero_of_pos (f : ℕ → ℤ) (hf0 : f 0 = 0) : ∀ m : ℕ, 1 ≤ m → hpow f m 0 = 0 := by
-  intro m hm
-  cases m with
-  | zero => omega
-  | succ m => simp [hpow, hmul, hf0]
-
-private lemma prime_dvd_hpow (f : ℕ → ℤ) (hf0 : f 0 = 0) (p : ℕ) (hp : Nat.Prime p) :
-    ∀ m : ℕ, 2 ≤ m → (p : ℤ) ∣ hpow f m p := by
-  intro m hm
-  cases m with
-  | zero => omega
-  | succ m =>
-    simp only [hpow, hmul]
-    refine Finset.dvd_sum fun k hk => ?_
-    have hkp : k ≤ p := Nat.lt_succ_iff.mp (Finset.mem_range.mp hk)
-    by_cases hk0 : k = 0
-    · subst hk0; simp [hf0]
-    · by_cases hkp' : k = p
-      · subst hkp'; simp [hpow_zero_of_pos f hf0 m (by omega)]
-      · have hd : p ∣ Nat.choose p k := hp.dvd_choose_self hk0 (by omega)
-        exact dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (Int.natCast_dvd_natCast.mpr hd) _) _
-
-private theorem main_proved :
-    ∀ a : ℕ → ℤ,
-      a 0 = 1 →
-      (let A : PowerSeries ℚ := PowerSeries.mk (fun n => (a n : ℚ) / (Nat.factorial n : ℚ))
-       let Eneg : PowerSeries ℚ := PowerSeries.mk (fun n => (-1 : ℚ) ^ n / (Nat.factorial n : ℚ))
-       PowerSeries.derivative ℚ A = (-PowerSeries.X * Eneg) * A) →
-      ∀ p : ℕ, Nat.Prime p →
-        a p ^ 2 ≡ 1 [ZMOD (p : ℤ)] := by
-  intro a ha0 hode p hp
-  let f : ℕ → ℤ := fun k => if k = 0 then 0 else (-1 : ℤ) ^ (k - 1) * ((k : ℤ) - 1)
-  have hf0 : f 0 = 0 := rfl
-  have hf1 : f 1 = 0 := by simp [f]
-  -- Extract recurrence a (n + 1) = hmul (fun k => f (k + 1)) a n from hode!
-  have hrec : ∀ n : ℕ, a (n + 1) = hmul (fun k => f (k + 1)) a n := by
-    intro n
-    have hX_Eneg : (-PowerSeries.X *
-        PowerSeries.mk (fun n => (-1 : ℚ) ^ n / (Nat.factorial n : ℚ))) =
-        egf (fun k => f (k + 1)) := by
-      ext k
-      cases k with
-      | zero => simp [egf, f, PowerSeries.coeff_zero_eq_constantCoeff]
-      | succ k =>
-        rw [neg_mul, map_neg, PowerSeries.coeff_succ_X_mul]
-        simp only [egf, PowerSeries.coeff_mk, f, Nat.succ_ne_zero, ↓reduceIte,
-          Nat.add_sub_cancel, Nat.factorial_succ, Nat.cast_mul, pow_succ]
-        have hk1 : ((k + 1 : ℕ) : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.succ_ne_zero k)
-        have hfk : (Nat.factorial k : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero k)
-        push_cast
-        field_simp [hk1, hfk]
-        ring
-    have hode' : egf (fun k => a (k + 1)) = egf (hmul (fun k => f (k + 1)) a) := by
-      rw [← egf_deriv, ← egf_mul, ← hX_Eneg]
-      exact hode
-    have hc := congr_arg (PowerSeries.coeff n) hode'
-    simp only [egf, PowerSeries.coeff_mk] at hc
-    have hfn : (Nat.factorial n : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero n)
-    have hq : (a (n + 1) : ℚ) = (hmul (fun k => f (k + 1)) a n : ℚ) := (div_left_inj' hfn).mp hc
-    exact_mod_cast hq
-  -- Prove a = hexp f by induction!
-  have ha_eq : ∀ n : ℕ, a n = hexp f n := by
-    intro n
-    induction n using Nat.strong_induction_on with
-    | h n ih =>
-      cases n with
-      | zero => rw [ha0, hexp_zero]
-      | succ n =>
-        rw [hrec n, hexp_succ]
-        simp only [hmul]
-        refine Finset.sum_congr rfl fun k hk => ?_
-        have hkn : k ≤ n := Nat.lt_succ_iff.mp (Finset.mem_range.mp hk)
-        rw [ih (n - k) (by omega)]
-  -- Prove a p ≡ -1 (mod p)!
-  have hap : a p ≡ -1 [ZMOD (p : ℤ)] := by
-    rw [ha_eq p, Int.modEq_iff_dvd]
-    have hsplit : hexp f p = f p + ∑ m ∈ (Finset.range (p + 1)).erase 1, hdivpow f m p := by
-      have h1mem : 1 ∈ Finset.range (p + 1) := Finset.mem_range.mpr (by have := hp.two_le; omega)
-      rw [hexp, ← Finset.add_sum_erase _ _ h1mem, hdivpow_one f p (by have := hp.two_le; omega)]
-    rw [hsplit]
-    have hsum_dvd : (p : ℤ) ∣ ∑ m ∈ (Finset.range (p + 1)).erase 1, hdivpow f m p := by
-      refine Finset.dvd_sum fun m hm => ?_
-      have hm1 : m ≠ 1 := (Finset.mem_erase.mp hm).1
-      have hmp : m ≤ p := Nat.lt_succ_iff.mp (Finset.mem_range.mp (Finset.mem_erase.mp hm).2)
-      by_cases hm0 : m = 0
-      · subst hm0; simp [hdivpow, hp.ne_zero]
-      · by_cases hmeq : m = p
-        · subst hmeq
-          rw [hdivpow_self, hf1, zero_pow hp.ne_zero]
-          exact dvd_zero _
-        · have h2m : 2 ≤ m := by omega
-          have hd_pow : (p : ℤ) ∣ (Nat.factorial m : ℤ) * hdivpow f m p := by
-            rw [fact_mul_hdivpow f hf0 m p]
-            exact prime_dvd_hpow f hf0 p hp m h2m
-          have hcop : IsCoprime (p : ℤ) (Nat.factorial m : ℤ) :=
-            Int.isCoprime_iff_nat_coprime.mpr
-              (by simpa using (hp.coprime_iff_not_dvd.mpr
-                (mt (hp.dvd_factorial.mp) (by omega : ¬p ≤ m))))
-          exact hcop.dvd_of_dvd_mul_left hd_pow
-    have hfp : (p : ℤ) ∣ (f p - (-1)) := by
-      simp only [f, hp.ne_zero, ↓reduceIte]
-      by_cases hp2 : p = 2
-      · subst hp2; norm_num
-      · have hodd : Odd p := hp.odd_of_ne_two hp2
-        have hev : Even (p - 1) := by obtain ⟨r, hr⟩ := hodd; exact ⟨r, by omega⟩
-        rw [hev.neg_one_pow, one_mul]
-        refine ⟨1, by ring⟩
-    have hrew : -1 - (f p + ∑ m ∈ (Finset.range (p + 1)).erase 1, hdivpow f m p) =
-        -(f p - (-1)) - ∑ m ∈ (Finset.range (p + 1)).erase 1, hdivpow f m p := by ring
-    rw [hrew]
-    exact dvd_sub (dvd_neg.mpr hfp) hsum_dvd
-  have hsq := hap.pow 2
-  simpa using hsq
-
-end OMA.P_oeis_a345652
-
-theorem OMA.solution : type_of% @OMA.S_oeis_a345652.main :=
-  OMA.P_oeis_a345652.main_proved
+      rw [PowerSeries.coeff_succ_X_mul, PowerSeries.coeff_mk, Nat.factorial_succ]
+      have h3 : (n.factorial : ℚ) ≠ 0 := by positivity
+      simp only [hg]
+      push_cast
+      field_simp
+      ring
+  have hAE : PowerSeries.mk (fun n => (a n : ℚ) / (Nat.factorial n : ℚ)) = E g 1 := by
+    refine ode_unique (K := H g) (by rw [hA, hH]) ?_ ?_
+    · rw [E_deriv]; simp
+    · rw [coeff_zero_E]; simp [ha0]
+  have hap : a p = u g 1 p := by
+    have e := congrArg (PowerSeries.coeff p) hAE
+    rw [E, coeff_egf, PowerSeries.coeff_mk] at e
+    have h3 : (p.factorial : ℚ) ≠ 0 := by positivity
+    rw [div_left_inj' h3] at e
+    exact_mod_cast e
+  have key := u_one_mod g (p := p) hg0
+  rw [← ZMod.intCast_eq_intCast_iff, hap]
+  push_cast
+  rw [key]
+  simp only [hg]
+  push_cast
+  rw [Nat.cast_sub hp.one_le, ZMod.natCast_self]
+  rw [mul_pow, ← pow_mul, mul_comm (p - 1) 2, pow_mul]
+  norm_num

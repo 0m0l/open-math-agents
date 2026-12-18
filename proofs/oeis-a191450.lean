@@ -8,16 +8,15 @@ namespace OMA_A191450_Proof
 
 open OMA.S_oeis_a191450
 
-theorem f_strictMono : StrictMono (fun n : ℕ => n + n / 2) := by
-  apply strictMono_nat_of_lt_succ; intro n; omega
+theorem f_strictMono : StrictMono (fun n : ℕ => n + n / 2) :=
+  strictMono_nat_of_lt_succ fun n => by omega
 
 theorem A032766_eq (n : ℕ) : A032766 n = n + n / 2 := by
   have hinf : (Set.ofPred (fun x : ℕ => x % 3 = 0 ∨ x % 3 = 1)).Infinite :=
     Set.infinite_of_injective_forall_mem f_strictMono.injective (fun k => by
       show (k + k / 2) % 3 = 0 ∨ (k + k / 2) % 3 = 1; omega)
-  have hk : ∀ hf : (Set.ofPred (fun x : ℕ => x % 3 = 0 ∨ x % 3 = 1)).Finite,
-      n < hf.toFinset.card := fun hf => absurd hf hinf
-  refine (Nat.eq_nth_of_strictMonoOn_of_mapsTo_of_surjOn (fun n => n + n / 2) ?_ ?_ ?_ hk).symm
+  refine (Nat.eq_nth_of_strictMonoOn_of_mapsTo_of_surjOn (fun n => n + n / 2) ?_ ?_ ?_
+    (fun hf => absurd hf hinf)).symm
   · intro x hx
     refine ⟨2 * (x / 3) + x % 3, fun hf => absurd hf hinf, ?_⟩
     have : x % 3 = 0 ∨ x % 3 = 1 := hx
@@ -32,8 +31,8 @@ theorem inT_iff (x : ℕ) : InT x ↔ 0 < x ∧ x % 3 ≠ 2 := by
   · rintro ⟨h0, h2⟩
     exact ⟨h0, fun m hm heq => h2 (by omega)⟩
 
-theorem g_strictMono : StrictMono (fun i : ℕ => (i + 1) + (i + 1) / 2) := by
-  apply strictMono_nat_of_lt_succ; intro n; omega
+theorem g_strictMono : StrictMono (fun i : ℕ => (i + 1) + (i + 1) / 2) :=
+  strictMono_nat_of_lt_succ fun n => by omega
 
 theorem t_eq (n : ℕ) (hn : 1 ≤ n) : t n = n + n / 2 := by
   have hinf : (Set.ofPred InT).Infinite :=
@@ -58,8 +57,7 @@ theorem iter_s (v : ℕ) (hv : 1 ≤ v) : ∀ j, 2 * ((s^[j] v : ℕ) : ℤ) = (
   | succ j ih =>
     obtain ⟨h1, h2⟩ := ih
     rw [Function.iterate_succ_apply']
-    have hs : s (s^[j] v) = 3 * s^[j] v - 1 := rfl
-    rw [hs]
+    unfold s at *
     refine ⟨?_, by omega⟩
     rw [Nat.cast_sub (by omega)]
     push_cast

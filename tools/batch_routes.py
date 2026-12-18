@@ -1,5 +1,9 @@
-"""Reuse file routing derived from immutable merge commits in trusted shard artifacts."""
+"""Reuse file routing derived from immutable merge commits (or, with no merge ref, heads) in trusted artifacts."""
 
+from collections import Counter, deque
+import hashlib
+import time
+import json
 from pathlib import Path
 import re
 import sys
@@ -8,6 +12,31 @@ import zlib
 
 OID = re.compile(rb"[0-9a-f]{40}")
 FILE = re.compile(rb"(?:proofs|reductions|statements)/[A-Za-z0-9_.'-]+\.lean")
+PR = re.compile(rb"[1-9][0-9]*")
+
+
+def latest_answers(directory, active=None):
+    """Keep the newest answer per revision. A verified path wins same-second ties."""
+    rank = {"": 0, "failed": 1, "fault": 2, "green": 3}
+    answers = {}
+    with open(Path(directory) / "done.tsv", errors="replace") as source:
+        for line in source:
+            if active is not None and line.partition("\t")[0] not in active:
+                continue
+            fields = line.rstrip("\n").split("\t")
+            if len(fields) not in (3, 4):
+                continue
+            pr, head, stamp, *status = fields
+            if not pr.isdigit() or not re.fullmatch(r"[0-9a-f]{40}", head):
+                continue
+            when = int(stamp) if re.fullmatch(r"[0-9]{1,10}", stamp) else 0
+            mark = status[0] if status else ""
+            if mark not in rank and not mark.startswith("proofs/"):
+                mark = ""
+            previous, prior = answers.get((pr, head), (-1, ""))
+            if (when, rank.get(mark, 4)) > (previous, rank.get(prior, 4)):
+                answers[pr, head] = when, mark
+    return answers
 
 
 def routes(source, publishing, shard, shards):
@@ -36,16 +65,228 @@ def routes(source, publishing, shard, shards):
         owner = zlib.crc32(path) % shards
         if publishing and owner == shard:
             yield b"\t".join((merge, head, path)) + b"\n"
-        elif not publishing and owner != shard:
+        elif not publishing and (shard < 0 or owner != shard):
             yield b"\t".join((merge, head)) + b"\n"
 
 
+def exact_routes(source):
+    paths = {}
+    for line in source:
+        fields = line.rstrip(b"\n").split(b"\t")
+        if not line.endswith(b"\n") or len(fields) != 4:
+            continue
+        pr, head, merge, path = fields
+        if not (PR.fullmatch(pr) and OID.fullmatch(head) and OID.fullmatch(merge)):
+            continue
+        if not (path in (b"-", b"#" + pr) or FILE.fullmatch(path)):
+            continue
+        revision = pr, head, merge
+        if paths.setdefault(revision, path) != path:
+            paths[revision] = None
+    return {revision: path for revision, path in paths.items() if path is not None}
+
+
+def publish_exact(open_path, meta_path):
+    details = {}
+    with open(meta_path, "rb") as metadata:
+        for line in metadata:
+            merge, head, _, count, path, touches = line.rstrip(b"\n").split(b"\t")
+            details[(merge, head)] = count, path, touches
+    with open(open_path, "rb") as snapshot:
+        for pr, head, merge in (line.split() for line in snapshot):
+            if (merge, head) not in details:
+                continue
+            count, path, touches = details[(merge, head)]
+            if touches == b"0":
+                path = b"-"
+            elif count != b"1":
+                path = b"#" + pr
+            elif not FILE.fullmatch(path):
+                continue
+            yield b"\t".join((pr, head, merge, path)) + b"\n"
+
+
+def early_candidates(seed, live, catalog, limit, shards):
+    """Pick standalone shard-zero proofs. The worker re-derives every live diff."""
+    standalone = {
+        f"proofs/{problem['id']}.lean".encode()
+        for problem in catalog["problems"]
+        if problem["module"] == "Mathlib" or problem["module"].startswith("FormalConjectures.")
+    }
+    files = {}
+    for filename in ("census/routes.tsv", "shard/routes.tsv", "census/discovery.tsv"):
+        path = seed / filename
+        if not path.is_file():
+            continue
+        lines = path.read_bytes().splitlines(keepends=True)
+        if filename.endswith("discovery.tsv"):
+            hints = ((head, file) for (_, head, _), file in exact_routes(lines).items())
+        else:
+            hints = (fields[1:] for line in lines if len(fields := line.rstrip(b"\n").split(b"\t")) == 3
+                     and OID.fullmatch(fields[0]))
+        for head, file in hints:
+            if not OID.fullmatch(head) or not FILE.fullmatch(file):
+                continue
+            if files.setdefault(head, file) != file:
+                files[head] = None
+
+    excluded = set()
+    for filename in ("census/done.tsv", "shard/done.tsv", "census/rej.tsv",
+                     "census/rej-partial.tsv", "census/reviewed.tsv", "census/recheck.tsv"):
+        path = seed / filename
+        if path.is_file():
+            excluded.update(tuple(line.split()[:2]) for line in path.read_bytes().splitlines())
+    seen = set()
+    for line in live:
+        pr, head, merge = line.split()
+        file = files.get(head)
+        if not PR.fullmatch(pr) or not OID.fullmatch(merge):
+            continue
+        if file not in standalone or zlib.crc32(file) % shards:
+            continue
+        if file in seen or (pr, head) in excluded:
+            continue
+        seen.add(file)
+        yield b" ".join((pr, head, merge, file)) + b"\n"
+        if len(seen) == limit:
+            break
+
+
+# 2026-12-25 00:00 UTC. Missing, stale or partial lists have no effect.
+EXPIRES = 1798156800
+DIGEST = '13210fe41171978cb7b11ccbfc74304e07e6634736de02d1248869b50bab5f9d'
+
+
+def hints(now):
+    if now >= EXPIRES:
+        return set()
+    try:
+        raw = (Path(__file__).resolve().parents[1] / 'data' / 'verification_priority.txt').read_bytes()
+    except OSError:
+        return set()
+    if hashlib.sha256(raw).hexdigest() != DIGEST:
+        return set()
+    return {tuple(line.split()) for line in raw.decode('ascii').splitlines()}
+
+
+def prefer(default, candidates, awaiting, now, hold):
+    wanted = hints(now)
+    if not wanted:
+        return default
+    return min((row for row in candidates
+                if (str(row[1]), row[2]) in wanted and not awaiting(row)
+                and f'|{row[1]}@{row[2]}|' not in hold),
+               key=lambda row: row[1], default=default)
+
+
+def ordered(rows, heads, blockers, shards, shard, sweep, wanted):
+    if not wanted or not (0 <= blockers <= len(rows) and 0 <= shard < shards):
+        return rows
+    if sweep and shards > 1:
+        if shard == 0:
+            return rows
+        shards, shard = shards - 1, shard - 1
+    current = {}
+    for line in heads:
+        match = re.fullmatch(r'([a-f0-9]{40})\s+refs/pull/([1-9][0-9]*)/head', line.strip())
+        if not match:
+            return rows
+        sha, number = match.groups()
+        if number in current:
+            return rows
+        current[number] = sha
+    slots, preferred, seen = [], deque(), set()
+    # Do not promote a later submission by the same author over their first.
+    for index, line in enumerate(rows):
+        fields = line.split()
+        if len(fields) < 2 or not fields[0].isdigit():
+            return rows
+        number, author = fields[0].decode('ascii'), fields[1].lower()
+        if number not in current:
+            return rows
+        first = author not in seen
+        seen.add(author)
+        if int(number) % shards != shard:
+            continue
+        if index >= blockers:
+            slots.append(index)
+            if first and (number, current.get(number)) in wanted:
+                preferred.append(index)
+    result = rows.copy()
+    promoted = set()
+    ordinary = deque(slots)
+    for position, index in enumerate(slots):
+        while ordinary and ordinary[0] in promoted:
+            ordinary.popleft()
+        while preferred and preferred[0] < ordinary[0]:
+            preferred.popleft()
+        if position % 3 == 1 and preferred:
+            source = preferred.popleft()
+            promoted.add(source)
+        else:
+            source = ordinary.popleft()
+        result[index] = rows[source]
+    if Counter(result) != Counter(rows):
+        return rows
+    return result
+
+
+if __name__ == '__main__' and sys.argv[1:2] == ['priority']:
+    order, head_file, *args = sys.argv[2:]
+    rows = Path(order).read_bytes().splitlines(keepends=True)
+    if not rows or not all(row.endswith(b'\n') for row in rows):
+        sys.exit(1)
+    result = ordered(rows, Path(head_file).read_text().splitlines(), *map(int, args), hints(time.time()))
+    sys.stdout.buffer.writelines(result)
+    sys.exit(0)
+
+
 if __name__ == "__main__":
-    mode, source, target, shard, shards = sys.argv[1:]
-    if mode not in ("publish", "load") or not 0 <= int(shard) < int(shards):
-        sys.exit(2)
+    mode, source, target, *extra = sys.argv[1:]
+    if mode == "publish-exact":
+        for line in publish_exact(source, target):
+            sys.stdout.buffer.write(line)
+        sys.exit()
+    if mode == "early":
+        catalog, shards = extra
+        with open(target, "rb") as live, open(catalog, encoding="utf-8") as data:
+            sys.stdout.buffer.writelines(early_candidates(Path(source), live, json.load(data), 12, int(shards)))
+        sys.exit()
     target = Path(target)
     temporary = target.with_suffix(".tmp")
     with open(source, "rb") as records, temporary.open("wb") as out:
-        out.writelines(routes(records, mode == "publish", int(shard), int(shards)))
+        if mode in ("load", "publish"):
+            shard, shards = map(int, extra)
+            if not 0 <= shard < shards:
+                sys.exit(2)
+            out.writelines(routes(records, mode == "publish", shard, shards))
+        elif mode == "known":
+            out.writelines(routes(records, False, -1, 1))
+        elif mode == "load-heads":
+            # census head routes (tools/batch_heads.py): pull request, head, file, and whether this shard owns it
+            shard, shards = map(int, extra)
+            if not 0 <= shard < shards:
+                sys.exit(2)
+            for line in records:
+                fields = line.rstrip(b"\n").split(b"\t")
+                if line.endswith(b"\n") and len(fields) == 3 and PR.fullmatch(fields[0]) and OID.fullmatch(fields[1]) \
+                        and FILE.fullmatch(fields[2]):
+                    mine = zlib.crc32(fields[2]) % shards == shard
+                    out.write(b"\t".join((*fields, b"own" if mine else b"other")) + b"\n")
+        elif mode in ("load-exact", "filter-exact"):
+            exact = exact_routes(records)
+            if mode == "load-exact":
+                shard, shards = map(int, extra)
+                for revision, path in exact.items():
+                    if path == b"-" or zlib.crc32(path) % shards != shard:
+                        out.write(b"\t".join(revision) + b"\n")
+            else:
+                snapshot, = extra
+                with open(snapshot, "rb") as live:
+                    for line in live:
+                        revision = tuple(line.split())
+                        if revision in exact:
+                            out.write(b"\t".join((*revision, exact[revision])) + b"\n")
+        else:
+            sys.exit(2)
     temporary.replace(target)

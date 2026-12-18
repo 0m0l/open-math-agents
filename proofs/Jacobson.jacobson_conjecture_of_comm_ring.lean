@@ -9,7 +9,5 @@ the powers `I ^ n` intersect to zero. Apply it with `I` the Jacobson radical its
 
 theorem OMA.solution : type_of% @Jacobson.jacobson_conjecture_of_comm_ring := by
   intro R _ _
-  change _ = (⊥ : Ideal R)
-  simpa only [smul_eq_mul, Ideal.mul_top] using
-    Ideal.iInf_pow_smul_eq_bot_of_le_jacobson (M := R) (Ring.jacobson R)
-      (by rw [Ideal.jacobson_bot])
+  simpa [smul_eq_mul, Ideal.jacobson_bot] using!
+    @Ideal.iInf_pow_smul_eq_bot_of_le_jacobson R R _ _ _ _ _ _ le_rfl

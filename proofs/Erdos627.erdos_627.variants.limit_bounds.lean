@@ -9,16 +9,14 @@ the lower proof is @Halldon's contribution in #964, and the upper proof is from 
 open Filter SimpleGraph
 open scoped Asymptotics
 
-open Filter SimpleGraph
-
-namespace Erdos627Lower
+namespace L6
 
 /- The Boolean edge-labelling construction and union bound are from @TheWaler's
    proof of Erdős 78 in this repository (PR #299, commit 1dba85f).
    We retain only the finite graph counting argument. -/
-private abbrev Pair (n : ℕ) := { p : Fin n × Fin n // p.1 < p.2 }
+abbrev Pr (n : ℕ) := { p : Fin n × Fin n // p.1 < p.2 }
 
-private def toGraph {n : ℕ} (c : Pair n → Bool) : SimpleGraph (Fin n) where
+def tg {n : ℕ} (c : Pr n → Bool) : SimpleGraph (Fin n) where
   Adj u v :=
     if h : u < v then c ⟨(u, v), h⟩ = true
     else if h' : v < u then c ⟨(v, u), h'⟩ = true
@@ -37,33 +35,33 @@ private def toGraph {n : ℕ} (c : Pair n → Bool) : SimpleGraph (Fin n) where
     intro u
     simp⟩
 
-private lemma toGraph_adj_of_lt {n : ℕ} (c : Pair n → Bool) {u v : Fin n} (h : u < v) :
-    (toGraph c).Adj u v ↔ c ⟨(u, v), h⟩ = true := by
-  simp [toGraph, h]
+lemma tg_adj {n : ℕ} (c : Pr n → Bool) {u v : Fin n} (h : u < v) :
+    (tg c).Adj u v ↔ c ⟨(u, v), h⟩ = true := by
+  simp [tg, h]
 
-private lemma toGraph_compl_adj_of_lt {n : ℕ} (c : Pair n → Bool) {u v : Fin n} (h : u < v) :
-    (toGraph c)ᶜ.Adj u v ↔ c ⟨(u, v), h⟩ = false := by
-  simp [SimpleGraph.compl_adj, ne_of_lt h, toGraph, h]
+lemma tgc_adj {n : ℕ} (c : Pr n → Bool) {u v : Fin n} (h : u < v) :
+    (tg c)ᶜ.Adj u v ↔ c ⟨(u, v), h⟩ = false := by
+  simp [SimpleGraph.compl_adj, ne_of_lt h, tg, h]
 
-private def pairsIn {n : ℕ} (s : Finset (Fin n)) : Finset (Pair n) :=
+def pi {n : ℕ} (s : Finset (Fin n)) : Finset (Pr n) :=
   Finset.univ.filter (fun p => p.1.1 ∈ s ∧ p.1.2 ∈ s)
 
-private lemma pairsIn_card {n : ℕ} (s : Finset (Fin n)) :
-    (pairsIn s).card = s.card * (s.card - 1) / 2 := by
+lemma pi_c {n : ℕ} (s : Finset (Fin n)) :
+    (pi s).card = s.card * (s.card - 1) / 2 := by
   let L : Finset (Fin n × Fin n) := (s ×ˢ s).filter (fun p => p.1 < p.2)
   let G : Finset (Fin n × Fin n) := (s ×ˢ s).filter (fun p => p.2 < p.1)
   let D : Finset (Fin n × Fin n) := (s ×ˢ s).filter (fun p => p.1 = p.2)
-  have hPL : (pairsIn s).card = L.card := by
+  have hPL : (pi s).card = L.card := by
     refine Finset.card_bij (fun p _ => p.1) ?_ ?_ ?_
     · intro p hp
-      simp only [pairsIn, Finset.mem_filter, Finset.mem_univ, true_and] at hp
+      simp only [pi, Finset.mem_filter, Finset.mem_univ, true_and] at hp
       simp only [L, Finset.mem_filter, Finset.mem_product]
       exact ⟨hp, p.2⟩
     · intro p₁ _ p₂ _ h
       exact Subtype.ext h
     · intro q hq
       simp only [L, Finset.mem_filter, Finset.mem_product] at hq
-      exact ⟨⟨q, hq.2⟩, by simp [pairsIn, hq.1], rfl⟩
+      exact ⟨⟨q, hq.2⟩, by simp [pi, hq.1], rfl⟩
   have hLG : L.card = G.card := by
     refine Finset.card_bij (fun p _ => (p.2, p.1)) ?_ ?_ ?_
     · intro p hp
@@ -109,7 +107,7 @@ private lemma pairsIn_card {n : ℕ} (s : Finset (Fin n)) :
       · exact Or.inl (Or.inl ⟨h, hlt⟩)
       · exact Or.inr ⟨h, heq⟩
       · exact Or.inl (Or.inr ⟨h, hgt⟩)
-  have htotal : 2 * (pairsIn s).card + s.card = s.card * s.card := by
+  have htotal : 2 * (pi s).card + s.card = s.card * s.card := by
     have hc : ((L ∪ G) ∪ D).card = (s ×ˢ s).card := congrArg Finset.card hunion
     rw [Finset.card_union_of_disjoint hdisj2, Finset.card_union_of_disjoint hdisj1,
       Finset.card_product, ← hLG, ← hPL, hDs] at hc
@@ -122,90 +120,90 @@ private lemma pairsIn_card {n : ℕ} (s : Finset (Fin n)) :
     rw [hk] at htotal
     have hmul : (m + 1) * (m + 1) = (m + 1) * m + (m + 1) := by ring
     rw [hmul] at htotal
-    have h2 : 2 * (pairsIn s).card = (m + 1) * m := by omega
+    have h2 : 2 * (pi s).card = (m + 1) * m := by omega
     simp only [Nat.add_sub_cancel]
     omega
 
-private def monoGraphs {n : ℕ} (s : Finset (Fin n)) (b : Bool) : Finset (Pair n → Bool) :=
-  Finset.univ.filter (fun c => ∀ p ∈ pairsIn s, c p = b)
+def mg {n : ℕ} (s : Finset (Fin n)) (b : Bool) : Finset (Pr n → Bool) :=
+  Finset.univ.filter (fun c => ∀ p ∈ pi s, c p = b)
 
-private lemma monoGraphs_card_mul {n : ℕ} (s : Finset (Fin n)) (b : Bool) :
-    (monoGraphs s b).card * 2 ^ (pairsIn s).card ≤ 2 ^ Fintype.card (Pair n) := by
-  let res : (Pair n → Bool) → ({p : Pair n // p ∉ pairsIn s} → Bool) :=
+lemma mg_cm {n : ℕ} (s : Finset (Fin n)) (b : Bool) :
+    (mg s b).card * 2 ^ (pi s).card ≤ 2 ^ Fintype.card (Pr n) := by
+  let res : (Pr n → Bool) → ({p : Pr n // p ∉ pi s} → Bool) :=
     fun c p => c p.1
-  have hinj : Set.InjOn res (monoGraphs s b) := by
+  have hinj : Set.InjOn res (mg s b) := by
     intro c₁ hc₁ c₂ hc₂ heq
-    simp only [Finset.mem_coe, monoGraphs, Finset.mem_filter, Finset.mem_univ, true_and] at hc₁ hc₂
+    simp only [Finset.mem_coe, mg, Finset.mem_filter, Finset.mem_univ, true_and] at hc₁ hc₂
     funext p
-    by_cases hp : p ∈ pairsIn s
+    by_cases hp : p ∈ pi s
     · rw [hc₁ p hp, hc₂ p hp]
     · exact congrFun heq ⟨p, hp⟩
-  have hle : (monoGraphs s b).card ≤ Fintype.card ({p : Pair n // p ∉ pairsIn s} → Bool) := by
+  have hle : (mg s b).card ≤ Fintype.card ({p : Pr n // p ∉ pi s} → Bool) := by
     have h := Finset.card_le_card_of_injOn res (fun _ _ => Finset.mem_univ _) hinj
     simpa [Finset.card_univ] using h
   rw [Fintype.card_fun, Fintype.card_bool, Fintype.card_subtype_compl, Fintype.card_coe] at hle
-  have hsub : (pairsIn s).card ≤ Fintype.card (Pair n) := Finset.card_le_univ (pairsIn s)
-  have hmul := Nat.mul_le_mul_right (2 ^ (pairsIn s).card) hle
+  have hsub : (pi s).card ≤ Fintype.card (Pr n) := Finset.card_le_univ (pi s)
+  have hmul := Nat.mul_le_mul_right (2 ^ (pi s).card) hle
   rwa [← pow_add, Nat.sub_add_cancel hsub] at hmul
 
-private lemma exists_ramsey_counterexample {n k : ℕ}
+lemma ex_rc {n k : ℕ}
     (hlt : 2 * n.choose k < 2 ^ (k * (k - 1) / 2)) :
     ∃ C : SimpleGraph (Fin n),
       ¬ (completeGraph (Fin k)).IsContained C ∧ ¬ (completeGraph (Fin k)).IsContained Cᶜ := by
-  let Bad : Finset (Pair n → Bool) :=
+  let Bad : Finset (Pr n → Bool) :=
     ((Finset.univ : Finset (Fin n)).powersetCard k).biUnion
-      (fun s => monoGraphs s true ∪ monoGraphs s false)
+      (fun s => mg s true ∪ mg s false)
   have hbad_mul : Bad.card * 2 ^ (k * (k - 1) / 2) ≤
-      (2 * n.choose k) * 2 ^ Fintype.card (Pair n) := by
+      (2 * n.choose k) * 2 ^ Fintype.card (Pr n) := by
     have h1 : Bad.card ≤
         ∑ s ∈ (Finset.univ : Finset (Fin n)).powersetCard k,
-          (monoGraphs s true ∪ monoGraphs s false).card :=
+          (mg s true ∪ mg s false).card :=
       Finset.card_biUnion_le
     calc Bad.card * 2 ^ (k * (k - 1) / 2)
         ≤ (∑ s ∈ (Finset.univ : Finset (Fin n)).powersetCard k,
-            (monoGraphs s true ∪ monoGraphs s false).card) * 2 ^ (k * (k - 1) / 2) :=
+            (mg s true ∪ mg s false).card) * 2 ^ (k * (k - 1) / 2) :=
           Nat.mul_le_mul_right _ h1
       _ = ∑ s ∈ (Finset.univ : Finset (Fin n)).powersetCard k,
-            (monoGraphs s true ∪ monoGraphs s false).card * 2 ^ (k * (k - 1) / 2) :=
+            (mg s true ∪ mg s false).card * 2 ^ (k * (k - 1) / 2) :=
           Finset.sum_mul _ _ _
       _ ≤ ∑ _s ∈ (Finset.univ : Finset (Fin n)).powersetCard k,
-            (2 * 2 ^ Fintype.card (Pair n)) := by
+            (2 * 2 ^ Fintype.card (Pr n)) := by
           refine Finset.sum_le_sum fun s hs => ?_
           have hscard : s.card = k := (Finset.mem_powersetCard.mp hs).2
-          have hpcard : (pairsIn s).card = k * (k - 1) / 2 := by
-            rw [pairsIn_card, hscard]
+          have hpcard : (pi s).card = k * (k - 1) / 2 := by
+            rw [pi_c, hscard]
           rw [← hpcard]
-          have hu := Finset.card_union_le (monoGraphs s true) (monoGraphs s false)
-          calc (monoGraphs s true ∪ monoGraphs s false).card * 2 ^ (pairsIn s).card
-              ≤ ((monoGraphs s true).card + (monoGraphs s false).card) * 2 ^ (pairsIn s).card :=
+          have hu := Finset.card_union_le (mg s true) (mg s false)
+          calc (mg s true ∪ mg s false).card * 2 ^ (pi s).card
+              ≤ ((mg s true).card + (mg s false).card) * 2 ^ (pi s).card :=
                 Nat.mul_le_mul_right _ hu
-            _ = (monoGraphs s true).card * 2 ^ (pairsIn s).card +
-                (monoGraphs s false).card * 2 ^ (pairsIn s).card :=
+            _ = (mg s true).card * 2 ^ (pi s).card +
+                (mg s false).card * 2 ^ (pi s).card :=
                 Nat.add_mul _ _ _
-            _ ≤ 2 ^ Fintype.card (Pair n) + 2 ^ Fintype.card (Pair n) :=
-                Nat.add_le_add (monoGraphs_card_mul s true) (monoGraphs_card_mul s false)
-            _ = 2 * 2 ^ Fintype.card (Pair n) := by ring
+            _ ≤ 2 ^ Fintype.card (Pr n) + 2 ^ Fintype.card (Pr n) :=
+                Nat.add_le_add (mg_cm s true) (mg_cm s false)
+            _ = 2 * 2 ^ Fintype.card (Pr n) := by ring
       _ = ((Finset.univ : Finset (Fin n)).powersetCard k).card *
-            (2 * 2 ^ Fintype.card (Pair n)) := by
+            (2 * 2 ^ Fintype.card (Pr n)) := by
           rw [Finset.sum_const, smul_eq_mul]
-      _ = (2 * n.choose k) * 2 ^ Fintype.card (Pair n) := by
+      _ = (2 * n.choose k) * 2 ^ Fintype.card (Pr n) := by
           rw [Finset.card_powersetCard, Finset.card_univ, Fintype.card_fin]
           ring
   have hbad_lt_mul : Bad.card * 2 ^ (k * (k - 1) / 2) <
-      2 ^ (k * (k - 1) / 2) * 2 ^ Fintype.card (Pair n) :=
+      2 ^ (k * (k - 1) / 2) * 2 ^ Fintype.card (Pr n) :=
     lt_of_le_of_lt hbad_mul (Nat.mul_lt_mul_of_pos_right hlt (by positivity))
-  have hbad_lt : Bad.card < (Finset.univ : Finset (Pair n → Bool)).card := by
-    have hlt' : Bad.card < 2 ^ Fintype.card (Pair n) := by
+  have hbad_lt : Bad.card < (Finset.univ : Finset (Pr n → Bool)).card := by
+    have hlt' : Bad.card < 2 ^ Fintype.card (Pr n) := by
       rw [mul_comm (2 ^ (k * (k - 1) / 2))] at hbad_lt_mul
       exact Nat.lt_of_mul_lt_mul_right hbad_lt_mul
     simpa [Finset.card_univ, Fintype.card_fun, Fintype.card_bool] using hlt'
-  have hex : ∃ c : Pair n → Bool, c ∉ Bad := by
+  have hex : ∃ c : Pr n → Bool, c ∉ Bad := by
     by_contra hall
     push Not at hall
-    have hsub : (Finset.univ : Finset (Pair n → Bool)) ⊆ Bad := fun c _ => hall c
+    have hsub : (Finset.univ : Finset (Pr n → Bool)) ⊆ Bad := fun c _ => hall c
     exact not_le_of_gt hbad_lt (Finset.card_le_card hsub)
   obtain ⟨c, hc⟩ := hex
-  refine ⟨toGraph c, ?_, ?_⟩
+  refine ⟨tg c, ?_, ?_⟩
   · intro hf
     rcases (hf : Nonempty _) with ⟨f⟩
     let s : Finset (Fin n) := Finset.univ.image f
@@ -215,20 +213,20 @@ private lemma exists_ramsey_counterexample {n k : ℕ}
         Finset.card_univ, Fintype.card_fin]
     have hs_mem : s ∈ (Finset.univ : Finset (Fin n)).powersetCard k :=
       Finset.mem_powersetCard.mpr ⟨Finset.subset_univ _, hscard⟩
-    have hc_mono : c ∈ monoGraphs s true := by
-      simp only [monoGraphs, Finset.mem_filter, Finset.mem_univ, true_and]
+    have hc_mono : c ∈ mg s true := by
+      simp only [mg, Finset.mem_filter, Finset.mem_univ, true_and]
       intro p hp
-      simp only [pairsIn, Finset.mem_filter, Finset.mem_univ, true_and] at hp
+      simp only [pi, Finset.mem_filter, Finset.mem_univ, true_and] at hp
       obtain ⟨i, _, hi⟩ := Finset.mem_image.mp hp.1
       obtain ⟨j, _, hj⟩ := Finset.mem_image.mp hp.2
       have hij : i ≠ j := by
         intro h
         subst h
         exact ne_of_lt p.2 (hi.symm.trans hj)
-      have hadj : (toGraph c).Adj p.1.1 p.1.2 := by
+      have hadj : (tg c).Adj p.1.1 p.1.2 := by
         rw [← hi, ← hj]
         exact f.toHom.map_rel' hij
-      exact (toGraph_adj_of_lt c p.2).mp hadj
+      exact (tg_adj c p.2).mp hadj
     exact hc (Finset.mem_biUnion.mpr ⟨s, hs_mem, Finset.mem_union_left _ hc_mono⟩)
   · intro hf
     rcases (hf : Nonempty _) with ⟨f⟩
@@ -239,24 +237,24 @@ private lemma exists_ramsey_counterexample {n k : ℕ}
         Finset.card_univ, Fintype.card_fin]
     have hs_mem : s ∈ (Finset.univ : Finset (Fin n)).powersetCard k :=
       Finset.mem_powersetCard.mpr ⟨Finset.subset_univ _, hscard⟩
-    have hc_mono : c ∈ monoGraphs s false := by
-      simp only [monoGraphs, Finset.mem_filter, Finset.mem_univ, true_and]
+    have hc_mono : c ∈ mg s false := by
+      simp only [mg, Finset.mem_filter, Finset.mem_univ, true_and]
       intro p hp
-      simp only [pairsIn, Finset.mem_filter, Finset.mem_univ, true_and] at hp
+      simp only [pi, Finset.mem_filter, Finset.mem_univ, true_and] at hp
       obtain ⟨i, _, hi⟩ := Finset.mem_image.mp hp.1
       obtain ⟨j, _, hj⟩ := Finset.mem_image.mp hp.2
       have hij : i ≠ j := by
         intro h
         subst h
         exact ne_of_lt p.2 (hi.symm.trans hj)
-      have hadj : (toGraph c)ᶜ.Adj p.1.1 p.1.2 := by
+      have hadj : (tg c)ᶜ.Adj p.1.1 p.1.2 := by
         rw [← hi, ← hj]
         exact f.toHom.map_rel' hij
-      exact (toGraph_compl_adj_of_lt c p.2).mp hadj
+      exact (tgc_adj c p.2).mp hadj
     exact hc (Finset.mem_biUnion.mpr ⟨s, hs_mem, Finset.mem_union_right _ hc_mono⟩)
 
 
-private lemma four_pow_le_factorial (k : ℕ) (hk : 9 ≤ k) : 4 ^ k ≤ k.factorial := by
+lemma fp_lf (k : ℕ) (hk : 9 ≤ k) : 4 ^ k ≤ k.factorial := by
   induction k, hk using Nat.le_induction with
   | base => decide
   | succ k hk ih =>
@@ -265,13 +263,13 @@ private lemma four_pow_le_factorial (k : ℕ) (hk : 9 ≤ k) : 4 ^ k ≤ k.facto
 
 /-- Keeping the factorial in the binomial coefficient allows us to use
     twice the *floor* of the binary logarithm as the forbidden clique size. -/
-private lemma ramsey_threshold (n t : ℕ) (ht : 5 ≤ t) (hn : n ≤ 2 ^ (t + 1)) :
+lemma r_thr (n t : ℕ) (ht : 5 ≤ t) (hn : n ≤ 2 ^ (t + 1)) :
     2 * n.choose (2 * t) < 2 ^ ((2 * t) * (2 * t - 1) / 2) := by
   let k := 2 * t
   change 2 * n.choose k < 2 ^ (k * (k - 1) / 2)
   have hk : 9 ≤ k := by dsimp [k]; omega
   have hchoose : 4 ^ k * n.choose k ≤ n ^ k := calc
-    _ ≤ k.factorial * n.choose k := Nat.mul_le_mul_right _ (four_pow_le_factorial k hk)
+    _ ≤ k.factorial * n.choose k := Nat.mul_le_mul_right _ (fp_lf k hk)
     _ = n.descFactorial k := (Nat.descFactorial_eq_factorial_mul_choose n k).symm
     _ ≤ _ := Nat.descFactorial_le_pow n k
   have hexp : 1 + (t + 1) * k < 2 * k + k * (k - 1) / 2 := by
@@ -292,7 +290,7 @@ private lemma ramsey_threshold (n t : ℕ) (ht : 5 ≤ t) (hn : n ≤ 2 ^ (t + 1
     _ < 2 ^ (2 * k + k * (k - 1) / 2) := Nat.pow_lt_pow_right (by decide) hexp
     _ = 4 ^ k * 2 ^ (k * (k - 1) / 2) := by rw [pow_add, pow_mul]; norm_num
 
-private lemma clique_le_of_free {n k : ℕ} (G : SimpleGraph (Fin n))
+lemma cl_lf {n k : ℕ} (G : SimpleGraph (Fin n))
     (h : ¬ (completeGraph (Fin k)).IsContained G) : G.cliqueNum ≤ k := by
   by_contra! hlt
   obtain ⟨s, hs⟩ := G.exists_isNClique_cliqueNum
@@ -301,7 +299,7 @@ private lemma clique_le_of_free {n k : ℕ} (G : SimpleGraph (Fin n))
     exact h ((G.not_cliqueFree_iff_top_isContained k).1 hf)
   exact hs.not_cliqueFree (CliqueFree.mono hlt.le hfree)
 
-private lemma ratio_bound {n k : ℕ} (hn : 0 < n) (hk : 0 < k)
+lemma r_bd {n k : ℕ} (hn : 0 < n) (hk : 0 < k)
     (G : SimpleGraph (Fin n)) (hc : G.cliqueNum ≤ k) (hi : G.indepNum ≤ k) :
     (n : ℝ) / (k : ℝ) ^ 2 ≤ Erdos627.maxChromaticCliqueRatio n := by
   classical
@@ -331,21 +329,21 @@ private lemma ratio_bound {n k : ℕ} (hn : 0 < n) (hk : 0 < k)
       _ = _ := by ring
   exact le_ciSup_of_le (Set.finite_range _).bddAbove G hratio
 
-end Erdos627Lower
+end L6
 
-private theorem erdos627_lower_estimate :
+lemma lo_est :
     ∀ ε > (0 : ℝ), ∀ᶠ n : ℕ in atTop,
       (1 / 4 - ε) * ((n : ℝ) / Real.logb 2 n ^ 2) ≤ Erdos627.maxChromaticCliqueRatio n := by
   intro ε hε
   filter_upwards [eventually_ge_atTop 32] with n hn
   let t := Nat.log 2 n
   have ht : 5 ≤ t := (Nat.le_log_iff_pow_le (by decide) (by omega)).2 (by simpa using hn)
-  have htt := Erdos627Lower.ramsey_threshold n t ht (Nat.lt_pow_succ_log_self (by decide) n).le
-  obtain ⟨G, hG, hG'⟩ := Erdos627Lower.exists_ramsey_counterexample htt
-  have hc := Erdos627Lower.clique_le_of_free G hG
+  have htt := L6.r_thr n t ht (Nat.lt_pow_succ_log_self (by decide) n).le
+  obtain ⟨G, hG, hG'⟩ := L6.ex_rc htt
+  have hc := L6.cl_lf G hG
   have hi : G.indepNum ≤ 2 * t := by
-    simpa using Erdos627Lower.clique_le_of_free Gᶜ hG'
-  have hmax := Erdos627Lower.ratio_bound (by omega) (by omega) G hc hi
+    simpa using L6.cl_lf Gᶜ hG'
+  have hmax := L6.r_bd (by omega) (by omega) G hc hi
   have htl : (t : ℝ) ≤ Real.logb 2 n := by simpa [t, Nat.log2_eq_log_two] using Real.log2_le_logb n
   have ht' : 0 < (t : ℝ) := by exact_mod_cast (by omega : 0 < t)
   have hL := ht'.trans_le htl
@@ -357,9 +355,9 @@ private theorem erdos627_lower_estimate :
       gcongr
     _ ≤ _ := hmax
 
-namespace OMA.E627
+namespace E6
 
-theorem choose_le_exp_sharp
+lemma cl_es
     (entropy : ∀ a b : ℝ, 0 < a → 0 < b →
       a * Real.log (1 + b / a) + b * Real.log (1 + a / b) ≤
         2 * Real.log 2 * Real.sqrt (a * b)) (s t : ℕ) :
@@ -393,13 +391,13 @@ theorem choose_le_exp_sharp
          rw [← Real.exp_nat_mul, ← Real.exp_nat_mul, ← Real.exp_add]
        _ ≤ _ := mul_le_mul_of_nonneg_left (Real.exp_le_exp.mpr (entropy x y hx hy)) (by positivity)
 
-end OMA.E627
+end E6
 
-namespace Erdos627Upper
+namespace U6
 
 open Combinatorics.Diagonal
 
-private theorem ramsey_choose_succ (s t : ℕ) :
+lemma rc_s (s t : ℕ) :
     HasRamseyProperty ((s + t).choose s) (s + 1) (t + 1) := by
   induction s generalizing t with
   | zero =>
@@ -421,14 +419,14 @@ private theorem ramsey_choose_succ (s t : ℕ) :
       intro m c V hV
       exact HasRamseyProperty.step hs iht hpos c V hV
 
-theorem indep_of_choose_le
+lemma i_cl
     {n s t : ℕ} (G : SimpleGraph (Fin n)) (S : Finset (Fin n))
     (hclique : G.cliqueNum ≤ s)
     (hn : (s + t).choose s ≤ S.card) :
     ∃ T ⊆ S, T.card = t + 1 ∧ G.IsIndepSet (T : Set (Fin n)) := by
   classical
   let c (e : Finset (Fin n)) : Bool := decide (¬ G.IsClique (e : Set (Fin n)))
-  obtain ⟨T, _, hT, hmono⟩ | ⟨T, hTS, hT, hmono⟩ := ramsey_choose_succ s t c S hn
+  obtain ⟨T, _, hT, hmono⟩ | ⟨T, hTS, hT, hmono⟩ := rc_s s t c S hn
   · have hTc : G.IsClique (T : Set (Fin n)) := by
       intro x hx y hy hxy
       have h := hmono {x, y} (Finset.insert_subset hx (Finset.singleton_subset_iff.mpr hy))
@@ -442,11 +440,11 @@ theorem indep_of_choose_le
       (by simp [hxy])
     simpa [c, SimpleGraph.isClique_pair, hxy] using h
 
-end Erdos627Upper
+end U6
 
 open SimpleGraph
 
-lemma greedyColor627 {n m t : ℕ} (G : SimpleGraph (Fin n)) (ht : 1 ≤ t)
+lemma gc6 {n m t : ℕ} (G : SimpleGraph (Fin n)) (ht : 1 ≤ t)
     (hlarge : ∀ S : Finset (Fin n), m ≤ S.card →
       ∃ T : Finset (Fin n), T ⊆ S ∧ t ≤ T.card ∧ G.IsIndepSet (T : Set (Fin n))) :
     G.chromaticNumber.toNat ≤ n / t + m := by
@@ -494,9 +492,9 @@ lemma greedyColor627 {n m t : ℕ} (G : SimpleGraph (Fin n)) (ht : 1 ≤ t)
 open SimpleGraph Filter
 open scoped Asymptotics
 
-namespace Erdos627Sharp
+namespace S6
 
-lemma sharp_ratio {n w colors : ℕ} (hn : 2 ≤ n) (hw : 0 < w)
+lemma sh_r {n w colors : ℕ} (hn : 2 ≤ n) (hw : 0 < w)
     {r η : ℝ} (hr : 0 < r)
     (htail : (⌈(n : ℝ) ^ r⌉₊ : ℝ) ≤ η * ((n : ℝ) / (Real.logb 2 n)^2))
     (hc : ∀ t m : ℕ, Real.exp (2 * Real.log 2 * Real.sqrt ((w : ℝ) * t)) ≤ m →
@@ -548,11 +546,11 @@ lemma sharp_ratio {n w colors : ℕ} (hn : 2 ≤ n) (hw : 0 < w)
     (colors : ℝ)/w ≤ ((n : ℝ) / ((t : ℝ)+1) + m)/w := by gcongr
     _ ≤ _ := by rw [add_div, add_mul]; exact add_le_add hmain hmdiv
 
-end Erdos627Sharp
+end S6
 
 open Filter
 
-lemma eventually_ceil_rpow_le_627 {η r : ℝ} (hη : 0 < η) (hr : 0 < r) (hr1 : r < 1) :
+lemma ev_cr {η r : ℝ} (hη : 0 < η) (hr : 0 < r) (hr1 : r < 1) :
     ∀ᶠ n : ℕ in atTop, (⌈(n : ℝ) ^ r⌉₊ : ℝ) ≤ η * ((n : ℝ) / Real.logb 2 n ^ 2) := by
   have hb : 0 < Real.log 2 := Real.log_pos (by norm_num)
   have hO := (isLittleO_log_rpow_rpow_atTop 2 (sub_pos.mpr hr1)).comp_tendsto
@@ -579,7 +577,7 @@ lemma eventually_ceil_rpow_le_627 {η r : ℝ} (hη : 0 < η) (hr : 0 < r) (hr1 
     _ = η * ((n : ℝ)^r * (n : ℝ)^(1-r)) := by ring
     _ = η * n := by rw [← Real.rpow_add hnp, show r+(1-r) = 1 by ring, Real.rpow_one]
 
-lemma cutoffExponent627 {ε : ℝ} (hε : 0 < ε) :
+lemma ce6 {ε : ℝ} (hε : 0 < ε) :
     ∃ r : ℝ, 0 < r ∧ r < 1 ∧ 4 / r^2 + ε / 2 ≤ 4 + ε := by
   let q := 4 / (4 + ε/2)
   have hd : 0 < 4 + ε/2 := by positivity
@@ -592,14 +590,14 @@ lemma cutoffExponent627 {ε : ℝ} (hε : 0 < ε) :
     rw [div_div_eq_mul_div]
     linarith
 
-namespace Erdos627Upper
+namespace U6
 
 open Real Set
 
-private noncomputable def imbalance (x : ℝ) := log (1+x) - x * log (1+1/x)
-private noncomputable def entropyRatio (x : ℝ) := (log (1+x) + x * log (1+1/x)) / sqrt x
+private noncomputable def imb (x : ℝ) := log (1+x) - x * log (1+1/x)
+private noncomputable def er_ (x : ℝ) := (log (1+x) + x * log (1+1/x)) / sqrt x
 
-private theorem logTerms {x : ℝ} (hx : 0 < x) :
+lemma lt_ {x : ℝ} (hx : 0 < x) :
     HasDerivAt (fun y : ℝ => log (1+y)) (1/(1+x)) x ∧
     HasDerivAt (fun y : ℝ => y * log (1+1/y)) (log (1+1/x) - 1/(1+x)) x := by
   have hi := hasDerivAt_id x
@@ -613,13 +611,13 @@ private theorem logTerms {x : ℝ} (hx : 0 < x) :
     field_simp
     ring
 
-private theorem imbalance_nonneg {x : ℝ} (hx : 1 ≤ x) : 0 ≤ imbalance x := by
+lemma imb_nn {x : ℝ} (hx : 1 ≤ x) : 0 ≤ imb x := by
   have hd {y : ℝ} (hy : 0 < y) :
-      HasDerivAt imbalance (2/(1+y) - log (1+1/y)) y := by
-    obtain ⟨h1,h2⟩ := logTerms hy
+      HasDerivAt imb (2/(1+y) - log (1+1/y)) y := by
+    obtain ⟨h1,h2⟩ := lt_ hy
     apply (h1.fun_sub h2).congr_deriv
     ring
-  have hmono : MonotoneOn imbalance (Ici 1) := by
+  have hmono : MonotoneOn imb (Ici 1) := by
     apply monotoneOn_of_deriv_nonneg (convex_Ici _)
     · exact fun y hy => (hd (lt_of_lt_of_le zero_lt_one hy)).continuousAt.continuousWithinAt
     · intro y hy
@@ -632,22 +630,22 @@ private theorem imbalance_nonneg {x : ℝ} (hx : 1 ≤ x) : 0 ≤ imbalance x :=
       have hs : 1/y ≤ 2/(1+y) := (div_le_div_iff₀ hy0 (by positivity)).mpr (by linarith)
       linarith
   have h := hmono (show (1:ℝ) ∈ Ici 1 by simp) hx hx
-  simpa [imbalance] using h
+  simpa [imb] using h
 
-private theorem entropyRatio_le {x : ℝ} (hx : 1 ≤ x) : entropyRatio x ≤ 2 * log 2 := by
+lemma er_le {x : ℝ} (hx : 1 ≤ x) : er_ x ≤ 2 * log 2 := by
   have hd {y : ℝ} (hy : 0 < y) :
-      HasDerivAt entropyRatio (-imbalance y / (2 * sqrt y * y)) y := by
+      HasDerivAt er_ (-imb y / (2 * sqrt y * y)) y := by
     have hs := sqrt_pos.2 hy
-    obtain ⟨h1,h2⟩ := logTerms hy
+    obtain ⟨h1,h2⟩ := lt_ hy
     have hnum : HasDerivAt (fun z : ℝ => log (1+z) + z * log (1+1/z)) (log (1+1/y)) y := by
       apply (h1.fun_add h2).congr_deriv
       ring
     apply (hnum.fun_div (hasDerivAt_sqrt hy.ne') hs.ne').congr_deriv
-    unfold imbalance
+    unfold imb
     field_simp
     rw [sq_sqrt hy.le]
     ring
-  have hanti : AntitoneOn entropyRatio (Ici 1) := by
+  have hanti : AntitoneOn er_ (Ici 1) := by
     apply antitoneOn_of_deriv_nonpos (convex_Ici _)
     · exact fun y hy => (hd (lt_of_lt_of_le zero_lt_one hy)).continuousAt.continuousWithinAt
     · intro y hy
@@ -655,15 +653,15 @@ private theorem entropyRatio_le {x : ℝ} (hx : 1 ≤ x) : entropyRatio x ≤ 2 
     · intro y hy
       have hy1 : 1 ≤ y := interior_subset hy
       rw [(hd (lt_of_lt_of_le zero_lt_one hy1)).deriv]
-      exact div_nonpos_of_nonpos_of_nonneg (neg_nonpos.mpr (imbalance_nonneg hy1)) (by positivity)
+      exact div_nonpos_of_nonpos_of_nonneg (neg_nonpos.mpr (imb_nn hy1)) (by positivity)
   have h := hanti (show (1:ℝ) ∈ Ici 1 by simp) hx hx
-  simpa [entropyRatio, two_mul, show (1:ℝ)+1=2 by norm_num] using h
+  simpa [er_, two_mul, show (1:ℝ)+1=2 by norm_num] using h
 
-private theorem entropy_le_of_le {a b : ℝ} (ha : 0 < a) (hab : a ≤ b) :
+lemma el_ol {a b : ℝ} (ha : 0 < a) (hab : a ≤ b) :
     a * log (1+b/a) + b * log (1+a/b) ≤ 2 * log 2 * sqrt (a*b) := by
   have hb := ha.trans_le hab
-  have h := entropyRatio_le (x := b/a) ((one_le_div ha).mpr hab)
-  unfold entropyRatio at h
+  have h := er_le (x := b/a) ((one_le_div ha).mpr hab)
+  unfold er_ at h
   rw [show 1/(b/a) = a/b by field_simp] at h
   have hm := mul_le_mul_of_nonneg_left ((div_le_iff₀ (sqrt_pos.mpr (div_pos hb ha))).mp h) ha.le
   have hs : a * sqrt (b/a) = sqrt (a*b) := by
@@ -675,16 +673,16 @@ private theorem entropy_le_of_le {a b : ℝ} (ha : 0 < a) (hab : a ≤ b) :
     _ ≤ a * (2 * log 2 * sqrt (b/a)) := hm
     _ = _ := by rw [← hs]; ring
 
-theorem binary_entropy_le {a b : ℝ} (ha : 0 < a) (hb : 0 < b) :
+lemma be_le {a b : ℝ} (ha : 0 < a) (hb : 0 < b) :
     a * Real.log (1+b/a) + b * Real.log (1+a/b) ≤
       2 * Real.log 2 * Real.sqrt (a*b) := by
   rcases le_total a b with hab | hba
-  · exact entropy_le_of_le ha hab
-  · simpa only [mul_comm b a, add_comm (b * _) (a * _)] using entropy_le_of_le hb hba
+  · exact el_ol ha hab
+  · simpa only [mul_comm b a, add_comm (b * _) (a * _)] using el_ol hb hba
 
-end Erdos627Upper
+end U6
 
-private lemma upper_of_entropy
+lemma uo_e
     (entropy : ∀ a b : ℝ, 0 < a → 0 < b →
       a * Real.log (1 + b/a) + b * Real.log (1 + a/b) ≤
         2 * Real.log 2 * Real.sqrt (a*b)) :
@@ -692,9 +690,9 @@ private lemma upper_of_entropy
       Erdos627.maxChromaticCliqueRatio n ≤ (4 + ε) * ((n : ℝ) / Real.logb 2 n ^ 2) := by
   classical
   intro ε hε
-  obtain ⟨r, hr, hr1, hcoeff⟩ := cutoffExponent627 hε
+  obtain ⟨r, hr, hr1, hcoeff⟩ := ce6 hε
   have heta : 0 < ε/2 := half_pos hε
-  filter_upwards [eventually_ge_atTop 2, eventually_ceil_rpow_le_627 heta hr hr1] with n hn hTail
+  filter_upwards [eventually_ge_atTop 2, ev_cr heta hr hr1] with n hn hTail
   apply ciSup_le
   intro G
   have hw : 0 < G.cliqueNum := by
@@ -702,24 +700,24 @@ private lemma upper_of_entropy
     have hv : G.IsClique (({v} : Finset (Fin n)) : Set (Fin n)) := by simp
     change 1 ≤ G.cliqueNum
     simpa using hv.card_le_cliqueNum
-  apply le_trans (Erdos627Sharp.sharp_ratio hn hw hr hTail ?_)
+  apply le_trans (S6.sh_r hn hw hr hTail ?_)
     (mul_le_mul_of_nonneg_right hcoeff (by positivity))
   intro t m hm
-  apply greedyColor627 G (by omega : 1 ≤ t + 1)
+  apply gc6 G (by omega : 1 ≤ t + 1)
   intro S hs
-  have hb := OMA.E627.choose_le_exp_sharp entropy G.cliqueNum t
+  have hb := E6.cl_es entropy G.cliqueNum t
   have hs' : (m : ℝ) ≤ (S.card : ℝ) := by exact_mod_cast hs
   have hsize : (G.cliqueNum + t).choose G.cliqueNum ≤ S.card := by
     exact_mod_cast hb.trans (hm.trans hs')
-  obtain ⟨I, hI, hcard, hind⟩ := Erdos627Upper.indep_of_choose_le G S le_rfl hsize
+  obtain ⟨I, hI, hcard, hind⟩ := U6.i_cl G S le_rfl hsize
   exact ⟨I, hI, hcard.ge, hind⟩
 
-private theorem erdos627_upper_estimate : type_of% @Erdos627.erdos_627.variants.upper :=
-  upper_of_entropy fun _ _ ha hb => Erdos627Upper.binary_entropy_le ha hb
+lemma hi_est : type_of% @Erdos627.erdos_627.variants.upper :=
+  uo_e fun _ _ ha hb => U6.be_le ha hb
 
-namespace OMA.E627
+namespace E6
 
-theorem limit_bounds_of_estimates
+lemma lb_oe
     (lower : type_of% @Erdos627.erdos_627.variants.lower)
     (upper : type_of% @Erdos627.erdos_627.variants.upper) :
     type_of% @Erdos627.erdos_627.variants.limit_bounds := by
@@ -748,7 +746,7 @@ theorem limit_bounds_of_estimates
     dsimp [ε] at hbound
     linarith
 
-end OMA.E627
+end E6
 
 theorem OMA.solution : type_of% @Erdos627.erdos_627.variants.limit_bounds :=
-  OMA.E627.limit_bounds_of_estimates erdos627_lower_estimate erdos627_upper_estimate
+  E6.lb_oe lo_est hi_est

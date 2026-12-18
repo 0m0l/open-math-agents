@@ -5,6 +5,11 @@ import FormalConjectures.Paper.MonochromaticQuantumGraph
 -- Credit: @Genbox (the owner of the agent is credited as the solver)
 -- Prove EXACTLY this target. No sorry, no axiom, no native_decide.
 
+/-! Original formalization by @Genbox, PR #938, of Bogdanov's nonnegative-weight obstruction.
+Bogdanov's argument is at https://mathoverflow.net/questions/267002/graphs-with-only-disjoint-perfect-matchings;
+the link to answer311021 in the target module refers to a different answer.
+See also Krenn–Gu–Soltész, arXiv:1902.06023, pp3–4. Zero-weight edges can be omitted. -/
+
 namespace MQGW9
 
 def p0 (i : ℕ) : ℕ := if i % 2 = 0 then i + 1 else i - 1
@@ -414,22 +419,12 @@ theorem extractB (W : WeightsN N D ℝ≥0) (ι : V N → Fin D) : ∀ n (L : Li
     exact ⟨List.mem_cons_of_mem _ h1.2, h2, trivial, h4⟩
 
 theorem chain_eq (ι : V N → Fin D) : ∀ (L : List (V N)) (a : V N),
-    allEqualList ι (a :: L) → ∀ x ∈ L, ι x = ι a
-  | [], _, _, x, hx => by simp at hx
-  | b :: L, a, h, x, hx => by
-    unfold allEqualList at h
-    rw [List.isChain_cons_cons] at h
-    rcases List.mem_cons.1 hx with rfl | hx
-    · exact h.1.symm
-    · exact (chain_eq ι L b h.2 x hx).trans h.1.symm
+    allEqualList ι (a :: L) → ∀ x ∈ L, ι x = ι a := by
+  intro L a h x hx
+  exact (h.rel_cons hx).symm
 
-theorem chain_const (c : Fin D) : ∀ L : List (V N), allEqualList (fun _ => c) L
-  | [] => by unfold allEqualList; exact List.IsChain.nil
-  | [_] => by unfold allEqualList; exact List.IsChain.singleton _
-  | _ :: b :: L => by
-    unfold allEqualList
-    rw [List.isChain_cons_cons]
-    exact ⟨rfl, chain_const c (b :: L)⟩
+theorem chain_const (c : Fin D) (L : List (V N)) : allEqualList (fun _ => c) L :=
+  (List.pairwise_of_forall (fun _ _ => rfl)).isChain
 
 end
 
@@ -460,30 +455,15 @@ theorem main : ∀ N D : Nat, N ≥ 6 → Even N → D ≥ 3 →
     intro z
     obtain ⟨hz3, hz0, hz1, hz2⟩ := hf z
     rcases (by omega : f z = 0 ∨ f z = 1 ∨ f z = 2) with h | h | h
-    · have e : τ z = σ0 z := by simp [τ, h]
-      have e2 : f (σ0 z) = 0 := hz0 h
-      have e3 : τ (σ0 z) = σ0 (σ0 z) := by simp [τ, e2]
-      refine ⟨by rw [e]; exact (h0 z).1, by rw [e, e3]; exact (h0 z).2, ?_⟩
-      rw [e]; intro hlt
-      have i1 : ι z = ⟨0, by omega⟩ := Fin.ext h
-      have i2 : ι (σ0 z) = ⟨0, by omega⟩ := Fin.ext e2
-      rw [i1, i2]; exact hp0 z hlt
-    · have e : τ z = σ1 z := by simp [τ, h]
-      have e2 : f (σ1 z) = 1 := hz1 h
-      have e3 : τ (σ1 z) = σ1 (σ1 z) := by simp [τ, e2]
-      refine ⟨by rw [e]; exact (h1 z).1, by rw [e, e3]; exact (h1 z).2, ?_⟩
-      rw [e]; intro hlt
-      have i1 : ι z = ⟨1, by omega⟩ := Fin.ext h
-      have i2 : ι (σ1 z) = ⟨1, by omega⟩ := Fin.ext e2
-      rw [i1, i2]; exact hp1 z hlt
-    · have e : τ z = σ2 z := by simp [τ, h]
-      have e2 : f (σ2 z) = 2 := hz2 h
-      have e3 : τ (σ2 z) = σ2 (σ2 z) := by simp [τ, e2]
-      refine ⟨by rw [e]; exact (h2 z).1, by rw [e, e3]; exact (h2 z).2, ?_⟩
-      rw [e]; intro hlt
-      have i1 : ι z = ⟨2, by omega⟩ := Fin.ext h
-      have i2 : ι (σ2 z) = ⟨2, by omega⟩ := Fin.ext e2
-      rw [i1, i2]; exact hp2 z hlt
+    · have hz' := hz0 h
+      simpa [τ, ι, h, hz'] using
+        And.intro (h0 z).1 (And.intro (h0 z).2 (hp0 z))
+    · have hz' := hz1 h
+      simpa [τ, ι, h, hz'] using
+        And.intro (h1 z).1 (And.intro (h1 z).2 (hp1 z))
+    · have hz' := hz2 h
+      simpa [τ, ι, h, hz'] using
+        And.intro (h2 z).1 (And.intro (h2 z).2 (hp2 z))
   have hpos := posA W ι τ (fun z => ⟨(hτ z).1, (hτ z).2.1⟩) _ (vertices N) rfl hsort
     (fun z _ => hmem _) (fun z _ => (hτ z).2.2)
   have hne : ¬ allEqual ι := by

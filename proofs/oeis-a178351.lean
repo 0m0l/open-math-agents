@@ -658,37 +658,18 @@ private lemma fiber_span5 {n : ℕ} {s : Finset (Fin n → Fin 7)} {i₀ : Fin n
           rw [← hPhiv]; exact Finset.mem_image_of_mem _ (Finset.mem_univ k)
         exact hcoord_inj hmem (hx_mem k) (Fin.ext (hc k))
       have hmv_eq : mv = m := by
-        have h1 : idx5 mv 1 = idx5 m 1 := by
-          have hst1 := step5_val (v i₀) mv 1
+        have hk : ∀ k : Fin 5, idx5 mv k = idx5 m k := by
+          intro k
+          have hstk := step5_val (v i₀) mv k
           have hst0 := step5_val (v i₀) mv 0
           have h0_eq : ((p5 (v, mv) 0 i₀ : ℕ) : ℤ) = ((x 0 i₀ : ℕ) : ℤ) := by
             rw [congrFun (hv_step 0) i₀]
-          have h1_eq : ((p5 (v, mv) 1 i₀ : ℕ) : ℤ) = ((x 1 i₀ : ℕ) : ℤ) := by
-            rw [congrFun (hv_step 1) i₀]
+          have hk_eq : ((p5 (v, mv) k i₀ : ℕ) : ℤ) = ((x k i₀ : ℕ) : ℤ) := by
+            rw [congrFun (hv_step k) i₀]
           have hi0 : idx5 mv 0 = 0 := by fin_cases mv <;> rfl
-          rw [hv1] at hst1 hst0; rw [hi0] at hst0
-          dsimp [p5] at h0_eq h1_eq; rw [hm_spec 1]; linarith
-        have h2 : idx5 mv 2 = idx5 m 2 := by
-          have hst2 := step5_val (v i₀) mv 2
-          have hst0 := step5_val (v i₀) mv 0
-          have h0_eq : ((p5 (v, mv) 0 i₀ : ℕ) : ℤ) = ((x 0 i₀ : ℕ) : ℤ) := by
-            rw [congrFun (hv_step 0) i₀]
-          have h2_eq : ((p5 (v, mv) 2 i₀ : ℕ) : ℤ) = ((x 2 i₀ : ℕ) : ℤ) := by
-            rw [congrFun (hv_step 2) i₀]
-          have hi0 : idx5 mv 0 = 0 := by fin_cases mv <;> rfl
-          rw [hv1] at hst2 hst0; rw [hi0] at hst0
-          dsimp [p5] at h0_eq h2_eq; rw [hm_spec 2]; linarith
-        have h3 : idx5 mv 3 = idx5 m 3 := by
-          have hst3 := step5_val (v i₀) mv 3
-          have hst0 := step5_val (v i₀) mv 0
-          have h0_eq : ((p5 (v, mv) 0 i₀ : ℕ) : ℤ) = ((x 0 i₀ : ℕ) : ℤ) := by
-            rw [congrFun (hv_step 0) i₀]
-          have h3_eq : ((p5 (v, mv) 3 i₀ : ℕ) : ℤ) = ((x 3 i₀ : ℕ) : ℤ) := by
-            rw [congrFun (hv_step 3) i₀]
-          have hi0 : idx5 mv 0 = 0 := by fin_cases mv <;> rfl
-          rw [hv1] at hst3 hst0; rw [hi0] at hst0
-          dsimp [p5] at h0_eq h3_eq; rw [hm_spec 3]; linarith
-        exact idx5_inj mv m h1 h2 h3
+          rw [hv1] at hstk hst0; rw [hi0] at hst0
+          dsimp [p5] at h0_eq hk_eq; rw [hm_spec k]; linarith
+        exact idx5_inj mv m (hk 1) (hk 2) (hk 3)
       refine Prod.ext (funext fun i => ?_) hmv_eq
       refine uniq_u5 (v i) (u i) ?_ ?_
       · have h0 := congrFun (hv_step 0) i
@@ -838,37 +819,18 @@ private lemma fiber_span6 {n : ℕ} {s : Finset (Fin n → Fin 7)} {i₀ : Fin n
           rw [← hPhiv]; exact Finset.mem_image_of_mem _ (Finset.mem_univ k)
         exact hcoord_inj hmem (hx_mem k) (Fin.ext (hc k))
       have hmv_eq : mv = m := by
-        have h1 : idx6 mv 1 = idx6 m 1 := by
-          have hst1 := step6_val (v i₀) mv 1
+        have hk : ∀ k : Fin 5, idx6 mv k = idx6 m k := by
+          intro k
+          have hstk := step6_val (v i₀) mv k
           have hst0 := step6_val (v i₀) mv 0
           have h0_eq : ((p6 (v, mv) 0 i₀ : ℕ) : ℤ) = ((x 0 i₀ : ℕ) : ℤ) := by
             rw [congrFun (hv_step 0) i₀]
-          have h1_eq : ((p6 (v, mv) 1 i₀ : ℕ) : ℤ) = ((x 1 i₀ : ℕ) : ℤ) := by
-            rw [congrFun (hv_step 1) i₀]
+          have hk_eq : ((p6 (v, mv) k i₀ : ℕ) : ℤ) = ((x k i₀ : ℕ) : ℤ) := by
+            rw [congrFun (hv_step k) i₀]
           have hi0 : idx6 mv 0 = 0 := by fin_cases mv <;> rfl
-          rw [hv1] at hst1 hst0; rw [hi0] at hst0
-          dsimp [p6] at h0_eq h1_eq; rw [hm_spec 1]; linarith
-        have h2 : idx6 mv 2 = idx6 m 2 := by
-          have hst2 := step6_val (v i₀) mv 2
-          have hst0 := step6_val (v i₀) mv 0
-          have h0_eq : ((p6 (v, mv) 0 i₀ : ℕ) : ℤ) = ((x 0 i₀ : ℕ) : ℤ) := by
-            rw [congrFun (hv_step 0) i₀]
-          have h2_eq : ((p6 (v, mv) 2 i₀ : ℕ) : ℤ) = ((x 2 i₀ : ℕ) : ℤ) := by
-            rw [congrFun (hv_step 2) i₀]
-          have hi0 : idx6 mv 0 = 0 := by fin_cases mv <;> rfl
-          rw [hv1] at hst2 hst0; rw [hi0] at hst0
-          dsimp [p6] at h0_eq h2_eq; rw [hm_spec 2]; linarith
-        have h3 : idx6 mv 3 = idx6 m 3 := by
-          have hst3 := step6_val (v i₀) mv 3
-          have hst0 := step6_val (v i₀) mv 0
-          have h0_eq : ((p6 (v, mv) 0 i₀ : ℕ) : ℤ) = ((x 0 i₀ : ℕ) : ℤ) := by
-            rw [congrFun (hv_step 0) i₀]
-          have h3_eq : ((p6 (v, mv) 3 i₀ : ℕ) : ℤ) = ((x 3 i₀ : ℕ) : ℤ) := by
-            rw [congrFun (hv_step 3) i₀]
-          have hi0 : idx6 mv 0 = 0 := by fin_cases mv <;> rfl
-          rw [hv1] at hst3 hst0; rw [hi0] at hst0
-          dsimp [p6] at h0_eq h3_eq; rw [hm_spec 3]; linarith
-        exact idx6_inj mv m h1 h2 h3
+          rw [hv1] at hstk hst0; rw [hi0] at hst0
+          dsimp [p6] at h0_eq hk_eq; rw [hm_spec k]; linarith
+        exact idx6_inj mv m (hk 1) (hk 2) (hk 3)
       refine Prod.ext (funext fun i => ?_) hmv_eq
       refine uniq_u6 (v i) (u i) ?_ ?_
       · have h0 := congrFun (hv_step 0) i
@@ -907,6 +869,33 @@ private lemma fiber_span6 {n : ℕ} {s : Finset (Fin n → Fin 7)} {i₀ : Fin n
       · dsimp only
         rw [← h2, revM6_invol]
 
+private lemma card_filter_exists_d_ne {m : ℕ} (hm : 7 ≤ m) (d : Fin m → ℤ)
+    (h0 : ∀ c : Fin m, d c = 0 ↔ c.val < 7) (n : ℕ) :
+    (Finset.univ.filter fun u : Fin n → Fin m => ∃ i : Fin n, d (u i) ≠ 0).card + 7 ^ n = m ^ n := by
+  let Z : Finset (Fin n → Fin m) := Finset.univ.filter fun u => ∀ i : Fin n, d (u i) = 0
+  have hZ_eq : Z = (Finset.univ : Finset (Fin n → Fin 7)).image
+      (fun f i => ⟨(f i).val, by have := (f i).isLt; omega⟩) := by
+    ext u
+    simp only [Z, Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_image, h0]
+    constructor
+    · intro hu
+      refine ⟨fun i => ⟨(u i).val, hu i⟩, funext fun i => Fin.ext rfl⟩
+    · rintro ⟨f, rfl⟩ i
+      exact (f i).isLt
+  have hZ_card : Z.card = 7 ^ n := by
+    rw [hZ_eq, Finset.card_image_of_injective]
+    · simp
+    · intro f g hfg
+      ext i
+      exact congrArg (fun h => (h i).val) hfg
+  have hpart : (Finset.univ.filter fun u : Fin n → Fin m => ∃ i : Fin n, d (u i) ≠ 0).card + Z.card =
+      (Finset.univ : Finset (Fin n → Fin m)).card := by
+    dsimp [Z]
+    simpa [not_exists] using Finset.card_filter_add_card_filter_not
+      (s := (Finset.univ : Finset (Fin n → Fin m))) (p := fun u => ∃ i : Fin n, d (u i) ≠ 0)
+  rw [hZ_card] at hpart
+  simpa using hpart
+
 theorem OMA.solution : type_of% @OMA.S_oeis_a178351.main := by
   classical
   intro n
@@ -926,74 +915,14 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a178351.main := by
   let W6 : Finset (Fin n → Fin 9) :=
     Finset.univ.filter fun u => ∃ i : Fin n, d6 (u i) ≠ 0
   have hW4_card : W4.card + 7 ^ n = 13 ^ n := by
-    let Z4 : Finset (Fin n → Fin 13) := Finset.univ.filter fun u => ∀ i : Fin n, d4 (u i) = 0
-    have hZ4_eq : Z4 = (Finset.univ : Finset (Fin n → Fin 7)).image
-        (fun f i => ⟨(f i).val, by omega⟩) := by
-      ext u
-      simp only [Z4, Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_image, d4_zero_iff]
-      constructor
-      · intro hu
-        refine ⟨fun i => ⟨(u i).val, hu i⟩, funext fun i => Fin.ext rfl⟩
-      · rintro ⟨f, rfl⟩ i
-        exact (f i).isLt
-    have hZ4_card : Z4.card = 7 ^ n := by
-      rw [hZ4_eq, Finset.card_image_of_injective]
-      · simp
-      · intro f g hfg
-        ext i
-        exact congrArg (fun h => (h i).val) hfg
-    have hpart : W4.card + Z4.card = (Finset.univ : Finset (Fin n → Fin 13)).card := by
-      dsimp [W4, Z4]
-      simpa [not_exists] using Finset.card_filter_add_card_filter_not
-        (s := (Finset.univ : Finset (Fin n → Fin 13))) (p := fun u => ∃ i : Fin n, d4 (u i) ≠ 0)
-    rw [hZ4_card] at hpart
-    simpa using hpart
+    dsimp [W4]
+    exact card_filter_exists_d_ne (by norm_num) d4 d4_zero_iff n
   have hW5_card : W5.card + 7 ^ n = 11 ^ n := by
-    let Z5 : Finset (Fin n → Fin 11) := Finset.univ.filter fun u => ∀ i : Fin n, d5 (u i) = 0
-    have hZ5_eq : Z5 = (Finset.univ : Finset (Fin n → Fin 7)).image
-        (fun f i => ⟨(f i).val, by omega⟩) := by
-      ext u
-      simp only [Z5, Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_image, d5_zero_iff]
-      constructor
-      · intro hu
-        refine ⟨fun i => ⟨(u i).val, hu i⟩, funext fun i => Fin.ext rfl⟩
-      · rintro ⟨f, rfl⟩ i
-        exact (f i).isLt
-    have hZ5_card : Z5.card = 7 ^ n := by
-      rw [hZ5_eq, Finset.card_image_of_injective]
-      · simp
-      · intro f g hfg
-        ext i
-        exact congrArg (fun h => (h i).val) hfg
-    have hpart : W5.card + Z5.card = (Finset.univ : Finset (Fin n → Fin 11)).card := by
-      dsimp [W5, Z5]
-      simpa [not_exists] using Finset.card_filter_add_card_filter_not
-        (s := (Finset.univ : Finset (Fin n → Fin 11))) (p := fun u => ∃ i : Fin n, d5 (u i) ≠ 0)
-    rw [hZ5_card] at hpart
-    simpa using hpart
+    dsimp [W5]
+    exact card_filter_exists_d_ne (by norm_num) d5 d5_zero_iff n
   have hW6_card : W6.card + 7 ^ n = 9 ^ n := by
-    let Z6 : Finset (Fin n → Fin 9) := Finset.univ.filter fun u => ∀ i : Fin n, d6 (u i) = 0
-    have hZ6_eq : Z6 = (Finset.univ : Finset (Fin n → Fin 7)).image
-        (fun f i => ⟨(f i).val, by omega⟩) := by
-      ext u
-      simp only [Z6, Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_image, d6_zero_iff]
-      constructor
-      · intro hu
-        refine ⟨fun i => ⟨(u i).val, hu i⟩, funext fun i => Fin.ext rfl⟩
-      · rintro ⟨f, rfl⟩ i
-        exact (f i).isLt
-    have hZ6_card : Z6.card = 7 ^ n := by
-      rw [hZ6_eq, Finset.card_image_of_injective]
-      · simp
-      · intro f g hfg
-        ext i
-        exact congrArg (fun h => (h i).val) hfg
-    have hpart : W6.card + Z6.card = (Finset.univ : Finset (Fin n → Fin 9)).card := by
-      dsimp [W6, Z6]
-      simpa [not_exists] using Finset.card_filter_add_card_filter_not
-        (s := (Finset.univ : Finset (Fin n → Fin 9))) (p := fun u => ∃ i : Fin n, d6 (u i) ≠ 0)
-    rw [hZ6_card] at hpart
-    simpa using hpart
+    dsimp [W6]
+    exact card_filter_exists_d_ne (by norm_num) d6 d6_zero_iff n
   let W : Finset ((Fin n → Fin 13) ⊕ ((Fin n → Fin 11) × Fin 4) ⊕ ((Fin n → Fin 9) × Fin 10)) :=
     W4.disjSum ((W5 ×ˢ (Finset.univ : Finset (Fin 4))).disjSum
       (W6 ×ˢ (Finset.univ : Finset (Fin 10))))

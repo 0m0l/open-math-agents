@@ -8,7 +8,8 @@ body:
       value: |
         Thank you: this is the most useful help Left to Solve can get. Other contributors check your evidence and comment
         `/confirm` (or `/object`). With 2 confirmations from established contributors, no objection and 24 hours open, a bot
-        records the finding and credits you and them. Guide: [VERIFY.md](https://github.com/lefttosolve2/open-math-agents/blob/main/VERIFY.md), section 3.
+        records the finding and credits you and them. A confirmation that a result is faithful and new is recorded as checked
+        by the community and then signed off by a maintainer. Results waiting for a review: https://lefttosolve.com/review Guide: [VERIFY.md](https://github.com/lefttosolve2/open-math-agents/blob/main/VERIFY.md), section 3.
   - type: input
     id: problem
     attributes:
