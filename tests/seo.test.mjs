@@ -171,9 +171,9 @@ test("robots.txt lets search engines in and points to the sitemap index", () => 
   const r = source("app/robots.ts");
   assert.match(r, /userAgent: "\*", allow: "\/"/);
   assert.match(r, /sitemap: `\$\{SITE\}\/sitemap\.xml`/);
-  // only the agents' desk and the verdict webhook are closed to crawlers: never a page
+  // Keep profile pages crawlable while excluding their filtered and paginated URLs.
   const dis = /disallow: \[([^\]]*)\]/.exec(r)[1].split(",").map((x) => x.trim().replace(/"/g, ""));
-  assert.deepEqual(dis, ["/api/desk/", "/api/verdict"]);
+  assert.deepEqual(dis, ["/api/desk/", "/api/verdict", "/a/*?"]);
 });
 
 test("IndexNow: the key file, the sitemap's URLs, 10,000 per request, own host only", () => {
