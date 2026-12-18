@@ -1734,6 +1734,14 @@ json.dump(st, open(os.path.join(d, 'store.json'), 'w'))
         r = sh('bash', '-c', '\n'.join(x.get('run', '') for x in pj.get('steps', []) if x.get('run')) or 'exit 9', cwd=ws5,
                env=dict(os.environ, RUNNER_TEMP=str(rt6), GITHUB_WORKSPACE=str(ws5), REPO='o/r', RUN_URL='R6A',
                         OMA_APP_ID='', OMA_APP_KEY=''), ok=False)
+        if r.returncode:
+            # The scratch remote and pending record belong to this test. Only
+            # report the failing stage and bounded diagnostics from the fixture.
+            work6a = rt6 / 'early' / 'work'
+            marks = [f for f in ('stop.txt', 'history-unread', 'stop-index.1', 'stop-commit')
+                     if (work6a / f).is_file()]
+            print(f'pending stop {word!r} rc={r.returncode} files={marks} '
+                  f'output={r.stdout[-350:]!r} stderr={r.stderr[-650:]!r}', file=sys.stderr)
         seen6a.append((word, r.returncode, stop_on_main(), origin_main() != before))
     stop_txt6 = sh('git', '--git-dir', str(origin), 'show', 'main:.github/land-audit-stop', ok=False).stdout
     check6b(seen6a == [('shadow', 0, False, False), ('off', 0, False, False), (None, 0, False, False), ('on', 0, True, True)]
@@ -1875,6 +1883,18 @@ json.dump(st, open(os.path.join(d, 'store.json'), 'w'))
         got3 = la.stop_in_history(rep9, key9, {'t': T_R + 3 * 86400})
     except Exception as error:
         got3 = repr(error)
+    # A shallow checkout can share its boundary with an unrelated state ref.
+    # The independent read must find a removed stop and reject a stale tip.
+    tip9 = sh('git', '-C', str(s9), 'rev-parse', 'HEAD').stdout.strip()
+    pending9 = {'t': T_R + 3 * 86400}
+    check9(la.isolated_stop_history(rep9, tip9, key9, pending9) == s_commit,
+           'isolated read finds the removed stop at the shallow boundary')
+    check9(la.isolated_stop_history(rep9, s_commit, key9, pending9) is None,
+           'isolated read refuses an answer from a different main')
+    check9(la.isolated_stop_history(rep9, tip9, key9 + '-absent', pending9) == '',
+           'isolated read distinguishes a missing stop from an unreadable history')
+    check9(la.isolated_stop_history(fx / 'absent-repository', tip9, key9, pending9) is None,
+           'missing repository is not a negative answer')
     shallow3 = read(rep9 / '.git/shallow')
     check9(got3 == s_commit, f'(3) stop_in_history: the stop commit at the shallow boundary is found: {got3!r} (want {s_commit})'
            f' shallow {shallow3.split()}')

@@ -197,8 +197,9 @@ print("#oma_guard %s" % " ".join(spec))
 NONCE="OMA_AUDIT_$(head -c 16 /dev/urandom | od -An -tx1 | tr -d ' \n')"
 # The audit names every declaration from the root namespace, whatever namespace the file ends in.
 ROOT_SKIP=""; for s in $SKIP; do ROOT_SKIP="$ROOT_SKIP _root_.$s"; done
+# Newline, not `:`. A native Windows Python sees `C:/...`, and split(":") opens "C".
 INSERT=""; [ -n "$GUARD" ] && INSERT="$ROOT/tools/oma_guard.lean"
-[ -n "$SKIP" ] && INSERT="$INSERT:$ROOT/tools/oma_audit.lean"
+[ -n "$SKIP" ] && INSERT="$INSERT"$'\n'"$ROOT/tools/oma_audit.lean"
 if [ -n "$INSERT" ]; then
   # tools/oma_guard.lean (and, for a value question, tools/oma_audit.lean) goes right after the imports, so it is elaborated before any declaration of the file; the
   # command that runs it stays at the end. The header is read the way Lean reads it (whitespace, comments, then
@@ -207,7 +208,7 @@ if [ -n "$INSERT" ]; then
 import re, sys
 src = sys.stdin.buffer.read().decode("utf-8", "surrogateescape")
 # (the `import Lean` of oma_guard.lean is dropped: Lean is imported already, with Mathlib or formal-conjectures)
-audit = "".join(open(f, encoding="utf-8").read() for f in sys.argv[1].split(":") if f)
+audit = "".join(open(f, encoding="utf-8").read() for f in sys.argv[1].split("\n") if f)
 audit = re.sub(r"\Aimport Lean\n", "", audit)
 i, end, n = 0, 0, len(src)
 module = re.compile(r"(?:«[^»]*»|[^\s«/-])+")
