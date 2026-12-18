@@ -149,7 +149,15 @@ if [ "$MODULE" != "Mathlib" ]; then
   # minutes when formal-conjectures' libraries come prebuilt, as in CI). 20 minutes, so that with the 30 for the
   # submission itself a check ends with a verdict inside its job's 60-minute limit.
   lap build
-  LOG="$(timeout -k 10 1200 lake build "$MODULE" 2>&1)" || { emit fault "could not build imported module $MODULE" "$LOG"; exit 2; }
+  # Keep timeout's monitored process alive through escalation if Lake exits on
+  # TERM while a child still holds the build pipe open. Healthy builds exit with
+  # Lake's status; the sleep runs only after TERM.
+  LOG="$(timeout -k 10 1200 bash -c '
+    on_term() { trap "" TERM; sleep 11; }
+    trap on_term TERM
+    lake build "$1" &
+    wait "$!"
+  ' lake-build "$MODULE" 2>&1)" || { emit fault "could not build imported module $MODULE" "$LOG"; exit 2; }
 fi
 lap lean
 SUB="OMASubmission_$$.lean"

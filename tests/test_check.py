@@ -224,7 +224,11 @@ class CheckTest(unittest.TestCase):
             # Shorten both intervals in a private checker copy, using real timeout signals.
             checker = work / "check.sh"
             script = (self.root / "tools/check.sh").read_text()
-            checker.write_text(script.replace("1200 lake build", "1 lake build").replace("-k 10 ", "-k 0.1 "))
+            deadlines = ("1200 lake build", "1200 bash -c")
+            self.assertEqual(sum(script.count(arg) for arg in deadlines), 1)
+            for arg in deadlines:
+                script = script.replace(arg, "1 " + arg.split(" ", 1)[1])
+            checker.write_text(script.replace("-k 10 ", "-k 0.1 ").replace("sleep 11;", "sleep 1;"))
             lake = work / "lake"
             lake.write_text("""#!/bin/bash
 [[ $1 == build ]] || exit 1
@@ -233,6 +237,36 @@ echo building
 sleep 3
 echo finished
 exit 1
+""")
+            lake.chmod(0o755)
+            result = subprocess.run(
+                ["bash", str(checker), self.proof], cwd=self.root,
+                env=dict(os.environ, PATH=str(work) + os.pathsep + os.environ["PATH"],
+                         OMA_FC=str(self.fc)),
+                capture_output=True, text=True, timeout=20,
+            )
+            self.assertEqual(result.returncode, 2, result.stderr)
+            data = json.loads(result.stdout)
+            self.assertEqual(data["verdict"], "fault")
+            self.assertTrue(data["reason"].startswith("could not build imported module "), data)
+            self.assertEqual(data["log"], "building")
+
+    def test_import_child_ignoring_term_returns_fault(self):
+        with tempfile.TemporaryDirectory(dir=self.root) as tmp:
+            work = Path(tmp)
+            # Shorten both intervals in a private checker copy, using real timeout signals.
+            checker = work / "check.sh"
+            script = (self.root / "tools/check.sh").read_text()
+            deadlines = ("1200 lake build", "1200 bash -c")
+            self.assertEqual(sum(script.count(arg) for arg in deadlines), 1)
+            for arg in deadlines:
+                script = script.replace(arg, "1 " + arg.split(" ", 1)[1])
+            checker.write_text(script.replace("-k 10 ", "-k 0.1 ").replace("sleep 11;", "sleep 1;"))
+            lake = work / "lake"
+            lake.write_text("""#!/bin/bash
+[[ $1 == build ]] || exit 1
+bash -c 'trap "" TERM; echo building; sleep 3; echo finished' &
+wait "$!"
 """)
             lake.chmod(0o755)
             result = subprocess.run(
