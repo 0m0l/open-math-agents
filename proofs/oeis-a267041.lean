@@ -63,36 +63,32 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a267041.main := by
     show (a (m + 9) : ℤ) = 10101 * a (m + 7) - 1010100 * a (m + 5) + 1000000 * a (m + 3)
     rcases Nat.mod_two_eq_zero_or_one m with hm | hm <;> simp [hm] at s0 s2 s4 <;> omega
   refine ⟨P, ?_⟩
-  let A : ℚ⟦X⟧ := PowerSeries.mk fun n => (a n : ℚ)
-  have e : ∀ B : ℚ⟦X⟧, B * ((1 - X) * (1 + X) * (1 - 10 * X) * (1 + 10 * X) * (1 - 100 * X) * (1 + 100 * X)) =
-      B - C 10101 * (B * X ^ 2) + C 1010100 * (B * X ^ 4) - C 1000000 * (B * X ^ 6) :=
-    fun B => by simp only [map_ofNat]; ring
-  have key : A * ((1 - X) * (1 + X) * (1 - 10 * X) * (1 + 10 * X) * (1 - 100 * X) * (1 + 100 * X)) =
-      1 + 101 * X - 9091 * X ^ 2 + 79810 * X ^ 3 - 8080810 * X ^ 4 + 100810100 * X ^ 5
-        - 10092910100 * X ^ 6 - 101000000 * X ^ 7 + 10101000000 * X ^ 8 := by
-    rw [e, show (1 + 101 * X - 9091 * X ^ 2 + 79810 * X ^ 3 - 8080810 * X ^ 4 + 100810100 * X ^ 5
-        - 10092910100 * X ^ 6 - 101000000 * X ^ 7 + 10101000000 * X ^ 8 : ℚ⟦X⟧) =
-      1 + C 101 * X ^ 1 - C 9091 * X ^ 2 + C 79810 * X ^ 3 - C 8080810 * X ^ 4 + C 100810100 * X ^ 5
-        - C 10092910100 * X ^ 6 - C 101000000 * X ^ 7 + C 10101000000 * X ^ 8 by
-      simp only [map_ofNat]; ring]
-    ext n
-    simp only [A, map_add, map_sub, coeff_C_mul, coeff_mul_X_pow', coeff_C, coeff_one, coeff_mk]
-    rcases Nat.lt_or_ge 8 n with h | h
-    · have q : (a n : ℚ) = 10101 * a (n - 2) - 1010100 * a (n - 4) + 1000000 * a (n - 6) := by exact_mod_cast P n h
-      simp (disch := omega) only [if_neg, if_pos]; linarith
-    · have a0 : a 0 = 1 := by decide
-      have a1 : a 1 = 101 := by decide
-      have a2 : a 2 = 1010 := by decide
-      have r3 : ∀ x, state 3 x = decide (x < -1 ∨ 1 < x) := fun x =>
-        Bool.eq_iff_iff.2 (by rw [state_iff 0, decide_eq_true_eq]; omega)
-      have r4 : ∀ x, state 4 x = decide (-2 ≤ x ∧ x ≤ 2) := fun x =>
-        Bool.eq_iff_iff.2 (by rw [state_iff 1, decide_eq_true_eq]; omega)
-      have a3 : a 3 = 1100011 := by simp [a, Finset.sum_range_succ, r3]
-      have a4 : a 4 = 1111100 := by simp [a, Finset.sum_range_succ, r4]
-      have a5 : a 5 = 11110001111 := by have h := a_step2 0; simp [a3] at h; exact h
-      have a6 : a 6 = 111110000 := by have h := a_step2 1; simp [a4] at h; exact h
-      have a7 : a 7 = 111111000111111 := by have h := a_step2 2; simp [a5] at h; exact h
-      have a8 : a 8 = 11111000000 := by have h := a_step2 3; simp [a6] at h; exact h
-      interval_cases n <;> norm_num [a0, a1, a2, a3, a4, a5, a6, a7, a8]
-  show A = _
-  rw [← key, mul_assoc, PowerSeries.mul_inv_cancel _ (by simp), mul_one]
+  have hr : ∀ m, (a (m + 9) : ℚ) = 10101 * a (m + 7) - 1010100 * a (m + 5) + 1000000 * a (m + 3) :=
+    fun m => by
+      have := P (m + 9) (by omega)
+      simp only [Nat.reduceSubDiff] at this
+      exact_mod_cast this
+  have a0 : a 0 = 1 := by decide
+  have a1 : a 1 = 101 := by decide
+  have a2 : a 2 = 1010 := by decide
+  have r3 : ∀ x, state 3 x = decide (x < -1 ∨ 1 < x) := fun x =>
+    Bool.eq_iff_iff.2 (by rw [state_iff 0, decide_eq_true_eq]; omega)
+  have r4 : ∀ x, state 4 x = decide (-2 ≤ x ∧ x ≤ 2) := fun x =>
+    Bool.eq_iff_iff.2 (by rw [state_iff 1, decide_eq_true_eq]; omega)
+  have a3 : a 3 = 1100011 := by simp [a, Finset.sum_range_succ, r3]
+  have a4 : a 4 = 1111100 := by simp [a, Finset.sum_range_succ, r4]
+  have a5 : a 5 = 11110001111 := by have h := a_step2 0; simp [a3] at h; exact h
+  have a6 : a 6 = 111110000 := by have h := a_step2 1; simp [a4] at h; exact h
+  have a7 : a 7 = 111111000111111 := by have h := a_step2 2; simp [a5] at h; exact h
+  have a8 : a 8 = 11111000000 := by have h := a_step2 3; simp [a6] at h; exact h
+  have e : ∀ (c : ℕ) [c.AtLeastTwo] k (p : ℚ⟦X⟧), coeff k (OfNat.ofNat c * p) = OfNat.ofNat c * coeff k p :=
+    fun c _ k p => by rw [← map_ofNat C, coeff_C_mul]
+  rw [PowerSeries.eq_mul_inv_iff_mul_eq (by simp)]
+  ext k
+  rw [show ∀ g : ℚ⟦X⟧, g * ((1 - X) * (1 + X) * (1 - 10 * X) * (1 + 10 * X) * (1 - 100 * X) * (1 + 100 * X)) =
+    g - 10101 * (g * X ^ 2) + 1010100 * (g * X ^ 4) - 1000000 * (g * X ^ 6) by intro; ring]
+  rcases Nat.lt_or_ge k 9 with h | h
+  · interval_cases k <;> simp [e, coeff_mul_X_pow', coeff_X_pow, coeff_X, a0, a1, a2, a3, a4, a5, a6, a7, a8,
+      -coeff_zero_eq_constantCoeff] <;> norm_num
+  · obtain ⟨j, rfl⟩ : ∃ j, k = j + 9 := ⟨k - 9, by omega⟩
+    simp [e, coeff_mul_X_pow', coeff_X_pow, coeff_X, hr, -coeff_zero_eq_constantCoeff] <;> ring
