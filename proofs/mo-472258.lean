@@ -1,4 +1,16 @@
 import OMAStatements.S_mo_472258
+open Bool renaming and_eq_true → 𝓃,and_eq_true_iff → 𝓿,not → 𝔞,and → 𝔟,or_eq_true → 𝕭,or_assoc → 𝕮,not_eq_true' → 𝕯,false_eq_true → 𝕰,eq_iff_iff → 𝕱,and_assoc → 𝕲
+open Complex renaming mul_re → 𝓬,mul_im → 𝓭,mk → 𝓽,ext_iff → 𝔅,add_re → 𝔈,add_im → 𝔉,sub_re → 𝔵,sub_im → 𝔶,sq_norm → 𝔷,ratCast_re → 𝔸,ratCast_im → 𝔹,norm_le_abs_re_add_abs_im → 𝔾,normSq_apply → 𝕀,ext → 𝕁
+open Finset renaming range → 𝒢,mem_range → 𝒳,sum_range_succ → 𝓊,sum_congr → 𝓍,prod_congr → 𝓧,mem_filter → 𝓨,abs_sum_le_sum_abs → 𝓰,mul_prod_erase → 𝓸,sum_le_sum → 𝔂,sum_mul → 𝔏,mul_sum → 𝔐,sum_sub_distrib → 𝕂,sum_range_succ' → 𝕃,sum_range_add → 𝕄,sum_ite_eq → 𝕆,sum_eq_zero → 𝕊,sum_eq_single → 𝕌,sum_add_distrib → 𝕍,range_mono → 𝕎,prod_subset → 𝕏,prod_mul_distrib → 𝕐,prod_eq_zero → 𝕒,prod_eq_single → 𝕓,prod_eq_one → 𝕔,mem_erase → 𝕕,card_range → 𝕖,card_filter_add_card_filter_not → 𝕗
+open Function renaming update_of_ne → 𝒩,update → 𝒲,iterate_succ_apply' → 𝒿,update_self → 𝓒,comp_def → 𝔳,Injective → 𝔴
+open Int renaming castRingHom → 𝒵,cast_injective → 𝓑,natAbs_mul → 𝔓
+open List renaming mem_filter → 𝒜,getD_eq_getElem → 𝒞,range → 𝒥,mem_append → 𝒦,getElem_mem → 𝒪,length_append → 𝒬,mem_singleton → 𝒯,mem_map → 𝒰,mem_cons → 𝒱,mem_append_left → 𝒴,mem_flatMap → 𝒶,mem_cons_self → 𝒷,not_mem_nil → 𝒸,getD_eq_getElem?_getD → 𝒹,map_cons → 𝒻,mem_cons_of_mem → 𝒽,getD_eq_default → 𝒾,getElem_of_mem → 𝓀,flatMap_singleton → 𝓁,sum_cons → 𝓂,mem_append_right → 𝓅,pairwise_iff_getElem → 𝓆,flatMap_append → 𝓇,mem_range → 𝓈,getElem_map → 𝓉,filter_cons → 𝓎,all_eq_true → 𝓏,range_succ → 𝓐,length_cons → 𝓓,any_eq_true → 𝓔,foldl_cons → 𝓖,pairwise_cons → 𝓗,getElem_append_right → 𝓚,length_singleton → 𝓠,length_filter_le → 𝓢,pairwise_append → 𝓥,length_map → 𝓯,length_eq_zero_iff → 𝓷,findIdx_lt_length → 𝓺,filter_eq_nil_iff → 𝓻,ne_nil_of_mem → 𝔄,filter_congr → 𝔇,mem_flatten → 𝔎,sum_append → 𝔑,map_append → 𝔒,length → 𝔙,map → 𝔜,tail_cons → 𝕘,sum_nil → 𝕙,pairwise_singleton → 𝕚,pairwise_lt_range → 𝕛,map_nil → 𝕜,headD_cons → 𝕝,getElem_range → 𝕞,getElem_append_left → 𝕟,getElem?_map → 𝕠,getElem?_eq_none → 𝕡,getD_cons_zero → 𝕢,foldr_nil → 𝕣,foldr_map → 𝕤,foldr_cons → 𝕥,flatMap_cons → 𝕦,findIdx_getElem → 𝕧,filter_eq_self → 𝕨,filterMap_cons → 𝕩,ext_getElem → 𝕪,any_cons → 𝕫,all_cons → 𝕬
+open List.Pairwise renaming nil → 𝓱,filter → 𝔚
+open Nat renaming lt_succ_of_le → 𝓋,pair → 𝓘,cast_injective → 𝓙,lt_succ_self → 𝓛,sub_self → 𝓪,cast_ne_zero → 𝓫,zero_le → 𝓮,le_of_dvd → 𝓴,find_spec → 𝓵,cast_mul → 𝓼,add_lt_add_right → 𝔀,add_le_add_right → 𝔁,succ_le_of_lt → 𝔊,le_of_lt_succ → 𝔍,cast_zero → 𝔔,succ_pos → 𝔖,find_min → 𝔗,cast_one → 𝔘,mul_pos → 𝔛,find → 𝔲
+open Polynomial renaming map_mul → 𝓜,C → 𝓣,eval_map → 𝓲,funext → 𝓶,aeval → 𝓹,X → 𝔃,map_map → 𝔡,map_injective → 𝔢,map_C → 𝔣,isPrimitive_iff_isUnit_of_C_dvd → 𝔤,finsetSum_coeff → 𝔥,eval_zero → 𝔦,eval_pow → 𝔧,eval_mul → 𝔨,eval_finsetSum → 𝔩,eval_X → 𝔪,eval_C → 𝔫,eq_of_degrees_lt_of_eval_index_eq → 𝔬,coeff_zero → 𝔭,coeff_X_pow → 𝔮,coeff_C_mul → 𝔯,aeval_X → 𝔰,aeval_C → 𝔱
+open Rat renaming castHom → 𝓦
+open Real renaming dist_eq → 𝓩
+
 
 /-!
 # Effective square roots in the polynomial-and-disk representation
@@ -40,7 +52,7 @@ lemma primrec_list_filter {α β : Type*} [Primcodable α] [Primcodable β]
   induction f a with
   | nil => rfl
   | cons b l ih =>
-    simp only [List.filterMap_cons, List.filter_cons]
+    simp only [𝕩                  , 𝓎               ]
     cases p a b <;> simp [ih]
 
 lemma primrec_list_any {α β : Type*} [Primcodable α] [Primcodable β]
@@ -61,7 +73,7 @@ lemma primrec_list_any {α β : Type*} [Primcodable α] [Primcodable β]
     | nil => intro init; simp
     | cons b t ih =>
       intro init
-      simp only [List.foldl_cons, List.any_cons, ih, Bool.or_assoc]
+      simp only [𝓖              , 𝕫            , ih, 𝕮            ]
   simpa using key (f a) false
 
 lemma primrec_list_all {α β : Type*} [Primcodable α] [Primcodable β]
@@ -82,7 +94,7 @@ lemma primrec_list_all {α β : Type*} [Primcodable α] [Primcodable β]
     | nil => intro init; simp
     | cons b t ih =>
       intro init
-      simp only [List.foldl_cons, List.all_cons, ih, Bool.and_assoc]
+      simp only [𝓖              , 𝕬            , ih, 𝕲             ]
   simpa using key (f a) true
 
 lemma primrec_iterate {α β : Type*} [Primcodable α] [Primcodable β]
@@ -96,10 +108,10 @@ lemma primrec_iterate {α β : Type*} [Primcodable α] [Primcodable β]
   induction k with
   | zero => rfl
   | succ k ih =>
-    simp only [Function.iterate_succ_apply', ← ih]
+    simp only [𝒿                           , ← ih]
 
-lemma primrec_bool_not : Primrec Bool.not := Primrec.dom_bool Bool.not
-lemma primrec_bool_and : Primrec₂ Bool.and := Primrec.dom_bool₂ Bool.and
+lemma primrec_bool_not : Primrec 𝔞        := Primrec.dom_bool 𝔞       
+lemma primrec_bool_and : Primrec₂ 𝔟        := Primrec.dom_bool₂ 𝔟       
 lemma primrec_bool_or : Primrec₂ Bool.or := Primrec.dom_bool₂ Bool.or
 
 lemma primrec_list_headD {α : Type*} [Primcodable α] (d : α) :
@@ -234,7 +246,7 @@ lemma signZ_eq_realSign (z : IntPair) : signZ z = realSign (evalZ z) := by
   by_cases h1 : z.1 = z.2
   · simp [h1]
   · have h1r : (z.1 : ℝ) - (z.2 : ℝ) ≠ 0 := by
-      intro h; apply h1; exact Nat.cast_injective (sub_eq_zero.mp h)
+      intro h; apply h1; exact 𝓙                  (sub_eq_zero.mp h)
     by_cases h2 : z.2 < z.1
     · have h2r : (0 : ℝ) < (z.1 : ℝ) - (z.2 : ℝ) := by
         have : (z.2 : ℝ) < (z.1 : ℝ) := Nat.cast_lt.mpr h2
@@ -250,11 +262,11 @@ lemma signZ_eq_realSign (z : IntPair) : signZ z = realSign (evalZ z) := by
 abbrev MPoly := List (List ℕ × IntPair)
 
 def addExps (e₁ e₂ : List ℕ) : List ℕ :=
-  (List.range (max e₁.length e₂.length)).map fun i => e₁.getD i 0 + e₂.getD i 0
+  (𝒥          (max e₁.length e₂.length)).map fun i => e₁.getD i 0 + e₂.getD i 0
 
 def zeroM : MPoly := []
 def oneM : MPoly := [([], (1, 0))]
-def varM (v : ℕ) : MPoly := [((List.range (v + 1)).map fun i => if i = v then 1 else 0, (1, 0))]
+def varM (v : ℕ) : MPoly := [((𝒥          (v + 1)).map fun i => if i = v then 1 else 0, (1, 0))]
 def addM (p q : MPoly) : MPoly := p ++ q
 def negM (p : MPoly) : MPoly := p.map fun t => (t.1, negZ t.2)
 def subM (p q : MPoly) : MPoly := addM p (negM q)
@@ -280,7 +292,7 @@ lemma primrec_addExps : Primrec₂ addExps := by
 
 lemma primrec_varM : Primrec varM := by
   unfold varM
-  have h1 : Primrec fun v : ℕ => (List.range (v + 1)).map (fun i => if i = v then 1 else 0) :=
+  have h1 : Primrec fun v : ℕ => (𝒥          (v + 1)).map (fun i => if i = v then 1 else 0) :=
     Primrec.list_map (Primrec.list_range.comp (Primrec.nat_add.comp Primrec.id (Primrec.const 1)))
       (Primrec.ite (Primrec.eq.comp Primrec.snd Primrec.fst) (Primrec.const 1)
         (Primrec.const 0)).to₂
@@ -332,7 +344,7 @@ lemma primrec_evalZeroSign : Primrec evalZeroSign :=
   primrec_signZ.comp primrec_evalZeroZ
 
 noncomputable def evalMon (e : List ℕ) (ρ : ℕ → ℝ) : ℝ :=
-  ∏ i ∈ Finset.range e.length, (ρ i) ^ (e.getD i 0)
+  ∏ i ∈ 𝒢            e.length, (ρ i) ^ (e.getD i 0)
 
 noncomputable def evalM (p : MPoly) (ρ : ℕ → ℝ) : ℝ :=
   (p.map fun t => evalZ t.2 * evalMon t.1 ρ).sum
@@ -344,13 +356,13 @@ noncomputable def evalM (p : MPoly) (ρ : ℕ → ℝ) : ℝ :=
   simp [evalM, oneM, evalZ, evalMon]
 
 lemma evalMon_eq_range (e : List ℕ) (ρ : ℕ → ℝ) {M : ℕ} (hM : e.length ≤ M) :
-    evalMon e ρ = ∏ i ∈ Finset.range M, (ρ i) ^ (e.getD i 0) := by
+    evalMon e ρ = ∏ i ∈ 𝒢            M, (ρ i) ^ (e.getD i 0) := by
   unfold evalMon
-  apply Finset.prod_subset (Finset.range_mono hM)
+  apply 𝕏                  (𝕎                 hM)
   intro i _ hi
-  simp only [Finset.mem_range, not_lt] at hi
+  simp only [𝒳               , not_lt] at hi
   have hget : e.getD i 0 = 0 := by
-    simp [List.getD_eq_getElem?_getD, List.getElem?_eq_none hi]
+    simp [𝒹                         , 𝕡                     hi]
   rw [hget, pow_zero]
 
 lemma evalMon_addExps (e₁ e₂ : List ℕ) (ρ : ℕ → ℝ) :
@@ -358,42 +370,42 @@ lemma evalMon_addExps (e₁ e₂ : List ℕ) (ρ : ℕ → ℝ) :
   set M := max e₁.length e₂.length
   have hlen : (addExps e₁ e₂).length = M := by simp [addExps, M]
   rw [evalMon_eq_range e₁ ρ (le_max_left _ _), evalMon_eq_range e₂ ρ (le_max_right _ _),
-    ← Finset.prod_mul_distrib]
+    ← 𝕐                      ]
   unfold evalMon
   rw [hlen]
-  apply Finset.prod_congr rfl
+  apply 𝓧                 rfl
   intro i hi
-  rw [Finset.mem_range] at hi
+  rw [𝒳               ] at hi
   have hget : (addExps e₁ e₂).getD i 0 = e₁.getD i 0 + e₂.getD i 0 := by
-    simp [addExps, List.getD_eq_getElem?_getD, hi, M]
+    simp [addExps, 𝒹                         , hi, M]
   rw [hget, pow_add]
 
 @[simp] lemma evalM_var (v : ℕ) (ρ : ℕ → ℝ) : evalM (varM v) ρ = ρ v := by
-  simp only [evalM, varM, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, add_zero,
-    evalZ, Nat.cast_one, Nat.cast_zero, sub_zero, one_mul]
+  simp only [evalM, varM, 𝒻            , 𝕜           , 𝓂            , 𝕙           , add_zero,
+    evalZ, 𝔘           , 𝔔            , sub_zero, one_mul]
   unfold evalMon
-  have hlen : ((List.range (v + 1)).map fun i => if i = v then 1 else 0).length = v + 1 := by simp
-  rw [hlen, Finset.prod_eq_single v]
-  · have hget : ((List.range (v + 1)).map fun i => if i = v then 1 else 0).getD v 0 = 1 := by
-      simp [List.getD_eq_getElem?_getD]
+  have hlen : ((𝒥          (v + 1)).map fun i => if i = v then 1 else 0).length = v + 1 := by simp
+  rw [hlen, 𝕓                     v]
+  · have hget : ((𝒥          (v + 1)).map fun i => if i = v then 1 else 0).getD v 0 = 1 := by
+      simp [𝒹                         ]
     rw [hget, pow_one]
   · intro i hi hiv
-    rw [Finset.mem_range] at hi
-    have hget : ((List.range (v + 1)).map fun i => if i = v then 1 else 0).getD i 0 = 0 := by
-      simp [List.getD_eq_getElem?_getD, hi, hiv]
+    rw [𝒳               ] at hi
+    have hget : ((𝒥          (v + 1)).map fun i => if i = v then 1 else 0).getD i 0 = 0 := by
+      simp [𝒹                         , hi, hiv]
     rw [hget, pow_zero]
   · intro hv; simp at hv
 
 @[simp] lemma evalM_add (p q : MPoly) (ρ : ℕ → ℝ) :
     evalM (addM p q) ρ = evalM p ρ + evalM q ρ := by
-  simp [evalM, addM, List.map_append, List.sum_append]
+  simp [evalM, addM, 𝔒              , 𝔑              ]
 
 @[simp] lemma evalM_neg (p : MPoly) (ρ : ℕ → ℝ) :
     evalM (negM p) ρ = -evalM p ρ := by
   induction p with
   | nil => simp [evalM, negM]
   | cons t ts ih =>
-    simp only [evalM, negM, List.map_cons, List.sum_cons, evalZ_neg, neg_mul] at ih ⊢
+    simp only [evalM, negM, 𝒻            , 𝓂            , evalZ_neg, neg_mul] at ih ⊢
     linarith
 
 @[simp] lemma evalM_sub (p q : MPoly) (ρ : ℕ → ℝ) :
@@ -405,26 +417,26 @@ lemma evalMon_addExps (e₁ e₂ : List ℕ) (ρ : ℕ → ℝ) :
   induction p with
   | nil => simp [evalM, scaleNatM]
   | cons t ts ih =>
-    simp only [evalM, scaleNatM, List.map_cons, List.sum_cons, evalZ_scaleNat] at ih ⊢
+    simp only [evalM, scaleNatM, 𝒻            , 𝓂            , evalZ_scaleNat] at ih ⊢
     linarith
 
 @[simp] lemma evalM_mul (p q : MPoly) (ρ : ℕ → ℝ) :
     evalM (mulM p q) ρ = evalM p ρ * evalM q ρ := by
   have hsingle : ∀ (t₁ : List ℕ × IntPair) (l : MPoly),
-      (List.map (fun t => evalZ t.2 * evalMon t.1 ρ)
+      (𝔜        (fun t => evalZ t.2 * evalMon t.1 ρ)
         (l.map fun t₂ => (addExps t₁.1 t₂.1, mulZ t₁.2 t₂.2))).sum =
       (evalZ t₁.2 * evalMon t₁.1 ρ) * (l.map fun t => evalZ t.2 * evalMon t.1 ρ).sum := by
     intro t₁ l
     induction l with
     | nil => simp
     | cons t₂ ls ihl =>
-      simp only [List.map_cons, List.sum_cons, evalZ_mul, evalMon_addExps] at ihl ⊢
+      simp only [𝒻            , 𝓂            , evalZ_mul, evalMon_addExps] at ihl ⊢
       rw [ihl]; ring
   induction p with
   | nil => simp [evalM, mulM]
   | cons t₁ ts ih =>
-    simp only [evalM, mulM, List.flatMap_cons, List.map_append, List.sum_append,
-      List.map_cons, List.sum_cons] at ih ⊢
+    simp only [evalM, mulM, 𝕦                , 𝔒              , 𝔑              ,
+      𝒻            , 𝓂            ] at ih ⊢
     rw [ih, hsingle t₁ q]; ring
 
 lemma evalMon_zero (e : List ℕ) :
@@ -432,21 +444,21 @@ lemma evalMon_zero (e : List ℕ) :
   unfold evalMon
   by_cases hall : e.all (fun x => x == 0) = true
   · rw [if_pos hall]
-    apply Finset.prod_eq_one
+    apply 𝕔                 
     intro i hi
-    rw [Finset.mem_range] at hi
-    rw [List.all_eq_true] at hall
-    have h0 : e[i] = 0 := beq_iff_eq.mp (hall e[i] (List.getElem_mem hi))
-    have hget : e.getD i 0 = 0 := by simp [List.getD_eq_getElem?_getD, hi, h0]
+    rw [𝒳               ] at hi
+    rw [𝓏               ] at hall
+    have h0 : e[i] = 0 := beq_iff_eq.mp (hall e[i] (𝒪                hi))
+    have hget : e.getD i 0 = 0 := by simp [𝒹                         , hi, h0]
     rw [hget, pow_zero]
   · rw [if_neg hall]
     have hall' : ¬ ∀ x ∈ e, x = 0 := by
-      intro h; apply hall; rw [List.all_eq_true]; intro x hx; exact beq_iff_eq.mpr (h x hx)
+      intro h; apply hall; rw [𝓏               ]; intro x hx; exact beq_iff_eq.mpr (h x hx)
     push Not at hall'
     obtain ⟨x, hx, hne⟩ := hall'
-    obtain ⟨i, hi, rfl⟩ := List.getElem_of_mem hx
-    apply Finset.prod_eq_zero (Finset.mem_range.mpr hi)
-    have hget : e.getD i 0 = e[i] := by simp [List.getD_eq_getElem?_getD, hi]
+    obtain ⟨i, hi, rfl⟩ := 𝓀                   hx
+    apply 𝕒                   (𝒳.mpr                hi)
+    have hget : e.getD i 0 = e[i] := by simp [𝒹                         , hi]
     rw [hget, zero_pow hne]
 
 lemma evalZ_evalZeroZ (p : MPoly) : evalZ (evalZeroZ p) = evalM p (fun _ => 0) := by
@@ -459,7 +471,7 @@ lemma evalZ_evalZeroZ (p : MPoly) : evalZ (evalZeroZ p) = evalM p (fun _ => 0) :
     | nil => intro init; simp [evalM]
     | cons t ts ih =>
       intro init
-      simp only [List.foldl_cons, ih, evalM, List.map_cons, List.sum_cons, evalMon_zero]
+      simp only [𝓖              , ih, evalM, 𝒻            , 𝓂            , evalMon_zero]
       split_ifs
       · simp; ring
       · simp
@@ -474,56 +486,56 @@ def IndepOf (v : ℕ) (p : MPoly) : Prop := ∀ t ∈ p, t.1.getD v 0 = 0
 
 lemma evalMon_update_of_getD_zero {v : ℕ} {e : List ℕ} (he : e.getD v 0 = 0)
     (ρ : ℕ → ℝ) (x : ℝ) :
-    evalMon e (Function.update ρ v x) = evalMon e ρ := by
+    evalMon e (𝒲               ρ v x) = evalMon e ρ := by
   unfold evalMon
-  apply Finset.prod_congr rfl
+  apply 𝓧                 rfl
   intro i _
   by_cases hiv : i = v
   · subst hiv; rw [he, pow_zero, pow_zero]
-  · rw [Function.update_of_ne hiv]
+  · rw [𝒩                     hiv]
 
 lemma evalM_update_of_indepOf {v : ℕ} {p : MPoly} (hp : IndepOf v p) (ρ : ℕ → ℝ) (x : ℝ) :
-    evalM p (Function.update ρ v x) = evalM p ρ := by
+    evalM p (𝒲               ρ v x) = evalM p ρ := by
   induction p with
   | nil => simp [evalM]
   | cons t ts ih =>
-    simp only [evalM, List.map_cons, List.sum_cons] at ih ⊢
-    rw [evalMon_update_of_getD_zero (hp t (List.mem_cons_self ..)),
-      ih (fun s hs => hp s (List.mem_cons_of_mem _ hs))]
+    simp only [evalM, 𝒻            , 𝓂            ] at ih ⊢
+    rw [evalMon_update_of_getD_zero (hp t (𝒷                  ..)),
+      ih (fun s hs => hp s (𝒽                    _ hs))]
 
 lemma indepOf_zero (v : ℕ) : IndepOf v zeroM := by intro t ht; cases ht
 
 lemma indepOf_add {v : ℕ} {p q : MPoly} (hp : IndepOf v p) (hq : IndepOf v q) :
     IndepOf v (addM p q) := by
   intro t ht
-  rcases List.mem_append.mp ht with h | h
+  rcases 𝒦.mp               ht with h | h
   · exact hp t h
   · exact hq t h
 
 lemma indepOf_neg {v : ℕ} {p : MPoly} (hp : IndepOf v p) : IndepOf v (negM p) := by
   intro t ht
-  obtain ⟨s, hs, rfl⟩ := List.mem_map.mp ht
+  obtain ⟨s, hs, rfl⟩ := 𝒰.mp            ht
   exact hp s hs
 
 lemma indepOf_scaleNat {v k : ℕ} {p : MPoly} (hp : IndepOf v p) : IndepOf v (scaleNatM k p) := by
   intro t ht
-  obtain ⟨s, hs, rfl⟩ := List.mem_map.mp ht
+  obtain ⟨s, hs, rfl⟩ := 𝒰.mp            ht
   exact hp s hs
 
 lemma indepOf_mul {v : ℕ} {p q : MPoly} (hp : IndepOf v p) (hq : IndepOf v q) :
     IndepOf v (mulM p q) := by
   intro t ht
-  obtain ⟨t₁, ht₁, ht'⟩ := List.mem_flatMap.mp ht
-  obtain ⟨t₂, ht₂, rfl⟩ := List.mem_map.mp ht'
+  obtain ⟨t₁, ht₁, ht'⟩ := 𝒶.mp                ht
+  obtain ⟨t₂, ht₂, rfl⟩ := 𝒰.mp            ht'
   dsimp only
   have h1 : t₁.1.getD v 0 = 0 := hp t₁ ht₁
   have h2 : t₂.1.getD v 0 = 0 := hq t₂ ht₂
   unfold addExps
   by_cases hv : v < max t₁.1.length t₂.1.length
-  · rw [List.getD_eq_getElem _ _ (by simp [hv])]
-    simp only [List.getElem_map, List.getElem_range]
+  · rw [𝒞                    _ _ (by simp [hv])]
+    simp only [𝓉               , 𝕞                 ]
     rw [h1, h2]
-  · rw [List.getD_eq_default _ _ (by simp; omega)]
+  · rw [𝒾                    _ _ (by simp; omega)]
 
 abbrev UPoly := List MPoly
 
@@ -533,16 +545,16 @@ def degAt (v : ℕ) (p : MPoly) : ℕ :=
   p.foldl (fun acc t => max acc (t.1.getD v 0)) 0
 
 def zeroAt (v : ℕ) (e : List ℕ) : List ℕ :=
-  (List.range e.length).map fun i => if i = v then 0 else e.getD i 0
+  (𝒥          e.length).map fun i => if i = v then 0 else e.getD i 0
 
 def toUPoly (v : ℕ) (p : MPoly) : UPoly :=
-  (List.range (degAt v p + 1)).map fun d =>
+  (𝒥          (degAt v p + 1)).map fun d =>
     (p.filter fun t => t.1.getD v 0 == d).map fun t => (zeroAt v t.1, t.2)
 
 def lcU (u : UPoly) : MPoly := u.getD (u.length - 1) []
-def redU (u : UPoly) : UPoly := (List.range (u.length - 1)).map fun i => u.getD i []
+def redU (u : UPoly) : UPoly := (𝒥          (u.length - 1)).map fun i => u.getD i []
 def derivU (u : UPoly) : UPoly :=
-  (List.range (u.length - 1)).map fun i => scaleNatM (i + 1) (u.getD (i + 1) [])
+  (𝒥          (u.length - 1)).map fun i => scaleNatM (i + 1) (u.getD (i + 1) [])
 
 def premStep (p q : UPoly) : UPoly :=
   let a := lcU p
@@ -550,7 +562,7 @@ def premStep (p q : UPoly) : UPoly :=
   let b2 := mulM b b
   let ba := mulM b a
   let sh := p.length - q.length
-  (List.range (p.length - 1)).map fun i =>
+  (𝒥          (p.length - 1)).map fun i =>
     addM (mulM b2 (p.getD i []))
       (negM (if i < sh then [] else mulM ba (q.getD (i - sh) [])))
 
@@ -654,7 +666,7 @@ lemma primrec_prem2 : Primrec₂ prem2 := by
     (primrec_premStep.comp Primrec.snd (Primrec.snd.comp Primrec.fst)).to₂).to₂
 
 noncomputable def evalU (u : UPoly) (ρ : ℕ → ℝ) (x : ℝ) : ℝ :=
-  ∑ i ∈ Finset.range u.length, evalM (u.getD i []) ρ * x ^ i
+  ∑ i ∈ 𝒢            u.length, evalM (u.getD i []) ρ * x ^ i
 
 lemma degAt_ge {v : ℕ} {p : MPoly} {t : List ℕ × IntPair} (ht : t ∈ p) :
     t.1.getD v 0 ≤ degAt v p := by
@@ -670,7 +682,7 @@ lemma degAt_ge {v : ℕ} {p : MPoly} {t : List ℕ × IntPair} (ht : t ∈ p) :
       obtain ⟨h1, h2⟩ := ih (max init (a.1.getD v 0))
       refine ⟨le_trans (le_max_left _ _) h1, ?_⟩
       intro s hs
-      rcases List.mem_cons.mp hs with rfl | hs'
+      rcases 𝒱.mp             hs with rfl | hs'
       · exact le_trans (le_max_right _ _) h1
       · exact h2 s hs'
   exact (key p 0).2 t ht
@@ -679,133 +691,133 @@ lemma getD_zeroAt (v : ℕ) (e : List ℕ) (i : ℕ) :
     (zeroAt v e).getD i 0 = if i = v then 0 else e.getD i 0 := by
   unfold zeroAt
   by_cases hi : i < e.length
-  · rw [List.getD_eq_getElem _ _ (by simp [hi])]
+  · rw [𝒞                    _ _ (by simp [hi])]
     simp [hi]
-  · rw [List.getD_eq_default _ _ (by simp; omega)]
-    rw [List.getD_eq_default e 0 (by omega)]
+  · rw [𝒾                    _ _ (by simp; omega)]
+    rw [𝒾                    e 0 (by omega)]
     split_ifs <;> rfl
 
 lemma evalMon_update_eq_zeroAt (v : ℕ) (e : List ℕ) (ρ : ℕ → ℝ) (x : ℝ) :
-    evalMon e (Function.update ρ v x) = evalMon (zeroAt v e) ρ * x ^ (e.getD v 0) := by
+    evalMon e (𝒲               ρ v x) = evalMon (zeroAt v e) ρ * x ^ (e.getD v 0) := by
   set M := max e.length (v + 1)
   have hze_len : (zeroAt v e).length = e.length := by simp [zeroAt]
   have hle1 : e.length ≤ M := le_max_left _ _
   have hle2 : (zeroAt v e).length ≤ M := by rw [hze_len]; exact hle1
   rw [evalMon_eq_range e _ hle1, evalMon_eq_range (zeroAt v e) ρ hle2]
-  have hvM : v ∈ Finset.range M :=
-    Finset.mem_range.mpr (lt_of_lt_of_le (Nat.lt_succ_self v) (le_max_right _ _))
-  rw [← Finset.mul_prod_erase _ _ hvM, ← Finset.mul_prod_erase _ _ hvM]
-  rw [Function.update_self, getD_zeroAt, if_pos rfl, pow_zero, one_mul, mul_comm (x ^ _)]
+  have hvM : v ∈ 𝒢            M :=
+    𝒳.mpr                (lt_of_lt_of_le (𝓛                v) (le_max_right _ _))
+  rw [← 𝓸                     _ _ hvM, ← 𝓸                     _ _ hvM]
+  rw [𝓒                   , getD_zeroAt, if_pos rfl, pow_zero, one_mul, mul_comm (x ^ _)]
   congr 1
-  apply Finset.prod_congr rfl
+  apply 𝓧                 rfl
   intro i hi
-  have hiv : i ≠ v := (Finset.mem_erase.mp hi).1
-  rw [Function.update_of_ne hiv, getD_zeroAt, if_neg hiv]
+  have hiv : i ≠ v := (𝕕.mp                hi).1
+  rw [𝒩                     hiv, getD_zeroAt, if_neg hiv]
 
 lemma indepOfU_toUPoly (v : ℕ) (p : MPoly) : IndepOfU v (toUPoly v p) := by
   intro c hc
   unfold toUPoly at hc
-  obtain ⟨d, _, rfl⟩ := List.mem_map.mp hc
+  obtain ⟨d, _, rfl⟩ := 𝒰.mp            hc
   intro t ht
-  obtain ⟨s, _, rfl⟩ := List.mem_map.mp ht
+  obtain ⟨s, _, rfl⟩ := 𝒰.mp            ht
   rw [getD_zeroAt, if_pos rfl]
 
 lemma evalU_toUPoly (v : ℕ) (p : MPoly) (ρ : ℕ → ℝ) (x : ℝ) :
-    evalU (toUPoly v p) ρ x = evalM p (Function.update ρ v x) := by
+    evalU (toUPoly v p) ρ x = evalM p (𝒲               ρ v x) := by
   unfold evalU toUPoly
-  have hlen : ((List.range (degAt v p + 1)).map fun d =>
+  have hlen : ((𝒥          (degAt v p + 1)).map fun d =>
       (p.filter fun t => t.1.getD v 0 == d).map fun t => (zeroAt v t.1, t.2)).length =
       degAt v p + 1 := by simp
   rw [hlen]
-  have hterm : ∀ d ∈ Finset.range (degAt v p + 1),
-      evalM (((List.range (degAt v p + 1)).map fun d =>
+  have hterm : ∀ d ∈ 𝒢            (degAt v p + 1),
+      evalM (((𝒥          (degAt v p + 1)).map fun d =>
         (p.filter fun t => t.1.getD v 0 == d).map fun t => (zeroAt v t.1, t.2)).getD d []) ρ * x ^ d =
       ((p.filter fun t => t.1.getD v 0 == d).map
-        fun t => evalZ t.2 * evalMon t.1 (Function.update ρ v x)).sum := by
+        fun t => evalZ t.2 * evalMon t.1 (𝒲               ρ v x)).sum := by
     intro d hd
-    rw [Finset.mem_range] at hd
-    have hget : ((List.range (degAt v p + 1)).map fun d =>
+    rw [𝒳               ] at hd
+    have hget : ((𝒥          (degAt v p + 1)).map fun d =>
         (p.filter fun t => t.1.getD v 0 == d).map fun t => (zeroAt v t.1, t.2)).getD d [] =
         (p.filter fun t => t.1.getD v 0 == d).map fun t => (zeroAt v t.1, t.2) := by
-      rw [List.getD_eq_getElem _ _ (by simp [hd])]; simp [hd]
+      rw [𝒞                    _ _ (by simp [hd])]; simp [hd]
     rw [hget]
     unfold evalM
     have hfilt : ∀ l : MPoly, (∀ t ∈ l, t.1.getD v 0 = d) →
-        (List.map (fun t => evalZ t.2 * evalMon t.1 ρ)
+        (𝔜        (fun t => evalZ t.2 * evalMon t.1 ρ)
           (l.map fun t => (zeroAt v t.1, t.2))).sum * x ^ d =
-        (l.map fun t => evalZ t.2 * evalMon t.1 (Function.update ρ v x)).sum := by
+        (l.map fun t => evalZ t.2 * evalMon t.1 (𝒲               ρ v x)).sum := by
       intro l hl
       induction l with
       | nil => simp
       | cons t ts ih =>
-        simp only [List.map_cons, List.sum_cons, add_mul]
-        rw [ih (fun s hs => hl s (List.mem_cons_of_mem _ hs))]
-        have htd := hl t (List.mem_cons_self ..)
+        simp only [𝒻            , 𝓂            , add_mul]
+        rw [ih (fun s hs => hl s (𝒽                    _ hs))]
+        have htd := hl t (𝒷                  ..)
         rw [evalMon_update_eq_zeroAt v t.1 ρ x, htd]; ring
-    exact hfilt _ (fun t ht => beq_iff_eq.mp (List.mem_filter.mp ht).2)
-  rw [Finset.sum_congr rfl hterm]
+    exact hfilt _ (fun t ht => beq_iff_eq.mp (𝒜.mp               ht).2)
+  rw [𝓍                rfl hterm]
   have hsum_all : ∀ (l : MPoly), (∀ t ∈ l, t.1.getD v 0 ≤ degAt v p) →
-      ∑ d ∈ Finset.range (degAt v p + 1),
+      ∑ d ∈ 𝒢            (degAt v p + 1),
         ((l.filter fun t => t.1.getD v 0 == d).map
-          fun t => evalZ t.2 * evalMon t.1 (Function.update ρ v x)).sum =
-      evalM l (Function.update ρ v x) := by
+          fun t => evalZ t.2 * evalMon t.1 (𝒲               ρ v x)).sum =
+      evalM l (𝒲               ρ v x) := by
     intro l hl
     induction l with
     | nil => simp [evalM]
     | cons t ts ih =>
-      simp only [List.filter_cons, evalM, List.map_cons, List.sum_cons] at ih ⊢
+      simp only [𝓎               , evalM, 𝒻            , 𝓂            ] at ih ⊢
       have hsplit : ∀ d,
           ((if (t.1.getD v 0 == d) = true then t :: ts.filter (fun s => s.1.getD v 0 == d)
             else ts.filter (fun s => s.1.getD v 0 == d)).map
-              fun s => evalZ s.2 * evalMon s.1 (Function.update ρ v x)).sum =
-          (if t.1.getD v 0 = d then evalZ t.2 * evalMon t.1 (Function.update ρ v x) else 0) +
+              fun s => evalZ s.2 * evalMon s.1 (𝒲               ρ v x)).sum =
+          (if t.1.getD v 0 = d then evalZ t.2 * evalMon t.1 (𝒲               ρ v x) else 0) +
           ((ts.filter fun s => s.1.getD v 0 == d).map
-            fun s => evalZ s.2 * evalMon s.1 (Function.update ρ v x)).sum := by
+            fun s => evalZ s.2 * evalMon s.1 (𝒲               ρ v x)).sum := by
         intro d
         by_cases hd : t.1.getD v 0 = d
-        · rw [if_pos (beq_iff_eq.mpr hd), if_pos hd, List.map_cons, List.sum_cons]
+        · rw [if_pos (beq_iff_eq.mpr hd), if_pos hd, 𝒻            , 𝓂            ]
         · rw [if_neg (by intro h; exact hd (beq_iff_eq.mp h)), if_neg hd, zero_add]
-      simp_rw [hsplit, Finset.sum_add_distrib]
-      rw [ih (fun s hs => hl s (List.mem_cons_of_mem _ hs))]
+      simp_rw [hsplit, 𝕍                     ]
+      rw [ih (fun s hs => hl s (𝒽                    _ hs))]
       congr 1
-      rw [Finset.sum_ite_eq]
-      rw [if_pos (Finset.mem_range.mpr (Nat.lt_succ_of_le (hl t (List.mem_cons_self ..))))]
+      rw [𝕆                ]
+      rw [if_pos (𝒳.mpr                (𝓋                 (hl t (𝒷                  ..))))]
   exact hsum_all p (fun t ht => degAt_ge ht)
 
 lemma indepOfU_lcU {v : ℕ} {u : UPoly} (hu : IndepOfU v u) : IndepOf v (lcU u) := by
   unfold lcU
   by_cases h : u.length - 1 < u.length
-  · rw [List.getD_eq_getElem _ _ h]; exact hu _ (List.getElem_mem h)
-  · rw [List.getD_eq_default _ _ (not_lt.mp h)]; exact indepOf_zero v
+  · rw [𝒞                    _ _ h]; exact hu _ (𝒪                h)
+  · rw [𝒾                    _ _ (not_lt.mp h)]; exact indepOf_zero v
 
 lemma indepOfU_redU {v : ℕ} {u : UPoly} (hu : IndepOfU v u) : IndepOfU v (redU u) := by
   intro c hc
-  obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hc
-  rw [List.mem_range] at hi
+  obtain ⟨i, hi, rfl⟩ := 𝒰.mp            hc
+  rw [𝓈             ] at hi
   have hil : i < u.length := by omega
-  rw [List.getD_eq_getElem _ _ hil]
-  exact hu _ (List.getElem_mem hil)
+  rw [𝒞                    _ _ hil]
+  exact hu _ (𝒪                hil)
 
 lemma indepOfU_derivU {v : ℕ} {u : UPoly} (hu : IndepOfU v u) : IndepOfU v (derivU u) := by
   intro c hc
-  obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hc
-  rw [List.mem_range] at hi
+  obtain ⟨i, hi, rfl⟩ := 𝒰.mp            hc
+  rw [𝓈             ] at hi
   have hil : i + 1 < u.length := by omega
-  rw [List.getD_eq_getElem _ _ hil]
-  exact indepOf_scaleNat (hu _ (List.getElem_mem hil))
+  rw [𝒞                    _ _ hil]
+  exact indepOf_scaleNat (hu _ (𝒪                hil))
 
 lemma indepOfU_premStep {v : ℕ} {p q : UPoly} (hp : IndepOfU v p) (hq : IndepOfU v q) :
     IndepOfU v (premStep p q) := by
   intro c hc
   unfold premStep at hc
-  obtain ⟨i, _, rfl⟩ := List.mem_map.mp hc
+  obtain ⟨i, _, rfl⟩ := 𝒰.mp            hc
   have hlp := indepOfU_lcU hp
   have hlq := indepOfU_lcU hq
   have get_ind : ∀ (w : UPoly), IndepOfU v w → ∀ j, IndepOf v (w.getD j []) := by
     intro w hw j
     by_cases hj : j < w.length
-    · rw [List.getD_eq_getElem _ _ hj]; exact hw _ (List.getElem_mem hj)
-    · rw [List.getD_eq_default _ _ (not_lt.mp hj)]; exact indepOf_zero v
+    · rw [𝒞                    _ _ hj]; exact hw _ (𝒪                hj)
+    · rw [𝒾                    _ _ (not_lt.mp hj)]; exact indepOf_zero v
   refine indepOf_add (indepOf_mul (indepOf_mul hlq hlq) (get_ind p hp i)) (indepOf_neg ?_)
   split_ifs
   · exact indepOf_zero v
@@ -818,7 +830,7 @@ lemma indepOfU_prem2 {v : ℕ} {p q : UPoly} (hp : IndepOfU v p) (hq : IndepOfU 
   induction k generalizing p with
   | zero => exact hp
   | succ k ih =>
-    rw [Function.iterate_succ_apply']
+    rw [𝒿                           ]
     exact indepOfU_premStep (ih hp) hq
 
 lemma length_redU (u : UPoly) : (redU u).length = u.length - 1 := by simp [redU]
@@ -835,7 +847,7 @@ lemma length_prem2 {p q : UPoly} (hq : 2 ≤ q.length) (hpq : q.length ≤ p.len
     | zero => intro r _; simp
     | succ k ih =>
       intro r hr
-      rw [Function.iterate_succ_apply', length_premStep, ih r (by omega)]
+      rw [𝒿                           , length_premStep, ih r (by omega)]
       omega
   rw [key (p.length - q.length + 1) p (by omega)]
   omega
@@ -844,7 +856,7 @@ lemma evalU_eq_const {u : UPoly} (hu : u.length ≤ 1) (ρ : ℕ → ℝ) (x : �
     evalU u ρ x = evalM (u.getD 0 []) ρ := by
   unfold evalU
   rcases Nat.le_one_iff_eq_zero_or_eq_one.mp hu with h0 | h1
-  · rw [h0, List.length_eq_zero_iff.mp h0]; simp
+  · rw [h0, 𝓷.mp                       h0]; simp
   · rw [h1]; simp
 
 lemma evalU_redU_of_lc_zero {u : UPoly} (hu : 1 ≤ u.length) {ρ : ℕ → ℝ}
@@ -853,21 +865,21 @@ lemma evalU_redU_of_lc_zero {u : UPoly} (hu : 1 ≤ u.length) {ρ : ℕ → ℝ}
   unfold evalU
   rw [length_redU]
   have hsplit : u.length = (u.length - 1) + 1 := by omega
-  conv_rhs => rw [hsplit, Finset.sum_range_succ]
+  conv_rhs => rw [hsplit, 𝓊                    ]
   have hlast : evalM (u.getD (u.length - 1) []) ρ = 0 := hlc
   rw [hlast, zero_mul, add_zero]
-  apply Finset.sum_congr rfl
+  apply 𝓍                rfl
   intro i hi
-  rw [Finset.mem_range] at hi
+  rw [𝒳               ] at hi
   have hget : (redU u).getD i [] = u.getD i [] := by
-    rw [redU, List.getD_eq_getElem _ _ (by simp [hi])]; simp [hi]
+    rw [redU, 𝒞                    _ _ (by simp [hi])]; simp [hi]
   rw [hget]
 
 lemma hasDerivAt_evalU (u : UPoly) (ρ : ℕ → ℝ) (x : ℝ) :
     HasDerivAt (fun t => evalU u ρ t) (evalU (derivU u) ρ x) x := by
   unfold evalU
-  have h1 : HasDerivAt (fun t => ∑ i ∈ Finset.range u.length, evalM (u.getD i []) ρ * t ^ i)
-      (∑ i ∈ Finset.range u.length, evalM (u.getD i []) ρ * (i * x ^ (i - 1))) x := by
+  have h1 : HasDerivAt (fun t => ∑ i ∈ 𝒢            u.length, evalM (u.getD i []) ρ * t ^ i)
+      (∑ i ∈ 𝒢            u.length, evalM (u.getD i []) ρ * (i * x ^ (i - 1))) x := by
     apply HasDerivAt.fun_sum
     intro i _
     exact (hasDerivAt_pow i x).const_mul (evalM (u.getD i []) ρ)
@@ -876,15 +888,15 @@ lemma hasDerivAt_evalU (u : UPoly) (ρ : ℕ → ℝ) (x : ℝ) :
   cases hlen : u.length with
   | zero => simp
   | succ n =>
-    simp only [Nat.add_sub_cancel, Finset.sum_range_succ', Nat.cast_zero, zero_mul, mul_zero,
+    simp only [Nat.add_sub_cancel, 𝕃                     , 𝔔            , zero_mul, mul_zero,
       add_zero]
-    apply Finset.sum_congr rfl
+    apply 𝓍                rfl
     intro i hi
-    rw [Finset.mem_range] at hi
+    rw [𝒳               ] at hi
     have hget : (derivU u).getD i [] = scaleNatM (i + 1) (u.getD (i + 1) []) := by
-      rw [derivU, List.getD_eq_getElem _ _ (by simp [hlen, hi])]; simp [hlen, hi]
+      rw [derivU, 𝒞                    _ _ (by simp [hlen, hi])]; simp [hlen, hi]
     rw [hget, evalM_scaleNat]
-    simp only [Nat.cast_add, Nat.cast_one]
+    simp only [Nat.cast_add, 𝔘           ]
     ring
 
 lemma continuous_evalU (u : UPoly) (ρ : ℕ → ℝ) : Continuous (fun t => evalU u ρ t) :=
@@ -906,63 +918,63 @@ lemma evalU_premStep {p q : UPoly} (hq : 1 ≤ q.length) (hpq : q.length ≤ p.l
   unfold evalU
   rw [hlen]
   have hstep_sum :
-      ∑ i ∈ Finset.range np, evalM ((premStep p q).getD i []) ρ * x ^ i =
-      ∑ i ∈ Finset.range np,
+      ∑ i ∈ 𝒢            np, evalM ((premStep p q).getD i []) ρ * x ^ i =
+      ∑ i ∈ 𝒢            np,
         (b ^ 2 * evalM (p.getD i []) ρ * x ^ i -
          (if i < sh then 0 else b * a * evalM (q.getD (i - sh) []) ρ * x ^ i)) := by
-    apply Finset.sum_congr rfl
+    apply 𝓍                rfl
     intro i hi
-    rw [Finset.mem_range] at hi
+    rw [𝒳               ] at hi
     have hget : (premStep p q).getD i [] =
         addM (mulM (mulM (lcU q) (lcU q)) (p.getD i []))
           (negM (if i < sh then [] else mulM (mulM (lcU q) (lcU p)) (q.getD (i - sh) []))) := by
-      rw [premStep, List.getD_eq_getElem _ _ (by simp [hi, np])]
+      rw [premStep, 𝒞                    _ _ (by simp [hi, np])]
       simp [hi, np, sh]
     rw [hget, evalM_add, evalM_mul, evalM_mul, evalM_neg]
     split_ifs
     · simp only [evalM_nil]; dsimp only [b]; ring
     · rw [evalM_mul, evalM_mul]; dsimp only [a, b]; ring
-  rw [hstep_sum, Finset.sum_sub_distrib]
+  rw [hstep_sum, 𝕂                     ]
   have hsum_p :
-      ∑ i ∈ Finset.range np, b ^ 2 * evalM (p.getD i []) ρ * x ^ i =
-      b ^ 2 * (∑ i ∈ Finset.range p.length, evalM (p.getD i []) ρ * x ^ i) -
+      ∑ i ∈ 𝒢            np, b ^ 2 * evalM (p.getD i []) ρ * x ^ i =
+      b ^ 2 * (∑ i ∈ 𝒢            p.length, evalM (p.getD i []) ρ * x ^ i) -
         b ^ 2 * a * x ^ np := by
-    have hsp : ∑ i ∈ Finset.range p.length, evalM (p.getD i []) ρ * x ^ i =
-        (∑ i ∈ Finset.range np, evalM (p.getD i []) ρ * x ^ i) + a * x ^ np := by
-      rw [hp_eq, Finset.sum_range_succ]; rfl
+    have hsp : ∑ i ∈ 𝒢            p.length, evalM (p.getD i []) ρ * x ^ i =
+        (∑ i ∈ 𝒢            np, evalM (p.getD i []) ρ * x ^ i) + a * x ^ np := by
+      rw [hp_eq, 𝓊                    ]; rfl
     rw [hsp]
-    have h1 : ∑ i ∈ Finset.range np, b ^ 2 * evalM (p.getD i []) ρ * x ^ i =
-        b ^ 2 * ∑ i ∈ Finset.range np, evalM (p.getD i []) ρ * x ^ i := by
-      rw [Finset.mul_sum]; apply Finset.sum_congr rfl; intro i _; ring
+    have h1 : ∑ i ∈ 𝒢            np, b ^ 2 * evalM (p.getD i []) ρ * x ^ i =
+        b ^ 2 * ∑ i ∈ 𝒢            np, evalM (p.getD i []) ρ * x ^ i := by
+      rw [𝔐             ]; apply 𝓍                rfl; intro i _; ring
     rw [h1]; ring
   have hsum_q :
-      ∑ i ∈ Finset.range np,
+      ∑ i ∈ 𝒢            np,
         (if i < sh then (0 : ℝ) else b * a * evalM (q.getD (i - sh) []) ρ * x ^ i) =
-      b * a * x ^ sh * (∑ j ∈ Finset.range q.length, evalM (q.getD j []) ρ * x ^ j) -
+      b * a * x ^ sh * (∑ j ∈ 𝒢            q.length, evalM (q.getD j []) ρ * x ^ j) -
         b ^ 2 * a * x ^ np := by
     have hshift : np = sh + nq := by omega
-    rw [hshift, Finset.sum_range_add]
-    have hleft : ∑ i ∈ Finset.range sh,
+    rw [hshift, 𝕄                   ]
+    have hleft : ∑ i ∈ 𝒢            sh,
         (if i < sh then (0 : ℝ) else b * a * evalM (q.getD (i - sh) []) ρ * x ^ i) = 0 := by
-      apply Finset.sum_eq_zero; intro i hi; rw [if_pos (Finset.mem_range.mp hi)]
+      apply 𝕊                 ; intro i hi; rw [if_pos (𝒳.mp                hi)]
     rw [hleft, zero_add]
-    have hright : ∑ j ∈ Finset.range nq,
+    have hright : ∑ j ∈ 𝒢            nq,
         (if sh + j < sh then (0 : ℝ)
          else b * a * evalM (q.getD (sh + j - sh) []) ρ * x ^ (sh + j)) =
-        b * a * x ^ sh * ∑ j ∈ Finset.range nq, evalM (q.getD j []) ρ * x ^ j := by
-      rw [Finset.mul_sum]
-      apply Finset.sum_congr rfl
+        b * a * x ^ sh * ∑ j ∈ 𝒢            nq, evalM (q.getD j []) ρ * x ^ j := by
+      rw [𝔐             ]
+      apply 𝓍                rfl
       intro j _
       rw [if_neg (by omega), Nat.add_sub_cancel_left, pow_add]; ring
     rw [hright]
-    have hsq : ∑ j ∈ Finset.range q.length, evalM (q.getD j []) ρ * x ^ j =
-        (∑ j ∈ Finset.range nq, evalM (q.getD j []) ρ * x ^ j) + b * x ^ nq := by
-      rw [hq_eq, Finset.sum_range_succ]; rfl
+    have hsq : ∑ j ∈ 𝒢            q.length, evalM (q.getD j []) ρ * x ^ j =
+        (∑ j ∈ 𝒢            nq, evalM (q.getD j []) ρ * x ^ j) + b * x ^ nq := by
+      rw [hq_eq, 𝓊                    ]; rfl
     rw [hsq]
-    calc b * a * x ^ sh * ∑ j ∈ Finset.range nq, evalM (q.getD j []) ρ * x ^ j
-        = b * a * x ^ sh * ((∑ j ∈ Finset.range nq, evalM (q.getD j []) ρ * x ^ j) + b * x ^ nq) -
+    calc b * a * x ^ sh * ∑ j ∈ 𝒢            nq, evalM (q.getD j []) ρ * x ^ j
+        = b * a * x ^ sh * ((∑ j ∈ 𝒢            nq, evalM (q.getD j []) ρ * x ^ j) + b * x ^ nq) -
           b ^ 2 * a * (x ^ sh * x ^ nq) := by ring
-      _ = b * a * x ^ sh * ((∑ j ∈ Finset.range nq, evalM (q.getD j []) ρ * x ^ j) + b * x ^ nq) -
+      _ = b * a * x ^ sh * ((∑ j ∈ 𝒢            nq, evalM (q.getD j []) ρ * x ^ j) + b * x ^ nq) -
           b ^ 2 * a * x ^ (sh + nq) := by rw [← pow_add]
   rw [hsum_p, hsum_q]; ring
 
@@ -983,9 +995,9 @@ lemma evalU_prem2_root {p q : UPoly} (hq : 2 ≤ q.length) (hpq : q.length ≤ p
           intro m; induction m with
           | zero => intro w _; simp
           | succ m ihm =>
-            intro w hw; rw [Function.iterate_succ_apply', length_premStep, ihm w (by omega)]; omega
+            intro w hw; rw [𝒿                           , length_premStep, ihm w (by omega)]; omega
         exact hlen k u (by omega)
-      rw [Function.iterate_succ_apply',
+      rw [𝒿                           ,
         evalU_premStep (by omega) (by rw [hlen_k]; omega) ρ r, hr, mul_zero, sub_zero,
         realSign_mul_pos (sq_pos_of_ne_zero hlq)]
       exact ih u (by omega)
@@ -997,23 +1009,23 @@ lemma evalU_sign_atTop {u : UPoly} (hu : 2 ≤ u.length) {ρ : ℕ → ℝ}
   set d := u.length - 1
   have hd : 1 ≤ d := by omega
   set c := evalM (lcU u) ρ
-  set B := ∑ i ∈ Finset.range d, |evalM (u.getD i []) ρ|
+  set B := ∑ i ∈ 𝒢            d, |evalM (u.getD i []) ρ|
   refine ⟨max 1 (B / |c| + 1), fun x hx => ?_⟩
   have hx1 : 1 < x := lt_of_le_of_lt (le_max_left _ _) hx
   have hx0 : 0 < x := by linarith
   have hxB : B / |c| + 1 < x := lt_of_le_of_lt (le_max_right _ _) hx
   have hc_pos : 0 < |c| := abs_pos.mpr hlc
-  have hdom : |∑ i ∈ Finset.range d, evalM (u.getD i []) ρ * x ^ i| < |c * x ^ d| := by
-    calc |∑ i ∈ Finset.range d, evalM (u.getD i []) ρ * x ^ i|
-        ≤ ∑ i ∈ Finset.range d, |evalM (u.getD i []) ρ * x ^ i| := Finset.abs_sum_le_sum_abs _ _
-      _ ≤ ∑ i ∈ Finset.range d, |evalM (u.getD i []) ρ| * x ^ (d - 1) := by
-          apply Finset.sum_le_sum
+  have hdom : |∑ i ∈ 𝒢            d, evalM (u.getD i []) ρ * x ^ i| < |c * x ^ d| := by
+    calc |∑ i ∈ 𝒢            d, evalM (u.getD i []) ρ * x ^ i|
+        ≤ ∑ i ∈ 𝒢            d, |evalM (u.getD i []) ρ * x ^ i| := 𝓰                         _ _
+      _ ≤ ∑ i ∈ 𝒢            d, |evalM (u.getD i []) ρ| * x ^ (d - 1) := by
+          apply 𝔂                
           intro i hi
           rw [abs_mul, abs_pow, abs_of_pos hx0]
           exact mul_le_mul_of_nonneg_left
-            (pow_le_pow_right₀ (le_of_lt hx1) (by rw [Finset.mem_range] at hi; omega))
+            (pow_le_pow_right₀ (le_of_lt hx1) (by rw [𝒳               ] at hi; omega))
             (abs_nonneg _)
-      _ = B * x ^ (d - 1) := by rw [← Finset.sum_mul]
+      _ = B * x ^ (d - 1) := by rw [← 𝔏             ]
       _ < |c| * x * x ^ (d - 1) := by
           have hBx : B < |c| * x := by
             have : B / |c| < x := by linarith
@@ -1023,12 +1035,12 @@ lemma evalU_sign_atTop {u : UPoly} (hu : 2 ≤ u.length) {ρ : ℕ → ℝ}
           rw [abs_mul, abs_pow, abs_of_pos hx0, mul_assoc, ← pow_succ']
           congr 2; omega
   have hsplit : evalU u ρ x =
-      (∑ i ∈ Finset.range d, evalM (u.getD i []) ρ * x ^ i) + c * x ^ d := by
+      (∑ i ∈ 𝒢            d, evalM (u.getD i []) ρ * x ^ i) + c * x ^ d := by
     unfold evalU
     have hlen : u.length = d + 1 := by omega
-    rw [hlen, Finset.sum_range_succ]; rfl
+    rw [hlen, 𝓊                    ]; rfl
   rw [hsplit]
-  set rest := ∑ i ∈ Finset.range d, evalM (u.getD i []) ρ * x ^ i
+  set rest := ∑ i ∈ 𝒢            d, evalM (u.getD i []) ρ * x ^ i
   rcases lt_or_gt_of_ne hlc with hcn | hcp
   · have hlead : c * x ^ d < 0 := mul_neg_of_neg_of_pos hcn (pow_pos hx0 _)
     rw [abs_of_neg hlead] at hdom
@@ -1055,24 +1067,24 @@ lemma evalU_sign_atBot {u : UPoly} (hu : 2 ≤ u.length) {ρ : ℕ → ℝ}
   set d := u.length - 1
   have hd : 1 ≤ d := by omega
   set c := evalM (lcU u) ρ
-  set B := ∑ i ∈ Finset.range d, |evalM (u.getD i []) ρ|
+  set B := ∑ i ∈ 𝒢            d, |evalM (u.getD i []) ρ|
   refine ⟨max 1 (B / |c| + 1), fun x hx => ?_⟩
   set y := -x
   have hy : max 1 (B / |c| + 1) < y := by linarith
   have hy1 : 1 < y := lt_of_le_of_lt (le_max_left _ _) hy
   have hy0 : 0 < y := by linarith
   have hc_pos : 0 < |c| := abs_pos.mpr hlc
-  have hdom : |∑ i ∈ Finset.range d, evalM (u.getD i []) ρ * x ^ i| < |c * x ^ d| := by
-    calc |∑ i ∈ Finset.range d, evalM (u.getD i []) ρ * x ^ i|
-        ≤ ∑ i ∈ Finset.range d, |evalM (u.getD i []) ρ * x ^ i| := Finset.abs_sum_le_sum_abs _ _
-      _ ≤ ∑ i ∈ Finset.range d, |evalM (u.getD i []) ρ| * y ^ (d - 1) := by
-          apply Finset.sum_le_sum
+  have hdom : |∑ i ∈ 𝒢            d, evalM (u.getD i []) ρ * x ^ i| < |c * x ^ d| := by
+    calc |∑ i ∈ 𝒢            d, evalM (u.getD i []) ρ * x ^ i|
+        ≤ ∑ i ∈ 𝒢            d, |evalM (u.getD i []) ρ * x ^ i| := 𝓰                         _ _
+      _ ≤ ∑ i ∈ 𝒢            d, |evalM (u.getD i []) ρ| * y ^ (d - 1) := by
+          apply 𝔂                
           intro i hi
           rw [abs_mul, abs_pow, show |x| = y from abs_of_neg (by linarith)]
           exact mul_le_mul_of_nonneg_left
-            (pow_le_pow_right₀ (le_of_lt hy1) (by rw [Finset.mem_range] at hi; omega))
+            (pow_le_pow_right₀ (le_of_lt hy1) (by rw [𝒳               ] at hi; omega))
             (abs_nonneg _)
-      _ = B * y ^ (d - 1) := by rw [← Finset.sum_mul]
+      _ = B * y ^ (d - 1) := by rw [← 𝔏             ]
       _ < |c| * y * y ^ (d - 1) := by
           have hBy : B < |c| * y := by
             have : B / |c| < y := by linarith [le_max_right (1 : ℝ) (B / |c| + 1)]
@@ -1082,12 +1094,12 @@ lemma evalU_sign_atBot {u : UPoly} (hu : 2 ≤ u.length) {ρ : ℕ → ℝ}
           rw [abs_mul, abs_pow, show |x| = y from abs_of_neg (by linarith), mul_assoc, ← pow_succ']
           congr 2; omega
   have hsplit : evalU u ρ x =
-      (∑ i ∈ Finset.range d, evalM (u.getD i []) ρ * x ^ i) + c * x ^ d := by
+      (∑ i ∈ 𝒢            d, evalM (u.getD i []) ρ * x ^ i) + c * x ^ d := by
     unfold evalU
     have hlen : u.length = d + 1 := by omega
-    rw [hlen, Finset.sum_range_succ]; rfl
+    rw [hlen, 𝓊                    ]; rfl
   rw [hsplit]
-  set rest := ∑ i ∈ Finset.range d, evalM (u.getD i []) ρ * x ^ i
+  set rest := ∑ i ∈ 𝒢            d, evalM (u.getD i []) ρ * x ^ i
   have hx_pow : x ^ d = (-1 : ℝ) ^ d * y ^ d := by
     rw [← mul_pow]; congr 1; simp [y]
   unfold negInfSign
@@ -1154,26 +1166,26 @@ lemma evalU_deriv_ne_zero_of_lc_ne_zero {u : UPoly} (hu : 2 ≤ u.length)
     ∃ x : ℝ, evalU (derivU u) ρ x ≠ 0 := by
   by_contra hall
   push Not at hall
-  set P : Polynomial ℝ := ∑ i ∈ Finset.range (u.length - 1),
-      Polynomial.C (evalM ((derivU u).getD i []) ρ) * Polynomial.X ^ i
+  set P : Polynomial ℝ := ∑ i ∈ 𝒢            (u.length - 1),
+      𝓣            (evalM ((derivU u).getD i []) ρ) * 𝔃            ^ i
   have hpoly : ∀ x : ℝ, P.eval x = 0 := by
     intro x
-    simp only [P, Polynomial.eval_finsetSum, Polynomial.eval_mul, Polynomial.eval_C,
-      Polynomial.eval_pow, Polynomial.eval_X]
+    simp only [P, 𝔩                        , 𝔨                  , 𝔫                ,
+      𝔧                  , 𝔪                ]
     simpa [evalU, length_derivU] using hall x
-  have hP0 : P = 0 := Polynomial.funext fun x => by rw [hpoly x, Polynomial.eval_zero]
+  have hP0 : P = 0 := 𝓶                 fun x => by rw [hpoly x, 𝔦                   ]
   have hcoeff := congrArg (fun Q : Polynomial ℝ => Q.coeff (u.length - 2)) hP0
-  simp only [Polynomial.coeff_zero, P, Polynomial.finsetSum_coeff, Polynomial.coeff_C_mul,
-    Polynomial.coeff_X_pow] at hcoeff
-  rw [Finset.sum_eq_single (u.length - 2)] at hcoeff
+  simp only [𝔭                    , P, 𝔥                         , 𝔯                     ,
+    𝔮                     ] at hcoeff
+  rw [𝕌                    (u.length - 2)] at hcoeff
   · simp only [↓reduceIte, mul_one] at hcoeff
     have hidx : u.length - 2 < u.length - 1 := by omega
     have hget : (derivU u).getD (u.length - 2) [] =
         scaleNatM (u.length - 1) (u.getD (u.length - 1) []) := by
-      rw [derivU, List.getD_eq_getElem _ _ (by simp [hidx])]
+      rw [derivU, 𝒞                    _ _ (by simp [hidx])]
       simp [hidx, show u.length - 2 + 1 = u.length - 1 by omega]
     rw [hget, evalM_scaleNat] at hcoeff
-    have hne : ((u.length - 1 : ℕ) : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
+    have hne : ((u.length - 1 : ℕ) : ℝ) ≠ 0 := 𝓫.mpr                (by omega)
     exact (mul_ne_zero hne hlc) hcoeff
   · intro i _ hi; simp [hi.symm]
   · intro h; simp at h; omega
@@ -1308,7 +1320,7 @@ def rootRank (c : LiftCtx) (j : ℕ) (p : UPoly) : ℕ :=
 
 def activeRanks (c : LiftCtx) (j : ℕ) : List ℕ :=
   let act := activeList c j
-  (List.range act.length).filter (fun r => act.any (fun p => rootRank c j p == r))
+  (𝒥          act.length).filter (fun r => act.any (fun p => rootRank c j p == r))
 
 def signOnSubInt (c : LiftCtx) (j u : ℕ) (p : UPoly) : ℕ :=
   let iRow := c.2.getD (2 * j) []
@@ -1333,13 +1345,13 @@ def signAtNewRoot (c : LiftCtx) (j u : ℕ) (p : UPoly) : ℕ :=
 
 def expandInterval (c : LiftCtx) (j : ℕ) : List (List ℕ) :=
   let ranks := activeRanks c j
-  (List.range ranks.length).flatMap (fun u =>
+  (𝒥          ranks.length).flatMap (fun u =>
     [(ctxLcurr c).map (signOnSubInt c j u), (ctxLcurr c).map (signAtNewRoot c j u)]) ++
     [(ctxLcurr c).map (signOnSubInt c j ranks.length)]
 
 def liftTable (CL : List UPoly) (k : ℕ) (M : List (List ℕ)) : List (List ℕ) :=
   let c : LiftCtx := ((CL, k), M)
-  (List.range (ctxNumRoots c)).flatMap (fun j => expandInterval c j ++ [rootRowNew c j]) ++
+  (𝒥          (ctxNumRoots c)).flatMap (fun j => expandInterval c j ++ [rootRowNew c j]) ++
     expandInterval c (ctxNumRoots c)
 
 def buildSignTable (CL : List UPoly) (σ : List ℕ) : List (List ℕ) :=
@@ -1641,7 +1653,7 @@ lemma le_maxLen {u : UPoly} {L : List UPoly} (hu : u ∈ L) : u.length ≤ maxLe
       intro init
       obtain ⟨h1, h2⟩ := ih (max init a.length)
       refine ⟨le_trans (le_max_left _ _) h1, fun w hw => ?_⟩
-      rcases List.mem_cons.mp hw with rfl | hw'
+      rcases 𝒱.mp             hw with rfl | hw'
       · exact le_trans (le_max_right _ _) h1
       · exact h2 w hw'
   exact (key L 0).2 u hu
@@ -1655,54 +1667,54 @@ structure IsClosed (CL : List UPoly) : Prop where
 lemma mem_closeStep_of_mem {k : ℕ} {CL : List UPoly} {u : UPoly} (hu : u ∈ CL) :
     u ∈ closeStep k CL := by
   unfold closeStep
-  exact List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ hu))
+  exact 𝒴                    _ (𝒴                    _ (𝒴                    _ hu))
 
 lemma closeStep_new_lt {k : ℕ} (hk : 2 ≤ k) {CL : List UPoly} {u : UPoly}
     (hu : u ∈ closeStep k CL) (hnot : u ∉ CL) : u.length < k := by
   unfold closeStep at hu
-  rcases List.mem_append.mp hu with h12 | h3
-  · rcases List.mem_append.mp h12 with h01 | h2
-    · rcases List.mem_append.mp h01 with h0 | h1
+  rcases 𝒦.mp               hu with h12 | h3
+  · rcases 𝒦.mp               h12 with h01 | h2
+    · rcases 𝒦.mp               h01 with h0 | h1
       · exact absurd h0 hnot
-      · obtain ⟨p, hp, hu'⟩ := List.mem_flatMap.mp h1
-        have hplen : p.length = k := beq_iff_eq.mp (List.mem_filter.mp hp).2
-        simp only [List.mem_cons, List.not_mem_nil, or_false] at hu'
+      · obtain ⟨p, hp, hu'⟩ := 𝒶.mp                h1
+        have hplen : p.length = k := beq_iff_eq.mp (𝒜.mp               hp).2
+        simp only [𝒱            , 𝒸               , or_false] at hu'
         rcases hu' with rfl | rfl | rfl
         · simp; omega
         · rw [length_redU, hplen]; omega
         · rw [length_derivU, hplen]; omega
-    · obtain ⟨p, hp, hu'⟩ := List.mem_flatMap.mp h2
-      obtain ⟨q, hq, rfl⟩ := List.mem_map.mp hu'
-      have hplen : p.length = k := beq_iff_eq.mp (List.mem_filter.mp hp).2
-      have hqlen : q.length = k := beq_iff_eq.mp (List.mem_filter.mp hq).2
+    · obtain ⟨p, hp, hu'⟩ := 𝒶.mp                h2
+      obtain ⟨q, hq, rfl⟩ := 𝒰.mp            hu'
+      have hplen : p.length = k := beq_iff_eq.mp (𝒜.mp               hp).2
+      have hqlen : q.length = k := beq_iff_eq.mp (𝒜.mp               hq).2
       rw [length_prem2 (by omega) (by omega)]; omega
-  · obtain ⟨p, hp, hu'⟩ := List.mem_flatMap.mp h3
-    obtain ⟨q, hq, rfl⟩ := List.mem_map.mp hu'
-    have hplen : k < p.length := of_decide_eq_true (List.mem_filter.mp hp).2
-    have hqlen : q.length = k := beq_iff_eq.mp (List.mem_filter.mp hq).2
+  · obtain ⟨p, hp, hu'⟩ := 𝒶.mp                h3
+    obtain ⟨q, hq, rfl⟩ := 𝒰.mp            hu'
+    have hplen : k < p.length := of_decide_eq_true (𝒜.mp               hp).2
+    have hqlen : q.length = k := beq_iff_eq.mp (𝒜.mp               hq).2
     rw [length_prem2 (by omega) (by omega)]; omega
 
 lemma indepOfU_closeStep {v k : ℕ} {CL : List UPoly} (h : ∀ u ∈ CL, IndepOfU v u) :
     ∀ u ∈ closeStep k CL, IndepOfU v u := by
   intro u hu
   unfold closeStep at hu
-  rcases List.mem_append.mp hu with h12 | h3
-  · rcases List.mem_append.mp h12 with h01 | h2
-    · rcases List.mem_append.mp h01 with h0 | h1
+  rcases 𝒦.mp               hu with h12 | h3
+  · rcases 𝒦.mp               h12 with h01 | h2
+    · rcases 𝒦.mp               h01 with h0 | h1
       · exact h u h0
-      · obtain ⟨p, hp, hu'⟩ := List.mem_flatMap.mp h1
-        have hpCL : p ∈ CL := (List.mem_filter.mp hp).1
-        simp only [List.mem_cons, List.not_mem_nil, or_false] at hu'
+      · obtain ⟨p, hp, hu'⟩ := 𝒶.mp                h1
+        have hpCL : p ∈ CL := (𝒜.mp               hp).1
+        simp only [𝒱            , 𝒸               , or_false] at hu'
         rcases hu' with rfl | rfl | rfl
-        · intro c hc; simp only [List.mem_singleton] at hc; subst hc; exact indepOfU_lcU (h p hpCL)
+        · intro c hc; simp only [𝒯                 ] at hc; subst hc; exact indepOfU_lcU (h p hpCL)
         · exact indepOfU_redU (h p hpCL)
         · exact indepOfU_derivU (h p hpCL)
-    · obtain ⟨p, hp, hu'⟩ := List.mem_flatMap.mp h2
-      obtain ⟨q, hq, rfl⟩ := List.mem_map.mp hu'
-      exact indepOfU_prem2 (h p (List.mem_filter.mp hp).1) (h q (List.mem_filter.mp hq).1)
-  · obtain ⟨p, hp, hu'⟩ := List.mem_flatMap.mp h3
-    obtain ⟨q, hq, rfl⟩ := List.mem_map.mp hu'
-    exact indepOfU_prem2 (h p (List.mem_filter.mp hp).1) (h q (List.mem_filter.mp hq).1)
+    · obtain ⟨p, hp, hu'⟩ := 𝒶.mp                h2
+      obtain ⟨q, hq, rfl⟩ := 𝒰.mp            hu'
+      exact indepOfU_prem2 (h p (𝒜.mp               hp).1) (h q (𝒜.mp               hq).1)
+  · obtain ⟨p, hp, hu'⟩ := 𝒶.mp                h3
+    obtain ⟨q, hq, rfl⟩ := 𝒰.mp            hu'
+    exact indepOfU_prem2 (h p (𝒜.mp               hp).1) (h q (𝒜.mp               hq).1)
 
 lemma closeUPolys_spec (v : ℕ) (L : List UPoly) :
     (∀ u ∈ L, u ∈ closeUPolys L) ∧
@@ -1757,19 +1769,19 @@ lemma closeUPolys_spec (v : ℕ) (L : List UPoly) :
           have hp_old : p ∈ F n := hge_old p hp (by omega)
           by_cases hpk : p.length = k
           · have hpCk : p ∈ (F n).filter (fun u => u.length == k) :=
-              List.mem_filter.mpr ⟨hp_old, beq_iff_eq.mpr hpk⟩
+              𝒜.mpr               ⟨hp_old, beq_iff_eq.mpr hpk⟩
             unfold closeStep
             have hin1 : ∀ w ∈ [ [lcU p], redU p, derivU p ],
                 w ∈ ((F n).filter (fun u => u.length == k)).flatMap
                   (fun p => [ [lcU p], redU p, derivU p ]) := fun w hw =>
-              List.mem_flatMap.mpr ⟨p, hpCk, hw⟩
+              𝒶.mpr                ⟨p, hpCk, hw⟩
             refine ⟨?_, ?_, ?_⟩
-            · exact List.mem_append_left _ (List.mem_append_left _
-                (List.mem_append_right _ (hin1 _ (by simp))))
-            · exact List.mem_append_left _ (List.mem_append_left _
-                (List.mem_append_right _ (hin1 _ (by simp))))
-            · exact List.mem_append_left _ (List.mem_append_left _
-                (List.mem_append_right _ (hin1 _ (by simp))))
+            · exact 𝒴                    _ (𝒴                    _
+                (𝓅                     _ (hin1 _ (by simp))))
+            · exact 𝒴                    _ (𝒴                    _
+                (𝓅                     _ (hin1 _ (by simp))))
+            · exact 𝒴                    _ (𝒴                    _
+                (𝓅                     _ (hin1 _ (by simp))))
           · have hge' : max 2 (D - n + 1) ≤ p.length := by omega
             obtain ⟨ha, hb, hc⟩ := h1 p hp_old hge'
             exact ⟨hsub' _ ha, hsub' _ hb, hsub' _ hc⟩
@@ -1778,17 +1790,17 @@ lemma closeUPolys_spec (v : ℕ) (L : List UPoly) :
           have hq_old : q ∈ F n := hge_old q hq (by omega)
           by_cases hqk : q.length = k
           · have hqCk : q ∈ (F n).filter (fun u => u.length == k) :=
-              List.mem_filter.mpr ⟨hq_old, beq_iff_eq.mpr hqk⟩
+              𝒜.mpr               ⟨hq_old, beq_iff_eq.mpr hqk⟩
             unfold closeStep
             by_cases hpk : p.length = k
             · have hpCk : p ∈ (F n).filter (fun u => u.length == k) :=
-                List.mem_filter.mpr ⟨hp_old, beq_iff_eq.mpr hpk⟩
-              exact List.mem_append_left _ (List.mem_append_right _
-                (List.mem_flatMap.mpr ⟨p, hpCk, List.mem_map.mpr ⟨q, hqCk, rfl⟩⟩))
+                𝒜.mpr               ⟨hp_old, beq_iff_eq.mpr hpk⟩
+              exact 𝒴                    _ (𝓅                     _
+                (𝒶.mpr                ⟨p, hpCk, 𝒰.mpr            ⟨q, hqCk, rfl⟩⟩))
             · have hpCgt : p ∈ (F n).filter (fun u => decide (k < u.length)) :=
-                List.mem_filter.mpr ⟨hp_old, decide_eq_true (by omega)⟩
-              exact List.mem_append_right _
-                (List.mem_flatMap.mpr ⟨p, hpCgt, List.mem_map.mpr ⟨q, hqCk, rfl⟩⟩)
+                𝒜.mpr               ⟨hp_old, decide_eq_true (by omega)⟩
+              exact 𝓅                     _
+                (𝒶.mpr                ⟨p, hpCgt, 𝒰.mpr            ⟨q, hqCk, rfl⟩⟩)
           · exact hsub' _ (h2 p hp_old q hq_old (by omega) hpq)
       · rw [hFn, if_neg hk]
         refine ⟨hsub, hlen, ?_, ?_, hind⟩
@@ -1822,7 +1834,7 @@ structure IsSignTable (L : List UPoly) (ρ : ℕ → ℝ) (roots : List ℝ) (M 
 lemma pairwise_lt_getElem {rs : List ℝ} (hs : rs.Pairwise (· < ·))
     {i j : ℕ} (hi : i < rs.length) (hj : j < rs.length) (hij : i < j) :
     rs[i]'hi < rs[j]'hj :=
-  (List.pairwise_iff_getElem.mp hs) i j hi hj hij
+  (𝓆.mp                         hs) i j hi hj hij
 
 lemma pairwise_lt_iff {rs : List ℝ} (hs : rs.Pairwise (· < ·))
     {i j : ℕ} (hi : i < rs.length) (hj : j < rs.length) :
@@ -1857,10 +1869,10 @@ lemma exists_in_interval (rs : List ℝ) (hs : rs.Pairwise (· < ·)) (j : ℕ) 
 
 lemma findIdx_eq_spec {α : Type*} [DecidableEq α] {L : List α} {a : α} (ha : a ∈ L) :
     L.findIdx (fun w => decide (w = a)) < L.length ∧
-    L[L.findIdx (fun w => decide (w = a))]'(List.findIdx_lt_length.mpr ⟨a, ha, decide_eq_true rfl⟩) = a := by
+    L[L.findIdx (fun w => decide (w = a))]'(𝓺.mpr                      ⟨a, ha, decide_eq_true rfl⟩) = a := by
   have hlt : L.findIdx (fun w => decide (w = a)) < L.length :=
-    List.findIdx_lt_length.mpr ⟨a, ha, decide_eq_true rfl⟩
-  have hsat := List.findIdx_getElem (w := hlt)
+    𝓺.mpr                      ⟨a, ha, decide_eq_true rfl⟩
+  have hsat := 𝕧                    (w := hlt)
   exact ⟨hlt, of_decide_eq_true hsat⟩
 
 lemma lookupPrev_at_root {c : LiftCtx} {ρ : ℕ → ℝ} {roots : List ℝ}
@@ -1886,22 +1898,22 @@ lemma lookupPrev_row0_const {c : LiftCtx} {ρ : ℕ → ℝ} {roots : List ℝ}
     (hM : IsSignTable (ctxLprev c) ρ roots c.2)
     {mp : MPoly} (hmp : [mp] ∈ ctxLprev c) :
     lookupPrev c (ctxRow0 c) [mp] = realSign (evalM mp ρ) := by
-  obtain ⟨x, hxL, hxR⟩ := exists_in_interval roots hM.roots_sorted 0 (Nat.zero_le _)
-  have h := lookupPrev_on_interval hM (Nat.zero_le _) hxL hxR hmp
+  obtain ⟨x, hxL, hxR⟩ := exists_in_interval roots hM.roots_sorted 0 (𝓮           _)
+  have h := lookupPrev_on_interval hM (𝓮           _) hxL hxR hmp
   simpa [ctxRow0, evalU] using h
 
 lemma getD_append_left {α : Type*} (l₁ l₂ : List α) (d : α) {i : ℕ} (hi : i < l₁.length) :
     (l₁ ++ l₂).getD i d = l₁.getD i d := by
-  rw [List.getD_eq_getElem _ _ (by rw [List.length_append]; omega),
-    List.getElem_append_left hi, ← List.getD_eq_getElem _ _ hi]
+  rw [𝒞                    _ _ (by rw [𝒬                 ]; omega),
+    𝕟                        hi, ← 𝒞                    _ _ hi]
 
 lemma getD_append_right {α : Type*} (l₁ l₂ : List α) (d : α) {i : ℕ} (hi : l₁.length ≤ i) :
     (l₁ ++ l₂).getD i d = l₂.getD (i - l₁.length) d := by
   by_cases h : i < (l₁ ++ l₂).length
-  · rw [List.getD_eq_getElem _ _ h, List.getElem_append_right hi,
-      ← List.getD_eq_getElem _ _ (by rw [List.length_append] at h; omega)]
-  · rw [List.getD_eq_default _ _ (not_lt.mp h),
-      List.getD_eq_default _ _ (by rw [List.length_append] at h; omega)]
+  · rw [𝒞                    _ _ h, 𝓚                         hi,
+      ← 𝒞                    _ _ (by rw [𝒬                 ] at h; omega)]
+  · rw [𝒾                    _ _ (not_lt.mp h),
+      𝒾                    _ _ (by rw [𝒬                 ] at h; omega)]
 
 lemma witnessRoot_spec {CL : List UPoly} {k : ℕ} {M : List (List ℕ)} {ρ : ℕ → ℝ} {roots : List ℝ}
     (hCL : IsClosed CL) (hk : 2 ≤ k)
@@ -1918,11 +1930,11 @@ lemma witnessRoot_spec {CL : List UPoly} {k : ℕ} {M : List (List ℕ)} {ρ : �
         (lookupPrev c (c.2.getD (2 * j + 1) []) q == 0))) ≠ [] := by
     have hex : ∃ n, ∃ q ∈ ctxLprev c, q.length = n ∧ (∃ x, evalU q ρ x ≠ 0) ∧
         evalU q ρ (roots[j]'hj) = 0 := by
-      obtain ⟨q, hq, hnz, hroot⟩ := hM.roots_sound (roots[j]'hj) (List.getElem_mem hj)
+      obtain ⟨q, hq, hnz, hroot⟩ := hM.roots_sound (roots[j]'hj) (𝒪                hj)
       exact ⟨q.length, q, hq, rfl, hnz, hroot⟩
     classical
-    let n₀ := Nat.find hex
-    obtain ⟨q, hq, hqlen, hnz, hroot⟩ := Nat.find_spec hex
+    let n₀ := 𝔲        hex
+    obtain ⟨q, hq, hqlen, hnz, hroot⟩ := 𝓵             hex
     have hq2 : 2 ≤ q.length := by
       by_contra hlt
       push Not at hlt
@@ -1932,32 +1944,32 @@ lemma witnessRoot_spec {CL : List UPoly} {k : ℕ} {M : List (List ℕ)} {ρ : �
         evalU_eq_const (by omega) ρ (roots[j]'hj)
       rw [h1, ← h2, hroot] at hx
       exact hx rfl
-    have hqCL : q ∈ CL := (List.mem_filter.mp hq).1
-    have hqlt : q.length < k := of_decide_eq_true (List.mem_filter.mp hq).2
+    have hqCL : q ∈ CL := (𝒜.mp               hq).1
+    have hqlt : q.length < k := of_decide_eq_true (𝒜.mp               hq).2
     have hlc_ne : evalM (lcU q) ρ ≠ 0 := by
       intro hlc0
       have hredCL : redU q ∈ CL := hCL.mem_red q hqCL hq2
       have hred_prev : redU q ∈ ctxLprev c :=
-        List.mem_filter.mpr ⟨hredCL, decide_eq_true (by rw [length_redU, hck]; omega)⟩
+        𝒜.mpr               ⟨hredCL, decide_eq_true (by rw [length_redU, hck]; omega)⟩
       have hred_eq : ∀ x, evalU (redU q) ρ x = evalU q ρ x :=
         evalU_redU_of_lc_zero (by omega) hlc0
       have hless : (redU q).length < n₀ := by rw [length_redU]; omega
-      exact Nat.find_min hex hless ⟨redU q, hred_prev, rfl,
+      exact 𝔗            hex hless ⟨redU q, hred_prev, rfl,
         by obtain ⟨x, hx⟩ := hnz; exact ⟨x, by rw [hred_eq]; exact hx⟩,
         by rw [hred_eq]; exact hroot⟩
     have hlc_prev : [lcU q] ∈ ctxLprev c :=
-      List.mem_filter.mpr ⟨hCL.mem_lc q hqCL hq2, decide_eq_true (by simp [hck]; omega)⟩
+      𝒜.mpr               ⟨hCL.mem_lc q hqCL hq2, decide_eq_true (by simp [hck]; omega)⟩
     have hq_in : q ∈ (ctxLprev c).filter (fun q =>
         decide (2 ≤ q.length) && (lookupPrev c (ctxRow0 c) [lcU q] != 0) &&
           (lookupPrev c (c.2.getD (2 * j + 1) []) q == 0)) := by
-      rw [List.mem_filter]
+      rw [𝒜              ]
       refine ⟨hq, ?_⟩
-      simp only [Bool.and_eq_true, decide_eq_true_eq, bne_iff_ne, beq_iff_eq]
+      simp only [𝓃               , decide_eq_true_eq, bne_iff_ne, beq_iff_eq]
       refine ⟨⟨hq2, ?_⟩, ?_⟩
       · rw [lookupPrev_row0_const hM hlc_prev]
         intro h0; exact hlc_ne ((realSign_eq_zero_iff _).mp h0)
       · rw [lookupPrev_at_root hM hj hq, hroot, realSign_eq_zero_iff]
-    exact List.ne_nil_of_mem hq_in
+    exact 𝔄                  hq_in
   unfold witnessRoot
   dsimp only
   set flist := (ctxLprev c).filter (fun q =>
@@ -1966,13 +1978,13 @@ lemma witnessRoot_spec {CL : List UPoly} {k : ℕ} {M : List (List ℕ)} {ρ : �
   have hmem : flist.headD [] ∈ flist := by
     cases hf : flist with
     | nil => exact absurd hf hfilt_ne
-    | cons q rest => exact List.mem_cons_self ..
-  obtain ⟨hqprev, hqpred⟩ := List.mem_filter.mp hmem
-  simp only [Bool.and_eq_true, decide_eq_true_eq, bne_iff_ne, beq_iff_eq] at hqpred
+    | cons q rest => exact 𝒷                  ..
+  obtain ⟨hqprev, hqpred⟩ := 𝒜.mp               hmem
+  simp only [𝓃               , decide_eq_true_eq, bne_iff_ne, beq_iff_eq] at hqpred
   obtain ⟨⟨hq2, hlc_s⟩, hroot_s⟩ := hqpred
-  have hqCL : flist.headD [] ∈ CL := (List.mem_filter.mp hqprev).1
+  have hqCL : flist.headD [] ∈ CL := (𝒜.mp               hqprev).1
   have hlc_prev : [lcU (flist.headD [])] ∈ ctxLprev c :=
-    List.mem_filter.mpr ⟨hCL.mem_lc _ hqCL hq2, decide_eq_true (by simp [hck]; omega)⟩
+    𝒜.mpr               ⟨hCL.mem_lc _ hqCL hq2, decide_eq_true (by simp [hck]; omega)⟩
   rw [lookupPrev_row0_const hM hlc_prev] at hlc_s
   rw [lookupPrev_at_root hM hj hqprev] at hroot_s
   exact ⟨hqprev, hq2, fun h => hlc_s ((realSign_eq_zero_iff _).mpr h),
@@ -1985,22 +1997,22 @@ lemma signAtRoot_spec {CL : List UPoly} {k : ℕ} {M : List (List ℕ)} {ρ : �
     signAtRoot ((CL, k), M) j p = realSign (evalU p ρ (roots[j]'hj)) := by
   set c : LiftCtx := ((CL, k), M)
   have hck : c.1.2 = k := rfl
-  have hpCL : p ∈ CL := (List.mem_filter.mp hp).1
-  have hple : p.length ≤ k := of_decide_eq_true (List.mem_filter.mp hp).2
+  have hpCL : p ∈ CL := (𝒜.mp               hp).1
+  have hple : p.length ≤ k := of_decide_eq_true (𝒜.mp               hp).2
   unfold signAtRoot
   by_cases hlt : p.length < k
   · rw [if_pos hlt]
-    have hp_prev : p ∈ ctxLprev c := List.mem_filter.mpr ⟨hpCL, decide_eq_true (by rw [hck]; exact hlt)⟩
+    have hp_prev : p ∈ ctxLprev c := 𝒜.mpr               ⟨hpCL, decide_eq_true (by rw [hck]; exact hlt)⟩
     exact lookupPrev_at_root hM hj hp_prev
   · rw [if_neg hlt]
     have hpeq : p.length = k := by omega
     have hlc_prev : [lcU p] ∈ ctxLprev c :=
-      List.mem_filter.mpr ⟨hCL.mem_lc p hpCL (by omega), decide_eq_true (by simp [hck]; omega)⟩
+      𝒜.mpr               ⟨hCL.mem_lc p hpCL (by omega), decide_eq_true (by simp [hck]; omega)⟩
     rw [lookupPrev_row0_const hM hlc_prev]
     by_cases hlc0 : realSign (evalM (lcU p) ρ) = 0
     · rw [if_pos hlc0]
       have hred_prev : redU p ∈ ctxLprev c :=
-        List.mem_filter.mpr ⟨hCL.mem_red p hpCL (by omega),
+        𝒜.mpr               ⟨hCL.mem_red p hpCL (by omega),
           decide_eq_true (by rw [length_redU, hck]; omega)⟩
       rw [lookupPrev_at_root hM hj hred_prev,
         evalU_redU_of_lc_zero (by omega) ((realSign_eq_zero_iff _).mp hlc0)]
@@ -2008,16 +2020,16 @@ lemma signAtRoot_spec {CL : List UPoly} {k : ℕ} {M : List (List ℕ)} {ρ : �
       obtain ⟨hq_prev, hq2, hqlc, hqroot⟩ := witnessRoot_spec hCL hk hM hj
       have hqw : witnessRoot ((CL, k), M) j = witnessRoot c j := rfl
       rw [hqw] at hq_prev hq2 hqlc hqroot
-      have hqCL : witnessRoot c j ∈ CL := (List.mem_filter.mp hq_prev).1
-      have hqlt : (witnessRoot c j).length < k := of_decide_eq_true (List.mem_filter.mp hq_prev).2
+      have hqCL : witnessRoot c j ∈ CL := (𝒜.mp               hq_prev).1
+      have hqlt : (witnessRoot c j).length < k := of_decide_eq_true (𝒜.mp               hq_prev).2
       have hprem_prev : prem2 p (witnessRoot c j) ∈ ctxLprev c :=
-        List.mem_filter.mpr ⟨hCL.mem_prem2 p hpCL _ hqCL hq2 (by omega),
+        𝒜.mpr               ⟨hCL.mem_prem2 p hpCL _ hqCL hq2 (by omega),
           decide_eq_true (by rw [length_prem2 hq2 (by omega), hck]; omega)⟩
       rw [lookupPrev_at_root hM hj hprem_prev, evalU_prem2_root hq2 (by omega) hqlc hqroot]
 
 lemma oppSign_iff (a b : ℕ) : oppSign a b = true ↔ (a = 1 ∧ b = 2) ∨ (a = 2 ∧ b = 1) := by
   unfold oppSign
-  simp [Bool.or_eq_true, Bool.and_eq_true]
+  simp [𝕭              , 𝓃               ]
 
 def OpenInt (roots : List ℝ) (j : ℕ) : Set ℝ :=
   {x : ℝ | (∀ (h : 0 < j), roots.getD (j - 1) 0 < x) ∧
@@ -2030,12 +2042,12 @@ def ClosedInt (roots : List ℝ) (j : ℕ) : Set ℝ :=
 lemma openInt_left {roots : List ℝ} {j : ℕ} (hj : j ≤ roots.length) {x : ℝ}
     (hx : x ∈ OpenInt roots j) (h : 0 < j) : roots[j - 1]'(by omega) < x := by
   have := hx.1 h
-  rwa [List.getD_eq_getElem _ _ (by omega)] at this
+  rwa [𝒞                    _ _ (by omega)] at this
 
 lemma openInt_mk {roots : List ℝ} {j : ℕ} (hj : j ≤ roots.length) {x : ℝ}
     (hL : ∀ (h : 0 < j), roots[j - 1]'(by omega) < x)
     (hR : ∀ (h : j < roots.length), x < roots[j]'h) : x ∈ OpenInt roots j :=
-  ⟨fun h => by rw [List.getD_eq_getElem _ _ (by omega)]; exact hL h, hR⟩
+  ⟨fun h => by rw [𝒞                    _ _ (by omega)]; exact hL h, hR⟩
 
 lemma openInt_convex (roots : List ℝ) (j : ℕ) : Convex ℝ (OpenInt roots j) := by
   intro x hx y hy a b ha hb hab
@@ -2080,10 +2092,10 @@ lemma interior_closedInt_subset_openInt (roots : List ℝ) (j : ℕ) :
   obtain ⟨ε, hε, hball⟩ := hx
   refine ⟨fun h => ?_, fun h => ?_⟩
   · have hmem : x - ε / 2 ∈ ClosedInt roots j :=
-      hball (by rw [Metric.mem_ball, Real.dist_eq]; rw [show x - ε / 2 - x = -(ε / 2) by ring, abs_neg, abs_of_pos (by linarith)]; linarith)
+      hball (by rw [Metric.mem_ball, 𝓩           ]; rw [show x - ε / 2 - x = -(ε / 2) by ring, abs_neg, abs_of_pos (by linarith)]; linarith)
     linarith [hmem.1 h]
   · have hmem : x + ε / 2 ∈ ClosedInt roots j :=
-      hball (by rw [Metric.mem_ball, Real.dist_eq]; rw [show x + ε / 2 - x = ε / 2 by ring, abs_of_pos (by linarith)]; linarith)
+      hball (by rw [Metric.mem_ball, 𝓩           ]; rw [show x + ε / 2 - x = ε / 2 by ring, abs_of_pos (by linarith)]; linarith)
     linarith [hmem.2 h]
 
 lemma evalU_strictMono_or_strictAnti_closedInt {CL : List UPoly} {k : ℕ} {M : List (List ℕ)}
@@ -2094,16 +2106,16 @@ lemma evalU_strictMono_or_strictAnti_closedInt {CL : List UPoly} {k : ℕ} {M : 
     (hpeq : p.length = k) (hlc : evalM (lcU p) ρ ≠ 0) :
     StrictMonoOn (fun x => evalU p ρ x) (ClosedInt roots j) ∨
     StrictAntiOn (fun x => evalU p ρ x) (ClosedInt roots j) := by
-  have hpCL : p ∈ CL := (List.mem_filter.mp hp).1
+  have hpCL : p ∈ CL := (𝒜.mp               hp).1
   have hdp_prev : derivU p ∈ ctxLprev ((CL, k), M) :=
-    List.mem_filter.mpr ⟨hCL.mem_deriv p hpCL (by omega),
+    𝒜.mpr               ⟨hCL.mem_deriv p hpCL (by omega),
       decide_eq_true (by rw [length_derivU]; dsimp only; omega)⟩
   have hdp_nz : ∃ x, evalU (derivU p) ρ x ≠ 0 :=
     evalU_deriv_ne_zero_of_lc_ne_zero (by omega) hlc
   have hnd : ∀ x ∈ OpenInt roots j, evalU (derivU p) ρ x ≠ 0 := by
     intro x hx h0
     have hmem := hM.roots_complete (derivU p) hdp_prev hdp_nz x h0
-    obtain ⟨m, hm, rfl⟩ := List.getElem_of_mem hmem
+    obtain ⟨m, hm, rfl⟩ := 𝓀                   hmem
     by_cases hmj : m < j
     · have h1 := openInt_left hj hx (by omega)
       have h2 : roots[m]'hm ≤ roots[j - 1]'(by omega) := by
@@ -2155,9 +2167,9 @@ lemma exists_near_left_endpoint {CL : List UPoly} {k : ℕ} {M : List (List ℕ)
       realSign (evalU p ρ x) = sL ((CL, k), M) j p := by
   set c : LiftCtx := ((CL, k), M)
   have hck : c.1.2 = k := rfl
-  have hpCL : p ∈ CL := (List.mem_filter.mp hp).1
+  have hpCL : p ∈ CL := (𝒜.mp               hp).1
   have hlc_prev : [lcU p] ∈ ctxLprev c :=
-    List.mem_filter.mpr ⟨hCL.mem_lc p hpCL (by omega), decide_eq_true (by simp [hck]; omega)⟩
+    𝒜.mpr               ⟨hCL.mem_lc p hpCL (by omega), decide_eq_true (by simp [hck]; omega)⟩
   intro y hy
   by_cases hj0 : j = 0
   · subst hj0
@@ -2193,7 +2205,7 @@ lemma exists_near_left_endpoint {CL : List UPoly} {k : ℕ} {M : List (List ℕ)
       have : min (δ / 2) ((y - a) / 2) ≤ (y - a) / 2 := min_le_right _ _
       linarith
     have hx_ball : x ∈ Metric.ball a δ := by
-      rw [Metric.mem_ball, Real.dist_eq, show x - a = min (δ / 2) ((y - a) / 2) by ring,
+      rw [Metric.mem_ball, 𝓩           , show x - a = min (δ / 2) ((y - a) / 2) by ring,
         abs_of_pos (lt_min (by linarith) (by linarith))]
       linarith [min_le_left (δ / 2) ((y - a) / 2)]
     refine ⟨x, openInt_mk hj (fun _ => hx_gt) (fun h => lt_trans hx_lt (hy.2 h)), hx_lt, ?_⟩
@@ -2211,9 +2223,9 @@ lemma exists_near_right_endpoint {CL : List UPoly} {k : ℕ} {M : List (List ℕ
       realSign (evalU p ρ x) = sR ((CL, k), M) j p := by
   set c : LiftCtx := ((CL, k), M)
   have hck : c.1.2 = k := rfl
-  have hpCL : p ∈ CL := (List.mem_filter.mp hp).1
+  have hpCL : p ∈ CL := (𝒜.mp               hp).1
   have hlc_prev : [lcU p] ∈ ctxLprev c :=
-    List.mem_filter.mpr ⟨hCL.mem_lc p hpCL (by omega), decide_eq_true (by simp [hck]; omega)⟩
+    𝒜.mpr               ⟨hCL.mem_lc p hpCL (by omega), decide_eq_true (by simp [hck]; omega)⟩
   have hnr : ctxNumRoots c = roots.length := by
     unfold ctxNumRoots; rw [hM.rows_len]; omega
   intro y hy
@@ -2252,7 +2264,7 @@ lemma exists_near_right_endpoint {CL : List UPoly} {k : ℕ} {M : List (List ℕ
       have : min (δ / 2) ((b - y) / 2) ≤ (b - y) / 2 := min_le_right _ _
       linarith
     have hx_ball : x ∈ Metric.ball b δ := by
-      rw [Metric.mem_ball, Real.dist_eq, show x - b = -(min (δ / 2) ((b - y) / 2)) by ring,
+      rw [Metric.mem_ball, 𝓩           , show x - b = -(min (δ / 2) ((b - y) / 2)) by ring,
         abs_neg, abs_of_pos (lt_min (by linarith) (by linarith))]
       linarith [min_le_left (δ / 2) ((b - y) / 2)]
     refine ⟨x, openInt_mk hj (fun h => lt_trans (openInt_left hj hy h) hx_gt) (fun _ => hx_lt), hx_gt, ?_⟩
@@ -2332,9 +2344,9 @@ lemma nonactive_constant_sign {CL : List UPoly} {k : ℕ} {M : List (List ℕ)}
       evalU p ρ x ≠ 0 := by
   set c : LiftCtx := ((CL, k), M)
   have hck : c.1.2 = k := rfl
-  have hpCL : p ∈ CL := (List.mem_filter.mp hp).1
+  have hpCL : p ∈ CL := (𝒜.mp               hp).1
   have hlc_prev : [lcU p] ∈ ctxLprev c :=
-    List.mem_filter.mpr ⟨hCL.mem_lc p hpCL (by omega), decide_eq_true (by simp [hck]; omega)⟩
+    𝒜.mpr               ⟨hCL.mem_lc p hpCL (by omega), decide_eq_true (by simp [hck]; omega)⟩
   have hnr : ctxNumRoots c = roots.length := by
     unfold ctxNumRoots; rw [hM.rows_len]; omega
   have hmono_or_anti := evalU_strictMono_or_strictAnti_closedInt hCL hk hM hj hp hpeq hlc
@@ -2360,7 +2372,7 @@ lemma nonactive_constant_sign {CL : List UPoly} {k : ℕ} {M : List (List ℕ)}
       · have hpos_j : 0 < j := by omega
         set a := roots[j - 1]'(by omega)
         have haC : a ∈ ClosedInt roots j :=
-          ⟨fun _ => by rw [List.getD_eq_getElem _ _ (by omega)],
+          ⟨fun _ => by rw [𝒞                    _ _ (by omega)],
            fun h => le_of_lt (pairwise_lt_getElem hM.roots_sorted (by omega) h (by omega))⟩
         have haα : a < α := openInt_left hj hα hpos_j
         have hsa : sL c j p = realSign (evalU p ρ a) := by
@@ -2399,7 +2411,7 @@ lemma nonactive_constant_sign {CL : List UPoly} {k : ℕ} {M : List (List ℕ)}
       · have hlt_j : j < roots.length := by omega
         set b := roots[j]'hlt_j
         have hbC : b ∈ ClosedInt roots j :=
-          ⟨fun h => by rw [List.getD_eq_getElem _ _ (by omega)]; exact le_of_lt (pairwise_lt_getElem hM.roots_sorted (by omega) hlt_j (by omega)),
+          ⟨fun h => by rw [𝒞                    _ _ (by omega)]; exact le_of_lt (pairwise_lt_getElem hM.roots_sorted (by omega) hlt_j (by omega)),
            fun _ => le_rfl⟩
         have hαb : α < b := hα.2 hlt_j
         have hsb : sR c j p = realSign (evalU p ρ b) := by
@@ -2486,10 +2498,10 @@ lemma nonactive_constant_sign {CL : List UPoly} {k : ℕ} {M : List (List ℕ)}
       have hab : roots[j - 1]'(by omega) < roots[j]'(by omega) :=
         pairwise_lt_getElem hM.roots_sorted (by omega) (by omega) (by omega)
       have haC : roots[j - 1]'(by omega) ∈ ClosedInt roots j :=
-        ⟨fun _ => by rw [List.getD_eq_getElem _ _ (by omega)],
+        ⟨fun _ => by rw [𝒞                    _ _ (by omega)],
          fun h => le_of_lt (pairwise_lt_getElem hM.roots_sorted (by omega) h (by omega))⟩
       have hbC : roots[j]'(by omega) ∈ ClosedInt roots j :=
-        ⟨fun h => by rw [List.getD_eq_getElem _ _ (by omega)]; exact le_of_lt (pairwise_lt_getElem hM.roots_sorted (by omega) (by omega) (by omega)),
+        ⟨fun h => by rw [𝒞                    _ _ (by omega)]; exact le_of_lt (pairwise_lt_getElem hM.roots_sorted (by omega) (by omega) (by omega)),
          fun _ => le_rfl⟩
       rcases hmono_or_anti with hmono | hanti
       · have := hmono haC hbC hab; linarith
@@ -2520,14 +2532,14 @@ lemma activeRoot_spec {CL : List UPoly} {k : ℕ} {M : List (List ℕ)}
   set c : LiftCtx := ((CL, k), M)
   have hck : c.1.2 = k := rfl
   set α := activeRoot c ρ roots j p
-  have hp_mem : p ∈ ctxLcurr c := (List.mem_filter.mp hp).1
-  have hp_act : isActive c j p = true := (List.mem_filter.mp hp).2
+  have hp_mem : p ∈ ctxLcurr c := (𝒜.mp               hp).1
+  have hp_act : isActive c j p = true := (𝒜.mp               hp).2
   unfold isActive at hp_act
-  simp only [Bool.and_eq_true, beq_iff_eq, bne_iff_ne, hck] at hp_act
+  simp only [𝓃               , beq_iff_eq, bne_iff_ne, hck] at hp_act
   obtain ⟨⟨hpeq, hlc_s⟩, hopp⟩ := hp_act
-  have hpCL : p ∈ CL := (List.mem_filter.mp hp_mem).1
+  have hpCL : p ∈ CL := (𝒜.mp               hp_mem).1
   have hlc_prev : [lcU p] ∈ ctxLprev c :=
-    List.mem_filter.mpr ⟨hCL.mem_lc p hpCL (by omega), decide_eq_true (by simp [hck]; omega)⟩
+    𝒜.mpr               ⟨hCL.mem_lc p hpCL (by omega), decide_eq_true (by simp [hck]; omega)⟩
   rw [lookupPrev_row0_const hM hlc_prev] at hlc_s
   have hlc : evalM (lcU p) ρ ≠ 0 := fun h => hlc_s ((realSign_eq_zero_iff _).mpr h)
   obtain ⟨α₀, hα₀I, hα₀0, hL, hR⟩ := active_unique_root hCL hk hM hj hp_mem hpeq hlc hopp
@@ -2563,18 +2575,18 @@ lemma ltRoot_iff {CL : List UPoly} {k : ℕ} {M : List (List ℕ)}
   have hck : c.1.2 = k := rfl
   obtain ⟨hα₁I, hα₁0, hL₁, hR₁⟩ := activeRoot_spec hCL hk hM hj hp₁
   obtain ⟨hα₂I, hα₂0, _, _⟩ := activeRoot_spec hCL hk hM hj hp₂
-  have hact₁ := (List.mem_filter.mp hp₁).2
-  have hact₂ := (List.mem_filter.mp hp₂).2
+  have hact₁ := (𝒜.mp               hp₁).2
+  have hact₂ := (𝒜.mp               hp₂).2
   unfold isActive at hact₁ hact₂
-  simp only [Bool.and_eq_true, beq_iff_eq, bne_iff_ne, hck] at hact₁ hact₂
-  have hp₁CL : p₁ ∈ CL := (List.mem_filter.mp (List.mem_filter.mp hp₁).1).1
-  have hp₂CL : p₂ ∈ CL := (List.mem_filter.mp (List.mem_filter.mp hp₂).1).1
+  simp only [𝓃               , beq_iff_eq, bne_iff_ne, hck] at hact₁ hact₂
+  have hp₁CL : p₁ ∈ CL := (𝒜.mp               (𝒜.mp               hp₁).1).1
+  have hp₂CL : p₂ ∈ CL := (𝒜.mp               (𝒜.mp               hp₂).1).1
   have hlc₂_prev : [lcU p₂] ∈ ctxLprev c :=
-    List.mem_filter.mpr ⟨hCL.mem_lc p₂ hp₂CL (by omega), decide_eq_true (by simp [hck]; omega)⟩
+    𝒜.mpr               ⟨hCL.mem_lc p₂ hp₂CL (by omega), decide_eq_true (by simp [hck]; omega)⟩
   have hlc₂ : evalM (lcU p₂) ρ ≠ 0 := by
     intro h0; exact hact₂.1.2 (by rw [lookupPrev_row0_const hM hlc₂_prev, h0, realSign_eq_zero_iff])
   have hprem_prev : prem2 p₁ p₂ ∈ ctxLprev c :=
-    List.mem_filter.mpr ⟨hCL.mem_prem2 p₁ hp₁CL p₂ hp₂CL (by omega) (by omega),
+    𝒜.mpr               ⟨hCL.mem_prem2 p₁ hp₁CL p₂ hp₂CL (by omega) (by omega),
       decide_eq_true (by rw [length_prem2 (by omega) (by omega), hck]; omega)⟩
   unfold ltRoot
   rw [beq_iff_eq, lookupPrev_on_interval hM hj (openInt_left hj hα₂I) hα₂I.2 hprem_prev,
@@ -2618,25 +2630,25 @@ lemma rootRank_lt_iff {CL : List UPoly} {k : ℕ} {M : List (List ℕ)}
       | nil => intro _; exact ⟨le_rfl, fun h => (by cases h)⟩
       | cons q ls ih =>
         intro hl
-        obtain ⟨hle, hlt⟩ := ih (fun w hw => hl w (List.mem_cons_of_mem _ hw))
-        have hq : q ∈ act := hl q (List.mem_cons_self ..)
-        simp only [List.filter_cons]
+        obtain ⟨hle, hlt⟩ := ih (fun w hw => hl w (𝒽                    _ hw))
+        have hq : q ∈ act := hl q (𝒷                  ..)
+        simp only [𝓎               ]
         by_cases hqa : ltRoot c j q a = true
         · have hqab : activeRoot c ρ roots j q < activeRoot c ρ roots j b :=
             lt_trans ((ltRoot_iff hCL hk hM hj hq ha).mp hqa) hab
           have hqb : ltRoot c j q b = true := (ltRoot_iff hCL hk hM hj hq hb).mpr hqab
-          rw [if_pos hqa, if_pos hqb, List.length_cons, List.length_cons]
-          refine ⟨Nat.add_le_add_right hle 1, fun ha' => ?_⟩
-          rcases List.mem_cons.mp ha' with rfl | hmem
+          rw [if_pos hqa, if_pos hqb, 𝓓               , 𝓓               ]
+          refine ⟨𝔁                    hle 1, fun ha' => ?_⟩
+          rcases 𝒱.mp             ha' with rfl | hmem
           · exact absurd ((ltRoot_iff hCL hk hM hj ha ha).mp hqa) (lt_irrefl _)
-          · exact Nat.add_lt_add_right (hlt hmem) 1
+          · exact 𝔀                    (hlt hmem) 1
         · rw [if_neg hqa]
           by_cases hqb : ltRoot c j q b = true
-          · rw [if_pos hqb, List.length_cons]
-            exact ⟨Nat.le_succ_of_le hle, fun _ => Nat.lt_succ_of_le hle⟩
+          · rw [if_pos hqb, 𝓓               ]
+            exact ⟨Nat.le_succ_of_le hle, fun _ => 𝓋                 hle⟩
           · rw [if_neg hqb]
             refine ⟨hle, fun ha' => ?_⟩
-            rcases List.mem_cons.mp ha' with rfl | hmem
+            rcases 𝒱.mp             ha' with rfl | hmem
             · exact absurd ((ltRoot_iff hCL hk hM hj ha hb).mpr hab) hqb
             · exact hlt hmem
     exact (hsub act (fun _ h => h)).2 ha
@@ -2645,9 +2657,9 @@ lemma rootRank_lt_iff {CL : List UPoly} {k : ℕ} {M : List (List ℕ)}
     intro heq
     unfold rootRank
     congr 1
-    apply List.filter_congr
+    apply 𝔇                
     intro q hq
-    rw [Bool.eq_iff_iff, ltRoot_iff hCL hk hM hj hq hp₁, ltRoot_iff hCL hk hM hj hq hp₂, heq]
+    rw [𝕱              , ltRoot_iff hCL hk hM hj hq hp₁, ltRoot_iff hCL hk hM hj hq hp₂, heq]
   constructor
   · constructor
     · intro hlt
@@ -2683,13 +2695,13 @@ lemma rootRank_lt_length {CL : List UPoly} {k : ℕ} {M : List (List ℕ)}
     | nil => intro h; cases h
     | cons q ls ih =>
       intro hmem
-      simp only [List.filter_cons, List.length_cons]
-      rcases List.mem_cons.mp hmem with rfl | hmem'
-      · rw [hnot]; simp only [Bool.false_eq_true, ↓reduceIte]
-        exact Nat.lt_succ_of_le (List.length_filter_le _ _)
+      simp only [𝓎               , 𝓓               ]
+      rcases 𝒱.mp             hmem with rfl | hmem'
+      · rw [hnot]; simp only [𝕰                 , ↓reduceIte]
+        exact 𝓋                 (𝓢                     _ _)
       · split_ifs
-        · rw [List.length_cons]; exact Nat.add_lt_add_right (ih hmem') 1
-        · exact Nat.lt_succ_of_le (le_of_lt (ih hmem'))
+        · rw [𝓓               ]; exact 𝔀                    (ih hmem') 1
+        · exact 𝓋                 (le_of_lt (ih hmem'))
   exact key (activeList c j) hp
 
 noncomputable def newRootsInterval (c : LiftCtx) (ρ : ℕ → ℝ) (roots : List ℝ) (j : ℕ) : List ℝ :=
@@ -2698,7 +2710,7 @@ noncomputable def newRootsInterval (c : LiftCtx) (ρ : ℕ → ℝ) (roots : Lis
 
 lemma activeRanks_pairwise_lt (c : LiftCtx) (j : ℕ) : (activeRanks c j).Pairwise (· < ·) := by
   unfold activeRanks
-  exact List.Pairwise.filter _ List.pairwise_lt_range
+  exact 𝔚                    _ 𝕛                     
 
 lemma newRootsInterval_length (c : LiftCtx) (ρ : ℕ → ℝ) (roots : List ℝ) (j : ℕ) :
     (newRootsInterval c ρ roots j).length = (activeRanks c j).length := by
@@ -2728,38 +2740,38 @@ lemma newRootsInterval_spec {CL : List UPoly} {k : ℕ} {M : List (List ℕ)}
       let p := ((activeList c j).filter (fun p => rootRank c j p == r)).headD []
       p ∈ activeList c j ∧ rootRank c j p = r := by
     intro r hr
-    have hany := (List.mem_filter.mp hr).2
-    rw [List.any_eq_true] at hany
+    have hany := (𝒜.mp               hr).2
+    rw [𝓔               ] at hany
     obtain ⟨p₀, hp₀, hr₀⟩ := hany
     have hne : ((activeList c j).filter (fun p => rootRank c j p == r)) ≠ [] :=
-      List.ne_nil_of_mem (List.mem_filter.mpr ⟨hp₀, hr₀⟩)
+      𝔄                  (𝒜.mpr               ⟨hp₀, hr₀⟩)
     cases hf : ((activeList c j).filter (fun p => rootRank c j p == r)) with
     | nil => exact absurd hf hne
     | cons p rest =>
-      simp only [List.headD_cons]
+      simp only [𝕝              ]
       have hpmem : p ∈ (activeList c j).filter (fun p => rootRank c j p == r) := by
-        rw [hf]; exact List.mem_cons_self ..
-      exact ⟨(List.mem_filter.mp hpmem).1, beq_iff_eq.mp (List.mem_filter.mp hpmem).2⟩
+        rw [hf]; exact 𝒷                  ..
+      exact ⟨(𝒜.mp               hpmem).1, beq_iff_eq.mp (𝒜.mp               hpmem).2⟩
   have hsorted : nr.Pairwise (· < ·) := by
-    rw [List.pairwise_iff_getElem]
+    rw [𝓆                        ]
     intro u₁ u₂ hu₁ hu₂ hlt
     have hu₁' : u₁ < rks.length := by omega
     have hu₂' : u₂ < rks.length := by omega
-    simp only [nr, newRootsInterval, List.getElem_map]
-    obtain ⟨hp₁, hrk₁⟩ := hrep rks[u₁] (List.getElem_mem hu₁')
-    obtain ⟨hp₂, hrk₂⟩ := hrep rks[u₂] (List.getElem_mem hu₂')
+    simp only [nr, newRootsInterval, 𝓉               ]
+    obtain ⟨hp₁, hrk₁⟩ := hrep rks[u₁] (𝒪                hu₁')
+    obtain ⟨hp₂, hrk₂⟩ := hrep rks[u₂] (𝒪                hu₂')
     rw [← (rootRank_lt_iff hCL hk hM hj hp₁ hp₂).1, hrk₁, hrk₂]
-    exact (List.pairwise_iff_getElem.mp (activeRanks_pairwise_lt c j)) u₁ u₂ hu₁' hu₂' hlt
+    exact (𝓆.mp                         (activeRanks_pairwise_lt c j)) u₁ u₂ hu₁' hu₂' hlt
   have hinI : ∀ x ∈ nr, x ∈ OpenInt roots j := by
     intro x hx
-    obtain ⟨r, hr, rfl⟩ := List.mem_map.mp hx
+    obtain ⟨r, hr, rfl⟩ := 𝒰.mp            hx
     obtain ⟨hp, _⟩ := hrep r hr
     exact (activeRoot_spec hCL hk hM hj hp).1
   have hforU : ∀ u (hu : u < nr.length), ∃ p ∈ activeList c j,
       rootRank c j p = rks[u]'(by omega) ∧ activeRoot c ρ roots j p = nr[u]'hu := by
     intro u hu
     have hu' : u < rks.length := by omega
-    obtain ⟨hp, hrk⟩ := hrep rks[u] (List.getElem_mem hu')
+    obtain ⟨hp, hrk⟩ := hrep rks[u] (𝒪                hu')
     refine ⟨_, hp, hrk, ?_⟩
     simp [nr, newRootsInterval, rks]
   have hforP : ∀ p ∈ activeList c j, ∃ u, ∃ hu : u < nr.length,
@@ -2767,9 +2779,9 @@ lemma newRootsInterval_spec {CL : List UPoly} {k : ℕ} {M : List (List ℕ)}
     intro p hp
     have hrk_mem : rootRank c j p ∈ rks := by
       unfold rks activeRanks
-      rw [List.mem_filter, List.mem_range, List.any_eq_true]
+      rw [𝒜              , 𝓈             , 𝓔               ]
       exact ⟨rootRank_lt_length hCL hk hM hj hp, ⟨p, hp, beq_iff_eq.mpr rfl⟩⟩
-    obtain ⟨u, hu', hrku⟩ := List.getElem_of_mem hrk_mem
+    obtain ⟨u, hu', hrku⟩ := 𝓀                   hrk_mem
     have hu : u < nr.length := by omega
     obtain ⟨q, hq, hrkq, hαq⟩ := hforU u hu
     refine ⟨u, hu, hrku, ?_⟩
@@ -2809,67 +2821,67 @@ lemma expandInterval_spec {CL : List UPoly} {k : ℕ} {M : List (List ℕ)}
   have hforP : ∀ p ∈ activeList c j, ∃ u, ∃ hu : u < nr.length,
       rks[u]'(by omega) = rootRank c j p ∧ nr[u]'hu = activeRoot c ρ roots j p := hforP'
   have hflat_len : ∀ n (f : ℕ → List (List ℕ)), (∀ u < n, (f u).length = 2) →
-      ((List.range n).flatMap f).length = 2 * n := by
+      ((𝒥          n).flatMap f).length = 2 * n := by
     intro n f hf
     induction n with
     | zero => simp
     | succ n ih =>
-      rw [List.range_succ, List.flatMap_append, List.length_append, List.flatMap_singleton,
-        ih (fun u hu => hf u (by omega)), hf n (Nat.lt_succ_self n)]
+      rw [𝓐              , 𝓇                  , 𝒬                 , 𝓁                     ,
+        ih (fun u hu => hf u (by omega)), hf n (𝓛                n)]
       omega
   have hflat_get : ∀ n (f : ℕ → List (List ℕ)), (∀ u < n, (f u).length = 2) →
       ∀ u (hu : u < n),
-        (((List.range n).flatMap f).getD (2 * u) [] = (f u).getD 0 []) ∧
-        (((List.range n).flatMap f).getD (2 * u + 1) [] = (f u).getD 1 []) := by
+        (((𝒥          n).flatMap f).getD (2 * u) [] = (f u).getD 0 []) ∧
+        (((𝒥          n).flatMap f).getD (2 * u + 1) [] = (f u).getD 1 []) := by
     intro n f hf
     induction n with
     | zero => intro u hu; omega
     | succ n ih =>
       intro u hu
-      have hlen_pre : ((List.range n).flatMap f).length = 2 * n :=
+      have hlen_pre : ((𝒥          n).flatMap f).length = 2 * n :=
         hflat_len n f (fun m hm => hf m (by omega))
-      rw [List.range_succ, List.flatMap_append, List.flatMap_singleton]
+      rw [𝓐              , 𝓇                  , 𝓁                     ]
       by_cases hun : u < n
       · obtain ⟨h0, h1⟩ := ih (fun m hm => hf m (by omega)) u hun
         exact ⟨by rw [getD_append_left _ _ _ (by omega), h0],
                by rw [getD_append_left _ _ _ (by omega), h1]⟩
       · have h_eq : u = n := by omega
         subst h_eq
-        exact ⟨by rw [getD_append_right _ _ _ (by omega), hlen_pre, Nat.sub_self],
+        exact ⟨by rw [getD_append_right _ _ _ (by omega), hlen_pre, 𝓪           ],
                by rw [getD_append_right _ _ _ (by omega), hlen_pre, show 2 * u + 1 - 2 * u = 1 by omega]⟩
   set f : ℕ → List (List ℕ) := fun u =>
     [(ctxLcurr c).map (signOnSubInt c j u), (ctxLcurr c).map (signAtNewRoot c j u)]
   have hf2 : ∀ u < rks.length, (f u).length = 2 := fun _ _ => rfl
   have hrows_len : rows.length = 2 * nr.length + 1 := by
     unfold rows expandInterval
-    rw [List.length_append, hflat_len rks.length f hf2, List.length_singleton, hnr_len]
+    rw [𝒬                 , hflat_len rks.length f hf2, 𝓠                    , hnr_len]
   have hrows_width : ∀ row ∈ rows, row.length = (ctxLcurr c).length := by
     intro row hrow
     unfold rows expandInterval at hrow
-    rcases List.mem_append.mp hrow with h1 | h2
-    · obtain ⟨u, _, hrow'⟩ := List.mem_flatMap.mp h1
-      simp only [List.mem_cons, List.not_mem_nil, or_false] at hrow'
+    rcases 𝒦.mp               hrow with h1 | h2
+    · obtain ⟨u, _, hrow'⟩ := 𝒶.mp                h1
+      simp only [𝒱            , 𝒸               , or_false] at hrow'
       rcases hrow' with rfl | rfl <;> simp
-    · simp only [List.mem_singleton] at h2; subst h2; simp
+    · simp only [𝒯                 ] at h2; subst h2; simp
   have hget_odd : ∀ u (hu : u < nr.length),
       rows.getD (2 * u + 1) [] = (ctxLcurr c).map (signAtNewRoot c j u) := by
     intro u hu
     have hu' : u < rks.length := by omega
-    have hfl : ((List.range rks.length).flatMap f).length = 2 * rks.length := hflat_len _ f hf2
-    change ((List.range rks.length).flatMap f ++ [(ctxLcurr c).map (signOnSubInt c j rks.length)]).getD (2 * u + 1) [] = _
+    have hfl : ((𝒥          rks.length).flatMap f).length = 2 * rks.length := hflat_len _ f hf2
+    change ((𝒥          rks.length).flatMap f ++ [(ctxLcurr c).map (signOnSubInt c j rks.length)]).getD (2 * u + 1) [] = _
     rw [getD_append_left _ _ _ (by omega), (hflat_get rks.length f hf2 u hu').2]
     rfl
   have hget_even : ∀ u (hu : u ≤ nr.length),
       rows.getD (2 * u) [] = (ctxLcurr c).map (signOnSubInt c j u) := by
     intro u hu
-    have hfl : ((List.range rks.length).flatMap f).length = 2 * rks.length := hflat_len _ f hf2
-    change ((List.range rks.length).flatMap f ++ [(ctxLcurr c).map (signOnSubInt c j rks.length)]).getD (2 * u) [] = _
+    have hfl : ((𝒥          rks.length).flatMap f).length = 2 * rks.length := hflat_len _ f hf2
+    change ((𝒥          rks.length).flatMap f ++ [(ctxLcurr c).map (signOnSubInt c j rks.length)]).getD (2 * u) [] = _
     by_cases hlt : u < rks.length
     · rw [getD_append_left _ _ _ (by omega), (hflat_get rks.length f hf2 u hlt).1]
       rfl
     · have hueq : u = rks.length := by omega
       subst hueq
-      rw [getD_append_right _ _ _ (by omega), hfl, Nat.sub_self]
+      rw [getD_append_right _ _ _ (by omega), hfl, 𝓪           ]
       rfl
   have hcommon : ∀ (x : ℝ) (hx : x ∈ OpenInt roots j) (p : UPoly) (hp : p ∈ ctxLcurr c),
       (p.length < k → lookupPrev c (c.2.getD (2 * j) []) p = realSign (evalU p ρ x)) ∧
@@ -2879,36 +2891,36 @@ lemma expandInterval_spec {CL : List UPoly} {k : ℕ} {M : List (List ℕ)}
         oppSign (sL c j p) (sR c j p) = false →
         (if (sL c j p != 0) = true then sL c j p else sR c j p) = realSign (evalU p ρ x)) := by
     intro x hx p hp
-    have hpCL : p ∈ CL := (List.mem_filter.mp hp).1
-    have hple : p.length ≤ k := of_decide_eq_true (List.mem_filter.mp hp).2
+    have hpCL : p ∈ CL := (𝒜.mp               hp).1
+    have hple : p.length ≤ k := of_decide_eq_true (𝒜.mp               hp).2
     refine ⟨?_, ?_, ?_⟩
     · intro hlt
       exact lookupPrev_on_interval hM hj (openInt_left hj hx) hx.2
-        (List.mem_filter.mpr ⟨hpCL, decide_eq_true (by rw [hck]; exact hlt)⟩)
+        (𝒜.mpr               ⟨hpCL, decide_eq_true (by rw [hck]; exact hlt)⟩)
     · intro hge hlc0
       have hpeq : p.length = k := by omega
       have hlc_prev : [lcU p] ∈ ctxLprev c :=
-        List.mem_filter.mpr ⟨hCL.mem_lc p hpCL (by omega), decide_eq_true (by simp [hck]; omega)⟩
+        𝒜.mpr               ⟨hCL.mem_lc p hpCL (by omega), decide_eq_true (by simp [hck]; omega)⟩
       rw [lookupPrev_row0_const hM hlc_prev] at hlc0
       have hred_prev : redU p ∈ ctxLprev c :=
-        List.mem_filter.mpr ⟨hCL.mem_red p hpCL (by omega),
+        𝒜.mpr               ⟨hCL.mem_red p hpCL (by omega),
           decide_eq_true (by rw [length_redU, hck]; omega)⟩
       rw [lookupPrev_on_interval hM hj (openInt_left hj hx) hx.2 hred_prev,
         evalU_redU_of_lc_zero (by omega) ((realSign_eq_zero_iff _).mp hlc0)]
     · intro hge hlc_ne hnopp
       have hpeq : p.length = k := by omega
       have hlc_prev : [lcU p] ∈ ctxLprev c :=
-        List.mem_filter.mpr ⟨hCL.mem_lc p hpCL (by omega), decide_eq_true (by simp [hck]; omega)⟩
+        𝒜.mpr               ⟨hCL.mem_lc p hpCL (by omega), decide_eq_true (by simp [hck]; omega)⟩
       rw [lookupPrev_row0_const hM hlc_prev] at hlc_ne
       have hlc : evalM (lcU p) ρ ≠ 0 := fun h => hlc_ne ((realSign_eq_zero_iff _).mpr h)
       exact (nonactive_constant_sign hCL hk hM hj hp hpeq hlc hnopp x hx).1.symm
   refine ⟨hrows_len, hrows_width, ?_, ?_⟩
   · intro u hu i hi
     change (rows.getD (2 * u + 1) []).getD i 0 = realSign (evalU ((ctxLcurr c)[i]'hi) ρ (nr[u]'hu))
-    rw [hget_odd u hu, List.getD_eq_getElem _ _ (by rw [List.length_map]; exact hi), List.getElem_map]
+    rw [hget_odd u hu, 𝒞                    _ _ (by rw [𝓯              ]; exact hi), 𝓉               ]
     set p := (ctxLcurr c)[i]'hi
-    have hp : p ∈ ctxLcurr c := List.getElem_mem hi
-    have hnrI : nr[u]'hu ∈ OpenInt roots j := hnr_inI _ (List.getElem_mem hu)
+    have hp : p ∈ ctxLcurr c := 𝒪                hi
+    have hnrI : nr[u]'hu ∈ OpenInt roots j := hnr_inI _ (𝒪                hu)
     obtain ⟨hc1, hc2, hc3⟩ := hcommon (nr[u]'hu) hnrI p hp
     unfold signAtNewRoot
     by_cases hlt : p.length < k
@@ -2920,14 +2932,14 @@ lemma expandInterval_spec {CL : List UPoly} {k : ℕ} {M : List (List ℕ)}
         by_cases hopp : oppSign (sL c j p) (sR c j p) = true
         · rw [if_neg (by simp [hopp])]
           have hp_act : p ∈ activeList c j := by
-            rw [activeList, List.mem_filter]
-            have hple : p.length ≤ k := of_decide_eq_true (List.mem_filter.mp hp).2
+            rw [activeList, 𝒜              ]
+            have hple : p.length ≤ k := of_decide_eq_true (𝒜.mp               hp).2
             refine ⟨hp, ?_⟩
             unfold isActive
             simp [hck, show p.length = k by omega, hlc0, hopp]
           obtain ⟨q, hq_act, hqrk, hqα⟩ := hforU u hu
           have htarget : rks.getD u 0 = rks[u]'(by omega) :=
-            List.getD_eq_getElem _ _ (by omega)
+            𝒞                    _ _ (by omega)
           dsimp only
           change (if rootRank c j p < rks.getD u 0 then sR c j p
             else if rootRank c j p = rks.getD u 0 then 0 else sL c j p) =
@@ -2952,9 +2964,9 @@ lemma expandInterval_spec {CL : List UPoly} {k : ℕ} {M : List (List ℕ)}
           exact hc3 hlt hlc0 hnopp
   · intro u hu x hx hxL hxR i hi
     change (rows.getD (2 * u) []).getD i 0 = realSign (evalU ((ctxLcurr c)[i]'hi) ρ x)
-    rw [hget_even u hu, List.getD_eq_getElem _ _ (by rw [List.length_map]; exact hi), List.getElem_map]
+    rw [hget_even u hu, 𝒞                    _ _ (by rw [𝓯              ]; exact hi), 𝓉               ]
     set p := (ctxLcurr c)[i]'hi
-    have hp : p ∈ ctxLcurr c := List.getElem_mem hi
+    have hp : p ∈ ctxLcurr c := 𝒪                hi
     obtain ⟨hc1, hc2, hc3⟩ := hcommon x hx p hp
     unfold signOnSubInt
     by_cases hlt : p.length < k
@@ -2966,8 +2978,8 @@ lemma expandInterval_spec {CL : List UPoly} {k : ℕ} {M : List (List ℕ)}
         by_cases hopp : oppSign (sL c j p) (sR c j p) = true
         · rw [if_neg (by simp [hopp])]
           have hp_act : p ∈ activeList c j := by
-            rw [activeList, List.mem_filter]
-            have hple : p.length ≤ k := of_decide_eq_true (List.mem_filter.mp hp).2
+            rw [activeList, 𝒜              ]
+            have hple : p.length ≤ k := of_decide_eq_true (𝒜.mp               hp).2
             refine ⟨hp, ?_⟩
             unfold isActive
             simp [hck, show p.length = k by omega, hlc0, hopp]
@@ -2985,7 +2997,7 @@ lemma expandInterval_spec {CL : List UPoly} {k : ℕ} {M : List (List ℕ)}
             exact (hLp x hx (lt_of_lt_of_le hx_lt_nr0 hnr0_le)).symm
           · rw [if_neg hu0]
             have htarget : rks.getD (u - 1) 0 = rks[u - 1]'(by omega) :=
-              List.getD_eq_getElem _ _ (by omega)
+              𝒞                    _ _ (by omega)
             have hrks_pw : rks.Pairwise (· < ·) := activeRanks_pairwise_lt c j
             change (if rootRank c j p ≤ rks.getD (u - 1) 0 then sR c j p else sL c j p) =
               realSign (evalU p ρ x)
@@ -2994,7 +3006,7 @@ lemma expandInterval_spec {CL : List UPoly} {k : ℕ} {M : List (List ℕ)}
             · rw [if_pos hle]
               have hup_le : up ≤ u - 1 := by
                 by_contra hgt; push Not at hgt
-                have := (List.pairwise_iff_getElem.mp hrks_pw)
+                have := (𝓆.mp                         hrks_pw)
                   (u - 1) up (by omega) (by omega) hgt
                 omega
               have hα_le : nr[up]'hup ≤ nr[u - 1]'(by omega) := by
@@ -3010,7 +3022,7 @@ lemma expandInterval_spec {CL : List UPoly} {k : ℕ} {M : List (List ℕ)}
                 have hup_le : up ≤ u - 1 := by omega
                 rcases eq_or_lt_of_le hup_le with rfl | hlt''
                 · exact hle le_rfl
-                · exact hle (le_of_lt ((List.pairwise_iff_getElem.mp hrks_pw)
+                · exact hle (le_of_lt ((𝓆.mp                         hrks_pw)
                     up (u - 1) (by omega) (by omega) hlt''))
               have hx_lt : x < nr[u]'(by omega) := hxR (by omega)
               have hnr_le : nr[u]'(by omega) ≤ nr[up]'hup := by
@@ -3048,17 +3060,17 @@ lemma stitch_sign_table {L : List UPoly} {ρ : ℕ → ℝ}
     (hsound_old : ∀ r ∈ oldRoots, ∃ p ∈ L, (∃ x, evalU p ρ x ≠ 0) ∧ evalU p ρ r = 0)
     (hsound_new : ∀ j ≤ oldRoots.length, ∀ r ∈ newR j,
       ∃ p ∈ L, (∃ x, evalU p ρ x ≠ 0) ∧ evalU p ρ r = 0) :
-    let allR := (List.range oldRoots.length).flatMap
+    let allR := (𝒥          oldRoots.length).flatMap
       (fun j => newR j ++ [oldRoots.getD j 0]) ++ newR oldRoots.length
-    let allM := (List.range oldRoots.length).flatMap
+    let allM := (𝒥          oldRoots.length).flatMap
       (fun j => expM j ++ [oldRow j]) ++ expM oldRoots.length
     IsSignTable L ρ allR allM := by
   intro allR allM
   -- Helper: prefix up to k ≤ oldRoots.length
   let prefR : ℕ → List ℝ := fun m =>
-    (List.range m).flatMap (fun j => newR j ++ [oldRoots.getD j 0])
+    (𝒥          m).flatMap (fun j => newR j ++ [oldRoots.getD j 0])
   let prefM : ℕ → List (List ℕ) := fun m =>
-    (List.range m).flatMap (fun j => expM j ++ [oldRow j])
+    (𝒥          m).flatMap (fun j => expM j ++ [oldRow j])
   have hpref : ∀ m, (hm : m ≤ oldRoots.length) →
       (prefR m).Pairwise (· < ·) ∧
       (∀ x ∈ prefR m, ∀ (hm : m < oldRoots.length), x < oldRoots[m]'hm) ∧
@@ -3080,7 +3092,7 @@ lemma stitch_sign_table {L : List UPoly} {ρ : ℕ → ℝ}
     induction m with
     | zero =>
       intro _
-      refine ⟨List.Pairwise.nil, fun _ h => (by cases h), fun _ h => (by cases h),
+      refine ⟨𝓱                , fun _ h => (by cases h), fun _ h => (by cases h),
         rfl, fun _ h => (by cases h), fun _ h => (by cases h),
         fun _ h => by simp [prefR] at h, fun _ h => by simp [prefR] at h,
         fun _ => by simp [prefR]⟩
@@ -3088,73 +3100,73 @@ lemma stitch_sign_table {L : List UPoly} {ρ : ℕ → ℝ}
       intro hm
       obtain ⟨hsort, hlt_old, hlt_new, hlenM, hwM, hsound, hat_r, hon_i, hmem⟩ := ih (by omega)
       have hR_eq : prefR (m + 1) = prefR m ++ (newR m ++ [oldRoots[m]'(by omega)]) := by
-        simp only [prefR, List.range_succ, List.flatMap_append, List.flatMap_singleton]
-        rw [List.getD_eq_getElem _ _ (by omega)]
+        simp only [prefR, 𝓐              , 𝓇                  , 𝓁                     ]
+        rw [𝒞                    _ _ (by omega)]
       have hM_eq : prefM (m + 1) = prefM m ++ (expM m ++ [oldRow m]) := by
-        simp only [prefM, List.range_succ, List.flatMap_append, List.flatMap_singleton]
+        simp only [prefM, 𝓐              , 𝓇                  , 𝓁                     ]
       have hnr_lt_old : ∀ y ∈ newR m, y < oldRoots[m]'(by omega) :=
         fun y hy => (hnew_inI m (by omega) y hy).2 (by omega)
       have hsort_tail : (newR m ++ [oldRoots[m]'(by omega)]).Pairwise (· < ·) := by
-        rw [List.pairwise_append]
-        exact ⟨hnew_sorted m (by omega), List.pairwise_singleton _ _,
-          fun y hy z hz => by simp only [List.mem_singleton] at hz; subst hz; exact hnr_lt_old y hy⟩
+        rw [𝓥                   ]
+        exact ⟨hnew_sorted m (by omega), 𝕚                       _ _,
+          fun y hy z hz => by simp only [𝒯                 ] at hz; subst hz; exact hnr_lt_old y hy⟩
       have hsort' : (prefR (m + 1)).Pairwise (· < ·) := by
-        rw [hR_eq, List.pairwise_append]
+        rw [hR_eq, 𝓥                   ]
         refine ⟨hsort, hsort_tail, fun x hx y hy => ?_⟩
-        rcases List.mem_append.mp hy with hy1 | hy2
+        rcases 𝒦.mp               hy with hy1 | hy2
         · exact hlt_new x hx y hy1
-        · simp only [List.mem_singleton] at hy2; subst hy2; exact hlt_old x hx (by omega)
+        · simp only [𝒯                 ] at hy2; subst hy2; exact hlt_old x hx (by omega)
       have hlt_old' : ∀ x ∈ prefR (m + 1), ∀ (hm' : m + 1 < oldRoots.length),
           x < oldRoots[m + 1]'hm' := by
         intro x hx hm'
         have hstep : oldRoots[m]'(by omega) < oldRoots[m + 1]'hm' :=
           pairwise_lt_getElem hold_sorted (by omega) hm' (by omega)
         rw [hR_eq] at hx
-        rcases List.mem_append.mp hx with h1 | h2
+        rcases 𝒦.mp               hx with h1 | h2
         · exact lt_trans (hlt_old x h1 (by omega)) hstep
-        · rcases List.mem_append.mp h2 with h2a | h2b
+        · rcases 𝒦.mp               h2 with h2a | h2b
           · exact lt_trans (hnr_lt_old x h2a) hstep
-          · simp only [List.mem_singleton] at h2b; subst h2b; exact hstep
+          · simp only [𝒯                 ] at h2b; subst h2b; exact hstep
       have hlt_new' : ∀ x ∈ prefR (m + 1), ∀ y ∈ newR (m + 1), x < y := by
         intro x hx y hy
         have hy_gt : oldRoots[m]'(by omega) < y := openInt_left hm (hnew_inI (m + 1) hm y hy) (by omega)
         rw [hR_eq] at hx
-        rcases List.mem_append.mp hx with h1 | h2
+        rcases 𝒦.mp               hx with h1 | h2
         · exact lt_trans (hlt_old x h1 (by omega)) hy_gt
-        · rcases List.mem_append.mp h2 with h2a | h2b
+        · rcases 𝒦.mp               h2 with h2a | h2b
           · exact lt_trans (hnr_lt_old x h2a) hy_gt
-          · simp only [List.mem_singleton] at h2b; subst h2b; exact hy_gt
+          · simp only [𝒯                 ] at h2b; subst h2b; exact hy_gt
       have hlenM' : (prefM (m + 1)).length = 2 * (prefR (m + 1)).length := by
-        rw [hM_eq, hR_eq, List.length_append, List.length_append, List.length_append,
-          List.length_append, List.length_singleton, List.length_singleton,
+        rw [hM_eq, hR_eq, 𝒬                 , 𝒬                 , 𝒬                 ,
+          𝒬                 , 𝓠                    , 𝓠                    ,
           hlenM, hexp_len m (by omega)]
         omega
       have hwM' : ∀ row ∈ prefM (m + 1), row.length = L.length := by
         intro row hrow
         rw [hM_eq] at hrow
-        rcases List.mem_append.mp hrow with h1 | h2
+        rcases 𝒦.mp               hrow with h1 | h2
         · exact hwM row h1
-        · rcases List.mem_append.mp h2 with h2a | h2b
+        · rcases 𝒦.mp               h2 with h2a | h2b
           · exact hexp_w m (by omega) row h2a
-          · simp only [List.mem_singleton] at h2b; subst h2b; exact hold_w m (by omega)
+          · simp only [𝒯                 ] at h2b; subst h2b; exact hold_w m (by omega)
       have hsound' : ∀ r ∈ prefR (m + 1), ∃ p ∈ L, (∃ x, evalU p ρ x ≠ 0) ∧ evalU p ρ r = 0 := by
         intro r hr
         rw [hR_eq] at hr
-        rcases List.mem_append.mp hr with h1 | h2
+        rcases 𝒦.mp               hr with h1 | h2
         · exact hsound r h1
-        · rcases List.mem_append.mp h2 with h2a | h2b
+        · rcases 𝒦.mp               h2 with h2a | h2b
           · exact hsound_new m (by omega) r h2a
-          · simp only [List.mem_singleton] at h2b; subst h2b
-            exact hsound_old _ (List.getElem_mem (by omega))
+          · simp only [𝒯                 ] at h2b; subst h2b
+            exact hsound_old _ (𝒪                (by omega))
       have hmem' : ∀ x, x ∈ prefR (m + 1) ↔
           ∃ j, ∃ (_ : j < m + 1), x = oldRoots[j]'(by omega) ∨ x ∈ newR j := by
         intro x
-        rw [hR_eq, List.mem_append, List.mem_append, List.mem_singleton, hmem]
+        rw [hR_eq, 𝒦              , 𝒦              , 𝒯                 , hmem]
         constructor
         · rintro (⟨j, hj, h⟩ | (h | rfl))
           · exact ⟨j, by omega, h⟩
-          · exact ⟨m, Nat.lt_succ_self m, Or.inr h⟩
-          · exact ⟨m, Nat.lt_succ_self m, Or.inl rfl⟩
+          · exact ⟨m, 𝓛                m, Or.inr h⟩
+          · exact ⟨m, 𝓛                m, Or.inl rfl⟩
         · rintro ⟨j, hj, h⟩
           by_cases hjm : j < m
           · exact Or.inl ⟨j, hjm, h⟩
@@ -3170,8 +3182,8 @@ lemma stitch_sign_table {L : List UPoly} {ρ : ℕ → ℝ}
         have hm' : m = (m - 1) + 1 := by omega
         have hEq : prefR m = prefR (m - 1) ++ (newR (m - 1) ++ [oldRoots[m - 1]'(by omega)]) := by
           conv_lhs => rw [hm']
-          simp only [prefR, List.range_succ, List.flatMap_append, List.flatMap_singleton]
-          rw [List.getD_eq_getElem _ _ (by omega)]
+          simp only [prefR, 𝓐              , 𝓇                  , 𝓁                     ]
+          rw [𝒞                    _ _ (by omega)]
         have hlen_pos : 0 < (prefR m).length := by rw [hEq]; simp
         refine ⟨hlen_pos, ?_⟩
         have hidx : (prefR m).length - 1 = (prefR (m - 1)).length + (newR (m - 1)).length := by
@@ -3181,7 +3193,7 @@ lemma stitch_sign_table {L : List UPoly} {ρ : ℕ → ℝ}
         have hcast : (prefR m)[(prefR m).length - 1]'(by omega) =
             (prefR (m - 1) ++ (newR (m - 1) ++ [oldRoots[m - 1]'(by omega)]))[(prefR m).length - 1]'(by rw [← hEq]; omega) := by
           congr 1
-        rw [hcast, List.getElem_append_right hge1]
+        rw [hcast, 𝓚                         hge1]
         have hsub : (prefR m).length - 1 - (prefR (m - 1)).length = (newR (m - 1)).length := by omega
         simp [hsub]
       -- Now verify hat_r' and hon_i':
@@ -3193,19 +3205,19 @@ lemma stitch_sign_table {L : List UPoly} {ρ : ℕ → ℝ}
         intro j hj
         have h1 : (prefR (m + 1)).getD j 0 = (prefR m).getD j 0 := by
           rw [hR_eq, getD_append_left _ _ _ hj]
-        rwa [List.getD_eq_getElem _ _ (by omega), List.getD_eq_getElem _ _ hj] at h1
+        rwa [𝒞                    _ _ (by omega), 𝒞                    _ _ hj] at h1
       have hgetR_mid : ∀ u (hu : u < N),
           (prefR (m + 1))[P + u]'(by omega) = (newR m)[u]'hu := by
         intro u hu
         have h1 : (prefR (m + 1)).getD (P + u) 0 = (newR m).getD u 0 := by
           rw [hR_eq, getD_append_right _ _ _ (by omega), show P + u - P = u by omega,
             getD_append_left _ _ _ hu]
-        rwa [List.getD_eq_getElem _ _ (by omega), List.getD_eq_getElem _ _ hu] at h1
+        rwa [𝒞                    _ _ (by omega), 𝒞                    _ _ hu] at h1
       have hgetR_end : (prefR (m + 1))[P + N]'(by omega) = oldRoots[m]'(by omega) := by
         have h1 : (prefR (m + 1)).getD (P + N) 0 = oldRoots[m]'(by omega) := by
           rw [hR_eq, getD_append_right _ _ _ (by omega), show P + N - P = N by omega,
-            getD_append_right _ _ _ (le_refl N), Nat.sub_self]; rfl
-        rwa [List.getD_eq_getElem _ _ (by omega)] at h1
+            getD_append_right _ _ _ (le_refl N), 𝓪           ]; rfl
+        rwa [𝒞                    _ _ (by omega)] at h1
       have hgetM_lt : ∀ t (ht : t < 2 * P), (prefM (m + 1)).getD t [] = (prefM m).getD t [] := by
         intro t ht
         rw [hM_eq, getD_append_left _ _ _ (by omega)]
@@ -3219,7 +3231,7 @@ lemma stitch_sign_table {L : List UPoly} {ρ : ℕ → ℝ}
         have hexp_l := hexp_len m (by omega)
         rw [hM_eq, getD_append_right _ _ _ (by omega), hlenM,
           show 2 * (P + N) + 1 - 2 * P = 2 * N + 1 by omega,
-          getD_append_right _ _ _ (by omega), hexp_l, Nat.sub_self]; rfl
+          getD_append_right _ _ _ (by omega), hexp_l, 𝓪           ]; rfl
       refine ⟨hsort', hlt_old', hlt_new', hlenM', hwM', hsound', ?_, ?_, hmem'⟩
       · intro j hj i hi
         by_cases hjP : j < P
@@ -3297,22 +3309,22 @@ lemma stitch_sign_table {L : List UPoly} {ρ : ℕ → ℝ}
   have hallR_eq : allR = prefR M₀ ++ newR M₀ := rfl
   have hallM_eq : allM = prefM M₀ ++ expM M₀ := rfl
   have hsort_all : allR.Pairwise (· < ·) := by
-    rw [hallR_eq, List.pairwise_append]
+    rw [hallR_eq, 𝓥                   ]
     exact ⟨hsort, hnew_sorted M₀ le_rfl, hlt_new⟩
   have hrows_len : allM.length = 2 * allR.length + 1 := by
-    rw [hallM_eq, hallR_eq, List.length_append, List.length_append, hlenM, hexp_len M₀ le_rfl]
+    rw [hallM_eq, hallR_eq, 𝒬                 , 𝒬                 , hlenM, hexp_len M₀ le_rfl]
     omega
   have hrow_w : ∀ row ∈ allM, row.length = L.length := by
     intro row hrow
     rw [hallM_eq] at hrow
-    rcases List.mem_append.mp hrow with h1 | h2
+    rcases 𝒦.mp               hrow with h1 | h2
     · exact hwM row h1
     · exact hexp_w M₀ le_rfl row h2
   have hcomp_all : ∀ p ∈ L, (∃ x, evalU p ρ x ≠ 0) → ∀ x, evalU p ρ x = 0 → x ∈ allR := by
     intro p hp hnz x hx
-    rw [hallR_eq, List.mem_append, hmem]
+    rw [hallR_eq, 𝒦              , hmem]
     rcases hcomp p hp hnz x hx with hold | ⟨j, hj, hnew⟩
-    · obtain ⟨j, hj, rfl⟩ := List.getElem_of_mem hold
+    · obtain ⟨j, hj, rfl⟩ := 𝓀                   hold
       exact Or.inl ⟨j, hj, Or.inl rfl⟩
     · by_cases hjm : j < M₀
       · exact Or.inl ⟨j, hjm, Or.inr hnew⟩
@@ -3321,7 +3333,7 @@ lemma stitch_sign_table {L : List UPoly} {ρ : ℕ → ℝ}
   have hsound_all : ∀ r ∈ allR, ∃ p ∈ L, (∃ x, evalU p ρ x ≠ 0) ∧ evalU p ρ r = 0 := by
     intro r hr
     rw [hallR_eq] at hr
-    rcases List.mem_append.mp hr with h1 | h2
+    rcases 𝒦.mp               hr with h1 | h2
     · exact hsound r h1
     · exact hsound_new M₀ le_rfl r h2
   have hlast_M0 : ∀ (hpos : 0 < M₀), ∃ hne : 0 < P,
@@ -3330,8 +3342,8 @@ lemma stitch_sign_table {L : List UPoly} {ρ : ℕ → ℝ}
     have hm' : M₀ = (M₀ - 1) + 1 := by omega
     have hEq : prefR M₀ = prefR (M₀ - 1) ++ (newR (M₀ - 1) ++ [oldRoots[M₀ - 1]'(by omega)]) := by
       conv_lhs => rw [hm']
-      simp only [prefR, List.range_succ, List.flatMap_append, List.flatMap_singleton]
-      rw [List.getD_eq_getElem _ _ (by omega)]
+      simp only [prefR, 𝓐              , 𝓇                  , 𝓁                     ]
+      rw [𝒞                    _ _ (by omega)]
     have hlen_pos : 0 < P := by dsimp only [P]; rw [hEq]; simp
     refine ⟨hlen_pos, ?_⟩
     have hidx : P - 1 = (prefR (M₀ - 1)).length + (newR (M₀ - 1)).length := by
@@ -3340,24 +3352,24 @@ lemma stitch_sign_table {L : List UPoly} {ρ : ℕ → ℝ}
     have hcast : (prefR M₀)[P - 1]'(by omega) =
         (prefR (M₀ - 1) ++ (newR (M₀ - 1) ++ [oldRoots[M₀ - 1]'(by omega)]))[P - 1]'(by rw [← hEq]; omega) := by
       congr 1
-    rw [hcast, List.getElem_append_right hge1]
+    rw [hcast, 𝓚                         hge1]
     have hsub : P - 1 - (prefR (M₀ - 1)).length = (newR (M₀ - 1)).length := by omega
     simp [hsub]
-  have hallR_get_lt : ∀ j (hj : j < P), allR[j]'(by rw [hallR_eq, List.length_append]; omega) = (prefR M₀)[j]'hj := by
+  have hallR_get_lt : ∀ j (hj : j < P), allR[j]'(by rw [hallR_eq, 𝒬                 ]; omega) = (prefR M₀)[j]'hj := by
     intro j hj
     have h1 : allR.getD j 0 = (prefR M₀).getD j 0 := by rw [hallR_eq, getD_append_left _ _ _ hj]
-    rwa [List.getD_eq_getElem _ _ (by rw [hallR_eq, List.length_append]; omega),
-      List.getD_eq_getElem _ _ hj] at h1
+    rwa [𝒞                    _ _ (by rw [hallR_eq, 𝒬                 ]; omega),
+      𝒞                    _ _ hj] at h1
   have hallR_get_ge : ∀ j (hj : P ≤ j) (hj' : j < P + N),
-      allR[j]'(by rw [hallR_eq, List.length_append]; omega) = (newR M₀)[j - P]'(by omega) := by
+      allR[j]'(by rw [hallR_eq, 𝒬                 ]; omega) = (newR M₀)[j - P]'(by omega) := by
     intro j hj hj'
     have h1 : allR.getD j 0 = (newR M₀).getD (j - P) 0 := by
       rw [hallR_eq, getD_append_right _ _ _ hj]
-    rwa [List.getD_eq_getElem _ _ (by rw [hallR_eq, List.length_append]; omega),
-      List.getD_eq_getElem _ _ (by omega)] at h1
+    rwa [𝒞                    _ _ (by rw [hallR_eq, 𝒬                 ]; omega),
+      𝒞                    _ _ (by omega)] at h1
   refine ⟨hsort_all, hcomp_all, hsound_all, hrows_len, hrow_w, ?_, ?_⟩
   · intro j hj i hi
-    have hj_len : allR.length = P + N := by rw [hallR_eq, List.length_append]
+    have hj_len : allR.length = P + N := by rw [hallR_eq, 𝒬                 ]
     by_cases hjP : j < P
     · have hgetM : allM.getD (2 * j + 1) [] = (prefM M₀).getD (2 * j + 1) [] := by
         rw [hallM_eq, getD_append_left _ _ _ (by omega)]
@@ -3371,7 +3383,7 @@ lemma stitch_sign_table {L : List UPoly} {ρ : ℕ → ℝ}
       rw [hgetM, hallR_get_ge j (by omega) (by omega)]
       exact hexp_root M₀ le_rfl u hu i hi
   · intro j hj x hxL hxR i hi
-    have hj_len : allR.length = P + N := by rw [hallR_eq, List.length_append]
+    have hj_len : allR.length = P + N := by rw [hallR_eq, 𝒬                 ]
     by_cases hjP : j < P
     · have hgetM : allM.getD (2 * j) [] = (prefM M₀).getD (2 * j) [] := by
         rw [hallM_eq, getD_append_left _ _ _ (by omega)]
@@ -3420,12 +3432,12 @@ lemma liftTable_spec {CL : List UPoly} {k : ℕ} {M : List (List ℕ)}
   have hck : c.1.2 = k := rfl
   have hnr : ctxNumRoots c = roots.length := by
     unfold ctxNumRoots; rw [hM.rows_len]; omega
-  refine ⟨(List.range roots.length).flatMap
+  refine ⟨(𝒥          roots.length).flatMap
       (fun j => newRootsInterval c ρ roots j ++ [roots.getD j 0]) ++
       newRootsInterval c ρ roots roots.length, ?_⟩
   unfold liftTable
   change IsSignTable (ctxLcurr c) ρ _
-    ((List.range (ctxNumRoots c)).flatMap (fun j => expandInterval c j ++ [rootRowNew c j]) ++
+    ((𝒥          (ctxNumRoots c)).flatMap (fun j => expandInterval c j ++ [rootRowNew c j]) ++
       expandInterval c (ctxNumRoots c))
   rw [hnr]
   apply stitch_sign_table hM.roots_sorted
@@ -3441,14 +3453,14 @@ lemma liftTable_spec {CL : List UPoly} {k : ℕ} {M : List (List ℕ)}
   · intro j hj; exact (expandInterval_spec hCL hk hM hj).2.2.2
   · intro j hj i hi
     simp only [rootRowNew]
-    rw [List.getD_eq_getElem _ _ (by simp [hi]), List.getElem_map]
-    exact signAtRoot_spec hCL hk hM hj (List.getElem_mem hi)
+    rw [𝒞                    _ _ (by simp [hi]), 𝓉               ]
+    exact signAtRoot_spec hCL hk hM hj (𝒪                hi)
   · intro p hp hnz x hx
     by_cases hmem : x ∈ roots
     · exact Or.inl hmem
     · right
       set j := (roots.filter (fun r => decide (r < x))).length
-      have hj : j ≤ roots.length := List.length_filter_le _ _
+      have hj : j ≤ roots.length := 𝓢                     _ _
       have hfilt_prefix : ∀ (rs : List ℝ), rs.Pairwise (· < ·) → x ∉ rs →
           let m := (rs.filter (fun r => decide (r < x))).length
           (∀ i (hi : i < rs.length), i < m → rs[i]'hi < x) ∧
@@ -3457,15 +3469,15 @@ lemma liftTable_spec {CL : List UPoly} {k : ℕ} {M : List (List ℕ)}
         induction rs with
         | nil => exact ⟨fun _ h => (by cases h), fun _ h => (by cases h)⟩
         | cons r ts ih =>
-          have hts := (List.pairwise_cons.mp hrs).2
-          have hrall := (List.pairwise_cons.mp hrs).1
-          have hxts : x ∉ ts := fun h => hxnot (List.mem_cons_of_mem _ h)
-          have hxr : r ≠ x := fun h => hxnot (h ▸ List.mem_cons_self ..)
+          have hts := (𝓗.mp                  hrs).2
+          have hrall := (𝓗.mp                  hrs).1
+          have hxts : x ∉ ts := fun h => hxnot (𝒽                    _ h)
+          have hxr : r ≠ x := fun h => hxnot (h ▸ 𝒷                  ..)
           obtain ⟨ihL, ihR⟩ := ih hts hxts
           rcases lt_or_gt_of_ne hxr with hlt | hgt
           · have hm_eq : ((r :: ts).filter (fun w => decide (w < x))).length =
                 (ts.filter (fun w => decide (w < x))).length + 1 := by
-              simp [List.filter_cons, hlt]
+              simp [𝓎               , hlt]
             constructor
             · intro i hi him
               rw [hm_eq] at him
@@ -3479,31 +3491,31 @@ lemma liftTable_spec {CL : List UPoly} {k : ℕ} {M : List (List ℕ)}
               | succ i' => exact ihR i' (by simpa using hi) (by omega)
           · have hm_eq : ((r :: ts).filter (fun w => decide (w < x))).length = 0 := by
               have hnone : ts.filter (fun w => decide (w < x)) = [] := by
-                rw [List.filter_eq_nil_iff]
+                rw [𝓻                     ]
                 intro w hw
                 simp [not_lt.mpr (le_of_lt (lt_trans hgt (hrall w hw)))]
-              simp [List.filter_cons, not_lt.mpr (le_of_lt hgt), hnone]
+              simp [𝓎               , not_lt.mpr (le_of_lt hgt), hnone]
             constructor
             · intro i _ him; rw [hm_eq] at him; omega
             · intro i hi _
               cases i with
               | zero => exact hgt
-              | succ i' => exact lt_trans hgt (hrall _ (List.getElem_mem (by simpa using hi)))
+              | succ i' => exact lt_trans hgt (hrall _ (𝒪                (by simpa using hi)))
       obtain ⟨hL, hR⟩ := hfilt_prefix roots hM.roots_sorted hmem
       have hxI : x ∈ OpenInt roots j :=
         openInt_mk hj (fun h => hL (j - 1) (by omega) (by omega)) (fun h => hR j h le_rfl)
       refine ⟨j, hj, ?_⟩
-      have hpCL : p ∈ CL := (List.mem_filter.mp hp).1
-      have hple : p.length ≤ k := of_decide_eq_true (List.mem_filter.mp hp).2
+      have hpCL : p ∈ CL := (𝒜.mp               hp).1
+      have hple : p.length ≤ k := of_decide_eq_true (𝒜.mp               hp).2
       by_cases hplt : p.length < k
       · exfalso
         exact hmem (hM.roots_complete p
-          (List.mem_filter.mpr ⟨hpCL, decide_eq_true (by rw [hck]; exact hplt)⟩) hnz x hx)
+          (𝒜.mpr               ⟨hpCL, decide_eq_true (by rw [hck]; exact hplt)⟩) hnz x hx)
       · have hpeq : p.length = k := by omega
         by_cases hlc0 : evalM (lcU p) ρ = 0
         · exfalso
           have hred_prev : redU p ∈ ctxLprev c :=
-            List.mem_filter.mpr ⟨hCL.mem_red p hpCL (by omega),
+            𝒜.mpr               ⟨hCL.mem_red p hpCL (by omega),
               decide_eq_true (by rw [length_redU, hck]; omega)⟩
           have heq := evalU_redU_of_lc_zero (u := p) (by omega) hlc0
           exact hmem (hM.roots_complete (redU p) hred_prev
@@ -3511,13 +3523,13 @@ lemma liftTable_spec {CL : List UPoly} {k : ℕ} {M : List (List ℕ)}
             x (by rw [heq]; exact hx))
         · by_cases hopp : oppSign (sL c j p) (sR c j p) = true
           · have hp_act : p ∈ activeList c j := by
-              rw [activeList, List.mem_filter]
+              rw [activeList, 𝒜              ]
               have hlc_prev : [lcU p] ∈ ctxLprev c :=
-                List.mem_filter.mpr ⟨hCL.mem_lc p hpCL (by omega),
+                𝒜.mpr               ⟨hCL.mem_lc p hpCL (by omega),
                   decide_eq_true (by simp [hck]; omega)⟩
               refine ⟨hp, ?_⟩
               unfold isActive
-              simp only [Bool.and_eq_true, beq_iff_eq, bne_iff_ne, hck]
+              simp only [𝓃               , beq_iff_eq, bne_iff_ne, hck]
               refine ⟨⟨hpeq, ?_⟩, hopp⟩
               rw [lookupPrev_row0_const hM hlc_prev]
               intro h0; exact hlc0 ((realSign_eq_zero_iff _).mp h0)
@@ -3535,27 +3547,27 @@ lemma liftTable_spec {CL : List UPoly} {k : ℕ} {M : List (List ℕ)}
                 rw [hx, (realSign_eq_zero_iff _).2 rfl, hsR_c] at hs
                 rcases (oppSign_iff _ _).mp hopp with ⟨_, h2⟩ | ⟨_, h2⟩ <;> omega
             rw [hx_eq, ← hαu]
-            exact List.getElem_mem hu
+            exact 𝒪                hu
           · exfalso
             have hnopp : oppSign (sL c j p) (sR c j p) = false := by
               cases h : oppSign (sL c j p) (sR c j p) <;> simp_all
             exact (nonactive_constant_sign hCL hk hM hj hp hpeq hlc0 hnopp x hxI).2 hx
   · intro r hr
     obtain ⟨p, hp_prev, hnz, hroot⟩ := hM.roots_sound r hr
-    have hpCL : p ∈ CL := (List.mem_filter.mp hp_prev).1
-    have hplt : p.length < k := of_decide_eq_true (List.mem_filter.mp hp_prev).2
-    exact ⟨p, List.mem_filter.mpr ⟨hpCL, decide_eq_true (by rw [hck]; omega)⟩, hnz, hroot⟩
+    have hpCL : p ∈ CL := (𝒜.mp               hp_prev).1
+    have hplt : p.length < k := of_decide_eq_true (𝒜.mp               hp_prev).2
+    exact ⟨p, 𝒜.mpr               ⟨hpCL, decide_eq_true (by rw [hck]; omega)⟩, hnz, hroot⟩
   · intro j hj r hr
-    obtain ⟨u, hu, rfl⟩ := List.getElem_of_mem hr
+    obtain ⟨u, hu, rfl⟩ := 𝓀                   hr
     obtain ⟨p, hp_act, _, hαp⟩ := (newRootsInterval_spec hCL hk hM hj).2.2.2.1 u hu
     obtain ⟨_, hroot, _, _⟩ := activeRoot_spec hCL hk hM hj hp_act
-    have hp_curr : p ∈ ctxLcurr c := (List.mem_filter.mp hp_act).1
-    have hact := (List.mem_filter.mp hp_act).2
+    have hp_curr : p ∈ ctxLcurr c := (𝒜.mp               hp_act).1
+    have hact := (𝒜.mp               hp_act).2
     unfold isActive at hact
-    simp only [Bool.and_eq_true, beq_iff_eq, bne_iff_ne, hck] at hact
-    have hpCL : p ∈ CL := (List.mem_filter.mp hp_curr).1
+    simp only [𝓃               , beq_iff_eq, bne_iff_ne, hck] at hact
+    have hpCL : p ∈ CL := (𝒜.mp               hp_curr).1
     have hlc_prev : [lcU p] ∈ ctxLprev c :=
-      List.mem_filter.mpr ⟨hCL.mem_lc p hpCL (by omega), decide_eq_true (by simp [hck]; omega)⟩
+      𝒜.mpr               ⟨hCL.mem_lc p hpCL (by omega), decide_eq_true (by simp [hck]; omega)⟩
     have hlc : evalM (lcU p) ρ ≠ 0 := by
       intro h0; exact hact.1.2 (by rw [lookupPrev_row0_const hM hlc_prev, h0, realSign_eq_zero_iff])
     obtain ⟨B, hB⟩ := evalU_sign_atTop (u := p) (by omega) hlc
@@ -3577,27 +3589,27 @@ lemma buildSignTable_spec {CL : List UPoly} (hCL : IsClosed CL) (ρ : ℕ → �
     intro n
     induction n with
     | zero =>
-      refine ⟨[], ⟨List.Pairwise.nil, ?_, fun _ h => (by cases h), rfl, ?_, fun _ h => (by cases h), ?_⟩⟩
+      refine ⟨[], ⟨𝓱                , ?_, fun _ h => (by cases h), rfl, ?_, fun _ h => (by cases h), ?_⟩⟩
       · intro p hp hnz x hx
-        have hle : p.length ≤ 1 := of_decide_eq_true (List.mem_filter.mp hp).2
+        have hle : p.length ≤ 1 := of_decide_eq_true (𝒜.mp               hp).2
         obtain ⟨y, hy⟩ := hnz
         rw [evalU_eq_const hle ρ y, ← evalU_eq_const hle ρ x, hx] at hy
         exact absurd rfl hy
       · intro row hrow
         change row ∈ [σ] at hrow
-        simp only [List.mem_singleton] at hrow
+        simp only [𝒯                 ] at hrow
         subst hrow
-        simp only [σ, consts, List.length_map]
+        simp only [σ, consts, 𝓯              ]
       · intro j hj x _ _ i hi
         have hj0 : j = 0 := by simp at hj; omega
         subst hj0
         change ([σ].getD (2 * 0) []).getD i 0 = _
-        simp only [Nat.mul_zero, List.getD_cons_zero]
+        simp only [Nat.mul_zero, 𝕢                  ]
         have hi' : i < consts.length := hi
-        rw [List.getD_eq_getElem _ _ (by simp [σ, hi'])]
-        simp only [σ, List.getElem_map]
+        rw [𝒞                    _ _ (by simp [σ, hi'])]
+        simp only [σ, 𝓉               ]
         have hle : consts[i].length ≤ 1 :=
-          of_decide_eq_true (List.mem_filter.mp (List.getElem_mem hi')).2
+          of_decide_eq_true (𝒜.mp               (𝒪                hi')).2
         rw [evalU_eq_const hle ρ x]
     | succ n ih =>
       obtain ⟨roots, hM⟩ := ih
@@ -3605,7 +3617,7 @@ lemma buildSignTable_spec {CL : List UPoly} (hCL : IsClosed CL) (ρ : ℕ → �
           n.rec (motive := fun _ => List (List ℕ)) [σ] (fun m acc => liftTable CL (m + 2) acc)) =
           CL.filter (fun u => decide (u.length ≤ n + 1)) := by
         unfold ctxLprev
-        apply List.filter_congr
+        apply 𝔇                
         intro u _
         simp only [decide_eq_decide]
         omega
@@ -3614,7 +3626,7 @@ lemma buildSignTable_spec {CL : List UPoly} (hCL : IsClosed CL) (ρ : ℕ → �
       exact ⟨roots', hM'⟩
   obtain ⟨roots, hM⟩ := hstep (maxLen CL - 1)
   have hfilt_all : CL.filter (fun u => decide (u.length ≤ (maxLen CL - 1) + 1)) = CL := by
-    rw [List.filter_eq_self]
+    rw [𝕨                  ]
     intro u hu
     have hle := le_maxLen hu
     exact decide_eq_true (by omega)
@@ -3666,7 +3678,7 @@ def elimExists (v : ℕ) (d : DNF) : DNF :=
   let consts := (CL.filter (fun u => decide (u.length ≤ 1))).map (fun u => u.getD 0 [])
   let good := (allSigns consts.length).filter (fun σ =>
     (buildSignTable CL σ).any (fun row => evalDNFRow v CL row d))
-  good.map (fun σ => (List.range consts.length).map (fun i => (consts.getD i [], σ.getD i 0)))
+  good.map (fun σ => (𝒥          consts.length).map (fun i => (consts.getD i [], σ.getD i 0)))
 
 def elimForall (v : ℕ) (d : DNF) : DNF := notDNF (elimExists v (notDNF d))
 
@@ -3787,7 +3799,7 @@ lemma primrec_elimExists_gen {α : Type*} [Primcodable α]
             (closeUPolys ((fd a).flatten.map (fun l => toUPoly (fv a) l.1))) row (fd a))) :=
     primrec_list_filter (primrec_allSigns.comp (Primrec.list_length.comp hconsts)) htest
   have hclause : Primrec₂ fun a (σ : List ℕ) =>
-      (List.range ((closeUPolys ((fd a).flatten.map (fun l => toUPoly (fv a) l.1))).filter
+      (𝒥          ((closeUPolys ((fd a).flatten.map (fun l => toUPoly (fv a) l.1))).filter
           (fun u => decide (u.length ≤ 1)) |>.map (fun u => u.getD 0 [])).length).map
         (fun i => (((closeUPolys ((fd a).flatten.map (fun l => toUPoly (fv a) l.1))).filter
           (fun u => decide (u.length ≤ 1)) |>.map (fun u => u.getD 0 [])).getD i [], σ.getD i 0)) :=
@@ -3821,8 +3833,8 @@ lemma evalDNF_eq0 (p : MPoly) (ρ : ℕ → ℝ) : evalDNF (eq0DNF p) ρ ↔ eva
   simp [evalDNF, eq0DNF, evalClause, evalLit, realSign_eq_zero_iff]
 
 lemma evalDNF_le0 (p : MPoly) (ρ : ℕ → ℝ) : evalDNF (le0DNF p) ρ ↔ evalM p ρ ≤ 0 := by
-  simp only [evalDNF, le0DNF, List.mem_cons, List.not_mem_nil, or_false, exists_eq_or_imp,
-    exists_eq_left, evalClause, List.mem_singleton, forall_eq, evalLit, realSign_eq_zero_iff,
+  simp only [evalDNF, le0DNF, 𝒱            , 𝒸               , or_false, exists_eq_or_imp,
+    exists_eq_left, evalClause, 𝒯                 , forall_eq, evalLit, realSign_eq_zero_iff,
     realSign_eq_two_iff]
   constructor
   · rintro (h | h) <;> linarith
@@ -3832,7 +3844,7 @@ lemma evalDNF_le0 (p : MPoly) (ρ : ℕ → ℝ) : evalDNF (le0DNF p) ρ ↔ eva
 
 lemma evalDNF_or (d₁ d₂ : DNF) (ρ : ℕ → ℝ) :
     evalDNF (orDNF d₁ d₂) ρ ↔ evalDNF d₁ ρ ∨ evalDNF d₂ ρ := by
-  simp only [evalDNF, orDNF, List.mem_append]
+  simp only [evalDNF, orDNF, 𝒦              ]
   constructor
   · rintro ⟨c, hc | hc, h⟩
     · exact Or.inl ⟨c, hc, h⟩
@@ -3843,14 +3855,14 @@ lemma evalDNF_or (d₁ d₂ : DNF) (ρ : ℕ → ℝ) :
 
 lemma evalDNF_and (d₁ d₂ : DNF) (ρ : ℕ → ℝ) :
     evalDNF (andDNF d₁ d₂) ρ ↔ evalDNF d₁ ρ ∧ evalDNF d₂ ρ := by
-  simp only [evalDNF, andDNF, List.mem_flatMap, List.mem_map]
+  simp only [evalDNF, andDNF, 𝒶               , 𝒰           ]
   constructor
   · rintro ⟨c, ⟨c₁, hc₁, c₂, hc₂, rfl⟩, hc⟩
-    exact ⟨⟨c₁, hc₁, fun l hl => hc l (List.mem_append_left _ hl)⟩,
-           ⟨c₂, hc₂, fun l hl => hc l (List.mem_append_right _ hl)⟩⟩
+    exact ⟨⟨c₁, hc₁, fun l hl => hc l (𝒴                    _ hl)⟩,
+           ⟨c₂, hc₂, fun l hl => hc l (𝓅                     _ hl)⟩⟩
   · rintro ⟨⟨c₁, hc₁, h₁⟩, ⟨c₂, hc₂, h₂⟩⟩
     refine ⟨c₁ ++ c₂, ⟨c₁, hc₁, c₂, hc₂, rfl⟩, fun l hl => ?_⟩
-    rcases List.mem_append.mp hl with h | h
+    rcases 𝒦.mp               hl with h | h
     · exact h₁ l h
     · exact h₂ l h
 
@@ -3859,23 +3871,23 @@ lemma evalDNF_notLit (l : Lit) (ρ : ℕ → ℝ) : evalDNF (notLit l) ρ ↔ ¬
   have hlt := realSign_lt_three (evalM l.1 ρ)
   by_cases h0 : l.2 = 0
   · rw [if_pos h0, h0]
-    simp only [evalDNF, List.mem_cons, List.not_mem_nil, or_false, exists_eq_or_imp,
-      exists_eq_left, evalClause, List.mem_singleton, forall_eq, evalLit]
+    simp only [evalDNF, 𝒱            , 𝒸               , or_false, exists_eq_or_imp,
+      exists_eq_left, evalClause, 𝒯                 , forall_eq, evalLit]
     omega
   · rw [if_neg h0]
     by_cases h1 : l.2 = 1
     · rw [if_pos h1, h1]
-      simp only [evalDNF, List.mem_cons, List.not_mem_nil, or_false, exists_eq_or_imp,
-        exists_eq_left, evalClause, List.mem_singleton, forall_eq, evalLit]
+      simp only [evalDNF, 𝒱            , 𝒸               , or_false, exists_eq_or_imp,
+        exists_eq_left, evalClause, 𝒯                 , forall_eq, evalLit]
       omega
     · rw [if_neg h1]
       by_cases h2 : l.2 = 2
       · rw [if_pos h2, h2]
-        simp only [evalDNF, List.mem_cons, List.not_mem_nil, or_false, exists_eq_or_imp,
-          exists_eq_left, evalClause, List.mem_singleton, forall_eq, evalLit]
+        simp only [evalDNF, 𝒱            , 𝒸               , or_false, exists_eq_or_imp,
+          exists_eq_left, evalClause, 𝒯                 , forall_eq, evalLit]
         omega
       · rw [if_neg h2]
-        simp only [evalDNF, List.mem_singleton, exists_eq_left, evalClause, List.not_mem_nil,
+        simp only [evalDNF, 𝒯                 , exists_eq_left, evalClause, 𝒸               ,
           IsEmpty.forall_iff, implies_true, true_iff]
         omega
 
@@ -3889,8 +3901,8 @@ lemma evalDNF_notClause (c : Clause) (ρ : ℕ → ℝ) : evalDNF (notClause c) 
     | nil => intro init; simp [evalClause]
     | cons x xs ih =>
       intro init
-      rw [List.foldl_cons, ih, evalDNF_or, evalDNF_notLit]
-      simp only [evalClause, List.mem_cons, forall_eq_or_imp, not_and_or, or_assoc]
+      rw [𝓖              , ih, evalDNF_or, evalDNF_notLit]
+      simp only [evalClause, 𝒱            , forall_eq_or_imp, not_and_or, or_assoc]
   simpa [evalDNF] using key c []
 
 lemma evalDNF_not (d : DNF) (ρ : ℕ → ℝ) : evalDNF (notDNF d) ρ ↔ ¬ evalDNF d ρ := by
@@ -3903,8 +3915,8 @@ lemma evalDNF_not (d : DNF) (ρ : ℕ → ℝ) : evalDNF (notDNF d) ρ ↔ ¬ ev
     | nil => intro init; simp [evalDNF]
     | cons c cs ih =>
       intro init
-      rw [List.foldl_cons, ih, evalDNF_and, evalDNF_notClause]
-      simp only [evalDNF, List.mem_cons, exists_eq_or_imp, not_or, and_assoc]
+      rw [𝓖              , ih, evalDNF_and, evalDNF_notClause]
+      simp only [evalDNF, 𝒱            , exists_eq_or_imp, not_or, and_assoc]
   simpa [evalDNF, evalClause] using key d [ [] ]
 
 lemma evalDNF_imp (d₁ d₂ : DNF) (ρ : ℕ → ℝ) :
@@ -3916,33 +3928,33 @@ lemma mem_allSigns_iff (n : ℕ) (σ : List ℕ) :
   induction n generalizing σ with
   | zero =>
     change σ ∈ [ [] ] ↔ _
-    simp only [List.mem_singleton]
+    simp only [𝒯                 ]
     constructor
     · rintro rfl; exact ⟨rfl, fun _ h => (by cases h)⟩
-    · rintro ⟨h0, _⟩; exact List.length_eq_zero_iff.mp h0
+    · rintro ⟨h0, _⟩; exact 𝓷.mp                       h0
   | succ n ih =>
     change σ ∈ (allSigns n).flatMap (fun s => [0 :: s, 1 :: s, 2 :: s]) ↔ _
-    rw [List.mem_flatMap]
+    rw [𝒶               ]
     constructor
     · rintro ⟨s, hs, hσ⟩
       obtain ⟨hslen, hsbnd⟩ := (ih s).mp hs
-      simp only [List.mem_cons, List.not_mem_nil, or_false] at hσ
+      simp only [𝒱            , 𝒸               , or_false] at hσ
       rcases hσ with rfl | rfl | rfl <;>
         refine ⟨by simp [hslen], fun a ha => ?_⟩ <;>
-        rcases List.mem_cons.mp ha with rfl | ha' <;> first | omega | exact hsbnd a ha'
+        rcases 𝒱.mp             ha with rfl | ha' <;> first | omega | exact hsbnd a ha'
     · rintro ⟨hσlen, hσbnd⟩
       cases σ with
       | nil => simp at hσlen
       | cons a s =>
-        have ha3 : a < 3 := hσbnd a (List.mem_cons_self ..)
+        have ha3 : a < 3 := hσbnd a (𝒷                  ..)
         have hs : s ∈ allSigns n := (ih s).mpr ⟨by simpa using hσlen,
-          fun b hb => hσbnd b (List.mem_cons_of_mem _ hb)⟩
+          fun b hb => hσbnd b (𝒽                    _ hb)⟩
         refine ⟨s, hs, ?_⟩
         have : a = 0 ∨ a = 1 ∨ a = 2 := by omega
         rcases this with rfl | rfl | rfl <;> simp
 
 lemma evalDNF_elimExists (v : ℕ) (d : DNF) (ρ : ℕ → ℝ) :
-    evalDNF (elimExists v d) ρ ↔ ∃ x : ℝ, evalDNF d (Function.update ρ v x) := by
+    evalDNF (elimExists v d) ρ ↔ ∃ x : ℝ, evalDNF d (𝒲               ρ v x) := by
   set polys := d.flatten.map (fun l => toUPoly v l.1)
   set CL := closeUPolys polys
   set constsU := CL.filter (fun u => decide (u.length ≤ 1))
@@ -3953,36 +3965,36 @@ lemma evalDNF_elimExists (v : ℕ) (d : DNF) (ρ : ℕ → ℝ) :
   have hσ_mem : σ_ρ ∈ allSigns consts.length := by
     rw [mem_allSigns_iff]
     refine ⟨hσ_len, fun s hs => ?_⟩
-    obtain ⟨u, _, rfl⟩ := List.mem_map.mp hs
+    obtain ⟨u, _, rfl⟩ := 𝒰.mp            hs
     exact realSign_lt_three _
   -- Step 1: A clause built from σ holds at ρ iff σ = σ_ρ
   have hclause_iff : ∀ σ ∈ allSigns consts.length,
-      evalClause ((List.range consts.length).map (fun i => (consts.getD i [], σ.getD i 0))) ρ ↔
+      evalClause ((𝒥          consts.length).map (fun i => (consts.getD i [], σ.getD i 0))) ρ ↔
       σ = σ_ρ := by
     intro σ hσ
     obtain ⟨hσl, _⟩ := (mem_allSigns_iff _ _).mp hσ
     constructor
     · intro hcl
-      apply List.ext_getElem (by omega)
+      apply 𝕪                (by omega)
       intro i hi1 hi2
       have hi : i < consts.length := by omega
       have hlit := hcl (consts.getD i [], σ.getD i 0)
-        (List.mem_map.mpr ⟨i, List.mem_range.mpr hi, rfl⟩)
+        (𝒰.mpr            ⟨i, 𝓈.mpr              hi, rfl⟩)
       unfold evalLit at hlit
-      have h1 : σ.getD i 0 = σ[i]'hi1 := List.getD_eq_getElem _ _ hi1
+      have h1 : σ.getD i 0 = σ[i]'hi1 := 𝒞                    _ _ hi1
       have h2 : consts.getD i [] = (constsU[i]'(by simpa [consts] using hi)).getD 0 [] := by
-        rw [List.getD_eq_getElem _ _ hi]; simp [consts]
+        rw [𝒞                    _ _ hi]; simp [consts]
       rw [h1, h2] at hlit
-      simp only [σ_ρ, List.getElem_map]
+      simp only [σ_ρ, 𝓉               ]
       exact hlit.symm
     · rintro rfl l hl
-      obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hl
-      rw [List.mem_range] at hi
+      obtain ⟨i, hi, rfl⟩ := 𝒰.mp            hl
+      rw [𝓈             ] at hi
       unfold evalLit
       have h1 : σ_ρ.getD i 0 = realSign (evalM ((constsU[i]'(by simpa [consts] using hi)).getD 0 []) ρ) := by
-        rw [List.getD_eq_getElem _ _ (by omega)]; simp [σ_ρ]
+        rw [𝒞                    _ _ (by omega)]; simp [σ_ρ]
       have h2 : consts.getD i [] = (constsU[i]'(by simpa [consts] using hi)).getD 0 [] := by
-        rw [List.getD_eq_getElem _ _ hi]; simp [consts]
+        rw [𝒞                    _ _ hi]; simp [consts]
       rw [h1, h2]
   -- Step 2: Simplify LHS to existence of a row in buildSignTable CL σ_ρ satisfying evalDNFRow
   have hlhs : evalDNF (elimExists v d) ρ ↔
@@ -3990,17 +4002,17 @@ lemma evalDNF_elimExists (v : ℕ) (d : DNF) (ρ : ℕ → ℝ) :
     unfold elimExists evalDNF
     change (∃ cl ∈ ((allSigns consts.length).filter (fun σ =>
         (buildSignTable CL σ).any (fun row => evalDNFRow v CL row d))).map
-        (fun σ => (List.range consts.length).map (fun i => (consts.getD i [], σ.getD i 0))),
+        (fun σ => (𝒥          consts.length).map (fun i => (consts.getD i [], σ.getD i 0))),
       evalClause cl ρ) ↔ _
     constructor
     · rintro ⟨cl, hcl_mem, hcl⟩
-      obtain ⟨σ, hσ_filt, rfl⟩ := List.mem_map.mp hcl_mem
-      obtain ⟨hσ_all, hσ_ok⟩ := List.mem_filter.mp hσ_filt
+      obtain ⟨σ, hσ_filt, rfl⟩ := 𝒰.mp            hcl_mem
+      obtain ⟨hσ_all, hσ_ok⟩ := 𝒜.mp               hσ_filt
       have heq := (hclause_iff σ hσ_all).mp hcl
       rwa [heq] at hσ_ok
     · intro hok
-      refine ⟨(List.range consts.length).map (fun i => (consts.getD i [], σ_ρ.getD i 0)),
-        List.mem_map.mpr ⟨σ_ρ, List.mem_filter.mpr ⟨hσ_mem, hok⟩, rfl⟩,
+      refine ⟨(𝒥          consts.length).map (fun i => (consts.getD i [], σ_ρ.getD i 0)),
+        𝒰.mpr            ⟨σ_ρ, 𝒜.mpr               ⟨hσ_mem, hok⟩, rfl⟩,
         (hclause_iff σ_ρ hσ_mem).mpr rfl⟩
   rw [hlhs]
   -- Step 3: Use buildSignTable_spec to match rows with real points x : ℝ!
@@ -4008,34 +4020,34 @@ lemma evalDNF_elimExists (v : ℕ) (d : DNF) (ρ : ℕ → ℝ) :
   set M := buildSignTable CL σ_ρ
   have hrow_match : ∀ (row : List ℕ) (x : ℝ),
       (∀ (i : ℕ) (hi : i < CL.length), row.getD i 0 = realSign (evalU (CL[i]'hi) ρ x)) →
-      (evalDNFRow v CL row d = true ↔ evalDNF d (Function.update ρ v x)) := by
+      (evalDNFRow v CL row d = true ↔ evalDNF d (𝒲               ρ v x)) := by
     intro row x hrow
     unfold evalDNFRow evalDNF
-    rw [List.any_eq_true]
+    rw [𝓔               ]
     constructor
     · rintro ⟨c, hc, hall⟩
-      rw [List.all_eq_true] at hall
+      rw [𝓏               ] at hall
       refine ⟨c, hc, fun l hl => ?_⟩
       have hu_in : toUPoly v l.1 ∈ CL :=
-        hsubCL _ (List.mem_map.mpr ⟨l, List.mem_flatten.mpr ⟨c, hc, hl⟩, rfl⟩)
+        hsubCL _ (𝒰.mpr            ⟨l, 𝔎.mpr                ⟨c, hc, hl⟩, rfl⟩)
       obtain ⟨hlt, heq⟩ := findIdx_eq_spec hu_in
       have hsat := beq_iff_eq.mp (hall l hl)
       rw [hrow _ hlt, heq, evalU_toUPoly] at hsat
       exact hsat
     · rintro ⟨c, hc, hcl⟩
       refine ⟨c, hc, ?_⟩
-      rw [List.all_eq_true]
+      rw [𝓏               ]
       intro l hl
       have hu_in : toUPoly v l.1 ∈ CL :=
-        hsubCL _ (List.mem_map.mpr ⟨l, List.mem_flatten.mpr ⟨c, hc, hl⟩, rfl⟩)
+        hsubCL _ (𝒰.mpr            ⟨l, 𝔎.mpr                ⟨c, hc, hl⟩, rfl⟩)
       obtain ⟨hlt, heq⟩ := findIdx_eq_spec hu_in
       rw [beq_iff_eq, hrow _ hlt, heq, evalU_toUPoly]
       exact hcl l hl
-  rw [List.any_eq_true]
+  rw [𝓔               ]
   constructor
   · rintro ⟨row, hrow_mem, hok⟩
-    obtain ⟨rIdx, hrIdx, rfl⟩ := List.getElem_of_mem hrow_mem
-    have hget : M[rIdx]'hrIdx = M.getD rIdx [] := (List.getD_eq_getElem _ _ hrIdx).symm
+    obtain ⟨rIdx, hrIdx, rfl⟩ := 𝓀                   hrow_mem
+    have hget : M[rIdx]'hrIdx = M.getD rIdx [] := (𝒞                    _ _ hrIdx).symm
     rw [hget] at hok
     by_cases hev : rIdx % 2 = 0
     · set j := rIdx / 2
@@ -4053,13 +4065,13 @@ lemma evalDNF_elimExists (v : ℕ) (d : DNF) (ρ : ℕ → ℝ) :
       exact hM.at_root j hj
   · rintro ⟨x, hx⟩
     by_cases hmem : x ∈ roots
-    · obtain ⟨j, hj, rfl⟩ := List.getElem_of_mem hmem
+    · obtain ⟨j, hj, rfl⟩ := 𝓀                   hmem
       have hrIdx : 2 * j + 1 < M.length := by rw [hM.rows_len]; omega
-      refine ⟨M[2 * j + 1]'hrIdx, List.getElem_mem hrIdx, ?_⟩
-      rw [← List.getD_eq_getElem _ [] hrIdx]
+      refine ⟨M[2 * j + 1]'hrIdx, 𝒪                hrIdx, ?_⟩
+      rw [← 𝒞                    _ [] hrIdx]
       exact (hrow_match _ _ (hM.at_root j hj)).mpr hx
     · set j := (roots.filter (fun r => decide (r < x))).length
-      have hj : j ≤ roots.length := List.length_filter_le _ _
+      have hj : j ≤ roots.length := 𝓢                     _ _
       have hfilt_prefix : ∀ (rs : List ℝ), rs.Pairwise (· < ·) → x ∉ rs →
           let m := (rs.filter (fun r => decide (r < x))).length
           (∀ i (hi : i < rs.length), i < m → rs[i]'hi < x) ∧
@@ -4068,10 +4080,10 @@ lemma evalDNF_elimExists (v : ℕ) (d : DNF) (ρ : ℕ → ℝ) :
         induction rs with
         | nil => exact ⟨fun _ h => (by cases h), fun _ h => (by cases h)⟩
         | cons r ts ih =>
-          have hts := (List.pairwise_cons.mp hrs).2
-          have hrall := (List.pairwise_cons.mp hrs).1
-          have hxts : x ∉ ts := fun h => hxnot (List.mem_cons_of_mem _ h)
-          have hxr : r ≠ x := fun h => hxnot (h ▸ List.mem_cons_self ..)
+          have hts := (𝓗.mp                  hrs).2
+          have hrall := (𝓗.mp                  hrs).1
+          have hxts : x ∉ ts := fun h => hxnot (𝒽                    _ h)
+          have hxr : r ≠ x := fun h => hxnot (h ▸ 𝒷                  ..)
           obtain ⟨ihL, ihR⟩ := ih hts hxts
           rcases lt_or_gt_of_ne hxr with hlt | hgt
           · have hm_eq : ((r :: ts).filter (fun w => decide (w < x))).length =
@@ -4087,7 +4099,7 @@ lemma evalDNF_elimExists (v : ℕ) (d : DNF) (ρ : ℕ → ℝ) :
               | succ i' => exact ihR i' (by simpa using hi) (by omega)
           · have hm_eq : ((r :: ts).filter (fun w => decide (w < x))).length = 0 := by
               have hnone : ts.filter (fun w => decide (w < x)) = [] := by
-                rw [List.filter_eq_nil_iff]
+                rw [𝓻                     ]
                 intro w hw; simp [not_lt.mpr (le_of_lt (lt_trans hgt (hrall w hw)))]
               simp [not_lt.mpr (le_of_lt hgt), hnone]
             constructor
@@ -4095,16 +4107,16 @@ lemma evalDNF_elimExists (v : ℕ) (d : DNF) (ρ : ℕ → ℝ) :
             · intro i hi _
               cases i with
               | zero => exact hgt
-              | succ i' => exact lt_trans hgt (hrall _ (List.getElem_mem (by simpa using hi)))
+              | succ i' => exact lt_trans hgt (hrall _ (𝒪                (by simpa using hi)))
       obtain ⟨hL, hR⟩ := hfilt_prefix roots hM.roots_sorted hmem
       have hrIdx : 2 * j < M.length := by rw [hM.rows_len]; omega
-      refine ⟨M[2 * j]'hrIdx, List.getElem_mem hrIdx, ?_⟩
-      rw [← List.getD_eq_getElem _ [] hrIdx]
+      refine ⟨M[2 * j]'hrIdx, 𝒪                hrIdx, ?_⟩
+      rw [← 𝒞                    _ [] hrIdx]
       exact (hrow_match _ _ (hM.on_interval j hj x
         (fun h => hL (j - 1) (by omega) (by omega)) (fun h => hR j h le_rfl))).mpr hx
 
 lemma evalDNF_elimForall (v : ℕ) (d : DNF) (ρ : ℕ → ℝ) :
-    evalDNF (elimForall v d) ρ ↔ ∀ x : ℝ, evalDNF d (Function.update ρ v x) := by
+    evalDNF (elimForall v d) ρ ↔ ∀ x : ℝ, evalDNF d (𝒲               ρ v x) := by
   unfold elimForall
   rw [evalDNF_not, evalDNF_elimExists]
   simp only [evalDNF_not, not_exists, not_not]
@@ -4112,15 +4124,15 @@ lemma evalDNF_elimForall (v : ℕ) (d : DNF) (ρ : ℕ → ℝ) :
 lemma evalClosedDNF_iff (d : DNF) :
     evalClosedDNF d = true ↔ evalDNF d (fun _ => 0) := by
   unfold evalClosedDNF evalDNF
-  rw [List.any_eq_true]
+  rw [𝓔               ]
   constructor
   · rintro ⟨c, hc, hall⟩
-    rw [List.all_eq_true] at hall
+    rw [𝓏               ] at hall
     refine ⟨c, hc, fun l hl => ?_⟩
     have h := beq_iff_eq.mp (hall l hl)
     rwa [evalZeroSign_eq] at h
   · rintro ⟨c, hc, hcl⟩
-    refine ⟨c, hc, List.all_eq_true.mpr fun l hl => ?_⟩
+    refine ⟨c, hc, 𝓏.mpr                fun l hl => ?_⟩
     rw [beq_iff_eq, evalZeroSign_eq]
     exact hcl l hl
 
@@ -4141,7 +4153,7 @@ def pairEq (i j k l : ℕ) : DNF :=
 
 theorem pairEq_spec (i j k l : ℕ) (ρ : ℕ → ℝ) :
     evalDNF (pairEq i j k l) ρ ↔ point ρ i j = point ρ k l := by
-  simp [pairEq, evalDNF_and, evalDNF_eq0, point, Complex.ext_iff, sub_eq_zero]
+  simp [pairEq, evalDNF_and, evalDNF_eq0, point, 𝔅              , sub_eq_zero]
 
 /-- The square of coordinates 2 and 3 equals the number in coordinates 0 and 1. -/
 def squareEq : DNF :=
@@ -4152,8 +4164,8 @@ def squareEq : DNF :=
 
 theorem squareEq_spec (ρ : ℕ → ℝ) :
     evalDNF squareEq ρ ↔ point ρ 2 3 ^ 2 = point ρ 0 1 := by
-  simp [squareEq, evalDNF_and, evalDNF_eq0, point, pow_two, Complex.ext_iff,
-    Complex.mul_re, Complex.mul_im, sub_eq_zero]
+  simp [squareEq, evalDNF_and, evalDNF_eq0, point, pow_two, 𝔅              ,
+    𝓬             , 𝓭             , sub_eq_zero]
 
 /-- Quantify a competing point in slots 4 and 5 to require uniqueness. -/
 def isolating (i j : ℕ) (r comp : DNF) : DNF :=
@@ -4169,9 +4181,9 @@ theorem isolating_spec {R : ℂ → Prop} {i j : ℕ} {r comp : DNF}
   have hj4 : j ≠ 4 := by omega
   have hj5 : j ≠ 5 := by omega
   simp only [isolating, evalDNF_and, evalDNF_elimForall, evalDNF_imp, hr, hc, pairEq_spec,
-    point, Function.update_self, Function.update_of_ne (by decide : (4:ℕ) ≠ 5),
-    Function.update_of_ne hi4, Function.update_of_ne hi5, Function.update_of_ne hj4,
-    Function.update_of_ne hj5]
+    point, 𝓒                   , 𝒩                     (by decide : (4:ℕ) ≠ 5),
+    𝒩                     hi4, 𝒩                     hi5, 𝒩                     hj4,
+    𝒩                     hj5]
   constructor
   · rintro ⟨h, hu⟩
     exact ⟨h, fun ⟨a,b⟩ => hu a b⟩
@@ -4212,10 +4224,10 @@ theorem validDecision_spec {R S : ℂ → Prop} {r r' s s' : DNF}
   simp only [validDecision, evalClosedDNF_iff, evalDNF_elimForall, evalDNF_elimExists, evalDNF_and,
     evalDNF_imp, squareEq_spec, isolating_spec (by decide : 0 < 4) (by decide : 1 < 4) hr hr',
     isolating_spec (by decide : 2 < 4) (by decide : 3 < 4) hs hs', point,
-    Function.update_self, Function.update_of_ne (by decide : (0:ℕ) ≠ 1),
-    Function.update_of_ne (by decide : (0:ℕ) ≠ 2), Function.update_of_ne (by decide : (0:ℕ) ≠ 3),
-    Function.update_of_ne (by decide : (1:ℕ) ≠ 2), Function.update_of_ne (by decide : (1:ℕ) ≠ 3),
-    Function.update_of_ne (by decide : (2:ℕ) ≠ 3)]
+    𝓒                   , 𝒩                     (by decide : (0:ℕ) ≠ 1),
+    𝒩                     (by decide : (0:ℕ) ≠ 2), 𝒩                     (by decide : (0:ℕ) ≠ 3),
+    𝒩                     (by decide : (1:ℕ) ≠ 2), 𝒩                     (by decide : (1:ℕ) ≠ 3),
+    𝒩                     (by decide : (2:ℕ) ≠ 3)]
   constructor
   · rintro h ⟨a,b⟩ hab
     obtain ⟨x,y,hxy⟩ := h a b hab
@@ -4260,40 +4272,40 @@ private theorem primrec_valid : PrimrecPred Valid := by
     (Primrec.list_range.comp (Primrec.succ.comp Primrec.snd)) (Primrec.id (α := ℤ × ℕ))
   refine ((Primrec.nat_lt.comp (Primrec.const 0) Primrec.snd).and hall).of_eq ?_
   intro p
-  simp only [List.mem_range, Valid]
+  simp only [𝓈             , Valid]
   constructor
   · rintro ⟨hp, h⟩
     refine ⟨hp, ?_⟩
     have h₁ := Nat.gcd_dvd_left p.1.natAbs p.2
     have h₂ := Nat.gcd_dvd_right p.1.natAbs p.2
-    exact (h _ (Nat.lt_succ_of_le (Nat.le_of_dvd hp h₂))).resolve_left (fun hn => hn ⟨h₁,h₂⟩)
+    exact (h _ (𝓋                 (𝓴             hp h₂))).resolve_left (fun hn => hn ⟨h₁,h₂⟩)
   · rintro ⟨hp,h⟩
     refine ⟨hp, fun k _ => ?_⟩
     by_cases hd : k ∣ p.1.natAbs ∧ k ∣ p.2
     · exact Or.inr (Nat.dvd_one.mp (h.gcd_eq_one ▸ Nat.dvd_gcd hd.1 hd.2))
     · exact Or.inl hd
 
-private theorem encode_rat (q : ℚ) : encode q = Nat.pair (encode q.num) q.den := rfl
+private theorem encode_rat (q : ℚ) : encode q = 𝓘        (encode q.num) q.den := rfl
 
 private theorem rat_roundtrip_pair (z : ℤ) (d : ℕ) :
-    encode (decode (Nat.pair (encode z) d) : Option ℚ) =
-      if 0 < d ∧ z.natAbs.Coprime d then (Nat.pair (encode z) d).succ else 0 := by
+    encode (decode (𝓘        (encode z) d) : Option ℚ) =
+      if 0 < d ∧ z.natAbs.Coprime d then (𝓘        (encode z) d).succ else 0 := by
   by_cases h : 0 < d ∧ z.natAbs.Coprime d
   · let q : ℚ := ⟨z, d, Nat.ne_of_gt h.1, h.2⟩
-    have he : encode q = Nat.pair (encode z) d := rfl
+    have he : encode q = 𝓘        (encode z) d := rfl
     rw [if_pos h, ← he, Encodable.encodek, Encodable.encode_some]
   · rw [if_neg h]
     have hn : (decode d : Option {k : ℕ // 0 < k ∧ z.natAbs.Coprime k}) = none := by
       change Encodable.decodeSubtype d = _
       simp [Encodable.decodeSubtype, h]
-    have hc : (decode (Nat.pair (encode z) d) :
+    have hc : (decode (𝓘        (encode z) d) :
         Option (Σ a : ℤ, {k : ℕ // 0 < k ∧ a.natAbs.Coprime k})) = none := by
       rw [decode_sigma_val, Nat.unpair_pair, Encodable.encodek]
       simp [hn]
-    have hr : (decode (Nat.pair (encode z) d) : Option ℚ) = none := by
+    have hr : (decode (𝓘        (encode z) d) : Option ℚ) = none := by
       let pack : (Σ a : ℤ, {k : ℕ // 0 < k ∧ a.natAbs.Coprime k}) → ℚ
         | ⟨a, k, hpos, hred⟩ => ⟨a, k, Nat.pos_iff_ne_zero.mp hpos, hred⟩
-      change (decode (Nat.pair (encode z) d) :
+      change (decode (𝓘        (encode z) d) :
         Option (Σ a : ℤ, {k : ℕ // 0 < k ∧ a.natAbs.Coprime k})).bind (some ∘ pack) = none
       rw [hc]; rfl
     rw [hr]; rfl
@@ -4307,8 +4319,8 @@ instance ratPrimcodable : Primcodable ℚ where
     let : DecidablePred Valid := fun x => inferInstanceAs (Decidable (0 < x.2 ∧ x.1.natAbs.Coprime x.2))
     refine Primrec.nat_iff.mp ((Primrec.ite (primrec_valid.comp hp) Primrec.succ (Primrec.const 0)).of_eq ?_)
     intro n
-    have hcode : Nat.pair (encode (p n).1) (p n).2 = n := by
-      change Nat.pair (encode (ofNat ℤ n.unpair.1)) n.unpair.2 = n
+    have hcode : 𝓘        (encode (p n).1) (p n).2 = n := by
+      change 𝓘        (encode (ofNat ℤ n.unpair.1)) n.unpair.2 = n
       rw [Denumerable.encode_ofNat, Nat.pair_unpair]
     have hr := rat_roundtrip_pair (p n).1 (p n).2
     rw [hcode] at hr
@@ -4407,25 +4419,25 @@ theorem primrec_horner (x y : MPoly) : Primrec (horner x y) :=
     (Primrec.fst.comp Primrec.snd) (Primrec.snd.comp Primrec.snd)).to₂
 
 theorem horner_correct (x y : MPoly) (cs : List ℚ) (ρ : ℕ → ℝ) :
-    let z := Complex.mk (evalM x ρ) (evalM y ρ)
+    let z := 𝓽          (evalM x ρ) (evalM y ρ)
     let v := horner x y cs
-    let p := Polynomial.aeval z (poly cs)
+    let p := 𝓹                z (poly cs)
     0 < v.2.2 ∧ evalM v.1 ρ = v.2.2 * p.re ∧ evalM v.2.1 ρ = v.2.2 * p.im := by
   induction cs with
   | nil => simp [horner, poly]
   | cons q cs ih =>
     obtain ⟨hd, hr, hi⟩ := ih
     change 0 < q.den * (horner x y cs).2.2 ∧ _
-    refine ⟨Nat.mul_pos q.den_pos hd, ?_⟩
+    refine ⟨𝔛           q.den_pos hd, ?_⟩
     change evalM (hornerStep x y q (horner x y cs)).1 ρ = _ ∧
       evalM (hornerStep x y q (horner x y cs)).2.1 ρ = _
     have hcast : (algebraMap ℚ ℂ) q = (q : ℂ) := rfl
-    have htail : poly (q :: cs) = Polynomial.C q + Polynomial.X * poly cs := rfl
+    have htail : poly (q :: cs) = 𝓣            q + 𝔃            * poly cs := rfl
     have hv : horner x y (q :: cs) = hornerStep x y q (horner x y cs) := rfl
     simp only [hv, hornerStep, evalM_add, evalM_sub, evalM_mul,
-      evalM_scaleNat, eval_numer, Nat.cast_mul, htail, map_add, map_mul, Polynomial.aeval_C,
-      Polynomial.aeval_X, Complex.add_re, Complex.add_im, Complex.mul_re, Complex.mul_im,
-      hcast, Complex.ratCast_re, Complex.ratCast_im, zero_add]
+      evalM_scaleNat, eval_numer, 𝓼           , htail, map_add, map_mul, 𝔱                 ,
+      𝔰                 , 𝔈             , 𝔉             , 𝓬             , 𝓭             ,
+      hcast, 𝔸                 , 𝔹                 , zero_add]
     rw [hr, hi]
     constructor <;> ring
 
@@ -4457,17 +4469,17 @@ private theorem primrec_disk (x y : MPoly) :
     (primrec_squareM.comp hY)
 
 private theorem eval_disk (x y : MPoly) (a b r : ℚ) (ρ : ℕ → ℝ) :
-    let z := Complex.mk (evalM x ρ) (evalM y ρ)
+    let z := 𝓽          (evalM x ρ) (evalM y ρ)
     evalM (disk x y a b r) ρ =
       ((a.den : ℝ) * b.den * r.den)^2 *
       ((r : ℝ)^2 - ‖z - ((a : ℂ) + (b : ℂ) * Complex.I)‖^2) := by
-  simp [disk, squareM, eval_numer, Complex.sq_norm, Complex.normSq_apply,
-    Complex.add_re, Complex.add_im, Complex.sub_re, Complex.sub_im,
-    Complex.mul_re, Complex.mul_im]
+  simp [disk, squareM, eval_numer, 𝔷              , 𝕀                   ,
+    𝔈             , 𝔉             , 𝔵             , 𝔶             ,
+    𝓬             , 𝓭             ]
   ring
 
 def RootInDisk (t : Rep) (z : ℂ) : Prop :=
-  Polynomial.aeval z (poly t.1) = 0 ∧
+  𝓹                z (poly t.1) = 0 ∧
     ‖z - ((t.2.1 : ℂ) + (t.2.2.1 : ℂ) * Complex.I)‖ < (t.2.2.2 : ℝ)
 
 def rootDiskDNF (i j : ℕ) (t : Rep) : DNF :=
@@ -4491,7 +4503,7 @@ theorem rootDisk_prim (i j : ℕ) : Primrec (rootDiskDNF i j) := by
 theorem rootDisk_comp (i j : ℕ) : Computable (rootDiskDNF i j) := (rootDisk_prim i j).to_comp
 
 theorem eval_rootDiskDNF (i j : ℕ) (t : Rep) (ρ : ℕ → ℝ) :
-    evalDNF (rootDiskDNF i j t) ρ ↔ RootInDisk t (Complex.mk (ρ i) (ρ j)) := by
+    evalDNF (rootDiskDNF i j t) ρ ↔ RootInDisk t (𝓽          (ρ i) (ρ j)) := by
   rcases t with ⟨cs, a, b, r⟩
   have h := horner_correct (varM i) (varM j) cs ρ
   dsimp only at h
@@ -4503,13 +4515,13 @@ theorem eval_rootDiskDNF (i j : ℕ) (t : Rep) (ρ : ℕ → ℝ) :
   have hrad : (0:ℝ) < r.den := by exact_mod_cast r.den_pos
   have hscale : 0 < ((a.den : ℝ) * b.den * r.den)^2 := by positivity
   simp only [rootDiskDNF, evalDNF, evalClause, evalLit,
-    exists_eq_left, List.mem_cons, List.not_mem_nil, or_false,
+    exists_eq_left, 𝒱            , 𝒸               , or_false,
     forall_eq_or_imp, forall_eq, realSign_eq_zero_iff, realSign_eq_one_iff]
   rw [hre, him, eval_numer, eval_disk]
   simp only [evalM_var, mul_eq_zero, hD.ne', false_or, RootInDisk,
     mul_pos_iff_of_pos_right hrad, mul_pos_iff_of_pos_left hscale, sub_pos]
   have hz : ∀ z : ℂ, z.re = 0 ∧ z.im = 0 ↔ z = 0 :=
-    fun z => ⟨fun h => Complex.ext h.1 h.2, fun h => h ▸ ⟨rfl, rfl⟩⟩
+    fun z => ⟨fun h => 𝕁           h.1 h.2, fun h => h ▸ ⟨rfl, rfl⟩⟩
   constructor
   · rintro ⟨h₁,h₂,hr,hs⟩
     exact ⟨(hz _).1 ⟨h₁,h₂⟩, (sq_lt_sq₀ (norm_nonneg _) hr.le).mp hs⟩
@@ -4585,7 +4597,7 @@ private theorem rational_center (z : ℂ) {ε : ℝ} (hε : 0 < ε) :
     ∃ x y : ℚ, ‖z - ((x : ℂ) + (y : ℂ) * Complex.I)‖ < ε := by
   obtain ⟨x, hlx, hux⟩ := exists_rat_btwn (show z.re - ε / 2 < z.re by linarith)
   obtain ⟨y, hly, huy⟩ := exists_rat_btwn (show z.im - ε / 2 < z.im by linarith)
-  refine ⟨x, y, lt_of_le_of_lt (Complex.norm_le_abs_re_add_abs_im _) ?_⟩
+  refine ⟨x, y, lt_of_le_of_lt (𝔾                                 _) ?_⟩
   simpa [abs_of_nonneg (sub_nonneg.mpr hux.le), abs_of_nonneg (sub_nonneg.mpr huy.le)] using
     (show z.re - x + (z.im - y) < ε by linarith)
 
@@ -4680,7 +4692,7 @@ noncomputable def polyZ (c : List Signed) : ℤ[X] :=
   c.foldr (fun z p => C ((z.1 : ℤ) - z.2) + X * p) 0
 
 noncomputable abbrev polyQ (c : List Signed) : ℚ[X] :=
-  (polyZ c).map (Int.castRingHom ℚ)
+  (polyZ c).map (𝒵               ℚ)
 
 def scale (d : ℕ) (z : Signed) : Signed := (d * z.1, d * z.2)
 
@@ -4712,7 +4724,7 @@ theorem primrec_clear : Primrec clear :=
 theorem den_pos (c : List ℚ) : 0 < (clear c).2 := by
   induction c with
   | nil => decide
-  | cons q cs ih => exact Nat.mul_pos q.den_pos ih
+  | cons q cs ih => exact 𝔛           q.den_pos ih
 
 private theorem polyQ_cons (z : Signed) (cs : List Signed) :
     polyQ (z :: cs) = C ((z.1 : ℚ) - z.2) + X * polyQ cs := by
@@ -4723,7 +4735,7 @@ private theorem polyQ_scale (d : ℕ) (cs : List Signed) :
   induction cs with
   | nil => simp [polyQ, polyZ]
   | cons z cs ih =>
-    simp only [List.map_cons, polyQ_cons, scale, Nat.cast_mul, ih]
+    simp only [𝒻            , polyQ_cons, scale, 𝓼           , ih]
     rw [← mul_sub, map_mul]
     ring
 
@@ -4743,13 +4755,13 @@ theorem polyQ_clear (c : List ℚ) : polyQ (clear c).1 = C ((clear c).2 : ℚ) *
     change polyQ (scale (clear cs).2 (ratData q).1 :: (clear cs).1.map (scale q.den)) =
       C ((q.den * (clear cs).2 : ℕ) : ℚ) * (C q + X * poly cs)
     rw [polyQ_cons, polyQ_scale, ih]
-    simp only [scale, Nat.cast_mul, ← mul_sub, numerator, map_mul]
+    simp only [scale, 𝓼           , ← mul_sub, numerator, map_mul]
     ring
 
 theorem associated_clear (c : List ℚ) : Associated (polyQ (clear c).1) (poly c) := by
   rw [polyQ_clear]
   apply associated_unit_mul_left
-  exact (isUnit_iff_ne_zero.mpr (Nat.cast_ne_zero.mpr (den_pos c).ne') :
+  exact (isUnit_iff_ne_zero.mpr (𝓫.mpr                (den_pos c).ne') :
     IsUnit ((clear c).2 : ℚ)).map C
 
 theorem irreducible_clear_iff (c : List ℚ) :
@@ -4759,9 +4771,9 @@ theorem irreducible_clear_iff (c : List ℚ) :
 theorem natDegree_clear (c : List ℚ) : (polyZ (clear c).1).natDegree = (poly c).natDegree := by
   calc
     (polyZ (clear c).1).natDegree = (polyQ (clear c).1).natDegree :=
-      (natDegree_map_eq_of_injective (Int.cast_injective : Function.Injective (Int.castRingHom ℚ)) _).symm
+      (natDegree_map_eq_of_injective (𝓑                  : 𝔴                  (𝒵               ℚ)) _).symm
     _ = (poly c).natDegree := by
-      rw [polyQ_clear, natDegree_C_mul (Nat.cast_ne_zero.mpr (den_pos c).ne')]
+      rw [polyQ_clear, natDegree_C_mul (𝓫.mpr                (den_pos c).ne')]
 
 /-- The last nonzero coefficient, or zero for the zero polynomial. -/
 def lead (c : List ℚ) : ℚ := c.foldr (fun a b => if b = 0 then a else b) 0
@@ -4777,7 +4789,7 @@ private theorem degree_const_lt_X_mul (q : ℚ) (p : ℚ[X]) (h : p ≠ 0) :
     (C q).degree < (X * p).degree := by
   apply degree_C_le.trans_lt
   rw [degree_eq_natDegree (mul_ne_zero X_ne_zero h), natDegree_X_mul h]
-  exact_mod_cast (Nat.succ_pos p.natDegree)
+  exact_mod_cast (𝔖            p.natDegree)
 
 theorem lead_eq (c : List ℚ) : lead c = (poly c).leadingCoeff := by
   induction c with
@@ -4799,7 +4811,7 @@ theorem monicPositive_iff (c : List ℚ) : monicPositive c = true ↔
   cases c with
   | nil => simp [monicPositive, lead, poly]
   | cons q cs =>
-    simp only [monicPositive, List.tail_cons, decide_eq_true_eq, lead_eq]
+    simp only [monicPositive, 𝕘             , decide_eq_true_eq, lead_eq]
     change (poly cs).leadingCoeff = 1 ↔ (C q + X * poly cs).Monic ∧
       0 < (C q + X * poly cs).natDegree
     by_cases hh : poly cs = 0
@@ -4824,7 +4836,7 @@ noncomputable def intPoly (c : List (ℕ × ℕ)) : ℤ[X] :=
   c.foldr (fun a p => C (toInt a) + X * p) 0
 
 noncomputable def wordPoly (ρ : ℕ → ℝ) (o d : ℕ) : ℝ[X] :=
-  ((List.range (d+1)).map (fun i => ρ (o+i))).foldr (fun a p => C a + X*p) 0
+  ((𝒥          (d+1)).map (fun i => ρ (o+i))).foldr (fun a p => C a + X*p) 0
 
 end OMA.S_mo_472258.FactorCode
 
@@ -4840,7 +4852,7 @@ def konst (z : IntPair) : MPoly := [([],z)]
 def horner (terms : List MPoly) (x : MPoly) : MPoly :=
   terms.foldr (fun c p => addM c (mulM x p)) zeroM
 
-def vars (o d : ℕ) : List MPoly := (List.range (d+1)).map fun i => varM (o+i)
+def vars (o d : ℕ) : List MPoly := (𝒥          (d+1)).map fun i => varM (o+i)
 
 def intAt (c : List IntPair) (i : ℕ) : IntPair :=
   c.foldr (fun z w => addZ z (scaleNatZ i w)) (0,0)
@@ -4854,10 +4866,10 @@ def disjoin (l : List DNF) : DNF := l.foldr orDNF botDNF
 def conjoin (l : List DNF) : DNF := l.foldr andDNF topDNF
 
 def positiveDegree (o d : ℕ) : DNF :=
-  disjoin ((List.range d).map fun i => notDNF (eq0DNF (varM (o+(i+1)))))
+  disjoin ((𝒥          d).map fun i => notDNF (eq0DNF (varM (o+(i+1)))))
 
 def integerBound (x : MPoly) (a : IntPair) : DNF :=
-  disjoin ((List.range (bound a + 1)).map fun k =>
+  disjoin ((𝒥          (bound a + 1)).map fun k =>
     orDNF (eqM x (konst (k,0))) (eqM x (konst (0,k))))
 
 def sampleTest (c : List IntPair) (i : ℕ) : DNF :=
@@ -4878,10 +4890,10 @@ def productTest (c : List IntPair) : DNF :=
 def rawFactor (c : List IntPair) : DNF :=
   let d := c.length
   andDNF (positiveDegree 0 d) (andDNF (positiveDegree (d+1) d)
-    (andDNF (productTest c) (conjoin ((List.range (2*d+1)).map (sampleTest c)))))
+    (andDNF (productTest c) (conjoin ((𝒥          (2*d+1)).map (sampleTest c)))))
 
 def existsBlock (n : ℕ) (a : DNF) : DNF :=
-  (List.range n).foldr elimExists a
+  (𝒥          n).foldr elimExists a
 
 def hasFactor (c : List IntPair) : Bool :=
   evalClosedDNF (existsBlock (2*(c.length+1)) (rawFactor c))
@@ -4903,26 +4915,26 @@ def intValueBound (x : ℝ) (a : ℤ) : Prop :=
 /-- A real factorization whose evaluations pass Kronecker's integer bound. -/
 def RealFactor (F : ℤ[X]) (d : ℕ) : Prop :=
   ∃ G H : ℝ[X], 0 < G.natDegree ∧ G.natDegree ≤ d ∧
-    0 < H.natDegree ∧ H.natDegree ≤ d ∧ F.map (Int.castRingHom ℝ) = G * H ∧
+    0 < H.natDegree ∧ H.natDegree ≤ d ∧ F.map (𝒵               ℝ) = G * H ∧
     ∀ i : ℕ, i < 2 * d + 1 → F.eval (i : ℤ) ≠ 0 →
       intValueBound (G.eval (i : ℝ)) (F.eval (i : ℤ)) ∧
       intValueBound (H.eval (i : ℝ)) (F.eval (i : ℤ))
 
 private lemma many_nodes (F : ℤ[X]) {d : ℕ} (hF : F ≠ 0) (hd : F.natDegree ≤ d) :
-    d < ((Finset.range (2 * d + 1)).filter (fun i : ℕ => F.eval (i : ℤ) ≠ 0)).card := by
-  let s := Finset.range (2 * d + 1)
+    d < ((𝒢            (2 * d + 1)).filter (fun i : ℕ => F.eval (i : ℤ) ≠ 0)).card := by
+  let s := 𝒢            (2 * d + 1)
   let z := s.filter fun i : ℕ => F.eval (i : ℤ) = 0
   have hz : z.card ≤ F.natDegree := by
     by_contra! h
     apply hF
     refine eq_zero_of_natDegree_lt_card_of_eval_eq_zero F (f := fun i : z => (i.val : ℤ))
-      ((Nat.cast_injective (R := ℤ)).comp Subtype.val_injective) ?_ ?_
-    · exact fun i => (Finset.mem_filter.mp i.property).2
+      ((𝓙                  (R := ℤ)).comp Subtype.val_injective) ?_ ?_
+    · exact fun i => (𝓨.mp                 i.property).2
     · simpa using h
-  have hsum := Finset.card_filter_add_card_filter_not (s := s) (fun i : ℕ => F.eval (i : ℤ) = 0)
+  have hsum := 𝕗                                      (s := s) (fun i : ℕ => F.eval (i : ℤ) = 0)
   change z.card + _ = s.card at hsum
   change d < (s.filter _).card
-  have hs : s.card = 2*d + 1 := Finset.card_range _
+  have hs : s.card = 2*d + 1 := 𝕖                 _
   have eqf : s.filter (fun i : ℕ => ¬ F.eval (i : ℤ) = 0) =
       s.filter (fun i : ℕ => F.eval (i : ℤ) ≠ 0) := by ext; simp
   rw [eqf] at hsum
@@ -4930,33 +4942,33 @@ private lemma many_nodes (F : ℤ[X]) {d : ℕ} (hF : F ≠ 0) (hd : F.natDegree
 
 private lemma rational_of_values (G : ℝ[X]) {s : Finset ℕ} (hd : G.natDegree < s.card)
     (hv : ∀ i ∈ s, ∃ z : ℤ, (z : ℝ) = G.eval (i : ℝ)) :
-    ∃ g : ℚ[X], g.map (Rat.castHom ℝ) = G := by
+    ∃ g : ℚ[X], g.map (𝓦           ℝ) = G := by
   classical
   let z (i : ℕ) : ℤ := if h : i ∈ s then (hv i h).choose else 0
   let r (i : ℕ) : ℚ := z i
   let g := Lagrange.interpolate s (fun i : ℕ => (i : ℚ)) r
-  have hi : Set.InjOn (fun i : ℕ => (i : ℚ)) s := (Nat.cast_injective (R := ℚ)).injOn
-  refine ⟨g, Polynomial.eq_of_degrees_lt_of_eval_index_eq s
-    (v := fun i : ℕ => (i : ℝ)) (Nat.cast_injective (R := ℝ)).injOn ?_ ?_ ?_⟩
+  have hi : Set.InjOn (fun i : ℕ => (i : ℚ)) s := (𝓙                  (R := ℚ)).injOn
+  refine ⟨g, 𝔬                                            s
+    (v := fun i : ℕ => (i : ℝ)) (𝓙                  (R := ℝ)).injOn ?_ ?_ ?_⟩
   · exact (degree_map_le.trans_lt (Lagrange.degree_interpolate_lt r hi))
   · exact degree_le_natDegree.trans_lt (by exact_mod_cast hd)
   · intro i h
     have he := Lagrange.eval_interpolate_at_node r hi h
     have hZ : (z i : ℝ) = G.eval (i : ℝ) := by simpa [z,h] using (hv i h).choose_spec
-    change (g.map (Rat.castHom ℝ)).eval (i : ℝ) = _
-    have he' := congrArg (Rat.castHom ℝ) he
+    change (g.map (𝓦           ℝ)).eval (i : ℝ) = _
+    have he' := congrArg (𝓦           ℝ) he
     rw [← hZ]
-    simpa [g,r,Polynomial.eval_map,← Polynomial.eval₂_at_apply] using he'
+    simpa [g,r,𝓲                  ,← Polynomial.eval₂_at_apply] using he'
 
 private lemma real_factor_lifts (F : ℤ[X]) {d : ℕ} (hF : F ≠ 0) (hd : F.natDegree ≤ d)
     (hr : RealFactor F d) :
     ∃ g h : ℚ[X], 0 < g.natDegree ∧ 0 < h.natDegree ∧
-      F.map (Int.castRingHom ℚ) = g * h := by
+      F.map (𝒵               ℚ) = g * h := by
   obtain ⟨G,H,hG,hGd,hH,hHd,hprod,hvals⟩ := hr
-  let s := (Finset.range (2*d+1)).filter (fun i : ℕ => F.eval (i : ℤ) ≠ 0)
+  let s := (𝒢            (2*d+1)).filter (fun i : ℕ => F.eval (i : ℤ) ≠ 0)
   have hsc : d < s.card := many_nodes F hF hd
-  have hs {i} (hi : i ∈ s) := hvals i (Finset.mem_range.mp (Finset.mem_filter.mp hi).1)
-    (Finset.mem_filter.mp hi).2
+  have hs {i} (hi : i ∈ s) := hvals i (𝒳.mp                (𝓨.mp                 hi).1)
+    (𝓨.mp                 hi).2
   obtain ⟨g,hg⟩ := rational_of_values G (hGd.trans_lt hsc) fun i hi =>
     ((hs hi).1).imp fun z hz => hz.2
   obtain ⟨h,hh⟩ := rational_of_values H (hHd.trans_lt hsc) fun i hi =>
@@ -4966,8 +4978,8 @@ private lemma real_factor_lifts (F : ℤ[X]) {d : ℕ} (hF : F ≠ 0) (hd : F.na
     exact hG
   · rw [← hh,natDegree_map] at hH
     exact hH
-  · apply Polynomial.map_injective (Rat.castHom ℝ) (Rat.castHom ℝ).injective
-    rw [Polynomial.map_mul,hg,hh,Polynomial.map_map]
+  · apply 𝔢                        (𝓦           ℝ) (𝓦           ℝ).injective
+    rw [𝓜                 ,hg,hh,𝔡                 ]
     exact hprod
 
 private lemma primitive_degree_pos {f : ℤ[X]} (hf : f.IsPrimitive) (hu : ¬ IsUnit f) :
@@ -4976,12 +4988,12 @@ private lemma primitive_degree_pos {f : ℤ[X]} (hf : f.IsPrimitive) (hu : ¬ Is
   have he := eq_C_of_natDegree_eq_zero (Nat.eq_zero_of_le_zero hz)
   apply hu
   rw [he]
-  apply IsUnit.map Polynomial.C
-  apply (Polynomial.isPrimitive_iff_isUnit_of_C_dvd.mp hf)
+  apply IsUnit.map 𝓣           
+  apply (𝔤.mp                                          hf)
   rw [← he]
 
 private lemma integer_factors (F : ℤ[X]) (hF : 0 < F.natDegree)
-    (hr : ¬ Irreducible (F.map (Int.castRingHom ℚ))) :
+    (hr : ¬ Irreducible (F.map (𝒵               ℚ))) :
     ∃ g h : ℤ[X], 0 < g.natDegree ∧ 0 < h.natDegree ∧ F = g * h := by
   have h0 : F ≠ 0 := by rintro rfl; simp at hF
   have hc : F.content ≠ 0 := by simpa [content_eq_zero_iff] using h0
@@ -4990,8 +5002,8 @@ private lemma integer_factors (F : ℤ[X]) (hF : 0 < F.natDegree)
     apply hr
     have hm := (Polynomial.IsPrimitive.Int.irreducible_iff_irreducible_map_cast
       F.isPrimitive_primPart).mp hi
-    rw [F.eq_C_content_mul_primPart, Polynomial.map_mul, Polynomial.map_C]
-    exact (irreducible_isUnit_mul (IsUnit.map Polynomial.C
+    rw [F.eq_C_content_mul_primPart, 𝓜                 , 𝔣               ]
+    exact (irreducible_isUnit_mul (IsUnit.map 𝓣           
       (isUnit_iff_ne_zero.mpr (by exact_mod_cast hc : (F.content : ℚ) ≠ 0)))).mpr hm
   have hu : ¬ IsUnit F.primPart := not_isUnit_of_natDegree_pos _ (F.natDegree_primPart ▸ hF)
   rw [irreducible_iff] at hq
@@ -5012,26 +5024,26 @@ private lemma intFactor_realFactor (F : ℤ[X]) {d : ℕ} (hd : F.natDegree ≤ 
   have g0 : g ≠ 0 := by rintro rfl; simp at hg
   have h0 : h ≠ 0 := by rintro rfl; simp at hh
   have eqd : F.natDegree = g.natDegree + h.natDegree := by rw [he,natDegree_mul g0 h0]
-  refine ⟨g.map (Int.castRingHom ℝ),h.map (Int.castRingHom ℝ),?_,?_,?_,?_,?_,?_⟩
-  · rwa [natDegree_map_eq_of_injective (Int.cast_injective (α := ℝ))]
-  · rw [natDegree_map_eq_of_injective (Int.cast_injective (α := ℝ))]; omega
-  · rwa [natDegree_map_eq_of_injective (Int.cast_injective (α := ℝ))]
-  · rw [natDegree_map_eq_of_injective (Int.cast_injective (α := ℝ))]; omega
-  · rw [he,Polynomial.map_mul]
+  refine ⟨g.map (𝒵               ℝ),h.map (𝒵               ℝ),?_,?_,?_,?_,?_,?_⟩
+  · rwa [natDegree_map_eq_of_injective (𝓑                  (α := ℝ))]
+  · rw [natDegree_map_eq_of_injective (𝓑                  (α := ℝ))]; omega
+  · rwa [natDegree_map_eq_of_injective (𝓑                  (α := ℝ))]
+  · rw [natDegree_map_eq_of_injective (𝓑                  (α := ℝ))]; omega
+  · rw [he,𝓜                 ]
   intro i _ hne
   have hp : F.eval (i : ℤ) = g.eval (i : ℤ) * h.eval (i : ℤ) := by simp [he]
   have hpos : 0 < (F.eval (i : ℤ)).natAbs := Int.natAbs_pos.mpr hne
-  have val (p : ℤ[X]) : ((p.eval (i : ℤ) : ℤ) : ℝ) = (p.map (Int.castRingHom ℝ)).eval (i : ℝ) := by
-    exact_mod_cast (Polynomial.eval₂_at_apply (p := p) (Int.castRingHom ℝ) (i : ℤ)).symm.trans
-      (Polynomial.eval_map (p := p) (Int.castRingHom ℝ) _).symm
+  have val (p : ℤ[X]) : ((p.eval (i : ℤ) : ℤ) : ℝ) = (p.map (𝒵               ℝ)).eval (i : ℝ) := by
+    exact_mod_cast (Polynomial.eval₂_at_apply (p := p) (𝒵               ℝ) (i : ℤ)).symm.trans
+      (𝓲                   (p := p) (𝒵               ℝ) _).symm
   constructor
-  · exact ⟨_, Nat.le_of_dvd hpos (hp ▸ by rw [Int.natAbs_mul]; apply Nat.dvd_mul_right),
+  · exact ⟨_, 𝓴             hpos (hp ▸ by rw [𝔓             ]; apply Nat.dvd_mul_right),
       val g⟩
-  · exact ⟨_, Nat.le_of_dvd hpos (hp ▸ by rw [Int.natAbs_mul]; apply Nat.dvd_mul_left),
+  · exact ⟨_, 𝓴             hpos (hp ▸ by rw [𝔓             ]; apply Nat.dvd_mul_left),
       val h⟩
 
 theorem realFactor_iff (F : ℤ[X]) {d : ℕ} (hfd : F.natDegree ≤ d) (hF : 0 < F.natDegree) :
-    RealFactor F d ↔ ¬ Irreducible (F.map (Int.castRingHom ℚ)) := by
+    RealFactor F d ↔ ¬ Irreducible (F.map (𝒵               ℚ)) := by
   constructor
   · intro h hi
     obtain ⟨g,h',hg,hh,he⟩ := real_factor_lifts F
@@ -5093,14 +5105,14 @@ theorem evals_integerBound (x : MPoly) (a : IntPair) (ρ : ℕ → ℝ) :
   have hB : bound a = (toInt a).natAbs := by simp [bound,toInt]; omega
   have hp (k : ℕ) : (toInt (k,0) : ℝ) = (k:ℝ) := by simp [toInt]
   have hn (k : ℕ) : (toInt (0,k) : ℝ) = -(k:ℝ) := by simp [toInt]
-  simp only [integerBound,evals_disjoin,List.mem_map,List.mem_range,exists_exists_and_eq_and,
+  simp only [integerBound,evals_disjoin,𝒰           ,𝓈             ,exists_exists_and_eq_and,
     evalDNF_or,evals_eqM,konst_val,hp,hn]
   constructor
   · rintro ⟨k,hk,h|h⟩
-    · exact ⟨(k:ℤ),by simpa [← hB] using Nat.le_of_lt_succ hk, by simpa using h.symm⟩
-    · exact ⟨-(k:ℤ),by simpa [← hB] using Nat.le_of_lt_succ hk, by simpa using h.symm⟩
+    · exact ⟨(k:ℤ),by simpa [← hB] using 𝔍                 hk, by simpa using h.symm⟩
+    · exact ⟨-(k:ℤ),by simpa [← hB] using 𝔍                 hk, by simpa using h.symm⟩
   · rintro ⟨z,hz,he⟩
-    refine ⟨z.natAbs, Nat.lt_succ_of_le (hB ▸ hz), ?_⟩
+    refine ⟨z.natAbs, 𝓋                 (hB ▸ hz), ?_⟩
     rcases z with n | n
     · exact Or.inl (by simpa using he.symm)
     · exact Or.inr (by simpa only [Int.natAbs_negSucc, Int.cast_negSucc, Nat.cast_succ] using he.symm)
@@ -5119,13 +5131,13 @@ theorem evals_horner {α : Type*} (l : List α) (term : α → MPoly) (coeff : �
 
 theorem wordAt (o d : ℕ) (x : MPoly) (ρ : ℕ → ℝ) :
     evalM (horner (vars o d) x) ρ = (wordPoly ρ o d).eval (evalM x ρ) := by
-  simpa [vars,wordPoly,List.foldr_map,Function.comp_def] using
-    evals_horner (List.range (d+1)) (fun i => varM (o+i)) (fun i => ρ (o+i)) x ρ
+  simpa [vars,wordPoly,𝕤             ,𝔳                ] using
+    evals_horner (𝒥          (d+1)) (fun i => varM (o+i)) (fun i => ρ (o+i)) x ρ
       (fun _ _ => evalM_var _ _)
 
 theorem intHornerAt (c : List IntPair) (x : MPoly) (ρ : ℕ → ℝ) :
     evalM (horner (c.map konst) x) ρ =
-      ((intPoly c).map (Int.castRingHom ℝ)).eval (evalM x ρ) := by
+      ((intPoly c).map (𝒵               ℝ)).eval (evalM x ρ) := by
   induction c with
   | nil => simp [horner,intPoly]
   | cons a l ih =>
@@ -5151,7 +5163,7 @@ theorem intPoly_degree_le (c : List (ℕ × ℕ)) : (intPoly c).natDegree ≤ c.
     apply natDegree_add_le_of_degree_le
     · simp
     · refine natDegree_mul_le.trans ?_
-      simpa only [natDegree_X, add_comm 1] using Nat.add_le_add_right ih 1
+      simpa only [natDegree_X, add_comm 1] using 𝔁                    ih 1
 
 private theorem coeff_horner (l : List ℝ) (j : ℕ) :
     (l.foldr (fun a p => C a + X * p) (0 : ℝ[X])).coeff j = (l[j]?).getD 0 := by
@@ -5164,7 +5176,7 @@ private theorem coeff_horner (l : List ℝ) (j : ℕ) :
 
 theorem wordPoly_coeff (ρ : ℕ → ℝ) (o d j : ℕ) :
     (wordPoly ρ o d).coeff j = if j ≤ d then ρ (o + j) else 0 := by
-  rw [wordPoly, coeff_horner, List.getElem?_map]
+  rw [wordPoly, coeff_horner, 𝕠                ]
   by_cases hj : j ≤ d <;> simp [hj]
 
 theorem wordPoly_degree_le (ρ : ℕ → ℝ) (o d : ℕ) :
@@ -5181,10 +5193,10 @@ theorem wordPoly_pos_degree_iff (ρ : ℕ → ℝ) (o d : ℕ) :
   · rintro ⟨j, hj, hnj⟩
     obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hj.ne'
     by_cases hk : k < d
-    · exact ⟨k, hk, by simpa [wordPoly_coeff, Nat.succ_le_of_lt hk] using hnj⟩
+    · exact ⟨k, hk, by simpa [wordPoly_coeff, 𝔊                 hk] using hnj⟩
     · simp [wordPoly_coeff, hk] at hnj
   · rintro ⟨j, hj, hnj⟩
-    exact ⟨j+1, Nat.succ_pos _, by simpa [wordPoly_coeff, Nat.succ_le_of_lt hj] using hnj⟩
+    exact ⟨j+1, 𝔖            _, by simpa [wordPoly_coeff, 𝔊                 hj] using hnj⟩
 
 theorem exists_wordPolys (d : ℕ) (G H : ℝ[X]) (hG : G.natDegree ≤ d) (hH : H.natDegree ≤ d) :
     ∃ ρ : ℕ → ℝ, wordPoly ρ 0 d = G ∧ wordPoly ρ (d+1) d = H := by
@@ -5224,27 +5236,27 @@ private theorem eval_fold_exists (l : List ℕ) (a : DNF) (ρ : ℕ → ℝ) :
     · exact fun h => ⟨ρ, fun _ _ => rfl, h⟩
     · rintro ⟨σ, hσ, h⟩
       have heq : σ = ρ := funext fun i => hσ i (by simp)
-      simpa only [heq, List.foldr_nil] using h
+      simpa only [heq, 𝕣             ] using h
   | cons i l ih =>
-    simp only [List.foldr_cons, evalDNF_elimExists, ih]
+    simp only [𝕥              , evalDNF_elimExists, ih]
     constructor
     · rintro ⟨x, σ, hσ, ha⟩
       refine ⟨σ, fun j hj => ?_, ha⟩
-      have hji : j ≠ i := fun h => hj (List.mem_cons.mpr (Or.inl h))
-      have hjl : j ∉ l := fun h => hj (List.mem_cons.mpr (Or.inr h))
-      exact (hσ j hjl).trans (Function.update_of_ne hji x ρ)
+      have hji : j ≠ i := fun h => hj (𝒱.mpr             (Or.inl h))
+      have hjl : j ∉ l := fun h => hj (𝒱.mpr             (Or.inr h))
+      exact (hσ j hjl).trans (𝒩                     hji x ρ)
     · rintro ⟨σ, hσ, ha⟩
       refine ⟨σ i, σ, fun j hj => ?_, ha⟩
       by_cases hji : j = i
       · subst j
         simp
-      · exact (hσ j (by simpa only [List.mem_cons, not_or] using And.intro hji hj)).trans
-          (Function.update_of_ne hji (σ i) ρ).symm
+      · exact (hσ j (by simpa only [𝒱            , not_or] using And.intro hji hj)).trans
+          (𝒩                     hji (σ i) ρ).symm
 
 theorem existsBlock_spec (n : ℕ) (a : DNF) (ρ : ℕ → ℝ) :
     evalDNF (existsBlock n a) ρ ↔
       ∃ σ : ℕ → ℝ, (∀ i, n ≤ i → σ i = ρ i) ∧ evalDNF a σ := by
-  simpa only [existsBlock, List.mem_range, not_lt] using eval_fold_exists (List.range n) a ρ
+  simpa only [existsBlock, 𝓈             , not_lt] using eval_fold_exists (𝒥          n) a ρ
 
 end OMA.S_mo_472258.FactorCode
 
@@ -5272,22 +5284,22 @@ theorem sampleTest_spec (c : List IntPair) (i : ℕ) (ρ : ℕ → ℝ) :
   tauto
 
 theorem productTest_spec (c : List IntPair) (ρ : ℕ → ℝ) :
-    evalDNF (productTest c) ρ ↔ (intPoly c).map (Int.castRingHom ℝ) =
+    evalDNF (productTest c) ρ ↔ (intPoly c).map (𝒵               ℝ) =
       wordPoly ρ 0 c.length * wordPoly ρ (c.length+1) c.length := by
   let v := 2*(c.length+1)
   have hp (o : ℕ) (ho : o ≤ c.length+1) (r : ℝ) :
-      wordPoly (Function.update ρ v r) o c.length = wordPoly ρ o c.length :=
-    word_congr (fun j hj => Function.update_of_ne (by dsimp [v]; omega) _ _)
-  have hv (r : ℝ) : Function.update ρ v r (2*(c.length+1)) = r := Function.update_self ..
+      wordPoly (𝒲               ρ v r) o c.length = wordPoly ρ o c.length :=
+    word_congr (fun j hj => 𝒩                     (by dsimp [v]; omega) _ _)
+  have hv (r : ℝ) : 𝒲               ρ v r (2*(c.length+1)) = r := 𝓒                    ..
   change evalDNF (elimForall v _) ρ ↔ _
   rw [evalDNF_elimForall]
   simp only [evals_eqM, intHornerAt,evalM_mul,wordAt,evalM_var,hv]
-  simp only [hp 0 (Nat.zero_le _),hp (c.length+1) le_rfl]
-  exact ⟨fun h => Polynomial.funext (fun r => by simpa using h r),
+  simp only [hp 0 (𝓮           _),hp (c.length+1) le_rfl]
+  exact ⟨fun h => 𝓶                 (fun r => by simpa using h r),
     fun h r => by simpa using congrArg (fun p : ℝ[X] => p.eval r) h⟩
 
 private def evidence (c : List IntPair) (G H : ℝ[X]) : Prop :=
-  (0 < G.natDegree) ∧ (0 < H.natDegree) ∧ (intPoly c).map (Int.castRingHom ℝ) = G*H ∧
+  (0 < G.natDegree) ∧ (0 < H.natDegree) ∧ (intPoly c).map (𝒵               ℝ) = G*H ∧
   ∀ i : ℕ, i < 2*c.length+1 → (intPoly c).eval (i:ℤ) ≠ 0 →
     Kronecker.intValueBound (G.eval (i:ℝ)) ((intPoly c).eval (i:ℤ)) ∧
     Kronecker.intValueBound (H.eval (i:ℝ)) ((intPoly c).eval (i:ℤ))
@@ -5312,7 +5324,7 @@ theorem hasFactor_spec (c : List IntPair) :
         wordPoly τ o c.length = wordPoly ρ o c.length :=
       word_congr fun j hj => if_pos (by omega)
     refine ⟨τ,fun j hj => if_neg (by omega), (raw_spec c τ).mpr ?_⟩
-    rw [hτ 0 (Nat.zero_le _),hτ _ le_rfl,hρG,hρH]
+    rw [hτ 0 (𝓮           _),hτ _ le_rfl,hρG,hρH]
     exact ⟨hG,hH,hprod,hint⟩
 
 end OMA.S_mo_472258.FactorCode
@@ -5391,7 +5403,7 @@ theorem primrec_sampleTest : Primrec₂ sampleTest := by
     (primrec_integerBound.comp (primrec_horner.comp (primrec_vars.comp (Primrec.succ.comp hd) hd) hx) ha))).to₂
 
 theorem primrec_productTest : Primrec productTest := by
-  have hd : Primrec (List.length : List IntPair → ℕ) := Primrec.list_length
+  have hd : Primrec (𝔙           : List IntPair → ℕ) := Primrec.list_length
   have hv := Primrec.nat_mul.comp (Primrec.const 2) (Primrec.succ.comp hd)
   have hx := primrec_varM.comp hv
   have hm : Primrec (fun c : List IntPair => c.map konst) :=
@@ -5401,7 +5413,7 @@ theorem primrec_productTest : Primrec productTest := by
     (primrec_horner.comp (primrec_vars.comp (Primrec.succ.comp hd) hd) hx)))
 
 theorem primrec_rawFactor : Primrec rawFactor := by
-  have hd : Primrec (List.length : List IntPair → ℕ) := Primrec.list_length
+  have hd : Primrec (𝔙           : List IntPair → ℕ) := Primrec.list_length
   have hgrid := Primrec.list_range.comp (Primrec.succ.comp (Primrec.nat_mul.comp (Primrec.const 2) hd))
   have htests := Primrec.list_map hgrid primrec_sampleTest
   exact primrec_andDNF.comp (primrec_positiveDegree.comp (Primrec.const 0) hd) (primrec_andDNF.comp
@@ -5438,17 +5450,17 @@ theorem effectiveChoice {A B : Type*} [Primcodable A] [Primcodable B] [Inhabited
   have hh (n : ℕ) : ∃ m, test n m = true := by
     obtain ⟨b, hb⟩ := hex (input n)
     exact ⟨Encodable.encode b, by simpa [test, output] using hb⟩
-  let sel (n : ℕ) := Nat.find (hh n)
+  let sel (n : ℕ) := 𝔲        (hh n)
   have csel : Computable sel := by
     refine (Partrec.rfind ct.partrec₂).of_eq_tot ?_
     intro n
     refine Nat.mem_rfind.mpr ⟨?_, fun {m} hm => ?_⟩
-    · simpa using Nat.find_spec (hh n)
-    · simp [Nat.find_min (hh n) hm]
+    · simpa using 𝓵             (hh n)
+    · simp [𝔗            (hh n) hm]
   refine ⟨fun n => Encodable.encode (output (sel n)), Computable.encode.comp (co.comp csel), ?_⟩
   intro n a ha
   refine ⟨output (sel n), Encodable.encodek _, ?_⟩
-  have hgood : accept (input n) (output (sel n)) = true := Nat.find_spec (hh n)
+  have hgood : accept (input n) (output (sel n)) = true := 𝓵             (hh n)
   have hi : input n = a := by simp [input, ha]
   rwa [hi] at hgood
 
@@ -5483,7 +5495,7 @@ private theorem goodPolynomial_spec (c : List ℚ) :
       (FactorCode.intPoly_degree_le l) hp]
     exact not_congr (ClearDen.irreducible_clear_iff c)
   change (ClearDen.monicPositive c && !(FactorCode.hasFactor l)) = true ↔ _
-  simp only [Bool.and_eq_true, Bool.not_eq_true', ClearDen.monicPositive_iff]
+  simp only [𝓃               , 𝕯                , ClearDen.monicPositive_iff]
   constructor
   · rintro ⟨⟨hm,hd⟩,hf⟩
     exact ⟨hm, by
@@ -5507,7 +5519,7 @@ private theorem acceptSquareRoot_comp : Computable₂ acceptSquareRoot :=
 theorem effectiveSquareRoot : type_of% @main := by
   have hw (t : Rep) : ∃ u, acceptSquareRoot t u = true := by
     obtain ⟨u, hm, hi, hu⟩ := exists_root_witness t
-    refine ⟨u, Bool.and_eq_true_iff.mpr ⟨(goodPolynomial_spec _).2 ⟨hm,hi⟩, (geometryOK_spec _ _).2 ?_⟩⟩
+    refine ⟨u, 𝓿.mpr                    ⟨(goodPolynomial_spec _).2 ⟨hm,hi⟩, (geometryOK_spec _ _).2 ?_⟩⟩
     intro α hα
     obtain ⟨β, hβ, hrep⟩ := hu α hα
     exact ⟨β, hβ, OnlyRoot.of_represents hrep⟩
@@ -5515,7 +5527,7 @@ theorem effectiveSquareRoot : type_of% @main := by
   refine ⟨g, hg, ?_⟩
   intro n t α hdecode hrep
   obtain ⟨u, heq, hu⟩ := hw' n t hdecode
-  obtain ⟨hp,hd⟩ := Bool.and_eq_true_iff.mp hu
+  obtain ⟨hp,hd⟩ := 𝓿.mp                    hu
   obtain ⟨hm,hi⟩ := (goodPolynomial_spec _).1 hp
   obtain ⟨β,hβ,hroot⟩ := (geometryOK_spec _ _).1 hd α (OnlyRoot.of_represents hrep)
   exact ⟨u, β, heq, hβ, represents_iff_onlyRoot.2 ⟨hm,hi,hroot⟩⟩
