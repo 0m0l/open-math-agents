@@ -85,6 +85,11 @@ class Gate(unittest.TestCase):
         self.base = self.commit()
         for d in ('tools','data'):
             shutil.copytree(self.repo/d,self.root/d)
+        # The gate reads signer keys next to itself, as from the trusted main snapshot.
+        shutil.copyfile(GATE, self.root/'tools/hf_gate.py')
+        self.enterContextCompat(mock.patch.dict(g['run'].__globals__,
+                                                TRUSTED_KEYS=self.root/'tools/hf_trusted_keys.json'))
+        self.trust()
         (self.repo/name).write_bytes(data)
         self.merge = self.commit()
         self.git('checkout','-q','--detach',self.base)
@@ -110,6 +115,11 @@ class Gate(unittest.TestCase):
         self.report = dict(context=self.cfg['context'],measurements=[self.cfg['runtime']]*2,
                            controls=g['CONTROL'],rows=[self.row])
 
+    def trust(self, witness=None, reviewer=None):
+        doc = dict(schema=g['KEYS_SCHEMA'], witness=[dict(key=self.hpub)] if witness is None else witness,
+                   reviewer=[dict(key=self.rpub)] if reviewer is None else reviewer)
+        (self.root/'tools/hf_trusted_keys.json').write_bytes(enc(doc))
+
     def wire(self, witness=None, reviewer=None):
         message = dict(schema='lts/isolated-observation/1',request=self.cfg['request'],
                        challenge=self.cfg['challenge'],started=self.now-60,finished=self.now-5,
@@ -121,7 +131,7 @@ class Gate(unittest.TestCase):
         return sign(self.hkey,message)+'.'+sign(self.rkey,review)
 
     def invoke(self, wire, code=20, mode='worker', degraded='0', pr='42', head=None, merge=None):
-        proc = sp.run([sys.executable,'-IB',GATE,self.work,pr,head or self.merge,self.repo,self.repo,
+        proc = sp.run([sys.executable,'-IB',self.root/'tools/hf_gate.py',self.work,pr,head or self.merge,self.repo,self.repo,
                        merge or self.merge,mode,degraded],capture_output=True,timeout=6,
                       env=dict(self.env,BATCH_HF_RECEIPT=wire))
         self.assertEqual(proc.returncode,code,proc.stderr)
@@ -230,6 +240,14 @@ class Gate(unittest.TestCase):
         # Even a valid cache hit cannot make a late match publishable.
         with mock.patch('time.time', side_effect=[self.now, self.now+895]), self.assertRaises(ValueError):
             self.checked_call()
+        # A signer key that expires while the match runs is refused after it.
+        self.trust([dict(key=self.hpub, not_after=self.now+30)], None)
+        with mock.patch('time.time', side_effect=[self.now, self.now+30]), self.assertRaises(ValueError):
+            self.checked_call()
+        with mock.patch('time.time', side_effect=[self.now, self.now+29]), \
+                contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(self.checked_call(), 0)
+        self.trust()
         file = Path(self.env['BC']) / ('hf-packets-'+self.anchor) / (self.pin+'.json')
         file.write_bytes(enc(dict(campaign=self.cfg, receipt=self.wire(reviewer={'accepted':['43']}))))
         with self.assertRaises(ValueError):
@@ -529,6 +547,114 @@ hf_delivery_tick
         with self.assertRaises(ValueError):
             g['policy'](enc(self.cfg),['42'])
 
+    def test_signer_keys_come_from_main(self):
+        self.init()
+        wire = self.wire()
+        self.invoke(wire,0)
+        W, R, other = dict(key=self.hpub), dict(key=self.rpub), dict(key=pair()[1])
+        for name, witness, reviewer in (('witness not listed', [other], [R]),
+                                        ('reviewer not listed', [W], [other]),
+                                        ('wrong roles', [R], [W]),
+                                        ('empty', [], []), ('no reviewer', [W], []), ('no witness', [], [R]),
+                                        ('witness expired', [dict(W, not_after=self.now-1)], [R]),
+                                        ('reviewer expired', [W], [dict(R, not_after=self.now)]),
+                                        ('one key in both roles', [W], [W, R])):
+            with self.subTest(name):
+                self.trust(witness, reviewer)
+                self.invoke(wire)
+        self.trust([other, dict(W, not_after=self.now+600)], [dict(R, not_after=self.now+600)])
+        self.invoke(wire,0)
+        for raw in (None, b'', b'{}', b'[]', b'not json'):
+            path = self.root/'tools/hf_trusted_keys.json'
+            with self.subTest(raw=raw):
+                path.unlink(missing_ok=True)
+                if raw is not None:
+                    path.write_bytes(raw)
+                self.invoke(wire)
+        path.unlink()
+        path.symlink_to(self.work/'keys.json')
+        (self.work/'keys.json').write_bytes(enc(dict(schema=g['KEYS_SCHEMA'], witness=[W], reviewer=[R])))
+        self.invoke(wire)
+
+    def test_one_key_for_both_roles(self):
+        self.init()
+        self.rkey, self.rpub = self.hkey, self.hpub
+        self.cfg['reviewer'] = self.hpub
+        (self.root/'tools/hf_campaign.json').write_bytes(enc(self.cfg))
+        for witness, reviewer in (([dict(key=self.hpub)], [dict(key=self.hpub)]),
+                                  ([dict(key=self.hpub)], [])):
+            self.trust(witness, reviewer)
+            self.invoke(self.wire())
+        with self.assertRaises(ValueError):
+            g['trusted'](self.cfg, self.now)
+
+    def test_pinned_campaign_cannot_introduce_signers(self):
+        packet = self.dynamic()
+        self.deliver(packet)
+        # Whoever sets the pin and supplies the packet holds both keys named in it.
+        self.hkey, self.hpub = pair()
+        self.rkey, self.rpub = pair()
+        self.cfg.update(witness=self.hpub, reviewer=self.rpub)
+        forged = enc(dict(campaign=self.cfg, receipt=self.wire()))
+        pin = sha(enc(self.cfg))
+        with self.assertRaises(ValueError):
+            self.deliver(forged, BATCH_HF_CAMPAIGN_SHA256=pin)
+        self.trust()
+        self.deliver(forged, BATCH_HF_CAMPAIGN_SHA256=pin)
+        with self.assertRaises(ValueError):
+            self.deliver(packet)
+
+    def test_indexed_signers_come_from_main(self):
+        owners = self.indexed()
+        self.trust([], [])
+        with mock.patch('time.time', return_value=self.now), self.assertRaises(ValueError):
+            g['indexed_packet']('42', owners['42'][0])
+        self.trust()
+        with mock.patch('time.time', return_value=self.now+60):
+            self.assertEqual(list(g['indexed_packet']('42', owners['42'][0])[-1]), ['42'])
+            self.trust([dict(key=self.hpub, not_after=self.now+60)], None)
+            with self.assertRaises(ValueError):
+                g['indexed_packet']('42', owners['42'][0])
+
+    def test_trusted_keys_parse_strictly(self):
+        def fake():
+            return b64(g['DER'] + os.urandom(32))
+        def noncanon(text):
+            # Same bytes, but the unused low bits of the last data character are set.
+            abc = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/'
+            body = text.rstrip('=')
+            last = abc[abc.index(body[-1]) | 1]
+            out = body[:-1] + last + text[len(body):]
+            self.assertNotEqual(out, text)
+            self.assertEqual(base64.b64decode(out, validate=True), base64.b64decode(text, validate=True))
+            return out
+        W, R = dict(key=self.hpub), dict(key=self.rpub)
+        good = dict(schema=g['KEYS_SCHEMA'], witness=[W], reviewer=[dict(R, not_after=2000000000)])
+        roles = g['trusted_keys'](enc(good))
+        self.assertEqual({k: list(v.values()) for k, v in roles.items()},
+                         dict(witness=[None], reviewer=[2000000000]))
+        self.assertEqual(g['trusted_keys'](json.dumps(dict(good, witness=[], reviewer=[]), indent=2).encode()),
+                         dict(witness={}, reviewer={}))
+        bads = [dict(good, extra=[]), dict(good, schema='lts/hf-trusted-keys/2'),
+                {k: v for k, v in good.items() if k != 'reviewer'}, dict(good, witness=None),
+                dict(good, witness=W), dict(good, witness=[self.hpub]), dict(good, witness=[W, W]),
+                dict(good, witness=[W, dict(W, not_after=2000000000)]), dict(good, witness=[W, R]),
+                dict(good, witness=[dict(W, name='x')]), dict(good, witness=[{}]),
+                dict(good, witness=[dict(key=self.hpub[:-4])]), dict(good, witness=[dict(key=1)]),
+                dict(good, witness=[dict(key=noncanon(self.hpub))]),
+                dict(good, witness=[dict(key=b64(b'\0'*44))]), dict(good, witness=[dict(key=b64(b'\0'*32))]),
+                dict(good, witness=[dict(key=b64(g['DER']+bytes(33)))]),
+                dict(good, witness=[dict(key=fake()) for _ in range(17)])]
+        for until in (None, True, 0, -1, '2000000000', 2000000000.0):
+            bads.append(dict(good, witness=[dict(W, not_after=until)]))
+        for bad in bads:
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                g['trusted_keys'](enc(bad))
+        for raw in (b'', b'null', b'[]', b'{}', enc(good)[:-1],
+                    b'{"reviewer":[],"schema":"lts/hf-trusted-keys/1","witness":[],"witness":[]}'):
+            with self.subTest(raw=raw), self.assertRaises(ValueError):
+                g['trusted_keys'](raw)
+
     def test_controls_expiry_context(self):
         self.init()
         for change in (dict(challenge='1'*64),dict(request='1'*64),dict(finished=self.now+30),
@@ -549,7 +675,8 @@ hf_delivery_tick
         self.init()
         wire = self.wire()
         for f in ('lint.json','submission.lean','file','diff.txt','hf_base','root/tools/check.sh',
-                  'root/data/catalog.json','root/proofs/A.lean','root/tools/hf_campaign.json'):
+                  'root/data/catalog.json','root/proofs/A.lean','root/tools/hf_campaign.json',
+                  'root/tools/hf_trusted_keys.json'):
             path = self.work/f
             original = path.read_bytes()
             path.write_bytes(b'changed')
@@ -636,6 +763,12 @@ hf_delivery_tick
         route(receipt,0)
         self.assertEqual(json.loads(verdict.read_bytes()),
                          dict(self.lint,verdict='accepted',reason='',checker='remote'))
+
+    def test_committed_trusted_keys(self):
+        # Keys are added only by a reviewed change to main. The file always parses.
+        roles = g['trusted_keys']((TOOLS/'hf_trusted_keys.json').read_bytes())
+        self.assertEqual(set(roles), {'witness', 'reviewer'})
+        self.assertEqual(g['TRUSTED_KEYS'], TOOLS/'hf_trusted_keys.json')
 
     def test_consistent_scope(self):
         scope = (TOOLS/'hf_scope.txt').read_text()
