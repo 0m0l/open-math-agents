@@ -287,4 +287,10 @@ Known-bad oleans, marked `control` (what the job's negative control must be): `n
 the axiom audit) and `neg_erdos501_stmt` (`True` instead of it: refused by the guard). A replay that always printed
 guard "ok" with no axioms fails every one of them (`test_known_bad_oleans_must_be_refused_by_the_replay`).
 
+Run: HF Job 6b24ff7cecc075d8acbb3e8d (cpu-upgrade, about 8 min, no key, no secret; files fetched at fork commit
+3a526996 and sha256-checked): all 30 cases as expected (`all_ok`). The guard's refusals are its own messages
+("does not have the catalogued statement's type", "universe parameters differ", "declared by the submission"); the
+two sorry controls pass the guard and are refused by the axiom audit (sorryAx). `--local` gives the same results for
+the 26 cases that need no Mathlib.
+
 Still open from the review's "should fix" list (items 7-12): not changed here.
