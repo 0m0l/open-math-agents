@@ -208,7 +208,14 @@ land_stopped() {  # $1 the main the file was prepared on: 0 when the stop holds
 }
 remote_check() {  # $1 work dir; 0: $1/verdict.json is the server's accept; 1: check here
   rm -f -- "$1/remote.accept"   # (record's only source of "checker": written below, outside any sandbox's reach)
-  [[ ${CMD:-} == worker && ${BATCH_REMOTE:-0} == 1 && -n ${LEANFAST_URL:-} && -n ${LEANFAST_KEY_ID:-} && -n ${LEANFAST_SECRET:-} ]] || return 1
+  # (more than one checking server, LEANFAST_URLS, commas or spaces between: this worker's box is SHARD mod their
+  # number, tools/leanfast_boxes.sh's slot rule; no answer from it: checked here, as with one. Unset: LEANFAST_URL)
+  local LFU=${LEANFAST_URL:-} lfb=()
+  if [[ -n ${LEANFAST_URLS:-} ]]; then
+    IFS=$', \t\n' read -r -a lfb <<< "$LEANFAST_URLS"
+    (( ${#lfb[@]} )) && [[ ${SHARD:-0} =~ ^[0-9]{1,6}$ ]] && LFU=${lfb[$(( 10#${SHARD:-0} % ${#lfb[@]} ))]%/}
+  fi
+  [[ ${CMD:-} == worker && ${BATCH_REMOTE:-0} == 1 && -n $LFU && -n ${LEANFAST_KEY_ID:-} && -n ${LEANFAST_SECRET:-} ]] || return 1
   local W="$1" F C D out left wait
   [[ $W == /* && -s $W/submission.lean && -s $W/lint.json && -s $W/main_commit && -f $W/root/tools/leanfast.py ]] || return 1
   F=$(<"$W/file") || return 1
@@ -221,7 +228,7 @@ remote_check() {  # $1 work dir; 0: $1/verdict.json is the server's accept; 1: c
   (( wait >= 30 )) || return 1
   D="$W/remote"; rm -rf "$D"; mkdir -p "$D/$(dirname "$F")" && cp "$W/submission.lean" "$D/$F" || return 1
   local T0=${EPOCHREALTIME/[.,]/}
-  out=$( (cd "$D" && timeout -k 5 "$wait" python3 -I "$W/root/tools/leanfast.py" batch --commit "$C" "$F") 2> "$W/remote.err" | tail -n 1)
+  out=$( (cd "$D" && LEANFAST_URL=$LFU timeout -k 5 "$wait" python3 -I "$W/root/tools/leanfast.py" batch --commit "$C" "$F") 2> "$W/remote.err" | tail -n 1)
   local T1=${EPOCHREALTIME/[.,]/}
   safe() { LC_ALL=C tr -c '[:print:]' ' ' | LC_ALL=C sed 's/::/:%3A/g; s/##/#%23/g' | head -c 200; }
   [[ -n $out ]] || { log "remote: $F: no answer ($(tail -c 200 "$W/remote.err" 2>/dev/null | safe)): checked here"; return 1; }

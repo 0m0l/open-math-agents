@@ -312,6 +312,8 @@ jobs:
           persist-credentials: false
       - name: The site's claims on the remote checking server (tools/site_batch_remote.sh, tools/leanfast.py, mock server; 6 shards at once)
         run: TEST_PARALLEL=6 bash tests/test_site_batch_remote.sh   # (tests/test_leanfast_sign.py: in the merger job)
+      - name: More than one checking server (LEANFAST_URLS, tools/leanfast_boxes.sh; two mock servers, the split too)
+        run: bash tests/test_site_multi_box.sh
   # The site lane split (batch-pr.yml's site_claim, site_renew, site_land and site_final jobs, rented-lane.yml's work job;
   # tools/site_split.sh), against the mock site and the mock checking server, with its mutation checks. Same triggers.
   site-split:

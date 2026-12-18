@@ -305,7 +305,7 @@ split_load_fail() {
   die "the claim was given back from the claim job's outputs; nothing landed"
 }
 # split_load (work, land): claim.json, checked against the claim job's digest (SITE_SPLIT_SHA256) before anything of it
-# is read: CLAIM, SPLIT_START, MAIN_AT, SPLIT_AT, SPLIT_DEADLINE, SPLIT_ANS (the site's answer). A link is never read
+# is read: CLAIM, SPLIT_START, MAIN_AT, SPLIT_AT, SPLIT_DEADLINE, SPLIT_ANS (the site's answer), SPLIT_LFBOX. A link is never read
 split_load() {
   local f=${SITE_SPLIT_CLAIM:-} want=${SITE_SPLIT_SHA256:-} got
   [[ -n $f && -f $f && ! -L $f && -r $f ]] || split_load_fail "claim.json (SITE_SPLIT_CLAIM) cannot be read, or is a link"
@@ -319,6 +319,9 @@ split_load() {
   CLAIM=$(jq -r '.claim' "$f"); SPLIT_START=$(jq -r '.start' "$f"); MAIN_AT=$(jq -r '.main' "$f")
   SPLIT_AT=$(jq -r '.claimedAt | floor' "$f"); SPLIT_DEADLINE=$(jq -r '.deadline | floor' "$f")
   SPLIT_ANS=$(jq -c '.answer' "$f")
+  # (lfBox: the checking server the claim job chose among LEANFAST_URLS, tools/leanfast_boxes.sh; none: LEANFAST_URL)
+  SPLIT_LFBOX=$(jq -r '.lfBox // "" | strings' "$f" 2> /dev/null) && [[ -z $SPLIT_LFBOX || $SPLIT_LFBOX =~ ^[0-9a-f]{16}$ ]] ||
+    split_load_fail "claim.json's checking server (lfBox) is not readable"
   [[ $SPLIT_AT =~ ^[0-9]+$ && $SPLIT_DEADLINE =~ ^[0-9]+$ ]] || split_load_fail "claim.json's times are not readable"
   # (land: the claim job's outputs name this very claim; else they would release another)
   [[ $SPLIT != land || ${SITE_SPLIT_CLAIM_ID:-} == "$CLAIM" ]] || split_load_fail "claim.json is claim $CLAIM, the claim job's outputs ${SITE_SPLIT_CLAIM_ID:-none}"
@@ -499,8 +502,9 @@ split_handoff() {
   done
   printf '%s' "$ans" > "$BC/split.answer.json" || die "cannot write the claim"
   jq -n --arg c "$CLAIM" --arg s "$START" --arg m "${MAIN_AT:-}" --argjson at "$SPLIT_AT" --argjson d "$deadline" \
-    --slurpfile a "$BC/split.answer.json" --slurpfile st "$BC/split.state.l" \
-    '{v: 1, claim: $c, start: $s, main: $m, claimedAt: $at, deadline: $d, answer: $a[0], state: $st}' > "$f.tmp" &&
+    --slurpfile a "$BC/split.answer.json" --slurpfile st "$BC/split.state.l" --arg box "${LF_BOX_ID:-}" \
+    '{v: 1, claim: $c, start: $s, main: $m, claimedAt: $at, deadline: $d, answer: $a[0], state: $st}
+     + (if $box == "" then {} else {lfBox: $box} end)' > "$f.tmp" &&
     mv -f "$f.tmp" "$f" || die "cannot write $f"
   sha=$(split_sha "$f") && [[ $sha =~ ^[0-9a-f]{64}$ ]] || die "cannot read $f back"
   # (the claim id and its receipts too: a hosted job can give the claim back with these alone, split_release)

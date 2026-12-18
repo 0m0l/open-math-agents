@@ -46,6 +46,7 @@ mkwork() {   # $1 the main the file was prepared on
 import hashlib, json, os, sys
 f = sys.argv[-1]; c = sys.argv[sys.argv.index("--commit") + 1]
 open(os.environ["LF_CALLS"], "a").write(f + "\n")
+open(os.environ["LF_CALLS"] + ".url", "a").write(os.environ.get("LEANFAST_URL", "") + "\n")
 print(json.dumps({"verdict": "accepted", "id": f, "path": f, "state": "done", "content_sha256": hashlib.sha256(open(f, "rb").read()).hexdigest(),
                   "env_commit": c, "env_pinned": True, "parity": "reviewed", "checks": ["compile"], "timed_out": False}))
 PY
@@ -382,5 +383,15 @@ w.land_hold_mark(Path(sys.argv[1]), dict(pr=71, head=sys.argv[2]))' "$ROOT" "$h1
   state_load > /dev/null || exit 1
   [[ -e $ROOT/done/landhold.71.$h18 ]] || { echo "the mark did not cross the handover"; exit 1; }
 ) || fail "18: the dedicated writer's hold mark is not durable across runners"
+
+# 19. More than one checking server (LEANFAST_URLS): the worker's box is SHARD mod their number (commas or spaces, a
+# trailing / dropped); unset: LEANFAST_URL, as before
+git -C "$WS" checkout -q "$C0"; rm -f "$BC/land-stop.logged" "$BC/main-refresh-failed"
+for c in "|0|http://lf" "http://a/, http://b|5|http://b" "http://a http://b|4|http://a" "http://a|7|http://a"; do
+  IFS='|' read -r u sh want <<< "$c"
+  mkwork "$C0"; : > "$fx/lfcalls"; : > "$fx/lfcalls.url"
+  LEANFAST_URLS=$u SHARD=$sh remote_check "$W" > /dev/null || fail "19 '$u' shard $sh: the server's accept not kept"
+  [[ $(cat "$fx/lfcalls.url") == "$want" ]] || fail "19 '$u' shard $sh: asked $(cat "$fx/lfcalls.url"), want $want"
+done
 
 if (( FAILS == 0 )); then echo "land audit lanes: all checks passed"; else echo "land audit lanes: $FAILS FAILED"; exit 1; fi
