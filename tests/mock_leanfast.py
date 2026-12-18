@@ -21,7 +21,8 @@ then answer 202 without a batch_id), made503 ("n": the next n POSTs make their b
 whose upstream answer was lost), dup503 ("n": the next n POSTs of a client_batch_id that has a batch answer 503),
 capdelays (seconds, one a line, each taken by one capacity call before it answers), body413 ("n": the next n POSTs
 answer 413 before the signature is checked, as lts-api's read_body for a body it could not read whole), lost503 ("n": the
-next n POSTs answer 503 and make no batch, as a proxy that never reached lts-api).
+next n POSTs answer 503 and make no batch, as a proxy that never reached lts-api), capdown (every capacity request answers
+503: a box down behind its proxy).
 Keys: test-key (MOCK_LF_SECRET), and those in MOCK_LF_KEYS ({"<key id>": "<hex secret>"}). A batch is its POSTing
 key's: only that key may renew or DELETE it, or read it (GET /v1/batches/{id}, its events), unless read_grants
 ("<reader>:<owner>+<owner>,...", as lts-api's LTS_READ_GRANTS) lets the reader read it; another key gets 404. Every
@@ -292,6 +293,8 @@ class H(BaseHTTPRequestHandler):
         u = urllib.parse.urlparse(self.path)
         q = dict(urllib.parse.parse_qsl(u.query))
         if u.path == "/v1/capacity":
+            if read("capdown", None) is not None:   # (capdown: every capacity request answers 503, a box down behind its proxy)
+                return self.send(503, {"error": "mock: capacity down"})
             with LOCK:
                 ds = read("capdelays").split()
                 if ds:

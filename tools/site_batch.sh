@@ -1153,6 +1153,9 @@ fi
 REMOTE=0; r_backoff=0; LF=(python3 -I "$ROOT/tools/leanfast.py")
 NOLOCAL=0; [[ ${SITE_NO_LOCAL_LEAN:-0} == 0 ]] || NOLOCAL=1   # (anything but 0 or unset: on, fail closed)
 nolocal_retry=${SITE_NO_LOCAL_RETRY:-3600}; [[ $nolocal_retry =~ ^[0-9]{1,6}$ ]] || nolocal_retry=3600; nolocal_retry=$(( 10#$nolocal_retry ))
+# (more than one checking server, LEANFAST_URLS: this claim's box, tools/leanfast_boxes.sh; unset: not read, as before)
+if [[ ( $SPLIT == work || $SPLIT == land ) && -n ${SPLIT_LFBOX:-} ]]; then source "$ROOT/tools/leanfast_boxes.sh" || die "cannot load tools/leanfast_boxes.sh"; lf_box_claimed "$SPLIT_LFBOX"
+elif [[ -n ${LEANFAST_URLS:-} && $SPLIT != work && $SPLIT != land ]]; then source "$ROOT/tools/leanfast_boxes.sh" || die "cannot load tools/leanfast_boxes.sh"; lf_box_pick; fi
 [[ ${SITE_REMOTE_WAVES:-0} == 1 && -n ${LEANFAST_URL:-} && -n ${LEANFAST_KEY_ID:-} && -n ${LEANFAST_SECRET:-} ]] && REMOTE=1
 if (( REMOTE )) && [[ ${SITE_SECOND_TRY:-1} == 0 ]]; then   # (second_try_ok, below, can never hold: so the server is not asked)
   REMOTE=0; log "SITE_SECOND_TRY=0: the checking server is not used; this claim is checked here"
