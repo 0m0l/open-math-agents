@@ -15,20 +15,14 @@ theorem OMA.solution : type_of% @OMA.S_arxiv_2203_06713.main := by
       simp only [Set.mem_iUnion]
       refine ⟨fun i => Y i ω, Y (n + 1) ω, ?_, fun i => rfl, rfl⟩
       by_contra h
-      apply hω
       have h2 := hcover _ _ ((hcompat _ _).mp h)
       simp only [Fin.val_last] at h2
-      exact h2.symm
-    · rw [measure_iUnion_null_iff]
-      intro xs
-      rw [measure_iUnion_null_iff]
-      intro y
-      rw [measure_iUnion_null_iff]
-      intro hT
+      exact hω h2.symm
+    · simp only [measure_iUnion_null_iff]
+      intro xs y hT
       rw [hlaw, hT, mul_zero]
   have hall : ∀ᵐ ω ∂μ, ∀ n : ℕ, rank (Y n ω) = rank (Y 0 ω) + n := by
-    filter_upwards [ae_all_iff.mpr hstep] with ω hω
-    intro n
+    filter_upwards [ae_all_iff.mpr hstep] with ω hω n
     induction n with
     | zero => simp
     | succ n ih => rw [hω n, ih]; ring
@@ -48,7 +42,7 @@ theorem OMA.solution : type_of% @OMA.S_arxiv_2203_06713.main := by
     apply measure_congr
     rw [Filter.eventuallyEq_set]
     filter_upwards [hall, hx] with ω h1 h2
-    simp only [Set.mem_preimage, Set.mem_singleton_iff, Set.mem_setOf_eq]
+    simp only [Set.mem_preimage, Set.mem_singleton_iff]
     constructor
     · intro h; exact ⟨n, h⟩
     · rintro ⟨k, hk⟩
