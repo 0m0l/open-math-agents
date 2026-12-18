@@ -7,7 +7,7 @@ The three length patterns are those in Rajasekaran, Shallit and Smith,
 The finite carry certificate and its verification below use length-indexed sums.
 -/
 namespace OMA.BinaryPalindromes
-open Finset
+open Finset OeisA261680
 
 private def wrap (k b x : ℕ) := b*2^(k+1)+2*x+b
 
@@ -27,11 +27,11 @@ private lemma spell {k x : ℕ} (h : Pad k x) :
     refine ⟨b :: (l ++ [b]),by simp [len],by simp [rev],?_,?_⟩
     · intro i hi
       simp at hi
-      rcases hi with e|hil|e <;> first | exact bits i hil | omega
+      grind
     · rw [Nat.ofDigits_cons,Nat.ofDigits_append,Nat.ofDigits_singleton,len,num]
       simp [wrap,pow_succ]; ring
 
-private lemma canonical {k x : ℕ} (h : Pad k x) : OeisA261680.isBinaryPalindrome (wrap k 1 x) = true := by
+private lemma canonical {k x : ℕ} (h : Pad k x) : isBinaryPalindrome (wrap k 1 x) = true := by
   obtain ⟨l,len,rev,bits,num⟩ := spell h
   let w := 1 :: (l ++ [1])
   have val : Nat.ofDigits 2 w = wrap k 1 x := by
@@ -39,9 +39,9 @@ private lemma canonical {k x : ℕ} (h : Pad k x) : OeisA261680.isBinaryPalindro
     simp [wrap,pow_succ]; ring
   have bin (i : ℕ) (hi : i ∈ w) : i<2 := by
     simp [w] at hi
-    rcases hi with e|hl|e <;> first | exact bits i hl | omega
+    grind
   have last (hn : w≠[]) : w.getLast hn ≠ 0 := by simp [w]
-  rw [OeisA261680.isBinaryPalindrome,←val,Nat.digits_ofDigits 2 (by decide) w bin last]
+  rw [isBinaryPalindrome,←val,Nat.digits_ofDigits 2 (by decide) w bin last]
   simp [w,rev]
 
 private def vals : ℕ → List ℕ
@@ -150,13 +150,10 @@ private lemma peel {i k v : ℕ} (g : Good i k v) (m : Fin 3) (h c hi lo j : ℕ
     (m.val=2 → y=0 ∧ z=0 ∧ bBit j=0 ∧ cBit j=0) ∧
     wrap (k+delta m) (aBit j) x + wrap (k+1) (bBit j) y + wrap k (cBit j) z + c =
       h*2^(k+2)+(hi*2^(k+1)+2*v+lo) := by
-  let H := 2*h+hi-high m j
-  let C := (low j+c)/2
-  change (decide ((m.val=2 → bBit j=0 ∧ cBit j=0) ∧ 2*h+hi=H+high m j ∧ low j+c=2*C+lo ∧ H<12 ∧ C<3) && atBit (mask i) m H C) = true at ok
-  simp only [Bool.and_eq_true,decide_eq_true_eq] at ok
+  simp only [legal, Bool.and_eq_true, decide_eq_true_eq] at ok
   obtain ⟨allowed,hh,cc,hH,hC⟩ := ok.1
-  obtain ⟨x,y,z,px,py,pz,unused,eq⟩ := g m ⟨H,hH⟩ ⟨C,hC⟩ ok.2
-  change x+y+z+C=H*2^k+v at eq
+  obtain ⟨x,y,z,px,py,pz,unused,eq⟩ := g m ⟨_,hH⟩ ⟨_,hC⟩ ok.2
+  dsimp only at eq
   refine ⟨x,y,z,px,py,pz,fun em => ⟨(unused em).1,(unused em).2,allowed em⟩,?_⟩
   calc
     _ = high m j*2^(k+1)+2*(x+y+z)+low j+c := by simp only [wrap,high,low,pow_add,pow_one]; ring
@@ -191,9 +188,8 @@ private lemma split_digits (k z : ℕ) (hz : z < 2^(k+2)) :
     apply (Nat.div_lt_iff_lt_mul (by decide : 0<2)).mpr
     simpa [q,pow_succ,Nat.mul_comm,Nat.mul_left_comm,Nat.mul_assoc] using hz
   refine ⟨⟨u/q,lim⟩,⟨z%2,Nat.mod_lt _ (by decide)⟩,u%q,Nat.mod_lt _ qp,?_⟩
-  have lower := Nat.mod_add_div z 2
+  have lower : z%2+2*u=z := Nat.mod_add_div z 2
   have upper := Nat.mod_add_div u q
-  change z%2+2*u=z at lower
   change z = u/q*2^(k+1)+2*(u%q)+z%2
   change u%q+2^k*(u/q)=u at upper
   rw [pow_succ]
@@ -210,8 +206,8 @@ private theorem interior (r : ℕ) : ∀ v < 2^(r+3), ∃ i : Fin 28, Good i (r+
     exact e ▸ propagate h hi lo
 
 private def Tri (n : ℕ) : Prop := ∃ x y z : ℕ,
-  OeisA261680.isBinaryPalindrome x = true ∧ OeisA261680.isBinaryPalindrome y = true ∧
-  OeisA261680.isBinaryPalindrome z = true ∧ x+y+z=n
+  isBinaryPalindrome x = true ∧ isBinaryPalindrome y = true ∧
+  isBinaryPalindrome z = true ∧ x+y+z=n
 
 private lemma outside (k v : ℕ) (hk : 3≤k) (hv : v<2^k) (H : Fin 4) (hi : Fin 2) :
     Tri ((H.val+4)*2^(k+2)+(hi.val*2^(k+1)+2*v+1)) := by
@@ -265,8 +261,8 @@ private lemma odd_large (n : ℕ) (hn : 128≤n) (odd : n%2=1) : Tri n := by
 private theorem small_ok : ∀ i : Fin 64, ∃ x : Fin 2, ∃ y : Fin 10,
     let n := 2 * i.val + 1
     let z := n - (x.val + y.val)
-    OeisA261680.isBinaryPalindrome x = true ∧ OeisA261680.isBinaryPalindrome y = true ∧
-      OeisA261680.isBinaryPalindrome z = true ∧ x.val + y.val + z = n := by decide +kernel
+    isBinaryPalindrome x = true ∧ isBinaryPalindrome y = true ∧
+      isBinaryPalindrome z = true ∧ x.val + y.val + z = n := by decide +kernel
 
 private lemma odd_tri (n : ℕ) (odd : n%2=1) : Tri n := by
   by_cases h : n<128
@@ -277,10 +273,10 @@ private lemma odd_tri (n : ℕ) (odd : n%2=1) : Tri n := by
     exact ⟨x,y,_,ok⟩
   · exact odd_large n (by omega) odd
 
-private lemma count_pos {n x y z w : ℕ} (hx : OeisA261680.isBinaryPalindrome x=true)
-    (hy : OeisA261680.isBinaryPalindrome y=true) (hz : OeisA261680.isBinaryPalindrome z=true)
-    (hw : OeisA261680.isBinaryPalindrome w=true) (e : x+y+z+w=n) : 0<OeisA261680.a n := by
-  unfold OeisA261680.a
+private lemma count_pos {n x y z w : ℕ} (hx : isBinaryPalindrome x=true)
+    (hy : isBinaryPalindrome y=true) (hz : isBinaryPalindrome z=true)
+    (hw : isBinaryPalindrome w=true) (e : x+y+z+w=n) : 0<a n := by
+  unfold a
   apply Finset.sum_pos' (fun _ _ => Nat.zero_le _)
   refine ⟨x,Finset.mem_range.mpr (by omega),?_⟩
   apply Finset.sum_pos' (fun _ _ => Nat.zero_le _)
@@ -290,10 +286,9 @@ private lemma count_pos {n x y z w : ℕ} (hx : OeisA261680.isBinaryPalindrome x
   have last : n-(x+y+z)=w := by omega
   simp [last,hx,hy,hz,hw]
 
-theorem all (n : ℕ) : 0 < OeisA261680.a n := by
+theorem all (n : ℕ) : 0 < a n := by
   by_cases hz : n = 0
-  · subst hz
-    exact count_pos (x := 0) (y := 0) (z := 0) (w := 0) (by decide) (by decide) (by decide) (by decide) rfl
+  · simp [hz, a_0]
   · by_cases odd : n % 2 = 1
     · obtain ⟨x, y, z, hx, hy, hz', e⟩ := odd_tri n odd
       exact count_pos hx hy hz' (w := 0) (by decide) (by omega)
