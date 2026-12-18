@@ -683,10 +683,22 @@ hf_delivery_tick
             self.invoke(wire)
             path.write_bytes(original)
 
-    def test_shorter(self):
-        self.init(b'import Mathlib\n'+b'a'*100)
+    def test_hf_accepts_only_new_plain_proofs(self):
+        # Defense in depth (tools/hf/DESIGN.md W2b): the replay cannot vouch for a replacement (shorter proof), a
+        # value problem or a reduction, so match() refuses them even with two valid signatures.
+        self.init()
         self.invoke(self.wire(),0)
-        (self.work/'old.lean').write_text('changed')
+        for change in (dict(skipAxiomsOf=['A.answer']),dict(type='reduction')):
+            lint = dict(self.lint,**change)
+            (self.work/'lint.json').write_bytes(enc(lint))
+            self.row['lint'] = sha(enc(lint))
+            self.invoke(self.wire())
+        item = dict(self.item,files=[['reductions/A.lean']+self.item['files'][0][1:]])
+        with self.assertRaises(ValueError):
+            g['match'](self.work,self.repo,self.repo,self.merge,item,self.cfg,self.row)
+
+    def test_hf_never_accepts_a_replacement(self):
+        self.init(b'import Mathlib\n'+b'a'*100)  # a shorter proof replacing a merged one: native check only
         self.invoke(self.wire())
 
     def test_length_rule(self):

@@ -20,12 +20,15 @@ Then, one JSON request per line, one JSON answer per line:
     {"op": "finish"}                                      -> {"ok": true, "wire": "<body>.<signature>", "records": [...]}
 OBS = {"body": <the harness's staged copy of the file>, "lint": <lint.json>, "verdict": <check.sh verdict.json>,
        "olean": <the .olean check.sh wrote with OMA_OLEAN_OUT>, "deps": [{"source": S, "olean": O}, ...]}.
-"deps" lists, in the order of the case's files[1:], the merged statements/reductions the harness prebuilt from main
-before any contributor code ran (DESIGN.md H3); it may be left out when files[1:] is empty. The witness reads these
-itself (no symlink, no FIFO, bounded size; one link, except for the hash-pinned body, which the harness may hardlink),
-re-derives every hash, copies the .olean once from the descriptor it hashed into a witness-owned read-only file, and
-runs its OWN replay of that copy (tools/hf/hf_replay.lean, a fresh sandbox uid): a check.sh verdict alone never
-makes a row positive.
+"deps" lists, in the order of the case's files[1:], the merged statements the harness prebuilt from main before
+any contributor code ran and before this process started (DESIGN.md H3): the source, and the olean exactly as Lean
+resolves the statement's module in the search path. It may be left out when files[1:] is empty. The witness reads
+these itself (no symlink in any component of the path, no FIFO, bounded size; one link, except for the hash-pinned
+body, which the harness may hardlink), re-derives every hash, copies the .olean once from the descriptor it hashed
+into a witness-owned read-only file, and runs its OWN replay of that copy: the toolchain's `lean --run
+hf_replay.lean` (no lake), under lts_sandbox.py on a fresh uid, with a command line and environment it builds itself
+from replay.json = {"python", "toolchain", "search_path", ["timeout", "nproc"]} (DESIGN.md H6). A check.sh verdict
+alone never makes a row positive.
 
 Any inconsistency in the job's own inputs (wrong bytes for a pinned case, a moved runtime, a control that behaves
 wrongly, a clock outside the campaign window) is fatal: the witness exits 3 and signs nothing.
@@ -83,6 +86,25 @@ def decode(raw):
     return json.loads(raw, object_pairs_hook=_unique)
 
 
+def _no_constant(name):
+    raise WitnessError('non-finite JSON number: %s' % name)
+
+
+def _finite(text):
+    v = float(text)
+    require(v == v and v not in (float('inf'), float('-inf')), 'non-finite JSON number')
+    return v
+
+
+def decode_untrusted(raw):
+    """JSON a sandboxed process wrote: no NaN/Infinity (encode() could not hash it), no duplicate keys, bounded depth.
+    Any failure is a WitnessError, which the caller turns into a non-positive row, never a crash of the job."""
+    try:
+        return json.loads(raw, object_pairs_hook=_unique, parse_constant=_no_constant, parse_float=_finite)
+    except (ValueError, RecursionError, UnicodeDecodeError) as e:
+        raise WitnessError('bad JSON: %s' % type(e).__name__)
+
+
 def sha(raw):
     return hashlib.sha256(raw).hexdigest()
 
@@ -102,11 +124,29 @@ def b64(raw):
 
 # ---------------------------------------------------------------- files written by sandboxed processes
 
-def _open_regular(path, limit, one_link=True):
+def open_nofollow(path, flags=os.O_RDONLY | os.O_NONBLOCK):
+    """Open `path` one component at a time from `/`, each with O_NOFOLLOW (openat): a symlink anywhere in the path,
+    not only in its last component, is refused. The path must be absolute and normalized (no `.`, `..`, `//`)."""
+    require(type(path) is str and path.startswith('/') and os.path.normpath(path) == path and '\0' not in path
+            and path != '/', 'path must be absolute and normalized: %r' % (path,))
+    parts = path.split('/')[1:]
+    walk = os.O_PATH | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC
     try:
-        fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC)
+        fd = os.open('/', walk)
+        try:
+            for part in parts[:-1]:
+                nxt = os.open(part, walk, dir_fd=fd)
+                os.close(fd)
+                fd = nxt
+            return os.open(parts[-1], flags | os.O_NOFOLLOW | os.O_CLOEXEC, dir_fd=fd)
+        finally:
+            os.close(fd)
     except OSError as e:
         raise WitnessError('cannot open %s: %s' % (path, e.strerror))
+
+
+def _open_regular(path, limit, one_link=True):
+    fd = open_nofollow(path)
     st = os.fstat(fd)
     if not stat.S_ISREG(st.st_mode) or (one_link and st.st_nlink != 1) or st.st_size > limit:
         os.close(fd)
@@ -145,8 +185,8 @@ def copy_in(path, limit, into):
     return h.hexdigest(), dst
 
 
-def safe_sha256(path, limit):
-    fd = _open_regular(path, limit)
+def safe_sha256(path, limit, one_link=True):
+    fd = _open_regular(path, limit, one_link)
     h, n = hashlib.sha256(), 0
     with os.fdopen(fd, 'rb') as f:
         for chunk in iter(lambda: f.read(1 << 20), b''):
@@ -177,6 +217,35 @@ def _owners():
     return {0, os.geteuid()}
 
 
+def _trusted_ancestors(real):
+    owners = _owners()
+    up = os.path.dirname(real)
+    while True:
+        a = os.lstat(up)
+        # a sticky world-writable ancestor (/tmp) cannot rename an entry it does not own
+        require(a.st_uid in owners and (a.st_mode & 0o022 == 0 or a.st_mode & stat.S_ISVTX), 'writable ancestor %s' % up)
+        if up == os.path.dirname(up):
+            break
+        up = os.path.dirname(up)
+
+
+def trusted_file(path):
+    """A file the replay executes or reads as code (python, lts_sandbox.py, lean, hf_replay.lean): a regular file
+    owned by root (or the witness), writable by no one else, and so is every ancestor directory. Checked at the start,
+    before every replay and at the end; a sandbox uid can never change owner or mode of a root file, so with the
+    measurement this closes an A-B-A swap between the two runtime measurements. Returns the real path."""
+    require(type(path) is str and os.path.isabs(path), 'executable path must be absolute')
+    try:
+        real = os.path.realpath(path)
+        st = os.lstat(real)
+        require(stat.S_ISREG(st.st_mode) and st.st_uid in _owners() and st.st_mode & 0o022 == 0,
+                'not a read-only root file: %s' % path)
+        _trusted_ancestors(real)
+    except OSError as e:
+        raise WitnessError('cannot check %s: %s' % (path, e.strerror))
+    return real
+
+
 def trusted_dir(root):
     """The replay's search path (DESIGN.md H3): `root`, each of its ancestors and everything under it is owned by
     root (or by the witness) and writable by no one else, so no sandbox uid can add, replace or rename a module the
@@ -186,14 +255,7 @@ def trusted_dir(root):
     owners = _owners()
     st = os.lstat(real)
     require(stat.S_ISDIR(st.st_mode), 'search path entry is not a directory: %s' % root)
-    up = os.path.dirname(real)
-    while True:
-        a = os.lstat(up)
-        # a sticky world-writable ancestor (/tmp) cannot rename an entry it does not own
-        require(a.st_uid in owners and (a.st_mode & 0o022 == 0 or a.st_mode & stat.S_ISVTX), 'writable ancestor %s' % up)
-        if up == os.path.dirname(up):
-            break
-        up = os.path.dirname(up)
+    _trusted_ancestors(real)
     for d, dirs, files in os.walk(real, followlinks=False):
         for name in [''] + dirs + files:
             p = os.path.join(d, name) if name else d
@@ -208,6 +270,20 @@ def trusted_dir(root):
 def inside(path, roots):
     real = os.path.realpath(path)
     return any(real == r or real.startswith(r + os.sep) for r in roots)
+
+
+def module_file(module):
+    """`A.B.«501»` -> `A/B/501.olean`, as Lean finds a module in a search path entry."""
+    require(type(module) is str and NAME.fullmatch(module) is not None, 'bad module name')
+    parts = [p[1:-1] if p.startswith('«') else p for p in re.findall(r'«[^«»]+»|[^.«»]+', module)]
+    require(parts and all(p not in ('.', '..') and '/' not in p for p in parts), 'bad module name')
+    return os.path.join(*parts) + '.olean'
+
+
+def statement_module(path):
+    """tools/hf_gate.py import_matches(): the module of a merged statement file."""
+    require(re.fullmatch(r'statements/[A-Za-z0-9_.\'-]+\.lean', path) is not None, 'not a statement file')
+    return 'OMAStatements.S_' + re.sub('[^A-Za-z0-9]', '_', path[len('statements/'):-len('.lean')])
 
 
 def allowed_import(module, lint_import):
@@ -380,6 +456,23 @@ def kill_uid(uid):
         time.sleep(0.05)
 
 
+REPLAY_CONFIG = {'python', 'toolchain', 'search_path', 'timeout', 'nproc'}  # nothing else: no argv, env, cwd, sandbox
+REPLAY_PATH = '/usr/bin:/bin'
+
+
+def replay_command(lean, replay_lean, olean, imports, spec, theorem, skip):
+    """The replay, without lake: the toolchain's own `lean` runs hf_replay.lean. Nothing is read from the working
+    directory (no lakefile.lean, lake-manifest.json or .lake config); modules come only from LEAN_PATH and the
+    toolchain's lib/lean (replay_env)."""
+    return [lean, '--run', replay_lean, olean, imports, *spec, '--', theorem, *skip]
+
+
+def replay_env(toolchain, roots, home):
+    """The whole environment of the replay: the checked search path, the toolchain as sysroot, nothing inherited."""
+    return {'LEAN_PATH': os.pathsep.join(roots), 'LEAN_SYSROOT': toolchain, 'HOME': home, 'TMPDIR': home,
+            'PATH': REPLAY_PATH, 'LANG': 'C.UTF-8'}
+
+
 class Witness:
     def __init__(self, signer, campaign_raw, context, runtime_spec, replay, clock=time.time):
         self.signer, self.clock, self.replay_cfg = signer, clock, replay
@@ -398,59 +491,117 @@ class Witness:
             require(type(v) is list and len(v) == 2, 'bad control pin')
             hx(v[0], 40), hx(v[1])
         self.control_pins = pins
-        roots = replay.get('search_path') if type(replay) is dict else None
-        require(type(roots) is list and roots and 'LEAN_PATH' not in replay.get('env', {}), 'replay search path')
-        self.roots = [trusted_dir(r) for r in roots]
-        self.stage = tempfile.mkdtemp(prefix='witness-')
-        os.chmod(self.stage, 0o711)  # replay uids may read a copy by its name, never list or change it
+        # DESIGN.md H6: the replay is always sandboxed, and its whole command line is built here, not configured
+        require(type(replay) is dict and set(replay) <= REPLAY_CONFIG and {'python', 'toolchain', 'search_path'}
+                <= set(replay), 'replay config: only python, toolchain, search_path, timeout, nproc')
+        roots = replay['search_path']
+        require(type(roots) is list and roots and all(type(r) is str for r in roots), 'replay search path')
+        require(type(replay.get('timeout', 900)) is int and 0 < replay.get('timeout', 900) <= 3600, 'replay timeout')
+        require(type(replay.get('nproc', 64)) is int and 0 < replay.get('nproc', 64) <= 4096, 'replay nproc')
+        require(type(runtime_spec) is dict and type(runtime_spec.get('files')) is dict, 'bad runtime spec')
+        measured = runtime_spec['files']
+        require({'python3', 'lean', 'lts_sandbox.py', 'hf_replay.lean'} <= set(measured),
+                'the runtime must measure python3, lean, lts_sandbox.py and hf_replay.lean')
         self.runtime_spec = runtime_spec
         self.measurements = [measure(runtime_spec)]
         require(self.measurements[0] == cfg['runtime'], 'runtime differs from the campaign')
+        self.roots = [trusted_dir(r) for r in roots]
+        self._check_executables()
+        self.stage = tempfile.mkdtemp(prefix='witness-')
+        os.chmod(self.stage, 0o711)  # replay uids may read a copy by its name, never list or change it
+        # merged statements (H3) are prebuilt before the witness starts: measured now, before any contributor code
+        self.prebuilt, self.statements = {}, {}
+        for case in cfg['cases'].values():
+            for path, _, _ in case['files'][1:]:
+                try:
+                    module = statement_module(path)
+                except WitnessError:
+                    self.prebuilt[path] = None
+                    continue
+                self.prebuilt[path] = self._statement(module)
         self.started = int(clock())
         require(cfg['opens'] <= self.started < cfg['closes'], 'outside the campaign window')
         self.rows, self.records, self.controls = {}, {}, {}
         self._uid = iter(WITNESS_UIDS)
+
+    def _check_executables(self):
+        """Every file the replay executes or loads as code, and the toolchain directory, are root-owned and
+        read-only to every sandbox uid (with their ancestors), and are the files the runtime measured."""
+        files = self.runtime_spec['files']
+        self.toolchain = trusted_dir(self.replay_cfg['toolchain'])
+        self.python = trusted_file(self.replay_cfg['python'])
+        require(trusted_file(files['python3']) == self.python, 'replay python is not the measured python3')
+        self.sandbox = trusted_file(files['lts_sandbox.py'])
+        self.replay_lean = trusted_file(files['hf_replay.lean'])
+        self.lean = trusted_file(files['lean'])
+        require(self.lean == os.path.join(self.toolchain, 'bin', 'lean'), 'measured lean is not the toolchain lean')
+        self.search = self.roots + [os.path.join(self.toolchain, 'lib', 'lean')]
+        return [self.toolchain, self.python, self.sandbox, self.replay_lean, self.lean]
+
+    def resolve(self, module):
+        """The file Lean would load for `module`: the first search path entry that has it (LEAN_PATH order, then the
+        toolchain), as a regular file reached without symlinks."""
+        rel = module_file(module)
+        for root in self.search:
+            p = os.path.join(root, rel)
+            try:
+                st = os.lstat(p)
+            except OSError:
+                continue
+            return p if stat.S_ISREG(st.st_mode) and os.path.realpath(p) == p else None
+        return None
+
+    def _statement(self, module):
+        """[module, path, sha256] of the olean the replay imports for `module`, hashed once (then at the end)."""
+        if module not in self.statements:
+            path = self.resolve(module)
+            self.statements[module] = [module, path, safe_sha256(path, LIMITS['olean'], False)] if path else None
+        return self.statements[module]
 
     # the replay: a fixed trusted program over the olean, in its own fresh sandbox uid
     def run_replay(self, olean, lint):
         spec, theorem, skip = guard_spec(lint)
         imports = lint.get('imports')
         require(type(imports) is str and NAME.fullmatch(imports) is not None, 'bad lint imports')
+        require(self._check_executables()[1:] == [self.python, self.sandbox, self.replay_lean, self.lean],
+                'replay executables moved')
         uid = next(self._uid)
         home = tempfile.mkdtemp(prefix='replay-')
+        cwd = tempfile.mkdtemp(prefix='replay-cwd-')  # empty, witness-owned: no lakefile, manifest or .lake
+        os.chmod(cwd, 0o755)
         try:
-            if self.replay_cfg.get('sandbox', True):
-                os.chown(home, uid, uid)
-            sub = {'{uid}': str(uid), '{home}': home}
-            argv = [sub.get(a, a) for a in self.replay_cfg['argv']] + [olean, imports, *spec, '--', theorem, *skip]
-            env = dict(self.replay_cfg.get('env', {}), HOME=home, TMPDIR=home, LEAN_PATH=os.pathsep.join(self.roots))
-            r = sp.run(argv, env=env, stdin=sp.DEVNULL, capture_output=True,
-                       timeout=int(self.replay_cfg.get('timeout', 900)), cwd=self.replay_cfg.get('cwd') or home)
+            os.chown(home, uid, uid)
+            ro = [cwd, self.stage, os.path.dirname(self.replay_lean), self.toolchain] + self.roots
+            argv = [self.python, '-I', self.sandbox, '--uid', str(uid), '--nproc', str(self.replay_cfg.get('nproc', 64)),
+                    '--rw', home] + [a for d in ro for a in ('--ro', d)] + ['--']
+            argv += replay_command(self.lean, self.replay_lean, olean, imports, spec, theorem, skip)
+            r = sp.run(argv, env=replay_env(self.toolchain, self.roots, home), stdin=sp.DEVNULL, capture_output=True,
+                       timeout=self.replay_cfg.get('timeout', 900), cwd=cwd)
         except sp.TimeoutExpired:
             return None
         finally:
-            if self.replay_cfg.get('sandbox', True):
-                kill_uid(uid)
-            sp.run(['rm', '-rf', '--one-file-system', home], check=False)
+            kill_uid(uid)
+            sp.run(['rm', '-rf', '--one-file-system', home, cwd], check=False)
         out = r.stdout.strip().split(b'\n')[-1] if r.returncode == 0 else b''
         if not out or len(out) > LIMITS['replay']:
             return None
         try:
-            obj = decode(out)
-        except (ValueError, WitnessError):
+            obj = decode_untrusted(out)
+        except WitnessError:
             return None
         if type(obj) is not dict:
             return None
         # every directory the replay could import from must be one checked by trusted_dir()
         paths = obj.get('search_path')
-        if type(paths) is not list or not all(type(p) is str and inside(p, self.roots) for p in paths):
+        if type(paths) is not list or not all(type(p) is str and inside(p, self.search) for p in paths):
             return None
         return obj
 
     def _deps(self, obs, files):
-        """H3: the merged statements/reductions of files[1:], prebuilt from main before any contributor code ran.
-        Each source must be the pinned bytes; each olean must lie in the checked search path (root-owned, read-only
-        to every sandbox uid). Returns [[path, olean sha256], ...] for the record."""
+        """H3: the merged statements of files[1:], prebuilt from main before any contributor code ran. Each source
+        must be the pinned bytes; each olean must be the very file the replay loads for that statement's module (the
+        first one in the checked search path), with the sha256 measured when the witness started.
+        Returns [[path, olean sha256 or None], ...] for the record (None: not a prebuilt statement)."""
         deps = obs.get('deps', [])
         require(type(deps) is list and len(deps) == len(files) - 1, 'deps do not match the case files')
         out = []
@@ -458,9 +609,32 @@ class Witness:
             require(type(dep) is dict and set(dep) == {'source', 'olean'}, 'bad dep')
             src = safe_read(dep['source'], LIMITS['body'], one_link=False)
             require(blob(src) == oid and sha(src) == digest, 'prebuilt source differs from the pinned case: ' + path)
-            require(type(dep['olean']) is str and inside(dep['olean'], self.roots), 'dep olean outside the search path')
-            out.append([path, safe_sha256(dep['olean'], LIMITS['olean'])])
+            pre = self.prebuilt.get(path)
+            if pre is None:
+                out.append([path, None])
+                continue
+            require(dep['olean'] == pre[1], 'dep olean is not the module the replay imports: ' + path)
+            require(safe_sha256(dep['olean'], LIMITS['olean'], False) == pre[2], 'prebuilt olean changed: ' + path)
+            out.append([path, pre[2]])
         return out
+
+    def _statement_ok(self, lint, files, deps):
+        """The statement the replay imports (lint's `imports`): recorded as [module, sha256], and, as
+        tools/hf_gate.py import_matches() requires, either Mathlib / FormalConjectures.* with no prerequisite, or the
+        one prebuilt OMAStatements module of the case's single statement file."""
+        module = lint.get('imports') if type(lint) is dict else None
+        try:
+            got = self._statement(module) if type(module) is str else None
+        except WitnessError:
+            got = None
+        record = [got[0], got[2]] if got else None
+        if got is None:
+            return record, 'statement olean'
+        if module == 'Mathlib' or module.startswith('FormalConjectures.'):
+            return record, '' if not deps else 'statement deps'
+        if len(files) == 2 and statement_module(files[1][0]) == module and deps == [[files[1][0], got[2]]]:
+            return record, ''
+        return record, 'statement deps'
 
     def _observe(self, path, obs, case=None, force_replay=False):
         require(type(obs) is dict and set(obs) - {'deps'} == {'body', 'lint', 'verdict', 'olean'}, 'bad observation')
@@ -468,11 +642,19 @@ class Witness:
         if case is not None:
             _, oid, digest = case['files'][0]
             require(blob(body) == oid and sha(body) == digest, 'staged bytes differ from the pinned case')
-        deps = self._deps(obs, case['files'] if case is not None else [None])
-        lint = decode(safe_read(obs['lint'], LIMITS['lint']))
+        files = case['files'] if case is not None else [None]
+        deps = self._deps(obs, files)
+        try:  # written by the sandbox: anything unreadable is a non-positive row, never a crash of the job
+            lint = decode_untrusted(safe_read(obs['lint'], LIMITS['lint']))
+        except (WitnessError, OSError):
+            lint = None
         try:
-            verdict = decode(safe_read(obs['verdict'], LIMITS['verdict']))
-        except (WitnessError, ValueError, OSError):
+            verdict = decode_untrusted(safe_read(obs['verdict'], LIMITS['verdict']))
+        except (WitnessError, OSError):
+            verdict = None
+        if type(lint) is not dict:
+            lint = None
+        if type(verdict) is not dict:
             verdict = None
         try:
             olean, copy = copy_in(obs['olean'], LIMITS['olean'], self.stage)
@@ -480,8 +662,8 @@ class Witness:
             olean, copy = None, None
         replay = None
         try:
-            accepted = type(verdict) is dict and verdict.get('verdict') == 'accepted'
-            if olean and type(lint) is dict and (accepted or force_replay):
+            accepted = verdict is not None and verdict.get('verdict') == 'accepted'
+            if olean and lint is not None and (accepted or force_replay):
                 try:
                     replay = self.run_replay(copy, lint)
                 except WitnessError:
@@ -496,7 +678,10 @@ class Witness:
             if copy:
                 os.unlink(copy)
         positive, why = judge(path, lint, verdict, replay, olean, case['old'] if case is not None else None)
-        return positive, why, body, lint, verdict, replay, olean, deps
+        statement, bad = self._statement_ok(lint, files, deps) if case is not None else (None, '')
+        if positive and bad:
+            positive, why = False, bad
+        return positive, why, body, lint, verdict, replay, olean, deps, statement
 
     def control(self, name, obs):
         """Both controls are the pinned files. The positive one must be positive. The negative one must be refused
@@ -505,12 +690,12 @@ class Witness:
         require(name in CONTROL and name not in self.controls and not self.rows, 'bad control order')
         path = POSITIVE
         want = name == POSITIVE
-        positive, why, body, lint, verdict, replay, olean, _ = self._observe(path, obs, force_replay=not want)
+        positive, why, body, lint, verdict, replay, olean, _, _ = self._observe(path, obs, force_replay=not want)
         oid, digest = self.control_pins[name]
         require(blob(body) == oid and sha(body) == digest, 'control %s is not the pinned file' % name)
         require(positive == want, 'control %s gave %s (%s)' % (name, positive, why))
         if not want:
-            require(type(verdict) is dict and verdict.get('verdict') not in (None, 'accepted'),
+            require(verdict is not None and verdict.get('verdict') not in (None, 'accepted'),
                     'negative control not rejected by check.sh')
             require(olean is not None and replay_rejects(replay), 'negative control not rejected by the replay')
         self.controls[name] = sha(body)
@@ -522,17 +707,19 @@ class Witness:
         require(type(pr) is str and pr in cases and pr not in self.rows, 'unknown or repeated case')
         case = cases[pr]
         path = case['files'][0][0]
-        positive, why, body, lint, verdict, replay, olean, deps = self._observe(path, obs, case)
-        lint_hash = sha(encode(lint)) if type(lint) is dict else '0' * 64
+        positive, why, body, lint, verdict, replay, olean, deps, statement = self._observe(path, obs, case)
+        lint_hash = sha(encode(lint)) if lint is not None else '0' * 64
         try:
-            kind = guard_spec(lint)[0][0] if type(lint) is dict else None
+            kind = guard_spec(lint)[0][0] if lint is not None else None
         except WitnessError:
             kind = None
+        verdict = verdict or {}
         record = dict(schema=RESULT_SCHEMA, campaign=self.campaign_sha, pr=int(pr), path=path,
                       blob=case['files'][0][1], sha256=case['files'][0][2], item=sha(encode(case)), lint=lint_hash,
-                      verdict=str((verdict or {}).get('verdict')), reason=str((verdict or {}).get('reason'))[:300],
+                      verdict=str(verdict.get('verdict'))[:64], reason=str(verdict.get('reason'))[:300],
                       olean=olean, replay=replay, observed='positive' if positive else 'review', why=why,
-                      runtime=self.cfg['runtime'], checker=self.cfg['files']['tools/check.sh'], kind=kind, deps=deps)
+                      runtime=self.cfg['runtime'], checker=self.cfg['files']['tools/check.sh'], kind=kind, deps=deps,
+                      statement=statement)
         self.records[pr] = record
         self.rows[pr] = dict(pr=int(pr), observed=record['observed'], lint=lint_hash, item=record['item'],
                              result=sha(encode(record)))
@@ -550,6 +737,11 @@ class Witness:
         self.measurements.append(measure(self.runtime_spec))
         require(self.measurements == [self.cfg['runtime']] * 2, 'runtime moved during the job')
         require([trusted_dir(r) for r in self.replay_cfg['search_path']] == self.roots, 'search path moved')
+        before = [self.python, self.sandbox, self.replay_lean, self.lean]
+        require(self._check_executables()[1:] == before, 'replay executables moved')
+        for module, got in self.statements.items():  # every statement olean a row was judged with is unchanged
+            require(got is None or (self.resolve(module) == got[1]
+                                    and safe_sha256(got[1], LIMITS['olean'], False) == got[2]), 'statement olean moved')
         os.rmdir(self.stage)
         finished = int(self.clock())
         require(self.started <= finished < self.cfg['closes'], 'finished outside the campaign window')

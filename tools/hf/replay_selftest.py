@@ -2,6 +2,10 @@
 """tools/hf/replay_selftest.py: DESIGN.md D6. One HF Job (cpu-upgrade, bucket Left-To-Solve/lean-audit-staging at /store,
 read-only; no token, no key, no secret) that compiles hf_replay.lean on the pinned toolchain and replays known cases.
 check.sh is simulated as fooled (always "accepted"), so every rejection here comes from the witness's own replay.
+The replays run exactly as the witness runs them (hf_witness.replay_command / replay_env, DESIGN.md H6): the
+toolchain's own `lean --run hf_replay.lean`, no lake, an explicit LEAN_PATH and LEAN_SYSROOT, an empty working
+directory. The selftest only uses `lake` to build the cache's modules and the fixtures, and to learn the package
+lib directories that become the search path (each one is also checked with hf_witness.trusted_dir and reported).
 
 Each case states two expectations, and both must hold:
   replay  'ok'     replayed, guard ok, axioms within the allowed three
@@ -165,6 +169,9 @@ def local(work):
     for d in (lib, src):
         d.mkdir(parents=True, exist_ok=True)
     env = dict(os.environ, LEAN_PATH=str(lib))
+    lean_bin = shutil.which('lean')
+    sysroot = sp.run([lean_bin, '--print-prefix'], capture_output=True, text=True).stdout.strip()
+    lean_bin = os.path.join(sysroot, 'bin', 'lean')
     for mod, text in FIX_MODULES.items():
         f = src / (mod.replace('.', '/') + '.lean'); f.parent.mkdir(parents=True, exist_ok=True); f.write_text(text)
         o = lib / (mod.replace('.', '/') + '.olean'); o.parent.mkdir(parents=True, exist_ok=True)
@@ -184,9 +191,12 @@ def local(work):
             tamper(olean)
         lint = lint_of(c)
         spec, thm, skip = Wt['guard_spec'](lint)
+        cwd = work / ('cwd-' + name)
+        cwd.mkdir(exist_ok=True)
         try:
-            r = sp.run(['lean', '--run', str(R / 'hf_replay.lean'), str(olean), lint['imports'], *spec, '--', thm, *skip],
-                       env=env, cwd=work, capture_output=True, timeout=120)
+            r = sp.run(Wt['replay_command'](lean_bin, str(R / 'hf_replay.lean'), str(olean), lint['imports'], spec, thm,
+                                            skip),
+                       env=Wt['replay_env'](sysroot, [str(lib)], str(work)), cwd=cwd, capture_output=True, timeout=120)
             rc, out = r.returncode, r.stdout.decode()
         except sp.TimeoutExpired:
             rc, out = 124, ''
@@ -258,6 +268,21 @@ def hf(MAIN):
         o = lib / (mod.replace('.', '/') + '.olean'); o.parent.mkdir(parents=True, exist_ok=True)
         rc, out, err, s = run(['lake', 'env', 'lean', '-o', str(o), str(f)])
         say('fixture', module=mod, rc=rc, built=o.exists(), msgs=(out + err)[-600:])
+    # the replay's environment, as the witness builds it: the toolchain's lean, the package lib dirs as LEAN_PATH
+    lean_bin = os.path.realpath(run(['elan', 'which', 'lean'])[1].strip())
+    toolchain = os.path.dirname(os.path.dirname(lean_bin))
+    tlib = os.path.join(toolchain, 'lib', 'lean')
+    roots = [p for p in run(['lake', 'env', 'printenv', 'LEAN_PATH'])[1].strip().split(os.pathsep)
+             if p and os.path.realpath(p) != os.path.realpath(tlib)]
+    checks = {}
+    for d in roots + [toolchain]:
+        t = time.time()
+        try:
+            Wt['trusted_dir'](d)
+            checks[d] = 'ok %.1fs' % (time.time() - t)
+        except Exception as e:  # informative: H6 says what the harness must make true
+            checks[d] = 'refused: %s' % str(e)[:200]
+    say('replay_env', lean=lean_bin, toolchain=toolchain, search_path=roots, trusted_dir=checks)
     built = set()
     results = []
     CT = FC / 'OMASelftest'  # `lean -o` only takes a file inside the project root
@@ -290,8 +315,17 @@ def hf(MAIN):
             tamper(olean)
         lint = lint_of(c)
         spec, thm, skip = Wt['guard_spec'](lint)
-        rc, out, err, s = run(['lake', 'env', 'lean', '--run', str(T / 'hf_replay.lean'), str(olean), lint['imports'],
-                               *spec, '--', thm, *skip], timeout=120 if c.get('tamper') else 900)
+        cwd = T / ('cwd-' + name)  # fresh and empty: nothing for lean to pick up from the working directory
+        cwd.mkdir()
+        argv = Wt['replay_command'](lean_bin, str(T / 'hf_replay.lean'), str(olean), lint['imports'], spec, thm, skip)
+        t = time.time()
+        try:
+            r = sp.run(argv, cwd=cwd, env=Wt['replay_env'](toolchain, roots, str(W / 'home')), capture_output=True,
+                       timeout=120 if c.get('tamper') else 900)
+            rc, out, err = r.returncode, r.stdout.decode('utf-8', 'replace'), r.stderr.decode('utf-8', 'replace')
+        except sp.TimeoutExpired:  # as the witness: no answer in time is no replay
+            rc, out, err = 124, '', 'timeout'
+        s = round(time.time() - t, 1)
         replay = None
         if rc == 0 and out.strip():
             try:
@@ -302,6 +336,11 @@ def hf(MAIN):
         res = evaluate(c, lint, replay, hashlib.sha256(olean.read_bytes()).hexdigest())
         if replay:
             res['replay'] = {k: replay.get(k) for k in ('guard', 'axioms', 'imports', 'constants')}
+            # the witness refuses a replay that read modules outside the checked search path and the toolchain
+            sp_ok = all(any(os.path.realpath(p) == os.path.realpath(r) or os.path.realpath(p).startswith(
+                os.path.realpath(r) + os.sep) for r in roots + [tlib]) for p in replay.get('search_path', []))
+            res['search_path_ok'] = sp_ok
+            res['ok'] = res['ok'] and sp_ok
         results.append(res)
     say('summary', all_ok=all(r.get('ok') for r in results), results=results, seconds=round(time.time() - t0, 1))
 

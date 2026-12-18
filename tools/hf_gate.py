@@ -259,6 +259,9 @@ def match(work, repo, project, merge, item, cfg, row):
     require(git(repo, 'rev-parse', 'HEAD').strip().decode() == base)
     require(git(project, 'rev-parse', 'HEAD').strip().decode() == cfg['fc'])
     name, oid, digest = item['files'][0]
+    # Defense in depth (tools/hf/DESIGN.md W2b): the witness's replay cannot vouch for a replacement, a value
+    # problem or a reduction (the olean is not bound to the source), so an HF accept is only ever a new proofs/ file.
+    require(item['old'] is None and name.startswith('proofs/'))
     require(read(work / 'file').decode() == name)
     require(read(work / 'diff.txt').decode() == ('M' if item['old'] else 'A') + '\t' + name + '\n')
     data = read(work / 'submission.lean')
@@ -268,14 +271,7 @@ def match(work, repo, project, merge, item, cfg, row):
     before = git(repo, 'ls-tree', base, '--', name)
     for path, expected in cfg['files'].items():
         require(blob(read(root / path, 128 * 1024 * 1024)) == expected)
-    if item['old'] is None:
-        require(not before and not (work / 'old.lean').exists())
-    else:
-        require(name.startswith('proofs/') and before == ('100644 blob ' + item['old'] + '\t' + name + '\n').encode())
-        require(blob(read(work / 'old.lean')) == item['old'])
-        lengths = sp.check_output([sys.executable, '-IB', root / 'tools/prooflen.py',
-                                    work / 'old.lean', work / 'submission.lean'], timeout=2, stderr=sp.DEVNULL)
-        require(lengths.split()[0] == b'shorter')
+    require(not before and not (work / 'old.lean').exists())
     # Reconstruct the exact prerequisite set from pinned main, including files
     # that could have appeared since dispatch. No unmeasured proposal is allowed.
     prereqs = sp.check_output([sys.executable, '-IB', root / 'tools/proof_checkout.py',
@@ -294,8 +290,8 @@ def match(work, repo, project, merge, item, cfg, row):
     require(not (root / 'content/proposals').exists())
     lint = decode(read(work / 'lint.json'))
     require(lint.get('ok') is True and lint.get('errors') == [] and lint.get('file') == name)
-    kinds = ('proof', 'step') if name.startswith('proofs/') else ('reduction',)
-    require(lint.get('type') in kinds and sha(encode(lint)) == row['lint'])
+    require(lint.get('type') in ('proof', 'step') and sha(encode(lint)) == row['lint'])
+    require(not lint.get('skipAxiomsOf'))
     # check.sh generates the statement guard only with both bindings.
     require(all(type(lint.get(k)) is str and lint[k].strip() for k in ('target', 'theorem')))
     import_matches(lint, required, repo, base, root)
