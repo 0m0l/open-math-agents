@@ -97,7 +97,7 @@ test("would credit: held, its own bytes, a fresh index of env_commit, prerequisi
   const before = dump(t.db);
   const f = file(10, "proofs/a.lean");
   const [r] = await run(t, [{ ...f, receipt: await receiptFor(k, f) }]);
-  assert.deepEqual(r, { seq: 10, wouldCredit: true, refuse: [], sigOk: true, credited: false });
+  assert.deepEqual(r, { seq: 10, wouldCredit: true, wouldCreditSansLedger: true, refuse: [], sigOk: true, credited: false });
   const row = t.db.prepare("SELECT * FROM sub_accept WHERE seq = 10").get();
   assert.equal(row.would_credit, 1); assert.equal(row.refuse_reason, null); assert.equal(row.sig_ok, 1); assert.equal(row.job_id, "j_10");
   assert.equal(row.attempt, 1); assert.equal(row.bytes, 12); assert.equal(row.key_id, k.id); assert.equal(row.mirror_sha, null);
@@ -169,7 +169,7 @@ test("hz1's TEST receipt end to end: would credit only while test keys are allow
   const f = { seq: 1, path: T.path, sha256: T.sha256, receipt: { record: S.receipts[0].record, sig: S.receipts[0].sig, key_id: S.key_id } };
   const on = await setup(rows); on.db.prepare("UPDATE main_sync SET commit_sha = ?, obs_commit = ?").run(T.env_commit, T.env_commit);
   on.deps = (await deps({ test: true })).deps;
-  assert.deepEqual(await run(on, [f]), [{ seq: 1, wouldCredit: true, refuse: [], sigOk: true, credited: false }]);
+  assert.deepEqual(await run(on, [f]), [{ seq: 1, wouldCredit: true, wouldCreditSansLedger: true, refuse: [], sigOk: true, credited: false }]);
   const row = on.db.prepare("SELECT * FROM sub_accept").get();
   assert.equal(row.record, S.receipts[0].record, "the exact bytes kept");
   assert.equal(row.job_id, T.job_id); assert.equal(row.toolchain, T.toolchain); assert.equal(row.env_commit, T.env_commit);
@@ -312,7 +312,7 @@ test("an open pull request filed before the receipt refuses it (earlier_pr); no 
   // (received a day before NOW: a. a pull request filed two days before; b. one filed after the receipt; c. none open)
   const t = await setup(rows);
   t.deps = await at(async () => new Map([["proofs/a.lean", ISO(-2 * 86_400_000)], ["proofs/b.lean", ISO(-3600_000)], ["proofs/c.lean", null]]));
-  assert.deepEqual((await run(t, await files())).map((r) => r.refuse), [["earlier_pr"], [], []]);
+  assert.deepEqual((await run(t, await files())).map((r) => [r.refuse, r.wouldCredit, r.wouldCreditSansLedger]), [[["earlier_pr"], false, true], [[], true, true], [[], true, true]]);
   for (const ledger of [null, async () => { throw new Error("down"); }, async () => new Map([["proofs/a.lean", null]])]) {
     const u = await setup(rows); u.deps = await at(ledger);
     assert.deepEqual((await run(u, await files())).map((r) => [r.wouldCredit, r.refuse]),
@@ -335,7 +335,8 @@ test("the shadow next to the real outcome: filled by the next accept call, count
   land.run("landed", "a".repeat(40), null, 100); land.run("rejected", null, "compile error", 101); land.run("landed", "b".repeat(40), null, 102); land.run("rejected", null, "x", 103);
   // the view reads the live outcome at once; the columns are filled by the next accept call
   const sum = await acceptSummary(t.dbx, NOW);
-  assert.deepEqual({ ...sum, mirror: undefined }, { rows: 5, decided: 4, agree: 2, disagree: 2, undecided: 1, byReason: { would_credit: 1, unsigned: 1 }, mirror: undefined });
+  assert.deepEqual({ ...sum, mirror: undefined }, { rows: 5, decided: 4, agree: 2, disagree: 2, undecided: 1, byReason: { would_credit: 1, unsigned: 1 },
+    wouldCredit: 3, wouldCreditSansLedger: 3, sansLedger: { agree: 2, disagree: 2, byReason: { would_credit: 1, unsigned: 1 } }, mirror: undefined });
   await run(t, [await sig(file(104, "proofs/e.lean"))], new Date(NOW.getTime() + 1000));
   assert.deepEqual(t.db.prepare("SELECT seq, outcome, outcome_sha, outcome_reason FROM sub_accept ORDER BY seq").all().map((x) => ({ ...x })), [
     { seq: 100, outcome: "landed", outcome_sha: "a".repeat(40), outcome_reason: null }, { seq: 101, outcome: "rejected", outcome_sha: null, outcome_reason: "compile error" },
@@ -345,6 +346,31 @@ test("the shadow next to the real outcome: filled by the next accept call, count
   t.db.prepare("UPDATE sub_accept SET mirror_state = 'done', mirror_at = ? WHERE seq = 100").run(ISO(90_000));
   t.db.prepare("UPDATE sub_accept SET mirror_state = 'pending' WHERE seq = 104").run();
   assert.deepEqual((await acceptSummary(t.dbx, new Date(NOW.getTime() + 600_000))).mirror, { done: 1, medianLagS: 90, maxLagS: 90, pending: 1, oldestPendingS: 600 });
+});
+
+test("no ledger (pr_ledger_unknown on every row): would_credit_sans_ledger and the full reason list keep the shadow's number useful", async () => {
+  const rows = [[110, "proofs/a.lean", "claimed", CLAIM], [111, "proofs/b.lean", "claimed", CLAIM], [112, "proofs/c.lean", "claimed", CLAIM], [113, "proofs/d.lean", "claimed", CLAIM]];
+  const t = await setup(rows);
+  const { k, deps: dp } = await deps({ ledger: null }); t.deps = dp;
+  const sig = async (f, o) => ({ ...f, receipt: await receiptFor(k, f, o) });
+  const res = await run(t, [await sig(file(110, "proofs/a.lean")), file(111, "proofs/b.lean"), await sig(file(112, "proofs/c.lean")),
+    await sig(file(113, "proofs/d.lean", { envCommit: "9".repeat(40) }), { prereqs: null })]);
+  assert.deepEqual(res.map((r) => [r.seq, r.wouldCredit, r.wouldCreditSansLedger, r.refuse]), [
+    [110, false, true, ["pr_ledger_unknown"]], [111, false, false, ["unsigned", "pr_ledger_unknown"]], [112, false, true, ["pr_ledger_unknown"]],
+    [113, false, false, ["prereqs_unknown", "pr_ledger_unknown", "env_commit_unknown"]]]);
+  assert.deepEqual(t.db.prepare("SELECT seq, would_credit, would_credit_sans_ledger, refuse_reason FROM sub_accept ORDER BY seq").all().map((x) => ({ ...x })), [
+    { seq: 110, would_credit: 0, would_credit_sans_ledger: 1, refuse_reason: "pr_ledger_unknown" },
+    { seq: 111, would_credit: 0, would_credit_sans_ledger: 0, refuse_reason: "unsigned,pr_ledger_unknown" },
+    { seq: 112, would_credit: 0, would_credit_sans_ledger: 1, refuse_reason: "pr_ledger_unknown" },
+    { seq: 113, would_credit: 0, would_credit_sans_ledger: 0, refuse_reason: "prereqs_unknown,pr_ledger_unknown,env_commit_unknown" }]);
+  // what really happened: 110 and 111 landed, 112 and 113 rejected
+  const set = t.db.prepare("UPDATE sub_queue SET state = ?, landed_sha = ? WHERE seq = ?");
+  set.run("landed", "a".repeat(40), 110); set.run("landed", "b".repeat(40), 111); set.run("rejected", null, 112); set.run("rejected", null, 113);
+  assert.deepEqual(t.db.prepare("SELECT seq, agree, agree_sans_ledger FROM sub_accept_vs_outcome ORDER BY seq").all().map((x) => ({ ...x })), [
+    { seq: 110, agree: 0, agree_sans_ledger: 1 }, { seq: 111, agree: 0, agree_sans_ledger: 0 }, { seq: 112, agree: 1, agree_sans_ledger: 0 }, { seq: 113, agree: 1, agree_sans_ledger: 1 }]);
+  const sum = await acceptSummary(t.dbx, NOW);
+  assert.deepEqual({ ...sum, mirror: undefined }, { rows: 4, decided: 4, agree: 2, disagree: 2, undecided: 0, byReason: { pr_ledger_unknown: 2, unsigned: 1 },
+    wouldCredit: 0, wouldCreditSansLedger: 2, sansLedger: { agree: 2, disagree: 2, byReason: { unsigned: 1, would_credit: 1 } }, mirror: undefined });
 });
 
 // --- the kill switch and the runner re-check --------------------------------------------------------------------------

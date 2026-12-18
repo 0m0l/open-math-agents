@@ -6,7 +6,7 @@ lib/submitstore.ts keeps them, main_state listing the proofs of unknown normLen 
 main_sync.log and their bodies to main_sync.bodies; main_state_error: main_state answers 503; main_drop_answer: the chunk
 of that seq is applied and answered 500, once; main_state_delay: main_state answers after that many seconds; GET /oidc:
 a token endpoint, token_slow "<n> <seconds>": the calls after the first n answered that late), claim.json (the files of
-the next claim, served once), notrecorded (receipt numbers a report answers ok: false for, once), accepts.log (the shadow 'accept' calls; accept_off, accept_fail,
+the next claim, served once), notrecorded (receipt numbers a report answers ok: false for, once), accepts.log (the shadow 'accept' calls; rechecks.log, the 'recheck' results; accept_off, accept_fail,
 accept_slow, accept_credit: see the action), omitrows (receipt
 numbers a report's answer leaves out of its results, not recorded, once), renewslow (seconds the next renewal takes,
 once; this server answers one request at a time), renew503 ("<from> <to>", epoch seconds: renewals then answer 503,
@@ -150,8 +150,11 @@ class H(BaseHTTPRequestHandler):
             if cr:
                 held = [x for x in json.loads(read("held.json", "[]")) if x not in cr]
                 with open(os.path.join(D, "held.json"), "w") as f: json.dump(held, f)
-            return self.send(200, {"ok": True, "shadow": not cr, "results": [{"seq": f.get("seq"), "wouldCredit": True, "refuse": [], "sigOk": False,
+            return self.send(200, {"ok": True, "shadow": not cr, "results": [{"seq": f.get("seq"), "wouldCredit": True, "wouldCreditSansLedger": True, "refuse": [], "sigOk": False,
                                                                           "credited": f.get("seq") in cr} for f in b.get("files", [])]})
+        if a == "recheck":   # (the lane's sampled re-checks of the checking server's accepts, RECHECK_ONE_IN: rechecks.log)
+            for r in b.get("results", []): log("rechecks.log", r)
+            return self.send(200, {"ok": True, "updated": len(b.get("results", [])), "mismatches": sum(1 for r in b.get("results", []) if not r.get("match"))})
         if a == "main_state":
             if os.path.exists(os.path.join(D, "main_state_error")): return self.send(503, {"ok": False, "error": "unavailable"})
             d = read("main_state_delay", "").strip()
