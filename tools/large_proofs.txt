@@ -5,3 +5,4 @@ grid-prime-labeling 1024   # requested to the owner, 1 Dec 2026: verified direct
 oeis-a003313 1024   # Knuth-Stolarsky: the dependency-selected Lean declarations occupy over 700 KiB
 Erdos424.erdos_424.variants.exact_density.R3.H1 1300   # chenran818, 14 Dec 2026: verified step proof is 1289 KiB (Dominik-O22/erdos424-density, Apache-2.0)
 Erdos66.erdos_66 1024   # Chengyi Fang (PALOMAR-2026-12-14-000045), flattened author port, 898 KiB
+Erdos1201.erdos_1201.R2.H2 1024   # miraleung/formal-conjectures-proofs (PALOMAR-2026-12-12-000012), flattened step proof, 912 KiB
