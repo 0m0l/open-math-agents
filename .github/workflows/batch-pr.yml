@@ -269,14 +269,109 @@ jobs:
         if: steps.pinned_cache.outputs.cache-hit == 'true'
         continue-on-error: true
         run: cp -a /mnt/oma/fc-pinned-build/. "$OMA_FC/.lake/build/"
+      # Main's clone, kept across jobs (18 Dec: the clone took 25-45 min in every job, 8 full clones a loop): a cache of
+      # $WS/.git under a stable daily key, oma-ws-v1-<UTC day> (an earlier day's matches too). A job that restores it
+      # fetches only main's new commits; one that restores nothing, or whose restored clone is damaged or cannot fetch
+      # in 10 minutes, clones as before (the 45-minute cap, one more try). The cache holds the clone as "git clone
+      # --no-checkout" leaves it (commits and trees, no blobs, no index, no work tree, ~0.5-1 GB): saved below before
+      # main's work tree is checked out and before any tool touches $WS (refs/batch/*, a shallow fetch, a push's
+      # credentials). Saved once a day: by the loop's shard 0 on main when today's key was not there, only while the
+      # repository's caches stay under OMA_WS_CACHE_MAX_GB (variable, default 7 GB) with it, so that lean-mnt-v1-* is never
+      # evicted for it; the older days' saves are then dropped. A cache only: none of this can fail the job.
+      - name: The day of main's cached clone
+        id: ws_day
+        run: echo "day=$(date -u +%Y%m%d)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/restore@v4
+        id: ws_cache
+        continue-on-error: true
+        timeout-minutes: 10
+        with:
+          path: /mnt/oma/ws/.git
+          key: oma-ws-v1-${{ steps.ws_day.outputs.day }}
+          restore-keys: oma-ws-v1-
       - name: Main with history, for the checks and the batch commit
         # 18 Dec: the clone took 25-30 min (a slow GitHub); with no limit it could take the job past its 300 min. A cap,
         # and one more try after a failed or stuck clone (an HTTP 429, say)
         timeout-minutes: 45
+        env:
+          RESTORED: ${{ steps.ws_cache.outputs.cache-matched-key }}
         run: |
-          timeout -k 30 1800 git clone -q --single-branch --branch main --no-tags --filter=blob:none --no-checkout "https://github.com/${{ github.repository }}" "$WS" ||
-            { echo "::warning title=batch-pr::the clone of main failed or took over 30 min; one more try"; rm -rf "$WS"
-              timeout -k 30 600 git clone -q --single-branch --branch main --no-tags --filter=blob:none --no-checkout "https://github.com/${{ github.repository }}" "$WS"; }
+          # (a restored clone is used only if it is the clone this step makes: this repository's origin, a blob-less
+          # partial clone of main alone, not shallow, HEAD on main and no index; then main's new commits, at most 10
+          # minutes, and main's first-parent history read end to end. Anything else: removed and cloned again)
+          url="https://github.com/${{ github.repository }}"; ok=0
+          if [[ -n $RESTORED && -d $WS/.git ]]; then
+            if [[ $(git -C "$WS" remote get-url origin 2>/dev/null) == "$url" && $(git -C "$WS" config remote.origin.promisor) == true &&
+                  $(git -C "$WS" config remote.origin.partialclonefilter) == blob:none && $(git -C "$WS" rev-parse --is-shallow-repository 2>/dev/null) == false &&
+                  $(git -C "$WS" symbolic-ref -q HEAD) == refs/heads/main && ! -e $WS/.git/index ]] &&
+               git -C "$WS" rev-parse -q --verify 'refs/remotes/origin/main^{commit}' > /dev/null &&
+               timeout -k 30 600 git -C "$WS" -c gc.auto=0 -c maintenance.auto=false fetch -q --no-tags origin "+refs/heads/main:refs/remotes/origin/main" &&
+               tip=$(git -C "$WS" rev-parse -q --verify 'refs/remotes/origin/main^{commit}') && git -C "$WS" update-ref refs/heads/main "$tip" &&
+               n=$(timeout 300 git -C "$WS" rev-list --first-parent --count refs/heads/main); then
+              ok=1; echo "main's clone from the cache ($RESTORED), fetched to $tip ($n first-parent commits)"
+            else
+              echo "::warning title=batch-pr::main's cached clone ($RESTORED) is damaged or could not fetch: cloned again"
+            fi
+          fi
+          if (( ! ok )); then
+            rm -rf "$WS"
+            timeout -k 30 1800 git clone -q --single-branch --branch main --no-tags --filter=blob:none --no-checkout "https://github.com/${{ github.repository }}" "$WS" ||
+              { echo "::warning title=batch-pr::the clone of main failed or took over 30 min; one more try"; rm -rf "$WS"
+                timeout -k 30 600 git clone -q --single-branch --branch main --no-tags --filter=blob:none --no-checkout "https://github.com/${{ github.repository }}" "$WS"; }
+          fi
+      # (main's clone for the next jobs: the loop's shard 0 on main, when today's key was not restored; not saved when the
+      # repository's caches would go over OMA_WS_CACHE_MAX_GB with it, or their usage cannot be read)
+      - name: Room for main's cached clone
+        id: ws_room
+        if: ${{ steps.ws_cache.outputs.cache-hit != 'true' && github.ref == 'refs/heads/main' && format('{0}', matrix.shard) == '0' && !inputs.lane && !inputs.pr && !inputs.dry_run && !inputs.credit_only && !inputs.site_release }}
+        continue-on-error: true
+        timeout-minutes: 2
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MAX_GB: ${{ vars.OMA_WS_CACHE_MAX_GB || '7' }}
+        run: |
+          [[ $MAX_GB =~ ^[0-9]{1,3}$ ]] && MAX_GB=$(( 10#$MAX_GB )) || MAX_GB=7
+          # Only non-CodeQL entries count (Julian, 18 Dec): CodeQL's one-use caches (~10 GB on 6 Dec) are the least
+          # recently used, so GitHub's LRU eviction takes them first, never lean-mnt-v1-* (restored by every local shard).
+          used=$(timeout 90 gh api --paginate "repos/${{ github.repository }}/actions/caches?per_page=100" \
+            --jq '.actions_caches[] | select(.key | test("^codeql"; "i") | not) | .size_in_bytes' |
+            awk '/^[0-9]+$/ { s += $1; n++ } END { if (n) printf "%.0f\n", s; else print 0 }') || used=""
+          size=$(du -sb "$WS/.git" 2>/dev/null | cut -f1) || size=""
+          if ! [[ $used =~ ^[0-9]+$ && $size =~ ^[0-9]+$ ]]; then echo "main's clone: not saved (cache usage or clone size unknown)"; exit 0; fi
+          if (( used + size > MAX_GB * 1000000000 )); then
+            echo "main's clone: not saved (the repository's non-CodeQL caches hold $used bytes; with this clone's $size, over $MAX_GB GB)"; exit 0
+          fi
+          echo "save=1" >> "$GITHUB_OUTPUT"
+          echo "main's clone: saved ($size bytes; the repository's non-CodeQL caches hold $used bytes)"
+      - uses: actions/cache/save@v4
+        id: ws_cache_save
+        if: ${{ steps.ws_room.outputs.save == '1' }}
+        continue-on-error: true
+        timeout-minutes: 10
+        with:
+          path: /mnt/oma/ws/.git
+          key: oma-ws-v1-${{ steps.ws_day.outputs.day }}
+      - name: Drop older saves of main's clone
+        # (only once today's save is listed on main: never left with none; GitHub deletes caches one id at a time)
+        if: ${{ steps.ws_cache_save.outcome == 'success' }}
+        continue-on-error: true
+        timeout-minutes: 2
+        env:
+          GH_TOKEN: ${{ github.token }}
+          KEY: oma-ws-v1-${{ steps.ws_day.outputs.day }}
+        run: |
+          got=$(timeout 30 gh api -X GET "repos/${{ github.repository }}/actions/caches" -f key=oma-ws-v1- -f ref=refs/heads/main \
+            -f per_page=100 --jq '.actions_caches[] | "\(.id) \(.key)"') || { echo "main's clone: saves not listed, none dropped"; exit 0; }
+          grep -qE "^[0-9]+ $KEY\$" <<< "$got" || { echo "main's clone: today's save ($KEY) not listed, none dropped"; exit 0; }
+          dropped=0
+          while read -r id key; do
+            [[ $id =~ ^[0-9]+$ && $key == oma-ws-v1-* && $key != "$KEY" ]] || continue
+            timeout 20 gh api -X DELETE "repos/${{ github.repository }}/actions/caches/$id" > /dev/null 2>&1 && dropped=$(( dropped + 1 ))
+          done <<< "$got"
+          echo "older saves of main's clone dropped: $dropped"
+      - name: Main's work tree, for the checks and the batch commit
+        timeout-minutes: 30
+        run: |
           git -C "$WS" sparse-checkout set tools data reductions statements .github
           git -C "$WS" checkout -q main
       # The shared open-batch map (tools/batch_lib.sh build_open_paths): the file lists of the batch heads read by the
