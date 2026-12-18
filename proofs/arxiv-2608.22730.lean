@@ -1,93 +1,53 @@
 import OMAStatements.S_arxiv_2608_22730
 import Mathlib
 
-open Matrix in
-theorem OMA.solution : type_of% @OMA.S_arxiv_2608_22730.main := by
+open OMA.S_arxiv_2608_22730
+open scoped BigOperators
+
+private def crossM {d : ℕ} (x y : Fin d → ℝ) : Matrix (Fin d) (Fin d) ℝ := Matrix.vecMulVec x y + Matrix.vecMulVec y x
+
+private lemma extendM {d : ℕ} {s : Set (Fin d → ℝ)} {P : Submodule ℝ (Matrix (Fin d) (Fin d) ℝ)} {y : Fin d → ℝ} (h : ∀ x ∈ s, crossM x y ∈ P) {x : Fin d → ℝ} (hx : x ∈ Submodule.span ℝ s) : crossM x y ∈ P := by
+  induction hx using Submodule.span_induction with
+  | mem x hx => exact h x hx
+  | zero => convert P.zero_mem using 1 <;> ext i j <;> simp [crossM, Matrix.vecMulVec]
+  | add x z _ _ ih jh => convert P.add_mem ih jh using 1; ext i j; simp [crossM, Matrix.vecMulVec]; ring
+  | smul r x _ ih => convert P.smul_mem r ih using 1; ext i j; simp [crossM, Matrix.vecMulVec]; ring
+
+ theorem OMA.solution : type_of% @OMA.S_arxiv_2608_22730.main := by
+  classical
   intro d hd T A
-  have : Nonempty (Fin d) := ⟨⟨0, by omega⟩⟩
-  let S := Submodule.span ℝ (OMA.S_arxiv_2608_22730.edgeTensors T)
-  let Φ : (Fin d → ℝ) → (Fin d → ℝ) → Matrix (Fin d) (Fin d) ℝ :=
-    fun x y => vecMulVec x y + vecMulVec y x
   constructor
-  · intro hA
-    induction hA using Submodule.span_induction with
-    | mem x hx =>
-      obtain ⟨i, j, -, rfl⟩ := hx
-      simp [Matrix.IsSymm, Matrix.transpose_vecMulVec]
-    | zero => exact Matrix.isSymm_zero
-    | add x y _ _ hx hy => exact hx.add hy
-    | smul c x _ hx => exact hx.smul c
-  · intro hA
-    have hedge : ∀ i j : Fin (d + 1),
-        vecMulVec (T.points i - T.points j) (T.points i - T.points j) ∈ S := by
-      intro i j
-      by_cases hij : i = j
-      · subst hij
-        simp
-      · exact Submodule.subset_span ⟨i, j, hij, rfl⟩
-    let v : Fin d → (Fin d → ℝ) := fun k => T.points k.succ - T.points 0
-    have hvv : ∀ k l, Φ (v k) (v l) ∈ S := by
-      intro k l
-      have e : Φ (v k) (v l) = vecMulVec (v k) (v k) + vecMulVec (v l) (v l) -
-          vecMulVec (T.points k.succ - T.points l.succ) (T.points k.succ - T.points l.succ) := by
-        ext a b
-        simp only [Φ, v, Matrix.add_apply, Matrix.sub_apply, vecMulVec_apply, Pi.sub_apply]
-        ring
-      rw [e]
-      exact S.sub_mem (S.add_mem (hedge _ _) (hedge _ _)) (hedge _ _)
-    have hli : LinearIndependent ℝ v := by
-      have h := (affineIndependent_iff_linearIndependent_vsub ℝ T.points 0).mp T.independent
-      have := h.comp (fun k : Fin d => (⟨k.succ, Fin.succ_ne_zero k⟩ : {x // x ≠ (0 : Fin (d + 1))}))
-        (fun a b hab => Fin.succ_injective _ (congrArg Subtype.val hab))
-      exact this
-    have hspan : Submodule.span ℝ (Set.range v) = ⊤ :=
-      hli.span_eq_top_of_card_eq_finrank (by simp)
-    have hΦ1 : ∀ x l, Φ x (v l) ∈ S := by
-      intro x l
-      have hx : x ∈ Submodule.span ℝ (Set.range v) := hspan ▸ Submodule.mem_top
-      induction hx using Submodule.span_induction with
-      | mem y hy =>
-        obtain ⟨k, rfl⟩ := hy
-        exact hvv k l
-      | zero => simp [Φ]
-      | add y z _ _ hy hz =>
-        have : Φ (y + z) (v l) = Φ y (v l) + Φ z (v l) := by
-          simp only [Φ, add_vecMulVec, vecMulVec_add]
-          abel
-        rw [this]
-        exact S.add_mem hy hz
-      | smul c y _ hy =>
-        have : Φ (c • y) (v l) = c • Φ y (v l) := by
-          simp only [Φ, smul_vecMulVec, vecMulVec_smul, smul_add]
-        rw [this]
-        exact S.smul_mem c hy
-    have hΦ : ∀ x y, Φ x y ∈ S := by
-      intro x y
-      have hy : y ∈ Submodule.span ℝ (Set.range v) := hspan ▸ Submodule.mem_top
-      induction hy using Submodule.span_induction with
-      | mem z hz =>
-        obtain ⟨l, rfl⟩ := hz
-        exact hΦ1 x l
-      | zero => simp [Φ]
-      | add y z _ _ hy hz =>
-        have : Φ x (y + z) = Φ x y + Φ x z := by
-          simp only [Φ, add_vecMulVec, vecMulVec_add]
-          abel
-        rw [this]
-        exact S.add_mem hy hz
-      | smul c y _ hy =>
-        have : Φ x (c • y) = c • Φ x y := by
-          simp only [Φ, smul_vecMulVec, vecMulVec_smul, smul_add]
-        rw [this]
-        exact S.smul_mem c hy
-    have hA' : A = ∑ i, ∑ j, (A i j / 2) • Φ (Pi.single i 1) (Pi.single j 1) := by
-      ext a b
-      have hab : A b a = A a b := by
-        have := congrFun (congrFun hA a) b
-        simpa using this
-      simp [Φ, Matrix.sum_apply, vecMulVec_apply, Pi.single_apply, Finset.sum_add_distrib,
-        Finset.sum_ite_irrel]
-      rw [hab]
-      ring
-    rw [hA']
-    exact S.sum_mem fun i _ => S.sum_mem fun j _ => S.smul_mem _ (hΦ _ _)
+  · intro h
+    induction h using Submodule.span_induction with
+    | mem x hx => obtain ⟨i,j,_,rfl⟩ := hx; ext a b; exact mul_comm _ _
+    | zero => rfl
+    | add _ _ _ _ ih jh => exact ih.add jh
+    | smul r _ _ ih => exact ih.smul r
+  intro hA
+  let I := {i : Fin (d+1) // i ≠ 0}
+  let v : I → Fin d → ℝ := fun i => T.points i - T.points 0
+  have li : LinearIndependent ℝ v := (affineIndependent_iff_linearIndependent_vsub ℝ T.points 0).mp T.independent
+  haveI : Nonempty I := ⟨⟨1, by rcases hd with rfl|rfl <;> decide⟩⟩
+  have hv := li.span_eq_top_of_card_eq_finrank (by rcases hd with rfl|rfl <;> simp [I])
+  let P := Submodule.span ℝ (edgeTensors T)
+  have sq (i j : Fin (d+1)) : Matrix.vecMulVec (T.points i - T.points j) (T.points i - T.points j) ∈ P := by
+    by_cases hij : i = j
+    · subst j; convert P.zero_mem using 1 <;> ext a b <;> simp [Matrix.vecMulVec]
+    · exact Submodule.subset_span ⟨i,j,hij,rfl⟩
+  have base (i j : I) : crossM (v i) (v j) ∈ P := by
+    convert P.sub_mem (P.add_mem (sq i 0) (sq j 0)) (sq i j) using 1
+    ext a b; simp [crossM, v, Matrix.vecMulVec]; ring
+  have full (x y : Fin d → ℝ) : crossM x y ∈ P := by
+    apply extendM (s := Set.range v) _ (hv.symm ▸ Submodule.mem_top)
+    rintro _ ⟨i,rfl⟩
+    rw [show crossM (v i) y = crossM y (v i) from add_comm _ _]
+    apply extendM (s := Set.range v) _ (hv.symm ▸ Submodule.mem_top)
+    rintro _ ⟨j,rfl⟩; exact base j i
+  have total := P.sum_mem (t := Finset.univ) (fun i _ => full (Pi.single i 1) (A i))
+  have half := P.smul_mem (1/2 : ℝ) total
+  change A ∈ P
+  have eq : A = (1/2 : ℝ) • ∑ i, crossM (Pi.single i 1) (A i) := by
+    ext a b
+    simp [Matrix.sum_apply, crossM, Matrix.vecMulVec, Pi.single_apply, ite_mul, mul_ite, Finset.sum_add_distrib, hA.apply b a] <;> ring 
+  rw [eq]
+  exact half

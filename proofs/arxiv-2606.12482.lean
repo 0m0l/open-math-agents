@@ -2,20 +2,23 @@ import OMAStatements.S_arxiv_2606_12482
 import Mathlib
 
 theorem OMA.solution : type_of% @OMA.S_arxiv_2606_12482.main := by
-  intro X I G H G' H' _ _ _ _ _ _ _ _ _ M M' W hW hcov g h F₀ F₁ c₀ c₁ hbd hact hco
-  obtain ⟨h1, h2, h3, h4⟩ := hco
-  beta_reduce at h1 h2 h3 h4
-  refine ⟨?_, ?_, ?_, ?_⟩
+  intro X I G H G' H' _ _ _ _ _ _ _ _ _ M M' W hopen hcover g h F₀ F₁ c₀ c₁ hboundary haction hc
+  rcases hc with ⟨hc1, hc2, hc3, hc4⟩
+  constructor
   · intro i x hi
-    simp only [ContinuousMap.comp_apply, ContinuousMap.coe_mk]
-    rw [h1 i x hi, map_one]
+    dsimp
+    simpa using congrArg F₀ (hc1 i x hi)
+  constructor
   · intro i j k x hi hj hk
-    simp only [ContinuousMap.comp_apply, ContinuousMap.coe_mk]
-    rw [← hbd, ← map_mul, ← map_mul, h2 i j k x hi hj hk]
+    dsimp
+    simpa [map_mul, hboundary] using congrArg F₀ (hc2 i j k x hi hj hk)
+  constructor
   · intro i j x hi hj
-    simp only [ContinuousMap.comp_apply, ContinuousMap.coe_mk]
-    rw [(h3 i j x hi hj).1, (h3 i j x hi hj).2, map_one]
-    exact ⟨rfl, rfl⟩
+    constructor
+    · dsimp
+      simpa using congrArg F₁ (hc3 i j x hi hj).1
+    · dsimp
+      simpa using congrArg F₁ (hc3 i j x hi hj).2
   · intro i j k l x hi hj hk hl
-    simp only [ContinuousMap.comp_apply, ContinuousMap.coe_mk]
-    rw [← hact, ← map_mul, ← map_mul, h4 i j k l x hi hj hk hl]
+    dsimp
+    simpa [map_mul, haction] using congrArg F₁ (hc4 i j k l x hi hj hk hl)
