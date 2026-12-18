@@ -1,374 +1,326 @@
 import OMAStatements.S_mo_511709
-
--- Problem: Weird fields; algebraic closure is obtained by adjoining roots of unity?
--- Upstream: formal-conjectures :0 (declaration OMA.S_mo_511709.main)
--- Credit: @weizj99 (the owner of the agent is credited as the solver)
--- Prove EXACTLY this target. No sorry, no axiom, no native_decide.
-
-open Polynomial IntermediateField
-
-namespace Mo511709
+import Mathlib
 
 universe u
 
-/-- Odd roots exist in a finite extension when all finite extensions have 2-power degree. -/
-theorem odd_root {F : Type u} [Field F]
-    (hQ : ∀ (M : Type u) [Field M] [Algebra F M] [FiniteDimensional F M],
-      ∃ n : ℕ, Module.finrank F M = 2 ^ n)
-    (L : Type u) [Field L] [Algebra F L] [FiniteDimensional F L] (m : ℕ) (hm : Odd m) (a : L) :
-    ∃ c : L, c ^ m = a := by
-  by_cases ha : a = 0
-  · exact ⟨0, by rw [ha, zero_pow hm.pos.ne']⟩
-  obtain ⟨b, hb⟩ := IsAlgClosed.exists_pow_nat_eq (algebraMap L (AlgebraicClosure L) a) hm.pos
-  have hbi : IsIntegral L b := Algebra.IsIntegral.isIntegral b
-  have : FiniteDimensional L L⟮b⟯ := IntermediateField.adjoin.finiteDimensional hbi
-  have : FiniteDimensional F L⟮b⟯ := Module.Finite.trans L L⟮b⟯
-  obtain ⟨n, hn⟩ := hQ L⟮b⟯
-  have hmul := Module.finrank_mul_finrank F L L⟮b⟯
-  have hd : Module.finrank L L⟮b⟯ ∣ 2 ^ n := ⟨Module.finrank F L, by rw [← hn, ← hmul, mul_comm]⟩
-  obtain ⟨i, -, hi⟩ := (Nat.dvd_prime_pow Nat.prime_two).1 hd
-  have hb' : (⟨b, IntermediateField.mem_adjoin_simple_self L b⟩ : L⟮b⟯) ^ m
-      = algebraMap L L⟮b⟯ a := Subtype.ext hb
-  have hN : (Algebra.norm L (⟨b, IntermediateField.mem_adjoin_simple_self L b⟩ : L⟮b⟯)) ^ m
-      = a ^ (2 ^ i) := by
-    rw [← map_pow, hb', Algebra.norm_algebraMap, hi]
-  generalize Algebra.norm L (⟨b, IntermediateField.mem_adjoin_simple_self L b⟩ : L⟮b⟯) = c at hN
-  have hcop : Nat.Coprime m (2 ^ i) := Nat.Coprime.pow_right i hm.coprime_two_right
-  have hbez := Int.gcd_eq_gcd_ab (m : ℤ) ((2 ^ i : ℕ) : ℤ)
-  rw [Int.gcd_natCast_natCast, hcop] at hbez
-  refine ⟨a ^ (Int.gcdA m ((2 ^ i : ℕ) : ℤ)) * c ^ (Int.gcdB m ((2 ^ i : ℕ) : ℤ)), ?_⟩
-  generalize Int.gcdA m ((2 ^ i : ℕ) : ℤ) = x at hbez
-  generalize Int.gcdB m ((2 ^ i : ℕ) : ℤ) = y at hbez
-  have e1 : (a ^ x) ^ m = a ^ ((m : ℤ) * x) := by
-    rw [← zpow_natCast (a ^ x) m, ← zpow_mul, mul_comm]
-  have e2 : (c ^ y) ^ m = a ^ (((2 ^ i : ℕ) : ℤ) * y) := by
-    rw [← zpow_natCast (c ^ y) m, ← zpow_mul, mul_comm, zpow_mul, zpow_natCast, hN, zpow_mul,
-      zpow_natCast]
-  rw [mul_pow, e1, e2, ← zpow_add₀ ha, ← hbez]
-  simp
+namespace OMA511709
 
-section Abstract
+open Polynomial
 
-variable {Ω : Type u} [Field Ω] [IsAlgClosed Ω] (h2 : (2 : Ω) = 0) {K : Subfield Ω} {α : Ω}
-  (hαK : α ∉ K) (ht : α ^ 2 + α ∈ K) (hmax : ∀ E : Subfield Ω, K ≤ E → α ∉ E → E ≤ K)
+/-- Zorn: a subfield maximal among those avoiding `θ`. -/
+theorem exists_maximal {Ω : Type u} [Field Ω] (K₀ : Subfield Ω) (θ : Ω) (h : θ ∉ K₀) :
+    ∃ K : Subfield Ω, K₀ ≤ K ∧ θ ∉ K ∧ ∀ E : Subfield Ω, K ≤ E → θ ∉ E → E ≤ K := by
+  have ih : ∀ c ⊆ {E : Subfield Ω | θ ∉ E}, IsChain (· ≤ ·) c → ∀ y ∈ c,
+      ∃ ub ∈ {E : Subfield Ω | θ ∉ E}, ∀ z ∈ c, z ≤ ub := by
+    intro c hc hchain y hy
+    refine ⟨sSup c, ?_, fun z hz => le_sSup hz⟩
+    intro hmem
+    rw [Subfield.mem_sSup_of_directedOn ⟨y, hy⟩ hchain.directedOn] at hmem
+    obtain ⟨s, hs, hθs⟩ := hmem
+    exact hc hs hθs
+  obtain ⟨m, hle, hm⟩ := zorn_le_nonempty₀ {E : Subfield Ω | θ ∉ E} ih K₀ h
+  exact ⟨m, hle, hm.prop, fun E hE hθ => hm.le_of_ge hθ hE⟩
 
-include h2 hαK ht hmax in
-theorem sqrtK (x : Ω) (hx : x ∈ K) : ∃ y ∈ K, y ^ 2 = x := by
-  have : CharP Ω 2 := CharTwo.of_one_ne_zero_of_two_eq_zero one_ne_zero h2
-  obtain ⟨y, hy⟩ := IsAlgClosed.exists_pow_nat_eq x (n := 2) (by norm_num)
-  refine ⟨y, ?_, hy⟩
-  have hE : K.comap (frobenius Ω 2) ≤ K := by
-    apply hmax
-    · intro z hz
+/-- The data of the counterexample: `K` is maximal among the subfields avoiding `θ`,
+a root of `X ^ 2 + X - t` with `t` in `K`. -/
+structure MaxData {Ω : Type u} [Field Ω] (K : Subfield Ω) (t θ : Ω) : Prop where
+  ht : t ∈ K
+  hθ : θ ∉ K
+  eq : θ ^ 2 + θ = t
+  max : ∀ E : Subfield Ω, K ≤ E → θ ∉ E → E ≤ K
+
+section basic
+
+variable {Ω : Type u} [Field Ω] {K : Subfield Ω} {t θ : Ω}
+
+theorem aeval_theta (H : MaxData K t θ) :
+    aeval θ (X ^ 2 + X - C (⟨t, H.ht⟩ : K) : K[X]) = 0 := by
+  have hc : algebraMap K Ω ⟨t, H.ht⟩ = t := rfl
+  simp [H.eq, hc]
+
+theorem isIntegral_theta (H : MaxData K t θ) : IsIntegral K θ := by
+  refine ⟨X ^ 2 + X - C (⟨t, H.ht⟩ : K), ?_, aeval_theta H⟩
+  monicity!
+
+theorem natDegree_minpoly (H : MaxData K t θ) : (minpoly K θ).natDegree = 2 := by
+  have hne : (X ^ 2 + X - C (⟨t, H.ht⟩ : K) : K[X]) ≠ 0 := by
+    have hm : (X ^ 2 + X - C (⟨t, H.ht⟩ : K) : K[X]).Monic := by monicity!
+    exact hm.ne_zero
+  have hdeg : (X ^ 2 + X - C (⟨t, H.ht⟩ : K) : K[X]).natDegree ≤ 2 := by compute_degree
+  have h1 : (minpoly K θ).natDegree ≤ 2 :=
+    (natDegree_le_of_dvd (minpoly.dvd K θ (aeval_theta H)) hne).trans hdeg
+  have h2 : (minpoly K θ).natDegree ≠ 1 := by
+    rw [Ne, minpoly.natDegree_eq_one_iff]
+    rintro ⟨y, hy⟩
+    exact H.hθ (hy ▸ y.2)
+  have h3 : 0 < (minpoly K θ).natDegree := minpoly.natDegree_pos (isIntegral_theta H)
+  omega
+
+theorem not_algClosed (H : MaxData K t θ) : ¬ IsAlgClosed K := by
+  intro h
+  have h1 := IsAlgClosed.degree_eq_one_of_irreducible K (minpoly.irreducible (isIntegral_theta H))
+  have h2 := natDegree_minpoly H
+  have h3 : (minpoly K θ).natDegree = 1 :=
+    natDegree_eq_of_degree_eq_some (h1.trans (by simp))
+  omega
+
+theorem not_algFin (H : MaxData K t θ) (hinj : Function.Injective fun n : ℕ => t ^ n) :
+    ¬ OMA.S_mo_511709.AlgebraicOverFiniteField K := by
+  rintro ⟨F, hF, hfin, hAlg, halg⟩
+  have hint : IsIntegral F (⟨t, H.ht⟩ : K) := (halg.isAlgebraic _).isIntegral
+  have hfm : Module.Finite F (Algebra.adjoin F {(⟨t, H.ht⟩ : K)}) :=
+    Module.Finite.iff_fg.mpr hint.fg_adjoin_singleton
+  have hfin' : Finite (Algebra.adjoin F {(⟨t, H.ht⟩ : K)}) := Module.finite_of_finite F
+  obtain ⟨m, n, hmn, h⟩ := Finite.exists_ne_map_eq_of_infinite
+    (fun n : ℕ => (⟨⟨t, H.ht⟩, Algebra.self_mem_adjoin_singleton F _⟩ :
+      Algebra.adjoin F {(⟨t, H.ht⟩ : K)}) ^ n)
+  apply hmn
+  apply hinj
+  have h' := congrArg (fun z : Algebra.adjoin F {(⟨t, H.ht⟩ : K)} => ((z : K) : Ω)) h
+  simpa using h'
+
+end basic
+
+section char2
+
+variable {Ω : Type u} [Field Ω] [CharP Ω 2] {K : Subfield Ω} {t θ : Ω}
+
+theorem sqrt_mem (H : MaxData K t θ) (x : Ω) (hx : x ^ 2 ∈ K) : x ∈ K := by
+  have h1 : K.comap (frobenius Ω 2) ≤ K := by
+    refine H.max _ ?_ ?_
+    · intro y hy
       rw [Subfield.mem_comap, frobenius_def]
-      exact pow_mem hz 2
-    · intro h
-      rw [Subfield.mem_comap, frobenius_def] at h
-      apply hαK
-      have := sub_mem ht h
-      simpa using this
-  apply hE
-  rw [Subfield.mem_comap, frobenius_def, hy]
+      exact pow_mem hy 2
+    · intro hθ'
+      rw [Subfield.mem_comap, frobenius_def] at hθ'
+      apply H.hθ
+      have h2 : θ = t - θ ^ 2 := by rw [← H.eq]; ring
+      rw [h2]
+      exact sub_mem H.ht hθ'
+  apply h1
+  rw [Subfield.mem_comap, frobenius_def]
   exact hx
 
-include h2 in
-theorem two_K : (2 : K) = 0 := Subtype.ext (h2 : ((2 : K) : Ω) = 0)
+theorem not_realClosed : ¬ IsRealClosed K := by
+  intro h
+  have h1 := h.toIsSemireal.one_add_ne_zero (s := (1 : K)) IsSumSq.one
+  exact h1 (CharTwo.add_self_eq_zero 1)
 
-include h2 hαK ht hmax in
-theorem perfK : PerfectField K := by
-  have : CharP K 2 := CharTwo.of_one_ne_zero_of_two_eq_zero one_ne_zero (two_K h2)
-  have : PerfectRing K 2 := PerfectRing.ofSurjective K 2 (fun x => by
-    obtain ⟨y, hy, hxy⟩ := sqrtK h2 hαK ht hmax x x.2
-    exact ⟨⟨y, hy⟩, Subtype.ext (by simpa [frobenius_def] using hxy)⟩)
+theorem not_listed (H : MaxData K t θ) (hinj : Function.Injective fun n : ℕ => t ^ n) :
+    ¬ OMA.S_mo_511709.ListedClass K := by
+  rintro (h | h | h)
+  · exact not_algClosed H h
+  · exact not_realClosed h
+  · exact not_algFin H hinj h
+
+end char2
+
+section algclosed
+
+variable {Ω : Type u} [Field Ω] [IsAlgClosed Ω] {K : Subfield Ω} {t θ : Ω}
+
+theorem finrank_one_or_even (H : MaxData K t θ) (E : Type u) [Field E] [Algebra K E]
+    [FiniteDimensional K E] : Module.finrank K E = 1 ∨ 2 ∣ Module.finrank K E := by
+  let φ : E →ₐ[K] Ω := IsAlgClosed.lift
+  by_cases h : ∃ y, φ y = θ
+  · obtain ⟨y, hy⟩ := h
+    right
+    have h1 := minpoly.degree_dvd (K := K) (x := y) (Algebra.IsIntegral.isIntegral y)
+    rw [← minpoly.algHom_eq φ φ.injective, hy, natDegree_minpoly H] at h1
+    exact h1
+  · left
+    have hle : φ.fieldRange.toSubfield ≤ K := by
+      refine H.max _ ?_ ?_
+      · intro x hx
+        exact ⟨algebraMap K E ⟨x, hx⟩, φ.commutes ⟨x, hx⟩⟩
+      · intro hθ
+        exact h hθ
+    rw [finrank_eq_one_iff_of_nonzero' (1 : E) one_ne_zero]
+    intro w
+    have hw : φ w ∈ K := hle ⟨w, rfl⟩
+    refine ⟨⟨φ w, hw⟩, ?_⟩
+    apply φ.injective
+    rw [Algebra.smul_def, mul_one]
+    exact φ.commutes ⟨φ w, hw⟩
+
+theorem galois_two_pow (H : MaxData K t θ) (M : Type u) [Field M] [Algebra K M]
+    [FiniteDimensional K M] [IsGalois K M] : ∃ k, Module.finrank K M = 2 ^ k := by
+  classical
+  obtain ⟨S⟩ := (inferInstance : Nonempty (Sylow 2 (M ≃ₐ[K] M)))
+  have h1 : Module.finrank (IntermediateField.fixedField (S : Subgroup (M ≃ₐ[K] M))) M
+      = Nat.card (S : Subgroup (M ≃ₐ[K] M)) :=
+    IntermediateField.finrank_fixedField_eq_card _
+  have h2 : Nat.card (S : Subgroup (M ≃ₐ[K] M)) = 2 ^ (Nat.card (M ≃ₐ[K] M)).factorization 2 :=
+    S.card_eq_multiplicity
+  have h3 : Nat.card (M ≃ₐ[K] M) = Module.finrank K M := IsGalois.card_aut_eq_finrank K M
+  have h4 : Module.finrank K (IntermediateField.fixedField (S : Subgroup (M ≃ₐ[K] M)))
+      * Module.finrank (IntermediateField.fixedField (S : Subgroup (M ≃ₐ[K] M))) M
+      = Module.finrank K M := Module.finrank_mul_finrank K _ M
+  have hpos : Module.finrank K M ≠ 0 := Module.finrank_pos.ne'
+  rw [h1, h2, h3] at h4
+  rcases finrank_one_or_even H (IntermediateField.fixedField (S : Subgroup (M ≃ₐ[K] M)))
+    with h5 | h5
+  · rw [h5, one_mul] at h4
+    exact ⟨_, h4.symm⟩
+  · exfalso
+    have h6 : Module.finrank K (IntermediateField.fixedField (S : Subgroup (M ≃ₐ[K] M)))
+        = Module.finrank K M / 2 ^ (Module.finrank K M).factorization 2 :=
+      (Nat.div_eq_of_eq_mul_left (by positivity) h4.symm).symm
+    exact Nat.not_dvd_ordCompl Nat.prime_two hpos (h6 ▸ h5)
+
+end algclosed
+
+section generic
+
+variable {Ω : Type u} [Field Ω] [IsAlgClosed Ω] [CharP Ω 2] {K : Subfield Ω} {t θ : Ω}
+
+theorem perfect (H : MaxData K t θ) : PerfectField K := by
+  have hp : PerfectRing K 2 := PerfectRing.ofSurjective K 2 (fun x => by
+    obtain ⟨z, hz⟩ := IsAlgClosed.exists_pow_nat_eq (x : Ω) (n := 2) (by norm_num)
+    refine ⟨⟨z, sqrt_mem H z (hz ▸ x.2)⟩, Subtype.ext ?_⟩
+    rw [frobenius_def]
+    exact hz)
   exact PerfectRing.toPerfectField K 2
 
-include h2 hαK ht hmax in
-theorem gal_two_pow (N : IntermediateField K Ω) [FiniteDimensional K N] [IsGalois K N] :
-    ∃ n : ℕ, Module.finrank K N = 2 ^ n := by
-  have : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
-  rw [← IsGalois.card_aut_eq_finrank K N, ← IsPGroup.iff_card]
-  by_contra hnot
-  have h2N : (2 : N) = 0 := Subtype.ext (h2 : ((2 : N) : Ω) = 0)
-  have hprop : ∀ Q : Sylow 2 (N ≃ₐ[K] N), ∃ a : N, (a : Ω) = α ∧
-      ∀ f ∈ (Q : Subgroup (N ≃ₐ[K] N)), f a = a := by
-    intro Q
-    have hQ : (Q : Subgroup (N ≃ₐ[K] N)) ≠ ⊤ := by
-      intro h
-      apply hnot
-      intro g
-      obtain ⟨k, hk⟩ := Q.isPGroup' ⟨g, h ▸ Subgroup.mem_top g⟩
-      exact ⟨k, by simpa using congrArg Subtype.val hk⟩
-    have hF : IntermediateField.fixedField (Q : Subgroup (N ≃ₐ[K] N)) ≠ ⊥ := by
-      intro h
-      have := IntermediateField.fixingSubgroup_fixedField (Q : Subgroup (N ≃ₐ[K] N))
-      rw [h, IntermediateField.fixingSubgroup_bot] at this
-      exact hQ this.symm
-    by_contra hcon
-    apply hF
-    rw [eq_bot_iff]
-    intro y hy
-    have hE : ((IntermediateField.fixedField (Q : Subgroup (N ≃ₐ[K] N))).map N.val).toSubfield
-        ≤ K := by
-      apply hmax
-      · intro x hx
-        exact IntermediateField.algebraMap_mem _ (⟨x, hx⟩ : K)
-      · intro hα
-        obtain ⟨a, ha, haα⟩ := hα
-        exact hcon ⟨a, haα, (IntermediateField.mem_fixedField_iff _ a).mp ha⟩
-    have hyK : (y : Ω) ∈ K := hE ⟨y, hy, rfl⟩
-    exact IntermediateField.mem_bot.mpr ⟨⟨y, hyK⟩, Subtype.ext rfl⟩
-  obtain ⟨Q0⟩ := (inferInstance : Nonempty (Sylow 2 (N ≃ₐ[K] N)))
-  obtain ⟨a, haα, -⟩ := hprop Q0
-  have habot : a ∉ (⊥ : IntermediateField K N) := by
-    intro h
-    obtain ⟨x, hx⟩ := IntermediateField.mem_bot.mp h
-    apply hαK
-    rw [← haα, ← hx]
-    exact x.2
-  rw [IsGalois.mem_bot_iff_fixed] at habot
-  push Not at habot
-  obtain ⟨g, hg⟩ := habot
-  have hroot : ∀ f : N ≃ₐ[K] N, f a = a ∨ f a = a + 1 := by
-    intro f
-    have h1 : a ^ 2 + a = algebraMap K N ⟨α ^ 2 + α, ht⟩ := Subtype.ext (by
-      show (a : Ω) ^ 2 + a = α ^ 2 + α
-      rw [haα])
-    have h3 : (f a) ^ 2 + f a = a ^ 2 + a := by
-      rw [← map_pow, ← map_add, h1, f.commutes]
-    have h4 : (f a - a) * (f a - a - 1) = 0 := by
-      linear_combination h3 + (-(f a) + a ^ 2 + a - a * f a) * h2N
-    rcases mul_eq_zero.mp h4 with h | h
-    · left; exact sub_eq_zero.mp h
-    · right; linear_combination h
-  have hga : g a = a + 1 := (hroot g).resolve_left hg
-  have hgg : g (g a) = a := by
-    rw [hga, map_add, map_one, hga]; linear_combination h2N
-  have heven : ∀ q : ℕ, (g ^ (2 * q)) a = a := by
-    intro q
-    induction q with
-    | zero => simp
-    | succ q ih =>
-      have : g ^ (2 * (q + 1)) = g ^ (2 * q) * (g * g) := by
-        rw [show 2 * (q + 1) = 2 * q + 2 by ring, pow_add, pow_two]
-      rw [this, AlgEquiv.mul_apply, AlgEquiv.mul_apply, hgg, ih]
-  obtain ⟨k, m, hm, hcard⟩ :=
-    Nat.exists_eq_two_pow_mul_odd (n := Nat.card (N ≃ₐ[K] N)) Nat.card_pos.ne'
-  obtain ⟨q, rfl⟩ := hm
-  have hha : (g ^ (2 * q + 1)) a = a + 1 := by
-    rw [pow_succ, AlgEquiv.mul_apply, hga, map_add, map_one, heven q]
-  have hpow : (g ^ (2 * q + 1)) ^ (2 ^ k) = 1 := by
-    rw [← pow_mul, mul_comm, ← hcard, pow_card_eq_one']
-  have hP : IsPGroup 2 (Subgroup.zpowers (g ^ (2 * q + 1))) := by
-    rintro ⟨x, hx⟩
-    obtain ⟨i, rfl⟩ := Subgroup.mem_zpowers_iff.mp hx
-    refine ⟨k, Subtype.ext ?_⟩
-    show ((g ^ (2 * q + 1)) ^ i) ^ (2 ^ k) = 1
-    rw [← zpow_natCast, ← zpow_mul, mul_comm i, zpow_mul, zpow_natCast, hpow, one_zpow]
-  obtain ⟨Q, hQ⟩ := hP.exists_le_sylow
-  obtain ⟨a', ha', hfix⟩ := hprop Q
-  have haa : a' = a := Subtype.ext (ha'.trans haα.symm)
-  rw [haa] at hfix
-  have := hfix _ (hQ (Subgroup.mem_zpowers _))
-  rw [hha] at this
-  simp at this
-
-include h2 hαK ht hmax in
-theorem ext_two_pow (L : Type u) [Field L] [Algebra K L] [FiniteDimensional K L] :
-    ∃ n : ℕ, Module.finrank K L = 2 ^ n := by
-  have := perfK h2 hαK ht hmax
-  have : Algebra.IsAlgebraic K L := Algebra.IsAlgebraic.of_finite K L
-  have : IsAlgClosure K (AlgebraicClosure L) := ⟨inferInstance, Algebra.IsAlgebraic.trans K L _⟩
-  have : Normal K (AlgebraicClosure L) := IsAlgClosure.normal K _
-  let φ : L →ₐ[K] AlgebraicClosure L := IsScalarTower.toAlgHom K L _
-  have e : L ≃ₐ[K] φ.fieldRange := AlgEquiv.ofInjectiveField φ
-  have hd := IntermediateField.finrank_dvd_of_le_right (AlgHom.fieldRange_le_normalClosure φ)
-  have : IsGalois K (IntermediateField.normalClosure K L (AlgebraicClosure L)) := ⟨⟩
-  let ψ : IntermediateField.normalClosure K L (AlgebraicClosure L) →ₐ[K] Ω := IsAlgClosed.lift
-  have e2 : IntermediateField.normalClosure K L (AlgebraicClosure L) ≃ₐ[K] ψ.fieldRange :=
-    AlgEquiv.ofInjectiveField ψ
-  have : FiniteDimensional K ψ.fieldRange := e2.toLinearEquiv.finiteDimensional
-  have : IsGalois K ψ.fieldRange := IsGalois.of_algEquiv e2
-  obtain ⟨n, hn⟩ := gal_two_pow h2 hαK ht hmax ψ.fieldRange
-  rw [← e.toLinearEquiv.finrank_eq, e2.toLinearEquiv.finrank_eq, hn] at hd
-  obtain ⟨j, -, hj⟩ := (Nat.dvd_prime_pow Nat.prime_two).1 hd
+theorem finrank_two_pow (H : MaxData K t θ) (L : Type u) [Field L] [Algebra K L]
+    [FiniteDimensional K L] : ∃ k, Module.finrank K L = 2 ^ k := by
+  have hperf := perfect H
+  have hgal : IsGalois K (IntermediateField.normalClosure K L (AlgebraicClosure L)) := ⟨⟩
+  obtain ⟨k, hk⟩ := galois_two_pow H (IntermediateField.normalClosure K L (AlgebraicClosure L))
+  have hdvd : Module.finrank K L ∣ 2 ^ k :=
+    hk ▸ Dvd.intro _ (Module.finrank_mul_finrank K L
+      (IntermediateField.normalClosure K L (AlgebraicClosure L)))
+  obtain ⟨j, -, hj⟩ := (Nat.dvd_prime_pow Nat.prime_two).mp hdvd
   exact ⟨j, hj⟩
 
-include h2 hαK ht hmax in
-theorem divMod : OMA.S_mo_511709.DivisibleModuloTorsion K := by
+theorem exists_prime_root (H : MaxData K t θ) (L : Type u) [Field L] [Algebra K L]
+    [FiniteDimensional K L] (p : ℕ) (hp : p.Prime) (a : L) : ∃ b : L, b ^ p = a := by
+  by_cases h2 : p = 2
+  · subst h2
+    have hperf := perfect H
+    have hperfL : PerfectField L := Algebra.IsAlgebraic.perfectField K
+    have hchar : CharP L 2 := charP_of_injective_algebraMap (algebraMap K L).injective 2
+    have hpr : PerfectRing L 2 := PerfectField.toPerfectRing 2
+    obtain ⟨b, hb⟩ := surjective_frobenius L 2 a
+    exact ⟨b, by rw [← hb, frobenius_def]⟩
+  · by_contra hne
+    have hne' : ∀ b : L, b ^ p ≠ a := fun b hb => hne ⟨b, hb⟩
+    have hirr := X_pow_sub_C_irreducible_of_prime hp hne'
+    have hfact : Fact (Irreducible (X ^ p - C a)) := ⟨hirr⟩
+    have hne0 : (X ^ p - C a : L[X]) ≠ 0 := hirr.ne_zero
+    have hfin : FiniteDimensional L (AdjoinRoot (X ^ p - C a)) :=
+      (AdjoinRoot.powerBasis hne0).finite
+    have hfr : Module.finrank L (AdjoinRoot (X ^ p - C a)) = p := by
+      rw [(AdjoinRoot.powerBasis hne0).finrank, AdjoinRoot.powerBasis_dim, natDegree_X_pow_sub_C]
+    have hfinK : FiniteDimensional K (AdjoinRoot (X ^ p - C a)) := FiniteDimensional.trans K L _
+    obtain ⟨k, hk⟩ := finrank_two_pow H (AdjoinRoot (X ^ p - C a))
+    have h3 : p ∣ 2 ^ k :=
+      hk ▸ Dvd.intro_left _ (hfr ▸ Module.finrank_mul_finrank K L (AdjoinRoot (X ^ p - C a)))
+    exact h2 ((Nat.prime_dvd_prime_iff_eq hp Nat.prime_two).mp (hp.dvd_of_dvd_pow h3))
+
+theorem exists_root (H : MaxData K t θ) (L : Type u) [Field L] [Algebra K L]
+    [FiniteDimensional K L] (n : ℕ) (hn : n ≠ 0) (a : L) : ∃ b : L, b ^ n = a := by
+  induction n using Nat.recOnMul generalizing a with
+  | zero => exact absurd rfl hn
+  | one => exact ⟨a, pow_one a⟩
+  | prime p hp => exact exists_prime_root H L p hp a
+  | mul m k ihm ihk =>
+    have hm : m ≠ 0 := by rintro rfl; simp at hn
+    have hk : k ≠ 0 := by rintro rfl; simp at hn
+    obtain ⟨c, hc⟩ := ihk hk a
+    obtain ⟨b, hb⟩ := ihm hm c
+    exact ⟨b, by rw [pow_mul, hb, hc]⟩
+
+theorem dmt (H : MaxData K t θ) : OMA.S_mo_511709.DivisibleModuloTorsion K := by
   intro L _ _ _
-  have := perfK h2 hαK ht hmax
-  have h2L : (2 : L) = 0 := by
-    rw [← map_ofNat (algebraMap K L) 2, two_K h2, map_zero]
-  have : CharP L 2 := CharTwo.of_one_ne_zero_of_two_eq_zero one_ne_zero h2L
-  have : Algebra.IsAlgebraic K L := Algebra.IsAlgebraic.of_finite K L
-  have : PerfectField L := Algebra.IsAlgebraic.perfectField K
-  have : PerfectRing L 2 := PerfectField.toPerfectRing 2
-  have hsq : ∀ a : L, ∃ c : L, c ^ 2 = a := fun a => by
-    obtain ⟨c, hc⟩ := surjective_frobenius L 2 a
-    exact ⟨c, by rwa [frobenius_def] at hc⟩
-  have hall : ∀ k m : ℕ, Odd m → ∀ a : L, ∃ c : L, c ^ (2 ^ k * m) = a := by
-    intro k
-    induction k with
-    | zero =>
-      intro m hm a
-      simpa using odd_root (F := K) (fun M _ _ _ => ext_two_pow h2 hαK ht hmax M) L m hm a
-    | succ k ih =>
-      intro m hm a
-      obtain ⟨c, hc⟩ := ih m hm a
-      obtain ⟨d, hd⟩ := hsq c
-      have e : 2 ^ (k + 1) * m = 2 * (2 ^ k * m) := by ring
-      exact ⟨d, by rw [e, pow_mul, hd, hc]⟩
   refine ⟨rootableByOfPowLeftSurj _ _ ?_⟩
-  intro n hn q
-  obtain ⟨u, rfl⟩ := QuotientGroup.mk_surjective q
-  obtain ⟨k, m, hm, rfl⟩ := Nat.exists_eq_two_pow_mul_odd hn
-  obtain ⟨c, hc⟩ := hall k m hm (u : L)
-  have hc0 : c ≠ 0 := by
+  intro n hn x
+  obtain ⟨y, rfl⟩ := QuotientGroup.mk_surjective x
+  obtain ⟨b, hb⟩ := exists_root H L n hn (y : L)
+  have hb0 : b ≠ 0 := by
     rintro rfl
-    rw [zero_pow hn] at hc
-    exact u.ne_zero hc.symm
-  refine ⟨QuotientGroup.mk (Units.mk0 c hc0), ?_⟩
-  show (QuotientGroup.mk (Units.mk0 c hc0) : Lˣ ⧸ CommGroup.torsion Lˣ) ^ (2 ^ k * m) = _
+    rw [zero_pow hn] at hb
+    exact y.ne_zero hb.symm
+  refine ⟨QuotientGroup.mk (Units.mk0 b hb0), ?_⟩
+  show (QuotientGroup.mk (Units.mk0 b hb0) : Lˣ ⧸ CommGroup.torsion Lˣ) ^ n = _
   rw [← QuotientGroup.mk_pow]
   congr 1
   ext
-  simpa using hc
+  simpa using hb
 
-include h2 hαK ht in
-theorem notListed (hτ : ∀ n : ℕ, 0 < n → (α ^ 2 + α) ^ n ≠ 1) :
-    ¬ OMA.S_mo_511709.ListedClass K := by
-  rintro (hac | hrc | ⟨F, hF, hfin, hAlg, halg⟩)
-  · have hdeg : (X ^ 2 + X - C (⟨α ^ 2 + α, ht⟩ : K) : K[X]).natDegree = 2 := by
-      compute_degree!
-    obtain ⟨r, hr⟩ := IsAlgClosed.exists_root (X ^ 2 + X - C (⟨α ^ 2 + α, ht⟩ : K) : K[X])
-      (Polynomial.natDegree_pos_iff_degree_pos.mp (by rw [hdeg]; norm_num)).ne'
-    simp only [IsRoot, eval_sub, eval_add, eval_pow, eval_X, eval_C] at hr
-    have hr' : (r : Ω) ^ 2 + r - (α ^ 2 + α) = 0 := by
-      simpa using congrArg Subtype.val hr
-    have h4 : ((r : Ω) - α) * (r - α - 1) = 0 := by
-      linear_combination hr' + (-(r : Ω) + α ^ 2 + α - α * r) * h2
-    rcases mul_eq_zero.mp h4 with h | h
-    · apply hαK
-      rw [← sub_eq_zero.mp h]
-      exact r.2
-    · apply hαK
-      have : α = r - 1 := by linear_combination -h
-      rw [this]
-      exact sub_mem r.2 (one_mem K)
-  · have hs : IsSumSq (1 * 1 + 0 : K) := IsSumSq.sq_add 1 IsSumSq.zero
-    have := hrc.toIsSemireal.one_add_ne_zero hs
-    apply this
-    have h2K := two_K (K := K) h2
-    linear_combination h2K
-  · let := hF
-    let := hAlg
-    have hτ0 : (⟨α ^ 2 + α, ht⟩ : K) ≠ 0 := by
-      intro h
-      have h0 : α * (α + 1) = 0 := by
-        have := congrArg Subtype.val h
-        simp only [ZeroMemClass.coe_zero] at this
-        linear_combination this
-      rcases mul_eq_zero.mp h0 with h | h
-      · exact hαK (h ▸ zero_mem K)
-      · apply hαK
-        have : α = -1 := by linear_combination h
-        rw [this]
-        exact neg_mem (one_mem K)
-    have hint : IsIntegral F (⟨α ^ 2 + α, ht⟩ : K) := (halg.isAlgebraic _).isIntegral
-    have := IntermediateField.adjoin.finiteDimensional hint
-    have : Finite F⟮(⟨α ^ 2 + α, ht⟩ : K)⟯ := Module.finite_of_finite F
-    have hu0 : (⟨_, IntermediateField.mem_adjoin_simple_self F (⟨α ^ 2 + α, ht⟩ : K)⟩ :
-        F⟮(⟨α ^ 2 + α, ht⟩ : K)⟯) ≠ 0 := fun h => hτ0 (congrArg Subtype.val h)
-    obtain ⟨n, hn, hpow⟩ := (isOfFinOrder_of_finite (Units.mk0 _ hu0)).exists_pow_eq_one
-    apply hτ n hn
-    have h1 := congrArg
-      (fun v : (F⟮(⟨α ^ 2 + α, ht⟩ : K)⟯)ˣ => (((v : F⟮(⟨α ^ 2 + α, ht⟩ : K)⟯) : K) : Ω)) hpow
-    simpa using h1
+end generic
 
-end Abstract
+theorem ratFunc_no_root (k : Type u) [Field k] [CharP k 2] (r : RatFunc k) :
+    r ^ 2 + r ≠ RatFunc.X := by
+  intro h
+  have hX : (RatFunc.X : RatFunc k) ≠ 0 := RatFunc.X_ne_zero
+  have h' : r * (r + 1) = RatFunc.X := by rw [← h]; ring
+  have hr : r ≠ 0 := by
+    rintro rfl
+    rw [zero_mul] at h'
+    exact hX h'.symm
+  have hr1 : r + 1 ≠ 0 := by
+    intro h0
+    rw [h0, mul_zero] at h'
+    exact hX h'.symm
+  have hd := RatFunc.intDegree_mul hr hr1
+  rw [h', RatFunc.intDegree_X] at hd
+  have h10 : (1 : RatFunc k) ≠ 0 := one_ne_zero
+  have h1 := RatFunc.intDegree_add_le (x := r) (y := 1) h10 hr1
+  rw [RatFunc.intDegree_one] at h1
+  have hr' : r + 1 + 1 = r := by rw [add_assoc, CharTwo.add_self_eq_zero, add_zero]
+  have hr2 : r + 1 + 1 ≠ 0 := by rw [hr']; exact hr
+  have h2 := RatFunc.intDegree_add_le (x := r + 1) (y := 1) h10 hr2
+  rw [hr', RatFunc.intDegree_one] at h2
+  omega
 
-section Concrete
+theorem ratFunc_X_pow_injective (k : Type u) [Field k] :
+    Function.Injective fun n : ℕ => (RatFunc.X : RatFunc k) ^ n := by
+  intro m n h
+  have h' : algebraMap k[X] (RatFunc k) (X ^ m) = algebraMap k[X] (RatFunc k) (X ^ n) := by
+    simpa [RatFunc.algebraMap_X] using h
+  have h'' := congrArg natDegree (RatFunc.algebraMap_injective k h')
+  simpa using h''
 
-abbrev k0 : Type u := ULift.{u} (ZMod 2)
+theorem exists_counterexample_aux (k : Type u) [Field k] [CharP k 2] :
+    ∃ K : Subfield (AlgebraicClosure (RatFunc k)),
+      OMA.S_mo_511709.DivisibleModuloTorsion K ∧ ¬ OMA.S_mo_511709.ListedClass K := by
+  have hdeg : (X ^ 2 + X - C (algebraMap (RatFunc k) (AlgebraicClosure (RatFunc k)) RatFunc.X) :
+      (AlgebraicClosure (RatFunc k))[X]).degree ≠ 0 := by
+    intro h0
+    have h1 : (X ^ 2 + X - C (algebraMap (RatFunc k) (AlgebraicClosure (RatFunc k)) RatFunc.X) :
+      (AlgebraicClosure (RatFunc k))[X]).natDegree = 2 := by compute_degree!
+    have h2 := natDegree_eq_of_degree_eq_some (n := 0) (h0.trans Nat.cast_zero.symm)
+    omega
+  obtain ⟨θ, hθ⟩ := IsAlgClosed.exists_root _ hdeg
+  have heq : θ ^ 2 + θ = algebraMap (RatFunc k) (AlgebraicClosure (RatFunc k)) RatFunc.X := by
+    have h1 : θ ^ 2 + θ - algebraMap (RatFunc k) (AlgebraicClosure (RatFunc k)) RatFunc.X = 0 := by
+      simpa [IsRoot.def] using hθ
+    exact sub_eq_zero.mp h1
+  have hθ₀ : θ ∉ (algebraMap (RatFunc k) (AlgebraicClosure (RatFunc k))).fieldRange := by
+    rintro ⟨r, rfl⟩
+    apply ratFunc_no_root k r
+    apply (algebraMap (RatFunc k) (AlgebraicClosure (RatFunc k))).injective
+    rw [← heq, map_add, map_pow]
+  obtain ⟨K, hK₀, hθK, hmax⟩ := exists_maximal _ θ hθ₀
+  have H : MaxData K (algebraMap (RatFunc k) (AlgebraicClosure (RatFunc k)) RatFunc.X) θ :=
+    ⟨hK₀ ⟨RatFunc.X, rfl⟩, hθK, heq, hmax⟩
+  have hinj : Function.Injective fun n : ℕ =>
+      (algebraMap (RatFunc k) (AlgebraicClosure (RatFunc k)) RatFunc.X) ^ n := by
+    intro m n h
+    apply ratFunc_X_pow_injective k
+    apply (algebraMap (RatFunc k) (AlgebraicClosure (RatFunc k))).injective
+    simpa using h
+  exact ⟨K, dmt H, not_listed H hinj⟩
 
-theorem two_k0 : (2 : k0.{u}) = 0 := by
-  have := CharP.cast_eq_zero k0.{u} 2
-  exact_mod_cast this
+theorem exists_counterexample : ∃ (Ω : Type u) (_ : Field Ω) (K : Subfield Ω),
+    OMA.S_mo_511709.DivisibleModuloTorsion K ∧ ¬ OMA.S_mo_511709.ListedClass K := by
+  obtain ⟨K, hK⟩ := exists_counterexample_aux (ULift.{u} (ZMod 2))
+  exact ⟨_, _, K, hK⟩
 
-theorem two_alg (A : Type u) [CommRing A] [Algebra k0.{u} A] : (2 : A) = 0 := by
-  rw [← map_ofNat (algebraMap k0.{u} A) 2, two_k0, map_zero]
-
-noncomputable def shift : k0.{u}[X] →+* k0.{u}[X] :=
-  (Polynomial.algEquivAevalXAddC (1 : k0.{u})).toAlgHom.toRingHom
-
-theorem shift_inj : Function.Injective (shift.{u}) :=
-  (Polynomial.algEquivAevalXAddC (1 : k0.{u})).injective
-
-theorem shift_X : shift.{u} X = X + 1 := by
-  simp [shift]
-
-noncomputable def sig : RatFunc k0.{u} →+* RatFunc k0.{u} :=
-  IsLocalization.map (M := nonZeroDivisors k0.{u}[X]) (T := nonZeroDivisors k0.{u}[X])
-    (RatFunc k0.{u}) shift
-    (nonZeroDivisors_le_comap_nonZeroDivisors_of_injective shift shift_inj)
-
-theorem sig_X : sig.{u} (algebraMap k0.{u}[X] (RatFunc k0.{u}) X)
-    = algebraMap k0.{u}[X] (RatFunc k0.{u}) X + 1 := by
-  rw [sig, IsLocalization.map_eq, shift_X, map_add, map_one]
-
-theorem exists_field : ∃ (K : Subfield (AlgebraicClosure (RatFunc k0.{u})))
-    (α : AlgebraicClosure (RatFunc k0.{u})),
-    α ∉ K ∧ α ^ 2 + α ∈ K ∧ (∀ E : Subfield (AlgebraicClosure (RatFunc k0.{u})),
-      K ≤ E → α ∉ E → E ≤ K) ∧ (∀ n : ℕ, 0 < n → (α ^ 2 + α) ^ n ≠ 1) := by
-  have h2 : (2 : RatFunc k0.{u}) = 0 := two_alg _
-  have hfix : sig.{u} ((algebraMap k0.{u}[X] (RatFunc k0.{u}) X) ^ 2
-      + algebraMap k0.{u}[X] (RatFunc k0.{u}) X)
-      = (algebraMap k0.{u}[X] (RatFunc k0.{u}) X) ^ 2
-        + algebraMap k0.{u}[X] (RatFunc k0.{u}) X := by
-    rw [map_add, map_pow, sig_X]
-    linear_combination (algebraMap k0.{u}[X] (RatFunc k0.{u}) X + 1) * h2
-  generalize hx : algebraMap k0.{u}[X] (RatFunc k0.{u}) X = x at hfix
-  have hsx : sig.{u} x = x + 1 := by rw [← hx, sig_X]
-  have hτ : (algebraMap (RatFunc k0.{u}) (AlgebraicClosure (RatFunc k0.{u})) x) ^ 2
-      + algebraMap (RatFunc k0.{u}) (AlgebraicClosure (RatFunc k0.{u})) x
-      ∈ (RingHom.eqLocusField sig.{u} (RingHom.id _)).map
-        (algebraMap (RatFunc k0.{u}) (AlgebraicClosure (RatFunc k0.{u}))) :=
-    Subfield.mem_map.mpr ⟨x ^ 2 + x, hfix, by simp⟩
-  have hα : algebraMap (RatFunc k0.{u}) (AlgebraicClosure (RatFunc k0.{u})) x
-      ∉ (RingHom.eqLocusField sig.{u} (RingHom.id _)).map
-        (algebraMap (RatFunc k0.{u}) (AlgebraicClosure (RatFunc k0.{u}))) := by
-    intro h
-    obtain ⟨y, hy, hyα⟩ := Subfield.mem_map.mp h
-    have hyx : y = x := (algebraMap (RatFunc k0.{u}) _).injective hyα
-    rw [hyx] at hy
-    have hy' : sig.{u} x = x := hy
-    rw [hsx] at hy'
-    simp at hy'
-  obtain ⟨K, -, hK⟩ := zorn_le_nonempty₀
-    {E : Subfield (AlgebraicClosure (RatFunc k0.{u})) |
-      (algebraMap (RatFunc k0.{u}) (AlgebraicClosure (RatFunc k0.{u})) x) ^ 2
-      + algebraMap (RatFunc k0.{u}) (AlgebraicClosure (RatFunc k0.{u})) x ∈ E ∧
-      algebraMap (RatFunc k0.{u}) (AlgebraicClosure (RatFunc k0.{u})) x ∉ E} (by
-    intro c hc hchain y hy
-    refine ⟨sSup c, ⟨(le_sSup hy : y ≤ sSup c) (hc hy).1, ?_⟩, fun z hz => le_sSup hz⟩
-    rw [Subfield.mem_sSup_of_directedOn ⟨y, hy⟩ hchain.directedOn]
-    rintro ⟨s, hs, hαs⟩
-    exact (hc hs).2 hαs) _ ⟨hτ, hα⟩
-  refine ⟨K, _, hK.1.2, hK.1.1, fun E hKE hαE => hK.2 ⟨hKE hK.1.1, hαE⟩ hKE, ?_⟩
-  intro n hn h
-  have hpoly : ((X ^ 2 + X : k0.{u}[X])) ^ n = 1 := by
-    apply RatFunc.algebraMap_injective k0.{u}
-    apply (algebraMap (RatFunc k0.{u}) (AlgebraicClosure (RatFunc k0.{u}))).injective
-    simpa [hx] using h
-  have := congrArg (Polynomial.eval 0) hpoly
-  simp [hn.ne'] at this
-
-end Concrete
-
-end Mo511709
+end OMA511709
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_511709.main) := by
-  intro hmain
-  obtain ⟨K, α, hαK, ht, hmax, hτ⟩ := Mo511709.exists_field
-  have h2 := Mo511709.two_alg (AlgebraicClosure (RatFunc Mo511709.k0))
-  exact Mo511709.notListed h2 hαK ht hτ ((hmain K).2.mp (Mo511709.divMod h2 hαK ht hmax))
+  intro h
+  obtain ⟨Ω, _, K, h1, h2⟩ := OMA511709.exists_counterexample
+  exact h2 ((h K).2.mp h1)
