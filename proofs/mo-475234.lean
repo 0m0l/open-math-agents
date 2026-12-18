@@ -1,875 +1,623 @@
 import OMAStatements.S_mo_475234
+import Mathlib
 
+/-! MathOverflow 475234: facets of cyclic polytopes (Gale evenness count). -/
 
-namespace OMA.P_mo_475234
+namespace OMA.P475234
 
-open Finset
-
-/-! ## Counting Gale-even sets -/
-
-def kR {n : ℕ} (S : Finset (Fin n)) (j : Fin n) : ℕ := (S.filter (fun i => j < i)).card
-
-def G (n d q : ℕ) : ℕ :=
-  (univ.filter (fun S : Finset (Fin n) => S.card = d ∧ ∀ j ∉ S, kR S j % 2 = q)).card
-
-def A {n : ℕ} (S : Finset (Fin n)) : Finset (Fin (n + 1)) := S.map (Fin.succEmb n)
-
-def B {n : ℕ} (S : Finset (Fin n)) : Finset (Fin (n + 1)) := insert 0 (A S)
-
-def pre {n : ℕ} (S : Finset (Fin (n + 1))) : Finset (Fin n) := univ.filter (fun i => i.succ ∈ S)
-
-lemma succ_mem_A {n : ℕ} (S : Finset (Fin n)) (i : Fin n) : i.succ ∈ A S ↔ i ∈ S := by
-  simp [A]
-
-lemma zero_notMem_A {n : ℕ} (S : Finset (Fin n)) : (0 : Fin (n + 1)) ∉ A S := by
-  simp [A, Fin.succ_ne_zero]
-
-lemma succ_mem_B {n : ℕ} (S : Finset (Fin n)) (i : Fin n) : i.succ ∈ B S ↔ i ∈ S := by
-  simp [B, A, Fin.succ_ne_zero]
-
-lemma zero_mem_B {n : ℕ} (S : Finset (Fin n)) : (0 : Fin (n + 1)) ∈ B S := by
-  simp [B]
-
-lemma pre_A {n : ℕ} (S : Finset (Fin n)) : pre (A S) = S := by
-  ext i; simp [pre, succ_mem_A]
-
-lemma pre_B {n : ℕ} (S : Finset (Fin n)) : pre (B S) = S := by
-  ext i; simp [pre, succ_mem_B]
-
-lemma A_pre {n : ℕ} {S : Finset (Fin (n + 1))} (h : (0 : Fin (n + 1)) ∉ S) : A (pre S) = S := by
-  ext x
-  refine Fin.cases ?_ (fun i => ?_) x
-  · simp [zero_notMem_A, h]
-  · simp [succ_mem_A, pre]
-
-lemma B_pre {n : ℕ} {S : Finset (Fin (n + 1))} (h : (0 : Fin (n + 1)) ∈ S) : B (pre S) = S := by
-  ext x
-  refine Fin.cases ?_ (fun i => ?_) x
-  · simp [zero_mem_B, h]
-  · simp [succ_mem_B, pre]
-
-lemma card_A {n : ℕ} (S : Finset (Fin n)) : (A S).card = S.card := by
-  simp [A]
-
-lemma card_B {n : ℕ} (S : Finset (Fin n)) : (B S).card = S.card + 1 := by
-  rw [B, card_insert_of_notMem (zero_notMem_A S), card_A]
-
-lemma kR_A_succ {n : ℕ} (S : Finset (Fin n)) (i : Fin n) : kR (A S) i.succ = kR S i := by
-  unfold kR A
-  rw [Finset.filter_map, card_map]
-  congr 1
-  apply Finset.filter_congr
-  intro x _
-  simp [Fin.succ_lt_succ_iff]
-
-lemma kR_B_succ {n : ℕ} (S : Finset (Fin n)) (i : Fin n) : kR (B S) i.succ = kR S i := by
-  have h : (B S).filter (fun x => i.succ < x) = (A S).filter (fun x => i.succ < x) := by
-    rw [B, Finset.filter_insert]
-    simp
-  unfold kR
-  rw [h]
-  exact kR_A_succ S i
-
-lemma kR_A_zero {n : ℕ} (S : Finset (Fin n)) : kR (A S) 0 = S.card := by
-  unfold kR
-  rw [Finset.filter_true_of_mem, card_A]
-  intro x hx
-  simp only [A, mem_map] at hx
-  obtain ⟨y, -, rfl⟩ := hx
-  exact Fin.succ_pos y
-
-lemma G_split (n d q : ℕ) : G (n + 1) d q =
-    (univ.filter (fun S : Finset (Fin n) => S.card + 1 = d ∧ ∀ j ∉ S, kR S j % 2 = q)).card +
-    (univ.filter (fun S : Finset (Fin n) =>
-      (S.card = d ∧ ∀ j ∉ S, kR S j % 2 = q) ∧ d % 2 = q)).card := by
-  unfold G
-  rw [← Finset.card_filter_add_card_filter_not (p := fun S : Finset (Fin (n + 1)) =>
-    (0 : Fin (n + 1)) ∈ S)]
-  rw [Finset.filter_filter, Finset.filter_filter]
-  congr 1
-  · apply Finset.card_nbij' pre B
-    · intro S hS
-      simp only [coe_filter, mem_univ, true_and, Set.mem_ofPred_eq] at hS ⊢
-      obtain ⟨⟨hc, hp⟩, h0⟩ := hS
-      have hB := B_pre h0
-      refine ⟨by rw [← card_B, hB, hc], ?_⟩
-      intro j hj
-      have : j.succ ∉ S := by
-        rw [← hB, succ_mem_B]; exact hj
-      have := hp _ this
-      rw [← hB, kR_B_succ] at this
-      exact this
-    · intro S hS
-      simp only [coe_filter, mem_univ, true_and, Set.mem_ofPred_eq] at hS ⊢
-      obtain ⟨hc, hp⟩ := hS
-      refine ⟨⟨by rw [card_B, hc], ?_⟩, zero_mem_B S⟩
-      intro x hx
-      revert hx
-      refine Fin.cases ?_ (fun i => ?_) x
-      · intro hx; exact absurd (zero_mem_B S) hx
-      · intro hx
-        rw [succ_mem_B] at hx
-        rw [kR_B_succ]
-        exact hp i hx
-    · intro S hS
-      simp only [coe_filter, mem_univ, true_and, Set.mem_ofPred_eq] at hS
-      exact B_pre hS.2
-    · intro S _
-      exact pre_B S
-  · apply Finset.card_nbij' pre A
-    · intro S hS
-      simp only [coe_filter, mem_univ, true_and, Set.mem_ofPred_eq] at hS ⊢
-      obtain ⟨⟨hc, hp⟩, h0⟩ := hS
-      have hA := A_pre h0
-      refine ⟨⟨by rw [← card_A, hA, hc], ?_⟩, ?_⟩
-      · intro j hj
-        have : j.succ ∉ S := by
-          rw [← hA, succ_mem_A]; exact hj
-        have := hp _ this
-        rw [← hA, kR_A_succ] at this
-        exact this
-      · have := hp 0 h0
-        rw [← hA, kR_A_zero] at this
-        rw [← hc, ← hA, card_A]; exact this
-    · intro S hS
-      simp only [coe_filter, mem_univ, true_and, Set.mem_ofPred_eq] at hS ⊢
-      obtain ⟨⟨hc, hp⟩, hq⟩ := hS
-      refine ⟨⟨by rw [card_A, hc], ?_⟩, zero_notMem_A S⟩
-      intro x hx
-      revert hx
-      refine Fin.cases ?_ (fun i => ?_) x
-      · intro _
-        rw [kR_A_zero, hc, hq]
-      · intro hx
-        rw [succ_mem_A] at hx
-        rw [kR_A_succ]
-        exact hp i hx
-    · intro S hS
-      simp only [coe_filter, mem_univ, true_and, Set.mem_ofPred_eq] at hS
-      exact A_pre hS.2
-    · intro S _
-      exact pre_A S
-
-lemma G_succ_succ (n d q : ℕ) :
-    G (n + 1) (d + 1) q = G n d q + (if (d + 1) % 2 = q then G n (d + 1) q else 0) := by
-  rw [G_split]
-  congr 1
-  · unfold G
-    congr 1
-    apply Finset.filter_congr
-    intro S _
-    simp
-  · split_ifs with h
-    · unfold G
-      congr 1
-      apply Finset.filter_congr
-      intro S _
-      simp [h]
-    · rw [Finset.card_eq_zero, Finset.filter_eq_empty_iff]
-      intro S _ hS
-      exact h hS.2
-
-lemma G_succ_zero (n q : ℕ) : G (n + 1) 0 q = if 0 % 2 = q then G n 0 q else 0 := by
-  rw [G_split]
-  have h1 : (univ.filter (fun S : Finset (Fin n) =>
-      S.card + 1 = 0 ∧ ∀ j ∉ S, kR S j % 2 = q)).card = 0 := by
-    rw [Finset.card_eq_zero, Finset.filter_eq_empty_iff]
-    intro S _ hS
-    omega
-  rw [h1, zero_add]
-  split_ifs with h
-  · unfold G
-    congr 1
-    apply Finset.filter_congr
-    intro S _
-    simp [h]
-  · rw [Finset.card_eq_zero, Finset.filter_eq_empty_iff]
-    intro S _ hS
-    exact h hS.2
-
-lemma G_zero_len (d q : ℕ) : G 0 d q = if d = 0 then 1 else 0 := by
-  unfold G
-  have hu : (univ : Finset (Finset (Fin 0))) = {∅} := by
-    ext S
-    simp only [mem_univ, mem_singleton, true_iff]
-    exact Finset.eq_empty_of_isEmpty S
-  rw [hu, Finset.filter_singleton]
-  split_ifs with h1 h2 h2
-  · rfl
-  · exact absurd h1.1.symm (by simpa using h2)
-  · exfalso
-    apply h1
-    subst h2
-    refine ⟨rfl, fun j => Fin.elim0 j⟩
-  · rfl
-
-lemma G_gt {n d : ℕ} (h : n < d) (q : ℕ) : G n d q = 0 := by
-  unfold G
-  rw [Finset.card_eq_zero, Finset.filter_eq_empty_iff]
-  intro S _ hS
-  have := Finset.card_le_univ S
-  simp at this
-  omega
-
-lemma G_const_zero (r : ℕ) : G r 0 0 = 1 := by
-  induction r with
-  | zero => rw [G_zero_len]; rfl
-  | succ r ih => rw [G_succ_zero, if_pos rfl, ih]
-
-lemma G_one_zero_succ (r : ℕ) : G (r + 1) 0 1 = 0 := by
-  rw [G_succ_zero, if_neg (by decide)]
-
-theorem closed : ∀ m : ℕ,
-    (∀ r, G (2 * m + r) (2 * m) 0 = (m + r).choose m) ∧
-    (∀ r q, q < 2 → G (2 * m + 1 + r) (2 * m + 1) q = (m + r).choose m) ∧
-    (∀ r, G (2 * m + 2 + r) (2 * m + 2) 1 = (m + r).choose m)
-  | 0 => by
-    have hE0 : ∀ r, G (2 * 0 + r) (2 * 0) 0 = (0 + r).choose 0 := by
-      intro r; simp [G_const_zero]
-    have hO : ∀ r q, q < 2 → G (2 * 0 + 1 + r) (2 * 0 + 1) q = (0 + r).choose 0 := by
-      intro r q hq
-      induction r with
-      | zero =>
-        have h := G_succ_succ 0 0 q
-        rw [G_gt (by norm_num : 0 < 0 + 1)] at h
-        simp only [ite_self, add_zero] at h
-        rw [show 2 * 0 + 1 + 0 = 0 + 1 by rfl, show 2 * 0 + 1 = 0 + 1 by rfl, h, G_zero_len]
-        simp
-      | succ r ih =>
-        have h := G_succ_succ (r + 1) 0 q
-        rw [show 2 * 0 + 1 + (r + 1) = r + 1 + 1 by ring, show 2 * 0 + 1 = 0 + 1 by rfl, h]
-        rw [show 2 * 0 + 1 + r = r + 1 by ring, show 2 * 0 + 1 = 0 + 1 by rfl] at ih
-        interval_cases q
-        · rw [if_neg (by decide), G_const_zero]; simp
-        · rw [if_pos (by decide), ih, G_one_zero_succ]; simp
-    refine ⟨hE0, hO, ?_⟩
-    intro r
-    induction r with
-    | zero =>
-      have h := G_succ_succ 1 1 1
-      rw [if_neg (by decide)] at h
-      rw [show 2 * 0 + 2 + 0 = 1 + 1 by rfl, show 2 * 0 + 2 = 1 + 1 by rfl, h, add_zero]
-      have := hO 0 1 (by norm_num)
-      simpa using this
-    | succ r _ =>
-      have h := G_succ_succ (r + 2) 1 1
-      rw [if_neg (by decide)] at h
-      rw [show 2 * 0 + 2 + (r + 1) = r + 2 + 1 by ring, show 2 * 0 + 2 = 1 + 1 by rfl, h,
-        add_zero]
-      have := hO (r + 1) 1 (by norm_num)
-      rw [show 2 * 0 + 1 + (r + 1) = r + 2 by ring, show 2 * 0 + 1 = 1 by rfl] at this
-      rw [this]
-  | m + 1 => by
-    obtain ⟨_, ihO, ihE1⟩ := closed m
-    have hE0 : ∀ r, G (2 * (m + 1) + r) (2 * (m + 1)) 0 = (m + 1 + r).choose (m + 1) := by
-      intro r
-      induction r with
-      | zero =>
-        have h := G_succ_succ (2 * m + 1) (2 * m + 1) 0
-        rw [G_gt (by omega : 2 * m + 1 < 2 * m + 1 + 1)] at h
-        simp only [ite_self, add_zero] at h
-        rw [show 2 * (m + 1) + 0 = 2 * m + 1 + 1 by ring, show 2 * (m + 1) = 2 * m + 1 + 1 by ring,
-          h]
-        have := ihO 0 0 (by norm_num)
-        rw [add_zero] at this
-        rw [this]
-        simp
-      | succ r ih =>
-        have h := G_succ_succ (2 * m + 2 + r) (2 * m + 1) 0
-        rw [if_pos (by omega)] at h
-        rw [show 2 * (m + 1) + (r + 1) = 2 * m + 2 + r + 1 by ring,
-          show 2 * (m + 1) = 2 * m + 1 + 1 by ring, h]
-        have h1 := ihO (r + 1) 0 (by norm_num)
-        rw [show 2 * m + 1 + (r + 1) = 2 * m + 2 + r by ring] at h1
-        rw [h1]
-        rw [show 2 * (m + 1) + r = 2 * m + 2 + r by ring,
-          show 2 * (m + 1) = 2 * m + 1 + 1 by ring] at ih
-        rw [ih, show m + 1 + (r + 1) = (m + r + 1) + 1 by ring, Nat.choose_succ_succ,
-          show m + 1 + r = m + r + 1 by ring, show m + (r + 1) = m + r + 1 by ring]
-    have hO : ∀ r q, q < 2 →
-        G (2 * (m + 1) + 1 + r) (2 * (m + 1) + 1) q = (m + 1 + r).choose (m + 1) := by
-      intro r q hq
-      induction r with
-      | zero =>
-        have h := G_succ_succ (2 * (m + 1)) (2 * (m + 1)) q
-        rw [G_gt (by omega : 2 * (m + 1) < 2 * (m + 1) + 1)] at h
-        simp only [ite_self, add_zero] at h
-        rw [add_zero, h]
-        interval_cases q
-        · have := hE0 0
-          simp only [add_zero] at this
-          rw [this]
-        · have := ihE1 0
-          simp only [show 2 * m + 2 + 0 = 2 * (m + 1) by ring, add_zero] at this
-          rw [this]; simp
-      | succ r ih =>
-        have h := G_succ_succ (2 * (m + 1) + 1 + r) (2 * (m + 1)) q
-        rw [show 2 * (m + 1) + 1 + (r + 1) = 2 * (m + 1) + 1 + r + 1 by ring, h]
-        interval_cases q
-        · rw [if_neg (by omega), add_zero, show 2 * (m + 1) + 1 + r = 2 * (m + 1) + (r + 1) by ring,
-            hE0 (r + 1)]
-        · rw [if_pos (by omega), ih]
-          have := ihE1 (r + 1)
-          rw [show 2 * m + 2 + (r + 1) = 2 * (m + 1) + 1 + r by ring,
-            show 2 * m + 2 = 2 * (m + 1) by ring] at this
-          rw [this, show m + 1 + (r + 1) = (m + r + 1) + 1 by ring, Nat.choose_succ_succ,
-            show m + 1 + r = m + r + 1 by ring, show m + (r + 1) = m + r + 1 by ring]
-    refine ⟨hE0, hO, ?_⟩
-    intro r
-    induction r with
-    | zero =>
-      have h := G_succ_succ (2 * (m + 1) + 1) (2 * (m + 1) + 1) 1
-      rw [G_gt (by omega : 2 * (m + 1) + 1 < 2 * (m + 1) + 1 + 1)] at h
-      simp only [ite_self, add_zero] at h
-      rw [show 2 * (m + 1) + 2 + 0 = 2 * (m + 1) + 1 + 1 by ring,
-        show 2 * (m + 1) + 2 = 2 * (m + 1) + 1 + 1 by ring, h]
-      have := hO 0 1 (by norm_num)
-      rw [add_zero] at this
-      rw [this]
-    | succ r _ =>
-      have h := G_succ_succ (2 * (m + 1) + 2 + r) (2 * (m + 1) + 1) 1
-      rw [if_neg (by omega), add_zero] at h
-      rw [show 2 * (m + 1) + 2 + (r + 1) = 2 * (m + 1) + 2 + r + 1 by ring,
-        show 2 * (m + 1) + 2 = 2 * (m + 1) + 1 + 1 by ring, h]
-      have := hO (r + 1) 1 (by norm_num)
-      rw [show 2 * (m + 1) + 1 + (r + 1) = 2 * (m + 1) + 2 + r by ring] at this
-      rw [this]
-
-theorem G_total {n d : ℕ} (hd : 1 ≤ d) (hn : d + 1 ≤ n) :
-    G n d 0 + G n d 1 =
-      if Even d then (n - d / 2).choose (d / 2) + (n - d / 2 - 1).choose (d / 2 - 1)
-      else 2 * (n - d / 2 - 1).choose (d / 2) := by
-  rcases Nat.even_or_odd' d with ⟨m, rfl | rfl⟩
-  · rw [if_pos (by exact ⟨m, by ring⟩)]
-    obtain ⟨m', rfl⟩ : ∃ m', m = m' + 1 := ⟨m - 1, by omega⟩
-    obtain ⟨s, rfl⟩ : ∃ s, n = 2 * (m' + 1) + s := ⟨n - 2 * (m' + 1), by omega⟩
-    have h1 := (closed (m' + 1)).1 s
-    have h2 := (closed m').2.2 s
-    rw [show 2 * m' + 2 + s = 2 * (m' + 1) + s by ring, show 2 * m' + 2 = 2 * (m' + 1) by ring]
-      at h2
-    rw [h1, h2]
-    have e1 : 2 * (m' + 1) / 2 = m' + 1 := by omega
-    rw [e1, show 2 * (m' + 1) + s - (m' + 1) = m' + 1 + s by omega,
-      show m' + 1 + s - 1 = m' + s by omega, show m' + 1 - 1 = m' by omega]
-  · rw [if_neg (by rw [Nat.not_even_iff_odd]; exact ⟨m, rfl⟩)]
-    obtain ⟨s, rfl⟩ : ∃ s, n = 2 * m + 1 + s := ⟨n - (2 * m + 1), by omega⟩
-    rw [(closed m).2.1 s 0 (by norm_num), (closed m).2.1 s 1 (by norm_num)]
-    have e1 : (2 * m + 1) / 2 = m := by omega
-    rw [e1, show 2 * m + 1 + s - m - 1 = m + s by omega]
-    ring
-
-end OMA.P_mo_475234
-
-namespace OMA.P_mo_475234
+open Finset OMA.S_mo_475234
 
 open Finset
 
-def Gale {n : ℕ} (t : Fin n → ℝ) (S : Finset (Fin n)) : Prop :=
-  ∀ j ∉ S, ∀ j' ∉ S, 0 < (∏ i ∈ S, (t j - t i)) * (∏ i ∈ S, (t j' - t i))
+def g (e : ℕ) : ℕ → ℕ → ℕ
+  | 0, d => if d = 0 then 1 else 0
+  | n+1, 0 => if 0 = e then g e n 0 else 0
+  | n+1, d+1 => g e n d + if (d+1) % 2 = e then g e n (d+1) else 0
 
-noncomputable instance galeDec {n : ℕ} (t : Fin n → ℝ) : DecidablePred (Gale t) := fun S => by
-  unfold Gale; infer_instance
+noncomputable def Gc (e : ℕ) (A : Finset ℝ) (d : ℕ) : ℕ :=
+  ((A.powersetCard d).filter
+    (fun Z => ∀ s ∈ A, s ∉ Z → (Z.filter (fun y => s < y)).card % 2 = e)).card
 
-lemma kR_insert {n : ℕ} (S : Finset (Fin n)) (a j : Fin n) (ha : a ∉ S) :
-    kR (insert a S) j = kR S j + if j < a then 1 else 0 := by
-  unfold kR
-  rw [Finset.filter_insert]
-  split_ifs with h
-  · rw [card_insert_of_notMem]
-    simp [ha]
-  · simp
+lemma Gc_empty (e d : ℕ) : Gc e ∅ d = g e 0 d := by
+  cases d with
+  | zero => simp [Gc, g]
+  | succ d => simp [Gc, g]
 
-lemma sign_prod {n : ℕ} {t : Fin n → ℝ} (ht : StrictMono t) (j : Fin n) :
-    ∀ S : Finset (Fin n), j ∉ S → 0 < (-1 : ℝ) ^ (kR S j) * ∏ i ∈ S, (t j - t i) := by
-  intro S
-  induction S using Finset.induction_on with
-  | empty => intro _; simp [kR]
-  | insert a S ha ih =>
-    intro hj
-    rw [mem_insert, not_or] at hj
-    have h1 := ih hj.2
-    rw [kR_insert S a j ha, prod_insert ha]
-    split_ifs with hlt
-    · have : t j - t a < 0 := sub_neg.mpr (ht hlt)
-      have e : (-1 : ℝ) ^ (kR S j + 1) * ((t j - t a) * ∏ i ∈ S, (t j - t i)) =
-          (-(t j - t a)) * ((-1 : ℝ) ^ (kR S j) * ∏ i ∈ S, (t j - t i)) := by ring
-      rw [e]
-      exact mul_pos (by linarith) h1
-    · have hgt : a < j := lt_of_le_of_ne (not_lt.mp hlt) (Ne.symm hj.1)
-      have : 0 < t j - t a := sub_pos.mpr (ht hgt)
-      have e : (-1 : ℝ) ^ (kR S j + 0) * ((t j - t a) * ∏ i ∈ S, (t j - t i)) =
-          (t j - t a) * ((-1 : ℝ) ^ (kR S j) * ∏ i ∈ S, (t j - t i)) := by ring
-      rw [e]
-      exact mul_pos this h1
+lemma Gc_insert_zero (e : ℕ) (a : ℝ) (A : Finset ℝ) :
+    Gc e (insert a A) 0 = if 0 = e then Gc e A 0 else 0 := by
+  rcases Nat.eq_zero_or_pos e with rfl | he
+  · simp [Gc, filter_singleton]
+  · have : (0 = e) = False := by simp; omega
+    simp [Gc, this]
 
-lemma neg_one_pow_mod (k : ℕ) : (-1 : ℝ) ^ k = (-1) ^ (k % 2) := by
-  rw [← Nat.mod_add_div k 2, pow_add, pow_mul]; simp
+lemma Gc_insert (e : ℕ) (a : ℝ) (A : Finset ℝ) (ha : ∀ x ∈ A, a < x) (d : ℕ) :
+    Gc e (insert a A) (d+1) = Gc e A d + if (d+1) % 2 = e then Gc e A (d+1) else 0 := by
+  have haA : a ∉ A := fun h => lt_irrefl a (ha a h)
+  unfold Gc
+  rw [powersetCard_succ_insert haA, filter_union, card_union_of_disjoint]
+  · rw [filter_image, card_image_of_injOn, add_comm]
+    · congr 1
+      · congr 1
+        apply filter_congr
+        intro Z hZ
+        rw [mem_powersetCard] at hZ
+        constructor
+        · intro hc s hs hsZ
+          have := hc s (mem_insert_of_mem hs) (by
+            rw [mem_insert]; rintro (rfl | h)
+            · exact lt_irrefl _ (ha _ hs)
+            · exact hsZ h)
+          rwa [filter_insert, if_neg (not_lt.2 (ha s hs).le)] at this
+        · intro hc s hs hsZ
+          rw [mem_insert, not_or] at hsZ
+          rw [mem_insert] at hs
+          rcases hs with rfl | hs
+          · exact absurd rfl hsZ.1
+          · rw [filter_insert, if_neg (not_lt.2 (ha s hs).le)]
+            exact hc s hs hsZ.2
+      · split_ifs with h
+        · congr 1
+          apply filter_congr
+          intro Z hZ
+          rw [mem_powersetCard] at hZ
+          constructor
+          · intro hc s hs hsZ
+            exact hc s (mem_insert_of_mem hs) hsZ
+          · intro hc s hs hsZ
+            rw [mem_insert] at hs
+            rcases hs with rfl | hs
+            · rw [filter_true_of_mem (fun y hy => ha y (hZ.1 hy)), hZ.2]
+              exact h
+            · exact hc s hs hsZ
+        · rw [card_eq_zero, filter_eq_empty_iff]
+          intro Z hZ hc
+          rw [mem_powersetCard] at hZ
+          apply h
+          have := hc a (mem_insert_self _ _) (fun haZ => haA (hZ.1 haZ))
+          rwa [filter_true_of_mem (fun y hy => ha y (hZ.1 hy)), hZ.2] at this
+    · intro Z1 hZ1 Z2 hZ2 h12
+      simp only [coe_filter, mem_powersetCard, Set.mem_ofPred_eq] at hZ1 hZ2
+      have h1 : a ∉ Z1 := fun h => haA (hZ1.1.1 h)
+      have h2 : a ∉ Z2 := fun h => haA (hZ2.1.1 h)
+      have := congrArg (fun Z => Z.erase a) h12
+      simpa [erase_insert h1, erase_insert h2] using this
+  · apply disjoint_filter_filter
+    rw [disjoint_left]
+    intro Z hZ hZ'
+    rw [mem_image] at hZ'
+    obtain ⟨W, -, rfl⟩ := hZ'
+    rw [mem_powersetCard] at hZ
+    exact haA (hZ.1 (mem_insert_self _ _))
 
-lemma gale_iff {n : ℕ} {t : Fin n → ℝ} (ht : StrictMono t) (S : Finset (Fin n)) :
-    Gale t S ↔ ∀ j ∉ S, ∀ j' ∉ S, kR S j % 2 = kR S j' % 2 := by
-  constructor
-  · intro h j hj j' hj'
-    have a := sign_prod ht j S hj
-    have b := sign_prod ht j' S hj'
-    have c := h j hj j' hj'
-    rw [neg_one_pow_mod] at a b
-    by_contra hne
-    have hk : (kR S j % 2 = 0 ∧ kR S j' % 2 = 1) ∨ (kR S j % 2 = 1 ∧ kR S j' % 2 = 0) := by
-      omega
-    rcases hk with ⟨h1, h2⟩ | ⟨h1, h2⟩
-    · rw [h1] at a; rw [h2] at b
-      simp at a b
-      nlinarith
-    · rw [h1] at a; rw [h2] at b
-      simp at a b
-      nlinarith
-  · intro h j hj j' hj'
-    have a := sign_prod ht j S hj
-    have b := sign_prod ht j' S hj'
-    rw [neg_one_pow_mod] at a b
-    rw [h j hj j' hj'] at a
-    have hk := Nat.mod_two_eq_zero_or_one (kR S j')
-    rcases hk with h1 | h1
-    · rw [h1] at a b; simp at a b; exact mul_pos a b
-    · rw [h1] at a b; simp at a b; nlinarith
+lemma Gc_eq (e : ℕ) (A : Finset ℝ) : ∀ d, Gc e A d = g e A.card d := by
+  induction A using Finset.induction_on_min with
+  | empty => intro d; simpa using Gc_empty e d
+  | insert a A ha ih =>
+    have haA : a ∉ A := fun h => lt_irrefl a (ha a h)
+    intro d
+    rw [card_insert_of_notMem haA]
+    cases d with
+    | zero => rw [Gc_insert_zero, g, ih]
+    | succ d => rw [Gc_insert e a A ha, g, ih, ih]
 
-lemma card_gale_mono {n d : ℕ} {t : Fin n → ℝ} (ht : StrictMono t) (hn : d < n) :
-    (univ.filter (fun S : Finset (Fin n) => S.card = d ∧ Gale t S)).card = G n d 0 + G n d 1 := by
-  unfold G
-  rw [← card_union_of_disjoint]
-  · congr 1
-    ext S
-    simp only [mem_filter, mem_univ, true_and, mem_union, gale_iff ht]
+lemma g0_closed (n : ℕ) : ∀ m, g 0 n (2*m) = (n-m).choose m ∧
+    g 0 n (2*m+1) = if n = 0 then 0 else (n-1-m).choose m := by
+  induction n with
+  | zero => intro m; cases m <;> simp [g]
+  | succ n ih =>
+    intro m
     constructor
-    · rintro ⟨hc, hg⟩
-      obtain ⟨j0, hj0⟩ : ∃ j0, j0 ∉ S := by
-        by_contra hall
-        push Not at hall
-        have : S = univ := eq_univ_of_forall hall
-        rw [this, card_univ, Fintype.card_fin] at hc
-        omega
-      rcases Nat.mod_two_eq_zero_or_one (kR S j0) with h0 | h0
-      · left; exact ⟨hc, fun j hj => (hg j hj j0 hj0).trans h0⟩
-      · right; exact ⟨hc, fun j hj => (hg j hj j0 hj0).trans h0⟩
-    · rintro (⟨hc, hg⟩ | ⟨hc, hg⟩)
-      · exact ⟨hc, fun j hj j' hj' => (hg j hj).trans (hg j' hj').symm⟩
-      · exact ⟨hc, fun j hj j' hj' => (hg j hj).trans (hg j' hj').symm⟩
-  · rw [Finset.disjoint_left]
-    intro S h1 h2
-    simp only [mem_filter, mem_univ, true_and] at h1 h2
-    obtain ⟨j0, hj0⟩ : ∃ j0, j0 ∉ S := by
-      by_contra hall
-      push Not at hall
-      have : S = univ := eq_univ_of_forall hall
-      rw [this, card_univ, Fintype.card_fin] at h1
-      omega
-    have := (h1.2 j0 hj0).symm.trans (h2.2 j0 hj0)
+    · cases m with
+      | zero => simp [g, (ih 0).1]
+      | succ m =>
+        rw [show 2*(m+1) = (2*m+1)+1 by ring, g, (ih m).2,
+          show (2*m+1+1) % 2 = 0 by omega, if_pos rfl, show 2*m+1+1 = 2*(m+1) by ring, (ih (m+1)).1]
+        rcases Nat.lt_or_ge m n with h | h
+        · obtain ⟨k, rfl⟩ : ∃ k, n = m + 1 + k := ⟨n - m - 1, by omega⟩
+          rw [if_neg (by omega), show m + 1 + k + 1 - (m + 1) = k + 1 by omega,
+            show m + 1 + k - 1 - m = k by omega, show m + 1 + k - (m + 1) = k by omega,
+            Nat.choose_succ_succ]
+        · rw [show n + 1 - (m + 1) = 0 by omega, show n - (m+1) = 0 by omega]
+          split_ifs with h0
+          · simp
+          · rw [show n - 1 - m = 0 by omega]
+            simp [Nat.choose_eq_zero_of_lt (show 0 < m by omega)]
+    · rw [g, (ih m).1, if_neg (by omega), if_neg (by omega)]
+      simp only [add_zero]
+      congr 1
+
+lemma g1_closed (n : ℕ) : g 1 n 0 = (if n = 0 then 1 else 0) ∧ ∀ m,
+    g 1 n (2*m+1) = (if n = 0 then 0 else (n-1-m).choose m) ∧
+    g 1 n (2*m+2) = if n ≤ 1 then 0 else (n-m-2).choose m := by
+  induction n with
+  | zero => refine ⟨by simp [g], fun m => ?_⟩; simp [g]
+  | succ n ih =>
+    refine ⟨by simp [g], fun m => ⟨?_, ?_⟩⟩
+    · rw [g, show (2*m+1) % 2 = 1 by omega, if_pos rfl, if_neg (by omega)]
+      cases m with
+      | zero =>
+        rw [(ih.2 0).1, ih.1]
+        rcases Nat.eq_zero_or_pos n with rfl | hn
+        · simp
+        · rw [if_neg (by omega), if_neg (by omega)]; simp
+      | succ m =>
+        rw [(ih.2 (m+1)).1, show 2*(m+1) = 2*m+2 by ring, (ih.2 m).2]
+        rcases Nat.lt_or_ge (m+1) n with h | h
+        · obtain ⟨k, rfl⟩ : ∃ k, n = m + 2 + k := ⟨n - m - 2, by omega⟩
+          rw [if_neg (by omega), if_neg (by omega), show m + 2 + k + 1 - 1 - (m + 1) = k + 1 by omega,
+            show m + 2 + k - m - 2 = k by omega, show m + 2 + k - 1 - (m + 1) = k by omega,
+            Nat.choose_succ_succ]
+        · rw [show n + 1 - 1 - (m + 1) = 0 by omega]
+          simp only [Nat.choose_eq_zero_of_lt (show 0 < m + 1 by omega)]
+          split_ifs with h1 h2 h2
+          · rfl
+          · rw [show n - 1 - (m+1) = 0 by omega]; simp
+          · rw [show n - m - 2 = 0 by omega]
+            simp [Nat.choose_eq_zero_of_lt (show 0 < m by omega)]
+          · rw [show n - m - 2 = 0 by omega, show n - 1 - (m+1) = 0 by omega]
+            simp [Nat.choose_eq_zero_of_lt (show 0 < m by omega)]
+    · rw [show 2*m+2 = (2*m+1)+1 by ring, g, (ih.2 m).1, show (2*m+1+1) % 2 = 0 by omega]
+      simp only [show ¬ ((0:ℕ) = 1) by omega, if_false, add_zero]
+      split_ifs with h1 h2 h2 <;> first | rfl | omega | (congr 1; omega)
+
+
+lemma prod_sign (s : ℝ) (Z : Finset ℝ) (hs : s ∉ Z) :
+    (0 < ∏ z ∈ Z, (s - z) ∧ (Z.filter (fun y => s < y)).card % 2 = 0) ∨
+    (∏ z ∈ Z, (s - z) < 0 ∧ (Z.filter (fun y => s < y)).card % 2 = 1) := by
+  induction Z using Finset.induction_on with
+  | empty => left; simp
+  | insert a Z haZ ih =>
+    have hsa : s ≠ a := fun h => hs (h ▸ mem_insert_self _ _)
+    have hsZ : s ∉ Z := fun h => hs (mem_insert_of_mem h)
+    rw [prod_insert haZ, filter_insert]
+    rcases lt_or_gt_of_ne hsa with h | h
+    · rw [if_pos h, card_insert_of_notMem (fun hm => haZ (mem_filter.1 hm).1)]
+      rcases ih hsZ with ⟨h1, h2⟩ | ⟨h1, h2⟩
+      · right; exact ⟨mul_neg_of_neg_of_pos (by linarith) h1, by omega⟩
+      · left; exact ⟨mul_pos_of_neg_of_neg (by linarith) h1, by omega⟩
+    · rw [if_neg (not_lt.2 h.le)]
+      rcases ih hsZ with ⟨h1, h2⟩ | ⟨h1, h2⟩
+      · left; exact ⟨mul_pos (by linarith) h1, h2⟩
+      · right; exact ⟨mul_neg_of_pos_of_neg (by linarith) h1, h2⟩
+
+abbrev GoodSign (A Z : Finset ℝ) : Prop :=
+  (∀ s ∈ A, s ∉ Z → 0 < ∏ z ∈ Z, (s - z)) ∨ (∀ s ∈ A, s ∉ Z → ∏ z ∈ Z, (s - z) < 0)
+
+lemma count_total (A : Finset ℝ) (d : ℕ) (hd : 1 ≤ d) (hA : d + 1 ≤ A.card) :
+    ((A.powersetCard d).filter (fun Z => GoodSign A Z)).card =
+      if Even d then (A.card - d / 2).choose (d / 2) + (A.card - d / 2 - 1).choose (d / 2 - 1)
+      else 2 * (A.card - d / 2 - 1).choose (d / 2) := by
+  classical
+  have h1 : (A.powersetCard d).filter (fun Z => GoodSign A Z) =
+      (A.powersetCard d).filter
+        (fun Z => ∀ s ∈ A, s ∉ Z → (Z.filter (fun y => s < y)).card % 2 = 0) ∪
+      (A.powersetCard d).filter
+        (fun Z => ∀ s ∈ A, s ∉ Z → (Z.filter (fun y => s < y)).card % 2 = 1) := by
+    rw [← filter_or]
+    apply filter_congr
+    intro Z _
+    unfold GoodSign
+    apply or_congr
+    · apply forall₂_congr; intro s hs; apply imp_congr_right; intro hsZ
+      rcases prod_sign s Z hsZ with ⟨h1, h2⟩ | ⟨h1, h2⟩
+      · simp [h1, h2]
+      · constructor
+        · intro h; linarith
+        · intro h; omega
+    · apply forall₂_congr; intro s hs; apply imp_congr_right; intro hsZ
+      rcases prod_sign s Z hsZ with ⟨h1, h2⟩ | ⟨h1, h2⟩
+      · constructor
+        · intro h; linarith
+        · intro h; omega
+      · simp [h1, h2]
+  rw [h1, card_union_of_disjoint]
+  · have e0 := Gc_eq 0 A d
+    have e1 := Gc_eq 1 A d
+    unfold Gc at e0 e1
+    rw [e0, e1]
+    obtain ⟨m, rfl | rfl⟩ := Nat.even_or_odd' d
+    · obtain ⟨m, rfl⟩ : ∃ k, m = k + 1 := ⟨m - 1, by omega⟩
+      rw [if_pos (by exact ⟨m+1, by ring⟩), (g0_closed _ _).1,
+        show 2 * (m+1) = 2*m+2 by ring, ((g1_closed _).2 m).2, if_neg (by omega),
+        show (2 * m + 2) / 2 = m + 1 by omega]
+      congr 2
+    · rw [if_neg (by rw [Nat.not_even_iff_odd]; exact ⟨m, rfl⟩), (g0_closed _ _).2,
+        ((g1_closed _).2 m).1, if_neg (by omega), show (2 * m + 1) / 2 = m by omega]
+      rw [show A.card - 1 - m = A.card - m - 1 by omega]
+      ring
+  · rw [disjoint_left]
+    intro Z hZ0 hZ1
+    rw [mem_filter, mem_powersetCard] at hZ0 hZ1
+    obtain ⟨s, hs, hsZ⟩ := exists_mem_notMem_of_card_lt_card
+      (show Z.card < A.card by rw [hZ0.1.2]; omega)
+    have := hZ0.2 s hs hsZ
+    have := hZ1.2 s hs hsZ
     omega
 
-lemma gale_perm {n : ℕ} (t : Fin n → ℝ) (σ : Equiv.Perm (Fin n)) (S : Finset (Fin n)) :
-    Gale (t ∘ σ) S ↔ Gale t (S.map σ.toEmbedding) := by
-  have hp : ∀ x, ∏ i ∈ S.map σ.toEmbedding, (x - t i) = ∏ i ∈ S, (x - (t ∘ σ) i) := by
-    intro x; rw [prod_map]; rfl
-  have hm : ∀ j, j ∈ S.map σ.toEmbedding ↔ σ.symm j ∈ S := by
-    intro j
-    simp [mem_map_equiv]
-  constructor
-  · intro h j hj j' hj'
-    rw [hp, hp]
-    have := h (σ.symm j) ((hm j).not.mp hj) (σ.symm j') ((hm j').not.mp hj')
-    simpa using this
-  · intro h j hj j' hj'
-    have h1 : σ j ∉ S.map σ.toEmbedding := by rw [hm]; simpa using hj
-    have h2 : σ j' ∉ S.map σ.toEmbedding := by rw [hm]; simpa using hj'
-    have := h (σ j) h1 (σ j') h2
-    rw [hp, hp] at this
-    simpa using this
+open Polynomial
 
-lemma card_gale {n d : ℕ} {t : Fin n → ℝ} (ht : Function.Injective t) (hn : d < n) :
-    (univ.filter (fun S : Finset (Fin n) => S.card = d ∧ Gale t S)).card = G n d 0 + G n d 1 := by
-  set σ := Tuple.sort t
-  have hmono : StrictMono (t ∘ σ) :=
-    (Tuple.monotone_sort t).strictMono_of_injective (ht.comp σ.injective)
-  rw [← card_gale_mono hmono hn]
-  apply Finset.card_nbij' (fun S => S.map σ.symm.toEmbedding) (fun S => S.map σ.toEmbedding)
-  · intro S hS
-    simp only [coe_filter, mem_univ, true_and, Set.mem_ofPred_eq] at hS ⊢
-    refine ⟨by rw [card_map, hS.1], ?_⟩
-    rw [gale_perm, map_map]
-    convert hS.2
-    ext x; simp
-  · intro S hS
-    simp only [coe_filter, mem_univ, true_and, Set.mem_ofPred_eq] at hS ⊢
-    refine ⟨by rw [card_map, hS.1], ?_⟩
-    rw [← gale_perm]; exact hS.2
-  · intro S _; ext x; simp
-  · intro S _; ext x; simp
+section geometry
 
-end OMA.P_mo_475234
+variable {d : ℕ}
 
-namespace OMA.P_mo_475234
+noncomputable def L (d : ℕ) (p : ℝ[X]) (x : Fin d → ℝ) : ℝ :=
+  p.coeff 0 + ∑ k : Fin d, p.coeff (k.val + 1) * x k
 
-open Finset Polynomial
-open OMA.S_mo_475234
+lemma L_moment (p : ℝ[X]) (hp : p.natDegree ≤ d) (s : ℝ) :
+    L d p (momentCurve d s) = p.eval s := by
+  rw [eval_eq_sum_range' (n := d+1) (by omega), Finset.sum_range_succ']
+  simp only [L, momentCurve]
+  rw [Fin.sum_univ_eq_sum_range (fun i => p.coeff (i+1) * s^(i+1)) d]
+  simp only [pow_zero, mul_one]
+  ring
 
-section geom
-variable {d n : ℕ}
+lemma L_C_mul (a : ℝ) (p : ℝ[X]) (x : Fin d → ℝ) : L d (C a * p) x = a * L d p x := by
+  simp only [L, coeff_C_mul]
+  rw [mul_add, Finset.mul_sum]
+  congr 1
+  apply Finset.sum_congr rfl
+  intro k _
+  ring
 
-noncomputable def coefL (ℓ : (Fin d → ℝ) →ₗ[ℝ] ℝ) (k : Fin d) : ℝ :=
-  ℓ (fun j => if k = j then 1 else 0)
+noncomputable def M (Z : Finset ℝ) : ℝ[X] := ∏ z ∈ Z, (X - C z)
 
-lemma ell_apply (ℓ : (Fin d → ℝ) →ₗ[ℝ] ℝ) (x : Fin d → ℝ) : ℓ x = ∑ k, x k * coefL ℓ k := by
+lemma M_eval (Z : Finset ℝ) (s : ℝ) : (M Z).eval s = ∏ z ∈ Z, (s - z) := by
+  simp [M, eval_prod]
+
+lemma M_natDegree (Z : Finset ℝ) : (M Z).natDegree = Z.card := by
+  unfold M
+  exact natDegree_finsetProd_X_sub_C_eq_card Z id
+
+lemma M_monic (Z : Finset ℝ) : (M Z).Monic :=
+  monic_prod_of_monic _ _ (fun z _ => monic_X_sub_C z)
+
+noncomputable def Φ (d : ℕ) (A Z : Finset ℝ) : Set (Fin d → ℝ) :=
+  convexHull ℝ ↑(A.image (momentCurve d)) ∩ {x | L d (M Z) x = 0}
+
+lemma key_vanish {ι : Type*} (s : Finset ι) (u : ι → ℝ) (w : ι → ℝ) (hw : ∑ i ∈ s, w i = 0)
+    (hw2 : ∑ i ∈ s, w i • momentCurve d (u i) = 0) (p : ℝ[X]) (hp : p.natDegree ≤ d) :
+    ∑ i ∈ s, w i * p.eval (u i) = 0 := by
+  have h2 : ∀ k : Fin d, ∑ i ∈ s, w i * (momentCurve d (u i)) k = 0 := by
+    intro k
+    have := congrFun hw2 k
+    simpa [Finset.sum_apply] using this
+  simp_rw [← L_moment p hp]
+  simp only [L, mul_add, Finset.sum_add_distrib, Finset.mul_sum]
+  rw [Finset.sum_comm]
+  have : ∑ i ∈ s, w i * p.coeff 0 = 0 := by rw [← Finset.sum_mul, hw, zero_mul]
+  rw [this, zero_add]
+  apply Finset.sum_eq_zero
+  intro k _
+  simp_rw [mul_left_comm (w _), ← Finset.mul_sum, h2, mul_zero]
+
+lemma affInd (Z : Finset ℝ) (hZ : Z.card ≤ d) :
+    AffineIndependent ℝ (fun z : Z => momentCurve d (z : ℝ)) := by
+  classical
+  rw [affineIndependent_iff]
+  intro s w hw hw2 e0 he0
+  have hdeg : (∏ e ∈ s.erase e0, (X - C ((e : Z) : ℝ))).natDegree ≤ d := by
+    rw [natDegree_finsetProd_X_sub_C_eq_card]
+    have h1 : s.card ≤ Z.card := by
+      have := Finset.card_le_univ s
+      simpa using this
+    have h2 := Finset.card_erase_le (s := s) (a := e0)
+    omega
+  have := key_vanish s (fun z : Z => (z : ℝ)) w hw hw2 _ hdeg
+  rw [Finset.sum_eq_single e0] at this
+  · rw [eval_prod] at this
+    simp only [eval_sub, eval_X, eval_C] at this
+    rcases mul_eq_zero.1 this with h | h
+    · exact h
+    · exfalso
+      rw [Finset.prod_eq_zero_iff] at h
+      obtain ⟨e, he, hz⟩ := h
+      rw [mem_erase] at he
+      exact he.1 (Subtype.ext (sub_eq_zero.1 hz)).symm
+  · intro b hb hne
+    rw [eval_prod, Finset.prod_eq_zero (i := b) (mem_erase.2 ⟨hne, hb⟩) (by simp), mul_zero]
+  · intro h; exact absurd he0 h
+
+lemma face_sub (A : Finset ℝ) (ℓ : (Fin d → ℝ) →ₗ[ℝ] ℝ) (c : ℝ)
+    (hle : ∀ x ∈ convexHull ℝ (↑(A.image (momentCurve d)) : Set (Fin d → ℝ)), ℓ x ≤ c)
+    (x : Fin d → ℝ) (hx : x ∈ convexHull ℝ (↑(A.image (momentCurve d)) : Set (Fin d → ℝ)))
+    (hxc : ℓ x = c) :
+    x ∈ convexHull ℝ (↑((A.filter (fun s => ℓ (momentCurve d s) = c)).image (momentCurve d)) :
+      Set (Fin d → ℝ)) := by
+  classical
+  rw [Finset.mem_convexHull'] at hx ⊢
+  obtain ⟨w, hw0, hw1, hwx⟩ := hx
+  have hB : ∀ y ∈ A.image (momentCurve d), ℓ y ≤ c :=
+    fun y hy => hle y (subset_convexHull ℝ _ (by exact_mod_cast hy))
+  have hsum : ∑ y ∈ A.image (momentCurve d), w y * (c - ℓ y) = 0 := by
+    have : ℓ x = ∑ y ∈ A.image (momentCurve d), w y * ℓ y := by
+      rw [← hwx, map_sum]; simp [map_smul]
+    simp only [mul_sub, Finset.sum_sub_distrib, ← Finset.sum_mul, hw1, one_mul]
+    linarith
+  have hz := (Finset.sum_eq_zero_iff_of_nonneg
+    (fun y hy => mul_nonneg (hw0 y hy) (sub_nonneg.2 (hB y hy)))).1 hsum
+  have hsub : (A.filter (fun s => ℓ (momentCurve d s) = c)).image (momentCurve d) ⊆
+      A.image (momentCurve d) := image_subset_image (filter_subset _ _)
+  have hzero : ∀ y ∈ A.image (momentCurve d),
+      y ∉ (A.filter (fun s => ℓ (momentCurve d s) = c)).image (momentCurve d) → w y = 0 := by
+    intro y hy hy'
+    rcases mul_eq_zero.1 (hz y hy) with h | h
+    · exact h
+    · exfalso
+      apply hy'
+      obtain ⟨s, hs, rfl⟩ := mem_image.1 hy
+      exact mem_image.2 ⟨s, mem_filter.2 ⟨hs, by linarith⟩, rfl⟩
+  refine ⟨w, fun y hy => hw0 y (hsub hy), ?_, ?_⟩
+  · rw [Finset.sum_subset hsub (fun y hy hy' => hzero y hy hy')]; exact hw1
+  · rw [Finset.sum_subset hsub (fun y hy hy' => by rw [hzero y hy hy', zero_smul])]; exact hwx
+
+noncomputable def Qp (ℓ : (Fin d → ℝ) →ₗ[ℝ] ℝ) (c : ℝ) : ℝ[X] :=
+  C (-c) + ∑ k : Fin d, C (ℓ (fun j => if k = j then 1 else 0)) * X ^ (k.val + 1)
+
+lemma Qp_coeff0 (ℓ : (Fin d → ℝ) →ₗ[ℝ] ℝ) (c : ℝ) : (Qp ℓ c).coeff 0 = -c := by
+  simp [Qp, coeff_X_pow]
+
+lemma Qp_coeff_succ (ℓ : (Fin d → ℝ) →ₗ[ℝ] ℝ) (c : ℝ) (k : Fin d) :
+    (Qp ℓ c).coeff (k.val + 1) = ℓ (fun j => if k = j then 1 else 0) := by
+  simp [Qp, coeff_X_pow, Fin.val_inj]
+
+lemma Qp_natDegree (ℓ : (Fin d → ℝ) →ₗ[ℝ] ℝ) (c : ℝ) : (Qp ℓ c).natDegree ≤ d := by
+  unfold Qp
+  refine (natDegree_add_le _ _).trans (max_le (by simp) ?_)
+  exact natDegree_sum_le_of_forall_le _ _
+    (fun k _ => (natDegree_C_mul_X_pow_le _ _).trans (by omega))
+
+lemma Qp_L (ℓ : (Fin d → ℝ) →ₗ[ℝ] ℝ) (c : ℝ) (x : Fin d → ℝ) : L d (Qp ℓ c) x = ℓ x - c := by
+  simp only [L, Qp_coeff0, Qp_coeff_succ]
   rw [LinearMap.pi_apply_eq_sum_univ ℓ x]
-  simp only [smul_eq_mul, coefL]
-
-noncomputable def polyL (ℓ : (Fin d → ℝ) →ₗ[ℝ] ℝ) : ℝ[X] :=
-  ∑ k : Fin d, C (coefL ℓ k) * X ^ (k.val + 1)
-
-lemma eval_polyL (ℓ : (Fin d → ℝ) →ₗ[ℝ] ℝ) (s : ℝ) :
-    (polyL ℓ).eval s = ℓ (momentCurve d s) := by
-  rw [ell_apply, polyL, eval_finsetSum]
-  apply sum_congr rfl
-  intro k _
-  simp only [eval_mul, eval_C, eval_pow, eval_X, momentCurve]
+  simp only [smul_eq_mul]
+  rw [show ∑ k : Fin d, ℓ (fun j => if k = j then 1 else 0) * x k
+      = ∑ k : Fin d, x k * ℓ (fun j => if k = j then 1 else 0) from
+    Finset.sum_congr rfl (fun k _ => mul_comm _ _)]
   ring
 
-lemma natDegree_polyL (ℓ : (Fin d → ℝ) →ₗ[ℝ] ℝ) : (polyL ℓ).natDegree ≤ d := by
-  apply natDegree_sum_le_of_forall_le
-  intro k _
-  exact (natDegree_C_mul_X_pow_le _ _).trans (by have := k.isLt; omega)
+lemma Qp_eval (ℓ : (Fin d → ℝ) →ₗ[ℝ] ℝ) (c : ℝ) (s : ℝ) :
+    (Qp ℓ c).eval s = ℓ (momentCurve d s) - c := by
+  rw [← L_moment _ (Qp_natDegree ℓ c), Qp_L]
 
-lemma coeff_polyL (ℓ : (Fin d → ℝ) →ₗ[ℝ] ℝ) (k : Fin d) :
-    (polyL ℓ).coeff (k.val + 1) = coefL ℓ k := by
-  rw [polyL, finsetSum_coeff, sum_eq_single k]
-  · rw [coeff_C_mul_X_pow, if_pos rfl]
-  · intro b _ hb
-    rw [coeff_C_mul_X_pow, if_neg]
-    intro h; apply hb; ext; omega
-  · intro h; exact absurd (mem_univ k) h
+lemma Qp_ne_zero (ℓ : (Fin d → ℝ) →ₗ[ℝ] ℝ) (c : ℝ) (hℓ : ℓ ≠ 0) : Qp ℓ c ≠ 0 := by
+  intro h
+  apply hℓ
+  apply LinearMap.ext
+  intro x
+  rw [LinearMap.pi_apply_eq_sum_univ ℓ x, LinearMap.zero_apply]
+  apply Finset.sum_eq_zero
+  intro i _
+  rw [← Qp_coeff_succ ℓ c i, h, coeff_zero, smul_zero]
 
-lemma card_le_of_roots {Q : ℝ[X]} (hQ : Q ≠ 0) {t : Fin n → ℝ} (ht : Function.Injective t)
-    (T : Finset (Fin n)) (hT : ∀ i ∈ T, Q.eval (t i) = 0) : T.card ≤ Q.natDegree := by
-  have h : (T.image t).card ≤ Q.natDegree := by
-    apply card_le_degree_of_subset_roots
-    intro a ha
-    rw [Finset.mem_val, Finset.mem_image] at ha
-    obtain ⟨i, hi, rfl⟩ := ha
-    rw [mem_roots hQ]; exact hT i hi
-  rwa [card_image_of_injective _ ht] at h
+lemma mem_hull (A : Finset ℝ) (s : ℝ) (hs : s ∈ A) :
+    momentCurve d s ∈ convexHull ℝ (↑(A.image (momentCurve d)) : Set (Fin d → ℝ)) :=
+  subset_convexHull ℝ _ (by simp only [coe_image]; exact ⟨s, hs, rfl⟩)
 
-lemma eval_expand {Q : ℝ[X]} (hQ : Q.natDegree ≤ d) (s : ℝ) :
-    Q.eval s = Q.coeff 0 + ∑ k : Fin d, Q.coeff (k.val + 1) * s ^ (k.val + 1) := by
-  rw [eval_eq_sum_range' (n := d + 1) (by omega), sum_range_succ', pow_zero, mul_one, add_comm,
-    Fin.sum_univ_eq_sum_range (fun k => Q.coeff (k + 1) * s ^ (k + 1)) d]
-
-noncomputable def ellQ (Q : ℝ[X]) : (Fin d → ℝ) →ₗ[ℝ] ℝ :=
-  ∑ k : Fin d, Q.coeff (k.val + 1) • LinearMap.proj k
-
-lemma ellQ_apply (Q : ℝ[X]) (x : Fin d → ℝ) :
-    ellQ Q x = ∑ k : Fin d, Q.coeff (k.val + 1) * x k := by
-  simp [ellQ]
-
-lemma ellQ_moment {Q : ℝ[X]} (hQ : Q.natDegree ≤ d) (s : ℝ) :
-    ellQ Q (momentCurve d s) = Q.eval s - Q.coeff 0 := by
-  rw [ellQ_apply, eval_expand hQ]
-  simp only [momentCurve]
-  ring
-
-lemma hull_sub_le (ℓ : (Fin d → ℝ) →ₗ[ℝ] ℝ) (c : ℝ) (A : Set (Fin d → ℝ))
-    (h : ∀ x ∈ A, ℓ x ≤ c) : ∀ x ∈ convexHull ℝ A, ℓ x ≤ c := by
-  intro x hx
-  have : convexHull ℝ A ⊆ ℓ ⁻¹' Set.Iic c :=
-    convexHull_min (fun y hy => h y hy) ((convex_Iic c).linear_preimage ℓ)
-  exact this hx
-
-lemma hull_sub_eq (ℓ : (Fin d → ℝ) →ₗ[ℝ] ℝ) (c : ℝ) (A : Set (Fin d → ℝ))
-    (h : ∀ x ∈ A, ℓ x = c) : ∀ x ∈ convexHull ℝ A, ℓ x = c := by
-  intro x hx
-  have : convexHull ℝ A ⊆ ℓ ⁻¹' {c} :=
-    convexHull_min (fun y hy => h y hy) ((convex_singleton c).linear_preimage ℓ)
-  exact this hx
-
-lemma face_eq (v : Fin n → (Fin d → ℝ)) (ℓ : (Fin d → ℝ) →ₗ[ℝ] ℝ) (c : ℝ)
-    (hle : ∀ i, ℓ (v i) ≤ c) :
-    convexHull ℝ (Set.range v) ∩ {x | ℓ x = c} = convexHull ℝ (v '' {i | ℓ (v i) = c}) := by
-  apply Set.Subset.antisymm
-  · rintro x ⟨hx, hxc⟩
-    rw [convexHull_range_eq_exists_affineCombination] at hx
-    obtain ⟨s, w, hw0, hw1, rfl⟩ := hx
-    rw [affineCombination_eq_linear_combination _ _ _ hw1] at hxc ⊢
-    simp only [Set.mem_ofPred_eq, map_sum, map_smul, smul_eq_mul] at hxc
-    have hz : ∑ i ∈ s, w i * (c - ℓ (v i)) = 0 := by
-      have : ∑ i ∈ s, w i * (c - ℓ (v i)) = c * ∑ i ∈ s, w i - ∑ i ∈ s, w i * ℓ (v i) := by
-        rw [mul_sum, ← sum_sub_distrib]; apply sum_congr rfl; intro i _; ring
-      rw [this, hw1, hxc]; ring
-    have hzero := (sum_eq_zero_iff_of_nonneg
-      (fun i hi => mul_nonneg (hw0 i hi) (sub_nonneg.mpr (hle i)))).1 hz
-    have hsum : ∑ i ∈ s.filter (fun i => ℓ (v i) = c), w i • v i = ∑ i ∈ s, w i • v i := by
-      apply sum_filter_of_ne
-      intro i hi hne
-      by_contra h
-      apply hne
-      rcases mul_eq_zero.1 (hzero i hi) with h1 | h1
-      · rw [h1, zero_smul]
-      · exact absurd (by linarith : ℓ (v i) = c) h
-    have hw1' : ∑ i ∈ s.filter (fun i => ℓ (v i) = c), w i = 1 := by
-      rw [← hw1]
-      apply sum_filter_of_ne
-      intro i hi hne
-      by_contra h
-      apply hne
-      rcases mul_eq_zero.1 (hzero i hi) with h1 | h1
-      · exact h1
-      · exact absurd (by linarith : ℓ (v i) = c) h
-    rw [← hsum, ← Finset.centerMass_eq_of_sum_1 (hw := hw1')]
-    apply Finset.centerMass_mem_convexHull
-    · intro i hi; exact hw0 i (mem_filter.1 hi).1
-    · rw [hw1']; norm_num
-    · intro i hi; exact ⟨i, (mem_filter.1 hi).2, rfl⟩
-  · apply convexHull_min
-    · rintro _ ⟨i, hi, rfl⟩
-      exact ⟨subset_convexHull ℝ _ ⟨i, rfl⟩, hi⟩
-    · exact (convex_convexHull ℝ _).inter ((convex_singleton c).linear_preimage ℓ)
-
-lemma affInd {t : Fin n → ℝ} (ht : Function.Injective t) (T : Finset (Fin n))
-    (hT : T.card ≤ d + 1) : AffineIndependent ℝ (fun i : T => momentCurve d (t i)) := by
-  rw [affineIndependent_iff_of_fintype]
-  intro w hw0 hws i0
-  rw [weightedVSub_eq_linear_combination _ hw0] at hws
-  have hmom : ∀ e ≤ d, ∑ i : T, w i * t i ^ e = 0 := by
-    intro e he
-    rcases e with _ | k
-    · simpa using hw0
-    · have := congrFun hws ⟨k, by omega⟩
-      simpa [Finset.sum_apply, momentCurve] using this
-  have hpoly : ∀ p : ℝ[X], p.natDegree ≤ d → ∑ i : T, w i * p.eval (t i) = 0 := by
-    intro p hp
-    simp_rw [eval_eq_sum_range' (n := d + 1) (by omega : p.natDegree < d + 1), mul_sum]
-    rw [sum_comm]
-    apply sum_eq_zero
-    intro e he
-    have := hmom e (by simp at he; omega)
-    calc ∑ i : T, w i * (p.coeff e * t i ^ e) = p.coeff e * ∑ i : T, w i * t i ^ e := by
-          rw [mul_sum]; apply sum_congr rfl; intro i _; ring
-      _ = 0 := by rw [this, mul_zero]
-  set p : ℝ[X] := ∏ j ∈ univ.erase i0, (X - C (t j)) with hp
-  have hdeg : p.natDegree ≤ d := by
-    rw [hp, natDegree_prod_of_monic _ _ (fun j _ => monic_X_sub_C _)]
-    simp only [natDegree_X_sub_C, sum_const, smul_eq_mul, mul_one,
-      card_erase_of_mem (mem_univ _), card_univ, Fintype.card_coe]
+lemma facet_forward (A : Finset ℝ) (hd : 1 ≤ d) (F : Set (Fin d → ℝ))
+    (hF : IsFacet d (convexHull ℝ (↑(A.image (momentCurve d)) : Set (Fin d → ℝ))) F) :
+    ∃ Z ∈ (A.powersetCard d).filter (fun Z => GoodSign A Z), Φ d A Z = F := by
+  classical
+  obtain ⟨⟨ℓ, c, hℓ, hle, rfl⟩, hne, hrank⟩ := hF
+  set Z := A.filter (fun s => ℓ (momentCurve d s) = c) with hZdef
+  have hFsub : convexHull ℝ (↑(A.image (momentCurve d)) : Set (Fin d → ℝ)) ∩ {x | ℓ x = c} ⊆
+      convexHull ℝ (↑(Z.image (momentCurve d)) : Set (Fin d → ℝ)) :=
+    fun x hx => face_sub A ℓ c hle x hx.1 hx.2
+  have hZne : Z.Nonempty := by
+    obtain ⟨x, hx⟩ := hne
+    have := hFsub hx
+    by_contra h
+    rw [not_nonempty_iff_eq_empty] at h
+    rw [h] at this
+    simp at this
+  have hcardZ : d ≤ Z.card := by
+    have h1 : vectorSpan ℝ (convexHull ℝ (↑(A.image (momentCurve d)) : Set (Fin d → ℝ)) ∩
+        {x | ℓ x = c}) ≤ vectorSpan ℝ (↑(Z.image (momentCurve d)) : Set (Fin d → ℝ)) := by
+      have := vectorSpan_mono ℝ (hFsub.trans (convexHull_subset_affineSpan _))
+      exact this.trans_eq (direction_affineSpan ℝ _)
+    have h2 := Submodule.finrank_mono h1
+    have h3 := finrank_vectorSpan_image_finset_le ℝ (momentCurve d) Z (n := Z.card - 1)
+      (by have := hZne.card_pos; omega)
+    have := hZne.card_pos
     omega
-  have h := hpoly p hdeg
-  rw [sum_eq_single i0] at h
-  · have hne : p.eval (t i0) ≠ 0 := by
-      rw [hp, eval_prod, prod_ne_zero_iff]
-      intro j hj
-      simp only [eval_sub, eval_X, eval_C, sub_ne_zero]
-      intro h'
-      exact (ne_of_mem_erase hj) (Subtype.ext (ht h').symm)
-    exact (mul_eq_zero.1 h).resolve_right hne
-  · intro j _ hj
-    rw [hp, eval_prod, prod_eq_zero (mem_erase.2 ⟨hj, mem_univ j⟩)]
-    · ring
-    · simp
-  · intro h; exact absurd (mem_univ i0) h
-
-lemma finrank_hull {t : Fin n → ℝ} (ht : Function.Injective t) (T : Finset (Fin n))
-    (hT : T.card ≤ d + 1) (hne : T.Nonempty) :
-    Module.finrank ℝ (vectorSpan ℝ
-      (convexHull ℝ ((fun i => momentCurve d (t i)) '' (T : Set (Fin n))))) = T.card - 1 := by
-  rw [← direction_affineSpan, affineSpan_convexHull, direction_affineSpan, Set.image_eq_range]
-  exact (affInd ht T hT).finrank_vectorSpan (by simp; have := hne.card_pos; omega)
-
-lemma exists_notMem {S : Finset (Fin n)} (hn : d + 1 ≤ n) (hS : S.card = d) : ∃ j, j ∉ S := by
-  by_contra hall
-  push Not at hall
-  have : S = univ := eq_univ_of_forall hall
-  rw [this, card_univ, Fintype.card_fin] at hS
-  omega
-
-lemma gale_functional {t : Fin n → ℝ} (ht : Function.Injective t) {S : Finset (Fin n)}
-    (hS : S.card = d) (hg : Gale t S) {j0 : Fin n} (hj0 : j0 ∉ S) (hSne : S.Nonempty) :
-    ∃ (ℓ : (Fin d → ℝ) →ₗ[ℝ] ℝ) (c : ℝ), ℓ ≠ 0 ∧ (∀ i, ℓ (momentCurve d (t i)) ≤ c) ∧
-      ∀ i, (ℓ (momentCurve d (t i)) = c ↔ i ∈ S) := by
-  set pS : ℝ[X] := ∏ i ∈ S, (X - C (t i)) with hpS
-  have hev : ∀ s, pS.eval s = ∏ i ∈ S, (s - t i) := by
-    intro s; rw [hpS, eval_prod]; simp
-  have hdeg : pS.natDegree = d := by
-    rw [hpS, natDegree_prod_of_monic _ _ (fun j _ => monic_X_sub_C _)]
-    simp [hS]
-  set Q : ℝ[X] := C (-(∏ k ∈ S, (t j0 - t k))) * pS with hQ
-  have hQd : Q.natDegree ≤ d := (natDegree_C_mul_le _ _).trans hdeg.le
-  have key : ∀ i, ellQ Q (momentCurve d (t i)) - (-Q.coeff 0) =
-      -((∏ k ∈ S, (t j0 - t k)) * ∏ k ∈ S, (t i - t k)) := by
-    intro i
-    rw [ellQ_moment hQd, hQ, eval_mul, eval_C, hev]; ring
-  have hzero : ∀ i ∈ S, ∏ k ∈ S, (t i - t k) = 0 := fun i hi => prod_eq_zero hi (sub_self _)
-  have hle : ∀ i, ellQ Q (momentCurve d (t i)) ≤ -Q.coeff 0 := by
-    intro i
-    have := key i
-    by_cases hi : i ∈ S
-    · rw [hzero i hi, mul_zero, neg_zero] at this; linarith
-    · have := hg j0 hj0 i hi; linarith
-  have hiff : ∀ i, (ellQ Q (momentCurve d (t i)) = -Q.coeff 0 ↔ i ∈ S) := by
-    intro i
+  have hQ0 : Qp ℓ c ≠ 0 := Qp_ne_zero ℓ c hℓ
+  have hroots : Z.val ≤ (Qp ℓ c).roots := by
+    rw [Multiset.le_iff_subset Z.nodup]
+    intro z hz
+    rw [mem_roots hQ0, IsRoot, Qp_eval]
+    have := (mem_filter.1 (Finset.mem_def.2 hz)).2
+    linarith
+  have hcard1 := Multiset.card_le_card hroots
+  have hcard2 := card_roots' (Qp ℓ c)
+  have hdeg := Qp_natDegree ℓ c
+  have hZv : Multiset.card Z.val = Z.card := rfl
+  have hZd : Z.card = d := by omega
+  have hrootsEq : Z.val = (Qp ℓ c).roots := Multiset.eq_of_le_of_card_le hroots (by omega)
+  have hQM : Qp ℓ c = C (Qp ℓ c).leadingCoeff * M Z := by
+    have := C_leadingCoeff_mul_prod_multiset_X_sub_C (p := Qp ℓ c) (by rw [← hrootsEq]; omega)
+    rw [← hrootsEq] at this
+    exact this.symm
+  have ha : (Qp ℓ c).leadingCoeff ≠ 0 := leadingCoeff_ne_zero.2 hQ0
+  have hLQ : ∀ x, ℓ x - c = (Qp ℓ c).leadingCoeff * L d (M Z) x := by
+    intro x
+    rw [← Qp_L, ← L_C_mul, ← hQM]
+  have hMdeg : (M Z).natDegree ≤ d := by rw [M_natDegree, hZd]
+  have hevalQ : ∀ s, ℓ (momentCurve d s) - c = (Qp ℓ c).leadingCoeff * ∏ z ∈ Z, (s - z) := by
+    intro s
+    rw [hLQ, L_moment _ hMdeg, M_eval]
+  refine ⟨Z, mem_filter.2 ⟨mem_powersetCard.2 ⟨filter_subset _ _, hZd⟩, ?_⟩, ?_⟩
+  · have hneg : ∀ s ∈ A, s ∉ Z → (Qp ℓ c).leadingCoeff * ∏ z ∈ Z, (s - z) < 0 := by
+      intro s hs hsZ
+      rw [← hevalQ]
+      have h1 : ℓ (momentCurve d s) ≤ c := hle _ (mem_hull A s hs)
+      have h2 : ℓ (momentCurve d s) ≠ c := fun h => hsZ (mem_filter.2 ⟨hs, h⟩)
+      exact sub_neg.2 (lt_of_le_of_ne h1 h2)
+    rcases lt_or_gt_of_ne ha with h | h
+    · left
+      intro s hs hsZ
+      have := hneg s hs hsZ
+      by_contra hp
+      push Not at hp
+      nlinarith
+    · right
+      intro s hs hsZ
+      have := hneg s hs hsZ
+      by_contra hp
+      push Not at hp
+      nlinarith
+  · ext x
+    simp only [Φ, Set.mem_inter_iff, Set.mem_ofPred_eq]
+    apply and_congr_right
+    intro _
+    have := hLQ x
     constructor
     · intro h
-      by_contra hi
-      have h1 := key i
-      have h2 := hg j0 hj0 i hi
-      rw [h, sub_self] at h1
+      rw [h, mul_zero] at this
       linarith
-    · intro hi
-      have := key i
-      rw [hzero i hi, mul_zero, neg_zero] at this
-      linarith
-  refine ⟨ellQ Q, -Q.coeff 0, ?_, hle, hiff⟩
-  intro h
-  obtain ⟨s0, hs0⟩ := hSne
-  have h1 := (hiff s0).2 hs0
-  apply hj0
-  apply (hiff j0).1
-  simp only [h, LinearMap.zero_apply] at h1 ⊢
-  exact h1
+    · intro h
+      rw [h, sub_self] at this
+      exact (mul_eq_zero.1 this.symm).resolve_left ha
 
-lemma isFacet_of_gale (hd : 1 ≤ d) {t : Fin n → ℝ} (ht : Function.Injective t)
-    {S : Finset (Fin n)} (hS : S.card = d) (hg : Gale t S) {j0 : Fin n} (hj0 : j0 ∉ S) :
-    IsFacet d (cyclicPolytope d n t)
-      (convexHull ℝ ((fun i => momentCurve d (t i)) '' (S : Set (Fin n)))) := by
-  have hSne : S.Nonempty := card_pos.1 (by omega)
-  obtain ⟨ℓ, c, hℓ, hle, hiff⟩ := gale_functional ht hS hg hj0 hSne
-  refine ⟨⟨ℓ, c, hℓ, ?_, ?_⟩, ?_, ?_⟩
+lemma facet_backward (A : Finset ℝ) (hd : 1 ≤ d) (Z : Finset ℝ)
+    (hZ : Z ∈ (A.powersetCard d).filter (fun Z => GoodSign A Z)) :
+    IsFacet d (convexHull ℝ (↑(A.image (momentCurve d)) : Set (Fin d → ℝ))) (Φ d A Z) := by
+  classical
+  obtain ⟨hZA, hZd⟩ := mem_powersetCard.1 (mem_filter.1 hZ).1
+  have hgs := (mem_filter.1 hZ).2
+  obtain ⟨a, ha0, hneg⟩ : ∃ a : ℝ, a ≠ 0 ∧ ∀ s ∈ A, s ∉ Z → a * ∏ z ∈ Z, (s - z) < 0 := by
+    rcases hgs with h | h
+    · exact ⟨-1, by norm_num, fun s hs hsZ => by have := h s hs hsZ; linarith⟩
+    · exact ⟨1, by norm_num, fun s hs hsZ => by have := h s hs hsZ; linarith⟩
+  set Q := C a * M Z with hQ
+  let ℓ : (Fin d → ℝ) →ₗ[ℝ] ℝ := ∑ k : Fin d, Q.coeff (k.val + 1) • LinearMap.proj k
+  have hℓ : ∀ x, ℓ x = ∑ k : Fin d, Q.coeff (k.val + 1) * x k := by
+    intro x
+    simp [ℓ]
+  set c := -Q.coeff 0 with hc
+  have hLc : ∀ x, ℓ x - c = a * L d (M Z) x := by
+    intro x
+    rw [hℓ, ← L_C_mul]
+    simp only [L, hc, ← hQ]
+    ring
+  have hMdeg : (M Z).natDegree ≤ d := by rw [M_natDegree, hZd]
+  have hzero : ∀ z ∈ Z, L d (M Z) (momentCurve d z) = 0 := by
+    intro z hz
+    rw [L_moment _ hMdeg, M_eval, prod_eq_zero hz (sub_self z)]
+  have hℓne : ℓ ≠ 0 := by
+    intro h0
+    have := hℓ (fun j => if j = ⟨d - 1, by omega⟩ then 1 else 0)
+    rw [h0, LinearMap.zero_apply] at this
+    simp only [mul_ite, mul_one, mul_zero, Finset.sum_ite_eq', Finset.mem_univ, if_true] at this
+    rw [show d - 1 + 1 = d by omega, hQ, coeff_C_mul, ← hZd, ← M_natDegree,
+      (M_monic Z).coeff_natDegree, mul_one] at this
+    exact ha0 this.symm
+  refine ⟨⟨ℓ, c, hℓne, ?_, ?_⟩, ?_, ?_⟩
   · intro x hx
-    exact hull_sub_le ℓ c _ (by rintro _ ⟨i, rfl⟩; exact hle i) x hx
-  · rw [cyclicPolytope, face_eq _ ℓ c hle]
-    congr 2
-    ext i
-    simp [hiff]
-  · rw [convexHull_nonempty_iff]
-    exact (Finset.coe_nonempty.2 hSne).image _
-  · rw [finrank_hull ht S (by omega) hSne, hS]
-
-lemma gale_of_isFacet (hd : 1 ≤ d) {t : Fin n → ℝ} (ht : Function.Injective t)
-    {F : Set (Fin d → ℝ)} (hF : IsFacet d (cyclicPolytope d n t) F) :
-    ∃ S : Finset (Fin n), (S.card = d ∧ Gale t S) ∧
-      convexHull ℝ ((fun i => momentCurve d (t i)) '' (S : Set (Fin n))) = F := by
-  obtain ⟨⟨ℓ, c, hℓ, hle, rfl⟩, hne, hrank⟩ := hF
-  have hle' : ∀ i, ℓ (momentCurve d (t i)) ≤ c :=
-    fun i => hle _ (subset_convexHull ℝ _ ⟨i, rfl⟩)
-  set T := univ.filter (fun i => ℓ (momentCurve d (t i)) = c) with hTdef
-  have hface : cyclicPolytope d n t ∩ {x | ℓ x = c} =
-      convexHull ℝ ((fun i => momentCurve d (t i)) '' (T : Set (Fin n))) := by
-    rw [cyclicPolytope, face_eq _ ℓ c hle', hTdef, coe_filter]
-    simp
-  set Q := polyL ℓ - C c with hQ
-  have hQne : Q ≠ 0 := by
-    intro h
-    apply hℓ
-    apply LinearMap.ext; intro x
-    rw [ell_apply, LinearMap.zero_apply]
-    apply sum_eq_zero; intro k _
-    have := congrArg (fun p => p.coeff (k.val + 1)) h
-    simp only [hQ, coeff_sub, coeff_C, coeff_polyL, coeff_zero] at this
-    simp at this
-    rw [this, mul_zero]
-  have hQeval : ∀ s, Q.eval s = ℓ (momentCurve d s) - c := by
-    intro s; rw [hQ, eval_sub, eval_C, eval_polyL]
-  have hQdeg : Q.natDegree ≤ d :=
-    (natDegree_sub_le _ _).trans (max_le (natDegree_polyL ℓ) (by simp))
-  have hTle : T.card ≤ d := (card_le_of_roots hQne ht T (fun i hi => by
-    rw [hQeval, (mem_filter.1 hi).2, sub_self])).trans hQdeg
-  have hTne : T.Nonempty := by
-    rw [hface, convexHull_nonempty_iff, Set.image_nonempty] at hne
-    exact Finset.coe_nonempty.1 hne
-  have hTcard : T.card = d := by
-    rw [hface, finrank_hull ht T (by omega) hTne] at hrank
-    have := hTne.card_pos
-    omega
-  set pT : ℝ[X] := ∏ i ∈ T, (X - C (t i)) with hpT
-  have hmon : pT.Monic := monic_prod_of_monic _ _ (fun j _ => monic_X_sub_C _)
-  have hdegT : pT.natDegree = d := by
-    rw [hpT, natDegree_prod_of_monic _ _ (fun j _ => monic_X_sub_C _)]
-    simp [hTcard]
-  set R := Q - C (Q.coeff d) * pT with hR
-  have hR0 : R = 0 := by
-    by_contra hRne
-    have h1 : T.card ≤ R.natDegree := card_le_of_roots hRne ht T (fun i hi => by
-      rw [hR, eval_sub, eval_mul, eval_C, hpT, eval_prod, prod_eq_zero hi (by simp), hQeval,
-        (mem_filter.1 hi).2]
-      ring)
-    have h2 : R.natDegree ≤ d :=
-      (natDegree_sub_le _ _).trans (max_le hQdeg ((natDegree_C_mul_le _ _).trans hdegT.le))
-    have h3 : R.coeff d = 0 := by
-      rw [hR, coeff_sub, coeff_C_mul, ← hdegT, hmon.coeff_natDegree, mul_one, sub_self]
-    have h4 : R.natDegree < d := by
-      rcases lt_or_eq_of_le h2 with h | h
-      · exact h
-      · exfalso; apply hRne; rw [← leadingCoeff_eq_zero, leadingCoeff, h, h3]
-    omega
-  have hQfac : ∀ s, Q.eval s = Q.coeff d * ∏ i ∈ T, (s - t i) := by
-    intro s
-    have := congrArg (eval s) hR0
-    rw [hR, eval_sub, eval_mul, eval_C, eval_zero, sub_eq_zero, hpT, eval_prod] at this
-    rw [this]
-    simp
-  refine ⟨T, ⟨hTcard, ?_⟩, hface.symm⟩
-  intro j hj j' hj'
-  have hlt : ∀ i ∉ T, Q.eval (t i) < 0 := by
-    intro i hi
-    rw [hQeval]
-    have h1 := hle' i
-    have h2 : ℓ (momentCurve d (t i)) ≠ c := fun h => hi (mem_filter.2 ⟨mem_univ _, h⟩)
-    have := lt_of_le_of_ne h1 h2
-    linarith
-  have a := hlt j hj
-  have b := hlt j' hj'
-  rw [hQfac] at a b
-  nlinarith [mul_pos_of_neg_of_neg a b, sq_nonneg (Q.coeff d)]
-
-lemma hull_sub_of_gale (hn : d + 1 ≤ n) {t : Fin n → ℝ} (ht : Function.Injective t)
-    {A B : Finset (Fin n)} (hB : B.card = d ∧ Gale t B) (hBne : B.Nonempty)
-    (hAB : convexHull ℝ ((fun i => momentCurve d (t i)) '' (A : Set (Fin n))) =
-      convexHull ℝ ((fun i => momentCurve d (t i)) '' (B : Set (Fin n)))) : A ⊆ B := by
-  intro i hi
-  obtain ⟨j0, hj0⟩ := exists_notMem hn hB.1
-  obtain ⟨ℓ, c, -, -, hiff⟩ := gale_functional ht hB.1 hB.2 hj0 hBne
-  have hmem : momentCurve d (t i) ∈
-      convexHull ℝ ((fun i => momentCurve d (t i)) '' (B : Set (Fin n))) := by
-    rw [← hAB]; exact subset_convexHull ℝ _ ⟨i, hi, rfl⟩
-  have := hull_sub_eq ℓ c _ (by rintro _ ⟨k, hk, rfl⟩; exact (hiff k).2 hk) _ hmem
-  exact (hiff i).1 this
-
-theorem facets_count (d n : ℕ) (t : Fin n → ℝ) (hd : 1 ≤ d) (hn : d + 1 ≤ n)
-    (ht : Function.Injective t) :
-    {F : Set (Fin d → ℝ) | IsFacet d (cyclicPolytope d n t) F}.ncard = G n d 0 + G n d 1 := by
-  have hset : {F : Set (Fin d → ℝ) | IsFacet d (cyclicPolytope d n t) F} =
-      (fun S : Finset (Fin n) =>
-        convexHull ℝ ((fun i => momentCurve d (t i)) '' (S : Set (Fin n)))) ''
-        {S | S.card = d ∧ Gale t S} := by
-    ext F
-    simp only [Set.mem_ofPred_eq, Set.mem_image]
+    have hconv : Convex ℝ {x | ℓ x ≤ c} := convex_halfSpace_le ℓ.isLinear c
+    have hsub : (↑(A.image (momentCurve d)) : Set (Fin d → ℝ)) ⊆ {x | ℓ x ≤ c} := by
+      intro y hy
+      simp only [coe_image, Set.mem_image, mem_coe] at hy
+      obtain ⟨s, hs, rfl⟩ := hy
+      show ℓ (momentCurve d s) ≤ c
+      have := hLc (momentCurve d s)
+      rw [L_moment _ hMdeg, M_eval] at this
+      by_cases hsZ : s ∈ Z
+      · rw [prod_eq_zero hsZ (sub_self s), mul_zero] at this; linarith
+      · have := hneg s hs hsZ; linarith
+    exact convexHull_min hsub hconv hx
+  · ext x
+    simp only [Φ, Set.mem_inter_iff, Set.mem_ofPred_eq]
+    apply and_congr_right
+    intro _
+    have := hLc x
     constructor
-    · intro hF; exact gale_of_isFacet hd ht hF
-    · rintro ⟨S, hS, rfl⟩
-      obtain ⟨j0, hj0⟩ := exists_notMem hn hS.1
-      exact isFacet_of_gale hd ht hS.1 hS.2 hj0
-  rw [hset, Set.InjOn.ncard_image]
-  · rw [← card_gale ht (by omega), ← Set.ncard_coe_finset]
-    congr 1
-    ext S
-    simp
-  · intro S hS S' hS' h
-    have hS1 : S.card = d ∧ Gale t S := hS
-    have hS2 : S'.card = d ∧ Gale t S' := hS'
-    exact eq_of_subset_of_card_le
-      (hull_sub_of_gale hn ht hS2 (card_pos.1 (by omega)) h)
-      (by rw [hS1.1, hS2.1])
+    · intro h
+      rw [h, mul_zero] at this
+      linarith
+    · intro h
+      rw [h, sub_self] at this
+      exact (mul_eq_zero.1 this.symm).resolve_left ha0
+  · obtain ⟨z, hz⟩ := card_pos.1 (by omega : 0 < Z.card)
+    exact ⟨momentCurve d z, mem_hull A z (hZA hz), hzero z hz⟩
+  · apply le_antisymm
+    · have hker : vectorSpan ℝ (Φ d A Z) ≤ LinearMap.ker ℓ := by
+        rw [vectorSpan_def, Submodule.span_le]
+        rintro v ⟨x, hx, y, hy, rfl⟩
+        show ℓ (x -ᵥ y) = 0
+        rw [vsub_eq_sub, map_sub]
+        have h1 := hLc x
+        have h2 := hLc y
+        rw [hx.2, mul_zero] at h1
+        rw [hy.2, mul_zero] at h2
+        linarith
+      have hrk := LinearMap.finrank_range_add_finrank_ker ℓ
+      have hrange : Module.finrank ℝ (LinearMap.range ℓ) = 1 := by
+        apply le_antisymm
+        · exact (Submodule.finrank_le _).trans (by simp)
+        · rw [Nat.one_le_iff_ne_zero, Ne, Submodule.finrank_eq_zero, LinearMap.range_eq_bot]
+          exact hℓne
+      have := Submodule.finrank_mono hker
+      rw [Module.finrank_fin_fun] at hrk
+      omega
+    · have hai := affInd (d := d) Z (by omega)
+      have h1 := hai.finrank_vectorSpan (n := d - 1) (by simp [hZd]; omega)
+      rw [← h1]
+      apply Submodule.finrank_mono
+      apply vectorSpan_mono
+      rintro _ ⟨z, rfl⟩
+      exact ⟨mem_hull A z (hZA z.2), hzero z z.2⟩
 
-end geom
+lemma Φ_inj (A : Finset ℝ) :
+    Set.InjOn (Φ d A) ↑((A.powersetCard d).filter (fun Z => GoodSign A Z)) := by
+  intro Z1 h1 Z2 h2 h12
+  rw [mem_coe] at h1 h2
+  have key : ∀ Z ∈ (A.powersetCard d).filter (fun Z => GoodSign A Z), ∀ s ∈ A,
+      (s ∈ Z ↔ momentCurve d s ∈ Φ d A Z) := by
+    intro Z hZ s hs
+    have hZd := (mem_powersetCard.1 (mem_filter.1 hZ).1).2
+    simp only [Φ, Set.mem_inter_iff, Set.mem_ofPred_eq, mem_hull A s hs, true_and]
+    rw [L_moment _ (by rw [M_natDegree, hZd]), M_eval, prod_eq_zero_iff]
+    simp [sub_eq_zero]
+  have hZ1A := (mem_powersetCard.1 (mem_filter.1 h1).1).1
+  have hZ2A := (mem_powersetCard.1 (mem_filter.1 h2).1).1
+  ext s
+  constructor
+  · intro hs
+    have hsA := hZ1A hs
+    rw [key Z2 h2 s hsA, ← h12, ← key Z1 h1 s hsA]
+    exact hs
+  · intro hs
+    have hsA := hZ2A hs
+    rw [key Z1 h1 s hsA, h12, ← key Z2 h2 s hsA]
+    exact hs
 
-end OMA.P_mo_475234
+end geometry
 
-theorem OMA.solution : type_of% @OMA.S_mo_475234.main := by
+theorem final_count : ∀ (d n : ℕ) (t : Fin n → ℝ), 1 ≤ d → d + 1 ≤ n → Function.Injective t →
+    {F : Set (Fin d → ℝ) | IsFacet d (cyclicPolytope d n t) F}.ncard =
+      if Even d then (n - d / 2).choose (d / 2) + (n - d / 2 - 1).choose (d / 2 - 1)
+      else 2 * (n - d / 2 - 1).choose (d / 2) := by
   intro d n t hd hn ht
-  rw [OMA.P_mo_475234.facets_count d n t hd hn ht]
-  exact OMA.P_mo_475234.G_total hd hn
+  classical
+  set A := (Finset.univ : Finset (Fin n)).image t with hAdef
+  have hA : A.card = n := by
+    rw [hAdef, card_image_of_injective _ ht, card_univ, Fintype.card_fin]
+  have hP : cyclicPolytope d n t = convexHull ℝ (↑(A.image (momentCurve d)) : Set (Fin d → ℝ)) := by
+    unfold cyclicPolytope
+    congr 1
+    ext x
+    simp [A]
+  have hset : {F : Set (Fin d → ℝ) | IsFacet d (cyclicPolytope d n t) F} =
+      Φ d A '' ↑((A.powersetCard d).filter (fun Z => GoodSign A Z)) := by
+    rw [hP]
+    ext F
+    constructor
+    · intro hF
+      obtain ⟨Z, hZ, rfl⟩ := facet_forward A hd F hF
+      exact ⟨Z, hZ, rfl⟩
+    · rintro ⟨Z, hZ, rfl⟩
+      exact facet_backward A hd Z hZ
+  rw [hset, (Φ_inj A).ncard_image, Set.ncard_coe_finset, count_total A d hd (by omega), hA]
+
+end OMA.P475234
+
+theorem OMA.solution : type_of% @OMA.S_mo_475234.main := OMA.P475234.final_count

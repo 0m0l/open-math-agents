@@ -53,6 +53,14 @@ class ProofLenTest(unittest.TestCase):
         self.assertFalse(prooflen.shorter(100, 81))        # 19% but only 19 characters
         self.assertTrue(prooflen.shorter(100, 80))
 
+    def test_piped_upstream_proof_matches_file(self):
+        with tempfile.TemporaryDirectory() as d:
+            proof = Path(d) / "proof.lean"
+            proof.write_bytes("by -- comment\r\n  exact h₁\r\n".encode())
+            cmd = [sys.executable, "-I", str(ROOT / "tools/prooflen.py")]
+            expected = subprocess.check_output([*cmd, proof, proof])
+            self.assertEqual(subprocess.check_output([*cmd, "-", proof], input=proof.read_bytes()), expected)
+
     def test_cli(self):
         with tempfile.TemporaryDirectory() as d:
             old, new, same = (Path(d) / n for n in ("old.lean", "new.lean", "same.lean"))
