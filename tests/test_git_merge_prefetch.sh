@@ -3,6 +3,7 @@
 # transport latency, and private spool location are replaced.
 set -euo pipefail
 root=$(cd "$(dirname "$0")/.." && pwd)
+bash "$root/tests/test_git_merge_expired.sh"
 fixture=$(mktemp -d)
 fixture=$(cd "$fixture" && pwd -P)
 trap 'rm -rf -- "$fixture"' EXIT
