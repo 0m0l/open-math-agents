@@ -8,15 +8,13 @@ theorem OMA.solution :
   clear_value q
   have hFc : Continuous (fun w : ℝ × α => q (V w.2 w.1)) := hq.comp hV
   have hzc : ∀ t, Continuous (fun z => q (V z t)) := fun t =>
-    hFc.comp (Continuous.prodMk (continuous_const : Continuous fun _ : α => t) continuous_id)
+    hFc.comp (Continuous.prodMk continuous_const continuous_id)
   have htc : ∀ z, Continuous (fun t => q (V z t)) := fun z =>
-    hFc.comp (Continuous.prodMk continuous_id (continuous_const : Continuous fun _ : ℝ => z))
+    hFc.comp (Continuous.prodMk continuous_id continuous_const)
   obtain ⟨t0, ht0, z0, hz0, hR⟩ := hex
   have hne : K.Nonempty := ⟨z0, hz0⟩
-  have hbdd : ∀ t, BddAbove ((fun z => q (V z t)) '' K) := fun t =>
-    hK.bddAbove_image (hzc t).continuousOn
   have hle : ∀ t, ∀ z ∈ K, q (V z t) ≤ sSup ((fun z => q (V z t)) '' K) := fun t z hz =>
-    le_csSup (hbdd t) ⟨z, hz, rfl⟩
+    le_csSup (hK.bddAbove_image (hzc t).continuousOn) ⟨z, hz, rfl⟩
   refine ⟨fun t => sSup ((fun z => q (V z t)) '' K), ?_,
     (hK.continuous_sSup (f := fun t z => q (V z t)) hFc).continuousOn,
     fun t _ z hz => hle t z hz, fun t _ => ?_, ?_⟩
@@ -39,3 +37,4 @@ theorem OMA.solution :
           · have : max (t0 - ε / 2) (t0 / 2) < t0 := max_lt (by linarith) (by linarith)
             linarith
         exact (hball hd).le.trans (hle _ z0 hz0)
+

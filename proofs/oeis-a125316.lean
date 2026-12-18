@@ -108,40 +108,30 @@ private theorem shifted (m : ℕ) : (1) * (a (m+6) : ℚ) + (-6) * (a (m+5) : �
     Matrix.trace_smul, smul_eq_mul, Matrix.trace_zero, ← count_trace] at h
   linear_combination h
 
-private noncomputable def term (c : ℚ) (j : ℕ) : ℚ⟦X⟧ := C c * X ^ j
-
-private theorem coeff_mulTerm (s : ℚ⟦X⟧) (c : ℚ) (n j : ℕ) :
-    coeff n (s * term c j) = if j ≤ n then c * coeff (n-j) s else 0 := by
-  rw [term, ← mul_assoc, coeff_mul_X_pow', coeff_mul_C]
-  split_ifs <;> ring
-
-private theorem coeff_term (c : ℚ) (n j : ℕ) :
-    coeff n (term c j) = if n = j then c else 0 := coeff_C_mul_X_pow c j n
+private theorem recurrence (n : ℕ) (hn : 6 ≤ n) :
+    (a n : ℚ) = 6 * a (n - 1) - 3 * a (n - 2) - 8 * a (n - 3) + a (n - 4) + 2 * a (n - 5) := by
+  obtain ⟨m,rfl⟩ : ∃ m, n = m+6 := ⟨n-6, by omega⟩
+  change (a (m+6) : ℚ) = 6 * a (m+5) - 3 * a (m+4) - 8 * a (m+3) + a (m+2) + 2 * a (m+1)
+  linear_combination shifted m
 
 set_option maxRecDepth 15000 in
-private theorem generating : mk (fun n => (a n : ℚ)) * ((1 - X - X ^ 2) * (1 - 5 * X - X ^ 2 + 2 * X ^ 3)) = 1 - 3 * X ^ 2 - 16 * X ^ 3 + 3 * X ^ 4 + 8 * X ^ 5 := by
-  have hD : (((1 - X - X ^ 2) * (1 - 5 * X - X ^ 2 + 2 * X ^ 3)) : ℚ⟦X⟧) = term (1) 0 + term (-6) 1 + term (3) 2 + term (8) 3 + term (-1) 4 + term (-2) 5 := by simp only [term,map_neg,map_ofNat,map_one]; ring
-  have hN : (1 - 3 * X ^ 2 - 16 * X ^ 3 + 3 * X ^ 4 + 8 * X ^ 5 : ℚ⟦X⟧) = term (1) 0 + term (-3) 2 + term (-16) 3 + term (3) 4 + term (8) 5 := by simp only [term,map_neg,map_ofNat,map_one]; ring
-  rw [hD,hN]
+private theorem generating : mk (fun n => (a n : ℚ)) * ((1 - X - X ^ 2) * (1 - 5 * X - X ^ 2 + 2 * X ^ 3)) =
+    1 - 3 * X ^ 2 - 16 * X ^ 3 + 3 * X ^ 4 + 8 * X ^ 5 := by
+  let F := mk (fun n => (a n : ℚ))
+  have h : F * ((1 - X - X ^ 2) * (1 - 5 * X - X ^ 2 + 2 * X ^ 3)) =
+      F - 6 * (X ^ 1 * F) + 3 * (X ^ 2 * F) + 8 * (X ^ 3 * F) -
+        X ^ 4 * F - 2 * (X ^ 5 * F) := by ring
+  change F * _ = _
+  rw [h]
   ext n
-  simp only [mul_add,map_add,coeff_mulTerm,coeff_term,coeff_mk]
-  by_cases hn : n ≤ 5
-  · interval_cases n <;> simp only [a_zero,count_trace] <;> decide +kernel
-  · obtain ⟨m,rfl⟩ : ∃ m, n = m+6 := ⟨n-6, by omega⟩
-    simp only [Nat.zero_le, Nat.sub_zero, if_true, if_false,
-      show 1 ≤ m+6 by omega, show 2 ≤ m+6 by omega, show 3 ≤ m+6 by omega,
-      show 4 ≤ m+6 by omega, show 5 ≤ m+6 by omega, show m+6 ≠ 0 by omega,
-      show m+6 ≠ 2 by omega, show m+6 ≠ 3 by omega, show m+6 ≠ 4 by omega,
-      show m+6 ≠ 5 by omega, show m+6-1=m+5 by omega, show m+6-2=m+4 by omega,
-      show m+6-3=m+3 by omega, show m+6-4=m+2 by omega, show m+6-5=m+1 by omega]
-    linear_combination shifted m
+  simp only [map_add, map_sub, ← map_ofNat (C : ℚ →+* PowerSeries ℚ), coeff_C_mul,
+    coeff_X_pow_mul', coeff_X_pow, coeff_one, F, coeff_mk]
+  by_cases hn : 6 ≤ n
+  · simp (disch := omega) only [if_pos, if_neg, mul_zero, sub_zero, add_zero]
+    linarith [recurrence n hn]
+  · interval_cases n <;> simp only [a_zero, count_trace] <;> decide +kernel
 
 end OMA.CircularDigitWalks
 
-open OMA.S_oeis_a125316 in
-theorem OMA.solution : type_of% @OMA.S_oeis_a125316.main := by
-  refine ⟨OMA.CircularDigitWalks.generating, ?_⟩
-  intro n hn
-  obtain ⟨m, rfl⟩ : ∃ m, n = m+6 := ⟨n-6, by omega⟩
-  simp only [show m+6-1=m+5 by omega, show m+6-2=m+4 by omega, show m+6-3=m+3 by omega, show m+6-4=m+2 by omega, show m+6-5=m+1 by omega]
-  linear_combination OMA.CircularDigitWalks.shifted m
+theorem OMA.solution : type_of% @OMA.S_oeis_a125316.main :=
+  ⟨OMA.CircularDigitWalks.generating, OMA.CircularDigitWalks.recurrence⟩

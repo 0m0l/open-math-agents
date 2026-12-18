@@ -50,12 +50,8 @@ lemma prouhet (n : ℕ) : ∀ j < n, ∑ k ∈ range (2 ^ n), t k * (k : ℤ) ^ 
     have h2 : ∑ k ∈ range (2 ^ n), t (2 ^ n + k) * ((2 ^ n + k : ℕ) : ℤ) ^ j
         = - ∑ i ∈ range (j + 1), ((2 : ℤ) ^ n) ^ (j - i) * (j.choose i : ℤ) *
             ∑ k ∈ range (2 ^ n), t k * (k : ℤ) ^ i := by
-      have hr : (∑ i ∈ range (j + 1), ((2 : ℤ) ^ n) ^ (j - i) * (j.choose i : ℤ) *
-            ∑ k ∈ range (2 ^ n), t k * (k : ℤ) ^ i)
-          = ∑ k ∈ range (2 ^ n), ∑ i ∈ range (j + 1),
-            ((2 : ℤ) ^ n) ^ (j - i) * (j.choose i : ℤ) * (t k * (k : ℤ) ^ i) := by
-        rw [sum_comm]; simp_rw [mul_sum]
-      rw [hr, ← sum_neg_distrib]
+      simp_rw [mul_sum]
+      rw [sum_comm, ← sum_neg_distrib]
       apply sum_congr rfl
       intro k hk
       rw [t_shift n k (mem_range.mp hk)]

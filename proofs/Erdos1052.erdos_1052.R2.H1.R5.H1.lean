@@ -6,9 +6,8 @@ import OMAReductions.R_Erdos1052_erdos_1052_R2_H1_R5
 2-adic conservation and harmonic ceiling. From the balance equation
 ∏_{p^e ∥ n} (1 + p^e) = 2n, every odd prime power contributes a factor 2, so the number of odd
 prime factors is at most v₂(n) + 1 (Subbarao–Warren; the counting argument follows the lemma
-`card_odd_primeFactors_le` of @adammcarter's reduction Erdos1052.erdos_1052.R1). The odd primes
-split as simple primes, repeated primes ≡ 1 mod 4 and repeated primes ≡ 3 mod 4, which gives the
-count inequality, and four simple primes force v₂(n) ≥ 3. Dividing the balance equation by
+`card_odd_primeFactors_le` of @adammcarter's reduction Erdos1052.erdos_1052.R1). The three filters for simple primes and repeated primes congruent to 1 or 3 modulo 4
+are disjoint subsets of the odd primes, giving the count inequality, and four simple primes force v₂(n) ≥ 3. Dividing the balance equation by
 n = ∏ p^e gives ∏_{p | n} (1 + 1/p^e) = 2; the factors outside the repeated odd part are ≥ 1
 and one of them (a simple odd prime) is > 1, so the repeated part has product < 2, and
 1 + ∑ x ≤ ∏ (1 + x) gives the sum bound. The mod 4 law is the reduction's own lemma.
@@ -49,37 +48,18 @@ lemma card_odd_le {n : ℕ} (hn : Erdos1052.IsUnitaryPerfect n) :
   rw [Nat.factorization_def n Nat.prime_two]
   omega
 
-lemma card_split (n : ℕ) :
+lemma card_split_le (n : ℕ) :
     (n.primeFactors.filter (fun p => p ≠ 2 ∧ n.factorization p = 1)).card +
       (n.primeFactors.filter (fun p => p ≠ 2 ∧ n.factorization p ≠ 1 ∧ p % 4 = 1)).card +
-      (n.primeFactors.filter (fun p => p ≠ 2 ∧ n.factorization p ≠ 1 ∧ p % 4 = 3)).card =
+      (n.primeFactors.filter (fun p => p ≠ 2 ∧ n.factorization p ≠ 1 ∧ p % 4 = 3)).card ≤
       (n.primeFactors.filter (fun p => p ≠ 2)).card := by
-  set O := n.primeFactors.filter (fun p => p ≠ 2) with hO
-  have hA := Finset.card_filter_add_card_filter_not (s := O) (fun p => n.factorization p = 1)
-  set Q := O.filter (fun p => ¬ n.factorization p = 1) with hQ
-  have hB := Finset.card_filter_add_card_filter_not (s := Q) (fun p => p % 4 = 1)
-  have e1 : O.filter (fun p => n.factorization p = 1) =
-      n.primeFactors.filter (fun p => p ≠ 2 ∧ n.factorization p = 1) := by
-    ext p; simp only [hO, Finset.mem_filter]; tauto
-  have e2 : Q.filter (fun p => p % 4 = 1) =
-      n.primeFactors.filter (fun p => p ≠ 2 ∧ n.factorization p ≠ 1 ∧ p % 4 = 1) := by
-    ext p; simp only [hQ, hO, Finset.mem_filter]; tauto
-  have e3 : Q.filter (fun p => ¬ p % 4 = 1) =
-      n.primeFactors.filter (fun p => p ≠ 2 ∧ n.factorization p ≠ 1 ∧ p % 4 = 3) := by
-    ext p
-    simp only [hQ, hO, Finset.mem_filter]
-    constructor
-    · rintro ⟨⟨⟨hp, hp2⟩, hf⟩, h4⟩
-      have hodd : p % 2 = 1 := by
-        rcases (Nat.prime_of_mem_primeFactors hp).eq_two_or_odd with h | h
-        · exact absurd h hp2
-        · exact h
-      exact ⟨hp, hp2, hf, by omega⟩
-    · rintro ⟨hp, hp2, hf, h3⟩
-      exact ⟨⟨⟨hp, hp2⟩, hf⟩, by omega⟩
-  rw [e1] at hA
-  rw [e2, e3] at hB
-  omega
+  have count (P : ℕ → Prop) [DecidablePred P] :
+      (n.primeFactors.filter P).card = ∑ p ∈ n.primeFactors, if P p then 1 else 0 := by
+    simp
+  simp only [count, ← Finset.sum_add_distrib]
+  apply Finset.sum_le_sum
+  intro p _
+  split_ifs <;> omega
 
 lemma prod_all_eq_two {n : ℕ} (hn : Erdos1052.IsUnitaryPerfect n) :
     ∏ p ∈ n.primeFactors, (1 + (1 : ℚ) / (p ^ n.factorization p : ℚ)) = 2 := by
@@ -107,7 +87,7 @@ lemma prod_all_eq_two {n : ℕ} (hn : Erdos1052.IsUnitaryPerfect n) :
 theorem main_proof : OMA.R_Erdos1052_erdos_1052_R2_H1_R5.H1 := by
   intro n hn h4
   have hcard := card_odd_le hn
-  have hsplit := card_split n
+  have hsplit := card_split_le n
   set f : ℕ → ℚ := fun p => (1 + (1 : ℚ) / (p ^ n.factorization p : ℚ)) with hf
   have hall : ∏ p ∈ n.primeFactors, f p = 2 := prod_all_eq_two hn
   have hfac := Finset.prod_filter_mul_prod_filter_not n.primeFactors
@@ -116,33 +96,19 @@ theorem main_proof : OMA.R_Erdos1052_erdos_1052_R2_H1_R5.H1 := by
   set P := ∏ p ∈ n.primeFactors.filter (fun p => p ≠ 2 ∧ n.factorization p ≠ 1), f p with hP
   set C := ∏ p ∈ n.primeFactors.filter (fun p => ¬ (p ≠ 2 ∧ n.factorization p ≠ 1)), f p
     with hC
-  have hf1 : ∀ p, 1 ≤ f p := by
-    intro p
-    simp only [hf]
-    have : (0 : ℚ) ≤ 1 / ((p : ℚ) ^ n.factorization p) := by positivity
-    linarith
-  have hP0 : 0 ≤ P := Finset.prod_nonneg (fun p _ => le_trans zero_le_one (hf1 p))
-  -- a simple odd prime lies outside the repeated part and its factor is > 1
-  obtain ⟨p0, hp0⟩ : (n.primeFactors.filter (fun p => p ≠ 2 ∧ n.factorization p = 1)).Nonempty := by
-    rw [← Finset.card_pos]; omega
-  obtain ⟨hp0m, hp02, hp0f⟩ := Finset.mem_filter.mp hp0
-  have hp0C : p0 ∈ n.primeFactors.filter (fun p => ¬ (p ≠ 2 ∧ n.factorization p ≠ 1)) := by
-    rw [Finset.mem_filter]
-    exact ⟨hp0m, fun h => h.2 hp0f⟩
-  have hfp0 : 1 < f p0 := by
-    simp only [hf, hp0f, pow_one]
-    have : (0 : ℚ) < (p0 : ℚ) := by exact_mod_cast (Nat.prime_of_mem_primeFactors hp0m).pos
-    have : (0 : ℚ) < 1 / (p0 : ℚ) := by positivity
-    linarith
-  have hrest : 1 ≤ ∏ p ∈ (n.primeFactors.filter
-      (fun p => ¬ (p ≠ 2 ∧ n.factorization p ≠ 1))).erase p0, f p := by
-    have := Finset.prod_le_prod (s := (n.primeFactors.filter
-      (fun p => ¬ (p ≠ 2 ∧ n.factorization p ≠ 1))).erase p0) (f := fun _ => (1 : ℚ)) (g := f)
-      (fun _ _ => zero_le_one) (fun p _ => hf1 p)
-    simpa using this
+  obtain ⟨p, hp⟩ := Finset.card_pos.mp (show 0 <
+      (n.primeFactors.filter (fun p => p ≠ 2 ∧ n.factorization p = 1)).card by omega)
+  obtain ⟨hm, _, he⟩ := Finset.mem_filter.mp hp
+  have hc : (n.primeFactors.filter (fun p => ¬ (p ≠ 2 ∧ n.factorization p ≠ 1))).Nonempty :=
+    ⟨p, Finset.mem_filter.mpr ⟨hm, fun h => h.2 he⟩⟩
   have hC1 : 1 < C := by
-    rw [hC, ← Finset.mul_prod_erase _ _ hp0C]
-    nlinarith
+    rw [hC]
+    simpa using Finset.prod_lt_prod_of_nonempty (f := fun _ => (1 : ℚ)) (g := f)
+      (fun _ _ => zero_lt_one) (fun q hq => by
+        have hpos := (Nat.prime_of_mem_primeFactors (Finset.mem_filter.mp hq).1).pos
+        dsimp [f]
+        have : 0 < (1 : ℚ) / (q : ℚ)^n.factorization q := by positivity
+        linarith) hc
   have hPlt : P < 2 := by
     by_contra h
     have h' := not_lt.mp h

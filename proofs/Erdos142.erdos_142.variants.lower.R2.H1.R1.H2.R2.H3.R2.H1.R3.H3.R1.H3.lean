@@ -1,99 +1,82 @@
 import OMAReductions.R_Erdos142_erdos_142_variants_lower_R2_H1_R1_H2_R2_H3_R2_H1_R3_H3_R1
-import Mathlib
 
--- Step Erdos142.erdos_142.variants.lower.R2.H1.R1.H2.R2.H3.R2.H1.R3.H3.R1.H3: hypothesis H3 of reduction Erdos142.erdos_142.variants.lower.R2.H1.R1.H2.R2.H3.R2.H1.R3.H3.R1
--- Credit: @futurum-dev
-
-/-! Reduce modulo p > 2N. A progression of nonzero step in the image of S pulls back to an integer progression
-of S, because the sum of two elements of S stays below p (so x(i+2) + x(i) = 2 x(i+1) holds over the integers);
-if it is decreasing, reverse it.
-
-Source: the lemma below is adapted from cyclic_freiman_embed in the merged reduction file
-reductions/Erdos142.erdos_142.variants.lower.R2.H1.R3.lean of this repository. -/
-
-namespace OMA142Embed
-
-lemma cyclic_freiman_embed {k N p : ℕ} (hk : 3 ≤ k) (hp2N : 2 * N < p)
-    {S : Finset ℕ} (hS : S ⊆ Finset.Icc 1 N)
-    (hno : ¬ ∃ a d : ℕ, 0 < d ∧ ∀ i < k, a + i * d ∈ S) :
-    ¬ ∃ a d : ZMod p, d ≠ 0 ∧ ∀ i : ℕ, i < k →
-      a + (i : ZMod p) * d ∈ S.image (fun x : ℕ => (x : ZMod p)) := by
+open Finset in
+theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R2_H1_R1_H2_R2_H3_R2_H1_R3_H3_R1.H3 := by
   classical
-  have _hp : NeZero p := ⟨by omega⟩
-  rintro ⟨a, d, hd, hmem⟩
-  let x : ℕ → ℕ := fun i => if hi : i < k then (Finset.mem_image.mp (hmem i hi)).choose else 0
-  have hx_spec (i : ℕ) (hi : i < k) : x i ∈ S ∧ (x i : ZMod p) = a + (i : ZMod p) * d := by
-    simpa only [x, dif_pos hi] using (Finset.mem_image.mp (hmem i hi)).choose_spec
-  have hx_le (i : ℕ) (hi : i < k) : x i ≤ N := (Finset.mem_Icc.mp (hS (hx_spec i hi).1)).2
-  have hx01 : x 0 ≠ x 1 := by
-    intro heq
-    have h0 := (hx_spec 0 (by omega)).2
-    have h1 := (hx_spec 1 (by omega)).2
-    rw [heq] at h0
-    have hd0 : d = 0 := by
-      have hsub : a + (0 : ℕ) * d = a + (1 : ℕ) * d := h0.symm.trans h1
-      exact (by simpa using add_left_cancel hsub : 0 = d).symm
-    exact hd hd0
-  have hmid (i : ℕ) (hi2 : i + 1 + 1 < k) : x (i + 1 + 1) + x i = 2 * x (i + 1) := by
-    have h0 := (hx_spec i (by omega)).2
-    have h1 := (hx_spec (i + 1) (by omega)).2
-    have h2 := (hx_spec (i + 1 + 1) hi2).2
-    have hmod : ((x (i + 1 + 1) + x i : ℕ) : ZMod p) = ((2 * x (i + 1) : ℕ) : ZMod p) := by
+  intro k N p hk3 _ hNp S hS hfree
+  have : NeZero p := ⟨by omega⟩
+  rintro ⟨a, d, hd, hall⟩
+  have hex : ∀ i : ℕ, ∃ x : ℕ, i < k → (x ∈ S ∧ (x : ZMod p) = a + (i : ZMod p) * d) := by
+    intro i
+    by_cases hi : i < k
+    · obtain ⟨x, hx, hxe⟩ := mem_image.mp (hall i hi)
+      exact ⟨x, fun _ => ⟨hx, hxe⟩⟩
+    · exact ⟨0, fun h => absurd h hi⟩
+  choose x hx using hex
+  set δ : ℤ := (x 1 : ℤ) - x 0 with hδ
+  have hbound : ∀ i, i < k → 1 ≤ x i ∧ x i ≤ N := fun i hi => mem_Icc.mp (hS (hx i hi).1)
+  have hδd : ((δ : ℤ) : ZMod p) = d := by
+    rw [hδ]
+    push_cast
+    rw [(hx 1 (by omega)).2, (hx 0 (by omega)).2]
+    push_cast
+    ring
+  have hstep : ∀ i, i + 1 < k → (x (i + 1) : ℤ) - x i = δ := by
+    intro i hi
+    have h1 : ((((x (i + 1) : ℤ) - x i) - δ : ℤ) : ZMod p) = 0 := by
       push_cast
-      rw [h2, h0, h1]
+      rw [hδd, (hx (i + 1) hi).2, (hx i (by omega)).2]
       push_cast
       ring
-    have hltL : x (i + 1 + 1) + x i < p := by
-      have := hx_le (i + 1 + 1) hi2; have := hx_le i (by omega); omega
-    have hltR : 2 * x (i + 1) < p := by
-      have := hx_le (i + 1) (by omega); omega
-    have hv := congrArg ZMod.val hmod
-    rwa [ZMod.val_natCast_of_lt hltL, ZMod.val_natCast_of_lt hltR] at hv
-  rcases lt_or_gt_of_ne hx01 with hlt | hgt
-  · let δ := x 1 - x 0
-    have hstep : ∀ i, (i < k → x i = x 0 + i * δ) ∧
-        (i + 1 < k → x (i + 1) = x 0 + (i + 1) * δ) := by
-      intro i
-      induction i with
-      | zero =>
-        refine ⟨fun _ => by simp, fun _ => ?_⟩
-        simp [δ]
-        omega
-      | succ i ih =>
-        refine ⟨ih.2, fun hi2 => ?_⟩
-        have e0 := ih.1 (by omega)
-        have e1 := ih.2 (by omega)
-        have em := hmid i hi2
-        have hmul1 : (i + 1) * δ = i * δ + δ := Nat.succ_mul i δ
-        have hmul2 : (i + 1 + 1) * δ = (i + 1) * δ + δ := Nat.succ_mul (i + 1) δ
-        omega
-    exact hno ⟨x 0, δ, by omega, fun i hi => (hstep i).1 hi ▸ (hx_spec i hi).1⟩
-  · let δ := x 0 - x 1
-    have hstep : ∀ i, (i < k → x i + i * δ = x 0) ∧
-        (i + 1 < k → x (i + 1) + (i + 1) * δ = x 0) := by
-      intro i
-      induction i with
-      | zero =>
-        refine ⟨fun _ => by simp, fun _ => ?_⟩
-        simp [δ]
-        omega
-      | succ i ih =>
-        refine ⟨ih.2, fun hi2 => ?_⟩
-        have e0 := ih.1 (by omega)
-        have e1 := ih.2 (by omega)
-        have em := hmid i hi2
-        have hmul1 : (i + 1) * δ = i * δ + δ := Nat.succ_mul i δ
-        have hmul2 : (i + 1 + 1) * δ = (i + 1) * δ + δ := Nat.succ_mul (i + 1) δ
-        omega
-    refine hno ⟨x (k - 1), δ, by omega, fun j hj => ?_⟩
-    have elast := (hstep (k - 1)).1 (by omega)
-    have erev := (hstep (k - 1 - j)).1 (by omega)
-    have hsplit : j * δ + (k - 1 - j) * δ = (k - 1) * δ := by
-      rw [← Nat.add_mul, Nat.add_sub_of_le (by omega : j ≤ k - 1)]
-    have heq : x (k - 1) + j * δ = x (k - 1 - j) := by omega
-    exact heq ▸ (hx_spec (k - 1 - j) (by omega)).1
-
-end OMA142Embed
-
-theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R2_H1_R1_H2_R2_H3_R2_H1_R3_H3_R1.H3 :=
-  fun k N p hk _ hp S hS hno => OMA142Embed.cyclic_freiman_embed hk hp hS hno
+    rw [ZMod.intCast_zmod_eq_zero_iff_dvd] at h1
+    have := hbound (i + 1) hi
+    have := hbound i (by omega)
+    have := hbound 1 (by omega)
+    have := hbound 0 (by omega)
+    have h2 : |((x (i + 1) : ℤ) - x i) - δ| < (p : ℤ) := by
+      rw [abs_lt, hδ]
+      constructor <;> omega
+    have := Int.eq_zero_of_abs_lt_dvd h1 h2
+    linarith
+  have hlin : ∀ i, i < k → (x i : ℤ) = x 0 + i * δ := by
+    intro i
+    induction i with
+    | zero => intro _; simp
+    | succ i ih =>
+      intro hi
+      have := hstep i hi
+      have := ih (by omega)
+      push_cast
+      linarith
+  have hδ0 : δ ≠ 0 := by
+    intro h0
+    apply hd
+    rw [← hδd, h0]
+    simp
+  apply hfree
+  rcases lt_or_gt_of_ne hδ0 with hneg | hpos
+  · refine ⟨x (k - 1), (-δ).toNat, by omega, ?_⟩
+    intro i hi
+    have e : x (k - 1) + i * (-δ).toNat = x (k - 1 - i) := by
+      have h1 := hlin (k - 1) (by omega)
+      have h2 := hlin (k - 1 - i) (by omega)
+      have h3 : ((-δ).toNat : ℤ) = -δ := Int.toNat_of_nonneg (by omega)
+      have h4 : ((k - 1 - i : ℕ) : ℤ) = ((k - 1 : ℕ) : ℤ) - i := by omega
+      have : ((x (k - 1) + i * (-δ).toNat : ℕ) : ℤ) = (x (k - 1 - i) : ℤ) := by
+        push_cast
+        rw [h3, h1, h2, h4]
+        ring
+      exact_mod_cast this
+    rw [e]
+    exact (hx (k - 1 - i) (by omega)).1
+  · refine ⟨x 0, δ.toNat, by omega, ?_⟩
+    intro i hi
+    have e : x 0 + i * δ.toNat = x i := by
+      have h2 := hlin i hi
+      have h3 : (δ.toNat : ℤ) = δ := Int.toNat_of_nonneg (by omega)
+      have : ((x 0 + i * δ.toNat : ℕ) : ℤ) = (x i : ℤ) := by
+        push_cast
+        rw [h3, h2]
+      exact_mod_cast this
+    rw [e]
+    exact (hx i hi).1

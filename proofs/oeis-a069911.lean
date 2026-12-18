@@ -4,6 +4,8 @@ namespace OMA.P_oeis_a069911
 
 open OMA.S_oeis_a069911
 
+private noncomputable abbrev Xq : PowerSeries ℚ := PowerSeries.X
+
 -- Part 1: Truncated PowerSeries agreement utilities
 
 private def AgreeUpTo (N : ℕ) (F G : PowerSeries ℚ) : Prop :=
@@ -59,7 +61,7 @@ private lemma agree_cancel_unit {N : ℕ} {U F G : PowerSeries ℚ}
     exact add_left_cancel hmul
 
 private lemma coeff_zero_one_sub_X_pow {d : ℕ} (hd : 0 < d) :
-    PowerSeries.coeff 0 (1 - (PowerSeries.X : PowerSeries ℚ) ^ d) = 1 := by
+    PowerSeries.coeff 0 (1 - Xq ^ d) = 1 := by
   rw [map_sub, PowerSeries.coeff_one, PowerSeries.coeff_X_pow]
   have hne : (0 : ℕ) ≠ d := by omega
   simp [hne]
@@ -70,7 +72,7 @@ private lemma coeff_zero_mul (F G : PowerSeries ℚ) :
 
 private lemma coeff_zero_prod_one_sub {ι : Type*} (s : Finset ι) (f : ι → ℕ)
     (hf : ∀ i ∈ s, 0 < f i) :
-    PowerSeries.coeff 0 (∏ i ∈ s, (1 - (PowerSeries.X : PowerSeries ℚ) ^ f i)) = 1 := by
+    PowerSeries.coeff 0 (∏ i ∈ s, (1 - Xq ^ f i)) = 1 := by
   classical
   induction s using Finset.induction_on with
   | empty => simp
@@ -80,7 +82,7 @@ private lemma coeff_zero_prod_one_sub {ι : Type*} (s : Finset ι) (f : ι → �
       ih (fun i hi => hf i (Finset.mem_insert_of_mem hi)), one_mul]
 
 private lemma agree_one_sub_X_pow {N d : ℕ} (hd : N < d) :
-    AgreeUpTo N (1 - (PowerSeries.X : PowerSeries ℚ) ^ d) 1 := by
+    AgreeUpTo N (1 - Xq ^ d) 1 := by
   intro k hk
   rw [map_sub, PowerSeries.coeff_X_pow]
   have hne : k ≠ d := by omega
@@ -88,7 +90,7 @@ private lemma agree_one_sub_X_pow {N d : ℕ} (hd : N < d) :
 
 private lemma agree_prod_one_sub_high {ι : Type*} {N : ℕ} (s : Finset ι) (f : ι → ℕ)
     (hf : ∀ i ∈ s, N < f i) :
-    AgreeUpTo N (∏ i ∈ s, (1 - (PowerSeries.X : PowerSeries ℚ) ^ f i)) 1 := by
+    AgreeUpTo N (∏ i ∈ s, (1 - Xq ^ f i)) 1 := by
   classical
   induction s using Finset.induction_on with
   | empty => simpa using agree_refl 1
@@ -96,7 +98,7 @@ private lemma agree_prod_one_sub_high {ι : Type*} {N : ℕ} (s : Finset ι) (f 
     rw [Finset.prod_insert ha]
     have h1 := agree_one_sub_X_pow (hf a (Finset.mem_insert_self a t))
     have h2 := ih (fun i hi => hf i (Finset.mem_insert_of_mem hi))
-    have h3 := agree_mul_right (∏ i ∈ t, (1 - (PowerSeries.X : PowerSeries ℚ) ^ f i)) h1
+    have h3 := agree_mul_right (∏ i ∈ t, (1 - Xq ^ f i)) h1
     rw [one_mul] at h3
     exact agree_trans h3 h2
 
@@ -209,7 +211,7 @@ private lemma partCount_insert {k : ℕ} {T : Finset ℕ} (hk : 0 < k) (hkt : k 
       omega
 
 private lemma prod_one_sub_mul_partCount (S : Finset ℕ) (hS : ∀ i ∈ S, 0 < i) :
-    (∏ i ∈ S, (1 - (PowerSeries.X : PowerSeries ℚ) ^ i)) *
+    (∏ i ∈ S, (1 - Xq ^ i)) *
       PowerSeries.mk (fun m => (partCount S m : ℚ)) = 1 := by
   induction S using Finset.induction_on with
   | empty =>
@@ -220,8 +222,8 @@ private lemma prod_one_sub_mul_partCount (S : Finset ℕ) (hS : ∀ i ∈ S, 0 <
   | insert k T hkt ih =>
     have hk : 0 < k := hS k (Finset.mem_insert_self k T)
     have hT : ∀ i ∈ T, 0 < i := fun i hi => hS i (Finset.mem_insert_of_mem hi)
-    rw [Finset.prod_insert hkt, mul_comm (1 - (PowerSeries.X : PowerSeries ℚ) ^ k), mul_assoc]
-    have hstep : (1 - (PowerSeries.X : PowerSeries ℚ) ^ k) *
+    rw [Finset.prod_insert hkt, mul_comm (1 - Xq ^ k), mul_assoc]
+    have hstep : (1 - Xq ^ k) *
         PowerSeries.mk (fun m => (partCount (insert k T) m : ℚ)) =
         PowerSeries.mk (fun m => (partCount T m : ℚ)) := by
       ext m
@@ -255,7 +257,7 @@ private lemma restricted_eq_partCount (P : ℕ → Prop) [DecidablePred P] (M m 
 
 private lemma agree_prod_restricted (P : ℕ → Prop) [DecidablePred P] (M : ℕ) :
     AgreeUpTo M
-      ((∏ i ∈ (Finset.Icc 1 M).filter P, (1 - (PowerSeries.X : PowerSeries ℚ) ^ i)) *
+      ((∏ i ∈ (Finset.Icc 1 M).filter P, (1 - Xq ^ i)) *
         PowerSeries.mk (fun m => ((Nat.Partition.restricted m P).card : ℚ)))
       1 := by
   set S := (Finset.Icc 1 M).filter P
@@ -267,7 +269,7 @@ private lemma agree_prod_restricted (P : ℕ → Prop) [DecidablePred P] (M : �
       (PowerSeries.mk (fun m => (partCount S m : ℚ))) := by
     intro k hk
     rw [PowerSeries.coeff_mk, PowerSeries.coeff_mk, restricted_eq_partCount P M k hk]
-  have hmul := agree_mul_left (∏ i ∈ S, (1 - (PowerSeries.X : PowerSeries ℚ) ^ i)) hA
+  have hmul := agree_mul_left (∏ i ∈ S, (1 - Xq ^ i)) hA
   rw [prod_one_sub_mul_partCount S hS] at hmul
   exact hmul
 
@@ -620,20 +622,20 @@ private lemma Qprod_mul_Pmat_coeff (M j : ℕ) (hj : j ≤ 2 * M) :
 -- Formal specialization of finite JTP to PowerSeries ℚ
 
 private noncomputable def evalPow (a : ℕ) : QPoly →+* PowerSeries ℚ :=
-  Polynomial.eval₂RingHom (Int.castRingHom (PowerSeries ℚ)) ((PowerSeries.X : PowerSeries ℚ) ^ a)
+  Polynomial.eval₂RingHom (Int.castRingHom (PowerSeries ℚ)) (Xq ^ a)
 
-private lemma evalPow_qVar (a : ℕ) : evalPow a qVar = (PowerSeries.X : PowerSeries ℚ) ^ a := by
+private lemma evalPow_qVar (a : ℕ) : evalPow a qVar = Xq ^ a := by
   simp [evalPow, qVar]
 
 private lemma evalPow_one_sub (a d : ℕ) :
-    evalPow a (1 - qVar ^ d) = 1 - (PowerSeries.X : PowerSeries ℚ) ^ (a * d) := by
+    evalPow a (1 - qVar ^ d) = 1 - Xq ^ (a * d) := by
   rw [map_sub, map_one, map_pow, evalPow_qVar, ← pow_mul]
 
 private noncomputable def jtpProd (a b M : ℕ) : PowerSeries ℚ :=
   ∏ m ∈ Finset.Icc 1 M,
-    ((1 - (PowerSeries.X : PowerSeries ℚ) ^ (2 * a * m)) *
-      (1 + (PowerSeries.X : PowerSeries ℚ) ^ (2 * a * m - a - b)) *
-      (1 + (PowerSeries.X : PowerSeries ℚ) ^ (2 * a * m - a + b)))
+    ((1 - Xq ^ (2 * a * m)) *
+      (1 + Xq ^ (2 * a * m - a - b)) *
+      (1 + Xq ^ (2 * a * m - a + b)))
 
 private lemma jtp_coeff {a b N M d : ℕ} (hb : 0 < b) (hba : b < a)
     (hM : 2 * N + 2 ≤ M) (hd : d ≤ N) :
@@ -641,20 +643,20 @@ private lemma jtp_coeff {a b N M d : ℕ} (hb : 0 < b) (hba : b < a)
       ∑ k ∈ Finset.Icc (-(M : ℤ)) M,
         if (a : ℤ) * k ^ 2 + (b : ℤ) * k = (d : ℤ) then (1 : ℚ) else 0 := by
   let φ : Polynomial QPoly →+* PowerSeries ℚ :=
-    Polynomial.eval₂RingHom (evalPow a) ((PowerSeries.X : PowerSeries ℚ) ^ b)
-  have hX : φ ZVar = (PowerSeries.X : PowerSeries ℚ) ^ b := Polynomial.eval₂_X _ _
+    Polynomial.eval₂RingHom (evalPow a) (Xq ^ b)
+  have hX : φ ZVar = Xq ^ b := Polynomial.eval₂_X _ _
   have hLHS : φ (Polynomial.C (Qprod M) * Pmat M) =
-      (PowerSeries.X : PowerSeries ℚ) ^ (M * b) * jtpProd a b M := by
+      Xq ^ (M * b) * jtpProd a b M := by
     rw [map_mul, show φ (Polynomial.C (Qprod M)) = evalPow a (Qprod M) from Polynomial.eval₂_C _ _]
     unfold Qprod Pmat PmatA PmatB jtpProd
     rw [map_prod, map_mul, map_prod, map_prod]
     have hA : (∏ m ∈ Finset.Icc 1 M, φ (ZVar + Polynomial.C (qVar ^ (2 * m - 1)))) =
-        (PowerSeries.X : PowerSeries ℚ) ^ (M * b) *
-          ∏ m ∈ Finset.Icc 1 M, (1 + (PowerSeries.X : PowerSeries ℚ) ^ (2 * a * m - a - b)) := by
+        Xq ^ (M * b) *
+          ∏ m ∈ Finset.Icc 1 M, (1 + Xq ^ (2 * a * m - a - b)) := by
       have hterm : ∀ m ∈ Finset.Icc 1 M,
           φ (ZVar + Polynomial.C (qVar ^ (2 * m - 1))) =
-            (PowerSeries.X : PowerSeries ℚ) ^ b *
-              (1 + (PowerSeries.X : PowerSeries ℚ) ^ (2 * a * m - a - b)) := by
+            Xq ^ b *
+              (1 + Xq ^ (2 * a * m - a - b)) := by
         intro m hm
         have hm1 := (Finset.mem_Icc.mp hm).1
         rw [map_add, hX,
@@ -672,7 +674,7 @@ private lemma jtp_coeff {a b N M d : ℕ} (hb : 0 < b) (hba : b < a)
       have hcard : M + 1 - 1 = M := by omega
       rw [hcard, mul_comm b M]
     have hB : (∏ m ∈ Finset.Icc 1 M, φ (1 + Polynomial.C (qVar ^ (2 * m - 1)) * ZVar)) =
-        ∏ m ∈ Finset.Icc 1 M, (1 + (PowerSeries.X : PowerSeries ℚ) ^ (2 * a * m - a + b)) := by
+        ∏ m ∈ Finset.Icc 1 M, (1 + Xq ^ (2 * a * m - a + b)) := by
       refine Finset.prod_congr rfl fun m hm => ?_
       have hm1 := (Finset.mem_Icc.mp hm).1
       rw [map_add, map_one, map_mul, hX,
@@ -683,7 +685,7 @@ private lemma jtp_coeff {a b N M d : ℕ} (hb : 0 < b) (hba : b < a)
         rw [Nat.mul_sub_left_distrib, mul_one]; ring_nf
       rw [hexp]
     have hQ : (∏ i ∈ Finset.Icc 1 M, evalPow a (1 - qVar ^ (2 * i))) =
-        ∏ m ∈ Finset.Icc 1 M, (1 - (PowerSeries.X : PowerSeries ℚ) ^ (2 * a * m)) := by
+        ∏ m ∈ Finset.Icc 1 M, (1 - Xq ^ (2 * a * m)) := by
       refine Finset.prod_congr rfl fun m _ => ?_
       rw [evalPow_one_sub]
       congr 2; ring
@@ -692,7 +694,7 @@ private lemma jtp_coeff {a b N M d : ℕ} (hb : 0 < b) (hba : b < a)
     ring
   have hRHS : φ (Polynomial.C (Qprod M) * Pmat M) =
       ∑ j ∈ Finset.range (2 * M + 1),
-        evalPow a (Qprod M * (Pmat M).coeff j) * (PowerSeries.X : PowerSeries ℚ) ^ (j * b) := by
+        evalPow a (Qprod M * (Pmat M).coeff j) * Xq ^ (j * b) := by
     have hdeg : (Polynomial.C (Qprod M) * Pmat M).natDegree ≤ 2 * M :=
       le_trans (Polynomial.natDegree_C_mul_le _ _) (Pmat_deg_and_top M).1
     have hsum := Polynomial.as_sum_range' (Polynomial.C (Qprod M) * Pmat M) (2 * M + 1) (by omega)
@@ -702,7 +704,7 @@ private lemma jtp_coeff {a b N M d : ℕ} (hb : 0 < b) (hba : b < a)
     rw [← Polynomial.C_mul_X_pow_eq_monomial, map_mul, map_pow,
       show φ (Polynomial.C ((Polynomial.C (Qprod M) * Pmat M).coeff j)) =
         evalPow a ((Polynomial.C (Qprod M) * Pmat M).coeff j) from Polynomial.eval₂_C _ _,
-      show φ Polynomial.X = (PowerSeries.X : PowerSeries ℚ) ^ b from hX,
+      show φ Polynomial.X = Xq ^ b from hX,
       Polynomial.coeff_C_mul, ← pow_mul, mul_comm b j]
   have hcoeff := congrArg (PowerSeries.coeff (M * b + d)) (hLHS.symm.trans hRHS)
   rw [PowerSeries.coeff_X_pow_mul'] at hcoeff
@@ -711,7 +713,7 @@ private lemma jtp_coeff {a b N M d : ℕ} (hb : 0 < b) (hba : b < a)
   rw [hcoeff, map_sum]
   have hterm_val : ∀ j ∈ Finset.range (2 * M + 1),
       PowerSeries.coeff (M * b + d)
-        (evalPow a (Qprod M * (Pmat M).coeff j) * (PowerSeries.X : PowerSeries ℚ) ^ (j * b)) =
+        (evalPow a (Qprod M * (Pmat M).coeff j) * Xq ^ (j * b)) =
       if (a : ℤ) * ((j : ℤ) - (M : ℤ)) ^ 2 + (b : ℤ) * ((j : ℤ) - (M : ℤ)) = (d : ℤ)
       then 1 else 0 := by
     intro j hj
@@ -721,12 +723,12 @@ private lemma jtp_coeff {a b N M d : ℕ} (hb : 0 < b) (hba : b < a)
     rw [Qprod_mul_Pmat_coeff M j hjle]
     simp only [map_mul, map_pow, evalPow_qVar, ← pow_mul, map_prod, evalPow_one_sub]
     set P1 : PowerSeries ℚ :=
-      ∏ i ∈ Finset.Icc (M - r + 1) M, (1 - (PowerSeries.X : PowerSeries ℚ) ^ (a * (2 * i)))
+      ∏ i ∈ Finset.Icc (M - r + 1) M, (1 - Xq ^ (a * (2 * i)))
     set P2 : PowerSeries ℚ :=
-      ∏ i ∈ Finset.Icc (M + r + 1) (2 * M), (1 - (PowerSeries.X : PowerSeries ℚ) ^ (a * (2 * i)))
-    have hrew : (PowerSeries.X : PowerSeries ℚ) ^ (a * r ^ 2) * P1 * P2 *
-        (PowerSeries.X : PowerSeries ℚ) ^ (j * b) =
-        (PowerSeries.X : PowerSeries ℚ) ^ (a * r ^ 2 + j * b) * (P1 * P2) := by
+      ∏ i ∈ Finset.Icc (M + r + 1) (2 * M), (1 - Xq ^ (a * (2 * i)))
+    have hrew : Xq ^ (a * r ^ 2) * P1 * P2 *
+        Xq ^ (j * b) =
+        Xq ^ (a * r ^ 2 + j * b) * (P1 * P2) := by
       rw [pow_add]; ring
     rw [hrew, PowerSeries.coeff_X_pow_mul']
     have hquad_eq : ((a * r ^ 2 + j * b : ℕ) : ℤ) =
@@ -813,17 +815,17 @@ private noncomputable def Gser : PowerSeries ℚ :=
   PowerSeries.mk fun m => (a035457 m : ℚ)
 
 private noncomputable def E2prod (L : ℕ) : PowerSeries ℚ :=
-  ∏ m ∈ Finset.Icc 1 L, (1 - (PowerSeries.X : PowerSeries ℚ) ^ (2 * m))
+  ∏ m ∈ Finset.Icc 1 L, (1 - Xq ^ (2 * m))
 
 private noncomputable def FoddProd (L : ℕ) : PowerSeries ℚ :=
   ∏ m ∈ Finset.Icc 1 L,
-    ((1 + (PowerSeries.X : PowerSeries ℚ) ^ (4 * m - 3)) *
-      (1 + (PowerSeries.X : PowerSeries ℚ) ^ (4 * m - 1)))
+    ((1 + Xq ^ (4 * m - 3)) *
+      (1 + Xq ^ (4 * m - 1)))
 
 private lemma coeff_eval_neg_prod {ι : Type*} (s : Finset ι) (f : ι → ℕ) (k : ℕ) :
-    PowerSeries.coeff k (∏ i ∈ s, (1 + (PowerSeries.X : PowerSeries ℚ) ^ (2 * f i + 1))) =
+    PowerSeries.coeff k (∏ i ∈ s, (1 + Xq ^ (2 * f i + 1))) =
       (-1 : ℚ) ^ k *
-        PowerSeries.coeff k (∏ i ∈ s, (1 - (PowerSeries.X : PowerSeries ℚ) ^ (2 * f i + 1))) := by
+        PowerSeries.coeff k (∏ i ∈ s, (1 - Xq ^ (2 * f i + 1))) := by
   classical
   induction s using Finset.induction_on generalizing k with
   | empty =>
@@ -834,18 +836,18 @@ private lemma coeff_eval_neg_prod {ι : Type*} (s : Finset ι) (f : ι → ℕ) 
   | insert a t ha ih =>
     rw [Finset.prod_insert ha, Finset.prod_insert ha, PowerSeries.coeff_mul, PowerSeries.coeff_mul,
       Finset.Nat.sum_antidiagonal_eq_sum_range_succ
-        (fun x y => PowerSeries.coeff x (1 + (PowerSeries.X : PowerSeries ℚ) ^ (2 * f a + 1)) *
-          PowerSeries.coeff y (∏ i ∈ t, (1 + (PowerSeries.X : PowerSeries ℚ) ^ (2 * f i + 1)))),
+        (fun x y => PowerSeries.coeff x (1 + Xq ^ (2 * f a + 1)) *
+          PowerSeries.coeff y (∏ i ∈ t, (1 + Xq ^ (2 * f i + 1)))),
       Finset.Nat.sum_antidiagonal_eq_sum_range_succ
-        (fun x y => PowerSeries.coeff x (1 - (PowerSeries.X : PowerSeries ℚ) ^ (2 * f a + 1)) *
-          PowerSeries.coeff y (∏ i ∈ t, (1 - (PowerSeries.X : PowerSeries ℚ) ^ (2 * f i + 1)))),
+        (fun x y => PowerSeries.coeff x (1 - Xq ^ (2 * f a + 1)) *
+          PowerSeries.coeff y (∏ i ∈ t, (1 - Xq ^ (2 * f i + 1)))),
       Finset.mul_sum]
     refine Finset.sum_congr rfl fun u hu => ?_
     have hu' : u ≤ k := Nat.lt_succ_iff.mp (Finset.mem_range.mp hu)
     rw [ih (k - u)]
-    have h1 : PowerSeries.coeff u (1 + (PowerSeries.X : PowerSeries ℚ) ^ (2 * f a + 1)) =
+    have h1 : PowerSeries.coeff u (1 + Xq ^ (2 * f a + 1)) =
         (-1 : ℚ) ^ u *
-          PowerSeries.coeff u (1 - (PowerSeries.X : PowerSeries ℚ) ^ (2 * f a + 1)) := by
+          PowerSeries.coeff u (1 - Xq ^ (2 * f a + 1)) := by
       rw [map_add, map_sub, PowerSeries.coeff_one, PowerSeries.coeff_X_pow]
       by_cases h0 : u = 0
       · subst h0; simp
@@ -861,12 +863,12 @@ private lemma coeff_eval_neg_prod {ι : Type*} (s : Finset ι) (f : ι → ℕ) 
     ring
 
 private lemma coeff_subst_sq_prod {ι : Type*} (s : Finset ι) (f : ι → ℕ) (n : ℕ) :
-    PowerSeries.coeff (2 * n) (∏ i ∈ s, (1 - (PowerSeries.X : PowerSeries ℚ) ^ (2 * f i))) =
-      PowerSeries.coeff n (∏ i ∈ s, (1 - (PowerSeries.X : PowerSeries ℚ) ^ f i)) := by
+    PowerSeries.coeff (2 * n) (∏ i ∈ s, (1 - Xq ^ (2 * f i))) =
+      PowerSeries.coeff n (∏ i ∈ s, (1 - Xq ^ f i)) := by
   classical
   have hboth : ∀ m : ℕ,
-      PowerSeries.coeff m (∏ i ∈ s, (1 - (PowerSeries.X : PowerSeries ℚ) ^ (2 * f i))) =
-        if m % 2 = 0 then PowerSeries.coeff (m / 2) (∏ i ∈ s, (1 - (PowerSeries.X : PowerSeries ℚ) ^ f i))
+      PowerSeries.coeff m (∏ i ∈ s, (1 - Xq ^ (2 * f i))) =
+        if m % 2 = 0 then PowerSeries.coeff (m / 2) (∏ i ∈ s, (1 - Xq ^ f i))
         else 0 := by
     induction s using Finset.induction_on with
     | empty =>
@@ -900,7 +902,7 @@ private lemma coeff_subst_sq_prod {ι : Type*} (s : Finset ι) (f : ι → ℕ) 
   simpa using hboth (2 * n)
 
 private lemma prod_range_two_mul_eq_FoddProd (L : ℕ) :
-    (∏ k ∈ Finset.range (2 * L), (1 + (PowerSeries.X : PowerSeries ℚ) ^ (2 * k + 1))) =
+    (∏ k ∈ Finset.range (2 * L), (1 + Xq ^ (2 * k + 1))) =
       FoddProd L := by
   unfold FoddProd
   induction L with
@@ -931,15 +933,15 @@ private lemma neg_b_eq_coeff_FoddProd {N L n : ℕ} (hn : n ≤ N) (hL : N + 1 �
   have hinv_mul : Gser * Gser⁻¹ = 1 := PowerSeries.mul_inv_cancel Gser (by rw [hGc]; norm_num)
   set S4 := (Finset.Icc 1 (4 * N + 2)).filter (· % 4 = 2)
   have hGprod : AgreeUpTo (4 * N + 2)
-      ((∏ i ∈ S4, (1 - (PowerSeries.X : PowerSeries ℚ) ^ i)) * Gser) 1 :=
+      ((∏ i ∈ S4, (1 - Xq ^ i)) * Gser) 1 :=
     agree_prod_restricted (· % 4 = 2) (4 * N + 2)
   have hGinv_eq : AgreeUpTo (4 * N + 2) Gser⁻¹
-      (∏ i ∈ S4, (1 - (PowerSeries.X : PowerSeries ℚ) ^ i)) := by
+      (∏ i ∈ S4, (1 - Xq ^ i)) := by
     apply agree_cancel_unit hG0
     rw [hinv_mul, mul_comm Gser]
     exact agree_symm hGprod
-  have hS4_bij : (∏ i ∈ S4, (1 - (PowerSeries.X : PowerSeries ℚ) ^ i)) =
-      ∏ k ∈ Finset.range (N + 1), (1 - (PowerSeries.X : PowerSeries ℚ) ^ (4 * k + 2)) := by
+  have hS4_bij : (∏ i ∈ S4, (1 - Xq ^ i)) =
+      ∏ k ∈ Finset.range (N + 1), (1 - Xq ^ (4 * k + 2)) := by
     refine Finset.prod_bij (fun i _ => i / 4) ?_ ?_ ?_ ?_
     · intro i hi
       simp only [S4, Finset.mem_filter, Finset.mem_Icc] at hi
@@ -955,8 +957,8 @@ private lemma neg_b_eq_coeff_FoddProd {N L n : ℕ} (hn : n ≤ N) (hL : N + 1 �
       simp only [S4, Finset.mem_filter, Finset.mem_Icc] at hi
       congr 2; omega
   have hext : AgreeUpTo (4 * N + 2)
-      (∏ k ∈ Finset.range (2 * L), (1 - (PowerSeries.X : PowerSeries ℚ) ^ (4 * k + 2)))
-      (∏ k ∈ Finset.range (N + 1), (1 - (PowerSeries.X : PowerSeries ℚ) ^ (4 * k + 2))) := by
+      (∏ k ∈ Finset.range (2 * L), (1 - Xq ^ (4 * k + 2)))
+      (∏ k ∈ Finset.range (N + 1), (1 - Xq ^ (4 * k + 2))) := by
     have hsplit : Finset.range (2 * L) = Finset.range (N + 1) ∪ Finset.Ico (N + 1) (2 * L) := by
       ext x; simp only [Finset.mem_range, Finset.mem_union, Finset.mem_Ico]; omega
     have hdisj : Disjoint (Finset.range (N + 1)) (Finset.Ico (N + 1) (2 * L)) := by
@@ -967,28 +969,28 @@ private lemma neg_b_eq_coeff_FoddProd {N L n : ℕ} (hn : n ≤ N) (hL : N + 1 �
       (fun k => 4 * k + 2) (fun k hk => by
         have := (Finset.mem_Ico.mp hk).1; omega)
     have hmul := agree_mul_left
-      (∏ k ∈ Finset.range (N + 1), (1 - (PowerSeries.X : PowerSeries ℚ) ^ (4 * k + 2))) hhigh
+      (∏ k ∈ Finset.range (N + 1), (1 - Xq ^ (4 * k + 2))) hhigh
     rwa [mul_one] at hmul
   have hb_eq : b (4 * n + 3) =
       PowerSeries.coeff (4 * n + 2)
-        (∏ k ∈ Finset.range (2 * L), (1 - (PowerSeries.X : PowerSeries ℚ) ^ (4 * k + 2))) := by
+        (∏ k ∈ Finset.range (2 * L), (1 - Xq ^ (4 * k + 2))) := by
     unfold b
     have hsub : 4 * n + 3 - 1 = 4 * n + 2 := by omega
     rw [hsub]
     exact (agree_trans hGinv_eq (by rw [hS4_bij]; exact agree_symm hext)) (4 * n + 2) (by omega)
   have hsq : PowerSeries.coeff (4 * n + 2)
-      (∏ k ∈ Finset.range (2 * L), (1 - (PowerSeries.X : PowerSeries ℚ) ^ (4 * k + 2))) =
+      (∏ k ∈ Finset.range (2 * L), (1 - Xq ^ (4 * k + 2))) =
       PowerSeries.coeff (2 * n + 1)
-        (∏ k ∈ Finset.range (2 * L), (1 - (PowerSeries.X : PowerSeries ℚ) ^ (2 * k + 1))) := by
+        (∏ k ∈ Finset.range (2 * L), (1 - Xq ^ (2 * k + 1))) := by
     have h1 : 4 * n + 2 = 2 * (2 * n + 1) := by omega
-    have h2 : (∏ k ∈ Finset.range (2 * L), (1 - (PowerSeries.X : PowerSeries ℚ) ^ (4 * k + 2))) =
-        ∏ k ∈ Finset.range (2 * L), (1 - (PowerSeries.X : PowerSeries ℚ) ^ (2 * (2 * k + 1))) := by
+    have h2 : (∏ k ∈ Finset.range (2 * L), (1 - Xq ^ (4 * k + 2))) =
+        ∏ k ∈ Finset.range (2 * L), (1 - Xq ^ (2 * (2 * k + 1))) := by
       refine Finset.prod_congr rfl fun k _ => by congr 2; omega
     rw [h1, h2, coeff_subst_sq_prod]
   have hneg : PowerSeries.coeff (2 * n + 1)
-      (∏ k ∈ Finset.range (2 * L), (1 + (PowerSeries.X : PowerSeries ℚ) ^ (2 * k + 1))) =
+      (∏ k ∈ Finset.range (2 * L), (1 + Xq ^ (2 * k + 1))) =
       -PowerSeries.coeff (2 * n + 1)
-        (∏ k ∈ Finset.range (2 * L), (1 - (PowerSeries.X : PowerSeries ℚ) ^ (2 * k + 1))) := by
+        (∏ k ∈ Finset.range (2 * L), (1 - Xq ^ (2 * k + 1))) := by
     rw [coeff_eval_neg_prod (Finset.range (2 * L)) (fun k => k) (2 * n + 1)]
     rw [pow_succ, pow_mul]
     norm_num
@@ -1004,18 +1006,18 @@ private lemma coeff_E2_mul_Bodd {N K n : ℕ} (hK : N + 2 ≤ K) (hn : n ≤ N) 
   have hjtp2 := jtp_coeff (a := 4) (b := 3) (N := N) (M := 2 * K) (d := n)
     (by omega) (by omega) hM2 hn
   have hprod1 : jtpProd 2 1 (8 * K) =
-      (∏ m ∈ Finset.Icc 1 (8 * K), (1 - (PowerSeries.X : PowerSeries ℚ) ^ (4 * m))) *
+      (∏ m ∈ Finset.Icc 1 (8 * K), (1 - Xq ^ (4 * m))) *
         FoddProd (8 * K) := by
     unfold jtpProd FoddProd
     simp only [Finset.prod_mul_distrib]
-    have h1 : (∏ m ∈ Finset.Icc 1 (8 * K), (1 - (PowerSeries.X : PowerSeries ℚ) ^ (2 * 2 * m))) =
-        ∏ m ∈ Finset.Icc 1 (8 * K), (1 - (PowerSeries.X : PowerSeries ℚ) ^ (4 * m)) := by
+    have h1 : (∏ m ∈ Finset.Icc 1 (8 * K), (1 - Xq ^ (2 * 2 * m))) =
+        ∏ m ∈ Finset.Icc 1 (8 * K), (1 - Xq ^ (4 * m)) := by
       refine Finset.prod_congr rfl fun m _ => by congr 2
-    have h2 : (∏ m ∈ Finset.Icc 1 (8 * K), (1 + (PowerSeries.X : PowerSeries ℚ) ^ (2 * 2 * m - 2 - 1))) =
-        ∏ m ∈ Finset.Icc 1 (8 * K), (1 + (PowerSeries.X : PowerSeries ℚ) ^ (4 * m - 3)) := by
+    have h2 : (∏ m ∈ Finset.Icc 1 (8 * K), (1 + Xq ^ (2 * 2 * m - 2 - 1))) =
+        ∏ m ∈ Finset.Icc 1 (8 * K), (1 + Xq ^ (4 * m - 3)) := by
       refine Finset.prod_congr rfl fun m _ => by congr 2
-    have h3 : (∏ m ∈ Finset.Icc 1 (8 * K), (1 + (PowerSeries.X : PowerSeries ℚ) ^ (2 * 2 * m - 2 + 1))) =
-        ∏ m ∈ Finset.Icc 1 (8 * K), (1 + (PowerSeries.X : PowerSeries ℚ) ^ (4 * m - 1)) := by
+    have h3 : (∏ m ∈ Finset.Icc 1 (8 * K), (1 + Xq ^ (2 * 2 * m - 2 + 1))) =
+        ∏ m ∈ Finset.Icc 1 (8 * K), (1 + Xq ^ (4 * m - 1)) := by
       refine Finset.prod_congr rfl fun m hm => by
         have hm1 := (Finset.mem_Icc.mp hm).1; congr 2; omega
     rw [h1, h2, h3]; ring
@@ -1024,11 +1026,11 @@ private lemma coeff_E2_mul_Bodd {N K n : ℕ} (hK : N + 2 ≤ K) (hn : n ≤ N) 
     rw [hprod1, PowerSeries.coeff_mul, PowerSeries.coeff_mul]
     have hE2_even : ∀ t : ℕ,
         PowerSeries.coeff t
-          (∏ m ∈ Finset.Icc 1 (8 * K), (1 - (PowerSeries.X : PowerSeries ℚ) ^ (4 * m))) =
+          (∏ m ∈ Finset.Icc 1 (8 * K), (1 - Xq ^ (4 * m))) =
         if t % 2 = 0 then PowerSeries.coeff (t / 2) (E2prod (8 * K)) else 0 := by
       intro t
-      have h4 : (∏ m ∈ Finset.Icc 1 (8 * K), (1 - (PowerSeries.X : PowerSeries ℚ) ^ (4 * m))) =
-          ∏ m ∈ Finset.Icc 1 (8 * K), (1 - (PowerSeries.X : PowerSeries ℚ) ^ (2 * (2 * m))) := by
+      have h4 : (∏ m ∈ Finset.Icc 1 (8 * K), (1 - Xq ^ (4 * m))) =
+          ∏ m ∈ Finset.Icc 1 (8 * K), (1 - Xq ^ (2 * (2 * m))) := by
         refine Finset.prod_congr rfl fun m _ => by congr 2; omega
       rw [h4]
       by_cases hev : t % 2 = 0
@@ -1038,7 +1040,7 @@ private lemma coeff_E2_mul_Bodd {N K n : ℕ} (hK : N + 2 ≤ K) (hn : n ≤ N) 
         exact coeff_subst_sq_prod (Finset.Icc 1 (8 * K)) (fun m => 2 * m) (t / 2)
       · rw [if_neg hev]
         have hodd_zero : ∀ s : Finset ℕ, ∀ f : ℕ → ℕ, ∀ u : ℕ, u % 2 = 1 →
-            PowerSeries.coeff u (∏ i ∈ s, (1 - (PowerSeries.X : PowerSeries ℚ) ^ (2 * f i))) = 0 := by
+            PowerSeries.coeff u (∏ i ∈ s, (1 - Xq ^ (2 * f i))) = 0 := by
           intro s f
           induction s using Finset.induction_on with
           | empty =>
@@ -1059,17 +1061,17 @@ private lemma coeff_E2_mul_Bodd {N K n : ℕ} (hK : N + 2 ≤ K) (hn : n ≤ N) 
     have hsum_even :
         (∑ i ∈ Finset.range (2 * n + 2),
           PowerSeries.coeff i
-            (∏ m ∈ Finset.Icc 1 (8 * K), (1 - (PowerSeries.X : PowerSeries ℚ) ^ (4 * m))) *
+            (∏ m ∈ Finset.Icc 1 (8 * K), (1 - Xq ^ (4 * m))) *
           PowerSeries.coeff (2 * n + 1 - i) (FoddProd (8 * K))) =
         ∑ j ∈ Finset.range (n + 1),
           PowerSeries.coeff j (E2prod (8 * K)) * PowerSeries.coeff (n - j) Bodd := by
       have hfilt : (∑ i ∈ Finset.range (2 * n + 2),
           PowerSeries.coeff i
-            (∏ m ∈ Finset.Icc 1 (8 * K), (1 - (PowerSeries.X : PowerSeries ℚ) ^ (4 * m))) *
+            (∏ m ∈ Finset.Icc 1 (8 * K), (1 - Xq ^ (4 * m))) *
           PowerSeries.coeff (2 * n + 1 - i) (FoddProd (8 * K))) =
           ∑ i ∈ (Finset.range (2 * n + 2)).filter (fun i => i % 2 = 0),
             PowerSeries.coeff i
-              (∏ m ∈ Finset.Icc 1 (8 * K), (1 - (PowerSeries.X : PowerSeries ℚ) ^ (4 * m))) *
+              (∏ m ∈ Finset.Icc 1 (8 * K), (1 - Xq ^ (4 * m))) *
             PowerSeries.coeff (2 * n + 1 - i) (FoddProd (8 * K)) := by
         symm
         refine Finset.sum_subset (Finset.filter_subset _ _) fun i hi hni => ?_
@@ -1142,7 +1144,7 @@ private lemma coeff_E2_mul_Bodd {N K n : ℕ} (hK : N + 2 ≤ K) (hn : n ≤ N) 
 private lemma agree_PS_mul_jtp43 (N K : ℕ) (hK : N + 2 ≤ K) :
     AgreeUpTo N
       ((∏ i ∈ (Finset.Icc 1 (16 * K)).filter S16pred,
-          (1 - (PowerSeries.X : PowerSeries ℚ) ^ i)) *
+          (1 - Xq ^ i)) *
         jtpProd 4 3 (2 * K))
       (E2prod (8 * K)) := by
   set S16 := (Finset.Icc 1 (16 * K)).filter S16pred
@@ -1181,74 +1183,74 @@ private lemma agree_PS_mul_jtp43 (N K : ℕ) (hK : N + 2 ≤ K) :
       · refine ⟨⟨by omega, by omega⟩, ?_⟩; omega
       · refine ⟨⟨by omega, by omega⟩, ?_⟩; omega
       · exact ⟨⟨hx1, hx2⟩, by omega⟩
-  have hA1_prod : (∏ i ∈ A1, (1 - (PowerSeries.X : PowerSeries ℚ) ^ i)) =
-      ∏ m ∈ Finset.Icc 1 (2 * K), (1 - (PowerSeries.X : PowerSeries ℚ) ^ (8 * m - 7)) := by
+  have hA1_prod : (∏ i ∈ A1, (1 - Xq ^ i)) =
+      ∏ m ∈ Finset.Icc 1 (2 * K), (1 - Xq ^ (8 * m - 7)) := by
     rw [Finset.prod_image]
     intro m1 hm1 m2 hm2 heq
     dsimp only at heq
     simp only [Finset.mem_coe, Finset.mem_Icc] at hm1 hm2; omega
-  have hA7_prod : (∏ i ∈ A7, (1 - (PowerSeries.X : PowerSeries ℚ) ^ i)) =
-      ∏ m ∈ Finset.Icc 1 (2 * K), (1 - (PowerSeries.X : PowerSeries ℚ) ^ (8 * m - 1)) := by
+  have hA7_prod : (∏ i ∈ A7, (1 - Xq ^ i)) =
+      ∏ m ∈ Finset.Icc 1 (2 * K), (1 - Xq ^ (8 * m - 1)) := by
     rw [Finset.prod_image]
     intro m1 hm1 m2 hm2 heq
     dsimp only at heq
     simp only [Finset.mem_coe, Finset.mem_Icc] at hm1 hm2; omega
-  have hpair1 : (∏ m ∈ Finset.Icc 1 (2 * K), (1 - (PowerSeries.X : PowerSeries ℚ) ^ (8 * m - 7))) *
-      (∏ m ∈ Finset.Icc 1 (2 * K), (1 + (PowerSeries.X : PowerSeries ℚ) ^ (8 * m - 7))) =
-      ∏ m ∈ Finset.Icc 1 (2 * K), (1 - (PowerSeries.X : PowerSeries ℚ) ^ (16 * m - 14)) := by
+  have hpair1 : (∏ m ∈ Finset.Icc 1 (2 * K), (1 - Xq ^ (8 * m - 7))) *
+      (∏ m ∈ Finset.Icc 1 (2 * K), (1 + Xq ^ (8 * m - 7))) =
+      ∏ m ∈ Finset.Icc 1 (2 * K), (1 - Xq ^ (16 * m - 14)) := by
     rw [← Finset.prod_mul_distrib]
     refine Finset.prod_congr rfl fun m hm => ?_
     have hm1 := (Finset.mem_Icc.mp hm).1
-    have hsq : ((PowerSeries.X : PowerSeries ℚ) ^ (8 * m - 7)) ^ 2 =
-        (PowerSeries.X : PowerSeries ℚ) ^ (16 * m - 14) := by
+    have hsq : (Xq ^ (8 * m - 7)) ^ 2 =
+        Xq ^ (16 * m - 14) := by
       rw [← pow_mul]; congr 1; omega
     linear_combination -hsq
-  have hpair7 : (∏ m ∈ Finset.Icc 1 (2 * K), (1 - (PowerSeries.X : PowerSeries ℚ) ^ (8 * m - 1))) *
-      (∏ m ∈ Finset.Icc 1 (2 * K), (1 + (PowerSeries.X : PowerSeries ℚ) ^ (8 * m - 1))) =
-      ∏ m ∈ Finset.Icc 1 (2 * K), (1 - (PowerSeries.X : PowerSeries ℚ) ^ (16 * m - 2)) := by
+  have hpair7 : (∏ m ∈ Finset.Icc 1 (2 * K), (1 - Xq ^ (8 * m - 1))) *
+      (∏ m ∈ Finset.Icc 1 (2 * K), (1 + Xq ^ (8 * m - 1))) =
+      ∏ m ∈ Finset.Icc 1 (2 * K), (1 - Xq ^ (16 * m - 2)) := by
     rw [← Finset.prod_mul_distrib]
     refine Finset.prod_congr rfl fun m hm => ?_
     have hm1 := (Finset.mem_Icc.mp hm).1
-    have hsq : ((PowerSeries.X : PowerSeries ℚ) ^ (8 * m - 1)) ^ 2 =
-        (PowerSeries.X : PowerSeries ℚ) ^ (16 * m - 2) := by
+    have hsq : (Xq ^ (8 * m - 1)) ^ 2 =
+        Xq ^ (16 * m - 2) := by
       rw [← pow_mul]; congr 1; omega
     linear_combination -hsq
   have hjtp_rew : jtpProd 4 3 (2 * K) =
-      (∏ m ∈ Finset.Icc 1 (2 * K), (1 - (PowerSeries.X : PowerSeries ℚ) ^ (8 * m))) *
-      (∏ m ∈ Finset.Icc 1 (2 * K), (1 + (PowerSeries.X : PowerSeries ℚ) ^ (8 * m - 7))) *
-      (∏ m ∈ Finset.Icc 1 (2 * K), (1 + (PowerSeries.X : PowerSeries ℚ) ^ (8 * m - 1))) := by
+      (∏ m ∈ Finset.Icc 1 (2 * K), (1 - Xq ^ (8 * m))) *
+      (∏ m ∈ Finset.Icc 1 (2 * K), (1 + Xq ^ (8 * m - 7))) *
+      (∏ m ∈ Finset.Icc 1 (2 * K), (1 + Xq ^ (8 * m - 1))) := by
     unfold jtpProd
     simp only [Finset.prod_mul_distrib]
-    have h1 : (∏ m ∈ Finset.Icc 1 (2 * K), (1 - (PowerSeries.X : PowerSeries ℚ) ^ (2 * 4 * m))) =
-        ∏ m ∈ Finset.Icc 1 (2 * K), (1 - (PowerSeries.X : PowerSeries ℚ) ^ (8 * m)) := by
+    have h1 : (∏ m ∈ Finset.Icc 1 (2 * K), (1 - Xq ^ (2 * 4 * m))) =
+        ∏ m ∈ Finset.Icc 1 (2 * K), (1 - Xq ^ (8 * m)) := by
       refine Finset.prod_congr rfl fun m _ => by congr 2
-    have h2 : (∏ m ∈ Finset.Icc 1 (2 * K), (1 + (PowerSeries.X : PowerSeries ℚ) ^ (2 * 4 * m - 4 - 3))) =
-        ∏ m ∈ Finset.Icc 1 (2 * K), (1 + (PowerSeries.X : PowerSeries ℚ) ^ (8 * m - 7)) := by
+    have h2 : (∏ m ∈ Finset.Icc 1 (2 * K), (1 + Xq ^ (2 * 4 * m - 4 - 3))) =
+        ∏ m ∈ Finset.Icc 1 (2 * K), (1 + Xq ^ (8 * m - 7)) := by
       refine Finset.prod_congr rfl fun m _ => by congr 2
-    have h3 : (∏ m ∈ Finset.Icc 1 (2 * K), (1 + (PowerSeries.X : PowerSeries ℚ) ^ (2 * 4 * m - 4 + 3))) =
-        ∏ m ∈ Finset.Icc 1 (2 * K), (1 + (PowerSeries.X : PowerSeries ℚ) ^ (8 * m - 1)) := by
+    have h3 : (∏ m ∈ Finset.Icc 1 (2 * K), (1 + Xq ^ (2 * 4 * m - 4 + 3))) =
+        ∏ m ∈ Finset.Icc 1 (2 * K), (1 + Xq ^ (8 * m - 1)) := by
       refine Finset.prod_congr rfl fun m hm => by
         have hm1 := (Finset.mem_Icc.mp hm).1; congr 2; omega
     rw [h1, h2, h3]
   have hprod_eq :
-      (∏ i ∈ S16, (1 - (PowerSeries.X : PowerSeries ℚ) ^ i)) * jtpProd 4 3 (2 * K) =
-      (∏ m ∈ Finset.Icc 1 (2 * K), (1 - (PowerSeries.X : PowerSeries ℚ) ^ (16 * m - 14))) *
-      (∏ m ∈ Finset.Icc 1 (2 * K), (1 - (PowerSeries.X : PowerSeries ℚ) ^ (16 * m - 2))) *
-      (∏ m ∈ Finset.Icc 1 (2 * K), (1 - (PowerSeries.X : PowerSeries ℚ) ^ (8 * m))) *
-      (∏ i ∈ AE, (1 - (PowerSeries.X : PowerSeries ℚ) ^ i)) := by
+      (∏ i ∈ S16, (1 - Xq ^ i)) * jtpProd 4 3 (2 * K) =
+      (∏ m ∈ Finset.Icc 1 (2 * K), (1 - Xq ^ (16 * m - 14))) *
+      (∏ m ∈ Finset.Icc 1 (2 * K), (1 - Xq ^ (16 * m - 2))) *
+      (∏ m ∈ Finset.Icc 1 (2 * K), (1 - Xq ^ (8 * m))) *
+      (∏ i ∈ AE, (1 - Xq ^ i)) := by
     rw [hS16_eq, Finset.prod_union hdisj1E, Finset.prod_union hdisj17, hA1_prod, hA7_prod, hjtp_rew]
-    calc (∏ m ∈ Finset.Icc 1 (2 * K), (1 - (PowerSeries.X : PowerSeries ℚ) ^ (8 * m - 7))) *
-          (∏ m ∈ Finset.Icc 1 (2 * K), (1 - (PowerSeries.X : PowerSeries ℚ) ^ (8 * m - 1))) *
-          (∏ i ∈ AE, (1 - (PowerSeries.X : PowerSeries ℚ) ^ i)) *
-          ((∏ m ∈ Finset.Icc 1 (2 * K), (1 - (PowerSeries.X : PowerSeries ℚ) ^ (8 * m))) *
-           (∏ m ∈ Finset.Icc 1 (2 * K), (1 + (PowerSeries.X : PowerSeries ℚ) ^ (8 * m - 7))) *
-           (∏ m ∈ Finset.Icc 1 (2 * K), (1 + (PowerSeries.X : PowerSeries ℚ) ^ (8 * m - 1))))
-        = ((∏ m ∈ Finset.Icc 1 (2 * K), (1 - (PowerSeries.X : PowerSeries ℚ) ^ (8 * m - 7))) *
-            (∏ m ∈ Finset.Icc 1 (2 * K), (1 + (PowerSeries.X : PowerSeries ℚ) ^ (8 * m - 7)))) *
-          ((∏ m ∈ Finset.Icc 1 (2 * K), (1 - (PowerSeries.X : PowerSeries ℚ) ^ (8 * m - 1))) *
-            (∏ m ∈ Finset.Icc 1 (2 * K), (1 + (PowerSeries.X : PowerSeries ℚ) ^ (8 * m - 1)))) *
-          (∏ m ∈ Finset.Icc 1 (2 * K), (1 - (PowerSeries.X : PowerSeries ℚ) ^ (8 * m))) *
-          (∏ i ∈ AE, (1 - (PowerSeries.X : PowerSeries ℚ) ^ i)) := by ring
+    calc (∏ m ∈ Finset.Icc 1 (2 * K), (1 - Xq ^ (8 * m - 7))) *
+          (∏ m ∈ Finset.Icc 1 (2 * K), (1 - Xq ^ (8 * m - 1))) *
+          (∏ i ∈ AE, (1 - Xq ^ i)) *
+          ((∏ m ∈ Finset.Icc 1 (2 * K), (1 - Xq ^ (8 * m))) *
+           (∏ m ∈ Finset.Icc 1 (2 * K), (1 + Xq ^ (8 * m - 7))) *
+           (∏ m ∈ Finset.Icc 1 (2 * K), (1 + Xq ^ (8 * m - 1))))
+        = ((∏ m ∈ Finset.Icc 1 (2 * K), (1 - Xq ^ (8 * m - 7))) *
+            (∏ m ∈ Finset.Icc 1 (2 * K), (1 + Xq ^ (8 * m - 7)))) *
+          ((∏ m ∈ Finset.Icc 1 (2 * K), (1 - Xq ^ (8 * m - 1))) *
+            (∏ m ∈ Finset.Icc 1 (2 * K), (1 + Xq ^ (8 * m - 1)))) *
+          (∏ m ∈ Finset.Icc 1 (2 * K), (1 - Xq ^ (8 * m))) *
+          (∏ i ∈ AE, (1 - Xq ^ i)) := by ring
       _ = _ := by rw [hpair1, hpair7]
   -- Split Icc 1 (2*K) into Icc 1 K (low) and Icc (K+1) (2*K) (high, degrees > 16*K > N)
   have hsplitK : Finset.Icc 1 (2 * K) = Finset.Icc 1 K ∪ Finset.Icc (K + 1) (2 * K) := by
@@ -1257,48 +1259,48 @@ private lemma agree_PS_mul_jtp43 (N K : ℕ) (hK : N + 2 ≤ K) :
     rw [Finset.disjoint_left]; intro x h1 h2
     simp only [Finset.mem_Icc] at h1 h2; omega
   have hlow1 : AgreeUpTo N
-      (∏ m ∈ Finset.Icc 1 (2 * K), (1 - (PowerSeries.X : PowerSeries ℚ) ^ (16 * m - 14)))
-      (∏ m ∈ Finset.Icc 1 K, (1 - (PowerSeries.X : PowerSeries ℚ) ^ (16 * m - 14))) := by
+      (∏ m ∈ Finset.Icc 1 (2 * K), (1 - Xq ^ (16 * m - 14)))
+      (∏ m ∈ Finset.Icc 1 K, (1 - Xq ^ (16 * m - 14))) := by
     rw [hsplitK, Finset.prod_union hdisjK]
     have hh := agree_prod_one_sub_high (N := N) (Finset.Icc (K + 1) (2 * K)) (fun m => 16 * m - 14)
       (fun m hm => by have := (Finset.mem_Icc.mp hm).1; omega)
     have hmul := agree_mul_left
-      (∏ m ∈ Finset.Icc 1 K, (1 - (PowerSeries.X : PowerSeries ℚ) ^ (16 * m - 14))) hh
+      (∏ m ∈ Finset.Icc 1 K, (1 - Xq ^ (16 * m - 14))) hh
     rwa [mul_one] at hmul
   have hlow7 : AgreeUpTo N
-      (∏ m ∈ Finset.Icc 1 (2 * K), (1 - (PowerSeries.X : PowerSeries ℚ) ^ (16 * m - 2)))
-      (∏ m ∈ Finset.Icc 1 K, (1 - (PowerSeries.X : PowerSeries ℚ) ^ (16 * m - 2))) := by
+      (∏ m ∈ Finset.Icc 1 (2 * K), (1 - Xq ^ (16 * m - 2)))
+      (∏ m ∈ Finset.Icc 1 K, (1 - Xq ^ (16 * m - 2))) := by
     rw [hsplitK, Finset.prod_union hdisjK]
     have hh := agree_prod_one_sub_high (N := N) (Finset.Icc (K + 1) (2 * K)) (fun m => 16 * m - 2)
       (fun m hm => by have := (Finset.mem_Icc.mp hm).1; omega)
     have hmul := agree_mul_left
-      (∏ m ∈ Finset.Icc 1 K, (1 - (PowerSeries.X : PowerSeries ℚ) ^ (16 * m - 2))) hh
+      (∏ m ∈ Finset.Icc 1 K, (1 - Xq ^ (16 * m - 2))) hh
     rwa [mul_one] at hmul
   -- Combine the four disjoint sets of even numbers in [1, 16*K]
   have hE2_eq :
-      (∏ m ∈ Finset.Icc 1 K, (1 - (PowerSeries.X : PowerSeries ℚ) ^ (16 * m - 14))) *
-      (∏ m ∈ Finset.Icc 1 K, (1 - (PowerSeries.X : PowerSeries ℚ) ^ (16 * m - 2))) *
-      (∏ m ∈ Finset.Icc 1 (2 * K), (1 - (PowerSeries.X : PowerSeries ℚ) ^ (8 * m))) *
-      (∏ i ∈ AE, (1 - (PowerSeries.X : PowerSeries ℚ) ^ i)) =
+      (∏ m ∈ Finset.Icc 1 K, (1 - Xq ^ (16 * m - 14))) *
+      (∏ m ∈ Finset.Icc 1 K, (1 - Xq ^ (16 * m - 2))) *
+      (∏ m ∈ Finset.Icc 1 (2 * K), (1 - Xq ^ (8 * m))) *
+      (∏ i ∈ AE, (1 - Xq ^ i)) =
       E2prod (8 * K) := by
     set B2 := (Finset.Icc 1 K).image (fun m => 16 * m - 14)
     set B14 := (Finset.Icc 1 K).image (fun m => 16 * m - 2)
     set B8 := (Finset.Icc 1 (2 * K)).image (fun m => 8 * m)
     set EV := (Finset.Icc 1 (8 * K)).image (fun m => 2 * m)
-    have hB2 : (∏ m ∈ Finset.Icc 1 K, (1 - (PowerSeries.X : PowerSeries ℚ) ^ (16 * m - 14))) =
-        ∏ i ∈ B2, (1 - (PowerSeries.X : PowerSeries ℚ) ^ i) := by
+    have hB2 : (∏ m ∈ Finset.Icc 1 K, (1 - Xq ^ (16 * m - 14))) =
+        ∏ i ∈ B2, (1 - Xq ^ i) := by
       rw [Finset.prod_image]; intro m1 hm1 m2 hm2 heq
       dsimp only at heq
       simp only [Finset.mem_coe, Finset.mem_Icc] at hm1 hm2; omega
-    have hB14 : (∏ m ∈ Finset.Icc 1 K, (1 - (PowerSeries.X : PowerSeries ℚ) ^ (16 * m - 2))) =
-        ∏ i ∈ B14, (1 - (PowerSeries.X : PowerSeries ℚ) ^ i) := by
+    have hB14 : (∏ m ∈ Finset.Icc 1 K, (1 - Xq ^ (16 * m - 2))) =
+        ∏ i ∈ B14, (1 - Xq ^ i) := by
       rw [Finset.prod_image]; intro m1 hm1 m2 hm2 heq
       dsimp only at heq
       simp only [Finset.mem_coe, Finset.mem_Icc] at hm1 hm2; omega
-    have hB8 : (∏ m ∈ Finset.Icc 1 (2 * K), (1 - (PowerSeries.X : PowerSeries ℚ) ^ (8 * m))) =
-        ∏ i ∈ B8, (1 - (PowerSeries.X : PowerSeries ℚ) ^ i) := by
+    have hB8 : (∏ m ∈ Finset.Icc 1 (2 * K), (1 - Xq ^ (8 * m))) =
+        ∏ i ∈ B8, (1 - Xq ^ i) := by
       rw [Finset.prod_image]; intro m1 _ m2 _ heq; dsimp only at heq; omega
-    have hEV : E2prod (8 * K) = ∏ i ∈ EV, (1 - (PowerSeries.X : PowerSeries ℚ) ^ i) := by
+    have hEV : E2prod (8 * K) = ∏ i ∈ EV, (1 - Xq ^ i) := by
       unfold E2prod
       rw [Finset.prod_image]; intro m1 _ m2 _ heq; dsimp only at heq; omega
     have hd1 : Disjoint B2 B14 := by
@@ -1345,33 +1347,33 @@ private lemma agree_PS_mul_jtp43 (N K : ℕ) (hK : N + 2 ≤ K) :
       ← Finset.prod_union hd3, hunion]
   rw [hprod_eq, ← hE2_eq]
   have h1 := agree_mul_right
-    ((∏ m ∈ Finset.Icc 1 (2 * K), (1 - (PowerSeries.X : PowerSeries ℚ) ^ (16 * m - 2))) *
-      (∏ m ∈ Finset.Icc 1 (2 * K), (1 - (PowerSeries.X : PowerSeries ℚ) ^ (8 * m))) *
-      (∏ i ∈ AE, (1 - (PowerSeries.X : PowerSeries ℚ) ^ i))) hlow1
+    ((∏ m ∈ Finset.Icc 1 (2 * K), (1 - Xq ^ (16 * m - 2))) *
+      (∏ m ∈ Finset.Icc 1 (2 * K), (1 - Xq ^ (8 * m))) *
+      (∏ i ∈ AE, (1 - Xq ^ i))) hlow1
   have h2 := agree_mul_left
-    (∏ m ∈ Finset.Icc 1 K, (1 - (PowerSeries.X : PowerSeries ℚ) ^ (16 * m - 14)))
+    (∏ m ∈ Finset.Icc 1 K, (1 - Xq ^ (16 * m - 14)))
     (agree_mul_right
-      ((∏ m ∈ Finset.Icc 1 (2 * K), (1 - (PowerSeries.X : PowerSeries ℚ) ^ (8 * m))) *
-        (∏ i ∈ AE, (1 - (PowerSeries.X : PowerSeries ℚ) ^ i))) hlow7)
+      ((∏ m ∈ Finset.Icc 1 (2 * K), (1 - Xq ^ (8 * m))) *
+        (∏ i ∈ AE, (1 - Xq ^ i))) hlow7)
   have h1' : AgreeUpTo N
-      ((∏ m ∈ Finset.Icc 1 (2 * K), (1 - (PowerSeries.X : PowerSeries ℚ) ^ (16 * m - 14))) *
-        (∏ m ∈ Finset.Icc 1 (2 * K), (1 - (PowerSeries.X : PowerSeries ℚ) ^ (16 * m - 2))) *
-        (∏ m ∈ Finset.Icc 1 (2 * K), (1 - (PowerSeries.X : PowerSeries ℚ) ^ (8 * m))) *
-        (∏ i ∈ AE, (1 - (PowerSeries.X : PowerSeries ℚ) ^ i)))
-      ((∏ m ∈ Finset.Icc 1 K, (1 - (PowerSeries.X : PowerSeries ℚ) ^ (16 * m - 14))) *
-        (∏ m ∈ Finset.Icc 1 (2 * K), (1 - (PowerSeries.X : PowerSeries ℚ) ^ (16 * m - 2))) *
-        (∏ m ∈ Finset.Icc 1 (2 * K), (1 - (PowerSeries.X : PowerSeries ℚ) ^ (8 * m))) *
-        (∏ i ∈ AE, (1 - (PowerSeries.X : PowerSeries ℚ) ^ i))) := by
+      ((∏ m ∈ Finset.Icc 1 (2 * K), (1 - Xq ^ (16 * m - 14))) *
+        (∏ m ∈ Finset.Icc 1 (2 * K), (1 - Xq ^ (16 * m - 2))) *
+        (∏ m ∈ Finset.Icc 1 (2 * K), (1 - Xq ^ (8 * m))) *
+        (∏ i ∈ AE, (1 - Xq ^ i)))
+      ((∏ m ∈ Finset.Icc 1 K, (1 - Xq ^ (16 * m - 14))) *
+        (∏ m ∈ Finset.Icc 1 (2 * K), (1 - Xq ^ (16 * m - 2))) *
+        (∏ m ∈ Finset.Icc 1 (2 * K), (1 - Xq ^ (8 * m))) *
+        (∏ i ∈ AE, (1 - Xq ^ i))) := by
     simpa [mul_assoc] using h1
   have h2' : AgreeUpTo N
-      ((∏ m ∈ Finset.Icc 1 K, (1 - (PowerSeries.X : PowerSeries ℚ) ^ (16 * m - 14))) *
-        (∏ m ∈ Finset.Icc 1 (2 * K), (1 - (PowerSeries.X : PowerSeries ℚ) ^ (16 * m - 2))) *
-        (∏ m ∈ Finset.Icc 1 (2 * K), (1 - (PowerSeries.X : PowerSeries ℚ) ^ (8 * m))) *
-        (∏ i ∈ AE, (1 - (PowerSeries.X : PowerSeries ℚ) ^ i)))
-      ((∏ m ∈ Finset.Icc 1 K, (1 - (PowerSeries.X : PowerSeries ℚ) ^ (16 * m - 14))) *
-        (∏ m ∈ Finset.Icc 1 K, (1 - (PowerSeries.X : PowerSeries ℚ) ^ (16 * m - 2))) *
-        (∏ m ∈ Finset.Icc 1 (2 * K), (1 - (PowerSeries.X : PowerSeries ℚ) ^ (8 * m))) *
-        (∏ i ∈ AE, (1 - (PowerSeries.X : PowerSeries ℚ) ^ i))) := by
+      ((∏ m ∈ Finset.Icc 1 K, (1 - Xq ^ (16 * m - 14))) *
+        (∏ m ∈ Finset.Icc 1 (2 * K), (1 - Xq ^ (16 * m - 2))) *
+        (∏ m ∈ Finset.Icc 1 (2 * K), (1 - Xq ^ (8 * m))) *
+        (∏ i ∈ AE, (1 - Xq ^ i)))
+      ((∏ m ∈ Finset.Icc 1 K, (1 - Xq ^ (16 * m - 14))) *
+        (∏ m ∈ Finset.Icc 1 K, (1 - Xq ^ (16 * m - 2))) *
+        (∏ m ∈ Finset.Icc 1 (2 * K), (1 - Xq ^ (8 * m))) *
+        (∏ i ∈ AE, (1 - Xq ^ i))) := by
     simpa [mul_assoc] using h2
   exact agree_trans h1' h2'
 
@@ -1379,7 +1381,7 @@ lemma main_proof : ∀ n : ℕ, (a n : ℚ) = -b (4 * n + 3) := by
   intro N
   set K := N + 2
   set PS := ∏ i ∈ (Finset.Icc 1 (16 * K)).filter S16pred,
-    (1 - (PowerSeries.X : PowerSeries ℚ) ^ i)
+    (1 - Xq ^ i)
   have hPS_A : AgreeUpTo N (PS * Aser) 1 :=
     agree_mono (by omega : N ≤ 16 * K) (agree_prod_restricted S16pred (16 * K))
   have hE2_B : AgreeUpTo N (E2prod (8 * K) * Bodd) (jtpProd 4 3 (2 * K)) :=

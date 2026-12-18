@@ -1,7 +1,11 @@
 import OMAReductions.R_Erdos101_erdos_101_R3_H2_R2_H2_R1_H2_R1
 import Mathlib
 
-namespace Erdos101erdos101R3H2R2H2R1H2R1H2
+-- Credit: @DPS0340. The complete geometric and counting argument is retained from
+-- the main proof at file commit 47832af31ae7609471ce1a3dedf80693c702e27f.
+-- Reuse the already imported ancestor's four_card and Finset.biUnion_subset.
+
+namespace Erdos101erdos101R3H2R2H2R3H2R1H2
 open EuclideanGeometry
 open scoped Classical
 private lemma horizontal_line_eq {p q : ℝ²} (hpq : p ≠ q) (h1 : p 1 = q 1) :
@@ -13,7 +17,8 @@ private lemma horizontal_line_eq {p q : ℝ²} (hpq : p ≠ q) (h1 : p 1 = q 1) 
   ext u
   rw [SetLike.mem_coe, mem_affineSpan_pair_iff_exists_lineMap_eq]
   constructor
-  · rintro ⟨t, rfl⟩; change (AffineMap.lineMap p q t) 1 = p 1
+  · rintro ⟨t, rfl⟩
+    change (AffineMap.lineMap p q t) 1 = p 1
     simp [AffineMap.lineMap_apply, vsub_eq_sub, vadd_eq_add, h1]
   · intro hu1
     refine ⟨(u 0 - p 0) / (q 0 - p 0), ?_⟩
@@ -33,14 +38,7 @@ private lemma line_eq_of_four {S : Finset ℝ²} {L : AffineSubspace ℝ ℝ²}
   obtain ⟨⟨_, _, _, _, _, rfl⟩, _⟩ := hL
   exact affineSpan_pair_eq_of_mem_of_mem_of_ne hp hq hpq
 
-private lemma four_points {S : Finset ℝ²} {L : AffineSubspace ℝ ℝ²}
-    (hL : L ∈ linesWithPointsFor 4 (S : Set ℝ²)) :
-    (S.filter (fun p => p ∈ L)).card = 4 := by
-  have he : ((S.filter (fun p => p ∈ L) : Finset ℝ²) : Set ℝ²) = (L : Set ℝ²) ∩ S := by
-    ext p; simp [and_comm]
-  rw [← Set.ncard_coe_finset, he]
-  exact hL.2
-end Erdos101erdos101R3H2R2H2R1H2R1H2
+end Erdos101erdos101R3H2R2H2R3H2R1H2
 
 open EuclideanGeometry
 open scoped Classical
@@ -53,9 +51,9 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R3_H2_R2_H2_R1_H2_R1.H2 := by
     obtain ⟨hL₁A, p₁, _, q₁, _, hp₁, hq₁, hpq₁, hc₁⟩ := Finset.mem_filter.mp hL₁
     obtain ⟨hL₂A, p₂, _, q₂, _, hp₂, hq₂, hpq₂, hc₂⟩ := Finset.mem_filter.mp hL₂
     have heq₁ : (L₁ : Set ℝ²) = {u : ℝ² | u 1 = p₁ 1} := by
-      rw [← Erdos101erdos101R3H2R2H2R1H2R1H2.line_eq_of_four (hA L₁ hL₁A) hp₁ hq₁ hpq₁]; exact Erdos101erdos101R3H2R2H2R1H2R1H2.horizontal_line_eq hpq₁ hc₁
+      rw [← Erdos101erdos101R3H2R2H2R3H2R1H2.line_eq_of_four (hA L₁ hL₁A) hp₁ hq₁ hpq₁]; exact Erdos101erdos101R3H2R2H2R3H2R1H2.horizontal_line_eq hpq₁ hc₁
     have heq₂ : (L₂ : Set ℝ²) = {u : ℝ² | u 1 = p₂ 1} := by
-      rw [← Erdos101erdos101R3H2R2H2R1H2R1H2.line_eq_of_four (hA L₂ hL₂A) hp₂ hq₂ hpq₂]; exact Erdos101erdos101R3H2R2H2R1H2R1H2.horizontal_line_eq hpq₂ hc₂
+      rw [← Erdos101erdos101R3H2R2H2R3H2R1H2.line_eq_of_four (hA L₂ hL₂A) hp₂ hq₂ hpq₂]; exact Erdos101erdos101R3H2R2H2R3H2R1H2.horizontal_line_eq hpq₂ hc₂
     apply Finset.disjoint_left.mpr
     intro r hr₁ hr₂
     have hr₁' : r 1 = p₁ 1 := by
@@ -64,10 +62,12 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R3_H2_R2_H2_R1_H2_R1.H2 := by
       have : r ∈ (L₂ : Set ℝ²) := (Finset.mem_filter.mp hr₂).2; rw [heq₂] at this; exact this
     exact hne (SetLike.coe_injective (by rw [heq₁, heq₂, ← hr₁', ← hr₂']))
   have hcard4 : ∀ L ∈ Ad, (S.filter (fun r => r ∈ L)).card = 4 := fun L hL =>
-    Erdos101erdos101R3H2R2H2R1H2R1H2.four_points (hA L (Finset.mem_filter.mp hL).1)
+    OMA.R_Erdos101_erdos_101_R3_H2_R2.four_card (hA L (Finset.mem_filter.mp hL).1)
   have hsub : Ad.biUnion (fun L => S.filter (fun r => r ∈ L)) ⊆ S := by
-    intro r hr; obtain ⟨L, _, hrL⟩ := Finset.mem_biUnion.mp hr; exact (Finset.mem_filter.mp hrL).1
-  calc 4 * Ad.card = ∑ _L ∈ Ad, 4 := by simp [mul_comm]
-    _ = ∑ L ∈ Ad, (S.filter (fun r => r ∈ L)).card := (Finset.sum_congr rfl hcard4).symm
-    _ = (Ad.biUnion (fun L => S.filter (fun r => r ∈ L))).card := (Finset.card_biUnion hdisj).symm
-    _ ≤ S.card := Finset.card_le_card hsub
+    exact Finset.biUnion_subset.mpr (fun _ _ => Finset.filter_subset _ _)
+  have hbound : 4 * Ad.card ≤ S.card := by
+    calc 4 * Ad.card = ∑ _L ∈ Ad, 4 := by simp [mul_comm]
+      _ = ∑ L ∈ Ad, (S.filter (fun r => r ∈ L)).card := (Finset.sum_congr rfl hcard4).symm
+      _ = (Ad.biUnion (fun L => S.filter (fun r => r ∈ L))).card := (Finset.card_biUnion hdisj).symm
+      _ ≤ S.card := Finset.card_le_card hsub
+  exact hbound

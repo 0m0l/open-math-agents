@@ -351,36 +351,6 @@ theorem a_v1 : a 1 = 7 := by
   simp only [Equiv.funUnique_symm_apply]
   decide +kernel
 
-theorem up0 (n : ℕ) : U n = V n 0 + V n 1 + 2 * V n 2 + 8 * V n 3 + 2 * V n 4 + 2 * V n 5 + 7 * V n 6 + 39 * V n 7 + V n 8 + V n 9 := rfl
-
-theorem up1 (n : ℕ) : U (n + 1) = V n 0 + V n 1 + 3 * V n 2 + 18 * V n 3 + 3 * V n 4 + 3 * V n 5 + 21 * V n 6 + 139 * V n 7 + 2 * V n 8 + V n 9 := by
-  rw [up0 (n + 1)]
-  simp only [V]
-  ring
-
-theorem up2 (n : ℕ) : U (n + 2) = V n 0 + V n 1 + 4 * V n 2 + 32 * V n 3 + 4 * V n 4 + 4 * V n 5 + 47 * V n 6 + 315 * V n 7 + 3 * V n 8 + V n 9 := by
-  rw [show n + 2 = (n + 1) + 1 from rfl, up1 (n + 1)]
-  simp only [V]
-  ring
-
-theorem up3 (n : ℕ) : U (n + 3) = V n 0 + V n 1 + 5 * V n 2 + 50 * V n 3 + 5 * V n 4 + 5 * V n 5 + 89 * V n 6 + 599 * V n 7 + 4 * V n 8 + V n 9 := by
-  rw [show n + 3 = (n + 1) + 2 from rfl, up2 (n + 1)]
-  simp only [V]
-  ring
-
-theorem up4 (n : ℕ) : U (n + 4) = V n 0 + V n 1 + 6 * V n 2 + 72 * V n 3 + 6 * V n 4 + 6 * V n 5 + 151 * V n 6 + 1019 * V n 7 + 5 * V n 8 + V n 9 := by
-  rw [show n + 4 = (n + 1) + 3 from rfl, up3 (n + 1)]
-  simp only [V]
-  ring
-
-theorem kry (n : ℕ) :
-    (-4 * (V n 7 : ℚ) = 0) := by
-  induction n with
-  | zero => simp [V]
-  | succ n ih =>
-    have h0 := ih
-    simp only [V]; push_cast; linear_combination (0 : ℚ) * h0
-
 theorem a_v2 : a 2 = 22 := by
   rw [show a 2 = U 0 from a_eq _]; decide +kernel
 
@@ -390,22 +360,47 @@ theorem a_v3 : a 3 = 49 := by
 theorem a_v4 : a 4 = 92 := by
   rw [show a 4 = U 2 from a_eq _]; decide +kernel
 
-theorem a_v5 : a 5 = 155 := by
-  rw [show a 5 = U 3 from a_eq _]; decide +kernel
+-- The ten state counts after one transition are polynomials in the remaining length.
+def countPoly (n : ℚ) : ℕ → ℚ
+  | 0 => 7 + 31/3*n + 4*n^2 + 2/3*n^3
+  | 1 => 3 + 3/2*n + n^2/2
+  | 2 => (n+2)^2
+  | 3 => n+2
+  | 4 => 3 + 5/2*n + n^2/2
+  | 6 => 1
+  | 8 => 2 + 3/2*n + n^2/2
+  | _ => 0
 
-theorem a_rec : ∀ m : ℕ, 5 ≤ m → (a m : ℤ) = 4 * (a (m - 1) : ℤ) - 6 * (a (m - 2) : ℤ) + 4 * (a (m - 3) : ℤ) - (a (m - 4) : ℤ) := by
-  intro m hm
-  by_cases hlt : m < 6
-  · interval_cases m
-    norm_num [a_v1, a_v2, a_v3, a_v4, a_v5]
-  obtain ⟨k, rfl⟩ : ∃ k, m = k + 6 := ⟨m - 6, by omega⟩
-  rw [show k + 6 - 1 = k + 5 by omega, show k + 6 - 2 = k + 4 by omega, show k + 6 - 3 = k + 3 by omega, show k + 6 - 4 = k + 2 by omega]
-  rw [show a (k + 6) = U (k + 4) from a_eq _, show a (k + 5) = U (k + 3) from a_eq _, show a (k + 4) = U (k + 2) from a_eq _, show a (k + 3) = U (k + 1) from a_eq _, show a (k + 2) = U (k) from a_eq _]
-  rw [up4 k, up3 k, up2 k, up1 k, up0 k]
-  push_cast
-  have h := (kry k)
-  have hz : -4 * (V k 7 : ℤ) = 0 := by exact_mod_cast h
-  linear_combination hz
+theorem countPoly_spec (n c : ℕ) (hc : c < 10) :
+    (V (n + 1) c : ℚ) = countPoly n c := by
+  induction n generalizing c with
+  | zero => interval_cases c <;> norm_num [V, countPoly]
+  | succ n ih =>
+    change (V ((n + 1) + 1) c : ℚ) = _
+    rw [← step (n + 1) c hc]
+    push_cast
+    simp (disch := decide) only [Finset.sum_range_succ, Finset.sum_range_zero, ih]
+    interval_cases c <;> norm_num [Mt, countPoly, Nat.cast_succ] <;> ring
+
+theorem closed0 (n : ℕ) (hn : 1 ≤ n) :
+    (a n : ℚ) = (2 / 3) * (n : ℚ) ^ 3 + 2 * (n : ℚ) ^ 2 + (13 / 3) * (n : ℚ) := by
+  by_cases hsmall : n < 3
+  · interval_cases n <;> norm_num [a_v1, a_v2]
+  · obtain ⟨k, rfl⟩ : ∃ k, n = k + 3 := ⟨n - 3, by omega⟩
+    rw [show a (k + 3) = U (k + 1) from a_eq (k + 1)]
+    unfold U
+    push_cast
+    simp (disch := decide) only [countPoly_spec, countPoly]
+    ring
+
+theorem a_rec (m : ℕ) (hm : 5 ≤ m) :
+    (a m : ℤ) = 4 * (a (m - 1) : ℤ) - 6 * (a (m - 2) : ℤ) +
+      4 * (a (m - 3) : ℤ) - (a (m - 4) : ℤ) := by
+  have h : (a m : ℚ) = 4 * (a (m - 1) : ℚ) - 6 * (a (m - 2) : ℚ) +
+      4 * (a (m - 3) : ℚ) - (a (m - 4) : ℚ) := by
+    simp (disch := omega) only [closed0, Nat.cast_sub, Nat.cast_ofNat, Nat.cast_one]
+    ring
+  exact_mod_cast h
 
 theorem gf_eq : PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) = G := by
   rw [G, PowerSeries.eq_mul_inv_iff_mul_eq (by simp)]
@@ -427,25 +422,6 @@ theorem gf_eq : PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ
     have q : (a (j + 5) : ℚ) = 4 * (a (j + 4) : ℚ) - 6 * (a (j + 3) : ℚ) + 4 * (a (j + 2) : ℚ) - (a (j + 1) : ℚ) := by exact_mod_cast h
     simp
     linear_combination q
-
-theorem closed0 : ∀ n : ℕ, 1 ≤ n → (a n : ℚ) = (2 / 3) * (n : ℚ) ^ 3 + 2 * (n : ℚ) ^ 2 + (13 / 3) * (n : ℚ) := by
-  intro n
-  induction n using Nat.strong_induction_on with
-  | _ n ih =>
-    intro hn
-    by_cases hlt : n < 5
-    · interval_cases n <;> norm_num [a_v1, a_v2, a_v3, a_v4]
-    · obtain ⟨k, rfl⟩ : ∃ k, n = k + 5 := ⟨n - 5, by omega⟩
-      have h1 := ih (k + 4) (by omega) (by omega)
-      have h2 := ih (k + 3) (by omega) (by omega)
-      have h3 := ih (k + 2) (by omega) (by omega)
-      have h4 := ih (k + 1) (by omega) (by omega)
-      have hr := a_rec (k + 5) (by omega)
-      rw [show k + 5 - 1 = k + 4 by omega, show k + 5 - 2 = k + 3 by omega, show k + 5 - 3 = k + 2 by omega, show k + 5 - 4 = k + 1 by omega] at hr
-      have q : (a (k + 5) : ℚ) = 4 * (a (k + 4) : ℚ) - 6 * (a (k + 3) : ℚ) + 4 * (a (k + 2) : ℚ) - (a (k + 1) : ℚ) := by exact_mod_cast hr
-      rw [q, h1, h2, h3, h4]
-      push_cast
-      ring
 
 end OMAA224141Helpers
 

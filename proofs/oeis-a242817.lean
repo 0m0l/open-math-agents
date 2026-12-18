@@ -1,5 +1,6 @@
 import OMAStatements.S_oeis_a242817
-import Mathlib
+
+open scoped BigOperators
 
 -- Problem: A242817: a(n) = B(n,n), where B(n,x) = Sum_{k=0..n} Stirling2(n,k)*x^k are the Bell polynomials (also known as exponential polynomials or Touchard polynomials).
 -- Upstream: formal-conjectures statements/oeis-a242817.lean:0 (declaration OMA.S_oeis_a242817.main)
@@ -25,43 +26,24 @@ theorem mul_desc (k j : ℕ) :
     nth_rw 1 [this]
     ring
 
+-- This induction uses the sum distribution from Mathlib's later Stirling expansion.
 theorem pow_expand (m k : ℕ) :
     k ^ m = ∑ j ∈ Finset.range (m + 1), Nat.stirlingSecond m j * k.descFactorial j := by
   induction m with
   | zero => simp
   | succ m ih =>
-    have h1 : k ^ (m + 1) = ∑ j ∈ Finset.range (m + 1),
-        Nat.stirlingSecond m j * (k.descFactorial (j + 1) + j * k.descFactorial j) := by
-      rw [pow_succ, ih, Finset.sum_mul]
-      apply Finset.sum_congr rfl
-      intro j _
-      rw [← mul_desc]
-      ring
-    have h2 : ∑ j ∈ Finset.range (m + 1), Nat.stirlingSecond m j * (j * k.descFactorial j) =
+    have shift : ∑ j ∈ Finset.range (m + 1), Nat.stirlingSecond m j * (j * k.descFactorial j) =
         ∑ i ∈ Finset.range (m + 1),
-          (i + 1) * Nat.stirlingSecond m (i + 1) * k.descFactorial (i + 1) := by
+          (i + 1) * (Nat.stirlingSecond m (i + 1) * k.descFactorial (i + 1)) := by
       rw [Finset.sum_range_succ', Finset.sum_range_succ (fun i =>
-        (i + 1) * Nat.stirlingSecond m (i + 1) * k.descFactorial (i + 1)),
+        (i + 1) * (Nat.stirlingSecond m (i + 1) * k.descFactorial (i + 1))),
         Nat.stirlingSecond_eq_zero_of_lt (Nat.lt_add_one m)]
-      simp only [Nat.zero_mul, Nat.mul_zero, Nat.add_zero]
-      apply Finset.sum_congr rfl
-      intro i _
-      ring
-    have h3 : ∑ j ∈ Finset.range (m + 1),
-        Nat.stirlingSecond m j * (k.descFactorial (j + 1) + j * k.descFactorial j) =
-        ∑ j ∈ Finset.range (m + 1), Nat.stirlingSecond m j * k.descFactorial (j + 1) +
-          ∑ j ∈ Finset.range (m + 1), Nat.stirlingSecond m j * (j * k.descFactorial j) := by
-      rw [← Finset.sum_add_distrib]
-      apply Finset.sum_congr rfl
-      intro j _
-      ring
-    have hz : Nat.stirlingSecond (m + 1) 0 = 0 := Nat.stirlingSecond_succ_zero m
-    rw [Finset.sum_range_succ' (fun j => Nat.stirlingSecond (m + 1) j * k.descFactorial j), hz,
-      Nat.zero_mul, Nat.add_zero, h1, h3, h2, ← Finset.sum_add_distrib]
-    apply Finset.sum_congr rfl
-    intro i _
-    rw [Nat.stirlingSecond_succ_succ]
-    ring
+      simp [mul_left_comm]
+    rw [pow_succ, ih, Finset.sum_mul,
+      Finset.sum_range_succ' (fun j => Nat.stirlingSecond (m + 1) j * k.descFactorial j)]
+    simp only [mul_assoc, mul_comm (k.descFactorial _) k, mul_desc, mul_add, Finset.sum_add_distrib,
+      shift, Nat.stirlingSecond_succ_succ, add_mul, Nat.stirlingSecond_succ_zero, zero_mul, add_zero]
+    exact add_comm _ _
 
 theorem hasSum_desc (x : ℝ) (j : ℕ) :
     HasSum (fun k : ℕ => (k.descFactorial j : ℝ) * x ^ k / (k.factorial : ℝ))
@@ -114,20 +96,14 @@ theorem dobinski (x : ℝ) (m : ℕ) :
   have hp : (k : ℝ) ^ m = ∑ j ∈ Finset.range (m + 1),
       (Nat.stirlingSecond m j : ℝ) * (k.descFactorial j : ℝ) := by
     exact_mod_cast pow_expand m k
-  rw [hp, Finset.sum_mul, Finset.sum_div]
-  apply Finset.sum_congr rfl
-  intro j _
-  ring
+  rw [hp]
+  simp only [div_eq_mul_inv, Finset.sum_mul, mul_assoc]
 
 end A242817Aux
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a242817.main := by
   intro n _
-  have h := (A242817Aux.dobinski (n : ℝ) n).tsum_eq
-  rw [h]
+  rw [(A242817Aux.dobinski (n : ℝ) n).tsum_eq]
   unfold OMA.S_oeis_a242817.a
   push_cast
-  rw [Finset.sum_mul]
-  apply Finset.sum_congr rfl
-  intro j _
-  ring
+  simp only [Finset.sum_mul, mul_assoc]

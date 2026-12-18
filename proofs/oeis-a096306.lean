@@ -1,27 +1,18 @@
 import OMAStatements.S_oeis_a096306
 
+-- Original Lean proof by @physbuzz.
+
 namespace DigitSync
 open OMA.S_oeis_a096306
 
 private def small (t : ℕ) := t + max ((Nat.digits 10 t).foldl max 0) 1
 
-private lemma fold_le (ds : List ℕ) (x b : ℕ) :
-    ds.foldl max x ≤ b ↔ x ≤ b ∧ ∀ d ∈ ds, d ≤ b := by
-  induction ds generalizing x with
-  | nil => simp
-  | cons d ds ih => simp [ih, max_le_iff, and_assoc]
-
 private lemma step_bounds (n : ℕ) (hn : 0 < n) : n < step n ∧ step n ≤ n + 9 := by
-  let ds := Nat.digits 10 n
-  have hp : 0 < ds.foldl max 0 := by
-    apply Nat.pos_of_ne_zero
-    intro hz
-    have h := ((fold_le ds 0 0).mp hz.le).2 _
-      (List.getLast_mem (Nat.digits_ne_nil_iff_ne_zero.mpr hn.ne'))
-    exact Nat.getLast_digit_ne_zero 10 hn.ne' (Nat.eq_zero_of_le_zero h)
-  have hl := (fold_le ds 0 9).mpr
-    ⟨by decide, fun d hd => Nat.le_of_lt_succ (Nat.digits_lt_base (by decide : 1 < 10) hd)⟩
-  change n < n + ds.foldl max 0 ∧ n + ds.foldl max 0 ≤ n + 9
+  have hne : Nat.digits 10 n ≠ [] := Nat.digits_ne_nil_iff_ne_zero.mpr hn.ne'
+  have hlast := Nat.getLast_digit_ne_zero 10 hn.ne'
+  have hlo := List.le_max_of_mem (List.getLast_mem hne)
+  have hhi := Nat.digits_lt_base (by decide : 1 < 10) (List.max_mem hne)
+  rw [step, List.foldl_max_eq_max hne, Nat.zero_max]
   omega
 
 private lemma zeros (k x : ℕ) : (List.replicate k 0).foldl max x = x := by

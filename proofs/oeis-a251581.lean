@@ -161,10 +161,6 @@ theorem renewal_step (p q : ℝ) (n : ℕ) :
   rw [renewal_step p q 1]
   simp [pow_two]
 
-theorem renewal_nonneg {p q : ℝ} (hp : 0 ≤ p) (hq : 0 ≤ q) (n : ℕ) :
-    0 ≤ renewal p q n :=
-  sum_nonneg fun k _ => weight_nonneg hp hq k n
-
 theorem renewal_le_one {p q : ℝ} (hp : 0 ≤ p) (hq : 0 ≤ q) (hpq : p+q=1) (n : ℕ) :
     renewal p q n ≤ 1 := by
   induction n using Nat.strong_induction_on with
@@ -547,70 +543,6 @@ theorem recurrence_of_series {B : Series} {r p q : ℝ}
     rw [← he, ← mul_assoc, geom_spec, one_mul]
   conv_lhs => rw [hb]
   exact coeff_geom_subst B r p q n
-
-private def coefficients (r p q : ℝ) : ℕ → ℝ
-  | 0 => 1
-  | n+1 => ∑ j ∈ range (n+2), r^j *
-      ∑ k : Fin ((n+1)/2+1), coefficients r p q k * weight p q k (n+1-j)
-termination_by n => n
-decreasing_by
-  have := k.isLt
-  omega
-
-private theorem coefficients_recurrence (r p q : ℝ) :
-    Recurrence r p q (coefficients r p q) := by
-  refine ⟨by rw [coefficients], ?_⟩
-  intro n hn
-  cases n with
-  | zero => omega
-  | succ n =>
-    rw [coefficients]
-    apply sum_congr rfl
-    intro j _
-    congr 1
-    exact Fin.sum_univ_eq_sum_range
-      (fun k : ℕ => coefficients r p q k * weight p q k (n+1-j)) ((n+1)/2+1)
-
-theorem existsUnique_series (r p q : ℝ) :
-    ∃! B : Series, constantCoeff B = 1 ∧ (1-C r*X)*B = B.subst (steps p q) := by
-  let B : Series := mk (coefficients r p q)
-  have hcoeff (n : ℕ) : coeff n B = coefficients r p q n := coeff_mk _ _
-  have hrec := coefficients_recurrence r p q
-  have h0 : constantCoeff B = 1 := by rw [← coeff_zero_eq_constantCoeff, hcoeff, hrec.first]
-  have hB : B = geom r * B.subst (steps p q) := by
-    ext n
-    rw [coeff_geom_subst]
-    cases n with
-    | zero => simp [hcoeff, weight, binomial]
-    | succ n =>
-      simp only [hcoeff]
-      exact hrec.equation (n+1) (by omega)
-  refine ⟨B, ⟨h0, ?_⟩, ?_⟩
-  · calc
-      _ = ((1-C r*X)*geom r) * B.subst (steps p q) := by
-        rw [mul_assoc, ← hB]
-      _ = _ := by rw [mul_comm (1-C r*X), geom_spec, one_mul]
-  · intro A hA
-    have hrec' := recurrence_of_series hA.1 hA.2
-    ext n
-    rw [hcoeff]
-    induction n using Nat.strong_induction_on with
-    | h n ih =>
-      cases n with
-      | zero => rw [hrec'.first, hrec.first]
-      | succ n =>
-        rw [hrec'.equation (n+1) (by omega), hrec.equation (n+1) (by omega)]
-        apply sum_congr rfl
-        intro j _
-        congr 1
-        apply sum_congr rfl
-        intro k hk
-        have hkn : k < n+1 := by have := mem_range.mp hk; omega
-        rw [ih k hkn]
-
-theorem existsUnique_original_series (α β : ℝ) :
-    ∃! A : Series, constantCoeff A = 1 ∧ (1-X)*A = A.subst (steps α β) := by
-  simpa only [map_one, one_mul] using existsUnique_series 1 α β
 
 private theorem rescale_steps (r α β : ℝ) :
     rescale r (steps α β) = r • steps (α*r) (β*r^2) := by
@@ -1011,62 +943,6 @@ theorem ratio_a251581 {A : Series} (h0 : constantCoeff A = 1)
     (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) h0 hA
   norm_num at h ⊢
   exact h
-
-theorem ratio_a251572 {A : Series} (h0 : constantCoeff A = 1)
-    (hA : (1-X)*A=A.subst (steps 1 1)) :
-    Tendsto (fun n => coeff (n+1) A / coeff n A) atTop
-      (𝓝 ((Real.sqrt 5+1)/2)) := by
-  let s := Real.sqrt 5
-  have hs0 : 0 ≤ s := Real.sqrt_nonneg _
-  have hs2 : s^2 = 5 := Real.sq_sqrt (by norm_num)
-  have hs1 : 1 < s := by
-    by_contra! h
-    have := pow_le_pow_left₀ hs0 h 2
-    linarith
-  have hs3 : s < 3 := by
-    by_contra! h
-    have := pow_le_pow_left₀ (by norm_num : 0 ≤ (3:ℝ)) h 2
-    linarith
-  let r := (s-1)/2
-  have hr : 0 < r := by dsimp [r]; linarith
-  have hlt : r < 1 := by dsimp [r]; linarith
-  have hsum : 1*r+1*r^2=1 := by dsimp [r]; nlinarith
-  have hprod : r*((s+1)/2)=1 := by dsimp [r]; nlinarith
-  have hinv : r⁻¹ = (s+1)/2 := by
-    have h := congrArg (fun x : ℝ => r⁻¹*x) hprod
-    change r⁻¹*(r*((s+1)/2)) = r⁻¹*1 at h
-    rw [← mul_assoc, inv_mul_cancel₀ hr.ne', one_mul, mul_one] at h
-    exact h.symm
-  have h := ratio_limit hr hlt (by norm_num : (0:ℝ)<1) (by norm_num : (0:ℝ)<1) hsum h0 hA
-  rwa [hinv] at h
-
-theorem ratio_a251582 {A : Series} (h0 : constantCoeff A = 1)
-    (hA : (1-X)*A=A.subst (steps 2 1)) :
-    Tendsto (fun n => coeff (n+1) A / coeff n A) atTop (𝓝 (Real.sqrt 2+1)) := by
-  let s := Real.sqrt 2
-  have hs0 : 0 ≤ s := Real.sqrt_nonneg _
-  have hs2 : s^2 = 2 := Real.sq_sqrt (by norm_num)
-  have hs1 : 1 < s := by
-    by_contra! h
-    have := pow_le_pow_left₀ hs0 h 2
-    linarith
-  have hlt2 : s < 2 := by
-    by_contra! h
-    have := pow_le_pow_left₀ (by norm_num : 0 ≤ (2:ℝ)) h 2
-    linarith
-  let r := s-1
-  have hr : 0 < r := by dsimp [r]; linarith
-  have hlt : r < 1 := by dsimp [r]; linarith
-  have hsum : 2*r+1*r^2=1 := by dsimp [r]; nlinarith
-  have hprod : r*(s+1)=1 := by dsimp [r]; nlinarith
-  have hinv : r⁻¹ = s+1 := by
-    have h := congrArg (fun x : ℝ => r⁻¹*x) hprod
-    change r⁻¹*(r*(s+1)) = r⁻¹*1 at h
-    rw [← mul_assoc, inv_mul_cancel₀ hr.ne', one_mul, mul_one] at h
-    exact h.symm
-  have h := ratio_limit hr hlt (by norm_num : (0:ℝ)<2) (by norm_num : (0:ℝ)<1) hsum h0 hA
-  rwa [hinv] at h
-
 
 end CompositionRatios
 

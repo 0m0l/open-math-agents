@@ -10,7 +10,11 @@
 # Needs: ROOT (the merger's directory), REPO, GH_TOKEN, FLOOR (unix time: older verdicts are not this merger's),
 # START (unix time the merger started).
 set -uo pipefail
+# The caller allows 240s including discovery. Leave 5s for KILL and 25s for verdicts.
+ref_deadline=$((SECONDS + 210))
 D="$ROOT/batchv"; mkdir -p "$D/runs" "$D/art"
+# Retire the previous poll's evidence before discovery can stall.
+rm -f "$D/refs.txt" || exit 1
 SHARDS=$(sed -n 's/^SHARDS = \([0-9][0-9]*\).*/\1/p' "$ROOT/base/tools/batch_check_yml.py" 2>/dev/null); SHARDS=${SHARDS:-8}
 JQ='.artifacts[] | select(.name | test("^bv-[0-9]+$")) | select(.expired | not) | [.id, .name, .workflow_run.id] | @tsv'
 gh api "repos/$REPO/actions/artifacts?per_page=100" --jq "$JQ" > "$D/list.tsv" 2>/dev/null || : > "$D/list.tsv"
@@ -47,10 +51,21 @@ while IFS=$'\t' read -r AID NAME RID; do
   fi
   printf '%s\t%s\n' "$AID" "$(cat "$D/runs/$RID")" > "$D/cur.$NAME"
 done < "$D/newest.tsv"
-ls "$D"/cur.bv-* >/dev/null 2>&1 || exit 0
+if ! compgen -G "$D/cur.bv-*" >/dev/null && [[ ! -s "$ROOT/restored-queue.tsv" || ! -f "$ROOT/base/.github/merger-batch-recovery" ]]; then
+  exit 0
+fi
 # open pull requests and their heads (git, no API): a verdict for a closed pull request or an older head is dropped
-git ls-remote "https://github.com/$REPO" 'refs/pull/*/head' 'refs/pull/*/merge' > "$D/refs.txt" 2>/dev/null || : > "$D/refs.txt"
-python3 -I - "$D" "$ROOT" "${FLOOR:-0}" "${START:-0}" <<'PY'
+# merger_order.sh also reads refs.txt. Only publish complete reads (including
+# an empty one). On failure ordinary verdicts keep their no-head fallback.
+left=$((ref_deadline - SECONDS))
+if (( left > 0 )) && timeout -k 5 "$left" git ls-remote "https://github.com/$REPO" 'refs/pull/*/head' 'refs/pull/*/merge' > "$D/refs.tmp" 2>/dev/null &&
+    mv -f "$D/refs.tmp" "$D/refs.txt"; then
+  refs="$D/refs.txt"
+else
+  rm -f "$D/refs.tmp"
+  refs=/dev/null
+fi
+python3 -I - "$D" "$ROOT" "${FLOOR:-0}" "${START:-0}" "$refs" <<'PY'
 import datetime, glob, json, os, re, sys, tempfile
 from pathlib import Path
 d, root, floor, start = sys.argv[1], sys.argv[2], int(sys.argv[3]), int(sys.argv[4])
@@ -73,22 +88,39 @@ def publish(path, data):
         Path(staged.name).unlink(missing_ok=True)
 
 head, merge = {}, {}
-for line in open(os.path.join(d, "refs.txt")):
+for line in open(sys.argv[5]):
     m = re.fullmatch(r"([0-9a-f]{40})\trefs/pull/(\d+)/(head|merge)", line.strip())
     if m:
         (head if m.group(3) == "head" else merge)[int(m.group(2))] = m.group(1)
 check_refs = bool(head)
-for cur in sorted(glob.glob(os.path.join(d, "cur.bv-*"))):
-    aid, url = open(cur).read().strip().split("\t", 1)
+queued = set()
+
+def sources():
+    for cur in sorted(glob.glob(os.path.join(d, "cur.bv-*"))):
+        aid, url = open(cur).read().strip().split("\t", 1)
+        yield Path(d) / "art" / (aid + ".jsonl"), url, None
+    # Historical results are restricted to the exact original row of a cold
+    # checkpoint, an explicitly selected run and a positive current head listing.
+    if check_refs and os.path.isfile(os.path.join(root, "base/.github/merger-batch-recovery")):
+        import subprocess, zipfile
+        sys.path.insert(0, os.path.join(root, "base/tools"))
+        try:
+            from batch_handover import historical_sources
+            queued.update((Path(root) / "queue.tsv").read_text().splitlines())
+            yield from historical_sources(Path(root), os.environ["REPO"], floor, head, merge)
+        except (ImportError, OSError, ValueError, KeyError, TypeError, zipfile.BadZipFile, subprocess.SubprocessError) as error:
+            print(f"batch: historical read deferred ({error})", file=sys.stderr)
+
+for file, url, requested in sources():
     if not re.fullmatch(r"https://github\.com/[\w.-]+/[\w.-]+/actions/runs/\d+", url):
         continue
-    for line in open(os.path.join(d, "art", aid + ".jsonl"), encoding="utf-8"):
+    for line in open(file, encoding="utf-8"):
         try:
             v = json.loads(line)
             pr, h, t, verdict = int(v["pr"]), str(v["head"]), int(v["t"]), v["verdict"]
         except Exception:
             continue
-        if not re.fullmatch(r"[0-9a-f]{40}", h) or verdict not in ("accepted", "rejected", "fault") or t < floor:
+        if not re.fullmatch(r"[0-9a-f]{40}", h) or verdict not in ("accepted", "rejected", "fault") or (t < floor and requested is None):
             continue
         if check_refs and head.get(pr) != h:
             continue   # updated since: nothing to say about this head
@@ -101,18 +133,43 @@ for cur in sorted(glob.glob(os.path.join(d, "cur.bv-*"))):
             vid += "-r%d" % t
         if os.path.exists(os.path.join(root, "done", vid + ".3")):
             continue
+        try:
+            when = datetime.datetime.fromtimestamp(t, datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        except (OverflowError, OSError, ValueError):
+            continue
+        row = "\t".join([vid, h, "3", f"{url}#pr-{pr}-{h[:12]}", when, "success" if verdict == "accepted" else "failure",
+                         f"batch #{pr}", "batch"])
+        if requested is not None and row not in requested:
+            continue
         w = batch / vid
         w.mkdir(parents=True, exist_ok=True)
         verdict_data = {k: v.get(k) for k in ("verdict", "reason", "problem", "kind", "polarity")}
+        # The land audit (tools/land_audit.py): an accept of the checking server keeps its "checker" (and the main it was
+        # checked on), so tools/verdict_one.sh holds it while .github/land-audit-stop is on main and names it in the
+        # landing's message. Any other verdict.json (and order.json) is byte-identical to before. order.json carries the
+        # same keys: the merger's ticket (merger_loop.sh pin_batch_verdict) is order.json less "batch", which must equal
+        # verdict.json, and it is the copy tools/verdict_one.sh reads.
+        audit_keys = {}
+        if verdict == "accepted" and v.get("checker") == "remote":
+            audit_keys["checker"] = "remote"
+            if isinstance(v.get("env_commit"), str) and re.fullmatch(r"[0-9a-f]{40}", v["env_commit"]):
+                audit_keys["env_commit"] = v["env_commit"]
+        payload = json.dumps(dict(verdict_data, **audit_keys)).encode()
+        if requested is not None and (w / "verdict.json").exists() and (w / "verdict.json").read_bytes() != payload:
+            continue
         publish(w / "pr.txt", f"{pr}\n".encode())
-        publish(w / "verdict.json", json.dumps(verdict_data).encode())
+        publish(w / "verdict.json", payload)
+        # Cumulative runs can carry the same checked revision. Keep its stable
+        # identity with the verdict that the worker will check against the diff.
+        problem = verdict_data["problem"]
+        if verdict == "accepted" and isinstance(problem, str) and re.fullmatch(r"[A-Za-z0-9_.'-]{1,255}", problem):
+            record = dict(verdict_data, **audit_keys, batch=dict(id=vid, pr=pr, head=h, checked_at=when))
+            publish(w / "order.json", json.dumps(record).encode())
+        if requested is not None and row in queued:
+            continue  # the dispatcher already holds the restored row; it only needed the files
         # A restored queue row can still need these files. Suppress a new row
         # only after hydration and only for the same receipt verdict() checks.
         if os.path.isfile(os.path.join(root, "done", f"pr.{pr}.{h}")):
             continue
-        when = datetime.datetime.fromtimestamp(t, datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-        # attempt 3: a fault (published after 3 failed checks) is never answered by re-running the batch run.
-        # The url names the pull request and head, so an earlier verdict of the same run for another head of the same
-        # pull request is not taken for this one by the merger's "already reported" check.
-        print("\t".join([vid, h, "3", "%s#pr-%d-%s" % (url, pr, h[:12]), when, "success" if verdict == "accepted" else "failure", "batch #%d" % pr, "batch"]))
+        print(row)
 PY

@@ -1,90 +1,69 @@
 import OMAStatements.S_mo_460786
-open Finset
+import Mathlib
+namespace OMA.S_mo_460786
+
 open PowerSeries
-open OMA.S_mo_460786
 
 private noncomputable def F : ℕ → PowerSeries ℚ
   | 0 => 1
   | n + 1 => derivative (R := ℚ) (rhs * F n)
 
-private theorem coeff_F (n q : ℕ) :
-    coeff q (F n) = (R n q : ℚ) / (q.factorial : ℚ) := by
+private lemma product_coeff (f : PowerSeries ℚ) (q : ℕ) :
+    (q.factorial : ℚ) * coeff q (exp ℚ * f) =
+      ∑ j ∈ Finset.range (q + 1), (q.choose j : ℚ) * ((j.factorial : ℚ) * coeff j f) := by
+  rw [mul_comm (exp ℚ) f, coeff_mul,
+    Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk, Finset.mul_sum]
+  apply Finset.sum_congr rfl
+  intro j hj
+  have hjq : j ≤ q := Nat.le_of_lt_succ (Finset.mem_range.mp hj)
+  have hfac : (q.choose j : ℚ) * (j.factorial : ℚ) * ((q-j).factorial : ℚ) =
+      (q.factorial : ℚ) := by exact_mod_cast Nat.choose_mul_factorial_mul_factorial hjq
+  have hz : ((q-j).factorial : ℚ) ≠ 0 := by exact_mod_cast Nat.factorial_ne_zero (q-j)
+  rw [coeff_exp]
+  simp only [Algebra.algebraMap_self, RingHom.id_apply]
+  field_simp
+  rw [← hfac]
+  ring
+
+private lemma coeff_F (n q : ℕ) : (q.factorial : ℚ) * coeff q (F n) = (R n q : ℚ) := by
   induction n generalizing q with
   | zero =>
-    cases q with
-    | zero => simp [F, R]
-    | succ q => simp [F, R]
+      rcases q with _ | q <;> simp [F, R, coeff_one]
   | succ n ih =>
-    have hsplit : F (n + 1) =
-        derivative (R := ℚ) (F n) +
-          derivative (R := ℚ) (X * (F n * exp ℚ)) := by
-      simp [F, rhs, add_mul, mul_assoc, mul_comm (exp ℚ) (F n)]
-    rw [hsplit, map_add, coeff_derivative, coeff_derivative,
-      coeff_succ_X_mul, ih (q + 1), coeff_mul,
-      Nat.sum_antidiagonal_eq_sum_range_succ
-        (fun j k => coeff j (F n) * coeff k (exp ℚ))]
-    have hsum : ∑ j ∈ range (q + 1),
-        coeff j (F n) * coeff (q - j) (exp ℚ) =
-        (∑ j ∈ range (q + 1), (q.choose j : ℚ) * (R n j : ℚ)) /
-          (q.factorial : ℚ) := by
-      simp only [div_eq_mul_inv, sum_mul]
-      refine sum_congr rfl fun j hj => ?_
-      have hjle : j ≤ q := Nat.lt_succ_iff.mp (mem_range.mp hj)
-      rw [ih j, coeff_exp]
-      simp
-      have hch : (q.choose j : ℚ) * (j.factorial : ℚ) * ((q - j).factorial : ℚ) =
-          (q.factorial : ℚ) := by
-        exact_mod_cast Nat.choose_mul_factorial_mul_factorial hjle
-      have hqfac : (q.factorial : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero q)
-      have hjfac : (j.factorial : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero j)
-      have hqjfac : ((q - j).factorial : ℚ) ≠ 0 :=
-        Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero (q - j))
-      field_simp
-      rw [← hch]
+      rw [F, coeff_derivative, rhs, add_mul, one_mul, mul_assoc, map_add,
+        coeff_succ_X_mul]
+      push_cast [R]
+      have hfact : ((q + 1).factorial : ℚ) = (q+1) * (q.factorial : ℚ) := by
+        exact_mod_cast Nat.factorial_succ q
+      rw [← ih (q+1), hfact]
+      have hp := product_coeff (F n) q
+      simp_rw [ih] at hp
+      rw [← hp]
       ring
-    rw [hsum]
-    have hqfac : (q.factorial : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero q)
-    have hq1 : (q : ℚ) + 1 ≠ 0 := by positivity
-    rw [Nat.factorial_succ]
-    simp only [R, Nat.cast_add, Nat.cast_mul, Nat.cast_sum]
-    field_simp
-    ring
 
-private theorem iterate_deriv_A (A : PowerSeries ℚ) (hA0 : A.constantCoeff = 0)
-    (hAd : derivative (R := ℚ) A = rhs.subst A) (n : ℕ) :
-    (derivative (R := ℚ))^[n + 1] A = (rhs * F n).subst A := by
-  induction n with
-  | zero =>
-    simp [F, hAd]
-  | succ n ih =>
-    have hA : HasSubst A := HasSubst.of_constantCoeff_zero' hA0
-    rw [Function.iterate_succ_apply', ih, derivative_subst hA, hAd,
-      ← subst_mul hA, mul_comm (rhs) (F (n + 1))]
-    rfl
+private lemma const_subst (A f : PowerSeries ℚ) (hA : A.constantCoeff = 0) :
+    constantCoeff (f.subst A) = f.constantCoeff := by
+  show MvPowerSeries.constantCoeff (f.subst A) = _
+  rw [constantCoeff_subst (.of_constantCoeff_zero' hA), finsum_eq_single _ 0]
+  · simp [coeff_zero_eq_constantCoeff_apply]
+  intro d hd
+  rw [map_pow, show MvPowerSeries.constantCoeff A = 0 from hA, zero_pow hd, smul_zero]
 
+end OMA.S_mo_460786
+
+open PowerSeries OMA.S_mo_460786 in
 theorem OMA.solution : type_of% @OMA.S_mo_460786.main := by
-  intro A hA0 hAd n
-  have hiter := iterate_deriv_A A hA0 hAd n
-  have hc := congrArg constantCoeff hiter
-  rw [constantCoeff_iterate_derivative] at hc
-  have hA : HasSubst A := HasSubst.of_constantCoeff_zero' hA0
-  have hsubst : ∀ g : PowerSeries ℚ, constantCoeff (g.subst A) = g.constantCoeff := by
-    intro g
-    have hsub : constantCoeff (g - C g.constantCoeff) = 0 := by
-      rw [map_sub, constantCoeff_C, sub_self]
-    have h0 : constantCoeff ((g - C g.constantCoeff).subst A) = 0 :=
-      constantCoeff_subst_eq_zero hA0 _ hsub
-    have hC : constantCoeff ((C g.constantCoeff).subst A) =
-        g.constantCoeff := by
-      rw [subst_C]
-      exact constantCoeff_C g.constantCoeff
-    have hg : g = C g.constantCoeff + (g - C g.constantCoeff) := by ring
-    conv_lhs => rw [hg, subst_add hA, map_add, hC, h0, add_zero]
-  rw [hsubst, map_mul] at hc
-  have hrhs : constantCoeff rhs = 1 := by
-    simp [rhs]
-  have hFn : constantCoeff (F n) = (R n 0 : ℚ) := by
-    rw [← coeff_zero_eq_constantCoeff, coeff_F]
-    simp
-  rw [hrhs, hFn, one_mul] at hc
-  exact hc.symm
+  intro A hA hDiff n
+  have hSub : HasSubst A := .of_constantCoeff_zero' hA
+  have iter : ∀ k : ℕ, ((derivative (R := ℚ) : PowerSeries ℚ → PowerSeries ℚ)^[k+1]) A
+      = (rhs * F k).subst A := by
+    intro k
+    induction k with
+    | zero => simpa [F] using hDiff
+    | succ k ih =>
+        rw [Function.iterate_succ_apply', ih, derivative_subst hSub, hDiff, F,
+          subst_mul hSub, mul_comm]
+  rw [← constantCoeff_iterate_derivative, iter, const_subst A _ hA, map_mul]
+  have hRhs : constantCoeff rhs = 1 := by simp [rhs]
+  rw [hRhs, one_mul, ← coeff_zero_eq_constantCoeff_apply]
+  simpa using (coeff_F n 0).symm

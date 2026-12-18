@@ -1291,68 +1291,15 @@ theorem witness_iff_normals {a b n r : ℕ} (enough : n ≤ r) :
   · by_cases hj : j'=j <;> simp [P,x,y,z,q,hj]
   · by_cases hk : k'=k <;> simp [P,x,y,z,q,hk]
 
-/-- A spanning witness at the parameter-count ceiling gives the original
-complex generic-rank conclusion in balanced dimensions. -/
-theorem generic_rank_of_witness {a b n r : ℕ} (ha : 3 ≤ a) (hab : a ≤ b) (hbn : b ≤ n)
-    (count : r = a*b*n ⌈/⌉ (a+b+n-2))
-    (witness : ∃ x : Fin r → Fin a → ℂ, ∃ y : Fin r → Fin b → ℂ, ∃ z : Fin r → Fin n → ℂ,
-      ∀ T : Fin a → Fin b → Fin n → ℂ, ∃ u : Fin r → Fin a → ℂ,
-        ∃ v : Fin r → Fin b → ℂ, ∃ w : Fin r → Fin n → ℂ, ∀ i j k,
-          T i j k = ∑ t, (u t i*(y t j*z t k) + x t i*(v t j*z t k) + x t i*(y t j*w t k))) :
-    IsGenericRank [a,b,n] r := by
-  subst r
-  exact OMA.R_Arxiv_0805_3777_isGenericRank_of_le_critical_R1.generic_of_bounded a b n ha hab hbn
-    (CriticalReduction.bounded_of_witness witness)
-
 end CriticalLastSlice.TwoPlanes
 
 namespace CriticalLastSlice.TwoPlanes.Cross
 
 open Arxiv.«0805.3777» MvPolynomial
 
-theorem generic_rank {a b n r : ℕ} (ha : 3≤a) (gap : a+3≤b) (size : 4≤a ∨ 8≤b)
-    (exception : b+2≠3*a) (hbn : b≤n) (level : r+1=(a-1)*(b-1)) (enough : n≤r)
-    (fit : r≤(r-n)*((a+b)/2)) (count : r=a*b*n ⌈/⌉ (a+b+n-2)) :
-    IsGenericRank [a,b,n] r :=
-  CriticalLastSlice.TwoPlanes.generic_rank_of_witness ha (by omega) hbn count
-    (tangent ha gap size exception level enough fit)
-
-theorem generic_rank_of_even {a b c r : ℕ} (ha : 3≤a) (gap : a+3≤b) (size : 4≤a ∨ 8≤b)
-    (exception : b+2≠3*a) (even : Even (a+b)) (hbc : b≤c+1) (level : r+1=(a-1)*(b-1))
-    (count : r=a*b*(c+1) ⌈/⌉ (a+b+(c+1)-2)) : IsGenericRank [a,b,c+1] r :=
-  CriticalLastSlice.TwoPlanes.generic_rank_of_witness ha (by omega) hbc count
-    (tangent_of_even ha gap size exception even level count)
-
-/-- The literal generic weighted normal equations of the registered H1 step. -/
-theorem registered_normals {a b n r : ℕ} (ha : 3≤a) (gap : a+3≤b) (size : 4≤a ∨ 8≤b)
-    (exception : b+2≠3*a) (level : r+1=(a-1)*(b-1)) (enough : n≤r)
-    (fit : r≤(r-n)*((a+b)/2)) :
-    let V := Fin r × (Fin a ⊕ (Fin b ⊕ Fin n))
-    let R := MvPolynomial V ℂ
-    let K := FractionRing R
-    let q (s : V) := algebraMap R K (X s)
-    let x (t : Fin r) (i : Fin a) := q (t,.inl i)
-    let y (t : Fin r) (j : Fin b) := q (t,.inr (.inl j))
-    let z (t : Fin r) (k : Fin n) := q (t,.inr (.inr k))
-    ∀ F : Fin r → Fin a × Fin b → K,
-      (∀ t s, ∑ ij : Fin a × Fin b, (x s ij.1*y s ij.2)*F t ij=0) →
-      (∀ t i, ∑ j, y t j*F t (i,j)=0) → (∀ t j, ∑ i, x t i*F t (i,j)=0) →
-      (∀ v : Fin r → K, (∀ k, ∑ t, v t*z t k=0) → ∑ t, v t • F t=0) → F=0 :=
-  (CriticalLastSlice.TwoPlanes.witness_iff_normals enough).mp
-    (tangent ha gap size exception level enough fit)
-
 end CriticalLastSlice.TwoPlanes.Cross
 
 namespace CriticalLastSlice.TwoPlanes.Cross
-
-/-- The full rank level one below (a−1)(b−1) is attained at every eligible
-third dimension when b exceeds a(2a−1). -/
-theorem generic_rank_of_long {a b c r : ℕ} (ha : 3≤a) (long : a*(2*a-1)<b)
-    (hbc : b≤c+1) (level : r+1=(a-1)*(b-1)) (count : r=a*b*(c+1) ⌈/⌉ (a+b+(c+1)-2)) :
-    Arxiv.«0805.3777».IsGenericRank [a,b,c+1] r := by
-  have gap := (long_conditions ha long).1
-  exact CriticalLastSlice.TwoPlanes.generic_rank_of_witness ha (by omega) hbc count
-    (tangent_of_long ha long level count)
 
 end CriticalLastSlice.TwoPlanes.Cross
 
@@ -1376,37 +1323,11 @@ theorem tangent_tail {a b c r : ℕ} (ha : 3≤a) (long : a*(2*a-1)≤b)
       nlinarith only [eq,h]
     exact tangent_of_even ha (by omega) (Or.inr (by omega)) (by omega) even level count
 
-theorem generic_rank_tail {a b c r : ℕ} (ha : 3≤a) (long : a*(2*a-1)≤b)
-    (hbc : b≤c+1) (level : r+1=(a-1)*(b-1)) (count : r=a*b*(c+1) ⌈/⌉ (a+b+(c+1)-2)) :
-    Arxiv.«0805.3777».IsGenericRank [a,b,c+1] r := by
-  have big := (Nat.mul_le_mul_left a (show 3≤2*a-1 by omega)).trans long
-  exact CriticalLastSlice.TwoPlanes.generic_rank_of_witness ha (by omega) hbc count
-    (tangent_tail ha long level count)
-
 end CriticalLastSlice.TwoPlanes.Cross
 
 namespace CriticalLastSlice.TwoPlanes.Cross
 
 open MvPolynomial
-
-/-- The literal registered H1 conclusion on the complete long rectangular tail. -/
-theorem registered_normals_tail {a b n r : ℕ} (ha : 3≤a) (long : a*(2*a-1)≤b) (hn : 0<n)
-    (level : r+1=(a-1)*(b-1)) (count : r=a*b*n ⌈/⌉ (a+b+n-2)) :
-    let V := Fin r × (Fin a ⊕ (Fin b ⊕ Fin n))
-    let R := MvPolynomial V ℂ
-    let K := FractionRing R
-    let q (s : V) := algebraMap R K (X s)
-    let x (t : Fin r) (i : Fin a) := q (t,.inl i)
-    let y (t : Fin r) (j : Fin b) := q (t,.inr (.inl j))
-    let z (t : Fin r) (k : Fin n) := q (t,.inr (.inr k))
-    ∀ F : Fin r → Fin a × Fin b → K,
-      (∀ t s, ∑ ij : Fin a × Fin b, (x s ij.1*y s ij.2)*F t ij=0) →
-      (∀ t i, ∑ j, y t j*F t (i,j)=0) → (∀ t j, ∑ i, x t i*F t (i,j)=0) →
-      (∀ v : Fin r → K, (∀ k, ∑ t, v t*z t k=0) → ∑ t, v t • F t=0) → F=0 := by
-  obtain ⟨c,rfl⟩ := Nat.exists_eq_succ_of_ne_zero (Nat.ne_of_gt hn)
-  have big := (Nat.mul_le_mul_left a (show 3≤2*a-1 by omega)).trans long
-  obtain ⟨_,enough,_⟩ := CriticalLastSlice.TwoPlanes.relation_budget a b c r ha (by omega) level count
-  exact (CriticalLastSlice.TwoPlanes.witness_iff_normals enough).mp (tangent_tail ha long level count)
 
 end CriticalLastSlice.TwoPlanes.Cross
 
@@ -1491,10 +1412,6 @@ theorem ordinary_capacity_iff {b n : ℕ} (hb : 3 ≤ b) (hn : b+2 ≤ n)
     have four : 2*b-3 ≤ 4*((b+3)/2) := by omega
     have hit := four.trans (Nat.mul_le_mul_right ((b+3)/2) slots)
     exact ⟨fun _ => by omega,fun _ => hit⟩
-
-theorem missing_at_fourteen :
-    3*14*22 ⌈/⌉ (3+14+22-2)=25 ∧ 2*25 ≤ (25-22)*(3+14) ∧
-      (25-22)*((3+14)/2)<25 := by decide
 
 end ThreePlaneTail
 
@@ -1593,13 +1510,6 @@ theorem registered_three_iff_fourteen :
       (by dsimp [n]; omega)).mp
     rwa [count]
 
-theorem generic_rank_except_fourteen {b n : ℕ} (hb : 3 ≤ b) (hn : b+2 ≤ n)
-    (region : n < 2*(b-1)) (level : 3*b*n ⌈/⌉ (b+n+1)=2*b-3) (off : b ≠ 14 ∨ n ≠ 22) :
-    IsGenericRank [3,b,n] (2*b-3) := by
-  apply CriticalLastSlice.TwoPlanes.generic_rank_of_witness (by decide) hb (by omega) _
-    (spans_except_fourteen hb hn region level off)
-  simpa only [show 3+b+n-2=b+n+1 by omega] using level.symm
-
 end ThreePlaneTail
 
 namespace CriticalLastSlice.CyclicFlow
@@ -1645,13 +1555,6 @@ theorem constant_of_shift_one {k : ℕ} [NeZero k] {S : Type*} (f : ZMod k → S
 theorem inverse_two_add_self {k : ℕ} (odd : Odd k) : (2 : ZMod k)⁻¹+(2 : ZMod k)⁻¹=1 := by
   rw [← two_mul]
   exact ZMod.coe_mul_inv_eq_one 2 (Nat.coprime_two_left.mpr odd)
-
-/-- A half-step generates the cyclic index group. -/
-theorem half_generates {k : ℕ} [NeZero k] (h : ZMod k) (half : h+h=1) (i : ZMod k) :
-    ∃ m : ℕ, m • h=i := by
-  refine ⟨2*i.val,?_⟩
-  rw [mul_nsmul,two_nsmul,half]
-  simp
 
 theorem constant_of_half_shift {k : ℕ} [NeZero k] {S : Type*} (h : ZMod k) (half : h+h=1)
     (f : ZMod k → S) (step : ∀ i, f (i+h)=f i) (i : ZMod k) : f i=f 0 := by
@@ -1714,15 +1617,6 @@ theorem profiles_iff_constants {k : ℕ} [NeZero k] {K : Type*} [Field K] [CharZ
       rw [(constant i).1,(constant j).2.1,(constant l).2.2]
       exact zero
     exact ⟨fun i => all i i i, fun i => all i (i-1) (i-2), fun i => all i (i-h) (i-1)⟩
-
-/-- The usual odd-modulus form with the half-step written as `2⁻¹`. -/
-theorem weights_constant_odd {k : ℕ} {K : Type*} [Field K] [CharZero K] (odd : Odd k)
-    (A B C : ZMod k → K) (left : ∀ i, A i+B i+C i=0)
-    (right : ∀ i, A i+B (i-1)+C (i-2)=0)
-    (color : ∀ i, A i+B (i-(2 : ZMod k)⁻¹)+C (i-1)=0) :
-    (∀ i, A i=A 0 ∧ B i=B 0 ∧ C i=C 0) ∧ A 0+B 0+C 0=0 := by
-  let _ : NeZero k := ⟨by rintro rfl; exact Nat.not_odd_zero odd⟩
-  exact weights_constant _ (inverse_two_add_self odd) A B C left right color
 
 end CriticalLastSlice.CyclicFlow
 
@@ -1875,15 +1769,6 @@ theorem character_tagged_normals_zero {k : ℕ} [NeZero k] {E : Type*} (color : 
   funext t e
   have z : ZMod.stdAddChar (t*color e)*F t e = 0 := congrFun (congrFun hG t) e
   exact (mul_eq_zero.mp z).resolve_left (character_ne_zero _ _)
-
-/-- A color seeing every displacement detects functions constant on each displacement. -/
-theorem character_fiber_detects {k : ℕ} {E D : Type*} (color : E → ZMod k) (disp : E → D)
-    (s : ZMod k) (hit : ∀ i, ∃ e : E, color e = s ∧ disp e = i)
-    (f : E → ℂ) (constant : ∀ e j, disp e = disp j → f e = f j)
-    (zero : ∀ e, color e = s → f e = 0) : f = 0 := by
-  funext e
-  obtain ⟨j,hc,hd⟩ := hit (disp e)
-  exact (constant e j hd.symm).trans (zero j hc)
 
 end CriticalLastSlice.TwoPlanes
 
@@ -2041,15 +1926,6 @@ theorem square_point_card (k : ℕ) [NeZero k] (hk : 3 ≤ k) :
   rw [Nat.mul_add] at eq
   omega
 
-theorem square_marked_card (k : ℕ) [NeZero k] :
-    let P := {ij : ZMod k × ZMod k // ¬(ij.2=ij.1 ∨ ij.2=ij.1+1 ∨ ij.2=ij.1+2)} ⊕ ZMod k
-    let first : ZMod k ↪ P := Function.Embedding.inr
-    (Finset.univ.map first).card = k := by
-  intro P first
-  rw [Finset.card_map,Finset.card_univ,ZMod.card]
-
-/-- On the penultimate critical level the cubic count has precisely the
-number of points in the three-diagonal graph. -/
 theorem square_card_of_level {k r : ℕ} (hk : 3 ≤ k) (level : r+1=(k-1)*(k-1)) :
     r=k*k-2*k := by
   have h : k-1+1=k := Nat.sub_add_cancel (by omega)
@@ -2062,158 +1938,16 @@ end CriticalLastSlice.TwoPlanes
 
 namespace CriticalLastSlice.TwoPlanes
 
-/-- Transport a marked collection of independent normal spaces through
-bijections on the total points and both matrix axes. -/
-private lemma move_mark {A B P Q A' B' P' : Type*}
-    [Fintype A] [Fintype B] [Fintype A'] [Fintype B'] [Fintype Q]
-    (ea : A ≃ A') (eb : B ≃ B') (ep : P ≃ P') (first : Q ↪ P)
-    (one : ∃ x : P → A → ℂ, ∃ y : P → B → ℂ, ∀ H : Q → A × B → ℂ,
-      (∀ t s, ∑ ij : A × B, (x s ij.1*y s ij.2)*H t ij=0) →
-      (∀ t i, ∑ j, y (first t) j*H t (i,j)=0) →
-      (∀ t j, ∑ i, x (first t) i*H t (i,j)=0) → (∑ t, H t)=0 → H=0) :
-    ∃ X : P' → A' → ℂ, ∃ Y : P' → B' → ℂ, ∀ H : Q → A' × B' → ℂ,
-      (∀ t s, ∑ ij : A' × B', (X s ij.1*Y s ij.2)*H t ij=0) →
-      (∀ t i, ∑ j, Y (ep (first t)) j*H t (i,j)=0) →
-      (∀ t j, ∑ i, X (ep (first t)) i*H t (i,j)=0) → (∑ t, H t)=0 → H=0 := by
-  classical
-  obtain ⟨x,y,ind⟩ := one
-  let X (s : P') (i : A') := x (ep.symm s) (ea.symm i)
-  let Y (s : P') (j : B') := y (ep.symm s) (eb.symm j)
-  refine ⟨X,Y,?_⟩
-  intro H outer row col total
-  let pull (t : Q) (ij : A × B) := H t (ea ij.1,eb ij.2)
-  have out (t : Q) (s : P) : ∑ ij : A × B, (x s ij.1*y s ij.2)*pull t ij=0 := by
-    have h := outer t (ep s)
-    rw [← (ea.prodCongr eb).sum_comp] at h
-    simpa only [pull,X,Y,Equiv.prodCongr_apply,Prod.map,Equiv.symm_apply_apply] using h
-  have rows (t : Q) (i : A) : ∑ j, y (first t) j*pull t (i,j)=0 := by
-    have h := row t (ea i)
-    rw [← eb.sum_comp] at h
-    simpa only [pull,Y,Equiv.symm_apply_apply] using h
-  have cols (t : Q) (j : B) : ∑ i, x (first t) i*pull t (i,j)=0 := by
-    have h := col t (eb j)
-    rw [← ea.sum_comp] at h
-    simpa only [pull,X,Equiv.symm_apply_apply] using h
-  have trace : ∑ t, pull t=0 := by
-    funext ij
-    simpa only [Finset.sum_apply,pull,Pi.zero_apply] using congrFun total (ea ij.1,eb ij.2)
-  have zero := ind pull out rows cols trace
-  funext t ij
-  simpa only [pull,Equiv.apply_symm_apply,Prod.mk.eta,Pi.zero_apply] using
-    congrFun (congrFun zero t) (ea.symm ij.1,eb.symm ij.2)
-
 end CriticalLastSlice.TwoPlanes
 
 
 namespace CriticalLastSlice.TwoPlanes
-
-/-- A marked independent family of size m permits w points to span whenever
-the w−c batches can be chosen with at most m points apiece. -/
-private lemma from_capacity {a b w c m : ℕ} {Q : Type*} [Fintype Q]
-    (hq : Fintype.card Q=m) (first : Q ↪ Fin w) (hc : c≤w) (fit : w≤(w-c)*m)
-    (one : ∃ x : Fin w → Fin a → ℂ, ∃ y : Fin w → Fin b → ℂ, ∀ H : Q → Fin a × Fin b → ℂ,
-      (∀ t s, ∑ ij : Fin a × Fin b, (x s ij.1*y s ij.2)*H t ij=0) →
-      (∀ t i, ∑ j, y (first t) j*H t (i,j)=0) →
-      (∀ t j, ∑ i, x (first t) i*H t (i,j)=0) → (∑ t,H t)=0 → H=0) :
-    ∃ x : Fin w → Fin a → ℂ, ∃ y : Fin w → Fin b → ℂ, ∃ z : Fin w → Fin c → ℂ,
-      ∀ T : Fin a → Fin b → Fin c → ℂ, ∃ u : Fin w → Fin a → ℂ,
-        ∃ v : Fin w → Fin b → ℂ, ∃ v' : Fin w → Fin c → ℂ, ∀ i j k,
-          T i j k=∑ t, (u t i*(y t j*z t k)+x t i*(v t j*z t k)+x t i*(y t j*v' t k)) := by
-  classical
-  obtain ⟨label,onto,bound⟩ := LastSliceBatch.balanced_partition (Nat.sub_le w c) fit
-  have cap (g : Fin (w-c)) : Fintype.card {t : Fin w // label t=g} ≤ Fintype.card Q := hq ▸ bound g
-  obtain ⟨x,y,direct⟩ := LastSliceBatch.common_small_fibers first label cap one
-  have result := LastSliceBatch.spans_of_ragged_independence label onto x y direct
-  rw [Fintype.card_fin w,Fintype.card_fin (w-c),show w-(w-c)=c by omega] at result
-  exact result
 
 end CriticalLastSlice.TwoPlanes
 
 namespace CriticalLastSlice.TwoPlanes
 
 open MvPolynomial Arxiv.«0805.3777»
-
-/-- A marked independent family on arbitrary finite axis and point labels
-gives a spanning complex witness as soon as its batch capacity covers all points. -/
-theorem spans_from_independent_batch {A B P Q : Type*} [Fintype A] [Fintype B] [Fintype P] [Fintype Q]
-    {a b n r : ℕ} (first : Q ↪ P) (ca : Fintype.card A=a) (cb : Fintype.card B=b)
-    (cp : Fintype.card P=r) (enough : n≤r) (fit : r ≤ (r-n)*Fintype.card Q)
-    (one : ∃ x : P → A → ℂ, ∃ y : P → B → ℂ, ∀ H : Q → A × B → ℂ,
-      (∀ t s, ∑ ij : A × B, (x s ij.1*y s ij.2)*H t ij=0) →
-      (∀ t i, ∑ j, y (first t) j*H t (i,j)=0) →
-      (∀ t j, ∑ i, x (first t) i*H t (i,j)=0) → (∑ t,H t)=0 → H=0) :
-    ∃ x : Fin r → Fin a → ℂ, ∃ y : Fin r → Fin b → ℂ, ∃ z : Fin r → Fin n → ℂ,
-    ∀ T : Fin a → Fin b → Fin n → ℂ, ∃ u : Fin r → Fin a → ℂ,
-      ∃ v : Fin r → Fin b → ℂ, ∃ w : Fin r → Fin n → ℂ, ∀ i j l,
-        T i j l = ∑ t, (u t i*(y t j*z t l) + x t i*(v t j*z t l) + x t i*(y t j*w t l)) := by
-  classical
-  let ea := (Fintype.equivFin A).trans (finCongr ca)
-  let eb := (Fintype.equivFin B).trans (finCongr cb)
-  let ep := (Fintype.equivFin P).trans (finCongr cp)
-  exact from_capacity rfl (first.trans ep.toEmbedding) enough fit (move_mark ea eb ep first one)
-
-/-- The k marked cyclic points supply batches of size k in the square format. -/
-theorem square_spans_of_batch {k n r : ℕ} [NeZero k] (hk : 3 ≤ k)
-    (level : r+1=(k-1)*(k-1)) (enough : n≤r) (budget : 2*r≤(r-n)*(2*k)) :
-    let P := {ij : ZMod k × ZMod k // ¬(ij.2=ij.1 ∨ ij.2=ij.1+1 ∨ ij.2=ij.1+2)} ⊕ ZMod k
-    (∃ x : P → ZMod k → ℂ, ∃ y : P → ZMod k → ℂ, ∀ H : ZMod k → ZMod k × ZMod k → ℂ,
-      (∀ t s, ∑ ij : ZMod k × ZMod k, (x s ij.1*y s ij.2)*H t ij=0) →
-      (∀ t i, ∑ j, y (.inr t) j*H t (i,j)=0) →
-      (∀ t j, ∑ i, x (.inr t) i*H t (i,j)=0) → (∑ t,H t)=0 → H=0) →
-    ∃ x : Fin r → Fin k → ℂ, ∃ y : Fin r → Fin k → ℂ, ∃ z : Fin r → Fin n → ℂ,
-    ∀ T : Fin k → Fin k → Fin n → ℂ, ∃ u : Fin r → Fin k → ℂ,
-      ∃ v : Fin r → Fin k → ℂ, ∃ w : Fin r → Fin n → ℂ, ∀ i j l,
-        T i j l = ∑ t, (u t i*(y t j*z t l) + x t i*(v t j*z t l) + x t i*(y t j*w t l)) := by
-  intro P one
-  let first : ZMod k ↪ P := Function.Embedding.inr
-  have size : Fintype.card P = r := (square_point_card k hk).trans (square_card_of_level hk level).symm
-  have fit : r ≤ (r-n)*Fintype.card (ZMod k) := by
-    rw [ZMod.card]
-    have eq : (r-n)*(2*k)=2*((r-n)*k) := by ring
-    rw [eq] at budget
-    omega
-  exact spans_from_independent_batch first (ZMod.card k) (ZMod.card k) size enough fit one
-
-/-- The cyclic marked-family assumption gives the catalogue generic rank
-at every square format on this level. -/
-theorem square_generic_rank_of_batch {k c r : ℕ} [NeZero k]
-    (hk : 3 ≤ k) (hkc : k < c) (level : r+1=(k-1)*(k-1))
-    (count : r=k*k*(c+1) ⌈/⌉ (k+k+(c+1)-2)) :
-    let P := {ij : ZMod k × ZMod k // ¬(ij.2=ij.1 ∨ ij.2=ij.1+1 ∨ ij.2=ij.1+2)} ⊕ ZMod k
-    (∃ x : P → ZMod k → ℂ, ∃ y : P → ZMod k → ℂ, ∀ H : ZMod k → ZMod k × ZMod k → ℂ,
-      (∀ t s, ∑ ij : ZMod k × ZMod k, (x s ij.1*y s ij.2)*H t ij=0) →
-      (∀ t i, ∑ j, y (.inr t) j*H t (i,j)=0) →
-      (∀ t j, ∑ i, x (.inr t) i*H t (i,j)=0) → (∑ t,H t)=0 → H=0) →
-    IsGenericRank [k,k,c+1] r := by
-  intro P one
-  obtain ⟨_,enough,budget⟩ := relation_budget k k c r hk le_rfl level count
-  exact generic_rank_of_witness hk le_rfl (by omega) count
-    (square_spans_of_batch hk level enough (by simpa only [two_mul] using budget) one)
-
-/-- This is the complete rational-function annihilator from the registered H1,
-restricted to equal first and second dimensions. -/
-theorem square_normals_of_batch {k c r : ℕ} [NeZero k]
-    (hk : 3 ≤ k) (level : r+1=(k-1)*(k-1)) (count : r=k*k*(c+1) ⌈/⌉ (k+k+(c+1)-2)) :
-    let P := {ij : ZMod k × ZMod k // ¬(ij.2=ij.1 ∨ ij.2=ij.1+1 ∨ ij.2=ij.1+2)} ⊕ ZMod k
-    (∃ x : P → ZMod k → ℂ, ∃ y : P → ZMod k → ℂ, ∀ H : ZMod k → ZMod k × ZMod k → ℂ,
-      (∀ t s, ∑ ij : ZMod k × ZMod k, (x s ij.1*y s ij.2)*H t ij=0) →
-      (∀ t i, ∑ j, y (.inr t) j*H t (i,j)=0) →
-      (∀ t j, ∑ i, x (.inr t) i*H t (i,j)=0) → (∑ t,H t)=0 → H=0) →
-    let V := Fin r × (Fin k ⊕ (Fin k ⊕ Fin (c+1)))
-    let R := MvPolynomial V ℂ
-    let K := FractionRing R
-    let q (s : V) := algebraMap R K (X s)
-    let x (t : Fin r) (i : Fin k) := q (t,.inl i)
-    let y (t : Fin r) (j : Fin k) := q (t,.inr (.inl j))
-    let z (t : Fin r) (j : Fin (c+1)) := q (t,.inr (.inr j))
-    ∀ F : Fin r → Fin k × Fin k → K,
-      (∀ t s, ∑ ij : Fin k × Fin k, (x s ij.1*y s ij.2)*F t ij=0) →
-      (∀ t i, ∑ j, y t j*F t (i,j)=0) → (∀ t j, ∑ i, x t i*F t (i,j)=0) →
-      (∀ v : Fin r → K, (∀ j, ∑ t, v t*z t j=0) → ∑ t, v t • F t=0) → F=0 := by
-  intro P one
-  obtain ⟨_,enough,budget⟩ := relation_budget k k c r hk le_rfl level count
-  exact (witness_iff_normals enough).mp
-    (square_spans_of_batch hk level enough (by simpa only [two_mul] using budget) one)
 
 end CriticalLastSlice.TwoPlanes
 
@@ -2241,26 +1975,6 @@ theorem batch_of_character_fibers {k : ℕ} [NeZero k] {A B : Type*} [Fintype A]
   intro H products rows cols total
   exact bipartite_character_batch edge a b fiber H products rows cols
     (fun ij => by simpa only [Finset.sum_apply,Pi.zero_apply] using congrFun total ij)
-
-/-- Arbitrarily labeled row and column vertices can use the same character
-construction as soon as the point count and batch capacity fit. -/
-theorem spans_of_character_fibers {k d e n r : ℕ} [NeZero k] {A B : Type*} [Fintype A] [Fintype B]
-    [DecidableEq A] [DecidableEq B] (edge : A × B → Prop) [DecidablePred edge]
-    (a : A → ZMod k) (b : B → ZMod k)
-    (ca : Fintype.card A=d) (cb : Fintype.card B=e)
-    (cp : Fintype.card ({ij : A × B // ¬edge ij} ⊕ ZMod k)=r)
-    (enough : n≤r) (cap : r≤(r-n)*k)
-    (fiber : ∀ (s : ZMod k) (w : A × B → ℂ), (∀ ij, ¬edge ij → w ij = 0) →
-      (∀ i, ∑ j, w (i,j)=0) → (∀ j, ∑ i, w (i,j)=0) →
-      (∀ c : ZMod k, (∑ ij : A × B, if a ij.1+b ij.2=c then w ij else 0)=0) →
-      (∀ ij, a ij.1+b ij.2=s → w ij=0) → w=0) :
-    ∃ x : Fin r → Fin d → ℂ, ∃ y : Fin r → Fin e → ℂ, ∃ z : Fin r → Fin n → ℂ,
-    ∀ T : Fin d → Fin e → Fin n → ℂ, ∃ u : Fin r → Fin d → ℂ, ∃ v : Fin r → Fin e → ℂ,
-      ∃ w : Fin r → Fin n → ℂ, ∀ i j l,
-        T i j l=∑ t, (u t i*(y t j*z t l)+x t i*(v t j*z t l)+x t i*(y t j*w t l)) := by
-  let first : ZMod k ↪ ({ij : A × B // ¬edge ij} ⊕ ZMod k) := Function.Embedding.inr
-  exact spans_from_independent_batch first ca cb cp enough (by simpa only [ZMod.card] using cap)
-    (batch_of_character_fibers edge a b fiber)
 
 end CriticalLastSlice.TwoPlanes
 
@@ -2371,182 +2085,9 @@ theorem odd_square_batch (k : ℕ) [NeZero k] (hk : 3 ≤ k) (odd : Odd k) :
   batch_of_character_fibers (fun ij : ZMod k × ZMod k => ij.2=ij.1 ∨ ij.2=ij.1+1 ∨ ij.2=ij.1+2)
     id id (square_color_detects hk odd)
 
-theorem square_spans_of_odd {k n r : ℕ} (hk : 3 ≤ k) (odd : Odd k)
-    (level : r+1=(k-1)*(k-1)) (enough : n≤r) (budget : 2*r≤(r-n)*(2*k)) :
-    ∃ x : Fin r → Fin k → ℂ, ∃ y : Fin r → Fin k → ℂ, ∃ z : Fin r → Fin n → ℂ,
-      ∀ T : Fin k → Fin k → Fin n → ℂ, ∃ u : Fin r → Fin k → ℂ,
-        ∃ v : Fin r → Fin k → ℂ, ∃ w : Fin r → Fin n → ℂ, ∀ i j l,
-          T i j l = ∑ t, (u t i*(y t j*z t l)+x t i*(v t j*z t l)+x t i*(y t j*w t l)) := by
-  let _ : NeZero k := ⟨by omega⟩
-  exact square_spans_of_batch hk level enough budget (odd_square_batch k hk odd)
-
-/-- On the whole third dimension-count level the ordinary complex generic
-rank of every square format of odd side is the predicted value. -/
-theorem square_odd_generic_level {k c r : ℕ} (hk : 3 ≤ k) (odd : Odd k) (hkc : k<c)
-    (level : r+1=(k-1)*(k-1)) (count : r=k*k*(c+1) ⌈/⌉ (k+k+(c+1)-2)) :
-    IsGenericRank [k,k,c+1] r := by
-  let _ : NeZero k := ⟨by omega⟩
-  exact square_generic_rank_of_batch hk hkc level count (odd_square_batch k hk odd)
-
-/-- In particular, the perfect format k×k×((k−1)(k−2)) has exact
-generic rank k(k−2) for every odd k at least five. -/
-theorem square_odd_perfect (k : ℕ) (hk : 5 ≤ k) (odd : Odd k) :
-    IsGenericRank [k,k,(k-1)*(k-2)] (k*(k-2)) := by
-  obtain ⟨m,rfl⟩ : ∃ m : ℕ, k=m+5 := ⟨k-5,by omega⟩
-  let n := (m+4)*(m+3)
-  let r := (m+5)*(m+3)
-  have lev : r+1=(m+4)*(m+4) := by dsimp [r]; ring
-  have eqden : (m+5)+(m+5)+n-2 = (m+5)*(m+4) := by
-    dsimp [n]
-    have : (m+5)+(m+5)+(m+4)*(m+3)=(m+5)*(m+4)+2 := by ring
-    omega
-  have product : (m+5)*(m+5)*n=((m+5)*(m+4))*r := by dsimp [n,r]; ring
-  have denom : 0<(m+5)*(m+4) := by positivity
-  have count : r=(m+5)*(m+5)*n ⌈/⌉ ((m+5)+(m+5)+n-2) := by
-    rw [eqden,product]
-    apply le_antisymm
-    · have h : (m+5)*(m+4)*r ≤ (m+5)*(m+4) * (((m+5)*(m+4)*r) ⌈/⌉ ((m+5)*(m+4))) :=
-        (ceilDiv_le_iff_le_mul denom).mp le_rfl
-      exact Nat.le_of_mul_le_mul_left h denom
-    · exact (ceilDiv_le_iff_le_mul denom).mpr le_rfl
-  have bounded : n≤r := by dsimp [n,r]; nlinarith
-  have gap : r-n=m+3 := by
-    have : r=n+(m+3) := by dsimp [n,r]; ring
-    omega
-  have budget : 2*r≤(r-n)*(2*(m+5)) := by rw [gap]; dsimp [r]; nlinarith
-  change IsGenericRank [m+5,m+5,n] r
-  apply generic_rank_of_witness (by omega) le_rfl (by dsimp [n]; nlinarith) count
-  exact square_spans_of_odd (by omega) odd lev bounded budget
-
 end CriticalLastSlice.TwoPlanes
 
 namespace CriticalLastSlice.TwoPlanes
-
-/-- Two relation rows with a shared unknown have exactly one possible
-additional kernel, namely the part of the shared plane in both old images. -/
-theorem shared_pair_iff {K E U V : Type*} [Field K] [AddCommGroup E] [Module K E]
-    [AddCommGroup U] [Module K U] [AddCommGroup V] [Module K V]
-    (A : U →ₗ[K] E) (B : V →ₗ[K] E) (P : Submodule K E) :
-    Function.Injective (fun t : U × V × P =>
-      (A t.1 + (t.2.2 : E), B t.2.1 + (t.2.2 : E))) ↔
-      Function.Injective A ∧ Function.Injective B ∧ P ⊓ (A.range ⊓ B.range) = ⊥ := by
-  constructor
-  · intro h
-    refine ⟨?_,?_,?_⟩
-    · intro x y eq
-      have hh : (x,(0:V),(0:P))=(y,0,0) := h (by simp [eq])
-      exact congrArg Prod.fst hh
-    · intro x y eq
-      have hh : ((0:U),x,(0:P))=(0,y,0) := h (by simp [eq])
-      exact congrArg (fun t : U × V × P => t.2.1) hh
-    · apply bot_unique
-      intro z hz
-      obtain ⟨u,hu⟩ := hz.2.1
-      obtain ⟨v,hv⟩ := hz.2.2
-      let p : P := ⟨z,hz.1⟩
-      have hh : (u,v,(0:P))=(0,0,p) := h (by simp [hu,hv,p])
-      exact (congrArg (fun t : U × V × P => (t.2.2 : E)) hh).symm
-  · rintro ⟨hA,hB,hP⟩ ⟨x,y,p⟩ ⟨x',y',p'⟩ he
-    obtain ⟨ha,hb⟩ := Prod.mk.inj he
-    have eqA : A (x'-x) = (p:E)-p' := by
-      rw [map_sub]
-      calc
-        _ = (A x'+(p':E))-(A x+(p':E)) := by abel
-        _ = (p:E)-p' := by rw [← ha]; abel
-    have eqB : B (y'-y) = (p:E)-p' := by
-      rw [map_sub]
-      calc
-        _ = (B y'+(p':E))-(B y+(p':E)) := by abel
-        _ = (p:E)-p' := by rw [← hb]; abel
-    have hm : (p:E)-p' ∈ P ⊓ (A.range ⊓ B.range) :=
-      ⟨P.sub_mem p.property p'.property, ⟨x'-x,eqA⟩, ⟨y'-y,eqB⟩⟩
-    rw [hP, Submodule.mem_bot] at hm
-    have hp : p=p' := Subtype.ext (sub_eq_zero.mp hm)
-    subst p'
-    exact Prod.ext (hA (add_right_cancel ha)) (Prod.ext (hB (add_right_cancel hb)) rfl)
-
-/-- For hyperplanes with defining functionals f and g, the residual
-criterion is exactly joint injectivity of their restrictions to the shared plane. -/
-theorem hyperplane_cuts_iff {K E : Type*} [Field K] [AddCommGroup E] [Module K E]
-    (P : Submodule K E) (f g : E →ₗ[K] K) :
-    P ⊓ (f.ker ⊓ g.ker) = ⊥ ↔ Function.Injective (fun p : P => (f p.val,g p.val)) := by
-  constructor
-  · intro he p q h
-    obtain ⟨hf,hg⟩ := Prod.mk.inj h
-    have hmem : (p:E)-q ∈ P ⊓ (f.ker ⊓ g.ker) := by
-      refine ⟨P.sub_mem p.property q.property,?_,?_⟩
-      · exact LinearMap.mem_ker.mpr (by rw [map_sub,hf,sub_self])
-      · exact LinearMap.mem_ker.mpr (by rw [map_sub,hg,sub_self])
-    rw [he,Submodule.mem_bot] at hmem
-    exact Subtype.ext (sub_eq_zero.mp hmem)
-  · intro h
-    apply bot_unique
-    intro z hz
-    have h0 : (⟨z,hz.1⟩:P) = 0 := h (by
-      change (f z,g z) = (f 0,g 0)
-      simp [LinearMap.mem_ker.mp hz.2.1,LinearMap.mem_ker.mp hz.2.2])
-    exact congrArg Subtype.val h0
-
-/-- A two-by-two determinant verifies independence of the two residual
-directions in coordinates on the shared plane. -/
-theorem separating_cuts {K E : Type*} [Field K] [AddCommGroup E] [Module K E]
-    (P : Submodule K E) (e : Module.Basis (Fin 2) K P) (f g : E →ₗ[K] K)
-    (det : f (e 0).val*g (e 1).val - f (e 1).val*g (e 0).val ≠ 0) :
-    P ⊓ (f.ker ⊓ g.ker) = ⊥ := by
-  apply bot_unique
-  intro z hz
-  let p : P := ⟨z,hz.1⟩
-  let u := e.repr p 0
-  let v := e.repr p 1
-  have rep : u • (e 0).val + v • (e 1).val = z := by
-    simpa only [Fin.sum_univ_two,Submodule.coe_add,Submodule.coe_smul_of_tower] using
-      congrArg Subtype.val (e.sum_repr p)
-  have hf := congrArg f rep
-  have hg := congrArg g rep
-  simp only [map_add, map_smul, smul_eq_mul, LinearMap.mem_ker.mp hz.2.1] at hf
-  simp only [map_add, map_smul, smul_eq_mul, LinearMap.mem_ker.mp hz.2.2] at hg
-  have hu : (f (e 0).val*g (e 1).val - f (e 1).val*g (e 0).val)*u=0 := by
-    linear_combination (g (e 1).val)*hf - (f (e 1).val)*hg
-  have hv : (f (e 0).val*g (e 1).val - f (e 1).val*g (e 0).val)*v=0 := by
-    linear_combination (f (e 0).val)*hg - (g (e 0).val)*hf
-  change z=0
-  simpa only [(mul_eq_zero.mp hu).resolve_left det,(mul_eq_zero.mp hv).resolve_left det,
-    zero_smul, add_zero] using rep.symm
-
-/-- For a genuine two-plane the residual determinant test is also necessary. -/
-theorem cut_determinant_iff {K E : Type*} [Field K] [AddCommGroup E] [Module K E]
-    (P : Submodule K E) (e : Module.Basis (Fin 2) K P) (f g : E →ₗ[K] K) :
-    P ⊓ (f.ker ⊓ g.ker) = ⊥ ↔
-      f (e 0).val*g (e 1).val - f (e 1).val*g (e 0).val ≠ 0 := by
-  classical
-  refine ⟨?_, separating_cuts P e f g⟩
-  intro h
-  let M : Matrix (Fin 2) (Fin 2) K := !![f (e 0).val, f (e 1).val; g (e 0).val, g (e 1).val]
-  have coordinates (u : Fin 2 → K) :
-      (f (e.equivFun.symm u).val, g (e.equivFun.symm u).val) =
-      (M.mulVec u 0, M.mulVec u 1) := by
-    simp [M, Module.Basis.equivFun_symm_apply, Fin.sum_univ_two, Matrix.mulVec, dotProduct,
-      smul_eq_mul, mul_comm]
-  have hm : Function.Injective M.mulVec := by
-    intro u v hv
-    have eq := congrArg (fun z : Fin 2 → K => (z 0,z 1)) hv
-    exact e.equivFun.symm.injective (((hyperplane_cuts_iff P f g).mp h)
-      ((coordinates u).trans (eq.trans (coordinates v).symm)))
-  have hd := isUnit_iff_ne_zero.mp
-    ((Matrix.isUnit_iff_isUnit_det _).mp (Matrix.mulVec_injective_iff_isUnit.mp hm))
-  simpa [M, Matrix.det_fin_two] using hd
-
-/-- Annihilating all the ordinary summands suffices. Thus the same
-two-by-two minor checks the intersection hypothesis of the coupled schedule. -/
-theorem batch_cuts_of_det {K E H : Type*} [Field K] [AddCommGroup E] [Module K E]
-    (P : Submodule K E) (e : Module.Basis (Fin 2) K P) (U V : H → Submodule K E)
-    (f g : E →ₗ[K] K) (left : ∀ i, U i ≤ f.ker) (right : ∀ i, V i ≤ g.ker)
-    (det : f (e 0).val*g (e 1).val - f (e 1).val*g (e 0).val ≠ 0) :
-    P ⊓ ((⨆ i, U i) ⊓ (⨆ i, V i)) = ⊥ := by
-  apply bot_unique
-  intro z hz
-  have hm : z ∈ P ⊓ (f.ker ⊓ g.ker) := ⟨hz.1,(iSup_le left) hz.2.1,(iSup_le right) hz.2.2⟩
-  rwa [separating_cuts P e f g det] at hm
 
 end CriticalLastSlice.TwoPlanes
 
@@ -2570,78 +2111,6 @@ theorem capacity_cases {r s D : ℕ} (budget : 2*r ≤ s*D) :
       nlinarith only [hm,budget]
     exact ⟨r-s*(D/2),s-2*(r-s*(D/2)),by omega,hd,by omega,by omega⟩
 
-/-- Disjoint whole-plane batches use ordinary indicator rows. -/
-theorem disjoint_rows {K E P G : Type*} [Field K] [AddCommGroup E] [Module K E]
-    [Fintype P] [DecidableEq G] (label : P → G) (N : P → Submodule K E)
-    (indep : ∀ (g : G) (v : {p : P // label p=g} → E),
-      (∀ i, v i ∈ N i.val) → ∑ i, v i = 0 → v=0)
-    (F : P → E) (membership : ∀ p, F p∈N p)
-    (relations : ∀ g, (∑ p, (if label p=g then (1:K) else 0) • F p)=0) :
-    F=0 := by
-  classical
-  have fiber (g : G) : ∑ p : {p : P // label p=g}, F p.val=0 := by
-    have he := (Equiv.sumCompl (fun p : P => label p=g)).sum_comp
-      (fun p => (if label p=g then (1:K) else 0) • F p)
-    rw [Fintype.sum_sum_type, relations g] at he
-    have yes (p : {p : P // label p=g}) : label p.val=g := p.property
-    have no (p : {p : P // label p≠g}) : label p.val≠g := p.property
-    simpa [yes,no] using he
-  funext p
-  exact congrFun (indep (label p) (fun q => F q.val) (fun q => membership q.val)
-    (fiber (label p))) ⟨p,rfl⟩
-
-/-- Pair rows indexed by the first two copies of J. Every ordinary plane
-belongs to one row; the additional plane at j belongs to the corresponding
-row in each copy. Their two residual hyperplanes must cut it transversely. -/
-theorem coupled_rows {K E J O H : Type*} [Field K] [AddCommGroup E] [Module K E]
-    [Fintype J] [Fintype O] [Fintype H] [DecidableEq J] [DecidableEq O]
-    (N : (J ⊕ J ⊕ O) → H → Submodule K E) (P : J → Submodule K E)
-    (indep : ∀ (g : J ⊕ J ⊕ O) (u : H → E), (∀ i, u i∈N g i) → ∑ i, u i=0 → u=0)
-    (cuts : ∀ j, P j ⊓ ((⨆ i, N (.inl j) i) ⊓ (⨆ i, N (.inr (.inl j)) i))=⊥) :
-    let G := J ⊕ J ⊕ O
-    let weight (g : G) : (G × H) ⊕ J → K :=
-      Sum.elim (fun t => if t.1=g then 1 else 0) (fun j =>
-        g.elim (fun l => if j=l then 1 else 0)
-          (Sum.elim (fun l => if j=l then 1 else 0) (fun _ => 0)))
-    ∀ F : (G × H) ⊕ J → E,
-      (∀ g i, F (.inl (g,i)) ∈ N g i) → (∀ j, F (.inr j) ∈ P j) →
-      (∀ g, (∑ t, weight g t • F t)=0) → F=0 := by
-  classical
-  intro G weight F base shared rows
-  have row (g : G) : (∑ i, F (.inl (g,i))) +
-      g.elim (fun j => F (.inr j)) (Sum.elim (fun j => F (.inr j)) (fun _ => 0)) = 0 := by
-    have base_sum : (∑ t : G × H, (if t.1=g then (1:K) else 0) • F (.inl t)) =
-        ∑ i, F (.inl (g,i)) := by
-      rw [Fintype.sum_prod_type, Finset.sum_eq_single g]
-      · simp
-      · intro g' _ hne; simp [hne]
-      · simp
-    have h := rows g
-    rw [Fintype.sum_sum_type] at h
-    simp only [weight, Sum.elim_inl, Sum.elim_inr] at h
-    rw [base_sum] at h
-    rcases g with l | l | o <;> simpa [ite_smul] using h
-  have in_span (g : G) : (∑ i, F (.inl (g,i))) ∈ ⨆ i, N g i :=
-    Submodule.sum_mem _ fun i _ => (le_iSup (N g) i) (base g i)
-  have zero (j : J) : F (.inr j)=0 := by
-    have h₁ : F (.inr j) = -∑ i, F (.inl (.inl j,i)) :=
-      eq_neg_of_add_eq_zero_right (row (.inl j))
-    have h₂ : F (.inr j) = -∑ i, F (.inl (.inr (.inl j),i)) :=
-      eq_neg_of_add_eq_zero_right (row (.inr (.inl j)))
-    have hm : F (.inr j) ∈ P j ⊓ ((⨆ i, N (.inl j) i) ⊓ (⨆ i, N (.inr (.inl j)) i)) :=
-      ⟨shared j, h₁ ▸ Submodule.neg_mem _ (in_span (.inl j)),
-        h₂ ▸ Submodule.neg_mem _ (in_span (.inr (.inl j)))⟩
-    rwa [cuts j,Submodule.mem_bot] at hm
-  have local_zero (g : G) : (fun i => F (.inl (g,i)))=0 := by
-    apply indep g _ (base g)
-    obtain l | l | o := g <;> simpa [zero] using row _
-  funext p
-  rcases p with ⟨g,i⟩ | j
-  · exact congrFun (local_zero g) i
-  · exact zero j
-
-/-- The shared schedule has two rows per paired block, one row per leftover
-block, and exactly one additional point per row pair. -/
 theorem coupled_card (e f h : ℕ) :
     Fintype.card (Fin e ⊕ Fin e ⊕ Fin f) = 2*e+f ∧
       Fintype.card (((Fin e ⊕ Fin e ⊕ Fin f) × Fin h) ⊕ Fin e) = (2*e+f)*h+e := by
@@ -2757,95 +2226,6 @@ theorem spans_of_weighted_normals {K P G : Type*} [Field K] [Fintype P] [Fintype
   rw [Fintype.sum_sum_type,Fintype.sum_sum_type]
   simp [M,ite_mul,Finset.sum_ite_eq']
   ring
-
-/-- An exact normal-batch type exists at every point count in the scalar
-budget. For the overflowing odd case there is an exclusive pivot available
-in each of the s rows. -/
-theorem capacity_partition {D r s : ℕ} (hs : s≤r) (budget : 2*r ≤ s*D) :
-    (∃ label : Fin r → Fin s, Function.Surjective label ∧
-      ∀ g, Fintype.card {p : Fin r // label p=g} ≤ D/2) ∨
-    ∃ e f : ℕ, 0<e ∧ 0<D/2 ∧ D=2*(D/2)+1 ∧
-      Nonempty (Fin s ≃ (Fin e ⊕ Fin e ⊕ Fin f)) ∧
-      Nonempty (Fin r ≃ (((Fin e ⊕ Fin e ⊕ Fin f) × Fin (D/2)) ⊕ Fin e)) := by
-  rcases capacity_cases budget with h | ⟨e,f,he,odd,hrows,hpoints⟩
-  · exact Or.inl (LastSliceBatch.balanced_partition hs h)
-  · have hh : 0<D/2 := by
-      by_contra! hn
-      rw [show D/2=0 by omega, Nat.mul_zero, Nat.zero_add] at hpoints
-      omega
-    obtain ⟨crow,cpoint⟩ := coupled_card e f (D/2)
-    refine Or.inr ⟨e,f,he,hh,odd,⟨Fintype.equivOfCardEq ?_⟩,⟨Fintype.equivOfCardEq ?_⟩⟩
-    · simpa only [Fintype.card_fin, crow] using hrows
-    · simpa only [Fintype.card_fin, cpoint, ← hrows] using hpoints
-
-/-- In the nonoverflow case, direct ordinary batches suffice for a full
-tangent witness. Each row of the relation matrix is its fiber indicator. -/
-theorem spans_of_disjoint_planes {K P G : Type*} [Field K] [Fintype P] [Fintype G] [DecidableEq G]
-    {a b : ℕ} (label : P → G) (covers : Function.Surjective label)
-    (x : P → Fin a → K) (y : P → Fin b → K) (N : P → Submodule K (Fin a × Fin b → K))
-    (normals : ∀ (t : P) (z : Fin a × Fin b → K),
-      (∀ p, ∑ ij : Fin a × Fin b, (x p ij.1*y p ij.2)*z ij=0) →
-      (∀ i, ∑ j, y t j*z (i,j)=0) → (∀ j, ∑ i, x t i*z (i,j)=0) → z∈N t)
-    (indep : ∀ (g : G) (u : {p : P // label p=g} → Fin a × Fin b → K),
-      (∀ t, u t ∈ N t.val) → ∑ t, u t=0 → u=0) :
-    let r := Fintype.card P
-    let c := r-Fintype.card G
-    ∃ X : Fin r → Fin a → K, ∃ Y : Fin r → Fin b → K, ∃ Z : Fin r → Fin c → K,
-      ∀ T : Fin a → Fin b → Fin c → K, ∃ u : Fin r → Fin a → K,
-        ∃ v : Fin r → Fin b → K, ∃ w : Fin r → Fin c → K, ∀ i j k,
-          T i j k = ∑ t, (u t i*(Y t j*Z t k)+X t i*(v t j*Z t k)+X t i*(Y t j*w t k)) := by
-  classical
-  let A : Matrix G P K := fun g t => if label t=g then 1 else 0
-  choose pivot right using covers
-  have surj : Function.Surjective A.mulVec := by
-    apply surjective_of_pivots A pivot
-    intro g j
-    simp only [A,right]
-    by_cases h : g=j
-    · subst j; simp
-    · simp [h,Ne.symm h]
-  apply spans_of_weighted_normals x y A surj
-  intro F outer row col rel
-  exact disjoint_rows label N indep F (fun p => normals p (F p) (outer p) (row p) (col p)) rel
-
-/-- Transverse sharing of one normal plane per paired relation, together with
-directness inside each ordinary batch, gives an actual tangent witness. -/
-theorem spans_of_coupled_planes {K J O H : Type*} [Field K]
-    [Fintype J] [Fintype O] [Fintype H] [Nonempty H] [DecidableEq J] [DecidableEq O]
-    {a b : ℕ} :
-    let G := J ⊕ J ⊕ O
-    let P := (G × H) ⊕ J
-    ∀ (x : P → Fin a → K) (y : P → Fin b → K)
-      (N : G → H → Submodule K (Fin a × Fin b → K)) (Q : J → Submodule K (Fin a × Fin b → K)),
-      (∀ (t : P) (z : Fin a × Fin b → K),
-        (∀ p, ∑ ij : Fin a × Fin b, (x p ij.1*y p ij.2)*z ij=0) →
-        (∀ i, ∑ j, y t j*z (i,j)=0) → (∀ j, ∑ i, x t i*z (i,j)=0) →
-        z ∈ t.elim (fun p => N p.1 p.2) Q) →
-      (∀ (g : G) (u : H → Fin a × Fin b → K), (∀ i, u i∈N g i) → ∑ i, u i=0 → u=0) →
-      (∀ j, Q j ⊓ ((⨆ i, N (.inl j) i) ⊓ (⨆ i, N (.inr (.inl j)) i))=⊥) →
-      let r := Fintype.card P
-      let c := r-Fintype.card G
-      ∃ X : Fin r → Fin a → K, ∃ Y : Fin r → Fin b → K, ∃ Z : Fin r → Fin c → K,
-        ∀ T : Fin a → Fin b → Fin c → K, ∃ u : Fin r → Fin a → K,
-          ∃ v : Fin r → Fin b → K, ∃ w : Fin r → Fin c → K, ∀ i j k,
-            T i j k = ∑ t, (u t i*(Y t j*Z t k)+X t i*(v t j*Z t k)+X t i*(Y t j*w t k)) := by
-  classical
-  intro G P x y N Q normals within cuts
-  let A : Matrix G P K := fun g => Sum.elim (fun t => if t.1=g then 1 else 0) (fun j =>
-    g.elim (fun l => if j=l then 1 else 0) (Sum.elim (fun l => if j=l then 1 else 0) (fun _ => 0)))
-  let pivot (g : G) : P := .inl (g,Classical.choice ‹Nonempty H›)
-  have surj : Function.Surjective A.mulVec := by
-    apply surjective_of_pivots A pivot
-    intro g j
-    change (if j=g then (1:K) else 0) = if g=j then 1 else 0
-    by_cases h : g=j
-    · subst j; simp
-    · simp [h,Ne.symm h]
-  apply spans_of_weighted_normals x y A surj
-  intro F outer row col hrelations
-  have mem (t : P) := normals t (F t) (outer t) (row t) (col t)
-  exact coupled_rows N Q within cuts F (fun g i => mem (.inl (g,i)))
-    (fun j => mem (.inr j)) hrelations
 
 end CriticalLastSlice.TwoPlanes
 namespace CriticalLastSlice.TwoPlanes
@@ -5191,18 +4571,6 @@ theorem odd_square_marking (k : ℕ) (hk : 3≤k) (odd : Odd k) :
   let ep : P ≃ Fin r := Fintype.equivFinOfCardEq size
   exact transport_marked ea ea ep ea.symm Function.Embedding.inr (odd_square_batch k hk odd)
 
-/-- For odd k, the ordinary near-square marking is unconditional. -/
-theorem odd_near_square (k : ℕ) (hk : 3≤k) (odd : Odd k) :
-    let b := k+1
-    let r := (k-1)*(b-1)-1
-    let h := (k+b)/2
-    ∃ mark : Fin h ↪ Fin r, ∃ x : Fin r → Fin k → ℂ, ∃ y : Fin r → Fin b → ℂ,
-    ∀ F : Fin h → Fin k × Fin b → ℂ,
-      (∀ t s, ∑ ij : Fin k × Fin b,(x s ij.1*y s ij.2)*F t ij=0) →
-      (∀ t i, ∑ j,y (mark t) j*F t (i,j)=0) → (∀ t j, ∑ i,x (mark t) i*F t (i,j)=0) →
-      (∑ t,F t)=0 → F=0 :=
-  near_square_of_square k (by omega) (odd_square_marking k hk odd)
-
 end CriticalSquareFlows
 
 namespace CriticalSquareFlows
@@ -5222,21 +4590,6 @@ theorem consecutive_budget {k r s : ℕ} (hk : 2≤k) (level : r+1=(k-1)*k)
   have fit := Nat.mul_le_mul_right (d+2) lower
   omega
 
-/-- The consecutive-side dimension count caps the third side at k(k−2). -/
-theorem consecutive_cutoff {k r n : ℕ} (hk : 2≤k) (level : r+1=(k-1)*k) (enough : n≤r)
-    (budget : 2*r ≤ (r-n)*(k+(k+1))) : n ≤ k*(k-2) := by
-  have fit := consecutive_budget hk level budget
-  obtain ⟨d,rfl⟩ : ∃ d : ℕ,k=d+2 := ⟨k-2,by omega⟩
-  rw [show d+2-1=d+1 by omega] at level
-  have lower : d+1 ≤ r-n := by
-    by_contra! small
-    have upper := Nat.mul_le_mul_right (d+2) (show r-n≤d by omega)
-    nlinarith
-  have total := Nat.sub_add_cancel enough
-  rw [Nat.add_sub_cancel]
-  nlinarith
-
-/-- No shared point is required in the consecutive-side two-plane family. -/
 theorem consecutive_no_overflow (k : ℕ) (hk : 2≤k) :
     let b := k+1
     let r := (k-1)*(b-1)-1
@@ -5250,88 +4603,11 @@ theorem consecutive_no_overflow (k : ℕ) (hk : 2≤k) :
   · rw [Nat.mul_comm (2*r ⌈/⌉ (k+b))]
     exact (ceilDiv_le_iff_le_mul (by dsimp [b]; omega : 0<k+b)).mp le_rfl
 
-/-- A square marked witness gives the actual generic rank at the entire
-two-plane consecutive-side count level. -/
-theorem consecutive_generic_rank_of_square {k n r : ℕ} (hk : 3≤k) (sorted : k+1≤n)
-    (level : r+1=(k-1)*k) (count : r=k*(k+1)*n ⌈/⌉ (k+(k+1)+n-2))
-    (one : let n := (k-1)*(k-1)-1
-      ∃ mark : Fin k ↪ Fin n, ∃ x : Fin n → Fin k → ℂ, ∃ y : Fin n → Fin k → ℂ,
-      ∀ F : Fin k → Fin k × Fin k → ℂ,
-        (∀ t s, ∑ ij : Fin k × Fin k,(x s ij.1*y s ij.2)*F t ij=0) →
-        (∀ t i, ∑ j,y (mark t) j*F t (i,j)=0) → (∀ t j, ∑ i,x (mark t) i*F t (i,j)=0) →
-        (∑ t,F t)=0 → F=0) :
-    IsGenericRank [k,k+1,n] r := by
-  obtain ⟨c,rfl⟩ : ∃ c : ℕ,n=c+1 := ⟨n-1,by omega⟩
-  obtain ⟨_,enough,budget⟩ := relation_budget k (k+1) c r hk (by omega) (by simpa only [Nat.add_sub_cancel] using level) count
-  have fit := consecutive_budget (by omega : 2≤k) level budget
-  have marking := near_square_of_square k (by omega) one
-  dsimp only at marking
-  rw [show (k+(k+1))/2=k by omega,show (k-1)*((k+1)-1)-1=r by rw [Nat.add_sub_cancel]; omega] at marking
-  obtain ⟨mark,x,y,direct⟩ := marking
-  apply generic_rank_of_witness hk (by omega) sorted count
-  apply spans_from_independent_batch mark (Fintype.card_fin k) (Fintype.card_fin (k+1))
-    (Fintype.card_fin r) enough (by simpa only [Fintype.card_fin] using fit)
-  exact ⟨x,y,direct⟩
-
 end CriticalSquareFlows
 
 namespace CriticalSquareFlows
 
 open Arxiv.«0805.3777»
-
-/-- The largest third side allowed by the two-plane dimension count is
-k(k−2). Here the total parameter count exceeds the dimension by k+1. -/
-theorem consecutive_top_count (k : ℕ) (hk : 4≤k) :
-    let n := k*(k-2)
-    let r := (k-1)*k-1
-    k+1≤n ∧ r+1=(k-1)*k ∧ r=k*(k+1)*n ⌈/⌉ (k+(k+1)+n-2) := by
-  obtain ⟨d,rfl⟩ : ∃ d : ℕ,k=d+4 := ⟨k-4,by omega⟩
-  intro n r
-  let D := (d+4)+((d+4)+1)+n-2
-  have first : d+4-1=d+3 := by omega
-  have rvalue : r=d*d+7*d+11 := by
-    change (d+3)*(d+4)-1 = _
-    rw [show (d+3)*(d+4)=(d*d+7*d+11)+1 by ring,Nat.add_sub_cancel]
-  have nvalue : n=d*d+6*d+8 := by
-    change (d+4)*(d+2) = _
-    ring
-  have dvalue : D=d*d+8*d+15 := by dsimp [D]; omega
-  have pos : 0<D := by omega
-  have offset : D*r=(d+4)*((d+4)+1)*n+(d+5) := by rw [dvalue,rvalue,nvalue]; ring
-  have decomp : D*(r-1)+D=D*r := by
-    rw [← Nat.mul_add_one,show r-1+1=r by omega]
-  have below : D*(r-1)<(d+4)*((d+4)+1)*n := by omega
-  have upper : (d+4)*((d+4)+1)*n ⌈/⌉ D ≤ r := (ceilDiv_le_iff_le_mul pos).mpr (by omega)
-  have lower : r ≤ (d+4)*((d+4)+1)*n ⌈/⌉ D := by
-    by_contra! small
-    have eq := (ceilDiv_le_iff_le_mul pos).mp
-      (show (d+4)*((d+4)+1)*n ⌈/⌉ D ≤ r-1 by omega)
-    omega
-  refine ⟨by omega,?_,lower.antisymm upper⟩
-  rw [first,rvalue]
-  ring
-
-/-- Every square marking gives the actual generic rank at the largest
-third side of the corresponding consecutive format. -/
-theorem consecutive_top_of_square (k : ℕ) (hk : 4≤k)
-    (one : let n := (k-1)*(k-1)-1
-      ∃ mark : Fin k ↪ Fin n, ∃ x : Fin n → Fin k → ℂ, ∃ y : Fin n → Fin k → ℂ,
-      ∀ F : Fin k → Fin k × Fin k → ℂ,
-        (∀ t s, ∑ ij : Fin k × Fin k,(x s ij.1*y s ij.2)*F t ij=0) →
-        (∀ t i, ∑ j,y (mark t) j*F t (i,j)=0) → (∀ t j, ∑ i,x (mark t) i*F t (i,j)=0) →
-        (∑ t,F t)=0 → F=0) :
-    IsGenericRank [k,k+1,k*(k-2)] ((k-1)*k-1) := by
-  obtain ⟨sorted,level,count⟩ := consecutive_top_count k hk
-  exact consecutive_generic_rank_of_square (by omega) sorted level count one
-
-/-- For each odd k≥5, the complex generic rank of k×(k+1)×k(k−2)
-is k(k−1)−1. The smallest instance is 5×6×15 of rank 19. -/
-theorem odd_consecutive_top (k : ℕ) (hk : 4≤k) (odd : Odd k) :
-    IsGenericRank [k,k+1,k*(k-2)] ((k-1)*k-1) :=
-  consecutive_top_of_square k hk (odd_square_marking k (by omega) odd)
-
-theorem five_six_fifteen : IsGenericRank [5,6,15] 19 :=
-  odd_consecutive_top 5 (by decide) (by decide)
 
 end CriticalSquareFlows
 
@@ -5353,67 +4629,6 @@ theorem all_square_marking {k r : ℕ} (hk : 4≤k) (level : r+1=(k-1)*(k-1)) :
   have eq : r=(k-1)*(k-1)-1 := by omega
   rw [eq]
   exact odd_square_marking k (by omega) odd
-
-private theorem square_level_value {k r : ℕ} (large : 4≤k) (level : r+1=(k-1)*(k-1)) :
-    r=k*(k-2) ∧ r+2*k=k*k := by
-  obtain ⟨t,rfl⟩ : ∃ t, k=t+4 := ⟨k-4,by omega⟩
-  simp only [show t+4-1=t+3 by omega,show t+4-2=t+2 by omega] at level ⊢
-  constructor <;> nlinarith only [level]
-
-/-- The complete r=(k−1)²−1 level for square first and second factors. -/
-theorem square_rank_level {k n r : ℕ} (hk : 4≤k) (ordered : k≤n)
-    (level : r+1=(k-1)*(k-1)) (count : r=k*k*n ⌈/⌉ (k+k+n-2)) :
-    IsGenericRank [k,k,n] r := by
-  have positive : 0<k+k+n-2 := by omega
-  have mass := (ceilDiv_le_iff_le_mul positive).mp count.ge
-  have sr := (square_level_value hk level).2
-  have weight := congrArg (fun t : ℕ => t*n) sr
-  have den := congrArg (fun t : ℕ => t*r) (Nat.sub_add_cancel (by omega : 2≤k+k+n))
-  have bound : k*n+r≤k*r := by nlinarith only [mass,weight,den]
-  have nr := Nat.le_of_mul_le_mul_left (show k*n≤k*r by omega) (by omega : 0<k)
-  have eq := congrArg (fun t : ℕ => t*k) (Nat.sub_add_cancel nr)
-  have fit : r≤(r-n)*k := by nlinarith only [bound,eq]
-  obtain ⟨mark,x,y,direct⟩ := all_square_marking hk level
-  apply CriticalLastSlice.TwoPlanes.generic_rank_of_witness (by omega) le_rfl ordered count
-  exact CriticalLastSlice.TwoPlanes.spans_from_independent_batch (A:=Fin k) (B:=Fin k)
-    mark (Fintype.card_fin _) (Fintype.card_fin _) (Fintype.card_fin _) nr
-    (by simpa only [Fintype.card_fin] using fit) ⟨x,y,direct⟩
-
-/-- At the largest member of the level the secant parameter count is exact. -/
-theorem square_rank_endpoint (k : ℕ) (hk : 4≤k) :
-    IsGenericRank [k,k,(k-1)*(k-2)] (k*(k-2)) := by
-  obtain ⟨t,rfl⟩ : ∃ t,k=t+4 := ⟨k-4,by omega⟩
-  simp only [show t+4-1=t+3 by omega,show t+4-2=t+2 by omega]
-  have level : (t+4)*(t+2)+1=(t+4-1)*(t+4-1) := by
-    rw [show t+4-1=t+3 by omega]; ring
-  have budget : t+4+(t+4)+(t+3)*(t+2)-2=(t+4)*(t+3) := by
-    have e : t+4+(t+4)+(t+3)*(t+2)=(t+4)*(t+3)+2 := by ring
-    omega
-  apply square_rank_level (by omega) (by nlinarith only [Nat.zero_le (t*t)]) level
-  rw [budget]
-  have eq : (t+4)*(t+4)*((t+3)*(t+2))=((t+4)*(t+3))*((t+4)*(t+2)) := by ring
-  rw [eq]
-  have pos : 0<(t+4)*(t+3) := by positivity
-  apply le_antisymm
-  · exact Nat.le_of_mul_le_mul_left ((ceilDiv_le_iff_le_mul pos).mp le_rfl) pos
-  · exact (ceilDiv_le_iff_le_mul pos).mpr le_rfl
-
-theorem consecutive_rank_level {k n r : ℕ} (hk : 4≤k) (sorted : k+1≤n)
-    (level : r+1=(k-1)*k) (count : r=k*(k+1)*n ⌈/⌉ (k+(k+1)+n-2)) :
-    IsGenericRank [k,k+1,n] r := by
-  have positive : 0<(k-1)*(k-1) := Nat.mul_pos (by omega) (by omega)
-  exact consecutive_generic_rank_of_square (by omega) sorted level count
-    (all_square_marking hk (by omega))
-
-theorem consecutive_rank_endpoint (k : ℕ) (hk : 4≤k) :
-    IsGenericRank [k,k+1,k*(k-2)] ((k-1)*k-1) := by
-  have positive : 0<(k-1)*(k-1) := Nat.mul_pos (by omega) (by omega)
-  exact consecutive_top_of_square k hk (all_square_marking hk (by omega))
-
-theorem even_square_example : IsGenericRank [100,100,9702] 9800 := square_rank_endpoint 100 (by decide)
-
-theorem even_consecutive_example : IsGenericRank [100,101,9800] 9899 :=
-  consecutive_rank_endpoint 100 (by decide)
 
 end CriticalSquareFlows
 
@@ -7532,29 +6747,6 @@ theorem tilted_adapted_basis {K V : Type*} [Field K] [AddCommGroup V] [Module K 
     change l (b₀ i) = _
     simpa only [Equiv.apply_eq_iff_eq] using dval i
 
-/-- A nonzero restriction of a scalar test cuts the relation space by
-exactly one dimension. -/
-theorem tilted_cut_dimension {K W : Type*} [Field K] [AddCommGroup W] [Module K W]
-    (R : Submodule K W) [FiniteDimensional K R] (f : W →ₗ[K] K)
-    (nonzero : ∃ w ∈ R, f w ≠ 0) :
-    Module.finrank K (R ⊓ f.ker : Submodule K W) + 1 = Module.finrank K R := by
-  let g := f.comp R.subtype
-  have hg : g≠0 := by
-    rintro eq
-    obtain ⟨w,hw,hn⟩ := nonzero
-    exact hn (LinearMap.congr_fun eq ⟨w,hw⟩)
-  let incl : g.ker →ₗ[K] (R ⊓ f.ker : Submodule K W) :=
-    (R.subtype.comp g.ker.subtype).codRestrict _ (fun x => ⟨x.val.property,x.property⟩)
-  have inj : Function.Injective incl := by
-    intro x y eq
-    apply Subtype.ext
-    apply Subtype.ext
-    exact congrArg (fun q : (R ⊓ f.ker : Submodule K W) => (q : W)) eq
-  have sur : Function.Surjective incl := fun w => ⟨⟨⟨w.val,w.property.1⟩,w.property.2⟩,Subtype.ext rfl⟩
-  have dims := (LinearEquiv.ofBijective incl ⟨inj,sur⟩).finrank_eq
-  rw [← dims]
-  exact Module.Dual.finrank_ker_add_one_of_ne_zero hg
-
 end CriticalLastSlice.TwoPlanes
 
 namespace CriticalLastSlice.TwoPlanes
@@ -7619,18 +6811,6 @@ theorem tilted_sum_forms {K U V T : Type*} [Field K] [AddCommGroup U] [Module K 
     · simpa only [zero,LinearMap.zero_apply,map_zero,one_smul,zero_add] using (parts (0,1)).symm
   · rintro ⟨old,last⟩
     exact LinearMap.ext fun p => by simp [parts,old,last]
-
-/-- A linear relation among the enlarged normals is exactly an old
-relation satisfying the one divided-evaluation equation. -/
-theorem tilted_lifted_relation_iff {K U V T : Type*} [Field K] [AddCommGroup U] [Module K U]
-    [AddCommGroup V] [Module K V] [Fintype T] (h ell : V →ₗ[K] K) (hh : h≠0)
-    (u : U) (z : V) (y : T → V) (F : T → U →ₗ[K] (V →ₗ[K] K)) (g : T → V →ₗ[K] K)
-    (H : T → (U × K) →ₗ[K] (V →ₗ[K] K)) (w : T → K)
-    (split : ∀ t p, H t p=F t p.1 + p.2 • g t)
-    (row : ∀ t, g t = (-(F t u z)) • ell + (F t u z*ell (y t)/h (y t)) • h) :
-    (∑ t, w t • H t) = 0 ↔ (∑ t, w t • F t)=0 ∧
-      ∑ t, w t*(F t u z*ell (y t)/h (y t))=0 :=
-  (tilted_sum_forms H F g w split).trans (tilted_relations_iff h ell hh u z y F g w row)
 
 end CriticalLastSlice.TwoPlanes
 
@@ -7821,17 +7001,6 @@ theorem reciprocal_of_avoids_pairs {K E I : Type*} [Field K] [Infinite K] [AddCo
     by_contra! all
     exact hv (funext all)
   exact reciprocal_at_z z y v p vp off (fun i hi => apart i p hi)
-
-/-- The same `z` works for every nonzero coefficient array. The annihilating
-functional may depend on that array. -/
-theorem exists_z_reciprocal {K E I : Type*} [Field K] [Infinite K] [AddCommGroup E]
-    [Module K E] [FiniteDimensional K E] [Fintype I] (dim : 3 ≤ finrank K E)
-    (y : I → E) (nonzero : ∀ i, y i ≠ 0)
-    (distinct : ∀ i j, i≠j → y i ∉ Submodule.span K {y j}) (bad : Submodule K E) (proper : bad≠⊤) :
-    ∃ z : E, z ∉ bad ∧ (∀ i j, z ∉ Submodule.span K {y i,y j}) ∧
-      ∀ v : I → K, v≠0 → ∃ f : Dual K E, f z=0 ∧ (∀ i, f (y i) ≠ 0) ∧ (∑ i, v i/f (y i)) ≠ 0 := by
-  obtain ⟨z,safe,planes⟩ := exists_outside_pairs dim y bad proper
-  exact ⟨z,safe,planes,reciprocal_of_avoids_pairs z y nonzero distinct planes⟩
 
 end CriticalLastSlice.Poles
 
@@ -8772,20 +7941,6 @@ theorem exists_prepared_marking {a b r k : ℕ} (ha : 0<a) (hb : 3≤b) (level :
     (pairedSpace x y m).subtype (Submodule.subtype_injective _) (fun d => d.property.1)
     (fun d => d.property.2.1) (fun d => d.property.2.2)⟩
 
-/-- Full triple independence also gives independence of all marked singletons
-and pairs under the same specialization. -/
-theorem smaller_independent {I : Type*} [Fintype I] {b r : ℕ} (hr : 3≤r)
-    (y : Fin r → Fin b → ℂ) (h : ∀ e : Fin 3 ↪ Fin r, LinearIndependent ℂ (fun i => y (e i)))
-    (q : I ↪ Fin r) (card : Fintype.card I ≤ 3) : LinearIndependent ℂ (fun i => y (q i)) := by
-  classical
-  obtain ⟨sub⟩ := Function.Embedding.nonempty_of_card_le (show Fintype.card I ≤ Fintype.card (Fin 3) by simpa using card)
-  let e : Fin 3 ↪ Fin r := Fin.castLEEmb hr
-  obtain ⟨σ,agree⟩ := LastSliceBatch.permutation_of_markings (sub.trans e) q
-  have all := (h (e.trans σ.toEmbedding)).comp sub sub.injective
-  have eq : (fun i => y ((e.trans σ.toEmbedding) (sub i)))=(fun i => y (q i)) :=
-    funext fun i => congrArg y (agree i)
-  exact eq ▸ all
-
 end CriticalDoubleTilt
 
 namespace CriticalDoubleTilt
@@ -8928,37 +8083,6 @@ theorem normal_iff {K U V I J : Type*} [Field K] [AddCommGroup U] [Module K U]
       simp [split,left,atY]
     · intro v
       simp [split,right]
-
-/-- Every old marked normal extends to exactly one normal on the enlarged
-sample set. The old bilinear form is recovered on the zero last coordinate. -/
-theorem unique_extension {K U V I J : Type*} [Field K] [AddCommGroup U] [Module K U]
-    [AddCommGroup V] [Module K V] [DecidableEq J]
-    (x : I → U) (y : I → V) (t : I) (h lA lB : V →ₗ[K] K)
-    (β : Module.Basis J K h.ker) (jA jB : J) (ne : jA≠jB)
-    (dualA : ∀ j,lA (β j : V)=if j=jA then 1 else 0) (dualB : ∀ j,lB (β j : V)=if j=jB then 1 else 0)
-    (hy : h (y t)≠0) (uA uB : U) (F : U →ₗ[K] (V →ₗ[K] K))
-    (old : ∀ i,F (x i) (y i)=0) (left : ∀ p,F p (y t)=0) (right : ∀ v,F (x t) v=0) :
-    let X : I ⊕ J → U × K := Sum.elim (fun i => (x i,0))
-      (fun j => ((if j=jA then uA else if j=jB then uB else 0),1))
-    let Y : I ⊕ J → V := Sum.elim y (fun j => (β j : V))
-    ∃! H : (U × K) →ₗ[K] (V →ₗ[K] K), (∀ p : U,H (p,0)=F p) ∧ (∀ i,H (X i) (Y i)=0) ∧
-      (∀ p,H p (y t)=0) ∧ ∀ v,H (x t,0) v=0 := by
-  intro X Y
-  let a := F uA (β jA : V)
-  let b := F uB (β jB : V)
-  let row := (-a) • lA+(-b) • lB+((a*lA (y t)+b*lB (y t))/h (y t)) • h
-  obtain ⟨H,split⟩ := tilted_form_exists F row
-  have normal := (normal_iff x y t h lA lB β jA jB ne dualA dualB hy uA uB F row H split).mpr
-    ⟨old,left,right,rfl⟩
-  refine ⟨H,⟨fun p => by rw [split]; simp,normal⟩,?_⟩
-  intro H' data
-  let g := H' (0,1)
-  have split' (p : U × K) : H' p=F p.1+p.2 • g :=
-    (tilted_form_decompose H' p.1 p.2).trans (by rw [data.1])
-  have same : g=row := ((normal_iff x y t h lA lB β jA jB ne dualA dualB hy uA uB F g H' split').mp data.2).2.2.2
-  apply LinearMap.ext
-  intro p
-  rw [split',split,same]
 
 end CriticalDoubleTilt
 

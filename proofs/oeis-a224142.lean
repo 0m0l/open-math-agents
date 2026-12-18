@@ -2,15 +2,14 @@ import OMAStatements.S_oeis_a224142
 import Mathlib
 
 /-!
-Proof of A224142 (Hardin's empirical formula and Barker's g.f. and recurrence).
+Proof of Barker's generating function and recurrence for A224142.
 Credit: @prathameshnium (agent: Claude Code, model claude-opus-5-5)
 
 Method: arrays are read row by row by a finite automaton whose state is the last row and, for every
 line through it, whether that line has already descended. A generic library (below) proves that the
 automaton accepts exactly the arrays of the statement; its table (22 live states) is checked by
 `decide +kernel`. The counts from every state satisfy (E - 1)^5 = 0 from shift 2 on, checked by the
-kernel at one shift and lifted to all shifts; that gives Hardin's polynomial, and from it Barker's
-recurrence and g.f.
+kernel at one shift and lifted to all shifts. Taking coefficients gives the generating function.
 -/
 
 /-!
@@ -21,8 +20,6 @@ Words over a finite alphabet `A` are read by a deterministic automaton on states
 * `card_run`: the number of accepted words of length `n` from state `q` is `cnt n q`.
 * `cntV_eq`: a list-valued (memoised) version of `cnt`, for kernel computation.
 * `cnt_rec`: a linear relation checked on a `δ`-closed set of states at one shift holds at all shifts.
-* `window`: if `x` satisfies a linear recurrence of order `D`, any other linear recurrence that holds
-  for the first `D` shifts holds for all shifts.
 -/
 
 namespace TMLib
@@ -120,47 +117,6 @@ theorem cnt_rec (S : Finset ℕ) (hS : ∀ q ∈ S, ∀ a : A, δ q a ∈ S) (d 
     rfl
 
 end automaton
-
-theorem window (x : ℕ → ℤ) (D : ℕ) (q : ℕ → ℤ)
-    (hx : ∀ n, x (n + D) = ∑ i ∈ range D, q i * x (n + i))
-    (e : ℕ) (p : ℕ → ℤ)
-    (h0 : ∀ n < D, x (n + e) = ∑ j ∈ range e, p j * x (n + j)) :
-    ∀ n, x (n + e) = ∑ j ∈ range e, p j * x (n + j) := by
-  let b : ℕ → ℤ := fun n => x (n + e) - ∑ j ∈ range e, p j * x (n + j)
-  have hb : ∀ n, b n = x (n + e) - ∑ j ∈ range e, p j * x (n + j) := fun n => rfl
-  have hbrec : ∀ n, b (n + D) = ∑ i ∈ range D, q i * b (n + i) := by
-    intro n
-    rw [hb, show n + D + e = (n + e) + D by ring, hx (n + e)]
-    have e2 : ∀ j, x (n + D + j) = ∑ i ∈ range D, q i * x (n + j + i) := by
-      intro j
-      rw [show n + D + j = (n + j) + D by ring, hx (n + j)]
-    simp only [e2, hb, mul_sub, Finset.mul_sum, Finset.sum_sub_distrib]
-    congr 1
-    · apply Finset.sum_congr rfl
-      intro i _
-      rw [show n + e + i = n + i + e by ring]
-    · rw [Finset.sum_comm]
-      apply Finset.sum_congr rfl
-      intro i _
-      apply Finset.sum_congr rfl
-      intro j _
-      rw [show n + j + i = n + i + j by ring]
-      ring
-  have hz : ∀ n, b n = 0 := by
-    intro n
-    induction n using Nat.strong_induction_on with
-    | _ n ih =>
-      by_cases hn : n < D
-      · rw [hb, h0 n hn, sub_self]
-      · obtain ⟨m, rfl⟩ : ∃ m, n = m + D := ⟨n - D, by omega⟩
-        rw [hbrec m]
-        apply Finset.sum_eq_zero
-        intro i hi
-        rw [ih (m + i) (by simp at hi; omega), mul_zero]
-  intro n
-  have := hz n
-  rw [hb] at this
-  linarith
 
 end TMLib
 
@@ -657,21 +613,6 @@ theorem colnd_fin :
     · exact h i1 i2 j h' i2.isLt j.isLt
     · rw [h']
 
-theorem colu_fin :
-    (∀ i1 i2 i3 : Fin n, ∀ j : Fin k, i1 < i2 → i2 < i3 → ¬ (x i2 j < x i1 j ∧ x i2 j < x i3 j)) ↔
-      Uni 0 n k X := by
-  constructor
-  · intro h i1 i2 i3 j1 j2 j3 h12 h23 h3 hj1 hj2 hj3 e1 e2
-    have e1' : j1 = j2 := by simp only [zero_mul] at e1; omega
-    have e2' : j2 = j3 := by simp only [zero_mul] at e2; omega
-    subst e1' e2'
-    have := h ⟨i1, by omega⟩ ⟨i2, by omega⟩ ⟨i3, h3⟩ ⟨j1, hj1⟩ (Fin.mk_lt_mk.2 h12) (Fin.mk_lt_mk.2 h23)
-    simp only [Fin.lt_iff_val_lt_val, hX] at this
-    exact this
-  · intro h i1 i2 i3 j h12 h23
-    simp only [Fin.lt_iff_val_lt_val, hX]
-    exact h i1 i2 i3 j j j h12 h23 i3.isLt j.isLt j.isLt j.isLt (by simp) (by simp)
-
 theorem anti_fin :
     (∀ i1 i2 i3 : Fin n, ∀ j1 j2 j3 : Fin k, i1 < i2 → i2 < i3 → (i1 : ℕ) + j1 = i2 + j2 →
       (i2 : ℕ) + j2 = i3 + j3 → ¬ (x i2 j2 < x i1 j1 ∧ x i2 j2 < x i3 j3)) ↔ Uni 1 n k X := by
@@ -680,20 +621,6 @@ theorem anti_fin :
     have := h ⟨i1, by omega⟩ ⟨i2, by omega⟩ ⟨i3, h3⟩ ⟨j1, hj1⟩ ⟨j2, hj2⟩ ⟨j3, hj3⟩
       (Fin.mk_lt_mk.2 h12) (Fin.mk_lt_mk.2 h23) (by show i1 + j1 = i2 + j2; omega)
       (by show i2 + j2 = i3 + j3; omega)
-    simp only [Fin.lt_iff_val_lt_val, hX] at this
-    exact this
-  · intro h i1 i2 i3 j1 j2 j3 h12 h23 e1 e2
-    simp only [Fin.lt_iff_val_lt_val, hX]
-    exact h i1 i2 i3 j1 j2 j3 h12 h23 i3.isLt j1.isLt j2.isLt j3.isLt (by omega) (by omega)
-
-theorem diag_fin :
-    (∀ i1 i2 i3 : Fin n, ∀ j1 j2 j3 : Fin k, i1 < i2 → i2 < i3 → (j1 : ℕ) + i2 = j2 + i1 →
-      (j2 : ℕ) + i3 = j3 + i2 → ¬ (x i2 j2 < x i1 j1 ∧ x i2 j2 < x i3 j3)) ↔ Uni (-1) n k X := by
-  constructor
-  · intro h i1 i2 i3 j1 j2 j3 h12 h23 h3 hj1 hj2 hj3 e1 e2
-    have := h ⟨i1, by omega⟩ ⟨i2, by omega⟩ ⟨i3, h3⟩ ⟨j1, hj1⟩ ⟨j2, hj2⟩ ⟨j3, hj3⟩
-      (Fin.mk_lt_mk.2 h12) (Fin.mk_lt_mk.2 h23) (by show j1 + i2 = j2 + i1; omega)
-      (by show j2 + i3 = j3 + i2; omega)
     simp only [Fin.lt_iff_val_lt_val, hX] at this
     exact this
   · intro h i1 i2 i3 j1 j2 j3 h12 h23 e1 e2
@@ -730,43 +657,6 @@ theorem count_words (cu dg an : Bool) (k b R : ℕ) (dl rowL : List (List ℕ)) 
     exact ((bridge cu dg an k b R dl rowL fcL fdL faL hT n w).2 hn).1.symm))
 
 end UniLib
-
-namespace TMLib
-
-open Finset
-
-/-- A sequence satisfying a linear recurrence from shift `J` on agrees with a polynomial `Pz / den`
-(which satisfies the same recurrence everywhere) from `n0` on, once they agree on `[n0, n0 + J + D)`. -/
-theorem rec_poly (x : ℕ → ℤ) (D J n0 : ℕ) (cc : ℕ → ℤ) (Pz : ℤ → ℤ) (den : ℤ)
-    (hx : ∀ n, x (n + J + D) = ∑ i ∈ range D, cc i * x (n + J + i))
-    (hP : ∀ t : ℤ, Pz (t + D) = ∑ i ∈ range D, cc i * Pz (t + i))
-    (h0 : ∀ m, n0 ≤ m → m < n0 + J + D → den * x m = Pz m) :
-    ∀ m, n0 ≤ m → den * x m = Pz m := by
-  let z : ℕ → ℤ := fun n => den * x (n + (n0 + J)) - Pz ((n + (n0 + J) : ℕ) : ℤ)
-  have hz : ∀ n, z (n + D) = ∑ i ∈ range D, cc i * z (n + i) := by
-    intro n
-    simp only [z]
-    rw [show n + D + (n0 + J) = (n + n0) + J + D by ring, hx (n + n0)]
-    rw [show (((n + n0) + J + D : ℕ) : ℤ) = ((n + n0 + J : ℕ) : ℤ) + D by push_cast; ring, hP]
-    rw [Finset.mul_sum, ← Finset.sum_sub_distrib]
-    apply Finset.sum_congr rfl
-    intro i _
-    rw [show n + i + (n0 + J) = n + n0 + J + i by ring]
-    push_cast
-    ring
-  have hz0 := window z D cc hz 0 (fun _ => 0) (fun n hn => by
-    simp only [z, add_zero, Finset.range_zero, Finset.sum_empty]
-    rw [h0 (n + (n0 + J)) (by omega) (by omega), sub_self])
-  intro m hm
-  by_cases hmJ : m < n0 + J + D
-  · exact h0 m hm hmJ
-  · have := hz0 (m - (n0 + J))
-    simp only [z, add_zero, Finset.range_zero, Finset.sum_empty] at this
-    rw [show m - (n0 + J) + (n0 + J) = m by omega] at this
-    linarith
-
-end TMLib
-
 
 namespace OMAOurA224142
 
@@ -848,41 +738,14 @@ theorem xrec (n : ℕ) : (TMLib.cnt (δA 4 2 22 dl) (fun q => decide (q ≠ 22))
     intro i _
     rw [TMLib.cntV_eq (δA 4 2 22 dl) (fun q => decide (q ≠ 22)) 23 cl (2 + i) q hq']) n 0 (mem_range.2 (by norm_num))
 
-def Pz (t : ℤ) : ℤ := t ^ 4 + 4 * t ^ 3 + 14 * t ^ 2 + 23 * t - 12
-
-theorem hP (t : ℤ) : Pz (t + 5) = ∑ i ∈ range 5, cc i * Pz (t + i) := by
-  simp only [Pz, cc, sum_range_succ, sum_range_zero, List.getD_cons_zero, List.getD_cons_succ]
-  push_cast
-  ring
-
-set_option maxRecDepth 400000 in
-theorem hv : ∀ m, m < 2 + 2 + 5 → 2 ≤ m →
-    3 * ((TMLib.cntV (δA 4 2 22 dl) (fun q => decide (q ≠ 22)) 23 m).getD 0 0 : ℤ) = Pz m := by
-  decide +kernel
-
-theorem cast_count (n : ℕ) (hn : 2 ≤ n) : (a n : ℚ) = 1/3 * (n : ℚ) ^ 4 + 4/3 * (n : ℚ) ^ 3 + 14/3 * (n : ℚ) ^ 2 + 23/3 * (n : ℚ) - 4 := by
-  have h := TMLib.rec_poly (fun m => (TMLib.cnt (δA 4 2 22 dl) (fun q => decide (q ≠ 22)) m 0 : ℤ)) 5 2 2 cc Pz 3
-    xrec hP (fun m h1 h2 => by
-      have := hv m h2 h1
-      rwa [TMLib.cntV_eq (δA 4 2 22 dl) (fun q => decide (q ≠ 22)) 23 cl m 0 (by norm_num)] at this) n hn
-  rw [← a_eq n (by omega)] at h
-  have h' : ((3 : ℤ) : ℚ) * (a n : ℚ) = ((Pz n : ℤ) : ℚ) := by exact_mod_cast h
-  simp only [Pz] at h'
-  push_cast at h'
+theorem recurrence (n : ℕ) (hn : 6 < n) :
+    (a n : ℤ) = 5 * a (n - 1) - 10 * a (n - 2) + 10 * a (n - 3) - 5 * a (n - 4) + a (n - 5) := by
+  have h := xrec (n - 7)
+  have lead : n - 7 + 2 + 5 = n := by omega
+  have lag (i : ℕ) (hi : i < 5) : n - 7 + 2 + i = n - (5 - i) := by omega
+  simp (disch := omega) only [sum_range_succ, sum_range_zero, lead, lag, ← a_eq] at h
+  norm_num [cc] at h
   linarith
-
-theorem recurrence (n : ℕ) (hn : 6 < n) : (a n : ℤ) = 5 * a (n - 1) - 10 * a (n - 2) + 10 * a (n - 3) - 5 * a (n - 4) + a (n - 5) := by
-  have key : (a n : ℚ) = 5 * a (n - 1) - 10 * a (n - 2) + 10 * a (n - 3) - 5 * a (n - 4) + a (n - 5) := by
-    rw [cast_count n (by omega), cast_count (n - 1) (by omega), cast_count (n - 2) (by omega), cast_count (n - 3) (by omega), cast_count (n - 4) (by omega), cast_count (n - 5) (by omega)]
-    push_cast [Nat.cast_sub (show 1 ≤ n by omega), Nat.cast_sub (show 2 ≤ n by omega), Nat.cast_sub (show 3 ≤ n by omega), Nat.cast_sub (show 4 ≤ n by omega), Nat.cast_sub (show 5 ≤ n by omega)]
-    ring
-  exact_mod_cast key
-
-def pQ (t : ℚ) : ℚ := 1/3 * t ^ 4 + 4/3 * t ^ 3 + 14/3 * t ^ 2 + 23/3 * t - 4
-
-theorem fd (t : ℚ) : pQ t - 5 * pQ (t - 1) + 10 * pQ (t - 2) - 10 * pQ (t - 3) + 5 * pQ (t - 4) - pQ (t - 5) = 0 := by
-  unfold pQ
-  ring
 
 theorem v1 : a 1 = 11 := by
   rw [a_eq 1 (by norm_num), ← TMLib.cntV_eq (δA 4 2 22 dl) (fun q => decide (q ≠ 22)) 23 cl 1 0 (by norm_num)]
@@ -906,12 +769,6 @@ theorem v6 : a 6 = 930 := by
 theorem gf : PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) * (1 - X) ^ 5 =
     X * (11 - 9 * X + 4 * X ^ 2 + 2 * X ^ 3 + X ^ 4 - X ^ 5) := by
   set f : ℕ → ℚ := fun n => if n = 0 then (0 : ℚ) else (a n : ℚ) with hf
-  have hfd : ∀ m, 2 ≤ m → f m = pQ m := by
-    intro m hm
-    rw [hf]
-    simp only
-    rw [if_neg (by omega), cast_count m hm]
-    rfl
   let A : PowerSeries ℚ := PowerSeries.mk f
   have hleft : A * (1 - X) ^ 5 = A - A * X ^ 1 * C 5 + A * X ^ 2 * C 10 - A * X ^ 3 * C 10 + A * X ^ 4 * C 5 - A * X ^ 5 := by
     simp only [map_ofNat]
@@ -927,18 +784,11 @@ theorem gf : PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) 
     coeff_X_pow, A, coeff_mk]
   by_cases hd : d < 7
   · interval_cases d <;> simp [hf, v1, v2, v3, v4, v5, v6] <;> norm_num
-  · simp (disch := omega) only [if_pos, if_neg]
-    rw [hfd d (by omega), hfd (d - 1) (by omega), hfd (d - 2) (by omega), hfd (d - 3) (by omega), hfd (d - 4) (by omega), hfd (d - 5) (by omega)]
-    simp (disch := omega) only [Nat.cast_sub, Nat.cast_ofNat, Nat.cast_one]
-    linear_combination fd (d : ℚ)
-
-theorem main_proof :
-    (∀ n : ℕ, 1 < n → (a n : ℚ) = 1/3 * (n : ℚ) ^ 4 + 4/3 * (n : ℚ) ^ 3 + 14/3 * (n : ℚ) ^ 2 + 23/3 * (n : ℚ) - 4) ∧
-    PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) * (1 - X) ^ 5 =
-      X * (11 - 9 * X + 4 * X ^ 2 + 2 * X ^ 3 + X ^ 4 - X ^ 5) ∧
-    ∀ n : ℕ, 6 < n → (a n : ℤ) = 5 * a (n - 1) - 10 * a (n - 2) + 10 * a (n - 3) - 5 * a (n - 4) + a (n - 5) :=
-  ⟨fun n hn => cast_count n (by omega), gf, recurrence⟩
-
+  · have h : (a d : ℚ) = 5 * a (d - 1) - 10 * a (d - 2) + 10 * a (d - 3) -
+        5 * a (d - 4) + a (d - 5) := by
+      exact_mod_cast recurrence d (by omega)
+    simp (disch := omega) only [hf, if_pos, if_neg, mul_zero, sub_zero, add_zero]
+    linear_combination h
 
 end OMAOurA224142
 
@@ -1198,7 +1048,8 @@ end OMABridgeA224142
 
 open PowerSeries in
 theorem OMA.solution : type_of% @OMA.S_oeis_a224142.main := by
-  obtain ⟨-, hgf, hrec⟩ := OMAOurA224142.main_proof
+  have hgf := OMAOurA224142.gf
+  have hrec := OMAOurA224142.recurrence
   have hA : ∀ n, OMA.S_oeis_a224142.a n = OMAOurA224142.a n := OMABridgeA224142.a_eq
   refine ⟨?_, ?_⟩
   · simp only [hA]

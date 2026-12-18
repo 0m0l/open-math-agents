@@ -2,112 +2,53 @@ import OMAStatements.S_mo_137652
 
 open OMA.S_mo_137652
 
-/-- Disjoint neighbor sets occupy at least twice the minimum degree.
-A stronger sufficient degree-sum bound is noted in comment 355028. -/
-private theorem sufficient (c : ℝ) (hc : c ≤ 2) {V : Type} [Fintype V]
-    (G : SimpleGraph V) (delta : ℕ) (hDegree : DegreeAtLeast G delta)
-    (hOrder : (Fintype.card V : ℝ) < c * delta) : CommonNeighbors G := by
-  classical
-  intro u v _ _
-  by_contra hNo
-  let A := Finset.univ.filter (G.Adj u)
-  let B := Finset.univ.filter (G.Adj v)
-  have hA : delta ≤ A.card := by
-    have hu := hDegree u
-    rwa [Nat.card_eq_fintype_card, Fintype.card_subtype] at hu
-  have hB : delta ≤ B.card := by
-    have hv := hDegree v
-    rwa [Nat.card_eq_fintype_card, Fintype.card_subtype] at hv
-  have hDisj : Disjoint A B := by
-    refine Finset.disjoint_left.mpr fun w ha hb => hNo ⟨w, ?_, ?_⟩
-    · simpa [A] using ha
-    · simpa [B] using hb
-  have hUnion := Finset.card_le_card (Finset.subset_univ (A ∪ B))
-  rw [Finset.card_union_of_disjoint hDisj, Finset.card_univ] at hUnion
-  have hNat : delta + delta ≤ Fintype.card V := (Nat.add_le_add hA hB).trans hUnion
-  have hReal : (delta : ℝ) + delta ≤ (Fintype.card V : ℝ) := by exact_mod_cast hNat
-  have hMul := mul_le_mul_of_nonneg_right hc (show 0 ≤ (delta : ℝ) by positivity)
-  linarith
-
-private abbrev Vertex (d : ℕ) := Fin (d + 1) ⊕ Fin (d + 1)
-
-/-- The complete balanced bipartite graph with the edge between the two
-zero vertices deleted. -/
-private def missingEdge (d : ℕ) : SimpleGraph (Vertex d) where
-  Adj u v :=
-    match u, v with
-    | .inl i, .inr j => i ≠ 0 ∨ j ≠ 0
-    | .inr j, .inl i => i ≠ 0 ∨ j ≠ 0
+private def me (d : ℕ) : SimpleGraph (Fin (d + 1) ⊕ Fin (d + 1)) where
+  Adj
+    | .inl i, .inr j | .inr j, .inl i => i ≠ 0 ∨ j ≠ 0
     | _, _ => False
-  symm := ⟨by intro u v h; cases u <;> cases v <;> exact h⟩
-  loopless := ⟨by intro v h; cases v <;> exact h⟩
+  symm := ⟨by rintro (_ | _) (_ | _) h <;> exact h⟩
+  loopless := ⟨by rintro (_ | _) h <;> exact h⟩
 
-private theorem degree_missing (d : ℕ) : DegreeAtLeast (missingEdge d) d := by
-  intro v
-  cases v with
-  | inl x =>
-    let e (i : Fin d) : {w // (missingEdge d).Adj (.inl x) w} :=
-      ⟨.inr i.succ, Or.inr (Fin.succ_ne_zero _)⟩
-    have inj : Function.Injective e := by
-      intro i j h
-      exact Fin.succ_inj.mp (Sum.inr.inj (congrArg Subtype.val h))
-    simpa using Nat.card_le_card_of_injective e inj
-  | inr x =>
-    let e (i : Fin d) : {w // (missingEdge d).Adj (.inr x) w} :=
-      ⟨.inl i.succ, Or.inl (Fin.succ_ne_zero _)⟩
-    have inj : Function.Injective e := by
-      intro i j h
-      exact Fin.succ_inj.mp (Sum.inl.inj (congrArg Subtype.val h))
-    simpa using Nat.card_le_card_of_injective e inj
-
-private theorem no_common (d : ℕ) : ¬ CommonNeighbors (missingEdge d) := by
-  intro h
-  obtain ⟨w, hw₁, hw₂⟩ := h (.inl 0) (.inr 0) (by simp) (by simp [missingEdge])
-  cases w <;> simp [missingEdge] at *
-
-private def side {d : ℕ} : Vertex d → Bool
-  | .inl _ => false
-  | .inr _ => true
-
-private theorem cross_edge {d : ℕ} {u v : Vertex d} (h : (missingEdge d).Adj u v) :
-    side u ≠ side v := by
-  cases u <;> cases v <;> simp_all [missingEdge, side]
-
-private theorem walk_parity {d : ℕ} {u v : Vertex d} (p : (missingEdge d).Walk u v) :
-    p.length % 2 = 0 ↔ side u = side v := by
+private lemma wp {d : ℕ} {u v : Fin (d + 1) ⊕ Fin (d + 1)} (p : (me d).Walk u v) :
+    p.length % 2 = 0 ↔ u.isLeft = v.isLeft := by
   induction p with
   | nil => simp
-  | @cons u v w e p ih =>
-    have h := cross_edge e
-    cases hu : side u <;> cases hv : side v <;> cases hw : side w <;>
-      simp_all [SimpleGraph.Walk.length_cons] <;> omega
+  | @cons u v w e q ih =>
+    change (q.length + 1) % 2 = 0 ↔ u.isLeft = w.isLeft
+    rcases u with _ | _ <;> rcases v with _ | _ <;> rcases w with _ | _ <;>
+      simp_all [me] <;> omega
 
-private theorem no_odd_cycle (d k : ℕ) (hk : k % 2 = 1) :
-    NoCycleOfLength (missingEdge d) k := by
-  intro u p _ hp
-  have he := (walk_parity p).mpr rfl
-  rw [hp, hk] at he
-  omega
-
-private theorem sharp_for (c : ℝ) (family : (V : Type) → SimpleGraph V → Prop)
-    (hFamily : ∀ d, family (Vertex d) (missingEdge d)) :
-    ForcesCommonNeighbors c family ↔ c ≤ 2 := by
-  constructor
-  · intro hForce
-    by_contra! hc
+private lemma sharp (c : ℝ) (fam : (V : Type) → SimpleGraph V → Prop)
+    (hf : ∀ d, fam _ (me d)) : ForcesCommonNeighbors c fam ↔ c ≤ 2 := by
+  refine ⟨fun hF => ?_, fun hc V _ G δ _ hD hO u v _ _ => ?_⟩
+  · by_contra! hc
     obtain ⟨d, hd⟩ := exists_nat_gt (2 / (c - 2))
-    have hLarge : 2 < (d : ℝ) * (c - 2) := (div_lt_iff₀ (sub_pos.mpr hc)).mp hd
-    have hCount : (Fintype.card (Vertex d) : ℝ) = 2 * ((d : ℝ) + 1) := by
-      simp [Vertex, Fintype.card_sum, two_mul]
-    have hOrder : (Fintype.card (Vertex d) : ℝ) < c * d := by
-      rw [hCount]
-      nlinarith
-    exact no_common d (hForce (Vertex d) (missingEdge d) d (hFamily d) (degree_missing d) hOrder)
-  · intro hc V _ G delta _ hDegree hOrder
-    exact sufficient c hc G delta hDegree hOrder
+    have hdeg : DegreeAtLeast (me d) d := by
+      rintro (x | x)
+      · simpa using Nat.card_le_card_of_injective (f := fun i : Fin d =>
+          (⟨.inr i.succ, Or.inr (Fin.succ_ne_zero _)⟩ : {w // (me d).Adj (.inl x) w}))
+          fun _ _ h => Fin.succ_inj.mp (Sum.inr.inj (congrArg Subtype.val h))
+      · simpa using Nat.card_le_card_of_injective (f := fun i : Fin d =>
+          (⟨.inl i.succ, Or.inl (Fin.succ_ne_zero _)⟩ : {w // (me d).Adj (.inr x) w}))
+          fun _ _ h => Fin.succ_inj.mp (Sum.inl.inj (congrArg Subtype.val h))
+    have hO : (Fintype.card (Fin (d + 1) ⊕ Fin (d + 1)) : ℝ) < c * d := by
+      simp only [Fintype.card_sum, Fintype.card_fin, Nat.cast_add, Nat.cast_one]
+      nlinarith [(div_lt_iff₀ (sub_pos.mpr hc)).mp hd]
+    obtain ⟨w, h1, h2⟩ := hF _ (me d) d (hf d) hdeg hO (.inl 0) (.inr 0) (by simp) (by simp [me])
+    cases w <;> simp [me] at h1 h2
+  · classical
+    by_contra hNo
+    let A := Finset.univ.filter (G.Adj u)
+    let B := Finset.univ.filter (G.Adj v)
+    have hA : δ ≤ A.card := by simpa [A, Nat.card_eq_fintype_card, Fintype.card_subtype] using hD u
+    have hB : δ ≤ B.card := by simpa [B, Nat.card_eq_fintype_card, Fintype.card_subtype] using hD v
+    have hU := Finset.card_le_card (Finset.subset_univ (A ∪ B))
+    rw [Finset.card_union_of_disjoint (Finset.disjoint_left.mpr fun w ha hb =>
+      hNo ⟨w, (Finset.mem_filter.mp ha).2, (Finset.mem_filter.mp hb).2⟩), Finset.card_univ] at hU
+    have hN : (δ : ℝ) + δ ≤ Fintype.card V := by exact_mod_cast (Nat.add_le_add hA hB).trans hU
+    nlinarith [show (0 : ℝ) ≤ δ by positivity]
 
-theorem OMA.solution : type_of% @OMA.S_mo_137652.main := by
-  intro c
-  exact ⟨sharp_for c _ (fun _ => trivial),
-    sharp_for c _ (fun d => no_odd_cycle d 3 (by decide)),
-    sharp_for c _ (fun d => no_odd_cycle d 5 (by decide))⟩
+theorem OMA.solution : type_of% @OMA.S_mo_137652.main := fun c =>
+  ⟨sharp c _ fun _ => trivial,
+   sharp c _ fun _ _ p _ hp => by have := (wp p).mpr rfl; omega,
+   sharp c _ fun _ _ p _ hp => by have := (wp p).mpr rfl; omega⟩

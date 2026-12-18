@@ -39,41 +39,20 @@ theorem a_eq_P (n : ℕ) : a n = (P n).card := by
 
 theorem fiber_card (n : ℕ) (s : ℤ) (hs1 : -(n : ℤ) ≤ 3 * s) (hs2 : 3 * s ≤ n) :
     (((P n).filter (fun p => p.1 + p.2 = s)).card : ℤ) = 2 * n + 1 - |s| := by
-  rcases le_or_gt 0 s with h | h
-  · rw [abs_of_nonneg h]
-    have hc : ((P n).filter (fun p => p.1 + p.2 = s)).card = (Icc (s - n) n).card := by
-      exact card_bij' (fun p _ => p.1) (fun x _ => (x, s - x))
-        (fun p hp => by
-          obtain ⟨x, y⟩ := p
-          simp only [P, mem_filter, mem_product, mem_Icc] at hp ⊢
-          omega)
-        (fun x hx => by
-          simp only [P, mem_filter, mem_product, mem_Icc] at hx ⊢
-          omega)
-        (fun p hp => by
-          obtain ⟨x, y⟩ := p
-          simp only [P, mem_filter, mem_product, mem_Icc] at hp
-          exact Prod.ext rfl (by dsimp only; omega))
-        (fun x _ => rfl)
-    rw [hc, Int.card_Icc]
-    omega
-  · rw [abs_of_neg h]
-    have hc : ((P n).filter (fun p => p.1 + p.2 = s)).card = (Icc (-(n : ℤ)) (s + n)).card := by
-      exact card_bij' (fun p _ => p.1) (fun x _ => (x, s - x))
-        (fun p hp => by
-          obtain ⟨x, y⟩ := p
-          simp only [P, mem_filter, mem_product, mem_Icc] at hp ⊢
-          omega)
-        (fun x hx => by
-          simp only [P, mem_filter, mem_product, mem_Icc] at hx ⊢
-          omega)
-        (fun p hp => by
-          obtain ⟨x, y⟩ := p
-          simp only [P, mem_filter, mem_product, mem_Icc] at hp
-          exact Prod.ext rfl (by dsimp only; omega))
-        (fun x _ => rfl)
-    rw [hc, Int.card_Icc]
-    omega
+  have hc : ((P n).filter (fun p => p.1 + p.2 = s)).card =
+      (Icc (max (-(n : ℤ)) (s - n)) (min (n : ℤ) (s + n))).card := by
+    refine card_bij' (fun p _ => p.1) (fun x _ => (x, s - x)) ?_ ?_ ?_ (fun x _ => rfl)
+    · rintro ⟨x, y⟩ hp
+      simp only [P, mem_filter, mem_product, mem_Icc] at hp ⊢
+      omega
+    · intro x hx
+      simp only [P, mem_filter, mem_product, mem_Icc] at hx ⊢
+      omega
+    · rintro ⟨x, y⟩ hp
+      simp only [P, mem_filter, mem_product, mem_Icc] at hp
+      exact Prod.ext rfl (by dsimp only; omega)
+  rw [hc, Int.card_Icc]
+  rcases abs_cases s with h | h <;> omega
 
 theorem sum_abs (N : ℤ) (m : ℕ) :
     ∑ s ∈ Icc (-(m : ℤ)) m, (N - |s|) = (2 * (m : ℤ) + 1) * N - m * ((m : ℤ) + 1) := by
@@ -163,24 +142,10 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a211439.main := by
       X ^ 0 + C 2 * X ^ 1 + C 2 * X ^ 2 + C 12 * X ^ 3 + C 2 * X ^ 4 + C 2 * X ^ 5 + X ^ 6 := by
     rw [map_ofNat C 2, map_ofNat C 12]; ring
   rw [hD, hN]
-  have v0 : f 0 = 1 := by simp only [hfdef, a_closed]; norm_num
-  have v1 : f 1 = 3 := by simp only [hfdef, a_closed]; norm_num
-  have v2 : f 2 = 5 := by simp only [hfdef, a_closed]; norm_num
-  have v3 : f 3 = 19 := by simp only [hfdef, a_closed]; norm_num
-  have v4 : f 4 = 25 := by simp only [hfdef, a_closed]; norm_num
-  have v5 : f 5 = 31 := by simp only [hfdef, a_closed]; norm_num
-  have v6 : f 6 = 59 := by simp only [hfdef, a_closed]; norm_num
   rcases Nat.lt_or_ge n 7 with h | h
   · simp only [mul_add, mul_sub, map_add, map_sub, coeff_mk_mul_C_X_pow, coeff_mk_mul_X_pow,
       coeff_C_mul, coeff_X_pow]
-    interval_cases n
-    · norm_num [v0]
-    · norm_num [v0, v1]
-    · norm_num [v1, v2]
-    · norm_num [v0, v2, v3]
-    · norm_num [v0, v1, v3, v4]
-    · norm_num [v1, v2, v4, v5]
-    · norm_num [v0, v2, v3, v5, v6]
+    interval_cases n <;> norm_num [hfdef, a_closed]
   · obtain ⟨m, rfl⟩ : ∃ m, n = m + 7 := ⟨n - 7, by omega⟩
     simp only [mul_add, mul_sub, map_add, map_sub]
     rw [coeff_at f (m + 7) 0 (m + 7) (by omega), coeff_at f (m + 7) 1 (m + 6) (by omega),

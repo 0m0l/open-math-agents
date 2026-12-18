@@ -131,35 +131,9 @@ private lemma vectors_distinct :
   have hrow := congrArg (fun v : Fin 16 → ℂ => (v 1).re) he
   change (↑(entry 1 (chosen j)) : ℂ).re = (↑(entry 1 (chosen l)) : ℂ).re at hrow
   simp only [Complex.ofReal_re, first_row] at hrow
-  fin_cases j <;> fin_cases l
-  · rfl
-  · change 1 + c / 2 = -s / 2 at hrow
-    linarith [c_pos, s_pos, s_lt_c]
-  · change 1 + c / 2 = -c / 2 at hrow
-    linarith [c_pos, s_pos, s_lt_c]
-  · change 1 + c / 2 = s / 2 at hrow
-    linarith [c_pos, s_pos, s_lt_c]
-  · change -s / 2 = 1 + c / 2 at hrow
-    linarith [c_pos, s_pos, s_lt_c]
-  · rfl
-  · change -s / 2 = -c / 2 at hrow
-    linarith [c_pos, s_pos, s_lt_c]
-  · change -s / 2 = s / 2 at hrow
-    linarith [c_pos, s_pos, s_lt_c]
-  · change -c / 2 = 1 + c / 2 at hrow
-    linarith [c_pos, s_pos, s_lt_c]
-  · change -c / 2 = -s / 2 at hrow
-    linarith [c_pos, s_pos, s_lt_c]
-  · rfl
-  · change -c / 2 = s / 2 at hrow
-    linarith [c_pos, s_pos, s_lt_c]
-  · change s / 2 = 1 + c / 2 at hrow
-    linarith [c_pos, s_pos, s_lt_c]
-  · change s / 2 = -s / 2 at hrow
-    linarith [c_pos, s_pos, s_lt_c]
-  · change s / 2 = -c / 2 at hrow
-    linarith [c_pos, s_pos, s_lt_c]
-  · rfl
+  fin_cases j <;> fin_cases l <;> first
+    | rfl
+    | (simp at hrow <;> linarith [c_pos, s_pos, s_lt_c])
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_433323.main) := by
   intro h

@@ -1,10 +1,9 @@
 import OMAStatements.S_oeis_a223211
-
-open Real (sqrt)
+open Finset
 
 namespace OMA.S_oeis_a223211
 
-open PowerSeries Finset
+open PowerSeries
 
 
 
@@ -35,20 +34,14 @@ lemma valid_cons {n : ℕ} (x : Fin 6) (g : Fin (n + 1) → Fin 6) :
       have := h i.succ j.succ (by simp [hij])
       simpa using this
   · rintro ⟨h0, hg⟩ i j hij
-    induction i using Fin.cases with
+    cases i using Fin.cases with
     | zero =>
-      induction j using Fin.cases with
-      | zero => simp at hij
-      | succ j =>
-        have hj : j = 0 := by ext; simp at hij; omega
-        subst hj
-        simpa using h0
+      have hj : j = 1 := Fin.ext (by simpa using hij)
+      simpa [hj] using h0
     | succ i =>
-      induction j using Fin.cases with
+      cases j using Fin.cases with
       | zero => simp at hij
-      | succ j =>
-        simp only [Fin.cons_succ]
-        exact hg i j (by simp at hij; omega)
+      | succ j => exact hg i j (by simpa using hij)
 
 lemma a_succ (n : ℕ) : a (n + 1) = ∑ x : Fin 6, W n x := by
   rw [a_eq]
@@ -72,7 +65,6 @@ lemma W_zero (x : Fin 6) : W 0 x = 1 := by
   · rintro rfl
     refine ⟨?_, rfl⟩
     intro i j hij
-    have := j.isLt
     omega
 
 /-- Prepending x to an array of length n + 1. -/
@@ -96,11 +88,8 @@ lemma W_succ (n : ℕ) (x : Fin 6) :
     constructor
     · rintro ⟨hv, h0⟩
       refine ⟨Fin.tail f, ?_, ?_⟩
-      · have hf : f = Fin.cons x (Fin.tail f) := by
-          rw [← h0]; exact (Fin.cons_self_tail f).symm
-        rw [hf, valid_cons] at hv
-        exact hv
-      · rw [← h0]; exact Fin.cons_self_tail f
+      · rwa [← valid_cons, ← h0, Fin.cons_self_tail]
+      · rw [← h0, Fin.cons_self_tail]
     · rintro ⟨g, hg, rfl⟩
       exact ⟨(valid_cons x g).2 hg, by simp⟩
   unfold W
@@ -111,11 +100,7 @@ lemma W_succ (n : ℕ) (x : Fin 6) :
   · congr 1
     ext g
     simp only [mem_filter, mem_univ, true_and]
-    constructor
-    · rintro ⟨⟨_, hg⟩, h0⟩
-      exact ⟨hg, h0⟩
-    · rintro ⟨hg, h0⟩
-      exact ⟨⟨h0 ▸ hxy, hg⟩, h0⟩
+    constructor <;> rintro ⟨h, rfl⟩ <;> simp_all
   · rw [card_eq_zero]
     ext g
     simp only [mem_filter, mem_univ, true_and, notMem_empty, iff_false]
@@ -151,15 +136,14 @@ lemma a_two : a 2 = 18 := by
   decide
 
 /-- Barker's g.f.: Sum_{n >= 1} a(n) x^n = 6x(1 + x)/(1 - 2x - 4x^2). -/
-theorem gf : mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) * (1 - 2 * X - 4 * X ^ 2) =
+theorem gf : PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) * (1 - 2 * X - 4 * X ^ 2) =
     6 * X * (1 + X) := by
-  set A := mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) with hA
+  set A := PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) with hA
   have e1 : A * (1 - 2 * X - 4 * X ^ 2) = A - A * X ^ 1 * C 2 - A * X ^ 2 * C 4 := by
-    rw [show (2 : ℚ⟦X⟧) = C 2 from (map_ofNat C 2).symm,
-      show (4 : ℚ⟦X⟧) = C 4 from (map_ofNat C 4).symm]
+    simp only [map_ofNat]
     ring
   have e2 : (6 : ℚ⟦X⟧) * X * (1 + X) = X ^ 1 * C 6 + X ^ 2 * C 6 := by
-    rw [show (6 : ℚ⟦X⟧) = C 6 from (map_ofNat C 6).symm]
+    simp only [map_ofNat]
     ring
   rw [e1, e2]
   ext n
@@ -170,8 +154,8 @@ theorem gf : mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) * (1 - 2 * X
   · simp [a_one, a_two]
     norm_num
   · have h := a_rec n
-    simp only [show ¬ (n + 3 = 0) by omega, show ¬ (n + 3 - 1 = 0) by omega,
-      show ¬ (n + 3 - 2 = 0) by omega, if_false, show 1 ≤ n + 3 by omega,
+    simp only [show ¬ (n + 3 = 0) by omega, 
+      if_false, show 1 ≤ n + 3 by omega,
       show 2 ≤ n + 3 by omega, if_true, show ¬ (n + 3 = 1) by omega,
       show ¬ (n + 3 = 2) by omega, show n + 3 - 1 = n + 2 by omega,
       show n + 3 - 2 = n + 1 by omega]
@@ -181,38 +165,14 @@ theorem gf : mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) * (1 - 2 * X
 
 /-- Barker's closed form, for n >= 1. -/
 theorem closed_form : ∀ n : ℕ, 1 ≤ n → (a n : ℝ) =
-    3 * ((1 - sqrt 5) ^ n * (-3 + sqrt 5) + (1 + sqrt 5) ^ n * (3 + sqrt 5)) /
-      (4 * sqrt 5) := by
-  have s5 : sqrt 5 ^ 2 = 5 := Real.sq_sqrt (by norm_num)
-  have hpos : 0 < sqrt 5 := Real.sqrt_pos.2 (by norm_num)
+    3 * ((1 - Real.sqrt 5) ^ n * (-3 + Real.sqrt 5) + (1 + Real.sqrt 5) ^ n * (3 + Real.sqrt 5)) /
+      (4 * Real.sqrt 5) := by
   set F : ℕ → ℝ := fun n =>
-    3 * ((1 - sqrt 5) ^ n * (-3 + sqrt 5) + (1 + sqrt 5) ^ n * (3 + sqrt 5)) /
-      (4 * sqrt 5) with hF
-  have F1 : F 1 = 6 := by
-    simp only [hF]
-    field_simp
-    nlinarith [s5]
-  have F2 : F 2 = 18 := by
-    simp only [hF]
-    field_simp
-    nlinarith [s5]
-  have Frec : ∀ n, F (n + 3) = 2 * F (n + 2) + 4 * F (n + 1) := by
-    intro n
-    simp only [hF]
-    have r1 : (1 - sqrt 5) ^ (n + 3) =
-        2 * (1 - sqrt 5) ^ (n + 2) + 4 * (1 - sqrt 5) ^ (n + 1) := by
-      have : (1 - sqrt 5) ^ 2 = 2 * (1 - sqrt 5) + 4 := by nlinarith [s5]
-      calc (1 - sqrt 5) ^ (n + 3) = (1 - sqrt 5) ^ (n + 1) * (1 - sqrt 5) ^ 2 := by
-            ring
-        _ = _ := by rw [this]; ring
-    have r2 : (1 + sqrt 5) ^ (n + 3) =
-        2 * (1 + sqrt 5) ^ (n + 2) + 4 * (1 + sqrt 5) ^ (n + 1) := by
-      have : (1 + sqrt 5) ^ 2 = 2 * (1 + sqrt 5) + 4 := by nlinarith [s5]
-      calc (1 + sqrt 5) ^ (n + 3) = (1 + sqrt 5) ^ (n + 1) * (1 + sqrt 5) ^ 2 := by
-            ring
-        _ = _ := by rw [this]; ring
-    rw [r1, r2]
-    ring
+    3 * ((1 - Real.sqrt 5) ^ n * (-3 + Real.sqrt 5) + (1 + Real.sqrt 5) ^ n * (3 + Real.sqrt 5)) /
+      (4 * Real.sqrt 5) with hF
+  have F1 : F 1 = 6 := by grind
+  have F2 : F 2 = 18 := by grind
+  have Frec : ∀ n, F (n + 3) = 2 * F (n + 2) + 4 * F (n + 1) := by grind
   have key : ∀ n, (a (n + 1) : ℝ) = F (n + 1) ∧ (a (n + 2) : ℝ) = F (n + 2) := by
     intro n
     induction n with
@@ -226,16 +186,8 @@ theorem closed_form : ∀ n : ℕ, 1 ≤ n → (a n : ℝ) =
   obtain ⟨k, rfl⟩ : ∃ k, n = k + 1 := ⟨n - 1, by omega⟩
   exact (key k).1
 
-/-- Both of Barker's conjectures. -/
-theorem conjecture :
-    mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) * (1 - 2 * X - 4 * X ^ 2) =
-      6 * X * (1 + X) ∧
-    ∀ n : ℕ, 1 ≤ n → (a n : ℝ) =
-      3 * ((1 - sqrt 5) ^ n * (-3 + sqrt 5) + (1 + sqrt 5) ^ n * (3 + sqrt 5)) /
-        (4 * sqrt 5) :=
-  ⟨gf, closed_form⟩
-
 end OMA.S_oeis_a223211
 
+open OMA.S_oeis_a223211 PowerSeries in
 theorem OMA.solution : type_of% @OMA.S_oeis_a223211.main :=
-  OMA.S_oeis_a223211.conjecture
+  ⟨gf, closed_form⟩

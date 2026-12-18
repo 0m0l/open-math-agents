@@ -23,13 +23,7 @@ theorem even337500 (m : ℕ) :
       ext k
       simp only [Finset.mem_filter, Finset.mem_range, Finset.mem_insert, Finset.mem_singleton]
       constructor <;> intro h <;> omega
-    have n1 : p ∉ ({p + 1, p + 2} : Finset ℕ) := by
-      rw [Finset.mem_insert, Finset.mem_singleton]
-      omega
-    have n2 : p + 1 ∉ ({p + 2} : Finset ℕ) := by
-      rw [Finset.mem_singleton]
-      omega
-    rw [Finset.sum_insert n1, Finset.sum_insert n2, Finset.sum_singleton] at ha
+    rw [Finset.sum_insert (by simp), Finset.sum_insert (by simp), Finset.sum_singleton] at ha
     have hsym : (2 * (p + 1)).choose (p + 2) = (2 * (p + 1)).choose p :=
       Nat.choose_symm_of_eq_add (by ring)
     have hr : (2 * (p + 1)).choose (p + 1) * (p + 1) = (2 * (p + 1)).choose p * (2 * (p + 1) - p) :=
@@ -58,16 +52,8 @@ theorem odd337500 (m : ℕ) :
       ext k
       simp only [Finset.mem_filter, Finset.mem_range, Finset.mem_insert, Finset.mem_singleton]
       constructor <;> intro h <;> omega
-    have n1 : p ∉ ({p + 1, p + 2, p + 3} : Finset ℕ) := by
-      rw [Finset.mem_insert, Finset.mem_insert, Finset.mem_singleton]
-      omega
-    have n2 : p + 1 ∉ ({p + 2, p + 3} : Finset ℕ) := by
-      rw [Finset.mem_insert, Finset.mem_singleton]
-      omega
-    have n3 : p + 2 ∉ ({p + 3} : Finset ℕ) := by
-      rw [Finset.mem_singleton]
-      omega
-    rw [Finset.sum_insert n1, Finset.sum_insert n2, Finset.sum_insert n3, Finset.sum_singleton] at ha
+    rw [Finset.sum_insert (by simp), Finset.sum_insert (by simp), Finset.sum_insert (by simp),
+      Finset.sum_singleton] at ha
     have hsym1 : (2 * (p + 1) + 1).choose (p + 3) = (2 * (p + 1) + 1).choose p :=
       Nat.choose_symm_of_eq_add (by ring)
     have hsym2 : (2 * (p + 1) + 1).choose (p + 2) = (2 * (p + 1) + 1).choose (p + 1) :=
@@ -89,23 +75,31 @@ theorem odd337500 (m : ℕ) :
     linear_combination (-2) * hrz - 4 * hcz
 
 open OMA.S_oeis_a337500 in
+open OMA.S_oeis_a337500 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a337500.main := by
   intro n hn
-  obtain ⟨m, rfl | rfl⟩ : ∃ m, n = 2 * m + 3 ∨ n = 2 * m + 4 := ⟨(n - 3) / 2, by omega⟩
+  obtain ⟨m, hm⟩ : ∃ m, n = 2 * m + 3 ∨ n = 2 * m + 4 := ⟨(n - 3) / 2, by omega⟩
+  have e0 := even337500 m
+  have o0 := odd337500 m
+  have e1 := even337500 (m + 1)
+  rw [show 2 * (m + 1) = 2 * m + 2 by ring] at e1
+  push_cast at e1
+  have o1 := odd337500 (m + 1)
+  rw [show 2 * (m + 1) + 1 = 2 * m + 3 by ring] at o1
+  push_cast at o1
+  have e2 := even337500 (m + 2)
+  rw [show 2 * (m + 2) = 2 * m + 4 by ring] at e2
+  push_cast at e2
+  have hb0 : ((m : ℤ) + 1) * (Nat.centralBinom (m + 1) : ℤ) =
+      2 * (2 * (m : ℤ) + 1) * (Nat.centralBinom m : ℤ) := by
+    exact_mod_cast Nat.succ_mul_centralBinom_succ m
+  have hb1 : ((m : ℤ) + 2) * (Nat.centralBinom (m + 2) : ℤ) =
+      2 * (2 * ((m : ℤ) + 1) + 1) * (Nat.centralBinom (m + 1) : ℤ) := by
+    exact_mod_cast Nat.succ_mul_centralBinom_succ (m + 1)
+  have hK : ((m : ℤ) + 1) * ((m : ℤ) + 2) * ((m : ℤ) + 3) ≠ 0 := by positivity
+  rcases hm with rfl | rfl
   · rw [show 2 * m + 3 - 1 = 2 * m + 2 by omega, show 2 * m + 3 - 2 = 2 * m + 1 by omega,
       show 2 * m + 3 - 3 = 2 * m by omega]
-    have e0 := even337500 m
-    have o0 := odd337500 m
-    have e1 := even337500 (m + 1)
-    rw [show 2 * (m + 1) = 2 * m + 2 by ring] at e1
-    push_cast at e1
-    have o1 := odd337500 (m + 1)
-    rw [show 2 * (m + 1) + 1 = 2 * m + 3 by ring] at o1
-    push_cast at o1
-    have hb0 : ((m : ℤ) + 1) * (Nat.centralBinom (m + 1) : ℤ) =
-        2 * (2 * (m : ℤ) + 1) * (Nat.centralBinom m : ℤ) := by
-      exact_mod_cast Nat.succ_mul_centralBinom_succ m
-    have hK : ((m : ℤ) + 1) * ((m : ℤ) + 2) * ((m : ℤ) + 3) ≠ 0 := by positivity
     push_cast
     refine (mul_eq_zero.mp ?_).resolve_left hK
     linear_combination
@@ -118,25 +112,6 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a337500.main := by
         * hb0
   · rw [show 2 * m + 4 - 1 = 2 * m + 3 by omega, show 2 * m + 4 - 2 = 2 * m + 2 by omega,
       show 2 * m + 4 - 3 = 2 * m + 1 by omega]
-    have o0 := odd337500 m
-    have e1 := even337500 (m + 1)
-    rw [show 2 * (m + 1) = 2 * m + 2 by ring] at e1
-    push_cast at e1
-    have o1 := odd337500 (m + 1)
-    rw [show 2 * (m + 1) + 1 = 2 * m + 3 by ring] at o1
-    push_cast at o1
-    have e2 := even337500 (m + 2)
-    rw [show 2 * (m + 2) = 2 * m + 4 by ring] at e2
-    push_cast at e2
-    have hb0 : ((m : ℤ) + 1) * (Nat.centralBinom (m + 1) : ℤ) =
-        2 * (2 * (m : ℤ) + 1) * (Nat.centralBinom m : ℤ) := by
-      exact_mod_cast Nat.succ_mul_centralBinom_succ m
-    have h1 : (m + 2) * Nat.centralBinom (m + 2) = 2 * (2 * (m + 1) + 1) * Nat.centralBinom (m + 1) :=
-      Nat.succ_mul_centralBinom_succ (m + 1)
-    have hb1 : ((m : ℤ) + 2) * (Nat.centralBinom (m + 2) : ℤ) =
-        2 * (2 * ((m : ℤ) + 1) + 1) * (Nat.centralBinom (m + 1) : ℤ) := by
-      exact_mod_cast h1
-    have hK : ((m : ℤ) + 1) * ((m : ℤ) + 2) * ((m : ℤ) + 3) ≠ 0 := by positivity
     push_cast
     refine (mul_eq_zero.mp ?_).resolve_left hK
     linear_combination

@@ -1,5 +1,6 @@
 import OMAStatements.S_oeis_a000436
 import Mathlib
+open Finset
 
 /-!
 # Proof of OEIS A000436 Conjecture
@@ -38,69 +39,45 @@ private lemma c_recurrence (j : ℕ) : c (j + 2) + c (j + 1) + c j = 0 := by
     simp [h, h1, h2]
 
 private def Δ (g : ℤ → ℤ) (j : ℕ) (x : ℤ) : ℤ :=
-  ∑ r ∈ Finset.range (j + 1), (-1 : ℤ) ^ (j - r) * (Nat.choose j r : ℤ) * g (x + r)
+  ∑ r ∈ range (j + 1), (-1 : ℤ) ^ (j - r) * (Nat.choose j r : ℤ) * g (x + r)
 
 private lemma Δ_zero (g : ℤ → ℤ) (x : ℤ) : Δ g 0 x = g x := by
   simp [Δ]
 
+private lemma Δ_eq_iter (g : ℤ → ℤ) (j : ℕ) (x : ℤ) :
+    Δ g j x = ((fwdDiff (1 : ℤ))^[j] g) x := by
+  simpa [Δ, nsmul_eq_mul, zsmul_eq_mul] using (fwdDiff_iter_eq_sum_shift (1 : ℤ) g j x).symm
+
 private lemma Δ_succ (g : ℤ → ℤ) (j : ℕ) (x : ℤ) :
     Δ g (j + 1) x = Δ g j (x + 1) - Δ g j x := by
-  unfold Δ
-  rw [Finset.sum_range_succ (f := fun r => (-1 : ℤ) ^ (j + 1 - r) * (Nat.choose (j + 1) r : ℤ) * g (x + r))]
-  rw [Finset.sum_range_succ' (f := fun r => (-1 : ℤ) ^ (j + 1 - r) * (Nat.choose (j + 1) r : ℤ) * g (x + r))]
-  rw [Finset.sum_range_succ (f := fun r => (-1 : ℤ) ^ (j - r) * (Nat.choose j r : ℤ) * g (x + 1 + r))]
-  rw [Finset.sum_range_succ' (f := fun r => (-1 : ℤ) ^ (j - r) * (Nat.choose j r : ℤ) * g (x + r))]
-  simp only [Nat.sub_self, pow_zero, Nat.choose_self, Nat.cast_one, one_mul, Nat.sub_zero,
-             Nat.choose_zero_right, Nat.cast_zero, add_zero, Nat.cast_add]
-  have hlast : x + ((j : ℤ) + 1) = x + 1 + (j : ℤ) := by ring
-  rw [hlast]
-  have hmid : ∑ r ∈ Finset.range j,
-      (-1 : ℤ) ^ (j + 1 - (r + 1)) * (Nat.choose (j + 1) (r + 1) : ℤ) * g (x + ((r : ℤ) + 1)) =
-      (∑ r ∈ Finset.range j, (-1 : ℤ) ^ (j - r) * (Nat.choose j r : ℤ) * g (x + 1 + (r : ℤ))) -
-      (∑ r ∈ Finset.range j, (-1 : ℤ) ^ (j - (r + 1)) * (Nat.choose j (r + 1) : ℤ) * g (x + ((r : ℤ) + 1))) := by
-    rw [← Finset.sum_sub_distrib]
-    apply Finset.sum_congr rfl
-    intro r hr
-    have hrj : r < j := Finset.mem_range.mp hr
-    have h1 : j + 1 - (r + 1) = j - r := by omega
-    have h2 : j - r = (j - (r + 1)) + 1 := by omega
-    have harg : x + ((r : ℤ) + 1) = x + 1 + (r : ℤ) := by ring
-    rw [h1, Nat.choose_succ_succ, Nat.succ_eq_add_one, Nat.cast_add, harg, h2, pow_succ]
-    ring
-  rw [hmid, pow_succ]
-  ring
+  simp only [Δ_eq_iter, Function.iterate_succ_apply', fwdDiff]
 
 private lemma Δ_shift (g : ℤ → ℤ) (j : ℕ) (x : ℤ) :
     Δ (fun y => g (y + 1)) j x = Δ g j x + Δ g (j + 1) x := by
-  have h1 : Δ (fun y => g (y + 1)) j x = Δ g j (x + 1) := by
-    unfold Δ
-    apply Finset.sum_congr rfl
-    intro r _
-    congr 1; ring
-  rw [h1, Δ_succ]
+  rw [Δ_eq_iter, fwdDiff_iter_comp_add, ← Δ_eq_iter, Δ_succ]
   ring
 
 private lemma Δ_add (g₁ g₂ : ℤ → ℤ) (j : ℕ) (x : ℤ) :
     Δ (fun y => g₁ y + g₂ y) j x = Δ g₁ j x + Δ g₂ j x := by
   unfold Δ
-  rw [← Finset.sum_add_distrib]
-  apply Finset.sum_congr rfl
+  rw [← sum_add_distrib]
+  apply sum_congr rfl
   intro r _
   ring
 
 private lemma Δ_sub (g₁ g₂ : ℤ → ℤ) (j : ℕ) (x : ℤ) :
     Δ (fun y => g₁ y - g₂ y) j x = Δ g₁ j x - Δ g₂ j x := by
   unfold Δ
-  rw [← Finset.sum_sub_distrib]
-  apply Finset.sum_congr rfl
+  rw [← sum_sub_distrib]
+  apply sum_congr rfl
   intro r _
   ring
 
 private lemma Δ_const_mul (a : ℤ) (g : ℤ → ℤ) (j : ℕ) (x : ℤ) :
     Δ (fun y => a * g y) j x = a * Δ g j x := by
   unfold Δ
-  rw [Finset.mul_sum]
-  apply Finset.sum_congr rfl
+  rw [mul_sum]
+  apply sum_congr rfl
   intro r _
   ring
 
@@ -124,18 +101,18 @@ private lemma Δ_pow_eq_zero_of_lt (d j : ℕ) (hdj : d < j) :
         rw [hconst, hconst]; simp
       | succ d =>
         have hbin : (fun y : ℤ => (y + 1) ^ (d + 1) - y ^ (d + 1)) =
-            fun y : ℤ => ∑ i ∈ Finset.range (d + 1), (Nat.choose (d + 1) i : ℤ) * y ^ i := by
+            fun y : ℤ => ∑ i ∈ range (d + 1), (Nat.choose (d + 1) i : ℤ) * y ^ i := by
           ext y
-          rw [add_pow, Finset.sum_range_succ]
+          rw [add_pow, sum_range_succ]
           simp only [one_pow, mul_one, Nat.choose_self, Nat.cast_one, add_sub_cancel_right]
-          apply Finset.sum_congr rfl
+          apply sum_congr rfl
           intro i _; ring
         have hstep : Δ (fun y => y ^ (d + 1)) j (x + 1) - Δ (fun y => y ^ (d + 1)) j x =
             Δ (fun y => (y + 1) ^ (d + 1) - y ^ (d + 1)) j x := by
           rw [Δ_sub]
           congr 1
           unfold Δ
-          apply Finset.sum_congr rfl
+          apply sum_congr rfl
           intro r _; congr 2; ring
         rw [hstep, hbin]
         have hsum : ∀ s : Finset ℕ, (∀ i ∈ s, i < d + 1) → (∀ i ∈ s, i < j) →
@@ -148,21 +125,21 @@ private lemma Δ_pow_eq_zero_of_lt (d j : ℕ) (hdj : d < j) :
             have hfun : (fun y : ℤ => ∑ i ∈ insert a s, (Nat.choose (d + 1) i : ℤ) * y ^ i) =
                 fun y : ℤ => (Nat.choose (d + 1) a : ℤ) * y ^ a +
                   ∑ i ∈ s, (Nat.choose (d + 1) i : ℤ) * y ^ i := by
-              ext y; rw [Finset.sum_insert ha]
+              ext y; rw [sum_insert ha]
             rw [hfun, Δ_add, Δ_const_mul,
-                ih a (hltd a (Finset.mem_insert_self a s)) j (hlt a (Finset.mem_insert_self a s)) x,
+                ih a (hltd a (mem_insert_self a s)) j (hlt a (mem_insert_self a s)) x,
                 mul_zero, zero_add]
-            exact ihs (fun i hi => hltd i (Finset.mem_insert_of_mem hi))
-              (fun i hi => hlt i (Finset.mem_insert_of_mem hi))
-        exact hsum (Finset.range (d + 1))
-          (fun i hi => Finset.mem_range.mp hi)
-          (fun i hi => by have := Finset.mem_range.mp hi; omega)
+            exact ihs (fun i hi => hltd i (mem_insert_of_mem hi))
+              (fun i hi => hlt i (mem_insert_of_mem hi))
+        exact hsum (range (d + 1))
+          (fun i hi => mem_range.mp hi)
+          (fun i hi => by have := mem_range.mp hi; omega)
 
 private lemma Δ_shift_pow_eq_zero_of_lt (d j : ℕ) (hdj : d < j) (x : ℤ) :
     Δ (fun y => (y - 1) ^ d) j x = 0 := by
   have h : Δ (fun y => (y - 1) ^ d) j x = Δ (fun y => y ^ d) j (x - 1) := by
     unfold Δ
-    apply Finset.sum_congr rfl
+    apply sum_congr rfl
     intro r _
     congr 2; ring
   rw [h]
@@ -188,10 +165,10 @@ private lemma Δ_pow_zero_eq_stirling (n j : ℕ) :
             ((j + 1 : ℕ) : ℤ) * Δ (fun y => (y + 1) ^ n) j 0 := by
           unfold Δ
           simp only [zero_add]
-          rw [Finset.sum_range_succ' (f := fun r => (-1 : ℤ) ^ (j + 1 - r) * (Nat.choose (j + 1) r : ℤ) * (r : ℤ) ^ (n + 1))]
+          rw [sum_range_succ' (f := fun r => (-1 : ℤ) ^ (j + 1 - r) * (Nat.choose (j + 1) r : ℤ) * (r : ℤ) ^ (n + 1))]
           simp only [Nat.cast_zero, zero_pow (Nat.succ_ne_zero n), mul_zero, add_zero]
-          rw [Finset.mul_sum]
-          apply Finset.sum_congr rfl
+          rw [mul_sum]
+          apply sum_congr rfl
           intro r _
           have hsub : j + 1 - (r + 1) = j - r := by omega
           have hch : (r + 1) * Nat.choose (j + 1) (r + 1) = (j + 1) * Nat.choose j r := by
@@ -222,34 +199,34 @@ private lemma fact_dvd_Δ_pow (n j : ℕ) :
   exact dvd_mul_right _ _
 
 private lemma two_mul_even_binom_sum (r : ℤ) (n : ℕ) :
-    2 * ∑ k ∈ Finset.range (n + 1), (Nat.choose (2 * n) (2 * k) : ℤ) * r ^ (2 * k) =
+    2 * ∑ k ∈ range (n + 1), (Nat.choose (2 * n) (2 * k) : ℤ) * r ^ (2 * k) =
     (r + 1) ^ (2 * n) + (r - 1) ^ (2 * n) := by
-  have h1 : (r + 1) ^ (2 * n) = ∑ i ∈ Finset.range (2 * n + 1), (Nat.choose (2 * n) i : ℤ) * r ^ i := by
+  have h1 : (r + 1) ^ (2 * n) = ∑ i ∈ range (2 * n + 1), (Nat.choose (2 * n) i : ℤ) * r ^ i := by
     rw [add_pow]
-    apply Finset.sum_congr rfl
+    apply sum_congr rfl
     intro i _
     simp [mul_comm]
-  have h2 : (r - 1) ^ (2 * n) = ∑ i ∈ Finset.range (2 * n + 1), (-1 : ℤ) ^ i * (Nat.choose (2 * n) i : ℤ) * r ^ i := by
+  have h2 : (r - 1) ^ (2 * n) = ∑ i ∈ range (2 * n + 1), (-1 : ℤ) ^ i * (Nat.choose (2 * n) i : ℤ) * r ^ i := by
     have hneg : (r - 1) ^ (2 * n) = ((-r) + 1) ^ (2 * n) := by
       have : r - 1 = -((-r) + 1) := by ring
       rw [this, neg_pow, pow_mul]
       norm_num
     rw [hneg, add_pow]
-    apply Finset.sum_congr rfl
+    apply sum_congr rfl
     intro i _
     rw [neg_eq_neg_one_mul, mul_pow]
     ring
-  rw [h1, h2, ← Finset.sum_add_distrib]
+  rw [h1, h2, ← sum_add_distrib]
   have hgen : ∀ m : ℕ, (g : ℕ → ℤ) →
-      (∑ i ∈ Finset.range (2 * m + 1), (g i + (-1 : ℤ) ^ i * g i)) =
-      2 * ∑ k ∈ Finset.range (m + 1), g (2 * k) := by
+      (∑ i ∈ range (2 * m + 1), (g i + (-1 : ℤ) ^ i * g i)) =
+      2 * ∑ k ∈ range (m + 1), g (2 * k) := by
     intro m g
     induction m with
     | zero => simp; ring
     | succ m ihm =>
       have hsplit : 2 * (m + 1) + 1 = (2 * m + 1) + 2 := by omega
-      rw [hsplit, Finset.sum_range_succ, Finset.sum_range_succ, ihm]
-      conv_rhs => rw [Finset.sum_range_succ]
+      rw [hsplit, sum_range_succ, sum_range_succ, ihm]
+      conv_rhs => rw [sum_range_succ]
       have hp1 : (-1 : ℤ) ^ (2 * m + 1) = -1 := by rw [pow_succ, pow_mul]; norm_num
       have hp2 : (-1 : ℤ) ^ (2 * m + 1 + 1) = 1 := by
         rw [show 2 * m + 1 + 1 = 2 * (m + 1) by omega, pow_mul]; norm_num
@@ -257,25 +234,25 @@ private lemma two_mul_even_binom_sum (r : ℤ) (n : ℕ) :
       ring
   have hres := hgen n (fun i => (Nat.choose (2 * n) i : ℤ) * r ^ i)
   rw [← hres]
-  apply Finset.sum_congr rfl
+  apply sum_congr rfl
   intro i _
   ring
 
 private lemma c_telescope (D : ℕ → ℤ) (N : ℕ) (hN : 1 ≤ N) :
-    (∑ j ∈ Finset.range (N + 1), c j * (D j + D (j + 1) + D (j + 2))) =
+    (∑ j ∈ range (N + 1), c j * (D j + D (j + 1) + D (j + 2))) =
     D 0 + D 1 + (c N + c (N - 1)) * D (N + 1) + c N * D (N + 2) := by
   induction N with
   | zero => omega
   | succ m ih =>
     cases m with
     | zero =>
-      rw [Finset.sum_range_succ, Finset.sum_range_one]
+      rw [sum_range_succ, sum_range_one]
       have hc0 : c 0 = 1 := by decide
       have hc1 : c 1 = 0 := by decide
       rw [hc0, hc1]
       ring
     | succ m =>
-      rw [Finset.sum_range_succ, ih (by omega)]
+      rw [sum_range_succ, ih (by omega)]
       have hrec := c_recurrence m
       have hsub1 : m + 1 - 1 = m := by omega
       have hsub2 : m + 1 + 1 - 1 = m + 1 := by omega
@@ -288,66 +265,66 @@ private lemma c_telescope (D : ℕ → ℤ) (N : ℕ) (hN : 1 ≤ N) :
             c (m + 1 + 1) * D (m + 1 + 1 + 2) := by rw [hrec]; ring
 
 private def f (n : ℕ) : ℤ :=
-  (-4 : ℤ) ^ n * ∑ j ∈ Finset.range (2 * n + 1), c j * Δ (fun y => y ^ (2 * n)) j 0
+  (-4 : ℤ) ^ n * ∑ j ∈ range (2 * n + 1), c j * Δ (fun y => y ^ (2 * n)) j 0
 
 private lemma f_zero : f 0 = 1 := by
   unfold f
-  rw [Finset.sum_range_one, Δ_zero]
+  rw [sum_range_one, Δ_zero]
   have hc0 : c 0 = 1 := by decide
   rw [hc0]
   norm_num
 
 private lemma f_extend (k N : ℕ) (hkN : k ≤ N) :
-    f k = (-4 : ℤ) ^ k * ∑ j ∈ Finset.range (2 * N + 1), c j * Δ (fun y => y ^ (2 * k)) j 0 := by
+    f k = (-4 : ℤ) ^ k * ∑ j ∈ range (2 * N + 1), c j * Δ (fun y => y ^ (2 * k)) j 0 := by
   unfold f
   congr 1
-  have hsplit : Finset.range (2 * N + 1) =
-      Finset.range (2 * k + 1) ∪ (Finset.range (2 * N + 1) \ Finset.range (2 * k + 1)) := by
-    ext x; simp only [Finset.mem_union, Finset.mem_sdiff, Finset.mem_range]; omega
-  rw [hsplit, Finset.sum_union disjoint_sdiff_self_right]
-  have htail : ∑ j ∈ Finset.range (2 * N + 1) \ Finset.range (2 * k + 1),
+  have hsplit : range (2 * N + 1) =
+      range (2 * k + 1) ∪ (range (2 * N + 1) \ range (2 * k + 1)) := by
+    ext x; simp only [mem_union, mem_sdiff, mem_range]; omega
+  rw [hsplit, sum_union disjoint_sdiff_self_right]
+  have htail : ∑ j ∈ range (2 * N + 1) \ range (2 * k + 1),
       c j * Δ (fun y => y ^ (2 * k)) j 0 = 0 := by
-    apply Finset.sum_eq_zero
+    apply sum_eq_zero
     intro j hj
-    simp only [Finset.mem_sdiff, Finset.mem_range] at hj
+    simp only [mem_sdiff, mem_range] at hj
     rw [Δ_pow_eq_zero_of_lt (2 * k) j (by omega) 0, mul_zero]
   rw [htail, add_zero]
 
 private lemma f_recurrence (n : ℕ) (hn : 1 ≤ n) :
-    f n = 2 * ∑ k ∈ Finset.range n,
+    f n = 2 * ∑ k ∈ range n,
       (-1 : ℤ) ^ (n - 1 - k) * (Nat.choose (2 * n) (2 * k) : ℤ) * 4 ^ (n - k) * f k := by
   suffices hzero :
-      2 * (∑ k ∈ Finset.range (n + 1),
+      2 * (∑ k ∈ range (n + 1),
         (-1 : ℤ) ^ (n - k) * (Nat.choose (2 * n) (2 * k) : ℤ) * 4 ^ (n - k) * f k) - f n = 0 by
-    rw [Finset.sum_range_succ] at hzero
+    rw [sum_range_succ] at hzero
     simp only [Nat.sub_self, pow_zero, Nat.choose_self, Nat.cast_one, one_mul, mul_one] at hzero
-    have hneg : ∑ k ∈ Finset.range n,
+    have hneg : ∑ k ∈ range n,
         (-1 : ℤ) ^ (n - k) * (Nat.choose (2 * n) (2 * k) : ℤ) * 4 ^ (n - k) * f k =
-        -(∑ k ∈ Finset.range n,
+        -(∑ k ∈ range n,
           (-1 : ℤ) ^ (n - 1 - k) * (Nat.choose (2 * n) (2 * k) : ℤ) * 4 ^ (n - k) * f k) := by
-      rw [← Finset.sum_neg_distrib]
-      apply Finset.sum_congr rfl
+      rw [← sum_neg_distrib]
+      apply sum_congr rfl
       intro k hk
-      have hkn : k < n := Finset.mem_range.mp hk
+      have hkn : k < n := mem_range.mp hk
       have hsub : n - k = (n - 1 - k) + 1 := by omega
       rw [hsub, pow_succ]
       ring
     rw [hneg] at hzero
     linarith
   -- Substitute f_extend k n into the sum
-  have hsum1 : 2 * ∑ k ∈ Finset.range (n + 1),
+  have hsum1 : 2 * ∑ k ∈ range (n + 1),
       (-1 : ℤ) ^ (n - k) * (Nat.choose (2 * n) (2 * k) : ℤ) * 4 ^ (n - k) * f k =
-      (-4 : ℤ) ^ n * ∑ j ∈ Finset.range (2 * n + 1),
+      (-4 : ℤ) ^ n * ∑ j ∈ range (2 * n + 1),
         c j * Δ (fun y => (y + 1) ^ (2 * n) + (y - 1) ^ (2 * n)) j 0 := by
-    have hstep1 : ∑ k ∈ Finset.range (n + 1),
+    have hstep1 : ∑ k ∈ range (n + 1),
         (-1 : ℤ) ^ (n - k) * (Nat.choose (2 * n) (2 * k) : ℤ) * 4 ^ (n - k) * f k =
-        ∑ k ∈ Finset.range (n + 1), ∑ j ∈ Finset.range (2 * n + 1),
+        ∑ k ∈ range (n + 1), ∑ j ∈ range (2 * n + 1),
           (-4 : ℤ) ^ n * c j * ((Nat.choose (2 * n) (2 * k) : ℤ) * Δ (fun y => y ^ (2 * k)) j 0) := by
-      apply Finset.sum_congr rfl
+      apply sum_congr rfl
       intro k hk
-      have hkn : k ≤ n := Nat.lt_succ_iff.mp (Finset.mem_range.mp hk)
-      rw [f_extend k n hkn, Finset.mul_sum, Finset.mul_sum]
-      apply Finset.sum_congr rfl
+      have hkn : k ≤ n := Nat.lt_succ_iff.mp (mem_range.mp hk)
+      rw [f_extend k n hkn, mul_sum, mul_sum]
+      apply sum_congr rfl
       intro j _
       have hpow : (-1 : ℤ) ^ (n - k) * 4 ^ (n - k) * (-4 : ℤ) ^ k = (-4 : ℤ) ^ n := by
         rw [← mul_pow, show (-1 : ℤ) * 4 = -4 by norm_num, ← pow_add, Nat.sub_add_cancel hkn]
@@ -357,37 +334,37 @@ private lemma f_recurrence (n : ℕ) (hn : 1 ≤ n) :
             ((Nat.choose (2 * n) (2 * k) : ℤ) * Δ (fun y => y ^ (2 * k)) j 0) := by ring
         _ = (-4 : ℤ) ^ n * c j * ((Nat.choose (2 * n) (2 * k) : ℤ) * Δ (fun y => y ^ (2 * k)) j 0) := by
             rw [hpow]
-    rw [hstep1, Finset.sum_comm, Finset.mul_sum, Finset.mul_sum]
-    apply Finset.sum_congr rfl
+    rw [hstep1, sum_comm, mul_sum, mul_sum]
+    apply sum_congr rfl
     intro j _
-    rw [← Finset.mul_sum]
-    rw [show 2 * ((-4 : ℤ) ^ n * c j * ∑ k ∈ Finset.range (n + 1),
+    rw [← mul_sum]
+    rw [show 2 * ((-4 : ℤ) ^ n * c j * ∑ k ∈ range (n + 1),
         (Nat.choose (2 * n) (2 * k) : ℤ) * Δ (fun y => y ^ (2 * k)) j 0) =
-        (-4 : ℤ) ^ n * (c j * (2 * ∑ k ∈ Finset.range (n + 1),
+        (-4 : ℤ) ^ n * (c j * (2 * ∑ k ∈ range (n + 1),
         (Nat.choose (2 * n) (2 * k) : ℤ) * Δ (fun y => y ^ (2 * k)) j 0)) by ring]
     congr 2
     -- Show 2 * ∑_{k=0..n} C(2n, 2k) * Δ (·^(2k)) j 0 = Δ (fun y => (y+1)^(2n) + (y-1)^(2n)) j 0
     unfold Δ
     simp only [zero_add]
-    have hinner : ∑ k ∈ Finset.range (n + 1), (Nat.choose (2 * n) (2 * k) : ℤ) *
-        ∑ r ∈ Finset.range (j + 1), (-1 : ℤ) ^ (j - r) * (Nat.choose j r : ℤ) * (r : ℤ) ^ (2 * k) =
-        ∑ r ∈ Finset.range (j + 1), (-1 : ℤ) ^ (j - r) * (Nat.choose j r : ℤ) *
-          ∑ k ∈ Finset.range (n + 1), (Nat.choose (2 * n) (2 * k) : ℤ) * (r : ℤ) ^ (2 * k) := by
-      simp_rw [Finset.mul_sum]
-      rw [Finset.sum_comm]
-      apply Finset.sum_congr rfl
+    have hinner : ∑ k ∈ range (n + 1), (Nat.choose (2 * n) (2 * k) : ℤ) *
+        ∑ r ∈ range (j + 1), (-1 : ℤ) ^ (j - r) * (Nat.choose j r : ℤ) * (r : ℤ) ^ (2 * k) =
+        ∑ r ∈ range (j + 1), (-1 : ℤ) ^ (j - r) * (Nat.choose j r : ℤ) *
+          ∑ k ∈ range (n + 1), (Nat.choose (2 * n) (2 * k) : ℤ) * (r : ℤ) ^ (2 * k) := by
+      simp_rw [mul_sum]
+      rw [sum_comm]
+      apply sum_congr rfl
       intro r _
-      apply Finset.sum_congr rfl
+      apply sum_congr rfl
       intro k _
       ring
-    rw [hinner, Finset.mul_sum]
-    apply Finset.sum_congr rfl
+    rw [hinner, mul_sum]
+    apply sum_congr rfl
     intro r _
     rw [← two_mul_even_binom_sum (r : ℤ) n]
     ring
   rw [hsum1]
   unfold f
-  rw [← mul_sub, ← Finset.sum_sub_distrib]
+  rw [← mul_sub, ← sum_sub_distrib]
   have hH : ∀ j : ℕ,
       c j * Δ (fun y => (y + 1) ^ (2 * n) + (y - 1) ^ (2 * n)) j 0 -
       c j * Δ (fun y => y ^ (2 * n)) j 0 =
@@ -410,7 +387,7 @@ private lemma f_recurrence (n : ℕ) (hn : 1 ≤ n) :
       ring
     rw [h1, h2]
     ring
-  rw [Finset.sum_congr rfl (fun j _ => hH j)]
+  rw [sum_congr rfl (fun j _ => hH j)]
   rw [c_telescope (fun j => Δ (fun y => (y - 1) ^ (2 * n)) j 0) (2 * n) (by omega)]
   rw [Δ_shift_pow_eq_zero_of_lt (2 * n) (2 * n + 1) (by omega) 0,
       Δ_shift_pow_eq_zero_of_lt (2 * n) (2 * n + 2) (by omega) 0]
@@ -427,7 +404,7 @@ private lemma a_eq_f (n : ℕ) : OMA.S_oeis_a000436.a n = f n := by
       rw [OMA.S_oeis_a000436.a, f_recurrence (n + 1) (by omega)]
       congr 1
       rw [← Fin.sum_univ_eq_sum_range]
-      apply Finset.sum_congr rfl
+      apply sum_congr rfl
       intro k _
       rw [ih k.1 k.2]
       simp
@@ -528,21 +505,21 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a000436.main := by
   rw [← ZMod.intCast_eq_intCast_iff]
   have htrunc : ∀ m : ℕ, k ≤ m →
       (OeisA000436Proof.f m : ZMod k) =
-      (-4 : ZMod k) ^ m * ∑ j ∈ Finset.range k,
+      (-4 : ZMod k) ^ m * ∑ j ∈ range k,
         (OeisA000436Proof.c j : ZMod k) * (OeisA000436Proof.Δ (fun y => y ^ (2 * m)) j 0 : ZMod k) := by
     intro m hm
     unfold OeisA000436Proof.f
     push_cast
     congr 1
-    have hsplit : Finset.range (2 * m + 1) =
-        Finset.range k ∪ (Finset.range (2 * m + 1) \ Finset.range k) := by
-      ext x; simp only [Finset.mem_union, Finset.mem_sdiff, Finset.mem_range]; omega
-    rw [hsplit, Finset.sum_union disjoint_sdiff_self_right]
-    have htail : ∑ j ∈ Finset.range (2 * m + 1) \ Finset.range k,
+    have hsplit : range (2 * m + 1) =
+        range k ∪ (range (2 * m + 1) \ range k) := by
+      ext x; simp only [mem_union, mem_sdiff, mem_range]; omega
+    rw [hsplit, sum_union disjoint_sdiff_self_right]
+    have htail : ∑ j ∈ range (2 * m + 1) \ range k,
         (OeisA000436Proof.c j : ZMod k) * (OeisA000436Proof.Δ (fun y => y ^ (2 * m)) j 0 : ZMod k) = 0 := by
-      apply Finset.sum_eq_zero
+      apply sum_eq_zero
       intro j hj
-      simp only [Finset.mem_sdiff, Finset.mem_range] at hj
+      simp only [mem_sdiff, mem_range] at hj
       have hdvd : (k : ℤ) ∣ OeisA000436Proof.Δ (fun y => y ^ (2 * m)) j 0 :=
         dvd_trans (Int.natCast_dvd_natCast.mpr (Nat.dvd_factorial hk (by omega)))
           (OeisA000436Proof.fact_dvd_Δ_pow (2 * m) j)
@@ -564,13 +541,13 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a000436.main := by
     rw [hmul, mul_pow, mul_pow, hsign, h4]
   rw [hneg4]
   congr 1
-  apply Finset.sum_congr rfl
+  apply sum_congr rfl
   intro j _
   congr 1
   unfold OeisA000436Proof.Δ
   simp only [zero_add]
   push_cast
-  apply Finset.sum_congr rfl
+  apply sum_congr rfl
   intro r _
   congr 1
   have hr : (r ^ 2 : ZMod k) ^ (n + Nat.totient k) = (r ^ 2 : ZMod k) ^ n := by

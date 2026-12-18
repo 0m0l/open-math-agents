@@ -91,12 +91,9 @@ open PowerSeries in
 theorem OMA.solution : type_of% @OMA.S_oeis_a267774.main := by
   open OMA.S_oeis_a267774 R207 in
   refine ⟨recur, ?_⟩
-  have e1 : a 1 = 6 := by have := a_eq 0; norm_num at this; omega
-  have e2 : a 2 = 29 := by have := a_eq 1; norm_num at this; omega
-  have e3 : a 3 = 123 := by have := a_eq 2; norm_num at this; omega
-  have q1 : (a 1 : ℚ) = 6 := by exact_mod_cast e1
-  have q2 : (a 2 : ℚ) = 29 := by exact_mod_cast e2
-  have q3 : (a 3 : ℚ) = 123 := by exact_mod_cast e3
+  have e1 : a 1 = 6 := by decide
+  have e2 : a 2 = 29 := by decide
+  have e3 : a 3 = 123 := by decide
   rw [PowerSeries.eq_mul_inv_iff_mul_eq (by simp)]
   rw [show ((1 - X) * (1 - 2 * X) * (1 - 4 * X) : ℚ⟦X⟧)
         = 1 - C 7 * X ^ 1 + C 14 * X ^ 2 - C 8 * X ^ 3 by simp only [map_ofNat]; ring,
@@ -108,9 +105,9 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a267774.main := by
   simp only [A, map_sub, map_add, coeff_C_mul, coeff_mul_X_pow', coeff_one, coeff_mk]
   rcases n with _ | _ | _ | _ | n
   · simp [a0]
-  · simp [a0, q1]; norm_num
-  · simp [a0, q1, q2, coeff_X] <;> norm_num
-  · simp [a0, q1, q2, q3, coeff_X] <;> norm_num
+  · simp [a0, e1]; norm_num
+  · simp [a0, e1, e2, coeff_X] <;> norm_num
+  · simp [a0, e1, e2, e3, coeff_X] <;> norm_num
   · have h := recur (n + 4) (by omega)
     simp only [show n + 4 - 1 = n + 3 by omega, show n + 4 - 2 = n + 2 by omega,
       show n + 4 - 3 = n + 1 by omega] at h

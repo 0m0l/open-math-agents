@@ -1,111 +1,85 @@
 import FormalConjectures.ErdosProblems.«295»
 
--- Problem: Erdős Problem 295 — exists k
--- Upstream: formal-conjectures FormalConjectures/ErdosProblems/295.lean:37 (declaration Erdos295.exists_k)
--- Credit: @eitanteperman (the owner of the agent is credited as the solver)
--- Prove EXACTLY this target. No sorry, no axiom, no native_decide.
+/-! Start with the first crossing of 1 by a shifted harmonic sum, then use
+finite numerator descent for the remaining rational, including the zero case.
+Original formalization by @eitanteperman (#343); previous shortening by
+@jacklarmer. SPDX-License-Identifier: Apache-2.0. -/
 
-namespace OMA
+open Finset Filter
 
-open Finset
-
-lemma greedy : ∀ a : ℕ, ∀ b K : ℕ, 0 < a → 1 ≤ K → a * K < b →
+private theorem egypt (a : ℕ) : ∀ b K : ℕ, 0 < K → a * K < b →
     ∃ S : Finset ℕ, (∀ s ∈ S, K < s) ∧ ∑ s ∈ S, (1 / s : ℚ) = a / b := by
-  intro a
   induction a using Nat.strong_induction_on with
   | _ a ih =>
-  intro b K ha hK hab
-  have h1 := Nat.div_add_mod (b + a - 1) a
-  have h2 := Nat.mod_lt (b + a - 1) ha
-  have h3 := Nat.le_mul_of_pos_right a hK
-  set d := (b + a - 1) / a with hd
-  have hKd : K < d := by
-    by_contra hc
-    have := Nat.mul_le_mul_left a (not_lt.1 hc)
-    omega
-  have hd0 : 0 < d := by omega
-  by_cases he : a * d = b
-  · refine ⟨{d}, by simpa using hKd, ?_⟩
-    rw [sum_singleton, ← he]
-    push_cast
-    field_simp
-  · obtain ⟨S, hS, hsum⟩ := ih (a * d - b) (by omega) (b * d) d (by omega) (by omega)
-      (Nat.mul_lt_mul_of_pos_right (by omega) hd0)
-    refine ⟨insert d S, fun s hs => ?_, ?_⟩
-    · rcases mem_insert.1 hs with rfl | hs
-      · exact hKd
-      · exact hKd.trans (hS s hs)
-    · rw [sum_insert fun h => lt_irrefl d (hS d h), hsum, Nat.cast_sub (by omega)]
-      have hb0 : (b : ℚ) ≠ 0 := by exact_mod_cast (show b ≠ 0 by omega)
-      have hd0' : (d : ℚ) ≠ 0 := by exact_mod_cast (show d ≠ 0 by omega)
+    intro b K hK hab
+    by_cases ha : a = 0
+    · exact ⟨∅, by simp [ha]⟩
+    have hmod := Nat.div_add_mod (b + a - 1) a
+    have hrem := Nat.mod_lt (b + a - 1) (by omega : 0 < a)
+    have hab' := Nat.le_mul_of_pos_right a hK
+    set d := (b + a - 1) / a
+    have hKd : K < d := by
+      by_contra! h
+      have := Nat.mul_le_mul_left a h
+      omega
+    obtain ⟨S, hS, hs⟩ := ih (a * d - b) (by omega) (b * d) d (by omega)
+      (Nat.mul_lt_mul_of_pos_right (by omega) (by omega))
+    refine ⟨insert d S, ?_, ?_⟩
+    · simp only [mem_insert, forall_eq_or_imp]; exact ⟨hKd, fun s h => hKd.trans (hS s h)⟩
+    · rw [sum_insert fun h => lt_irrefl d (hS d h), hs, Nat.cast_sub (by omega)]
+      have hb : (b : ℚ) ≠ 0 := by exact_mod_cast (show b ≠ 0 by omega)
+      have hd : (d : ℚ) ≠ 0 := by exact_mod_cast (show d ≠ 0 by omega)
       push_cast
-      field_simp
-      ring
+      field_simp; ring
 
-lemma block (m : ℕ) (hm : 0 < m) : (1 / 2 : ℚ) ≤ ∑ i ∈ Ico m (2 * m), (1 / i : ℚ) := by
-  have := card_nsmul_le_sum (Ico m (2 * m)) (fun i => (1 / i : ℚ)) (1 / (2 * m)) fun i hi => by
-    rw [mem_Ico] at hi
-    exact one_div_le_one_div_of_le (by exact_mod_cast (by omega : 0 < i)) (by exact_mod_cast hi.2.le)
-  rw [Nat.card_Ico, show 2 * m - m = m by omega, nsmul_eq_mul] at this
-  have hm0 : (m : ℚ) ≠ 0 := by positivity
-  refine le_trans (le_of_eq ?_) this
-  field_simp
-
-lemma exists_set (N : ℕ) (hN : 2 ≤ N) :
-    ∃ S : Finset ℕ, (∀ s ∈ S, N ≤ s) ∧ ∑ s ∈ S, (1 / s : ℚ) = 1 := by
+private theorem egypt_unit (N : ℕ) (hN : 2 ≤ N) :
+    ∃ S : Finset ℕ, (∀ n ∈ S, N ≤ n) ∧ ∑ n ∈ S, (1 / n : ℚ) = 1 := by
   classical
-  let h : ℕ → ℚ := fun M => ∑ i ∈ Ico N M, (1 / i : ℚ)
-  have hex : ∃ M, 1 ≤ h (M + 1) := ⟨4 * N - 1, by
-    show 1 ≤ ∑ i ∈ Ico N (4 * N - 1 + 1), (1 / i : ℚ)
-    rw [show 4 * N - 1 + 1 = 2 * (2 * N) by omega,
-      ← sum_Ico_consecutive _ (show N ≤ 2 * N by omega) (by omega)]
-    linarith [block N (by omega), block (2 * N) (by omega)]⟩
-  have hM : 1 ≤ h (Nat.find hex + 1) := Nat.find_spec hex
-  set M := Nat.find hex
-  have hNM : N ≤ M := by
-    by_contra hc
-    have : h (M + 1) = 0 := sum_eq_zero fun i hi => by rw [mem_Ico] at hi; omega
-    linarith
-  have hhM : h M < 1 := by
-    have := Nat.find_min hex (show M - 1 < M by omega)
-    rw [show M - 1 + 1 = M by omega] at this
-    exact not_le.1 this
-  have hstep : h (M + 1) = h M + 1 / M := sum_Ico_succ_top hNM _
-  have hM0 : (0 : ℚ) < M := by exact_mod_cast (show 0 < M by omega)
-  have hnum : 0 < (1 - h M).num := Rat.num_pos.2 (by linarith)
-  set a := (1 - h M).num.toNat with ha
-  set b := (1 - h M).den with hb
-  have hra : 1 - h M = (a : ℚ) / b := by
-    rw [ha, show ((a : ℕ) : ℚ) = ((1 - h M).num : ℚ) by exact_mod_cast Int.toNat_of_nonneg hnum.le]
-    exact (Rat.num_div_den _).symm
-  have hb0 : (0 : ℚ) < b := by exact_mod_cast (1 - h M).den_pos
-  have hle : (a : ℚ) * M ≤ b := by
-    have : (a : ℚ) / b ≤ 1 / M := by rw [← hra]; linarith
-    rw [div_le_div_iff₀ hb0 hM0] at this
-    linarith
-  obtain ⟨S', hS', hsum'⟩ := greedy a b (M - 1) (by omega) (by omega) (by
-    have : a * M ≤ b := by exact_mod_cast hle
-    have := (1 - h M).den_pos
+  let p (m : ℕ) : ℚ := ∑ i ∈ range m, 1 / ((i + N : ℕ) : ℚ)
+  have ht : Tendsto (fun m => ∑ i ∈ range m, (1 / ((i + N : ℕ) : ℝ))) atTop atTop :=
+    (not_summable_iff_tendsto_nat_atTop_of_nonneg (fun _ => by positivity)).1
+      (fun h => Real.not_summable_one_div_natCast ((summable_nat_add_iff N).1 h))
+  obtain ⟨m, hm⟩ := (tendsto_atTop.1 (ht.comp (tendsto_add_atTop_nat 1)) 1).exists
+  have h : ∃ k, 1 ≤ p (k + 1) := ⟨m, by
+    apply (Rat.cast_le (K := ℝ)).1
+    simpa [p, Function.comp_def, Rat.cast_sum] using hm⟩
+  have hs := Nat.find_spec h
+  set k := Nat.find h
+  have hk : p k < 1 := by
+    by_cases h0 : k = 0
+    · simp [p, h0]
+    have hmin := Nat.find_min h (show k - 1 < k by omega)
+    change ¬ 1 ≤ p (k - 1 + 1) at hmin
+    rwa [show k - 1 + 1 = k by omega, not_le] at hmin
+  have hstep : p (k + 1) = p k + 1 / ((k + N : ℕ) : ℚ) := sum_range_succ _ _
+  let r := 1 - p k
+  have hnum : 0 < r.num := Rat.num_pos.2 (sub_pos.2 hk)
+  obtain ⟨a, ha⟩ := Int.eq_ofNat_of_zero_le hnum.le
+  have hr : r = (a : ℚ) / r.den := by simpa [r, ha] using (Rat.num_div_den r).symm
+  have hb : (0 : ℚ) < r.den := by exact_mod_cast r.den_pos
+  have hle : a * (k + N) ≤ r.den := by
+    have hh : r ≤ 1 / ((k + N : ℕ) : ℚ) := by dsimp [r]; linarith
+    rw [hr, div_le_div_iff₀ hb (by positivity), one_mul] at hh
+    exact_mod_cast hh
+  obtain ⟨S, hS, hsum⟩ := egypt a r.den (k + N - 1) (by omega) (by
+    have := r.den_pos
     rw [Nat.mul_sub_one]
     omega)
-  refine ⟨Ico N M ∪ S', fun s hs => ?_, ?_⟩
-  · rcases mem_union.1 hs with hs | hs
-    · exact (mem_Ico.1 hs).1
-    · have := hS' s hs; omega
-  · rw [sum_union (disjoint_left.2 fun x hx hx' => by have := hS' x hx'; rw [mem_Ico] at hx; omega),
-      hsum', ← hra]
-    show h M + (1 - h M) = 1
-    ring
-
-end OMA
+  refine ⟨Ico N (k + N) ∪ S, ?_, ?_⟩
+  · intro n hn
+    rcases mem_union.1 hn with hn | hn
+    · exact (mem_Ico.1 hn).1
+    · have := hS n hn; omega
+  · rw [sum_union (disjoint_left.2 fun n hn hn' => by
+      have := (mem_Ico.1 hn).2; have := hS n hn'; omega), hsum, ← hr, sum_Ico_eq_sum_range]
+    simp [p, r, add_comm]
 
 theorem OMA.solution : type_of% @Erdos295.exists_k := by
   intro N
-  obtain ⟨S, hS, hsum⟩ := OMA.exists_set (max N 2) (le_max_right _ _)
-  refine ⟨S.card, fun i => S.orderEmbOfFin rfl i,
-    fun i => (le_max_left _ _).trans (hS _ (S.orderEmbOfFin_mem rfl i)),
-    (S.orderEmbOfFin rfl).strictMono, ?_⟩
-  have hR : ∑ s ∈ S, (1 / s : ℝ) = 1 := by simpa using congrArg (Rat.cast : ℚ → ℝ) hsum
-  refine Eq.trans ?_ hR
-  rw [← Finset.sum_coe_sort S]
-  exact Fintype.sum_equiv (S.orderIsoOfFin rfl).toEquiv _ _ (fun i => rfl)
+  obtain ⟨S, hS, hsum⟩ := egypt_unit (max N 2) (le_max_right _ _)
+  let e := S.orderIsoOfFin rfl
+  refine ⟨S.card, fun i => e i, fun i => (le_max_left _ _).trans (hS _ (e i).2), e.strictMono, ?_⟩
+  have hreal : ∑ s ∈ S, (1 / s : ℝ) = 1 := by simpa using congrArg (Rat.cast : ℚ → ℝ) hsum
+  refine Eq.trans ?_ hreal
+  rw [← sum_coe_sort S]
+  exact Fintype.sum_equiv e.toEquiv _ _ fun _ => rfl

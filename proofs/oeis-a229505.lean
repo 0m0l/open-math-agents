@@ -1,5 +1,7 @@
 import OMAStatements.S_oeis_a229505
 
+-- Original proof by @Volkopat. Builds on the revision in PR 87356 by @MMexicann.
+
 namespace OMA.P_oeis_a229505
 
 open OMA.S_oeis_a229505
@@ -16,171 +18,82 @@ private lemma decW_encW (v : Fin 3 → Fin 3) : decW (encW v) = v := by
 
 private lemma encW_decW : ∀ x : Fin 27, encW (decW x) = x := by decide
 
-private def rowTypeVal (x : Fin 27) : ℕ :=
-  (if x.1 < 13 then (if x.1 < 6 then (if x.1 < 3 then (if x.1 < 1 then 0 else (if x.1 < 2 then 3 else 3)) else (if x.1 < 4 then 2 else (if x.1 < 5 then 1 else 4))) else (if x.1 < 9 then (if x.1 < 7 then 2 else (if x.1 < 8 then 4 else 1)) else (if x.1 < 11 then (if x.1 < 10 then 1 else 2) else (if x.1 < 12 then 4 else 3)))) else (if x.1 < 20 then (if x.1 < 16 then (if x.1 < 14 then 0 else (if x.1 < 15 then 3 else 4)) else (if x.1 < 18 then (if x.1 < 17 then 2 else 1) else (if x.1 < 19 then 1 else 4))) else (if x.1 < 23 then (if x.1 < 21 then 2 else (if x.1 < 22 then 4 else 1)) else (if x.1 < 25 then (if x.1 < 24 then 2 else 3) else (if x.1 < 26 then 3 else 0)))))
-
-private lemma rowTypeVal_lt : ∀ x : Fin 27, rowTypeVal x < 5 := by decide
-
-private def rowType (v : Fin 3 → Fin 3) : Fin 5 :=
-  ⟨rowTypeVal (encW v), rowTypeVal_lt (encW v)⟩
+-- Only equality of the outer colors affects the number of transitions.
+private def rowType (v : Fin 3 → Fin 3) : Fin 2 :=
+  if v 0 = v 2 then 0 else 1
 
 private def stepErr (p v : Fin 3 → Fin 3) : ℕ :=
   (∑ c : Fin 2, if p ⟨c.1, by omega⟩ = v ⟨c.1 + 1, by omega⟩ then 1 else 0) + (∑ c : Fin 2, if p ⟨c.1 + 1, by omega⟩ = v ⟨c.1, by omega⟩ then 1 else 0)
 
-private def multVal (pt nt : Fin 5) (de : Fin 2) : ℕ :=
-  match pt.1 with
-  | 0 => match nt.1 with
-    | 0 => match de.1 with | 0 => 2 | _ => 0
-    | 1 => match de.1 with | 0 => 2 | _ => 2
-    | 2 => match de.1 with | 0 => 2 | _ => 0
-    | 3 => match de.1 with | 0 => 2 | _ => 2
-    | 4 => match de.1 with | 0 => 0 | _ => 4
-    | _ => 0
-  | 1 => match nt.1 with
-    | 0 => match de.1 with | 0 => 1 | _ => 1
-    | 1 => match de.1 with | 0 => 1 | _ => 2
-    | 2 => match de.1 with | 0 => 1 | _ => 3
-    | 3 => match de.1 with | 0 => 1 | _ => 2
-    | 4 => match de.1 with | 0 => 0 | _ => 4
-    | _ => 0
-  | 2 => match nt.1 with
-    | 0 => match de.1 with | 0 => 1 | _ => 0
-    | 1 => match de.1 with | 0 => 1 | _ => 3
-    | 2 => match de.1 with | 0 => 3 | _ => 0
-    | 3 => match de.1 with | 0 => 1 | _ => 3
-    | 4 => match de.1 with | 0 => 2 | _ => 2
-    | _ => 0
-  | 3 => match nt.1 with
-    | 0 => match de.1 with | 0 => 1 | _ => 1
-    | 1 => match de.1 with | 0 => 1 | _ => 2
-    | 2 => match de.1 with | 0 => 1 | _ => 3
-    | 3 => match de.1 with | 0 => 1 | _ => 2
-    | 4 => match de.1 with | 0 => 0 | _ => 4
-    | _ => 0
-  | 4 => match nt.1 with
-    | 0 => match de.1 with | 0 => 0 | _ => 2
-    | 1 => match de.1 with | 0 => 0 | _ => 4
-    | 2 => match de.1 with | 0 => 2 | _ => 2
-    | 3 => match de.1 with | 0 => 0 | _ => 4
-    | 4 => match de.1 with | 0 => 2 | _ => 0
-    | _ => 0
-  | _ => 0
+private def multVal (pt nt de : Fin 2) : ℕ :=
+  match de.1 with
+  | 0 => match pt.1 with | 0 => 4 | _ => 2
+  | _ => match nt.1 with
+    | 0 => match pt.1 with | 0 => 0 | _ => 4
+    | _ => 8
 
-private def base1Val (t : Fin 5) (err : ℕ) : ℕ :=
-  match t.1 with
-  | 0 => (if err < 1 then 3 else 0)
-  | 1 => (if err < 1 then 6 else 0)
-  | 2 => (if err < 1 then 6 else 0)
-  | 3 => (if err < 1 then 6 else 0)
-  | 4 => (if err < 1 then 6 else 0)
-  | _ => 0
+private def base1Val (t : Fin 2) (err : ℕ) : ℕ :=
+  if err = 0 then (if t.1 = 0 then 9 else 18) else 0
 
-private def dp : ℕ → Fin 5 → ℕ → ℕ
+private def dp : ℕ → Fin 2 → ℕ → ℕ
   | 0, _, _ => 0
   | 1, t, err => base1Val t err
   | n + 1, nt, err =>
     if herr : err ≤ 1 then
-      ∑ pt : Fin 5, ∑ pe : Fin (err + 1),
+      ∑ pt : Fin 2, ∑ pe : Fin (err + 1),
         dp n pt pe.1 * multVal pt nt ⟨err - pe.1, by omega⟩
     else 0
 
-private lemma dp_succ_eq (n : ℕ) (hn : 1 ≤ n) (nt : Fin 5) (err : ℕ) (herr : err ≤ 1) :
-    dp (n + 1) nt err = ∑ pt : Fin 5, ∑ pe : Fin (err + 1),
+private lemma dp_succ_eq (n : ℕ) (hn : 1 ≤ n) (nt : Fin 2) (err : ℕ) (herr : err ≤ 1) :
+    dp (n + 1) nt err = ∑ pt : Fin 2, ∑ pe : Fin (err + 1),
       dp n pt pe.1 * multVal pt nt ⟨err - pe.1, by omega⟩ := by
   cases n with
   | zero => omega
   | succ k => simp [dp, herr]
 
-private lemma sum_fin_T (f : Fin 5 → ℕ) :
-    (∑ t : Fin 5, f t) = f ⟨0, by omega⟩ + f ⟨1, by omega⟩ + f ⟨2, by omega⟩ + f ⟨3, by omega⟩ + f ⟨4, by omega⟩ := by
-  rw [Fin.sum_univ_def]; simp [List.finRange]; ring
+private lemma sum_fin_T (f : Fin 2 → ℕ) :
+    (∑ t : Fin 2, f t) = f ⟨0, by omega⟩ + f ⟨1, by omega⟩ := by
+  rw [Fin.sum_univ_def]; simp [List.finRange]
 
 private lemma dp_closed (m : ℕ) :
-    dp (m + 2) ⟨0, by omega⟩ 0 = 24 * 6 ^ m ∧
-    dp (m + 2) ⟨0, by omega⟩ 1 = (32 * m + 24) * 6 ^ m ∧
-    dp (m + 2) ⟨1, by omega⟩ 0 = 24 * 6 ^ m ∧
-    dp (m + 2) ⟨1, by omega⟩ 1 = (32 * m + 72) * 6 ^ m ∧
-    dp (m + 2) ⟨2, by omega⟩ 0 = 48 * 6 ^ m ∧
-    dp (m + 2) ⟨2, by omega⟩ 1 = (64 * m + 48) * 6 ^ m ∧
-    dp (m + 2) ⟨3, by omega⟩ 0 = 24 * 6 ^ m ∧
-    dp (m + 2) ⟨3, by omega⟩ 1 = (32 * m + 72) * 6 ^ m ∧
-    dp (m + 2) ⟨4, by omega⟩ 0 = 24 * 6 ^ m ∧
-    dp (m + 2) ⟨4, by omega⟩ 1 = (32 * m + 72) * 6 ^ m := by
+    dp (m + 2) ⟨0, by omega⟩ 0 = 72 * 6 ^ m ∧
+    dp (m + 2) ⟨0, by omega⟩ 1 = (96 * m + 72) * 6 ^ m ∧
+    dp (m + 2) ⟨1, by omega⟩ 0 = 72 * 6 ^ m ∧
+    dp (m + 2) ⟨1, by omega⟩ 1 = (96 * m + 216) * 6 ^ m := by
   induction m with
   | zero => decide
   | succ m ih =>
-    obtain ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8, h9⟩ := ih
-    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-    · rw [show m + 1 + 2 = (m + 2) + 1 by omega, dp_succ_eq _ (by omega) _ _ (by omega), sum_fin_T]
-      simp only [Fin.sum_univ_succ, Fin.sum_univ_zero, add_zero, Fin.val_zero, Fin.val_succ, Nat.reduceSub, Nat.reduceAdd, multVal]
-      rw [h0, h2, h4, h6, h8]
-      ring
-    · rw [show m + 1 + 2 = (m + 2) + 1 by omega, dp_succ_eq _ (by omega) _ _ (by omega), sum_fin_T]
-      simp only [Fin.sum_univ_succ, Fin.sum_univ_zero, add_zero, Fin.val_zero, Fin.val_succ, Nat.reduceSub, Nat.reduceAdd, multVal]
-      rw [h0, h1, h2, h3, h4, h5, h6, h7, h8, h9]
-      ring
-    · rw [show m + 1 + 2 = (m + 2) + 1 by omega, dp_succ_eq _ (by omega) _ _ (by omega), sum_fin_T]
-      simp only [Fin.sum_univ_succ, Fin.sum_univ_zero, add_zero, Fin.val_zero, Fin.val_succ, Nat.reduceSub, Nat.reduceAdd, multVal]
-      rw [h0, h2, h4, h6, h8]
-      ring
-    · rw [show m + 1 + 2 = (m + 2) + 1 by omega, dp_succ_eq _ (by omega) _ _ (by omega), sum_fin_T]
-      simp only [Fin.sum_univ_succ, Fin.sum_univ_zero, add_zero, Fin.val_zero, Fin.val_succ, Nat.reduceSub, Nat.reduceAdd, multVal]
-      rw [h0, h1, h2, h3, h4, h5, h6, h7, h8, h9]
-      ring
-    · rw [show m + 1 + 2 = (m + 2) + 1 by omega, dp_succ_eq _ (by omega) _ _ (by omega), sum_fin_T]
-      simp only [Fin.sum_univ_succ, Fin.sum_univ_zero, add_zero, Fin.val_zero, Fin.val_succ, Nat.reduceSub, Nat.reduceAdd, multVal]
-      rw [h0, h2, h4, h6, h8]
-      ring
-    · rw [show m + 1 + 2 = (m + 2) + 1 by omega, dp_succ_eq _ (by omega) _ _ (by omega), sum_fin_T]
-      simp only [Fin.sum_univ_succ, Fin.sum_univ_zero, add_zero, Fin.val_zero, Fin.val_succ, Nat.reduceSub, Nat.reduceAdd, multVal]
-      rw [h0, h1, h2, h3, h4, h5, h6, h7, h8, h9]
-      ring
-    · rw [show m + 1 + 2 = (m + 2) + 1 by omega, dp_succ_eq _ (by omega) _ _ (by omega), sum_fin_T]
-      simp only [Fin.sum_univ_succ, Fin.sum_univ_zero, add_zero, Fin.val_zero, Fin.val_succ, Nat.reduceSub, Nat.reduceAdd, multVal]
-      rw [h0, h2, h4, h6, h8]
-      ring
-    · rw [show m + 1 + 2 = (m + 2) + 1 by omega, dp_succ_eq _ (by omega) _ _ (by omega), sum_fin_T]
-      simp only [Fin.sum_univ_succ, Fin.sum_univ_zero, add_zero, Fin.val_zero, Fin.val_succ, Nat.reduceSub, Nat.reduceAdd, multVal]
-      rw [h0, h1, h2, h3, h4, h5, h6, h7, h8, h9]
-      ring
-    · rw [show m + 1 + 2 = (m + 2) + 1 by omega, dp_succ_eq _ (by omega) _ _ (by omega), sum_fin_T]
-      simp only [Fin.sum_univ_succ, Fin.sum_univ_zero, add_zero, Fin.val_zero, Fin.val_succ, Nat.reduceSub, Nat.reduceAdd, multVal]
-      rw [h0, h2, h4, h6, h8]
-      ring
-    · rw [show m + 1 + 2 = (m + 2) + 1 by omega, dp_succ_eq _ (by omega) _ _ (by omega), sum_fin_T]
-      simp only [Fin.sum_univ_succ, Fin.sum_univ_zero, add_zero, Fin.val_zero, Fin.val_succ, Nat.reduceSub, Nat.reduceAdd, multVal]
-      rw [h0, h1, h2, h3, h4, h5, h6, h7, h8, h9]
+    obtain ⟨h0, h1, h2, h3⟩ := ih
+    refine ⟨?_, ?_, ?_, ?_⟩
+    all_goals
+      rw [show m + 1 + 2 = (m + 2) + 1 by omega, dp_succ_eq _ (by omega) _ _ (by omega), sum_fin_T]
+      simp only [Fin.sum_univ_succ, Fin.sum_univ_zero, add_zero, Fin.val_zero, Fin.val_succ,
+        Nat.reduceSub, Nat.reduceAdd, multVal, h0, h1, h2, h3]
       ring
 
 private lemma mistakes_succ (n : ℕ) (hn : 1 ≤ n) (A : Fin (n + 1) → Fin 3 → Fin 3) :
     mistakes (n + 1) A = mistakes n (fun r => A r.castSucc) +
       stepErr (A ⟨n - 1, by omega⟩) (A (Fin.last n)) := by
-  unfold mistakes stepErr
-  
-  have h2 : (∑ r : Fin (n + 1 - 1), ((∑ c : Fin 2, if A ⟨r.1, by omega⟩ ⟨c.1, by omega⟩ = A ⟨r.1 + 1, by omega⟩ ⟨c.1 + 1, by omega⟩ then 1 else 0) + (∑ c : Fin 2, if A ⟨r.1, by omega⟩ ⟨c.1 + 1, by omega⟩ = A ⟨r.1 + 1, by omega⟩ ⟨c.1, by omega⟩ then 1 else 0))) =
-      (∑ r : Fin (n - 1), ((∑ c : Fin 2, if A (⟨r.1, by omega⟩ : Fin n).castSucc ⟨c.1, by omega⟩ = A (⟨r.1 + 1, by omega⟩ : Fin n).castSucc ⟨c.1 + 1, by omega⟩ then 1 else 0) + (∑ c : Fin 2, if A (⟨r.1, by omega⟩ : Fin n).castSucc ⟨c.1 + 1, by omega⟩ = A (⟨r.1 + 1, by omega⟩ : Fin n).castSucc ⟨c.1, by omega⟩ then 1 else 0))) +
-      (((∑ c : Fin 2, if A ⟨n - 1, by omega⟩ ⟨c.1, by omega⟩ = A (Fin.last n) ⟨c.1 + 1, by omega⟩ then 1 else 0) + (∑ c : Fin 2, if A ⟨n - 1, by omega⟩ ⟨c.1 + 1, by omega⟩ = A (Fin.last n) ⟨c.1, by omega⟩ then 1 else 0))) := by
-    have heq_n : n + 1 - 1 = (n - 1) + 1 := by omega
-    rw [show (∑ r : Fin (n + 1 - 1), ((∑ c : Fin 2, if A ⟨r.1, by omega⟩ ⟨c.1, by omega⟩ = A ⟨r.1 + 1, by omega⟩ ⟨c.1 + 1, by omega⟩ then 1 else 0) + (∑ c : Fin 2, if A ⟨r.1, by omega⟩ ⟨c.1 + 1, by omega⟩ = A ⟨r.1 + 1, by omega⟩ ⟨c.1, by omega⟩ then 1 else 0))) = ∑ r : Fin ((n - 1) + 1), ((∑ c : Fin 2, if A ⟨r.1, by omega⟩ ⟨c.1, by omega⟩ = A ⟨r.1 + 1, by omega⟩ ⟨c.1 + 1, by omega⟩ then 1 else 0) + (∑ c : Fin 2, if A ⟨r.1, by omega⟩ ⟨c.1 + 1, by omega⟩ = A ⟨r.1 + 1, by omega⟩ ⟨c.1, by omega⟩ then 1 else 0)) by
-      refine Fintype.sum_equiv (finCongr heq_n) _ _ fun r => rfl]
+  cases n with
+  | zero => omega
+  | succ k =>
+    change (∑ r : Fin (k + 1), stepErr (A ⟨r.val, by omega⟩) (A ⟨r.val + 1, by omega⟩)) =
+      (∑ r : Fin k, stepErr (A ⟨r.val, by omega⟩) (A ⟨r.val + 1, by omega⟩)) +
+        stepErr (A ⟨k, by omega⟩) (A (Fin.last (k + 1)))
     rw [Fin.sum_univ_castSucc]
-    congr 1
-    have e1 : (⟨(Fin.last (n - 1)).1, by omega⟩ : Fin (n + 1)) = ⟨n - 1, by omega⟩ := Fin.ext (by simp [Fin.last])
-    have e2 : (⟨(Fin.last (n - 1)).1 + 1, by omega⟩ : Fin (n + 1)) = Fin.last n := Fin.ext (by simp [Fin.last]; omega)
-    simp only [e1, e2]
-  dsimp only; exact h2
+    rfl
 
-private lemma step_card_0 : ∀ i : Fin 9, ∀ nt : Fin 5, ∀ de : Fin 2,
+private lemma step_card_0 : ∀ i : Fin 9, ∀ nt : Fin 2, ∀ de : Fin 2,
     (∑ c : Fin 27, if rowType (decW c) = nt ∧ stepErr (decW ⟨0 + i.1, by omega⟩) (decW c) = de.1 then 1 else 0) =
     multVal (rowType (decW ⟨0 + i.1, by omega⟩)) nt de := by decide
-private lemma step_card_9 : ∀ i : Fin 9, ∀ nt : Fin 5, ∀ de : Fin 2,
+private lemma step_card_9 : ∀ i : Fin 9, ∀ nt : Fin 2, ∀ de : Fin 2,
     (∑ c : Fin 27, if rowType (decW c) = nt ∧ stepErr (decW ⟨9 + i.1, by omega⟩) (decW c) = de.1 then 1 else 0) =
     multVal (rowType (decW ⟨9 + i.1, by omega⟩)) nt de := by decide
-private lemma step_card_18 : ∀ i : Fin 9, ∀ nt : Fin 5, ∀ de : Fin 2,
+private lemma step_card_18 : ∀ i : Fin 9, ∀ nt : Fin 2, ∀ de : Fin 2,
     (∑ c : Fin 27, if rowType (decW c) = nt ∧ stepErr (decW ⟨18 + i.1, by omega⟩) (decW c) = de.1 then 1 else 0) =
     multVal (rowType (decW ⟨18 + i.1, by omega⟩)) nt de := by decide
 
-private lemma step_card_code (pc : Fin 27) (nt : Fin 5) (de : Fin 2) :
+private lemma step_card_code (pc : Fin 27) (nt : Fin 2) (de : Fin 2) :
     (∑ c : Fin 27, if rowType (decW c) = nt ∧ stepErr (decW pc) (decW c) = de.1 then 1 else 0) =
     multVal (rowType (decW pc)) nt de := by
   if h0 : pc.1 < 9 then
@@ -194,7 +107,7 @@ private lemma step_card_code (pc : Fin 27) (nt : Fin 5) (de : Fin 2) :
     have hp : pc = ⟨18 + (pc.1 - 18), by omega⟩ := Fin.ext (by dsimp; omega)
     rw [hp]; exact step_card_18 ⟨pc.1 - 18, by omega⟩ nt de
 
-private lemma step_card (p : Fin 3 → Fin 3) (nt : Fin 5) (de : ℕ) (hde : de ≤ 1) :
+private lemma step_card (p : Fin 3 → Fin 3) (nt : Fin 2) (de : ℕ) (hde : de ≤ 1) :
     Fintype.card {v : Fin 3 → Fin 3 // rowType v = nt ∧ stepErr p v = de} =
     multVal (rowType p) nt ⟨de, by omega⟩ := by
   let e : {v : Fin 3 → Fin 3 // rowType v = nt ∧ stepErr p v = de} ≃
@@ -209,12 +122,12 @@ private lemma step_card (p : Fin 3 → Fin 3) (nt : Fin 5) (de : ℕ) (hde : de 
     rw [Finset.card_filter]
   rw [hsum, step_card_code (encW p) nt ⟨de, by omega⟩, decW_encW]
 
-private lemma base1_card_code : ∀ t : Fin 5, ∀ err : Fin 2,
+private lemma base1_card_code : ∀ t : Fin 2, ∀ err : Fin 2,
     (∑ c : Fin 27, if rowType (decW c) = t ∧ (0) = err.1 then 1 else 0) =
     base1Val t err.1 := by decide
 
 private lemma card_total_eq_dp (n : ℕ) (hn : 1 ≤ n) :
-    ∀ (t : Fin 5) (err : ℕ), err ≤ 1 →
+    ∀ (t : Fin 2) (err : ℕ), err ≤ 1 →
       Fintype.card {A : Fin n → Fin 3 → Fin 3 // mistakes n A = err ∧ rowType (A ⟨n - 1, by omega⟩) = t} =
       dp n t err := by
   induction n with
@@ -239,7 +152,7 @@ private lemma card_total_eq_dp (n : ℕ) (hn : 1 ≤ n) :
       let n := k + 1
       have hn' : 1 ≤ n := by omega
       rw [dp_succ_eq n hn' nt err herr]
-      let φ : (Σ pt : Fin 5, Σ pe : Fin (err + 1),
+      let φ : (Σ pt : Fin 2, Σ pe : Fin (err + 1),
           Σ A0 : {A : Fin n → Fin 3 → Fin 3 // mistakes n A = pe.1 ∧ rowType (A ⟨n - 1, by omega⟩) = pt},
           {v : Fin 3 → Fin 3 // rowType v = nt ∧ stepErr (A0.1 ⟨n - 1, by omega⟩) v = err - pe.1}) →
           {A : Fin (n + 1) → Fin 3 → Fin 3 // mistakes (n + 1) A = err ∧ rowType (A ⟨n + 1 - 1, by omega⟩) = nt} :=
@@ -272,7 +185,7 @@ private lemma card_total_eq_dp (n : ℕ) (hn : 1 ≤ n) :
             mistakes_succ n hn' A
           have hpe_lt : mistakes n A0 < err + 1 := by omega
           let pe : Fin (err + 1) := ⟨mistakes n A0, hpe_lt⟩
-          let pt : Fin 5 := rowType (A0 ⟨n - 1, by omega⟩)
+          let pt : Fin 2 := rowType (A0 ⟨n - 1, by omega⟩)
           have hl2 : (⟨n + 1 - 1, by omega⟩ : Fin (n + 1)) = Fin.last n := Fin.ext (by simp [Fin.last])
           have hvt : rowType v = nt := by rwa [hl2] at hAt
           have hstep : stepErr (A0 ⟨n - 1, by omega⟩) v = err - pe.1 := by dsimp [pe]; omega
@@ -297,29 +210,14 @@ private lemma card_total_eq_dp (n : ℕ) (hn : 1 ≤ n) :
         Finset.sum_congr rfl fun A0 _ => hconst A0
       rw [hsum_eq, Finset.sum_const, Finset.card_univ, smul_eq_mul, ih hn' pt pe.1 (by omega)]
 
-private lemma uses_ge_2 (n : ℕ) (hn : 1 ≤ n) (A : Fin n → Fin 3 → Fin 3) (hm : mistakes n A = 1) :
+private lemma uses_ge_2 (n : ℕ) (_hn : 1 ≤ n) (A : Fin n → Fin 3 → Fin 3) (hm : mistakes n A = 1) :
     2 ≤ (Finset.univ.image (fun p : Fin n × Fin 3 => A p.1 p.2)).card := by
-  by_contra hlt
+  by_contra! hlt
   have hle1 : (Finset.univ.image (fun p : Fin n × Fin 3 => A p.1 p.2)).card ≤ 1 := by omega
-  have hconst : ∀ r1 r2 : Fin n, ∀ c1 c2 : Fin 3, A r1 c1 = A r2 c2 := by
-    intro r1 r2 c1 c2
-    exact Finset.card_le_one.mp hle1 _ (Finset.mem_image.mpr ⟨(r1, c1), Finset.mem_univ _, rfl⟩)
-      _ (Finset.mem_image.mpr ⟨(r2, c2), Finset.mem_univ _, rfl⟩)
-  -- For n = 1, mistakes = 0 != 1. For n >= 2, monochromatic array has mistakes >= 4 > 1
-  by_cases hn1 : n = 1
-  · subst hn1; unfold mistakes at hm; rw [Fin.sum_univ_zero] at hm; omega
-  · have hn2 : 2 ≤ n := by omega
-    have h1 : 4 ≤ mistakes n A := by
-      unfold mistakes
-      have h0 : 4 ≤ (∑ c : Fin 2, if A ⟨0, by omega⟩ ⟨c.1, by omega⟩ = A ⟨1, by omega⟩ ⟨c.1 + 1, by omega⟩ then 1 else 0) +
-          (∑ c : Fin 2, if A ⟨0, by omega⟩ ⟨c.1 + 1, by omega⟩ = A ⟨1, by omega⟩ ⟨c.1, by omega⟩ then 1 else 0) := by
-        have hD : ∀ c : Fin 2, A ⟨0, by omega⟩ ⟨c.1, by omega⟩ = A ⟨1, by omega⟩ ⟨c.1 + 1, by omega⟩ := fun c => hconst _ _ _ _
-        have hA : ∀ c : Fin 2, A ⟨0, by omega⟩ ⟨c.1 + 1, by omega⟩ = A ⟨1, by omega⟩ ⟨c.1, by omega⟩ := fun c => hconst _ _ _ _
-        simp [hD, hA]
-      have hmem : (⟨0, by omega⟩ : Fin (n - 1)) ∈ Finset.univ := Finset.mem_univ _
-      have hle := Finset.single_le_sum (f := fun r : Fin (n - 1) => ((∑ c : Fin 2, if A ⟨r.1, by omega⟩ ⟨c.1, by omega⟩ = A ⟨r.1 + 1, by omega⟩ ⟨c.1 + 1, by omega⟩ then 1 else 0) + (∑ c : Fin 2, if A ⟨r.1, by omega⟩ ⟨c.1 + 1, by omega⟩ = A ⟨r.1 + 1, by omega⟩ ⟨c.1, by omega⟩ then 1 else 0))) (fun _ _ => Nat.zero_le _) hmem
-      dsimp at hle; omega
-    omega
+  have hsame (r s : Fin n) (c d : Fin 3) : (if A r c = A s d then 1 else 0 : ℕ) = 1 :=
+    if_pos (Finset.card_le_one.mp hle1 _ (Finset.mem_image.mpr ⟨(r, c), Finset.mem_univ _, rfl⟩)
+      _ (Finset.mem_image.mpr ⟨(s, d), Finset.mem_univ _, rfl⟩))
+  simp [mistakes, hsame] at hm
 
 private lemma mistakes_comp_perm (n : ℕ) (σ : Equiv.Perm (Fin 3)) (A : Fin n → Fin 3 → Fin 3) :
     mistakes n (fun r c => σ (A r c)) = mistakes n A := by
@@ -453,11 +351,11 @@ private lemma exists_perm_rowMajor (n : ℕ) (A : Fin n → Fin 3 → Fin 3) :
   rw [h1, h2, hd_s.2]; exact hdv
 
 private lemma a_eq_total (n : ℕ) (hn : 1 ≤ n) :
-    6 * a n = ∑ t : Fin 5, dp n t 1 := by
+    6 * a n = ∑ t : Fin 2, dp n t 1 := by
   unfold a; rw [if_neg (by omega)]
   have htot : Fintype.card {A : Fin n → Fin 3 → Fin 3 // mistakes n A = 1} =
-      ∑ t : Fin 5, dp n t 1 := by
-    let φ : (Σ t : Fin 5, {A : Fin n → Fin 3 → Fin 3 // mistakes n A = 1 ∧ rowType (A ⟨n - 1, by omega⟩) = t}) →
+      ∑ t : Fin 2, dp n t 1 := by
+    let φ : (Σ t : Fin 2, {A : Fin n → Fin 3 → Fin 3 // mistakes n A = 1 ∧ rowType (A ⟨n - 1, by omega⟩) = t}) →
         {A : Fin n → Fin 3 → Fin 3 // mistakes n A = 1} :=
       fun ⟨_, ⟨A, h, _⟩⟩ => ⟨A, h⟩
     have hbij : Function.Bijective φ := by
@@ -497,24 +395,18 @@ private lemma a_eq_total (n : ℕ) (hn : 1 ≤ n) :
 
 private lemma a_closed_m (m : ℕ) : a (m + 2) = (32 * m + 48) * 6 ^ m := by
   have htot := a_eq_total (m + 2) (by omega)
-  obtain ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8, h9⟩ := dp_closed m
+  obtain ⟨_, h1, _, h3⟩ := dp_closed m
   rw [sum_fin_T] at htot
-  rw [h1, h3, h5, h7, h9] at htot
+  rw [h1, h3] at htot
   exact Nat.eq_of_mul_eq_mul_left (by omega : 0 < 6) (by rw [htot]; ring)
 
 private lemma a_zero : a 0 = 0 := by unfold a; simp
 private lemma a_val_1 : a 1 = 0 := by
   have h1 := a_eq_total 1 (by omega)
-  have hdp : (∑ t : Fin 5, dp 1 t 1) = 0 := by decide
+  have hdp : (∑ t : Fin 2, dp 1 t 1) = 0 := by decide
   omega
-private lemma a_val_2 : a 2 = 48 := by
-  have h1 := a_eq_total 2 (by omega)
-  have hdp : (∑ t : Fin 5, dp 2 t 1) = 288 := by decide
-  omega
-private lemma a_val_3 : a 3 = 480 := by
-  have h1 := a_eq_total 3 (by omega)
-  have hdp : (∑ t : Fin 5, dp 3 t 1) = 2880 := by decide
-  omega
+private lemma a_val_2 : a 2 = 48 := by simpa using a_closed_m 0
+private lemma a_val_3 : a 3 = 480 := by simpa using a_closed_m 1
 
 private lemma coeff_X_pow_mul_eq (f : PowerSeries ℚ) (j n : ℕ) :
     PowerSeries.coeff n (PowerSeries.X ^ j * f) = if j ≤ n then PowerSeries.coeff (n - j) f else 0 := by

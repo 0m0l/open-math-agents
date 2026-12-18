@@ -214,33 +214,21 @@ private lemma recurrence (n : ℕ) (hn : 3 < n) :
       odd_value (q+5) ho, odd_value (q+3) (by omega), odd_value (q+1) (by omega)]
     norm_num
 
-private lemma v0 : (a 0 : ℚ) = 1 := by exact_mod_cast (show a 0 = 1 by decide)
-private lemma v1 : (a 1 : ℚ) = 10 := by exact_mod_cast (show a 1 = 10 by decide)
-private lemma v2 : (a 2 : ℚ) = 111 := by exact_mod_cast (show a 2 = 111 by decide)
-private lemma v3 : (a 3 : ℚ) = 10 := by exact_mod_cast (show a 3 = 10 by decide)
 
-private lemma recD (m : ℕ) : (1 : ℚ) * (a (m + 4) : ℚ) + (-101 : ℚ) * (a (m + 2) : ℚ) + (100 : ℚ) * (a m : ℚ) = 0 := by
+private lemma hr (m : ℕ) : (a (m + 4) : ℚ) = 101 * a (m + 2) - 100 * a m := by
   have h := recurrence (m + 4) (by omega)
-  rw [show m + 4 - 2 = m + 2 by omega, show m + 4 - 4 = m by omega] at h
+  simp only [Nat.reduceSubDiff] at h
   linarith
 
 private lemma generating_function : PowerSeries.mk (fun n => (a n : ℚ)) * (100 * X ^ 4 - 101 * X ^ 2 + 1 : PowerSeries ℚ) = -1000 * X ^ 3 + 10 * X ^ 2 + 10 * X + 1 := by
-  have el : ∀ S : PowerSeries ℚ, S * (100 * X ^ 4 - 101 * X ^ 2 + 1 : PowerSeries ℚ) = PowerSeries.C (1 : ℚ) * (S * X ^ 0) + PowerSeries.C (-101 : ℚ) * (S * X ^ 2) + PowerSeries.C (100 : ℚ) * (S * X ^ 4) := by
-    intro S
-    simp only [map_neg, map_one, map_ofNat]
-    ring
-  have er : (-1000 * X ^ 3 + 10 * X ^ 2 + 10 * X + 1 : PowerSeries ℚ) = (X ^ 0 : PowerSeries ℚ) * PowerSeries.C (1 : ℚ) + (X ^ 1 : PowerSeries ℚ) * PowerSeries.C (10 : ℚ) + (X ^ 2 : PowerSeries ℚ) * PowerSeries.C (10 : ℚ) + (X ^ 3 : PowerSeries ℚ) * PowerSeries.C (-1000 : ℚ) := by
-    simp only [map_neg, map_one, map_ofNat]
-    ring
-  rw [el, er]
-  ext n
-  simp only [map_add, PowerSeries.coeff_C_mul, PowerSeries.coeff_mul_C, PowerSeries.coeff_mul_X_pow', PowerSeries.coeff_X_pow, PowerSeries.coeff_mk]
-  rcases Nat.lt_or_ge n 4 with h | h
-  · interval_cases n <;> norm_num [v0, v1, v2, v3]
-  · obtain ⟨m, rfl⟩ : ∃ m, n = m + 4 := ⟨n - 4, by omega⟩
-    have hr := recD m
-    simp
-    linarith
+  have e : ∀ (c : ℕ) [c.AtLeastTwo] k (p : PowerSeries ℚ), PowerSeries.coeff k (OfNat.ofNat c * p) = OfNat.ofNat c * PowerSeries.coeff k p :=
+    fun c _ k p => by rw [← map_ofNat PowerSeries.C, PowerSeries.coeff_C_mul]
+  obtain ⟨h0, h1, h2, h3⟩ : (a 0 : ℚ) = 1 ∧ (a 1 : ℚ) = 10 ∧ (a 2 : ℚ) = 111 ∧ (a 3 : ℚ) = 10 := by
+    exact_mod_cast (show a 0 = 1 ∧ a 1 = 10 ∧ a 2 = 111 ∧ a 3 = 10 by decide)
+  ext k
+  rw [show ∀ g : PowerSeries ℚ, g * (100 * X ^ 4 - 101 * X ^ 2 + 1 : PowerSeries ℚ) = g - 101 * (g * X ^ 2) + 100 * (g * X ^ 4) by intro; ring]
+  rcases k with _|_|_|_|k <;> simp [e, PowerSeries.coeff_mul_X_pow', PowerSeries.coeff_X_pow, PowerSeries.coeff_X, h0, h1, h2, h3, hr,
+    -PowerSeries.coeff_zero_eq_constantCoeff] <;> norm_num
 
 end Rule475
 

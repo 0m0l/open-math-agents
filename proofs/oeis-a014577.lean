@@ -4,14 +4,8 @@ import Mathlib
 /-!
 # A014577: the step directions of the Heighway dragon obey the conjectured row recursion
 
-`dir k = -∏_{j<k} t j`, where the turn `t j` is `-i` if `a j = 1` and `i` otherwise.
-* Shift law (`shift`): for `n ≥ 1` and `j + 1 < 2^n`, `a (2^n + j) = a j`, except at
-  `j = 2^(n-1) - 1`, where the bit flips. The proof is by induction on `n`: for even `j` both sides
-  read `j mod 4` (since `4 ∣ 2^n` once `n ≥ 2`); for odd `j` both sides halve.
-* Hence `∏_{j<i} t (2^n + j) = ± ∏_{j<i} t j`, with sign `-1` exactly when `2^(n-1) ≤ i`.
-* `dir (2^n) = 1` for `n ≥ 1`, which gives `dir (2^n + i) = -dir i` for `i < 2^(n-1)` and
-  `dir (2^n + i) = dir i` for `2^(n-1) ≤ i < 2^n`. That is the row recursion, and rows `0`–`4`
-  follow from it.
+Shifting the turn sequence by a row length flips just the midpoint turn.
+Induction on the step index then gives the direction of every step in the next row.
 -/
 
 namespace OMA.P014577
@@ -26,10 +20,7 @@ lemma a_le_one : ∀ n, a n ≤ 1 := by
   induction n using Nat.strong_induction_on with
   | _ n ih =>
     rw [a_eq]
-    split_ifs with h1 h2
-    · exact le_rfl
-    · exact zero_le_one
-    · exact ih _ (by omega)
+    split_ifs <;> first | omega | exact ih _ (by omega)
 
 lemma a_pow_sub_one (m : ℕ) : a (2 ^ m - 1) = 1 := by
   induction m with
@@ -38,10 +29,11 @@ lemma a_pow_sub_one (m : ℕ) : a (2 ^ m - 1) = 1 := by
     have h2 : 0 < 2 ^ m := by positivity
     have hp : 2 ^ (m + 1) = 2 * 2 ^ m := by ring
     rw [a_eq]
-    have e1 : (2 ^ (m + 1) - 1) % 4 ≠ 0 := by omega
-    have e2 : (2 ^ (m + 1) - 1) % 4 ≠ 2 := by omega
-    rw [if_neg e1, if_neg e2, show (2 ^ (m + 1) - 1) / 2 = 2 ^ m - 1 by omega]
+    rw [if_neg (by omega), if_neg (by omega), show (2 ^ (m + 1) - 1) / 2 = 2 ^ m - 1 by omega]
     exact ih
+
+lemma a_odd (j : ℕ) (h : j % 2 = 1) : a j = a (j / 2) := by
+  rw [a_eq j, if_neg (by omega), if_neg (by omega)]
 
 lemma shift (n : ℕ) (hn : 1 ≤ n) : ∀ j, j + 1 < 2 ^ n →
     a (2 ^ n + j) = if j + 1 = 2 ^ (n - 1) then 1 - a j else a j := by
@@ -49,9 +41,7 @@ lemma shift (n : ℕ) (hn : 1 ≤ n) : ∀ j, j + 1 < 2 ^ n →
   | base =>
     intro j hj
     obtain rfl : j = 0 := by norm_num at hj; omega
-    norm_num
-    rw [a_eq 2, a_eq 0]
-    norm_num
+    decide +kernel
   | succ n hn ih =>
     intro j hj
     have hp : 2 ^ (n + 1) = 2 * 2 ^ n := by ring
@@ -59,36 +49,17 @@ lemma shift (n : ℕ) (hn : 1 ≤ n) : ∀ j, j + 1 < 2 ^ n →
       rw [← pow_succ']; congr 1; omega
     have hpos : 0 < 2 ^ (n - 1) := by positivity
     simp only [Nat.add_sub_cancel]
-    rcases (show j % 4 = 0 ∨ j % 4 = 2 ∨ j % 2 = 1 by omega) with h | h | h
-    · have hne : ¬ j + 1 = 2 ^ n := by omega
-      have hm : (2 ^ (n + 1) + j) % 4 = 0 := by omega
-      rw [if_neg hne, a_eq (2 ^ (n + 1) + j), a_eq j, if_pos hm, if_pos h]
-    · have hne : ¬ j + 1 = 2 ^ n := by omega
-      have hm : (2 ^ (n + 1) + j) % 4 = 2 := by omega
-      have hm0 : ¬ (2 ^ (n + 1) + j) % 4 = 0 := by omega
-      have h0 : ¬ j % 4 = 0 := by omega
-      rw [if_neg hne, a_eq (2 ^ (n + 1) + j), a_eq j, if_neg hm0, if_pos hm, if_neg h0, if_pos h]
-    · have e1 : ¬ (2 ^ (n + 1) + j) % 4 = 0 := by omega
-      have e2 : ¬ (2 ^ (n + 1) + j) % 4 = 2 := by omega
-      have f1 : ¬ j % 4 = 0 := by omega
-      have f2 : ¬ j % 4 = 2 := by omega
-      have hj' : a j = a (j / 2) := by rw [a_eq j, if_neg f1, if_neg f2]
-      rw [a_eq (2 ^ (n + 1) + j), if_neg e1, if_neg e2, hj',
-        show (2 ^ (n + 1) + j) / 2 = 2 ^ n + j / 2 by omega, ih (j / 2) (by omega)]
-      have hiff : (j / 2 + 1 = 2 ^ (n - 1)) ↔ (j + 1 = 2 ^ n) := by omega
-      by_cases hc : j + 1 = 2 ^ n
-      · rw [if_pos (hiff.2 hc), if_pos hc]
-      · rw [if_neg (fun h' => hc (hiff.1 h')), if_neg hc]
+    by_cases h : j % 2 = 1
+    · rw [a_odd (2 ^ (n + 1) + j) (by omega), a_odd j h,
+        show (2 ^ (n + 1) + j) / 2 = 2 ^ n + j / 2 by omega, ih _ (by omega)]
+      split_ifs <;> omega
+    · rw [if_neg (by omega), a_eq (2 ^ (n + 1) + j), a_eq j]
+      split_ifs <;> omega
 
 /-- The turn after step `j`. -/
 def t (j : ℕ) : GaussianInt := if a j = 1 then -I else I
 
 lemma dir_succ (k : ℕ) : dir (k + 1) = dir k * t k := rfl
-
-lemma dir_eq (k : ℕ) : dir k = -∏ j ∈ range k, t j := by
-  induction k with
-  | zero => simp [dir]
-  | succ k ih => rw [dir_succ, ih, prod_range_succ, neg_mul]
 
 lemma t_shift (n : ℕ) (hn : 1 ≤ n) (j : ℕ) (hj : j + 1 < 2 ^ n) :
     t (2 ^ n + j) = if j + 1 = 2 ^ (n - 1) then -t j else t j := by
@@ -97,43 +68,18 @@ lemma t_shift (n : ℕ) (hn : 1 ≤ n) (j : ℕ) (hj : j + 1 < 2 ^ n) :
   rcases Nat.le_one_iff_eq_zero_or_eq_one.1 (a_le_one j) with h | h <;>
     split_ifs <;> simp_all
 
-lemma prod_shift (n : ℕ) (hn : 1 ≤ n) : ∀ i, i ≤ 2 ^ n - 1 →
-    ∏ j ∈ range i, t (2 ^ n + j) = (if 2 ^ (n - 1) ≤ i then -1 else 1) * ∏ j ∈ range i, t j := by
-  have h2 : 2 ^ n = 2 * 2 ^ (n - 1) := by
-    rw [← pow_succ']; congr 1; omega
-  have hpos : 0 < 2 ^ (n - 1) := by positivity
-  intro i
-  induction i with
-  | zero => intro _; simp
-  | succ i ih =>
-    intro hi
-    rw [prod_range_succ, prod_range_succ, ih (by omega), t_shift n hn i (by omega)]
-    by_cases h1 : 2 ^ (n - 1) ≤ i
-    · rw [if_pos h1, if_neg (by omega), if_pos (by omega)]; ring
-    · by_cases h3 : i + 1 = 2 ^ (n - 1)
-      · rw [if_neg h1, if_pos h3, if_pos (by omega)]; ring
-      · rw [if_neg h1, if_neg h3, if_neg (by omega)]; ring
-
 lemma dir_shift (n : ℕ) (hn : 1 ≤ n) (hd : dir (2 ^ n) = 1) (i : ℕ) (hi : i ≤ 2 ^ n - 1) :
     dir (2 ^ n + i) = if 2 ^ (n - 1) ≤ i then dir i else -dir i := by
-  have hP : ∏ j ∈ range (2 ^ n), t j = -1 := by
-    rw [dir_eq] at hd
-    linear_combination -hd
-  rw [dir_eq (2 ^ n + i), prod_range_add, hP, prod_shift n hn i hi, dir_eq i]
-  split_ifs <;> ring
-
-lemma I_mul_I : I * I = -1 := by decide
+  have hp : 0 < 2 ^ (n - 1) := by positivity
+  induction i with
+  | zero => simp [hp.not_ge, hd, dir]
+  | succ i ih =>
+    rw [← Nat.add_assoc, dir_succ, dir_succ, ih (by omega), t_shift n hn i (by omega)]
+    split_ifs <;> first | omega | ring
 
 lemma dir_pow (n : ℕ) (hn : 1 ≤ n) : dir (2 ^ n) = 1 := by
   induction n, hn using Nat.le_induction with
-  | base =>
-    show dir 2 = 1
-    rw [dir_succ, dir_succ]
-    simp only [dir, t]
-    rw [a_eq 0, a_eq 1, a_eq 0]
-    norm_num
-    rw [I_mul_I]
-    ring
+  | base => decide +kernel
   | succ n hn ih =>
     have h1 : 1 ≤ 2 ^ n := Nat.one_le_two_pow
     have hp : 2 ^ (n + 1) = 2 ^ n + (2 ^ n - 1) + 1 := by rw [pow_succ]; omega
@@ -188,37 +134,7 @@ lemma row_succ (n : ℕ) (hn : 1 ≤ n) :
   unfold row
   rw [L1, List.map_append, S, T, D, List.append_assoc]
 
-lemma dir_one : dir 1 = I := by
-  rw [dir_succ]
-  unfold t
-  rw [a_eq 0]
-  simp [dir]
-
-lemma row_zero : row 0 = [-1] := rfl
-
-lemma row_one : row 1 = [-1, I] := by
-  unfold row
-  rw [show List.range (2 ^ 1) = [0, 1] by rfl]
-  simp only [List.map_cons, List.map_nil, dir_one]
-  rfl
-
-theorem main' :
-    row 0 = [-1] ∧
-    row 1 = [-1, I] ∧
-    row 2 = [-1, I, 1, I] ∧
-    row 3 = [-1, I, 1, I, 1, -I, 1, I] ∧
-    row 4 = [-1, I, 1, I, 1, -I, 1, I, 1, -I, -1, -I, 1, -I, 1, I] ∧
-    ∀ n, 1 ≤ n →
-      row (n + 1) = row n ++ ((row n).take (2 ^ (n - 1))).map (fun z => -z) ++
-        (row n).drop (2 ^ (n - 1)) := by
-  have r2 : row 2 = [-1, I, 1, I] := by
-    rw [row_succ 1 le_rfl, row_one]; decide
-  have r3 : row 3 = [-1, I, 1, I, 1, -I, 1, I] := by
-    rw [row_succ 2 (by norm_num), r2]; decide
-  have r4 : row 4 = [-1, I, 1, I, 1, -I, 1, I, 1, -I, -1, -I, 1, -I, 1, I] := by
-    rw [row_succ 3 (by norm_num), r3]; decide
-  exact ⟨row_zero, row_one, r2, r3, r4, row_succ⟩
-
 end OMA.P014577
 
-theorem OMA.solution : type_of% @OMA.S_oeis_a014577.main := OMA.P014577.main'
+theorem OMA.solution : type_of% @OMA.S_oeis_a014577.main := by
+  refine ⟨?_, ?_, ?_, ?_, ?_, OMA.P014577.row_succ⟩ <;> decide +kernel

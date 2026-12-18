@@ -10,16 +10,63 @@ def write_flags(name, numbers):
     Path(name).write_text(json.dumps(dict.fromkeys(numbers, True)))
 
 
-def matching_checks(path, heads):
+def matching_checks(path, heads, conclusion=None):
     matched = set()
     for line in path.open():
         fields = line.rstrip("\n").split("\t")
         if len(fields) < 7:
             continue
+        if conclusion is not None and fields[5] != conclusion:
+            continue
         title = re.fullmatch(r"(?:check-proof|batch) #([0-9]+)", fields[6])
         if title and title[1] in heads and (not heads[title[1]] or fields[1] == heads[title[1]]):
             matched.add(title[1])
     return matched
+
+
+def passed_checks(root, heads, rejected):
+    """Open pull requests whose check passed on their current revision and that are not rejected: a finished check-proof
+    or batch run concluded "success" (waiting in queue.tsv for its verdict), or a verdict receipt for the current head
+    (done/pr.<n>.<head>) with no rejection (accepted but not merged yet: held for the filing order, a prerequisite...).
+    The desk keeps these problems off its list whatever their age (tools/pending_items.py): a proof that passed is the
+    one every later copy loses to."""
+    passed = matching_checks(root / "queue.tsv", heads, "success")
+    try:
+        with os.scandir(root / "done") as receipts:
+            for receipt in receipts:
+                match = re.fullmatch(r"pr\.([0-9]+)\.([0-9a-f]{40})", receipt.name)
+                if match and match[1] in heads and heads[match[1]] == match[2] and match[1] not in rejected:
+                    passed.add(match[1])
+    except OSError:
+        pass
+    return passed - rejected
+
+
+def write_reasons(root, heads, current):
+    reasons = {}
+    # Rows recovered at cold start precede this runner's decisions. A new decision wins.
+    for name in ("reasons.recovered.jsonl", "reasons.jsonl"):
+        try:
+            with (root / name).open("rb") as journal:
+                for line in journal:
+                    try:
+                        row = json.loads(line)
+                    except (ValueError, UnicodeError):
+                        continue  # A worker may still be appending the last line.
+                    if not isinstance(row, dict) or type(row.get("pr")) is not int:
+                        continue
+                    number = str(row["pr"])
+                    reason, head = row.get("reason"), row.get("head")
+                    if number not in heads or not isinstance(reason, str) or not reason:
+                        continue
+                    if head and head == heads[number] and number in current:
+                        reasons[number] = {"reason": reason, "reasonHead": head}
+                    elif name == "reasons.jsonl" and head is None and heads[number] is None:
+                        # Both came from the legacy format. Display the text without persisting a binding.
+                        reasons[number] = {"reason": reason}
+        except OSError:
+            continue  # Feedback is optional. The live queue and desk still publish.
+    Path("st_reasons.json").write_text(json.dumps(reasons))
 
 
 def publish_flags(root, listing):
@@ -46,8 +93,10 @@ def publish_flags(root, listing):
     # A historical refusal accompanied by a receipt only for an older revision
     # cannot free the current target or tell the contributor to fix it again.
     write_flags("st_rejected.json", rejected - (previous - current))
+    write_reasons(root, heads, current)
     write_flags("st_checking.json", matching_checks(root / "prev_inprog.tsv", heads))
     write_flags("st_verdict.json", matching_checks(root / "queue.tsv", heads))
+    write_flags("st_passed.json", passed_checks(root, heads, rejected - (previous - current)))
 
 
 if __name__ == "__main__":
