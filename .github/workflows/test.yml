@@ -199,6 +199,8 @@ jobs:
         run: bash tests/test_site_batch.sh
       - name: The site's own lane in the batch job (tools/site_lane.sh, batch-pr.yml's site-<n> jobs)
         run: bash tests/test_site_lane.sh
+      - name: The site gate (site-gate.yml, tools/site_lane.sh SITE_LANE_GATE=1; batch-pr.yml's job gate)
+        run: bash tests/test_site_gate.sh
       - name: The [batch] and [site] lanes through the publisher (.github/publisher-lanes, PB4; a stubbed decision store)
         run: bash tests/test_publisher_lanes.sh && bash tests/test_publisher_lanes_batch.sh && bash tests/test_publisher_lanes_site.sh
   site:
