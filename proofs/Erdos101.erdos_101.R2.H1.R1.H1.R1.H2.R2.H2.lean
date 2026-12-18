@@ -11,21 +11,14 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R2_H1_R1_H1_R1_H2_R2.H2 := by
     rw [card_eq_sum_card_fiberwise (f := fun e => e.2.1) (t := univ) (fun _ _ => mem_univ _)]
     push_cast
     rfl
-  have hex : ∃ y₀ : S, δ * S.card ≤ (T.filter (fun e => e.2.1 = y₀)).card := by
-    by_contra h
-    push_neg at h
-    have hne : (univ : Finset S).Nonempty := by
-      rw [univ_nonempty_iff]
-      obtain ⟨x, hx⟩ := card_pos.1 (by omega : 0 < S.card)
-      exact ⟨⟨x, hx⟩⟩
-    have hlt : ∑ y : S, ((T.filter (fun e => e.2.1 = y)).card : ℝ) < ∑ _y : S, δ * S.card :=
-      sum_lt_sum_of_nonempty hne (fun y _ => h y)
+  obtain ⟨y₀, hy⟩ : ∃ y₀ : S, δ * S.card ≤ (T.filter (fun e => e.2.1 = y₀)).card := by
+    by_contra! h
+    have hlt := sum_lt_sum_of_nonempty
+      ⟨⟨(card_pos.1 (by omega : 0 < S.card)).choose, (card_pos.1 (by omega : 0 < S.card)).choose_spec⟩,
+        mem_univ _⟩ (fun y _ => h y)
     rw [sum_const, card_univ, Fintype.card_coe, nsmul_eq_mul] at hlt
     nlinarith
-  obtain ⟨y₀, hy⟩ := hex
-  refine ⟨y₀, hy, ?_⟩
-  apply card_image_of_injOn
-  intro e he e' he' heq
+  refine ⟨y₀, hy, card_image_of_injOn fun e he e' he' heq => ?_⟩
   simp only [coe_filter, Set.mem_setOf_eq] at he he'
   apply hinj he.1 he'.1
   simp only at heq ⊢
