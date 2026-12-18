@@ -86,6 +86,9 @@ export const SCHEMA = [
   // runner (report: defer with needsLocal): a claim with noLocal leaves their submissions out; a later deferral without
   // needsLocal (a hosted runner had it) clears the mark. Its own table, as sub_slow.
   `CREATE TABLE IF NOT EXISTS sub_needs_local (seq INTEGER PRIMARY KEY, at TEXT NOT NULL)`,
+  // receipts the accept lane is done with (lib/acceptlane.ts laneSkipMarks): a lane claim (claim opts.laneSkip) leaves
+  // their submissions out, so the GitHub lanes take them; nothing else reads it (migration 0009)
+  `CREATE TABLE IF NOT EXISTS sub_lane_skip (seq INTEGER PRIMARY KEY, at TEXT NOT NULL, claim TEXT NOT NULL)`,
   `CREATE INDEX IF NOT EXISTS sub_queue_submission ON sub_queue (submission)`,
   `CREATE INDEX IF NOT EXISTS sub_receipts_path ON sub_receipts (path, seq)`,
   // a claim id is registered once: its first request acquires, any repeat (a retried request) only reads what it holds
@@ -1216,7 +1219,7 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
   }
 
   // --- the queue (phase 2) -------------------------------------------------------------------------------------------
-  async claim(n: number, maxBytes: number, claim: string, leaseSeconds: number, now: Date, receivedBefore: string, opts: { main?: string; noLocal?: boolean; needsLocalOnly?: boolean; acceptedHolds?: boolean; openPrs?: ReadonlySet<number>; onReplay?: () => void; onUnserved?: (files: number) => void } = {}): Promise<QueueFile[]> {
+  async claim(n: number, maxBytes: number, claim: string, leaseSeconds: number, now: Date, receivedBefore: string, opts: { main?: string; noLocal?: boolean; needsLocalOnly?: boolean; acceptedHolds?: boolean; laneSkip?: boolean; strictN?: boolean; openPrs?: ReadonlySet<number>; onReplay?: () => void; onUnserved?: (files: number) => void } = {}): Promise<QueueFile[]> {
     await this.init();
     const nowIso = now.toISOString(), until = new Date(now.getTime() + leaseSeconds * 1000).toISOString();
     // (with every claim that has held each file, this one included: tools/site_batch.sh "landed earlier")
@@ -1282,7 +1285,9 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
                   WHERE r3.path = ra.path AND r3.seq != ra.seq AND q3.submission != qa.submission AND q3.state = 'accepted'
                     AND NOT EXISTS (SELECT 1 FROM sub_accept a3 WHERE a3.seq = q3.seq AND a3.mirror_state = 'done')))` : "";
     const marked = (sub: string) => `EXISTS (SELECT 1 FROM sub_needs_local nl JOIN sub_queue qn ON qn.seq = nl.seq WHERE qn.submission = ${sub} AND qn.state IN ('queued', 'claimed'))`;
-    const noLocal = (sub: string) => opts.noLocal ? ` AND NOT ${marked(sub)}` : opts.needsLocalOnly ? ` AND ${marked(sub)}` : "";
+    // (laneSkip: the accept lane's claim: a submission with a receipt the lane is done with, sub_lane_skip, is left out)
+    const skipped = (sub: string) => opts.laneSkip ? ` AND NOT EXISTS (SELECT 1 FROM sub_lane_skip ls JOIN sub_queue qs ON qs.seq = ls.seq WHERE qs.submission = ${sub} AND qs.state IN ('queued', 'claimed'))` : "";
+    const noLocal = (sub: string) => (opts.noLocal ? ` AND NOT ${marked(sub)}` : opts.needsLocalOnly ? ` AND ${marked(sub)}` : "") + skipped(sub);
     const subReady = (sub: string, h: boolean, at: number) => `NOT EXISTS (SELECT 1 FROM sub_queue qa JOIN sub_receipts ra ON ra.seq = qa.seq WHERE qa.submission = ${sub} AND (
             (qa.state = 'queued' AND qa.retry_at > ?1) OR (qa.state = 'claimed' AND qa.claim_until >= ?1)
             OR (qa.state IN ('queued', 'claimed') AND EXISTS (SELECT 1 FROM sub_receipts r2 JOIN sub_queue q2 ON q2.seq = r2.seq
@@ -1435,6 +1440,7 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
         if (opts.needsLocalOnly && na > 1 && turn.has(h)) continue;   // one author, in turns (needsLocalOnly)
         // (one that does not fit is passed over, not the end of the claim: in turns, the next handle's may fit)
         if (got > 0 && (got + Number(g.files) > n || bytes + Number(g.size) > maxBytes)) continue;
+        if (opts.strictN && got + Number(g.files) > n) continue;   // (strictN, the accept lane: never more than n, even a first submission)
         const took = changes(await holding((hd) => this.db.prepare(
           // (an attempt is counted when a QUEUED file is claimed; one taken again after its lease ran out was held by a job
           // that died or lost it: not the author's doing, so not another attempt. attempts = fault reports + this claim)

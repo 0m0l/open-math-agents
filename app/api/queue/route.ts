@@ -6,7 +6,7 @@ import { BLOCKERS_MAX, BLOCKERS_TTL, EARLIEST_TTL, PATH_SHAPE_RE, HANDLE_RE, QUE
 import { mainIndexMaxAgeMs, submitLive, submitLiveStrict, submitRestoreGuard, submitRestoreGuardStrict, submitSeqMark, submitStore } from "@/lib/submitenv";
 import { PR_LEDGER_MAX_ROWS, acceptKillRecord, acceptRecheck, acceptShadow, acceptSummary, ensureAcceptSchema, parseAcceptFiles, parsePrLedgerPut, prLedgerPut } from "@/lib/acceptshadow";
 import { acceptHolds } from "@/lib/acceptholds";
-import { laneGate, laneKeyName, laneMode, takeLaneRate, type LaneMode } from "@/lib/acceptlane";
+import { laneGate, laneKeyName, laneMode, laneRejections, laneSkipMarks, takeLaneRate, type LaneMode } from "@/lib/acceptlane";
 import { isShorter, mainInvalidateAction, mainStateAction, mainSyncAction, normLen } from "@/lib/mainindex";
 // (the workflows whose OIDC token the queue takes: the lanes' batch-pr.yml; and, for pr_ledger_put only, the PR ingester)
 const QUEUE_FILES: readonly string[] = ["batch-pr.yml"];
@@ -129,10 +129,12 @@ async function post(req: Request) {
     const mode = laneMode(sh);
     const db = sh?.db ?? le.db;
     if (!db) return json({ error: "accept_shadow_disabled" }, 404);
-    const gate = laneGate(b, le.policy, mode, sh?.kill ?? false, now.getTime());
+    // (killed: OMA_ACCEPT_KILL or the D1 row a re-check mismatch writes; unreadable: killed)
+    const killed = !!sh && (sh.kill || (await acceptKillRecord(sh.db).catch(() => "unreadable")) !== null);
+    const gate = laneGate(b, le.policy, mode, killed, now.getTime());
     if (!gate.ok) {
       console.log({ event: "queue_lane_refused", key: name, mode, error: gate.error, why: gate.why });
-      return json(gate.status === 404 ? { error: gate.error } : { error: gate.error, why: gate.why }, gate.status);
+      return json(gate.status === 404 || gate.status === 503 ? { error: gate.error } : { error: gate.error, why: gate.why }, gate.status);
     }
     const wait = await takeLaneRate(db, name, le.policy.rpm, now.getTime());
     if (wait !== null) {
@@ -141,6 +143,16 @@ async function post(req: Request) {
     }
     console.log({ event: "queue_lane", key: name, mode, action: gate.action });
     lane = mode;
+    if (gate.action === "report") {
+      // the receipts the lane is done with: marked, so no lane claim takes them again; a rejection only on a signed receipt
+      const marked = await laneSkipMarks(db, String(gate.body.claim), gate.body.results, now);
+      if (mode === "live" && sh) {
+        const rj = await laneRejections(db, sh.verify, String(gate.body.claim), gate.body.results, now);
+        gate.body.results = rj.results;
+        if (Object.keys(rj.refused).length) console.log({ event: "queue_lane_rejection_refused", key: name, refused: rj.refused });
+      }
+      if (marked) console.log({ event: "queue_lane_skip", key: name, marked });
+    }
     b = gate.body;
   } else {
     // (the lanes' batch-pr.yml on main for every action; the PR ingester's pr-ingest.yml on main for pr_ledger_put ONLY)
@@ -187,7 +199,7 @@ async function post(req: Request) {
       // (unserved: files of submissions whose bodies the files' bucket could not serve, given back to the queue: lib/submitstore.ts serveClaim)
       const acceptedHolds = await acceptHolds();
       const files = await store.claim(n, MAX_BYTES, b.claim, LEASE_SECONDS, now, new Date(cutoff).toISOString(),
-        { main, noLocal, needsLocalOnly, openPrs, ...(acceptedHolds ? { acceptedHolds } : {}), onReplay: () => { replay = true; }, onUnserved: (k) => { unserved += k; } }).catch((e: unknown) => {
+        { main, noLocal, needsLocalOnly, openPrs, ...(acceptedHolds ? { acceptedHolds } : {}), ...(lane ? { laneSkip: true, strictN: true } : {}), onReplay: () => { replay = true; }, onUnserved: (k) => { unserved += k; } }).catch((e: unknown) => {
         // Keep payloads, tokens, file names and raw D1 errors out of this diagnostic.
         const message = String(e);
         const reason = /time.?out|timed out/i.test(message) ? "timeout" : /overload|busy/i.test(message) ? "busy"

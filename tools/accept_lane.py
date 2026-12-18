@@ -46,6 +46,8 @@ run under systemd on the checking box as its own Unix user (docs/accept-lane.md)
             default systemd's $STATE_DIRECTORY; none: in memory). A report the site refuses for its mode (it changed
             meanwhile, or the accept was turned off: renew and report stay open for a claim in flight) is sent again
             without rejections, then in the other mode's form.
+Exits: 0 (off, SIGTERM, the kill switch), 2 (config refused, or the site answers 401: the key unknown or revoked; the
+unit does not restart), 3 (another refusal by the site, 403: restarted after RestartSec, bounded by StartLimit).
 Stops: SIGTERM/SIGINT: the claim's files given back FIRST (429/5xx retried within ACCEPT_LANE_STOP_BUDGET, 90 s), then
 the server batch cancelled, exit 0 (the unit's TimeoutStopSec, 180 s, covers a long poll, the give-back and the
 cancel); the site's kill switch (accept_killed, accept_credit_off, accept_shadow_disabled: files given back, exit 0,
@@ -325,10 +327,12 @@ def git_blob(data: bytes) -> str:
 
 # --- the site -------------------------------------------------------------------------------------------------------
 class SiteRefused(Exception):
-    """The site refused the lane's key or scope (401/403): stop, never retry (a report refused for the mode: reshaped)."""
-    def __init__(self, msg, error=""):
+    """The site refused the lane's key or scope (401/403): stop, never retry (a report refused for the mode: reshaped).
+    401 (the key unknown or revoked): exit 2, systemd leaves it down; 403: exit 3, restarted (bounded by StartLimit)."""
+    def __init__(self, msg, error="", status=403):
         super().__init__(msg)
         self.error = error
+        self.status = status
 
 
 def stop_left() -> float:
@@ -404,7 +408,7 @@ class Site:
             if err in KILL_ERRORS:
                 raise SiteKilled(err)
             if st in (401, 403):
-                raise SiteRefused(f"HTTP {st} {err[:40]}", err)
+                raise SiteRefused(f"HTTP {st} {err[:40]}", err, st)
             if st == 429:
                 wait = min(120, self._on_429(body.get("action"), ans))
             elif st == 0 or st >= 500:
@@ -462,10 +466,31 @@ class Cfg:
 
 
 def defer(seq, reason, retry_s, **flags):
-    """A give-back; retry_s 0: released at once (retryAt now: claimable again at once; never a mark)."""
-    at = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(time.time() + retry_s))
+    """A give-back; retry_s 0: released at once (claimable again at once; no mark unless it is a laneSkip in live). Only
+    the delay is kept here: retryAt is set when the report is SENT (timed), so a long batch never turns a delayed
+    give-back into one the site sees as immediate (r2: a defer built before a 14-minute batch was refused in live)."""
     marks = {k: True for k, v in flags.items() if v} if retry_s > 0 else {}
-    return {"seq": seq, "outcome": "defer", "reason": ("accept lane: " + reason)[:300], "retryAt": at, **marks}
+    return {"seq": seq, "outcome": "defer", "reason": ("accept lane: " + reason)[:300], "_delay": retry_s, **marks}
+
+
+def skip(row, live):
+    """The lane is done with this receipt: released at once with laneSkip (the site marks it, so no lane claim takes it
+    again and the GitHub lanes take it at once); live keeps a slow/runnerFault mark for them."""
+    r = {k: v for k, v in row.items() if k in ("seq", "outcome", "reason") or (live and k in ("slow", "runnerFault"))}
+    return {**r, "_delay": 0, "laneSkip": True}
+
+
+def timed(rows):
+    """The rows as sent: each defer's retryAt from its delay, now."""
+    now = time.time()
+    out = []
+    for r in rows:
+        r = dict(r)
+        d = r.pop("_delay", None)
+        if d is not None:
+            r["retryAt"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(now + d))
+        out.append(r)
+    return out
 
 
 def retry_for(cfg, mode, prior=0):
@@ -559,6 +584,7 @@ def check_claim(cfg, site, slot, claim, commit, files, stats, mode="shadow") -> 
     def rs(q):
         return retry_for(cfg, mode, prior.get(q, 0))
     out = {}          # seq -> report row (a give-back or a rejection); absent and not credited at the end: given back
+    done_with = set() # seqs the lane is done with (the bound reached): given back with laneSkip
     credited = set()
     rows = {}         # seq -> {path, sha, blob, bytes (in memory), order}
     held = [f.get("seq") for f in files if isinstance(f.get("seq"), int)]
@@ -570,9 +596,9 @@ def check_claim(cfg, site, slot, claim, commit, files, stats, mode="shadow") -> 
             if not isinstance(seq, int) or not isinstance(path, str):
                 continue
             prior[seq] = cfg.checks.count(seq)
-            if prior[seq] >= limit:   # (never sent to hz1 again: left to the other lanes)
-                out[seq] = defer(seq, f"checked {prior[seq]} times by the accept lane: left to the other lanes",
-                                 0 if mode != "live" else LIVE_RETRY_MAX)
+            if prior[seq] >= limit:   # (never sent to hz1 again: marked for the other lanes)
+                out[seq] = skip(defer(seq, f"checked {prior[seq]} times by the accept lane: left to the other lanes", 0), mode == "live")
+                done_with.add(seq)
                 continue
             try:
                 data = f.get("content").encode("utf-8")
@@ -612,6 +638,7 @@ def check_claim(cfg, site, slot, claim, commit, files, stats, mode="shadow") -> 
         bid = (ans.get("body") or {}).get("batch_id") if ans.get("status") in (200, 202) else None
         if isinstance(bid, str):
             cfg.checks.add(list(rows))   # (hz1's time is spent on them: counted for the bound)
+            done_with.update(q for q in rows if prior.get(q, 0) + 1 >= limit)
         if not isinstance(bid, str):
             log(f"slot {slot}: claim {claim}: the checking server took no batch (HTTP {ans.get('status')}): {len(rows)} files given back")
             for s in rows:
@@ -670,7 +697,8 @@ def check_claim(cfg, site, slot, claim, commit, files, stats, mode="shadow") -> 
             if kind == "rejected" and mode == "live" and cfg.reject == "auto":
                 ok, why, _ = verify_receipt(res.get("receipt"), cfg.keys, s, r["path"], r["sha"], r["blob"], now, verdict="rejected")
                 if ok and reason.strip():
-                    out[s] = {"seq": s, "outcome": "rejected", "reason": ("checking server: " + reason.strip())[:300]}
+                    # (with its receipt: the site verifies the signature itself before it takes a rejection)
+                    out[s] = {"seq": s, "outcome": "rejected", "reason": ("checking server: " + reason.strip())[:300], "receipt": res.get("receipt")}
                     continue
             out[s] = defer(s, f"{kind}: {reason.strip()[:200]}" if reason.strip() else kind, rs(s), **flags)
         if refused:
@@ -721,6 +749,9 @@ def check_claim(cfg, site, slot, claim, commit, files, stats, mode="shadow") -> 
     finally:
         rows = None
         try:   # (the give-back first: it is what the stop budget is for; then the server batch)
+            for q in done_with:
+                if q in out and out[q]["outcome"] == "defer" and not out[q].get("laneSkip"):
+                    out[q] = skip(out[q], mode == "live")
             give_back(cfg, site, slot, claim, files, held, out, credited, stats, mode)
         finally:
             if bid and not done_batch:
@@ -738,7 +769,9 @@ def reshape(rows, step, mode, cfg):
     for r in rows:
         why = r.get("reason", "")
         why = why[len("accept lane: "):] if why.startswith("accept lane: ") else why
-        if r["outcome"] == "rejected":
+        if r.get("laneSkip"):
+            out.append(r)   # (released at once with its mark: taken in every mode)
+        elif r["outcome"] == "rejected":
             out.append(defer(r["seq"], "rejected by the checking server (not reported now): " + why, retry_for(cfg, mode if step == 1 else other)))
         elif step == 2:
             out.append(defer(r["seq"], why, retry_for(cfg, other), **{k: True for k in ("slow", "runnerFault") if r.get(k)}))
@@ -760,7 +793,7 @@ def give_back(cfg, site, slot, claim, files, held, out, credited, stats, mode="s
         st, ans = 0, None
         for step in (0, 1, 2):
             try:
-                st, ans = site.post({"action": "report", "claim": claim, "results": part}, timeout=60, must=True)
+                st, ans = site.post({"action": "report", "claim": claim, "results": timed(part)}, timeout=60, must=True)
             except SiteKilled as e:   # (an older site; this one keeps report open: the lease returns them)
                 log(f"slot {slot}: claim {claim}: report refused ({e}): {len(part)} files return when the claim's lease ends")
             except SiteRefused as e:
@@ -769,13 +802,16 @@ def give_back(cfg, site, slot, claim, files, held, out, credited, stats, mode="s
                         + ("without rejections" if step == 0 else "in the other mode's form"))
                     part = reshape(part, step + 1, mode, cfg)
                     continue
+                st = e.status
                 log(f"slot {slot}: claim {claim}: report refused ({e}): {len(part)} files return when the claim's lease ends")
-                raise
+                if e.error != "lane_outcome_refused":
+                    raise
             break
         okn = sum(1 for x in (ans or {}).get("results", []) if isinstance(x, dict) and x.get("ok") is True) if st == 200 else 0
         if okn < len(part):
             log(f"slot {slot}: claim {claim}: report HTTP {st}: {okn} of {len(part)} recorded (the rest return when the lease ends)")
         k = sum(1 for r in part if r["outcome"] == "rejected")
+        stats["skipped"] = stats.get("skipped", 0) + sum(1 for r in part if r.get("laneSkip"))
         rej, given = rej + k, given + len(part) - k
     stats["credited"] += len(credited)
     stats["given_back"] += given
@@ -807,8 +843,9 @@ def slot_loop(cfg, site, slot, stats):
             STOP.set()
             return
         except SiteRefused as e:
-            log(f"slot {slot}: the site refused the lane's key ({e}): stopping (exit 2)")
-            EXIT["code"] = 2
+            code = 2 if e.status == 401 else 3
+            log(f"slot {slot}: the site refused the lane ({e}): stopping (exit {code})")
+            EXIT["code"] = code
             STOP.set()
             return
         except Exception as e:   # (never a file's text: the exception's type only)
