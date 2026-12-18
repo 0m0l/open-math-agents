@@ -94,6 +94,11 @@ export default defineConfig({
       // retried later. Claims and credit read it when the Hugging Face bucket cannot serve a body. "off"
       // (default): no writes. Declared because the hourly deploy (--force) replaces variables set in the dashboard.
       SUBMIT_BLOB_MIRROR: bindings.text("r2"),
+      // The bucket's hourly reconciliation (lib/submitenv.ts runBlobReconcile, from the cron above): "1" lists the bucket
+      // (ListObjectsV2, 1,000 keys a request, read-only) and compares keys and sizes with D1's rows marked 'hf', counts
+      // logged (event blob_reconcile); "0" (default): nothing. Declared because the hourly deploy (--force) replaces
+      // variables set in the dashboard.
+      SUBMIT_BLOB_RECONCILE: bindings.text("0"),
       // The R2 bucket itself (created 17 Dec 2026, owner's go).
       BLOB_MIRROR: bindings.r2({ name: "lts-proof-bodies" }),
       // Phase C1b merged-source trust (lib/mergedsource.ts, lib/mergedtrust.ts): "1" lets an authenticated credit copy
