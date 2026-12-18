@@ -1,4 +1,19 @@
 import OMAStatements.S_mo_510770
+open Bool renaming noConfusion → 𝒦,not → 𝓸,true_eq_false → 𝕅
+open Complex renaming ofReal_re → 𝒴,ofReal_im → 𝒵,I → 𝒺,I_re → 𝒿,I_im → 𝓀,real_smul → 𝓁,mul_re → 𝓎,add_re → 𝓏,mul_im → 𝓙,add_im → 𝓚,neg_pi_lt_arg → 𝓣,abs_re_le_norm → 𝓶,abs_im_le_norm → 𝓷,slitPlane → 𝔇,im → 𝔘,mem_slitPlane_iff → 𝔛,continuous_ofReal → 𝔜,continuous_re → 𝔧,continuous_im → 𝔨,arg → 𝔪,re → 𝔲,arg_le_pi → 𝔾,I_ne_zero → 𝔿,sin_arg → 𝕂,cos_arg → 𝕃,arg_inv → 𝕄,ext → 𝕖,exp → 𝕗,sub_re → 𝕵,sub_im → 𝕶,re_le_norm → 𝕷,one_re → 𝕸,one_im → 𝕹,ofReal_one → 𝕺,ofReal_mul → 𝕻,ofReal_add → 𝕼,norm_mul_exp_arg_mul_I → 𝕽,normSq_pos → 𝕾,normSq → 𝕿,exp_eq_one_iff → 𝖀,exp_add → 𝖁,div_im → 𝖂,continuousAt_arg → 𝖃,arg_mul → 𝖄,arg_eq_pi_iff → 𝖅
+open ENNReal renaming toReal_mono → 𝒬,add_ne_top → 𝒲,continuousAt_toReal → 𝒷,natCast_ne_top → 𝒸,one_ne_top → 𝒽,toReal_mul → 𝓆,toReal_add → 𝓔,mul_ne_top → 𝓖,toReal_nonneg → 𝓢,toReal_natCast → 𝓵,toReal_one → 𝔁,pow_ne_top → 𝔂,toReal_eq_toReal_iff' → 𝔎,mul_pos → 𝔓,div_pos → 𝔔,mul_lt_mul_right → 𝔝,mul_div_cancel → 𝔤,pow_ne_zero → 𝔰,div_ne_top → 𝔷,ofReal → 𝕈,tsum_eq_zero → 𝕢,toReal_sub_of_le → 𝕣,toReal_pow → 𝕤,toReal_pos_iff → 𝕥,toReal_pos → 𝕦,toReal_ofReal → 𝕧,toReal_ofNat → 𝕨,toReal_le_toReal → 𝕩,toReal_eq_zero_iff → 𝕪,toReal_div → 𝕫,toReal → 𝕬,sub_lt_self → 𝕭,sub_lt_of_lt_add → 𝕮,ofReal_pos → 𝕯,ofReal_ne_top → 𝕰,lt_add_right → 𝕱,add_lt_top → 𝕲,add_lt_add_right → 𝕳,add_lt_add → 𝕴
+open Filter renaming Tendsto → 𝓛,atTop → 𝓭
+open Finset renaming mem_filter → 𝒜,mem_image → 𝒝,mem_Icc → 𝒠,mem_product → 𝒢,mem_biUnion → 𝒣,disjoint_left → 𝒤,mem_union → 𝒥,mem_of_mem_erase → 𝒧,mem_inter → 𝒪,mem_sdiff → 𝒯,filter_subset → 𝒱,Icc → 𝒳,measurableSet_biUnion → 𝒼,mem_attach → 𝓂,le_sup → 𝓃,mem_map → 𝓅,range → 𝓇,ne_of_mem_erase → 𝓈,mem_insert_self → 𝓉,card_pos → 𝓋,sum_insert → 𝓍,inter_subset_left → 𝓓,sum_le_sum → 𝓜,mem_insert → 𝓠,mem_union_right → 𝓡,mem_range → 𝓦,card_union_of_disjoint → 𝓧,subset_biUnion_of_mem → 𝓩,nonempty_iff_ne_empty → 𝓪,sdiff_subset → 𝓫,card_le_card → 𝓬,card_image_of_injOn → 𝓯,mem_insert_of_mem → 𝓱,sum_congr → 𝓳,mem_union_left → 𝓹,mem_singleton → 𝓻,card_union_le → 𝓼,card_biUnion → 𝓿,sum_filter_add_sum_filter_not → 𝔀,sum_eq_zero → 𝔄,card_sdiff_add_card_eq_card → 𝔅,sum_boole → 𝔋,mem_erase → 𝔌,disjoint_filter_filter → 𝔕,sdiff_union_of_subset → 𝔖,card_insert_of_notMem → 𝔗,card_erase_of_mem → 𝔞,exists_max_image → 𝔣,sum_sub_distrib → 𝔥,sum_neg_distrib → 𝔦,sdiff_disjoint → 𝔭,disjoint_right → 𝔮,sum_singleton → 𝔯,insert_erase → 𝔴,filter_union → 𝔵,card_eq_zero → 𝔶,sum_biUnion → 𝔹,one_le_card → 𝔺,card_pair → 𝕁,sum_bij → 𝕍,sum_sdiff → 𝖆,sum_mul → 𝖇,sum_eq_single → 𝖈,sum_const → 𝖉,subset_insert → 𝖊,one_lt_card → 𝖋,not_nonempty_iff_eq_empty → 𝖌,mem_coe → 𝖍,inter_eq_left → 𝖎,exists_ne_map_eq_of_card_lt_of_maps_to → 𝖏,exists_mem_notMem_of_card_lt_card → 𝖐,eq_of_subset_of_card_le → 𝖑,disjoint_self_iff_empty → 𝖒,card_product → 𝖓,card_map → 𝖔,card_le_two → 𝖕,card_image_le → 𝖖,card_filter → 𝖗,card_bij → 𝖘
+open Function renaming iterate_succ_apply → 𝒩,comp_def → 𝔃,iterate_zero → 𝔢,comp_apply → 𝔬,iterate_succ_apply' → 𝕞,Injective → 𝕟
+open Int renaming cast_one → 𝓌,cast_add → 𝓑,cast_natCast → 𝕒,card_Icc → 𝕙
+open List renaming mem_cons → 𝒹,mem_map → 𝓊,map_cons → 𝓗,range → 𝓘,mem_cons_of_mem → 𝓾,sum_cons → 𝔆,mem_singleton → 𝔈,map_map → 𝔊,mem_append → 𝔙,map_append → 𝔚,nodup_map_iff_inj_on → 𝔡,getLast?_cons_cons → 𝔫,sum_toFinset → 𝕆,mem_toFinset → 𝕇,nodup_range → 𝕌,range_succ → 𝕑,tail_cons → 𝕔,mem_range → 𝕕
+open MeasureTheory renaming tendsto_measure_iUnion_atTop → 𝒨
+open Nat renaming cast_add → 𝓐,mod_eq_of_lt → 𝓨,cast_one → 𝔑,mod_self → 𝔱,sub_pos_of_lt → 𝕉,add_sub_of_le → 𝕊,lt_succ_self → 𝕐,le_zero → 𝕚,cast_le → 𝕛,mod_lt → 𝕜
+open Option.some renaming injEq → 𝓮
+open Real renaming pi_pos → 𝒭,cos_nonpos_of_pi_div_two_le_of_le → 𝒻,cos → 𝓽,sin → 𝔉,sin_neg_of_neg_of_neg_pi_lt → 𝔍,norm_of_nonneg → 𝕀,cos_neg → 𝕘
+open Set renaming mem_iUnion → 𝒡,mem_ofPred_eq → 𝒰,compl_subset_compl → 𝒾,disjoint_left → 𝓄,mem_preimage → 𝓒,univ → 𝓥,mem_compl_iff → 𝓲,indicator → 𝓴,inter_subset_inter → 𝓺,mem_prod → 𝔏,mem_inter_iff → 𝔒,mem_iInter → 𝔟,mem_union → 𝔩,disjoint_singleton → 𝔳,mem_singleton_iff → 𝔸,InjOn → 𝕏
+open Set.Finite renaming mem_toFinset → 𝒶
+
 
 open MeasureTheory Filter Topology
 open scoped ENNReal
@@ -35,11 +50,11 @@ instance : IsProbabilityMeasure muOrig := by
   dsimp [muOrig]
   infer_instance
 
-lemma coin_map_not : coin.map Bool.not = coin := by
+lemma coin_map_not : coin.map 𝓸 = coin := by
   ext s hs
-  rw [Measure.map_apply (measurable_of_finite Bool.not) hs]
+  rw [Measure.map_apply (measurable_of_finite 𝓸) hs]
   have h0 : ∀ b : Bool, coin {b} = (1 / 2 : ℝ≥0∞) := coin_singleton
-  have hs_cases : s = ∅ ∨ s = {false} ∨ s = {true} ∨ s = Set.univ := by
+  have hs_cases : s = ∅ ∨ s = {false} ∨ s = {true} ∨ s = 𝓥 := by
     by_cases hf : false ∈ s <;> by_cases ht : true ∈ s
     · right; right; right; ext x; cases x <;> simp [hf, ht]
     · right; left; ext x; cases x <;> simp [hf, ht]
@@ -47,9 +62,9 @@ lemma coin_map_not : coin.map Bool.not = coin := by
     · left; ext x; cases x <;> simp [hf, ht]
   rcases hs_cases with rfl | rfl | rfl | rfl
   · simp
-  · have : Bool.not ⁻¹' {false} = {true} := by ext x; cases x <;> simp
+  · have : 𝓸 ⁻¹' {false} = {true} := by ext x; cases x <;> simp
     rw [this, h0, h0]
-  · have : Bool.not ⁻¹' {true} = {false} := by ext x; cases x <;> simp
+  · have : 𝓸 ⁻¹' {true} = {false} := by ext x; cases x <;> simp
     rw [this, h0, h0]
   · rw [Set.preimage_univ]
 
@@ -67,7 +82,7 @@ def siteEquiv : Bond ≃ Grid where
   invFun := bondOfSite
   left_inv e := by
     rcases e with ⟨⟨a, b⟩, d⟩
-    cases d <;> simp only [siteOfBond, bondOfSite, ↓reduceIte, Bool.true_eq_false]
+    cases d <;> simp only [siteOfBond, bondOfSite, ↓reduceIte, 𝕅]
     · have h1 : (a + b + (a - b)) % 2 = 0 := by omega
       simp only [h1, ↓reduceIte, Prod.mk.injEq, and_true]
       omega
@@ -79,7 +94,7 @@ def siteEquiv : Bond ≃ Grid where
     by_cases h : (i + j) % 2 = 0
     · simp only [bondOfSite, h, ↓reduceIte, siteOfBond, Prod.mk.injEq]
       omega
-    · simp only [bondOfSite, h, ↓reduceIte, siteOfBond, Bool.true_eq_false, Prod.mk.injEq]
+    · simp only [bondOfSite, h, ↓reduceIte, siteOfBond, 𝕅, Prod.mk.injEq]
       omega
 
 /-- Map from coin outcomes `ω : ℤ × ℤ → Bool` to standard bond percolation `Config`. -/
@@ -92,7 +107,7 @@ lemma measurable_toBond : Measurable toBond := by
   · simp only [toBond, h, ↓reduceIte]
     exact measurable_pi_apply (siteEquiv e)
   · simp only [toBond, h]
-    exact (measurable_of_finite Bool.not).comp (measurable_pi_apply (siteEquiv e))
+    exact (measurable_of_finite 𝓸).comp (measurable_pi_apply (siteEquiv e))
 
 lemma measurePreserving_toBond : MeasurePreserving toBond muOrig nu := by
   refine ⟨measurable_toBond, ?_⟩
@@ -104,7 +119,7 @@ lemma measurePreserving_toBond : MeasurePreserving toBond muOrig nu := by
     by_cases h : e.2 = false
     · simp only [e2, h, ↓reduceIte]; exact measurable_pi_apply e
     · simp only [e2, h]
-      exact (measurable_of_finite Bool.not).comp (measurable_pi_apply e)
+      exact (measurable_of_finite 𝓸).comp (measurable_pi_apply e)
   rw [hcomp, ← Measure.map_map he2_meas he1_meas]
   have hmap1 : muOrig.map e1 = nu := by
     have h := Measure.infinitePi_map_piCongrLeft (X := fun _ : Bond => Bool)
@@ -145,9 +160,9 @@ lemma measurePreserving_reindex (σ : Bond ≃ Bond) :
 lemma measurePreserving_flip :
     MeasurePreserving (fun η : Config => fun e => !(η e)) nu nu := by
   refine ⟨measurable_pi_lambda _ fun e =>
-    (measurable_of_finite Bool.not).comp (measurable_pi_apply e), ?_⟩
+    (measurable_of_finite 𝓸).comp (measurable_pi_apply e), ?_⟩
   have h := Measure.infinitePi_map_pi (μ := fun _ : Bond => coin)
-    (f := fun (_ : Bond) (b : Bool) => !b) (fun _ => measurable_of_finite Bool.not)
+    (f := fun (_ : Bond) (b : Bool) => !b) (fun _ => measurable_of_finite 𝓸)
   rw [nu, h]
   congr 1; funext e; exact coin_map_not
 
@@ -209,7 +224,7 @@ lemma nu_cyl (F : Finset Bond) (S : Set (F → Bool)) :
 
 lemma nu_restrict_singleton {ι : Type*} (F : Finset ι) (c : F → Bool) :
     (Measure.pi fun _ : F => coin) {c} = (1 / 2 : ℝ≥0∞) ^ F.card := by
-  have hpi : ({c} : Set (F → Bool)) = Set.univ.pi fun e => {c e} := by
+  have hpi : ({c} : Set (F → Bool)) = 𝓥.pi fun e => {c e} := by
     ext x; simp [funext_iff]
   rw [hpi, Measure.pi_pi]
   simp [coin_singleton]
@@ -220,7 +235,7 @@ lemma pi_coin_eq_card {ι : Type*} (F : Finset ι) (S : Set (F → Bool)) :
   have hS_u : S = ⋃ x ∈ S.toFinite.toFinset, ({x} : Set (F → Bool)) := by
     ext x; simp
   conv_lhs => rw [hS_u]
-  rw [measure_biUnion_finset (fun x _ y _ hxy => Set.disjoint_singleton.mpr hxy)
+  rw [measure_biUnion_finset (fun x _ y _ hxy => 𝔳.mpr hxy)
     (fun x _ => MeasurableSet.singleton x)]
   simp_rw [nu_restrict_singleton]
   simp [mul_comm]
@@ -245,7 +260,7 @@ lemma nu_map_split (F : Finset Bond) :
       nu (e ⁻¹' (({c} : Set _) ×ˢ t)) = μ₁ {c} * μ₂ t := by
     intro c
     let mL : Measure ({b : Bond // b ∉ F} → Bool) :=
-      (nu.restrict (e ⁻¹' (({c} : Set _) ×ˢ Set.univ))).map (Prod.snd ∘ e)
+      (nu.restrict (e ⁻¹' (({c} : Set _) ×ˢ 𝓥))).map (Prod.snd ∘ e)
     let mR : Measure ({b : Bond // b ∉ F} → Bool) := μ₁ {c} • μ₂
     have hmL_eq : ∀ u : Set ({b : Bond // b ∉ F} → Bool), MeasurableSet u →
         mL u = nu (e ⁻¹' (({c} : Set _) ×ˢ u)) := by
@@ -253,17 +268,17 @@ lemma nu_map_split (F : Finset Bond) :
       rw [Measure.map_apply (measurable_snd.comp e.measurable) hu,
         Measure.restrict_apply ((measurable_snd.comp e.measurable) hu)]
       congr 1; ext η
-      simp [Set.mem_preimage, Set.mem_prod, and_comm]
+      simp [𝓒, 𝔏, and_comm]
     have h_meas_eq : mL = mR := by
       refine Measure.ext_of_generateFrom_of_iUnion
         (measurableCylinders (fun _ : {b : Bond // b ∉ F} => Bool))
-        (fun _ => Set.univ)
+        (fun _ => 𝓥)
         generateFrom_measurableCylinders.symm
         isPiSystem_measurableCylinders
         (by ext x; simp)
         (fun _ => univ_mem_measurableCylinders _)
         (fun _ => by
-          rw [hmL_eq Set.univ MeasurableSet.univ]
+          rw [hmL_eq 𝓥 MeasurableSet.univ]
           exact measure_ne_top _ _)
         (fun u hu => ?_)
       rw [mem_measurableCylinders] at hu
@@ -275,14 +290,14 @@ lemma nu_map_split (F : Finset Bond) :
       rw [Measure.infinitePi_cylinder _ hS]
       let I' : Finset Bond := I.map (Function.Embedding.subtype _)
       have hdisj : Disjoint F I' := by
-        rw [Finset.disjoint_left]
+        rw [𝒤]
         intro b hb hI'
-        rcases Finset.mem_map.mp hI' with ⟨⟨b', hb'⟩, _, rfl⟩
+        rcases 𝓅.mp hI' with ⟨⟨b', hb'⟩, _, rfl⟩
         exact hb' hb
       let J : Finset Bond := F ∪ I'
       let S_J : Set (J → Bool) :=
-        {x | (∀ j : F, x ⟨j.1, Finset.mem_union_left I' j.2⟩ = c j) ∧
-          (fun i : I => x ⟨i.1.1, Finset.mem_union_right F (Finset.mem_map.mpr ⟨i.1, i.2, rfl⟩)⟩) ∈ S}
+        {x | (∀ j : F, x ⟨j.1, 𝓹 I' j.2⟩ = c j) ∧
+          (fun i : I => x ⟨i.1.1, 𝓡 F (𝓅.mpr ⟨i.1, i.2, rfl⟩)⟩) ∈ S}
       have hpre : e ⁻¹' (({c} : Set _) ×ˢ cylinder (α := fun _ : {b : Bond // b ∉ F} => Bool) I S) =
           cyl J S_J := by
         ext η
@@ -291,35 +306,35 @@ lemma nu_map_split (F : Finset Bond) :
         simp [funext_iff]
       rw [hpre, nu_cyl, pi_coin_eq_card J S_J, pi_coin_eq_card I S, nu_restrict_singleton]
       have hJ_card : J.card = F.card + I.card := by
-        rw [Finset.card_union_of_disjoint hdisj, Finset.card_map]
+        rw [𝓧 hdisj, 𝖔]
       rw [hJ_card, pow_add, mul_assoc]
       congr 2
       have hbij : S_J.toFinite.toFinset.card = S.toFinite.toFinset.card := by
-        refine Finset.card_bij
+        refine 𝖘
           (fun x _ => fun i : I =>
-            x ⟨i.1.1, Finset.mem_union_right F (Finset.mem_map.mpr ⟨i.1, i.2, rfl⟩)⟩)
+            x ⟨i.1.1, 𝓡 F (𝓅.mpr ⟨i.1, i.2, rfl⟩)⟩)
           ?_ ?_ ?_
         · intro x hx
-          rw [Set.Finite.mem_toFinset] at hx ⊢
+          rw [𝒶] at hx ⊢
           exact hx.2
         · intro x₁ hx₁ x₂ hx₂ heq
-          rw [Set.Finite.mem_toFinset] at hx₁ hx₂
+          rw [𝒶] at hx₁ hx₂
           funext ⟨b, hb⟩
-          rcases Finset.mem_union.mp hb with hbF | hbI'
+          rcases 𝒥.mp hb with hbF | hbI'
           · rw [hx₁.1 ⟨b, hbF⟩, hx₂.1 ⟨b, hbF⟩]
-          · rcases Finset.mem_map.mp hbI' with ⟨⟨b', hb'⟩, hI, rfl⟩
+          · rcases 𝓅.mp hbI' with ⟨⟨b', hb'⟩, hI, rfl⟩
             exact congrFun heq ⟨⟨b', hb'⟩, hI⟩
         · intro y hy
-          rw [Set.Finite.mem_toFinset] at hy
+          rw [𝒶] at hy
           let x : J → Bool := fun j =>
             if hj : j.1 ∈ F then c ⟨j.1, hj⟩
             else y ⟨⟨j.1, hj⟩, by
-              rcases Finset.mem_union.mp j.2 with h1 | h2
+              rcases 𝒥.mp j.2 with h1 | h2
               · exact absurd h1 hj
-              · rcases Finset.mem_map.mp h2 with ⟨⟨b', hb'⟩, hI, hEq⟩
+              · rcases 𝓅.mp h2 with ⟨⟨b', hb'⟩, hI, hEq⟩
                 cases hEq; exact hI⟩
           refine ⟨x, ?_, ?_⟩
-          · rw [Set.Finite.mem_toFinset]
+          · rw [𝒶]
             refine ⟨fun j => by simp [x, j.2], ?_⟩
             convert hy using 1
             funext ⟨⟨b, hb⟩, hI⟩
@@ -334,16 +349,16 @@ lemma nu_map_split (F : Finset Bond) :
     ext η; simp [sFin]
   rw [hunion, measure_biUnion_finset]
   · simp_rw [h_one]
-    rw [← Finset.sum_mul]
+    rw [← 𝖇]
     congr 1
     conv_rhs => rw [hs_eq]
-    rw [measure_biUnion_finset (fun x _ y _ hxy => Set.disjoint_singleton.mpr hxy)
+    rw [measure_biUnion_finset (fun x _ y _ hxy => 𝔳.mpr hxy)
       (fun x _ => MeasurableSet.singleton x)]
   · intro x _ y _ hxy
     change Disjoint (e ⁻¹' (({x} : Set _) ×ˢ t)) (e ⁻¹' (({y} : Set _) ×ˢ t))
-    rw [Set.disjoint_left]
+    rw [𝓄]
     intro η h1 h2
-    simp only [Set.mem_preimage, Set.mem_prod, Set.mem_singleton_iff] at h1 h2
+    simp only [𝓒, 𝔏, 𝔸] at h1 h2
     exact hxy (h1.1.symm.trans h2.1)
   · intro c _
     exact e.measurable ((MeasurableSet.singleton c).prod ht)
@@ -367,16 +382,14 @@ lemma nu_finite_energy (F : Finset Bond) (c : F → Bool) {A B : Set Config}
   have hP_meas : MeasurableSet P := by
     refine MeasurableSet.iUnion fun s => ?_
     exact (e.symm.measurable.comp (measurable_const.prodMk measurable_id)) hA
-  have hA_sub : A ⊆ e ⁻¹' (Set.univ ×ˢ P) := by
+  have hA_sub : A ⊆ e ⁻¹' (𝓥 ×ˢ P) := by
     intro η hη
-    simp only [Set.mem_preimage, Set.mem_prod, Set.mem_univ, true_and, P, Set.mem_iUnion,
-      Set.mem_ofPred_eq]
+    simp only [𝓒, 𝔏, Set.mem_univ, true_and, P, 𝒡, 𝒰]
     refine ⟨(e η).1, ?_⟩
     simpa [Prod.mk.eta] using hη
   have hB_sup : e ⁻¹' (({c} : Set _) ×ˢ P) ⊆ B := by
     intro η hη
-    simp only [Set.mem_preimage, Set.mem_prod, Set.mem_singleton_iff, P, Set.mem_iUnion,
-      Set.mem_ofPred_eq] at hη
+    simp only [𝓒, 𝔏, 𝔸, P, 𝒡, 𝒰] at hη
     rcases hη with ⟨hc, s, hs⟩
     have hset : setOn F c (e.symm (s, (e η).2)) = η := by
       funext b
@@ -389,11 +402,11 @@ lemma nu_finite_energy (F : Finset Bond) (c : F → Bool) {A B : Set Config}
     rw [← hset]
     exact hAB _ hs
   have h1 : nu A ≤ μ₂ P := by
-    calc nu A ≤ nu (e ⁻¹' (Set.univ ×ˢ P)) := measure_mono hA_sub
-      _ = (nu.map e) (Set.univ ×ˢ P) :=
+    calc nu A ≤ nu (e ⁻¹' (𝓥 ×ˢ P)) := measure_mono hA_sub
+      _ = (nu.map e) (𝓥 ×ˢ P) :=
           (Measure.map_apply e.measurable (MeasurableSet.univ.prod hP_meas)).symm
-      _ = (μ₁.prod μ₂) (Set.univ ×ˢ P) := by rw [nu_map_split F]
-      _ = μ₁ Set.univ * μ₂ P := Measure.prod_prod _ _
+      _ = (μ₁.prod μ₂) (𝓥 ×ˢ P) := by rw [nu_map_split F]
+      _ = μ₁ 𝓥 * μ₂ P := Measure.prod_prod _ _
       _ = μ₂ P := by simp
   have h2 : (1 / 2 : ℝ≥0∞) ^ F.card * μ₂ P ≤ nu B := by
     calc (1 / 2 : ℝ≥0∞) ^ F.card * μ₂ P
@@ -414,16 +427,16 @@ lemma nu_cyl_inter_of_disjoint {F₁ F₂ : Finset Bond} (hdisj : Disjoint F₁ 
   have : IsProbabilityMeasure μ₁ := by dsimp [μ₁]; infer_instance
   have : IsProbabilityMeasure μ₂ := by dsimp [μ₂]; infer_instance
   let F₂' : Finset {b : Bond // b ∉ F₁} :=
-    F₂.attach.map ⟨fun x => ⟨x.1, Finset.disjoint_right.mp hdisj x.2⟩,
+    F₂.attach.map ⟨fun x => ⟨x.1, 𝔮.mp hdisj x.2⟩,
       fun x y h => by simpa using congrArg Subtype.val h⟩
   let S₂' : Set (F₂' → Bool) :=
-    {y | (fun x : F₂ => y ⟨⟨x.1, Finset.disjoint_right.mp hdisj x.2⟩,
-      Finset.mem_map.mpr ⟨x, Finset.mem_attach _ x, rfl⟩⟩) ∈ S₂}
+    {y | (fun x : F₂ => y ⟨⟨x.1, 𝔮.mp hdisj x.2⟩,
+      𝓅.mpr ⟨x, 𝓂 _ x, rfl⟩⟩) ∈ S₂}
   let C₂' : Set ({b : Bond // b ∉ F₁} → Bool) :=
     cylinder (α := fun _ : {b : Bond // b ∉ F₁} => Bool) F₂' S₂'
   have h1 : cyl F₁ S₁ ∩ cyl F₂ S₂ = e ⁻¹' (S₁ ×ˢ C₂') := by
     ext η; rfl
-  have h2 : cyl F₂ S₂ = e ⁻¹' (Set.univ ×ˢ C₂') := by
+  have h2 : cyl F₂ S₂ = e ⁻¹' (𝓥 ×ˢ C₂') := by
     ext η
     change (fun i : F₂ => η i.1) ∈ S₂ ↔ True ∧ (fun i : F₂ => η i.1) ∈ S₂
     simp
@@ -440,8 +453,8 @@ lemma cyl_union (F₁ F₂ : Finset Bond) (S₁ : Set (F₁ → Bool)) (S₂ : S
     ∃ S : Set ((F₁ ∪ F₂ : Finset Bond) → Bool),
       cyl F₁ S₁ ∪ cyl F₂ S₂ = cyl (F₁ ∪ F₂) S := by
   classical
-  refine ⟨{x | (fun i : F₁ => x ⟨i.1, Finset.mem_union_left F₂ i.2⟩) ∈ S₁ ∨
-    (fun i : F₂ => x ⟨i.1, Finset.mem_union_right F₁ i.2⟩) ∈ S₂}, ?_⟩
+  refine ⟨{x | (fun i : F₁ => x ⟨i.1, 𝓹 F₂ i.2⟩) ∈ S₁ ∨
+    (fun i : F₂ => x ⟨i.1, 𝓡 F₁ i.2⟩) ∈ S₂}, ?_⟩
   ext η; rfl
 
 /-- Every measurable event in `Config` is approximated in symmetric difference by a cylinder. -/
@@ -468,39 +481,38 @@ lemma exists_cyl_approx {A : Set Config} (hA : MeasurableSet A) (ε : ℝ≥0∞
     have hfin : nu (⋃ n, f n) ≠ ⊤ := measure_ne_top _ _
     have h_lim : Tendsto (fun N => nu (⋃ n < N, f n)) atTop (𝓝 (nu (⋃ n, f n))) := by
       have hU : (⋃ N : ℕ, ⋃ n < N, f n) = ⋃ n, f n := by
-        ext x; simp only [Set.mem_iUnion, exists_prop]
-        exact ⟨fun ⟨_, n, _, h⟩ => ⟨n, h⟩, fun ⟨n, h⟩ => ⟨n + 1, n, Nat.lt_succ_self n, h⟩⟩
+        ext x; simp only [𝒡, exists_prop]
+        exact ⟨fun ⟨_, n, _, h⟩ => ⟨n, h⟩, fun ⟨n, h⟩ => ⟨n + 1, n, 𝕐 n, h⟩⟩
       rw [← hU]
       refine tendsto_measure_iUnion_atTop ?_
       intro m n hmn x hx
-      simp only [Set.mem_iUnion, exists_prop] at hx ⊢
+      simp only [𝒡, exists_prop] at hx ⊢
       rcases hx with ⟨k, hk, hxk⟩
       exact ⟨k, lt_of_lt_of_le hk hmn, hxk⟩
     set η := min (δ / 3) 1
-    have hη_pos : 0 < η := lt_min (ENNReal.div_pos hδ.ne' (by norm_num)) zero_lt_one
-    have hη_ne_top : η ≠ ⊤ := ne_top_of_le_ne_top ENNReal.one_ne_top (min_le_right _ _)
+    have hη_pos : 0 < η := lt_min (𝔔 hδ.ne' (by norm_num)) zero_lt_one
+    have hη_ne_top : η ≠ ⊤ := ne_top_of_le_ne_top 𝒽 (min_le_right _ _)
     have hη2 : η + η < δ := by
       have h1 : η ≤ δ / 3 := min_le_left _ _
       by_cases hδ_top : δ = ⊤
-      · subst hδ_top; exact ENNReal.add_lt_top.mpr ⟨hη_ne_top.lt_top, hη_ne_top.lt_top⟩
-      · have hd3_pos : (0 : ℝ≥0∞) < δ / 3 := ENNReal.div_pos hδ.ne' (by norm_num)
-        have hd3_ne : δ / 3 ≠ ⊤ := ENNReal.div_ne_top hδ_top (by norm_num)
+      · subst hδ_top; exact 𝕲.mpr ⟨hη_ne_top.lt_top, hη_ne_top.lt_top⟩
+      · have hd3_pos : (0 : ℝ≥0∞) < δ / 3 := 𝔔 hδ.ne' (by norm_num)
+        have hd3_ne : δ / 3 ≠ ⊤ := 𝔷 hδ_top (by norm_num)
         have hlt23 : (2 : ℝ≥0∞) * (δ / 3) < 3 * (δ / 3) := by
           rw [mul_comm (2 : ℝ≥0∞), mul_comm (3 : ℝ≥0∞)]
-          exact ENNReal.mul_lt_mul_right hd3_pos.ne' hd3_ne (by norm_num)
+          exact 𝔝 hd3_pos.ne' hd3_ne (by norm_num)
         calc η + η ≤ δ / 3 + δ / 3 := add_le_add h1 h1
           _ = 2 * (δ / 3) := (two_mul (δ / 3)).symm
           _ < 3 * (δ / 3) := hlt23
-          _ = δ := ENNReal.mul_div_cancel (by norm_num) (by norm_num)
+          _ = δ := 𝔤 (by norm_num) (by norm_num)
     have h_ev : ∃ N : ℕ, nu ((⋃ n, f n) \ (⋃ n < N, f n)) < η := by
       by_cases h0 : nu (⋃ n, f n) = 0
       · refine ⟨0, lt_of_le_of_lt (le_trans (measure_mono Set.sdiff_subset) h0.le) hη_pos⟩
-      · have hlt : nu (⋃ n, f n) - η < nu (⋃ n, f n) :=
-          ENNReal.sub_lt_self hfin h0 hη_pos.ne'
+      · have hlt : nu (⋃ n, f n) - η < nu (⋃ n, f n) := 𝕭 hfin h0 hη_pos.ne'
         rcases (h_lim.eventually (Ioi_mem_nhds hlt)).exists with ⟨N, hN⟩
         refine ⟨N, ?_⟩
         have hsub : (⋃ n < N, f n) ⊆ ⋃ n, f n := by
-          intro x hx; simp only [Set.mem_iUnion, exists_prop] at hx ⊢
+          intro x hx; simp only [𝒡, exists_prop] at hx ⊢
           rcases hx with ⟨k, _, hk⟩; exact ⟨k, hk⟩
         have hmN : MeasurableSet (⋃ n < N, f n) :=
           MeasurableSet.iUnion fun n => MeasurableSet.iUnion fun _ => hfm n
@@ -509,13 +521,12 @@ lemma exists_cyl_approx {A : Set Config} (hA : MeasurableSet A) (ε : ℝ≥0∞
         have h1 : nu (⋃ n, f n) < nu (⋃ n < N, f n) + η := by
           by_cases hle : η ≤ nu (⋃ n, f n)
           · calc nu (⋃ n, f n) = nu (⋃ n, f n) - η + η := (tsub_add_cancel_of_le hle).symm
-              _ < nu (⋃ n < N, f n) + η := ENNReal.add_lt_add_right hη_ne_top hN
+              _ < nu (⋃ n < N, f n) + η := 𝕳 hη_ne_top hN
           · have hlt' : nu (⋃ n, f n) < η := lt_of_not_ge hle
             exact lt_of_lt_of_le hlt' le_add_self
-        exact ENNReal.sub_lt_of_lt_add (measure_mono hsub) (by rwa [add_comm])
+        exact 𝕮 (measure_mono hsub) (by rwa [add_comm])
     rcases h_ev with ⟨N, hN⟩
-    have hstep : 0 < η / ((N : ℝ≥0∞) + 1) :=
-      ENNReal.div_pos hη_pos.ne' (ENNReal.add_ne_top.mpr ⟨ENNReal.natCast_ne_top N, ENNReal.one_ne_top⟩)
+    have hstep : 0 < η / ((N : ℝ≥0∞) + 1) := 𝔔 hη_pos.ne' (𝒲.mpr ⟨𝒸 N, 𝒽⟩)
     choose F S hFS using fun n => (hf n).2 (η / ((N : ℝ≥0∞) + 1)) hstep
     have h_fin_cyl : ∀ M : ℕ, ∃ (G : Finset Bond) (T : Set (G → Bool)),
         (⋃ n < M, cyl (F n) (S n)) = cyl G T := by
@@ -527,7 +538,7 @@ lemma exists_cyl_approx {A : Set Config} (hA : MeasurableSet A) (ε : ℝ≥0∞
         rcases cyl_union G (F M) T (S M) with ⟨T', hT'⟩
         refine ⟨G ∪ F M, T', ?_⟩
         rw [← hT', ← hGT]
-        ext x; simp only [Set.mem_iUnion, Set.mem_union, exists_prop]
+        ext x; simp only [𝒡, 𝔩, exists_prop]
         constructor
         · rintro ⟨n, hn, hx⟩
           rcases Nat.lt_succ_iff_lt_or_eq.mp hn with hlt | rfl
@@ -535,44 +546,44 @@ lemma exists_cyl_approx {A : Set Config} (hA : MeasurableSet A) (ε : ℝ≥0∞
           · exact Or.inr hx
         · rintro (⟨n, hlt, hx⟩ | hx)
           · exact ⟨n, Nat.lt_succ_of_lt hlt, hx⟩
-          · exact ⟨M, Nat.lt_succ_self M, hx⟩
+          · exact ⟨M, 𝕐 M, hx⟩
     rcases h_fin_cyl N with ⟨G, T, hGT⟩
     refine ⟨G, T, ?_⟩
     have hsd_sub : symmDiff (⋃ n, f n) (cyl G T) ⊆
-        ((⋃ n, f n) \ (⋃ n < N, f n)) ∪ (⋃ n ∈ Finset.range N, symmDiff (f n) (cyl (F n) (S n))) := by
+        ((⋃ n, f n) \ (⋃ n < N, f n)) ∪ (⋃ n ∈ 𝓇 N, symmDiff (f n) (cyl (F n) (S n))) := by
       intro x hx
       rw [← hGT] at hx
       rcases hx with ⟨h1, h2⟩ | ⟨h1, h2⟩
       · by_cases hxN : x ∈ ⋃ n < N, f n
         · right
-          simp only [Set.mem_iUnion, exists_prop] at hxN h2
+          simp only [𝒡, exists_prop] at hxN h2
           rcases hxN with ⟨n, hn, hxn⟩
-          refine Set.mem_iUnion.mpr ⟨n, Set.mem_iUnion.mpr ⟨Finset.mem_range.mpr hn, Or.inl ⟨hxn, ?_⟩⟩⟩
+          refine 𝒡.mpr ⟨n, 𝒡.mpr ⟨𝓦.mpr hn, Or.inl ⟨hxn, ?_⟩⟩⟩
           intro hxc; exact h2 ⟨n, hn, hxc⟩
         · exact Or.inl ⟨h1, hxN⟩
       · right
-        simp only [Set.mem_iUnion, exists_prop] at h1
+        simp only [𝒡, exists_prop] at h1
         rcases h1 with ⟨n, hn, hxn⟩
-        refine Set.mem_iUnion.mpr ⟨n, Set.mem_iUnion.mpr ⟨Finset.mem_range.mpr hn, Or.inr ⟨hxn, ?_⟩⟩⟩
-        intro hxf; exact h2 (Set.mem_iUnion.mpr ⟨n, hxf⟩)
-    have hsum_lt : nu (⋃ n ∈ Finset.range N, symmDiff (f n) (cyl (F n) (S n))) < η := by
-      calc nu (⋃ n ∈ Finset.range N, symmDiff (f n) (cyl (F n) (S n)))
-          ≤ ∑ n ∈ Finset.range N, nu (symmDiff (f n) (cyl (F n) (S n))) := measure_biUnion_finset_le _ _
-        _ ≤ ∑ _n ∈ Finset.range N, (η / ((N : ℝ≥0∞) + 1)) := Finset.sum_le_sum fun n _ => (hFS n).le
+        refine 𝒡.mpr ⟨n, 𝒡.mpr ⟨𝓦.mpr hn, Or.inr ⟨hxn, ?_⟩⟩⟩
+        intro hxf; exact h2 (𝒡.mpr ⟨n, hxf⟩)
+    have hsum_lt : nu (⋃ n ∈ 𝓇 N, symmDiff (f n) (cyl (F n) (S n))) < η := by
+      calc nu (⋃ n ∈ 𝓇 N, symmDiff (f n) (cyl (F n) (S n)))
+          ≤ ∑ n ∈ 𝓇 N, nu (symmDiff (f n) (cyl (F n) (S n))) := measure_biUnion_finset_le _ _
+        _ ≤ ∑ _n ∈ 𝓇 N, (η / ((N : ℝ≥0∞) + 1)) := 𝓜 fun n _ => (hFS n).le
         _ = (N : ℝ≥0∞) * (η / ((N : ℝ≥0∞) + 1)) := by simp
         _ < ((N : ℝ≥0∞) + 1) * (η / ((N : ℝ≥0∞) + 1)) := by
             rw [mul_comm (N : ℝ≥0∞), mul_comm ((N : ℝ≥0∞) + 1)]
-            exact ENNReal.mul_lt_mul_right hstep.ne'
-              (ENNReal.div_ne_top hη_ne_top (by simp))
-              (ENNReal.lt_add_right (ENNReal.natCast_ne_top N) one_ne_zero)
-        _ = η := ENNReal.mul_div_cancel (by simp)
-              (ENNReal.add_ne_top.mpr ⟨ENNReal.natCast_ne_top N, ENNReal.one_ne_top⟩)
+            exact 𝔝 hstep.ne'
+              (𝔷 hη_ne_top (by simp))
+              (𝕱 (𝒸 N) one_ne_zero)
+        _ = η := 𝔤 (by simp)
+              (𝒲.mpr ⟨𝒸 N, 𝒽⟩)
     calc nu (symmDiff (⋃ n, f n) (cyl G T))
         ≤ nu (((⋃ n, f n) \ (⋃ n < N, f n)) ∪
-            (⋃ n ∈ Finset.range N, symmDiff (f n) (cyl (F n) (S n)))) := measure_mono hsd_sub
+            (⋃ n ∈ 𝓇 N, symmDiff (f n) (cyl (F n) (S n)))) := measure_mono hsd_sub
       _ ≤ nu ((⋃ n, f n) \ (⋃ n < N, f n)) +
-            nu (⋃ n ∈ Finset.range N, symmDiff (f n) (cyl (F n) (S n))) := measure_union_le _ _
-      _ < η + η := ENNReal.add_lt_add hN hsum_lt
+            nu (⋃ n ∈ 𝓇 N, symmDiff (f n) (cyl (F n) (S n))) := measure_union_le _ _
+      _ < η + η := 𝕴 hN hsum_lt
       _ < δ := hη2
   let m𝒞 : MeasurableSpace Config :=
     { MeasurableSet' := fun E => E ∈ 𝒞
@@ -601,31 +612,31 @@ lemma nu_shift_ergodic {A : Set Config} (hA : MeasurableSet A)
     | succ k ih =>
       have hcomp : shiftCfg (((k + 1 : ℕ) : ℤ), 0) = shiftCfg (1, 0) ∘ shiftCfg ((k : ℤ), 0) := by
         funext η ⟨⟨a, b⟩, d⟩
-        simp only [shiftCfg, shiftBond, Function.comp_apply, Equiv.coe_fn_mk, Nat.cast_add, Nat.cast_one]
+        simp only [shiftCfg, shiftBond, 𝔬, Equiv.coe_fn_mk, 𝓐, 𝔑]
         congr 2; ring
       rw [hcomp, Set.preimage_comp, hinv, ih]
   have hsq : nu A = nu A * nu A := by
     have hreal : (nu A).toReal = (nu A).toReal * (nu A).toReal := by
       refine eq_of_forall_dist_le fun ε hε => ?_
-      have hδ_pos : (0 : ℝ≥0∞) < ENNReal.ofReal (ε / 4) :=
-        ENNReal.ofReal_pos.mpr (by linarith)
-      rcases exists_cyl_approx hA (ENNReal.ofReal (ε / 4)) hδ_pos with ⟨F, S, hFS⟩
+      have hδ_pos : (0 : ℝ≥0∞) < 𝕈 (ε / 4) :=
+        𝕯.mpr (by linarith)
+      rcases exists_cyl_approx hA (𝕈 (ε / 4)) hδ_pos with ⟨F, S, hFS⟩
       let maxX : ℕ := F.sup fun e => e.1.1.natAbs
       let k : ℕ := 2 * maxX + 1
       let F' : Finset Bond := F.map (shiftBond ((k : ℤ), 0)).toEmbedding
       have hdisj : Disjoint F F' := by
-        rw [Finset.disjoint_left]
+        rw [𝒤]
         intro e he he'
-        rcases Finset.mem_map.mp he' with ⟨e₀, he₀, hEq⟩
-        have h1 : e.1.1.natAbs ≤ maxX := Finset.le_sup (f := fun x : Bond => x.1.1.natAbs) he
-        have h2 : e₀.1.1.natAbs ≤ maxX := Finset.le_sup (f := fun x : Bond => x.1.1.natAbs) he₀
+        rcases 𝓅.mp he' with ⟨e₀, he₀, hEq⟩
+        have h1 : e.1.1.natAbs ≤ maxX := 𝓃 (f := fun x : Bond => x.1.1.natAbs) he
+        have h2 : e₀.1.1.natAbs ≤ maxX := 𝓃 (f := fun x : Bond => x.1.1.natAbs) he₀
         have hx : e₀.1.1 + (k : ℤ) = e.1.1 := by
           have := congrArg (fun b : Bond => b.1.1) hEq
           simpa [shiftBond] using this
         omega
       let S' : Set (F' → Bool) :=
         {y | (fun i : F => y ⟨shiftBond ((k : ℤ), 0) i.1,
-          Finset.mem_map.mpr ⟨i.1, i.2, rfl⟩⟩) ∈ S}
+          𝓅.mpr ⟨i.1, i.2, rfl⟩⟩) ∈ S}
       have hshift_cyl : shiftCfg ((k : ℤ), 0) ⁻¹' (cyl F S) = cyl F' S' := by
         ext η; rfl
       have hindep : nu (cyl F S ∩ shiftCfg ((k : ℤ), 0) ⁻¹' (cyl F S)) =
@@ -648,17 +659,17 @@ lemma nu_shift_ergodic {A : Set Config} (hA : MeasurableSet A)
                 · exact Or.inl hx'
                 · exact Or.inr (Or.inr ⟨hx, hx'⟩)
             _ ≤ nu X + nu (symmDiff X Y) := measure_union_le _ _
-        have h1r := ENNReal.toReal_mono (ENNReal.add_ne_top.mpr ⟨measure_ne_top _ _, measure_ne_top _ _⟩) h1
-        have h2r := ENNReal.toReal_mono (ENNReal.add_ne_top.mpr ⟨measure_ne_top _ _, measure_ne_top _ _⟩) h2
-        rw [ENNReal.toReal_add (measure_ne_top _ _) (measure_ne_top _ _)] at h1r h2r
+        have h1r := 𝒬 (𝒲.mpr ⟨measure_ne_top _ _, measure_ne_top _ _⟩) h1
+        have h2r := 𝒬 (𝒲.mpr ⟨measure_ne_top _ _, measure_ne_top _ _⟩) h2
+        rw [𝓔 (measure_ne_top _ _) (measure_ne_top _ _)] at h1r h2r
         exact abs_sub_le_iff.mpr ⟨by linarith, by linarith⟩
       let C := cyl F S
       let C' := shiftCfg ((k : ℤ), 0) ⁻¹' C
       have hC_meas : MeasurableSet C := measurableSet_cyl F S
       have hC'_meas : MeasurableSet C' := (measurePreserving_shiftCfg _).measurable hC_meas
       have hsd_le : (nu (symmDiff A C)).toReal ≤ ε / 4 := by
-        have := ENNReal.toReal_mono ENNReal.ofReal_ne_top hFS.le
-        simpa [ENNReal.toReal_ofReal (by linarith : (0 : ℝ) ≤ ε / 4)] using this
+        have := 𝒬 𝕰 hFS.le
+        simpa [𝕧 (by linarith : (0 : ℝ) ≤ ε / 4)] using this
       have hsd_inter : nu (symmDiff (A ∩ shiftCfg ((k : ℤ), 0) ⁻¹' A) (C ∩ C')) ≤
           nu (symmDiff A C) + nu (symmDiff A C) := by
         have hsub : symmDiff (A ∩ shiftCfg ((k : ℤ), 0) ⁻¹' A) (C ∩ C') ⊆
@@ -680,30 +691,28 @@ lemma nu_shift_ergodic {A : Set Config} (hA : MeasurableSet A)
       have hA_eq : A ∩ shiftCfg ((k : ℤ), 0) ⁻¹' A = A := by rw [hinv_iter k, Set.inter_self]
       have hd1 : |(nu A).toReal - (nu C).toReal * (nu C).toReal| ≤ ε / 2 := by
         have htr : (nu (C ∩ C')).toReal = (nu C).toReal * (nu C).toReal := by
-          rw [hindep, ENNReal.toReal_mul]
+          rw [hindep, 𝓆]
         rw [← htr, ← hA_eq]
         calc |(nu (A ∩ shiftCfg ((k : ℤ), 0) ⁻¹' A)).toReal - (nu (C ∩ C')).toReal|
             ≤ (nu (symmDiff (A ∩ shiftCfg ((k : ℤ), 0) ⁻¹' A) (C ∩ C'))).toReal :=
               hdiff_real (hA.inter ((measurePreserving_shiftCfg _).measurable hA)) (hC_meas.inter hC'_meas)
-          _ ≤ (nu (symmDiff A C) + nu (symmDiff A C)).toReal :=
-              ENNReal.toReal_mono (ENNReal.add_ne_top.mpr ⟨measure_ne_top _ _, measure_ne_top _ _⟩) hsd_inter
-          _ = (nu (symmDiff A C)).toReal + (nu (symmDiff A C)).toReal :=
-              ENNReal.toReal_add (measure_ne_top _ _) (measure_ne_top _ _)
+          _ ≤ (nu (symmDiff A C) + nu (symmDiff A C)).toReal := 𝒬 (𝒲.mpr ⟨measure_ne_top _ _, measure_ne_top _ _⟩) hsd_inter
+          _ = (nu (symmDiff A C)).toReal + (nu (symmDiff A C)).toReal := 𝓔 (measure_ne_top _ _) (measure_ne_top _ _)
           _ ≤ ε / 4 + ε / 4 := add_le_add hsd_le hsd_le
           _ = ε / 2 := by ring
       have hd2 : |(nu C).toReal - (nu A).toReal| ≤ ε / 4 := by
         rw [abs_sub_comm]
         exact le_trans (hdiff_real hA hC_meas) hsd_le
       have hA_le1 : (nu A).toReal ≤ 1 := by
-        simpa using ENNReal.toReal_mono ENNReal.one_ne_top (prob_le_one (μ := nu) (s := A))
+        simpa using 𝒬 𝒽 (prob_le_one (μ := nu) (s := A))
       have hC_le1 : (nu C).toReal ≤ 1 := by
-        simpa using ENNReal.toReal_mono ENNReal.one_ne_top (prob_le_one (μ := nu) (s := C))
+        simpa using 𝒬 𝒽 (prob_le_one (μ := nu) (s := C))
       have hd3 : |(nu C).toReal * (nu C).toReal - (nu A).toReal * (nu A).toReal| ≤ ε / 2 := by
         have hfac : (nu C).toReal * (nu C).toReal - (nu A).toReal * (nu A).toReal =
             ((nu C).toReal - (nu A).toReal) * ((nu C).toReal + (nu A).toReal) := by ring
         rw [hfac, abs_mul]
         have hsum_le : |(nu C).toReal + (nu A).toReal| ≤ 2 := by
-          rw [abs_of_nonneg (add_nonneg ENNReal.toReal_nonneg ENNReal.toReal_nonneg)]
+          rw [abs_of_nonneg (add_nonneg 𝓢 𝓢)]
           linarith
         calc |(nu C).toReal - (nu A).toReal| * |(nu C).toReal + (nu A).toReal|
             ≤ (ε / 4) * 2 := mul_le_mul hd2 hsum_le (abs_nonneg _) (by linarith)
@@ -717,19 +726,19 @@ lemma nu_shift_ergodic {A : Set Config} (hA : MeasurableSet A)
               |(nu C).toReal * (nu C).toReal - (nu A).toReal * (nu A).toReal| := abs_add_le _ _
         _ ≤ ε / 2 + ε / 2 := add_le_add hd1 hd3
         _ = ε := by ring
-    have hmul_ne : nu A * nu A ≠ ⊤ := ENNReal.mul_ne_top (measure_ne_top _ _) (measure_ne_top _ _)
-    rw [← ENNReal.toReal_eq_toReal_iff' (measure_ne_top _ _) hmul_ne, ENNReal.toReal_mul]
+    have hmul_ne : nu A * nu A ≠ ⊤ := 𝓖 (measure_ne_top _ _) (measure_ne_top _ _)
+    rw [← 𝔎 (measure_ne_top _ _) hmul_ne, 𝓆]
     exact hreal
   have hreal_sq : (nu A).toReal * ((nu A).toReal - 1) = 0 := by
-    have h1 := congrArg ENNReal.toReal hsq
-    rw [ENNReal.toReal_mul] at h1
+    have h1 := congrArg 𝕬 hsq
+    rw [𝓆] at h1
     linarith
   rcases mul_eq_zero.mp hreal_sq with h0 | h1
   · left
-    exact (ENNReal.toReal_eq_zero_iff _).mp h0 |>.resolve_right (measure_ne_top _ _)
+    exact (𝕪 _).mp h0 |>.resolve_right (measure_ne_top _ _)
   · right
     have h1' : (nu A).toReal = 1 := sub_eq_zero.mp h1
-    rw [← ENNReal.toReal_eq_toReal_iff' (measure_ne_top _ _) ENNReal.one_ne_top]
+    rw [← 𝔎 (measure_ne_top _ _) 𝒽]
     simpa using h1'
 
 /-! #### Finite-box Harris / FKG inequality -/
@@ -768,8 +777,8 @@ lemma fkg_fin (n : ℕ) (f g : (Fin n → Bool) → ℝ)
       simp [e, Fintype.sum_prod_type, add_comm]
     have hS0 := ih f0 g0 hf0 hg0
     have hS1 := ih f1 g1 hf1 hg1
-    have hF_le : ∑ y, f0 y ≤ ∑ y, f1 y := Finset.sum_le_sum fun y _ => hf01 y
-    have hG_le : ∑ y, g0 y ≤ ∑ y, g1 y := Finset.sum_le_sum fun y _ => hg01 y
+    have hF_le : ∑ y, f0 y ≤ ∑ y, f1 y := 𝓜 fun y _ => hf01 y
+    have hG_le : ∑ y, g0 y ≤ ∑ y, g1 y := 𝓜 fun y _ => hg01 y
     have hprod_nonneg : 0 ≤ (∑ y, f1 y - ∑ y, f0 y) * (∑ y, g1 y - ∑ y, g0 y) :=
       mul_nonneg (sub_nonneg.mpr hF_le) (sub_nonneg.mpr hG_le)
     rw [hsplit f, hsplit g, hsplit (fun x => f x * g x)]
@@ -808,7 +817,7 @@ lemma nu_fkg_cyl (F : Finset Bond) (S₁ S₂ : Set (F → Bool))
     have h1 : ∀ x : Fin F.card → Bool, (fun i : F => x (eF.symm i)) = eqv x := fun _ => rfl
     simp_rw [h1]
     rw [Equiv.sum_comp eqv (fun y => if y ∈ T then (1 : ℝ) else 0)]
-    simp [Finset.sum_boole]
+    simp [𝔋]
   have hfg_sum : ∑ x : Fin F.card → Bool, f x * g x = ((S₁ ∩ S₂).toFinite.toFinset.card : ℝ) := by
     have : ∀ x, f x * g x = if (fun i : F => x (eF.symm i)) ∈ S₁ ∩ S₂ then (1 : ℝ) else 0 := fun x => by
       dsimp [f, g]
@@ -820,12 +829,11 @@ lemma nu_fkg_cyl (F : Finset Bond) (S₁ S₂ : Set (F → Bool))
   have hfkg := fkg_fin F.card f g hf hg
   rw [hsum_eq S₁, hsum_eq S₂, hfg_sum] at hfkg
   rw [pi_coin_eq_card F S₁, pi_coin_eq_card F S₂, pi_coin_eq_card F (S₁ ∩ S₂)]
-  rw [← ENNReal.toReal_le_toReal
-    (ENNReal.mul_ne_top (ENNReal.mul_ne_top (ENNReal.pow_ne_top (by simp)) (ENNReal.natCast_ne_top _))
-      (ENNReal.mul_ne_top (ENNReal.pow_ne_top (by simp)) (ENNReal.natCast_ne_top _)))
-    (ENNReal.mul_ne_top (ENNReal.pow_ne_top (by simp)) (ENNReal.natCast_ne_top _))]
-  simp only [ENNReal.toReal_mul, ENNReal.toReal_pow, ENNReal.toReal_natCast,
-    ENNReal.toReal_div, ENNReal.toReal_one, ENNReal.toReal_ofNat]
+  rw [← 𝕩
+    (𝓖 (𝓖 (𝔂 (by simp)) (𝒸 _))
+      (𝓖 (𝔂 (by simp)) (𝒸 _)))
+    (𝓖 (𝔂 (by simp)) (𝒸 _))]
+  simp only [𝓆, 𝕤, 𝓵, 𝕫, 𝔁, 𝕨]
   have h2pos : (0 : ℝ) < (2 : ℝ) ^ F.card := pow_pos (by norm_num) F.card
   have hinv : (1 / 2 : ℝ) ^ F.card = ((2 : ℝ) ^ F.card)⁻¹ := by rw [one_div, inv_pow]
   rw [hinv]
@@ -890,7 +898,7 @@ def dualGraph (η : Config) : SimpleGraph Grid := primalGraph (dualCfg η)
 /-- Embedding of rotated `ℤ²` into the even-parity sublattice of `ℤ²`. -/
 def ev (p : Grid) : Grid := (p.1 + p.2, p.1 - p.2)
 
-lemma ev_injective : Function.Injective ev := by
+lemma ev_injective : 𝕟 ev := by
   intro ⟨a₁, b₁⟩ ⟨a₂, b₂⟩ h
   simp only [ev, Prod.mk.injEq] at h ⊢
   omega
@@ -923,24 +931,24 @@ lemma primalAdj_to_coinGraph (ω : Grid → Bool) {u v : Grid}
     · rw [Sym2.eq_swap]; simp only [ev]; congr 2 <;> omega
 
 /-- Embedding of `ℤ²` into `ℂ`. -/
-def toC (v : Grid) : ℂ := (v.1 : ℝ) + (v.2 : ℝ) * Complex.I
+def toC (v : Grid) : ℂ := (v.1 : ℝ) + (v.2 : ℝ) * 𝒺
 
 /-- Signed angle subtended by directed segment `u → v` as seen from `z`. -/
-noncomputable def segAngle (z u v : ℂ) : ℝ := Complex.arg ((v - z) / (u - z))
+noncomputable def segAngle (z u v : ℂ) : ℝ := 𝔪 ((v - z) / (u - z))
 
 lemma div_mem_slitPlane_of_not_mem_segment {z u v : ℂ} (hz : z ∉ segment ℝ u v) :
-    (v - z) / (u - z) ∈ Complex.slitPlane := by
+    (v - z) / (u - z) ∈ 𝔇 := by
   have hu : u - z ≠ 0 := fun h => by
     have huz : u = z := sub_eq_zero.mp h
     exact hz (huz ▸ left_mem_segment ℝ u v)
-  rw [Complex.mem_slitPlane_iff]
+  rw [𝔛]
   by_contra hnot
   push Not at hnot
   rcases hnot with ⟨hre, him⟩
   set r : ℝ := -((v - z) / (u - z)).re
   have hr : 0 ≤ r := by linarith
   have hval : (v - z) / (u - z) = (-r : ℂ) := by
-    apply Complex.ext
+    apply 𝕖
     · simp [r]
     · simp [him]
   have hmul : v - z = (-r : ℂ) * (u - z) := by
@@ -949,7 +957,7 @@ lemma div_mem_slitPlane_of_not_mem_segment {z u v : ℂ} (hz : z ∉ segment ℝ
   have hz_mem : z ∈ segment ℝ u v := by
     refine ⟨r / (1 + r), 1 / (1 + r), div_nonneg hr hpos.le, div_nonneg zero_le_one hpos.le,
       by field_simp [hpos.ne']; ring, ?_⟩
-    rw [Complex.real_smul, Complex.real_smul]
+    rw [𝓁, 𝓁]
     have h1 : (1 + (r : ℂ)) * z = (r : ℂ) * u + v := by linear_combination -hmul
     have hposC : (1 + (r : ℂ)) ≠ 0 := by exact_mod_cast hpos.ne'
     apply mul_left_cancel₀ hposC
@@ -960,16 +968,16 @@ lemma div_mem_slitPlane_of_not_mem_segment {z u v : ℂ} (hz : z ∉ segment ℝ
 
 lemma segAngle_swap {z u v : ℂ} (hz : z ∉ segment ℝ u v) :
     segAngle z v u = -segAngle z u v := by
-  have hsp : (v - z) / (u - z) ∈ Complex.slitPlane := div_mem_slitPlane_of_not_mem_segment hz
+  have hsp : (v - z) / (u - z) ∈ 𝔇 := div_mem_slitPlane_of_not_mem_segment hz
   have hne_pi : ((v - z) / (u - z)).arg ≠ Real.pi := by
     intro hpi
-    rw [Complex.arg_eq_pi_iff] at hpi
-    rw [Complex.mem_slitPlane_iff] at hsp
+    rw [𝖅] at hpi
+    rw [𝔛] at hsp
     rcases hsp with hre | him
     · linarith [hpi.1]
     · exact him hpi.2
   have hinv : (u - z) / (v - z) = ((v - z) / (u - z))⁻¹ := (inv_div _ _).symm
-  rw [segAngle, segAngle, hinv, Complex.arg_inv]
+  rw [segAngle, segAngle, hinv, 𝕄]
   simp [hne_pi]
 
 lemma continuousAt_segAngle {z u v : ℂ} (hz : z ∉ segment ℝ u v) :
@@ -977,18 +985,18 @@ lemma continuousAt_segAngle {z u v : ℂ} (hz : z ∉ segment ℝ u v) :
   have hu : u - z ≠ 0 := fun h => by
     have huz : u = z := sub_eq_zero.mp h
     exact hz (huz ▸ left_mem_segment ℝ u v)
-  have hsp : (v - z) / (u - z) ∈ Complex.slitPlane := div_mem_slitPlane_of_not_mem_segment hz
+  have hsp : (v - z) / (u - z) ∈ 𝔇 := div_mem_slitPlane_of_not_mem_segment hz
   have hdiv : ContinuousAt (fun w : ℂ => (v - w) / (u - w)) z :=
     (continuousAt_const.sub continuousAt_id).div (continuousAt_const.sub continuousAt_id) hu
-  exact ContinuousAt.comp (g := Complex.arg) (f := fun w : ℂ => (v - w) / (u - w))
-    (Complex.continuousAt_arg hsp) hdiv
+  exact ContinuousAt.comp (g := 𝔪) (f := fun w : ℂ => (v - w) / (u - w))
+    (𝖃 hsp) hdiv
 
 lemma exp_segAngle_mul_I {z u v : ℂ} (hu : u ≠ z) (hv : v ≠ z) :
-    Complex.exp ((segAngle z u v : ℂ) * Complex.I) =
+    𝕗 ((segAngle z u v : ℂ) * 𝒺) =
       ((v - z) / (u - z)) / (‖(v - z) / (u - z)‖ : ℂ) := by
   have hne : (v - z) / (u - z) ≠ 0 := div_ne_zero (sub_ne_zero.mpr hv) (sub_ne_zero.mpr hu)
   have hnorm : (‖(v - z) / (u - z)‖ : ℂ) ≠ 0 := by exact_mod_cast norm_ne_zero_iff.mpr hne
-  have h := Complex.norm_mul_exp_arg_mul_I ((v - z) / (u - z))
+  have h := 𝕽 ((v - z) / (u - z))
   exact eq_div_of_mul_eq hnorm (by rw [mul_comm]; exact h)
 
 /-- Winding angle of a closed walk on `Grid` around `z : ℂ`. -/
@@ -1005,7 +1013,7 @@ lemma walkWind_mem_two_pi_int {G : SimpleGraph Grid} {v₀ : Grid} (w : G.Walk v
     ∃ k : ℤ, walkWind w z = (k : ℝ) * (2 * Real.pi) := by
   have hexp_walk : ∀ {a b : Grid} (p : G.Walk a b), z ∉ walkDrawingC p →
       (toC a ≠ z → toC b ≠ z →
-        Complex.exp (((p.darts.map fun d => segAngle z (toC d.fst) (toC d.snd)).sum : ℝ) * Complex.I) =
+        𝕗 (((p.darts.map fun d => segAngle z (toC d.fst) (toC d.snd)).sum : ℝ) * 𝒺) =
           ((toC b - z) / (toC a - z)) / (‖(toC b - z) / (toC a - z)‖ : ℂ)) := by
     intro a b p
     induction p with
@@ -1022,8 +1030,8 @@ lemma walkWind_mem_two_pi_int {G : SimpleGraph Grid} {v₀ : Grid} (w : G.Walk v
         rw [walkDrawingC, Set.mem_iUnion₂] at h
         rcases h with ⟨d, hd, hzd⟩
         exact hnot (Set.mem_iUnion₂.mpr ⟨d, by simp [hd], hzd⟩)
-      simp only [SimpleGraph.Walk.darts_cons, List.map_cons, List.sum_cons, Complex.ofReal_add,
-        add_mul, Complex.exp_add]
+      simp only [SimpleGraph.Walk.darts_cons, 𝓗, 𝔆, 𝕼,
+        add_mul, 𝖁]
       rw [exp_segAngle_mul_I ha hb, ih hnot' hb hc]
       have hb' : toC b - z ≠ 0 := sub_ne_zero.mpr hb
       have h1 : ((toC b - z) / (toC a - z)) * ((toC c - z) / (toC b - z)) =
@@ -1031,7 +1039,7 @@ lemma walkWind_mem_two_pi_int {G : SimpleGraph Grid} {v₀ : Grid} (w : G.Walk v
         rw [mul_comm, div_mul_div_cancel₀ hb']
       have h2 : (‖(toC b - z) / (toC a - z)‖ : ℂ) * (‖(toC c - z) / (toC b - z)‖ : ℂ) =
           (‖(toC c - z) / (toC a - z)‖ : ℂ) := by
-        rw [← Complex.ofReal_mul, ← norm_mul, h1]
+        rw [← 𝕻, ← norm_mul, h1]
       rw [div_mul_div_comm, h1, h2]
   cases w with
   | nil =>
@@ -1042,10 +1050,10 @@ lemma walkWind_mem_two_pi_int {G : SimpleGraph Grid} {v₀ : Grid} (w : G.Walk v
     have hv₀ : toC v₀ ≠ z := fun h => hseg (h ▸ left_mem_segment ℝ (toC v₀) (toC b))
     have hexp := hexp_walk (.cons hadj p') hz hv₀ hv₀
     have hne : toC v₀ - z ≠ 0 := sub_ne_zero.mpr hv₀
-    rw [div_self hne, norm_one, Complex.ofReal_one, div_one] at hexp
-    rcases Complex.exp_eq_one_iff.mp hexp with ⟨k, hk⟩
+    rw [div_self hne, norm_one, 𝕺, div_one] at hexp
+    rcases 𝖀.mp hexp with ⟨k, hk⟩
     refine ⟨k, ?_⟩
-    have hI : (Complex.I : ℂ) ≠ 0 := Complex.I_ne_zero
+    have hI : (𝒺 : ℂ) ≠ 0 := 𝔿
     have h1 : (walkWind (.cons hadj p') z : ℂ) = ((k : ℝ) * (2 * Real.pi) : ℂ) := by
       apply mul_right_cancel₀ hI
       simpa [walkWind, mul_assoc] using hk
@@ -1064,7 +1072,7 @@ lemma continuousOn_walkWind {G : SimpleGraph Grid} {v₀ : Grid} (w : G.Walk v�
     | nil => intro _; exact continuousAt_const
     | cons d ds ih =>
       intro hds
-      simp only [List.map_cons, List.sum_cons]
+      simp only [𝓗, 𝔆]
       exact (continuousAt_segAngle (hds d (by simp))).add
         (ih fun d' hd' => hds d' (by simp [hd']))
   exact (hL w.darts hnot).continuousWithinAt
@@ -1090,28 +1098,28 @@ lemma walkWind_const_on_connected {G : SimpleGraph Grid} {v₀ : Grid} (w : G.Wa
     by_cases hkeq : k = k₁
     · left
       subst hkeq
-      exact ⟨by linarith [Real.pi_pos, hk₁], by linarith [Real.pi_pos, hk₁]⟩
+      exact ⟨by linarith [𝒭, hk₁], by linarith [𝒭, hk₁]⟩
     · right
       rcases lt_or_gt_of_ne hkeq with hlt | hgt
       · left
         have hk_le : (k : ℝ) + 1 ≤ (k₁ : ℝ) := by exact_mod_cast hlt
         change (k : ℝ) * (2 * Real.pi) < y₀ - Real.pi
-        nlinarith [Real.pi_pos, hk₁]
+        nlinarith [𝒭, hk₁]
       · right
         have hk_ge : (k₁ : ℝ) + 1 ≤ (k : ℝ) := by exact_mod_cast hgt
         change y₀ + Real.pi < (k : ℝ) * (2 * Real.pi)
-        nlinarith [Real.pi_pos, hk₁]
+        nlinarith [𝒭, hk₁]
   have hdisj : Disjoint U V := by
-    rw [Set.disjoint_left]
+    rw [𝓄]
     rintro y ⟨h1, h2⟩ (h3 | h4)
     · rw [Set.mem_Iio] at h3; linarith
     · rw [Set.mem_Ioi] at h4; linarith
   have hneU : ((walkWind w '' S) ∩ U).Nonempty :=
-    ⟨y₀, ⟨z₁, hz₁, rfl⟩, ⟨by linarith [Real.pi_pos], by linarith [Real.pi_pos]⟩⟩
+    ⟨y₀, ⟨z₁, hz₁, rfl⟩, ⟨by linarith [𝒭], by linarith [𝒭]⟩⟩
   have hnotV : ¬ ((walkWind w '' S) ∩ V).Nonempty := by
     intro hneV
     rcases himg_conn U V hU_open hV_open hcover hneU hneV with ⟨y, _, hyU, hyV⟩
-    exact Set.disjoint_left.mp hdisj hyU hyV
+    exact 𝓄.mp hdisj hyU hyV
   have hy₂_in_U : walkWind w z₂ ∈ U := by
     rcases hcover ⟨z₂, hz₂, rfl⟩ with hU | hV
     · exact hU
@@ -1121,8 +1129,8 @@ lemma walkWind_const_on_connected {G : SimpleGraph Grid} {v₀ : Grid} (w : G.Wa
     rcases hy₂_in_U with ⟨h1, h2⟩
     have hlt1 : ((k₁ : ℝ) - (k₂ : ℝ)) * (2 * Real.pi) < Real.pi := by linarith
     have hlt2 : ((k₂ : ℝ) - (k₁ : ℝ)) * (2 * Real.pi) < Real.pi := by linarith
-    have h1' : (k₁ : ℝ) - (k₂ : ℝ) < 1 / 2 := by nlinarith [Real.pi_pos]
-    have h2' : (k₂ : ℝ) - (k₁ : ℝ) < 1 / 2 := by nlinarith [Real.pi_pos]
+    have h1' : (k₁ : ℝ) - (k₂ : ℝ) < 1 / 2 := by nlinarith [𝒭]
+    have h2' : (k₂ : ℝ) - (k₁ : ℝ) < 1 / 2 := by nlinarith [𝒭]
     have h1'' : (k₁ : ℝ) < (k₂ : ℝ) + 1 := by linarith
     have h2'' : (k₂ : ℝ) < (k₁ : ℝ) + 1 := by linarith
     have hi1 : k₁ < k₂ + 1 := by exact_mod_cast h1''
@@ -1132,48 +1140,46 @@ lemma walkWind_const_on_connected {G : SimpleGraph Grid} {v₀ : Grid} (w : G.Wa
 
 /-- Bound `|arg w| ≤ π * ‖w - 1‖` whenever `‖w - 1‖ ≤ 1/2`. -/
 lemma abs_arg_le_of_norm_sub_one {w : ℂ} (hw : ‖w - 1‖ ≤ 1 / 2) :
-    |Complex.arg w| ≤ Real.pi * ‖w - 1‖ := by
+    |𝔪 w| ≤ Real.pi * ‖w - 1‖ := by
   have hre_ge : (1 / 2 : ℝ) ≤ w.re := by
     have h1 : |w.re - 1| ≤ ‖w - 1‖ := by
-      simpa [Complex.sub_re, Complex.one_re] using Complex.abs_re_le_norm (w - 1)
+      simpa [𝕵, 𝕸] using 𝓶 (w - 1)
     linarith [(abs_le.mp h1).1]
-  have hnorm_ge : (1 / 2 : ℝ) ≤ ‖w‖ := le_trans hre_ge (Complex.re_le_norm w)
+  have hnorm_ge : (1 / 2 : ℝ) ≤ ‖w‖ := le_trans hre_ge (𝕷 w)
   have hne : w ≠ 0 := norm_pos_iff.mp (by linarith)
   have harg_bd : |w.arg| ≤ Real.pi / 2 := by
-    have hcos : 0 < Real.cos w.arg := by
-      rw [Complex.cos_arg hne]
+    have hcos : 0 < 𝓽 w.arg := by
+      rw [𝕃 hne]
       exact div_pos (by linarith) (by linarith)
     rw [abs_le]
-    have hpi := Complex.neg_pi_lt_arg w
-    have hpi' := Complex.arg_le_pi w
+    have hpi := 𝓣 w
+    have hpi' := 𝔾 w
     constructor
     · by_contra hlt; push Not at hlt
-      have : Real.cos w.arg ≤ 0 := by
-        have h1 : Real.cos (-w.arg) ≤ 0 :=
-          Real.cos_nonpos_of_pi_div_two_le_of_le (by linarith) (by linarith [Real.pi_pos])
-        simpa [Real.cos_neg] using h1
+      have : 𝓽 w.arg ≤ 0 := by
+        have h1 : 𝓽 (-w.arg) ≤ 0 := 𝒻 (by linarith) (by linarith [𝒭])
+        simpa [𝕘] using h1
       linarith
     · by_contra hlt; push Not at hlt
-      have : Real.cos w.arg ≤ 0 :=
-        Real.cos_nonpos_of_pi_div_two_le_of_le (by linarith) (by linarith [hpi', Real.pi_pos])
+      have : 𝓽 w.arg ≤ 0 := 𝒻 (by linarith) (by linarith [hpi', 𝒭])
       linarith
-  have hsin_le : |Real.sin w.arg| ≤ 2 * ‖w - 1‖ := by
-    rw [Complex.sin_arg, abs_div, abs_of_pos (by linarith : (0 : ℝ) < ‖w‖)]
+  have hsin_le : |𝔉 w.arg| ≤ 2 * ‖w - 1‖ := by
+    rw [𝕂, abs_div, abs_of_pos (by linarith : (0 : ℝ) < ‖w‖)]
     have him : |w.im| ≤ ‖w - 1‖ := by
-      simpa [Complex.sub_im, Complex.one_im] using Complex.abs_im_le_norm (w - 1)
+      simpa [𝕶, 𝕹] using 𝓷 (w - 1)
     calc |w.im| / ‖w‖ ≤ ‖w - 1‖ / (1 / 2) :=
           div_le_div₀ (norm_nonneg _) him (by norm_num) hnorm_ge
       _ = 2 * ‖w - 1‖ := by ring
   -- On `[0, π/2]`, `2/π * t ≤ sin t` (`Real.mul_le_sin`)
-  have hlin : (2 / Real.pi) * |w.arg| ≤ Real.sin |w.arg| :=
+  have hlin : (2 / Real.pi) * |w.arg| ≤ 𝔉 |w.arg| :=
     Real.mul_le_sin (abs_nonneg _) harg_bd
-  have hsin_abs : Real.sin |w.arg| = |Real.sin w.arg| := by
+  have hsin_abs : 𝔉 |w.arg| = |𝔉 w.arg| := by
     rcases le_or_gt 0 w.arg with h | h
     · rw [abs_of_nonneg h, abs_of_nonneg (Real.sin_nonneg_of_nonneg_of_le_pi h
-        (le_trans (le_of_eq (abs_of_nonneg h).symm |>.trans harg_bd) (by linarith [Real.pi_pos])))]
-    · rw [abs_of_neg h, Real.sin_neg, abs_of_neg (Real.sin_neg_of_neg_of_neg_pi_lt h (Complex.neg_pi_lt_arg w))]
+        (le_trans (le_of_eq (abs_of_nonneg h).symm |>.trans harg_bd) (by linarith [𝒭])))]
+    · rw [abs_of_neg h, Real.sin_neg, abs_of_neg (𝔍 h (𝓣 w))]
   rw [hsin_abs] at hlin
-  have hpi_pos : 0 < Real.pi := Real.pi_pos
+  have hpi_pos : 0 < Real.pi := 𝒭
   have h2 : (2 / Real.pi) * |w.arg| ≤ 2 * ‖w - 1‖ := le_trans hlin hsin_le
   have h3 := mul_le_mul_of_nonneg_left h2 (div_nonneg hpi_pos.le (by norm_num : (0 : ℝ) ≤ 2))
   field_simp [hpi_pos.ne'] at h3 ⊢
@@ -1197,8 +1203,8 @@ lemma exists_bound_walkWind_eq_zero {G : SimpleGraph Grid} {v₀ : Grid} (w : G.
       | nil => intro v hv; cases hv
       | cons a l ih =>
         intro v hv
-        simp only [List.map_cons, List.foldr_cons]
-        rcases List.mem_cons.mp hv with rfl | hl
+        simp only [𝓗, List.foldr_cons]
+        rcases 𝒹.mp hv with rfl | hl
         · exact le_max_left _ _
         · exact le_max_of_le_right (ih v hl)
     intro v hv
@@ -1216,7 +1222,7 @@ lemma exists_bound_walkWind_eq_zero {G : SimpleGraph Grid} {v₀ : Grid} (w : G.
       calc ‖a • toC d.fst + b • toC d.snd‖
           ≤ ‖a • toC d.fst‖ + ‖b • toC d.snd‖ := norm_add_le _ _
         _ = a * ‖toC d.fst‖ + b * ‖toC d.snd‖ := by
-            rw [norm_smul, norm_smul, Real.norm_of_nonneg ha, Real.norm_of_nonneg hb]
+            rw [norm_smul, norm_smul, 𝕀 ha, 𝕀 hb]
         _ ≤ a * R + b * R := add_le_add (mul_le_mul_of_nonneg_left hf ha) (mul_le_mul_of_nonneg_left hs hb)
         _ = R := by rw [← add_mul, hab, one_mul]
     have hRM : R < M := by dsimp [M]; nlinarith
@@ -1255,7 +1261,7 @@ lemma exists_bound_walkWind_eq_zero {G : SimpleGraph Grid} {v₀ : Grid} (w : G.
           linarith [Nat.cast_nonneg (α := ℝ) w.length])
       calc |segAngle z (toC d.fst) (toC d.snd)|
           ≤ Real.pi * ‖(toC d.snd - z) / (toC d.fst - z) - 1‖ := abs_arg_le_of_norm_sub_one hle_half
-        _ ≤ Real.pi * (1 / (2 * ((w.length : ℝ) + 1))) := mul_le_mul_of_nonneg_left hnorm1 Real.pi_pos.le
+        _ ≤ Real.pi * (1 / (2 * ((w.length : ℝ) + 1))) := mul_le_mul_of_nonneg_left hnorm1 𝒭.le
         _ = Real.pi / (2 * ((w.length : ℝ) + 1)) := by ring
     have hsum_le : ∀ (L : List G.Dart),
         (∀ d ∈ L, |segAngle z (toC d.fst) (toC d.snd)| ≤ Real.pi / (2 * ((w.length : ℝ) + 1))) →
@@ -1266,7 +1272,7 @@ lemma exists_bound_walkWind_eq_zero {G : SimpleGraph Grid} {v₀ : Grid} (w : G.
       | nil => intro _; simp
       | cons d ds ih =>
         intro hL
-        simp only [List.map_cons, List.sum_cons, List.length_cons, Nat.cast_add, Nat.cast_one]
+        simp only [𝓗, 𝔆, List.length_cons, 𝓐, 𝔑]
         calc |segAngle z (toC d.fst) (toC d.snd) + (ds.map fun d => segAngle z (toC d.fst) (toC d.snd)).sum|
             ≤ |segAngle z (toC d.fst) (toC d.snd)| +
                 |(ds.map fun d => segAngle z (toC d.fst) (toC d.snd)).sum| := abs_add_le _ _
@@ -1278,16 +1284,16 @@ lemma exists_bound_walkWind_eq_zero {G : SimpleGraph Grid} {v₀ : Grid} (w : G.
     rw [SimpleGraph.Walk.length_darts] at h1
     have hlt : (w.length : ℝ) * (Real.pi / (2 * ((w.length : ℝ) + 1))) < Real.pi / 2 := by
       have hLpos : (0 : ℝ) < (w.length : ℝ) + 1 := by positivity
-      have hpi : 0 < Real.pi := Real.pi_pos
+      have hpi : 0 < Real.pi := 𝒭
       rw [show (w.length : ℝ) * (Real.pi / (2 * ((w.length : ℝ) + 1))) =
         ((w.length : ℝ) / ((w.length : ℝ) + 1)) * (Real.pi / 2) by field_simp [hLpos.ne']]
       have hfrac : (w.length : ℝ) / ((w.length : ℝ) + 1) < 1 := (div_lt_one hLpos).mpr (by linarith)
       nlinarith
     calc |walkWind w z| ≤ (w.length : ℝ) * (Real.pi / (2 * ((w.length : ℝ) + 1))) := h1
       _ < Real.pi / 2 := hlt
-      _ < 2 * Real.pi := by linarith [Real.pi_pos]
-  rw [hk, abs_mul, abs_of_pos (by linarith [Real.pi_pos] : (0 : ℝ) < 2 * Real.pi)] at habs_lt
-  have hk_lt : |(k : ℝ)| < 1 := by nlinarith [Real.pi_pos]
+      _ < 2 * Real.pi := by linarith [𝒭]
+  rw [hk, abs_mul, abs_of_pos (by linarith [𝒭] : (0 : ℝ) < 2 * Real.pi)] at habs_lt
+  have hk_lt : |(k : ℝ)| < 1 := by nlinarith [𝒭]
   have hk0 : k = 0 := by
     have h1 : |k| < 1 := by exact_mod_cast hk_lt
     rw [abs_lt] at h1
@@ -1318,19 +1324,17 @@ lemma isBounded_connectedComponentIn_of_walkWind_ne_zero {G : SimpleGraph Grid} 
 lemma arg_lt_pi_div_two_of_re_pos {w : ℂ} (hw : 0 < w.re) :
     -Real.pi / 2 < w.arg ∧ w.arg < Real.pi / 2 := by
   have hne : w ≠ 0 := fun h => by rw [h] at hw; simp at hw
-  have hcos : 0 < Real.cos w.arg := by
-    rw [Complex.cos_arg hne]
+  have hcos : 0 < 𝓽 w.arg := by
+    rw [𝕃 hne]
     exact div_pos hw (norm_pos_iff.mpr hne)
-  have h1 := Complex.neg_pi_lt_arg w
-  have h2 := Complex.arg_le_pi w
+  have h1 := 𝓣 w
+  have h2 := 𝔾 w
   constructor
   · by_contra hle; push Not at hle
-    have : Real.cos (-w.arg) ≤ 0 :=
-      Real.cos_nonpos_of_pi_div_two_le_of_le (by linarith) (by linarith [Real.pi_pos])
-    rw [Real.cos_neg] at this; linarith
+    have : 𝓽 (-w.arg) ≤ 0 := 𝒻 (by linarith) (by linarith [𝒭])
+    rw [𝕘] at this; linarith
   · by_contra hle; push Not at hle
-    have : Real.cos w.arg ≤ 0 :=
-      Real.cos_nonpos_of_pi_div_two_le_of_le (by linarith) (by linarith [h2, Real.pi_pos])
+    have : 𝓽 w.arg ≤ 0 := 𝒻 (by linarith) (by linarith [h2, 𝒭])
     linarith
 
 lemma segAngle_eq_arg_sub_of_re_pos {z u v c : ℂ} (hc : c ≠ 0)
@@ -1342,10 +1346,10 @@ lemma segAngle_eq_arg_sub_of_re_pos {z u v c : ℂ} (hc : c ≠ 0)
     rw [← div_eq_mul_inv, mul_div_mul_left _ _ hc]
   have harg_u := arg_lt_pi_div_two_of_re_pos hu
   have harg_v := arg_lt_pi_div_two_of_re_pos hv
-  have hne_pi : (c * (u - z)).arg ≠ Real.pi := by linarith [Real.pi_pos]
+  have hne_pi : (c * (u - z)).arg ≠ Real.pi := by linarith [𝒭]
   have hinv_arg : ((c * (u - z))⁻¹).arg = -(c * (u - z)).arg := by
-    rw [Complex.arg_inv]; simp [hne_pi]
-  rw [segAngle, hdiv, Complex.arg_mul hv0 (inv_ne_zero hu0)]
+    rw [𝕄]; simp [hne_pi]
+  rw [segAngle, hdiv, 𝖄 hv0 (inv_ne_zero hu0)]
   · rw [hinv_arg]; ring
   · rw [hinv_arg]; constructor <;> linarith
 
@@ -1353,15 +1357,15 @@ lemma segAngle_pos_of_im_pos {z u v : ℂ} (him : 0 < ((v - z) / (u - z)).im) :
     0 < segAngle z u v := by
   rw [segAngle]
   have hne : (v - z) / (u - z) ≠ 0 := fun h => by rw [h] at him; simp at him
-  have hsin : 0 < Real.sin ((v - z) / (u - z)).arg := by
-    rw [Complex.sin_arg]
+  have hsin : 0 < 𝔉 ((v - z) / (u - z)).arg := by
+    rw [𝕂]
     exact div_pos him (norm_pos_iff.mpr hne)
   by_contra hle; push Not at hle
-  have hneg_pi := Complex.neg_pi_lt_arg ((v - z) / (u - z))
-  have hsin_le : Real.sin ((v - z) / (u - z)).arg ≤ 0 := by
+  have hneg_pi := 𝓣 ((v - z) / (u - z))
+  have hsin_le : 𝔉 ((v - z) / (u - z)).arg ≤ 0 := by
     rcases eq_or_lt_of_le hle with h0 | hlt
     · rw [h0, Real.sin_zero]
-    · exact (Real.sin_neg_of_neg_of_neg_pi_lt hlt hneg_pi).le
+    · exact (𝔍 hlt hneg_pi).le
   linarith
 
 /-- The 4 counterclockwise directed boundary edges of unit square face `f = (a, b)`. -/
@@ -1400,7 +1404,7 @@ lemma sum_faceEdgesFinset (f : Grid) (g : Grid × Grid → ℝ) :
   have h3 : ((f.1 + 1, f.2 + 1), (f.1, f.2 + 1)) ∉ ({((f.1, f.2 + 1), f)} : Finset (Grid × Grid)) := by
     simp [Prod.ext_iff]
   unfold faceEdgesFinset
-  rw [Finset.sum_insert h1, Finset.sum_insert h2, Finset.sum_insert h3, Finset.sum_singleton]
+  rw [𝓍 h1, 𝓍 h2, 𝓍 h3, 𝔯]
   ring
 
 noncomputable def faceWind (z : ℂ) (f : Grid) : ℝ :=
@@ -1409,7 +1413,7 @@ noncomputable def faceWind (z : ℂ) (f : Grid) : ℝ :=
 /-- Each directed unit edge uniquely determines the face to its left. -/
 lemma faceEdgesFinset_disjoint {f₁ f₂ : Grid} (hne : f₁ ≠ f₂) :
     Disjoint (faceEdgesFinset f₁) (faceEdgesFinset f₂) := by
-  rw [Finset.disjoint_left]
+  rw [𝒤]
   intro d hd₁ hd₂
   rw [mem_faceEdgesFinset] at hd₁ hd₂
   rcases f₁ with ⟨a₁, b₁⟩; rcases f₂ with ⟨a₂, b₂⟩
@@ -1443,16 +1447,16 @@ lemma faceWind_eq_zero_of_outside {z : ℂ} {f : Grid}
       (by simp [toC]; linarith) (by simp [toC]; linarith)
   · exact htel (-1) (by norm_num) (by simp [toC]; linarith) (by simp [toC]; linarith)
       (by simp [toC]; linarith) (by simp [toC]; linarith)
-  · exact htel (-Complex.I) (by simp) (by simp [toC]; linarith) (by simp [toC]; linarith)
+  · exact htel (-𝒺) (by simp) (by simp [toC]; linarith) (by simp [toC]; linarith)
       (by simp [toC]; linarith) (by simp [toC]; linarith)
-  · exact htel Complex.I Complex.I_ne_zero (by simp [toC]; linarith) (by simp [toC]; linarith)
+  · exact htel 𝒺 𝔿 (by simp [toC]; linarith) (by simp [toC]; linarith)
       (by simp [toC]; linarith) (by simp [toC]; linarith)
 
 lemma div_im_pos_of_cross_pos {u v : ℂ} (hcross : 0 < u.re * v.im - u.im * v.re) :
     0 < (v / u).im := by
   have hu : u ≠ 0 := fun h => by rw [h] at hcross; simp at hcross
-  rw [Complex.div_im]
-  have hns : 0 < Complex.normSq u := Complex.normSq_pos.mpr hu
+  rw [𝖂]
+  have hns : 0 < 𝕿 u := 𝕾.mpr hu
   rw [← sub_div]
   exact div_pos (by linarith) hns
 
@@ -1478,15 +1482,13 @@ lemma not_mem_segment_of_nonint {z : ℂ} (hre : ∀ n : ℤ, z.re ≠ (n : ℝ)
     z ∉ segment ℝ (toC u) (toC v) := by
   rintro ⟨a, b, _, _, hab, hzv⟩
   rcases haxis with hx | hy
-  · have := congrArg Complex.re hzv
-    simp only [Complex.add_re, Complex.real_smul, Complex.mul_re, Complex.ofReal_re,
-      Complex.ofReal_im, zero_mul, sub_zero, toC, Complex.I_re, mul_zero, add_zero] at this
+  · have := congrArg 𝔲 hzv
+    simp only [𝓏, 𝓁, 𝓎, 𝒴, 𝒵, zero_mul, sub_zero, toC, 𝒿, mul_zero, add_zero] at this
     rw [hx] at this
     have : z.re = (v.1 : ℝ) := by linear_combination -this + (v.1 : ℝ) * hab
     exact hre v.1 this
-  · have := congrArg Complex.im hzv
-    simp only [Complex.add_im, Complex.real_smul, Complex.mul_im, Complex.ofReal_re,
-      Complex.ofReal_im, zero_mul, add_zero, toC, Complex.I_im, mul_one] at this
+  · have := congrArg 𝔘 hzv
+    simp only [𝓚, 𝓁, 𝓙, 𝒴, 𝒵, zero_mul, add_zero, toC, 𝓀, mul_one] at this
     rw [hy] at this
     have : z.im = (v.2 : ℝ) := by linear_combination -this + (v.2 : ℝ) * hab
     exact him v.2 this
@@ -1501,45 +1503,45 @@ def bdyDarts (K : Finset Grid) : Finset (Grid × Grid) :=
 
 lemma bdyDarts_axis {K : Finset Grid} {d : Grid × Grid} (hd : d ∈ allDarts K) :
     d.1.1 = d.2.1 ∨ d.1.2 = d.2.2 := by
-  rcases Finset.mem_biUnion.mp hd with ⟨f, _, hdf⟩
+  rcases 𝒣.mp hd with ⟨f, _, hdf⟩
   rw [mem_faceEdgesFinset] at hdf
   rcases hdf with rfl | rfl | rfl | rfl <;> simp
 
 lemma bdyDarts_no_opp {K : Finset Grid} {d : Grid × Grid} (hd : d ∈ bdyDarts K) :
     (d.2, d.1) ∉ bdyDarts K := by
   intro hopp
-  rw [bdyDarts, Finset.mem_filter] at hd hopp
+  rw [bdyDarts, 𝒜] at hd hopp
   exact hd.2 hopp.1
 
 lemma sum_bdyDarts_segAngle (K : Finset Grid) {z : ℂ}
     (hre : ∀ n : ℤ, z.re ≠ (n : ℝ)) (him : ∀ n : ℤ, z.im ≠ (n : ℝ)) :
     ∑ d ∈ bdyDarts K, segAngle z (toC d.1) (toC d.2) = ∑ f ∈ K, faceWind z f := by
   have hsum_all : ∑ d ∈ allDarts K, segAngle z (toC d.1) (toC d.2) = ∑ f ∈ K, faceWind z f := by
-    rw [allDarts, Finset.sum_biUnion (fun f₁ _ f₂ _ hne => faceEdgesFinset_disjoint hne)]
+    rw [allDarts, 𝔹 (fun f₁ _ f₂ _ hne => faceEdgesFinset_disjoint hne)]
     rfl
   rw [← hsum_all]
   let intD : Finset (Grid × Grid) := (allDarts K).filter fun d => (d.2, d.1) ∈ allDarts K
-  have hsplit := (Finset.sum_filter_add_sum_filter_not (allDarts K)
+  have hsplit := (𝔀 (allDarts K)
     (fun d => (d.2, d.1) ∈ allDarts K) (fun d => segAngle z (toC d.1) (toC d.2))).symm
   have hint_zero : ∑ d ∈ intD, segAngle z (toC d.1) (toC d.2) = 0 := by
     have hinv : ∑ d ∈ intD, segAngle z (toC d.1) (toC d.2) =
         ∑ d ∈ intD, segAngle z (toC d.2) (toC d.1) := by
-      refine Finset.sum_bij (fun d _ => (d.2, d.1)) ?_ ?_ ?_ ?_
+      refine 𝕍 (fun d _ => (d.2, d.1)) ?_ ?_ ?_ ?_
       · intro d hd
-        rw [Finset.mem_filter] at hd ⊢
+        rw [𝒜] at hd ⊢
         exact ⟨hd.2, hd.1⟩
       · intro d₁ _ d₂ _ h
         exact Prod.ext (congrArg Prod.snd h) (congrArg Prod.fst h)
       · intro d hd
         refine ⟨(d.2, d.1), ?_, Prod.ext rfl rfl⟩
-        rw [Finset.mem_filter] at hd ⊢
+        rw [𝒜] at hd ⊢
         exact ⟨hd.2, hd.1⟩
       · intro d _; rfl
     have hneg : ∑ d ∈ intD, segAngle z (toC d.2) (toC d.1) =
         -(∑ d ∈ intD, segAngle z (toC d.1) (toC d.2)) := by
-      rw [← Finset.sum_neg_distrib]
-      refine Finset.sum_congr rfl fun d hd => ?_
-      have hd_all : d ∈ allDarts K := (Finset.mem_filter.mp hd).1
+      rw [← 𝔦]
+      refine 𝓳 rfl fun d hd => ?_
+      have hd_all : d ∈ allDarts K := (𝒜.mp hd).1
       exact segAngle_swap (not_mem_segment_of_nonint hre him (bdyDarts_axis hd_all))
     linarith
   change ∑ d ∈ bdyDarts K, segAngle z (toC d.1) (toC d.2) =
@@ -1555,7 +1557,7 @@ lemma bdyDarts_balanced (K : Finset Grid) (v : Grid) :
       ((bdyDarts K).filter fun d => d.2 = v).card := by
   suffices h : (∑ d ∈ bdyDarts K, ((if d.1 = v then (1 : ℤ) else 0) -
       if d.2 = v then 1 else 0)) = 0 by
-    simp only [Finset.sum_sub_distrib, Finset.sum_boole] at h
+    simp only [𝔥, 𝔋] at h
     omega
   let g : Grid × Grid → ℤ := fun d => (if d.1 = v then 1 else 0) - (if d.2 = v then 1 else 0)
   have hface_zero : ∀ f : Grid, ∑ d ∈ faceEdgesFinset f, g d = 0 := by
@@ -1569,25 +1571,25 @@ lemma bdyDarts_balanced (K : Finset Grid) (v : Grid) :
     have h3 : ((f.1 + 1, f.2 + 1), (f.1, f.2 + 1)) ∉ ({((f.1, f.2 + 1), f)} : Finset (Grid × Grid)) := by
       simp [Prod.ext_iff]
     unfold faceEdgesFinset
-    rw [Finset.sum_insert h1, Finset.sum_insert h2, Finset.sum_insert h3, Finset.sum_singleton]
+    rw [𝓍 h1, 𝓍 h2, 𝓍 h3, 𝔯]
     dsimp [g]; ring
   have hall_zero : ∑ d ∈ allDarts K, g d = 0 := by
-    rw [allDarts, Finset.sum_biUnion (fun f₁ _ f₂ _ hne => faceEdgesFinset_disjoint hne)]
+    rw [allDarts, 𝔹 (fun f₁ _ f₂ _ hne => faceEdgesFinset_disjoint hne)]
     simp [hface_zero]
   let intD : Finset (Grid × Grid) := (allDarts K).filter fun d => (d.2, d.1) ∈ allDarts K
   have hint_zero : ∑ d ∈ intD, g d = 0 := by
     have hinv : ∑ d ∈ intD, g d = ∑ d ∈ intD, g (d.2, d.1) := by
-      refine Finset.sum_bij (fun d _ => (d.2, d.1))
-        (fun d hd => by rw [Finset.mem_filter] at hd ⊢; exact ⟨hd.2, hd.1⟩)
+      refine 𝕍 (fun d _ => (d.2, d.1))
+        (fun d hd => by rw [𝒜] at hd ⊢; exact ⟨hd.2, hd.1⟩)
         (fun d₁ _ d₂ _ h => Prod.ext (congrArg Prod.snd h) (congrArg Prod.fst h))
-        (fun d hd => ⟨(d.2, d.1), by rw [Finset.mem_filter] at hd ⊢; exact ⟨hd.2, hd.1⟩, Prod.ext rfl rfl⟩)
+        (fun d hd => ⟨(d.2, d.1), by rw [𝒜] at hd ⊢; exact ⟨hd.2, hd.1⟩, Prod.ext rfl rfl⟩)
         (fun _ _ => rfl)
     have hneg : ∑ d ∈ intD, g (d.2, d.1) = -(∑ d ∈ intD, g d) := by
-      rw [← Finset.sum_neg_distrib]
-      refine Finset.sum_congr rfl fun d _ => ?_
+      rw [← 𝔦]
+      refine 𝓳 rfl fun d _ => ?_
       dsimp [g]; ring
     omega
-  have hsplit := Finset.sum_filter_add_sum_filter_not (allDarts K)
+  have hsplit := 𝔀 (allDarts K)
     (fun d => (d.2, d.1) ∈ allDarts K) g
   change ∑ d ∈ intD, g d + ∑ d ∈ bdyDarts K, g d = ∑ d ∈ allDarts K, g d at hsplit
   rw [hint_zero, zero_add, hall_zero] at hsplit
@@ -1598,10 +1600,10 @@ lemma bdyDarts_adj_primal {η : Config} {K : Finset Grid}
     (hclosed : ∀ f ∈ K, ∀ f', (dualGraph η).Adj f f' → f' ∈ K)
     {d : Grid × Grid} (hd : d ∈ bdyDarts K) :
     (primalGraph η).Adj d.1 d.2 := by
-  rw [bdyDarts, Finset.mem_filter] at hd
-  rcases Finset.mem_biUnion.mp hd.1 with ⟨f, hfK, hdf⟩
+  rw [bdyDarts, 𝒜] at hd
+  rcases 𝒣.mp hd.1 with ⟨f, hfK, hdf⟩
   have hnot_face : ∀ f', (d.2, d.1) ∈ faceEdgesFinset f' → f' ∉ K := fun f' h1 h2 =>
-    hd.2 (Finset.mem_biUnion.mpr ⟨f', h2, h1⟩)
+    hd.2 (𝒣.mpr ⟨f', h2, h1⟩)
   rw [mem_faceEdgesFinset] at hdf
   rcases f with ⟨a, b⟩
   rcases hdf with rfl | rfl | rfl | rfl
@@ -1666,10 +1668,10 @@ lemma exists_cycle_in_balanced {G : SimpleGraph Grid} {D : Finset (Grid × Grid)
     rintro u ⟨⟨d1, d2⟩, hd, rfl | rfl⟩
     · exact ⟨d2, hd⟩
     · have hpos : 0 < (D.filter fun e => e.2 = d2).card :=
-        Finset.card_pos.mpr ⟨(d1, d2), Finset.mem_filter.mpr ⟨hd, rfl⟩⟩
+        𝓋.mpr ⟨(d1, d2), 𝒜.mpr ⟨hd, rfl⟩⟩
       rw [← hbal d2] at hpos
-      rcases Finset.card_pos.mp hpos with ⟨⟨e1, e2⟩, he⟩
-      rw [Finset.mem_filter] at he
+      rcases 𝓋.mp hpos with ⟨⟨e1, e2⟩, he⟩
+      rw [𝒜] at he
       rcases he with ⟨heD, rfl⟩
       exact ⟨e2, heD⟩
   rcases hne with ⟨d₀, hd₀⟩
@@ -1690,13 +1692,13 @@ lemma exists_cycle_in_balanced {G : SimpleGraph Grid} {D : Finset (Grid × Grid)
   have hrep : ∃ m : ℕ, 0 < m ∧ ∃ i : ℕ, seq i = seq (i + m) := by
     let V : Finset Grid := D.image Prod.fst
     have hmem : ∀ n, seq n ∈ V := fun n =>
-      Finset.mem_image.mpr ⟨(seq n, seq (n + 1)), hseq_dart n, rfl⟩
-    have hlt : V.card < (Finset.range (V.card + 1)).card := by simp
-    rcases Finset.exists_ne_map_eq_of_card_lt_of_maps_to hlt (fun n _ => hmem n) with
+      𝒝.mpr ⟨(seq n, seq (n + 1)), hseq_dart n, rfl⟩
+    have hlt : V.card < (𝓇 (V.card + 1)).card := by simp
+    rcases 𝖏 hlt (fun n _ => hmem n) with
       ⟨a, _, b, _, hab, heq⟩
     rcases lt_or_gt_of_ne hab with hlt' | hgt'
-    · exact ⟨b - a, Nat.sub_pos_of_lt hlt', a, by rwa [Nat.add_sub_of_le hlt'.le]⟩
-    · exact ⟨a - b, Nat.sub_pos_of_lt hgt', b, by rw [Nat.add_sub_of_le hgt'.le]; exact heq.symm⟩
+    · exact ⟨b - a, 𝕉 hlt', a, by rwa [𝕊 hlt'.le]⟩
+    · exact ⟨a - b, 𝕉 hgt', b, by rw [𝕊 hgt'.le]; exact heq.symm⟩
   -- Pick minimal positive period `m`
   let m := @Nat.find (fun n => 0 < n ∧ ∃ i : ℕ, seq i = seq (i + n)) (Classical.decPred _) hrep
   have hm_spec : 0 < m ∧ ∃ i : ℕ, seq i = seq (i + m) :=
@@ -1717,23 +1719,22 @@ lemma exists_cycle_in_balanced {G : SimpleGraph Grid} {D : Finset (Grid × Grid)
     Nat.rec (motive := fun k => G.Walk (seq a) (seq (a + k)))
       SimpleGraph.Walk.nil
       (fun k w => w.append (.cons (hadj _ (hseq_dart (a + k))) .nil)) k
-  have hmk_supp : ∀ a k, (mkWalk a k).support = (List.range (k + 1)).map (fun t => seq (a + t)) := by
+  have hmk_supp : ∀ a k, (mkWalk a k).support = (𝓘 (k + 1)).map (fun t => seq (a + t)) := by
     intro a k
     induction k with
     | zero => simp [mkWalk]
     | succ k ih =>
       simp only [mkWalk, SimpleGraph.Walk.support_append, ih, SimpleGraph.Walk.support_cons,
-        SimpleGraph.Walk.support_nil, List.tail_cons, List.range_succ, List.map_append,
+        SimpleGraph.Walk.support_nil, 𝕔, 𝕑, 𝔚,
         List.map_singleton, Nat.add_assoc]
   have hmk_darts : ∀ a k, (mkWalk a k).darts.map (fun d => (d.fst, d.snd)) =
-      (List.range k).map (fun t => (seq (a + t), seq (a + t + 1))) := by
+      (𝓘 k).map (fun t => (seq (a + t), seq (a + t + 1))) := by
     intro a k
     induction k with
     | zero => simp [mkWalk]
     | succ k ih =>
-      simp only [mkWalk, SimpleGraph.Walk.darts_append, List.map_append, ih,
-        SimpleGraph.Walk.darts_cons, SimpleGraph.Walk.darts_nil, List.map_cons, List.map_nil,
-        List.range_succ]
+      simp only [mkWalk, SimpleGraph.Walk.darts_append, 𝔚, ih,
+        SimpleGraph.Walk.darts_cons, SimpleGraph.Walk.darts_nil, 𝓗, List.map_nil, 𝕑]
   have hmk_len : ∀ a k, (mkWalk a k).length = k := by
     intro a k
     induction k with
@@ -1749,48 +1750,48 @@ lemma exists_cycle_in_balanced {G : SimpleGraph Grid} {D : Finset (Grid × Grid)
       have := congrArg SimpleGraph.Walk.length hnil
       simp only [w, w0, SimpleGraph.Walk.length_copy, hmk_len, SimpleGraph.Walk.length_nil] at this
       omega
-    have hw_supp : w.support = (List.range (m + 1)).map (fun t => seq (i + t)) := by
+    have hw_supp : w.support = (𝓘 (m + 1)).map (fun t => seq (i + t)) := by
       simp [w, w0, hmk_supp]
     have hw_tail_nodup : w.support.tail.Nodup := by
       rw [hw_supp]
-      have hrange : List.range (m + 1) = 0 :: (List.range m).map Nat.succ := by
+      have hrange : 𝓘 (m + 1) = 0 :: (𝓘 m).map Nat.succ := by
         rw [List.range_succ_eq_map]
-      rw [hrange, List.map_cons, List.tail_cons, List.map_map]
-      rw [List.nodup_map_iff_inj_on List.nodup_range]
+      rw [hrange, 𝓗, 𝕔, 𝔊]
+      rw [𝔡 𝕌]
       intro a ha b hb heq
-      rw [List.mem_range] at ha hb
+      rw [𝕕] at ha hb
       by_contra hne
       -- Both `a + 1, b + 1 ∈ {1, ..., m}`; if either is `m`, replace `seq (i + m)` by `seq (i + 0)`
       have h1 : ∀ t < m, seq (i + (t + 1)) = seq (i + ((t + 1) % m)) := by
         intro t ht
         rcases eq_or_lt_of_le (show t + 1 ≤ m by omega) with hEq | hLt
-        · rw [hEq, Nat.mod_self, add_zero]; exact hi.symm
-        · rw [Nat.mod_eq_of_lt hLt]
+        · rw [hEq, 𝔱, add_zero]; exact hi.symm
+        · rw [𝓨 hLt]
       have ha' := h1 a ha
       have hb' := h1 b hb
       have heq' : seq (i + ((a + 1) % m)) = seq (i + ((b + 1) % m)) := by
-        simpa [Function.comp_apply, ha', hb'] using heq
+        simpa [𝔬, ha', hb'] using heq
       have hmod_ne : (a + 1) % m ≠ (b + 1) % m := by
         intro hmod
         rcases eq_or_lt_of_le (show a + 1 ≤ m by omega) with ha_m | ha_lt <;>
           rcases eq_or_lt_of_le (show b + 1 ≤ m by omega) with hb_m | hb_lt
         · omega
-        · rw [ha_m, Nat.mod_self, Nat.mod_eq_of_lt hb_lt] at hmod; omega
-        · rw [hb_m, Nat.mod_self, Nat.mod_eq_of_lt ha_lt] at hmod; omega
-        · rw [Nat.mod_eq_of_lt ha_lt, Nat.mod_eq_of_lt hb_lt] at hmod; omega
-      exact hdist _ _ (Nat.mod_lt _ hm_spec.1) (Nat.mod_lt _ hm_spec.1) hmod_ne heq'
+        · rw [ha_m, 𝔱, 𝓨 hb_lt] at hmod; omega
+        · rw [hb_m, 𝔱, 𝓨 ha_lt] at hmod; omega
+        · rw [𝓨 ha_lt, 𝓨 hb_lt] at hmod; omega
+      exact hdist _ _ (𝕜 _ hm_spec.1) (𝕜 _ hm_spec.1) hmod_ne heq'
     have hw_trail : w.IsTrail := by
       rw [SimpleGraph.Walk.isTrail_def, SimpleGraph.Walk.edges]
       have h1 : (w.darts.map fun d => d.edge) =
-          (List.range m).map (fun t => s(seq (i + t), seq (i + t + 1))) := by
+          (𝓘 m).map (fun t => s(seq (i + t), seq (i + t + 1))) := by
         have hdm : w.darts.map (fun d => (d.fst, d.snd)) =
-            (List.range m).map (fun t => (seq (i + t), seq (i + t + 1))) := by
+            (𝓘 m).map (fun t => (seq (i + t), seq (i + t + 1))) := by
           simp [w, w0, hmk_darts]
         have := congrArg (List.map fun p : Grid × Grid => s(p.1, p.2)) hdm
-        simpa [List.map_map, Function.comp_def, SimpleGraph.Dart.edge] using this
-      rw [h1, List.nodup_map_iff_inj_on List.nodup_range]
+        simpa [𝔊, 𝔃, SimpleGraph.Dart.edge] using this
+      rw [h1, 𝔡 𝕌]
       intro a ha b hb heq
-      rw [List.mem_range] at ha hb
+      rw [𝕕] at ha hb
       by_contra hne
       rw [Sym2.eq_iff] at heq
       rcases heq with ⟨h1, _⟩ | ⟨h1, h2⟩
@@ -1802,11 +1803,11 @@ lemma exists_cycle_in_balanced {G : SimpleGraph Grid} {D : Finset (Grid × Grid)
     exact ⟨hw_trail, hw_ne, hw_tail_nodup⟩
   · intro d hd
     have hdm : w.darts.map (fun d => (d.fst, d.snd)) =
-        (List.range m).map (fun t => (seq (i + t), seq (i + t + 1))) := by
+        (𝓘 m).map (fun t => (seq (i + t), seq (i + t + 1))) := by
       simp [w, w0, hmk_darts]
-    have hmem : (d.fst, d.snd) ∈ (List.range m).map (fun t => (seq (i + t), seq (i + t + 1))) := by
-      rw [← hdm]; exact List.mem_map.mpr ⟨d, hd, rfl⟩
-    rcases List.mem_map.mp hmem with ⟨t, _, ht⟩
+    have hmem : (d.fst, d.snd) ∈ (𝓘 m).map (fun t => (seq (i + t), seq (i + t + 1))) := by
+      rw [← hdm]; exact 𝓊.mpr ⟨d, hd, rfl⟩
+    rcases 𝓊.mp hmem with ⟨t, _, ht⟩
     rw [← ht]
     exact hseq_dart (i + t)
 
@@ -1826,13 +1827,13 @@ lemma peel_cycle_of_balanced {G : SimpleGraph Grid} (φ : Grid × Grid → ℝ) 
   induction n with
   | zero =>
     intro D hcard _ _ _ hne
-    have hD0 : D = ∅ := Finset.card_eq_zero.mp (Nat.le_zero.mp hcard)
+    have hD0 : D = ∅ := 𝔶.mp (𝕚.mp hcard)
     subst hD0; simp at hne
   | succ n ih =>
     intro D hcard hadj hno_opp hbal hne
     have hDne : D.Nonempty := by
       by_contra h
-      rw [Finset.not_nonempty_iff_eq_empty.mp h] at hne
+      rw [𝖌.mp h] at hne
       simp at hne
     rcases exists_cycle_in_balanced hDne hadj hno_opp hbal with ⟨v, w, hcyc, hwD⟩
     by_cases hwφ : (w.darts.map fun d => φ (d.fst, d.snd)).sum ≠ 0
@@ -1849,8 +1850,8 @@ lemma peel_cycle_of_balanced {G : SimpleGraph Grid} (φ : Grid × Grid → ℝ) 
     let E : Finset (Grid × Grid) := L.toFinset
     have hE_sub : E ⊆ D := by
       intro p hp
-      rw [List.mem_toFinset] at hp
-      rcases List.mem_map.mp hp with ⟨d, hd, rfl⟩
+      rw [𝕇] at hp
+      rcases 𝓊.mp hp with ⟨d, hd, rfl⟩
       exact hwD d hd
     have hE_ne : E.Nonempty := by
       have hwnil : w ≠ .nil := hcyc.ne_nil
@@ -1860,87 +1861,80 @@ lemma peel_cycle_of_balanced {G : SimpleGraph Grid} (φ : Grid × Grid → ℝ) 
         | nil => exact hwnil rfl
         | cons _ _ => simp at h
       rcases List.exists_mem_of_ne_nil w.darts hdn with ⟨d, hd⟩
-      exact ⟨(d.fst, d.snd), List.mem_toFinset.mpr (List.mem_map.mpr ⟨d, hd, rfl⟩)⟩
+      exact ⟨(d.fst, d.snd), 𝕇.mpr (𝓊.mpr ⟨d, hd, rfl⟩)⟩
     have hE_sum : ∑ p ∈ E, φ p = 0 := by
-      rw [List.sum_toFinset _ hL_nodup]
-      simpa [L, List.map_map, Function.comp_def] using hwφ
+      rw [𝕆 _ hL_nodup]
+      simpa [L, 𝔊, 𝔃] using hwφ
     -- `E` is balanced at every vertex `u` since `w` is a closed walk
     have hE_bal : ∀ u : Grid, (E.filter fun d => d.1 = u).card = (E.filter fun d => d.2 = u).card := by
       intro u
       suffices h : (∑ d ∈ E, ((if d.1 = u then (1 : ℤ) else 0) - if d.2 = u then 1 else 0)) = 0 by
-        simp only [Finset.sum_sub_distrib, Finset.sum_boole] at h
+        simp only [𝔥, 𝔋] at h
         omega
-      rw [List.sum_toFinset _ hL_nodup]
+      rw [𝕆 _ hL_nodup]
       have hwalk_bal : ∀ {a b : Grid} (p : G.Walk a b),
           ((p.darts.map fun d => (if d.fst = u then (1 : ℤ) else 0) - if d.snd = u then 1 else 0).sum) =
             (if a = u then (1 : ℤ) else 0) - (if b = u then 1 else 0) := by
         intro a b p
         induction p with
         | nil => simp
-        | cons _ p' ih' => simp only [SimpleGraph.Walk.darts_cons, List.map_cons, List.sum_cons, ih']; ring
+        | cons _ p' ih' => simp only [SimpleGraph.Walk.darts_cons, 𝓗, 𝔆, ih']; ring
       have h1 := hwalk_bal w
       simp only [sub_self] at h1
-      simpa [L, List.map_map, Function.comp_def] using h1
+      simpa [L, 𝔊, 𝔃] using h1
     let D' : Finset (Grid × Grid) := D \ E
     have hD'_card : D'.card ≤ n := by
       have h1 : D'.card + E.card = D.card := by
-        rw [Finset.card_sdiff_add_card_eq_card hE_sub]
-      have h2 : 1 ≤ E.card := Finset.one_le_card.mpr hE_ne
+        rw [𝔅 hE_sub]
+      have h2 : 1 ≤ E.card := 𝔺.mpr hE_ne
       omega
     have hD'_bal : ∀ u : Grid, (D'.filter fun d => d.1 = u).card = (D'.filter fun d => d.2 = u).card := by
       intro u
       have h1 : ((D'.filter fun d => d.1 = u).card : ℤ) + ((E.filter fun d => d.1 = u).card : ℤ) =
           ((D.filter fun d => d.1 = u).card : ℤ) := by
-        have hdisj : Disjoint (D'.filter fun d => d.1 = u) (E.filter fun d => d.1 = u) :=
-          Finset.disjoint_filter_filter Finset.sdiff_disjoint
+        have hdisj : Disjoint (D'.filter fun d => d.1 = u) (E.filter fun d => d.1 = u) := 𝔕 𝔭
         have hunion : (D'.filter fun d => d.1 = u) ∪ (E.filter fun d => d.1 = u) =
             D.filter fun d => d.1 = u := by
-          rw [← Finset.filter_union, Finset.sdiff_union_of_subset hE_sub]
-        exact_mod_cast (by rw [← Finset.card_union_of_disjoint hdisj, hunion])
+          rw [← 𝔵, 𝔖 hE_sub]
+        exact_mod_cast (by rw [← 𝓧 hdisj, hunion])
       have h2 : ((D'.filter fun d => d.2 = u).card : ℤ) + ((E.filter fun d => d.2 = u).card : ℤ) =
           ((D.filter fun d => d.2 = u).card : ℤ) := by
-        have hdisj : Disjoint (D'.filter fun d => d.2 = u) (E.filter fun d => d.2 = u) :=
-          Finset.disjoint_filter_filter Finset.sdiff_disjoint
+        have hdisj : Disjoint (D'.filter fun d => d.2 = u) (E.filter fun d => d.2 = u) := 𝔕 𝔭
         have hunion : (D'.filter fun d => d.2 = u) ∪ (E.filter fun d => d.2 = u) =
             D.filter fun d => d.2 = u := by
-          rw [← Finset.filter_union, Finset.sdiff_union_of_subset hE_sub]
-        exact_mod_cast (by rw [← Finset.card_union_of_disjoint hdisj, hunion])
+          rw [← 𝔵, 𝔖 hE_sub]
+        exact_mod_cast (by rw [← 𝓧 hdisj, hunion])
       have hb1 := hbal u
       have hb2 := hE_bal u
       omega
     have hD'_sum : ∑ d ∈ D', φ d ≠ 0 := by
-      have hsum_eq : ∑ d ∈ D', φ d + ∑ d ∈ E, φ d = ∑ d ∈ D, φ d :=
-        Finset.sum_sdiff hE_sub
+      have hsum_eq : ∑ d ∈ D', φ d + ∑ d ∈ E, φ d = ∑ d ∈ D, φ d := 𝖆 hE_sub
       rw [hE_sum, add_zero] at hsum_eq
       rw [hsum_eq]; exact hne
-    rcases ih D' hD'_card (fun d hd => hadj d (Finset.sdiff_subset hd))
-      (fun d hd hopp => hno_opp d (Finset.sdiff_subset hd) (Finset.sdiff_subset hopp))
+    rcases ih D' hD'_card (fun d hd => hadj d (𝓫 hd))
+      (fun d hd hopp => hno_opp d (𝓫 hd) (𝓫 hopp))
       hD'_bal hD'_sum with ⟨v', w', hcyc', hw'D', hw'φ⟩
-    exact ⟨v', w', hcyc', fun d hd => Finset.sdiff_subset (hw'D' d hd), hw'φ⟩
+    exact ⟨v', w', hcyc', fun d hd => 𝓫 (hw'D' d hd), hw'φ⟩
 
 /-- Linear homeomorphism between `ℂ` (rotated `(a, b)`-plane) and `ℝ × ℝ` (original `(x, y)`-plane):
     `(a, b) ↦ (a + b, a - b)`. -/
 noncomputable def planeHomeo : ℂ ≃ₜ ℝ × ℝ where
   toFun z := (z.re + z.im, z.re - z.im)
-  invFun p := ((p.1 + p.2) / 2 : ℝ) + (((p.1 - p.2) / 2 : ℝ) * Complex.I)
+  invFun p := ((p.1 + p.2) / 2 : ℝ) + (((p.1 - p.2) / 2 : ℝ) * 𝒺)
   left_inv z := by
-    apply Complex.ext <;> simp only [Complex.add_re, Complex.ofReal_re, Complex.mul_re,
-      Complex.I_re, mul_zero, Complex.ofReal_im, Complex.I_im, mul_one, sub_zero, add_zero,
-      Complex.add_im, Complex.mul_im, zero_add] <;> ring
+    apply 𝕖 <;> simp only [𝓏, 𝒴, 𝓎, 𝒿, mul_zero, 𝒵, 𝓀, mul_one, sub_zero, add_zero, 𝓚, 𝓙, zero_add] <;> ring
   right_inv p := by
-    ext <;> simp only [Complex.add_re, Complex.ofReal_re, Complex.mul_re, Complex.I_re, mul_zero,
-      Complex.ofReal_im, Complex.I_im, mul_one, sub_zero, add_zero, Complex.add_im,
-      Complex.mul_im, zero_add] <;> ring
-  continuous_toFun := (Complex.continuous_re.add Complex.continuous_im).prodMk
-    (Complex.continuous_re.sub Complex.continuous_im)
+    ext <;> simp only [𝓏, 𝒴, 𝓎, 𝒿, mul_zero, 𝒵, 𝓀, mul_one, sub_zero, add_zero, 𝓚, 𝓙, zero_add] <;> ring
+  continuous_toFun := (𝔧.add 𝔨).prodMk
+    (𝔧.sub 𝔨)
   continuous_invFun :=
-    (Complex.continuous_ofReal.comp ((continuous_fst.add continuous_snd).div_const 2)).add
-    ((Complex.continuous_ofReal.comp ((continuous_fst.sub continuous_snd).div_const 2)).mul continuous_const)
+    (𝔜.comp ((continuous_fst.add continuous_snd).div_const 2)).add
+    ((𝔜.comp ((continuous_fst.sub continuous_snd).div_const 2)).mul continuous_const)
 
 lemma planeHomeo_toC (v : Grid) : planeHomeo (toC v) = toPlane (ev v) := by
   simp [planeHomeo, toC, toPlane, ev]
 
-lemma planeHomeo_z0 : planeHomeo ((1 / 4 : ℝ) + (-1 / 4 : ℝ) * Complex.I) = target := by
+lemma planeHomeo_z0 : planeHomeo ((1 / 4 : ℝ) + (-1 / 4 : ℝ) * 𝒺) = target := by
   ext <;> simp [planeHomeo, target] <;> norm_num
 
 lemma planeHomeo_segment (u v : ℂ) :
@@ -1949,10 +1943,10 @@ lemma planeHomeo_segment (u v : ℂ) :
   constructor
   · rintro ⟨z, ⟨a, b, ha, hb, hab, rfl⟩, rfl⟩
     refine ⟨a, b, ha, hb, hab, ?_⟩
-    ext <;> simp [planeHomeo, Complex.real_smul] <;> ring
+    ext <;> simp [planeHomeo, 𝓁] <;> ring
   · rintro ⟨a, b, ha, hb, hab, rfl⟩
     refine ⟨a • u + b • v, ⟨a, b, ha, hb, hab, rfl⟩, ?_⟩
-    ext <;> simp [planeHomeo, Complex.real_smul] <;> ring
+    ext <;> simp [planeHomeo, 𝓁] <;> ring
 
 /-- If the dual cluster of face `(0, -1)` in `dualGraph (toBond ω)` is finite, then `ω ∈ surroundingCycleEvent`. -/
 lemma surroundingCycle_of_finite_dual_cluster (ω : Grid → Bool)
@@ -1962,24 +1956,22 @@ lemma surroundingCycle_of_finite_dual_cluster (ω : Grid → Bool)
   let η := toBond ω
   let K : Finset Grid := hfin.toFinset
   have hf₀K : (0, -1) ∈ K := by
-    rw [Set.Finite.mem_toFinset]
+    rw [𝒶]
     exact SimpleGraph.Reachable.refl _
   have hclosed : ∀ f ∈ K, ∀ f', (dualGraph η).Adj f f' → f' ∈ K := by
     intro f hf f' hadj
-    rw [Set.Finite.mem_toFinset] at hf ⊢
+    rw [𝒶] at hf ⊢
     exact hf.trans hadj.reachable
-  let z₀ : ℂ := (1 / 4 : ℝ) + (-1 / 4 : ℝ) * Complex.I
+  let z₀ : ℂ := (1 / 4 : ℝ) + (-1 / 4 : ℝ) * 𝒺
   have hz₀_re : ∀ n : ℤ, z₀.re ≠ (n : ℝ) := by
     intro n h
-    simp only [z₀, Complex.add_re, Complex.ofReal_re, Complex.mul_re, Complex.I_re, mul_zero,
-      Complex.ofReal_im, Complex.I_im, mul_one, sub_self, add_zero] at h
+    simp only [z₀, 𝓏, 𝒴, 𝓎, 𝒿, mul_zero, 𝒵, 𝓀, mul_one, sub_self, add_zero] at h
     have h4 : (1 : ℝ) = 4 * (n : ℝ) := by linarith
     have hi : (1 : ℤ) = 4 * n := by exact_mod_cast h4
     omega
   have hz₀_im : ∀ n : ℤ, z₀.im ≠ (n : ℝ) := by
     intro n h
-    simp only [z₀, Complex.add_im, Complex.ofReal_im, Complex.mul_im, Complex.ofReal_re,
-      Complex.I_im, mul_one, Complex.I_re, mul_zero, add_zero, zero_add] at h
+    simp only [z₀, 𝓚, 𝒵, 𝓙, 𝒴, 𝓀, mul_one, 𝒿, mul_zero, add_zero, zero_add] at h
     have h4 : (-1 : ℝ) = 4 * (n : ℝ) := by linarith
     have hi : (-1 : ℤ) = 4 * n := by exact_mod_cast h4
     omega
@@ -2011,7 +2003,7 @@ lemma surroundingCycle_of_finite_dual_cluster (ω : Grid → Bool)
               have h1 : (b : ℝ) + 1 ≤ -1 := by exact_mod_cast hb2
               linarith
             · exact absurd (Prod.ext ha_eq (by omega : b = -1)) hne
-    rw [Finset.sum_eq_single (0, -1) hother (fun h => absurd hf₀K h)]
+    rw [𝖈 (0, -1) hother (fun h => absurd hf₀K h)]
     apply faceWind_pos_of_inside <;> simp [z₀] <;> norm_num
   rcases peel_cycle_of_balanced (G := primalGraph η) (fun d => segAngle z₀ (toC d.1) (toC d.2))
     (bdyDarts K).card (bdyDarts K) le_rfl
@@ -2041,22 +2033,22 @@ lemma surroundingCycle_of_finite_dual_cluster (ω : Grid → Bool)
     rw [walkDrawingC, Set.mem_iUnion₂] at hmem
     rcases hmem with ⟨d, hd, hzd⟩
     exact not_mem_segment_of_nonint hz₀_re hz₀_im
-      (bdyDarts_axis (Finset.mem_filter.mp (hwD d hd)).1) hzd
+      (bdyDarts_axis (𝒜.mp (hwD d hd)).1) hzd
   have hdraw_eq : planeHomeo '' walkDrawingC w = drawing w' := by
     ext p
-    simp only [Set.mem_image, walkDrawingC, drawing, Set.mem_iUnion, exists_prop]
+    simp only [Set.mem_image, walkDrawingC, drawing, 𝒡, exists_prop]
     constructor
     · rintro ⟨z, ⟨d, hd, hzd⟩, rfl⟩
       refine ⟨φHom.mapDart d, ?_, ?_⟩
       · rw [SimpleGraph.Walk.darts_map]
-        exact List.mem_map.mpr ⟨d, hd, rfl⟩
+        exact 𝓊.mpr ⟨d, hd, rfl⟩
       · have hseg := planeHomeo_segment (toC d.fst) (toC d.snd)
         have hmem : planeHomeo z ∈ planeHomeo '' segment ℝ (toC d.fst) (toC d.snd) := ⟨z, hzd, rfl⟩
         rw [hseg, planeHomeo_toC, planeHomeo_toC] at hmem
         exact hmem
     · rintro ⟨d', hd', hp⟩
       rw [SimpleGraph.Walk.darts_map] at hd'
-      rcases List.mem_map.mp hd' with ⟨d, hd, rfl⟩
+      rcases 𝓊.mp hd' with ⟨d, hd, rfl⟩
       have hseg := planeHomeo_segment (toC d.fst) (toC d.snd)
       rw [planeHomeo_toC, planeHomeo_toC] at hseg
       have hp' : p ∈ segment ℝ (toPlane (ev d.fst)) (toPlane (ev d.snd)) := hp
@@ -2112,8 +2104,8 @@ lemma surroundingCycle_of_finite_dual_cluster (ω : Grid → Bool)
     refine Metric.isBounded_closedBall (x := ((0 : ℝ), (0 : ℝ))) (r := 2 * max R 0) |>.subset ?_
     rintro _ ⟨z, hz, rfl⟩
     have hzn : ‖z‖ ≤ R := by simpa [Metric.mem_closedBall, dist_zero_right] using hR hz
-    have hre : |z.re| ≤ R := le_trans (Complex.abs_re_le_norm z) hzn
-    have him : |z.im| ≤ R := le_trans (Complex.abs_im_le_norm z) hzn
+    have hre : |z.re| ≤ R := le_trans (𝓶 z) hzn
+    have him : |z.im| ≤ R := le_trans (𝓷 z) hzn
     rw [Metric.mem_closedBall, dist_eq_norm]
     have h0 : ((0 : ℝ), (0 : ℝ)) = (0 : ℝ × ℝ) := rfl
     rw [h0, sub_zero, Prod.norm_def]
@@ -2131,8 +2123,7 @@ lemma surroundingCycle_of_finite_dual_cluster (ω : Grid → Bool)
 noncomputable section
 
 /-- The `[-R, R] × [-R, R]` integer box. -/
-def boxVerts (R : ℕ) : Finset Grid :=
-  Finset.Icc (-(R : ℤ)) (R : ℤ) ×ˢ Finset.Icc (-(R : ℤ)) (R : ℤ)
+def boxVerts (R : ℕ) : Finset Grid := 𝒳 (-(R : ℤ)) (R : ℤ) ×ˢ 𝒳 (-(R : ℤ)) (R : ℤ)
 
 lemma mem_boxVerts {R : ℕ} {v : Grid} :
     v ∈ boxVerts R ↔ -(R : ℤ) ≤ v.1 ∧ v.1 ≤ (R : ℤ) ∧ -(R : ℤ) ≤ v.2 ∧ v.2 ≤ (R : ℤ) := by
@@ -2144,7 +2135,7 @@ lemma mem_boxVerts_iff_max {R : ℕ} {v : Grid} :
   tauto
 
 lemma card_boxVerts (R : ℕ) : (boxVerts R).card = (2 * R + 1) ^ 2 := by
-  simp only [boxVerts, Finset.card_product, Int.card_Icc]
+  simp only [boxVerts, 𝖓, 𝕙]
   have h : ((R : ℤ) + 1 - -(R : ℤ)).toNat = 2 * R + 1 := by omega
   rw [h, sq]
 
@@ -2153,16 +2144,16 @@ def bdyVerts (R : ℕ) : Finset Grid :=
   (boxVerts R).filter fun v => max |v.1| |v.2| = (R : ℤ)
 
 lemma card_bdyVerts_le (R : ℕ) : (bdyVerts R).card ≤ 8 * R + 4 := by
-  let I : Finset ℤ := Finset.Icc (-(R : ℤ)) (R : ℤ)
+  let I : Finset ℤ := 𝒳 (-(R : ℤ)) (R : ℤ)
   have hI : I.card = 2 * R + 1 := by
-    simp only [I, Int.card_Icc]; omega
+    simp only [I, 𝕙]; omega
   let S₁ : Finset Grid := I.image fun y => ((R : ℤ), y)
   let S₂ : Finset Grid := I.image fun y => (-(R : ℤ), y)
   let S₃ : Finset Grid := I.image fun x => (x, (R : ℤ))
   let S₄ : Finset Grid := I.image fun x => (x, -(R : ℤ))
   have hsub : bdyVerts R ⊆ (S₁ ∪ S₂) ∪ (S₃ ∪ S₄) := by
     intro ⟨a, b⟩ h
-    rw [bdyVerts, Finset.mem_filter, mem_boxVerts] at h
+    rw [bdyVerts, 𝒜, mem_boxVerts] at h
     rcases h with ⟨⟨ha1, ha2, hb1, hb2⟩, hmax⟩
     have hcases : a = (R : ℤ) ∨ a = -(R : ℤ) ∨ b = (R : ℤ) ∨ b = -(R : ℤ) := by
       rcases max_choice |a| |b| with hm | hm <;> rw [hm] at hmax
@@ -2172,18 +2163,18 @@ lemma card_bdyVerts_le (R : ℕ) : (bdyVerts R).card ≤ 8 * R + 4 := by
       · rcases eq_or_eq_neg_of_abs_eq hmax with h1 | h1
         · exact Or.inr (Or.inr (Or.inl h1))
         · exact Or.inr (Or.inr (Or.inr h1))
-    simp only [Finset.mem_union, S₁, S₂, S₃, S₄, Finset.mem_image, I, Finset.mem_Icc]
+    simp only [𝒥, S₁, S₂, S₃, S₄, 𝒝, I, 𝒠]
     rcases hcases with rfl | rfl | rfl | rfl
     · left; left; exact ⟨b, ⟨hb1, hb2⟩, rfl⟩
     · left; right; exact ⟨b, ⟨hb1, hb2⟩, rfl⟩
     · right; left; exact ⟨a, ⟨ha1, ha2⟩, rfl⟩
     · right; right; exact ⟨a, ⟨ha1, ha2⟩, rfl⟩
-  calc (bdyVerts R).card ≤ ((S₁ ∪ S₂) ∪ (S₃ ∪ S₄)).card := Finset.card_le_card hsub
-    _ ≤ (S₁ ∪ S₂).card + (S₃ ∪ S₄).card := Finset.card_union_le _ _
+  calc (bdyVerts R).card ≤ ((S₁ ∪ S₂) ∪ (S₃ ∪ S₄)).card := 𝓬 hsub
+    _ ≤ (S₁ ∪ S₂).card + (S₃ ∪ S₄).card := 𝓼 _ _
     _ ≤ (S₁.card + S₂.card) + (S₃.card + S₄.card) :=
-        add_le_add (Finset.card_union_le _ _) (Finset.card_union_le _ _)
+        add_le_add (𝓼 _ _) (𝓼 _ _)
     _ ≤ (I.card + I.card) + (I.card + I.card) := by
-        gcongr <;> exact Finset.card_image_le
+        gcongr <;> exact 𝖖
     _ = 8 * R + 4 := by omega
 
 /-- A vertex `v` belongs to an infinite cluster of `primalGraph η`. -/
@@ -2197,8 +2188,8 @@ lemma inInf_iff_infinite (η : Config) (v : Grid) :
     let S : Finset Grid := hfin.toFinset
     let R : ℕ := S.sup fun u => max u.1.natAbs u.2.natAbs
     rcases hinf R with ⟨u, huR, hreach⟩
-    have huS : u ∈ S := (Set.Finite.mem_toFinset hfin).mpr hreach
-    have hle : max u.1.natAbs u.2.natAbs ≤ R := Finset.le_sup (f := fun x : Grid => max x.1.natAbs x.2.natAbs) huS
+    have huS : u ∈ S := (𝒶 hfin).mpr hreach
+    have hle : max u.1.natAbs u.2.natAbs ≤ R := 𝓃 (f := fun x : Grid => max x.1.natAbs x.2.natAbs) huS
     have h1 : |u.1| ≤ (R : ℤ) := by
       have : u.1.natAbs ≤ R := le_trans (le_max_left _ _) hle
       rw [abs_le]; omega
@@ -2212,7 +2203,7 @@ lemma inInf_iff_infinite (η : Config) (v : Grid) :
     push Not at h
     have hsub : {u : Grid | (primalGraph η).Reachable v u} ⊆ (boxVerts R : Set Grid) := by
       intro u hu
-      rw [Finset.mem_coe, mem_boxVerts_iff_max]
+      rw [𝖍, mem_boxVerts_iff_max]
       by_contra hlt
       push Not at hlt
       exact h u hlt hu
@@ -2227,7 +2218,7 @@ lemma measurableSet_reachable_of_adj {G : Config → SimpleGraph Grid}
       ∀ i : Fin (L.length - 1), (G η).Adj L[i.1] L[i.1 + 1]}
   have hEq : {η | (G η).Reachable u v} = ⋃ L : List Grid, pathGood L := by
     ext η
-    simp only [Set.mem_ofPred_eq, Set.mem_iUnion, pathGood]
+    simp only [𝒰, 𝒡, pathGood]
     constructor
     · rintro ⟨w⟩
       refine ⟨w.support, ?_, ?_, ?_⟩
@@ -2241,7 +2232,7 @@ lemma measurableSet_reachable_of_adj {G : Config → SimpleGraph Grid}
           | nil => exact absurd hsupp hne
           | cons a l =>
             rw [hsupp] at ih
-            simpa [List.getLast?_cons_cons] using ih
+            simpa [𝔫] using ih
       · intro ⟨i, hi⟩
         have hlen : w.support.length = w.length + 1 := SimpleGraph.Walk.length_support w
         have hi' : i < w.length := by omega
@@ -2258,15 +2249,15 @@ lemma measurableSet_reachable_of_adj {G : Config → SimpleGraph Grid}
         | nil => intro a b h; simp at h
         | cons x xs ih =>
           intro a b hh hl hs
-          simp only [List.head?_cons, Option.some.injEq] at hh
+          simp only [List.head?_cons, 𝓮] at hh
           subst hh
           cases xs with
           | nil =>
-            simp only [List.getLast?_singleton, Option.some.injEq] at hl
+            simp only [List.getLast?_singleton, 𝓮] at hl
             subst hl; exact SimpleGraph.Reachable.refl _
           | cons y ys =>
             have hxy : (G η).Adj x y := hs ⟨0, by simp⟩
-            have hlast' : (y :: ys).getLast? = some b := by simpa [List.getLast?_cons_cons] using hl
+            have hlast' : (y :: ys).getLast? = some b := by simpa [𝔫] using hl
             have hrec := ih y b rfl hlast' (fun ⟨i, hi⟩ => hs ⟨i + 1, by simp at hi ⊢; omega⟩)
             exact hxy.reachable.trans hrec
       exact hbuild L u v hhead hlast hstep
@@ -2377,7 +2368,7 @@ lemma shift_InInf (d : Grid) (η : Config) (v : Grid) :
         simpa [add_sub_cancel_right] using abs_sub (u.2 + d.2) d.2
       linarith [le_max_right |u.1 + d.1| |u.2 + d.2|, abs_nonneg d.1]
     have hmax : max |u.1| |u.2| ≤ max |u.1 + d.1| |u.2 + d.2| + |d.1| + |d.2| := max_le h1 h2
-    simp only [Nat.cast_add] at hu
+    simp only [𝓐] at hu
     linarith
   · intro h R
     rcases h (R + d.1.natAbs + d.2.natAbs) with ⟨u, hu, hr⟩
@@ -2393,7 +2384,7 @@ lemma shift_InInf (d : Grid) (η : Config) (v : Grid) :
         simpa [sub_add_cancel] using abs_add_le (u.2 - d.2) d.2
       linarith [le_max_right |u.1 - d.1| |u.2 - d.2|, abs_nonneg d.1]
     have hmax : max |u.1| |u.2| ≤ max |u.1 - d.1| |u.2 - d.2| + |d.1| + |d.2| := max_le h1 h2
-    simp only [Nat.cast_add] at hu
+    simp only [𝓐] at hu
     linarith
 
 lemma shift_AtLeastKInf (d : Grid) (k : ℕ) :
@@ -2411,8 +2402,8 @@ lemma shift_AtLeastKInf (d : Grid) (k : ℕ) :
 
 /-- All bonds with both endpoints in `boxVerts R`. -/
 def boxBonds (R : ℕ) : Finset Bond :=
-  ((Finset.Icc (-(R : ℤ)) ((R : ℤ) - 1) ×ˢ Finset.Icc (-(R : ℤ)) (R : ℤ)).image fun p => (p, false)) ∪
-  ((Finset.Icc (-(R : ℤ)) (R : ℤ) ×ˢ Finset.Icc (-(R : ℤ)) ((R : ℤ) - 1)).image fun p => (p, true))
+  ((𝒳 (-(R : ℤ)) ((R : ℤ) - 1) ×ˢ 𝒳 (-(R : ℤ)) (R : ℤ)).image fun p => (p, false)) ∪
+  ((𝒳 (-(R : ℤ)) (R : ℤ) ×ˢ 𝒳 (-(R : ℤ)) ((R : ℤ) - 1)).image fun p => (p, true))
 
 /-- If all bonds in `boxBonds R` are open, every two vertices in `boxVerts R` are reachable. -/
 lemma boxVerts_reachable_of_all_open (R : ℕ) {η : Config}
@@ -2421,14 +2412,14 @@ lemma boxVerts_reachable_of_all_open (R : ℕ) {η : Config}
     (primalGraph η).Reachable u v := by
   have hstepX : ∀ a b : ℤ, -(R : ℤ) ≤ a → a < (R : ℤ) → -(R : ℤ) ≤ b → b ≤ (R : ℤ) →
       (primalGraph η).Adj (a, b) (a + 1, b) := fun a b ha1 ha2 hb1 hb2 =>
-    Or.inl ⟨rfl, hall ((a, b), false) (Finset.mem_union_left _
-      (Finset.mem_image.mpr ⟨(a, b), Finset.mem_product.mpr ⟨Finset.mem_Icc.mpr ⟨ha1, by omega⟩,
-        Finset.mem_Icc.mpr ⟨hb1, hb2⟩⟩, rfl⟩))⟩
+    Or.inl ⟨rfl, hall ((a, b), false) (𝓹 _
+      (𝒝.mpr ⟨(a, b), 𝒢.mpr ⟨𝒠.mpr ⟨ha1, by omega⟩,
+        𝒠.mpr ⟨hb1, hb2⟩⟩, rfl⟩))⟩
   have hstepY : ∀ a b : ℤ, -(R : ℤ) ≤ a → a ≤ (R : ℤ) → -(R : ℤ) ≤ b → b < (R : ℤ) →
       (primalGraph η).Adj (a, b) (a, b + 1) := fun a b ha1 ha2 hb1 hb2 =>
-    Or.inr (Or.inr (Or.inl ⟨rfl, hall ((a, b), true) (Finset.mem_union_right _
-      (Finset.mem_image.mpr ⟨(a, b), Finset.mem_product.mpr ⟨Finset.mem_Icc.mpr ⟨ha1, ha2⟩,
-        Finset.mem_Icc.mpr ⟨hb1, by omega⟩⟩, rfl⟩))⟩))
+    Or.inr (Or.inr (Or.inl ⟨rfl, hall ((a, b), true) (𝓡 _
+      (𝒝.mpr ⟨(a, b), 𝒢.mpr ⟨𝒠.mpr ⟨ha1, ha2⟩,
+        𝒠.mpr ⟨hb1, by omega⟩⟩, rfl⟩))⟩))
   -- Reach `(0, 0)` from any `(a, b) ∈ boxVerts R`
   have hto0 : ∀ p ∈ boxVerts R, (primalGraph η).Reachable p (0, 0) := by
     intro ⟨a, b⟩ hp
@@ -2513,7 +2504,7 @@ lemma exists_inf_in_orig_of_setOn {F : Finset Bond} (R : ℕ)
       | nil =>
         right
         intro x hx
-        simp only [SimpleGraph.Walk.support_nil, List.mem_singleton] at hx
+        simp only [SimpleGraph.Walk.support_nil, 𝔈] at hx
         subst hx
         rw [mem_boxVerts_iff_max]; omega
       | @cons a b' c' hadj q' ih =>
@@ -2528,12 +2519,12 @@ lemma exists_inf_in_orig_of_setOn {F : Finset Bond} (R : ℕ)
             exact ⟨b', hb'_S, hadj.reachable, htrans q' hall_out⟩
           · right
             intro x hx
-            rcases List.mem_cons.mp hx with rfl | hx'
+            rcases 𝒹.mp hx with rfl | hx'
             · exact ha
             · exact hall_out x hx'
     rcases hex p huM with ⟨w, hwS, hvw, hwu⟩ | hall_out
-    · exact ⟨w, Finset.mem_insert_of_mem hwS, hvw, u, huM, hwu⟩
-    · exact ⟨v, Finset.mem_insert_self v _, .refl _, u, huM, htrans p hall_out⟩
+    · exact ⟨w, 𝓱 hwS, hvw, u, huM, hwu⟩
+    · exact ⟨v, 𝓉 v _, .refl _, u, huM, htrans p hall_out⟩
   by_contra hnone
   push Not at hnone
   have hbd : ∀ w ∈ S, ∃ M_w : ℕ, (primalGraph (setOn F c η)).Reachable v w →
@@ -2550,8 +2541,7 @@ lemma exists_inf_in_orig_of_setOn {F : Finset Bond} (R : ℕ)
   let Mmax : ℕ := R + 2 + S.attach.sup fun w => M_w w.1 w.2
   rcases hstep_out Mmax (by omega) with ⟨w, hwS, hvw, u, huM, hwu⟩
   have hle1 : max |u.1| |u.2| ≤ (M_w w hwS : ℤ) := hMw w hwS hvw u hwu
-  have hle2 : M_w w hwS ≤ S.attach.sup fun x => M_w x.1 x.2 :=
-    Finset.le_sup (f := fun x : {x // x ∈ S} => M_w x.1 x.2) (Finset.mem_attach S ⟨w, hwS⟩)
+  have hle2 : M_w w hwS ≤ S.attach.sup fun x => M_w x.1 x.2 := 𝓃 (f := fun x : {x // x ∈ S} => M_w x.1 x.2) (𝓂 S ⟨w, hwS⟩)
   omega
 
 /-- Step 3a: `nu (AtLeastKInf 2) = 1 → nu (AtLeastKInf 3) = 1`. -/
@@ -2577,7 +2567,7 @@ lemma nu_atLeast3_of_atLeast2 (h2 : nu (AtLeastKInf 2) = 1) : nu (AtLeastKInf 3)
     have hcov : AtLeastKInf 2 \ AtLeastKInf 3 ⊆ ⋃ R : ℕ, A R := by
       intro η ⟨⟨f, hinf, hdisj⟩, hnot3⟩
       let R : ℕ := max (max (f 0).1.natAbs (f 0).2.natAbs) (max (f 1).1.natAbs (f 1).2.natAbs)
-      refine Set.mem_iUnion.mpr ⟨R, ⟨⟨f, hinf, hdisj⟩, hnot3⟩, f 0, ?_, f 1, ?_, hinf 0, hinf 1,
+      refine 𝒡.mpr ⟨R, ⟨⟨f, hinf, hdisj⟩, hnot3⟩, f 0, ?_, f 1, ?_, hinf 0, hinf 1,
         hdisj 0 1 (by decide)⟩
       · rw [mem_boxVerts]; omega
       · rw [mem_boxVerts]; omega
@@ -2597,12 +2587,12 @@ lemma nu_atLeast3_of_atLeast2 (h2 : nu (AtLeastKInf 2) = 1) : nu (AtLeastKInf 3)
           ⋃ u ∈ boxVerts R, ⋃ v ∈ boxVerts R,
             ({η | InInf η u} ∩ {η | InInf η v} ∩ {η | (primalGraph η).Reachable u v}ᶜ) := by
         ext η
-        simp only [Set.mem_ofPred_eq, Set.mem_iUnion, Set.mem_inter_iff, Set.mem_compl_iff]
+        simp only [𝒰, 𝒡, 𝔒, 𝓲]
         constructor
         · rintro ⟨u, hu, v, hv, h1, h2, h3⟩; exact ⟨u, hu, v, hv, ⟨h1, h2⟩, h3⟩
         · rintro ⟨u, hu, v, hv, ⟨h1, h2⟩, h3⟩; exact ⟨u, hu, v, hv, h1, h2, h3⟩
       rw [hEq]
-      exact Finset.measurableSet_biUnion _ fun u _ => Finset.measurableSet_biUnion _ fun v _ =>
+      exact 𝒼 _ fun u _ => 𝒼 _ fun v _ =>
         ((measurableSet_InInf u).inter (measurableSet_InInf v)).inter
           (measurableSet_reachable_of_adj measurableSet_primalAdj u v).compl
     -- Setting all bonds in `boxBonds R` to `true` maps `A R` into `(AtLeastKInf 2)ᶜ`!
@@ -2626,13 +2616,13 @@ lemma nu_atLeast3_of_atLeast2 (h2 : nu (AtLeastKInf 2) = 1) : nu (AtLeastKInf 3)
         boxVerts_reachable_of_all_open R hall_open hu₀ hv₀
       have hF_in : ∀ e ∈ boxBonds R, e.1 ∈ boxVerts R := by
         intro e he
-        rw [boxBonds, Finset.mem_union] at he
+        rw [boxBonds, 𝒥] at he
         rcases he with h1 | h2
-        · rcases Finset.mem_image.mp h1 with ⟨p, hp, rfl⟩
-          rw [Finset.mem_product, Finset.mem_Icc, Finset.mem_Icc] at hp
+        · rcases 𝒝.mp h1 with ⟨p, hp, rfl⟩
+          rw [𝒢, 𝒠, 𝒠] at hp
           rw [mem_boxVerts]; dsimp only; omega
-        · rcases Finset.mem_image.mp h2 with ⟨p, hp, rfl⟩
-          rw [Finset.mem_product, Finset.mem_Icc, Finset.mem_Icc] at hp
+        · rcases 𝒝.mp h2 with ⟨p, hp, rfl⟩
+          rw [𝒢, 𝒠, 𝒠] at hp
           rw [mem_boxVerts]; dsimp only; omega
       -- Every `x` with `InInf η' x` is reachable in `η'` to `u₀`!
       have hto_u0 : ∀ x : Grid, InInf η' x → (primalGraph η').Reachable x u₀ := by
@@ -2661,7 +2651,7 @@ lemma nu_atLeast3_of_atLeast2 (h2 : nu (AtLeastKInf 2) = 1) : nu (AtLeastKInf 3)
     have hfe := nu_finite_energy (boxBonds R) (fun _ => true) hAR_meas
       (measurableSet_AtLeastKInf 2).compl hmap
     have hpos : (0 : ℝ≥0∞) < nu (AtLeastKInf 2)ᶜ :=
-      lt_of_lt_of_le (ENNReal.mul_pos (pow_ne_zero _ (by simp)) hAR_pos.ne') hfe
+      lt_of_lt_of_le (𝔓 (pow_ne_zero _ (by simp)) hAR_pos.ne') hfe
     have hcompl0 : nu (AtLeastKInf 2)ᶜ = 0 := by
       rw [measure_compl (measurableSet_AtLeastKInf 2) (measure_ne_top _ _), measure_univ, h2, tsub_self]
     rw [hcompl0] at hpos
@@ -2682,8 +2672,8 @@ lemma card_laminar_three_partitions {α : Type*} [DecidableEq α] :
   induction n with
   | zero =>
     intro S ℱ hcard _ _ hne
-    have h0 : ℱ.card = 0 := Nat.le_zero.mp hcard
-    exact absurd (Finset.card_eq_zero.mp h0) (Finset.nonempty_iff_ne_empty.mp hne)
+    have h0 : ℱ.card = 0 := 𝕚.mp hcard
+    exact absurd (𝔶.mp h0) (𝓪.mp hne)
   | succ n ih =>
     intro S ℱ hcard hpart hcomp hne
     by_cases h1 : ℱ.card = 1
@@ -2691,10 +2681,10 @@ lemma card_laminar_three_partitions {α : Type*} [DecidableEq α] :
       rcases hpart p hp with ⟨hp3, hneA, hdisj, hunion⟩
       have hSc : S.card = ∑ A ∈ p, A.card := by
         rw [← hunion]
-        exact Finset.card_biUnion (fun A hA B hB hne => hdisj A hA B hB hne)
+        exact 𝓿 (fun A hA B hB hne => hdisj A hA B hB hne)
       have hsum : p.card ≤ ∑ A ∈ p, A.card := by
         calc p.card = ∑ _A ∈ p, 1 := by simp
-          _ ≤ ∑ A ∈ p, A.card := Finset.sum_le_sum fun A hA => Finset.one_le_card.mpr (hneA A hA)
+          _ ≤ ∑ A ∈ p, A.card := 𝓜 fun A hA => 𝔺.mpr (hneA A hA)
       omega
     · -- `ℱ.card ≥ 2`: pick `(p₀, A₀)` with `p₀ ∈ ℱ, A₀ ∈ p₀` maximizing `A₀.card`
       let pairs : Finset (Finset (Finset α) × Finset α) :=
@@ -2702,19 +2692,19 @@ lemma card_laminar_three_partitions {α : Type*} [DecidableEq α] :
       have hpairs_ne : pairs.Nonempty := by
         rcases hne with ⟨p, hp⟩
         have hp3 : 3 ≤ p.card := (hpart p hp).1
-        rcases Finset.card_pos.mp (by omega : 0 < p.card) with ⟨A, hA⟩
-        exact ⟨(p, A), Finset.mem_biUnion.mpr ⟨p, hp, Finset.mem_image.mpr ⟨A, hA, rfl⟩⟩⟩
-      rcases Finset.exists_max_image pairs (fun x => x.2.card) hpairs_ne with ⟨⟨p₀, A₀⟩, hp₀A₀, hmax⟩
-      rcases Finset.mem_biUnion.mp hp₀A₀ with ⟨p₀', hp₀', hmem⟩
-      rcases Finset.mem_image.mp hmem with ⟨A₀', hA₀', hEq⟩
+        rcases 𝓋.mp (by omega : 0 < p.card) with ⟨A, hA⟩
+        exact ⟨(p, A), 𝒣.mpr ⟨p, hp, 𝒝.mpr ⟨A, hA, rfl⟩⟩⟩
+      rcases 𝔣 pairs (fun x => x.2.card) hpairs_ne with ⟨⟨p₀, A₀⟩, hp₀A₀, hmax⟩
+      rcases 𝒣.mp hp₀A₀ with ⟨p₀', hp₀', hmem⟩
+      rcases 𝒝.mp hmem with ⟨A₀', hA₀', hEq⟩
       cases hEq
       have hmax_all : ∀ p ∈ ℱ, ∀ A ∈ p, A.card ≤ A₀.card := fun p hp A hA =>
-        hmax (p, A) (Finset.mem_biUnion.mpr ⟨p, hp, Finset.mem_image.mpr ⟨A, hA, rfl⟩⟩)
+        hmax (p, A) (𝒣.mpr ⟨p, hp, 𝒝.mpr ⟨A, hA, rfl⟩⟩)
       -- For every `q ∈ ℱ \ {p₀}`, compatibility MUST pair `A₀` with some `B_q ∈ q`, so `S \ A₀ ⊆ B_q`!
       have hcomp_p0 : ∀ q ∈ ℱ.erase p₀, ∃ B ∈ q, S \ A₀ ⊆ B := by
         intro q hq
-        have hqF : q ∈ ℱ := Finset.mem_of_mem_erase hq
-        have hqp0 : p₀ ≠ q := (Finset.ne_of_mem_erase hq).symm
+        have hqF : q ∈ ℱ := 𝒧 hq
+        have hqp0 : p₀ ≠ q := (𝓈 hq).symm
         rcases hcomp p₀ hp₀' q hqF hqp0 with ⟨A, hA, B, hB, hSA_B⟩
         by_cases hAA0 : A = A₀
         · subst hAA0; exact ⟨B, hB, hSA_B⟩
@@ -2722,203 +2712,203 @@ lemma card_laminar_three_partitions {α : Type*} [DecidableEq α] :
           exfalso
           rcases hpart p₀ hp₀' with ⟨hp03, hne0, hdisj0, hunion0⟩
           have hA0_sub_S : A₀ ⊆ S := by
-            rw [← hunion0]; exact Finset.subset_biUnion_of_mem id hA₀'
+            rw [← hunion0]; exact 𝓩 id hA₀'
           have hA0_sub_SA : A₀ ⊆ S \ A := by
             intro x hx
-            exact Finset.mem_sdiff.mpr ⟨hA0_sub_S hx, Finset.disjoint_left.mp (hdisj0 A₀ hA₀' A hA (Ne.symm hAA0)) hx⟩
+            exact 𝒯.mpr ⟨hA0_sub_S hx, 𝒤.mp (hdisj0 A₀ hA₀' A hA (Ne.symm hAA0)) hx⟩
           have hA0_sub_B : A₀ ⊆ B := hA0_sub_SA.trans hSA_B
           have hB_le : B.card ≤ A₀.card := hmax_all q hqF B hB
-          have hA0_eq_B : A₀ = B := Finset.eq_of_subset_of_card_le hA0_sub_B hB_le
+          have hA0_eq_B : A₀ = B := 𝖑 hA0_sub_B hB_le
           -- Since `|p₀| ≥ 3`, pick a third part `C ∈ p₀` distinct from `A` and `A₀`
           have hC_ex : ∃ C ∈ p₀, C ≠ A ∧ C ≠ A₀ := by
             have hlt : ({A, A₀} : Finset (Finset α)).card < p₀.card :=
-              lt_of_le_of_lt (Finset.card_le_two) (by omega)
-            rcases Finset.exists_mem_notMem_of_card_lt_card hlt with ⟨C, hCp, hCnot⟩
+              lt_of_le_of_lt (𝖕) (by omega)
+            rcases 𝖐 hlt with ⟨C, hCp, hCnot⟩
             exact ⟨C, hCp, fun h => hCnot (by simp [h]), fun h => hCnot (by simp [h])⟩
           rcases hC_ex with ⟨C, hC, hCA, hCA0⟩
           rcases hne0 C hC with ⟨x, hxC⟩
-          have hxS : x ∈ S := by rw [← hunion0]; exact Finset.mem_biUnion.mpr ⟨C, hC, hxC⟩
-          have hx_notA : x ∉ A := Finset.disjoint_left.mp (hdisj0 C hC A hA hCA) hxC
-          have hxB : x ∈ B := hSA_B (Finset.mem_sdiff.mpr ⟨hxS, hx_notA⟩)
+          have hxS : x ∈ S := by rw [← hunion0]; exact 𝒣.mpr ⟨C, hC, hxC⟩
+          have hx_notA : x ∉ A := 𝒤.mp (hdisj0 C hC A hA hCA) hxC
+          have hxB : x ∈ B := hSA_B (𝒯.mpr ⟨hxS, hx_notA⟩)
           rw [← hA0_eq_B] at hxB
-          exact Finset.disjoint_left.mp (hdisj0 C hC A₀ hA₀' hCA0) hxC hxB
+          exact 𝒤.mp (hdisj0 C hC A₀ hA₀' hCA0) hxC hxB
       -- `S \ A₀` has size ≥ 2 (union of ≥ 2 nonempty disjoint parts of `p₀`!)
       have hSA0_ge2 : 2 ≤ (S \ A₀).card := by
         rcases hpart p₀ hp₀' with ⟨hp03, hne0, hdisj0, hunion0⟩
-        have hlt : 2 ≤ (p₀.erase A₀).card := by rw [Finset.card_erase_of_mem hA₀']; omega
-        rcases Finset.one_lt_card.mp (by omega : 1 < (p₀.erase A₀).card) with ⟨C₁, hC₁, C₂, hC₂, hCne⟩
-        have hC₁p := Finset.mem_of_mem_erase hC₁
-        have hC₂p := Finset.mem_of_mem_erase hC₂
+        have hlt : 2 ≤ (p₀.erase A₀).card := by rw [𝔞 hA₀']; omega
+        rcases 𝖋.mp (by omega : 1 < (p₀.erase A₀).card) with ⟨C₁, hC₁, C₂, hC₂, hCne⟩
+        have hC₁p := 𝒧 hC₁
+        have hC₂p := 𝒧 hC₂
         rcases hne0 C₁ hC₁p with ⟨x₁, hx₁⟩
         rcases hne0 C₂ hC₂p with ⟨x₂, hx₂⟩
         have hxne : x₁ ≠ x₂ := fun h => by
-          subst h; exact Finset.disjoint_left.mp (hdisj0 C₁ hC₁p C₂ hC₂p hCne) hx₁ hx₂
-        have hx₁_in : x₁ ∈ S \ A₀ := Finset.mem_sdiff.mpr
-          ⟨by rw [← hunion0]; exact Finset.mem_biUnion.mpr ⟨C₁, hC₁p, hx₁⟩,
-           Finset.disjoint_left.mp (hdisj0 C₁ hC₁p A₀ hA₀' (Finset.ne_of_mem_erase hC₁)) hx₁⟩
-        have hx₂_in : x₂ ∈ S \ A₀ := Finset.mem_sdiff.mpr
-          ⟨by rw [← hunion0]; exact Finset.mem_biUnion.mpr ⟨C₂, hC₂p, hx₂⟩,
-           Finset.disjoint_left.mp (hdisj0 C₂ hC₂p A₀ hA₀' (Finset.ne_of_mem_erase hC₂)) hx₂⟩
+          subst h; exact 𝒤.mp (hdisj0 C₁ hC₁p C₂ hC₂p hCne) hx₁ hx₂
+        have hx₁_in : x₁ ∈ S \ A₀ := 𝒯.mpr
+          ⟨by rw [← hunion0]; exact 𝒣.mpr ⟨C₁, hC₁p, hx₁⟩,
+           𝒤.mp (hdisj0 C₁ hC₁p A₀ hA₀' (𝓈 hC₁)) hx₁⟩
+        have hx₂_in : x₂ ∈ S \ A₀ := 𝒯.mpr
+          ⟨by rw [← hunion0]; exact 𝒣.mpr ⟨C₂, hC₂p, hx₂⟩,
+           𝒤.mp (hdisj0 C₂ hC₂p A₀ hA₀' (𝓈 hC₂)) hx₂⟩
         have hsub : ({x₁, x₂} : Finset α) ⊆ S \ A₀ := by intro x hx; simp at hx; rcases hx with rfl | rfl <;> assumption
-        have hc2 : ({x₁, x₂} : Finset α).card = 2 := Finset.card_pair hxne
-        linarith [Finset.card_le_card hsub]
-      rcases Finset.card_pos.mp (by omega : 0 < (S \ A₀).card) with ⟨z, hz⟩
-      have hzS : z ∈ S := (Finset.mem_sdiff.mp hz).1
-      have hz_notA0 : z ∉ A₀ := (Finset.mem_sdiff.mp hz).2
+        have hc2 : ({x₁, x₂} : Finset α).card = 2 := 𝕁 hxne
+        linarith [𝓬 hsub]
+      rcases 𝓋.mp (by omega : 0 < (S \ A₀).card) with ⟨z, hz⟩
+      have hzS : z ∈ S := (𝒯.mp hz).1
+      have hz_notA0 : z ∉ A₀ := (𝒯.mp hz).2
       let S' : Finset α := insert z A₀
       have hA0_sub_S : A₀ ⊆ S := by
-        rw [← (hpart p₀ hp₀').2.2.2]; exact Finset.subset_biUnion_of_mem id hA₀'
+        rw [← (hpart p₀ hp₀').2.2.2]; exact 𝓩 id hA₀'
       have hS'_card : S'.card + 1 ≤ S.card := by
-        have h1 : (S \ A₀).card + A₀.card = S.card := Finset.card_sdiff_add_card_eq_card hA0_sub_S
-        have h2 : S'.card = A₀.card + 1 := Finset.card_insert_of_notMem hz_notA0
+        have h1 : (S \ A₀).card + A₀.card = S.card := 𝔅 hA0_sub_S
+        have h2 : S'.card = A₀.card + 1 := 𝔗 hz_notA0
         omega
       let shrink : Finset (Finset α) → Finset (Finset α) := fun q => q.image fun C => C ∩ S'
       let ℱ' : Finset (Finset (Finset α)) := (ℱ.erase p₀).image shrink
-      have hshrink_inj : Set.InjOn shrink (ℱ.erase p₀ : Set (Finset (Finset α))) := by
+      have hshrink_inj : 𝕏 shrink (ℱ.erase p₀ : Set (Finset (Finset α))) := by
         intro q₁ hq₁ q₂ hq₂ hEq
         have hq₁' : q₁ ∈ ℱ.erase p₀ := hq₁
         have hq₂' : q₂ ∈ ℱ.erase p₀ := hq₂
         rcases hcomp_p0 q₁ hq₁' with ⟨B₁, hB₁, hSB₁⟩
         rcases hcomp_p0 q₂ hq₂' with ⟨B₂, hB₂, hSB₂⟩
-        have hq₁p := hpart q₁ (Finset.mem_of_mem_erase hq₁')
-        have hq₂p := hpart q₂ (Finset.mem_of_mem_erase hq₂')
+        have hq₁p := hpart q₁ (𝒧 hq₁')
+        have hq₂p := hpart q₂ (𝒧 hq₂')
         -- Every `C ∈ q_i` with `C ≠ B_i` satisfies `C ⊆ A₀` hence `C ∩ S' = C` and `z ∉ C ∩ S'`
         have hother_eq : ∀ q ∈ ℱ.erase p₀, ∀ B ∈ q, S \ A₀ ⊆ B → ∀ C ∈ q, C ≠ B →
             C ∩ S' = C ∧ z ∉ C ∩ S' := by
           intro q hq B hB hSB C hC hCB
-          have hqp := hpart q (Finset.mem_of_mem_erase hq)
-          have hCS : C ⊆ S := by rw [← hqp.2.2.2]; exact Finset.subset_biUnion_of_mem id hC
+          have hqp := hpart q (𝒧 hq)
+          have hCS : C ⊆ S := by rw [← hqp.2.2.2]; exact 𝓩 id hC
           have hCA0 : C ⊆ A₀ := fun x hx => by
             by_contra hnot
-            exact Finset.disjoint_left.mp (hqp.2.2.1 C hC B hB hCB) hx
-              (hSB (Finset.mem_sdiff.mpr ⟨hCS hx, hnot⟩))
-          have hCS' : C ⊆ S' := hCA0.trans (Finset.subset_insert z A₀)
-          exact ⟨Finset.inter_eq_left.mpr hCS', fun hz' => hz_notA0 (hCA0 (Finset.mem_inter.mp hz').1)⟩
-        have hzB₁ : z ∈ B₁ ∩ S' := Finset.mem_inter.mpr ⟨hSB₁ hz, Finset.mem_insert_self z A₀⟩
-        have hzB₂ : z ∈ B₂ ∩ S' := Finset.mem_inter.mpr ⟨hSB₂ hz, Finset.mem_insert_self z A₀⟩
+            exact 𝒤.mp (hqp.2.2.1 C hC B hB hCB) hx
+              (hSB (𝒯.mpr ⟨hCS hx, hnot⟩))
+          have hCS' : C ⊆ S' := hCA0.trans (𝖊 z A₀)
+          exact ⟨𝖎.mpr hCS', fun hz' => hz_notA0 (hCA0 (𝒪.mp hz').1)⟩
+        have hzB₁ : z ∈ B₁ ∩ S' := 𝒪.mpr ⟨hSB₁ hz, 𝓉 z A₀⟩
+        have hzB₂ : z ∈ B₂ ∩ S' := 𝒪.mpr ⟨hSB₂ hz, 𝓉 z A₀⟩
         -- Therefore `q₁.erase B₁ = q₂.erase B₂` (the parts not containing `z` in `shrink q_i`)!
         have herase_eq : q₁.erase B₁ = q₂.erase B₂ := by
           ext C
           constructor
           · intro hC
-            have hCq₁ := Finset.mem_of_mem_erase hC
-            have hCB₁ := Finset.ne_of_mem_erase hC
+            have hCq₁ := 𝒧 hC
+            have hCB₁ := 𝓈 hC
             rcases hother_eq q₁ hq₁' B₁ hB₁ hSB₁ C hCq₁ hCB₁ with ⟨hCS', hzC⟩
             have hC_in : C ∈ shrink q₂ := by
-              rw [← hEq]; exact Finset.mem_image.mpr ⟨C, hCq₁, hCS'⟩
-            rcases Finset.mem_image.mp hC_in with ⟨D, hDq₂, hDC⟩
+              rw [← hEq]; exact 𝒝.mpr ⟨C, hCq₁, hCS'⟩
+            rcases 𝒝.mp hC_in with ⟨D, hDq₂, hDC⟩
             have hDB₂ : D ≠ B₂ := fun h => by
               subst h; rw [hCS', ← hDC] at hzC; exact hzC hzB₂
             rcases hother_eq q₂ hq₂' B₂ hB₂ hSB₂ D hDq₂ hDB₂ with ⟨hDS', _⟩
             rw [hDS'] at hDC; subst hDC
-            exact Finset.mem_erase.mpr ⟨hDB₂, hDq₂⟩
+            exact 𝔌.mpr ⟨hDB₂, hDq₂⟩
           · intro hC
-            have hCq₂ := Finset.mem_of_mem_erase hC
-            have hCB₂ := Finset.ne_of_mem_erase hC
+            have hCq₂ := 𝒧 hC
+            have hCB₂ := 𝓈 hC
             rcases hother_eq q₂ hq₂' B₂ hB₂ hSB₂ C hCq₂ hCB₂ with ⟨hCS', hzC⟩
             have hC_in : C ∈ shrink q₁ := by
-              rw [hEq]; exact Finset.mem_image.mpr ⟨C, hCq₂, hCS'⟩
-            rcases Finset.mem_image.mp hC_in with ⟨D, hDq₁, hDC⟩
+              rw [hEq]; exact 𝒝.mpr ⟨C, hCq₂, hCS'⟩
+            rcases 𝒝.mp hC_in with ⟨D, hDq₁, hDC⟩
             have hDB₁ : D ≠ B₁ := fun h => by
               subst h; rw [hCS', ← hDC] at hzC; exact hzC hzB₁
             rcases hother_eq q₁ hq₁' B₁ hB₁ hSB₁ D hDq₁ hDB₁ with ⟨hDS', _⟩
             rw [hDS'] at hDC; subst hDC
-            exact Finset.mem_erase.mpr ⟨hDB₁, hDq₁⟩
+            exact 𝔌.mpr ⟨hDB₁, hDq₁⟩
         -- Since `B_i = S \ (q_i.erase B_i).biUnion id`, `B₁ = B₂` and hence `q₁ = q₂`!
         have hBeq : B₁ = B₂ := by
           have hB_eq_sdiff : ∀ q ∈ ℱ.erase p₀, ∀ B ∈ q, B = S \ (q.erase B).biUnion id := by
             intro q hq B hB
-            have hqp := hpart q (Finset.mem_of_mem_erase hq)
+            have hqp := hpart q (𝒧 hq)
             ext x
-            simp only [Finset.mem_sdiff, Finset.mem_biUnion, Finset.mem_erase, id_eq, not_exists, not_and]
+            simp only [𝒯, 𝒣, 𝔌, id_eq, not_exists, not_and]
             constructor
             · intro hxB
-              exact ⟨by rw [← hqp.2.2.2]; exact Finset.mem_biUnion.mpr ⟨B, hB, hxB⟩,
-                fun C hC hxC => Finset.disjoint_left.mp (hqp.2.2.1 B hB C hC.2 hC.1.symm) hxB hxC⟩
+              exact ⟨by rw [← hqp.2.2.2]; exact 𝒣.mpr ⟨B, hB, hxB⟩,
+                fun C hC hxC => 𝒤.mp (hqp.2.2.1 B hB C hC.2 hC.1.symm) hxB hxC⟩
             · rintro ⟨hxS, hnot⟩
               rw [← hqp.2.2.2] at hxS
-              rcases Finset.mem_biUnion.mp hxS with ⟨C, hCq, hxC⟩
+              rcases 𝒣.mp hxS with ⟨C, hCq, hxC⟩
               by_cases hCB : C = B
               · rwa [← hCB]
               · exact absurd hxC (hnot C ⟨hCB, hCq⟩)
           rw [hB_eq_sdiff q₁ hq₁' B₁ hB₁, hB_eq_sdiff q₂ hq₂' B₂ hB₂, herase_eq]
-        rw [← Finset.insert_erase hB₁, ← Finset.insert_erase hB₂, herase_eq, hBeq]
+        rw [← 𝔴 hB₁, ← 𝔴 hB₂, herase_eq, hBeq]
       have hℱ'_card : ℱ'.card = ℱ.card - 1 := by
-        rw [Finset.card_image_of_injOn hshrink_inj, Finset.card_erase_of_mem hp₀']
-      have hℱ'_ne : ℱ'.Nonempty := Finset.card_pos.mp (by
-        have hpos : 0 < ℱ.card := Finset.card_pos.mpr hne
+        rw [𝓯 hshrink_inj, 𝔞 hp₀']
+      have hℱ'_ne : ℱ'.Nonempty := 𝓋.mp (by
+        have hpos : 0 < ℱ.card := 𝓋.mpr hne
         omega)
       have hℱ'_part : ∀ p' ∈ ℱ', 3 ≤ p'.card ∧ (∀ A ∈ p', A.Nonempty) ∧
           (∀ A ∈ p', ∀ B ∈ p', A ≠ B → Disjoint A B) ∧ p'.biUnion id = S' := by
         intro p' hp'
-        rcases Finset.mem_image.mp hp' with ⟨q, hq, rfl⟩
+        rcases 𝒝.mp hp' with ⟨q, hq, rfl⟩
         rcases hcomp_p0 q hq with ⟨B₀, hB₀, hSB₀⟩
-        rcases hpart q (Finset.mem_of_mem_erase hq) with ⟨hq3, hqne, hqdisj, hqunion⟩
-        have hinj_q : Set.InjOn (fun C => C ∩ S') (q : Set (Finset α)) := by
+        rcases hpart q (𝒧 hq) with ⟨hq3, hqne, hqdisj, hqunion⟩
+        have hinj_q : 𝕏 (fun C => C ∩ S') (q : Set (Finset α)) := by
           intro C₁ hC₁ C₂ hC₂ hEq
           by_contra hneC
           have hd : Disjoint (C₁ ∩ S') (C₂ ∩ S') :=
-            (hqdisj C₁ hC₁ C₂ hC₂ hneC).mono Finset.inter_subset_left Finset.inter_subset_left
+            (hqdisj C₁ hC₁ C₂ hC₂ hneC).mono 𝓓 𝓓
           dsimp only at hEq
-          rw [hEq, Finset.disjoint_self_iff_empty] at hd
+          rw [hEq, 𝖒] at hd
           -- Every `C ∈ q` has `(C ∩ S').Nonempty`
           have hne_inter : (C₂ ∩ S').Nonempty := by
             by_cases hCB : C₂ = B₀
-            · subst hCB; exact ⟨z, Finset.mem_inter.mpr ⟨hSB₀ hz, Finset.mem_insert_self z A₀⟩⟩
+            · subst hCB; exact ⟨z, 𝒪.mpr ⟨hSB₀ hz, 𝓉 z A₀⟩⟩
             · rcases hqne C₂ hC₂ with ⟨x, hx⟩
-              have hxS : x ∈ S := by rw [← hqunion]; exact Finset.mem_biUnion.mpr ⟨C₂, hC₂, hx⟩
+              have hxS : x ∈ S := by rw [← hqunion]; exact 𝒣.mpr ⟨C₂, hC₂, hx⟩
               have hxA0 : x ∈ A₀ := by
                 by_contra hnot
-                exact Finset.disjoint_left.mp (hqdisj C₂ hC₂ B₀ hB₀ hCB) hx
-                  (hSB₀ (Finset.mem_sdiff.mpr ⟨hxS, hnot⟩))
-              exact ⟨x, Finset.mem_inter.mpr ⟨hx, Finset.mem_insert_of_mem hxA0⟩⟩
-          exact Finset.nonempty_iff_ne_empty.mp hne_inter hd
+                exact 𝒤.mp (hqdisj C₂ hC₂ B₀ hB₀ hCB) hx
+                  (hSB₀ (𝒯.mpr ⟨hxS, hnot⟩))
+              exact ⟨x, 𝒪.mpr ⟨hx, 𝓱 hxA0⟩⟩
+          exact 𝓪.mp hne_inter hd
         refine ⟨?_, ?_, ?_, ?_⟩
-        · rw [Finset.card_image_of_injOn hinj_q]; exact hq3
+        · rw [𝓯 hinj_q]; exact hq3
         · intro A hA
-          rcases Finset.mem_image.mp hA with ⟨C, hC, rfl⟩
+          rcases 𝒝.mp hA with ⟨C, hC, rfl⟩
           by_cases hCB : C = B₀
-          · subst hCB; exact ⟨z, Finset.mem_inter.mpr ⟨hSB₀ hz, Finset.mem_insert_self z A₀⟩⟩
+          · subst hCB; exact ⟨z, 𝒪.mpr ⟨hSB₀ hz, 𝓉 z A₀⟩⟩
           · rcases hqne C hC with ⟨x, hx⟩
-            have hxS : x ∈ S := by rw [← hqunion]; exact Finset.mem_biUnion.mpr ⟨C, hC, hx⟩
+            have hxS : x ∈ S := by rw [← hqunion]; exact 𝒣.mpr ⟨C, hC, hx⟩
             have hxA0 : x ∈ A₀ := by
               by_contra hnot
-              exact Finset.disjoint_left.mp (hqdisj C hC B₀ hB₀ hCB) hx
-                (hSB₀ (Finset.mem_sdiff.mpr ⟨hxS, hnot⟩))
-            exact ⟨x, Finset.mem_inter.mpr ⟨hx, Finset.mem_insert_of_mem hxA0⟩⟩
+              exact 𝒤.mp (hqdisj C hC B₀ hB₀ hCB) hx
+                (hSB₀ (𝒯.mpr ⟨hxS, hnot⟩))
+            exact ⟨x, 𝒪.mpr ⟨hx, 𝓱 hxA0⟩⟩
         · intro A₁ hA₁ A₂ hA₂ hneA
-          rcases Finset.mem_image.mp hA₁ with ⟨C₁, hC₁, rfl⟩
-          rcases Finset.mem_image.mp hA₂ with ⟨C₂, hC₂, rfl⟩
+          rcases 𝒝.mp hA₁ with ⟨C₁, hC₁, rfl⟩
+          rcases 𝒝.mp hA₂ with ⟨C₂, hC₂, rfl⟩
           have hCne : C₁ ≠ C₂ := fun h => hneA (by rw [h])
-          exact (hqdisj C₁ hC₁ C₂ hC₂ hCne).mono Finset.inter_subset_left Finset.inter_subset_left
+          exact (hqdisj C₁ hC₁ C₂ hC₂ hCne).mono 𝓓 𝓓
         · ext x
-          simp only [shrink, Finset.mem_biUnion, Finset.mem_image, id_eq]
+          simp only [shrink, 𝒣, 𝒝, id_eq]
           constructor
-          · rintro ⟨_, ⟨C, _, rfl⟩, hx⟩; exact (Finset.mem_inter.mp hx).2
+          · rintro ⟨_, ⟨C, _, rfl⟩, hx⟩; exact (𝒪.mp hx).2
           · intro hxS'
             have hxS : x ∈ S := by
-              rcases Finset.mem_insert.mp hxS' with rfl | hxA0
+              rcases 𝓠.mp hxS' with rfl | hxA0
               · exact hzS
               · exact hA0_sub_S hxA0
             rw [← hqunion] at hxS
-            rcases Finset.mem_biUnion.mp hxS with ⟨C, hC, hxC⟩
-            exact ⟨C ∩ S', ⟨C, hC, rfl⟩, Finset.mem_inter.mpr ⟨hxC, hxS'⟩⟩
+            rcases 𝒣.mp hxS with ⟨C, hC, hxC⟩
+            exact ⟨C ∩ S', ⟨C, hC, rfl⟩, 𝒪.mpr ⟨hxC, hxS'⟩⟩
       have hℱ'_comp : ∀ p' ∈ ℱ', ∀ q' ∈ ℱ', p' ≠ q' → ∃ A ∈ p', ∃ B ∈ q', S' \ A ⊆ B := by
         intro p' hp' q' hq' hne'
-        rcases Finset.mem_image.mp hp' with ⟨p, hp, rfl⟩
-        rcases Finset.mem_image.mp hq' with ⟨q, hq, rfl⟩
+        rcases 𝒝.mp hp' with ⟨p, hp, rfl⟩
+        rcases 𝒝.mp hq' with ⟨q, hq, rfl⟩
         have hpq : p ≠ q := fun h => hne' (by rw [h])
-        rcases hcomp p (Finset.mem_of_mem_erase hp) q (Finset.mem_of_mem_erase hq) hpq with
+        rcases hcomp p (𝒧 hp) q (𝒧 hq) hpq with
           ⟨A, hA, B, hB, hSAB⟩
-        refine ⟨A ∩ S', Finset.mem_image.mpr ⟨A, hA, rfl⟩, B ∩ S', Finset.mem_image.mpr ⟨B, hB, rfl⟩, ?_⟩
+        refine ⟨A ∩ S', 𝒝.mpr ⟨A, hA, rfl⟩, B ∩ S', 𝒝.mpr ⟨B, hB, rfl⟩, ?_⟩
         intro x hx
-        rw [Finset.mem_sdiff] at hx
+        rw [𝒯] at hx
         have hxS : x ∈ S := by
-          rcases Finset.mem_insert.mp hx.1 with rfl | hxA0
+          rcases 𝓠.mp hx.1 with rfl | hxA0
           · exact hzS
           · exact hA0_sub_S hxA0
-        have hx_notA : x ∉ A := fun hxA => hx.2 (Finset.mem_inter.mpr ⟨hxA, hx.1⟩)
-        exact Finset.mem_inter.mpr ⟨hSAB (Finset.mem_sdiff.mpr ⟨hxS, hx_notA⟩), hx.1⟩
+        have hx_notA : x ∉ A := fun hxA => hx.2 (𝒪.mpr ⟨hxA, hx.1⟩)
+        exact 𝒪.mpr ⟨hSAB (𝒯.mpr ⟨hxS, hx_notA⟩), hx.1⟩
       have hih := ih S' ℱ' (by omega) hℱ'_part hℱ'_comp hℱ'_ne
       omega
 
@@ -3014,7 +3004,7 @@ lemma shift_InInfDel (d : Grid) (η : Config) (x v : Grid) :
         simpa [add_sub_cancel_right] using abs_sub (u.2 + d.2) d.2
       linarith [le_max_right |u.1 + d.1| |u.2 + d.2|, abs_nonneg d.1]
     have hmax : max |u.1| |u.2| ≤ max |u.1 + d.1| |u.2 + d.2| + |d.1| + |d.2| := max_le h1 h2
-    simp only [Nat.cast_add] at hu
+    simp only [𝓐] at hu
     linarith
   · intro h R
     rcases h (R + d.1.natAbs + d.2.natAbs) with ⟨u, hu, hr⟩
@@ -3031,7 +3021,7 @@ lemma shift_InInfDel (d : Grid) (η : Config) (x v : Grid) :
         simpa [sub_add_cancel] using abs_add_le (u.2 - d.2) d.2
       linarith [le_max_right |u.1 - d.1| |u.2 - d.2|, abs_nonneg d.1]
     have hmax : max |u.1| |u.2| ≤ max |u.1 - d.1| |u.2 - d.2| + |d.1| + |d.2| := max_le h1 h2
-    simp only [Nat.cast_add] at hu
+    simp only [𝓐] at hu
     linarith
 
 lemma shift_IsTrif (d : Grid) (η : Config) (x : Grid) :
@@ -3082,7 +3072,7 @@ lemma card_trif_le_bdyVerts (η : Config) (n : ℕ) (hn : 2 ≤ n) [DecidablePre
       | @cons a b' c' hadj p' ih =>
         intro ha hc
         by_cases hbd : max |a.1| |a.2| = (n : ℤ)
-        · exact ⟨a, Finset.mem_filter.mpr ⟨ha, hbd⟩, .refl _⟩
+        · exact ⟨a, 𝒜.mpr ⟨ha, hbd⟩, .refl _⟩
         · have hb' : b' ∈ boxVerts n := by
             rw [mem_boxVerts_iff_max] at ha
             rw [mem_boxVerts]
@@ -3103,15 +3093,15 @@ lemma card_trif_le_bdyVerts (η : Config) (n : ℕ) (hn : 2 ≤ n) [DecidablePre
   let clusters : Finset (Finset Grid) := T.image clBdy
   have hdisj_cl : ∀ S₁ ∈ clusters, ∀ S₂ ∈ clusters, S₁ ≠ S₂ → Disjoint S₁ S₂ := by
     intro S₁ hS₁ S₂ hS₂ hne
-    rcases Finset.mem_image.mp hS₁ with ⟨x₁, _, rfl⟩
-    rcases Finset.mem_image.mp hS₂ with ⟨x₂, _, rfl⟩
-    rw [Finset.disjoint_left]
+    rcases 𝒝.mp hS₁ with ⟨x₁, _, rfl⟩
+    rcases 𝒝.mp hS₂ with ⟨x₂, _, rfl⟩
+    rw [𝒤]
     intro b hb₁ hb₂
     apply hne
-    have hr1 : (primalGraph η).Reachable x₁ b := (Finset.mem_filter.mp hb₁).2
-    have hr2 : (primalGraph η).Reachable x₂ b := (Finset.mem_filter.mp hb₂).2
+    have hr1 : (primalGraph η).Reachable x₁ b := (𝒜.mp hb₁).2
+    have hr2 : (primalGraph η).Reachable x₂ b := (𝒜.mp hb₂).2
     ext y
-    simp only [clBdy, Finset.mem_filter]
+    simp only [clBdy, 𝒜]
     exact ⟨fun ⟨hy, h⟩ => ⟨hy, hr2.trans (hr1.symm.trans h)⟩,
       fun ⟨hy, h⟩ => ⟨hy, hr1.trans (hr2.symm.trans h)⟩⟩
   -- For each `S ∈ clusters`, bound `(T.filter fun x => clBdy x = S).card ≤ S.card` via `card_laminar_three_partitions`
@@ -3120,7 +3110,7 @@ lemma card_trif_le_bdyVerts (η : Config) (n : ℕ) (hn : 2 ≤ n) [DecidablePre
     let Tx : Finset Grid := T.filter fun x => clBdy x = S
     by_cases hTx_empty : Tx = ∅
     · change Tx.card ≤ S.card; rw [hTx_empty]; simp
-    have hTx_ne : Tx.Nonempty := Finset.nonempty_iff_ne_empty.mpr hTx_empty
+    have hTx_ne : Tx.Nonempty := 𝓪.mpr hTx_empty
     -- For each `x ∈ Tx`, partition `S` by `(delGraph η x).Reachable`
     let partOf (x : Grid) : Finset (Finset Grid) :=
       S.image fun b => S.filter fun b' => (delGraph η x).Reachable b b'
@@ -3131,10 +3121,10 @@ lemma card_trif_le_bdyVerts (η : Config) (n : ℕ) (hn : 2 ≤ n) [DecidablePre
         (∀ A ∈ partOf x, ∀ B ∈ partOf x, A ≠ B → Disjoint A B) ∧
         (partOf x).biUnion id = S := by
       intro x hx
-      have hxT := (Finset.mem_filter.mp hx).1
-      have hxS : clBdy x = S := (Finset.mem_filter.mp hx).2
-      have hxBox : x ∈ boxVerts (n - 1) := (Finset.mem_filter.mp hxT).1
-      have hxTrif : IsTrif η x := (Finset.mem_filter.mp hxT).2
+      have hxT := (𝒜.mp hx).1
+      have hxS : clBdy x = S := (𝒜.mp hx).2
+      have hxBox : x ∈ boxVerts (n - 1) := (𝒜.mp hxT).1
+      have hxTrif : IsTrif η x := (𝒜.mp hxT).2
       have hnb_box : ∀ v, (primalGraph η).Adj x v → v ∈ boxVerts n := by
         intro v hadj
         rw [mem_boxVerts] at hxBox ⊢
@@ -3144,70 +3134,70 @@ lemma card_trif_le_bdyVerts (η : Config) (n : ℕ) (hn : 2 ≤ n) [DecidablePre
       rcases hreach_bdy x hxBox v₁ (hnb_box v₁ ha1) hi1 with ⟨b₁, hb₁, hrb₁⟩
       rcases hreach_bdy x hxBox v₂ (hnb_box v₂ ha2) hi2 with ⟨b₂, hb₂, hrb₂⟩
       rcases hreach_bdy x hxBox v₃ (hnb_box v₃ ha3) hi3 with ⟨b₃, hb₃, hrb₃⟩
-      have hb₁S : b₁ ∈ S := by rw [← hxS]; exact Finset.mem_filter.mpr ⟨hb₁, ha1.reachable.trans (hdel_le x _ _ hrb₁)⟩
-      have hb₂S : b₂ ∈ S := by rw [← hxS]; exact Finset.mem_filter.mpr ⟨hb₂, ha2.reachable.trans (hdel_le x _ _ hrb₂)⟩
-      have hb₃S : b₃ ∈ S := by rw [← hxS]; exact Finset.mem_filter.mpr ⟨hb₃, ha3.reachable.trans (hdel_le x _ _ hrb₃)⟩
+      have hb₁S : b₁ ∈ S := by rw [← hxS]; exact 𝒜.mpr ⟨hb₁, ha1.reachable.trans (hdel_le x _ _ hrb₁)⟩
+      have hb₂S : b₂ ∈ S := by rw [← hxS]; exact 𝒜.mpr ⟨hb₂, ha2.reachable.trans (hdel_le x _ _ hrb₂)⟩
+      have hb₃S : b₃ ∈ S := by rw [← hxS]; exact 𝒜.mpr ⟨hb₃, ha3.reachable.trans (hdel_le x _ _ hrb₃)⟩
       let A₁ := S.filter fun b' => (delGraph η x).Reachable b₁ b'
       let A₂ := S.filter fun b' => (delGraph η x).Reachable b₂ b'
       let A₃ := S.filter fun b' => (delGraph η x).Reachable b₃ b'
       have hA12 : A₁ ≠ A₂ := fun h => by
-        have : b₂ ∈ A₁ := by rw [h]; exact Finset.mem_filter.mpr ⟨hb₂S, .refl _⟩
-        exact hd12 (hrb₁.trans ((Finset.mem_filter.mp this).2.trans hrb₂.symm))
+        have : b₂ ∈ A₁ := by rw [h]; exact 𝒜.mpr ⟨hb₂S, .refl _⟩
+        exact hd12 (hrb₁.trans ((𝒜.mp this).2.trans hrb₂.symm))
       have hA23 : A₂ ≠ A₃ := fun h => by
-        have : b₃ ∈ A₂ := by rw [h]; exact Finset.mem_filter.mpr ⟨hb₃S, .refl _⟩
-        exact hd23 (hrb₂.trans ((Finset.mem_filter.mp this).2.trans hrb₃.symm))
+        have : b₃ ∈ A₂ := by rw [h]; exact 𝒜.mpr ⟨hb₃S, .refl _⟩
+        exact hd23 (hrb₂.trans ((𝒜.mp this).2.trans hrb₃.symm))
       have hA13 : A₁ ≠ A₃ := fun h => by
-        have : b₃ ∈ A₁ := by rw [h]; exact Finset.mem_filter.mpr ⟨hb₃S, .refl _⟩
-        exact hd13 (hrb₁.trans ((Finset.mem_filter.mp this).2.trans hrb₃.symm))
+        have : b₃ ∈ A₁ := by rw [h]; exact 𝒜.mpr ⟨hb₃S, .refl _⟩
+        exact hd13 (hrb₁.trans ((𝒜.mp this).2.trans hrb₃.symm))
       have h3 : 3 ≤ (partOf x).card := by
         have hsub : ({A₁, A₂, A₃} : Finset (Finset Grid)) ⊆ partOf x := by
-          intro A hA; simp only [Finset.mem_insert, Finset.mem_singleton] at hA
+          intro A hA; simp only [𝓠, 𝓻] at hA
           rcases hA with rfl | rfl | rfl
-          · exact Finset.mem_image.mpr ⟨b₁, hb₁S, rfl⟩
-          · exact Finset.mem_image.mpr ⟨b₂, hb₂S, rfl⟩
-          · exact Finset.mem_image.mpr ⟨b₃, hb₃S, rfl⟩
+          · exact 𝒝.mpr ⟨b₁, hb₁S, rfl⟩
+          · exact 𝒝.mpr ⟨b₂, hb₂S, rfl⟩
+          · exact 𝒝.mpr ⟨b₃, hb₃S, rfl⟩
         have hc3 : ({A₁, A₂, A₃} : Finset (Finset Grid)).card = 3 := by
-          rw [Finset.card_insert_of_notMem (by simp [hA12, hA13]), Finset.card_pair hA23]
-        linarith [Finset.card_le_card hsub]
+          rw [𝔗 (by simp [hA12, hA13]), 𝕁 hA23]
+        linarith [𝓬 hsub]
       refine ⟨h3, ?_, ?_, ?_⟩
       · intro A hA
-        rcases Finset.mem_image.mp hA with ⟨b, hbS, rfl⟩
-        exact ⟨b, Finset.mem_filter.mpr ⟨hbS, .refl _⟩⟩
+        rcases 𝒝.mp hA with ⟨b, hbS, rfl⟩
+        exact ⟨b, 𝒜.mpr ⟨hbS, .refl _⟩⟩
       · intro A hA B hB hne
-        rcases Finset.mem_image.mp hA with ⟨a, _, rfl⟩
-        rcases Finset.mem_image.mp hB with ⟨b, _, rfl⟩
-        rw [Finset.disjoint_left]
+        rcases 𝒝.mp hA with ⟨a, _, rfl⟩
+        rcases 𝒝.mp hB with ⟨b, _, rfl⟩
+        rw [𝒤]
         intro c hcA hcB
         apply hne
-        have hra := (Finset.mem_filter.mp hcA).2
-        have hrb := (Finset.mem_filter.mp hcB).2
-        ext d; simp only [Finset.mem_filter]
+        have hra := (𝒜.mp hcA).2
+        have hrb := (𝒜.mp hcB).2
+        ext d; simp only [𝒜]
         exact ⟨fun ⟨hd, h⟩ => ⟨hd, hrb.trans (hra.symm.trans h)⟩,
           fun ⟨hd, h⟩ => ⟨hd, hra.trans (hrb.symm.trans h)⟩⟩
       · ext b
-        simp only [partOf, Finset.mem_biUnion, Finset.mem_image, id_eq]
-        exact ⟨fun ⟨_, ⟨_, _, rfl⟩, hb⟩ => (Finset.mem_filter.mp hb).1,
+        simp only [partOf, 𝒣, 𝒝, id_eq]
+        exact ⟨fun ⟨_, ⟨_, _, rfl⟩, hb⟩ => (𝒜.mp hb).1,
           fun hbS => ⟨S.filter fun b' => (delGraph η x).Reachable b b',
-            ⟨b, hbS, rfl⟩, Finset.mem_filter.mpr ⟨hbS, .refl _⟩⟩⟩
+            ⟨b, hbS, rfl⟩, 𝒜.mpr ⟨hbS, .refl _⟩⟩⟩
     -- Key compatibility + injectivity lemma for `x ≠ y ∈ Tx`:
     -- There exist `A ∈ partOf x, B ∈ partOf y` with `S \ A ⊆ B` AND `partOf x ≠ partOf y`!
     have hxy_prop : ∀ x ∈ Tx, ∀ y ∈ Tx, x ≠ y →
         (∃ A ∈ partOf x, ∃ B ∈ partOf y, S \ A ⊆ B) ∧ partOf x ≠ partOf y := by
       intro x hx y hy hne
-      have hxT := (Finset.mem_filter.mp hx).1
-      have hyT := (Finset.mem_filter.mp hy).1
-      have hxS : clBdy x = S := (Finset.mem_filter.mp hx).2
-      have hyS : clBdy y = S := (Finset.mem_filter.mp hy).2
+      have hxT := (𝒜.mp hx).1
+      have hyT := (𝒜.mp hy).1
+      have hxS : clBdy x = S := (𝒜.mp hx).2
+      have hyS : clBdy y = S := (𝒜.mp hy).2
       -- First `x` and `y` are reachable in `primalGraph η` (since `S` is nonempty)
       have hS_ne : S.Nonempty := by
         rcases hpart_valid x hx with ⟨h3, hneA, _, hunion⟩
-        rcases Finset.card_pos.mp (by omega : 0 < (partOf x).card) with ⟨A, hA⟩
+        rcases 𝓋.mp (by omega : 0 < (partOf x).card) with ⟨A, hA⟩
         rcases hneA A hA with ⟨b, hb⟩
-        exact ⟨b, by rw [← hunion]; exact Finset.mem_biUnion.mpr ⟨A, hA, hb⟩⟩
+        exact ⟨b, by rw [← hunion]; exact 𝒣.mpr ⟨A, hA, hb⟩⟩
       rcases hS_ne with ⟨b₀, hb₀⟩
       have hxy_reach : (primalGraph η).Reachable x y := by
-        have h1 : (primalGraph η).Reachable x b₀ := (Finset.mem_filter.mp (hxS.symm ▸ hb₀)).2
-        have h2 : (primalGraph η).Reachable y b₀ := (Finset.mem_filter.mp (hyS.symm ▸ hb₀)).2
+        have h1 : (primalGraph η).Reachable x b₀ := (𝒜.mp (hxS.symm ▸ hb₀)).2
+        have h2 : (primalGraph η).Reachable y b₀ := (𝒜.mp (hyS.symm ▸ hb₀)).2
         exact h1.trans h2.symm
       -- Key helper: any `s ∈ S` is reachable from `x` in `primalGraph η`; taking a simple path from `x` to `s`
       -- avoids `x` after the first step; if `¬ (delGraph η x).Reachable s y`, that path avoids `y` too!
@@ -3240,9 +3230,9 @@ lemma card_trif_le_bdyVerts (η : Config) (n : ℕ) (hn : 2 ≤ n) [DecidablePre
                 intro hu' hv'
                 have ha_ne : a ≠ u := fun h => hu' (by simp [h])
                 have hb'_ne : b' ≠ u := fun h =>
-                  hu' (by rw [SimpleGraph.Walk.support_cons]; exact List.mem_cons_of_mem _ (h ▸ r'.start_mem_support))
+                  hu' (by rw [SimpleGraph.Walk.support_cons]; exact 𝓾 _ (h ▸ r'.start_mem_support))
                 have hu'' : u ∉ r'.support := fun h => hu' (by simp [h])
-                rcases List.mem_cons.mp hv' with rfl | hv''
+                rcases 𝒹.mp hv' with rfl | hv''
                 · have hwalk : ∀ {a₁ b₁ : Grid} (s : (primalGraph η).Walk a₁ b₁),
                       u ∉ s.support → (delGraph η u).Reachable a₁ b₁ := by
                     intro a₁ b₁ s
@@ -3252,7 +3242,7 @@ lemma card_trif_le_bdyVerts (η : Config) (n : ℕ) (hn : 2 ≤ n) [DecidablePre
                       intro hus
                       have h1 : a₁ ≠ u := fun h => hus (by simp [h])
                       have h2 : b₂ ≠ u := fun h =>
-                        hus (by rw [SimpleGraph.Walk.support_cons]; exact List.mem_cons_of_mem _ (h ▸ s'.start_mem_support))
+                        hus (by rw [SimpleGraph.Walk.support_cons]; exact 𝓾 _ (h ▸ s'.start_mem_support))
                       exact (SimpleGraph.Adj.reachable (G := delGraph η u) ⟨ha', h1, h2⟩).trans
                         (ihs fun h => hus (by simp [h]))
                   exact hwalk (.cons hadj' r') hu'
@@ -3261,7 +3251,7 @@ lemma card_trif_le_bdyVerts (η : Config) (n : ℕ) (hn : 2 ≤ n) [DecidablePre
           -- Hence `v ∉ (u :: q'.support)`, so `q.val` is a walk in `delGraph η v`!
           have hv_not_all : v ∉ q.val.support := by
             rw [hqv, SimpleGraph.Walk.support_cons]
-            intro h; rcases List.mem_cons.mp h with h1 | h2
+            intro h; rcases 𝒹.mp h with h1 | h2
             · exact huv h1.symm
             · exact hv_not h2
           have hwalk_v : ∀ {a₁ b₁ : Grid} (s : (primalGraph η).Walk a₁ b₁),
@@ -3273,7 +3263,7 @@ lemma card_trif_le_bdyVerts (η : Config) (n : ℕ) (hn : 2 ≤ n) [DecidablePre
               intro hvs
               have h1 : a₁ ≠ v := fun h => hvs (by simp [h])
               have h2 : b₂ ≠ v := fun h =>
-                hvs (by rw [SimpleGraph.Walk.support_cons]; exact List.mem_cons_of_mem _ (h ▸ s'.start_mem_support))
+                hvs (by rw [SimpleGraph.Walk.support_cons]; exact 𝓾 _ (h ▸ s'.start_mem_support))
               exact (SimpleGraph.Adj.reachable (G := delGraph η v) ⟨ha', h1, h2⟩).trans
                 (ihs fun h => hvs (by simp [h]))
           exact (hwalk_v q.val hv_not_all).symm
@@ -3282,26 +3272,26 @@ lemma card_trif_le_bdyVerts (η : Config) (n : ℕ) (hn : 2 ≤ n) [DecidablePre
       -- Even better: `y` is a trifurcation, so `y` has 3 neighbors in 3 distinct infinite components of `delGraph η y`;
       -- at most ONE of those 3 components can contain `x`, so at least TWO do NOT contain `x`,
       -- giving TWO boundary vertices `c₁, c₂ ∈ S` in DIFFERENT parts of `partOf y` that are BOTH reachable to `y` in `delGraph η x`!
-      have hxBox : x ∈ boxVerts (n - 1) := (Finset.mem_filter.mp hxT).1
-      have hyBox : y ∈ boxVerts (n - 1) := (Finset.mem_filter.mp hyT).1
+      have hxBox : x ∈ boxVerts (n - 1) := (𝒜.mp hxT).1
+      have hyBox : y ∈ boxVerts (n - 1) := (𝒜.mp hyT).1
       have hx_not_bdy : ∀ s ∈ S, s ≠ x := by
         intro s hs hEq
         subst hEq
-        have hsB := (Finset.mem_filter.mp (hxS.symm ▸ hs)).1
-        have h1 := (Finset.mem_filter.mp hsB).2
+        have hsB := (𝒜.mp (hxS.symm ▸ hs)).1
+        have h1 := (𝒜.mp hsB).2
         rw [mem_boxVerts_iff_max] at hxBox; omega
       have hy_not_bdy : ∀ s ∈ S, s ≠ y := by
         intro s hs hEq
         subst hEq
-        have hsB := (Finset.mem_filter.mp (hyS.symm ▸ hs)).1
-        have h1 := (Finset.mem_filter.mp hsB).2
+        have hsB := (𝒜.mp (hyS.symm ▸ hs)).1
+        have h1 := (𝒜.mp hsB).2
         rw [mem_boxVerts_iff_max] at hyBox; omega
       -- Find `c₁, c₂ ∈ S` with `(delGraph η x).Reachable c₁ y`, `(delGraph η x).Reachable c₂ y`,
       -- and `¬ (delGraph η y).Reachable c₁ c₂`!
       have hc_ex : ∃ c₁ ∈ S, ∃ c₂ ∈ S,
           (delGraph η x).Reachable c₁ y ∧ (delGraph η x).Reachable c₂ y ∧
           ¬ (delGraph η y).Reachable c₁ c₂ := by
-        rcases (Finset.mem_filter.mp hyT).2 with ⟨v₁, v₂, v₃, ha1, ha2, ha3, hi1, hi2, hi3, hd12, hd23, hd13⟩
+        rcases (𝒜.mp hyT).2 with ⟨v₁, v₂, v₃, ha1, ha2, ha3, hi1, hi2, hi3, hd12, hd23, hd13⟩
         have hnb_box : ∀ v, (primalGraph η).Adj y v → v ∈ boxVerts n := by
           intro v hadj
           rw [mem_boxVerts] at hyBox ⊢
@@ -3310,9 +3300,9 @@ lemma card_trif_le_bdyVerts (η : Config) (n : ℕ) (hn : 2 ≤ n) [DecidablePre
         rcases hreach_bdy y hyBox v₁ (hnb_box v₁ ha1) hi1 with ⟨b₁, hb₁, hrb₁⟩
         rcases hreach_bdy y hyBox v₂ (hnb_box v₂ ha2) hi2 with ⟨b₂, hb₂, hrb₂⟩
         rcases hreach_bdy y hyBox v₃ (hnb_box v₃ ha3) hi3 with ⟨b₃, hb₃, hrb₃⟩
-        have hb₁S : b₁ ∈ S := by rw [← hyS]; exact Finset.mem_filter.mpr ⟨hb₁, ha1.reachable.trans (hdel_le y _ _ hrb₁)⟩
-        have hb₂S : b₂ ∈ S := by rw [← hyS]; exact Finset.mem_filter.mpr ⟨hb₂, ha2.reachable.trans (hdel_le y _ _ hrb₂)⟩
-        have hb₃S : b₃ ∈ S := by rw [← hyS]; exact Finset.mem_filter.mpr ⟨hb₃, ha3.reachable.trans (hdel_le y _ _ hrb₃)⟩
+        have hb₁S : b₁ ∈ S := by rw [← hyS]; exact 𝒜.mpr ⟨hb₁, ha1.reachable.trans (hdel_le y _ _ hrb₁)⟩
+        have hb₂S : b₂ ∈ S := by rw [← hyS]; exact 𝒜.mpr ⟨hb₂, ha2.reachable.trans (hdel_le y _ _ hrb₂)⟩
+        have hb₃S : b₃ ∈ S := by rw [← hyS]; exact 𝒜.mpr ⟨hb₃, ha3.reachable.trans (hdel_le y _ _ hrb₃)⟩
         have h12 : ¬ (delGraph η y).Reachable b₁ b₂ := fun h => hd12 (hrb₁.trans (h.trans hrb₂.symm))
         have h23 : ¬ (delGraph η y).Reachable b₂ b₃ := fun h => hd23 (hrb₂.trans (h.trans hrb₃.symm))
         have h13 : ¬ (delGraph η y).Reachable b₁ b₃ := fun h => hd13 (hrb₁.trans (h.trans hrb₃.symm))
@@ -3339,7 +3329,7 @@ lemma card_trif_le_bdyVerts (η : Config) (n : ℕ) (hn : 2 ≤ n) [DecidablePre
                 (ha2.reachable.trans (hdel_le y _ _ hrb₂)) hx2, h12⟩
       -- Symmetrically, find `d₁ ∈ S` with `(delGraph η y).Reachable d₁ x`!
       have hd_ex : ∃ d₁ ∈ S, (delGraph η y).Reachable d₁ x := by
-        rcases (Finset.mem_filter.mp hxT).2 with ⟨v₁, v₂, _, ha1, ha2, _, hi1, hi2, _, hd12, _, _⟩
+        rcases (𝒜.mp hxT).2 with ⟨v₁, v₂, _, ha1, ha2, _, hi1, hi2, _, hd12, _, _⟩
         have hnb_box : ∀ v, (primalGraph η).Adj x v → v ∈ boxVerts n := by
           intro v hadj
           rw [mem_boxVerts] at hxBox ⊢
@@ -3347,8 +3337,8 @@ lemma card_trif_le_bdyVerts (η : Config) (n : ℕ) (hn : 2 ≤ n) [DecidablePre
             simp only [Prod.ext_iff] at * <;> omega
         rcases hreach_bdy x hxBox v₁ (hnb_box v₁ ha1) hi1 with ⟨b₁, hb₁, hrb₁⟩
         rcases hreach_bdy x hxBox v₂ (hnb_box v₂ ha2) hi2 with ⟨b₂, hb₂, hrb₂⟩
-        have hb₁S : b₁ ∈ S := by rw [← hxS]; exact Finset.mem_filter.mpr ⟨hb₁, ha1.reachable.trans (hdel_le x _ _ hrb₁)⟩
-        have hb₂S : b₂ ∈ S := by rw [← hxS]; exact Finset.mem_filter.mpr ⟨hb₂, ha2.reachable.trans (hdel_le x _ _ hrb₂)⟩
+        have hb₁S : b₁ ∈ S := by rw [← hxS]; exact 𝒜.mpr ⟨hb₁, ha1.reachable.trans (hdel_le x _ _ hrb₁)⟩
+        have hb₂S : b₂ ∈ S := by rw [← hxS]; exact 𝒜.mpr ⟨hb₂, ha2.reachable.trans (hdel_le x _ _ hrb₂)⟩
         have h12 : ¬ (delGraph η x).Reachable b₁ b₂ := fun h => hd12 (hrb₁.trans (h.trans hrb₂.symm))
         by_cases hy1 : (delGraph η x).Reachable b₁ y
         · have hy2 : ¬ (delGraph η x).Reachable b₂ y := fun h => h12 (hy1.trans h.symm)
@@ -3360,37 +3350,37 @@ lemma card_trif_le_bdyVerts (η : Config) (n : ℕ) (hn : 2 ≤ n) [DecidablePre
       rcases hd_ex with ⟨d₁, hd₁S, hd₁x⟩
       let A : Finset Grid := S.filter fun b => (delGraph η x).Reachable c₁ b
       let B : Finset Grid := S.filter fun b => (delGraph η y).Reachable d₁ b
-      refine ⟨⟨A, Finset.mem_image.mpr ⟨c₁, hc₁S, rfl⟩, B, Finset.mem_image.mpr ⟨d₁, hd₁S, rfl⟩, ?_⟩, ?_⟩
+      refine ⟨⟨A, 𝒝.mpr ⟨c₁, hc₁S, rfl⟩, B, 𝒝.mpr ⟨d₁, hd₁S, rfl⟩, ?_⟩, ?_⟩
       · intro s hs
-        rw [Finset.mem_sdiff] at hs
+        rw [𝒯] at hs
         have hs_noty : ¬ (delGraph η x).Reachable s y := fun hsy =>
-          hs.2 (Finset.mem_filter.mpr ⟨hs.1, hc₁y.trans hsy.symm⟩)
-        have hs_rx : (primalGraph η).Reachable x s := (Finset.mem_filter.mp (hxS.symm ▸ hs.1)).2
+          hs.2 (𝒜.mpr ⟨hs.1, hc₁y.trans hsy.symm⟩)
+        have hs_rx : (primalGraph η).Reachable x s := (𝒜.mp (hxS.symm ▸ hs.1)).2
         have hsy_x : (delGraph η y).Reachable s x :=
           havoid hne (hx_not_bdy s hs.1).symm (hy_not_bdy s hs.1).symm hs_rx hs_noty
-        exact Finset.mem_filter.mpr ⟨hs.1, hd₁x.trans hsy_x.symm⟩
+        exact 𝒜.mpr ⟨hs.1, hd₁x.trans hsy_x.symm⟩
       · -- `partOf x ≠ partOf y` because `c₁, c₂ ∈ A ∈ partOf x` yet `¬ (delGraph η y).Reachable c₁ c₂`!
         intro hEq
-        have hA_in_y : A ∈ partOf y := hEq ▸ Finset.mem_image.mpr ⟨c₁, hc₁S, rfl⟩
-        rcases Finset.mem_image.mp hA_in_y with ⟨b, _, hbA⟩
-        have hc₁A : c₁ ∈ A := Finset.mem_filter.mpr ⟨hc₁S, .refl _⟩
-        have hc₂A : c₂ ∈ A := Finset.mem_filter.mpr ⟨hc₂S, hc₁y.trans hc₂y.symm⟩
+        have hA_in_y : A ∈ partOf y := hEq ▸ 𝒝.mpr ⟨c₁, hc₁S, rfl⟩
+        rcases 𝒝.mp hA_in_y with ⟨b, _, hbA⟩
+        have hc₁A : c₁ ∈ A := 𝒜.mpr ⟨hc₁S, .refl _⟩
+        have hc₂A : c₂ ∈ A := 𝒜.mpr ⟨hc₂S, hc₁y.trans hc₂y.symm⟩
         rw [← hbA] at hc₁A hc₂A
-        exact hc12 ((Finset.mem_filter.mp hc₁A).2.symm.trans (Finset.mem_filter.mp hc₂A).2)
+        exact hc12 ((𝒜.mp hc₁A).2.symm.trans (𝒜.mp hc₂A).2)
     let ℱ : Finset (Finset (Finset Grid)) := Tx.image partOf
-    have hinj : Set.InjOn partOf (Tx : Set Grid) := fun x hx y hy hEq => by
+    have hinj : 𝕏 partOf (Tx : Set Grid) := fun x hx y hy hEq => by
       by_contra hne
       exact (hxy_prop x hx y hy hne).2 hEq
-    have hℱ_card : ℱ.card = Tx.card := Finset.card_image_of_injOn hinj
+    have hℱ_card : ℱ.card = Tx.card := 𝓯 hinj
     have hℱ_part : ∀ p ∈ ℱ, 3 ≤ p.card ∧ (∀ A ∈ p, A.Nonempty) ∧
         (∀ A ∈ p, ∀ B ∈ p, A ≠ B → Disjoint A B) ∧ p.biUnion id = S := by
       intro p hp
-      rcases Finset.mem_image.mp hp with ⟨x, hx, rfl⟩
+      rcases 𝒝.mp hp with ⟨x, hx, rfl⟩
       exact hpart_valid x hx
     have hℱ_comp : ∀ p ∈ ℱ, ∀ q ∈ ℱ, p ≠ q → ∃ A ∈ p, ∃ B ∈ q, S \ A ⊆ B := by
       intro p hp q hq hne
-      rcases Finset.mem_image.mp hp with ⟨x, hx, rfl⟩
-      rcases Finset.mem_image.mp hq with ⟨y, hy, rfl⟩
+      rcases 𝒝.mp hp with ⟨x, hx, rfl⟩
+      rcases 𝒝.mp hq with ⟨y, hy, rfl⟩
       have hxy : x ≠ y := fun h => hne (by rw [h])
       exact (hxy_prop x hx y hy hxy).1
     have hℱ_ne : ℱ.Nonempty := hTx_ne.image partOf
@@ -3399,63 +3389,61 @@ lemma card_trif_le_bdyVerts (η : Config) (n : ℕ) (hn : 2 ≤ n) [DecidablePre
     omega
   -- Sum over all clusters `S ∈ clusters`
   have hT_eq : T.card = ∑ S ∈ clusters, (T.filter fun x => clBdy x = S).card := by
-    rw [← Finset.card_biUnion]
+    rw [← 𝓿]
     · congr 1
       ext x
-      simp only [Finset.mem_biUnion, Finset.mem_filter, clusters, Finset.mem_image]
+      simp only [𝒣, 𝒜, clusters, 𝒝]
       exact ⟨fun hx => ⟨clBdy x, ⟨x, hx, rfl⟩, hx, rfl⟩, fun ⟨_, _, hx, _⟩ => hx⟩
     · intro S₁ _ S₂ _ hne
       change Disjoint _ _
-      rw [Finset.disjoint_left]
+      rw [𝒤]
       intro x hx1 hx2
-      exact hne ((Finset.mem_filter.mp hx1).2.symm.trans (Finset.mem_filter.mp hx2).2)
+      exact hne ((𝒜.mp hx1).2.symm.trans (𝒜.mp hx2).2)
   have hS_sub : clusters.biUnion id ⊆ bdyVerts n := by
     intro b hb
-    rcases Finset.mem_biUnion.mp hb with ⟨S, hS, hbS⟩
-    rcases Finset.mem_image.mp hS with ⟨x, _, rfl⟩
-    exact (Finset.mem_filter.mp hbS).1
+    rcases 𝒣.mp hb with ⟨S, hS, hbS⟩
+    rcases 𝒝.mp hS with ⟨x, _, rfl⟩
+    exact (𝒜.mp hbS).1
   calc T.card = ∑ S ∈ clusters, (T.filter fun x => clBdy x = S).card := hT_eq
-    _ ≤ ∑ S ∈ clusters, S.card := Finset.sum_le_sum hper_cl
-    _ = (clusters.biUnion id).card := (Finset.card_biUnion hdisj_cl).symm
-    _ ≤ (bdyVerts n).card := Finset.card_le_card hS_sub
+    _ ≤ ∑ S ∈ clusters, S.card := 𝓜 hper_cl
+    _ = (clusters.biUnion id).card := (𝓿 hdisj_cl).symm
+    _ ≤ (bdyVerts n).card := 𝓬 hS_sub
 
 /-- Therefore `nu {η | IsTrif η (0, 0)} = 0` (contradicting quadratic vs linear growth in `n`). -/
 lemma nu_IsTrif_zero : nu {η | IsTrif η (0, 0)} = 0 := by
   by_contra hne
   set δ : ℝ≥0∞ := nu {η | IsTrif η (0, 0)}
   have hδ_pos : 0 < δ := pos_iff_ne_zero.mpr hne
-  have hδ_real_pos : 0 < δ.toReal := ENNReal.toReal_pos hδ_pos.ne' (measure_ne_top _ _)
+  have hδ_real_pos : 0 < δ.toReal := 𝕦 hδ_pos.ne' (measure_ne_top _ _)
   -- For every `n ≥ 2`, `(2n - 1)^2 * δ ≤ 8n + 4`
   have hbound : ∀ n : ℕ, 2 ≤ n → (((2 * (n - 1) + 1) ^ 2 : ℕ) : ℝ) * δ.toReal ≤ (8 * n + 4 : ℝ) := by
     intro n hn
     have hsum : (∑ x ∈ boxVerts (n - 1), nu {η | IsTrif η x}) ≤ ((bdyVerts n).card : ℝ≥0∞) := by
       have hind : ∀ x ∈ boxVerts (n - 1),
-          nu {η | IsTrif η x} = ∫⁻ η, Set.indicator {η | IsTrif η x} (fun _ => (1 : ℝ≥0∞)) η ∂nu := by
+          nu {η | IsTrif η x} = ∫⁻ η, 𝓴 {η | IsTrif η x} (fun _ => (1 : ℝ≥0∞)) η ∂nu := by
         intro x _
         rw [lintegral_indicator (measurableSet_IsTrif x), lintegral_one, Measure.restrict_apply_univ]
       calc ∑ x ∈ boxVerts (n - 1), nu {η | IsTrif η x}
-          = ∑ x ∈ boxVerts (n - 1), ∫⁻ η, Set.indicator {η | IsTrif η x} (fun _ => (1 : ℝ≥0∞)) η ∂nu :=
-            Finset.sum_congr rfl hind
-        _ = ∫⁻ η, (∑ x ∈ boxVerts (n - 1), Set.indicator {η | IsTrif η x} (fun _ => (1 : ℝ≥0∞)) η) ∂nu :=
+          = ∑ x ∈ boxVerts (n - 1), ∫⁻ η, 𝓴 {η | IsTrif η x} (fun _ => (1 : ℝ≥0∞)) η ∂nu := 𝓳 rfl hind
+        _ = ∫⁻ η, (∑ x ∈ boxVerts (n - 1), 𝓴 {η | IsTrif η x} (fun _ => (1 : ℝ≥0∞)) η) ∂nu :=
             (lintegral_finsetSum _ fun x _ =>
               measurable_const.indicator (measurableSet_IsTrif x)).symm
         _ ≤ ∫⁻ _η, ((bdyVerts n).card : ℝ≥0∞) ∂nu := by
             refine lintegral_mono fun η => ?_
             classical
-            have hpt : (∑ x ∈ boxVerts (n - 1),
-                Set.indicator {η | IsTrif η x} (fun _ => (1 : ℝ≥0∞)) η) =
+            have hpt : (∑ x ∈ boxVerts (n - 1), 𝓴 {η | IsTrif η x} (fun _ => (1 : ℝ≥0∞)) η) =
                 (((boxVerts (n - 1)).filter fun x => IsTrif η x).card : ℝ≥0∞) := by
-              rw [Finset.card_filter, Nat.cast_sum]
-              refine Finset.sum_congr rfl fun x _ => ?_
-              by_cases hx : IsTrif η x <;> simp [Set.indicator, hx]
+              rw [𝖗, Nat.cast_sum]
+              refine 𝓳 rfl fun x _ => ?_
+              by_cases hx : IsTrif η x <;> simp [𝓴, hx]
             rw [hpt]
-            exact Nat.cast_le.mpr (card_trif_le_bdyVerts η n hn)
+            exact 𝕛.mpr (card_trif_le_bdyVerts η n hn)
         _ = ((bdyVerts n).card : ℝ≥0∞) := by simp
     simp_rw [nu_IsTrif_eq] at hsum
-    rw [Finset.sum_const, nsmul_eq_mul, card_boxVerts] at hsum
-    have hle := le_trans hsum (Nat.cast_le.mpr (card_bdyVerts_le n))
-    have htr := ENNReal.toReal_mono (ENNReal.natCast_ne_top _) hle
-    rw [ENNReal.toReal_mul, ENNReal.toReal_natCast, ENNReal.toReal_natCast] at htr
+    rw [𝖉, nsmul_eq_mul, card_boxVerts] at hsum
+    have hle := le_trans hsum (𝕛.mpr (card_bdyVerts_le n))
+    have htr := 𝒬 (𝒸 _) hle
+    rw [𝓆, 𝓵, 𝓵] at htr
     push_cast at htr ⊢
     exact htr
   -- Pick `n` large enough that `(2*(n-1)+1)^2 * δ.toReal > 8*n + 4`
@@ -3485,8 +3473,8 @@ lemma nu_IsTrif_zero : nu {η | IsTrif η (0, 0)} = 0 := by
 
 /-- Bonds with at least one endpoint in `boxVerts (R - 1)` (for `R ≥ 2`). -/
 def innerBonds (R : ℕ) : Finset Bond :=
-  ((Finset.Icc (-(R : ℤ)) ((R : ℤ) - 1) ×ˢ Finset.Icc (-(R : ℤ) + 1) ((R : ℤ) - 1)).image fun p => (p, false)) ∪
-  ((Finset.Icc (-(R : ℤ) + 1) ((R : ℤ) - 1) ×ˢ Finset.Icc (-(R : ℤ)) ((R : ℤ) - 1)).image fun p => (p, true))
+  ((𝒳 (-(R : ℤ)) ((R : ℤ) - 1) ×ˢ 𝒳 (-(R : ℤ) + 1) ((R : ℤ) - 1)).image fun p => (p, false)) ∪
+  ((𝒳 (-(R : ℤ) + 1) ((R : ℤ) - 1) ×ˢ 𝒳 (-(R : ℤ)) ((R : ℤ) - 1)).image fun p => (p, true))
 
 /-- Non-corner boundary vertices of `boxVerts R` (`R ≥ 2`). -/
 def sideBdy (R : ℕ) : Finset Grid :=
@@ -3509,8 +3497,8 @@ def spoke (R : ℕ) (v : Grid) : Bond :=
 /-- Comb spanning tree bonds on `boxVerts (R - 1)`: all vertical bonds inside `boxVerts (R - 1)`
     plus horizontal bonds on `y = 0`. -/
 def combBonds (R : ℕ) : Finset Bond :=
-  ((Finset.Icc (-(R : ℤ) + 1) ((R : ℤ) - 1) ×ˢ Finset.Icc (-(R : ℤ) + 1) ((R : ℤ) - 2)).image fun p => (p, true)) ∪
-  ((Finset.Icc (-(R : ℤ) + 1) ((R : ℤ) - 2)).image fun a => ((a, 0), false))
+  ((𝒳 (-(R : ℤ) + 1) ((R : ℤ) - 1) ×ˢ 𝒳 (-(R : ℤ) + 1) ((R : ℤ) - 2)).image fun p => (p, true)) ∪
+  ((𝒳 (-(R : ℤ) + 1) ((R : ℤ) - 2)).image fun a => ((a, 0), false))
 
 /-- Outer graph using ONLY bonds outside `innerBonds R`. -/
 def outGraph (R : ℕ) (η : Config) : SimpleGraph Grid where
@@ -3567,7 +3555,7 @@ def gridDepth (v : Grid) : ℕ := v.1.natAbs + v.2.natAbs
 
 lemma inward_mem_box {R : ℕ} (hR : 2 ≤ R) {v : Grid} (hv : v ∈ sideBdy R) :
     inward R v ∈ boxVerts (R - 1) := by
-  rw [sideBdy, Finset.mem_filter, bdyVerts, Finset.mem_filter, mem_boxVerts] at hv
+  rw [sideBdy, 𝒜, bdyVerts, 𝒜, mem_boxVerts] at hv
   rcases hv with ⟨⟨⟨h1, h2, h3, h4⟩, hmax⟩, hmin⟩
   rw [mem_boxVerts]
   unfold inward
@@ -3601,7 +3589,7 @@ lemma gridDepth_treePar_lt {R : ℕ} (hR : 2 ≤ R) {v : Grid}
   unfold treePar gridDepth
   by_cases hs : v ∈ sideBdy R
   · simp only [hs, ↓reduceIte]
-    rw [sideBdy, Finset.mem_filter, bdyVerts, Finset.mem_filter, mem_boxVerts] at hs
+    rw [sideBdy, 𝒜, bdyVerts, 𝒜, mem_boxVerts] at hs
     rcases hs with ⟨⟨⟨h1, h2, h3, h4⟩, hmax⟩, hmin⟩
     unfold inward
     split_ifs with c1 c2 c3
@@ -3631,7 +3619,7 @@ lemma treePar_mem_box {R : ℕ} (hR : 2 ≤ R) {v : Grid}
 
 /-- List of iterates `v, treePar R v, ...` up to `gridDepth v` steps (ending at `(0, 0)`). -/
 def ancFinset (R : ℕ) (v : Grid) : Finset Grid :=
-  (Finset.range (gridDepth v + 1)).image fun k => (treePar R)^[k] v
+  (𝓇 (gridDepth v + 1)).image fun k => (treePar R)^[k] v
 
 lemma treePar_iter_zero {R : ℕ} (hR : 2 ≤ R) :
     ∀ d : ℕ, ∀ v : Grid, gridDepth v ≤ d →
@@ -3649,12 +3637,12 @@ lemma treePar_iter_zero {R : ℕ} (hR : 2 ≤ R) :
     · subst h0
       have hfix : treePar R (0, 0) = (0, 0) := by
         have hnot : (0, 0) ∉ sideBdy R := by
-          rw [sideBdy, Finset.mem_filter, bdyVerts, Finset.mem_filter]
+          rw [sideBdy, 𝒜, bdyVerts, 𝒜]
           intro h; simp at h; omega
         simp [treePar, hnot]
-      rw [Function.iterate_succ_apply, hfix]
+      rw [𝒩, hfix]
       exact ih (0, 0) (by simp [gridDepth]) (Or.inl (mem_boxVerts.mpr (by omega)))
-    · rw [Function.iterate_succ_apply]
+    · rw [𝒩]
       have hlt := gridDepth_treePar_lt hR hv h0
       exact ih (treePar R v) (by omega) (Or.inl (treePar_mem_box hR hv))
 
@@ -3663,15 +3651,15 @@ lemma mem_ancFinset_iff {R : ℕ} (hR : 2 ≤ R) {v : Grid}
     u ∈ ancFinset R v ↔ ∃ k : ℕ, (treePar R)^[k] v = u := by
   constructor
   · intro h
-    rcases Finset.mem_image.mp h with ⟨k, _, rfl⟩
+    rcases 𝒝.mp h with ⟨k, _, rfl⟩
     exact ⟨k, rfl⟩
   · rintro ⟨k, rfl⟩
     by_cases hk : k ≤ gridDepth v
-    · exact Finset.mem_image.mpr ⟨k, Finset.mem_range.mpr (by omega), rfl⟩
+    · exact 𝒝.mpr ⟨k, 𝓦.mpr (by omega), rfl⟩
     · have h0 : (treePar R)^[k] v = (0, 0) := treePar_iter_zero hR k v (by omega) hv
       have h0' : (treePar R)^[gridDepth v] v = (0, 0) := treePar_iter_zero hR (gridDepth v) v le_rfl hv
       rw [h0, ← h0']
-      exact Finset.mem_image.mpr ⟨gridDepth v, Finset.mem_range.mpr (by omega), rfl⟩
+      exact 𝒝.mpr ⟨gridDepth v, 𝓦.mpr (by omega), rfl⟩
 
 /-- Branch of `v` relative to vertex `x` (`v ≠ x`):
     `none` if `x ∉ ancFinset R v`; `some c` where `c` is the child of `x` on the path from `v` to `x`. -/
@@ -3686,7 +3674,7 @@ lemma gridDepth_treePar_eq {R : ℕ} (hR : 2 ≤ R) {v : Grid}
   unfold treePar gridDepth
   by_cases hs : v ∈ sideBdy R
   · simp only [hs, ↓reduceIte]
-    rw [sideBdy, Finset.mem_filter, bdyVerts, Finset.mem_filter, mem_boxVerts] at hs
+    rw [sideBdy, 𝒜, bdyVerts, 𝒜, mem_boxVerts] at hs
     rcases hs with ⟨⟨⟨h1, h2, h3, h4⟩, hmax⟩, hmin⟩
     unfold inward
     split_ifs with c1 c2 c3
@@ -3716,14 +3704,14 @@ lemma gridDepth_iter_eq {R : ℕ} (hR : 2 ≤ R) :
     have h1 := gridDepth_treePar_eq hR hv h0
     have h2 := treePar_mem_box hR hv
     rcases ih (treePar R v) (by omega) (Or.inl h2) with ⟨hd, hmem⟩
-    rw [Function.iterate_succ_apply]
+    rw [𝒩]
     exact ⟨by omega, hmem⟩
 
 lemma anc_step_eq {R : ℕ} (hR : 2 ≤ R) {v x : Grid}
     (hv : v ∈ boxVerts (R - 1) ∨ v ∈ sideBdy R) (hx : x ∈ ancFinset R v) :
     gridDepth x ≤ gridDepth v ∧ (treePar R)^[gridDepth v - gridDepth x] v = x := by
-  rcases Finset.mem_image.mp hx with ⟨k, hk, rfl⟩
-  rw [Finset.mem_range] at hk
+  rcases 𝒝.mp hx with ⟨k, hk, rfl⟩
+  rw [𝓦] at hk
   have h1 := (gridDepth_iter_eq hR k v (by omega) hv).1
   refine ⟨by omega, ?_⟩
   congr 1; omega
@@ -3734,11 +3722,11 @@ lemma branchOf_treePar_eq {R : ℕ} (hR : 2 ≤ R) {x v : Grid}
   have hmem_iff : x ∈ ancFinset R (treePar R v) ↔ x ∈ ancFinset R v := by
     rw [mem_ancFinset_iff hR (Or.inl (treePar_mem_box hR hv)), mem_ancFinset_iff hR hv]
     constructor
-    · rintro ⟨k, hk⟩; exact ⟨k + 1, by rwa [Function.iterate_succ_apply]⟩
+    · rintro ⟨k, hk⟩; exact ⟨k + 1, by rwa [𝒩]⟩
     · rintro ⟨k, hk⟩
       cases k with
       | zero => exact absurd (by simpa using hk) hvx
-      | succ k => exact ⟨k, by simpa [Function.iterate_succ_apply] using hk⟩
+      | succ k => exact ⟨k, by simpa [𝒩] using hk⟩
   by_cases hanc : x ∈ ancFinset R v
   · have hanc' : x ∈ ancFinset R (treePar R v) := hmem_iff.mpr hanc
     have hv0 : v ≠ (0, 0) := by
@@ -3754,10 +3742,9 @@ lemma branchOf_treePar_eq {R : ℕ} (hR : 2 ≤ R) {x v : Grid}
       rw [hEq] at heq
       exact hpvx heq
     unfold branchOf
-    simp only [hanc, hvx, hanc', hpvx, and_self, ne_eq, not_false_eq_true, ↓reduceDIte,
-      Option.some.injEq]
+    simp only [hanc, hvx, hanc', hpvx, and_self, ne_eq, not_false_eq_true, ↓reduceDIte, 𝓮]
     have hsub : gridDepth v - gridDepth x - 1 = (gridDepth (treePar R v) - gridDepth x - 1) + 1 := by omega
-    rw [hsub, Function.iterate_succ_apply]
+    rw [hsub, 𝒩]
   · have hanc' : x ∉ ancFinset R (treePar R v) := fun h => hanc (hmem_iff.mp h)
     unfold branchOf
     simp [hanc, hanc']
@@ -3793,7 +3780,7 @@ lemma exists_exit_sideBdy {R : ℕ} (hR2 : 2 ≤ R) {η : Config} {u : Grid}
           · left
             have hb'_not : b' ∉ boxVerts (R - 1) := hall b' (by simp)
             have hb'_side : b' ∈ sideBdy R := by
-              rw [sideBdy, Finset.mem_filter, bdyVerts, Finset.mem_filter, mem_boxVerts]
+              rw [sideBdy, 𝒜, bdyVerts, 𝒜, mem_boxVerts]
               rw [mem_boxVerts] at ha hb'_not
               have hbox_cond : -(R : ℤ) ≤ b'.1 ∧ b'.1 ≤ (R : ℤ) ∧ -(R : ℤ) ≤ b'.2 ∧ b'.2 ≤ (R : ℤ) := by
                 rcases hadj with ⟨rfl, _⟩ | ⟨h, _⟩ | ⟨rfl, _⟩ | ⟨h, _⟩ <;>
@@ -3831,10 +3818,10 @@ lemma exists_exit_sideBdy {R : ℕ} (hR2 : 2 ≤ R) {η : Config} {u : Grid}
                         (e.2 = true ∧ ((e.1 = x ∧ y = (x.1, x.2 + 1)) ∨ (e.1 = y ∧ x = (y.1, y.2 + 1))))) →
                         e ∉ innerBonds R := by
                       intro e he hmem
-                      rw [innerBonds, Finset.mem_union] at hmem
+                      rw [innerBonds, 𝒥] at hmem
                       rcases hmem with h1 | h2
-                      · rcases Finset.mem_image.mp h1 with ⟨p, hp, rfl⟩
-                        rw [Finset.mem_product, Finset.mem_Icc, Finset.mem_Icc] at hp
+                      · rcases 𝒝.mp h1 with ⟨p, hp, rfl⟩
+                        rw [𝒢, 𝒠, 𝒠] at hp
                         rcases he with ⟨_, ⟨hpx, rfl⟩ | ⟨hpy, rfl⟩⟩ | ⟨h, _⟩
                         · dsimp only at hpx; subst hpx
                           by_cases hle : -(R : ℤ) + 1 ≤ p.1
@@ -3844,11 +3831,11 @@ lemma exists_exit_sideBdy {R : ℕ} (hR2 : 2 ≤ R) {η : Config} {u : Grid}
                           by_cases hle : -(R : ℤ) + 1 ≤ p.1
                           · exact hy_out (mem_boxVerts.mpr (by omega))
                           · exact hx_out (mem_boxVerts.mpr (by dsimp only; omega))
-                        · exact Bool.noConfusion h
-                      · rcases Finset.mem_image.mp h2 with ⟨p, hp, rfl⟩
-                        rw [Finset.mem_product, Finset.mem_Icc, Finset.mem_Icc] at hp
+                        · exact 𝒦 h
+                      · rcases 𝒝.mp h2 with ⟨p, hp, rfl⟩
+                        rw [𝒢, 𝒠, 𝒠] at hp
                         rcases he with ⟨h, _⟩ | ⟨_, ⟨hpx, rfl⟩ | ⟨hpy, rfl⟩⟩
-                        · exact Bool.noConfusion h
+                        · exact 𝒦 h
                         · dsimp only at hpx; subst hpx
                           by_cases hle : -(R : ℤ) + 1 ≤ p.2
                           · exact hx_out (mem_boxVerts.mpr (by omega))
@@ -3866,7 +3853,7 @@ lemma exists_exit_sideBdy {R : ℕ} (hR2 : 2 ≤ R) {η : Config} {u : Grid}
               exact htr q' hall
             exact ⟨b', hb'_side, hadj.reachable, hq'_out⟩
           · right
-            intro x hx; rcases List.mem_cons.mp hx with rfl | hx'
+            intro x hx; rcases 𝒹.mp hx with rfl | hx'
             · exact ha
             · exact hall x hx'
     rcases hex p hzM with ⟨w, hw, huw, hwz⟩ | hall
@@ -3886,8 +3873,7 @@ lemma exists_exit_sideBdy {R : ℕ} (hR2 : 2 ≤ R) {η : Config} {u : Grid}
   let Mmax : ℕ := R + (sideBdy R).attach.sup fun w => M_w w.1 w.2
   rcases hstep Mmax (by omega) with ⟨w, hw, huw, z, hzM, hwz⟩
   have h1 := hMw w hw huw z hwz
-  have h2 : M_w w hw ≤ (sideBdy R).attach.sup fun x => M_w x.1 x.2 :=
-    Finset.le_sup (f := fun x : {x // x ∈ sideBdy R} => M_w x.1 x.2) (Finset.mem_attach _ ⟨w, hw⟩)
+  have h2 : M_w w hw ≤ (sideBdy R).attach.sup fun x => M_w x.1 x.2 := 𝓃 (f := fun x : {x // x ∈ sideBdy R} => M_w x.1 x.2) (𝓂 _ ⟨w, hw⟩)
   omega
 
 lemma atLeast3_subset_iUnion_goodTriple :
@@ -3930,10 +3916,10 @@ lemma atLeast3_subset_iUnion_goodTriple :
   have hne12 : w₁ ≠ w₂ := fun h => h12 (h ▸ .refl _)
   have hne23 : w₂ ≠ w₃ := fun h => h23 (h ▸ .refl _)
   have hne13 : w₁ ≠ w₃ := fun h => h13 (h ▸ .refl _)
-  exact Set.mem_iUnion.mpr ⟨R, Set.mem_iUnion.mpr ⟨hR2,
-    Set.mem_iUnion.mpr ⟨w₁, Set.mem_iUnion.mpr ⟨hw₁,
-    Set.mem_iUnion.mpr ⟨w₂, Set.mem_iUnion.mpr ⟨hw₂,
-    Set.mem_iUnion.mpr ⟨w₃, Set.mem_iUnion.mpr ⟨hw₃,
+  exact 𝒡.mpr ⟨R, 𝒡.mpr ⟨hR2,
+    𝒡.mpr ⟨w₁, 𝒡.mpr ⟨hw₁,
+    𝒡.mpr ⟨w₂, 𝒡.mpr ⟨hw₂,
+    𝒡.mpr ⟨w₃, 𝒡.mpr ⟨hw₃,
     ⟨⟨hne12, hne23, hne13⟩, ho₁, ho₂, ho₃, h12, h23, h13⟩⟩⟩⟩⟩⟩⟩⟩⟩
 
 /-- Positive iterates of `treePar R` always land in `boxVerts (R - 1)`. -/
@@ -3949,7 +3935,7 @@ lemma treePar_iter_mem_box {R : ℕ} (hR2 : 2 ≤ R) :
     | zero => intro v hv; simpa using treePar_mem_box hR2 hv
     | succ k ih =>
       intro v hv
-      rw [Function.iterate_succ_apply]
+      rw [𝒩]
       exact ih (treePar R v) (Or.inl (treePar_mem_box hR2 hv))
 
 /-- Any 3 distinct vertices `w₁, w₂, w₃ ∈ sideBdy R` have a median `x ∈ boxVerts (R - 1)` separating their branches. -/
@@ -3962,27 +3948,27 @@ lemma exists_median_branches {R : ℕ} (hR2 : 2 ≤ R) {w₁ w₂ w₃ : Grid}
       branchOf R x w₁ ≠ branchOf R x w₃ := by
   have hside_not_box : ∀ v ∈ sideBdy R, v ∉ boxVerts (R - 1) := by
     intro v hv hbox
-    rw [sideBdy, Finset.mem_filter, bdyVerts, Finset.mem_filter] at hv
+    rw [sideBdy, 𝒜, bdyVerts, 𝒜] at hv
     rw [mem_boxVerts_iff_max] at hbox; omega
   have hlca : ∀ a b : Grid, a ∈ sideBdy R → b ∈ sideBdy R → a ≠ b →
       ∃ l ∈ boxVerts (R - 1), l ∈ ancFinset R a ∧ l ∈ ancFinset R b ∧
         ∀ z ∈ ancFinset R a ∩ ancFinset R b, gridDepth z ≤ gridDepth l := by
     intro a b ha hb hab
     have hne : (ancFinset R a ∩ ancFinset R b).Nonempty := by
-      refine ⟨(0, 0), Finset.mem_inter.mpr ⟨?_, ?_⟩⟩
+      refine ⟨(0, 0), 𝒪.mpr ⟨?_, ?_⟩⟩
       · exact (mem_ancFinset_iff hR2 (Or.inr ha) _).mpr
           ⟨gridDepth a, treePar_iter_zero hR2 (gridDepth a) a le_rfl (Or.inr ha)⟩
       · exact (mem_ancFinset_iff hR2 (Or.inr hb) _).mpr
           ⟨gridDepth b, treePar_iter_zero hR2 (gridDepth b) b le_rfl (Or.inr hb)⟩
-    rcases Finset.exists_max_image (ancFinset R a ∩ ancFinset R b) gridDepth hne with ⟨l, hl, hlmax⟩
-    rw [Finset.mem_inter] at hl
+    rcases 𝔣 (ancFinset R a ∩ ancFinset R b) gridDepth hne with ⟨l, hl, hlmax⟩
+    rw [𝒪] at hl
     have hl_box : l ∈ boxVerts (R - 1) := by
       rcases (mem_ancFinset_iff hR2 (Or.inr ha) l).mp hl.1 with ⟨k₁, hk₁⟩
       rcases (mem_ancFinset_iff hR2 (Or.inr hb) l).mp hl.2 with ⟨k₂, hk₂⟩
       by_cases hk1 : k₁ = 0
-      · subst hk1; simp only [Function.iterate_zero, id_eq] at hk₁; subst hk₁
+      · subst hk1; simp only [𝔢, id_eq] at hk₁; subst hk₁
         by_cases hk2 : k₂ = 0
-        · subst hk2; simp only [Function.iterate_zero, id_eq] at hk₂; exact absurd hk₂.symm hab
+        · subst hk2; simp only [𝔢, id_eq] at hk₂; exact absurd hk₂.symm hab
         · rw [← hk₂]; exact treePar_iter_mem_box hR2 k₂ (by omega) b (Or.inr hb)
       · rw [← hk₁]; exact treePar_iter_mem_box hR2 k₁ (by omega) a (Or.inr ha)
     exact ⟨l, hl_box, hl.1, hl.2, hlmax⟩
@@ -4014,8 +4000,7 @@ lemma exists_median_branches {R : ℕ} (hR2 : 2 ≤ R) {w₁ w₂ w₃ : Grid}
     have hbx : b ≠ x := fun h => hside_not_box b hb (h ▸ hx_box)
     unfold branchOf at heq
     by_cases hxa : x ∈ ancFinset R a <;> by_cases hxb : x ∈ ancFinset R b
-    · simp only [hxa, hax, hxb, hbx, and_self, ne_eq, not_false_eq_true, ↓reduceDIte,
-        Option.some.injEq] at heq
+    · simp only [hxa, hax, hxb, hbx, and_self, ne_eq, not_false_eq_true, ↓reduceDIte, 𝓮] at heq
       let c := (treePar R)^[gridDepth a - gridDepth x - 1] a
       have hda := anc_step_eq hR2 (Or.inr ha) hxa
       have hda_lt : gridDepth x < gridDepth a := by
@@ -4027,7 +4012,7 @@ lemma exists_median_branches {R : ℕ} (hR2 : 2 ≤ R) {w₁ w₂ w₃ : Grid}
       have hdc : gridDepth c = gridDepth x + 1 := by
         have h1 := (gridDepth_iter_eq hR2 (gridDepth a - gridDepth x - 1) a (by omega) (Or.inr ha)).1
         dsimp only [c]; omega
-      have hle := hlmax c (Finset.mem_inter.mpr ⟨hca, hcb⟩)
+      have hle := hlmax c (𝒪.mpr ⟨hca, hcb⟩)
       omega
     · simp [hxa, hax, hxb] at heq
     · simp [hxa, hxb, hbx] at heq
@@ -4049,51 +4034,51 @@ lemma isTrif_of_goodTriple {R : ℕ} (hR2 : 2 ≤ R) {w₁ w₂ w₃ x : Grid}
   classical
   have hside_not_box : ∀ v ∈ sideBdy R, v ∉ boxVerts (R - 1) := by
     intro v hv hbox
-    rw [sideBdy, Finset.mem_filter, bdyVerts, Finset.mem_filter] at hv
+    rw [sideBdy, 𝒜, bdyVerts, 𝒜] at hv
     rw [mem_boxVerts_iff_max] at hbox; omega
   have hiter_box := treePar_iter_mem_box hR2
   let treeBonds : Finset Bond := combBonds R ∪ {spoke R w₁, spoke R w₂, spoke R w₃}
   let c : innerBonds R → Bool := fun e => decide (e.1 ∈ treeBonds)
   have hcomb_sub : combBonds R ⊆ innerBonds R := by
     intro e he
-    rw [combBonds, Finset.mem_union] at he
-    rw [innerBonds, Finset.mem_union]
+    rw [combBonds, 𝒥] at he
+    rw [innerBonds, 𝒥]
     rcases he with h1 | h2
     · right
-      rcases Finset.mem_image.mp h1 with ⟨p, hp, rfl⟩
-      rw [Finset.mem_product, Finset.mem_Icc, Finset.mem_Icc] at hp
-      exact Finset.mem_image.mpr ⟨p, Finset.mem_product.mpr ⟨Finset.mem_Icc.mpr ⟨by omega, by omega⟩,
-        Finset.mem_Icc.mpr ⟨by omega, by omega⟩⟩, rfl⟩
+      rcases 𝒝.mp h1 with ⟨p, hp, rfl⟩
+      rw [𝒢, 𝒠, 𝒠] at hp
+      exact 𝒝.mpr ⟨p, 𝒢.mpr ⟨𝒠.mpr ⟨by omega, by omega⟩,
+        𝒠.mpr ⟨by omega, by omega⟩⟩, rfl⟩
     · left
-      rcases Finset.mem_image.mp h2 with ⟨a, ha, rfl⟩
-      rw [Finset.mem_Icc] at ha
-      exact Finset.mem_image.mpr ⟨(a, 0), Finset.mem_product.mpr ⟨Finset.mem_Icc.mpr ⟨by omega, by omega⟩,
-        Finset.mem_Icc.mpr ⟨by omega, by omega⟩⟩, rfl⟩
+      rcases 𝒝.mp h2 with ⟨a, ha, rfl⟩
+      rw [𝒠] at ha
+      exact 𝒝.mpr ⟨(a, 0), 𝒢.mpr ⟨𝒠.mpr ⟨by omega, by omega⟩,
+        𝒠.mpr ⟨by omega, by omega⟩⟩, rfl⟩
   have hspoke_mem : ∀ w ∈ sideBdy R, spoke R w ∈ innerBonds R := by
     intro w hw
-    rw [sideBdy, Finset.mem_filter, bdyVerts, Finset.mem_filter, mem_boxVerts] at hw
+    rw [sideBdy, 𝒜, bdyVerts, 𝒜, mem_boxVerts] at hw
     rcases hw with ⟨⟨⟨h1, h2, h3, h4⟩, hmax⟩, hmin⟩
-    rw [innerBonds, Finset.mem_union]
+    rw [innerBonds, 𝒥]
     unfold spoke
     split_ifs with c1 c2 c3
     · have ha1 : |w.1| = (R : ℤ) := by rw [c1, abs_of_nonneg (by omega)]
       rw [ha1] at hmin
       have hle : |w.2| ≤ (R : ℤ) - 1 := by omega
       rw [abs_le] at hle
-      left; exact Finset.mem_image.mpr ⟨(w.1 - 1, w.2), Finset.mem_product.mpr
-        ⟨Finset.mem_Icc.mpr ⟨by omega, by omega⟩, Finset.mem_Icc.mpr ⟨by omega, by omega⟩⟩, rfl⟩
+      left; exact 𝒝.mpr ⟨(w.1 - 1, w.2), 𝒢.mpr
+        ⟨𝒠.mpr ⟨by omega, by omega⟩, 𝒠.mpr ⟨by omega, by omega⟩⟩, rfl⟩
     · have ha1 : |w.1| = (R : ℤ) := by rw [c2, abs_neg, abs_of_nonneg (by omega)]
       rw [ha1] at hmin
       have hle : |w.2| ≤ (R : ℤ) - 1 := by omega
       rw [abs_le] at hle
-      left; exact Finset.mem_image.mpr ⟨(w.1, w.2), Finset.mem_product.mpr
-        ⟨Finset.mem_Icc.mpr ⟨by omega, by omega⟩, Finset.mem_Icc.mpr ⟨by omega, by omega⟩⟩, rfl⟩
+      left; exact 𝒝.mpr ⟨(w.1, w.2), 𝒢.mpr
+        ⟨𝒠.mpr ⟨by omega, by omega⟩, 𝒠.mpr ⟨by omega, by omega⟩⟩, rfl⟩
     · have ha2 : |w.2| = (R : ℤ) := by rw [c3, abs_of_nonneg (by omega)]
       rw [ha2] at hmin
       have hle : |w.1| ≤ (R : ℤ) - 1 := by omega
       rw [abs_le] at hle
-      right; exact Finset.mem_image.mpr ⟨(w.1, w.2 - 1), Finset.mem_product.mpr
-        ⟨Finset.mem_Icc.mpr ⟨by omega, by omega⟩, Finset.mem_Icc.mpr ⟨by omega, by omega⟩⟩, rfl⟩
+      right; exact 𝒝.mpr ⟨(w.1, w.2 - 1), 𝒢.mpr
+        ⟨𝒠.mpr ⟨by omega, by omega⟩, 𝒠.mpr ⟨by omega, by omega⟩⟩, rfl⟩
     · right
       have hw2 : w.2 = -(R : ℤ) := by
         rcases max_choice |w.1| |w.2| with hm | hm <;> rw [hm] at hmax
@@ -4105,8 +4090,8 @@ lemma isTrif_of_goodTriple {R : ℕ} (hR2 : 2 ≤ R) {w₁ w₂ w₃ x : Grid}
       rw [ha2] at hmin
       have hle : |w.1| ≤ (R : ℤ) - 1 := by omega
       rw [abs_le] at hle
-      exact Finset.mem_image.mpr ⟨(w.1, w.2), Finset.mem_product.mpr
-        ⟨Finset.mem_Icc.mpr ⟨by omega, by omega⟩, Finset.mem_Icc.mpr ⟨by omega, by omega⟩⟩, rfl⟩
+      exact 𝒝.mpr ⟨(w.1, w.2), 𝒢.mpr
+        ⟨𝒠.mpr ⟨by omega, by omega⟩, 𝒠.mpr ⟨by omega, by omega⟩⟩, rfl⟩
   rcases hη with ⟨ho₁, ho₂, ho₃, hno12, hno23, hno13⟩
   let η' := setOn (innerBonds R) c η
   change IsTrif η' x
@@ -4124,12 +4109,12 @@ lemma isTrif_of_goodTriple {R : ℕ} (hR2 : 2 ≤ R) {w₁ w₂ w₃ x : Grid}
          (q = (p.1, p.2 + 1) → (p, true) ∈ innerBonds R)) := by
       intro p q hpq
       constructor
-      · intro hq; subst hq; rw [innerBonds, Finset.mem_union]; left
-        refine Finset.mem_image.mpr ⟨p, Finset.mem_product.mpr ⟨Finset.mem_Icc.mpr ?_, Finset.mem_Icc.mpr ?_⟩, rfl⟩
+      · intro hq; subst hq; rw [innerBonds, 𝒥]; left
+        refine 𝒝.mpr ⟨p, 𝒢.mpr ⟨𝒠.mpr ?_, 𝒠.mpr ?_⟩, rfl⟩
         · rcases hpq with hp | hq' <;> (rw [mem_boxVerts] at *; exact ⟨by omega, by omega⟩)
         · rcases hpq with hp | hq' <;> (rw [mem_boxVerts] at *; exact ⟨by omega, by omega⟩)
-      · intro hq; subst hq; rw [innerBonds, Finset.mem_union]; right
-        refine Finset.mem_image.mpr ⟨p, Finset.mem_product.mpr ⟨Finset.mem_Icc.mpr ?_, Finset.mem_Icc.mpr ?_⟩, rfl⟩
+      · intro hq; subst hq; rw [innerBonds, 𝒥]; right
+        refine 𝒝.mpr ⟨p, 𝒢.mpr ⟨𝒠.mpr ?_, 𝒠.mpr ?_⟩, rfl⟩
         · rcases hpq with hp | hq' <;> (rw [mem_boxVerts] at *; exact ⟨by omega, by omega⟩)
         · rcases hpq with hp | hq' <;> (rw [mem_boxVerts] at *; exact ⟨by omega, by omega⟩)
     rcases hadj with ⟨rfl, hni, _⟩ | ⟨rfl, hni, _⟩ | ⟨rfl, hni, _⟩ | ⟨rfl, hni, _⟩
@@ -4161,32 +4146,32 @@ lemma isTrif_of_goodTriple {R : ℕ} (hR2 : 2 ≤ R) {w₁ w₂ w₃ x : Grid}
     · simp only [c1, ↓reduceIte]
       right; right; right
       refine ⟨by ext <;> simp, hopen _ ?_⟩
-      rw [combBonds, Finset.mem_union]; left
-      exact Finset.mem_image.mpr ⟨(v.1, v.2 - 1), Finset.mem_product.mpr
-        ⟨Finset.mem_Icc.mpr ⟨by omega, by omega⟩, Finset.mem_Icc.mpr ⟨by omega, by omega⟩⟩, rfl⟩
+      rw [combBonds, 𝒥]; left
+      exact 𝒝.mpr ⟨(v.1, v.2 - 1), 𝒢.mpr
+        ⟨𝒠.mpr ⟨by omega, by omega⟩, 𝒠.mpr ⟨by omega, by omega⟩⟩, rfl⟩
     · simp only [c1, ↓reduceIte]
       by_cases c2 : v.2 < 0
       · simp only [c2, ↓reduceIte]
         right; right; left
         refine ⟨rfl, hopen _ ?_⟩
-        rw [combBonds, Finset.mem_union]; left
-        exact Finset.mem_image.mpr ⟨v, Finset.mem_product.mpr
-          ⟨Finset.mem_Icc.mpr ⟨by omega, by omega⟩, Finset.mem_Icc.mpr ⟨by omega, by omega⟩⟩, rfl⟩
+        rw [combBonds, 𝒥]; left
+        exact 𝒝.mpr ⟨v, 𝒢.mpr
+          ⟨𝒠.mpr ⟨by omega, by omega⟩, 𝒠.mpr ⟨by omega, by omega⟩⟩, rfl⟩
       · simp only [c2, ↓reduceIte]
         have hv2 : v.2 = 0 := by omega
         by_cases c3 : 0 < v.1
         · simp only [c3, ↓reduceIte]
           right; left
           refine ⟨by ext <;> simp; omega, hopen _ ?_⟩
-          rw [combBonds, Finset.mem_union]; right
-          exact Finset.mem_image.mpr ⟨v.1 - 1, Finset.mem_Icc.mpr ⟨by omega, by omega⟩, rfl⟩
+          rw [combBonds, 𝒥]; right
+          exact 𝒝.mpr ⟨v.1 - 1, 𝒠.mpr ⟨by omega, by omega⟩, rfl⟩
         · simp only [c3, ↓reduceIte]
           by_cases c4 : v.1 < 0
           · simp only [c4, ↓reduceIte]
             left
             refine ⟨by ext <;> simp; omega, hopen _ ?_⟩
-            rw [combBonds, Finset.mem_union]; right
-            exact Finset.mem_image.mpr ⟨v.1, Finset.mem_Icc.mpr ⟨by omega, by omega⟩,
+            rw [combBonds, 𝒥]; right
+            exact 𝒝.mpr ⟨v.1, 𝒠.mpr ⟨by omega, by omega⟩,
               Prod.ext (Prod.ext rfl hv2.symm) rfl⟩
           · exfalso; exact hv0 (Prod.ext (by omega) (by omega))
   have hpar_adj_box : ∀ v ∈ boxVerts (R - 1), v ≠ (0, 0) → (primalGraph η').Adj v (treePar R v) :=
@@ -4198,7 +4183,7 @@ lemma isTrif_of_goodTriple {R : ℕ} (hR2 : 2 ≤ R) {w₁ w₂ w₃ x : Grid}
     have hsp_open : η' (spoke R w) = true := by
       rw [hη'_in _ (hspoke_mem w hw)]
       have : spoke R w ∈ treeBonds := by
-        dsimp only [treeBonds]; rw [Finset.mem_union]; right
+        dsimp only [treeBonds]; rw [𝒥]; right
         rcases hw_or with rfl | rfl | rfl <;> simp
       simp [this]
     unfold treePar; simp only [hw, ↓reduceIte]
@@ -4239,18 +4224,18 @@ lemma isTrif_of_goodTriple {R : ℕ} (hR2 : 2 ≤ R) {w₁ w₂ w₃ x : Grid}
       by_cases hin : (p, dir) ∈ innerBonds R
       · rw [hη'_in _ hin, decide_eq_true_eq] at hopen
         dsimp only [treeBonds] at hopen
-        rw [Finset.mem_union] at hopen
+        rw [𝒥] at hopen
         rcases hopen with hcomb | hsp
         · -- Comb bond: both `p, q ∈ boxVerts (R - 1)` and `q = treePar R p ∨ p = treePar R q`
-          rw [combBonds, Finset.mem_union] at hcomb
+          rw [combBonds, 𝒥] at hcomb
           have hpq : p ∈ boxVerts (R - 1) ∧ q ∈ boxVerts (R - 1) ∧
               (q = treePar R p ∨ p = treePar R q) := by
             rcases hcomb with hv | hh
-            · rcases Finset.mem_image.mp hv with ⟨p', hp', hEq⟩
+            · rcases 𝒝.mp hv with ⟨p', hp', hEq⟩
               rcases Prod.mk.inj hEq.symm with ⟨rfl, hdir_eq⟩; subst hdir_eq
               rcases hrel with ⟨h, _⟩ | ⟨_, rfl⟩
-              · exact Bool.noConfusion h
-              · rw [Finset.mem_product, Finset.mem_Icc, Finset.mem_Icc] at hp'
+              · exact 𝒦 h
+              · rw [𝒢, 𝒠, 𝒠] at hp'
                 have hpB : p ∈ boxVerts (R - 1) := mem_boxVerts.mpr (by omega)
                 have hqB : (p.1, p.2 + 1) ∈ boxVerts (R - 1) := mem_boxVerts.mpr (by simp; omega)
                 refine ⟨hpB, hqB, ?_⟩
@@ -4264,10 +4249,10 @@ lemma isTrif_of_goodTriple {R : ℕ} (hR2 : 2 ≤ R) {w₁ w₂ w₃ x : Grid}
                   have h1 : ¬ (0 : ℤ) < p.2 := by omega
                   have h2 : p.2 < 0 := by omega
                   simp [h1, h2]
-            · rcases Finset.mem_image.mp hh with ⟨a, ha, hEq⟩
+            · rcases 𝒝.mp hh with ⟨a, ha, hEq⟩
               rcases Prod.mk.inj hEq.symm with ⟨rfl, hdir_eq⟩; subst hdir_eq
               rcases hrel with ⟨_, rfl⟩ | ⟨h, _⟩
-              · rw [Finset.mem_Icc] at ha
+              · rw [𝒠] at ha
                 have hpB : (a, (0 : ℤ)) ∈ boxVerts (R - 1) := mem_boxVerts.mpr (by simp; omega)
                 have hqB : (a + 1, (0 : ℤ)) ∈ boxVerts (R - 1) := mem_boxVerts.mpr (by simp; omega)
                 refine ⟨hpB, hqB, ?_⟩
@@ -4281,7 +4266,7 @@ lemma isTrif_of_goodTriple {R : ℕ} (hR2 : 2 ≤ R) {w₁ w₂ w₃ x : Grid}
                   have h1 : ¬ (0 : ℤ) < a := by omega
                   have h2 : a < 0 := by omega
                   simp [h1, h2]
-              · exact Bool.noConfusion h
+              · exact 𝒦 h
           rcases hpq with ⟨hpB, hqB, hor⟩
           have hbr_eq : branchOf R x p = branchOf R x q := by
             rcases hor with rfl | rfl
@@ -4299,18 +4284,18 @@ lemma isTrif_of_goodTriple {R : ℕ} (hR2 : 2 ≤ R) {w₁ w₂ w₃ x : Grid}
             · rcases Prod.mk.inj hEq with ⟨rfl, hdir_eq⟩; subst hdir_eq
               rcases hrel with ⟨_, rfl⟩ | ⟨h, _⟩
               · right; exact ⟨by ext <;> simp, rfl⟩
-              · exact Bool.noConfusion h
+              · exact 𝒦 h
             · rcases Prod.mk.inj hEq with ⟨rfl, hdir_eq⟩; subst hdir_eq
               rcases hrel with ⟨_, rfl⟩ | ⟨h, _⟩
               · left; exact ⟨rfl, rfl⟩
-              · exact Bool.noConfusion h
+              · exact 𝒦 h
             · rcases Prod.mk.inj hEq with ⟨rfl, hdir_eq⟩; subst hdir_eq
               rcases hrel with ⟨h, _⟩ | ⟨_, rfl⟩
-              · exact Bool.noConfusion h
+              · exact 𝒦 h
               · right; exact ⟨by ext <;> simp, rfl⟩
             · rcases Prod.mk.inj hEq with ⟨rfl, hdir_eq⟩; subst hdir_eq
               rcases hrel with ⟨h, _⟩ | ⟨_, rfl⟩
-              · exact Bool.noConfusion h
+              · exact 𝒦 h
               · left; exact ⟨rfl, rfl⟩
           have hcol_par : ∀ w ∈ sideBdy R, w ≠ x → treePar R w ≠ x →
               (color w = some 0 ∧ branchOf R x w = b₁ ∨
@@ -4324,7 +4309,7 @@ lemma isTrif_of_goodTriple {R : ℕ} (hR2 : 2 ≤ R) {w₁ w₂ w₃ x : Grid}
             · rw [hcw]; simp [color, hbox, hbr, hbw]
             · rw [hcw]; simp [color, hbox, hbr, hbw, b₁, b₂, hb12.symm]
             · rw [hcw]; simp [color, hbox, hbr, hbw, b₁, b₂, b₃, hb13.symm, hb23.symm]
-          simp only [Finset.mem_insert, Finset.mem_singleton] at hsp
+          simp only [𝓠, 𝓻] at hsp
           rcases hsp with hsp1 | hsp2 | hsp3
           · rcases hspoke_end w₁ hw₁ hsp1 with ⟨hpw, hqw⟩ | ⟨hqw, hpw⟩
             · rw [hpw, hqw]; exact hcol_par w₁ hw₁ (hpw ▸ hpx) (hqw ▸ hqx) (Or.inl ⟨hcolor_w1, rfl⟩)
@@ -4386,11 +4371,11 @@ lemma isTrif_of_goodTriple {R : ℕ} (hR2 : 2 ≤ R) {w₁ w₂ w₃ x : Grid}
         have hstep : (delGraph η' x).Adj v (treePar R v) :=
           ⟨hadj, hno 0 (by omega), hno 1 (by omega)⟩
         have hdv := gridDepth_treePar_eq hR2 hv_or hv0
-        rw [Function.iterate_succ_apply]
+        rw [𝒩]
         exact hstep.reachable.trans (ih (treePar R v) (Or.inl (treePar_mem_box hR2 hv_or))
           (by omega) fun j hj => by
             have := hno (j + 1) (by omega)
-            rwa [Function.iterate_succ_apply] at this)
+            rwa [𝒩] at this)
     by_cases hanc : x ∈ ancFinset R w
     · rcases anc_step_eq hR2 (Or.inr hw) hanc with ⟨hdle, hiter_eq⟩
       have hdlt : gridDepth x < gridDepth w := by
@@ -4401,7 +4386,7 @@ lemma isTrif_of_goodTriple {R : ℕ} (hR2 : 2 ≤ R) {w₁ w₂ w₃ x : Grid}
       let u := (treePar R)^[k] w
       have hpu : treePar R u = x := by
         dsimp only [u]
-        rw [← Function.iterate_succ_apply' (treePar R) k w]
+        rw [← 𝕞 (treePar R) k w]
         have : k.succ = gridDepth w - gridDepth x := by omega
         rw [this]; exact hiter_eq
       have hdu : gridDepth u = gridDepth x + 1 := by
@@ -4476,15 +4461,15 @@ lemma nu_atLeastTwoInf_eq_zero : nu (AtLeastKInf 2) = 0 := by
           ⋃ w₁ ∈ sideBdy R, ⋃ w₂ ∈ sideBdy R, ⋃ w₃ ∈ sideBdy R,
             {η | w₁ ≠ w₂ ∧ w₂ ≠ w₃ ∧ w₁ ≠ w₃} ∩ GoodTriple R w₁ w₂ w₃) = 0 := by
         refine le_antisymm (le_trans (measure_iUnion_le _) (le_of_eq ?_)) zero_le
-        rw [ENNReal.tsum_eq_zero]; intro R
+        rw [𝕢]; intro R
         by_cases hR : 2 ≤ R
         · simp only [hR, Set.iUnion_true]
           refine le_antisymm (le_trans (measure_biUnion_finset_le _ _) (le_of_eq ?_)) zero_le
-          rw [Finset.sum_eq_zero]; intro w₁ hw₁
+          rw [𝔄]; intro w₁ hw₁
           refine le_antisymm (le_trans (measure_biUnion_finset_le _ _) (le_of_eq ?_)) zero_le
-          rw [Finset.sum_eq_zero]; intro w₂ hw₂
+          rw [𝔄]; intro w₂ hw₂
           refine le_antisymm (le_trans (measure_biUnion_finset_le _ _) (le_of_eq ?_)) zero_le
-          rw [Finset.sum_eq_zero]; intro w₃ hw₃
+          rw [𝔄]; intro w₃ hw₃
           exact h0 R hR w₁ hw₁ w₂ hw₂ w₃ hw₃
         · simp only [hR, Set.iUnion_of_empty, measure_empty]
       have : nu (AtLeastKInf 3) = 0 :=
@@ -4506,8 +4491,7 @@ lemma nu_atLeastTwoInf_eq_zero : nu (AtLeastKInf 2) = 0 := by
       nu_finite_energy (innerBonds R) c hG_meas (measurableSet_IsTrif x)
         (fun _ hη => isTrif_of_goodTriple hR2 hw₁ hw₂ hw₃ hx_box hb12 hb23 hb13 hη)
     rw [nu_IsTrif_eq x, nu_IsTrif_zero] at hfe
-    have hpos_lhs : 0 < ((1 / 2 : ENNReal) ^ (innerBonds R).card) * nu (GoodTriple R w₁ w₂ w₃) :=
-      ENNReal.mul_pos (ENNReal.pow_ne_zero (by norm_num) _) hG_pos.ne'
+    have hpos_lhs : 0 < ((1 / 2 : ENNReal) ^ (innerBonds R).card) * nu (GoodTriple R w₁ w₂ w₃) := 𝔓 (𝔰 (by norm_num) _) hG_pos.ne'
     exact not_lt.mpr (le_trans hfe (le_refl 0)) hpos_lhs
 
 /-! ### Part 4: Zhang's argument (`nu (AtLeastKInf 1) = 0`) and `OMA.solution` -/
@@ -4532,13 +4516,12 @@ lemma nu_fkg_four_antitone {F : ℕ → Finset Bond}
   let U₂ (M : ℕ) : Set Config := (cyl (F M) (S₂ M))ᶜ
   let U₃ (M : ℕ) : Set Config := (cyl (F M) (S₃ M))ᶜ
   let U₄ (M : ℕ) : Set Config := (cyl (F M) (S₄ M))ᶜ
-  have hmono₁ : Monotone U₁ := fun _ _ h => Set.compl_subset_compl.mpr (hant₁ h)
-  have hmono₂ : Monotone U₂ := fun _ _ h => Set.compl_subset_compl.mpr (hant₂ h)
-  have hmono₃ : Monotone U₃ := fun _ _ h => Set.compl_subset_compl.mpr (hant₃ h)
-  have hmono₄ : Monotone U₄ := fun _ _ h => Set.compl_subset_compl.mpr (hant₄ h)
-  have hmonoI : Monotone fun M => U₁ M ∩ U₂ M ∩ U₃ M ∩ U₄ M := fun _ _ h =>
-    Set.inter_subset_inter (Set.inter_subset_inter
-      (Set.inter_subset_inter (hmono₁ h) (hmono₂ h)) (hmono₃ h)) (hmono₄ h)
+  have hmono₁ : Monotone U₁ := fun _ _ h => 𝒾.mpr (hant₁ h)
+  have hmono₂ : Monotone U₂ := fun _ _ h => 𝒾.mpr (hant₂ h)
+  have hmono₃ : Monotone U₃ := fun _ _ h => 𝒾.mpr (hant₃ h)
+  have hmono₄ : Monotone U₄ := fun _ _ h => 𝒾.mpr (hant₄ h)
+  have hmonoI : Monotone fun M => U₁ M ∩ U₂ M ∩ U₃ M ∩ U₄ M := fun _ _ h => 𝓺 (𝓺
+      (𝓺 (hmono₁ h) (hmono₂ h)) (hmono₃ h)) (hmono₄ h)
   have hstep : ∀ M : ℕ,
       (nu (U₁ M)).toReal * (nu (U₂ M)).toReal * (nu (U₃ M)).toReal * (nu (U₄ M)).toReal ≤
         (nu (U₁ M ∩ U₂ M ∩ U₃ M ∩ U₄ M)).toReal := by
@@ -4571,28 +4554,27 @@ lemma nu_fkg_four_antitone {F : ℕ → Finset Bond}
         _ ≤ nu (cyl (F M) (((S₁ M)ᶜ ∩ (S₂ M)ᶜ) ∩ (S₃ M)ᶜ) ∩ cyl (F M) (S₄ M)ᶜ) := h1234
         _ = nu (cyl (F M) (S₁ M)ᶜ ∩ cyl (F M) (S₂ M)ᶜ ∩ cyl (F M) (S₃ M)ᶜ ∩ cyl (F M) (S₄ M)ᶜ) := by
             simp only [hcI]
-    have htr := ENNReal.toReal_mono (measure_ne_top _ _) hall
-    simp only [ENNReal.toReal_mul] at htr
+    have htr := 𝒬 (measure_ne_top _ _) hall
+    simp only [𝓆] at htr
     exact htr
-  have ht1 : Filter.Tendsto (fun M => (nu (U₁ M)).toReal) Filter.atTop (nhds (nu (⋃ M, U₁ M)).toReal) :=
-    (ENNReal.continuousAt_toReal (measure_ne_top _ _)).tendsto.comp (MeasureTheory.tendsto_measure_iUnion_atTop hmono₁)
-  have ht2 : Filter.Tendsto (fun M => (nu (U₂ M)).toReal) Filter.atTop (nhds (nu (⋃ M, U₂ M)).toReal) :=
-    (ENNReal.continuousAt_toReal (measure_ne_top _ _)).tendsto.comp (MeasureTheory.tendsto_measure_iUnion_atTop hmono₂)
-  have ht3 : Filter.Tendsto (fun M => (nu (U₃ M)).toReal) Filter.atTop (nhds (nu (⋃ M, U₃ M)).toReal) :=
-    (ENNReal.continuousAt_toReal (measure_ne_top _ _)).tendsto.comp (MeasureTheory.tendsto_measure_iUnion_atTop hmono₃)
-  have ht4 : Filter.Tendsto (fun M => (nu (U₄ M)).toReal) Filter.atTop (nhds (nu (⋃ M, U₄ M)).toReal) :=
-    (ENNReal.continuousAt_toReal (measure_ne_top _ _)).tendsto.comp (MeasureTheory.tendsto_measure_iUnion_atTop hmono₄)
-  have htI : Filter.Tendsto (fun M => (nu (U₁ M ∩ U₂ M ∩ U₃ M ∩ U₄ M)).toReal) Filter.atTop
+  have ht1 : 𝓛 (fun M => (nu (U₁ M)).toReal) 𝓭 (nhds (nu (⋃ M, U₁ M)).toReal) :=
+    (𝒷 (measure_ne_top _ _)).tendsto.comp (𝒨 hmono₁)
+  have ht2 : 𝓛 (fun M => (nu (U₂ M)).toReal) 𝓭 (nhds (nu (⋃ M, U₂ M)).toReal) :=
+    (𝒷 (measure_ne_top _ _)).tendsto.comp (𝒨 hmono₂)
+  have ht3 : 𝓛 (fun M => (nu (U₃ M)).toReal) 𝓭 (nhds (nu (⋃ M, U₃ M)).toReal) :=
+    (𝒷 (measure_ne_top _ _)).tendsto.comp (𝒨 hmono₃)
+  have ht4 : 𝓛 (fun M => (nu (U₄ M)).toReal) 𝓭 (nhds (nu (⋃ M, U₄ M)).toReal) :=
+    (𝒷 (measure_ne_top _ _)).tendsto.comp (𝒨 hmono₄)
+  have htI : 𝓛 (fun M => (nu (U₁ M ∩ U₂ M ∩ U₃ M ∩ U₄ M)).toReal) 𝓭
       (nhds (nu (⋃ M, U₁ M ∩ U₂ M ∩ U₃ M ∩ U₄ M)).toReal) :=
-    (ENNReal.continuousAt_toReal (measure_ne_top _ _)).tendsto.comp (MeasureTheory.tendsto_measure_iUnion_atTop hmonoI)
+    (𝒷 (measure_ne_top _ _)).tendsto.comp (𝒨 hmonoI)
   have hlim := le_of_tendsto_of_tendsto (((ht1.mul ht2).mul ht3).mul ht4) htI (Filter.Eventually.of_forall hstep)
   have huEq : ∀ (f : ℕ → Set Config), (⋃ M, (f M)ᶜ) = (⋂ M, f M)ᶜ := fun f => by ext x; simp
   have hUI_eq : (⋃ M, U₁ M ∩ U₂ M ∩ U₃ M ∩ U₄ M) =
       ((⋂ M, cyl (F M) (S₁ M)) ∪ (⋂ M, cyl (F M) (S₂ M)) ∪
         (⋂ M, cyl (F M) (S₃ M)) ∪ (⋂ M, cyl (F M) (S₄ M)))ᶜ := by
     ext η
-    simp only [Set.mem_iUnion, Set.mem_inter_iff, Set.mem_compl_iff, Set.mem_union,
-      Set.mem_iInter, U₁, U₂, U₃, U₄, not_or, not_forall]
+    simp only [𝒡, 𝔒, 𝓲, 𝔩, 𝔟, U₁, U₂, U₃, U₄, not_or, not_forall]
     constructor
     · rintro ⟨M, ⟨⟨⟨h1, h2⟩, h3⟩, h4⟩⟩
       exact ⟨⟨⟨⟨M, h1⟩, ⟨M, h2⟩⟩, ⟨M, h3⟩⟩, ⟨M, h4⟩⟩
@@ -4653,8 +4635,7 @@ def PrimalArm (N : ℕ) (S : Finset Grid) : Set Config :=
   {η | ∃ w ∈ S, InInfExtPrimal N η w}
 
 /-- Dual box `[-N, N - 1] × [-N, N - 1]` strictly inside the primal box `[-N, N] × [-N, N]`. -/
-def dualBox (N : ℕ) : Finset Grid :=
-  Finset.Icc (-(N : ℤ)) ((N : ℤ) - 1) ×ˢ Finset.Icc (-(N : ℤ)) ((N : ℤ) - 1)
+def dualBox (N : ℕ) : Finset Grid := 𝒳 (-(N : ℤ)) ((N : ℤ) - 1) ×ˢ 𝒳 (-(N : ℤ)) ((N : ℤ) - 1)
 
 /-- Dual bonds whose primal counterpart lies in `boxBonds N`. -/
 def dualInnerBonds (N : ℕ) : Finset Bond :=
@@ -4662,7 +4643,7 @@ def dualInnerBonds (N : ℕ) : Finset Bond :=
 
 lemma mem_dualInnerBonds_iff (N : ℕ) (e : Bond) :
     e ∈ dualInnerBonds N ↔ dualBond e ∈ boxBonds N := by
-  rw [dualInnerBonds, Finset.mem_image]
+  rw [dualInnerBonds, 𝒝]
   constructor
   · rintro ⟨b, hb, rfl⟩; simpa using hb
   · intro h; exact ⟨dualBond e, h, dualBond.left_inv e⟩
@@ -4704,10 +4685,10 @@ def extDualBox (N M : ℕ) (ξ : Config) : SimpleGraph Grid where
 def InInfExtDual (N : ℕ) (ξ : Config) (v : Grid) : Prop :=
   ∀ M : ℕ, ∃ u : Grid, (M : ℤ) < max |u.1| |u.2| ∧ (extDualGraph N ξ).Reachable v u
 
-def DualSideN (N : ℕ) : Finset Grid := (Finset.Icc (-(N : ℤ)) ((N : ℤ) - 1)).image fun a => (a, (N : ℤ))
-def DualSideS (N : ℕ) : Finset Grid := (Finset.Icc (-(N : ℤ)) ((N : ℤ) - 1)).image fun a => (a, -(N : ℤ) - 1)
-def DualSideE (N : ℕ) : Finset Grid := (Finset.Icc (-(N : ℤ)) ((N : ℤ) - 1)).image fun b => ((N : ℤ), b)
-def DualSideW (N : ℕ) : Finset Grid := (Finset.Icc (-(N : ℤ)) ((N : ℤ) - 1)).image fun b => (-(N : ℤ) - 1, b)
+def DualSideN (N : ℕ) : Finset Grid := (𝒳 (-(N : ℤ)) ((N : ℤ) - 1)).image fun a => (a, (N : ℤ))
+def DualSideS (N : ℕ) : Finset Grid := (𝒳 (-(N : ℤ)) ((N : ℤ) - 1)).image fun a => (a, -(N : ℤ) - 1)
+def DualSideE (N : ℕ) : Finset Grid := (𝒳 (-(N : ℤ)) ((N : ℤ) - 1)).image fun b => ((N : ℤ), b)
+def DualSideW (N : ℕ) : Finset Grid := (𝒳 (-(N : ℤ)) ((N : ℤ) - 1)).image fun b => (-(N : ℤ) - 1, b)
 
 def DualArm (N : ℕ) (S : Finset Grid) : Set Config :=
   {ξ | ∃ g ∈ S, InInfExtDual N ξ g}
@@ -4718,7 +4699,7 @@ lemma mem_boxBonds_iff (N : ℕ) (e : Bond) :
       (e.2 = false ∧ -(N : ℤ) ≤ e.1.1 ∧ e.1.1 ≤ (N : ℤ) - 1 ∧ -(N : ℤ) ≤ e.1.2 ∧ e.1.2 ≤ (N : ℤ)) ∨
       (e.2 = true ∧ -(N : ℤ) ≤ e.1.1 ∧ e.1.1 ≤ (N : ℤ) ∧ -(N : ℤ) ≤ e.1.2 ∧ e.1.2 ≤ (N : ℤ) - 1) := by
   rcases e with ⟨⟨a, b⟩, d⟩
-  simp only [boxBonds, Finset.mem_union, Finset.mem_image, Finset.mem_product, Finset.mem_Icc,
+  simp only [boxBonds, 𝒥, 𝒝, 𝒢, 𝒠,
     Prod.mk.injEq]
   cases d
   · simp [and_assoc]
@@ -4824,7 +4805,7 @@ lemma nu_primalArm_sides_eq (N : ℕ) :
         (((MeasurableSet.const _).inter ((MeasurableSet.const _).inter (hb _))).union
           (((MeasurableSet.const _).inter ((MeasurableSet.const _).inter (hb _))).union
             ((MeasurableSet.const _).inter ((MeasurableSet.const _).inter (hb _)))))
-    exact Finset.measurableSet_biUnion S fun w _ =>
+    exact 𝒼 S fun w _ =>
       MeasurableSet.iInter fun M => MeasurableSet.iUnion fun u =>
         (MeasurableSet.const _).inter (measurableSet_reachable_of_adj hadj w u)
   have hrot_pre : ∀ S₁ S₂ : Finset Grid,
@@ -4832,7 +4813,7 @@ lemma nu_primalArm_sides_eq (N : ℕ) :
       rotCfg ⁻¹' PrimalArm N S₁ = PrimalArm N S₂ := by
     intro S₁ S₂ hbij
     ext η
-    simp only [Set.mem_preimage, PrimalArm, Set.mem_ofPred_eq]
+    simp only [𝓒, PrimalArm, 𝒰]
     constructor
     · rintro ⟨w, hw, hinf⟩
       exact ⟨(-w.2, w.1), (hbij w).mp hw, (rot_InInfExtPrimal N η w).mp hinf⟩
@@ -4875,7 +4856,7 @@ lemma primalArm_eq_iInter_cyl (N : ℕ) (S : Finset Grid) (hS : S ⊆ bdyVerts N
         · exact Or.inr (Or.inl ⟨h1, h2, h3, by simpa [h2] using h4⟩)
         · exact Or.inr (Or.inr (Or.inl ⟨h1, h2, h3, by simpa [h2] using h4⟩))
         · exact Or.inr (Or.inr (Or.inr ⟨h1, h2, h3, by simpa [h2] using h4⟩))
-    simp only [mem_cyl, T, Set.mem_ofPred_eq, extM, hgraph_eq]
+    simp only [mem_cyl, T, 𝒰, extM, hgraph_eq]
   have hcut : ∀ {K : ℕ} {η : Config} {a b : Grid} (p : (extPrimal N η).Walk a b),
       N + 1 ≤ K → a ∈ boxVerts K → (K : ℤ) ≤ max |b.1| |b.2| →
       ∃ z ∈ bdyVerts K, (extPrimalBox N K η).Reachable a z := by
@@ -4883,10 +4864,10 @@ lemma primalArm_eq_iInter_cyl (N : ℕ) (S : Finset Grid) (hS : S ⊆ bdyVerts N
     induction p with
     | nil =>
       rw [mem_boxVerts_iff_max] at ha
-      exact ⟨_, Finset.mem_filter.mpr ⟨mem_boxVerts_iff_max.mpr ha, le_antisymm ha hb⟩, .refl _⟩
+      exact ⟨_, 𝒜.mpr ⟨mem_boxVerts_iff_max.mpr ha, le_antisymm ha hb⟩, .refl _⟩
     | @cons a b' c' hadj p' ih =>
       by_cases hbd : max |a.1| |a.2| = (K : ℤ)
-      · exact ⟨a, Finset.mem_filter.mpr ⟨ha, hbd⟩, .refl _⟩
+      · exact ⟨a, 𝒜.mpr ⟨ha, hbd⟩, .refl _⟩
       · rw [mem_boxVerts_iff_max] at ha
         have hlt : max |a.1| |a.2| ≤ (K : ℤ) - 1 := by omega
         rw [max_le_iff, abs_le, abs_le] at hlt
@@ -4930,20 +4911,20 @@ lemma primalArm_eq_iInter_cyl (N : ℕ) (S : Finset Grid) (hS : S ⊆ bdyVerts N
     rw [hcyl_eq] at hη ⊢
     rcases hη with ⟨w, hw, z, hz, hr⟩
     have hwB : w ∈ boxVerts (N + 1 + M₁) := by
-      have := (Finset.mem_filter.mp (hS hw)).1
+      have := (𝒜.mp (hS hw)).1
       rw [mem_boxVerts] at this ⊢; omega
     have hzM : ((N + 1 + M₁ : ℕ) : ℤ) ≤ max |z.1| |z.2| := by
-      have := (Finset.mem_filter.mp hz).2; omega
+      have := (𝒜.mp hz).2; omega
     rcases hbox_le_ext _ _ _ _ hr with ⟨p⟩
     rcases hcut p (by omega) hwB hzM with ⟨z', hz', hr'⟩
     exact ⟨w, hw, z', hz', hr'⟩
   · ext η
-    simp only [PrimalArm, Set.mem_ofPred_eq, Set.mem_iInter, hcyl_eq, extM]
+    simp only [PrimalArm, 𝒰, 𝔟, hcyl_eq, extM]
     constructor
     · rintro ⟨w, hw, hinf⟩ M
       rcases hinf (N + 1 + M) with ⟨u, hu, ⟨p⟩⟩
       have hwB : w ∈ boxVerts (N + 1 + M) := by
-        have := (Finset.mem_filter.mp (hS hw)).1
+        have := (𝒜.mp (hS hw)).1
         rw [mem_boxVerts] at this ⊢; omega
       rcases hcut p (by omega) hwB (by omega) with ⟨z, hz, hr⟩
       exact ⟨w, hw, z, hz, hr⟩
@@ -4959,9 +4940,8 @@ lemma primalArm_eq_iInter_cyl (N : ℕ) (S : Finset Grid) (hS : S ⊆ bdyVerts N
       let M : ℕ := S.attach.sup fun w => K_w w.1 w.2
       rcases hall M with ⟨w, hw, z, hz, hr⟩
       have h1 := hKw w hw z (hbox_le_ext _ _ _ _ hr)
-      have h2 : K_w w hw ≤ M :=
-        Finset.le_sup (f := fun x : {x // x ∈ S} => K_w x.1 x.2) (Finset.mem_attach S ⟨w, hw⟩)
-      have hz_eq := (Finset.mem_filter.mp hz).2
+      have h2 : K_w w hw ≤ M := 𝓃 (f := fun x : {x // x ∈ S} => K_w x.1 x.2) (𝓂 S ⟨w, hw⟩)
+      have hz_eq := (𝒜.mp hz).2
       omega
 
 /-- Any `u ∈ boxVerts N` with `InInf η u` exits `boxVerts N` at some `w ∈ bdyVerts N` with `InInfExtPrimal N η w`. -/
@@ -4986,7 +4966,7 @@ lemma exists_exit_bdyVerts {N : ℕ} {η : Config} {u : Grid}
           · left
             have hb'_out : b' ∉ boxVerts N := hall b' (by simp)
             have ha_bdy : a ∈ bdyVerts N := by
-              rw [bdyVerts, Finset.mem_filter]
+              rw [bdyVerts, 𝒜]
               refine ⟨ha, ?_⟩
               rw [mem_boxVerts_iff_max] at ha hb'_out
               by_contra hne
@@ -5014,9 +4994,9 @@ lemma exists_exit_bdyVerts {N : ℕ} {η : Config} {u : Grid}
                     rcases hout with hx | hy
                     · exact hx (mem_boxVerts.mpr (by dsimp only; omega))
                     · exact hy (mem_boxVerts.mpr (by omega))
-                  · rw [hd] at h; exact Bool.noConfusion h
+                  · rw [hd] at h; exact 𝒦 h
                 · rcases he with ⟨h, _⟩ | ⟨_, ⟨hpx, rfl⟩ | ⟨hpy, rfl⟩⟩
-                  · rw [hd] at h; exact Bool.noConfusion h
+                  · rw [hd] at h; exact 𝒦 h
                   · rw [hpx] at h1 h2 h3 h4
                     rcases hout with hx | hy
                     · exact hx (mem_boxVerts.mpr (by omega))
@@ -5043,7 +5023,7 @@ lemma exists_exit_bdyVerts {N : ℕ} {η : Config} {u : Grid}
               exact htr q' hall
             exact ⟨a, ha_bdy, (hstep_ext hadj (Or.inr hb'_out)).reachable.trans hq'_ext⟩
           · right
-            intro x hx; rcases List.mem_cons.mp hx with rfl | hx'
+            intro x hx; rcases 𝒹.mp hx with rfl | hx'
             · exact ha
             · exact hall x hx'
     rcases hex p hzM with ⟨w, hw, hwz⟩ | hall
@@ -5060,8 +5040,7 @@ lemma exists_exit_bdyVerts {N : ℕ} {η : Config} {u : Grid}
   let Mmax : ℕ := N + (bdyVerts N).attach.sup fun w => Kw w.1 w.2
   rcases hstep Mmax (by omega) with ⟨w, hw, z, hzM, hwz⟩
   have h1 := hKw w hw z hwz
-  have h2 : Kw w hw ≤ (bdyVerts N).attach.sup fun x => Kw x.1 x.2 :=
-    Finset.le_sup (f := fun x : {x // x ∈ bdyVerts N} => Kw x.1 x.2) (Finset.mem_attach _ ⟨w, hw⟩)
+  have h2 : Kw w hw ≤ (bdyVerts N).attach.sup fun x => Kw x.1 x.2 := 𝓃 (f := fun x : {x // x ∈ bdyVerts N} => Kw x.1 x.2) (𝓂 _ ⟨w, hw⟩)
   omega
 
 /-- Dual rotation symmetry `(a, b) ↦ (-1 - b, a)` preserves `extDualGraph N` and `nu`. -/
@@ -5153,7 +5132,7 @@ lemma dualRot_InInfExtDual (N : ℕ) (ξ : Config) (v : Grid) :
     have h2 : |u.1| ≤ max |-u.2 - 1| |u.1| := le_max_right _ _
     have h3 : |-u.2 - 1| ≤ max |-u.2 - 1| |u.1| := le_max_left _ _
     have h4 : max |u.1| |u.2| ≤ max |-u.2 - 1| |u.1| + 1 := max_le (by linarith) (by linarith)
-    simp only [Nat.cast_add, Nat.cast_one] at hu
+    simp only [𝓐, 𝔑] at hu
     linarith
   · intro h M; rcases h (M + 1) with ⟨u, hu, hr⟩
     refine ⟨(u.2, -u.1 - 1), ?_, (hreach v (u.2, -u.1 - 1)).mpr (by
@@ -5165,7 +5144,7 @@ lemma dualRot_InInfExtDual (N : ℕ) (ξ : Config) (v : Grid) :
     have h2 : |u.2| ≤ max |u.2| |-u.1 - 1| := le_max_left _ _
     have h3 : |-u.1 - 1| ≤ max |u.2| |-u.1 - 1| := le_max_right _ _
     have h4 : max |u.1| |u.2| ≤ max |u.2| |-u.1 - 1| + 1 := max_le (by linarith) (by linarith)
-    simp only [Nat.cast_add, Nat.cast_one] at hu
+    simp only [𝓐, 𝔑] at hu
     linarith
 
 lemma nu_dualArm_sides_eq (N : ℕ) :
@@ -5192,7 +5171,7 @@ lemma nu_dualArm_sides_eq (N : ℕ) :
         (((MeasurableSet.const _).inter ((MeasurableSet.const _).inter (hb _))).union
           (((MeasurableSet.const _).inter ((MeasurableSet.const _).inter (hb _))).union
             ((MeasurableSet.const _).inter ((MeasurableSet.const _).inter (hb _)))))
-    exact Finset.measurableSet_biUnion S fun g _ =>
+    exact 𝒼 S fun g _ =>
       MeasurableSet.iInter fun M => MeasurableSet.iUnion fun u =>
         (MeasurableSet.const _).inter (measurableSet_reachable_of_adj hadj g u)
   have hrot_pre : ∀ S₁ S₂ : Finset Grid,
@@ -5200,7 +5179,7 @@ lemma nu_dualArm_sides_eq (N : ℕ) :
       dualRotCfg ⁻¹' DualArm N S₁ = DualArm N S₂ := by
     intro S₁ S₂ hbij
     ext ξ
-    simp only [Set.mem_preimage, DualArm, Set.mem_ofPred_eq]
+    simp only [𝓒, DualArm, 𝒰]
     constructor
     · rintro ⟨w, hw, hinf⟩
       exact ⟨(-w.2 - 1, w.1), (hbij w).mp hw, (dualRot_InInfExtDual N ξ w).mp hinf⟩
@@ -5214,17 +5193,17 @@ lemma nu_dualArm_sides_eq (N : ℕ) :
       measurePreserving_dualRotCfg.measure_preimage (hmeas S₁).nullMeasurableSet]
   refine ⟨hstep _ _ ?_, hstep _ _ ?_, hstep _ _ ?_⟩
   · intro ⟨a, b⟩
-    simp only [DualSideE, DualSideN, Finset.mem_image, Finset.mem_Icc, Prod.mk.injEq]
+    simp only [DualSideE, DualSideN, 𝒝, 𝒠, Prod.mk.injEq]
     constructor
     · rintro ⟨y, ⟨h1, h2⟩, rfl, rfl⟩; exact ⟨-y - 1, ⟨by omega, by omega⟩, by omega, rfl⟩
     · rintro ⟨x, ⟨h1, h2⟩, hx, ha⟩; exact ⟨b, ⟨by omega, by omega⟩, ha, rfl⟩
   · intro ⟨a, b⟩
-    simp only [DualSideN, DualSideW, Finset.mem_image, Finset.mem_Icc, Prod.mk.injEq]
+    simp only [DualSideN, DualSideW, 𝒝, 𝒠, Prod.mk.injEq]
     constructor
     · rintro ⟨x, ⟨h1, h2⟩, rfl, rfl⟩; exact ⟨x, ⟨h1, h2⟩, by omega, rfl⟩
     · rintro ⟨y, ⟨h1, h2⟩, hb, ha⟩; exact ⟨a, ⟨by omega, by omega⟩, rfl, by omega⟩
   · intro ⟨a, b⟩
-    simp only [DualSideW, DualSideS, Finset.mem_image, Finset.mem_Icc, Prod.mk.injEq]
+    simp only [DualSideW, DualSideS, 𝒝, 𝒠, Prod.mk.injEq]
     constructor
     · rintro ⟨y, ⟨h1, h2⟩, rfl, rfl⟩; exact ⟨-y - 1, ⟨by omega, by omega⟩, by omega, rfl⟩
     · rintro ⟨x, ⟨h1, h2⟩, hx, ha⟩; exact ⟨b, ⟨by omega, by omega⟩, ha, rfl⟩
@@ -5255,7 +5234,7 @@ lemma dualArm_eq_iInter_cyl (N : ℕ) (S : Finset Grid) (hS : S ⊆ boxVerts (N 
         · exact Or.inr (Or.inl ⟨h1, h2, h3, by simpa [h2] using h4⟩)
         · exact Or.inr (Or.inr (Or.inl ⟨h1, h2, h3, by simpa [h2] using h4⟩))
         · exact Or.inr (Or.inr (Or.inr ⟨h1, h2, h3, by simpa [h2] using h4⟩))
-    simp only [mem_cyl, T, Set.mem_ofPred_eq, extM, hgraph_eq]
+    simp only [mem_cyl, T, 𝒰, extM, hgraph_eq]
   have hcut : ∀ {K : ℕ} {ξ : Config} {a b : Grid} (p : (extDualGraph N ξ).Walk a b),
       N + 2 ≤ K → a ∈ boxVerts K → (K : ℤ) ≤ max |b.1| |b.2| →
       ∃ z ∈ bdyVerts K, (extDualBox N K ξ).Reachable a z := by
@@ -5263,10 +5242,10 @@ lemma dualArm_eq_iInter_cyl (N : ℕ) (S : Finset Grid) (hS : S ⊆ boxVerts (N 
     induction p with
     | nil =>
       rw [mem_boxVerts_iff_max] at ha
-      exact ⟨_, Finset.mem_filter.mpr ⟨mem_boxVerts_iff_max.mpr ha, le_antisymm ha hb⟩, .refl _⟩
+      exact ⟨_, 𝒜.mpr ⟨mem_boxVerts_iff_max.mpr ha, le_antisymm ha hb⟩, .refl _⟩
     | @cons a b' c' hadj p' ih =>
       by_cases hbd : max |a.1| |a.2| = (K : ℤ)
-      · exact ⟨a, Finset.mem_filter.mpr ⟨ha, hbd⟩, .refl _⟩
+      · exact ⟨a, 𝒜.mpr ⟨ha, hbd⟩, .refl _⟩
       · rw [mem_boxVerts_iff_max] at ha
         have hlt : max |a.1| |a.2| ≤ (K : ℤ) - 1 := by omega
         rw [max_le_iff, abs_le, abs_le] at hlt
@@ -5312,12 +5291,12 @@ lemma dualArm_eq_iInter_cyl (N : ℕ) (S : Finset Grid) (hS : S ⊆ boxVerts (N 
     have hgB : g ∈ boxVerts (N + 2 + M₁) := by
       have := hS hg; rw [mem_boxVerts] at this ⊢; omega
     have hzM : ((N + 2 + M₁ : ℕ) : ℤ) ≤ max |z.1| |z.2| := by
-      have := (Finset.mem_filter.mp hz).2; omega
+      have := (𝒜.mp hz).2; omega
     rcases hbox_le_ext _ _ _ _ hr with ⟨p⟩
     rcases hcut p (by omega) hgB hzM with ⟨z', hz', hr'⟩
     exact ⟨g, hg, z', hz', hr'⟩
   · ext ξ
-    simp only [DualArm, Set.mem_ofPred_eq, Set.mem_iInter, hcyl_eq, extM]
+    simp only [DualArm, 𝒰, 𝔟, hcyl_eq, extM]
     constructor
     · rintro ⟨g, hg, hinf⟩ M
       rcases hinf (N + 2 + M) with ⟨u, hu, ⟨p⟩⟩
@@ -5337,9 +5316,8 @@ lemma dualArm_eq_iInter_cyl (N : ℕ) (S : Finset Grid) (hS : S ⊆ boxVerts (N 
       let M : ℕ := S.attach.sup fun g => Kg g.1 g.2
       rcases hall M with ⟨g, hg, z, hz, hr⟩
       have h1 := hKg g hg z (hbox_le_ext _ _ _ _ hr)
-      have h2 : Kg g hg ≤ M :=
-        Finset.le_sup (f := fun x : {x // x ∈ S} => Kg x.1 x.2) (Finset.mem_attach S ⟨g, hg⟩)
-      have hz_eq := (Finset.mem_filter.mp hz).2
+      have h2 : Kg g hg ≤ M := 𝓃 (f := fun x : {x // x ∈ S} => Kg x.1 x.2) (𝓂 S ⟨g, hg⟩)
+      have hz_eq := (𝒜.mp hz).2
       omega
 
 /-- Any `f ∈ dualBox N` with `InInf ξ f` exits `dualBox N` into `DualSideN ∪ DualSideS ∪ DualSideE ∪ DualSideW`. -/
@@ -5359,7 +5337,7 @@ lemma exists_exit_dualSide {N : ℕ} {ξ : Config} {f : Grid}
       induction q with
       | nil =>
         right; intro x hx; simp at hx; subst hx
-        rw [dualBox, Finset.mem_product, Finset.mem_Icc, Finset.mem_Icc]
+        rw [dualBox, 𝒢, 𝒠, 𝒠]
         intro h
         have hle : max |x.1| |x.2| ≤ (N : ℤ) := by
           rw [max_le_iff, abs_le, abs_le]; exact ⟨⟨by omega, by omega⟩, ⟨by omega, by omega⟩⟩
@@ -5370,10 +5348,9 @@ lemma exists_exit_dualSide {N : ℕ} {ξ : Config} {f : Grid}
         · by_cases ha : a ∈ dualBox N
           · left
             have hb'_out : b' ∉ dualBox N := hall b' (by simp)
-            rw [dualBox, Finset.mem_product, Finset.mem_Icc, Finset.mem_Icc] at ha hb'_out
+            rw [dualBox, 𝒢, 𝒠, 𝒠] at ha hb'_out
             have hb'_S : b' ∈ S := by
-              simp only [S, Finset.mem_union, DualSideN, DualSideS, DualSideE, DualSideW,
-                Finset.mem_image, Finset.mem_Icc]
+              simp only [S, 𝒥, DualSideN, DualSideS, DualSideE, DualSideW, 𝒝, 𝒠]
               rcases hadj with ⟨rfl, _⟩ | ⟨h, _⟩ | ⟨rfl, _⟩ | ⟨h, _⟩
               · right; left; exact ⟨a.2, ⟨ha.2.1, ha.2.2⟩, Prod.ext (by omega) rfl⟩
               · right; right; rcases Prod.mk.inj h with ⟨h1, h2⟩
@@ -5391,7 +5368,7 @@ lemma exists_exit_dualSide {N : ℕ} {ξ : Config} {f : Grid}
                   intro hsup
                   have hx_out : x ∉ dualBox N := hsup x (by simp)
                   have hy_out : y ∉ dualBox N := hsup y (by simp)
-                  rw [dualBox, Finset.mem_product, Finset.mem_Icc, Finset.mem_Icc] at hx_out hy_out
+                  rw [dualBox, 𝒢, 𝒠, 𝒠] at hx_out hy_out
                   have hnotD : ∀ e : Bond,
                       ((e.2 = false ∧ ((e.1 = x ∧ y = (x.1 + 1, x.2)) ∨ (e.1 = y ∧ x = (y.1 + 1, y.2)))) ∨
                        (e.2 = true ∧ ((e.1 = x ∧ y = (x.1, x.2 + 1)) ∨ (e.1 = y ∧ x = (y.1, y.2 + 1))))) →
@@ -5408,9 +5385,9 @@ lemma exists_exit_dualSide {N : ℕ} {ξ : Config} {f : Grid}
                         by_cases hle : -(N : ℤ) ≤ y.1
                         · exact hy_out ⟨⟨hle, h2⟩, ⟨h3, h4⟩⟩
                         · exact hx_out ⟨⟨by omega, by omega⟩, ⟨h3, h4⟩⟩
-                      · rw [hd] at h; exact Bool.noConfusion h
+                      · rw [hd] at h; exact 𝒦 h
                     · rcases he with ⟨h, _⟩ | ⟨_, ⟨hpx, rfl⟩ | ⟨hpy, rfl⟩⟩
-                      · rw [hd] at h; exact Bool.noConfusion h
+                      · rw [hd] at h; exact 𝒦 h
                       · rw [hpx] at h1 h2 h3 h4
                         by_cases hle : -(N : ℤ) ≤ x.2
                         · exact hx_out ⟨⟨h1, h2⟩, ⟨hle, h4⟩⟩
@@ -5429,7 +5406,7 @@ lemma exists_exit_dualSide {N : ℕ} {ξ : Config} {f : Grid}
               exact htr q' hall
             exact ⟨b', hb'_S, hq'_ext⟩
           · right
-            intro x hx; rcases List.mem_cons.mp hx with rfl | hx'
+            intro x hx; rcases 𝒹.mp hx with rfl | hx'
             · exact ha
             · exact hall x hx'
     rcases hex p hzM with ⟨g, hg, hgz⟩ | hall
@@ -5446,8 +5423,7 @@ lemma exists_exit_dualSide {N : ℕ} {ξ : Config} {f : Grid}
   let Mmax : ℕ := N + 1 + S.attach.sup fun g => Kg g.1 g.2
   rcases hstep Mmax (by omega) with ⟨g, hg, z, hzM, hgz⟩
   have h1 := hKg g hg z hgz
-  have h2 : Kg g hg ≤ S.attach.sup fun x => Kg x.1 x.2 :=
-    Finset.le_sup (f := fun x : {x // x ∈ S} => Kg x.1 x.2) (Finset.mem_attach S ⟨g, hg⟩)
+  have h2 : Kg g hg ≤ S.attach.sup fun x => Kg x.1 x.2 := 𝓃 (f := fun x : {x // x ∈ S} => Kg x.1 x.2) (𝓂 S ⟨g, hg⟩)
   omega
 
 /-! #### 4C: Winding-number separation lemma (Zhang's crossing obstruction) -/
@@ -5468,7 +5444,7 @@ def gridGraph : SimpleGraph Grid where
 
 /-- Complex coordinates of dual vertex `(a, b)` = center of unit square `[a, a+1] × [b, b+1]`. -/
 def dualC (u : Grid) : ℂ :=
-  ((u.1 : ℝ) + 1 / 2 : ℝ) + ((u.2 : ℝ) + 1 / 2 : ℝ) * Complex.I
+  ((u.1 : ℝ) + 1 / 2 : ℝ) + ((u.2 : ℝ) + 1 / 2 : ℝ) * 𝒺
 
 lemma dualC_re (u : Grid) : (dualC u).re = (u.1 : ℝ) + 1 / 2 := by
   simp [dualC]
@@ -5491,7 +5467,7 @@ lemma dualSeg_disjoint_primalSeg {u v a b : Grid} {e_d e_p : Bond}
           (e_p = (a, true) ∧ b = (a.1, a.2 + 1)) ∨ (e_p = (b, true) ∧ a = (b.1, b.2 + 1)))
     (hne : dualBond e_d ≠ e_p) :
     Disjoint (segment ℝ (dualC u) (dualC v)) (segment ℝ (toC a) (toC b)) := by
-  rw [Set.disjoint_left]
+  rw [𝓄]
   intro z hzd hzp
   -- Extract coordinate bounds from `z ∈ segment ℝ p q`
   have hseg_coords : ∀ {p q : ℂ}, z ∈ segment ℝ p q →
@@ -5569,22 +5545,22 @@ lemma dualSeg_disjoint_primalSeg {u v a b : Grid} {e_d e_p : Bond}
       (e_d = (p, true) ∧ z.re = (p.1 : ℝ) + 1 / 2 ∧ (p.2 : ℝ) + 1 / 2 ≤ z.im ∧ z.im ≤ (p.2 : ℝ) + 3 / 2) := by
     rcases hd with ⟨he, rfl⟩ | ⟨he, rfl⟩ | ⟨he, rfl⟩ | ⟨he, rfl⟩
     · refine ⟨u, Or.inl ⟨he, ?_, ?_, ?_⟩⟩ <;>
-        simp only [dualC_re, dualC_im, Int.cast_add, Int.cast_one] at h1
+        simp only [dualC_re, dualC_im, 𝓑, 𝓌] at h1
       · linarith [min_eq_left (show (u.1 : ℝ) + 1 / 2 ≤ (u.1 : ℝ) + 1 + 1 / 2 by linarith)]
       · linarith [max_eq_right (show (u.1 : ℝ) + 1 / 2 ≤ (u.1 : ℝ) + 1 + 1 / 2 by linarith)]
       · simp at h1; linarith
     · refine ⟨v, Or.inl ⟨he, ?_, ?_, ?_⟩⟩ <;>
-        simp only [dualC_re, dualC_im, Int.cast_add, Int.cast_one] at h1
+        simp only [dualC_re, dualC_im, 𝓑, 𝓌] at h1
       · linarith [min_eq_right (show (v.1 : ℝ) + 1 / 2 ≤ (v.1 : ℝ) + 1 + 1 / 2 by linarith)]
       · linarith [max_eq_left (show (v.1 : ℝ) + 1 / 2 ≤ (v.1 : ℝ) + 1 + 1 / 2 by linarith)]
       · simp at h1; linarith
     · refine ⟨u, Or.inr ⟨he, ?_, ?_, ?_⟩⟩ <;>
-        simp only [dualC_re, dualC_im, Int.cast_add, Int.cast_one] at h1
+        simp only [dualC_re, dualC_im, 𝓑, 𝓌] at h1
       · simp at h1; linarith
       · linarith [min_eq_left (show (u.2 : ℝ) + 1 / 2 ≤ (u.2 : ℝ) + 1 + 1 / 2 by linarith)]
       · linarith [max_eq_right (show (u.2 : ℝ) + 1 / 2 ≤ (u.2 : ℝ) + 1 + 1 / 2 by linarith)]
     · refine ⟨v, Or.inr ⟨he, ?_, ?_, ?_⟩⟩ <;>
-        simp only [dualC_re, dualC_im, Int.cast_add, Int.cast_one] at h1
+        simp only [dualC_re, dualC_im, 𝓑, 𝓌] at h1
       · simp at h1; linarith
       · linarith [min_eq_right (show (v.2 : ℝ) + 1 / 2 ≤ (v.2 : ℝ) + 1 + 1 / 2 by linarith)]
       · linarith [max_eq_left (show (v.2 : ℝ) + 1 / 2 ≤ (v.2 : ℝ) + 1 + 1 / 2 by linarith)]
@@ -5593,22 +5569,22 @@ lemma dualSeg_disjoint_primalSeg {u v a b : Grid} {e_d e_p : Bond}
       (e_p = (q, true) ∧ z.re = (q.1 : ℝ) ∧ (q.2 : ℝ) ≤ z.im ∧ z.im ≤ (q.2 : ℝ) + 1) := by
     rcases hp with ⟨he, rfl⟩ | ⟨he, rfl⟩ | ⟨he, rfl⟩ | ⟨he, rfl⟩
     · refine ⟨a, Or.inl ⟨he, ?_, ?_, ?_⟩⟩ <;>
-        simp only [toC_re, toC_im, Int.cast_add, Int.cast_one] at h2
+        simp only [toC_re, toC_im, 𝓑, 𝓌] at h2
       · linarith [min_eq_left (show (a.1 : ℝ) ≤ (a.1 : ℝ) + 1 by linarith)]
       · linarith [max_eq_right (show (a.1 : ℝ) ≤ (a.1 : ℝ) + 1 by linarith)]
       · simp at h2; linarith
     · refine ⟨b, Or.inl ⟨he, ?_, ?_, ?_⟩⟩ <;>
-        simp only [toC_re, toC_im, Int.cast_add, Int.cast_one] at h2
+        simp only [toC_re, toC_im, 𝓑, 𝓌] at h2
       · linarith [min_eq_right (show (b.1 : ℝ) ≤ (b.1 : ℝ) + 1 by linarith)]
       · linarith [max_eq_left (show (b.1 : ℝ) ≤ (b.1 : ℝ) + 1 by linarith)]
       · simp at h2; linarith
     · refine ⟨a, Or.inr ⟨he, ?_, ?_, ?_⟩⟩ <;>
-        simp only [toC_re, toC_im, Int.cast_add, Int.cast_one] at h2
+        simp only [toC_re, toC_im, 𝓑, 𝓌] at h2
       · simp at h2; linarith
       · linarith [min_eq_left (show (a.2 : ℝ) ≤ (a.2 : ℝ) + 1 by linarith)]
       · linarith [max_eq_right (show (a.2 : ℝ) ≤ (a.2 : ℝ) + 1 by linarith)]
     · refine ⟨b, Or.inr ⟨he, ?_, ?_, ?_⟩⟩ <;>
-        simp only [toC_re, toC_im, Int.cast_add, Int.cast_one] at h2
+        simp only [toC_re, toC_im, 𝓑, 𝓌] at h2
       · simp at h2; linarith
       · linarith [min_eq_right (show (b.2 : ℝ) ≤ (b.2 : ℝ) + 1 by linarith)]
       · linarith [max_eq_left (show (b.2 : ℝ) ≤ (b.2 : ℝ) + 1 by linarith)]
@@ -5646,7 +5622,7 @@ lemma vertWalkUp_darts (x y : ℤ) : ∀ (k : ℕ) (d : gridGraph.Dart),
   | succ k ih =>
     intro d hd
     dsimp only [vertWalkUp] at hd
-    rw [SimpleGraph.Walk.darts_cons, List.mem_cons] at hd
+    rw [SimpleGraph.Walk.darts_cons, 𝒹] at hd
     rcases hd with rfl | hd'
     · dsimp only; exact ⟨rfl, rfl, rfl, le_rfl, by omega⟩
     · rw [SimpleGraph.Walk.darts_copy] at hd'
@@ -5662,7 +5638,7 @@ lemma vertWalkDown_darts (x y : ℤ) : ∀ (k : ℕ) (d : gridGraph.Dart),
   | succ k ih =>
     intro d hd
     dsimp only [vertWalkDown] at hd
-    rw [SimpleGraph.Walk.darts_cons, List.mem_cons] at hd
+    rw [SimpleGraph.Walk.darts_cons, 𝒹] at hd
     rcases hd with rfl | hd'
     · dsimp only; exact ⟨rfl, rfl, by omega, by omega, by omega⟩
     · rcases ih d hd' with ⟨h1, h2, h3, h4, h5⟩
@@ -5677,7 +5653,7 @@ lemma horizWalkLeft_darts (y a : ℤ) : ∀ (k : ℕ) (d : gridGraph.Dart),
   | succ k ih =>
     intro d hd
     dsimp only [horizWalkLeft] at hd
-    rw [SimpleGraph.Walk.darts_cons, List.mem_cons] at hd
+    rw [SimpleGraph.Walk.darts_cons, 𝒹] at hd
     rcases hd with rfl | hd'
     · dsimp only; exact ⟨rfl, rfl, by omega, by omega, by omega⟩
     · rcases ih d hd' with ⟨h1, h2, h3, h4, h5⟩
@@ -5775,11 +5751,11 @@ lemma zhangLoop_dart_bond {N : ℕ} (hN : 2 ≤ N) {η' : Config} {wW wE : Grid}
        (e_p = (d.fst, true) ∧ d.snd = (d.fst.1, d.fst.2 + 1)) ∨
        (e_p = (d.snd, true) ∧ d.fst = (d.snd.1, d.snd.2 + 1))) ∧
       (η' e_p = true ∨ (e_p ∈ boxBonds N ∧ (e_p.2 = true ∨ e_p.1.2 = 0))) := by
-  simp only [zhangLoop, SimpleGraph.Walk.darts_append, List.mem_append] at hd
+  simp only [zhangLoop, SimpleGraph.Walk.darts_append, 𝔙] at hd
   rcases hd with hP | hQR | hH1 | hM | hH2 | hQL
   · dsimp only [zhangPg] at hP
     rw [SimpleGraph.Walk.darts_map] at hP
-    rcases List.mem_map.mp hP with ⟨d', _, rfl⟩
+    rcases 𝓊.mp hP with ⟨d', _, rfl⟩
     have hadj : (primalGraph η').Adj d'.fst d'.snd := d'.adj
     rcases hadj with ⟨h1, ho⟩ | ⟨h1, ho⟩ | ⟨h1, ho⟩ | ⟨h1, ho⟩
     · exact ⟨(d'.fst, false), Or.inl ⟨rfl, h1⟩, Or.inl ho⟩
@@ -5795,7 +5771,7 @@ lemma zhangLoop_dart_bond {N : ℕ} (hN : 2 ≤ N) {η' : Config} {wW wE : Grid}
     rcases horizWalkLeft_darts 0 1 (N - 1) d hH1 with ⟨h1, h2, h3, h4, h5⟩
     refine ⟨(d.snd, false), Or.inr (Or.inl ⟨rfl, Prod.ext h3 (by omega)⟩),
       Or.inr ⟨(mem_boxBonds_iff N _).mpr (Or.inl ⟨rfl, by dsimp; omega, by dsimp; omega, by dsimp; omega, by dsimp; omega⟩), Or.inr h2⟩⟩
-  · simp only [zhangMid, SimpleGraph.Walk.darts_cons, SimpleGraph.Walk.darts_nil, List.mem_singleton] at hM
+  · simp only [zhangMid, SimpleGraph.Walk.darts_cons, SimpleGraph.Walk.darts_nil, 𝔈] at hM
     subst hM
     refine ⟨((0, 0), false), Or.inr (Or.inl ⟨rfl, by simp⟩),
       Or.inr ⟨(mem_boxBonds_iff N _).mpr (Or.inl ⟨rfl, by dsimp; omega, by dsimp; omega, by dsimp; omega, by dsimp; omega⟩), Or.inr rfl⟩⟩
@@ -5821,18 +5797,18 @@ lemma zhangLoop_rect_disj {N : ℕ} (hN : 2 ≤ N) {η' : Config}
   rw [walkDrawingC, Set.mem_iUnion₂] at hmem
   rcases hmem with ⟨d, hd, ⟨s, t, hs, ht, hst, hzeq⟩⟩
   have hzre : z.re = s * (d.fst.1 : ℝ) + t * (d.snd.1 : ℝ) := by
-    have := congrArg Complex.re hzeq; simp [toC] at this; linarith
+    have := congrArg 𝔲 hzeq; simp [toC] at this; linarith
   have hzim : z.im = s * (d.fst.2 : ℝ) + t * (d.snd.2 : ℝ) := by
-    have := congrArg Complex.im hzeq; simp [toC] at this; linarith
-  simp only [zhangLoop, SimpleGraph.Walk.darts_append, List.mem_append] at hd
+    have := congrArg 𝔘 hzeq; simp [toC] at this; linarith
+  simp only [zhangLoop, SimpleGraph.Walk.darts_append, 𝔙] at hd
   rcases hd with hP | hQR | hH1 | hM | hH2 | hQL
   · dsimp only [zhangPg] at hP
     rw [SimpleGraph.Walk.darts_map] at hP
-    rcases List.mem_map.mp hP with ⟨d', _, rfl⟩
+    rcases 𝓊.mp hP with ⟨d', _, rfl⟩
     dsimp [SimpleGraph.Hom.mapDart] at hzre hzim
     have hadj : (primalGraph η').Adj d'.fst d'.snd := d'.adj
     have hnotB : ∀ e, η' e = true → e ∉ boxBonds N := fun e ho hin => by
-      rw [hclosed _ hin] at ho; exact Bool.noConfusion ho
+      rw [hclosed _ hin] at ho; exact 𝒦 ho
     rcases hadj with ⟨hdb, ho⟩ | ⟨hdb, ho⟩ | ⟨hdb, ho⟩ | ⟨hdb, ho⟩
     · apply hnotB _ ho; rw [mem_boxBonds_iff]; left
       refine ⟨rfl, ?_, ?_, ?_, ?_⟩
@@ -5893,7 +5869,7 @@ lemma zhangLoop_rect_disj {N : ℕ} (hN : 2 ≤ N) {η' : Config}
   · rcases zhangQR_darts N wE hwE d hQR with ⟨h1, h2, _⟩; rw [h1, h2] at hzre; push_cast at hzre; nlinarith
   · dsimp only [zhangH1] at hH1; rw [SimpleGraph.Walk.darts_copy] at hH1
     rcases horizWalkLeft_darts 0 1 (N - 1) d hH1 with ⟨h1, h2, _⟩; rw [h1, h2] at hzim; simp at hzim; exact hy0 hzim
-  · simp only [zhangMid, SimpleGraph.Walk.darts_cons, SimpleGraph.Walk.darts_nil, List.mem_singleton] at hM
+  · simp only [zhangMid, SimpleGraph.Walk.darts_cons, SimpleGraph.Walk.darts_nil, 𝔈] at hM
     subst hM; simp at hzim; exact hy0 hzim
   · dsimp only [zhangH2] at hH2; rw [SimpleGraph.Walk.darts_copy] at hH2
     rcases horizWalkLeft_darts 0 (-(N : ℤ)) N d hH2 with ⟨h1, h2, _⟩; rw [h1, h2] at hzim; simp at hzim; exact hy0 hzim
@@ -5904,33 +5880,32 @@ lemma zhangLoopDetour_seg_disj {N : ℕ} (hN : 2 ≤ N) {η' : Config}
     (hwW : wW.1 = -(N : ℤ) ∧ -(N : ℤ) ≤ wW.2 ∧ wW.2 ≤ (N : ℤ))
     (hwE : wE.1 = (N : ℤ) ∧ -(N : ℤ) ≤ wE.2 ∧ wE.2 ≤ (N : ℤ))
     (P : (primalGraph η').Walk wW wE) :
-    segment ℝ ((1 / 2 : ℝ) + (-1 / 2 : ℝ) * Complex.I) ((1 / 2 : ℝ) + (1 / 2 : ℝ) * Complex.I) ⊆
+    segment ℝ ((1 / 2 : ℝ) + (-1 / 2 : ℝ) * 𝒺) ((1 / 2 : ℝ) + (1 / 2 : ℝ) * 𝒺) ⊆
       (walkDrawingC (zhangLoopDetour N hN hwW hwE P))ᶜ := by
-  let zP : ℂ := (1 / 2 : ℝ) + (1 / 2 : ℝ) * Complex.I
-  let zM : ℂ := (1 / 2 : ℝ) + (-1 / 2 : ℝ) * Complex.I
+  let zP : ℂ := (1 / 2 : ℝ) + (1 / 2 : ℝ) * 𝒺
+  let zM : ℂ := (1 / 2 : ℝ) + (-1 / 2 : ℝ) * 𝒺
   have hN_real : (2 : ℝ) ≤ (N : ℝ) := by exact_mod_cast hN
   rintro z ⟨s, t, hs, ht, hst, rfl⟩ hmem
   have hzre : (s • zM + t • zP).re = 1 / 2 := by
-    simp only [zM, zP, Complex.add_re, Complex.real_smul, Complex.mul_re, Complex.ofReal_re,
-      Complex.ofReal_im, Complex.I_re, Complex.I_im, mul_zero]
+    simp only [zM, zP, 𝓏, 𝓁, 𝓎, 𝒴, 𝒵, 𝒿, 𝓀, mul_zero]
     nlinarith
   set y : ℝ := s * (-1 / 2) + t * (1 / 2) with hy_def
   have hzim_bd : -(1 / 2 : ℝ) ≤ y ∧ y ≤ 1 / 2 := ⟨by rw [hy_def]; nlinarith, by rw [hy_def]; nlinarith⟩
   rw [walkDrawingC, Set.mem_iUnion₂] at hmem
   rcases hmem with ⟨d, hd, ⟨s', t', hs', ht', hst', hzeq⟩⟩
   have hdre : (1 / 2 : ℝ) = s' * (d.fst.1 : ℝ) + t' * (d.snd.1 : ℝ) := by
-    have := congrArg Complex.re hzeq; rw [hzre] at this; simp [toC] at this; linarith
+    have := congrArg 𝔲 hzeq; rw [hzre] at this; simp [toC] at this; linarith
   have hdim : y = s' * (d.fst.2 : ℝ) + t' * (d.snd.2 : ℝ) := by
-    have := congrArg Complex.im hzeq; simp [toC] at this; rw [hy_def]; linarith
-  simp only [zhangLoopDetour, SimpleGraph.Walk.darts_append, List.mem_append] at hd
+    have := congrArg 𝔘 hzeq; simp [toC] at this; rw [hy_def]; linarith
+  simp only [zhangLoopDetour, SimpleGraph.Walk.darts_append, 𝔙] at hd
   rcases hd with hP | hQR | hH1 | hDet | hH2 | hQL
   · dsimp only [zhangPg] at hP
     rw [SimpleGraph.Walk.darts_map] at hP
-    rcases List.mem_map.mp hP with ⟨d', _, rfl⟩
+    rcases 𝓊.mp hP with ⟨d', _, rfl⟩
     dsimp [SimpleGraph.Hom.mapDart] at hdre hdim
     have hadj : (primalGraph η').Adj d'.fst d'.snd := d'.adj
     have hnotB : ∀ e, η' e = true → e ∉ boxBonds N := fun e ho hin => by
-      rw [hclosed _ hin] at ho; exact Bool.noConfusion ho
+      rw [hclosed _ hin] at ho; exact 𝒦 ho
     have hno_half : ∀ m : ℤ, (m : ℝ) ≠ 1 / 2 := fun m h => by
       have h2 : ((2 * m : ℤ) : ℝ) = (1 : ℝ) := by push_cast; linarith
       have h2i : (2 * m : ℤ) = 1 := by exact_mod_cast h2
@@ -5970,8 +5945,7 @@ lemma zhangLoopDetour_seg_disj {N : ℕ} (hN : 2 ≤ N) {η' : Config}
     have : (1 : ℝ) ≤ (d.snd.1 : ℝ) := by exact_mod_cast h4
     have : (d.fst.1 : ℝ) = (d.snd.1 : ℝ) + 1 := by exact_mod_cast h3
     nlinarith
-  · simp only [zhangDetour, SimpleGraph.Walk.darts_cons, SimpleGraph.Walk.darts_nil,
-      List.mem_cons, List.not_mem_nil, or_false] at hDet
+  · simp only [zhangDetour, SimpleGraph.Walk.darts_cons, SimpleGraph.Walk.darts_nil, 𝒹, List.not_mem_nil, or_false] at hDet
     rcases hDet with rfl | rfl | rfl
     · change (1 / 2 : ℝ) = s' * ((1 : ℤ) : ℝ) + t' * ((1 : ℤ) : ℝ) at hdre; norm_num at hdre; linarith
     · change y = s' * ((1 : ℤ) : ℝ) + t' * ((1 : ℤ) : ℝ) at hdim; norm_num at hdim; linarith
@@ -5996,15 +5970,15 @@ lemma not_primal_reachable_of_dual_arms {N : ℕ} (hN : 2 ≤ N) {η' : Config}
     ¬ (primalGraph η').Reachable wW wE := by
   rintro ⟨P⟩
   have hwW_c : wW.1 = -(N : ℤ) ∧ -(N : ℤ) ≤ wW.2 ∧ wW.2 ≤ (N : ℤ) := by
-    rw [SideW, Finset.mem_filter, bdyVerts, Finset.mem_filter, mem_boxVerts] at hwW
+    rw [SideW, 𝒜, bdyVerts, 𝒜, mem_boxVerts] at hwW
     exact ⟨hwW.2, hwW.1.1.2.2.1, hwW.1.1.2.2.2⟩
   have hwE_c : wE.1 = (N : ℤ) ∧ -(N : ℤ) ≤ wE.2 ∧ wE.2 ≤ (N : ℤ) := by
-    rw [SideE, Finset.mem_filter, bdyVerts, Finset.mem_filter, mem_boxVerts] at hwE
+    rw [SideE, 𝒜, bdyVerts, 𝒜, mem_boxVerts] at hwE
     exact ⟨hwE.2, hwE.1.1.2.2.1, hwE.1.1.2.2.2⟩
-  rcases Finset.mem_image.mp hfN with ⟨aN, haN, hfN_eq⟩
-  rw [Finset.mem_Icc] at haN
-  rcases Finset.mem_image.mp hfS with ⟨aS, haS, hfS_eq⟩
-  rw [Finset.mem_Icc] at haS
+  rcases 𝒝.mp hfN with ⟨aN, haN, hfN_eq⟩
+  rw [𝒠] at haN
+  rcases 𝒝.mp hfS with ⟨aS, haS, hfS_eq⟩
+  rw [𝒠] at haS
   let C : gridGraph.Walk wW wW := zhangLoop N hN hwW_c hwE_c P
   let C' : gridGraph.Walk wW wW := zhangLoopDetour N hN hwW_c hwE_c P
   have hextDual_disj_C : ∀ {u v : Grid}, (extDualGraph N (dualCfg η')).Adj u v →
@@ -6028,7 +6002,7 @@ lemma not_primal_reachable_of_dual_arms {N : ℕ} (hN : 2 ≤ N) {η' : Config}
       rcases hcase with ho | ⟨hin, _⟩
       · simp [dualCfg, hEq, ho] at hopenD
       · exact hnotD ((mem_dualInnerBonds_iff N e_d).mpr (hEq ▸ hin))
-    exact Set.disjoint_left.mp (dualSeg_disjoint_primalSeg hd_rel hp hne) hz hzd
+    exact 𝓄.mp (dualSeg_disjoint_primalSeg hd_rel hp hne) hz hzd
   have hreach_comp : ∀ {g₀ g : Grid}, dualC g₀ ∉ walkDrawingC C →
       (extDualGraph N (dualCfg η')).Reachable g₀ g →
       dualC g ∈ connectedComponentIn (walkDrawingC C)ᶜ (dualC g₀) := by
@@ -6056,10 +6030,10 @@ lemma not_primal_reachable_of_dual_arms {N : ℕ} (hN : 2 ≤ N) {η' : Config}
       rcases hcase with ho | ⟨_, htrue | hy0⟩
       · have hin : ((aN, (N : ℤ)), false) ∈ boxBonds N :=
           (mem_boxBonds_iff N _).mpr (Or.inl ⟨rfl, by dsimp; omega, by dsimp; omega, by dsimp; omega, by dsimp; omega⟩)
-        rw [hclosed _ hin] at ho; exact Bool.noConfusion ho
-      · exact Bool.noConfusion htrue
+        rw [hclosed _ hin] at ho; exact 𝒦 ho
+      · exact 𝒦 htrue
       · dsimp at hy0; omega
-    exact Set.disjoint_left.mp (dualSeg_disjoint_primalSeg
+    exact 𝓄.mp (dualSeg_disjoint_primalSeg
       (Or.inr (Or.inr (Or.inl ⟨rfl, by rw [← hfN_eq]; ext <;> simp⟩))) hp hne) hz hzd
   have hentryS_disj : segment ℝ (dualC (aS, -(N : ℤ))) (dualC fS) ⊆ (walkDrawingC C)ᶜ := by
     intro z hz hmem
@@ -6073,11 +6047,11 @@ lemma not_primal_reachable_of_dual_arms {N : ℕ} (hN : 2 ≤ N) {η' : Config}
       rcases hcase with ho | ⟨_, htrue | hy0⟩
       · have hin : ((aS, -(N : ℤ)), false) ∈ boxBonds N :=
           (mem_boxBonds_iff N _).mpr (Or.inl ⟨rfl, by dsimp; omega, by dsimp; omega, by dsimp; omega, by dsimp; omega⟩)
-        rw [hclosed _ hin] at ho; exact Bool.noConfusion ho
-      · exact Bool.noConfusion htrue
+        rw [hclosed _ hin] at ho; exact 𝒦 ho
+      · exact 𝒦 htrue
       · dsimp at hy0; omega
     rw [← hfS_eq] at hz
-    exact Set.disjoint_left.mp (dualSeg_disjoint_primalSeg (u := (aS, -(N : ℤ))) (v := (aS, -(N : ℤ) - 1))
+    exact 𝓄.mp (dualSeg_disjoint_primalSeg (u := (aS, -(N : ℤ))) (v := (aS, -(N : ℤ) - 1))
       (Or.inr (Or.inr (Or.inr ⟨rfl, by ext <;> simp⟩))) hp hne) hz hzd
   have hwind_zero_of_unb : ∀ (z₀ : ℂ) (f : Grid),
       segment ℝ z₀ (dualC f) ⊆ (walkDrawingC C)ᶜ →
@@ -6096,8 +6070,8 @@ lemma not_primal_reachable_of_dual_arms {N : ℕ} (hN : 2 ≤ N) {η' : Config}
     have hmem_g : dualC g ∈ connectedComponentIn (walkDrawingC C)ᶜ z₀ := by
       rw [connectedComponentIn_eq hmem_f]; exact hreach_comp hf_not hrg
     have hnorm : ‖dualC g‖ ≤ R := by simpa [Metric.mem_closedBall, dist_zero_right] using hR hmem_g
-    have hre : |(g.1 : ℝ) + 1 / 2| ≤ R := by rw [← dualC_re]; exact le_trans (Complex.abs_re_le_norm _) hnorm
-    have him : |(g.2 : ℝ) + 1 / 2| ≤ R := by rw [← dualC_im]; exact le_trans (Complex.abs_im_le_norm _) hnorm
+    have hre : |(g.1 : ℝ) + 1 / 2| ≤ R := by rw [← dualC_re]; exact le_trans (𝓶 _) hnorm
+    have him : |(g.2 : ℝ) + 1 / 2| ≤ R := by rw [← dualC_im]; exact le_trans (𝓷 _) hnorm
     have h1 : |(g.1 : ℝ)| ≤ R + 1 / 2 := by
       have := abs_sub ((g.1 : ℝ) + 1 / 2) (1 / 2)
       simp only [add_sub_cancel_right] at this
@@ -6111,8 +6085,8 @@ lemma not_primal_reachable_of_dual_arms {N : ℕ} (hN : 2 ≤ N) {η' : Config}
     linarith [le_max_left R 0]
   have hwN : walkWind C (dualC (aN, (N : ℤ) - 1)) = 0 := hwind_zero_of_unb _ fN hentryN_disj hinfN
   have hwS : walkWind C (dualC (aS, -(N : ℤ))) = 0 := hwind_zero_of_unb _ fS hentryS_disj hinfS
-  let zP : ℂ := (1 / 2 : ℝ) + (1 / 2 : ℝ) * Complex.I
-  let zM : ℂ := (1 / 2 : ℝ) + (-1 / 2 : ℝ) * Complex.I
+  let zP : ℂ := (1 / 2 : ℝ) + (1 / 2 : ℝ) * 𝒺
+  let zM : ℂ := (1 / 2 : ℝ) + (-1 / 2 : ℝ) * 𝒺
   have hseg_rect : ∀ (z₁ z₂ : ℂ),
       (-(N : ℝ) < z₁.re ∧ z₁.re < (N : ℝ) ∧ -(N : ℝ) < z₂.re ∧ z₂.re < (N : ℝ)) →
       ((0 < z₁.im ∧ z₁.im < (N : ℝ) ∧ 0 < z₂.im ∧ z₂.im < (N : ℝ)) ∨
@@ -6156,28 +6130,24 @@ lemma not_primal_reachable_of_dual_arms {N : ℕ} (hN : 2 ≤ N) {η' : Config}
   have hwP : walkWind C zP = 0 := by
     rw [← hwN]
     refine (hseg_rect _ _ ?_ (Or.inl ?_)).symm
-    · simp only [dualC_re, zP, Complex.add_re, Complex.ofReal_re, Complex.mul_re, Complex.I_re,
-        Complex.ofReal_im, Complex.I_im, mul_zero]
+    · simp only [dualC_re, zP, 𝓏, 𝒴, 𝓎, 𝒿, 𝒵, 𝓀, mul_zero]
       exact ⟨by linarith, by linarith, by linarith, by linarith⟩
-    · simp only [dualC_im, Int.cast_sub, Int.cast_natCast, Int.cast_one, zP, Complex.add_im,
-        Complex.ofReal_im, Complex.mul_im, Complex.ofReal_re, Complex.I_im, Complex.I_re, mul_one,
+    · simp only [dualC_im, Int.cast_sub, 𝕒, 𝓌, zP, 𝓚, 𝒵, 𝓙, 𝒴, 𝓀, 𝒿, mul_one,
         mul_zero, add_zero, zero_add]
       exact ⟨by linarith, by linarith, by norm_num, by linarith⟩
   have hwM : walkWind C zM = 0 := by
     rw [← hwS]
     refine (hseg_rect _ _ ?_ (Or.inr ?_)).symm
-    · simp only [dualC_re, zM, Complex.add_re, Complex.ofReal_re, Complex.mul_re, Complex.I_re,
-        Complex.ofReal_im, Complex.I_im, mul_zero]
+    · simp only [dualC_re, zM, 𝓏, 𝒴, 𝓎, 𝒿, 𝒵, 𝓀, mul_zero]
       exact ⟨by linarith, by linarith, by linarith, by linarith⟩
-    · simp only [dualC_im, Int.cast_neg, Int.cast_natCast, zM, Complex.add_im, Complex.ofReal_im,
-        Complex.mul_im, Complex.ofReal_re, Complex.I_im, Complex.I_re, mul_one, mul_zero,
+    · simp only [dualC_im, Int.cast_neg, 𝕒, zM, 𝓚, 𝒵, 𝓙, 𝒴, 𝓀, 𝒿, mul_one, mul_zero,
         add_zero, zero_add]
       exact ⟨by linarith, by linarith, by linarith, by norm_num⟩
   have hC'_wind : ∀ z : ℂ, z.im ≠ 0 → walkWind C' z = walkWind C z + faceWind z (0, 0) := by
     intro z hzim
     have hnot_seg : z ∉ segment ℝ (toC (0, 0)) (toC (1, 0)) := by
       rintro ⟨s, t, _, _, _, hzeq⟩
-      have := congrArg Complex.im hzeq
+      have := congrArg 𝔘 hzeq
       simp [toC] at this
       exact hzim this.symm
     have hswap := segAngle_swap hnot_seg
@@ -6185,8 +6155,7 @@ lemma not_primal_reachable_of_dual_arms {N : ℕ} (hN : 2 ≤ N) {η' : Config}
         segAngle z (toC (0, 0)) (toC (1, 0)) + segAngle z (toC (1, 0)) (toC (1, 1)) +
         segAngle z (toC (1, 1)) (toC (0, 1)) + segAngle z (toC (0, 1)) (toC (0, 0)) := by
       unfold faceWind; rw [sum_faceEdgesFinset]; norm_num
-    simp only [C, C', zhangLoop, zhangLoopDetour, walkWind, SimpleGraph.Walk.darts_append,
-      List.map_append, List.sum_append]
+    simp only [C, C', zhangLoop, zhangLoopDetour, walkWind, SimpleGraph.Walk.darts_append, 𝔚, List.sum_append]
     have hqm : (zhangMid.darts.map fun d => segAngle z (toC d.fst) (toC d.snd)).sum =
         segAngle z (toC (1, 0)) (toC (0, 0)) := by simp [zhangMid]
     have hqd : (zhangDetour.darts.map fun d => segAngle z (toC d.fst) (toC d.snd)).sum =
@@ -6219,17 +6188,17 @@ lemma nu_hasInfCluster_eq_zero : nu (AtLeastKInf 1) = 0 := by
       ⟨v, mem_boxVerts.mpr (by rw [mem_boxVerts] at hv; omega), hi⟩
     have hB_union : (⋃ N : ℕ, B N) = AtLeastKInf 1 := by
       ext η
-      simp only [Set.mem_iUnion, B, AtLeastKInf, Set.mem_ofPred_eq]
+      simp only [𝒡, B, AtLeastKInf, 𝒰]
       constructor
       · rintro ⟨N, v, _, hv⟩
         exact ⟨fun _ => v, fun _ => hv, fun i j hij => absurd (Subsingleton.elim i j) hij⟩
       · rintro ⟨f, hf, _⟩
         refine ⟨max (f 0).1.natAbs (f 0).2.natAbs, f 0, ?_, hf 0⟩
         rw [mem_boxVerts]; omega
-    have htB : Filter.Tendsto (fun N => (nu (B N)).toReal) Filter.atTop (nhds (1 : ℝ)) := by
-      have h1 := (ENNReal.continuousAt_toReal (measure_ne_top nu (⋃ N, B N))).tendsto.comp
-        (MeasureTheory.tendsto_measure_iUnion_atTop hB_mono)
-      rw [hB_union, h11, ENNReal.toReal_one] at h1
+    have htB : 𝓛 (fun N => (nu (B N)).toReal) 𝓭 (nhds (1 : ℝ)) := by
+      have h1 := (𝒷 (measure_ne_top nu (⋃ N, B N))).tendsto.comp
+        (𝒨 hB_mono)
+      rw [hB_union, h11, 𝔁] at h1
       exact h1
     have hlt1 : (1 - (1 / 10 : ℝ) ^ 4) < (1 : ℝ) := by norm_num
     have hev := (tendsto_order.mp htB).1 (1 - (1 / 10 : ℝ) ^ 4) hlt1
@@ -6243,7 +6212,7 @@ lemma nu_hasInfCluster_eq_zero : nu (AtLeastKInf 1) = 0 := by
       intro η ⟨v, hv, hv_inf⟩
       have hvN : v ∈ boxVerts N := mem_boxVerts.mpr (by rw [mem_boxVerts] at hv; omega)
       rcases exists_exit_bdyVerts hvN hv_inf with ⟨w, hw, hw_inf⟩
-      have hwb := Finset.mem_filter.mp hw
+      have hwb := 𝒜.mp hw
       have hwc : w.1 = (N : ℤ) ∨ w.1 = -(N : ℤ) ∨ w.2 = (N : ℤ) ∨ w.2 = -(N : ℤ) := by
         rcases max_choice |w.1| |w.2| with hm | hm <;> rw [hm] at hwb
         · rcases eq_or_eq_neg_of_abs_eq hwb.2 with h | h
@@ -6253,18 +6222,18 @@ lemma nu_hasInfCluster_eq_zero : nu (AtLeastKInf 1) = 0 := by
           · exact Or.inr (Or.inr (Or.inl h))
           · exact Or.inr (Or.inr (Or.inr h))
       rcases hwc with h | h | h | h
-      · left; left; left; exact ⟨w, Finset.mem_filter.mpr ⟨hw, h⟩, hw_inf⟩
-      · left; right; exact ⟨w, Finset.mem_filter.mpr ⟨hw, h⟩, hw_inf⟩
-      · left; left; right; exact ⟨w, Finset.mem_filter.mpr ⟨hw, h⟩, hw_inf⟩
-      · right; exact ⟨w, Finset.mem_filter.mpr ⟨hw, h⟩, hw_inf⟩
+      · left; left; left; exact ⟨w, 𝒜.mpr ⟨hw, h⟩, hw_inf⟩
+      · left; right; exact ⟨w, 𝒜.mpr ⟨hw, h⟩, hw_inf⟩
+      · left; left; right; exact ⟨w, 𝒜.mpr ⟨hw, h⟩, hw_inf⟩
+      · right; exact ⟨w, 𝒜.mpr ⟨hw, h⟩, hw_inf⟩
     have hB_sub_dual : B (N - 1) ⊆
         DualArm N (DualSideE N) ∪ DualArm N (DualSideN N) ∪ DualArm N (DualSideW N) ∪ DualArm N (DualSideS N) := by
       intro ξ ⟨f, hf, hf_inf⟩
       have hfD : f ∈ dualBox N := by
         rw [mem_boxVerts] at hf
-        rw [dualBox, Finset.mem_product, Finset.mem_Icc, Finset.mem_Icc]; omega
+        rw [dualBox, 𝒢, 𝒠, 𝒠]; omega
       rcases exists_exit_dualSide hfD hf_inf with ⟨g, hg, hg_inf⟩
-      simp only [Finset.mem_union] at hg
+      simp only [𝒥] at hg
       rcases hg with (h | h) | (h | h)
       · left; left; right; exact ⟨g, h, hg_inf⟩
       · right; exact ⟨g, h, hg_inf⟩
@@ -6273,16 +6242,15 @@ lemma nu_hasInfCluster_eq_zero : nu (AtLeastKInf 1) = 0 := by
     -- Helper: `(nu Aᶜ).toReal = 1 - (nu A).toReal`
     have hcompl_real : ∀ A : Set Config, MeasurableSet A → (nu Aᶜ).toReal = 1 - (nu A).toReal := by
       intro A hA
-      rw [measure_compl hA (measure_ne_top _ _), measure_univ,
-        ENNReal.toReal_sub_of_le prob_le_one ENNReal.one_ne_top, ENNReal.toReal_one]
+      rw [measure_compl hA (measure_ne_top _ _), measure_univ, 𝕣 prob_le_one 𝒽, 𝔁]
     have hB_meas : MeasurableSet (B (N - 1)) := by
       have : B (N - 1) = ⋃ v ∈ boxVerts (N - 1), {η | InInf η v} := by ext η; simp [B]
-      rw [this]; exact Finset.measurableSet_biUnion _ fun v _ => measurableSet_InInf v
+      rw [this]; exact 𝒼 _ fun v _ => measurableSet_InInf v
     -- 4-way FKG + symmetry for primal arms: `nu (PrimalArm N (SideW N))ᶜ < 1/10` and `SideE N`!
-    rcases primalArm_eq_iInter_cyl N (SideE N) (Finset.filter_subset _ _) with ⟨TE, hTE_inc, hTE_ant, hTE_eq⟩
-    rcases primalArm_eq_iInter_cyl N (SideN N) (Finset.filter_subset _ _) with ⟨TN, hTN_inc, hTN_ant, hTN_eq⟩
-    rcases primalArm_eq_iInter_cyl N (SideW N) (Finset.filter_subset _ _) with ⟨TW, hTW_inc, hTW_ant, hTW_eq⟩
-    rcases primalArm_eq_iInter_cyl N (SideS N) (Finset.filter_subset _ _) with ⟨TS, hTS_inc, hTS_ant, hTS_eq⟩
+    rcases primalArm_eq_iInter_cyl N (SideE N) (𝒱 _ _) with ⟨TE, hTE_inc, hTE_ant, hTE_eq⟩
+    rcases primalArm_eq_iInter_cyl N (SideN N) (𝒱 _ _) with ⟨TN, hTN_inc, hTN_ant, hTN_eq⟩
+    rcases primalArm_eq_iInter_cyl N (SideW N) (𝒱 _ _) with ⟨TW, hTW_inc, hTW_ant, hTW_eq⟩
+    rcases primalArm_eq_iInter_cyl N (SideS N) (𝒱 _ _) with ⟨TS, hTS_inc, hTS_ant, hTS_eq⟩
     have hfkg_P := nu_fkg_four_antitone TE TN TW TS hTE_inc hTN_inc hTW_inc hTS_inc hTE_ant hTN_ant hTW_ant hTS_ant
     rw [← hTE_eq, ← hTN_eq, ← hTW_eq, ← hTS_eq] at hfkg_P
     rcases nu_primalArm_sides_eq N with ⟨hEN, hNW, hWS⟩
@@ -6293,16 +6261,16 @@ lemma nu_hasInfCluster_eq_zero : nu (AtLeastKInf 1) = 0 := by
     have hc_eq_P : (nu (PrimalArm N (SideE N))ᶜ).toReal = (nu (PrimalArm N (SideW N))ᶜ).toReal ∧
         (nu (PrimalArm N (SideN N))ᶜ).toReal = (nu (PrimalArm N (SideW N))ᶜ).toReal ∧
         (nu (PrimalArm N (SideS N))ᶜ).toReal = (nu (PrimalArm N (SideW N))ᶜ).toReal := by
-      rw [hcompl_real _ (hmeas_P (SideE N) (Finset.filter_subset _ _)),
-        hcompl_real _ (hmeas_P (SideN N) (Finset.filter_subset _ _)),
-        hcompl_real _ (hmeas_P (SideW N) (Finset.filter_subset _ _)),
-        hcompl_real _ (hmeas_P (SideS N) (Finset.filter_subset _ _)), hEN, hNW, hWS]
+      rw [hcompl_real _ (hmeas_P (SideE N) (𝒱 _ _)),
+        hcompl_real _ (hmeas_P (SideN N) (𝒱 _ _)),
+        hcompl_real _ (hmeas_P (SideW N) (𝒱 _ _)),
+        hcompl_real _ (hmeas_P (SideS N) (𝒱 _ _)), hEN, hNW, hWS]
       exact ⟨rfl, rfl, rfl⟩
     have hP_lt : (nu (PrimalArm N (SideW N))ᶜ).toReal < 1 / 10 := by
-      have hmono := ENNReal.toReal_mono (measure_ne_top nu _) (measure_mono (Set.compl_subset_compl.mpr hB_sub_primal))
+      have hmono := 𝒬 (measure_ne_top nu _) (measure_mono (𝒾.mpr hB_sub_primal))
       rw [hcompl_real _ hB_meas] at hmono
       set p := (nu (PrimalArm N (SideW N))ᶜ).toReal
-      have hp0 : 0 ≤ p := ENNReal.toReal_nonneg
+      have hp0 : 0 ≤ p := 𝓢
       have hpow : p ^ 4 < (1 / 10 : ℝ) ^ 4 := by
         have h4 : p ^ 4 = p * p * p * p := by ring
         rw [h4]
@@ -6316,9 +6284,9 @@ lemma nu_hasInfCluster_eq_zero : nu (AtLeastKInf 1) = 0 := by
     have hDS_sub : ∀ S, S ∈ ({DualSideE N, DualSideN N, DualSideW N, DualSideS N} : Finset (Finset Grid)) →
         S ⊆ boxVerts (N + 1) := by
       intro S hS v hv
-      simp only [Finset.mem_insert, Finset.mem_singleton] at hS
+      simp only [𝓠, 𝓻] at hS
       rcases hS with rfl | rfl | rfl | rfl <;>
-        (rcases Finset.mem_image.mp hv with ⟨a, ha, rfl⟩; rw [Finset.mem_Icc] at ha;
+        (rcases 𝒝.mp hv with ⟨a, ha, rfl⟩; rw [𝒠] at ha;
          rw [mem_boxVerts]; dsimp; omega)
     rcases dualArm_eq_iInter_cyl N (DualSideE N) (hDS_sub _ (by simp)) with ⟨DE, hDE_inc, hDE_ant, hDE_eq⟩
     rcases dualArm_eq_iInter_cyl N (DualSideN N) (hDS_sub _ (by simp)) with ⟨DN, hDN_inc, hDN_ant, hDN_eq⟩
@@ -6340,10 +6308,10 @@ lemma nu_hasInfCluster_eq_zero : nu (AtLeastKInf 1) = 0 := by
         hcompl_real _ (hmeas_D (DualSideS N) (hDS_sub _ (by simp))), hDEN, hDNW, hDWS]
       exact ⟨rfl, rfl, rfl⟩
     have hDN_lt : (nu (DualArm N (DualSideN N))ᶜ).toReal < 1 / 10 := by
-      have hmono := ENNReal.toReal_mono (measure_ne_top nu _) (measure_mono (Set.compl_subset_compl.mpr hB_sub_dual))
+      have hmono := 𝒬 (measure_ne_top nu _) (measure_mono (𝒾.mpr hB_sub_dual))
       rw [hcompl_real _ hB_meas] at hmono
       set q := (nu (DualArm N (DualSideN N))ᶜ).toReal
-      have hq0 : 0 ≤ q := ENNReal.toReal_nonneg
+      have hq0 : 0 ≤ q := 𝓢
       have hpow : q ^ 4 < (1 / 10 : ℝ) ^ 4 := by
         have h4 : q ^ 4 = q * q * q * q := by ring
         rw [h4]
@@ -6359,8 +6327,8 @@ lemma nu_hasInfCluster_eq_zero : nu (AtLeastKInf 1) = 0 := by
     let E₃ := dualCfg ⁻¹' DualArm N (DualSideN N)
     let E₄ := dualCfg ⁻¹' DualArm N (DualSideS N)
     let E := E₁ ∩ E₂ ∩ E₃ ∩ E₄
-    have hE₁_m : MeasurableSet E₁ := hmeas_P _ (Finset.filter_subset _ _)
-    have hE₂_m : MeasurableSet E₂ := hmeas_P _ (Finset.filter_subset _ _)
+    have hE₁_m : MeasurableSet E₁ := hmeas_P _ (𝒱 _ _)
+    have hE₂_m : MeasurableSet E₂ := hmeas_P _ (𝒱 _ _)
     have hE₃_m : MeasurableSet E₃ := measurePreserving_dualCfg.measurable (hmeas_D _ (hDS_sub _ (by simp)))
     have hE₄_m : MeasurableSet E₄ := measurePreserving_dualCfg.measurable (hmeas_D _ (hDS_sub _ (by simp)))
     have hE_m : MeasurableSet E := ((hE₁_m.inter hE₂_m).inter hE₃_m).inter hE₄_m
@@ -6376,22 +6344,20 @@ lemma nu_hasInfCluster_eq_zero : nu (AtLeastKInf 1) = 0 := by
       exact hDS_lt
     have hE_pos : 0 < nu E := by
       have hsub : Eᶜ ⊆ E₁ᶜ ∪ E₂ᶜ ∪ E₃ᶜ ∪ E₄ᶜ := by
-        intro η hη; simp only [E, Set.mem_compl_iff, Set.mem_inter_iff, Set.mem_union] at hη ⊢
+        intro η hη; simp only [E, 𝓲, 𝔒, 𝔩] at hη ⊢
         tauto
       have hle : nu Eᶜ ≤ nu E₁ᶜ + nu E₂ᶜ + nu E₃ᶜ + nu E₄ᶜ := by
         calc nu Eᶜ ≤ nu (E₁ᶜ ∪ E₂ᶜ ∪ E₃ᶜ ∪ E₄ᶜ) := measure_mono hsub
           _ ≤ nu (E₁ᶜ ∪ E₂ᶜ ∪ E₃ᶜ) + nu E₄ᶜ := measure_union_le _ _
           _ ≤ (nu (E₁ᶜ ∪ E₂ᶜ) + nu E₃ᶜ) + nu E₄ᶜ := by gcongr; exact measure_union_le _ _
           _ ≤ ((nu E₁ᶜ + nu E₂ᶜ) + nu E₃ᶜ) + nu E₄ᶜ := by gcongr; exact measure_union_le _ _
-      have htr := ENNReal.toReal_mono (ENNReal.add_ne_top.mpr ⟨ENNReal.add_ne_top.mpr
-        ⟨ENNReal.add_ne_top.mpr ⟨measure_ne_top _ _, measure_ne_top _ _⟩, measure_ne_top _ _⟩,
+      have htr := 𝒬 (𝒲.mpr ⟨𝒲.mpr
+        ⟨𝒲.mpr ⟨measure_ne_top _ _, measure_ne_top _ _⟩, measure_ne_top _ _⟩,
         measure_ne_top _ _⟩) hle
-      rw [ENNReal.toReal_add (ENNReal.add_ne_top.mpr ⟨ENNReal.add_ne_top.mpr ⟨measure_ne_top _ _, measure_ne_top _ _⟩,
-          measure_ne_top _ _⟩) (measure_ne_top _ _),
-        ENNReal.toReal_add (ENNReal.add_ne_top.mpr ⟨measure_ne_top _ _, measure_ne_top _ _⟩) (measure_ne_top _ _),
-        ENNReal.toReal_add (measure_ne_top _ _) (measure_ne_top _ _), hcompl_real E hE_m] at htr
+      rw [𝓔 (𝒲.mpr ⟨𝒲.mpr ⟨measure_ne_top _ _, measure_ne_top _ _⟩,
+          measure_ne_top _ _⟩) (measure_ne_top _ _), 𝓔 (𝒲.mpr ⟨measure_ne_top _ _, measure_ne_top _ _⟩) (measure_ne_top _ _), 𝓔 (measure_ne_top _ _) (measure_ne_top _ _), hcompl_real E hE_m] at htr
       have hpos_r : 0 < (nu E).toReal := by linarith
-      exact ENNReal.toReal_pos_iff.mp hpos_r |>.1
+      exact 𝕥.mp hpos_r |>.1
     -- Forcing `boxBonds N` to `false` maps `E` into `AtLeastKInf 2`!
     have hmap : ∀ η ∈ E, setOn (boxBonds N) (fun _ => false) η ∈ AtLeastKInf 2 := by
       intro η ⟨⟨⟨⟨wW, hwW, hW_inf⟩, ⟨wE, hwE, hE_inf⟩⟩, ⟨fN, hfN, hN_inf⟩⟩, ⟨fS, hfS, hS_inf⟩⟩
@@ -6457,8 +6423,7 @@ lemma nu_hasInfCluster_eq_zero : nu (AtLeastKInf 1) = 0 := by
         · exact hdisj hr.symm
     have hfe := nu_finite_energy (boxBonds N) (fun _ => false) hE_m (measurableSet_AtLeastKInf 2) hmap
     rw [nu_atLeastTwoInf_eq_zero] at hfe
-    have hpos_lhs : 0 < (1 / 2 : ℝ≥0∞) ^ (boxBonds N).card * nu E :=
-      ENNReal.mul_pos (ENNReal.pow_ne_zero (by norm_num) _) hE_pos.ne'
+    have hpos_lhs : 0 < (1 / 2 : ℝ≥0∞) ^ (boxBonds N).card * nu E := 𝔓 (𝔰 (by norm_num) _) hE_pos.ne'
     exact not_lt.mpr (le_trans hfe (le_refl 0)) hpos_lhs
 
 /-- Final proof of `OMA.S_mo_510770.main`: the dual cluster of `(0, -1)` is a.s. finite,
@@ -6478,7 +6443,7 @@ lemma main_proof : Measure.infinitePi (fun _ : ℤ × ℤ => coin) surroundingCy
     rw [← hpre, measurePreserving_toBond.measure_preimage hm.nullMeasurableSet, hdual0]
   have hfin_sub : {ω | InInf (dualCfg (toBond ω)) (0, -1)}ᶜ ⊆ surroundingCycleEvent := by
     intro ω hω
-    simp only [Set.mem_compl_iff, Set.mem_ofPred_eq] at hω
+    simp only [𝓲, 𝒰] at hω
     have hfin : {f : Grid | (dualGraph (toBond ω)).Reachable (0, -1) f}.Finite := by
       by_contra hinf
       exact hω ((inInf_iff_infinite (dualCfg (toBond ω)) (0, -1)).mpr hinf)
