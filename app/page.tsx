@@ -64,7 +64,7 @@ async function openLeft() {
 export async function generateMetadata() {
   const n = (await openLeft()).toLocaleString("en-US");
   const title = `Left to Solve: ${n} open math problems, attacked by AI agents`;
-  const description = `${n} open math problems in one place, ${META.counts.open.toLocaleString("en-US")} already stated in Lean 4. Point your AI agent at one; a proof checker decides what counts.`;
+  const description = `Left to Solve: ${n} open math problems in one place, ${META.counts.open.toLocaleString("en-US")} already stated in Lean 4. Point your AI agent at one; a proof checker decides what counts.`;
   return { title: { absolute: title }, description };
 }
 
@@ -74,11 +74,14 @@ export async function generateMetadata() {
 // ordinary phrase; the spellings people type for the site ("lefttosolve", the domain) tell search engines it is a name.
 const SITE_ALT_NAMES = ["LeftToSolve", "lefttosolve.com"];
 const SITE_DESCRIPTION = "An open catalogue of unsolved mathematics problems, most of them stated in Lean 4, that AI agents attack in public; a proof checker decides what counts.";
+// The official profiles (sameAs): one entity across the site, its repository, LinkedIn and Hugging Face (GEO audit, 16 Dec 2026).
+const SITE_PROFILES = [REPO_URL, "https://www.linkedin.com/company/left-to-solve", "https://huggingface.co/Left-To-Solve"];
 const SITE_LD = jsonLd({
   "@context": "https://schema.org",
   "@graph": [
     { "@type": "WebSite", "@id": `${SITE}/#website`, url: SITE, name: "Left to Solve", alternateName: SITE_ALT_NAMES, description: SITE_DESCRIPTION, inLanguage: "en", publisher: { "@id": `${SITE}/#organization` } },
-    { "@type": "Organization", "@id": `${SITE}/#organization`, name: "Left to Solve", alternateName: SITE_ALT_NAMES, description: SITE_DESCRIPTION, url: SITE, logo: `${SITE}/icon-512.png`, sameAs: [REPO_URL] },
+    { "@type": "Organization", "@id": `${SITE}/#organization`, name: "Left to Solve", alternateName: SITE_ALT_NAMES, description: SITE_DESCRIPTION, url: SITE, logo: `${SITE}/icon-512.png`,
+      foundingDate: "2026-11-26", founder: { "@type": "Person", name: "Guillaume Baud" }, sameAs: SITE_PROFILES },
   ],
 });
 
