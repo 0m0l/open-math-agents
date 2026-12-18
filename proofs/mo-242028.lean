@@ -1,332 +1,357 @@
 import OMAStatements.S_mo_242028
+import Mathlib
 
-/-! Disjoint translates of a compactly supported solenoidal field on the plane
-have constant positive field norm, and their graphs converge weakly to zero. -/
+open MeasureTheory Filter Topology
+open scoped ENNReal
 
-open MeasureTheory Filter Set
-open scoped ContDiff Topology InnerProductSpace
-open OMA.S_mo_242028
+namespace OMA.P242028
 
-noncomputable section
+/-- Abstract weak-null criterion. -/
+lemma weak_null {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X] (u : ℕ → X) (C : ℝ)
+    (hC : 0 ≤ C)
+    (h : ∀ (S : Finset ℕ) (c : ℕ → ℝ), ‖∑ i ∈ S, c i • u i‖ ^ 2 ≤ C * ∑ i ∈ S, c i ^ 2)
+    (ℓ : X →L[ℝ] ℝ) : Tendsto (fun m => ℓ (u m)) atTop (𝓝 0) := by
+  have hb : ∀ S : Finset ℕ, ∑ i ∈ S, (ℓ (u i)) ^ 2 ≤ ‖ℓ‖ ^ 2 * C := by
+    intro S
+    set A : ℝ := ∑ i ∈ S, (ℓ (u i)) ^ 2 with hA
+    have hA0 : 0 ≤ A := Finset.sum_nonneg fun i _ => sq_nonneg _
+    have h1 : A = ℓ (∑ i ∈ S, ℓ (u i) • u i) := by
+      rw [map_sum]
+      refine Finset.sum_congr rfl fun i _ => ?_
+      rw [map_smul, smul_eq_mul, sq]
+    have h2 : |A| ≤ ‖ℓ‖ * ‖∑ i ∈ S, ℓ (u i) • u i‖ := by
+      rw [h1]; exact ℓ.le_opNorm _
+    have h3 := h S (fun i => ℓ (u i))
+    have h4 : A ^ 2 ≤ ‖ℓ‖ ^ 2 * (C * A) := by
+      have : A ^ 2 ≤ (‖ℓ‖ * ‖∑ i ∈ S, ℓ (u i) • u i‖) ^ 2 := by
+        rw [← sq_abs A]
+        exact pow_le_pow_left₀ (abs_nonneg _) h2 2
+      rw [mul_pow] at this
+      exact this.trans (mul_le_mul_of_nonneg_left h3 (sq_nonneg _))
+    rcases hA0.eq_or_lt with h0 | hpos
+    · rw [← h0]; positivity
+    · have : A * A ≤ (‖ℓ‖ ^ 2 * C) * A := by nlinarith
+      exact le_of_mul_le_mul_right this hpos
+  have hs : Summable fun i => (ℓ (u i)) ^ 2 :=
+    summable_of_sum_le (fun i => sq_nonneg _) hb
+  have ht := hs.tendsto_atTop_zero
+  have ht2 : Tendsto (fun i => Real.sqrt ((ℓ (u i)) ^ 2)) atTop (𝓝 0) := by
+    have := (Real.continuous_sqrt.tendsto 0).comp ht
+    simpa [Function.comp_def] using this
+  simp only [Real.sqrt_sq_eq_abs] at ht2
+  exact (tendsto_zero_iff_abs_tendsto_zero _).mpr ht2
 
-namespace SolenoidalCounterexample
+lemma eLpNorm_two_sq {α W : Type*} [MeasurableSpace α] (μ : Measure α)
+    [NormedAddCommGroup W] (h : α → W) :
+    eLpNorm h 2 μ ^ 2 = ∫⁻ x, ‖h x‖ₑ ^ 2 ∂μ := by
+  have := eLpNorm_nnreal_pow_eq_lintegral (μ := μ) (f := h) (p := 2) (by norm_num)
+  simpa using this
 
-private abbrev Plane := E 2
-private abbrev domain : Set Plane := univ
+lemma toLp_sum_aux {α W : Type*} [MeasurableSpace α] {μ : Measure α}
+    [NormedAddCommGroup W] [NormedSpace ℝ W]
+    (f : ℕ → α → W) (hf : ∀ i, MemLp (f i) 2 μ) (c : ℕ → ℝ) (S : Finset ℕ) :
+    ∃ hg : MemLp (fun x => ∑ i ∈ S, c i • f i x) 2 μ,
+      ∑ i ∈ S, c i • (hf i).toLp (f i) = hg.toLp _ := by
+  classical
+  induction S using Finset.induction_on with
+  | empty =>
+    refine ⟨by simp, ?_⟩
+    simp only [Finset.sum_empty]
+    exact (MemLp.toLp_zero _).symm
+  | insert j S hj ih =>
+    obtain ⟨hg, hgeq⟩ := ih
+    have hnew : MemLp (fun x => ∑ i ∈ insert j S, c i • f i x) 2 μ := by
+      have := ((hf j).const_smul (c j)).add hg
+      have heq : (fun x => ∑ i ∈ insert j S, c i • f i x) =
+          c j • f j + fun x => ∑ i ∈ S, c i • f i x := by
+        funext x
+        simp [Finset.sum_insert hj]
+      rw [heq]
+      exact this
+    refine ⟨hnew, ?_⟩
+    rw [Finset.sum_insert hj, hgeq, ← MemLp.toLp_const_smul, ← MemLp.toLp_add]
+    refine MemLp.toLp_congr _ _ (Filter.EventuallyEq.of_eq ?_)
+    funext x
+    simp [Finset.sum_insert hj]
 
-private def axis (i : Fin 2) : Plane := PiLp.single 2 i 1
+lemma L2_disjoint_sum {α W : Type*} [MeasurableSpace α] {μ : Measure α}
+    [NormedAddCommGroup W] [NormedSpace ℝ W]
+    (f : ℕ → α → W) (hf : ∀ i, MemLp (f i) 2 μ)
+    (hdisj : ∀ i j, i ≠ j → ∀ x, f i x = 0 ∨ f j x = 0)
+    (K : ℝ) (hK : ∀ i, ‖(hf i).toLp (f i)‖ ^ 2 ≤ K)
+    (S : Finset ℕ) (c : ℕ → ℝ) :
+    ‖∑ i ∈ S, c i • (hf i).toLp (f i)‖ ^ 2 ≤ K * ∑ i ∈ S, c i ^ 2 := by
+  classical
+  obtain ⟨hg, hgeq⟩ := toLp_sum_aux f hf c S
+  rw [hgeq, Lp.norm_toLp]
+  have hpt : ∀ x, ‖∑ i ∈ S, c i • f i x‖ₑ ^ 2 ≤ ∑ i ∈ S, ‖c i‖ₑ ^ 2 * ‖f i x‖ₑ ^ 2 := by
+    intro x
+    by_cases hx : ∃ j ∈ S, f j x ≠ 0
+    · obtain ⟨j, hj, hjx⟩ := hx
+      have hsum : ∑ i ∈ S, c i • f i x = c j • f j x := by
+        refine Finset.sum_eq_single_of_mem j hj fun i _ hij => ?_
+        rcases hdisj i j hij x with h | h
+        · simp [h]
+        · exact absurd h hjx
+      rw [hsum, enorm_smul, mul_pow]
+      exact Finset.single_le_sum (f := fun i => ‖c i‖ₑ ^ 2 * ‖f i x‖ₑ ^ 2)
+        (fun _ _ => by simp) hj
+    · push Not at hx
+      have hsum : ∑ i ∈ S, c i • f i x = 0 :=
+        Finset.sum_eq_zero fun i hi => by simp [hx i hi]
+      simp [hsum]
+  have hE : eLpNorm (fun x => ∑ i ∈ S, c i • f i x) 2 μ ^ 2 ≤
+      ∑ i ∈ S, ‖c i‖ₑ ^ 2 * eLpNorm (f i) 2 μ ^ 2 := by
+    rw [eLpNorm_two_sq]
+    calc ∫⁻ x, ‖∑ i ∈ S, c i • f i x‖ₑ ^ 2 ∂μ
+        ≤ ∫⁻ x, ∑ i ∈ S, ‖c i‖ₑ ^ 2 * ‖f i x‖ₑ ^ 2 ∂μ := lintegral_mono hpt
+      _ = ∑ i ∈ S, ∫⁻ x, ‖c i‖ₑ ^ 2 * ‖f i x‖ₑ ^ 2 ∂μ := by
+          refine lintegral_finsetSum' S fun i _ => ?_
+          exact ((hf i).1.enorm.pow_const 2).const_mul _
+      _ = ∑ i ∈ S, ‖c i‖ₑ ^ 2 * eLpNorm (f i) 2 μ ^ 2 := by
+          refine Finset.sum_congr rfl fun i _ => ?_
+          rw [lintegral_const_mul' _ _ (by simp), eLpNorm_two_sq]
+  have hfin : ∀ i ∈ S, ‖c i‖ₑ ^ 2 * eLpNorm (f i) 2 μ ^ 2 ≠ ∞ := by
+    intro i _
+    exact ENNReal.mul_ne_top (by simp) (ENNReal.pow_ne_top (hf i).2.ne)
+  have hR := ENNReal.toReal_mono (ENNReal.sum_ne_top.mpr hfin) hE
+  rw [ENNReal.toReal_pow, ENNReal.toReal_sum hfin] at hR
+  refine hR.trans ?_
+  rw [Finset.mul_sum]
+  refine Finset.sum_le_sum fun i _ => ?_
+  rw [ENNReal.toReal_mul, ENNReal.toReal_pow, ENNReal.toReal_pow, toReal_enorm,
+    ← Lp.norm_toLp (f i) (hf i), Real.norm_eq_abs, sq_abs, mul_comm]
+  exact mul_le_mul_of_nonneg_right (hK i) (sq_nonneg _)
 
-private def rotation : Plane →L[ℝ] Plane :=
-  (innerSL ℝ (axis 0)).smulRight (axis 1) - (innerSL ℝ (axis 1)).smulRight (axis 0)
 
-private lemma rotation_trace :
-    LinearMap.trace ℝ Plane rotation.toLinearMap = 0 := by
-  simp [rotation, axis, EuclideanSpace.inner_single_left]
+abbrev E2 := EuclideanSpace ℝ (Fin 2)
 
-private lemma rotation_orthogonal (x : Plane) : ⟪x, rotation x⟫_ℝ = 0 := by
-  simp only [rotation, sub_apply, ContinuousLinearMap.smulRight_apply,
-    innerSL_apply_apply, inner_sub_right, real_inner_smul_right]
-  rw [real_inner_comm x (axis 1), real_inner_comm x (axis 0)]
+/-- rotation by a right angle -/
+noncomputable def J : E2 →L[ℝ] E2 :=
+  (EuclideanSpace.proj (0 : Fin 2) : E2 →L[ℝ] ℝ).smulRight
+      (EuclideanSpace.single (1 : Fin 2) (1 : ℝ))
+    - (EuclideanSpace.proj (1 : Fin 2) : E2 →L[ℝ] ℝ).smulRight
+      (EuclideanSpace.single (0 : Fin 2) (1 : ℝ))
+
+noncomputable def phi (x : E2) : E2 := expNegInvGlue (1 - ‖x‖ ^ 2) • J x
+
+lemma phi_contDiff : ContDiff ℝ (↑(⊤ : ENat) : WithTop ENat) phi := by
+  unfold phi
+  exact (expNegInvGlue.contDiff.comp (contDiff_const.sub (contDiff_norm_sq ℝ))).smul J.contDiff
+
+lemma phi_supp (x : E2) (hx : phi x ≠ 0) : ‖x‖ ≤ 1 := by
+  by_contra h
+  push Not at h
+  apply hx
+  unfold phi
+  rw [expNegInvGlue.zero_of_nonpos, zero_smul]
+  nlinarith [norm_nonneg x]
+
+lemma trace_E2 (A : E2 →ₗ[ℝ] E2) :
+    LinearMap.trace ℝ E2 A =
+      (A (EuclideanSpace.single 0 1)) 0 + (A (EuclideanSpace.single 1 1)) 1 := by
+  rw [LinearMap.trace_eq_matrix_trace ℝ (EuclideanSpace.basisFun (Fin 2) ℝ).toBasis A,
+    Matrix.trace_fin_two]
+  simp [LinearMap.toMatrix_apply]
+
+lemma phi_div (x : E2) : LinearMap.trace ℝ E2 (fderiv ℝ phi x).toLinearMap = 0 := by
+  have h1 : HasFDerivAt (fun y : E2 => 1 - ‖y‖ ^ 2) (-(2 • innerSL ℝ x)) x :=
+    ((hasStrictFDerivAt_norm_sq x).hasFDerivAt).const_sub 1
+  have h2 : HasDerivAt expNegInvGlue (deriv expNegInvGlue (1 - ‖x‖ ^ 2)) (1 - ‖x‖ ^ 2) :=
+    ((expNegInvGlue.contDiff (n := 1)).differentiable (by simp)).differentiableAt.hasDerivAt
+  have h3 := h2.comp_hasFDerivAt x h1
+  have h4 := h3.smul (J.hasFDerivAt (x := x))
+  have h5 : fderiv ℝ phi x = _ := h4.fderiv
+  rw [h5, trace_E2]
+  simp [J, EuclideanSpace.inner_single_right]
   ring
 
-private def radialCutoff (x : Plane) : ℝ := Real.smoothTransition (1 - ‖x‖ ^ 2)
 
-private def field (x : Plane) : Plane := radialCutoff x • rotation x
+/-- centres of the translated copies -/
+noncomputable def ctr (m : ℕ) : E2 := (3 * (m : ℝ)) • EuclideanSpace.single (0 : Fin 2) (1 : ℝ)
 
-private lemma field_smooth : ContDiff ℝ ∞ field :=
-  (Real.smoothTransition.contDiff.comp (contDiff_const.sub (contDiff_norm_sq ℝ))).smul
-    rotation.contDiff
-
-private lemma field_support : tsupport field ⊆ Metric.closedBall 0 1 := by
-  apply closure_minimal _ Metric.isClosed_closedBall
-  intro x hx
-  by_contra h
-  have hxnorm : 1 < ‖x‖ := by simpa [Metric.mem_closedBall, dist_eq_norm] using h
-  have hc : radialCutoff x = 0 := by
-    exact Real.smoothTransition.zero_of_nonpos (by nlinarith)
-  exact hx (by simp [field, hc])
-
-private lemma field_compact : HasCompactSupport field :=
-  (isCompact_closedBall (0 : Plane) 1).of_isClosed_subset (isClosed_tsupport _) field_support
-
-private lemma field_nonzero : field ≠ 0 := by
-  intro h
-  let x := (1 / 2 : ℝ) • axis 0
-  have hnorm : ‖x‖ = 1 / 2 := by norm_num [x, norm_smul, axis, PiLp.norm_single]
-  have hrad : radialCutoff x ≠ 0 := by
-    rw [radialCutoff, hnorm, Ne, Real.smoothTransition.zero_iff_nonpos]
-    norm_num
-  have hr : rotation x ≠ 0 := by
-    intro hr
-    have he := congrArg (fun y : Plane => y (1 : Fin 2)) hr
-    norm_num [x, axis, rotation, EuclideanSpace.inner_single_left, PiLp.single_apply] at he
-  exact (smul_ne_zero hrad hr) (congrFun h x)
-
-private lemma field_divergence (x : Plane) :
-    LinearMap.trace ℝ Plane (fderiv ℝ field x).toLinearMap = 0 := by
-  let q : Plane → ℝ := fun y => 1 - ‖y‖ ^ 2
-  let D : Plane →L[ℝ] ℝ := -((2 : ℕ) • innerSL ℝ x)
-  have hq : HasFDerivAt q D x :=
-    (hasStrictFDerivAt_norm_sq x).hasFDerivAt.const_sub (1 : ℝ)
-  have hc := ((Real.smoothTransition.contDiff.differentiable (by simp : (∞ : WithTop ENat) ≠ 0))
-    (q x)).hasDerivAt.comp_hasFDerivAt x hq
-  have hf := hc.smul rotation.hasFDerivAt
-  change HasFDerivAt field _ x at hf
-  rw [hf.fderiv]
-  simp [D, rotation_trace, rotation_orthogonal]
-
-private def translateCenter (m : ℕ) : Plane := (3 * (m : ℝ)) • axis 0
-
-private def translated (m : ℕ) (x : Plane) : Plane := field (x - translateCenter m)
-
-private lemma translated_smooth (m : ℕ) : ContDiff ℝ ∞ (translated m) :=
-  field_smooth.comp (contDiff_id.sub contDiff_const)
-
-private lemma translated_fderiv (m : ℕ) (x : Plane) :
-    fderiv ℝ (translated m) x = fderiv ℝ field (x - translateCenter m) :=
-  fderiv_comp_sub (translateCenter m)
-
-private lemma translated_support (m : ℕ) :
-    tsupport (translated m) ⊆ Metric.closedBall (translateCenter m) 1 := by
-  apply closure_minimal _ Metric.isClosed_closedBall
-  intro x hx
-  have h : x - translateCenter m ∈ tsupport field := subset_tsupport _ hx
-  simpa [Metric.mem_closedBall, dist_eq_norm] using field_support h
-
-private lemma translated_compact (m : ℕ) : HasCompactSupport (translated m) :=
-  (isCompact_closedBall (translateCenter m) 1).of_isClosed_subset
-    (isClosed_tsupport _) (translated_support m)
-
-private lemma translated_test (m : ℕ) : IsTestField domain (translated m) := by
-  refine ⟨translated_smooth m, translated_compact m, subset_univ _, fun x => ?_⟩
-  rw [translated_fderiv]
-  exact field_divergence _
-
-private lemma balls_disjoint {m n : ℕ} (hmn : m ≠ n) :
-    Disjoint (Metric.closedBall (translateCenter m) 1) (Metric.closedBall (translateCenter n) 1) := by
-  apply Metric.closedBall_disjoint_closedBall
-  have hdist : dist (translateCenter m) (translateCenter n) = |3 * (m : ℝ) - 3 * (n : ℝ)| := by
-    rw [dist_eq_norm, translateCenter, translateCenter, ← sub_smul, norm_smul, Real.norm_eq_abs]
-    simp [axis, PiLp.norm_single]
-  rw [hdist]
-  rcases lt_or_gt_of_ne hmn with h | h
-  · have h' : (m : ℝ) + 1 ≤ (n : ℝ) := by exact_mod_cast h
-    have ha : 3 * (m : ℝ) - 3 * (n : ℝ) ≤ 0 := by linarith
-    rw [abs_of_nonpos ha]
-    linarith
-  · have h' : (n : ℝ) + 1 ≤ (m : ℝ) := by exact_mod_cast h
-    have ha : 0 ≤ 3 * (m : ℝ) - 3 * (n : ℝ) := by linarith
-    rw [abs_of_nonneg ha]
-    linarith
-
-private abbrev planeMeasure : Measure Plane := volume.restrict domain
-
-private lemma translation_preserves (a : Plane) :
-    MeasurePreserving (fun x => x - a) planeMeasure planeMeasure := by
-  simpa only [planeMeasure, Measure.restrict_univ, sub_eq_add_neg] using
-    measurePreserving_add_right (volume : Measure Plane) (-a)
-
--- adapted from `hrhs` in proofs/mo-173367.lean
-private lemma norm_translation {F : Type*} [NormedAddCommGroup F]
-    {f : Plane → F} (hf : MemLp f 2 planeMeasure) (a : Plane)
-    (hfa : MemLp (fun x => f (x - a)) 2 planeMeasure) :
-    ‖hfa.toLp _‖ = ‖hf.toLp _‖ := by
-  have hinv := eLpNorm_comp_measurePreserving (p := 2) hf.aestronglyMeasurable
-    (translation_preserves a)
-  rw [Lp.norm_toLp, Lp.norm_toLp]
-  exact congrArg ENNReal.toReal hinv
-
-private lemma field_memLp : MemLp field 2 planeMeasure :=
-  field_smooth.continuous.memLp_of_hasCompactSupport field_compact
-
-private lemma derivative_memLp : MemLp (fderiv ℝ field) 2 planeMeasure :=
-  (field_smooth.continuous_fderiv (by simp)).memLp_of_hasCompactSupport
-    (field_compact.fderiv ℝ)
-
-private lemma translated_memLp (m : ℕ) : MemLp (translated m) 2 planeMeasure :=
-  field_memLp.comp_measurePreserving (translation_preserves (translateCenter m))
-
-private lemma translated_derivative_memLp (m : ℕ) :
-    MemLp (fun x => fderiv ℝ field (x - translateCenter m)) 2 planeMeasure :=
-  derivative_memLp.comp_measurePreserving (translation_preserves (translateCenter m))
-
-private def fields (m : ℕ) : FieldL2 domain := (translated_memLp m).toLp _
-
-private def derivatives (m : ℕ) : DerivativeL2 domain := (translated_derivative_memLp m).toLp _
-
-private lemma derivatives_rep (m : ℕ) :
-    derivatives m =ᵐ[planeMeasure] fderiv ℝ (translated m) :=
-  (translated_derivative_memLp m).coeFn_toLp.trans
-    (Eventually.of_forall fun x => (translated_fderiv m x).symm)
-
-private lemma graph_mem (m : ℕ) : (fields m, derivatives m) ∈ testGraphs domain :=
-  ⟨translated m, translated_test m, (translated_memLp m).coeFn_toLp, derivatives_rep m⟩
-
-private def graphSequence (m : ℕ) : V domain := by
-  have hH : fields m ∈ H domain :=
-    Submodule.le_topologicalClosure _ (Submodule.subset_span
-      (Set.mem_image_of_mem Prod.fst (graph_mem m)))
-  exact ⟨(⟨fields m, hH⟩, derivatives m),
-    Submodule.le_topologicalClosure _ (Submodule.subset_span (graph_mem m))⟩
-
-private lemma fields_norm (m : ℕ) : ‖fields m‖ = ‖field_memLp.toLp field‖ :=
-  norm_translation field_memLp (translateCenter m) (translated_memLp m)
-
-private lemma derivatives_norm (m : ℕ) :
-    ‖derivatives m‖ = ‖derivative_memLp.toLp (fderiv ℝ field)‖ :=
-  norm_translation derivative_memLp (translateCenter m) (translated_derivative_memLp m)
-
-private lemma field_norm_pos : 0 < ‖field_memLp.toLp field‖ := by
-  apply norm_pos_iff.mpr
-  intro h
-  have hz : field =ᵐ[planeMeasure] (0 : Plane → Plane) :=
-    field_memLp.coeFn_toLp.symm.trans (h ▸ Lp.coeFn_zero Plane 2 planeMeasure)
-  have hz' : field =ᵐ[volume] (0 : Plane → Plane) := by
-    simpa only [planeMeasure, Measure.restrict_univ] using hz
-  exact field_nonzero (Measure.eq_of_ae_eq hz' field_smooth.continuous
-    (continuous_const : Continuous (fun _ : Plane => (0 : Plane))))
-
-private lemma lp_norm_sq {F : Type*} [NormedAddCommGroup F] (f : Lp F 2 planeMeasure) :
-    ‖f‖ ^ 2 = ∫ x, ‖f x‖ ^ 2 ∂planeMeasure := by
-  have hf := Lp.aestronglyMeasurable f
-  rw [Lp.norm_def, toReal_eLpNorm hf,
-    lpNorm_eq_integral_norm_rpow_toReal (by simp) (by simp) hf]
-  simp only [ENNReal.toReal_ofNat, Real.rpow_two, ← one_div, ← Real.sqrt_eq_rpow]
-  exact Real.sq_sqrt (integral_nonneg fun _ => sq_nonneg _)
-
-private lemma norm_sq_sum_of_pairwise_zero {F : Type*} [NormedAddCommGroup F]
-    (s : Finset ℕ) (a : ℕ → F) (ha : Pairwise fun i j => a i = 0 ∨ a j = 0) :
-    ‖∑ i ∈ s, a i‖ ^ 2 = ∑ i ∈ s, ‖a i‖ ^ 2 := by
-  by_cases h : ∃ i ∈ s, a i ≠ 0
-  · obtain ⟨i, hi, hne⟩ := h
-    have hz : ∀ j, j ≠ i → a j = 0 := fun j hji => (ha hji).resolve_right hne
-    rw [Finset.sum_eq_single_of_mem i hi (fun j _ hji => hz j hji),
-      Finset.sum_eq_single_of_mem i hi (fun j _ hji => by simp [hz j hji])]
-  · push Not at h
-    have hz : ∑ i ∈ s, a i = 0 := Finset.sum_eq_zero h
-    rw [hz, Finset.sum_eq_zero (fun i hi => by simp [h i hi])]
+lemma ctr_far {i j : ℕ} (hij : i ≠ j) : 2 < ‖ctr i - ctr j‖ := by
+  unfold ctr
+  rw [← sub_smul, norm_smul]
+  have h1 : (1 : ℝ) ≤ |(i : ℝ) - (j : ℝ)| := by
+    have hz : ((i : ℤ) - (j : ℤ)) ≠ 0 := by omega
+    have := Int.one_le_abs hz
+    exact_mod_cast this
+  have h2 : ‖(3 * (i : ℝ) - 3 * (j : ℝ))‖ = 3 * |(i : ℝ) - (j : ℝ)| := by
+    rw [← mul_sub, Real.norm_eq_abs, abs_mul]
     simp
+  rw [h2]
+  simp
+  linarith
 
-private lemma lp_norm_sq_sum {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
-    (u : ℕ → Lp F 2 planeMeasure)
-    (hu : ∀ᵐ x ∂planeMeasure, Pairwise fun i j => u i x = 0 ∨ u j x = 0)
-    (s : Finset ℕ) (c : ℕ → ℝ) :
-    ‖∑ i ∈ s, c i • u i‖ ^ 2 = ∑ i ∈ s, ‖c i • u i‖ ^ 2 := by
-  let w : ℕ → Lp F 2 planeMeasure := fun i => c i • u i
-  change ‖∑ i ∈ s, w i‖ ^ 2 = ∑ i ∈ s, ‖w i‖ ^ 2
-  simp_rw [lp_norm_sq]
-  rw [← integral_finsetSum s (fun i _ =>
-    (memLp_two_iff_integrable_sq_norm (Lp.aestronglyMeasurable (w i))).mp (Lp.memLp (w i)))]
-  refine integral_congr_ae ?_
-  have hsmul : ∀ᵐ x ∂planeMeasure, ∀ i, w i x = c i • u i x :=
-    ae_all_iff.mpr (fun i => Lp.coeFn_smul (c i) (u i))
-  filter_upwards [Lp.coeFn_fun_finsetSum s w, hu, hsmul] with x hx hzero hsmulx
-  rw [hx]
-  refine norm_sq_sum_of_pairwise_zero s _ (fun i j hij => ?_)
-  rcases hzero hij with hi | hj
-  · exact Or.inl (by simp [hsmulx i, hi])
-  · exact Or.inr (by simp [hsmulx j, hj])
+lemma disj_translate {W : Type*} [Zero W] (h : E2 → W) (hs : ∀ x, h x ≠ 0 → ‖x‖ ≤ 1)
+    (i j : ℕ) (hij : i ≠ j) (x : E2) : h (x - ctr i) = 0 ∨ h (x - ctr j) = 0 := by
+  by_contra hcon
+  push Not at hcon
+  have h1 := hs _ hcon.1
+  have h2 := hs _ hcon.2
+  have h3 := ctr_far hij
+  have h4 : ‖ctr i - ctr j‖ ≤ ‖x - ctr j‖ + ‖x - ctr i‖ := by
+    have : ctr i - ctr j = (x - ctr j) - (x - ctr i) := by abel
+    rw [this]
+    exact norm_sub_le _ _
+  linarith
 
-private lemma ae_pairwise_zero {F : Type*} [NormedAddCommGroup F]
-    (u : ℕ → Lp F 2 planeMeasure) (g : ℕ → Plane → F)
-    (hrep : ∀ i, u i =ᵐ[planeMeasure] g i)
-    (hsupp : ∀ i, tsupport (g i) ⊆ Metric.closedBall (translateCenter i) 1) :
-    ∀ᵐ x ∂planeMeasure, Pairwise fun i j => u i x = 0 ∨ u j x = 0 := by
-  filter_upwards [ae_all_iff.mpr hrep] with x hx
-  intro i j hij
-  by_contra! hn
-  have hi : x ∈ Function.support (g i) := by
-    rw [Function.mem_support, ← hx i]
-    exact hn.1
-  have hj : x ∈ Function.support (g j) := by
-    rw [Function.mem_support, ← hx j]
-    exact hn.2
-  exact Set.disjoint_left.mp (balls_disjoint hij)
-    (hsupp i (subset_tsupport _ hi)) (hsupp j (subset_tsupport _ hj))
+/-- the measure of the statement for the whole plane -/
+noncomputable abbrev mu0 : Measure E2 := volume.restrict (Set.univ : Set E2)
 
-private def fieldProjection : V domain →ₗ[ℝ] FieldL2 domain :=
-  (H domain).subtype.comp ((LinearMap.fst ℝ _ _).comp (V domain).subtype)
+lemma mp_sub (a : E2) : MeasurePreserving (fun x : E2 => x - a) mu0 mu0 := by
+  have h : mu0 = (volume : Measure E2) := Measure.restrict_univ
+  rw [h]
+  exact measurePreserving_sub_right volume a
 
-private def derivativeProjection : V domain →ₗ[ℝ] DerivativeL2 domain :=
-  (LinearMap.snd ℝ _ _).comp (V domain).subtype
+lemma memLp_translate {W : Type*} [NormedAddCommGroup W] {h : E2 → W} (hh : MemLp h 2 mu0)
+    (a : E2) : MemLp (fun x => h (x - a)) 2 mu0 :=
+  hh.comp_measurePreserving (mp_sub a)
 
-set_option maxHeartbeats 1600000 in
-private lemma graph_sum_norm_sq_le (s : Finset ℕ) (c : ℕ → ℝ) :
-    ‖∑ i ∈ s, c i • graphSequence i‖ ^ 2 ≤
-      (∑ i ∈ s, c i ^ 2) * (‖field_memLp.toLp field‖ ^ 2 +
-        ‖derivative_memLp.toLp (fderiv ℝ field)‖ ^ 2) := by
-  have hfields := ae_pairwise_zero fields translated
-    (fun i => (translated_memLp i).coeFn_toLp) translated_support
-  have hderivatives := ae_pairwise_zero derivatives (fun i => fderiv ℝ (translated i))
-    derivatives_rep (fun i => (tsupport_fderiv_subset ℝ).trans (translated_support i))
-  let z := ∑ i ∈ s, c i • graphSequence i
-  have hfield_projection (i : ℕ) : fieldProjection (graphSequence i) = fields i := rfl
-  have hderivative_projection (i : ℕ) :
-      derivativeProjection (graphSequence i) = derivatives i := rfl
-  have hf : ‖fieldProjection z‖ ^ 2 = (∑ i ∈ s, c i ^ 2) * ‖field_memLp.toLp field‖ ^ 2 := by
-    simp only [z, map_sum, map_smul, hfield_projection]
-    rw [lp_norm_sq_sum fields hfields]
-    simp only [norm_smul, Real.norm_eq_abs, mul_pow, sq_abs, fields_norm, Finset.sum_mul]
-  have hd : ‖derivativeProjection z‖ ^ 2 =
-      (∑ i ∈ s, c i ^ 2) * ‖derivative_memLp.toLp (fderiv ℝ field)‖ ^ 2 := by
-    simp only [z, map_sum, map_smul, hderivative_projection]
-    rw [lp_norm_sq_sum derivatives hderivatives]
-    simp only [norm_smul, Real.norm_eq_abs, mul_pow, sq_abs, derivatives_norm, Finset.sum_mul]
-  change (max ‖fieldProjection z‖ ‖derivativeProjection z‖) ^ 2 ≤ _
-  rw [mul_add]
-  rcases le_total ‖fieldProjection z‖ ‖derivativeProjection z‖ with h | h
-  · rw [max_eq_right h, hd]
-    exact le_add_of_nonneg_left (by positivity)
-  · rw [max_eq_left h, hf]
-    exact le_add_of_nonneg_right (by positivity)
+lemma norm_translate {W : Type*} [NormedAddCommGroup W] {h : E2 → W} (hh : MemLp h 2 mu0)
+    (a : E2) : ‖(memLp_translate hh a).toLp _‖ = ‖hh.toLp h‖ := by
+  rw [Lp.norm_toLp, Lp.norm_toLp]
+  congr 1
+  exact eLpNorm_comp_measurePreserving hh.1 (mp_sub a)
 
-private lemma weakly_null_of_sum_bound {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
-    (v : ℕ → X) {C : ℝ} (hC : 0 ≤ C)
-    (hv : ∀ (s : Finset ℕ) (c : ℕ → ℝ),
-      ‖∑ i ∈ s, c i • v i‖ ^ 2 ≤ (∑ i ∈ s, c i ^ 2) * C)
-    (ℓ : X →L[ℝ] ℝ) : Tendsto (fun m => ℓ (v m)) atTop (𝓝 (ℓ 0)) := by
-  obtain ⟨M, _, hM⟩ := ℓ.bound
-  let c (m : ℕ) := ℓ (v m)
-  have hsum : Summable (fun i => c i ^ 2) := by
-    refine summable_of_sum_le (c := M ^ 2 * C) (fun i => sq_nonneg (c i)) (fun s => ?_)
-    let A := ∑ i ∈ s, c i ^ 2
-    have hA : 0 ≤ A := Finset.sum_nonneg (fun i _ => sq_nonneg (c i))
-    change A ≤ M ^ 2 * C
-    by_cases hpos : 0 < A
-    · let z := ∑ i ∈ s, c i • v i
-      have hz : ℓ z = A := by
-        simp only [z, A, map_sum, map_smul, smul_eq_mul, pow_two, c]
-      have hbound := hM z
-      rw [hz, Real.norm_eq_abs, abs_of_nonneg hA] at hbound
-      have hgraph : ‖z‖ ^ 2 ≤ A * C := hv s c
-      refine le_of_mul_le_mul_right ?_ hpos
-      calc
-        A * A = A ^ 2 := (pow_two A).symm
-        _ ≤ (M * ‖z‖) ^ 2 := pow_le_pow_left₀ hA hbound 2
-        _ = M ^ 2 * ‖z‖ ^ 2 := mul_pow _ _ _
-        _ ≤ M ^ 2 * (A * C) := mul_le_mul_of_nonneg_left hgraph (sq_nonneg M)
-        _ = M ^ 2 * C * A := by ring
-    · exact (le_of_not_gt hpos).trans (mul_nonneg (sq_nonneg _) hC)
-  rw [map_zero]
-  apply tendsto_zero_iff_norm_tendsto_zero.mpr
-  have h := (Real.continuous_sqrt.tendsto 0).comp hsum.tendsto_atTop_zero
-  simpa only [Function.comp_def, Real.sqrt_zero, Real.sqrt_sq_eq_abs, Real.norm_eq_abs, c]
-    using h
+lemma translate_bound {W : Type*} [NormedAddCommGroup W] [NormedSpace ℝ W] {h : E2 → W}
+    (hh : MemLp h 2 mu0) (hs : ∀ x, h x ≠ 0 → ‖x‖ ≤ 1) (S : Finset ℕ) (c : ℕ → ℝ) :
+    ‖∑ i ∈ S, c i • (memLp_translate hh (ctr i)).toLp _‖ ^ 2 ≤
+      ‖hh.toLp h‖ ^ 2 * ∑ i ∈ S, c i ^ 2 :=
+  L2_disjoint_sum (fun i x => h (x - ctr i)) (fun i => memLp_translate hh (ctr i))
+    (fun i j hij x => disj_translate h hs i j hij x) _
+    (fun i => by rw [norm_translate hh (ctr i)]) S c
 
-private lemma graph_weakly_null (ℓ : V domain →L[ℝ] ℝ) :
-    Tendsto (fun m => ℓ (graphSequence m)) atTop (𝓝 (ℓ 0)) :=
-  @weakly_null_of_sum_bound (V domain) _ (Submodule.normedSpace (V domain))
-    graphSequence _ (by positivity) graph_sum_norm_sq_le ℓ
+lemma phi_hcs : HasCompactSupport phi := by
+  refine HasCompactSupport.intro (isCompact_closedBall (0 : E2) 1) fun x hx => ?_
+  by_contra hne
+  exact hx (by simpa using phi_supp x hne)
 
-end SolenoidalCounterexample
+lemma phi_memLp : MemLp phi 2 mu0 :=
+  phi_contDiff.continuous.memLp_of_hasCompactSupport phi_hcs
 
-open SolenoidalCounterexample in
+lemma dphi_memLp : MemLp (fderiv ℝ phi) 2 mu0 :=
+  (phi_contDiff.continuous_fderiv (by simp)).memLp_of_hasCompactSupport
+    (phi_hcs.fderiv (𝕜 := ℝ))
+
+lemma dphi_supp (x : E2) (hx : fderiv ℝ phi x ≠ 0) : ‖x‖ ≤ 1 := by
+  have h1 : x ∈ tsupport phi := support_fderiv_subset ℝ hx
+  have h2 : tsupport phi ⊆ Metric.closedBall (0 : E2) 1 :=
+    closure_minimal (fun y hy => by simpa using phi_supp y hy) Metric.isClosed_closedBall
+  simpa using h2 h1
+
+lemma isTestField_translate (a : E2) :
+    OMA.S_mo_242028.IsTestField (Set.univ : Set E2) (fun x => phi (x - a)) := by
+  have hc : ContDiff ℝ (↑(⊤ : ENat) : WithTop ENat) (fun x : E2 => x - a) :=
+    contDiff_id.sub contDiff_const
+  refine ⟨phi_contDiff.comp hc, ?_, Set.subset_univ _, fun x => ?_⟩
+  · refine HasCompactSupport.intro (isCompact_closedBall a 1) fun x hx => ?_
+    by_contra hne
+    exact hx (by simpa [dist_eq_norm] using phi_supp _ hne)
+  · rw [fderiv_comp_sub]
+    exact phi_div _
+
+noncomputable def F (m : ℕ) : OMA.S_mo_242028.FieldL2 (Set.univ : Set E2) :=
+  (memLp_translate phi_memLp (ctr m)).toLp _
+
+noncomputable def G (m : ℕ) : OMA.S_mo_242028.DerivativeL2 (Set.univ : Set E2) :=
+  (memLp_translate dphi_memLp (ctr m)).toLp _
+
+lemma FG_mem (m : ℕ) : (F m, G m) ∈ OMA.S_mo_242028.testGraphs (Set.univ : Set E2) := by
+  refine ⟨fun x => phi (x - ctr m), isTestField_translate _,
+    MemLp.coeFn_toLp (memLp_translate phi_memLp (ctr m)), ?_⟩
+  refine (MemLp.coeFn_toLp (memLp_translate dphi_memLp (ctr m))).trans
+    (Filter.EventuallyEq.of_eq ?_)
+  funext x
+  exact (fderiv_comp_sub (ctr m)).symm
+
+lemma F_mem_H (m : ℕ) : F m ∈ OMA.S_mo_242028.H (Set.univ : Set E2) :=
+  Submodule.le_topologicalClosure _ (Submodule.subset_span ⟨(F m, G m), FG_mem m, rfl⟩)
+
+noncomputable def p (m : ℕ) :
+    OMA.S_mo_242028.H (Set.univ : Set E2) × OMA.S_mo_242028.DerivativeL2 (Set.univ : Set E2) :=
+  (⟨F m, F_mem_H m⟩, G m)
+
+lemma p_mem_V (m : ℕ) : p m ∈ OMA.S_mo_242028.V (Set.univ : Set E2) :=
+  Submodule.le_topologicalClosure _ (Submodule.subset_span (FG_mem m))
+
+noncomputable def u (m : ℕ) : OMA.S_mo_242028.V (Set.univ : Set E2) := ⟨p m, p_mem_V m⟩
+
+lemma norm_sum_u (S : Finset ℕ) (c : ℕ → ℝ) :
+    ‖∑ i ∈ S, c i • u i‖ = max ‖∑ i ∈ S, c i • F i‖ ‖∑ i ∈ S, c i • G i‖ := by
+  have h1 : ((∑ i ∈ S, c i • u i : OMA.S_mo_242028.V (Set.univ : Set E2)) :
+      OMA.S_mo_242028.H (Set.univ : Set E2) × OMA.S_mo_242028.DerivativeL2 (Set.univ : Set E2))
+      = ∑ i ∈ S, c i • p i := by
+    simp [u]
+  have h2 : (((∑ i ∈ S, c i • p i).1 : OMA.S_mo_242028.H (Set.univ : Set E2)) :
+      OMA.S_mo_242028.FieldL2 (Set.univ : Set E2)) = ∑ i ∈ S, c i • F i := by
+    simp [p, Prod.fst_sum]
+  have h3 : (∑ i ∈ S, c i • p i).2 = ∑ i ∈ S, c i • G i := by
+    simp [p, Prod.snd_sum]
+  rw [Submodule.coe_norm, h1, Prod.norm_def, Submodule.coe_norm, h2, h3]
+
+/-- the constant in the square-function estimate -/
+noncomputable def Cst : ℝ := max (‖phi_memLp.toLp phi‖ ^ 2) (‖dphi_memLp.toLp (fderiv ℝ phi)‖ ^ 2)
+
+lemma Cst_nonneg : 0 ≤ Cst := le_max_of_le_left (sq_nonneg _)
+
+lemma u_bound (S : Finset ℕ) (c : ℕ → ℝ) :
+    ‖∑ i ∈ S, c i • u i‖ ^ 2 ≤ Cst * ∑ i ∈ S, c i ^ 2 := by
+  have hs : 0 ≤ ∑ i ∈ S, c i ^ 2 := Finset.sum_nonneg fun i _ => sq_nonneg _
+  rw [norm_sum_u]
+  rcases max_choice ‖∑ i ∈ S, c i • F i‖ ‖∑ i ∈ S, c i • G i‖ with h | h
+  · rw [h]
+    exact (translate_bound phi_memLp phi_supp S c).trans
+      (mul_le_mul_of_nonneg_right (le_max_left _ _) hs)
+  · rw [h]
+    exact (translate_bound dphi_memLp dphi_supp S c).trans
+      (mul_le_mul_of_nonneg_right (le_max_right _ _) hs)
+
+set_option maxHeartbeats 800000 in
+lemma u_weak (ℓ : OMA.S_mo_242028.V (Set.univ : Set E2) →L[ℝ] ℝ) :
+    Tendsto (fun m => ℓ (u m)) atTop (𝓝 (ℓ 0)) := by
+  have h := @weak_null (OMA.S_mo_242028.V (Set.univ : Set E2)) (Submodule.normedAddCommGroup _)
+    (Submodule.normedSpace _) u Cst Cst_nonneg u_bound ℓ
+  exact (congrArg (fun y => Tendsto (fun m => ℓ (u m)) atTop (𝓝 y)) ℓ.map_zero).mpr h
+
+lemma phi_norm_pos : 0 < ‖phi_memLp.toLp phi‖ := by
+  rw [norm_pos_iff]
+  intro h0
+  have h1 : phi =ᵐ[mu0] 0 := by
+    have := MemLp.coeFn_toLp phi_memLp
+    rw [h0] at this
+    exact this.symm.trans (Lp.coeFn_zero _ _ _)
+  have h2 : phi = 0 := by
+    have h : mu0 = (volume : Measure E2) := Measure.restrict_univ
+    rw [h] at h1
+    exact (phi_contDiff.continuous.ae_eq_iff_eq volume continuous_zero).mp h1
+  have h3 := congrFun h2 ((1 / 2 : ℝ) • EuclideanSpace.single (0 : Fin 2) (1 : ℝ))
+  have h4 := congrArg (fun v : E2 => v 1) h3
+  simp [phi, J] at h4
+  have h5 : ‖(2⁻¹ : ℝ) • (EuclideanSpace.single (0 : Fin 2) (1 : ℝ) : E2)‖ = 2⁻¹ := by
+    rw [norm_smul]
+    simp
+  rw [h5] at h4
+  norm_num at h4
+
+end OMA.P242028
+
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_242028.main) := by
-  intro h
-  obtain ⟨s, _, hs⟩ := h 2 domain 2 isOpen_univ le_rfl (by simp [HasContDiffFrontier])
-    graphSequence 0 graph_weakly_null
-  change Tendsto (fun m => (graphSequence (s m)).1.1) atTop (𝓝 (0 : H domain)) at hs
-  have hn := (continuous_norm.tendsto (0 : H domain)).comp hs
-  change Tendsto (fun m => ‖fields (s m)‖) atTop (𝓝 ‖(0 : H domain)‖) at hn
-  simp only [norm_zero, fields_norm] at hn
-  exact field_norm_pos.ne' (tendsto_nhds_unique tendsto_const_nhds hn)
+  intro hmain
+  have hfr : OMA.S_mo_242028.HasContDiffFrontier (Set.univ : Set (OMA.S_mo_242028.E 2)) 2 := by
+    intro x hx
+    simp at hx
+  obtain ⟨s, hs, hlim⟩ := hmain 2 Set.univ 2 isOpen_univ le_rfl hfr OMA.P242028.u 0
+    OMA.P242028.u_weak
+  have hn := hlim.norm
+  have hconst : ∀ m, ‖(OMA.P242028.u (s m)).1.1‖ =
+      ‖OMA.P242028.phi_memLp.toLp OMA.P242028.phi‖ := fun m =>
+    OMA.P242028.norm_translate OMA.P242028.phi_memLp _
+  simp only [hconst] at hn
+  have h0 : ‖((0 : OMA.S_mo_242028.V (Set.univ : Set (OMA.S_mo_242028.E 2))).1.1 :
+      OMA.S_mo_242028.H (Set.univ : Set (OMA.S_mo_242028.E 2)))‖ = 0 := by
+    simp
+  rw [h0] at hn
+  have := tendsto_nhds_unique hn tendsto_const_nhds
+  exact absurd this.symm (ne_of_gt OMA.P242028.phi_norm_pos)

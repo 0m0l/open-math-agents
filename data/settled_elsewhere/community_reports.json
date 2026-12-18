@@ -8865,6 +8865,17 @@
     "jswiergo",
     "wardethan2000-eng"
    ]
+  },
+  "arxiv-2005.01272": {
+   "reason": "Community review (issue 228740): `statements/arxiv-2005.01272.lean` states the finite congruences and relations in Conjecture 4.1 of Song Heng Chan, Renrong Mao and Robert Osburn, arXiv:2005.01272 (the header had named Lovejoy and Osburn). The file includes (4.5)–(4.8), (4.10), (4.12) and (4.15)–(4.16), and the equalities (4.9), (4.11) and (4.14). Shane Chern, Weighted partition rank and crank moments. III (Int. J. Number Theory), proves a list of Andrews–Beck congruences modulo 5, 7, 11 and 13 and includes the Chan–Mao–Osburn conjectures of that kind. Jin, Liu and Xia, arXiv:2203.09826, prove the remaining Chan–Mao–Osburn conjectures: (4.9) and (4.11) are their (1.6) and (1.7), and (4.14) is the coefficient form of their (4.7) together with Mao's generating function, their (4.4). The q-series identities (4.3), (4.4) and (4.13) are not part of this statement.",
+   "source": "https://arxiv.org/abs/2203.09826",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/228740",
+   "date": "2026-12-15",
+   "reporter": "journeyseeker29-dotcom",
+   "confirmed_by": [
+    "jswiergo",
+    "NikolaACTesla"
+   ]
   }
  }
 }
