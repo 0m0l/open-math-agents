@@ -1,6 +1,5 @@
 import OMAReductions.R_Erdos101_erdos_101_R22_H2_R2_H2_R1
 import Mathlib
-namespace OMAProof96704H1
 open EuclideanGeometry
 open scoped Classical
 lemma r2_ext {p q : ℝ²} (h0 : p 0 = q 0) (h1 : p 1 = q 1) : p = q := by
@@ -41,7 +40,7 @@ lemma line_collinear (u v : ℝ²) : Collinear ℝ (line[ℝ, u, v] : Set ℝ²)
   obtain ⟨r, hr⟩ := mem_affineSpan_pair_iff_exists_lineMap_eq.mp hx
   exact ⟨r, by rw [← hr, AffineMap.lineMap_apply]⟩
 
-theorem main : OMA.R_Erdos101_erdos_101_R22_H2_R2_H2_R1.H1 := by
+theorem OMA.solution : OMA.R_Erdos101_erdos_101_R22_H2_R2_H2_R1.H1 := by
   intro S
   constructor
   · intro hS G hG h5 hall
@@ -60,7 +59,3 @@ theorem main : OMA.R_Erdos101_erdos_101_R22_H2_R2_H2_R1.H1 := by
     by_cases hab : a = b
     · subst hab; ring
     · exact (mem_line_iff hab).mp (hcol.mem_affineSpan_of_mem_of_ne ha hb hc hab)
-
-end OMAProof96704H1
-
-theorem OMA.solution : OMA.R_Erdos101_erdos_101_R22_H2_R2_H2_R1.H1 := OMAProof96704H1.main
