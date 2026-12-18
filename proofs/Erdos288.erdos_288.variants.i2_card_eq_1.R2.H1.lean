@@ -1,269 +1,215 @@
 import OMAReductions.R_Erdos288_erdos_288_variants_i2_card_eq_1_R2
-import Mathlib
 
-open scoped BigOperators
-
-/-! The two-adic interval and split-sum lemmas are adapted from the merged
-Erdős 288 R6 reduction by @MBimrose. -/
-namespace Dec02E288Short
 open Finset
 
-private lemma padicValNat_den_of_val {p : ℕ} [hp : Fact p.Prime] (q : ℚ) (k : ℕ)
-    (hq : padicValRat p q = -(k : ℤ)) : padicValNat p q.den = k := by
-  have hdef : padicValRat p q = padicValInt p q.num - padicValNat p q.den := rfl
-  rw [hdef] at hq
-  have hnum : padicValInt p q.num = 0 := by
-    by_contra hne
-    have h1 : 0 < padicValInt p q.num := Nat.pos_of_ne_zero hne
-    have hden : 0 < padicValNat p q.den := by omega
-    have hd1 : p ∣ q.num.natAbs := dvd_of_one_le_padicValNat (p := p) (n := q.num.natAbs) h1
-    have hd2 : p ∣ q.den := dvd_of_one_le_padicValNat hden
-    have hcop := q.reduced
-    have : p ∣ Nat.gcd q.num.natAbs q.den := Nat.dvd_gcd hd1 hd2
-    rw [hcop] at this
-    exact hp.out.one_lt.ne' (Nat.dvd_one.mp this)
-  rw [hnum] at hq
-  omega
+namespace OMA.Erdos288I2R2H1
 
-private lemma two_adic_decomp (y : ℕ) (hy : y ≠ 0) :
-    ∃ m, y = 2 ^ padicValNat 2 y * m ∧ ¬ 2 ∣ m := by
-  have : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
-  obtain ⟨m, hm⟩ := (pow_padicValNat_dvd : 2 ^ padicValNat 2 y ∣ y)
-  refine ⟨m, hm, ?_⟩
-  rintro ⟨r, rfl⟩
-  apply pow_succ_padicValNat_not_dvd (p := 2) hy
-  exact ⟨r, by conv_lhs => rw [hm]
-               ring⟩
+theorem padic_inv_nat (n : ℕ) : padicValRat 2 ((n : ℚ)⁻¹) = -(padicValNat 2 n : ℤ) := by
+  rw [padicValRat.inv, padicValRat.of_nat]
 
-private lemma two_adic_max_unique (c d y z : ℕ) (hc : 1 ≤ c) (hy : y ∈ Finset.Icc c d)
-    (hz : z ∈ Finset.Icc c d) (hyz : padicValNat 2 y = padicValNat 2 z)
-    (hmax : ∀ w ∈ Finset.Icc c d, padicValNat 2 w ≤ padicValNat 2 y) : y = z := by
-  have : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
-  rw [Finset.mem_Icc] at hy hz
-  have hy0 : y ≠ 0 := by omega
-  have hz0 : z ≠ 0 := by omega
-  obtain ⟨m, hm, hmo⟩ := two_adic_decomp y hy0
-  obtain ⟨n, hn, hno⟩ := two_adic_decomp z hz0
-  set k := padicValNat 2 y with hk
-  rw [← hyz] at hn
-  have hpos : 0 < 2 ^ k := by positivity
-  have key : ∀ m n : ℕ, ¬ 2 ∣ m → ¬ 2 ∣ n → m < n → c ≤ 2 ^ k * m → 2 ^ k * n ≤ d → False := by
-    intro m n hmo hno hlt h1 h2
-    have he : 2 ∣ m + 1 := by omega
-    obtain ⟨r, hr⟩ := he
-    set w := 2 ^ k * (m + 1) with hw
-    have hwmem : w ∈ Finset.Icc c d := by
-      rw [Finset.mem_Icc]
-      constructor
-      · have : 2 ^ k * m ≤ 2 ^ k * (m + 1) := Nat.mul_le_mul_left _ (by omega)
-        omega
-      · have : 2 ^ k * (m + 1) ≤ 2 ^ k * n := Nat.mul_le_mul_left _ (by omega)
-        omega
-    have hw0 : w ≠ 0 := by positivity
-    have hdvd : 2 ^ (k + 1) ∣ w := ⟨r, by rw [hw, hr, pow_succ]; ring⟩
-    have := (padicValNat_dvd_iff_le hw0).mp hdvd
-    have := hmax w hwmem
+theorem val_sum_gt (k : ℕ) (S : Finset ℕ) (hS : S.Nonempty)
+    (h : ∀ n ∈ S, 0 < n ∧ padicValNat 2 n < k) :
+    -(k : ℤ) < padicValRat 2 (∑ n ∈ S, (n : ℚ)⁻¹) := by
+  induction hS using Finset.Nonempty.cons_induction with
+  | singleton a =>
+    rw [sum_singleton, padic_inv_nat]
+    have := (h a (mem_singleton_self a)).2
     omega
-  have hmn : m = n := by
-    rcases lt_trichotomy m n with h | h | h
-    · exact (key m n hmo hno h (hm ▸ hy.1) (hn ▸ hz.2)).elim
-    · exact h
-    · exact (key n m hno hmo h (hn ▸ hz.1) (hm ▸ hy.2)).elim
-  rw [hm, hn, hmn]
-
-private theorem two_adic_den_interval : ∀ c d : ℕ, 1 ≤ c → c ≤ d → ∃ y ∈ Finset.Icc c d,
-    padicValNat 2 (∑ x ∈ Finset.Icc c d, ((x : ℚ))⁻¹).den = padicValNat 2 y ∧
-      ∀ z ∈ Finset.Icc c d, padicValNat 2 z ≤ padicValNat 2 y := by
-  intro c d hc hcd
-  have : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
-  have hne : (Finset.Icc c d).Nonempty := ⟨c, Finset.mem_Icc.mpr ⟨le_rfl, hcd⟩⟩
-  obtain ⟨y, hy, hmax⟩ := Finset.exists_max_image (Finset.Icc c d) (padicValNat 2) hne
-  refine ⟨y, hy, ?_, hmax⟩
-  set k := padicValNat 2 y with hk
-  have hy1 : 1 ≤ y := le_trans hc (Finset.mem_Icc.mp hy).1
-  set T := (Finset.Icc c d).erase y with hT
-  have hsplit : (∑ x ∈ Finset.Icc c d, ((x : ℚ))⁻¹)
-      = ((y : ℕ) : ℚ)⁻¹ + ∑ x ∈ T, ((x : ℚ))⁻¹ := by
-    rw [← Finset.add_sum_erase _ _ hy]
-  let F : ℕ → ℚ := fun i => ((max i 1 : ℕ) : ℚ)⁻¹
-  have hFT : ∑ x ∈ T, ((x : ℚ))⁻¹ = ∑ x ∈ T, F x := by
-    apply Finset.sum_congr rfl
-    intro x hx
-    have hx1 : 1 ≤ x := le_trans hc (Finset.mem_Icc.mp (Finset.mem_of_mem_erase hx)).1
-    simp only [F, max_eq_left hx1]
-  have hFy : F y = ((y : ℕ) : ℚ)⁻¹ := by simp only [F, max_eq_left hy1]
-  have hvy : padicValRat 2 (((y : ℕ) : ℚ)⁻¹) = -(k : ℤ) := by
-    rw [padicValRat.inv, padicValRat.of_nat]
-  have hFpos : ∀ i, 0 < F i := by
-    intro i
-    have : 1 ≤ max i 1 := le_max_right _ _
-    simp only [F]; positivity
-  have hypos : (0 : ℚ) < ((y : ℕ) : ℚ)⁻¹ := by
-    have : (0 : ℚ) < (y : ℚ) := by exact_mod_cast hy1
-    positivity
-  have hv : padicValRat 2 (∑ x ∈ Finset.Icc c d, ((x : ℚ))⁻¹) = -(k : ℤ) := by
-    rcases T.eq_empty_or_nonempty with hTe | hTne
-    · rw [hsplit, hTe, Finset.sum_empty, add_zero, hvy]
-    have hlt : padicValRat 2 (F y) < padicValRat 2 (∑ i ∈ T, F i) := by
-      apply padicValRat.lt_sum_of_lt hTne _ hFpos
-      intro i hi
-      have hiI := Finset.mem_erase.mp hi
-      have hi1 : 1 ≤ i := le_trans hc (Finset.mem_Icc.mp hiI.2).1
-      have hFi : F i = ((i : ℕ) : ℚ)⁻¹ := by simp only [F, max_eq_left hi1]
-      rw [hFy, hFi, hvy, padicValRat.inv, padicValRat.of_nat]
-      have hle := hmax i hiI.2
-      have hneq : padicValNat 2 i ≠ k := by
-        intro heq
-        exact hiI.1 (two_adic_max_unique c d y i hc hy hiI.2 heq.symm hmax).symm
-      have : padicValNat 2 i < k := lt_of_le_of_ne hle hneq
+  | cons a s ha hs ih =>
+    rw [sum_cons]
+    have hpos : ∀ n ∈ s, (0 : ℚ) < (n : ℚ)⁻¹ := fun n hn => by
+      have := (h n (mem_cons_of_mem hn)).1
+      positivity
+    have ha0 := (h a (mem_cons_self a s)).1
+    have hne : (a : ℚ)⁻¹ + ∑ n ∈ s, (n : ℚ)⁻¹ ≠ 0 := by
+      have h1 : (0 : ℚ) < (a : ℚ)⁻¹ := by positivity
+      have h2 : (0 : ℚ) < ∑ n ∈ s, (n : ℚ)⁻¹ := sum_pos hpos hs
+      linarith
+    have hq : padicValRat 2 (((2 : ℕ) : ℚ) ^ k)⁻¹ = -(k : ℤ) := padicValRat.self_pow_inv k
+    rw [← hq]
+    apply padicValRat.lt_add_of_lt hne
+    · rw [hq, padic_inv_nat]
+      have := (h a (mem_cons_self a s)).2
       omega
-    have hTpos : 0 < ∑ i ∈ T, F i := Finset.sum_pos (fun i _ => hFpos i) hTne
-    rw [hsplit, hFT, ← hvy]
-    apply padicValRat.add_eq_of_lt (by positivity) hypos.ne' hTpos.ne'
-    rw [← hFy]; exact hlt
-  exact padicValNat_den_of_val _ k hv
+    · rw [hq]
+      exact ih (fun n hn => h n (mem_cons_of_mem hn))
 
+theorem two_mul_in_interval (a b k x y : ℕ) (hx : x ∈ Icc a b) (hy : y ∈ Icc a b) (hxy : x < y)
+    (hkx : 2 ^ k ∣ x) (hky : 2 ^ k ∣ y) : ∃ c ∈ Icc a b, 2 ^ (k + 1) ∣ c := by
+  obtain ⟨u, rfl⟩ := hkx
+  obtain ⟨w, rfl⟩ := hky
+  rw [mem_Icc] at hx hy
+  have huw : u < w := Nat.lt_of_mul_lt_mul_left hxy
+  rcases Nat.even_or_odd u with ⟨t, ht⟩ | ⟨t, ht⟩
+  · refine ⟨2 ^ k * u, mem_Icc.2 hx, ⟨t, ?_⟩⟩
+    rw [ht, pow_succ]
+    ring
+  · refine ⟨2 ^ k * (u + 1), mem_Icc.2 ⟨?_, ?_⟩, ⟨t + 1, ?_⟩⟩
+    · exact le_trans hx.1 (Nat.mul_le_mul_left _ (Nat.le_succ u))
+    · exact le_trans (Nat.mul_le_mul_left _ huw) hy.2
+    · rw [ht, pow_succ]
+      ring
 
-private theorem two_pow_log_dvd_den : ∀ c d : ℕ, 1 ≤ c → c ≤ d →
-    2 ^ (Nat.log 2 (d - c + 1)) ∣ (∑ x ∈ Finset.Icc c d, ((x : ℚ))⁻¹).den := by
-  intro c d hc hcd
-  have : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
-  set k := Nat.log 2 (d - c + 1) with hk
-  have hpk : 2 ^ k ≤ d - c + 1 := Nat.pow_log_le_self 2 (by omega)
-  have hpos : 0 < 2 ^ k := by positivity
-  set m := 2 ^ k * (d / 2 ^ k) with hm
-  have hm1 : m ≤ d := Nat.mul_div_le d (2 ^ k)
-  have hm2 : d < m + 2 ^ k := by
-    have := Nat.lt_mul_div_succ d hpos
-    rw [hm]; nlinarith
-  have hmem : m ∈ Finset.Icc c d := Finset.mem_Icc.mpr ⟨by omega, hm1⟩
-  have hm0 : m ≠ 0 := by omega
-  obtain ⟨y, hy, hv, hmax⟩ := two_adic_den_interval c d hc hcd
-  have h1 : k ≤ padicValNat 2 m := (padicValNat_dvd_iff_le hm0).mp ⟨d / 2 ^ k, rfl⟩
-  have h2 := hmax m hmem
-  have hD0 : (∑ x ∈ Finset.Icc c d, ((x : ℚ))⁻¹).den ≠ 0 :=
-    (∑ x ∈ Finset.Icc c d, ((x : ℚ))⁻¹).den_nz
-  exact (padicValNat_dvd_iff_le hD0).mpr (by omega)
+theorem f_succ_le (a : ℕ) (ha : 1 ≤ a) :
+    ∑ n ∈ Ico (a + 1) (2 * (a + 1)), (n : ℚ)⁻¹ ≤ ∑ n ∈ Ico a (2 * a), (n : ℚ)⁻¹ := by
+  have e1 : ∑ n ∈ Ico a (2 * a), (n : ℚ)⁻¹ =
+      (a : ℚ)⁻¹ + ∑ n ∈ Ico (a + 1) (2 * a), (n : ℚ)⁻¹ :=
+    sum_eq_sum_Ico_succ_bot (by omega) _
+  have e2 : ∑ n ∈ Ico (a + 1) (2 * (a + 1)), (n : ℚ)⁻¹ =
+      ∑ n ∈ Ico (a + 1) (2 * a), (n : ℚ)⁻¹ + ((2 * a : ℕ) : ℚ)⁻¹ + ((2 * a + 1 : ℕ) : ℚ)⁻¹ := by
+    rw [show 2 * (a + 1) = (2 * a + 1) + 1 by ring, sum_Ico_succ_top (by omega),
+      sum_Ico_succ_top (by omega)]
+  rw [e1, e2]
+  have ha' : (1 : ℚ) ≤ a := by exact_mod_cast ha
+  have h3 : ((2 * a + 1 : ℕ) : ℚ)⁻¹ ≤ ((2 * a : ℕ) : ℚ)⁻¹ := by
+    apply inv_anti₀
+    · push_cast; linarith
+    · push_cast; linarith
+  have h4 : ((2 * a : ℕ) : ℚ)⁻¹ = (a : ℚ)⁻¹ / 2 := by
+    push_cast
+    rw [mul_inv, div_eq_mul_inv]
+    ring
+  rw [h4] at h3 ⊢
+  linarith
 
-private lemma pnat_Icc_sum_eq_H (u v : ℕ+) :
-    (∑ x ∈ Set.Icc u v, ((x : ℚ))⁻¹) = ∑ x ∈ Finset.Icc (u : ℕ) (v : ℕ), ((x : ℚ))⁻¹ := by
-  rw [Set.toFinset_Icc]
-  rw [← PNat.map_subtype_embedding_Icc]
-  exact (Finset.sum_map (Finset.Icc u v) (Function.Embedding.subtype _)
-    (fun x : ℕ => ((x : ℚ))⁻¹)).symm
+theorem f_lt (a : ℕ) (ha : 5 ≤ a) : ∑ n ∈ Ico a (2 * a), (n : ℚ)⁻¹ < 3 / 4 := by
+  induction a, ha using Nat.le_induction with
+  | base =>
+    simp only [show 2 * 5 = 10 by rfl]
+    rw [sum_Ico_eq_sum_range]
+    norm_num [sum_range_succ]
+  | succ n hn ih =>
+    exact lt_of_le_of_lt (f_succ_le n (by omega)) ih
 
-private lemma H_pos (a b : ℕ) (ha : 1 ≤ a) (hab : a ≤ b) :
-    0 < (∑ x ∈ Icc a b, ((x : ℚ))⁻¹) := by
-  have hne : (Finset.Icc a b).Nonempty := Finset.nonempty_Icc.mpr hab
-  exact Finset.sum_pos (fun x hx => by
-    have hx1 : 1 ≤ x := le_trans ha (Finset.mem_Icc.mp hx).1
-    have : (0:ℚ) < (x : ℚ) := by exact_mod_cast hx1
-    positivity) hne
-
-private lemma Ico_sum_le (lo hi : ℕ) (hlo : 1 ≤ lo) :
-    ∑ x ∈ Ico lo hi, ((x : ℚ))⁻¹ ≤ ((hi - lo : ℕ) : ℚ) / (lo : ℚ) := by
-  have hlo0 : (0:ℚ) < (lo : ℚ) := by exact_mod_cast hlo
-  have hterm : ∀ x ∈ Ico lo hi, ((x : ℚ))⁻¹ ≤ ((lo : ℚ))⁻¹ := by
-    intro x hx
-    have hx1 : lo ≤ x := (mem_Ico.mp hx).1
-    exact inv_anti₀ hlo0 (by exact_mod_cast hx1)
-  calc ∑ x ∈ Ico lo hi, ((x : ℚ))⁻¹ ≤ ∑ _x ∈ Ico lo hi, ((lo : ℚ))⁻¹ := sum_le_sum hterm
-    _ = ((hi - lo : ℕ) : ℚ) / (lo : ℚ) := by
-      rw [sum_const, nsmul_eq_mul, Nat.card_Ico, div_eq_mul_inv]
-
-private lemma H_le_card_div (a b : ℕ) (ha : 1 ≤ a) :
-    (∑ x ∈ Icc a b, ((x : ℚ))⁻¹) ≤ ((b + 1 - a : ℕ) : ℚ) / (a : ℚ) := by
-  have e : Icc a b = Ico a (b + 1) := by
-    ext x; simp only [mem_Icc, mem_Ico]; omega
-  rw [e]; exact Ico_sum_le a (b + 1) ha
-
-private lemma lower_le (a b : ℕ) (ha : 8 ≤ a) (hb : b < 2 * a) :
-    (∑ x ∈ Icc a b, ((x : ℚ))⁻¹) ≤ 11 / 12 := by
-  set m := a / 2 with hm
-  have hm4 : 4 ≤ m := by omega
-  have hma : 2 * m ≤ a := by omega
-  have hma' : a ≤ 2 * m + 1 := by omega
-  have ha0 : (0:ℚ) < a := by exact_mod_cast (show 0 < a by omega)
-  have hA : (2 * m : ℚ) ≤ a := by exact_mod_cast hma
-  have hA' : (a : ℚ) ≤ 2 * m + 1 := by exact_mod_cast hma'
-  have hM : (4 : ℚ) ≤ m := by exact_mod_cast hm4
-  have e : Icc a b = Ico a (b + 1) := by
-    ext x; simp only [mem_Icc, mem_Ico]; omega
-  rw [e]
-  rcases le_or_gt (b + 1) (a + m) with h | h
-  · refine (Ico_sum_le a (b + 1) (by omega)).trans ?_
-    rw [div_le_iff₀ ha0]
-    have : ((b + 1 - a : ℕ) : ℚ) ≤ m := by exact_mod_cast (show b + 1 - a ≤ m by omega)
+theorem core (a b d : ℕ) (ha : 0 < a) (hab : a < b) (hb : b < 2 * a) (hd : 0 < d)
+    (h : ∑ n ∈ Icc a b, (n : ℚ)⁻¹ + (d : ℚ)⁻¹ = 1) : a ≤ 6 := by
+  obtain ⟨M, hM, hmax⟩ := exists_max_image (Icc a b) (padicValNat 2)
+    ⟨a, mem_Icc.2 ⟨le_rfl, hab.le⟩⟩
+  set k := padicValNat 2 M with hk
+  have hpos : ∀ n ∈ Icc a b, 0 < n := fun n hn => lt_of_lt_of_le ha (mem_Icc.1 hn).1
+  have hnoc : ∀ c ∈ Icc a b, ¬ 2 ^ (k + 1) ∣ c := by
+    intro c hc hdvd
+    have hc0 : c ≠ 0 := (hpos c hc).ne'
+    have h1 := (padicValNat_dvd_iff_le hc0).1 hdvd
+    have h2 := hmax c hc
+    omega
+  have huniq : ∀ n ∈ Icc a b, n ≠ M → padicValNat 2 n < k := by
+    intro n hn hnM
+    by_contra hge
+    have hge : k ≤ padicValNat 2 n := not_lt.1 hge
+    have hdn : 2 ^ k ∣ n := (padicValNat_dvd_iff_le (hpos n hn).ne').2 hge
+    have hdM : 2 ^ k ∣ M := pow_padicValNat_dvd
+    rcases lt_or_gt_of_ne hnM with hlt | hlt
+    · obtain ⟨c, hc, hcd⟩ := two_mul_in_interval a b k n M hn hM hlt hdn hdM
+      exact hnoc c hc hcd
+    · obtain ⟨c, hc, hcd⟩ := two_mul_in_interval a b k M n hM hn hlt hdM hdn
+      exact hnoc c hc hcd
+  have hk1 : 1 ≤ k := by
+    have hmem0 : a ∈ Icc a b := mem_Icc.2 ⟨le_rfl, hab.le⟩
+    have hmem1 : a + 1 ∈ Icc a b := mem_Icc.2 ⟨by omega, by omega⟩
+    rcases Nat.even_or_odd a with ⟨t, ht⟩ | ⟨t, ht⟩
+    · have h2 : 2 ^ 1 ∣ a := ⟨t, by omega⟩
+      have := (padicValNat_dvd_iff_le ha.ne').1 h2
+      have := hmax a hmem0
+      omega
+    · have h2 : 2 ^ 1 ∣ a + 1 := ⟨t + 1, by omega⟩
+      have := (padicValNat_dvd_iff_le (by omega : a + 1 ≠ 0)).1 h2
+      have := hmax (a + 1) hmem1
+      omega
+  have hlen : b + 2 ≤ a + 2 ^ (k + 1) := by
+    by_contra hcon
+    have hcon : a + 2 ^ (k + 1) < b + 2 := not_le.1 hcon
+    set q := 2 ^ (k + 1) with hq
+    have hq0 : 0 < q := by positivity
+    have hmem : q * ((a + q - 1) / q) ∈ Icc a b := by
+      have hdm := Nat.div_add_mod (a + q - 1) q
+      have hml := Nat.mod_lt (a + q - 1) hq0
+      rw [mem_Icc]
+      generalize q * ((a + q - 1) / q) = X at hdm ⊢
+      generalize (a + q - 1) % q = r at hdm hml
+      omega
+    exact hnoc _ hmem (dvd_mul_right _ _)
+  have hrest_ne : ((Icc a b).erase M).Nonempty := by
+    rw [← card_pos, card_erase_of_mem hM, Nat.card_Icc]
+    omega
+  have hrest_val : -(k : ℤ) < padicValRat 2 (∑ n ∈ (Icc a b).erase M, (n : ℚ)⁻¹) :=
+    val_sum_gt k _ hrest_ne (fun n hn => ⟨hpos n (mem_of_mem_erase hn),
+      huniq n (mem_of_mem_erase hn) (ne_of_mem_erase hn)⟩)
+  have hrest_pos : (0 : ℚ) < ∑ n ∈ (Icc a b).erase M, (n : ℚ)⁻¹ :=
+    sum_pos (fun n hn => by have := hpos n (mem_of_mem_erase hn); positivity) hrest_ne
+  have hMinv_pos : (0 : ℚ) < (M : ℚ)⁻¹ := by
+    have := hpos M hM
+    positivity
+  have hs_split : ∑ n ∈ Icc a b, (n : ℚ)⁻¹ =
+      (M : ℚ)⁻¹ + ∑ n ∈ (Icc a b).erase M, (n : ℚ)⁻¹ := (add_sum_erase _ _ hM).symm
+  set s := ∑ n ∈ Icc a b, (n : ℚ)⁻¹ with hs
+  have hs_pos : 0 < s := by rw [hs_split]; linarith
+  have hs_val : padicValRat 2 s = -(k : ℤ) := by
+    rw [hs_split, padicValRat.add_eq_of_lt (by linarith) hMinv_pos.ne' hrest_pos.ne'
+      (by rw [padic_inv_nat]; exact hrest_val), padic_inv_nat]
+  have hd_inv : (d : ℚ)⁻¹ = -s + 1 := by linarith
+  have hd_val : padicValNat 2 d = k := by
+    have hdpos : (0 : ℚ) < (d : ℚ)⁻¹ := by positivity
+    have e := padicValRat.add_eq_of_lt (p := 2) (q := -s) (r := 1)
+      (by rw [← hd_inv]; exact hdpos.ne') (by linarith) one_ne_zero
+      (by rw [padicValRat.neg, hs_val, padicValRat.one]; omega)
+    rw [← hd_inv, padic_inv_nat, padicValRat.neg, hs_val] at e
+    omega
+  have hdk : 2 ^ k ≤ d := by
+    have hdv : 2 ^ padicValNat 2 d ∣ d := pow_padicValNat_dvd
+    rw [hd_val] at hdv
+    exact Nat.le_of_dvd hd hdv
+  by_contra h7
+  have h7 : 7 ≤ a := by omega
+  have hsub : Icc a b ⊆ Ico a (2 * a) := fun n hn => by
+    rw [mem_Icc] at hn
+    rw [mem_Ico]
+    omega
+  have hs_le_f : s ≤ ∑ n ∈ Ico a (2 * a), (n : ℚ)⁻¹ :=
+    sum_le_sum_of_subset_of_nonneg hsub (fun n _ _ => by positivity)
+  have hf := f_lt a (by omega)
+  have hk_eq : k = 1 := by
+    by_contra hk2
+    have h4 : 4 ≤ d := by
+      have : 2 ^ 2 ≤ 2 ^ k := Nat.pow_le_pow_right (by norm_num) (by omega)
+      omega
+    have : (d : ℚ)⁻¹ ≤ 4⁻¹ := inv_anti₀ (by norm_num) (by exact_mod_cast h4)
     linarith
-  · rw [← Finset.sum_Ico_consecutive _ (show a ≤ a + m by omega) h.le]
-    have h1 := Ico_sum_le a (a + m) (by omega)
-    have h2 := Ico_sum_le (a + m) (b + 1) (by omega)
-    have e1 : ((a + m - a : ℕ) : ℚ) = m := by rw [Nat.add_sub_cancel_left]
-    have e2 : ((b + 1 - (a + m) : ℕ) : ℚ) ≤ (a : ℚ) - m := by
-      have : b + 1 - (a + m) ≤ a - m := by omega
-      have h3 : ((b + 1 - (a + m) : ℕ) : ℚ) ≤ ((a - m : ℕ) : ℚ) := by exact_mod_cast this
-      have h4 : ((a - m : ℕ) : ℚ) = (a : ℚ) - m := Nat.cast_sub (by omega)
-      rw [h4] at h3
-      exact h3
-    rw [e1] at h1
-    have ham0 : (0:ℚ) < (a + m : ℕ) := by exact_mod_cast (show 0 < a + m by omega)
-    have h2' : ((b + 1 - (a + m) : ℕ) : ℚ) / ((a + m : ℕ) : ℚ)
-        ≤ ((a : ℚ) - m) / ((a + m : ℕ) : ℚ) :=
-      div_le_div_of_nonneg_right e2 ham0.le
-    have key : (m : ℚ) / a + ((a : ℚ) - m) / ((a + m : ℕ) : ℚ) ≤ 11 / 12 := by
-      push_cast
-      have hpos : (0:ℚ) < a + m := by linarith
-      rw [div_add_div _ _ ha0.ne' hpos.ne', div_le_div_iff₀ (by positivity) (by norm_num)]
-      nlinarith
-    linarith
+  rw [hk_eq] at hlen hdk
+  have hcard : ((Icc a b).card : ℚ) ≤ 3 := by
+    rw [Nat.card_Icc]
+    have : b + 1 - a ≤ 3 := by omega
+    exact_mod_cast this
+  have hterm : ∀ n ∈ Icc a b, (n : ℚ)⁻¹ ≤ (a : ℚ)⁻¹ := fun n hn =>
+    inv_anti₀ (by positivity) (by exact_mod_cast (mem_Icc.1 hn).1)
+  have hs_le : s ≤ (Icc a b).card • (a : ℚ)⁻¹ := sum_le_card_nsmul _ _ _ hterm
+  rw [nsmul_eq_mul] at hs_le
+  have ha7 : (a : ℚ)⁻¹ ≤ 7⁻¹ := inv_anti₀ (by norm_num) (by exact_mod_cast h7)
+  have h2 : (d : ℚ)⁻¹ ≤ 2⁻¹ := inv_anti₀ (by norm_num) (by exact_mod_cast (show 2 ≤ d by simpa using hdk))
+  have hprod : ((Icc a b).card : ℚ) * (a : ℚ)⁻¹ ≤ 3 * 7⁻¹ :=
+    mul_le_mul hcard ha7 (by positivity) (by norm_num)
+  linarith
 
-end Dec02E288Short
+end OMA.Erdos288I2R2H1
 
-open Dec02E288Short in
+open OMA.Erdos288I2R2H1 in
 theorem OMA.solution : OMA.R_Erdos288_erdos_288_variants_i2_card_eq_1_R2.H1 := by
-  refine (Set.finite_Icc (⊥ : ℕ+) (100 : ℕ+)).prod (Set.finite_Icc (⊥ : ℕ+) (100 : ℕ+)) |>.subset ?_
-  rintro ⟨a,b⟩ ⟨hab,hshort,d,hs⟩
-  change (b : ℕ) < 2 * (a : ℕ) at hshort
-  have ha : 1 ≤ (a : ℕ) := a.pos
-  have hd : 1 ≤ (d : ℕ) := d.pos
-  have hab' : (a : ℕ) ≤ (b : ℕ) := by exact_mod_cast hab.le
-  have dh := OMA.R_Erdos288_erdos_288_variants_i2_card_eq_1_R2.unit_den (r := ∑ x ∈ Set.Icc a b, ((x : ℚ))⁻¹) (z := 1) (by exact hs)
-  rw [pnat_Icc_sum_eq_H] at dh hs
-  set R : ℚ := ∑ x ∈ Finset.Icc (a : ℕ) (b : ℕ), ((x : ℚ))⁻¹ with hR
-  have hp : 0 < R := H_pos a b ha hab'
-  have aden : R.den = (d : ℕ) := dh
-  have hS : R + ((d : ℕ) : ℚ)⁻¹ = 1 := by exact hs
-  have hda : (0 : ℚ) < (d : ℕ) := by exact_mod_cast d.pos
-  have h2d : 2 ≤ (d : ℕ) := by
-    by_contra! h
-    have e : (d : ℕ) = 1 := by omega
-    rw [e] at hS
-    norm_num at hS
-    linarith
-  have alow : (a : ℕ) ≤ 48 := by
-    by_contra! h
-    set L := (b : ℕ) + 1 - (a : ℕ) with hL
-    by_cases hlen : L < 24
-    · have hsize := H_le_card_div (a : ℕ) (b : ℕ) ha
-      have haQ : (0 : ℚ) < (a : ℕ) := by exact_mod_cast a.pos
-      have hlenQ : ((L : ℕ) : ℚ) ≤ 24 := by exact_mod_cast hlen.le
-      have haa : (49 : ℚ) ≤ (a : ℕ) := by exact_mod_cast (show 49 ≤ (a : ℕ) by omega)
-      have hn : R < 1 / 2 := hsize.trans_lt (by rw [div_lt_iff₀ haQ]; linarith)
-      have hi : ((d : ℕ) : ℚ)⁻¹ ≤ 1 / 2 := by
-        rw [one_div]; exact inv_anti₀ (by norm_num) (by exact_mod_cast h2d)
-      linarith
-    · have hpow := two_pow_log_dvd_den (a : ℕ) (b : ℕ) ha hab'
-      have eL : (b : ℕ) - (a : ℕ) + 1 = L := by omega
-      change 2 ^ Nat.log 2 ((b : ℕ) - (a : ℕ) + 1) ∣ R.den at hpow
-      rw [eL, aden] at hpow
-      have hle := Nat.le_of_dvd d.pos hpow
-      have hlt : L < 2 ^ (Nat.log 2 L + 1) := Nat.lt_pow_succ_log_self (by norm_num) L
-      rw [pow_succ] at hlt
-      have hbig : 13 ≤ (d : ℕ) := by omega
-      have hlo : R ≤ 11 / 12 := lower_le (a : ℕ) (b : ℕ) (by omega) hshort
-      have hinv : ((d : ℕ) : ℚ)⁻¹ ≤ (13 : ℚ)⁻¹ := inv_anti₀ (by norm_num) (by exact_mod_cast hbig)
-      have hnum : (13 : ℚ)⁻¹ < 1 / 12 := by norm_num
-      linarith
-  have bcap : (b : ℕ) ≤ 100 := by omega
-  have acap : (a : ℕ) ≤ 100 := by omega
-  exact ⟨⟨bot_le, by exact_mod_cast acap⟩, ⟨bot_le, by exact_mod_cast bcap⟩⟩
+  refine ((Set.finite_Icc (⊥ : ℕ+) 6).prod (Set.finite_Icc (⊥ : ℕ+) 12)).subset ?_
+  rintro ⟨a, b⟩ ⟨hab, hb2, d, hd⟩
+  have e : (∑ x ∈ (Set.Icc a b).toFinset, ((x : ℕ) : ℚ)⁻¹) =
+      ∑ n ∈ Icc (a : ℕ) (b : ℕ), (n : ℚ)⁻¹ := by
+    rw [Set.toFinset_Icc, ← PNat.map_subtype_embedding_Icc]
+    exact (sum_map (Icc a b) (Function.Embedding.subtype fun n : ℕ => 0 < n)
+      (fun n : ℕ => (n : ℚ)⁻¹)).symm
+  have hsum : ∑ n ∈ Icc (a : ℕ) (b : ℕ), (n : ℚ)⁻¹ + ((d : ℕ) : ℚ)⁻¹ = 1 := by
+    rw [← e]
+    exact hd
+  have hab' : (a : ℕ) < (b : ℕ) := (PNat.coe_lt_coe a b).2 hab
+  have h6 := core a b d a.pos hab' hb2 d.pos hsum
+  refine ⟨⟨bot_le, ?_⟩, ⟨bot_le, ?_⟩⟩
+  · rw [← PNat.coe_le_coe]
+    simpa using h6
+  · rw [← PNat.coe_le_coe]
+    have hb' : (b : ℕ) < 2 * (a : ℕ) := hb2
+    simp only [PNat.val_ofNat]
+    omega

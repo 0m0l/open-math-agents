@@ -21,9 +21,7 @@ theorem OMA.A071387H1.tot_mul_sub (a m : ℕ) (ha : a ≠ 0) (hm : m ≠ 0)
 
 theorem OMA.A071387H1.table : ∀ p ∈ ([5, 7, 13, 17, 19, 29, 37, 43, 73, 97, 109, 113, 127, 163, 193, 197, 257] : List ℕ),
     p.Prime ∧ (p - 1) ∣ 42 ^ 12 ∧ 2 ≤ p := by
-  intro p hp
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hp
-  rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> norm_num
+  decide +kernel
 
 theorem OMA.solution : OMA.R_oeis_a071387_R1_H1_R1.H1 := by
   intro x p hx hd _ hp hpx hp2
