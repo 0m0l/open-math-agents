@@ -9,7 +9,8 @@ a token endpoint, token_slow "<n> <seconds>": the calls after the first n answer
 the next claim, served once), notrecorded (receipt numbers a report answers ok: false for, once), omitrows (receipt
 numbers a report's answer leaves out of its results, not recorded, once), renewslow (seconds the next renewal takes,
 once; this server answers one request at a time), renew503 ("<from> <to>", epoch seconds: renewals then answer 503,
-logged to renew503.log), report_releases (a report drops the receipts it recorded from the claim's held), report503 (the next <n> reports, the
+logged to renew503.log; renew503n: the next <n> renewals answer 503 desk_unavailable; renew_status "<code>": every
+renewal answers that code), report_releases (a report drops the receipts it recorded from the claim's held), report503 (the next <n> reports, the
 file's number, empty: 1, answer 503 and record nothing), nonolocal (a claim's noLocal is not echoed: an older site), claim_local.json (the files of the next claim with needsLocalOnly, served once; nolocalonly: an older site, ignored), owed.json (the sweep's files), earliest.json; every request is logged
 to requests.log, reports to reports.log, credit states to credits.log, ledger calls to verdicts.log (JSON lines)."""
 import json, os, sys, time, urllib.parse
@@ -101,6 +102,13 @@ class H(BaseHTTPRequestHandler):
             w = read("renew503", "").split()   # renew503 "<from> <to>" (epoch seconds): the renewals in that window answer 503
             if len(w) == 2 and float(w[0]) <= time.time() < float(w[1]):
                 log("renew503.log", {"t": time.time()}); return self.send(503, {"error": "unavailable"})
+            if os.path.exists(os.path.join(D, "renew503n")):   # (renew503n: the next <n> renewals (empty: 1) answer 503 desk_unavailable, logged to renew503.log)
+                k = read("renew503n", "").strip(); k = int(k) if k.isdigit() else 1
+                if k <= 1: os.remove(os.path.join(D, "renew503n"))
+                else: open(os.path.join(D, "renew503n"), "w").write(str(k - 1))
+                log("renew503.log", {"t": time.time()}); return self.send(503, {"error": "desk_unavailable"})
+            st = read("renew_status", "").strip()   # (renew_status "<code>": every renewal answers that HTTP code, claim_unknown)
+            if st.isdigit(): return self.send(int(st), {"error": "claim_unknown"})
             held = [] if os.path.exists(os.path.join(D, "lapsed")) else json.loads(read("held.json", "[]"))
             # (detail: as the site's heldDetail; "nodetail": an older site without it)
             if b.get("detail") is True and not os.path.exists(os.path.join(D, "nodetail")):

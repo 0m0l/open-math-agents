@@ -113,18 +113,34 @@ queue_api() {  # $1: a JSON object (the action and its fields); prints the answe
   # once it has passed; the renewal loops, started before it is ever set, never are)
   # Returns 3, not 1, when it was cut there before its tries were spent: no answer from the site, so its caller must not
   # read the failure as the site's (land_accepted: the renewal cut is not a lapsed lease).
-  local out code=000 t oidc m cut=0 lu=${land_until:-0} ao="$BC/api.$BASHPID.out"   # (one file per process: the lease renewal calls it meanwhile)
-  for t in 1 2 3; do
+  # QA_UNTIL (epoch seconds, hold_until; never under land_until): the claim's renewal or report is not given up after
+  # its 3 tries while the lease holds. A server error (5xx), a timeout or no answer is tried again, the pauses doubling
+  # from 20 s to 60 s, until QA_UNTIL (the lease's expiry less SITE_LEASE_MARGIN, and never past the run's deadline);
+  # a 4xx other than 401, 408 and 429 (a bad request, not this claim's) ends the tries at once. 18 Dec 18:04-18:09Z: a
+  # desk outage of 5 min (503 desk_unavailable) failed a renewal's 3 tries in 15 s, its lease good until 18:55Z, and
+  # a checked claim was given up as lapsed.
+  local out code=000 t=0 oidc m cut=0 lu=${land_until:-0} ao="$BC/api.$BASHPID.out" qu=0 act ts   # (one file per process: the lease renewal calls it meanwhile)
+  (( lu == 0 )) && [[ ${QA_UNTIL:-} =~ ^[0-9]{1,12}$ ]] && qu=$(( 10#$QA_UNTIL ))
+  act=$(jq -r '.action // "?" | tostring | .[0:20]' <<< "$1" 2> /dev/null) || act="?"
+  while (( t < 3 || qu > 0 )); do
+    t=$(( t + 1 ))
     m=60; if (( lu > 0 )); then m=$(( lu - $(date +%s) )); (( m > 60 )) && m=60; (( m >= 1 )) || { code="none (the time kept for the checks here)"; cut=1; break; }; fi
+    # (a try after the first 3 ends by QA_UNTIL)
+    if (( t > 3 )); then m=$(( qu - $(date +%s) )); (( m > 60 )) && m=60; (( m >= 1 )) || { code="$code, then none (the lease's margin)"; break; }; fi
     if oidc=$(token "$(( m < 30 ? m : 30 ))"); then
       # (the token's own wait spent part of it: the call gets only what is left before land_until)
       if (( lu > 0 )); then m=$(( lu - $(date +%s) )); (( m > 60 )) && m=60; (( m >= 1 )) || { code="none (the time kept for the checks here)"; cut=1; break; }; fi
+      ts=$(date +%s)
       out=$(OIDC="$oidc" jq -c '. + {oidc: env.OIDC}' <<< "$1" |
         curl -sS -m "$m" -o "$ao" -w '%{http_code}' -H 'Content-Type: application/json' --data-binary @- "$SITE/api/queue" 2>/dev/null) &&
         code=$out || code=000
       # (QA_MARK, the split claim's: an answer after a retry is marked, since it may repeat a claim still being taken)
       [[ $code == 200 ]] && {
         (( t == 1 )) || [[ -z ${QA_MARK:-} ]] || : > "$QA_MARK" || { log "the claim's retry mark could not be written ($QA_MARK)"; rm -f "$ao"; return 1; }
+        # (a renewal that holds files: the lease runs at least LEASE_S from this try's start (lease_until))
+        if [[ $act == renew ]] && jq -e '.held | length > 0' "$ao" > /dev/null 2>&1; then
+          { echo "$ts" > "$BC/lease.ok.$BASHPID" && mv -f "$BC/lease.ok.$BASHPID" "$BC/lease.ok"; } 2> /dev/null || true
+        fi
         cat "$ao"; rm -f "$ao"; return 0; }
       m=$(( 5 * t ))
       # (401: the site refused a valid token while it had no GitHub keys (lib/ghoidc.ts, up to 60 s before its fix):
@@ -136,12 +152,20 @@ queue_api() {  # $1: a JSON object (the action and its fields); prints the answe
         m=$(( 60 + RANDOM % 6 ))
       fi
     else m=5; code="000 (no OIDC token)"; rm -f "$ao"; fi
-    (( t == 3 )) && break   # (the tries spent: no pause after the last one)
+    # (QA_UNTIL: a 4xx that is the site's answer (not 401, 408 or 429) is final: no more tries)
+    if (( qu > 0 )) && [[ $code =~ ^4[0-9][0-9]$ && ! $code =~ ^(401|408|429)$ ]]; then break; fi
+    if (( t >= 3 )); then
+      (( qu > 0 )) || break   # (the tries spent: no pause after the last one)
+      m=$(( 5 << (t - 1) )); (( m > 60 )) && m=60
+      if (( $(date +%s) + m >= qu )); then code="$code, then none (the lease's expiry less its margin, or the run's deadline: $(date -u -d "@$qu" +%H:%M:%SZ))"; break; fi
+      log "the site's queue ($act): try $t failed, HTTP $code$(jq -r '.error // empty | strings | select(test("^[A-Za-z0-9_]{1,40}$")) | ": " + .' "$ao" 2> /dev/null): again in ${m}s (tried until $(date -u -d "@$qu" +%H:%M:%SZ): the lease's expiry less its margin, or the run's deadline)"
+      rm -f "$ao"; sleep "$m"; continue
+    fi
     # (its pause would reach land_until: cut there)
     if (( lu > 0 && $(date +%s) + m >= lu )); then code="$code, then none (the time kept for the checks here)"; cut=1; break; fi
     # (every failed try logged, the site's error code only (never the answer's text): a claim whose first try failed and
     # whose retry answers for the same claim id shows it)
-    log "the site's queue ($(jq -r '.action // "?" | tostring | .[0:20]' <<< "$1" 2> /dev/null)): try $t of 3 failed, HTTP $code$(jq -r '.error // empty | strings | select(test("^[A-Za-z0-9_]{1,40}$")) | ": " + .' "$ao" 2> /dev/null): again in ${m}s"
+    log "the site's queue ($act): try $t of 3 failed, HTTP $code$(jq -r '.error // empty | strings | select(test("^[A-Za-z0-9_]{1,40}$")) | ": " + .' "$ao" 2> /dev/null): again in ${m}s"
     rm -f "$ao"
     sleep "$m"
   done
@@ -988,6 +1012,38 @@ if [[ $SPLIT == work || $SPLIT == land ]]; then split_load; [[ $SPLIT == work ]]
 [[ $SPLIT != land ]] || split_work_run
 check_max=${SITE_CHECK_MAX:-3600}; [[ $check_max =~ ^[0-9]+$ ]] || check_max=3600; check_max=$(( 10#$check_max ))
 time_left() { (( deadline == 0 || $(date +%s) + ${1:-0} <= deadline )); }   # $1 seconds still to be had before it
+# The claim's lease, known from this side (app/api/queue: LEASE_SECONDS, 3600, set again by each renewal): it runs at
+# least LEASE_S (SITE_LEASE_SECONDS, else the claim answer's leaseSeconds, else 3600) from the start of the last
+# renewal that held files ($BC/lease.ok, queue_api), or from the claim id's own time (c<YYYYmmddHHMMSS>..., made before
+# the claim was sent). hold_until: a renewal or the report is tried again until that expiry less SITE_LEASE_MARGIN
+# (120 s), never past the run's deadline (QA_UNTIL, queue_api); 0 (no such retries) under SITE_SPLIT, whose land job
+# has its own way back (a rerun, site-final's give-back).
+LEASE_S=3600
+lease_until() {
+  local t=0 c
+  if [[ $CLAIM =~ ^c([0-9]{4})([0-9]{2})([0-9]{2})([0-9]{2})([0-9]{2})([0-9]{2}) ]]; then
+    t=$(date -u -d "${BASH_REMATCH[1]}-${BASH_REMATCH[2]}-${BASH_REMATCH[3]} ${BASH_REMATCH[4]}:${BASH_REMATCH[5]}:${BASH_REMATCH[6]}" +%s 2> /dev/null) || t=0
+  fi
+  c=$(head -c 20 "$BC/lease.ok" 2> /dev/null) || c=0; [[ $c =~ ^[0-9]{1,12}$ ]] || c=0
+  (( 10#$c > t )) && t=$(( 10#$c ))
+  echo $(( t > 0 ? t + LEASE_S : 0 ))
+}
+hold_until() {
+  local u m=${SITE_LEASE_MARGIN:-120}
+  [[ -z $SPLIT ]] || { echo 0; return 0; }
+  [[ $m =~ ^[0-9]{1,5}$ ]] || m=120
+  u=$(lease_until); (( u > 0 )) || { echo 0; return 0; }
+  u=$(( u - 10#$m )); (( deadline > 0 && deadline < u )) && u=$deadline
+  echo $(( u > 0 ? u : 0 ))
+}
+# SITE_LAND_WAIT_MAX (1800 s; 0: no bound): the landing after the checks stops pushing that long after they ended, so a
+# landing stuck behind the merger's turn, push gaps or races does not hide checked files behind a renewed lease for
+# hours (18 Dec: a lane checked its claim by 16:38:58Z and landed it at 18:24Z). What landed is reported landed; every
+# accepted file not on main goes back to the queue, keeping its place (keep_place: a deferral reported by this run, so
+# neither a lapse nor an attempt, no keep). Not under SITE_SPLIT (the land job has its own budget) nor in a wave.
+land_wait_max=${SITE_LAND_WAIT_MAX:-1800}; [[ $land_wait_max =~ ^[0-9]{1,6}$ ]] || land_wait_max=1800; land_wait_max=$(( 10#$land_wait_max ))
+LAND_WAIT_T0=0
+land_wait_over() { (( LAND_WAIT_T0 > 0 && land_wait_max > 0 && land_until == 0 && $(date +%s) - LAND_WAIT_T0 >= land_wait_max )); }
 # The lease (an hour) is renewed every SITE_RENEW_SECONDS (600) while this run lasts, not only between phases and before
 # each push: one Lean check may take most of an hour (LANES at a time, up to SITE_BATCH_MAX files), and a lapsed lease
 # hands the files to another job, which checks them all again. Not a child of this shell (the checks' `wait` must not
@@ -1252,6 +1308,8 @@ ans=$(QA_MARK="$BC/claim.retried" queue_api "$(jq -nc --arg c "$CLAIM" --argjson
   '{action: "claim", claim: $c, n: $n} + (if ($m | test("^[0-9a-f]{40}$")) then {main: $m} else {} end) + (if $nl == 1 then {noLocal: true} else {} end)
    + (if $lo == 1 then {needsLocalOnly: true} else {} end) + (if ($dead | length) > 0 then {dead: $dead} else {} end)')") || die "cannot claim from the site's queue"
 SPLIT_AT=$(date +%s)
+LEASE_S=${SITE_LEASE_SECONDS:-}; [[ $LEASE_S =~ ^[0-9]{1,6}$ ]] || LEASE_S=$(jq -r '.leaseSeconds // empty | numbers | floor' <<< "$ans" 2> /dev/null)
+[[ $LEASE_S =~ ^[0-9]{1,6}$ ]] && (( 10#$LEASE_S >= 60 )) && LEASE_S=$(( 10#$LEASE_S )) || LEASE_S=3600
 # Bounded diagnostic from the server. Keep source files and credentials out of Actions logs.
 claim_diag=$(jq -r 'select((.claimState | IN("assigned","empty","unconfirmed")) and (.claimMs | type == "number")) | "state=\(.claimState) elapsed_ms=\(.claimMs | floor)"' <<< "$ans" 2>/dev/null) || claim_diag=""
 [[ -z $claim_diag ]] || log "queue claim: $claim_diag"
@@ -1422,7 +1480,7 @@ results() {  # the report: landed / defer / rejected / fault for every file (not
 report() {
   local ans r s k
   r=$(results); [[ $r != "[]" ]] || return 0   # (remote: every file reported in a wave already)
-  ans=$(queue_api "$(jq -nc --arg c "$CLAIM" --argjson r "$r" '{action: "report", claim: $c, results: $r}')") ||
+  ans=$(QA_UNTIL=$(hold_until) queue_api "$(jq -nc --arg c "$CLAIM" --argjson r "$r" '{action: "report", claim: $c, results: $r}')") ||
     die "could not report the outcomes (the claim returns to the queue in an hour; landed files are recognised on main by their Receipt line)"
   REPORT_SENT=1
   # (the files the site acknowledged (ok: true), by receipt: only those are taken as reported (the outbox below); any
@@ -2655,7 +2713,7 @@ lane_land_site() {
     (( again )) || tries=$(( tries + 1 )); again=0
     lane_rescan "$LIVE"
     # only what this claim still holds may land (as before a push)
-    rq=0; rans=$(queue_api "$(jq -nc --arg c "$CLAIM" '{action: "renew", claim: $c}')") || rq=$?
+    rq=0; rans=$(QA_UNTIL=$(hold_until) queue_api "$(jq -nc --arg c "$CLAIM" '{action: "renew", claim: $c}')") || rq=$?
     held=""; (( rq )) || held=$(jq -r '.held[]?' <<< "$rans" 2>/dev/null) || held=""
     if [[ -z $held ]] && { (( rq == 3 )) || lu_over; }; then lu_stop "the site's renewal cut"; return 1; fi
     if [[ -z $held ]]; then log "the claim holds nothing any more (its lease lapsed): nothing lands"; lapsed=1; return 0; fi
@@ -2788,6 +2846,10 @@ if (( has_accepted )); then
     iters=$(( iters + 1 ))
     if ! time_left 0; then stop=deadline; log "the run's deadline: no more pushes"; break; fi
     if lu_over; then lu_stop "before the next push"; return 0; fi
+    # (the landing's own bound, land_wait_over: a row offered to the publisher and not decided yet is waited for first)
+    if [[ -z $LANE_PEND_KEY ]] && land_wait_over; then
+      stop=landwait; log "the landing has waited ${land_wait_max}s since the checks ended (the merger's turn, push gaps, races): no more pushes; the files not landed go back to the queue, keeping their place"; break
+    fi
     ONLY=(); for i in ${Q[0]}; do ONLY[$i]=1; done
     if ! lu_fetch; then lu_over && { lu_stop "the fetch of main cut"; return 0; }; pushes=$(( pushes + 1 )); lu_sleep 5; continue; fi
     LIVE=$("${G[@]}" rev-parse refs/batch/main)
@@ -2857,7 +2919,7 @@ if (( has_accepted )); then
     # only what this claim still holds may land (a lapsed lease: another job may have it now)
     # (a renewal cut at land_until, queue_api 3, says nothing of the lease: the wave stops as at every cut step, and the
     # files land after the checks here, renewed again then; a lapse is the site's answer, or its failure after every try)
-    rq=0; rans=$(queue_api "$(jq -nc --arg c "$CLAIM" '{action: "renew", claim: $c}')") || rq=$?
+    rq=0; rans=$(QA_UNTIL=$(hold_until) queue_api "$(jq -nc --arg c "$CLAIM" '{action: "renew", claim: $c}')") || rq=$?
     held=""; (( rq )) || held=$(jq -r '.held[]?' <<< "$rans" 2>/dev/null) || held=""
     if [[ -z $held ]] && { (( rq == 3 )) || lu_over; }; then lu_stop "the site's renewal cut"; return 0; fi
     if [[ -z $held ]]; then log "the claim holds nothing any more (its lease lapsed): nothing lands"; lapsed=1; break; fi
@@ -3001,6 +3063,7 @@ land_finish() {
     if [[ ${VERDICT[$i]} == accepted && -z ${LANDED_AT[$i]:-} ]]; then
       if (( lapsed )); then keep_place "$i" "the claim lapsed before this file was pushed: tried again"
       elif [[ $stop == deadline ]]; then keep_place "$i" "the run's deadline came before this file was pushed: tried again"
+      elif [[ $stop == landwait ]]; then keep_place "$i" "not landed within ${land_wait_max}s of the end of its checks (the merger's turn, push gaps or races): tried again"
       elif [[ $stop == outage ]]; then keep_place "$i" "the push to main failed (${last_refusal}), a push with no file too: GitHub, not a file; tried again"
       elif [[ $stop == closed ]]; then keep_place "$i" "main refuses every push for a reason no file controls (${last_refusal}): tried again"
       elif [[ $stop == publisher ]]; then keep_place "$i" "not landed by the publisher in this run (${last_refusal}): tried again"
@@ -3029,7 +3092,10 @@ fi
 # (SITE_SPLIT=land: no push starts within SITE_SPLIT_SETTLE seconds (600) of the deadline, and every step of the landing
 # is cut there (land_until), so the report and the credit keep their time; then land_finish, with 150 s for its fetch)
 if [[ $SPLIT == land ]] && (( deadline > SPLIT_SETTLE )); then land_until=$(( deadline - SPLIT_SETTLE )); fi
+# (SITE_LAND_WAIT_MAX: the landing's bound from here, the end of the checks; land_wait_over)
+[[ -n $SPLIT ]] || LAND_WAIT_T0=$(date +%s)
 land_accepted
+LAND_WAIT_T0=0
 if [[ $SPLIT == land ]]; then land_until=$(( $(date +%s) + 150 )); land_finish; land_until=0; fi
 for (( i = 0; i < N; i++ )); do   # filing order not decidable yet: in a quarter of an hour
   [[ -n ${WAIT[$i]:-} && -z ${VERDICT[$i]} ]] && { VERDICT[$i]=defer; RETRY[$i]=$(( $(date +%s) + 900 )); }
