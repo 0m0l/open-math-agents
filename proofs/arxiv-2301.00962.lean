@@ -10,15 +10,14 @@ lemma key (p q a b : ℕ) (hp : 0 < p) (hcop : Nat.Coprime p q) (ha : a < p) (hb
   have hco : IsCoprime (p : ℤ) (q : ℤ) := Nat.isCoprime_iff_coprime.mpr hcop
   have hdvd : (p : ℤ) ∣ (q : ℤ) * ((i : ℤ) - a) := ⟨b - j + c * q, by linear_combination h⟩
   obtain ⟨t, ht⟩ := hco.dvd_of_dvd_mul_left hdvd
-  have hp' : (0 : ℤ) < p := by exact_mod_cast hp
-  have hq' : (0 : ℤ) < q := by exact_mod_cast (show 0 < q by omega)
-  have ha' : (a : ℤ) < p := by exact_mod_cast ha
-  have hb' : (b : ℤ) < q := by exact_mod_cast hb
-  have hi0 : (0 : ℤ) ≤ i := by positivity
-  have hj0 : (0 : ℤ) ≤ j := by positivity
+  have hp' : (0 : ℤ) < p := by omega
+  have hq' : (0 : ℤ) < q := by omega
+  have ha' : (a : ℤ) < p := by omega
+  have hb' : (b : ℤ) < q := by omega
+  have hi0 : (0 : ℤ) ≤ i := by omega
+  have hj0 : (0 : ℤ) ≤ j := by omega
   have ht0 : 0 ≤ t := by
-    by_contra hneg
-    push_neg at hneg
+    by_contra! hneg
     have h1 : t ≤ -1 := by omega
     have h2 : (p : ℤ) * t ≤ -p := by nlinarith
     linarith
@@ -27,8 +26,7 @@ lemma key (p q a b : ℕ) (hp : 0 < p) (hcop : Nat.Coprime p q) (ha : a < p) (hb
       linear_combination h - (q : ℤ) * ht
     exact mul_left_cancel₀ hp'.ne' h3
   have htc : t ≤ c := by
-    by_contra hneg
-    push_neg at hneg
+    by_contra! hneg
     have h1 : c - t ≤ -1 := by omega
     have h2 : (c - t) * q ≤ -q := by nlinarith
     linarith
@@ -47,19 +45,15 @@ theorem OMA.solution : type_of% @OMA.S_arxiv_2301_00962.main := by
       obtain ⟨t, ht0, htc, hi, hj⟩ := OMA.P_arxiv_2301_00962.key p q a b hp hcop ha hb c i j h
       obtain ⟨k, rfl⟩ := Int.eq_ofNat_of_zero_le ht0
       refine ⟨k, htc, ?_⟩
-      have hc0 : (0 : ℤ) ≤ c := le_trans ht0 htc
-      obtain ⟨n, rfl⟩ := Int.eq_ofNat_of_zero_le hc0
+      obtain ⟨n, rfl⟩ := Int.eq_ofNat_of_zero_le (le_trans ht0 htc)
       have hkn : k ≤ n := by exact_mod_cast htc
       rw [Int.toNat_natCast]
       obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le hkn
       rw [Nat.add_sub_cancel_left]
-      have hi' : i = a + k * p := by exact_mod_cast hi
       have hj2 : (j : ℤ) = b + d * q := by rw [hj]; push_cast; ring
-      have hj' : j = b + d * q := by exact_mod_cast hj2
-      rw [hi', hj']
+      rw [show i = a + k * p by exact_mod_cast hi, show j = b + d * q by exact_mod_cast hj2]
     · rintro ⟨k, hk, hm⟩
-      have hc0 : (0 : ℤ) ≤ c := le_trans (Nat.cast_nonneg k) hk
-      obtain ⟨n, rfl⟩ := Int.eq_ofNat_of_zero_le hc0
+      obtain ⟨n, rfl⟩ := Int.eq_ofNat_of_zero_le (le_trans (Nat.cast_nonneg k) hk)
       have hkn : k ≤ n := by exact_mod_cast hk
       rw [Int.toNat_natCast] at hm
       obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le hkn
