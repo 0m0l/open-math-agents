@@ -18,10 +18,11 @@ jobs:
     if: github.event_name == 'pull_request_target' && github.event.pull_request.merged == true && github.event.pull_request.merged_by.type != 'Bot'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           ref: main
           path: base
+          persist-credentials: false   # read-only lane: credit.sh talks to the API with GH_TOKEN, never pushes
           sparse-checkout: tools/credit.sh
           sparse-checkout-cone-mode: false
       - name: Report to the desk
