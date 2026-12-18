@@ -42,7 +42,7 @@ CASE_SECONDS="1:3 2:15 3:4 4:5 5:22 6:6 7:3 8:2 7b:8 9:2 10:7 11:44 12:12 13:1 1
 24:10 25:2 26:77 27:7 28:10 29:10 30:2 31:2 32:4 33:3 34:2 35:2 36:11 37:43 38:3 39:11 40:12 41:111 42:3 43:4 44:2
 45:51 46:7 47:43 48:2 49:5 50:76 51:9 52:10 53:17 54:9 55:21 56:66 57:2 58:16 59:13 60:8 61:3 62:17 63:15 64:13 65:21
 66:1 67:9 68:12 69:3 71:61 72:6 73:5 74:4 75:2 76:5 77:8 78:3 79:1 80:3 71b:172 71c:71 70:5 81:11 82:6 83:31 84:3
-85:64 86:83 87:3 88:73 89:30 90:80 91:55 92:8 93:10 94:15 95:2 96:12 97:2 98:20 99:30"
+85:64 86:83 87:3 88:73 89:30 90:80 91:55 92:8 93:10 94:15 95:2 96:12 97:2 98:20 99:30 99b:25"
 # The case ids, from this file's own guards (a guard that is not `if want <id>; then` at a line's start is no case)
 ALLCASES=" $(awk '/^if want [^;[:space:]]+; then/ { c = $3; sub(/;$/, "", c); printf "%s ", c }' "$0") "
 [[ $ALLCASES =~ [^[:space:]] ]] || { echo "no cases found in $0" >&2; exit 2; }
@@ -2162,6 +2162,33 @@ for mode in accept_fail accept_off accept_slow; do
   (( $(site_commits) == 1 )) || fail "99 $mode: $(site_commits) landing commits"
   grep -q "accept shadow: the site answered HTTP" "$fx/err" || fail "99 $mode: the failure not logged"
 done
+
+fi
+# 99b. LIVE credit at the checking server's accept (the site's OMA_ACCEPT_CREDIT; the lane's SITE_ACCEPT_SHADOW=1): a
+# file the site answers credited is neither landed nor reported here; the others land and are reported as before; its
+# credit then goes through the sweep (owed with state "accepted", landedSha its env_commit) to /api/verdict and back to
+# the credit action, as a landing's, with no landing commit. The site answering no credited file: as shadow.
+if want 99b; then
+setup
+printf '%s\n' "994 proofs/s2.lean alice p-s2" "995 proofs/s3.lean bob p-s3" | claim
+echo 994 > "$MOCK_SITE/accept_credit"
+SITE_ACCEPT_SHADOW=1 SITE_REMOTE_ACCEPT=land run || fail "99b: $(tail -5 "$fx/err")"
+[[ -z $(reported 994) && $(reported 995) == landed* ]] || fail "99b: 994 [$(reported 994)] / 995 [$(reported 995)]"
+(( $(site_commits) == 1 )) && [[ $(git --git-dir="$fx/origin.git" diff --name-only "$main0" main) == proofs/s3.lean ]] || fail "99b: landed $(git --git-dir="$fx/origin.git" diff --name-only "$main0" main | tr '\n' ' ')"
+grep -q "proofs/s2.lean (receipt 994): credited at the checking server's accept" "$fx/err" || fail "99b: not logged"
+! jq -e 'select(.receipt == 994)' "$MOCK_SITE/verdicts.log" > /dev/null 2>&1 || fail "99b: credited by the claim run (want: by the sweep)"
+# the sweep: owed with state accepted, landedSha = the env_commit (main's tip here: s2.lean not on it, so "added")
+env=$(git --git-dir="$fx/origin.git" rev-parse main)
+rm -f "$MOCK_SITE/verdicts.log" "$MOCK_SITE/credits.log"
+jq -n --arg c "$env" '[{seq: 994, path: "proofs/s2.lean", landedSha: $c, state: "accepted"}]' > "$MOCK_SITE/owed.json"
+run --sweep || fail "99b sweep: $(tail -5 "$fx/err")"
+jq -e --arg c "$env" 'select(.receipt == 994 and .mergeSha == $c and .status == "added")' "$MOCK_SITE/verdicts.log" > /dev/null || fail "99b sweep: $(cat "$MOCK_SITE/verdicts.log" 2>/dev/null)"
+jq -e 'select(.seq == 994 and .credit == "ok")' "$MOCK_SITE/credits.log" > /dev/null || fail "99b sweep states: $(cat "$MOCK_SITE/credits.log" 2>/dev/null)"
+# (an env_commit not on main: owed again, nothing sent)
+rm -f "$MOCK_SITE/verdicts.log" "$MOCK_SITE/credits.log"
+jq -n '[{seq: 994, path: "proofs/s2.lean", landedSha: "1111111111111111111111111111111111111111", state: "accepted"}]' > "$MOCK_SITE/owed.json"
+run --sweep || fail "99b sweep off main: $(tail -5 "$fx/err")"
+[[ ! -s $MOCK_SITE/verdicts.log ]] && jq -e 'select(.seq == 994 and .credit == "owed")' "$MOCK_SITE/credits.log" > /dev/null || fail "99b sweep off main: $(cat "$MOCK_SITE/verdicts.log" "$MOCK_SITE/credits.log" 2>/dev/null)"
 
 fi
 case_done

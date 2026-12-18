@@ -1,0 +1,48 @@
+import "server-only";
+import { env } from "cloudflare:workers";
+import { MAIN_INDEX_MAX_AGE_MS } from "@/lib/mainindex";
+import { acceptCreditOn, acceptShadowOn, type PrLedger } from "@/lib/acceptshadow";
+import { parseReceiptKeys, verifyReceipt, type ReceiptCheck } from "@/lib/hzreceipt";
+import type { D1Like } from "@/lib/submitstore";
+
+/**
+ * The Worker settings of "credit at hz1 acceptance" (lib/acceptshadow.ts). A module of its own, imported by the routes
+ * only where an accept setting is needed (app/api/queue, app/api/verdict: lib/acceptshadow.ts acceptEnv), so nothing
+ * else changes while every switch is off:
+ *   OMA_ACCEPT_SHADOW "1"     the 'accept' action records sub_accept (shadow; declared "0" in cloudflare.config.ts)
+ *   OMA_ACCEPT_CREDIT "1"     LIVE: also credited at acceptance (declared "0"; the owner's and Julian's go)
+ *   OMA_ACCEPT_KILL "1"       the kill switch: no accept write at all, the mirror's actions refused (declared "0"); the
+ *                             same as the D1 row sub_meta 'accept_kill' (written by a runner re-check mismatch)
+ *   OMA_HZ1_RECEIPT_KEYS      JSON key_id -> base64 raw Ed25519 public key (declared "{}"; a production key's id must be
+ *                             the first 16 hex digits of its sha256: lib/hzreceipt.ts parseReceiptKeys)
+ *   OMA_HZ1_RECEIPT_TEST "1"  the test keys (hz1-test*) are verified too: shadow only, never credited (not declared: off)
+ * The PR intake ledger (merger_handoff.pr_ingest_pending, the writer Postgres) is not reachable from the Worker today
+ * (no binding, no Postgres driver in the lockfile): prLedger is null, so every file is refused 'pr_ledger_unknown'.
+ */
+export function acceptCreditLive(): boolean {
+  return acceptCreditOn((env as unknown as { OMA_ACCEPT_CREDIT?: unknown }).OMA_ACCEPT_CREDIT);
+}
+export function acceptKillEnv(): boolean {
+  return acceptShadowOn((env as unknown as { OMA_ACCEPT_KILL?: unknown }).OMA_ACCEPT_KILL);
+}
+function maxAgeMs(): number {   // (lib/submitenv.ts mainIndexMaxAgeMs: the door's freshness window)
+  const v = Number(String((env as unknown as { MAIN_INDEX_MAX_AGE_MS?: unknown }).MAIN_INDEX_MAX_AGE_MS ?? "").trim() || NaN);
+  return Number.isSafeInteger(v) && v > 0 && v <= 86_400_000 ? v : MAIN_INDEX_MAX_AGE_MS;
+}
+let receiptKeys: { src: string; keys: Promise<Map<string, Uint8Array>> } | null = null;
+export type AcceptEnv = {
+  db: D1Like; maxAgeMs: number; credit: boolean; kill: boolean; prLedger: PrLedger | null;
+  verify: (rc: unknown, expect: { seq: number; path: string; sha256: string }, now: Date) => Promise<ReceiptCheck>;
+};
+/** On while OMA_ACCEPT_SHADOW or OMA_ACCEPT_CREDIT is "1" and the D1 binding exists; else null (the action: 404). */
+export function acceptShadowEnv(): AcceptEnv | null {
+  const e = env as unknown as { OMA_ACCEPT_SHADOW?: unknown; OMA_ACCEPT_CREDIT?: unknown; OMA_HZ1_RECEIPT_KEYS?: unknown; OMA_HZ1_RECEIPT_TEST?: unknown; SUBMISSIONS?: D1Like };
+  const credit = acceptCreditOn(e.OMA_ACCEPT_CREDIT);
+  if (!(acceptShadowOn(e.OMA_ACCEPT_SHADOW) || credit) || !e.SUBMISSIONS) return null;
+  const allowTest = String(e.OMA_HZ1_RECEIPT_TEST ?? "").trim() === "1";
+  const src = `${allowTest ? 1 : 0}|${typeof e.OMA_HZ1_RECEIPT_KEYS === "string" ? e.OMA_HZ1_RECEIPT_KEYS : ""}`;
+  if (!receiptKeys || receiptKeys.src !== src) receiptKeys = { src, keys: parseReceiptKeys(e.OMA_HZ1_RECEIPT_KEYS ?? "{}", { allowTest }) };
+  const keys = receiptKeys.keys;
+  return { db: e.SUBMISSIONS, maxAgeMs: maxAgeMs(), credit, kill: acceptKillEnv(), prLedger: null,
+    verify: async (rc, expect, now) => verifyReceipt(rc, await keys, expect, now) };
+}
