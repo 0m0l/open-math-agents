@@ -342,185 +342,185 @@ lemma OMA.shaderLatticeForced {a b c : Fin 2} (h : ¬ (a = b ∧ a = c)) (hab : 
   · decide
   · exact (hac rfl).elim
 
-lemma OMA.F {a b c v : Fin 2} (h : ¬ (a = b ∧ a = c)) (ha : a = v) (hb : b = v) : c = v + 1 := by
+lemma F {a b c v : Fin 2} (h : ¬ (a = b ∧ a = c)) (ha : a = v) (hb : b = v) : c = v + 1 := by
   subst ha; exact OMA.shaderLatticeForced h hb.symm
 
 lemma OMA.shaderLatticeNormalized (c : ℤ × ℤ → Fin 2)
-    (h_0_0 : c (0, 0) = 0) (h_8_0 : c (8, 0) = 0) (h_0_8 : c (0, 8) = 1)
-    (hNo : ∀ a b d, OMA.shaderLatticeAllowed a b d →
+    (q0 : c (0, 0) = 0) (q1 : c (8, 0) = 0) (q2 : c (0, 8) = 1)
+    (H : ∀ a b d, OMA.shaderLatticeAllowed a b d →
       ¬ (c a = c b ∧ c a = c d)) : False := by
   by_cases hzero : c (0, 3) = 0
-  · have h_0_3 := hzero
-    have h_m5_0 : c (-5, 0) = 1 := OMA.F (hNo (0, 0) (0, 3) (-5, 0) (by decide)) h_0_0 h_0_3
-    have h_m5_8 : c (-5, 8) = 1 := OMA.F (hNo (0, 0) (0, 3) (-5, 8) (by decide)) h_0_0 h_0_3
-    have h_m3_3 : c (-3, 3) = 1 := OMA.F (hNo (0, 0) (0, 3) (-3, 3) (by decide)) h_0_0 h_0_3
-    have h_5_m5 : c (5, -5) = 1 := OMA.F (hNo (0, 0) (0, 3) (5, -5) (by decide)) h_0_0 h_0_3
-    have h_m5_5 : c (-5, 5) = 0 := OMA.F (hNo (-5, 8) (0, 8) (-5, 5) (by decide)) h_m5_8 h_0_8
-    have h_3_5 : c (3, 5) = 0 := OMA.F (hNo (-5, 8) (0, 8) (3, 5) (by decide)) h_m5_8 h_0_8
-    have h_m3_8 : c (-3, 8) = 0 := OMA.F (hNo (-3, 3) (0, 8) (-3, 8) (by decide)) h_m3_3 h_0_8
-    have h_5_0 : c (5, 0) = 0 := OMA.F (hNo (-3, 3) (0, 8) (5, 0) (by decide)) h_m3_3 h_0_8
-    have h_8_m3 : c (8, -3) = 1 := OMA.F (hNo (3, 5) (8, 0) (8, -3) (by decide)) h_3_5 h_8_0
-    have h_0_m3 : c (0, -3) = 1 := OMA.F (hNo (-5, 5) (0, 0) (0, -3) (by decide)) h_m5_5 h_0_0
+  · have q3 := hzero
+    have q4 : c (-5, 0) = 1 := F (H (0, 0) (0, 3) (-5, 0) (by decide)) q0 q3
+    have q5 : c (-5, 8) = 1 := F (H (0, 0) (0, 3) (-5, 8) (by decide)) q0 q3
+    have q6 : c (-3, 3) = 1 := F (H (0, 0) (0, 3) (-3, 3) (by decide)) q0 q3
+    have q7 : c (5, -5) = 1 := F (H (0, 0) (0, 3) (5, -5) (by decide)) q0 q3
+    have q8 : c (-5, 5) = 0 := F (H (-5, 8) (0, 8) (-5, 5) (by decide)) q5 q2
+    have q9 : c (3, 5) = 0 := F (H (-5, 8) (0, 8) (3, 5) (by decide)) q5 q2
+    have q10 : c (-3, 8) = 0 := F (H (-3, 3) (0, 8) (-3, 8) (by decide)) q6 q2
+    have q11 : c (5, 0) = 0 := F (H (-3, 3) (0, 8) (5, 0) (by decide)) q6 q2
+    have q12 : c (8, -3) = 1 := F (H (3, 5) (8, 0) (8, -3) (by decide)) q9 q1
+    have q13 : c (0, -3) = 1 := F (H (-5, 5) (0, 0) (0, -3) (by decide)) q8 q0
     by_cases hzero : c (0, 2) = 0
-    · have h_0_2 := hzero
-      have h_m1_3 : c (-1, 3) = 1 := OMA.F (hNo (0, 2) (0, 3) (-1, 3) (by decide)) h_0_2 h_0_3
+    · have q14 := hzero
+      have q15 : c (-1, 3) = 1 := F (H (0, 2) (0, 3) (-1, 3) (by decide)) q14 q3
       by_cases hzero : c (2, 3) = 0
-      · have h_2_3 := hzero
-        have h_2_0 : c (2, 0) = 1 := OMA.F (hNo (-3, 8) (2, 3) (2, 0) (by decide)) h_m3_8 h_2_3
-        have h_7_0 : c (7, 0) = 0 := OMA.F (hNo (-1, 3) (2, 0) (7, 0) (by decide)) h_m1_3 h_2_0
-        have h_0_7 : c (0, 7) = 1 := OMA.F (hNo (0, 0) (7, 0) (0, 7) (by decide)) h_0_0 h_7_0
-        have h_1_7 : c (1, 7) = 0 := OMA.F (hNo (0, 7) (0, 8) (1, 7) (by decide)) h_0_7 h_0_8
-        have h_1_0 : c (1, 0) = 1 := OMA.F (hNo (1, 7) (8, 0) (1, 0) (by decide)) h_1_7 h_8_0
-        have h_7_1 : c (7, 1) = 1 := OMA.F (hNo (7, 0) (8, 0) (7, 1) (by decide)) h_7_0 h_8_0
-        have h_1_1 : c (1, 1) = 0 := OMA.F (hNo (1, 0) (2, 0) (1, 1) (by decide)) h_1_0 h_2_0
-        have h_0_1 : c (0, 1) = 0 := OMA.F (hNo (0, 8) (7, 1) (0, 1) (by decide)) h_0_8 h_7_1
-        exact hNo (0, 1) (0, 2) (1, 1) (by decide)
-          ⟨h_0_1.trans h_0_2.symm, h_0_1.trans h_1_1.symm⟩
-      · have h_2_3 := OMA.shaderLatticeOther hzero
-        have h_m6_6 : c (-6, 6) = 0 := OMA.F (hNo (-3, 3) (2, 3) (-6, 6) (by decide)) h_m3_3 h_2_3
-        have h_2_6 : c (2, 6) = 0 := OMA.F (hNo (-3, 3) (2, 3) (2, 6) (by decide)) h_m3_3 h_2_3
-        have h_m1_6 : c (-1, 6) = 0 := OMA.F (hNo (-1, 3) (2, 3) (-1, 6) (by decide)) h_m1_3 h_2_3
-        have h_2_0 : c (2, 0) = 0 := OMA.F (hNo (-1, 3) (2, 3) (2, 0) (by decide)) h_m1_3 h_2_3
-        have h_2_5 : c (2, 5) = 1 := OMA.F (hNo (2, 6) (3, 5) (2, 5) (by decide)) h_2_6 h_3_5
-        have h_m3_5 : c (-3, 5) = 1 := OMA.F (hNo (2, 0) (5, 0) (-3, 5) (by decide)) h_2_0 h_5_0
-        have h_5_m3 : c (5, -3) = 1 := OMA.F (hNo (2, 0) (5, 0) (5, -3) (by decide)) h_2_0 h_5_0
-        have h_8_2 : c (8, 2) = 0 := OMA.F (hNo (5, -3) (8, -3) (8, 2) (by decide)) h_5_m3 h_8_m3
-        have h_m1_9 : c (-1, 9) = 1 := OMA.F (hNo (-6, 6) (-1, 6) (-1, 9) (by decide)) h_m6_6 h_m1_6
-        have h_5_2 : c (5, 2) = 0 := OMA.F (hNo (-3, 5) (2, 5) (5, 2) (by decide)) h_m3_5 h_2_5
-        have h_0_7 : c (0, 7) = 1 := OMA.F (hNo (5, 2) (8, 2) (0, 7) (by decide)) h_5_2 h_8_2
-        have h_0_9 : c (0, 9) = 0 := OMA.F (hNo (-1, 9) (0, 8) (0, 9) (by decide)) h_m1_9 h_0_8
-        have h_1_7 : c (1, 7) = 0 := OMA.F (hNo (0, 7) (0, 8) (1, 7) (by decide)) h_0_7 h_0_8
-        have h_7_2 : c (7, 2) = 1 := OMA.F (hNo (0, 2) (0, 9) (7, 2) (by decide)) h_0_2 h_0_9
-        have h_1_6 : c (1, 6) = 1 := OMA.F (hNo (1, 7) (2, 6) (1, 6) (by decide)) h_1_7 h_2_6
-        have h_2_7 : c (2, 7) = 1 := OMA.F (hNo (1, 7) (2, 6) (2, 7) (by decide)) h_1_7 h_2_6
-        have h_m1_7 : c (-1, 7) = 0 := OMA.F (hNo (2, 7) (7, 2) (-1, 7) (by decide)) h_2_7 h_7_2
-        have h_0_6 : c (0, 6) = 0 := OMA.F (hNo (0, 7) (1, 6) (0, 6) (by decide)) h_0_7 h_1_6
-        exact hNo (-1, 6) (-1, 7) (0, 6) (by decide)
-          ⟨h_m1_6.trans h_m1_7.symm, h_m1_6.trans h_0_6.symm⟩
-    · have h_0_2 := OMA.shaderLatticeOther hzero
-      have h_m5_2 : c (-5, 2) = 0 := OMA.F (hNo (0, -3) (0, 2) (-5, 2) (by decide)) h_0_m3 h_0_2
-      have h_m3_5 : c (-3, 5) = 0 := OMA.F (hNo (0, -3) (0, 2) (-3, 5) (by decide)) h_0_m3 h_0_2
-      have h_3_2 : c (3, 2) = 0 := OMA.F (hNo (0, -3) (0, 2) (3, 2) (by decide)) h_0_m3 h_0_2
-      have h_m2_2 : c (-2, 2) = 1 := OMA.F (hNo (3, 2) (3, 5) (-2, 2) (by decide)) h_3_2 h_3_5
-      have h_5_2 : c (5, 2) = 0 := OMA.F (hNo (-2, 2) (5, -5) (5, 2) (by decide)) h_m2_2 h_5_m5
-      have h_2_0 : c (2, 0) = 1 := OMA.F (hNo (-3, 5) (5, 0) (2, 0) (by decide)) h_m3_5 h_5_0
-      have h_2_m3 : c (2, -3) = 1 := OMA.F (hNo (-3, 5) (5, 2) (2, -3) (by decide)) h_m3_5 h_5_2
-      have h_m5_7 : c (-5, 7) = 0 := OMA.F (hNo (-5, 0) (2, 0) (-5, 7) (by decide)) h_m5_0 h_2_0
-      have h_m1_0 : c (-1, 0) = 0 := OMA.F (hNo (2, -3) (2, 0) (-1, 0) (by decide)) h_2_m3 h_2_0
-      have h_m2_m1 : c (-2, -1) = 1 := OMA.F (hNo (-5, 2) (-5, 7) (-2, -1) (by decide)) h_m5_2 h_m5_7
-      have h_m1_1 : c (-1, 1) = 1 := OMA.F (hNo (-1, 0) (0, 0) (-1, 1) (by decide)) h_m1_0 h_0_0
-      have h_1_m1 : c (1, -1) = 0 := OMA.F (hNo (-2, -1) (-2, 2) (1, -1) (by decide)) h_m2_m1 h_m2_2
-      have h_m2_1 : c (-2, 1) = 0 := OMA.F (hNo (-2, 2) (-1, 1) (-2, 1) (by decide)) h_m2_2 h_m1_1
-      have h_m1_2 : c (-1, 2) = 0 := OMA.F (hNo (-2, 2) (-1, 1) (-1, 2) (by decide)) h_m2_2 h_m1_1
-      have h_1_0 : c (1, 0) = 1 := OMA.F (hNo (0, 0) (1, -1) (1, 0) (by decide)) h_0_0 h_1_m1
-      have h_m2_0 : c (-2, 0) = 1 := OMA.F (hNo (-2, 1) (-1, 0) (-2, 0) (by decide)) h_m2_1 h_m1_0
-      have h_2_m1 : c (2, -1) = 0 := OMA.F (hNo (1, 0) (2, 0) (2, -1) (by decide)) h_1_0 h_2_0
-      have h_m1_m1 : c (-1, -1) = 0 := OMA.F (hNo (-2, -1) (-2, 0) (-1, -1) (by decide)) h_m2_m1 h_m2_0
-      exact hNo (-1, -1) (-1, 2) (2, -1) (by decide)
-        ⟨h_m1_m1.trans h_m1_2.symm, h_m1_m1.trans h_2_m1.symm⟩
-  · have h_0_3 := OMA.shaderLatticeOther hzero
-    have h_m5_8 : c (-5, 8) = 0 := OMA.F (hNo (0, 3) (0, 8) (-5, 8) (by decide)) h_0_3 h_0_8
-    have h_m3_3 : c (-3, 3) = 0 := OMA.F (hNo (0, 3) (0, 8) (-3, 3) (by decide)) h_0_3 h_0_8
-    have h_3_0 : c (3, 0) = 0 := OMA.F (hNo (0, 3) (0, 8) (3, 0) (by decide)) h_0_3 h_0_8
-    have h_5_3 : c (5, 3) = 0 := OMA.F (hNo (0, 3) (0, 8) (5, 3) (by decide)) h_0_3 h_0_8
-    have h_3_m3 : c (3, -3) = 1 := OMA.F (hNo (3, 0) (8, 0) (3, -3) (by decide)) h_3_0 h_8_0
-    have h_3_5 : c (3, 5) = 1 := OMA.F (hNo (3, 0) (8, 0) (3, 5) (by decide)) h_3_0 h_8_0
-    have h_8_3 : c (8, 3) = 1 := OMA.F (hNo (3, 0) (8, 0) (8, 3) (by decide)) h_3_0 h_8_0
-    have h_5_0 : c (5, 0) = 1 := OMA.F (hNo (5, 3) (8, 0) (5, 0) (by decide)) h_5_3 h_8_0
-    have h_m5_5 : c (-5, 5) = 1 := OMA.F (hNo (-5, 8) (0, 0) (-5, 5) (by decide)) h_m5_8 h_0_0
-    have h_m3_0 : c (-3, 0) = 1 := OMA.F (hNo (-3, 3) (0, 0) (-3, 0) (by decide)) h_m3_3 h_0_0
-    have h_m3_8 : c (-3, 8) = 1 := OMA.F (hNo (-3, 3) (0, 0) (-3, 8) (by decide)) h_m3_3 h_0_0
-    have h_0_5 : c (0, 5) = 0 := OMA.F (hNo (0, 8) (3, 5) (0, 5) (by decide)) h_0_8 h_3_5
+      · have q16 := hzero
+        have q17 : c (2, 0) = 1 := F (H (-3, 8) (2, 3) (2, 0) (by decide)) q10 q16
+        have q18 : c (7, 0) = 0 := F (H (-1, 3) (2, 0) (7, 0) (by decide)) q15 q17
+        have q19 : c (0, 7) = 1 := F (H (0, 0) (7, 0) (0, 7) (by decide)) q0 q18
+        have q20 : c (1, 7) = 0 := F (H (0, 7) (0, 8) (1, 7) (by decide)) q19 q2
+        have q21 : c (1, 0) = 1 := F (H (1, 7) (8, 0) (1, 0) (by decide)) q20 q1
+        have q22 : c (7, 1) = 1 := F (H (7, 0) (8, 0) (7, 1) (by decide)) q18 q1
+        have q23 : c (1, 1) = 0 := F (H (1, 0) (2, 0) (1, 1) (by decide)) q21 q17
+        have q24 : c (0, 1) = 0 := F (H (0, 8) (7, 1) (0, 1) (by decide)) q2 q22
+        exact H (0, 1) (0, 2) (1, 1) (by decide)
+          ⟨q24.trans q14.symm, q24.trans q23.symm⟩
+      · have q16 := OMA.shaderLatticeOther hzero
+        have q25 : c (-6, 6) = 0 := F (H (-3, 3) (2, 3) (-6, 6) (by decide)) q6 q16
+        have q26 : c (2, 6) = 0 := F (H (-3, 3) (2, 3) (2, 6) (by decide)) q6 q16
+        have q27 : c (-1, 6) = 0 := F (H (-1, 3) (2, 3) (-1, 6) (by decide)) q15 q16
+        have q17 : c (2, 0) = 0 := F (H (-1, 3) (2, 3) (2, 0) (by decide)) q15 q16
+        have q28 : c (2, 5) = 1 := F (H (2, 6) (3, 5) (2, 5) (by decide)) q26 q9
+        have q29 : c (-3, 5) = 1 := F (H (2, 0) (5, 0) (-3, 5) (by decide)) q17 q11
+        have q30 : c (5, -3) = 1 := F (H (2, 0) (5, 0) (5, -3) (by decide)) q17 q11
+        have q31 : c (8, 2) = 0 := F (H (5, -3) (8, -3) (8, 2) (by decide)) q30 q12
+        have q32 : c (-1, 9) = 1 := F (H (-6, 6) (-1, 6) (-1, 9) (by decide)) q25 q27
+        have q33 : c (5, 2) = 0 := F (H (-3, 5) (2, 5) (5, 2) (by decide)) q29 q28
+        have q19 : c (0, 7) = 1 := F (H (5, 2) (8, 2) (0, 7) (by decide)) q33 q31
+        have q34 : c (0, 9) = 0 := F (H (-1, 9) (0, 8) (0, 9) (by decide)) q32 q2
+        have q20 : c (1, 7) = 0 := F (H (0, 7) (0, 8) (1, 7) (by decide)) q19 q2
+        have q35 : c (7, 2) = 1 := F (H (0, 2) (0, 9) (7, 2) (by decide)) q14 q34
+        have q36 : c (1, 6) = 1 := F (H (1, 7) (2, 6) (1, 6) (by decide)) q20 q26
+        have q37 : c (2, 7) = 1 := F (H (1, 7) (2, 6) (2, 7) (by decide)) q20 q26
+        have q38 : c (-1, 7) = 0 := F (H (2, 7) (7, 2) (-1, 7) (by decide)) q37 q35
+        have q39 : c (0, 6) = 0 := F (H (0, 7) (1, 6) (0, 6) (by decide)) q19 q36
+        exact H (-1, 6) (-1, 7) (0, 6) (by decide)
+          ⟨q27.trans q38.symm, q27.trans q39.symm⟩
+    · have q14 := OMA.shaderLatticeOther hzero
+      have q40 : c (-5, 2) = 0 := F (H (0, -3) (0, 2) (-5, 2) (by decide)) q13 q14
+      have q29 : c (-3, 5) = 0 := F (H (0, -3) (0, 2) (-3, 5) (by decide)) q13 q14
+      have q41 : c (3, 2) = 0 := F (H (0, -3) (0, 2) (3, 2) (by decide)) q13 q14
+      have q42 : c (-2, 2) = 1 := F (H (3, 2) (3, 5) (-2, 2) (by decide)) q41 q9
+      have q33 : c (5, 2) = 0 := F (H (-2, 2) (5, -5) (5, 2) (by decide)) q42 q7
+      have q17 : c (2, 0) = 1 := F (H (-3, 5) (5, 0) (2, 0) (by decide)) q29 q11
+      have q43 : c (2, -3) = 1 := F (H (-3, 5) (5, 2) (2, -3) (by decide)) q29 q33
+      have q44 : c (-5, 7) = 0 := F (H (-5, 0) (2, 0) (-5, 7) (by decide)) q4 q17
+      have q45 : c (-1, 0) = 0 := F (H (2, -3) (2, 0) (-1, 0) (by decide)) q43 q17
+      have q46 : c (-2, -1) = 1 := F (H (-5, 2) (-5, 7) (-2, -1) (by decide)) q40 q44
+      have q47 : c (-1, 1) = 1 := F (H (-1, 0) (0, 0) (-1, 1) (by decide)) q45 q0
+      have q48 : c (1, -1) = 0 := F (H (-2, -1) (-2, 2) (1, -1) (by decide)) q46 q42
+      have q49 : c (-2, 1) = 0 := F (H (-2, 2) (-1, 1) (-2, 1) (by decide)) q42 q47
+      have q50 : c (-1, 2) = 0 := F (H (-2, 2) (-1, 1) (-1, 2) (by decide)) q42 q47
+      have q21 : c (1, 0) = 1 := F (H (0, 0) (1, -1) (1, 0) (by decide)) q0 q48
+      have q51 : c (-2, 0) = 1 := F (H (-2, 1) (-1, 0) (-2, 0) (by decide)) q49 q45
+      have q52 : c (2, -1) = 0 := F (H (1, 0) (2, 0) (2, -1) (by decide)) q21 q17
+      have q53 : c (-1, -1) = 0 := F (H (-2, -1) (-2, 0) (-1, -1) (by decide)) q46 q51
+      exact H (-1, -1) (-1, 2) (2, -1) (by decide)
+        ⟨q53.trans q50.symm, q53.trans q52.symm⟩
+  · have q3 := OMA.shaderLatticeOther hzero
+    have q5 : c (-5, 8) = 0 := F (H (0, 3) (0, 8) (-5, 8) (by decide)) q3 q2
+    have q6 : c (-3, 3) = 0 := F (H (0, 3) (0, 8) (-3, 3) (by decide)) q3 q2
+    have q54 : c (3, 0) = 0 := F (H (0, 3) (0, 8) (3, 0) (by decide)) q3 q2
+    have q55 : c (5, 3) = 0 := F (H (0, 3) (0, 8) (5, 3) (by decide)) q3 q2
+    have q56 : c (3, -3) = 1 := F (H (3, 0) (8, 0) (3, -3) (by decide)) q54 q1
+    have q9 : c (3, 5) = 1 := F (H (3, 0) (8, 0) (3, 5) (by decide)) q54 q1
+    have q57 : c (8, 3) = 1 := F (H (3, 0) (8, 0) (8, 3) (by decide)) q54 q1
+    have q11 : c (5, 0) = 1 := F (H (5, 3) (8, 0) (5, 0) (by decide)) q55 q1
+    have q8 : c (-5, 5) = 1 := F (H (-5, 8) (0, 0) (-5, 5) (by decide)) q5 q0
+    have q58 : c (-3, 0) = 1 := F (H (-3, 3) (0, 0) (-3, 0) (by decide)) q6 q0
+    have q10 : c (-3, 8) = 1 := F (H (-3, 3) (0, 0) (-3, 8) (by decide)) q6 q0
+    have q59 : c (0, 5) = 0 := F (H (0, 8) (3, 5) (0, 5) (by decide)) q2 q9
     by_cases hzero : c (2, 0) = 0
-    · have h_2_0 := hzero
-      have h_2_1 : c (2, 1) = 1 := OMA.F (hNo (2, 0) (3, 0) (2, 1) (by decide)) h_2_0 h_3_0
+    · have q17 := hzero
+      have q60 : c (2, 1) = 1 := F (H (2, 0) (3, 0) (2, 1) (by decide)) q17 q54
       by_cases hzero : c (2, -2) = 0
-      · have h_2_m2 := hzero
-        have h_m6_3 : c (-6, 3) = 1 := OMA.F (hNo (-3, 3) (2, -2) (-6, 3) (by decide)) h_m3_3 h_2_m2
-        have h_m3_6 : c (-3, 6) = 1 := OMA.F (hNo (-3, 3) (2, -2) (-3, 6) (by decide)) h_m3_3 h_2_m2
-        have h_m6_8 : c (-6, 8) = 0 := OMA.F (hNo (-6, 3) (-3, 8) (-6, 8) (by decide)) h_m6_3 h_m3_8
-        have h_0_6 : c (0, 6) = 0 := OMA.F (hNo (-3, 6) (0, 3) (0, 6) (by decide)) h_m3_6 h_0_3
-        have h_m1_6 : c (-1, 6) = 1 := OMA.F (hNo (0, 5) (0, 6) (-1, 6) (by decide)) h_0_5 h_0_6
-        have h_m3_9 : c (-3, 9) = 0 := OMA.F (hNo (-3, 6) (2, 1) (-3, 9) (by decide)) h_m3_6 h_2_1
-        have h_m1_3 : c (-1, 3) = 0 := OMA.F (hNo (-6, 3) (-1, 6) (-1, 3) (by decide)) h_m6_3 h_m1_6
-        have h_m1_8 : c (-1, 8) = 1 := OMA.F (hNo (-6, 8) (-1, 3) (-1, 8) (by decide)) h_m6_8 h_m1_3
-        have h_0_9 : c (0, 9) = 1 := OMA.F (hNo (-3, 9) (0, 6) (0, 9) (by decide)) h_m3_9 h_0_6
-        have h_0_7 : c (0, 7) = 0 := OMA.F (hNo (-1, 8) (0, 8) (0, 7) (by decide)) h_m1_8 h_0_8
-        have h_1_8 : c (1, 8) = 0 := OMA.F (hNo (0, 8) (0, 9) (1, 8) (by decide)) h_0_8 h_0_9
-        have h_m1_7 : c (-1, 7) = 1 := OMA.F (hNo (0, 6) (0, 7) (-1, 7) (by decide)) h_0_6 h_0_7
-        have h_1_6 : c (1, 6) = 1 := OMA.F (hNo (0, 6) (0, 7) (1, 6) (by decide)) h_0_6 h_0_7
-        have h_1_1 : c (1, 1) = 1 := OMA.F (hNo (-6, 8) (1, 8) (1, 1) (by decide)) h_m6_8 h_1_8
-        have h_m2_8 : c (-2, 8) = 0 := OMA.F (hNo (-1, 7) (-1, 8) (-2, 8) (by decide)) h_m1_7 h_m1_8
-        have h_m2_9 : c (-2, 9) = 0 := OMA.F (hNo (1, 1) (1, 6) (-2, 9) (by decide)) h_1_1 h_1_6
-        exact hNo (-3, 9) (-2, 8) (-2, 9) (by decide)
-          ⟨h_m3_9.trans h_m2_8.symm, h_m3_9.trans h_m2_9.symm⟩
-      · have h_2_m2 := OMA.shaderLatticeOther hzero
-        have h_2_5 : c (2, 5) = 0 := OMA.F (hNo (-5, 5) (2, -2) (2, 5) (by decide)) h_m5_5 h_2_m2
-        have h_m3_m2 : c (-3, -2) = 0 := OMA.F (hNo (2, -2) (2, 1) (-3, -2) (by decide)) h_2_m2 h_2_1
-        have h_m3_6 : c (-3, 6) = 0 := OMA.F (hNo (2, -2) (2, 1) (-3, 6) (by decide)) h_2_m2 h_2_1
-        have h_m1_1 : c (-1, 1) = 0 := OMA.F (hNo (2, -2) (2, 1) (-1, 1) (by decide)) h_2_m2 h_2_1
-        have h_2_m3 : c (2, -3) = 0 := OMA.F (hNo (2, -2) (3, -3) (2, -3) (by decide)) h_2_m2 h_3_m3
-        have h_5_m2 : c (5, -2) = 0 := OMA.F (hNo (2, -2) (2, 1) (5, -2) (by decide)) h_2_m2 h_2_1
-        have h_m1_0 : c (-1, 0) = 1 := OMA.F (hNo (2, -3) (2, 0) (-1, 0) (by decide)) h_2_m3 h_2_0
-        have h_m1_8 : c (-1, 8) = 1 := OMA.F (hNo (2, 0) (2, 5) (-1, 8) (by decide)) h_2_0 h_2_5
-        have h_2_6 : c (2, 6) = 1 := OMA.F (hNo (-3, 6) (5, 3) (2, 6) (by decide)) h_m3_6 h_5_3
-        have h_m6_6 : c (-6, 6) = 1 := OMA.F (hNo (-3, -2) (-3, 3) (-6, 6) (by decide)) h_m3_m2 h_m3_3
-        have h_0_1 : c (0, 1) = 1 := OMA.F (hNo (-1, 1) (0, 0) (0, 1) (by decide)) h_m1_1 h_0_0
-        have h_0_7 : c (0, 7) = 0 := OMA.F (hNo (-1, 8) (0, 8) (0, 7) (by decide)) h_m1_8 h_0_8
+      · have q61 := hzero
+        have q62 : c (-6, 3) = 1 := F (H (-3, 3) (2, -2) (-6, 3) (by decide)) q6 q61
+        have q63 : c (-3, 6) = 1 := F (H (-3, 3) (2, -2) (-3, 6) (by decide)) q6 q61
+        have q64 : c (-6, 8) = 0 := F (H (-6, 3) (-3, 8) (-6, 8) (by decide)) q62 q10
+        have q39 : c (0, 6) = 0 := F (H (-3, 6) (0, 3) (0, 6) (by decide)) q63 q3
+        have q27 : c (-1, 6) = 1 := F (H (0, 5) (0, 6) (-1, 6) (by decide)) q59 q39
+        have q65 : c (-3, 9) = 0 := F (H (-3, 6) (2, 1) (-3, 9) (by decide)) q63 q60
+        have q15 : c (-1, 3) = 0 := F (H (-6, 3) (-1, 6) (-1, 3) (by decide)) q62 q27
+        have q66 : c (-1, 8) = 1 := F (H (-6, 8) (-1, 3) (-1, 8) (by decide)) q64 q15
+        have q34 : c (0, 9) = 1 := F (H (-3, 9) (0, 6) (0, 9) (by decide)) q65 q39
+        have q19 : c (0, 7) = 0 := F (H (-1, 8) (0, 8) (0, 7) (by decide)) q66 q2
+        have q67 : c (1, 8) = 0 := F (H (0, 8) (0, 9) (1, 8) (by decide)) q2 q34
+        have q38 : c (-1, 7) = 1 := F (H (0, 6) (0, 7) (-1, 7) (by decide)) q39 q19
+        have q36 : c (1, 6) = 1 := F (H (0, 6) (0, 7) (1, 6) (by decide)) q39 q19
+        have q23 : c (1, 1) = 1 := F (H (-6, 8) (1, 8) (1, 1) (by decide)) q64 q67
+        have q68 : c (-2, 8) = 0 := F (H (-1, 7) (-1, 8) (-2, 8) (by decide)) q38 q66
+        have q69 : c (-2, 9) = 0 := F (H (1, 1) (1, 6) (-2, 9) (by decide)) q23 q36
+        exact H (-3, 9) (-2, 8) (-2, 9) (by decide)
+          ⟨q65.trans q68.symm, q65.trans q69.symm⟩
+      · have q61 := OMA.shaderLatticeOther hzero
+        have q28 : c (2, 5) = 0 := F (H (-5, 5) (2, -2) (2, 5) (by decide)) q8 q61
+        have q70 : c (-3, -2) = 0 := F (H (2, -2) (2, 1) (-3, -2) (by decide)) q61 q60
+        have q63 : c (-3, 6) = 0 := F (H (2, -2) (2, 1) (-3, 6) (by decide)) q61 q60
+        have q47 : c (-1, 1) = 0 := F (H (2, -2) (2, 1) (-1, 1) (by decide)) q61 q60
+        have q43 : c (2, -3) = 0 := F (H (2, -2) (3, -3) (2, -3) (by decide)) q61 q56
+        have q71 : c (5, -2) = 0 := F (H (2, -2) (2, 1) (5, -2) (by decide)) q61 q60
+        have q45 : c (-1, 0) = 1 := F (H (2, -3) (2, 0) (-1, 0) (by decide)) q43 q17
+        have q66 : c (-1, 8) = 1 := F (H (2, 0) (2, 5) (-1, 8) (by decide)) q17 q28
+        have q26 : c (2, 6) = 1 := F (H (-3, 6) (5, 3) (2, 6) (by decide)) q63 q55
+        have q25 : c (-6, 6) = 1 := F (H (-3, -2) (-3, 3) (-6, 6) (by decide)) q70 q6
+        have q24 : c (0, 1) = 1 := F (H (-1, 1) (0, 0) (0, 1) (by decide)) q47 q0
+        have q19 : c (0, 7) = 0 := F (H (-1, 8) (0, 8) (0, 7) (by decide)) q66 q2
         by_cases hzero : c (3, 3) = 0
-        · have h_3_3 := hzero
-          have h_m2_0 : c (-2, 0) = 1 := OMA.F (hNo (-5, 8) (3, 3) (-2, 0) (by decide)) h_m5_8 h_3_3
-          have h_m2_m1 : c (-2, -1) = 0 := OMA.F (hNo (-3, 0) (-2, 0) (-2, -1) (by decide)) h_m3_0 h_m2_0
-          have h_m2_1 : c (-2, 1) = 0 := OMA.F (hNo (-2, 0) (-1, 0) (-2, 1) (by decide)) h_m2_0 h_m1_0
-          have h_m1_m1 : c (-1, -1) = 0 := OMA.F (hNo (-2, 0) (-1, 0) (-1, -1) (by decide)) h_m2_0 h_m1_0
-          have h_m2_2 : c (-2, 2) = 1 := OMA.F (hNo (-2, 1) (-1, 1) (-2, 2) (by decide)) h_m2_1 h_m1_1
-          have h_3_2 : c (3, 2) = 0 := OMA.F (hNo (-2, 2) (3, -3) (3, 2) (by decide)) h_m2_2 h_3_m3
-          have h_2_3 : c (2, 3) = 1 := OMA.F (hNo (3, 2) (3, 3) (2, 3) (by decide)) h_3_2 h_3_3
-          have h_m1_m2 : c (-1, -2) = 1 := OMA.F (hNo (-2, -1) (-1, -1) (-1, -2) (by decide)) h_m2_m1 h_m1_m1
-          exact hNo (-6, 6) (-1, -2) (2, 3) (by decide)
-            ⟨h_m6_6.trans h_m1_m2.symm, h_m6_6.trans h_2_3.symm⟩
-        · have h_3_3 := OMA.shaderLatticeOther hzero
-          have h_0_m2 : c (0, -2) = 0 := OMA.F (hNo (0, 3) (3, 3) (0, -2) (by decide)) h_0_3 h_3_3
-          have h_0_6 : c (0, 6) = 0 := OMA.F (hNo (0, 3) (3, 3) (0, 6) (by decide)) h_0_3 h_3_3
-          have h_m1_6 : c (-1, 6) = 1 := OMA.F (hNo (0, 5) (0, 6) (-1, 6) (by decide)) h_0_5 h_0_6
-          have h_1_6 : c (1, 6) = 1 := OMA.F (hNo (0, 6) (0, 7) (1, 6) (by decide)) h_0_6 h_0_7
-          have h_m6_3 : c (-6, 3) = 0 := OMA.F (hNo (-1, 6) (2, -2) (-6, 3) (by decide)) h_m1_6 h_2_m2
-          have h_m1_3 : c (-1, 3) = 1 := OMA.F (hNo (-6, 3) (2, 0) (-1, 3) (by decide)) h_m6_3 h_2_0
-          have h_1_7 : c (1, 7) = 0 := OMA.F (hNo (1, 6) (2, 6) (1, 7) (by decide)) h_1_6 h_2_6
-          have h_5_1 : c (5, 1) = 1 := OMA.F (hNo (0, -2) (5, -2) (5, 1) (by decide)) h_0_m2 h_5_m2
-          have h_4_1 : c (4, 1) = 0 := OMA.F (hNo (5, 0) (5, 1) (4, 1) (by decide)) h_5_0 h_5_1
-          have h_1_0 : c (1, 0) = 1 := OMA.F (hNo (1, 7) (8, 0) (1, 0) (by decide)) h_1_7 h_8_0
-          have h_m4_6 : c (-4, 6) = 0 := OMA.F (hNo (-1, 3) (-1, 6) (-4, 6) (by decide)) h_m1_3 h_m1_6
-          have h_1_1 : c (1, 1) = 1 := OMA.F (hNo (-4, 6) (4, 1) (1, 1) (by decide)) h_m4_6 h_4_1
-          exact hNo (0, 1) (1, 0) (1, 1) (by decide)
-            ⟨h_0_1.trans h_1_0.symm, h_0_1.trans h_1_1.symm⟩
-    · have h_2_0 := OMA.shaderLatticeOther hzero
-      have h_m6_3 : c (-6, 3) = 0 := OMA.F (hNo (-3, 0) (2, 0) (-6, 3) (by decide)) h_m3_0 h_2_0
-      have h_m3_m3 : c (-3, -3) = 0 := OMA.F (hNo (-3, 0) (2, 0) (-3, -3) (by decide)) h_m3_0 h_2_0
-      have h_m3_5 : c (-3, 5) = 0 := OMA.F (hNo (-3, 0) (2, 0) (-3, 5) (by decide)) h_m3_0 h_2_0
-      have h_2_3 : c (2, 3) = 0 := OMA.F (hNo (-3, 0) (2, 0) (2, 3) (by decide)) h_m3_0 h_2_0
-      have h_5_m3 : c (5, -3) = 0 := OMA.F (hNo (-3, 0) (2, 0) (5, -3) (by decide)) h_m3_0 h_2_0
-      have h_m6_6 : c (-6, 6) = 1 := OMA.F (hNo (-6, 3) (-3, 3) (-6, 6) (by decide)) h_m6_3 h_m3_3
-      have h_2_m2 : c (2, -2) = 1 := OMA.F (hNo (-6, 3) (-3, 3) (2, -2) (by decide)) h_m6_3 h_m3_3
-      have h_0_2 : c (0, 2) = 1 := OMA.F (hNo (-3, 5) (0, 5) (0, 2) (by decide)) h_m3_5 h_0_5
-      have h_8_2 : c (8, 2) = 1 := OMA.F (hNo (0, 5) (5, -3) (8, 2) (by decide)) h_0_5 h_5_m3
-      have h_2_m3 : c (2, -3) = 0 := OMA.F (hNo (2, -2) (3, -3) (2, -3) (by decide)) h_2_m2 h_3_m3
-      have h_7_3 : c (7, 3) = 0 := OMA.F (hNo (8, 2) (8, 3) (7, 3) (by decide)) h_8_2 h_8_3
-      have h_m3_2 : c (-3, 2) = 1 := OMA.F (hNo (-3, -3) (2, -3) (-3, 2) (by decide)) h_m3_m3 h_2_m3
-      have h_m1_6 : c (-1, 6) = 1 := OMA.F (hNo (2, 3) (7, 3) (-1, 6) (by decide)) h_2_3 h_7_3
-      have h_m1_1 : c (-1, 1) = 0 := OMA.F (hNo (-6, 6) (-1, 6) (-1, 1) (by decide)) h_m6_6 h_m1_6
-      have h_0_m1 : c (0, -1) = 0 := OMA.F (hNo (-3, 2) (0, 2) (0, -1) (by decide)) h_m3_2 h_0_2
-      have h_m1_3 : c (-1, 3) = 0 := OMA.F (hNo (0, 2) (0, 3) (-1, 3) (by decide)) h_0_2 h_0_3
-      have h_0_1 : c (0, 1) = 1 := OMA.F (hNo (-1, 1) (0, 0) (0, 1) (by decide)) h_m1_1 h_0_0
-      have h_1_m1 : c (1, -1) = 1 := OMA.F (hNo (0, -1) (0, 0) (1, -1) (by decide)) h_0_m1 h_0_0
-      have h_m1_m2 : c (-1, -2) = 1 := OMA.F (hNo (-6, 3) (-1, 3) (-1, -2) (by decide)) h_m6_3 h_m1_3
-      have h_m1_2 : c (-1, 2) = 0 := OMA.F (hNo (0, 1) (0, 2) (-1, 2) (by decide)) h_0_1 h_0_2
-      have h_m6_m1 : c (-6, -1) = 0 := OMA.F (hNo (-6, 6) (1, -1) (-6, -1) (by decide)) h_m6_6 h_1_m1
-      have h_1_m2 : c (1, -2) = 0 := OMA.F (hNo (1, -1) (2, -2) (1, -2) (by decide)) h_1_m1 h_2_m2
-      have h_m1_m1 : c (-1, -1) = 1 := OMA.F (hNo (-6, -1) (-1, 2) (-1, -1) (by decide)) h_m6_m1 h_m1_2
-      have h_0_m2 : c (0, -2) = 1 := OMA.F (hNo (0, -1) (1, -2) (0, -2) (by decide)) h_0_m1 h_1_m2
-      exact hNo (-1, -2) (-1, -1) (0, -2) (by decide)
-        ⟨h_m1_m2.trans h_m1_m1.symm, h_m1_m2.trans h_0_m2.symm⟩
+        · have q72 := hzero
+          have q51 : c (-2, 0) = 1 := F (H (-5, 8) (3, 3) (-2, 0) (by decide)) q5 q72
+          have q46 : c (-2, -1) = 0 := F (H (-3, 0) (-2, 0) (-2, -1) (by decide)) q58 q51
+          have q49 : c (-2, 1) = 0 := F (H (-2, 0) (-1, 0) (-2, 1) (by decide)) q51 q45
+          have q53 : c (-1, -1) = 0 := F (H (-2, 0) (-1, 0) (-1, -1) (by decide)) q51 q45
+          have q42 : c (-2, 2) = 1 := F (H (-2, 1) (-1, 1) (-2, 2) (by decide)) q49 q47
+          have q41 : c (3, 2) = 0 := F (H (-2, 2) (3, -3) (3, 2) (by decide)) q42 q56
+          have q16 : c (2, 3) = 1 := F (H (3, 2) (3, 3) (2, 3) (by decide)) q41 q72
+          have q73 : c (-1, -2) = 1 := F (H (-2, -1) (-1, -1) (-1, -2) (by decide)) q46 q53
+          exact H (-6, 6) (-1, -2) (2, 3) (by decide)
+            ⟨q25.trans q73.symm, q25.trans q16.symm⟩
+        · have q72 := OMA.shaderLatticeOther hzero
+          have q74 : c (0, -2) = 0 := F (H (0, 3) (3, 3) (0, -2) (by decide)) q3 q72
+          have q39 : c (0, 6) = 0 := F (H (0, 3) (3, 3) (0, 6) (by decide)) q3 q72
+          have q27 : c (-1, 6) = 1 := F (H (0, 5) (0, 6) (-1, 6) (by decide)) q59 q39
+          have q36 : c (1, 6) = 1 := F (H (0, 6) (0, 7) (1, 6) (by decide)) q39 q19
+          have q62 : c (-6, 3) = 0 := F (H (-1, 6) (2, -2) (-6, 3) (by decide)) q27 q61
+          have q15 : c (-1, 3) = 1 := F (H (-6, 3) (2, 0) (-1, 3) (by decide)) q62 q17
+          have q20 : c (1, 7) = 0 := F (H (1, 6) (2, 6) (1, 7) (by decide)) q36 q26
+          have q75 : c (5, 1) = 1 := F (H (0, -2) (5, -2) (5, 1) (by decide)) q74 q71
+          have q76 : c (4, 1) = 0 := F (H (5, 0) (5, 1) (4, 1) (by decide)) q11 q75
+          have q21 : c (1, 0) = 1 := F (H (1, 7) (8, 0) (1, 0) (by decide)) q20 q1
+          have q77 : c (-4, 6) = 0 := F (H (-1, 3) (-1, 6) (-4, 6) (by decide)) q15 q27
+          have q23 : c (1, 1) = 1 := F (H (-4, 6) (4, 1) (1, 1) (by decide)) q77 q76
+          exact H (0, 1) (1, 0) (1, 1) (by decide)
+            ⟨q24.trans q21.symm, q24.trans q23.symm⟩
+    · have q17 := OMA.shaderLatticeOther hzero
+      have q62 : c (-6, 3) = 0 := F (H (-3, 0) (2, 0) (-6, 3) (by decide)) q58 q17
+      have q78 : c (-3, -3) = 0 := F (H (-3, 0) (2, 0) (-3, -3) (by decide)) q58 q17
+      have q29 : c (-3, 5) = 0 := F (H (-3, 0) (2, 0) (-3, 5) (by decide)) q58 q17
+      have q16 : c (2, 3) = 0 := F (H (-3, 0) (2, 0) (2, 3) (by decide)) q58 q17
+      have q30 : c (5, -3) = 0 := F (H (-3, 0) (2, 0) (5, -3) (by decide)) q58 q17
+      have q25 : c (-6, 6) = 1 := F (H (-6, 3) (-3, 3) (-6, 6) (by decide)) q62 q6
+      have q61 : c (2, -2) = 1 := F (H (-6, 3) (-3, 3) (2, -2) (by decide)) q62 q6
+      have q14 : c (0, 2) = 1 := F (H (-3, 5) (0, 5) (0, 2) (by decide)) q29 q59
+      have q31 : c (8, 2) = 1 := F (H (0, 5) (5, -3) (8, 2) (by decide)) q59 q30
+      have q43 : c (2, -3) = 0 := F (H (2, -2) (3, -3) (2, -3) (by decide)) q61 q56
+      have q79 : c (7, 3) = 0 := F (H (8, 2) (8, 3) (7, 3) (by decide)) q31 q57
+      have q80 : c (-3, 2) = 1 := F (H (-3, -3) (2, -3) (-3, 2) (by decide)) q78 q43
+      have q27 : c (-1, 6) = 1 := F (H (2, 3) (7, 3) (-1, 6) (by decide)) q16 q79
+      have q47 : c (-1, 1) = 0 := F (H (-6, 6) (-1, 6) (-1, 1) (by decide)) q25 q27
+      have q81 : c (0, -1) = 0 := F (H (-3, 2) (0, 2) (0, -1) (by decide)) q80 q14
+      have q15 : c (-1, 3) = 0 := F (H (0, 2) (0, 3) (-1, 3) (by decide)) q14 q3
+      have q24 : c (0, 1) = 1 := F (H (-1, 1) (0, 0) (0, 1) (by decide)) q47 q0
+      have q48 : c (1, -1) = 1 := F (H (0, -1) (0, 0) (1, -1) (by decide)) q81 q0
+      have q73 : c (-1, -2) = 1 := F (H (-6, 3) (-1, 3) (-1, -2) (by decide)) q62 q15
+      have q50 : c (-1, 2) = 0 := F (H (0, 1) (0, 2) (-1, 2) (by decide)) q24 q14
+      have q82 : c (-6, -1) = 0 := F (H (-6, 6) (1, -1) (-6, -1) (by decide)) q25 q48
+      have q83 : c (1, -2) = 0 := F (H (1, -1) (2, -2) (1, -2) (by decide)) q48 q61
+      have q53 : c (-1, -1) = 1 := F (H (-6, -1) (-1, 2) (-1, -1) (by decide)) q82 q50
+      have q74 : c (0, -2) = 1 := F (H (0, -1) (1, -2) (0, -2) (by decide)) q81 q83
+      exact H (-1, -2) (-1, -1) (0, -2) (by decide)
+        ⟨q73.trans q53.symm, q73.trans q74.symm⟩
 
 theorem OMA.shaderLatticeCertificate (c : ℤ × ℤ → Fin 2)
     (hEq : c (0, 0) = c (8, 0)) (hNe : c (0, 0) ≠ c (0, 8))

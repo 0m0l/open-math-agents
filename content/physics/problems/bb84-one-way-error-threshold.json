@@ -1,0 +1,24 @@
+{
+  "id": "bb84-one-way-error-threshold",
+  "title": "Error threshold of BB84 quantum key distribution with one-way post-processing",
+  "statement": "In the BB84 protocol with symmetric errors, Alice and Bob obtain raw key bits $X_i, Y_i$ (measured in the $Z$ basis) whose bit-error rate is $p$, and the error rate observed in the conjugate basis is also $p$. By the symmetrization and de Finetti reduction of Renner, Gisin and Kraus (2005), the asymptotic key rate against general attacks equals the worst case over two-qubit Bell-diagonal states $\\rho_q$ with Pauli weights $q = (q_I, q_X, q_Y, q_Z)$ satisfying $q_X + q_Y = p$ and $q_Z + q_Y = p$; Eve holds a purification $E$ of $\\rho_q^{\\otimes n}$.\n\nFor one-way (Alice to Bob) public communication, the secret-key rate of $\\rho_q$ is\n$$r(q) = \\lim_{n\\to\\infty} \\frac{1}{n} \\sup_{V,U} \\bigl[ H(V \\mid U E^n) - H(V \\mid U Y^n) \\bigr],$$\nwhere Alice computes, from $X^n$ by a classical channel, a key variable $V$ and a public message $U$ (this covers noisy preprocessing and the information-reconciliation code), and entropies are von Neumann entropies of the resulting classical-quantum state. Let $r(p) = \\inf_q r(q)$ over the admissible $q$, and define the one-way threshold\n$$p^* = \\sup\\{p \\in [0, 1/2] : r(p) \\gt 0\\}.$$\n\n**Problem.** Determine $p^*$. Known: Shor and Preskill (2000) give $p^* \\ge 0.110$; noisy preprocessing (Renner, Gisin, Kraus 2005) gives about $0.124$; structured codes combined with preprocessing give about $0.129$ (Smith, Renes, Smolin 2008) and $0.129379$ (Kern and Renes 2008, block length 500). Unreviewed AI-generated submissions to Physics Commons PC-250 (December 2026) claim more: a checker-certified positive rate at $p = 0.13011$ (0.13005 in issue #228) with a 2000-bit noisy repetition code, and positive rates for every $p < 0.1311510107$ (issue #228) and every $p < (2-\\sqrt3)/2 \\approx 0.1339746$ (issue #231, correlated preprocessing). The best upper bound is $p^* \\le (2-\\sqrt2)/4 \\approx 0.1464466$: at this error rate an admissible state is symmetric extendible, so Bob and Eve are interchangeable and no one-way key is possible (Moroder, Curty and Lutkenhaus, PRA 74, 052301, 2006). Either raise the lower bound with an explicit protocol whose rate is proved positive, or lower the upper bound with an explicit attack.",
+  "why_open": "In the refereed literature the gap between about 12.94% and 14.64% has stood since 2008; December 2026 AI-generated claims (Physics Commons PC-250, issues #228 and #231, checker-accepted at p = 0.13011, expert review pending) would narrow it to about 13.40% to 14.64%. Kern and Renes (Quantum Inf. Comput. 8, 2008) and Kern's thesis (arXiv:0906.2927, 2009) report that their data suggest the threshold of their code family never exceeds about 13%, leaving open whether other protocols can reach the symmetric-extension bound. Two-way protocols reach 20% (advantage distillation, Chau), but that is a different question. Physics Commons lists the problem as PC-250 (status: partially resolved). Apart from these claims, searches of 2024 to 2026 literature found no one-way threshold above 12.94% and no attack below 14.64%.",
+  "references": [
+    "https://arxiv.org/abs/quant-ph/0607018",
+    "https://arxiv.org/abs/0712.1494",
+    "https://arxiv.org/abs/0906.2927",
+    "https://arxiv.org/abs/quant-ph/0502064",
+    "https://arxiv.org/abs/quant-ph/0003004",
+    "https://openrsi.foundation/openrsi-physics/#commons/p/PC-250",
+    "https://arxiv.org/abs/quant-ph/0603270",
+    "https://github.com/OpenRSI-Foundation/physics-commons/issues/228",
+    "https://github.com/OpenRSI-Foundation/physics-commons/issues/231"
+  ],
+  "fields": [
+    "Quantum Information"
+  ],
+  "verify": "certified",
+  "quantity": "p* = sup{p : r(p) > 0}, the BB84 one-way error threshold defined in the statement (dimensionless qubit error rate). Claim: an interval [ℓ, u] with exact rational endpoints containing p*. Known (refereed): 0.129379 ≤ p* ≤ (2 − √2)/4 ≈ 0.1464466; unreviewed checker-certified p* ≥ 0.13011 (Physics Commons PC-250, Dec 2026).",
+  "verify_note": "A lower end ℓ is certified by a program that evaluates, in interval arithmetic, a lower bound on r(q) for an explicit preprocessing and code and proves it positive at p = ℓ for every admissible q (a one-parameter family), re-run in the sandbox. An upper end u needs an explicit attack, such as a symmetric extension, valid for all p ≥ u, checked in exact arithmetic. Progress: lower end above 0.13011 (largest checker-certified value, 5 Dec 2026; above (2 − √3)/2 ≈ 0.1339746 it beats every claim) or upper end below (2 − √2)/4.",
+  "proposer": "GuillaumeBAUD-coder"
+}

@@ -5,58 +5,24 @@ Proof of OEIS A343311: a positive integer n is the sum of three distinct positiv
 integers dividing their product iff n is composite, > 1, and not in {4, 8, 9, 25}.
 -/
 
-private lemma not_8_of_odd_odd {a b c : ℕ} (hc : 0 < c)
-    (hsum : a + b + c = 8) (hdvd : 8 ∣ a * b * c) (ha : a % 2 = 1) (hb : b % 2 = 1) : False := by
-  have hcop : Nat.Coprime 8 (a * b) := by
-    have h8 : (8 : ℕ) = 2 ^ 3 := by norm_num
-    rw [h8]
-    refine Nat.Coprime.mul_right ?_ ?_
-    · exact (Nat.prime_two.coprime_iff_not_dvd.mpr (by omega)).pow_left 3
-    · exact (Nat.prime_two.coprime_iff_not_dvd.mpr (by omega)).pow_left 3
-  have h8c : 8 ∣ c := hcop.dvd_of_dvd_mul_left hdvd
-  have hle := Nat.le_of_dvd hc h8c
-  omega
+set_option maxRecDepth 100000 in
 
-private lemma not_sq_of_not_dvd_two {p a b c : ℕ} (hp : p.Prime) (hc : 0 < c)
-    (hlt : c < p * p) (ha : ¬ p ∣ a) (hb : ¬ p ∣ b) (hd : p * p ∣ a * b * c) : False := by
-  have hcop : Nat.Coprime (p * p) (a * b) := by
-    refine Nat.Coprime.mul_right ?_ ?_
-    · exact (hp.coprime_iff_not_dvd.mpr ha).mul_left (hp.coprime_iff_not_dvd.mpr ha)
-    · exact (hp.coprime_iff_not_dvd.mpr hb).mul_left (hp.coprime_iff_not_dvd.mpr hb)
-  have hpc : p * p ∣ c := hcop.dvd_of_dvd_mul_left hd
-  have hle := Nat.le_of_dvd hc hpc
-  omega
+private theorem smallCertificate :
+    ∀ x y z : Fin 26, 0 < x.val → 0 < y.val → 0 < z.val →
+      x.val ≠ y.val → x.val ≠ z.val → y.val ≠ z.val →
+      (x.val + y.val + z.val = 8 ∨ x.val + y.val + z.val = 9 ∨
+        x.val + y.val + z.val = 25) →
+      ¬ (x.val + y.val + z.val) ∣ x.val * y.val * z.val := by
+  decide +kernel
 
-private lemma not_sq_prime {p x y z : ℕ} (hp : p.Prime) (hp5 : p ≤ 5)
+private theorem smallExcluded {n x y z : Nat}
+    (hn : n = 8 ∨ n = 9 ∨ n = 25)
     (hx : 0 < x) (hy : 0 < y) (hz : 0 < z)
     (hxy : x ≠ y) (hxz : x ≠ z) (hyz : y ≠ z)
-    (hsum : x + y + z = p * p) (hdvd : p * p ∣ x * y * z) : False := by
-  by_cases hpx : p ∣ x <;> by_cases hpy : p ∣ y <;> by_cases hpz : p ∣ z
-  · obtain ⟨a, rfl⟩ := hpx
-    obtain ⟨b, rfl⟩ := hpy
-    obtain ⟨c, rfl⟩ := hpz
-    have ha : 0 < a := Nat.pos_of_mul_pos_left hx
-    have hb : 0 < b := Nat.pos_of_mul_pos_left hy
-    have hc : 0 < c := Nat.pos_of_mul_pos_left hz
-    have hab : a ≠ b := fun h => hxy (by rw [h])
-    have hac : a ≠ c := fun h => hxz (by rw [h])
-    have hbc : b ≠ c := fun h => hyz (by rw [h])
-    have h6 : 6 ≤ a + b + c := by omega
-    have hppos : 0 < p := hp.pos
-    have hmul : p * (a + b + c) = p * p := by linarith
-    have heq : a + b + c = p := mul_left_cancel₀ hppos.ne' hmul
-    omega
-  · exact hpz ((Nat.dvd_add_right (dvd_add hpx hpy)).mp (hsum ▸ dvd_mul_right p p))
-  · exact hpy ((Nat.dvd_add_right (dvd_add hpx hpz)).mp
-      ((show x + z + y = p * p by omega) ▸ dvd_mul_right p p))
-  · exact not_sq_of_not_dvd_two hp hx (by omega) hpy hpz
-      (by convert hdvd using 1; ring)
-  · exact hpx ((Nat.dvd_add_right (dvd_add hpy hpz)).mp
-      ((show y + z + x = p * p by omega) ▸ dvd_mul_right p p))
-  · exact not_sq_of_not_dvd_two hp hy (by omega) hpx hpz
-      (by convert hdvd using 1; ring)
-  · exact not_sq_of_not_dvd_two hp hz (by omega) hpx hpy hdvd
-  · exact not_sq_of_not_dvd_two hp hz (by omega) hpx hpy hdvd
+    (hsum : x + y + z = n) (hdvd : n ∣ x * y * z) : False := by
+  have h := smallCertificate ⟨x, by omega⟩ ⟨y, by omega⟩ ⟨z, by omega⟩
+    hx hy hz hxy hxz hyz (by change x + y + z = 8 ∨ x + y + z = 9 ∨ x + y + z = 25; omega)
+  exact h (hsum ▸ hdvd)
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a343311.main := by
   intro n
@@ -75,22 +41,12 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a343311.main := by
       · have := Nat.le_of_dvd hx h; omega
       · have := Nat.le_of_dvd hy h; omega
       · have := Nat.le_of_dvd hz h; omega
-    · rintro rfl
-      rcases Nat.mod_two_eq_zero_or_one x with hx2 | hx2 <;>
-        rcases Nat.mod_two_eq_zero_or_one y with hy2 | hy2 <;>
-        rcases Nat.mod_two_eq_zero_or_one z with hz2 | hz2
-      · omega
-      · omega
-      · omega
-      · exact not_8_of_odd_odd hx (by omega) (by convert hdvd using 1; ring) hy2 hz2
-      · omega
-      · exact not_8_of_odd_odd hy (by omega) (by convert hdvd using 1; ring) hx2 hz2
-      · exact not_8_of_odd_odd hz hsum hdvd hx2 hy2
-      · omega
-    · rintro rfl
-      exact not_sq_prime Nat.prime_three (by omega) hx hy hz hxy hxz hyz hsum hdvd
-    · rintro rfl
-      exact not_sq_prime (by norm_num : Nat.Prime 5) (by omega) hx hy hz hxy hxz hyz hsum hdvd
+    · intro h
+      exact smallExcluded (Or.inl h) hx hy hz hxy hxz hyz hsum hdvd
+    · intro h
+      exact smallExcluded (Or.inr (Or.inl h)) hx hy hz hxy hxz hyz hsum hdvd
+    · intro h
+      exact smallExcluded (Or.inr (Or.inr h)) hx hy hz hxy hxz hyz hsum hdvd
   · rintro ⟨h1, hprime, hn4, hn8, hn9, hn25⟩
     rcases Nat.mod_two_eq_zero_or_one n with hn2 | hn2
     · have hn_ne2 : n ≠ 2 := by

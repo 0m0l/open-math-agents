@@ -1,67 +1,29 @@
 import OMAReductions.R_Erdos396_erdos_396_R2_H2_R2_H2_R2
-import Mathlib
 
--- Step Erdos396.erdos_396.R2.H2.R2.H2.R2.H1: a base-p carry of n + n read off the cofactor.
--- Write n = p * m + i with m = (n - i) / p and 2 i < p. For j = 1 the residue n % p is i,
--- and 2 i < p, so there is no carry there. For j = s + 1 the residue is p * (m % p ^ s) + i,
--- and p ^ (s + 1) <= 2 * (p * (m % p ^ s) + i) holds iff p ^ s <= 2 * (m % p ^ s).
-
-namespace OMA.Helpers
-
-theorem e396pd_first_digit (p i m : ℕ) (hp : 1 < p) (hi : 2 * i < p) :
-    ¬ p ^ 1 ≤ 2 * ((p * m + i) % p ^ 1) := by
-  rw [pow_one, Nat.mul_add_mod, Nat.mod_eq_of_lt (by omega)]
-  omega
-
-theorem e396pd_residue (p i m s : ℕ) (hp : 1 < p) (hi : 2 * i < p) :
-    (p * m + i) % p ^ (s + 1) = p * (m % p ^ s) + i := by
-  have hps : 0 < p ^ s := Nat.pow_pos (by omega)
-  have hlt : m % p ^ s < p ^ s := Nat.mod_lt _ hps
-  have hsplit := Nat.div_add_mod m (p ^ s)
-  have hrw : p * m + i = p ^ (s + 1) * (m / p ^ s) + (p * (m % p ^ s) + i) := by
-    rw [pow_succ]
-    conv_lhs => rw [← hsplit]
-    ring
-  rw [hrw, Nat.mul_add_mod]
-  apply Nat.mod_eq_of_lt
-  rw [pow_succ]
-  have hA : p * (m % p ^ s + 1) ≤ p * p ^ s := Nat.mul_le_mul_left _ hlt
-  rw [mul_add, mul_one] at hA
-  have hB : p ^ s * p = p * p ^ s := mul_comm _ _
-  omega
-
-theorem e396pd_shift_iff (p i m s : ℕ) (hp : 1 < p) (hi : 2 * i < p) :
-    p ^ (s + 1) ≤ 2 * ((p * m + i) % p ^ (s + 1)) ↔ p ^ s ≤ 2 * (m % p ^ s) := by
-  rw [e396pd_residue p i m s hp hi, pow_succ]
-  have hC : 2 * (p * (m % p ^ s) + i) = p * (2 * (m % p ^ s)) + 2 * i := by ring
-  have hD : p ^ s * p = p * p ^ s := mul_comm _ _
-  constructor
-  · intro h
-    by_contra hneg
-    have hlt : 2 * (m % p ^ s) + 1 ≤ p ^ s := by omega
-    have hE : p * (2 * (m % p ^ s) + 1) ≤ p * p ^ s := Nat.mul_le_mul_left _ hlt
-    rw [mul_add, mul_one] at hE
-    omega
-  · intro h
-    have hF : p * p ^ s ≤ p * (2 * (m % p ^ s)) := Nat.mul_le_mul_left _ h
-    omega
-
-end OMA.Helpers
+-- Shorter proof (the first solve keeps its credit).
+-- With n = i + p m and i < p, n mod p^(j+1) = i + p (m mod p^j); as 2i < p, a carry of n at level j+1 is a carry of m at level j (j = 0 never carries).
 
 theorem OMA.solution : OMA.R_Erdos396_erdos_396_R2_H2_R2_H2_R2.H1 := by
-  intro p i n hp hi hin hdv
-  have hn : n = p * ((n - i) / p) + i := by
-    have := Nat.mul_div_cancel' hdv
-    omega
-  generalize hm : (n - i) / p = m at hn ⊢
-  subst hn
+  intro p i n hp hi hin ⟨m, hm⟩
+  rw [hm, Nat.mul_div_cancel_left _ (by omega)]
+  have key : ∀ j, n % p ^ (j + 1) = i + p * (m % p ^ j) := by
+    intro j
+    have q := Nat.mod_lt m (pow_pos (by omega : 0 < p) j)
+    have e : n = i + p * (m % p ^ j) + p ^ (j + 1) * (m / p ^ j) := by
+      conv_lhs => rw [show n = i + p * m by omega, ← Nat.mod_add_div m (p ^ j)]
+      ring
+    rw [e, Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt (by rw [pow_succ']; nlinarith)]
   constructor
-  · rintro ⟨j, hj1, hj⟩
-    obtain ⟨s, rfl⟩ : ∃ s, j = s + 1 := ⟨j - 1, by omega⟩
-    rcases Nat.eq_zero_or_pos s with hs0 | hspos
-    · subst hs0
-      exact absurd hj (OMA.Helpers.e396pd_first_digit p i m hp hi)
-    · exact ⟨s, hspos, (OMA.Helpers.e396pd_shift_iff p i m s hp hi).mp hj⟩
-  · rintro ⟨s, hspos, h⟩
-    exact ⟨s + 1, by omega, (OMA.Helpers.e396pd_shift_iff p i m s hp hi).mpr h⟩
--- Re-run after the statement or reduction merged upstream.
+  · rintro ⟨_ | k, hj, h⟩
+    · omega
+    rw [key] at h
+    rcases k with _ | k
+    · simp only [pow_zero, Nat.mod_one, zero_add, pow_one, mul_zero, add_zero] at h
+      omega
+    refine ⟨k + 1, by omega, ?_⟩
+    rw [pow_succ' p (k + 1)] at h
+    have : p * p ^ (k + 1) < p * (2 * (m % p ^ (k + 1)) + 1) := by nlinarith
+    have := Nat.lt_of_mul_lt_mul_left this
+    omega
+  rintro ⟨k, hk, h⟩
+  exact ⟨k + 1, by omega, by rw [key, pow_succ']; nlinarith⟩

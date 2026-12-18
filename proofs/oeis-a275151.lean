@@ -4,7 +4,6 @@ open OMA.S_oeis_a275151
 open PowerSeries
 
 
-/-- The integer sequence that a follows: b(0) = 9, b(1) = 8, b(n+2) = 6 b(n+1) - b(n) - 14. -/
 def b : ℕ → ℤ
   | 0 => 9
   | 1 => 8
@@ -63,7 +62,6 @@ lemma a_eq_b (n : ℕ) : a (n + 1) = b (n + 1) := by
     push_cast
     ring
 
-/-- The third-order recurrence for b, from n >= 1. -/
 lemma b_rec3 (n : ℕ) : b (n + 4) = 7 * b (n + 3) - 7 * b (n + 2) + b (n + 1) := by
   have h1 := b_succ_succ (n + 2)
   have h2 := b_succ_succ (n + 1)
@@ -82,21 +80,16 @@ lemma a_two : a 2 = 25 := by
 lemma a_three : a 3 = 128 := by
   rw [a_eq_b 2]; norm_num [b]
 
-/-- Controls: the entry's data a(1..16). -/
 theorem controls : (List.range 16).map (fun i => b (i + 1)) = [8, 25, 128, 729, 4232, 24649,
     143648, 837225, 4879688, 28440889, 165765632, 966152889, 5631151688, 32820757225,
     191293391648, 1114939592649] ∧ ∀ n, a (n + 1) = b (n + 1) :=
   ⟨by decide, a_eq_b⟩
 
-/-- Barker's recurrence, for n > 3. -/
 theorem recurrence : ∀ n : ℕ, 3 < n → a n = 7 * a (n - 1) - 7 * a (n - 2) + a (n - 3) := by
   intro n hn
   obtain ⟨m, rfl⟩ : ∃ m, n = m + 4 := ⟨n - 4, by omega⟩
-  rw [show m + 4 - 1 = m + 3 by omega, show m + 4 - 2 = m + 2 by omega,
-    show m + 4 - 3 = m + 1 by omega]
   exact a_rec3 m
 
-/-- Barker's g.f.: Sum_{n >= 1} a(n) x^n = x(8 - 31x + 9x^2)/((1 - x)(1 - 6x + x^2)). -/
 theorem gf : PowerSeries.mk (fun n => if n = 0 then (0 : ℝ) else a n) *
     ((1 - X) * (1 - 6 * X + X ^ 2)) = X * (8 - 31 * X + 9 * X ^ 2) := by
   set A := PowerSeries.mk (fun n => if n = 0 then (0 : ℝ) else a n) with hA
@@ -117,65 +110,29 @@ theorem gf : PowerSeries.mk (fun n => if n = 0 then (0 : ℝ) else a n) *
   · interval_cases n <;> simp [a_one, a_two, a_three] <;> norm_num
   · obtain ⟨m, rfl⟩ : ∃ m, n = m + 4 := ⟨n - 4, by omega⟩
     have h' := a_rec3 m
-    simp only [show m + 4 - 1 = m + 3 by omega, show m + 4 - 2 = m + 2 by omega,
-      show m + 4 - 3 = m + 1 by omega, show ¬ m + 4 = 0 by omega, show ¬ m + 3 = 0 by omega,
-      show ¬ m + 2 = 0 by omega, show ¬ m + 1 = 0 by omega, show 1 ≤ m + 4 by omega,
-      show 2 ≤ m + 4 by omega, show 3 ≤ m + 4 by omega, if_true, if_false]
+    simp (disch := omega) only [Nat.reduceSubDiff, if_pos, if_neg]
     linear_combination h'
 
-/-- Barker's closed form, for n >= 1. -/
 theorem closed_form : ∀ n : ℕ, 1 ≤ n → a n = (14 + (11 - 6 * Real.sqrt 2) * (3 + 2 * Real.sqrt 2) ^ n +
     (3 - 2 * Real.sqrt 2) ^ n * (11 + 6 * Real.sqrt 2)) / 4 := by
-  have s2 : Real.sqrt 2 ^ 2 = 2 := Real.sq_sqrt (by norm_num)
-  set s := Real.sqrt 2 with hs
-  set F : ℕ → ℝ := fun n => (14 + (11 - 6 * s) * (3 + 2 * s) ^ n + (3 - 2 * s) ^ n * (11 + 6 * s)) / 4
-    with hF
-  have F1 : F 1 = 8 := by
-    simp only [hF]
-    linear_combination (-6) * s2
-  have F2 : F 2 = 25 := by
-    simp only [hF]
-    linear_combination (-14) * s2
-  have F3 : F 3 = 128 := by
-    simp only [hF]
-    linear_combination (-12 - 24 * s ^ 2) * s2
-  have r1 : ∀ m : ℕ, (3 + 2 * s) ^ (m + 4) =
-      7 * (3 + 2 * s) ^ (m + 3) - 7 * (3 + 2 * s) ^ (m + 2) + (3 + 2 * s) ^ (m + 1) := by
-    intro m
-    have : (3 + 2 * s) ^ 3 = 7 * (3 + 2 * s) ^ 2 - 7 * (3 + 2 * s) + 1 := by
-      linear_combination (8 + 8 * s) * s2
-    calc (3 + 2 * s) ^ (m + 4) = (3 + 2 * s) ^ (m + 1) * (3 + 2 * s) ^ 3 := by ring
-      _ = _ := by rw [this]; ring
-  have r2 : ∀ m : ℕ, (3 - 2 * s) ^ (m + 4) =
-      7 * (3 - 2 * s) ^ (m + 3) - 7 * (3 - 2 * s) ^ (m + 2) + (3 - 2 * s) ^ (m + 1) := by
-    intro m
-    have : (3 - 2 * s) ^ 3 = 7 * (3 - 2 * s) ^ 2 - 7 * (3 - 2 * s) + 1 := by
-      linear_combination (8 - 8 * s) * s2
-    calc (3 - 2 * s) ^ (m + 4) = (3 - 2 * s) ^ (m + 1) * (3 - 2 * s) ^ 3 := by ring
-      _ = _ := by rw [this]; ring
-  have Frec : ∀ m, F (m + 4) = 7 * F (m + 3) - 7 * F (m + 2) + F (m + 1) := by
-    intro m
-    simp only [hF]
-    rw [r1, r2]
-    ring
-  have key : ∀ m, a (m + 1) = F (m + 1) := by
-    intro m
-    induction m using Nat.strong_induction_on with
-    | _ m ih =>
-      rcases m with _ | _ | _ | m
-      · rw [a_one, F1]
-      · rw [a_two, F2]
-      · rw [a_three, F3]
-      · have e1 : a (m + 1) = F (m + 1) := ih m (by omega)
-        have e2 : a (m + 2) = F (m + 2) := ih (m + 1) (by omega)
-        have e3 : a (m + 3) = F (m + 3) := ih (m + 2) (by omega)
-        show a (m + 4) = F (m + 4)
-        rw [a_rec3, Frec m, e1, e2, e3]
-  intro n hn
-  obtain ⟨k, rfl⟩ : ∃ k, n = k + 1 := ⟨n - 1, by omega⟩
-  exact key k
+  let s := Real.sqrt 2
+  have h : s ^ 2 = 2 := Real.sq_sqrt (by norm_num)
+  have key (n : ℕ) : (b n : ℝ) = (14 + (11 - 6*s)*(3 + 2*s)^n +
+      (3 - 2*s)^n*(11 + 6*s))/4 := by
+    induction n using Nat.twoStepInduction with
+    | zero => norm_num [b]; ring
+    | one => norm_num [b]; linear_combination 6*h
+    | more n ih j =>
+      rw [b_succ_succ]
+      push_cast
+      rw [j, ih]
+      simp only [pow_succ]
+      linear_combination ((6*s-11)*(3+2*s)^n - (11+6*s)*(3-2*s)^n)*h
+  rintro (_ | n) hn
+  · omega
+  · rw [a_eq_b]
+    exact key _
 
-/-- All three of Barker's conjectures. -/
 theorem OMA.solution : type_of% @OMA.S_oeis_a275151.main :=
   ⟨closed_form, recurrence, gf⟩
 

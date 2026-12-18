@@ -8,56 +8,56 @@ namespace A368207Lattice
 
 abbrev V := ℤ × ℤ
 
-def lin (u v : V) (k l : ℤ) : V :=
+def q42 (u v : V) (k l : ℤ) : V :=
   (k * u.1 + l * v.1, k * u.2 + l * v.2)
 
-def det (u v : V) : ℤ := u.1 * v.2 - u.2 * v.1
+def q36 (u v : V) : ℤ := u.1 * v.2 - u.2 * v.1
 
-def span (u v : V) : Set V := {w | ∃ k l : ℤ, w = lin u v k l}
+def q2 (u v : V) : Set V := {w | ∃ k l : ℤ, w = q42 u v k l}
 
-def height (w : V) : ℕ := max w.1.natAbs w.2.natAbs
+def q5 (w : V) : ℕ := max w.1.natAbs w.2.natAbs
 
-def Minimal (L : Set V) (w : V) : Prop :=
-  w ∈ L ∧ w ≠ (0, 0) ∧ ∀ z ∈ L, z ≠ (0, 0) → height w ≤ height z
+def q4 (L : Set V) (w : V) : Prop :=
+  w ∈ L ∧ w ≠ (0, 0) ∧ ∀ z ∈ L, z ≠ (0, 0) → q5 w ≤ q5 z
 
-def Standard (a b c d : ℤ) : Prop :=
+def q14 (a b c d : ℤ) : Prop :=
   0 ≤ c ∧ 0 ≤ d ∧ c < a ∧ d < a ∧ c < b ∧ d < b
 
-def Black (L : Set V) : Prop :=
-  ∃ a b c d : ℤ, Standard a b c d ∧ span (a, c) (-d, b) = L
+def q19 (L : Set V) : Prop :=
+  ∃ a b c d : ℤ, q14 a b c d ∧ q2 (a, c) (-d, b) = L
 
-def White (L : Set V) : Prop :=
-  ∃ a b c d : ℤ, Standard a b c d ∧ span (a, -c) (d, b) = L
+def q24 (L : Set V) : Prop :=
+  ∃ a b c d : ℤ, q14 a b c d ∧ q2 (a, -c) (d, b) = L
 
 def Diagonal (w : V) : Prop := w.1.natAbs = w.2.natAbs
 
-def reflect (w : V) : V := (w.1, -w.2)
+def q3 (w : V) : V := (w.1, -w.2)
 
-def rotate (w : V) : V := (w.2, -w.1)
+def q29 (w : V) : V := (w.2, -w.1)
 
-@[simp] theorem lin_one_zero (u v : V) : lin u v 1 0 = u := by
+@[simp] theorem lin_one_zero (u v : V) : q42 u v 1 0 = u := by
   rcases u with ⟨x,y⟩
-  simp [lin]
+  simp [q42]
 
-@[simp] theorem lin_zero_one (u v : V) : lin u v 0 1 = v := by
+@[simp] theorem lin_zero_one (u v : V) : q42 u v 0 1 = v := by
   rcases v with ⟨x,y⟩
-  simp [lin]
+  simp [q42]
 
-theorem left_mem_span (u v : V) : u ∈ span u v := ⟨1, 0, by simp⟩
-theorem right_mem_span (u v : V) : v ∈ span u v := ⟨0, 1, by simp⟩
+theorem q18 (u v : V) : u ∈ q2 u v := ⟨1, 0, by simp⟩
+theorem q11 (u v : V) : v ∈ q2 u v := ⟨0, 1, by simp⟩
 
 theorem det_lin (u v : V) (a b c d : ℤ) :
-    det (lin u v a b) (lin u v c d) = (a * d - b * c) * det u v := by
-  simp only [lin, det]
+    q36 (q42 u v a b) (q42 u v c d) = (a * d - b * c) * q36 u v := by
+  simp only [q42, q36]
   ring
 
 theorem lin_lin (u v : V) (a b c d k l : ℤ) :
-    lin (lin u v a b) (lin u v c d) k l =
-      lin u v (k * a + l * c) (k * b + l * d) := by
-  apply Prod.ext <;> simp only [lin] <;> ring
+    q42 (q42 u v a b) (q42 u v c d) k l =
+      q42 u v (k * a + l * c) (k * b + l * d) := by
+  apply Prod.ext <;> simp only [q42] <;> ring
 
-theorem span_change (u v : V) (a b c d : ℤ) (h : a * d - b * c = 1) :
-    span (lin u v a b) (lin u v c d) = span u v := by
+theorem q37 (u v : V) (a b c d : ℤ) (h : a * d - b * c = 1) :
+    q2 (q42 u v a b) (q42 u v c d) = q2 u v := by
   ext w
   constructor
   · rintro ⟨k,l,rfl⟩
@@ -81,25 +81,25 @@ end A368207Lattice
 
 namespace A368207Lattice
 
-def Lattice (n : ℕ) :=
-  {L : Set V // ∃ u v : V, span u v = L ∧ det u v = (n : ℤ)}
+def q1 (n : ℕ) :=
+  {L : Set V // ∃ u v : V, q2 u v = L ∧ q36 u v = (n : ℤ)}
 
 lemma det_dvd_of_span_subset {u v U W : V}
-    (h : span u v ⊆ span U W) : det U W ∣ det u v := by
-  obtain ⟨a,b,hu⟩ := h (left_mem_span u v)
-  obtain ⟨c,d,hv⟩ := h (right_mem_span u v)
+    (h : q2 u v ⊆ q2 U W) : q36 U W ∣ q36 u v := by
+  obtain ⟨a,b,hu⟩ := h (q18 u v)
+  obtain ⟨c,d,hv⟩ := h (q11 u v)
   refine ⟨a*d-b*c, ?_⟩
   rw [hu,hv,det_lin]
   ring
 
-lemma det_eq_of_span_eq {u v U W : V} (h : span u v = span U W)
-    (huv : 0 ≤ det u v) (hUW : 0 ≤ det U W) : det u v = det U W := by
+lemma det_eq_of_span_eq {u v U W : V} (h : q2 u v = q2 U W)
+    (huv : 0 ≤ q36 u v) (hUW : 0 ≤ q36 U W) : q36 u v = q36 U W := by
   exact Int.dvd_antisymm huv hUW
     (det_dvd_of_span_subset h.symm.subset) (det_dvd_of_span_subset h.subset)
 
-lemma exists_hnf (u v : V) (hn : 0 < det u v) :
+lemma exists_hnf (u v : V) (hn : 0 < q36 u v) :
     ∃ h r g : ℤ, 0 < h ∧ 0 < g ∧ 0 ≤ r ∧ r < h ∧
-      h * g = det u v ∧ span (h,0) (r,g) = span u v := by
+      h * g = q36 u v ∧ q2 (h,0) (r,g) = q2 u v := by
   rcases u with ⟨x,y⟩
   rcases v with ⟨z,w⟩
   let g : ℤ := Int.gcd y w
@@ -107,7 +107,7 @@ lemma exists_hnf (u v : V) (hn : 0 < det u v) :
     have hgz : Int.gcd y w ≠ 0 := by
       intro h
       obtain ⟨hy,hw⟩ := Int.gcd_eq_zero_iff.mp h
-      simp [det,hy,hw] at hn
+      simp [q36,hy,hw] at hn
     dsimp [g]
     exact_mod_cast Nat.pos_of_ne_zero hgz
   obtain ⟨c,hc⟩ := Int.gcd_dvd_left y w
@@ -124,18 +124,18 @@ lemma exists_hnf (u v : V) (hn : 0 < det u v) :
       _ = g*1 := by rw [←hbez]; ring
   let h : ℤ := d*x-c*z
   let s : ℤ := A*x+B*z
-  have hfirst : lin (x,y) (z,w) d (-c) = (h,0) := by
-    apply Prod.ext <;> simp only [lin,h]
+  have hfirst : q42 (x,y) (z,w) d (-c) = (h,0) := by
+    apply Prod.ext <;> simp only [q42,h]
     · ring
     · rw [hc,hd]; ring
-  have hsecond : lin (x,y) (z,w) A B = (s,g) := by
+  have hsecond : q42 (x,y) (z,w) A B = (s,g) := by
     apply Prod.ext
     · rfl
-    · simpa only [lin,mul_comm] using hbez.symm
-  have hspan : span (h,0) (s,g) = span (x,y) (z,w) := by
-    simpa only [hfirst,hsecond] using span_change (x,y) (z,w) d (-c) A B hunit
-  have hdet : h*g=det (x,y) (z,w) := by
-    dsimp [h,det]
+    · simpa only [q42,mul_comm] using hbez.symm
+  have hspan : q2 (h,0) (s,g) = q2 (x,y) (z,w) := by
+    simpa only [hfirst,hsecond] using q37 (x,y) (z,w) d (-c) A B hunit
+  have hdet : h*g=q36 (x,y) (z,w) := by
+    dsimp [h,q36]
     rw [hc,hd]
     ring
   have hh : 0 < h := by
@@ -144,60 +144,60 @@ lemma exists_hnf (u v : V) (hn : 0 < det u v) :
     · exact hp.1
     · linarith [hp.2]
   let r := s % h
-  have hreduced : lin (h,0) (s,g) (-(s/h)) 1 = (r,g) := by
+  have hreduced : q42 (h,0) (s,g) (-(s/h)) 1 = (r,g) := by
     apply Prod.ext
-    · dsimp [lin,r]
+    · dsimp [q42,r]
       have he := Int.ediv_mul_add_emod s h
       linarith
-    · simp [lin]
+    · simp [q42]
   refine ⟨h,r,g,hh,hg,Int.emod_nonneg _ hh.ne',Int.emod_lt_of_pos _ hh,hdet,?_⟩
   calc
-    span (h,0) (r,g) = span (h,0) (s,g) := by
+    q2 (h,0) (r,g) = q2 (h,0) (s,g) := by
       simpa only [lin_one_zero,hreduced] using
-        span_change (h,0) (s,g) 1 0 (-(s/h)) 1 (by norm_num)
-    _ = span (x,y) (z,w) := hspan
+        q37 (h,0) (s,g) 1 0 (-(s/h)) 1 (by norm_num)
+    _ = q2 (x,y) (z,w) := hspan
 
 lemma hnf_unique {h r g H R G : ℤ}
     (hh : 0 < h) (hg : 0 < g) (hr : 0 ≤ r) (hrh : r < h)
     (hH : 0 < H) (hG : 0 < G) (hR : 0 ≤ R) (hRH : R < H)
-    (heq : span (h,0) (r,g) = span (H,0) (R,G)) :
+    (heq : q2 (h,0) (r,g) = q2 (H,0) (R,G)) :
     h = H ∧ r = R ∧ g = G := by
-  have horizontal {a b c A B C : ℤ} (hC : C ≠ 0)
-      (hs : span (a,0) (b,c) ⊆ span (A,0) (B,C)) : A ∣ a := by
-    obtain ⟨k,l,hkl⟩ := hs (left_mem_span (a,0) (b,c))
+  have q25 {a b c A B C : ℤ} (hC : C ≠ 0)
+      (hs : q2 (a,0) (b,c) ⊆ q2 (A,0) (B,C)) : A ∣ a := by
+    obtain ⟨k,l,hkl⟩ := hs (q18 (a,0) (b,c))
     have hy := congrArg Prod.snd hkl
-    simp only [lin,mul_zero,zero_add] at hy
+    simp only [q42,mul_zero,zero_add] at hy
     have hl : l=0 := (mul_eq_zero.mp hy.symm).resolve_right hC
     refine ⟨k,?_⟩
     have hx := congrArg Prod.fst hkl
-    simpa [lin,hl,mul_comm] using hx
+    simpa [q42,hl,mul_comm] using hx
   have hheq : h=H := Int.dvd_antisymm hh.le hH.le
-    (horizontal hg.ne' heq.symm.subset) (horizontal hG.ne' heq.subset)
+    (q25 hg.ne' heq.symm.subset) (q25 hG.ne' heq.subset)
   have vertical {a b c A B C : ℤ}
-      (hs : span (a,0) (b,c) ⊆ span (A,0) (B,C)) : C ∣ c := by
-    obtain ⟨k,l,hkl⟩ := hs (right_mem_span (a,0) (b,c))
+      (hs : q2 (a,0) (b,c) ⊆ q2 (A,0) (B,C)) : C ∣ c := by
+    obtain ⟨k,l,hkl⟩ := hs (q11 (a,0) (b,c))
     refine ⟨l,?_⟩
     have hy := congrArg Prod.snd hkl
-    simpa only [lin,mul_zero,zero_add,mul_comm] using hy
+    simpa only [q42,mul_zero,zero_add,mul_comm] using hy
   have hgeq : g=G := Int.dvd_antisymm hg.le hG.le
     (vertical heq.symm.subset) (vertical heq.subset)
-  obtain ⟨k,l,hkl⟩ := heq.subset (right_mem_span (h,0) (r,g))
+  obtain ⟨k,l,hkl⟩ := heq.subset (q11 (h,0) (r,g))
   have hy := congrArg Prod.snd hkl
-  simp only [lin,mul_zero,zero_add,←hgeq] at hy
+  simp only [q42,mul_zero,zero_add,←hgeq] at hy
   have hl : l=1 := by nlinarith
   have hx := congrArg Prod.fst hkl
-  simp only [lin,hl,one_mul,←hheq] at hx
+  simp only [q42,hl,one_mul,←hheq] at hx
   have hm := congrArg (fun t : ℤ => t % h) hx
   have hRmod : R % h = R := Int.emod_eq_of_lt hR (hheq ▸ hRH)
   have hrmod : r % h = r := Int.emod_eq_of_lt hr hrh
   simp [Int.add_emod,Int.mul_emod,hrmod,hRmod] at hm
   exact ⟨hheq,hm,hgeq⟩
 
-lemma lattice_hnf {n : ℕ} (hn : 0 < n) (L : Lattice n) :
+lemma lattice_hnf {n : ℕ} (hn : 0 < n) (L : q1 n) :
     ∃ h r g : ℤ, 0 < h ∧ 0 < g ∧ 0 ≤ r ∧ r < h ∧
-      h*g=(n:ℤ) ∧ span (h,0) (r,g)=L.val := by
+      h*g=(n:ℤ) ∧ q2 (h,0) (r,g)=L.val := by
   obtain ⟨u,v,huv,hdet⟩ := L.property
-  have hp : 0 < det u v := by rw [hdet]; exact_mod_cast hn
+  have hp : 0 < q36 u v := by rw [hdet]; exact_mod_cast hn
   obtain ⟨h,r,g,hh,hg,hr,hrh,he,hspan⟩ := exists_hnf u v hp
   exact ⟨h,r,g,hh,hg,hr,hrh,he.trans hdet,hspan.trans huv⟩
 
@@ -211,14 +211,14 @@ open Finset
 
 abbrev HermiteData (n : ℕ) := Σ d : {d : ℕ // d ∈ n.divisors}, Fin d.val
 
-def hermiteMap {n : ℕ} (t : HermiteData n) : Lattice n :=
-  ⟨span ((t.1.val : ℤ),0) ((t.2.val : ℤ),(n/t.1.val : ℕ)),
+def hermiteMap {n : ℕ} (t : HermiteData n) : q1 n :=
+  ⟨q2 ((t.1.val : ℤ),0) ((t.2.val : ℤ),(n/t.1.val : ℕ)),
     ((t.1.val : ℤ),0), ((t.2.val : ℤ),(n/t.1.val : ℕ)), rfl, by
-      dsimp [det]
+      dsimp [q36]
       rw [zero_mul,sub_zero]
       exact_mod_cast Nat.mul_div_cancel' (Nat.mem_divisors.mp t.1.property).1⟩
 
-lemma divisor_quotient_pos {n d : ℕ} (hn : 0 < n) (hd : d ∈ n.divisors) :
+lemma q13 {n d : ℕ} (hn : 0 < n) (hd : d ∈ n.divisors) :
     0 < n/d := by
   have he := Nat.mul_div_cancel' (Nat.mem_divisors.mp hd).1
   apply Nat.pos_of_ne_zero
@@ -231,11 +231,11 @@ lemma hermiteMap_injective {n : ℕ} (hn : 0 < n) :
   intro x y hxy
   have hxpos := Nat.pos_of_mem_divisors x.1.property
   have hypos := Nat.pos_of_mem_divisors y.1.property
-  have hxq := divisor_quotient_pos hn x.1.property
-  have hyq := divisor_quotient_pos hn y.1.property
+  have hxq := q13 hn x.1.property
+  have hyq := q13 hn y.1.property
   have hs := congrArg Subtype.val hxy
-  change span ((x.1.val : ℤ),0) ((x.2.val : ℤ),(n/x.1.val : ℕ)) =
-    span ((y.1.val : ℤ),0) ((y.2.val : ℤ),(n/y.1.val : ℕ)) at hs
+  change q2 ((x.1.val : ℤ),0) ((x.2.val : ℤ),(n/x.1.val : ℕ)) =
+    q2 ((y.1.val : ℤ),0) ((y.2.val : ℤ),(n/y.1.val : ℕ)) at hs
   have he := hnf_unique (by exact_mod_cast hxpos) (by exact_mod_cast hxq)
     (by positivity) (by exact_mod_cast x.2.isLt)
     (by exact_mod_cast hypos) (by exact_mod_cast hyq)
@@ -267,18 +267,18 @@ lemma hermiteMap_surjective {n : ℕ} (hn : 0 < n) :
   have hrlt : r.toNat<d := by omega
   refine ⟨⟨⟨d,hdm⟩,⟨r.toNat,hrlt⟩⟩,?_⟩
   apply Subtype.ext
-  change span ((d:ℤ),0) ((r.toNat:ℤ),(n/d:ℕ))=L.val
+  change q2 ((d:ℤ),0) ((r.toNat:ℤ),(n/d:ℕ))=L.val
   rw [hd,hrr,hdiv,hgg]
   exact hspan
 
-noncomputable def hermiteEquiv {n : ℕ} (hn : 0 < n) : HermiteData n ≃ Lattice n :=
+noncomputable def hermiteEquiv {n : ℕ} (hn : 0 < n) : HermiteData n ≃ q1 n :=
   Equiv.ofBijective hermiteMap ⟨hermiteMap_injective hn,hermiteMap_surjective hn⟩
 
-lemma lattice_finite {n : ℕ} (hn : 0 < n) : Finite (Lattice n) :=
+lemma lattice_finite {n : ℕ} (hn : 0 < n) : Finite (q1 n) :=
   Finite.of_equiv (HermiteData n) (hermiteEquiv hn)
 
 lemma lattice_card {n : ℕ} (hn : 0 < n) :
-    Nat.card (Lattice n) = ArithmeticFunction.sigma 1 n := by
+    Nat.card (q1 n) = ArithmeticFunction.sigma 1 n := by
   rw [←Nat.card_congr (hermiteEquiv hn), Nat.card_eq_fintype_card]
   simp only [HermiteData,Fintype.card_sigma,Fintype.card_fin]
   rw [ArithmeticFunction.sigma_one_apply]
@@ -290,34 +290,34 @@ end A368207Lattice
 
 namespace A368207Lattice
 
-@[simp] theorem height_zero_iff (w : V) : height w = 0 ↔ w = (0,0) := by
+@[simp] theorem height_zero_iff (w : V) : q5 w = 0 ↔ w = (0,0) := by
   rcases w with ⟨x,y⟩
-  simp [height]
+  simp [q5]
 
 theorem height_scale (g : ℤ) (w : V) :
-    height (g*w.1,g*w.2) = g.natAbs * height w := by
-  simp only [height, Int.natAbs_mul]
+    q5 (g*w.1,g*w.2) = g.natAbs * q5 w := by
+  simp only [q5, Int.natAbs_mul]
   exact (mul_max _ _ _).symm
 
-theorem height_cast (w : V) : (height w : ℤ) = max |w.1| |w.2| := by
-  simp [height, Nat.cast_max]
+theorem height_cast (w : V) : (q5 w : ℤ) = max |w.1| |w.2| := by
+  simp [q5, Nat.cast_max]
 
-theorem minimal_norm_le {L : Set V} {w z : V} (hw : Minimal L w)
+theorem minimal_norm_le {L : Set V} {w z : V} (hw : q4 L w)
     (hz : z ∈ L) (hz0 : z ≠ (0,0)) :
     max |w.1| |w.2| ≤ max |z.1| |z.2| := by
   have h := Int.ofNat_le.mpr (hw.2.2 z hz hz0)
   simpa only [height_cast] using h
 
 theorem exists_minimal {L : Set V} {u v : V}
-    (hs : span u v = L) (hd : det u v ≠ 0) : ∃ w, Minimal L w := by
+    (hs : q2 u v = L) (hd : q36 u v ≠ 0) : ∃ w, q4 L w := by
   classical
   have hu0 : u ≠ (0,0) := by
     intro h
     apply hd
-    simp [h,det]
-  have hu : u ∈ L := hs ▸ left_mem_span u v
-  have he : ∃ r : ℕ, ∃ w ∈ L, w ≠ (0,0) ∧ height w = r :=
-    ⟨height u,u,hu,hu0,rfl⟩
+    simp [h,q36]
+  have hu : u ∈ L := hs ▸ q18 u v
+  have he : ∃ r : ℕ, ∃ w ∈ L, w ≠ (0,0) ∧ q5 w = r :=
+    ⟨q5 u,u,hu,hu0,rfl⟩
   obtain ⟨w,hw,hw0,hwr⟩ := Nat.find_spec he
   refine ⟨w,hw,hw0,?_⟩
   intro z hz hz0
@@ -325,33 +325,33 @@ theorem exists_minimal {L : Set V} {u v : V}
   exact Nat.find_min' he ⟨z,hz,hz0,rfl⟩
 
 theorem minimal_coeff_gcd {L : Set V} {u v w : V}
-    (hs : span u v = L) (hw : Minimal L w)
-    (k l : ℤ) (hkl : w = lin u v k l) : Int.gcd k l = 1 := by
+    (hs : q2 u v = L) (hw : q4 L w)
+    (k l : ℤ) (hkl : w = q42 u v k l) : Int.gcd k l = 1 := by
   obtain ⟨k',hk⟩ := Int.gcd_dvd_left k l
   obtain ⟨l',hl⟩ := Int.gcd_dvd_right k l
-  let z := lin u v k' l'
-  have hz : z ∈ L := hs ▸ (show z ∈ span u v from ⟨k',l',rfl⟩)
+  let z := q42 u v k' l'
+  have hz : z ∈ L := hs ▸ (show z ∈ q2 u v from ⟨k',l',rfl⟩)
   have hwz : w = ((Int.gcd k l:ℤ)*z.1,(Int.gcd k l:ℤ)*z.2) := by
     rw [hkl]
     apply Prod.ext
     · have h₁ := congrArg (fun t : ℤ => t*u.1) hk
       have h₂ := congrArg (fun t : ℤ => t*v.1) hl
-      dsimp [lin,z]
+      dsimp [q42,z]
       nlinarith only [h₁,h₂]
     · have h₁ := congrArg (fun t : ℤ => t*u.2) hk
       have h₂ := congrArg (fun t : ℤ => t*v.2) hl
-      dsimp [lin,z]
+      dsimp [q42,z]
       nlinarith only [h₁,h₂]
   have hz0 : z ≠ (0,0) := by
     intro h
     apply hw.2.1
     rw [hwz,h]
     simp
-  have hheight : height w = Int.gcd k l * height z := by
+  have hheight : q5 w = Int.gcd k l * q5 z := by
     rw [hwz,height_scale]
     simp
-  have hpz : 0 < height z := Nat.pos_of_ne_zero ((height_zero_iff z).not.mpr hz0)
-  have hpw : 0 < height w := Nat.pos_of_ne_zero ((height_zero_iff w).not.mpr hw.2.1)
+  have hpz : 0 < q5 z := Nat.pos_of_ne_zero ((height_zero_iff z).not.mpr hz0)
+  have hpw : 0 < q5 w := Nat.pos_of_ne_zero ((height_zero_iff w).not.mpr hw.2.1)
   have hm := hw.2.2 z hz hz0
   rw [hheight] at hm hpw
   have hg : 0 < Int.gcd k l := by
@@ -361,9 +361,9 @@ theorem minimal_coeff_gcd {L : Set V} {u v w : V}
   nlinarith
 
 theorem extend_minimal {L : Set V} {u v w : V}
-    (hs : span u v = L) (hw : Minimal L w) :
-    ∃ z, span w z = L ∧ det w z = det u v := by
-  obtain ⟨k,l,hkl⟩ := (show w ∈ span u v by simpa only [hs] using hw.1)
+    (hs : q2 u v = L) (hw : q4 L w) :
+    ∃ z, q2 w z = L ∧ q36 w z = q36 u v := by
+  obtain ⟨k,l,hkl⟩ := (show w ∈ q2 u v by simpa only [hs] using hw.1)
   have hg := minimal_coeff_gcd hs hw k l hkl
   let p := -Int.gcdB k l
   let q := Int.gcdA k l
@@ -373,8 +373,8 @@ theorem extend_minimal {L : Set V} {u v w : V}
     dsimp [p,q]
     norm_num at h
     nlinarith only [h]
-  refine ⟨lin u v p q,?_,?_⟩
-  · rw [hkl,span_change u v k l p q hd,hs]
+  refine ⟨q42 u v p q,?_,?_⟩
+  · rw [hkl,q37 u v k l p q hd,hs]
   · rw [hkl,det_lin,hd,one_mul]
 
 end A368207Lattice
@@ -384,66 +384,66 @@ end A368207Lattice
 namespace A368207Lattice
 
 def negV (w : V) : V := (-w.1,-w.2)
-def swapV (w : V) : V := (w.2,w.1)
+def q44 (w : V) : V := (w.2,w.1)
 
 @[simp] theorem negV_negV (w : V) : negV (negV w) = w := by
   rcases w with ⟨x,y⟩; simp [negV]
-@[simp] theorem reflect_reflect (w : V) : reflect (reflect w) = w := by
-  rcases w with ⟨x,y⟩; simp [reflect]
-@[simp] theorem swapV_swapV (w : V) : swapV (swapV w) = w := by
+@[simp] theorem reflect_reflect (w : V) : q3 (q3 w) = w := by
+  rcases w with ⟨x,y⟩; simp [q3]
+@[simp] theorem swapV_swapV (w : V) : q44 (q44 w) = w := by
   rcases w with ⟨x,y⟩; rfl
 
-@[simp] theorem height_negV (w : V) : height (negV w) = height w := by simp [height,negV]
-@[simp] theorem height_reflect (w : V) : height (reflect w) = height w := by simp [height,reflect]
-@[simp] theorem height_swapV (w : V) : height (swapV w) = height w := by simp [height,swapV,max_comm]
+@[simp] theorem height_negV (w : V) : q5 (negV w) = q5 w := by simp [q5,negV]
+@[simp] theorem height_reflect (w : V) : q5 (q3 w) = q5 w := by simp [q5,q3]
+@[simp] theorem height_swapV (w : V) : q5 (q44 w) = q5 w := by simp [q5,q44,max_comm]
 
 theorem image_span (f : V → V)
-    (hf : ∀ u v k l, f (lin u v k l) = lin (f u) (f v) k l) (u v : V) :
-    f '' span u v = span (f u) (f v) := by
+    (hf : ∀ u v k l, f (q42 u v k l) = q42 (f u) (f v) k l) (u v : V) :
+    f '' q2 u v = q2 (f u) (f v) := by
   ext w
   constructor
   · rintro ⟨z,⟨k,l,rfl⟩,rfl⟩
     exact ⟨k,l,hf u v k l⟩
   · rintro ⟨k,l,rfl⟩
-    exact ⟨lin u v k l,⟨k,l,rfl⟩,hf u v k l⟩
+    exact ⟨q42 u v k l,⟨k,l,rfl⟩,hf u v k l⟩
 
-theorem span_swap (u v : V) : span v u = span u v := by
+theorem span_swap (u v : V) : q2 v u = q2 u v := by
   ext w
   constructor <;> rintro ⟨k,l,rfl⟩ <;> refine ⟨l,k,?_⟩ <;>
-    apply Prod.ext <;> simp [lin,add_comm]
+    apply Prod.ext <;> simp [q42,add_comm]
 
-theorem span_neg_right (u v : V) : span u (negV v) = span u v := by
+theorem span_neg_right (u v : V) : q2 u (negV v) = q2 u v := by
   ext w
   constructor <;> rintro ⟨k,l,rfl⟩ <;> refine ⟨k,-l,?_⟩ <;>
-    apply Prod.ext <;> simp [lin,negV]
+    apply Prod.ext <;> simp [q42,negV]
 
-theorem span_neg_left (u v : V) : span (negV u) v = span u v := by
+theorem span_neg_left (u v : V) : q2 (negV u) v = q2 u v := by
   rw [span_swap,span_neg_right,span_swap]
 
-theorem span_neg_both (u v : V) : span (negV u) (negV v) = span u v := by
+theorem span_neg_both (u v : V) : q2 (negV u) (negV v) = q2 u v := by
   rw [span_neg_left,span_neg_right]
 
-theorem image_negV_span (u v : V) : negV '' span u v = span u v := by
-  rw [image_span negV (by intros; apply Prod.ext <;> simp [negV,lin] <;> ring),
+theorem image_negV_span (u v : V) : negV '' q2 u v = q2 u v := by
+  rw [image_span negV (by intros; apply Prod.ext <;> simp [negV,q42] <;> ring),
     span_neg_both]
 
-theorem image_reflect_span (u v : V) :
-    reflect '' span u v = span (reflect u) (reflect v) :=
-  image_span reflect (by intros; apply Prod.ext <;> simp [reflect,lin] <;> ring) u v
+theorem q43 (u v : V) :
+    q3 '' q2 u v = q2 (q3 u) (q3 v) :=
+  image_span q3 (by intros; apply Prod.ext <;> simp [q3,q42] <;> ring) u v
 
 theorem image_swapV_span (u v : V) :
-    swapV '' span u v = span (swapV u) (swapV v) :=
-  image_span swapV (by intros; rfl) u v
+    q44 '' q2 u v = q2 (q44 u) (q44 v) :=
+  image_span q44 (by intros; rfl) u v
 
-@[simp] theorem image_reflect_reflect (L : Set V) : reflect '' (reflect '' L) = L := by
+@[simp] theorem image_reflect_reflect (L : Set V) : q3 '' (q3 '' L) = L := by
   simp [Set.image_image]
 
-@[simp] theorem image_swapV_swapV (L : Set V) : swapV '' (swapV '' L) = L := by
+@[simp] theorem image_swapV_swapV (L : Set V) : q44 '' (q44 '' L) = L := by
   simp [Set.image_image]
 
-theorem minimal_image {L : Set V} {w : V} (hw : Minimal L w)
+theorem minimal_image {L : Set V} {w : V} (hw : q4 L w)
     (f : V → V) (hf : Function.Involutive f) (h0 : f (0,0) = (0,0))
-    (hh : ∀ z, height (f z) = height z) : Minimal (f '' L) (f w) := by
+    (hh : ∀ z, q5 (f z) = q5 z) : q4 (f '' L) (f w) := by
   refine ⟨⟨w,hw.1,rfl⟩,?_,?_⟩
   · intro h
     exact hw.2.1 (hf.injective (h.trans h0.symm))
@@ -452,61 +452,61 @@ theorem minimal_image {L : Set V} {w : V} (hw : Minimal L w)
     simpa only [hh] using hw.2.2 x hx hxn
 
 theorem minimal_negV {L : Set V} {u v w : V}
-    (hs : span u v = L) (hw : Minimal L w) : Minimal L (negV w) := by
+    (hs : q2 u v = L) (hw : q4 L w) : q4 L (negV w) := by
   have h := minimal_image hw negV negV_negV rfl height_negV
   have he : negV '' L = L := by rw [← hs,image_negV_span]
   simpa only [he] using h
 
-theorem minimal_reflect {L : Set V} {w : V} (hw : Minimal L w) :
-    Minimal (reflect '' L) (reflect w) :=
-  minimal_image hw reflect reflect_reflect rfl height_reflect
+theorem minimal_reflect {L : Set V} {w : V} (hw : q4 L w) :
+    q4 (q3 '' L) (q3 w) :=
+  minimal_image hw q3 reflect_reflect rfl height_reflect
 
-theorem minimal_swapV {L : Set V} {w : V} (hw : Minimal L w) :
-    Minimal (swapV '' L) (swapV w) :=
-  minimal_image hw swapV swapV_swapV rfl height_swapV
+theorem minimal_swapV {L : Set V} {w : V} (hw : q4 L w) :
+    q4 (q44 '' L) (q44 w) :=
+  minimal_image hw q44 swapV_swapV rfl height_swapV
 
-theorem black_reflect {L : Set V} (h : Black L) : White (reflect '' L) := by
+theorem black_reflect {L : Set V} (h : q19 L) : q24 (q3 '' L) := by
   obtain ⟨a,b,c,d,hs,hspan⟩ := h
   refine ⟨a,b,c,d,hs,?_⟩
-  rw [← hspan,image_reflect_span]
-  change span (a,-c) (d,b) = span (a,-c) (negV (d,b))
+  rw [← hspan,q43]
+  change q2 (a,-c) (d,b) = q2 (a,-c) (negV (d,b))
   rw [span_neg_right]
 
-theorem white_reflect {L : Set V} (h : White L) : Black (reflect '' L) := by
+theorem white_reflect {L : Set V} (h : q24 L) : q19 (q3 '' L) := by
   obtain ⟨a,b,c,d,hs,hspan⟩ := h
   refine ⟨a,b,c,d,hs,?_⟩
-  rw [← hspan,image_reflect_span]
-  simp only [reflect,neg_neg]
+  rw [← hspan,q43]
+  simp only [q3,neg_neg]
   simpa only [negV,neg_neg] using (span_neg_right (a,c) (-d,b)).symm
 
-theorem standard_swap {a b c d : ℤ} (h : Standard a b c d) : Standard b a d c :=
+theorem standard_swap {a b c d : ℤ} (h : q14 a b c d) : q14 b a d c :=
   ⟨h.2.1,h.1,h.2.2.2.2.2,h.2.2.2.2.1,h.2.2.2.1,h.2.2.1⟩
 
-theorem black_swapV {L : Set V} (h : Black L) : White (swapV '' L) := by
+theorem black_swapV {L : Set V} (h : q19 L) : q24 (q44 '' L) := by
   obtain ⟨a,b,c,d,hs,hspan⟩ := h
   refine ⟨b,a,d,c,standard_swap hs,?_⟩
   rw [← hspan,image_swapV_span]
   exact span_swap _ _
 
-theorem white_swapV {L : Set V} (h : White L) : Black (swapV '' L) := by
+theorem white_swapV {L : Set V} (h : q24 L) : q19 (q44 '' L) := by
   obtain ⟨a,b,c,d,hs,hspan⟩ := h
   refine ⟨b,a,d,c,standard_swap hs,?_⟩
   rw [← hspan,image_swapV_span]
   exact span_swap _ _
 
-theorem reflect_basis {L : Set V} {u v : V} (hs : span u v = L) :
-    span (reflect v) (reflect u) = reflect '' L ∧
-      det (reflect v) (reflect u) = det u v := by
+theorem reflect_basis {L : Set V} {u v : V} (hs : q2 u v = L) :
+    q2 (q3 v) (q3 u) = q3 '' L ∧
+      q36 (q3 v) (q3 u) = q36 u v := by
   constructor
-  · rw [span_swap,← image_reflect_span,hs]
-  · simp only [det,reflect]; ring
+  · rw [span_swap,← q43,hs]
+  · simp only [q36,q3]; ring
 
-theorem swapV_basis {L : Set V} {u v : V} (hs : span u v = L) :
-    span (swapV v) (swapV u) = swapV '' L ∧
-      det (swapV v) (swapV u) = det u v := by
+theorem swapV_basis {L : Set V} {u v : V} (hs : q2 u v = L) :
+    q2 (q44 v) (q44 u) = q44 '' L ∧
+      q36 (q44 v) (q44 u) = q36 u v := by
   constructor
   · rw [span_swap,← image_swapV_span,hs]
-  · simp only [det,swapV]; ring
+  · simp only [q36,q44]; ring
 
 end A368207Lattice
 
@@ -599,63 +599,63 @@ namespace A368207Axes
 
 open A368207Lattice
 
-def Horizontal (L : Set V) : Prop :=
+def q10 (L : Set V) : Prop :=
   ∃ a b d : ℤ, 0 ≤ d ∧ d < a ∧ d < b ∧
-    (d = 0 ∨ a - d < b) ∧ span (a,0) (-d,b) = L
+    (d = 0 ∨ a - d < b) ∧ q2 (a,0) (-d,b) = L
 
-def Vertical (L : Set V) : Prop :=
+def q27 (L : Set V) : Prop :=
   ∃ a b c : ℤ, 0 ≤ c ∧ c < a ∧ c < b ∧
-    (c = 0 ∨ b - c < a) ∧ span (a,c) (0,b) = L
+    (c = 0 ∨ b - c < a) ∧ q2 (a,c) (0,b) = L
 
 def Rectangular (L : Set V) : Prop :=
-  ∃ a b : ℤ, 0 < a ∧ 0 < b ∧ span (a,0) (0,b) = L
+  ∃ a b : ℤ, 0 < a ∧ 0 < b ∧ q2 (a,0) (0,b) = L
 
-lemma standard_pos {a b c d : ℤ} (h : Standard a b c d) : 0 < a ∧ 0 < b :=
+lemma standard_pos {a b c d : ℤ} (h : q14 a b c d) : 0 < a ∧ 0 < b :=
   ⟨lt_of_le_of_lt h.1 h.2.2.1, lt_of_le_of_lt h.1 h.2.2.2.2.1⟩
 
-lemma standard_det_pos {a b c d : ℤ} (h : Standard a b c d) :
-    0 < det (a,c) (-d,b) := by
+lemma q33 {a b c d : ℤ} (h : q14 a b c d) :
+    0 < q36 (a,c) (-d,b) := by
   obtain ⟨ha,hb⟩ := standard_pos h
   have hc := h.1
   have hd := h.2.1
-  simp only [det]
+  simp only [q36]
   nlinarith only [mul_pos ha hb, mul_nonneg hc hd]
 
-lemma white_det_pos {a b c d : ℤ} (h : Standard a b c d) :
-    0 < det (a,-c) (d,b) := by
-  simpa only [det,neg_mul,mul_neg,sub_neg_eq_add] using standard_det_pos h
+lemma white_det_pos {a b c d : ℤ} (h : q14 a b c d) :
+    0 < q36 (a,-c) (d,b) := by
+  simpa only [q36,neg_mul,mul_neg,sub_neg_eq_add] using q33 h
 
-lemma transition_of_span_eq {u v U W : V} (hs : span u v = span U W)
-    (huv : 0 < det u v) (hUW : 0 < det U W) :
-    ∃ α β γ δ : ℤ, U = lin u v α β ∧ W = lin u v γ δ ∧ α*δ-β*γ=1 := by
-  obtain ⟨α,β,hU⟩ := (show U ∈ span u v by rw [hs]; exact left_mem_span U W)
-  obtain ⟨γ,δ,hW⟩ := (show W ∈ span u v by rw [hs]; exact right_mem_span U W)
+lemma transition_of_span_eq {u v U W : V} (hs : q2 u v = q2 U W)
+    (huv : 0 < q36 u v) (hUW : 0 < q36 U W) :
+    ∃ α β γ δ : ℤ, U = q42 u v α β ∧ W = q42 u v γ δ ∧ α*δ-β*γ=1 := by
+  obtain ⟨α,β,hU⟩ := (show U ∈ q2 u v by rw [hs]; exact q18 U W)
+  obtain ⟨γ,δ,hW⟩ := (show W ∈ q2 u v by rw [hs]; exact q11 U W)
   refine ⟨α,β,γ,δ,hU,hW,?_⟩
   have heq := det_eq_of_span_eq hs huv.le hUW.le
   apply mul_right_cancel₀ huv.ne'
   rw [one_mul,← det_lin,← hU,← hW,heq]
 
-lemma standard_basis_unique {a b c d A B C D : ℤ}
-    (h : Standard a b c d) (H : Standard A B C D)
-    (hs : span (a,c) (-d,b) = span (A,C) (-D,B)) :
+lemma q47 {a b c d A B C D : ℤ}
+    (h : q14 a b c d) (H : q14 A B C D)
+    (hs : q2 (a,c) (-d,b) = q2 (A,C) (-D,B)) :
     a = A ∧ b = B ∧ c = C ∧ d = D := by
   obtain ⟨α,β,γ,δ,hU,hW,hdet⟩ := transition_of_span_eq hs
-    (standard_det_pos h) (standard_det_pos H)
+    (q33 h) (q33 H)
   have hAeq : A = a*α-d*β := by
     have hh := congrArg Prod.fst hU
-    dsimp [lin] at hh
+    dsimp [q42] at hh
     nlinarith only [hh]
   have hCeq : C = c*α+b*β := by
     have hh := congrArg Prod.snd hU
-    dsimp [lin] at hh
+    dsimp [q42] at hh
     nlinarith only [hh]
   have hDeq : D = d*δ-a*γ := by
     have hh := congrArg Prod.fst hW
-    dsimp [lin] at hh
+    dsimp [q42] at hh
     nlinarith only [hh]
   have hBeq : B = c*γ+b*δ := by
     have hh := congrArg Prod.snd hW
-    dsimp [lin] at hh
+    dsimp [q42] at hh
     nlinarith only [hh]
   have hbal : max c d < min a b :=
     lt_min_iff.mpr ⟨max_lt_iff.mpr ⟨h.2.2.1,h.2.2.2.1⟩,
@@ -669,7 +669,7 @@ lemma standard_basis_unique {a b c d A B C D : ℤ}
   exact ⟨hAeq.symm,hBeq.symm,hCeq.symm,hDeq.symm⟩
 
 lemma opposite_transition {a b c d A B C D α β γ δ : ℤ}
-    (h : Standard a b c d) (H : Standard A B C D)
+    (h : q14 a b c d) (H : q14 A B C D)
     (hAeq : A = a*α-d*β) (hCeq : -C = c*α+b*β)
     (hDeq : D = a*γ-d*δ) (hBeq : B = c*γ+b*δ)
     (hdet : α*δ-β*γ=1) : α=1 ∧ δ=1 ∧ (β=0 ∨ γ=0) := by
@@ -712,28 +712,28 @@ lemma opposite_transition {a b c d A B C D α β γ δ : ℤ}
   have hzero : β*γ=0 := by nlinarith only [hdet,hα1,hδ1]
   exact ⟨hα1,hδ1,mul_eq_zero.mp hzero⟩
 
-lemma black_white_axes {L : Set V} (hb : Black L) (hw : White L) :
-    Horizontal L ∨ Vertical L := by
+lemma black_white_axes {L : Set V} (hb : q19 L) (hw : q24 L) :
+    q10 L ∨ q27 L := by
   obtain ⟨a,b,c,d,hstd,hspan⟩ := hb
   obtain ⟨A,B,C,D,Hstd,Hspan⟩ := hw
   have hsame := hspan.trans Hspan.symm
   obtain ⟨α,β,γ,δ,hU,hW,hdet⟩ := transition_of_span_eq hsame
-    (standard_det_pos hstd) (white_det_pos Hstd)
+    (q33 hstd) (white_det_pos Hstd)
   have hAeq : A = a*α-d*β := by
     have hh := congrArg Prod.fst hU
-    dsimp [lin] at hh
+    dsimp [q42] at hh
     nlinarith only [hh]
   have hCeq : -C = c*α+b*β := by
     have hh := congrArg Prod.snd hU
-    dsimp [lin] at hh
+    dsimp [q42] at hh
     nlinarith only [hh]
   have hDeq : D = a*γ-d*δ := by
     have hh := congrArg Prod.fst hW
-    dsimp [lin] at hh
+    dsimp [q42] at hh
     nlinarith only [hh]
   have hBeq : B = c*γ+b*δ := by
     have hh := congrArg Prod.snd hW
-    dsimp [lin] at hh
+    dsimp [q42] at hh
     nlinarith only [hh]
   obtain ⟨hα,hδ,hcases⟩ := opposite_transition hstd Hstd hAeq hCeq hDeq hBeq hdet
   obtain ⟨ha,hb⟩ := standard_pos hstd
@@ -769,30 +769,30 @@ lemma black_white_axes {L : Set V} (hb : Black L) (hw : White L) :
         nlinarith only [hCeq,hCA,hA,hp]
     · simpa only [hd0,neg_zero] using hspan
 
-lemma horizontal_colored {L : Set V} (h : Horizontal L) : Black L ∧ White L := by
+lemma horizontal_colored {L : Set V} (h : q10 L) : q19 L ∧ q24 L := by
   obtain ⟨a,b,d,hd,hda,hdb,hcond,hspan⟩ := h
   have ha : 0<a := lt_of_le_of_lt hd hda
   have hb : 0<b := lt_of_le_of_lt hd hdb
-  have hblack : Black L := ⟨a,b,0,d,⟨le_rfl,hd,ha,hda,hb,hdb⟩,hspan⟩
+  have hblack : q19 L := ⟨a,b,0,d,⟨le_rfl,hd,ha,hda,hb,hdb⟩,hspan⟩
   refine ⟨hblack,?_⟩
   by_cases hd0 : d=0
   · refine ⟨a,b,0,0,⟨le_rfl,le_rfl,ha,ha,hb,hb⟩,?_⟩
     simpa only [hd0,neg_zero] using hspan
   · have hbound : a-d<b := hcond.resolve_left hd0
-    have hstd : Standard a b 0 (a-d) := by
+    have hstd : q14 a b 0 (a-d) := by
       refine ⟨le_rfl,by omega,ha,by omega,hb,hbound⟩
     refine ⟨a,b,0,a-d,hstd,?_⟩
-    have hchange := span_change (a,0) (-d,b) 1 0 1 1 (by ring)
-    have hcol : lin (a,0) (-d,b) 1 1 = (a-d,b) := by
-      apply Prod.ext <;> simp [lin,sub_eq_add_neg]
+    have hchange := q37 (a,0) (-d,b) 1 0 1 1 (by ring)
+    have hcol : q42 (a,0) (-d,b) 1 1 = (a-d,b) := by
+      apply Prod.ext <;> simp [q42,sub_eq_add_neg]
     rw [lin_one_zero,hcol] at hchange
     simpa only [neg_zero] using hchange.trans hspan
 
-lemma vertical_colored {L : Set V} (h : Vertical L) : Black L ∧ White L := by
+lemma vertical_colored {L : Set V} (h : q27 L) : q19 L ∧ q24 L := by
   obtain ⟨a,b,c,hc,hca,hcb,hcond,hspan⟩ := h
   have ha : 0<a := lt_of_le_of_lt hc hca
   have hb : 0<b := lt_of_le_of_lt hc hcb
-  have hblack : Black L := by
+  have hblack : q19 L := by
     refine ⟨a,b,c,0,⟨hc,le_rfl,hca,ha,hcb,hb⟩,?_⟩
     simpa only [neg_zero] using hspan
   refine ⟨hblack,?_⟩
@@ -800,17 +800,17 @@ lemma vertical_colored {L : Set V} (h : Vertical L) : Black L ∧ White L := by
   · refine ⟨a,b,0,0,⟨le_rfl,le_rfl,ha,ha,hb,hb⟩,?_⟩
     simpa only [hc0,neg_zero] using hspan
   · have hbound : b-c<a := hcond.resolve_left hc0
-    have hstd : Standard a b (b-c) 0 := by
+    have hstd : q14 a b (b-c) 0 := by
       refine ⟨by omega,le_rfl,hbound,ha,by omega,hb⟩
     refine ⟨a,b,b-c,0,hstd,?_⟩
-    have hchange := span_change (a,c) (0,b) 1 (-1) 0 1 (by ring)
-    have hcol : lin (a,c) (0,b) 1 (-1) = (a,-(b-c)) := by
-      apply Prod.ext <;> simp [lin,sub_eq_add_neg]
+    have hchange := q37 (a,c) (0,b) 1 (-1) 0 1 (by ring)
+    have hcol : q42 (a,c) (0,b) 1 (-1) = (a,-(b-c)) := by
+      apply Prod.ext <;> simp [q42,sub_eq_add_neg]
     rw [hcol,lin_zero_one] at hchange
     exact hchange.trans hspan
 
 theorem colored_intersection_iff (L : Set V) :
-    (Black L ∧ White L) ↔ Horizontal L ∨ Vertical L := by
+    (q19 L ∧ q24 L) ↔ q10 L ∨ q27 L := by
   constructor
   · rintro ⟨hb,hw⟩
     exact black_white_axes hb hw
@@ -818,7 +818,7 @@ theorem colored_intersection_iff (L : Set V) :
     · exact horizontal_colored hh
     · exact vertical_colored hv
 
-lemma rectangular_axes {L : Set V} (h : Rectangular L) : Horizontal L ∧ Vertical L := by
+lemma rectangular_axes {L : Set V} (h : Rectangular L) : q10 L ∧ q27 L := by
   obtain ⟨a,b,ha,hb,hspan⟩ := h
   constructor
   · refine ⟨a,b,0,le_rfl,ha,hb,Or.inl rfl,?_⟩
@@ -826,7 +826,7 @@ lemma rectangular_axes {L : Set V} (h : Rectangular L) : Horizontal L ∧ Vertic
   · exact ⟨a,b,0,le_rfl,ha,hb,Or.inl rfl,hspan⟩
 
 theorem axes_intersection_iff (L : Set V) :
-    (Horizontal L ∧ Vertical L) ↔ Rectangular L := by
+    (q10 L ∧ q27 L) ↔ Rectangular L := by
   constructor
   · rintro ⟨hh,hv⟩
     obtain ⟨a,b,d,hd,hda,hdb,_,hspan⟩ := hh
@@ -835,91 +835,91 @@ theorem axes_intersection_iff (L : Set V) :
     have hb : 0<b := lt_of_le_of_lt hd hdb
     have hA : 0<A := lt_of_le_of_lt hc hcA
     have hB : 0<B := lt_of_le_of_lt hc hcB
-    have hstd : Standard a b 0 d := ⟨le_rfl,hd,ha,hda,hb,hdb⟩
-    have Hstd : Standard A B c 0 := ⟨hc,le_rfl,hcA,hA,hcB,hB⟩
-    have hs : span (a,0) (-d,b) = span (A,c) (-0,B) := by
+    have hstd : q14 a b 0 d := ⟨le_rfl,hd,ha,hda,hb,hdb⟩
+    have Hstd : q14 A B c 0 := ⟨hc,le_rfl,hcA,hA,hcB,hB⟩
+    have hs : q2 (a,0) (-d,b) = q2 (A,c) (-0,B) := by
       simpa only [neg_zero] using hspan.trans Hspan.symm
-    have hd0 := (standard_basis_unique hstd Hstd hs).2.2.2
+    have hd0 := (q47 hstd Hstd hs).2.2.2
     refine ⟨a,b,ha,hb,?_⟩
     simpa only [hd0,neg_zero] using hspan
   · exact rectangular_axes
 
-def unrotate (w : V) : V := (-w.2,w.1)
+def q17 (w : V) : V := (-w.2,w.1)
 
-@[simp] lemma unrotate_rotate (w : V) : unrotate (rotate w) = w := by
+@[simp] lemma unrotate_rotate (w : V) : q17 (q29 w) = w := by
   rcases w with ⟨x,y⟩
-  simp [unrotate,rotate]
+  simp [q17,q29]
 
-@[simp] lemma rotate_unrotate (w : V) : rotate (unrotate w) = w := by
+@[simp] lemma rotate_unrotate (w : V) : q29 (q17 w) = w := by
   rcases w with ⟨x,y⟩
-  simp [unrotate,rotate]
+  simp [q17,q29]
 
 lemma image_rotate_span (u v : V) :
-    rotate '' span u v = span (rotate u) (rotate v) :=
-  image_span rotate (by
+    q29 '' q2 u v = q2 (q29 u) (q29 v) :=
+  image_span q29 (by
     intros
     apply Prod.ext
     · rfl
-    · simp only [rotate,lin]; ring) u v
+    · simp only [q29,q42]; ring) u v
 
 lemma image_unrotate_span (u v : V) :
-    unrotate '' span u v = span (unrotate u) (unrotate v) :=
-  image_span unrotate (by
+    q17 '' q2 u v = q2 (q17 u) (q17 v) :=
+  image_span q17 (by
     intros
     apply Prod.ext
-    · simp only [unrotate,lin]; ring
+    · simp only [q17,q42]; ring
     · rfl) u v
 
-@[simp] lemma image_unrotate_rotate (L : Set V) : unrotate '' (rotate '' L) = L := by
+@[simp] lemma image_unrotate_rotate (L : Set V) : q17 '' (q29 '' L) = L := by
   simp [Set.image_image]
 
-@[simp] lemma image_rotate_unrotate (L : Set V) : rotate '' (unrotate '' L) = L := by
+@[simp] lemma image_rotate_unrotate (L : Set V) : q29 '' (q17 '' L) = L := by
   simp [Set.image_image]
 
-lemma horizontal_rotate {L : Set V} (h : Horizontal L) : Vertical (rotate '' L) := by
+lemma horizontal_rotate {L : Set V} (h : q10 L) : q27 (q29 '' L) := by
   obtain ⟨a,b,d,hd,hda,hdb,hcond,hspan⟩ := h
   refine ⟨b,a,d,hd,hdb,hda,hcond,?_⟩
   rw [← hspan,image_rotate_span]
-  simp only [rotate,neg_neg]
+  simp only [q29,neg_neg]
   exact (span_swap (0,a) (b,d)).trans
     (by simpa only [negV,neg_zero] using (span_neg_left (0,a) (b,d)).symm)
 
-lemma vertical_unrotate {L : Set V} (h : Vertical L) : Horizontal (unrotate '' L) := by
+lemma vertical_unrotate {L : Set V} (h : q27 L) : q10 (q17 '' L) := by
   obtain ⟨a,b,c,hc,hca,hcb,hcond,hspan⟩ := h
   refine ⟨b,a,c,hc,hcb,hca,hcond,?_⟩
   rw [← hspan,image_unrotate_span]
-  change span (b,0) (-c,a) = span (-c,a) (negV (b,0))
+  change q2 (b,0) (-c,a) = q2 (-c,a) (negV (b,0))
   rw [span_neg_right,span_swap]
 
-theorem horizontal_rotate_iff (L : Set V) : Horizontal L ↔ Vertical (rotate '' L) := by
+theorem horizontal_rotate_iff (L : Set V) : q10 L ↔ q27 (q29 '' L) := by
   constructor
   · exact horizontal_rotate
   · intro h
     simpa only [image_unrotate_rotate] using vertical_unrotate h
 
-lemma det_rotate (u v : V) : det (rotate u) (rotate v) = det u v := by
-  simp only [det,rotate]
+lemma det_rotate (u v : V) : q36 (q29 u) (q29 v) = q36 u v := by
+  simp only [q36,q29]
   ring
 
-lemma det_unrotate (u v : V) : det (unrotate u) (unrotate v) = det u v := by
-  simp only [det,unrotate]
+lemma det_unrotate (u v : V) : q36 (q17 u) (q17 v) = q36 u v := by
+  simp only [q36,q17]
   ring
 
-def rotateMap {n : ℕ} : Lattice n ≃ Lattice n where
-  toFun L := ⟨rotate '' L.val,by
+def rotateMap {n : ℕ} : q1 n ≃ q1 n where
+  toFun L := ⟨q29 '' L.val,by
     obtain ⟨u,v,hspan,hdet⟩ := L.property
-    exact ⟨rotate u,rotate v,by rw [← image_rotate_span,hspan],by rw [det_rotate,hdet]⟩⟩
-  invFun L := ⟨unrotate '' L.val,by
+    exact ⟨q29 u,q29 v,by rw [← image_rotate_span,hspan],by rw [det_rotate,hdet]⟩⟩
+  invFun L := ⟨q17 '' L.val,by
     obtain ⟨u,v,hspan,hdet⟩ := L.property
-    exact ⟨unrotate u,unrotate v,by rw [← image_unrotate_span,hspan],by rw [det_unrotate,hdet]⟩⟩
+    exact ⟨q17 u,q17 v,by rw [← image_unrotate_span,hspan],by rw [det_unrotate,hdet]⟩⟩
   left_inv L := Subtype.ext (image_unrotate_rotate L.val)
   right_inv L := Subtype.ext (image_rotate_unrotate L.val)
 
-@[simp] theorem rotateMap_val {n : ℕ} (L : Lattice n) :
-    (rotateMap L).val = rotate '' L.val := rfl
+@[simp] theorem rotateMap_val {n : ℕ} (L : q1 n) :
+    (rotateMap L).val = q29 '' L.val := rfl
 
-theorem horizontal_rotateMap_iff {n : ℕ} (L : Lattice n) :
-    Horizontal L.val ↔ Vertical (rotateMap L).val := horizontal_rotate_iff L.val
+theorem horizontal_rotateMap_iff {n : ℕ} (L : q1 n) :
+    q10 L.val ↔ q27 (rotateMap L).val := horizontal_rotate_iff L.val
 
 end A368207Axes
 
@@ -927,41 +927,41 @@ end A368207Axes
 
 namespace A368207Lattice
 
-def latticeReflect {n : ℕ} (L : Lattice n) : Lattice n :=
-  ⟨reflect '' L.val, by
+def q7 {n : ℕ} (L : q1 n) : q1 n :=
+  ⟨q3 '' L.val, by
     obtain ⟨u, v, hs, hd⟩ := L.property
     obtain ⟨hsp, hdet⟩ := reflect_basis hs
-    exact ⟨reflect v, reflect u, hsp, hdet.trans hd⟩⟩
+    exact ⟨q3 v, q3 u, hsp, hdet.trans hd⟩⟩
 
-@[simp] theorem latticeReflect_val {n : ℕ} (L : Lattice n) :
-    (latticeReflect L).val = reflect '' L.val := rfl
+@[simp] theorem latticeReflect_val {n : ℕ} (L : q1 n) :
+    (q7 L).val = q3 '' L.val := rfl
 
-@[simp] theorem latticeReflect_latticeReflect {n : ℕ} (L : Lattice n) :
-    latticeReflect (latticeReflect L) = L := by
+@[simp] theorem latticeReflect_latticeReflect {n : ℕ} (L : q1 n) :
+    q7 (q7 L) = L := by
   apply Subtype.ext
   exact image_reflect_reflect L.val
 
-def latticeReflectEquiv (n : ℕ) : Lattice n ≃ Lattice n where
-  toFun := latticeReflect
-  invFun := latticeReflect
+def latticeReflectEquiv (n : ℕ) : q1 n ≃ q1 n where
+  toFun := q7
+  invFun := q7
   left_inv := latticeReflect_latticeReflect
   right_inv := latticeReflect_latticeReflect
 
-@[simp] theorem latticeReflectEquiv_apply (n : ℕ) (L : Lattice n) :
-    latticeReflectEquiv n L = latticeReflect L := rfl
+@[simp] theorem latticeReflectEquiv_apply (n : ℕ) (L : q1 n) :
+    latticeReflectEquiv n L = q7 L := rfl
 
 theorem latticeReflect_injective (n : ℕ) :
-    Function.Injective (@latticeReflect n) := (latticeReflectEquiv n).injective
+    Function.Injective (@q7 n) := (latticeReflectEquiv n).injective
 
-@[simp] theorem black_latticeReflect_iff {n : ℕ} (L : Lattice n) :
-    Black (latticeReflect L).val ↔ White L.val := by
+@[simp] theorem black_latticeReflect_iff {n : ℕ} (L : q1 n) :
+    q19 (q7 L).val ↔ q24 L.val := by
   constructor
   · intro h
     simpa only [latticeReflect_val, image_reflect_reflect] using black_reflect h
   · exact white_reflect
 
-@[simp] theorem white_latticeReflect_iff {n : ℕ} (L : Lattice n) :
-    White (latticeReflect L).val ↔ Black L.val := by
+@[simp] theorem white_latticeReflect_iff {n : ℕ} (L : q1 n) :
+    q24 (q7 L).val ↔ q19 L.val := by
   constructor
   · intro h
     simpa only [latticeReflect_val, image_reflect_reflect] using white_reflect h
@@ -975,24 +975,24 @@ namespace A368207Lattice
 
 open Finset A368207Axes
 
-def representations (n : ℕ) : Finset (ℕ × ℕ × ℕ × ℕ) :=
+def q16 (n : ℕ) : Finset (ℕ × ℕ × ℕ × ℕ) :=
   ((Finset.range (n + 1) ×ˢ Finset.range (n + 1) ×ˢ Finset.range (n + 1) ×ˢ
       Finset.range (n + 1)).filter
     (fun q => q.1 * q.2.1 + q.2.2.1 * q.2.2.2 = n ∧
       max q.1 q.2.1 < min q.2.2.1 q.2.2.2))
 
-abbrev Representation (n : ℕ) := {q // q ∈ representations n}
-abbrev BlackLattices (n : ℕ) := {L : Lattice n // Black L.val}
-abbrev WhiteLattices (n : ℕ) := {L : Lattice n // White L.val}
+abbrev Representation (n : ℕ) := {q // q ∈ q16 n}
+abbrev q46 (n : ℕ) := {L : q1 n // q19 L.val}
+abbrev WhiteLattices (n : ℕ) := {L : q1 n // q24 L.val}
 
 lemma mem_representations {n : ℕ} {q : ℕ × ℕ × ℕ × ℕ} :
-    q ∈ representations n ↔
+    q ∈ q16 n ↔
     (q.1 ≤ n ∧ q.2.1 ≤ n ∧ q.2.2.1 ≤ n ∧ q.2.2.2 ≤ n) ∧
     q.1*q.2.1+q.2.2.1*q.2.2.2=n ∧ max q.1 q.2.1 < min q.2.2.1 q.2.2.2 := by
-  simp [representations]
+  simp [q16]
 
-lemma representation_standard {n : ℕ} (q : Representation n) :
-    Standard (q.val.2.2.1 : ℤ) (q.val.2.2.2 : ℤ) (q.val.1 : ℤ) (q.val.2.1 : ℤ) := by
+lemma q34 {n : ℕ} (q : Representation n) :
+    q14 (q.val.2.2.1 : ℤ) (q.val.2.2.2 : ℤ) (q.val.1 : ℤ) (q.val.2.1 : ℤ) := by
   have h := (mem_representations.mp q.property).2.2
   have hy := max_lt_iff.mp (lt_min_iff.mp h).1
   have hz := max_lt_iff.mp (lt_min_iff.mp h).2
@@ -1002,25 +1002,25 @@ lemma representation_standard {n : ℕ} (q : Representation n) :
   · exact_mod_cast hz.1
   · exact_mod_cast hz.2
 
-def representationLattice {n : ℕ} (q : Representation n) : Lattice n :=
-  ⟨span ((q.val.2.2.1 : ℤ),(q.val.1 : ℤ)) (-(q.val.2.1 : ℤ),(q.val.2.2.2 : ℤ)),
+def representationLattice {n : ℕ} (q : Representation n) : q1 n :=
+  ⟨q2 ((q.val.2.2.1 : ℤ),(q.val.1 : ℤ)) (-(q.val.2.1 : ℤ),(q.val.2.2.2 : ℤ)),
     ((q.val.2.2.1 : ℤ),(q.val.1 : ℤ)), (-(q.val.2.1 : ℤ),(q.val.2.2.2 : ℤ)),rfl,by
       have he := (mem_representations.mp q.property).2.1
-      simp only [det,mul_neg,sub_neg_eq_add]
+      simp only [q36,mul_neg,sub_neg_eq_add]
       rw [add_comm]
       exact_mod_cast he⟩
 
-def representationBlack {n : ℕ} (q : Representation n) : BlackLattices n :=
+def representationBlack {n : ℕ} (q : Representation n) : q46 n :=
   ⟨representationLattice q,q.val.2.2.1,q.val.2.2.2,q.val.1,q.val.2.1,
-    representation_standard q,rfl⟩
+    q34 q,rfl⟩
 
 lemma representationBlack_injective (n : ℕ) :
     Function.Injective (@representationBlack n) := by
   intro x y heq
-  have hs := congrArg (fun L : BlackLattices n => L.val.val) heq
-  change span ((x.val.2.2.1 : ℤ),(x.val.1 : ℤ)) (-(x.val.2.1 : ℤ),(x.val.2.2.2 : ℤ)) =
-    span ((y.val.2.2.1 : ℤ),(y.val.1 : ℤ)) (-(y.val.2.1 : ℤ),(y.val.2.2.2 : ℤ)) at hs
-  have h := standard_basis_unique (representation_standard x) (representation_standard y) hs
+  have hs := congrArg (fun L : q46 n => L.val.val) heq
+  change q2 ((x.val.2.2.1 : ℤ),(x.val.1 : ℤ)) (-(x.val.2.1 : ℤ),(x.val.2.2.2 : ℤ)) =
+    q2 ((y.val.2.2.1 : ℤ),(y.val.1 : ℤ)) (-(y.val.2.1 : ℤ),(y.val.2.2.2 : ℤ)) at hs
+  have h := q47 (q34 x) (q34 y) hs
   apply Subtype.ext
   apply Prod.ext
   · exact Int.natCast_inj.mp h.2.2.1
@@ -1036,11 +1036,11 @@ lemma representationBlack_surjective {n : ℕ} (_hn : 0 < n) :
   obtain ⟨ha,hb⟩ := standard_pos hstd
   have hc := hstd.1
   have hd := hstd.2.1
-  have hnz : 0 ≤ det u v := by rw [hdet]; positivity
+  have hnz : 0 ≤ q36 u v := by rw [hdet]; positivity
   have hprod : a*b+c*d=(n:ℤ) := by
-    have he := det_eq_of_span_eq (hspan.trans huv.symm) (standard_det_pos hstd).le hnz
+    have he := det_eq_of_span_eq (hspan.trans huv.symm) (q33 hstd).le hnz
     rw [hdet] at he
-    simpa only [det,mul_neg,sub_neg_eq_add] using he
+    simpa only [q36,mul_neg,sub_neg_eq_add] using he
   rcases hstd with ⟨hc0,hd0,hca,hda,hcb,hdb⟩
   have haN : (a.toNat : ℤ)=a := Int.toNat_of_nonneg ha.le
   have hbN : (b.toNat : ℤ)=b := Int.toNat_of_nonneg hb.le
@@ -1053,7 +1053,7 @@ lemma representationBlack_surjective {n : ℕ} (_hn : 0 < n) :
     nlinarith only [hprod,mul_nonneg hc hd,mul_nonneg ha.le (show 0 ≤ b-1 by omega)]
   have hb_bound : b ≤ (n:ℤ) := by
     nlinarith only [hprod,mul_nonneg hc hd,mul_nonneg hb.le (show 0 ≤ a-1 by omega)]
-  have hq : (c.toNat,d.toNat,a.toNat,b.toNat) ∈ representations n := by
+  have hq : (c.toNat,d.toNat,a.toNat,b.toNat) ∈ q16 n := by
     apply mem_representations.mpr
     dsimp only
     refine ⟨⟨?_,?_,?_,?_⟩,hprodN,?_⟩
@@ -1066,28 +1066,28 @@ lemma representationBlack_surjective {n : ℕ} (_hn : 0 < n) :
   refine ⟨⟨(c.toNat,d.toNat,a.toNat,b.toNat),hq⟩,?_⟩
   apply Subtype.ext
   apply Subtype.ext
-  change span ((a.toNat:ℤ),(c.toNat:ℤ)) (-(d.toNat:ℤ),(b.toNat:ℤ))=L.val.val
+  change q2 ((a.toNat:ℤ),(c.toNat:ℤ)) (-(d.toNat:ℤ),(b.toNat:ℤ))=L.val.val
   rw [haN,hbN,hcN,hdN]
   exact hspan
 
 noncomputable def representationBlackEquiv {n : ℕ} (hn : 0 < n) :
-    Representation n ≃ BlackLattices n :=
+    Representation n ≃ q46 n :=
   Equiv.ofBijective representationBlack
     ⟨representationBlack_injective n,representationBlack_surjective hn⟩
 
 lemma black_lattices_card {n : ℕ} (hn : 0 < n) :
-    Nat.card (BlackLattices n) = (representations n).card := by
+    Nat.card (q46 n) = (q16 n).card := by
   rw [←Nat.card_congr (representationBlackEquiv hn),Nat.card_eq_fintype_card]
   exact Fintype.card_coe _
 
-noncomputable def blackWhiteEquiv (n : ℕ) : BlackLattices n ≃ WhiteLattices n where
-  toFun L := ⟨latticeReflect L.val, (white_latticeReflect_iff L.val).mpr L.property⟩
-  invFun L := ⟨latticeReflect L.val, (black_latticeReflect_iff L.val).mpr L.property⟩
+noncomputable def blackWhiteEquiv (n : ℕ) : q46 n ≃ WhiteLattices n where
+  toFun L := ⟨q7 L.val, (white_latticeReflect_iff L.val).mpr L.property⟩
+  invFun L := ⟨q7 L.val, (black_latticeReflect_iff L.val).mpr L.property⟩
   left_inv L := by apply Subtype.ext; simp
   right_inv L := by apply Subtype.ext; simp
 
 lemma white_lattices_card {n : ℕ} (hn : 0 < n) :
-    Nat.card (WhiteLattices n) = (representations n).card := by
+    Nat.card (WhiteLattices n) = (q16 n).card := by
   rw [←Nat.card_congr (blackWhiteEquiv n)]
   exact black_lattices_card hn
 
@@ -1120,13 +1120,13 @@ theorem card_two_predicates {α : Type*} [Finite α] (P Q : α → Prop) :
   omega
 
 theorem two_color_count {n : ℕ} (hn : 0 < n) :
-    2*(representations n).card + Nat.card {L : Lattice n // ¬Black L.val ∧ ¬White L.val} =
-      ArithmeticFunction.sigma 1 n + Nat.card {L : Lattice n // Black L.val ∧ White L.val} := by
+    2*(q16 n).card + Nat.card {L : q1 n // ¬q19 L.val ∧ ¬q24 L.val} =
+      ArithmeticFunction.sigma 1 n + Nat.card {L : q1 n // q19 L.val ∧ q24 L.val} := by
   let := lattice_finite hn
-  have h := card_two_predicates (fun L : Lattice n => Black L.val) (fun L => White L.val)
-  change Nat.card (BlackLattices n)+Nat.card (WhiteLattices n)+
-    Nat.card {L : Lattice n // ¬Black L.val ∧ ¬White L.val} =
-    Nat.card (Lattice n)+Nat.card {L : Lattice n // Black L.val ∧ White L.val} at h
+  have h := card_two_predicates (fun L : q1 n => q19 L.val) (fun L => q24 L.val)
+  change Nat.card (q46 n)+Nat.card (WhiteLattices n)+
+    Nat.card {L : q1 n // ¬q19 L.val ∧ ¬q24 L.val} =
+    Nat.card (q1 n)+Nat.card {L : q1 n // q19 L.val ∧ q24 L.val} at h
   rw [black_lattices_card hn,white_lattices_card hn,lattice_card hn] at h
   omega
 
@@ -1156,11 +1156,11 @@ def w (d e : ℕ) : ℕ :=
     else max 1 (2 * (2 * min d e - max d e))
   else 0
 
-def horizontal (n : ℕ) : ℕ := ∑ d ∈ n.divisors, h d (n / d)
+def q25 (n : ℕ) : ℕ := ∑ d ∈ n.divisors, h d (n / d)
 
 def missing (n : ℕ) : ℕ := ∑ d ∈ n.divisors, j d (n / d)
 
-def correction (n : ℕ) : ℕ :=
+def q30 (n : ℕ) : ℕ :=
   ∑ d ∈ n.divisors.filter (fun d => n ≤ 2 * d ^ 2 ∧ d ^ 2 < 2 * n),
     if d ^ 2 = n then 2 * d - 1
     else max 1 (2 * (2 * min d (n / d) - max d (n / d)))
@@ -1199,13 +1199,13 @@ theorem weight_on_divisor (n d : ℕ) (hd : d ∈ n.divisors) :
   simp only [w, h₁, h₂, h₃]
 
 theorem sum_w_eq_correction (n : ℕ) :
-    (∑ d ∈ n.divisors, w d (n / d)) = correction n := by
-  rw [correction, Finset.sum_filter]
+    (∑ d ∈ n.divisors, w d (n / d)) = q30 n := by
+  rw [q30, Finset.sum_filter]
   exact Finset.sum_congr rfl (fun d hd => weight_on_divisor n d hd)
 
 
 theorem boundary_identity (n : ℕ) :
-    2 * horizontal n = n.divisors.card + missing n + correction n := by
+    2 * q25 n = n.divisors.card + missing n + q30 n := by
   have hs :
       (∑ d ∈ n.divisors, (2 * h d (n / d) + 2 * h (n / d) d)) =
         ∑ d ∈ n.divisors,
@@ -1217,61 +1217,61 @@ theorem boundary_identity (n : ℕ) :
   simp only [Finset.sum_add_distrib, ← Finset.mul_sum, Finset.sum_const,
     nsmul_eq_mul] at hs
   rw [← sum_swap h n, ← sum_swap j n, ← sum_swap w n, sum_w_eq_correction] at hs
-  change 2 * horizontal n + 2 * horizontal n =
-    n.divisors.card * 2 + missing n + missing n + correction n + correction n at hs
+  change 2 * q25 n + 2 * q25 n =
+    n.divisors.card * 2 + missing n + missing n + q30 n + q30 n at hs
   omega
 
-def horizontalResidues (a b : ℕ) : Finset ℕ :=
+def q6 (a b : ℕ) : Finset ℕ :=
   (Finset.range (min a b)).filter (fun t => t = 0 ∨ a - t < min a b)
 
 theorem horizontalResidues_card (a b : ℕ) (ha : 0 < a) (hb : 0 < b) :
-    (horizontalResidues a b).card = h a b := by
+    (q6 a b).card = h a b := by
   have hmpos : 0 < min a b := Nat.lt_min.mpr ⟨ha, hb⟩
   have hmle : min a b ≤ a := min_le_left a b
-  have heq : horizontalResidues a b = insert 0 (Finset.Ioo (a - min a b) (min a b)) := by
+  have heq : q6 a b = insert 0 (Finset.Ioo (a - min a b) (min a b)) := by
     ext t
-    simp only [horizontalResidues, Finset.mem_filter, Finset.mem_range,
+    simp only [q6, Finset.mem_filter, Finset.mem_range,
       Finset.mem_insert, Finset.mem_Ioo]
     omega
   rw [heq, Finset.card_insert_of_notMem (by simp), Nat.card_Ioo]
   unfold h
   omega
 
-def diagonalResidues (d e : ℕ) : Finset ℕ :=
+def q9 (d e : ℕ) : Finset ℕ :=
   if d < e then
     if e < 2 * d then Finset.Ioo 0 (e - d) else Finset.range d
   else ∅
 
 theorem diagonalResidues_card (d e : ℕ) (hd : 0 < d) :
     j d e + (if d < e ∧ e = 2 * d then 1 else 0) =
-      2 * (diagonalResidues d e).card := by
-  unfold j diagonalResidues
+      2 * (q9 d e).card := by
+  unfold j q9
   split_ifs <;> simp only [Nat.card_Ioo, Finset.card_range, Finset.card_empty,
     Nat.sub_zero] <;> omega
 
-theorem mem_diagonalResidues_iff (d e t : ℕ) :
-    t ∈ diagonalResidues d e ↔
+theorem q31 (d e t : ℕ) :
+    t ∈ q9 d e ↔
       t < d ∧ d < e ∧ (t = 0 → 2 * d ≤ e) ∧ (0 < t → t < e - d) := by
-  unfold diagonalResidues
+  unfold q9
   split_ifs <;> simp_all <;> omega
 
 def diagonalCount (n : ℕ) : ℕ :=
-  ∑ d ∈ n.divisors, (diagonalResidues d (n / d)).card
+  ∑ d ∈ n.divisors, (q9 d (n / d)).card
 
-def twiceSquareCount (n : ℕ) : ℕ :=
+def q32 (n : ℕ) : ℕ :=
   (n.divisors.filter (fun d => n = 2 * d ^ 2)).card
 
 theorem diagonal_count_identity (n : ℕ) :
-    2 * diagonalCount n = missing n + twiceSquareCount n := by
+    2 * diagonalCount n = missing n + q32 n := by
   have hs :
       (∑ d ∈ n.divisors,
         (j d (n / d) + if d < n / d ∧ n / d = 2 * d then 1 else 0)) =
-        ∑ d ∈ n.divisors, 2 * (diagonalResidues d (n / d)).card := by
+        ∑ d ∈ n.divisors, 2 * (q9 d (n / d)).card := by
     exact Finset.sum_congr rfl (fun d hd =>
       diagonalResidues_card d (n / d) (Nat.pos_of_mem_divisors hd))
   have hb : (∑ d ∈ n.divisors, if d < n / d ∧ n / d = 2 * d then 1 else 0) =
-      twiceSquareCount n := by
-    rw [twiceSquareCount, Finset.card_eq_sum_ones, Finset.sum_filter]
+      q32 n := by
+    rw [q32, Finset.card_eq_sum_ones, Finset.sum_filter]
     apply Finset.sum_congr rfl
     intro d hd
     have hp : 0 < d := Nat.pos_of_mem_divisors hd
@@ -1297,35 +1297,35 @@ namespace A368207AxisCard
 
 open A368207Lattice A368207Axes A368207Boundary
 
-abbrev HorizontalData (n : ℕ) :=
+abbrev q26 (n : ℕ) :=
   Σ d : {d : ℕ // d ∈ n.divisors},
-    {t : ℕ // t ∈ horizontalResidues d.val (n/d.val)}
+    {t : ℕ // t ∈ q6 d.val (n/d.val)}
 
-def horizontalMap {n : ℕ} (x : HorizontalData n) : Lattice n :=
-  ⟨span ((x.1.val:ℤ),0) (-(x.2.val:ℤ),(n/x.1.val:ℕ)),
+def horizontalMap {n : ℕ} (x : q26 n) : q1 n :=
+  ⟨q2 ((x.1.val:ℤ),0) (-(x.2.val:ℤ),(n/x.1.val:ℕ)),
     ((x.1.val:ℤ),0), (-(x.2.val:ℤ),(n/x.1.val:ℕ)), rfl, by
-      simp only [det,zero_mul,sub_zero]
+      simp only [q36,zero_mul,sub_zero]
       exact_mod_cast Nat.mul_div_cancel' (Nat.dvd_of_mem_divisors x.1.property)⟩
 
-theorem horizontalMap_spec {n : ℕ} (x : HorizontalData n) :
-    Horizontal (horizontalMap x).val := by
+theorem horizontalMap_spec {n : ℕ} (x : q26 n) :
+    q10 (horizontalMap x).val := by
   have hm := x.2.property
-  simp only [horizontalResidues,Finset.mem_filter,Finset.mem_range] at hm
+  simp only [q6,Finset.mem_filter,Finset.mem_range] at hm
   refine ⟨(x.1.val:ℤ),(n/x.1.val:ℕ),(x.2.val:ℤ),by omega,by omega,by omega,?_,rfl⟩
   rcases hm.2 with h0 | h0
   · exact Or.inl (by exact_mod_cast h0)
   · exact Or.inr (by omega)
 
-theorem horizontalMap_standard {n : ℕ} (x : HorizontalData n) :
-    Standard (x.1.val:ℤ) (n/x.1.val:ℕ) 0 (x.2.val:ℤ) := by
+theorem horizontalMap_standard {n : ℕ} (x : q26 n) :
+    q14 (x.1.val:ℤ) (n/x.1.val:ℕ) 0 (x.2.val:ℤ) := by
   have hm := x.2.property
-  simp only [horizontalResidues,Finset.mem_filter,Finset.mem_range] at hm
+  simp only [q6,Finset.mem_filter,Finset.mem_range] at hm
   exact ⟨by omega,by omega,by omega,by omega,by omega,by omega⟩
 
 theorem horizontalMap_injective {n : ℕ} : Function.Injective (@horizontalMap n) := by
   intro x y hxy
   have hs := congrArg Subtype.val hxy
-  have hh := standard_basis_unique (horizontalMap_standard x) (horizontalMap_standard y) hs
+  have hh := q47 (horizontalMap_standard x) (horizontalMap_standard y) hs
   have hd : x.1=y.1 := Subtype.ext (Int.natCast_inj.mp hh.1)
   cases x with
   | mk d t =>
@@ -1337,20 +1337,20 @@ theorem horizontalMap_injective {n : ℕ} : Function.Injective (@horizontalMap n
       subst s
       rfl
 
-theorem lattice_det_eq {n : ℕ} (L : Lattice n) {u v : V}
-    (hs : span u v=L.val) (hp : 0<det u v) : det u v=(n:ℤ) := by
+theorem lattice_det_eq {n : ℕ} (L : q1 n) {u v : V}
+    (hs : q2 u v=L.val) (hp : 0<q36 u v) : q36 u v=(n:ℤ) := by
   obtain ⟨U,W,hUW,hdet⟩ := L.property
-  have hpos : 0≤det U W := by rw [hdet]; positivity
+  have hpos : 0≤q36 U W := by rw [hdet]; positivity
   exact (det_eq_of_span_eq (hs.trans hUW.symm) hp.le hpos).trans hdet
 
-theorem horizontalMap_surjective {n : ℕ} (hn : 0<n) (L : Lattice n)
-    (hL : Horizontal L.val) : ∃ x : HorizontalData n, horizontalMap x=L := by
+theorem horizontalMap_surjective {n : ℕ} (hn : 0<n) (L : q1 n)
+    (hL : q10 L.val) : ∃ x : q26 n, horizontalMap x=L := by
   obtain ⟨a,b,d,hd,hda,hdb,hcond,hspan⟩ := hL
   have ha : 0<a := lt_of_le_of_lt hd hda
   have hb : 0<b := lt_of_le_of_lt hd hdb
-  have hdet : det (a,0) (-d,b)=(n:ℤ) :=
-    lattice_det_eq L hspan (by simpa [det] using mul_pos ha hb)
-  have hab : a*b=(n:ℤ) := by simpa [det] using hdet
+  have hdet : q36 (a,0) (-d,b)=(n:ℤ) :=
+    lattice_det_eq L hspan (by simpa [q36] using mul_pos ha hb)
+  have hab : a*b=(n:ℤ) := by simpa [q36] using hdet
   let A := a.toNat
   let B := b.toNat
   let D := d.toNat
@@ -1362,21 +1362,21 @@ theorem horizontalMap_surjective {n : ℕ} (hn : 0<n) (L : Lattice n)
     exact_mod_cast (show (A:ℤ)*(B:ℤ)=(n:ℤ) by rw [hA,hB]; exact hab)
   have hAm : A∈n.divisors := Nat.mem_divisors.mpr ⟨⟨B,hprod.symm⟩,hn.ne'⟩
   have hdiv : n/A=B := by rw [← hprod,Nat.mul_div_right _ hAp]
-  have hres : D∈horizontalResidues A (n/A) := by
+  have hres : D∈q6 A (n/A) := by
     rw [hdiv]
-    simp only [horizontalResidues,Finset.mem_filter,Finset.mem_range]
+    simp only [q6,Finset.mem_filter,Finset.mem_range]
     omega
   refine ⟨⟨⟨A,hAm⟩,⟨D,hres⟩⟩,?_⟩
   apply Subtype.ext
-  change span ((A:ℤ),0) (-(D:ℤ),(n/A:ℕ))=L.val
+  change q2 ((A:ℤ),0) (-(D:ℤ),(n/A:ℕ))=L.val
   rw [hdiv,hA,hB,hD]
   exact hspan
 
-def horizontalTo {n : ℕ} (x : HorizontalData n) :
-    {L : Lattice n // Horizontal L.val} := ⟨horizontalMap x,horizontalMap_spec x⟩
+def horizontalTo {n : ℕ} (x : q26 n) :
+    {L : q1 n // q10 L.val} := ⟨horizontalMap x,horizontalMap_spec x⟩
 
 noncomputable def horizontalEquiv {n : ℕ} (hn : 0<n) :
-    HorizontalData n ≃ {L : Lattice n // Horizontal L.val} :=
+    q26 n ≃ {L : q1 n // q10 L.val} :=
   Equiv.ofBijective horizontalTo ⟨by
     intro x y h
     exact horizontalMap_injective (congrArg Subtype.val h),by
@@ -1385,49 +1385,49 @@ noncomputable def horizontalEquiv {n : ℕ} (hn : 0<n) :
     exact ⟨x,Subtype.ext hx⟩⟩
 
 theorem horizontal_card {n : ℕ} (hn : 0<n) :
-    Nat.card {L : Lattice n // Horizontal L.val}=horizontal n := by
+    Nat.card {L : q1 n // q10 L.val}=q25 n := by
   classical
   rw [←Nat.card_congr (horizontalEquiv hn),Nat.card_eq_fintype_card]
-  simp only [HorizontalData,Fintype.card_sigma,Fintype.card_coe]
+  simp only [q26,Fintype.card_sigma,Fintype.card_coe]
   calc
-    _ = ∑ d ∈ n.divisors, (horizontalResidues d (n/d)).card :=
-      Finset.sum_coe_sort n.divisors (fun d => (horizontalResidues d (n/d)).card)
-    _ = horizontal n := by
-      unfold horizontal
+    _ = ∑ d ∈ n.divisors, (q6 d (n/d)).card :=
+      Finset.sum_coe_sort n.divisors (fun d => (q6 d (n/d)).card)
+    _ = q25 n := by
+      unfold q25
       apply Finset.sum_congr rfl
       intro d hd
       exact horizontalResidues_card d (n/d) (Nat.pos_of_mem_divisors hd)
-        (divisor_quotient_pos hn hd)
+        (q13 hn hd)
 
-def rectangleMap {n : ℕ} (d : {d : ℕ // d∈n.divisors}) : Lattice n :=
-  ⟨span ((d.val:ℤ),0) (0,(n/d.val:ℕ)),
+def rectangleMap {n : ℕ} (d : {d : ℕ // d∈n.divisors}) : q1 n :=
+  ⟨q2 ((d.val:ℤ),0) (0,(n/d.val:ℕ)),
     ((d.val:ℤ),0), (0,(n/d.val:ℕ)), rfl, by
-      simp only [det,zero_mul,sub_zero]
+      simp only [q36,zero_mul,sub_zero]
       exact_mod_cast Nat.mul_div_cancel' (Nat.dvd_of_mem_divisors d.property)⟩
 
 theorem rectangleMap_spec {n : ℕ} (hn : 0<n) (d : {d : ℕ // d∈n.divisors}) :
     Rectangular (rectangleMap d).val := by
   refine ⟨(d.val:ℤ),(n/d.val:ℕ),?_,?_,rfl⟩
   · exact_mod_cast Nat.pos_of_mem_divisors d.property
-  · exact_mod_cast divisor_quotient_pos hn d.property
+  · exact_mod_cast q13 hn d.property
 
 theorem rectangleMap_injective {n : ℕ} (hn : 0<n) :
     Function.Injective (@rectangleMap n) := by
   intro d e hde
   have hdp : (0:ℤ)<d.val := by exact_mod_cast Nat.pos_of_mem_divisors d.property
   have hep : (0:ℤ)<e.val := by exact_mod_cast Nat.pos_of_mem_divisors e.property
-  have hdq : (0:ℤ)<(n/d.val:ℕ) := by exact_mod_cast divisor_quotient_pos hn d.property
-  have heq : (0:ℤ)<(n/e.val:ℕ) := by exact_mod_cast divisor_quotient_pos hn e.property
+  have hdq : (0:ℤ)<(n/d.val:ℕ) := by exact_mod_cast q13 hn d.property
+  have heq : (0:ℤ)<(n/e.val:ℕ) := by exact_mod_cast q13 hn e.property
   have hs := congrArg Subtype.val hde
   have hh := hnf_unique hdp hdq (by omega) hdp hep heq (by omega) hep hs
   exact Subtype.ext (Int.natCast_inj.mp hh.1)
 
-theorem rectangleMap_surjective {n : ℕ} (hn : 0<n) (L : Lattice n)
+theorem rectangleMap_surjective {n : ℕ} (hn : 0<n) (L : q1 n)
     (hL : Rectangular L.val) : ∃ d, rectangleMap d=L := by
   obtain ⟨a,b,ha,hb,hspan⟩ := hL
-  have hdet : det (a,0) (0,b)=(n:ℤ) :=
-    lattice_det_eq L hspan (by simpa [det] using mul_pos ha hb)
-  have hab : a*b=(n:ℤ) := by simpa [det] using hdet
+  have hdet : q36 (a,0) (0,b)=(n:ℤ) :=
+    lattice_det_eq L hspan (by simpa [q36] using mul_pos ha hb)
+  have hab : a*b=(n:ℤ) := by simpa [q36] using hdet
   let A := a.toNat
   let B := b.toNat
   have hA : (A:ℤ)=a := Int.toNat_of_nonneg ha.le
@@ -1439,12 +1439,12 @@ theorem rectangleMap_surjective {n : ℕ} (hn : 0<n) (L : Lattice n)
   have hdiv : n/A=B := by rw [←hprod,Nat.mul_div_right _ hAp]
   refine ⟨⟨A,hAm⟩,?_⟩
   apply Subtype.ext
-  change span ((A:ℤ),0) (0,(n/A:ℕ))=L.val
+  change q2 ((A:ℤ),0) (0,(n/A:ℕ))=L.val
   rw [hdiv,hA,hB]
   exact hspan
 
 noncomputable def rectangleEquiv {n : ℕ} (hn : 0<n) :
-    {d : ℕ // d∈n.divisors} ≃ {L : Lattice n // Rectangular L.val} :=
+    {d : ℕ // d∈n.divisors} ≃ {L : q1 n // Rectangular L.val} :=
   Equiv.ofBijective (fun d => ⟨rectangleMap d,rectangleMap_spec hn d⟩) ⟨by
     intro d e h
     exact rectangleMap_injective hn (congrArg Subtype.val h),by
@@ -1453,7 +1453,7 @@ noncomputable def rectangleEquiv {n : ℕ} (hn : 0<n) :
     exact ⟨d,Subtype.ext hd⟩⟩
 
 theorem rectangle_card {n : ℕ} (hn : 0<n) :
-    Nat.card {L : Lattice n // Rectangular L.val}=n.divisors.card := by
+    Nat.card {L : q1 n // Rectangular L.val}=n.divisors.card := by
   rw [←Nat.card_congr (rectangleEquiv hn),Nat.card_eq_fintype_card,Fintype.card_coe]
 
 theorem card_predicate_union_inter {α : Type*} [Finite α] (p q : α → Prop) :
@@ -1470,24 +1470,24 @@ theorem card_predicate_union_inter {α : Type*} [Finite α] (p q : α → Prop) 
   exact Finset.card_union_add_card_inter _ _
 
 noncomputable def horizontalVerticalEquiv {n : ℕ} :
-    {L : Lattice n // Horizontal L.val} ≃ {L : Lattice n // Vertical L.val} :=
+    {L : q1 n // q10 L.val} ≃ {L : q1 n // q27 L.val} :=
   Equiv.subtypeEquiv rotateMap (fun L => horizontal_rotateMap_iff L)
 
 theorem vertical_card {n : ℕ} (hn : 0<n) :
-    Nat.card {L : Lattice n // Vertical L.val}=horizontal n := by
+    Nat.card {L : q1 n // q27 L.val}=q25 n := by
   rw [← Nat.card_congr (@horizontalVerticalEquiv n),horizontal_card hn]
 
 theorem colored_intersection_card {n : ℕ} (hn : 0<n) :
-    Nat.card {L : Lattice n // Black L.val ∧ White L.val}+n.divisors.card =
-      2*horizontal n := by
-  let : Finite (Lattice n) := lattice_finite hn
+    Nat.card {L : q1 n // q19 L.val ∧ q24 L.val}+n.divisors.card =
+      2*q25 n := by
+  let : Finite (q1 n) := lattice_finite hn
   have hc := card_predicate_union_inter
-    (fun L : Lattice n => Horizontal L.val) (fun L => Vertical L.val)
-  have hu : Nat.card {L : Lattice n // Horizontal L.val ∨ Vertical L.val} =
-      Nat.card {L : Lattice n // Black L.val ∧ White L.val} :=
+    (fun L : q1 n => q10 L.val) (fun L => q27 L.val)
+  have hu : Nat.card {L : q1 n // q10 L.val ∨ q27 L.val} =
+      Nat.card {L : q1 n // q19 L.val ∧ q24 L.val} :=
     Nat.card_congr (Equiv.subtypeEquivRight (fun L => (colored_intersection_iff L.val).symm))
-  have hi : Nat.card {L : Lattice n // Horizontal L.val ∧ Vertical L.val} =
-      Nat.card {L : Lattice n // Rectangular L.val} :=
+  have hi : Nat.card {L : q1 n // q10 L.val ∧ q27 L.val} =
+      Nat.card {L : q1 n // Rectangular L.val} :=
     Nat.card_congr (Equiv.subtypeEquivRight (fun L => axes_intersection_iff L.val))
   rw [hu,hi,rectangle_card hn,horizontal_card hn,vertical_card hn] at hc
   omega
@@ -1498,11 +1498,11 @@ end A368207AxisCard
 
 namespace A368207Lattice
 
-theorem normalize_minimal_horizontal {L : Set V} {u v : V} {a c : ℤ}
-    (hs : span u v = L) (hn : 0 < det u v)
-    (hm : Minimal L (a,c)) (hc : 0 ≤ c) (hca : c < a) :
-    ∃ b d : ℤ, Standard a b c d ∧ span (a,c) (-d,b) = L ∧
-      det (a,c) (-d,b) = det u v := by
+theorem q45 {L : Set V} {u v : V} {a c : ℤ}
+    (hs : q2 u v = L) (hn : 0 < q36 u v)
+    (hm : q4 L (a,c)) (hc : 0 ≤ c) (hca : c < a) :
+    ∃ b d : ℤ, q14 a b c d ∧ q2 (a,c) (-d,b) = L ∧
+      q36 (a,c) (-d,b) = q36 u v := by
   have ha : 0 < a := lt_of_le_of_lt hc hca
   obtain ⟨z,hzs,hzd⟩ := extend_minimal hs hm
   let k := (-z.1) / a
@@ -1510,17 +1510,17 @@ theorem normalize_minimal_horizontal {L : Set V} {u v : V} {a c : ℤ}
   let b := k*c+z.2
   have hd : 0 ≤ d := Int.emod_nonneg _ (ne_of_gt ha)
   have hda : d < a := Int.emod_lt_of_pos _ ha
-  have hcol : lin (a,c) z k 1 = (-d,b) := by
+  have hcol : q42 (a,c) z k 1 = (-d,b) := by
     have hdiv := Int.ediv_mul_add_emod (-z.1) a
     apply Prod.ext
-    · dsimp [lin,k,d]
+    · dsimp [q42,k,d]
       nlinarith only [hdiv]
-    · simp [lin,b]
-  have hspan : span (a,c) (-d,b) = L := by
-    have hh := span_change (a,c) z 1 0 k 1 (by ring)
+    · simp [q42,b]
+  have hspan : q2 (a,c) (-d,b) = L := by
+    have hh := q37 (a,c) z 1 0 k 1 (by ring)
     rw [lin_one_zero,hcol] at hh
     exact hh.trans hzs
-  have hdet : det (a,c) (-d,b) = det u v := by
+  have hdet : q36 (a,c) (-d,b) = q36 u v := by
     have hh := det_lin (a,c) z 1 0 k 1
     rw [lin_one_zero,hcol] at hh
     simpa only [one_mul,zero_mul,sub_zero,hzd] using hh
@@ -1528,8 +1528,8 @@ theorem normalize_minimal_horizontal {L : Set V} {u v : V} {a c : ℤ}
     intro h
     have hh := hn
     rw [← hdet,h] at hh
-    simp [det] at hh
-  have hnorm := minimal_norm_le hm (hspan ▸ right_mem_span (a,c) (-d,b)) hz0
+    simp [q36] at hh
+  have hnorm := minimal_norm_le hm (hspan ▸ q11 (a,c) (-d,b)) hz0
   have hab : a ≤ |b| := by
     simp only [abs_of_nonneg ha.le,abs_of_nonneg hc,abs_neg,abs_of_nonneg hd,
       max_eq_left hca.le] at hnorm
@@ -1542,30 +1542,30 @@ theorem normalize_minimal_horizontal {L : Set V} {u v : V} {a c : ℤ}
       have hprod₂ := mul_lt_mul_of_pos_right hca ha
       have hprod₃ := mul_le_mul_of_nonneg_left hb' ha.le
       have hpos : 0 < a*b+c*d := by
-        have hh : 0 < det (a,c) (-d,b) := by rw [hdet]; exact hn
-        simpa [det] using hh
+        have hh : 0 < q36 (a,c) (-d,b) := by rw [hdet]; exact hn
+        simpa [q36] using hh
       nlinarith only [hprod₁,hprod₂,hprod₃,hpos]
   exact ⟨b,d,⟨hc,hd,hca,hda,lt_of_lt_of_le hca hba,lt_of_lt_of_le hda hba⟩,
     hspan,hdet⟩
 
 theorem colored_of_minimal_right {L : Set V} {u v : V} {a c : ℤ}
-    (hs : span u v = L) (hn : 0 < det u v)
-    (hm : Minimal L (a,c)) (hac : |c| < a) : Black L ∨ White L := by
+    (hs : q2 u v = L) (hn : 0 < q36 u v)
+    (hm : q4 L (a,c)) (hac : |c| < a) : q19 L ∨ q24 L := by
   by_cases hc : 0 ≤ c
-  · obtain ⟨b,d,hstd,hsp,_⟩ := normalize_minimal_horizontal hs hn hm hc
+  · obtain ⟨b,d,hstd,hsp,_⟩ := q45 hs hn hm hc
       (by simpa only [abs_of_nonneg hc] using hac)
     exact Or.inl ⟨a,b,c,d,hstd,hsp⟩
-  · have hm' : Minimal (reflect '' L) (a,-c) := minimal_reflect hm
+  · have hm' : q4 (q3 '' L) (a,-c) := minimal_reflect hm
     have hbs := reflect_basis hs
-    have hpos : 0 < det (reflect v) (reflect u) := by rw [hbs.2]; exact hn
-    obtain ⟨b,d,hstd,hsp,_⟩ := normalize_minimal_horizontal hbs.1 hpos hm'
+    have hpos : 0 < q36 (q3 v) (q3 u) := by rw [hbs.2]; exact hn
+    obtain ⟨b,d,hstd,hsp,_⟩ := q45 hbs.1 hpos hm'
       (by omega) (by simpa only [abs_of_neg (lt_of_not_ge hc)] using hac)
-    have hb : Black (reflect '' L) := ⟨a,b,-c,d,hstd,hsp⟩
+    have hb : q19 (q3 '' L) := ⟨a,b,-c,d,hstd,hsp⟩
     exact Or.inr (by simpa only [image_reflect_reflect] using black_reflect hb)
 
-theorem colored_of_minimal_horizontal {L : Set V} {u v w : V}
-    (hs : span u v = L) (hn : 0 < det u v) (hm : Minimal L w)
-    (hh : w.2.natAbs < w.1.natAbs) : Black L ∨ White L := by
+theorem q40 {L : Set V} {u v w : V}
+    (hs : q2 u v = L) (hn : 0 < q36 u v) (hm : q4 L w)
+    (hh : w.2.natAbs < w.1.natAbs) : q19 L ∨ q24 L := by
   rcases w with ⟨a,c⟩
   have habs : |c| < |a| := by
     have h := Int.ofNat_lt.mpr hh
@@ -1573,20 +1573,20 @@ theorem colored_of_minimal_horizontal {L : Set V} {u v w : V}
   by_cases ha : 0 ≤ a
   · exact colored_of_minimal_right hs hn hm
       (by simpa only [abs_of_nonneg ha] using habs)
-  · have hm' : Minimal L (-a,-c) := minimal_negV hs hm
+  · have hm' : q4 L (-a,-c) := minimal_negV hs hm
     exact colored_of_minimal_right hs hn hm'
       (by simpa only [abs_neg,abs_of_neg (lt_of_not_ge ha)] using habs)
 
 theorem colored_of_minimal_not_diagonal {L : Set V} {u v w : V}
-    (hs : span u v = L) (hn : 0 < det u v) (hm : Minimal L w)
-    (hd : ¬ Diagonal w) : Black L ∨ White L := by
+    (hs : q2 u v = L) (hn : 0 < q36 u v) (hm : q4 L w)
+    (hd : ¬ Diagonal w) : q19 L ∨ q24 L := by
   by_cases hh : w.2.natAbs < w.1.natAbs
-  · exact colored_of_minimal_horizontal hs hn hm hh
+  · exact q40 hs hn hm hh
   · have hv : w.1.natAbs < w.2.natAbs := by unfold Diagonal at hd; omega
     have hbs := swapV_basis hs
-    have hpos : 0 < det (swapV v) (swapV u) := by rw [hbs.2]; exact hn
-    have hc := colored_of_minimal_horizontal hbs.1 hpos (minimal_swapV hm)
-      (show (swapV w).2.natAbs < (swapV w).1.natAbs from hv)
+    have hpos : 0 < q36 (q44 v) (q44 u) := by rw [hbs.2]; exact hn
+    have hc := q40 hbs.1 hpos (minimal_swapV hm)
+      (show (q44 w).2.natAbs < (q44 w).1.natAbs from hv)
     rcases hc with hb | hw
     · exact Or.inr (by simpa only [image_swapV_swapV] using black_swapV hb)
     · exact Or.inl (by simpa only [image_swapV_swapV] using white_swapV hw)
@@ -1629,8 +1629,8 @@ theorem coefficients_zero_of_rectangle {a b c d k l : ℤ}
       have hkc := mul_nonneg hk.le hc
       nlinarith only [hy.2,hlb,hkc]
 
-theorem standard_norm_lower {a b c d : ℤ} (h : Standard a b c d)
-    {w : V} (hw : w ∈ span (a,c) (-d,b)) (hw0 : w ≠ (0,0)) :
+theorem standard_norm_lower {a b c d : ℤ} (h : q14 a b c d)
+    {w : V} (hw : w ∈ q2 (a,c) (-d,b)) (hw0 : w ≠ (0,0)) :
     min a b ≤ max |w.1| |w.2| := by
   by_contra hh
   have hs : max |w.1| |w.2| < min a b := lt_of_not_ge hh
@@ -1642,13 +1642,13 @@ theorem standard_norm_lower {a b c d : ℤ} (h : Standard a b c d)
   have ha : 0<a := lt_of_le_of_lt hc h.2.2.1
   have hb : 0<b := lt_of_le_of_lt hc h.2.2.2.2.1
   have hzero := coefficients_zero_of_rectangle (k:=k) (l:=l) ha hb hc hd
-    (by simpa only [lin,mul_neg,sub_eq_add_neg] using abs_lt.mp hxa)
-    (by simpa only [lin] using abs_lt.mp hyb)
+    (by simpa only [q42,mul_neg,sub_eq_add_neg] using abs_lt.mp hxa)
+    (by simpa only [q42] using abs_lt.mp hyb)
   apply hw0
-  simp [lin,hzero.1,hzero.2]
+  simp [q42,hzero.1,hzero.2]
 
-theorem black_has_nondiagonal_minimal {L : Set V} (h : Black L) :
-    ∃ w, Minimal L w ∧ ¬ Diagonal w := by
+theorem q41 {L : Set V} (h : q19 L) :
+    ∃ w, q4 L w ∧ ¬ Diagonal w := by
   obtain ⟨a,b,c,d,hs,hspan⟩ := h
   have hc := hs.1
   have hd := hs.2.1
@@ -1659,7 +1659,7 @@ theorem black_has_nondiagonal_minimal {L : Set V} (h : Black L) :
   by_cases hab : a≤b
   · have hu0 : (a,c) ≠ ((0,0):V) := by
       intro he; have := congrArg Prod.fst he; simp only at this; omega
-    refine ⟨(a,c),⟨hspan ▸ left_mem_span _ _,hu0,?_⟩,?_⟩
+    refine ⟨(a,c),⟨hspan ▸ q18 _ _,hu0,?_⟩,?_⟩
     · intro z hz hz0
       have hn := standard_norm_lower hs (hspan.symm ▸ hz) hz0
       apply Int.ofNat_le.mp
@@ -1672,7 +1672,7 @@ theorem black_has_nondiagonal_minimal {L : Set V} (h : Black L) :
   · have hba : b≤a := by omega
     have hv0 : (-d,b) ≠ ((0,0):V) := by
       intro he; have := congrArg Prod.snd he; simp only at this; omega
-    refine ⟨(-d,b),⟨hspan ▸ right_mem_span _ _,hv0,?_⟩,?_⟩
+    refine ⟨(-d,b),⟨hspan ▸ q11 _ _,hv0,?_⟩,?_⟩
     · intro z hz hz0
       have hn := standard_norm_lower hs (hspan.symm ▸ hz) hz0
       apply Int.ofNat_le.mp
@@ -1684,16 +1684,16 @@ theorem black_has_nondiagonal_minimal {L : Set V} (h : Black L) :
       have := (Int.natAbs_inj_of_nonneg_of_nonneg hd hb.le).mp he
       omega
 
-theorem white_has_nondiagonal_minimal {L : Set V} (h : White L) :
-    ∃ w, Minimal L w ∧ ¬ Diagonal w := by
-  obtain ⟨w,hm,hd⟩ := black_has_nondiagonal_minimal (white_reflect h)
-  refine ⟨reflect w,?_,?_⟩
+theorem white_has_nondiagonal_minimal {L : Set V} (h : q24 L) :
+    ∃ w, q4 L w ∧ ¬ Diagonal w := by
+  obtain ⟨w,hm,hd⟩ := q41 (white_reflect h)
+  refine ⟨q3 w,?_,?_⟩
   · simpa only [image_reflect_reflect] using minimal_reflect hm
-  · simpa only [Diagonal,reflect,Int.natAbs_neg] using hd
+  · simpa only [Diagonal,q3,Int.natAbs_neg] using hd
 
-theorem missing_iff_all_minimal_diagonal {L : Set V} {u v : V}
-    (hs : span u v = L) (hn : 0 < det u v) :
-    (¬ Black L ∧ ¬ White L) ↔ ∀ w, Minimal L w → Diagonal w := by
+theorem q15 {L : Set V} {u v : V}
+    (hs : q2 u v = L) (hn : 0 < q36 u v) :
+    (¬ q19 L ∧ ¬ q24 L) ↔ ∀ w, q4 L w → Diagonal w := by
   constructor
   · intro h w hw
     by_contra hd
@@ -1701,7 +1701,7 @@ theorem missing_iff_all_minimal_diagonal {L : Set V} {u v : V}
   · intro h
     constructor
     · intro hb
-      obtain ⟨w,hw,hd⟩ := black_has_nondiagonal_minimal hb
+      obtain ⟨w,hw,hd⟩ := q41 hb
       exact hd (h w hw)
     · intro hw
       obtain ⟨w,hm,hd⟩ := white_has_nondiagonal_minimal hw
@@ -1778,10 +1778,10 @@ theorem square_coefficients
       have hp := hpos ht
       nlinarith
 
-theorem height_le_natAbs_iff (v : V) (d : ℤ) (hd : 0 ≤ d) :
-    height v ≤ d.natAbs ↔
+theorem q28 (v : V) (d : ℤ) (hd : 0 ≤ d) :
+    q5 v ≤ d.natAbs ↔
       -d ≤ v.1 ∧ v.1 ≤ d ∧ -d ≤ v.2 ∧ v.2 ≤ d := by
-  simp only [height, max_le_iff]
+  simp only [q5, max_le_iff]
   have h₁ : v.1.natAbs ≤ d.natAbs ↔ -d ≤ v.1 ∧ v.1 ≤ d := by
     rw [← Nat.cast_le (α := ℤ), Int.natCast_natAbs, Int.natCast_natAbs,
       abs_of_nonneg hd, abs_le]
@@ -1791,52 +1791,52 @@ theorem height_le_natAbs_iff (v : V) (d : ℤ) (hd : 0 ≤ d) :
   rw [h₁, h₂]
   tauto
 
-theorem diagonal_square_vectors
+theorem q35
     (d e t : ℤ) (hd : 0 < d) (hde : d < e)
     (ht0 : 0 ≤ t) (htd : t < d)
     (hzero : t = 0 → 2 * d ≤ e) (hpos : 0 < t → t < e - d)
-    (v : V) (hv : v ∈ span (d, d) (-t, e - t)) (hb : height v ≤ d.natAbs) :
+    (v : V) (hv : v ∈ q2 (d, d) (-t, e - t)) (hb : q5 v ≤ d.natAbs) :
     v = (0, 0) ∨ v = (d, d) ∨ v = (-d, -d) ∨
       (t = 0 ∧ e = 2 * d ∧ (v = (d, -d) ∨ v = (-d, d))) := by
   obtain ⟨k, l, rfl⟩ := hv
-  obtain ⟨hxlo, hxhi, hylo, hyhi⟩ := (height_le_natAbs_iff _ d hd.le).mp hb
-  simp only [lin] at hxlo hxhi hylo hyhi
+  obtain ⟨hxlo, hxhi, hylo, hyhi⟩ := (q28 _ d hd.le).mp hb
+  simp only [q42] at hxlo hxhi hylo hyhi
   have hxy : k * d + l * -t = k * d - l * t := by ring
   rw [hxy] at hxlo hxhi
   rcases square_coefficients d e t k l hd hde ht0 htd hzero hpos hxlo hxhi hylo hyhi
     with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl, hc⟩
-  · simp [lin]
-  · simp [lin]
-  · simp [lin]
+  · simp [q42]
+  · simp [q42]
+  · simp [q42]
   · rcases hc with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
     · refine Or.inr (Or.inr (Or.inr ⟨rfl, rfl, Or.inr ?_⟩))
-      apply Prod.ext <;> dsimp [lin] <;> ring
+      apply Prod.ext <;> dsimp [q42] <;> ring
     · refine Or.inr (Or.inr (Or.inr ⟨rfl, rfl, Or.inl ?_⟩))
-      apply Prod.ext <;> dsimp [lin] <;> ring
+      apply Prod.ext <;> dsimp [q42] <;> ring
 
-theorem minimal_of_height_le_diagonal
-    {L : Set V} {d : ℤ} (hm : Minimal L (d, d))
-    {v : V} (hv : v ∈ L) (hne : v ≠ (0, 0)) (hle : height v ≤ d.natAbs) :
-    Minimal L v := by
+theorem q39
+    {L : Set V} {d : ℤ} (hm : q4 L (d, d))
+    {v : V} (hv : v ∈ L) (hne : v ≠ (0, 0)) (hle : q5 v ≤ d.natAbs) :
+    q4 L v := by
   refine ⟨hv, hne, ?_⟩
   intro z hz hzne
-  exact hle.trans (by simpa [height] using hm.2.2 z hz hzne)
+  exact hle.trans (by simpa [q5] using hm.2.2 z hz hzne)
 
-theorem diagonal_square_criterion (d e t : ℤ)
+theorem q8 (d e t : ℤ)
     (hd : 0 < d) (he : 0 < e) (ht0 : 0 ≤ t) (htd : t < d) :
-    (Minimal (span (d, d) (-t, e - t)) (d, d) ∧
-      ∀ v, Minimal (span (d, d) (-t, e - t)) v → Diagonal v) ↔
+    (q4 (q2 (d, d) (-t, e - t)) (d, d) ∧
+      ∀ v, q4 (q2 (d, d) (-t, e - t)) v → Diagonal v) ↔
       (d < e ∧ (t = 0 → 2 * d ≤ e) ∧ (0 < t → t < e - d)) := by
   constructor
   · rintro ⟨hm, hall⟩
-    have full_coords (v : V) (hv : v ∈ span (d, d) (-t, e - t))
-        (hne : v ≠ (0, 0)) (hle : height v ≤ d.natAbs) :
+    have full_coords (v : V) (hv : v ∈ q2 (d, d) (-t, e - t))
+        (hne : v ≠ (0, 0)) (hle : q5 v ≤ d.natAbs) :
         d.natAbs ≤ v.1.natAbs ∧ d.natAbs ≤ v.2.natAbs := by
-      have hvmin := minimal_of_height_le_diagonal hm hv hne hle
+      have hvmin := q39 hm hv hne hle
       have heq := hall v hvmin
       change v.1.natAbs = v.2.natAbs at heq
-      have hb : d.natAbs ≤ height v := by simpa [height] using hm.2.2 v hv hne
-      simp only [height, heq, max_self] at hb
+      have hb : d.natAbs ≤ q5 v := by simpa [q5] using hm.2.2 v hv hne
+      simp only [q5, heq, max_self] at hb
       exact ⟨by simpa [heq] using hb, hb⟩
     have hvne : (-t, e - t) ≠ (0, 0) := by
       intro hz
@@ -1848,25 +1848,25 @@ theorem diagonal_square_criterion (d e t : ℤ)
       Int.natAbs_lt_natAbs_of_nonneg_of_lt ht0 htd
     have hde : d < e := by
       by_contra hh
-      have hb : height (-t, e - t) ≤ d.natAbs :=
-        (height_le_natAbs_iff _ d hd.le).mpr (by dsimp; omega)
-      have hf := (full_coords (-t, e - t) (right_mem_span _ _) hvne hb).1
+      have hb : q5 (-t, e - t) ≤ d.natAbs :=
+        (q28 _ d hd.le).mpr (by dsimp; omega)
+      have hf := (full_coords (-t, e - t) (q11 _ _) hvne hb).1
       simp only [Int.natAbs_neg] at hf
       omega
     refine ⟨hde, ?_, ?_⟩
     · intro hz
       by_contra hh
       let v : V := (-d, e - d)
-      have hv : v ∈ span (d, d) (-t, e - t) := by
+      have hv : v ∈ q2 (d, d) (-t, e - t) := by
         refine ⟨-1, 1, ?_⟩
-        apply Prod.ext <;> dsimp [v, lin] <;> rw [hz] <;> ring
+        apply Prod.ext <;> dsimp [v, q42] <;> rw [hz] <;> ring
       have hne : v ≠ (0, 0) := by
         intro hv0
         have hx := congrArg Prod.fst hv0
         dsimp [v] at hx
         omega
-      have hb : height v ≤ d.natAbs :=
-        (height_le_natAbs_iff _ d hd.le).mpr (by dsimp [v]; omega)
+      have hb : q5 v ≤ d.natAbs :=
+        (q28 _ d hd.le).mpr (by dsimp [v]; omega)
       have hf := (full_coords v hv hne hb).2
       have hlt : (e - d).natAbs < d.natAbs :=
         Int.natAbs_lt_natAbs_of_nonneg_of_lt (by omega) (by omega)
@@ -1874,9 +1874,9 @@ theorem diagonal_square_criterion (d e t : ℤ)
       omega
     · intro htpos
       by_contra hh
-      have hb : height (-t, e - t) ≤ d.natAbs :=
-        (height_le_natAbs_iff _ d hd.le).mpr (by dsimp; omega)
-      have hf := (full_coords (-t, e - t) (right_mem_span _ _) hvne hb).1
+      have hb : q5 (-t, e - t) ≤ d.natAbs :=
+        (q28 _ d hd.le).mpr (by dsimp; omega)
+      have hf := (full_coords (-t, e - t) (q11 _ _) hvne hb).1
       simp only [Int.natAbs_neg] at hf
       omega
   · rintro ⟨hde, hz, hp⟩
@@ -1885,34 +1885,34 @@ theorem diagonal_square_criterion (d e t : ℤ)
       have hx := congrArg Prod.fst hh
       dsimp at hx
       omega
-    have hm : Minimal (span (d, d) (-t, e - t)) (d, d) := by
-      refine ⟨left_mem_span _ _, hdne, ?_⟩
+    have hm : q4 (q2 (d, d) (-t, e - t)) (d, d) := by
+      refine ⟨q18 _ _, hdne, ?_⟩
       intro v hv hne
-      change max d.natAbs d.natAbs ≤ height v
+      change max d.natAbs d.natAbs ≤ q5 v
       rw [max_self]
-      by_cases hb : d.natAbs ≤ height v
+      by_cases hb : d.natAbs ≤ q5 v
       · exact hb
-      have hsq := diagonal_square_vectors d e t hd hde ht0 htd hz hp v hv
-        (by omega : height v ≤ d.natAbs)
+      have hsq := q35 d e t hd hde ht0 htd hz hp v hv
+        (by omega : q5 v ≤ d.natAbs)
       rcases hsq with hv0 | rfl | rfl | ⟨_, _, rfl | rfl⟩
       · exact (hne hv0).elim
-      all_goals simp [height]
+      all_goals simp [q5]
     refine ⟨hm, ?_⟩
     intro v hv
-    have hb : height v ≤ d.natAbs := by
-      simpa [height] using hv.2.2 (d, d) (left_mem_span _ _) hdne
-    rcases diagonal_square_vectors d e t hd hde ht0 htd hz hp v hv.1 hb
+    have hb : q5 v ≤ d.natAbs := by
+      simpa [q5] using hv.2.2 (d, d) (q18 _ _) hdne
+    rcases q35 d e t hd hde ht0 htd hz hp v hv.1 hb
       with rfl | rfl | rfl | ⟨_, _, rfl | rfl⟩ <;> simp [Diagonal]
 
 theorem negative_diagonal_minimum_iff (d e t : ℤ)
     (hd : 0 < d) (he : 0 < e) (ht0 : 0 ≤ t) (htd : t < d)
     (hc : d < e ∧ (t = 0 → 2 * d ≤ e) ∧ (0 < t → t < e - d)) :
-    Minimal (span (d, d) (-t, e - t)) (-d, d) ↔ t = 0 ∧ e = 2 * d := by
-  have hm := ((diagonal_square_criterion d e t hd he ht0 htd).mpr hc).1
+    q4 (q2 (d, d) (-t, e - t)) (-d, d) ↔ t = 0 ∧ e = 2 * d := by
+  have hm := ((q8 d e t hd he ht0 htd).mpr hc).1
   constructor
   · intro hv
-    have hs := diagonal_square_vectors d e t hd hc.1 ht0 htd hc.2.1 hc.2.2
-      (-d, d) hv.1 (by simp [height])
+    have hs := q35 d e t hd hc.1 ht0 htd hc.2.1 hc.2.2
+      (-d, d) hv.1 (by simp [q5])
     rcases hs with h | h | h | h
     · have hh := congrArg Prod.snd h
       dsimp at hh
@@ -1925,22 +1925,22 @@ theorem negative_diagonal_minimum_iff (d e t : ℤ)
       omega
     · exact ⟨h.1, h.2.1⟩
   · rintro ⟨rfl, rfl⟩
-    apply minimal_of_height_le_diagonal hm
+    apply q39 hm
     · refine ⟨-1, 1, ?_⟩
-      apply Prod.ext <;> dsimp [lin] <;> ring
+      apply Prod.ext <;> dsimp [q42] <;> ring
     · intro hh
       have hx := congrArg Prod.snd hh
       dsimp at hx
       omega
-    · simp [height]
+    · simp [q5]
 
 theorem diag_axis_mem_iff (d e t x : ℤ) (he : 0 < e) :
-    (x, x) ∈ span (d, d) (-t, e - t) ↔ d ∣ x := by
+    (x, x) ∈ q2 (d, d) (-t, e - t) ↔ d ∣ x := by
   constructor
   · rintro ⟨k, l, hxy⟩
     have hx := congrArg Prod.fst hxy
     have hy := congrArg Prod.snd hxy
-    dsimp [lin] at hx hy
+    dsimp [q42] at hx hy
     have hl : l * e = 0 := by nlinarith
     have hl0 : l = 0 := (mul_eq_zero.mp hl).resolve_right (ne_of_gt he)
     refine ⟨k, ?_⟩
@@ -1948,48 +1948,48 @@ theorem diag_axis_mem_iff (d e t x : ℤ) (he : 0 < e) :
     nlinarith
   · rintro ⟨k, rfl⟩
     refine ⟨k, 0, ?_⟩
-    apply Prod.ext <;> dsimp [lin] <;> ring
+    apply Prod.ext <;> dsimp [q42] <;> ring
 
 theorem diag_difference_dvd (d e t : ℤ) (v : V)
-    (hv : v ∈ span (d, d) (-t, e - t)) : e ∣ v.2 - v.1 := by
+    (hv : v ∈ q2 (d, d) (-t, e - t)) : e ∣ v.2 - v.1 := by
   obtain ⟨k, l, rfl⟩ := hv
   refine ⟨l, ?_⟩
-  dsimp [lin]
+  dsimp [q42]
   ring
 
 
 theorem diag_span_injective (d e t D E T : ℤ)
     (hd : 0 < d) (he : 0 < e) (hD : 0 < D) (hE : 0 < E)
     (ht0 : 0 ≤ t) (htd : t < d) (hT0 : 0 ≤ T) (hTD : T < D)
-    (hs : span (d, d) (-t, e - t) = span (D, D) (-T, E - T)) :
+    (hs : q2 (d, d) (-t, e - t) = q2 (D, D) (-T, E - T)) :
     d = D ∧ e = E ∧ t = T := by
   have hdD : d ∣ D := (diag_axis_mem_iff d e t D he).mp (by
     rw [hs]
-    exact left_mem_span _ _)
+    exact q18 _ _)
   have hDd : D ∣ d := (diag_axis_mem_iff D E T d hE).mp (by
     rw [← hs]
-    exact left_mem_span _ _)
+    exact q18 _ _)
   have heE : e ∣ E := by
-    have hv : (-T, E - T) ∈ span (d, d) (-t, e - t) := by
+    have hv : (-T, E - T) ∈ q2 (d, d) (-t, e - t) := by
       rw [hs]
-      exact right_mem_span _ _
+      exact q11 _ _
     simpa using diag_difference_dvd d e t (-T, E - T) hv
   have hEe : E ∣ e := by
-    have hv : (-t, e - t) ∈ span (D, D) (-T, E - T) := by
+    have hv : (-t, e - t) ∈ q2 (D, D) (-T, E - T) := by
       rw [← hs]
-      exact right_mem_span _ _
+      exact q11 _ _
     simpa using diag_difference_dvd D E T (-t, e - t) hv
   have hd_eq := Int.dvd_antisymm hd.le hD.le hdD hDd
   have he_eq := Int.dvd_antisymm he.le hE.le heE hEe
   subst D
   subst E
-  have hv : (-T, e - T) ∈ span (d, d) (-t, e - t) := by
+  have hv : (-T, e - T) ∈ q2 (d, d) (-t, e - t) := by
     rw [hs]
-    exact right_mem_span _ _
+    exact q11 _ _
   obtain ⟨k, l, hxy⟩ := hv
   have hx := congrArg Prod.fst hxy
   have hy := congrArg Prod.snd hxy
-  dsimp [lin] at hx hy
+  dsimp [q42] at hx hy
   have hl : l = 1 := mul_right_cancel₀ (ne_of_gt he) (by nlinarith : l * e = 1 * e)
   rw [hl] at hx hy
   have hk : k = 0 := by
@@ -2008,32 +2008,32 @@ end A368207Lattice
 namespace A368207Lattice
 
 theorem diagonal_basis_of_minimal {L : Set V} {u v : V} {d : ℤ}
-    (hs : span u v = L) (hn : 0 < det u v) (hd : 0 < d)
-    (hm : Minimal L (d,d)) :
-    ∃ e t : ℤ, 0 < e ∧ 0 ≤ t ∧ t < d ∧ d*e = det u v ∧
-      span (d,d) (-t,e-t) = L := by
+    (hs : q2 u v = L) (hn : 0 < q36 u v) (hd : 0 < d)
+    (hm : q4 L (d,d)) :
+    ∃ e t : ℤ, 0 < e ∧ 0 ≤ t ∧ t < d ∧ d*e = q36 u v ∧
+      q2 (d,d) (-t,e-t) = L := by
   obtain ⟨z,hzs,hzd⟩ := extend_minimal hs hm
   let k := (-z.1)/d
   let t := (-z.1)%d
   let e := z.2-z.1
   have ht : 0 ≤ t := Int.emod_nonneg _ hd.ne'
   have htd : t < d := Int.emod_lt_of_pos _ hd
-  have hde : d*e = det u v := by
+  have hde : d*e = q36 u v := by
     dsimp [e]
-    simpa only [det,mul_sub] using hzd
+    simpa only [q36,mul_sub] using hzd
   have he : 0 < e := by nlinarith only [hde,hd,hn]
-  have hcol : lin (d,d) z k 1 = (-t,e-t) := by
+  have hcol : q42 (d,d) z k 1 = (-t,e-t) := by
     have hdiv := Int.ediv_mul_add_emod (-z.1) d
-    apply Prod.ext <;> dsimp [lin,k,t,e] <;> nlinarith only [hdiv]
-  have hsp : span (d,d) (-t,e-t) = L := by
-    have hh := span_change (d,d) z 1 0 k 1 (by ring)
+    apply Prod.ext <;> dsimp [q42,k,t,e] <;> nlinarith only [hdiv]
+  have hsp : q2 (d,d) (-t,e-t) = L := by
+    have hh := q37 (d,d) z 1 0 k 1 (by ring)
     rw [lin_one_zero,hcol] at hh
     exact hh.trans hzs
   exact ⟨e,t,he,ht,htd,hde,hsp⟩
 
 theorem diagonal_minimal_orientation {L : Set V} {u v w : V}
-    (hs : span u v = L) (hm : Minimal L w) (hw : Diagonal w) :
-    ∃ d : ℤ, 0 < d ∧ (Minimal L (d,d) ∨ Minimal L (-d,d)) := by
+    (hs : q2 u v = L) (hm : q4 L w) (hw : Diagonal w) :
+    ∃ d : ℤ, 0 < d ∧ (q4 L (d,d) ∨ q4 L (-d,d)) := by
   rcases w with ⟨x,y⟩
   change x.natAbs = y.natAbs at hw
   have hxy : |x| = |y| := by
@@ -2045,7 +2045,7 @@ theorem diagonal_minimal_orientation {L : Set V} {u v w : V}
     exact hm.2.1 (by simp [hx,hy])
   have hy : 0 < |y| := abs_pos.mpr hy0
   refine ⟨|y|,hy,?_⟩
-  have hm' : Minimal L (negV (x,y)) := minimal_negV hs hm
+  have hm' : q4 L (negV (x,y)) := minimal_negV hs hm
   by_cases hx : 0≤x
   · by_cases hy' : 0≤y
     · have he : x=y := by simpa only [abs_of_nonneg hx,abs_of_nonneg hy'] using hxy
@@ -2064,64 +2064,64 @@ theorem diagonal_minimal_orientation {L : Set V} {u v w : V}
       simpa only [negV,he,abs_of_neg (lt_of_not_ge hy')] using hm'
 
 theorem minimal_height_eq {L : Set V} {w z : V}
-    (hw : Minimal L w) (hz : Minimal L z) : height w = height z :=
+    (hw : q4 L w) (hz : q4 L z) : q5 w = q5 z :=
   le_antisymm (hw.2.2 z hz.1 hz.2.1) (hz.2.2 w hw.1 hw.2.1)
 
 theorem diagonal_minimum_radius_unique {L : Set V} {d D : ℤ}
     (hd : 0 < d) (hD : 0 < D)
-    (hm : Minimal L (d,d)) (hM : Minimal L (-D,D)) : d=D := by
+    (hm : q4 L (d,d)) (hM : q4 L (-D,D)) : d=D := by
   have hh := minimal_height_eq hm hM
-  have he : d.natAbs=D.natAbs := by simpa [height] using hh
+  have he : d.natAbs=D.natAbs := by simpa [q5] using hh
   exact (Int.natAbs_inj_of_nonneg_of_nonneg hd.le hD.le).mp he
 
-theorem missing_reflect {L : Set V} (hm : ¬Black L ∧ ¬White L) :
-    ¬Black (reflect '' L) ∧ ¬White (reflect '' L) := by
+theorem missing_reflect {L : Set V} (hm : ¬q19 L ∧ ¬q24 L) :
+    ¬q19 (q3 '' L) ∧ ¬q24 (q3 '' L) := by
   constructor
   · intro h
     exact hm.2 (by simpa only [image_reflect_reflect] using black_reflect h)
   · intro h
     exact hm.1 (by simpa only [image_reflect_reflect] using white_reflect h)
 
-theorem missing_positive_parameters {L : Set V} {u v : V} {d : ℤ}
-    (hs : span u v = L) (hn : 0 < det u v) (hd : 0 < d)
-    (hm : Minimal L (d,d)) (hmiss : ¬Black L ∧ ¬White L) :
-    ∃ e t : ℤ, 0 < e ∧ 0 ≤ t ∧ t < d ∧ d*e = det u v ∧
+theorem q50 {L : Set V} {u v : V} {d : ℤ}
+    (hs : q2 u v = L) (hn : 0 < q36 u v) (hd : 0 < d)
+    (hm : q4 L (d,d)) (hmiss : ¬q19 L ∧ ¬q24 L) :
+    ∃ e t : ℤ, 0 < e ∧ 0 ≤ t ∧ t < d ∧ d*e = q36 u v ∧
       (d < e ∧ (t=0 → 2*d≤e) ∧ (0<t → t<e-d)) ∧
-      span (d,d) (-t,e-t) = L := by
+      q2 (d,d) (-t,e-t) = L := by
   obtain ⟨e,t,he,ht0,htd,hde,hsp⟩ := diagonal_basis_of_minimal hs hn hd hm
-  have hall := (missing_iff_all_minimal_diagonal hs hn).mp hmiss
-  have hg := (diagonal_square_criterion d e t hd he ht0 htd).mp
+  have hall := (q15 hs hn).mp hmiss
+  have hg := (q8 d e t hd he ht0 htd).mp
     ⟨by simpa only [hsp] using hm,by simpa only [hsp] using hall⟩
   exact ⟨e,t,he,ht0,htd,hde,hg,hsp⟩
 
 theorem good_diagonal_missing (d e t : ℤ)
     (hd : 0<d) (he : 0<e) (ht0 : 0≤t) (htd : t<d)
     (hg : d<e ∧ (t=0 → 2*d≤e) ∧ (0<t → t<e-d)) :
-    ¬Black (span (d,d) (-t,e-t)) ∧ ¬White (span (d,d) (-t,e-t)) := by
-  have hp : 0 < det (d,d) (-t,e-t) := by
+    ¬q19 (q2 (d,d) (-t,e-t)) ∧ ¬q24 (q2 (d,d) (-t,e-t)) := by
+  have hp : 0 < q36 (d,d) (-t,e-t) := by
     have hh := mul_pos hd he
-    dsimp [det]
+    dsimp [q36]
     nlinarith only [hh]
-  exact (missing_iff_all_minimal_diagonal rfl hp).mpr
-    ((diagonal_square_criterion d e t hd he ht0 htd).mpr hg).2
+  exact (q15 rfl hp).mpr
+    ((q8 d e t hd he ht0 htd).mpr hg).2
 
 theorem missing_diagonal_parameters {L : Set V} {u v : V}
-    (hs : span u v = L) (hn : 0 < det u v) (hmiss : ¬Black L ∧ ¬White L) :
-    ∃ d e t : ℤ, 0<d ∧ 0<e ∧ 0≤t ∧ t<d ∧ d*e=det u v ∧
+    (hs : q2 u v = L) (hn : 0 < q36 u v) (hmiss : ¬q19 L ∧ ¬q24 L) :
+    ∃ d e t : ℤ, 0<d ∧ 0<e ∧ 0≤t ∧ t<d ∧ d*e=q36 u v ∧
       (d<e ∧ (t=0 → 2*d≤e) ∧ (0<t → t<e-d)) ∧
-      (span (d,d) (-t,e-t)=L ∨ reflect '' span (d,d) (-t,e-t)=L) := by
+      (q2 (d,d) (-t,e-t)=L ∨ q3 '' q2 (d,d) (-t,e-t)=L) := by
   obtain ⟨w,hm⟩ := exists_minimal hs hn.ne'
-  have hall := (missing_iff_all_minimal_diagonal hs hn).mp hmiss
+  have hall := (q15 hs hn).mp hmiss
   obtain ⟨d,hd,hpos | hneg⟩ := diagonal_minimal_orientation hs hm (hall w hm)
-  · obtain ⟨e,t,he,ht0,htd,hde,hg,hsp⟩ := missing_positive_parameters hs hn hd hpos hmiss
+  · obtain ⟨e,t,he,ht0,htd,hde,hg,hsp⟩ := q50 hs hn hd hpos hmiss
     exact ⟨d,e,t,hd,he,ht0,htd,hde,hg,Or.inl hsp⟩
   · have hbs := reflect_basis hs
-    have hn' : 0<det (reflect v) (reflect u) := by rw [hbs.2]; exact hn
-    have hm' : Minimal (reflect '' L) (d,d) := by
+    have hn' : 0<q36 (q3 v) (q3 u) := by rw [hbs.2]; exact hn
+    have hm' : q4 (q3 '' L) (d,d) := by
       have hh := minimal_reflect (minimal_negV hs hneg)
-      simpa only [reflect,negV,neg_neg] using hh
+      simpa only [q3,negV,neg_neg] using hh
     obtain ⟨e,t,he,ht0,htd,hde,hg,hsp⟩ :=
-      missing_positive_parameters hbs.1 hn' hd hm' (missing_reflect hmiss)
+      q50 hbs.1 hn' hd hm' (missing_reflect hmiss)
     refine ⟨d,e,t,hd,he,ht0,htd,hde.trans hbs.2,hg,Or.inr ?_⟩
     rw [hsp,image_reflect_reflect]
 
@@ -2135,29 +2135,29 @@ namespace A368207Lattice
 
 open Finset A368207Boundary
 
-abbrev DiagonalData (n : ℕ) :=
+abbrev q12 (n : ℕ) :=
   Σ d : {d : ℕ // d ∈ n.divisors},
-    {t : ℕ // t ∈ diagonalResidues d.val (n / d.val)}
+    {t : ℕ // t ∈ q9 d.val (n / d.val)}
 
-def diagonalMap {n : ℕ} (x : DiagonalData n) : Lattice n :=
-  ⟨span ((x.1.val : ℤ), (x.1.val : ℤ))
+def q23 {n : ℕ} (x : q12 n) : q1 n :=
+  ⟨q2 ((x.1.val : ℤ), (x.1.val : ℤ))
       (-(x.2.val : ℤ), (n / x.1.val : ℕ) - (x.2.val : ℤ)),
     ((x.1.val : ℤ), (x.1.val : ℤ)),
     (-(x.2.val : ℤ), (n / x.1.val : ℕ) - (x.2.val : ℤ)), rfl, by
       have hm : (x.1.val : ℤ) * (n / x.1.val : ℕ) = (n : ℤ) := by
         exact_mod_cast Nat.mul_div_cancel' (Nat.dvd_of_mem_divisors x.1.property)
       simp only [Int.natCast_ediv] at hm
-      dsimp [det]
+      dsimp [q36]
       nlinarith only [hm]⟩
 
-theorem diagonalData_good {n : ℕ} (x : DiagonalData n) :
+theorem q22 {n : ℕ} (x : q12 n) :
     0 < (x.1.val : ℤ) ∧ 0 < ((n / x.1.val : ℕ) : ℤ) ∧
       0 ≤ (x.2.val : ℤ) ∧ (x.2.val : ℤ) < (x.1.val : ℤ) ∧
       ((x.1.val : ℤ) < (n / x.1.val : ℕ) ∧
         ((x.2.val : ℤ) = 0 → 2 * (x.1.val : ℤ) ≤ (n / x.1.val : ℕ)) ∧
         (0 < (x.2.val : ℤ) → (x.2.val : ℤ) < (n / x.1.val : ℕ) - (x.1.val : ℤ))) := by
   have hd := Nat.pos_of_mem_divisors x.1.property
-  obtain ⟨ht, hde, hz, hp⟩ := (mem_diagonalResidues_iff _ _ _).mp x.2.property
+  obtain ⟨ht, hde, hz, hp⟩ := (q31 _ _ _).mp x.2.property
   refine ⟨by omega, by omega, by omega, by omega, by omega, ?_, ?_⟩
   · intro h
     have hh := hz (by omega)
@@ -2166,10 +2166,10 @@ theorem diagonalData_good {n : ℕ} (x : DiagonalData n) :
     have hh := hp (by omega)
     omega
 
-theorem diagonalMap_injective (n : ℕ) : Function.Injective (@diagonalMap n) := by
+theorem q48 (n : ℕ) : Function.Injective (@q23 n) := by
   intro x y hxy
-  obtain ⟨hxd, hxe, hxt0, hxtd, hxg⟩ := diagonalData_good x
-  obtain ⟨hyd, hye, hyt0, hytd, hyg⟩ := diagonalData_good y
+  obtain ⟨hxd, hxe, hxt0, hxtd, hxg⟩ := q22 x
+  obtain ⟨hyd, hye, hyt0, hytd, hyg⟩ := q22 y
   have hs := congrArg Subtype.val hxy
   have hh := diag_span_injective _ _ _ _ _ _ hxd hxe hyd hye hxt0 hxtd hyt0 hytd hs
   have hd : x.1 = y.1 := Subtype.ext (Int.natCast_inj.mp hh.1)
@@ -2183,25 +2183,25 @@ theorem diagonalMap_injective (n : ℕ) : Function.Injective (@diagonalMap n) :=
       subst s
       rfl
 
-theorem diagonalData_card (n : ℕ) : Nat.card (DiagonalData n) = diagonalCount n := by
+theorem diagonalData_card (n : ℕ) : Nat.card (q12 n) = diagonalCount n := by
   rw [Nat.card_eq_fintype_card]
-  simp only [DiagonalData, Fintype.card_sigma, Fintype.card_coe]
-  exact Finset.sum_coe_sort n.divisors (fun d => (diagonalResidues d (n / d)).card)
+  simp only [q12, Fintype.card_sigma, Fintype.card_coe]
+  exact Finset.sum_coe_sort n.divisors (fun d => (q9 d (n / d)).card)
 
 theorem diagonalData_twice_card (n : ℕ) :
-    2 * Nat.card (DiagonalData n) = missing n + twiceSquareCount n := by
+    2 * Nat.card (q12 n) = missing n + q32 n := by
   rw [diagonalData_card]
   exact diagonal_count_identity n
 
-theorem diagonalMap_missing {n : ℕ} (x : DiagonalData n) :
-    ¬ Black (diagonalMap x).val ∧ ¬ White (diagonalMap x).val := by
-  obtain ⟨hd, he, ht0, htd, hg⟩ := diagonalData_good x
+theorem diagonalMap_missing {n : ℕ} (x : q12 n) :
+    ¬ q19 (q23 x).val ∧ ¬ q24 (q23 x).val := by
+  obtain ⟨hd, he, ht0, htd, hg⟩ := q22 x
   exact good_diagonal_missing _ _ _ hd he ht0 htd hg
 
-theorem diagonalMap_minimum {n : ℕ} (x : DiagonalData n) :
-    Minimal (diagonalMap x).val ((x.1.val : ℤ), (x.1.val : ℤ)) := by
-  obtain ⟨hd, he, ht0, htd, hg⟩ := diagonalData_good x
-  exact ((diagonal_square_criterion _ _ _ hd he ht0 htd).mpr hg).1
+theorem diagonalMap_minimum {n : ℕ} (x : q12 n) :
+    q4 (q23 x).val ((x.1.val : ℤ), (x.1.val : ℤ)) := by
+  obtain ⟨hd, he, ht0, htd, hg⟩ := q22 x
+  exact ((q8 _ _ _ hd he ht0 htd).mpr hg).1
 
 theorem diagonal_reflection_forces_boundary
     (d e t D E T : ℤ)
@@ -2209,35 +2209,35 @@ theorem diagonal_reflection_forces_boundary
     (hD : 0 < D) (hE : 0 < E) (hT0 : 0 ≤ T) (hTD : T < D)
     (hg : d < e ∧ (t = 0 → 2 * d ≤ e) ∧ (0 < t → t < e - d))
     (hG : D < E ∧ (T = 0 → 2 * D ≤ E) ∧ (0 < T → T < E - D))
-    (hs : span (d, d) (-t, e - t) = reflect '' span (D, D) (-T, E - T)) :
+    (hs : q2 (d, d) (-t, e - t) = q3 '' q2 (D, D) (-T, E - T)) :
     t = 0 ∧ e = 2 * d := by
-  have hm := ((diagonal_square_criterion d e t hd he ht0 htd).mpr hg).1
-  have hM := ((diagonal_square_criterion D E T hD hE hT0 hTD).mpr hG).1
-  have hneg : Minimal (span (d, d) (-t, e - t)) (-D, D) := by
+  have hm := ((q8 d e t hd he ht0 htd).mpr hg).1
+  have hM := ((q8 D E T hD hE hT0 hTD).mpr hG).1
+  have hneg : q4 (q2 (d, d) (-t, e - t)) (-D, D) := by
     have hh := minimal_reflect hM
     rw [← hs] at hh
     have hh' := minimal_negV rfl hh
-    simpa only [reflect, negV, neg_neg] using hh'
+    simpa only [q3, negV, neg_neg] using hh'
   have hrad := diagonal_minimum_radius_unique hd hD hm hneg
   subst D
   exact (negative_diagonal_minimum_iff d e t hd he ht0 htd hg).mp hneg
 
 theorem diamond_reflection (d : ℤ) :
-    reflect '' span (d, d) (0, 2 * d) = span (d, d) (0, 2 * d) := by
-  have hsp := span_change (d, d) (0, 2 * d) 0 (-1) 1 (-1) (by norm_num)
-  have h₁ : lin (d, d) (0, 2 * d) 0 (-1) = (0, -(2 * d)) := by
-    apply Prod.ext <;> dsimp [lin] <;> ring
-  have h₂ : lin (d, d) (0, 2 * d) 1 (-1) = (d, -d) := by
-    apply Prod.ext <;> dsimp [lin] <;> ring
+    q3 '' q2 (d, d) (0, 2 * d) = q2 (d, d) (0, 2 * d) := by
+  have hsp := q37 (d, d) (0, 2 * d) 0 (-1) 1 (-1) (by norm_num)
+  have h₁ : q42 (d, d) (0, 2 * d) 0 (-1) = (0, -(2 * d)) := by
+    apply Prod.ext <;> dsimp [q42] <;> ring
+  have h₂ : q42 (d, d) (0, 2 * d) 1 (-1) = (d, -d) := by
+    apply Prod.ext <;> dsimp [q42] <;> ring
   rw [h₁, h₂] at hsp
-  rw [image_reflect_span, span_swap]
-  simpa only [reflect, neg_zero] using hsp
+  rw [q43, span_swap]
+  simpa only [q3, neg_zero] using hsp
 
 theorem diagonalData_of_parameters {n : ℕ} (hn : 0 < n)
     (d e t : ℤ) (hd : 0 < d) (he : 0 < e) (ht0 : 0 ≤ t) (htd : t < d)
     (hprod : d * e = (n : ℤ))
     (hg : d < e ∧ (t = 0 → 2 * d ≤ e) ∧ (0 < t → t < e - d)) :
-    ∃ x : DiagonalData n, (diagonalMap x).val = span (d, d) (-t, e - t) := by
+    ∃ x : q12 n, (q23 x).val = q2 (d, d) (-t, e - t) := by
   let D := d.toNat
   let E := e.toNat
   let T := t.toNat
@@ -2249,8 +2249,8 @@ theorem diagonalData_of_parameters {n : ℕ} (hn : 0 < n)
     exact_mod_cast (show (D : ℤ) * (E : ℤ) = (n : ℤ) by rw [hD, hE]; exact hprod)
   have hDm : D ∈ n.divisors := Nat.mem_divisors.mpr ⟨⟨E, hprodN.symm⟩, hn.ne'⟩
   have hdiv : n / D = E := by rw [← hprodN, Nat.mul_div_right _ hDp]
-  have hres : T ∈ diagonalResidues D (n / D) := by
-    rw [hdiv, mem_diagonalResidues_iff]
+  have hres : T ∈ q9 D (n / D) := by
+    rw [hdiv, q31]
     refine ⟨by omega, by omega, ?_, ?_⟩
     · intro h
       have hh := hg.2.1 (by omega)
@@ -2259,60 +2259,60 @@ theorem diagonalData_of_parameters {n : ℕ} (hn : 0 < n)
       have hh := hg.2.2 (by omega)
       omega
   refine ⟨⟨⟨D, hDm⟩, ⟨T, hres⟩⟩, ?_⟩
-  change span ((D : ℤ), (D : ℤ)) (-(T : ℤ), (n / D : ℕ) - (T : ℤ)) = _
+  change q2 ((D : ℤ), (D : ℤ)) (-(T : ℤ), (n / D : ℕ) - (T : ℤ)) = _
   rw [hdiv, hD, hE, hT]
 
-def positiveDiagonals (n : ℕ) : Set (Lattice n) := Set.range (@diagonalMap n)
+def q20 (n : ℕ) : Set (q1 n) := Set.range (@q23 n)
 
-def negativeDiagonals (n : ℕ) : Set (Lattice n) :=
-  Set.range (fun x : DiagonalData n => latticeReflect (diagonalMap x))
+def q21 (n : ℕ) : Set (q1 n) :=
+  Set.range (fun x : q12 n => q7 (q23 x))
 
-def missingLattices (n : ℕ) : Set (Lattice n) :=
-  {L | ¬ Black L.val ∧ ¬ White L.val}
+def missingLattices (n : ℕ) : Set (q1 n) :=
+  {L | ¬ q19 L.val ∧ ¬ q24 L.val}
 
 theorem missing_eq_diagonal_union {n : ℕ} (hn : 0 < n) :
-    missingLattices n = positiveDiagonals n ∪ negativeDiagonals n := by
+    missingLattices n = q20 n ∪ q21 n := by
   ext L
   constructor
   · intro hmiss
     obtain ⟨u, v, hs, hdet⟩ := L.property
-    have hp : 0 < det u v := by rw [hdet]; exact_mod_cast hn
+    have hp : 0 < q36 u v := by rw [hdet]; exact_mod_cast hn
     obtain ⟨d, e, t, hd, he, ht0, htd, hde, hg, hspan⟩ :=
       missing_diagonal_parameters hs hp hmiss
     obtain ⟨x, hx⟩ := diagonalData_of_parameters hn d e t hd he ht0 htd (hde.trans hdet) hg
     rcases hspan with hsp | hsp
     · exact Or.inl ⟨x, Subtype.ext (hx.trans hsp)⟩
-    · exact Or.inr ⟨x, Subtype.ext (by change reflect '' (diagonalMap x).val = L.val; rw [hx, hsp])⟩
+    · exact Or.inr ⟨x, Subtype.ext (by change q3 '' (q23 x).val = L.val; rw [hx, hsp])⟩
   · rintro (⟨x, rfl⟩ | ⟨x, rfl⟩)
     · exact diagonalMap_missing x
     · exact missing_reflect (diagonalMap_missing x)
 
 theorem positiveDiagonals_card (n : ℕ) :
-    (positiveDiagonals n).ncard = Nat.card (DiagonalData n) :=
-  Set.ncard_range_of_injective (diagonalMap_injective n)
+    (q20 n).ncard = Nat.card (q12 n) :=
+  Set.ncard_range_of_injective (q48 n)
 
 theorem negativeDiagonals_card (n : ℕ) :
-    (negativeDiagonals n).ncard = Nat.card (DiagonalData n) :=
-  Set.ncard_range_of_injective ((latticeReflect_injective n).comp (diagonalMap_injective n))
+    (q21 n).ncard = Nat.card (q12 n) :=
+  Set.ncard_range_of_injective ((latticeReflect_injective n).comp (q48 n))
 
-abbrev DiamondData (n : ℕ) := {d : ℕ // d ∈ n.divisors.filter (fun d => n = 2 * d ^ 2)}
+abbrev q38 (n : ℕ) := {d : ℕ // d ∈ n.divisors.filter (fun d => n = 2 * d ^ 2)}
 
-theorem diamondData_divisor {n : ℕ} (x : DiamondData n) : x.val ∈ n.divisors :=
+theorem diamondData_divisor {n : ℕ} (x : q38 n) : x.val ∈ n.divisors :=
   (Finset.mem_filter.mp x.property).1
 
-theorem diamondData_positive {n : ℕ} (x : DiamondData n) : 0 < x.val :=
+theorem diamondData_positive {n : ℕ} (x : q38 n) : 0 < x.val :=
   Nat.pos_of_mem_divisors (diamondData_divisor x)
 
-theorem diamondData_quotient {n : ℕ} (x : DiamondData n) : n / x.val = 2 * x.val := by
+theorem diamondData_quotient {n : ℕ} (x : q38 n) : n / x.val = 2 * x.val := by
   have hm := Nat.mul_div_cancel' (Nat.dvd_of_mem_divisors (diamondData_divisor x))
   have hs := (Finset.mem_filter.mp x.property).2
   apply Nat.eq_of_mul_eq_mul_left (diamondData_positive x)
   nlinarith only [hm, hs]
 
-def diamondToDiagonal {n : ℕ} (x : DiamondData n) : DiagonalData n :=
+def diamondToDiagonal {n : ℕ} (x : q38 n) : q12 n :=
   ⟨⟨x.val, diamondData_divisor x⟩, ⟨0, by
-    change (0 : ℕ) ∈ diagonalResidues x.val (n / x.val)
-    rw [mem_diagonalResidues_iff, diamondData_quotient x]
+    change (0 : ℕ) ∈ q9 x.val (n / x.val)
+    rw [q31, diamondData_quotient x]
     have hp := diamondData_positive x
     refine ⟨hp, by omega, ?_, ?_⟩
     · intro _
@@ -2320,45 +2320,45 @@ def diamondToDiagonal {n : ℕ} (x : DiamondData n) : DiagonalData n :=
     · intro h
       omega⟩⟩
 
-def diamondMap {n : ℕ} (x : DiamondData n) : Lattice n := diagonalMap (diamondToDiagonal x)
+def diamondMap {n : ℕ} (x : q38 n) : q1 n := q23 (diamondToDiagonal x)
 
-theorem diamondMap_val {n : ℕ} (x : DiamondData n) :
-    (diamondMap x).val = span ((x.val : ℤ), (x.val : ℤ)) (0, 2 * (x.val : ℤ)) := by
-  change span ((x.val : ℤ), (x.val : ℤ)) (-(0 : ℤ), (n / x.val : ℕ) - (0 : ℤ)) = _
+theorem diamondMap_val {n : ℕ} (x : q38 n) :
+    (diamondMap x).val = q2 ((x.val : ℤ), (x.val : ℤ)) (0, 2 * (x.val : ℤ)) := by
+  change q2 ((x.val : ℤ), (x.val : ℤ)) (-(0 : ℤ), (n / x.val : ℕ) - (0 : ℤ)) = _
   rw [diamondData_quotient x]
   simp only [neg_zero, sub_zero, Nat.cast_mul, Nat.cast_ofNat]
 
 theorem diamondMap_injective (n : ℕ) : Function.Injective (@diamondMap n) := by
   intro x y h
-  have hd := diagonalMap_injective n h
-  exact Subtype.ext (congrArg (fun z : DiagonalData n => z.1.val) hd)
+  have hd := q48 n h
+  exact Subtype.ext (congrArg (fun z : q12 n => z.1.val) hd)
 
-theorem diamondMap_reflect {n : ℕ} (x : DiamondData n) :
-    latticeReflect (diamondMap x) = diamondMap x := by
+theorem diamondMap_reflect {n : ℕ} (x : q38 n) :
+    q7 (diamondMap x) = diamondMap x := by
   apply Subtype.ext
-  change reflect '' (diamondMap x).val = (diamondMap x).val
+  change q3 '' (diamondMap x).val = (diamondMap x).val
   rw [diamondMap_val, diamond_reflection]
 
 theorem diagonal_intersection_eq_diamonds (n : ℕ) :
-    positiveDiagonals n ∩ negativeDiagonals n = Set.range (@diamondMap n) := by
+    q20 n ∩ q21 n = Set.range (@diamondMap n) := by
   ext L
   constructor
   · rintro ⟨⟨x, hx⟩, ⟨y, hy⟩⟩
-    obtain ⟨hd, he, ht0, htd, hg⟩ := diagonalData_good x
-    obtain ⟨hD, hE, hT0, hTD, hG⟩ := diagonalData_good y
+    obtain ⟨hd, he, ht0, htd, hg⟩ := q22 x
+    obtain ⟨hD, hE, hT0, hTD, hG⟩ := q22 y
     have hs := congrArg Subtype.val (hx.trans hy.symm)
     have hb := diagonal_reflection_forces_boundary _ _ _ _ _ _ hd he ht0 htd hD hE hT0 hTD hg hG hs
     have ht : x.2.val = 0 := by exact_mod_cast hb.1
     have heq : n / x.1.val = 2 * x.1.val := by exact_mod_cast hb.2
     have hm := Nat.mul_div_cancel' (Nat.dvd_of_mem_divisors x.1.property)
     have hn : n = 2 * x.1.val ^ 2 := by rw [heq] at hm; nlinarith only [hm]
-    let z : DiamondData n := ⟨x.1.val, Finset.mem_filter.mpr ⟨x.1.property, hn⟩⟩
+    let z : q38 n := ⟨x.1.val, Finset.mem_filter.mpr ⟨x.1.property, hn⟩⟩
     refine ⟨z, ?_⟩
-    have hz : diamondMap z = diagonalMap x := by
+    have hz : diamondMap z = q23 x := by
       apply Subtype.ext
       rw [diamondMap_val]
-      change span ((x.1.val : ℤ), (x.1.val : ℤ)) (0, 2 * (x.1.val : ℤ)) =
-        span ((x.1.val : ℤ), (x.1.val : ℤ)) (-(x.2.val : ℤ), (n / x.1.val : ℕ) - (x.2.val : ℤ))
+      change q2 ((x.1.val : ℤ), (x.1.val : ℤ)) (0, 2 * (x.1.val : ℤ)) =
+        q2 ((x.1.val : ℤ), (x.1.val : ℤ)) (-(x.2.val : ℤ), (n / x.1.val : ℕ) - (x.2.val : ℤ))
       rw [ht, heq]
       simp only [Nat.cast_zero, neg_zero, sub_zero, Nat.cast_mul, Nat.cast_ofNat]
     exact hz.trans hx
@@ -2366,16 +2366,16 @@ theorem diagonal_intersection_eq_diamonds (n : ℕ) :
     exact ⟨⟨diamondToDiagonal x, rfl⟩, ⟨diamondToDiagonal x, diamondMap_reflect x⟩⟩
 
 theorem diagonal_intersection_card (n : ℕ) :
-    (positiveDiagonals n ∩ negativeDiagonals n).ncard = twiceSquareCount n := by
+    (q20 n ∩ q21 n).ncard = q32 n := by
   rw [diagonal_intersection_eq_diamonds,
     Set.ncard_range_of_injective (diamondMap_injective n), Nat.card_eq_fintype_card]
   exact Fintype.card_coe _
 
 theorem missing_lattice_card {n : ℕ} (hn : 0 < n) :
-    Nat.card {L : Lattice n // ¬ Black L.val ∧ ¬ White L.val} = missing n := by
-  have hp : (positiveDiagonals n).Finite := Set.finite_range _
-  have hm : (negativeDiagonals n).Finite := Set.finite_range _
-  have hc := Set.ncard_union_add_ncard_inter (positiveDiagonals n) (negativeDiagonals n) hp hm
+    Nat.card {L : q1 n // ¬ q19 L.val ∧ ¬ q24 L.val} = missing n := by
+  have hp : (q20 n).Finite := Set.finite_range _
+  have hm : (q21 n).Finite := Set.finite_range _
+  have hc := Set.ncard_union_add_ncard_inter (q20 n) (q21 n) hp hm
   rw [← missing_eq_diagonal_union hn, diagonal_intersection_card,
     positiveDiagonals_card, negativeDiagonals_card] at hc
   have hd := diagonalData_twice_card n
@@ -2498,15 +2498,15 @@ end A368207DivisorLimit
 
 namespace A368207Final
 
-theorem divisor_identity : ∀ n : ℕ, 0 < n → 2 * OMA.S_oeis_a368341.a n = ArithmeticFunction.sigma 1 n + A368207Boundary.correction n := by
+theorem divisor_identity : ∀ n : ℕ, 0 < n → 2 * OMA.S_oeis_a368341.a n = ArithmeticFunction.sigma 1 n + A368207Boundary.q30 n := by
   intro n hn
   have hc := A368207Lattice.two_color_count hn
   have hm := A368207Lattice.missing_lattice_card hn
   have hi := A368207AxisCard.colored_intersection_card hn
   have hb := A368207Boundary.boundary_identity n
   rw [hm] at hc
-  change 2 * (A368207Lattice.representations n).card =
-    ArithmeticFunction.sigma 1 n + A368207Boundary.correction n
+  change 2 * (A368207Lattice.q16 n).card =
+    ArithmeticFunction.sigma 1 n + A368207Boundary.q30 n
   omega
 
 end A368207Final
@@ -2518,7 +2518,7 @@ open Finset
 private def middle (n : ℕ) : Finset ℕ :=
   n.divisors.filter (fun d => n ≤ 2 * d ^ 2 ∧ d ^ 2 < 2 * n)
 
-private theorem pow_eq_square_mul (p k : ℕ) : p ^ (2 * k + 1) = (p ^ k) ^ 2 * p := by
+private theorem q49 (p k : ℕ) : p ^ (2 * k + 1) = (p ^ k) ^ 2 * p := by
   rw [pow_succ, Nat.mul_comm 2 k, pow_mul]
 
 private theorem pow_gap {p i j : ℕ} (hp : 2 ≤ p) (hij : i < j) :
@@ -2535,7 +2535,7 @@ private theorem middle_two_odd (k : ℕ) : middle (2 ^ (2 * k + 1)) = {2 ^ k} :=
   · rintro ⟨⟨j, hj, rfl⟩, h1, h2⟩
     have hm : 0 < 2 ^ k := Nat.two_pow_pos _
     have hd : 0 < 2 ^ j := Nat.two_pow_pos _
-    rw [pow_eq_square_mul] at h1 h2
+    rw [q49] at h1 h2
     rcases lt_trichotomy j k with h | rfl | h
     · have hgap := pow_gap (by omega : 2 ≤ 2) h
       nlinarith
@@ -2544,19 +2544,19 @@ private theorem middle_two_odd (k : ℕ) : middle (2 ^ (2 * k + 1)) = {2 ^ k} :=
       nlinarith
   · rintro rfl
     have hm : 0 < 2 ^ k := Nat.two_pow_pos _
-    refine ⟨⟨k, by omega, rfl⟩, ?_, ?_⟩ <;> rw [pow_eq_square_mul] <;> nlinarith
+    refine ⟨⟨k, by omega, rfl⟩, ?_, ?_⟩ <;> rw [q49] <;> nlinarith
 
-private theorem correction_two_odd (k : ℕ) : correction (2 ^ (2 * k + 1)) = 1 := by
+private theorem correction_two_odd (k : ℕ) : q30 (2 ^ (2 * k + 1)) = 1 := by
   have hp : 0 < 2 ^ k := Nat.two_pow_pos _
   have hn : (2 ^ k) ^ 2 ≠ 2 ^ (2 * k + 1) := by
-    rw [pow_eq_square_mul]
+    rw [q49]
     nlinarith
   have hd : 2 ^ (2 * k + 1) / 2 ^ k = 2 * 2 ^ k := by
-    rw [pow_eq_square_mul]
+    rw [q49]
     have he : (2 ^ k) ^ 2 * 2 = (2 * 2 ^ k) * 2 ^ k := by ring
     rw [he, Nat.mul_div_left _ hp]
   have hle : 2 ^ k ≤ 2 * 2 ^ k := by omega
-  unfold correction
+  unfold q30
   change (∑ d ∈ middle (2 ^ (2 * k + 1)), _) = _
   rw [middle_two_odd, Finset.sum_singleton]
   simp [hn, hd, min_eq_left hle, max_eq_right hle]

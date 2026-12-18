@@ -1,11 +1,8 @@
 import OMAStatements.S_oeis_a089001
 
-/-!
-The norm of 1 + k√(-2) is 2k² + 1. If the norm is composite, this element
-factors nontrivially in the norm-Euclidean ring ℤ[√(-2)]. Conjugating one
-factor gives a second norm representation x² + 2y² with |x| > 1. It yields
-a factorization of the triangular number with index (|x|-1)/2.
--/
+/-! This shorter proof retains KoaOkano's Euclidean-ring construction and the
+prime implication from the accepted first proof. For the converse, the cross
+products of the quadratic factors give the required triangular divisor directly. -/
 
 namespace TriangularDivisors
 
@@ -116,63 +113,44 @@ private theorem nontrivial_factors (k : ℕ) (hk : 0 < k) (hc : ¬ (2*k^2+1).Pri
     · exact (Nat.not_dvd_of_pos_of_lt posv hv) (norm_dvd_integer h)
   simpa [irreducible_iff, hnu, not_forall, not_or] using hni
 
-private theorem alternative (k : ℕ) (hk : 0 < k) (hc : ¬ (2*k^2+1).Prime) :
-    ∃ x y : ℕ, 1 < x ∧ x^2 + 2*y^2 = 2*k^2+1 := by
-  obtain ⟨a,b,hab,ha,hb⟩ := nontrivial_factors k hk hc
-  have realPart : a.re * b.re - 2 * a.im * b.im = 1 := by
-    have := congrArg Zsqrtd.re hab
-    simpa [z, sub_eq_add_neg, mul_assoc] using this.symm
-  have im_ne (c e : R) (hu : ¬ IsUnit c)
-      (h : c.re * e.re - 2 * c.im * e.im = 1) : c.im ≠ 0 := by
-    intro hzero
-    rw [hzero] at h
-    simp only [mul_zero, zero_mul, sub_zero] at h
-    apply hu
-    rw [← Zsqrtd.norm_eq_one_iff' (by decide), norm_coords, hzero]
-    rcases Int.mul_eq_one_iff_eq_one_or_neg_one.mp h with h | h <;> norm_num [h.1]
-  have nz := mul_ne_zero (im_ne a b ha realPart)
-    (im_ne b a hb (by nlinarith only [realPart]))
-  let w := a * star b
-  have re : w.re = 1 + 4 * (a.im * b.im) := by
-    change a.re*b.re + (-2)*a.im*(-b.im) = _
-    nlinarith only [realPart]
-  have big : 1 < w.re.natAbs := by omega
-  have eq : w.norm = (z k).norm := by
-    rw [hab]
-    simp [w, Zsqrtd.norm_mul, Zsqrtd.norm_conj]
-  rw [norm_coords, norm_z] at eq
-  push_cast at eq
-  refine ⟨w.re.natAbs, w.im.natAbs, big, Int.ofNat_inj.mp ?_⟩
-  push_cast
-  simpa only [Int.natCast_natAbs, sq_abs] using eq
+private theorem triangular_pair {k : ℕ} {s t h : ℤ} (hk : 0<k)
+    (sum : s+t=k) (fact : s*t=h*(2*h+1)) (nz : h≠0) :
+    ∃ n d : ℕ, 0<n ∧ 0<d ∧ d∣n*(n+1)/2 ∧ k=d+(n*(n+1)/2)/d := by
+  have pos : 0<s*t := by
+    rw [fact]
+    rcases lt_or_gt_of_ne nz with neg|pos
+    · exact mul_pos_of_neg_of_neg neg (by omega)
+    · exact mul_pos pos (by omega)
+  obtain ⟨hs,ht⟩ := (mul_pos_iff.mp pos).resolve_right (by rintro ⟨_,_⟩; omega)
+  lift s to ℕ using hs.le with d
+  lift t to ℕ using ht.le with e
+  obtain ⟨n,hn,tri⟩ : ∃ n : ℕ, 0<n ∧ (n:ℤ)*(n+1)=2*h*(2*h+1) := by
+    cases h with
+    | ofNat i => exact ⟨2*i,by cases i <;> simp_all,by push_cast; rfl⟩
+    | negSucc i => exact ⟨2*i+1,by omega,by push_cast; simp only [Int.negSucc_eq]; ring⟩
+  have eq : n*(n+1)=2*(d*e) := by
+    exact_mod_cast (show (n:ℤ)*(n+1)=2*(d*e) by rw [tri,fact]; ring)
+  have half : n*(n+1)/2=d*e := by rw [eq]; omega
+  refine ⟨n,d,hn,by omega,half ▸ dvd_mul_right _ _,?_⟩
+  rw [half,Nat.mul_div_cancel_left _ (by omega)]
+  omega
 
-private theorem triangular_of_norm {k x y : ℕ} (hx : 1 < x)
-    (eq : x^2 + 2*y^2 = 2*k^2+1) :
-    ∃ n d : ℕ, 0 < n ∧ 0 < d ∧ d ∣ n*(n+1)/2 ∧ k = d+(n*(n+1)/2)/d := by
-  have classify : ∀ i j l : ZMod 4, i^2+2*j^2=2*l^2+1 →
-      i.val%2=1 ∧ j.val%2=l.val%2 := by decide
-  have hz : (x : ZMod 4)^2 + 2*(y : ZMod 4)^2 = 2*(k : ZMod 4)^2+1 := by
-    exact_mod_cast congrArg (fun t : ℕ => (t : ZMod 4)) eq
-  have parity := classify x y k hz
-  simp only [ZMod.val_natCast, Nat.mod_mod_of_dvd _ (by decide : 2 ∣ 4)] at parity
-  have ylt : y < k := by
-    by_contra! h
-    have le := Nat.pow_le_pow_left h 2
-    nlinarith [Nat.pow_le_pow_left hx 2]
-  let n := (x-1)/2
-  let d := (k-y)/2
-  let e := d+y
-  have xn : x = 2*n+1 := by dsimp [n]; omega
-  have kd : k = d+e := by dsimp [e,d]; omega
-  have hn : 0 < n := by omega
-  have hd : 0 < d := by dsimp [d]; omega
-  have product : n*(n+1) = 2*(d*e) := by
-    rw [xn, kd] at eq
-    dsimp [e] at *
-    nlinarith only [eq]
-  have half : n*(n+1)/2 = d*e := by rw [product]; omega
-  refine ⟨n, d, hn, hd, half ▸ dvd_mul_right _ _, ?_⟩
-  simpa [half, Nat.mul_div_cancel_left _ hd] using kd
+private theorem composite_case (k : ℕ) (hk : 0<k) (bad : ¬(2*k^2+1).Prime) :
+    ∃ n d : ℕ, 0<n ∧ 0<d ∧ d∣n*(n+1)/2 ∧ k=d+(n*(n+1)/2)/d := by
+  obtain ⟨a,b,eq,ha,hb⟩ := nontrivial_factors k hk bad
+  have re : a.re*b.re-2*(a.im*b.im)=1 := by
+    simpa [z,sub_eq_add_neg,mul_assoc] using (congrArg Zsqrtd.re eq).symm
+  have im : a.re*b.im+a.im*b.re=(k:ℤ) := (congrArg Zsqrtd.im eq).symm
+  have nonzero (c e : R) (hu : ¬IsUnit c) (h : c.re*e.re-2*(c.im*e.im)=1) : c.im≠0 := by
+    intro zero
+    apply hu
+    rw [←Zsqrtd.norm_eq_one_iff' (by decide),norm_coords,zero]
+    rw [zero] at h
+    rcases Int.eq_one_or_neg_one_of_mul_eq_one (by simpa using h : c.re*e.re=1) with v|v <;>
+      norm_num [v]
+  apply triangular_pair hk im (h:=a.im*b.im)
+  · linear_combination a.im*b.im*re
+  · exact mul_ne_zero (nonzero a b ha re) (nonzero b a hb (by nlinarith only [re]))
 
 private theorem excludes_prime {k n d : ℕ} (hp : (2*k^2+1).Prime) (hn : 0 < n) (hd : 0 < d)
     (hdiv : d ∣ n*(n+1)/2) (hk : k = d+(n*(n+1)/2)/d) : False := by
@@ -205,5 +183,4 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a089001.main := by
     exact excludes_prime hp hn hd hdiv hk'
   · intro h
     by_contra hc
-    obtain ⟨x,y,hx,eq⟩ := alternative k hk hc
-    exact h (triangular_of_norm hx eq)
+    exact h (composite_case k hk hc)

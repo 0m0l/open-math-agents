@@ -1,4 +1,5 @@
 import OMAStatements.S_oeis_a211438
+open Finset
 
 /-!
 # A211438: triples (w,x,y) in {-n,...,n}^3 with w + 2x + 2y = 0
@@ -18,7 +19,7 @@ namespace OMA.P211438
 open OMA.S_oeis_a211438 PowerSeries
 
 /-- The interval {-n, ..., n}. -/
-noncomputable abbrev S (n : ℕ) : Finset ℤ := Finset.Icc (-(n : ℤ)) n
+noncomputable abbrev S (n : ℕ) : Finset ℤ := Icc (-(n : ℤ)) n
 
 /-- The solutions in S(n)^3. -/
 noncomputable abbrev T (n : ℕ) : Finset (ℤ × ℤ × ℤ) :=
@@ -30,61 +31,61 @@ noncomputable abbrev fib (n : ℕ) (s : ℤ) : Finset (ℤ × ℤ × ℤ) :=
 
 lemma fib_card (n : ℕ) (s : ℤ) (h0 : -(n : ℤ) ≤ 2 * s) (h1 : 2 * s ≤ n) :
     ((fib n s).card : ℤ) = 2 * n + 1 - |s| := by
-  have hc : (Finset.Icc (max (s - n) (-n)) (min (n : ℤ) (s + n))).card = (fib n s).card := by
-    apply Finset.card_nbij' (fun x => (-2 * s, x, s - x)) (fun t => t.2.1)
+  have hc : (Icc (max (s - n) (-n)) (min (n : ℤ) (s + n))).card = (fib n s).card := by
+    apply card_nbij' (fun x => (-2 * s, x, s - x)) (fun t => t.2.1)
     · intro x hx
-      simp only [Finset.mem_coe, Finset.mem_Icc, Finset.mem_filter, Finset.mem_product] at hx ⊢
+      simp only [mem_coe, mem_Icc, mem_filter, mem_product] at hx ⊢
       omega
     · intro t ht
-      simp only [Finset.mem_coe, Finset.mem_Icc, Finset.mem_filter, Finset.mem_product] at ht ⊢
+      simp only [mem_coe, mem_Icc, mem_filter, mem_product] at ht ⊢
       omega
     · intro x hx
       simp
     · intro t ht
-      simp only [Finset.mem_coe, Finset.mem_Icc, Finset.mem_filter, Finset.mem_product] at ht
+      simp only [mem_coe, mem_Icc, mem_filter, mem_product] at ht
       ext <;> simp <;> omega
   rw [← hc, Int.card_Icc]
   rcases abs_cases s with ⟨h, _⟩ | ⟨h, _⟩ <;> omega
 
 /-- Sorting the solutions by s = x + y, with |s| ≤ floor(n/2). -/
 lemma a_eq_sum (n : ℕ) :
-    a n = ∑ s ∈ Finset.Icc (-((n / 2 : ℕ) : ℤ)) ((n / 2 : ℕ) : ℤ), (fib n s).card := by
+    a n = ∑ s ∈ Icc (-((n / 2 : ℕ) : ℤ)) ((n / 2 : ℕ) : ℤ), (fib n s).card := by
   unfold a
-  apply Finset.card_eq_sum_card_fiberwise
+  apply card_eq_sum_card_fiberwise
   intro t ht
-  simp only [Finset.mem_coe, Finset.mem_filter, Finset.mem_product, Finset.mem_Icc] at ht ⊢
+  simp only [mem_coe, mem_filter, mem_product, mem_Icc] at ht ⊢
   omega
 
 lemma sum_fib (n k : ℕ) (hk : 2 * k ≤ n) :
-    (∑ s ∈ Finset.Icc (-(k : ℤ)) k, ((fib n s).card : ℤ)) =
+    (∑ s ∈ Icc (-(k : ℤ)) k, ((fib n s).card : ℤ)) =
       (2 * k + 1) * (2 * n + 1) - k * (k + 1) := by
   induction k with
   | zero =>
-    simp only [Nat.cast_zero, neg_zero, Finset.Icc_self, Finset.sum_singleton]
+    simp only [Nat.cast_zero, neg_zero, Icc_self, sum_singleton]
     rw [fib_card n 0 (by simp) (by simp)]
     simp
   | succ k ih =>
-    have hsplit : Finset.Icc (-((k + 1 : ℕ) : ℤ)) ((k + 1 : ℕ) : ℤ) =
-        insert (-((k : ℤ) + 1)) (insert ((k : ℤ) + 1) (Finset.Icc (-(k : ℤ)) k)) := by
+    have hsplit : Icc (-((k + 1 : ℕ) : ℤ)) ((k + 1 : ℕ) : ℤ) =
+        insert (-((k : ℤ) + 1)) (insert ((k : ℤ) + 1) (Icc (-(k : ℤ)) k)) := by
       ext x
-      simp only [Finset.mem_insert, Finset.mem_Icc]
+      simp only [mem_insert, mem_Icc]
       push_cast
       omega
-    rw [hsplit, Finset.sum_insert, Finset.sum_insert, ih (by omega),
+    rw [hsplit, sum_insert, sum_insert, ih (by omega),
       fib_card n ((k : ℤ) + 1) (by omega) (by omega),
       fib_card n (-((k : ℤ) + 1)) (by omega) (by omega), abs_neg, abs_of_nonneg (by omega)]
     · push_cast
       ring
-    · simp only [Finset.mem_Icc]
+    · simp only [mem_Icc]
       omega
-    · simp only [Finset.mem_insert, Finset.mem_Icc]
+    · simp only [mem_insert, mem_Icc]
       omega
 
 /-- The closed form, multiplied by 8, in ℤ. -/
 lemma closed (n : ℕ) :
     8 * (a n : ℤ) = 5 + 3 * (-1) ^ n + 2 * (7 + 3 * (-1) ^ n) * (n : ℤ) + 14 * (n : ℤ) ^ 2 := by
   have hs := sum_fib n (n / 2) (by omega)
-  have h : (a n : ℤ) = ∑ s ∈ Finset.Icc (-((n / 2 : ℕ) : ℤ)) ((n / 2 : ℕ) : ℤ),
+  have h : (a n : ℤ) = ∑ s ∈ Icc (-((n / 2 : ℕ) : ℤ)) ((n / 2 : ℕ) : ℤ),
       ((fib n s).card : ℤ) := by
     rw [a_eq_sum n]
     push_cast

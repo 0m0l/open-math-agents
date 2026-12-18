@@ -8,14 +8,6 @@ import Mathlib
 open OMA.S_oeis_a087403 Finset
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a087403.main) := fun h => h 100 (by norm_num) (by
-  have g1 : ∀ N, 9 * ∑ j ∈ range N, 10 ^ j + 1 = 10 ^ N := fun N => by
-    induction N with
-    | zero => simp
-    | succ N ih => rw [sum_range_succ, pow_succ]; omega
-  have g2 : ∀ N, 999 * ∑ j ∈ range N, 1000 ^ j + 1 = 1000 ^ N := fun N => by
-    induction N with
-    | zero => simp
-    | succ N ih => rw [sum_range_succ, pow_succ]; omega
   have : {p : ℕ | p.Prime ∧ ∃ c : ℕ, 0 < c ∧ p = 10 * repeatDecimal 100 c + 1} = ∅ := by
     ext p
     simp only [Set.mem_setOf_eq, Set.mem_empty_iff_false, iff_false, not_and]
@@ -28,8 +20,9 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a087403.main) := fun h => h 100 
     rcases (by omega : c = 1 ∨ c = 2 ∨ 3 ≤ c) with rfl | rfl | hc
     · norm_num [sum_range_succ] at hp
     · norm_num [sum_range_succ] at hp
-    have e1 := g1 (c + 1)
-    have e2 := g2 (c + 1)
+    have e1 := geom_sum_mul_add (9 : ℕ) (c + 1)
+    have e2 := geom_sum_mul_add (999 : ℕ) (c + 1)
+    norm_num only at e1 e2
     have hX : 10000 ≤ 10 ^ (c + 1) := le_trans (by norm_num) (Nat.pow_le_pow_right (by norm_num) (by omega : 4 ≤ c + 1))
     rw [show (1000 : ℕ) ^ (c + 1) = (10 ^ (c + 1)) ^ 3 by rw [← pow_mul, mul_comm, pow_mul]; norm_num] at e2
     generalize ∑ j ∈ range (c + 1), 1000 ^ j = V at *

@@ -5,115 +5,29 @@ namespace OMA.S_oeis_a287469
 open PowerSeries
 
 private def lit (n x y : ℤ) : Bool :=
-  decide (|x| + |y| ≤ n ∧ (x + y - n) % 2 = 0)
+  decide (x + y ≤ n ∧ x - y ≤ n ∧ y - x ≤ n ∧ -x - y ≤ n ∧ (x + y - n) % 2 = 0)
 
 private theorem lit_step (n x y : ℤ) (hn : 0 ≤ n) :
     step (lit n) x y = lit (n + 1) x y := by
-  have parity : ∀ t : ℤ, |t| % 2 = t % 2 := by
-    intro t
-    by_cases ht : 0 ≤ t
-    · rw [abs_of_nonneg ht]
-    · rw [abs_of_neg (by omega : t < 0)]
-      omega
-  have px := parity x
-  have py := parity y
-  by_cases h : (x + y - (n + 1)) % 2 = 0
-  · have hc : lit n x y = false := by simp [lit, show (x + y - n) % 2 ≠ 0 by omega]
-    have hl (u v : ℤ) (hh : u + v = x + y - 1 ∨ u + v = x + y + 1) :
-        lit n u v = decide (|u| + |v| ≤ n) := by
-      simp [lit, show (u + v - n) % 2 = 0 by omega]
-    unfold step
-    rw [hc, hl (x - 1) y (Or.inl (by omega)), hl (x + 1) y (Or.inr (by omega)),
-      hl x (y - 1) (Or.inl (by omega)), hl x (y + 1) (Or.inr (by omega))]
-    simp only [Bool.toNat_false, zero_add, lit, h, and_true]
-    have normParity : (|x| + |y| - (n + 1)) % 2 = 0 := by omega
-    by_cases hin : |x| + |y| ≤ n - 1
-    · have h1 : |x - 1| + |y| ≤ n := by
-        have := abs_sub_abs_le_abs_sub (x - 1) x
-        have ht : x - 1 - x = -1 := by ring
-        rw [ht] at this
-        norm_num at this
-        omega
-      have h2 : |x + 1| + |y| ≤ n := by
-        have := abs_sub_abs_le_abs_sub (x + 1) x
-        norm_num at this
-        omega
-      have h3 : |x| + |y - 1| ≤ n := by
-        have := abs_sub_abs_le_abs_sub (y - 1) y
-        have ht : y - 1 - y = -1 := by ring
-        rw [ht] at this
-        norm_num at this
-        omega
-      have h4 : |x| + |y + 1| ≤ n := by
-        have := abs_sub_abs_le_abs_sub (y + 1) y
-        norm_num at this
-        omega
-      simp [h1, h2, h3, h4, show |x| + |y| ≤ n + 1 by omega]; decide
-    · by_cases hb : |x| + |y| = n + 1
-      · rcases lt_trichotomy x 0 with hx | hx | hx <;>
-          rcases lt_trichotomy y 0 with hy | hy | hy <;>
-          simp (disch := omega) only [abs_of_nonneg, abs_of_nonpos] at * <;>
-          simp (disch := omega) only [decide_eq_true, decide_eq_false] <;> decide
-      · have hfar : n + 1 < |x| + |y| := by omega
-        have h1 : ¬ |x - 1| + |y| ≤ n := by
-          have := abs_sub_abs_le_abs_sub x (x - 1)
-          norm_num at this
-          omega
-        have h2 : ¬ |x + 1| + |y| ≤ n := by
-          have := abs_sub_abs_le_abs_sub x (x + 1)
-          have ht : x - (x + 1) = -1 := by ring
-          rw [ht] at this
-          norm_num at this
-          omega
-        have h3 : ¬ |x| + |y - 1| ≤ n := by
-          have := abs_sub_abs_le_abs_sub y (y - 1)
-          norm_num at this
-          omega
-        have h4 : ¬ |x| + |y + 1| ≤ n := by
-          have := abs_sub_abs_le_abs_sub y (y + 1)
-          have ht : y - (y + 1) = -1 := by ring
-          rw [ht] at this
-          norm_num at this
-          omega
-        simp [h1, h2, h3, h4, show ¬ |x| + |y| ≤ n + 1 by omega]
-
-  · have hnbr (u v : ℤ) (hh : u + v = x + y - 1 ∨ u + v = x + y + 1) :
-        lit n u v = false := by simp [lit, show (u + v - n) % 2 ≠ 0 by omega]
-    unfold step
-    rw [hnbr (x - 1) y (Or.inl (by omega)), hnbr (x + 1) y (Or.inr (by omega)),
-      hnbr x (y - 1) (Or.inl (by omega)), hnbr x (y + 1) (Or.inr (by omega))]
-    rw [show lit (n + 1) x y = false by simp [lit, h]]
-    cases lit n x y <;> decide
+  unfold step
+  cases h0 : lit n x y <;> cases h1 : lit n (x - 1) y <;> cases h2 : lit n (x + 1) y <;>
+    cases h3 : lit n x (y - 1) <;> cases h4 : lit n x (y + 1) <;>
+    simp only [lit, decide_eq_true_eq, decide_eq_false_iff_not, Bool.toNat_true,
+      Bool.toNat_false, Nat.testBit_eq_decide_div_mod_eq] at h0 h1 h2 h3 h4 ⊢ <;>
+    norm_num <;> omega
 
 private theorem state_eq (n : ℕ) (x y : ℤ) : state n x y = lit n x y := by
   induction n generalizing x y with
-  | zero =>
-    simp only [state, lit, Nat.cast_zero]
-    congr 1
-    apply propext
-    constructor
-    · rintro ⟨rfl, rfl⟩
-      decide
-    · intro hh
-      have hx := abs_nonneg x
-      have hy := abs_nonneg y
-      have hx' : |x| = 0 := by omega
-      have hy' : |y| = 0 := by omega
-      exact ⟨abs_eq_zero.mp hx', abs_eq_zero.mp hy'⟩
+  | zero => simp only [state, lit, Nat.cast_zero, decide_eq_decide]; omega
   | succ n ih =>
     simp only [state, Nat.cast_succ]
-    have hh : state n = lit n := by funext x y; exact ih x y
-    rw [hh]
+    rw [show state n = lit n from funext fun x => funext (ih x)]
     exact lit_step n x y (by positivity)
-
 
 private theorem diag (n i : ℕ) :
     state n (i : ℤ) (i : ℤ) = decide (i ≤ n / 2 ∧ n % 2 = 0) := by
   rw [state_eq]
-  unfold lit
-  congr 1
-  apply propext
-  simp only [abs_of_nonneg (show 0 ≤ (i : ℤ) by positivity)]
+  simp only [lit, decide_eq_decide]
   omega
 
 private theorem geometric (n k : ℕ) (hk : k ≤ n + 1) :

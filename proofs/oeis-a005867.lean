@@ -1,35 +1,18 @@
 import OMAStatements.S_oeis_a005867
 
-namespace OMA.S_oeis_a005867
+open OMA.S_oeis_a005867 PowerSeries
 
-private theorem nthPositive (k : ℕ) : Nat.nth (fun m : ℕ => 0 < m) k = k + 1 := by
-  have infinite : (Set.ofPred fun m : ℕ => 0 < m).Infinite :=
-    Set.infinite_of_injective_forall_mem Nat.succ_injective Nat.succ_pos
-  have h := Nat.nth_comp_of_strictMono (p := fun m : ℕ => 0 < m) (n := k)
-    (f := Nat.succ) (fun _ _ lt => Nat.succ_lt_succ lt)
-    (fun m hm => ⟨m - 1, by omega⟩)
-    (fun hf => (infinite hf).elim)
-  simpa only [Nat.zero_lt_succ, Nat.nth_true] using h.symm
-
-end OMA.S_oeis_a005867
-
-open OMA.S_oeis_a005867 in
+/-- At n = 0, the first two coefficients of the proposed numerator are 1 and 0. -/
 theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a005867.main) := by
-  intro claim
-  obtain ⟨P, _, symmetric, identity⟩ := claim 0
-  have periodZero : period 0 = 1 := by simp [period]
-  rw [periodZero, pow_one] at identity
-  have hcoeff (j : ℕ) : PowerSeries.coeff j (roughSeries 0) = (j : ℤ) + 1 := by
-    simp [roughSeries, primePrefix, nthPositive]
-  have hconstant : PowerSeries.constantCoeff (roughSeries 0) = 1 := by
-    simpa [PowerSeries.coeff_zero_eq_constantCoeff] using hcoeff 0
-  have zeroCoeff : P.coeff 0 = 1 := by
-    simpa [hconstant, Polynomial.constantCoeff_coe] using
-      (congrArg PowerSeries.constantCoeff identity).symm
-  have oneCoeff : P.coeff 1 = 0 := by
-    simpa [PowerSeries.coeff_one_mul, PowerSeries.coeff_X, PowerSeries.coeff_one,
-      hconstant, hcoeff, Polynomial.coeff_coe] using
-      (congrArg (PowerSeries.coeff 1) identity).symm
-  have hsym := symmetric 0 (by omega)
-  rw [periodZero, Nat.sub_zero, zeroCoeff, oneCoeff] at hsym
-  omega
+  intro h
+  obtain ⟨P, _, hsym, hp⟩ := h 0
+  have first : Nat.nth (fun m => 0 < m) 0 = 1 := by
+    simpa [Nat.count_succ] using Nat.nth_count (p := fun m => 0 < m) (n := 1) (by decide)
+  have second : Nat.nth (fun m => 0 < m) 1 = 2 := by
+    simpa [Nat.count_succ] using Nat.nth_count (p := fun m => 0 < m) (n := 2) (by decide)
+  have eq := hsym 0 (by simp [period])
+  simp only [period, Finset.range_zero, Finset.prod_empty, Nat.sub_zero] at eq
+  rw [← Polynomial.coeff_coe, ← Polynomial.coeff_coe, ← hp] at eq
+  have pairs : Finset.antidiagonal 1 = {((0, 1) : ℕ × ℕ), (1, 0)} := by decide
+  norm_num [period, coeff_mul, pairs, coeff_X,
+    roughSeries, primePrefix, first, second] at eq

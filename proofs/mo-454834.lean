@@ -1,22 +1,17 @@
 import OMAStatements.S_mo_454834
-import Mathlib
 
-namespace Mo454834Proof
 
-theorem main :
-    ∀ a b c d : ℝ, a * d - b * c = 1 →
-      Real.sqrt ((c ^ 2 + d ^ 2) / (a ^ 2 + b ^ 2)) *
-        ‖((a : ℂ) * Complex.I + b) / ((c : ℂ) * Complex.I + d)‖ = 1 := by
+theorem OMA.solution : type_of% @OMA.S_mo_454834.main := by
   intro a b c d h
+  have key : ∀ u v : ℝ, u ^ 2 + v ^ 2 ≤ 0 → u = 0 ∧ v = 0 :=
+    fun u v h => ⟨by nlinarith, by nlinarith⟩
   have hab : 0 < a ^ 2 + b ^ 2 := by
     by_contra! hxab
-    have ha : a = 0 := by nlinarith [sq_nonneg a, sq_nonneg b]
-    have hb : b = 0 := by nlinarith [sq_nonneg a, sq_nonneg b]
+    obtain ⟨ha, hb⟩ := key a b hxab
     simp [ha, hb] at h
   have hcd : 0 < c ^ 2 + d ^ 2 := by
     by_contra! hxcd
-    have hc : c = 0 := by nlinarith [sq_nonneg c, sq_nonneg d]
-    have hd : d = 0 := by nlinarith [sq_nonneg c, sq_nonneg d]
+    obtain ⟨hc, hd⟩ := key c d hxcd
     simp [hc, hd] at h
   have rowNorm (x y : ℝ) :
       ‖(x : ℂ) * Complex.I + y‖ = Real.sqrt (x ^ 2 + y ^ 2) := by
@@ -24,6 +19,3 @@ theorem main :
   rw [norm_div, rowNorm, rowNorm, Real.sqrt_div hcd.le]
   field_simp [(Real.sqrt_pos.2 hab).ne', (Real.sqrt_pos.2 hcd).ne']
 
-end Mo454834Proof
-
-theorem OMA.solution : type_of% @OMA.S_mo_454834.main := Mo454834Proof.main

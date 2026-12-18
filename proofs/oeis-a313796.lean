@@ -98,12 +98,6 @@ theorem max_ex {v : V} {a b : ℤ} (ha : ∃ i, a = pot v i) (hb : ∃ i, b = po
 theorem exists_F (v : V) : ∃ i, F v = pot v i :=
   max_ex (max_ex (max_ex (max_ex (max_ex (max_ex (max_ex (⟨0, rfl⟩) ⟨1, rfl⟩) ⟨2, rfl⟩) ⟨3, rfl⟩) ⟨4, rfl⟩) ⟨5, rfl⟩) ⟨6, rfl⟩) ⟨7, rfl⟩
 
-/-- A statement about every vertex class follows from the statements about each class. -/
-theorem cls (P : Fin 24 → Prop) (h0 : P 0) (h1 : P 1) (h2 : P 2) (h3 : P 3) (h4 : P 4) (h5 : P 5) (h6 : P 6) (h7 : P 7) (h8 : P 8) (h9 : P 9) (h10 : P 10) (h11 : P 11) (h12 : P 12) (h13 : P 13) (h14 : P 14) (h15 : P 15) (h16 : P 16) (h17 : P 17) (h18 : P 18) (h19 : P 19) (h20 : P 20) (h21 : P 21) (h22 : P 22) (h23 : P 23) : ∀ s, P s := by
-  intro s
-  fin_cases s
-  exacts [h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18, h19, h20, h21, h22, h23]
-
 /-- The change of the potential of facet j along the edge e. -/
 def dl (e : Fin 24 × Fin 24 × ℤ × ℤ) (j : Fin 8) : ℤ := Ac j * e.2.2.1 + Bc j * e.2.2.2 + Cc e.2.1 j - Cc e.1 j
 
@@ -1593,13 +1587,6 @@ theorem b_shift (n : ℕ) (hn : 1 ≤ n) : b (n + 36) = b n + 2 * dv (n - 1) := 
     Nat.add_mul_div_left _ _ (by norm_num : 0 < 18)]
   ring
 
-/-- b on the residue class of 1 + j mod 18. -/
-theorem b_res (k j : ℕ) (hj : j < 18) : b (18 * k + (1 + j)) = dv j * k + tblV j := by
-  rw [b, if_neg (show ¬ (18 * k + (1 + j) < 1) by omega),
-    show 18 * k + (1 + j) - 1 = j + 18 * k by omega, dv, dv, Nat.add_mul_mod_self_left,
-    Nat.add_mul_div_left _ _ (by norm_num : 0 < 18), Nat.mod_eq_of_lt hj, Nat.div_eq_of_lt hj]
-  ring
-
 /-- The window at n = 5 + r: every piece length is nonnegative, the closed form agrees with b, and
 the growth over 36 terms agrees with the steps. -/
 noncomputable def periodR (r : ℕ) : Bool :=
@@ -1867,116 +1854,8 @@ theorem a_eq_b (n : ℕ) : a n = b n := by
     rw [S_eq_b n h] at h1
     exact_mod_cast h1
 
-def dconst_baseK : PLift (∀ r : ℕ, r < 18 → dtabV r = 96) :=
-  ⟨by decide +kernel⟩
-
-theorem dconst_base : ∀ r : ℕ, r < 18 → dtabV r = 96 := dconst_baseK.down
-
-theorem dv_const : ∀ t : ℕ, dv t = 96 := by
-  intro t
-  rw [dv]
-  exact dconst_base _ (Nat.mod_lt _ (by norm_num))
-
-/-- The step a(n + 18) = a(n) + 96 for n ≥ 1. -/
-theorem a_step (n : ℕ) (hn : 1 ≤ n) : a (n + 18) = a n + 96 := by
-  rw [a_eq_b, a_eq_b, b_step n hn, dv_const]
-
 /-! The steps and the values on one period, by the kernel in pieces of 8 residues, and the closed form
 per residue on each piece. -/
-
-def closedK0 : PLift (dv 0 = 96 ∧ tblV 0 = 5 ∧ dv 1 = 96 ∧ tblV 1 = 10 ∧ dv 2 = 96 ∧ tblV 2 = 15 ∧ dv 3 = 96 ∧ tblV 3 = 21 ∧ dv 4 = 96 ∧ tblV 4 = 27 ∧ dv 5 = 96 ∧ tblV 5 = 32 ∧ dv 6 = 96 ∧ tblV 6 = 38 ∧ dv 7 = 96 ∧ tblV 7 = 43) :=
-  ⟨by decide +kernel⟩
-
-def closedK1 : PLift (dv 8 = 96 ∧ tblV 8 = 48 ∧ dv 9 = 96 ∧ tblV 9 = 53 ∧ dv 10 = 96 ∧ tblV 10 = 58 ∧ dv 11 = 96 ∧ tblV 11 = 64 ∧ dv 12 = 96 ∧ tblV 12 = 69 ∧ dv 13 = 96 ∧ tblV 13 = 75 ∧ dv 14 = 96 ∧ tblV 14 = 81 ∧ dv 15 = 96 ∧ tblV 15 = 86) :=
-  ⟨by decide +kernel⟩
-
-def closedK2 : PLift (dv 16 = 96 ∧ tblV 16 = 91 ∧ dv 17 = 96 ∧ tblV 17 = 96) :=
-  ⟨by decide +kernel⟩
-
-theorem a_closed0 (k : ℕ) :
-    a (18 * k + 1) = 96 * k + 5 ∧
-    a (18 * k + 2) = 96 * k + 10 ∧
-    a (18 * k + 3) = 96 * k + 15 ∧
-    a (18 * k + 4) = 96 * k + 21 ∧
-    a (18 * k + 5) = 96 * k + 27 ∧
-    a (18 * k + 6) = 96 * k + 32 ∧
-    a (18 * k + 7) = 96 * k + 38 ∧
-    a (18 * k + 8) = 96 * k + 43 := by
-  obtain ⟨c0, c1, c2, c3, c4, c5, c6, c7, c8, c9, c10, c11, c12, c13, c14, c15⟩ := closedK0.down
-  simp only [a_eq_b]
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · rw [show 18 * k + 1 = 18 * k + (1 + 0) from rfl, b_res k 0 (by decide), c0, c1]
-  · rw [show 18 * k + 2 = 18 * k + (1 + 1) from rfl, b_res k 1 (by decide), c2, c3]
-  · rw [show 18 * k + 3 = 18 * k + (1 + 2) from rfl, b_res k 2 (by decide), c4, c5]
-  · rw [show 18 * k + 4 = 18 * k + (1 + 3) from rfl, b_res k 3 (by decide), c6, c7]
-  · rw [show 18 * k + 5 = 18 * k + (1 + 4) from rfl, b_res k 4 (by decide), c8, c9]
-  · rw [show 18 * k + 6 = 18 * k + (1 + 5) from rfl, b_res k 5 (by decide), c10, c11]
-  · rw [show 18 * k + 7 = 18 * k + (1 + 6) from rfl, b_res k 6 (by decide), c12, c13]
-  · rw [show 18 * k + 8 = 18 * k + (1 + 7) from rfl, b_res k 7 (by decide), c14, c15]
-
-theorem a_closed1 (k : ℕ) :
-    a (18 * k + 9) = 96 * k + 48 ∧
-    a (18 * k + 10) = 96 * k + 53 ∧
-    a (18 * k + 11) = 96 * k + 58 ∧
-    a (18 * k + 12) = 96 * k + 64 ∧
-    a (18 * k + 13) = 96 * k + 69 ∧
-    a (18 * k + 14) = 96 * k + 75 ∧
-    a (18 * k + 15) = 96 * k + 81 ∧
-    a (18 * k + 16) = 96 * k + 86 := by
-  obtain ⟨c16, c17, c18, c19, c20, c21, c22, c23, c24, c25, c26, c27, c28, c29, c30, c31⟩ := closedK1.down
-  simp only [a_eq_b]
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · rw [show 18 * k + 9 = 18 * k + (1 + 8) from rfl, b_res k 8 (by decide), c16, c17]
-  · rw [show 18 * k + 10 = 18 * k + (1 + 9) from rfl, b_res k 9 (by decide), c18, c19]
-  · rw [show 18 * k + 11 = 18 * k + (1 + 10) from rfl, b_res k 10 (by decide), c20, c21]
-  · rw [show 18 * k + 12 = 18 * k + (1 + 11) from rfl, b_res k 11 (by decide), c22, c23]
-  · rw [show 18 * k + 13 = 18 * k + (1 + 12) from rfl, b_res k 12 (by decide), c24, c25]
-  · rw [show 18 * k + 14 = 18 * k + (1 + 13) from rfl, b_res k 13 (by decide), c26, c27]
-  · rw [show 18 * k + 15 = 18 * k + (1 + 14) from rfl, b_res k 14 (by decide), c28, c29]
-  · rw [show 18 * k + 16 = 18 * k + (1 + 15) from rfl, b_res k 15 (by decide), c30, c31]
-
-theorem a_closed2 (k : ℕ) :
-    a (18 * k + 17) = 96 * k + 91 ∧
-    a (18 * k + 18) = 96 * k + 96 := by
-  obtain ⟨c32, c33, c34, c35⟩ := closedK2.down
-  simp only [a_eq_b]
-  refine ⟨?_, ?_⟩
-  · rw [show 18 * k + 17 = 18 * k + (1 + 16) from rfl, b_res k 16 (by decide), c32, c33]
-  · rw [show 18 * k + 18 = 18 * k + (1 + 17) from rfl, b_res k 17 (by decide), c34, c35]
-
-/-- The closed form per residue of n mod 18, for n ≥ 1. -/
-theorem a_closed (k : ℕ) :
-    a (18 * k + 1) = 96 * k + 5 ∧
-    a (18 * k + 2) = 96 * k + 10 ∧
-    a (18 * k + 3) = 96 * k + 15 ∧
-    a (18 * k + 4) = 96 * k + 21 ∧
-    a (18 * k + 5) = 96 * k + 27 ∧
-    a (18 * k + 6) = 96 * k + 32 ∧
-    a (18 * k + 7) = 96 * k + 38 ∧
-    a (18 * k + 8) = 96 * k + 43 ∧
-    a (18 * k + 9) = 96 * k + 48 ∧
-    a (18 * k + 10) = 96 * k + 53 ∧
-    a (18 * k + 11) = 96 * k + 58 ∧
-    a (18 * k + 12) = 96 * k + 64 ∧
-    a (18 * k + 13) = 96 * k + 69 ∧
-    a (18 * k + 14) = 96 * k + 75 ∧
-    a (18 * k + 15) = 96 * k + 81 ∧
-    a (18 * k + 16) = 96 * k + 86 ∧
-    a (18 * k + 17) = 96 * k + 91 ∧
-    a (18 * k + 18) = 96 * k + 96 := by
-  obtain ⟨x0, x1, x2, x3, x4, x5, x6, x7⟩ := a_closed0 k
-  obtain ⟨x8, x9, x10, x11, x12, x13, x14, x15⟩ := a_closed1 k
-  obtain ⟨x16, x17⟩ := a_closed2 k
-  exact ⟨x0, x1, x2, x3, x4, x5, x6, x7, x8, x9, x10, x11, x12, x13, x14, x15, x16, x17⟩
-
-def controlsK : PLift ((List.range 50).map b = [1, 5, 10, 15, 21, 27, 32, 38, 43, 48, 53, 58, 64, 69, 75, 81, 86, 91, 96, 101, 106, 111, 117, 123, 128, 134, 139, 144, 149, 154, 160, 165, 171, 177, 182, 187, 192, 197, 202, 207, 213, 219, 224, 230, 235, 240, 245, 250, 256, 261]) :=
-  ⟨by decide +kernel⟩
-
-/-- Controls: the entry's data a(0..49). -/
-theorem controls : (List.range 50).map a =
-    [1, 5, 10, 15, 21, 27, 32, 38, 43, 48, 53, 58, 64, 69, 75, 81, 86, 91, 96, 101, 106, 111, 117, 123, 128, 134, 139, 144, 149, 154, 160, 165, 171, 177, 182, 187, 192, 197, 202, 207, 213, 219, 224, 230, 235, 240, 245, 250, 256, 261] := by
-  rw [show a = b from funext a_eq_b]
-  exact controlsK.down
 
 /-! The steps satisfy the recurrence, on one period of the residues (negative terms moved across). -/
 
@@ -2155,34 +2034,6 @@ theorem gf : PowerSeries.mk (fun n => (a n : ℚ)) * ((X - 1) ^ 2 * (X ^ 6 - X ^
 
 /-- The recurrence. -/
 theorem recur : ∀ n : ℕ, 14 < n → (a n : ℤ) = 2 * a (n - 1) - a (n - 2) - a (n - 6) + 2 * a (n - 7) - a (n - 8) - a (n - 12) + 2 * a (n - 13) - a (n - 14) := Count.recur
-
-/-- Controls: the entry's data a(0..49). -/
-theorem controls : (List.range 50).map a =
-    [1, 5, 10, 15, 21, 27, 32, 38, 43, 48, 53, 58, 64, 69, 75, 81, 86, 91, 96, 101, 106, 111, 117, 123, 128, 134, 139, 144, 149, 154, 160, 165, 171, 177, 182, 187, 192, 197, 202, 207, 213, 219, 224, 230, 235, 240, 245, 250, 256, 261] := Count.controls
-
-/-- The step a(n + 18) = a(n) + 96 for n ≥ 1. -/
-theorem a_step (n : ℕ) (hn : 1 ≤ n) : a (n + 18) = a n + 96 := Count.a_step n hn
-
-/-- The closed form per residue of n mod 18, for n ≥ 1. -/
-theorem a_closed (k : ℕ) :
-    a (18 * k + 1) = 96 * k + 5 ∧
-    a (18 * k + 2) = 96 * k + 10 ∧
-    a (18 * k + 3) = 96 * k + 15 ∧
-    a (18 * k + 4) = 96 * k + 21 ∧
-    a (18 * k + 5) = 96 * k + 27 ∧
-    a (18 * k + 6) = 96 * k + 32 ∧
-    a (18 * k + 7) = 96 * k + 38 ∧
-    a (18 * k + 8) = 96 * k + 43 ∧
-    a (18 * k + 9) = 96 * k + 48 ∧
-    a (18 * k + 10) = 96 * k + 53 ∧
-    a (18 * k + 11) = 96 * k + 58 ∧
-    a (18 * k + 12) = 96 * k + 64 ∧
-    a (18 * k + 13) = 96 * k + 69 ∧
-    a (18 * k + 14) = 96 * k + 75 ∧
-    a (18 * k + 15) = 96 * k + 81 ∧
-    a (18 * k + 16) = 96 * k + 86 ∧
-    a (18 * k + 17) = 96 * k + 91 ∧
-    a (18 * k + 18) = 96 * k + 96 := Count.a_closed k
 
 open PowerSeries in
 /-- main of the statement, word for word. -/

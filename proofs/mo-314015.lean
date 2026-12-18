@@ -1,100 +1,62 @@
 import OMAStatements.S_mo_314015
-import Mathlib.Data.Fintype.Prod
-import Mathlib.Data.Fin.VecNotation
-import Mathlib.Tactic.FinCases
-import Mathlib.Tactic.Linarith
+import Mathlib
 
 open OMA.S_mo_314015
 
-private def evenMasks : Fin 4 → Fin 3 → Bool :=
+private def masks : Fin 4 → Fin 3 → Bool :=
   ![![false, false, false], ![true, true, false], ![true, false, true], ![false, true, true]]
 
-private theorem twoDifferences :
-    ∀ u v : Fin 4, u ≠ v →
-      ∃ i j : Fin 3, i ≠ j ∧ evenMasks u i ≠ evenMasks v i ∧ evenMasks u j ≠ evenMasks v j := by
-  decide +kernel
+private noncomputable def fail {n : ℕ} (w : Fin n → ℝ) (s : Bool) : Finset (Fin n → Bool) :=
+  Finset.univ.filter fun x => sideSum w s x < 1
 
-private noncomputable def failing {n : ℕ} (w : Fin n → ℝ) (side : Bool) : Finset (Fin n → Bool) :=
-  Finset.univ.filter fun x => sideSum w side x < 1
-
-/- Four even flips of the three parts give disjoint copies of the failing
-   subsets. A collision across different flips would give the two failing
-   subsets total weight at least two from the two parts flipped differently. -/
-private theorem failing_card {n : ℕ} (w : Fin n → ℝ) (side : Bool) (part : Fin n → Fin 3)
-    (hw : ∀ i, 0 ≤ w i)
-    (hpart : ∀ j, ∑ i, (if part i = j then w i else 0) = 1) :
-    4 * (failing w side).card ≤ Fintype.card (Fin n → Bool) := by
-  let flip (z : Fin 4 × ↥(failing w side)) (l : Fin n) :=
-    Bool.xor (z.2.val l) (evenMasks z.1 (part l))
-  have hinj : Function.Injective flip := by
-    rintro ⟨u, x⟩ ⟨v, y⟩ he
+private theorem fcard {n : ℕ} (w : Fin n → ℝ) (s : Bool) (p : Fin n → Fin 3)
+    (hw : ∀ i, 0 ≤ w i) (hp : ∀ j, ∑ i, (if p i = j then w i else 0) = 1) :
+    4 * (fail w s).card ≤ Fintype.card (Fin n → Bool) := by
+  have hdiff : ∀ u v : Fin 4, u ≠ v →
+      ∃ i j : Fin 3, i ≠ j ∧ masks u i ≠ masks v i ∧ masks u j ≠ masks v j := by decide +kernel
+  let fl (z : Fin 4 × ↥(fail w s)) (l : Fin n) := z.2.1 l ^^ masks z.1 (p l)
+  simpa using Fintype.card_le_of_injective fl fun ⟨u, x⟩ ⟨v, y⟩ he => by
     by_cases huv : u = v
-    · subst v
-      congr 1
-      apply Subtype.ext
-      funext l
+    · subst huv; refine Prod.ext rfl (Subtype.ext (funext fun l => ?_))
       have h := congrFun he l
-      change Bool.xor (x.val l) (evenMasks u (part l)) =
-        Bool.xor (y.val l) (evenMasks u (part l)) at h
-      cases hx : x.val l <;> cases hy : y.val l <;> cases hm : evenMasks u (part l) <;>
-        simp_all [Bool.xor]
-    · obtain ⟨i, j, hij, hi, hj⟩ := twoDifferences u v huv
-      have cover (l : Fin n) (hd : part l = i ∨ part l = j) :
-          (if x.val l = side then w l else 0) + (if y.val l = side then w l else 0) = w l := by
-        have hm : evenMasks u (part l) ≠ evenMasks v (part l) := by
-          rcases hd with h | h
-          · simpa [h] using hi
-          · simpa [h] using hj
+      change (x.1 l ^^ masks u (p l)) = (y.1 l ^^ masks u (p l)) at h
+      cases hx : x.1 l <;> cases hy : y.1 l <;> cases hm : masks u (p l) <;> simp_all
+    · exfalso
+      obtain ⟨i, j, hij, hi, hj⟩ := hdiff u v huv
+      have h2 : 2 ≤ sideSum w s x.1 + sideSum w s y.1 := by
+        have htwo : (∑ l, if p l = i then w l else 0) + (∑ l, if p l = j then w l else 0) = 2 := by
+          rw [hp, hp]; norm_num
+        rw [sideSum, sideSum, ← Finset.sum_add_distrib, ← htwo, ← Finset.sum_add_distrib]
+        refine Finset.sum_le_sum fun l _ => ?_
         have h := congrFun he l
-        change Bool.xor (x.val l) (evenMasks u (part l)) =
-          Bool.xor (y.val l) (evenMasks v (part l)) at h
-        have hn : x.val l ≠ y.val l := by
-          intro eq
-          rw [eq] at h
-          cases hx : y.val l <;> cases hu : evenMasks u (part l) <;>
-            cases hv : evenMasks v (part l) <;> simp_all [Bool.xor]
-        cases side <;> cases hx : x.val l <;> cases hy : y.val l <;> simp_all
-      have hsum : 2 ≤ sideSum w side x.val + sideSum w side y.val := by
-        rw [sideSum, sideSum, ← Finset.sum_add_distrib]
-        have htwo := Finset.sum_add_distrib (s := Finset.univ)
-          (f := fun l => if part l = i then w l else 0)
-          (g := fun l => if part l = j then w l else 0)
-        rw [hpart, hpart] at htwo
-        rw [show (2 : ℝ) = 1 + 1 by norm_num, ← htwo]
-        apply Finset.sum_le_sum
-        intro l hl
-        by_cases hli : part l = i
-        · simp [hli, hij, cover l (Or.inl hli)]
-        · by_cases hlj : part l = j
-          · simp [hlj, hij.symm, cover l (Or.inr hlj)]
-          · simp only [hli, hlj, if_false, add_zero]
-            have h := hw l
-            split_ifs <;> linarith
-      have hx : sideSum w side x.val < 1 := (Finset.mem_filter.mp x.property).2
-      have hy : sideSum w side y.val < 1 := (Finset.mem_filter.mp y.property).2
-      linarith
-  simpa using Fintype.card_le_of_injective flip hinj
+        change (x.1 l ^^ masks u (p l)) = (y.1 l ^^ masks v (p l)) at h
+        by_cases hli : p l = i
+        · have hlj : p l ≠ j := hli ▸ hij
+          rw [hli] at h
+          cases s <;> cases hx : x.1 l <;> cases hy : y.1 l <;> cases hu : masks u i <;>
+            cases hv : masks v i <;> simp_all
+        · by_cases hlj : p l = j
+          · rw [hlj] at h
+            cases s <;> cases hx : x.1 l <;> cases hy : y.1 l <;> cases hu : masks u j <;>
+              cases hv : masks v j <;> simp_all
+          · simp only [hli, hlj, ite_false, add_zero]
+            have := hw l; split_ifs <;> linarith
+      linarith [(Finset.mem_filter.mp x.2).2, (Finset.mem_filter.mp y.2).2]
 
 theorem OMA.solution : type_of% @OMA.S_mo_314015.main := by
-  intro n w hw _ hparts
-  let b (j : Fin 4) := failing (w j) (desiredSide j)
-  have hcard (j : Fin 4) : 4 * (b j).card ≤ Fintype.card (Fin n → Bool) := by
-    obtain ⟨part, hpart⟩ := hparts j
-    exact failing_card _ _ part (fun i => (hw j i).le) hpart
-  have h0 := hcard 0
-  have h1 := hcard 1
-  have h2 := hcard 2
-  have h3 := hcard 3
-  have intersect : 0 < (b 0 ∩ b 1).card := by
-    refine Finset.card_pos.mpr ⟨fun _ => false, ?_⟩
-    simp [b, failing, sideSum, desiredSide]
-  have h01 := Finset.card_union_add_card_inter (b 0) (b 1)
-  have h23 := Finset.card_union_le (b 2) (b 3)
-  have hall := Finset.card_union_le (b 0 ∪ b 1) (b 2 ∪ b 3)
+  intro n w hw _ hp
+  let b (j : Fin 4) := fail (w j) (desiredSide j)
+  have hc (j : Fin 4) : 4 * (b j).card ≤ Fintype.card (Fin n → Bool) :=
+    let ⟨p, hpj⟩ := hp j; fcard _ _ p (fun i => (hw j i).le) hpj
+  have hint : 0 < (b 0 ∩ b 1).card := Finset.card_pos.mpr ⟨fun _ => false, by
+    simp [b, fail, sideSum, desiredSide]⟩
   have hlt : ((b 0 ∪ b 1) ∪ (b 2 ∪ b 3)).card < (Finset.univ : Finset (Fin n → Bool)).card := by
-    rw [Finset.card_univ]
-    omega
+    have := hc 0; have := hc 1; have := hc 2; have := hc 3
+    have := Finset.card_union_add_card_inter (b 0) (b 1)
+    have := Finset.card_union_le (b 2) (b 3)
+    have := Finset.card_union_le (b 0 ∪ b 1) (b 2 ∪ b 3)
+    rw [Finset.card_univ]; omega
   obtain ⟨x, _, hx⟩ := Finset.exists_mem_notMem_of_card_lt_card hlt
   refine ⟨x, fun j => le_of_not_gt fun hj => hx ?_⟩
-  have hmem : x ∈ b j := Finset.mem_filter.mpr ⟨Finset.mem_univ _, hj⟩
+  have hm : x ∈ b j := Finset.mem_filter.mpr ⟨Finset.mem_univ _, hj⟩
   fin_cases j <;> simp only [Finset.mem_union] <;> tauto

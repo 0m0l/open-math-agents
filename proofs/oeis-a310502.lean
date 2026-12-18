@@ -81,12 +81,6 @@ theorem max_ex {v : V} {a b : ℤ} (ha : ∃ i, a = pot v i) (hb : ∃ i, b = po
 theorem exists_F (v : V) : ∃ i, F v = pot v i :=
   max_ex (max_ex (max_ex (max_ex (max_ex (⟨0, rfl⟩) ⟨1, rfl⟩) ⟨2, rfl⟩) ⟨3, rfl⟩) ⟨4, rfl⟩) ⟨5, rfl⟩
 
-/-- A statement about every vertex class follows from the statements about each class. -/
-theorem cls (P : Fin 9 → Prop) (h0 : P 0) (h1 : P 1) (h2 : P 2) (h3 : P 3) (h4 : P 4) (h5 : P 5) (h6 : P 6) (h7 : P 7) (h8 : P 8) : ∀ s, P s := by
-  intro s
-  fin_cases s
-  exacts [h0, h1, h2, h3, h4, h5, h6, h7, h8]
-
 /-- The change of the potential of facet j along the edge e. -/
 def dl (e : Fin 9 × Fin 9 × ℤ × ℤ) (j : Fin 6) : ℤ := Ac j * e.2.2.1 + Bc j * e.2.2.2 + Cc e.2.1 j - Cc e.1 j
 
@@ -287,21 +281,12 @@ theorem scl_eq (d : ℤ) (hd : 0 ≤ d) (h1 : (scl d).val ≤ 1) : d = (scl d).v
 next and the previous facet: kind 0 names an edge by its position in E; kind 1 is a corner point
 within F ≤ 2 (multipliers mu1, mu2, mu0); kinds 2 and 3 are a line of the next or the previous
 facet without lattice points (modulus g). -/
-def ruleT (s : ℕ) : ℕ :=
-  match s with
-  | 0 => 27441409769286496413787773648033720171501229151328040985688449710934127589720530136650865504866142757384403099855902257564940013887034318410225681966499738664219232052466550506165711994147381579728614651257379820021918277904757996701999425623780726426306044124808927161682527605780146560734040285034540426450304980502685435458042933215474195428996515797531976294244743912929118516769625568993384517883243240672543039671315307572550519872841922508603305163725718017908301679999878558033334561134017427084395728224182492469165248652280598543206487812924600971599346589914142300182793490856134588499725389200446121993903986686998051920746593071882671514289752645791418633764224262955073
-  | 1 => 27441409777210603245536771562752699058124196940991082554396796380152469739447904533411019966371520402845716818538558642375587632003360966347322156011555937405361084071257938677281526593170502055944020105914637819381081427452228423209813062047012987675319781379793048164421258101309201487914726015655196478118358639063781298602641320051295487263800123415128198118019982008784327365545672804569682988330091602415243631869760199601385413239798291367299426743131526270481686001924217623993864211675478911665608221486885829708913732678166245103666220533294080317876421844119786070077143221553176035982554794629189939205587483855605615454653921605439462365838098628242460198780124584435777
-  | 2 => 27441409781965067344586170311584086177071282466667159311969547338807626630047369442569345300279284644039369745836931650650278876062016248121280523186537509153789362595094845156548571042566075093271426383783441675814296378881432624383180517652968331992832526776805633682494466272125587848831607210498693696642666517022947653657489154555478407063822783514293994950500445706023062694645026774112128031426057974356061287545648059520971008070785128849855653235201096385566991619438310985196245077497018893149694055856021353161021726958342582111454472309401817463901230819924097760084313524869297981741454155759778359053192628249493297393257575032137149018514950789193137570806465591205953
-  | 3 => 27441409794643638275384566975134452428441368645192152566779752121101441820451082502371269447806191165362873273590679276970610606891148805840926971645413071258904148141743032788107091782838173484737098816276846575715947101529814381497604913284645871501847647941193057507940934421970277197309522800472764149046629027884082049119924910622523612565795875608468788407733363096408091043156542887511729144818102958010746281637726044024311666495646074135977638419114782590429639529040271699130711114543892243078804274656533009791497961840452698191623455672497137238073973184069199202586801805313662717189495935720941610247824347662208055502014078662428244247992705249812422126338036141875265
-  | 4 => 27441409800982923740783765306909635308326378871212885808759547907455976181357183302344815017933663717163640107816325474658867261137580894748108651175935335063890596627600052954848797576563716716543926266796814768332850392721989941514519734028979861061004684636904934586005508023428716828531199542829412242121741813550082046930186469188909012317805494798849448814661358349161045431740254076545090634222480736065529341054173169282825789361532883987836897036088827182938040567866360320201149936909850478194369536352496980777572132989979270925831979349149652691215802501075236540679190548074560968282553785674041187000253778530953039676274911375095848847176891692160463575211128537702465
-  | 5 => 27441409813661494671582161970460001477763120762021673744481427960622420132579389991182977836037600663319606313728119982723940835121274578486825397530793750615153731334748711974495957078712169095924338412628147925657908102907724759598447765061788593578571105267768348785763625592060251638100758743201468587366795095403201505101192095192114063779293486564241696843996258183353912458221454958883792577587703213401555236754495862766989515118218791410614058536161067106330315475425695446781867480624415249737434923470228248657909420411149477670987882059328269035710754232817406784106928866720640177476229461629826769349396817800441300725579160644508481948985619602087707375427305069568065
-  | 6 => 27441409818415958770631560719291388678643550575413955821142503648404948262360361271305064499368334479680796562868446109253890236025368734241713466809792468917433660698085147065674362766231388145337004977159023524667716066799575899802311585266612744887532551198304943929525184344089792537925996327646979913050012202370382797447470059760137137619801246998981531749623212889816062075116702039343397358845273670244535726400502097034550452874828826895812791944929088586770228980519546968101165912046449906067665185043057543628428798730098318140182782327607357540834580131446571706811828258769481729040609795621244693715547253926434380395658330756234654096170459366635419565744963580026945
-  | 7 => 27441409827924886968730358216954163408137787353212377135874485808367661247820785897659018457817835348350171960508364124833836286222380135783263437855503963161122725003578212454228625326749182576069339990604699655991599752041569392774298447465581376988855393194774893527387589215959603551608680298760847884455145224722838027380193583531231851778696857088239712110636286127053466691731703241801120732687307410606080399413240625279487279098974367268391126130978076130873050525581705587960631752607259091759480676857851223739030235747717142043230875338363120869852073338239387867495596032353257480621266111192311017251108674662658265952236378566230607543922912842643211747293614109319233
-  | 8 => 27441409832679351067779756965785550527084872878925712864711369733928701566396078618394835833440667204088925824243135093822398457347836785775951500389096265668307787027878265666064801559357441545419312332249944617253703424650401407693348157008583483202047487844143791942841838905483734528318714767006721172160828600480339939194039137050416073794012041564085444400976650522217564936798574180172312507033137701236542697942722075443678668460139300586051284303672797639234406208160328422785994411652337477506769370768332533913821753617495922627330811903872476233885447748639061917265127560638797142302227112549003936832172079269396409515773040350076598088622423544497042765328078878236737
-  | _ => 0
+def ruleT : ℕ := 42401015197064071184832125197207722538976782165758881797847542215060491493650170918285363187926517006532968963400568053866284331122128424587424659600856027938743925516393632116251408200849509738687391170975589291101678920981711392348696547580932910723599683884072085206455384157888440679507507312585337940263535817734618939017205594430109535948966119568143249136724134348019068938462308521372186416909778741365909786666082442405344719164483222811227804279129568019161654442402976712699092289401695250994232352011341262837790427697282716075540296287485451657729061578058890727393448898700871744229444799375036316450456900824647561086836902744322945987241103982021946149639619236689317663031604649873125358241883096444225703195287345874450017823469429146510065263936905140801422725163677642371082436965340015730411417194255743484545480478834753297658270700277542482185218576370736
+def ruleV : ℕ := 73460820708015650953529885885110553617796952953964107495801376898439646123574363316819257056761889537007413066466613964616063735176760558505308787620807438610639790059513877749141394943933770739164530758609389583319269763501321030765927182472781325532654506353095804202309154392473782275719292428953079029708042184701156052543027067027995402172130759027542698319693715135846193284735800962890042609930720555569109384124873766586502692436774794717448121975876520008801346537499681802381915609939854499218360835437275823326652577344077203019614348727887691230351184285365980724264835025996541727792362322329120046117446517050925121536
+def ruleW (s k : ℕ) : ℕ := ruleV >>> (42 * (ruleT >>> (6 * (s * 54 + k)) % 2 ^ 6)) % 2 ^ 42
 
 def rd (s : Fin 9) (i : Fin 6) (c1 c2 : Fin 3) (f : ℕ) : ℤ :=
-  tget (ruleT s.val) 7 64 (((i.val * 3 + c1.val) * 3 + c2.val) * 6 + f)
+  tget (ruleW s.val (((i.val * 3 + c1.val) * 3 + c2.val))) 7 64 f
 
 def rk (s : Fin 9) (i : Fin 6) (c1 c2 : Fin 3) : ℕ := (rd s i c1 c2 0).toNat
 
@@ -483,14 +468,17 @@ theorem far_desc (v : V) (hF : 2 < F v) : ∃ w, G.Adj v w ∧ F w + 1 = F v := 
   obtain ⟨i, hi⟩ := exists_F (x, y, s)
   exact far_step s i x y hi hF
 
+private abbrev UpperCert (s : Fin 9) (a1 a2 a3 : Fin 6) (t l1 l2 l3 px py q lq : ℤ) : Prop :=
+  0 ≤ l1 ∧ 0 ≤ l2 ∧ 0 ≤ l3 ∧ 0 ≤ lq ∧
+    l1 * Ac a1 + l2 * Ac a2 + l3 * Ac a3 + lq * px = 0 ∧
+    l1 * Bc a1 + l2 * Bc a2 + l3 * Bc a3 + lq * py = 0 ∧
+    0 < l1 * (Cc s a1 - t) + l2 * (Cc s a2 - t) + l3 * (Cc s a3 - t) + lq * q
+
 /-- Three bounds pot a_k ≤ t and one linear fact px x + py y + q ≤ 0 at (x, y, s), with
 multipliers whose x and y parts cancel and whose constants add up to a positive number, cannot
 hold together. -/
 theorem farkas_ub (x y : ℤ) (s : Fin 9) (a1 a2 a3 : Fin 6) (t l1 l2 l3 px py q lq : ℤ)
-    (hc : 0 ≤ l1 ∧ 0 ≤ l2 ∧ 0 ≤ l3 ∧ 0 ≤ lq ∧
-      l1 * Ac a1 + l2 * Ac a2 + l3 * Ac a3 + lq * px = 0 ∧
-      l1 * Bc a1 + l2 * Bc a2 + l3 * Bc a3 + lq * py = 0 ∧
-      0 < l1 * (Cc s a1 - t) + l2 * (Cc s a2 - t) + l3 * (Cc s a3 - t) + lq * q)
+    (hc : UpperCert s a1 a2 a3 t l1 l2 l3 px py q lq)
     (h1 : pot (x, y, s) a1 ≤ t) (h2 : pot (x, y, s) a2 ≤ t) (h3 : pot (x, y, s) a3 ≤ t)
     (h4 : px * x + py * y + q ≤ 0) : False := by
   obtain ⟨hl1, hl2, hl3, hlq, hx, hy, hk⟩ := hc
@@ -503,131 +491,26 @@ theorem farkas_ub (x y : ℤ) (s : Fin 9) (a1 a2 a3 : Fin 6) (t l1 l2 l3 px py q
   simp only [pot] at e1 e2 e3
   nlinarith [e1, e2, e3, e4, hx', hy', hk]
 
-theorem near_box0 (x y : ℤ) (hF : F (x, y, 0) ≤ 2) : -2 ≤ x ∧ x ≤ 2 ∧ -1 ≤ y ∧ y ≤ 1 := by
-  have u := fun k => (le_F (x, y, 0) k).trans hF
-  refine ⟨?_, ?_, ?_, ?_⟩ <;> by_contra hc
-  · exact farkas_ub x y 0 0 5 0 2 7 6 0 1 0 3 13 (by decide +kernel) (u _) (u _) (u _) (by omega)
-  · exact farkas_ub x y 0 2 3 0 2 6 7 0 (-1) 0 3 13 (by decide +kernel) (u _) (u _) (u _) (by omega)
-  · exact farkas_ub x y 0 1 0 0 2 1 0 0 0 1 2 9 (by decide +kernel) (u _) (u _) (u _) (by omega)
-  · exact farkas_ub x y 0 4 0 0 2 1 0 0 0 (-1) 2 9 (by decide +kernel) (u _) (u _) (u _) (by omega)
-
-theorem F_nonneg0 (x y : ℤ) : 0 ≤ F (x, y, 0) := by
-  by_contra hc
-  have u := fun k => (le_F (x, y, 0) k).trans (show F (x, y, 0) ≤ -1 by omega)
-  exact farkas_ub x y 0 2 5 0 (-1) 1 1 0 0 0 0 0 (by decide +kernel) (u _) (u _) (u _) (by norm_num)
-
-theorem near_box1 (x y : ℤ) (hF : F (x, y, 1) ≤ 2) : -2 ≤ x ∧ x ≤ 2 ∧ -1 ≤ y ∧ y ≤ 1 := by
-  have u := fun k => (le_F (x, y, 1) k).trans hF
-  refine ⟨?_, ?_, ?_, ?_⟩ <;> by_contra hc
-  · exact farkas_ub x y 1 0 5 0 2 7 6 0 1 0 3 13 (by decide +kernel) (u _) (u _) (u _) (by omega)
-  · exact farkas_ub x y 1 2 4 0 2 9 7 0 (-1) 0 3 9 (by decide +kernel) (u _) (u _) (u _) (by omega)
-  · exact farkas_ub x y 1 1 0 0 2 1 0 0 0 1 2 9 (by decide +kernel) (u _) (u _) (u _) (by omega)
-  · exact farkas_ub x y 1 4 0 0 2 1 0 0 0 (-1) 2 9 (by decide +kernel) (u _) (u _) (u _) (by omega)
-
-theorem F_nonneg1 (x y : ℤ) : 0 ≤ F (x, y, 1) := by
-  by_contra hc
-  have u := fun k => (le_F (x, y, 1) k).trans (show F (x, y, 1) ≤ -1 by omega)
-  exact farkas_ub x y 1 2 5 0 (-1) 1 1 0 0 0 0 0 (by decide +kernel) (u _) (u _) (u _) (by norm_num)
-
-theorem near_box2 (x y : ℤ) (hF : F (x, y, 2) ≤ 2) : -2 ≤ x ∧ x ≤ 2 ∧ -1 ≤ y ∧ y ≤ 1 := by
-  have u := fun k => (le_F (x, y, 2) k).trans hF
-  refine ⟨?_, ?_, ?_, ?_⟩ <;> by_contra hc
-  · exact farkas_ub x y 2 0 5 0 2 7 6 0 1 0 3 13 (by decide +kernel) (u _) (u _) (u _) (by omega)
-  · exact farkas_ub x y 2 2 3 0 2 6 7 0 (-1) 0 3 13 (by decide +kernel) (u _) (u _) (u _) (by omega)
-  · exact farkas_ub x y 2 1 0 0 2 1 0 0 0 1 2 9 (by decide +kernel) (u _) (u _) (u _) (by omega)
-  · exact farkas_ub x y 2 4 0 0 2 1 0 0 0 (-1) 2 9 (by decide +kernel) (u _) (u _) (u _) (by omega)
-
-theorem F_nonneg2 (x y : ℤ) : 0 ≤ F (x, y, 2) := by
-  by_contra hc
-  have u := fun k => (le_F (x, y, 2) k).trans (show F (x, y, 2) ≤ -1 by omega)
-  exact farkas_ub x y 2 2 5 0 (-1) 1 1 0 0 0 0 0 (by decide +kernel) (u _) (u _) (u _) (by norm_num)
-
-theorem near_box3 (x y : ℤ) (hF : F (x, y, 3) ≤ 2) : -2 ≤ x ∧ x ≤ 2 ∧ -1 ≤ y ∧ y ≤ 1 := by
-  have u := fun k => (le_F (x, y, 3) k).trans hF
-  refine ⟨?_, ?_, ?_, ?_⟩ <;> by_contra hc
-  · exact farkas_ub x y 3 0 5 0 2 7 6 0 1 0 3 13 (by decide +kernel) (u _) (u _) (u _) (by omega)
-  · exact farkas_ub x y 3 2 3 0 2 6 7 0 (-1) 0 3 13 (by decide +kernel) (u _) (u _) (u _) (by omega)
-  · exact farkas_ub x y 3 1 0 0 2 1 0 0 0 1 2 9 (by decide +kernel) (u _) (u _) (u _) (by omega)
-  · exact farkas_ub x y 3 4 0 0 2 1 0 0 0 (-1) 2 9 (by decide +kernel) (u _) (u _) (u _) (by omega)
-
-theorem F_nonneg3 (x y : ℤ) : 0 ≤ F (x, y, 3) := by
-  by_contra hc
-  have u := fun k => (le_F (x, y, 3) k).trans (show F (x, y, 3) ≤ -1 by omega)
-  exact farkas_ub x y 3 2 5 0 (-1) 1 1 0 0 0 0 0 (by decide +kernel) (u _) (u _) (u _) (by norm_num)
-
-theorem near_box4 (x y : ℤ) (hF : F (x, y, 4) ≤ 2) : -2 ≤ x ∧ x ≤ 2 ∧ -1 ≤ y ∧ y ≤ 1 := by
-  have u := fun k => (le_F (x, y, 4) k).trans hF
-  refine ⟨?_, ?_, ?_, ?_⟩ <;> by_contra hc
-  · exact farkas_ub x y 4 0 5 0 2 7 6 0 1 0 3 13 (by decide +kernel) (u _) (u _) (u _) (by omega)
-  · exact farkas_ub x y 4 2 3 0 2 6 7 0 (-1) 0 3 13 (by decide +kernel) (u _) (u _) (u _) (by omega)
-  · exact farkas_ub x y 4 1 0 0 2 1 0 0 0 1 2 9 (by decide +kernel) (u _) (u _) (u _) (by omega)
-  · exact farkas_ub x y 4 4 0 0 2 1 0 0 0 (-1) 2 9 (by decide +kernel) (u _) (u _) (u _) (by omega)
-
-theorem F_nonneg4 (x y : ℤ) : 0 ≤ F (x, y, 4) := by
-  by_contra hc
-  have u := fun k => (le_F (x, y, 4) k).trans (show F (x, y, 4) ≤ -1 by omega)
-  exact farkas_ub x y 4 2 5 0 (-1) 1 1 0 0 0 0 0 (by decide +kernel) (u _) (u _) (u _) (by norm_num)
-
-theorem near_box5 (x y : ℤ) (hF : F (x, y, 5) ≤ 2) : -2 ≤ x ∧ x ≤ 2 ∧ -1 ≤ y ∧ y ≤ 1 := by
-  have u := fun k => (le_F (x, y, 5) k).trans hF
-  refine ⟨?_, ?_, ?_, ?_⟩ <;> by_contra hc
-  · exact farkas_ub x y 5 0 5 0 2 7 6 0 1 0 3 13 (by decide +kernel) (u _) (u _) (u _) (by omega)
-  · exact farkas_ub x y 5 2 4 0 2 9 7 0 (-1) 0 3 9 (by decide +kernel) (u _) (u _) (u _) (by omega)
-  · exact farkas_ub x y 5 1 0 0 2 1 0 0 0 1 2 9 (by decide +kernel) (u _) (u _) (u _) (by omega)
-  · exact farkas_ub x y 5 4 0 0 2 1 0 0 0 (-1) 2 9 (by decide +kernel) (u _) (u _) (u _) (by omega)
-
-theorem F_nonneg5 (x y : ℤ) : 0 ≤ F (x, y, 5) := by
-  by_contra hc
-  have u := fun k => (le_F (x, y, 5) k).trans (show F (x, y, 5) ≤ -1 by omega)
-  exact farkas_ub x y 5 2 5 0 (-1) 1 1 0 0 0 0 0 (by decide +kernel) (u _) (u _) (u _) (by norm_num)
-
-theorem near_box6 (x y : ℤ) (hF : F (x, y, 6) ≤ 2) : -2 ≤ x ∧ x ≤ 2 ∧ -1 ≤ y ∧ y ≤ 1 := by
-  have u := fun k => (le_F (x, y, 6) k).trans hF
-  refine ⟨?_, ?_, ?_, ?_⟩ <;> by_contra hc
-  · exact farkas_ub x y 6 0 5 0 2 7 6 0 1 0 3 13 (by decide +kernel) (u _) (u _) (u _) (by omega)
-  · exact farkas_ub x y 6 2 3 0 2 6 7 0 (-1) 0 3 13 (by decide +kernel) (u _) (u _) (u _) (by omega)
-  · exact farkas_ub x y 6 1 0 0 2 1 0 0 0 1 2 9 (by decide +kernel) (u _) (u _) (u _) (by omega)
-  · exact farkas_ub x y 6 4 0 0 2 1 0 0 0 (-1) 2 9 (by decide +kernel) (u _) (u _) (u _) (by omega)
-
-theorem F_nonneg6 (x y : ℤ) : 0 ≤ F (x, y, 6) := by
-  by_contra hc
-  have u := fun k => (le_F (x, y, 6) k).trans (show F (x, y, 6) ≤ -1 by omega)
-  exact farkas_ub x y 6 2 5 0 (-1) 1 1 0 0 0 0 0 (by decide +kernel) (u _) (u _) (u _) (by norm_num)
-
-theorem near_box7 (x y : ℤ) (hF : F (x, y, 7) ≤ 2) : -2 ≤ x ∧ x ≤ 2 ∧ -1 ≤ y ∧ y ≤ 1 := by
-  have u := fun k => (le_F (x, y, 7) k).trans hF
-  refine ⟨?_, ?_, ?_, ?_⟩ <;> by_contra hc
-  · exact farkas_ub x y 7 0 5 0 2 7 6 0 1 0 3 13 (by decide +kernel) (u _) (u _) (u _) (by omega)
-  · exact farkas_ub x y 7 2 4 0 2 9 7 0 (-1) 0 3 9 (by decide +kernel) (u _) (u _) (u _) (by omega)
-  · exact farkas_ub x y 7 1 0 0 2 1 0 0 0 1 2 9 (by decide +kernel) (u _) (u _) (u _) (by omega)
-  · exact farkas_ub x y 7 4 0 0 2 1 0 0 0 (-1) 2 9 (by decide +kernel) (u _) (u _) (u _) (by omega)
-
-theorem F_nonneg7 (x y : ℤ) : 0 ≤ F (x, y, 7) := by
-  by_contra hc
-  have u := fun k => (le_F (x, y, 7) k).trans (show F (x, y, 7) ≤ -1 by omega)
-  exact farkas_ub x y 7 2 5 0 (-1) 1 1 0 0 0 0 0 (by decide +kernel) (u _) (u _) (u _) (by norm_num)
-
-theorem near_box8 (x y : ℤ) (hF : F (x, y, 8) ≤ 2) : -2 ≤ x ∧ x ≤ 2 ∧ -1 ≤ y ∧ y ≤ 1 := by
-  have u := fun k => (le_F (x, y, 8) k).trans hF
-  refine ⟨?_, ?_, ?_, ?_⟩ <;> by_contra hc
-  · exact farkas_ub x y 8 0 5 0 2 7 6 0 1 0 3 13 (by decide +kernel) (u _) (u _) (u _) (by omega)
-  · exact farkas_ub x y 8 2 3 0 2 6 7 0 (-1) 0 3 13 (by decide +kernel) (u _) (u _) (u _) (by omega)
-  · exact farkas_ub x y 8 1 0 0 2 1 0 0 0 1 2 9 (by decide +kernel) (u _) (u _) (u _) (by omega)
-  · exact farkas_ub x y 8 4 0 0 2 1 0 0 0 (-1) 2 9 (by decide +kernel) (u _) (u _) (u _) (by omega)
-
-theorem F_nonneg8 (x y : ℤ) : 0 ≤ F (x, y, 8) := by
-  by_contra hc
-  have u := fun k => (le_F (x, y, 8) k).trans (show F (x, y, 8) ≤ -1 by omega)
-  exact farkas_ub x y 8 2 5 0 (-1) 1 1 0 0 0 0 0 (by decide +kernel) (u _) (u _) (u _) (by norm_num)
-
 /-- Every vertex with F at most 2 lies in the cells |x| ≤ 2, |y| ≤ 1. -/
 theorem near_box (x y : ℤ) (s : Fin 9) (hF : F (x, y, s) ≤ 2) :
-    -2 ≤ x ∧ x ≤ 2 ∧ -1 ≤ y ∧ y ≤ 1 :=
-  cls (fun s => F (x, y, s) ≤ 2 → -2 ≤ x ∧ x ≤ 2 ∧ -1 ≤ y ∧ y ≤ 1)
-    (near_box0 x y) (near_box1 x y) (near_box2 x y) (near_box3 x y) (near_box4 x y) (near_box5 x y) (near_box6 x y) (near_box7 x y) (near_box8 x y) s hF
+    -2 ≤ x ∧ x ≤ 2 ∧ -1 ≤ y ∧ y ≤ 1 := by
+  have u := fun k => (le_F (x, y, s) k).trans hF
+  refine ⟨?_, ?_, ?_, ?_⟩ <;> by_contra hc
+  · have cert : ∀ s : Fin 9, UpperCert s 0 5 0 2 7 6 0 1 0 3 13 := by decide +kernel
+    exact farkas_ub x y s 0 5 0 2 7 6 0 1 0 3 13 (cert s) (u _) (u _) (u _) (by omega)
+  · have cert : ∀ s : Fin 9, UpperCert s 2 3 0 2 6 7 0 (-1) 0 3 13 := by decide +kernel
+    exact farkas_ub x y s 2 3 0 2 6 7 0 (-1) 0 3 13 (cert s) (u _) (u _) (u _) (by omega)
+  · have cert : ∀ s : Fin 9, UpperCert s 1 0 0 2 1 0 0 0 1 2 9 := by decide +kernel
+    exact farkas_ub x y s 1 0 0 2 1 0 0 0 1 2 9 (cert s) (u _) (u _) (u _) (by omega)
+  · have cert : ∀ s : Fin 9, UpperCert s 4 0 0 2 1 0 0 0 (-1) 2 9 := by decide +kernel
+    exact farkas_ub x y s 4 0 0 2 1 0 0 0 (-1) 2 9 (cert s) (u _) (u _) (u _) (by omega)
 
-theorem F_nonneg (v : V) : 0 ≤ F v :=
-  cls (fun s => 0 ≤ F (v.1, v.2.1, s)) (F_nonneg0 v.1 v.2.1) (F_nonneg1 v.1 v.2.1) (F_nonneg2 v.1 v.2.1) (F_nonneg3 v.1 v.2.1) (F_nonneg4 v.1 v.2.1) (F_nonneg5 v.1 v.2.1) (F_nonneg6 v.1 v.2.1) (F_nonneg7 v.1 v.2.1) (F_nonneg8 v.1 v.2.1) v.2.2
+theorem F_nonneg (v : V) : 0 ≤ F v := by
+  obtain ⟨x, y, s⟩ := v
+  by_contra hc
+  have u := fun k => (le_F (x, y, s) k).trans (show F (x, y, s) ≤ -1 by omega)
+  have cert : ∀ s : Fin 9, UpperCert s 2 5 0 (-1) 1 1 0 0 0 0 0 := by decide +kernel
+  exact farkas_ub x y s 2 5 0 (-1) 1 1 0 0 0 0 0 (cert s) (u _) (u _) (u _) (by norm_num)
 
 /-- For the cell (a - 2, b - 1) and class s of the box, the position in E of an edge along which
 F descends (0 where none is needed). -/

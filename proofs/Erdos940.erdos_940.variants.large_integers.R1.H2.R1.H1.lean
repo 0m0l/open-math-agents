@@ -1,5 +1,7 @@
 import OMAReductions.R_Erdos940_erdos_940_variants_large_integers_R1_H2_R1
 import Mathlib
+-- Erdos940.erdos_940.variants.large_integers.R1.H2.R1.H1: shorter proof (unused auxiliary lemmas removed)
+-- Credit: @yongukpark
 
 -- Credit: @kumagi
 
@@ -291,8 +293,6 @@ open Finset
 
 private def sign (t : ZMod 2) : ℝ := if t = 0 then 1 else -1
 
-private theorem sign_zero : sign 0 = 1 := by simp [sign]
-
 private theorem sign_one : sign 1 = -1 := by simp [sign]
 
 private theorem two_cases (t : ZMod 2) : t = 0 ∨ t = 1 := by
@@ -302,123 +302,9 @@ private theorem two_cases (t : ZMod 2) : t = 0 ∨ t = 1 := by
 
 private theorem one_add_one_two : (1 : ZMod 2) + 1 = 0 := by decide
 
-private theorem sign_add (s t : ZMod 2) : sign (s+t) = sign s * sign t := by
-  rcases two_cases s with rfl | rfl <;> rcases two_cases t with rfl | rfl <;>
-    simp [sign_zero, sign_one, one_add_one_two]
-
 /-- The real quadratic character indexed by a parity vector. -/
 def character {ι : Type} [Fintype ι] (a b : ι → ZMod 2) : ℝ :=
   sign (∑ i, a i * b i)
-
-theorem abs_character {ι : Type} [Fintype ι] (a b : ι → ZMod 2) :
-    |character a b| = 1 := by
-  unfold character sign
-  split <;> norm_num
-
-theorem character_add_left {ι : Type} [Fintype ι] (a b g : ι → ZMod 2) :
-    character (a+b) g = character a g * character b g := by
-  simp only [character, Pi.add_apply, add_mul, Finset.sum_add_distrib, sign_add]
-
-theorem character_add_right {ι : Type} [Fintype ι] (a b g : ι → ZMod 2) :
-    character a (b+g) = character a b * character a g := by
-  simp only [character, Pi.add_apply, mul_add, Finset.sum_add_distrib, sign_add]
-
-private theorem character_sum {ι : Type} [Fintype ι] [DecidableEq ι] (a : ι → ZMod 2) :
-    ∑ g, character a g = if a = 0 then (Fintype.card (ι → ZMod 2) : ℝ) else 0 := by
-  classical
-  by_cases ha : a = 0
-  · simp [ha, character, sign_zero]
-  rw [if_neg ha]
-  have hOne : ∃ i, a i ≠ 0 := by
-    by_contra! hh
-    apply ha
-    funext i
-    exact hh i
-  obtain ⟨j,hj⟩ := hOne
-  let e : ι → ZMod 2 := fun i => if i = j then 1 else 0
-  have hj1 : a j = 1 := (two_cases (a j)).resolve_left hj
-  have he : character a e = -1 := by
-    unfold character
-    have hsum : (∑ i, a i * e i) = 1 := by
-      rw [Finset.sum_eq_single j]
-      · simp [e, hj1]
-      · intro i _ hn
-        simp [e, hn]
-      · simp
-    rw [hsum, sign_one]
-  have hshift := Fintype.sum_equiv (Equiv.addLeft e)
-    (fun g => character a (e+g)) (character a) (fun _ => rfl)
-  have hneg : ∑ g, character a (e+g) = -(∑ g, character a g) := by
-    simp only [character_add_right, he, neg_one_mul, sum_neg_distrib]
-  change (∑ g, character a (e+g)) = ∑ g, character a g at hshift
-  rw [hneg] at hshift
-  linarith
-
-private theorem add_eq_zero_iff_eq {ι : Type} (a b : ι → ZMod 2) :
-    a+b=0 ↔ a=b := by
-  constructor
-  · intro h
-    funext i
-    have hi := congrArg (fun f : ι → ZMod 2 => f i) h
-    change a i + b i = 0 at hi
-    rcases two_cases (a i) with hA | hA <;> rcases two_cases (b i) with hB | hB <;>
-      simp [hA, hB] at hi ⊢
-  · rintro rfl
-    funext i
-    change a i + a i = 0
-    rcases two_cases (a i) with h | h <;> simp [h, one_add_one_two]
-
-theorem orthogonality {ι : Type} [Fintype ι] [DecidableEq ι]
-    (a b : ι → ZMod 2) :
-    (∑ g, character a g * character b g) =
-      if a = b then (Fintype.card (ι → ZMod 2) : ℝ) else 0 := by
-  simp only [← character_add_left, character_sum, add_eq_zero_iff_eq]
-
-noncomputable def bias {ι : Type} [Fintype ι] (S : Finset (ι → ZMod 2))
-    (c : (ι → ZMod 2) → ℝ) (g : ι → ZMod 2) : ℝ :=
-  1 - ∑ a ∈ S, c a * character a g
-
-/-- A nonnegative distribution with the prescribed negative character expectations
-for every selected nontrivial character at once. -/
-theorem bias_distribution {ι : Type} [Fintype ι] [DecidableEq ι] (S : Finset (ι → ZMod 2))
-    (c : (ι → ZMod 2) → ℝ) (h0 : 0 ∉ S) (hc : ∀ a ∈ S, 0 ≤ c a)
-    (hC : ∑ a ∈ S, c a ≤ 1/2) :
-    (∀ g, 1/2 ≤ bias S c g) ∧
-    (∑ g, bias S c g) = (Fintype.card (ι → ZMod 2) : ℝ) ∧
-    ∀ a ∈ S, (∑ g, bias S c g * character a g) = -(Fintype.card (ι → ZMod 2) : ℝ) * c a := by
-  classical
-  have hN (a : ι → ZMod 2) (ha : a ∈ S) : a ≠ 0 := fun h => h0 (h ▸ ha)
-  have hsum (a : ι → ZMod 2) (ha : a ∈ S) : (∑ g, character a g) = 0 := by
-    rw [character_sum, if_neg (hN a ha)]
-  refine ⟨?_, ?_, ?_⟩
-  · intro g
-    have hB : (∑ a ∈ S, c a * character a g) ≤ ∑ a ∈ S, c a := by
-      apply Finset.sum_le_sum
-      intro a ha
-      nth_rewrite 2 [← mul_one (c a)]
-      exact mul_le_mul_of_nonneg_left ((le_abs_self _).trans_eq (abs_character a g)) (hc a ha)
-    unfold bias
-    linarith
-  · unfold bias
-    rw [Finset.sum_sub_distrib, Finset.sum_const, nsmul_eq_mul, mul_one, Finset.sum_comm]
-    have hZ : (∑ a ∈ S, ∑ g, c a * character a g) = 0 := by
-      apply Finset.sum_eq_zero
-      intro a ha
-      rw [← Finset.mul_sum, hsum a ha, mul_zero]
-    rw [hZ, sub_zero, Finset.card_univ]
-  · intro a ha
-    unfold bias
-    simp only [sub_mul, one_mul, Finset.sum_sub_distrib, hsum a ha, zero_sub]
-    have hinner (b : ι → ZMod 2) :
-        (∑ g, (c b * character b g) * character a g) =
-          c b * if b = a then (Fintype.card (ι → ZMod 2) : ℝ) else 0 := by
-      simp only [mul_assoc, ← Finset.mul_sum, orthogonality]
-    rw [show (∑ g : ι → ZMod 2, (∑ b ∈ S, c b * character b g) * character a g) =
-        ∑ b ∈ S, ∑ g, (c b * character b g) * character a g by
-      simp only [Finset.sum_mul]
-      exact Finset.sum_comm]
-    simp only [hinner, mul_ite, mul_zero, Finset.sum_ite_eq', ha, if_true]
-    ring
 
 end Erdos940RationalBias
 
@@ -710,51 +596,6 @@ theorem weighted_harmonic_le {B : ℕ} (hB : 0 < B) :
     _ = (2/(B : ℝ))*Real.log (B.factorial : ℝ) := by rw [← Finset.mul_sum, hLog]
     _ ≤ (2/(B : ℝ))*((B : ℝ)*Real.log B) := mul_le_mul_of_nonneg_left hFact (by positivity)
     _ = _ := by field_simp
-
-/-- The product estimated by the prime reciprocals grows more slowly
-than every fixed positive power of the baseline cutoff. -/
-theorem exp_harmonic_subpower (η : ℝ) (hη : 0 < η) :
-    ∃ C : ℝ, 0 < C ∧ ∀ B : ℕ, 0 < B →
-      Real.exp (21 * ∑ p ∈ primesThrough B, (1 : ℝ)/p) ≤ C * (B : ℝ)^η := by
-  have ht : Tendsto (fun n : ℕ => Real.log (n : ℝ)) atTop atTop :=
-    Real.tendsto_log_atTop.comp tendsto_natCast_atTop_atTop
-  obtain ⟨K,hK⟩ := eventually_atTop.mp (ht.eventually_ge_atTop (42/η))
-  let small : ℝ := ∑ p ∈ primesThrough K, (21 : ℝ)/p
-  refine ⟨Real.exp small,Real.exp_pos _,?_⟩
-  intro B hB
-  have hBR : 0 < (B : ℝ) := by exact_mod_cast hB
-  have hSmall : (∑ p ∈ (primesThrough B).filter (fun p => p < K), (21 : ℝ)/p) ≤ small := by
-    apply Finset.sum_le_sum_of_subset_of_nonneg
-    · intro p hp
-      obtain ⟨hp,hlt⟩ := Finset.mem_filter.mp hp
-      exact mem_primesThrough.mpr ⟨(mem_primesThrough.mp hp).1,hlt.le⟩
-    · intro p _ _
-      positivity
-  have hLarge : (∑ p ∈ (primesThrough B).filter (fun p => ¬p < K), (21 : ℝ)/p) ≤
-      (η/2) * (∑ p ∈ primesThrough B, Real.log p/(p : ℝ)) := by
-    rw [Finset.mul_sum]
-    calc
-      _ ≤ ∑ p ∈ (primesThrough B).filter (fun p => ¬p < K), (η/2)*(Real.log p/(p : ℝ)) := by
-        apply Finset.sum_le_sum
-        intro p hp
-        obtain ⟨hp,hlt⟩ := Finset.mem_filter.mp hp
-        have hpR : 0 < (p : ℝ) := by exact_mod_cast (mem_primesThrough.mp hp).1.pos
-        have h := (div_le_iff₀ hη).mp (hK p (not_lt.mp hlt))
-        rw [← mul_div_assoc]
-        exact div_le_div_of_nonneg_right (by linarith) hpR.le
-      _ ≤ _ := by
-        apply Finset.sum_le_sum_of_subset_of_nonneg (Finset.filter_subset _ _)
-        intro p hp _
-        have hp1 : (1 : ℝ) ≤ p := by exact_mod_cast (mem_primesThrough.mp hp).1.pos
-        exact mul_nonneg (by positivity) (div_nonneg (Real.log_nonneg hp1) (by positivity))
-  have hBnd := hLarge.trans (mul_le_mul_of_nonneg_left (weighted_harmonic_le hB)
-    (by positivity : 0 ≤ η/2))
-  have hMass : (21 * ∑ p ∈ primesThrough B, (1 : ℝ)/p) ≤ small + η*Real.log B := by
-    simp only [Finset.mul_sum, mul_one_div]
-    rw [← Finset.sum_filter_add_sum_filter_not (s := primesThrough B) (p := fun p => p < K)]
-    linarith
-  rw [Real.rpow_def_of_pos hBR, ← Real.exp_add]
-  exact Real.exp_le_exp.mpr (by linarith)
 
 end Erdos940RationalPrimeHarmonic
 

@@ -13,7 +13,7 @@ Legendre's formula once the Landau step-function inequality
 holds for every Q; reducing n modulo Q puts this on a finite grid that the kernel checks by
 `decide`.
 
-Attribution. The lemmas factorial_prod_ne_zero, padic_prod_factorial, factorial_prod_dvd_of_floor,
+Attribution. The lemmas padic_prod_factorial (since golfed), factorial_prod_dvd_of_floor,
 quotient_cast_integral, mul_div_reduce and grid_floor, and the proof of ffact_half_odd, are adapted
 from the-omega-institute/trureturing, file
 D5/S3/Arith/FactorialRatio/OeisA347854BalaHalfIndexIntegral.lean (commit
@@ -25,27 +25,18 @@ namespace A295468P
 
 open OMA.S_oeis_a295468
 
-lemma factorial_prod_ne_zero (L : List ℕ) : (L.map Nat.factorial).prod ≠ 0 := by
-  simp [Nat.factorial_ne_zero]
-
-lemma padic_prod_factorial (p : ℕ) [hp : Fact p.Prime] (L : List ℕ) :
-    padicValNat p (L.map Nat.factorial).prod = (L.map (fun n => padicValNat p n.factorial)).sum := by
-  rw [← Fin.prod_univ_fun_getElem L Nat.factorial, ← Fin.sum_univ_fun_getElem L (fun n => padicValNat p n.factorial)]
-  have hf (i : Fin L.length) (_hi : i ∈ Finset.univ) : (L[i.val]).factorial ≠ 0 := Nat.factorial_ne_zero _
-  have hh : (padicValNat p (∏ i : Fin L.length, (L[i.val]).factorial) : ℕ∞) =
-      ((∑ i : Fin L.length, padicValNat p (L[i.val]).factorial : ℕ) : ℕ∞) := by
-    rw [padicValNat_eq_emultiplicity (Finset.prod_ne_zero_iff.mpr hf), Nat.cast_sum]
-    exact (Finset.emultiplicity_prod (Nat.prime_iff.mp hp.out) Finset.univ (fun i : Fin L.length => (L[i.val]).factorial)).trans
-      (Finset.sum_congr rfl (fun i hi => (padicValNat_eq_emultiplicity (hf i hi)).symm))
-  exact_mod_cast hh
+lemma padic_prod_factorial (p : ℕ) [Fact p.Prime] : ∀ L : List ℕ,
+    padicValNat p (L.map Nat.factorial).prod = (L.map (fun n => padicValNat p n.factorial)).sum
+  | [] => by simp
+  | a :: L => by simp [padicValNat.mul, Nat.factorial_ne_zero, padic_prod_factorial p L]
 
 lemma factorial_prod_dvd_of_floor (A B : List ℕ)
     (h : ∀ q : ℕ, 0 < q →
       (B.map (fun n => n / q)).sum ≤ (A.map (fun n => n / q)).sum) :
     (B.map Nat.factorial).prod ∣ (A.map Nat.factorial).prod := by
   classical
-  apply (Nat.factorization_prime_le_iff_dvd (factorial_prod_ne_zero B)
-    (factorial_prod_ne_zero A)).mp
+  apply (Nat.factorization_prime_le_iff_dvd (by simp [Nat.factorial_ne_zero])
+    (by simp [Nat.factorial_ne_zero])).mp
   intro p hp
   letI : Fact p.Prime := ⟨hp⟩
   rw [Nat.factorization_def _ hp, Nat.factorization_def _ hp,
@@ -59,17 +50,11 @@ lemma factorial_prod_dvd_of_floor (A B : List ℕ)
   have swap (L : List ℕ) (hL : ∀ x ∈ L, x ∈ A ++ B) :
       (L.map (fun n => padicValNat p n.factorial)).sum =
         ∑ j ∈ Finset.Ico 1 bound, (L.map (fun n => n / p^j)).sum := by
-    calc
-      _ = (L.map (fun n => ∑ j ∈ Finset.Ico 1 bound, n / p^j)).sum := by
-        congr 1
-        apply List.map_congr_left
-        intro n hn
-        exact vf n (hL n hn)
-      _ = _ := by
-        simpa only [Multiset.map_coe, Multiset.sum_coe] using
-          (Multiset.sum_map_sum (m := (L : Multiset ℕ)) (s := Finset.Ico 1 bound) (f := fun n j => n / p^j))
-  rw [swap B (by intro x hx; exact List.mem_append_right A hx),
-    swap A (by intro x hx; exact List.mem_append_left B hx)]
+    induction L with
+    | nil => simp
+    | cons a L ih =>
+      simp [vf a (hL a (by simp)), ih (fun x hx => hL x (by simp [hx])), Finset.sum_add_distrib]
+  rw [swap B (fun x hx => by simp [hx]), swap A (fun x hx => by simp [hx])]
   exact Finset.sum_le_sum (fun j _ => h (p^j) (pow_pos hp.pos j))
 
 lemma quotient_cast_integral {A B : ℕ} (h : B ∣ A) (hB : B ≠ 0) :
@@ -162,23 +147,20 @@ lemma half_case : ∀ n : ℕ, ∃ z : ℤ, ffact (15 * (n : ℝ)) * ffact (5 * 
   intro n
   rw [show (3 : ℝ) * n = ((3 * n : ℕ) : ℝ) by push_cast; ring, show (4 : ℝ) * n = ((4 * n : ℕ) : ℝ) by push_cast; ring, show (5 : ℝ) * n = ((5 * n : ℕ) : ℝ) by push_cast; ring, show (15 : ℝ) * n = ((15 * n : ℕ) : ℝ) by push_cast; ring]
   simp only [ffact_nat]
+  have h1 := half_dvd 120 (by norm_num) [30, 5, 3, 2] [15, 10, 8, 6, 1] (by decide) (by decide) (by decide) n
+  have h2 := half_dvd 120 (by norm_num) [30, 10, 6, 2, 15, 1] [5, 3, 30, 10, 8, 6, 2] (by decide) (by decide) (by decide) n
+  simp only [List.map_cons, List.map_nil, List.prod_cons, List.prod_nil, mul_one, show 1 * n / 2 = n / 2 by omega, show 2 * n / 2 = n by omega, show 6 * n / 2 = 3 * n by omega, show 8 * n / 2 = 4 * n by omega, show 10 * n / 2 = 5 * n by omega, show 30 * n / 2 = 15 * n by omega] at h1 h2
   rcases Nat.mod_two_eq_zero_or_one n with hn | hn
   · -- n even: the integral factorial ratio at n / 2
     rw [ffact_half_even (5 * n) (by omega), ffact_half_even (3 * n) (by omega), ffact_half_even (15 * n) (by omega), ffact_half_even n (by omega)]
-    have hd := half_dvd 120 (by norm_num) [30, 5, 3, 2] [15, 10, 8, 6, 1] (by decide) (by decide) (by decide) n
-    simp only [List.map_cons, List.map_nil, List.prod_cons, List.prod_nil, mul_one] at hd
-    rw [show 1 * n / 2 = n / 2 by omega, show 2 * n / 2 = n by omega, show 6 * n / 2 = 3 * n by omega, show 8 * n / 2 = 4 * n by omega, show 10 * n / 2 = 5 * n by omega, show 30 * n / 2 = 15 * n by omega] at hd
-    obtain ⟨z, hz⟩ := quotient_cast_integral hd (by positivity)
+    obtain ⟨z, hz⟩ := quotient_cast_integral h1 (by positivity)
     refine ⟨z, ?_⟩
     rw [hz]
     push_cast
     field_simp
   · -- n odd: Legendre duplication turns each half-integer factorial into integer ones
     rw [ffact_half_odd (5 * n) (by omega), ffact_half_odd (3 * n) (by omega), ffact_half_odd (15 * n) (by omega), ffact_half_odd n (by omega)]
-    have hd := half_dvd 120 (by norm_num) [30, 10, 6, 2, 15, 1] [5, 3, 30, 10, 8, 6, 2] (by decide) (by decide) (by decide) n
-    simp only [List.map_cons, List.map_nil, List.prod_cons, List.prod_nil, mul_one] at hd
-    rw [show 1 * n / 2 = n / 2 by omega, show 2 * n / 2 = n by omega, show 6 * n / 2 = 3 * n by omega, show 8 * n / 2 = 4 * n by omega, show 10 * n / 2 = 5 * n by omega, show 30 * n / 2 = 15 * n by omega] at hd
-    obtain ⟨z, hz⟩ := quotient_cast_integral hd (by positivity)
+    obtain ⟨z, hz⟩ := quotient_cast_integral h2 (by positivity)
     refine ⟨2 ^ (8 * n) * z, ?_⟩
     push_cast
     rw [hz]

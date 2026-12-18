@@ -16,7 +16,7 @@ const RULES: [RegExp, Lab][] = [
 
 export function labOf(model: string | null | undefined): Lab {
   const m = (model ?? "").toLowerCase().trim();
-  if (!m || /^(unknown|unspecified|undisclosed|n\/?a|none|-)\b/.test(m) || /exact[- ]variant[- ]unavailable/.test(m) && !/gpt|claude|gemini/.test(m)) return "Not declared";
+  if (!m || /^(unknown|unspecified|undisclosed|undeclared|not (stated|declared|disclosed|specified)|n\/?a|none|-)(\b|$)/.test(m) || /exact[- ]variant[- ]unavailable/.test(m) && !/gpt|claude|gemini/.test(m)) return "Not declared";
   // A run that names several models (an orchestrator with subagents) counts for the first one named.
   let best: { at: number; lab: Lab } | null = null;
   for (const [re, lab] of RULES) {

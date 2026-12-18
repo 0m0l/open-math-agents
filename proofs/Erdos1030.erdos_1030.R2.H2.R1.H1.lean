@@ -13,9 +13,7 @@ theorem OMA.solution : OMA.R_Erdos1030_erdos_1030_R2_H2_R1.H1 := by
   refine ⟨liminf u atTop, tendsto_order.2 ⟨fun a ha => eventually_lt_of_lt_liminf ha hbb, ?_⟩⟩
   intro a ha
   set L := liminf u atTop
-  have hδ : 0 < (a - L) / 3 := by linarith
-  obtain ⟨K, hK⟩ := hu ((a - L) / 3) hδ
-  have hfr : ∃ᶠ n in atTop, u n < L + (a - L) / 3 :=
-    frequently_lt_of_liminf_lt hba.isCoboundedUnder_flip (by linarith)
-  obtain ⟨k, hkK, hk⟩ := (frequently_atTop.mp hfr) K
+  obtain ⟨K, hK⟩ := hu ((a - L) / 3) (by linarith)
+  obtain ⟨k, hkK, hk⟩ := frequently_atTop.mp
+    (frequently_lt_of_liminf_lt (b := L + (a-L)/3) hba.isCoboundedUnder_flip (by linarith)) K
   exact eventually_atTop.mpr ⟨k, fun m hm => by linarith [hK k m hkK hm]⟩

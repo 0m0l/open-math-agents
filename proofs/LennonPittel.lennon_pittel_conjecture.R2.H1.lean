@@ -1,154 +1,122 @@
 import OMAReductions.R_LennonPittel_lennon_pittel_conjecture_R2
+import Mathlib.Order.FixedPoints
+import Mathlib.Data.Finset.Max
 
-/-!
-# Step H1 of the reduction LennonPittel.lennon_pittel_conjecture.R2
-
-Every complete strict preference profile admits a stable complete matching (Gale and Shapley).
-
-The proof is a deferred acceptance argument on a finite set R of rejected pairs. Under R, each
-man proposes to his favourite woman who has not rejected him. The invariant says that every
-rejection of a man m by a woman w is justified by a current proposer whom w prefers to m.
-While some woman has two proposers, she rejects the worse one; the invariant is preserved and R
-grows, so the process stops. At the end no man is rejected by every woman (otherwise every woman
-would have a proposer, and by counting so would that man), each woman has at most one proposer,
-and the proposals form a bijection without blocking pairs. Only the upstream definitions of
-profiles, matchings and stability are used.
--/
-
-namespace OMA.Helpers
-
+namespace OMA.StableExistence
 open StableMarriage
 
-/-- Under the rejection set R, man m proposes to w: w is his favourite non-rejecting woman. -/
-def GSProposes {n : ℕ} (p : Profile n) (R : Finset (Fin n × Fin n)) (m w : Fin n) : Prop :=
-  (m, w) ∉ R ∧ ∀ w', (m, w') ∉ R → p.manRank m w ≤ p.manRank m w'
+def manAccept {n : ℕ} (p : Profile n) (Y : Set (Fin n × Fin n)) : Set (Fin n × Fin n) :=
+  {e | ∀ w, (e.1, w) ∈ Y → p.manRank e.1 e.2 ≤ p.manRank e.1 w}
 
-/-- Every rejection of m by w is justified by a better current proposer to w. -/
-def GSInv {n : ℕ} (p : Profile n) (R : Finset (Fin n × Fin n)) : Prop :=
-  ∀ m w, (m, w) ∈ R → ∃ m', p.womanRank w m' < p.womanRank w m ∧ GSProposes p R m' w
+def womanAccept {n : ℕ} (p : Profile n) (X : Set (Fin n × Fin n)) : Set (Fin n × Fin n) :=
+  {e | ∀ m, (m, e.2) ∈ X → p.womanRank e.2 e.1 ≤ p.womanRank e.2 m}
 
-theorem gs_proposes_unique {n : ℕ} {p : Profile n} {R : Finset (Fin n × Fin n)}
-    {m w w' : Fin n} (h : GSProposes p R m w) (h' : GSProposes p R m w') : w = w' :=
-  (p.manRank m).injective (le_antisymm (h.2 w' h'.1) (h'.2 w h.1))
+lemma manAccept_antitone {n : ℕ} (p : Profile n) : Antitone (manAccept p) := by
+  intro A B h e he w hw
+  exact he w (h hw)
 
-theorem gs_exists_proposes {n : ℕ} (p : Profile n) (R : Finset (Fin n × Fin n))
-    {m w0 : Fin n} (h : (m, w0) ∉ R) : ∃ w, GSProposes p R m w := by
+lemma womanAccept_antitone {n : ℕ} (p : Profile n) : Antitone (womanAccept p) := by
+  intro A B h e he m hm
+  exact he m (h hm)
+
+def acceptanceMap {n : ℕ} (p : Profile n) : Set (Fin n × Fin n) →o Set (Fin n × Fin n) where
+  toFun := fun Y => womanAccept p (manAccept p Y)
+  monotone' := by
+    intro A B h
+    exact womanAccept_antitone p (manAccept_antitone p h)
+
+lemma men_unique {n : ℕ} (p : Profile n) (Y : Set (Fin n × Fin n))
+    {m w v : Fin n} (hw : (m, w) ∈ manAccept p Y ∩ Y)
+    (hv : (m, v) ∈ manAccept p Y ∩ Y) : w = v := by
+  exact (p.manRank m).injective (le_antisymm (hw.1 v hv.2) (hv.1 w hw.2))
+
+lemma women_unique {n : ℕ} (p : Profile n) (Y : Set (Fin n × Fin n))
+    (hY : Y = womanAccept p (manAccept p Y))
+    {m u w : Fin n} (hm : (m, w) ∈ manAccept p Y ∩ Y)
+    (hu : (u, w) ∈ manAccept p Y ∩ Y) : m = u := by
+  have hmY := hm.2
+  have huY := hu.2
+  rw [hY] at hmY huY
+  exact (p.womanRank w).injective (le_antisymm (hmY u hu.1) (huY m hm.1))
+
+lemma row_nonempty {n : ℕ} (p : Profile n) (Y : Set (Fin n × Fin n)) (m : Fin n)
+    (h : ∃ w, (m, w) ∈ Y) : ∃ w, (m, w) ∈ manAccept p Y ∩ Y := by
   classical
-  have hs : (Finset.univ.filter fun w => (m, w) ∉ R).Nonempty :=
-    ⟨w0, Finset.mem_filter.mpr ⟨Finset.mem_univ _, h⟩⟩
-  obtain ⟨w, hw, hmin⟩ := Finset.exists_min_image _ (fun w => p.manRank m w) hs
-  exact ⟨w, (Finset.mem_filter.mp hw).2,
-    fun w' hw' => hmin w' (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hw'⟩)⟩
+  let s : Finset (Fin n) := Finset.univ.filter fun w => (m, w) ∈ Y
+  have hs : s.Nonempty := by
+    obtain ⟨v, hv⟩ := h
+    exact ⟨v, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hv⟩⟩
+  obtain ⟨w, hw, hmin⟩ := s.exists_min_image (p.manRank m) hs
+  refine ⟨w, ?_, (Finset.mem_filter.mp hw).2⟩
+  intro v hv
+  exact hmin v (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hv⟩)
 
-theorem gs_proposes_insert {n : ℕ} {p : Profile n} {R : Finset (Fin n × Fin n)}
-    {e : Fin n × Fin n} {m w : Fin n} (h : GSProposes p R m w) (hne : (m, w) ≠ e) :
-    GSProposes p (insert e R) m w := by
-  refine ⟨fun hm => ?_, fun w' hw' => h.2 w' (fun hr => hw' (Finset.mem_insert_of_mem hr))⟩
-  rcases Finset.mem_insert.mp hm with he | hr
-  · exact hne he
-  · exact h.1 hr
+lemma column_nonempty {n : ℕ} (p : Profile n) (Y : Set (Fin n × Fin n))
+    (hY : Y = womanAccept p (manAccept p Y)) (w : Fin n)
+    (h : ∃ m, (m, w) ∈ manAccept p Y) : ∃ m, (m, w) ∈ manAccept p Y ∩ Y := by
+  classical
+  let s : Finset (Fin n) := Finset.univ.filter fun m => (m, w) ∈ manAccept p Y
+  have hs : s.Nonempty := by
+    obtain ⟨v, hv⟩ := h
+    exact ⟨v, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hv⟩⟩
+  obtain ⟨m, hm, hmin⟩ := s.exists_min_image (p.womanRank w) hs
+  refine ⟨m, (Finset.mem_filter.mp hm).2, ?_⟩
+  rw [hY]
+  intro u hu
+  exact hmin u (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hu⟩)
 
-theorem gs_inv_insert {n : ℕ} {p : Profile n} {R : Finset (Fin n × Fin n)} (hI : GSInv p R)
-    {m w m' : Fin n} (hm : GSProposes p R m w) (hm' : GSProposes p R m' w)
-    (hlt : p.womanRank w m' < p.womanRank w m) : GSInv p (insert (m, w) R) := by
-  have hne' : (m', w) ≠ (m, w) := by
-    intro he
-    have : m' = m := congrArg Prod.fst he
-    subst this
-    exact lt_irrefl _ hlt
-  intro m1 w1 h1
-  rcases Finset.mem_insert.mp h1 with he | hr
-  · obtain ⟨rfl, rfl⟩ := Prod.mk.inj he
-    exact ⟨m', hlt, gs_proposes_insert hm' hne'⟩
-  · obtain ⟨m2, hlt2, hp2⟩ := hI m1 w1 hr
-    by_cases heq : (m2, w1) = (m, w)
-    · obtain ⟨rfl, rfl⟩ := Prod.mk.inj heq
-      exact ⟨m', hlt.trans hlt2, gs_proposes_insert hm' hne'⟩
-    · exact ⟨m2, hlt2, gs_proposes_insert hp2 heq⟩
-
-/-- At a rejection set where no woman has two proposers, the proposals form a stable matching. -/
-theorem gs_stable_of_fixed {n : ℕ} (p : Profile n) (R : Finset (Fin n × Fin n)) (hI : GSInv p R)
-    (hfix : ∀ m w m', GSProposes p R m w → GSProposes p R m' w →
-      ¬ p.womanRank w m' < p.womanRank w m) :
-    ∃ μ : Matching n, IsStable p μ := by
-  have hone : ∀ m m' w, GSProposes p R m w → GSProposes p R m' w → m = m' := by
-    intro m m' w h h'
-    by_contra hne
-    rcases lt_or_gt_of_ne (fun e => hne ((p.womanRank w).injective e)) with hl | hl
-    · exact hfix m' w m h' h hl
-    · exact hfix m w m' h h' hl
-  have hall : ∀ m, ∃ w, GSProposes p R m w := by
+lemma exists_stable {n : ℕ} (p : Profile n) : ∃ μ : Matching n, IsStable p μ := by
+  classical
+  let Y := (acceptanceMap p).lfp
+  have hY : Y = womanAccept p (manAccept p Y) := (acceptanceMap p).map_lfp.symm
+  let M := manAccept p Y ∩ Y
+  have hmatch : ∀ m, ∃ w, (m, w) ∈ M := by
     intro m
-    by_contra hno
-    push Not at hno
-    have hrej : ∀ w, (m, w) ∈ R := by
-      intro w
-      by_contra hw
-      obtain ⟨w', hw'⟩ := gs_exists_proposes p R hw
-      exact hno w' hw'
-    have hprop : ∀ w, ∃ m', GSProposes p R m' w := by
-      intro w
-      obtain ⟨m', _, hm'⟩ := hI m w (hrej w)
-      exact ⟨m', hm'⟩
-    choose f hf using hprop
-    have finj : Function.Injective f := by
-      intro w1 w2 he
-      have h2 := hf w2
-      rw [← he] at h2
-      exact gs_proposes_unique (hf w1) h2
-    obtain ⟨w, hw⟩ := Finite.surjective_of_injective finj m
-    have := hf w
-    rw [hw] at this
-    exact (this.1 (hrej w)).elim
-  choose g hg using hall
-  have ginj : Function.Injective g := by
-    intro m1 m2 he
-    have h2 := hg m2
-    rw [← he] at h2
-    exact hone m1 m2 (g m1) (hg m1) h2
-  let μ : Matching n := Equiv.ofBijective g ginj.bijective_of_finite
+    by_contra hm
+    have hno : ∀ w, (m, w) ∉ Y := by
+      intro w hw
+      exact hm (row_nonempty p Y m ⟨w, hw⟩)
+    have hx : ∀ w, (m, w) ∈ manAccept p Y := by
+      intro w v hv
+      exact False.elim (hno v hv)
+    have hw : ∀ w, ∃ u, (u, w) ∈ M := fun w => column_nonempty p Y hY w ⟨m, hx w⟩
+    choose husband hHusband using hw
+    have hinj : Function.Injective husband := by
+      intro w v heq
+      apply men_unique p Y (hHusband w)
+      simpa only [heq] using hHusband v
+    obtain ⟨w, hw⟩ := Finite.surjective_of_injective hinj m
+    apply hm
+    refine ⟨w, ?_⟩
+    simpa only [hw] using hHusband w
+  choose wife hWife using hmatch
+  have hinj : Function.Injective wife := by
+    intro m u heq
+    apply women_unique p Y hY (hWife m)
+    simpa only [heq] using hWife u
+  let μ : Matching n := Equiv.ofBijective wife hinj.bijective_of_finite
+  have hμ : ∀ m, (m, μ m) ∈ manAccept p Y ∩ Y := hWife
   refine ⟨μ, ?_⟩
-  rintro m w ⟨_, hman, hwoman⟩
-  have hμm : μ m = g m := rfl
-  have hR : (m, w) ∈ R := by
-    by_contra hw
-    have := (hg m).2 w hw
-    rw [hμm] at hman
-    exact absurd hman (not_lt.mpr this)
-  obtain ⟨m', hlt, hm'⟩ := hI m w hR
-  have hgm' : g m' = w := gs_proposes_unique (hg m') hm'
-  have hsymm : μ.symm w = m' := by
-    rw [Equiv.symm_apply_eq]
-    exact hgm'.symm
-  rw [hsymm] at hwoman
-  exact lt_asymm hlt hwoman
+  intro m w ⟨_, hm, hw⟩
+  have hx : (m, w) ∈ manAccept p Y := by
+    intro v hv
+    exact hm.le.trans ((hμ m).1 v hv)
+  have hg : (μ.symm w, w) ∈ womanAccept p (manAccept p Y) := by
+    have hh := (hμ (μ.symm w)).2
+    rw [μ.apply_symm_apply, hY] at hh
+    exact hh
+  exact (not_lt_of_ge (hg m hx)) hw
 
-theorem gs_exists_stable {n : ℕ} (p : Profile n) : ∃ μ : Matching n, IsStable p μ := by
+theorem count_pos {n : ℕ} (p : Profile n) : 0 < numStableMatchings p := by
   classical
-  have key : ∀ k (R : Finset (Fin n × Fin n)), (Finset.univ \ R).card = k → GSInv p R →
-      ∃ μ : Matching n, IsStable p μ := by
-    intro k
-    induction k using Nat.strong_induction_on with
-    | _ k ih =>
-      intro R hk hI
-      by_cases hnew : ∃ m w m', GSProposes p R m w ∧ GSProposes p R m' w ∧
-          p.womanRank w m' < p.womanRank w m
-      · obtain ⟨m, w, m', hm, hm', hlt⟩ := hnew
-        have hmem : (m, w) ∈ Finset.univ \ R := Finset.mem_sdiff.mpr ⟨Finset.mem_univ _, hm.1⟩
-        refine ih _ ?_ (insert (m, w) R) rfl (gs_inv_insert hI hm hm' hlt)
-        rw [Finset.sdiff_insert, ← hk]
-        exact Finset.card_erase_lt_of_mem hmem
-      · push Not at hnew
-        exact gs_stable_of_fixed p R hI fun m w m' h h' => not_lt.mpr (hnew m w m' h h')
-  exact key _ ∅ rfl (fun m w h => absurd h (Finset.notMem_empty _))
-
-theorem gs_pos {n : ℕ} (p : Profile n) : 0 < numStableMatchings p := by
-  classical
-  obtain ⟨μ, hμ⟩ := gs_exists_stable p
-  unfold numStableMatchings
+  change 0 < Fintype.card {μ : Matching n // IsStable p μ}
+  obtain ⟨μ, hμ⟩ := exists_stable p
   exact Fintype.card_pos_iff.mpr ⟨⟨μ, hμ⟩⟩
 
-end OMA.Helpers
+end OMA.StableExistence
 
-theorem OMA.solution : OMA.R_LennonPittel_lennon_pittel_conjecture_R2.H1 :=
-  fun _ p => OMA.Helpers.gs_pos p
+-- Known stable-marriage existence theorem, completing only H1.
+-- Credit: @harshshah1618
+theorem OMA.solution : OMA.R_LennonPittel_lennon_pittel_conjecture_R2.H1 := by
+  intro n p
+  exact OMA.StableExistence.count_pos p

@@ -1,23 +1,16 @@
 import FormalConjectures.Arxiv.«2602.05192».FirstProof4
 
+-- SPDX-License-Identifier: Apache-2.0
 -- Original proof by @daniel-inderos; previous shortenings by @nskath and @harshb16.
--- Further shortened by @nskath, using Codex.
-/-! All terms have degree at most n. Only the zeroth summand contributes
-at degree n, where its coefficient is the nonzero product of the input coefficients. -/
+-- Previous record by @nskath, using Codex.
+-- Reindex the lower terms by their exponents and split off the leading monomial.
 
-open Arxiv.«2602.05192» Polynomial Finset
+open Polynomial Finset
 
 theorem OMA.solution : type_of% @Arxiv.«2602.05192».finiteAdditiveConvolution_degree := by
-  intro n p q hp hq
-  classical
-  unfold finiteAdditiveConvolution
-  apply degree_eq_of_le_of_coeff_ne_zero
-  · exact (degree_sum_le _ _).trans (Finset.sup_le fun k _ =>
-      (degree_smul_le _ _).trans (by simp))
-  · rw [finsetSum_coeff, sum_eq_single 0]
-    · simp [Nat.factorial_ne_zero, coeff_ne_zero_of_eq_degree hp,
-        coeff_ne_zero_of_eq_degree hq]
-    · intro k hk hk0
-      simp [mem_range] at *
-      omega
-    · simp
+  intro n p q h g
+  change degree (∑ k ∈ _, _) = _
+  rw [← sum_range_reflect, sum_range_succ, ← Fin.sum_univ_eq_sum_range]
+  simp [-map_mul, -map_sum, Nat.sub_sub_self, smul_eq_C_mul, Nat.factorial_ne_zero,
+    degree_add_eq_right_of_degree_lt, degree_sum_fin_lt,
+    coeff_ne_zero_of_eq_degree h, coeff_ne_zero_of_eq_degree g]

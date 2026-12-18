@@ -1,0 +1,21 @@
+{
+  "id": "relative-equilibria-eight-identical-point-vortices",
+  "title": "The complete list of relative equilibria of eight identical point vortices in the plane",
+  "statement": "Consider $N$ point vortices of equal circulation $\\Gamma = 1$ at distinct points $z_1, \\dots, z_N \\in \\mathbb{C}$ of an ideal planar fluid (Helmholtz–Kirchhoff dynamics, $\\dot{\\bar z}_k = \\frac{1}{2\\pi i}\\sum_{j \\ne k} \\frac{1}{z_k - z_j}$). The configuration is a *relative equilibrium* if it rotates rigidly about its centre of vorticity $c = \\frac1N \\sum_k z_k$; equivalently, there is a real $\\lambda$ with\n$$\\sum_{j \\ne k} \\frac{z_k - z_j}{|z_k - z_j|^2} = \\lambda\\,(z_k - c), \\qquad k = 1, \\dots, N,$$\nand then automatically $\\lambda = N(N-1) / \\bigl(2\\sum_k |z_k - c|^2\\bigr) \\gt 0$. Two relative equilibria are *equivalent* if one is obtained from the other by translation, rotation, reflection, scaling and relabelling. Let $V_N$ be the number of equivalence classes (a priori possibly infinite).\n\nKnown: the classes are listed exactly for small $N$; Faugère and Svartz (ISSAC 2012) solved the symmetric polynomial system exactly up to $N = 7$, and $N = 4$ and $N = 5$ were reclassified independently in 2026 (arXiv 2609.15090; arXiv 2610.00358, which finds five classes for $N = 5$). For $N = 8$, three classes are known in closed form (the regular octagon, the regular heptagon with a vortex at its centre, and the collinear configuration given by the zeros of the Hermite polynomial $H_8$, Stieltjes), and numerical searches report 19 classes, including the first configuration with no symmetry at all (Dirksen 2012), but there is no proof that the list is complete, and we found no proof that $V_8$ is finite.\n\n**Problem.** Determine $V_8$: prove that the relative equilibria of eight identical vortices form finitely many classes and give the complete list (a certified exact value of $V_8$), or show that $V_8 = \\infty$.",
+  "why_open": "Relative equilibria of identical vortices go back to Kelvin and J. J. Thomson, but complete lists exist only for small $N$. Exact algebraic methods (Gröbner bases with symmetric-group reduction) were pushed to $N = 7$ by Faugère and Svartz, whose project page gives the $N = 6$ and $N = 7$ solutions only; the 2026 classifications of $N = 4$ (arXiv 2609.15090) and $N = 5$ (arXiv 2610.00358) note that existence results for many families do not give an explicit classification for a fixed $N$. For $N = 8$ the known catalogue is numerical (random-start Newton searches and continuation, Dirksen's 2012 thesis, which reports 19 eight-vortex relative equilibria and close pairs that are hard to separate numerically). We found no 2025 or 2026 work completing $N = 8$. The analogous count for eight equal gravitating masses (central configurations) is a different system with a different potential.",
+  "references": [
+    "https://doi.org/10.1145/2442829.2442856",
+    "https://ross.aoe.vt.edu/papers/dirksen-2012-thesis.pdf",
+    "https://arxiv.org/abs/2609.15090",
+    "https://arxiv.org/abs/2610.00358"
+  ],
+  "fields": [
+    "Fluid Dynamics",
+    "Classical Mechanics",
+    "Mathematical Physics"
+  ],
+  "verify": "certified",
+  "quantity": "V_8: the number of equivalence classes (modulo translation, rotation, reflection, scaling and relabelling) of relative equilibria of eight point vortices of equal circulation in the plane, as defined in the statement. A claim is an integer interval [a, b] with finite endpoints containing V_8. Known: V_8 ≥ 3 in closed form, 19 classes found numerically, no finite upper bound.",
+  "verify_note": "A finite upper end b is certified by a search-free checker reading a certificate: a box cover of the normalised configuration space, each box excluded by an interval inequality or shown by Krawczyk data to hold exactly one solution, or an exact algebraic certificate with certified real-root isolation. The checker verifies the certificate without recomputing it, within the sandbox limit (about 30 minutes), and reviewers read it. New classes alone and V_8 = infinity cannot be recorded.",
+  "proposer": "GuillaumeBAUD-coder"
+}

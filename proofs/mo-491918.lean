@@ -1,5 +1,4 @@
 import OMAStatements.S_mo_491918
-import Mathlib
 
 /-!
 Disproof of mo-491918 as posed: n = 3, m = 5, the first player values the items 1, 1, 1, 0, 0 and the
@@ -15,7 +14,7 @@ namespace OMA.S_mo_491918
 
 /-! ### One-shot deviation principle for this game -/
 
-theorem finish_step {n m : ℕ} (hn : 0 < n) (σ : Fin n → Strategy m) (h : List (Fin m))
+lemma Q1 {n m : ℕ} (hn : 0 < n) (σ : Fin n → Strategy m) (h : List (Fin m))
     (hlt : h.length < m) :
     finish hn σ h = finish hn σ (h ++ [σ (mover hn h) h]) := by
   unfold finish
@@ -23,13 +22,13 @@ theorem finish_step {n m : ℕ} (hn : 0 < n) (σ : Fin n → Strategy m) (h : Li
     simp only [List.length_append, List.length_singleton]; omega
   rw [e]; rfl
 
-theorem finish_done {n m : ℕ} (hn : 0 < n) (σ : Fin n → Strategy m) (h : List (Fin m))
+lemma Q3 {n m : ℕ} (hn : 0 < n) (σ : Fin n → Strategy m) (h : List (Fin m))
     (hlen : m ≤ h.length) : finish hn σ h = h := by
   unfold finish
   have e : m - h.length = 0 := by omega
   rw [e]; rfl
 
-theorem spne_of_oneshot {n m : ℕ} (hn : 0 < n) (P : Fin n → Fin m → ℝ) (σ : Fin n → Strategy m)
+lemma Q5 {n m : ℕ} (hn : 0 < n) (P : Fin n → Fin m → ℝ) (σ : Fin n → Strategy m)
     (hleg : ∀ i, Legal (σ i))
     (h1 : ∀ h : List (Fin m), h.Nodup → h.length < m → ∀ a : Fin m, a ∉ h →
       value P (mover hn h) (bundle (finish hn σ (h ++ [a])) (mover hn h)) ≤
@@ -41,7 +40,7 @@ theorem spne_of_oneshot {n m : ℕ} (hn : 0 < n) (P : Fin n → Fin m → ℝ) (
   induction k generalizing h with
   | zero =>
     have hlen : m ≤ h.length := by omega
-    rw [finish_done hn _ h hlen, finish_done hn _ h hlen]
+    rw [Q3 hn _ h hlen, Q3 hn _ h hlen]
   | succ k ih =>
     have hlt : h.length < m := by omega
     by_cases hi : mover hn h = i
@@ -55,7 +54,7 @@ theorem spne_of_oneshot {n m : ℕ} (hn : 0 < n) (P : Fin n → Fin m → ℝ) (
       have step1 := ih (h ++ [s h]) hnd' hlen' hk'
       have step2 := h1 h hnd hlt (s h) ha
       rw [hi] at step2
-      rw [finish_step hn (Function.update σ i s) h hlt]
+      rw [Q1 hn (Function.update σ i s) h hlt]
       have e : Function.update σ i s (mover hn h) h = s h := by
         rw [hi, Function.update_self]
       rw [e]
@@ -68,7 +67,7 @@ theorem spne_of_oneshot {n m : ℕ} (hn : 0 < n) (P : Fin n → Fin m → ℝ) (
       have hk' : m - (h ++ [σ (mover hn h) h]).length = k := by
         simp only [List.length_append, List.length_singleton]; omega
       have step1 := ih (h ++ [σ (mover hn h) h]) hnd' hlen' hk'
-      rw [finish_step hn (Function.update σ i s) h hlt, finish_step hn σ h hlt]
+      rw [Q1 hn (Function.update σ i s) h hlt, Q1 hn σ h hlt]
       have e : Function.update σ i s (mover hn h) h = σ (mover hn h) h := by
         rw [Function.update_of_ne hi]
       rw [e]
@@ -103,20 +102,20 @@ def Pex : Fin 3 → Fin 5 → ℝ := fun i j => if i = 0 ∧ j.val < 3 then 1 el
 /-- number of the three valuable items in a bundle -/
 def cnt (S : Finset (Fin 5)) : ℕ := (S.filter (fun j => j.val < 3)).card
 
-theorem value_zero (S : Finset (Fin 5)) : value Pex 0 S = (cnt S : ℝ) := by
+lemma Q0 (S : Finset (Fin 5)) : value Pex 0 S = (cnt S : ℝ) := by
   unfold value cnt Pex
   simp [Finset.sum_ite]
 
-theorem value_other (i : Fin 3) (hi : i ≠ 0) (S : Finset (Fin 5)) : value Pex i S = 0 := by
+lemma Q4 (i : Fin 3) (hi : i ≠ 0) (S : Finset (Fin 5)) : value Pex i S = 0 := by
   unfold value Pex
   simp [hi]
 
-theorem exists_free (h : List (Fin 5)) (hlt : h.length < 5) : ∃ j : Fin 5, j ∉ h := by
+lemma Q6 (h : List (Fin 5)) (hlt : h.length < 5) : ∃ j : Fin 5, j ∉ h := by
   exact Cardinal.exists_notMem_of_length_lt h (by simpa using hlt)
 
-theorem pick_free (order : List (Fin 5)) (hall : ∀ j : Fin 5, j ∈ order) (h : List (Fin 5))
+lemma Q2 (order : List (Fin 5)) (hall : ∀ j : Fin 5, j ∈ order) (h : List (Fin 5))
     (hnd : h.Nodup) (hlt : h.length < 5) : pick order h ∉ h := by
-  obtain ⟨j, hj⟩ := exists_free h hlt
+  obtain ⟨j, hj⟩ := Q6 h hlt
   unfold pick
   cases hf : order.find? (fun j => decide (j ∉ h)) with
   | none =>
@@ -127,41 +126,41 @@ theorem pick_free (order : List (Fin 5)) (hall : ∀ j : Fin 5, j ∈ order) (h 
     have := List.find?_some hf
     simpa using this
 
-theorem up_all : ∀ j : Fin 5, j ∈ up := by decide
-theorem down_all : ∀ j : Fin 5, j ∈ down := by decide
+lemma Q7 : ∀ j : Fin 5, j ∈ up := by decide
+lemma Q9 : ∀ j : Fin 5, j ∈ down := by decide
 
-theorem legal_sig : ∀ i, Legal (sig i) := by
+lemma Q8 : ∀ i, Legal (sig i) := by
   intro i h hnd hlt
   fin_cases i
   · show s0 h ∉ h
     cases h with
     | nil => simp
-    | cons x t => exact pick_free up up_all _ hnd hlt
-  · exact pick_free up up_all _ hnd hlt
+    | cons x t => exact Q2 up Q7 _ hnd hlt
+  · exact Q2 up Q7 _ hnd hlt
   · show s2 h ∉ h
     cases h with
     | nil => simp
     | cons x t =>
       show (if x.val < 3 then pick up (x :: t) else pick down (x :: t)) ∉ x :: t
       split
-      · exact pick_free up up_all _ hnd hlt
-      · exact pick_free down down_all _ hnd hlt
+      · exact Q2 up Q7 _ hnd hlt
+      · exact Q2 down Q9 _ hnd hlt
 
-theorem check0 : ∀ d : Fin 5,
+lemma check0 : ∀ d : Fin 5,
     cnt (bundle (finish (by decide : 0 < 3) sig [d]) (0 : Fin 3)) ≤
       cnt (bundle (finish (by decide : 0 < 3) sig []) (0 : Fin 3)) := by
   decide +kernel
 
-theorem check3 : ∀ a b c d : Fin 5, [a, b, c].Nodup → d ∉ [a, b, c] →
+lemma check3 : ∀ a b c d : Fin 5, [a, b, c].Nodup → d ∉ [a, b, c] →
     cnt (bundle (finish (by decide : 0 < 3) sig [a, b, c, d]) (0 : Fin 3)) ≤
       cnt (bundle (finish (by decide : 0 < 3) sig [a, b, c]) (0 : Fin 3)) := by
   decide +kernel
 
-theorem spne_sig : IsSPNE (by decide : 0 < 3) Pex sig := by
-  apply spne_of_oneshot _ _ _ legal_sig
+lemma Q10 : IsSPNE (by decide : 0 < 3) Pex sig := by
+  apply Q5 _ _ _ Q8
   intro h hnd hlt a ha
   by_cases hm : mover (by decide : 0 < 3) h = (0 : Fin 3)
-  · rw [hm, value_zero, value_zero, Nat.cast_le]
+  · rw [hm, Q0, Q0, Nat.cast_le]
     have hmod : h.length % 3 = 0 := by
       have := congrArg Fin.val hm
       simpa [mover] using this
@@ -172,9 +171,9 @@ theorem spne_sig : IsSPNE (by decide : 0 < 3) Pex sig := by
       exact check0 a
     · obtain ⟨x, y, z, rfl⟩ := List.length_eq_three.mp h3
       exact check3 x y z a hnd ha
-  · rw [value_other _ hm, value_other _ hm]
+  · rw [Q4 _ hm, Q4 _ hm]
 
-theorem envy : cnt (bundle (finish (by decide : 0 < 3) sig []) (0 : Fin 3)) <
+lemma envy : cnt (bundle (finish (by decide : 0 < 3) sig []) (0 : Fin 3)) <
     cnt (bundle (finish (by decide : 0 < 3) sig []) (1 : Fin 3)) := by
   decide +kernel
 
@@ -183,9 +182,9 @@ end OMA.S_mo_491918
 open OMA.S_mo_491918 in
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_491918.main) := by
   intro hc
-  have h := hc 3 5 (by decide) Pex (by intro i j; unfold Pex; split <;> norm_num) sig spne_sig 1
+  have h := hc 3 5 (by decide) Pex (by intro i j; unfold Pex; split <;> norm_num) sig Q10 1
     (by decide)
   have e0 : (⟨0, (by decide : 0 < 3)⟩ : Fin 3) = 0 := rfl
-  rw [e0, value_zero, value_zero, Nat.cast_le] at h
+  rw [e0, Q0, Q0, Nat.cast_le] at h
   exact absurd h (not_le.mpr envy)
 

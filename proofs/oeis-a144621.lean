@@ -1,5 +1,4 @@
 import OMAStatements.S_oeis_a144621
-import Mathlib
 
 /-
 A144621: a(n+1) = det M(n) for n > 2, where M(n) is the 2^n x 2^n matrix with entries
@@ -34,16 +33,12 @@ def K (n : ℕ) (x y : ℤ) : Matrix (Fin (2 ^ n)) (Fin (2 ^ n)) ℤ :=
 
 lemma v_add {k m : ℕ} (h0 : m ≠ 0) (h : ¬ 2 ^ k ∣ m) :
     padicValNat 2 (m + 2 ^ k) = padicValNat 2 m := by
-  obtain ⟨a, b, hb, rfl⟩ := Nat.exists_eq_two_pow_mul_odd h0
-  have hak : a < k := by
-    by_contra hc
-    exact h (Dvd.dvd.mul_right (pow_dvd_pow 2 (not_lt.1 hc)) b)
-  obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_lt hak
-  have e : 2 ^ a * b + 2 ^ (a + d + 1) = 2 ^ a * (b + 2 * 2 ^ d) := by ring
-  have h2 : ¬ 2 ∣ b := hb.not_two_dvd_nat
-  rw [e, padicValNat.mul (by positivity) (by positivity), padicValNat.mul (by positivity) hb.pos.ne',
-    padicValNat.eq_zero_of_not_dvd h2, padicValNat.eq_zero_of_not_dvd (n := b + 2 * 2 ^ d)]
-  omega
+  have d {i : ℕ} := (padicValNat_dvd_iff_le (p := 2) (n := i) h0).2
+  have hlt : padicValNat 2 m < k := lt_of_not_ge (mt d h)
+  apply ENat.natCast_inj.1
+  rw [padicValNat_eq_emultiplicity (by positivity)]
+  refine emultiplicity_eq_of_dvd_of_not_dvd (dvd_add (d le_rfl) (pow_dvd_pow 2 hlt.le)) ?_
+  simpa [Nat.dvd_add_left (pow_dvd_pow 2 hlt)] using pow_succ_padicValNat_not_dvd (p := 2) h0
 
 lemma c1 {n m : ℕ} (x y : ℤ) (h : m < 2 ^ (n + 1)) : c (n + 1) x y m = c n x 0 m := by
   simp [c, h.ne]
@@ -70,7 +65,7 @@ def e (n : ℕ) : Fin (2 ^ n) ⊕ Fin (2 ^ n) ≃ Fin (2 ^ (n + 1)) :=
 
 lemma blk (n : ℕ) (x y : ℤ) : (K (n + 1) x y).submatrix (e n) (e n) =
     fromBlocks (K n x 0) (K n x (x + y)) (K n x (x + y)) (K n x 0) := by
-  have h2 : 2 ^ (n + 1) = 2 * 2 ^ n := pow_succ' 2 n
+  have h2 := pow_succ' 2 n
   ext (i | i) (j | j) <;> simp [K, e]
   · exact c1 x y (by omega)
   · rw [← c2 x y (m := i + j + 1) (by omega) (by omega)]; congr 1; ring
@@ -93,8 +88,7 @@ lemma blk_det (n : ℕ) (x y : ℤ) :
   congr 2 <;> ext i j <;> simp [K, c] <;> split_ifs <;> ring
 
 lemma D0 (x y : ℤ) : (K 0 x y).det = x + y := by
-  show (K 0 x y : Matrix (Fin 1) (Fin 1) ℤ).det = x + y
-  rw [det_fin_one]; simp [K, c]
+  simp [K, c]
 
 lemma ev (n : ℕ) (z : ℤ) : (K (n + 1) 0 (-z)).det = (K (n + 1) 0 z).det := by
   rw [blk_det, blk_det]; simp [mul_comm]
@@ -115,7 +109,7 @@ lemma A (n : ℕ) : a (n + 2) * (2 ^ (n + 1) - 1) = (2 ^ (n + 2) - 1) * a (n + 1
   induction n with
   | zero => simp [a]
   | succ n ih =>
-    rw [show a (n + 1 + 2) = a (n + 2) * (3 * a (n + 2) - 2 * a (n + 1) ^ 2) from rfl]
+    rw [a]
     linear_combination (2 * a (n + 2)) * ih
 
 lemma key (n : ℕ) : a (n + 3) = (K (n + 2) 1 0).det := by
@@ -131,10 +125,8 @@ lemma key (n : ℕ) : a (n + 3) = (K (n + 2) 1 0).det := by
 
 end OMA.P144621
 
+open OMA.P144621 OMA.S_oeis_a144621 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a144621.main := by
   intro n hn
-  obtain ⟨k, rfl⟩ : ∃ k, n = k + 3 := ⟨n - 3, by omega⟩
-  rw [OMA.P144621.key (k + 1)]
-  congr 1
-  ext i j
-  simp [OMA.S_oeis_a144621.M, OMA.P144621.K, OMA.P144621.c]
+  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' (show 2 ≤ n by omega)
+  simpa [M, K, c] using key k

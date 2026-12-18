@@ -1,14 +1,10 @@
 import OMAStatements.S_oeis_a304490
 import Mathlib
 
-/-!
-Proof of Colin Barker's 2018 recurrence and generating-function conjectures for A304490.
-Source: https://oeis.org/A304490; sequence by Altug Alkan.
-Statement credit: SPatel2133, upstream PR #18805.
-The six-residue formula is already recorded in OEIS and in the statement author's
-board plan. We prove it from the nested recurrence, without assuming that formula,
-then derive the two conjectured identities by finite residue and coefficient arguments.
--/
+-- Problem oeis-a304490 (Barker: recurrence and g.f. for Alkan's nested recurrence), shorter proof
+-- Credit: @yongukpark
+-- Proof: the nested recurrence forces a six-residue closed form from n = 8; the linear recurrence
+-- and the generating function then follow by residue cases and coefficient comparison.
 
 namespace A304490Proof
 
@@ -51,19 +47,13 @@ lemma eq_f (a : ℕ → ℕ) (a0 : a 0 = 0) (a1 : a 1 = 1) (a2 : a 2 = 1)
       have p4 := f_pos (n-4) (by omega)
       rw [ih _ (by omega), ih _ (by omega), ← f_rec n (by omega)]
 
-lemma f_cast (n : ℕ) (hn : 8 ≤ n) : (f n : ℤ) =
-    if n % 6 = 0 then 5 else if n % 6 = 1 then 6 else
-    if n % 6 = 2 then (n:ℤ)-2 else if n % 6 = 3 then (n:ℤ)-3 else (n:ℤ)-1 := by
-  simp only [f, if_neg (show ¬ n < 8 by omega)]
-  split_ifs <;> simp (disch := omega) only [Nat.cast_sub, Nat.cast_ofNat, Nat.cast_one]
-
 set_option maxHeartbeats 1600000 in
 lemma linear_rec (n : ℕ) (hn : 17 < n) :
     (f n : ℤ) = 2*f (n-1) - 3*f (n-2) + 4*f (n-3) - 5*f (n-4) + 6*f (n-5)
       - 5*f (n-6) + 4*f (n-7) - 3*f (n-8) + 2*f (n-9) - f (n-10) := by
   have hm : n % 6 < 6 := Nat.mod_lt _ (by decide)
   interval_cases r : n % 6 <;>
-    simp (disch := omega) only [f_cast, if_pos, if_neg, Nat.cast_sub, Nat.cast_ofNat] <;> ring
+    simp (disch := omega) only [f, if_pos, if_neg] <;> omega
 
 open PowerSeries
 

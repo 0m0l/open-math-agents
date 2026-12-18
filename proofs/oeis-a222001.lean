@@ -73,119 +73,68 @@ open scoped Classical
 private def monoFin (n m : ℕ) : Finset (Fin n → Fin m) :=
   Finset.univ.filter (fun f => ∀ (i : Fin n) (h : i.1 + 1 < n), f i ≤ f ⟨i.1 + 1, h⟩)
 
-private lemma card_monoFin : ∀ m n : ℕ, (monoFin n (m + 1)).card = Nat.choose (n + m) m := by
-  intro m
-  induction m with
-  | zero =>
-    intro n
-    simp only [Nat.add_zero, Nat.choose_zero_right]
-    have h : monoFin n 1 = {fun _ => 0} := by
-      ext f
-      simp only [monoFin, Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_singleton]
-      constructor
-      · intro _; funext i; exact Fin.eq_zero (f i)
-      · rintro rfl _ _; exact le_rfl
-    rw [h, Finset.card_singleton]
-  | succ m ihm =>
-    intro n
-    induction n with
-    | zero =>
-      simp only [Nat.zero_add, Nat.choose_self]
-      have h : monoFin 0 (m + 2) = {Fin.elim0} := by
-        ext f
-        simp only [monoFin, Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_singleton]
-        constructor
-        · intro _; funext i; exact Fin.elim0 i
-        · rintro rfl i; exact Fin.elim0 i
-      rw [h, Finset.card_singleton]
-    | succ n ihn =>
-      have hsplit : monoFin (n + 1) (m + 2) =
-          (monoFin (n + 1) (m + 2)).filter (fun f => f (Fin.last n) = Fin.last (m + 1)) ∪
-          (monoFin (n + 1) (m + 2)).filter (fun f => f (Fin.last n) ≠ Fin.last (m + 1)) := by
-        ext f; simp only [Finset.mem_union, Finset.mem_filter]; tauto
-      have hdisj : Disjoint
-          ((monoFin (n + 1) (m + 2)).filter (fun f => f (Fin.last n) = Fin.last (m + 1)))
-          ((monoFin (n + 1) (m + 2)).filter (fun f => f (Fin.last n) ≠ Fin.last (m + 1))) := by
-        rw [Finset.disjoint_left]; intro f h1 h2
-        simp only [Finset.mem_filter] at h1 h2; exact h2.2 h1.2
-      rw [hsplit, Finset.card_union_of_disjoint hdisj]
-      have hc1 : ((monoFin (n + 1) (m + 2)).filter (fun f => f (Fin.last n) = Fin.last (m + 1))).card =
-          (monoFin n (m + 2)).card := by
-        refine Finset.card_bij (fun f _ i => f i.castSucc) ?_ ?_ ?_
-        · intro f hf
-          simp only [monoFin, Finset.mem_filter, Finset.mem_univ, true_and] at hf ⊢
+private lemma index_le {n k : ℕ} {f : Fin n → Fin k} (hf : StrictMono f) (i : Fin n) :
+    i.val ≤ (f i).val := by
+  rcases i with ⟨i, hi⟩
+  induction i with
+  | zero => exact Nat.zero_le _
+  | succ i ih =>
+    have hstep : (f ⟨i, by omega⟩).val < (f ⟨i + 1, hi⟩).val :=
+      hf (show (⟨i, by omega⟩ : Fin n) < ⟨i + 1, hi⟩ from Nat.lt_succ_self _)
+    exact Nat.succ_le_of_lt (lt_of_le_of_lt (ih (by omega)) hstep)
+
+private lemma card_monoFin (m n : ℕ) : (monoFin n (m + 1)).card = Nat.choose (n + m) m := by
+  classical
+  cases n with
+  | zero => simp [monoFin]
+  | succ n =>
+    let F := ↥(monoFin (n + 1) (m + 1))
+    let E := Fin (n + 1) ↪o Fin (n + 1 + m)
+    let shift (f : F) (i : Fin (n + 1)) : Fin (n + 1 + m) :=
+      ⟨(f.val i).val + i.val, by
+        have := (f.val i).isLt
+        have := i.isLt
+        omega⟩
+    have shift_mono (f : F) : StrictMono (shift f) := by
+      apply Fin.strictMono_iff_lt_succ.2
+      intro i
+      have h := (Finset.mem_filter.mp f.property).2 i.castSucc i.succ.isLt
+      change (f.val i.castSucc).val ≤ (f.val i.succ).val at h
+      change (f.val i.castSucc).val + i.val < (f.val i.succ).val + (i.val + 1)
+      omega
+    let unshift (g : E) (i : Fin (n + 1)) : Fin (m + 1) :=
+      ⟨(g i).val - i.val, by
+        have hr := index_le ((Fin.rev_strictAnti.comp_strictMono g.strictMono).comp
+          Fin.rev_strictAnti) i.rev
+        simp only [Function.comp_apply, Fin.rev_rev, Fin.val_rev] at hr
+        have := i.isLt
+        have := (g i).isLt
+        omega⟩
+    let e : F ≃ E :=
+      { toFun := fun f => OrderEmbedding.ofStrictMono (shift f) (shift_mono f)
+        invFun := fun g => ⟨unshift g, Finset.mem_filter.mpr ⟨Finset.mem_univ _, by
           intro i hi
-          exact hf.1 i.castSucc (by simp only [Fin.val_castSucc]; omega)
-        · intro f1 hf1 f2 hf2 h
-          simp only [Finset.mem_filter] at hf1 hf2
+          have h : (g i).val < (g ⟨i.val + 1, hi⟩).val :=
+            g.strictMono (show i < ⟨i.val + 1, hi⟩ from Nat.lt_succ_self _)
+          change (g i).val - i.val ≤ (g ⟨i.val + 1, hi⟩).val - (i.val + 1)
+          omega⟩⟩
+        left_inv := by
+          intro f
+          apply Subtype.ext
           funext i
-          by_cases hi : i.1 < n
-          · exact congr_fun h ⟨i.1, hi⟩
-          · have hlast : i = Fin.last n := Fin.ext (by simp only [Fin.val_last]; omega)
-            rw [hlast, hf1.2, hf2.2]
-        · intro g hg
-          simp only [monoFin, Finset.mem_filter, Finset.mem_univ, true_and] at hg
-          let f : Fin (n + 1) → Fin (m + 2) := fun i =>
-            if h : i.1 < n then g ⟨i.1, h⟩ else Fin.last (m + 1)
-          refine ⟨f, ?_, ?_⟩
-          · simp only [monoFin, Finset.mem_filter, Finset.mem_univ, true_and]
-            refine ⟨fun i hi => ?_, ?_⟩
-            · dsimp only [f]
-              by_cases h1 : i.1 + 1 < n
-              · rw [dif_pos (by omega), dif_pos h1]; exact hg ⟨i.1, by omega⟩ h1
-              · rw [dif_pos (by omega), dif_neg h1]; exact Fin.le_last _
-            · dsimp only [f]; rw [dif_neg (by simp [Fin.last])]
-          · funext i; dsimp only [f]; simp only [Fin.val_castSucc, i.2, ↓reduceDIte]
-      have hc2 : ((monoFin (n + 1) (m + 2)).filter (fun f => f (Fin.last n) ≠ Fin.last (m + 1))).card =
-          (monoFin (n + 1) (m + 1)).card := by
-        have hmono_le : ∀ f ∈ monoFin (n + 1) (m + 2), ∀ i : Fin (n + 1), f i ≤ f (Fin.last n) := by
-          intro f hf i
-          simp only [monoFin, Finset.mem_filter, Finset.mem_univ, true_and] at hf
-          suffices ∀ k : ℕ, ∀ hk : i.1 + k < n + 1, f i ≤ f ⟨i.1 + k, hk⟩ by
-            have h := this (n - i.1) (by omega)
-            have heq : (⟨i.1 + (n - i.1), by omega⟩ : Fin (n + 1)) = Fin.last n :=
-              Fin.ext (by simp only [Fin.val_last]; omega)
-            rwa [heq] at h
-          intro k
-          induction k with
-          | zero => intro _; exact le_rfl
-          | succ k ihk =>
-            intro hk
-            exact le_trans (ihk (by omega)) (hf ⟨i.1 + k, by omega⟩ hk)
-        refine Finset.card_bij
-          (fun f hf i => ⟨(f i).1, by
-            have hle := hmono_le f (Finset.mem_filter.mp hf).1 i
-            have hne := (Finset.mem_filter.mp hf).2
-            have hlt : (f (Fin.last n)).1 < m + 1 := by
-              have := (f (Fin.last n)).2
-              have : (f (Fin.last n)).1 ≠ m + 1 := fun h => hne (Fin.ext (by simp only [Fin.val_last]; exact h))
-              omega
-            exact Nat.lt_of_le_of_lt hle hlt⟩) ?_ ?_ ?_
-        · intro f hf
-          simp only [monoFin, Finset.mem_filter, Finset.mem_univ, true_and] at hf ⊢
-          intro i hi; exact hf.1 i hi
-        · intro f1 _ f2 _ h
-          funext i
-          exact Fin.ext (Fin.mk.inj (congr_fun h i))
-        · intro g hg
-          simp only [monoFin, Finset.mem_filter, Finset.mem_univ, true_and] at hg
-          refine ⟨fun i => (g i).castSucc, ?_, ?_⟩
-          · simp only [monoFin, Finset.mem_filter, Finset.mem_univ, true_and]
-            refine ⟨fun i hi => ?_, ?_⟩
-            · exact Fin.castSucc_le_castSucc_iff.mpr (hg i hi)
-            · intro h
-              have := congr_arg Fin.val h
-              simp [Fin.last] at this
-              omega
-          · funext i; rfl
-      rw [hc1, hc2, ihn, ihm (n + 1)]
-      have hch : Nat.choose (n + 1 + (m + 1)) (m + 1) =
-          Nat.choose (n + (m + 1)) (m + 1) + Nat.choose (n + 1 + m) m := by
-        have e1 : n + 1 + (m + 1) = (n + m + 1) + 1 := by omega
-        have e2 : n + (m + 1) = n + m + 1 := by omega
-        have e3 : n + 1 + m = n + m + 1 := by omega
-        rw [e1, e2, e3, Nat.choose_succ_succ, add_comm]
-      exact hch.symm
+          apply Fin.ext
+          change (f.val i).val + i.val - i.val = (f.val i).val
+          omega
+        right_inv := by
+          intro g
+          apply DFunLike.ext
+          intro i
+          apply Fin.ext
+          change (g i).val - i.val + i.val = (g i).val
+          exact Nat.sub_add_cancel (index_le g.strictMono i) }
+    have hc := Nat.card_congr (e.trans Set.powersetCard.ofFinEmbEquiv)
+    rw [Set.powersetCard.card, Nat.card_fin, Nat.choose_symm_add] at hc
+    simpa [F, Nat.card_eq_fintype_card] using hc
 
 theorem main :
     ∀ n : ℕ, 1 ≤ n → a n = 2 + (1 + n) * (2 + n) * (3 + n) / 6 := by

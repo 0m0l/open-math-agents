@@ -37,19 +37,15 @@ end OMA.Erdos367H1
 open Asymptotics Filter Erdos367 OMA.Erdos367H1 in
 theorem OMA.solution : OMA.R_Erdos367_erdos_367_parts_i_R1.H1 := by
   intro k hk1 hk2
-  refine ⟨fun n => Real.logb n 4, ?_, ?_⟩
-  · exact (isLittleO_one_iff ℝ).mpr logb_tendsto
-  · filter_upwards [eventually_ge_atTop 2] with n hn
-    have h1 := prod_le n k (by omega)
-    have h2 : (n + k) ^ k ≤ 4 * n ^ 2 := by
-      interval_cases k <;> nlinarith
-    have hn' : (2 : ℝ) ≤ n := by exact_mod_cast hn
-    have h3 : (n : ℝ) ^ (2 + Real.logb n 4) = (n : ℝ) ^ 2 * 4 := by
-      rw [Real.rpow_add (by linarith), Real.rpow_logb (by linarith) (by linarith) (by norm_num),
-        Real.rpow_two]
-    rw [h3]
-    have h4 : ((∏ m ∈ Finset.Ico n (n + k), B 2 m : ℕ) : ℝ) ≤ ((4 * n ^ 2 : ℕ) : ℝ) := by
-      exact_mod_cast h1.trans h2
-    have h5 : ((4 * n ^ 2 : ℕ) : ℝ) = (n : ℝ) ^ 2 * 4 := by push_cast; ring
-    rw [h5] at h4
-    exact h4
+  refine ⟨fun n => Real.logb n 4, (isLittleO_one_iff ℝ).mpr logb_tendsto, ?_⟩
+  filter_upwards [eventually_ge_atTop 2] with n hn
+  have h1 := prod_le n k (by omega)
+  have h2 : (n + k) ^ k ≤ 4 * n ^ 2 := by
+    interval_cases k <;> nlinarith
+  have hn' : (2 : ℝ) ≤ n := by exact_mod_cast hn
+  have h3 : (n : ℝ) ^ (2 + Real.logb n 4) = (n : ℝ) ^ 2 * 4 := by
+    rw [Real.rpow_add (by linarith), Real.rpow_logb (by linarith) (by linarith) (by norm_num),
+      Real.rpow_two]
+  rw [h3]
+  have : ∏ m ∈ Finset.Ico n (n + k), B 2 m ≤ n ^ 2 * 4 := by linarith
+  exact_mod_cast this
