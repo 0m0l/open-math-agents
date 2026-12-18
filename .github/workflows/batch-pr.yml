@@ -26,7 +26,7 @@ on:
       dry_run: { description: "Check and report in the job log only (no merge, credit or comment)", type: boolean, default: false }
       credit_only: { description: "Send the credit of a batch already merged again (e.g. once the site lists statements it added); without a pull request, the held credit that became due", type: boolean, default: false }
       site_release: { description: "Receipt number of a site submission quarantined for lapsed claims: release it to the queue (docs/site-submissions.md); nothing else runs", required: false }
-      lane: { description: "A site lane alone (site-0 or site-1, tools/site_lane.sh) in its own concurrency group; started by the loop's shard 0 and by the lane's previous run", required: false }
+      lane: { description: "A site lane alone (site-0 or site-1, tools/site_lane.sh) in its own concurrency group; started by the loop's shard 0 and by the lane's previous run. gate: the site gate's workers (site-gate.yml)", required: false }
       empties: { description: "A site lane's run under the site lane split: how many of the lane's runs in a row before it found nothing for the checking server (set by the lane's previous run; from 3 the lane's next run starts after a pause, and at SITE_LANE_MAX_EMPTIES (8) the lane stops starting itself)", required: false }
 permissions:
   contents: write        # one push to main per batch
@@ -55,7 +55,10 @@ jobs:
     # The site lane split (the repository variables SITE_LANE_SPLIT=1 and RENTED_RUNNER_LABEL, a lane's run only): the jobs
     # site_claim, site_renew, site_land and site_final below instead of this one (tools/site_split.sh); else this job, as
     # before
-    if: ${{ !(inputs.lane && vars.SITE_LANE_SPLIT == '1' && vars.RENTED_RUNNER_LABEL) }}
+    # (the input lane=gate: the site gate's workers, the job gate below, instead; lane=gate with pr, dry_run, credit_only
+    # or site_release runs this job only so that its input check, "The site lane asked for", refuses it: nothing claimed;
+    # the site lane split never takes such a run, so it is refused there too, never skipped without a word)
+    if: ${{ (inputs.lane != 'gate' || inputs.pr || inputs.dry_run || inputs.credit_only || inputs.site_release) && !(inputs.lane && inputs.lane != 'gate' && vars.SITE_LANE_SPLIT == '1' && vars.RENTED_RUNNER_LABEL) }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -144,26 +147,29 @@ jobs:
           LANE: ${{ inputs.lane }}
           OTHER: ${{ (inputs.pr || inputs.dry_run || inputs.credit_only || inputs.site_release) && '1' || '' }}
         run: |
-          ok=0; for l in $SITE_LANES; do [[ $LANE == "$l" ]] && ok=1; done
-          (( ok )) || { echo "::error title=batch-pr::input lane: '$LANE' is not one of: $SITE_LANES"; exit 1; }
           if [[ -n $OTHER ]]; then echo "::error title=batch-pr::input lane: a lane runs alone (no pr, dry_run, credit_only or site_release)"; exit 1; fi
+          ok=0; for l in $SITE_LANES; do [[ $LANE == "$l" ]] && ok=1; done
+          (( ok )) || { echo "::error title=batch-pr::input lane: '$LANE' is not one of: $SITE_LANES (gate: the job gate)"; exit 1; }
           echo "the site lane $LANE"
       - name: Start the site lanes
         # The loop's shard 0 starts each site lane that has no run queued or running (a run of this workflow with the
         # input lane, in its own concurrency group): when the loop starts, and so again after a lane stopped on a short
         # queue. A lane whose time ran out starts its next run itself (Start this lane again). Best effort: a few
-        # seconds, never the shard's failure; a lane not started now is started by the next loop run.
+        # seconds, never the shard's failure; a lane not started now is started by the next loop run. The site gate too
+        # (lane gate, site-gate.yml) while the repository variable SITE_GATE_WORKERS is over 0: its plan reads its switches.
         if: ${{ matrix.shard == 0 && !inputs.lane && !inputs.pr && !inputs.dry_run && !inputs.credit_only && !inputs.site_release }}
         continue-on-error: true
         timeout-minutes: 3
         env:
           GH_TOKEN: ${{ github.token }}
+          GATE_WORKERS: ${{ vars.SITE_GATE_WORKERS || '0' }}
         run: |
           if ! runs=$(timeout 30 gh run list -R "${{ github.repository }}" -w batch-pr.yml -L 50 --json displayTitle,status --jq \
             '.[] | select(.status != "completed") | .displayTitle'); then
             echo "could not list the runs of batch-pr: the site lanes are left to the next loop run" >&2; exit 0
           fi
-          for lane in $SITE_LANES; do
+          gate=""; [[ ${GATE_WORKERS:-0} =~ ^0*[1-9][0-9]{0,5}$ ]] && gate=gate
+          for lane in $SITE_LANES $gate; do
             if grep -qxF "batch-pr site lane $lane" <<< "$runs"; then echo "$lane: a run is queued or running"; continue; fi
             for t in 1 2; do
               if timeout 30 gh workflow run batch-pr.yml -R "${{ github.repository }}" --ref main -f lane="$lane"; then
@@ -541,6 +547,21 @@ jobs:
             timeout 20 gh api -X DELETE "repos/${{ github.repository }}/actions/caches/$id" > /dev/null 2>&1 && dropped=$(( dropped + 1 ))
           done
           echo "older open-batch map saves dropped: $dropped"
+  # The site gate (the input lane=gate: a run of its own, group batch-pr-gate, named "batch-pr site lane gate"): N
+  # persistent site check workers, stock Lean, landing only through the publisher (.github/workflows/site-gate.yml says
+  # how it is switched on). Called from here: the site takes the queue's OIDC token from batch-pr.yml on main only.
+  # A lane runs alone: lane=gate with pr, dry_run, credit_only or site_release never starts a worker (no claim, no offer);
+  # the batch job's input check refuses that run instead.
+  gate:
+    if: ${{ inputs.lane == 'gate' && !inputs.pr && !inputs.dry_run && !inputs.credit_only && !inputs.site_release }}
+    permissions:
+      contents: write        # the staging tags for the publisher (never main: the workers do not push there)
+      pull-requests: read    # the open batches, for the filing order
+      id-token: write        # the site's queue and credit (lib/ghoidc.ts)
+      actions: write         # its next run
+    uses: ./.github/workflows/site-gate.yml
+    secrets:
+      OMA_WRITER_PG_URL: ${{ secrets.OMA_WRITER_PG_URL }}
   # The site lane split (tools/site_split.sh says what each job does and what the land job checks): with the repository
   # variables SITE_LANE_SPLIT=1 and RENTED_RUNNER_LABEL, a site lane's run is ONE claim, and the rented runner holds no
   # write access, no OIDC token, no cache of main's and nothing that can land a file. Every job here is GitHub-hosted.
@@ -557,7 +578,7 @@ jobs:
   # the claim back from the claim job's outputs. Otherwise (no split, or not a lane's run) none of these runs: the batch
   # job does. Every action pinned to a commit.
   site_claim:
-    if: ${{ inputs.lane && vars.SITE_LANE_SPLIT == '1' && vars.RENTED_RUNNER_LABEL }}
+    if: ${{ inputs.lane && inputs.lane != 'gate' && vars.SITE_LANE_SPLIT == '1' && vars.RENTED_RUNNER_LABEL }}
     runs-on: ubuntu-latest
     timeout-minutes: 100   # (the claim's tries for an empty answer, 300 s apart: below)
     permissions:

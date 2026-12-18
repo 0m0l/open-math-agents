@@ -9,7 +9,9 @@
 # shared heads too old, failing their checks, or too many to read again: listed (and shared again when old);
 # BATCH_HEADS_SHARE=0: listed, nothing read or shared; the tags
 # shared_open_batches has just read (SOB_REFS) used without another read; the batches updated since a shared list
-# written by _sob_reconcile; old heads tags pruned, the newest kept. A blocker whose head came from the tag
+# written by _sob_reconcile; the pull requests updated since the shared heads read at each map from the REST list
+# (not the search index; paged back to the heads' time, the first page read again after several; required: it failing,
+# listed here); old heads tags pruned, the newest kept. A blocker whose head came from the tag
 # (open_blocker_first): read again by name before it turns a file away (one that has the file still: turned away, as
 # before; one force-pushed without it since: not; a later one that has it: that one), at most BATCH_HEADS_RECHECK_MAX
 # fetches a map, then one listing; unreadable: "cannot tell" (tried again later). Off by default (BATCH_HEADS_SHARE
@@ -39,12 +41,33 @@ chmod +x "$T/bin/git"; export PATH="$T/bin:$PATH"
 full() { [[ -f $T/full ]] && wc -l < "$T/full" || echo 0; }
 tagls() { [[ -f $T/tagls ]] && wc -l < "$T/tagls" || echo 0; }
 byname() { [[ -f $T/byname ]] && wc -l < "$T/byname" || echo 0; }
-# gh: the search of updated batches (_sob_reconcile), from $T/updated.json
+# gh: the search of updated batches (_sob_reconcile) from $T/updated.json; the REST list of pull requests
+# (_open_heads_updated: repos/o/r/pulls?...&per_page=<pp>&page=<p>) from $T/pulls.json, newest update first (none updated
+# unless a case says so; $T/pulls.swap: the list after the first page served, a pull request updated meanwhile); each
+# call's arguments in $T/gh.args; $T/ghfail: every call fails, $T/pullsfail.<p>: page <p> fails
 cat > "$T/bin/gh" <<SH
 #!/usr/bin/env bash
-jq -r "\${!#}" "$T/updated.json"
+printf '%s\n' "\$*" >> "$T/gh.args"
+[[ ! -e "$T/ghfail" ]] || exit 1
+case "\$*" in
+  *"/pulls?"*)
+    p=\$(sed -E 's/.*[?&]page=([0-9]+).*/\1/' <<< "\$*"); pp=\$(sed -E 's/.*[?&]per_page=([0-9]+).*/\1/' <<< "\$*")
+    [[ ! -e "$T/pullsfail.\$p" ]] || exit 1
+    jq --argjson p "\$p" --argjson pp "\$pp" '.[(\$p - 1) * \$pp : \$p * \$pp]' "$T/pulls.json" | jq -r "\${!#}" || exit 1
+    [[ ! -e "$T/pulls.swap" ]] || mv -f "$T/pulls.swap" "$T/pulls.json" ;;
+  *) jq -r "\${!#}" "$T/updated.json" ;;
+esac
 SH
 chmod +x "$T/bin/gh"
+iso() { date -u -d "@$1" +%Y-%m-%dT%H:%M:%SZ; }
+pulls_json() {  # "<number>:<epoch>"...: a pull request list, newest update first
+  local x; for x in "$@"; do printf '%s %s\n' "${x#*:}" "${x%%:*}"; done | sort -rn |
+    while read -r e n; do jq -nc --argjson n "$n" --arg u "$(iso "$e")" '{number: $n, updated_at: $u}'; done | jq -s .
+}
+noupd() { echo '{"total_count": 0, "incomplete_results": false, "items": []}' > "$T/updated.json"; echo '[]' > "$T/pulls.json"; }
+upd205() { jq -n '{total_count: 1, incomplete_results: false, items: [{number: 205, title: "[batch] x", user: {login: "bob"},
+  created_at: "2026-12-02T00:00:00Z", updated_at: "2026-12-07T00:00:01Z", body: ""}]}' > "$T/updated.json"; }
+noupd
 source "$here/tools/batch_lib.sh"
 _sob_clock_ok() { [[ ! -f $T/clockbad ]]; }
 now() { date +%s; }
@@ -92,8 +115,10 @@ grep -q "the heads shared at .*0 read again by name" "$T/m2.log" || fail "2: log
 git -C "$T/ws2" for-each-ref 'refs/oma/' | grep -q . && fail "2: a temporary ref left behind"
 [[ -e $T/m2.heads.all.shared || -e $T/m2.heads.all.again ]] && fail "2: temporary files left"
 
-# 3. #205 pushed again (proofs/d.lean added): unseen while not known as updated (the shared head, at most
-# BATCH_HEADS_SHARE_SECONDS old); with <queue>.updated listing it (the batches updated since the list), read again by name
+# 3. #205 pushed again (proofs/d.lean added): unseen while not known as updated (not in the pull requests' list as
+# updated since: the shared head, at most BATCH_HEADS_SHARE_SECONDS old); with <queue>.updated listing it (the batches
+# updated since the list), read again by name; 3b: in the REST list of pull requests updated since the shared heads (no
+# <queue>.updated, the search index not caught up): read again
 ( cd "$T/src"; git checkout -q p205; echo y > proofs/d.lean; git add -A; git commit -qm more; git checkout -q main )
 git -C "$T/origin.git" fetch -q "$T/src" "+p205:refs/pull/205/head"
 map "$T/ws2" "$T/m3a" || fail "3a: map failed"
@@ -106,6 +131,17 @@ grep -q "1 read again by name" "$T/m3.log" || fail "3: log: $(cat "$T/m3.log")"
 [[ $(awk -F'\t' '$2 == "refs/pull/205/head" { print $1 }' "$T/m3.heads") == $(git -C "$T/origin.git" rev-parse refs/pull/205/head) ]] ||
   fail "3: #205's head is not the one on origin"
 rm -f "$T/q.updated"
+# 3b. no <queue>.updated (a list listed here, or one whose reconcile failed), the search index behind (no answer): the
+# REST list of pull requests has #205 updated since the shared heads (#101 before them: where the paging stops)
+rm -f "$T/gh.args"; noupd; pulls_json "205:$(now)" "101:$(( at1 - 1000 ))" "300:$(( at1 - 2000 ))" > "$T/pulls.json"
+map "$T/ws2" "$T/m3b" || fail "3b: map failed: $(cat "$T/m3b.log")"
+[[ $(full) == 1 ]] || fail "3b: listed ($(full))"
+[[ $(files "$T/m3b") == "proofs/a.lean	101 proofs/b.lean	205 proofs/d.lean	205 " ]] || fail "3b: map: $(files "$T/m3b")"
+grep -q "1 read again by name" "$T/m3b.log" || fail "3b: log: $(cat "$T/m3b.log")"
+grep -q 'search/issues' "$T/gh.args" && fail "3b: the search used"
+[[ $(grep -c 'repos/o/r/pulls?state=all&sort=updated&direction=desc&per_page=100&page=1 ' "$T/gh.args") == 1 ]] ||
+  fail "3b: pull request pages: $(cat "$T/gh.args")"
+noupd
 
 # 4. a batch new since (#300, not in the shared heads): its head read by name, no full listing
 printf '101 alice 2026-12-01T00:00:00Z\n205 bob 2026-12-02T00:00:00Z\n300 carol 2026-12-03T00:00:00Z\n' > "$T/q4"
@@ -175,6 +211,7 @@ jq -n '{total_count: 1, incomplete_results: false, items: [{number: 205, title: 
 cp "$T/q" "$T/q12"; printf '101\tproofs/a.lean\n' > "$T/q12.paths"
 WS=$T/ws2 _sob_reconcile "$T/q12" "$(now)" 2>/dev/null || fail "12: reconcile failed"
 [[ $(cat "$T/q12.updated" 2>/dev/null) == 205 ]] || fail "12: updated: $(cat "$T/q12.updated" 2>/dev/null)"
+noupd
 
 # 13. pruning (the lister, _sob_prune): heads tags over BATCH_LIST_SHARE_KEEP old deleted, the newest kept
 a13=$(( $(now) - 15000 )); clear_tags; put_heads "$(( a13 - 5000 ))"; put_heads "$a13"
@@ -254,6 +291,48 @@ for v in unset true; do
   b0=$(byname); r=$(WS=$T/ws2 open_blocker_first "$T/m15" proofs/b.lean 205 2>/dev/null); rc=$?
   [[ $rc == 0 && $r == 205 && $(byname) == "$b0" ]] || fail "15 ($v): rc $rc '$r'"
 done
+
+# 16. the list of the pull requests updated since the shared heads fails (or cannot run: no REPO): the young shared heads are
+# not taken, listed here (one full listing), the map whole; not shared again (young heads seen)
+clear_tags; put_heads "$(now)"; touch "$T/ghfail"; f0=$(full)
+map "$T/ws2" "$T/m16" || fail "16: map failed: $(cat "$T/m16.log")"; rm -f "$T/ghfail"
+[[ $(full) == $(( f0 + 1 )) ]] || fail "16: $(( $(full) - f0 )) full listings, want 1"
+grep -q "updated since the shared heads heads/[0-9]* could not be read: listed here" "$T/m16.log" || fail "16: log: $(cat "$T/m16.log")"
+[[ -e $T/m16.tagged ]] && fail "16: heads from the tag"
+grep -q $'^proofs/x.lean\t205\t' "$T/m16" || fail "16: map: $(files "$T/m16")"
+[[ $(tags | wc -l) == 1 ]] || fail "16: shared again: $(tags | tr '\n' ' ')"
+f0=$(full); REPO="" map "$T/ws2" "$T/m16b" || fail "16b: map failed"
+[[ $(full) == $(( f0 + 1 )) ]] && grep -q "updated since the shared heads heads/[0-9]* could not be read" "$T/m16b.log" || fail "16b: no REPO: $(cat "$T/m16b.log")"
+f0=$(full); noupd; map "$T/ws2" "$T/m16c" || fail "16c: map failed"
+[[ $(full) == "$f0" ]] && grep -q "0 read again by name" "$T/m16c.log" || fail "16c: the search back: $(cat "$T/m16c.log")"
+
+# 17. _open_heads_updated's paging (2 a page): back to the heads' time - 120 s and no further; a page that fails, too many
+# pages, or the first page read again not reaching back past the newest update first seen: 1 (listed here)
+ohu() { BATCH_HEADS_SHARE_PER_PAGE=${PP:-2} BATCH_LIST_GAP=0 BATCH_LIST_SHARE_SYNC_RETRY=0 _open_heads_updated "$@" 2>/dev/null | sort -n | tr '\n' ' '; }
+pages() { grep -c '/pulls?' "$T/gh.args" 2>/dev/null; }
+a17=$(( $(now) - 300 ))
+pulls_json "1:$(now)" "2:$(( a17 + 10 ))" "3:$(( a17 - 100 ))" "4:$(( a17 - 121 ))" "5:$(( a17 - 500 ))" "6:$(( a17 - 900 ))" > "$T/pulls.json"
+rm -f "$T/gh.args"; r=$(ohu "$a17"); [[ $r == "1 2 3 " ]] || fail "17: updated: '$r'"
+[[ $(pages) == 3 ]] || fail "17: $(pages) pages read, want 3 (two, then the first again)"
+grep -q 'page=3' "$T/gh.args" && fail "17: read past the heads' time"
+rm -f "$T/gh.args"; r=$(PP=100 ohu "$a17"); [[ $r == "1 2 3 " && $(pages) == 1 ]] || fail "17: one page: '$r', $(pages) pages"
+BATCH_HEADS_SHARE_PAGES=1 BATCH_HEADS_SHARE_PER_PAGE=2 BATCH_LIST_GAP=0 _open_heads_updated "$a17" > /dev/null 2>&1 &&
+  fail "17: past BATCH_HEADS_SHARE_PAGES"
+touch "$T/pullsfail.2"; BATCH_HEADS_SHARE_PER_PAGE=2 BATCH_LIST_GAP=0 BATCH_LIST_SHARE_SYNC_RETRY=0 _open_heads_updated "$a17" > /dev/null 2>&1 &&
+  fail "17: a page that fails"; rm -f "$T/pullsfail.2"
+echo '[{"number": 1, "updated_at": "soon"}]' > "$T/pulls.json"
+BATCH_LIST_SHARE_SYNC_RETRY=0 _open_heads_updated "$a17" > /dev/null 2>&1 && fail "17: a malformed page"
+noupd; r=$(ohu "$a17"); [[ -z $r ]] && BATCH_HEADS_SHARE_PER_PAGE=2 _open_heads_updated "$a17" > /dev/null 2>&1 || fail "17: none updated"
+# 17b. #7 updated while the pages are read (to the front after page 1: page 2 then starts one later and skips it): found
+# by the first page read again; three updated meanwhile (the first page no longer reaches back): 1
+t=$(now); PP3() { BATCH_HEADS_SHARE_PER_PAGE=3 BATCH_LIST_GAP=0 BATCH_LIST_SHARE_SYNC_RETRY=0 _open_heads_updated "$@" 2>/dev/null; }
+pulls_json "1:$t" "2:$(( t - 5 ))" "3:$(( t - 8 ))" "7:$(( t - 10 ))" "8:$(( t - 12 ))" "9:$(( a17 - 900 ))" > "$T/pulls.json"
+pulls_json "7:$(( t + 1 ))" "1:$t" "2:$(( t - 5 ))" "3:$(( t - 8 ))" "8:$(( t - 12 ))" "9:$(( a17 - 900 ))" > "$T/pulls.swap"
+r=$(PP3 "$a17" | sort -n | tr '\n' ' '); [[ $r == "1 2 3 7 8 " ]] || fail "17b: updated meanwhile: '$r'"
+pulls_json "1:$t" "2:$(( t - 5 ))" "3:$(( t - 8 ))" "7:$(( t - 10 ))" "8:$(( t - 12 ))" "9:$(( a17 - 900 ))" > "$T/pulls.json"
+pulls_json "10:$(( t + 3 ))" "11:$(( t + 2 ))" "7:$(( t + 1 ))" "1:$t" "2:$(( t - 5 ))" "3:$(( t - 8 ))" "8:$(( t - 12 ))" "9:$(( a17 - 900 ))" > "$T/pulls.swap"
+PP3 "$a17" > /dev/null && fail "17b: the first page read again does not reach back"
+noupd; rm -f "$T/pulls.swap"
 
 if (( FAILS )); then echo "$FAILS failures"; exit 1; fi
 echo "ok: shared open-batch heads"
