@@ -26,7 +26,7 @@ on:
       dry_run: { description: "Check and report in the job log only (no merge, credit or comment)", type: boolean, default: false }
       credit_only: { description: "Send the credit of a batch already merged again (e.g. once the site lists statements it added); without a pull request, the held credit that became due", type: boolean, default: false }
       site_release: { description: "Receipt number of a site submission quarantined for lapsed claims: release it to the queue (docs/site-submissions.md); nothing else runs", required: false }
-      lane: { description: "A site lane alone (site-0 or site-1, tools/site_lane.sh) in its own concurrency group; started by the loop's shard 0 and by the lane's previous run. gate: the site gate's workers (site-gate.yml)", required: false }
+      lane: { description: "A site lane alone (site-0 to site-5, tools/site_lane.sh) in its own concurrency group; started by the loop's shard 0 and by the lane's previous run. gate: the site gate's workers (site-gate.yml)", required: false }
       empties: { description: "A site lane's run under the site lane split: how many of the lane's runs in a row before it found nothing for the checking server (set by the lane's previous run; from 3 the lane's next run starts after a pause, and at SITE_LANE_MAX_EMPTIES (8) the lane stops starting itself)", required: false }
 permissions:
   contents: write        # one push to main per batch
@@ -34,7 +34,7 @@ permissions:
   issues: write          # the report comment
   actions: write         # the loop starts its next run itself (schedules barely fire on this repository)
   id-token: write        # credit: proves to the site that it comes from this workflow on main (lib/ghoidc.ts)
-# One group for the loop and a maintainer's runs; one for each site lane (batch-pr-site-0, batch-pr-site-1). The lanes
+# One group for the loop and a maintainer's runs; one for each site lane (batch-pr-site-0 to batch-pr-site-5). The lanes
 # used to be jobs of the loop's run, and a run ends with its slowest job: the next loop waited for the lanes, the lanes
 # for the slowest shard (4-5 Dec: runs waited a median 54 minutes for the previous one, the lanes idle 10% of the time).
 # The lanes stay in this workflow: the site takes the queue's OIDC token from batch-pr.yml on main only (lib/ghoidc.ts,
@@ -84,7 +84,11 @@ jobs:
       # blocked receipts are the queue's oldest, so at 2 hours they came back faster than the claims could take them and
       # filled every claim (4 Dec: about a third of the queue, most claims landing 1-2 files)
       SITE_ORDER_RETRY_SECONDS: "21600"
-      SITE_LANES: "site-0 site-1"   # the lanes the loop's shard 0 starts, and the only values of the input lane
+      # the only values of the input lane; the loop's shard 0 starts the first SITE_LANE_COUNT of them (the repository
+      # variable, default 2: site-0 and site-1, as before; 1 to 6). Throughput step 2: the owner sets it to 6 for a
+      # measured window (each lane holds a hosted runner for its 200 minutes: site-gate.yml's runner reserve counts them);
+      # rollback: the variable back to 2 (a lane past it is not started again when its run ends), or revert the commit
+      SITE_LANES: "site-0 site-1 site-2 site-3 site-4 site-5"
       # Landings (every job here: the loop's [batch] groups and the site lanes' [site] claims) keep the shared push gap
       # alone (BATCH_PUSH_GAP, 150 s), not the 480 s starved gap while the merger's newest group on main is over
       # BATCH_MERGER_YIELD (600 s) old (tools/batch_lib.sh gap_wait_for). Throughput step 1 (18 Dec, owner and Julian:
@@ -169,13 +173,17 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GATE_WORKERS: ${{ vars.SITE_GATE_WORKERS || '0' }}
+          LANE_COUNT: ${{ vars.SITE_LANE_COUNT || '2' }}
         run: |
           if ! runs=$(timeout 30 gh run list -R "${{ github.repository }}" -w batch-pr.yml -L 50 --json displayTitle,status --jq \
             '.[] | select(.status != "completed") | .displayTitle'); then
             echo "could not list the runs of batch-pr: the site lanes are left to the next loop run" >&2; exit 0
           fi
           gate=""; [[ ${GATE_WORKERS:-0} =~ ^0*[1-9][0-9]{0,5}$ ]] && gate=gate
-          for lane in $SITE_LANES $gate; do
+          # (the first SITE_LANE_COUNT lanes: the variable, default 2, clamped to 1..6; not a number: 2)
+          nl=2; [[ ${LANE_COUNT:-} =~ ^[0-9]{1,3}$ ]] && nl=$(( 10#$LANE_COUNT )); (( nl >= 1 )) || nl=1; (( nl <= 6 )) || nl=6
+          lanes=""; for l in $SITE_LANES; do [[ $l =~ ^site-([0-9])$ ]] && (( ${BASH_REMATCH[1]} < nl )) && lanes="$lanes $l"; done
+          for lane in $lanes $gate; do
             if grep -qxF "batch-pr site lane $lane" <<< "$runs"; then echo "$lane: a run is queued or running"; continue; fi
             for t in 1 2; do
               if timeout 30 gh workflow run batch-pr.yml -R "${{ github.repository }}" --ref main -f lane="$lane"; then
@@ -219,7 +227,8 @@ jobs:
       # and cloned main's whole history together, 8 clones at once; site-0's took 15.5 minutes, the previous loop's shard
       # 4 died on a clone refused with 429, and GitHub refused the merger's reads meanwhile). Each job of the loop waits
       # its turn before its first read of GitHub here (the pinned formal-conjectures, the clone, then the open batches'
-      # list and heads): shard s waits s steps (shard 0 none), site-0 2.5 and site-1 5.5 (the lanes start a few seconds
+      # list and heads): shard s waits s steps (shard 0 none), site-0 2.5 and site-1 5.5, site-2 0.5, site-3 1.5, site-4
+      # 3.5 and site-5 4.5, between the shards' turns (the lanes start a few seconds
       # after shard 0 has dispatched them). A step is the repository variable BATCH_STAGGER_SECONDS (60, at most 120; 0:
       # no wait, as before). A shard's loop is shortened by its wait (BATCH_LOOP_MINUTES, below), so the run still ends
       # when it did and the next loop does not start later. A maintainer's run (pr, dry_run, credit_only, site_release)
@@ -237,6 +246,10 @@ jobs:
             [0-9]) d=$(( SHARD * STEP )) ;;
             site-0) d=$(( STEP * 5 / 2 )) ;;
             site-1) d=$(( STEP * 11 / 2 )) ;;
+            site-2) d=$(( STEP / 2 )) ;;
+            site-3) d=$(( STEP * 3 / 2 )) ;;
+            site-4) d=$(( STEP * 7 / 2 )) ;;
+            site-5) d=$(( STEP * 9 / 2 )) ;;
             *) d=0 ;;
           esac
           echo "LOOP_START_DELAY=$d" >> "$GITHUB_ENV"
@@ -446,10 +459,14 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           LANE: ${{ matrix.shard }}
+          LANE_COUNT: ${{ vars.SITE_LANE_COUNT || '2' }}
         run: |
           why=$(cat "$RUNNER_TEMP/lane-end" 2>/dev/null) || why=""   # none: the lane did not stop by itself
           if [[ $why != time ]]; then echo "the lane stopped (${why:-no reason written}): its next run is left to the loop"; exit 0; fi
           [[ $LANE =~ ^site-[0-9]+$ ]] || { echo "::error title=batch-pr::lane $LANE"; exit 1; }
+          # (a lane past SITE_LANE_COUNT, the variable lowered while it ran, is not started again: Start the site lanes)
+          nl=2; [[ ${LANE_COUNT:-} =~ ^[0-9]{1,3}$ ]] && nl=$(( 10#$LANE_COUNT )); (( nl >= 1 )) || nl=1; (( nl <= 6 )) || nl=6
+          if (( 10#${LANE#site-} >= nl )); then echo "the lane $LANE is past SITE_LANE_COUNT ($nl): not started again"; exit 0; fi
           js=$(cat "$RUNNER_TEMP/job-start" 2>/dev/null) && [[ $js =~ ^[0-9]+$ ]] || js=$(( $(date +%s) - 280 * 60 ))
           deadline=$(( js + 293 * 60 )); t=0
           while :; do
@@ -605,7 +622,7 @@ jobs:
       landed: ${{ steps.claim.outputs.landed }}
       correlation: ${{ steps.claim.outputs.correlation }}
     env:
-      SITE_LANES: "site-0 site-1"
+      SITE_LANES: "site-0 site-1 site-2 site-3 site-4 site-5"   # (as the batch job's)
       SITE_ORDER_RETRY_SECONDS: "21600"
       BATCH_MAP_KEEP: /mnt/oma/open-map
     steps:
@@ -909,8 +926,12 @@ jobs:
           EMPTIES: ${{ inputs.empties }}
           MAX_EMPTIES: ${{ vars.SITE_LANE_MAX_EMPTIES || '8' }}
           PAUSE: ${{ vars.SITE_LANE_EMPTY_PAUSE || '600' }}
+          LANE_COUNT: ${{ vars.SITE_LANE_COUNT || '2' }}
         run: |
           [[ $LANE =~ ^site-[0-9]+$ ]] || { echo "::error title=batch-pr::lane $LANE"; exit 1; }
+          # (a lane past SITE_LANE_COUNT is not started again, as the hosted lane's restart)
+          nl=2; [[ ${LANE_COUNT:-} =~ ^[0-9]{1,3}$ ]] && nl=$(( 10#$LANE_COUNT )); (( nl >= 1 )) || nl=1; (( nl <= 6 )) || nl=6
+          if (( 10#${LANE#site-} >= nl )); then echo "the lane $LANE is past SITE_LANE_COUNT ($nl): not started again"; exit 0; fi
           n=0; [[ $EMPTIES =~ ^[0-9]{1,3}$ ]] && n=$(( 10#$EMPTIES ))
           if [[ -n $EMPTY ]]; then n=$(( n + 1 )); else n=0; fi
           # (SITE_LANE_MAX_EMPTIES, the variable, default 8 (was 3; 0: never stops): after that many empty runs in a row
