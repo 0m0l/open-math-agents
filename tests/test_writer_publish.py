@@ -1900,6 +1900,144 @@ class SolePublisherTest(PublisherTest):
         self.assertIn('backlog pass skipped', result.stdout)
         self.assertFalse((self.root / 'gh-called').exists())
 
+    # --- fetch timeouts degrade the pass instead of ending it (sole publisher) ---------------------------------------
+
+    def cold_publisher(self):
+        """A sole publisher on a fresh shallow clone of main (no PR heads, no owner commit), its rows offered."""
+        private, order, deadline = self.setup_handoff()
+        cold = self.root / 'cold/base'   # (named base: group_commits.py works in <parent>/base, as on a runner)
+        writer.git(self.root, 'clone', '-q', '--depth=1', '--single-branch', self.remote.as_uri(), cold)
+        self.use(deadline)
+        self.fake.admission(deadline)
+        for row in self.rows:
+            self.assertEqual(self.offer(row, row['pr']), 'acknowledged')
+        publisher = self.sole(cold, order, deadline)
+        publisher.owner = self.tips[writer.OWNER]
+        publisher.tips = dict(self.tips)
+        return publisher, cold
+
+    def slow_refs(self, *slow, lock=None):
+        """fetch_refs that times out (as fetch_refs reports `timeout` exit 124) for any request naming one of `slow`."""
+        real, calls = writer.fetch_refs, []
+
+        def fetch(repo, refs, **options):
+            calls.append(list(refs))
+            if any(ref in slow for ref in refs):
+                if lock is not None:
+                    lock.touch()
+                raise subprocess.TimeoutExpired(['git', 'fetch', *refs], options.get('timeout', 35))
+            return real(repo, refs, **options)
+        return fetch, calls
+
+    def test_fetch_timeout_returns_only_its_rows_and_the_pass_goes_on(self):
+        publisher, cold = self.cold_publisher()
+        fetch, calls = self.slow_refs('refs/pull/1/head')
+        with (patch.object(writer, 'import_review_objects', return_value=set()),
+              patch.object(writer, 'FETCH_CHUNK', 1), patch.object(writer, 'fetch_refs', fetch),
+              patch('sys.stdout', new_callable=__import__('io').StringIO) as out):
+            ready = publisher.prepare(60)
+        self.assertEqual([row['id'] for row in ready], [2, 3])
+        self.assertEqual(self.fake.rows[1]['disposition'], 'retry')  # Back to review, as after a plain failure.
+        self.assertEqual([self.fake.rows[n]['disposition'] for n in (2, 3)], [None, None])
+        # The tips went with the first chunk; when it timed out they were fetched alone, then the other chunks.
+        self.assertEqual(calls, [[writer.OWNER, 'refs/pull/1/head'], [writer.OWNER], ['refs/pull/2/head'],
+                                 ['refs/pull/3/head']])
+        self.assertIn('fetch timed out for 1 refs: 1 of 3 rows returned to review, 2 go on', out.getvalue())
+        self.assertEqual((publisher.fetch_timeouts, publisher.fetch_refs_skipped, publisher.fetch_rows_returned),
+                         (1, 1, 1))
+        # The rows that went on land on the next turn.
+        publisher.turn(60, 0, 150)
+        self.assertEqual(sorted(dict(self.fake.credits)), [2, 3])
+
+    def test_fetch_timeouts_in_a_row_stop_the_fetches_but_not_the_publisher(self):
+        publisher, cold = self.cold_publisher()
+        fetch, calls = self.slow_refs(*(f'refs/pull/{n}/head' for n in (1, 2, 3)))
+        with (patch.object(writer, 'import_review_objects', return_value=set()),
+              patch.object(writer, 'FETCH_CHUNK', 1), patch.object(writer, 'fetch_refs', fetch)):
+            self.assertEqual(publisher.prepare(60), [])
+        # Two chunks timed out one after the other: the third ref was not tried, every row is back in review.
+        self.assertEqual(calls, [[writer.OWNER, 'refs/pull/1/head'], [writer.OWNER], ['refs/pull/2/head']])
+        self.assertEqual([self.fake.rows[n]['disposition'] for n in (1, 2, 3)], ['retry'] * 3)
+        self.assertEqual(publisher.fetch_refs_skipped, 3)
+
+    def test_fetch_timeout_with_a_stranded_shallow_lock_still_ends_the_pass(self):
+        publisher, cold = self.cold_publisher()
+        fetch, _ = self.slow_refs('refs/pull/2/head', lock=cold / '.git/shallow.lock')
+        with (patch.object(writer, 'import_review_objects', return_value=set()),
+              patch.object(writer, 'FETCH_CHUNK', 1), patch.object(writer, 'fetch_refs', fetch)):
+            with self.assertRaises(subprocess.TimeoutExpired):
+                publisher.prepare(60)
+        self.assertEqual(writer.stale_checkout_lock(cold), 'shallow.lock')  # run() then restarts the publisher.
+        self.assertEqual([self.fake.rows[n]['disposition'] for n in (1, 2, 3)], [None] * 3)
+
+    def test_fetch_in_chunks_keeps_one_fetch_when_the_refs_fit_and_raises_for_the_tips(self):
+        repo = self.root / 'cold'
+        repo.mkdir()
+        with patch.object(writer, 'fetch_inputs') as inputs, patch.object(writer, 'fetch_refs') as refs:
+            self.assertEqual(writer.fetch_in_chunks(repo, [writer.MAIN], {'b', 'a'}, 16, wide=True), [])
+            inputs.assert_called_once_with(repo, [writer.MAIN], {'a', 'b'}, True)  # As fetch_inputs alone did.
+            refs.assert_not_called()
+            inputs.reset_mock()
+            self.assertEqual(writer.fetch_in_chunks(repo, [], set(), 16), [])
+            inputs.assert_called_once_with(repo, [], set(), False)
+        timeout = subprocess.TimeoutExpired('git fetch', 35)
+        with patch.object(writer, 'fetch_inputs', side_effect=timeout), \
+                patch.object(writer, 'fetch_refs', side_effect=timeout):
+            with self.assertRaises(subprocess.TimeoutExpired):  # Without main's objects nothing can be prepared.
+                writer.fetch_in_chunks(repo, [writer.MAIN], {'a'}, 16)
+            with self.assertRaises(subprocess.TimeoutExpired):
+                writer.fetch_in_chunks(repo, [writer.MAIN], set(), 16)
+            self.assertEqual(writer.fetch_in_chunks(repo, [], {'a', 'b', 'c'}, 1), ['a', 'b', 'c'])
+
+    def test_publisher_prepare_reuses_review_checkout_objects(self):
+        publisher, cold = self.cold_publisher()
+        publisher.tips[writer.OWNER] = None   # (the owner commit is not in the cold clone: only it would be fetched)
+        with patch.object(writer, 'fetch_refs', side_effect=AssertionError('unexpected network')), \
+                patch.object(writer, 'import_review_objects', wraps=writer.import_review_objects) as imported:
+            self.assertEqual([row['id'] for row in publisher.prepare(60)], [1, 2, 3])
+        self.assertEqual(imported.call_args.args[1], self.root)
+        self.assertFalse((cold / '.git/objects/info/alternates').exists())
+        for row in self.rows:
+            self.assertEqual(writer.git(cold, '--no-lazy-fetch', 'rev-parse', f"{row['head']}:{row['path']}"),
+                             row['blob'])
+
+    def test_lane_fetch_timeouts_leave_rows_missing_instead_of_raising(self):
+        rows = [dict(id=n, landing=dict(objects_ref=f'refs/tags/staging/{n}')) for n in range(120)]
+        timeout = subprocess.TimeoutExpired('git fetch', 35)
+        with (patch.object(writer, 'site_blobs_from_store'),
+              patch.object(writer, 'lane_objects_missing', return_value=True),
+              patch.object(writer, 'fetch_refs', side_effect=timeout) as fetch):
+            self.assertEqual(writer.fetch_lane_objects(self.repo, rows), rows)
+        self.assertEqual(fetch.call_count, 2)   # Two 50-ref chunks timed out in a row: the third was not tried.
+        (self.repo / '.git/shallow.lock').touch()
+        with (patch.object(writer, 'site_blobs_from_store'),
+              patch.object(writer, 'lane_objects_missing', return_value=True),
+              patch.object(writer, 'fetch_refs', side_effect=timeout)):
+            with self.assertRaises(subprocess.TimeoutExpired):
+                writer.fetch_lane_objects(self.repo, rows)
+
+    def test_status_line_every_interval(self):
+        import io
+        publisher = writer.SolePublisher.__new__(writer.SolePublisher)
+        publisher.turns, publisher.pushes, publisher.inflight = 0, [], None
+        with patch('sys.stdout', new_callable=io.StringIO) as out:
+            publisher.status_line(now=1000)
+            publisher.status_line(now=1050)
+            publisher.deferred_pass('timeout: fetch after 35s')
+            publisher.last_deferral_at = 1100
+            publisher.status_line(now=1120)
+            publisher.turns, publisher.pushes, publisher.last_push_at = 1, [(4, 12.0)], 1130
+            publisher.fetch_timeouts, publisher.fetch_refs_skipped, publisher.fetch_rows_returned = 2, 9, 5
+            publisher.status_line(now=1200)
+            publisher.status_line(now=1250)
+        lines = out.getvalue().splitlines()
+        self.assertEqual(len(lines), 2, lines)
+        self.assertTrue(all(' sole publisher: status: ' in line for line in lines))
+        self.assertIn('up 120s, passes 2, turns 0, merged 0, last push never, deferred 1 '
+                      '(last: timeout: fetch after 35s, 20s ago), fetch timeouts 0', lines[0])
+        self.assertIn('passes 4, turns 1, merged 4, last push 120s ago', lines[1])
+        self.assertIn('fetch timeouts 2 (refs not fetched 9, rows returned 5), staged no', lines[1])
+
 
 # The legacy tests run once, in PublisherTest.
 for _name in [name for name in vars(PublisherTest) if name.startswith('test_')]:
