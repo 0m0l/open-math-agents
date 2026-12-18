@@ -35,7 +35,8 @@ on:
 jobs:
   plan:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    # (20, not 5: on a day GitHub throttles, the sparse checkout of main alone has taken over 5 minutes)
+    timeout-minutes: 20
     permissions:
       contents: read
     outputs:
@@ -73,7 +74,7 @@ jobs:
               OMA_WRITER_PG_CA_FILE=$(mktemp "${RUNNER_TEMP:-/tmp}/oma-writer-ca.XXXXXXXX"); printf '%s\n' "$OMA_WRITER_PG_CA_PEM" > "$OMA_WRITER_PG_CA_FILE"
               export OMA_WRITER_PG_CA_FILE
             fi
-            env -u OMA_WRITER_PG_CA_PEM python3 -I tools/writer_admission.py admission 2>/dev/null | tail -1
+            timeout 120 env -u OMA_WRITER_PG_CA_PEM python3 -I tools/writer_admission.py admission 2>/dev/null | tail -1
           }
           n=0; [[ $WORKERS =~ ^[0-9]{1,6}$ ]] && n=$(( 10#$WORKERS ))
           # the runner cap (the header): at most SITE_GATE_MAX (20), and never more than the account's runners less the
