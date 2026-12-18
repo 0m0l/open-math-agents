@@ -537,6 +537,16 @@ class Witness:
             require(type(v) is list and len(v) == 2, 'bad control pin')
             hx(v[0], 40), hx(v[1])
         self.control_pins = pins
+        # DESIGN.md H3 / §8 item 4: the sha256 of every statement olean a case may import (lint's `imports`: a merged
+        # statement prebuilt from main, a FormalConjectures problem module, Mathlib), built once by the trusted
+        # campaign builder on GitHub (tools/hf/campaign.py) and pinned through the context hash. A statement olean
+        # with no pin, or another hash, never makes a positive row (`statement pin`).
+        oleans = context.get('oleans')
+        require(type(oleans) is dict and len(oleans) <= 256, 'context does not pin the statement oleans')
+        for module, digest in oleans.items():
+            require(type(module) is str and NAME.fullmatch(module) is not None, 'bad pinned module')
+            hx(digest)
+        self.olean_pins = dict(oleans)
         # DESIGN.md H6: the replay is always sandboxed, and its whole command line is built here, not configured
         require(type(replay) is dict and set(replay) <= REPLAY_CONFIG and {'python', 'toolchain', 'search_path'}
                 <= set(replay), 'replay config: only python, toolchain, search_path, timeout, nproc')
@@ -673,15 +683,17 @@ class Witness:
         record = [got[0], got[2]] if got else None
         if got is None:
             return record, 'statement olean'
+        # the trusted builder's hash (H3): the olean the replay imports must be the one built from main on GitHub
+        pinned = 'statement pin' if self.olean_pins.get(module) != got[2] else ''
         if module == 'Mathlib' or module.startswith('FormalConjectures.'):
-            return record, '' if not deps else 'statement deps'
+            return record, pinned if not deps else 'statement deps'
         # a merged reduction (a step's target) or several prerequisites: native only, as hf_gate.import_matches()
         try:
             single = len(files) == 2 and statement_module(files[1][0]) == module
         except WitnessError:
             single = False
         if single and deps == [[files[1][0], got[2]]]:
-            return record, ''
+            return record, pinned
         return record, 'statement deps'
 
     def _observe(self, path, obs, case=None, force_replay=False):

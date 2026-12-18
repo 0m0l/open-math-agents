@@ -12,6 +12,8 @@ Files:
   `--local DIR` for its Init-only cases with a local Lean v4.33.1.
 - `tools/hf/hf_review.py`: the reviewer (the second key), the pre-signature sample, the stock re-check and
   revocation.
+- `tools/hf/campaign.py` and `.github/workflows/hf-campaign.yml`: the trusted (GitHub) side of a campaign: case
+  selection, H3 olean pins, runtime pins, the HF job spec, launch, collect and publish (§13). Off by default.
 - `tests/test_hf_signer.py`: 30 tests with throwaway keys (class `MustFix`: one test or more per item of §10;
   class `MustFixR3`: one test or more per item of §11; class `ReplaySelftestCases`: the self-test's case list and
   verdict logic). They check that every packet the signer side produces
@@ -284,7 +286,10 @@ statement. The only other route is to exploit the olean loader of the replay pro
   (W2b keeps every kind where that matters native-only). And a merged statement's olean is tied to the prebuilt
   bytes measured at the witness's start, not to a hash the campaign pins: the fix is to pin the expected H3 olean
   hash of each `files[1:]` statement in `context` (built once from main by a trusted job) and make the witness
-  compare. Not done here.
+  compare. **Item 4 done (§13):** `context.oleans` = {module: sha256} is required; `campaign.py build` builds every
+  statement module the cases import (merged ones staged from main as the deps phase does, `FormalConjectures.*`
+  from the pinned checkout) on the GitHub runner and pins the olean Lean resolves for it; the witness never marks a
+  row positive whose `statement` olean differs from the pin (`statement pin`, review). Item 3 stays open.
 - **Proposal-based problems are never HF accepts.** `hf_gate.match()` refuses a root holding
   `content/proposals/`, and `policy()` only allows `reductions/`/`statements/` in `files[1:]`, while
   `proof_checkout.py --prerequisites` lists `content/proposals/<id>.json`: such a case falls back to the native check
@@ -430,3 +435,41 @@ check.sh and the replay accept it (guard ok, allowed axioms, the reduction's pre
 `review` (`statement deps`: native only), gate refused. Cases 3 (sorry) and 4 (shadow): rejected by check.sh, review,
 gate refused. Adversarial: a reviewer-signed accept of every row, and the positive with swapped bytes, both refused
 by the gate. The replay's search path lists the toolchain's lib/lean once and no missing directory.
+
+## 13. The campaign (trusted side): `tools/hf/campaign.py`, `.github/workflows/hf-campaign.yml`
+
+Off unless all of: repository variable `BATCH_HF_MODE == 'reuse'`, keys listed in `tools/hf_trusted_keys.json`
+(both roles), the workflow running on main of lefttosolve2/open-math-agents. Every 6 h (or by hand, `max_cases`):
+
+1. **build** (contents/pull-requests read; `GH_TOKEN` in the listing step only). The oldest open pull requests;
+   kept only what `hf_gate.match()` can accept: one added `proofs/` file, not draft/`[infra]`/`[batch]`, not a step
+   (`.R<n>.H<k>`), not a value problem (`data/placeholders.json`), not on main (`old`), no proposal, first import =
+   the problem's FormalConjectures module or one merged `statements/` module with `import Mathlib` only, body
+   readable and at most 1 MiB, path/head unique. At most 24 cases (policy allows 48). H3: every imported statement
+   module is built from main and the pinned formal-conjectures (warm Lean cache, `fail-on-cache-miss`) and its
+   olean sha256 goes to `context.oleans`; a case whose olean does not build is left out. Runtime pinned
+   (`campaign.runtime` = measure of: toolchain `lean`, the image's `python3` (by digest), `check.sh`,
+   `lts_sandbox.py`, `hf_replay.lean`, `hf_witness.py`, `lts_batch_check.py`, `campaign.py`; values: image digest,
+   main, fc, toolchain id, Mathlib rev, cache). `campaign.request` = sha of R3's normalized job spec
+   `{image (pinned by digest), command, flavor, secrets: sorted names}`. The command is a bootstrap that fetches the
+   code files at main's commit (= `context.base`, an argument of the command) and checks their sha256 before running
+   `campaign.py job`; its last argument is a random ticket. The HF job has no env variable.
+2. **stage** (contents write): `bundle.json` (campaign, context, runtime spec, case bodies) -> `hf-receipts`
+   `jobs/<ticket>.json` (write-once; `campaign.py push` refuses main). The job accepts that bundle only if its
+   campaign's `request` is the hash of the job's own command and `context.base` is the command's commit.
+3. **launch** (environment `hf-campaign`): checks the campaign again (`hf_gate.policy`, request hash, the secret
+   is the campaign's witness key), runs the HF job in `Left-To-Solve` (cpu-upgrade, 4 h timeout, bucket
+   `Left-To-Solve/lean-audit-staging` read-only, `LTS_WITNESS_KEY` passed as a job secret by name), waits. The job
+   holds no token; after the harness exits it prints `witness.wire` and `records.jsonl` as framed log lines.
+4. **collect** (a separate step, `HF_TOKEN` only, no key): reads the log, checks the witness signature, request,
+   challenge, measurements and every record; uploads the artifact `hf-witness` (campaign.json, context.json,
+   witness.wire, records.jsonl, job_id, job.json (R3), hold.txt), the reviewer's input (claude/hf-reviewer-r1).
+5. **publish** (contents write): `witness/<pin>/` on `hf-receipts`. The reviewer (D1, not automated here) then
+   writes `campaigns/<pin>.json`; `BATCH_HF_CAMPAIGN_SHA256`/`BATCH_HF_HOLD` point batch-check.yml at it.
+
+To turn on: list the keys; repository variable `BATCH_HF_MODE=reuse`; environment `hf-campaign` (main only, required
+reviewers advised) with secrets `HF_CAMPAIGN_TOKEN` (fine-grained HF token: Jobs in `Left-To-Solve`, read the
+bucket) and `LTS_WITNESS_KEY`; optional variables `HF_CAMPAIGN_IMAGE`, `HF_CAMPAIGN_MAX_CASES`,
+`HF_WITNESS_PUBLIC_KEY`, `HF_REVIEWER_PUBLIC_KEY`. Risk: a statement olean built on GitHub may differ byte for byte
+from the HF build (not yet measured); a mismatch is a `statement pin` review row, never a positive. Tests:
+`tests/test_hf_campaign.py`.

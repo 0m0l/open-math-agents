@@ -340,6 +340,7 @@ class Contract(S['Fixture']):
         self.replay['search_path'] = [str(dp / '.lake/build/lib/lean')]
         self.cases['44'] = dict(self.cases['44'], files=self.cases['44']['files'] + [['statements/s.lean', blob(stmt),
                                                                                       sha(stmt)]])
+        self.context['oleans']['OMAStatements.S_s'] = sha(b'olean s')  # H3: pinned by the campaign builder
         self.recampaign()
         w = self.witness()
         pos, neg = W['CONTROL']
