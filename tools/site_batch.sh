@@ -1504,7 +1504,10 @@ results() {  # the report: landed / defer / rejected / fault for every file (not
 report() {
   local ans r s k
   r=$(results); [[ $r != "[]" ]] || return 0   # (remote: every file reported in a wave already)
-  ans=$(QA_UNTIL=$(hold_until) queue_api "$(jq -nc --arg c "$CLAIM" --argjson r "$r" '{action: "report", claim: $c, results: $r}')") ||
+  # (held through an outage while the lease holds (hold_until), except after the landing's bound (stop=landwait): that
+  # bound ends the run's wait, so its report gets the 3 tries only)
+  local qa; qa=$(hold_until); [[ ${stop:-} == landwait ]] && qa=0
+  ans=$(QA_UNTIL=$qa queue_api "$(jq -nc --arg c "$CLAIM" --argjson r "$r" '{action: "report", claim: $c, results: $r}')") ||
     die "could not report the outcomes (the claim returns to the queue in an hour; landed files are recognised on main by their Receipt line)"
   REPORT_SENT=1
   # (the files the site acknowledged (ok: true), by receipt: only those are taken as reported (the outbox below); any
