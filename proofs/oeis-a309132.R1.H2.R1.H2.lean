@@ -1,123 +1,102 @@
 import OMAReductions.R_oeis_a309132_R1_H2_R1
 import Mathlib
 
--- Step oeis-a309132.R1.H2.R1.H2
-
 /-!
-A prime p dividing the denominator of B(2k), k > 0: the denominator is p * b with p not dividing b, and
-p divides numerator + b (that is, p * B(2k) is -1 modulo p).
+Step oeis-a309132.R1.H2.R1.H2: removing a prime from an even Bernoulli denominator.
 
-Mathlib has the von Staudt-Clausen theorem (Bernoulli.vonStaudt_clausen): B(2k) plus the sum of 1/q over
-the primes q with (q - 1) | 2k is an integer N. As in step H1, p is one of the q. With Q the product of the
-other q, B(2k) * p * Q = M is an integer and M + Q is a multiple of p. Then num * Q = M * b, and since p does
-not divide Q and the fraction is reduced, p does not divide b and p divides num + b (core).
+By von Staudt–Clausen (`Bernoulli.vonStaudt_clausen`), `B_{2k} = N - ∑_{q ∈ Q} 1/q` with `N ∈ ℤ` and `Q`
+the primes `q < 2k + 2` with `(q - 1) ∣ 2k`. With `P = ∏_{q ∈ Q} q` this is `B_{2k} = M / P` for
+`M = N P - ∑_{q ∈ Q} P/q`. Each `q ∈ Q` divides every term of `M` except `P/q`, which is a product of
+the other primes, so `q ∤ M`; hence `gcd(M, P) = 1`, `den B_{2k} = P` and `num B_{2k} = M`. A prime
+`p ∣ den B_{2k}` lies in `Q`; take `b = P / p`. Then `p ∤ b`, and
+`num + b = N P - ∑_{q ∈ Q, q ≠ p} P/q` is divisible by `p`.
 -/
 
-open Finset
-
-namespace StaudtClausen
-
-/-- The primes of the von Staudt-Clausen sum. -/
-def P (k : ℕ) : Finset ℕ := (range (2 * k + 2)).filter (fun p => p.Prime ∧ (p - 1) ∣ 2 * k)
-
-theorem vsc (k : ℕ) : ∃ N : ℤ, bernoulli (2 * k) + ∑ q ∈ P k, (1 : ℚ) / q = N := by
-  obtain ⟨N, hN⟩ := Bernoulli.vonStaudt_clausen k
-  exact ⟨N, hN.symm⟩
-
-/-- A product of primes times the sum of their reciprocals is an integer. -/
-theorem prod_mul_sum (S : Finset ℕ) (hS : ∀ q ∈ S, q.Prime) :
-    ∃ Z : ℤ, ((∏ r ∈ S, r : ℕ) : ℚ) * ∑ q ∈ S, (1 : ℚ) / q = Z := by
-  refine ⟨∑ q ∈ S, ∏ r ∈ S.erase q, (r : ℤ), ?_⟩
-  push_cast
-  rw [Finset.mul_sum]
-  refine Finset.sum_congr rfl fun q hq => ?_
-  have hq0 : (q : ℚ) ≠ 0 := by exact_mod_cast (hS q hq).ne_zero
-  rw [← Finset.mul_prod_erase S (fun r => (r : ℚ)) hq]
-  field_simp
-
-/-- If `x * Q` is an integer then the denominator of `x` divides `Q`. -/
-theorem den_dvd (x : ℚ) (Q : ℕ) (W : ℤ) (h : x * Q = W) : x.den ∣ Q := by
-  have hx : (x.num : ℚ) = x * x.den := (Rat.mul_den_eq_num x).symm
-  have h1 : (x.num : ℚ) * Q = W * x.den := by rw [hx, ← h]; ring
-  have h2 : x.num * (Q : ℤ) = W * (x.den : ℤ) := by exact_mod_cast h1
-  have h3 : (x.den : ℤ) ∣ x.num * (Q : ℤ) := ⟨W, by rw [h2]; ring⟩
-  have h4 : x.den ∣ x.num.natAbs * Q := by
-    have := Int.natCast_dvd.mp h3
-    rwa [Int.natAbs_mul, Int.natAbs_natCast] at this
-  exact (Nat.Coprime.dvd_of_dvd_mul_left x.reduced.symm h4)
-
-theorem prime_dvd_prod (S : Finset ℕ) (hS : ∀ q ∈ S, q.Prime) (p : ℕ) (hp : p.Prime)
-    (h : p ∣ ∏ r ∈ S, r) : p ∈ S := by
-  obtain ⟨q, hq, hpq⟩ := (Prime.dvd_finsetProd_iff hp.prime _).mp h
-  rw [(Nat.prime_dvd_prime_iff_eq hp (hS q hq)).mp hpq]
-  exact hq
-
-theorem P_prime (k : ℕ) : ∀ q ∈ P k, q.Prime := fun _ hq => (Finset.mem_filter.mp hq).2.1
-
-theorem mem_P (k p : ℕ) (hp : p.Prime) (hd : p ∣ (bernoulli (2 * k)).den) : p ∈ P k := by
-  obtain ⟨N, hN⟩ := vsc k
-  obtain ⟨Z, hZ⟩ := prod_mul_sum (P k) (P_prime k)
-  have hB : bernoulli (2 * k) = N - ∑ q ∈ P k, (1 : ℚ) / q := by rw [← hN]; ring
-  have hW : bernoulli (2 * k) * ((∏ r ∈ P k, r : ℕ) : ℚ) = ((N * ((∏ r ∈ P k, r : ℕ) : ℤ) - Z : ℤ) : ℚ) := by
-    rw [hB, sub_mul, mul_comm (∑ q ∈ P k, (1 : ℚ) / q), hZ]
-    push_cast
-    ring
-  exact prime_dvd_prod (P k) (P_prime k) p hp (hd.trans (den_dvd _ _ _ hW))
-
-/-- The arithmetic core of the second step. -/
-theorem core (x : ℚ) (p Q : ℕ) (hp : p.Prime) (hcop : ¬ p ∣ Q) (M : ℤ)
-    (hM : x * p * Q = M) (hMQ : (p : ℤ) ∣ M + Q) (hpd : p ∣ x.den) :
-    ∃ b : ℕ, x.den = p * b ∧ ¬ p ∣ b ∧ (p : ℤ) ∣ x.num + (b : ℤ) := by
-  obtain ⟨b, hb⟩ := hpd
-  have hpZ : Prime (p : ℤ) := Nat.prime_iff_prime_int.mp hp
-  have hcopZ : ¬ (p : ℤ) ∣ (Q : ℤ) := fun h => hcop (Int.natCast_dvd_natCast.mp h)
-  have hx : (x.num : ℚ) = x * x.den := (Rat.mul_den_eq_num x).symm
-  have h1 : (x.num : ℚ) * (p * Q) = M * x.den := by rw [hx, ← hM]; ring
-  have h2 : x.num * ((p : ℤ) * Q) = M * (x.den : ℤ) := by exact_mod_cast h1
-  have h3 : x.num * (Q : ℤ) = M * (b : ℤ) := by
-    rw [hb] at h2
-    push_cast at h2
-    have hp0 : (p : ℤ) ≠ 0 := by exact_mod_cast hp.ne_zero
-    apply mul_left_cancel₀ hp0
-    linear_combination h2
-  refine ⟨b, hb, ?_, ?_⟩
-  · intro hpb
-    have h4 : (p : ℤ) ∣ x.num * (Q : ℤ) := by
-      rw [h3]; exact Dvd.dvd.mul_left (Int.natCast_dvd_natCast.mpr hpb) M
-    rcases hpZ.dvd_or_dvd h4 with h5 | h5
-    · have h6 : p ∣ x.num.natAbs := Int.natCast_dvd.mp h5
-      have h7 : p ∣ Nat.gcd x.num.natAbs x.den := Nat.dvd_gcd h6 ⟨b, hb⟩
-      rw [x.reduced.gcd_eq_one] at h7
-      exact hp.one_lt.ne' (Nat.dvd_one.mp h7)
-    · exact hcopZ h5
-  · have h4 : (p : ℤ) ∣ (Q : ℤ) * (x.num + (b : ℤ)) := by
-      have : (Q : ℤ) * (x.num + (b : ℤ)) = (M + Q) * b := by linear_combination h3
-      rw [this]; exact Dvd.dvd.mul_right hMQ _
-    rcases hpZ.dvd_or_dvd h4 with h5 | h5
-    · exact absurd h5 hcopZ
-    · exact h5
-
-end StaudtClausen
-
-open StaudtClausen in
 theorem OMA.solution : OMA.R_oeis_a309132_R1_H2_R1.H2 := by
-  intro k p _ hp hd
-  have hpP : p ∈ P k := mem_P k p hp hd
-  have hS : ∀ q ∈ (P k).erase p, q.Prime := fun q hq => P_prime k q (Finset.mem_of_mem_erase hq)
-  obtain ⟨N, hN⟩ := vsc k
-  obtain ⟨Z, hZ⟩ := prod_mul_sum ((P k).erase p) hS
-  have hp0 : (p : ℚ) ≠ 0 := by exact_mod_cast hp.ne_zero
-  have hcop : ¬ p ∣ ∏ r ∈ (P k).erase p, r := fun h =>
-    Finset.notMem_erase p (P k) (prime_dvd_prod _ hS p hp h)
-  rw [← Finset.add_sum_erase (P k) (fun q => (1 : ℚ) / q) hpP] at hN
-  have hB : bernoulli (2 * k) = N - 1 / p - ∑ q ∈ (P k).erase p, (1 : ℚ) / q := by rw [← hN]; ring
-  have hM : bernoulli (2 * k) * p * ((∏ r ∈ (P k).erase p, r : ℕ) : ℚ) =
-      ((N * p * ((∏ r ∈ (P k).erase p, r : ℕ) : ℤ) - ((∏ r ∈ (P k).erase p, r : ℕ) : ℤ) - p * Z : ℤ) : ℚ) := by
-    have e : bernoulli (2 * k) * p * ((∏ r ∈ (P k).erase p, r : ℕ) : ℚ) =
-        N * p * ((∏ r ∈ (P k).erase p, r : ℕ) : ℚ) - ((∏ r ∈ (P k).erase p, r : ℕ) : ℚ) -
-          p * (((∏ r ∈ (P k).erase p, r : ℕ) : ℚ) * ∑ q ∈ (P k).erase p, (1 : ℚ) / q) := by
-      rw [hB]; field_simp
-    rw [e, hZ]
-    push_cast
-    ring
-  exact core _ p _ hp hcop _ hM ⟨N * ((∏ r ∈ (P k).erase p, r : ℕ) : ℤ) - Z, by ring⟩ hd
+  intro k p _ hp hpd
+  obtain ⟨N, hN⟩ := Bernoulli.vonStaudt_clausen k
+  set Q := (Finset.range (2 * k + 2)).filter (fun q => q.Prime ∧ (q - 1) ∣ 2 * k) with hQ
+  have hQp : ∀ q ∈ Q, q.Prime := fun q hq => (Finset.mem_filter.mp hq).2.1
+  set P : ℕ := ∏ q ∈ Q, q with hP
+  have hPpos : 0 < P := Finset.prod_pos (fun q hq => (hQp q hq).pos)
+  have hP0 : (P : ℚ) ≠ 0 := by exact_mod_cast hPpos.ne'
+  have hdivq : ∀ q ∈ Q, P / q = ∏ r ∈ Q.erase q, r := by
+    intro q hq
+    rw [hP, ← Finset.mul_prod_erase Q (fun r => r) hq]
+    exact Nat.mul_div_cancel_left _ (hQp q hq).pos
+  -- a prime of `Q` does not divide the product of the others
+  have hnot : ∀ q ∈ Q, ¬ q ∣ ∏ r ∈ Q.erase q, r := by
+    intro q hq h
+    obtain ⟨r, hr, hqr⟩ := ((Nat.prime_iff.mp (hQp q hq)).dvd_finsetProd_iff _).mp h
+    have := (Nat.prime_dvd_prime_iff_eq (hQp q hq) (hQp r (Finset.mem_of_mem_erase hr))).mp hqr
+    exact Finset.ne_of_mem_erase hr this.symm
+  -- a prime of `Q` divides `P / r` for every other `r ∈ Q`
+  have hdvdo : ∀ q ∈ Q, ∀ r ∈ Q.erase q, (q : ℤ) ∣ ((P / r : ℕ) : ℤ) := by
+    intro q hq r hr
+    rw [hdivq r (Finset.mem_of_mem_erase hr)]
+    exact Int.natCast_dvd_natCast.mpr
+      (Finset.dvd_prod_of_mem _ (Finset.mem_erase.mpr ⟨Ne.symm (Finset.ne_of_mem_erase hr), hq⟩))
+  set M : ℤ := N * P - ∑ q ∈ Q, ((P / q : ℕ) : ℤ) with hM
+  have hsum : (∑ q ∈ Q, (1 : ℚ) / q) * P = ∑ q ∈ Q, ((P / q : ℕ) : ℚ) := by
+    rw [Finset.sum_mul]
+    refine Finset.sum_congr rfl (fun q hq => ?_)
+    have hqP : q ∣ P := Finset.dvd_prod_of_mem _ hq
+    have hq0 : (q : ℚ) ≠ 0 := by exact_mod_cast (hQp q hq).ne_zero
+    rw [Nat.cast_div hqP hq0]
+    field_simp
+  have hB : bernoulli (2 * k) = (M : ℚ) / (P : ℚ) := by
+    rw [eq_div_iff hP0]
+    have hB' : bernoulli (2 * k) = N - ∑ q ∈ Q, (1 : ℚ) / q := by
+      rw [hN]
+      ring
+    rw [hB', sub_mul, hsum, hM]
+    simp only [Int.cast_sub, Int.cast_mul, Int.cast_sum, Int.cast_natCast]
+  have hndvd : ∀ q ∈ Q, ¬ (q : ℤ) ∣ M := by
+    intro q hq hqM
+    have h1 : (q : ℤ) ∣ N * P :=
+      Dvd.dvd.mul_left (Int.natCast_dvd_natCast.mpr (Finset.dvd_prod_of_mem _ hq)) N
+    have h2 : (q : ℤ) ∣ ∑ r ∈ Q.erase q, ((P / r : ℕ) : ℤ) := Finset.dvd_sum (hdvdo q hq)
+    have hsplit := Finset.add_sum_erase Q (fun r => ((P / r : ℕ) : ℤ)) hq
+    have e : ((P / q : ℕ) : ℤ) = N * P - M - ∑ r ∈ Q.erase q, ((P / r : ℕ) : ℤ) := by
+      rw [hM, ← hsplit]
+      ring
+    have h3 : (q : ℤ) ∣ ((P / q : ℕ) : ℤ) := by
+      rw [e]
+      exact dvd_sub (dvd_sub h1 hqM) h2
+    rw [hdivq q hq] at h3
+    exact hnot q hq (Int.natCast_dvd_natCast.mp h3)
+  have hcop : Nat.Coprime M.natAbs (P : ℤ).natAbs := by
+    rw [Int.natAbs_natCast, hP]
+    apply Nat.Coprime.prod_right
+    intro q hq
+    rw [Nat.coprime_comm, Nat.Prime.coprime_iff_not_dvd (hQp q hq)]
+    intro h
+    exact hndvd q hq (Int.natCast_dvd.mpr h)
+  have hPz : (0 : ℤ) < P := by exact_mod_cast hPpos
+  have hden : (bernoulli (2 * k)).den = P := by
+    have h := Rat.den_div_eq_of_coprime hPz hcop
+    push_cast at h
+    rw [hB]
+    exact_mod_cast h
+  have hnum : (bernoulli (2 * k)).num = M := by
+    have h := Rat.num_div_eq_of_coprime hPz hcop
+    push_cast at h
+    rw [hB]
+    exact h
+  have hpQ : p ∈ Q := by
+    rw [hden, hP] at hpd
+    obtain ⟨q, hq, hpq⟩ := ((Nat.prime_iff.mp hp).dvd_finsetProd_iff _).mp hpd
+    rwa [(Nat.prime_dvd_prime_iff_eq hp (hQp q hq)).mp hpq]
+  refine ⟨P / p, ?_, ?_, ?_⟩
+  · rw [hden]
+    exact (Nat.mul_div_cancel' (Finset.dvd_prod_of_mem _ hpQ)).symm
+  · rw [hdivq p hpQ]
+    exact hnot p hpQ
+  · rw [hnum]
+    have hsplit := Finset.add_sum_erase Q (fun r => ((P / r : ℕ) : ℤ)) hpQ
+    have e : M + ((P / p : ℕ) : ℤ) = N * P - ∑ r ∈ Q.erase p, ((P / r : ℕ) : ℤ) := by
+      rw [hM, ← hsplit]
+      ring
+    rw [e]
+    exact dvd_sub (Dvd.dvd.mul_left (Int.natCast_dvd_natCast.mpr (Finset.dvd_prod_of_mem _ hpQ)) N)
+      (Finset.dvd_sum (hdvdo p hpQ))
