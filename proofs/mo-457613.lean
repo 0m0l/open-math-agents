@@ -1,46 +1,39 @@
 import OMAStatements.S_mo_457613
+import Mathlib
+
+open OMA.S_mo_457613
+
+lemma gamma_zero (n : ℕ) : gamma 0 n = 1 := by
+  induction n with
+  | zero => simp [gamma]
+  | succ n ih =>
+    simp [gamma, ih]
 
 theorem OMA.solution : type_of% @OMA.S_mo_457613.main := by
   constructor
   · intro n hn H hH
     interval_cases n <;> interval_cases H <;> decide
-  · have h0 : ∀ n : ℕ, (OMA.S_mo_457613.gamma 0 n : ℚ) = 1 := by
-      intro n
-      induction n with
-      | zero => norm_num [OMA.S_mo_457613.gamma]
-      | succ n ih => simp [OMA.S_mo_457613.gamma, ih]
-    intro n
+  · intro n
     induction n with
-    | zero =>
-      norm_num [OMA.S_mo_457613.gamma]
+    | zero => norm_num [gamma]
     | succ n ih =>
-      rcases ih with ⟨h1, h2, h3, h4, h5, h6, h7⟩
-      refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-      · simp only [OMA.S_mo_457613.gamma, show 1 / 2 + 1 = 1 from rfl,
-          Finset.sum_range_succ, Finset.range_zero, Finset.sum_empty, zero_add,
-          Nat.cast_add, Nat.cast_mul, h0, h1]
+      rcases ih with ⟨i1, i2, i3, i4, i5, i6, i7⟩
+      have hz := gamma_zero n
+      constructor
+      · simp [gamma, hz, i1, i2, i3, i4, i5, i6, i7]
+      constructor
+      · simp [gamma, hz, i1, i2, i3, i4, i5, i6, i7, Finset.sum_range_succ]
+      constructor
+      · simp [gamma, hz, i1, i2, i3, i4, i5, i6, i7, Finset.sum_range_succ]
         ring
-      · simp only [OMA.S_mo_457613.gamma, show 2 / 2 + 1 = 2 from rfl,
-          Finset.sum_range_succ, Finset.range_zero, Finset.sum_empty, zero_add,
-          Nat.cast_add, Nat.cast_mul, h0, h1, h2]
-        push_cast; ring
-      · simp only [OMA.S_mo_457613.gamma, show 3 / 2 + 1 = 2 from rfl,
-          Finset.sum_range_succ, Finset.range_zero, Finset.sum_empty, zero_add,
-          Nat.cast_add, Nat.cast_mul, h0, h1, h2, h3]
-        push_cast; ring
-      · simp only [OMA.S_mo_457613.gamma, show 4 / 2 + 1 = 3 from rfl,
-          Finset.sum_range_succ, Finset.range_zero, Finset.sum_empty, zero_add,
-          Nat.cast_add, Nat.cast_mul, h0, h1, h2, h3, h4]
-        push_cast; ring
-      · simp only [OMA.S_mo_457613.gamma, show 5 / 2 + 1 = 3 from rfl,
-          Finset.sum_range_succ, Finset.range_zero, Finset.sum_empty, zero_add,
-          Nat.cast_add, Nat.cast_mul, h0, h1, h2, h3, h4, h5]
-        push_cast; ring
-      · simp only [OMA.S_mo_457613.gamma, show 6 / 2 + 1 = 4 from rfl,
-          Finset.sum_range_succ, Finset.range_zero, Finset.sum_empty, zero_add,
-          Nat.cast_add, Nat.cast_mul, h0, h1, h2, h3, h4, h5, h6]
-        push_cast; ring
-      · simp only [OMA.S_mo_457613.gamma, show 7 / 2 + 1 = 4 from rfl,
-          Finset.sum_range_succ, Finset.range_zero, Finset.sum_empty, zero_add,
-          Nat.cast_add, Nat.cast_mul, h0, h1, h2, h3, h4, h5, h6, h7]
-        push_cast; ring
+      constructor
+      · simp [gamma, hz, i1, i2, i3, i4, i5, i6, i7, Finset.sum_range_succ]
+        ring
+      constructor
+      · simp [gamma, hz, i1, i2, i3, i4, i5, i6, i7, Finset.sum_range_succ]
+        ring
+      constructor
+      · simp [gamma, hz, i1, i2, i3, i4, i5, i6, i7, Finset.sum_range_succ]
+        ring
+      · simp [gamma, hz, i1, i2, i3, i4, i5, i6, i7, Finset.sum_range_succ]
+        ring
