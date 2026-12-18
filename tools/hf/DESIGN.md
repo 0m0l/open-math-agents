@@ -309,5 +309,7 @@ shadowing `OMA.OMA.…H1`). The job checks the wire's signature, both measuremen
   (sorryAx) and by the replay. Cases: 1048 and the 1003 step positive (replay guard ok, axioms the allowed three,
   the step's dep olean hash recorded); both forged cases review (check.sh: sorryAx; guard "does not have the
   catalogued statement's type"). The replay of check.sh's own olean (with `oma_guard.lean` inserted) works.
+- Job 6b25108e1ba84414f2830105 (fork 39bdd3b7, the retried case's record now has its pr; about 10 min, of which
+  4 min fetching main from GitHub): `all_ok` again, same verdicts (`verdicts_sha256` 85bd7fa3…).
 
 Still open from the review's "should fix" list (items 7-12): not changed here.
