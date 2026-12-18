@@ -6,13 +6,11 @@ open OMA.S_arxiv_1905_09516 Filter MeasureTheory
 open scoped Topology
 
 theorem cotMono {G : Type*} (φ : G → G) (U V : Set G) (h : U ⊆ V) (n : ℕ) :
-    cotrajectory φ U n ⊆ cotrajectory φ V n := by
-  intro x hx
+    cotrajectory φ U n ⊆ cotrajectory φ V n := fun x hx => by
   simp only [cotrajectory, Set.mem_iInter, Set.mem_preimage] at hx ⊢
   exact fun i hi => h (hx i hi)
 
-theorem cotSub {G : Type*} (φ : G → G) (U : Set G) (n : ℕ) : cotrajectory φ U n ⊆ U := by
-  intro x hx
+theorem cotSub {G : Type*} (φ : G → G) (U : Set G) (n : ℕ) : cotrajectory φ U n ⊆ U := fun x hx => by
   simp only [cotrajectory, Set.mem_iInter, Set.mem_preimage] at hx
   simpa using hx 0 (by simp)
 
@@ -42,10 +40,8 @@ theorem anti {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
     rw [measureReal_def]
     exact ENNReal.toReal_pos (ne_of_gt hpos)
       (ne_of_lt (lt_of_le_of_lt (measure_mono (cotMono φ U V hUV n)) (lt_top_iff_ne_top.2 hfin)))
-  have key : (-Real.log (μ.real (cotrajectory φ V n))) / ((n : ℝ) + 1) ≤
-      (-Real.log (μ.real (cotrajectory φ U n))) / ((n : ℝ) + 1) :=
-    div_le_div_of_nonneg_right (neg_le_neg (Real.log_le_log hpos' hle)) (by positivity)
-  exact EReal.coe_le_coe_iff.2 key
+  exact EReal.coe_le_coe_iff.2
+    (div_le_div_of_nonneg_right (neg_le_neg (Real.log_le_log hpos' hle)) (by positivity))
 
 end OMA.X190509516
 
@@ -55,13 +51,7 @@ theorem OMA.solution : type_of% @OMA.S_arxiv_1905_09516.main := by
   have p1 : ∀ U V : CompactNeighborhoods G, U.val ⊆ V.val →
       localEntropy μ φ V.val ≤ localEntropy μ φ U.val :=
     fun U V h => anti μ φ hφ U.val V.val U.2.2 V.2.1 h
-  refine ⟨p1, ?_⟩
-  intro B hB
-  apply le_antisymm
-  · apply iSup_le
-    intro U
-    obtain ⟨V, hVB, hVU⟩ := hB U
-    exact le_trans (p1 V U hVU) (le_iSup (fun W : B => localEntropy μ φ W.val.val) ⟨V, hVB⟩)
-  · apply iSup_le
-    intro V
-    exact le_iSup (fun U : CompactNeighborhoods G => localEntropy μ φ U.val) V.val
+  refine ⟨p1, fun B hB => le_antisymm (iSup_le fun U => ?_) (iSup_le fun V =>
+    le_iSup (fun U : CompactNeighborhoods G => localEntropy μ φ U.val) V.val)⟩
+  obtain ⟨V, hVB, hVU⟩ := hB U
+  exact le_trans (p1 V U hVU) (le_iSup (fun W : B => localEntropy μ φ W.val.val) ⟨V, hVB⟩)
