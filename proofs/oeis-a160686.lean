@@ -640,33 +640,19 @@ lemma lucas_mod_three_eq (n : ℕ) : lucas n % 3 = lucas (n % 8) % 3 := by
 
 lemma fib_odd_of_not_dvd_three {n : ℕ} (h3 : ¬ (3 ∣ n)) : Odd (Nat.fib n) := by
   have h := fib_mod_four_eq n
-  have hm : n % 6 < 6 := Nat.mod_lt n (by omega)
-  rw [Nat.odd_iff]
-  interval_cases hval : n % 6
-  · omega
-  · rw [show Nat.fib 1 % 4 = 1 by decide] at h; omega
-  · rw [show Nat.fib 2 % 4 = 1 by decide] at h; omega
-  · omega
-  · rw [show Nat.fib 4 % 4 = 3 by decide] at h; omega
-  · rw [show Nat.fib 5 % 4 = 1 by decide] at h; omega
+  have key : ∀ k : Fin 6, Nat.fib k % 2 = 1 ↔ (k : ℕ) % 3 ≠ 0 := by decide
+  have h2 : Nat.fib n % 2 = Nat.fib (n % 6) % 2 := by omega
+  rw [Nat.odd_iff, h2, key ⟨n % 6, Nat.mod_lt n (by omega)⟩,
+    Nat.mod_mod_of_dvd n (by norm_num : 3 ∣ 6)]
+  exact fun h0 => h3 (Nat.dvd_of_mod_eq_zero h0)
 
 lemma lucas_odd_of_not_dvd_three {n : ℕ} (h3 : ¬ (3 ∣ n)) : Odd (lucas n) := by
   have h := lucas_mod_eight_eq n
-  have hm : n % 12 < 12 := Nat.mod_lt n (by omega)
-  rw [Nat.odd_iff]
-  interval_cases hval : n % 12
-  · omega
-  · rw [show lucas 1 % 8 = 1 by decide] at h; omega
-  · rw [show lucas 2 % 8 = 3 by decide] at h; omega
-  · omega
-  · rw [show lucas 4 % 8 = 7 by decide] at h; omega
-  · rw [show lucas 5 % 8 = 3 by decide] at h; omega
-  · omega
-  · rw [show lucas 7 % 8 = 5 by decide] at h; omega
-  · rw [show lucas 8 % 8 = 7 by decide] at h; omega
-  · omega
-  · rw [show lucas 10 % 8 = 3 by decide] at h; omega
-  · rw [show lucas 11 % 8 = 7 by decide] at h; omega
+  have key : ∀ k : Fin 12, lucas k % 2 = 1 ↔ (k : ℕ) % 3 ≠ 0 := by decide
+  have h2 : lucas n % 2 = lucas (n % 12) % 2 := by omega
+  rw [Nat.odd_iff, h2, key ⟨n % 12, Nat.mod_lt n (by omega)⟩,
+    Nat.mod_mod_of_dvd n (by norm_num : 3 ∣ 12)]
+  exact fun h0 => h3 (Nat.dvd_of_mod_eq_zero h0)
 
 lemma coprime_fib_lucas_of_not_dvd_three {n : ℕ} (h3 : ¬ (3 ∣ n)) :
     Nat.Coprime (Nat.fib n) (lucas n) := by
@@ -689,26 +675,17 @@ lemma fib_mod_four_eq_two_of_odd_dvd_three {n : ℕ} (hodd : Odd n) (h3 : 3 ∣ 
   exact h
 
 lemma lucas_mod_eight_ne_zero (n : ℕ) : lucas n % 8 ≠ 0 := by
+  have key : ∀ k : Fin 12, lucas k % 8 ≠ 0 := by decide
   rw [lucas_mod_eight_eq]
-  have hm : n % 12 < 12 := Nat.mod_lt n (by omega)
-  interval_cases n % 12 <;> decide
+  exact key ⟨n % 12, Nat.mod_lt n (by omega)⟩
 
 lemma lucas_mod_four_eq_two_iff (n : ℕ) : lucas n % 4 = 2 ↔ 6 ∣ n := by
   have h := lucas_mod_eight_eq n
-  have hm : n % 12 < 12 := Nat.mod_lt n (by omega)
-  interval_cases hval : n % 12
-  · rw [show lucas 0 % 8 = 2 by decide] at h; constructor <;> intro _ <;> omega
-  · rw [show lucas 1 % 8 = 1 by decide] at h; constructor <;> intro _ <;> omega
-  · rw [show lucas 2 % 8 = 3 by decide] at h; constructor <;> intro _ <;> omega
-  · rw [show lucas 3 % 8 = 4 by decide] at h; constructor <;> intro _ <;> omega
-  · rw [show lucas 4 % 8 = 7 by decide] at h; constructor <;> intro _ <;> omega
-  · rw [show lucas 5 % 8 = 3 by decide] at h; constructor <;> intro _ <;> omega
-  · rw [show lucas 6 % 8 = 2 by decide] at h; constructor <;> intro _ <;> omega
-  · rw [show lucas 7 % 8 = 5 by decide] at h; constructor <;> intro _ <;> omega
-  · rw [show lucas 8 % 8 = 7 by decide] at h; constructor <;> intro _ <;> omega
-  · rw [show lucas 9 % 8 = 4 by decide] at h; constructor <;> intro _ <;> omega
-  · rw [show lucas 10 % 8 = 3 by decide] at h; constructor <;> intro _ <;> omega
-  · rw [show lucas 11 % 8 = 7 by decide] at h; constructor <;> intro _ <;> omega
+  have key : ∀ k : Fin 12, (lucas k % 4 = 2 ↔ 6 ∣ (k : ℕ)) := by decide
+  have hk := key ⟨n % 12, Nat.mod_lt n (by omega)⟩
+  have h4 : lucas n % 4 = lucas (n % 12) % 4 := by omega
+  rw [h4, hk, Nat.dvd_iff_mod_eq_zero, Nat.dvd_iff_mod_eq_zero,
+    ← Nat.mod_mod_of_dvd n (by norm_num : 6 ∣ 12)]
 
 lemma lucas_mod_eight_eq_four_of_odd_dvd_three {n : ℕ} (hodd : Odd n) (h3 : 3 ∣ n) :
     lucas n % 8 = 4 := by
@@ -726,6 +703,14 @@ lemma lucas_mod_three_eq_one_of_mod_eight_eq_four {n : ℕ} (h : n % 8 = 4) :
 /-! ### Part 5: Cohn's Four Theorems (via quadratic nonresidue `-1` mod `L_{2^t}`) -/
 
 /-- Theorem 1: No positive even `n ≠ 6` satisfies `L_n = 2 * x^2`. -/
+lemma two_not_dvd_sq_add_sq {t : ℕ} (ht : 1 ≤ t) {c : ℕ}
+    (hc : Nat.Coprime c (lucas (2 ^ t))) {x : ℤ}
+    (h : (lucas (2 ^ t) : ℤ) ∣ 2 * (x ^ 2 + (c : ℤ) ^ 2)) : False := by
+  have hcop : IsCoprime (lucas (2 ^ t) : ℤ) 2 := by
+    exact_mod_cast (coprime_two_lucas_two_pow ht).symm.isCoprime
+  exact not_dvd_sq_add_sq_of_mod_four_eq_three (lucas_two_pow_mod_four t ht) hc x
+    (hcop.dvd_of_dvd_mul_left h)
+
 lemma lucas_ne_two_mul_sq {n : ℕ} (hn : 0 < n) (hev : Even n) (hne6 : n ≠ 6) :
     ¬ ∃ x : ℕ, lucas n = 2 * x ^ 2 := by
   rintro ⟨x, hx⟩
@@ -756,11 +741,7 @@ lemma lucas_ne_two_mul_sq {n : ℕ} (hn : 0 < n) (hev : Even n) (hne6 : n ≠ 6)
     rw [zero_add, ← hEq, lucas_zero, hx] at hdvd
     have hdvd' : (lucas (2 ^ t) : ℤ) ∣ 2 * ((x : ℤ) ^ 2 + (1 : ℕ) ^ 2) := by
       convert hdvd using 1; push_cast; ring
-    have hcop2 : IsCoprime (lucas (2 ^ t) : ℤ) 2 := by
-      exact_mod_cast (coprime_two_lucas_two_pow (by omega)).symm.isCoprime
-    have hdvd2 := hcop2.dvd_of_dvd_mul_left hdvd'
-    exact not_dvd_sq_add_sq_of_mod_four_eq_three (lucas_two_pow_mod_four t (by omega))
-      (Nat.coprime_one_left _) x hdvd2
+    exact two_not_dvd_sq_add_sq (by omega) (Nat.coprime_one_left _) hdvd'
   · -- n % 8 = 2, so 8 ∣ (n + 6)
     obtain ⟨t, q, ht2, hq, hEq⟩ :=
       exists_two_mul_two_pow_mul_odd_of_dvd_eight (d := n + 6) (by omega)
@@ -773,11 +754,7 @@ lemma lucas_ne_two_mul_sq {n : ℕ} (hn : 0 < n) (hev : Even n) (hne6 : n ≠ 6)
     rw [← hEq, Nat.add_sub_cancel, hx] at hdvd
     have hdvd' : (lucas (2 ^ t) : ℤ) ∣ 2 * ((x : ℤ) ^ 2 + (3 : ℕ) ^ 2) := by
       convert hdvd using 1; push_cast; ring
-    have hcop2 : IsCoprime (lucas (2 ^ t) : ℤ) 2 := by
-      exact_mod_cast (coprime_two_lucas_two_pow (by omega)).symm.isCoprime
-    have hdvd2 := hcop2.dvd_of_dvd_mul_left hdvd'
-    exact not_dvd_sq_add_sq_of_mod_four_eq_three (lucas_two_pow_mod_four t (by omega))
-      (coprime_three_lucas_two_pow ht2) x hdvd2
+    exact two_not_dvd_sq_add_sq (by omega) (coprime_three_lucas_two_pow ht2) hdvd'
   · -- n % 8 = 4: L_n ≡ 1 (mod 3), impossible for 2 * x^2
     have h3 := lucas_mod_three_eq_one_of_mod_eight_eq_four h4
     rw [hx] at h3
@@ -798,11 +775,7 @@ lemma lucas_ne_two_mul_sq {n : ℕ} (hn : 0 < n) (hev : Even n) (hne6 : n ≠ 6)
     rw [hl6] at hdvd
     have hdvd' : (lucas (2 ^ t) : ℤ) ∣ 2 * ((x : ℤ) ^ 2 + (3 : ℕ) ^ 2) := by
       convert hdvd using 1; push_cast; ring
-    have hcop2 : IsCoprime (lucas (2 ^ t) : ℤ) 2 := by
-      exact_mod_cast (coprime_two_lucas_two_pow (by omega)).symm.isCoprime
-    have hdvd2 := hcop2.dvd_of_dvd_mul_left hdvd'
-    exact not_dvd_sq_add_sq_of_mod_four_eq_three (lucas_two_pow_mod_four t (by omega))
-      (coprime_three_lucas_two_pow ht2) x hdvd2
+    exact two_not_dvd_sq_add_sq (by omega) (coprime_three_lucas_two_pow ht2) hdvd'
 
 /-- Theorem 2: No odd `m ∉ {1, 3}` has `L_m` a square. -/
 lemma lucas_ne_sq_of_odd {m : ℕ} (hodd : Odd m) (hne1 : m ≠ 1) (hne3 : m ≠ 3) :
@@ -891,11 +864,7 @@ lemma fib_ne_two_mul_sq_of_odd {m : ℕ} (hodd : Odd m) (hne3 : m ≠ 3) :
     rw [← hEq, Nat.add_sub_cancel, hx] at hdvd
     have hdvd' : (lucas (2 ^ t) : ℤ) ∣ 2 * ((x : ℤ) ^ 2 + (1 : ℕ) ^ 2) := by
       convert hdvd using 1; push_cast; ring
-    have hcop2 : IsCoprime (lucas (2 ^ t) : ℤ) 2 := by
-      exact_mod_cast (coprime_two_lucas_two_pow ht1).symm.isCoprime
-    have hdvd2 := hcop2.dvd_of_dvd_mul_left hdvd'
-    exact not_dvd_sq_add_sq_of_mod_four_eq_three (lucas_two_pow_mod_four t ht1)
-      (Nat.coprime_one_left _) x hdvd2
+    exact two_not_dvd_sq_add_sq ht1 (Nat.coprime_one_left _) hdvd'
   · have hm7 : 7 ≤ m := by omega
     obtain ⟨t, q, ht1, hq, hEq⟩ :=
       exists_two_mul_two_pow_mul_odd_of_dvd_four (d := m - 3) (by omega)
@@ -907,48 +876,38 @@ lemma fib_ne_two_mul_sq_of_odd {m : ℕ} (hodd : Odd m) (hne3 : m ≠ 3) :
     rw [hf3] at hdvd
     have hdvd' : (lucas (2 ^ t) : ℤ) ∣ 2 * ((x : ℤ) ^ 2 + (1 : ℕ) ^ 2) := by
       convert hdvd using 1; push_cast; ring
-    have hcop2 : IsCoprime (lucas (2 ^ t) : ℤ) 2 := by
-      exact_mod_cast (coprime_two_lucas_two_pow ht1).symm.isCoprime
-    have hdvd2 := hcop2.dvd_of_dvd_mul_left hdvd'
-    exact not_dvd_sq_add_sq_of_mod_four_eq_three (lucas_two_pow_mod_four t ht1)
-      (Nat.coprime_one_left _) x hdvd2
+    exact two_not_dvd_sq_add_sq ht1 (Nat.coprime_one_left _) hdvd'
 
 /-! ### Part 6: Explicit Divisor Counts for Small Cases -/
 
 lemma card_divisors_fib_16 : (Nat.fib 16).divisors.card = 8 := by
   have hval : Nat.fib 16 = 3 * (7 * 47) := by decide
-  rw [hval,
-      Nat.Coprime.card_divisors_mul (by norm_num),
-      Nat.Coprime.card_divisors_mul (by norm_num),
-      card_divisors_prime (p := 3) (by norm_num),
-      card_divisors_prime (p := 7) (by norm_num),
-      card_divisors_prime (p := 47) (by norm_num)]
+  rw [hval]
+  repeat rw [Nat.Coprime.card_divisors_mul (by norm_num)]
+  decide
+
 
 lemma card_divisors_fib_32 : (Nat.fib 32).divisors.card = 16 := by
   have hval : Nat.fib 32 = 3 * (7 * (47 * 2207)) := by decide
-  rw [hval,
-      Nat.Coprime.card_divisors_mul (by norm_num),
-      Nat.Coprime.card_divisors_mul (by norm_num),
-      Nat.Coprime.card_divisors_mul (by norm_num),
-      card_divisors_prime (p := 3) (by norm_num),
+  rw [hval]
+  repeat rw [Nat.Coprime.card_divisors_mul (by norm_num)]
+  rw [card_divisors_prime (p := 3) (by norm_num),
       card_divisors_prime (p := 7) (by norm_num),
       card_divisors_prime (p := 47) (by norm_num),
       card_divisors_prime (p := 2207) (by norm_num)]
 
+
 lemma card_divisors_fib_64 : (Nat.fib 64).divisors.card = 64 := by
   have hval : Nat.fib 64 = 3 * (7 * (47 * (2207 * (1087 * 4481)))) := by decide
-  rw [hval,
-      Nat.Coprime.card_divisors_mul (by norm_num),
-      Nat.Coprime.card_divisors_mul (by norm_num),
-      Nat.Coprime.card_divisors_mul (by norm_num),
-      Nat.Coprime.card_divisors_mul (by norm_num),
-      Nat.Coprime.card_divisors_mul (by norm_num),
-      card_divisors_prime (p := 3) (by norm_num),
+  rw [hval]
+  repeat rw [Nat.Coprime.card_divisors_mul (by norm_num)]
+  rw [card_divisors_prime (p := 3) (by norm_num),
       card_divisors_prime (p := 7) (by norm_num),
       card_divisors_prime (p := 47) (by norm_num),
       card_divisors_prime (p := 2207) (by norm_num),
       card_divisors_prime (p := 1087) (by norm_num),
       card_divisors_prime (p := 4481) (by norm_num)]
+
 
 lemma four_dvd_card_divisors_lucas_64 : 4 ∣ (lucas 64).divisors.card := by
   have hval : lucas 64 = 127 * 186812208641 := by decide
@@ -1150,14 +1109,8 @@ lemma case_three_mul_two_pow {a : ℕ} (ha : 5 ≤ a) :
     have hd : r.divisors.card =
         (9 : ℕ).divisors.card * (2 * (2 * (2 * (2 * (2 * (2 * 2)))))) := by
       dsimp only [r]
-      rw [Nat.Coprime.card_divisors_mul (by norm_num),
-          Nat.Coprime.card_divisors_mul (by norm_num),
-          Nat.Coprime.card_divisors_mul (by norm_num),
-          Nat.Coprime.card_divisors_mul (by norm_num),
-          Nat.Coprime.card_divisors_mul (by norm_num),
-          Nat.Coprime.card_divisors_mul (by norm_num),
-          Nat.Coprime.card_divisors_mul (by norm_num),
-          card_divisors_prime (p := 7) (by norm_num),
+      repeat rw [Nat.Coprime.card_divisors_mul (by norm_num)]
+      rw [card_divisors_prime (p := 7) (by norm_num),
           card_divisors_prime (p := 23) (by norm_num),
           card_divisors_prime (p := 47) (by norm_num),
           card_divisors_prime (p := 1103) (by norm_num),
@@ -1211,11 +1164,9 @@ lemma small_three_mul_two_pow_false (a : ℕ) (ha : a ≤ 4) :
   · decide
   · -- a = 3, n = 24
     have h24 : Nat.fib (2 ^ 3 * 3) = 2 ^ 5 * (9 * (7 * 23)) := by decide
-    rw [h24,
-        Nat.Coprime.card_divisors_mul (by norm_num),
-        Nat.Coprime.card_divisors_mul (by norm_num),
-        Nat.Coprime.card_divisors_mul (by norm_num),
-        card_divisors_two_pow 5,
+    rw [h24]
+    repeat rw [Nat.Coprime.card_divisors_mul (by norm_num)]
+    rw [card_divisors_two_pow 5,
         card_divisors_prime (p := 7) (by norm_num),
         card_divisors_prime (p := 23) (by norm_num)]
     have h9 : (9 : ℕ).divisors.card = 3 := by decide
@@ -1230,19 +1181,20 @@ lemma small_three_mul_two_pow_false (a : ℕ) (ha : a ≤ 4) :
 
 end OeisA160686Proof
 
+open OeisA160686Proof
 theorem OMA.solution : type_of% @OMA.S_oeis_a160686.main := by
   ext n
   simp only [Set.mem_ofPred_eq, Set.mem_insert_iff, Set.mem_singleton_iff]
   constructor
   · rintro ⟨hnpos, hdvd⟩
-    obtain ⟨a, m, hodd, rfl⟩ := OeisA160686Proof.exists_two_pow_mul_odd n hnpos.ne'
+    obtain ⟨a, m, hodd, rfl⟩ := exists_two_pow_mul_odd n hnpos.ne'
     by_cases hm1 : m = 1
     · subst hm1
       rw [mul_one] at hdvd ⊢
       by_cases ha7 : 7 ≤ a
       · exfalso
-        have h2a := OeisA160686Proof.case_power_of_two ha7
-        exact OeisA160686Proof.not_dvd_of_two_pow_succ_dvd_odd_mul odd_one h2a (by simpa using hdvd)
+        have h2a := case_power_of_two ha7
+        exact not_dvd_of_two_pow_succ_dvd_odd_mul odd_one h2a (by simpa using hdvd)
       · have ha6 : a ≤ 6 := by omega
         interval_cases a <;> norm_num
     · by_cases h3 : 3 ∣ m
@@ -1250,31 +1202,31 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a160686.main := by
         · subst hm3
           exfalso
           by_cases ha5 : 5 ≤ a
-          · obtain ⟨e, r, hfr, hrodd, h2r⟩ := OeisA160686Proof.case_three_mul_two_pow ha5
+          · obtain ⟨e, r, hfr, hrodd, h2r⟩ := case_three_mul_two_pow ha5
             have hcop : Nat.Coprime (2 ^ e) r :=
               Nat.Coprime.pow_left e (Nat.Prime.coprime_iff_not_dvd Nat.prime_two |>.mpr
                 (by rcases hrodd with ⟨k, rfl⟩; omega))
             rw [hfr, hcop.card_divisors_mul] at hdvd
-            exact OeisA160686Proof.not_dvd_of_two_pow_succ_dvd_odd_mul hodd
+            exact not_dvd_of_two_pow_succ_dvd_odd_mul hodd
               (dvd_mul_of_dvd_right h2r _) hdvd
-          · exact OeisA160686Proof.small_three_mul_two_pow_false a (by omega) hdvd
+          · exact small_three_mul_two_pow_false a (by omega) hdvd
         · exfalso
           obtain ⟨e, r, hfr, hrodd, h2r⟩ :=
-            OeisA160686Proof.case_dvd_three_gt_three hodd h3 hm3 a
+            case_dvd_three_gt_three hodd h3 hm3 a
           have hcop : Nat.Coprime (2 ^ e) r :=
             Nat.Coprime.pow_left e (Nat.Prime.coprime_iff_not_dvd Nat.prime_two |>.mpr
               (by rcases hrodd with ⟨k, rfl⟩; omega))
           rw [hfr, hcop.card_divisors_mul] at hdvd
-          exact OeisA160686Proof.not_dvd_of_two_pow_succ_dvd_odd_mul hodd
+          exact not_dvd_of_two_pow_succ_dvd_odd_mul hodd
             (dvd_mul_of_dvd_right h2r _) hdvd
       · exfalso
-        have h2a := OeisA160686Proof.case_not_dvd_three hodd hm1 h3 a
-        exact OeisA160686Proof.not_dvd_of_two_pow_succ_dvd_odd_mul hodd h2a hdvd
+        have h2a := case_not_dvd_three hodd hm1 h3 a
+        exact not_dvd_of_two_pow_succ_dvd_odd_mul hodd h2a hdvd
   · rintro (rfl | rfl | rfl | rfl | rfl | rfl | rfl)
     · exact ⟨by norm_num, by decide⟩
     · exact ⟨by norm_num, by decide⟩
     · exact ⟨by norm_num, by decide⟩
     · exact ⟨by norm_num, by decide⟩
-    · exact ⟨by norm_num, by rw [OeisA160686Proof.card_divisors_fib_16]; norm_num⟩
-    · exact ⟨by norm_num, by rw [OeisA160686Proof.card_divisors_fib_32]; norm_num⟩
-    · exact ⟨by norm_num, by rw [OeisA160686Proof.card_divisors_fib_64]⟩
+    · exact ⟨by norm_num, by rw [card_divisors_fib_16]; norm_num⟩
+    · exact ⟨by norm_num, by rw [card_divisors_fib_32]; norm_num⟩
+    · exact ⟨by norm_num, by rw [card_divisors_fib_64]⟩

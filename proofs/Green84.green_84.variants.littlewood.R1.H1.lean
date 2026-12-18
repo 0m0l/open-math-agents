@@ -212,11 +212,11 @@ namespace OAI
 namespace AsymptoticallyMinimalLittlewood
 
 /-- The Littlewood polynomial of length N, evaluated at z. -/
-def littlewoodValue {N : ℕ} (ε : Fin N → ℝ) (z : ℂ) : ℂ :=
+def q19 {N : ℕ} (ε : Fin N → ℝ) (z : ℂ) : ℂ :=
   ∑ k : Fin N, (ε k : ℂ) * z ^ (k : ℕ)
 
 /-- Real signs in every consecutive degree 0,...,N-1. -/
-def IsRealSigning {N : ℕ} (ε : Fin N → ℝ) : Prop :=
+def q1d {N : ℕ} (ε : Fin N → ℝ) : Prop :=
   ∀ k, ε k = -1 ∨ ε k = 1
 
 end AsymptoticallyMinimalLittlewood
@@ -232,40 +232,11 @@ noncomputable section
 open MeasureTheory Complex Real FourierTransform Filter Topology
 open scoped FourierTransform SchwartzMap ContDiff
 
-def realPhase (x : ℝ) : ℂ := Complex.exp (Complex.I * (x : ℂ))
+def q22 (b : Bool) : ℝ := if b then 1 else -1
 
-@[simp] theorem norm_realPhase (x : ℝ) : ‖realPhase x‖ = 1 := by
-  simp [realPhase, Complex.norm_exp, Complex.mul_re]
-
-@[simp] theorem realPhase_add (x y : ℝ) :
-    realPhase (x + y) = realPhase x * realPhase y := by
-  simp [realPhase, Complex.ofReal_add, mul_add, Complex.exp_add]
-
-end
-end AsymptoticallyMinimalLittlewood
-
-end OAI
-
-
-namespace OAI
-
-universe u v w
-
-namespace AsymptoticallyMinimalLittlewood
-noncomputable section
-open MeasureTheory Complex Real FourierTransform Filter Topology
-open scoped FourierTransform SchwartzMap ContDiff
-
-/-- A Boolean encoding of a real sign. -/
-def boolSign (b : Bool) : ℝ := if b then 1 else -1
-
-@[simp] theorem abs_boolSign (b : Bool) : |boolSign b| = 1 := by
-  cases b <;> norm_num [boolSign]
-
-/-- Elementary Rademacher MGF bound for one bounded coefficient. -/
-theorem bool_exp_sum_le {a : ℝ} (ha : |a| ≤ 1) (t : ℝ) :
-    (∑ b : Bool, Real.exp (t * a * boolSign b)) ≤ 2 * Real.exp (t ^ 2 / 2) := by
-  simp only [Fintype.sum_bool, boolSign, ite_true, Bool.false_eq_true,
+theorem q15 {a : ℝ} (ha : |a| ≤ 1) (t : ℝ) :
+    (∑ b : Bool, Real.exp (t * a * q22 b)) ≤ 2 * Real.exp (t ^ 2 / 2) := by
+  simp only [Fintype.sum_bool, q22, ite_true, Bool.false_eq_true,
     ite_false, mul_one, mul_neg_one]
   calc
     Real.exp (t * a) + Real.exp (-(t * a)) = 2 * Real.cosh (t * a) := by
@@ -279,13 +250,13 @@ theorem bool_exp_sum_le {a : ℝ} (ha : |a| ≤ 1) (t : ℝ) :
       nlinarith [mul_nonneg (sq_nonneg t) (sub_nonneg.mpr ha2)]
 
 /-- MGF bound for all signings of a bounded real row, with counting measure. -/
-theorem signing_exp_sum_le {α : Type u} [Fintype α] [DecidableEq α] (a : α → ℝ)
+theorem q13 {α : Type u} [Fintype α] [DecidableEq α] (a : α → ℝ)
     (ha : ∀ k, |a k| ≤ 1) (t : ℝ) :
-    (∑ x : α → Bool, Real.exp (t * ∑ k, a k * boolSign (x k))) ≤
+    (∑ x : α → Bool, Real.exp (t * ∑ k, a k * q22 (x k))) ≤
       2 ^ Fintype.card α * Real.exp (t ^ 2 * Fintype.card α / 2) := by
   classical
   calc
-    _ = ∏ k : α, ∑ b : Bool, Real.exp (t * a k * boolSign b) := by
+    _ = ∏ k : α, ∑ b : Bool, Real.exp (t * a k * q22 b) := by
       rw [Fintype.prod_sum]
       apply Finset.sum_congr rfl
       intro x hx
@@ -298,7 +269,7 @@ theorem signing_exp_sum_le {α : Type u} [Fintype α] [DecidableEq α] (a : α �
     _ ≤ ∏ _k : α, 2 * Real.exp (t ^ 2 / 2) := by
       apply Finset.prod_le_prod
       · intro k hk; positivity
-      · intro k hk; exact bool_exp_sum_le (ha k) t
+      · intro k hk; exact q15 (ha k) t
     _ = _ := by
       simp only [Finset.prod_const, Finset.card_univ, mul_pow]
       rw [← Real.exp_nat_mul]
@@ -306,7 +277,7 @@ theorem signing_exp_sum_le {α : Type u} [Fintype α] [DecidableEq α] (a : α �
       ring
 
 /-- A pointwise bound for the cost of quantizing a row sum. -/
-theorem round_abs_le_exp_pair {x d t : ℝ} (hd : 0 < d) (ht : 0 ≤ t)
+theorem qe {x d t : ℝ} (hd : 0 < d) (ht : 0 ≤ t)
     (htd : 4 ≤ t * d) :
     |(round (x / d) : ℝ)| ≤
       Real.exp (t * x - t * d / 4) + Real.exp (-t * x - t * d / 4) := by
@@ -346,20 +317,20 @@ theorem round_abs_le_exp_pair {x d t : ℝ} (hd : 0 < d) (ht : 0 ≤ t)
     exact le_add_of_nonneg_left (Real.exp_pos _).le
 
 /-- Counting-measure bound for the average quantization cost of a bounded row. -/
-theorem signing_round_sum_le {α : Type u} [Fintype α] [DecidableEq α] (a : α → ℝ)
+theorem q11 {α : Type u} [Fintype α] [DecidableEq α] (a : α → ℝ)
     (ha : ∀ k, |a k| ≤ 1) {d t : ℝ} (hd : 0 < d) (ht : 0 ≤ t)
     (htd : 4 ≤ t * d) :
-    (∑ x : α → Bool, |(round ((∑ k, a k * boolSign (x k)) / d) : ℝ)|) ≤
+    (∑ x : α → Bool, |(round ((∑ k, a k * q22 (x k)) / d) : ℝ)|) ≤
       2 ^ Fintype.card α * (2 * Real.exp (t ^ 2 * Fintype.card α / 2 - t * d / 4)) := by
   classical
   calc
     _ ≤ ∑ x : α → Bool,
-        (Real.exp (t * (∑ k, a k * boolSign (x k)) - t * d / 4) +
-        Real.exp (-t * (∑ k, a k * boolSign (x k)) - t * d / 4)) := by
-      exact Finset.sum_le_sum fun x hx ↦ round_abs_le_exp_pair hd ht htd
+        (Real.exp (t * (∑ k, a k * q22 (x k)) - t * d / 4) +
+        Real.exp (-t * (∑ k, a k * q22 (x k)) - t * d / 4)) := by
+      exact Finset.sum_le_sum fun x hx ↦ qe hd ht htd
     _ = (Real.exp (-(t * d / 4))) *
-        ((∑ x : α → Bool, Real.exp (t * ∑ k, a k * boolSign (x k))) +
-        (∑ x : α → Bool, Real.exp (-t * ∑ k, a k * boolSign (x k)))) := by
+        ((∑ x : α → Bool, Real.exp (t * ∑ k, a k * q22 (x k))) +
+        (∑ x : α → Bool, Real.exp (-t * ∑ k, a k * q22 (x k)))) := by
       simp_rw [Real.exp_sub, div_eq_mul_inv, ← Real.exp_neg]
       rw [Finset.sum_add_distrib, ← Finset.sum_mul, ← Finset.sum_mul]
       ring
@@ -367,14 +338,14 @@ theorem signing_round_sum_le {α : Type u} [Fintype α] [DecidableEq α] (a : α
         (2 ^ Fintype.card α * Real.exp (t ^ 2 * Fintype.card α / 2) +
         2 ^ Fintype.card α * Real.exp ((-t) ^ 2 * Fintype.card α / 2)) := by
       exact mul_le_mul_of_nonneg_left
-        (add_le_add (signing_exp_sum_le a ha t) (signing_exp_sum_le a ha (-t)))
+        (add_le_add (q13 a ha t) (q13 a ha (-t)))
         (Real.exp_pos _).le
     _ = _ := by
       simp only [neg_sq, Real.exp_sub, div_eq_mul_inv, Real.exp_neg]
       ring
 
 /-- The geometric partition function for integer quantization labels. -/
-theorem int_geometric_sum_le (S : Finset ℤ) {q : ℝ} (hq : 0 ≤ q) (hq' : q ≤ 1 / 2) :
+theorem q10 (S : Finset ℤ) {q : ℝ} (hq : 0 ≤ q) (hq' : q ≤ 1 / 2) :
     (∑ z ∈ S, q ^ z.natAbs) ≤ Real.exp (4 * q) := by
   have hq1 : q < 1 := by linarith
   have hnat : HasSum (fun n : ℕ ↦ q ^ (n : ℤ).natAbs) (1 - q)⁻¹ := by
@@ -400,17 +371,17 @@ theorem int_geometric_sum_le (S : Finset ℤ) {q : ℝ} (hq : 0 ≤ q) (hq' : q 
   exact hsum.trans (hrat.trans (by simpa [add_comm] using Real.add_one_le_exp (4 * q)))
 
 /-- Each integer code has exponentially decaying weight. -/
-theorem int_exp_sum_le (S : Finset ℤ) (a : ℝ) (ha : Real.exp (-a) ≤ 1 / 2) :
+theorem q1b (S : Finset ℤ) (a : ℝ) (ha : Real.exp (-a) ≤ 1 / 2) :
     (∑ z ∈ S, Real.exp (-a * |(z : ℝ)|)) ≤ Real.exp (4 * Real.exp (-a)) := by
   have heq (z : ℤ) : Real.exp (-a * |(z : ℝ)|) = Real.exp (-a) ^ z.natAbs := by
     have hc : (z.natAbs : ℝ) = |(z : ℝ)| := by
       rw [← Int.cast_abs, ← Int.natCast_natAbs, Int.cast_natCast]
     rw [← hc, mul_comm, Real.exp_nat_mul]
   simp_rw [heq]
-  exact int_geometric_sum_le S (Real.exp_pos _).le ha
+  exact q10 S (Real.exp_pos _).le ha
 
 /-- Finite families of quantization codes inherit a product partition bound. -/
-theorem code_exp_sum_le {β : Type v} [Fintype β] [DecidableEq β]
+theorem q16 {β : Type v} [Fintype β] [DecidableEq β]
     (C : Finset (β → ℤ)) (a : ℝ) (ha : Real.exp (-a) ≤ 1 / 2) :
     (∑ c ∈ C, Real.exp (-a * ∑ i, |(c i : ℝ)|)) ≤
       Real.exp (4 * Fintype.card β * Real.exp (-a)) := by
@@ -428,7 +399,7 @@ theorem code_exp_sum_le {β : Type v} [Fintype β] [DecidableEq β]
     _ ≤ ∏ _i : β, Real.exp (4 * Real.exp (-a)) := by
       apply Finset.prod_le_prod
       · intro i hi; positivity
-      · intro i hi; exact int_exp_sum_le (S i) a ha
+      · intro i hi; exact q1b (S i) a ha
     _ = _ := by
       simp only [Finset.prod_const, Finset.card_univ]
       rw [← Real.exp_nat_mul]
@@ -436,7 +407,7 @@ theorem code_exp_sum_le {β : Type v} [Fintype β] [DecidableEq β]
       ring
 
 /-- A cost bound controls the number of possible quantization codes. -/
-theorem code_card_le {β : Type v} [Fintype β] [DecidableEq β]
+theorem q1f {β : Type v} [Fintype β] [DecidableEq β]
     (C : Finset (β → ℤ)) {a M : ℝ} (ha0 : 0 ≤ a)
     (ha : Real.exp (-a) ≤ 1 / 2) (hM : ∀ c ∈ C, (∑ i, |(c i : ℝ)|) ≤ M) :
     (C.card : ℝ) ≤ Real.exp (a * M + 4 * Fintype.card β * Real.exp (-a)) := by
@@ -448,7 +419,7 @@ theorem code_card_le {β : Type v} [Fintype β] [DecidableEq β]
         apply Finset.sum_le_sum
         intro c hc
         exact Real.exp_le_exp.mpr (mul_le_mul_of_nonpos_left (hM c hc) (neg_nonpos.mpr ha0))
-  have hfull := mul_le_mul_of_nonneg_left (hlow.trans (code_exp_sum_le C a ha))
+  have hfull := mul_le_mul_of_nonneg_left (hlow.trans (q16 C a ha))
     (Real.exp_pos (a * M)).le
   rw [← mul_assoc, mul_comm (Real.exp (a * M)) (C.card : ℝ), mul_assoc,
     ← Real.exp_add, show a * M + -a * M = 0 by ring, Real.exp_zero, mul_one,
@@ -456,7 +427,7 @@ theorem code_card_le {β : Type v} [Fintype β] [DecidableEq β]
   exact hfull
 
 /-- Partition function of Hamming distance on the Boolean cube. -/
-theorem hamming_exp_sum {α : Type u} [Fintype α] [DecidableEq α]
+theorem q18 {α : Type u} [Fintype α] [DecidableEq α]
     (x : α → Bool) (a : ℝ) :
     (∑ y : α → Bool, Real.exp (-a * hammingDist x y)) =
       (1 + Real.exp (-a)) ^ Fintype.card α := by
@@ -473,7 +444,7 @@ theorem hamming_exp_sum {α : Type u} [Fintype α] [DecidableEq α]
   simp
 
 /-- A small Hamming ball occupies exponentially less than the whole cube. -/
-theorem hamming_small_family_card {α : Type u} [Fintype α] [DecidableEq α]
+theorem q3 {α : Type u} [Fintype α] [DecidableEq α]
     (G : Finset (α → Bool)) (x : α → Bool)
     (hG : ∀ y ∈ G, (hammingDist x y : ℝ) ≤ (Fintype.card α : ℝ) / 16) :
     (G.card : ℝ) ≤ Real.exp (3 * Fintype.card α / 8) := by
@@ -487,7 +458,7 @@ theorem hamming_small_family_card {α : Type u} [Fintype α] [DecidableEq α]
     exact hh
   have hsum : (∑ y : α → Bool, Real.exp (-2 * hammingDist x y)) ≤
       Real.exp (Fintype.card α / 4) := by
-    rw [hamming_exp_sum]
+    rw [q18]
     calc
       _ ≤ Real.exp (1 / 4) ^ Fintype.card α := by
         apply pow_le_pow_left₀ (by positivity)
@@ -515,7 +486,7 @@ theorem hamming_small_family_card {α : Type u} [Fintype α] [DecidableEq α]
   ring
 
 /-- A nonnegative cost with small average is small on at least half a finite set. -/
-theorem card_good_cost {γ : Type w} [Fintype γ] [DecidableEq γ]
+theorem q1a {γ : Type w} [Fintype γ] [DecidableEq γ]
     (f : γ → ℝ) (hf : ∀ x, 0 ≤ f x) {M : ℝ} (hM : 0 < M)
     (hsum : (∑ x, f x) ≤ (Fintype.card γ : ℝ) * M / 2) :
     (Fintype.card γ : ℝ) / 2 ≤ ((Finset.univ.filter fun x ↦ f x ≤ M).card : ℝ) := by
@@ -538,7 +509,7 @@ theorem card_good_cost {γ : Type w} [Fintype γ] [DecidableEq γ]
   nlinarith
 
 /-- A large set of Boolean vectors contains a far pair with the same low-cost code. -/
-theorem exists_same_code_far {α : Type u} {β : Type v} [Fintype α] [DecidableEq α]
+theorem qf {α : Type u} {β : Type v} [Fintype α] [DecidableEq α]
     [Fintype β] [DecidableEq β] (G : Finset (α → Bool))
     (code : (α → Bool) → β → ℤ) {a M : ℝ} (ha0 : 0 ≤ a)
     (ha : Real.exp (-a) ≤ 1 / 2)
@@ -556,14 +527,14 @@ theorem exists_same_code_far {α : Type u} {β : Type v} [Fintype α] [Decidable
     exact h ⟨x, hx, y, hy, hxy, hn⟩
   let C := G.image code
   have hC : (C.card : ℝ) ≤ Real.exp (a * M + 4 * Fintype.card β * Real.exp (-a)) := by
-    apply code_card_le C ha0 ha
+    apply q1f C ha0 ha
     intro c hc
     obtain ⟨x, hx, rfl⟩ := Finset.mem_image.mp hc
     exact hcost x hx
   have hfiber (c : β → ℤ) (hc : c ∈ C) :
       ((G.filter fun x ↦ code x = c).card : ℝ) ≤ Real.exp (3 * Fintype.card α / 8) := by
     obtain ⟨x, hx, hxc⟩ := Finset.mem_image.mp hc
-    apply hamming_small_family_card _ x
+    apply q3 _ x
     intro y hy
     obtain ⟨hy, hyc⟩ := Finset.mem_filter.mp hy
     exact hnear x hx y hy (hxc.trans hyc.symm)
@@ -581,7 +552,7 @@ theorem exists_same_code_far {α : Type u} {β : Type v} [Fintype α] [Decidable
   exact (not_lt_of_ge hbound) hlarge
 
 /-- Numerical entropy estimates, with fixed generous absolute constants. -/
-theorem entropy_log_parameters {s R : ℝ} (hs : 0 < s) (hsR : s ≤ R) :
+theorem q8 {s R : ℝ} (hs : 0 < s) (hsR : s ≤ R) :
     let L := Real.log (16 * R / s)
     1 / 2 ≤ L ∧ Real.exp (-4 * L) ≤ 1 / 2 ∧
       2 * R * Real.exp (-128 * L) ≤ s / (512 * L) ∧
@@ -644,7 +615,7 @@ theorem entropy_log_parameters {s R : ℝ} (hs : 0 < s) (hsR : s ≤ R) :
   exact ⟨hL, hdecay, hmean, hpart⟩
 
 /-- The Boolean cube is larger than the entropy bounds used above. -/
-theorem exp_small_lt_half_cube {n : ℕ} (hn : 32 ≤ n) :
+theorem q9 {n : ℕ} (hn : 32 ≤ n) :
     Real.exp (13 * n / 32) < (2 : ℝ) ^ n / 2 := by
   have hl : (1 / 2 : ℝ) ≤ Real.log 2 := by
     have := Real.one_sub_inv_le_log_of_pos (by norm_num : (0 : ℝ) < 2)
@@ -663,15 +634,15 @@ theorem exp_small_lt_half_cube {n : ℕ} (hn : 32 ≤ n) :
     _ = _ := by rw [Real.exp_sub, Real.exp_nat_mul, Real.exp_log (by norm_num)]
 
 /-- Entropy supplies two widely separated signings with identical rounded row sums. -/
-theorem exists_signings_same_round {α : Type u} {β : Type v} [Fintype α] [DecidableEq α]
+theorem q2 {α : Type u} {β : Type v} [Fintype α] [DecidableEq α]
     [Fintype β] [DecidableEq β] (B : β → α → ℝ)
     (hB : ∀ i k, |B i k| ≤ 1) (hs : 32 ≤ Fintype.card α)
     (hsR : Fintype.card α ≤ Fintype.card β) :
     let d := 64 * Real.sqrt ((Fintype.card α : ℝ) *
       Real.log (16 * Fintype.card β / Fintype.card α))
     ∃ x y : α → Bool, (Fintype.card α : ℝ) / 16 < (hammingDist x y : ℝ) ∧
-      ∀ i, round ((∑ k, B i k * boolSign (x k)) / d) =
-        round ((∑ k, B i k * boolSign (y k)) / d) := by
+      ∀ i, round ((∑ k, B i k * q22 (x k)) / d) =
+        round ((∑ k, B i k * q22 (y k)) / d) := by
   classical
   let s : ℝ := Fintype.card α
   let R : ℝ := Fintype.card β
@@ -681,7 +652,7 @@ theorem exists_signings_same_round {α : Type u} {β : Type v} [Fintype α] [Dec
   let M := s / (256 * L)
   have hs0 : 0 < s := by dsimp [s]; exact_mod_cast (by omega : 0 < Fintype.card α)
   have hsR' : s ≤ R := by dsimp [s, R]; exact_mod_cast hsR
-  obtain ⟨hL, hdecay, hmean, hpart⟩ := entropy_log_parameters hs0 hsR'
+  obtain ⟨hL, hdecay, hmean, hpart⟩ := q8 hs0 hsR'
   change 1 / 2 ≤ L at hL
   have hL0 : 0 < L := by linarith
   have hd : 0 < d := by dsimp [d]; positivity
@@ -704,13 +675,13 @@ theorem exists_signings_same_round {α : Type u} {β : Type v} [Fintype α] [Dec
     rw [ht2]
     ring
   let code : (α → Bool) → β → ℤ := fun x i ↦
-    round ((∑ k, B i k * boolSign (x k)) / d)
+    round ((∑ k, B i k * q22 (x k)) / d)
   let cost : (α → Bool) → ℝ := fun x ↦ ∑ i, |(code x i : ℝ)|
   have hcost0 : ∀ x, 0 ≤ cost x := fun x ↦ Finset.sum_nonneg fun i _ ↦ abs_nonneg _
   have hcostsum : (∑ x, cost x) ≤ (2 : ℝ) ^ Fintype.card α * M / 2 := by
     have hrow (i : β) : (∑ x : α → Bool, |(code x i : ℝ)|) ≤
         (2 : ℝ) ^ Fintype.card α * (2 * Real.exp (-128 * L)) := by
-      have h := signing_round_sum_le (B i) (hB i) hd ht htd
+      have h := q11 (B i) (hB i) hd ht htd
       change _ ≤ (2 : ℝ) ^ Fintype.card α * (2 * Real.exp (t ^ 2 * s / 2 - t * d / 4)) at h
       rwa [hexponent] at h
     calc
@@ -728,7 +699,7 @@ theorem exists_signings_same_round {α : Type u} {β : Type v} [Fintype α] [Dec
   have hM : 0 < M := by dsimp [M]; positivity
   have hG : (2 : ℝ) ^ Fintype.card α / 2 ≤ (G.card : ℝ) := by
     have hc : (Fintype.card (α → Bool) : ℝ) = (2 : ℝ) ^ Fintype.card α := by simp
-    have hh := card_good_cost cost hcost0 hM
+    have hh := q1a cost hcost0 hM
     rw [hc] at hh
     exact hh hcostsum
   have haM : (4 * L) * M = s / 64 := by
@@ -738,19 +709,19 @@ theorem exists_signings_same_round {α : Type u} {β : Type v} [Fintype α] [Dec
   have hlarge : Real.exp ((4 * L) * M + 4 * Fintype.card β * Real.exp (-(4 * L)) +
       3 * Fintype.card α / 8) < (G.card : ℝ) := by
     apply lt_of_lt_of_le _ hG
-    apply lt_of_le_of_lt _ (exp_small_lt_half_cube hs)
+    apply lt_of_le_of_lt _ (q9 hs)
     apply Real.exp_le_exp.mpr
     rw [haM]
     change s / 64 + 4 * R * Real.exp (-(4 * L)) + 3 * s / 8 ≤ 13 * s / 32
     have hp : 4 * R * Real.exp (-(4 * L)) ≤ s / 64 := by simpa only [neg_mul] using hpart
     linarith
-  obtain ⟨x, hx, y, hy, hxy, hfar⟩ := exists_same_code_far G code
+  obtain ⟨x, hx, y, hy, hxy, hfar⟩ := qf G code
     (show 0 ≤ 4 * L by positivity) (by simpa only [neg_mul] using hdecay)
     (fun x hx ↦ (Finset.mem_filter.mp hx).2) hlarge
   exact ⟨x, y, hfar, fun i ↦ congrFun hxy i⟩
 
 /-- A zero-start partial coloring fixes a fixed positive fraction of all coordinates. -/
-theorem exists_partial_coloring {α : Type u} {β : Type v} [Fintype α] [DecidableEq α]
+theorem q5 {α : Type u} {β : Type v} [Fintype α] [DecidableEq α]
     [Fintype β] [DecidableEq β] (B : β → α → ℝ)
     (hB : ∀ i k, |B i k| ≤ 1) (hs : 0 < Fintype.card α)
     (hsR : Fintype.card α ≤ Fintype.card β) :
@@ -763,30 +734,30 @@ theorem exists_partial_coloring {α : Type u} {β : Type v} [Fintype α] [Decida
   let L := Real.log (16 * Fintype.card β / s)
   have hs0 : 0 < s := by dsimp [s]; exact_mod_cast hs
   have hsR' : s ≤ (Fintype.card β : ℝ) := by dsimp [s]; exact_mod_cast hsR
-  have hL := (entropy_log_parameters hs0 hsR').1
+  have hL := (q8 hs0 hsR').1
   change 1 / 2 ≤ L at hL
   have hL0 : 0 < L := by linarith
   by_cases hn : 32 ≤ Fintype.card α
-  · obtain ⟨x, y, hfar, heq⟩ := exists_signings_same_round B hB hn hsR
-    let z : α → ℝ := fun k ↦ (boolSign (x k) - boolSign (y k)) / 2
+  · obtain ⟨x, y, hfar, heq⟩ := q2 B hB hn hsR
+    let z : α → ℝ := fun k ↦ (q22 (x k) - q22 (y k)) / 2
     let d := 64 * Real.sqrt (s * L)
     have hd : 0 < d := by dsimp [d]; positivity
     have hz (k : α) : z k = -1 ∨ z k = 0 ∨ z k = 1 := by
       dsimp [z]
-      cases x k <;> cases y k <;> norm_num [boolSign]
+      cases x k <;> cases y k <;> norm_num [q22]
     have hcard : (Finset.univ.filter fun k ↦ z k ≠ 0).card = hammingDist x y := by
       unfold hammingDist
       congr 1
       ext k
       simp only [Finset.mem_filter, Finset.mem_univ, true_and]
       dsimp [z]
-      cases x k <;> cases y k <;> norm_num [boolSign]
+      cases x k <;> cases y k <;> norm_num [q22]
     refine ⟨z, hz, ?_, ?_⟩
     · rw [hcard]
       exact hfar.le
     · intro i
-      let u := ∑ k, B i k * boolSign (x k)
-      let v := ∑ k, B i k * boolSign (y k)
+      let u := ∑ k, B i k * q22 (x k)
+      let v := ∑ k, B i k * q22 (y k)
       have hq : round (u / d) = round (v / d) := heq i
       have hdiff : |u / d - v / d| ≤ 1 := by
         calc
@@ -831,7 +802,7 @@ theorem exists_partial_coloring {α : Type u} {β : Type v} [Fintype α] [Decida
       nlinarith [mul_nonneg hs0.le (sub_nonneg.mpr hs32), mul_le_mul_of_nonneg_left hL hs0.le]
 
 /-- The logarithmic discrepancy potential contracts on shortening the remaining columns. -/
-theorem discrepancy_potential_contract {s u R : ℝ} (hs : 0 < s) (hsR : s ≤ R)
+theorem q1 {s u R : ℝ} (hs : 0 < s) (hsR : s ≤ R)
     (hu0 : 0 ≤ u) (hu : u ≤ (15 / 16) * s) :
     Real.sqrt (u * Real.log (16 * R / u)) ≤
       (63 / 64) * Real.sqrt (s * Real.log (16 * R / s)) := by
@@ -875,7 +846,7 @@ theorem discrepancy_potential_contract {s u R : ℝ} (hs : 0 < s) (hsR : s ≤ R
   nlinarith [mul_nonneg hs.le hL0]
 
 /-- Iterating the zero-start partial coloring proves the square-root logarithmic matrix bound. -/
-theorem matrix_signing_raw (n : ℕ) :
+theorem q12 (n : ℕ) :
     ∀ {α : Type u} {β : Type v} [Fintype α] [DecidableEq α]
       [Fintype β] [DecidableEq β], Fintype.card α = n →
       ∀ B : β → α → ℝ, (∀ i k, |B i k| ≤ 1) → Fintype.card α ≤ Fintype.card β →
@@ -894,7 +865,7 @@ theorem matrix_signing_raw (n : ℕ) :
       simp
     have hs : 0 < Fintype.card α := by omega
     have hs0 : (0 : ℝ) < Fintype.card α := by exact_mod_cast hs
-    obtain ⟨z, hz, hfix, herr⟩ := exists_partial_coloring B hB hs hsR
+    obtain ⟨z, hz, hfix, herr⟩ := q5 B hB hs hsR
     let U := {k : α // z k = 0}
     have hpartitionNat : Fintype.card U + (Finset.univ.filter fun k ↦ z k ≠ 0).card =
         Fintype.card α := by
@@ -945,7 +916,7 @@ theorem matrix_signing_raw (n : ℕ) :
     refine ⟨w, hw, fun i ↦ ?_⟩
     let P := Real.sqrt ((Fintype.card α : ℝ) *
       Real.log (16 * Fintype.card β / Fintype.card α))
-    have hcontract := discrepancy_potential_contract hs0
+    have hcontract := q1 hs0
       (show (Fintype.card α : ℝ) ≤ Fintype.card β by exact_mod_cast hsR)
       (Nat.cast_nonneg (Fintype.card U)) hUbound
     change _ ≤ (63 / 64) * P at hcontract
@@ -957,13 +928,13 @@ theorem matrix_signing_raw (n : ℕ) :
       _ ≤ 64 * P + 4096 * ((63 / 64) * P) := by gcongr
       _ = _ := by change _ = 4096 * P; ring
 
-theorem matrix_signing {α : Type u} {β : Type v} [Fintype α] [DecidableEq α]
+theorem q1c {α : Type u} {β : Type v} [Fintype α] [DecidableEq α]
     [Fintype β] [DecidableEq β] (B : β → α → ℝ)
     (hB : ∀ i k, |B i k| ≤ 1) (hsR : Fintype.card α ≤ Fintype.card β) :
     ∃ ξ : α → ℝ, (∀ k, ξ k = -1 ∨ ξ k = 1) ∧
       ∀ i, |∑ k, B i k * ξ k| ≤ 8192 * Real.sqrt ((Fintype.card α : ℝ) *
         Real.log (2 * Fintype.card β / Fintype.card α)) := by
-  obtain ⟨ξ, hξ, herr⟩ := matrix_signing_raw (Fintype.card α) rfl B hB hsR
+  obtain ⟨ξ, hξ, herr⟩ := q12 (Fintype.card α) rfl B hB hsR
   refine ⟨ξ, hξ, fun i ↦ (herr i).trans ?_⟩
   by_cases hs : Fintype.card α = 0
   · simp [hs]
@@ -989,14 +960,14 @@ theorem matrix_signing {α : Type u} {β : Type v} [Fintype α] [DecidableEq α]
   nlinarith
 
 /-- Reversing a signing preserves discrepancy and allows its total sum to be nonpositive. -/
-theorem matrix_signing_nonpos {α : Type u} {β : Type v}
+theorem qc {α : Type u} {β : Type v}
     [Fintype α] [DecidableEq α] [Fintype β] [DecidableEq β]
     (B : β → α → ℝ) (hB : ∀ i k, |B i k| ≤ 1)
     (hsR : Fintype.card α ≤ Fintype.card β) :
     ∃ ξ : α → ℝ, (∀ k, ξ k = -1 ∨ ξ k = 1) ∧ (∑ k, ξ k) ≤ 0 ∧
       ∀ i, |∑ k, B i k * ξ k| ≤ 8192 * Real.sqrt ((Fintype.card α : ℝ) *
         Real.log (2 * Fintype.card β / Fintype.card α)) := by
-  obtain ⟨ξ, hξ, herr⟩ := matrix_signing B hB hsR
+  obtain ⟨ξ, hξ, herr⟩ := q1c B hB hsR
   by_cases hsum : (∑ k, ξ k) ≤ 0
   · exact ⟨ξ, hξ, hsum, herr⟩
   refine ⟨fun k ↦ -ξ k, ?_, ?_, ?_⟩
@@ -1008,7 +979,7 @@ theorem matrix_signing_nonpos {α : Type u} {β : Type v}
     simpa only [mul_neg, Finset.sum_neg_distrib, abs_neg] using herr i
 
 /-- The small mass controls the discrepancy potential at every dyadic scale. -/
-theorem dyadic_potential_bound {s μ R : ℝ} (hμ : 0 < μ) (hμR : 2 * μ ≤ R)
+theorem q7 {s μ R : ℝ} (hμ : 0 < μ) (hμR : 2 * μ ≤ R)
     (hs : 0 ≤ s) (j : ℕ) (hsmass : s ≤ 2 ^ j * μ) :
     Real.sqrt (s * Real.log (2 * R / s)) / 2 ^ j ≤
       (3 / 4) ^ j * Real.sqrt (μ * Real.log (2 * R / μ)) := by
@@ -1055,7 +1026,7 @@ theorem dyadic_potential_bound {s μ R : ℝ} (hμ : 0 < μ) (hμR : 2 * μ ≤ 
       _ = _ := by ring
 
 /-- One mass-nonincreasing dyadic rounding step, on the exact odd coordinates. -/
-theorem dyadic_round_step {α : Type u} {β : Type v}
+theorem q14 {α : Type u} {β : Type v}
     [Fintype α] [DecidableEq α] [Fintype β] [DecidableEq β]
     (A : β → α → ℝ) (hA : ∀ i k, |A i k| ≤ 1)
     (hαβ : Fintype.card α ≤ Fintype.card β)
@@ -1071,7 +1042,7 @@ theorem dyadic_round_step {α : Type u} {β : Type v}
   let U := {k : α // a k % 2 = 1}
   have hUβ : Fintype.card U ≤ Fintype.card β :=
     (Fintype.card_subtype_le _).trans hαβ
-  obtain ⟨ξ, hξ, hξsum, hξerr⟩ := matrix_signing_nonpos
+  obtain ⟨ξ, hξ, hξsum, hξerr⟩ := qc
     (fun i (k : U) ↦ A i k) (fun i k ↦ hA i k) hUβ
   let b : α → ℕ := fun k ↦ a k / 2 +
     if hk : a k % 2 = 1 then (if ξ ⟨k, hk⟩ = 1 then 1 else 0) else 0
@@ -1161,10 +1132,10 @@ theorem dyadic_round_step {α : Type u} {β : Type v}
     _ = 8192 * (Real.sqrt ((Fintype.card U : ℝ) *
         Real.log (2 * Fintype.card β / Fintype.card U)) / 2 ^ (j + 1)) := by ring
     _ ≤ _ := mul_le_mul_of_nonneg_left
-      (dyadic_potential_bound hμ hμR (Nat.cast_nonneg _) (j + 1) hsmass) (by norm_num)
+      (q7 hμ hμR (Nat.cast_nonneg _) (j + 1) hsmass) (by norm_num)
 
 /-- Iteration of the dyadic steps. The mass bound is maintained, not reset at each scale. -/
-theorem dyadic_round {α : Type u} {β : Type v}
+theorem q20 {α : Type u} {β : Type v}
     [Fintype α] [DecidableEq α] [Fintype β] [DecidableEq β]
     (A : β → α → ℝ) (hA : ∀ i k, |A i k| ≤ 1)
     (hαβ : Fintype.card α ≤ Fintype.card β)
@@ -1184,7 +1155,7 @@ theorem dyadic_round {α : Type u} {β : Type v}
     simp
   | succ j ih =>
     intro a ha hmass
-    obtain ⟨b, hb, hmassb, herrb⟩ := dyadic_round_step A hA hαβ a j ha hμ hμR hmass
+    obtain ⟨b, hb, hmassb, herrb⟩ := q14 A hA hαβ a j ha hμ hμR hmass
     obtain ⟨c, hc, hmassc, herrc⟩ := ih b hb (hmassb.trans hmass)
     refine ⟨c, hc, hmassc.trans hmassb, fun i ↦ ?_⟩
     have hsplit : (∑ k, A i k * ((c k : ℝ) - (a k : ℝ) / 2 ^ (j + 1))) =
@@ -1205,7 +1176,7 @@ theorem dyadic_round {α : Type u} {β : Type v}
       _ = _ := by rw [pow_succ]; ring
 
 /-- Defect-sensitive rounding on a real matrix, prior to the circle discretization. -/
-theorem matrix_defect_rounding {α : Type u} {β : Type v}
+theorem qa {α : Type u} {β : Type v}
     [Fintype α] [DecidableEq α] [Fintype β] [DecidableEq β]
     (A : β → α → ℝ) (hA : ∀ i k, |A i k| ≤ 1)
     (hαβ : Fintype.card α ≤ Fintype.card β)
@@ -1257,7 +1228,7 @@ theorem matrix_defect_rounding {α : Type u} {β : Type v}
         exact (mul_le_mul (hA i k) (ha_err k) (abs_nonneg _) (by norm_num)).trans_eq (one_mul _)
       _ = (Fintype.card α : ℝ) / 2 ^ j := by simp [div_eq_mul_inv]
       _ ≤ 1 := hj
-  obtain ⟨b, hb, hmassb, herrb⟩ := dyadic_round A hA hαβ hμ hμR j a habound
+  obtain ⟨b, hb, hmassb, herrb⟩ := q20 A hA hαβ hμ hμR j a habound
     (hmass_a.trans hmass)
   refine ⟨fun k ↦ (b k : ℝ), ?_, hmassb.trans hmass_a, fun i ↦ ?_⟩
   · intro k
@@ -1283,7 +1254,7 @@ open scoped ComplexConjugate
 open Finset
 
 /-- Orthogonality of the exact full root-of-unity grid. -/
-theorem grid_power_orthogonality {M a b : ℕ} [NeZero M] (ha : a < M) (hb : b < M) :
+theorem q4 {M a b : ℕ} [NeZero M] (ha : a < M) (hb : b < M) :
     (∑ j : ZMod M, ZMod.stdAddChar j ^ a * conj (ZMod.stdAddChar j ^ b)) =
       if a = b then (M : ℂ) else 0 := by
   have hpow (n : ℕ) (j : ZMod M) : ZMod.stdAddChar j ^ n =
@@ -1303,7 +1274,7 @@ theorem grid_power_orthogonality {M a b : ℕ} [NeZero M] (ha : a < M) (hb : b <
     exact AddChar.sum_eq_zero_of_ne_one (ZMod.isPrimitive_stdAddChar M (mt hzero.mp hab))
 
 /-- Mean square of a translated Dirichlet kernel on an oversampling grid. -/
-theorem grid_dirichlet_square {M n : ℕ} [NeZero M] (hn : n ≤ M)
+theorem qb {M n : ℕ} [NeZero M] (hn : n ≤ M)
     {z : ℂ} (hz : ‖z‖ = 1) :
     (∑ j : ZMod M, ‖∑ a : Fin n, z ^ (a : ℕ) * conj (ZMod.stdAddChar j ^ (a : ℕ))‖ ^ 2) =
       (M : ℝ) * n := by
@@ -1333,7 +1304,7 @@ theorem grid_dirichlet_square {M n : ℕ} [NeZero M] (hn : n ≤ M)
       _ = ∑ b : Fin n, if b = a then (z ^ (a : ℕ) * conj (z ^ (a : ℕ))) * M else 0 := by
         apply Finset.sum_congr rfl
         intro b hb
-        rw [grid_power_orthogonality (a.isLt.trans_le hn) (b.isLt.trans_le hn)]
+        rw [q4 (a.isLt.trans_le hn) (b.isLt.trans_le hn)]
         by_cases heq : b = a
         · subst b
           simp
@@ -1349,21 +1320,21 @@ theorem grid_dirichlet_square {M n : ℕ} [NeZero M] (hn : n ≤ M)
     Complex.natCast_re, Complex.natCast_im, mul_zero, sub_zero] using hreal
 
 /-- A rotated, finite Dirichlet kernel on the root grid. -/
-def gridDirichlet {M : ℕ} [NeZero M] (n : ℕ) (z : ℂ) (j : ZMod M) : ℂ :=
+def q1e {M : ℕ} [NeZero M] (n : ℕ) (z : ℂ) (j : ZMod M) : ℂ :=
   ∑ a : Fin n, z ^ (a : ℕ) * conj (ZMod.stdAddChar j ^ (a : ℕ))
 
 /-- The cross-Dirichlet kernel reproduces each required nonnegative frequency. -/
-theorem grid_reproduce_monomial {M N : ℕ} [NeZero M] (hNM : 2 * N ≤ M)
+theorem q6 {M N : ℕ} [NeZero M] (hNM : 2 * N ≤ M)
     (k : Fin N) {z : ℂ} (hz : ‖z‖ = 1) :
-    (∑ j : ZMod M, ZMod.stdAddChar j ^ (k : ℕ) * gridDirichlet (2 * N) z j *
-      conj (gridDirichlet N z j)) = (M : ℂ) * N * z ^ (k : ℕ) := by
+    (∑ j : ZMod M, ZMod.stdAddChar j ^ (k : ℕ) * q1e (2 * N) z j *
+      conj (q1e N z j)) = (M : ℂ) * N * z ^ (k : ℕ) := by
   have hb (b : Fin N) : (∑ j : ZMod M,
-      ZMod.stdAddChar j ^ (k : ℕ) * gridDirichlet (2 * N) z j *
+      ZMod.stdAddChar j ^ (k : ℕ) * q1e (2 * N) z j *
         (conj (z ^ (b : ℕ)) * ZMod.stdAddChar j ^ (b : ℕ))) =
       (M : ℂ) * z ^ (k : ℕ) := by
     have hkb : (k : ℕ) + b < 2 * N := by omega
     let a₀ : Fin (2 * N) := ⟨(k : ℕ) + b, hkb⟩
-    simp only [gridDirichlet, Finset.mul_sum, Finset.sum_mul]
+    simp only [q1e, Finset.mul_sum, Finset.sum_mul]
     rw [Finset.sum_comm]
     calc
       (∑ a : Fin (2 * N), ∑ j : ZMod M,
@@ -1384,7 +1355,7 @@ theorem grid_reproduce_monomial {M N : ℕ} [NeZero M] (hNM : 2 * N ≤ M)
           (z ^ ((k : ℕ) + b) * conj (z ^ (b : ℕ))) * M else 0 := by
         apply Finset.sum_congr rfl
         intro a ha
-        rw [grid_power_orthogonality (hkb.trans_le hNM) (a.isLt.trans_le hNM)]
+        rw [q4 (hkb.trans_le hNM) (a.isLt.trans_le hNM)]
         by_cases heq : a = a₀
         · subst a
           simp [a₀]
@@ -1398,26 +1369,26 @@ theorem grid_reproduce_monomial {M N : ℕ} [NeZero M] (hNM : 2 * N ≤ M)
         simp [mul_comm]
   calc
     _ = ∑ j : ZMod M, ∑ b : Fin N,
-        ZMod.stdAddChar j ^ (k : ℕ) * gridDirichlet (2 * N) z j *
+        ZMod.stdAddChar j ^ (k : ℕ) * q1e (2 * N) z j *
           (conj (z ^ (b : ℕ)) * ZMod.stdAddChar j ^ (b : ℕ)) := by
       apply Finset.sum_congr rfl
       intro j hj
-      simp only [gridDirichlet, map_sum, map_mul, Complex.conj_conj, Finset.mul_sum]
+      simp only [q1e, map_sum, map_mul, Complex.conj_conj, Finset.mul_sum]
     _ = ∑ b : Fin N, ∑ j : ZMod M,
-        ZMod.stdAddChar j ^ (k : ℕ) * gridDirichlet (2 * N) z j *
+        ZMod.stdAddChar j ^ (k : ℕ) * q1e (2 * N) z j *
           (conj (z ^ (b : ℕ)) * ZMod.stdAddChar j ^ (b : ℕ)) := Finset.sum_comm
     _ = ∑ _b : Fin N, (M : ℂ) * z ^ (k : ℕ) := Finset.sum_congr rfl (fun b _ ↦ hb b)
     _ = _ := by simp; ring
 
 /-- No logarithmic loss: an oversampled analytic polynomial is controlled on the whole circle. -/
-theorem polynomial_grid_bound {N M : ℕ} [NeZero M] (hN : 0 < N) (hNM : 2 * N ≤ M)
+theorem qd {N M : ℕ} [NeZero M] (hN : 0 < N) (hNM : 2 * N ≤ M)
     (c : Fin N → ℂ) {G : ℝ} (hG : 0 ≤ G)
     (hgrid : ∀ j : ZMod M, ‖∑ k : Fin N, c k * ZMod.stdAddChar j ^ (k : ℕ)‖ ≤ G)
     {z : ℂ} (hz : ‖z‖ = 1) :
     ‖∑ k : Fin N, c k * z ^ (k : ℕ)‖ ≤ 2 * G := by
   have hid : (M : ℂ) * N * (∑ k : Fin N, c k * z ^ (k : ℕ)) =
       ∑ j : ZMod M, (∑ k : Fin N, c k * ZMod.stdAddChar j ^ (k : ℕ)) *
-        gridDirichlet (2 * N) z j * conj (gridDirichlet N z j) := by
+        q1e (2 * N) z j * conj (q1e N z j) := by
     rw [Finset.mul_sum]
     simp only [Finset.sum_mul]
     rw [Finset.sum_comm]
@@ -1426,68 +1397,68 @@ theorem polynomial_grid_bound {N M : ℕ} [NeZero M] (hN : 0 < N) (hNM : 2 * N �
     calc
       _ = c k * ((M : ℂ) * N * z ^ (k : ℕ)) := by ring
       _ = c k * (∑ j : ZMod M, ZMod.stdAddChar j ^ (k : ℕ) *
-          gridDirichlet (2 * N) z j * conj (gridDirichlet N z j)) := by
-        rw [grid_reproduce_monomial hNM k hz]
+          q1e (2 * N) z j * conj (q1e N z j)) := by
+        rw [q6 hNM k hz]
       _ = _ := by
         rw [Finset.mul_sum]
         apply Finset.sum_congr rfl
         intro j hj
         ring
-  have h2N := grid_dirichlet_square (n := 2 * N) hNM hz
-  have hN' := grid_dirichlet_square (n := N) (by omega : N ≤ M) hz
-  change (∑ j : ZMod M, ‖gridDirichlet (2 * N) z j‖ ^ 2) = _ at h2N
-  change (∑ j : ZMod M, ‖gridDirichlet N z j‖ ^ 2) = _ at hN'
+  have h2N := qb (n := 2 * N) hNM hz
+  have hN' := qb (n := N) (by omega : N ≤ M) hz
+  change (∑ j : ZMod M, ‖q1e (2 * N) z j‖ ^ 2) = _ at h2N
+  change (∑ j : ZMod M, ‖q1e N z j‖ ^ 2) = _ at hN'
   have hcs := Finset.sum_mul_sq_le_sq_mul_sq (Finset.univ : Finset (ZMod M))
-    (fun j ↦ ‖gridDirichlet (2 * N) z j‖) (fun j ↦ ‖gridDirichlet N z j‖)
+    (fun j ↦ ‖q1e (2 * N) z j‖) (fun j ↦ ‖q1e N z j‖)
   rw [h2N, hN'] at hcs
   have hMpos : (0 : ℝ) < M := by exact_mod_cast Nat.pos_of_ne_zero (NeZero.ne M)
   have hNpos : (0 : ℝ) < N := by exact_mod_cast hN
-  have hkernel : (∑ j : ZMod M, ‖gridDirichlet (2 * N) z j‖ *
-      ‖gridDirichlet N z j‖) ≤ 2 * M * N := by
+  have hkernel : (∑ j : ZMod M, ‖q1e (2 * N) z j‖ *
+      ‖q1e N z j‖) ≤ 2 * M * N := by
     push_cast at hcs
     nlinarith [mul_pos hMpos hNpos]
   have hnorm : (M : ℝ) * N * ‖∑ k : Fin N, c k * z ^ (k : ℕ)‖ =
       ‖∑ j : ZMod M, (∑ k : Fin N, c k * ZMod.stdAddChar j ^ (k : ℕ)) *
-        gridDirichlet (2 * N) z j * conj (gridDirichlet N z j)‖ := by
+        q1e (2 * N) z j * conj (q1e N z j)‖ := by
     rw [← hid, norm_mul, norm_mul, Complex.norm_natCast, Complex.norm_natCast]
   have hbound : (M : ℝ) * N * ‖∑ k : Fin N, c k * z ^ (k : ℕ)‖ ≤
       G * (2 * M * N) := by
     rw [hnorm]
     calc
       _ ≤ ∑ j : ZMod M, ‖(∑ k : Fin N, c k * ZMod.stdAddChar j ^ (k : ℕ)) *
-          gridDirichlet (2 * N) z j * conj (gridDirichlet N z j)‖ := norm_sum_le _ _
-      _ ≤ ∑ j : ZMod M, G * (‖gridDirichlet (2 * N) z j‖ *
-          ‖gridDirichlet N z j‖) := Finset.sum_le_sum fun j _ ↦ by
+          q1e (2 * N) z j * conj (q1e N z j)‖ := norm_sum_le _ _
+      _ ≤ ∑ j : ZMod M, G * (‖q1e (2 * N) z j‖ *
+          ‖q1e N z j‖) := Finset.sum_le_sum fun j _ ↦ by
         rw [norm_mul, norm_mul, RCLike.norm_conj]
         nlinarith [mul_le_mul_of_nonneg_right (hgrid j)
-          (mul_nonneg (norm_nonneg (gridDirichlet (2 * N) z j)) (norm_nonneg (gridDirichlet N z j)))]
-      _ = G * (∑ j : ZMod M, ‖gridDirichlet (2 * N) z j‖ *
-          ‖gridDirichlet N z j‖) := (Finset.mul_sum ..).symm
+          (mul_nonneg (norm_nonneg (q1e (2 * N) z j)) (norm_nonneg (q1e N z j)))]
+      _ = G * (∑ j : ZMod M, ‖q1e (2 * N) z j‖ *
+          ‖q1e N z j‖) := (Finset.mul_sum ..).symm
       _ ≤ _ := mul_le_mul_of_nonneg_left hkernel hG
   nlinarith [mul_pos hMpos hNpos]
 
-def defectMass {N : ℕ} (X : Fin N → ℝ) : ℝ :=
+def q21 {N : ℕ} (X : Fin N → ℝ) : ℝ :=
   (∑ k : Fin N, (1 - |X k|)) / 2
 
-theorem defect_rounding {N : ℕ} (hN : 1 ≤ N) (X : Fin N → ℝ)
+theorem q17 {N : ℕ} (hN : 1 ≤ N) (X : Fin N → ℝ)
     (hX : ∀ k, |X k| ≤ 1) :
-    ∃ ε : Fin N → ℝ, IsRealSigning ε ∧
+    ∃ ε : Fin N → ℝ, q1d ε ∧
       ∀ z : ℂ, ‖z‖ = 1 →
-        ‖littlewoodValue ε z - littlewoodValue X z‖ ≤
-          196608 * (1 + Real.sqrt (defectMass X * Real.log (80 * N / defectMass X))) := by
+        ‖q19 ε z - q19 X z‖ ≤
+          196608 * (1 + Real.sqrt (q21 X * Real.log (80 * N / q21 X))) := by
   classical
-  let μ := defectMass X
+  let μ := q21 X
   have hμ0 : 0 ≤ μ := by
-    dsimp [μ, defectMass]
+    dsimp [μ, q21]
     exact div_nonneg (Finset.sum_nonneg fun k _ ↦ sub_nonneg.mpr (hX k)) (by norm_num)
   have hμN : 2 * μ ≤ N := by
     have hh : (∑ k : Fin N, (1 - |X k|)) ≤ ∑ _k : Fin N, (1 : ℝ) :=
       Finset.sum_le_sum fun k _ ↦ by linarith [abs_nonneg (X k)]
     simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, mul_one] at hh
-    dsimp [μ, defectMass]
+    dsimp [μ, q21]
     linarith
   by_cases hμzero : μ = 0
-  · have hsumzero : (∑ k : Fin N, (1 - |X k|)) = 0 := by dsimp [μ, defectMass] at hμzero; linarith
+  · have hsumzero : (∑ k : Fin N, (1 - |X k|)) = 0 := by dsimp [μ, q21] at hμzero; linarith
     have hxone (k : Fin N) : |X k| = 1 := by
       have hk := (Finset.sum_eq_zero_iff_of_nonneg
         (fun k (_ : k ∈ (Finset.univ : Finset (Fin N))) ↦ sub_nonneg.mpr (hX k))).mp hsumzero k (Finset.mem_univ k)
@@ -1515,7 +1486,7 @@ theorem defect_rounding {N : ℕ} (hN : 1 ≤ N) (X : Fin N → ℝ)
       ring
     · rw [abs_of_neg (lt_of_not_ge hk)]
       ring
-  have hmass : (∑ k, p k) = μ := by dsimp [p, μ, defectMass]; rw [Finset.sum_div]
+  have hmass : (∑ k, p k) = μ := by dsimp [p, μ, q21]; rw [Finset.sum_div]
   let M := 20 * N
   have hM : M ≠ 0 := by dsimp [M]; omega
   let : NeZero M := ⟨hM⟩
@@ -1540,11 +1511,11 @@ theorem defect_rounding {N : ℕ} (hN : 1 ≤ N) (X : Fin N → ℝ)
     rw [hcard]
     push_cast
     nlinarith [show (0 : ℝ) ≤ N from Nat.cast_nonneg N]
-  obtain ⟨p', hp', hmass', herr⟩ := matrix_defect_rounding A hA hNR p hp hμ hμR hmass.le
+  obtain ⟨p', hp', hmass', herr⟩ := qa A hA hNR p hp hμ hμR hmass.le
   let ε : Fin N → ℝ := fun k ↦ σ k * (1 - 2 * p' k)
-  have hε : IsRealSigning ε := by
+  have hε : q1d ε := by
     intro k
-    rcases hp' k with hp'k | hp'k <;> rcases hσ k with hσk | hσk <;> norm_num [IsRealSigning, ε, hp'k, hσk]
+    rcases hp' k with hp'k | hp'k <;> rcases hσ k with hσk | hσk <;> norm_num [q1d, ε, hp'k, hσk]
   let D := 1 + 24576 * Real.sqrt (μ * Real.log (80 * N / μ))
   have hD : 0 ≤ D := by dsimp [D]; positivity
   have herr' (i : ZMod M × Bool) : |∑ k, A i k * (p' k - p k)| ≤ D := by
@@ -1591,12 +1562,12 @@ theorem defect_rounding {N : ℕ} (hN : 1 ≤ N) (X : Fin N → ℝ)
     norm_num
     nlinarith [hEnorm j]
   refine ⟨ε, hε, fun z hz ↦ ?_⟩
-  have hpoly := polynomial_grid_bound (M := M) (by omega : 0 < N)
+  have hpoly := qd (M := M) (by omega : 0 < N)
     (by dsimp [M]; omega : 2 * N ≤ M) (fun k ↦ ((ε k - X k : ℝ) : ℂ))
     (show 0 ≤ 4 * D by positivity) hgrid hz
-  have heq : littlewoodValue ε z - littlewoodValue X z =
+  have heq : q19 ε z - q19 X z =
       ∑ k : Fin N, ((ε k - X k : ℝ) : ℂ) * z ^ (k : ℕ) := by
-    dsimp [littlewoodValue]
+    dsimp [q19]
     rw [← Finset.sum_sub_distrib]
     apply Finset.sum_congr rfl
     intro k hk
@@ -1605,7 +1576,7 @@ theorem defect_rounding {N : ℕ} (hN : 1 ≤ N) (X : Fin N → ℝ)
   rw [heq]
   apply hpoly.trans
   dsimp [D, μ]
-  nlinarith [Real.sqrt_nonneg (defectMass X * Real.log (80 * N / defectMass X))]
+  nlinarith [Real.sqrt_nonneg (q21 X * Real.log (80 * N / q21 X))]
 
 end
 
@@ -1621,7 +1592,7 @@ theorem OMA.solution : OMA.R_Green84_green_84_variants_littlewood_R1.H1 := by
   classical
   refine ⟨196608, by norm_num, ?_⟩
   intro N hN X hX
-  obtain ⟨a, ha, hb⟩ := defect_rounding hN (fun k => X k.val) (fun k => hX k.val k.isLt)
+  obtain ⟨a, ha, hb⟩ := q17 hN (fun k => X k.val) (fun k => hX k.val k.isLt)
   let f : ℕ → ℤ := fun k => if h : k < N then (if a ⟨k,h⟩ = 1 then 1 else -1) else 1
   refine ⟨f, ?_, ?_⟩
   · intro k h
@@ -1639,7 +1610,7 @@ theorem OMA.solution : OMA.R_Green84_green_84_variants_littlewood_R1.H1 := by
     push_cast
     ring
   have hh := hb (e θ) hz
-  simp only [littlewoodValue, defectMass] at hh
+  simp only [q19, q21] at hh
   rw [← Finset.sum_sub_distrib] at hh
   rw [← Fin.sum_univ_eq_sum_range, ← Fin.sum_univ_eq_sum_range]
   simpa only [he, hf, sub_mul, Complex.ofReal_sub] using hh
