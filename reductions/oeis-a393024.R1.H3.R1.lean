@@ -47,10 +47,10 @@ theorem main : H1 → H2 → H3 → OMA.R_oeis_a393024_R1.H3 := by
   by_cases hlarge : 9882673 < q
   · exact large q r hlarge hr
   by_cases hmid : q ≤ 117328
-  · refine ⟨32, by decide, block _ ?_ ?_⟩ <;> omega
+  · refine ⟨32, by decide, block (r + 32 * (2 * q - 32)) ?_ ?_⟩ <;> omega
   by_cases hrem : 234656 ≤ r
   · refine ⟨0, by decide, ?_⟩
     simpa only [zero_mul, add_zero] using block r hrem (by omega)
-  · refine ⟨1, by decide, block _ ?_ ?_⟩ <;> omega
+  · refine ⟨1, by decide, block (r + 1 * (2 * q - 1)) ?_ ?_⟩ <;> omega
 
 end OMA.R_oeis_a393024_R1_H3_R1
