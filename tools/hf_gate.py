@@ -23,6 +23,7 @@ DER = bytes.fromhex('302a300506032b6570032100')
 # A campaign may name a listed key, never introduce one. Empty refuses all.
 TRUSTED_KEYS = Path(__file__).with_name('hf_trusted_keys.json')
 KEYS_SCHEMA = 'lts/hf-trusted-keys/1'
+EXPIRY_MIN, EXPIRY_MAX = 900, 10800  # tools/hf/hf_witness.py
 FILES = frozenset(('tools/check.sh tools/lint.py tools/proof_checkout.py tools/prooflen.py '
                    'tools/large_proofs.txt tools/oma_audit.lean tools/oma_guard.lean tools/oma_stage.lean '
                    'data/catalog.json data/extra.json data/extra2.json data/extra3.json.gz data/placeholders.json').split())
@@ -183,7 +184,8 @@ def evidence(raw, cfg, wire, now):
     start, end, expiry = [witness[k] for k in ('started', 'finished', 'expires')]
     require(all(type(t) is int for t in (start, end, expiry, reviewer['issued'])))
     require(cfg['opens'] <= start <= end <= reviewer['issued'] <= now < min(expiry, cfg['closes']))
-    require(expiry == end + 900)
+    # The campaign's window (tools/hf/DESIGN.md R2): 15 min to 3 h after the witness finished, default 1 h.
+    require(EXPIRY_MIN <= expiry - end <= EXPIRY_MAX)
     report = witness['report']
     exact(report, 'context measurements controls rows')
     require(report['context'] == cfg['context'] and report['measurements'] == [cfg['runtime']] * 2)
@@ -230,7 +232,9 @@ _SELECTED = {
 
 def import_matches(lint, required, repo, base, root):
     module = lint['imports']
-    if module == 'Mathlib' or re.fullmatch(r'FormalConjectures(?:\.[A-Za-z0-9_]+)+', module):
+    # formal-conjectures modules: plain parts, or a «»-escaped one as the catalog writes the numbered ones
+    # (FormalConjectures.ErdosProblems.«1048»); nothing else that could name another library.
+    if module == 'Mathlib' or re.fullmatch(r'FormalConjectures(?:\.(?:[A-Za-z0-9_]+|«[A-Za-z0-9_]+»))+', module):
         require(not required)
         return
     # Limit merged imports to a single, unambiguous Mathlib-only statement.
@@ -259,6 +263,9 @@ def match(work, repo, project, merge, item, cfg, row):
     require(git(repo, 'rev-parse', 'HEAD').strip().decode() == base)
     require(git(project, 'rev-parse', 'HEAD').strip().decode() == cfg['fc'])
     name, oid, digest = item['files'][0]
+    # Defense in depth (tools/hf/DESIGN.md W2b): the witness's replay cannot vouch for a replacement, a value
+    # problem or a reduction (the olean is not bound to the source), so an HF accept is only ever a new proofs/ file.
+    require(item['old'] is None and name.startswith('proofs/'))
     require(read(work / 'file').decode() == name)
     require(read(work / 'diff.txt').decode() == ('M' if item['old'] else 'A') + '\t' + name + '\n')
     data = read(work / 'submission.lean')
@@ -268,14 +275,7 @@ def match(work, repo, project, merge, item, cfg, row):
     before = git(repo, 'ls-tree', base, '--', name)
     for path, expected in cfg['files'].items():
         require(blob(read(root / path, 128 * 1024 * 1024)) == expected)
-    if item['old'] is None:
-        require(not before and not (work / 'old.lean').exists())
-    else:
-        require(name.startswith('proofs/') and before == ('100644 blob ' + item['old'] + '\t' + name + '\n').encode())
-        require(blob(read(work / 'old.lean')) == item['old'])
-        lengths = sp.check_output([sys.executable, '-IB', root / 'tools/prooflen.py',
-                                    work / 'old.lean', work / 'submission.lean'], timeout=2, stderr=sp.DEVNULL)
-        require(lengths.split()[0] == b'shorter')
+    require(not before and not (work / 'old.lean').exists())
     # Reconstruct the exact prerequisite set from pinned main, including files
     # that could have appeared since dispatch. No unmeasured proposal is allowed.
     prereqs = sp.check_output([sys.executable, '-IB', root / 'tools/proof_checkout.py',
@@ -294,8 +294,8 @@ def match(work, repo, project, merge, item, cfg, row):
     require(not (root / 'content/proposals').exists())
     lint = decode(read(work / 'lint.json'))
     require(lint.get('ok') is True and lint.get('errors') == [] and lint.get('file') == name)
-    kinds = ('proof', 'step') if name.startswith('proofs/') else ('reduction',)
-    require(lint.get('type') in kinds and sha(encode(lint)) == row['lint'])
+    require(lint.get('type') in ('proof', 'step') and sha(encode(lint)) == row['lint'])
+    require(not lint.get('skipAxiomsOf'))
     # check.sh generates the statement guard only with both bindings.
     require(all(type(lint.get(k)) is str and lint[k].strip() for k in ('target', 'theorem')))
     import_matches(lint, required, repo, base, root)
@@ -316,7 +316,7 @@ def fetch_packet(pin, folder='campaigns', *, window=None):
     require(type(window) is int and window >= 0)
     conn = http.client.HTTPSConnection('raw.githubusercontent.com', timeout=2)
     try:
-        # A previous 404 must not be cached for the entire 15-minute receipt.
+        # A previous 404 must not be cached for the entire receipt window.
         path = ('/lefttosolve2/open-math-agents/refs/heads/hf-receipts/' + folder + '/'
                 + pin + '.json?window=' + str(window))
         conn.request('GET', path, headers={'Accept': 'application/json', 'Cache-Control': 'no-cache'})
