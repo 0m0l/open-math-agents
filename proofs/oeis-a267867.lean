@@ -1,5 +1,7 @@
 import OMAStatements.S_oeis_a267867
 
+open PowerSeries OMA.S_oeis_a267867
+
 namespace A267867Aux
 
 open OMA.S_oeis_a267867
@@ -112,16 +114,15 @@ lemma a_rec (m : ℕ) : ((a (m + 3) : ℕ) : ℤ) = 101 * a (m + 2) - 100 * a (m
   rw [e2] at h2
   linarith
 
-open PowerSeries in
 lemma coeff_term (f : ℕ → ℤ) (c : ℤ) (k n : ℕ) :
     coeff n (mk f * (C c * X ^ k)) = if k ≤ n then c * f (n - k) else 0 := by
   rw [← mul_assoc, mul_comm (mk f) (C c), mul_assoc, coeff_C_mul, coeff_mul_X_pow']
   split_ifs <;> simp [coeff_mk]
 
 end A267867Aux
+open A267867Aux
 
 set_option maxHeartbeats 1600000 in
-open OMA.S_oeis_a267867 A267867Aux in
 theorem OMA.solution : type_of% @OMA.S_oeis_a267867.main := by
   refine ⟨?_, ?_⟩
   · intro n hn
@@ -132,15 +133,15 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a267867.main := by
     have h3 := a_cl (m + 3) (by omega)
     have h4 := b_cl (m + 3) (by omega)
     linarith
-  · have hD : ((1 - PowerSeries.X) * (1 - 100 * PowerSeries.X) : PowerSeries ℤ) =
-        PowerSeries.C 1 * PowerSeries.X ^ 0 + PowerSeries.C (-101) * PowerSeries.X ^ 1 + PowerSeries.C 100 * PowerSeries.X ^ 2 := by
+  · have hD : ((1 - X) * (1 - 100 * X) : PowerSeries ℤ) =
+        C 1 * X ^ 0 + C (-101) * X ^ 1 + C 100 * X ^ 2 := by
       simp only [map_one, map_ofNat, map_neg]; ring
-    have hN : (1 + 9 * PowerSeries.X + 100 * PowerSeries.X ^ 2 : PowerSeries ℤ) =
-        PowerSeries.C 1 * PowerSeries.X ^ 0 + PowerSeries.C 9 * PowerSeries.X ^ 1 + PowerSeries.C 100 * PowerSeries.X ^ 2 := by
+    have hN : (1 + 9 * X + 100 * X ^ 2 : PowerSeries ℤ) =
+        C 1 * X ^ 0 + C 9 * X ^ 1 + C 100 * X ^ 2 := by
       simp only [map_one, map_ofNat, map_neg]; ring
     rw [hD, hN]
     ext n
-    simp only [mul_add, map_add, coeff_term, PowerSeries.coeff_C_mul_X_pow]
+    simp only [mul_add, map_add, coeff_term, coeff_C_mul_X_pow]
     rcases n with _ | _ | _ | n
     · simp [a_0]
     · simp [a_0, a_1]
