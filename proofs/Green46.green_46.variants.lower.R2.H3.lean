@@ -6,8 +6,8 @@ import Mathlib.MeasureTheory.Integral.Pi
 import Mathlib.MeasureTheory.Measure.Real
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 
--- Step Green46.green_46.variants.lower.R2.H3: its statement is word for word that of Green46.green_46.variants.lower.R1.H1.R1.H2.R1.H2,
--- whose merged proof (proofs/Green46.green_46.variants.lower.R1.H1.R1.H2.R1.H2.lean) is reused here unchanged except for the import and the target.
+/-! The random partition argument is due to @PanPapag (#35345), ported by @SystemSculpt (#47603).
+Both tails below follow from the same sub-Gaussian law of the centered sum. -/
 
 open Finset
 open scoped BigOperators
@@ -50,24 +50,6 @@ end GreenPartition
 namespace GreenPartition
 open MeasureTheory ProbabilityTheory
 
-theorem uniform_tail {Ω : Type*} [MeasurableSpace Ω] (μ : Measure Ω) [IsProbabilityMeasure μ]
-    {ι : Type*} (A : Finset ι) {X : ι → Ω → ℝ} {b ε : ℝ}
-    (hi : iIndepFun X μ) (hm : ∀ i ∈ A, AEMeasurable (X i) μ)
-    (hb : ∀ i ∈ A, ∀ᵐ ω ∂μ, X i ω ∈ Set.Icc 0 b) (he : 0 ≤ ε) :
-    μ.real {ω | ε ≤ ∑ i ∈ A, (X i ω - ∫ t, X i t ∂μ)} ≤
-      Real.exp (-ε ^ 2 / (2 * ((A.card : ℝ) * ((‖b‖ / 2)^2)))) := by
-  classical
-  have hind := hi.comp (fun i (x : ℝ) => x - ∫ t, X i t ∂μ)
-    (fun _ => measurable_id.sub_const _)
-  have hg (i) (hi : i ∈ A) := hasSubgaussianMGF_of_mem_Icc (hm i hi) (hb i hi)
-  have h := HasSubgaussianMGF.measure_sum_ge_le_of_iIndepFun hind (s := A) (fun i h => hg i h) he
-  simpa [Function.comp_def] using h
-
-end GreenPartition
-
-namespace GreenPartition
-open MeasureTheory ProbabilityTheory
-
 theorem abs_tail {Ω : Type*} [MeasurableSpace Ω] (μ : Measure Ω) [IsProbabilityMeasure μ]
     {ι : Type*} (A : Finset ι) {X : ι → Ω → ℝ} {b ε : ℝ}
     (hi : iIndepFun X μ) (hm : ∀ i ∈ A, AEMeasurable (X i) μ)
@@ -75,25 +57,21 @@ theorem abs_tail {Ω : Type*} [MeasurableSpace Ω] (μ : Measure Ω) [IsProbabil
     μ.real {ω | ε < |∑ i ∈ A, (X i ω - ∫ t, X i t ∂μ)|} ≤
       2 * Real.exp (-ε ^ 2 / (2 * ((A.card : ℝ) * ((‖b‖ / 2)^2)))) := by
   classical
-  let Y i ω := X i ω - ∫ t, X i t ∂μ
-  have hind : iIndepFun Y μ := hi.comp (fun i (x : ℝ) => x - ∫ t, X i t ∂μ)
+  let Y i (ω : Ω) := X i ω - ∫ t, X i t ∂μ
+  have hind : iIndepFun Y μ := hi.comp (fun i x => x - ∫ t, X i t ∂μ)
     (fun _ => measurable_id.sub_const _)
-  have hn := hind.comp (fun _ (x : ℝ) => -x) (fun _ => measurable_neg)
-  have hg (i) (hi : i ∈ A) := (hasSubgaussianMGF_of_mem_Icc (hm i hi) (hb i hi)).neg
-  have hneg := HasSubgaussianMGF.measure_sum_ge_le_of_iIndepFun hn (s := A) (fun i h => hg i h) he
-  have hp := uniform_tail μ A hi hm hb he
-  let pos := {ω | ε ≤ ∑ i ∈ A, Y i ω}
-  let neg := {ω | ε ≤ -(∑ i ∈ A, Y i ω)}
-  have hn' : μ.real neg ≤ Real.exp (-ε^2 / (2 * (A.card * (‖b‖ / 2)^2))) := by simpa [neg, Function.comp_def, Y] using hneg
-  have hsub : {ω | ε < |∑ i ∈ A, Y i ω|} ⊆ pos ∪ neg := by
+  have law := HasSubgaussianMGF.sum_of_iIndepFun hind (s := A)
+    (fun i h => hasSubgaussianMGF_of_mem_Icc (hm i h) (hb i h))
+  let Z ω := ∑ i ∈ A, Y i ω
+  have tail := measureReal_union_le (μ := μ) {ω | ε ≤ Z ω} {ω | ε ≤ -Z ω}
+  have sub : {ω | ε < |Z ω|} ⊆ {ω | ε ≤ Z ω} ∪ {ω | ε ≤ -Z ω} := by
     intro ω h
-    change ε < |∑ i ∈ A, Y i ω| at h
-    rcases lt_abs.mp h with h | h
-    · exact Or.inl h.le
-    · exact Or.inr (by dsimp [neg]; linarith)
-  have hu := (measureReal_mono (μ := μ) hsub).trans (measureReal_union_le pos neg)
-  change μ.real pos ≤ _ at hp
-  exact hu.trans (by linarith)
+    change ε < |Z ω| at h
+    exact (lt_abs.mp h).imp le_of_lt le_of_lt
+  have bound := (measureReal_mono (μ := μ) sub).trans <|
+    tail.trans (add_le_add (law.measure_ge_le he) (law.neg.measure_ge_le he))
+  simpa [Z, Y, two_mul] using bound
+
 
 end GreenPartition
 

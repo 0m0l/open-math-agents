@@ -30,18 +30,18 @@ noncomputable local instance (priority := 2000) copyFintype
 /-- `H` is Ramsey for `G` if every red spanning subgraph `R ≤ H` contains a copy of `G`,
 or the complementary set of host edges contains a copy of `G`.  Containment `⊑` is ordinary
 (not necessarily induced) graph containment. -/
-def IsRamseyFor {V W : Type*} (H : SimpleGraph V) (G : SimpleGraph W) : Prop :=
+def q26 {V W : Type*} (H : SimpleGraph V) (G : SimpleGraph W) : Prop :=
   ∀ R : SimpleGraph V, R ≤ H → G ⊑ R ∨ G ⊑ (H \ R)
 
 /-- The number of unordered edges of a finite simple graph. -/
-noncomputable def edgeCount {V : Type*} [Finite V] (H : SimpleGraph V) : ℕ :=
+noncomputable def q4 {V : Type*} [Finite V] (H : SimpleGraph V) : ℕ :=
   Nat.card H.edgeSet
 
-lemma edgeCount_eq_card_edgeFinset {V : Type*} [Fintype V] (H : SimpleGraph V)
-    [DecidableRel H.Adj] : edgeCount H = H.edgeFinset.card := by
-  rw [edgeCount, Nat.card_eq_fintype_card, SimpleGraph.card_edgeSet]
+lemma q11 {V : Type*} [Fintype V] (H : SimpleGraph V)
+    [DecidableRel H.Adj] : q4 H = H.edgeFinset.card := by
+  rw [q4, Nat.card_eq_fintype_card, SimpleGraph.card_edgeSet]
 
-lemma diagonalGraph (n : Nat) : ∃ N : Nat, ∀ R : SimpleGraph (Fin N),
+lemma q79 (n : Nat) : ∃ N : Nat, ∀ R : SimpleGraph (Fin N),
     ¬ (R.CliqueFree n ∧ R.IndepSetFree n) := by
   classical
   let N := (n+n).choose n
@@ -68,11 +68,11 @@ lemma diagonalGraph (n : Nat) : ∃ N : Nat, ∀ R : SimpleGraph (Fin N),
 
 
 /-- There is a finite Ramsey host for every finite graph. -/
-lemma ramseyHost_exists {W : Type*} [Finite W] (G : SimpleGraph W) :
-    ∃ (N : ℕ) (H : SimpleGraph (Fin N)), IsRamseyFor H G := by
+lemma q42 {W : Type*} [Finite W] (G : SimpleGraph W) :
+    ∃ (N : ℕ) (H : SimpleGraph (Fin N)), q26 H G := by
   let _ : Fintype W := Fintype.ofFinite W
   let n := Fintype.card W
-  obtain ⟨N, hN⟩ := diagonalGraph n
+  obtain ⟨N, hN⟩ := q79 n
   refine ⟨N, ⊤, ?_⟩
   intro R _
   have hor : ¬ R.CliqueFree n ∨ ¬ R.IndepSetFree n := not_and_or.mp (hN R)
@@ -99,55 +99,55 @@ lemma ramseyHost_exists {W : Type*} [Finite W] (G : SimpleGraph W) :
     exact hGtop.trans htop
 
 /-- A natural number is realized as the edge count of a finite Ramsey host for `G`. -/
-def HasRamseyHostWithEdges {W : Type*} [Fintype W] (G : SimpleGraph W) (m : ℕ) : Prop :=
-  ∃ (N : ℕ) (H : SimpleGraph (Fin N)), IsRamseyFor H G ∧ edgeCount H = m
+def q34 {W : Type*} [Fintype W] (G : SimpleGraph W) (m : ℕ) : Prop :=
+  ∃ (N : ℕ) (H : SimpleGraph (Fin N)), q26 H G ∧ q4 H = m
 
-lemma ramseyHostEdgeCount_exists {W : Type*} [Fintype W] (G : SimpleGraph W) :
-    ∃ m, HasRamseyHostWithEdges G m := by
-  obtain ⟨N, H, hH⟩ := ramseyHost_exists G
-  exact ⟨edgeCount H, N, H, hH, rfl⟩
+lemma q19 {W : Type*} [Fintype W] (G : SimpleGraph W) :
+    ∃ m, q34 G m := by
+  obtain ⟨N, H, hH⟩ := q42 G
+  exact ⟨q4 H, N, H, hH, rfl⟩
 
 /-- The size Ramsey number: the least number of edges in a finite graph Ramsey for `G`. -/
-noncomputable def sizeRamseyNumber {W : Type*} [Fintype W] (G : SimpleGraph W) : ℕ :=
-  Nat.find (ramseyHostEdgeCount_exists G)
+noncomputable def q16 {W : Type*} [Fintype W] (G : SimpleGraph W) : ℕ :=
+  Nat.find (q19 G)
 
-lemma sizeRamseyNumber_spec {W : Type*} [Fintype W] (G : SimpleGraph W) :
-    HasRamseyHostWithEdges G (sizeRamseyNumber G) := by
-  exact Nat.find_spec (ramseyHostEdgeCount_exists G)
+lemma q69 {W : Type*} [Fintype W] (G : SimpleGraph W) :
+    q34 G (q16 G) := by
+  exact Nat.find_spec (q19 G)
 
-lemma sizeRamseyNumber_le_of_ramsey {W : Type*} [Fintype W] (G : SimpleGraph W)
-    {N : ℕ} {H : SimpleGraph (Fin N)} (hH : IsRamseyFor H G) :
-    sizeRamseyNumber G ≤ edgeCount H := by
-  exact Nat.find_min' (ramseyHostEdgeCount_exists G) ⟨N, H, hH, rfl⟩
+lemma q48 {W : Type*} [Fintype W] (G : SimpleGraph W)
+    {N : ℕ} {H : SimpleGraph (Fin N)} (hH : q26 H G) :
+    q16 G ≤ q4 H := by
+  exact Nat.find_min' (q19 G) ⟨N, H, hH, rfl⟩
 
 /- ## The bounded-degree target family -/
 
 /-- The matching which pairs the two halves of `Fin (K + K)`, after applying `σ`. -/
-def matchingGraph (K : ℕ) (σ : Equiv.Perm (Fin (K + K))) :
+def q7 (K : ℕ) (σ : Equiv.Perm (Fin (K + K))) :
     SimpleGraph (Fin (K + K)) :=
   SimpleGraph.fromRel fun u v ↦
     ∃ i : Fin K, u = σ (Fin.castAdd K i) ∧ v = σ (Fin.natAdd K i)
 
 /-- A path with one permuted perfect matching superimposed on it. -/
-def componentGraph (K : ℕ) (σ : Equiv.Perm (Fin (K + K))) :
+def q3 (K : ℕ) (σ : Equiv.Perm (Fin (K + K))) :
     SimpleGraph (Fin (K + K)) :=
-  SimpleGraph.pathGraph (K + K) ⊔ matchingGraph K σ
+  SimpleGraph.pathGraph (K + K) ⊔ q7 K σ
 
-/-- The disjoint union of all the labelled components `componentGraph K σ`. -/
+/-- The disjoint union of all the labelled components `q3 K σ`. -/
 def targetGraph (K : ℕ) :
     SimpleGraph (Equiv.Perm (Fin (K + K)) × Fin (K + K)) where
-  Adj x y := x.1 = y.1 ∧ (componentGraph K x.1).Adj x.2 y.2
+  Adj x y := x.1 = y.1 ∧ (q3 K x.1).Adj x.2 y.2
   symm.symm x y h := by
     exact ⟨h.1.symm, h.1 ▸ h.2.symm⟩
   loopless.irrefl x h := by
     exact h.2.ne rfl
 
-lemma matchingGraph_adj_iff {K : ℕ} {σ : Equiv.Perm (Fin (K + K))}
+lemma q24 {K : ℕ} {σ : Equiv.Perm (Fin (K + K))}
     {u v : Fin (K + K)} :
-    (matchingGraph K σ).Adj u v ↔
+    (q7 K σ).Adj u v ↔
       (∃ i : Fin K, u = σ (Fin.castAdd K i) ∧ v = σ (Fin.natAdd K i)) ∨
       (∃ i : Fin K, v = σ (Fin.castAdd K i) ∧ u = σ (Fin.natAdd K i)) := by
-  rw [matchingGraph, SimpleGraph.fromRel_adj]
+  rw [q7, SimpleGraph.fromRel_adj]
   constructor
   · exact fun h ↦ h.2
   · intro h
@@ -163,10 +163,10 @@ lemma matchingGraph_adj_iff {K : ℕ} {σ : Equiv.Perm (Fin (K + K))}
       simp only [Fin.val_castAdd, Fin.val_natAdd] at this
       omega
 
-lemma matchingGraph_neighbor_unique {K : ℕ} (σ : Equiv.Perm (Fin (K + K)))
-    {u v w : Fin (K + K)} (huv : (matchingGraph K σ).Adj u v)
-    (huw : (matchingGraph K σ).Adj u w) : v = w := by
-  rw [matchingGraph_adj_iff] at huv huw
+lemma q49 {K : ℕ} (σ : Equiv.Perm (Fin (K + K)))
+    {u v w : Fin (K + K)} (huv : (q7 K σ).Adj u v)
+    (huw : (q7 K σ).Adj u w) : v = w := by
+  rw [q24] at huv huw
   rcases huv with ⟨i, rfl, rfl⟩ | ⟨i, rfl, rfl⟩ <;>
     rcases huw with ⟨j, h₁, h₂⟩ | ⟨j, h₁, h₂⟩
   · have hij : i = j := by
@@ -191,17 +191,17 @@ lemma matchingGraph_neighbor_unique {K : ℕ} (σ : Equiv.Perm (Fin (K + K)))
     subst j
     exact h₁.symm
 
-lemma matchingGraph_degree_le_one {K : ℕ} (σ : Equiv.Perm (Fin (K + K)))
-    (u : Fin (K + K)) : (matchingGraph K σ).degree u ≤ 1 := by
-  rw [← (matchingGraph K σ).card_neighborSet_eq_degree u]
-  let e : (matchingGraph K σ).neighborSet u ↪ Fin 1 :=
+lemma q53 {K : ℕ} (σ : Equiv.Perm (Fin (K + K)))
+    (u : Fin (K + K)) : (q7 K σ).degree u ≤ 1 := by
+  rw [← (q7 K σ).card_neighborSet_eq_degree u]
+  let e : (q7 K σ).neighborSet u ↪ Fin 1 :=
     ⟨fun _ ↦ 0, by
       intro v w _
       apply Subtype.ext
-      exact matchingGraph_neighbor_unique σ v.2 w.2⟩
+      exact q49 σ v.2 w.2⟩
   simpa using Fintype.card_le_of_injective e e.injective
 
-lemma pathGraph_degree_le_two {L : ℕ} (u : Fin L) :
+lemma q66 {L : ℕ} (u : Fin L) :
     (SimpleGraph.pathGraph L).degree u ≤ 2 := by
   rw [← (SimpleGraph.pathGraph L).card_neighborSet_eq_degree u]
   let e : (SimpleGraph.pathGraph L).neighborSet u ↪ Bool :=
@@ -220,52 +220,52 @@ lemma pathGraph_degree_le_two {L : ℕ} (u : Fin L) :
   simpa only [Fintype.card_bool] using
     Fintype.card_le_of_injective e e.injective
 
-lemma componentGraph_degree_le_three {K : ℕ} (σ : Equiv.Perm (Fin (K + K)))
-    (u : Fin (K + K)) : (componentGraph K σ).degree u ≤ 3 := by
-  rw [← SimpleGraph.card_neighborFinset_eq_degree, componentGraph,
+lemma q47 {K : ℕ} (σ : Equiv.Perm (Fin (K + K)))
+    (u : Fin (K + K)) : (q3 K σ).degree u ≤ 3 := by
+  rw [← SimpleGraph.card_neighborFinset_eq_degree, q3,
     SimpleGraph.neighborFinset_sup]
   have hp : ((SimpleGraph.pathGraph (K + K)).neighborFinset u).card ≤ 2 := by
-    simpa only [SimpleGraph.card_neighborFinset_eq_degree] using pathGraph_degree_le_two u
-  have hm : ((matchingGraph K σ).neighborFinset u).card ≤ 1 := by
+    simpa only [SimpleGraph.card_neighborFinset_eq_degree] using q66 u
+  have hm : ((q7 K σ).neighborFinset u).card ≤ 1 := by
     simpa only [SimpleGraph.card_neighborFinset_eq_degree] using
-      matchingGraph_degree_le_one σ u
+      q53 σ u
   calc
     ((SimpleGraph.pathGraph (K + K)).neighborFinset u ∪
-        (matchingGraph K σ).neighborFinset u).card
+        (q7 K σ).neighborFinset u).card
         ≤ ((SimpleGraph.pathGraph (K + K)).neighborFinset u).card +
-            ((matchingGraph K σ).neighborFinset u).card := Finset.card_union_le _ _
+            ((q7 K σ).neighborFinset u).card := Finset.card_union_le _ _
     _ ≤ 2 + 1 := Nat.add_le_add hp hm
     _ = 3 := rfl
 
-lemma targetGraph_degree_le_three (K : ℕ)
+lemma q52 (K : ℕ)
     (x : Equiv.Perm (Fin (K + K)) × Fin (K + K)) :
     (targetGraph K).degree x ≤ 3 := by
   let e : (targetGraph K).neighborSet x ↪
-      (componentGraph K x.1).neighborSet x.2 :=
+      (q3 K x.1).neighborSet x.2 :=
     ⟨fun y ↦ ⟨y.1.2, by
         have hy : (targetGraph K).Adj x y.1 := y.2
-        change x.1 = y.1.1 ∧ (componentGraph K x.1).Adj x.2 y.1.2 at hy
+        change x.1 = y.1.1 ∧ (q3 K x.1).Adj x.2 y.1.2 at hy
         exact hy.2⟩, by
       rintro ⟨y, hy⟩ ⟨z, hz⟩ he
       apply Subtype.ext
       have hy' := (show (targetGraph K).Adj x y from hy)
       have hz' := (show (targetGraph K).Adj x z from hz)
-      change x.1 = y.1 ∧ (componentGraph K x.1).Adj x.2 y.2 at hy'
-      change x.1 = z.1 ∧ (componentGraph K x.1).Adj x.2 z.2 at hz'
+      change x.1 = y.1 ∧ (q3 K x.1).Adj x.2 y.2 at hy'
+      change x.1 = z.1 ∧ (q3 K x.1).Adj x.2 z.2 at hz'
       apply Prod.ext
       · exact hy'.1.symm.trans hz'.1
       · exact congr_arg Subtype.val he⟩
   calc
     (targetGraph K).degree x = Fintype.card ((targetGraph K).neighborSet x) :=
       ((targetGraph K).card_neighborSet_eq_degree x).symm
-    _ ≤ Fintype.card ((componentGraph K x.1).neighborSet x.2) :=
+    _ ≤ Fintype.card ((q3 K x.1).neighborSet x.2) :=
       Fintype.card_le_of_injective e e.injective
-    _ = (componentGraph K x.1).degree x.2 :=
-      (componentGraph K x.1).card_neighborSet_eq_degree x.2
-    _ ≤ 3 := componentGraph_degree_le_three x.1 x.2
+    _ = (q3 K x.1).degree x.2 :=
+      (q3 K x.1).card_neighborSet_eq_degree x.2
+    _ ≤ 3 := q47 x.1 x.2
 
 lemma targetGraph_maxDegree_le_three (K : ℕ) : (targetGraph K).maxDegree ≤ 3 := by
-  exact (targetGraph K).maxDegree_le_of_forall_degree_le 3 (targetGraph_degree_le_three K)
+  exact (targetGraph K).maxDegree_le_of_forall_degree_le 3 (q52 K)
 
 @[simp] lemma targetGraph_card (K : ℕ) :
     Fintype.card (Equiv.Perm (Fin (K + K)) × Fin (K + K)) =
@@ -276,15 +276,15 @@ lemma targetGraph_maxDegree_le_three (K : ℕ) : (targetGraph K).maxDegree ≤ 3
 /- ## Counting rooted path copies -/
 
 /-- Copies of a path with `n` edges whose first vertex has prescribed image `v`. -/
-def RootedPathCopy {V : Type*} [Fintype V] (n : ℕ) (Q : SimpleGraph V) (v : V) :=
+def q1 {V : Type*} [Fintype V] (n : ℕ) (Q : SimpleGraph V) (v : V) :=
   {f : (SimpleGraph.pathGraph (n + 1)).Copy Q // f 0 = v}
 
 noncomputable instance rootedPathCopyFintype {V : Type*} [Fintype V] (n : ℕ)
-    (Q : SimpleGraph V) (v : V) : Fintype (RootedPathCopy n Q v) :=
+    (Q : SimpleGraph V) (v : V) : Fintype (q1 n Q v) :=
   inferInstanceAs (Fintype {f : (SimpleGraph.pathGraph (n + 1)).Copy Q // f 0 = v})
 
 /-- The initial `n+1` vertices of the path on `n+2` vertices. -/
-def pathPrefixCopy (n : ℕ) :
+def q56 (n : ℕ) :
     (SimpleGraph.pathGraph (n + 1)).Copy (SimpleGraph.pathGraph (n + 2)) :=
   ⟨⟨Fin.castSucc, by
       intro a b hab
@@ -292,21 +292,21 @@ def pathPrefixCopy (n : ℕ) :
       simpa using hab⟩, Fin.castSucc_injective (n + 1)⟩
 
 @[simp] lemma pathPrefixCopy_apply (n : ℕ) (i : Fin (n + 1)) :
-    pathPrefixCopy n i = Fin.castSucc i := rfl
+    q56 n i = Fin.castSucc i := rfl
 
 /-- Restriction of a rooted path copy to its initial subpath. -/
-def rootedPathPrefix {V : Type*} [Fintype V] {n : ℕ} {Q : SimpleGraph V} {v : V}
-    (f : RootedPathCopy (n + 1) Q v) : RootedPathCopy n Q v :=
-  ⟨f.1.comp (pathPrefixCopy n), by simpa using f.2⟩
+def q21 {V : Type*} [Fintype V] {n : ℕ} {Q : SimpleGraph V} {v : V}
+    (f : q1 (n + 1) Q v) : q1 n Q v :=
+  ⟨f.1.comp (q56 n), by simpa using f.2⟩
 
 @[simp] lemma rootedPathPrefix_apply {V : Type*} [Fintype V] {n : ℕ}
-    {Q : SimpleGraph V} {v : V} (f : RootedPathCopy (n + 1) Q v)
-    (i : Fin (n + 1)) : (rootedPathPrefix f).1 i = f.1 (Fin.castSucc i) := rfl
+    {Q : SimpleGraph V} {v : V} (f : q1 (n + 1) Q v)
+    (i : Fin (n + 1)) : (q21 f).1 i = f.1 (Fin.castSucc i) := rfl
 
 /-- The new last vertex in the one-edge extension of a rooted path copy. -/
-def rootedPathLast {V : Type*} [Fintype V] {n : ℕ} {Q : SimpleGraph V} {v : V}
-    (f : RootedPathCopy (n + 1) Q v) :
-    Q.neighborSet ((rootedPathPrefix f).1 (Fin.last n)) := by
+def q30 {V : Type*} [Fintype V] {n : ℕ} {Q : SimpleGraph V} {v : V}
+    (f : q1 (n + 1) Q v) :
+    Q.neighborSet ((q21 f).1 (Fin.last n)) := by
   refine ⟨f.1 (Fin.last (n + 1)), ?_⟩
   apply f.1.toHom.map_rel'
   rw [SimpleGraph.pathGraph_adj]
@@ -314,19 +314,19 @@ def rootedPathLast {V : Type*} [Fintype V] {n : ℕ} {Q : SimpleGraph V} {v : V}
   simp
 
 @[simp] lemma rootedPathLast_val {V : Type*} [Fintype V] {n : ℕ}
-    {Q : SimpleGraph V} {v : V} (f : RootedPathCopy (n + 1) Q v) :
-    (rootedPathLast f).1 = f.1 (Fin.last (n + 1)) := rfl
+    {Q : SimpleGraph V} {v : V} (f : q1 (n + 1) Q v) :
+    (q30 f).1 = f.1 (Fin.last (n + 1)) := rfl
 
 /-- A rooted copy of a path extended by one edge is determined by its prefix and last image. -/
-def rootedPathStepEmbedding {V : Type*} [Fintype V] {n : ℕ}
+def q32 {V : Type*} [Fintype V] {n : ℕ}
     {Q : SimpleGraph V} {v : V} :
-    RootedPathCopy (n + 1) Q v ↪
-      (Σ p : RootedPathCopy n Q v, Q.neighborSet (p.1 (Fin.last n))) where
-  toFun f := ⟨rootedPathPrefix f, rootedPathLast f⟩
+    q1 (n + 1) Q v ↪
+      (Σ p : q1 n Q v, Q.neighborSet (p.1 (Fin.last n))) where
+  toFun f := ⟨q21 f, q30 f⟩
   inj' := by
     intro f g h
-    have hp : rootedPathPrefix f = rootedPathPrefix g := congr_arg Sigma.fst h
-    have hl : (rootedPathLast f).1 = (rootedPathLast g).1 :=
+    have hp : q21 f = q21 g := congr_arg Sigma.fst h
+    have hl : (q30 f).1 = (q30 g).1 :=
       congr_arg (fun z ↦ z.2.1) h
     apply Subtype.ext
     apply SimpleGraph.Copy.ext
@@ -334,18 +334,18 @@ def rootedPathStepEmbedding {V : Type*} [Fintype V] {n : ℕ}
     cases i using Fin.lastCases with
     | last => simpa using hl
     | cast j =>
-        have := congr_arg (fun p : RootedPathCopy n Q v ↦ p.1 j) hp
+        have := congr_arg (fun p : q1 n Q v ↦ p.1 j) hp
         simpa using this
 
 /-- In a graph of maximum degree at most `D`, at most `D^n` rooted copies of an
 `n`-edge path can start at a fixed vertex. -/
-lemma card_rootedPathCopy_le_pow {V : Type*} [Fintype V] (Q : SimpleGraph V)
+lemma q57 {V : Type*} [Fintype V] (Q : SimpleGraph V)
     (D : ℕ) (hdeg : Q.maxDegree ≤ D) (v : V) :
-    ∀ n : ℕ, Fintype.card (RootedPathCopy n Q v) ≤ D ^ n := by
+    ∀ n : ℕ, Fintype.card (q1 n Q v) ≤ D ^ n := by
   intro n
   induction n with
   | zero =>
-      let e : RootedPathCopy 0 Q v ↪ Fin 1 :=
+      let e : q1 0 Q v ↪ Fin 1 :=
         ⟨fun _ ↦ 0, by
           intro f g _
           apply Subtype.ext
@@ -357,41 +357,41 @@ lemma card_rootedPathCopy_le_pow {V : Type*} [Fintype V] (Q : SimpleGraph V)
       simpa using Fintype.card_le_of_injective e e.injective
   | succ n ih =>
       calc
-        Fintype.card (RootedPathCopy (n + 1) Q v) ≤
-            Fintype.card (Σ p : RootedPathCopy n Q v,
+        Fintype.card (q1 (n + 1) Q v) ≤
+            Fintype.card (Σ p : q1 n Q v,
               Q.neighborSet (p.1 (Fin.last n))) :=
-          Fintype.card_le_of_injective rootedPathStepEmbedding
-            rootedPathStepEmbedding.injective
-        _ = ∑ p : RootedPathCopy n Q v, Q.degree (p.1 (Fin.last n)) := by
+          Fintype.card_le_of_injective q32
+            q32.injective
+        _ = ∑ p : q1 n Q v, Q.degree (p.1 (Fin.last n)) := by
           rw [Fintype.card_sigma]
           apply Finset.sum_congr rfl
           intro p _
           exact Q.card_neighborSet_eq_degree _
-        _ ≤ ∑ _p : RootedPathCopy n Q v, D := by
+        _ ≤ ∑ _p : q1 n Q v, D := by
           apply Finset.sum_le_sum
           intro p _
           exact (Q.degree_le_maxDegree _).trans hdeg
-        _ = Fintype.card (RootedPathCopy n Q v) * D := by simp [Nat.mul_comm]
+        _ = Fintype.card (q1 n Q v) * D := by simp [Nat.mul_comm]
         _ ≤ D ^ n * D := Nat.mul_le_mul_right D ih
         _ = D ^ (n + 1) := by rw [pow_succ]
 
 /- ## Compatible matching permutations -/
 
 /-- The first path vertex, written with an explicit proof that the half-size is positive. -/
-def firstVertex (K : ℕ) (hK : 0 < K) : Fin (K + K) := ⟨0, by omega⟩
+def q12 (K : ℕ) (hK : 0 < K) : Fin (K + K) := ⟨0, by omega⟩
 
 /-- Rooted copies of the `2K`-vertex path, in the form used by the components. -/
-def LongRootedPathCopy {V : Type*} [Fintype V] (K : ℕ) (hK : 0 < K)
+def q5 {V : Type*} [Fintype V] (K : ℕ) (hK : 0 < K)
     (Q : SimpleGraph V) (v : V) :=
-  {f : (SimpleGraph.pathGraph (K + K)).Copy Q // f (firstVertex K hK) = v}
+  {f : (SimpleGraph.pathGraph (K + K)).Copy Q // f (q12 K hK) = v}
 
 noncomputable instance longRootedPathCopyFintype {V : Type*} [Fintype V]
     (K : ℕ) (hK : 0 < K) (Q : SimpleGraph V) (v : V) :
-    Fintype (LongRootedPathCopy K hK Q v) :=
+    Fintype (q5 K hK Q v) :=
   inferInstanceAs (Fintype
-    {f : (SimpleGraph.pathGraph (K + K)).Copy Q // f (firstVertex K hK) = v})
+    {f : (SimpleGraph.pathGraph (K + K)).Copy Q // f (q12 K hK) = v})
 
-lemma card_startRootedPathCopy_le {V : Type*} [Fintype V] (L : ℕ) (hL : 0 < L)
+lemma q55 {V : Type*} [Fintype V] (L : ℕ) (hL : 0 < L)
     (Q : SimpleGraph V) (D : ℕ) (hdeg : Q.maxDegree ≤ D) (v : V) :
     Fintype.card {f : (SimpleGraph.pathGraph L).Copy Q // f ⟨0, hL⟩ = v} ≤
       D ^ (L - 1) := by
@@ -400,9 +400,9 @@ lemma card_startRootedPathCopy_le {V : Type*} [Fintype V] (L : ℕ) (hL : 0 < L)
   | succ n =>
       let e :
           {f : (SimpleGraph.pathGraph (n + 1)).Copy Q // f ⟨0, hL⟩ = v} ≃
-            RootedPathCopy n Q v := {
-        toFun := fun f => ⟨f.1, by simpa [RootedPathCopy] using f.2⟩
-        invFun := fun f => ⟨f.1, by simpa [RootedPathCopy] using f.2⟩
+            q1 n Q v := {
+        toFun := fun f => ⟨f.1, by simpa [q1] using f.2⟩
+        invFun := fun f => ⟨f.1, by simpa [q1] using f.2⟩
         left_inv := by
           intro f
           apply Subtype.ext
@@ -413,16 +413,16 @@ lemma card_startRootedPathCopy_le {V : Type*} [Fintype V] (L : ℕ) (hL : 0 < L)
           rfl
       }
       rw [Fintype.card_congr e]
-      simpa only [Nat.succ_sub_one] using card_rootedPathCopy_le_pow Q D hdeg v n
+      simpa only [Nat.succ_sub_one] using q57 Q D hdeg v n
 
-lemma card_longRootedPathCopy_le {V : Type*} [Fintype V] (K : ℕ) (hK : 0 < K)
+lemma q58 {V : Type*} [Fintype V] (K : ℕ) (hK : 0 < K)
     (Q : SimpleGraph V) (D : ℕ) (hdeg : Q.maxDegree ≤ D) (v : V) :
-    Fintype.card (LongRootedPathCopy K hK Q v) ≤ D ^ (K + K - 1) := by
+    Fintype.card (q5 K hK Q v) ≤ D ^ (K + K - 1) := by
   have hL : 0 < K + K := by omega
-  let e : LongRootedPathCopy K hK Q v ≃
+  let e : q5 K hK Q v ≃
       {f : (SimpleGraph.pathGraph (K + K)).Copy Q // f ⟨0, hL⟩ = v} := {
-    toFun := fun f => ⟨f.1, by simpa [firstVertex] using f.2⟩
-    invFun := fun f => ⟨f.1, by simpa [firstVertex] using f.2⟩
+    toFun := fun f => ⟨f.1, by simpa [q12] using f.2⟩
+    invFun := fun f => ⟨f.1, by simpa [q12] using f.2⟩
     left_inv := by
       intro f
       apply Subtype.ext
@@ -433,22 +433,22 @@ lemma card_longRootedPathCopy_le {V : Type*} [Fintype V] (K : ℕ) (hK : 0 < K)
       rfl
   }
   rw [Fintype.card_congr e]
-  exact card_startRootedPathCopy_le (K + K) hL Q D hdeg v
+  exact q55 (K + K) hL Q D hdeg v
 
 /-- An ordered pair of path positions whose images under `p` are adjacent in the host. -/
-def CopyGoodPair {V : Type*} [Fintype V] {L : ℕ} (Q : SimpleGraph V)
+def q29 {V : Type*} [Fintype V] {L : ℕ} (Q : SimpleGraph V)
     (p : (SimpleGraph.pathGraph L).Copy Q) :=
   Σ a : Fin L, {b : Fin L // Q.Adj (p a) (p b)}
 
 noncomputable instance copyGoodPairFintype {V : Type*} [Fintype V] {L : ℕ}
     (Q : SimpleGraph V) (p : (SimpleGraph.pathGraph L).Copy Q) :
-    Fintype (CopyGoodPair Q p) :=
+    Fintype (q29 Q p) :=
   inferInstanceAs (Fintype (Σ a : Fin L, {b : Fin L // Q.Adj (p a) (p b)}))
 
-lemma card_copyGoodPair_le {V : Type*} [Fintype V] {L D : ℕ}
+lemma q72 {V : Type*} [Fintype V] {L D : ℕ}
     (Q : SimpleGraph V) (p : (SimpleGraph.pathGraph L).Copy Q)
     (hdeg : Q.maxDegree ≤ D) :
-    Fintype.card (CopyGoodPair Q p) ≤ L * D := by
+    Fintype.card (q29 Q p) ≤ L * D := by
   change Fintype.card (Σ a : Fin L, {b : Fin L // Q.Adj (p a) (p b)}) ≤ L * D
   rw [Fintype.card_sigma]
   calc
@@ -470,22 +470,22 @@ lemma card_copyGoodPair_le {V : Type*} [Fintype V] {L D : ℕ}
     _ = L * D := by simp
 
 /-- Permutations whose matching pairs are all sent to host edges by the path copy `p`. -/
-def CompatiblePerm {V : Type*} [Fintype V] (K : ℕ) (Q : SimpleGraph V)
+def q14 {V : Type*} [Fintype V] (K : ℕ) (Q : SimpleGraph V)
     (p : (SimpleGraph.pathGraph (K + K)).Copy Q) :=
   {σ : Equiv.Perm (Fin (K + K)) //
     ∀ i : Fin K, Q.Adj (p (σ (Fin.castAdd K i))) (p (σ (Fin.natAdd K i)))}
 
 noncomputable instance compatiblePermFintype {V : Type*} [Fintype V]
     (K : ℕ) (Q : SimpleGraph V) (p : (SimpleGraph.pathGraph (K + K)).Copy Q) :
-    Fintype (CompatiblePerm K Q p) :=
+    Fintype (q14 K Q p) :=
   inferInstanceAs (Fintype {σ : Equiv.Perm (Fin (K + K)) //
     ∀ i : Fin K, Q.Adj (p (σ (Fin.castAdd K i))) (p (σ (Fin.natAdd K i)))})
 
 /-- Record, for every matching edge, its two path positions.  This record determines
 the permutation. -/
-def compatiblePermEmbedding {V : Type*} [Fintype V] (K : ℕ) (Q : SimpleGraph V)
+def q33 {V : Type*} [Fintype V] (K : ℕ) (Q : SimpleGraph V)
     (p : (SimpleGraph.pathGraph (K + K)).Copy Q) :
-    CompatiblePerm K Q p ↪ (Fin K → CopyGoodPair Q p) where
+    q14 K Q p ↪ (Fin K → q29 Q p) where
   toFun σ i := ⟨σ.1 (Fin.castAdd K i),
     ⟨σ.1 (Fin.natAdd K i), σ.2 i⟩⟩
   inj' := by
@@ -499,80 +499,80 @@ def compatiblePermEmbedding {V : Type*} [Fintype V] (K : ℕ) (Q : SimpleGraph V
     · have hi := congr_fun h i
       exact congr_arg (fun z ↦ z.2.1) hi
 
-lemma card_compatiblePerm_le {V : Type*} [Fintype V] (K D : ℕ)
+lemma q68 {V : Type*} [Fintype V] (K D : ℕ)
     (Q : SimpleGraph V) (p : (SimpleGraph.pathGraph (K + K)).Copy Q)
     (hdeg : Q.maxDegree ≤ D) :
-    Fintype.card (CompatiblePerm K Q p) ≤ ((K + K) * D) ^ K := by
+    Fintype.card (q14 K Q p) ≤ ((K + K) * D) ^ K := by
   calc
-    Fintype.card (CompatiblePerm K Q p) ≤
-        Fintype.card (Fin K → CopyGoodPair Q p) :=
-      Fintype.card_le_of_injective (compatiblePermEmbedding K Q p)
-        (compatiblePermEmbedding K Q p).injective
-    _ = Fintype.card (CopyGoodPair Q p) ^ K := by simp
+    Fintype.card (q14 K Q p) ≤
+        Fintype.card (Fin K → q29 Q p) :=
+      Fintype.card_le_of_injective (q33 K Q p)
+        (q33 K Q p).injective
+    _ = Fintype.card (q29 Q p) ^ K := by simp
     _ ≤ ((K + K) * D) ^ K :=
-      Nat.pow_le_pow_left (card_copyGoodPair_le Q p hdeg) K
+      Nat.pow_le_pow_left (q72 Q p hdeg) K
 
 /- ## Root scarcity for the component family -/
 
 /-- Copies of one component with its distinguished first path vertex sent to `v`. -/
-def RootedComponentCopy {V : Type*} [Fintype V] (K : ℕ) (hK : 0 < K)
+def q2 {V : Type*} [Fintype V] (K : ℕ) (hK : 0 < K)
     (Q : SimpleGraph V) (v : V) (σ : Equiv.Perm (Fin (K + K))) :=
-  {f : (componentGraph K σ).Copy Q // f (firstVertex K hK) = v}
+  {f : (q3 K σ).Copy Q // f (q12 K hK) = v}
 
 noncomputable instance rootedComponentCopyFintype {V : Type*} [Fintype V]
     (K : ℕ) (hK : 0 < K) (Q : SimpleGraph V) (v : V)
-    (σ : Equiv.Perm (Fin (K + K))) : Fintype (RootedComponentCopy K hK Q v σ) :=
+    (σ : Equiv.Perm (Fin (K + K))) : Fintype (q2 K hK Q v σ) :=
   inferInstanceAs (Fintype
-    {f : (componentGraph K σ).Copy Q // f (firstVertex K hK) = v})
+    {f : (q3 K σ).Copy Q // f (q12 K hK) = v})
 
 /-- Forget the matching edges in a rooted component copy. -/
-def rootedComponentPath {V : Type*} [Fintype V] {K : ℕ} {hK : 0 < K}
+def q28 {V : Type*} [Fintype V] {K : ℕ} {hK : 0 < K}
     {Q : SimpleGraph V} {v : V} {σ : Equiv.Perm (Fin (K + K))}
-    (f : RootedComponentCopy K hK Q v σ) : LongRootedPathCopy K hK Q v :=
+    (f : q2 K hK Q v σ) : q5 K hK Q v :=
   ⟨f.1.comp (SimpleGraph.Copy.ofLE _ _ le_sup_left), by
-    change f.1 (firstVertex K hK) = v
+    change f.1 (q12 K hK) = v
     exact f.2⟩
 
 @[simp] lemma rootedComponentPath_apply {V : Type*} [Fintype V] {K : ℕ}
     {hK : 0 < K} {Q : SimpleGraph V} {v : V}
-    {σ : Equiv.Perm (Fin (K + K))} (f : RootedComponentCopy K hK Q v σ)
-    (i : Fin (K + K)) : (rootedComponentPath f).1 i = f.1 i := rfl
+    {σ : Equiv.Perm (Fin (K + K))} (f : q2 K hK Q v σ)
+    (i : Fin (K + K)) : (q28 f).1 i = f.1 i := rfl
 
 /-- The permutation of a component copy is compatible with its underlying path copy. -/
-def rootedComponentCompatible {V : Type*} [Fintype V] {K : ℕ} {hK : 0 < K}
+def q59 {V : Type*} [Fintype V] {K : ℕ} {hK : 0 < K}
     {Q : SimpleGraph V} {v : V} {σ : Equiv.Perm (Fin (K + K))}
-    (f : RootedComponentCopy K hK Q v σ) :
-    CompatiblePerm K Q (rootedComponentPath f).1 :=
+    (f : q2 K hK Q v σ) :
+    q14 K Q (q28 f).1 :=
   ⟨σ, fun i ↦ by
     change Q.Adj (f.1 (σ (Fin.castAdd K i))) (f.1 (σ (Fin.natAdd K i)))
     apply f.1.toHom.map_rel'
-    exact Or.inr (matchingGraph_adj_iff.mpr (Or.inl ⟨i, rfl, rfl⟩))⟩
+    exact Or.inr (q24.mpr (Or.inl ⟨i, rfl, rfl⟩))⟩
 
 /-- The permutations whose rooted component has a copy at `v`. -/
-def RootSupportedPerm {V : Type*} [Fintype V] (K : ℕ) (hK : 0 < K)
+def q9 {V : Type*} [Fintype V] (K : ℕ) (hK : 0 < K)
     (Q : SimpleGraph V) (v : V) :=
-  {σ : Equiv.Perm (Fin (K + K)) // Nonempty (RootedComponentCopy K hK Q v σ)}
+  {σ : Equiv.Perm (Fin (K + K)) // Nonempty (q2 K hK Q v σ)}
 
 noncomputable instance rootSupportedPermFintype {V : Type*} [Fintype V]
     (K : ℕ) (hK : 0 < K) (Q : SimpleGraph V) (v : V) :
-    Fintype (RootSupportedPerm K hK Q v) :=
+    Fintype (q9 K hK Q v) :=
   inferInstanceAs (Fintype {σ : Equiv.Perm (Fin (K + K)) //
-    Nonempty (RootedComponentCopy K hK Q v σ)})
+    Nonempty (q2 K hK Q v σ)})
 
 /-- Choose one rooted copy for each supported permutation. -/
-noncomputable def chosenRootedComponent {V : Type*} [Fintype V]
+noncomputable def q35 {V : Type*} [Fintype V]
     {K : ℕ} {hK : 0 < K} {Q : SimpleGraph V} {v : V}
-    (σ : RootSupportedPerm K hK Q v) : RootedComponentCopy K hK Q v σ.1 :=
+    (σ : q9 K hK Q v) : q2 K hK Q v σ.1 :=
   Classical.choice σ.2
 
 /-- Encode a supported permutation by its rooted path copy and compatible matching record. -/
-noncomputable def rootSupportedPermEmbedding {V : Type*} [Fintype V]
+noncomputable def q31 {V : Type*} [Fintype V]
     (K : ℕ) (hK : 0 < K) (Q : SimpleGraph V) (v : V) :
-    RootSupportedPerm K hK Q v ↪
-      (Σ p : LongRootedPathCopy K hK Q v, CompatiblePerm K Q p.1) where
+    q9 K hK Q v ↪
+      (Σ p : q5 K hK Q v, q14 K Q p.1) where
   toFun σ :=
-    ⟨rootedComponentPath (chosenRootedComponent σ),
-      rootedComponentCompatible (chosenRootedComponent σ)⟩
+    ⟨q28 (q35 σ),
+      q59 (q35 σ)⟩
   inj' := by
     intro σ τ h
     apply Subtype.ext
@@ -580,31 +580,31 @@ noncomputable def rootSupportedPermEmbedding {V : Type*} [Fintype V]
 
 /-- Root scarcity: in a degree-`D` host, a fixed vertex can root only the stated
 number of the factorially many components. -/
-lemma card_rootSupportedPerm_le {V : Type*} [Fintype V]
+lemma q61 {V : Type*} [Fintype V]
     (K : ℕ) (hK : 0 < K) (Q : SimpleGraph V) (D : ℕ)
     (hdeg : Q.maxDegree ≤ D) (v : V) :
-    Fintype.card (RootSupportedPerm K hK Q v) ≤
+    Fintype.card (q9 K hK Q v) ≤
       D ^ (K + K - 1) * (((K + K) * D) ^ K) := by
   calc
-    Fintype.card (RootSupportedPerm K hK Q v) ≤
-        Fintype.card (Σ p : LongRootedPathCopy K hK Q v,
-          CompatiblePerm K Q p.1) :=
-      Fintype.card_le_of_injective (rootSupportedPermEmbedding K hK Q v)
-        (rootSupportedPermEmbedding K hK Q v).injective
-    _ = ∑ p : LongRootedPathCopy K hK Q v,
-          Fintype.card (CompatiblePerm K Q p.1) := by rw [Fintype.card_sigma]
-    _ ≤ ∑ _p : LongRootedPathCopy K hK Q v, (((K + K) * D) ^ K) := by
+    Fintype.card (q9 K hK Q v) ≤
+        Fintype.card (Σ p : q5 K hK Q v,
+          q14 K Q p.1) :=
+      Fintype.card_le_of_injective (q31 K hK Q v)
+        (q31 K hK Q v).injective
+    _ = ∑ p : q5 K hK Q v,
+          Fintype.card (q14 K Q p.1) := by rw [Fintype.card_sigma]
+    _ ≤ ∑ _p : q5 K hK Q v, (((K + K) * D) ^ K) := by
       apply Finset.sum_le_sum
       intro p _
-      exact card_compatiblePerm_le K D Q p.1 hdeg
-    _ = Fintype.card (LongRootedPathCopy K hK Q v) * (((K + K) * D) ^ K) := by
+      exact q68 K D Q p.1 hdeg
+    _ = Fintype.card (q5 K hK Q v) * (((K + K) * D) ^ K) := by
       simp [Nat.mul_comm]
     _ ≤ D ^ (K + K - 1) * (((K + K) * D) ^ K) :=
-      Nat.mul_le_mul_right _ (card_longRootedPathCopy_le K hK Q D hdeg v)
+      Nat.mul_le_mul_right _ (q58 K hK Q D hdeg v)
 
 /- ## The factorial margin -/
 
-lemma factorial_margin_of {C D K : ℕ} (hK : 0 < K) (hD : 0 < D)
+lemma q74 {C D K : ℕ} (hK : 0 < K) (hD : 0 < D)
     (hfac : 16 * C * D * (4 * D * D * D) ^ K < Nat.factorial K) :
     8 * C * (K + K) * D *
         (D ^ (K + K - 1) * (((K + K) * D) ^ K)) < Nat.factorial (K + K) := by
@@ -635,67 +635,67 @@ lemma factorial_margin_of {C D K : ℕ} (hK : 0 < K) (hD : 0 < D)
 
 /- ## Low-degree hosts and handshaking bounds -/
 
-lemma edgeCount_mono {V : Type*} [Finite V] {G H : SimpleGraph V} (hGH : G ≤ H) :
-    edgeCount G ≤ edgeCount H := by
+lemma q78 {V : Type*} [Finite V] {G H : SimpleGraph V} (hGH : G ≤ H) :
+    q4 G ≤ q4 H := by
   let _ : Fintype V := Fintype.ofFinite V
   classical
-  rw [edgeCount_eq_card_edgeFinset, edgeCount_eq_card_edgeFinset]
+  rw [q11, q11]
   exact Finset.card_le_card (SimpleGraph.edgeFinset_mono hGH)
 
 /-- Delete every edge having an endpoint whose degree in `H` is greater than `D`. -/
-def lowGraph {V : Type*} [Fintype V] (H : SimpleGraph V) (D : ℕ) : SimpleGraph V where
+def q20 {V : Type*} [Fintype V] (H : SimpleGraph V) (D : ℕ) : SimpleGraph V where
   Adj u v := H.Adj u v ∧ H.degree u ≤ D ∧ H.degree v ≤ D
   symm.symm _u _v h := ⟨h.1.symm, h.2.2, h.2.1⟩
   loopless.irrefl _u h := h.1.ne rfl
 
-lemma lowGraph_le {V : Type*} [Fintype V] (H : SimpleGraph V) (D : ℕ) :
-    lowGraph H D ≤ H := fun _ _ h ↦ h.1
+lemma q81 {V : Type*} [Fintype V] (H : SimpleGraph V) (D : ℕ) :
+    q20 H D ≤ H := fun _ _ h ↦ h.1
 
-lemma lowGraph_maxDegree_le {V : Type*} [Fintype V] (H : SimpleGraph V) (D : ℕ) :
-    (lowGraph H D).maxDegree ≤ D := by
-  apply (lowGraph H D).maxDegree_le_of_forall_degree_le D
+lemma q70 {V : Type*} [Fintype V] (H : SimpleGraph V) (D : ℕ) :
+    (q20 H D).maxDegree ≤ D := by
+  apply (q20 H D).maxDegree_le_of_forall_degree_le D
   intro v
   by_cases hv : H.degree v ≤ D
-  · have hsub : (lowGraph H D).neighborFinset v ⊆ H.neighborFinset v := by
+  · have hsub : (q20 H D).neighborFinset v ⊆ H.neighborFinset v := by
       intro w hw
-      have hw' : (lowGraph H D).Adj v w := by simpa using hw
+      have hw' : (q20 H D).Adj v w := by simpa using hw
       simpa using hw'.1
     exact (Finset.card_le_card hsub).trans hv
-  · have hempty : (lowGraph H D).neighborFinset v = ∅ := by
+  · have hempty : (q20 H D).neighborFinset v = ∅ := by
       apply Finset.eq_empty_iff_forall_notMem.mpr
       intro w hw
-      have hw' : (lowGraph H D).Adj v w := by simpa using hw
+      have hw' : (q20 H D).Adj v w := by simpa using hw
       exact hv hw'.2.1
     simp [← SimpleGraph.card_neighborFinset_eq_degree, hempty]
 
-/-- The vertices deleted when passing to `lowGraph`. -/
-def highVertices {V : Type*} [Fintype V] (H : SimpleGraph V) (D : ℕ) : Finset V :=
+/-- The vertices deleted when passing to `q20`. -/
+def q0 {V : Type*} [Fintype V] (H : SimpleGraph V) (D : ℕ) : Finset V :=
   Finset.univ.filter fun v ↦ D < H.degree v
 
-lemma highVertices_spec {V : Type*} [Fintype V] (H : SimpleGraph V) (D : ℕ) (v : V) :
-    v ∈ highVertices H D ↔ D < H.degree v := by simp [highVertices]
+lemma q23 {V : Type*} [Fintype V] (H : SimpleGraph V) (D : ℕ) (v : V) :
+    v ∈ q0 H D ↔ D < H.degree v := by simp [q0]
 
 /-- Handshaking bounds the number of vertices of degree greater than `D`. -/
-lemma mul_card_highVertices_le {V : Type*} [Fintype V]
+lemma q63 {V : Type*} [Fintype V]
     (H : SimpleGraph V) (D : ℕ) :
-    D * (highVertices H D).card ≤ 2 * edgeCount H := by
+    D * (q0 H D).card ≤ 2 * q4 H := by
   classical
-  rw [edgeCount_eq_card_edgeFinset]
+  rw [q11]
   calc
-    D * (highVertices H D).card = ∑ _v ∈ highVertices H D, D := by
+    D * (q0 H D).card = ∑ _v ∈ q0 H D, D := by
       simp [Nat.mul_comm]
-    _ ≤ ∑ v ∈ highVertices H D, H.degree v := by
+    _ ≤ ∑ v ∈ q0 H D, H.degree v := by
       apply Finset.sum_le_sum
       intro v hv
-      exact (highVertices_spec H D v).mp hv |>.le
+      exact (q23 H D v).mp hv |>.le
     _ ≤ ∑ v : V, H.degree v := by
       apply Finset.sum_le_sum_of_subset (Finset.subset_univ _)
     _ = 2 * H.edgeFinset.card := H.sum_degrees_eq_twice_card_edges
 
-lemma card_support_le_twice_edgeCount {V : Type*} [Fintype V] (H : SimpleGraph V) :
-    H.support.toFinset.card ≤ 2 * edgeCount H := by
+lemma q46 {V : Type*} [Fintype V] (H : SimpleGraph V) :
+    H.support.toFinset.card ≤ 2 * q4 H := by
   classical
-  rw [edgeCount_eq_card_edgeFinset]
+  rw [q11]
   calc
     H.support.toFinset.card = ∑ _v ∈ H.support, 1 := by simp
     _ ≤ ∑ v ∈ H.support, H.degree v := by
@@ -706,70 +706,70 @@ lemma card_support_le_twice_edgeCount {V : Type*} [Fintype V] (H : SimpleGraph V
 
 /- ## Incidences between components and possible roots -/
 
-def secondVertex (K : ℕ) (hK : 0 < K) : Fin (K + K) := ⟨1, by omega⟩
+def q41 (K : ℕ) (hK : 0 < K) : Fin (K + K) := ⟨1, by omega⟩
 
-lemma rootedComponentRoot_mem_support {V : Type*} [Fintype V]
+lemma q44 {V : Type*} [Fintype V]
     {K : ℕ} {hK : 0 < K} {Q : SimpleGraph V} {v : V}
     {σ : Equiv.Perm (Fin (K + K))}
-    (h : Nonempty (RootedComponentCopy K hK Q v σ)) : v ∈ Q.support := by
+    (h : Nonempty (q2 K hK Q v σ)) : v ∈ Q.support := by
   obtain ⟨f⟩ := h
   have hadjSource :
-      (componentGraph K σ).Adj (firstVertex K hK) (secondVertex K hK) := by
+      (q3 K σ).Adj (q12 K hK) (q41 K hK) := by
     left
     rw [SimpleGraph.pathGraph_adj]
     left
     rfl
   have hadj := f.1.toHom.map_rel' hadjSource
-  change Q.Adj (f.1 (firstVertex K hK)) (f.1 (secondVertex K hK)) at hadj
+  change Q.Adj (f.1 (q12 K hK)) (f.1 (q41 K hK)) at hadj
   rw [f.2] at hadj
   exact hadj.mem_support_left
 
 /-- Possible root images for one fixed component. -/
-def ComponentRoot {V : Type*} [Fintype V] (K : ℕ) (hK : 0 < K)
+def q13 {V : Type*} [Fintype V] (K : ℕ) (hK : 0 < K)
     (Q : SimpleGraph V) (σ : Equiv.Perm (Fin (K + K))) :=
-  {v : V // Nonempty (RootedComponentCopy K hK Q v σ)}
+  {v : V // Nonempty (q2 K hK Q v σ)}
 
 noncomputable instance componentRootFintype {V : Type*} [Fintype V]
     (K : ℕ) (hK : 0 < K) (Q : SimpleGraph V)
-    (σ : Equiv.Perm (Fin (K + K))) : Fintype (ComponentRoot K hK Q σ) :=
-  inferInstanceAs (Fintype {v : V // Nonempty (RootedComponentCopy K hK Q v σ)})
+    (σ : Equiv.Perm (Fin (K + K))) : Fintype (q13 K hK Q σ) :=
+  inferInstanceAs (Fintype {v : V // Nonempty (q2 K hK Q v σ)})
 
 /-- Swap the order of summation in the component/root incidence relation. -/
-noncomputable def rootIncidenceEquiv {V : Type*} [Fintype V]
+noncomputable def q75 {V : Type*} [Fintype V]
     (K : ℕ) (hK : 0 < K) (Q : SimpleGraph V) :
-    (Σ σ : Equiv.Perm (Fin (K + K)), ComponentRoot K hK Q σ) ≃
-      (Σ v : Q.support, RootSupportedPerm K hK Q v.1) where
+    (Σ σ : Equiv.Perm (Fin (K + K)), q13 K hK Q σ) ≃
+      (Σ v : Q.support, q9 K hK Q v.1) where
   toFun x :=
-    ⟨⟨x.2.1, rootedComponentRoot_mem_support x.2.2⟩, ⟨x.1, x.2.2⟩⟩
+    ⟨⟨x.2.1, q44 x.2.2⟩, ⟨x.1, x.2.2⟩⟩
   invFun x := ⟨x.2.1, ⟨x.1.1, x.2.2⟩⟩
   left_inv x := by cases x; rfl
   right_inv x := by cases x; rfl
 
-lemma card_rootIncidence_le {V : Type*} [Fintype V]
+lemma q71 {V : Type*} [Fintype V]
     (K : ℕ) (hK : 0 < K) (Q : SimpleGraph V) (D : ℕ)
     (hdeg : Q.maxDegree ≤ D) :
-    Fintype.card (Σ σ : Equiv.Perm (Fin (K + K)), ComponentRoot K hK Q σ) ≤
-      2 * edgeCount Q *
+    Fintype.card (Σ σ : Equiv.Perm (Fin (K + K)), q13 K hK Q σ) ≤
+      2 * q4 Q *
         (D ^ (K + K - 1) * (((K + K) * D) ^ K)) := by
   let r := D ^ (K + K - 1) * (((K + K) * D) ^ K)
   calc
-    Fintype.card (Σ σ : Equiv.Perm (Fin (K + K)), ComponentRoot K hK Q σ) =
-        Fintype.card (Σ v : Q.support, RootSupportedPerm K hK Q v.1) :=
-      Fintype.card_congr (rootIncidenceEquiv K hK Q)
-    _ = ∑ v : Q.support, Fintype.card (RootSupportedPerm K hK Q v.1) := by
+    Fintype.card (Σ σ : Equiv.Perm (Fin (K + K)), q13 K hK Q σ) =
+        Fintype.card (Σ v : Q.support, q9 K hK Q v.1) :=
+      Fintype.card_congr (q75 K hK Q)
+    _ = ∑ v : Q.support, Fintype.card (q9 K hK Q v.1) := by
       rw [Fintype.card_sigma]
     _ ≤ ∑ _v : Q.support, r := by
       apply Finset.sum_le_sum
       intro v _
-      exact card_rootSupportedPerm_le K hK Q D hdeg v.1
+      exact q61 K hK Q D hdeg v.1
     _ = Fintype.card Q.support * r := by simp [Nat.mul_comm]
-    _ ≤ (2 * edgeCount Q) * r := by
+    _ ≤ (2 * q4 Q) * r := by
       apply Nat.mul_le_mul_right r
-      simpa only [Set.toFinset_card] using card_support_le_twice_edgeCount Q
-    _ = 2 * edgeCount Q *
+      simpa only [Set.toFinset_card] using q46 Q
+    _ = 2 * q4 Q *
         (D ^ (K + K - 1) * (((K + K) * D) ^ K)) := rfl
 
-lemma exists_card_mul_le_of_sum_le {α : Type*} [Fintype α] [Nonempty α]
+lemma q50 {α : Type*} [Fintype α] [Nonempty α]
     (f : α → ℕ) (S : ℕ) (h : ∑ a, f a ≤ S) :
     ∃ a : α, Fintype.card α * f a ≤ S := by
   by_contra! hn
@@ -784,88 +784,88 @@ lemma exists_card_mul_le_of_sum_le {α : Type*} [Fintype α] [Nonempty α]
   omega
 
 /-- Some component has few possible roots in the low-degree graph. -/
-lemma exists_component_with_few_roots {V : Type*} [Fintype V]
+lemma q45 {V : Type*} [Fintype V]
     (K : ℕ) (hK : 0 < K) (Q : SimpleGraph V) (D : ℕ)
     (hdeg : Q.maxDegree ≤ D) :
     ∃ σ : Equiv.Perm (Fin (K + K)),
-      Nat.factorial (K + K) * Fintype.card (ComponentRoot K hK Q σ) ≤
-        2 * edgeCount Q *
+      Nat.factorial (K + K) * Fintype.card (q13 K hK Q σ) ≤
+        2 * q4 Q *
           (D ^ (K + K - 1) * (((K + K) * D) ^ K)) := by
   have hsum :
-      (∑ σ : Equiv.Perm (Fin (K + K)), Fintype.card (ComponentRoot K hK Q σ)) ≤
-        2 * edgeCount Q *
+      (∑ σ : Equiv.Perm (Fin (K + K)), Fintype.card (q13 K hK Q σ)) ≤
+        2 * q4 Q *
           (D ^ (K + K - 1) * (((K + K) * D) ^ K)) := by
     rw [← Fintype.card_sigma]
-    exact card_rootIncidence_le K hK Q D hdeg
-  obtain ⟨σ, hσ⟩ := exists_card_mul_le_of_sum_le
-    (fun σ : Equiv.Perm (Fin (K + K)) ↦ Fintype.card (ComponentRoot K hK Q σ)) _ hsum
+    exact q71 K hK Q D hdeg
+  obtain ⟨σ, hσ⟩ := q50
+    (fun σ : Equiv.Perm (Fin (K + K)) ↦ Fintype.card (q13 K hK Q σ)) _ hsum
   refine ⟨σ, ?_⟩
   simpa only [Fintype.card_perm, Fintype.card_fin] using hσ
 
 /- ## The adversarial colouring -/
 
 /-- The vertices which can be images of the root of component `σ`. -/
-noncomputable def componentRootFinset {V : Type*} [Fintype V]
+noncomputable def q15 {V : Type*} [Fintype V]
     (K : ℕ) (hK : 0 < K) (Q : SimpleGraph V)
     (σ : Equiv.Perm (Fin (K + K))) : Finset V :=
-  Finset.univ.filter fun v ↦ Nonempty (RootedComponentCopy K hK Q v σ)
+  Finset.univ.filter fun v ↦ Nonempty (q2 K hK Q v σ)
 
-@[simp] lemma mem_componentRootFinset {V : Type*} [Fintype V]
+@[simp] lemma q67 {V : Type*} [Fintype V]
     (K : ℕ) (hK : 0 < K) (Q : SimpleGraph V)
     (σ : Equiv.Perm (Fin (K + K))) (v : V) :
-    v ∈ componentRootFinset K hK Q σ ↔
-      Nonempty (RootedComponentCopy K hK Q v σ) := by
-  simp [componentRootFinset]
+    v ∈ q15 K hK Q σ ↔
+      Nonempty (q2 K hK Q v σ) := by
+  simp [q15]
 
-lemma card_componentRootFinset {V : Type*} [Fintype V]
+lemma q65 {V : Type*} [Fintype V]
     (K : ℕ) (hK : 0 < K) (Q : SimpleGraph V)
     (σ : Equiv.Perm (Fin (K + K))) :
-    (componentRootFinset K hK Q σ).card = Fintype.card (ComponentRoot K hK Q σ) := by
+    (q15 K hK Q σ).card = Fintype.card (q13 K hK Q σ) := by
   symm
   exact Fintype.card_subtype _
 
 /-- Keep precisely the edges of `H` incident with `A`. -/
-def incidentGraph {V : Type*} (H : SimpleGraph V) (A : Set V) : SimpleGraph V where
+def q39 {V : Type*} (H : SimpleGraph V) (A : Set V) : SimpleGraph V where
   Adj u v := H.Adj u v ∧ (u ∈ A ∨ v ∈ A)
   symm.symm _u _v h := ⟨h.1.symm, h.2.symm⟩
   loopless.irrefl _u h := h.1.ne rfl
 
-lemma incidentGraph_le {V : Type*} (H : SimpleGraph V) (A : Set V) :
-    incidentGraph H A ≤ H := fun _ _ h ↦ h.1
+lemma q76 {V : Type*} (H : SimpleGraph V) (A : Set V) :
+    q39 H A ≤ H := fun _ _ h ↦ h.1
 
 /-- Red consists of all host edges incident with a high-degree vertex or a possible
 root of the selected component. -/
-def redGraph {V : Type*} [Fintype V] (H : SimpleGraph V) (D : ℕ) (A : Finset V) :
+def q6 {V : Type*} [Fintype V] (H : SimpleGraph V) (D : ℕ) (A : Finset V) :
     SimpleGraph V :=
-  incidentGraph H (↑(highVertices H D ∪ A) : Set V)
+  q39 H (↑(q0 H D ∪ A) : Set V)
 
-lemma redGraph_le {V : Type*} [Fintype V] (H : SimpleGraph V) (D : ℕ) (A : Finset V) :
-    redGraph H D A ≤ H := incidentGraph_le _ _
+lemma q80 {V : Type*} [Fintype V] (H : SimpleGraph V) (D : ℕ) (A : Finset V) :
+    q6 H D A ≤ H := q76 _ _
 
-lemma redGraph_adj_iff {V : Type*} [Fintype V] (H : SimpleGraph V) (D : ℕ)
+lemma q25 {V : Type*} [Fintype V] (H : SimpleGraph V) (D : ℕ)
     (A : Finset V) {u v : V} :
-    (redGraph H D A).Adj u v ↔ H.Adj u v ∧
+    (q6 H D A).Adj u v ↔ H.Adj u v ∧
       (D < H.degree u ∨ u ∈ A ∨ D < H.degree v ∨ v ∈ A) := by
-  simp only [redGraph, incidentGraph, Finset.mem_coe,
-    Finset.mem_union, highVertices_spec]
+  simp only [q6, q39, Finset.mem_coe,
+    Finset.mem_union, q23]
   tauto
 
-lemma blue_le_lowGraph {V : Type*} [Fintype V]
+lemma q77 {V : Type*} [Fintype V]
     (H : SimpleGraph V) (D : ℕ) (A : Finset V) :
-    H \ redGraph H D A ≤ lowGraph H D := by
+    H \ q6 H D A ≤ q20 H D := by
   intro u v huv
   rw [SimpleGraph.sdiff_adj] at huv
   refine ⟨huv.1, ?_, ?_⟩
   · apply Nat.le_of_not_lt
     intro hu
-    exact huv.2 ((redGraph_adj_iff H D A).mpr ⟨huv.1, Or.inl hu⟩)
+    exact huv.2 ((q25 H D A).mpr ⟨huv.1, Or.inl hu⟩)
   · apply Nat.le_of_not_lt
     intro hv
-    exact huv.2 ((redGraph_adj_iff H D A).mpr ⟨huv.1, Or.inr (Or.inr (Or.inl hv))⟩)
+    exact huv.2 ((q25 H D A).mpr ⟨huv.1, Or.inr (Or.inr (Or.inl hv))⟩)
 
 /-- The canonical copy of one labelled component in the disjoint union. -/
-def targetComponentCopy (K : ℕ) (σ : Equiv.Perm (Fin (K + K))) :
-    (componentGraph K σ).Copy (targetGraph K) :=
+def q73 (K : ℕ) (σ : Equiv.Perm (Fin (K + K))) :
+    (q3 K σ).Copy (targetGraph K) :=
   ⟨⟨fun i ↦ (σ, i), by
       intro u v huv
       exact ⟨rfl, huv⟩⟩, by
@@ -873,26 +873,26 @@ def targetComponentCopy (K : ℕ) (σ : Equiv.Perm (Fin (K + K))) :
     exact congr_arg Prod.snd h⟩
 
 /-- Blue cannot contain the selected component, hence cannot contain the whole target. -/
-lemma target_not_isContained_blue {V : Type*} [Fintype V]
+lemma q51 {V : Type*} [Fintype V]
     (K : ℕ) (hK : 0 < K) (H : SimpleGraph V) (D : ℕ)
     (σ : Equiv.Perm (Fin (K + K)))
-    (Q : SimpleGraph V) (hQ : Q = lowGraph H D)
-    (A : Finset V) (hA : A = componentRootFinset K hK Q σ) :
-    ¬ targetGraph K ⊑ (H \ redGraph H D A) := by
+    (Q : SimpleGraph V) (hQ : Q = q20 H D)
+    (A : Finset V) (hA : A = q15 K hK Q σ) :
+    ¬ targetGraph K ⊑ (H \ q6 H D A) := by
   rintro ⟨f⟩
-  let pBlue : (componentGraph K σ).Copy (H \ redGraph H D A) :=
-    f.comp (targetComponentCopy K σ)
-  let pLow : (componentGraph K σ).Copy (lowGraph H D) :=
-    (SimpleGraph.Copy.ofLE _ _ (blue_le_lowGraph H D A)).comp pBlue
-  let v := pLow (firstVertex K hK)
-  have hrootQ : Nonempty (RootedComponentCopy K hK Q v σ) := by
+  let pBlue : (q3 K σ).Copy (H \ q6 H D A) :=
+    f.comp (q73 K σ)
+  let pLow : (q3 K σ).Copy (q20 H D) :=
+    (SimpleGraph.Copy.ofLE _ _ (q77 H D A)).comp pBlue
+  let v := pLow (q12 K hK)
+  have hrootQ : Nonempty (q2 K hK Q v σ) := by
     subst Q
     exact ⟨⟨pLow, rfl⟩⟩
   have hvA : v ∈ A := by
     subst A
-    exact (mem_componentRootFinset K hK Q σ v).mpr hrootQ
+    exact (q67 K hK Q σ v).mpr hrootQ
   have hadjSource :
-      (componentGraph K σ).Adj (firstVertex K hK) (secondVertex K hK) := by
+      (q3 K σ).Adj (q12 K hK) (q41 K hK) := by
     left
     rw [SimpleGraph.pathGraph_adj]
     left
@@ -900,169 +900,169 @@ lemma target_not_isContained_blue {V : Type*} [Fintype V]
   have hblue := pBlue.toHom.map_rel' hadjSource
   rw [SimpleGraph.sdiff_adj] at hblue
   apply hblue.2
-  apply (redGraph_adj_iff H D A).mpr
+  apply (q25 H D A).mpr
   refine ⟨hblue.1, Or.inr (Or.inl ?_)⟩
   exact hvA
 
 /- ## A red copy would force too many high-degree vertices -/
 
-def BadComponent {V : Type*} [Fintype V] (K : ℕ) (H : SimpleGraph V) (D : ℕ)
-    (A : Finset V) (f : (targetGraph K).Copy (redGraph H D A)) :=
+def q10 {V : Type*} [Fintype V] (K : ℕ) (H : SimpleGraph V) (D : ℕ)
+    (A : Finset V) (f : (targetGraph K).Copy (q6 H D A)) :=
   {σ : Equiv.Perm (Fin (K + K)) // ∃ i : Fin K,
-    f (σ, σ (Fin.castAdd K i)) ∉ highVertices H D ∧
-    f (σ, σ (Fin.natAdd K i)) ∉ highVertices H D}
+    f (σ, σ (Fin.castAdd K i)) ∉ q0 H D ∧
+    f (σ, σ (Fin.natAdd K i)) ∉ q0 H D}
 
 noncomputable instance badComponentFintype {V : Type*} [Fintype V]
     (K : ℕ) (H : SimpleGraph V) (D : ℕ) (A : Finset V)
-    (f : (targetGraph K).Copy (redGraph H D A)) :
-    Fintype (BadComponent K H D A f) :=
+    (f : (targetGraph K).Copy (q6 H D A)) :
+    Fintype (q10 K H D A f) :=
   inferInstanceAs (Fintype {σ : Equiv.Perm (Fin (K + K)) // ∃ i : Fin K,
-    f (σ, σ (Fin.castAdd K i)) ∉ highVertices H D ∧
-    f (σ, σ (Fin.natAdd K i)) ∉ highVertices H D})
+    f (σ, σ (Fin.castAdd K i)) ∉ q0 H D ∧
+    f (σ, σ (Fin.natAdd K i)) ∉ q0 H D})
 
-noncomputable def badWitnessIndex {V : Type*} [Fintype V]
+noncomputable def q27 {V : Type*} [Fintype V]
     {K : ℕ} {H : SimpleGraph V} {D : ℕ} {A : Finset V}
-    {f : (targetGraph K).Copy (redGraph H D A)}
-    (σ : BadComponent K H D A f) : Fin K := Classical.choose σ.2
+    {f : (targetGraph K).Copy (q6 H D A)}
+    (σ : q10 K H D A f) : Fin K := Classical.choose σ.2
 
-lemma badWitnessIndex_spec {V : Type*} [Fintype V]
+lemma q37 {V : Type*} [Fintype V]
     {K : ℕ} {H : SimpleGraph V} {D : ℕ} {A : Finset V}
-    {f : (targetGraph K).Copy (redGraph H D A)}
-    (σ : BadComponent K H D A f) :
-    f (σ.1, σ.1 (Fin.castAdd K (badWitnessIndex σ))) ∉ highVertices H D ∧
-    f (σ.1, σ.1 (Fin.natAdd K (badWitnessIndex σ))) ∉ highVertices H D :=
+    {f : (targetGraph K).Copy (q6 H D A)}
+    (σ : q10 K H D A f) :
+    f (σ.1, σ.1 (Fin.castAdd K (q27 σ))) ∉ q0 H D ∧
+    f (σ.1, σ.1 (Fin.natAdd K (q27 σ))) ∉ q0 H D :=
   Classical.choose_spec σ.2
 
-noncomputable def badChosenSource {V : Type*} [Fintype V]
+noncomputable def q18 {V : Type*} [Fintype V]
     {K : ℕ} {H : SimpleGraph V} {D : ℕ} {A : Finset V}
-    {f : (targetGraph K).Copy (redGraph H D A)}
-    (σ : BadComponent K H D A f) :
+    {f : (targetGraph K).Copy (q6 H D A)}
+    (σ : q10 K H D A f) :
     Equiv.Perm (Fin (K + K)) × Fin (K + K) :=
-  let i := badWitnessIndex σ
+  let i := q27 σ
   let left := (σ.1, σ.1 (Fin.castAdd K i))
   let right := (σ.1, σ.1 (Fin.natAdd K i))
   if f left ∈ A then left else right
 
-@[simp] lemma badChosenSource_fst {V : Type*} [Fintype V]
+@[simp] lemma q38 {V : Type*} [Fintype V]
     {K : ℕ} {H : SimpleGraph V} {D : ℕ} {A : Finset V}
-    {f : (targetGraph K).Copy (redGraph H D A)}
-    (σ : BadComponent K H D A f) : (badChosenSource σ).1 = σ.1 := by
-  simp only [badChosenSource]
+    {f : (targetGraph K).Copy (q6 H D A)}
+    (σ : q10 K H D A f) : (q18 σ).1 = σ.1 := by
+  simp only [q18]
   split_ifs <;> rfl
 
-lemma badChosenSource_image_mem {V : Type*} [Fintype V]
+lemma q62 {V : Type*} [Fintype V]
     {K : ℕ} {H : SimpleGraph V} {D : ℕ} {A : Finset V}
-    {f : (targetGraph K).Copy (redGraph H D A)}
-    (σ : BadComponent K H D A f) : f (badChosenSource σ) ∈ A := by
-  let i := badWitnessIndex σ
+    {f : (targetGraph K).Copy (q6 H D A)}
+    (σ : q10 K H D A f) : f (q18 σ) ∈ A := by
+  let i := q27 σ
   let left : Equiv.Perm (Fin (K + K)) × Fin (K + K) :=
     (σ.1, σ.1 (Fin.castAdd K i))
   let right : Equiv.Perm (Fin (K + K)) × Fin (K + K) :=
     (σ.1, σ.1 (Fin.natAdd K i))
   have hadjSource : (targetGraph K).Adj left right := by
     refine ⟨rfl, Or.inr ?_⟩
-    exact matchingGraph_adj_iff.mpr (Or.inl ⟨i, rfl, rfl⟩)
+    exact q24.mpr (Or.inl ⟨i, rfl, rfl⟩)
   have hred := f.toHom.map_rel' hadjSource
-  have hcases := (redGraph_adj_iff H D A).mp hred |>.2
+  have hcases := (q25 H D A).mp hred |>.2
   have hnleft : ¬D < H.degree (f left) := by
-    simpa only [← highVertices_spec H D] using (badWitnessIndex_spec σ).1
+    simpa only [← q23 H D] using (q37 σ).1
   have hnright : ¬D < H.degree (f right) := by
-    simpa only [← highVertices_spec H D] using (badWitnessIndex_spec σ).2
+    simpa only [← q23 H D] using (q37 σ).2
   change f (if f left ∈ A then left else right) ∈ A
   split_ifs with hleft
   · exact hleft
   · tauto
 
 /-- A bad component chooses a distinct possible-root vertex in `A`. -/
-noncomputable def badComponentEmbedding {V : Type*} [Fintype V]
+noncomputable def q36 {V : Type*} [Fintype V]
     (K : ℕ) (H : SimpleGraph V) (D : ℕ) (A : Finset V)
-    (f : (targetGraph K).Copy (redGraph H D A)) :
-    BadComponent K H D A f ↪ A where
-  toFun σ := ⟨f (badChosenSource σ), badChosenSource_image_mem σ⟩
+    (f : (targetGraph K).Copy (q6 H D A)) :
+    q10 K H D A f ↪ A where
+  toFun σ := ⟨f (q18 σ), q62 σ⟩
   inj' := by
     intro σ τ h
     apply Subtype.ext
-    have himage : f (badChosenSource σ) = f (badChosenSource τ) :=
+    have himage : f (q18 σ) = f (q18 τ) :=
       congr_arg Subtype.val h
     have hsource := f.injective himage
-    exact (badChosenSource_fst σ).symm.trans
-      ((congr_arg Prod.fst hsource).trans (badChosenSource_fst τ))
+    exact (q38 σ).symm.trans
+      ((congr_arg Prod.fst hsource).trans (q38 τ))
 
-def GoodComponent {V : Type*} [Fintype V] (K : ℕ) (H : SimpleGraph V) (D : ℕ)
-    (A : Finset V) (f : (targetGraph K).Copy (redGraph H D A)) :=
+def q8 {V : Type*} [Fintype V] (K : ℕ) (H : SimpleGraph V) (D : ℕ)
+    (A : Finset V) (f : (targetGraph K).Copy (q6 H D A)) :=
   {σ : Equiv.Perm (Fin (K + K)) // ¬∃ i : Fin K,
-    f (σ, σ (Fin.castAdd K i)) ∉ highVertices H D ∧
-    f (σ, σ (Fin.natAdd K i)) ∉ highVertices H D}
+    f (σ, σ (Fin.castAdd K i)) ∉ q0 H D ∧
+    f (σ, σ (Fin.natAdd K i)) ∉ q0 H D}
 
 noncomputable instance goodComponentFintype {V : Type*} [Fintype V]
     (K : ℕ) (H : SimpleGraph V) (D : ℕ) (A : Finset V)
-    (f : (targetGraph K).Copy (redGraph H D A)) :
-    Fintype (GoodComponent K H D A f) :=
+    (f : (targetGraph K).Copy (q6 H D A)) :
+    Fintype (q8 K H D A f) :=
   inferInstanceAs (Fintype {σ : Equiv.Perm (Fin (K + K)) // ¬∃ i : Fin K,
-    f (σ, σ (Fin.castAdd K i)) ∉ highVertices H D ∧
-    f (σ, σ (Fin.natAdd K i)) ∉ highVertices H D})
+    f (σ, σ (Fin.castAdd K i)) ∉ q0 H D ∧
+    f (σ, σ (Fin.natAdd K i)) ∉ q0 H D})
 
-lemma goodComponent_matching_high {V : Type*} [Fintype V]
+lemma q54 {V : Type*} [Fintype V]
     {K : ℕ} {H : SimpleGraph V} {D : ℕ} {A : Finset V}
-    {f : (targetGraph K).Copy (redGraph H D A)}
-    (σ : GoodComponent K H D A f) (i : Fin K) :
-    f (σ.1, σ.1 (Fin.castAdd K i)) ∈ highVertices H D ∨
-    f (σ.1, σ.1 (Fin.natAdd K i)) ∈ highVertices H D := by
+    {f : (targetGraph K).Copy (q6 H D A)}
+    (σ : q8 K H D A f) (i : Fin K) :
+    f (σ.1, σ.1 (Fin.castAdd K i)) ∈ q0 H D ∨
+    f (σ.1, σ.1 (Fin.natAdd K i)) ∈ q0 H D := by
   by_contra hn
   rw [not_or] at hn
   exact σ.2 ⟨i, hn.1, hn.2⟩
 
-noncomputable def goodHighSource {V : Type*} [Fintype V]
+noncomputable def q17 {V : Type*} [Fintype V]
     {K : ℕ} {H : SimpleGraph V} {D : ℕ} {A : Finset V}
-    {f : (targetGraph K).Copy (redGraph H D A)}
-    (x : GoodComponent K H D A f × Fin K) :
+    {f : (targetGraph K).Copy (q6 H D A)}
+    (x : q8 K H D A f × Fin K) :
     Equiv.Perm (Fin (K + K)) × Fin (K + K) :=
   let σ := x.1.1
   let i := x.2
   let left := (σ, σ (Fin.castAdd K i))
   let right := (σ, σ (Fin.natAdd K i))
-  if f left ∈ highVertices H D then left else right
+  if f left ∈ q0 H D then left else right
 
-@[simp] lemma goodHighSource_fst {V : Type*} [Fintype V]
+@[simp] lemma q22 {V : Type*} [Fintype V]
     {K : ℕ} {H : SimpleGraph V} {D : ℕ} {A : Finset V}
-    {f : (targetGraph K).Copy (redGraph H D A)}
-    (x : GoodComponent K H D A f × Fin K) :
-    (goodHighSource x).1 = x.1.1 := by
-  simp only [goodHighSource]
+    {f : (targetGraph K).Copy (q6 H D A)}
+    (x : q8 K H D A f × Fin K) :
+    (q17 x).1 = x.1.1 := by
+  simp only [q17]
   split_ifs <;> rfl
 
-lemma goodHighSource_image_mem {V : Type*} [Fintype V]
+lemma q64 {V : Type*} [Fintype V]
     {K : ℕ} {H : SimpleGraph V} {D : ℕ} {A : Finset V}
-    {f : (targetGraph K).Copy (redGraph H D A)}
-    (x : GoodComponent K H D A f × Fin K) :
-    f (goodHighSource x) ∈ highVertices H D := by
-  change f (if f (x.1.1, x.1.1 (Fin.castAdd K x.2)) ∈ highVertices H D then
+    {f : (targetGraph K).Copy (q6 H D A)}
+    (x : q8 K H D A f × Fin K) :
+    f (q17 x) ∈ q0 H D := by
+  change f (if f (x.1.1, x.1.1 (Fin.castAdd K x.2)) ∈ q0 H D then
       (x.1.1, x.1.1 (Fin.castAdd K x.2))
-    else (x.1.1, x.1.1 (Fin.natAdd K x.2))) ∈ highVertices H D
+    else (x.1.1, x.1.1 (Fin.natAdd K x.2))) ∈ q0 H D
   split_ifs with h
   · exact h
-  · exact (goodComponent_matching_high x.1 x.2).resolve_left h
+  · exact (q54 x.1 x.2).resolve_left h
 
 /-- Distinct matching edges in distinct good components force distinct high vertices. -/
-noncomputable def goodHighEmbedding {V : Type*} [Fintype V]
+noncomputable def q43 {V : Type*} [Fintype V]
     (K : ℕ) (H : SimpleGraph V) (D : ℕ) (A : Finset V)
-    (f : (targetGraph K).Copy (redGraph H D A)) :
-    GoodComponent K H D A f × Fin K ↪ highVertices H D where
-  toFun x := ⟨f (goodHighSource x), goodHighSource_image_mem x⟩
+    (f : (targetGraph K).Copy (q6 H D A)) :
+    q8 K H D A f × Fin K ↪ q0 H D where
+  toFun x := ⟨f (q17 x), q64 x⟩
   inj' := by
     intro x y h
-    have himage : f (goodHighSource x) = f (goodHighSource y) := congr_arg Subtype.val h
+    have himage : f (q17 x) = f (q17 y) := congr_arg Subtype.val h
     have hsource := f.injective himage
     apply Prod.ext
     · apply Subtype.ext
-      exact (goodHighSource_fst x).symm.trans
-        ((congr_arg Prod.fst hsource).trans (goodHighSource_fst y))
+      exact (q22 x).symm.trans
+        ((congr_arg Prod.fst hsource).trans (q22 y))
     · apply Fin.ext
       have hσ : x.1.1 = y.1.1 :=
-        (goodHighSource_fst x).symm.trans
-          ((congr_arg Prod.fst hsource).trans (goodHighSource_fst y))
+        (q22 x).symm.trans
+          ((congr_arg Prod.fst hsource).trans (q22 y))
       have hpos := congr_arg Prod.snd hsource
-      simp only [goodHighSource] at hpos
+      simp only [q17] at hpos
       rw [← hσ] at hpos
       split_ifs at hpos
       all_goals
@@ -1071,76 +1071,76 @@ noncomputable def goodHighEmbedding {V : Type*} [Fintype V]
         simp only [Fin.val_castAdd, Fin.val_natAdd] at hv
         omega
 
-lemma red_copy_forces_many_high {V : Type*} [Fintype V]
+lemma q60 {V : Type*} [Fintype V]
     (K : ℕ) (hK : 0 < K) (H : SimpleGraph V) (D : ℕ) (A : Finset V)
-    (f : (targetGraph K).Copy (redGraph H D A))
+    (f : (targetGraph K).Copy (q6 H D A))
     (hsmall : 4 * A.card < Nat.factorial (K + K)) :
-    Nat.factorial (K + K) * K < 2 * (highVertices H D).card := by
-  have hbad : Fintype.card (BadComponent K H D A f) ≤ A.card :=
+    Nat.factorial (K + K) * K < 2 * (q0 H D).card := by
+  have hbad : Fintype.card (q10 K H D A f) ≤ A.card :=
     by
       simpa only [Fintype.card_coe] using
-        Fintype.card_le_of_injective (badComponentEmbedding K H D A f)
-          (badComponentEmbedding K H D A f).injective
-  have hbad4 : 4 * Fintype.card (BadComponent K H D A f) <
+        Fintype.card_le_of_injective (q36 K H D A f)
+          (q36 K H D A f).injective
+  have hbad4 : 4 * Fintype.card (q10 K H D A f) <
       Nat.factorial (K + K) := (Nat.mul_le_mul_left 4 hbad).trans_lt hsmall
-  have hgood : Fintype.card (GoodComponent K H D A f) =
-      Nat.factorial (K + K) - Fintype.card (BadComponent K H D A f) := by
+  have hgood : Fintype.card (q8 K H D A f) =
+      Nat.factorial (K + K) - Fintype.card (q10 K H D A f) := by
     change Fintype.card {σ : Equiv.Perm (Fin (K + K)) // ¬∃ i : Fin K,
-        f (σ, σ (Fin.castAdd K i)) ∉ highVertices H D ∧
-        f (σ, σ (Fin.natAdd K i)) ∉ highVertices H D} =
+        f (σ, σ (Fin.castAdd K i)) ∉ q0 H D ∧
+        f (σ, σ (Fin.natAdd K i)) ∉ q0 H D} =
       Nat.factorial (K + K) -
         Fintype.card {σ : Equiv.Perm (Fin (K + K)) // ∃ i : Fin K,
-          f (σ, σ (Fin.castAdd K i)) ∉ highVertices H D ∧
-          f (σ, σ (Fin.natAdd K i)) ∉ highVertices H D}
+          f (σ, σ (Fin.castAdd K i)) ∉ q0 H D ∧
+          f (σ, σ (Fin.natAdd K i)) ∉ q0 H D}
     rw [Fintype.card_subtype_compl, Fintype.card_perm, Fintype.card_fin]
   have hgoodHalf : Nat.factorial (K + K) <
-      2 * Fintype.card (GoodComponent K H D A f) := by
-    have hbadle : Fintype.card (BadComponent K H D A f) ≤
+      2 * Fintype.card (q8 K H D A f) := by
+    have hbadle : Fintype.card (q10 K H D A f) ≤
         Nat.factorial (K + K) := by
       change Fintype.card {σ : Equiv.Perm (Fin (K + K)) // ∃ i : Fin K,
-          f (σ, σ (Fin.castAdd K i)) ∉ highVertices H D ∧
-          f (σ, σ (Fin.natAdd K i)) ∉ highVertices H D} ≤ Nat.factorial (K + K)
+          f (σ, σ (Fin.castAdd K i)) ∉ q0 H D ∧
+          f (σ, σ (Fin.natAdd K i)) ∉ q0 H D} ≤ Nat.factorial (K + K)
       simpa only [Fintype.card_perm, Fintype.card_fin] using
         Fintype.card_subtype_le (fun σ : Equiv.Perm (Fin (K + K)) ↦
           ∃ i : Fin K,
-            f (σ, σ (Fin.castAdd K i)) ∉ highVertices H D ∧
-            f (σ, σ (Fin.natAdd K i)) ∉ highVertices H D)
+            f (σ, σ (Fin.castAdd K i)) ∉ q0 H D ∧
+            f (σ, σ (Fin.natAdd K i)) ∉ q0 H D)
     omega
-  have hforce : Fintype.card (GoodComponent K H D A f) * K ≤
-      (highVertices H D).card := by
+  have hforce : Fintype.card (q8 K H D A f) * K ≤
+      (q0 H D).card := by
     simpa only [Fintype.card_prod, Fintype.card_fin, Fintype.card_coe] using
-      Fintype.card_le_of_injective (goodHighEmbedding K H D A f)
-        (goodHighEmbedding K H D A f).injective
+      Fintype.card_le_of_injective (q43 K H D A f)
+        (q43 K H D A f).injective
   calc
     Nat.factorial (K + K) * K <
-        (2 * Fintype.card (GoodComponent K H D A f)) * K :=
+        (2 * Fintype.card (q8 K H D A f)) * K :=
       Nat.mul_lt_mul_of_pos_right hgoodHalf hK
-    _ = 2 * (Fintype.card (GoodComponent K H D A f) * K) := by ring
-    _ ≤ 2 * (highVertices H D).card := Nat.mul_le_mul_left 2 hforce
+    _ = 2 * (Fintype.card (q8 K H D A f) * K) := by ring
+    _ ≤ 2 * (q0 H D).card := Nat.mul_le_mul_left 2 hforce
 
 /- ## No sparse host is Ramsey for the constructed target -/
 
-theorem target_not_ramsey_of_edgeCount_le {V : Type*} [Finite V]
+theorem q40 {V : Type*} [Finite V]
     (C K : ℕ) (hK : 0 < K)
     (hmargin :
       let D := 16 * (C + 1)
       8 * C * (K + K) * D *
           (D ^ (K + K - 1) * (((K + K) * D) ^ K)) < Nat.factorial (K + K))
     (H : SimpleGraph V)
-    (hedges : edgeCount H ≤
+    (hedges : q4 H ≤
       C * Fintype.card (Equiv.Perm (Fin (K + K)) × Fin (K + K))) :
-    ¬ IsRamseyFor H (targetGraph K) := by
+    ¬ q26 H (targetGraph K) := by
   let _ : Fintype V := Fintype.ofFinite V
   let D := 16 * (C + 1)
-  let Q := lowGraph H D
+  let Q := q20 H D
   let r := D ^ (K + K - 1) * (((K + K) * D) ^ K)
   have hQdeg : Q.maxDegree ≤ D := by
-    exact lowGraph_maxDegree_le H D
-  obtain ⟨σ, hσ⟩ := exists_component_with_few_roots K hK Q D hQdeg
-  let A := componentRootFinset K hK Q σ
+    exact q70 H D
+  obtain ⟨σ, hσ⟩ := q45 K hK Q D hQdeg
+  let A := q15 K hK Q σ
   have hAcard : A.card ≤ 2 * C * (K + K) * r := by
-    have hQedges : edgeCount Q ≤ edgeCount H := by
-      exact edgeCount_mono (by exact (lowGraph_le H D))
+    have hQedges : q4 Q ≤ q4 H := by
+      exact q78 (by exact (q81 H D))
     have htargetCard :
         Fintype.card (Equiv.Perm (Fin (K + K)) × Fin (K + K)) =
           Nat.factorial (K + K) * (K + K) := targetGraph_card K
@@ -1148,10 +1148,10 @@ theorem target_not_ramsey_of_edgeCount_le {V : Type*} [Finite V]
         Nat.factorial (K + K) * (2 * C * (K + K) * r) := by
       calc
         Nat.factorial (K + K) * A.card =
-            Nat.factorial (K + K) * Fintype.card (ComponentRoot K hK Q σ) := by
-          rw [card_componentRootFinset]
-        _ ≤ 2 * edgeCount Q * r := hσ
-        _ ≤ 2 * edgeCount H * r := by gcongr
+            Nat.factorial (K + K) * Fintype.card (q13 K hK Q σ) := by
+          rw [q65]
+        _ ≤ 2 * q4 Q * r := hσ
+        _ ≤ 2 * q4 H * r := by gcongr
         _ ≤ 2 * (C * (Nat.factorial (K + K) * (K + K))) * r := by
           rw [← htargetCard]
           gcongr
@@ -1169,22 +1169,22 @@ theorem target_not_ramsey_of_edgeCount_le {V : Type*} [Finite V]
           _ = 8 * C * (K + K) * D * r := by ring
       _ < Nat.factorial (K + K) := by
         simpa only [D, r] using hmargin
-  let R := redGraph H D A
-  have hRle : R ≤ H := redGraph_le H D A
+  let R := q6 H D A
+  have hRle : R ≤ H := q80 H D A
   have hblue : ¬targetGraph K ⊑ H \ R := by
-    exact target_not_isContained_blue K hK H D σ Q rfl A rfl
+    exact q51 K hK H D σ Q rfl A rfl
   have hred : ¬targetGraph K ⊑ R := by
     rintro ⟨f⟩
-    have hforce : Nat.factorial (K + K) * K < 2 * (highVertices H D).card :=
-      red_copy_forces_many_high K hK H D A f hAsmall
-    have hhand : D * (highVertices H D).card ≤ 2 * edgeCount H :=
-      mul_card_highVertices_le H D
-    have hupper : 2 * D * (highVertices H D).card ≤
+    have hforce : Nat.factorial (K + K) * K < 2 * (q0 H D).card :=
+      q60 K hK H D A f hAsmall
+    have hhand : D * (q0 H D).card ≤ 2 * q4 H :=
+      q63 H D
+    have hupper : 2 * D * (q0 H D).card ≤
         8 * C * (Nat.factorial (K + K) * K) := by
       calc
-        2 * D * (highVertices H D).card =
-            2 * (D * (highVertices H D).card) := by ring
-        _ ≤ 2 * (2 * edgeCount H) := Nat.mul_le_mul_left 2 hhand
+        2 * D * (q0 H D).card =
+            2 * (D * (q0 H D).card) := by ring
+        _ ≤ 2 * (2 * q4 H) := Nat.mul_le_mul_left 2 hhand
         _ ≤ 2 * (2 * (C *
             Fintype.card (Equiv.Perm (Fin (K + K)) × Fin (K + K)))) := by
           gcongr
@@ -1192,11 +1192,11 @@ theorem target_not_ramsey_of_edgeCount_le {V : Type*} [Finite V]
           rw [targetGraph_card]
           ring
     have hforcedD : D * (Nat.factorial (K + K) * K) <
-        2 * D * (highVertices H D).card := by
+        2 * D * (q0 H D).card := by
       calc
-        D * (Nat.factorial (K + K) * K) < D * (2 * (highVertices H D).card) :=
+        D * (Nat.factorial (K + K) * K) < D * (2 * (q0 H D).card) :=
           Nat.mul_lt_mul_of_pos_left hforce (by simp [D])
-        _ = 2 * D * (highVertices H D).card := by ring
+        _ = 2 * D * (q0 H D).card := by ring
     have hDC : 8 * C < D := by simp [D]; omega
     have hpositive : 0 < Nat.factorial (K + K) * K :=
       Nat.mul_pos (Nat.factorial_pos _) hK
@@ -1213,13 +1213,13 @@ theorem target_sizeRamsey_lower_bound (C K : ℕ) (hK : 0 < K)
       8 * C * (K + K) * D *
           (D ^ (K + K - 1) * (((K + K) * D) ^ K)) < Nat.factorial (K + K)) :
     C * Fintype.card (Equiv.Perm (Fin (K + K)) × Fin (K + K)) <
-      sizeRamseyNumber (targetGraph K) := by
+      q16 (targetGraph K) := by
   by_contra hn
-  have hle : sizeRamseyNumber (targetGraph K) ≤
+  have hle : q16 (targetGraph K) ≤
       C * Fintype.card (Equiv.Perm (Fin (K + K)) × Fin (K + K)) :=
     Nat.le_of_not_gt hn
-  obtain ⟨N, H, hRamsey, hcount⟩ := sizeRamseyNumber_spec (targetGraph K)
-  have hnot := target_not_ramsey_of_edgeCount_le C K hK hmargin H (by
+  obtain ⟨N, H, hRamsey, hcount⟩ := q69 (targetGraph K)
+  have hnot := q40 C K hK hmargin H (by
     simpa only [hcount] using hle)
   exact hnot hRamsey
 
@@ -1230,22 +1230,22 @@ open scoped Classical
 open SimpleGraph Filter Real
 
 lemma size_on_fin {W : Type*} [Fintype W] (G : SimpleGraph W) {n : Nat}
-    (hn : Fintype.card W=n) : sizeRamseyNumber G ≤ sizeRamsey (G.overFin hn) (G.overFin hn) := by
+    (hn : Fintype.card W=n) : q16 G ≤ sizeRamsey (G.overFin hn) (G.overFin hn) := by
   classical
   let T := G.overFin hn
-  let S : Set Nat := {m | ∃ (k : Nat) (H : SimpleGraph (Fin k)), H.edgeSet.ncard=m ∧ IsRamseyFor H T}
+  let S : Set Nat := {m | ∃ (k : Nat) (H : SimpleGraph (Fin k)), H.edgeSet.ncard=m ∧ q26 H T}
   have hs : S.Nonempty := by
-    obtain ⟨k,H,hH⟩ := ramseyHost_exists T
+    obtain ⟨k,H,hH⟩ := q42 T
     exact ⟨_,k,H,rfl,hH⟩
   have hm := Nat.sInf_mem hs
   obtain ⟨k,H,hcard,ram⟩ := hm
-  have hram : IsRamseyFor H G := by
+  have hram : q26 H G := by
     intro R hr
     exact (ram R hr).imp ((G.overFinIso hn).isContained.trans) ((G.overFinIso hn).isContained.trans)
-  have h := sizeRamseyNumber_le_of_ramsey G hram
-  change sizeRamseyNumber G ≤ sInf S
+  have h := q48 G hram
+  change q16 G ≤ sInf S
   rw [←hcard]
-  simpa only [edgeCount,Nat.card_eq_fintype_card,Set.fintypeCard_eq_ncard] using h
+  simpa only [q4,Nat.card_eq_fintype_card,Set.fintypeCard_eq_ncard] using h
 
 /-- An explicit half-size makes the factorial margin quantitative in the proposed
 linear constant t. -/
@@ -1276,7 +1276,7 @@ lemma quantitative_margin (t : Nat) (ht : 32 ≤ t) :
          _ = t^4 := by ring
          _ ≤ L := Nat.pow_le_pow_right ht0 (by decide)
          _ ≤ L.factorial := Nat.self_le_factorial L
-  apply factorial_margin_of (K:=L+L) (D:=D) (by omega) hD
+  apply q74 (K:=L+L) (D:=D) (by omega) hD
   change 16*t*D*B^(L+L) < (L+L).factorial
   calc 16*t*D*B^(L+L) = 16*t*D*(B^2)^L := by rw [← pow_mul,two_mul]
        _ ≤ L.factorial*(B^2)^L := Nat.mul_le_mul_right _ hcoeff

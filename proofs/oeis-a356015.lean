@@ -1,537 +1,380 @@
 import OMAStatements.S_oeis_a356015
-import Mathlib
+import Mathlib.Analysis.SpecificLimits.Basic
+import Mathlib.Analysis.Normed.Group.Tannery
+import Mathlib.Analysis.SpecificLimits.Normed
+import Mathlib.Tactic
+import Mathlib.NumberTheory.Divisors
+import Mathlib.Analysis.Asymptotics.AsymptoticEquivalent
+import Mathlib.NumberTheory.Harmonic.EulerMascheroni
+import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 
-namespace OEISA356015Proof
+/-! # Limits of normalized integer quotients and factorial tails -/
 
-open OMA.S_oeis_a356015
-open scoped BigOperators Topology
+namespace Conjectures.FactorialAverages
+open Filter Topology Finset
 
-private lemma mem_Ioc_div_iff {n m k : ℕ} (hm : 1 ≤ m) :
-    k ∈ Finset.Ioc (n / (m + 1)) (n / m) ↔ k ∈ Finset.Icc 1 n ∧ n / k = m := by
-  simp only [Finset.mem_Ioc, Finset.mem_Icc]
-  constructor
-  · rintro ⟨h1, h2⟩
-    have hk_pos : 0 < k := Nat.lt_of_le_of_lt (Nat.zero_le _) h1
-    have hkn : k ≤ n := le_trans h2 (Nat.div_le_self n m)
-    have hle : m ≤ n / k := by
-      rw [Nat.le_div_iff_mul_le hk_pos, mul_comm]
-      exact (Nat.le_div_iff_mul_le hm).mp h2
-    have hlt : n / k < m + 1 := by
-      rw [Nat.div_lt_iff_lt_mul hk_pos, mul_comm]
-      exact (Nat.div_lt_iff_lt_mul (Nat.succ_pos m)).mp h1
-    exact ⟨⟨hk_pos, hkn⟩, by omega⟩
-  · rintro ⟨⟨hk_pos, _⟩, hdiv⟩
-    refine ⟨?_, ?_⟩
-    · rw [Nat.div_lt_iff_lt_mul (Nat.succ_pos m), mul_comm]
-      exact (Nat.div_lt_iff_lt_mul hk_pos).mp (hdiv ▸ Nat.lt_succ_self m)
-    · rw [Nat.le_div_iff_mul_le hm, mul_comm]
-      exact (Nat.le_div_iff_mul_le hk_pos).mp hdiv.ge
+noncomputable def flRatio (n k : ℕ) : ℝ := ((n/k:ℕ):ℝ)/n
 
-private noncomputable def g (n m : ℕ) : ℝ :=
-  (((m + 1).factorial : ℝ))⁻¹ * ∑ k ∈ Finset.Ioc (n / (m + 2)) (n / (m + 1)), (k : ℝ)⁻¹
+theorem flRatio_le {n k : ℕ} (hk : 0 < k) : flRatio n k ≤ 1/k := by
+  rcases eq_or_ne n 0 with rfl|hn
+  · simp [flRatio]
+  · have nr : (0:ℝ)<n := by exact_mod_cast Nat.pos_of_ne_zero hn
+    have kr : (0:ℝ)<k := by exact_mod_cast hk
+    rw [flRatio,div_le_div_iff₀ nr kr,one_mul]
+    exact_mod_cast Nat.div_mul_le_self n k
 
-private noncomputable def L (m : ℕ) : ℝ :=
-  Real.log (1 + ((m + 1 : ℕ) : ℝ)⁻¹) * (((m + 1).factorial : ℝ))⁻¹
+theorem flRatio_limit (k : ℕ) (hk : 0 < k) :
+    Tendsto (fun n => flRatio n k) atTop (𝓝 (1/k)) := by
+  have inv : Tendsto (fun n : ℕ => (n:ℝ)⁻¹) atTop (𝓝 0) :=
+    tendsto_inv_atTop_zero.comp tendsto_natCast_atTop_atTop
+  apply tendsto_of_tendsto_of_tendsto_of_le_of_le' (g:=fun n : ℕ => 1/(k:ℝ)-(n:ℝ)⁻¹)
+      (h:=fun _ => 1/(k:ℝ)) (by simpa using tendsto_const_nhds.sub inv) tendsto_const_nhds
+  · filter_upwards [eventually_ge_atTop 1] with n hn
+    have nr : (0:ℝ)<n := by exact_mod_cast hn
+    have kr : (0:ℝ)<k := by exact_mod_cast hk
+    have rem := Nat.mod_lt n hk
+    have recur := Nat.mod_add_div n k
+    have bound : n ≤ (n/k)*k+k := by nlinarith
+    have realBound : (n:ℝ) ≤ ((n/k:ℕ):ℝ)*k+k := by exact_mod_cast bound
+    unfold flRatio
+    field_simp
+    nlinarith
+  · exact Eventually.of_forall (fun _ => flRatio_le hk)
 
-private lemma a_div_factorial_eq_tsum (n : ℕ) :
-    (a n : ℝ) / (n.factorial : ℝ) = ∑' m : ℕ, g n m := by
-  have hfac_ne : (n.factorial : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero n)
-  have ha_eq : (a n : ℝ) / (n.factorial : ℝ) =
-      ∑ k ∈ Finset.Icc 1 n, (k : ℝ)⁻¹ * (((n / k).factorial : ℝ))⁻¹ := by
-    simp only [a, Rat.cast_mul, Rat.cast_natCast, Rat.cast_sum, Rat.cast_div, Rat.cast_one,
-      mul_div_cancel_left₀ _ hfac_ne]
-    refine Finset.sum_congr rfl fun k _ => ?_
-    rw [one_div, mul_inv]
-  have hmaps : ∀ k ∈ Finset.Icc 1 n, n / k ∈ Finset.Icc 1 n := by
-    intro k hk
-    rcases Finset.mem_Icc.mp hk with ⟨hk1, hkn⟩
-    exact Finset.mem_Icc.mpr ⟨Nat.div_pos hkn hk1, Nat.div_le_self n k⟩
-  have hfib : (∑ k ∈ Finset.Icc 1 n, (k : ℝ)⁻¹ * (((n / k).factorial : ℝ))⁻¹) =
-      ∑ m ∈ Finset.Icc 1 n,
-        ((m.factorial : ℝ))⁻¹ * ∑ k ∈ Finset.Ioc (n / (m + 1)) (n / m), (k : ℝ)⁻¹ := by
-    rw [← Finset.sum_fiberwise_of_maps_to hmaps]
-    refine Finset.sum_congr rfl fun m hm => ?_
-    have hm1 : 1 ≤ m := (Finset.mem_Icc.mp hm).1
-    have hfilt : (Finset.Icc 1 n).filter (fun k => n / k = m) =
-        Finset.Ioc (n / (m + 1)) (n / m) := by
-      ext k
-      rw [Finset.mem_filter, mem_Ioc_div_iff hm1]
-    rw [hfilt, Finset.mul_sum]
-    refine Finset.sum_congr rfl fun k hk => ?_
-    have hdiv : n / k = m := ((mem_Ioc_div_iff hm1).mp hk).2
-    rw [hdiv, mul_comm]
-  have hreidx : (∑ m ∈ Finset.Icc 1 n,
-        ((m.factorial : ℝ))⁻¹ * ∑ k ∈ Finset.Ioc (n / (m + 1)) (n / m), (k : ℝ)⁻¹) =
-      ∑ m ∈ Finset.range n, g n m := by
-    refine Finset.sum_bij (fun m _ => m - 1) ?_ ?_ ?_ ?_
-    · intro m hm
-      rcases Finset.mem_Icc.mp hm with ⟨hm1, hmn⟩
-      exact Finset.mem_range.mpr (by omega)
-    · intro m1 hm1 m2 hm2 h
-      have h1 := (Finset.mem_Icc.mp hm1).1
-      have h2 := (Finset.mem_Icc.mp hm2).1
-      omega
-    · intro j hj
-      exact ⟨j + 1, Finset.mem_Icc.mpr ⟨by omega, Finset.mem_range.mp hj⟩, by omega⟩
-    · intro m hm
-      have hm1 : 1 ≤ m := (Finset.mem_Icc.mp hm).1
-      simp only [g, show m - 1 + 1 = m by omega, show m - 1 + 2 = m + 1 by omega]
-  have hzero : ∀ m ∉ Finset.range n, g n m = 0 := by
-    intro m hm
-    rw [Finset.mem_range, not_lt] at hm
-    have hdiv0 : n / (m + 1) = 0 := Nat.div_eq_of_lt (by omega)
-    simp [g, hdiv0]
-  rw [ha_eq, hfib, hreidx, tsum_eq_sum hzero]
+theorem div_atTop (k : ℕ) (hk : 0 < k) : Tendsto (fun n : ℕ => n/k) atTop atTop := by
+  apply tendsto_atTop.mpr
+  intro b
+  filter_upwards [eventually_ge_atTop (b*k)] with n hn
+  exact (Nat.le_div_iff_mul_le hk).mpr hn
 
-private lemma sum_Ioc_inv_le_two (n m : ℕ) :
-    ∑ k ∈ Finset.Ioc (n / (m + 2)) (n / (m + 1)), (k : ℝ)⁻¹ ≤ 2 := by
-  set A := n / (m + 2)
-  set B := n / (m + 1)
-  have hAB : B < 2 * (A + 1) := by
-    have h1 : (m + 1) * B ≤ n := Nat.mul_div_le n (m + 1)
-    have h2 : n < (m + 2) * (A + 1) := Nat.lt_mul_div_succ n (Nat.succ_pos (m + 1))
-    have h3 : (m + 2) * (A + 1) ≤ (2 * (m + 1)) * (A + 1) :=
-      Nat.mul_le_mul_right (A + 1) (by omega)
-    have h4 : (m + 1) * B < (m + 1) * (2 * (A + 1)) := by linarith
-    exact Nat.lt_of_mul_lt_mul_left h4
-  have hle_card : ∑ k ∈ Finset.Ioc A B, (k : ℝ)⁻¹ ≤
-      ((Finset.Ioc A B).card : ℝ) * ((A + 1 : ℕ) : ℝ)⁻¹ := by
-    calc ∑ k ∈ Finset.Ioc A B, (k : ℝ)⁻¹
-        ≤ ∑ _k ∈ Finset.Ioc A B, ((A + 1 : ℕ) : ℝ)⁻¹ := by
-          refine Finset.sum_le_sum fun k hk => ?_
-          have hk_ge : A + 1 ≤ k := (Finset.mem_Ioc.mp hk).1
-          exact inv_anti₀ (by positivity) (by exact_mod_cast hk_ge)
-      _ = ((Finset.Ioc A B).card : ℝ) * ((A + 1 : ℕ) : ℝ)⁻¹ := by
-          simp [nsmul_eq_mul]
-  have hcard : (Finset.Ioc A B).card ≤ 2 * (A + 1) := by
-    rw [Nat.card_Ioc]
-    omega
-  calc ∑ k ∈ Finset.Ioc A B, (k : ℝ)⁻¹
-      ≤ ((Finset.Ioc A B).card : ℝ) * ((A + 1 : ℕ) : ℝ)⁻¹ := hle_card
-    _ ≤ ((2 * (A + 1) : ℕ) : ℝ) * ((A + 1 : ℕ) : ℝ)⁻¹ := by
-        gcongr
-    _ = 2 := by
-        have hne : ((A + 1 : ℕ) : ℝ) ≠ 0 := by positivity
-        push_cast
-        field_simp [hne]
+theorem inv_factorial_sum : Summable (fun j : ℕ => ((j+1).factorial:ℝ)⁻¹) := by
+  have all : Summable (fun j : ℕ => (j.factorial:ℝ)⁻¹) := by simpa using Real.summable_pow_div_factorial 1
+  exact (summable_nat_add_iff 1).mpr all
 
-private lemma g_nonneg (n m : ℕ) : 0 ≤ g n m := by
-  dsimp [g]
-  positivity
+theorem tail_factorial {r j : ℕ} (hr : 0 < r) :
+    ((r+j).factorial:ℝ)⁻¹ ≤ (r.factorial:ℝ)⁻¹*(1/2:ℝ)^j := by
+  have bound : r.factorial*2^j ≤ (r+j).factorial := by
+    induction j with
+    | zero => simp
+    | succ j ih =>
+      change r.factorial*2^(j+1) ≤ ((r+j)+1).factorial
+      rw [Nat.factorial_succ,pow_succ]
+      calc
+        _ = 2*(r.factorial*2^j) := by ring
+        _ ≤ (r+j+1)*(r+j).factorial := Nat.mul_le_mul (by omega) ih
+  have h : (r.factorial:ℝ)*2^j ≤ ((r+j).factorial:ℝ) := by exact_mod_cast bound
+  calc
+    _ ≤ ((r.factorial:ℝ)*2^j)⁻¹ := inv_anti₀ (by positivity) h
+    _ = _ := by simp only [mul_inv_rev,one_div,inv_pow];rw [mul_comm]
 
-private lemma norm_g_le (n m : ℕ) :
-    ‖g n m‖ ≤ (2 : ℝ) * (((m + 1).factorial : ℝ))⁻¹ := by
-  rw [Real.norm_of_nonneg (g_nonneg n m)]
-  calc g n m
-      = (((m + 1).factorial : ℝ))⁻¹ * ∑ k ∈ Finset.Ioc (n / (m + 2)) (n / (m + 1)), (k : ℝ)⁻¹ := rfl
-    _ ≤ (((m + 1).factorial : ℝ))⁻¹ * 2 := by
-        gcongr
-        exact sum_Ioc_inv_le_two n m
-    _ = (2 : ℝ) * (((m + 1).factorial : ℝ))⁻¹ := mul_comm _ _
+end Conjectures.FactorialAverages
 
-private lemma summable_bound : Summable (fun m : ℕ => (2 : ℝ) * (((m + 1).factorial : ℝ))⁻¹) := by
-  have hs := (Real.summable_pow_div_factorial 1).comp_injective Nat.succ_injective
-  have hs' : Summable (fun m : ℕ => (((m + 1).factorial : ℝ))⁻¹) := by
-    refine hs.congr fun m => ?_
-    dsimp
-    rw [one_pow, one_div]
-  exact hs'.mul_left 2
+/-! # Reindexing the divisors in A356459 -/
 
-private lemma sum_Ioc_sub_right (h : ℕ → ℝ) {a b : ℕ} (hab : a ≤ b) :
-    ∑ k ∈ Finset.Ioc a b, (h (k + 1) - h k) = h (b + 1) - h (a + 1) := by
-  induction b, hab using Nat.le_induction with
-  | base => simp
-  | succ b hab ih =>
-    have hmem : b + 1 ∉ Finset.Ioc a b := by simp
-    have hins : Finset.Ioc a (b + 1) = insert (b + 1) (Finset.Ioc a b) := by
-      ext k
-      simp only [Finset.mem_Ioc, Finset.mem_insert]
-      omega
-    rw [hins, Finset.sum_insert hmem, ih]
-    ring
+namespace Conjectures.FactorialAverages
+open Finset Filter Topology
 
-private lemma sum_Ioc_sub_left (h : ℕ → ℝ) {a b : ℕ} (hab : a ≤ b) :
-    ∑ k ∈ Finset.Ioc a b, (h k - h (k - 1)) = h b - h a := by
-  induction b, hab using Nat.le_induction with
-  | base => simp
-  | succ b hab ih =>
-    have hmem : b + 1 ∉ Finset.Ioc a b := by simp
-    have hins : Finset.Ioc a (b + 1) = insert (b + 1) (Finset.Ioc a b) := by
-      ext k
-      simp only [Finset.mem_Ioc, Finset.mem_insert]
-      omega
-    rw [hins, Finset.sum_insert hmem, ih]
-    simp only [Nat.add_sub_cancel]
-    ring
+end Conjectures.FactorialAverages
 
-private lemma tendsto_div_cast_atTop (d : ℕ) (hd : 1 ≤ d) :
-    Filter.Tendsto (fun n : ℕ => ((n / d : ℕ) : ℝ) / (n : ℝ)) Filter.atTop (𝓝 ((d : ℝ)⁻¹)) := by
-  have hd_pos : (0 : ℝ) < d := by exact_mod_cast hd
-  have h1 : Filter.Tendsto (fun n : ℕ => (1 : ℝ) / (n : ℝ)) Filter.atTop (𝓝 0) :=
-    tendsto_const_nhds.div_atTop tendsto_natCast_atTop_atTop
-  have hmod : Filter.Tendsto (fun n : ℕ => ((n % d : ℕ) : ℝ) / ((d : ℝ) * (n : ℝ)))
-      Filter.atTop (𝓝 0) := by
-    refine squeeze_zero' (Filter.Eventually.of_forall fun n => by positivity) ?_ h1
-    refine Filter.eventually_atTop.mpr ⟨1, fun n hn => ?_⟩
-    have hn_pos : (0 : ℝ) < n := by exact_mod_cast hn
-    have hlt : ((n % d : ℕ) : ℝ) ≤ d := by exact_mod_cast (Nat.mod_lt n hd).le
-    calc ((n % d : ℕ) : ℝ) / ((d : ℝ) * (n : ℝ))
-        ≤ (d : ℝ) / ((d : ℝ) * (n : ℝ)) := by gcongr
-      _ = (1 : ℝ) / (n : ℝ) := by field_simp [hd_pos.ne', hn_pos.ne']
-  have hsub : Filter.Tendsto (fun n : ℕ => (d : ℝ)⁻¹ - ((n % d : ℕ) : ℝ) / ((d : ℝ) * (n : ℝ)))
-      Filter.atTop (𝓝 ((d : ℝ)⁻¹ - 0)) := tendsto_const_nhds.sub hmod
-  rw [sub_zero] at hsub
-  refine hsub.congr' ?_
-  filter_upwards [Filter.eventually_atTop.mpr ⟨1, fun n hn => hn⟩] with n hn
-  have hn_pos : (0 : ℝ) < n := by exact_mod_cast hn
-  have hdiv : (n : ℝ) = (d : ℝ) * ((n / d : ℕ) : ℝ) + ((n % d : ℕ) : ℝ) := by
-    exact_mod_cast (Nat.div_add_mod n d).symm
-  field_simp [hd_pos.ne', hn_pos.ne']
-  linarith
+/-! # The precise limiting series for A356459 -/
 
-private lemma tendsto_div_succ_cast_atTop (d : ℕ) (hd : 1 ≤ d) :
-    Filter.Tendsto (fun n : ℕ => ((n / d + 1 : ℕ) : ℝ) / (n : ℝ)) Filter.atTop (𝓝 ((d : ℝ)⁻¹)) := by
-  have h1 : Filter.Tendsto (fun n : ℕ => (1 : ℝ) / (n : ℝ)) Filter.atTop (𝓝 0) :=
-    tendsto_const_nhds.div_atTop tendsto_natCast_atTop_atTop
-  have hadd := (tendsto_div_cast_atTop d hd).add h1
-  rw [add_zero] at hadd
-  refine hadd.congr' ?_
-  filter_upwards with n
-  push_cast
-  ring
+namespace Conjectures.FactorialAverages
+open Finset Filter Topology
 
-private lemma tendsto_g_atTop (m : ℕ) :
-    Filter.Tendsto (fun n : ℕ => g n m) Filter.atTop (𝓝 (L m)) := by
-  have hm1_pos : (0 : ℝ) < ((m + 1 : ℕ) : ℝ) := by positivity
-  have hm2_pos : (0 : ℝ) < ((m + 2 : ℕ) : ℝ) := by positivity
-  have hlim_ratio : ((m + 1 : ℕ) : ℝ)⁻¹ / ((m + 2 : ℕ) : ℝ)⁻¹ = 1 + ((m + 1 : ℕ) : ℝ)⁻¹ := by
-    field_simp [hm1_pos.ne', hm2_pos.ne']
-    push_cast
-    ring
-  have hlo : Filter.Tendsto
-      (fun n : ℕ => Real.log (((n / (m + 1) + 1 : ℕ) : ℝ) / ((n / (m + 2) + 1 : ℕ) : ℝ)))
-      Filter.atTop (𝓝 (Real.log (1 + ((m + 1 : ℕ) : ℝ)⁻¹))) := by
-    have hq := (tendsto_div_succ_cast_atTop (m + 1) (by omega)).div
-      (tendsto_div_succ_cast_atTop (m + 2) (by omega)) (by positivity)
-    rw [hlim_ratio] at hq
-    have hcont : ContinuousAt Real.log (1 + ((m + 1 : ℕ) : ℝ)⁻¹) :=
-      Real.continuousAt_log (by positivity)
-    have hc := hcont.tendsto.comp hq
-    refine hc.congr' ?_
-    filter_upwards [Filter.eventually_atTop.mpr ⟨1, fun n hn => hn⟩] with n hn
-    have hn_ne : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
-    dsimp only [(· ∘ ·), Pi.div_def]
-    congr 1
-    field_simp [hn_ne]
-  have hhi : Filter.Tendsto
-      (fun n : ℕ => Real.log (((n / (m + 1) : ℕ) : ℝ) / ((n / (m + 2) : ℕ) : ℝ)))
-      Filter.atTop (𝓝 (Real.log (1 + ((m + 1 : ℕ) : ℝ)⁻¹))) := by
-    have hq := (tendsto_div_cast_atTop (m + 1) (by omega)).div
-      (tendsto_div_cast_atTop (m + 2) (by omega)) (by positivity)
-    rw [hlim_ratio] at hq
-    have hcont : ContinuousAt Real.log (1 + ((m + 1 : ℕ) : ℝ)⁻¹) :=
-      Real.continuousAt_log (by positivity)
-    have hc := hcont.tendsto.comp hq
-    refine hc.congr' ?_
-    filter_upwards [Filter.eventually_atTop.mpr ⟨m + 2, fun n hn => hn⟩] with n hn
-    have hn_ne : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
-    have hA_ne : ((n / (m + 2) : ℕ) : ℝ) ≠ 0 :=
-      Nat.cast_ne_zero.mpr (Nat.div_pos hn (by omega)).ne'
-    dsimp only [(· ∘ ·), Pi.div_def]
-    congr 1
-    field_simp [hn_ne, hA_ne]
-  have hsum : Filter.Tendsto
-      (fun n : ℕ => ∑ k ∈ Finset.Ioc (n / (m + 2)) (n / (m + 1)), (k : ℝ)⁻¹)
-      Filter.atTop (𝓝 (Real.log (1 + ((m + 1 : ℕ) : ℝ)⁻¹))) := by
-    refine tendsto_of_tendsto_of_tendsto_of_le_of_le' hlo hhi ?_ ?_
-    · filter_upwards [Filter.eventually_atTop.mpr ⟨m + 2, fun n hn => hn⟩] with n hn
-      set A := n / (m + 2)
-      set B := n / (m + 1)
-      have hA1 : 1 ≤ A := Nat.div_pos hn (by omega)
-      have hAB : A ≤ B := Nat.div_le_div_left (by omega) (by omega)
-      have htele : ∑ k ∈ Finset.Ioc A B, (Real.log ((k + 1 : ℕ) : ℝ) - Real.log (k : ℝ)) =
-          Real.log (((B + 1 : ℕ) : ℝ) / ((A + 1 : ℕ) : ℝ)) := by
-        rw [sum_Ioc_sub_right (fun k => Real.log (k : ℝ)) hAB,
-          Real.log_div (by positivity) (by positivity)]
-      rw [← htele]
-      refine Finset.sum_le_sum fun k hk => ?_
-      have hk1 : 1 ≤ k := le_trans hA1 (Nat.le_of_lt (Finset.mem_Ioc.mp hk).1)
-      have hk_pos : (0 : ℝ) < k := by exact_mod_cast hk1
-      have hstep : Real.log ((k + 1 : ℕ) : ℝ) - Real.log (k : ℝ) =
-          Real.log (((k + 1 : ℕ) : ℝ) / (k : ℝ)) :=
-        (Real.log_div (by positivity) hk_pos.ne').symm
-      rw [hstep]
-      have hbound := Real.log_le_sub_one_of_pos (by positivity : (0 : ℝ) < ((k + 1 : ℕ) : ℝ) / (k : ℝ))
-      have hsimp : ((k + 1 : ℕ) : ℝ) / (k : ℝ) - 1 = (k : ℝ)⁻¹ := by
-        push_cast
-        field_simp [hk_pos.ne']
-        ring
-      linarith
-    · filter_upwards [Filter.eventually_atTop.mpr ⟨m + 2, fun n hn => hn⟩] with n hn
-      set A := n / (m + 2)
-      set B := n / (m + 1)
-      have hA1 : 1 ≤ A := Nat.div_pos hn (by omega)
-      have hAB : A ≤ B := Nat.div_le_div_left (by omega) (by omega)
-      have htele : ∑ k ∈ Finset.Ioc A B, (Real.log (k : ℝ) - Real.log ((k - 1 : ℕ) : ℝ)) =
-          Real.log ((B : ℕ) : ℝ) / ((1 : ℝ)) - Real.log ((A : ℕ) : ℝ) := by
-        rw [sum_Ioc_sub_left (fun k => Real.log (k : ℝ)) hAB, div_one]
-      have hdiv_log : Real.log (((B : ℕ) : ℝ) / ((A : ℕ) : ℝ)) =
-          Real.log ((B : ℕ) : ℝ) - Real.log ((A : ℕ) : ℝ) :=
-        Real.log_div (by exact_mod_cast (show 0 < B by omega).ne')
-          (by exact_mod_cast (show 0 < A by omega).ne')
-      rw [hdiv_log, ← div_one (Real.log (B : ℝ)), ← htele]
-      refine Finset.sum_le_sum fun k hk => ?_
-      have hk2 : 2 ≤ k := by have := (Finset.mem_Ioc.mp hk).1; omega
-      have hk_pos : (0 : ℝ) < k := by exact_mod_cast (by omega : 0 < k)
-      have hk1_pos : (0 : ℝ) < ((k - 1 : ℕ) : ℝ) := by exact_mod_cast (by omega : 0 < k - 1)
-      have hstep : Real.log (((k - 1 : ℕ) : ℝ) / (k : ℝ)) =
-          Real.log ((k - 1 : ℕ) : ℝ) - Real.log (k : ℝ) :=
-        Real.log_div hk1_pos.ne' hk_pos.ne'
-      have hbound := Real.log_le_sub_one_of_pos (by positivity : (0 : ℝ) < ((k - 1 : ℕ) : ℝ) / (k : ℝ))
-      have hsimp : ((k - 1 : ℕ) : ℝ) / (k : ℝ) - 1 = -(k : ℝ)⁻¹ := by
-        rw [Nat.cast_sub (by omega : 1 ≤ k), Nat.cast_one]
-        field_simp [hk_pos.ne']
-        ring
-      linarith
-  have hg := hsum.const_mul (((m + 1).factorial : ℝ))⁻¹
-  simpa [g, L, mul_comm] using hg
-
-private lemma summable_L : Summable L := by
-  refine Summable.of_nonneg_of_le (fun m => ?_) (fun m => ?_) summable_bound
-  · dsimp [L]
-    have hlog : 0 ≤ Real.log (1 + ((m + 1 : ℕ) : ℝ)⁻¹) :=
-      Real.log_nonneg (le_add_of_nonneg_right (by positivity))
-    positivity
-  · have hlog : Real.log (1 + ((m + 1 : ℕ) : ℝ)⁻¹) ≤ 2 := by
-      have h1 : Real.log (1 + ((m + 1 : ℕ) : ℝ)⁻¹) ≤ ((m + 1 : ℕ) : ℝ)⁻¹ := by
-        have hb := Real.log_le_sub_one_of_pos (by positivity : (0 : ℝ) < 1 + ((m + 1 : ℕ) : ℝ)⁻¹)
-        linarith
-      have h2 : ((m + 1 : ℕ) : ℝ)⁻¹ ≤ 1 := inv_le_one_of_one_le₀ (by exact_mod_cast (by omega : 1 ≤ m + 1))
-      linarith
-    calc L m = Real.log (1 + ((m + 1 : ℕ) : ℝ)⁻¹) * (((m + 1).factorial : ℝ))⁻¹ := rfl
-      _ ≤ 2 * (((m + 1).factorial : ℝ))⁻¹ := by gcongr
-
-private noncomputable def c : ℝ := ∑' m : ℕ, L m
-
-private lemma log_one_add_inv_bounds {r K : ℕ} (hr : 1 ≤ r) :
-    (∑ k ∈ Finset.range K, (2 : ℝ) * (1 / (2 * (k : ℝ) + 1)) * (1 / (2 * (r : ℝ) + 1)) ^ (2 * k + 1)) ≤
-      Real.log (1 + (r : ℝ)⁻¹) ∧
-    Real.log (1 + (r : ℝ)⁻¹) ≤
-      (∑ k ∈ Finset.range K, (2 : ℝ) * (1 / (2 * (k : ℝ) + 1)) * (1 / (2 * (r : ℝ) + 1)) ^ (2 * k + 1)) +
-        (2 : ℝ) / ((2 * (K : ℝ) + 1) * (1 - (1 / (2 * (r : ℝ) + 1)) ^ 2)) *
-          (1 / (2 * (r : ℝ) + 1)) ^ (2 * K + 1) := by
-  set q : ℝ := 1 / (2 * (r : ℝ) + 1)
-  let u : ℕ → ℝ := fun k => (2 : ℝ) * (1 / (2 * (k : ℝ) + 1)) * q ^ (2 * k + 1)
-  have hr_pos : (0 : ℝ) < r := by exact_mod_cast hr
-  have hq_pos : 0 < q := by dsimp [q]; positivity
-  have hq_lt : q < 1 := by
-    dsimp [q]
-    rw [div_lt_one (by positivity)]
-    linarith
-  have hu : HasSum u (Real.log (1 + (r : ℝ)⁻¹)) := by
-    convert Real.hasSum_log_one_add_inv hr_pos using 1
-  have hu_nonneg : ∀ k : ℕ, 0 ≤ u k := fun k => by dsimp [u]; positivity
-  constructor
-  · rw [← hu.tsum_eq]
-    exact hu.summable.sum_le_tsum (Finset.range K) (fun k _ => hu_nonneg k)
-  · have hsplit : Real.log (1 + (r : ℝ)⁻¹) = (∑ k ∈ Finset.range K, u k) + ∑' j : ℕ, u (j + K) := by
-      rw [← hu.tsum_eq, ← hu.summable.sum_add_tsum_nat_add K]
-    rw [hsplit]
-    gcongr
-    set C : ℝ := (2 : ℝ) * (1 / (2 * (K : ℝ) + 1)) * q ^ (2 * K + 1)
-    have hgeom : HasSum (fun j : ℕ => C * (q ^ 2) ^ j) (C * (1 - q ^ 2)⁻¹) := by
-      refine (hasSum_geometric_of_lt_one (by positivity) ?_).mul_left C
-      nlinarith
-    have hle_term : ∀ j : ℕ, u (j + K) ≤ C * (q ^ 2) ^ j := by
-      intro j
-      dsimp [u, C]
-      have hden : 1 / (2 * ((j + K : ℕ) : ℝ) + 1) ≤ 1 / (2 * (K : ℝ) + 1) := by
-        apply one_div_le_one_div_of_le (by positivity)
-        push_cast
-        linarith
-      have hpow : q ^ (2 * (j + K) + 1) = q ^ (2 * K + 1) * (q ^ 2) ^ j := by
-        rw [show 2 * (j + K) + 1 = (2 * K + 1) + 2 * j by ring, pow_add, pow_mul]
-      rw [hpow]
-      calc (2 : ℝ) * (1 / (2 * ((j + K : ℕ) : ℝ) + 1)) * (q ^ (2 * K + 1) * (q ^ 2) ^ j)
-          ≤ (2 : ℝ) * (1 / (2 * (K : ℝ) + 1)) * (q ^ (2 * K + 1) * (q ^ 2) ^ j) := by
-            gcongr
-        _ = (2 : ℝ) * (1 / (2 * (K : ℝ) + 1)) * q ^ (2 * K + 1) * (q ^ 2) ^ j := by ring
-    have hsum_tail : ∑' j : ℕ, u (j + K) ≤ C * (1 - q ^ 2)⁻¹ := by
-      rw [← hgeom.tsum_eq]
-      exact (hu.summable.comp_injective (add_left_injective K)).tsum_le_tsum hle_term hgeom.summable
-    have hC_eq : C * (1 - q ^ 2)⁻¹ = (2 : ℝ) / ((2 * (K : ℝ) + 1) * (1 - q ^ 2)) * q ^ (2 * K + 1) := by
-      have hq2 : 1 - q ^ 2 ≠ 0 := by nlinarith
-      dsimp [C]
-      field_simp [hq2]
-    linarith
-
-private def KOf : ℕ → ℕ
-  | 0 => 11
-  | 1 => 7
-  | 2 => 5
-  | 3 => 4
-  | 4 => 3
-  | 5 => 3
-  | 6 => 2
-  | 7 => 2
-  | 8 => 2
-  | 9 => 2
-  | 10 => 1
-  | _ => 1
-
-private def logLoQ (r K : ℕ) : ℚ :=
-  ∑ k ∈ Finset.range K,
-    (2 : ℚ) * (1 / (2 * (k : ℚ) + 1)) * (1 / (2 * (r : ℚ) + 1)) ^ (2 * k + 1)
-
-private def logHiQ (r K : ℕ) : ℚ :=
-  logLoQ r K +
-    (2 : ℚ) / ((2 * (K : ℚ) + 1) * (1 - (1 / (2 * (r : ℚ) + 1)) ^ 2)) *
-      (1 / (2 * (r : ℚ) + 1)) ^ (2 * K + 1)
-
-private def loTermQ (m : ℕ) : ℚ := logLoQ (m + 1) (KOf m) / ((m + 1).factorial : ℚ)
-
-private def hiTermQ (m : ℕ) : ℚ := logHiQ (m + 1) (KOf m) / ((m + 1).factorial : ℚ)
-
-private lemma loTermQ_le_L (m : ℕ) : ((loTermQ m : ℚ) : ℝ) ≤ L m := by
-  have hb := (log_one_add_inv_bounds (r := m + 1) (K := KOf m) (by omega)).1
-  have hcast : ((logLoQ (m + 1) (KOf m) : ℚ) : ℝ) =
-      ∑ k ∈ Finset.range (KOf m),
-        (2 : ℝ) * (1 / (2 * (k : ℝ) + 1)) * (1 / (2 * ((m + 1 : ℕ) : ℝ) + 1)) ^ (2 * k + 1) := by
-    simp only [logLoQ, Rat.cast_sum, Rat.cast_mul, Rat.cast_div, Rat.cast_ofNat, Rat.cast_one,
-      Rat.cast_add, Rat.cast_natCast, Rat.cast_pow]
-  rw [loTermQ, Rat.cast_div, Rat.cast_natCast, div_eq_mul_inv]
-  dsimp [L]
-  gcongr
-  rwa [hcast]
-
-private lemma L_le_hiTermQ (m : ℕ) : L m ≤ ((hiTermQ m : ℚ) : ℝ) := by
-  have hb := (log_one_add_inv_bounds (r := m + 1) (K := KOf m) (by omega)).2
-  have hcast_lo : ((logLoQ (m + 1) (KOf m) : ℚ) : ℝ) =
-      ∑ k ∈ Finset.range (KOf m),
-        (2 : ℝ) * (1 / (2 * (k : ℝ) + 1)) * (1 / (2 * ((m + 1 : ℕ) : ℝ) + 1)) ^ (2 * k + 1) := by
-    simp only [logLoQ, Rat.cast_sum, Rat.cast_mul, Rat.cast_div, Rat.cast_ofNat, Rat.cast_one,
-      Rat.cast_add, Rat.cast_natCast, Rat.cast_pow]
-  have hcast : ((logHiQ (m + 1) (KOf m) : ℚ) : ℝ) =
-      (∑ k ∈ Finset.range (KOf m),
-        (2 : ℝ) * (1 / (2 * (k : ℝ) + 1)) * (1 / (2 * ((m + 1 : ℕ) : ℝ) + 1)) ^ (2 * k + 1)) +
-        (2 : ℝ) / ((2 * ((KOf m : ℕ) : ℝ) + 1) * (1 - (1 / (2 * ((m + 1 : ℕ) : ℝ) + 1)) ^ 2)) *
-          (1 / (2 * ((m + 1 : ℕ) : ℝ) + 1)) ^ (2 * KOf m + 1) := by
-    simp only [logHiQ, Rat.cast_add, hcast_lo, Rat.cast_mul, Rat.cast_div, Rat.cast_ofNat,
-      Rat.cast_sub, Rat.cast_one, Rat.cast_pow, Rat.cast_natCast]
-  rw [hiTermQ, Rat.cast_div, Rat.cast_natCast, div_eq_mul_inv]
-  dsimp [L]
-  gcongr
-  rwa [hcast]
-
-private lemma factorial_add_thirteen_ge (k : ℕ) :
-    (13 : ℕ).factorial * 14 ^ k ≤ (k + 13).factorial := by
-  induction k with
+theorem sum_one_through {R : Type*} [AddCommMonoid R] (f : ℕ → R) (n : ℕ) :
+    ∑ k∈Icc 1 n,f k=∑ j∈range n,f (j+1) := by
+  induction n with
   | zero => simp
-  | succ k ih =>
-    rw [show k + 1 + 13 = (k + 13) + 1 by omega, Nat.factorial_succ, pow_succ]
-    calc (13 : ℕ).factorial * (14 ^ k * 14)
-        = 14 * ((13 : ℕ).factorial * 14 ^ k) := by ring
-      _ ≤ (k + 13 + 1) * (k + 13).factorial := Nat.mul_le_mul (by omega) ih
+  | succ n ih => rw [sum_Icc_succ_top (by omega),sum_range_succ,ih]
 
-private lemma tail_le :
-    ∑' k : ℕ, L (k + 12) ≤ ((14 : ℚ) / (13 * 13 * Nat.factorial 13) : ℚ) := by
-  let B : ℝ := ((13 * (13 : ℕ).factorial : ℕ) : ℝ)⁻¹
-  have hgeom : HasSum (fun k : ℕ => B * ((1 / 14 : ℝ)) ^ k) (B * (1 - 1 / 14 : ℝ)⁻¹) :=
-    (hasSum_geometric_of_lt_one (by positivity) (by norm_num)).mul_left B
-  have hterm : ∀ k : ℕ, L (k + 12) ≤ B * ((1 / 14 : ℝ)) ^ k := by
-    intro k
-    have hlog : Real.log (1 + ((k + 12 + 1 : ℕ) : ℝ)⁻¹) ≤ (13 : ℝ)⁻¹ := by
-      have h1 : Real.log (1 + ((k + 12 + 1 : ℕ) : ℝ)⁻¹) ≤ ((k + 12 + 1 : ℕ) : ℝ)⁻¹ := by
-        have hb := Real.log_le_sub_one_of_pos
-          (by positivity : (0 : ℝ) < 1 + ((k + 12 + 1 : ℕ) : ℝ)⁻¹)
-        linarith
-      have h2 : ((k + 12 + 1 : ℕ) : ℝ)⁻¹ ≤ (13 : ℝ)⁻¹ :=
-        inv_anti₀ (by norm_num) (by exact_mod_cast (by omega : 13 ≤ k + 12 + 1))
-      linarith
-    have hfac : (((13 : ℕ).factorial * 14 ^ k : ℕ) : ℝ) ≤ ((k + 12 + 1).factorial : ℝ) := by
-      exact_mod_cast factorial_add_thirteen_ge k
-    have hinv_fac : (((k + 12 + 1).factorial : ℝ))⁻¹ ≤ (((13 : ℕ).factorial : ℝ))⁻¹ * ((1 / 14 : ℝ)) ^ k := by
-      have h1 : (((k + 12 + 1).factorial : ℝ))⁻¹ ≤ (((13 : ℕ).factorial * 14 ^ k : ℕ) : ℝ)⁻¹ :=
-        inv_anti₀ (by positivity) hfac
-      refine h1.trans_eq ?_
-      push_cast
-      rw [mul_inv, one_div, inv_pow]
-    calc L (k + 12)
-        = Real.log (1 + ((k + 12 + 1 : ℕ) : ℝ)⁻¹) * (((k + 12 + 1).factorial : ℝ))⁻¹ := rfl
-      _ ≤ (13 : ℝ)⁻¹ * ((((13 : ℕ).factorial : ℝ))⁻¹ * ((1 / 14 : ℝ)) ^ k) := by
-          refine mul_le_mul hlog hinv_fac (by positivity) (by positivity)
-      _ = B * ((1 / 14 : ℝ)) ^ k := by
-          dsimp [B]
-          push_cast
-          ring
-  have hsum_le : ∑' k : ℕ, L (k + 12) ≤ B * (1 - 1 / 14 : ℝ)⁻¹ := by
-    rw [← hgeom.tsum_eq]
-    exact (summable_L.comp_injective (add_left_injective 12)).tsum_le_tsum hterm hgeom.summable
-  have hB_eq : B * (1 - 1 / 14 : ℝ)⁻¹ = ((14 : ℚ) / (13 * 13 * Nat.factorial 13) : ℚ) := by
-    dsimp [B]
-    push_cast
+theorem tail_geometric (f : ℕ → ℝ) (hpos : ∀ i,0 ≤ f i)
+    (hle : ∀ i,f i ≤ ((i+1).factorial:ℝ)⁻¹) (r : ℕ) :
+    ∑' j,f (j+r) ≤ 2*((r+1).factorial:ℝ)⁻¹ := by
+  have geom : Summable (fun j : ℕ => ((r+1).factorial:ℝ)⁻¹*(1/2:ℝ)^j) :=
+    (summable_geometric_of_lt_one (by norm_num) (by norm_num)).mul_left _
+  have dom (j : ℕ) : f (j+r) ≤ ((r+1).factorial:ℝ)⁻¹*(1/2:ℝ)^j := by
+    apply (hle _).trans
+    rw [show j+r+1=r+1+j by omega]
+    exact tail_factorial (by omega)
+  have sf:=Summable.of_nonneg_of_le (fun j => hpos (j+r)) dom geom
+  apply (sf.tsum_le_tsum dom geom).trans_eq
+  rw [tsum_mul_left,tsum_geometric_of_lt_one (by norm_num) (by norm_num)]
+  ring
+
+end Conjectures.FactorialAverages
+
+/-! # Grouping A356015 by the value of the floor quotient -/
+
+namespace Conjectures.FactorialAverages
+open Filter Topology Finset
+
+abbrev harmonicSum := OMA.S_oeis_a356015.a
+
+noncomputable def H (n : ℕ) : ℝ := ∑ k∈Icc 1 n,(k:ℝ)⁻¹
+
+theorem H_eq (n : ℕ) : H n=(harmonic n:ℝ) := by
+  rw [H,sum_one_through,harmonic]
+  push_cast
+  rfl
+
+theorem H_sub (b a : ℕ) (le : a ≤ b) : H b-H a=∑ k∈Ioc a b,(k:ℝ)⁻¹ := by
+  have sets : Icc 1 b=Icc 1 a ∪ Ioc a b := by ext k;simp only [mem_Icc,mem_union,mem_Ioc];omega
+  have dis : Disjoint (Icc 1 a) (Ioc a b) := Finset.disjoint_left.mpr (by
+    intro k hk hh;exact (mem_Ioc.mp hh).1.not_ge (mem_Icc.mp hk).2)
+  unfold H
+  rw [sets,sum_union dis];ring
+
+theorem quotient_fiber (n j : ℕ) (hj : 0 < j) :
+    (Icc 1 n).filter (fun k => n/k=j) = Ioc (n/(j+1)) (n/j) := by
+  ext k
+  simp only [mem_filter,mem_Icc,mem_Ioc]
+  constructor
+  · rintro ⟨⟨hk,_⟩,eq⟩
+    have low : k*j ≤ n := by rw [← eq,mul_comm];exact Nat.div_mul_le_self _ _
+    have high : n < k*(j+1) := by
+      rw [mul_comm];exact (Nat.div_lt_iff_lt_mul hk).mp (by omega)
+    exact ⟨(Nat.div_lt_iff_lt_mul (by omega)).mpr high,(Nat.le_div_iff_mul_le hj).mpr low⟩
+  · rintro ⟨hl,hh⟩
+    have hk : 0 < k := Nat.zero_lt_of_lt hl
+    have upper : k ≤ n := hh.trans (Nat.div_le_self ..)
+    have a := (Nat.le_div_iff_mul_le hj).mp hh
+    have b := (Nat.div_lt_iff_lt_mul (by omega : 0 < j+1)).mp hl
+    have jl : j ≤ n/k := (Nat.le_div_iff_mul_le hk).mpr (by simpa [mul_comm] using a)
+    have ju : n/k < j+1 := (Nat.div_lt_iff_lt_mul hk).mpr (by simpa [mul_comm] using b)
+    exact ⟨⟨hk,upper⟩,by omega⟩
+
+noncomputable def block (n j : ℕ) := H (n/j)-H (n/(j+1))
+
+theorem block_bounds (n j : ℕ) (hj : 0 < j) : 0 ≤ block n j ∧ block n j ≤ 2 := by
+  have le:=Nat.div_le_div_left (by omega : j ≤ j+1) hj (a:=n)
+  rw [block,H_sub _ _ le]
+  let a:=n/(j+1)
+  let b:=n/j
+  have hp : (0:ℝ)<a+1 := by positivity
+  have hi : b ≤ 2*(a+1) := by
+    have e : n < (a+1)*(j+1) := (Nat.div_lt_iff_lt_mul (by omega)).mp (Nat.lt_succ_self a)
+    have e' : n < (2*(a+1))*j := lt_of_lt_of_le e (by nlinarith)
+    exact ((Nat.div_lt_iff_lt_mul hj).mpr e').le
+  refine ⟨sum_nonneg (fun _ _ => by positivity),?_⟩
+  calc
+    _ ≤ ∑ _k∈Ioc a b,(a+1:ℝ)⁻¹ := sum_le_sum (fun k hk => inv_anti₀ hp (by exact_mod_cast (mem_Ioc.mp hk).1))
+    _ = ((b-a:ℕ):ℝ)/(a+1:ℝ) := by simp [div_eq_mul_inv]
+    _ ≤ 2 := (div_le_iff₀ hp).mpr (by exact_mod_cast (Nat.sub_le b a).trans hi)
+
+noncomputable def harmonicTerm (n i : ℕ) := block n (i+1)/((i+1).factorial:ℝ)
+noncomputable def harmonicLimit (i : ℕ) := Real.log (1+(i+1:ℝ)⁻¹)/((i+1).factorial:ℝ)
+
+theorem harmonic_tsum (n : ℕ) : (harmonicSum n:ℝ)/(n.factorial:ℝ)=∑' i,harmonicTerm n i := by
+  rw [tsum_eq_sum (s:=range n) (fun i hi => by
+    have h : n < i+1 := by simp only [mem_range,not_lt] at hi;omega
+    simp [harmonicTerm,block,Nat.div_eq_of_lt h,Nat.div_eq_of_lt (by omega : n < i+1+1)])]
+  unfold harmonicSum OMA.S_oeis_a356015.a
+  push_cast
+  rw [mul_div_cancel_left₀ _ (by positivity : (n.factorial:ℝ)≠0)]
+  have maps : ∀ k∈Icc 1 n,n/k∈Icc 1 n := by
+    intro k hk;obtain ⟨h,le⟩:=mem_Icc.mp hk
+    exact mem_Icc.mpr ⟨Nat.div_pos le h,Nat.div_le_self ..⟩
+  unfold harmonicTerm
+  rw [← sum_fiberwise_of_maps_to maps,← sum_one_through (fun j => block n j/(j.factorial:ℝ))]
+  apply sum_congr rfl
+  intro j hj
+  have jp:=(mem_Icc.mp hj).1
+  rw [block,H_sub _ _ (Nat.div_le_div_left (by omega) jp),sum_div,← quotient_fiber n j jp]
+  refine sum_congr rfl (fun k hk => ?_)
+  rw [(mem_filter.mp hk).2];ring
+
+end Conjectures.FactorialAverages
+
+/-! # The limiting harmonic contribution from a fixed quotient -/
+
+namespace Conjectures.FactorialAverages
+open Filter Topology Finset
+
+theorem block_limit (j : ℕ) (hj : 0 < j) :
+    Tendsto (fun n => block n j) atTop (𝓝 (Real.log (1+(j:ℝ)⁻¹))) := by
+  have centered (k : ℕ) (hk : 0 < k) : Tendsto
+      (fun n : ℕ => H (n/k)-Real.log ((n/k:ℕ):ℝ)) atTop (𝓝 Real.eulerMascheroniConstant) := by
+    simp_rw [H_eq]
+    exact Real.tendsto_harmonic_sub_log.comp (div_atTop k hk)
+  have a:=flRatio_limit j hj
+  have b:=flRatio_limit (j+1) (by omega)
+  have kr : (0:ℝ)<j := by exact_mod_cast hj
+  have ratio:=a.div b (by positivity)
+  have logs:=ratio.log (by positivity)
+  have cst : (1/(j:ℝ))/(1/((j+1:ℕ):ℝ))=1+(j:ℝ)⁻¹ := by push_cast;field_simp
+  rw [cst] at logs
+  have lim:=((centered j hj).sub (centered (j+1) (by omega))).add logs
+  simp only [sub_self,zero_add] at lim
+  apply lim.congr'
+  · filter_upwards [eventually_ge_atTop (j+1)] with n hn
+    have nj : 0 < n/j := Nat.div_pos (by omega) hj
+    have nk : 0 < n/(j+1) := Nat.div_pos hn (by omega)
+    have pn : (0:ℝ)<n := by exact_mod_cast (by omega : 0<n)
+    have pj : (0:ℝ)<((n/j:ℕ):ℝ) := by exact_mod_cast nj
+    have pk : (0:ℝ)<((n/(j+1):ℕ):ℝ) := by exact_mod_cast nk
+    change (_-_ - (_-_) + Real.log (flRatio n j/flRatio n (j+1)))=_
+    have cancel : flRatio n j/flRatio n (j+1)=((n/j:ℕ):ℝ)/((n/(j+1):ℕ):ℝ) := by
+      unfold flRatio
+      field_simp
+    rw [cancel,Real.log_div pj.ne' pk.ne']
+    unfold block
     ring
+
+theorem harmonic_asymptotic :
+    Tendsto (fun n : ℕ => (harmonicSum n:ℝ)/(n.factorial:ℝ))
+      atTop (𝓝 (∑' i,harmonicLimit i)) := by
+  simp_rw [harmonic_tsum]
+  apply tendsto_tsum_of_dominated_convergence (inv_factorial_sum.mul_left 2)
+  · intro i
+    simpa only [harmonicTerm,harmonicLimit,Nat.cast_add,Nat.cast_one] using
+      (block_limit (i+1) (by omega)).div_const ((i+1).factorial:ℝ)
+  · apply Eventually.of_forall
+    intro n i
+    obtain ⟨pos,le⟩:=block_bounds n (i+1) (by omega)
+    unfold harmonicTerm
+    rw [Real.norm_eq_abs,abs_of_nonneg (by positivity),div_eq_mul_inv]
+    exact mul_le_mul_of_nonneg_right le (by positivity)
+
+theorem harmonic_nonneg (i : ℕ) : 0 ≤ harmonicLimit i := by
+  unfold harmonicLimit
+  apply div_nonneg _ (by positivity)
+  apply Real.log_nonneg
+  have : (0:ℝ) ≤ (i+1:ℝ)⁻¹ := by positivity
   linarith
 
-private lemma c_bounds : (0.95488757 : ℝ) ≤ c ∧ c ≤ (0.95488758 : ℝ) := by
-  have hsplit : c = (∑ m ∈ Finset.range 12, L m) + ∑' k : ℕ, L (k + 12) := by
-    dsimp [c]
-    exact (summable_L.sum_add_tsum_nat_add 12).symm
-  have htail_nonneg : 0 ≤ ∑' k : ℕ, L (k + 12) := by
-    refine tsum_nonneg fun k => ?_
-    dsimp [L]
-    have hlog : 0 ≤ Real.log (1 + ((k + 12 + 1 : ℕ) : ℝ)⁻¹) :=
-      Real.log_nonneg (le_add_of_nonneg_right (by positivity))
-    positivity
-  have hlo_sum : ((∑ m ∈ Finset.range 12, loTermQ m : ℚ) : ℝ) ≤ ∑ m ∈ Finset.range 12, L m := by
-    rw [Rat.cast_sum]
-    exact Finset.sum_le_sum fun m _ => loTermQ_le_L m
-  have hhi_sum : ∑ m ∈ Finset.range 12, L m ≤ ((∑ m ∈ Finset.range 12, hiTermQ m : ℚ) : ℝ) := by
-    rw [Rat.cast_sum]
-    exact Finset.sum_le_sum fun m _ => L_le_hiTermQ m
-  have hlo_q : (95488757 / 10 ^ 8 : ℚ) ≤ ∑ m ∈ Finset.range 12, loTermQ m := by
-    norm_num [Finset.sum_range_succ, loTermQ, logLoQ, KOf]
-  have hhi_q : (∑ m ∈ Finset.range 12, hiTermQ m) + (14 : ℚ) / (13 * 13 * Nat.factorial 13) ≤
-      (95488758 / 10 ^ 8 : ℚ) := by
-    norm_num [Finset.sum_range_succ, hiTermQ, logHiQ, logLoQ, KOf]
-  have hlo_r : (0.95488757 : ℝ) ≤ ((∑ m ∈ Finset.range 12, loTermQ m : ℚ) : ℝ) := by
-    have : ((95488757 / 10 ^ 8 : ℚ) : ℝ) = (0.95488757 : ℝ) := by norm_num
-    rw [← this]
-    exact_mod_cast hlo_q
-  have hhi_r : ((∑ m ∈ Finset.range 12, hiTermQ m +
-      (14 : ℚ) / (13 * 13 * Nat.factorial 13) : ℚ) : ℝ) ≤ (0.95488758 : ℝ) := by
-    have : ((95488758 / 10 ^ 8 : ℚ) : ℝ) = (0.95488758 : ℝ) := by norm_num
-    rw [← this]
-    exact_mod_cast hhi_q
-  have hhi_r' : ((∑ m ∈ Finset.range 12, hiTermQ m : ℚ) : ℝ) +
-      ((14 : ℚ) / (13 * 13 * Nat.factorial 13) : ℚ) ≤ (0.95488758 : ℝ) := by
-    simpa [Rat.cast_add] using hhi_r
+theorem harmonic_le_fact (i : ℕ) : harmonicLimit i ≤ ((i+1).factorial:ℝ)⁻¹ := by
+  have h : 0 < 1+(i+1:ℝ)⁻¹ := by positivity
+  have inv : (i+1:ℝ)⁻¹ ≤ 1 := (inv_le_one₀ (by positivity)).mpr (by have := Nat.cast_nonneg (α:=ℝ) i;linarith)
+  have logle:=Real.log_le_sub_one_of_pos h
+  unfold harmonicLimit
+  rw [div_eq_mul_inv]
+  simpa only [one_mul] using mul_le_mul_of_nonneg_right (by linarith : Real.log (1+(i+1:ℝ)⁻¹) ≤ 1)
+    (by positivity : 0 ≤ ((i+1).factorial:ℝ)⁻¹)
+
+end Conjectures.FactorialAverages
+
+/-! # Certified rational approximations to the logarithms in A356015 -/
+
+namespace Conjectures.FactorialAverages
+open Finset
+
+def logPiece (j k : ℕ) : ℚ := 2*(1/(2*k+1:ℚ))*(1/(2*j+1:ℚ))^(2*k+1)
+def logCut (j : ℕ) : ℚ := ∑ k∈range 12,logPiece j k
+
+theorem log_expansion (j : ℕ) (hj : 0 < j) : HasSum (fun k => (logPiece j k:ℝ)) (Real.log (1+(j:ℝ)⁻¹)) := by
+  convert Real.hasSum_log_one_add_inv (by exact_mod_cast hj : (0:ℝ)<j) using 1
+  funext k
+  simp [logPiece]
+
+private theorem piece_pos (j k : ℕ) : 0 ≤ (logPiece j k:ℝ) := by unfold logPiece;positivity
+
+private theorem piece_tail (j k : ℕ) (hj : 0 < j) :
+    (logPiece j (k+12):ℝ) ≤ (2*(1/3:ℝ)^25)*(1/9:ℝ)^k := by
+  have jj : (1:ℝ) ≤ j := by exact_mod_cast hj
+  have r : 1/(2*j+1:ℝ) ≤ 1/3 := by apply one_div_le_one_div_of_le (by norm_num);linarith
+  have scale : 1/(2*(k+12)+1:ℝ) ≤ 1 := by
+    apply (div_le_one (by positivity)).mpr
+    have := Nat.cast_nonneg (α:=ℝ) k
+    linarith
+  unfold logPiece
+  push_cast
+  calc
+    _ ≤ (2*1)*(1/3:ℝ)^(2*(k+12)+1) :=
+      mul_le_mul (mul_le_mul_of_nonneg_left scale (by norm_num))
+        (pow_le_pow_left₀ (by positivity) r _) (by positivity) (by norm_num)
+    _ = _ := by
+      rw [show 2*(k+12)+1=25+2*k by omega,pow_add,pow_mul]
+      norm_num
+      ring
+
+theorem log_bounds (j : ℕ) (hj : 0 < j) :
+    (logCut j:ℝ) ≤ Real.log (1+(j:ℝ)⁻¹) ∧
+    Real.log (1+(j:ℝ)⁻¹) ≤ (logCut j:ℝ)+1/100000000000 := by
+  have series := log_expansion j hj
+  have sum := series.summable
+  have lower:=sum.sum_le_tsum (range 12) (fun k _ => piece_pos j k)
+  have tail:=(summable_nat_add_iff 12).mpr sum
+  have geom : Summable (fun k : ℕ => (2*(1/3:ℝ)^25)*(1/9:ℝ)^k) :=
+    (summable_geometric_of_lt_one (by norm_num) (by norm_num)).mul_left _
+  have bound:=tail.tsum_le_tsum (fun k => piece_tail j k hj) geom
+  rw [tsum_mul_left,tsum_geometric_of_lt_one (by norm_num) (by norm_num)] at bound
+  have eq := sum.sum_add_tsum_nat_add 12
+  rw [series.tsum_eq] at eq lower
+  simp only [logCut,Rat.cast_sum]
   constructor
+  · exact lower
   · linarith
-  · have := tail_le
+
+end Conjectures.FactorialAverages
+
+/-! # A356015. The limiting constant of the factorial and harmonic sum
+
+The finite decimal integers below bound explicit rational Taylor sums.
+The proof of each bound uses the kernel evaluator.
+-/
+
+namespace Conjectures.FactorialAverages
+open Finset Filter Topology
+
+private def rounded (i : ℕ) : ℕ :=
+  [69314718055,20273255405,4794701207,929764797,151934630,21409816,2649432,292120,29034,2626,217][i]?.getD 0
+
+private theorem rational_enclosure : ∀ z : Fin 11,
+    let j:=z.val+1
+    (rounded z.val:ℚ)/100000000000 ≤ logCut j/(j.factorial:ℚ) ∧
+    logCut j/(j.factorial:ℚ) ≤ (rounded z.val+1:ℚ)/100000000000 := by
+  decide +kernel
+
+private theorem inside (i : ℕ) (hi : i < 11) :
+    (rounded i:ℝ)/100000000000 ≤ harmonicLimit i ∧
+    harmonicLimit i ≤ (rounded i+2:ℝ)/100000000000 := by
+  obtain ⟨al,au⟩:=rational_enclosure ⟨i,hi⟩
+  have lower : (rounded i:ℝ)/100000000000 ≤ (logCut (i+1):ℝ)/((i+1).factorial:ℝ) := by
+    have h:= (Rat.cast_le (K:=ℝ)).mpr al
+    push_cast at h;exact h
+  have upper : (logCut (i+1):ℝ)/((i+1).factorial:ℝ) ≤ ((rounded i:ℝ)+1)/100000000000 := by
+    have h:= (Rat.cast_le (K:=ℝ)).mpr au
+    push_cast at h;exact h
+  have fac : 1 ≤ ((i+1).factorial:ℝ) := by exact_mod_cast Nat.factorial_pos (i+1)
+  obtain ⟨lo,up⟩:=log_bounds (i+1) (by omega)
+  push_cast at lo up
+  unfold harmonicLimit
+  constructor
+  · exact lower.trans (div_le_div_of_nonneg_right lo (by positivity))
+  · have extra : (1/100000000000:ℝ)/((i+1).factorial:ℝ) ≤ 1/100000000000 :=
+      div_le_self (by norm_num) fac
+    have h:=div_le_div_of_nonneg_right up (by positivity : (0:ℝ) ≤ (i+1).factorial)
+    rw [add_div] at h
     linarith
 
-private lemma tendsto_div_factorial_c :
-    Filter.Tendsto (fun n : ℕ => (a n : ℝ) / (n.factorial : ℝ)) Filter.atTop (𝓝 c) := by
-  have hdom : Filter.Tendsto (fun n : ℕ => ∑' m : ℕ, g n m) Filter.atTop (𝓝 (∑' m : ℕ, L m)) :=
-    tendsto_tsum_of_dominated_convergence summable_bound tendsto_g_atTop
-      (Filter.Eventually.of_forall norm_g_le)
-  refine hdom.congr' ?_
-  filter_upwards with n
-  exact (a_div_factorial_eq_tsum n).symm
+theorem harmonic_interval : (0.95488757:ℝ) ≤ ∑' i,harmonicLimit i ∧
+    (∑' i,harmonicLimit i) ≤ (0.95488758:ℝ) := by
+  have summable:=Summable.of_nonneg_of_le harmonic_nonneg harmonic_le_fact inv_factorial_sum
+  have lower:=summable.sum_le_tsum (range 11) (fun i _ => harmonic_nonneg i)
+  have eq:=summable.sum_add_tsum_nat_add 11
+  have tail:=tail_geometric harmonicLimit harmonic_nonneg harmonic_le_fact 11
+  have sl:=sum_le_sum (s:=range 11) (fun i hi => (inside i (mem_range.mp hi)).1)
+  have su:=sum_le_sum (s:=range 11) (fun i hi => (inside i (mem_range.mp hi)).2)
+  have a : (0.95488757:ℝ) ≤ ∑ i∈range 11,(rounded i:ℝ)/100000000000 := by
+    norm_num [sum_range_succ,rounded]
+  have b : (∑ i∈range 11,(rounded i+2:ℝ)/100000000000)+2*((11+1).factorial:ℝ)⁻¹ ≤ (0.95488758:ℝ) := by
+    norm_num [sum_range_succ,rounded,Nat.factorial]
+  exact ⟨a.trans (sl.trans lower),by linarith⟩
 
-end OEISA356015Proof
+theorem harmonic_prediction : ∃ c : ℝ, (0.95488757 : ℝ) ≤ c ∧ c ≤ 0.95488758 ∧
+    Asymptotics.IsEquivalent Filter.atTop (fun n : ℕ => (harmonicSum n : ℝ))
+      (fun n : ℕ => c * (n.factorial : ℝ)) := by
+  let c:=∑' i,harmonicLimit i
+  obtain ⟨a,b⟩:=harmonic_interval
+  refine ⟨c,a,b,Asymptotics.isEquivalent_of_tendsto_one ?_⟩
+  have pos : c≠0 := by dsimp [c];linarith
+  have lim:=harmonic_asymptotic.div_const c
+  have eq : (fun n : ℕ => (harmonicSum n:ℝ))/(fun n : ℕ => c*(n.factorial:ℝ))=
+      fun n : ℕ => (harmonicSum n:ℝ)/(n.factorial:ℝ)/c := by
+    funext n;simp only [Pi.div_apply,div_div,mul_comm]
+  rw [eq]
+  simpa only [show (∑' i,harmonicLimit i)=c by rfl,div_self pos] using lim
 
-theorem OMA.solution : type_of% @OMA.S_oeis_a356015.main := by
-  refine ⟨OEISA356015Proof.c, OEISA356015Proof.c_bounds.1, OEISA356015Proof.c_bounds.2, ?_⟩
-  have hc_ne : OEISA356015Proof.c ≠ 0 := by linarith [OEISA356015Proof.c_bounds.1]
-  refine Asymptotics.isEquivalent_of_tendsto_one ?_
-  have hlim : Filter.Tendsto
-      (fun n : ℕ => (OMA.S_oeis_a356015.a n : ℝ) / (n.factorial : ℝ) / OEISA356015Proof.c)
-      Filter.atTop (nhds (OEISA356015Proof.c / OEISA356015Proof.c)) :=
-    OEISA356015Proof.tendsto_div_factorial_c.div_const OEISA356015Proof.c
-  rw [div_self hc_ne] at hlim
-  refine hlim.congr' ?_
-  filter_upwards with n
-  dsimp [Pi.div_def]
-  ring
+end Conjectures.FactorialAverages
+
+theorem OMA.solution : type_of% @OMA.S_oeis_a356015.main := Conjectures.FactorialAverages.harmonic_prediction

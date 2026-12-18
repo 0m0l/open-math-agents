@@ -2,12 +2,16 @@ import OMAStatements.S_oeis_a097399
 
 /-!
 A097399: the maximum determinant for all n >= 0.
-Credit: @arcstone09
+Original proof: @arcstone09; prior shortening: @wezn (#65871).
+Symmetry reduction and unpacked certificate: @follperson with OpenAI Codex.
 Source: https://oeis.org/A097399
 Related positive-entry result: Brother U. Alfred, Note on Third Order
 Determinants, Fibonacci Quarterly 3(1) (1965), 59-60.
 https://www.fq.math.ca/Scanned/3-1/alfred2.pdf
-The finite bounds below are checked by the kernel after cyclic normalization.
+The kernel checks one representative of each orbit under row/column cycles,
+transpose and simultaneous interchange of the last two rows and columns.
+The latter two symmetries make the upper off-diagonal entry the least of
+the four off-axis entries, reducing the exhaustive certificate by a factor of four.
 -/
 
 -- Numeric
@@ -25,8 +29,6 @@ def det (n : ℤ) (l : List ℤ) : ℤ :=
   let i := n + l.getD 8 0
   a * (e*i-f*h) - b * (d*i-f*g) + c * (d*h-e*g)
 
-def slope (l : List ℤ) : ℤ := det 1 l - det 0 l
-
 def fastSlope (l : List ℤ) : ℤ :=
   let da := l.getD 3 0 - l.getD 0 0
   let eb := l.getD 4 0 - l.getD 1 0
@@ -40,10 +42,6 @@ def bounds (l : List ℤ) : Bool :=
   let b := det 0 l
   let s := fastSlope l
   decide (b ≤ 86 ∧ s+b ≤ 104 ∧ 2*s+b ≤ 172 ∧ 12*s+b ≤ 972 ∧ s ≤ 81)
-
-def checkTree : ℕ → List ℤ → List ℤ → Bool
-  | 0, acc, _ => bounds acc
-  | k+1, acc, rest => rest.all (fun x => checkTree k (acc ++ [x]) (rest.erase x))
 
 end A097399Numeric
 
@@ -171,292 +169,253 @@ theorem numeric_bounds_eq (l : List ℤ) : A097399Numeric.bounds l = bounds l :=
   simp only [A097399Numeric.bounds, bounds, fastSlope_eq]
   rfl
 
-abbrev checkTree := A097399Numeric.checkTree
+def indices (r c : Fin 3) : List ℕ :=
+  (List.range 9).map fun k => 3*((k/3+r.val)%3)+(k%3+c.val)%3
 
-theorem checkTree_sound (k : ℕ) (acc rest suffix : List ℤ)
-    (hp : suffix.Perm rest) (hl : suffix.length = k)
-    (hc : checkTree k acc rest = true) : A097399Numeric.bounds (acc ++ suffix) = true := by
+def rotate (r c : Fin 3) (l : List ℤ) : List ℤ :=
+  (indices r c).map (fun k => l.getD k 0)
+
+lemma reconstruct (l : List ℤ) (hl : l.length = 9) :
+    (List.range 9).map (fun k => l.getD k 0) = l := by
+  apply List.ext_getElem
+  · simp [hl]
+  · intro i hi hi'
+    simp only [List.getElem_map, List.getElem_range]
+    exact List.getD_eq_getElem l 0 hi'
+
+lemma rotate_perm (r c : Fin 3) (l : List ℤ) (hl : l.length = 9) :
+    (rotate r c l).Perm l := by
+  have hp : (indices r c).Perm (List.range 9) := by
+    fin_cases r <;> fin_cases c <;> decide
+  simpa only [rotate, reconstruct l hl] using hp.map (fun k => l.getD k 0)
+
+lemma rotate_det (r c : Fin 3) (n : ℤ) (l : List ℤ) :
+    det n (rotate r c l) = det n l := by
+  fin_cases r <;> fin_cases c <;> simp [rotate, indices, det] <;> ring
+
+lemma bounds_of_det_eq (l k : List ℤ)
+    (h0 : det 0 l = det 0 k) (h1 : det 1 l = det 1 k) : bounds l = bounds k := by
+  apply Bool.eq_iff_iff.mpr
+  simp [bounds, slope, h0, h1]
+
+lemma normalize (l : List ℤ) (hp : l.Perm offsets) :
+    ∃ tail, tail.Perm [-3,-2,-1,0,1,2,3,4] ∧ bounds l = bounds (-4 :: tail) := by
+  have hl : l.length = 9 := by simpa [offsets] using hp.length_eq
+  have hm : (-4 : ℤ) ∈ l := hp.mem_iff.mpr (by simp [offsets])
+  obtain ⟨k, hk, he⟩ := List.getElem_of_mem hm
+  have hkl : k < 9 := by omega
+  let r : Fin 3 := ⟨k/3, by omega⟩
+  let c : Fin 3 := ⟨k%3, by omega⟩
+  have hh : (rotate r c l).head? = some (-4) := by
+    rw [rotate, indices, show List.range 9 = [0,1,2,3,4,5,6,7,8] by decide]
+    simp only [List.map_cons, List.head?_cons, Nat.zero_div, Nat.zero_mod, zero_add]
+    have hi : 3*(r.val%3)+c.val%3 = k := by dsimp [r,c]; omega
+    rw [hi, List.getD_eq_getElem l 0 hk, he]
+  have hr := (rotate_perm r c l hl).trans hp
+  cases hrot : rotate r c l with
+  | nil => simp [hrot] at hh
+  | cons x tail =>
+    have hx : x = -4 := by simpa [hrot] using hh
+    subst x
+    refine ⟨tail, ?_, ?_⟩
+    · simpa only [offsets, hrot, List.erase_cons_head] using hr.erase (-4)
+    · exact bounds_of_det_eq _ _ (by rw [← hrot, rotate_det]) (by rw [← hrot, rotate_det])
+
+end A097399Research
+
+
+
+namespace A097399Research
+
+def Canonical (l : List ℤ) : Prop :=
+  l.getD 1 0 ≤ l.getD 2 0 ∧ l.getD 1 0 ≤ l.getD 3 0 ∧ l.getD 1 0 ≤ l.getD 6 0
+
+def symmetryIndices : Fin 4 → List ℕ
+  | 0 => [0,1,2,3,4,5,6,7,8]
+  | 1 => [0,3,6,1,4,7,2,5,8]
+  | 2 => [0,2,1,6,8,7,3,5,4]
+  | _ => [0,6,3,2,8,5,1,7,4]
+
+def symmetry (t : Fin 4) (l : List ℤ) : List ℤ :=
+  (symmetryIndices t).map (fun k => l.getD k 0)
+
+lemma symmetry_perm (t : Fin 4) (l : List ℤ) (hl : l.length = 9) :
+    (symmetry t l).Perm l := by
+  have hp : (symmetryIndices t).Perm (List.range 9) := by fin_cases t <;> decide
+  simpa only [symmetry, reconstruct l hl] using hp.map (fun k => l.getD k 0)
+
+lemma symmetry_det (t : Fin 4) (n : ℤ) (l : List ℤ) :
+    det n (symmetry t l) = det n l := by
+  fin_cases t <;> simp [symmetry, symmetryIndices, det] <;> ring
+
+lemma canonical_exists (l : List ℤ) : ∃ t, Canonical (symmetry t l) := by
+  by_contra! h
+  have h0 := h 0
+  have h1 := h 1
+  have h2 := h 2
+  have h3 := h 3
+  simp [Canonical, symmetry, symmetryIndices, List.getD_eq_getElem?_getD] at h0 h1 h2 h3
+  omega
+
+lemma normalize_canonical (l : List ℤ) (hp : l.Perm offsets) :
+    ∃ tail, tail.Perm [-3,-2,-1,0,1,2,3,4] ∧
+      bounds l = bounds (-4 :: tail) ∧ Canonical (-4 :: tail) := by
+  obtain ⟨tail, ht, he⟩ := normalize l hp
+  obtain ⟨t, hc⟩ := canonical_exists (-4 :: tail)
+  have hl : (-4 :: tail).length = 9 := by have := ht.length_eq; simp_all
+  have hs := symmetry_perm t (-4 :: tail) hl
+  have hh : (symmetry t (-4 :: tail)).head? = some (-4) := by
+    fin_cases t <;> rfl
+  cases hz : symmetry t (-4 :: tail) with
+  | nil => simp [hz] at hh
+  | cons x xs =>
+    have hx : x = -4 := by simpa [hz] using hh
+    subst x
+    refine ⟨xs, ?_, ?_, by simpa [hz] using hc⟩
+    · have hp' := hs.trans (List.Perm.cons (-4) ht)
+      simpa only [hz, List.erase_cons_head] using hp'.erase (-4)
+    · rw [he]
+      exact bounds_of_det_eq _ _ (by rw [← hz, symmetry_det]) (by rw [← hz, symmetry_det])
+
+end A097399Research
+
+namespace A097399Numeric
+
+def branchOK (l : List ℤ) : Bool :=
+  if l.length = 3 then decide (l.getD 1 0 ≤ l.getD 2 0)
+  else if l.length = 4 then decide (l.getD 1 0 ≤ l.getD 3 0)
+  else if l.length = 7 then decide (l.getD 1 0 ≤ l.getD 6 0)
+  else true
+
+def leaf : List ℤ → Bool
+  | [a,b,c,d,e,f,g,h,i] =>
+    let B := a*(e*i-f*h)-b*(d*i-f*g)+c*(d*h-e*g)
+    let S := ((e-b)-(d-a))*((i-c)-(g-a))-((f-c)-(d-a))*((h-b)-(g-a))
+    decide (B ≤ 86 ∧ S+B ≤ 104 ∧ 2*S+B ≤ 172 ∧ 12*S+B ≤ 972 ∧ S ≤ 81)
+  | _ => false
+
+lemma leaf_eq (l : List ℤ) (hl : l.length = 9) : leaf l = bounds l := by
+  have hh : l = [l.getD 0 0, l.getD 1 0, l.getD 2 0, l.getD 3 0, l.getD 4 0,
+      l.getD 5 0, l.getD 6 0, l.getD 7 0, l.getD 8 0] := by
+    calc l = (List.range 9).map (fun k => l.getD k 0) := (A097399Research.reconstruct l hl).symm
+         _ = _ := by rfl
+  rw [hh]
+  simp [leaf, bounds, det, fastSlope]
+
+def checkCanonical : ℕ → List ℤ → List ℤ → Bool
+  | 0, acc, _ => leaf acc
+  | k+1, acc, rest => rest.all fun x =>
+      if branchOK (acc ++ [x]) then checkCanonical k (acc ++ [x]) (rest.erase x) else true
+
+lemma branchOK_of_canonical (l suffix : List ℤ)
+    (hc : A097399Research.Canonical (l ++ suffix)) : branchOK l = true := by
+  unfold branchOK
+  split_ifs with h3 h4 h7
+  · simpa only [decide_eq_true_eq, List.getD_append l suffix 0 1 (by omega),
+      List.getD_append l suffix 0 2 (by omega)] using hc.1
+  · simpa only [decide_eq_true_eq, List.getD_append l suffix 0 1 (by omega),
+      List.getD_append l suffix 0 3 (by omega)] using hc.2.1
+  · simpa only [decide_eq_true_eq, List.getD_append l suffix 0 1 (by omega),
+      List.getD_append l suffix 0 6 (by omega)] using hc.2.2
+  · rfl
+
+lemma checkCanonical_sound (k : ℕ) (acc rest suffix : List ℤ)
+    (hp : suffix.Perm rest) (hl : suffix.length = k) (htotal : acc.length + k = 9)
+    (hcanon : A097399Research.Canonical (acc ++ suffix))
+    (hc : checkCanonical k acc rest = true) : bounds (acc ++ suffix) = true := by
   induction k generalizing acc rest suffix with
   | zero =>
     have hs : suffix = [] := List.length_eq_zero_iff.mp hl
     subst suffix
-    simpa only [checkTree, A097399Numeric.checkTree, List.append_nil] using hc
+    simpa only [checkCanonical, leaf_eq acc (by simpa using htotal), List.append_nil] using hc
   | succ k ih =>
     cases suffix with
     | nil => simp at hl
     | cons x xs =>
       have hx : x ∈ rest := hp.mem_iff.mp (by simp)
-      have hperm : xs.Perm (rest.erase x) := by
-        simpa only [List.erase_cons_head] using hp.erase x
-      have hlen : xs.length = k := by simpa using hl
-      have hchild := List.all_eq_true.mp hc x hx
-      have result := ih (acc ++ [x]) (rest.erase x) xs hperm hlen hchild
-      simpa only [List.append_assoc, List.singleton_append] using result
+      have hp' : xs.Perm (rest.erase x) := by simpa only [List.erase_cons_head] using hp.erase x
+      have hcan : A097399Research.Canonical ((acc ++ [x]) ++ xs) := by
+        simpa only [List.append_assoc, List.singleton_append] using hcanon
+      have hg := branchOK_of_canonical (acc ++ [x]) xs hcan
+      have hh := List.all_eq_true.mp hc x hx
+      simp only [hg, if_true] at hh
+      simpa only [List.append_assoc, List.singleton_append] using
+        ih (acc ++ [x]) (rest.erase x) xs hp' (by simpa using hl) (by simp only [List.length_append, List.length_singleton]; omega) hcan hh
 
-theorem rotate_perm_01 (a b c d e f g h i : ℤ) :
-    [b,c,a,e,f,d,h,i,g].Perm [a,b,c,d,e,f,g,h,i] := by
-  have hperm : ([1, 2, 0, 4, 5, 3, 7, 8, 6] : List ℕ).Perm [0,1,2,3,4,5,6,7,8] := by decide
-  simpa using hperm.map (fun k => ([a,b,c,d,e,f,g,h,i] : List ℤ).getD k 0)
-
-theorem rotate_det_01 (n a b c d e f g h i : ℤ) :
-    det n [a,b,c,d,e,f,g,h,i] = det n [b,c,a,e,f,d,h,i,g] := by
-  simp [det]
-  ring
-
-theorem rotate_perm_02 (a b c d e f g h i : ℤ) :
-    [c,a,b,f,d,e,i,g,h].Perm [a,b,c,d,e,f,g,h,i] := by
-  have hperm : ([2, 0, 1, 5, 3, 4, 8, 6, 7] : List ℕ).Perm [0,1,2,3,4,5,6,7,8] := by decide
-  simpa using hperm.map (fun k => ([a,b,c,d,e,f,g,h,i] : List ℤ).getD k 0)
-
-theorem rotate_det_02 (n a b c d e f g h i : ℤ) :
-    det n [a,b,c,d,e,f,g,h,i] = det n [c,a,b,f,d,e,i,g,h] := by
-  simp [det]
-  ring
-
-theorem rotate_perm_10 (a b c d e f g h i : ℤ) :
-    [d,e,f,g,h,i,a,b,c].Perm [a,b,c,d,e,f,g,h,i] := by
-  have hperm : ([3, 4, 5, 6, 7, 8, 0, 1, 2] : List ℕ).Perm [0,1,2,3,4,5,6,7,8] := by decide
-  simpa using hperm.map (fun k => ([a,b,c,d,e,f,g,h,i] : List ℤ).getD k 0)
-
-theorem rotate_det_10 (n a b c d e f g h i : ℤ) :
-    det n [a,b,c,d,e,f,g,h,i] = det n [d,e,f,g,h,i,a,b,c] := by
-  simp [det]
-  ring
-
-theorem rotate_perm_11 (a b c d e f g h i : ℤ) :
-    [e,f,d,h,i,g,b,c,a].Perm [a,b,c,d,e,f,g,h,i] := by
-  have hperm : ([4, 5, 3, 7, 8, 6, 1, 2, 0] : List ℕ).Perm [0,1,2,3,4,5,6,7,8] := by decide
-  simpa using hperm.map (fun k => ([a,b,c,d,e,f,g,h,i] : List ℤ).getD k 0)
-
-theorem rotate_det_11 (n a b c d e f g h i : ℤ) :
-    det n [a,b,c,d,e,f,g,h,i] = det n [e,f,d,h,i,g,b,c,a] := by
-  simp [det]
-  ring
-
-theorem rotate_perm_12 (a b c d e f g h i : ℤ) :
-    [f,d,e,i,g,h,c,a,b].Perm [a,b,c,d,e,f,g,h,i] := by
-  have hperm : ([5, 3, 4, 8, 6, 7, 2, 0, 1] : List ℕ).Perm [0,1,2,3,4,5,6,7,8] := by decide
-  simpa using hperm.map (fun k => ([a,b,c,d,e,f,g,h,i] : List ℤ).getD k 0)
-
-theorem rotate_det_12 (n a b c d e f g h i : ℤ) :
-    det n [a,b,c,d,e,f,g,h,i] = det n [f,d,e,i,g,h,c,a,b] := by
-  simp [det]
-  ring
-
-theorem rotate_perm_20 (a b c d e f g h i : ℤ) :
-    [g,h,i,a,b,c,d,e,f].Perm [a,b,c,d,e,f,g,h,i] := by
-  have hperm : ([6, 7, 8, 0, 1, 2, 3, 4, 5] : List ℕ).Perm [0,1,2,3,4,5,6,7,8] := by decide
-  simpa using hperm.map (fun k => ([a,b,c,d,e,f,g,h,i] : List ℤ).getD k 0)
-
-theorem rotate_det_20 (n a b c d e f g h i : ℤ) :
-    det n [a,b,c,d,e,f,g,h,i] = det n [g,h,i,a,b,c,d,e,f] := by
-  simp [det]
-  ring
-
-theorem rotate_perm_21 (a b c d e f g h i : ℤ) :
-    [h,i,g,b,c,a,e,f,d].Perm [a,b,c,d,e,f,g,h,i] := by
-  have hperm : ([7, 8, 6, 1, 2, 0, 4, 5, 3] : List ℕ).Perm [0,1,2,3,4,5,6,7,8] := by decide
-  simpa using hperm.map (fun k => ([a,b,c,d,e,f,g,h,i] : List ℤ).getD k 0)
-
-theorem rotate_det_21 (n a b c d e f g h i : ℤ) :
-    det n [a,b,c,d,e,f,g,h,i] = det n [h,i,g,b,c,a,e,f,d] := by
-  simp [det]
-  ring
-
-theorem rotate_perm_22 (a b c d e f g h i : ℤ) :
-    [i,g,h,c,a,b,f,d,e].Perm [a,b,c,d,e,f,g,h,i] := by
-  have hperm : ([8, 6, 7, 2, 0, 1, 5, 3, 4] : List ℕ).Perm [0,1,2,3,4,5,6,7,8] := by decide
-  simpa using hperm.map (fun k => ([a,b,c,d,e,f,g,h,i] : List ℤ).getD k 0)
-
-theorem rotate_det_22 (n a b c d e f g h i : ℤ) :
-    det n [a,b,c,d,e,f,g,h,i] = det n [i,g,h,c,a,b,f,d,e] := by
-  simp [det]
-  ring
-
-theorem bounds_of_det_eq (l k : List ℤ)
-    (h0 : det 0 l = det 0 k) (h1 : det 1 l = det 1 k) : bounds l = bounds k := by
-  apply Bool.eq_iff_iff.mpr
-  simp [bounds, slope, h0, h1]
-
--- Cyclic row and column permutations preserve the determinant and put -4 first.
-theorem normalize_nine (a b c d e f g h i : ℤ)
-    (hp : [a,b,c,d,e,f,g,h,i].Perm offsets) :
-    ∃ tail, tail.Perm [-3,-2,-1,0,1,2,3,4] ∧
-      bounds [a,b,c,d,e,f,g,h,i] = bounds (-4 :: tail) := by
-  have hm : (-4 : ℤ) ∈ [a,b,c,d,e,f,g,h,i] := hp.mem_iff.mpr (by simp [offsets])
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hm
-  rcases hm with ha | hb | hc | hd | he | hf | hg | hh | hi
-  · subst a
-    refine ⟨[b,c,d,e,f,g,h,i], ?_, ?_⟩
-    · simpa only [offsets, List.erase_cons_head] using hp.erase (-4)
-    · rfl
-  · subst b
-    refine ⟨[c,a,e,f,d,h,i,g], ?_, ?_⟩
-    · have hrot := (rotate_perm_01 a (-4) c d e f g h i).trans hp
-      simpa only [offsets, List.erase_cons_head] using hrot.erase (-4)
-    · exact bounds_of_det_eq _ _ (rotate_det_01 0 a (-4) c d e f g h i) (rotate_det_01 1 a (-4) c d e f g h i)
-  · subst c
-    refine ⟨[a,b,f,d,e,i,g,h], ?_, ?_⟩
-    · have hrot := (rotate_perm_02 a b (-4) d e f g h i).trans hp
-      simpa only [offsets, List.erase_cons_head] using hrot.erase (-4)
-    · exact bounds_of_det_eq _ _ (rotate_det_02 0 a b (-4) d e f g h i) (rotate_det_02 1 a b (-4) d e f g h i)
-  · subst d
-    refine ⟨[e,f,g,h,i,a,b,c], ?_, ?_⟩
-    · have hrot := (rotate_perm_10 a b c (-4) e f g h i).trans hp
-      simpa only [offsets, List.erase_cons_head] using hrot.erase (-4)
-    · exact bounds_of_det_eq _ _ (rotate_det_10 0 a b c (-4) e f g h i) (rotate_det_10 1 a b c (-4) e f g h i)
-  · subst e
-    refine ⟨[f,d,h,i,g,b,c,a], ?_, ?_⟩
-    · have hrot := (rotate_perm_11 a b c d (-4) f g h i).trans hp
-      simpa only [offsets, List.erase_cons_head] using hrot.erase (-4)
-    · exact bounds_of_det_eq _ _ (rotate_det_11 0 a b c d (-4) f g h i) (rotate_det_11 1 a b c d (-4) f g h i)
-  · subst f
-    refine ⟨[d,e,i,g,h,c,a,b], ?_, ?_⟩
-    · have hrot := (rotate_perm_12 a b c d e (-4) g h i).trans hp
-      simpa only [offsets, List.erase_cons_head] using hrot.erase (-4)
-    · exact bounds_of_det_eq _ _ (rotate_det_12 0 a b c d e (-4) g h i) (rotate_det_12 1 a b c d e (-4) g h i)
-  · subst g
-    refine ⟨[h,i,a,b,c,d,e,f], ?_, ?_⟩
-    · have hrot := (rotate_perm_20 a b c d e f (-4) h i).trans hp
-      simpa only [offsets, List.erase_cons_head] using hrot.erase (-4)
-    · exact bounds_of_det_eq _ _ (rotate_det_20 0 a b c d e f (-4) h i) (rotate_det_20 1 a b c d e f (-4) h i)
-  · subst h
-    refine ⟨[i,g,b,c,a,e,f,d], ?_, ?_⟩
-    · have hrot := (rotate_perm_21 a b c d e f g (-4) i).trans hp
-      simpa only [offsets, List.erase_cons_head] using hrot.erase (-4)
-    · exact bounds_of_det_eq _ _ (rotate_det_21 0 a b c d e f g (-4) i) (rotate_det_21 1 a b c d e f g (-4) i)
-  · subst i
-    refine ⟨[g,h,c,a,b,f,d,e], ?_, ?_⟩
-    · have hrot := (rotate_perm_22 a b c d e f g h (-4)).trans hp
-      simpa only [offsets, List.erase_cons_head] using hrot.erase (-4)
-    · exact bounds_of_det_eq _ _ (rotate_det_22 0 a b c d e f g h (-4)) (rotate_det_22 1 a b c d e f g h (-4))
-
-theorem normalize (l : List ℤ) (hp : l.Perm offsets) :
-    ∃ tail, tail.Perm [-3,-2,-1,0,1,2,3,4] ∧ bounds l = bounds (-4 :: tail) := by
-  have hlen : l.length = 9 := by simpa [offsets] using hp.length_eq
-  cases l with
-  | nil => simp at hlen
-  | cons a l =>
-    cases l with
-    | nil => simp at hlen
-    | cons b l =>
-      cases l with
-      | nil => simp at hlen
-      | cons c l =>
-        cases l with
-        | nil => simp at hlen
-        | cons d l =>
-          cases l with
-          | nil => simp at hlen
-          | cons e l =>
-            cases l with
-            | nil => simp at hlen
-            | cons f l =>
-              cases l with
-              | nil => simp at hlen
-              | cons g l =>
-                cases l with
-                | nil => simp at hlen
-                | cons h l =>
-                  cases l with
-                  | nil => simp at hlen
-                  | cons i l =>
-                    have hl : l = [] := by
-                      apply List.length_eq_zero_iff.mp
-                      simpa using hlen
-                    subst l
-                    exact normalize_nine a b c d e f g h i hp
-
-end A097399Research
-
--- SubChunk00
-namespace A097399Numeric
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-theorem subchunk_0_0 : checkTree 7 [-4, -3] [-2, -1, 0, 1, 2, 3, 4] = true := by
-  decide +kernel
 end A097399Numeric
 
--- SubChunk01
+
 namespace A097399Numeric
+
+def rootChunk (x : ℤ) := checkCanonical 7 [-4,x] ([-3,-2,-1,0,1,2,3,4].erase x)
+
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 0 in
-theorem subchunk_0_1 : checkTree 7 [-4, -2] [-3, -1, 0, 1, 2, 3, 4] = true := by
-  decide +kernel
-end A097399Numeric
+theorem chunk0 : rootChunk (-3) = true := by decide +kernel
 
--- SubChunk02
-namespace A097399Numeric
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 0 in
-theorem subchunk_0_2 : checkTree 7 [-4, -1] [-3, -2, 0, 1, 2, 3, 4] = true := by
-  decide +kernel
-end A097399Numeric
+theorem chunk1 : rootChunk (-2) = true := by decide +kernel
 
--- SubChunk03
-namespace A097399Numeric
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 0 in
-theorem subchunk_0_3 : checkTree 7 [-4, 0] [-3, -2, -1, 1, 2, 3, 4] = true := by
-  decide +kernel
-end A097399Numeric
+theorem chunk2 : rootChunk (-1) = true := by decide +kernel
 
--- SubChunk04
-namespace A097399Numeric
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 0 in
-theorem subchunk_0_4 : checkTree 7 [-4, 1] [-3, -2, -1, 0, 2, 3, 4] = true := by
-  decide +kernel
-end A097399Numeric
+theorem chunk3 : rootChunk (0) = true := by decide +kernel
 
--- SubChunk05
-namespace A097399Numeric
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 0 in
-theorem subchunk_0_5 : checkTree 7 [-4, 2] [-3, -2, -1, 0, 1, 3, 4] = true := by
-  decide +kernel
-end A097399Numeric
+theorem chunk4 : rootChunk (1) = true := by decide +kernel
 
--- SubChunk06
-namespace A097399Numeric
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 0 in
-theorem subchunk_0_6 : checkTree 7 [-4, 3] [-3, -2, -1, 0, 1, 2, 4] = true := by
-  decide +kernel
-end A097399Numeric
+theorem chunk5 : rootChunk (2) = true := by decide +kernel
 
--- SubChunk07
-namespace A097399Numeric
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 0 in
-theorem subchunk_0_7 : checkTree 7 [-4, 4] [-3, -2, -1, 0, 1, 2, 3] = true := by
-  decide +kernel
-end A097399Numeric
+theorem chunk6 : rootChunk (3) = true := by decide +kernel
 
--- Chunk0
-namespace A097399Numeric
-theorem chunk_0 : checkTree 8 [-4] [-3, -2, -1, 0, 1, 2, 3, 4] = true := by
-  change (checkTree 7 [-4, -3] [-2, -1, 0, 1, 2, 3, 4] && (checkTree 7 [-4, -2] [-3, -1, 0, 1, 2, 3, 4] && (checkTree 7 [-4, -1] [-3, -2, 0, 1, 2, 3, 4] && (checkTree 7 [-4, 0] [-3, -2, -1, 1, 2, 3, 4] && (checkTree 7 [-4, 1] [-3, -2, -1, 0, 2, 3, 4] && (checkTree 7 [-4, 2] [-3, -2, -1, 0, 1, 3, 4] && (checkTree 7 [-4, 3] [-3, -2, -1, 0, 1, 2, 4] && (checkTree 7 [-4, 4] [-3, -2, -1, 0, 1, 2, 3] && true)))))))) = true
-  rw [subchunk_0_0, subchunk_0_1, subchunk_0_2, subchunk_0_3, subchunk_0_4, subchunk_0_5, subchunk_0_6, subchunk_0_7]
-  rfl
+set_option maxRecDepth 10000 in
+set_option maxHeartbeats 0 in
+theorem chunk7 : rootChunk (4) = true := by decide +kernel
+
+theorem checked : checkCanonical 8 [-4] [-3,-2,-1,0,1,2,3,4] = true := by
+  apply List.all_eq_true.mpr
+  intro x hx
+  change rootChunk x = true
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
+  rcases hx with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  · exact chunk0
+  · exact chunk1
+  · exact chunk2
+  · exact chunk3
+  · exact chunk4
+  · exact chunk5
+  · exact chunk6
+  · exact chunk7
+
 end A097399Numeric
 
 -- Certified
 namespace A097399Research
 
 theorem normalized_bounds (tail : List ℤ)
-    (ht : tail.Perm [-3,-2,-1,0,1,2,3,4]) : bounds (-4 :: tail) = true := by
+    (ht : tail.Perm [-3,-2,-1,0,1,2,3,4])
+    (hcanon : Canonical (-4 :: tail)) : bounds (-4 :: tail) = true := by
   have hl : tail.length = 8 := by simpa using ht.length_eq
-  have hc := checkTree_sound 8 [-4] [-3,-2,-1,0,1,2,3,4] tail ht hl A097399Numeric.chunk_0
+  have hc := A097399Numeric.checkCanonical_sound 8 [-4] [-3,-2,-1,0,1,2,3,4] tail ht hl
+    (by rfl) hcanon A097399Numeric.checked
   rw [numeric_bounds_eq] at hc
   exact hc
 
 theorem finite_certificate : Certificate := by
   apply List.all_eq_true.mpr
   intro l hl
-  obtain ⟨tail, ht, heq⟩ := normalize l (List.mem_permutations.mp hl)
+  obtain ⟨tail, ht, heq, hcanon⟩ := normalize_canonical l (List.mem_permutations.mp hl)
   rw [heq]
-  exact normalized_bounds tail ht
+  exact normalized_bounds tail ht hcanon
 
 theorem formula (n : ℕ) : a n = answer n :=
   formula_from_certificate finite_certificate n

@@ -160,28 +160,7 @@ noncomputable def progressionBlockEquiv {N q H : ℕ} (hq : 0 < q) (hH : 0 < H)
       ((mem_partitionCell _ _ _).mp n.property)
     exact ⟨⟨j, hj⟩, Subtype.ext (Fin.ext hn.symm)⟩
 
-theorem progressionBlock_card {N q H : ℕ} (hq : 0 < q) (hH : 0 < H)
-    (i : Fin q × Fin (N / q / H + 1)) :
-    (partitionCell (progressionBlockLabel q H hq) i).card =
-      truncatedProgressionLength N (progressionBlockStart i) q H := by
-  simpa only [Fintype.card_coe, Fintype.card_fin] using
-    (Fintype.card_congr (progressionBlockEquiv hq hH i)).symm
 
-theorem progressionBlock_expect {N q H : ℕ} (hq : 0 < q) (hH : 0 < H)
-    (i : Fin q × Fin (N / q / H + 1)) (f : ℕ → ℝ) :
-    (𝔼 n ∈ partitionCell (progressionBlockLabel q H hq) i, f n.val) =
-      𝔼 j : Fin (truncatedProgressionLength N (progressionBlockStart i) q H),
-        f (progressionBlockStart i + q * j.val) := by
-  classical
-  have he := Fintype.expect_equiv (progressionBlockEquiv hq hH i)
-    (fun j => f (progressionBlockStart i + q * j.val))
-    (fun n => f n.val.val) (fun _ => rfl)
-  have hcoe : (𝔼 n : ↥(partitionCell (progressionBlockLabel q H hq) i), f n.val.val) =
-      𝔼 n ∈ partitionCell (progressionBlockLabel q H hq) i, f n.val := by
-    rw [Fintype.expect_eq_sum_div_card, Finset.expect_eq_sum_div_card, Fintype.card_coe]
-    rw [Finset.sum_coe_sort (partitionCell (progressionBlockLabel q H hq) i)
-      (fun n : Fin N => f n.val)]
-  exact hcoe.symm.trans he.symm
 
 theorem progressionBlock_label_count (N q H : ℕ) :
     Fintype.card (Fin q × Fin (N / q / H + 1)) ≤ N / H + q := by
@@ -277,19 +256,6 @@ theorem expect_cell (i : P.Label) (f : ℕ → ℝ) :
     rw [Finset.sum_coe_sort (partitionCell P.cell i) (fun n : Fin N => f n.val)]
   exact hcoe.symm.trans he.symm
 
-def whole (N : ℕ) : FiniteProgressionPartition N where
-  Label := Unit
-  labelFintype := inferInstance
-  start := fun _ => 0
-  step := fun _ => 1
-  length := fun _ => N
-  step_pos := fun _ => by decide
-  equiv := {
-    toFun := fun x => x.2
-    invFun := fun n => ⟨(), n⟩
-    left_inv := fun ⟨i, j⟩ => by cases i; rfl
-    right_inv := fun _ => rfl }
-  equiv_val := fun _ _ => by simp
 
 noncomputable def blocks (N q H : ℕ) (hq : 0 < q) (hH : 0 < H) :
     FiniteProgressionPartition N where

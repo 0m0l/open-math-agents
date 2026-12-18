@@ -1,4 +1,6 @@
 import OMAStatements.S_oeis_a249845
+-- oeis-a249845: shorter proof (unused auxiliary lemmas removed)
+-- Credit: @yongukpark
 
 namespace OMA.S_oeis_a249845
 
@@ -236,9 +238,7 @@ lemma values : a 1 = 10 ∧ a 2 = 110 ∧ a 3 = 560 ∧ a 4 = 1920 ∧ a 5 = 517
 theorem recurrence (n : ℕ) (hn : 6 < n) :
     (a n : ℤ) = 6 * a (n - 1) - 15 * a (n - 2) + 20 * a (n - 3) - 15 * a (n - 4) + 6 * a (n - 5) - a (n - 6) := by
   obtain ⟨q, rfl⟩ : ∃ q, n = q + 7 := ⟨n - 7, by omega⟩
-  simp only [show q + 7 - 1 = q + 6 by omega, show q + 7 - 2 = q + 5 by omega, show q + 7 - 3 = q +
-    4 by omega, show q + 7 - 4 = q + 3 by omega, show q + 7 - 5 = q + 2 by omega, show q + 7 - 6 =
-    q + 1 by omega]
+  simp (disch := omega) only [Nat.add_sub_assoc, Nat.reduceSub, Nat.add_zero]
   have h : (a (q + 7) : ℚ) = 6 * a (q + 6) - 15 * a (q + 5) + 20 * a (q + 4) - 15 * a (q + 3) + 6 * a (q + 2) - a (q + 1) := by
     rw [a_eq, a_eq, a_eq, a_eq, a_eq, a_eq, a_eq]
     push_cast
@@ -265,33 +265,8 @@ theorem gf : PowerSeries.mk (fun n => if n = 0 then (0 : ℤ) else a n) * (1 - X
   · interval_cases n <;> simp_all
   · obtain ⟨q, rfl⟩ : ∃ q, n = q + 7 := ⟨n - 7, by omega⟩
     have h := recurrence (q + 7) (by omega)
-    simp only [show q + 7 - 1 = q + 6 by omega, show q + 7 - 2 = q + 5 by omega, show q + 7 - 3 =
-      q + 4 by omega, show q + 7 - 4 = q + 3 by omega, show q + 7 - 5 = q + 2 by omega, show q + 7 -
-      6 = q + 1 by omega] at h ⊢
-    simp only [show ¬ q + 7 = 0 by omega, show ¬ q + 6 = 0 by omega, show ¬ q + 5 = 0 by omega, show
-      ¬ q + 4 = 0 by omega, show ¬ q + 3 = 0 by omega, show ¬ q + 2 = 0 by omega, show ¬ q + 1 = 0
-      by omega, show 1 ≤ q + 7 by omega, show 2 ≤ q + 7 by omega, show 3 ≤ q + 7 by omega, show 4 ≤
-      q + 7 by omega, show 5 ≤ q + 7 by omega, show 6 ≤ q + 7 by omega, show ¬ q + 7 = 1 by omega,
-      show ¬ q + 7 = 2 by omega, show ¬ q + 7 = 3 by omega, show ¬ q + 7 = 4 by omega, if_true,
-      if_false]
-    rw [h]
-    ring
-
-/-- Hardin's empirical formula, for all n. -/
-theorem empirical (n : ℕ) : (a n : ℚ) = n ^ 5 + (5 / 2) * n ^ 4 + (10 / 3) * n ^ 3 + (5 / 2) * n ^ 2 + (2 / 3) * n := by
-  rw [a_eq]
-  ring
-
-/-- Controls: the entry's data a(1..29). -/
-theorem controls : a 1 = 10 ∧ a 2 = 110 ∧ a 3 = 560 ∧ a 4 = 1920 ∧ a 5 = 5170 ∧ a 6 = 11830 ∧ a 7 =
-    24080 ∧ a 8 = 44880 ∧ a 9 = 78090 ∧ a 10 = 128590 ∧ a 11 = 202400 ∧ a 12 = 306800 ∧ a 13 =
-    450450 ∧ a 14 = 643510 ∧ a 15 = 897760 ∧ a 16 = 1226720 ∧ a 17 = 1645770 ∧ a 18 = 2172270 ∧ a
-    19 = 2825680 ∧ a 20 = 3627680 ∧ a 21 = 4602290 ∧ a 22 = 5775990 ∧ a 23 = 7177840 ∧ a 24 =
-    8839600 ∧ a 25 = 10795850 ∧ a 26 = 13084110 ∧ a 27 = 15744960 ∧ a 28 = 18822160 ∧ a 29 =
-    22362770 := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
-  · rw [← Nat.cast_inj (R := ℚ), a_eq]
-    norm_num
+    simp (disch := omega) only [Nat.add_sub_assoc, Nat.reduceSub] at h ⊢
+    simp (disch := omega) [h] <;> ring
 
 /-- Both of Barker's conjectures. -/
 theorem conjecture :

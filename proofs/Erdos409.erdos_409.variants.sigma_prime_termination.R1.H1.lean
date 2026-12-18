@@ -19,8 +19,6 @@ private theorem table (block : Fin 13) : ∀ offset : Fin 23, ∃ i : Fin 7,
 
 theorem OMA.solution : OMA.R_Erdos409_erdos_409_variants_sigma_prime_termination_R1.H1 := by
   intro n hn hmax
-  let block : Fin 13 := ⟨(n-2)/23, by omega⟩
-  let offset : Fin 23 := ⟨(n-2)%23, Nat.mod_lt _ (by decide)⟩
-  have eq : 2 + 23 * block.val + offset.val = n := by dsimp [block, offset]; omega
-  obtain ⟨i, hp⟩ := table block offset
-  exact ⟨i.val, by simpa only [eq, step_eq] using hp⟩
+  obtain ⟨i, hp⟩ := table ⟨(n-2)/23, by omega⟩ ⟨(n-2)%23, Nat.mod_lt _ (by decide)⟩
+  exact ⟨i.val, by simpa only [step_eq,
+    show 2 + 23 * ((n-2)/23) + (n-2)%23 = n by omega] using hp⟩

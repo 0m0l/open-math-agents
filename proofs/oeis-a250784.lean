@@ -86,72 +86,7 @@ theorem Hs (m : ℕ) :
     H (m + 1) ![1, 0, 1] = H m ![0, 1, 0] ∧
     H (m + 1) ![1, 1, 0] = H m ![0, 0, 1] ∧
     H (m + 1) ![1, 1, 1] = H m ![0, 0, 0] + H m ![0, 0, 1] + H m ![0, 1, 1] + H m ![1, 1, 1] := by
-  have k0 : ok ![0, 0, 0] ![0, 0, 0] := by decide
-  have k1 : ok ![0, 0, 0] ![0, 0, 1] := by decide
-  have k2 : ¬ ok ![0, 0, 0] ![0, 1, 0] := by decide
-  have k3 : ok ![0, 0, 0] ![0, 1, 1] := by decide
-  have k4 : ¬ ok ![0, 0, 0] ![1, 0, 0] := by decide
-  have k5 : ¬ ok ![0, 0, 0] ![1, 0, 1] := by decide
-  have k6 : ¬ ok ![0, 0, 0] ![1, 1, 0] := by decide
-  have k7 : ok ![0, 0, 0] ![1, 1, 1] := by decide
-  have k8 : ¬ ok ![0, 0, 1] ![0, 0, 0] := by decide
-  have k9 : ok ![0, 0, 1] ![0, 0, 1] := by decide
-  have k10 : ok ![0, 0, 1] ![0, 1, 0] := by decide
-  have k11 : ¬ ok ![0, 0, 1] ![0, 1, 1] := by decide
-  have k12 : ¬ ok ![0, 0, 1] ![1, 0, 0] := by decide
-  have k13 : ¬ ok ![0, 0, 1] ![1, 0, 1] := by decide
-  have k14 : ok ![0, 0, 1] ![1, 1, 0] := by decide
-  have k15 : ¬ ok ![0, 0, 1] ![1, 1, 1] := by decide
-  have k16 : ¬ ok ![0, 1, 0] ![0, 0, 0] := by decide
-  have k17 : ¬ ok ![0, 1, 0] ![0, 0, 1] := by decide
-  have k18 : ¬ ok ![0, 1, 0] ![0, 1, 0] := by decide
-  have k19 : ¬ ok ![0, 1, 0] ![0, 1, 1] := by decide
-  have k20 : ¬ ok ![0, 1, 0] ![1, 0, 0] := by decide
-  have k21 : ok ![0, 1, 0] ![1, 0, 1] := by decide
-  have k22 : ¬ ok ![0, 1, 0] ![1, 1, 0] := by decide
-  have k23 : ¬ ok ![0, 1, 0] ![1, 1, 1] := by decide
-  have k24 : ¬ ok ![0, 1, 1] ![0, 0, 0] := by decide
-  have k25 : ¬ ok ![0, 1, 1] ![0, 0, 1] := by decide
-  have k26 : ¬ ok ![0, 1, 1] ![0, 1, 0] := by decide
-  have k27 : ok ![0, 1, 1] ![0, 1, 1] := by decide
-  have k28 : ok ![0, 1, 1] ![1, 0, 0] := by decide
-  have k29 : ok ![0, 1, 1] ![1, 0, 1] := by decide
-  have k30 : ¬ ok ![0, 1, 1] ![1, 1, 0] := by decide
-  have k31 : ¬ ok ![0, 1, 1] ![1, 1, 1] := by decide
-  have k32 : ¬ ok ![1, 0, 0] ![0, 0, 0] := by decide
-  have k33 : ¬ ok ![1, 0, 0] ![0, 0, 1] := by decide
-  have k34 : ¬ ok ![1, 0, 0] ![0, 1, 0] := by decide
-  have k35 : ok ![1, 0, 0] ![0, 1, 1] := by decide
-  have k36 : ¬ ok ![1, 0, 0] ![1, 0, 0] := by decide
-  have k37 : ¬ ok ![1, 0, 0] ![1, 0, 1] := by decide
-  have k38 : ¬ ok ![1, 0, 0] ![1, 1, 0] := by decide
-  have k39 : ¬ ok ![1, 0, 0] ![1, 1, 1] := by decide
-  have k40 : ¬ ok ![1, 0, 1] ![0, 0, 0] := by decide
-  have k41 : ¬ ok ![1, 0, 1] ![0, 0, 1] := by decide
-  have k42 : ok ![1, 0, 1] ![0, 1, 0] := by decide
-  have k43 : ¬ ok ![1, 0, 1] ![0, 1, 1] := by decide
-  have k44 : ¬ ok ![1, 0, 1] ![1, 0, 0] := by decide
-  have k45 : ¬ ok ![1, 0, 1] ![1, 0, 1] := by decide
-  have k46 : ¬ ok ![1, 0, 1] ![1, 1, 0] := by decide
-  have k47 : ¬ ok ![1, 0, 1] ![1, 1, 1] := by decide
-  have k48 : ¬ ok ![1, 1, 0] ![0, 0, 0] := by decide
-  have k49 : ok ![1, 1, 0] ![0, 0, 1] := by decide
-  have k50 : ¬ ok ![1, 1, 0] ![0, 1, 0] := by decide
-  have k51 : ¬ ok ![1, 1, 0] ![0, 1, 1] := by decide
-  have k52 : ¬ ok ![1, 1, 0] ![1, 0, 0] := by decide
-  have k53 : ¬ ok ![1, 1, 0] ![1, 0, 1] := by decide
-  have k54 : ¬ ok ![1, 1, 0] ![1, 1, 0] := by decide
-  have k55 : ¬ ok ![1, 1, 0] ![1, 1, 1] := by decide
-  have k56 : ok ![1, 1, 1] ![0, 0, 0] := by decide
-  have k57 : ok ![1, 1, 1] ![0, 0, 1] := by decide
-  have k58 : ¬ ok ![1, 1, 1] ![0, 1, 0] := by decide
-  have k59 : ok ![1, 1, 1] ![0, 1, 1] := by decide
-  have k60 : ¬ ok ![1, 1, 1] ![1, 0, 0] := by decide
-  have k61 : ¬ ok ![1, 1, 1] ![1, 0, 1] := by decide
-  have k62 : ¬ ok ![1, 1, 1] ![1, 1, 0] := by decide
-  have k63 : ok ![1, 1, 1] ![1, 1, 1] := by decide
-  simp only [H_succ, sumC, k0, k1, k2, k3, k4, k5, k6, k7, k8, k9, k10, k11, k12, k13, k14, k15, k16, k17, k18, k19, k20, k21, k22, k23, k24, k25, k26, k27, k28, k29, k30, k31, k32, k33, k34, k35, k36, k37, k38, k39, k40, k41, k42, k43, k44, k45, k46, k47, k48, k49, k50, k51, k52, k53, k54, k55, k56, k57, k58, k59, k60, k61, k62, k63, if_true, if_false, add_zero, zero_add]
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> trivial
+  simp [H_succ, sumC, ok, Blk]
 
 def S (m : ℕ) : ℕ := H m ![0, 0, 0] + H m ![0, 0, 1] + H m ![0, 1, 0] + H m ![0, 1, 1] + H m ![1, 0, 0] + H m ![1, 0, 1] + H m ![1, 1, 0] + H m ![1, 1, 1]
 

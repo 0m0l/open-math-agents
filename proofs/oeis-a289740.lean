@@ -3,7 +3,9 @@ import Mathlib
 
 -- Problem: A289740: Prime powers P for which the number of modulo P residues among sums of three sixth powers is less than P.
 -- Upstream: statements/oeis-a289740.lean (declaration OMA.S_oeis_a289740.main)
--- Credit: @nnkostov
+-- Original proof by nnkostov, PR #36179.
+-- For @follperson, OpenAI Codex (gpt-6.2-astra) supplied the finite bitset
+-- proof with two bases at most ten and reused Mathlib's two-squares theorem.
 
 namespace A289740Proof
 
@@ -46,55 +48,6 @@ private lemma thirtyone_has_missing : OMA.S_oeis_a289740.HasMissingResidue 31 :=
 
 /-! ### Part 2: Primes p > 31 with p % 6 ≠ 1 (i.e. p % 6 = 5) -/
 
-private lemma exists_sq_add_sq_zmod (p : ℕ) [Fact p.Prime] (r : ZMod p) :
-    ∃ a b : ZMod p, a ^ 2 + b ^ 2 = r := by
-  classical
-  let S : Finset (ZMod p) := Finset.univ.image (fun x : ZMod p => x ^ 2)
-  let T : Finset (ZMod p) := S.image (fun y : ZMod p => r - y)
-  have hTcard : T.card = S.card := by
-    refine Finset.card_image_of_injective S ?_
-    intro x y hxy
-    exact sub_right_inj.mp hxy
-  have h2S : Fintype.card (ZMod p) < 2 * S.card := by
-    have hcard_univ : Fintype.card (ZMod p) = ∑ s ∈ S, (Finset.univ.filter fun x : ZMod p => x ^ 2 = s).card := by
-      rw [← Finset.card_univ]
-      exact Finset.card_eq_sum_card_image (fun x : ZMod p => x ^ 2) Finset.univ
-    have h0mem : (0 : ZMod p) ∈ S := Finset.mem_image.mpr ⟨0, Finset.mem_univ _, by ring⟩
-    have h0card : (Finset.univ.filter fun x : ZMod p => x ^ 2 = (0 : ZMod p)).card = 1 := by
-      have heq : (Finset.univ.filter fun x : ZMod p => x ^ 2 = (0 : ZMod p)) = {0} := by
-        ext x
-        simp
-      rw [heq, Finset.card_singleton]
-    have hle2 : ∀ s ∈ S, (Finset.univ.filter fun x : ZMod p => x ^ 2 = s).card ≤ 2 := by
-      intro s hs
-      obtain ⟨x0, -, rfl⟩ := Finset.mem_image.mp hs
-      have hsub : (Finset.univ.filter fun x : ZMod p => x ^ 2 = x0 ^ 2) ⊆ {x0, -x0} := by
-        intro x hx
-        simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hx
-        have hsq : x = x0 ∨ x = -x0 := sq_eq_sq_iff_eq_or_eq_neg.mp hx
-        rcases hsq with rfl | rfl <;> simp
-      exact (Finset.card_le_card hsub).trans (Finset.card_le_two)
-    have hsum_le : ∑ s ∈ S, (Finset.univ.filter fun x : ZMod p => x ^ 2 = s).card ≤ 1 + 2 * (S.card - 1) := by
-      rw [← Finset.add_sum_erase _ _ h0mem, h0card]
-      have hrest : ∑ s ∈ S.erase 0, (Finset.univ.filter fun x : ZMod p => x ^ 2 = s).card ≤
-          ∑ _s ∈ S.erase 0, (2 : ℕ) :=
-        Finset.sum_le_sum fun s hs => hle2 s (Finset.mem_of_mem_erase hs)
-      rw [Finset.sum_const, smul_eq_mul, Finset.card_erase_of_mem h0mem, mul_comm] at hrest
-      omega
-    have hSpos : 1 ≤ S.card := Finset.one_le_card.mpr ⟨0, h0mem⟩
-    omega
-  have hnotdisj : ¬ Disjoint S T := by
-    intro hdisj
-    have hunion := Finset.card_union_of_disjoint hdisj
-    have hle : (S ∪ T).card ≤ Fintype.card (ZMod p) := Finset.card_le_univ _
-    omega
-  rw [Finset.not_disjoint_iff] at hnotdisj
-  obtain ⟨s, hsS, hsT⟩ := hnotdisj
-  obtain ⟨a, -, rfl⟩ := Finset.mem_image.mp hsS
-  obtain ⟨y, hyS, hy⟩ := Finset.mem_image.mp hsT
-  obtain ⟨b, -, rfl⟩ := Finset.mem_image.mp hyS
-  exact ⟨a, b, by linear_combination -hy⟩
-
 private lemma no_missing_of_mod6_ne_one (p : ℕ) [hp : Fact p.Prime] (h31 : 31 < p) (h6 : p % 6 ≠ 1) :
     ¬ OMA.S_oeis_a289740.HasMissingResidue p := by
   have hp5 : p % 6 = 5 := by
@@ -121,384 +74,82 @@ private lemma no_missing_of_mod6_ne_one (p : ℕ) [hp : Fact p.Prime] (h31 : 31 
         _ = ((x ^ (p - 1)) ^ 2 * x) ^ 2 := by rw [pow_add, pow_one, pow_mul']
         _ = x ^ 2 := by rw [hflt, one_pow, one_mul]
   rintro ⟨r, hr⟩
-  obtain ⟨a, b, hab⟩ := exists_sq_add_sq_zmod p r
+  obtain ⟨a, b, hab⟩ := ZMod.sq_add_sq p r
   obtain ⟨a', ha'⟩ := hsq_is_sixth a
   obtain ⟨b', hb'⟩ := hsq_is_sixth b
   refine hr ⟨a', b', 0, ?_⟩
   simp [ha', hb', hab]
 
-/-! ### Part 3: The 50 primes 31 < p ≤ 625 with p % 6 = 1 via coset witnesses -/
+/-! ### Part 3: Finite coverage by sums with two bases at most ten -/
 
-private structure PrimeWitness where
-  p : ℕ
-  g : ℕ
-  a1 : ℕ
-  b1 : ℕ
-  c1 : ℕ
-  a2 : ℕ
-  b2 : ℕ
-  c2 : ℕ
-  a3 : ℕ
-  b3 : ℕ
-  c3 : ℕ
-  a4 : ℕ
-  b4 : ℕ
-  c4 : ℕ
-  a5 : ℕ
-  b5 : ℕ
-  c5 : ℕ
+section
+/-- Translate every represented integer by each of the first `count` sixth-power
+residues. An ordinary sum of three residues is below `3*p`. -/
+private def addPowers (p mask : ℕ) : ℕ → ℕ
+  | 0 => 0
+  | k+1 => addPowers p mask k ||| (mask <<< (k^6 % p))
 
-private def powModAux : ℕ → ℕ → ℕ → ℕ → ℕ → ℕ
-  | 0, _, _, acc, m => acc % m
-  | fuel + 1, a, e, acc, m =>
-    if e % 2 = 0 then powModAux fuel ((a * a) % m) (e / 2) acc m
-    else powModAux fuel ((a * a) % m) (e / 2) ((acc * a) % m) m
+private lemma bit_witness {p mask k n : ℕ} (h : (addPowers p mask k).testBit n = true) :
+    ∃ a < k, ∃ b, mask.testBit b = true ∧ n = a^6 % p + b := by
+  induction k with
+  | zero => simp [addPowers] at h
+  | succ k ih =>
+    simp only [addPowers, Nat.testBit_or, Nat.testBit_shiftLeft, Bool.or_eq_true,
+      Bool.and_eq_true, decide_eq_true_eq] at h
+    rcases h with h | ⟨le, h⟩
+    · obtain ⟨a, ha, b, hb, e⟩ := ih h
+      exact ⟨a, by omega, b, hb, e⟩
+    · exact ⟨k, by omega, n - k^6 % p, h, by omega⟩
 
-private lemma powModAux_cast : ∀ fuel a e acc m : ℕ, e < 2 ^ fuel →
-    (powModAux fuel a e acc m : ZMod m) = (acc : ZMod m) * (a : ZMod m) ^ e
-  | 0, a, e, acc, m, he => by
-    have he0 : e = 0 := by omega
-    subst he0
-    simp [powModAux]
-  | fuel + 1, a, e, acc, m, he => by
-    unfold powModAux
-    have hhalf : e / 2 < 2 ^ fuel := by
-      have : 2 ^ (fuel + 1) = 2 * 2 ^ fuel := by ring
-      omega
-    split_ifs with hpar
-    · rw [powModAux_cast fuel ((a * a) % m) (e / 2) acc m hhalf]
-      have heeq : e = 2 * (e / 2) := by omega
-      rw [ZMod.natCast_mod]
-      push_cast
-      conv_rhs => rw [heeq, pow_mul, sq]
-    · rw [powModAux_cast fuel ((a * a) % m) (e / 2) ((acc * a) % m) m hhalf]
-      have heeq : e = 2 * (e / 2) + 1 := by omega
-      rw [ZMod.natCast_mod, ZMod.natCast_mod]
-      push_cast
-      conv_rhs => rw [heeq, pow_add, pow_one, pow_mul, sq]
-      ring
+private def triple (p : ℕ) : ℕ := addPowers p (addPowers p (addPowers p 1 109) 11) 11
 
-private def pow6Mod (a p : ℕ) : ℕ :=
-  let a2 := (a * a) % p
-  let a3 := (a2 * a) % p
-  (a3 * a3) % p
+private lemma triple_sound {p n : ℕ} (h : (triple p).testBit n = true) :
+    ∃ a b c : ℕ, a < 11 ∧ b < 11 ∧ c < 109 ∧ (a : ZMod p)^6 + (b : ZMod p)^6 + (c : ZMod p)^6 = n := by
+  obtain ⟨a, ha, s, hs, rfl⟩ := bit_witness h
+  obtain ⟨b, hb, t, ht, rfl⟩ := bit_witness hs
+  obtain ⟨c, hc, u, hu, rfl⟩ := bit_witness ht
+  obtain rfl := Nat.testBit_one_eq_true_iff_self_eq_zero.mp hu
+  exact ⟨a,b,c,ha,hb,hc,by simp only [add_zero, Nat.cast_add, ZMod.natCast_mod, Nat.cast_pow, add_assoc]⟩
 
-private lemma pow6Mod_cast (a p : ℕ) : (pow6Mod a p : ZMod p) = (a : ZMod p) ^ 6 := by
-  unfold pow6Mod
-  simp only [ZMod.natCast_mod, Nat.cast_mul]
-  ring
+private def folded (p : ℕ) : ℕ :=
+  let bits := triple p
+  bits ||| (bits >>> p) ||| (bits >>> (2*p))
 
-private def checkTriple (a b c gj p : ℕ) : Bool :=
-  (pow6Mod a p + pow6Mod b p + pow6Mod c p) % p == gj % p
+private def covered (p : ℕ) : Bool := (folded p % 2^p) == 2^p - 1
 
-private lemma checkTriple_eq {a b c gj p : ℕ} (h : checkTriple a b c gj p = true) :
-    (a : ZMod p) ^ 6 + (b : ZMod p) ^ 6 + (c : ZMod p) ^ 6 = (gj : ZMod p) := by
-  unfold checkTriple at h
-  have hmod : (pow6Mod a p + pow6Mod b p + pow6Mod c p) % p = gj % p := by
-    simpa [beq_iff_eq] using h
-  have hcast : ((pow6Mod a p + pow6Mod b p + pow6Mod c p : ℕ) : ZMod p) = (gj : ZMod p) := by
-    rw [← ZMod.natCast_mod, hmod, ZMod.natCast_mod]
-  simpa [pow6Mod_cast, Nat.cast_add] using hcast
+private lemma covered_sound {p : ℕ} [NeZero p] (h : covered p = true) (r : ZMod p) :
+    ∃ a b c : ℕ, a < 11 ∧ b < 11 ∧ c < 109 ∧ (a : ZMod p)^6 + (b : ZMod p)^6 + (c : ZMod p)^6 = r := by
+  have hr := r.val_lt
+  have e : folded p % 2^p = 2^p-1 := beq_iff_eq.mp h
+  have bit := congrArg (fun x : ℕ => x.testBit r.val) e
+  simp only [Nat.testBit_mod_two_pow, Nat.testBit_two_pow_sub_one, hr, decide_true,
+    Bool.true_and, folded, Nat.testBit_or, Bool.or_eq_true, Nat.testBit_shiftRight] at bit
+  rcases bit with (h|h)|h <;> simpa using triple_sound h
 
-private def checkWitness (w : PrimeWitness) : Bool :=
-  let p := w.p
-  let g := w.g
-  let q := (p - 1) / 6
-  let g1 := g % p
-  let g2 := (g1 * g1) % p
-  let g3 := (g2 * g1) % p
-  let g4 := (g3 * g1) % p
-  let g5 := (g4 * g1) % p
-  (31 < p) && (p ≤ 625) && (p % 6 == 1) && (g1 != 0) &&
-  (powModAux 10 g (2 * q) 1 p != 1) &&
-  (powModAux 10 g (3 * q) 1 p != 1) &&
-  checkTriple w.a1 w.b1 w.c1 g1 p &&
-  checkTriple w.a2 w.b2 w.c2 g2 p &&
-  checkTriple w.a3 w.b3 w.c3 g3 p &&
-  checkTriple w.a4 w.b4 w.c4 g4 p &&
-  checkTriple w.a5 w.b5 w.c5 g5 p
+set_option maxRecDepth 10000 in
+private theorem finite_coverage : ∀ i : Fin 105,
+    let p := 6*i.val+1
+    (!decide (31 < p ∧ p.Prime) || covered p) = true := by
+  decide +kernel
 
-private lemma no_missing_of_checkWitness (w : PrimeWitness) [hp : Fact w.p.Prime]
-    (hw : checkWitness w = true) : ¬ OMA.S_oeis_a289740.HasMissingResidue w.p := by
-  have hp31 : 31 < w.p := by
-    unfold checkWitness at hw
-    simp only [Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq, bne_iff_ne] at hw
-    exact hw.1.1.1.1.1.1.1.1.1.1
-  have hp625 : w.p ≤ 625 := by
-    unfold checkWitness at hw
-    simp only [Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq, bne_iff_ne] at hw
-    exact hw.1.1.1.1.1.1.1.1.1.2
-  have hp6 : w.p % 6 = 1 := by
-    unfold checkWitness at hw
-    simp only [Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq, bne_iff_ne] at hw
-    exact hw.1.1.1.1.1.1.1.1.2
-  have hg_mod_ne : w.g % w.p ≠ 0 := by
-    unfold checkWitness at hw
-    simp only [Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq, bne_iff_ne] at hw
-    exact hw.1.1.1.1.1.1.1.2
-  have hg2_ne : powModAux 10 w.g (2 * ((w.p - 1) / 6)) 1 w.p ≠ 1 := by
-    unfold checkWitness at hw
-    simp only [Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq, bne_iff_ne] at hw
-    exact hw.1.1.1.1.1.1.2
-  have hg3_ne : powModAux 10 w.g (3 * ((w.p - 1) / 6)) 1 w.p ≠ 1 := by
-    unfold checkWitness at hw
-    simp only [Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq, bne_iff_ne] at hw
-    exact hw.1.1.1.1.1.2
-  have ht1 : checkTriple w.a1 w.b1 w.c1 (w.g % w.p) w.p = true := by
-    unfold checkWitness at hw
-    simp only [Bool.and_eq_true] at hw
-    exact hw.1.1.1.1.2
-  have ht2 : checkTriple w.a2 w.b2 w.c2 ((w.g % w.p * (w.g % w.p)) % w.p) w.p = true := by
-    unfold checkWitness at hw
-    simp only [Bool.and_eq_true] at hw
-    exact hw.1.1.1.2
-  have ht3 : checkTriple w.a3 w.b3 w.c3 (((w.g % w.p * (w.g % w.p)) % w.p * (w.g % w.p)) % w.p) w.p = true := by
-    unfold checkWitness at hw
-    simp only [Bool.and_eq_true] at hw
-    exact hw.1.1.2
-  have ht4 : checkTriple w.a4 w.b4 w.c4 ((((w.g % w.p * (w.g % w.p)) % w.p * (w.g % w.p)) % w.p * (w.g % w.p)) % w.p) w.p = true := by
-    unfold checkWitness at hw
-    simp only [Bool.and_eq_true] at hw
-    exact hw.1.2
-  have ht5 : checkTriple w.a5 w.b5 w.c5 (((((w.g % w.p * (w.g % w.p)) % w.p * (w.g % w.p)) % w.p * (w.g % w.p)) % w.p * (w.g % w.p)) % w.p) w.p = true := by
-    unfold checkWitness at hw
-    simp only [Bool.and_eq_true] at hw
-    exact hw.2
-  have hq : 6 * ((w.p - 1) / 6) = w.p - 1 := by omega
-  set q := (w.p - 1) / 6
-  have hg0 : (w.g : ZMod w.p) ≠ 0 := by
-    intro h0
-    have hval := congr_arg ZMod.val h0
-    rw [ZMod.val_natCast, ZMod.val_zero] at hval
-    exact hg_mod_ne hval
-  have h1z : (1 : ℕ) % w.p = 1 := Nat.mod_eq_of_lt (by omega)
-  have hlt1 : ∀ n : ℕ, n < w.p → n ≠ 1 → (n : ZMod w.p) ≠ 1 := by
-    intro n hlt hne hcast
-    have hv := congr_arg ZMod.val hcast
-    rw [ZMod.val_natCast, Nat.mod_eq_of_lt hlt, ZMod.val_one] at hv
-    exact hne hv
-  have hpowMod_lt : ∀ fuel a e acc, powModAux fuel a e acc w.p < w.p := by
-    intro fuel
-    induction fuel with
-    | zero => intro a e acc; exact Nat.mod_lt _ (by omega)
-    | succ fuel ih =>
-      intro a e acc
-      unfold powModAux
-      split_ifs <;> exact ih _ _ _
-  have hgz2 : (w.g : ZMod w.p) ^ (2 * q) ≠ 1 := by
-    have hcast := powModAux_cast 10 w.g (2 * q) 1 w.p (by omega)
-    rw [Nat.cast_one, one_mul] at hcast
-    rw [← hcast]
-    exact hlt1 _ (hpowMod_lt 10 _ _ _) hg2_ne
-  have hgz3 : (w.g : ZMod w.p) ^ (3 * q) ≠ 1 := by
-    have hcast := powModAux_cast 10 w.g (3 * q) 1 w.p (by omega)
-    rw [Nat.cast_one, one_mul] at hcast
-    rw [← hcast]
-    exact hlt1 _ (hpowMod_lt 10 _ _ _) hg3_ne
-  have hrep1 : (w.a1 : ZMod w.p) ^ 6 + (w.b1 : ZMod w.p) ^ 6 + (w.c1 : ZMod w.p) ^ 6 = (w.g : ZMod w.p) ^ 1 := by
-    have h := checkTriple_eq ht1
-    simpa [ZMod.natCast_mod] using h
-  have hrep2 : (w.a2 : ZMod w.p) ^ 6 + (w.b2 : ZMod w.p) ^ 6 + (w.c2 : ZMod w.p) ^ 6 = (w.g : ZMod w.p) ^ 2 := by
-    have h := checkTriple_eq ht2
-    simp only [ZMod.natCast_mod, Nat.cast_mul] at h
-    simpa [sq] using h
-  have hrep3 : (w.a3 : ZMod w.p) ^ 6 + (w.b3 : ZMod w.p) ^ 6 + (w.c3 : ZMod w.p) ^ 6 = (w.g : ZMod w.p) ^ 3 := by
-    have h := checkTriple_eq ht3
-    simp only [ZMod.natCast_mod, Nat.cast_mul] at h
-    convert h using 1
-    ring
-  have hrep4 : (w.a4 : ZMod w.p) ^ 6 + (w.b4 : ZMod w.p) ^ 6 + (w.c4 : ZMod w.p) ^ 6 = (w.g : ZMod w.p) ^ 4 := by
-    have h := checkTriple_eq ht4
-    simp only [ZMod.natCast_mod, Nat.cast_mul] at h
-    convert h using 1
-    ring
-  have hrep5 : (w.a5 : ZMod w.p) ^ 6 + (w.b5 : ZMod w.p) ^ 6 + (w.c5 : ZMod w.p) ^ 6 = (w.g : ZMod w.p) ^ 5 := by
-    have h := checkTriple_eq ht5
-    simp only [ZMod.natCast_mod, Nat.cast_mul] at h
-    convert h using 1
-    ring
-  obtain ⟨ζ, hζ⟩ := IsCyclic.exists_generator (α := (ZMod w.p)ˣ)
-  have hord : orderOf ζ = w.p - 1 := by
-    rw [orderOf_eq_card_of_forall_mem_zpowers hζ, Nat.card_eq_fintype_card, ZMod.card_units w.p]
-  let u : (ZMod w.p)ˣ := Units.mk0 (w.g : ZMod w.p) hg0
-  have hu_mem : u ∈ Subgroup.zpowers ζ := hζ u
-  obtain ⟨a, ha⟩ := hu_mem
-  have ha_mod3 : ¬ ((3 : ℤ) ∣ a) := by
-    rintro ⟨k, rfl⟩
-    have hpow : u ^ (2 * q) = 1 := by
-      rw [← ha, ← zpow_natCast, ← zpow_mul]
-      have heq : 3 * k * (2 * q : ℕ) = (w.p - 1 : ℕ) * k := by
-        rw [← hq]
-        push_cast
-        ring
-      rw [heq, zpow_mul, zpow_natCast, ← hord, pow_orderOf_eq_one, one_zpow]
-    exact hgz2 (by simpa [u] using congr_arg Units.val hpow)
-  have ha_mod2 : ¬ ((2 : ℤ) ∣ a) := by
-    rintro ⟨k, rfl⟩
-    have hpow : u ^ (3 * q) = 1 := by
-      rw [← ha, ← zpow_natCast, ← zpow_mul]
-      have heq : 2 * k * (3 * q : ℕ) = (w.p - 1 : ℕ) * k := by
-        rw [← hq]
-        push_cast
-        ring
-      rw [heq, zpow_mul, zpow_natCast, ← hord, pow_orderOf_eq_one, one_zpow]
-    exact hgz3 (by simpa [u] using congr_arg Units.val hpow)
-  rintro ⟨r, hr⟩
-  by_cases hr0 : r = 0
-  · exact hr ⟨0, 0, 0, by simp [hr0]⟩
-  · let v : (ZMod w.p)ˣ := Units.mk0 r hr0
-    obtain ⟨b, hb⟩ := hζ v
-    have hexists_j : ∃ j : ℕ, j < 6 ∧ (6 : ℤ) ∣ (b - (j : ℤ) * a) := by
-      have ha6 : a % 6 = 1 ∨ a % 6 = 5 := by omega
-      have hb_eq : b = 6 * (b / 6) + b % 6 := by omega
-      rcases ha6 with h1 | h5
-      · have ha_eq : a = 6 * (a / 6) + 1 := by omega
-        refine ⟨(b % 6).toNat, by omega, b / 6 - (b % 6) * (a / 6), ?_⟩
-        have hj : ((b % 6).toNat : ℤ) = b % 6 := Int.toNat_of_nonneg (by omega)
-        rw [hj]
-        linear_combination hb_eq - (b % 6) * ha_eq
-      · have ha_eq : a = 6 * (a / 6) + 5 := by omega
-        by_cases hb0 : b % 6 = 0
-        · refine ⟨0, by omega, b / 6, ?_⟩
-          omega
-        · refine ⟨(6 - b % 6).toNat, by omega, b / 6 - (6 - b % 6) * (a / 6) + b % 6 - 5, ?_⟩
-          have hj : ((6 - b % 6).toNat : ℤ) = 6 - b % 6 := Int.toNat_of_nonneg (by omega)
-          rw [hj]
-          linear_combination hb_eq - (6 - b % 6) * ha_eq
-    obtain ⟨j, hj6, m, hm⟩ := hexists_j
-    let c : ZMod w.p := ((ζ ^ m : (ZMod w.p)ˣ) : ZMod w.p)
-    have hrc : r = c ^ 6 * (w.g : ZMod w.p) ^ j := by
-      have hv_eq : v = (ζ ^ m) ^ 6 * u ^ j := by
-        rw [← hb, ← ha, ← zpow_natCast, ← zpow_natCast, ← zpow_mul, ← zpow_mul, ← zpow_add]
-        congr 1
-        push_cast
-        linarith
-      simpa [v, u, c] using congr_arg Units.val hv_eq
-    interval_cases j
-    · exact hr ⟨c, 0, 0, by simp [hrc]⟩
-    · refine hr ⟨c * w.a1, c * w.b1, c * w.c1, ?_⟩
-      calc
-        (c * w.a1) ^ 6 + (c * w.b1) ^ 6 + (c * w.c1) ^ 6
-            = c ^ 6 * ((w.a1 : ZMod w.p) ^ 6 + (w.b1 : ZMod w.p) ^ 6 + (w.c1 : ZMod w.p) ^ 6) := by ring
-        _ = c ^ 6 * (w.g : ZMod w.p) ^ 1 := by rw [hrep1]
-        _ = r := hrc.symm
-    · refine hr ⟨c * w.a2, c * w.b2, c * w.c2, ?_⟩
-      calc
-        (c * w.a2) ^ 6 + (c * w.b2) ^ 6 + (c * w.c2) ^ 6
-            = c ^ 6 * ((w.a2 : ZMod w.p) ^ 6 + (w.b2 : ZMod w.p) ^ 6 + (w.c2 : ZMod w.p) ^ 6) := by ring
-        _ = c ^ 6 * (w.g : ZMod w.p) ^ 2 := by rw [hrep2]
-        _ = r := hrc.symm
-    · refine hr ⟨c * w.a3, c * w.b3, c * w.c3, ?_⟩
-      calc
-        (c * w.a3) ^ 6 + (c * w.b3) ^ 6 + (c * w.c3) ^ 6
-            = c ^ 6 * ((w.a3 : ZMod w.p) ^ 6 + (w.b3 : ZMod w.p) ^ 6 + (w.c3 : ZMod w.p) ^ 6) := by ring
-        _ = c ^ 6 * (w.g : ZMod w.p) ^ 3 := by rw [hrep3]
-        _ = r := hrc.symm
-    · refine hr ⟨c * w.a4, c * w.b4, c * w.c4, ?_⟩
-      calc
-        (c * w.a4) ^ 6 + (c * w.b4) ^ 6 + (c * w.c4) ^ 6
-            = c ^ 6 * ((w.a4 : ZMod w.p) ^ 6 + (w.b4 : ZMod w.p) ^ 6 + (w.c4 : ZMod w.p) ^ 6) := by ring
-        _ = c ^ 6 * (w.g : ZMod w.p) ^ 4 := by rw [hrep4]
-        _ = r := hrc.symm
-    · refine hr ⟨c * w.a5, c * w.b5, c * w.c5, ?_⟩
-      calc
-        (c * w.a5) ^ 6 + (c * w.b5) ^ 6 + (c * w.c5) ^ 6
-            = c ^ 6 * ((w.a5 : ZMod w.p) ^ 6 + (w.b5 : ZMod w.p) ^ 6 + (w.c5 : ZMod w.p) ^ 6) := by ring
-        _ = c ^ 6 * (w.g : ZMod w.p) ^ 5 := by rw [hrep5]
-        _ = r := hrc.symm
+/-- In the finite range with six sixth-power classes, two bases at most 10 and
+a third at most 108 suffice for every residue. -/
+theorem bounded_sixth_powers (p : ℕ) [hp : Fact p.Prime]
+    (hlo : 31 < p) (hhi : p ≤ 625) (h6 : p % 6 = 1) (r : ZMod p) :
+    ∃ a b c : ℕ, a < 11 ∧ b < 11 ∧ c < 109 ∧ (a : ZMod p)^6 + (b : ZMod p)^6 + (c : ZMod p)^6 = r := by
+  have cert := finite_coverage ⟨p/6,by omega⟩
+  dsimp only at cert
+  rw [show 6*(p/6)+1 = p by omega] at cert
+  apply covered_sound
+  simpa [hlo, hp.out] using cert
 
-private def witnesses : List PrimeWitness := [
-  ⟨37, 2, 0, 1, 1, 3, 3, 3, 9, 6, 6, 0, 3, 2, 9, 5, 5⟩,
-  ⟨43, 3, 0, 4, 10, 0, 4, 3, 0, 4, 5, 1, 5, 2, 1, 4, 5⟩,
-  ⟨61, 2, 0, 1, 1, 0, 1, 2, 0, 4, 11, 4, 8, 7, 0, 7, 6⟩,
-  ⟨67, 2, 0, 1, 1, 0, 4, 12, 1, 17, 3, 0, 1, 17, 0, 8, 3⟩,
-  ⟨73, 5, 0, 4, 11, 0, 1, 14, 0, 5, 13, 0, 13, 12, 1, 6, 13⟩,
-  ⟨79, 3, 0, 3, 2, 0, 1, 9, 1, 9, 3, 0, 1, 1, 0, 3, 4⟩,
-  ⟨97, 5, 0, 10, 9, 0, 12, 13, 0, 1, 10, 0, 26, 26, 0, 4, 6⟩,
-  ⟨103, 5, 0, 3, 6, 0, 2, 2, 0, 3, 12, 0, 17, 10, 0, 1, 17⟩,
-  ⟨109, 6, 1, 1, 6, 0, 4, 18, 0, 30, 2, 0, 6, 11, 0, 5, 8⟩,
-  ⟨127, 3, 0, 1, 10, 0, 1, 16, 0, 10, 29, 0, 16, 9, 0, 8, 18⟩,
-  ⟨139, 2, 0, 1, 1, 0, 25, 6, 1, 1, 11, 0, 7, 28, 0, 7, 34⟩,
-  ⟨151, 6, 0, 20, 6, 0, 2, 39, 0, 1, 2, 0, 7, 17, 0, 10, 6⟩,
-  ⟨157, 5, 0, 1, 21, 0, 16, 43, 0, 4, 8, 0, 1, 9, 0, 1, 32⟩,
-  ⟨163, 2, 0, 1, 1, 0, 4, 24, 0, 4, 12, 0, 4, 10, 0, 8, 18⟩,
-  ⟨181, 2, 0, 1, 1, 0, 3, 7, 0, 8, 17, 0, 2, 17, 0, 3, 12⟩,
-  ⟨193, 5, 0, 19, 42, 0, 1, 17, 0, 1, 22, 0, 56, 4, 0, 11, 29⟩,
-  ⟨199, 3, 0, 25, 35, 0, 1, 20, 0, 5, 16, 0, 42, 11, 0, 8, 29⟩,
-  ⟨211, 2, 0, 1, 1, 0, 2, 39, 0, 10, 50, 0, 11, 5, 0, 19, 23⟩,
-  ⟨223, 3, 0, 1, 25, 0, 1, 15, 25, 15, 19, 0, 5, 30, 0, 24, 59⟩,
-  ⟨229, 6, 0, 11, 16, 0, 5, 31, 0, 52, 31, 0, 30, 21, 0, 1, 16⟩,
-  ⟨241, 7, 0, 1, 3, 0, 1, 26, 0, 7, 13, 0, 56, 36, 0, 1, 8⟩,
-  ⟨271, 6, 0, 24, 35, 0, 1, 7, 0, 4, 42, 0, 11, 5, 0, 1, 3⟩,
-  ⟨277, 5, 0, 1, 56, 0, 56, 42, 0, 53, 13, 0, 39, 28, 0, 56, 61⟩,
-  ⟨283, 3, 0, 48, 6, 0, 48, 9, 0, 47, 27, 0, 49, 40, 0, 20, 16⟩,
-  ⟨307, 5, 0, 1, 15, 0, 1, 9, 0, 9, 10, 0, 39, 6, 0, 1, 14⟩,
-  ⟨313, 10, 0, 23, 5, 0, 13, 2, 0, 43, 13, 0, 6, 10, 0, 1, 84⟩,
-  ⟨331, 2, 0, 1, 1, 0, 50, 28, 0, 37, 58, 0, 5, 14, 0, 45, 79⟩,
-  ⟨337, 10, 0, 24, 22, 0, 7, 2, 0, 15, 25, 0, 1, 40, 0, 57, 44⟩,
-  ⟨349, 2, 0, 1, 1, 0, 3, 104, 0, 8, 15, 0, 101, 24, 0, 1, 3⟩,
-  ⟨367, 6, 0, 73, 29, 0, 59, 82, 0, 36, 7, 0, 59, 18, 0, 12, 29⟩,
-  ⟨373, 2, 0, 1, 1, 0, 61, 10, 0, 1, 43, 0, 61, 69, 0, 1, 6⟩,
-  ⟨379, 2, 0, 1, 1, 0, 71, 3, 0, 34, 3, 0, 2, 114, 0, 33, 32⟩,
-  ⟨397, 5, 0, 1, 53, 0, 87, 25, 0, 1, 8, 0, 74, 39, 0, 76, 21⟩,
-  ⟨409, 7, 0, 1, 4, 0, 1, 21, 0, 59, 56, 0, 6, 103, 0, 79, 6⟩,
-  ⟨421, 2, 0, 1, 1, 0, 5, 38, 0, 1, 37, 0, 15, 95, 0, 51, 29⟩,
-  ⟨433, 5, 0, 1, 33, 0, 51, 19, 0, 86, 23, 0, 2, 40, 0, 73, 43⟩,
-  ⟨439, 15, 0, 1, 124, 0, 1, 81, 0, 124, 45, 0, 124, 70, 0, 1, 119⟩,
-  ⟨457, 13, 0, 21, 50, 0, 1, 84, 0, 66, 70, 0, 91, 7, 0, 80, 47⟩,
-  ⟨463, 3, 0, 95, 19, 0, 1, 96, 0, 13, 119, 0, 95, 78, 0, 1, 75⟩,
-  ⟨487, 3, 0, 91, 34, 0, 1, 91, 0, 91, 106, 0, 9, 38, 0, 1, 3⟩,
-  ⟨499, 7, 0, 1, 9, 0, 44, 13, 0, 9, 16, 0, 23, 29, 0, 28, 38⟩,
-  ⟨523, 2, 0, 1, 1, 0, 10, 40, 0, 33, 64, 0, 10, 56, 0, 75, 91⟩,
-  ⟨541, 2, 0, 1, 1, 0, 36, 51, 0, 1, 13, 0, 1, 34, 0, 53, 26⟩,
-  ⟨547, 2, 0, 1, 1, 0, 116, 32, 0, 116, 39, 0, 44, 58, 0, 116, 169⟩,
-  ⟨571, 2, 0, 1, 1, 0, 128, 108, 0, 7, 133, 0, 7, 28, 0, 1, 128⟩,
-  ⟨577, 5, 0, 34, 66, 0, 1, 9, 0, 4, 15, 0, 9, 9, 0, 9, 32⟩,
-  ⟨601, 7, 0, 81, 5, 0, 54, 66, 0, 61, 113, 0, 1, 131, 0, 67, 111⟩,
-  ⟨607, 3, 0, 68, 39, 0, 1, 71, 0, 1, 82, 0, 134, 60, 0, 1, 99⟩,
-  ⟨613, 2, 0, 1, 1, 0, 1, 173, 0, 108, 35, 0, 16, 29, 0, 106, 137⟩,
-  ⟨619, 2, 0, 1, 1, 0, 18, 114, 0, 58, 114, 0, 19, 153, 0, 1, 18⟩
-]
-
-private def sieveCond (p : ℕ) : Bool :=
-  (31 < p) && (p % 6 == 1) && ([5, 7, 11, 13, 17, 19, 23].all fun d => p % d != 0)
-
-private lemma witnesses_ok : witnesses.all checkWitness = true := by
-  decide
-
-private lemma sieve_covered :
-    (List.range 105).all
-      (fun k => let p := 6 * k + 1; !sieveCond p || witnesses.any (fun w => w.p == p)) = true := by
-  decide
-
-private lemma no_missing_of_small_mod6_one (p : ℕ) [hp : Fact p.Prime]
-    (h31 : 31 < p) (h625 : p ≤ 625) (h6 : p % 6 = 1) :
+private lemma no_missing_of_small_mod6_one (p : ℕ) [Fact p.Prime]
+    (hlo : 31 < p) (hhi : p ≤ 625) (h6 : p % 6 = 1) :
     ¬ OMA.S_oeis_a289740.HasMissingResidue p := by
-  have hsieve : sieveCond p = true := by
-    unfold sieveCond
-    simp only [Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq, List.all_eq_true, bne_iff_ne]
-    refine ⟨⟨h31, h6⟩, ?_⟩
-    intro d hd hdiv
-    have hdp : d ∣ p := Nat.dvd_of_mod_eq_zero hdiv
-    have hd1 : d ≠ 1 := by
-      simp only [List.mem_cons, List.not_mem_nil, or_false] at hd
-      omega
-    have hdlt : d < p := by
-      simp only [List.mem_cons, List.not_mem_nil, or_false] at hd
-      omega
-    rcases hp.out.eq_one_or_self_of_dvd d hdp with h1 | hself
-    · exact hd1 h1
-    · omega
-  have hk_mem : p / 6 ∈ List.range 105 := List.mem_range.mpr (by omega)
-  have hp_eq : 6 * (p / 6) + 1 = p := by omega
-  have hcov := List.all_eq_true.mp sieve_covered (p / 6) hk_mem
-  dsimp only at hcov
-  rw [hp_eq, hsieve] at hcov
-  simp only [Bool.not_true, Bool.false_or, List.any_eq_true, beq_iff_eq] at hcov
-  obtain ⟨w, hw_mem, hwp⟩ := hcov
-  have hwcheck : checkWitness w = true := List.all_eq_true.mp witnesses_ok w hw_mem
-  subst hwp
-  exact no_missing_of_checkWitness w hwcheck
+  rintro ⟨r, miss⟩
+  obtain ⟨a,b,c,_,_,_,e⟩ := bounded_sixth_powers p hlo hhi h6 r
+  exact miss ⟨a,b,c,e⟩
+end
 
 /-! ### Part 4: Primes p > 625 with p % 6 = 1 via Gauss sums -/
 

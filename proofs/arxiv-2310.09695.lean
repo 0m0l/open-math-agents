@@ -1,4 +1,5 @@
 import OMAStatements.S_arxiv_2310_09695
+open Finset Nat
 
 namespace QuadsProof
 
@@ -16,12 +17,12 @@ theorem xor_inj {x y v : ℕ} (h : x ^^^ v = y ^^^ v) : x = y := by
 
 theorem xor_lt_of_bit {i v x : ℕ} (hvi : v.testBit i = true)
     (hv : ∀ j, i < j → v.testBit j = false) (hx : x.testBit i = true) : x ^^^ v < x := by
-  apply Nat.lt_of_testBit i
-  · rw [Nat.testBit_xor, hx, hvi]
+  apply lt_of_testBit i
+  · rw [testBit_xor, hx, hvi]
     rfl
   · exact hx
   · intro j hj
-    rw [Nat.testBit_xor, hv j hj]
+    rw [testBit_xor, hv j hj]
     simp
 
 /-! ### The compression -/
@@ -75,7 +76,7 @@ theorem phi_injOn (i v : ℕ) (A : Finset ℕ) :
     exact hxy
 
 theorem card_comp (i v : ℕ) (A : Finset ℕ) : (comp i v A).card = A.card :=
-  Finset.card_image_of_injOn (fun x hx y hy h => phi_injOn i v A x hx y hy h)
+  card_image_of_injOn (fun x hx y hy h => phi_injOn i v A x hx y hy h)
 
 theorem phi_le {i v : ℕ} (A : Finset ℕ) (hvi : v.testBit i = true)
     (hv : ∀ j, i < j → v.testBit j = false) (x : ℕ) : phi i v A x ≤ x := by
@@ -88,15 +89,15 @@ theorem sum_comp_lt {i v : ℕ} {A : Finset ℕ} (hvi : v.testBit i = true)
     (hv : ∀ j, i < j → v.testBit j = false) {x : ℕ} (hx : x ∈ A) (hmv : mv i v A x = true) :
     ∑ y ∈ comp i v A, y < ∑ y ∈ A, y := by
   unfold comp
-  rw [Finset.sum_image (phi_injOn i v A)]
-  apply Finset.sum_lt_sum (fun y _ => phi_le A hvi hv y)
+  rw [sum_image (phi_injOn i v A)]
+  apply sum_lt_sum (fun y _ => phi_le A hvi hv y)
   refine ⟨x, hx, ?_⟩
   unfold phi
   rw [if_pos hmv]
   exact xor_lt_of_bit hvi hv (mv_bit hmv)
 
 theorem phi_mem {i v : ℕ} {A : Finset ℕ} {x : ℕ} (hx : x ∈ A) : phi i v A x ∈ comp i v A :=
-  Finset.mem_image_of_mem _ hx
+  mem_image_of_mem _ hx
 
 theorem xor_mem_comp {i v : ℕ} {A : Finset ℕ} {x : ℕ} (hx : x ∈ A) (hxv : x ^^^ v ∈ A) :
     x ^^^ v ∈ comp i v A := by
@@ -124,7 +125,7 @@ theorem mem_Z {A : Finset ℕ} {t : ℕ × ℕ × ℕ × ℕ} :
     t ∈ Z A ↔ t.1 ∈ A ∧ t.2.1 ∈ A ∧ t.2.2.1 ∈ A ∧ t.2.2.2 ∈ A ∧
       t.1 ^^^ t.2.1 ^^^ t.2.2.1 ^^^ t.2.2.2 = 0 := by
   unfold Z
-  rw [Finset.mem_filter, Finset.mem_product, Finset.mem_product, Finset.mem_product]
+  rw [mem_filter, mem_product, mem_product, mem_product]
   tauto
 
 def g (i v : ℕ) (A : Finset ℕ) (x : ℕ) (e : Bool) : ℕ :=
@@ -150,7 +151,7 @@ theorem g_eq (i v : ℕ) (A : Finset ℕ) (x : ℕ) (e : Bool) :
   unfold g
   split_ifs
   · rfl
-  · rw [Nat.xor_zero]
+  · rw [xor_zero]
 
 theorem g_mem {i v : ℕ} {A : Finset ℕ} {x : ℕ} {e : Bool} (hx : x ∈ A)
     (he : e = true → fl v A x = true) : g i v A x e ∈ comp i v A := by
@@ -205,15 +206,15 @@ theorem parity_lemma {i v : ℕ} {A : Finset ℕ} {t : ℕ × ℕ × ℕ × ℕ}
   rw [mv_eq_bit_of_not_mem n1, mv_eq_bit_of_not_mem n2, mv_eq_bit_of_not_mem n3,
     mv_eq_bit_of_not_mem n4, bool4]
   have h := congrArg (fun z => z.testBit i) hz
-  simp only [Nat.testBit_xor, Nat.zero_testBit] at h
+  simp only [testBit_xor, zero_testBit] at h
   exact h
 
 theorem Psi_maps (i v : ℕ) (A : Finset ℕ) :
     Set.MapsTo (Psi i v A) (Z A : Set (ℕ × ℕ × ℕ × ℕ)) (Z (comp i v A)) := by
   intro t ht
-  have ht' := mem_Z.1 (Finset.mem_coe.1 ht)
+  have ht' := mem_Z.1 (mem_coe.1 ht)
   obtain ⟨ha, hb, hc, hd, hz⟩ := ht'
-  rw [Finset.mem_coe, mem_Z]
+  rw [mem_coe, mem_Z]
   refine ⟨?_, ?_, ?_, ?_, ?_⟩
   · apply g_mem ha
     intro he
@@ -238,7 +239,7 @@ theorem Psi_maps (i v : ℕ) (A : Finset ℕ) :
     simp at he
   · show g i v A t.1 (e1 i v A t) ^^^ g i v A t.2.1 (e2 i v A t) ^^^ g i v A t.2.2.1 (e3 i v A t)
       ^^^ g i v A t.2.2.2 (e4 i v A t) = 0
-    rw [g_eq, g_eq, g_eq, g_eq, xor4, hz, Nat.zero_xor]
+    rw [g_eq, g_eq, g_eq, g_eq, xor4, hz, zero_xor]
     apply sflip
     unfold e1 e2 e3 e4 kk
     exact bool_parity _ _ _ _ _ _ _
@@ -285,8 +286,8 @@ theorem g_inj {i v : ℕ} {A : Finset ℕ} {x x' : ℕ} {e : Bool}
 theorem Psi_injOn (i v : ℕ) (A : Finset ℕ) :
     Set.InjOn (Psi i v A) (Z A : Set (ℕ × ℕ × ℕ × ℕ)) := by
   intro t ht t' ht' h
-  obtain ⟨ha, hb, hc, hd, _⟩ := mem_Z.1 (Finset.mem_coe.1 ht)
-  obtain ⟨ha', hb', hc', hd', _⟩ := mem_Z.1 (Finset.mem_coe.1 ht')
+  obtain ⟨ha, hb, hc, hd, _⟩ := mem_Z.1 (mem_coe.1 ht)
+  obtain ⟨ha', hb', hc', hd', _⟩ := mem_Z.1 (mem_coe.1 ht')
   unfold Psi at h
   rw [Prod.mk.injEq, Prod.mk.injEq, Prod.mk.injEq] at h
   obtain ⟨h1, h2, h3, h4⟩ := h
@@ -320,20 +321,20 @@ theorem Psi_injOn (i v : ℕ) (A : Finset ℕ) :
   exact Prod.ext r1 (Prod.ext r2 (Prod.ext r3 r4))
 
 theorem E_le_comp (i v : ℕ) (A : Finset ℕ) : E A ≤ E (comp i v A) :=
-  Finset.card_le_card_of_injOn (Psi i v A) (Psi_maps i v A) (Psi_injOn i v A)
+  card_le_card_of_injOn (Psi i v A) (Psi_maps i v A) (Psi_injOn i v A)
 
 /-! ### Initial segments are extremal for the energy -/
 
 theorem range_of_downclosed (A : Finset ℕ) (h : ∀ x ∈ A, ∀ y, y < x → y ∈ A) :
-    A = Finset.range A.card := by
+    A = range A.card := by
   by_cases hne : A.Nonempty
-  · have hm : A.max' hne ∈ A := Finset.max'_mem A hne
-    have hA : A = Finset.range (A.max' hne + 1) := by
+  · have hm : A.max' hne ∈ A := max'_mem A hne
+    have hA : A = range (A.max' hne + 1) := by
       ext x
-      rw [Finset.mem_range]
+      rw [mem_range]
       constructor
       · intro hx
-        have := Finset.le_max' A x hx
+        have := le_max' A x hx
         omega
       · intro hx
         rcases Nat.lt_succ_iff_lt_or_eq.1 hx with h1 | h1
@@ -342,15 +343,15 @@ theorem range_of_downclosed (A : Finset ℕ) (h : ∀ x ∈ A, ∀ y, y < x → 
           exact hm
     have hc : A.card = A.max' hne + 1 := by
       conv_lhs => rw [hA]
-      exact Finset.card_range _
+      exact card_range _
     rw [hc]
     exact hA
-  · rw [Finset.not_nonempty_iff_eq_empty] at hne
+  · rw [not_nonempty_iff_eq_empty] at hne
     rw [hne]
     rfl
 
 theorem E_le_range : ∀ (s : ℕ) (A : Finset ℕ), ∑ x ∈ A, x = s →
-    E A ≤ E (Finset.range A.card) := by
+    E A ≤ E (range A.card) := by
   intro s
   induction s using Nat.strong_induction_on with
   | _ s ih =>
@@ -363,19 +364,19 @@ theorem E_le_range : ∀ (s : ℕ) (A : Finset ℕ), ∑ x ∈ A, x = s →
         intro h0
         have h1 : x = y := by
           calc x = x ^^^ y ^^^ y := (xor_xor_self' x y).symm
-            _ = y := by rw [h0, Nat.zero_xor]
+            _ = y := by rw [h0, zero_xor]
         omega
-      obtain ⟨i, hi, hhi⟩ := Nat.exists_most_significant_bit hne
+      obtain ⟨i, hi, hhi⟩ := exists_most_significant_bit hne
       have hxi : x.testBit i = true := by
         by_contra hc
         have hxf : x.testBit i = false := by simpa using hc
         have hyt : y.testBit i = true := by
           have h1 := hi
-          rw [Nat.testBit_xor, hxf] at h1
+          rw [testBit_xor, hxf] at h1
           simpa using h1
-        have hlt : x < y := Nat.lt_of_testBit i hxf hyt (fun j hj => by
+        have hlt : x < y := lt_of_testBit i hxf hyt (fun j hj => by
           have h1 := hhi j hj
-          rw [Nat.testBit_xor] at h1
+          rw [testBit_xor] at h1
           revert h1
           cases x.testBit j <;> cases y.testBit j <;> simp)
         omega
@@ -396,34 +397,34 @@ theorem E_le_range : ∀ (s : ℕ) (A : Finset ℕ), ∑ x ∈ A, x = s →
 
 theorem eq_of_xor_zero {c d : ℕ} (h : c ^^^ d = 0) : c = d := by
   calc c = c ^^^ d ^^^ d := (xor_xor_self' c d).symm
-    _ = d := by rw [h, Nat.zero_xor]
+    _ = d := by rw [h, zero_xor]
 
 theorem card_swap {α : Type*} [DecidableEq α] (S : Finset α) (f : α → α)
     (P Q : α → Prop) [DecidablePred P] [DecidablePred Q]
     (hf : ∀ x ∈ S, f x ∈ S) (hff : ∀ x ∈ S, f (f x) = x)
     (h : ∀ x ∈ S, P x → Q (f x)) (h' : ∀ x ∈ S, Q x → P (f x)) :
     (S.filter P).card = (S.filter Q).card := by
-  apply Finset.card_nbij' f f
+  apply card_nbij' f f
   · intro x hx
-    have hx' := Finset.mem_filter.1 (Finset.mem_coe.1 hx)
-    exact Finset.mem_coe.2 (Finset.mem_filter.2 ⟨hf x hx'.1, h x hx'.1 hx'.2⟩)
+    have hx' := mem_filter.1 (mem_coe.1 hx)
+    exact mem_coe.2 (mem_filter.2 ⟨hf x hx'.1, h x hx'.1 hx'.2⟩)
   · intro x hx
-    have hx' := Finset.mem_filter.1 (Finset.mem_coe.1 hx)
-    exact Finset.mem_coe.2 (Finset.mem_filter.2 ⟨hf x hx'.1, h' x hx'.1 hx'.2⟩)
+    have hx' := mem_filter.1 (mem_coe.1 hx)
+    exact mem_coe.2 (mem_filter.2 ⟨hf x hx'.1, h' x hx'.1 hx'.2⟩)
   · intro x hx
-    exact hff x (Finset.mem_filter.1 hx).1
+    exact hff x (mem_filter.1 hx).1
   · intro x hx
-    exact hff x (Finset.mem_filter.1 hx).1
+    exact hff x (mem_filter.1 hx).1
 
 theorem card_tri {α : Type*} (S : Finset α) (u w : α → ℕ) :
     S.card = (S.filter (fun x => u x < w x)).card + (S.filter (fun x => u x = w x)).card
       + (S.filter (fun x => w x < u x)).card := by
-  have h1 := Finset.card_filter_add_card_filter_not (s := S) (fun x => u x < w x)
-  have h2 := Finset.card_filter_add_card_filter_not (s := S.filter (fun x => ¬ u x < w x))
+  have h1 := card_filter_add_card_filter_not (s := S) (fun x => u x < w x)
+  have h2 := card_filter_add_card_filter_not (s := S.filter (fun x => ¬ u x < w x))
     (fun x => u x = w x)
-  rw [Finset.filter_filter, Finset.filter_filter] at h2
+  rw [filter_filter, filter_filter] at h2
   have e1 : S.filter (fun x => ¬ u x < w x ∧ u x = w x) = S.filter (fun x => u x = w x) := by
-    apply Finset.filter_congr
+    apply filter_congr
     intro x _
     constructor
     · intro h
@@ -431,7 +432,7 @@ theorem card_tri {α : Type*} (S : Finset α) (u w : α → ℕ) :
     · intro h
       exact ⟨by omega, h⟩
   have e2 : S.filter (fun x => ¬ u x < w x ∧ ¬ u x = w x) = S.filter (fun x => w x < u x) := by
-    apply Finset.filter_congr
+    apply filter_congr
     intro x _
     constructor
     · intro h
@@ -500,7 +501,7 @@ theorem quads_eq (A : Finset ℕ) : quads A = (Qs A).card := rfl
 theorem mem_Qs {A : Finset ℕ} {t : ℕ × ℕ × ℕ × ℕ} :
     t ∈ Qs A ↔ t ∈ Z A ∧ t.1 < t.2.1 ∧ t.2.1 < t.2.2.1 ∧ t.2.2.1 < t.2.2.2 := by
   unfold Qs Z
-  rw [Finset.mem_filter, Finset.mem_filter]
+  rw [mem_filter, mem_filter]
   tauto
 
 def Z1 (A : Finset ℕ) : Finset (ℕ × ℕ × ℕ × ℕ) := (Z A).filter (fun t => t.1 < t.2.1)
@@ -509,18 +510,18 @@ def Z3 (A : Finset ℕ) : Finset (ℕ × ℕ × ℕ × ℕ) := (Z2 A).filter (fu
 
 theorem mem_Z1 {A : Finset ℕ} {t : ℕ × ℕ × ℕ × ℕ} : t ∈ Z1 A ↔ t ∈ Z A ∧ t.1 < t.2.1 := by
   unfold Z1
-  rw [Finset.mem_filter]
+  rw [mem_filter]
 
 theorem mem_Z2 {A : Finset ℕ} {t : ℕ × ℕ × ℕ × ℕ} :
     t ∈ Z2 A ↔ t ∈ Z A ∧ t.1 < t.2.1 ∧ t.2.2.1 < t.2.2.2 := by
   unfold Z2
-  rw [Finset.mem_filter, mem_Z1]
+  rw [mem_filter, mem_Z1]
   tauto
 
 theorem mem_Z3 {A : Finset ℕ} {t : ℕ × ℕ × ℕ × ℕ} :
     t ∈ Z3 A ↔ t ∈ Z A ∧ t.1 < t.2.1 ∧ t.2.2.1 < t.2.2.2 ∧ t.1 < t.2.2.1 := by
   unfold Z3
-  rw [Finset.mem_filter, mem_Z2]
+  rw [mem_filter, mem_Z2]
   tauto
 
 theorem step1 (A : Finset ℕ) : (Z A).card = 2 * (Z1 A).card + A.card * A.card := by
@@ -538,19 +539,19 @@ theorem step1 (A : Finset ℕ) : (Z A).card = 2 * (Z1 A).card + A.card * A.card 
     · intro t _ h
       exact h
   have hd : ((Z A).filter (fun t => t.1 = t.2.1)).card = A.card * A.card := by
-    rw [← Finset.card_product]
-    apply Finset.card_nbij' (fun t => (t.1, t.2.2.1)) (fun p => (p.1, p.1, p.2, p.2))
+    rw [← card_product]
+    apply card_nbij' (fun t => (t.1, t.2.2.1)) (fun p => (p.1, p.1, p.2, p.2))
     · intro t ht
-      obtain ⟨hz, _⟩ := Finset.mem_filter.1 (Finset.mem_coe.1 ht)
+      obtain ⟨hz, _⟩ := mem_filter.1 (mem_coe.1 ht)
       obtain ⟨ha, _, hc, _, _⟩ := mem_Z.1 hz
-      exact Finset.mem_coe.2 (Finset.mem_product.2 ⟨ha, hc⟩)
+      exact mem_coe.2 (mem_product.2 ⟨ha, hc⟩)
     · intro p hp
-      obtain ⟨h1, h2⟩ := Finset.mem_product.1 (Finset.mem_coe.1 hp)
-      refine Finset.mem_coe.2 (Finset.mem_filter.2 ⟨mem_Z.2 ⟨h1, h1, h2, h2, ?_⟩, rfl⟩)
+      obtain ⟨h1, h2⟩ := mem_product.1 (mem_coe.1 hp)
+      refine mem_coe.2 (mem_filter.2 ⟨mem_Z.2 ⟨h1, h1, h2, h2, ?_⟩, rfl⟩)
       show p.1 ^^^ p.1 ^^^ p.2 ^^^ p.2 = 0
       rw [Nat.xor_self, Nat.zero_xor, Nat.xor_self]
     · rintro ⟨a, b, c, d⟩ ht
-      obtain ⟨hz, hab⟩ := Finset.mem_filter.1 ht
+      obtain ⟨hz, hab⟩ := mem_filter.1 ht
       obtain ⟨_, _, _, _, hzz⟩ := mem_Z.1 hz
       have hab' : a = b := hab
       have hcd : c = d := zs_ab hzz hab'
@@ -606,23 +607,23 @@ theorem step3 (A : Finset ℕ) : (Z2 A).card = 2 * (Z3 A).card + W A := by
       exact h
   have hd : ((Z2 A).filter (fun t => t.1 = t.2.2.1)).card = W A := by
     unfold W
-    apply Finset.card_nbij' (fun t => (t.1, t.2.1)) (fun p => (p.1, p.2, p.1, p.2))
+    apply card_nbij' (fun t => (t.1, t.2.1)) (fun p => (p.1, p.2, p.1, p.2))
     · intro t ht
-      obtain ⟨hZ2, _⟩ := Finset.mem_filter.1 (Finset.mem_coe.1 ht)
+      obtain ⟨hZ2, _⟩ := mem_filter.1 (mem_coe.1 ht)
       obtain ⟨hZ, hab, _⟩ := mem_Z2.1 hZ2
       obtain ⟨ha, hb, _, _, _⟩ := mem_Z.1 hZ
-      exact Finset.mem_coe.2 (Finset.mem_filter.2 ⟨Finset.mem_product.2 ⟨ha, hb⟩, hab⟩)
+      exact mem_coe.2 (mem_filter.2 ⟨mem_product.2 ⟨ha, hb⟩, hab⟩)
     · intro p hp
-      obtain ⟨hp1, hlt⟩ := Finset.mem_filter.1 (Finset.mem_coe.1 hp)
-      obtain ⟨h1, h2⟩ := Finset.mem_product.1 hp1
-      refine Finset.mem_coe.2 (Finset.mem_filter.2 ⟨mem_Z2.2 ⟨mem_Z.2 ⟨h1, h2, h1, h2, ?_⟩,
+      obtain ⟨hp1, hlt⟩ := mem_filter.1 (mem_coe.1 hp)
+      obtain ⟨h1, h2⟩ := mem_product.1 hp1
+      refine mem_coe.2 (mem_filter.2 ⟨mem_Z2.2 ⟨mem_Z.2 ⟨h1, h2, h1, h2, ?_⟩,
         hlt, hlt⟩, rfl⟩)
       show p.1 ^^^ p.2 ^^^ p.1 ^^^ p.2 = 0
       have e : p.1 ^^^ p.2 ^^^ p.1 ^^^ p.2 = (p.1 ^^^ p.1) ^^^ (p.2 ^^^ p.2) := by ac_rfl
       rw [e, Nat.xor_self, Nat.xor_self]
       rfl
     · rintro ⟨a, b, c, d⟩ ht
-      obtain ⟨hZ2, hac⟩ := Finset.mem_filter.1 ht
+      obtain ⟨hZ2, hac⟩ := mem_filter.1 ht
       obtain ⟨hZ, _, _⟩ := mem_Z2.1 hZ2
       obtain ⟨_, _, _, _, hz⟩ := mem_Z.1 hZ
       have hac' : a = c := hac
@@ -640,7 +641,7 @@ theorem step4 (A : Finset ℕ) : (Z3 A).card = 3 * quads A := by
   -- b < c : already sorted
   have h1 : (Z3 A).filter (fun t => t.2.1 < t.2.2.1) = Qs A := by
     ext t
-    rw [Finset.mem_filter, mem_Z3, mem_Qs]
+    rw [mem_filter, mem_Z3, mem_Qs]
     constructor
     · rintro ⟨⟨hZ, hab, hcd, _⟩, hbc⟩
       exact ⟨hZ, hab, hbc, hcd⟩
@@ -657,19 +658,19 @@ theorem step4 (A : Finset ℕ) : (Z3 A).card = 3 * quads A := by
   -- c < b : split by b versus d
   have ht2 := card_tri ((Z3 A).filter (fun t => t.2.2.1 < t.2.1)) (fun t => t.2.1)
     (fun t => t.2.2.2)
-  rw [Finset.filter_filter, Finset.filter_filter, Finset.filter_filter] at ht2
+  rw [filter_filter, filter_filter, filter_filter] at ht2
   have h3 : ((Z3 A).filter (fun t => t.2.2.1 < t.2.1 ∧ t.2.1 < t.2.2.2)).card = (Qs A).card := by
-    apply Finset.card_nbij' (fun t => (t.1, t.2.2.1, t.2.1, t.2.2.2))
+    apply card_nbij' (fun t => (t.1, t.2.2.1, t.2.1, t.2.2.2))
       (fun t => (t.1, t.2.2.1, t.2.1, t.2.2.2))
     · intro t ht
-      obtain ⟨hZ3, hcb, hbd⟩ := Finset.mem_filter.1 (Finset.mem_coe.1 ht)
+      obtain ⟨hZ3, hcb, hbd⟩ := mem_filter.1 (mem_coe.1 ht)
       obtain ⟨hZ, hab, hcd, hac⟩ := mem_Z3.1 hZ3
       obtain ⟨ha, hb, hc, hd, hz⟩ := mem_Z.1 hZ
-      exact Finset.mem_coe.2 (mem_Qs.2 ⟨mem_Z.2 ⟨ha, hc, hb, hd, zs23 hz⟩, hac, hcb, hbd⟩)
+      exact mem_coe.2 (mem_Qs.2 ⟨mem_Z.2 ⟨ha, hc, hb, hd, zs23 hz⟩, hac, hcb, hbd⟩)
     · intro t ht
-      obtain ⟨hZ, h12, h23, h34⟩ := mem_Qs.1 (Finset.mem_coe.1 ht)
+      obtain ⟨hZ, h12, h23, h34⟩ := mem_Qs.1 (mem_coe.1 ht)
       obtain ⟨ha, hb, hc, hd, hz⟩ := mem_Z.1 hZ
-      refine Finset.mem_coe.2 (Finset.mem_filter.2 ⟨mem_Z3.2 ⟨mem_Z.2 ⟨ha, hc, hb, hd, zs23 hz⟩,
+      refine mem_coe.2 (mem_filter.2 ⟨mem_Z3.2 ⟨mem_Z.2 ⟨ha, hc, hb, hd, zs23 hz⟩,
         ?_, ?_, ?_⟩, ?_, ?_⟩)
       · show t.1 < t.2.2.1
         omega
@@ -690,17 +691,17 @@ theorem step4 (A : Finset ℕ) : (Z3 A).card = 3 * quads A := by
     have := zs_bd hz hbd
     omega
   have h5 : ((Z3 A).filter (fun t => t.2.2.1 < t.2.1 ∧ t.2.2.2 < t.2.1)).card = (Qs A).card := by
-    apply Finset.card_nbij' (fun t => (t.1, t.2.2.1, t.2.2.2, t.2.1))
+    apply card_nbij' (fun t => (t.1, t.2.2.1, t.2.2.2, t.2.1))
       (fun t => (t.1, t.2.2.2, t.2.1, t.2.2.1))
     · intro t ht
-      obtain ⟨hZ3, hcb, hdb⟩ := Finset.mem_filter.1 (Finset.mem_coe.1 ht)
+      obtain ⟨hZ3, hcb, hdb⟩ := mem_filter.1 (mem_coe.1 ht)
       obtain ⟨hZ, hab, hcd, hac⟩ := mem_Z3.1 hZ3
       obtain ⟨ha, hb, hc, hd, hz⟩ := mem_Z.1 hZ
-      exact Finset.mem_coe.2 (mem_Qs.2 ⟨mem_Z.2 ⟨ha, hc, hd, hb, zsR hz⟩, hac, hcd, hdb⟩)
+      exact mem_coe.2 (mem_Qs.2 ⟨mem_Z.2 ⟨ha, hc, hd, hb, zsR hz⟩, hac, hcd, hdb⟩)
     · intro t ht
-      obtain ⟨hZ, h12, h23, h34⟩ := mem_Qs.1 (Finset.mem_coe.1 ht)
+      obtain ⟨hZ, h12, h23, h34⟩ := mem_Qs.1 (mem_coe.1 ht)
       obtain ⟨ha, hb, hc, hd, hz⟩ := mem_Z.1 hZ
-      refine Finset.mem_coe.2 (Finset.mem_filter.2 ⟨mem_Z3.2 ⟨mem_Z.2 ⟨ha, hd, hb, hc, zsR' hz⟩,
+      refine mem_coe.2 (mem_filter.2 ⟨mem_Z3.2 ⟨mem_Z.2 ⟨ha, hd, hb, hc, zsR' hz⟩,
         ?_, ?_, ?_⟩, ?_, ?_⟩)
       · show t.1 < t.2.2.2
         omega
@@ -722,8 +723,8 @@ theorem step5 (A : Finset ℕ) : A.card * A.card = A.card + 2 * W A := by
       = ((A ×ˢ A).filter (fun p : ℕ × ℕ => p.2 < p.1)).card := by
     apply card_swap (A ×ˢ A) (fun p => (p.2, p.1))
     · intro p hp
-      obtain ⟨h1, h2⟩ := Finset.mem_product.1 hp
-      exact Finset.mem_product.2 ⟨h2, h1⟩
+      obtain ⟨h1, h2⟩ := mem_product.1 hp
+      exact mem_product.2 ⟨h2, h1⟩
     · intro p _
       rfl
     · intro p _ h
@@ -731,21 +732,21 @@ theorem step5 (A : Finset ℕ) : A.card * A.card = A.card + 2 * W A := by
     · intro p _ h
       exact h
   have hd : ((A ×ˢ A).filter (fun p : ℕ × ℕ => p.1 = p.2)).card = A.card := by
-    apply Finset.card_nbij' (fun p => p.1) (fun a => (a, a))
+    apply card_nbij' (fun p => p.1) (fun a => (a, a))
     · intro p hp
-      obtain ⟨hp1, _⟩ := Finset.mem_filter.1 (Finset.mem_coe.1 hp)
-      exact Finset.mem_coe.2 (Finset.mem_product.1 hp1).1
+      obtain ⟨hp1, _⟩ := mem_filter.1 (mem_coe.1 hp)
+      exact mem_coe.2 (mem_product.1 hp1).1
     · intro a ha
-      exact Finset.mem_coe.2 (Finset.mem_filter.2
-        ⟨Finset.mem_product.2 ⟨Finset.mem_coe.1 ha, Finset.mem_coe.1 ha⟩, rfl⟩)
+      exact mem_coe.2 (mem_filter.2
+        ⟨mem_product.2 ⟨mem_coe.1 ha, mem_coe.1 ha⟩, rfl⟩)
     · rintro ⟨a, b⟩ hp
-      obtain ⟨_, hab⟩ := Finset.mem_filter.1 hp
+      obtain ⟨_, hab⟩ := mem_filter.1 hp
       have hab' : a = b := hab
       subst hab'
       rfl
     · intro a _
       rfl
-  rw [Finset.card_product] at ht
+  rw [card_product] at ht
   unfold W
   omega
 
@@ -767,14 +768,14 @@ def N4 (A B C D : Finset ℕ) : ℕ :=
 
 theorem E_eq_N4 (A : Finset ℕ) : E A = N4 A A A A := by
   unfold E Z N4
-  rw [Finset.card_filter, Finset.sum_product]
-  apply Finset.sum_congr rfl
+  rw [card_filter, sum_product]
+  apply sum_congr rfl
   intro a _
-  rw [Finset.sum_product]
-  apply Finset.sum_congr rfl
+  rw [sum_product]
+  apply sum_congr rfl
   intro b _
-  rw [Finset.sum_product]
-  apply Finset.sum_congr rfl
+  rw [sum_product]
+  apply sum_congr rfl
   intro c _
   have h : ∀ d : ℕ, (a ^^^ b ^^^ c ^^^ d = 0) ↔ d = a ^^^ b ^^^ c := by
     intro d
@@ -784,19 +785,19 @@ theorem E_eq_N4 (A : Finset ℕ) : E A = N4 A A A A := by
     · intro h
       rw [h, Nat.xor_self]
   simp only [h]
-  rw [Finset.sum_ite_eq']
+  rw [sum_ite_eq']
 
-theorem cnt_shift {k : ℕ} {D : Finset ℕ} (hD : D ⊆ Finset.range (2 ^ k)) {w : ℕ}
+theorem cnt_shift {k : ℕ} {D : Finset ℕ} (hD : D ⊆ range (2 ^ k)) {w : ℕ}
     (hw : w < 2 ^ k) :
-    (∑ a ∈ Finset.range (2 ^ k), if a ^^^ w ∈ D then 1 else 0) = D.card := by
-  rw [← Finset.card_filter]
-  apply Finset.card_nbij' (fun a => a ^^^ w) (fun a => a ^^^ w)
+    (∑ a ∈ range (2 ^ k), if a ^^^ w ∈ D then 1 else 0) = D.card := by
+  rw [← card_filter]
+  apply card_nbij' (fun a => a ^^^ w) (fun a => a ^^^ w)
   · intro a ha
-    exact Finset.mem_coe.2 (Finset.mem_filter.1 (Finset.mem_coe.1 ha)).2
+    exact mem_coe.2 (mem_filter.1 (mem_coe.1 ha)).2
   · intro y hy
-    have hy' := Finset.mem_coe.1 hy
-    refine Finset.mem_coe.2 (Finset.mem_filter.2 ⟨?_, ?_⟩)
-    · exact Finset.mem_range.2 (Nat.xor_lt_two_pow (Finset.mem_range.1 (hD hy')) hw)
+    have hy' := mem_coe.1 hy
+    refine mem_coe.2 (mem_filter.2 ⟨?_, ?_⟩)
+    · exact mem_range.2 (xor_lt_two_pow (mem_range.1 (hD hy')) hw)
     · rw [xor_xor_self']
       exact hy'
   · intro a _
@@ -804,145 +805,145 @@ theorem cnt_shift {k : ℕ} {D : Finset ℕ} (hD : D ⊆ Finset.range (2 ^ k)) {
   · intro y _
     exact xor_xor_self' y w
 
-theorem N4_V1 {k : ℕ} {B C D : Finset ℕ} (hB : B ⊆ Finset.range (2 ^ k))
-    (hC : C ⊆ Finset.range (2 ^ k)) (hD : D ⊆ Finset.range (2 ^ k)) :
-    N4 (Finset.range (2 ^ k)) B C D = B.card * C.card * D.card := by
+theorem N4_V1 {k : ℕ} {B C D : Finset ℕ} (hB : B ⊆ range (2 ^ k))
+    (hC : C ⊆ range (2 ^ k)) (hD : D ⊆ range (2 ^ k)) :
+    N4 (range (2 ^ k)) B C D = B.card * C.card * D.card := by
   unfold N4
-  rw [Finset.sum_comm]
-  have h : ∀ b ∈ B, (∑ a ∈ Finset.range (2 ^ k), ∑ c ∈ C,
+  rw [sum_comm]
+  have h : ∀ b ∈ B, (∑ a ∈ range (2 ^ k), ∑ c ∈ C,
       if a ^^^ b ^^^ c ∈ D then 1 else 0) = C.card * D.card := by
     intro b hb
-    rw [Finset.sum_comm]
-    have h2 : ∀ c ∈ C, (∑ a ∈ Finset.range (2 ^ k),
+    rw [sum_comm]
+    have h2 : ∀ c ∈ C, (∑ a ∈ range (2 ^ k),
         if a ^^^ b ^^^ c ∈ D then 1 else 0) = D.card := by
       intro c hc
       have hw : b ^^^ c < 2 ^ k :=
-        Nat.xor_lt_two_pow (Finset.mem_range.1 (hB hb)) (Finset.mem_range.1 (hC hc))
+        xor_lt_two_pow (mem_range.1 (hB hb)) (mem_range.1 (hC hc))
       have h3 := cnt_shift hD hw
-      simp only [Nat.xor_assoc]
+      simp only [xor_assoc]
       exact h3
-    rw [Finset.sum_congr rfl h2, Finset.sum_const, smul_eq_mul]
-  rw [Finset.sum_congr rfl h, Finset.sum_const, smul_eq_mul]
+    rw [sum_congr rfl h2, sum_const, smul_eq_mul]
+  rw [sum_congr rfl h, sum_const, smul_eq_mul]
   ring
 
-theorem N4_V2 {k : ℕ} {A C D : Finset ℕ} (hA : A ⊆ Finset.range (2 ^ k))
-    (hC : C ⊆ Finset.range (2 ^ k)) (hD : D ⊆ Finset.range (2 ^ k)) :
-    N4 A (Finset.range (2 ^ k)) C D = A.card * C.card * D.card := by
+theorem N4_V2 {k : ℕ} {A C D : Finset ℕ} (hA : A ⊆ range (2 ^ k))
+    (hC : C ⊆ range (2 ^ k)) (hD : D ⊆ range (2 ^ k)) :
+    N4 A (range (2 ^ k)) C D = A.card * C.card * D.card := by
   unfold N4
-  have h : ∀ a ∈ A, (∑ b ∈ Finset.range (2 ^ k), ∑ c ∈ C,
+  have h : ∀ a ∈ A, (∑ b ∈ range (2 ^ k), ∑ c ∈ C,
       if a ^^^ b ^^^ c ∈ D then 1 else 0) = C.card * D.card := by
     intro a ha
-    rw [Finset.sum_comm]
-    have h2 : ∀ c ∈ C, (∑ b ∈ Finset.range (2 ^ k),
+    rw [sum_comm]
+    have h2 : ∀ c ∈ C, (∑ b ∈ range (2 ^ k),
         if a ^^^ b ^^^ c ∈ D then 1 else 0) = D.card := by
       intro c hc
       have hw : a ^^^ c < 2 ^ k :=
-        Nat.xor_lt_two_pow (Finset.mem_range.1 (hA ha)) (Finset.mem_range.1 (hC hc))
+        xor_lt_two_pow (mem_range.1 (hA ha)) (mem_range.1 (hC hc))
       have h3 := cnt_shift hD hw
       have e : ∀ b : ℕ, a ^^^ b ^^^ c = b ^^^ (a ^^^ c) := fun b => by ac_rfl
       simp only [e]
       exact h3
-    rw [Finset.sum_congr rfl h2, Finset.sum_const, smul_eq_mul]
-  rw [Finset.sum_congr rfl h, Finset.sum_const, smul_eq_mul]
+    rw [sum_congr rfl h2, sum_const, smul_eq_mul]
+  rw [sum_congr rfl h, sum_const, smul_eq_mul]
   ring
 
-theorem N4_V3 {k : ℕ} {A B D : Finset ℕ} (hA : A ⊆ Finset.range (2 ^ k))
-    (hB : B ⊆ Finset.range (2 ^ k)) (hD : D ⊆ Finset.range (2 ^ k)) :
-    N4 A B (Finset.range (2 ^ k)) D = A.card * B.card * D.card := by
+theorem N4_V3 {k : ℕ} {A B D : Finset ℕ} (hA : A ⊆ range (2 ^ k))
+    (hB : B ⊆ range (2 ^ k)) (hD : D ⊆ range (2 ^ k)) :
+    N4 A B (range (2 ^ k)) D = A.card * B.card * D.card := by
   unfold N4
-  have h : ∀ a ∈ A, ∀ b ∈ B, (∑ c ∈ Finset.range (2 ^ k),
+  have h : ∀ a ∈ A, ∀ b ∈ B, (∑ c ∈ range (2 ^ k),
       if a ^^^ b ^^^ c ∈ D then 1 else 0) = D.card := by
     intro a ha b hb
     have hw : a ^^^ b < 2 ^ k :=
-      Nat.xor_lt_two_pow (Finset.mem_range.1 (hA ha)) (Finset.mem_range.1 (hB hb))
+      xor_lt_two_pow (mem_range.1 (hA ha)) (mem_range.1 (hB hb))
     have h3 := cnt_shift hD hw
-    have e : ∀ c : ℕ, a ^^^ b ^^^ c = c ^^^ (a ^^^ b) := fun c => Nat.xor_comm _ _
+    have e : ∀ c : ℕ, a ^^^ b ^^^ c = c ^^^ (a ^^^ b) := fun c => xor_comm _ _
     simp only [e]
     exact h3
-  rw [Finset.sum_congr rfl (fun a ha => Finset.sum_congr rfl (fun b hb => h a ha b hb))]
-  simp only [Finset.sum_const, smul_eq_mul]
+  rw [sum_congr rfl (fun a ha => sum_congr rfl (fun b hb => h a ha b hb))]
+  simp only [sum_const, smul_eq_mul]
   ring
 
-theorem N4_V4 {k : ℕ} {A B C : Finset ℕ} (hA : A ⊆ Finset.range (2 ^ k))
-    (hB : B ⊆ Finset.range (2 ^ k)) (hC : C ⊆ Finset.range (2 ^ k)) :
-    N4 A B C (Finset.range (2 ^ k)) = A.card * B.card * C.card := by
+theorem N4_V4 {k : ℕ} {A B C : Finset ℕ} (hA : A ⊆ range (2 ^ k))
+    (hB : B ⊆ range (2 ^ k)) (hC : C ⊆ range (2 ^ k)) :
+    N4 A B C (range (2 ^ k)) = A.card * B.card * C.card := by
   unfold N4
   have h : ∀ a ∈ A, ∀ b ∈ B, ∀ c ∈ C,
-      (if a ^^^ b ^^^ c ∈ Finset.range (2 ^ k) then 1 else 0) = 1 := by
+      (if a ^^^ b ^^^ c ∈ range (2 ^ k) then 1 else 0) = 1 := by
     intro a ha b hb c hc
     rw [if_pos]
-    exact Finset.mem_range.2 (Nat.xor_lt_two_pow (Nat.xor_lt_two_pow
-      (Finset.mem_range.1 (hA ha)) (Finset.mem_range.1 (hB hb))) (Finset.mem_range.1 (hC hc)))
-  rw [Finset.sum_congr rfl (fun a ha => Finset.sum_congr rfl (fun b hb =>
-    Finset.sum_congr rfl (fun c hc => h a ha b hb c hc)))]
-  simp only [Finset.sum_const, smul_eq_mul, mul_one]
+    exact mem_range.2 (xor_lt_two_pow (xor_lt_two_pow
+      (mem_range.1 (hA ha)) (mem_range.1 (hB hb))) (mem_range.1 (hC hc)))
+  rw [sum_congr rfl (fun a ha => sum_congr rfl (fun b hb =>
+    sum_congr rfl (fun c hc => h a ha b hb c hc)))]
+  simp only [sum_const, smul_eq_mul, mul_one]
   ring
 
 theorem N4_add1 {S V : Finset ℕ} (hS : S ⊆ V) (B C D : Finset ℕ) :
     N4 (V \ S) B C D + N4 S B C D = N4 V B C D := by
   unfold N4
-  exact Finset.sum_sdiff hS
+  exact sum_sdiff hS
 
 theorem N4_add2 {S V : Finset ℕ} (hS : S ⊆ V) (A C D : Finset ℕ) :
     N4 A (V \ S) C D + N4 A S C D = N4 A V C D := by
   unfold N4
-  rw [← Finset.sum_add_distrib]
-  apply Finset.sum_congr rfl
+  rw [← sum_add_distrib]
+  apply sum_congr rfl
   intro a _
-  exact Finset.sum_sdiff hS
+  exact sum_sdiff hS
 
 theorem N4_add3 {S V : Finset ℕ} (hS : S ⊆ V) (A B D : Finset ℕ) :
     N4 A B (V \ S) D + N4 A B S D = N4 A B V D := by
   unfold N4
-  rw [← Finset.sum_add_distrib]
-  apply Finset.sum_congr rfl
+  rw [← sum_add_distrib]
+  apply sum_congr rfl
   intro a _
-  rw [← Finset.sum_add_distrib]
-  apply Finset.sum_congr rfl
+  rw [← sum_add_distrib]
+  apply sum_congr rfl
   intro b _
-  exact Finset.sum_sdiff hS
+  exact sum_sdiff hS
 
 theorem ind_add {S V : Finset ℕ} (hS : S ⊆ V) (x : ℕ) :
     (if x ∈ V \ S then (1 : ℕ) else 0) + (if x ∈ S then 1 else 0) = if x ∈ V then 1 else 0 := by
   by_cases h1 : x ∈ S
   · have h2 : x ∈ V := hS h1
-    have h3 : x ∉ V \ S := fun h => (Finset.mem_sdiff.1 h).2 h1
+    have h3 : x ∉ V \ S := fun h => (mem_sdiff.1 h).2 h1
     rw [if_neg h3, if_pos h1, if_pos h2]
   · by_cases h2 : x ∈ V
-    · have h3 : x ∈ V \ S := Finset.mem_sdiff.2 ⟨h2, h1⟩
+    · have h3 : x ∈ V \ S := mem_sdiff.2 ⟨h2, h1⟩
       rw [if_pos h3, if_neg h1, if_pos h2]
-    · have h3 : x ∉ V \ S := fun h => h2 (Finset.mem_sdiff.1 h).1
+    · have h3 : x ∉ V \ S := fun h => h2 (mem_sdiff.1 h).1
       rw [if_neg h3, if_neg h1, if_neg h2]
 
 theorem N4_add4 {S V : Finset ℕ} (hS : S ⊆ V) (A B C : Finset ℕ) :
     N4 A B C (V \ S) + N4 A B C S = N4 A B C V := by
   unfold N4
-  rw [← Finset.sum_add_distrib]
-  apply Finset.sum_congr rfl
+  rw [← sum_add_distrib]
+  apply sum_congr rfl
   intro a _
-  rw [← Finset.sum_add_distrib]
-  apply Finset.sum_congr rfl
+  rw [← sum_add_distrib]
+  apply sum_congr rfl
   intro b _
-  rw [← Finset.sum_add_distrib]
-  apply Finset.sum_congr rfl
+  rw [← sum_add_distrib]
+  apply sum_congr rfl
   intro c _
   exact ind_add hS _
 
 /-- The energies of a set and of its complement in `{0, ..., 2^k - 1}`. -/
-theorem complement {k : ℕ} {S : Finset ℕ} (hS : S ⊆ Finset.range (2 ^ k)) :
-    E (Finset.range (2 ^ k) \ S)
-        + S.card * (Finset.range (2 ^ k) \ S).card * (Finset.range (2 ^ k) \ S).card
+theorem complement {k : ℕ} {S : Finset ℕ} (hS : S ⊆ range (2 ^ k)) :
+    E (range (2 ^ k) \ S)
+        + S.card * (range (2 ^ k) \ S).card * (range (2 ^ k) \ S).card
         + S.card * S.card * S.card
-      = (Finset.range (2 ^ k) \ S).card * (Finset.range (2 ^ k) \ S).card
-          * (Finset.range (2 ^ k) \ S).card
-        + S.card * S.card * (Finset.range (2 ^ k) \ S).card + E S := by
-  have hS' : Finset.range (2 ^ k) \ S ⊆ Finset.range (2 ^ k) := Finset.sdiff_subset
-  have a1 := N4_add1 hS (Finset.range (2 ^ k) \ S) (Finset.range (2 ^ k) \ S)
-    (Finset.range (2 ^ k) \ S)
+      = (range (2 ^ k) \ S).card * (range (2 ^ k) \ S).card
+          * (range (2 ^ k) \ S).card
+        + S.card * S.card * (range (2 ^ k) \ S).card + E S := by
+  have hS' : range (2 ^ k) \ S ⊆ range (2 ^ k) := sdiff_subset
+  have a1 := N4_add1 hS (range (2 ^ k) \ S) (range (2 ^ k) \ S)
+    (range (2 ^ k) \ S)
   have m1 := N4_V1 hS' hS' hS'
-  have a2 := N4_add2 hS S (Finset.range (2 ^ k) \ S) (Finset.range (2 ^ k) \ S)
+  have a2 := N4_add2 hS S (range (2 ^ k) \ S) (range (2 ^ k) \ S)
   have m2 := N4_V2 hS hS' hS'
-  have a3 := N4_add3 hS S S (Finset.range (2 ^ k) \ S)
+  have a3 := N4_add3 hS S S (range (2 ^ k) \ S)
   have m3 := N4_V3 hS hS hS'
   have a4 := N4_add4 hS S S S
   have m4 := N4_V4 hS hS hS
@@ -958,28 +959,28 @@ theorem E_image_xor (s : ℕ) (A : Finset ℕ) : E (A.image (fun x => x ^^^ s)) 
   unfold E
   have back : ∀ x, x ∈ A.image (fun x => x ^^^ s) → x ^^^ s ∈ A := by
     intro x hx
-    obtain ⟨y, hy, rfl⟩ := Finset.mem_image.1 hx
+    obtain ⟨y, hy, rfl⟩ := mem_image.1 hx
     rw [xor_xor_self']
     exact hy
-  apply Finset.card_nbij' (fun t => (t.1 ^^^ s, t.2.1 ^^^ s, t.2.2.1 ^^^ s, t.2.2.2 ^^^ s))
+  apply card_nbij' (fun t => (t.1 ^^^ s, t.2.1 ^^^ s, t.2.2.1 ^^^ s, t.2.2.2 ^^^ s))
     (fun t => (t.1 ^^^ s, t.2.1 ^^^ s, t.2.2.1 ^^^ s, t.2.2.2 ^^^ s))
   · intro t ht
-    obtain ⟨ha, hb, hc, hd, hz⟩ := mem_Z.1 (Finset.mem_coe.1 ht)
-    exact Finset.mem_coe.2 (mem_Z.2 ⟨back _ ha, back _ hb, back _ hc, back _ hd, xor4c hz⟩)
+    obtain ⟨ha, hb, hc, hd, hz⟩ := mem_Z.1 (mem_coe.1 ht)
+    exact mem_coe.2 (mem_Z.2 ⟨back _ ha, back _ hb, back _ hc, back _ hd, xor4c hz⟩)
   · intro t ht
-    obtain ⟨ha, hb, hc, hd, hz⟩ := mem_Z.1 (Finset.mem_coe.1 ht)
-    exact Finset.mem_coe.2 (mem_Z.2 ⟨Finset.mem_image_of_mem _ ha, Finset.mem_image_of_mem _ hb,
-      Finset.mem_image_of_mem _ hc, Finset.mem_image_of_mem _ hd, xor4c hz⟩)
+    obtain ⟨ha, hb, hc, hd, hz⟩ := mem_Z.1 (mem_coe.1 ht)
+    exact mem_coe.2 (mem_Z.2 ⟨mem_image_of_mem _ ha, mem_image_of_mem _ hb,
+      mem_image_of_mem _ hc, mem_image_of_mem _ hd, xor4c hz⟩)
   · rintro ⟨a, b, c, d⟩ _
     simp only [xor_xor_self']
   · rintro ⟨a, b, c, d⟩ _
     simp only [xor_xor_self']
 
 theorem xor_mask {k x : ℕ} (hx : x < 2 ^ k) : x ^^^ (2 ^ k - 1) = 2 ^ k - 1 - x := by
-  apply Nat.eq_of_testBit_eq
+  apply eq_of_testBit_eq
   intro j
   have e : 2 ^ k - 1 - x = 2 ^ k - (x + 1) := by omega
-  rw [Nat.testBit_xor, Nat.testBit_two_pow_sub_one, e, Nat.testBit_two_pow_sub_succ hx]
+  rw [testBit_xor, testBit_two_pow_sub_one, e, testBit_two_pow_sub_succ hx]
   by_cases hj : j < k
   · simp [hj]
   · have hxj : x.testBit j = false :=
@@ -987,37 +988,37 @@ theorem xor_mask {k x : ℕ} (hx : x < 2 ^ k) : x ^^^ (2 ^ k - 1) = 2 ^ k - 1 - 
     simp [hj, hxj]
 
 theorem image_Ico {k p : ℕ} (hp : p ≤ 2 ^ k) :
-    (Finset.Ico p (2 ^ k)).image (fun x => x ^^^ (2 ^ k - 1)) = Finset.range (2 ^ k - p) := by
+    (Finset.Ico p (2 ^ k)).image (fun x => x ^^^ (2 ^ k - 1)) = range (2 ^ k - p) := by
   ext y
-  rw [Finset.mem_image, Finset.mem_range]
+  rw [mem_image, mem_range]
   constructor
   · rintro ⟨x, hx, rfl⟩
-    have hx' := Finset.mem_Ico.1 hx
+    have hx' := mem_Ico.1 hx
     rw [xor_mask hx'.2]
     omega
   · intro hy
-    refine ⟨2 ^ k - 1 - y, Finset.mem_Ico.2 ⟨by omega, by omega⟩, ?_⟩
+    refine ⟨2 ^ k - 1 - y, mem_Ico.2 ⟨by omega, by omega⟩, ?_⟩
     rw [xor_mask (by omega)]
     omega
 
 theorem complement_range {k p : ℕ} (hp : p ≤ 2 ^ k) :
-    E (Finset.range (2 ^ k - p)) + p * (2 ^ k - p) * (2 ^ k - p) + p * p * p
-      = (2 ^ k - p) * (2 ^ k - p) * (2 ^ k - p) + p * p * (2 ^ k - p) + E (Finset.range p) := by
-  have hS : Finset.range p ⊆ Finset.range (2 ^ k) := Finset.range_mono hp
+    E (range (2 ^ k - p)) + p * (2 ^ k - p) * (2 ^ k - p) + p * p * p
+      = (2 ^ k - p) * (2 ^ k - p) * (2 ^ k - p) + p * p * (2 ^ k - p) + E (range p) := by
+  have hS : range p ⊆ range (2 ^ k) := range_mono hp
   have hc := complement hS
-  have hsd : Finset.range (2 ^ k) \ Finset.range p = Finset.Ico p (2 ^ k) := by
+  have hsd : range (2 ^ k) \ range p = Finset.Ico p (2 ^ k) := by
     ext x
-    rw [Finset.mem_sdiff, Finset.mem_range, Finset.mem_range, Finset.mem_Ico]
+    rw [mem_sdiff, mem_range, mem_range, mem_Ico]
     constructor
     · rintro ⟨h1, h2⟩
       exact ⟨by omega, h1⟩
     · rintro ⟨h1, h2⟩
       exact ⟨h2, by omega⟩
-  have hcard : (Finset.range (2 ^ k) \ Finset.range p).card = 2 ^ k - p := by
-    rw [hsd, Nat.card_Ico]
-  have hE : E (Finset.range (2 ^ k) \ Finset.range p) = E (Finset.range (2 ^ k - p)) := by
+  have hcard : (range (2 ^ k) \ range p).card = 2 ^ k - p := by
+    rw [hsd, card_Ico]
+  have hE : E (range (2 ^ k) \ range p) = E (range (2 ^ k - p)) := by
     rw [hsd, ← image_Ico hp, E_image_xor]
-  rw [hE, hcard, Finset.card_range] at hc
+  rw [hE, hcard, card_range] at hc
   exact hc
 
 /-! ### The formula -/
@@ -1026,7 +1027,7 @@ theorem choose2 (n : ℕ) : (2 : ℤ) * (n.choose 2 : ℤ) = (n : ℤ) * ((n : �
   induction n with
   | zero => simp
   | succ n ih =>
-    rw [Nat.choose_succ_succ', Nat.choose_one_right]
+    rw [choose_succ_succ', choose_one_right]
     push_cast
     linear_combination ih
 
@@ -1035,41 +1036,41 @@ theorem choose3 (n : ℕ) :
   induction n with
   | zero => simp
   | succ n ih =>
-    rw [Nat.choose_succ_succ']
+    rw [choose_succ_succ']
     push_cast
     linear_combination 3 * choose2 n + ih
 
 theorem quads_diff {k p : ℕ} (hp : p ≤ 2 ^ k) :
-    24 * ((quads (Finset.range p) : ℤ) - (quads (Finset.range (2 ^ k - p)) : ℤ))
+    24 * ((quads (range p) : ℤ) - (quads (range (2 ^ k - p)) : ℤ))
       = ((p : ℤ) - ((2 ^ k - p : ℕ) : ℤ)) *
         ((p : ℤ) ^ 2 + ((2 ^ k - p : ℕ) : ℤ) ^ 2 - 3 * (p : ℤ) - 3 * ((2 ^ k - p : ℕ) : ℤ) + 2) := by
   have hc := complement_range hp
-  have bp := bridge (Finset.range p)
-  have bq := bridge (Finset.range (2 ^ k - p))
-  rw [Finset.card_range] at bp bq
+  have bp := bridge (range p)
+  have bq := bridge (range (2 ^ k - p))
+  rw [card_range] at bp bq
   generalize 2 ^ k - p = q at hc bq ⊢
-  have hc' : (E (Finset.range q) : ℤ) + (p : ℤ) * q * q + (p : ℤ) * p * p
-      = (q : ℤ) * q * q + (p : ℤ) * p * q + (E (Finset.range p) : ℤ) := by
+  have hc' : (E (range q) : ℤ) + (p : ℤ) * q * q + (p : ℤ) * p * p
+      = (q : ℤ) * q * q + (p : ℤ) * p * q + (E (range p) : ℤ) := by
     exact_mod_cast hc
-  have bp' : (E (Finset.range p) : ℤ) + 2 * (p : ℤ)
-      = 24 * (quads (Finset.range p) : ℤ) + 3 * ((p : ℤ) * p) := by
+  have bp' : (E (range p) : ℤ) + 2 * (p : ℤ)
+      = 24 * (quads (range p) : ℤ) + 3 * ((p : ℤ) * p) := by
     exact_mod_cast bp
-  have bq' : (E (Finset.range q) : ℤ) + 2 * (q : ℤ)
-      = 24 * (quads (Finset.range q) : ℤ) + 3 * ((q : ℤ) * q) := by
+  have bq' : (E (range q) : ℤ) + 2 * (q : ℤ)
+      = 24 * (quads (range q) : ℤ) + 3 * ((q : ℤ) * q) := by
     exact_mod_cast bq
   linear_combination bq' - bp' - hc'
 
-theorem quads_range_eq : ∀ k p : ℕ, p ≤ 2 ^ k → (quads (Finset.range p) : ℤ) = Fk k p := by
+theorem quads_range_eq : ∀ k p : ℕ, p ≤ 2 ^ k → (quads (range p) : ℤ) = Fk k p := by
   intro k
   induction k with
   | zero =>
     intro p hp
     have hp1 : p ≤ 1 := by simpa using hp
     interval_cases p
-    · have h0 : quads (Finset.range 0) = 0 := by decide
+    · have h0 : quads (range 0) = 0 := by decide
       rw [h0]
       rfl
-    · have h1 : quads (Finset.range 1) = 0 := by decide
+    · have h1 : quads (range 1) = 0 := by decide
       rw [h1]
       rfl
   | succ k ih =>
@@ -1089,11 +1090,11 @@ theorem quads_range_eq : ∀ k p : ℕ, p ≤ 2 ^ k → (quads (Finset.range p) 
       generalize 2 ^ (k + 1) - p = q at hd c2q c3q ⊢
       have h2 : 2 * (3 * (p.choose 3 : ℤ) - (q : ℤ) * (p.choose 2 : ℤ)
           + (p : ℤ) * (q.choose 2 : ℤ) - 3 * (q.choose 3 : ℤ))
-          = 2 * (12 * ((quads (Finset.range p) : ℤ) - (quads (Finset.range q) : ℤ))) := by
+          = 2 * (12 * ((quads (range p) : ℤ) - (quads (range q) : ℤ))) := by
         linear_combination c3p - (q : ℤ) * c2p + (p : ℤ) * c2q - c3q - hd
       have hnum : 3 * (p.choose 3 : ℤ) - (q : ℤ) * (p.choose 2 : ℤ)
           + (p : ℤ) * (q.choose 2 : ℤ) - 3 * (q.choose 3 : ℤ)
-          = 12 * ((quads (Finset.range p) : ℤ) - (quads (Finset.range q) : ℤ)) := by
+          = 12 * ((quads (range p) : ℤ) - (quads (range q) : ℤ)) := by
         linarith
       rw [hnum, Int.mul_ediv_cancel_left _ (by norm_num : (12 : ℤ) ≠ 0)]
       ring
@@ -1102,7 +1103,7 @@ end QuadsProof
 
 theorem OMA.solution : type_of% @OMA.S_arxiv_2310_09695.main := by
   intro n ℓ _
-  have hF : (OMA.S_arxiv_2310_09695.quads (Finset.range ℓ) : ℤ) = OMA.S_arxiv_2310_09695.F ℓ := by
+  have hF : (OMA.S_arxiv_2310_09695.quads (range ℓ) : ℤ) = OMA.S_arxiv_2310_09695.F ℓ := by
     unfold OMA.S_arxiv_2310_09695.F
     exact QuadsProof.quads_range_eq ℓ ℓ (Nat.lt_two_pow_self).le
   refine ⟨?_, hF⟩
@@ -1110,9 +1111,9 @@ theorem OMA.solution : type_of% @OMA.S_arxiv_2310_09695.main := by
   rw [← hF]
   have h1 := QuadsProof.E_le_range _ A rfl
   have b1 := QuadsProof.bridge A
-  have b2 := QuadsProof.bridge (Finset.range A.card)
-  rw [Finset.card_range] at b2
+  have b2 := QuadsProof.bridge (range A.card)
+  rw [card_range] at b2
   rw [hcard] at h1 b1 b2
-  have h3 : OMA.S_arxiv_2310_09695.quads A ≤ OMA.S_arxiv_2310_09695.quads (Finset.range ℓ) := by
+  have h3 : OMA.S_arxiv_2310_09695.quads A ≤ OMA.S_arxiv_2310_09695.quads (range ℓ) := by
     omega
   exact_mod_cast h3

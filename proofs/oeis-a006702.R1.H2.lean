@@ -1,5 +1,7 @@
 import OMAReductions.R_oeis_a006702_R1
 import Mathlib
+-- oeis-a006702.R1.H2: shorter proof (unused auxiliary lemmas removed)
+-- Credit: @yongukpark
 
 /-!
 # oeis-a006702.R1.H2: the period-matrix trace is twice the least Pell solution
@@ -101,9 +103,6 @@ private lemma Q_zero (n : ℕ) : Q n 0 = 1 := rfl
 
 private lemma P_succ (n k : ℕ) :
     P n (k + 1) = cfCoeff (Real.sqrt n) k * Q n k - P n k := rfl
-
-private lemma Q_succ (n k : ℕ) :
-    Q n (k + 1) = ((n : ℤ) - (P n (k + 1)) ^ 2) / Q n k := rfl
 
 private lemma sqrt_gt_one {n : ℕ} (hn : ¬ IsSquare n) : (1 : ℝ) < Real.sqrt n := by
   have h2 : (2 : ℝ) ≤ (n : ℝ) := by exact_mod_cast two_le_of_not_isSquare hn
@@ -1120,59 +1119,6 @@ private lemma convMat_add (x : ℝ) (k r : ℕ) :
   | succ r ih =>
     rw [← Nat.add_assoc, convMat, ih, stepProd, Matrix.mul_assoc]
 
-private lemma det_stepProd (x : ℝ) (k r : ℕ) :
-    (stepProd x k r).det = (-1) ^ r := by
-  induction r with
-  | zero => simp [stepProd]
-  | succ r ih =>
-    rw [stepProd, Matrix.det_mul, ih, det_stepMat, pow_succ]
-
-private lemma stepProd_congr {x : ℝ} {k₁ k₂ r : ℕ}
-    (h : ∀ i : ℕ, i < r → cfCoeff x (k₁ + i + 1) = cfCoeff x (k₂ + i + 1)) :
-    stepProd x k₁ r = stepProd x k₂ r := by
-  induction r with
-  | zero => rfl
-  | succ r ih =>
-    rw [stepProd, stepProd, ih (fun i hi => h i (by omega)), h r (Nat.lt_succ_self r)]
-
-private lemma stepProd_succ_left (x : ℝ) (k r : ℕ) :
-    stepProd x k (r + 1) = stepMat (cfCoeff x (k + 1)) * stepProd x (k + 1) r := by
-  induction r with
-  | zero => simp [stepProd]
-  | succ r ih =>
-    rw [stepProd, ih, stepProd, Matrix.mul_assoc]
-    congr 2
-    ring_nf
-
-/-- 2×2 Cayley-Hamilton theorem over `ℤ`. -/
-private lemma cayley_hamilton_two (T : Matrix (Fin 2) (Fin 2) ℤ) :
-    T * T = (T.trace) • T - (T.det) • (1 : Matrix (Fin 2) (Fin 2) ℤ) := by
-  ext i j
-  simp only [Matrix.sub_apply, Matrix.smul_apply, smul_eq_mul, Matrix.mul_apply,
-    Matrix.trace, Matrix.diag_apply, Matrix.det_fin_two, Fin.sum_univ_two, Matrix.one_apply]
-  fin_cases i <;> fin_cases j <;> simp <;> ring
-
-/-- Cyclic invariance of trace of `stepProd` under periodic partial quotients. -/
-private lemma trace_stepProd_shift (x : ℝ) (m : ℕ) (hm : 0 < m)
-    (hper : ∀ j : ℕ, 1 ≤ j → cfCoeff x (j + m) = cfCoeff x j) (k : ℕ) :
-    (stepProd x k m).trace = (stepProd x 0 m).trace := by
-  induction k with
-  | zero => rfl
-  | succ k ih =>
-    rw [← ih]
-    cases m with
-    | zero => omega
-    | succ m' =>
-      have h1 : stepProd x k (m' + 1) = stepMat (cfCoeff x (k + 1)) * stepProd x (k + 1) m' :=
-        stepProd_succ_left x k m'
-      have h2 : stepProd x (k + 1) (m' + 1) = stepProd x (k + 1) m' * stepMat (cfCoeff x (k + 1)) := by
-        rw [stepProd]
-        congr 2
-        have heq : k + 1 + m' + 1 = (k + 1) + (m' + 1) := by omega
-        rw [heq]
-        exact hper (k + 1) (by omega)
-      rw [h1, h2, Matrix.trace_mul_comm]
-
 /-- Trace of the fundamental period transfer matrix `stepProd (√n) 0 m` equals `2 * a n`. -/
 private lemma trace_stepProd_zero {n : ℕ} (hn : ¬ IsSquare n) :
     (stepProd (Real.sqrt n) 0 (cfPeriod n)).trace = 2 * (a n : ℤ) := by
@@ -1236,64 +1182,6 @@ private lemma trace_stepProd_zero {n : ℕ} (hn : ¬ IsSquare n) :
   rw [← hm1, hPm, hQm, one_mul] at hrel
   rw [htr, h10, h01, h11, a_eq_convNum_period hn]
   linarith
-
-theorem main_proof :
-    ∀ n : ℕ, ¬ IsSquare n →
-      let m := cfPeriod n
-      (∀ k : ℕ, (convDen (Real.sqrt n) (k + 2 * m) : ℚ) =
-          2 * (a n : ℚ) * convDen (Real.sqrt n) (k + m) - (-1) ^ m * convDen (Real.sqrt n) k) ∧
-      (∀ k : ℕ, (convNum (Real.sqrt n) (k + 2 * m) : ℚ) =
-          2 * (a n : ℚ) * convNum (Real.sqrt n) (k + m) - (-1) ^ m * convNum (Real.sqrt n) k) := by
-  intro n hn
-  dsimp only
-  set S := {m : ℕ | 0 < m ∧ ∀ k : ℕ, 1 ≤ k →
-    cfCoeff (Real.sqrt n) (k + m) = cfCoeff (Real.sqrt n) k}
-  have hSne : S.Nonempty := exists_period hn
-  have hm_eq : cfPeriod n = sInf S := by unfold cfPeriod; rw [if_neg hn]
-  set m := cfPeriod n
-  have hm_mem : m ∈ S := hm_eq ▸ Nat.sInf_mem hSne
-  have hm_pos : 0 < m := hm_mem.1
-  have hper := hm_mem.2
-  have hmat_rec : ∀ k : ℕ,
-      convMat (Real.sqrt n) (k + 2 * m) =
-        (2 * (a n : ℤ)) • convMat (Real.sqrt n) (k + m) -
-        ((-1 : ℤ) ^ m) • convMat (Real.sqrt n) k := by
-    intro k
-    set T := stepProd (Real.sqrt n) k m
-    have hTk : stepProd (Real.sqrt n) (k + m) m = T := by
-      apply stepProd_congr
-      intro i _
-      have heq : k + m + i + 1 = (k + i + 1) + m := by omega
-      rw [heq]
-      exact hper (k + i + 1) (by omega)
-    have hM1 : convMat (Real.sqrt n) (k + m) = convMat (Real.sqrt n) k * T :=
-      convMat_add (Real.sqrt n) k m
-    have hM2 : convMat (Real.sqrt n) (k + 2 * m) = convMat (Real.sqrt n) k * (T * T) := by
-      have h2m : k + 2 * m = (k + m) + m := by omega
-      rw [h2m, convMat_add, hTk, hM1, Matrix.mul_assoc]
-    have hCH := cayley_hamilton_two T
-    have htr : T.trace = 2 * (a n : ℤ) := by
-      rw [trace_stepProd_shift (Real.sqrt n) m hm_pos hper k, trace_stepProd_zero hn]
-    have hdet : T.det = (-1) ^ m := det_stepProd (Real.sqrt n) k m
-    rw [htr, hdet] at hCH
-    rw [hM2, hCH, Matrix.mul_sub, Matrix.mul_smul, Matrix.mul_smul, Matrix.mul_one, ← hM1]
-  constructor
-  · intro k
-    have hZ : convDen (Real.sqrt n) (k + 2 * m) =
-        2 * (a n : ℤ) * convDen (Real.sqrt n) (k + m) -
-        (-1 : ℤ) ^ m * convDen (Real.sqrt n) k := by
-      have h := congrArg (fun M : Matrix (Fin 2) (Fin 2) ℤ => M 1 0) (hmat_rec k)
-      simp only [Matrix.sub_apply, Matrix.smul_apply, smul_eq_mul, convMat_10] at h
-      exact h
-    exact_mod_cast hZ
-  · intro k
-    have hZ : convNum (Real.sqrt n) (k + 2 * m) =
-        2 * (a n : ℤ) * convNum (Real.sqrt n) (k + m) -
-        (-1 : ℤ) ^ m * convNum (Real.sqrt n) k := by
-      have h := congrArg (fun M : Matrix (Fin 2) (Fin 2) ℤ => M 0 0) (hmat_rec k)
-      simp only [Matrix.sub_apply, Matrix.smul_apply, smul_eq_mul, convMat_00] at h
-      exact h
-    exact_mod_cast hZ
 
 /-- The trace of the period transfer matrix, written with convergents. -/
 private lemma trace_eq_conv {n : ℕ} (hn : ¬ IsSquare n) :

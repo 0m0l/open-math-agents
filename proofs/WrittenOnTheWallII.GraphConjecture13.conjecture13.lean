@@ -2,6 +2,9 @@ import FormalConjectures.WrittenOnTheWallII.GraphConjecture13
 
 /-! Shorter proof of `WrittenOnTheWallII.GraphConjecture13.conjecture13`. -/
 
+-- Preuve originale : @Deldor14 (#186). Raccourcissements précédents : @joshuadc11, @MMexicann et @jacklarmer.
+-- Cette révision utilise le lemme de bibliothèque extrait pour les voisins indépendants.
+
 open SimpleGraph Finset
 
 theorem OMA.solution : type_of% @WrittenOnTheWallII.GraphConjecture13.conjecture13 := by
@@ -37,20 +40,14 @@ theorem OMA.solution : type_of% @WrittenOnTheWallII.GraphConjecture13.conjecture
     · have := gap v hv; omega
     · obtain ⟨i, hi, rfl⟩ := mem_image.mp hv; obtain ⟨j, hj, rfl⟩ := mem_image.mp hw
       rw [pos _ hi, pos _ hj] at he; rw [he]
-  obtain ⟨N, hN⟩ := (G.induce (G.neighborSet x)).exists_isNIndepSet_indepNum
-  let M : Finset V := N.map (Function.Embedding.subtype _)
-  have hM : M.card = G.indepNeighborsCard x := by simpa [M, indepNeighborsCard] using hN.card_eq
-  have ad {v} (hv : v ∈ M) : G.Adj x v := by obtain ⟨y, -, rfl⟩ := mem_map.mp hv; exact y.prop
-  have ix : G.IsIndepSet M := fun v hv w hw hne he => by
-    obtain ⟨u, hu, rfl⟩ := mem_map.mp hv; obtain ⟨z, hz, rfl⟩ := mem_map.mp hw
-    exact hN.isIndepSet hu hz (fun h => hne (congrArg Subtype.val h)) he
+  obtain ⟨M, ad, ix, hM⟩ := G.exists_indepSet_finset_neighbors x
   have dj : Disjoint C M := disjoint_left.mpr fun v hv hm => by
-    have he := ad hm; have := he.diff_dist_adj (u := a)
+    have he := ad _ hm; have := he.diff_dist_adj (u := a)
     rcases cg v hv with rfl | h | h
     · exact he.ne rfl
     all_goals omega
   have bd {v w} (hv : v ∈ M) (hw : w ∈ C) (he : G.Adj v w) : G.dist a w % 2 = r % 2 := by
-    have := (ad hv).diff_dist_adj (u := a); have := he.diff_dist_adj (u := a)
+    have := (ad _ hv).diff_dist_adj (u := a); have := he.diff_dist_adj (u := a)
     rcases cg w hw with rfl | h | h <;> omega
   let col (v : V) : Fin 2 := if v ∈ M then 1 else if G.dist a v % 2 = r % 2 then 0 else 1
   have bp : (G.induce (↑(C ∪ M) : Set V)).IsBipartite :=

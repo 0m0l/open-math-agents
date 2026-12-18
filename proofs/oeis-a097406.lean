@@ -33,8 +33,7 @@ lemma of_order (n p : ℕ) (hn : 1 ≤ n) (hp : p.Prime) (ho : orderOf (2 : ZMod
     have h1 : (2 : ZMod p) ^ n = 1 := by rw [← ho]; exact pow_orderOf_eq_one _
     rw [h0, zero_pow (by omega)] at h1
     exact zero_ne_one h1
-  have hdvd : n ∣ p - 1 := ho ▸ ZMod.orderOf_dvd_card_sub_one h2
-  obtain ⟨k, hk⟩ := hdvd
+  obtain ⟨k, hk⟩ : n ∣ p - 1 := ho ▸ ZMod.orderOf_dvd_card_sub_one h2
   exact ⟨k, by have := hp.pos; rw [mul_comm] at hk; omega⟩
 
 end OMA.A097406
@@ -45,27 +44,19 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a097406.main := by
   · -- primitive prime factors
     rintro n p hn ⟨hp, hdvd, hprim⟩ -
     apply of_order n p hn hp
-    have h1 : (2 : ZMod p) ^ n = 1 := (dvd_iff p n).mp hdvd
-    have hon := orderOf_dvd_of_pow_eq_one h1
+    have hon := orderOf_dvd_of_pow_eq_one ((dvd_iff p n).mp hdvd)
     have hopos : 0 < orderOf (2 : ZMod p) :=
       Nat.pos_of_dvd_of_pos hon (by omega)
     have hle := Nat.le_of_dvd (by omega) hon
     by_contra hne
-    have hlt := lt_of_le_of_ne hle hne
-    exact hprim _ hopos hlt ((dvd_iff p _).mpr (pow_orderOf_eq_one _))
+    exact hprim _ hopos (lt_of_le_of_ne hle hne) ((dvd_iff p _).mpr (pow_orderOf_eq_one _))
   · -- prime exponents
     intro n p hn hp hdvd
     apply of_order n p hn.one_lt.le hp
-    have h1 : (2 : ZMod p) ^ n = 1 := (dvd_iff p n).mp hdvd
-    have hon := orderOf_dvd_of_pow_eq_one h1
+    have hon := orderOf_dvd_of_pow_eq_one ((dvd_iff p n).mp hdvd)
     rcases (Nat.dvd_prime hn).mp hon with h | h
     · -- order `1` would give `p ∣ 1`
-      exfalso
-      have h' : (2 : ZMod p) ^ 1 = 1 := by
-        have hpow := pow_orderOf_eq_one (2 : ZMod p)
-        rwa [h] at hpow
-      have hp1 : p ∣ 2 ^ 1 - 1 := (dvd_iff p 1).mpr h'
-      have := Nat.le_of_dvd (by norm_num) hp1
+      have := Nat.le_of_dvd (by norm_num) ((dvd_iff p 1).2 (by simpa [h] using pow_orderOf_eq_one (2 : ZMod p)))
       have := hp.two_le
       omega
     · exact h

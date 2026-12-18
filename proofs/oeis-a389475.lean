@@ -5,13 +5,14 @@ import Mathlib.Algebra.Polynomial.Coeff
 import Mathlib.Algebra.CharP.Basic
 import Mathlib.RingTheory.Frobenius
 import Mathlib.Tactic
+open Finset Int Polynomial
 
 namespace OMA.P_oeis_a389475
 
 open OMA.S_oeis_a389475
 
 private def convZ (f g : ℕ → ℤ) (n : ℕ) : ℤ :=
-  ∑ i ∈ Finset.range (n + 1), f i * g (n - i)
+  ∑ i ∈ range (n + 1), f i * g (n - i)
 
 private lemma conv_cast (f g : ℕ → ℤ) (n : ℕ) :
     conv (fun k => (f k : ℚ)) (fun k => (g k : ℚ)) n = (convZ f g n : ℚ) := by
@@ -19,7 +20,7 @@ private lemma conv_cast (f g : ℕ → ℤ) (n : ℕ) :
   push_cast
   rfl
 
-/-- Unfolding `a389475 (n + 2)` without `Finset.attach`. -/
+/-- Unfolding `a389475 (n + 2)` without `attach`. -/
 private lemma a389475_succ_succ (n : ℕ) :
     a389475 (n + 2) =
       ((if (n + 3) % 2 = 0 then (3 : ℚ) ^ ((n + 3) / 2) * a389475 ((n + 3) / 2) else 0) -
@@ -29,7 +30,7 @@ private lemma a389475_succ_succ (n : ℕ) :
   rw [a389475]
   have h1 : (∑ i ∈ (Finset.Icc 2 (n + 1)).attach, a389475 i.1 * a389475 (n + 3 - i.1)) =
       ∑ i ∈ Finset.Icc 2 (n + 1), a389475 i * a389475 (n + 3 - i) :=
-    Finset.sum_attach (Finset.Icc 2 (n + 1)) (fun i => a389475 i * a389475 (n + 3 - i))
+    sum_attach (Finset.Icc 2 (n + 1)) (fun i => a389475 i * a389475 (n + 3 - i))
   have h2 : (∑ i ∈ (Finset.Icc 1 (n + 1)).attach,
         ∑ j ∈ (Finset.Icc 1 (n + 2 - i.1)).attach,
           a389475 i.1 * a389475 j.1 * a389475 (n + 3 - i.1 - j.1)) =
@@ -37,11 +38,11 @@ private lemma a389475_succ_succ (n : ℕ) :
         a389475 i * a389475 j * a389475 (n + 3 - i - j) := by
     trans (∑ i ∈ (Finset.Icc 1 (n + 1)).attach,
         ∑ j ∈ Finset.Icc 1 (n + 2 - i.1), a389475 i.1 * a389475 j * a389475 (n + 3 - i.1 - j))
-    · apply Finset.sum_congr rfl
+    · apply sum_congr rfl
       intro i _
-      exact Finset.sum_attach (Finset.Icc 1 (n + 2 - i.1))
+      exact sum_attach (Finset.Icc 1 (n + 2 - i.1))
         (fun j => a389475 i.1 * a389475 j * a389475 (n + 3 - i.1 - j))
-    · exact Finset.sum_attach (Finset.Icc 1 (n + 1))
+    · exact sum_attach (Finset.Icc 1 (n + 1))
         (fun i => ∑ j ∈ Finset.Icc 1 (n + 2 - i), a389475 i * a389475 j * a389475 (n + 3 - i - j))
   rw [h1, h2]
 
@@ -55,10 +56,10 @@ private lemma conv_a389475_sq (n : ℕ) :
       insert 0 (insert 1 (insert (n + 2) (insert (n + 3) (Finset.Icc 2 (n + 1))))) := by
     ext i; simp only [Finset.mem_range, Finset.mem_insert, Finset.mem_Icc]; omega
   rw [hsplit]
-  rw [Finset.sum_insert (by simp only [Finset.mem_insert, Finset.mem_Icc]; omega),
-      Finset.sum_insert (by simp only [Finset.mem_insert, Finset.mem_Icc]; omega),
-      Finset.sum_insert (by simp only [Finset.mem_insert, Finset.mem_Icc]; omega),
-      Finset.sum_insert (by simp only [Finset.mem_Icc]; omega)]
+  rw [sum_insert (by simp only [mem_insert, mem_Icc]; omega),
+      sum_insert (by simp only [mem_insert, mem_Icc]; omega),
+      sum_insert (by simp only [mem_insert, mem_Icc]; omega),
+      sum_insert (by simp only [mem_Icc]; omega)]
   have hs1 : n + 3 - 1 = n + 2 := by omega
   have hs2 : n + 3 - (n + 2) = 1 := by omega
   have hs3 : n + 3 - (n + 3) = 0 := by omega
@@ -74,43 +75,43 @@ private lemma conv_a389475_cube (n : ℕ) :
   -- Rewrite ∑_{k=0}^{n+3} (∑_{i=0}^k a_i a_{k-i}) a_{n+3-k}
   -- by reindexing (i, j) = (i, k - i), so k = i + j
   have hsum_range : ∀ m : ℕ,
-      ∑ k ∈ Finset.range (m + 1), (∑ i ∈ Finset.range (k + 1), a389475 i * a389475 (k - i)) * a389475 (m - k) =
-      ∑ i ∈ Finset.range (m + 1), ∑ j ∈ Finset.range (m + 1 - i), a389475 i * a389475 j * a389475 (m - i - j) := by
+      ∑ k ∈ range (m + 1), (∑ i ∈ range (k + 1), a389475 i * a389475 (k - i)) * a389475 (m - k) =
+      ∑ i ∈ range (m + 1), ∑ j ∈ range (m + 1 - i), a389475 i * a389475 j * a389475 (m - i - j) := by
     intro m
-    simp_rw [Finset.sum_mul]
-    rw [Finset.sum_sigma', Finset.sum_sigma']
-    apply Finset.sum_bij (fun p _ => ⟨p.2, p.1 - p.2⟩)
+    simp_rw [sum_mul]
+    rw [sum_sigma', sum_sigma']
+    apply sum_bij (fun p _ => ⟨p.2, p.1 - p.2⟩)
     · intro p hp
-      simp only [Finset.mem_sigma, Finset.mem_range] at hp ⊢; omega
+      simp only [mem_sigma, mem_range] at hp ⊢; omega
     · intro p1 hp1 p2 hp2 hEq
-      simp only [Finset.mem_sigma, Finset.mem_range] at hp1 hp2
+      simp only [mem_sigma, mem_range] at hp1 hp2
       have h1 : p1.2 = p2.2 := congrArg Sigma.fst hEq
       have h2 : p1.1 - p1.2 = p2.1 - p2.2 := by
         have := congrArg Sigma.snd hEq; simpa using this
       exact Sigma.ext (by omega) (heq_of_eq h1)
     · intro q hq
-      simp only [Finset.mem_sigma, Finset.mem_range] at hq
+      simp only [mem_sigma, mem_range] at hq
       refine ⟨⟨q.1 + q.2, q.1⟩, ?_, ?_⟩
-      · simp only [Finset.mem_sigma, Finset.mem_range]; omega
+      · simp only [mem_sigma, mem_range]; omega
       · exact Sigma.ext rfl (heq_of_eq (by dsimp; omega))
     · intro p hp
-      simp only [Finset.mem_sigma, Finset.mem_range] at hp
+      simp only [mem_sigma, mem_range] at hp
       have hsub : m - p.1 = m - p.2 - (p.1 - p.2) := by omega
       rw [hsub]
   rw [hsum_range (n + 3)]
   -- Drop zero terms where i = 0, i ≥ n + 2, j = 0, or j = n + 3 - i
-  have hdrop_i : ∑ i ∈ Finset.range (n + 4),
-        ∑ j ∈ Finset.range (n + 4 - i), a389475 i * a389475 j * a389475 (n + 3 - i - j) =
+  have hdrop_i : ∑ i ∈ range (n + 4),
+        ∑ j ∈ range (n + 4 - i), a389475 i * a389475 j * a389475 (n + 3 - i - j) =
       ∑ i ∈ Finset.Icc 1 (n + 1),
-        ∑ j ∈ Finset.range (n + 4 - i), a389475 i * a389475 j * a389475 (n + 3 - i - j) := by
+        ∑ j ∈ range (n + 4 - i), a389475 i * a389475 j * a389475 (n + 3 - i - j) := by
     symm
-    apply Finset.sum_subset (fun i hi => by
-      simp only [Finset.mem_Icc, Finset.mem_range] at hi ⊢; omega)
+    apply sum_subset (fun i hi => by
+      simp only [mem_Icc, mem_range] at hi ⊢; omega)
     intro i hi hnot
-    simp only [Finset.mem_range, Finset.mem_Icc] at hi hnot
-    apply Finset.sum_eq_zero
+    simp only [mem_range, mem_Icc] at hi hnot
+    apply sum_eq_zero
     intro j hj
-    rw [Finset.mem_range] at hj
+    rw [mem_range] at hj
     have hcases : i = 0 ∨ i = n + 2 ∨ i = n + 3 := by omega
     rcases hcases with rfl | rfl | rfl
     · simp [h0]
@@ -121,14 +122,14 @@ private lemma conv_a389475_cube (n : ℕ) :
     · have hj0 : j = 0 := by omega
       subst hj0; simp [h0]
   rw [hdrop_i]
-  apply Finset.sum_congr rfl
+  apply sum_congr rfl
   intro i hi
-  rw [Finset.mem_Icc] at hi
+  rw [mem_Icc] at hi
   symm
-  apply Finset.sum_subset (fun j hj => by
-    simp only [Finset.mem_Icc, Finset.mem_range] at hj ⊢; omega)
+  apply sum_subset (fun j hj => by
+    simp only [mem_Icc, mem_range] at hj ⊢; omega)
   intro j hj hnot
-  simp only [Finset.mem_range, Finset.mem_Icc] at hj hnot
+  simp only [mem_range, mem_Icc] at hj hnot
   have hcases : j = 0 ∨ j = n + 3 - i := by omega
   rcases hcases with rfl | rfl
   · simp [h0]
@@ -142,9 +143,9 @@ private lemma func_eq (m : ℕ) :
   | 0 =>
     simp [conv, a389475]
   | 1 =>
-    simp [conv, Finset.sum_range_succ, a389475]
+    simp [conv, sum_range_succ, a389475]
   | 2 =>
-    simp [conv, Finset.sum_range_succ, a389475]
+    simp [conv, sum_range_succ, a389475]
     norm_num
   | n + 3 =>
     rw [if_neg (by omega : n + 3 ≠ 2), zero_add, conv_a389475_sq n, conv_a389475_cube n, a389475_succ_succ n]
@@ -180,14 +181,14 @@ private lemma a389475_is_int : ∀ n : ℕ, ∃ z : ℤ, a389475 n = (z : ℚ) :
           · rfl
         have h2 : (∑ i ∈ Finset.Icc 2 (n + 1), a389475 i * a389475 (n + 3 - i)) =
             ∑ i ∈ Finset.Icc 2 (n + 1), (z i : ℚ) * (z (n + 3 - i) : ℚ) := by
-          apply Finset.sum_congr rfl; intro i hi; rw [Finset.mem_Icc] at hi
+          apply sum_congr rfl; intro i hi; rw [mem_Icc] at hi
           rw [hz i (by omega), hz (n + 3 - i) (by omega)]
         have h3 : (∑ i ∈ Finset.Icc 1 (n + 1), ∑ j ∈ Finset.Icc 1 (n + 2 - i),
               a389475 i * a389475 j * a389475 (n + 3 - i - j)) =
             ∑ i ∈ Finset.Icc 1 (n + 1), ∑ j ∈ Finset.Icc 1 (n + 2 - i),
               (z i : ℚ) * (z j : ℚ) * (z (n + 3 - i - j) : ℚ) := by
-          apply Finset.sum_congr rfl; intro i hi; rw [Finset.mem_Icc] at hi
-          apply Finset.sum_congr rfl; intro j hj; rw [Finset.mem_Icc] at hj
+          apply sum_congr rfl; intro i hi; rw [mem_Icc] at hi
+          apply sum_congr rfl; intro j hj; rw [mem_Icc] at hj
           rw [hz i (by omega), hz j (by omega), hz (n + 3 - i - j) (by omega)]
         rw [hl, h2, h3]
       -- Prove 2 ∣ lhsZ - s2Z by pairing i ↔ n + 3 - i in s2Z
@@ -202,10 +203,10 @@ private lemma a389475_is_int : ∀ n : ℕ, ∃ z : ℤ, a389475 n = (z : ℚ) :
           set Slt := S.filter (fun i => i < n + 3 - i)
           set Sgt := S.filter (fun i => n + 3 - i < i)
           have hdisj : Disjoint Slt Sgt := by
-            rw [Finset.disjoint_left]; intro i h1 h2
-            simp only [Slt, Sgt, Finset.mem_filter] at h1 h2; omega
+            rw [disjoint_left]; intro i h1 h2
+            simp only [Slt, Sgt, mem_filter] at h1 h2; omega
           have hunion : S = Slt ∪ Sgt := by
-            ext i; simp only [Slt, Sgt, Finset.mem_union, Finset.mem_filter]
+            ext i; simp only [Slt, Sgt, mem_union, mem_filter]
             constructor
             · intro hi
               rcases lt_or_gt_of_ne (hne i hi) with h | h
@@ -213,36 +214,36 @@ private lemma a389475_is_int : ∀ n : ℕ, ∃ z : ℤ, a389475 n = (z : ℚ) :
               · exact Or.inr ⟨hi, h⟩
             · rintro (⟨hi, _⟩ | ⟨hi, _⟩) <;> exact hi
           have hsum_eq : ∑ i ∈ Sgt, f i = ∑ i ∈ Slt, f i := by
-            apply Finset.sum_bij (fun i _ => n + 3 - i)
-            · intro i hi; simp only [Slt, Sgt, Finset.mem_filter] at hi ⊢
+            apply sum_bij (fun i _ => n + 3 - i)
+            · intro i hi; simp only [Slt, Sgt, mem_filter] at hi ⊢
               rcases hi with ⟨hi1, hi2⟩
               have := hle i hi1
               exact ⟨hclosed i hi1, by omega⟩
-            · intro a ha b hb hEq; simp only [Sgt, Finset.mem_filter] at ha hb
+            · intro a ha b hb hEq; simp only [Sgt, mem_filter] at ha hb
               have := hle a ha.1; have := hle b hb.1; omega
-            · intro j hj; simp only [Slt, Sgt, Finset.mem_filter] at hj ⊢
+            · intro j hj; simp only [Slt, Sgt, mem_filter] at hj ⊢
               rcases hj with ⟨hj1, hj2⟩
               have := hle j hj1
               exact ⟨n + 3 - j, ⟨hclosed j hj1, by omega⟩, by omega⟩
-            · intro i hi; simp only [Sgt, Finset.mem_filter] at hi; exact (hsym i hi.1).symm
-          rw [hunion, Finset.sum_union hdisj, hsum_eq]
+            · intro i hi; simp only [Sgt, mem_filter] at hi; exact (hsym i hi.1).symm
+          rw [hunion, sum_union hdisj, hsum_eq]
           exact ⟨∑ i ∈ Slt, f i, by ring⟩
         by_cases hpar : (n + 3) % 2 = 0
         · set k := (n + 3) / 2
           have h2k : n + 3 = 2 * k := by omega
           have hk_ge2 : 2 ≤ k := by omega
-          have hk_mem : k ∈ Finset.Icc 2 (n + 1) := Finset.mem_Icc.mpr (by omega)
+          have hk_mem : k ∈ Finset.Icc 2 (n + 1) := mem_Icc.mpr (by omega)
           have hlhs : lhsZ = (3 : ℤ) ^ k * z k := by simp [lhsZ, hpar, k]
           have hs2_split : s2Z = z k * z k + ∑ i ∈ (Finset.Icc 2 (n + 1)).erase k, z i * z (n + 3 - i) := by
-            have := Finset.add_sum_erase (Finset.Icc 2 (n + 1)) (fun i => z i * z (n + 3 - i)) hk_mem
+            have := add_sum_erase (Finset.Icc 2 (n + 1)) (fun i => z i * z (n + 3 - i)) hk_mem
             rw [show n + 3 - k = k by omega] at this
             exact this.symm
           have hrest_even : (2 : ℤ) ∣ ∑ i ∈ (Finset.Icc 2 (n + 1)).erase k, z i * z (n + 3 - i) := by
             apply hpair
-            · intro i hi; simp only [Finset.mem_erase, Finset.mem_Icc] at hi; omega
-            · intro i hi; simp only [Finset.mem_erase, Finset.mem_Icc] at hi ⊢; omega
-            · intro i hi; simp only [Finset.mem_erase, Finset.mem_Icc] at hi; omega
-            · intro i hi; simp only [Finset.mem_erase, Finset.mem_Icc] at hi
+            · intro i hi; simp only [mem_erase, mem_Icc] at hi; omega
+            · intro i hi; simp only [mem_erase, mem_Icc] at hi ⊢; omega
+            · intro i hi; simp only [mem_erase, mem_Icc] at hi; omega
+            · intro i hi; simp only [mem_erase, mem_Icc] at hi
               rw [show n + 3 - (n + 3 - i) = i by omega, mul_comm]
           have hdiag_even : (2 : ℤ) ∣ (3 : ℤ) ^ k * z k - z k * z k := by
             have h3odd : (3 : ℤ) ^ k % 2 = 1 := by
@@ -253,17 +254,17 @@ private lemma a389475_is_int : ∀ n : ℕ, ∃ z : ℤ, a389475 n = (z : ℚ) :
             rw [hsub]
             apply dvd_sub
             · exact dvd_mul_of_dvd_left (by omega) _
-            · exact Int.even_mul_pred_self (z k) |>.two_dvd
+            · exact even_mul_pred_self (z k) |>.two_dvd
           rw [hlhs, hs2_split, show (3 : ℤ) ^ k * z k - (z k * z k + ∑ i ∈ (Finset.Icc 2 (n + 1)).erase k, z i * z (n + 3 - i)) =
               ((3 : ℤ) ^ k * z k - z k * z k) - ∑ i ∈ (Finset.Icc 2 (n + 1)).erase k, z i * z (n + 3 - i) by ring]
           exact dvd_sub hdiag_even hrest_even
         · have hlhs : lhsZ = 0 := by simp [lhsZ, hpar]
           have hs2_even : (2 : ℤ) ∣ s2Z := by
             apply hpair
-            · intro i hi; simp only [Finset.mem_Icc] at hi; omega
-            · intro i hi; simp only [Finset.mem_Icc] at hi ⊢; omega
-            · intro i hi; simp only [Finset.mem_Icc] at hi; omega
-            · intro i hi; simp only [Finset.mem_Icc] at hi
+            · intro i hi; simp only [mem_Icc] at hi; omega
+            · intro i hi; simp only [mem_Icc] at hi ⊢; omega
+            · intro i hi; simp only [mem_Icc] at hi; omega
+            · intro i hi; simp only [mem_Icc] at hi
               rw [show n + 3 - (n + 3 - i) = i by omega, mul_comm]
           rw [hlhs, zero_sub]
           exact dvd_neg.mpr hs2_even
@@ -276,50 +277,50 @@ private lemma a389475_is_int : ∀ n : ℕ, ∃ z : ℤ, a389475 n = (z : ℚ) :
 /-- Frobenius in `Polynomial (ZMod 3)`: `convZ (convZ z z) z n ≡ (if 3 ∣ n then z (n/3) else 0) (mod 3)`. -/
 private lemma triple_convZ_zmod3 (z : ℕ → ℤ) (n : ℕ) :
     (convZ (convZ z z) z n : ZMod 3) = if 3 ∣ n then (z (n / 3) : ZMod 3) else 0 := by
-  let P : Polynomial (ZMod 3) := ∑ m ∈ Finset.range (n + 1), Polynomial.C (z m : ZMod 3) * Polynomial.X ^ m
+  let P : Polynomial (ZMod 3) := ∑ m ∈ range (n + 1), Polynomial.C (z m : ZMod 3) * Polynomial.X ^ m
   have hPcoeff : ∀ k ≤ n, P.coeff k = (z k : ZMod 3) := by
     intro k hk
-    simp only [P, Polynomial.finsetSum_coeff, Polynomial.coeff_C_mul, Polynomial.coeff_X_pow]
-    rw [Finset.sum_eq_single k]
+    simp only [P, finsetSum_coeff, coeff_C_mul, coeff_X_pow]
+    rw [sum_eq_single k]
     · simp
     · intro m _ hne; simp [hne.symm]
-    · intro hnot; exact absurd (Finset.mem_range.mpr (by omega)) hnot
+    · intro hnot; exact absurd (mem_range.mpr (by omega)) hnot
   have hP2coeff : ∀ k ≤ n, (P * P).coeff k = (convZ z z k : ZMod 3) := by
     intro k hk
-    rw [Polynomial.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ (fun i j => P.coeff i * P.coeff j)]
+    rw [coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ (fun i j => P.coeff i * P.coeff j)]
     unfold convZ; push_cast
-    apply Finset.sum_congr rfl; intro i hi; rw [Finset.mem_range] at hi
+    apply sum_congr rfl; intro i hi; rw [mem_range] at hi
     rw [hPcoeff i (by omega), hPcoeff (k - i) (by omega)]
   have hP3coeff : (P ^ 3).coeff n = (convZ (convZ z z) z n : ZMod 3) := by
-    rw [show P ^ 3 = (P * P) * P by ring, Polynomial.coeff_mul,
+    rw [show P ^ 3 = (P * P) * P by ring, coeff_mul,
         Finset.Nat.sum_antidiagonal_eq_sum_range_succ (fun i j => (P * P).coeff i * P.coeff j)]
     have hR : (convZ (convZ z z) z n : ZMod 3) =
-        ∑ i ∈ Finset.range (n + 1), (convZ z z i : ZMod 3) * (z (n - i) : ZMod 3) := by
-      simp only [convZ, Int.cast_sum, Int.cast_mul]
+        ∑ i ∈ range (n + 1), (convZ z z i : ZMod 3) * (z (n - i) : ZMod 3) := by
+      simp only [convZ, cast_sum, cast_mul]
     rw [hR]
-    apply Finset.sum_congr rfl; intro i hi; rw [Finset.mem_range] at hi
+    apply sum_congr rfl; intro i hi; rw [mem_range] at hi
     rw [hP2coeff i (by omega), hPcoeff (n - i) (by omega)]
-  have hFrob : P ^ 3 = ∑ m ∈ Finset.range (n + 1),
+  have hFrob : P ^ 3 = ∑ m ∈ range (n + 1),
       Polynomial.C (z m : ZMod 3) * Polynomial.X ^ (3 * m) := by
     have : Fact (Nat.Prime 3) := ⟨Nat.prime_three⟩
-    have hsum : (∑ m ∈ Finset.range (n + 1), Polynomial.C (z m : ZMod 3) * Polynomial.X ^ m) ^ 3 =
-        ∑ m ∈ Finset.range (n + 1), (Polynomial.C (z m : ZMod 3) * Polynomial.X ^ m) ^ 3 :=
+    have hsum : (∑ m ∈ range (n + 1), Polynomial.C (z m : ZMod 3) * Polynomial.X ^ m) ^ 3 =
+        ∑ m ∈ range (n + 1), (Polynomial.C (z m : ZMod 3) * Polynomial.X ^ m) ^ 3 :=
       map_sum (frobenius (Polynomial (ZMod 3)) 3) _ _
     rw [show P ^ 3 = _ from hsum]
-    apply Finset.sum_congr rfl; intro m _
+    apply sum_congr rfl; intro m _
     rw [mul_pow, ← map_pow, ← pow_mul, mul_comm m 3, ZMod.pow_card]
   rw [← hP3coeff, hFrob]
-  simp only [Polynomial.finsetSum_coeff, Polynomial.coeff_C_mul, Polynomial.coeff_X_pow]
+  simp only [finsetSum_coeff, coeff_C_mul, coeff_X_pow]
   by_cases h3 : 3 ∣ n
-  · rw [if_pos h3, Finset.sum_eq_single (n / 3)]
+  · rw [if_pos h3, sum_eq_single (n / 3)]
     · have heq : 3 * (n / 3) = n := Nat.mul_div_cancel' h3
       simp [heq]
     · intro m _ hne
       have hne3 : n ≠ 3 * m := fun h => hne (by omega)
       simp [hne3]
-    · intro hnot; exact absurd (Finset.mem_range.mpr (by omega)) hnot
+    · intro hnot; exact absurd (mem_range.mpr (by omega)) hnot
   · rw [if_neg h3]
-    apply Finset.sum_eq_zero; intro m _
+    apply sum_eq_zero; intro m _
     have hne3 : n ≠ 3 * m := fun h => h3 ⟨m, h⟩
     simp [hne3]
 

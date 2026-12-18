@@ -258,6 +258,29 @@ private lemma indMat_extend_tl {n : ℕ} (σ : Bool) (S : Fin (n + 1) → Bool) 
   rw [sgnRec_extendS S b i.1 (Nat.le_of_lt_succ i.2),
       sgnRec_extendS S b j.1 (Nat.le_of_lt_succ j.2)]
 
+
+private lemma block_eqs (m : ℕ) (hm : 1 ≤ m) :
+    (⟨m - 1, by omega⟩ : Fin (m + 1)).castSucc = ⟨m - 1, by omega⟩ ∧
+    (⟨m - 1, by omega⟩ : Fin (m + 1)).succ = (Fin.last m).castSucc ∧
+    (Fin.last m).succ = Fin.last (m + 1) :=
+  ⟨rfl, Fin.ext (by simp [Fin.last]; omega), Fin.ext (by simp [Fin.last])⟩
+
+private lemma extendS_valid {n : ℕ} (S : IndSet n) (b : Bool) (hb : b = true → S.1 (Fin.last n) = false) :
+    ∀ i : Fin (n + 1), ¬(extendS S.1 b i.castSucc = true ∧ extendS S.1 b i.succ = true) := by
+  intro i
+  by_cases hi : i.1 < n
+  · have h1 : extendS S.1 b i.castSucc = S.1 ⟨i.1, by omega⟩ := extendS_castSucc S.1 b ⟨i.1, by omega⟩
+    have h2 : extendS S.1 b i.succ = S.1 ⟨i.1 + 1, by omega⟩ := by
+      have : i.succ = (⟨i.1 + 1, by omega⟩ : Fin (n + 1)).castSucc := Fin.ext (by simp)
+      rw [this]; exact extendS_castSucc S.1 b ⟨i.1 + 1, by omega⟩
+    rw [h1, h2]; exact S.2 ⟨i.1, hi⟩
+  · have hi' : i.succ = Fin.last (n + 1) := Fin.ext (by simp [Fin.last]; omega)
+    cases b with
+    | false => rw [hi', extendS_last]; simp
+    | true =>
+      have h1 : i.castSucc = (Fin.last n).castSucc := Fin.ext (by simp [Fin.last]; omega)
+      rw [hi', h1, extendS_last, extendS_castSucc, hb rfl]; simp
+
 private lemma classify (n : ℕ) : ∀ (_hn : 1 ≤ n) (A : Fin (n + 1) → Fin (n + 1) → ℤ), isValid n A →
     (∃ v : ℤ, -4 ≤ v ∧ v ≤ 4 ∧ v ≠ 1 ∧ v ≠ -1 ∧ A = checker n v) ∨
     (∃ (σ : Bool) (S : IndSet n), A = indMat n σ S.1) := by
@@ -321,9 +344,7 @@ private lemma classify (n : ℕ) : ∀ (_hn : 1 ≤ n) (A : Fin (n + 1) → Fin 
           · rw [← had]; unfold checker; simp [Fin.last]
         · exfalso
           have hblk := hA.2.2 ⟨m0 - 1, by omega⟩ (Fin.last m0)
-          have h1 : (⟨m0 - 1, by omega⟩ : Fin (m0 + 1)).castSucc = ⟨m0 - 1, by omega⟩ := rfl
-          have h2 : (⟨m0 - 1, by omega⟩ : Fin (m0 + 1)).succ = (Fin.last m0).castSucc := Fin.ext (by simp [Fin.last]; omega)
-          have h3 : (Fin.last m0).succ = Fin.last (m0 + 1) := Fin.ext (by simp [Fin.last])
+          obtain ⟨h1, h2, h3⟩ := block_eqs m0 (by omega)
           rw [h1, h2, h3, hanm, hann, ha, hb] at hblk
           have hx : A ⟨m0 - 1, by omega⟩ (Fin.last (m0 + 1)) = -1 := by linarith [hblk.1]
           rw [hx] at hblk
@@ -331,9 +352,7 @@ private lemma classify (n : ℕ) : ∀ (_hn : 1 ≤ n) (A : Fin (n + 1) → Fin 
         · omega
         · exfalso
           have hblk := hA.2.2 ⟨m0 - 1, by omega⟩ (Fin.last m0)
-          have h1 : (⟨m0 - 1, by omega⟩ : Fin (m0 + 1)).castSucc = ⟨m0 - 1, by omega⟩ := rfl
-          have h2 : (⟨m0 - 1, by omega⟩ : Fin (m0 + 1)).succ = (Fin.last m0).castSucc := Fin.ext (by simp [Fin.last]; omega)
-          have h3 : (Fin.last m0).succ = Fin.last (m0 + 1) := Fin.ext (by simp [Fin.last])
+          obtain ⟨h1, h2, h3⟩ := block_eqs m0 (by omega)
           rw [h1, h2, h3, hanm, hann, ha, hb] at hblk
           have hx : A ⟨m0 - 1, by omega⟩ (Fin.last (m0 + 1)) = 1 := by linarith [hblk.1]
           rw [hx] at hblk
@@ -351,28 +370,8 @@ private lemma classify (n : ℕ) : ∀ (_hn : 1 ≤ n) (A : Fin (n + 1) → Fin 
           rw [this, Bool.and_self]
         cases hSn : S.1 (Fin.last m0)
         · rw [hSn] at hann
-          let hexF : IndSet (m0 + 1) := ⟨extendS S.1 false, by
-            intro i
-            by_cases hi : i.1 < m0
-            · have h1 : extendS S.1 false i.castSucc = S.1 ⟨i.1, by omega⟩ :=
-                extendS_castSucc S.1 false ⟨i.1, by omega⟩
-              have h2 : extendS S.1 false i.succ = S.1 ⟨i.1 + 1, by omega⟩ := by
-                have : i.succ = (⟨i.1 + 1, by omega⟩ : Fin (m0 + 1)).castSucc := Fin.ext (by simp)
-                rw [this]; exact extendS_castSucc S.1 false ⟨i.1 + 1, by omega⟩
-              rw [h1, h2]; exact S.2 ⟨i.1, hi⟩
-            · have hi' : i.succ = Fin.last (m0 + 1) := Fin.ext (by simp [Fin.last]; omega)
-              rw [hi', extendS_last]; simp⟩
-          let hexT : IndSet (m0 + 1) := ⟨extendS S.1 true, by
-            intro i
-            by_cases hi : i.1 < m0
-            · have h1 : extendS S.1 true i.castSucc = S.1 ⟨i.1, by omega⟩ :=
-                extendS_castSucc S.1 true ⟨i.1, by omega⟩
-              have h2 : extendS S.1 true i.succ = S.1 ⟨i.1 + 1, by omega⟩ := by
-                have : i.succ = (⟨i.1 + 1, by omega⟩ : Fin (m0 + 1)).castSucc := Fin.ext (by simp)
-                rw [this]; exact extendS_castSucc S.1 true ⟨i.1 + 1, by omega⟩
-              rw [h1, h2]; exact S.2 ⟨i.1, hi⟩
-            · have hi' : i.castSucc = (Fin.last m0).castSucc := Fin.ext (by simp [Fin.last]; omega)
-              rw [hi', extendS_castSucc, hSn]; simp⟩
+          let hexF : IndSet (m0 + 1) := ⟨extendS S.1 false, extendS_valid S false (by simp)⟩
+          let hexT : IndSet (m0 + 1) := ⟨extendS S.1 true, extendS_valid S true (fun _ => hSn)⟩
           have hs_nF : sgnOf (extendS S.1 false) (Fin.last m0).castSucc = sgnOf S.1 (Fin.last m0) := by
             unfold sgnOf; exact sgnRec_extendS S.1 false m0 (le_refl m0)
           have hs_nT : sgnOf (extendS S.1 true) (Fin.last m0).castSucc = sgnOf S.1 (Fin.last m0) := by
@@ -456,17 +455,7 @@ private lemma classify (n : ℕ) : ∀ (_hn : 1 ≤ n) (A : Fin (n + 1) → Fin 
             rw [hSprev, hsprev]
             simp only [Bool.false_and, Bool.false_eq_true, if_false, mul_one]
             linear_combination (if σ then (1 : ℤ) else -1) * hsq
-          let hexF : IndSet (m0 + 1) := ⟨extendS S.1 false, by
-            intro i
-            by_cases hi : i.1 < m0
-            · have h1 : extendS S.1 false i.castSucc = S.1 ⟨i.1, by omega⟩ :=
-                extendS_castSucc S.1 false ⟨i.1, by omega⟩
-              have h2 : extendS S.1 false i.succ = S.1 ⟨i.1 + 1, by omega⟩ := by
-                have : i.succ = (⟨i.1 + 1, by omega⟩ : Fin (m0 + 1)).castSucc := Fin.ext (by simp)
-                rw [this]; exact extendS_castSucc S.1 false ⟨i.1 + 1, by omega⟩
-              rw [h1, h2]; exact S.2 ⟨i.1, hi⟩
-            · have hi' : i.succ = Fin.last (m0 + 1) := Fin.ext (by simp [Fin.last]; omega)
-              rw [hi', extendS_last]; simp⟩
+          let hexF : IndSet (m0 + 1) := ⟨extendS S.1 false, extendS_valid S false (by simp)⟩
           have hs_nF : sgnOf (extendS S.1 false) (Fin.last m0).castSucc = sgnOf S.1 (Fin.last m0) := by
             unfold sgnOf; exact sgnRec_extendS S.1 false m0 (le_refl m0)
           have hs_extF : sgnOf (extendS S.1 false) (Fin.last (m0 + 1)) = sgnOf S.1 (Fin.last m0) := by
@@ -477,9 +466,7 @@ private lemma classify (n : ℕ) : ∀ (_hn : 1 ≤ n) (A : Fin (n + 1) → Fin 
           · rcases hdiag with ⟨had, hba⟩ | ⟨ha, hb, hd⟩ | ⟨ha, hb, hd⟩ | ⟨ha, hb, hd⟩ | ⟨ha, hb, hd⟩
             · exfalso
               have hblk := hA.2.2 ⟨m0 - 1, by omega⟩ (Fin.last m0)
-              have h1 : (⟨m0 - 1, by omega⟩ : Fin (m0 + 1)).castSucc = ⟨m0 - 1, by omega⟩ := rfl
-              have h2 : (⟨m0 - 1, by omega⟩ : Fin (m0 + 1)).succ = (Fin.last m0).castSucc := Fin.ext (by simp [Fin.last]; omega)
-              have h3 : (Fin.last m0).succ = Fin.last (m0 + 1) := Fin.ext (by simp [Fin.last])
+              obtain ⟨h1, h2, h3⟩ := block_eqs m0 (by omega)
               rw [h1, h2, h3, hanm, hann, hba] at hblk
               have hx : A ⟨m0 - 1, by omega⟩ (Fin.last (m0 + 1)) = 1 := by linarith [hblk.1]
               rw [hx] at hblk
@@ -499,9 +486,7 @@ private lemma classify (n : ℕ) : ∀ (_hn : 1 ≤ n) (A : Fin (n + 1) → Fin 
           · rcases hdiag with ⟨had, hba⟩ | ⟨ha, hb, hd⟩ | ⟨ha, hb, hd⟩ | ⟨ha, hb, hd⟩ | ⟨ha, hb, hd⟩
             · exfalso
               have hblk := hA.2.2 ⟨m0 - 1, by omega⟩ (Fin.last m0)
-              have h1 : (⟨m0 - 1, by omega⟩ : Fin (m0 + 1)).castSucc = ⟨m0 - 1, by omega⟩ := rfl
-              have h2 : (⟨m0 - 1, by omega⟩ : Fin (m0 + 1)).succ = (Fin.last m0).castSucc := Fin.ext (by simp [Fin.last]; omega)
-              have h3 : (Fin.last m0).succ = Fin.last (m0 + 1) := Fin.ext (by simp [Fin.last])
+              obtain ⟨h1, h2, h3⟩ := block_eqs m0 (by omega)
               rw [h1, h2, h3, hanm, hann, hba] at hblk
               have hx : A ⟨m0 - 1, by omega⟩ (Fin.last (m0 + 1)) = -1 := by linarith [hblk.1]
               rw [hx] at hblk
@@ -556,38 +541,8 @@ private lemma card_IndSet (n : ℕ) : Fintype.card (IndSet n) = Nat.fib (n + 3) 
               Sum.inr ⟨fun i => S.1 i.castSucc.castSucc, fun i => S.2 i.castSucc.castSucc⟩
           invFun := fun x =>
             match x with
-            | Sum.inl S => ⟨extendS S.1 false, by
-                intro i
-                by_cases hi : i.1 < k + 1
-                · have h1 : extendS S.1 false i.castSucc = S.1 ⟨i.1, by omega⟩ :=
-                    extendS_castSucc S.1 false ⟨i.1, by omega⟩
-                  have h2 : extendS S.1 false i.succ = S.1 ⟨i.1 + 1, by omega⟩ := by
-                    have : i.succ = (⟨i.1 + 1, by omega⟩ : Fin (k + 2)).castSucc := Fin.ext (by simp)
-                    rw [this]; exact extendS_castSucc S.1 false ⟨i.1 + 1, by omega⟩
-                  rw [h1, h2]; exact S.2 ⟨i.1, hi⟩
-                · have hi' : i.succ = Fin.last (k + 2) := Fin.ext (by simp [Fin.last]; omega)
-                  rw [hi', extendS_last]; simp⟩
-            | Sum.inr S => ⟨extendS (extendS S.1 false) true, by
-                intro i
-                by_cases hi : i.1 < k
-                · have h1 : extendS (extendS S.1 false) true i.castSucc = S.1 ⟨i.1, by omega⟩ := by
-                    have : i.castSucc = (⟨i.1, by omega⟩ : Fin (k + 1)).castSucc.castSucc := rfl
-                    rw [this, extendS_castSucc, extendS_castSucc]
-                  have h2 : extendS (extendS S.1 false) true i.succ = S.1 ⟨i.1 + 1, by omega⟩ := by
-                    have : i.succ = (⟨i.1 + 1, by omega⟩ : Fin (k + 1)).castSucc.castSucc := Fin.ext (by simp)
-                    rw [this, extendS_castSucc, extendS_castSucc]
-                  rw [h1, h2]; exact S.2 ⟨i.1, hi⟩
-                · by_cases hi1 : i.1 = k
-                  · have h2 : i.succ = (Fin.last (k + 1)).castSucc := Fin.ext (by simp [Fin.last]; omega)
-                    rw [h2]
-                    have hf : extendS (extendS S.1 false) true (Fin.last (k + 1)).castSucc = false := by
-                      rw [extendS_castSucc, extendS_last]
-                    rw [hf]; simp
-                  · have h1 : i.castSucc = (Fin.last (k + 1)).castSucc := Fin.ext (by simp [Fin.last]; omega)
-                    rw [h1]
-                    have hf : extendS (extendS S.1 false) true (Fin.last (k + 1)).castSucc = false := by
-                      rw [extendS_castSucc, extendS_last]
-                    rw [hf]; simp⟩
+            | Sum.inl S => ⟨extendS S.1 false, extendS_valid S false (by simp)⟩
+            | Sum.inr S => ⟨extendS (extendS S.1 false) true, extendS_valid ⟨extendS S.1 false, extendS_valid S false (by simp)⟩ true (fun _ => extendS_last S.1 false)⟩
           left_inv := fun S => by
             dsimp only
             split_ifs with h

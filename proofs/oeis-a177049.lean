@@ -10,15 +10,15 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a177049.main := by
     rw [a, this, Rat.num_div_eq_of_coprime two_pos
       (Nat.coprime_two_right.2 (Int.natAbs_odd.2 (Odd.mul ⟨6*q, by ring⟩ ⟨3*q, by ring⟩)))]
   have v1 (q : ℕ) : a (4*q+1) = (3*q+1)*(12*q+5) := by
-    have : ((3*((4*q+1:ℕ):ℚ)+1)*(3*((4*q+1:ℕ):ℚ)+2)/4) = (((3*q+1)*(12*q+5) : ℤ) : ℚ) := by
-      push_cast
-      ring
-    rw [a, this, Rat.num_intCast]
+    rw [a, ← Rat.num_intCast ((3*q+1)*(12*q+5))]
+    congr 1
+    push_cast
+    ring
   have v2 (q : ℕ) : a (4*q+2) = (12*q+7)*(3*q+2) := by
-    have : ((3*((4*q+2:ℕ):ℚ)+1)*(3*((4*q+2:ℕ):ℚ)+2)/4) = (((12*q+7)*(3*q+2) : ℤ) : ℚ) := by
-      push_cast
-      ring
-    rw [a, this, Rat.num_intCast]
+    rw [a, ← Rat.num_intCast ((12*q+7)*(3*q+2))]
+    congr 1
+    push_cast
+    ring
   have v3 (q : ℕ) : a (4*q+3) = (6*q+5)*(12*q+11) := by
     have : ((3*((4*q+3:ℕ):ℚ)+1)*(3*((4*q+3:ℕ):ℚ)+2)/4) = (((6*q+5)*(12*q+11) : ℤ) : ℚ) / ((2:ℤ):ℚ) := by
       push_cast

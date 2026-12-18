@@ -1,119 +1,97 @@
 import OMAStatements.S_mo_386525
-import Mathlib
+
+/-!
+# An exact product formula for multinomial coefficients (MO 386525)
+
+The original formal proof is from marcusbuffett, Codex gpt-6.2-sol (xhigh), #63709.
+The prior shortened version is from CydeWeys and antigravity, #72105.
+The coordinate symmetry below uses the library equivalence on function spaces.
+
+For `f` a weak composition of `n` into `k + 2` parts, `multinomial f * ∏ i, (f i)! = n!`. Taking the
+product over all `(n + k + 1).choose n` weak compositions gives
+`multinomialProduct * ∏_f ∏_i (f i)! = n! ^ ((n + k + 1).choose n)`. By symmetry under transpositions
+every coordinate contributes the same factor, and grouping by the value `a = f 0` (the fibre has
+`(n - a + k).choose (n - a)` elements, via `Fin.cons`/`Fin.tail`) gives
+`∏_f ∏_i (f i)! = (∏_{a ≤ n} a! ^ ((n - a + k).choose (n - a))) ^ (k + 2)`. Cardinalities come from
+the stars-and-bars bijection `map_sym_eq_piAntidiag`.
+-/
+
+namespace OMA.MO386525Proof
 
 open Finset OMA.S_mo_386525
 
-private lemma mem_weak {n k : ℕ} {f : Fin k → ℕ} :
-    f ∈ weakCompositions n k ↔ ∑ i, f i = n := by
-  simp [weakCompositions]
+lemma mem_wc {n k : ℕ} {f : Fin k → ℕ} : f ∈ weakCompositions n k ↔ ∑ i, f i = n := by
+  simp [weakCompositions, mem_piAntidiag]
 
-private lemma card_weak (n k : ℕ) :
-    (weakCompositions n k).card = (k + n - 1).choose n := by
-  classical
-  let E : (Fin k →₀ ℕ) ≃ (Fin k → ℕ) := Finsupp.equivFunOnFinite
-  have hcard (f : Fin k → ℕ) : (E.symm f).toMultiset.card = ∑ i, f i := by
-    rw [Finsupp.card_toMultiset, Finsupp.sum_fintype]
-    · rfl
-    · intro _
-      rfl
-  let e : ↥(weakCompositions n k) ≃ Sym (Fin k) n :=
-    { toFun := fun f => ⟨(E.symm f.val).toMultiset, (hcard f.val).trans (mem_weak.mp f.property)⟩
-      invFun := fun s => ⟨E (Multiset.toFinsupp s.val), mem_weak.mpr (by
-        rw [← hcard]
-        simp [Multiset.toFinsupp_toMultiset, s.property])⟩
-      left_inv := by
-        intro f
-        apply Subtype.ext
-        change E ((E.symm f.val).toMultiset.toFinsupp) = f.val
-        rw [Finsupp.toMultiset_toFinsupp, Equiv.apply_symm_apply]
-      right_inv := by
-        intro s
-        apply Subtype.ext
-        change (E.symm (E s.val.toFinsupp)).toMultiset = s.val
-        rw [Equiv.symm_apply_apply, Multiset.toFinsupp_toMultiset] }
-  simpa [Fintype.card_coe, Sym.card_sym_eq_choose] using Fintype.card_congr e
-
-private lemma card_fiber (n k a : ℕ) (ha : a ≤ n) (i : Fin (k + 2)) :
-    ((weakCompositions n (k + 2)).filter (fun f => f i = a)).card =
-      (n - a + k).choose (n - a) := by
-  let e : ↥((weakCompositions n (k + 2)).filter (fun f => f i = a)) ≃
-      ↥(weakCompositions (n - a) (k + 1)) :=
-    { toFun := fun f => ⟨i.removeNth f.val, mem_weak.mpr (by
-        obtain ⟨htot, hi⟩ := mem_filter.mp f.property
-        have h := mem_weak.mp htot
-        rw [Fin.sum_univ_succAbove _ i, hi] at h
-        simp only [Fin.removeNth_apply]
-        omega)⟩
-      invFun := fun f => ⟨i.insertNth a f.val, mem_filter.mpr ⟨mem_weak.mpr (by
-        rw [Fin.sum_univ_succAbove _ i, Fin.insertNth_apply_same]
-        simp only [Fin.insertNth_apply_succAbove]
-        have h := mem_weak.mp f.property
-        omega), Fin.insertNth_apply_same _ _ _⟩⟩
-      left_inv := by
-        intro f
-        apply Subtype.ext
-        change i.insertNth a (i.removeNth f.val) = f.val
-        calc
-          _ = i.insertNth (f.val i) (i.removeNth f.val) :=
-            congrArg (fun z => i.insertNth z (i.removeNth f.val)) (mem_filter.mp f.property).2.symm
-          _ = f.val := Fin.insertNth_self_removeNth _ _
-      right_inv := by
-        intro f
-        apply Subtype.ext
-        funext j
-        change Fin.insertNth (α := fun _ => ℕ) i a f.val (i.succAbove j) = f.val j
-        exact Fin.insertNth_apply_succAbove _ _ _ _ }
-  rw [← Fintype.card_coe, Fintype.card_congr e, Fintype.card_coe, card_weak]
+lemma card_wc (n m : ℕ) : (weakCompositions n (m + 1)).card = (n + m).choose n := by
+  rw [weakCompositions, ← map_sym_eq_piAntidiag, card_map, sym_univ, card_univ,
+    Sym.card_sym_fin_eq_multichoose, Nat.multichoose_eq]
   congr 1
   omega
 
-theorem OMA.solution : type_of% @OMA.S_mo_386525.main := by
+lemma fiber_card (n k a : ℕ) (ha : a ≤ n) :
+    ((weakCompositions n (k + 2)).filter (fun f => f 0 = a)).card = (n - a + k).choose (n - a) := by
+  rw [← card_wc (n - a) k]
+  refine card_nbij' (fun f => Fin.tail f) (fun f => Fin.cons a f) ?_ ?_ ?_ ?_ <;> intro f hf
+  · simp only [mem_coe, mem_filter, mem_wc, Fin.sum_univ_succ, Fin.tail] at hf ⊢
+    omega
+  · simp only [mem_coe, mem_filter, mem_wc, Fin.sum_univ_succ,
+      Fin.cons_zero, Fin.cons_succ, and_true] at hf ⊢
+    omega
+  · change Fin.cons a (Fin.tail f) = f
+    rw [← (mem_filter.mp hf).2, Fin.cons_self_tail]
+  · exact Fin.tail_cons _ _
+
+lemma prod_sym (n k : ℕ) (i j : Fin k) :
+    ∏ f ∈ weakCompositions n k, (f i).factorial = ∏ f ∈ weakCompositions n k, (f j).factorial := by
+  refine prod_equiv ((Equiv.swap i j).arrowCongr (Equiv.refl ℕ)) ?_ ?_
+  · intro f
+    change f ∈ _ ↔ f ∘ (Equiv.swap i j).symm ∈ _
+    simp [mem_wc, Equiv.sum_comp]
+  · intro f _
+    simp [Equiv.arrowCongr_apply]
+
+lemma prod_first (n k : ℕ) :
+    ∏ f ∈ weakCompositions n (k + 2), (f 0).factorial =
+      ∏ a ∈ range (n + 1), a.factorial ^ ((n - a + k).choose (n - a)) := by
+  rw [← Finset.prod_fiberwise_of_maps_to (s := weakCompositions n (k + 2)) (t := range (n + 1))
+    (g := fun f => f 0)]
+  · refine Finset.prod_congr rfl fun a ha => ?_
+    rw [Finset.mem_range] at ha
+    rw [Finset.prod_congr rfl (g := fun _ => a.factorial) (fun f hf => by
+      rw [(Finset.mem_filter.mp hf).2]), Finset.prod_const, fiber_card n k a (by omega)]
+  · intro f hf
+    rw [mem_wc] at hf
+    rw [Finset.mem_range]
+    have : f 0 ≤ ∑ i, f i := Finset.single_le_sum (fun i _ => Nat.zero_le (f i)) (mem_univ 0)
+    omega
+
+theorem main_proof : type_of% @OMA.S_mo_386525.main := by
   intro n
-  refine ⟨?_, ?_, ?_⟩
-  · unfold multinomialProduct
-    apply prod_eq_one
-    intro f _
+  refine ⟨?_, ?_, fun k => ?_⟩
+  · refine Finset.prod_eq_one fun f _ => ?_
     simp [Nat.multinomial]
-  · unfold multinomialProduct
-    apply prod_eq_one
-    intro f _
+  · refine Finset.prod_eq_one fun f _ => ?_
     simp only [Nat.multinomial, Fin.sum_univ_one, Fin.prod_univ_one]
     exact Nat.div_self (Nat.factorial_pos _)
-  · intro k
-    let W := weakCompositions n (k + 2)
-    let d := ∏ a ∈ range (n + 1), a.factorial ^ ((n - a + k).choose (n - a))
-    have hfib (i : Fin (k + 2)) : (∏ f ∈ W, (f i).factorial) = d := by
-      have hm (f : Fin (k + 2) → ℕ) (hf : f ∈ W) : f i ∈ range (n + 1) := by
-        have h : f i ≤ ∑ j, f j := single_le_sum (f := f) (fun _ _ => Nat.zero_le _) (mem_univ i)
-        rw [mem_weak.mp hf] at h
-        exact mem_range.mpr (Nat.lt_succ_iff.mpr h)
-      rw [← prod_fiberwise_of_maps_to' hm Nat.factorial]
-      unfold d
-      apply prod_congr rfl
-      intro a ha
-      rw [prod_const, card_fiber n k a (Nat.lt_succ_iff.mp (mem_range.mp ha)) i]
-    have hden : (∏ f ∈ W, ∏ i, (f i).factorial) = d ^ (k + 2) := by
-      rw [prod_comm]
-      simp [hfib]
-    have hprod : d ^ (k + 2) * multinomialProduct n (k + 2) =
-        n.factorial ^ ((n + k + 1).choose n) := by
-      rw [← hden]
-      change (∏ f ∈ W, ∏ i, (f i).factorial) * (∏ f ∈ W, Nat.multinomial univ f) = _
-      rw [← prod_mul_distrib]
-      calc
-        _ = ∏ _f ∈ W, n.factorial := by
-          apply prod_congr rfl
-          intro f hf
-          simpa [mem_weak.mp hf] using Nat.multinomial_spec univ f
-        _ = _ := by
-          rw [prod_const]
-          congr 1
-          change (weakCompositions n (k + 2)).card = _
-          rw [card_weak]
-          congr 1
-          omega
-    have hpos : 0 < d ^ (k + 2) := by
+  · set D := ∏ a ∈ range (n + 1), a.factorial ^ ((n - a + k).choose (n - a))
+    have hDpos : 0 < D ^ (k + 2) := by
       apply pow_pos
-      exact prod_pos (fun _ _ => pow_pos (Nat.factorial_pos _) _)
-    change multinomialProduct n (k + 2) = _ / d ^ (k + 2)
-    rw [← hprod, Nat.mul_div_cancel_left _ hpos]
+      exact Finset.prod_pos fun a _ => pow_pos (Nat.factorial_pos a) _
+    have hden : ∏ f ∈ weakCompositions n (k + 2), ∏ i, (f i).factorial = D ^ (k + 2) := by
+      rw [Finset.prod_comm]
+      rw [Finset.prod_congr rfl (g := fun _ => ∏ f ∈ weakCompositions n (k + 2), (f 0).factorial)
+        (fun i _ => prod_sym n (k + 2) i 0), Finset.prod_const, card_univ, Fintype.card_fin,
+        prod_first]
+    have hkey : multinomialProduct n (k + 2) * D ^ (k + 2) =
+        n.factorial ^ ((n + k + 1).choose n) := by
+      rw [← hden, multinomialProduct, mul_comm, ← Finset.prod_mul_distrib]
+      rw [Finset.prod_congr rfl (g := fun _ => n.factorial) (fun f hf => by
+        rw [Nat.multinomial_spec, mem_wc.mp hf]), Finset.prod_const, card_wc n (k + 1),
+        show n + (k + 1) = n + k + 1 by omega]
+    rw [← hkey, Nat.mul_div_cancel _ hDpos]
+
+end OMA.MO386525Proof
+
+theorem OMA.solution : type_of% @OMA.S_mo_386525.main :=
+  OMA.MO386525Proof.main_proof

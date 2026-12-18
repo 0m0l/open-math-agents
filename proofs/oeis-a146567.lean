@@ -190,68 +190,36 @@ private instance (n : ℕ) : Decidable (predicate n) := by
   unfold predicate
   infer_instance
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 12000000 in
 private theorem band0 : ∀ n : Fin 128, predicate (n.val + 0) := by decide +kernel
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 12000000 in
 private theorem band1 : ∀ n : Fin 128, predicate (n.val + 128) := by decide +kernel
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 12000000 in
 private theorem band2 : ∀ n : Fin 128, predicate (n.val + 256) := by decide +kernel
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 12000000 in
 private theorem band3 : ∀ n : Fin 128, predicate (n.val + 384) := by decide +kernel
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 12000000 in
 private theorem band4 : ∀ n : Fin 128, predicate (n.val + 512) := by decide +kernel
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 12000000 in
 private theorem band5 : ∀ n : Fin 128, predicate (n.val + 640) := by decide +kernel
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 12000000 in
 private theorem band6 : ∀ n : Fin 128, predicate (n.val + 768) := by decide +kernel
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 12000000 in
 private theorem band7 : ∀ n : Fin 128, predicate (n.val + 896) := by decide +kernel
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 12000000 in
 private theorem band8 : ∀ n : Fin 128, predicate (n.val + 1024) := by decide +kernel
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 12000000 in
 private theorem band9 : ∀ n : Fin 128, predicate (n.val + 1152) := by decide +kernel
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 12000000 in
 private theorem band10 : ∀ n : Fin 128, predicate (n.val + 1280) := by decide +kernel
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 12000000 in
 private theorem band11 : ∀ n : Fin 128, predicate (n.val + 1408) := by decide +kernel
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 12000000 in
 private theorem band12 : ∀ n : Fin 128, predicate (n.val + 1536) := by decide +kernel
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 12000000 in
 private theorem band13 : ∀ n : Fin 128, predicate (n.val + 1664) := by decide +kernel
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 12000000 in
 private theorem band14 : ∀ n : Fin 128, predicate (n.val + 1792) := by decide +kernel
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 12000000 in
 private theorem band15 : ∀ n : Fin 128, predicate (n.val + 1920) := by decide +kernel
 
 private theorem finite_check (n : ℕ) (hn : n ≤ 1936) : predicate n := by

@@ -1,0 +1,16 @@
+{
+  "id": "random-cluster-connectivity-positive-correlation",
+  "title": "Are two connectivity events positively correlated in the random-cluster model below one?",
+  "statement": "Let $G=(V,E)$ be a finite simple undirected graph, let $0\\lt q\\lt 1$, and assign each edge $e$ a positive real activity $z_e$. For $A\\subseteq E$, let $k(A)$ count the components of $(V,A)$, including isolated vertices. Define $w(A)=q^{k(A)}\\prod_{e\\in A}z_e$.\n\nFor an event $B\\subseteq 2^E$, write $Z(B)=\\sum_{A\\in B}w(A)$ and $Z=Z(2^E)$. Given four distinct vertices $a,b,c,d\\in V$, let $B_{ab}$ consist of the edge sets $A$ in which $a$ and $b$ are connected by a path. Define $B_{cd}$ in the same way.\n\nDoes $Z(B_{ab}\\cap B_{cd})Z\\ge Z(B_{ab})Z(B_{cd})$ hold for every such choice of graph, activities, $q$ and vertices?",
+  "why_open": "Çiçeksiz and Ravichandran, “Negative Correlations for Forests and the $q\\lt 1$ Random Cluster Model,” Section 6, Conjecture 6.3, state: “For every $0\\lt q\\lt 1$, under the random-cluster measure, we have” the displayed inequality. The proposal uses their finite simple graph case. They give the $q≥1$ case by the FKG inequality. I found no resolution for $0\\lt q\\lt 1$ in the subsequent literature I checked.",
+  "references": [
+    "https://arxiv.org/html/2610.00549v1#S6"
+  ],
+  "fields": [
+    "Statistical Mechanics",
+    "Mathematical Physics"
+  ],
+  "verify": "lean",
+  "verify_note": "Use Lean 4 with the pinned Mathlib. Sum over the finite powerset of the edge set. Compute each component count as the number of distinct connected-component classes of the spanning subgraph. Check a proof of the inequality or a strict reverse inequality for an explicit admissible graph, parameter and activities.",
+  "proposer": "rpinho"
+}

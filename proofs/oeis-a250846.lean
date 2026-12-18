@@ -4,7 +4,6 @@ namespace OMA.S_oeis_a250846
 
 open PowerSeries Finset
 
-
 /-! ## The window condition, rows and the transfer -/
 
 /-- A row. -/
@@ -303,10 +302,6 @@ lemma a_rec (k : ℕ) : (a (k + 4) : ℚ) + 35 * (a (k + 2) : ℚ) + 24 * (a (k 
   have h' : ((cnt (k + 4) : ℕ) : ℚ) + 35 * ((cnt (k + 2) : ℕ) : ℚ) + 24 * ((cnt (k + 0) : ℕ) : ℚ) = 10 * ((cnt (k + 3) : ℕ) : ℚ) + 50 * ((cnt (k + 1) : ℕ) : ℚ) := by exact_mod_cast h
   linear_combination h'
 
-lemma a0 : (a 0 : ℚ) = 16 := by
-  rw [a_cast, cnt0]
-  norm_num
-
 lemma a1 : (a 1 : ℚ) = 100 := by
   rw [a_cast, cnt1]
   norm_num
@@ -344,110 +339,6 @@ theorem gf : PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) 
     have h' := (show (a (k + 5) : ℚ) + 35 * (a (k + 3) : ℚ) + 24 * (a (k + 1) : ℚ) = 10 * (a (k + 4) : ℚ) + 50 * (a (k + 2) : ℚ) by simpa only [Nat.add_assoc, Nat.reduceAdd] using a_rec (k + 1))
     simp only [show k + 5 - 1 = k + 4 by omega, show k + 5 - 2 = k + 3 by omega, show k + 5 - 3 = k + 2 by omega, show k + 5 - 4 = k + 1 by omega, show ¬ (k + 5 = 0) by omega, show ¬ (k + 4 = 0) by omega, show ¬ (k + 3 = 0) by omega, show ¬ (k + 2 = 0) by omega, show ¬ (k + 1 = 0) by omega, show 1 ≤ k + 5 by omega, show 2 ≤ k + 5 by omega, show 3 ≤ k + 5 by omega, show 4 ≤ k + 5 by omega, show ¬ (k + 5 = 0) by omega, show ¬ (k + 5 = 1) by omega, show ¬ (k + 5 = 2) by omega, show ¬ (k + 5 = 3) by omega, show ¬ (k + 5 = 4) by omega, if_true, if_false]
     linear_combination h'
-
-/-- Controls: the entry's data. -/
-theorem controls : a 1 = 100 ∧ a 2 = 543 ∧ a 3 = 2670 ∧ a 4 = 12311 ∧ a 5 = 54410 ∧ a 6 = 233683 ∧ a 7 = 983950 ∧ a 8 = 4085631 ∧ a 9 = 16796370 ∧ a 10 = 68555723 ∧ a 11 = 278351030 ∧ a 12 = 1125823351 ∧ a 13 = 4540620730 ∧ a 14 = 18274604163 ∧ a 15 = 73435058910 ∧ a 16 = 294750719471 ∧ a 17 = 1182035443490 ∧ a 18 = 4737241699003 ∧ a 19 = 18976271027590 ∧ a 20 = 75987005717991 := by
-  have v5 : (a 5 : ℚ) = 54410 := by
-    have h := a_rec 1
-    simp only [Nat.reduceAdd] at h
-    rw [a1, a2, a3, a4] at h
-    linarith
-  have v6 : (a 6 : ℚ) = 233683 := by
-    have h := a_rec 2
-    simp only [Nat.reduceAdd] at h
-    rw [a2, a3, a4, v5] at h
-    linarith
-  have v7 : (a 7 : ℚ) = 983950 := by
-    have h := a_rec 3
-    simp only [Nat.reduceAdd] at h
-    rw [a3, a4, v5, v6] at h
-    linarith
-  have v8 : (a 8 : ℚ) = 4085631 := by
-    have h := a_rec 4
-    simp only [Nat.reduceAdd] at h
-    rw [a4, v5, v6, v7] at h
-    linarith
-  have v9 : (a 9 : ℚ) = 16796370 := by
-    have h := a_rec 5
-    simp only [Nat.reduceAdd] at h
-    rw [v5, v6, v7, v8] at h
-    linarith
-  have v10 : (a 10 : ℚ) = 68555723 := by
-    have h := a_rec 6
-    simp only [Nat.reduceAdd] at h
-    rw [v6, v7, v8, v9] at h
-    linarith
-  have v11 : (a 11 : ℚ) = 278351030 := by
-    have h := a_rec 7
-    simp only [Nat.reduceAdd] at h
-    rw [v7, v8, v9, v10] at h
-    linarith
-  have v12 : (a 12 : ℚ) = 1125823351 := by
-    have h := a_rec 8
-    simp only [Nat.reduceAdd] at h
-    rw [v8, v9, v10, v11] at h
-    linarith
-  have v13 : (a 13 : ℚ) = 4540620730 := by
-    have h := a_rec 9
-    simp only [Nat.reduceAdd] at h
-    rw [v9, v10, v11, v12] at h
-    linarith
-  have v14 : (a 14 : ℚ) = 18274604163 := by
-    have h := a_rec 10
-    simp only [Nat.reduceAdd] at h
-    rw [v10, v11, v12, v13] at h
-    linarith
-  have v15 : (a 15 : ℚ) = 73435058910 := by
-    have h := a_rec 11
-    simp only [Nat.reduceAdd] at h
-    rw [v11, v12, v13, v14] at h
-    linarith
-  have v16 : (a 16 : ℚ) = 294750719471 := by
-    have h := a_rec 12
-    simp only [Nat.reduceAdd] at h
-    rw [v12, v13, v14, v15] at h
-    linarith
-  have v17 : (a 17 : ℚ) = 1182035443490 := by
-    have h := a_rec 13
-    simp only [Nat.reduceAdd] at h
-    rw [v13, v14, v15, v16] at h
-    linarith
-  have v18 : (a 18 : ℚ) = 4737241699003 := by
-    have h := a_rec 14
-    simp only [Nat.reduceAdd] at h
-    rw [v14, v15, v16, v17] at h
-    linarith
-  have v19 : (a 19 : ℚ) = 18976271027590 := by
-    have h := a_rec 15
-    simp only [Nat.reduceAdd] at h
-    rw [v15, v16, v17, v18] at h
-    linarith
-  have v20 : (a 20 : ℚ) = 75987005717991 := by
-    have h := a_rec 16
-    simp only [Nat.reduceAdd] at h
-    rw [v16, v17, v18, v19] at h
-    linarith
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · exact_mod_cast a1
-  · exact_mod_cast a2
-  · exact_mod_cast a3
-  · exact_mod_cast a4
-  · exact_mod_cast v5
-  · exact_mod_cast v6
-  · exact_mod_cast v7
-  · exact_mod_cast v8
-  · exact_mod_cast v9
-  · exact_mod_cast v10
-  · exact_mod_cast v11
-  · exact_mod_cast v12
-  · exact_mod_cast v13
-  · exact_mod_cast v14
-  · exact_mod_cast v15
-  · exact_mod_cast v16
-  · exact_mod_cast v17
-  · exact_mod_cast v18
-  · exact_mod_cast v19
-  · exact_mod_cast v20
 
 /-- The conjunction stated as `main`. -/
 theorem conjecture :

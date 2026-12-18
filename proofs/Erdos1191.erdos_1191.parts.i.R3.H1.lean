@@ -1,616 +1,325 @@
 import OMAReductions.R_Erdos1191_erdos_1191_parts_i_R3
-import Mathlib
 
-/-!
-# Dyadic counting bound for finite Sidon sets (Erdős Problem 1191, step R3.H1)
+/-! Shorter proof of Erdős 1191 reduction step R3.H1 via dyadic summation by parts (without logarithms). -/
 
-For any Sidon set `S ⊆ [1, 2^(2R)]` with `R ≥ 16`, some dyadic scale `k ∈ [R, 2R]`
-satisfies `|S ∩ [1, 2^k]|^2 * k ≤ 512 * 2^k`, proved via short-interval Sidon
-second-moment counting, dyadic Abel summation, and Cauchy--Schwarz.
--/
-
--- Problem: Erdős Problem 1191 — reduction step R3.H1
--- Proof by @Ronandt, adapted from accepted PR 772 for the identical R3 hypothesis.
+namespace Erdos1191R3H1Short
 
 open Filter Real Finset
-
 open scoped Classical
 
-namespace OMA.Erdos1191H1
-
-lemma sidon_diff_inj {A : Set ℕ} (hA : IsSidon A)
-    {a₁ b₁ a₂ b₂ : ℕ} (ha₁ : a₁ ∈ A) (hb₁ : b₁ ∈ A) (ha₂ : a₂ ∈ A) (hb₂ : b₂ ∈ A)
-    (h₁ : a₁ < b₁) (h₂ : a₂ < b₂) (heq : b₁ - a₁ = b₂ - a₂) :
-    a₁ = a₂ ∧ b₁ = b₂ := by
-  have hsum : b₁ + a₂ = b₂ + a₁ := by omega
-  rcases hA b₁ hb₁ b₂ hb₂ a₂ ha₂ a₁ ha₁ hsum with ⟨hb, ha⟩ | ⟨hba, _⟩
+private lemma sidon_diff_inj {A : Set ℕ} (hA : IsSidon A) {a₁ b₁ a₂ b₂ : ℕ}
+    (ha₁ : a₁ ∈ A) (hb₁ : b₁ ∈ A) (ha₂ : a₂ ∈ A) (hb₂ : b₂ ∈ A)
+    (h₁ : a₁ < b₁) (h₂ : a₂ < b₂) (heq : b₁ - a₁ = b₂ - a₂) : a₁ = a₂ ∧ b₁ = b₂ := by
+  rcases hA b₁ hb₁ b₂ hb₂ a₂ ha₂ a₁ ha₁ (by omega) with ⟨hb, ha⟩ | ⟨_, _⟩
   · exact ⟨ha.symm, hb⟩
   · omega
 
-noncomputable def sidonCount (A : Set ℕ) (n : ℕ) : ℕ :=
-  ((Finset.Icc 1 n).filter (· ∈ A)).card
+private lemma card_lt_pairs (S : Finset ℕ) :
+    2 * ((S ×ˢ S).filter fun p => p.1 < p.2).card = S.card * (S.card - 1) := by
+  let P := (S ×ˢ S).filter fun p => p.1 < p.2
+  let Q := (S ×ˢ S).filter fun p => p.2 < p.1
+  have hdisj : Disjoint P Q := Finset.disjoint_filter.2 fun _ _ h1 h2 => by omega
+  have hunion : P ∪ Q = S.offDiag := by
+    ext ⟨a, b⟩; simp only [P, Q, mem_union, mem_filter, mem_product, mem_offDiag]
+    by_cases ha : a ∈ S <;> by_cases hb : b ∈ S <;> simp [ha, hb]
+  have hPQ : P.card = Q.card := Finset.card_bij (fun p _ => (p.2, p.1))
+    (fun p hp => by simp only [P, Q, mem_filter, mem_product] at hp ⊢; exact ⟨⟨hp.1.2, hp.1.1⟩, hp.2⟩)
+    (fun _ _ _ _ h => Prod.ext (congrArg Prod.snd h) (congrArg Prod.fst h))
+    (fun q hq => ⟨(q.2, q.1), by simp only [P, Q, mem_filter, mem_product] at hq ⊢; exact ⟨⟨hq.1.2, hq.1.1⟩, hq.2⟩, rfl⟩)
+  have hcard : P.card + Q.card = S.offDiag.card := by rw [← card_union_of_disjoint hdisj, hunion]
+  have hoff := Finset.offDiag_card S
+  change 2 * P.card = S.card * (S.card - 1)
+  rw [Nat.mul_sub_left_distrib, mul_one]; omega
 
-lemma sidonCount_mul_pred_le {A : Set ℕ} (hA : IsSidon A) (n : ℕ) :
-    sidonCount A n * (sidonCount A n - 1) ≤ 2 * n := by
-  let S : Finset ℕ := (Finset.Icc 1 n).filter (· ∈ A)
-  let P : Finset (ℕ × ℕ) := (S ×ˢ S).filter (fun p => p.1 < p.2)
-  have hP_le : P.card ≤ n := by
-    have hinj : Set.InjOn (fun p : ℕ × ℕ => p.2 - p.1) (P : Set (ℕ × ℕ)) := by
-      intro p₁ hp₁ p₂ hp₂ heq
-      simp only [Finset.mem_coe, P, Finset.mem_filter, Finset.mem_product, S] at hp₁ hp₂
-      have ⟨h1, h2⟩ := sidon_diff_inj hA hp₁.1.1.2 hp₁.1.2.2 hp₂.1.1.2 hp₂.1.2.2 hp₁.2 hp₂.2 heq
-      exact Prod.ext h1 h2
-    have hmaps : Set.MapsTo (fun p : ℕ × ℕ => p.2 - p.1) (P : Set (ℕ × ℕ))
-        (Finset.Icc 1 n : Set ℕ) := by
-      intro p hp
-      simp only [Finset.mem_coe, P, Finset.mem_filter, Finset.mem_product, S,
-        Finset.mem_Icc] at hp ⊢
-      omega
-    have hle := Finset.card_le_card_of_injOn (fun p : ℕ × ℕ => p.2 - p.1) hmaps hinj
+private noncomputable def sc (A : Set ℕ) (n : ℕ) : ℕ := ((Icc 1 n).filter (· ∈ A)).card
+
+private lemma sc_mul_pred {A : Set ℕ} (hA : IsSidon A) (n : ℕ) :
+    sc A n * (sc A n - 1) ≤ 2 * n := by
+  let S := (Icc 1 n).filter (· ∈ A)
+  let P := (S ×ˢ S).filter fun p => p.1 < p.2
+  have hP : P.card ≤ n := by
+    have hle := Finset.card_le_card_of_injOn (fun p : ℕ × ℕ => p.2 - p.1)
+      (s := P) (t := Icc 1 n)
+      (fun p hp => by simp only [mem_coe, P, S, mem_filter, mem_product, mem_Icc] at hp ⊢; omega)
+      (fun p₁ hp₁ p₂ hp₂ heq => by
+        simp only [mem_coe, P, S, mem_filter, mem_product] at hp₁ hp₂
+        have ⟨h1, h2⟩ := sidon_diff_inj hA hp₁.1.1.2 hp₁.1.2.2 hp₂.1.1.2 hp₂.1.2.2 hp₁.2 hp₂.2 heq
+        exact Prod.ext h1 h2)
     simpa using hle
-  have h2P : 2 * P.card = S.card * (S.card - 1) := by
-    let Q : Finset (ℕ × ℕ) := (S ×ˢ S).filter (fun p => p.2 < p.1)
-    have hdisj : Disjoint P Q := by
-      rw [Finset.disjoint_filter]
-      intro p _ h1 h2
-      omega
-    have hunion : P ∪ Q = S.offDiag := by
-      ext ⟨a, b⟩
-      simp only [P, Q, Finset.mem_union, Finset.mem_filter, Finset.mem_product, Finset.mem_offDiag]
-      constructor
-      · rintro (⟨⟨ha, hb⟩, hlt⟩ | ⟨⟨ha, hb⟩, hlt⟩)
-        · exact ⟨ha, hb, ne_of_lt hlt⟩
-        · exact ⟨ha, hb, ne_of_gt hlt⟩
-      · rintro ⟨ha, hb, hne⟩
-        rcases lt_or_gt_of_ne hne with hlt | hlt
-        · exact Or.inl ⟨⟨ha, hb⟩, hlt⟩
-        · exact Or.inr ⟨⟨ha, hb⟩, hlt⟩
-    have hPQ : P.card = Q.card := by
-      refine Finset.card_bij (fun p _ => (p.2, p.1)) ?_ ?_ ?_
-      · intro p hp
-        simp only [P, Q, Finset.mem_filter, Finset.mem_product] at hp ⊢
-        exact ⟨⟨hp.1.2, hp.1.1⟩, hp.2⟩
-      · intro p₁ _ p₂ _ h
-        exact Prod.ext (congrArg Prod.snd h) (congrArg Prod.fst h)
-      · intro q hq
-        simp only [P, Q, Finset.mem_filter, Finset.mem_product] at hq ⊢
-        exact ⟨(q.2, q.1), ⟨⟨hq.1.2, hq.1.1⟩, hq.2⟩, rfl⟩
-    have hoff : S.offDiag.card = S.card * S.card - S.card := Finset.offDiag_card S
-    have hcard : P.card + Q.card = S.offDiag.card := by
-      rw [← Finset.card_union_of_disjoint hdisj, hunion]
-    have hmul : S.card * (S.card - 1) = S.card * S.card - S.card := by
-      rw [Nat.mul_sub_left_distrib, mul_one]
-    omega
-  change S.card * (S.card - 1) ≤ 2 * n
-  omega
+  have h2P : 2 * P.card = S.card * (S.card - 1) := card_lt_pairs S
+  change S.card * (S.card - 1) ≤ 2 * n; omega
 
-lemma sidonCount_le_two_sqrt {A : Set ℕ} (hA : IsSidon A) {n : ℕ} (hn : 1 ≤ n) :
-    (sidonCount A n : ℝ) ≤ 2 * Real.sqrt n := by
-  have h1 : sidonCount A n * (sidonCount A n - 1) ≤ 2 * n := sidonCount_mul_pred_le hA n
-  have hsq : sidonCount A n ^ 2 ≤ 4 * n := by
-    rcases Nat.lt_or_ge (sidonCount A n) 2 with hk | hk
-    · have : sidonCount A n ≤ 1 := by omega
+private lemma sc_le_two_sqrt {A : Set ℕ} (hA : IsSidon A) (n : ℕ) (hn : 1 ≤ n) :
+    (sc A n : ℝ) ≤ 2 * √n := by
+  have h1 := sc_mul_pred hA n
+  have hsq : sc A n ^ 2 ≤ 4 * n := by
+    rcases Nat.lt_or_ge (sc A n) 2 with h | h
+    · nlinarith
+    · have : sc A n ≤ 2 * (sc A n - 1) := by omega
       nlinarith
-    · have h2 : sidonCount A n ≤ 2 * (sidonCount A n - 1) := by omega
-      nlinarith
-  have hsqR : ((sidonCount A n : ℝ)) ^ 2 ≤ (2 * Real.sqrt n) ^ 2 := by
-    rw [mul_pow, Real.sq_sqrt (Nat.cast_nonneg n)]
-    norm_num
-    exact_mod_cast hsq
-  nlinarith [Real.sqrt_nonneg n]
+  have hsqR : (sc A n : ℝ) ^ 2 ≤ (2 * √n) ^ 2 := by
+    rw [mul_pow, sq_sqrt (Nat.cast_nonneg n)]; norm_num; exact_mod_cast hsq
+  nlinarith [sqrt_nonneg n]
 
-lemma sidon_window_sq_sum_le {A : Set ℕ} (hA : IsSidon A) {r : ℕ} (hr : 1 ≤ r) :
-    ∑ j ∈ Finset.Icc 1 (r ^ 2), (((Finset.Ioc j (j + r)).filter (· ∈ A)).card) ^ 2 ≤
-      5 * r ^ 2 := by
-  let W : ℕ → Finset ℕ := fun j => (Finset.Ioc j (j + r)).filter (· ∈ A)
-  let P : ℕ → Finset (ℕ × ℕ) := fun j => (W j ×ˢ W j).filter (fun p => p.1 < p.2)
-  have hpair_sum : ∑ j ∈ Finset.Icc 1 (r ^ 2), (P j).card ≤ r ^ 2 := by
-    rw [← Finset.card_sigma]
-    let T := (Finset.Icc 1 (r ^ 2)).sigma P
-    have hinj : Set.InjOn (fun x : Σ _ : ℕ, ℕ × ℕ => (x.2.2 - x.2.1, x.2.1 - x.1)) (T : Set _) := by
-      intro x₁ hx₁ x₂ hx₂ heq
-      simp only [Finset.mem_coe, T, Finset.mem_sigma, P, W, Finset.mem_filter,
-        Finset.mem_product, Finset.mem_Ioc] at hx₁ hx₂
-      have hdiff : x₁.2.2 - x₁.2.1 = x₂.2.2 - x₂.2.1 := congrArg Prod.fst heq
-      have hshift : x₁.2.1 - x₁.1 = x₂.2.1 - x₂.1 := congrArg Prod.snd heq
-      have ⟨ha, hb⟩ := sidon_diff_inj hA hx₁.2.1.1.2 hx₁.2.1.2.2 hx₂.2.1.1.2 hx₂.2.1.2.2
-        hx₁.2.2 hx₂.2.2 hdiff
-      have hj : x₁.1 = x₂.1 := by omega
-      cases x₁; cases x₂
-      simp only at ha hb hj
-      subst hj
-      exact congrArg (Sigma.mk _) (Prod.ext ha hb)
-    have hmaps : Set.MapsTo (fun x : Σ _ : ℕ, ℕ × ℕ => (x.2.2 - x.2.1, x.2.1 - x.1)) (T : Set _)
-        ((Finset.Icc 1 r ×ˢ Finset.Icc 1 r : Finset (ℕ × ℕ)) : Set (ℕ × ℕ)) := by
-      intro x hx
-      simp only [Finset.mem_coe, T, Finset.mem_sigma, P, W, Finset.mem_filter,
-        Finset.mem_product, Finset.mem_Ioc, Finset.mem_Icc] at hx ⊢
-      exact ⟨⟨by omega, by omega⟩, ⟨by omega, by omega⟩⟩
-    have hle := Finset.card_le_card_of_injOn _ hmaps hinj
-    simpa [T, sq] using hle
-  have hlin_sum : ∑ j ∈ Finset.Icc 1 (r ^ 2), (W j).card ≤ sidonCount A (r ^ 2 + r) * r := by
-    rw [← Finset.card_sigma]
-    let T₁ := (Finset.Icc 1 (r ^ 2)).sigma W
-    let S := (Finset.Icc 1 (r ^ 2 + r)).filter (· ∈ A)
-    have hinj : Set.InjOn (fun x : Σ _ : ℕ, ℕ => (x.2, x.2 - x.1)) (T₁ : Set _) := by
-      intro x₁ hx₁ x₂ hx₂ heq
-      simp only [Finset.mem_coe, T₁, Finset.mem_sigma, W, Finset.mem_filter,
-        Finset.mem_Ioc] at hx₁ hx₂
-      have ha : x₁.2 = x₂.2 := congrArg Prod.fst heq
-      have hshift : x₁.2 - x₁.1 = x₂.2 - x₂.1 := congrArg Prod.snd heq
-      have hj : x₁.1 = x₂.1 := by omega
-      cases x₁; cases x₂
-      simp only at ha hj
-      subst hj; subst ha; rfl
-    have hmaps : Set.MapsTo (fun x : Σ _ : ℕ, ℕ => (x.2, x.2 - x.1)) (T₁ : Set _)
-        ((S ×ˢ Finset.Icc 1 r : Finset (ℕ × ℕ)) : Set (ℕ × ℕ)) := by
-      intro x hx
-      simp only [Finset.mem_coe, T₁, Finset.mem_sigma, W, S, Finset.mem_filter,
-        Finset.mem_product, Finset.mem_Ioc, Finset.mem_Icc] at hx ⊢
-      exact ⟨⟨⟨by omega, by omega⟩, hx.2.2⟩, ⟨by omega, by omega⟩⟩
-    have hle := Finset.card_le_card_of_injOn _ hmaps hinj
-    simpa [T₁, sidonCount, S] using hle
-  have hcnt : sidonCount A (r ^ 2 + r) ≤ 3 * r := by
-    have h1 := sidonCount_mul_pred_le hA (r ^ 2 + r)
-    have hr2 : r ≤ r ^ 2 := Nat.le_self_pow (by norm_num) r
+private lemma window_sq_sum {A : Set ℕ} (hA : IsSidon A) {r : ℕ} (hr : 1 ≤ r) :
+    ∑ j ∈ Icc 1 (r ^ 2), (((Ioc j (j + r)).filter (· ∈ A)).card) ^ 2 ≤ 5 * r ^ 2 := by
+  let W j := (Ioc j (j + r)).filter (· ∈ A)
+  let P j := (W j ×ˢ W j).filter fun p => p.1 < p.2
+  have hP : ∑ j ∈ Icc 1 (r ^ 2), (P j).card ≤ r ^ 2 := by
+    rw [← card_sigma]
+    have hle := Finset.card_le_card_of_injOn (fun x : Σ _ : ℕ, ℕ × ℕ => (x.2.2 - x.2.1, x.2.1 - x.1))
+      (s := (Icc 1 (r ^ 2)).sigma P) (t := Icc 1 r ×ˢ Icc 1 r)
+      (fun x hx => by
+        simp only [mem_coe, mem_sigma, P, W, mem_filter, mem_product, mem_Ioc, mem_Icc] at hx ⊢
+        exact ⟨⟨by omega, by omega⟩, ⟨by omega, by omega⟩⟩)
+      (fun x₁ hx₁ x₂ hx₂ heq => by
+        simp only [mem_coe, mem_sigma, P, W, mem_filter, mem_product, mem_Ioc] at hx₁ hx₂
+        have ⟨ha, hb⟩ := sidon_diff_inj hA hx₁.2.1.1.2 hx₁.2.1.2.2 hx₂.2.1.1.2 hx₂.2.1.2.2
+          hx₁.2.2 hx₂.2.2 (congrArg Prod.fst heq)
+        have hj : x₁.1 = x₂.1 := by
+          have hshift : x₁.2.1 - x₁.1 = x₂.2.1 - x₂.1 := congrArg Prod.snd heq; omega
+        cases x₁; cases x₂; simp only at ha hb hj; subst hj; exact congrArg (Sigma.mk _) (Prod.ext ha hb))
+    simpa [sq] using hle
+  have hL : ∑ j ∈ Icc 1 (r ^ 2), (W j).card ≤ sc A (r ^ 2 + r) * r := by
+    rw [← card_sigma]
+    let S := (Icc 1 (r ^ 2 + r)).filter (· ∈ A)
+    have hle := Finset.card_le_card_of_injOn (fun x : Σ _ : ℕ, ℕ => (x.2, x.2 - x.1))
+      (s := (Icc 1 (r ^ 2)).sigma W) (t := S ×ˢ Icc 1 r)
+      (fun x hx => by
+        simp only [mem_coe, mem_sigma, W, S, mem_filter, mem_product, mem_Ioc, mem_Icc] at hx ⊢
+        exact ⟨⟨⟨by omega, by omega⟩, hx.2.2⟩, ⟨by omega, by omega⟩⟩)
+      (fun x₁ hx₁ x₂ hx₂ heq => by
+        simp only [mem_coe, mem_sigma, W, mem_filter, mem_Ioc] at hx₁ hx₂
+        have ha : x₁.2 = x₂.2 := congrArg Prod.fst heq
+        have hj : x₁.1 = x₂.1 := by
+          have hshift : x₁.2 - x₁.1 = x₂.2 - x₂.1 := congrArg Prod.snd heq; omega
+        cases x₁; cases x₂; simp only at ha hj; subst hj; subst ha; rfl)
+    simpa [sc, S] using hle
+  have hcnt : sc A (r ^ 2 + r) ≤ 3 * r := by
+    have h1 := sc_mul_pred hA (r ^ 2 + r)
+    have hr2 : r ≤ r ^ 2 := Nat.le_self_pow (by decide) r
     by_contra hgt
-    have hge : 3 * r + 1 ≤ sidonCount A (r ^ 2 + r) := by omega
-    have hge1 : 3 * r ≤ sidonCount A (r ^ 2 + r) - 1 := by omega
-    have hmul : (3 * r + 1) * (3 * r) ≤ sidonCount A (r ^ 2 + r) * (sidonCount A (r ^ 2 + r) - 1) :=
-      Nat.mul_le_mul hge hge1
+    have : (3 * r + 1) * (3 * r) ≤ sc A (r ^ 2 + r) * (sc A (r ^ 2 + r) - 1) :=
+      Nat.mul_le_mul (by omega) (by omega)
     nlinarith
-  have hsq_decomp : ∀ j, (W j).card ^ 2 = 2 * (P j).card + (W j).card := by
-    intro j
-    let Q := (W j ×ˢ W j).filter (fun p => p.2 < p.1)
-    have hdisj : Disjoint (P j) Q := by
-      rw [Finset.disjoint_filter]
-      intro p _ h1 h2
-      omega
-    have hunion : P j ∪ Q = (W j).offDiag := by
-      ext ⟨a, b⟩
-      simp only [P, Q, Finset.mem_union, Finset.mem_filter, Finset.mem_product, Finset.mem_offDiag]
-      constructor
-      · rintro (⟨⟨ha, hb⟩, hlt⟩ | ⟨⟨ha, hb⟩, hlt⟩)
-        · exact ⟨ha, hb, ne_of_lt hlt⟩
-        · exact ⟨ha, hb, ne_of_gt hlt⟩
-      · rintro ⟨ha, hb, hne⟩
-        rcases lt_or_gt_of_ne hne with hlt | hlt
-        · exact Or.inl ⟨⟨ha, hb⟩, hlt⟩
-        · exact Or.inr ⟨⟨ha, hb⟩, hlt⟩
-    have hPQ : (P j).card = Q.card := by
-      refine Finset.card_bij (fun p _ => (p.2, p.1)) ?_ ?_ ?_
-      · intro p hp
-        simp only [P, Q, Finset.mem_filter, Finset.mem_product] at hp ⊢
-        exact ⟨⟨hp.1.2, hp.1.1⟩, hp.2⟩
-      · intro p₁ _ p₂ _ h
-        exact Prod.ext (congrArg Prod.snd h) (congrArg Prod.fst h)
-      · intro q hq
-        simp only [P, Q, Finset.mem_filter, Finset.mem_product] at hq ⊢
-        exact ⟨(q.2, q.1), ⟨⟨hq.1.2, hq.1.1⟩, hq.2⟩, rfl⟩
-    have hoff : (W j).offDiag.card = (W j).card * (W j).card - (W j).card := Finset.offDiag_card (W j)
-    have hcard : (P j).card + Q.card = (W j).offDiag.card := by
-      rw [← Finset.card_union_of_disjoint hdisj, hunion]
-    have hle : (W j).card ≤ (W j).card * (W j).card := Nat.le_mul_self _
-    rw [sq]
-    omega
-  have hsum_eq : ∑ j ∈ Finset.Icc 1 (r ^ 2), (W j).card ^ 2 =
-      2 * (∑ j ∈ Finset.Icc 1 (r ^ 2), (P j).card) +
-        ∑ j ∈ Finset.Icc 1 (r ^ 2), (W j).card := by
-    simp_rw [hsq_decomp, Finset.sum_add_distrib, Finset.mul_sum]
-  rw [hsum_eq]
-  have hlin' : ∑ j ∈ Finset.Icc 1 (r ^ 2), (W j).card ≤ 3 * r ^ 2 := by
-    calc ∑ j ∈ Finset.Icc 1 (r ^ 2), (W j).card
-        ≤ sidonCount A (r ^ 2 + r) * r := hlin_sum
+  have hsq : ∀ j, (W j).card ^ 2 = 2 * (P j).card + (W j).card := fun j => by
+    have h1 := card_lt_pairs (W j); have h2 := Nat.le_mul_self (W j).card
+    change 2 * (P j).card = (W j).card * ((W j).card - 1) at h1
+    rw [sq]; rw [Nat.mul_sub_left_distrib, mul_one] at h1; omega
+  change ∑ j ∈ Icc 1 (r ^ 2), (W j).card ^ 2 ≤ 5 * r ^ 2
+  simp_rw [hsq, sum_add_distrib, ← mul_sum]
+  have : ∑ j ∈ Icc 1 (r ^ 2), (W j).card ≤ 3 * r ^ 2 := by
+    calc _ ≤ sc A (r ^ 2 + r) * r := hL
       _ ≤ (3 * r) * r := Nat.mul_le_mul_right r hcnt
       _ = 3 * r ^ 2 := by ring
   omega
 
-lemma abel_sum (S b : ℕ → ℝ) (M N : ℕ) (hMN : M ≤ N) :
-    ∑ k ∈ Finset.Ioc M N, (S k - S (k - 1)) * b k =
-      S N * b N - S M * b M + ∑ k ∈ Finset.Ico M N, S k * (b k - b (k + 1)) := by
-  induction N, hMN using Nat.le_induction with
-  | base => simp
-  | succ N hMN ih =>
-    have hIoc : Finset.Ioc M (N + 1) = insert (N + 1) (Finset.Ioc M N) := by
-      ext k
-      simp only [Finset.mem_Ioc, Finset.mem_insert]
-      omega
-    have hIco : Finset.Ico M (N + 1) = insert N (Finset.Ico M N) := by
-      ext k
-      simp only [Finset.mem_Ico, Finset.mem_insert]
-      omega
-    rw [hIoc, Finset.sum_insert (by simp), hIco, Finset.sum_insert (by simp), ih]
-    simp only [Nat.add_sub_cancel]
-    ring
-
-lemma harmonic_Icc_le_log {M N : ℕ} (hM : 2 ≤ M) (hMN : M ≤ N) :
-    ∑ k ∈ Finset.Icc M N, (1 / (k : ℝ)) ≤ Real.log (N : ℝ) := by
-  have htel : ∑ k ∈ Finset.Icc M N, (Real.log (k : ℝ) - Real.log ((k - 1 : ℕ) : ℝ)) =
-      Real.log (N : ℝ) - Real.log ((M - 1 : ℕ) : ℝ) := by
-    induction N, hMN using Nat.le_induction with
-    | base => simp
-    | succ N hMN ih =>
-      have hIcc : Finset.Icc M (N + 1) = insert (N + 1) (Finset.Icc M N) := by
-        ext k
-        simp only [Finset.mem_Icc, Finset.mem_insert]
-        omega
-      rw [hIcc, Finset.sum_insert (by simp), ih]
-      simp only [Nat.add_sub_cancel]
-      ring
-  have hstep : ∑ k ∈ Finset.Icc M N, (1 / (k : ℝ)) ≤
-      ∑ k ∈ Finset.Icc M N, (Real.log (k : ℝ) - Real.log ((k - 1 : ℕ) : ℝ)) := by
-    refine Finset.sum_le_sum fun k hk => ?_
-    have hk2 : 2 ≤ k := by simp only [Finset.mem_Icc] at hk; omega
-    have hkpos : (0 : ℝ) < k := Nat.cast_pos.mpr (by omega)
-    have hk1pos : (0 : ℝ) < ((k - 1 : ℕ) : ℝ) := Nat.cast_pos.mpr (by omega)
-    have h1 := Real.log_le_sub_one_of_pos (div_pos hk1pos hkpos)
-    rw [Real.log_div hk1pos.ne' hkpos.ne'] at h1
-    have hcast : ((k - 1 : ℕ) : ℝ) = (k : ℝ) - 1 := by
-      rw [Nat.cast_sub (by omega : 1 ≤ k), Nat.cast_one]
-    have h2 : ((k - 1 : ℕ) : ℝ) / (k : ℝ) - 1 = -(1 / (k : ℝ)) := by
-      rw [hcast]
-      field_simp
-      ring
-    linarith
-  have hlog_nonneg : 0 ≤ Real.log ((M - 1 : ℕ) : ℝ) :=
-    Real.log_nonneg (by exact_mod_cast (by omega : 1 ≤ M - 1))
+private lemma dyadic_harm (s : ℕ) :
+    ∑ j ∈ (Icc (2 ^ s) (2 ^ (2 * s)) : Finset ℕ), (1 / (j : ℝ)) ≤ s + 1 := by
+  have h1 : Icc (2 ^ s) (2 ^ (2 * s)) = insert (2 ^ (2 * s)) (Ico (2 ^ s) (2 ^ (2 * s))) := by
+    ext x; simp only [mem_Icc, mem_insert, mem_Ico]; have : 2 ^ s ≤ 2 ^ (2 * s) := Nat.pow_le_pow_right (by decide) (by omega); omega
+  rw [h1, sum_insert (by simp)]
+  have hlast : (1 : ℝ) / (2 ^ (2 * s) : ℕ) ≤ 1 := div_le_one_of_le₀ (by exact_mod_cast Nat.one_le_pow (2 * s) 2 (by decide)) (by positivity)
+  have hbiU : Ico (2 ^ s) (2 ^ (2 * s)) = (Ico s (2 * s)).biUnion fun t => Ico (2 ^ t) (2 ^ (t + 1)) := by
+    ext x; simp only [mem_Ico, mem_biUnion]
+    constructor
+    · intro ⟨hlo, hhi⟩
+      have hx0 : x ≠ 0 := by have := Nat.one_le_pow s 2 (by decide); omega
+      refine ⟨Nat.log 2 x, ⟨Nat.le_log_of_pow_le (by decide) hlo,
+        (Nat.log_lt_iff_lt_pow (by decide) hx0).2 hhi⟩,
+        Nat.pow_log_le_self 2 hx0,
+        Nat.lt_pow_succ_log_self (by decide) x⟩
+    · rintro ⟨t, ⟨ht1, ht2⟩, hx1, hx2⟩
+      exact ⟨(Nat.pow_le_pow_right (by decide) ht1).trans hx1,
+        hx2.trans_le (Nat.pow_le_pow_right (by decide) (by omega))⟩
+  have hdisj : ((Ico s (2 * s)) : Set ℕ).PairwiseDisjoint fun t => Ico (2 ^ t) (2 ^ (t + 1)) := fun a _ b _ hab => by
+    rw [Function.onFun, disjoint_left]; intro x ha hb; simp only [mem_Ico] at ha hb
+    rcases lt_or_gt_of_ne hab with h | h
+    · have : 2 ^ (a + 1) ≤ 2 ^ b := Nat.pow_le_pow_right (by decide) h; omega
+    · have : 2 ^ (b + 1) ≤ 2 ^ a := Nat.pow_le_pow_right (by decide) h; omega
+  have hblk : ∀ t ∈ Ico s (2 * s), ∑ j ∈ (Ico (2 ^ t) (2 ^ (t + 1)) : Finset ℕ), (1 / (j : ℝ)) ≤ 1 := fun t _ => by
+    calc ∑ j ∈ (Ico (2 ^ t) (2 ^ (t + 1)) : Finset ℕ), (1 / (j : ℝ))
+        ≤ ∑ _j ∈ (Ico (2 ^ t) (2 ^ (t + 1)) : Finset ℕ), (1 / (2 ^ t : ℝ)) :=
+          sum_le_sum fun j hj => one_div_le_one_div_of_le (by positivity) (by exact_mod_cast (mem_Ico.1 hj).1)
+      _ = 1 := by
+          rw [sum_const, Nat.card_Ico, show 2 ^ (t + 1) - 2 ^ t = 2 ^ t by rw [pow_succ]; omega, nsmul_eq_mul]
+          push_cast; field_simp
+  rw [hbiU, sum_biUnion hdisj]
+  have hsum : ∑ t ∈ Ico s (2 * s), ∑ j ∈ (Ico (2 ^ t) (2 ^ (t + 1)) : Finset ℕ), (1 / (j : ℝ)) ≤ s := by
+    calc _ ≤ ∑ _t ∈ Ico s (2 * s), (1 : ℝ) := sum_le_sum hblk
+      _ = s := by rw [sum_const, Nat.card_Ico, show 2 * s - s = s by omega, nsmul_eq_mul, mul_one]
   linarith
 
-lemma dyadic_sqrt_diff (k : ℕ) :
-    1 / (4 * Real.sqrt ((2 ^ k : ℕ) : ℝ)) ≤
-      1 / Real.sqrt ((2 ^ k : ℕ) : ℝ) - 1 / Real.sqrt ((2 ^ (k + 1) : ℕ) : ℝ) := by
-  have ha : 0 < Real.sqrt ((2 ^ k : ℕ) : ℝ) := Real.sqrt_pos.mpr (by positivity)
-  have hs2_pos : (0 : ℝ) < Real.sqrt 2 := Real.sqrt_pos.mpr (by norm_num)
-  have hs2_ge : (4 / 3 : ℝ) ≤ Real.sqrt 2 := by
-    have hsq : (4 / 3 : ℝ) ^ 2 ≤ Real.sqrt 2 ^ 2 := by
-      rw [Real.sq_sqrt (by norm_num)]; norm_num
-    nlinarith [Real.sqrt_nonneg 2]
-  have hpow : Real.sqrt ((2 ^ (k + 1) : ℕ) : ℝ) =
-      Real.sqrt ((2 ^ k : ℕ) : ℝ) * Real.sqrt 2 := by
-    rw [← Real.sqrt_mul (by positivity)]
-    congr 1
-    push_cast [pow_succ]
-    ring
-  rw [hpow]
-  have hsub :
-      1 / Real.sqrt ((2 ^ k : ℕ) : ℝ) - 1 / (Real.sqrt ((2 ^ k : ℕ) : ℝ) * Real.sqrt 2) -
-        1 / (4 * Real.sqrt ((2 ^ k : ℕ) : ℝ)) =
-      (3 * Real.sqrt 2 - 4) / (4 * Real.sqrt ((2 ^ k : ℕ) : ℝ) * Real.sqrt 2) := by
-    field_simp
-    ring
-  have hnn : 0 ≤ (3 * Real.sqrt 2 - 4) / (4 * Real.sqrt ((2 ^ k : ℕ) : ℝ) * Real.sqrt 2) :=
-    div_nonneg (by linarith) (by positivity)
-  linarith
+private lemma abel_Ico (f c : ℕ → ℝ) (a b : ℕ) (hab : a + 1 ≤ b) :
+    ∑ t ∈ Ico a b, (f (t + 1) - f t) * c (t + 1) =
+      f b * c b - f a * c (a + 1) + ∑ t ∈ Ico (a + 1) b, f t * (c t - c (t + 1)) := by
+  induction b, hab using Nat.le_induction with
+  | base =>
+    have h1 : Ico a (a + 1) = {a} := by ext x; simp only [mem_Ico, mem_singleton]; omega
+    rw [h1, sum_singleton, Ico_self, sum_empty]; ring
+  | succ b hab ih =>
+    have h1 : Ico a (b + 1) = insert b (Ico a b) := by ext x; simp only [mem_Ico, mem_insert]; omega
+    have h2 : Ico (a + 1) (b + 1) = insert b (Ico (a + 1) b) := by ext x; simp only [mem_Ico, mem_insert]; omega
+    rw [h1, sum_insert (by simp), ih, h2, sum_insert (by simp)]; ring
 
-end OMA.Erdos1191H1
+end Erdos1191R3H1Short
 
-open OMA.Erdos1191H1
-
-set_option maxHeartbeats 2000000 in
 theorem OMA.solution : OMA.R_Erdos1191_erdos_1191_parts_i_R3.H1 := by
-  intro R S hR hS hAsid
-  by_contra hno
+  open Erdos1191R3H1Short Real Finset in
+  intro s S hs16 hS hA
+  classical
   let A : Set ℕ := (S : Set ℕ)
-  have hcnt_eq : ∀ n : ℕ, (S.filter (· ≤ n)).card = sidonCount A n := by
-    intro n
-    unfold sidonCount
-    refine Finset.card_bij (fun x _ => x) ?_ (fun _ _ _ _ h => h) ?_
-    · intro x hx
-      simp only [Finset.mem_filter, Finset.mem_Icc, A, Finset.mem_coe] at hx ⊢
-      exact ⟨⟨(hS (Finset.mem_coe.mpr hx.1)).1, hx.2⟩, hx.1⟩
-    · intro x hx
-      simp only [Finset.mem_filter, Finset.mem_Icc, A, Finset.mem_coe] at hx ⊢
-      exact ⟨x, ⟨hx.2, hx.1.2⟩, rfl⟩
-  have hgt_nat : ∀ k ∈ Set.Icc R (2 * R), 512 * 2 ^ k < sidonCount A (2 ^ k) ^ 2 * k := by
-    intro k hk
-    by_contra hle
-    have hle' : (S.filter (· ≤ 2 ^ k)).card ^ 2 * k ≤ 512 * 2 ^ k := by
-      rw [hcnt_eq]
-      exact Nat.le_of_not_lt hle
-    exact hno ⟨k, hk, hle'⟩
-  let r : ℕ := 2 ^ R
-  have hr1 : 1 ≤ r := Nat.one_le_two_pow
-  have hr2 : 2 ≤ r := by
-    have : 2 ^ 1 ≤ 2 ^ R := Nat.pow_le_pow_right (by omega) (by omega)
-    simpa [r] using this
-  have h2r_le_r2 : 2 * r ≤ r ^ 2 := by nlinarith
-  have h2r_eq : 2 * r = 2 ^ (R + 1) := by dsimp [r]; rw [pow_succ, mul_comm]
-  have hr2_eq : r ^ 2 = 2 ^ (2 * R) := by dsimp [r]; rw [← pow_mul, mul_comm]
-  let W : ℕ → Finset ℕ := fun j => (Finset.Ioc j (j + r)).filter (· ∈ A)
-  have hsum_swap : (r : ℝ) * ∑ a ∈ (Finset.Ioc (2 * r) (r ^ 2)).filter (· ∈ A),
-        (1 / Real.sqrt a) ≤
-      ∑ j ∈ Finset.Icc r (r ^ 2), ((W j).card : ℝ) / Real.sqrt j := by
-    have h1 : ∑ j ∈ Finset.Icc r (r ^ 2), ((W j).card : ℝ) / Real.sqrt j =
-        ∑ j ∈ Finset.Icc r (r ^ 2), ∑ a ∈ W j, (1 / Real.sqrt j) := by
-      refine Finset.sum_congr rfl fun j _ => ?_
-      simp [div_eq_mul_inv]
+  by_contra hno
+  have hcnt (n : ℕ) : (S.filter (· ≤ n)).card = sc A n := by
+    unfold sc; congr 1; ext x; simp only [mem_filter, mem_Icc, A, mem_coe]
+    exact ⟨fun ⟨hx, hxn⟩ => ⟨⟨(hS hx).1, hxn⟩, hx⟩, fun ⟨⟨_, hxn⟩, hx⟩ => ⟨hx, hxn⟩⟩
+  have hgt : ∀ t ∈ Set.Icc s (2 * s), 512 * 2 ^ t < sc A (2 ^ t) ^ 2 * t := fun t ht => by
+    by_contra hle; exact hno ⟨t, ht, by rw [hcnt]; omega⟩
+  let r : ℕ := 2 ^ s
+  have hr1 : 1 ≤ r := Nat.one_le_pow _ _ (by decide)
+  have hr2_eq : r ^ 2 = 2 ^ (2 * s) := by dsimp [r]; rw [← pow_mul, mul_comm]
+  have h2r_eq : 2 * r = 2 ^ (s + 1) := by dsimp [r]; rw [pow_succ']
+  let W j := (Ioc j (j + r)).filter (· ∈ A)
+  have hswap : (r : ℝ) * ∑ a ∈ (Ioc (2 * r) (r ^ 2)).filter (· ∈ A), (1 / √a) ≤
+      ∑ j ∈ Icc r (r ^ 2), ((W j).card : ℝ) / √j := by
+    have h1 : ∑ j ∈ Icc r (r ^ 2), ((W j).card : ℝ) / √j =
+        ∑ j ∈ Icc r (r ^ 2), ∑ a ∈ W j, (1 / √j) := sum_congr rfl fun j _ => by simp [div_eq_mul_inv]
     rw [h1]
-    have h2 : ∑ j ∈ Finset.Icc r (r ^ 2), ∑ a ∈ W j, (1 / Real.sqrt j) ≥
-        ∑ j ∈ Finset.Icc r (r ^ 2),
-          ∑ a ∈ (Finset.Ioc (2 * r) (r ^ 2)).filter (· ∈ A),
-            (if a ∈ W j then 1 / Real.sqrt j else 0) := by
-      refine Finset.sum_le_sum fun j _ => ?_
-      rw [← Finset.sum_filter]
-      refine Finset.sum_le_sum_of_subset_of_nonneg ?_ (fun _ _ _ => by positivity)
-      intro a ha
-      exact (Finset.mem_filter.mp ha).2
-    rw [Finset.sum_comm] at h2
-    refine le_trans ?_ h2
-    rw [Finset.mul_sum]
-    refine Finset.sum_le_sum fun a ha => ?_
-    simp only [Finset.mem_filter, Finset.mem_Ioc] at ha
-    have hsub : Finset.Ico (a - r) a ⊆ (Finset.Icc r (r ^ 2)).filter (fun j => a ∈ W j) := by
-      intro j hj
-      simp only [Finset.mem_Ico] at hj
-      simp only [Finset.mem_filter, Finset.mem_Icc, W, Finset.mem_Ioc]
-      exact ⟨⟨by omega, by omega⟩, ⟨⟨by omega, by omega⟩, ha.2⟩⟩
-    calc (r : ℝ) * (1 / Real.sqrt a)
-        = ∑ _j ∈ Finset.Ico (a - r) a, (1 / Real.sqrt a) := by
-          rw [Finset.sum_const, Nat.card_Ico, show a - (a - r) = r by omega, nsmul_eq_mul]
-      _ ≤ ∑ j ∈ Finset.Ico (a - r) a, (1 / Real.sqrt j) := by
-          refine Finset.sum_le_sum fun j hj => ?_
-          simp only [Finset.mem_Ico] at hj
-          have hjpos : (0 : ℝ) < j := Nat.cast_pos.mpr (by omega)
-          exact one_div_le_one_div_of_le (Real.sqrt_pos.mpr hjpos)
-            (Real.sqrt_le_sqrt (by exact_mod_cast hj.2.le))
-      _ ≤ ∑ j ∈ (Finset.Icc r (r ^ 2)).filter (fun j => a ∈ W j), (1 / Real.sqrt j) :=
-          Finset.sum_le_sum_of_subset_of_nonneg hsub (fun _ _ _ => by positivity)
-      _ = ∑ j ∈ Finset.Icc r (r ^ 2), if a ∈ W j then 1 / Real.sqrt j else 0 := by
-          rw [Finset.sum_filter]
-  have habel_step : (13 / 4 : ℝ) * Real.sqrt (R : ℝ) ≤
-      ∑ a ∈ (Finset.Ioc (2 * r) (r ^ 2)).filter (· ∈ A), (1 / Real.sqrt a) := by
-    rw [h2r_eq, hr2_eq]
-    let B : ℕ → Finset ℕ := fun k => (Finset.Ioc (2 ^ (k - 1)) (2 ^ k)).filter (· ∈ A)
-    have hpd : Set.PairwiseDisjoint (Finset.Ioc (R + 1) (2 * R) : Set ℕ) B := by
-      intro k₁ hk₁ k₂ hk₂ hne
-      change Disjoint (B k₁) (B k₂)
-      rw [Finset.disjoint_left]
-      intro x hx₁ hx₂
-      simp only [B, Finset.mem_filter, Finset.mem_Ioc] at hx₁ hx₂
-      rcases lt_or_gt_of_ne hne with hlt | hgt
-      · have hpow : 2 ^ k₁ ≤ 2 ^ (k₂ - 1) := Nat.pow_le_pow_right (by omega) (by omega)
-        omega
-      · have hpow : 2 ^ k₂ ≤ 2 ^ (k₁ - 1) := Nat.pow_le_pow_right (by omega) (by omega)
-        omega
-    have hbiUnion :
-        (Finset.Ioc (R + 1) (2 * R)).biUnion B =
-          (Finset.Ioc (2 ^ (R + 1)) (2 ^ (2 * R))).filter (· ∈ A) := by
-      ext x
-      simp only [Finset.mem_biUnion, B, Finset.mem_filter, Finset.mem_Ioc]
+    have h2 : ∑ j ∈ Icc r (r ^ 2), ∑ a ∈ (Ioc (2 * r) (r ^ 2)).filter (· ∈ A), (if a ∈ W j then 1 / √j else 0) ≤
+        ∑ j ∈ Icc r (r ^ 2), ∑ a ∈ W j, (1 / √j) := sum_le_sum fun j _ => by
+      rw [← sum_filter]; exact sum_le_sum_of_subset_of_nonneg (fun a ha => (mem_filter.1 ha).2) (fun _ _ _ => by positivity)
+    rw [sum_comm] at h2; refine le_trans ?_ h2; rw [mul_sum]
+    refine sum_le_sum fun a ha => ?_
+    simp only [mem_filter, mem_Ioc] at ha
+    have hsub : Ico (a - r) a ⊆ (Icc r (r ^ 2)).filter fun j => a ∈ W j := fun j hj => by
+      simp only [mem_Ico] at hj; simp only [mem_filter, mem_Icc, W, mem_Ioc]; exact ⟨⟨by omega, by omega⟩, ⟨⟨by omega, by omega⟩, ha.2⟩⟩
+    calc (r : ℝ) * (1 / √a)
+        = ∑ _j ∈ Ico (a - r) a, (1 / √a) := by rw [sum_const, Nat.card_Ico, show a - (a - r) = r by omega, nsmul_eq_mul]
+      _ ≤ ∑ j ∈ Ico (a - r) a, (1 / √j) := sum_le_sum fun j hj =>
+          one_div_le_one_div_of_le (sqrt_pos.2 (Nat.cast_pos.2 (by simp only [mem_Ico] at hj; omega)))
+            (sqrt_le_sqrt (by exact_mod_cast (mem_Ico.1 hj).2.le))
+      _ ≤ ∑ j ∈ (Icc r (r ^ 2)).filter fun j => a ∈ W j, (1 / √j) := sum_le_sum_of_subset_of_nonneg hsub (fun _ _ _ => by positivity)
+      _ = _ := by rw [sum_filter]
+  let c (t : ℕ) : ℝ := 1 / √((2 ^ t : ℕ) : ℝ)
+  have hc_step (t : ℕ) : c (t + 1) = c t / √2 := by
+    dsimp [c]; push_cast; rw [pow_succ, sqrt_mul (by positivity)]; field_simp
+  have hdyad : ∑ t ∈ Ico (s + 1) (2 * s), ((sc A (2 ^ (t + 1)) : ℝ) - sc A (2 ^ t)) * c (t + 1) ≤
+      ∑ a ∈ (Ioc (2 * r) (r ^ 2)).filter (· ∈ A), (1 / √a) := by
+    have hbiU : (Ioc (2 * r) (r ^ 2)).filter (· ∈ A) =
+        (Ico (s + 1) (2 * s)).biUnion fun t => (Ioc (2 ^ t) (2 ^ (t + 1))).filter (· ∈ A) := by
+      ext a; simp only [mem_filter, mem_Ioc, mem_biUnion, mem_Ico, h2r_eq, hr2_eq]
       constructor
-      · rintro ⟨k, ⟨hk1, hk2⟩, ⟨hx1, hx2⟩, hxA⟩
-        have hlo : 2 ^ (R + 1) ≤ 2 ^ (k - 1) := Nat.pow_le_pow_right (by omega) (by omega)
-        have hhi : 2 ^ k ≤ 2 ^ (2 * R) := Nat.pow_le_pow_right (by omega) hk2
-        exact ⟨⟨by omega, by omega⟩, hxA⟩
-      · rintro ⟨⟨hx1, hx2⟩, hxA⟩
-        have hex : ∃ k, x ≤ 2 ^ k := ⟨2 * R, hx2⟩
-        let k := Nat.find hex
-        have hk_spec : x ≤ 2 ^ k := Nat.find_spec hex
-        have hk_le : k ≤ 2 * R := Nat.find_min' hex hx2
-        have hk_gt : R + 1 < k := by
-          by_contra hle
-          have hpow : 2 ^ k ≤ 2 ^ (R + 1) := Nat.pow_le_pow_right (by omega) (by omega)
-          omega
-        have hk_prev : 2 ^ (k - 1) < x := by
-          have hlt : k - 1 < k := by omega
-          have hnot := Nat.find_min hex hlt
-          omega
-        exact ⟨k, ⟨hk_gt, hk_le⟩, ⟨hk_prev, hk_spec⟩, hxA⟩
-    have hdyadic_ge :
-        ∑ k ∈ Finset.Ioc (R + 1) (2 * R),
-          ((sidonCount A (2 ^ k) : ℝ) - (sidonCount A (2 ^ (k - 1)) : ℝ)) *
-            (1 / Real.sqrt ((2 ^ k : ℕ) : ℝ)) ≤
-        ∑ a ∈ (Finset.Ioc (2 ^ (R + 1)) (2 ^ (2 * R))).filter (· ∈ A), (1 / Real.sqrt a) := by
-      rw [← hbiUnion, Finset.sum_biUnion hpd]
-      refine Finset.sum_le_sum fun k hk => ?_
-      have hk1 : 1 ≤ k := by simp only [Finset.mem_Ioc] at hk; omega
-      have hcard_B :
-          ((B k).card : ℝ) = (sidonCount A (2 ^ k) : ℝ) - (sidonCount A (2 ^ (k - 1)) : ℝ) := by
-        have hpow_le : 2 ^ (k - 1) ≤ 2 ^ k := Nat.pow_le_pow_right (by omega) (by omega)
-        have hdisj : Disjoint ((Finset.Icc 1 (2 ^ (k - 1))).filter (· ∈ A)) (B k) := by
-          rw [Finset.disjoint_left]
-          intro x hx1 hx2
-          simp only [B, Finset.mem_filter, Finset.mem_Icc, Finset.mem_Ioc] at hx1 hx2
-          omega
-        have hunion :
-            (Finset.Icc 1 (2 ^ (k - 1))).filter (· ∈ A) ∪ B k =
-              (Finset.Icc 1 (2 ^ k)).filter (· ∈ A) := by
-          ext x
-          simp only [B, Finset.mem_union, Finset.mem_filter, Finset.mem_Icc, Finset.mem_Ioc]
-          constructor
-          · rintro (⟨⟨h1, h2⟩, hxA⟩ | ⟨⟨h1, h2⟩, hxA⟩)
-            · exact ⟨⟨h1, h2.trans hpow_le⟩, hxA⟩
-            · have : 1 ≤ 2 ^ (k - 1) := Nat.one_le_two_pow
-              exact ⟨⟨by omega, h2⟩, hxA⟩
-          · rintro ⟨⟨h1, h2⟩, hxA⟩
-            by_cases hle : x ≤ 2 ^ (k - 1)
-            · exact Or.inl ⟨⟨h1, hle⟩, hxA⟩
-            · exact Or.inr ⟨⟨by omega, h2⟩, hxA⟩
-        have h1 : sidonCount A (2 ^ (k - 1)) = ((Finset.Icc 1 (2 ^ (k - 1))).filter (· ∈ A)).card := by
-          unfold sidonCount
-          refine Finset.card_bij (fun x _ => x) ?_ (fun _ _ _ _ h => h) ?_
-          · intro x hx; simpa using hx
-          · intro x hx; exact ⟨x, by simpa using hx, rfl⟩
-        have h2 : sidonCount A (2 ^ k) = ((Finset.Icc 1 (2 ^ k)).filter (· ∈ A)).card := by
-          unfold sidonCount
-          refine Finset.card_bij (fun x _ => x) ?_ (fun _ _ _ _ h => h) ?_
-          · intro x hx; simpa using hx
-          · intro x hx; exact ⟨x, by simpa using hx, rfl⟩
-        have hadd : sidonCount A (2 ^ (k - 1)) + (B k).card = sidonCount A (2 ^ k) := by
-          rw [h1, h2, ← Finset.card_union_of_disjoint hdisj, hunion]
-        have haddR :
-            (sidonCount A (2 ^ (k - 1)) : ℝ) + ((B k).card : ℝ) =
-              (sidonCount A (2 ^ k) : ℝ) := by
-          exact_mod_cast hadd
-        linarith
-      rw [← hcard_B]
-      calc ((B k).card : ℝ) * (1 / Real.sqrt ((2 ^ k : ℕ) : ℝ))
-          = ∑ _a ∈ B k, (1 / Real.sqrt ((2 ^ k : ℕ) : ℝ)) := by
-            rw [Finset.sum_const, nsmul_eq_mul]
-        _ ≤ ∑ a ∈ B k, (1 / Real.sqrt (a : ℝ)) := by
-            refine Finset.sum_le_sum fun a ha => ?_
-            simp only [B, Finset.mem_filter, Finset.mem_Ioc] at ha
-            have hapos : (0 : ℝ) < a := Nat.cast_pos.mpr (by
-              have : 1 ≤ 2 ^ (k - 1) := Nat.one_le_two_pow
-              omega)
-            exact one_div_le_one_div_of_le (Real.sqrt_pos.mpr hapos)
-              (Real.sqrt_le_sqrt (by exact_mod_cast ha.1.2))
-    refine le_trans ?_ hdyadic_ge
-    rw [abel_sum (fun k => (sidonCount A (2 ^ k) : ℝ))
-      (fun k => 1 / Real.sqrt ((2 ^ k : ℕ) : ℝ)) (R + 1) (2 * R) (by omega)]
-    have htail :
-        0 ≤ (sidonCount A (2 ^ (2 * R)) : ℝ) * (1 / Real.sqrt ((2 ^ (2 * R) : ℕ) : ℝ)) := by
-      positivity
-    have hhead :
-        (sidonCount A (2 ^ (R + 1)) : ℝ) * (1 / Real.sqrt ((2 ^ (R + 1) : ℕ) : ℝ)) ≤ 2 := by
-      have h1 := sidonCount_le_two_sqrt hAsid (Nat.one_le_two_pow : 1 ≤ 2 ^ (R + 1))
-      have hspos : 0 < Real.sqrt ((2 ^ (R + 1) : ℕ) : ℝ) := Real.sqrt_pos.mpr (by positivity)
-      calc (sidonCount A (2 ^ (R + 1)) : ℝ) * (1 / Real.sqrt ((2 ^ (R + 1) : ℕ) : ℝ))
-          ≤ (2 * Real.sqrt ((2 ^ (R + 1) : ℕ) : ℝ)) * (1 / Real.sqrt ((2 ^ (R + 1) : ℕ) : ℝ)) :=
-            mul_le_mul_of_nonneg_right h1 (by positivity)
-        _ = 2 := by field_simp
-    have hRpos : (0 : ℝ) < (R : ℝ) := Nat.cast_pos.mpr (by omega)
-    have hsR_pos : 0 < Real.sqrt (R : ℝ) := Real.sqrt_pos.mpr hRpos
-    have hmain_sum :
-        ((R - 1 : ℕ) : ℝ) * (4 / Real.sqrt (R : ℝ)) ≤
-          ∑ k ∈ Finset.Ico (R + 1) (2 * R),
-            (sidonCount A (2 ^ k) : ℝ) *
-              (1 / Real.sqrt ((2 ^ k : ℕ) : ℝ) - 1 / Real.sqrt ((2 ^ (k + 1) : ℕ) : ℝ)) := by
-      have hterm : ∀ k ∈ Finset.Ico (R + 1) (2 * R),
-          4 / Real.sqrt (R : ℝ) ≤
-            (sidonCount A (2 ^ k) : ℝ) *
-              (1 / Real.sqrt ((2 ^ k : ℕ) : ℝ) - 1 / Real.sqrt ((2 ^ (k + 1) : ℕ) : ℝ)) := by
-        intro k hk
-        simp only [Finset.mem_Ico] at hk
-        have hgt_k := hgt_nat k ⟨by omega, by omega⟩
-        have hmul_le : sidonCount A (2 ^ k) ^ 2 * k ≤ sidonCount A (2 ^ k) ^ 2 * (2 * R) :=
-          Nat.mul_le_mul_left _ (by omega)
-        have hmul_eq : sidonCount A (2 ^ k) ^ 2 * (2 * R) = 2 * (sidonCount A (2 ^ k) ^ 2 * R) := by
-          ring
-        have h256 : 256 * 2 ^ k ≤ sidonCount A (2 ^ k) ^ 2 * R := by omega
-        have h256R :
-            256 * ((2 ^ k : ℕ) : ℝ) ≤ (sidonCount A (2 ^ k) : ℝ) ^ 2 * (R : ℝ) := by
-          exact_mod_cast h256
-        have hcnt_ge :
-            16 * Real.sqrt ((2 ^ k : ℕ) : ℝ) / Real.sqrt (R : ℝ) ≤
-              (sidonCount A (2 ^ k) : ℝ) := by
-          have ha_nn : 0 ≤ 16 * Real.sqrt ((2 ^ k : ℕ) : ℝ) / Real.sqrt (R : ℝ) := by positivity
-          have hsq :
-              (16 * Real.sqrt ((2 ^ k : ℕ) : ℝ) / Real.sqrt (R : ℝ)) ^ 2 ≤
-                (sidonCount A (2 ^ k) : ℝ) ^ 2 := by
-            rw [div_pow, mul_pow, Real.sq_sqrt (Nat.cast_nonneg _), Real.sq_sqrt hRpos.le,
-              div_le_iff₀ hRpos]
-            linarith
-          nlinarith [ha_nn, Nat.cast_nonneg (α := ℝ) (sidonCount A (2 ^ k))]
-        have hdiff := dyadic_sqrt_diff k
-        have hmul := mul_le_mul hcnt_ge hdiff (by positivity) (Nat.cast_nonneg _)
-        have hsimpl :
-            (16 * Real.sqrt ((2 ^ k : ℕ) : ℝ) / Real.sqrt (R : ℝ)) *
-              (1 / (4 * Real.sqrt ((2 ^ k : ℕ) : ℝ))) = 4 / Real.sqrt (R : ℝ) := by
-          have hs2k : Real.sqrt ((2 ^ k : ℕ) : ℝ) ≠ 0 := (Real.sqrt_pos.mpr (by positivity)).ne'
-          field_simp
-          ring
-        linarith
-      calc ((R - 1 : ℕ) : ℝ) * (4 / Real.sqrt (R : ℝ))
-          = ∑ _k ∈ Finset.Ico (R + 1) (2 * R), (4 / Real.sqrt (R : ℝ)) := by
-            rw [Finset.sum_const, Nat.card_Ico, show 2 * R - (R + 1) = R - 1 by omega, nsmul_eq_mul]
-        _ ≤ ∑ k ∈ Finset.Ico (R + 1) (2 * R),
-              (sidonCount A (2 ^ k) : ℝ) *
-                (1 / Real.sqrt ((2 ^ k : ℕ) : ℝ) - 1 / Real.sqrt ((2 ^ (k + 1) : ℕ) : ℝ)) :=
-            Finset.sum_le_sum hterm
-    have hR_arith :
-        (13 / 4 : ℝ) * Real.sqrt (R : ℝ) ≤ ((R - 1 : ℕ) : ℝ) * (4 / Real.sqrt (R : ℝ)) - 2 := by
-      have hsR_sq : Real.sqrt (R : ℝ) ^ 2 = (R : ℝ) := Real.sq_sqrt hRpos.le
-      have hR1 : ((R - 1 : ℕ) : ℝ) = (R : ℝ) - 1 := by
-        rw [Nat.cast_sub (by omega : 1 ≤ R), Nat.cast_one]
-      have hdiff :
-          ((R - 1 : ℕ) : ℝ) * (4 / Real.sqrt (R : ℝ)) - 2 - (13 / 4) * Real.sqrt (R : ℝ) =
-            (3 * (R : ℝ) - 16 - 8 * Real.sqrt (R : ℝ)) / (4 * Real.sqrt (R : ℝ)) := by
-        rw [hR1]
-        field_simp
-        nlinarith [hsR_sq]
-      have hR16 : (16 : ℝ) ≤ (R : ℝ) := by exact_mod_cast hR
-      have hnum : 0 ≤ 3 * (R : ℝ) - 16 - 8 * Real.sqrt (R : ℝ) := by
-        nlinarith [sq_nonneg (Real.sqrt (R : ℝ) - 4), hsR_sq, hR16]
-      have hnn :
-          0 ≤ (3 * (R : ℝ) - 16 - 8 * Real.sqrt (R : ℝ)) / (4 * Real.sqrt (R : ℝ)) :=
-        div_nonneg hnum (by positivity)
+      · rintro ⟨⟨hlo, hhi⟩, haA⟩
+        have hpos : 0 < a - 1 := by have := Nat.pow_le_pow_right (by decide : 1 ≤ 2) (show 1 ≤ s + 1 by omega); omega
+        refine ⟨Nat.log 2 (a - 1), ⟨Nat.le_log_of_pow_le (by decide) (by omega),
+          (Nat.log_lt_iff_lt_pow (by decide) (by omega)).2 (by omega)⟩,
+          ⟨by have := Nat.pow_log_le_self 2 (by omega : a - 1 ≠ 0); omega,
+           by have := Nat.lt_pow_succ_log_self (by decide : 1 < 2) (a - 1); omega⟩, haA⟩
+      · rintro ⟨t, ⟨ht1, ht2⟩, ⟨ha1, ha2⟩, haA⟩
+        exact ⟨⟨(Nat.pow_le_pow_right (by decide) ht1).trans_lt ha1,
+          ha2.trans (Nat.pow_le_pow_right (by decide) (by omega))⟩, haA⟩
+    have hdisj : ((Ico (s + 1) (2 * s)) : Set ℕ).PairwiseDisjoint fun t => (Ioc (2 ^ t) (2 ^ (t + 1))).filter (· ∈ A) :=
+      fun a _ b _ hab => by
+        rw [Function.onFun, disjoint_left]; intro x ha hb; simp only [mem_filter, mem_Ioc] at ha hb
+        rcases lt_or_gt_of_ne hab with h | h
+        · have := Nat.pow_le_pow_right (by decide : 1 ≤ 2) h; omega
+        · have := Nat.pow_le_pow_right (by decide : 1 ≤ 2) h; omega
+    rw [hbiU, sum_biUnion hdisj]
+    refine sum_le_sum fun t ht => ?_
+    have hdiff : ((Ioc (2 ^ t) (2 ^ (t + 1))).filter (· ∈ A)).card + sc A (2 ^ t) = sc A (2 ^ (t + 1)) := by
+      dsimp [sc]
+      rw [← card_union_of_disjoint (Finset.disjoint_left.2 fun x hx1 hx2 => by
+        simp only [mem_filter, mem_Ioc, mem_Icc] at hx1 hx2; omega)]
+      congr 1; ext x; simp only [mem_union, mem_filter, mem_Ioc, mem_Icc]
+      have h1 := Nat.one_le_pow t 2 (by decide)
+      have h2 := Nat.pow_le_pow_right (by decide : 1 ≤ 2) (Nat.le_succ t)
+      by_cases hxA : x ∈ A <;> simp [hxA]; omega
+    have hsub_eq : (sc A (2 ^ (t + 1)) : ℝ) - sc A (2 ^ t) = ((Ioc (2 ^ t) (2 ^ (t + 1))).filter (· ∈ A)).card := by
+      have : (((Ioc (2 ^ t) (2 ^ (t + 1))).filter (· ∈ A)).card : ℝ) + sc A (2 ^ t) = sc A (2 ^ (t + 1)) := by exact_mod_cast hdiff
       linarith
+    rw [hsub_eq]
+    calc (((Ioc (2 ^ t) (2 ^ (t + 1))).filter (· ∈ A)).card : ℝ) * c (t + 1)
+        = ∑ _a ∈ (Ioc (2 ^ t) (2 ^ (t + 1))).filter (· ∈ A), c (t + 1) := by rw [sum_const, nsmul_eq_mul]
+      _ ≤ ∑ a ∈ (Ioc (2 ^ t) (2 ^ (t + 1))).filter (· ∈ A), (1 / √a) := sum_le_sum fun a ha =>
+          one_div_le_one_div_of_le (sqrt_pos.2 (Nat.cast_pos.2 (by simp only [mem_filter, mem_Ioc] at ha; omega)))
+            (sqrt_le_sqrt (by exact_mod_cast (mem_Ioc.1 (mem_filter.1 ha).1).2))
+  have hs_pos : (0 : ℝ) < s := by exact_mod_cast (show 0 < s by omega)
+  have hlow : 3 * √s ≤ ∑ a ∈ (Ioc (2 * r) (r ^ 2)).filter (· ∈ A), (1 / √a) := by
+    have hab := abel_Ico (fun t => (sc A (2 ^ t) : ℝ)) c (s + 1) (2 * s) (by omega)
+    have htail : 0 ≤ (sc A (2 ^ (2 * s)) : ℝ) * c (2 * s) := by positivity
+    have hhead : (sc A (2 ^ (s + 1)) : ℝ) * c (s + 2) ≤ 2 := by
+      have h1 := sc_le_two_sqrt hA (2 ^ (s + 1)) (Nat.one_le_pow _ _ (by decide))
+      have hc2 : c (s + 2) ≤ c (s + 1) := by
+        rw [hc_step]; exact div_le_self (by positivity) (by rw [le_sqrt (by norm_num) (by norm_num)]; norm_num)
+      calc (sc A (2 ^ (s + 1)) : ℝ) * c (s + 2) ≤ (2 * √((2 ^ (s + 1) : ℕ) : ℝ)) * c (s + 1) :=
+            mul_le_mul h1 hc2 (by positivity) (by positivity)
+        _ = 2 := by dsimp [c]; field_simp
+    have hterm : ∀ t ∈ Ico (s + 2) (2 * s), 4 / √s ≤ (sc A (2 ^ t) : ℝ) * (c t - c (t + 1)) := fun t ht => by
+      simp only [mem_Ico] at ht
+      have h1 := hgt t ⟨by omega, by omega⟩
+      have h256 : 256 * 2 ^ t ≤ sc A (2 ^ t) ^ 2 * s := by
+        have := Nat.mul_le_mul_left (sc A (2 ^ t) ^ 2) (show t ≤ 2 * s by omega); nlinarith
+      have h256R : 256 * ((2 ^ t : ℕ) : ℝ) ≤ (sc A (2 ^ t) : ℝ) ^ 2 * s := by exact_mod_cast h256
+      have hsc_lo : 16 / √s ≤ (sc A (2 ^ t) : ℝ) * c t := by
+        have hsq : (16 / √s) ^ 2 ≤ ((sc A (2 ^ t) : ℝ) * c t) ^ 2 := by
+          dsimp [c]
+          rw [div_pow, mul_pow, div_pow, one_pow, sq_sqrt hs_pos.le, sq_sqrt (Nat.cast_nonneg _)]
+          have h2t : (0 : ℝ) < (2 ^ t : ℕ) := by positivity
+          rw [mul_one_div, div_le_div_iff₀ hs_pos h2t]; linarith
+        nlinarith [show (0 : ℝ) ≤ 16 / √s by positivity, show (0 : ℝ) ≤ (sc A (2 ^ t) : ℝ) * c t by positivity]
+      have hcdiff : (1 / 4 : ℝ) * c t ≤ c t - c (t + 1) := by
+        rw [hc_step]
+        have hs2 : (4 / 3 : ℝ) ≤ √2 := by rw [le_sqrt (by norm_num) (by norm_num)]; norm_num
+        have hinv : 1 / √2 ≤ 3 / 4 := by rw [div_le_iff₀ (by positivity)]; linarith
+        have : c t / √2 ≤ (3 / 4) * c t := by rw [div_eq_mul_inv, mul_comm]; exact mul_le_mul_of_nonneg_right (by simpa using hinv) (by positivity)
+        linarith
+      calc 4 / √s = (1 / 4) * (16 / √s) := by ring
+        _ ≤ (1 / 4) * ((sc A (2 ^ t) : ℝ) * c t) := mul_le_mul_of_nonneg_left hsc_lo (by norm_num)
+        _ = (sc A (2 ^ t) : ℝ) * ((1 / 4) * c t) := by ring
+        _ ≤ (sc A (2 ^ t) : ℝ) * (c t - c (t + 1)) := mul_le_mul_of_nonneg_left hcdiff (Nat.cast_nonneg _)
+    have hsum_lo : ((s - 2 : ℕ) : ℝ) * (4 / √s) ≤
+        ∑ t ∈ Ico (s + 2) (2 * s), (sc A (2 ^ t) : ℝ) * (c t - c (t + 1)) := by
+      calc _ = ∑ _t ∈ Ico (s + 2) (2 * s), (4 / √s) := by
+            rw [sum_const, Nat.card_Ico, show 2 * s - (s + 2) = s - 2 by omega, nsmul_eq_mul]
+        _ ≤ _ := sum_le_sum hterm
+    have hs_ge : (7 / 8 : ℝ) * s ≤ ((s - 2 : ℕ) : ℝ) := by
+      rw [Nat.cast_sub (by omega : 2 ≤ s), Nat.cast_ofNat]
+      have h16 : (16 : ℝ) ≤ s := by exact_mod_cast hs16
+      linarith
+    have hstep1 : (7 / 2 : ℝ) * √s ≤ ((s - 2 : ℕ) : ℝ) * (4 / √s) := by
+      have hmul := mul_le_mul_of_nonneg_right hs_ge (by positivity : 0 ≤ 4 / √s)
+      have heq : (7 / 8 : ℝ) * s * (4 / √s) = (7 / 2 : ℝ) * √s := by
+        have : √s ≠ 0 := (sqrt_pos.2 hs_pos).ne'
+        field_simp; rw [sq_sqrt hs_pos.le]; ring
+      linarith
+    have h4le : (4 : ℝ) ≤ √s := by
+      rw [le_sqrt (by norm_num) hs_pos.le]; exact_mod_cast hs16
+    linarith [hdyad, hab]
+  have hL : 3 * (r : ℝ) * √s ≤ ∑ j ∈ Icc r (r ^ 2), ((W j).card : ℝ) / √j := by
+    have := mul_le_mul_of_nonneg_left hlow (Nat.cast_nonneg r); linarith
+  have hCS := Finset.sum_mul_sq_le_sq_mul_sq (Icc r (r ^ 2)) (fun j => ((W j).card : ℝ)) (fun j => 1 / √j)
+  have hlhs : ∑ j ∈ Icc r (r ^ 2), ((W j).card : ℝ) * (1 / √j) = ∑ j ∈ Icc r (r ^ 2), ((W j).card : ℝ) / √j :=
+    sum_congr rfl fun _ _ => by ring
+  have hrhs : ∑ j ∈ Icc r (r ^ 2), (1 / √j) ^ 2 = ∑ j ∈ Icc r (r ^ 2), (1 / (j : ℝ)) :=
+    sum_congr rfl fun j _ => by rw [div_pow, one_pow, sq_sqrt (Nat.cast_nonneg j)]
+  rw [hlhs, hrhs] at hCS
+  have hsq_b : ∑ j ∈ Icc r (r ^ 2), ((W j).card : ℝ) ^ 2 ≤ 5 * (r : ℝ) ^ 2 :=
+    (sum_le_sum_of_subset_of_nonneg (Icc_subset_Icc hr1 le_rfl) fun _ _ _ => sq_nonneg _).trans
+      (by exact_mod_cast window_sq_sum hA hr1)
+  have hharm_b : ∑ j ∈ Icc r (r ^ 2), (1 / (j : ℝ)) ≤ (3 / 2 : ℝ) * s := by
+    have h1 := dyadic_harm s; rw [← hr2_eq] at h1
+    have : (16 : ℝ) ≤ s := by exact_mod_cast hs16
     linarith
-  have hL : (13 / 4 : ℝ) * (r : ℝ) * Real.sqrt (R : ℝ) ≤
-      ∑ j ∈ Finset.Icc r (r ^ 2), ((W j).card : ℝ) / Real.sqrt j := by
-    calc (13 / 4 : ℝ) * (r : ℝ) * Real.sqrt (R : ℝ)
-        = (r : ℝ) * ((13 / 4 : ℝ) * Real.sqrt (R : ℝ)) := by ring
-      _ ≤ (r : ℝ) * ∑ a ∈ (Finset.Ioc (2 * r) (r ^ 2)).filter (· ∈ A), (1 / Real.sqrt a) :=
-          mul_le_mul_of_nonneg_left habel_step (Nat.cast_nonneg r)
-      _ ≤ ∑ j ∈ Finset.Icc r (r ^ 2), ((W j).card : ℝ) / Real.sqrt j := hsum_swap
-  have hCS : (∑ j ∈ Finset.Icc r (r ^ 2), ((W j).card : ℝ) / Real.sqrt j) ^ 2 ≤
-      (∑ j ∈ Finset.Icc r (r ^ 2), ((W j).card : ℝ) ^ 2) *
-        (∑ j ∈ Finset.Icc r (r ^ 2), (1 / (j : ℝ))) := by
-    have hraw := Finset.sum_mul_sq_le_sq_mul_sq (Finset.Icc r (r ^ 2))
-      (fun j => ((W j).card : ℝ)) (fun j => 1 / Real.sqrt j)
-    have hlhs : ∑ j ∈ Finset.Icc r (r ^ 2), ((W j).card : ℝ) * (1 / Real.sqrt j) =
-        ∑ j ∈ Finset.Icc r (r ^ 2), ((W j).card : ℝ) / Real.sqrt j :=
-      Finset.sum_congr rfl fun j _ => by ring
-    have hrhs : ∑ j ∈ Finset.Icc r (r ^ 2), (1 / Real.sqrt j) ^ 2 =
-        ∑ j ∈ Finset.Icc r (r ^ 2), (1 / (j : ℝ)) := by
-      refine Finset.sum_congr rfl fun j _ => ?_
-      rw [div_pow, one_pow, Real.sq_sqrt (Nat.cast_nonneg j)]
-    rw [hlhs, hrhs] at hraw
-    exact hraw
-  have hsum_sq : ∑ j ∈ Finset.Icc r (r ^ 2), ((W j).card : ℝ) ^ 2 ≤ 5 * (r : ℝ) ^ 2 := by
-    have hsub : Finset.Icc r (r ^ 2) ⊆ Finset.Icc 1 (r ^ 2) :=
-      Finset.Icc_subset_Icc hr1 le_rfl
-    have h1 : ∑ j ∈ Finset.Icc r (r ^ 2), ((W j).card : ℝ) ^ 2 ≤
-        ∑ j ∈ Finset.Icc 1 (r ^ 2), ((W j).card : ℝ) ^ 2 :=
-      Finset.sum_le_sum_of_subset_of_nonneg hsub (fun _ _ _ => sq_nonneg _)
-    have h2 : ∑ j ∈ Finset.Icc 1 (r ^ 2), ((W j).card : ℝ) ^ 2 ≤ 5 * (r : ℝ) ^ 2 := by
-      exact_mod_cast sidon_window_sq_sum_le hAsid hr1
-    exact h1.trans h2
-  have hsum_harm : ∑ j ∈ Finset.Icc r (r ^ 2), (1 / (j : ℝ)) ≤ 2 * Real.log (r : ℝ) := by
-    have h1 := harmonic_Icc_le_log hr2 (Nat.le_self_pow (by norm_num : 2 ≠ 0) r)
-    push_cast at h1
-    rw [Real.log_pow, Nat.cast_ofNat] at h1
-    exact h1
-  have hLHS_sq : (169 / 16 : ℝ) * (r : ℝ) ^ 2 * (R : ℝ) ≤
-      (∑ j ∈ Finset.Icc r (r ^ 2), ((W j).card : ℝ) / Real.sqrt j) ^ 2 := by
-    have h1 : ((13 / 4 : ℝ) * (r : ℝ) * Real.sqrt (R : ℝ)) ^ 2 ≤
-        (∑ j ∈ Finset.Icc r (r ^ 2), ((W j).card : ℝ) / Real.sqrt j) ^ 2 :=
-      pow_le_pow_left₀ (by positivity) hL 2
-    have h2 : ((13 / 4 : ℝ) * (r : ℝ) * Real.sqrt (R : ℝ)) ^ 2 =
-        (169 / 16 : ℝ) * (r : ℝ) ^ 2 * (R : ℝ) := by
-      have hsR : Real.sqrt (R : ℝ) ^ 2 = (R : ℝ) := Real.sq_sqrt (Nat.cast_nonneg R)
-      calc ((13 / 4 : ℝ) * (r : ℝ) * Real.sqrt (R : ℝ)) ^ 2
-          = (169 / 16 : ℝ) * (r : ℝ) ^ 2 * Real.sqrt (R : ℝ) ^ 2 := by ring
-        _ = (169 / 16 : ℝ) * (r : ℝ) ^ 2 * (R : ℝ) := by rw [hsR]
+  have hLHS2 : 9 * (r : ℝ) ^ 2 * s ≤ (∑ j ∈ Icc r (r ^ 2), ((W j).card : ℝ) / √j) ^ 2 := by
+    have h1 := pow_le_pow_left₀ (by positivity) hL 2
+    have h2 : (3 * (r : ℝ) * √s) ^ 2 = 9 * (r : ℝ) ^ 2 * s := by
+      rw [mul_pow, mul_pow, sq_sqrt hs_pos.le]; ring
     linarith
-  have hRHS_le : (∑ j ∈ Finset.Icc r (r ^ 2), ((W j).card : ℝ) ^ 2) *
-        (∑ j ∈ Finset.Icc r (r ^ 2), (1 / (j : ℝ))) ≤
-      10 * (r : ℝ) ^ 2 * Real.log (r : ℝ) := by
-    calc (∑ j ∈ Finset.Icc r (r ^ 2), ((W j).card : ℝ) ^ 2) *
-          (∑ j ∈ Finset.Icc r (r ^ 2), (1 / (j : ℝ)))
-        ≤ (5 * (r : ℝ) ^ 2) * (2 * Real.log (r : ℝ)) :=
-          mul_le_mul hsum_sq hsum_harm
-            (Finset.sum_nonneg fun _ _ => by positivity) (by positivity)
-      _ = 10 * (r : ℝ) ^ 2 * Real.log (r : ℝ) := by ring
-  have hlogr : Real.log (r : ℝ) ≤ (R : ℝ) := by
-    have hrcast : (r : ℝ) = (2 : ℝ) ^ R := by dsimp [r]; push_cast; rfl
-    rw [hrcast, Real.log_pow]
-    have hlog2 : Real.log 2 ≤ 1 := by
-      linarith [Real.log_le_sub_one_of_pos (by norm_num : (0 : ℝ) < 2)]
-    have hmul := mul_le_mul_of_nonneg_left hlog2 (Nat.cast_nonneg (α := ℝ) R)
+  have hRHS2 : (∑ j ∈ Icc r (r ^ 2), ((W j).card : ℝ) ^ 2) * ∑ j ∈ Icc r (r ^ 2), (1 / (j : ℝ)) ≤
+      (15 / 2 : ℝ) * (r : ℝ) ^ 2 * s := by
+    have := mul_le_mul hsq_b hharm_b (sum_nonneg fun _ _ => by positivity) (by positivity)
     linarith
-  have h10 : 10 * (r : ℝ) ^ 2 * Real.log (r : ℝ) ≤ 10 * (r : ℝ) ^ 2 * (R : ℝ) :=
-    mul_le_mul_of_nonneg_left hlogr (by positivity)
-  have hr2R_pos : 0 < (r : ℝ) ^ 2 * (R : ℝ) := by
-    have hr_pos : (0 : ℝ) < r := Nat.cast_pos.mpr hr1
-    have hR_pos : (0 : ℝ) < R := Nat.cast_pos.mpr (by omega)
+  have hpos_rs : 0 < (r : ℝ) ^ 2 * s := by
+    have : (0 : ℝ) < r := Nat.cast_pos.2 (by omega)
     positivity
-  have hfinal : (169 / 16 : ℝ) * (r : ℝ) ^ 2 * (R : ℝ) ≤ 10 * (r : ℝ) ^ 2 * (R : ℝ) :=
-    hLHS_sq.trans (hCS.trans (hRHS_le.trans h10))
-  have hlt : 10 * (r : ℝ) ^ 2 * (R : ℝ) < (169 / 16 : ℝ) * (r : ℝ) ^ 2 * (R : ℝ) := by
-    have h1 : 10 * ((r : ℝ) ^ 2 * (R : ℝ)) < (169 / 16 : ℝ) * ((r : ℝ) ^ 2 * (R : ℝ)) :=
-      mul_lt_mul_of_pos_right (by norm_num) hr2R_pos
-    rw [← mul_assoc, ← mul_assoc] at h1
-    exact h1
-  exact not_le_of_gt hlt hfinal
+  linarith

@@ -22,8 +22,6 @@ namespace Graffiti133
 open SimpleGraph
 variable {V : Type*} {G : SimpleGraph V}
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
 def FourCycleFree (G : SimpleGraph V) : Prop :=
   ∀ a b x y, a ≠ b → G.Adj a x → G.Adj b x → G.Adj a y → G.Adj b y → x = y
 
@@ -204,30 +202,6 @@ noncomputable def catalogueRadiusNat (G : SimpleGraph V) : ℕ := by
   classical
   exact (Finset.univ.image (fun u => Finset.univ.sup (G.dist u))).min.getD 0
 
-/-- The catalogueRadiusNat plus one is a lower bound on the order of an induced path.
-This proves the branch of WOW II #133 when the graph contains a four-cycle,
-and more generally when the real-valued additive term is at most one. -/
-theorem path_at_least_radius_add_one (G : SimpleGraph V) (hc : G.Connected) :
-    ∃ k, catalogueRadiusNat G + 1 ≤ k ∧ ∃ f : Fin k → V, Function.Injective f ∧
-      ∀ i j : Fin k, i < j → (G.Adj (f i) (f j) ↔ (i : ℕ) + 1 = j) := by
-  classical
-  letI := hc.nonempty
-  let u : V := Classical.choice ‹Nonempty V›
-  obtain ⟨v, _, hv⟩ := Finset.exists_max_image Finset.univ (G.dist u)
-    ⟨u, Finset.mem_univ _⟩
-  have he : Finset.univ.sup (G.dist u) = G.dist u v :=
-    le_antisymm (Finset.sup_le_iff.mpr hv) (Finset.le_sup (Finset.mem_univ v))
-  have hr : catalogueRadiusNat G ≤ G.dist u v := by
-    unfold catalogueRadiusNat
-    have hm : G.dist u v ∈ Finset.univ.image (fun u => Finset.univ.sup (G.dist u)) :=
-      Finset.mem_image.mpr ⟨u, Finset.mem_univ _, he⟩
-    have hl := Finset.min_le hm
-    cases hmin : (Finset.univ.image (fun u => Finset.univ.sup (G.dist u))).min with
-    | top => exact Nat.zero_le _
-    | coe d => simpa [hmin, Option.getD] using hl
-  obtain ⟨p, hp⟩ := hc.exists_walk_length_eq_dist u v
-  exact ⟨p.length + 1, Nat.add_le_add_right (hp ▸ hr) 1, geodesic_induced hc p hp⟩
-
 private lemma radius_le_ecc (G : SimpleGraph V) (u : V) :
     catalogueRadiusNat G ≤ Finset.univ.sup (G.dist u) := by
   classical
@@ -324,20 +298,14 @@ theorem path_at_least_radius_add_two (G : SimpleGraph V) (hc : G.Connected)
 
 open scoped BigOperators
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
 noncomputable def localIndependentSets (G : SimpleGraph V) (v : V) : Finset (Finset V) := by
   classical
   exact ((Finset.univ.filter (G.Adj v)).powerset.filter
     (fun A => ∀ x ∈ A, ∀ y ∈ A, ¬ G.Adj x y))
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
 noncomputable def localIndependence (G : SimpleGraph V) (v : V) : ℕ :=
   (localIndependentSets G v).sup Finset.card
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
 noncomputable def averageLocal (G : SimpleGraph V) : ℚ :=
   (∑ v, (localIndependence G v : ℚ)) / Fintype.card V
 
@@ -345,14 +313,10 @@ open Finset
 
 universe u
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
 def InducedPath {W : Type*} (H : SimpleGraph W) {k : ℕ} (f : Fin k → W) : Prop :=
   Function.Injective f ∧
     ∀ i j : Fin k, i < j → (H.Adj (f i) (f j) ↔ (i : ℕ) + 1 = j)
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
 omit [Fintype V] in
 theorem fourCycleFree_iff (G : SimpleGraph V) :
     FourCycleFree G ↔ ¬ ∃ a b c d : V, a ≠ b ∧ a ≠ c ∧ a ≠ d ∧
@@ -366,58 +330,12 @@ theorem fourCycleFree_iff (G : SimpleGraph V) :
 
 section Bipartite
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-omit [Fintype V] in
-
-private theorem oma133_Partial133_prepend_induced_with_positions {k : ℕ} (hk : 0 < k) {f : Fin k → V}
-    (hf : InducedPath G f) (w : V) (hnew : ∀ i, w ≠ f i)
-    (h₀ : G.Adj w (f ⟨0,hk⟩)) (h₁ : ∀ i : Fin k, 0 < i.val → ¬ G.Adj w (f i)) :
-    ∃ ff : Fin (k+1) → V, InducedPath G ff ∧ ff ⟨0,by omega⟩ = w ∧
-      ∀ i : Fin (k+1), ∀ hi : 0 < i.val, ff i = f ⟨i.val-1,by have := i.isLt; omega⟩ := by
-  let F (i : Fin (k+1)) : V :=
-    if h : i.val = 0 then w else f ⟨i.val-1,by omega⟩
-  have head (i : Fin (k+1)) (hi : i.val = 0) : F i = w := dif_pos hi
-  have tail (i : Fin (k+1)) (hi : i.val ≠ 0) :
-      F i = f ⟨i.val-1,by have := i.isLt; omega⟩ := dif_neg hi
-  refine ⟨F,⟨?_,?_⟩,head _ rfl, fun i hi => tail i (by omega)⟩
-  · intro i j h
-    apply Fin.ext
-    by_cases hi : i.val = 0 <;> by_cases hj : j.val = 0
-    · omega
-    · rw [head _ hi,tail _ hj] at h
-      exact (hnew _ h).elim
-    · rw [tail _ hi,head _ hj] at h
-      exact (hnew _ h.symm).elim
-    · rw [tail _ hi,tail _ hj] at h
-      have hh := congrArg Fin.val (hf.1 h)
-      change i.val-1 = j.val-1 at hh
-      omega
-  · intro i j hij
-    change i.val < j.val at hij
-    have hji := j.isLt
-    have hj : j.val ≠ 0 := by omega
-    rw [tail _ hj]
-    by_cases hi : i.val = 0
-    · rw [head _ hi]
-      by_cases h : j.val = 1
-      · have hindex : (⟨j.val-1,by omega⟩ : Fin k) = ⟨0,hk⟩ :=
-          Fin.ext (by change j.val-1=0; omega)
-        rw [hindex]
-        exact iff_of_true h₀ (by omega)
-      · exact iff_of_false (h₁ _ (by change 0 < j.val-1; omega)) (by omega)
-    · rw [tail _ hi,hf.2 _ _ (by change i.val-1 < j.val-1; omega)]
-      change (i.val-1+1 = j.val-1) ↔ (i.val+1 = j.val)
-      omega
-
 end Bipartite
 
 section Density
 
 end Density
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
 def NoSimpleFive133 (G : SimpleGraph V) : Prop :=
   ∀ a b c d e, [a,b,c,d,e].Nodup →
     G.Adj a b → G.Adj b c → G.Adj c d → G.Adj d e → G.Adj e a → False
@@ -432,123 +350,20 @@ namespace Graffiti133Pentagon
 open SimpleGraph Graffiti133 Finset
 open scoped BigOperators
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 1000000 in
 def pent (i j : Fin 5) : Prop := i + 1 = j ∨ j + 1 = i
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 1000000 in
 private instance : DecidableRel pent := fun _ _ => inferInstanceAs (Decidable (_ ∨ _))
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 1000000 in
-private lemma oma133_PentagonRead133_pent_alt : ∀ i j : Fin 5, i ≠ j → ¬pent i j →
-    ∃ a b, a ≠ j ∧ b ≠ i ∧ pent i a ∧ pent a b ∧ pent b j := by decide
-
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 1000000 in
 private def oma133_PentagonRead133_reserved (b : Fin 5 → Bool) (i j : Fin 6) : Prop :=
   if hi : i.val < 5 then
     if hj : j.val < 5 then pent ⟨i.val,hi⟩ ⟨j.val,hj⟩
     else b ⟨i.val,hi⟩ = true
   else if hj : j.val < 5 then b ⟨j.val,hj⟩ = true else False
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 1000000 in
 private instance (b : Fin 5 → Bool) : DecidableRel (oma133_PentagonRead133_reserved b) := by
   intro i j
   unfold oma133_PentagonRead133_reserved
   split <;> split <;> infer_instance
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 1000000 in
-private def oma133_PentagonRead133_spokePath (i : Fin 5) (positive : Bool) : Fin 5 → Fin 6 :=
-  ![5, i.castSucc, (i + (if positive then 1 else 4)).castSucc,
-    (i + (if positive then 2 else 3)).castSucc, (i + (if positive then 3 else 2)).castSucc]
-
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 1000000 in
-private lemma oma133_PentagonRead133_computed_spokePath : ∀ b : Fin 5 → Bool,
-    (∀ i, b i = true → b (i+2) = false) → (∃ i, b i = true) →
-    ∃ i pos,
-      (∀ u v : Fin 5, oma133_PentagonRead133_spokePath i pos u = oma133_PentagonRead133_spokePath i pos v → u = v) ∧
-      ∀ u v : Fin 5, u < v → (oma133_PentagonRead133_reserved b (oma133_PentagonRead133_spokePath i pos u) (oma133_PentagonRead133_spokePath i pos v) ↔
-        u.val + 1 = v.val) := by decide
-
 variable {V : Type*} [Fintype V] {G : SimpleGraph V}
-
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 1000000 in
-theorem cycle_pentagon (h4 : FourCycleFree G) {c : Fin 5 → V}
-    (inj : Function.Injective c) (sides : ∀ i, G.Adj (c i) (c (i+1))) :
-    ∀ i j, G.Adj (c i) (c j) ↔ pent i j := by
-  have forward (i j : Fin 5) (h : pent i j) : G.Adj (c i) (c j) := by
-    rcases h with e | e
-    · exact e ▸ sides i
-    · exact e ▸ (sides j).symm
-  intro i j
-  refine ⟨?_,forward i j⟩
-  intro e
-  apply Classical.byContradiction
-  intro no
-  obtain ⟨a,b,ha,hb,e1,e2,e3⟩ := oma133_PentagonRead133_pent_alt i j (fun h => e.ne (congrArg c h)) no
-  have eq := h4 (c i) (c b) (c a) (c j) (fun h => hb (inj h).symm)
-    (forward _ _ e1) (forward _ _ e2).symm e (forward _ _ e3)
-  exact ha (inj eq)
-
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 1000000 in
-theorem extend_pentagon (h4 : FourCycleFree G) {c : Fin 5 → V}
-    (inj : Function.Injective c) (hcycle : ∀ i j, G.Adj (c i) (c j) ↔ pent i j)
-    (x : V) (hx : ∀ i, x ≠ c i) (ha : ∃ i, G.Adj x (c i)) :
-    ∃ f : Fin 5 → V, InducedPath G f ∧ f 0 = x ∧
-      (∀ i : Fin 5, 0 < i.val → ∃ j : Fin 5, f i = c j) := by
-  classical
-  let b : Fin 5 → Bool := fun i => decide (G.Adj x (c i))
-  have btrue (i : Fin 5) : b i = true ↔ G.Adj x (c i) := by simp [b]
-  have d2 (i : Fin 5) (h : b i = true) : b (i+2) = false := by
-    cases e : b (i+2)
-    · rfl
-    · have e1 : pent i (i+1) := Or.inl rfl
-      have e2 : pent (i+1) (i+2) := Or.inl (by fin_cases i <;> decide)
-      have eq := h4 (c i) (c (i+2)) x (c (i+1))
-        (fun w => (show i ≠ i+2 by fin_cases i <;> decide) (inj w))
-        ((btrue _).mp h).symm ((btrue _).mp e).symm
-        ((hcycle _ _).mpr e1) ((hcycle _ _).mpr e2).symm
-      exact False.elim (hx _ eq)
-  obtain ⟨i,pos,hi,hs⟩ := oma133_PentagonRead133_computed_spokePath b d2 (by
-    obtain ⟨i,he⟩ := ha
-    exact ⟨i,(btrue _).mpr he⟩)
-  let g (r : Fin 6) : V := if hr : r.val < 5 then c ⟨r.val,hr⟩ else x
-  have ginj : Function.Injective g := by
-    intro a b eq
-    by_cases hA : a.val < 5 <;> by_cases hB : b.val < 5
-    · have he := inj (show c ⟨a.val,hA⟩ = c ⟨b.val,hB⟩ by simpa only [g,dif_pos hA,dif_pos hB] using eq)
-      exact Fin.ext (congrArg (fun t : Fin 5 => t.val) he)
-    · exact False.elim (hx ⟨a.val,hA⟩ (by simpa only [g,dif_pos hA,dif_neg hB] using eq.symm))
-    · exact False.elim (hx ⟨b.val,hB⟩ (by simpa only [g,dif_neg hA,dif_pos hB] using eq))
-    · apply Fin.ext
-      have := a.isLt
-      have := b.isLt
-      omega
-  have hrel (a q : Fin 6) : G.Adj (g a) (g q) ↔ oma133_PentagonRead133_reserved b a q := by
-    by_cases hA : a.val < 5 <;> by_cases hQ : q.val < 5
-    · simpa only [g,oma133_PentagonRead133_reserved,dif_pos hA,dif_pos hQ] using hcycle ⟨a.val,hA⟩ ⟨q.val,hQ⟩
-    · simpa only [g,oma133_PentagonRead133_reserved,dif_pos hA,dif_neg hQ,G.adj_comm] using (btrue ⟨a.val,hA⟩).symm
-    · simpa only [g,oma133_PentagonRead133_reserved,dif_neg hA,dif_pos hQ] using (btrue ⟨q.val,hQ⟩).symm
-    · simp [g,oma133_PentagonRead133_reserved,hA,hQ]
-  refine ⟨g ∘ oma133_PentagonRead133_spokePath i pos,⟨ginj.comp hi,fun a q he => (hrel _ _).trans (hs a q he)⟩,rfl,?_⟩
-  intro j hj
-  have hbase : ∀ a pos (j : Fin 5), 0 < j.val → (oma133_PentagonRead133_spokePath a pos j).val < 5 := by decide
-  have lt := hbase i pos j hj
-  exact ⟨⟨_,lt⟩,dif_pos lt⟩
 
 end Graffiti133Pentagon
 
@@ -562,242 +377,6 @@ open scoped BigOperators
 universe u
 variable {V : Type u} [Fintype V] [DecidableEq V]
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 2000000 in
-private theorem memLocal {G : SimpleGraph V} {v : V} {A : Finset V} :
-    A ∈ localIndependentSets G v ↔ (∀ x ∈ A, G.Adj v x) ∧
-      (∀ x ∈ A, ∀ y ∈ A, ¬ G.Adj x y) := by
-  classical
-  simp only [localIndependentSets, Finset.mem_filter, Finset.mem_powerset,
-    Finset.subset_iff, Finset.mem_univ, true_and]
-
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 2000000 in
-private theorem maxLocal (G : SimpleGraph V) (v : V) :
-    ∃ A ∈ localIndependentSets G v, A.card = localIndependence G v := by
-  classical
-  obtain ⟨A,hA,hM⟩ := Finset.exists_max_image (localIndependentSets G v) Finset.card
-    ⟨∅, memLocal.mpr (by simp)⟩
-  exact ⟨A,hA,le_antisymm (Finset.le_sup (f := Finset.card) hA)
-    (Finset.sup_le_iff.mpr hM)⟩
-
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 2000000 in
-private theorem liftLocal (G : SimpleGraph V) (v : V) (x : {y : V | y ≠ v})
-    (A : Finset V) (hA : A ∈ localIndependentSets G x.val) (hv : v ∉ A) :
-    A.card ≤ localIndependence (G.induce {y | y ≠ v}) x := by
-  classical
-  let K := A.subtype fun y => y ≠ v
-  have hCard : K.card = A.card := by
-    rw [Finset.card_subtype]
-    congr 1
-    exact Finset.filter_eq_self.mpr (fun w hw e => hv (e ▸ hw))
-  have hl : K ∈ localIndependentSets (G.induce {y | y ≠ v}) x := by
-    obtain ⟨hn,hi⟩ := memLocal.mp hA
-    apply memLocal.mpr
-    exact ⟨fun y hy => hn _ (Finset.mem_subtype.mp hy),
-      fun a ha b hb => hi _ (Finset.mem_subtype.mp ha) _ (Finset.mem_subtype.mp hb)⟩
-  rw [← hCard]
-  exact Finset.le_sup (f:=Finset.card) hl
-
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 2000000 in
-private noncomputable def lone (G : SimpleGraph V) (v : V) : Finset V := by
-  classical
-  exact Finset.univ.filter fun x => G.Adj v x ∧ ¬ ∃ y, G.Adj v y ∧ G.Adj x y
-
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 2000000 in
-private theorem lone_le_local (G : SimpleGraph V) (v : V) :
-    (lone G v).card ≤ localIndependence G v := by
-  classical
-  have spec {x : V} (hx : x ∈ lone G v) := (Finset.mem_filter.mp hx).2
-  exact Finset.le_sup (f:=Finset.card) (memLocal.mpr
-    ⟨fun x hx => (spec hx).1,fun x hx y hy e => (spec hx).2 ⟨y,(spec hy).1,e⟩⟩)
-
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 2000000 in
-private noncomputable def loneCost (G : SimpleGraph V) (v x : V) : ℕ := by
-  classical
-  exact if x ∈ lone G v then 1 else 0
-
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 2000000 in
-private theorem one_loss (G : SimpleGraph V) (h4 : FourCycleFree G)
-    (v : V) (x : {y : V | y ≠ v}) :
-    localIndependence G x.val ≤ localIndependence (G.induce {y | y ≠ v}) x +
-      loneCost G v x.val := by
-  classical
-  obtain ⟨A,hA,hc⟩ := maxLocal G x.val
-  by_cases hv : v ∈ A
-  · obtain ⟨hn,hi⟩ := memLocal.mp hA
-    by_cases ht : x.val ∈ lone G v
-    · have ha' : A.erase v ∈ localIndependentSets G x.val := by
-        apply memLocal.mpr
-        exact ⟨fun y hy => hn _ (Finset.mem_of_mem_erase hy),
-          fun a ha b hb => hi _ (Finset.mem_of_mem_erase ha) _ (Finset.mem_of_mem_erase hb)⟩
-      have hl := liftLocal G v x (A.erase v) ha' (Finset.notMem_erase _ _)
-      rw [Finset.card_erase_of_mem hv,hc] at hl
-      simp only [loneCost,if_pos ht]
-      omega
-    · have et : ∃ z, G.Adj v z ∧ G.Adj x.val z := by
-        apply Classical.byContradiction
-        intro no
-        exact ht (Finset.mem_filter.mpr ⟨Finset.mem_univ _,(hn _ hv).symm,no⟩)
-      obtain ⟨z,hvz,hxz⟩ := et
-      have hz : z ∉ A := fun h => hi v hv z h hvz
-      let B := insert z (A.erase v)
-      have hB : B ∈ localIndependentSets G x.val := by
-        dsimp only [B]
-        have nochord (y : V) (hy : y ∈ A.erase v) : ¬G.Adj z y := by
-          intro e
-          have eq := h4 x.val z y v hxz.ne (hn _ (Finset.mem_of_mem_erase hy))
-            e (hn _ hv) hvz.symm
-          exact (Finset.ne_of_mem_erase hy) eq
-        apply memLocal.mpr
-        refine ⟨?_,?_⟩
-        · intro y hy
-          rcases Finset.mem_insert.mp hy with rfl | hy
-          · exact hxz
-          · exact hn _ (Finset.mem_of_mem_erase hy)
-        · intro a ha b hb
-          rcases Finset.mem_insert.mp ha with ea | hax
-          · rcases Finset.mem_insert.mp hb with eb | hbx
-            · rw [ea,eb]
-              exact G.loopless.irrefl _
-            · rw [ea]
-              exact nochord _ hbx
-          · rcases Finset.mem_insert.mp hb with eb | hbx
-            · rw [eb]
-              exact fun e => nochord _ hax e.symm
-            · exact hi _ (Finset.mem_of_mem_erase hax) _ (Finset.mem_of_mem_erase hbx)
-      have hnv : v ∉ B := by simp [B,hvz.ne]
-      have hl := liftLocal G v x B hB hnv
-      unfold B at hl
-      rw [Finset.card_insert_of_notMem (fun h => hz (Finset.mem_of_mem_erase h)),
-        Finset.card_erase_add_one hv,hc] at hl
-      simpa only [loneCost,if_neg ht,Nat.add_zero] using hl
-  · rw [← hc]
-    exact (liftLocal G v x A hA hv).trans (Nat.le_add_right _ _)
-
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 2000000 in
-theorem local_sum_delete_bound (G : SimpleGraph V) (h4 : FourCycleFree G) (v : V) :
-    (∑ y, localIndependence G y) ≤
-      (∑ y : {y : V | y ≠ v}, localIndependence (G.induce {y | y ≠ v}) y) +
-      2 * localIndependence G v := by
-  classical
-  let W := {y : V | y ≠ v}
-  let H := G.induce W
-  have hh (x : W) := one_loss G h4 v x
-  have rhs := Finset.sum_le_sum (s := (Finset.univ : Finset W)) (fun x _ => hh x)
-  rw [Finset.sum_add_distrib] at rhs
-  have original : (∑ x : W, localIndependence G x.val) + localIndependence G v =
-      ∑ x, localIndependence G x := by
-    have h := (Finset.sum_erase_add (s := (Finset.univ : Finset V))
-      (f := fun x => localIndependence G x) (Finset.mem_univ v))
-    have hh := Finset.sum_subtype ((Finset.univ : Finset V).erase v) (p := fun x => x ≠ v) (F := inferInstanceAs (Fintype W)) (by simp) (localIndependence G)
-    exact (congrArg (fun n => n + localIndependence G v) hh.symm).trans h
-  have lonelyCard : (∑ x : W, loneCost G v x.val) = (lone G v).card := by
-    have sub : (lone G v).filter (fun x => x ≠ v) = lone G v := by
-      apply Finset.filter_eq_self.mpr
-      intro x hx e
-      subst x
-      exact G.loopless.irrefl v (Finset.mem_filter.mp hx).2.1
-    have hh := Finset.sum_subtype ((Finset.univ : Finset V).erase v) (p := fun x => x ≠ v) (F := inferInstanceAs (Fintype W)) (by simp) (loneCost G v)
-    refine hh.symm.trans ?_
-    have hF : ((Finset.univ : Finset V).erase v).filter (fun x => x ∈ lone G v) = lone G v := by
-      ext x
-      simp only [Finset.mem_filter,Finset.mem_erase,Finset.mem_univ,and_true]
-      exact ⟨And.right,fun hx => ⟨fun e => by subst x; exact G.loopless.irrefl v (Finset.mem_filter.mp hx).2.1,hx⟩⟩
-    simp [loneCost,Finset.sum_ite,hF,Finset.erase_eq_of_notMem (show v ∉ lone G v by
-      intro hv
-      exact G.loopless.irrefl v (Finset.mem_filter.mp hv).2.1)]
-  change (∑ x : W, localIndependence G x.val) ≤ (∑ x : W, localIndependence H x) +
-    (∑ x : W, loneCost G v x.val) at rhs
-  rw [lonelyCard] at rhs
-  change (∑ y, localIndependence G y) ≤ (∑ y : W, localIndependence H y) + _
-  rw [← original]
-  have := lone_le_local G v
-  omega
-
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 2000000 in
-theorem lift_local_density_path (k d t : ℕ) (hd : 1 ≤ d) (ht : 2*d ≤ t)
-    (G : SimpleGraph V) [Nonempty V] (h4 : FourCycleFree G)
-    (hD : t*Fintype.card V ≤ (∑ x, localIndependence G x))
-    (witness : ∀ (W : Type u) [Fintype W] [Nonempty W] (J : SimpleGraph W) (e : W ↪ V),
-      (∀ a b, J.Adj a b ↔ G.Adj (e a) (e b)) → FourCycleFree J →
-      (∀ x, d+1 ≤ localIndependence J x) →
-      t*Fintype.card W ≤ (∑ x, localIndependence J x) →
-      ∃ f : Fin k → W, InducedPath J f) :
-    ∃ f : Fin k → V, InducedPath G f := by
-  classical
-  let Claim (n : ℕ) := ∀ (W : Type u) [Fintype W] [DecidableEq W] [Nonempty W],
-    Fintype.card W = n → ∀ (J : SimpleGraph W) (e : W ↪ V),
-    (∀ a b, J.Adj a b ↔ G.Adj (e a) (e b)) → FourCycleFree J →
-    t*Fintype.card W ≤ (∑ x, localIndependence J x) →
-    ∃ f : Fin k → W, InducedPath J f
-  have aux (n : ℕ) : Claim n := by
-    induction n using Nat.strong_induction_on with
-    | h n ih =>
-      intro W _ _ _ hn G e hEmbed h4 dens
-      by_cases hh : ∀ v, d+1 ≤ localIndependence G v
-      · exact witness W G e hEmbed h4 hh dens
-      push Not at hh
-      obtain ⟨v,hv⟩ := hh
-      let S : Set W := {x | x ≠ v}
-      let H := G.induce S
-      have hpos : 0 < Fintype.card W := Fintype.card_pos
-      have hS : Fintype.card S + 1 = Fintype.card W := by
-        have hs : Fintype.card S = Fintype.card W - 1 := by
-          change Fintype.card {x : W // ¬ x = v} = _
-          rw [Fintype.card_subtype_compl]
-          rw [show Fintype.card {x : W // x = v} = 1 from Fintype.card_unique]
-        omega
-      have hFree : FourCycleFree H := by
-        intro a b x y hab hax hbx hay hby
-        apply Subtype.ext
-        exact h4 _ _ _ _ (fun h => hab (Subtype.ext h)) hax hbx hay hby
-      have posSum := (Nat.mul_pos (show 0 < t by omega) hpos).trans_le dens
-      have edg : ∃ a b, G.Adj a b := by
-        apply Classical.byContradiction
-        intro no
-        have nn : ∀ x, localIndependence G x = 0 := by
-          intro x
-          obtain ⟨A,hA,hAC⟩ := maxLocal G x
-          rw [← hAC,Finset.card_eq_zero]
-          apply Finset.not_nonempty_iff_eq_empty.mp
-          intro hne
-          obtain ⟨a,ha⟩ := hne
-          exact no ⟨x,a,(memLocal.mp hA).1 a ha⟩
-        simp [nn] at posSum
-      obtain ⟨a,b,hab⟩ := edg
-      haveI : Nonempty S := by
-        by_cases eq : a = v
-        · exact ⟨⟨b,(eq ▸ hab.ne).symm⟩⟩
-        · exact ⟨⟨a,eq⟩⟩
-      have hloss := local_sum_delete_bound G h4 v
-      have hD' : t*Fintype.card S ≤ (∑ x, localIndependence H x) := by
-        rw [← hS,Nat.mul_add,Nat.mul_one] at dens
-        change (∑ x, localIndependence G x) ≤ (∑ x : S, localIndependence H x) +
-          2*localIndependence G v at hloss
-        omega
-      have hsN : Fintype.card S < n := by omega
-      obtain ⟨f,hf⟩ := ih _ hsN S rfl H ((Function.Embedding.subtype _).trans e)
-        (fun a b => hEmbed a.val b.val) hFree hD'
-      exact ⟨fun i => (f i).val,Subtype.val_injective.comp hf.1,hf.2⟩
-  exact aux (Fintype.card V) V rfl G (Function.Embedding.refl V) (fun _ _ => Iff.rfl) h4 hD
-
 end Graffiti133Revisit
 
 end OMA133_LocalDensity133
@@ -808,118 +387,20 @@ namespace Graffiti133Revisit
 open SimpleGraph Graffiti133 Finset
 open scoped BigOperators
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 1000000 in
 private def oma133_FiveCycle133_pent (i j : Fin 5) : Prop := i + 1 = j ∨ j + 1 = i
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 1000000 in
 private instance : DecidableRel oma133_FiveCycle133_pent := fun _ _ => inferInstanceAs (Decidable (_ ∨ _))
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 1000000 in
-private lemma oma133_FiveCycle133_pent_alt : ∀ i j : Fin 5, i ≠ j → ¬oma133_FiveCycle133_pent i j →
-    ∃ a b, a ≠ j ∧ b ≠ i ∧ oma133_FiveCycle133_pent i a ∧ oma133_FiveCycle133_pent a b ∧ oma133_FiveCycle133_pent b j := by decide
-
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 1000000 in
 private def oma133_FiveCycle133_reserved (b : Fin 5 → Bool) (i j : Fin 6) : Prop :=
   if hi : i.val < 5 then
     if hj : j.val < 5 then oma133_FiveCycle133_pent ⟨i.val,hi⟩ ⟨j.val,hj⟩
     else b ⟨i.val,hi⟩ = true
   else if hj : j.val < 5 then b ⟨j.val,hj⟩ = true else False
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 1000000 in
 private instance (b : Fin 5 → Bool) : DecidableRel (oma133_FiveCycle133_reserved b) := by
   intro i j
   unfold oma133_FiveCycle133_reserved
   split <;> split <;> infer_instance
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 1000000 in
-private def oma133_FiveCycle133_spokePath (i : Fin 5) (positive : Bool) : Fin 5 → Fin 6 :=
-  ![5, i.castSucc, (i + (if positive then 1 else 4)).castSucc,
-    (i + (if positive then 2 else 3)).castSucc, (i + (if positive then 3 else 2)).castSucc]
-
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 1000000 in
-private lemma oma133_FiveCycle133_computed_spokePath : ∀ b : Fin 5 → Bool,
-    (∀ i, b i = true → b (i+2) = false) → (∃ i, b i = true) →
-    ∃ i pos,
-      (∀ u v : Fin 5, oma133_FiveCycle133_spokePath i pos u = oma133_FiveCycle133_spokePath i pos v → u = v) ∧
-      ∀ u v : Fin 5, u < v → (oma133_FiveCycle133_reserved b (oma133_FiveCycle133_spokePath i pos u) (oma133_FiveCycle133_spokePath i pos v) ↔
-        u.val + 1 = v.val) := by decide
-
 variable {V : Type*} [Fintype V] {G : SimpleGraph V}
-
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 1000000 in
-private theorem oma133_FiveCycle133_cycle_pentagon (h4 : FourCycleFree G) {c : Fin 5 → V}
-    (inj : Function.Injective c) (sides : ∀ i, G.Adj (c i) (c (i+1))) :
-    ∀ i j, G.Adj (c i) (c j) ↔ oma133_FiveCycle133_pent i j := by
-  have forward (i j : Fin 5) (h : oma133_FiveCycle133_pent i j) : G.Adj (c i) (c j) := by
-    rcases h with e | e
-    · exact e ▸ sides i
-    · exact e ▸ (sides j).symm
-  intro i j
-  refine ⟨?_,forward i j⟩
-  intro e
-  apply Classical.byContradiction
-  intro no
-  obtain ⟨a,b,ha,hb,e1,e2,e3⟩ := oma133_FiveCycle133_pent_alt i j (fun h => e.ne (congrArg c h)) no
-  have eq := h4 (c i) (c b) (c a) (c j) (fun h => hb (inj h).symm)
-    (forward _ _ e1) (forward _ _ e2).symm e (forward _ _ e3)
-  exact ha (inj eq)
-
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 1000000 in
-private theorem oma133_FiveCycle133_extend_pentagon (h4 : FourCycleFree G) {c : Fin 5 → V}
-    (inj : Function.Injective c) (hcycle : ∀ i j, G.Adj (c i) (c j) ↔ oma133_FiveCycle133_pent i j)
-    (x : V) (hx : ∀ i, x ≠ c i) (ha : ∃ i, G.Adj x (c i)) :
-    ∃ f : Fin 5 → V, InducedPath G f := by
-  classical
-  let b : Fin 5 → Bool := fun i => decide (G.Adj x (c i))
-  have btrue (i : Fin 5) : b i = true ↔ G.Adj x (c i) := by simp [b]
-  have d2 (i : Fin 5) (h : b i = true) : b (i+2) = false := by
-    cases e : b (i+2)
-    · rfl
-    · have e1 : oma133_FiveCycle133_pent i (i+1) := Or.inl rfl
-      have e2 : oma133_FiveCycle133_pent (i+1) (i+2) := Or.inl (by fin_cases i <;> decide)
-      have eq := h4 (c i) (c (i+2)) x (c (i+1))
-        (fun w => (show i ≠ i+2 by fin_cases i <;> decide) (inj w))
-        ((btrue _).mp h).symm ((btrue _).mp e).symm
-        ((hcycle _ _).mpr e1) ((hcycle _ _).mpr e2).symm
-      exact False.elim (hx _ eq)
-  obtain ⟨i,pos,hi,hs⟩ := oma133_FiveCycle133_computed_spokePath b d2 (by
-    obtain ⟨i,he⟩ := ha
-    exact ⟨i,(btrue _).mpr he⟩)
-  let g (r : Fin 6) : V := if hr : r.val < 5 then c ⟨r.val,hr⟩ else x
-  have ginj : Function.Injective g := by
-    intro a b eq
-    by_cases hA : a.val < 5 <;> by_cases hB : b.val < 5
-    · have he := inj (show c ⟨a.val,hA⟩ = c ⟨b.val,hB⟩ by simpa only [g,dif_pos hA,dif_pos hB] using eq)
-      exact Fin.ext (congrArg (fun t : Fin 5 => t.val) he)
-    · exact False.elim (hx ⟨a.val,hA⟩ (by simpa only [g,dif_pos hA,dif_neg hB] using eq.symm))
-    · exact False.elim (hx ⟨b.val,hB⟩ (by simpa only [g,dif_neg hA,dif_pos hB] using eq))
-    · apply Fin.ext
-      have := a.isLt
-      have := b.isLt
-      omega
-  have hrel (a q : Fin 6) : G.Adj (g a) (g q) ↔ oma133_FiveCycle133_reserved b a q := by
-    by_cases hA : a.val < 5 <;> by_cases hQ : q.val < 5
-    · simpa only [g,oma133_FiveCycle133_reserved,dif_pos hA,dif_pos hQ] using hcycle ⟨a.val,hA⟩ ⟨q.val,hQ⟩
-    · simpa only [g,oma133_FiveCycle133_reserved,dif_pos hA,dif_neg hQ,G.adj_comm] using (btrue ⟨a.val,hA⟩).symm
-    · simpa only [g,oma133_FiveCycle133_reserved,dif_neg hA,dif_pos hQ] using (btrue ⟨q.val,hQ⟩).symm
-    · simp [g,oma133_FiveCycle133_reserved,hA,hQ]
-  exact ⟨g ∘ oma133_FiveCycle133_spokePath i pos,ginj.comp hi,fun a q he => (hrel _ _).trans (hs a q he)⟩
 
 end Graffiti133Revisit
 
@@ -932,8 +413,6 @@ open SimpleGraph Graffiti133 Finset
 open scoped BigOperators
 variable {V : Type*} [Fintype V]
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
 theorem nat_density_of_le_average (G : SimpleGraph V) [Nonempty V] (d : ℕ)
     (h : (d : ℚ) ≤ averageLocal G) :
     d * Fintype.card V ≤ ∑ x, localIndependence G x := by
@@ -955,54 +434,21 @@ namespace Graffiti133RevisitSix
 open SimpleGraph Graffiti133 Graffiti133Revisit Finset
 open scoped BigOperators
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 4000000 in
 private def hex (i j : Fin 6) : Prop := i + 1 = j ∨ j + 1 = i
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 4000000 in
 private instance : DecidableRel hex := fun _ _ => inferInstanceAs (Decidable (_ ∨ _))
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 4000000 in
 private def oma133_SixCycle133_reserved (b : Fin 6 → Bool) (i j : Fin 7) : Prop :=
   if hi : i.val < 6 then
     if hj : j.val < 6 then hex ⟨i.val,hi⟩ ⟨j.val,hj⟩
     else b ⟨i.val,hi⟩ = true
   else if hj : j.val < 6 then b ⟨j.val,hj⟩ = true else False
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 4000000 in
 private instance (b : Fin 6 → Bool) : DecidableRel (oma133_SixCycle133_reserved b) := by
   intro i j
   unfold oma133_SixCycle133_reserved
   split <;> split <;> infer_instance
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 4000000 in
-private def oma133_SixCycle133_spokePath (i : Fin 6) (positive : Bool) : Fin 6 → Fin 7 :=
-  ![6, i.castSucc, (i + (if positive then 1 else 5)).castSucc,
-    (i + (if positive then 2 else 4)).castSucc, (i + 3).castSucc,
-    (i + (if positive then 4 else 2)).castSucc]
-
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 4000000 in
-private lemma oma133_SixCycle133_computed_spokePath : ∀ b : Fin 6 → Bool,
-    (∀ i, b i = true → b (i+2) = false ∧ b (i+3) = false) → (∃ i, b i = true) →
-    ∃ i pos,
-      (∀ u v : Fin 6, oma133_SixCycle133_spokePath i pos u = oma133_SixCycle133_spokePath i pos v → u = v) ∧
-      ∀ u v : Fin 6, u < v → (oma133_SixCycle133_reserved b (oma133_SixCycle133_spokePath i pos u) (oma133_SixCycle133_spokePath i pos v) ↔
-        u.val + 1 = v.val) := by decide
-
 variable {V : Type*} [Fintype V] {G : SimpleGraph V}
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 4000000 in
 theorem prepend_induced_with_positions {k : ℕ} (hk : 0 < k) {f : Fin k → V}
     (hf : InducedPath G f) (w : V) (hnew : ∀ i, w ≠ f i)
     (h₀ : G.Adj w (f ⟨0,hk⟩)) (h₁ : ∀ i : Fin k, 0 < i.val → ¬ G.Adj w (f i)) :
@@ -1043,350 +489,6 @@ theorem prepend_induced_with_positions {k : ℕ} (hk : 0 < k) {f : Fin k → V}
       change (i.val-1+1 = j.val-1) ↔ (i.val+1 = j.val)
       omega
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 4000000 in
-private theorem oma133_SixCycle133_neighbor_pair (v : V) (hv : 2 ≤ localIndependence G v) :
-    ∃ x y, x ≠ y ∧ G.Adj v x ∧ G.Adj v y ∧ ¬G.Adj x y := by
-  classical
-  have m (s : Finset V) : s ∈ localIndependentSets G v ↔
-      (∀ x ∈ s, G.Adj v x) ∧ (∀ x ∈ s, ∀ y ∈ s, ¬G.Adj x y) := by
-    simp [localIndependentSets, Finset.subset_iff]
-  obtain ⟨A,hA,hM⟩ := Finset.exists_max_image (localIndependentSets G v) Finset.card
-    ⟨∅, m _ |>.mpr (by simp)⟩
-  have hi : localIndependence G v ≤ A.card := Finset.sup_le_iff.mpr hM
-  obtain ⟨x,hx,y,hy,hxy⟩ := Finset.one_lt_card.mp (show 1 < A.card by omega)
-  have hA := (m _).mp hA
-  exact ⟨x,y,hxy,hA.1 x hx,hA.1 y hy,hA.2 x hx y hy⟩
-
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 4000000 in
-private theorem oma133_SixCycle133_side_neighbor (h4 : FourCycleFree G) {v s : V} (e : G.Adj v s)
-    (hv : 2 ≤ localIndependence G v) :
-    ∃ w, G.Adj v w ∧ w ≠ s ∧ ¬G.Adj w s := by
-  obtain ⟨x,y,hne,hx,hy,hxy⟩ := oma133_SixCycle133_neighbor_pair v hv
-  by_cases ex : x = s
-  · subst x
-    exact ⟨y,hy,hne.symm,fun h => hxy h.symm⟩
-  by_cases ey : y = s
-  · subst y
-    exact ⟨x,hx,hne,hxy⟩
-  by_cases es : G.Adj x s
-  · have no : ¬ G.Adj y s := by
-      intro hb
-      exact hne (h4 v s x y e.ne hx es.symm hy hb.symm)
-    exact ⟨y,hy,ey,no⟩
-  · exact ⟨x,hx,ex,es⟩
-
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 4000000 in
-private theorem oma133_SixCycle133_short_neighbor (h4 : FourCycleFree G)
-    (h5 : NoSimpleFive133 G) {k : ℕ} (hk : 2 ≤ k) {f : Fin k → V}
-    (p : InducedPath G f) (hv : 2 ≤ localIndependence G (f ⟨0,by omega⟩)) :
-    ∃ w, (∀ i, w ≠ f i) ∧ G.Adj w (f ⟨0,by omega⟩) ∧
-      (∀ i : Fin k, 0 < i.val → i.val ≤ 3 → ¬G.Adj w (f i)) := by
-  let a : Fin k := ⟨0,by omega⟩
-  let b : Fin k := ⟨1,by omega⟩
-  have e : G.Adj (f a) (f b) := (p.2 a b (by change 0<1; decide)).mpr rfl
-  obtain ⟨w,ew,hw,hwB⟩ := oma133_SixCycle133_side_neighbor h4 e hv
-  have off (i : Fin k) : w ≠ f i := by
-    intro eq
-    by_cases h : i = a
-    · rw [h] at eq
-      exact ew.ne eq.symm
-    · have hlt : a < i := by
-        change 0 < i.val
-        apply Nat.pos_of_ne_zero
-        intro he
-        exact h (Fin.ext he)
-      have j := (p.2 a i hlt).mp (eq ▸ ew)
-      have eqi : i = b := Fin.ext j.symm
-      exact hw (eq.trans (congrArg f eqi))
-  have no2 {i : Fin k} (hi : i.val = 2) : ¬G.Adj w (f i) := by
-    intro ewi
-    have ebi := (p.2 b i (by change 1 < i.val; omega)).mpr (by change 2=i.val; omega)
-    have eq := h4 (f a) (f i) w (f b) (fun h => by
-      have hh := congrArg Fin.val (p.1 h)
-      change 0 = i.val at hh
-      omega) ew ewi.symm e ebi.symm
-    exact hw eq
-  refine ⟨w,off,ew.symm,?_⟩
-  intro i hlo hhi
-  rcases (show i.val = 1 ∨ i.val = 2 ∨ i.val = 3 by omega) with h | h | h
-  · have ei : i = b := Fin.ext h
-    exact ei ▸ hwB
-  · exact no2 h
-  · intro ewi
-    let j : Fin k := ⟨2,by have := i.isLt; omega⟩
-    have eBj := (p.2 b j (by change 1<2; decide)).mpr rfl
-    have eji := (p.2 j i (by change 2 < i.val; omega)).mpr (by change 3=i.val; omega)
-    have hIndices : [a,b,j,i].Nodup := by
-      simp only [List.nodup_cons, List.mem_cons, List.not_mem_nil, or_false, List.nodup_nil, and_true]
-      constructor
-      · intro neq
-        rcases neq with q | q | q <;> have uu := congrArg Fin.val q <;> dsimp [a,b,j] at uu <;> omega
-      · constructor
-        · intro neq
-          rcases neq with q | q <;> have uu := congrArg Fin.val q <;> dsimp [a,b,j] at uu <;> omega
-        · refine ⟨?_, by trivial⟩
-          intro q
-          have hh := congrArg Fin.val q
-          dsimp [j] at hh
-          omega
-    have hLists : [w,f a,f b,f j,f i].Nodup := by
-      apply List.nodup_cons.mpr
-      refine ⟨by simp [off],?_⟩
-      simpa using hIndices.map p.1
-    exact h5 _ _ _ _ _ hLists ew.symm e eBj eji ewi.symm
-
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 4000000 in
-private theorem short_path_through (h4 : FourCycleFree G) (h5 : NoSimpleFive133 G)
-    (mind : ∀ x, 2 ≤ localIndependence G x) (v : V) :
-    ∃ f : Fin 5 → V, InducedPath G f ∧ ∃ i, f i = v := by
-  have p2 : ∃ f : Fin 2 → V, InducedPath G f ∧ ∃ i, f i = v := by
-    obtain ⟨x,y,hxy,hx,hy,no⟩ := oma133_SixCycle133_neighbor_pair v (mind v)
-    refine ⟨![v,x],⟨?_,?_⟩,0,rfl⟩
-    · intro a b
-      fin_cases a <;> fin_cases b <;> simp [hx.ne,hx.ne.symm]
-    · intro a b h
-      fin_cases a <;> fin_cases b <;> first | contradiction | exact iff_of_true hx rfl
-  have onward : ∀ d : ℕ, d ≤ 3 → ∃ f : Fin (d+2) → V, InducedPath G f ∧ ∃ i, f i = v := by
-    intro d
-    induction d with
-    | zero => intro _; exact p2
-    | succ d ih =>
-      intro hD
-      obtain ⟨f,hf,i,hi⟩ := ih (by omega)
-      obtain ⟨w,hw,e,no⟩ := oma133_SixCycle133_short_neighbor h4 h5 (by omega) hf (mind _)
-      obtain ⟨g,hg,_,tail⟩ := prepend_induced_with_positions (by omega) hf w hw e
-        (fun i hi => no i hi (by have := i.isLt; omega))
-      let j : Fin (d+2+1) := ⟨i.val+1, by have := i.isLt; omega⟩
-      have he := tail j (show 0 < j.val by dsimp [j]; omega)
-      have hj : (⟨j.val-1,by have := i.isLt; dsimp [j]; omega⟩ : Fin (d+2)) = i :=
-        Fin.ext (by dsimp [j])
-      exact ⟨g,hg,j,he.trans (hj.symm ▸ hi)⟩
-  exact onward 3 (by decide)
-
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 4000000 in
-private theorem extend_hexagon (h4 : FourCycleFree G) (h5 : NoSimpleFive133 G) {c : Fin 6 → V}
-    (inj : Function.Injective c) (hcycle : ∀ i j, G.Adj (c i) (c j) ↔ hex i j)
-    (x : V) (hx : ∀ i, x ≠ c i) (ha : ∃ i, G.Adj x (c i)) :
-    ∃ f : Fin 6 → V, InducedPath G f := by
-  classical
-  let b : Fin 6 → Bool := fun i => decide (G.Adj x (c i))
-  have btrue (i : Fin 6) : b i = true ↔ G.Adj x (c i) := by simp [b]
-  have d2 (i : Fin 6) (h : b i = true) : b (i+2) = false := by
-    cases e : b (i+2)
-    · rfl
-    · have e1 : hex i (i+1) := Or.inl rfl
-      have e2 : hex (i+1) (i+2) := Or.inl (by fin_cases i <;> decide)
-      have eq := h4 (c i) (c (i+2)) x (c (i+1))
-        (fun w => (show i ≠ i+2 by fin_cases i <;> decide) (inj w))
-        ((btrue _).mp h).symm ((btrue _).mp e).symm
-        ((hcycle _ _).mpr e1) ((hcycle _ _).mpr e2).symm
-      exact False.elim (hx _ eq)
-  have d3 (i : Fin 6) (h : b i = true) : b (i+3) = false := by
-    cases e : b (i+3)
-    · rfl
-    · have ei : [i,i+1,i+2,i+3].Nodup :=
-        (by decide : ∀ a : Fin 6, [a,a+1,a+2,a+3].Nodup) i
-      have hh : [x,c i,c (i+1),c (i+2),c (i+3)].Nodup := by
-        apply List.nodup_cons.mpr
-        refine ⟨by simp [hx],?_⟩
-        simpa using ei.map inj
-      exact (h5 _ _ _ _ _ hh ((btrue _).mp h) ((hcycle _ _).mpr (Or.inl rfl))
-        ((hcycle _ _).mpr (Or.inl (by fin_cases i <;> decide)))
-        ((hcycle _ _).mpr (Or.inl (by fin_cases i <;> decide)))
-        ((btrue _).mp e).symm).elim
-  obtain ⟨i,pos,hi,hs⟩ := oma133_SixCycle133_computed_spokePath b (fun i h => ⟨d2 i h,d3 i h⟩) (by
-    obtain ⟨i,he⟩ := ha
-    exact ⟨i,(btrue _).mpr he⟩)
-  let g (r : Fin 7) : V := if hr : r.val < 6 then c ⟨r.val,hr⟩ else x
-  have ginj : Function.Injective g := by
-    intro a b eq
-    by_cases hA : a.val < 6 <;> by_cases hB : b.val < 6
-    · have he := inj (show c ⟨a.val,hA⟩ = c ⟨b.val,hB⟩ by simpa only [g,dif_pos hA,dif_pos hB] using eq)
-      exact Fin.ext (congrArg (fun t : Fin 6 => t.val) he)
-    · exact False.elim (hx ⟨a.val,hA⟩ (by simpa only [g,dif_pos hA,dif_neg hB] using eq.symm))
-    · exact False.elim (hx ⟨b.val,hB⟩ (by simpa only [g,dif_neg hA,dif_pos hB] using eq))
-    · apply Fin.ext
-      have := a.isLt
-      have := b.isLt
-      omega
-  have hrel (a q : Fin 7) : G.Adj (g a) (g q) ↔ oma133_SixCycle133_reserved b a q := by
-    by_cases hA : a.val < 6 <;> by_cases hQ : q.val < 6
-    · simpa only [g,oma133_SixCycle133_reserved,dif_pos hA,dif_pos hQ] using hcycle ⟨a.val,hA⟩ ⟨q.val,hQ⟩
-    · simpa only [g,oma133_SixCycle133_reserved,dif_pos hA,dif_neg hQ,G.adj_comm] using (btrue ⟨a.val,hA⟩).symm
-    · simpa only [g,oma133_SixCycle133_reserved,dif_neg hA,dif_pos hQ] using (btrue ⟨q.val,hQ⟩).symm
-    · simp [g,oma133_SixCycle133_reserved,hA,hQ]
-  exact ⟨g ∘ oma133_SixCycle133_spokePath i pos,ginj.comp hi,fun a q he => (hrel _ _).trans (hs a q he)⟩
-
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 4000000 in
-private lemma hex_interior : ∀ i j : Fin 5,
-    hex i.castSucc j.castSucc ↔ i.val+1=j.val ∨ j.val+1=i.val := by decide
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 4000000 in
-private lemma hex_edge : ∀ i : Fin 5, hex i.castSucc (5 : Fin 6) ↔ i.val=0 ∨ i.val=4 := by decide
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 4000000 in
-private lemma hex_diag : ∀ i : Fin 6, ¬hex i i := by decide
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 4000000 in
-private lemma hex_neighbor_indices : ∀ i j : Fin 6, hex i j → j = i+1 ∨ j = i+5 := by decide
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 4000000 in
-private theorem hex_symm (i j : Fin 6) : hex i j ↔ hex j i := or_comm
-
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 4000000 in
-private theorem make_hex {p : Fin 5 → V} (hp : InducedPath G p) (w : V)
-    (hw : ∀ i, w ≠ p i) (h0 : G.Adj w (p 0)) (h4 : G.Adj w (p 4))
-    (hm : ∀ i : Fin 5, 0 < i.val → i.val ≤ 3 → ¬G.Adj w (p i)) :
-    ∃ c : Fin 6 → V, Function.Injective c ∧
-      (∀ i j, G.Adj (c i) (c j) ↔ hex i j) ∧ ∀ i, c i.castSucc = p i := by
-  let c (i : Fin 6) := if hi : i.val < 5 then p ⟨i.val,hi⟩ else w
-  have cP (i : Fin 5) : c i.castSucc = p i := by simp [c,i.isLt]
-  have cW : c 5 = w := by rfl
-  have other (i : Fin 6) : (∃ a : Fin 5, i = a.castSucc) ∨ i = (5 : Fin 6) := by
-    by_cases hi : i.val < 5
-    · exact Or.inl ⟨⟨i.val,hi⟩,Fin.ext rfl⟩
-    · exact Or.inr (Fin.ext (by change i.val = 5; have := i.isLt; omega))
-  have inj : Function.Injective c := by
-    intro i j he
-    rcases other i with ⟨a,rfl⟩ | rfl <;> rcases other j with ⟨b,rfl⟩ | rfl
-    · rw [cP,cP] at he
-      exact congrArg Fin.castSucc (hp.1 he)
-    · rw [cP,cW] at he
-      exact (hw _ he.symm).elim
-    · rw [cW,cP] at he
-      exact (hw _ he).elim
-    · rfl
-  have interior (a b : Fin 5) : G.Adj (p a) (p b) ↔ a.val+1=b.val ∨ b.val+1=a.val := by
-    rcases lt_trichotomy a b with lt | e | gt
-    · rw [hp.2 a b lt]
-      change a.val < b.val at lt
-      omega
-    · subst b
-      simp [G.loopless.irrefl]
-    · rw [G.adj_comm,hp.2 b a gt]
-      change b.val < a.val at gt
-      omega
-  have exterior (i : Fin 5) : G.Adj (p i) w ↔ i.val=0 ∨ i.val=4 := by
-    constructor
-    · intro e
-      have := i.isLt
-      by_cases h0 : i.val = 0
-      · exact Or.inl h0
-      · by_cases h4 : i.val = 4
-        · exact Or.inr h4
-        · exact (hm i (by omega) (by omega) e.symm).elim
-    · rintro (he | he)
-      · have hi : i = 0 := Fin.ext he
-        exact hi ▸ h0.symm
-      · have hi : i = 4 := Fin.ext he
-        exact hi ▸ h4.symm
-  refine ⟨c,inj,?_ ,cP⟩
-  intro i j
-  rcases other i with ⟨a,rfl⟩ | rfl <;> rcases other j with ⟨b,rfl⟩ | rfl
-  · rw [cP,cP,hex_interior]
-    exact interior a b
-  · rw [cP,cW,hex_edge]
-    exact exterior a
-  · rw [cW,cP,G.adj_comm,hex_symm,hex_edge]
-    exact exterior b
-  · exact iff_of_false (G.loopless.irrefl _) (hex_diag _)
-
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 4000000 in
-private theorem local_of_hex_no_P6 (h4 : FourCycleFree G) (h5 : NoSimpleFive133 G)
-    {c : Fin 6 → V} (inj : Function.Injective c)
-    (hs : ∀ i j, G.Adj (c i) (c j) ↔ hex i j)
-    (no : ¬ ∃ f : Fin 6 → V, InducedPath G f) (i : Fin 6) :
-    localIndependence G (c i) ≤ 2 := by
-  classical
-  apply Finset.sup_le_iff.mpr
-  intro s hs'
-  have h := (Finset.mem_filter.mp hs').1
-  have hN := Finset.mem_powerset.mp h
-  have hsub : s ⊆ {c (i+1), c (i+5)} := by
-    intro x hx
-    have hadj := (Finset.mem_filter.mp (hN hx)).2
-    by_cases he : ∃ j, c j = x
-    · obtain ⟨j,rfl⟩ := he
-      rcases hex_neighbor_indices i j ((hs _ _).mp hadj) with he | he <;> simp [he]
-    · exact (no (extend_hexagon h4 h5 inj hs x
-        (fun j he' => he ⟨j,he'.symm⟩) ⟨i,hadj.symm⟩)).elim
-  exact (Finset.card_le_card hsub).trans ((Finset.card_insert_le _ _).trans (by simp))
-
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 4000000 in
-theorem six_path_of_min_and_high (h4 : FourCycleFree G) (h5 : NoSimpleFive133 G)
-    (mind : ∀ v, 2 ≤ localIndependence G v) (v : V) (high : 3 ≤ localIndependence G v) :
-    ∃ f : Fin 6 → V, InducedPath G f := by
-  classical
-  apply Classical.byContradiction
-  intro no
-  obtain ⟨p,hp,i,hi⟩ := short_path_through h4 h5 mind v
-  obtain ⟨w,hw,e,hn⟩ := oma133_SixCycle133_short_neighbor h4 h5 (by decide) hp (mind _)
-  have last : G.Adj w (p 4) := by
-    apply Classical.byContradiction
-    intro hn4
-    obtain ⟨q,hq,_,_⟩ := prepend_induced_with_positions (by decide) hp w hw e (by
-      intro j hj
-      by_cases j4 : j.val = 4
-      · have he : j = 4 := Fin.ext j4
-        exact he ▸ hn4
-      · exact hn j hj (by have := j.isLt; omega))
-    exact no ⟨q,hq⟩
-  obtain ⟨c,inj,hs,hOld⟩ := make_hex hp w hw e last hn
-  have hV : c i.castSucc = v := (hOld i).trans hi
-  have low := local_of_hex_no_P6 h4 h5 inj hs no i.castSucc
-  rw [hV] at low
-  omega
-
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 4000000 in
-theorem P6_of_local_mean_three (G : SimpleGraph V) [Nonempty V]
-    (h4 : FourCycleFree G) (h5 : NoSimpleFive133 G) (hA : 3 ≤ averageLocal G) :
-    ∃ f : Fin 6 → V, InducedPath G f := by
-  classical
-  apply lift_local_density_path 6 1 3 (by decide) (by decide) G h4
-    (nat_density_of_le_average G 3 hA)
-  intro W _ _ J emb hj h4J hmin hD
-  have h5J : NoSimpleFive133 J := by
-    intro a b c d e hn e1 e2 e3 e4 e5
-    have hx := hn.map emb.injective
-    exact h5 _ _ _ _ _ (by simpa using hx) ((hj _ _).mp e1)
-      ((hj _ _).mp e2) ((hj _ _).mp e3) ((hj _ _).mp e4) ((hj _ _).mp e5)
-  obtain ⟨v,hv⟩ : ∃ v, 3 ≤ localIndependence J v := by
-    apply Classical.byContradiction
-    intro no
-    have hBound (x : W) : localIndependence J x ≤ 2 := by
-      have : localIndependence J x < 3 := Nat.lt_of_not_ge (fun h => no ⟨x,h⟩)
-      omega
-    have ht : (∑ x, localIndependence J x) ≤ 2 * Fintype.card W := by
-      have hh := Finset.sum_le_sum (s := (Finset.univ : Finset W)) (fun x _ => hBound x)
-      simpa [Nat.mul_comm] using hh
-    have hpos := Fintype.card_pos (α:=W)
-    omega
-  exact six_path_of_min_and_high h4J h5J hmin v hv
-
 end Graffiti133RevisitSix
 
 end OMA133_SixCycle133
@@ -1399,24 +501,12 @@ open scoped BigOperators
 
 variable {V : Type*} [Fintype V] {G : SimpleGraph V}
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 2000000 in
 def Outside (c : Fin 5 → V) (x : V) : Prop := ∀ i, x ≠ c i
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 2000000 in
 def One (G : SimpleGraph V) (c : Fin 5 → V) (x : V) (i : Fin 5) : Prop :=
   Outside c x ∧ ∀ j, G.Adj x (c j) ↔ j = i
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 2000000 in
 def Two (G : SimpleGraph V) (c : Fin 5 → V) (x : V) (i : Fin 5) : Prop :=
   Outside c x ∧ ∀ j, G.Adj x (c j) ↔ j = i ∨ j = i+1
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 2000000 in
 structure PentagonFrame (G : SimpleGraph V) where
   c : Fin 5 → V
   inj : Function.Injective c
@@ -1428,17 +518,11 @@ structure PentagonFrame (G : SimpleGraph V) where
 namespace PentagonFrame
 variable (F : PentagonFrame G)
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 2000000 in
 private lemma oma133_PentagonStructure133_finite_contact : ∀ b : Fin 5 → Bool,
     (∀ i, b i = true → b (i+2) = false) → (∃ i, b i = true) →
     (∃ i, ∀ j, b j = true ↔ j = i) ∨ (∃ i, ∀ j, b j = true ↔ j = i ∨ j = i+1) := by
   decide
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 2000000 in
 lemma contact_sep2 {x : V} (hx : Outside F.c x) (i : Fin 5)
     (h : G.Adj x (F.c i)) : ¬G.Adj x (F.c (i+2)) := by
   intro e
@@ -1448,9 +532,6 @@ lemma contact_sep2 {x : V} (hx : Outside F.c x) (i : Fin 5)
     ((F.adj _ _).mpr (Or.inr (by fin_cases i <;> decide)))
   exact hx _ eq
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 2000000 in
 theorem classify_contact (x : V) (hx : Outside F.c x) :
     (∃ i, One G F.c x i) ∨ (∃ i, Two G F.c x i) := by
   classical
@@ -1465,17 +546,6 @@ theorem classify_contact (x : V) (hx : Outside F.c x) :
   · exact Or.inl ⟨j,hx,fun w => (btrue _).symm.trans (hj w)⟩
   · exact Or.inr ⟨j,hx,fun w => (btrue _).symm.trans (hj w)⟩
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 2000000 in
-theorem same_site_neighbors {x y z : V} (hx : Outside F.c x)
-    (e1 : G.Adj x y) (e2 : G.Adj x z) {j : Fin 5}
-    (hy : G.Adj y (F.c j)) (hz : G.Adj z (F.c j)) : y = z :=
-  F.h4 x (F.c j) y z (hx j) e1 hy.symm e2 hz.symm
-
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 2000000 in
 theorem memLocalSet {v : V} {A : Finset V} :
     A ∈ localIndependentSets G v ↔ (∀ x ∈ A, G.Adj v x) ∧
       (∀ x ∈ A, ∀ y ∈ A, ¬ G.Adj x y) := by
@@ -1483,9 +553,6 @@ theorem memLocalSet {v : V} {A : Finset V} :
   simp only [localIndependentSets, Finset.mem_filter, Finset.mem_powerset,
     Finset.subset_iff, Finset.mem_univ, true_and]
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 2000000 in
 theorem maxLocalSet (v : V) :
     ∃ A ∈ localIndependentSets G v, A.card = localIndependence G v := by
   classical
@@ -1494,15 +561,9 @@ theorem maxLocalSet (v : V) :
   exact ⟨A,hA,le_antisymm (Finset.le_sup (f := Finset.card) hA)
     (Finset.sup_le_iff.mpr hM)⟩
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 2000000 in
 private def oma133_PentagonStructure133_Stamp (y : V) (j : Fin 5) : Prop :=
   y = F.c j ∨ (Outside F.c y ∧ G.Adj y (F.c j))
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 2000000 in
 private theorem oma133_PentagonStructure133_stamp_exists (y : V) : ∃ j, F.oma133_PentagonStructure133_Stamp y j := by
   by_cases hi : Outside F.c y
   · obtain ⟨j,h⟩ := F.dom y hi
@@ -1511,39 +572,7 @@ private theorem oma133_PentagonStructure133_stamp_exists (y : V) : ∃ j, F.oma1
     intro bad
     exact hi (fun j e => bad ⟨j,Or.inl e⟩)
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 2000000 in
-private theorem oma133_PentagonStructure133_stamp_inj {x y z : V} {j : Fin 5} (hx : Outside F.c x)
-    (ey : G.Adj x y) (ez : G.Adj x z) (no : ¬ G.Adj y z)
-    (sy : F.oma133_PentagonStructure133_Stamp y j) (sz : F.oma133_PentagonStructure133_Stamp z j) : y = z := by
-  rcases sy with sy | ⟨hy,e1⟩ <;> rcases sz with sz | ⟨hz,e2⟩
-  · exact sy.trans sz.symm
-  · exact (no (sy.symm ▸ e2.symm)).elim
-  · exact (no (sz.symm ▸ e1)).elim
-  · exact F.same_site_neighbors hx ey ez e1 e2
-
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 2000000 in
 noncomputable def label (y : V) : Fin 5 := Classical.choose (F.oma133_PentagonStructure133_stamp_exists y)
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 2000000 in
-private theorem label_stamp (y : V) : F.oma133_PentagonStructure133_Stamp y (F.label y) :=
-  Classical.choose_spec (F.oma133_PentagonStructure133_stamp_exists y)
-
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 2000000 in
-private theorem oma133_PentagonStructure133_label_inj {x : V} (hx : Outside F.c x)
-    (A : Finset V) (hA : A ∈ localIndependentSets G x) :
-    Set.InjOn F.label (↑A : Set V) := by
-  obtain ⟨hN,hI⟩ := memLocalSet.mp hA
-  intro y hy z hz he
-  exact F.oma133_PentagonStructure133_stamp_inj hx (hN _ hy) (hN _ hz) (hI _ hy _ hz)
-    (F.label_stamp y) (he.symm ▸ F.label_stamp z)
-
 end PentagonFrame
 end Graffiti133Pentagon
 
@@ -1557,39 +586,21 @@ open SimpleGraph Graffiti133 Graffiti133Revisit Finset
 open scoped BigOperators
 variable {V : Type*} [Fintype V] {G : SimpleGraph V} (F : PentagonFrame G)
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 2000000 in
 noncomputable def singleSite (i : Fin 5) : Finset V := by
   classical
   exact univ.filter (fun x => One G F.c x i)
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 2000000 in
 private lemma oma133_PentagonBudget133_site_mem {i : Fin 5} {x : V} :
     x ∈ F.singleSite i ↔ One G F.c x i := by
   classical
   simp [singleSite]
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 2000000 in
 private lemma pent_neighbors : ∀ i j : Fin 5, pent i j ↔ j = i+1 ∨ j = i+4 := by decide
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 2000000 in
 private lemma pent_ne : ∀ i j : Fin 5, pent i j → i ≠ j := by decide
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 2000000 in
 private def CSeat (y : V) (j : Fin 5) : Prop :=
   y = F.c j ∨ (Outside F.c y ∧ G.Adj y (F.c j))
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 2000000 in
 private theorem seat_for_non_single {i : Fin 5} {y : V} (ha : G.Adj (F.c i) y)
     (no : y ∉ F.singleSite i) : ∃ j, pent i j ∧ F.CSeat y j := by
   classical
@@ -1606,9 +617,6 @@ private theorem seat_for_non_single {i : Fin 5} {y : V} (ha : G.Adj (F.c i) y)
       exact h fun j e => hh ⟨j,e⟩
     exact ⟨j,(F.adj _ _).mp (hj ▸ ha),Or.inl hj⟩
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 2000000 in
 private theorem cSeat_inj {i j : Fin 5} {y z : V}
     (hij : pent i j) (hy : G.Adj (F.c i) y) (hz : G.Adj (F.c i) z)
     (e : ¬G.Adj y z) (sy : F.CSeat y j) (sz : F.CSeat z j) :
@@ -1620,9 +628,6 @@ private theorem cSeat_inj {i j : Fin 5} {y z : V}
   · exact F.h4 (F.c i) (F.c j) y z (fun h => pent_ne i j hij (F.inj h))
       hy hyt.symm hz hzt.symm
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 2000000 in
 theorem local_cycle_bound (i : Fin 5) :
     localIndependence G (F.c i) ≤ 2 + (F.singleSite i).card := by
   classical
@@ -1650,20 +655,6 @@ theorem local_cycle_bound (i : Fin 5) :
   have hB : B.card + (A ∩ F.singleSite i).card = A.card := Finset.card_sdiff_add_card_inter A (F.singleSite i)
   have hI := Finset.card_le_card (show A ∩ F.singleSite i ⊆ F.singleSite i from Finset.inter_subset_right)
   omega
-
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 2000000 in
-private noncomputable def oma133_PentagonBudget133_charge (x : V) : ℕ := by
-  classical
-  exact ∑ i : Fin 5, if x = F.c i then (F.singleSite i).card else 0
-
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 2000000 in
-private noncomputable def oma133_PentagonBudget133_cycleSet : Finset V := by
-  classical
-  exact Finset.univ.image F.c
 
 end PentagonFrame
 end Graffiti133Pentagon
@@ -1698,30 +689,18 @@ namespace Graffiti133Pentagon
 namespace PentagonFrame
 open SimpleGraph Graffiti133 Graffiti133Revisit Finset
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 4000000 in
 private def oma133_PentagonEar133_TypeContact (t : Fin 10) (i : Fin 5) : Prop :=
   if h : t.val < 5 then i = (⟨t.val,h⟩ : Fin 5)
   else i = (⟨t.val-5,by have := t.isLt; omega⟩ : Fin 5) ∨
     i = (⟨t.val-5,by have := t.isLt; omega⟩ : Fin 5) + 1
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 4000000 in
 private noncomputable instance (t : Fin 10) : DecidablePred (oma133_PentagonEar133_TypeContact t) := by
   intro i
   unfold oma133_PentagonEar133_TypeContact
   split <;> infer_instance
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 4000000 in
 private def oma133_PentagonEar133_RootContact (t : Fin 10) (d : Bool) (q : Fin 8) (i : Fin 5) : Prop :=
   if q = 5 then i = 0 else if q = 6 then i = 2 ∨ (d = true ∧ i = 3)
   else oma133_PentagonEar133_TypeContact t i
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 4000000 in
 private noncomputable instance (t : Fin 10) (d : Bool) (q : Fin 8) :
     DecidablePred (oma133_PentagonEar133_RootContact t d q) := by
   intro i
@@ -1730,9 +709,6 @@ private noncomputable instance (t : Fin 10) (d : Bool) (q : Fin 8) :
   · infer_instance
   · split <;> infer_instance
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 4000000 in
 private def earRel (t : Fin 10) (d a b : Bool) (x y : Fin 8) : Prop :=
   if hx : x.val < 5 then
     if hy : y.val < 5 then pent ⟨x.val,hx⟩ ⟨y.val,hy⟩
@@ -1741,9 +717,6 @@ private def earRel (t : Fin 10) (d a b : Bool) (x y : Fin 8) : Prop :=
   else ((x = 5 ∧ y = 6) ∨ (x = 6 ∧ y = 5)) ∨
     (a = true ∧ ((x = 5 ∧ y = 7) ∨ (x = 7 ∧ y = 5))) ∨
     (b = true ∧ ((x = 6 ∧ y = 7) ∨ (x = 7 ∧ y = 6)))
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 4000000 in
 private noncomputable instance (t : Fin 10) (d a b : Bool) : DecidableRel (earRel t d a b) := by
   intro i j
   unfold earRel
@@ -1755,29 +728,18 @@ private inductive EarCert
 | four (i j a b : Fin 8)
 | path (p : Fin 6 → Fin 8)
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 4000000 in
 private def oma133_PentagonEar133_certTrue (R : Fin 8 → Fin 8 → Prop) : EarCert → Prop
 | .near => R 0 7
 | .via i => R 0 i ∧ R i 7
 | .four i j a b => i ≠ j ∧ a ≠ b ∧ R i a ∧ R j a ∧ R i b ∧ R j b
 | .path p => (∀ i j, p i = p j → i = j) ∧ ∀ i j, i < j → (R (p i) (p j) ↔ i.val+1=j.val)
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 4000000 in
 private noncomputable instance (R : Fin 8 → Fin 8 → Prop) [DecidableRel R] :
     DecidablePred (oma133_PentagonEar133_certTrue R) := by
   intro e
   cases e <;> unfold oma133_PentagonEar133_certTrue <;> infer_instance
 
 variable {V : Type*} [Fintype V] {G : SimpleGraph V} (F : PentagonFrame G)
-
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 4000000 in
-private lemma oma133_PentagonEar133_outside_cases : ∀ i : Fin 8, ¬ i.val < 5 → i = 5 ∨ i = 6 ∨ i = 7 := by decide
 
 end PentagonFrame
 end Graffiti133Pentagon
@@ -1792,15 +754,6 @@ open SimpleGraph Graffiti133 Graffiti133Revisit Finset
 open scoped BigOperators
 
 variable {V : Type*} [Fintype V] {G : SimpleGraph V} (F : PentagonFrame G)
-
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 2000000 in
-private def refl (a : Fin 5) : Fin 5 ≃ Fin 5 where
-  toFun i := a-i
-  invFun i := a-i
-  left_inv := ((by decide : ∀ a i : Fin 5, a-(a-i)=i) a)
-  right_inv := ((by decide : ∀ a i : Fin 5, a-(a-i)=i) a)
 
 end PentagonFrame
 end Graffiti133Pentagon
@@ -1866,208 +819,45 @@ section OMA133_NoFiveHoles133
 namespace Graffiti133NoFive
 open SimpleGraph Graffiti133 Graffiti133Revisit Finset
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 20000 in
 def Cyclic {n : ℕ} (i j : Fin n) : Prop :=
   i.val+1=j.val ∨ j.val+1=i.val ∨
     (i.val=0 ∧ j.val+1=n) ∨ (j.val=0 ∧ i.val+1=n)
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 20000 in
 instance {n : ℕ} : DecidableRel (@Cyclic n) := by
   intro i j
   unfold Cyclic
   infer_instance
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 20000 in
 theorem cyclic_symm {n : ℕ} (i j : Fin n) : Cyclic i j ↔ Cyclic j i := by
   unfold Cyclic
   tauto
 
 variable {V : Type*} [Fintype V] {G : SimpleGraph V}
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 20000 in
 def Outside {n : ℕ} (c : Fin n → V) (x : V) : Prop := ∀ i, x ≠ c i
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 20000 in
 structure Hole (G : SimpleGraph V) (n : ℕ) where
   c : Fin n → V
   inj : Function.Injective c
   adj : ∀ i j, G.Adj (c i) (c j) ↔ Cyclic i j
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 20000 in
-theorem close_induced_path {m : ℕ} (hm : 3 ≤ m) {p : Fin m → V}
-    (hp : InducedPath G p) (w : V) (hw : ∀ i, w ≠ p i)
-    (h0 : G.Adj w (p ⟨0,by omega⟩)) (hLast : G.Adj w (p ⟨m-1,by omega⟩))
-    (hmiddle : ∀ i : Fin m, 0 < i.val → i.val+1 < m → ¬G.Adj w (p i)) :
-    Nonempty (Hole G (m+1)) := by
-  let c (i : Fin (m+1)) := if hi : i.val < m then p ⟨i.val,hi⟩ else w
-  have cP (i : Fin m) : c i.castSucc = p i := by simp [c,i.isLt]
-  have cW : c (Fin.last m) = w := by simp [c]
-  have other (i : Fin (m+1)) : (∃ a : Fin m, i = a.castSucc) ∨ i = Fin.last m := by
-    by_cases hi : i.val < m
-    · exact Or.inl ⟨⟨i.val,hi⟩,Fin.ext rfl⟩
-    · exact Or.inr (Fin.ext (by change i.val = m; have := i.isLt; omega))
-  have inj : Function.Injective c := by
-    intro i j he
-    rcases other i with ⟨a,rfl⟩ | rfl <;> rcases other j with ⟨b,rfl⟩ | rfl
-    · rw [cP,cP] at he
-      exact congrArg Fin.castSucc (hp.1 he)
-    · rw [cP,cW] at he
-      exact (hw _ he.symm).elim
-    · rw [cW,cP] at he
-      exact (hw _ he).elim
-    · rfl
-  have interior (a b : Fin m) : G.Adj (p a) (p b) ↔ Cyclic a.castSucc b.castSucc := by
-    have aa := a.isLt
-    have bb := b.isLt
-    change G.Adj (p a) (p b) ↔ a.val+1=b.val ∨ b.val+1=a.val ∨
-      (a.val=0 ∧ b.val+1=m+1) ∨ (b.val=0 ∧ a.val+1=m+1)
-    rcases lt_trichotomy a b with lt | e | gt
-    · rw [hp.2 a b lt]
-      change a.val < b.val at lt
-      omega
-    · subst b
-      simp [G.loopless.irrefl]
-      omega
-    · rw [G.adj_comm,hp.2 b a gt]
-      change b.val < a.val at gt
-      omega
-  have ext (i : Fin m) : G.Adj (p i) w ↔ Cyclic i.castSucc (Fin.last m) := by
-    change G.Adj (p i) w ↔ i.val+1=m ∨ m+1=i.val ∨
-      (i.val=0 ∧ m+1=m+1) ∨ (m=0 ∧ i.val+1=m+1)
-    constructor
-    · intro e
-      have := i.isLt
-      by_cases h : i.val = 0
-      · exact Or.inr (Or.inr (Or.inl ⟨h,rfl⟩))
-      · by_cases e' : i.val+1=m
-        · exact Or.inl e'
-        · exact (hmiddle i (by omega) (by omega) e.symm).elim
-    · intro h
-      have hi := i.isLt
-      have h' : i.val=0 ∨ i.val=m-1 := by omega
-      rcases h' with h' | h'
-      · have eq : i = ⟨0,by omega⟩ := Fin.ext h'
-        exact eq ▸ h0.symm
-      · have eq : i = ⟨m-1,by omega⟩ := Fin.ext h'
-        exact eq ▸ hLast.symm
-  refine ⟨⟨c,inj,?_⟩⟩
-  intro i j
-  rcases other i with ⟨a,rfl⟩ | rfl <;> rcases other j with ⟨b,rfl⟩ | rfl
-  · rw [cP,cP]
-    exact interior a b
-  · rw [cP,cW]
-    exact ext a
-  · rw [cW,cP,G.adj_comm,cyclic_symm]
-    exact ext b
-  · rw [cW]
-    have hg : ¬ Cyclic (Fin.last m) (Fin.last m) := by
-      change ¬(m+1=m ∨ m+1=m ∨ (m=0 ∧ m+1=m+1) ∨ (m=0 ∧ m+1=m+1))
-      omega
-    exact iff_of_false (G.loopless.irrefl _) hg
-
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 20000 in
 def SpokeRel {n : ℕ} (b : Fin n → Bool) (i j : Fin (n+1)) : Prop :=
   if hi : i.val < n then
     if hj : j.val < n then Cyclic ⟨i.val,hi⟩ ⟨j.val,hj⟩ else b ⟨i.val,hi⟩=true
   else if hj : j.val < n then b ⟨j.val,hj⟩=true else False
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 20000 in
 instance {n : ℕ} (b : Fin n → Bool) : DecidableRel (SpokeRel b) := by
   intro i j
   unfold SpokeRel
   split <;> split <;> infer_instance
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 20000 in
-theorem lift_spoke {n : ℕ} (hn : 0 < n) (H : Hole G n)
-    (x : V) (hx : Outside H.c x) {b : Fin n → Bool}
-    (hb : ∀ i, b i = true ↔ G.Adj x (H.c i))
-    (path : Fin n → Fin (n+1)) (inj : Function.Injective path)
-    (hs : ∀ i j : Fin n, i < j → (SpokeRel b (path i) (path j) ↔ i.val+1=j.val))
-    (head : path ⟨0,hn⟩ = Fin.last n)
-    (tail : ∀ i, 0 < i.val → (path i).val < n) :
-    ∃ p : Fin n → V, InducedPath G p ∧ p ⟨0,hn⟩ = x ∧
-      ∀ i, 0 < i.val → ∃ j, p i = H.c j := by
-  let g (r : Fin (n+1)) : V := if hr : r.val < n then H.c ⟨r.val,hr⟩ else x
-  have gLast : g (Fin.last n) = x := by simp [g]
-  have ginj : Function.Injective g := by
-    intro a b eq
-    by_cases hA : a.val < n <;> by_cases hB : b.val < n
-    · have he := H.inj (show H.c ⟨a.val,hA⟩ = H.c ⟨b.val,hB⟩ by
-        simpa only [g,dif_pos hA,dif_pos hB] using eq)
-      exact Fin.ext (congrArg (fun z : Fin n => z.val) he)
-    · exact False.elim (hx ⟨a.val,hA⟩ (by simpa only [g,dif_pos hA,dif_neg hB] using eq.symm))
-    · exact False.elim (hx ⟨b.val,hB⟩ (by simpa only [g,dif_neg hA,dif_pos hB] using eq))
-    · apply Fin.ext
-      have := a.isLt
-      have := b.isLt
-      omega
-  have hrel (a q : Fin (n+1)) : G.Adj (g a) (g q) ↔ SpokeRel b a q := by
-    by_cases hA : a.val < n <;> by_cases hQ : q.val < n
-    · simpa only [g,SpokeRel,dif_pos hA,dif_pos hQ] using H.adj ⟨a.val,hA⟩ ⟨q.val,hQ⟩
-    · simpa only [g,SpokeRel,dif_pos hA,dif_neg hQ,G.adj_comm] using (hb ⟨a.val,hA⟩).symm
-    · simpa only [g,SpokeRel,dif_neg hA,dif_pos hQ] using (hb ⟨q.val,hQ⟩).symm
-    · simp [g,SpokeRel,hA,hQ,G.loopless.irrefl]
-  refine ⟨g ∘ path,⟨ginj.comp inj,fun a q he => (hrel _ _).trans (hs a q he)⟩,
-    ?_,?_⟩
-  · change g (path ⟨0,hn⟩) = x
-    rw [head,gLast]
-  · intro i hi
-    exact ⟨⟨_,tail i hi⟩,dif_pos (tail i hi)⟩
-
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 20000 in
 private lemma chain6 : ∀ i : Fin 6, Cyclic i (i+1) ∧
     Cyclic (i+1) (i+2) ∧ Cyclic (i+2) (i+3) := by decide
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 20000 in
 private lemma chain7 : ∀ i : Fin 7, Cyclic i (i+1) ∧
     Cyclic (i+1) (i+2) ∧ Cyclic (i+2) (i+3) := by decide
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 20000 in
 private lemma inds6 : ∀ i : Fin 6, i≠i+2 ∧ [i,i+1,i+2,i+3].Nodup := by decide
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 20000 in
 private lemma inds7 : ∀ i : Fin 7, i≠i+2 ∧ [i,i+1,i+2,i+3].Nodup := by decide
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 20000 in
 theorem no_spoke_offset {n : ℕ} [NeZero n]
     (hn : n = 6 ∨ n = 7) (H : Hole G n) (h4 : FourCycleFree G) (h5 : NoSimpleFive133 G)
     (x : V) (hx : Outside H.c x) (i : Fin n) (hi : G.Adj x (H.c i)) :
@@ -2093,76 +883,6 @@ theorem no_spoke_offset {n : ℕ} [NeZero n]
     exact h5 _ _ _ _ _ nod hi ((H.adj _ _).mpr e1) ((H.adj _ _).mpr e2)
       ((H.adj _ _).mpr e3) e.symm
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 20000 in
-private def spokePath6 (i : Fin 6) (positive : Bool) : Fin 6 → Fin 7 :=
-  ![6, i.castSucc, (i + (if positive then 1 else 5)).castSucc,
-    (i + (if positive then 2 else 4)).castSucc, (i + 3).castSucc,
-    (i + (if positive then 4 else 2)).castSucc]
-
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 20000 in
-private def spokePath7 (i : Fin 7) (positive : Bool) : Fin 7 → Fin 8 :=
-  ![7, i.castSucc, (i + (if positive then 1 else 6)).castSucc,
-    (i + (if positive then 2 else 5)).castSucc, (i + (if positive then 3 else 4)).castSucc,
-    (i + (if positive then 4 else 3)).castSucc, (i + (if positive then 5 else 2)).castSucc]
-
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 20000 in
-private lemma spoke6 : ∀ b : Fin 6 → Bool,
-    (∀ i, b i = true → b (i+2) = false ∧ b (i+3) = false) → (∃ i, b i = true) →
-    ∃ i pos,
-      (∀ a c : Fin 6, spokePath6 i pos a = spokePath6 i pos c → a=c) ∧
-      (∀ a c : Fin 6, a<c → (SpokeRel b (spokePath6 i pos a) (spokePath6 i pos c) ↔ a.val+1=c.val)) ∧
-      (∀ a : Fin 6, 0<a.val → (spokePath6 i pos a).val < 6) := by decide
-
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 20000 in
-private lemma spoke7 : ∀ b : Fin 7 → Bool,
-    (∀ i, b i = true → b (i+2) = false ∧ b (i+3) = false) → (∃ i, b i = true) →
-    ∃ i pos,
-      (∀ a c : Fin 7, spokePath7 i pos a = spokePath7 i pos c → a=c) ∧
-      (∀ a c : Fin 7, a<c → (SpokeRel b (spokePath7 i pos a) (spokePath7 i pos c) ↔ a.val+1=c.val)) ∧
-      (∀ a : Fin 7, 0<a.val → (spokePath7 i pos a).val < 7) := by decide
-
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 20000 in
-theorem extend_hole_no_five {n : ℕ} [NeZero n]
-    (hn : n = 6 ∨ n = 7) (H : Hole G n) (h4 : FourCycleFree G) (h5 : NoSimpleFive133 G)
-    (x : V) (hx : Outside H.c x) (ha : ∃ i, G.Adj x (H.c i)) :
-    ∃ p : Fin n → V, InducedPath G p ∧ p ⟨0,NeZero.pos n⟩ = x ∧
-      ∀ i, 0 < i.val → ∃ j, p i = H.c j := by
-  classical
-  let b : Fin n → Bool := fun i => decide (G.Adj x (H.c i))
-  have bh (i : Fin n) : b i=true ↔ G.Adj x (H.c i) := by simp [b]
-  have hs (i : Fin n) (hi : b i=true) : b (i+2)=false ∧ b (i+3)=false := by
-    have hh := no_spoke_offset hn H h4 h5 x hx i ((bh i).mp hi)
-    constructor
-    · cases he : b (i+2)
-      · rfl
-      · exact (hh.1 ((bh _).mp he)).elim
-    · cases he : b (i+3)
-      · rfl
-      · exact (hh.2 ((bh _).mp he)).elim
-  have some : ∃ i, b i = true := by
-    obtain ⟨i,hi⟩ := ha
-    exact ⟨i,(bh _).mpr hi⟩
-  rcases hn with rfl | rfl
-  · obtain ⟨i,pos,inj,e,tail⟩ := spoke6 b hs some
-    exact lift_spoke (by decide) H x hx bh (spokePath6 i pos) inj e rfl tail
-  · obtain ⟨i,pos,inj,e,tail⟩ := spoke7 b hs some
-    exact lift_spoke (by decide) H x hx bh (spokePath7 i pos) inj e rfl tail
-
 end Graffiti133NoFive
 
 end OMA133_NoFiveHoles133
@@ -2175,111 +895,21 @@ open scoped BigOperators
 
 variable {V : Type*} [Fintype V] {G : SimpleGraph V}
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 3000000 in
 private def Front {n : ℕ} (H : Hole G n) (x : V) : Prop :=
   Outside H.c x → ∃ i, G.Adj x (H.c i)
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 3000000 in
-theorem hex_dominates (H : Hole G 6) (hc : G.Connected)
-    (h4 : FourCycleFree G) (h5 : NoSimpleFive133 G)
-    (no7 : ¬∃ f : Fin 7 → V, InducedPath G f) : ∀ x, Front H x := by
-  classical
-  have step (u v : V) (e : G.Adj u v) (hu : Front H u) : Front H v := by
-    intro hv
-    by_cases uu : Outside H.c u
-    · apply Classical.byContradiction
-      intro none
-      obtain ⟨p,hp,h0,htail⟩ := extend_hole_no_five (Or.inl rfl) H h4 h5 u uu (hu uu)
-      change p (0 : Fin 6) = u at h0
-      have hn : ∀ i, v ≠ p i := by
-        intro i he
-        by_cases hh : i.val = 0
-        · have eq : i = 0 := Fin.ext hh
-          rw [eq,h0] at he
-          exact e.ne he.symm
-        · obtain ⟨j,hj⟩ := htail i (Nat.pos_of_ne_zero hh)
-          exact hv j (he.trans hj)
-      have ha : G.Adj v (p 0) := h0.symm ▸ e.symm
-      have hn' (i : Fin 6) (hi : 0 < i.val) : ¬ G.Adj v (p i) := by
-        intro er
-        obtain ⟨j,hj⟩ := htail i hi
-        exact none ⟨j,hj ▸ er⟩
-      obtain ⟨q,hq,_,_⟩ := prepend_induced_with_positions (by decide) hp v hn ha hn'
-      exact no7 ⟨q,hq⟩
-    · have h : ∃ i, u = H.c i := by
-        apply Classical.byContradiction
-        intro bad
-        exact uu (fun i eq => bad ⟨i,eq⟩)
-      obtain ⟨i,hi⟩ := h
-      exact ⟨i,hi ▸ e.symm⟩
-  intro x
-  obtain ⟨p⟩ := hc (H.c 0) x
-  have walkprop {a b : V} (p : G.Walk a b) (ha : Front H a) : Front H b := by
-    induction p with
-    | nil => exact ha
-    | cons e q ih => exact ih (step _ _ e ha)
-  exact walkprop p (fun h => (h 0 rfl).elim)
-
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 3000000 in
-theorem heptagon_spans (H : Hole G 7) (hc : G.Connected)
-    (h4 : FourCycleFree G) (h5 : NoSimpleFive133 G)
-    (no7 : ¬∃ f : Fin 7 → V, InducedPath G f) : Function.Surjective H.c := by
-  classical
-  have next (u v : V) (e : G.Adj u v) (hu : ∃ i, H.c i = u) : ∃ i, H.c i = v := by
-    obtain ⟨i,rfl⟩ := hu
-    apply Classical.byContradiction
-    intro bad
-    obtain ⟨p,hp,_,_⟩ := extend_hole_no_five (Or.inr rfl) H h4 h5 v
-      (fun j eq => bad ⟨j,eq.symm⟩) ⟨i,e.symm⟩
-    exact no7 ⟨p,hp⟩
-  intro x
-  obtain ⟨p⟩ := hc (H.c 0) x
-  have walkprop {a b : V} (p : G.Walk a b) (ha : ∃ i, H.c i = a) : ∃ i, H.c i = b := by
-    induction p with
-    | nil => exact ha
-    | cons e q ih => exact ih (next _ _ e ha)
-  exact walkprop p ⟨0,rfl⟩
-
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 3000000 in
 private lemma oma133_NoFiveHexDensity133_cyc6_sites : ∀ i j : Fin 6, Cyclic i j ↔ j=i+1 ∨ j=i+5 := by decide
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 3000000 in
-private lemma cyc7_sites : ∀ i j : Fin 7, Cyclic i j ↔ j=i+1 ∨ j=i+6 := by decide
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 3000000 in
 private lemma oma133_NoFiveHexDensity133_cyc6_ne : ∀ i j : Fin 6, Cyclic i j → i≠j := by decide
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 3000000 in
 private def oma133_NoFiveHexDensity133_One (H : Hole G 6) (x : V) (i : Fin 6) : Prop :=
   Outside H.c x ∧ ∀ j, G.Adj x (H.c j) ↔ j = i
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 3000000 in
 private def oma133_NoFiveHexDensity133_Two (H : Hole G 6) (x : V) (i : Fin 6) : Prop :=
   Outside H.c x ∧ ∀ j, G.Adj x (H.c j) ↔ j = i ∨ j=i+1
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 3000000 in
 private lemma classifyMask : ∀ b : Fin 6 → Bool,
     (∀ i, b i = true → b (i+2)=false ∧ b (i+3)=false) → (∃ i,b i=true) →
     (∃ i, ∀ j, b j=true ↔ j=i) ∨ (∃ i, ∀ j, b j=true ↔ j=i ∨ j=i+1) := by decide
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 3000000 in
 private theorem classify_hex (H : Hole G 6) (h4 : FourCycleFree G) (h5 : NoSimpleFive133 G)
     (dom : ∀ x, Front H x) (x : V) (hx : Outside H.c x) :
     (∃ i, oma133_NoFiveHexDensity133_One H x i) ∨ (∃ i, oma133_NoFiveHexDensity133_Two H x i) := by
@@ -2300,23 +930,11 @@ private theorem classify_hex (H : Hole G 6) (h4 : FourCycleFree G) (h5 : NoSimpl
   · exact Or.inl ⟨j,hx,fun k => (bt k).symm.trans (hj k)⟩
   · exact Or.inr ⟨j,hx,fun k => (bt k).symm.trans (hj k)⟩
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 3000000 in
 private def cycNear2 (i j : Fin 6) : Prop := j = i+2 ∨ i = j+2
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 3000000 in
 private instance : DecidableRel cycNear2 := fun _ _ => inferInstanceAs (Decidable (_ ∨ _))
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 3000000 in
 private lemma mid6 : ∀ i j : Fin 6, cycNear2 i j →
     ∃ k, k≠i ∧ k≠j ∧ i≠j ∧ Cyclic i k ∧ Cyclic k j := by decide
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 3000000 in
 private theorem forbidAdjacentSite (H : Hole G 6) (h4 : FourCycleFree G) {x y : V}
     (hx : Outside H.c x) (hy : Outside H.c y) (e : G.Adj x y)
     {i j : Fin 6} (xi : G.Adj x (H.c i)) (yj : G.Adj y (H.c j)) :
@@ -2324,9 +942,6 @@ private theorem forbidAdjacentSite (H : Hole G 6) (h4 : FourCycleFree G) {x y : 
   intro h
   exact hy i (h4 x (H.c j) y (H.c i) (hx j) e yj.symm xi ((H.adj _ _).mpr h).symm)
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 3000000 in
 private theorem forbidNear2Site (H : Hole G 6) (h5 : NoSimpleFive133 G) {x y : V}
     (hx : Outside H.c x) (hy : Outside H.c y) (e : G.Adj x y)
     {i j : Fin 6} (xi : G.Adj x (H.c i)) (yj : G.Adj y (H.c j)) :
@@ -2337,20 +952,11 @@ private theorem forbidNear2Site (H : Hole G 6) (h5 : NoSimpleFive133 G) {x y : V
     simp [e.ne,hx j,hx k,hx i,hy j,hy k,hy i,H.inj.ne kj.symm,H.inj.ne ij.symm,H.inj.ne ki]
   exact h5 _ _ _ _ _ hN e yj ((H.adj _ _).mpr e2).symm ((H.adj _ _).mpr e1).symm xi.symm
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 3000000 in
 private lemma remainingContact : ∀ i j : Fin 6, ¬Cyclic i j → ¬cycNear2 i j →
     j=i ∨ j=i+3 := by decide
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 3000000 in
 private lemma impossibleDouble : ∀ i j : Fin 6,
     (j=i ∨ j=i+3) → (j=i+1 ∨ j=(i+1)+3) → False := by decide
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 3000000 in
 private theorem seat_available (H : Hole G 6) (h4 : FourCycleFree G)
     (h5 : NoSimpleFive133 G) {x y : V} (hx : Outside H.c x) (hy : Outside H.c y)
     (e : G.Adj x y) {i j : Fin 6} (xi : G.Adj x (H.c i)) (yj : G.Adj y (H.c j)) :
@@ -2358,15 +964,9 @@ private theorem seat_available (H : Hole G 6) (h4 : FourCycleFree G)
   remainingContact i j (forbidAdjacentSite H h4 hx hy e xi yj)
     (forbidNear2Site H h5 hx hy e xi yj)
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 3000000 in
 private def oma133_NoFiveHexDensity133_Stamp (H : Hole G 6) (y : V) (j : Fin 6) : Prop :=
   y = H.c j ∨ (Outside H.c y ∧ G.Adj y (H.c j))
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 3000000 in
 private theorem oma133_NoFiveHexDensity133_stamp_exists (H : Hole G 6) (dom : ∀ x, Front H x) (y : V) :
     ∃ j, oma133_NoFiveHexDensity133_Stamp H y j := by
   by_cases h : Outside H.c y
@@ -2376,9 +976,6 @@ private theorem oma133_NoFiveHexDensity133_stamp_exists (H : Hole G 6) (dom : �
     intro no
     exact h (fun j eq => no ⟨j,Or.inl eq⟩)
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 3000000 in
 private theorem stamp_single (H : Hole G 6) (h4 : FourCycleFree G)
     {x y z : V} {j : Fin 6} (hne : x ≠ H.c j)
     (ey : G.Adj x y) (ez : G.Adj x z) (no : ¬G.Adj y z)
@@ -2389,9 +986,6 @@ private theorem stamp_single (H : Hole G 6) (h4 : FourCycleFree G)
   · exact (no (sz.symm ▸ e1)).elim
   · exact h4 x (H.c j) y z hne ey e1.symm ez e2.symm
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 3000000 in
 private theorem local_single_bound (H : Hole G 6) (h4 : FourCycleFree G)
     (h5 : NoSimpleFive133 G) (dom : ∀ x, Front H x) {x : V} {i : Fin 6}
     (hx : oma133_NoFiveHexDensity133_One H x i) : localIndependence G x ≤ 2 := by
@@ -2414,9 +1008,6 @@ private theorem local_single_bound (H : Hole G 6) (h4 : FourCycleFree G)
       (spec a) (he.symm ▸ spec b)
   exact (Finset.card_le_card_of_injOn f hf inj).trans ((Finset.card_insert_le _ _).trans (by simp))
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 3000000 in
 private theorem oma133_NoFiveHexDensity133_local_double_bound (H : Hole G 6) (h4 : FourCycleFree G)
     (h5 : NoSimpleFive133 G) (dom : ∀ x, Front H x) {x : V} {i : Fin 6}
     (hx : oma133_NoFiveHexDensity133_Two H x i) : localIndependence G x ≤ 1 := by
@@ -2447,22 +1038,13 @@ private theorem oma133_NoFiveHexDensity133_local_double_bound (H : Hole G 6) (h4
   · exact (hI _ hy _ hz (e.symm ▸ f.symm ▸ adj.symm)).elim
   · exact e.trans f.symm
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 3000000 in
 private noncomputable def oma133_NoFiveHexDensity133_singleSite (H : Hole G 6) (i : Fin 6) : Finset V := by
   classical exact Finset.univ.filter (fun x => oma133_NoFiveHexDensity133_One H x i)
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 3000000 in
 private lemma oma133_NoFiveHexDensity133_site_mem (H : Hole G 6) {i : Fin 6} {x : V} :
     x ∈ oma133_NoFiveHexDensity133_singleSite H i ↔ oma133_NoFiveHexDensity133_One H x i := by
   classical simp [oma133_NoFiveHexDensity133_singleSite]
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 3000000 in
 private theorem oma133_NoFiveHexDensity133_local_cycle_bound (H : Hole G 6) (h4 : FourCycleFree G)
     (h5 : NoSimpleFive133 G) (dom : ∀ x, Front H x) (i : Fin 6) :
     localIndependence G (H.c i) ≤ 2 + (oma133_NoFiveHexDensity133_singleSite H i).card := by
@@ -2506,35 +1088,20 @@ private theorem oma133_NoFiveHexDensity133_local_cycle_bound (H : Hole G 6) (h4 
   have hC : B.card + (A ∩ oma133_NoFiveHexDensity133_singleSite H i).card = A.card := Finset.card_sdiff_add_card_inter A _
   omega
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 3000000 in
 private noncomputable def oma133_NoFiveHexDensity133_singles (H : Hole G 6) : Finset V := by
   classical
   exact Finset.univ.filter (fun x => ∃ i, oma133_NoFiveHexDensity133_One H x i)
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 3000000 in
 private lemma oma133_NoFiveHexDensity133_singles_iff (H : Hole G 6) (x : V) :
     x ∈ oma133_NoFiveHexDensity133_singles H ↔ ∃ i, oma133_NoFiveHexDensity133_One H x i := by classical simp [oma133_NoFiveHexDensity133_singles]
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 3000000 in
 private noncomputable def oma133_NoFiveHexDensity133_core (H : Hole G 6) : Finset V := by
   classical
   exact (Finset.univ : Finset (Fin 6)).image H.c
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 3000000 in
 private noncomputable def oma133_NoFiveHexDensity133_fSite (H : Hole G 6) (x : V) : Fin 6 := by
   classical exact if h : ∃ i, oma133_NoFiveHexDensity133_One H x i then Classical.choose h else 0
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 3000000 in
 private theorem oma133_NoFiveHexDensity133_sum_sites (H : Hole G 6) : (∑ i, (oma133_NoFiveHexDensity133_singleSite H i).card) = (oma133_NoFiveHexDensity133_singles H).card := by
   classical
   have fiber (i : Fin 6) : oma133_NoFiveHexDensity133_singleSite H i = (oma133_NoFiveHexDensity133_singles H).filter (fun x => oma133_NoFiveHexDensity133_fSite H x = i) := by
@@ -2553,21 +1120,12 @@ private theorem oma133_NoFiveHexDensity133_sum_sites (H : Hole G 6) : (∑ i, (o
     (Finset.card_eq_sum_card_fiberwise (s:=oma133_NoFiveHexDensity133_singles H) (t:=Finset.univ)
       (f:=oma133_NoFiveHexDensity133_fSite H) (fun _ _ => Finset.mem_univ _)).symm
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 3000000 in
 private noncomputable def oma133_NoFiveHexDensity133_charge (H : Hole G 6) (x : V) : ℕ := by
   classical exact ∑ i : Fin 6, if x = H.c i then (oma133_NoFiveHexDensity133_singleSite H i).card else 0
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 3000000 in
 private noncomputable def fee (H : Hole G 6) (x : V) : ℕ := by
   classical exact if x ∈ oma133_NoFiveHexDensity133_core H ∪ oma133_NoFiveHexDensity133_singles H then 1 else 0
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 3000000 in
 theorem hex_budget (H : Hole G 6) (h4 : FourCycleFree G) (h5 : NoSimpleFive133 G)
     (dom : ∀ x, Front H x) :
     (∑ x, localIndependence G x) + 6 ≤ 3 * Fintype.card V := by
@@ -2624,26 +1182,6 @@ theorem hex_budget (H : Hole G 6) (h4 : FourCycleFree G) (h5 : NoSimpleFive133 G
       Nat.mul_comm] using h
   omega
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 3000000 in
-theorem heptagon_budget (H : Hole G 7) (sur : Function.Surjective H.c) :
-    (∑ x, localIndependence G x) ≤ 2 * Fintype.card V := by
-  classical
-  have atmost (x : V) : localIndependence G x ≤ 2 := by
-    obtain ⟨i,rfl⟩ := sur x
-    apply Finset.sup_le_iff.mpr
-    intro A hA
-    obtain ⟨hN,hI⟩ := Graffiti133Pentagon.PentagonFrame.memLocalSet.mp hA
-    have hsub : A ⊆ ({H.c (i+1),H.c (i+6)} : Finset V) := by
-      intro y hy
-      obtain ⟨j,rfl⟩ := sur y
-      have hh := (cyc7_sites i j).mp ((H.adj _ _).mp (hN _ hy))
-      rcases hh with rfl | rfl <;> simp
-    exact (Finset.card_le_card hsub).trans ((Finset.card_insert_le _ _).trans (by simp))
-  have h := Finset.sum_le_sum (s:=(Finset.univ : Finset V)) (fun x _ => atmost x)
-  simpa [Finset.sum_const,Finset.card_univ,nsmul_eq_mul,Nat.mul_comm] using h
-
 end Graffiti133NoFive
 
 end OMA133_NoFiveHexDensity133
@@ -2657,148 +1195,6 @@ universe u
 
 variable {V : Type u} [Fintype V]
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 2000000 in
-private theorem simplicial_of_local_le_one (G : SimpleGraph V) (v : V)
-    (low : localIndependence G v ≤ 1) {a b : V}
-    (ha : G.Adj v a) (hb : G.Adj v b) :
-    a = b ∨ G.Adj a b := by
-  classical
-  by_cases ne : a = b
-  · exact Or.inl ne
-  by_cases e : G.Adj a b
-  · exact Or.inr e
-  exfalso
-  have hs : ({a,b} : Finset V) ∈ localIndependentSets G v := by
-    apply Graffiti133Pentagon.PentagonFrame.memLocalSet.mpr
-    refine ⟨?_,?_⟩
-    · intro x hx
-      rcases (by simpa using hx : x=a ∨ x=b) with rfl | rfl
-      · exact ha
-      · exact hb
-    · intro x hx y hy
-      rcases (by simpa using hx : x=a ∨ x=b) with hx' | hx' <;>
-        rcases (by simpa using hy : y=a ∨ y=b) with hy' | hy' <;> rw [hx',hy']
-      · exact G.loopless.irrefl _
-      · exact e
-      · exact fun h => e h.symm
-      · exact G.loopless.irrefl _
-  have h := (Finset.le_sup (f:=Finset.card) hs).trans low
-  simp [ne] at h
-
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 2000000 in
-theorem connected_delete_low_local (G : SimpleGraph V) (hc : G.Connected)
-    (v : V) (low : localIndependence G v ≤ 1) (non : Nonempty {y : V // y ≠ v}) :
-    (G.induce {y | y ≠ v}).Connected := by
-  let S : Set V := {y | y ≠ v}
-  let H := G.induce S
-  have non' : Nonempty S := non
-  apply @SimpleGraph.Connected.mk _ H _ non'
-  intro x y
-  obtain ⟨p⟩ := hc x.val y.val
-  have reduce {a b : V} (q : G.Walk a b) (hb : b ≠ v) (u : S)
-      (hu : u.val=a ∨ (a=v ∧ G.Adj u.val v)) : H.Reachable u ⟨b,hb⟩ := by
-    induction q generalizing u with
-    | nil =>
-      rcases hu with eq | ⟨eq,_⟩
-      · have he : u = ⟨_,hb⟩ := Subtype.ext eq
-        exact he.symm ▸ SimpleGraph.Reachable.refl _
-      · exact (hb eq).elim
-    | @cons a b c e q ih =>
-      by_cases bb : b=v
-      · have aa : a ≠ v := by
-          intro h
-          exact e.ne (h.trans bb.symm)
-        rcases hu with h | ⟨h,_⟩
-        · exact ih hb u (Or.inr ⟨bb,h.symm ▸ (bb ▸ e)⟩)
-        · exact (aa h).elim
-      · let t : S := ⟨b,bb⟩
-        have step : H.Reachable u t := by
-          rcases hu with h | ⟨h,hu⟩
-          · have ee : H.Adj u t := by
-              change G.Adj u.val b
-              exact h.symm ▸ e
-            exact ee.reachable
-          · have eb : G.Adj v b := h ▸ e
-            rcases simplicial_of_local_le_one G v low hu.symm eb with near | adj
-            · have eq : u = t := Subtype.ext near
-              exact eq.symm ▸ SimpleGraph.Reachable.refl _
-            · exact (show H.Adj u t from adj).reachable
-        exact step.trans (ih hb t (Or.inl rfl))
-  exact reduce p y.prop x (Or.inl rfl)
-
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 2000000 in
-theorem connected_peel_for_P7 (G : SimpleGraph V) (hc : G.Connected)
-    (h4 : FourCycleFree G) (h5 : NoSimpleFive133 G)
-    (hD : 3*Fintype.card V ≤ (∑ v, localIndependence G v))
-    (core : ∀ (W : Type u) [Fintype W] (J : SimpleGraph W), J.Connected →
-      FourCycleFree J → NoSimpleFive133 J → (∀ v, 2 ≤ localIndependence J v) →
-      3*Fintype.card W ≤ (∑ v, localIndependence J v) →
-      ∃ f : Fin 7 → W, InducedPath J f) :
-    ∃ f : Fin 7 → V, InducedPath G f := by
-  classical
-  let Claim (n : ℕ) := ∀ (W : Type u) [Fintype W] (J : SimpleGraph W),
-    Fintype.card W=n → J.Connected → FourCycleFree J → NoSimpleFive133 J →
-    3*Fintype.card W ≤ (∑ v, localIndependence J v) →
-    ∃ f : Fin 7 → W, InducedPath J f
-  have aux (n : ℕ) : Claim n := by
-    induction n using Nat.strong_induction_on with
-    | h n ih =>
-      intro W _ G hn hC h4 h5 dens
-      letI := hC.nonempty
-      by_cases hmin : ∀ v, 2 ≤ localIndependence G v
-      · exact core W G hC h4 h5 hmin dens
-      push Not at hmin
-      obtain ⟨v,hv⟩ := hmin
-      let S : Set W := {w | w ≠ v}
-      let H := G.induce S
-      have hpos : 0 < Fintype.card W := Fintype.card_pos
-      have hS : Fintype.card S + 1 = Fintype.card W := by
-        have hs : Fintype.card S = Fintype.card W - 1 := by
-          change Fintype.card {x : W // ¬ x = v} = _
-          rw [Fintype.card_subtype_compl]
-          rw [show Fintype.card {x : W // x = v} = 1 from Fintype.card_unique]
-        omega
-      have h4' : FourCycleFree H := by
-        intro a b x y hab hax hbx hay hby
-        apply Subtype.ext
-        exact h4 _ _ _ _ (fun h => hab (Subtype.ext h)) hax hbx hay hby
-      have h5' : NoSimpleFive133 H := by
-        intro a b c d e nd ha hb hC hd he
-        have nd' := nd.map (Subtype.val_injective (p:=fun x : W => x ≠ v))
-        exact h5 _ _ _ _ _ (by simpa using nd') ha hb hC hd he
-      have non : Nonempty S := by
-        have pos : 0 < (∑ v, localIndependence G v) := by omega
-        obtain ⟨a,b,ab⟩ : ∃ a b, G.Adj a b := by
-          apply Classical.byContradiction
-          intro no
-          have eq : ∀ x, localIndependence G x = 0 := by
-            intro x
-            obtain ⟨A,hA,hc⟩ := Graffiti133Pentagon.PentagonFrame.maxLocalSet (G:=G) x
-            rw [← hc,Finset.card_eq_zero]
-            apply Finset.not_nonempty_iff_eq_empty.mp
-            rintro ⟨a,ha⟩
-            exact no ⟨x,a,(Graffiti133Pentagon.PentagonFrame.memLocalSet.mp hA).1 a ha⟩
-          simp [eq] at pos
-        by_cases ha : a=v
-        · exact ⟨⟨b,(ha ▸ ab.ne).symm⟩⟩
-        · exact ⟨⟨a,ha⟩⟩
-      have hConn : H.Connected := connected_delete_low_local G hC v (by omega) non
-      have loss := local_sum_delete_bound G h4 v
-      have dH : 3*Fintype.card S ≤ (∑ w, localIndependence H w) := by
-        rw [← hS,Nat.mul_add,Nat.mul_one] at dens
-        change (∑ w, localIndependence G w) ≤ (∑ w : S, localIndependence H w) +
-          2*localIndependence G v at loss
-        omega
-      obtain ⟨f,hf⟩ := ih _ (by omega : Fintype.card S < n) S H rfl hConn h4' h5' dH
-      exact ⟨fun i => (f i).val,Subtype.val_injective.comp hf.1,hf.2⟩
-  exact aux (Fintype.card V) V G rfl hc h4 h5 hD
-
 end Graffiti133NoFive
 
 end OMA133_NoFivePeel133
@@ -2811,174 +1207,6 @@ open scoped BigOperators
 
 variable {V : Type*} [Fintype V] {G : SimpleGraph V}
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 2000000 in
-private theorem oma133_NoFiveSeventh133_neighbor_pair (v : V) (hv : 2 ≤ localIndependence G v) :
-    ∃ x y, x ≠ y ∧ G.Adj v x ∧ G.Adj v y ∧ ¬G.Adj x y := by
-  classical
-  have m (s : Finset V) : s ∈ localIndependentSets G v ↔
-      (∀ x ∈ s, G.Adj v x) ∧ (∀ x ∈ s, ∀ y ∈ s, ¬G.Adj x y) := by
-    simp [localIndependentSets, Finset.subset_iff]
-  obtain ⟨A,hA,hM⟩ := Finset.exists_max_image (localIndependentSets G v) Finset.card
-    ⟨∅, m _ |>.mpr (by simp)⟩
-  have hi : localIndependence G v ≤ A.card := Finset.sup_le_iff.mpr hM
-  obtain ⟨x,hx,y,hy,hxy⟩ := Finset.one_lt_card.mp (show 1 < A.card by omega)
-  have hA := (m _).mp hA
-  exact ⟨x,y,hxy,hA.1 x hx,hA.1 y hy,hA.2 x hx y hy⟩
-
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 2000000 in
-private theorem oma133_NoFiveSeventh133_side_neighbor (h4 : FourCycleFree G) {v s : V} (e : G.Adj v s)
-    (hv : 2 ≤ localIndependence G v) :
-    ∃ w, G.Adj v w ∧ w ≠ s ∧ ¬G.Adj w s := by
-  obtain ⟨x,y,hne,hx,hy,hxy⟩ := oma133_NoFiveSeventh133_neighbor_pair v hv
-  by_cases ex : x = s
-  · subst x
-    exact ⟨y,hy,hne.symm,fun h => hxy h.symm⟩
-  by_cases ey : y = s
-  · subst y
-    exact ⟨x,hx,hne,hxy⟩
-  by_cases es : G.Adj x s
-  · have no : ¬ G.Adj y s := by
-      intro hb
-      exact hne (h4 v s x y e.ne hx es.symm hy hb.symm)
-    exact ⟨y,hy,ey,no⟩
-  · exact ⟨x,hx,ex,es⟩
-
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 2000000 in
-private theorem oma133_NoFiveSeventh133_short_neighbor (h4 : FourCycleFree G)
-    (h5 : NoSimpleFive133 G) {k : ℕ} (hk : 2 ≤ k) {f : Fin k → V}
-    (p : InducedPath G f) (hv : 2 ≤ localIndependence G (f ⟨0,by omega⟩)) :
-    ∃ w, (∀ i, w ≠ f i) ∧ G.Adj w (f ⟨0,by omega⟩) ∧
-      (∀ i : Fin k, 0 < i.val → i.val ≤ 3 → ¬G.Adj w (f i)) := by
-  let a : Fin k := ⟨0,by omega⟩
-  let b : Fin k := ⟨1,by omega⟩
-  have e : G.Adj (f a) (f b) := (p.2 a b (by change 0<1; decide)).mpr rfl
-  obtain ⟨w,ew,hw,hwB⟩ := oma133_NoFiveSeventh133_side_neighbor h4 e hv
-  have off (i : Fin k) : w ≠ f i := by
-    intro eq
-    by_cases h : i = a
-    · rw [h] at eq
-      exact ew.ne eq.symm
-    · have hlt : a < i := by
-        change 0 < i.val
-        apply Nat.pos_of_ne_zero
-        intro he
-        exact h (Fin.ext he)
-      have j := (p.2 a i hlt).mp (eq ▸ ew)
-      have eqi : i = b := Fin.ext j.symm
-      exact hw (eq.trans (congrArg f eqi))
-  have no2 {i : Fin k} (hi : i.val = 2) : ¬G.Adj w (f i) := by
-    intro ewi
-    have ebi := (p.2 b i (by change 1 < i.val; omega)).mpr (by change 2=i.val; omega)
-    have eq := h4 (f a) (f i) w (f b) (fun h => by
-      have hh := congrArg Fin.val (p.1 h)
-      change 0 = i.val at hh
-      omega) ew ewi.symm e ebi.symm
-    exact hw eq
-  refine ⟨w,off,ew.symm,?_⟩
-  intro i hlo hhi
-  rcases (show i.val = 1 ∨ i.val = 2 ∨ i.val = 3 by omega) with h | h | h
-  · have ei : i = b := Fin.ext h
-    exact ei ▸ hwB
-  · exact no2 h
-  · intro ewi
-    let j : Fin k := ⟨2,by have := i.isLt; omega⟩
-    have eBj := (p.2 b j (by change 1<2; decide)).mpr rfl
-    have eji := (p.2 j i (by change 2 < i.val; omega)).mpr (by change 3=i.val; omega)
-    have hIndices : [a,b,j,i].Nodup := by
-      simp only [List.nodup_cons, List.mem_cons, List.not_mem_nil, or_false, List.nodup_nil, and_true]
-      constructor
-      · intro neq
-        rcases neq with q | q | q <;> have uu := congrArg Fin.val q <;> dsimp [a,b,j] at uu <;> omega
-      · constructor
-        · intro neq
-          rcases neq with q | q <;> have uu := congrArg Fin.val q <;> dsimp [a,b,j] at uu <;> omega
-        · refine ⟨?_, by trivial⟩
-          intro q
-          have hh := congrArg Fin.val q
-          dsimp [j] at hh
-          omega
-    have hLists : [w,f a,f b,f j,f i].Nodup := by
-      apply List.nodup_cons.mpr
-      refine ⟨by simp [off],?_⟩
-      simpa using hIndices.map p.1
-    exact h5 _ _ _ _ _ hLists ew.symm e eBj eji ewi.symm
-
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 2000000 in
-private theorem core_P7 (hc : G.Connected) (h4 : FourCycleFree G)
-    (h5 : NoSimpleFive133 G) (hl : ∀ v, 2 ≤ localIndependence G v)
-    (hD : 3*Fintype.card V ≤ (∑ x, localIndependence G x)) :
-    ∃ p : Fin 7 → V, InducedPath G p := by
-  classical
-  letI := hc.nonempty
-  apply Classical.byContradiction
-  intro no
-  have ha : 3 ≤ averageLocal G := by
-    unfold averageLocal
-    have hn : (0 : ℚ) < Fintype.card V := by exact_mod_cast Fintype.card_pos (α:=V)
-    apply (le_div_iff₀ hn).mpr
-    rw [← Nat.cast_sum]
-    exact_mod_cast hD
-  obtain ⟨p,hp⟩ := P6_of_local_mean_three G h4 h5 ha
-  obtain ⟨w,hw,e,hn⟩ := oma133_NoFiveSeventh133_short_neighbor h4 h5 (by decide) hp (hl _)
-  change G.Adj w (p 0) at e
-  have H : Nonempty (Hole G 6) ∨ Nonempty (Hole G 7) := by
-    by_cases hW4 : G.Adj w (p 4)
-    · apply Or.inl
-      let q := p ∘ Fin.castLE (by decide : 5 ≤ 6)
-      have hq : InducedPath G q := ⟨hp.1.comp (Fin.castLE_injective (by decide)),
-        fun i j ht => hp.2 _ _ ht⟩
-      apply close_induced_path (by decide) hq w (fun i => hw _)
-      · exact e
-      · exact hW4
-      · intro i h1 h2
-        exact hn (Fin.castLE (by decide : 5 ≤ 6) i) h1 (by change i.val ≤ 3; omega)
-    · by_cases hW5 : G.Adj w (p 5)
-      · apply Or.inr
-        apply close_induced_path (by decide) hp w hw e hW5
-        intro i h1 h2
-        by_cases hi4 : i.val = 4
-        · have ee : i = 4 := Fin.ext hi4
-          exact ee ▸ hW4
-        · exact hn i h1 (by omega)
-      · exfalso
-        obtain ⟨q,hq,_,_⟩ := prepend_induced_with_positions (by decide) hp w hw e (by
-          intro i hi
-          by_cases h4 : i.val = 4
-          · have h : i=4 := Fin.ext h4
-            exact h ▸ hW4
-          · by_cases h5 : i.val = 5
-            · have h : i=5 := Fin.ext h5
-              exact h ▸ hW5
-            · exact hn i hi (by have := i.isLt; omega))
-        exact no ⟨q,hq⟩
-  rcases H with H6 | H7
-  · obtain ⟨H⟩ := H6
-    have h := hex_budget H h4 h5 (hex_dominates H hc h4 h5 no)
-    omega
-  · obtain ⟨H⟩ := H7
-    have h := heptagon_budget H (heptagon_spans H hc h4 h5 no)
-    have pos := Fintype.card_pos (α:=V)
-    omega
-
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 2000000 in
-theorem P7_of_mean_three_no_five (G : SimpleGraph V) (hc : G.Connected)
-    (h4 : FourCycleFree G) (h5 : NoSimpleFive133 G) (ha : 3 ≤ averageLocal G) :
-    ∃ f : Fin 7 → V, InducedPath G f := by
-  letI := hc.nonempty
-  apply connected_peel_for_P7 G hc h4 h5 (nat_density_of_le_average G 3 ha)
-  intro W _ J c a b lo d
-  exact core_P7 c a b lo d
-
 end Graffiti133NoFive
 
 end OMA133_NoFiveSeventh133
@@ -2990,76 +1218,29 @@ open SimpleGraph Graffiti133 Graffiti133RevisitSix Graffiti133Pentagon Graffiti1
 
 variable {V : Type*} [Fintype V] {G : SimpleGraph V}
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 20000 in
 structure Frame (G : SimpleGraph V) where
   c : Fin 5 → V
   inj : Function.Injective c
   adj : ∀ i j, G.Adj (c i) (c j) ↔ pent i j
   h4 : FourCycleFree G
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 20000 in
 def MakeOne (F : Frame G) (x : V) (i : Fin 5) : Prop :=
   (∀ j, x ≠ F.c j) ∧ ∀ j, G.Adj x (F.c j) ↔ j = i
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 20000 in
 def MakeTwo (F : Frame G) (x : V) (i : Fin 5) : Prop :=
   (∀ j, x ≠ F.c j) ∧ ∀ j, G.Adj x (F.c j) ↔ j = i ∨ j = i+1
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 20000 in
 def Near (F : Frame G) (x : V) : Prop := (∀ i, x ≠ F.c i) ∧ ∃ i, G.Adj x (F.c i)
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 20000 in
 def Far (F : Frame G) (x : V) : Prop := (∀ i, x ≠ F.c i) ∧ ∀ i, ¬G.Adj x (F.c i)
-
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 20000 in
-theorem build_frame (h4 : FourCycleFree G) (h5 : ¬ NoSimpleFive133 G) :
-    Nonempty (Frame G) := by
-  classical
-  unfold NoSimpleFive133 at h5
-  push Not at h5
-  obtain ⟨a,b,c,d,e,hn,hAB,hBC,hCD,hDE,hEA⟩ := h5
-  let f : Fin 5 → V := ![a,b,c,d,e]
-  have inj : Function.Injective f := by
-    apply List.nodup_ofFn.mp
-    simpa [f,List.ofFn_succ] using hn
-  have hside (i : Fin 5) : G.Adj (f i) (f (i+1)) := by
-    fin_cases i
-    all_goals first | exact hAB | exact hBC | exact hCD | exact hDE | exact hEA.1
-  exact ⟨⟨f,inj,cycle_pentagon h4 inj hside,h4⟩⟩
 
 namespace Frame
 variable (F : Frame G)
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 20000 in
 private lemma oma133_FarPentagon133_finite_contact : ∀ b : Fin 5 → Bool,
     (∀ i, b i = true → b (i+2) = false) → (∃ i, b i = true) →
     (∃ i, ∀ j, b j = true ↔ j = i) ∨ (∃ i, ∀ j, b j = true ↔ j = i ∨ j = i+1) := by
   decide
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 20000 in
 private lemma forbid2 {x : V} (hx : ∀ i, x ≠ F.c i) (i : Fin 5)
     (h : G.Adj x (F.c i)) : ¬G.Adj x (F.c (i+2)) := by
   intro e
@@ -3069,10 +1250,6 @@ private lemma forbid2 {x : V} (hx : ∀ i, x ≠ F.c i) (i : Fin 5)
     ((F.adj _ _).mpr (Or.inr (by fin_cases i <;> decide)))
   exact hx _ eq
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 20000 in
 theorem classify {x : V} (hx : Near F x) :
     (∃ i, MakeOne F x i) ∨ (∃ i, MakeTwo F x i) := by
   classical
@@ -3087,129 +1264,6 @@ theorem classify {x : V} (hx : Near F x) :
   · exact Or.inl ⟨j,hx.1,fun w => (btrue _).symm.trans (hj w)⟩
   · exact Or.inr ⟨j,hx.1,fun w => (btrue _).symm.trans (hj w)⟩
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 20000 in
-private lemma far_ne_near {a b : V} (ha : Far F a) (hb : Near F b) : a ≠ b := by
-  intro e
-  obtain ⟨i,hi⟩ := hb.2
-  exact ha.2 i (e.symm ▸ hi)
-
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 20000 in
-private theorem completes_far (no7 : ¬∃ f : Fin 7 → V, InducedPath G f)
-    {x y z : V} (hx : Near F x) (hy : Far F y) (hz : Far F z)
-    (exy : G.Adj x y) (eyz : G.Adj y z) : G.Adj x z := by
-  classical
-  apply Classical.byContradiction
-  intro no
-  obtain ⟨p,hp,h0,ht⟩ := extend_pentagon F.h4 F.inj F.adj x hx.1 hx.2
-  have offY (i : Fin 5) : y ≠ p i := by
-    intro e
-    by_cases h : i.val=0
-    · have eq : i=0 := Fin.ext h
-      rw [eq,h0] at e
-      exact exy.ne e.symm
-    · obtain ⟨j,ej⟩ := ht i (Nat.pos_of_ne_zero h)
-      exact hy.1 j (e.trans ej)
-  have adjY : G.Adj y (p 0) := h0.symm ▸ exy.symm
-  have noY (i : Fin 5) (h : 0 < i.val) : ¬G.Adj y (p i) := by
-    obtain ⟨j,hj⟩ := ht i h
-    exact fun e => hy.2 j (hj ▸ e)
-  obtain ⟨q,hq,q0,qt⟩ := prepend_induced_with_positions (by decide) hp y offY adjY noY
-  change q (0:Fin 6)=y at q0
-  have q_rest (i : Fin 6) (h : 0 < i.val) : q i = x ∨ ∃ j, q i = F.c j := by
-    let t : Fin 5 := ⟨i.val-1,by have := i.isLt; omega⟩
-    have eq : q i = p t := qt i h
-    by_cases e : t.val=0
-    · have et : t=0 := Fin.ext e
-      exact Or.inl (eq.trans (et ▸ h0))
-    · obtain ⟨j,hj⟩ := ht t (Nat.pos_of_ne_zero e)
-      exact Or.inr ⟨j,eq.trans hj⟩
-  have offZ (i : Fin 6) : z ≠ q i := by
-    intro e
-    by_cases h : i.val=0
-    · have eq : i=0 := Fin.ext h
-      rw [eq,q0] at e
-      exact eyz.ne e.symm
-    · rcases q_rest i (Nat.pos_of_ne_zero h) with eq | ⟨j,eq⟩
-      · exact (F.far_ne_near hz hx) (e.trans eq)
-      · exact hz.1 j (e.trans eq)
-  have adjZ : G.Adj z (q 0) := q0.symm ▸ eyz.symm
-  have noZ (i : Fin 6) (h : 0 < i.val) : ¬G.Adj z (q i) := by
-    intro e
-    rcases q_rest i h with eq | ⟨j,eq⟩
-    · exact no (eq ▸ e.symm)
-    · exact hz.2 j (eq ▸ e)
-  obtain ⟨r,hr,_,_⟩ := prepend_induced_with_positions (by decide) hq z offZ adjZ noZ
-  exact no7 ⟨r,hr⟩
-
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 20000 in
-private theorem far_has_near (hc : G.Connected)
-    (no7 : ¬∃ f : Fin 7 → V, InducedPath G f) :
-    ∀ y, Far F y → ∃ x, Near F x ∧ G.Adj x y := by
-  classical
-  have step (u v : V) (e : G.Adj u v)
-      (hu : Far F u → ∃ x, Near F x ∧ G.Adj x u) :
-      Far F v → ∃ x, Near F x ∧ G.Adj x v := by
-    intro hv
-    have out : ∀ i, u ≠ F.c i := fun i eq => hv.2 i ((eq ▸ e).symm)
-    by_cases near : ∃ i, G.Adj u (F.c i)
-    · exact ⟨u,⟨out,near⟩,e⟩
-    · have hFar : Far F u := ⟨out,fun i h => near ⟨i,h⟩⟩
-      obtain ⟨x,hx,ex⟩ := hu hFar
-      exact ⟨x,hx,F.completes_far no7 hx hFar hv ex e⟩
-  intro y
-  obtain ⟨p⟩ := hc (F.c 0) y
-  have hwalk {a b : V} (q : G.Walk a b)
-      (ha : Far F a → ∃ x, Near F x ∧ G.Adj x a) :
-      Far F b → ∃ x, Near F x ∧ G.Adj x b := by
-    induction q with
-    | nil => exact ha
-    | cons e q ih => exact ih (step _ _ e ha)
-  exact hwalk p (fun h => (h.1 0 rfl).elim)
-
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 20000 in
-theorem far_independent (hc : G.Connected) (no7 : ¬∃ f : Fin 7 → V, InducedPath G f)
-    (min : ∀ x, 2 ≤ localIndependence G x)
-    {y z : V} (hy : Far F y) (hz : Far F z) :
-    ¬ G.Adj y z := by
-  classical
-  intro e
-  obtain ⟨x,hx,ex⟩ := F.far_has_near hc no7 y hy
-  have ez := F.completes_far no7 hx hy hz ex e
-  have allN (v : V) (hv : G.Adj y v) : v = x ∨ v = z := by
-    have out : ∀ i, v ≠ F.c i := fun i eq => hy.2 i (eq ▸ hv)
-    by_cases ht : ∃ i, G.Adj v (F.c i)
-    · have near : Near F v := ⟨out,ht⟩
-      have hvz := F.completes_far no7 near hy hz hv.symm e
-      exact Or.inl (F.h4 y z v x e.ne hv hvz.symm ex.symm ez.symm)
-    · have far : Far F v := ⟨out,fun i h => ht ⟨i,h⟩⟩
-      have exv := F.completes_far no7 hx hy far ex hv
-      exact Or.inr (F.h4 x y v z ex.ne exv hv ez e)
-  have low : localIndependence G y ≤ 1 := by
-    apply Finset.sup_le_iff.mpr
-    intro A hA
-    obtain ⟨hN,hI⟩ := Graffiti133Pentagon.PentagonFrame.memLocalSet.mp hA
-    apply Finset.card_le_one.mpr
-    intro a ha b hb
-    rcases allN a (hN _ ha) with ea | ea <;> rcases allN b (hN _ hb) with eb | eb
-    · exact ea.trans eb.symm
-    · exact (hI _ ha _ hb (ea.symm ▸ eb.symm ▸ ez)).elim
-    · exact (hI _ ha _ hb (ea.symm ▸ eb.symm ▸ ez.symm)).elim
-    · exact ea.trans eb.symm
-  have h := min y
-  omega
-
 end Frame
 end Graffiti133FarPentagon
 
@@ -3221,33 +1275,17 @@ namespace Graffiti133FarPentagon
 namespace Frame
 open SimpleGraph Graffiti133 Graffiti133Pentagon Graffiti133NoFive
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 20000 in
 private def oma133_FarPair133_TypeContact (t : Fin 10) (i : Fin 5) : Prop :=
   if h : t.val < 5 then i = (⟨t.val,h⟩ : Fin 5)
   else i = (⟨t.val-5,by have := t.isLt; omega⟩ : Fin 5) ∨
     i = (⟨t.val-5,by have := t.isLt; omega⟩ : Fin 5) + 1
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 20000 in
 private noncomputable instance (t : Fin 10) : DecidablePred (oma133_FarPair133_TypeContact t) := by
   intro i
   unfold oma133_FarPair133_TypeContact
   split <;> infer_instance
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 20000 in
 private def oma133_FarPair133_RootContact (t u : Fin 10) (q : Fin 8) (i : Fin 5) : Prop :=
   if q = 5 then oma133_FarPair133_TypeContact t i else if q = 6 then oma133_FarPair133_TypeContact u i else False
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 20000 in
 private noncomputable instance (t u : Fin 10) (q : Fin 8) :
     DecidablePred (oma133_FarPair133_RootContact t u q) := by
   intro i
@@ -3256,20 +1294,12 @@ private noncomputable instance (t u : Fin 10) (q : Fin 8) :
   · infer_instance
   · split <;> infer_instance
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 20000 in
 private def farRel (t u : Fin 10) (x y : Fin 8) : Prop :=
   if hx : x.val < 5 then
     if hy : y.val < 5 then pent ⟨x.val,hx⟩ ⟨y.val,hy⟩
     else oma133_FarPair133_RootContact t u y ⟨x.val,hx⟩
   else if hy : y.val < 5 then oma133_FarPair133_RootContact t u x ⟨y.val,hy⟩
   else (x = 7 ∧ (y = 5 ∨ y = 6)) ∨ (y = 7 ∧ (x = 5 ∨ x = 6))
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 20000 in
 private noncomputable instance (t u : Fin 10) : DecidableRel (farRel t u) := by
   intro i j
   unfold farRel
@@ -3281,351 +1311,18 @@ private inductive Cert
 | hole6 (c : Fin 6 → Fin 8)
 | hole7 (c : Fin 7 → Fin 8)
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 20000 in
 private def oma133_FarPair133_certTrue (R : Fin 8 → Fin 8 → Prop) : Cert → Prop
 | .four i j a b => i ≠ j ∧ a ≠ b ∧ R i a ∧ R j a ∧ R i b ∧ R j b
 | .path p => (∀ i j, p i = p j → i = j) ∧ ∀ i j, i < j → (R (p i) (p j) ↔ i.val+1=j.val)
 | .hole6 c => (∀ i j, c i = c j → i = j) ∧ ∀ i j, R (c i) (c j) ↔ Cyclic i j
 | .hole7 c => (∀ i j, c i = c j → i = j) ∧ ∀ i j, R (c i) (c j) ↔ Cyclic i j
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 20000 in
 private noncomputable instance (R : Fin 8 → Fin 8 → Prop) [DecidableRel R] :
     DecidablePred (oma133_FarPair133_certTrue R) := by
   intro e
   cases e <;> unfold oma133_FarPair133_certTrue <;> infer_instance
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 20000 in
-private def farTable (t u : Fin 10) : Cert :=
-  match t.val,u.val with
-  | 0, 0 => .four 0 7 5 6
-  | 0, 1 => .path ![2,3,4,0,5,7,6]
-  | 0, 2 => .hole6 ![0,1,2,6,7,5]
-  | 0, 3 => .hole6 ![0,4,3,6,7,5]
-  | 0, 4 => .path ![1,2,3,4,6,7,5]
-  | 0, 5 => .four 0 7 5 6
-  | 0, 6 => .hole7 ![0,4,3,2,6,7,5]
-  | 0, 7 => .hole6 ![0,1,2,6,7,5]
-  | 0, 8 => .hole7 ![0,1,2,3,6,7,5]
-  | 0, 9 => .four 0 7 5 6
-  | 1, 0 => .path ![2,3,4,0,6,7,5]
-  | 1, 1 => .four 1 7 5 6
-  | 1, 2 => .path ![0,4,3,2,6,7,5]
-  | 1, 3 => .hole6 ![1,2,3,6,7,5]
-  | 1, 4 => .hole6 ![0,1,5,7,6,4]
-  | 1, 5 => .four 1 7 5 6
-  | 1, 6 => .four 1 7 5 6
-  | 1, 7 => .hole7 ![0,1,5,7,6,3,4]
-  | 1, 8 => .hole6 ![0,1,5,7,6,4]
-  | 1, 9 => .hole7 ![1,2,3,4,6,7,5]
-  | 2, 0 => .hole6 ![0,1,2,5,7,6]
-  | 2, 1 => .path ![0,4,3,2,5,7,6]
-  | 2, 2 => .four 2 7 5 6
-  | 2, 3 => .path ![1,0,4,3,6,7,5]
-  | 2, 4 => .hole6 ![2,3,4,6,7,5]
-  | 2, 5 => .hole7 ![0,4,3,2,5,7,6]
-  | 2, 6 => .four 2 7 5 6
-  | 2, 7 => .four 2 7 5 6
-  | 2, 8 => .hole7 ![0,1,2,5,7,6,4]
-  | 2, 9 => .hole6 ![0,1,2,5,7,6]
-  | 3, 0 => .hole6 ![0,4,3,5,7,6]
-  | 3, 1 => .hole6 ![1,2,3,5,7,6]
-  | 3, 2 => .path ![1,0,4,3,5,7,6]
-  | 3, 3 => .four 3 7 5 6
-  | 3, 4 => .path ![0,1,2,3,5,7,6]
-  | 3, 5 => .hole6 ![0,4,3,5,7,6]
-  | 3, 6 => .hole7 ![0,1,6,7,5,3,4]
-  | 3, 7 => .four 3 7 5 6
-  | 3, 8 => .four 3 7 5 6
-  | 3, 9 => .hole7 ![0,1,2,3,5,7,6]
-  | 4, 0 => .path ![1,2,3,4,5,7,6]
-  | 4, 1 => .hole6 ![0,1,6,7,5,4]
-  | 4, 2 => .hole6 ![2,3,4,5,7,6]
-  | 4, 3 => .path ![0,1,2,3,6,7,5]
-  | 4, 4 => .four 4 7 5 6
-  | 4, 5 => .hole7 ![1,2,3,4,5,7,6]
-  | 4, 6 => .hole6 ![0,1,6,7,5,4]
-  | 4, 7 => .hole7 ![0,1,2,6,7,5,4]
-  | 4, 8 => .four 4 7 5 6
-  | 4, 9 => .four 4 7 5 6
-  | 5, 0 => .four 0 7 5 6
-  | 5, 1 => .four 1 7 5 6
-  | 5, 2 => .hole7 ![0,4,3,2,6,7,5]
-  | 5, 3 => .hole6 ![0,4,3,6,7,5]
-  | 5, 4 => .hole7 ![1,2,3,4,6,7,5]
-  | 5, 5 => .four 0 1 5 6
-  | 5, 6 => .four 1 7 5 6
-  | 5, 7 => .hole6 ![0,4,3,6,7,5]
-  | 5, 8 => .hole6 ![1,2,3,6,7,5]
-  | 5, 9 => .four 0 7 5 6
-  | 6, 0 => .hole7 ![0,4,3,2,5,7,6]
-  | 6, 1 => .four 1 7 5 6
-  | 6, 2 => .four 2 7 5 6
-  | 6, 3 => .hole7 ![0,1,5,7,6,3,4]
-  | 6, 4 => .hole6 ![0,1,5,7,6,4]
-  | 6, 5 => .four 1 7 5 6
-  | 6, 6 => .four 1 2 5 6
-  | 6, 7 => .four 2 7 5 6
-  | 6, 8 => .hole6 ![0,1,5,7,6,4]
-  | 6, 9 => .hole6 ![2,3,4,6,7,5]
-  | 7, 0 => .hole6 ![0,1,2,5,7,6]
-  | 7, 1 => .hole7 ![0,1,6,7,5,3,4]
-  | 7, 2 => .four 2 7 5 6
-  | 7, 3 => .four 3 7 5 6
-  | 7, 4 => .hole7 ![0,1,2,5,7,6,4]
-  | 7, 5 => .hole6 ![0,4,3,5,7,6]
-  | 7, 6 => .four 2 7 5 6
-  | 7, 7 => .four 2 3 5 6
-  | 7, 8 => .four 3 7 5 6
-  | 7, 9 => .hole6 ![0,1,2,5,7,6]
-  | 8, 0 => .hole7 ![0,1,2,3,5,7,6]
-  | 8, 1 => .hole6 ![0,1,6,7,5,4]
-  | 8, 2 => .hole7 ![0,1,2,6,7,5,4]
-  | 8, 3 => .four 3 7 5 6
-  | 8, 4 => .four 4 7 5 6
-  | 8, 5 => .hole6 ![1,2,3,5,7,6]
-  | 8, 6 => .hole6 ![0,1,6,7,5,4]
-  | 8, 7 => .four 3 7 5 6
-  | 8, 8 => .four 3 4 5 6
-  | 8, 9 => .four 4 7 5 6
-  | 9, 0 => .four 0 7 5 6
-  | 9, 1 => .hole7 ![1,2,3,4,5,7,6]
-  | 9, 2 => .hole6 ![0,1,2,6,7,5]
-  | 9, 3 => .hole7 ![0,1,2,3,6,7,5]
-  | 9, 4 => .four 4 7 5 6
-  | 9, 5 => .four 0 7 5 6
-  | 9, 6 => .hole6 ![2,3,4,5,7,6]
-  | 9, 7 => .hole6 ![0,1,2,6,7,5]
-  | 9, 8 => .four 4 7 5 6
-  | 9, 9 => .four 0 4 5 6
-  | _, _ => .four 0 0 0 0
-
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 20000 in
-private theorem checkFar : ∀ t u, oma133_FarPair133_certTrue (farRel t u) (farTable t u) := by decide
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 20000 in
-private lemma oma133_FarPair133_outside_cases : ∀ i : Fin 8, ¬ i.val < 5 → i = 5 ∨ i = 6 ∨ i = 7 := by decide
-
 variable {V : Type*} [Fintype V] {G : SimpleGraph V} (F : Frame G)
-
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 20000 in
-private lemma type_of_near {z : V} (hz : Near F z) :
-    ∃ t, ∀ i, G.Adj z (F.c i) ↔ oma133_FarPair133_TypeContact t i := by
-  rcases F.classify hz with ⟨i,hi⟩ | ⟨i,hi⟩
-  · refine ⟨⟨i.val,by have := i.isLt; omega⟩,fun j => (hi.2 j).trans ?_⟩
-    have he : i.val < 5 := i.isLt
-    simp [oma133_FarPair133_TypeContact,he]
-  · refine ⟨⟨i.val+5,by have := i.isLt; omega⟩,fun j => (hi.2 j).trans ?_⟩
-    have he : ¬i.val+5 < 5 := by omega
-    have he' : (⟨i.val+5-5,by have := i.isLt; omega⟩ : Fin 5) = i := Fin.ext (by simp)
-    simp [oma133_FarPair133_TypeContact,he,he']
-
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 20000 in
-theorem far_pair_forces_hole {x y z : V} (hx : Near F x) (hy : Near F y) (hz : Far F z)
-    (xy : x ≠ y) (nxy : ¬G.Adj x y) (exz : G.Adj x z) (eyz : G.Adj y z)
-    (no7 : ¬∃ f : Fin 7 → V, InducedPath G f) : Nonempty (Hole G 6) ∨ Nonempty (Hole G 7) := by
-  classical
-  obtain ⟨t,ht⟩ := F.type_of_near hx
-  obtain ⟨u,hu⟩ := F.type_of_near hy
-  let g (i : Fin 8) : V :=
-    if hi : i.val < 5 then F.c ⟨i.val,hi⟩
-    else if i = 5 then x else if i = 6 then y else z
-  have gx : g 5 = x := rfl
-  have gy : g 6 = y := rfl
-  have gz : g 7 = z := rfl
-  have inj : Function.Injective g := by
-    intro i j eq
-    by_cases hi : i.val < 5 <;> by_cases hj : j.val < 5
-    · have e : F.c ⟨i.val,hi⟩ = F.c ⟨j.val,hj⟩ := by
-        simpa only [g,dif_pos hi,dif_pos hj] using eq
-      exact Fin.ext (congrArg (fun i : Fin 5 => i.val) (F.inj e))
-    · rcases oma133_FarPair133_outside_cases j hj with rfl | rfl | rfl
-      · exact (hx.1 ⟨_,hi⟩ (by simpa only [g,dif_pos hi,gx] using eq.symm)).elim
-      · exact (hy.1 ⟨_,hi⟩ (by simpa only [g,dif_pos hi,gy] using eq.symm)).elim
-      · exact (hz.1 ⟨_,hi⟩ (by simpa only [g,dif_pos hi,gz] using eq.symm)).elim
-    · rcases oma133_FarPair133_outside_cases i hi with rfl | rfl | rfl
-      · exact (hx.1 ⟨_,hj⟩ (by simpa only [g,dif_pos hj,gx] using eq)).elim
-      · exact (hy.1 ⟨_,hj⟩ (by simpa only [g,dif_pos hj,gy] using eq)).elim
-      · exact (hz.1 ⟨_,hj⟩ (by simpa only [g,dif_pos hj,gz] using eq)).elim
-    · rcases oma133_FarPair133_outside_cases i hi with rfl | rfl | rfl <;>
-        rcases oma133_FarPair133_outside_cases j hj with rfl | rfl | rfl <;>
-          first | rfl | exact (xy eq).elim | exact (xy eq.symm).elim |
-            exact (exz.ne eq).elim | exact (exz.ne eq.symm).elim |
-            exact (eyz.ne eq).elim | exact (eyz.ne eq.symm).elim
-  have rightContact (i : Fin 8) (hi : ¬i.val < 5) (j : Fin 5) :
-      G.Adj (g i) (F.c j) ↔ oma133_FarPair133_RootContact t u i j := by
-    rcases oma133_FarPair133_outside_cases i hi with rfl | rfl | rfl
-    · rw [gx]
-      exact (ht j).trans (by simp [oma133_FarPair133_RootContact])
-    · rw [gy]
-      exact (hu j).trans (by simp [oma133_FarPair133_RootContact])
-    · rw [gz]
-      simp [oma133_FarPair133_RootContact,hz.2 j]
-  have nyx : ¬G.Adj y x := fun h => nxy h.symm
-  have lift (i j : Fin 8) : G.Adj (g i) (g j) ↔ farRel t u i j := by
-    by_cases hi : i.val < 5 <;> by_cases hj : j.val < 5
-    · simpa only [g,farRel,dif_pos hi,dif_pos hj] using F.adj ⟨_,hi⟩ ⟨_,hj⟩
-    · rw [farRel,dif_pos hi,dif_neg hj,show g i = F.c ⟨i.val,hi⟩ from dif_pos hi,G.adj_comm,
-        rightContact j hj]
-    · rw [farRel,dif_neg hi,dif_pos hj,show g j = F.c ⟨j.val,hj⟩ from dif_pos hj,
-        rightContact i hi]
-    · rcases oma133_FarPair133_outside_cases i hi with rfl | rfl | rfl <;>
-        rcases oma133_FarPair133_outside_cases j hj with rfl | rfl | rfl
-      all_goals simp [farRel,hi,hj,gx,gy,gz,exz,exz.symm,eyz,eyz.symm,nxy,
-        nyx,G.loopless.irrefl]
-  have cert := checkFar t u
-  cases he : farTable t u with
-  | four i j p q =>
-    have er : i ≠ j ∧ p ≠ q ∧ farRel t u i p ∧ farRel t u j p ∧
-        farRel t u i q ∧ farRel t u j q := by
-      simpa only [he,oma133_FarPair133_certTrue] using cert
-    obtain ⟨nij,npq,ip,jp,iq,jq⟩ := er
-    have contra := F.h4 _ _ _ _ (fun e => nij (inj e)) ((lift _ _).mpr ip)
-      ((lift _ _).mpr jp) ((lift _ _).mpr iq) ((lift _ _).mpr jq)
-    exact (npq (inj contra)).elim
-  | path p =>
-    have er : (∀ i j, p i = p j → i = j) ∧
-        ∀ i j : Fin 7, i < j → (farRel t u (p i) (p j) ↔ i.val+1=j.val) := by
-      simpa only [he,oma133_FarPair133_certTrue] using cert
-    exact (no7 ⟨g ∘ p,inj.comp er.1,fun i j h => (lift _ _).trans (er.2 i j h)⟩).elim
-  | hole6 c =>
-    have er : (∀ i j, c i = c j → i = j) ∧
-        ∀ i j : Fin 6, farRel t u (c i) (c j) ↔ Cyclic i j := by
-      simpa only [he,oma133_FarPair133_certTrue] using cert
-    exact Or.inl ⟨⟨g ∘ c,inj.comp er.1,fun i j => (lift _ _).trans (er.2 _ _)⟩⟩
-  | hole7 c =>
-    have er : (∀ i j, c i = c j → i = j) ∧
-        ∀ i j : Fin 7, farRel t u (c i) (c j) ↔ Cyclic i j := by
-      simpa only [he,oma133_FarPair133_certTrue] using cert
-    exact Or.inr ⟨⟨g ∘ c,inj.comp er.1,fun i j => (lift _ _).trans (er.2 _ _)⟩⟩
-
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 20000 in
-theorem far_forces_hole (hc : G.Connected)
-    (no7 : ¬∃ f : Fin 7 → V, InducedPath G f)
-    (hmin : ∀ x, 2 ≤ localIndependence G x) {z : V} (hz : Far F z) :
-    Nonempty (Hole G 6) ∨ Nonempty (Hole G 7) := by
-  classical
-  obtain ⟨A,hA,hC⟩ := Graffiti133Pentagon.PentagonFrame.maxLocalSet (G:=G) z
-  have pos := hmin z
-  obtain ⟨x,hx,y,hy,hne⟩ := Finset.one_lt_card.mp (show 1 < A.card by omega)
-  obtain ⟨hN,hI⟩ := Graffiti133Pentagon.PentagonFrame.memLocalSet.mp hA
-  have near (v : V) (ev : G.Adj z v) : Near F v := by
-    have out : ∀ i, v ≠ F.c i := fun i he => hz.2 i (he ▸ ev)
-    refine ⟨out,?_⟩
-    apply Classical.byContradiction
-    intro no
-    have hFar : Far F v := ⟨out,fun i h => no ⟨i,h⟩⟩
-    exact F.far_independent hc no7 hmin hz hFar ev
-  exact F.far_pair_forces_hole (near x (hN x hx)) (near y (hN y hy)) hz hne
-    (hI _ hx _ hy) (hN _ hx).symm (hN _ hy).symm no7
-
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 20000 in
-private lemma long_pent_arc : ∀ i j : Fin 5, i ≠ j → ¬pent i j →
-    ∃ k l, [i,j,k,l].Nodup ∧ pent j k ∧ pent k l ∧ pent l i ∧
-      ¬pent j l ∧ ¬pent i k := by decide
-
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 20000 in
-theorem different_singles_hole {x y : V} {i j : Fin 5}
-    (hx : MakeOne F x i) (hy : MakeOne F y j) (ij : i ≠ j) (e : G.Adj x y) :
-    Nonempty (Hole G 6) := by
-  have ex := (hx.2 i).mpr rfl
-  have ey := (hy.2 j).mpr rfl
-  have nc : ¬pent i j := by
-    intro h
-    exact hy.1 i (F.h4 x (F.c j) y (F.c i) (hx.1 j) e ey.symm ex
-      ((F.adj _ _).mpr h).symm)
-  obtain ⟨k,l,hn,ek,el,ei,nl,nk⟩ := long_pent_arc i j ij nc
-  have nd : [F.c i,F.c j,F.c k,F.c l].Nodup := by simpa using hn.map F.inj
-  have ij' : F.c i ≠ F.c j := F.inj.ne ij
-  have jk : j ≠ k := by
-    intro h
-    have n := (List.nodup_cons.mp (List.nodup_cons.mp hn).2).1
-    exact n (by simp [h])
-  have jl : j ≠ l := by
-    intro h
-    have n := (List.nodup_cons.mp (List.nodup_cons.mp hn).2).1
-    exact n (by simp [h])
-  have ik : i ≠ k := by
-    intro h
-    exact (List.nodup_cons.mp hn).1 (by simp [h])
-  have il : i ≠ l := by
-    intro h
-    exact (List.nodup_cons.mp hn).1 (by simp [h])
-  have kl : k ≠ l := by
-    intro h
-    have n := (List.nodup_cons.mp (List.nodup_cons.mp (List.nodup_cons.mp hn).2).2).1
-    exact n (by simp [h])
-  let p : Fin 5 → V := ![x,y,F.c j,F.c k,F.c l]
-  have hp : InducedPath G p := by
-    constructor
-    · apply List.nodup_ofFn.mp
-      simp [p,List.ofFn_succ,e.ne,hx.1 j,hx.1 k,hx.1 l,hy.1 j,hy.1 k,hy.1 l,
-        F.inj.ne jk,F.inj.ne jl,F.inj.ne kl]
-    · intro u v huv
-      have ajk := (F.adj _ _).mpr ek
-      have akl := (F.adj _ _).mpr el
-      have nxj : ¬G.Adj x (F.c j) := fun h => ij ((hx.2 j).mp h).symm
-      have nxk : ¬G.Adj x (F.c k) := fun h => ik ((hx.2 k).mp h).symm
-      have nxl : ¬G.Adj x (F.c l) := fun h => il ((hx.2 l).mp h).symm
-      have nyk : ¬G.Adj y (F.c k) := fun h => jk ((hy.2 k).mp h).symm
-      have nyl : ¬G.Adj y (F.c l) := fun h => jl ((hy.2 l).mp h).symm
-      have njl : ¬G.Adj (F.c j) (F.c l) := fun h => nl ((F.adj _ _).mp h)
-      fin_cases u <;> fin_cases v
-      all_goals first | contradiction | exact iff_of_true e rfl | exact iff_of_true ey rfl |
-        exact iff_of_true ajk rfl | exact iff_of_true akl rfl |
-        exact iff_of_false nxj (by decide) | exact iff_of_false nxk (by decide) |
-        exact iff_of_false nxl (by decide) | exact iff_of_false nyk (by decide) |
-        exact iff_of_false nyl (by decide) | exact iff_of_false njl (by decide)
-  have off (t : Fin 5) : F.c i ≠ p t := by
-    fin_cases t
-    · exact (hx.1 _).symm
-    · exact (hy.1 _).symm
-    · exact ij'
-    · exact F.inj.ne ik
-    · exact F.inj.ne il
-  refine close_induced_path (m:=5) (by decide) hp (F.c i) off ?_ ?_ ?_
-  · change G.Adj (F.c i) x
-    exact ex.symm
-  · change G.Adj (F.c i) (F.c l)
-    exact ((F.adj _ _).mpr ei).symm
-  · intro t h0 hm
-    have not_y : ¬G.Adj (F.c i) y := fun h => ij ((hy.2 _).mp h.symm)
-    have not_j : ¬G.Adj (F.c i) (F.c j) := fun h => nc ((F.adj _ _).mp h)
-    have not_k : ¬G.Adj (F.c i) (F.c k) := fun h => nk ((F.adj _ _).mp h)
-    fin_cases t
-    · exact ((by decide : ¬ (0 < 0)) h0).elim
-    · exact not_y
-    · exact not_j
-    · exact not_k
-    · exact ((by decide : ¬(4+1 < 5)) hm).elim
 
 end Frame
 end Graffiti133FarPentagon
@@ -3641,306 +1338,6 @@ open scoped BigOperators
 
 variable {V : Type*} [Fintype V] {G : SimpleGraph V} (F : Frame G)
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 2000000 in
-private lemma contacts1 : ∀ i j : Fin 5, ¬pent i j → j=i ∨ j=i+2 ∨ j=i+3 := by decide
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 2000000 in
-private lemma contacts2 : ∀ i j : Fin 5, ¬pent i j → ¬pent (i+1) j → j=i+3 := by decide
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 2000000 in
-private lemma pair_in_slots : ∀ i j : Fin 5, (j=i ∨ j=i+2 ∨ j=i+3) →
-    (j+1=i ∨ j+1=i+2 ∨ j+1=i+3) → j=i+2 := by decide
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 2000000 in
-private lemma pentSites : ∀ i j : Fin 5, pent i j ↔ j=i+1 ∨ j=i+4 := by decide
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 2000000 in
-private lemma pentNe : ∀ i j : Fin 5, pent i j → i ≠ j := by decide
-
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 2000000 in
-private theorem not_adj_sites {x y : V} (hx : ∀ i,x ≠ F.c i) (hy : ∀ i,y ≠ F.c i)
-    (e : G.Adj x y) {i j : Fin 5} (xi : G.Adj x (F.c i)) (yj : G.Adj y (F.c j)) :
-    ¬pent i j := by
-  intro p
-  exact hy i (F.h4 x (F.c j) y (F.c i) (hx j) e yj.symm xi ((F.adj _ _).mpr p).symm)
-
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 2000000 in
-private def oma133_DominatingPentagon133_Stamp (v : V) (i : Fin 5) : Prop := v = F.c i ∨ G.Adj v (F.c i)
-
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 2000000 in
-private theorem oma133_DominatingPentagon133_stamp_inj {x y z : V} {i : Fin 5} (hne : x ≠ F.c i)
-    (ey : G.Adj x y) (ez : G.Adj x z) (no : ¬ G.Adj y z)
-    (sy : F.oma133_DominatingPentagon133_Stamp y i) (sz : F.oma133_DominatingPentagon133_Stamp z i) : y = z := by
-  rcases sy with sy | sy <;> rcases sz with sz | sz
-  · exact sy.trans sz.symm
-  · exact (no (sy.symm ▸ sz.symm)).elim
-  · exact (no (sz.symm ▸ sy)).elim
-  · exact F.h4 x (F.c i) y z hne ey sy.symm ez sz.symm
-
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 2000000 in
-private theorem local_le_two_of_seats (x : V) (P Q : V → Prop)
-    (seats : ∀ y, G.Adj x y → P y ∨ Q y)
-    (seatP : ∀ {y z}, G.Adj x y → G.Adj x z → ¬G.Adj y z → P y → P z → y=z)
-    (seatQ : ∀ {y z}, G.Adj x y → G.Adj x z → ¬G.Adj y z → Q y → Q z → y=z) :
-    localIndependence G x ≤ 2 := by
-  classical
-  apply Finset.sup_le_iff.mpr
-  intro A hA
-  obtain ⟨hN,hI⟩ := Graffiti133Pentagon.PentagonFrame.memLocalSet.mp hA
-  let f (y : V) : Bool := decide (P y)
-  have hh : Set.InjOn f (↑A : Set V) := by
-    intro y hy z hz fe
-    by_cases hp : P y
-    · have hPz : P z := by
-        have eq : f y = true := by simp [f,hp]
-        simpa [f] using fe.symm.trans eq
-      exact seatP (hN _ hy) (hN _ hz) (hI _ hy _ hz) hp hPz
-    · have hpz : ¬ P z := by
-        have eq : f y = false := by simp [f,hp]
-        simpa [f] using fe.symm.trans eq
-      exact seatQ (hN _ hy) (hN _ hz) (hI _ hy _ hz)
-        ((seats _ (hN _ hy)).resolve_left hp)
-        ((seats _ (hN _ hz)).resolve_left hpz)
-  have h := Finset.card_le_card_of_injOn f (t:=(Finset.univ : Finset Bool))
-    (fun _ _ => Finset.mem_univ _) hh
-  simpa using h
-
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 2000000 in
-private theorem local_one_two (dom : ∀ x, (∀ i, x ≠ F.c i) → Near F x)
-    (no6 : ¬Nonempty (Hole G 6)) {x : V} {i : Fin 5} (hx : MakeOne F x i) :
-    localIndependence G x ≤ 2 := by
-  classical
-  apply local_le_two_of_seats x (fun y => F.oma133_DominatingPentagon133_Stamp y i) (fun y => F.oma133_DominatingPentagon133_Stamp y (i+2))
-  · intro y e
-    by_cases out : ∀ j, y ≠ F.c j
-    · rcases F.classify (dom y out) with ⟨j,hy⟩ | ⟨j,hy⟩
-      · have eq : j = i := by
-          apply Classical.byContradiction
-          intro ne
-          exact no6 (F.different_singles_hole hx hy (fun h => ne h.symm) e)
-        exact Or.inl (Or.inr ((hy.2 i).mpr eq.symm))
-      · have c1 := contacts1 i j (F.not_adj_sites hx.1 hy.1 e ((hx.2 _).mpr rfl)
-          ((hy.2 _).mpr (Or.inl rfl)))
-        have c2 := contacts1 i (j+1) (F.not_adj_sites hx.1 hy.1 e ((hx.2 _).mpr rfl)
-          ((hy.2 _).mpr (Or.inr rfl)))
-        have eq := pair_in_slots i j c1 c2
-        exact Or.inr (Or.inr ((hy.2 _).mpr (Or.inl eq.symm)))
-    · obtain ⟨j,hj⟩ : ∃ j, y = F.c j := by
-        apply Classical.byContradiction
-        intro no
-        exact out (fun j h => no ⟨j,h⟩)
-      have ji := (hx.2 j).mp (hj ▸ e)
-      exact Or.inl (Or.inl (hj.trans (congrArg F.c ji)))
-  · intro a b e1 e2 no s1 s2
-    exact F.oma133_DominatingPentagon133_stamp_inj (hx.1 i) e1 e2 no s1 s2
-  · intro a b e1 e2 no s1 s2
-    exact F.oma133_DominatingPentagon133_stamp_inj (hx.1 (i+2)) e1 e2 no s1 s2
-
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 2000000 in
-private theorem local_two_two (dom : ∀ x, (∀ i, x ≠ F.c i) → Near F x)
-    {x : V} {i : Fin 5} (hx : MakeTwo F x i) :
-    localIndependence G x ≤ 2 := by
-  classical
-  apply local_le_two_of_seats x (fun y => y=F.c i ∨ y=F.c (i+1)) (fun y => F.oma133_DominatingPentagon133_Stamp y (i+3))
-  · intro y e
-    by_cases out : ∀ j, y ≠ F.c j
-    · obtain ⟨j,hj⟩ := (dom y out).2
-      have ne1 := F.not_adj_sites hx.1 out e ((hx.2 _).mpr (Or.inl rfl)) hj
-      have ne2 := F.not_adj_sites hx.1 out e ((hx.2 _).mpr (Or.inr rfl)) hj
-      exact Or.inr (Or.inr (contacts2 i j ne1 ne2 ▸ hj))
-    · obtain ⟨j,hj⟩ : ∃ j, y = F.c j := by
-        apply Classical.byContradiction
-        intro no
-        exact out (fun j h => no ⟨j,h⟩)
-      apply Or.inl
-      rcases (hx.2 _).mp (hj ▸ e) with eq | eq
-      · exact Or.inl (hj.trans (congrArg F.c eq))
-      · exact Or.inr (hj.trans (congrArg F.c eq))
-  · intro a b e1 e2 no s1 s2
-    have adjacent : G.Adj (F.c i) (F.c (i+1)) := (F.adj _ _).mpr (Or.inl rfl)
-    rcases s1 with ea | ea <;> rcases s2 with eb | eb
-    · exact ea.trans eb.symm
-    · exact (no (ea.symm ▸ eb.symm ▸ adjacent)).elim
-    · exact (no (ea.symm ▸ eb.symm ▸ adjacent.symm)).elim
-    · exact ea.trans eb.symm
-  · intro a b e1 e2 no s1 s2
-    exact F.oma133_DominatingPentagon133_stamp_inj (hx.1 (i+3)) e1 e2 no s1 s2
-
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 2000000 in
-private noncomputable def oma133_DominatingPentagon133_singleSite (i : Fin 5) : Finset V := by
-  classical exact Finset.univ.filter (fun x => MakeOne F x i)
-
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 2000000 in
-private lemma oma133_DominatingPentagon133_site_mem {i : Fin 5} {x : V} :
-    x ∈ F.oma133_DominatingPentagon133_singleSite i ↔ MakeOne F x i := by
-  classical simp [oma133_DominatingPentagon133_singleSite]
-
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 2000000 in
-private theorem oma133_DominatingPentagon133_local_cycle_bound (dom : ∀ x, (∀ i, x ≠ F.c i) → Near F x) (i : Fin 5) :
-    localIndependence G (F.c i) ≤ 2 + (F.oma133_DominatingPentagon133_singleSite i).card := by
-  classical
-  apply Finset.sup_le_iff.mpr
-  intro A hA
-  obtain ⟨hN,hI⟩ := Graffiti133Pentagon.PentagonFrame.memLocalSet.mp hA
-  let B := A \ F.oma133_DominatingPentagon133_singleSite i
-  let seats : Finset (Fin 5) := {i+1,i+4}
-  have label (w : V) (hw : w ∈ B) : ∃ j, pent i j ∧ F.oma133_DominatingPentagon133_Stamp w j := by
-    have e := hN w (Finset.mem_sdiff.mp hw).1
-    by_cases out : ∀ i, w ≠ F.c i
-    · rcases F.classify (dom w out) with ⟨j,hj⟩ | ⟨j,hj⟩
-      · have he := (hj.2 i).mp e.symm
-        exact ((Finset.mem_sdiff.mp hw).2 (F.oma133_DominatingPentagon133_site_mem.mpr (he.symm ▸ hj))).elim
-      · rcases (hj.2 i).mp e.symm with he | he
-        · exact ⟨j+1,Or.inl (by rw [he]),Or.inr ((hj.2 _).mpr (Or.inr rfl))⟩
-        · exact ⟨j,Or.inr he.symm,Or.inr ((hj.2 _).mpr (Or.inl rfl))⟩
-    · obtain ⟨j,hj⟩ : ∃ j, w = F.c j := by
-        apply Classical.byContradiction
-        intro no
-        exact out (fun j eq => no ⟨j,eq⟩)
-      exact ⟨j,(F.adj _ _).mp (hj ▸ e),Or.inl hj⟩
-  let f (w : V) := if hw : w ∈ B then Classical.choose (label w hw) else i
-  have fs (w : V) (hw : w ∈ B) : pent i (f w) ∧ F.oma133_DominatingPentagon133_Stamp w (f w) := by
-    simpa only [f,dif_pos hw] using Classical.choose_spec (label w hw)
-  have hf (w : V) (hw : w ∈ B) : f w ∈ seats := by
-    simpa [seats] using (pentSites _ _).mp (fs w hw).1
-  have inj : Set.InjOn f (↑B : Set V) := by
-    intro y hy z hz e
-    have hyA := (Finset.mem_sdiff.mp hy).1
-    have hzA := (Finset.mem_sdiff.mp hz).1
-    have ne : F.c i ≠ F.c (f y) := F.inj.ne (pentNe _ _ (fs y hy).1)
-    exact F.oma133_DominatingPentagon133_stamp_inj ne (hN _ hyA) (hN _ hzA) (hI _ hyA _ hzA)
-      (fs y hy).2 (e.symm ▸ (fs z hz).2)
-  have cb : B.card ≤ 2 := (Finset.card_le_card_of_injOn f hf inj).trans
-    ((Finset.card_insert_le _ _).trans (by simp))
-  have hInt := Finset.card_le_card (show A ∩ F.oma133_DominatingPentagon133_singleSite i ⊆ F.oma133_DominatingPentagon133_singleSite i from Finset.inter_subset_right)
-  have hC : B.card + (A ∩ F.oma133_DominatingPentagon133_singleSite i).card = A.card := Finset.card_sdiff_add_card_inter A _
-  omega
-
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 2000000 in
-private noncomputable def oma133_DominatingPentagon133_singles : Finset V := by
-  classical
-  exact Finset.univ.filter (fun x => ∃ i, MakeOne F x i)
-
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 2000000 in
-private lemma oma133_DominatingPentagon133_singles_iff (x : V) :
-    x ∈ F.oma133_DominatingPentagon133_singles ↔ ∃ i, MakeOne F x i := by classical simp [oma133_DominatingPentagon133_singles]
-
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 2000000 in
-private noncomputable def oma133_DominatingPentagon133_core : Finset V := by
-  classical
-  exact (Finset.univ : Finset (Fin 5)).image F.c
-
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 2000000 in
-private noncomputable def oma133_DominatingPentagon133_fSite (x : V) : Fin 5 := by
-  classical exact if h : ∃ i, MakeOne F x i then Classical.choose h else 0
-
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 2000000 in
-private theorem oma133_DominatingPentagon133_sum_sites : (∑ i, (F.oma133_DominatingPentagon133_singleSite i).card) = (F.oma133_DominatingPentagon133_singles).card := by
-  classical
-  have fiber (i : Fin 5) : F.oma133_DominatingPentagon133_singleSite i = (F.oma133_DominatingPentagon133_singles).filter (fun x => F.oma133_DominatingPentagon133_fSite x = i) := by
-    ext x
-    rw [oma133_DominatingPentagon133_site_mem,Finset.mem_filter]
-    have fvalid (h : x ∈ F.oma133_DominatingPentagon133_singles) : MakeOne F x (F.oma133_DominatingPentagon133_fSite x) := by
-      have q := (F.oma133_DominatingPentagon133_singles_iff x).mp h
-      unfold oma133_DominatingPentagon133_fSite
-      rw [dif_pos q]
-      exact Classical.choose_spec q
-    refine ⟨?_,fun ⟨h,he⟩ => he ▸ fvalid h⟩
-    intro h
-    have hS := (F.oma133_DominatingPentagon133_singles_iff x).mpr ⟨i,h⟩
-    exact ⟨hS,(h.2 _).mp (((fvalid hS).2 _).mpr rfl)⟩
-  simpa only [fiber] using
-    (Finset.card_eq_sum_card_fiberwise (s:=F.oma133_DominatingPentagon133_singles) (t:=Finset.univ)
-      (f:=F.oma133_DominatingPentagon133_fSite) (fun _ _ => Finset.mem_univ _)).symm
-
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 2000000 in
-private noncomputable def oma133_DominatingPentagon133_charge (x : V) : ℕ := by
-  classical exact ∑ i : Fin 5, if x = F.c i then (F.oma133_DominatingPentagon133_singleSite i).card else 0
-
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 2000000 in
-theorem pent_budget (dom : ∀ x, (∀ i, x ≠ F.c i) → Near F x)
-    (no6 : ¬Nonempty (Hole G 6)) :
-    (∑ x, localIndependence G x) + 5 ≤ 3 * Fintype.card V := by
-  classical
-  have pointwise (x : V) : localIndependence G x ≤ 2 + F.oma133_DominatingPentagon133_charge x := by
-    by_cases out : ∀ i, x ≠ F.c i
-    · rcases F.classify (dom x out) with ⟨i,h⟩ | ⟨i,h⟩
-      · have l := F.local_one_two dom no6 h
-        omega
-      · have l := F.local_two_two dom h
-        omega
-    · obtain ⟨i,e⟩ : ∃ i, x = F.c i := by
-        apply Classical.byContradiction
-        intro no
-        exact out fun j e => no ⟨j,e⟩
-      have hL := F.oma133_DominatingPentagon133_local_cycle_bound dom i
-      rw [← e] at hL
-      have hl : (F.oma133_DominatingPentagon133_singleSite i).card ≤ F.oma133_DominatingPentagon133_charge x := by
-        have hh := Finset.single_le_sum (f := fun j : Fin 5 =>
-          if x = F.c j then (F.oma133_DominatingPentagon133_singleSite j).card else 0) (fun j _ => Nat.zero_le _)
-          (Finset.mem_univ i)
-        simpa [oma133_DominatingPentagon133_charge,e] using hh
-      omega
-  have disj : Disjoint F.oma133_DominatingPentagon133_core F.oma133_DominatingPentagon133_singles := by
-    apply Finset.disjoint_left.mpr
-    intro x hx hs
-    obtain ⟨a,_,e⟩ := Finset.mem_image.mp hx
-    obtain ⟨i,hi⟩ := (F.oma133_DominatingPentagon133_singles_iff x).mp hs
-    exact hi.1 a e.symm
-  have hC : F.oma133_DominatingPentagon133_core.card = 5 := by
-    unfold oma133_DominatingPentagon133_core
-    rw [Finset.card_image_of_injective _ F.inj]
-    simp
-  have hSize := Finset.card_le_card (Finset.subset_univ (F.oma133_DominatingPentagon133_core ∪ F.oma133_DominatingPentagon133_singles))
-  rw [Finset.card_union_of_disjoint disj,hC,Finset.card_univ] at hSize
-  have hcharge : (∑ x, F.oma133_DominatingPentagon133_charge x) = F.oma133_DominatingPentagon133_singles.card := by
-    unfold oma133_DominatingPentagon133_charge
-    rw [Finset.sum_comm]
-    simp [F.oma133_DominatingPentagon133_sum_sites]
-  have h := Finset.sum_le_sum (s:=(Finset.univ : Finset V)) (fun x _ => pointwise x)
-  have hu : (∑ x, localIndependence G x) ≤ 2*Fintype.card V + F.oma133_DominatingPentagon133_singles.card := by
-    simpa [Finset.sum_add_distrib,Finset.sum_const,Finset.card_univ,nsmul_eq_mul,hcharge,
-      Nat.mul_comm] using h
-  omega
-
 end Frame
 end Graffiti133FarPentagon
 
@@ -3955,117 +1352,6 @@ universe u
 
 variable {V : Type u} [Fintype V]
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 2000000 in
-def Finding (G : SimpleGraph V) : Prop :=
-  (∃ f : Fin 7 → V, InducedPath G f) ∨ Nonempty (Hole G 6) ∨ Nonempty (Hole G 7)
-
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 2000000 in
-private theorem connected_peel_finding (G : SimpleGraph V) (hc : G.Connected)
-    (h4 : FourCycleFree G)
-    (hD : 3*Fintype.card V ≤ (∑ v, localIndependence G v))
-    (core : ∀ (W : Type u) [Fintype W] (J : SimpleGraph W), J.Connected →
-      FourCycleFree J → (∀ v, 2 ≤ localIndependence J v) →
-      3*Fintype.card W ≤ (∑ v, localIndependence J v) →
-      Finding J) :
-    Finding G := by
-  classical
-  let Claim (n : ℕ) := ∀ (W : Type u) [Fintype W] (J : SimpleGraph W),
-    Fintype.card W=n → J.Connected → FourCycleFree J →
-    3*Fintype.card W ≤ (∑ v, localIndependence J v) →
-    Finding J
-  have aux (n : ℕ) : Claim n := by
-    induction n using Nat.strong_induction_on with
-    | h n ih =>
-      intro W _ G hn hC h4 dens
-      letI := hC.nonempty
-      by_cases hmin : ∀ v, 2 ≤ localIndependence G v
-      · exact core W G hC h4 hmin dens
-      push Not at hmin
-      obtain ⟨v,hv⟩ := hmin
-      let S : Set W := {w | w ≠ v}
-      let H := G.induce S
-      have hpos : 0 < Fintype.card W := Fintype.card_pos
-      have hS : Fintype.card S + 1 = Fintype.card W := by
-        have hs : Fintype.card S = Fintype.card W - 1 := by
-          change Fintype.card {x : W // ¬ x = v} = _
-          rw [Fintype.card_subtype_compl]
-          rw [show Fintype.card {x : W // x = v} = 1 from Fintype.card_unique]
-        omega
-      have h4' : FourCycleFree H := by
-        intro a b x y hab hax hbx hay hby
-        apply Subtype.ext
-        exact h4 _ _ _ _ (fun h => hab (Subtype.ext h)) hax hbx hay hby
-      have non : Nonempty S := by
-        have pos : 0 < (∑ v, localIndependence G v) := by omega
-        obtain ⟨a,b,ab⟩ : ∃ a b, G.Adj a b := by
-          apply Classical.byContradiction
-          intro no
-          have eq : ∀ x, localIndependence G x = 0 := by
-            intro x
-            obtain ⟨A,hA,hc⟩ := Graffiti133Pentagon.PentagonFrame.maxLocalSet (G:=G) x
-            rw [← hc,Finset.card_eq_zero]
-            apply Finset.not_nonempty_iff_eq_empty.mp
-            rintro ⟨a,ha⟩
-            exact no ⟨x,a,(Graffiti133Pentagon.PentagonFrame.memLocalSet.mp hA).1 a ha⟩
-          simp [eq] at pos
-        by_cases ha : a=v
-        · exact ⟨⟨b,(ha ▸ ab.ne).symm⟩⟩
-        · exact ⟨⟨a,ha⟩⟩
-      have hConn : H.Connected := connected_delete_low_local G hC v (by omega) non
-      have loss := local_sum_delete_bound G h4 v
-      have dH : 3*Fintype.card S ≤ (∑ w, localIndependence H w) := by
-        rw [← hS,Nat.mul_add,Nat.mul_one] at dens
-        change (∑ w, localIndependence G w) ≤ (∑ w : S, localIndependence H w) +
-          2*localIndependence G v at loss
-        omega
-      have witness := ih _ (by omega : Fintype.card S < n) S H rfl hConn h4' dH
-      rcases witness with p | a | b
-      · obtain ⟨f,hf⟩ := p
-        exact Or.inl ⟨fun i => (f i).val,Subtype.val_injective.comp hf.1,hf.2⟩
-      · obtain ⟨H⟩ := a
-        exact Or.inr (Or.inl ⟨⟨fun i => (H.c i).val,Subtype.val_injective.comp H.inj,H.adj⟩⟩)
-      · obtain ⟨H⟩ := b
-        exact Or.inr (Or.inr ⟨⟨fun i => (H.c i).val,Subtype.val_injective.comp H.inj,H.adj⟩⟩)
-  exact aux (Fintype.card V) V G rfl hc h4 hD
-
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 2000000 in
-theorem local_mean_three_path_or_hole (G : SimpleGraph V) (hc : G.Connected)
-    (h4 : FourCycleFree G) (hA : 3 ≤ averageLocal G) :
-    Finding G := by
-  classical
-  letI := hc.nonempty
-  apply connected_peel_finding G hc h4 (nat_density_of_le_average G 3 hA)
-  intro W _ J conn h4 min hsum
-  letI := conn.nonempty
-  by_cases h5 : NoSimpleFive133 J
-  · have av : 3 ≤ averageLocal J := by
-      unfold averageLocal
-      have hpos : (0 : ℚ) < Fintype.card W := by exact_mod_cast Fintype.card_pos (α:=W)
-      apply (le_div_iff₀ hpos).mpr
-      rw [← Nat.cast_sum]
-      exact_mod_cast hsum
-    exact Or.inl (P7_of_mean_three_no_five J conn h4 h5 av)
-  · by_cases yes7 : ∃ f : Fin 7 → W, InducedPath J f
-    · exact Or.inl yes7
-    · by_cases yesH : Nonempty (Hole J 6) ∨ Nonempty (Hole J 7)
-      · exact Or.inr yesH
-      · exfalso
-        obtain ⟨F⟩ := build_frame h4 h5
-        have dom (x : W) (hx : ∀ i, x ≠ F.c i) : Near F x := by
-          refine ⟨hx,?_⟩
-          apply Classical.byContradiction
-          intro unknown
-          have far : Far F x := ⟨hx,fun i e => unknown ⟨i,e⟩⟩
-          exact yesH (F.far_forces_hole conn yes7 min far)
-        have hB := F.pent_budget dom (fun he => yesH (Or.inl he))
-        omega
-
 end Graffiti133FarPentagon
 
 end OMA133_P7OrHole133
@@ -4077,10 +1363,6 @@ open SimpleGraph Graffiti133 Graffiti133RevisitSix Graffiti133NoFive Finset
 open scoped BigOperators
 variable {V : Type*} [Fintype V] {G : SimpleGraph V}
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 20000 in
 private theorem lift_spoke_any {m n : ℕ} (hm : 0 < m) (H : Hole G n)
     (x : V) (hx : Outside H.c x) {b : Fin n → Bool}
     (hb : ∀ i, b i = true ↔ G.Adj x (H.c i))
@@ -4117,10 +1399,6 @@ private theorem lift_spoke_any {m n : ℕ} (hm : 0 < m) (H : Hole G n)
   · intro i hi
     exact ⟨⟨_,tail i hi⟩,dif_pos (tail i hi)⟩
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 20000 in
 structure Frame (G : SimpleGraph V) extends Hole G 6 where
   h4 : FourCycleFree G
   no7 : ¬∃ p : Fin 7 → V, InducedPath G p
@@ -4128,40 +1406,16 @@ structure Frame (G : SimpleGraph V) extends Hole G 6 where
 namespace Frame
 variable (F : Frame G)
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 20000 in
 def Single (x : V) (i : Fin 6) : Prop :=
   Outside F.c x ∧ ∀ j, G.Adj x (F.c j) ↔ j=i
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 20000 in
 def Double (x : V) (i : Fin 6) : Prop :=
   Outside F.c x ∧ ∀ j, G.Adj x (F.c j) ↔ j=i ∨ j=i+1
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 20000 in
 def frontInd (i : Fin 3) : Fin 6 := i.castLE (by decide)
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 20000 in
 def Opp (x : V) (i : Fin 3) : Prop :=
   Outside F.c x ∧ ∀ j, G.Adj x (F.c j) ↔ j=frontInd i ∨ j=frontInd i+3
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 20000 in
 def Near (x : V) : Prop := Outside F.c x ∧ ∃ i, G.Adj x (F.c i)
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 20000 in
 def Far (x : V) : Prop := Outside F.c x ∧ ∀ i, ¬G.Adj x (F.c i)
 
 set_option synthInstance.maxSize 4096 in
@@ -4173,16 +1427,8 @@ private lemma allowed6 : ∀ b : Fin 6 → Bool,
     (∃ i, ∀ j, b j=true ↔ j=i) ∨ (∃ i, ∀ j, b j=true ↔ j=i ∨ j=i+1) ∨
       (∃ i : Fin 3, ∀ j, b j=true ↔ j=frontInd i ∨ j=frontInd i+3) := by decide
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 20000 in
 private lemma step6 : ∀ i : Fin 6, Cyclic i (i+1) ∧ Cyclic (i+1) (i+2) ∧ i≠i+2 := by decide
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 20000 in
 theorem classify {x : V} (hx : F.Near x) :
     (∃ i, F.Single x i) ∨ (∃ i, F.Double x i) ∨ ∃ i, F.Opp x i := by
   classical
@@ -4205,10 +1451,6 @@ theorem classify {x : V} (hx : F.Near x) :
   · obtain ⟨j,hj⟩ := a
     exact Or.inr (Or.inr ⟨j,hx.1,fun k => (bt k).symm.trans (hj k)⟩)
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 20000 in
 theorem contact_forbid {x y : V} (hx : Outside F.c x) (hy : Outside F.c y)
     (e : G.Adj x y) {i j : Fin 6} (ex : G.Adj x (F.c i)) (ey : G.Adj y (F.c j)) :
     ¬Cyclic i j := by
@@ -4216,10 +1458,6 @@ theorem contact_forbid {x y : V} (hx : Outside F.c x) (hy : Outside F.c y)
   have h := F.h4 x (F.c j) y (F.c i) (hx j) e ey.symm ex ((F.adj _ _).mpr ed).symm
   exact hy _ h
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 20000 in
 theorem stamp_uniq {x y z : V} {i : Fin 6} (hx : x ≠ F.c i)
     (ex : G.Adj x y) (ez : G.Adj x z) (no : ¬G.Adj y z)
     (hy : y = F.c i ∨ G.Adj y (F.c i)) (hz : z = F.c i ∨ G.Adj z (F.c i)) :
@@ -4230,19 +1468,11 @@ theorem stamp_uniq {x y z : V} {i : Fin 6} (hx : x ≠ F.c i)
   · exact (no (hz.symm ▸ hy)).elim
   · exact F.h4 x (F.c i) y z hx ex hy.symm ez hz.symm
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 20000 in
 private def path6 (i : Fin 6) (positive : Bool) : Fin 6 → Fin 7 :=
   ![6,i.castSucc,(i+(if positive then 1 else 5)).castSucc,
     (i+(if positive then 2 else 4)).castSucc,(i+3).castSucc,
     (i+(if positive then 4 else 2)).castSucc]
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 20000 in
 private lemma normal6 : ∀ b : Fin 6 → Bool,
     ((∃ i, ∀ j,b j=true ↔ j=i) ∨ (∃ i, ∀ j,b j=true ↔ j=i ∨ j=i+1)) →
     ∃ i pos,
@@ -4250,10 +1480,6 @@ private lemma normal6 : ∀ b : Fin 6 → Bool,
       (∀ a c : Fin 6,a<c → (SpokeRel b (path6 i pos a) (path6 i pos c) ↔ a.val+1=c.val)) ∧
       (∀ a : Fin 6,0 < a.val → (path6 i pos a).val < 6) := by decide
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 20000 in
 private theorem rooted6 {x : V} (hx : Outside F.c x)
     (kind : (∃ i, F.Single x i) ∨ ∃ i, F.Double x i) :
     ∃ p : Fin 6 → V, InducedPath G p ∧ p 0=x ∧
@@ -4268,26 +1494,14 @@ private theorem rooted6 {x : V} (hx : Outside F.c x)
   obtain ⟨i,pos,hi,he,ht⟩ := normal6 b shape
   exact lift_spoke_any (by decide) F.toHole x hx bt (path6 i pos) hi he rfl ht
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 20000 in
 private def antiPath4 (i : Fin 3) : Fin 4 → Fin 7 :=
   ![6,(frontInd i).castSucc,(frontInd i+1).castSucc,(frontInd i+2).castSucc]
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 20000 in
 private lemma anti4_ok : ∀ i : Fin 3, ∀ b : Fin 6 → Bool,
     (∀ j,b j=true ↔ j=frontInd i ∨ j=frontInd i+3) →
     (∀ a c : Fin 4,antiPath4 i a=antiPath4 i c → a=c) ∧
       (∀ a c : Fin 4,a<c → (SpokeRel b (antiPath4 i a) (antiPath4 i c) ↔ a.val+1=c.val)) ∧
       (∀ a : Fin 4,0 < a.val → (antiPath4 i a).val < 6) := by decide
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 20000 in
 theorem rooted4 {x : V} {i : Fin 3} (hx : F.Opp x i) :
     ∃ p : Fin 4 → V, InducedPath G p ∧ p 0=x ∧
       ∀ j, 0 < j.val → ∃ i, p j=F.c i := by
@@ -4297,10 +1511,6 @@ theorem rooted4 {x : V} {i : Fin 3} (hx : F.Opp x i) :
   obtain ⟨a,c,tail⟩ := anti4_ok i b (fun j => (bt j).trans (hx.2 j))
   exact lift_spoke_any (by decide) F.toHole x hx.1 bt (antiPath4 i) a c rfl tail
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 20000 in
 theorem far_edge_opposite {x y : V} (hx : F.Near x) (hy : F.Far y)
     (e : G.Adj x y) : ∃ i, F.Opp x i := by
   classical
@@ -4351,32 +1561,12 @@ section OMA133_C7OnlyCert
 namespace Graffiti133C7Only
 open SimpleGraph Graffiti133 Graffiti133NoFive Finset
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 20000 in
 def Profile (i j : Fin 7) : Prop := j=i ∨ j=i+3 ∨ j=i+4
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 20000 in
 instance : DecidableRel Profile := fun _ _ => inferInstanceAs (Decidable (_ ∨ _))
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 20000 in
 def Mask (m : Fin 128) (i : Fin 7) : Prop := m.val.testBit i.val = true
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 20000 in
 instance : DecidableRel Mask := fun _ _ => inferInstanceAs (Decidable (_ = _))
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 20000 in
 private def profileMask (b : Fin 7 → Bool) : Fin 128 :=
   ⟨(if b 0 then 1 else 0) + (if b 1 then 2 else 0) + (if b 2 then 4 else 0) +
    (if b 3 then 8 else 0) + (if b 4 then 16 else 0) + (if b 5 then 32 else 0) +
@@ -4396,35 +1586,19 @@ set_option maxHeartbeats 8000000 in
 set_option maxRecDepth 20000 in
 lemma mask_cover : ∀ b : Fin 7 → Bool, ∀ i, Mask (profileMask b) i ↔ b i = true := by decide
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 20000 in
 def Rel8 (m : Fin 128) (i j : Fin 8) : Prop :=
   if hi : i.val < 7 then
     if hj : j.val < 7 then Cyclic ⟨_,hi⟩ ⟨_,hj⟩ else Mask m ⟨_,hi⟩
   else if hj : j.val < 7 then Mask m ⟨_,hj⟩ else False
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 20000 in
 instance (m : Fin 128) : DecidableRel (Rel8 m) := by
   intro i j
   unfold Rel8
   split <;> split <;> infer_instance
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 20000 in
 def Rel9 (a b : Fin 7) (edge : Bool) (i j : Fin 9) : Prop :=
   if hi : i.val < 7 then
     if hj : j.val < 7 then Cyclic ⟨_,hi⟩ ⟨_,hj⟩ else Profile (if j=7 then a else b) ⟨_,hi⟩
   else if hj : j.val < 7 then Profile (if i=7 then a else b) ⟨_,hj⟩ else i ≠ j ∧ edge=true
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 20000 in
 noncomputable instance (a b : Fin 7) (e : Bool) : DecidableRel (Rel9 a b e) := by
   intro i j
   unfold Rel9
@@ -4436,28 +1610,16 @@ inductive Cert (n : ℕ)
 | path (p : Fin 7 → Fin n)
 | hole (p : Fin 6 → Fin n)
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 20000 in
 def Cert.Valid {n : ℕ} (R : Fin n → Fin n → Prop) (s : Prop) : Cert n → Prop
 | .pass => s
 | .four i j a b => i≠j ∧ a≠b ∧ R i a ∧ R j a ∧ R i b ∧ R j b
 | .path p => (∀ i j, p i=p j → i=j) ∧ ∀ i j, i<j → (R (p i) (p j) ↔ i.val+1=j.val)
 | .hole p => (∀ i j, p i=p j → i=j) ∧ ∀ i j, R (p i) (p j) ↔ Cyclic i j
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 20000 in
 instance {n : ℕ} (R : Fin n → Fin n → Prop) [DecidableRel R] (s : Prop) [Decidable s] :
     DecidablePred (Cert.Valid R s) := by
   intro c
   cases c <;> unfold Cert.Valid <;> infer_instance
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 20000 in
 private def table8 (m : Fin 128) : Cert 8 :=
   match m.val with
   | 1 => .path ![2,3,4,5,6,0,7]
@@ -4581,138 +1743,12 @@ private def table8 (m : Fin 128) : Cert 8 :=
   | 126 => .four 0 7 1 6
   | 127 => .four 0 2 1 7
   | _ => .pass
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 20000 in
-private def table9 (i j : Fin 7) (b : Bool) : Cert 9 :=
-  match i.val,j.val,b with
-  | 0, 0, false => .four 0 3 7 8
-  | 0, 0, true => .four 0 3 7 8
-  | 0, 1, false => .path ![2,3,7,0,6,5,8]
-  | 0, 1, true => .four 0 8 1 7
-  | 0, 2, false => .hole ![0,6,8,2,3,7]
-  | 0, 2, true => .four 0 8 6 7
-  | 0, 3, false => .four 0 3 7 8
-  | 0, 3, true => .four 0 3 7 8
-  | 0, 4, false => .four 0 4 7 8
-  | 0, 4, true => .four 0 4 7 8
-  | 0, 5, false => .hole ![0,1,8,5,4,7]
-  | 0, 5, true => .four 0 8 1 7
-  | 0, 6, false => .path ![1,2,8,6,5,4,7]
-  | 0, 6, true => .four 0 8 6 7
-  | 1, 0, false => .path ![2,3,8,0,6,5,7]
-  | 1, 0, true => .four 0 7 1 8
-  | 1, 1, false => .four 1 4 7 8
-  | 1, 1, true => .four 1 4 7 8
-  | 1, 2, false => .path ![0,6,8,2,3,4,7]
-  | 1, 2, true => .four 1 8 2 7
-  | 1, 3, false => .hole ![0,1,7,4,3,8]
-  | 1, 3, true => .four 0 7 1 8
-  | 1, 4, false => .four 1 4 7 8
-  | 1, 4, true => .four 0 7 1 8
-  | 1, 5, false => .four 1 5 7 8
-  | 1, 5, true => .four 1 5 7 8
-  | 1, 6, false => .hole ![1,2,8,6,5,7]
-  | 1, 6, true => .four 1 8 2 7
-  | 2, 0, false => .hole ![0,6,7,2,3,8]
-  | 2, 0, true => .four 0 7 6 8
-  | 2, 1, false => .path ![0,6,7,2,3,4,8]
-  | 2, 1, true => .four 1 7 2 8
-  | 2, 2, false => .four 2 5 7 8
-  | 2, 2, true => .four 2 5 7 8
-  | 2, 3, false => .path ![1,0,8,3,4,5,7]
-  | 2, 3, true => .four 0 7 6 8
-  | 2, 4, false => .hole ![1,2,7,5,4,8]
-  | 2, 4, true => .four 0 7 6 8
-  | 2, 5, false => .four 2 5 7 8
-  | 2, 5, true => .four 1 7 2 8
-  | 2, 6, false => .four 2 6 7 8
-  | 2, 6, true => .four 2 6 7 8
-  | 3, 0, false => .four 0 3 7 8
-  | 3, 0, true => .four 0 3 7 8
-  | 3, 1, false => .hole ![0,1,8,4,3,7]
-  | 3, 1, true => .four 0 8 1 7
-  | 3, 2, false => .path ![1,0,7,3,4,5,8]
-  | 3, 2, true => .four 0 8 6 7
-  | 3, 3, false => .four 0 3 7 8
-  | 3, 3, true => .four 0 3 7 8
-  | 3, 4, false => .path ![2,1,8,4,5,6,7]
-  | 3, 4, true => .four 0 7 6 8
-  | 3, 5, false => .hole ![2,3,7,6,5,8]
-  | 3, 5, true => .four 0 8 1 7
-  | 3, 6, false => .four 3 6 7 8
-  | 3, 6, true => .four 0 8 6 7
-  | 4, 0, false => .four 0 4 7 8
-  | 4, 0, true => .four 0 4 7 8
-  | 4, 1, false => .four 1 4 7 8
-  | 4, 1, true => .four 0 8 1 7
-  | 4, 2, false => .hole ![1,2,8,5,4,7]
-  | 4, 2, true => .four 0 8 6 7
-  | 4, 3, false => .path ![2,1,7,4,5,6,8]
-  | 4, 3, true => .four 0 7 1 8
-  | 4, 4, false => .four 0 1 7 8
-  | 4, 4, true => .four 0 1 7 8
-  | 4, 5, false => .path ![3,2,8,5,6,0,7]
-  | 4, 5, true => .four 0 8 1 7
-  | 4, 6, false => .hole ![0,6,8,3,4,7]
-  | 4, 6, true => .four 0 8 6 7
-  | 5, 0, false => .hole ![0,1,7,5,4,8]
-  | 5, 0, true => .four 0 7 1 8
-  | 5, 1, false => .four 1 5 7 8
-  | 5, 1, true => .four 1 5 7 8
-  | 5, 2, false => .four 2 5 7 8
-  | 5, 2, true => .four 1 8 2 7
-  | 5, 3, false => .hole ![2,3,8,6,5,7]
-  | 5, 3, true => .four 0 7 1 8
-  | 5, 4, false => .path ![3,2,7,5,6,0,8]
-  | 5, 4, true => .four 0 7 1 8
-  | 5, 5, false => .four 1 2 7 8
-  | 5, 5, true => .four 1 2 7 8
-  | 5, 6, false => .path ![0,1,7,5,4,3,8]
-  | 5, 6, true => .four 1 8 2 7
-  | 6, 0, false => .path ![1,2,7,6,5,4,8]
-  | 6, 0, true => .four 0 7 6 8
-  | 6, 1, false => .hole ![1,2,7,6,5,8]
-  | 6, 1, true => .four 1 7 2 8
-  | 6, 2, false => .four 2 6 7 8
-  | 6, 2, true => .four 2 6 7 8
-  | 6, 3, false => .four 3 6 7 8
-  | 6, 3, true => .four 0 7 6 8
-  | 6, 4, false => .hole ![0,6,7,3,4,8]
-  | 6, 4, true => .four 0 7 6 8
-  | 6, 5, false => .path ![0,1,8,5,4,3,7]
-  | 6, 5, true => .four 1 7 2 8
-  | 6, 6, false => .four 2 3 7 8
-  | 6, 6, true => .four 2 3 7 8
-  | _, _, _ => .pass
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 20000 in
 lemma check_single : ∀ m : Fin 128, (∃ i, Mask m i) →
     (table8 m).Valid (Rel8 m) (∃ i, ∀ j, Mask m j ↔ Profile i j) := by decide
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 20000 in
-lemma check_pair : ∀ i j b, (table9 i j b).Valid (Rel9 i j b) False := by decide
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 20000 in
 def RootPath (i : Fin 7) : Fin 4 → Fin 8 :=
   ![7,i.castSucc,(i+1).castSucc,(i+2).castSucc]
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 20000 in
 def Spoke (a : Fin 7) : Fin 7 → Bool := fun i => decide (Profile a i)
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 20000 in
 private lemma rooted_check : ∀ i : Fin 7,
   (∀ a b, RootPath i a = RootPath i b → a=b) ∧
   (∀ a b, a<b → (SpokeRel (Spoke i) (RootPath i a) (RootPath i b) ↔ a.val+1=b.val)) ∧
@@ -4720,10 +1756,6 @@ private lemma rooted_check : ∀ i : Fin 7,
 
 variable {V : Type*} [Fintype V] {G : SimpleGraph V}
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 20000 in
 private lemma sound {n} {R : Fin n → Fin n → Prop} {s : Prop}
     (g : Fin n → V) (gi : Function.Injective g)
     (gr : ∀ i j, G.Adj (g i) (g j) ↔ R i j)
@@ -4741,24 +1773,9 @@ private lemma sound {n} {R : Fin n → Fin n → Prop} {s : Prop}
   | hole p =>
     exact (h6 ⟨⟨g ∘ p,gi.comp ok.1,fun i j => (gr ..).trans (ok.2 i j)⟩⟩).elim
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 20000 in
 def IsProfile (H : Hole G 7) (x : V) (i : Fin 7) : Prop :=
   Outside H.c x ∧ ∀ j, G.Adj x (H.c j) ↔ Profile i j
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 20000 in
-def OnlyFar (H : Hole G 7) (x : V) : Prop :=
-  Outside H.c x ∧ ∀ i, ¬G.Adj x (H.c i)
-
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 20000 in
 private theorem model8 (H : Hole G 7) {x : V} (hx : Outside H.c x)
     (m : Fin 128) (hm : ∀ j, G.Adj x (H.c j) ↔ Mask m j) :
     ∃ g : Fin 8 → V, Function.Injective g ∧ (∀ j : Fin 7, g j.castSucc = H.c j) ∧
@@ -4791,10 +1808,6 @@ private theorem model8 (H : Hole G 7) {x : V} (hx : Outside H.c x)
       change G.Adj x x ↔ False
       simp [G.loopless.irrefl]
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 20000 in
 theorem classify (H : Hole G 7) (h4 : FourCycleFree G)
     (h7 : ¬∃ p : Fin 7 → V, InducedPath G p) (h6 : ¬Nonempty (Hole G 6))
     {x : V} (hx : Outside H.c x) (adj : ∃ i, G.Adj x (H.c i)) :
@@ -4810,73 +1823,6 @@ theorem classify (H : Hole G 7) (h4 : FourCycleFree G)
   obtain ⟨j,hj⟩ := sound g ginj gr _ (check_single m ⟨i,(hm _).mp hi⟩) h4 h7 h6
   exact ⟨j,hx,fun k => (hm k).trans (hj k)⟩
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 20000 in
-theorem single_front (H : Hole G 7) (h4 : FourCycleFree G)
-    (h7 : ¬∃ p : Fin 7 → V, InducedPath G p) (h6 : ¬Nonempty (Hole G 6))
-    {x y : V} {i j : Fin 7} (hx : IsProfile H x i) (hy : IsProfile H y j) :
-    x=y := by
-  classical
-  apply Classical.byContradiction
-  intro hxy
-  let b := decide (G.Adj x y)
-  have hb : b=true ↔ G.Adj x y := by simp [b]
-  let g (k : Fin 9) := if hk : k.val<7 then H.c ⟨k.val,hk⟩ else if k=7 then x else y
-  have cg (r : Fin 7) : g (Fin.castLE (by decide : 7 ≤ 9) r) = H.c r := by simp [g,r.isLt]
-  have gx : g 7=x := rfl
-  have gy : g 8=y := rfl
-  have cases9 (k : Fin 9) : (∃ r : Fin 7, k = Fin.castLE (by decide : 7 ≤ 9) r) ∨ k=7 ∨ k=8 := by
-    by_cases hk : k.val<7
-    · exact Or.inl ⟨⟨_,hk⟩,Fin.ext rfl⟩
-    · have h := k.isLt
-      by_cases e : k.val=7
-      · exact Or.inr (Or.inl (Fin.ext e))
-      · exact Or.inr (Or.inr (Fin.ext (by change k.val=8; omega)))
-  have gi : Function.Injective g := by
-    intro a b h
-    rcases cases9 a with ⟨r,rfl⟩|rfl|rfl <;> rcases cases9 b with ⟨s,rfl⟩|rfl|rfl
-    · rw [cg,cg] at h
-      exact congrArg (Fin.castLE (by decide : 7 ≤ 9)) (H.inj h)
-    all_goals
-      first
-      | rfl
-      | exfalso
-        simp only [cg,gx,gy] at h
-        first
-        | exact hx.1 _ h
-        | exact hx.1 _ h.symm
-        | exact hy.1 _ h
-        | exact hy.1 _ h.symm
-        | exact hxy h
-        | exact hxy h.symm
-  have gr (a c : Fin 9) : G.Adj (g a) (g c) ↔ Rel9 i j b a c := by
-    rcases cases9 a with ⟨r,rfl⟩|rfl|rfl <;> rcases cases9 c with ⟨s,rfl⟩|rfl|rfl
-    · simpa [cg,Rel9,r.isLt,s.isLt] using H.adj r s
-    · rw [cg,gx,G.adj_comm]
-      simpa [Rel9,r.isLt,show ¬(7 : Fin 9).val < 7 by decide] using hx.2 r
-    · rw [cg,gy,G.adj_comm]
-      simpa [Rel9,r.isLt,show ¬(8 : Fin 9).val < 7 by decide,show (8 : Fin 9) ≠ 7 by decide] using hy.2 r
-    · rw [cg,gx]
-      simpa [Rel9,s.isLt,show ¬(7 : Fin 9).val < 7 by decide] using hx.2 s
-    · simp [gx,G.loopless.irrefl,Rel9,show ¬(7 : Fin 9).val < 7 by decide]
-    · rw [gx,gy]
-      change G.Adj x y ↔ (7 : Fin 9) ≠ 8 ∧ b=true
-      simpa [show (7 : Fin 9) ≠ 8 by decide] using hb.symm
-    · rw [cg,gy]
-      simpa [Rel9,s.isLt,show ¬(8 : Fin 9).val < 7 by decide,show (8 : Fin 9) ≠ 7 by decide] using hy.2 s
-    · rw [gx,gy]
-      change G.Adj y x ↔ (8 : Fin 9) ≠ 7 ∧ b=true
-      rw [G.adj_comm]
-      simpa [show (8 : Fin 9) ≠ 7 by decide] using hb.symm
-    · simp [gy,G.loopless.irrefl,Rel9,show ¬(8 : Fin 9).val < 7 by decide]
-  exact sound g gi gr _ (check_pair i j b) h4 h7 h6
-
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 20000 in
 theorem rooted4 (H : Hole G 7) {x : V} {i : Fin 7} (hx : IsProfile H x i) :
     ∃ p : Fin 4 → V, InducedPath G p ∧ p 0=x ∧ ∀ j, 0<j.val → ∃ k, p j = H.c k := by
   let m := profileMask (Spoke i)
@@ -4904,42 +1850,6 @@ open SimpleGraph Graffiti133 Graffiti133Revisit Graffiti133RevisitSix Graffiti13
 open scoped BigOperators
 variable {V : Type*} [Fintype V] {G : SimpleGraph V}
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 4000000 in
-private theorem local_bound {v : V} (A : Finset V)
-    (hb : ∀ x, G.Adj v x → x ∈ A) : localIndependence G v ≤ A.card := by
-  classical
-  apply Finset.sup_le_iff.mpr
-  intro s hs
-  exact Finset.card_le_card fun w hw => hb w (Graffiti133Pentagon.PentagonFrame.memLocalSet.mp hs |>.1 w hw)
-
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 4000000 in
-private theorem oma133_C7OnlyMain_side_neighbor (h4 : FourCycleFree G) {v s : V} (e : G.Adj v s)
-    (hv : 2 ≤ localIndependence G v) :
-    ∃ w, G.Adj v w ∧ w ≠ s ∧ ¬G.Adj w s := by
-  classical
-  obtain ⟨A,hA,hM⟩ := Graffiti133Pentagon.PentagonFrame.maxLocalSet (G:=G) v
-  obtain ⟨x,hx,y,hy,hxy⟩ := Finset.one_lt_card.mp (show 1 < A.card by omega)
-  have N (u) (hu : u ∈ A) := (Graffiti133Pentagon.PentagonFrame.memLocalSet.mp hA).1 u hu
-  have no : ¬G.Adj x y := (Graffiti133Pentagon.PentagonFrame.memLocalSet.mp hA).2 x hx y hy
-  by_cases ex : x = s
-  · subst x
-    exact ⟨y,N y hy,hxy.symm,fun h => no h.symm⟩
-  by_cases ey : y = s
-  · subst y
-    exact ⟨x,N x hx,hxy,no⟩
-  by_cases ex' : G.Adj x s
-  · refine ⟨y,N y hy,ey,?_⟩
-    intro ey'
-    exact e.ne (h4 x y v s hxy (N x hx).symm (N y hy).symm ex' ey')
-  · exact ⟨x,N x hx,ex,ex'⟩
-
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 4000000 in
 private theorem extension {n : ℕ} (hn : 0 < n) {p : Fin n → V} {x y : V}
     {U : V → Prop} (hp : InducedPath G p) (head : p ⟨0,hn⟩=x)
     (tail : ∀ i : Fin n, 0 < i.val → U (p i))
@@ -4963,178 +1873,6 @@ private theorem extension {n : ℕ} (hn : 0 < n) {p : Fin n → V} {x y : V}
   · exact Or.inr (tail _ hj)
   · exact Or.inl ((congrArg p (Fin.ext (by change j.val = 0; omega) : j=⟨0,hn⟩)).trans head)
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 4000000 in
-private theorem far_step (H : Hole G 7) (h4 : FourCycleFree G)
-    (h7 : ¬∃ p : Fin 7 → V, InducedPath G p)
-    (h6 : ¬Nonempty (Hole G 6)) (hl : ∀ v, 2 ≤ localIndependence G v)
-    {x a b : V} {i : Fin 7} (hx : IsProfile H x i)
-    (ha : OnlyFar H a) (hb : OnlyFar H b) (exa : G.Adj x a) (eab : G.Adj a b) :
-    G.Adj x b := by
-  classical
-  by_contra noxb
-  obtain ⟨c,ebc,can,eca⟩ := oma133_C7OnlyMain_side_neighbor h4 eab.symm (hl b)
-  have xbn : x≠b := by
-    intro e
-    exact hb.2 i (e ▸ (hx.2 i).mpr (Or.inl rfl))
-  have cOut (j) : c ≠ H.c j := fun e => hb.2 j (e ▸ ebc)
-  have cneX : c≠x := fun e => noxb (e ▸ ebc.symm)
-  have hc : OnlyFar H c := by
-    refine ⟨cOut,?_⟩
-    intro j e
-    obtain ⟨k,hk⟩ := classify H h4 h7 h6 cOut ⟨j,e⟩
-    exact cneX (single_front H h4 h7 h6 hk hx)
-  have noxc : ¬G.Adj x c := by
-    intro e
-    exact can (h4 x b c a xbn e ebc exa eab.symm)
-  obtain ⟨p,hp,h0,ht⟩ := rooted4 H hx
-  obtain ⟨q,hq,q0,qt⟩ := extension (by decide) (U := fun z => ∃ j, z=H.c j) hp h0 ht
-    exa.symm (by rintro v ⟨j,rfl⟩; exact ⟨ha.1 j,ha.2 j⟩)
-  obtain ⟨r,hr,r0,rt⟩ := extension (by decide) (U := fun z => z=x ∨ ∃ j, z=H.c j) hq q0 qt eab.symm (by
-    intro v hv
-    rcases hv with rfl | ⟨j,rfl⟩
-    · exact ⟨xbn.symm,fun e => noxb e.symm⟩
-    · exact ⟨hb.1 j,hb.2 j⟩)
-  obtain ⟨s,hs,_,_⟩ := extension (by decide) (U := fun z => z=a ∨ z=x ∨ ∃ j, z=H.c j) hr r0 rt ebc.symm (by
-    intro v hv
-    rcases hv with rfl | rfl | ⟨j,rfl⟩
-    · exact ⟨can,eca⟩
-    · exact ⟨cneX,fun e => noxc e.symm⟩
-    · exact ⟨hc.1 j,hc.2 j⟩)
-  exact h7 ⟨s,hs⟩
-
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 4000000 in
-private theorem no_far (H : Hole G 7) (h4 : FourCycleFree G)
-    (h7 : ¬∃ p : Fin 7 → V, InducedPath G p)
-    (h6 : ¬Nonempty (Hole G 6)) (conn : G.Connected)
-    (hl : ∀ v, 2 ≤ localIndependence G v)
-    {x : V} {i : Fin 7} (hx : IsProfile H x i) (b : V) : ¬OnlyFar H b := by
-  classical
-  have walkProp {u v : V} (p : G.Walk u v) (h : OnlyFar H v → G.Adj x v) :
-      OnlyFar H u → G.Adj x u := by
-    induction p with
-    | nil => exact h
-    | @cons u z v e p ih =>
-      intro hu
-      by_cases hz : Outside H.c z
-      · by_cases hz' : OnlyFar H z
-        · exact far_step H h4 h7 h6 hl hx hz' hu (ih h hz') e.symm
-        · have contacts : ∃ j, G.Adj z (H.c j) := by
-            by_contra n
-            exact hz' ⟨hz,fun j ej => n ⟨j,ej⟩⟩
-          obtain ⟨k,hk⟩ := classify H h4 h7 h6 hz contacts
-          have eq := single_front H h4 h7 h6 hk hx
-          exact eq ▸ e.symm
-      · unfold Outside at hz
-        push Not at hz
-        obtain ⟨j,rfl⟩ := hz
-        exact (hu.2 j e).elim
-  have allX (v : V) (hv : OnlyFar H v) : G.Adj x v := by
-    obtain ⟨p⟩ := conn v x
-    exact walkProp p (fun hf => (hf.2 i ((hx.2 i).mpr (Or.inl rfl))).elim) hv
-  intro hf
-  obtain ⟨c,hbc,hcn,hn⟩ := oma133_C7OnlyMain_side_neighbor h4 (allX b hf).symm (hl b)
-  have cOut (j) : c ≠ H.c j := fun e => hf.2 j (e ▸ hbc)
-  apply hn
-  apply (allX c ⟨cOut,?_⟩).symm
-  intro j e
-  obtain ⟨k,hk⟩ := classify H h4 h7 h6 cOut ⟨j,e⟩
-  exact hcn (single_front H h4 h7 h6 hk hx)
-
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 4000000 in
-private theorem covered_null (H : Hole G 7) (conn : G.Connected)
-    (hn : ¬∃ x, Outside H.c x ∧ ∃ i, G.Adj x (H.c i)) (v : V) :
-    ∃ i, v=H.c i := by
-  classical
-  have walkProp {u v : V} (p : G.Walk u v) (h : ∃ i, v=H.c i) :
-      ∃ i, u=H.c i := by
-    induction p with
-    | nil => exact h
-    | @cons u z v e p ih =>
-      obtain ⟨i,hi⟩ := ih h
-      by_contra bad
-      push Not at bad
-      exact hn ⟨u,bad,i,hi ▸ e⟩
-  obtain ⟨p⟩ := conn v (H.c 0)
-  exact walkProp p ⟨0,rfl⟩
-
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 4000000 in
-private theorem cyclic_indices : ∀ i j : Fin 7, Cyclic i j → j=i+1 ∨ j=i+6 := by decide
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 4000000 in
-private theorem profile_avoids_next : ∀ i : Fin 7, ¬Profile i (i+1) := by decide
-
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 4000000 in
-theorem sum_lt_three_of_hole_seven_no_six
-    (H : Hole G 7) (h4 : FourCycleFree G)
-    (h7 : ¬∃ p : Fin 7 → V, InducedPath G p)
-    (h6 : ¬Nonempty (Hole G 6)) (conn : G.Connected)
-    (hl : ∀ v, 2 ≤ localIndependence G v) :
-    (∑ v : V, localIndependence G v) < 3 * Fintype.card V := by
-  classical
-  suffices (∀ v, localIndependence G v ≤ 3) ∧ ∃ v, localIndependence G v < 3 by
-    obtain ⟨le, v, lt⟩ := this
-    calc
-      _ < ∑ _ : V, (3:ℕ) := Finset.sum_lt_sum (fun w _ => le w) ⟨v,Finset.mem_univ v,lt⟩
-      _ = _ := by simp [Nat.mul_comm]
-  by_cases hn : ∃ x, Outside H.c x ∧ ∃ i, G.Adj x (H.c i)
-  · obtain ⟨x,hxo,has⟩ := hn
-    obtain ⟨k,hx⟩ := classify H h4 h7 h6 hxo has
-    have cover (v : V) : v=x ∨ ∃ i, v=H.c i := by
-      by_cases hw : Outside H.c v
-      · by_cases ha : ∃ i, G.Adj v (H.c i)
-        · obtain ⟨i,hi⟩ := classify H h4 h7 h6 hw ha
-          exact Or.inl (single_front H h4 h7 h6 hi hx)
-        · push Not at ha
-          exact (no_far H h4 h7 h6 conn hl hx v ⟨hw,ha⟩).elim
-      · unfold Outside at hw
-        push Not at hw
-        exact Or.inr hw
-    have cycleN (i j : Fin 7) (e : G.Adj (H.c i) (H.c j)) :
-        j=i+1 ∨ j=i+6 := cyclic_indices _ _ ((H.adj _ _).mp e)
-    constructor
-    · intro v
-      rcases cover v with rfl | ⟨i,rfl⟩
-      · refine (local_bound ({H.c k,H.c (k+3),H.c (k+4)} : Finset V) ?_).trans ?_
-        · intro w hw
-          rcases cover w with rfl | ⟨i,rfl⟩
-          · exact (G.loopless.irrefl _ hw).elim
-          · rcases (hx.2 _).mp hw with rfl | rfl | rfl <;> simp
-        · exact (Finset.card_insert_le _ _).trans
-            (Nat.succ_le_succ ((Finset.card_insert_le _ _).trans (by simp)))
-      · refine (local_bound ({x,H.c (i+1),H.c (i+6)} : Finset V) ?_).trans ?_
-        · intro w hw
-          rcases cover w with rfl | ⟨j,rfl⟩
-          · simp
-          · rcases cycleN _ _ hw with rfl | rfl <;> simp
-        · exact (Finset.card_insert_le _ _).trans
-            (Nat.succ_le_succ ((Finset.card_insert_le _ _).trans (by simp)))
-    · refine ⟨H.c (k+1), lt_of_le_of_lt ((local_bound
-          ({H.c (k+1+1),H.c (k+1+6)} : Finset V) ?_).trans ?_) (by decide : 2 < 3)⟩
-      · intro w hw
-        rcases cover w with rfl | ⟨j,rfl⟩
-        · exact (profile_avoids_next k ((hx.2 _).mp hw.symm)).elim
-        · rcases cycleN _ _ hw with rfl | rfl <;> simp
-      · exact (Finset.card_insert_le _ _).trans (by simp)
-  · have le (v : V) : localIndependence G v ≤ 2 := by
-      obtain ⟨i,rfl⟩ := covered_null H conn hn v
-      refine (local_bound ({H.c (i+1),H.c (i+6)} : Finset V) ?_).trans
-        ((Finset.card_insert_le _ _).trans (by simp))
-      intro w hw
-      obtain ⟨j,rfl⟩ := covered_null H conn hn w
-      rcases cyclic_indices _ _ ((H.adj _ _).mp hw) with rfl | rfl <;> simp
-    exact ⟨fun v => (le v).trans (by decide),H.c 0,(le (H.c 0)).trans_lt (by decide : 2 < 3)⟩
-
 end Graffiti133C7Only
 
 end OMA133_C7OnlyMain
@@ -5148,9 +1886,6 @@ open scoped BigOperators
 
 variable {V : Type*} [Fintype V] {G : SimpleGraph V} (F : Frame G)
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 3000000 in
 private theorem prepend_keep {k : ℕ} (hk : 0 < k) {p : Fin k → V} (hp : InducedPath G p)
     (x : V) (off : ∀ i, x ≠ p i) (h0 : G.Adj x (p ⟨0,hk⟩))
     (tail : ∀ i : Fin k, 0 < i.val → ¬G.Adj x (p i)) :
@@ -5159,9 +1894,6 @@ private theorem prepend_keep {k : ℕ} (hk : 0 < k) {p : Fin k → V} (hp : Indu
   obtain ⟨q,hq,h0,ht⟩ := prepend_induced_with_positions hk hp x off h0 tail
   exact ⟨q,hq,h0,fun i hi => ⟨_,ht i hi⟩⟩
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 3000000 in
 private theorem tail_union {k : ℕ} (hk : 0 < k) {p : Fin k → V} {x : V}
     (head : p ⟨0,hk⟩=x) (Q : V → Prop) (rest : ∀ i, 0 < i.val → Q (p i)) :
     ∀ i, p i=x ∨ Q (p i) := by
@@ -5171,17 +1903,11 @@ private theorem tail_union {k : ℕ} (hk : 0 < k) {p : Fin k → V} {x : V}
     exact Or.inl (eq.symm ▸ head)
   · exact Or.inr (rest i (Nat.pos_of_ne_zero h))
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 3000000 in
 private theorem far_not_opp {x y : V} {i : Fin 3} (hx : F.Opp x i) (hy : F.Far y) :
     y ≠ x := by
   intro eq
   exact hy.2 (frontInd i) (eq.symm ▸ (hx.2 _).mpr (Or.inl rfl))
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 3000000 in
 theorem far_P3_middle {x a b c : V} {i : Fin 3} (hx : F.Opp x i)
     (ha : F.Far a) (hb : F.Far b) (hc : F.Far c)
     (xa : G.Adj x a) (ab : G.Adj a b) (bc : G.Adj b c)
@@ -5249,9 +1975,6 @@ theorem far_P3_middle {x a b c : V} {i : Fin 3} (hx : F.Opp x i)
   obtain ⟨s,hs,_,_⟩ := prepend_keep (by decide) hr c offC (r0.symm ▸ bc.symm) cTail
   exact F.no7 ⟨s,hs⟩
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 3000000 in
 private theorem independent_pair (x : V) (h : 2 ≤ localIndependence G x) :
     ∃ y z, y ≠ z ∧ G.Adj x y ∧ G.Adj x z ∧ ¬G.Adj y z := by
   classical
@@ -5261,9 +1984,6 @@ private theorem independent_pair (x : V) (h : 2 ≤ localIndependence G x) :
   exact ⟨y,z,hD,hN _ hy,hN _ hz,hI _ hy _ hz⟩
 
 include F in
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 3000000 in
 private theorem oma133_HexFlattened133_side_neighbor {x y : V} (e : G.Adj x y) (h : 2 ≤ localIndependence G x) :
     ∃ z, G.Adj x z ∧ y ≠ z ∧ ¬G.Adj y z := by
   obtain ⟨a,b,ab,ha,hb,nab⟩ := independent_pair x h
@@ -5276,9 +1996,6 @@ private theorem oma133_HexFlattened133_side_neighbor {x y : V} (e : G.Adj x y) (
     exact ⟨b,hb,fun e => by' e.symm,hB⟩
   · exact ⟨a,ha,fun e => ay e.symm,ey⟩
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 3000000 in
 theorem far_neighbor_opp {x y : V} (hy : F.Far y) (ey : G.Adj x y)
     (hx : ¬ F.Far x) : ∃ i, F.Opp x i := by
   classical
@@ -5289,9 +2006,6 @@ theorem far_neighbor_opp {x y : V} (hy : F.Far y) (ey : G.Adj x y)
     exact hx ⟨out,fun i e => no ⟨i,e⟩⟩
   exact F.far_edge_opposite ⟨out,nh⟩ hy ey
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 3000000 in
 theorem far_has_opp (hc : G.Connected) (hmin : ∀ v, 2 ≤ localIndependence G v) :
     ∀ v, F.Far v → ∃ x i, F.Opp x i ∧ G.Adj x v := by
   classical
@@ -5317,29 +2031,17 @@ theorem far_has_opp (hc : G.Connected) (hmin : ∀ v, 2 ≤ localIndependence G 
     | cons e p ih => exact ih (step _ _ e ha)
   exact hwalk p (fun h => (h.1 0 rfl).elim)
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 3000000 in
 private lemma anti_ne : ∀ i : Fin 3, frontInd i ≠ frontInd i+3 := by decide
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 3000000 in
 theorem opp_unique {x y : V} {i : Fin 3} (hx : F.Opp x i) (hy : F.Opp y i) : x=y := by
   exact F.h4 (F.c (frontInd i)) (F.c (frontInd i+3)) x y
     (F.inj.ne (anti_ne i)) ((hx.2 _).mpr (Or.inl rfl)).symm ((hx.2 _).mpr (Or.inr rfl)).symm
     ((hy.2 _).mpr (Or.inl rfl)).symm ((hy.2 _).mpr (Or.inr rfl)).symm
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 3000000 in
 private lemma opp_adj_site : ∀ i j : Fin 3, i ≠ j →
     ∃ a b : Fin 6, (a=frontInd i ∨ a=frontInd i+3) ∧
       (b=frontInd j ∨ b=frontInd j+3) ∧ Cyclic a b := by decide
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 3000000 in
 theorem opp_independent {x y : V} {i j : Fin 3} (hx : F.Opp x i) (hy : F.Opp y j) :
     ¬ G.Adj x y := by
   by_cases he : i=j
@@ -5354,10 +2056,6 @@ end Graffiti133Hex
 namespace Graffiti133Hex
 open SimpleGraph Graffiti133 Graffiti133NoFive
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 20000 in
 def SmallRel {k : ℕ} (B : Fin k → Fin 6 → Bool) (E : Fin k → Fin k → Bool)
     (x y : Fin (6+k)) : Prop :=
   if hx : x.val < 6 then
@@ -5366,10 +2064,6 @@ def SmallRel {k : ℕ} (B : Fin k → Fin 6 → Bool) (E : Fin k → Fin k → B
   else if hy : y.val < 6 then B ⟨x.val-6,by omega⟩ ⟨y.val,hy⟩ = true
   else E ⟨x.val-6,by omega⟩ ⟨y.val-6,by omega⟩ = true
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 20000 in
 noncomputable instance {k : ℕ} (B : Fin k → Fin 6 → Bool) (E : Fin k → Fin k → Bool) :
     DecidableRel (SmallRel B E) := by
   intro i j
@@ -5380,18 +2074,10 @@ inductive SmallCert (n : ℕ)
 | four (i j a b : Fin n)
 | path (p : Fin 7 → Fin n)
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 20000 in
 def CertTrue {n : ℕ} (R : Fin n → Fin n → Prop) : SmallCert n → Prop
 | .four i j a b => i ≠ j ∧ a ≠ b ∧ R i a ∧ R j a ∧ R i b ∧ R j b
 | .path p => (∀ i j, p i = p j → i = j) ∧ ∀ i j, i < j → (R (p i) (p j) ↔ i.val+1=j.val)
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 20000 in
 noncomputable instance {n : ℕ} (R : Fin n → Fin n → Prop) [DecidableRel R] :
     DecidablePred (CertTrue R) := by
   intro e
@@ -5400,10 +2086,6 @@ noncomputable instance {n : ℕ} (R : Fin n → Fin n → Prop) [DecidableRel R]
 namespace Frame
 variable {V : Type*} [Fintype V] {G : SimpleGraph V} (F : Frame G)
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 20000 in
 theorem reject_small {k : ℕ} {B : Fin k → Fin 6 → Bool} {E : Fin k → Fin k → Bool}
     (e : Fin k → V) (inj : Function.Injective e) (off : ∀ i, Outside F.c (e i))
     (hB : ∀ u j, B u j=true ↔ G.Adj (e u) (F.c j))
@@ -5442,10 +2124,6 @@ theorem reject_small {k : ℕ} {B : Fin k → Fin 6 → Bool} {E : Fin k → Fin
     obtain ⟨hi,he⟩ := checked
     exact F.no7 ⟨g ∘ p,ginj.comp hi,fun i j ht => (lift _ _).trans (he i j ht)⟩
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 20000 in
 def contact (t : Fin 15) (i : Fin 6) : Prop :=
   if h : t.val < 6 then i = (⟨t.val,h⟩ : Fin 6)
   else if h' : t.val < 12 then i = (⟨t.val-6,by omega⟩ : Fin 6) ∨
@@ -5453,10 +2131,6 @@ def contact (t : Fin 15) (i : Fin 6) : Prop :=
   else i = (⟨t.val-12,by have := t.isLt; omega⟩ : Fin 6) ∨
     i = (⟨t.val-12,by have := t.isLt; omega⟩ : Fin 6)+3
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 20000 in
 noncomputable instance (t : Fin 15) : DecidablePred (contact t) := by
   intro i
   unfold contact
@@ -5464,16 +2138,8 @@ noncomputable instance (t : Fin 15) : DecidablePred (contact t) := by
   · infer_instance
   · split <;> infer_instance
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 20000 in
 noncomputable def contactsB (t : Fin 15) (i : Fin 6) : Bool := decide (contact t i)
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 20000 in
 theorem profile_exists {x : V} (h : F.Near x) :
     ∃ t, ∀ i, contactsB t i=true ↔ G.Adj x (F.c i) := by
   classical
@@ -5508,47 +2174,23 @@ open SimpleGraph Graffiti133 Graffiti133NoFive Finset
 open scoped BigOperators
 variable {V : Type*} [Fintype V] {G : SimpleGraph V} (F : Frame G)
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 3000000 in
-set_option maxRecDepth 20000 in
 private noncomputable def oppB (i : Fin 4) : Fin 6 → Bool :=
   if h : i.val<3 then contactsB ⟨12+i.val,by omega⟩ else fun _ => false
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 3000000 in
-set_option maxRecDepth 20000 in
 private def oppE (k : Fin 3) (i j : Fin 4) : Bool :=
   decide ((i=3 ∧ j.val<3 ∧ j.val≠k.val) ∨ (j=3 ∧ i.val<3 ∧ i.val≠k.val))
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 3000000 in
-set_option maxRecDepth 20000 in
 private def pathThree (k : Fin 3) : Fin 7 → Fin 10 := match k.val with
 | 0 => ![0,6,3,2,8,9,7]
 | 1 => ![1,7,4,3,6,9,8]
 | _ => ![2,8,5,0,6,9,7]
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 3000000 in
-set_option maxRecDepth 20000 in
 private lemma checkedThree : ∀ k : Fin 3, CertTrue (SmallRel oppB (oppE k)) (.path (pathThree k)) := by
   decide
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 3000000 in
-set_option maxRecDepth 20000 in
 private lemma oppB_spec : ∀ a : Fin 3, ∀ j : Fin 6,
     oppB (a.castLE (by decide)) j=true ↔ j=frontInd a ∨ j=frontInd a+3 := by decide
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 3000000 in
-set_option maxRecDepth 20000 in
 theorem far_forbid_two_of_three {x : V} (hx : F.Far x)
     (o : Fin 3 → V) (ho : ∀ i, F.Opp (o i) i)
     (k : Fin 3) (hA : ∀ i, G.Adj x (o i) ↔ i ≠ k) :
@@ -5608,45 +2250,21 @@ theorem far_forbid_two_of_three {x : V} (hx : F.Far x)
       simp [oppE,n,G.loopless.irrefl]
   exact F.reject_small e einj off hB hE (.path (pathThree k)) (checkedThree k)
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 3000000 in
-set_option maxRecDepth 20000 in
 noncomputable def oppSet : Finset V := by
   classical exact Finset.univ.filter (fun x => ∃ i, F.Opp x i)
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 3000000 in
-set_option maxRecDepth 20000 in
 theorem mem_oppSet (v : V) : v ∈ F.oppSet ↔ ∃ i, F.Opp v i := by
   classical simp [oppSet]
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 3000000 in
-set_option maxRecDepth 20000 in
 noncomputable def oppNeighbors (v : V) : Finset V := by
   classical exact F.oppSet.filter (G.Adj v)
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 3000000 in
-set_option maxRecDepth 20000 in
 theorem mem_oppNeighbors (v x : V) : x ∈ F.oppNeighbors v ↔ x ∈ F.oppSet ∧ G.Adj v x := by
   classical simp [oppNeighbors]
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 3000000 in
-set_option maxRecDepth 20000 in
 private noncomputable def oppIndex (v : V) : Fin 3 := by
   classical exact if h : ∃ i, F.Opp v i then Classical.choose h else 0
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 3000000 in
-set_option maxRecDepth 20000 in
 private theorem oppIndex_valid {v : V} (hv : v ∈ F.oppSet) : F.Opp v (F.oppIndex v) := by
   classical
   have h := (F.mem_oppSet v).mp hv
@@ -5654,28 +2272,16 @@ private theorem oppIndex_valid {v : V} (hv : v ∈ F.oppSet) : F.Opp v (F.oppInd
   rw [dif_pos h]
   exact Classical.choose_spec h
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 3000000 in
-set_option maxRecDepth 20000 in
 private theorem oppIndex_inj : Set.InjOn F.oppIndex (↑F.oppSet : Set V) := by
   intro x hx y hy he
   exact F.opp_unique (F.oppIndex_valid hx) (he.symm ▸ F.oppIndex_valid hy)
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 3000000 in
-set_option maxRecDepth 20000 in
 theorem card_oppSet : F.oppSet.card ≤ 3 := by
   classical
   have h := Finset.card_le_card_of_injOn F.oppIndex
     (t:=(Finset.univ : Finset (Fin 3))) (fun _ _ => Finset.mem_univ _) F.oppIndex_inj
   simpa using h
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 3000000 in
-set_option maxRecDepth 20000 in
 private theorem all_opp_present (hC : F.oppSet.card=3) :
     ∃ o : Fin 3 → V, (∀ i, F.Opp (o i) i) ∧ ∀ x, x∈F.oppSet → ∃ i, o i=x := by
   classical
@@ -5693,10 +2299,6 @@ private theorem all_opp_present (hC : F.oppSet.card=3) :
   obtain ⟨j,hj⟩ := (F.mem_oppSet x).mp hx
   exact ⟨j,F.opp_unique (ho j) hj⟩
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 3000000 in
-set_option maxRecDepth 20000 in
 theorem far_one_or_all (hc : G.Connected) (hmin : ∀ v, 2 ≤ localIndependence G v)
     {v : V} (hv : F.Far v) :
     (F.oppNeighbors v).card=1 ∨ F.oppNeighbors v=F.oppSet := by
@@ -5756,10 +2358,6 @@ open SimpleGraph Graffiti133 Graffiti133NoFive Finset
 open scoped BigOperators
 variable {V : Type*} [Fintype V] {G : SimpleGraph V} (F : Frame G)
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 20000 in
 theorem far_seat_bound (hc : G.Connected) (hm : ∀ r, 2 ≤ localIndependence G r)
     {v : V} (hv : F.Far v) :
     localIndependence G v ≤ max 2 (F.oppNeighbors v).card := by
@@ -5818,24 +2416,12 @@ theorem far_seat_bound (hc : G.Connected) (hm : ∀ r, 2 ≤ localIndependence G
         exact F.h4 v (seat a) a b hsv.ne (hN _ ha) ha'.symm (hN _ hb) (e.symm ▸ hb'.symm)
     exact hcard ▸ (Finset.card_le_card_of_injOn seat (fun _ ha => (hs ha).1) hinj).trans (le_max_right _ _)
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 20000 in
 noncomputable def farSet : Finset V := by
   classical exact Finset.univ.filter F.Far
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 20000 in
 theorem mem_farSet (v : V) : v ∈ F.farSet ↔ F.Far v := by
   classical simp [farSet]
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 20000 in
 theorem far_global_budget (hc : G.Connected) (hm : ∀ r, 2 ≤ localIndependence G r) :
     (∑ r ∈ F.farSet, (localIndependence G r + (F.oppNeighbors r).card))
       ≤ 3 * F.farSet.card + 3 := by
@@ -5891,48 +2477,24 @@ open SimpleGraph Graffiti133 Graffiti133NoFive Finset
 open scoped BigOperators
 variable {V : Type*} [Fintype V] {G : SimpleGraph V} (F : Frame G)
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 20000 in
 theorem exists_cycle {x : V} (hx : ¬Outside F.c x) : ∃ i, x=F.c i := by
   by_contra! h
   exact hx h
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 20000 in
 private theorem find_near {y : V} (hy : Outside F.c y) (hn : ¬ F.Far y) : F.Near y := by
   refine ⟨hy,?_⟩
   by_contra! h
   exact hn ⟨hy,h⟩
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 20000 in
 private lemma double_seats : ∀ i j : Fin 6, ¬Cyclic i j → ¬Cyclic (i+1) j →
     j=i+3 ∨ j=i+4 := by decide
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 20000 in
 private lemma opp_seats : ∀ i : Fin 3, ∀ j : Fin 6,
     ¬Cyclic (frontInd i) j → ¬Cyclic (frontInd i+3) j →
     j=frontInd i ∨ j=frontInd i+3 := by decide
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 20000 in
 private lemma rooted_edge : ∀ i : Fin 6, Cyclic i (i+1) := by decide
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 20000 in
 theorem local_double_bound {x : V} {i : Fin 6} (hx : F.Double x i) :
     localIndependence G x ≤ 3 := by
   classical
@@ -5971,17 +2533,9 @@ theorem local_double_bound {x : V} {i : Fin 6} (hx : F.Double x i) :
     (Finset.card_insert_le _ _).trans (Nat.add_le_add_right ((Finset.card_insert_le _ _).trans (by simp)) 1)
   exact eq ▸ (Finset.card_le_card_of_injOn f (fun _ h => (hs h).1) inj).trans hT
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 20000 in
 noncomputable def farNeighbors (x : V) : Finset V := by
   classical exact F.farSet.filter (G.Adj x)
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 20000 in
 theorem local_opp_bound {x : V} {i : Fin 3} (hx : F.Opp x i) :
     localIndependence G x ≤ 2 + (F.farNeighbors x).card := by
   classical
@@ -6019,35 +2573,15 @@ theorem local_opp_bound {x : V} {i : Fin 3} (hx : F.Opp x i) :
   change localIndependence G x ≤ 2 + R.card
   omega
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 20000 in
 noncomputable def singleSite (i : Fin 6) : Finset V := by
   classical exact Finset.univ.filter (fun v => F.Single v i)
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 20000 in
 noncomputable def oppSite (i : Fin 6) : Finset V := by
   classical exact F.oppSet.filter (fun v => G.Adj v (F.c i))
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 20000 in
 private lemma oma133_HexFlattened133_cyc6_ne : ∀ i j : Fin 6, Cyclic i j → i ≠ j := by decide
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 20000 in
 private lemma oma133_HexFlattened133_cyc6_sites : ∀ i j : Fin 6, Cyclic i j ↔ j=i+1 ∨ j=i+5 := by decide
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 20000 in
 theorem local_cycle_bound (i : Fin 6) :
     localIndependence G (F.c i) ≤ 2 + (F.singleSite i).card + (F.oppSite i).card := by
   classical
@@ -6099,24 +2633,12 @@ open SimpleGraph Graffiti133 Graffiti133NoFive Finset
 open scoped BigOperators
 variable {V : Type*} [Fintype V] {G : SimpleGraph V} (F : Frame G)
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 20000 in
 noncomputable def singleSet : Finset V := by
   classical exact Finset.univ.filter (fun x => ∃ i, F.Single x i)
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 20000 in
 noncomputable def cycleSet : Finset V := by
   classical exact Finset.univ.image F.c
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 20000 in
 private theorem single_site_sum : (∑ i, (F.singleSite i).card) = F.singleSet.card := by
   classical
   have ht : ((Finset.univ : Finset (Fin 6)).biUnion F.singleSite) = F.singleSet := by
@@ -6131,10 +2653,6 @@ private theorem single_site_sum : (∑ i, (F.singleSite i).card) = F.singleSet.c
     exact ne ((sb.2 a).mp ((sa.2 a).mpr rfl))
   rw [← Finset.card_biUnion hd, ht]
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 20000 in
 private theorem opp_site_sum : (∑ i, (F.oppSite i).card) = 2 * F.oppSet.card := by
   classical
   simp only [oppSite,Finset.card_filter]
@@ -6149,10 +2667,6 @@ private theorem opp_site_sum : (∑ i, (F.oppSite i).card) = 2 * F.oppSet.card :
         = ∑ _x ∈ F.oppSet, 2 := Finset.sum_congr rfl step
     _ = 2 * F.oppSet.card := by simp [Nat.mul_comm]
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 20000 in
 private theorem inc_symm :
     (∑ x ∈ F.oppSet, (F.farNeighbors x).card) =
       ∑ r ∈ F.farSet, (F.oppNeighbors r).card := by
@@ -6161,10 +2675,6 @@ private theorem inc_symm :
   rw [Finset.sum_comm]
   simp only [G.adj_comm]
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 20000 in
 theorem low_hex_budget (hc : G.Connected) (hm : ∀ r, 2 ≤ localIndependence G r)
     (low : ∀ x i, F.Single x i → localIndependence G x ≤ 2) :
     (∑ x, localIndependence G x) ≤ 3 * Fintype.card V := by
@@ -6285,10 +2795,6 @@ end Graffiti133Hex
 
 namespace Graffiti133Hex
 open Frame
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
 private def anchorTable (a b : Fin 15) : Option (SmallCert 9) :=
   match a.val, b.val with
   | 1, 1 => some (.four 0 7 1 6)
@@ -6409,10 +2915,6 @@ private def anchorTable (a b : Fin 15) : Option (SmallCert 9) :=
   | 14, 13 => some (.four 0 7 5 6)
   | 14, 14 => some (.four 0 7 5 6)
   | _, _ => none
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
 private def extraTable (a : Fin 15) (b : Fin 8) : Option (SmallCert 10) :=
   match a.val, b.val with
   | 0, 0 => some (.path ![4,3,2,7,6,0,9])
@@ -6532,50 +3034,26 @@ private def extraTable (a : Fin 15) (b : Fin 8) : Option (SmallCert 10) :=
   | 14, 6 => some (.four 2 8 3 9)
   | 14, 7 => some (.four 0 9 5 6)
   | _, _ => none
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
 def CertCheck {n : ℕ} (R : Fin n → Fin n → Prop) : Option (SmallCert n) → Prop
 | none => False
 | some c => CertTrue R c
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
 noncomputable instance {n : ℕ} (R : Fin n → Fin n → Prop) [DecidableRel R] (c : Option (SmallCert n)) :
     Decidable (CertCheck R c) := by
   cases c <;> unfold CertCheck <;> infer_instance
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
 theorem certCheck_elim {n : ℕ} {R : Fin n → Fin n → Prop} {C : Option (SmallCert n)}
     (h : CertCheck R C) : ∃ c, CertTrue R c := by
   cases C with
   | none => exact h.elim
   | some c => exact ⟨c,h⟩
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
 noncomputable def anchorB (a b : Fin 15) : Fin 3 → Fin 6 → Bool :=
   fun i => contactsB (![0,a,b] i)
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
 def anchorE (i j : Fin 3) : Bool := decide
   ((i = 0 ∧ j ≠ 0) ∨ (j = 0 ∧ i ≠ 0))
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
 theorem anchor_cert (a b : Fin 15) :
     contactsB a 0 = false → contactsB b 0 = false →
     ((a = 2 ∧ b = 3) ∨ (a = 3 ∧ b = 2) ∨ (a = 3 ∧ b = 4) ∨ (a = 4 ∧ b = 3)) ∨
@@ -6583,55 +3061,27 @@ theorem anchor_cert (a b : Fin 15) :
   revert a b
   decide
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
 noncomputable def extraB (a : Fin 15) : Fin 4 → Fin 6 → Bool :=
   fun i => contactsB (![0,2,3,a] i)
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
 def extraE (mask : Fin 8) (i j : Fin 4) : Bool :=
   if i.val < 3 then
     if j.val < 3 then decide ((i = 0 ∧ j ≠ 0) ∨ (j = 0 ∧ i ≠ 0))
     else mask.val.testBit i.val
   else if j.val < 3 then mask.val.testBit j.val else false
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
 theorem extra_cert (a : Fin 15) (b : Fin 8) :
     ((a = 1 ∧ b = 4) ∨ (a = 4 ∧ b = 3) ∨ (a = 12 ∧ b = 0) ∨ (a = 14 ∧ b = 2)) ∨
       CertCheck (SmallRel (extraB a) (extraE b)) (extraTable a b) := by
   revert a b
   decide
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
 def optionProfiles (i : Fin 4) : Fin 15 := ![1,4,12,14] i
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
 def optionMasks (i : Fin 4) : Fin 8 := ![4,3,0,2] i
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
 noncomputable def doubleExtraB (a b : Fin 4) : Fin 5 → Fin 6 → Bool :=
   fun i => contactsB (![0,2,3,optionProfiles a,optionProfiles b] i)
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
 def doubleExtraE (a b : Fin 4) (edge : Bool) (i j : Fin 5) : Bool :=
   if i.val < 3 then
     if j.val < 3 then decide ((i = 0 ∧ j ≠ 0) ∨ (j = 0 ∧ i ≠ 0))
@@ -6639,10 +3089,6 @@ def doubleExtraE (a b : Fin 4) (edge : Bool) (i j : Fin 5) : Bool :=
   else if j.val < 3 then (optionMasks (if i.val = 3 then a else b)).val.testBit j.val
   else if i=j then false else edge
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
 private def doubleTable (a b : Fin 4) (e : Bool) : Option (SmallCert 11) :=
   match a.val, b.val, e with
   | 0, 1, false => some (.path ![0,1,9,8,3,4,10])
@@ -6658,10 +3104,6 @@ private def doubleTable (a b : Fin 4) (e : Bool) : Option (SmallCert 11) :=
   | 2, 3, true => some (.four 0 10 5 9)
   | _, _, _ => none
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
 theorem double_extra_cert (a b : Fin 4) (e : Bool) : a < b →
     (a = 0 ∧ b = 2 ∧ e = false) ∨
     CertCheck (SmallRel (doubleExtraB a b) (doubleExtraE a b e)) (doubleTable a b e) := by
@@ -6675,33 +3117,17 @@ open SimpleGraph Graffiti133 Graffiti133NoFive Finset
 open scoped BigOperators
 variable {V : Type*} [Fintype V] {G : SimpleGraph V} (F : Frame G)
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 24000 in
 private def relabelIndex (a : Fin 6) (rev : Bool) (j : Fin 6) :=
   if rev then a-j else a+j
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 24000 in
 private lemma relabelIndex_inj (a : Fin 6) (rev : Bool) : Function.Injective (relabelIndex a rev) := by
   intro i j
   have h : ∀ a rev (i j : Fin 6), relabelIndex a rev i = relabelIndex a rev j → i=j := by decide
   exact h a rev i j
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 24000 in
 private lemma relabelIndex_adj : ∀ a rev (i j : Fin 6),
     Cyclic (relabelIndex a rev i) (relabelIndex a rev j) ↔ Cyclic i j := by decide
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 24000 in
 def relabel (a : Fin 6) (rev : Bool) : Frame G where
   c := F.c ∘ relabelIndex a rev
   inj := F.inj.comp (relabelIndex_inj a rev)
@@ -6709,17 +3135,9 @@ def relabel (a : Fin 6) (rev : Bool) : Frame G where
   h4 := F.h4
   no7 := F.no7
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 24000 in
 private lemma stay_out {x : V} (hx : Outside F.c x) (a : Fin 6) (rev : Bool) :
     Outside (F.relabel a rev).c x := fun _ => hx _
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 24000 in
 private lemma change_single {x : V} {i : Fin 6} (hx : F.Single x (relabelIndex a rev i)) :
     (F.relabel a rev).Single x i := by
   refine ⟨F.stay_out hx.1 a rev,fun j => ?_⟩
@@ -6727,19 +3145,11 @@ private lemma change_single {x : V} {i : Fin 6} (hx : F.Single x (relabelIndex a
   rw [hx.2]
   exact ⟨fun e => relabelIndex_inj a rev e,congrArg _⟩
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 24000 in
 private lemma profile_one (a : Fin 6) :
     ∀ j : Fin 6, contactsB ⟨a.val,by omega⟩ j=true ↔ j=a := by
   intro j
   simp [contactsB,contact,a.isLt]
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 24000 in
 private lemma anchor_patterns {x y z : V} (hx : F.Single x 0)
     (hy : F.Near y) (hz : F.Near z)
     (exy : G.Adj x y) (exz : G.Adj x z) (eyz : ¬G.Adj y z) (nyz : y ≠ z)
@@ -6783,10 +3193,6 @@ private lemma anchor_patterns {x y z : V} (hx : F.Single x 0)
         simp [anchorE,e,G.loopless.irrefl,exy,exy.symm,exz,exz.symm,eyz,show ¬G.Adj z y from fun h => eyz h.symm]
     exact (F.reject_small e ei off hB hE cert hcert).elim
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 24000 in
 private theorem high_neighbors {x : V} (high : 3 ≤ localIndependence G x)
     {i : Fin 6} (hx : F.Single x i) :
     ∃ y z, y ≠ z ∧ G.Adj x y ∧ G.Adj x z ∧ ¬G.Adj y z ∧
@@ -6831,10 +3237,6 @@ private theorem high_neighbors {x : V} (high : 3 ≤ localIndependence G x)
   exact ⟨y,z,yz,eY,eZ,hI _ (Finset.mem_sdiff.mp hy).1 _ (Finset.mem_sdiff.mp hz).1,
     near y hy,near z hz,(nch y hy).2,(nch z hz).2⟩
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 24000 in
 structure Anchor (F : Frame G) where
   x : V
   y : V
@@ -6847,10 +3249,6 @@ structure Anchor (F : Frame G) where
   yz : ¬G.Adj y z
   nd : y ≠ z
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 24000 in
 theorem high_has_anchor {x : V} {i : Fin 6} (hx : F.Single x i)
     (hhigh : 3 ≤ localIndependence G x) : ∃ H : Frame G, Nonempty (Anchor H) := by
   let H := F.relabel i false
@@ -6876,35 +3274,19 @@ variable {V : Type*} [Fintype V] {G : SimpleGraph V} {F : Frame G}
 namespace Anchor
 variable (A : Anchor F)
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 24000 in
 def station (i : Fin 3) : V := ![A.x,A.y,A.z] i
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 24000 in
 lemma station_inj : Function.Injective A.station := by
   intro i j h
   fin_cases i <;> fin_cases j <;>
     simp [station,A.xy.ne,Ne.symm A.xy.ne,A.xz.ne,Ne.symm A.xz.ne,A.nd,Ne.symm A.nd] at h ⊢
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 24000 in
 lemma station_out (i : Fin 3) : Outside F.c (A.station i) := by
   fin_cases i
   · exact A.sx.1
   · exact A.sy.1
   · exact A.sz.1
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 24000 in
 lemma station_profile (i : Fin 3) (j : Fin 6) :
     anchorB 2 3 i j=true ↔ G.Adj (A.station i) (F.c j) := by
   fin_cases i
@@ -6915,42 +3297,22 @@ lemma station_profile (i : Fin 3) (j : Fin 6) :
   · exact (by
       simp [station,anchorB,contactsB,contact,A.sz.2,show (3:Fin 15).val<6 by decide])
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 24000 in
 lemma station_edges (i j : Fin 3) :
     anchorE i j=true ↔ G.Adj (A.station i) (A.station j) := by
   fin_cases i <;> fin_cases j <;>
     simp [station,anchorE,G.loopless.irrefl,A.xy,A.xy.symm,A.xz,A.xz.symm,A.yz,
       show ¬G.Adj A.z A.y from fun h => A.yz h.symm]
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 24000 in
 def Extra (v : V) (i : Fin 4) : Prop :=
   (∀ j, contactsB (optionProfiles i) j=true ↔ G.Adj v (F.c j)) ∧
   (∀ j : Fin 3, (optionMasks i).val.testBit j.val=true ↔ G.Adj v (A.station j))
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 24000 in
 private def mask3 (c : Fin 3 → Bool) : Fin 8 :=
   ⟨(if c 0 then 1 else 0)+(if c 1 then 2 else 0)+(if c 2 then 4 else 0),by split <;> split <;> split <;> decide⟩
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 24000 in
 private lemma mask3_spec : ∀ (c : Fin 3 → Bool) (i : Fin 3),
     (mask3 c).val.testBit i.val = c i := by decide
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 24000 in
 theorem extra_classify {v : V} (hv : F.Near v) (nv : ∀ i, v ≠ A.station i) :
     ∃ i, A.Extra v i := by
   classical
@@ -7000,10 +3362,6 @@ theorem extra_classify {v : V} (hv : F.Near v) (nv : ∀ i, v ≠ A.station i) :
             show ¬G.Adj A.z A.y from fun h => A.yz h.symm])
     exact (F.reject_small e ei hO hB hE cert hcert).elim
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 24000 in
 theorem extra_unique {v w : V} (i : Fin 4) (hv : A.Extra v i) (hw : A.Extra w i) : v=w := by
   have hs : ∀ i : Fin 4,
       (∃ j k : Fin 6, j≠k ∧ contactsB (optionProfiles i) j=true ∧ contactsB (optionProfiles i) k=true) ∨
@@ -7028,10 +3386,6 @@ variable {V : Type*} [Fintype V] {G : SimpleGraph V} {F : Frame G}
 namespace Anchor
 variable (A : Anchor F)
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 24000 in
 theorem extra_pair {v w : V} {a b : Fin 4}
     (ha : A.Extra v a) (hb : A.Extra w b) (hab : a < b)
     (hv : Outside F.c v) (hw : Outside F.c w)
@@ -7092,32 +3446,16 @@ theorem extra_pair {v w : V} {a b : Fin 4}
             show ¬G.Adj A.z A.y from fun h => A.yz h.symm])
     exact (F.reject_small e hI hO hB hE cert hcert).elim
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 24000 in
 private noncomputable def farModelB (i : Fin 5) : Fin 6 → Bool :=
   if i=4 then fun _ => false else contactsB (![0,2,3,14,0] i)
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 24000 in
 private def farModelE (i j : Fin 5) : Bool := decide
   ((i=0 ∧ (j=1 ∨ j=2)) ∨ (j=0 ∧ (i=1 ∨ i=2)) ∨
    (i=1 ∧ j=3) ∨ (i=3 ∧ j=1) ∨ (i=3 ∧ j=4) ∨ (i=4 ∧ j=3))
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 24000 in
 private lemma far_model_cert :
     CertTrue (SmallRel farModelB farModelE) (.path ![0,6,8,3,2,9,10]) := by decide
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 24000 in
 theorem no_far_extra_three {v r : V} (hv : A.Extra v 3) (ho : Outside F.c v)
     (nv : ∀ i, v ≠ A.station i) (hr : F.Far r) (ev : G.Adj v r) : False := by
   classical
@@ -7192,10 +3530,6 @@ variable {V : Type*} [Fintype V] {G : SimpleGraph V} {F : Frame G}
 namespace Anchor
 variable (A : Anchor F)
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 24000 in
 theorem opp_not_station {x : V} {i : Fin 3} (hi : F.Opp x i) :
     ∀ s, x ≠ A.station s := by
   have ns {j : Fin 6} (h : F.Single x j) : False := by
@@ -7211,10 +3545,6 @@ theorem opp_not_station {x : V} {i : Fin 3} (hi : F.Opp x i) :
   · change x=A.z at eq
     exact ns (eq.symm ▸ A.sz)
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 24000 in
 theorem any_far_opp_is_two {o r : V} {j : Fin 3} (ho : F.Opp o j)
     (hr : F.Far r) (e : G.Adj o r) : A.Extra o 2 := by
   have nv := A.opp_not_station ho
@@ -7227,10 +3557,6 @@ theorem any_far_opp_is_two {o r : V} {j : Fin 3} (ho : F.Opp o j)
   · exact (A.no_far_extra_three hk ho.1 nv hr e).elim
 
 include A in
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 24000 in
 theorem high_no_far (hc : G.Connected) (hm : ∀ r, 2 ≤ localIndependence G r) :
     ∀ r, ¬F.Far r := by
   classical
@@ -7266,31 +3592,11 @@ open Frame
 open Graffiti133NoFive Finset
 open scoped BigOperators
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 6000000 in
-set_option maxRecDepth 30000 in
 abbrev HighSlot := Fin 6 ⊕ (Fin 3 ⊕ Fin 4)
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 6000000 in
-set_option maxRecDepth 30000 in
 def cSlot (i : Fin 6) : HighSlot := .inl i
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 6000000 in
-set_option maxRecDepth 30000 in
 def sSlot (i : Fin 3) : HighSlot := .inr (.inl i)
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 6000000 in
-set_option maxRecDepth 30000 in
 def eSlot (i : Fin 4) : HighSlot := .inr (.inr i)
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 6000000 in
-set_option maxRecDepth 30000 in
 def SlotAdj : HighSlot → HighSlot → Prop
 | .inl i, .inl j => Cyclic i j
 | .inl j, .inr (.inl i) => anchorB 2 3 i j = true
@@ -7302,10 +3608,6 @@ def SlotAdj : HighSlot → HighSlot → Prop
 | .inr (.inl j), .inr (.inr i) => (optionMasks i).val.testBit j.val = true
 | .inr (.inr _), .inr (.inr _) => False
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 6000000 in
-set_option maxRecDepth 30000 in
 noncomputable instance : DecidableRel SlotAdj := by
   intro i j
   cases i with
@@ -7316,47 +3618,23 @@ noncomputable instance : DecidableRel SlotAdj := by
     cases i <;> cases j
     all_goals first | (unfold SlotAdj; infer_instance) | (rename_i q; cases q <;> unfold SlotAdj <;> infer_instance)
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 6000000 in
-set_option maxRecDepth 30000 in
 def SlotActive (b : Fin 4 → Bool) : HighSlot → Bool
 | .inl _ | .inr (.inl _) => true
 | .inr (.inr i) => b i
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 6000000 in
-set_option maxRecDepth 30000 in
 def activeSlots (b : Fin 4 → Bool) : Finset HighSlot :=
   Finset.univ.filter (fun i => SlotActive b i=true)
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 6000000 in
-set_option maxRecDepth 30000 in
 noncomputable def slotDegree (S : Finset HighSlot) (i : HighSlot) : ℕ :=
   (S.filter (SlotAdj i)).card
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 6000000 in
-set_option maxRecDepth 30000 in
 def Legal (b : Fin 4 → Bool) : Prop :=
   ∀ i j : Fin 4, i<j → b i = true → b j = true → i=0 ∧ j=2
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 6000000 in
-set_option maxRecDepth 30000 in
 instance (b : Fin 4 → Bool) : Decidable (Legal b) := by
   unfold Legal
   infer_instance
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 6000000 in
-set_option maxRecDepth 30000 in
 theorem model_budget (b : Fin 4 → Bool) (hb : Legal b) :
     (∑ i∈activeSlots b, slotDegree (activeSlots b) i) ≤ 3*(activeSlots b).card := by
   revert b
@@ -7373,19 +3651,11 @@ variable {V : Type*} [Fintype V] {G : SimpleGraph V} {F : Frame G}
 namespace Anchor
 variable (A : Anchor F)
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 30000 in
 private def Label (v : V) : HighSlot → Prop
 | .inl i => v=F.c i
 | .inr (.inl i) => v=A.station i
 | .inr (.inr i) => Outside F.c v ∧ (∀ j, v ≠ A.station j) ∧ A.Extra v i
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 30000 in
 private theorem label_exists (noFar : ∀ v, ¬F.Far v) (v : V) : ∃ i, A.Label v i := by
   classical
   by_cases out : Outside F.c v
@@ -7403,10 +3673,6 @@ private theorem label_exists (noFar : ∀ v, ¬F.Far v) (v : V) : ∃ i, A.Label
   · obtain ⟨i,hi⟩ := F.exists_cycle out
     exact ⟨cSlot i,hi⟩
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 30000 in
 private theorem oma133_HexFlattened133_label_inj {v w : V} {i : HighSlot} (h : A.Label v i) (hw : A.Label w i) : v=w := by
   rcases i with i | i
   · exact h.trans hw.symm
@@ -7414,10 +3680,6 @@ private theorem oma133_HexFlattened133_label_inj {v w : V} {i : HighSlot} (h : A
     · exact h.trans hw.symm
     · exact A.extra_unique i h.2.2 hw.2.2
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 30000 in
 private theorem label_functional {v : V} {i j : HighSlot}
     (h : A.Label v i) (hj : A.Label v j) : i=j := by
   have cp : ∀ a b : Fin 4,
@@ -7449,10 +3711,6 @@ private theorem label_functional {v : V} {i j : HighSlot}
         | inr b =>
           exact congrArg eSlot (cp a b (fun l => (h.2.2.1 l).trans (hj.2.2.1 l).symm))
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 30000 in
 private theorem label_adjacency {v w : V} {i j : HighSlot}
     (hi : A.Label v i) (hj : A.Label w j) : G.Adj v w ↔ SlotAdj i j := by
   rcases i with a | a
@@ -7498,10 +3756,6 @@ private theorem label_adjacency {v w : V} {i j : HighSlot}
           · exact (A.extra_pair hj.2.2 hi.2.2 gt hj.1 hi.1 hj.2.1 hi.2.1).2.2 h.symm
 
 include A in
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 30000 in
 theorem high_hex_budget (hc : G.Connected) (hm : ∀ r, 2 ≤ localIndependence G r) :
     (∑ x, localIndependence G x) ≤ 3 * Fintype.card V := by
   classical
@@ -7560,10 +3814,6 @@ theorem high_hex_budget (hc : G.Connected) (hm : ∀ r, 2 ≤ localIndependence 
 
 end Anchor
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 30000 in
 theorem hex_budget (F : Frame G) (hc : G.Connected) (hm : ∀ r, 2 ≤ localIndependence G r) :
     (∑ x, localIndependence G x) ≤ 3 * Fintype.card V := by
   by_cases low : ∀ x i, F.Single x i → localIndependence G x ≤ 2
@@ -7583,142 +3833,12 @@ universe u
 
 variable {V : Type u} [Fintype V]
 
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 30000 in
-private def HasP7 (G : SimpleGraph V) : Prop :=
-  ∃ f : Fin 7 → V, InducedPath G f
-
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 30000 in
-private theorem connected_peel_P7_strict (G : SimpleGraph V) (hc : G.Connected)
-    (h4 : FourCycleFree G)
-    (hD : 3*Fintype.card V < (∑ v, localIndependence G v))
-    (core : ∀ (W : Type u) [Fintype W] (J : SimpleGraph W), J.Connected →
-      FourCycleFree J → (∀ v, 2 ≤ localIndependence J v) →
-      3*Fintype.card W < (∑ v, localIndependence J v) →
-      HasP7 J) :
-    HasP7 G := by
-  classical
-  let Claim (n : ℕ) := ∀ (W : Type u) [Fintype W] (J : SimpleGraph W),
-    Fintype.card W=n → J.Connected → FourCycleFree J →
-    3*Fintype.card W < (∑ v, localIndependence J v) →
-    HasP7 J
-  have aux (n : ℕ) : Claim n := by
-    induction n using Nat.strong_induction_on with
-    | h n ih =>
-      intro W _ G hn hC h4 dens
-      letI := hC.nonempty
-      by_cases hmin : ∀ v, 2 ≤ localIndependence G v
-      · exact core W G hC h4 hmin dens
-      push Not at hmin
-      obtain ⟨v,hv⟩ := hmin
-      let S : Set W := {w | w ≠ v}
-      let H := G.induce S
-      have hpos : 0 < Fintype.card W := Fintype.card_pos
-      have hS : Fintype.card S + 1 = Fintype.card W := by
-        have hs : Fintype.card S = Fintype.card W - 1 := by
-          change Fintype.card {x : W // ¬ x = v} = _
-          rw [Fintype.card_subtype_compl]
-          rw [show Fintype.card {x : W // x = v} = 1 from Fintype.card_unique]
-        omega
-      have h4' : FourCycleFree H := by
-        intro a b x y hab hax hbx hay hby
-        apply Subtype.ext
-        exact h4 _ _ _ _ (fun h => hab (Subtype.ext h)) hax hbx hay hby
-      have non : Nonempty S := by
-        have pos : 0 < (∑ v, localIndependence G v) := by omega
-        obtain ⟨a,b,ab⟩ : ∃ a b, G.Adj a b := by
-          apply Classical.byContradiction
-          intro no
-          have eq : ∀ x, localIndependence G x = 0 := by
-            intro x
-            obtain ⟨A,hA,hc⟩ := Graffiti133Pentagon.PentagonFrame.maxLocalSet (G:=G) x
-            rw [← hc,Finset.card_eq_zero]
-            apply Finset.not_nonempty_iff_eq_empty.mp
-            rintro ⟨a,ha⟩
-            exact no ⟨x,a,(Graffiti133Pentagon.PentagonFrame.memLocalSet.mp hA).1 a ha⟩
-          simp [eq] at pos
-        by_cases ha : a=v
-        · exact ⟨⟨b,(ha ▸ ab.ne).symm⟩⟩
-        · exact ⟨⟨a,ha⟩⟩
-      have hConn : H.Connected := connected_delete_low_local G hC v (by omega) non
-      have loss := local_sum_delete_bound G h4 v
-      have dH : 3*Fintype.card S < (∑ w, localIndependence H w) := by
-        rw [← hS,Nat.mul_add,Nat.mul_one] at dens
-        change (∑ w, localIndependence G w) ≤ (∑ w : S, localIndependence H w) +
-          2*localIndependence G v at loss
-        omega
-      have witness := ih _ (by omega : Fintype.card S < n) S H rfl hConn h4' dH
-      obtain ⟨f,hf⟩ := witness
-      exact ⟨fun i => (f i).val,Subtype.val_injective.comp hf.1,hf.2⟩
-  exact aux (Fintype.card V) V G rfl hc h4 hD
-
-open Graffiti133Hex in
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 30000 in
-theorem strict_mean_three_using_holes (G : SimpleGraph V) (hc : G.Connected)
-    (h4 : FourCycleFree G) (hmean : 3 < averageLocal G)
-    (six : ∀ (W : Type u) [Fintype W] (J : SimpleGraph W) (_F : Graffiti133Hex.Frame J),
-      J.Connected → (∀ r, 2 ≤ localIndependence J r) →
-      (∑ r, localIndependence J r) ≤ 3*Fintype.card W)
-    (seven : ∀ (W : Type u) [Fintype W] (J : SimpleGraph W), J.Connected →
-      FourCycleFree J → (∀ r, 2 ≤ localIndependence J r) →
-      ¬HasP7 J → ¬Nonempty (Hole J 6) → Hole J 7 →
-      (∑ r, localIndependence J r) ≤ 3*Fintype.card W) :
-    ∃ f : Fin 7 → V, InducedPath G f := by
-  classical
-  letI := hc.nonempty
-  have dens : 3*Fintype.card V < (∑ r, localIndependence G r) := by
-    unfold averageLocal at hmean
-    have hpos : (0 : ℚ) < Fintype.card V := by exact_mod_cast Fintype.card_pos (α:=V)
-    have h := (lt_div_iff₀ hpos).mp hmean
-    rw [← Nat.cast_sum] at h
-    exact_mod_cast h
-  apply connected_peel_P7_strict G hc h4 dens
-  intro W _ J hJ h4 hm hsum
-  letI := hJ.nonempty
-  have av : 3 ≤ averageLocal J := by
-    unfold averageLocal
-    have hpos : (0 : ℚ) < Fintype.card W := by exact_mod_cast Fintype.card_pos (α:=W)
-    apply (le_div_iff₀ hpos).mpr
-    rw [← Nat.cast_sum]
-    exact_mod_cast hsum.le
-  by_cases p : HasP7 J
-  · exact p
-  by_cases hh : Nonempty (Hole J 6)
-  · obtain ⟨H⟩ := hh
-    exact ((not_lt_of_ge (six W J ⟨H,h4,p⟩ hJ hm)) hsum).elim
-  rcases local_mean_three_path_or_hole J hJ h4 av with xx | xx | xx
-  · exact xx
-  · exact (hh xx).elim
-  · obtain ⟨H⟩ := xx
-    exact ((not_lt_of_ge (seven W J hJ h4 hm p hh H)) hsum).elim
-
 end Graffiti133FarPentagon
 
 namespace Graffiti133Revisit
 open Graffiti133 Graffiti133FarPentagon SimpleGraph Finset
 universe u
 variable {V : Type u} [Fintype V]
-
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 800000 in
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 30000 in
-theorem P7_of_strict_mean_three (G : SimpleGraph V) (hc : G.Connected)
-    (h4 : FourCycleFree G) (ha : 3 < averageLocal G) :
-    ∃ f : Fin 7 → V, InducedPath G f := by
-  apply strict_mean_three_using_holes G hc h4 ha
-  · intro W _ J F c m
-    exact Graffiti133Hex.Frame.hex_budget F c m
-  · intro W _ J c h4 m no7 no6 H
-    exact (Graffiti133C7Only.sum_lt_three_of_hole_seven_no_six H h4 no7 no6 c m).le
 
 end Graffiti133Revisit
 
@@ -7804,21 +3924,6 @@ theorem meanReal_eq (G : SimpleGraph V) : meanReal G=(Graffiti133.averageLocal G
   rw [Rat.cast_div, hs, Rat.cast_natCast]
   simp only [neighborhood_indepNum_eq, Rat.cast_natCast]
 
-theorem radius_three_path_six_bound (G : SimpleGraph V) (hc : G.Connected)
-    (h4 : ¬ ∃ a b c d : V, a≠b ∧ a≠c ∧ a≠d ∧ b≠c ∧ b≠d ∧ c≠d ∧
-      G.Adj a b ∧ G.Adj b c ∧ G.Adj c d ∧ G.Adj d a)
-    (path : ℕ) (pathUpper : ∀ p : List V, inducedList G p→p.length≤path) (hp : path=6) :
-    meanReal G≤3 := by
-  by_contra hh
-  have ha : 3 < Graffiti133.averageLocal G := by
-    have hreal : (3:ℝ) < (Graffiti133.averageLocal G : ℝ) := by
-      rw [← meanReal_eq]
-      exact lt_of_not_ge hh
-    exact_mod_cast hreal
-  obtain ⟨f,hf⟩ := Graffiti133Revisit.P7_of_strict_mean_three G hc ((Graffiti133.fourCycleFree_iff G).mpr h4) ha
-  have hl := pathUpper (List.ofFn f) (inducedList_ofFn G f hf)
-  simp [hp] at hl
-
 end OMA133Port
 
 namespace Graffiti133Revisit
@@ -7837,15 +3942,12 @@ namespace Graffiti133Camby
 open SimpleGraph Graffiti133 Graffiti133RevisitSix Finset
 variable {V : Type*} [Fintype V] [DecidableEq V] {G : SimpleGraph V}
 
-set_option maxHeartbeats 4000000 in
 def CD (G : SimpleGraph V) (S : Finset V) : Prop :=
   (G.induce (S : Set V)).Connected ∧ ∀ x, x ∈ S ∨ ∃ y ∈ S, G.Adj x y
 
-set_option maxHeartbeats 4000000 in
 def MinimalSize (G : SimpleGraph V) (S : Finset V) : Prop :=
   CD G S ∧ ∀ T, CD G T → S.card ≤ T.card
 
-set_option maxHeartbeats 4000000 in
 theorem exists_minimalSize (hc : G.Connected) : ∃ S : Finset V, MinimalSize G S := by
   classical
   have hU : CD G (Finset.univ : Finset V) := by
@@ -7863,18 +3965,13 @@ theorem exists_minimalSize (hc : G.Connected) : ∃ S : Finset V, MinimalSize G 
   obtain ⟨S,hS,lower⟩ := Finset.exists_min_image Q Finset.card ⟨_,(mem _).mpr hU⟩
   exact ⟨S,(mem _).mp hS,fun T h => lower T ((mem _).mpr h)⟩
 
-set_option maxHeartbeats 4000000 in
 def Inside (S : Finset V) {n : ℕ} (f : Fin n → V) : Prop := ∀ i, f i ∈ S
-set_option maxHeartbeats 4000000 in
 def NoPath (G : SimpleGraph V) (n : ℕ) : Prop := ¬∃ f : Fin n → V, InducedPath G f
-set_option maxHeartbeats 4000000 in
 def NoPathIn (G : SimpleGraph V) (S : Finset V) (n : ℕ) : Prop :=
   ¬∃ f : Fin n → V, InducedPath G f ∧ Inside S f
-set_option maxHeartbeats 4000000 in
 def PrivateAt (G : SimpleGraph V) (S : Finset V) (x y : V) : Prop :=
   y ∉ S ∧ G.Adj y x ∧ ∀ z ∈ S, z≠x → ¬G.Adj y z
 
-set_option maxHeartbeats 4000000 in
 theorem private_of_noncut {S : Finset V} (hS : MinimalSize G S)
     {x y : V} (hx : x∈S) (hy : y∈S.erase x) (e : G.Adj x y)
     (conn : (G.induce (↑(S.erase x) : Set V)).Connected) : ∃ z, PrivateAt G S x z := by
@@ -7895,7 +3992,6 @@ theorem private_of_noncut {S : Finset V} (hS : MinimalSize G S)
       exact hn w (Finset.mem_erase.mpr ⟨no,hw⟩) edge
     exact ⟨z,off,ex ▸ edge,fun w hw hne => hn w (Finset.mem_erase.mpr ⟨hne,hw⟩)⟩
 
-set_option maxHeartbeats 4000000 in
 theorem cut_tip_witness {n : ℕ} (hn : 2 ≤ n) {f : Fin n → V}
     (hf : InducedPath G f) {S : Finset V} (hin : Inside S f)
     (conn : (G.induce (S : Set V)).Connected)
@@ -7979,7 +4075,6 @@ namespace Graffiti133Camby
 open SimpleGraph Graffiti133 Graffiti133RevisitSix Graffiti133NoFive Finset
 variable {V : Type*} [Fintype V] [DecidableEq V] {G : SimpleGraph V}
 
-set_option maxHeartbeats 3500000 in
 theorem reverse_path {n : ℕ} {f : Fin n → V} (hf : InducedPath G f) :
     InducedPath G (f ∘ Fin.rev) := by
   refine ⟨hf.1.comp Fin.rev_involutive.injective,?_⟩
@@ -7997,7 +4092,6 @@ theorem reverse_path {n : ℕ} {f : Fin n → V} (hf : InducedPath G f) :
   have hj := j.isLt
   omega
 
-set_option maxHeartbeats 3500000 in
 theorem no_shorter_inside {n : ℕ} (hn : 2 ≤ n) {S : Finset V}
     (hS : MinimalSize G S) (hNo : NoPath G (n+1)) :
     NoPathIn G S n := by
@@ -8018,7 +4112,6 @@ theorem no_shorter_inside {n : ℕ} (hn : 2 ≤ n) {S : Finset V}
     obtain ⟨p,hp,_,_⟩ := prepend_induced_with_positions (by omega) hf z off ez nz
     exact hNo ⟨p,hp⟩
 
-set_option maxHeartbeats 3500000 in
 theorem noncut_first {n : ℕ} (hn : 2 ≤ n) {S : Finset V} {f : Fin n → V}
     (hS : CD G S) (hf : InducedPath G f) (hin : Inside S f)
     (no : NoPathIn G S (n+1)) :
@@ -8036,7 +4129,6 @@ theorem noncut_first {n : ℕ} (hn : 2 ≤ n) {S : Finset V} {f : Fin n → V}
   · rw [htail i (Nat.pos_of_ne_zero h)]
     exact hin _
 
-set_option maxHeartbeats 3500000 in
 theorem noncut_last {n : ℕ} (hn : 2 ≤ n) {S : Finset V} {f : Fin n → V}
     (hS : CD G S) (hf : InducedPath G f) (hin : Inside S f)
     (no : NoPathIn G S (n+1)) :
@@ -8044,7 +4136,6 @@ theorem noncut_last {n : ℕ} (hn : 2 ≤ n) {S : Finset V} {f : Fin n → V}
   have h := noncut_first hn hS (reverse_path hf) (fun i => hin (Fin.rev i)) no
   exact h
 
-set_option maxHeartbeats 3500000 in
 theorem private_first {n : ℕ} (hn : 2 ≤ n) {S : Finset V} {f : Fin n → V}
     (hS : MinimalSize G S) (hf : InducedPath G f) (hin : Inside S f)
     (no : NoPathIn G S (n+1)) : ∃ y, PrivateAt G S (f ⟨0,by omega⟩) y := by
@@ -8054,13 +4145,11 @@ theorem private_first {n : ℕ} (hn : 2 ≤ n) {S : Finset V} {f : Fin n → V}
   exact private_of_noncut hS (hin i₀) (Finset.mem_erase.mpr ⟨ne,hin i₁⟩)
     ((hf.2 _ _ (by change 0 < 1; decide)).mpr rfl) (noncut_first hn hS.1 hf hin no)
 
-set_option maxHeartbeats 3500000 in
 theorem private_last {n : ℕ} (hn : 2 ≤ n) {S : Finset V} {f : Fin n → V}
     (hS : MinimalSize G S) (hf : InducedPath G f) (hin : Inside S f)
     (no : NoPathIn G S (n+1)) : ∃ y, PrivateAt G S (f ⟨n-1,by omega⟩) y := by
   exact private_first hn hS (reverse_path hf) (fun i => hin (Fin.rev i)) no
 
-set_option maxHeartbeats 3500000 in
 theorem append_induced {n : ℕ} (hn : 0 < n) {f : Fin n → V} (hf : InducedPath G f)
     (z : V) (off : ∀ i,z≠f i) (adj : G.Adj z (f ⟨n-1,by omega⟩))
     (none : ∀ i : Fin n, i.val+1 < n → ¬G.Adj z (f i)) :
@@ -8089,7 +4178,6 @@ theorem append_induced {n : ℕ} (hn : 0 < n) {f : Fin n → V} (hf : InducedPat
     · intro h
       simpa only [Fin.lastCases_castSucc, Fin.val_castSucc] using hf.2 i j h
 
-set_option maxHeartbeats 3500000 in
 theorem connected_insert_of_edge {S : Finset V} (h : (G.induce (S:Set V)).Connected)
     {a b : V} (ha : a∈S) (e : G.Adj b a) :
     (G.induce (↑(insert b S):Set V)).Connected := by
@@ -8116,7 +4204,6 @@ namespace Graffiti133Camby
 open SimpleGraph Graffiti133 Graffiti133RevisitSix Graffiti133NoFive Finset
 variable {V : Type*} [Fintype V] [DecidableEq V] {G : SimpleGraph V}
 
-set_option maxHeartbeats 3500000 in
 private theorem tip_data {n : ℕ} (hn : 2≤n) {S : Finset V} {f : Fin n → V}
     (hf : InducedPath G f) (hin : Inside S f) {y z : V}
     (hy : PrivateAt G S (f ⟨0,by omega⟩) y) (hz : PrivateAt G S (f ⟨n-1,by omega⟩) z) :
@@ -8158,7 +4245,6 @@ private theorem tip_data {n : ℕ} (hn : 2≤n) {S : Finset V} {f : Fin n → V}
     rw [ht j (by change 0 < i.val+1; omega)]
     exact congrArg f (Fin.ext (by change i.val+1-1=i.val; omega))
 
-set_option maxHeartbeats 3500000 in
 theorem either_adjacent_private_or_more_path {n : ℕ} (hn : 2≤n) {S : Finset V} {f : Fin n → V}
     (hf : InducedPath G f) (hin : Inside S f) {y z : V}
     (hy : PrivateAt G S (f ⟨0,by omega⟩) y) (hz : PrivateAt G S (f ⟨n-1,by omega⟩) z)
@@ -8174,7 +4260,6 @@ theorem either_adjacent_private_or_more_path {n : ℕ} (hn : 2≤n) {S : Finset 
     exact ne
   · exact nt i (Nat.pos_of_ne_zero h) (by omega)
 
-set_option maxHeartbeats 3500000 in
 theorem cycle_of_private_tips {n : ℕ} (hn : 2≤n) {S : Finset V} {f : Fin n → V}
     (hf : InducedPath G f) (hin : Inside S f) {y z : V}
     (hy : PrivateAt G S (f ⟨0,by omega⟩) y) (hz : PrivateAt G S (f ⟨n-1,by omega⟩) z)
@@ -8242,7 +4327,6 @@ theorem cycle_of_private_tips {n : ℕ} (hn : 2≤n) {S : Finset V} {f : Fin n �
   obtain ⟨j,h⟩ := contain i
   exact ⟨j.castSucc,(cP j).trans h⟩
 
-set_option maxHeartbeats 3500000 in
 theorem swap_tip {n : ℕ} (hn : 2≤n) {S : Finset V} (hm : MinimalSize G S)
     {f : Fin n → V} (hf : InducedPath G f) (hin : Inside S f) {y : V}
     (hy : PrivateAt G S (f ⟨0,by omega⟩) y) (no : NoPath G (n+2)) :
@@ -8286,15 +4370,12 @@ namespace Graffiti133Camby
 open SimpleGraph Graffiti133 Graffiti133NoFive Graffiti133RevisitSix Finset
 variable {V : Type*} [Fintype V] [DecidableEq V] {G : SimpleGraph V}
 
-set_option maxHeartbeats 4000000 in
 private def Window (S K : Finset V) {n : ℕ} (f : Fin n → V) : Prop :=
   (∀ x, x∈S ↔ x∈K ∨ ∃ i, f i=x) ∧ ∀ i, f i∉K
 
-set_option maxHeartbeats 4000000 in
 private def Gap (G : SimpleGraph V) (K : Finset V) {n : ℕ} (f : Fin n → V) (k : ℕ) : Prop :=
   ∀ i : Fin n, i.val<k → ∀ x∈K, ¬ G.Adj (f i) x
 
-set_option maxHeartbeats 4000000 in
 private theorem slide {n k : ℕ} (hn : 2≤n) {S K : Finset V} {f : Fin n → V}
     (hm : MinimalSize G S) (hf : InducedPath G f) (hw : Window S K f)
     (hg : Gap G K f k) (no : NoPath G (n+2)) :
@@ -8374,7 +4455,6 @@ private theorem slide {n k : ℕ} (hn : 2≤n) {S K : Finset V} {f : Fin n → V
     · rw [qtail i (by omega)]
       exact hg _ (by simp; omega) x hx
 
-set_option maxHeartbeats 4000000 in
 private theorem run_slides {n : ℕ} (hn : 2≤n) {S K : Finset V} {f : Fin n → V}
     (hm : MinimalSize G S) (hf : InducedPath G f) (hw : Window S K f)
     (no : NoPath G (n+2)) (k : ℕ) (hk : k≤n) :
@@ -8386,7 +4466,6 @@ private theorem run_slides {n : ℕ} (hn : 2≤n) {S K : Finset V} {f : Fin n �
     obtain ⟨T,q,hT,hq,hW,hG⟩ := ih (by omega)
     exact slide hn hT hq hW hG no
 
-set_option maxHeartbeats 4000000 in
 private theorem all_gap {n : ℕ} (hn : 2≤n) {T K : Finset V} {q : Fin n → V}
     (hT : CD G T) (hw : Window T K q) (hg : Gap G K q n) : K=∅ := by
   let a : Fin n := ⟨0,by omega⟩
@@ -8410,7 +4489,6 @@ private theorem all_gap {n : ℕ} (hn : 2≤n) {T K : Finset V} {q : Fin n → V
   obtain ⟨i,eq⟩ := prop p ⟨a,rfl⟩
   exact hw.2 i (eq.symm ▸ hx)
 
-set_option maxHeartbeats 4000000 in
 theorem connected_domination_decomposition (G : SimpleGraph V) (hc : G.Connected)
     (n : ℕ) (hn : 2≤n) (no : NoPath G (n+2)) :
     (∃ S, CD G S ∧ NoPathIn G S n) ∨
@@ -8462,68 +4540,40 @@ section OMA133_P8HeawoodCertBase
 namespace Graffiti133P8Heawood
 open Graffiti133NoFive
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 20000 in
 def edgeRel {n : ℕ} (es : List (ℕ × ℕ)) (i j : Fin n) : Prop :=
   (i.val,j.val) ∈ es ∨ (j.val,i.val) ∈ es
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 20000 in
 instance {n : ℕ} (es : List (ℕ × ℕ)) : DecidableRel (edgeRel (n:=n) es) :=
   fun _ _ => inferInstanceAs (Decidable (_ ∨ _))
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 20000 in
 def edgeAnchor : List (ℕ × ℕ) :=
   [(0,1),(1,2),(2,3),(3,4),(4,5),(5,6),(0,7),(4,7),(0,8),(6,8)]
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 20000 in
 def edgeCore : List (ℕ × ℕ) :=
   edgeAnchor ++ [(1,9),(5,9),(2,10),(6,10),(7,11),(3,12),(8,12),(10,11)]
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 20000 in
 def edgeHeawood : List (ℕ × ℕ) := edgeCore ++ [(9,13),(11,13),(12,13)]
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 20000 in
 def Anchor : Fin 9 → Fin 9 → Prop := edgeRel edgeAnchor
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 20000 in
 instance : DecidableRel Anchor := inferInstanceAs (DecidableRel (edgeRel edgeAnchor))
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 20000 in
 def Core : Fin 13 → Fin 13 → Prop := edgeRel edgeCore
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 20000 in
 instance : DecidableRel Core := inferInstanceAs (DecidableRel (edgeRel edgeCore))
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 20000 in
 def Heawood : Fin 14 → Fin 14 → Prop := edgeRel edgeHeawood
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 20000 in
 instance : DecidableRel Heawood := inferInstanceAs (DecidableRel (edgeRel edgeHeawood))
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 20000 in
 def Profile (t : Fin 4) (i : Fin 9) : Bool :=
   decide (if t.val=0 then i.val=1 ∨ i.val=5 else
     if t.val=1 then i.val=2 ∨ i.val=6 else
     if t.val=2 then i.val=7 else i.val=3 ∨ i.val=8)
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 20000 in
 def ext {n : ℕ} (R : Fin n → Fin n → Prop) (b : Fin n → Bool)
     (i j : Fin (n+1)) : Prop :=
   if hi : i.val < n then
     if hj : j.val < n then R ⟨i.val,hi⟩ ⟨j.val,hj⟩ else b ⟨i.val,hi⟩=true
   else if hj : j.val < n then b ⟨j.val,hj⟩=true else False
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 20000 in
 instance {n : ℕ} (R : Fin n → Fin n → Prop) [DecidableRel R] (b : Fin n → Bool) :
     DecidableRel (ext R b) := by
   intro i j
@@ -8545,8 +4595,6 @@ instance {n : ℕ} (R : Fin n → Fin n → Prop) [DecidableRel R] (b : Fin n �
 @[simp] theorem ext_last {n : ℕ} (R : Fin n → Fin n → Prop) (b : Fin n → Bool) :
     ¬ext R b (Fin.last n) (Fin.last n) := by simp [ext]
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 20000 in
 def pairMask (j : Fin 4) (e : Bool) : Fin 10 → Bool := fun k =>
   if h : k.val < 9 then Profile j ⟨k.val,h⟩ else e
 
@@ -8555,17 +4603,11 @@ def pairMask (j : Fin 4) (e : Bool) : Fin 10 → Bool := fun k =>
 
 @[simp] theorem pairMask_new (j : Fin 4) (e : Bool) : pairMask j e (Fin.last 9) = e := rfl
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 20000 in
 def AnchorPair (i j : Fin 4) (e : Bool) : Fin 11 → Fin 11 → Prop :=
   ext (ext Anchor (Profile i)) (pairMask j e)
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 20000 in
 instance (i j : Fin 4) (e : Bool) : DecidableRel (AnchorPair i j e) :=
   inferInstanceAs (DecidableRel (ext (ext Anchor (Profile i)) (pairMask j e)))
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 20000 in
 def AllowedPair (i j : Fin 4) (e : Bool) : Prop :=
   let a := min i.val j.val
   let b := max i.val j.val
@@ -8573,62 +4615,37 @@ def AllowedPair (i j : Fin 4) (e : Bool) : Prop :=
   (a=1 ∧ b=2 ∧ e=true) ∨
   (a=1 ∧ b=3 ∧ e=false) ∨
   (a=2 ∧ (b=2 ∨ b=3 ∧ e=false))
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 20000 in
 instance (i j : Fin 4) (e : Bool) : Decidable (AllowedPair i j e) :=
   inferInstanceAs (Decidable (_ ∨ _))
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 20000 in
-def CoreMask (b : Fin 4 → Bool) (i : Fin 13) : Bool :=
-  if h : 9 ≤ i.val then b ⟨i.val-9,by have := i.isLt; omega⟩ else false
-
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 20000 in
-def FarProfile (i : Fin 4) : Bool := decide (i.val ≠ 1)
-
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 20000 in
 def InjectiveFin {n m : ℕ} (p : Fin n → Fin m) : Prop :=
   ∀ i j, p i = p j → i=j
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 20000 in
 instance {n m : ℕ} (p : Fin n → Fin m) : Decidable (InjectiveFin p) :=
   inferInstanceAs (Decidable (∀ i j, p i=p j → i=j))
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 20000 in
 structure Good {n : ℕ} (R : Fin n → Fin n → Prop) : Prop where
   h4 : ∀ i j a b, i≠j → a≠b → R i a → R j a → R i b → R j b → False
   h5 : ∀ p : Fin 5 → Fin n, InjectiveFin p → (∀ i, R (p i) (p (i+1))) → False
   h8 : ∀ p : Fin 8 → Fin n, InjectiveFin p →
     (∀ i j, i < j → (R (p i) (p j) ↔ i.val+1=j.val)) → False
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 20000 in
 inductive Cert (n : ℕ)
 | pass
 | four (i j a b : Fin n)
 | five (p : Fin 5 → Fin n)
 | eight (p : Fin 8 → Fin n)
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 20000 in
 def Cert.Valid {n : ℕ} (R : Fin n → Fin n → Prop) (s : Prop) : Cert n → Prop
 | .pass => s
 | .four i j a b => i≠j ∧ a≠b ∧ R i a ∧ R j a ∧ R i b ∧ R j b
 | .five p => InjectiveFin p ∧ ∀ i, R (p i) (p (i+1))
 | .eight p => InjectiveFin p ∧ ∀ i j, i < j → (R (p i) (p j) ↔ i.val+1=j.val)
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 20000 in
 instance {n : ℕ} (R : Fin n → Fin n → Prop) [DecidableRel R] (s : Prop) [Decidable s] :
     DecidablePred (Cert.Valid R s) := by
   intro c
   cases c <;> unfold Cert.Valid <;> infer_instance
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 20000 in
 theorem Cert.sound {n : ℕ} {R : Fin n → Fin n → Prop} {s : Prop}
     (c : Cert n) (ok : c.Valid R s) (h : Good R) : s := by
   cases c with
@@ -8639,41 +4656,6 @@ theorem Cert.sound {n : ℕ} {R : Fin n → Fin n → Prop} {s : Prop}
   | five p => exact (h.h5 p ok.1 ok.2).elim
   | eight p => exact (h.h8 p ok.1 ok.2).elim
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 20000 in
-def Short {n : ℕ} (R : Fin n → Fin n → Prop) (i j : Fin n) : Prop :=
-  (∃ k, R i k ∧ R k j) ∨
-  ∃ k l, k≠l ∧ k≠j ∧ l≠i ∧ R i k ∧ R k l ∧ R l j
-
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 20000 in
-theorem no_short {n : ℕ} {R : Fin n → Fin n → Prop} {b : Fin n → Bool}
-    (hg : Good (ext R b)) (symm : ∀ i j, R i j → R j i) (hs : ∀ i j, R i j → i≠j)
-    {i j : Fin n} (hij : i≠j) (hi : b i=true) (hj : b j=true) :
-    ¬ Short R i j := by
-  intro e
-  rcases e with ⟨k,e1,e2⟩ | ⟨k,l,kl,kj,li,e1,e2,e3⟩
-  · exact hg.h4 i.castSucc j.castSucc k.castSucc (Fin.last n)
-      (fun h => hij (Fin.castSucc_injective _ h)) (Fin.ne_of_lt (Fin.castSucc_lt_last k))
-      ((ext_old ..).mpr e1) ((ext_old ..).mpr (symm _ _ e2)) ((ext_from_old ..).mpr hi) ((ext_from_old ..).mpr hj)
-  · let p : Fin 5 → Fin (n+1) := ![i.castSucc,k.castSucc,l.castSucc,j.castSucc,Fin.last n]
-    have N (a : Fin n) : a.castSucc ≠ Fin.last n := Fin.ne_of_lt (Fin.castSucc_lt_last a)
-    have hn (a b : Fin n) (h : a≠b) : a.castSucc ≠ b.castSucc :=
-      fun w => h (Fin.castSucc_injective _ w)
-    have D : List.Nodup [i.castSucc,k.castSucc,l.castSucc,j.castSucc,Fin.last n] := by
-      simp [N,hn _ _ (hs _ _ e1),hn _ _ li.symm,hn _ _ hij,hn _ _ kl,hn _ _ kj,hn _ _ (hs _ _ e3)]
-    have hI : InjectiveFin p := by
-      have hinj : Function.Injective p := List.nodup_ofFn.mp (by simpa [p,List.ofFn_succ] using D)
-      exact fun _ _ h => hinj h
-    apply hg.h5 p hI
-    intro a
-    fin_cases a
-    · exact (ext_old ..).mpr e1
-    · exact (ext_old ..).mpr e2
-    · exact (ext_old ..).mpr e3
-    · exact (ext_from_old ..).mpr hj
-    · exact (ext_to_old ..).mpr hi
-
 end Graffiti133P8Heawood
 end OMA133_P8HeawoodCertBase
 
@@ -8682,7 +4664,6 @@ namespace Graffiti133Eighth
 open SimpleGraph Graffiti133 Graffiti133P8Heawood Finset
 variable {V : Type*} [Fintype V] {G : SimpleGraph V} {n : ℕ}
 
-set_option maxHeartbeats 3000000 in
 structure Model (G : SimpleGraph V) (R : Fin n → Fin n → Prop) where
   f : Fin n → V
   inj : Function.Injective f
@@ -8691,41 +4672,14 @@ structure Model (G : SimpleGraph V) (R : Fin n → Fin n → Prop) where
 namespace Model
 variable {R : Fin n → Fin n → Prop} (M : Model G R)
 
-set_option maxHeartbeats 3000000 in
 def Fresh (v : V) := ∀ i, v ≠ M.f i
 
-set_option maxHeartbeats 3000000 in
 noncomputable def contacts (v : V) (i : Fin n) : Bool :=
   @decide (G.Adj v (M.f i)) (Classical.propDecidable _)
 
 @[simp] theorem contacts_true (v : V) (i : Fin n) :
     M.contacts v i = true ↔ G.Adj v (M.f i) := by simp [contacts]
 
-set_option maxHeartbeats 3000000 in
-theorem contacts_false (v : V) (i : Fin n) :
-    M.contacts v i = false ↔ ¬ G.Adj v (M.f i) := by
-  exact Bool.eq_false_iff.trans (not_congr (M.contacts_true v i))
-
-include M in
-set_option maxHeartbeats 3000000 in
-theorem good (h4 : FourCycleFree G) (h5 : NoSimpleFive133 G)
-    (h8 : ¬∃ p : Fin 8 → V, InducedPath G p) : Good R where
-  h4 := fun i j a b hij hab ha ha' hb hb' => hab (M.inj
-    (h4 _ _ _ _ (M.inj.ne hij) ((M.adj _ _).mp ha) ((M.adj _ _).mp ha')
-      ((M.adj _ _).mp hb) ((M.adj _ _).mp hb')))
-  h5 := by
-    intro p hp ed
-    have inj : Function.Injective (M.f ∘ p) := M.inj.comp (fun {_ _} => hp _ _)
-    have hn : [M.f (p 0), M.f (p 1), M.f (p 2), M.f (p 3), M.f (p 4)].Nodup := by
-      simpa [List.ofFn_succ] using List.nodup_ofFn.mpr inj
-    exact h5 _ _ _ _ _ hn ((M.adj ..).mp (ed 0)) ((M.adj ..).mp (ed 1))
-      ((M.adj ..).mp (ed 2)) ((M.adj ..).mp (ed 3)) ((M.adj ..).mp (ed 4))
-  h8 := by
-    intro p hp edges
-    exact h8 ⟨M.f ∘ p, M.inj.comp (fun {_ _} => hp _ _),fun i j h =>
-      (M.adj _ _).symm.trans (edges _ _ h)⟩
-
-set_option maxHeartbeats 3000000 in
 def extend (v : V) (hn : M.Fresh v) {B : Fin n → Bool}
     (hB : ∀ i, B i = true ↔ G.Adj v (M.f i)) : Model G (ext R B) where
   f := Fin.lastCases v M.f
@@ -8755,62 +4709,7 @@ def extend (v : V) (hn : M.Fresh v) {B : Fin n → Bool}
     (hB : ∀ i, B i = true ↔ G.Adj v (M.f i)) :
     (M.extend v hn hB).f (Fin.last n) = v := by simp [extend]
 
-set_option maxHeartbeats 3000000 in
-def changeRel {S : Fin n → Fin n → Prop} (h : ∀ i j, S i j ↔ R i j) : Model G S :=
-  ⟨M.f,M.inj,fun i j => (h i j).trans (M.adj i j)⟩
-
-set_option maxHeartbeats 3000000 in
-theorem exists_fresh_neighbor (i a b : Fin n)
-    (cap : ∀ j, R i j → j = a ∨ j = b) (hm : 3 ≤ localIndependence G (M.f i)) :
-    ∃ v, M.Fresh v ∧ G.Adj v (M.f i) := by
-  classical
-  apply Classical.byContradiction
-  intro bad
-  obtain ⟨A,hA,hC⟩ := Graffiti133Pentagon.PentagonFrame.maxLocalSet (G:=G) (M.f i)
-  have sub : A ⊆ {M.f a,M.f b} := by
-    intro v hv
-    have e := (Graffiti133Pentagon.PentagonFrame.memLocalSet.mp hA).1 v hv
-    have ex : ∃ j, v = M.f j := by
-      by_contra h
-      exact bad ⟨v,fun j eq => h ⟨j,eq⟩,e.symm⟩
-    obtain ⟨j,rfl⟩ := ex
-    have := cap j ((M.adj ..).mpr e)
-    rcases this with rfl | rfl <;> simp
-  have hc := (Finset.card_le_card sub).trans
-    (show ({M.f a,M.f b} : Finset V).card ≤ 2 from (Finset.card_insert_le _ _).trans (by simp))
-  omega
-
-set_option maxHeartbeats 3000000 in
-theorem covers_if_closed (hc : G.Connected) (root : Fin n)
-    (closed : ∀ v, M.Fresh v → ∀ i, ¬G.Adj v (M.f i)) : Function.Surjective M.f := by
-  classical
-  have step {a b : V} (e : G.Adj a b) (ha : ∃ i, M.f i = a) : ∃ i, M.f i = b := by
-    apply Classical.byContradiction
-    intro no
-    obtain ⟨i,rfl⟩ := ha
-    exact closed b (fun j h => no ⟨j,h.symm⟩) i e.symm
-  have aux {a b : V} (w : G.Walk a b) (ha : ∃ i, M.f i=a) : ∃ i, M.f i=b := by
-    induction w with
-    | nil => exact ha
-    | cons e w ih => exact ih (step e ha)
-  intro v
-  obtain ⟨w⟩ := hc (M.f root) v
-  exact aux w ⟨root,rfl⟩
 end Model
-
-set_option maxHeartbeats 3000000 in
-private theorem path_rel {f : Fin 7 → V} (hf : InducedPath G f) (i j : Fin 7) :
-    G.Adj (f i) (f j) ↔ i.val+1=j.val ∨ j.val+1=i.val := by
-  rcases lt_trichotomy i j with ht | he | ht
-  · rw [hf.2 i j ht]
-    change i.val < j.val at ht
-    exact ⟨Or.inl,fun h => h.resolve_right (by omega)⟩
-  · subst j
-    simp [G.loopless]
-  · rw [G.adj_comm,hf.2 j i ht]
-    change j.val < i.val at ht
-    exact ⟨Or.inr,fun h => h.resolve_left (by omega)⟩
-
 
 end Graffiti133Eighth
 end OMA133_P8ModelLift133
@@ -8821,8 +4720,6 @@ open SimpleGraph Graffiti133 Graffiti133Revisit Graffiti133NoFive Finset
 open scoped BigOperators
 variable {V : Type*} [Fintype V] {G : SimpleGraph V}
 
-set_option maxHeartbeats 4500000 in
-set_option maxRecDepth 20000 in
 structure Frame (G : SimpleGraph V) extends Hole G 6 where
   h4 : FourCycleFree G
   no8 : ¬∃ p : Fin 8 → V, InducedPath G p
@@ -8831,35 +4728,17 @@ structure Frame (G : SimpleGraph V) extends Hole G 6 where
 namespace Frame
 variable (F : Frame G)
 
-set_option maxHeartbeats 4500000 in
-set_option maxRecDepth 20000 in
 def Single (x : V) (i : Fin 6) : Prop :=
   Outside F.c x ∧ ∀ j, G.Adj x (F.c j) ↔ j=i
-set_option maxHeartbeats 4500000 in
-set_option maxRecDepth 20000 in
 def Double (x : V) (i : Fin 6) : Prop :=
   Outside F.c x ∧ ∀ j, G.Adj x (F.c j) ↔ j=i ∨ j=i+1
 
-set_option maxHeartbeats 4500000 in
-set_option maxRecDepth 20000 in
 def frontInd (i : Fin 3) : Fin 6 := i.castLE (by decide)
-set_option maxHeartbeats 4500000 in
-set_option maxRecDepth 20000 in
 def Opp (x : V) (i : Fin 3) : Prop :=
   Outside F.c x ∧ ∀ j, G.Adj x (F.c j) ↔ j=frontInd i ∨ j=frontInd i+3
 
-set_option maxHeartbeats 4500000 in
-set_option maxRecDepth 20000 in
 def Near (x : V) : Prop := Outside F.c x ∧ ∃ i, G.Adj x (F.c i)
-set_option maxHeartbeats 4500000 in
-set_option maxRecDepth 20000 in
 def Far (x : V) : Prop := Outside F.c x ∧ ∀ i, ¬G.Adj x (F.c i)
-
-set_option maxHeartbeats 4500000 in
-set_option maxRecDepth 20000 in
-lemma near_not_far {x : V} (hn : F.Near x) (hf : F.Far x) : False := by
-  obtain ⟨i,hi⟩ := hn.2
-  exact hf.2 i hi
 
 set_option maxHeartbeats 4500000 in
 set_option maxRecDepth 20000 in
@@ -8870,12 +4749,8 @@ private lemma allowed6 : ∀ b : Fin 6 → Bool,
     (∃ i, ∀ j, b j=true ↔ j=i) ∨ (∃ i, ∀ j, b j=true ↔ j=i ∨ j=i+1) ∨
       (∃ i : Fin 3, ∀ j, b j=true ↔ j=frontInd i ∨ j=frontInd i+3) := by decide
 
-set_option maxHeartbeats 4500000 in
-set_option maxRecDepth 20000 in
 private lemma step6 : ∀ i : Fin 6, Cyclic i (i+1) ∧ Cyclic (i+1) (i+2) ∧ i≠i+2 := by decide
 
-set_option maxHeartbeats 4500000 in
-set_option maxRecDepth 20000 in
 theorem classify {x : V} (hx : F.Near x) :
     (∃ i, F.Single x i) ∨ (∃ i, F.Double x i) ∨ ∃ i, F.Opp x i := by
   classical
@@ -8898,8 +4773,6 @@ theorem classify {x : V} (hx : F.Near x) :
   · obtain ⟨j,hj⟩ := a
     exact Or.inr (Or.inr ⟨j,hx.1,fun k => (bt k).symm.trans (hj k)⟩)
 
-set_option maxHeartbeats 4500000 in
-set_option maxRecDepth 20000 in
 theorem contact_forbid {x y : V} (hx : Outside F.c x) (hy : Outside F.c y)
     (e : G.Adj x y) {i j : Fin 6} (ex : G.Adj x (F.c i)) (ey : G.Adj y (F.c j)) :
     ¬Cyclic i j := by
@@ -8907,8 +4780,6 @@ theorem contact_forbid {x y : V} (hx : Outside F.c x) (hy : Outside F.c y)
   have h := F.h4 x (F.c j) y (F.c i) (hx j) e ey.symm ex ((F.adj _ _).mpr ed).symm
   exact hy _ h
 
-set_option maxHeartbeats 4500000 in
-set_option maxRecDepth 20000 in
 theorem stamp_uniq {x y z : V} {i : Fin 6} (hx : x ≠ F.c i)
     (ex : G.Adj x y) (ez : G.Adj x z) (no : ¬G.Adj y z)
     (hy : y = F.c i ∨ G.Adj y (F.c i)) (hz : z = F.c i ∨ G.Adj z (F.c i)) :
@@ -8920,38 +4791,22 @@ theorem stamp_uniq {x y z : V} {i : Fin 6} (hx : x ≠ F.c i)
   · exact F.h4 x (F.c i) y z hx ex hy.symm ez hz.symm
 
 
-set_option maxHeartbeats 4500000 in
-set_option maxRecDepth 20000 in
 theorem exists_cycle {x : V} (hx : ¬Outside F.c x) : ∃ i, x=F.c i := by
   apply Classical.byContradiction
   intro no
   exact hx (fun i e => no ⟨i,e⟩)
 
-set_option maxHeartbeats 4500000 in
-set_option maxRecDepth 20000 in
 theorem cycle_adj (i j : Fin 6) (h : Cyclic i j) : G.Adj (F.c i) (F.c j) :=
   (F.adj _ _).mpr h
 
-set_option maxHeartbeats 4500000 in
-set_option maxRecDepth 20000 in
 private lemma cycle_path_at_most_two : ∀ i j : Fin 6, j≠i+3 →
     i=j ∨ Cyclic i j ∨ ∃ k, Cyclic i k ∧ Cyclic k j := by decide
-set_option maxHeartbeats 4500000 in
-set_option maxRecDepth 20000 in
 private lemma cycle_path_three : ∀ i : Fin 6,
     Cyclic i (i+1) ∧ Cyclic (i+1) (i+2) ∧ Cyclic (i+2) (i+3) := by decide
-set_option maxHeartbeats 4500000 in
-set_option maxRecDepth 20000 in
 private lemma cycle_neighbors : ∀ i j : Fin 6, Cyclic i j ↔ j=i+1 ∨ j=i+5 := by decide
-set_option maxHeartbeats 4500000 in
-set_option maxRecDepth 20000 in
 private lemma cycle_distinct : ∀ i j : Fin 6, Cyclic i j → i≠j := by decide
-set_option maxHeartbeats 4500000 in
-set_option maxRecDepth 20000 in
 private lemma cycle_step : ∀ i : Fin 6, Cyclic i (i+1) := by decide
 
-set_option maxHeartbeats 4500000 in
-set_option maxRecDepth 20000 in
 theorem cycle_dist_two (hc : G.Connected) {i j : Fin 6} (h : j≠i+3) :
     G.dist (F.c i) (F.c j) ≤ 2 := by
   rcases cycle_path_at_most_two i j h with rfl | e | ⟨k,e1,e2⟩
@@ -8963,8 +4818,6 @@ theorem cycle_dist_two (hc : G.Connected) {i j : Fin 6} (h : j≠i+3) :
       dist_eq_one_iff_adj.mpr (F.cycle_adj _ _ e2)] at L
     exact L
 
-set_option maxHeartbeats 4500000 in
-set_option maxRecDepth 20000 in
 theorem cycle_dist_three (hc : G.Connected) (i j : Fin 6) :
     G.dist (F.c i) (F.c j) ≤ 3 := by
   by_cases h : j=i+3
@@ -8976,8 +4829,6 @@ theorem cycle_dist_three (hc : G.Connected) (i j : Fin 6) :
     omega
   · exact (F.cycle_dist_two hc h).trans (by decide)
 
-set_option maxHeartbeats 4500000 in
-set_option maxRecDepth 20000 in
 private theorem radius_to (G : SimpleGraph V) (v : V) (k : ℕ) (h : ∀ w,G.dist v w≤k) :
     catalogueRadiusNat G ≤ k := by
   classical
@@ -8993,8 +4844,6 @@ private theorem radius_to (G : SimpleGraph V) (v : V) (k : ℕ) (h : ∀ w,G.dis
     exact h'.trans hs
 
 /- An opposite spoke supplies a catalogueRadiusNat-three center when C6 dominates. -/
-set_option maxHeartbeats 4500000 in
-set_option maxRecDepth 20000 in
 theorem radius_three_of_opp (hc : G.Connected) {x : V} {i : Fin 3} (hx : F.Opp x i) :
     catalogueRadiusNat G ≤ 3 := by
   have all (j : Fin 6) : G.dist (F.c (frontInd i)) (F.c j)≤2 := by
@@ -9016,8 +4865,6 @@ theorem radius_three_of_opp (hc : G.Connected) {x : V} {i : Fin 3} (hx : F.Opp x
   · obtain ⟨j,rfl⟩ := F.exists_cycle out
     exact (all j).trans (by decide)
 
-set_option maxHeartbeats 4500000 in
-set_option maxRecDepth 20000 in
 theorem only_single_double (hc : G.Connected) (hr : 3 < catalogueRadiusNat G) {x : V}
     (out : Outside F.c x) : (∃ i,F.Single x i) ∨ (∃ i,F.Double x i) := by
   rcases F.classify ⟨out,F.dom x out⟩ with s | d | ⟨i,h⟩
@@ -9025,13 +4872,9 @@ theorem only_single_double (hc : G.Connected) (hr : 3 < catalogueRadiusNat G) {x
   · exact Or.inr d
   · exact (Nat.not_le_of_gt hr (F.radius_three_of_opp hc h)).elim
 
-set_option maxHeartbeats 4500000 in
-set_option maxRecDepth 20000 in
 def Witness (x : V) (i : Fin 6) : Prop :=
   F.Single x i ∧ 3 < G.dist (F.c (i+3)) x
 
-set_option maxHeartbeats 4500000 in
-set_option maxRecDepth 20000 in
 theorem exists_witness (hc : G.Connected) (hr : 3 < catalogueRadiusNat G) (i : Fin 6) :
     ∃ x,F.Witness x i := by
   classical
@@ -9055,13 +4898,9 @@ theorem exists_witness (hc : G.Connected) (hr : 3 < catalogueRadiusNat G) (i : F
   refine ⟨x,⟨off,fun k => ?_⟩,dx⟩
   exact ⟨root k,fun h => h.symm ▸ (root j e ▸ e)⟩
 
-set_option maxHeartbeats 4500000 in
-set_option maxRecDepth 20000 in
 private lemma near_or_same : ∀ i j : Fin 6, ¬Cyclic i j → (j≠i+3) →
     ¬Cyclic (i+3) j → j=i := by decide
 
-set_option maxHeartbeats 4500000 in
-set_option maxRecDepth 20000 in
 theorem witness_contact (hc : G.Connected) {x y : V} {i j : Fin 6}
     (wx : F.Witness x i) (oy : Outside F.c y) (a : G.Adj x y)
     (b : G.Adj y (F.c j)) : j=i := by
@@ -9084,44 +4923,24 @@ theorem witness_contact (hc : G.Connected) {x y : V} {i j : Fin 6}
 open Graffiti133P8Heawood
 open Graffiti133Eighth
 
-set_option maxHeartbeats 4500000 in
-set_option maxRecDepth 20000 in
 private def baseEdges : List (ℕ × ℕ) :=
   [(0,1),(1,2),(2,3),(3,4),(4,5),(5,0),(0,6),(1,7),(2,8),(3,9),(4,10),(5,11)]
-set_option maxHeartbeats 4500000 in
-set_option maxRecDepth 20000 in
 private def Base : Fin 12 → Fin 12 → Prop := edgeRel baseEdges
-set_option maxHeartbeats 4500000 in
-set_option maxRecDepth 20000 in
 private instance : DecidableRel Base := inferInstanceAs (DecidableRel (edgeRel baseEdges))
-set_option maxHeartbeats 4500000 in
-set_option maxRecDepth 20000 in
 private def site (t : Fin 5) : Fin 6 := ![2,3,4,2,3] t
-set_option maxHeartbeats 4500000 in
-set_option maxRecDepth 20000 in
 private def siteMask (t : Fin 5) (j : Fin 6) : Bool :=
   decide (j=site t ∨ (3≤t.val ∧ j=site t+1))
-set_option maxHeartbeats 4500000 in
-set_option maxRecDepth 20000 in
 private def xMask (b : Bool) (i : Fin 12) : Bool :=
   if i.val=0 then true else if i.val=6 then b else false
-set_option maxHeartbeats 4500000 in
-set_option maxRecDepth 20000 in
 private def yMask (t : Fin 5) (b : Bool) (i : Fin 13) : Bool :=
   if hi : i.val < 6 then siteMask t ⟨i.val,hi⟩
   else if i.val=12 then true
   else if t.val < 3 ∧ i.val=6+(site t).val then b else false
-set_option maxHeartbeats 4500000 in
-set_option maxRecDepth 20000 in
 private def testModel (t : Fin 5) (a b : Bool) : Fin 14 → Fin 14 → Prop :=
   ext (ext Base (xMask a)) (yMask t b)
-set_option maxHeartbeats 4500000 in
-set_option maxRecDepth 20000 in
 private instance (t : Fin 5) (a b : Bool) : DecidableRel (testModel t a b) :=
   inferInstanceAs (DecidableRel (ext (ext Base (xMask a)) (yMask t b)))
 
-set_option maxHeartbeats 4500000 in
-set_option maxRecDepth 20000 in
 private def p8 (t : Fin 5) (a : Bool) : Fin 8 → Fin 14 :=
   match t.val with
   | 0 => if a then ![6,12,13,2,3,4,5,11] else ![6,0,12,13,2,3,4,10]
@@ -9130,26 +4949,14 @@ private def p8 (t : Fin 5) (a : Bool) : Fin 8 → Fin 14 :=
   | 3 => ![7,1,0,12,13,3,4,10]
   | _ => ![8,2,1,0,12,13,4,10]
 
-set_option maxHeartbeats 4500000 in
-set_option maxRecDepth 20000 in
 private lemma test_cert : ∀ (t : Fin 5) (a b : Bool),
     (Cert.eight (p8 t a)).Valid (testModel t a b) False := by decide
 
-set_option maxHeartbeats 4500000 in
-set_option maxRecDepth 20000 in
 private lemma base_cc : ∀ i j : Fin 6, Base (i.castAdd 6) (j.castAdd 6) ↔ Cyclic i j := by decide
-set_option maxHeartbeats 4500000 in
-set_option maxRecDepth 20000 in
 private lemma base_cw : ∀ i j : Fin 6, Base (i.castAdd 6) (j.natAdd 6) ↔ i=j := by decide
-set_option maxHeartbeats 4500000 in
-set_option maxRecDepth 20000 in
 private lemma base_wc : ∀ i j : Fin 6, Base (i.natAdd 6) (j.castAdd 6) ↔ j=i := by decide
-set_option maxHeartbeats 4500000 in
-set_option maxRecDepth 20000 in
 private lemma base_ww : ∀ i j : Fin 6, ¬Base (i.natAdd 6) (j.natAdd 6) := by decide
 
-set_option maxHeartbeats 4500000 in
-set_option maxRecDepth 20000 in
 private def baseModel (hc : G.Connected) (w : Fin 6 → V) (hw : ∀ i,F.Witness (w i) i) :
     Model G Base where
   f := fun i => @Fin.addCases 6 6 (fun _ => V) F.c w i
@@ -9192,15 +4999,11 @@ private def baseModel (hc : G.Connected) (w : Fin 6 → V) (hw : ∀ i,F.Witness
         subst j
         exact G.loopless.irrefl _ e
 
-set_option maxHeartbeats 4500000 in
-set_option maxRecDepth 20000 in
 private lemma profile_case : ∀ b : Fin 6 → Bool,
     b 0=false → b 1=false → b 5=false →
     ((∃ i,∀ j,b j=true ↔ j=i) ∨ (∃ i,∀ j,b j=true ↔ j=i ∨ j=i+1)) →
     ∃ t : Fin 5, ∀ j,siteMask t j=b j := by decide
 
-set_option maxHeartbeats 4500000 in
-set_option maxRecDepth 20000 in
 private theorem exterior_profile (hc : G.Connected) (hr : 3 < catalogueRadiusNat G) {x y : V}
     (sx : F.Single x 0) (oy : Outside F.c y) (ed : G.Adj x y) (ny : ¬G.Adj y (F.c 0)) :
     ∃ t : Fin 5, ∀ j,siteMask t j=true ↔ G.Adj y (F.c j) := by
@@ -9217,35 +5020,18 @@ private theorem exterior_profile (hc : G.Connected) (hr : 3 < catalogueRadiusNat
     (np 1 (by decide)) (np 5 (by decide)) sh
   exact ⟨t,fun j => h j ▸ bb j⟩
 
-set_option maxHeartbeats 4500000 in
-set_option maxRecDepth 20000 in
 private lemma profile_singleton_check : ∀ (t : Fin 5) (i : Fin 6),
     (∀ j,siteMask t j=true ↔ j=i) → t.val < 3 ∧ i=site t := by decide
-set_option maxHeartbeats 4500000 in
-set_option maxRecDepth 20000 in
-private lemma all_not_root : ∀ t : Fin 5, siteMask t 0=false := by decide
-set_option maxHeartbeats 4500000 in
-set_option maxRecDepth 20000 in
 private lemma mask_base_x : ∀ (a : Bool) (i : Fin 6), xMask a (i.castAdd 6)=decide (i=0) := by decide
-set_option maxHeartbeats 4500000 in
-set_option maxRecDepth 20000 in
 private lemma mask_base_w : ∀ (a : Bool) (i : Fin 6), xMask a (i.natAdd 6)=(if i=0 then a else false) := by decide
-set_option maxHeartbeats 4500000 in
-set_option maxRecDepth 20000 in
 private lemma mask_add_c : ∀ (t : Fin 5) (b : Bool) (i : Fin 6),
     yMask t b (i.castAdd 6).castSucc=siteMask t i := by decide
-set_option maxHeartbeats 4500000 in
-set_option maxRecDepth 20000 in
 private lemma mask_add_w : ∀ (t : Fin 5) (b : Bool) (i : Fin 6),
     yMask t b (i.natAdd 6).castSucc=(if t.val < 3 ∧ i=site t then b else false) := by decide
-set_option maxHeartbeats 4500000 in
-set_option maxRecDepth 20000 in
 private lemma mask_add_last : ∀ (t : Fin 5) (b : Bool), yMask t b (Fin.last 12)=true := by decide
 
 /- A singleton in the catalogueRadiusNat-four geometry has no exterior edge to a
 vertex that misses its anchor. The certificate is the 7 explicit P8s. -/
-set_option maxHeartbeats 4500000 in
-set_option maxRecDepth 20000 in
 theorem singleton_neighbors_zero (hc : G.Connected) (hr : 3 < catalogueRadiusNat G) {x y : V}
     (sx : F.Single x 0) (oy : Outside F.c y) (ed : G.Adj x y) : G.Adj y (F.c 0) := by
   classical
@@ -9319,24 +5105,14 @@ theorem singleton_neighbors_zero (hc : G.Connected) (hr : 3 < catalogueRadiusNat
   exact ⟨U.f ∘ p8 t a,U.inj.comp (fun {_ _} => cv.1 _ _),
     fun i j h => (U.adj _ _).symm.trans (cv.2 _ _ h)⟩
 
-set_option maxHeartbeats 4500000 in
-set_option maxRecDepth 20000 in
 private lemma rotate_inj (a : Fin 6) : Function.Injective (fun j : Fin 6 => a+j) := by
   intro u v h
   have h' : ∀ a u v : Fin 6, a+u=a+v → u=v := by decide
   exact h' a u v h
-set_option maxHeartbeats 4500000 in
-set_option maxRecDepth 20000 in
 private lemma rotate_rel : ∀ a i j : Fin 6, Cyclic (a+i) (a+j) ↔ Cyclic i j := by decide
-set_option maxHeartbeats 4500000 in
-set_option maxRecDepth 20000 in
 private lemma rotate_surj : ∀ a j : Fin 6, ∃ i, a+i=j := by decide
-set_option maxHeartbeats 4500000 in
-set_option maxRecDepth 20000 in
 private lemma rotate_center : ∀ a j : Fin 6, a+j=a ↔ j=0 := by decide
 
-set_option maxHeartbeats 4500000 in
-set_option maxRecDepth 20000 in
 private def rotated (a : Fin 6) : Frame G where
   c := fun j => F.c (a+j)
   inj := F.inj.comp (rotate_inj a)
@@ -9352,8 +5128,6 @@ private def rotated (a : Fin 6) : Frame G where
     obtain ⟨i,hi⟩ := rotate_surj a j
     exact ⟨i,hi.symm ▸ e⟩
 
-set_option maxHeartbeats 4500000 in
-set_option maxRecDepth 20000 in
 theorem singleton_neighbors (hc : G.Connected) (hr : 3 < catalogueRadiusNat G) {x y : V} {i : Fin 6}
     (sx : F.Single x i) (oy : Outside F.c y) (exy : G.Adj x y) : G.Adj y (F.c i) := by
   let H := F.rotated i
@@ -9366,8 +5140,6 @@ theorem singleton_neighbors (hc : G.Connected) (hr : 3 < catalogueRadiusNat G) {
   change G.Adj y (F.c (i+0)) at h
   simpa using h
 
-set_option maxHeartbeats 4500000 in
-set_option maxRecDepth 20000 in
 theorem local_single_bound (hc : G.Connected) (hr : 3 < catalogueRadiusNat G) {x : V} {i : Fin 6}
     (hx : F.Single x i) : localIndependence G x≤1 := by
   classical
@@ -9383,13 +5155,9 @@ theorem local_single_bound (hc : G.Connected) (hr : 3 < catalogueRadiusNat G) {x
   intro a ha b hb
   exact F.stamp_uniq (hx.1 i) (hN _ ha) (hN _ hb) (hI _ ha _ hb) (seat _ ha) (seat _ hb)
 
-set_option maxHeartbeats 4500000 in
-set_option maxRecDepth 20000 in
 private lemma double_seats : ∀ i j : Fin 6, ¬Cyclic i j → ¬Cyclic (i+1) j →
     j=i+3 ∨ j=i+4 := by decide
 
-set_option maxHeartbeats 4500000 in
-set_option maxRecDepth 20000 in
 theorem local_double_bound {x : V} {i : Fin 6} (hx : F.Double x i) :
     localIndependence G x≤3 := by
   classical
@@ -9421,13 +5189,9 @@ theorem local_double_bound {x : V} {i : Fin 6} (hx : F.Double x i) :
     (Finset.card_insert_le _ _).trans (Nat.add_le_add_right ((Finset.card_insert_le _ _).trans (by simp)) 1)
   exact eq ▸ (Finset.card_le_card_of_injOn f (fun _ h => (hs h).1) inj).trans hT
 
-set_option maxHeartbeats 4500000 in
-set_option maxRecDepth 20000 in
 private def Stamp (y : V) (j : Fin 6) : Prop :=
   y = F.c j ∨ (Outside F.c y ∧ G.Adj y (F.c j))
 
-set_option maxHeartbeats 4500000 in
-set_option maxRecDepth 20000 in
 private theorem stamp_single {x y z : V} {j : Fin 6} (hne : x ≠ F.c j)
     (ey : G.Adj x y) (ez : G.Adj x z) (no : ¬G.Adj y z)
     (sy : F.Stamp y j) (sz : F.Stamp z j) : y = z := by
@@ -9435,19 +5199,13 @@ private theorem stamp_single {x y z : V} {j : Fin 6} (hne : x ≠ F.c j)
   · exact sy.imp id (fun h => h.2)
   · exact sz.imp id (fun h => h.2)
 
-set_option maxHeartbeats 4500000 in
-set_option maxRecDepth 20000 in
 private noncomputable def singleSite (F : Frame G) (i : Fin 6) : Finset V := by
   classical exact Finset.univ.filter (fun x => F.Single x i)
 
-set_option maxHeartbeats 4500000 in
-set_option maxRecDepth 20000 in
 private lemma site_mem (F : Frame G) {i : Fin 6} {x : V} :
     x ∈ singleSite F i ↔ F.Single x i := by
   classical simp [singleSite]
 
-set_option maxHeartbeats 4500000 in
-set_option maxRecDepth 20000 in
 private theorem local_cycle_bound (F : Frame G) (hc : G.Connected)
     (hr : 3 < catalogueRadiusNat G) (i : Fin 6) :
     localIndependence G (F.c i) ≤ 2 + (singleSite F i).card := by
@@ -9492,30 +5250,20 @@ private theorem local_cycle_bound (F : Frame G) (hc : G.Connected)
   omega
 
 
-set_option maxHeartbeats 4500000 in
-set_option maxRecDepth 20000 in
 private noncomputable def singles (F : Frame G) : Finset V := by
   classical
   exact Finset.univ.filter (fun x => ∃ i, F.Single x i)
 
-set_option maxHeartbeats 4500000 in
-set_option maxRecDepth 20000 in
 private lemma singles_iff (F : Frame G) (x : V) :
     x ∈ singles F ↔ ∃ i, F.Single x i := by classical simp [singles]
 
-set_option maxHeartbeats 4500000 in
-set_option maxRecDepth 20000 in
 private noncomputable def core (F : Frame G) : Finset V := by
   classical
   exact (Finset.univ : Finset (Fin 6)).image F.c
 
-set_option maxHeartbeats 4500000 in
-set_option maxRecDepth 20000 in
 private noncomputable def fSite (F : Frame G) (x : V) : Fin 6 := by
   classical exact if h : ∃ i, F.Single x i then Classical.choose h else 0
 
-set_option maxHeartbeats 4500000 in
-set_option maxRecDepth 20000 in
 private theorem sum_sites (F : Frame G) : (∑ i, (singleSite F i).card) = (singles F).card := by
   classical
   have fiber (i : Fin 6) : singleSite F i = (singles F).filter (fun x => fSite F x = i) := by
@@ -9534,21 +5282,15 @@ private theorem sum_sites (F : Frame G) : (∑ i, (singleSite F i).card) = (sing
     (Finset.card_eq_sum_card_fiberwise (s:=singles F) (t:=Finset.univ)
       (f:=fSite F) (fun _ _ => Finset.mem_univ _)).symm
 
-set_option maxHeartbeats 4500000 in
-set_option maxRecDepth 20000 in
 private noncomputable def charge (F : Frame G) (x : V) : ℕ := by
   classical exact ∑ i : Fin 6, if x = F.c i then (singleSite F i).card else 0
 
-set_option maxHeartbeats 4500000 in
-set_option maxRecDepth 20000 in
 private noncomputable def fee (F : Frame G) (x : V) : ℕ := by
   classical exact if x ∈ core F ∪ singles F then 1 else 0
 
 /- A dominating induced hexagon imposes a strict density bound in the
 ordinary-C4-free induced-P8-free class at catalogueRadiusNat at least four: sum of local independence plus six is at
 most three times the order. -/
-set_option maxHeartbeats 4500000 in
-set_option maxRecDepth 20000 in
 theorem hex_budget (F : Frame G) (conn : G.Connected) (hr : 3 < catalogueRadiusNat G) :
     (∑ x, localIndependence G x) + 6 ≤ 3 * Fintype.card V := by
   classical
@@ -9615,15 +5357,11 @@ theorem hex_budget (F : Frame G) (conn : G.Connected) (hr : 3 < catalogueRadiusN
       Nat.mul_comm] using h
   omega
 
-set_option maxHeartbeats 4500000 in
-set_option maxRecDepth 20000 in
 private def path6 (i : Fin 6) (positive : Bool) : Fin 6 → Fin 7 :=
   ![6,i.castSucc,(i+(if positive then 1 else 5)).castSucc,
     (i+(if positive then 2 else 4)).castSucc,(i+3).castSucc,
     (i+(if positive then 4 else 2)).castSucc]
 
-set_option maxHeartbeats 4500000 in
-set_option maxRecDepth 20000 in
 private lemma normal6 : ∀ b : Fin 6 → Bool,
     ((∃ i, ∀ j,b j=true ↔ j=i) ∨ (∃ i, ∀ j,b j=true ↔ j=i ∨ j=i+1)) →
     ∃ i pos,
@@ -9632,8 +5370,6 @@ private lemma normal6 : ∀ b : Fin 6 → Bool,
       (∀ a : Fin 6,0 < a.val → (path6 i pos a).val < 6) := by decide
 
 
-set_option maxHeartbeats 4500000 in
-set_option maxRecDepth 20000 in
 theorem P6_of_single_or_double {x : V} (hx : Outside F.c x)
     (kind : (∃ i, F.Single x i) ∨ ∃ i, F.Double x i) :
     ∃ p : Fin 6 → V, InducedPath G p := by
@@ -9650,13 +5386,9 @@ theorem P6_of_single_or_double {x : V} (hx : Outside F.c x)
   exact ⟨T.f ∘ path6 i pos,T.inj.comp (fun {_ _} => hi _ _),
     fun i j h => (T.adj _ _).symm.trans (he _ _ h)⟩
 
-set_option maxHeartbeats 4500000 in
-set_option maxRecDepth 20000 in
 private lemma opp_near_site : ∀ a : Fin 6, ∀ b : Fin 3,
     ∃ j : Fin 6, (j=frontInd b ∨ j=frontInd b+3) ∧ (a=j ∨ Cyclic a j) := by decide
 
-set_option maxHeartbeats 4500000 in
-set_option maxRecDepth 20000 in
 theorem radius_two_of_all_opp (hc : G.Connected)
     (every : ∀ x,Outside F.c x → ∃ i,F.Opp x i)
     {x : V} {i : Fin 3} (hx : F.Opp x i) : catalogueRadiusNat G≤2 := by
@@ -9688,8 +5420,6 @@ theorem radius_two_of_all_opp (hc : G.Connected)
 
 /- A dominating C6 in a P6-free C4-free connected graph either spans or
 provides a center of catalogueRadiusNat at most two, even when C5 is permitted. -/
-set_option maxHeartbeats 4500000 in
-set_option maxRecDepth 20000 in
 theorem P6free_hex_radius_two_or_spans (hc : G.Connected)
     (no6 : ¬∃ p : Fin 6 → V, InducedPath G p) :
     catalogueRadiusNat G≤2 ∨ Function.Surjective F.c := by
@@ -9717,8 +5447,6 @@ theorem P6free_hex_radius_two_or_spans (hc : G.Connected)
 
 end Frame
 
-set_option maxHeartbeats 4500000 in
-set_option maxRecDepth 20000 in
 theorem dominating_hex_radius_or_strict_density (H : Hole G 6) (hc : G.Connected)
     (h4 : FourCycleFree G) (h8 : ¬∃ p : Fin 8 → V, InducedPath G p)
     (dom : ∀ x, Outside H.c x → ∃ i, G.Adj x (H.c i)) :
@@ -9734,58 +5462,28 @@ end OMA133_DominatingHex133
 section OMA133_DominatingOctagonAllowFive133
 namespace Graffiti133Eighth
 open SimpleGraph Graffiti133 Graffiti133NoFive Graffiti133P8Heawood Finset
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
 private abbrev Ring : Fin 8 → Fin 8 → Prop := Cyclic
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
 def OctWide (i j : Fin 8) : Prop := j=i+3 ∨ j=i+4 ∨ j=i+5
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
 instance : DecidableRel OctWide := fun _ _ => inferInstanceAs (Decidable (_ ∨ _))
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
 private def One (i k : Fin 8) : Bool := decide (k=i)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
 private def Two (i j k : Fin 8) : Bool := decide (k=i ∨ k=j)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
 private lemma common : ∀ i j : Fin 8, i≠j → ¬Ring i j → ¬OctWide i j →
     ∃ k,Ring i k ∧ Ring j k := by decide
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
 private lemma noTri : ∀ i j k : Fin 8, Ring i j → Ring i k → Ring j k → False := by decide
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
 private lemma sides : ∀ i j : Fin 8, Ring i j → j=i+1 ∨ j=i+7 := by decide
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
 private def plus (i : Fin 8) : Fin 8 → Fin 9 :=
   ![Fin.last 8,i.castSucc,(i+1).castSucc,(i+2).castSucc,(i+3).castSucc,
     (i+4).castSucc,(i+5).castSucc,(i+6).castSucc]
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
 private def minus (i : Fin 8) : Fin 8 → Fin 9 :=
   ![Fin.last 8,i.castSucc,(i+7).castSucc,(i+6).castSucc,(i+5).castSucc,
     (i+4).castSucc,(i+3).castSucc,(i+2).castSucc]
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
 private lemma p1 : ∀ i, (Cert.eight (plus i)).Valid (ext Ring (One i)) False := by decide
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
 private lemma p2 : ∀ i, (Cert.eight (minus i)).Valid (ext Ring (Two i (i+1))) False := by decide
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
 private lemma p3 : ∀ i, (Cert.eight (plus i)).Valid (ext Ring (Two i (i+7))) False := by decide
 
 variable {V : Type*} [Fintype V] {G : SimpleGraph V}
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
 private def wideModel (H : Hole G 8) : Model G (@Cyclic 8) :=
   ⟨H.c,H.inj,fun i j => (H.adj i j).symm⟩
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
 theorem outside_octagon_wide_pair (H : Hole G 8) (h4 : FourCycleFree G)
     (h8 : ¬∃ p : Fin 8 → V, InducedPath G p)
     {x : V} (out : Outside H.c x) (contact : ∃ i, G.Adj x (H.c i)) :
@@ -9841,13 +5539,9 @@ theorem outside_octagon_wide_pair (H : Hole G 8) (h4 : FourCycleFree G)
     rw [eq]
     exact p1 i
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
 private def Reach {n : ℕ} (R : Fin n → Fin n → Prop) : ℕ → Fin n → Fin n → Prop
 | 0,i,j => i=j
 | k+1,i,j => i=j ∨ ∃ u,R i u ∧ Reach R k u j
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
 private instance {n : ℕ} (R : Fin n → Fin n → Prop) [DecidableRel R] (k : ℕ) :
     DecidableRel (Reach R k) := by
   induction k with
@@ -9856,16 +5550,10 @@ private instance {n : ℕ} (R : Fin n → Fin n → Prop) [DecidableRel R] (k : 
     intro i j
     letI : DecidableRel (Reach R k) := ih
     exact inferInstanceAs (Decidable (i=j ∨ ∃ u,R i u ∧ Reach R k u j))
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
 private lemma shortcut : ∀ i j : Fin 8, OctWide i j → ∀ k : Fin 8,
     Reach (ext Ring (Two i j)) 3 i.castSucc k.castSucc := by decide
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
 private lemma close_site : ∀ c i j : Fin 8, OctWide i j → Reach Ring 2 c i ∨ Reach Ring 2 c j := by decide
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
 private theorem dist_le_reach {n : ℕ} {R : Fin n → Fin n → Prop} (f : Fin n → V)
     (edges : ∀ i j, R i j → G.Adj (f i) (f j)) (hc : G.Connected)
     {k : ℕ} {i j : Fin n} (p : Reach R k i j) : G.dist (f i) (f j) ≤ k := by
@@ -9883,8 +5571,6 @@ private theorem dist_le_reach {n : ℕ} {R : Fin n → Fin n → Prop} (f : Fin 
       rw [dist_eq_one_iff_adj.mpr (edges _ _ e)] at tri
       omega
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
 private theorem ext_subset {a b : Fin 8 → Bool}
     (sub : ∀ i,a i=true → b i=true) (i j : Fin 9) :
     ext Ring a i j → ext Ring b i j := by
@@ -9895,8 +5581,6 @@ private theorem ext_subset {a b : Fin 8 → Bool}
   · simpa only [ext_from_old] using sub k
   · simp
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
 private theorem radius_bound (G : SimpleGraph V) (v : V) {k : ℕ} (h : ∀ w,G.dist v w ≤ k) :
     Graffiti133.catalogueRadiusNat G ≤ k := by
   classical
@@ -9909,8 +5593,6 @@ private theorem radius_bound (G : SimpleGraph V) (v : V) {k : ℕ} (h : ∀ w,G.
   | top => exact Nat.zero_le _
   | coe d => exact (show d ≤ Finset.univ.sup (G.dist v) by simpa [hmin, Option.getD] using hl).trans ht
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
 theorem radius_le_three_or_spans_of_dominating_octagon_allow_five (H : Hole G 8) (hc : G.Connected)
     (h4 : FourCycleFree G) (h8 : ¬∃ p : Fin 8 → V, InducedPath G p)
     (dom : ∀ x, Outside H.c x → ∃ i, G.Adj x (H.c i)) :

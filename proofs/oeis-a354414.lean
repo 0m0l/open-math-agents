@@ -37,15 +37,9 @@ theorem luc_formula (x y : ℕ) : ∀ i, luc x y (i + 1) = Lf i x y ∧ luc x y 
   | zero => exact ⟨by simp [luc, Lf], by simp [luc, Lf]⟩
   | succ i ih =>
     refine ⟨ih.2, ?_⟩
-    have e : luc x y (i + 1 + 2) = luc x y (i + 1) + luc x y (i + 2) := by
-      rw [luc]
-    rw [e, ih.1, ih.2]
-    unfold Lf
-    have e2 : fib (i + 1 + 1 + 1) = fib (i + 1) + fib (i + 2) := fib_add_two
-    have e3 : fib (i + 1 + 1) = fib i + fib (i + 1) := fib_add_two
-    rw [e2]
-    have e4 : fib (i + 2) = fib i + fib (i + 1) := fib_add_two
-    rw [e3]
+    change luc x y (i + 1) + luc x y (i + 2) = _
+    rw [ih.1, ih.2]
+    simp only [Lf, fib_add_two]
     ring
 
 theorem occurs_iff (n N : ℕ) :
@@ -195,35 +189,24 @@ theorem noRep (n r : ℕ) (hP : fib (r + 2) ≤ n) (hQ : n < fib (r + 3)) (j x y
   · -- j ≤ r
     have a1 := Nat.mul_le_mul_left (fib j) hxn
     have a2 := Nat.mul_le_mul_left (fib (j + 1)) (show y ≤ n by omega)
-    have a3 : fib j * n + fib (j + 1) * n = fib (j + 2) * n := by
-      rw [fib_add_two]
-      ring
     have a4 := Nat.mul_le_mul_right n (fib_mono (show j + 2 ≤ r + 2 by omega))
-    have a5 : fib (r + 2) * (n + 1) = fib (r + 2) * n + fib (r + 2) := by ring
+    rw [fib_add_two] at a4
     unfold Lf at h
-    omega
+    nlinarith
   · -- j = r + 1
     subst hj
     have h' : fib (r + 2) * (n + 1) + fib (r + 3) * d = fib (r + 1) * x + fib (r + 2) * y := h
     rw [hR] at h'
-    have e1 : (fib (r + 1) + fib (r + 2)) * d = fib (r + 1) * d + fib (r + 2) * d := by ring
     obtain ⟨z, hz⟩ : ∃ z, n + 1 + d = y + z := ⟨n + 1 + d - y, by omega⟩
-    have e2 : fib (r + 2) * (y + z) = fib (r + 2) * y + fib (r + 2) * z := by ring
-    have e3 : fib (r + 2) * (n + 1 + d) = fib (r + 2) * (n + 1) + fib (r + 2) * d := by ring
-    rw [hz] at e3
     -- R x = R d + P z
     have hzpos : 0 < z := by omega
     have hPz : 0 < fib (r + 2) * z := Nat.mul_pos hPpos hzpos
     have hxd : d < x := by
       by_contra hc
       have : fib (r + 1) * x ≤ fib (r + 1) * d := Nat.mul_le_mul_left _ (by omega)
-      omega
+      nlinarith
     obtain ⟨w, hw⟩ : ∃ w, x = d + w := ⟨x - d, by omega⟩
-    have e4 : fib (r + 1) * (d + w) = fib (r + 1) * d + fib (r + 1) * w := by ring
-    rw [hw] at h'
-    have hRw : fib (r + 2) * z = w * fib (r + 1) := by
-      rw [Nat.mul_comm w]
-      omega
+    have hRw : fib (r + 2) * z = w * fib (r + 1) := by nlinarith
     have cop : Nat.Coprime (fib (r + 2)) (fib (r + 1)) := (fib_coprime_fib_succ (r + 1)).symm
     have hdvd : fib (r + 2) ∣ w := cop.dvd_of_dvd_mul_right ⟨z, hRw.symm⟩
     have hwpos : 0 < w := by omega

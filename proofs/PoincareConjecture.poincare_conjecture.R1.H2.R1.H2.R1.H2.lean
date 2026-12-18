@@ -59,8 +59,6 @@ theorem OMA.solution : OMA.R_PoincareConjecture_poincare_conjecture_R1_H2_R1_H2_
     have h1 : Mono (TopCat.ofHom ⟨Subtype.val, continuous_subtype_val⟩ :
         TopCat.of ↥({x}ᶜ : Set M) ⟶ TopCat.of M) :=
       (TopCat.mono_iff_injective _).mpr Subtype.val_injective
-    have h2 : Mono (TopCat.toSSet.map (TopCat.ofHom ⟨Subtype.val, continuous_subtype_val⟩ :
-        TopCat.of ↥({x}ᶜ : Set M) ⟶ TopCat.of M)) := inferInstance
     have h3 : Mono ((TopCat.toSSet.map (TopCat.ofHom ⟨Subtype.val, continuous_subtype_val⟩ :
         TopCat.of ↥({x}ᶜ : Set M) ⟶ TopCat.of M)).app (Opposite.op (SimplexCategory.mk n))) :=
       inferInstance

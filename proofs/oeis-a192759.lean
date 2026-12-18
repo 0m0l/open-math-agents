@@ -1,6 +1,8 @@
 import OMAStatements.S_oeis_a192759
 import Mathlib
 
+-- Original Lean proof by @justusklocke-cloud.
+
 namespace A192759
 open Polynomial OMA.S_oeis_a192759
 
@@ -30,7 +32,8 @@ open PowerSeries A192759 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a192759.main := by
   rw [show OMA.S_oeis_a192759.a = fun n => (u n).2 from funext a_eq]
   refine ⟨?_, fun n => (inv n).2.1⟩
+  rw [show ((X ^ 2 + X - 1) * (X ^ 4 + X ^ 3 + X ^ 2 + X + 1) * (X - 1) ^ 2 : PowerSeries ℤ) =
+    -1 + X ^ 1 + X ^ 1 - X ^ 3 + X ^ 5 - X ^ 6 - X ^ 6 + X ^ 8 by ring]
   ext n
-  rw [show mk (fun n => (u n).2) * ((X ^ 2 + X - 1) * (X ^ 4 + X ^ 3 + X ^ 2 + X + 1) * (X - 1) ^ 2) = -mk (fun n => (u n).2) + 2 • (mk (fun n => (u n).2) * X) - mk (fun n => (u n).2) * X ^ 3 + mk (fun n => (u n).2) * X ^ 5 - 2 • (mk (fun n => (u n).2) * X ^ 6) + mk (fun n => (u n).2) * X ^ 8 by simp; ring]
-  simp only [map_add, map_sub, map_neg, map_nsmul, coeff_mul_X_pow', coeff_mk]
+  simp only [mul_add, mul_sub, mul_neg, mul_one, map_add, map_sub, map_neg, coeff_mul_X_pow', coeff_mk]
   rcases n with _|_|_|_|_|_|_|_|n <;> simp [u, coeff_X] <;> omega

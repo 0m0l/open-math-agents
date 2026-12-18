@@ -30,16 +30,9 @@ theorem a_tri (n : ℕ) : a n = ∑ x ∈ tri n, ((n - x.1 : ℕ) : ℤ) := by
   rw [hI, Finset.sum_filter]
   refine Finset.sum_congr rfl (fun i _ => ?_)
   dsimp only
-  by_cases h1 : k ≤ i ∧ i ≤ (n - k) / 2
-  · rw [if_pos h1, sign_div _ _ (by omega)]
-    by_cases h2 : n - i - k < i + k
-    · rw [if_pos (show n - i - k + 1 ≤ i + k by omega),
-        if_pos (show k ≤ i ∧ i ≤ (n - k) / 2 ∧ n - i - k < i + k from ⟨h1.1, h1.2, h2⟩)]
-      ring
-    · rw [if_neg (show ¬(n - i - k + 1 ≤ i + k) by omega),
-        if_neg (show ¬(k ≤ i ∧ i ≤ (n - k) / 2 ∧ n - i - k < i + k) by omega)]
-      ring
-  · rw [if_neg h1, if_neg (show ¬(k ≤ i ∧ i ≤ (n - k) / 2 ∧ n - i - k < i + k) by tauto)]
+  rw [sign_div (i + k) (n - i - k + 1) (Nat.zero_lt_succ _)]
+  simp only [← and_assoc, Nat.succ_le_iff]
+  by_cases h : k ≤ i ∧ i ≤ (n - k) / 2 <;> simp [h, ite_mul]
 
 /-- Indicator of the multiples of r. -/
 def d0 (r u : ℕ) : ℤ := if u % r = 0 then 1 else 0
@@ -47,12 +40,12 @@ def d0 (r u : ℕ) : ℤ := if u % r = 0 then 1 else 0
 /-- u / r on the multiples of r, 0 elsewhere. -/
 def d1 (r u : ℕ) : ℤ := if u % r = 0 then ((u / r : ℕ) : ℤ) else 0
 
-theorem g0 (r : ℕ) (hr : r = 2 ∨ r = 3 ∨ r = 4) : mk (d0 r) * (1 - X ^ r) = 1 := by
+theorem g0 (r : ℕ) (hr : r = 2 ∨ r = 3 ∨ r = 4 := by norm_num) : mk (d0 r) * (1 - X ^ r) = 1 := by
   ext u
   rw [mul_sub, mul_one, map_sub, coeff_mul_X_pow', coeff_mk, coeff_mk, coeff_one]
   rcases hr with rfl | rfl | rfl <;> (unfold d0; split_ifs <;> omega)
 
-theorem g1 (r : ℕ) (hr : r = 2 ∨ r = 3 ∨ r = 4) : mk (d1 r) * (1 - X ^ r) ^ 2 = X ^ r := by
+theorem g1 (r : ℕ) (hr : r = 2 ∨ r = 3 ∨ r = 4 := by norm_num) : mk (d1 r) * (1 - X ^ r) ^ 2 = X ^ r := by
   have h2 : (C (2 : ℤ) : PowerSeries ℤ) = 2 := map_ofNat C 2
   have e : mk (d1 r) * (1 - X ^ r) ^ 2 =
       mk (d1 r) - C 2 * (mk (d1 r) * X ^ r) + mk (d1 r) * X ^ (2 * r) := by
@@ -91,37 +84,22 @@ theorem coeff_P (m : ℕ) : coeff m P = ∑ y ∈ prodSet m, (2 + 2 * ((y.2 / 3 
     simp only [map_add, coeff_C_mul, coeff_triple, Finset.mul_sum, ← Finset.sum_add_distrib]
     refine Finset.sum_congr rfl (fun s _ => Finset.sum_congr rfl (fun u _ => ?_))
     unfold d0 d1
-    by_cases h1 : u % 3 = 0
-    · by_cases h2 : (s - u) % 4 = 0
-      · by_cases h3 : (m - s) % 2 = 0
-        · simp only [if_pos h1, if_pos h2, if_pos h3, if_pos (show u % 3 = 0 ∧ (s - u) % 4 = 0 ∧
-            (m - s) % 2 = 0 from ⟨h1, h2, h3⟩)]
-          ring
-        · simp only [if_pos h1, if_pos h2, if_neg h3, if_neg (show ¬(u % 3 = 0 ∧ (s - u) % 4 = 0 ∧
-            (m - s) % 2 = 0) from fun h => h3 h.2.2)]
-          ring
-      · simp only [if_pos h1, if_neg h2, if_neg (show ¬(u % 3 = 0 ∧ (s - u) % 4 = 0 ∧
-          (m - s) % 2 = 0) from fun h => h2 h.2.1)]
-        ring
-    · simp only [if_neg h1, if_neg (show ¬(u % 3 = 0 ∧ (s - u) % 4 = 0 ∧
-        (m - s) % 2 = 0) from fun h => h1 h.1)]
-      ring
+    split_ifs <;> simp_all
   rw [hT, prodSet, Finset.sum_filter, Finset.sum_product]
   refine Finset.sum_congr rfl (fun s hs => ?_)
   dsimp only
   simp only [Finset.mem_range] at hs
-  have e1 : ∑ u ∈ Finset.range (s + 1), (if u % 3 = 0 ∧ (s - u) % 4 = 0 ∧ (m - s) % 2 = 0 then
-      (2 + 2 * ((u / 3 : ℕ) : ℤ) + 3 * (((s - u) / 4 : ℕ) : ℤ) + 2 * (((m - s) / 2 : ℕ) : ℤ)) else 0) =
-      ∑ u ∈ Finset.range (s + 1), (if u ≤ s ∧ u % 3 = 0 ∧ (s - u) % 4 = 0 ∧ (m - s) % 2 = 0 then
-      (2 + 2 * ((u / 3 : ℕ) : ℤ) + 3 * (((s - u) / 4 : ℕ) : ℤ) + 2 * (((m - s) / 2 : ℕ) : ℤ)) else 0) :=
-    Finset.sum_congr rfl (fun u hu => by
-      simp only [Finset.mem_range] at hu
-      simp only [show u ≤ s by omega, true_and])
-  rw [e1]
-  exact Finset.sum_subset (fun x hx => by simp only [Finset.mem_range] at hx ⊢; omega)
-    (fun u _ hu' => by
-      simp only [Finset.mem_range] at hu'
-      rw [if_neg (show ¬(u ≤ s ∧ u % 3 = 0 ∧ (s - u) % 4 = 0 ∧ (m - s) % 2 = 0) by omega)])
+  have hsub : Finset.range (s + 1) ⊆ Finset.range (m + 1) := by
+    intro u hu
+    simp only [Finset.mem_range] at hu ⊢
+    omega
+  refine Eq.trans ?_ (Finset.sum_subset hsub ?_)
+  · refine Finset.sum_congr rfl fun u hu => ?_
+    simp only [Finset.mem_range] at hu
+    simp only [show u ≤ s by omega, true_and]
+  · intro u _ hu
+    simp only [Finset.mem_range] at hu
+    rw [if_neg (by omega)]
 
 theorem tri_prod (n : ℕ) (hn : 3 ≤ n) :
     ∑ x ∈ tri n, ((n - x.1 : ℕ) : ℤ) = ∑ y ∈ prodSet (n - 3), (2 + 2 * ((y.2 / 3 : ℕ) : ℤ) + 3 * (((y.1 - y.2) / 4 : ℕ) : ℤ) + 2 * (((n - 3 - y.1) / 2 : ℕ) : ℤ)) := by
@@ -176,7 +154,7 @@ theorem hP : P * ((1 - X ^ 3) ^ 2 * (1 - X ^ 4) ^ 2 * (1 - X ^ 2) ^ 2) =
       2 * ((mk (d0 3) * (1 - X ^ 3)) * (mk (d0 4) * (1 - X ^ 4)) * (mk (d1 2) * (1 - X ^ 2) ^ 2) *
         ((1 - X ^ 3) * (1 - X ^ 4))) := by
     unfold P; rw [h2, h3]; ring
-  rw [e, g0 3 (by norm_num), g0 4 (by norm_num), g0 2 (by norm_num), g1 3 (by norm_num), g1 4 (by norm_num), g1 2 (by norm_num)]
+  rw [e, g0 3 , g0 4 , g0 2 , g1 3 , g1 4 , g1 2 ]
   ring
 
 /-- Barker's g.f. with the denominator cleared. -/
@@ -204,23 +182,17 @@ theorem recurrence (n : ℕ) (hn : 15 < n) :
   have h4 : (C (4 : ℤ) : PowerSeries ℤ) = 4 := map_ofNat C 4
   have h5 : (C (5 : ℤ) : PowerSeries ℤ) = 5 := map_ofNat C 5
   have h7 : (C (7 : ℤ) : PowerSeries ℤ) = 7 := map_ofNat C 7
-  have c2 : (C (2 : ℤ) : PowerSeries ℤ) = 2 := map_ofNat C 2
-  have c4 : (C (4 : ℤ) : PowerSeries ℤ) = 4 := map_ofNat C 4
-  have c5 : (C (5 : ℤ) : PowerSeries ℤ) = 5 := map_ofNat C 5
   have hD : A * ((1 - X) ^ 4 * (1 + X) ^ 3 * (1 + X ^ 2) ^ 2 * (1 + X + X ^ 2) ^ 2) =
       A + A * X ^ 1 - C 2 * (A * X ^ 3) - C 4 * (A * X ^ 4) - C 2 * (A * X ^ 5) + A * X ^ 6 +
         C 5 * (A * X ^ 7) + C 5 * (A * X ^ 8) + A * X ^ 9 - C 2 * (A * X ^ 10) -
         C 4 * (A * X ^ 11) - C 2 * (A * X ^ 12) + A * X ^ 14 + A * X ^ 15 := by
-    rw [c2, c4, c5]; ring
+    rw [h2, h4, h5]; ring
   have hN : (X ^ 3 * (2 + 2 * X + 4 * X ^ 2 + 4 * X ^ 3 + 7 * X ^ 4 + 5 * X ^ 5 + 5 * X ^ 6) : PowerSeries ℤ) = X ^ 3 * C 2 + X ^ 4 * C 2 + X ^ 5 * C 4 + X ^ 6 * C 4 + X ^ 7 * C 7 + X ^ 8 * C 5 + X ^ 9 * C 5 := by
     rw [h2, h4, h5, h7]; ring
   have h := congrArg (coeff n) ((hD.symm.trans gf).trans hN)
   simp only [map_sub, map_add, coeff_C_mul, coeff_mul_C, coeff_mul_X_pow', hAdef, coeff_mk,
     coeff_X_pow] at h
-  simp only [show 1 ≤ n by omega, show 3 ≤ n by omega, show 4 ≤ n by omega, show 5 ≤ n by omega,
-    show 6 ≤ n by omega, show 7 ≤ n by omega, show 8 ≤ n by omega, show 9 ≤ n by omega,
-    show 10 ≤ n by omega, show 11 ≤ n by omega, show 12 ≤ n by omega, show 14 ≤ n by omega,
-    show 15 ≤ n by omega, if_true, show n ≠ 3 by omega, show n ≠ 4 by omega, show n ≠ 5 by omega, show n ≠ 6 by omega, show n ≠ 7 by omega, show n ≠ 8 by omega, show n ≠ 9 by omega, if_false] at h
+  simp (disch := omega) only [if_pos, if_neg] at h
   linear_combination h
 
 /-- Both of Barker's conjectures. -/

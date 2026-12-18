@@ -52,17 +52,7 @@ structure Valid (vc : V → Fin 7) (ec : V → V → Finset (Fin 7)) : Prop wher
 
 def Colorable : Prop := ∃ vc ec, m.Valid vc ec
 
-theorem Valid.induce {vc ec} (h : m.Valid vc ec) (s : Set V) :
-    (m.induce s).Valid (fun x => vc x.val) (fun x y => ec x.val y.val) where
-  symmetric x y := h.symmetric x.val y.val
-  size x y := h.size x.val y.val
-  vertices x y := h.vertices x.val y.val
-  avoids x y := h.avoids x.val y.val
-  disjoint x y z ne := h.disjoint x.val y.val z.val (fun eq => ne (Subtype.ext eq))
 
-theorem Colorable.induce (h : m.Colorable) (s : Set V) : (m.induce s).Colorable := by
-  obtain ⟨vc,ec,h⟩ := h
-  exact ⟨_,_, h.induce m s⟩
 
 end Multi
 
@@ -289,37 +279,8 @@ open SimpleGraph Finset
 
 variable {V : Type*} [Fintype V] [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
 
-/-- Number of edges from `s` to its complement. -/
-def cutSize (s : Finset V) : ℕ := ∑ v ∈ s, ((G.neighborFinset v) \ s).card
 
-/-- Handshaking on the induced graph counts internal edges twice. -/
-theorem degreeSumOn (s : Finset V) :
-    ∑ v ∈ s, G.degree v = 2 * (G.induce (s : Set V)).edgeFinset.card + cutSize G s := by
-  classical
-  let H := G.induce (s : Set V)
-  have atV (v : (s : Set V)) : (H.neighborFinset v).card = ((G.neighborFinset v) ∩ s).card := by
-    have h : (H.neighborFinset v).map (.subtype (· ∈ (s : Set V))) = G.neighborFinset v ∩ s := by
-      ext x
-      simp [H]
-    rw [← h, Finset.card_map]
-  have inner : (∑ v ∈ s, ((G.neighborFinset v) ∩ s).card) = 2 * H.edgeFinset.card := by
-    rw [← H.sum_degrees_eq_twice_card_edges]
-    rw [← Finset.sum_attach s]
-    exact Finset.sum_congr rfl fun v _ => (atV v).symm
-  rw [← inner, cutSize, ← Finset.sum_add_distrib]
-  apply Finset.sum_congr rfl
-  intro v hv
-  change (G.neighborFinset v).card = _
-  rw [Nat.add_comm, Finset.card_sdiff_add_card_inter]
 
-/-- An odd vertex set in a 5-regular graph has an odd edge boundary. -/
-theorem odd_cutSize (regular : ∀ v, G.degree v = 5) {s : Finset V} (h : Odd s.card) :
-    Odd (cutSize G s) := by
-  have hs := degreeSumOn G s
-  simp only [regular, Finset.sum_const, smul_eq_mul] at hs
-  obtain ⟨k, hk⟩ := h
-  rw [Nat.odd_iff]
-  omega
 
 /-- Three of the odd components must have fewer than five outgoing edges. -/
 theorem threeSmallOddCounts {ι : Type*} (s : Finset ι) (out : ι → ℕ) (n : ℕ)
@@ -333,134 +294,8 @@ theorem threeSmallOddCounts {ι : Type*} (s : Finset ι) (out : ι → ℕ) (n :
   simp only [Finset.sum_const, smul_eq_mul, Finset.sum_add_distrib, Finset.sum_ite] at h
   omega
 
-private theorem countInto (u : Finset V) :
-    (∑ v : V, ((G.neighborFinset v) ∩ u).card) = ∑ w ∈ u, G.degree w := by
-  classical
-  have row (v) : ((G.neighborFinset v) ∩ u).card = ∑ w ∈ u, if G.Adj w v then 1 else 0 := by
-    rw [Finset.sum_boole]
-    congr 1
-    ext w
-    simp [and_comm, G.adj_comm]
-  simp_rw [row]
-  rw [Finset.sum_comm]
-  apply Finset.sum_congr rfl
-  intro w hw
-  rw [Finset.sum_boole]
-  change _ = (G.neighborFinset w).card
-  rw [G.neighborFinset_eq_filter]
-  simp
 
-/-- The pieces of a vertex-deletion graph have pairwise disjoint carriers.
-Their only external neighbours belong to the deleted set. -/
-private theorem countSeparatedCuts {ι : Type*} (u : Finset V) (s : Finset ι)
-    (pieces : ι → Finset V) (disj : (s : Set ι).PairwiseDisjoint pieces)
-    (extNbr : ∀ i ∈ s, ∀ v ∈ pieces i, (G.neighborFinset v) \ pieces i ⊆ u) :
-    (∑ i ∈ s, cutSize G (pieces i)) ≤ ∑ v ∈ u, G.degree v := by
-  classical
-  rw [← countInto]
-  calc
-    _ ≤ ∑ i ∈ s, ∑ v ∈ pieces i, ((G.neighborFinset v) ∩ u).card := by
-      exact Finset.sum_le_sum fun i hi => Finset.sum_le_sum fun v hv =>
-        Finset.card_le_card (fun w hw => Finset.mem_inter.mpr ⟨(Finset.mem_sdiff.mp hw).1, extNbr i hi v hv hw⟩)
-    _ = ∑ v ∈ s.biUnion pieces, ((G.neighborFinset v) ∩ u).card := (Finset.sum_biUnion disj).symm
-    _ ≤ _ := Finset.sum_le_sum_of_subset (Finset.subset_univ _)
 
-/-- A finite 5-regular simple graph without a perfect matching has a separator
-with at least three pairwise disjoint odd pieces, each sending either one or
-three edges to the separator. Every neighbor outside a piece belongs to that
-same separator. This is the Tutte count in Kostochka's Theorem 3. -/
-theorem threeSmallOddCuts (regular : ∀ v, G.degree v = 5)
-    (unmatched : ¬ ∃ M : G.Subgraph, M.IsPerfectMatching) :
-    ∃ (u : Finset V) (pieces : Finset (Finset V)), 3 ≤ pieces.card ∧
-      (pieces : Set (Finset V)).PairwiseDisjoint id ∧
-      ∀ c ∈ pieces, Odd c.card ∧ Disjoint c u ∧ (cutSize G c = 1 ∨ cutSize G c = 3) ∧
-        ∀ v ∈ c, (G.neighborFinset v) \ c ⊆ u := by
-  classical
-  obtain ⟨U, hu⟩ : ∃ U, G.IsTutteViolator U := by
-    by_contra! h
-    exact unmatched (G.tutte.mpr h)
-  let D := (⊤ : G.Subgraph).deleteVerts U
-  let H := D.coe
-  let : Fintype D.verts := Fintype.ofFinite _
-  let : Fintype H.ConnectedComponent := Fintype.ofFinite _
-  let u := U.toFinset
-  let cs := H.oddComponents.toFinset
-  let verts (c : H.ConnectedComponent) : Finset V := c.supp.toFinset.map (Function.Embedding.subtype _)
-  have hcard (c) : (verts c).card = c.supp.ncard := by simp only [verts, Finset.card_map, ← Set.ncard_eq_toFinset_card']
-  have nons (v : V) (hv : v ∉ U) : v ∈ D.verts := ⟨Set.mem_univ _, hv⟩
-  have hmem (c : H.ConnectedComponent) (v : V) : v ∈ verts c ↔ ∃ hv : v ∈ D.verts, H.connectedComponentMk ⟨v,hv⟩ = c := by
-    change v ∈ c.supp.toFinset.map (Function.Embedding.subtype _) ↔ _
-    rw [Finset.mem_map]
-    constructor
-    · rintro ⟨w, hw, rfl⟩
-      have h : w ∈ c.supp := Set.mem_toFinset.mp hw
-      exact ⟨w.2, h⟩
-    · rintro ⟨h, hh⟩
-      have hm : (⟨v,h⟩ : D.verts) ∈ c.supp := hh
-      exact ⟨⟨v,h⟩, Set.mem_toFinset.mpr hm, rfl⟩
-  have pinj : Function.Injective verts := by
-    intro a b hab
-    obtain ⟨v,hv⟩ := a.nonempty_supp
-    have ha : v.val ∈ verts a := (hmem _ _).mpr ⟨v.property, hv⟩
-    obtain ⟨_, hb⟩ := (hmem _ _).mp (hab ▸ ha)
-    exact (show H.connectedComponentMk v = a from hv).symm.trans hb
-  have dverts {c d : H.ConnectedComponent} (hne : c ≠ d) : Disjoint (verts c) (verts d) := by
-    apply Finset.disjoint_left.mpr
-    intro v hc hd
-    obtain ⟨_, hv⟩ := (hmem _ _).mp hc
-    obtain ⟨_, hw⟩ := (hmem _ _).mp hd
-    exact hne (hv.symm.trans hw)
-  have extNbr (c : H.ConnectedComponent) (v : V) (hv : v ∈ verts c) :
-      G.neighborFinset v \ verts c ⊆ u := by
-    intro w hw
-    obtain ⟨hvw, hnc⟩ := Finset.mem_sdiff.mp hw
-    obtain ⟨hs, hcomp⟩ := (hmem _ _).mp hv
-    by_contra hn
-    have hd := nons w (by simpa [u] using hn)
-    have ha : H.Adj ⟨v,hs⟩ ⟨w,hd⟩ := by
-      exact Subgraph.deleteVerts_adj.mpr ⟨Set.mem_univ _, hs.2, Set.mem_univ _, hd.2, (G.mem_neighborFinset _ _).mp hvw⟩
-    exact hnc ((hmem _ _).mpr ⟨hd, (ConnectedComponent.connectedComponentMk_eq_of_adj ha).symm.trans hcomp⟩)
-  have hodd (c : H.ConnectedComponent) (h : c ∈ cs) : Odd (verts c).card := by
-    rw [hcard]
-    exact (Set.mem_toFinset.mp h : c ∈ H.oddComponents)
-  have count := countSeparatedCuts G u cs verts (fun _ _ _ _ h => dverts h) (fun c _ => extNbr c)
-  simp only [regular, Finset.sum_const, smul_eq_mul] at count
-  have ht : u.card < cs.card := by
-    simpa only [u, cs, H, D, IsTutteViolator, ← Set.ncard_eq_toFinset_card'] using hu
-  have evenOrder : Even (Fintype.card V) := by
-    have hs := G.sum_degrees_eq_twice_card_edges
-    simp only [regular, Finset.sum_const, Finset.card_univ, smul_eq_mul] at hs
-    rw [Nat.even_iff]
-    omega
-  have hdiff : Nat.card D.verts + u.card = Fintype.card V := by
-    have he : D.verts = Uᶜ := by ext v; simp [D]
-    rw [he, Nat.card_coe_set_eq]
-    simpa only [u, ← Set.ncard_eq_toFinset_card', Nat.card_eq_fintype_card] using U.ncard_compl_add_ncard
-  have parity : Odd cs.card ↔ Odd (Nat.card D.verts) := by simpa only [cs, ← Set.ncard_eq_toFinset_card'] using H.odd_ncard_oddComponents
-  have more : u.card + 2 ≤ cs.card := by
-    rw [Nat.odd_iff, Nat.odd_iff] at parity
-    rw [Nat.even_iff] at evenOrder
-    omega
-  let small := cs.filter fun c => cutSize G (verts c) ≤ 3
-  have smallcard : 3 ≤ small.card := threeSmallOddCounts cs _ u.card more
-    (fun c hc => odd_cutSize G regular (hodd c hc)) (by simpa [Nat.mul_comm] using count)
-  refine ⟨u, small.image verts, ?_, ?_, ?_⟩
-  · rwa [Finset.card_image_of_injective _ pinj]
-  · intro a ha b hb hab
-    obtain ⟨c, hc, rfl⟩ := Finset.mem_image.mp ha
-    obtain ⟨d, hd, rfl⟩ := Finset.mem_image.mp hb
-    exact dverts fun h => hab (congrArg verts h)
-  · intro c hc
-    obtain ⟨a, ha, rfl⟩ := Finset.mem_image.mp hc
-    obtain ⟨ha, hsize⟩ := Finset.mem_filter.mp ha
-    have odd := hodd a ha
-    refine ⟨odd, ?_, ?_, extNbr a⟩
-    · apply Finset.disjoint_left.mpr
-      intro v hv hin
-      obtain ⟨hd,_⟩ := (hmem _ _).mp hv
-      exact hd.2 (Set.mem_toFinset.mp hin)
-    · obtain ⟨k,hk⟩ := odd_cutSize G regular odd
-      omega
 
 end TotalColorFive
 
@@ -714,59 +549,6 @@ theorem cutPalettePermutation (left right edge : Fin 3 → Fin 7)
       · exact h
       · exact hs i hmem
 
-/-- Kostochka's Lemma 7 for a cut of a simple graph. The initial coloring
-already separates incident vertex–edge pairs and adjacent edges. Every
-monochromatic adjacent pair crosses the cut and its common color is absent
-from all cut edges. -/
-theorem glueThreeEdgeCut {V : Type*} (G : SimpleGraph V) (side : Set V)
-    (left right : Fin 3 → V) (boundary : Fin 3 → G.edgeSet)
-    (vertex : V → Fin 7) (edge : G.edgeSet → Fin 7)
-    (cover : ∀ (e : G.edgeSet) (u v : V), u ∈ (e : Sym2 V) → v ∈ (e : Sym2 V) →
-      u ∉ side → v ∈ side → ∃ i, left i = u ∧ right i = v ∧ boundary i = e)
-    (vertices : ∀ u v, G.Adj u v → (u ∈ side ↔ v ∈ side) → vertex u ≠ vertex v)
-    (edges : ∀ e f : G.edgeSet, e ≠ f →
-      (∃ v : V, v ∈ (e : Sym2 V) ∧ v ∈ (f : Sym2 V)) → edge e ≠ edge f)
-    (incidence : ∀ v (e : G.edgeSet), v ∈ (e : Sym2 V) → vertex v ≠ edge e)
-    (fresh : ∀ i, vertex (left i) = vertex (right i) → ∀ k, vertex (left i) ≠ edge (boundary k)) :
-    G.TotalColorable 7 := by
-  classical
-  obtain ⟨p, hp, sep⟩ := cutPalettePermutation (vertex ∘ left) (vertex ∘ right) (edge ∘ boundary) fresh
-  let vc (v : V) := if v ∈ side then p (vertex v) else vertex v
-  let ec (e : G.edgeSet) := if ∀ w ∈ (e : Sym2 V), w ∈ side then p (edge e) else edge e
-  have atVertex (e : G.edgeSet) (v : V) (hv : v ∈ (e : Sym2 V)) :
-      ec e = if v ∈ side then p (edge e) else edge e := by
-    by_cases hi : ∀ w ∈ (e : Sym2 V), w ∈ side
-    · unfold ec
-      rw [if_pos hi, if_pos (hi v hv)]
-    · simp only [ec, if_neg hi]
-      by_cases hs : v ∈ side
-      · rw [if_pos hs]
-        push Not at hi
-        obtain ⟨u, hu, hout⟩ := hi
-        obtain ⟨i, _, _, he⟩ := cover e u v hu hv hout hs
-        exact he ▸ (hp i).symm
-      · rw [if_neg hs]
-  have cross (u v : V) (h : G.Adj u v) (hu : u ∉ side) (hv : v ∈ side) : vc u ≠ vc v := by
-    let e : G.edgeSet := ⟨s(u, v), h⟩
-    obtain ⟨i, h₁, h₂, _⟩ := cover e u v (Sym2.mem_mk_left _ _) (Sym2.mem_mk_right _ _) hu hv
-    simpa [vc, hu, hv, Function.comp_def, h₁, h₂] using sep i
-  refine ⟨Sum.elim vc ec, ?_, ?_, ?_⟩
-  · intro u v huv
-    change vc u ≠ vc v
-    by_cases hu : u ∈ side <;> by_cases hv : v ∈ side
-    · simpa [vc, hu, hv] using vertices u v huv (by simp [hu, hv])
-    · exact (cross v u huv.symm hv hu).symm
-    · exact cross u v huv hu hv
-    · simpa [vc, hu, hv] using vertices u v huv (by simp [hu, hv])
-  · intro e f nef hw
-    obtain ⟨v, he, hf⟩ := hw
-    change ec e ≠ ec f
-    rw [atVertex e v he, atVertex f v hf]
-    by_cases hv : v ∈ side <;> simpa [hv] using edges e f nef ⟨v, he, hf⟩
-  · intro v e he
-    change vc v ≠ ec e
-    rw [atVertex e v he]
-    by_cases hv : v ∈ side <;> simpa [vc, hv] using incidence v e he
 
 end TotalColorFive
 
@@ -1455,143 +1237,13 @@ structure ThreeEdgeCut (G : SimpleGraph V) where
 
 variable (C : ThreeEdgeCut G)
 
-/-- True on every edge outside the cut. -/
-def ThreeEdgeCut.Interior (C : ThreeEdgeCut G) (e : G.edgeSet) : Prop := ∀ i, C.edge i ≠ e
 
-/-- The endpoint of an indexed edge on the specified side. -/
-def ThreeEdgeCut.endpoint (C : ThreeEdgeCut G) (b : Bool) (i : Fin 3) : V :=
-  if b then C.right i else C.left i
 
-private theorem ThreeEdgeCut.identifyEndpoint (i : Fin 3) (v : V) (hv : v ∈ (C.edge i : Sym2 V)) :
-    C.endpoint (C.side v) i = v := by
-  rw [C.edge_ends i] at hv
-  rcases Sym2.mem_iff.mp hv with rfl | rfl
-  · simp [ThreeEdgeCut.endpoint,C.side_left]
-  · simp [ThreeEdgeCut.endpoint,C.side_right]
 
-private noncomputable def ThreeEdgeCut.edgeColor (C : ThreeEdgeCut G) (orig : G.edgeSet → Fin 7)
-    (newColor : Fin 3 → Fin 7) (e : G.edgeSet) : Fin 7 := by
-  classical
-  exact if h : ∃ i, C.edge i = e then newColor h.choose else orig e
 
-private theorem ThreeEdgeCut.colorOn (orig : G.edgeSet → Fin 7) (newColor : Fin 3 → Fin 7) (i : Fin 3) :
-    C.edgeColor orig newColor (C.edge i) = newColor i := by
-  classical
-  let h : ∃ j, C.edge j = C.edge i := ⟨i,rfl⟩
-  simp only [ThreeEdgeCut.edgeColor, dif_pos h, C.unique h.choose_spec]
 
-private theorem ThreeEdgeCut.colorOff (orig : G.edgeSet → Fin 7) (newColor : Fin 3 → Fin 7)
-    (e : G.edgeSet) (h : C.Interior e) : C.edgeColor orig newColor e = orig e := by
-  classical
-  exact dif_neg (not_exists.mpr h)
 
-private theorem clashFree {s : CutSide} {col : Fin 3 → Fin 7} (hc : s.Allows col)
-    (ep : Fin 3 → V) (distinct : ep 1 ≠ ep 2)
-    (repeatOf : ep 0 = ep 1 ∨ ep 0 = ep 2 → s.repeated) (i j : Fin 3) (hne : i ≠ j)
-    (hit : ep i = ep j) : col i ≠ col j := by
-  have c01 (h : ep 0 = ep 1) : col 0 ≠ col 1 := (hc.2 (repeatOf (Or.inl h))).1
-  have c02 (h : ep 0 = ep 2) : col 0 ≠ col 2 := (hc.2 (repeatOf (Or.inr h))).2
-  fin_cases i <;> fin_cases j <;> grind
 
-/-- Glue two interior colorings prepared by cutting the graph. Interior colors
-on opposite sides may use independent labels. At each boundary vertex its list
-of available colors omits its own color and the colors of its incident internal
-edges. The availability conditions in `CutSide` suffice to color all three
-missing edges and renumber the right side consistently. -/
-theorem gluePreparedSides (C : ThreeEdgeCut G) (s : Bool → CutSide)
-    (vc : V → Fin 7) (ec : G.edgeSet → Fin 7)
-    (vEnds : ∀ b i, vc (C.endpoint b i) = (s b).vertex i)
-    (repeatOf : ∀ b, C.endpoint b 0 = C.endpoint b 1 ∨ C.endpoint b 0 = C.endpoint b 2 → (s b).repeated)
-    (vertices : ∀ v w, G.Adj v w → C.side v = C.side w → vc v ≠ vc w)
-    (edges : ∀ (e f : G.edgeSet), C.Interior e → C.Interior f → e ≠ f →
-      (∃ v : V, v ∈ (e : Sym2 V) ∧ v ∈ (f : Sym2 V)) → ec e ≠ ec f)
-    (incident : ∀ v (e : G.edgeSet), C.Interior e → v ∈ (e : Sym2 V) → vc v ≠ ec e)
-    (available : ∀ b i (e : G.edgeSet), C.Interior e → C.endpoint b i ∈ (e : Sym2 V) → ec e ∉ (s b).avail i) :
-    G.TotalColorable 7 := by
-  classical
-  obtain ⟨l,r,p,hl,hr,align,separate⟩ := boundaryPalette (s false) (s true)
-  let colors (b : Bool) : Fin 3 → Fin 7 := if b then r else l
-  let rename (b : Bool) : Equiv.Perm (Fin 7) := if b then p else Equiv.refl _
-  have ok (b : Bool) : (s b).Allows (colors b) := by cases b <;> assumption
-  let atEnd (e : G.edgeSet) (b : Bool) := rename b (C.edgeColor ec (colors b) e)
-  have crossSame (e : G.edgeSet) (i : Fin 3) (hi : C.edge i = e) : atEnd e false = atEnd e true := by
-    subst e
-    simpa [atEnd,rename,colors,C.colorOn] using (align i).symm
-  have edgeConsistent (e : G.edgeSet) (v w : V) (hv : v ∈ (e : Sym2 V)) (hw : w ∈ (e : Sym2 V)) :
-      atEnd e (C.side v) = atEnd e (C.side w) := by
-    cases hv' : C.side v <;> cases hw' : C.side w
-    · rfl
-    · obtain ⟨i,hi⟩ := C.cover e v w hv hw hv' hw'; exact crossSame e i hi
-    · obtain ⟨i,hi⟩ := C.cover e w v hw hv hw' hv'; exact (crossSame e i hi).symm
-    · rfl
-  let edgeOut (e : G.edgeSet) := atEnd e (C.side e.val.out.1)
-  have actual (e : G.edgeSet) (v : V) (hv : v ∈ (e : Sym2 V)) : edgeOut e = atEnd e (C.side v) :=
-    edgeConsistent e _ v (Sym2.out_fst_mem _) hv
-  have vbnd (u v : V) (h : G.Adj u v) (hu : C.side u = false) (hv : C.side v = true) : vc u ≠ p (vc v) := by
-    let e : G.edgeSet := ⟨s(u,v),h⟩
-    have eu : u ∈ (e : Sym2 V) := Sym2.mem_mk_left _ _
-    have ev : v ∈ (e : Sym2 V) := Sym2.mem_mk_right _ _
-    obtain ⟨i,hi⟩ := C.cover e u v eu ev hu hv
-    have hx := C.identifyEndpoint i u (hi ▸ eu)
-    have hy := C.identifyEndpoint i v (hi ▸ ev)
-    rw [hu] at hx; rw [hv] at hy
-    rw [← hx,← hy,vEnds,vEnds]
-    exact separate i
-  have onEdge (e : G.edgeSet) (h : ¬ C.Interior e) : ∃ i, C.edge i = e := by
-    simpa [ThreeEdgeCut.Interior] using h
-  have mixed (e : G.edgeSet) (i : Fin 3) (v : V) (he : C.Interior e)
-      (hv : v ∈ (e : Sym2 V)) (hi : v ∈ (C.edge i : Sym2 V)) :
-      ec e ≠ colors (C.side v) i := by
-    intro eq
-    have endeq := C.identifyEndpoint i v hi
-    have hm : C.endpoint (C.side v) i ∈ (e : Sym2 V) := by rwa [endeq]
-    have hbad := available (C.side v) i e he hm
-    exact hbad (eq ▸ (ok _).1 i)
-  refine ⟨Sum.elim (fun v => rename (C.side v) (vc v)) edgeOut, ?_, ?_, ?_⟩
-  · intro u v huv
-    change rename (C.side u) (vc u) ≠ rename (C.side v) (vc v)
-    by_cases h : C.side u = C.side v
-    · rw [h]; exact (rename _).injective.ne (vertices _ _ huv h)
-    · cases hu : C.side u <;> cases hv : C.side v
-      · exact (h (hu.trans hv.symm)).elim
-      · exact vbnd u v huv hu hv
-      · exact (vbnd v u huv.symm hv hu).symm
-      · exact (h (hu.trans hv.symm)).elim
-  · intro e f nef meet
-    obtain ⟨v,he,hf⟩ := meet
-    change edgeOut e ≠ edgeOut f
-    rw [actual e v he,actual f v hf]
-    apply (rename _).injective.ne
-    by_cases ei : C.Interior e <;> by_cases fi : C.Interior f
-    · rw [C.colorOff _ _ e ei,C.colorOff _ _ f fi]
-      exact edges e f ei fi nef ⟨v,he,hf⟩
-    · obtain ⟨i,rfl⟩ := onEdge f fi
-      rw [C.colorOff _ _ e ei,C.colorOn]
-      exact mixed e i v ei he hf
-    · obtain ⟨i,rfl⟩ := onEdge e ei
-      rw [C.colorOn,C.colorOff _ _ f fi]
-      exact (mixed f i v fi hf he).symm
-    · obtain ⟨i,rfl⟩ := onEdge e ei
-      obtain ⟨j,rfl⟩ := onEdge f fi
-      rw [C.colorOn,C.colorOn]
-      refine clashFree (ok _) (C.endpoint (C.side v)) ?_ (repeatOf _) i j (fun eq => nef (congrArg _ eq))
-        ((C.identifyEndpoint i v he).trans (C.identifyEndpoint j v hf).symm)
-      cases C.side v
-      · exact C.left_distinct
-      · exact C.right_distinct
-  · intro v e he
-    change rename (C.side v) (vc v) ≠ edgeOut e
-    rw [actual e v he]
-    apply (rename _).injective.ne
-    by_cases hi : C.Interior e
-    · rw [C.colorOff _ _ _ hi]
-      exact incident v e hi he
-    · obtain ⟨i,rfl⟩ := onEdge e hi
-      rw [C.colorOn]
-      have hh := vEnds (C.side v) i
-      rw [C.identifyEndpoint i v he] at hh
-      intro same
-      exact (s _).vertex_blocked i (hh ▸ same ▸ (ok _).1 i)
 
 end TotalColorFive
 
@@ -1614,50 +1266,10 @@ variable {V : Type*} [Fintype V] [DecidableEq V] (G : SimpleGraph V) [DecidableR
 /-- False inside the cut and true outside, matching `ThreeEdgeCut.side`. -/
 def cutSide (s : Finset V) (v : V) : Bool := decide (v ∉ s)
 
-/-- Directed crossing pairs with the inside endpoint first. -/
-def cutPairs (s : Finset V) : Finset (V × V) := (s ×ˢ sᶜ).filter (fun e => G.Adj e.1 e.2)
 
-private theorem memCutPair (s : Finset V) (v w : V) :
-    (v,w) ∈ cutPairs G s ↔ v ∈ s ∧ w ∉ s ∧ G.Adj v w := by simp [cutPairs, and_assoc]
 
-theorem cardCutPairs (s : Finset V) : (cutPairs G s).card = cutSize G s := by
-  classical
-  unfold cutPairs cutSize
-  have hs : ((s ×ˢ sᶜ).filter (fun v : V × V => G.Adj v.1 v.2)).card =
-      ∑ v ∈ s ×ˢ sᶜ, if G.Adj v.1 v.2 then 1 else 0 := by simp
-  rw [hs, Finset.sum_product]
-  apply Finset.sum_congr rfl
-  intro v hv
-  simp only [Finset.sum_boole, Nat.cast_id]
-  apply congrArg Finset.card
-  ext w
-  simp [and_comm]
 
-private theorem cutSize_compl (s : Finset V) : cutSize G sᶜ = cutSize G s := by
-  rw [← cardCutPairs, ← cardCutPairs]
-  apply Finset.card_bij' (fun a _ => a.swap) (fun a _ => a.swap)
-  all_goals (rintro ⟨a,b⟩ h; simp_all [cutPairs,G.adj_comm])
 
-/-- Both sides have two or more vertices if a positive cut in a 5-regular
-graph has fewer than five edges. -/
-theorem nontrivialSmallCut (regular : ∀ v, G.degree v = 5) (s : Finset V)
-    (pos : 0 < cutSize G s) (small : cutSize G s < 5) : 2 ≤ s.card ∧ 2 ≤ sᶜ.card := by
-  classical
-  have side (t : Finset V) (hpos : 0 < cutSize G t) (hsmall : cutSize G t < 5) : 2 ≤ t.card := by
-    by_contra! hn
-    rcases Nat.eq_zero_or_pos t.card with hz | hp
-    · have := Finset.card_eq_zero.mp hz
-      simp [this,cutSize] at hpos
-    · have eq : t.card = 1 := by omega
-      obtain ⟨v,rfl⟩ := Finset.card_eq_one.mp eq
-      have hcut : cutSize G {v} = G.degree v := by
-        have hleave : G.neighborFinset v \ {v} = G.neighborFinset v := by
-          ext w
-          by_cases h : w = v <;> simp [h]
-        simp [cutSize,hleave]
-      rw [hcut,regular] at hsmall
-      omega
-  exact ⟨side s pos small, side sᶜ (by rwa [cutSize_compl]) (by rwa [cutSize_compl])⟩
 
 /-- Joining the hub to either wing still leaves a proper induced subgraph,
 so induction on the number of vertices applies to each wing. -/
@@ -1678,20 +1290,7 @@ theorem hubWingSmall (s : Finset V) (sizeL : 2 ≤ s.card) (sizeR : 2 ≤ sᶜ.c
     obtain ⟨w,hw,ne⟩ := other _ sizeL
     exact Fintype.card_subtype_lt (x := w) (by simpa [cutSide,ne] using hw)
 
-/-- Edges away from `hub` never cross this vertex partition. This is exactly
-the separation hypothesis of `glueInducedAtVertex`. -/
-def SplitsAtHub (s : Finset V) (hub : V) : Prop :=
-  ∀ ⦃v w⦄, G.Adj v w → v ≠ hub → w ≠ hub → cutSide s v = cutSide s w
 
-omit [Fintype V] [DecidableRel G.Adj] in
-private theorem hubOfTouch (s : Finset V) (hub : V)
-    (touch : ∀ a b, a ∈ s → b ∉ s → G.Adj a b → a = hub ∨ b = hub) : SplitsAtHub G s hub := by
-  intro v w adj hv hw
-  by_cases hvs : v ∈ s <;> by_cases hws : w ∈ s
-  · simp [cutSide,hvs,hws]
-  · exact ((touch _ _ hvs hws adj).elim hv hw).elim
-  · exact ((touch _ _ hws hvs adj.symm).elim hw hv).elim
-  · simp [cutSide,hvs,hws]
 
 omit [Fintype V] in
 theorem matchingPair {I : Type*} (L R : I → V)
@@ -1715,79 +1314,6 @@ theorem reindex (i j : Fin 3) (hij : i ≠ j) :
   change Equiv.swap (f 2) j (f 1) = i
   rw [hf,Equiv.swap_apply_of_ne_of_ne ne hij]
 
-/-- A cut with a single edge always yields an articulation partition, and a
-three-edge cut either has the same form or admits the indexing required by
-`gluePreparedSides`. In the latter case its vertex partition is `cutSide s`. -/
-theorem smallCutLayout (s : Finset V) (hsize : cutSize G s = 1 ∨ cutSize G s = 3) :
-    (∃ hub, SplitsAtHub G s hub) ∨ ∃ C : ThreeEdgeCut G, C.side = cutSide s := by
-  classical
-  by_cases hub : ∃ hub, SplitsAtHub G s hub
-  · exact Or.inl hub
-  right
-  let P := cutPairs G s
-  have ps : P.card = cutSize G s := cardCutPairs G s
-  have good (x : P) := (memCutPair G s x.val.1 x.val.2).mp x.property
-  have hL : ∃ i j : P, i.val.1 ≠ j.val.1 := by
-    by_contra! hn
-    have hp : 0 < P.card := by omega
-    obtain ⟨z,hz⟩ := Finset.card_pos.mp hp
-    apply hub
-    refine ⟨z.1,hubOfTouch G s _ (fun a b ha hb adj => Or.inl ?_)⟩
-    exact hn ⟨(a,b),(memCutPair G s a b).mpr ⟨ha,hb,adj⟩⟩ ⟨z,hz⟩
-  have hR : ∃ i j : P, i.val.2 ≠ j.val.2 := by
-    by_contra! hn
-    have hp : 0 < P.card := by omega
-    obtain ⟨z,hz⟩ := Finset.card_pos.mp hp
-    apply hub
-    refine ⟨z.2,hubOfTouch G s _ (fun a b ha hb adj => Or.inr ?_)⟩
-    exact hn ⟨(a,b),(memCutPair G s a b).mpr ⟨ha,hb,adj⟩⟩ ⟨z,hz⟩
-  obtain ⟨i,j,hl,hr⟩ := matchingPair (fun x : P => x.val.1) (fun x => x.val.2) hL hR
-  have card3 : P.card = 3 := by
-    have hgt := Finset.one_lt_card.mpr ⟨i.val,i.property,j.val,j.property,fun h => hl (congrArg Prod.fst h)⟩
-    omega
-  let e := (Fintype.equivFinOfCardEq (show Fintype.card P = 3 by simpa only [Fintype.card_coe] using card3)).symm
-  obtain ⟨p,hp1,hp2⟩ := reindex (e.symm i) (e.symm j) (e.symm.injective.ne (fun h => hl (congrArg (fun a : P => a.val.1) h)))
-  let ord := p.trans e
-  have o1 : ord 1 = i := by simp [ord,hp1]
-  have o2 : ord 2 = j := by simp [ord,hp2]
-  let L (k) := (ord k).val.1
-  let R (k) := (ord k).val.2
-  let bnd (k) : G.edgeSet := ⟨s(L k, R k),(good (ord k)).2.2⟩
-  refine ⟨{
-    side := cutSide s
-    left := L
-    right := R
-    edge := bnd
-    unique := ?_
-    edge_ends := fun _ => rfl
-    side_left := ?_
-    side_right := ?_
-    left_distinct := ?_
-    right_distinct := ?_
-    cover := ?_ },rfl⟩
-  · intro a b h
-    have he := congrArg Subtype.val h
-    change s(L a,R a) = s(L b,R b) at he
-    rcases Sym2.eq_iff.mp he with ⟨h₁,h₂⟩ | ⟨h₁,h₂⟩
-    · exact ord.injective (Subtype.ext (Prod.ext h₁ h₂))
-    · have ha : L a ∈ s := (good (ord a)).1
-      have hb : R b ∉ s := (good (ord b)).2.1
-      exact (hb (h₁ ▸ ha)).elim
-  · intro k; simp [cutSide,L,(good (ord k)).1]
-  · intro k; simp [cutSide,R,(good (ord k)).2.1]
-  · simpa only [L,o1,o2] using hl
-  · simpa only [R,o1,o2] using hr
-  · intro edge a b ha hb sa sb
-    have hain : a ∈ s := by simpa [cutSide] using sa
-    have hbout : b ∉ s := by simpa [cutSide] using sb
-    obtain ⟨w,hw⟩ := Sym2.mem_iff_exists.mp ha
-    have hbw : b = w := (Sym2.mem_iff.mp (hw ▸ hb)).resolve_left (fun eq => hbout (eq ▸ hain))
-    have he : edge.val = s(a,b) := by rwa [hbw]
-    have adj : G.Adj a b := G.mem_edgeSet.mp (he ▸ edge.property)
-    let v : P := ⟨(a,b),(memCutPair G s _ _).mpr ⟨hain,hbout,adj⟩⟩
-    obtain ⟨k,hk⟩ := ord.surjective v
-    refine ⟨k,Subtype.ext ?_⟩
-    simpa [bnd,L,R,hk,v] using he.symm
 
 end TotalColorFive
 
@@ -1942,77 +1468,13 @@ theorem colorable_of_small_cut (m : Multi V) (s : Finset V)
     exact Fintype.card_subtype_lt (x := z) (by simp [cutSide,hz])
 
 
-private theorem splitWingOrders (s : Finset V) (h : V)
-    (left : ∃ v ∈ s, v ≠ h) (right : ∃ v ∉ s, v ≠ h) :
-    ∀ b, Fintype.card {v // v = h ∨ cutSide s v = b} < Fintype.card V := by
-  intro b
-  cases b
-  · obtain ⟨v,hv,ne⟩ := right
-    exact Fintype.card_subtype_lt (x := v) (by simp [ne,cutSide,hv])
-  · obtain ⟨v,hv,ne⟩ := left
-    exact Fintype.card_subtype_lt (x := v) (by simp [ne,cutSide,hv])
-
-omit [Fintype V] in
-private theorem otherIn (s : Finset V) (h : V) (sz : 2 ≤ s.card) : ∃ v ∈ s, v ≠ h := by
-  obtain ⟨x,hx,y,hy,xy⟩ := one_lt_card.mp sz
-  by_cases eq : x = h
-  · exact ⟨y,hy,fun e => xy (eq.trans e.symm)⟩
-  · exact ⟨x,hx,eq⟩
-
-/-- A one-edge cut also gives a strict reduction when one side consists of a
-single vertex, provided that the graph has at least three vertices. -/
-theorem colorable_of_one_cut (m : Multi V) (s : Finset V) (size : m.cutSize s = 1)
-    (order : 3 ≤ Fintype.card V) (bound : ∀ v, m.degree v ≤ 5)
-    (ih : SmallerColorable.{u} (Fintype.card V)) : m.Colorable := by
-  classical
-  have one : Fintype.card (Copies m s) = 1 := (cardCopies m s).trans size
-  obtain ⟨z,unique⟩ := Fintype.card_eq_one_iff.mp one
-  have zl : z.1.val ∈ s := by simpa [cutSide] using z.1.property
-  have zr : z.2.1.val ∉ s := by simpa [cutSide] using z.2.1.property
-  have ne : z.1.val ≠ z.2.1.val := fun h => zr (h ▸ zl)
-  by_cases l : 2 ≤ s.card
-  · apply ofHub m (cutSide s) z.1.val _ _ bound ih
-    · exact hubOfTouch m s _ (fun w => Or.inl (congrArg (fun i : Copies m s => i.1.val) (unique w)))
-    · exact splitWingOrders s _ (otherIn _ _ l) ⟨_,zr,ne.symm⟩
-  · have r : 2 ≤ sᶜ.card := by have := card_add_card_compl s; omega
-    obtain ⟨w,hw,wn⟩ := otherIn sᶜ z.2.1.val r
-    apply ofHub m (cutSide s) z.2.1.val _ _ bound ih
-    · exact hubOfTouch m s _ (fun w => Or.inr (congrArg (fun i : Copies m s => i.2.1.val) (unique w)))
-    · exact splitWingOrders s _ ⟨_,zl,ne⟩ ⟨_,mem_compl.mp hw,wn⟩
 
 
-private theorem cutComplement (m : Multi V) (s : Finset V) : m.cutSize sᶜ = m.cutSize s := by
-  simp only [cutSize,compl_compl]
-  rw [sum_comm]
-  exact sum_congr rfl (fun x _ => sum_congr rfl (fun y _ => m.symm _ _))
 
-private theorem cutSingleton (m : Multi V) (x : V) : m.cutSize {x} = m.degree x := by
-  have h := sum_add_sum_compl ({x} : Finset V) (m.count x)
-  simpa [cutSize,degree,m.loopless] using h
 
-/-- Neither side of a positive cut of size below five can be a singleton in
-a five-regular loopless multigraph. -/
-theorem regular_small_cut_orders (m : Multi V) (reg : ∀ x, m.degree x = 5) (s : Finset V)
-    (pos : 0 < m.cutSize s) (small : m.cutSize s < 5) : 2 ≤ s.card ∧ 2 ≤ sᶜ.card := by
-  have side (t : Finset V) (hp : 0 < m.cutSize t) (hs : m.cutSize t < 5) : 2 ≤ t.card := by
-    by_contra! wrong
-    rcases Nat.eq_zero_or_pos t.card with hz | hn
-    · rw [card_eq_zero.mp hz] at hp
-      simp [cutSize] at hp
-    · obtain ⟨x,rfl⟩ := card_eq_one.mp (show t.card = 1 by omega)
-      rw [cutSingleton,reg] at hs
-      omega
-  exact ⟨side s pos small,side sᶜ (by rwa [cutComplement]) (by rwa [cutComplement])⟩
 
-/-- The unmatched five-regular case of Theorem 3 in Kostochka's induction. -/
-theorem colorable_of_regular_unmatched (m : Multi V) (reg : ∀ x, m.degree x = 5)
-    (unmatched : ¬ ∃ M : m.support.Subgraph, M.IsPerfectMatching)
-    (ih : SmallerColorable.{u} (Fintype.card V)) : m.Colorable := by
-  obtain ⟨_,cuts,hcard,_,props⟩ := threeSmallOddCuts m reg unmatched
-  obtain ⟨s,hs⟩ := card_pos.mp (show 0 < cuts.card by omega)
-  have size := (props s hs).2.2.1
-  obtain ⟨hl,hr⟩ := regular_small_cut_orders m reg s (by omega) (by omega)
-  exact colorable_of_small_cut m s size hl hr (fun v => (reg v).le) ih
+
+
 
 end MultFive.Multi
 
@@ -2077,20 +1539,11 @@ abbrev cutCount {V : Type*} [Fintype V] [DecidableEq V] (m : Multi V) (s : Finse
 def Le {V : Type*} (m₁ m₂ : Multi V) : Prop :=
   ∀ x y, m₁.count x y ≤ m₂.count x y
 
-/-- Pull back a multigraph along an equivalence of vertex types. -/
-def comap {V W : Type*} (m : Multi W) (e : V ≃ W) : Multi V where
-  count x y := m.count (e x) (e y)
-  symm x y := m.symm (e x) (e y)
-  loopless x := m.loopless (e x)
 
 /-- The support simple graph of `m` admits a perfect matching. -/
 abbrev HasPerfectMatching {V : Type*} (m : Multi V) : Prop :=
   ∃ M : m.support.Subgraph, M.IsPerfectMatching
 
-/-- All edges crossing `[s, sᶜ]` are incident to a single vertex (a hub) on one side. -/
-def HasCutHub {V : Type*} [Fintype V] [DecidableEq V] (m : Multi V) (s : Finset V) : Prop :=
-  (∃ h ∈ s, ∀ x ∈ s, ∀ y ∈ sᶜ, 0 < m.count x y → x = h) ∨
-  (∃ h ∈ sᶜ, ∀ x ∈ s, ∀ y ∈ sᶜ, 0 < m.count x y → y = h)
 
 section BasicCut
 
@@ -2119,27 +1572,11 @@ lemma cutCount_singleton (v : V) : m.cutCount {v} = m.degree v := by
     rw [Finset.sum_add_sum_compl]
   rw [hsplit, Finset.sum_singleton, m.loopless v, zero_add]
 
-lemma cutCount_compl_singleton (v : V) : m.cutCount ({v}ᶜ : Finset V) = m.degree v := by
-  rw [cutCount_compl, cutCount_singleton]
 
 lemma cutCount_eq_zero_iff (s : Finset V) :
     m.cutCount s = 0 ↔ ∀ x ∈ s, ∀ y ∈ sᶜ, m.count x y = 0 := by
   simp [cutCount, cutSize, Finset.sum_eq_zero_iff]
 
-lemma hasCutHub_compl (s : Finset V) : m.HasCutHub sᶜ ↔ m.HasCutHub s := by
-  unfold HasCutHub
-  rw [compl_compl]
-  constructor
-  · rintro (⟨h, hh, hprop⟩ | ⟨h, hh, hprop⟩)
-    · refine Or.inr ⟨h, hh, fun x hx y hy hpos => ?_⟩
-      exact hprop y hy x hx (by rwa [m.symm y x])
-    · refine Or.inl ⟨h, hh, fun x hx y hy hpos => ?_⟩
-      exact hprop y hy x hx (by rwa [m.symm y x])
-  · rintro (⟨h, hh, hprop⟩ | ⟨h, hh, hprop⟩)
-    · refine Or.inr ⟨h, hh, fun x hx y hy hpos => ?_⟩
-      exact hprop y hy x hx (by rwa [m.symm y x])
-    · refine Or.inl ⟨h, hh, fun x hx y hy hpos => ?_⟩
-      exact hprop y hy x hx (by rwa [m.symm y x])
 
 end BasicCut
 
@@ -2274,34 +1711,8 @@ end Monotonicity
 
 section Comap
 
-lemma degree_comap {V W : Type*} [Fintype V] [Fintype W]
-    (m : Multi W) (e : V ≃ W) (v : V) :
-    (m.comap e).degree v = m.degree (e v) := by
-  unfold degree comap
-  exact Equiv.sum_comp e (fun w => m.count (e v) w)
 
-lemma Valid.comap {V W : Type*} {m : Multi W} {vc ec}
-    (h : m.Valid vc ec) (e : V ≃ W) :
-    (m.comap e).Valid (fun x => vc (e x)) (fun x y => ec (e x) (e y)) where
-  symmetric x y := h.symmetric (e x) (e y)
-  size x y := h.size (e x) (e y)
-  vertices x y hpos := h.vertices (e x) (e y) hpos
-  avoids x y := h.avoids (e x) (e y)
-  disjoint x y z hyz := h.disjoint (e x) (e y) (e z) (fun heq => hyz (e.injective heq))
 
-lemma colorable_comap_iff {V W : Type*} (m : Multi W) (e : V ≃ W) :
-    (m.comap e).Colorable ↔ m.Colorable := by
-  constructor
-  · rintro ⟨vc, ec, hv⟩
-    refine ⟨fun x => vc (e.symm x), fun x y => ec (e.symm x) (e.symm y), ?_, ?_, ?_, ?_, ?_⟩
-    · intro x y; exact hv.symmetric (e.symm x) (e.symm y)
-    · intro x y; simpa [comap] using hv.size (e.symm x) (e.symm y)
-    · intro x y hpos; exact hv.vertices (e.symm x) (e.symm y) (by simpa [comap] using hpos)
-    · intro x y; exact hv.avoids (e.symm x) (e.symm y)
-    · intro x y z hyz
-      exact hv.disjoint (e.symm x) (e.symm y) (e.symm z) (fun heq => hyz (e.symm.injective heq))
-  · rintro ⟨vc, ec, hv⟩
-    exact ⟨_, _, hv.comap e⟩
 
 end Comap
 
@@ -3153,45 +2564,7 @@ lemma HasTutteThreeOddPieces.toPieces {V : Type*} [Fintype V] [DecidableEq V] {m
   obtain ⟨U, C, hdisj, hU, hne, _, hcut, hext⟩ := h
   exact ⟨U, C, hdisj, hU, hne, hcut, hext⟩
 
-/-- Adapter constructing `HasTutteThreePieces` from three explicit pieces `C₁, C₂, C₃`. -/
-lemma hasTutteThreePieces_of_three {V : Type*} [Fintype V] [DecidableEq V] {m : Multi V}
-    (U C₁ C₂ C₃ : Finset V)
-    (h12 : Disjoint C₁ C₂) (h13 : Disjoint C₁ C₃) (h23 : Disjoint C₂ C₃)
-    (hU1 : Disjoint C₁ U) (hU2 : Disjoint C₂ U) (hU3 : Disjoint C₃ U)
-    (hne1 : C₁.Nonempty) (hne2 : C₂.Nonempty) (hne3 : C₃.Nonempty)
-    (hcut1 : m.cutCount C₁ = 1 ∨ m.cutCount C₁ = 3)
-    (hcut2 : m.cutCount C₂ = 1 ∨ m.cutCount C₂ = 3)
-    (hcut3 : m.cutCount C₃ = 1 ∨ m.cutCount C₃ = 3)
-    (hext1 : ∀ x ∈ C₁, ∀ y ∉ C₁, 0 < m.count x y → y ∈ U)
-    (hext2 : ∀ x ∈ C₂, ∀ y ∉ C₂, 0 < m.count x y → y ∈ U)
-    (hext3 : ∀ x ∈ C₃, ∀ y ∉ C₃, 0 < m.count x y → y ∈ U) :
-    m.HasTutteThreePieces := by
-  refine ⟨U, ![C₁, C₂, C₃], ?_, ?_, ?_, ?_, ?_⟩
-  · intro i j hij
-    fin_cases i <;> fin_cases j <;> simp_all [Disjoint.symm]
-  · intro i; fin_cases i <;> assumption
-  · intro i; fin_cases i <;> assumption
-  · intro i; fin_cases i <;> assumption
-  · intro i; fin_cases i <;> assumption
 
-/-- Adapter constructing `HasTutteThreePieces` from a `Finset` of at least three pieces. -/
-lemma hasTutteThreePieces_of_finset {V : Type*} [Fintype V] [DecidableEq V] {m : Multi V}
-    (U : Finset V) (P : Finset (Finset V)) (hcard : 3 ≤ P.card)
-    (hdisj : (P : Set (Finset V)).PairwiseDisjoint id)
-    (hU : ∀ C ∈ P, Disjoint C U)
-    (hne : ∀ C ∈ P, C.Nonempty)
-    (hcut : ∀ C ∈ P, m.cutCount C = 1 ∨ m.cutCount C = 3)
-    (hext : ∀ C ∈ P, ∀ x ∈ C, ∀ y ∉ C, 0 < m.count x y → y ∈ U) :
-    m.HasTutteThreePieces := by
-  obtain ⟨Q, hQP, hQcard⟩ := Finset.exists_subset_card_eq hcard
-  let e : Fin 3 ≃ Q := (Q.equivFinOfCardEq hQcard).symm
-  let C : Fin 3 → Finset V := fun i => (e i).val
-  have hmem : ∀ i, C i ∈ P := fun i => hQP (e i).property
-  refine ⟨U, C, ?_, fun i => hU _ (hmem i), fun i => hne _ (hmem i),
-    fun i => hcut _ (hmem i), fun i => hext _ (hmem i)⟩
-  intro i j hij
-  have hneC : C i ≠ C j := fun heq => hij (e.injective (Subtype.ext heq))
-  exact hdisj (hmem i) (hmem j) hneC
 
 /-- General verification of Kostochka's claim: at most one Tutte piece separates `(false, s)`
 and `(true, s)` in `m.double s`. Since `m.degree s < 5`, the two copies of `s` are adjacent;
@@ -3505,11 +2878,6 @@ lemma induce_colorable.{u} {V : Type u} [Fintype V] {m : Multi V}
   classical
   exact hmin.2.2 (m.induce s) hlt (fun x => le_trans (m.degree_induce_le s x) (hmin.1 x.val))
 
-lemma colorable_of_le_induce.{u} {V : Type u} [Fintype V] {m : Multi V}
-    (hmin : IsMinimalCounterexample.{u} m) (s : Set V) [Fintype s]
-    (hlt : Fintype.card s < Fintype.card V) {m₁ : Multi s} (hle : m₁.Le (m.induce s)) :
-    m₁.Colorable :=
-  (hmin.induce_colorable s hlt).of_le hle
 
 lemma connected.{u} {V : Type u} [Fintype V] [DecidableEq V] {m : Multi V}
     (hmin : IsMinimalCounterexample.{u} m) (S : Finset V) (hcut0 : m.cutCount S = 0) :
@@ -3551,45 +2919,6 @@ lemma min_degree_ge_three.{u} {V : Type u} [Fintype V] [DecidableEq V] {m : Mult
   exact hmin.2.1 (m.colorable_of_degree_le_two hmin.1 v hle2
     (hmin.induce_colorable ((({v}ᶜ : Finset V) : Set V)) hcard_sub))
 
-/-- Any vertex-minimal counterexample extends (by adding edges between deficient vertices)
-to a vertex-minimal counterexample on the same vertex set with at most one deficient vertex. -/
-lemma exists_at_most_one_deficient.{u} {V : Type u} [Fintype V] [DecidableEq V] {m : Multi V}
-    (hmin : IsMinimalCounterexample.{u} m) :
-    ∃ m' : Multi V, m.Le m' ∧ IsMinimalCounterexample.{u} m' ∧
-      (∀ a b, m'.degree a < 5 → m'.degree b < 5 → a = b) := by
-  suffices hmain : ∀ d : ℕ, ∀ m₁ : Multi V, m.Le m₁ → IsMinimalCounterexample.{u} m₁ →
-      5 * Fintype.card V - (∑ v : V, m₁.degree v) = d →
-      ∃ m' : Multi V, m.Le m' ∧ IsMinimalCounterexample.{u} m' ∧
-        (∀ a b, m'.degree a < 5 → m'.degree b < 5 → a = b) by
-    exact hmain _ m (fun _ _ => le_rfl) hmin rfl
-  intro d
-  induction d using Nat.strong_induction_on with
-  | h d ih =>
-    intro m₁ hle hmin₁ hd
-    by_cases htwo : ∃ a b : V, a ≠ b ∧ m₁.degree a < 5 ∧ m₁.degree b < 5
-    · obtain ⟨a, b, hab, ha, hb⟩ := htwo
-      let m₂ := m₁.addEdge a b hab
-      have hle₂ : m.Le m₂ := fun x y => le_trans (hle x y) (m₁.le_addEdge a b hab x y)
-      have hdeg₂ : ∀ v, m₂.degree v ≤ 5 := by
-        intro v
-        by_cases hva : v = a
-        · subst hva; rw [Multi.degree_addEdge_left]; omega
-        · by_cases hvb : v = b
-          · subst hvb; rw [Multi.degree_addEdge_right]; omega
-          · rw [Multi.degree_addEdge_of_ne m₁ a b v hab hva hvb]; exact hmin₁.1 v
-      have hnc₂ : ¬ m₂.Colorable := fun hcol => hmin₁.2.1 hcol.of_addEdge
-      have hmin₂ : IsMinimalCounterexample.{u} m₂ := ⟨hdeg₂, hnc₂, hmin₁.2.2⟩
-      have hsum_le : (∑ v : V, m₂.degree v) ≤ 5 * Fintype.card V := by
-        calc
-          (∑ v : V, m₂.degree v) ≤ ∑ _v : V, 5 := Finset.sum_le_sum fun v _ => hdeg₂ v
-          _ = 5 * Fintype.card V := by simp [mul_comm]
-      have hsum_eq : (∑ v : V, m₂.degree v) = (∑ v : V, m₁.degree v) + 2 :=
-        Multi.sum_degree_addEdge m₁ a b hab
-      have hlt : 5 * Fintype.card V - (∑ v : V, m₂.degree v) < d := by omega
-      exact ih _ hlt m₂ hle₂ hmin₂ rfl
-    · refine ⟨m₁, hle, hmin₁, fun a b ha hb => ?_⟩
-      by_contra hab
-      exact htwo ⟨a, b, hab, ha, hb⟩
 
 end IsMinimalCounterexample
 
@@ -3607,21 +2936,7 @@ def CutOneColorable.{u} : Prop :=
     (∀ v, m.degree v ≤ 5) →
     ∀ s : Finset V, 2 ≤ s.card → 2 ≤ sᶜ.card → m.cutCount s = 1 → m.Colorable
 
-/-- Role (B3) (Lemma 6, 3-edge hub cut): a 3-edge cut all incident to a single hub vertex,
-with both sides of order ≥ 2, implies colorability under the smaller-order induction hypothesis. -/
-def CutThreeHubColorable.{u} : Prop :=
-  ∀ {V : Type u} [Fintype V] [DecidableEq V] (m : Multi V),
-    SmallerColorable.{u} (Fintype.card V) →
-    (∀ v, m.degree v ≤ 5) →
-    ∀ s : Finset V, 2 ≤ s.card → 2 ≤ sᶜ.card → m.cutCount s = 3 → m.HasCutHub s → m.Colorable
 
-/-- Role (C-nonhub) (Lemma 8, non-hub 3-edge cut): a 3-edge cut with no hub and both sides ≥ 2
-implies colorability under the smaller-order induction hypothesis. -/
-def CutThreeNonHubColorable.{u} : Prop :=
-  ∀ {V : Type u} [Fintype V] [DecidableEq V] (m : Multi V),
-    SmallerColorable.{u} (Fintype.card V) →
-    (∀ v, m.degree v ≤ 5) →
-    ∀ s : Finset V, 2 ≤ s.card → 2 ≤ sᶜ.card → m.cutCount s = 3 → ¬ m.HasCutHub s → m.Colorable
 
 /-- Role (C) (full 3-edge cut, subsuming B3): any 3-edge cut with both sides of order ≥ 2
 implies colorability under the smaller-order induction hypothesis. -/
@@ -3641,13 +2956,6 @@ def TutteOddPieces.{u} : Prop :=
   ∀ {V : Type u} [Fintype V] [DecidableEq V] (m : Multi V),
     (∀ v, m.degree v = 5) → ¬ m.HasPerfectMatching → m.HasTutteThreeOddPieces
 
-lemma cutThreeColorable_of_hub_and_nonHub.{u}
-    (hB3 : CutThreeHubColorable.{u}) (hC_nonhub : CutThreeNonHubColorable.{u}) :
-    CutThreeColorable.{u} := by
-  intro V _ _ m ih hdeg s hs1 hs2 hcut
-  by_cases hhub : m.HasCutHub s
-  · exact hB3 m ih hdeg s hs1 hs2 hcut hhub
-  · exact hC_nonhub m ih hdeg s hs1 hs2 hcut hhub
 
 lemma tutteThreePieces_of_odd.{u} (hD : TutteOddPieces.{u}) : TutteThreePieces.{u} :=
   fun m hreg hnpm => (hD m hreg hnpm).toPieces
@@ -3748,46 +3056,8 @@ theorem colorable_of_blackboxes_odd.{u}
     m.Colorable :=
   colorable_of_blackboxes hA hB1 hC (tutteThreePieces_of_odd hD) m hdeg
 
-/-- Main recursive theorem with `(B)` and `(C)` explicitly split into 1-edge cuts,
-3-edge hub cuts (Lemma 6), and 3-edge non-hub cuts (Lemma 8). -/
-theorem colorable_of_blackboxes_split.{u}
-    (hA : RegularMatchingColorable.{u})
-    (hB1 : CutOneColorable.{u})
-    (hB3 : CutThreeHubColorable.{u})
-    (hC_nonhub : CutThreeNonHubColorable.{u})
-    (hD : TutteOddPieces.{u})
-    {V : Type u} [Fintype V] (m : Multi V) (hdeg : ∀ v, m.degree v ≤ 5) :
-    m.Colorable :=
-  colorable_of_blackboxes_odd hA hB1 (cutThreeColorable_of_hub_and_nonHub hB3 hC_nonhub) hD m hdeg
 
-/-- Universe-polymorphic wrapper: if the black boxes `(A)`–`(D)` are supplied only at `Type 0`,
-every finite multigraph of maximum degree ≤ 5 in ANY universe `u` is 7-total-colorable. -/
-theorem colorable_of_blackboxes_type0.{u}
-    (hA : RegularMatchingColorable.{0})
-    (hB1 : CutOneColorable.{0})
-    (hC : CutThreeColorable.{0})
-    (hD : TutteOddPieces.{0})
-    {V : Type u} [Fintype V] (m : Multi V) (hdeg : ∀ v, m.degree v ≤ 5) :
-    m.Colorable := by
-  let e : Fin (Fintype.card V) ≃ V := (Fintype.equivFin V).symm
-  have hdeg' : ∀ i : Fin (Fintype.card V), (m.comap e).degree i ≤ 5 := by
-    intro i
-    rw [Multi.degree_comap]
-    exact hdeg (e i)
-  have hcol' : (m.comap e).Colorable :=
-    colorable_of_blackboxes_odd.{0} hA hB1 hC hD (m.comap e) hdeg'
-  exact (Multi.colorable_comap_iff m e).mp hcol'
 
-/-- Universe-polymorphic wrapper for the split `(B1), (B3), (C-nonhub)` black boxes at `Type 0`. -/
-theorem colorable_of_blackboxes_split_type0.{u}
-    (hA : RegularMatchingColorable.{0})
-    (hB1 : CutOneColorable.{0})
-    (hB3 : CutThreeHubColorable.{0})
-    (hC_nonhub : CutThreeNonHubColorable.{0})
-    (hD : TutteOddPieces.{0})
-    {V : Type u} [Fintype V] (m : Multi V) (hdeg : ∀ v, m.degree v ≤ 5) :
-    m.Colorable :=
-  colorable_of_blackboxes_type0 hA hB1 (cutThreeColorable_of_hub_and_nonHub hB3 hC_nonhub) hD m hdeg
 
 /- ## Concrete assembly with the compiled `MultiSmallCut` and `MultiTutte` modules -/
 
@@ -3837,13 +3107,6 @@ theorem colorable_of_regular_matching.{u}
   colorable_of_blackboxes_odd hA cutOneColorable_of_small_cut cutThreeColorable_of_small_cut
     tutteOddPieces_of_threeSmallOddCuts m hdeg
 
-/-- Universe-polymorphic reduction to Theorem 2 (`RegularMatchingColorable.{0}` at `Type 0` alone). -/
-theorem colorable_of_regular_matching_type0.{u}
-    (hA : RegularMatchingColorable.{0})
-    {V : Type u} [Fintype V] (m : Multi V) (hdeg : ∀ v, m.degree v ≤ 5) :
-    m.Colorable :=
-  colorable_of_blackboxes_type0 hA cutOneColorable_of_small_cut cutThreeColorable_of_small_cut
-    tutteOddPieces_of_threeSmallOddCuts m hdeg
 
 end MultFive
 
@@ -3941,147 +3204,22 @@ instance (D : Family V E) [DecidableEq V] [DecidableEq E] : DecidableRel (graph 
 
 variable [Fintype E] [DecidableEq V] [DecidableEq E]
 
-/-- Incidences of color b at a vertex of a labeled multigraph. A loop
-has two incidences with its unique endpoint. -/
-def coloredDegree (D : Family V E) (f : E → Bool) (v : V) (b : Bool) : ℕ :=
-  (∑ e, if v = D.left e ∧ f e = b then 1 else 0) +
-  (∑ e, if v = D.right e ∧ f e = b then 1 else 0)
 
 variable [Fintype V]
 
-def simpleDegree {W : Type*} [DecidableEq W] (G : SimpleGraph W) [Fintype G.edgeSet]
-    (f : G.edgeSet → Bool) (v : W) (b : Bool) : ℕ :=
-  ∑ e, if v ∈ e.val ∧ f e = b then 1 else 0
-
-private theorem count_base (D : Family V E) (f : (graph D).edgeSet → Bool) (v : V) (b : Bool) :
-    simpleDegree (graph D) f (base v) b =
-      (∑ e, if v = D.left e ∧ f (leftEdge D e) = b then 1 else 0) +
-      (∑ e, if v = D.right e ∧ f (rightEdge D e) = b then 1 else 0) := by
-  unfold simpleDegree
-  rw [← (edgeEquiv D).sum_comp, Fintype.sum_sum_type, Fintype.sum_sum_type]
-  simp [leftEdge, midEdge, rightEdge, Sym2.mem_iff, base, lmid, rmid, Finset.sum_boole]
-  congr 1 <;> symm <;> apply Finset.sum_boole
-
-private theorem count_lmid (D : Family V E) (f : (graph D).edgeSet → Bool) (e : E) (b : Bool) :
-    simpleDegree (graph D) f (lmid e) b =
-      (if f (leftEdge D e) = b then 1 else 0) + (if f (midEdge D e) = b then 1 else 0) := by
-  unfold simpleDegree
-  rw [← (edgeEquiv D).sum_comp, Fintype.sum_sum_type, Fintype.sum_sum_type]
-  simp [leftEdge, midEdge, rightEdge, Sym2.mem_iff, base, lmid, rmid, ite_and]
-  congr 2
-
-private theorem count_rmid (D : Family V E) (f : (graph D).edgeSet → Bool) (e : E) (b : Bool) :
-    simpleDegree (graph D) f (rmid e) b =
-      (if f (midEdge D e) = b then 1 else 0) + (if f (rightEdge D e) = b then 1 else 0) := by
-  unfold simpleDegree
-  rw [← (edgeEquiv D).sum_comp, Fintype.sum_sum_type, Fintype.sum_sum_type]
-  simp [leftEdge, midEdge, rightEdge, Sym2.mem_iff, base, lmid, rmid, ite_and]
-  congr 2
-
-theorem pullback_balanced (D : Family V E) (f : (graph D).edgeSet → Bool)
-    (h : ∀ v, simpleDegree (graph D) f v true = simpleDegree (graph D) f v false) :
-    ∃ g : E → Bool, ∀ v, coloredDegree D g v true = coloredDegree D g v false := by
-  have agree (e : E) : f (leftEdge D e) = f (rightEdge D e) := by
-    have h₁ := h (lmid e)
-    have h₂ := h (rmid e)
-    simp only [count_lmid, count_rmid] at h₁ h₂
-    cases hl : f (leftEdge D e) <;> cases hm : f (midEdge D e) <;>
-      cases hr : f (rightEdge D e) <;> simp [hl, hm, hr] at *
-  refine ⟨fun e => f (leftEdge D e), fun v => ?_⟩
-  simpa only [count_base, ← agree, coloredDegree] using h (base v)
 
 
-/-- An edge label connects its endpoints irrespective of the chosen ordering. -/
-def Joined (D : Family V E) (v w : V) : Prop :=
-  ∃ e, (v = D.left e ∧ w = D.right e) ∨ (w = D.left e ∧ v = D.right e)
 
-omit [Fintype E] [Fintype V] [DecidableEq E] [DecidableEq V] in
-private theorem endpoint_reachable (D : Family V E) (e : E) :
-    (graph D).Reachable (base (D.left e)) (base (D.right e)) := by
-  have h₁ : (graph D).Adj (base (D.left e)) (lmid e) := rfl
-  have h₂ : (graph D).Adj (lmid e) (rmid e) := rfl
-  have h₃ : (graph D).Adj (rmid e) (base (D.right e)) := rfl
-  exact h₁.reachable.trans (h₂.reachable.trans h₃.reachable)
 
-omit [Fintype E] [Fintype V] [DecidableEq E] [DecidableEq V] in
-theorem preconnected (D : Family V E)
-    (h : ∀ v w, Relation.ReflTransGen (Joined D) v w) : (graph D).Preconnected := by
-  have hbase (v w : V) : (graph D).Reachable (base v) (base w) := by
-    induction h v w with
-    | refl => exact .refl _
-    | tail _ hw ih =>
-      rcases hw with ⟨e, ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩⟩
-      · exact ih.trans (endpoint_reachable D e)
-      · exact ih.trans (endpoint_reachable D e).symm
-  have attach (x : Node V E) : ∃ v, (graph D).Reachable x (base v) := by
-    rcases x with v|e|e
-    · exact ⟨v, .refl _⟩
-    · exact ⟨D.left e, (show (graph D).Adj (lmid e) (base (D.left e)) from rfl).reachable⟩
-    · exact ⟨D.right e, (show (graph D).Adj (rmid e) (base (D.right e)) from rfl).reachable⟩
-  intro x y
-  obtain ⟨v, hv⟩ := attach x
-  obtain ⟨w, hw⟩ := attach y
-  exact hv.trans ((hbase v w).trans hw.symm)
 
-/-- Subdivision multiplies the edge count by three, preserving its parity. -/
-theorem card_edges (D : Family V E) :
-    Fintype.card (graph D).edgeSet = 3 * Fintype.card E := by
-  rw [← Fintype.card_congr (edgeEquiv D)]
-  simp [Fintype.card_sum]
-  omega
 
-private theorem simpleDegree_eq_subgraph_degree {W : Type*} [Fintype W] [DecidableEq W]
-    (G H : SimpleGraph W) [DecidableRel G.Adj] [DecidableRel H.Adj] (hle : H ≤ G)
-    (color : G.edgeSet → Bool) (b : Bool) (spec : ∀ e, color e = b ↔ e.val ∈ H.edgeSet)
-    (v : W) : simpleDegree G color v b = H.degree v := by
-  classical
-  unfold simpleDegree
-  rw [← H.card_incidenceSet_eq_degree, Finset.sum_boole, Nat.cast_id, ← Fintype.card_coe]
-  apply Fintype.card_congr
-  exact {
-    toFun := fun e =>
-      let hit := (Finset.mem_filter.mp e.property).2
-      ⟨e.val.val, (spec _).mp hit.2, hit.1⟩
-    invFun := fun e =>
-      let edge : G.edgeSet := ⟨e.val, edgeSet_mono hle e.property.1⟩
-      ⟨edge, Finset.mem_filter.mpr ⟨Finset.mem_univ _, e.property.2, (spec edge).mpr e.property.1⟩⟩
-    left_inv := fun _ => rfl
-    right_inv := fun _ => rfl }
 
-theorem balanced_of_partition {W : Type*} [Fintype W] [DecidableEq W] (G H₁ H₂ : SimpleGraph W)
-    [DecidableRel G.Adj] [DecidableRel H₁.Adj] [DecidableRel H₂.Adj]
-    (cover : H₁ ⊔ H₂ = G) (disj : Disjoint H₁ H₂)
-    (degrees : ∀ v, H₁.degree v = H₂.degree v) :
-    ∃ f, ∀ v, simpleDegree G f v true = simpleDegree G f v false := by
-  classical
-  let f : G.edgeSet → Bool := fun e => decide (e.val ∈ H₁.edgeSet)
-  have left_spec (e : G.edgeSet) : f e = true ↔ e.val ∈ H₁.edgeSet := by simp [f]
-  have right_spec (e : G.edgeSet) : f e = false ↔ e.val ∈ H₂.edgeSet := by
-    have hU : G.edgeSet ⊆ H₁.edgeSet ∪ H₂.edgeSet := by rw [← cover, edgeSet_sup]
-    have hin : e.val ∈ H₁.edgeSet ∨ e.val ∈ H₂.edgeSet := hU e.property
-    have hi : e.val ∈ H₁.edgeSet → e.val ∈ H₂.edgeSet → False :=
-      fun h₁ h₂ => Set.disjoint_left.mp (disjoint_edgeSet.mpr disj) h₁ h₂
-    simp only [f, decide_eq_false_iff_not]
-    exact ⟨fun h => hin.resolve_left h, fun h h' => hi h' h⟩
-  refine ⟨f, fun v => ?_⟩
-  rw [simpleDegree_eq_subgraph_degree G H₁ (cover ▸ le_sup_left) f true left_spec,
-      simpleDegree_eq_subgraph_degree G H₂ (cover ▸ le_sup_right) f false right_spec, degrees]
 
-private theorem simpleDegree_const {W : Type*} [Fintype W] [DecidableEq W] (G : SimpleGraph W)
-    [DecidableRel G.Adj] (v : W) : simpleDegree G (fun _ => true) v true = G.degree v := by
-  apply simpleDegree_eq_subgraph_degree G G le_rfl
-  exact fun e => ⟨fun _ => e.property, fun _ => rfl⟩
 
-theorem even_degrees (D : Family V E)
-    (h : ∀ v, Even (coloredDegree D (fun _ => true) v true)) :
-    ∀ x, Even ((graph D).degree x) := by
-  rintro (v|e|e) <;> rw [← simpleDegree_const]
-  · change Even (simpleDegree (graph D) (fun _ => true) (base v) true)
-    simpa [count_base, coloredDegree] using h v
-  · change Even (simpleDegree (graph D) (fun _ => true) (lmid e) true)
-    simp [count_lmid]
-  · change Even (simpleDegree (graph D) (fun _ => true) (rmid e) true)
-    simp [count_rmid]
+
+
+
+
 
 end Kostochka.FiveRegular.Subdivision
 
@@ -4099,155 +3237,18 @@ open Subdivision SimpleGraph
 
 variable {V E : Type*}
 
-def FamilyIncident (D : Family V E) (v : V) (e : E) : Prop :=
-  v = D.left e ∨ v = D.right e
 
-def FamilyMeet (D : Family V E) (e f : E) : Prop :=
-  ∃ v, FamilyIncident D v e ∧ FamilyIncident D v f
 
-inductive EdgePart where
-  | matching
-  | factor (side : Bool)
-  | exceptional
-  deriving DecidableEq
 
-/-- The pairs of spokes required to have different colors by Section 5,
-Stage 2(2)–(4). Both spokes belong to the factor for the specified side. -/
-structure StageTwo (D : Family V E) (side : V → Bool) (part : E → EdgePart)
-    (marked : V → Prop) (separate : Bool → E → E → Prop) where
-  vertex : V → Fin 3
-  edge : E → Fin 3
-  properVertex : ∀ e, ¬marked (D.left e) → ¬marked (D.right e) →
-    side (D.left e) = side (D.right e) → vertex (D.left e) ≠ vertex (D.right e)
-  properEdge : ∀ b e f, part e = .factor b → part f = .factor b →
-    e ≠ f → FamilyMeet D e f → edge e ≠ edge f
-  properIncidence : ∀ b v e, side v = b → ¬marked v → part e = .factor b →
-    FamilyIncident D v e → vertex v ≠ edge e
-  properSpokes : ∀ b e f, separate b e f → edge e ≠ edge f
 
-/-- Contracting vertices preserves edge labels, so two different original
-edges stay different if their unordered endpoint pairs become the same. -/
-def contracted (D : Family V E) {Q : Type*} (q : V → Q) (part : E → EdgePart)
-    (b : Bool) : Family Q {e : E // part e = .factor b} :=
-  ⟨fun e => q (D.left e.val), fun e => q (D.right e.val)⟩
 
-/-- The ordinary side vertices are already properly colored on all original
-same-side edges. Factor edges are colored properly after contracting the
-selected opposite spoke endpoints. -/
-structure ContractedPalette (D : Family V E) (side : V → Bool) (part : E → EdgePart)
-    (marked : V → Prop) (b : Bool) {Q : Type*} (q : V → Q) where
-  vertex : V → Fin 3
-  edge : {e : E // part e = .factor b} → Fin 3
-  properVertex : ∀ e, side (D.left e) = b → side (D.right e) = b →
-    ¬marked (D.left e) → ¬marked (D.right e) → vertex (D.left e) ≠ vertex (D.right e)
-  properEdge : ∀ e f, e ≠ f → FamilyMeet (contracted D q part b) e f → edge e ≠ edge f
-  properIncidence : ∀ v e, side v = b → ¬marked v →
-    FamilyIncident (contracted D q part b) (q v) e → vertex v ≠ edge e
 
-/-- Stage 2 follows by pulling each factor's contracted partial coloring
-back along its vertex map. In particular, sharing a contracted endpoint
-forces the opposite-spoke inequality on the original component. -/
-noncomputable def stageTwoOfContractions {D : Family V E} {side : V → Bool} {part : E → EdgePart}
-    {marked : V → Prop} {separate : Bool → E → E → Prop} {Q : Bool → Type*}
-    (q : (b : Bool) → V → Q b)
-    (P : ∀ b, ContractedPalette D side part marked b (q b))
-    (spokes : ∀ b e f, separate b e f → ∃ (he : part e = .factor b) (hf : part f = .factor b),
-      e ≠ f ∧ FamilyMeet (contracted D (q b) part b) ⟨e, he⟩ ⟨f, hf⟩) :
-    StageTwo D side part marked separate := by
-  classical
-  let vc (v : V) := (P (side v)).vertex v
-  let ec (e : E) := match h : part e with
-    | .factor b => (P b).edge ⟨e, h⟩
-    | _ => 0
-  have hcol (b : Bool) (e : E) (he : part e = .factor b) : ec e = (P b).edge ⟨e, he⟩ := by
-    dsimp only [ec]
-    split <;> rename_i h
-    · have eq := EdgePart.factor.inj (h.symm.trans he)
-      subst b
-      rfl
-    all_goals simp_all
-  have incident (b : Bool) (v : V) (e : E) (he : part e = .factor b)
-      (hv : FamilyIncident D v e) :
-      FamilyIncident (contracted D (q b) part b) (q b v) ⟨e, he⟩ := by
-    rcases hv with h | h
-    · exact Or.inl (congrArg (q b) h)
-    · exact Or.inr (congrArg (q b) h)
-  refine ⟨vc, ec, ?_, ?_, ?_, ?_⟩
-  · intro e hl hr hs
-    intro hv
-    apply (P (side (D.left e))).properVertex e rfl hs.symm hl hr
-    exact hv.trans (congrArg (fun b => (P b).vertex (D.right e)) hs.symm)
-  · intro b e f he hf hne hm
-    obtain ⟨v, hve, hvf⟩ := hm
-    rw [hcol b e he, hcol b f hf]
-    exact (P b).properEdge _ _ (fun eq => hne (congrArg Subtype.val eq))
-      ⟨q b v, incident _ _ _ _ hve, incident _ _ _ _ hvf⟩
-  · intro b v e hs hfree he hv
-    intro eq
-    exact (P b).properIncidence v ⟨e, he⟩ hs hfree (incident _ _ _ _ hv)
-      (((congrArg (fun d => (P d).vertex v) hs.symm).trans eq).trans (hcol b e he))
-  · intro b e f h
-    obtain ⟨he, hf, hn, hm⟩ := spokes b e f h
-    rw [hcol b e he, hcol b f hf]
-    exact (P b).properEdge _ _ (fun eq => hn (congrArg Subtype.val eq)) hm
 
-/-- A total coloring with one distinct color for the given matching and
-two disjoint triples for all other elements. An edge marked `none` is in
-the matching. -/
-structure CompletedLayers (D : Family V E) (side : V → Bool) (layer : E → Option Bool) where
-  vertex : V → Fin 3
-  edge : E → Fin 3
-  properVertex : ∀ e, side (D.left e) = side (D.right e) →
-    vertex (D.left e) ≠ vertex (D.right e)
-  properEdge : ∀ b e f, layer e = some b → layer f = some b →
-    e ≠ f → FamilyMeet D e f → edge e ≠ edge f
-  properIncidence : ∀ v e, layer e = some (side v) → FamilyIncident D v e → vertex v ≠ edge e
 
-private def palette (b : Bool) (c : Fin 3) : Fin 7 :=
-  if b then ⟨c.val + 3, by omega⟩ else ⟨c.val, by omega⟩
 
-private theorem palette_eq {b d : Bool} {c e : Fin 3} :
-    palette b c = palette d e ↔ b = d ∧ c = e := by
-  cases b <;> cases d <;> simp [palette, Fin.ext_iff] <;> omega
 
-private theorem palette_ne_top (b : Bool) (c : Fin 3) : palette b c ≠ 6 := by
-  cases b <;> simp [palette, Fin.ext_iff] <;> omega
 
-/-- The standard total-coloring inequalities for a family of labeled edges. -/
-def ProperTotal (D : Family V E) (vertex : V → Fin 7) (edge : E → Fin 7) : Prop :=
-  (∀ e, vertex (D.left e) ≠ vertex (D.right e)) ∧
-  (∀ e f, e ≠ f → FamilyMeet D e f → edge e ≠ edge f) ∧
-  (∀ v e, FamilyIncident D v e → vertex v ≠ edge e)
 
-theorem CompletedLayers.total {D : Family V E} {side : V → Bool} {layer : E → Option Bool}
-    (P : CompletedLayers D side layer)
-    (matching : ∀ e f, layer e = none → layer f = none → FamilyMeet D e f → e = f) :
-    ∃ vertex edge, ProperTotal D vertex edge := by
-  let ec e := match layer e with
-    | some b => palette b (P.edge e)
-    | none => 6
-  refine ⟨fun v => palette (side v) (P.vertex v), ec, ?_, ?_, ?_⟩
-  · intro e he
-    obtain ⟨hs, hv⟩ := palette_eq.mp he
-    exact P.properVertex e hs hv
-  · intro e f hne hm he
-    cases hl : layer e with
-    | none =>
-      cases hr : layer f with
-      | none => exact hne (matching e f hl hr hm)
-      | some d => exact palette_ne_top d _ (by simpa [ec, hl, hr] using he.symm)
-    | some b =>
-      cases hr : layer f with
-      | none => exact palette_ne_top b _ (by simpa [ec, hl, hr] using he)
-      | some d =>
-        obtain ⟨rfl, h⟩ := palette_eq.mp (by simpa [ec, hl, hr] using he)
-        exact P.properEdge b e f hl hr hne hm h
-  · intro v e hm he
-    cases hl : layer e with
-    | none => exact palette_ne_top _ _ (by simpa [ec, hl] using he)
-    | some b =>
-      obtain ⟨h, h'⟩ := palette_eq.mp (by simpa [ec, hl] using he)
-      exact P.properIncidence v e (h ▸ hl) hm h'
 
 end Kostochka.FiveRegular
 
@@ -4268,64 +3269,13 @@ def copies : Sym2 V → ℕ := Sym2.lift ⟨m.count,m.symm⟩
 
 abbrev Edge := Σ p : Sym2 V, Fin (m.copies p)
 
-noncomputable def family : Family V m.Edge where
-  left e := e.1.out.1
-  right e := e.1.out.2
 
-theorem family_pair (e : m.Edge) : s(m.family.left e, m.family.right e) = e.1 := e.1.out_eq
 
-theorem family_incident_iff (v : V) (e : m.Edge) : FamilyIncident m.family v e ↔ v ∈ e.1 := by
-  rw [← m.family_pair e, Sym2.mem_iff]; rfl
 
-theorem family_loopless (e : m.Edge) : m.family.left e ≠ m.family.right e := by
-  intro eq
-  have h : 0 < m.copies e.1 := Nat.zero_lt_of_lt e.2.isLt
-  rw [← m.family_pair e, eq] at h
-  exact (m.loopless _ ▸ h : 0 < 0).false
 
 private noncomputable def bag (ec : m.Edge → Fin 7) (p : Sym2 V) : Finset (Fin 7) :=
   univ.image (fun i : Fin (m.copies p) => ec ⟨p,i⟩)
 
-/-- A total coloring of the indexed edges colors every parallel copy of every pair. -/
-theorem colorable_of_family (vc : V → Fin 7) (ec : m.Edge → Fin 7)
-    (vertices : ∀ e, vc (m.family.left e) ≠ vc (m.family.right e))
-    (edges : ∀ e f, e ≠ f → FamilyMeet m.family e f → ec e ≠ ec f)
-    (avoids : ∀ v e, FamilyIncident m.family v e → vc v ≠ ec e) : m.Colorable := by
-  classical
-  refine ⟨vc, fun x y => m.bag ec s(x,y), ?_⟩
-  constructor
-  · intro x y; rw [Sym2.eq_swap]
-  · intro x y
-    unfold bag
-    rw [card_image_of_injective]
-    · exact Fintype.card_fin _
-    · intro i j eq
-      by_contra ne
-      have diff : (⟨s(x,y),i⟩ : m.Edge) ≠ ⟨s(x,y),j⟩ := fun h => ne (by simpa using h)
-      exact edges _ _ diff ⟨x, (m.family_incident_iff _ _).mpr (Sym2.mem_mk_left _ _),
-        (m.family_incident_iff _ _).mpr (Sym2.mem_mk_left _ _)⟩ eq
-  · intro x y hp
-    let e : m.Edge := ⟨s(x,y), ⟨0, hp⟩⟩
-    have h := vertices e
-    obtain ⟨hx,hy⟩ | ⟨hy,hx⟩ := Sym2.eq_iff.mp (m.family_pair e)
-    · simpa [hx,hy] using h
-    · simpa [hx,hy] using h.symm
-  · intro x y hx
-    obtain ⟨i,_,hi⟩ := mem_image.mp hx
-    exact avoids x ⟨s(x,y),i⟩ ((m.family_incident_iff _ _).mpr (Sym2.mem_mk_left _ _)) hi.symm
-  · intro x y z ne
-    apply Finset.disjoint_left.mpr
-    intro hue h₁ h₂
-    obtain ⟨i,_,e₁⟩ := Finset.mem_image.mp h₁
-    obtain ⟨j,_,e₂⟩ := Finset.mem_image.mp h₂
-    let e : m.Edge := ⟨s(x,y),i⟩
-    let f : m.Edge := ⟨s(x,z),j⟩
-    have diff : e ≠ f := by
-      intro eq
-      have pair : s(x,y) = s(x,z) := congrArg Sigma.fst eq
-      rcases Sym2.eq_iff.mp pair with h | h <;> grind
-    exact edges e f diff ⟨x, (m.family_incident_iff _ _).mpr (Sym2.mem_mk_left _ _),
-      (m.family_incident_iff _ _).mpr (Sym2.mem_mk_left _ _)⟩ (e₁.trans e₂.symm)
 
 end MultFive.Multi
 
