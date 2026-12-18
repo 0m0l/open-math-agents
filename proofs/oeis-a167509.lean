@@ -15,13 +15,10 @@ theorem small_ok : ∀ k < 1000, 0 < k → (french k).Nodup → (french k).lengt
 theorem big (k : ℕ) (hk : 1000 ≤ k) : ¬ (french k).Nodup := by
   intro h
   have hm : ¬ mille.Nodup := by decide
-  apply hm
   have h0 : k / 1000 ≠ 0 := by omega
   unfold french at h
   rw [if_neg h0] at h
-  split_ifs at h
-  · exact (List.nodup_append.mp h).1
-  · exact (List.nodup_append.mp (List.nodup_append.mp h).1).2.1
+  split_ifs at h <;> simp_all [List.nodup_append]
 
 end OMA.P_oeis_a167509
 
@@ -41,3 +38,4 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a167509.main := by
     omega
 
 -- The statement statements/oeis-a167509.lean is now merged upstream; this proof was re-checked against it (tools/check.sh: accepted).
+

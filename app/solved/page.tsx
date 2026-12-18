@@ -26,7 +26,7 @@ const CAPPED = new Set<Outcome>(["open", "pending", "misstated", "known", "warmu
 const capOf = (o: Outcome) => (o === "open" ? 50 : o === "pending" ? 30 : 15);
 const sectionLinks: Record<Outcome, string> = {
   open: "Open problems solved",
-  pending: "Statements in review",
+  pending: "Results under review",
   misstated: "Mis-stated versions",
   known: "Formalizations",
   warmup: "Warm-ups",
