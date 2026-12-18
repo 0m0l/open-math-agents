@@ -85,6 +85,12 @@ jobs:
       # filled every claim (4 Dec: about a third of the queue, most claims landing 1-2 files)
       SITE_ORDER_RETRY_SECONDS: "21600"
       SITE_LANES: "site-0 site-1"   # the lanes the loop's shard 0 starts, and the only values of the input lane
+      # Landings (every job here: the loop's [batch] groups and the site lanes' [site] claims) keep the shared push gap
+      # alone (BATCH_PUSH_GAP, 150 s), not the 480 s starved gap while the merger's newest group on main is over
+      # BATCH_MERGER_YIELD (600 s) old (tools/batch_lib.sh gap_wait_for). Throughput step 1 (18 Dec, owner and Julian:
+      # the checking server's verdict is final, one change per measured window). The merger's turn is still kept by
+      # the landing's yield (SITE_LAND_YIELD_CAP, BATCH_LAND_YIELD_CAP). Rollback: revert the commit (unset: 480).
+      BATCH_STARVED_GAP: "0"
     steps:
       # A runner that is not GitHub-hosted (a rented one) takes only this repository's own runs from main: a schedule, a
       # dispatch or a push, on refs/heads/main, in lefttosolve2/open-math-agents; anything else stops here (a fork, a
@@ -378,7 +384,9 @@ jobs:
           elif [[ $CREDIT_ONLY == 1 ]]; then
             bash tools/batch_pr.sh --sweep 2>&1 | tee batch-report.txt    # held credit that became due, once
           elif [[ $SHARD == site-* ]]; then   # the site's queue only, claim after claim; why it stopped: Start this lane again
-            SITE_LANE_MINUTES=200 SITE_LANE_END_FILE="$RUNNER_TEMP/lane-end" bash tools/site_lane.sh 2>&1 | tee batch-report.txt
+            # (files per claim: 200, the site's most for one claim (app/api/queue: 200 files, 8 MB), not site_batch.sh's
+            # default 100; the claim never asks for more than the checking server has room for. Throughput step 1)
+            SITE_BATCH_MAX=200 SITE_LANE_MINUTES=200 SITE_LANE_END_FILE="$RUNNER_TEMP/lane-end" bash tools/site_lane.sh 2>&1 | tee batch-report.txt
           else
             # site claims per pass (SITE_CLAIMS_PER_PASS, tools/batch_pr.sh site_pass; the variable SITE_CLAIMS_PER_PASS,
             # default 1), each of SHARD_SITE_BATCH_MAX files (the variable, default 10; was the lanes' 100; a soft cap: the
@@ -684,6 +692,7 @@ jobs:
           fi
           unset OMA_WRITER_PG_CA_PEM
           export WS="$D/ws" BC="$D/bc" SITE_SPLIT=claim SITE_SPLIT_CLAIM="$D/claim.json" SITE_SPLIT_OUT="$D/out" SITE_SPLIT_ACQUIRED="$D/acquired"
+          export SITE_BATCH_MAX=200   # (a lane's claim: 200 files, as the hosted lanes; throughput step 1)
           # (the lane's rule, tools/site_lane.sh: a short queue is left to the shards; the batch loop's next run starts the
           # lane again)
           q=$(curl -sS -m 20 "${OMA_SITE:-https://lefttosolve.com}/api/queue" | jq -r '.counts.queued // empty | numbers') || q=""
@@ -883,7 +892,7 @@ jobs:
           [[ $LAND_T0 =~ ^[0-9]{10}$ ]] || LAND_T0=$(date +%s)
           WS="$D/ws" BC="$D/bc" SITE_SPLIT=land SITE_SPLIT_CLAIM="$D/claim/claim.json" SITE_SPLIT_SHA256="$SHA" SITE_SPLIT_CLAIM_ID="$CLAIM_ID" \
             SITE_SPLIT_RECEIPTS="$RECEIPTS" SITE_SPLIT_NEEDLOC="$NEEDLOC" SITE_SPLIT_LANDED="$LANDED" SITE_SPLIT_CORRELATION="$CORR" SITE_SPLIT_OUT="$D/land.out" \
-            SITE_DEADLINE=$(( LAND_T0 + 230 * 60 )) BATCH_PUSH_GAP=150 BATCH_PUSH_STAMP="$D/last-push" bash tools/site_batch.sh || rc=$?
+            SITE_DEADLINE=$(( LAND_T0 + 230 * 60 )) BATCH_STARVED_GAP=0 BATCH_PUSH_GAP=150 BATCH_PUSH_STAMP="$D/last-push" bash tools/site_batch.sh || rc=$?
           if [[ -s $D/land.out ]]; then grep -E '^work=[a-z_]{1,32}$' "$D/land.out" | tail -1 >> "$GITHUB_OUTPUT"; grep -m1 -xF 'progress=1' "$D/land.out" >> "$GITHUB_OUTPUT" || true; fi
           exit "$rc"
       - name: Start this lane again
