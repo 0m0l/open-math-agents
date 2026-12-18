@@ -181,7 +181,7 @@ START = f"""\
           else
             cp /mnt/oma/census/rej.tsv "$BC/"
           fi
-          for file in reviewed.tsv recheck.tsv; do
+          for file in reviewed.tsv recheck.tsv remote_timeouts.tsv; do
             if [ -f "/mnt/oma/census/$file" ]; then cp "/mnt/oma/census/$file" "$BC/"; fi
           done
           # The shards that fetch pinned commits also use verified file routes.

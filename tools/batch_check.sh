@@ -206,10 +206,35 @@ land_stopped() {  # $1 the main the file was prepared on: 0 when the stop holds
   done
   return 1
 }
+# Heavy files (the server's request, 18 Dec: 36 timeouts at its 30-minute cap in one day, 20 files sent up to 4 times
+# each, every one a new run of this checker re-picking a head whose check had ended in a fault). $BC/remote_timeouts.tsv
+# has one row "<key>\t<unix time>" per send that ended in a timeout: the server's result says timed_out (or its reason
+# starts with "timeout"), or there was no answer within the whole BATCH_REMOTE_WAIT (not one cut short by the run's
+# deadline). The key is sha256 of "<path>\n<sha256 of the bytes>": the same bytes at the same path, whatever pull
+# request carries them. A file with BATCH_REMOTE_TIMEOUT_CAP (2) such rows in the last BATCH_REMOTE_TIMEOUT_WINDOW
+# seconds (21600: 6 hours) is not sent again: it is checked here, as with BATCH_REMOTE=0 (cap 0: no cap). The rows go
+# out with the shard's artifact (publish_now: pub/remote_timeouts.tsv, the window's only), and the census gives every
+# shard's to the next run (tools/batch_census.sh). A forged row can only make a file be checked here: never a verdict.
+remote_window() { local w=${BATCH_REMOTE_TIMEOUT_WINDOW:-21600}; [[ $w =~ ^[0-9]{1,7}$ ]] || w=21600; echo "$(( 10#$w ))"; }
+remote_key() {  # $1 path, $2 its bytes: the ledger's key
+  local s; s=$(sha256sum < "$2") || return 1
+  s=$(printf '%s\n%s' "$1" "${s%% *}" | sha256sum) || return 1; s=${s%% *}
+  [[ $s =~ ^[0-9a-f]{64}$ ]] && echo "$s"
+}
+remote_timeouts_keep() {  # $1 rows, $2 out: the well-formed rows of the window, each once
+  awk -F '\t' -v since=$(( EPOCHSECONDS - $(remote_window) )) \
+    'NF == 2 && length($1) == 64 && $1 !~ /[^0-9a-f]/ && $2 ~ /^[0-9]+$/ && length($2) <= 12 && $2 + 0 >= since && !seen[$0]++' \
+    "$1" > "$2.tmp" 2>/dev/null && mv -f "$2.tmp" "$2"
+}
+remote_timeouts() {  # $1 key: its timeouts in the window
+  [[ -s $BC/remote_timeouts.tsv ]] || { echo 0; return; }
+  awk -F '\t' -v k="$1" -v since=$(( EPOCHSECONDS - $(remote_window) )) \
+    '$1 == k && $2 ~ /^[0-9]+$/ && $2 + 0 >= since {n++} END {print n + 0}' "$BC/remote_timeouts.tsv" 2>/dev/null || echo 0
+}
 remote_check() {  # $1 work dir; 0: $1/verdict.json is the server's accept; 1: check here
   rm -f -- "$1/remote.accept"   # (record's only source of "checker": written below, outside any sandbox's reach)
   [[ ${CMD:-} == worker && ${BATCH_REMOTE:-0} == 1 && -n ${LEANFAST_URL:-} && -n ${LEANFAST_KEY_ID:-} && -n ${LEANFAST_SECRET:-} ]] || return 1
-  local W="$1" F C D out left wait
+  local W="$1" F C D out left wait full=1 K="" cap n rc=0
   [[ $W == /* && -s $W/submission.lean && -s $W/lint.json && -s $W/main_commit && -f $W/root/tools/leanfast.py ]] || return 1
   F=$(<"$W/file") || return 1
   C=$(<"$W/main_commit"); [[ $C =~ ^[0-9a-f]{40}$ ]] || return 1
@@ -217,13 +242,29 @@ remote_check() {  # $1 work dir; 0: $1/verdict.json is the server's accept; 1: c
   jq -e --arg f "$F" '.ok == true and .file == $f' "$W/lint.json" > /dev/null 2>&1 || return 1
   # (never past the run's deadline by much: a check here still has its own time after it)
   wait=${BATCH_REMOTE_WAIT:-420}; [[ $wait =~ ^[0-9]{1,5}$ ]] || wait=420
-  if [[ ${BATCH_DEADLINE:-} =~ ^[0-9]+$ ]]; then left=$(( BATCH_DEADLINE - $(date -u +%s) )); (( left < wait )) && wait=$left; fi
+  if [[ ${BATCH_DEADLINE:-} =~ ^[0-9]+$ ]]; then left=$(( BATCH_DEADLINE - $(date -u +%s) )); (( left < wait )) && { wait=$left; full=0; }; fi
   (( wait >= 30 )) || return 1
+  # (a heavy file the server timed out on twice in the window is not sent a third time: remote_timeouts above)
+  cap=${BATCH_REMOTE_TIMEOUT_CAP:-2}; [[ $cap =~ ^[0-9]{1,3}$ ]] || cap=2; cap=$(( 10#$cap ))
+  if (( cap > 0 )) && K=$(remote_key "$F" "$W/submission.lean"); then
+    n=$(remote_timeouts "$K")
+    if (( n >= cap )); then
+      log "remote: $F: $n timeouts on the checking server in the last $(( $(remote_window) / 3600 )) h: not sent again, checked here"
+      return 1
+    fi
+  fi
   D="$W/remote"; rm -rf "$D"; mkdir -p "$D/$(dirname "$F")" && cp "$W/submission.lean" "$D/$F" || return 1
   local T0=${EPOCHREALTIME/[.,]/}
-  out=$( (cd "$D" && timeout -k 5 "$wait" python3 -I "$W/root/tools/leanfast.py" batch --commit "$C" "$F") 2> "$W/remote.err" | tail -n 1)
+  out=$( (cd "$D" && timeout -k 5 "$wait" python3 -I "$W/root/tools/leanfast.py" batch --commit "$C" "$F") 2> "$W/remote.err" | tail -n 1) || rc=$?
   local T1=${EPOCHREALTIME/[.,]/}
   safe() { LC_ALL=C tr -c '[:print:]' ' ' | LC_ALL=C sed 's/::/:%3A/g; s/##/#%23/g' | head -c 200; }
+  # (a timeout, for the ledger: the client's whole wait with no answer (timeout: 124, or 137 once killed), or the
+  # server's own timed_out; appended once per send, a short line: lanes that write at once do not mix)
+  if [[ -n $K ]] &&
+     { { [[ -z $out ]] && (( full && (rc == 124 || rc == 137) )); } ||
+       printf '%s' "$out" | jq -e 'type == "object" and (.timed_out == true or ((.reason // "") | tostring | test("^timeout"; "i")))' > /dev/null 2>&1; }; then
+    printf '%s\t%s\n' "$K" "$EPOCHSECONDS" >> "$BC/remote_timeouts.tsv"
+  fi
   [[ -n $out ]] || { log "remote: $F: no answer ($(tail -c 200 "$W/remote.err" 2>/dev/null | safe)): checked here"; return 1; }
   # (the server checks against the newest main it fetched when only proofs changed since the one sent: env_commit then
   # counts when it is on main's first-parent line after the main sent and the two trees differ in proofs/ only, so
@@ -1749,6 +1790,10 @@ PY
   # census already downloads this artifact for the verdicts and receipts.
   if [[ -f "$BC/meta.tsv" && -f "$WS/tools/batch_routes.py" ]]; then
     python3 -I "$WS/tools/batch_routes.py" publish "$BC/meta.tsv" "$BC/pub/routes.tsv" "$SHARD" "$SHARDS" || rm -f "$BC/pub/routes.tsv"
+  fi
+  # the checking server's timeouts of the window (remote_check), for the next run's shards through the census
+  if [[ -s $BC/remote_timeouts.tsv ]]; then
+    remote_timeouts_keep "$BC/remote_timeouts.tsv" "$BC/pub/remote_timeouts.tsv" || rm -f "$BC/pub/remote_timeouts.tsv"
   fi
   [ -n "${GITHUB_ENV:-}" ] && echo "BV_CHANGED=1" >> "$GITHUB_ENV"
   log "published $(wc -l < "$BC/pub/verdicts.jsonl") verdicts"

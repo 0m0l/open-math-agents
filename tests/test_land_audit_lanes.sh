@@ -12,7 +12,7 @@ FAILS=0
 fail() { echo "FAIL: $*" >&2; FAILS=$((FAILS + 1)); }
 export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t
 # the functions under test, from the script itself (its top level needs a whole worker)
-for f in log secs land_audit_on land_stopped remote_check record refresh_worker_main; do
+for f in log secs land_audit_on land_stopped remote_window remote_key remote_timeouts remote_check record refresh_worker_main; do
   src=$(awk -v f="$f" '$0 ~ "^" f "\\(\\) \\{" { p = 1 } p { print } p && /^}/ { exit }' "$here/tools/batch_check.sh")
   [[ -n $src ]] || { fail "$f not found in tools/batch_check.sh"; continue; }
   eval "$src"

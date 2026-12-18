@@ -14,6 +14,8 @@
 #   verdicts.jsonl  the batch verdicts of the last 3 hours, which the shards publish again (so a merger that was away
 #                   finds them even though this run's artifacts replace the previous run's)
 #   cursor          the last covered scan boundary
+#   remote_timeouts.tsv  the checking server's timeouts of the last 6 hours, "<file key>\t<time>" (every shard's and the
+#                   previous census's; tools/batch_check.sh remote_check sends no file a third time in that window)
 #   rejection-gaps.tsv  unreadable intervals (status, start, end). When present, the positive history is stored
 #                   in rej-partial.tsv so workers that require a complete rej.tsv cannot use it.
 # Only artifacts of runs of this workflow on main started by a schedule, a dispatch or a push are read: an artifact of
@@ -24,7 +26,7 @@
 set -uo pipefail
 OUT="${OUT:?}"; MAX_SHARDS="${MAX_SHARDS:-16}"; mkdir -p "$OUT" "$OUT/tmp"
 T="$OUT/tmp"; : > "$T/done.tsv"; : > "$T/rej.tsv"; : > "$T/verdicts.jsonl"
-: > "$T/runs.tsv"; : > "$T/rejection-gaps.tsv"
+: > "$T/runs.tsv"; : > "$T/rejection-gaps.tsv"; : > "$T/remote_timeouts.tsv"
 rm -f "$OUT/cursor" "$OUT/rej.tsv" "$OUT/rej-partial.tsv" "$OUT/rejection-gaps.tsv"
 declare -A TRUSTED=()
 trusted() {  # $1 run id: a run of batch-check.yml on main, not from a pull request
@@ -97,8 +99,16 @@ for K in $(seq 0 $(( MAX_SHARDS - 1 ))); do
   if newest "bv-$K" "$T/s$K"; then
     cat "$T/s$K/done.tsv" >> "$T/done.tsv" 2>/dev/null; cat "$T/s$K/verdicts.jsonl" >> "$T/verdicts.jsonl" 2>/dev/null
     if [[ -s "$T/s$K/routes.tsv" ]]; then cat "$T/s$K/routes.tsv" >> "$OUT/routes.tsv"; fi
+    if [[ -s "$T/s$K/remote_timeouts.tsv" ]]; then cat "$T/s$K/remote_timeouts.tsv" >> "$T/remote_timeouts.tsv"; fi
   fi
 done
+# The checking server's timeouts of the last 6 hours, per file (tools/batch_check.sh remote_check: a file with two is
+# not sent again): every shard's and the previous census's rows (a shard artifact skipped above loses none), each once.
+# A row can only make a file be checked on the runner instead of the server, never decide a verdict.
+cat "$T/prev/remote_timeouts.tsv" >> "$T/remote_timeouts.tsv" 2>/dev/null
+awk -F '\t' -v since=$(( $(date -u +%s) - 21600 )) \
+  'NF == 2 && length($1) == 64 && $1 !~ /[^0-9a-f]/ && $2 ~ /^[0-9]+$/ && length($2) <= 12 && $2 + 0 >= since && !seen[$0]++' \
+  "$T/remote_timeouts.tsv" > "$OUT/remote_timeouts.tsv" 2>/dev/null || : > "$OUT/remote_timeouts.tsv"
 DISCOVERY_PID=""; DISCOVERY_T0=$EPOCHSECONDS   # (the clock itself: the wait below counts real seconds)
 if (( ${CENSUS_DISCOVERY_BUDGET:-0} > 0 )); then
   OLD_DISCOVERY="$T/prev/discovery.tsv"
