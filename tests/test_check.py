@@ -230,7 +230,7 @@ class CheckTest(unittest.TestCase):
                 version = subprocess.run([timeout, "--version"], env=env, capture_output=True,
                                          text=True, timeout=3)
                 print(version.stdout.splitlines()[:1], file=sys.stderr)
-            checker.write_text(checker.read_text().replace("timeout -k 0.1 1 ", "timeout -v -k 0.1 1 ", 1))
+            checker.write_text(checker.read_text().replace('"$BUILD_TIMEOUT" -k 0.1 1 ', '"$BUILD_TIMEOUT" -v -k 0.1 1 ', 1))
             plain = ["bash", str(checker), self.proof]
             cmd = plain
             strace = shutil.which("strace", path=env["PATH"])
@@ -315,6 +315,37 @@ wait "$!"
             if data["log"] != "building":
                 self._diagnose_import_timeout(checker, env, result)
             self.assertEqual(data["log"], "building")
+
+    def test_import_build_requires_gnu_timeout(self):
+        with tempfile.TemporaryDirectory(dir=self.root) as tmp:
+            work = Path(tmp)
+            for name in ("timeout", "gnutimeout", "gtimeout"):
+                tool = work / name
+                tool.write_text('#!/bin/sh\nif [ "$1" = --version ]; then echo "timeout (uutils coreutils) 0.10.0"; exit 0; fi\nexit 97\n')
+                tool.chmod(0o755)
+            lake = work / "lake"
+            lake.write_text('#!/bin/sh\necho "GNU-selected build"\nexit 1\n')
+            lake.chmod(0o755)
+            env = dict(os.environ, PATH=str(work) + os.pathsep + os.environ["PATH"], OMA_FC=str(self.fc))
+            cmd = ["bash", str(self.root / "tools/check.sh"), self.proof]
+            result = subprocess.run(cmd, cwd=self.root, env=env, capture_output=True, text=True, timeout=20)
+            self.assertEqual(result.returncode, 2, result.stderr)
+            missing = json.loads(result.stdout)
+            self.assertEqual(missing["verdict"], "fault")
+            self.assertTrue(missing["reason"].startswith("GNU timeout is required"), missing)
+            self.assertEqual(missing["log"], "")
+
+            for prefix in ("gnutimeout", "gtimeout"):
+                with self.subTest(prefix=prefix):
+                    tool = work / prefix
+                    non_gnu = tool.read_text()
+                    tool.write_text('#!/bin/sh\nif [ "$1" = --version ]; then echo "timeout (GNU coreutils) fixture"; exit 0; fi\nshift 3\nexec "$@"\n')
+                    result = subprocess.run(cmd, cwd=self.root, env=env, capture_output=True, text=True, timeout=20)
+                    tool.write_text(non_gnu)
+                    self.assertEqual(result.returncode, 2, result.stderr)
+                    data = json.loads(result.stdout)
+                    self.assertEqual(data["verdict"], "fault")
+                    self.assertEqual(data["log"], "GNU-selected build")
 
     def test_lint_failure_skips_batch_project_setup(self):
         with tempfile.TemporaryDirectory() as tmp:

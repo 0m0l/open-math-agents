@@ -149,10 +149,26 @@ if [ "$MODULE" != "Mathlib" ]; then
   # minutes when formal-conjectures' libraries come prebuilt, as in CI). 20 minutes, so that with the 30 for the
   # submission itself a check ends with a verdict inside its job's 60-minute limit.
   lap build
+  # uutils timeout can leave children alive after --kill-after. Use GNU
+  # coreutils for this build only (distros and Homebrew use different names).
+  BUILD_TIMEOUT=
+  for timer in timeout gnutimeout gtimeout; do
+    path=$(command -v "$timer") || continue
+    version=$("$path" --version 2>/dev/null) || continue
+    case "$version" in
+      "timeout (GNU coreutils)"*|"gnutimeout (GNU coreutils)"*|"gtimeout (GNU coreutils)"*)
+        BUILD_TIMEOUT=$path
+        break ;;
+    esac
+  done
+  if [[ -z "$BUILD_TIMEOUT" ]]; then
+    emit fault "GNU timeout is required to build imported module $MODULE"
+    exit 2
+  fi
   # Keep timeout's monitored process alive through escalation if Lake exits on
   # TERM while a child still holds the build pipe open. Healthy builds exit with
   # Lake's status; the sleep runs only after TERM.
-  LOG="$(timeout -k 10 1200 bash -c '
+  LOG="$("$BUILD_TIMEOUT" -k 10 1200 bash -c '
     on_term() { trap "" TERM; sleep 11; }
     trap on_term TERM
     lake build "$1" &
