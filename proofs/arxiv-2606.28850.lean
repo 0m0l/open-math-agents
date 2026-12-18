@@ -1,164 +1,135 @@
 import OMAStatements.S_arxiv_2606_28850
-import Mathlib
 
-namespace OMA.P260628850
 open OMA.S_arxiv_2606_28850
 
-theorem rp (t p : ℝ) (ht : 0 < t) : t ^ p = t ^ (2:ℕ) * t ^ (p - 2) := by
-  rw [← Real.rpow_natCast, ← Real.rpow_add ht]; congr 1; push_cast; ring
+lemma OMA.aux_split (p k : ℝ) (hk : 0 < k) : k ^ p = k ^ (2:ℕ) * k ^ (p - 2) := by
+  rw [← Real.rpow_natCast, ← Real.rpow_add hk]; norm_num
 
-theorem rp1 (t p : ℝ) (ht : 0 < t) : t ^ (p + 1) = t ^ (3:ℕ) * t ^ (p - 2) := by
-  rw [← Real.rpow_natCast, ← Real.rpow_add ht]; congr 1; push_cast; ring
+lemma OMA.aux_small (p t : ℝ) (hp : 4 ≤ p) (ht : 0 < t) (ht1 : t ≤ 1) : t ^ p ≤ t ^ (4:ℕ) := by
+  rw [← Real.rpow_natCast]
+  exact Real.rpow_le_rpow_of_exponent_ge ht ht1 (by norm_num; linarith)
 
-noncomputable def Hf (b c p t : ℝ) : ℝ := -c / 4 + t ^ 2 / 16 + (2 * b / (p + 2)) * t ^ (p - 2)
-
-theorem turning_eq (a b c p t : ℝ) (ht : 0 < t) :
-    turning a b c p t = -a + t ^ 2 * Hf b c p t := by
-  unfold turning Hf; rw [rp t p ht]; ring
-
-theorem cont (a b c p : ℝ) (hp : 4 ≤ p) : Continuous (turning a b c p) := by
-  have h := Real.continuous_rpow_const (q := p) (by linarith)
-  unfold turning
-  fun_prop
-
-theorem Hmono (b c p s t : ℝ) (hb : 0 ≤ b) (hp : 4 ≤ p) (hs : 0 < s) (hst : s < t) :
-    Hf b c p s < Hf b c p t := by
-  have h1 : s ^ (p - 2) ≤ t ^ (p - 2) := Real.rpow_le_rpow hs.le hst.le (by linarith)
-  have hB0 : 0 ≤ 2 * b / (p + 2) := by apply div_nonneg <;> linarith
-  unfold Hf
-  have := mul_le_mul_of_nonneg_left h1 hB0
-  have : s ^ 2 < t ^ 2 := by nlinarith
-  linarith
-
-theorem Hroot (a b c p k : ℝ) (ha0 : 0 ≤ a) (hk : 0 < k) (h0 : turning a b c p k = 0) :
-    0 ≤ Hf b c p k := by
-  rw [turning_eq a b c p k hk] at h0
-  have : 0 < k ^ 2 := by positivity
-  by_contra hneg; push Not at hneg
-  have := mul_neg_of_pos_of_neg this hneg
-  linarith
-
-theorem uniq (a b c p s t : ℝ) (hb : 0 ≤ b) (hp : 4 ≤ p) (ha0 : 0 ≤ a) (hs : 0 < s) (hst : s < t)
-    (h1 : turning a b c p s = 0) (h2 : turning a b c p t = 0) : False := by
-  have hHs := Hroot a b c p s ha0 hs h1
-  have hHst := Hmono b c p s t hb hp hs hst
-  rw [turning_eq a b c p s hs] at h1; rw [turning_eq a b c p t (hs.trans hst)] at h2
-  have hsq : s ^ 2 < t ^ 2 := by nlinarith
-  have e1 := mul_pos (show 0 < t ^ 2 by nlinarith) (sub_pos.mpr hHst)
-  have e2 := mul_nonneg (sub_nonneg.mpr hsq.le) hHs
-  nlinarith
-
-theorem small (a b c p : ℝ) (hb : 0 ≤ b) (hp : 4 ≤ p) (ha0 : 0 ≤ a) (hca : a = 0 → 0 < c) :
-    ∃ t0, 0 < t0 ∧ t0 ≤ 1 ∧ turning a b c p t0 < 0 := by
-  set E := 1 / 16 + 2 * b / (p + 2) with hE
-  have hB0 : 0 ≤ 2 * b / (p + 2) := by apply div_nonneg <;> linarith
-  have hE0 : 0 < E := by positivity
-  have hsmall : ∀ t, 0 < t → t ≤ 1 → turning a b c p t ≤ -a - c / 4 * t ^ 2 + E * t ^ 4 := by
-    intro t ht ht1
-    have h1 : t ^ p ≤ t ^ (4:ℝ) := Real.rpow_le_rpow_of_exponent_ge ht ht1 hp
-    have h2 : t ^ (4:ℝ) = t ^ (4:ℕ) := by exact_mod_cast Real.rpow_natCast t 4
-    rw [h2] at h1
-    unfold turning
-    have := mul_le_mul_of_nonneg_left h1 hB0
-    rw [hE]; nlinarith
-  rcases ha0.lt_or_eq with hapos | hazero
-  · set D := |c| / 4 + E with hD
-    have hD0 : 0 < D := by positivity
-    refine ⟨min 1 (a / (2 * D)), by positivity, min_le_left _ _, ?_⟩
-    set t := min 1 (a / (2 * D)) with ht
-    have htp : 0 < t := by positivity
-    have ht1 : t ≤ 1 := min_le_left _ _
-    have ht2 : t ≤ a / (2 * D) := min_le_right _ _
-    have h := hsmall t htp ht1
-    have hsq2 : t ^ 2 ≤ t := by nlinarith
-    have hsq : t ^ 4 ≤ t ^ 2 := by nlinarith
-    have hc : -c / 4 * t ^ 2 ≤ |c| / 4 * t ^ 2 := by
-      have := neg_abs_le c; nlinarith [sq_nonneg t]
-    have h3 : t * (2 * D) ≤ a := by rwa [le_div_iff₀ (by positivity)] at ht2
-    have h4 : E * t ^ 4 ≤ E * t ^ 2 := mul_le_mul_of_nonneg_left hsq hE0.le
-    have h5 : D * t ^ 2 ≤ D * t := mul_le_mul_of_nonneg_left hsq2 hD0.le
-    rw [hD] at h5
-    nlinarith
-  · have hc := hca hazero.symm
-    refine ⟨min 1 (c / (8 * E)), by positivity, min_le_left _ _, ?_⟩
-    set t := min 1 (c / (8 * E)) with ht
-    have htp : 0 < t := by positivity
-    have ht1 : t ≤ 1 := min_le_left _ _
-    have ht2 : t ≤ c / (8 * E) := min_le_right _ _
-    have h := hsmall t htp ht1
-    have h3 : t * (8 * E) ≤ c := by rwa [le_div_iff₀ (by positivity)] at ht2
-    have hsq2 : t ^ 2 ≤ t := by nlinarith
-    have h6 : E * t ^ 2 ≤ c / 8 := by nlinarith [mul_le_mul_of_nonneg_left hsq2 hE0.le]
-    have h4 : E * t ^ 4 ≤ c / 8 * t ^ 2 := by
-      have := mul_le_mul_of_nonneg_left h6 (sq_nonneg t)
-      nlinarith
-    have : 0 < t ^ 2 := by positivity
-    subst hazero
-    nlinarith
-
-theorem large (a b c p : ℝ) (hb : 0 ≤ b) (hp : 4 ≤ p) (ha0 : 0 ≤ a) :
-    ∃ T, 2 ≤ T ∧ 0 < turning a b c p T := by
-  refine ⟨2 * (|c| + a + 1), by have := abs_nonneg c; linarith, ?_⟩
-  set T := 2 * (|c| + a + 1) with hT
-  have hT2 : 2 ≤ T := by have := abs_nonneg c; linarith
-  have hTp : 0 < T := by linarith
-  have hB0 : 0 ≤ 2 * b / (p + 2) := by apply div_nonneg <;> linarith
-  have h1 : 0 ≤ 2 * b / (p + 2) * T ^ p := mul_nonneg hB0 (Real.rpow_nonneg hTp.le _)
-  unfold turning
-  have hc : c / 4 * T ^ 2 ≤ |c| / 4 * T ^ 2 := by
-    have := le_abs_self c; nlinarith [sq_nonneg T]
-  have h16 : T ^ 2 / 16 ≥ (|c| + a + 1) / 4 := by
-    rw [hT]; have := abs_nonneg c; nlinarith
-  have hT4 : T ^ 4 / 16 ≥ (|c| + a + 1) / 4 * T ^ 2 := by
-    have := mul_le_mul_of_nonneg_right h16 (sq_nonneg T); nlinarith
-  have hT2' : 4 ≤ T ^ 2 := by nlinarith
-  have h7 : (a + 1) / 4 * T ^ 2 ≥ a + 1 := by nlinarith
-  nlinarith
-
-theorem react (a b c p k : ℝ) (hb : 0 ≤ b) (hp : 4 ≤ p) (ha0 : 0 ≤ a) (hk : 0 < k)
-    (h0 : turning a b c p k = 0) : 0 < reaction a b c p k := by
-  have hHk := Hroot a b c p k ha0 hk h0
-  have hX : 0 ≤ k ^ (p - 2) := Real.rpow_nonneg hk.le _
-  have e0 := h0
-  rw [turning_eq a b c p k hk] at e0
-  unfold reaction
-  rw [rp1 k p hk]
-  unfold Hf at hHk e0
-  have hp2 : 0 < p + 2 := by linarith
-  have hk3 : 0 < k ^ 3 := by positivity
-  have hbp : 0 ≤ b * (p - 2) / (p + 2) := by apply div_nonneg _ hp2.le; nlinarith
-  have hbB : b = 4 * b / (p + 2) + b * (p - 2) / (p + 2) := by field_simp; ring
-  have hrewrite : -a * k - c / 2 * k ^ (3:ℕ) + 3 / 16 * k ^ (5:ℕ) + b * (k ^ (3:ℕ) * k ^ (p - 2))
-      = k ^ 3 * ((-c / 4 + k ^ 2 / 16 + 2 * b / (p + 2) * k ^ (p - 2)) + k ^ 2 / 16
-        + b * (p - 2) / (p + 2) * k ^ (p - 2))
-        + k * (-a + k ^ 2 * (-c / 4 + k ^ 2 / 16 + 2 * b / (p + 2) * k ^ (p - 2))) := by
-    conv_lhs => rw [hbB]
-    ring
-  rw [hrewrite, e0, mul_zero, add_zero]
-  apply mul_pos hk3
-  have : 0 < k ^ 2 / 16 := by positivity
-  have : 0 ≤ b * (p - 2) / (p + 2) * k ^ (p - 2) := mul_nonneg hbp hX
-  linarith
-
-end OMA.P260628850
-
-open OMA.S_arxiv_2606_28850 in
 theorem OMA.solution : type_of% @OMA.S_arxiv_2606_28850.main := by
-  intro ω c b p hb hp hcase a
-  have ha0 : 0 ≤ a := by rcases hcase with h | ⟨h, _⟩ <;> simp only [a] <;> linarith
-  have hca : a = 0 → 0 < c := by
-    intro h0; rcases hcase with h | ⟨_, _, h⟩
-    · simp only [a] at h0; linarith
+  intro ω c b p hb hp hcase
+  intro a
+  have ha : 0 ≤ a := by rcases hcase with h | ⟨h, -⟩ <;> simp only [a] <;> linarith
+  set β := 2 * b / (p + 2) with hβ
+  have hβ0 : 0 ≤ β := by positivity
+  have hcont : Continuous (fun t => turning a b c p t) := by
+    unfold turning
+    have := Real.continuous_rpow_const (q := p) (by linarith)
+    fun_prop
+  -- uniqueness
+  have huniq : ∀ k1 k2, 0 < k1 → 0 < k2 → turning a b c p k1 = 0 → turning a b c p k2 = 0 → k1 < k2 → False := by
+    intro k1 k2 h1 h2 e1 e2 hlt
+    unfold turning at e1 e2
+    rw [OMA.aux_split p k1 h1] at e1
+    rw [OMA.aux_split p k2 h2] at e2
+    have hq : k1 ^ (p - 2) ≤ k2 ^ (p - 2) :=
+      Real.rpow_le_rpow h1.le hlt.le (by linarith)
+    set q1 := k1 ^ (p - 2)
+    set q2 := k2 ^ (p - 2)
+    set u1 := k1 ^ (2:ℕ) with hu1
+    set u2 := k2 ^ (2:ℕ) with hu2
+    have hu : u1 < u2 := by rw [hu1, hu2]; nlinarith
+    have u1p : 0 < u1 := by positivity
+    have e1' : -a - c/4*u1 + u1^2/16 + β * (u1 * q1) = 0 := by
+      rw [← e1, hu1]; ring
+    have e2' : -a - c/4*u2 + u2^2/16 + β * (u2 * q2) = 0 := by
+      rw [← e2, hu2]; ring
+    have key : a * (u2 - u1) + u1*u2*(u2-u1)/16 + β*u1*u2*(q2-q1) = 0 := by
+      linear_combination u1 * e2' - u2 * e1'
+    have t1 : 0 ≤ a * (u2 - u1) := mul_nonneg ha (by linarith)
+    have t2 : 0 < u1*u2*(u2-u1) := by
+      have := mul_pos u1p (by linarith : (0:ℝ) < u2); exact mul_pos this (by linarith)
+    have t3 : 0 ≤ β*u1*u2*(q2-q1) := by
+      have := mul_nonneg (mul_nonneg hβ0 u1p.le) (by linarith : (0:ℝ) ≤ u2)
+      exact mul_nonneg this (by linarith)
+    linarith
+  refine ⟨?_, ?_⟩
+  · -- existence
+    obtain ⟨t1, ht1, ht11, hneg⟩ : ∃ t1, 0 < t1 ∧ t1 ≤ 1 ∧ turning a b c p t1 < 0 := by
+      have hbound : ∀ t, 0 < t → t ≤ 1 → turning a b c p t ≤ -a - c/4*t^2 + (1/16 + β) * t^4 := by
+        intro t ht ht1
+        unfold turning
+        have := OMA.aux_small p t hp ht ht1
+        have := mul_le_mul_of_nonneg_left this hβ0
+        rw [← hβ]; nlinarith
+      rcases hcase with h | ⟨h, -, hc⟩
+      · have ha' : 0 < a := h
+        set K := |c|/4 + 1/16 + β
+        have hK : 0 < K := by positivity
+        refine ⟨min 1 (a / (2*K)), by positivity, min_le_left _ _, ?_⟩
+        set t := min 1 (a / (2*K))
+        have tp : 0 < t := by positivity
+        have t1 : t ≤ 1 := min_le_left _ _
+        have t2 : t ≤ a / (2*K) := min_le_right _ _
+        have tK : t * K ≤ a / 2 := by
+          rw [le_div_iff₀ (by positivity : (0:ℝ) < 2*K)] at t2; nlinarith
+        refine lt_of_le_of_lt (hbound t tp t1) ?_
+        have hsq : t^2 ≤ t := by nlinarith
+        have h4 : t^4 ≤ t := by nlinarith [pow_le_one₀ tp.le t1 (n := 3)]
+        have hc' : -c/4*t^2 ≤ |c|/4 * t := by
+          have := neg_abs_le c
+          have : 0 ≤ t^2 := by positivity
+          nlinarith [abs_nonneg c]
+        have : (1/16 + β) * t^4 ≤ (1/16 + β) * t := mul_le_mul_of_nonneg_left h4 (by positivity)
+        have hKe : t * K = |c|/4 * t + (1/16 + β) * t := by simp only [K]; ring
+        linarith
+      · have ha0 : a = 0 := h
+        set L := 1/16 + β
+        have hL : 0 < L := by positivity
+        set s := min 1 (c / (8*L))
+        have sp : 0 < s := by positivity
+        have s1 : s ≤ 1 := min_le_left _ _
+        have s2 : s ≤ c / (8*L) := min_le_right _ _
+        have sL : s * L ≤ c / 8 := by
+          rw [le_div_iff₀ (by positivity : (0:ℝ) < 8*L)] at s2; nlinarith
+        refine ⟨Real.sqrt s, Real.sqrt_pos.2 sp, Real.sqrt_le_one.mpr s1, ?_⟩
+        refine lt_of_le_of_lt (hbound _ (Real.sqrt_pos.2 sp) (Real.sqrt_le_one.mpr s1)) ?_
+        have e2 : Real.sqrt s ^ 2 = s := Real.sq_sqrt sp.le
+        have e4 : Real.sqrt s ^ 4 = s^2 := by
+          rw [show Real.sqrt s ^ 4 = (Real.sqrt s ^ 2) ^ 2 by ring, e2]
+        rw [e2, e4, ha0]
+        nlinarith
+    obtain ⟨t2, ht2, hpos⟩ : ∃ t2, 1 ≤ t2 ∧ 0 < turning a b c p t2 := by
+      set T := 2 * (1 + |c| + a)
+      have hc0 := abs_nonneg c
+      have T2 : 2 ≤ T := by simp only [T]; linarith
+      refine ⟨T, by linarith, ?_⟩
+      unfold turning
+      have hP : 0 ≤ β * T ^ p := mul_nonneg hβ0 (Real.rpow_nonneg (by linarith) _)
+      rw [← hβ]
+      have hc' : c/4*T^2 ≤ |c|/4 * T^2 := by
+        have : 0 ≤ T^2 := by positivity
+        have := mul_le_mul_of_nonneg_right (le_abs_self c) this
+        linarith
+      have hT2 : T^2 ≥ 4 * (1 + |c| + a)^2 := by simp only [T]; nlinarith
+      have hm : (1 + |c| + a)^2 ≥ 1 + |c| + a := by nlinarith
+      have h4 : T^4/16 ≥ T^2 * (1 + |c| + a) / 4 := by
+        have : T^4 = T^2 * T^2 := by ring
+        rw [this]; nlinarith [sq_nonneg T]
+      nlinarith
+    obtain ⟨k, hk, hk0⟩ := intermediate_value_Icc (by linarith : t1 ≤ t2) hcont.continuousOn
+      ⟨hneg.le, hpos.le⟩
+    refine ⟨k, ⟨by linarith [hk.1], hk0⟩, ?_⟩
+    rintro y ⟨hy, hy0⟩
+    rcases lt_trichotomy y k with h | h | h
+    · exact (huniq y k hy (by linarith [hk.1]) hy0 hk0 h).elim
     · exact h
-  clear_value a
-  obtain ⟨t0, ht0, ht01, hft0⟩ := OMA.P260628850.small a b c p hb hp ha0 hca
-  obtain ⟨T, hT2, hfT⟩ := OMA.P260628850.large a b c p hb hp ha0
-  obtain ⟨k, ⟨hk1, hk2⟩, hk⟩ := intermediate_value_Icc (show t0 ≤ T by linarith)
-    (OMA.P260628850.cont a b c p hp).continuousOn ⟨hft0.le, hfT.le⟩
-  have hkpos : 0 < k := lt_of_lt_of_le ht0 hk1
-  refine ⟨⟨k, ⟨hkpos, hk⟩, fun y ⟨hy0, hy⟩ => ?_⟩, fun k hk h0 =>
-    OMA.P260628850.react a b c p k hb hp ha0 hk h0⟩
-  by_contra hne
-  rcases lt_or_gt_of_ne hne with h | h
-  · exact OMA.P260628850.uniq a b c p y k hb hp ha0 hy0 h hy hk
-  · exact OMA.P260628850.uniq a b c p k y hb hp ha0 hkpos h hk hy
+    · exact (huniq k y (by linarith [hk.1]) hy hk0 hy0 h).elim
+  · intro k hk e
+    unfold turning at e
+    unfold reaction
+    have hP : 0 ≤ k ^ p := Real.rpow_nonneg hk.le _
+    rw [Real.rpow_add_one hk.ne']
+    have hX : 2 * (β * k ^ p) ≤ b * k ^ p := by
+      rw [hβ]
+      have : 2 * (2 * b / (p + 2)) ≤ b := by
+        rw [← mul_div_assoc, div_le_iff₀ (by linarith)]; nlinarith
+      nlinarith
+    have : 0 < -a - c / 2 * k ^ 2 + 3 / 16 * k ^ 4 + b * k ^ p := by
+      have : 0 < k ^ 4 := by positivity
+      nlinarith
+    have := mul_pos hk this
+    nlinarith
