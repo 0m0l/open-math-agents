@@ -1485,6 +1485,11 @@ class FakeHandoff:
                                  for r in self.rows.values() if r['id'] in merges)
             if 'merger_handoff.waiting()' in sql:
                 return '\n'.join(json.dumps(r) for r in self.undecided())
+            if 'merger_handoff.return_lane(' in sql:
+                for number in _re.search(r'ARRAY\[([0-9,]*)\]', sql)[1].split(','):
+                    if self.rows.get(int(number), {}).get('disposition', 'x') is None:
+                        self.rows[int(number)]['disposition'] = 'returned'
+                return 't'
             if 'merger_handoff.release_fenced(' in sql:
                 self.attempt = None
                 return 't'
@@ -2433,7 +2438,8 @@ class SolePublisherTest(PublisherTest):
 
     def lane_publisher(self):
         publisher = writer.SolePublisher.__new__(writer.SolePublisher)
-        publisher.repo, publisher.tips = self.repo, {}
+        publisher.repo, publisher.tips, publisher.root = self.repo, {}, self.root
+        publisher.fetch_waits, publisher.deferred = {}, {}
         return publisher
 
     def run_lane_rows(self, publisher, rows, fetch, present=frozenset()):
@@ -2696,8 +2702,8 @@ class SolePublisherTest(PublisherTest):
         self.assertEqual(publisher.inflight, plan)
         self.assertEqual(publisher.fetch_backoff, writer.FETCH_BACKOFF_MAX)
         self.assertEqual(self.fake.credits, [])
-        self.assertEqual(sorted(json.loads((self.root / writer.FETCH_WAITS).read_text())), ['backoff', 'chunk',
-                                                                                            'not_before', 'rows'])
+        self.assertEqual(sorted(json.loads((self.root / writer.FETCH_WAITS).read_text())),
+                         ['backoff', 'chunk', 'lanes', 'not_before', 'rows'])
 
     def test_an_hour_of_http_429_on_the_recovery_fetch_alone_is_bounded(self):
         """ls-remote answers but landed()'s fetch of main gets 429 (2 calls a pass, 1,440 an hour in b981821): one
@@ -2933,6 +2939,122 @@ class SolePublisherTest(PublisherTest):
         self.assertEqual(retried, missed[:16])   # One row in four, oldest first miss first.
         self.assertTrue({f"refs/pull/{fresh[0]['pr']}/head", fresh[0]['checked_base']} <= sent)
         self.assertEqual(sum({f"refs/pull/{row['pr']}/head", row['checked_base']} <= sent for row in fresh), 48)
+
+    def test_lane_waits_are_kept_on_disk_and_end_only_once_the_return_is_confirmed(self):
+        """(r4, item 2) b981821 kept lane waits in memory only, saved nothing after a lane fetch's backoff, and ended a
+        wait before return_lane() was confirmed (a refused return lost the deadline)."""
+        publisher = self.lane_publisher()
+        rows = [dict(id=n, lane='site', checked_base=f'{n:040x}', files=[]) for n in range(1, 6)]
+        timeout = subprocess.TimeoutExpired('git fetch', 35)
+        self.run_lane_rows(publisher, rows, timeout)
+        kept = json.loads((self.root / writer.FETCH_WAITS).read_text())
+        self.assertEqual(kept['backoff'], writer.FETCH_BACKOFF_MIN)
+        self.assertEqual(sorted((row['id'], row['offered_at']) for row in kept['lanes']),
+                         sorted(writer.wait_key(row) for row in rows))
+        for key in publisher.lane_waits:
+            publisher.lane_waits[key] -= writer.FETCH_DEFER_LIMIT
+        refused = RuntimeError('writer still owns these lane rows')
+        with (patch.object(writer, 'checkout_inputs'), patch.object(writer, 'fetch_lane_objects', return_value=[]),
+              patch.object(writer, 'local_commits', return_value=set()),
+              patch.object(writer, 'fetch_refs', side_effect=AssertionError('unexpected network')),
+              patch.object(writer, 'flagged_ids', side_effect=ValueError),
+              patch.object(writer, 'return_lane', side_effect=refused),
+              patch('sys.stdout', new_callable=__import__('io').StringIO)):
+            with self.assertRaises(RuntimeError):
+                publisher.lane_rows('main', [], rows, [])
+        self.assertEqual(sorted(publisher.lane_waits), sorted(writer.wait_key(row) for row in rows))
+        self.assertEqual(len(json.loads((self.root / writer.FETCH_WAITS).read_text())['lanes']), 5)
+
+    def lane_row(self, n, at):
+        """An undecided, well formed [batch] row offered at simulated second `at`, its objects and base not here."""
+        pr = 500 + n
+        return dict(id=1000 + n, lane='batch', ref_key=str(pr), head=f'{pr:040x}', parents=[f'{pr:040x}'],
+                    files=[dict(path=f'proofs/lane{n}.lean', blob=f'{n + 7000:040x}', mode='new')],
+                    landing=dict(message=f'[batch] 1 file from @someone (#{pr})', objects_ref=f'refs/pull/{pr}/head'),
+                    checked_base=f'{n + 9000:040x}', path=f'proofs/lane{n}.lean', offered_at=f'offer {at}',
+                    filing_at=f'2026-12-13T12:{n // 60:02d}:{n % 60:02d}+00:00', disposition=None)
+
+    def test_an_hour_of_http_429_with_120_arriving_lane_rows_keeps_their_waits_and_returns_them(self):
+        """(r4, item 2) Codex's simulated hour: 120 [batch] rows arriving while GitHub refuses every read stayed
+        undecided with no lane wait in b981821. Each now gets a wait on its first offline pass, kept on disk (a restart
+        keeps it), and goes back to its lane at its deadline."""
+        publisher, cold = self.cold_publisher()
+        start = time.time()
+        self.use(int(start) + 7200)
+
+        class Clock:
+            now = start
+
+            def time(self):
+                return self.now
+
+            def monotonic(self):
+                return 1e6 + self.now - start
+
+            def sleep(self, seconds):
+                self.now += max(0.0, seconds)
+                while len(arrived) < 120 and 15 + 30 * len(arrived) <= self.now - start:
+                    at = 15 + 30 * len(arrived)
+                    row = test.lane_row(len(arrived), at)
+                    test.fake.rows[row['id']] = row
+                    arrived.append(at)
+
+        class Heartbeat:
+            def open(self, until):
+                pass
+
+            def close(self):
+                pass
+
+            def stop(self):
+                pass
+
+        test, clock, arrived, returned, counts = self, Clock(), [], {}, dict(ls_remote=0, fetch=0)
+        refusal = 'error: RPC failed; HTTP 429 curl 22 The requested URL returned error: 429\n'
+        real_git = writer.git
+
+        def git(repo, *args, **options):
+            if 'ls-remote' in args:
+                counts['ls_remote'] += 1
+                raise subprocess.CalledProcessError(128, ['git', '-C', str(repo), *args], stderr=refusal)
+            return real_git(repo, *args, **options)
+
+        def fetch(repo, refs, **options):
+            counts['fetch'] += 1
+            raise subprocess.CalledProcessError(128, ['timeout', 'git', 'fetch', 'origin', *refs], stderr=refusal)
+
+        def store(sql, **options):
+            if 'merger_handoff.return_lane(' in sql:
+                for number in _re.search(r'ARRAY\[([0-9,]*)\]', sql)[1].split(','):
+                    returned[int(number)] = clock.now - start
+            return self.fake(sql)
+
+        publisher.deadline = start + 3600
+        publisher.heartbeat = Heartbeat()
+        with (patch.object(writer, 'time', clock), patch.object(writer, 'git', git),
+              patch.object(writer, 'fetch_refs', fetch), patch.object(writer, 'store', store),
+              patch.object(writer, 'import_review_objects', return_value=set()),
+              patch('sys.stdout', new_callable=__import__('io').StringIO)):
+            publisher.run()
+        self.assertEqual(len(arrived), 120)
+        self.assertLessEqual(counts['ls_remote'] + counts['fetch'], 24, counts)
+        # Every row offered by 2,685 s went back at its deadline (900 s after its first offline pass, 10 s polls).
+        due = {1000 + n: at for n, at in enumerate(arrived) if at + writer.FETCH_DEFER_LIMIT + 10 < 3600}
+        self.assertEqual(sorted(returned), sorted(due))
+        for row_id, at in returned.items():
+            self.assertTrue(due[row_id] + writer.FETCH_DEFER_LIMIT <= at <= due[row_id] + writer.FETCH_DEFER_LIMIT + 11,
+                            (row_id, due[row_id], at))
+        self.assertTrue(all(self.fake.rows[row_id]['disposition'] == 'returned' for row_id in due))
+        # The others wait, undecided, each with its wait on disk; a restarted process keeps them.
+        waiting = sorted(writer.wait_key(self.fake.rows[1000 + n]) for n in range(120) if 1000 + n not in due)
+        self.assertEqual(len(waiting), 30)
+        self.assertEqual(sorted(publisher.lane_waits), waiting)
+        kept = json.loads((self.root / writer.FETCH_WAITS).read_text())['lanes']
+        self.assertEqual(sorted((row['id'], row['offered_at']) for row in kept), waiting)
+        with patch.object(writer, 'time', clock):   # (the simulated hour's clock: its waits are not in the future)
+            restarted = self.sole(cold, *self.cold_args)
+        restarted.heartbeat.stop()
+        self.assertEqual(restarted.lane_waits, publisher.lane_waits)
 
     def test_the_tips_are_not_fetched_once_the_budget_is_blocked(self):
         repo = self.root / 'cold'

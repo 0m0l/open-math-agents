@@ -2456,6 +2456,25 @@ def parse_fetch_waits(text, now):
     return rows, backoff, not_before, chunk
 
 
+def parse_lane_waits(text, now):
+    """The lane rows' waits kept in FETCH_WAITS ('lanes': id, offered_at, first miss): {wait_key: first}. An entry with
+    a malformed field, a value that is not a finite number or a first miss in the future is dropped."""
+    try:
+        state = json.loads(text)
+    except ValueError:
+        return {}
+    items = state.get('lanes') if isinstance(state, dict) else None
+    waits = {}
+    for item in items if isinstance(items, list) else []:
+        try:
+            key, first = (int(item['id']), str(item.get('offered_at') or '')), _finite(item['first'])
+        except (KeyError, TypeError, ValueError, AttributeError, OverflowError):
+            continue
+        if key[0] > 0 and first <= now:
+            waits[key] = min(first, waits.get(key, first))
+    return waits
+
+
 def read_fetch_waits(path):
     try:
         text = path.read_text()
@@ -2523,7 +2542,13 @@ class SolePublisher:
         self.fetch_waits = {}
         self.dropped_waits = {}   # wait_key -> wall time this process ended it: a save never takes it back from disk.
         self.waits_read_at = 0.0  # The last store read for waits the frontier does not show (reconcile_waits).
-        self.lane_waits = {}      # wait_key -> first miss of a lane row whose refs wait (lane_fetch; this process).
+        # wait_key -> first miss of a [batch]/[site] row whose objects or checked base are not here (lane_fetch, and
+        # hold_lanes while main cannot be fetched): kept in FETCH_WAITS with the PR rows' waits, so its FETCH_DEFER_LIMIT
+        # deadline runs across passes, offline passes and restarts; ended only once its inputs are here, its return is
+        # confirmed (return_lanes) or the store no longer has its offer undecided (expire_lane_waits).
+        self.lane_waits = {}
+        self.dropped_lane_waits = {}   # wait_key -> wall time this process ended it (not taken back from disk).
+        self.lane_waits_read_at = 0.0  # The last store read for the lane waits (expire_lane_waits).
         self.load_fetch_waits()
 
     def log(self, message):
@@ -2660,6 +2685,7 @@ class SolePublisher:
                 return max(1.0, min(10.0, self.fetch_not_before - time.time()))
             try:
                 self.expire_fetch_waits([])
+                self.expire_lane_waits()
             finally:
                 self.save_fetch_waits()
             self.observe()
@@ -2773,6 +2799,9 @@ class SolePublisher:
             self.forget_wait(key)   # Every PR row is back: a later offer of the same head starts a new wait.
         self.save_fetch_waits()
         return_lane(lanes, 'publisher-off')  # The lanes plan again; their next offer finds admission closed.
+        for key in list(getattr(self, 'lane_waits', {})):
+            self.forget_lane_wait(key)
+        self.save_fetch_waits()
         if current_plan() is None:
             self.barrier(False)  # Nothing staged, nothing undecided of the publisher's: ordinary publication resumes.
             self.drained = True
@@ -2794,7 +2823,14 @@ class SolePublisher:
         """The waits, deadlines and backoff a previous process kept (FETCH_WAITS): a restart renews none of them. Any
         value that is not a finite number is dropped (a NaN would hold a deadline or the backoff forever). A wait whose
         row is no longer undecided, or was offered again, is forgotten by reconcile_waits (the store), not by age."""
-        state = read_fetch_waits(self.root / FETCH_WAITS)
+        try:
+            text = (self.root / FETCH_WAITS).read_text()
+        except OSError:
+            return
+        lanes = parse_lane_waits(text, time.time())
+        self.lane_waits.update(lanes)
+        self._disk_lane_waits = set(lanes)
+        state = parse_fetch_waits(text, time.time())
         if state is None:
             return
         rows, backoff, not_before, chunk = state
@@ -2831,6 +2867,10 @@ class SolePublisher:
         now = time.time()
         self.dropped_waits = {key: at for key, at in getattr(self, 'dropped_waits', {}).items()
                               if now - at < 4 * FETCH_DEFER_LIMIT}
+        self.dropped_lane_waits = {key: at for key, at in getattr(self, 'dropped_lane_waits', {}).items()
+                                   if now - at < 4 * FETCH_DEFER_LIMIT}
+        if getattr(self, 'lane_waits', None) is None:
+            self.lane_waits = {}
         try:
             with lock.open('a') as handle:
                 fcntl.flock(handle, fcntl.LOCK_EX)
@@ -2853,11 +2893,23 @@ class SolePublisher:
                                         misses=max(mine['misses'], entry['misses']))
                     if backoff is not None and not_before > self.fetch_not_before:
                         self.fetch_backoff, self.fetch_not_before = backoff, not_before
+                if disk is not None:
+                    # The lane waits merge the same way: ended elsewhere since last seen, taken in unless ended here,
+                    # the earlier first miss kept.
+                    kept = parse_lane_waits(disk, now)
+                    for key in getattr(self, '_disk_lane_waits', set()) - set(kept):
+                        self.lane_waits.pop(key, None)
+                    for key, first in kept.items():
+                        if key in self.lane_waits:
+                            self.lane_waits[key] = min(self.lane_waits[key], first)
+                        elif key not in self.dropped_lane_waits:
+                            self.lane_waits[key] = first
                 rows = [dict(entry, id=key[0], offered_at=key[1]) for key, entry in sorted(self.fetch_waits.items())]
-                text = json.dumps(dict(rows=rows, backoff=self.fetch_backoff, not_before=self.fetch_not_before,
-                                       chunk=self.fetch_chunk), sort_keys=True) + '\n'
+                lanes = [dict(id=key[0], offered_at=key[1], first=first) for key, first in sorted(self.lane_waits.items())]
+                text = json.dumps(dict(rows=rows, lanes=lanes, backoff=self.fetch_backoff,
+                                       not_before=self.fetch_not_before, chunk=self.fetch_chunk), sort_keys=True) + '\n'
                 if text == disk:
-                    self._disk_waits = set(self.fetch_waits)
+                    self._disk_waits, self._disk_lane_waits = set(self.fetch_waits), set(parse_lane_waits(text, now))
                     return
                 temp = target.with_name(f'.{target.name}.{os.getpid()}.tmp')
                 try:
@@ -2869,7 +2921,7 @@ class SolePublisher:
                     except OSError:
                         pass
                     raise
-                self._disk_waits = set(self.fetch_waits)
+                self._disk_waits, self._disk_lane_waits = set(self.fetch_waits), set(parse_lane_waits(text, now))
         except OSError as error:
             self.log(f'could not keep the fetch waits ({type(error).__name__})')
 
@@ -2970,6 +3022,8 @@ class SolePublisher:
         not here, so its deadline runs even when nothing could be asked of GitHub since this process started."""
         try:
             eligible = self.expire_fetch_waits(self.select(width, False))
+            self.hold_lanes(self.lanes)   # (the selection's [batch]/[site] rows: their waits start and run offline too)
+            self.expire_lane_waits()
             if eligible:
                 wanted = {row[name] for row in eligible for name in ('head', 'checked_base')}
                 present = local_commits(self.repo, wanted)
@@ -3213,7 +3267,8 @@ class SolePublisher:
         share = self.batch_share(width, waiting_batch, bool(rows))
         rows = one_revision_per_pr(rows)[:max(0, width - share)]
         if not rows and not self.checkout_main(tips):
-            return   # main is not here and the budget is blocked (the backoff, a 429 stop): the lane rows wait.
+            self.hold_lanes(lanes)   # main is not here and the budget is blocked (the backoff, a 429 stop): they wait.
+            return
         held = publication_guard.hold_list(self.repo, main)
         batch, site = self.lane_candidates(lanes, max(0, width - len(rows)), len(rows), held,
                                            taken={int(row['pr']) for row in rows}, width=width)
@@ -3368,7 +3423,7 @@ class SolePublisher:
                 f'SELECT id FROM unnest(ARRAY[{ids}]::bigint[]) id WHERE merger_handoff.site_duplicate(id);').split()}
             problems.setdefault('duplicate-receipt', []).extend(row for row in sites if row['id'] in twice)
         for reason, group in problems.items():
-            return_lane(group, reason)
+            self.return_lanes(group, reason)
         returned = {row['id'] for group in problems.values() for row in group}
         numbers, batch = set(taken), []
         for row in ready:
@@ -3448,7 +3503,8 @@ class SolePublisher:
         if not batch and not site:
             return [], []
         if not self.checkout_main(self.tips):
-            return [], []   # main is not here and the budget is blocked: nothing is checked, the lane rows wait.
+            self.hold_lanes(batch + site)   # main is not here and the budget is blocked: nothing is checked, they wait.
+            return [], []
         problems, held = {}, set()
         out = lambda row: id(row) in held or any(  # noqa: E731
             id(row) in {id(r) for r in group} for group in problems.values())
@@ -3458,7 +3514,7 @@ class SolePublisher:
         except (ValueError, subprocess.CalledProcessError) as error:
             self.log(f'review flags unreadable at main ({type(error).__name__}): no lane row this turn')
             for reason, group in problems.items():
-                return_lane(group, reason)
+                self.return_lanes(group, reason)
             return [], []
         self.lane_checks = {key: value for key, value in self.lane_checks.items() if key[0] == main}
         self.prefetch_trees(main, [row for row in batch + site if not out(row)])
@@ -3498,7 +3554,7 @@ class SolePublisher:
             failed = {id(row) for row in failing}
             kept_site = [row for row in kept_site if id(row) not in failed]
         for reason, group in problems.items():
-            return_lane(group, reason)
+            self.return_lanes(group, reason)
         return kept_batch, kept_site
 
     def lane_fetch(self, rows, problems, held):
@@ -3512,6 +3568,7 @@ class SolePublisher:
         waits = getattr(self, 'lane_waits', None)
         if waits is None:
             waits = self.lane_waits = {}
+        self.reconcile_lane_waits(time.time(), {wait_key(row) for row in rows})
         budget = self.budget().lane()
         report = FetchOutcome()
         incomplete = {id(row) for row in fetch_lane_objects(self.repo, rows, budget, report)}
@@ -3530,6 +3587,7 @@ class SolePublisher:
                 self.log('a checked base fetch left shallow.lock: no more fetches this turn')
         if report.sent or report.failures:
             self.note_fetch(report.failures, report.sent)
+            self.save_fetch_waits()   # (the backoff a lane fetch set is kept at once)
         present = local_commits(self.repo, bases)
         now, waiting = time.time(), []
         keys = set()
@@ -3542,22 +3600,126 @@ class SolePublisher:
             if row['checked_base'] not in present:
                 missing[row['checked_base']] = 'checked-base-missing'
             if not missing:
-                waits.pop(key, None)
+                if key in waits:
+                    self.forget_lane_wait(key)   # (its inputs are here)
                 continue
-            first = waits.setdefault(key, now)
+            if key not in waits:
+                waits[key] = now
+                self.__dict__.setdefault('dropped_lane_waits', {}).pop(key, None)
+            first = waits[key]
             if (set(missing) <= report.waiting and not set(missing) & report.gone
                     and now - first < FETCH_DEFER_LIMIT):
                 held.add(id(row))
                 waiting.append(row)
                 continue
-            waits.pop(key, None)
+            # Goes back (lane_rows: return_lanes); its wait ends only once the store has confirmed the return.
             problems.setdefault(next(iter(missing.values())), []).append(row)
-        for key, first in list(waits.items()):
-            if key not in keys and now - first >= 2 * FETCH_DEFER_LIMIT:
-                del waits[key]
+        self.save_fetch_waits()
         if waiting:
             why = '/'.join(sorted(set(report.failures))) or 'not tried'
             self.log(f'lane fetch: {len(report.waiting)} refs not fetched ({why}): {len(waiting)} lane rows wait')
+
+    def forget_lane_wait(self, key):
+        """End a lane row's wait (inputs here, return confirmed, offer gone): a later save does not take it back."""
+        if getattr(self, 'lane_waits', None) is not None:
+            self.lane_waits.pop(key, None)
+        self.__dict__.setdefault('dropped_lane_waits', {})[key] = time.time()
+
+    def return_lanes(self, rows, reason):
+        """return_lane, then (the store confirmed it: return_lane raises otherwise) the rows' waits end and are kept."""
+        if not rows:
+            return
+        return_lane(rows, reason)
+        waits = getattr(self, 'lane_waits', None) or {}
+        ended = [wait_key(row) for row in rows if wait_key(row) in waits]
+        for key in ended:
+            self.forget_lane_wait(key)
+        if ended:
+            self.save_fetch_waits()
+
+    def lane_inputs_missing(self, row):
+        """Why a well formed lane row cannot land from local objects: 'objects-missing', 'checked-base-missing', or
+        None (everything is here). Local reads only (no GitHub)."""
+        if lane_objects_missing(self.repo, row):
+            return 'objects-missing'
+        if not local_commits(self.repo, {row['checked_base']}):
+            return 'checked-base-missing'
+        return None
+
+    def hold_lanes(self, rows):
+        """Lane rows that cannot be fetched now (the backoff, a 429 stop, main not here): a wait starts for each well
+        formed one whose inputs are not here, so its FETCH_DEFER_LIMIT deadline runs even while nothing can be asked
+        of GitHub (b981821 recorded none: 120 lane rows an hour stayed undecided). Kept at once."""
+        waits = getattr(self, 'lane_waits', None)
+        if waits is None:
+            waits = self.lane_waits = {}
+        now, started = time.time(), False
+        for row in rows:
+            try:
+                if lane_problem(row) or wait_key(row) in waits or not self.lane_inputs_missing(row):
+                    continue
+            except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError):
+                continue
+            waits[wait_key(row)] = now
+            self.__dict__.setdefault('dropped_lane_waits', {}).pop(wait_key(row), None)
+            started = True
+        if started:
+            self.save_fetch_waits()
+
+    def reconcile_lane_waits(self, now, shown=frozenset(), force=False):
+        """{wait_key: row} of the lane waits whose offer is still undecided, from the store's waiting() lane rows, read
+        when a wait not in `shown` is due, every FETCH_RECONCILE seconds, or forced. A wait whose row is no longer
+        undecided (landed, returned, offered again: new offered_at) is forgotten, not pruned by age."""
+        waits = getattr(self, 'lane_waits', None) or {}
+        unseen = [key for key in waits if key not in shown]
+        if not unseen or not force and now - getattr(self, 'lane_waits_read_at', 0.0) < FETCH_RECONCILE and not any(
+                now - waits[key] >= FETCH_DEFER_LIMIT for key in unseen):
+            return {}
+        lanes = []
+        waiting(lanes=lanes)
+        self.lane_waits_read_at = now
+        stored = {wait_key(row): row for row in lanes}
+        for key in unseen:
+            if key not in stored:
+                self.forget_lane_wait(key)
+        return {key: stored[key] for key in waits if key in stored}
+
+    def expire_lane_waits(self):
+        """Lane waits at their deadline when no turn checks them (offline under the backoff, before the ls-remote):
+        each is checked against the store first (reconcile_lane_waits); a row whose inputs are still not here goes back
+        to its lane (objects-missing, checked-base-missing; a malformed one with its reason), and its wait ends once
+        the return is confirmed. Inputs here meanwhile: the wait ends, the row stays for the next turn."""
+        waits = getattr(self, 'lane_waits', None)
+        if not waits:
+            return
+        now = time.time()
+        due = [key for key, first in waits.items() if now - first >= FETCH_DEFER_LIMIT]
+        if not due and now - getattr(self, 'lane_waits_read_at', 0.0) < FETCH_RECONCILE:
+            return
+        stored = self.reconcile_lane_waits(now, force=True)
+        rows = [stored[key] for key in due if key in stored]
+        if not rows:
+            return
+        try:
+            site_blobs_from_store(self.repo, rows)   # (the site's object store is not GitHub: still asked)
+        except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError):
+            pass
+        back = {}
+        for row in rows:
+            reason = lane_problem(row)
+            if reason is None:
+                try:
+                    reason = self.lane_inputs_missing(row)
+                except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError):
+                    reason = 'objects-missing'
+            if reason is None:
+                self.forget_lane_wait(wait_key(row))
+                continue
+            back.setdefault(reason, []).append(row)
+        for reason, group in back.items():
+            self.log(f'{len(group)} lane rows not fetched within {FETCH_DEFER_LIMIT}s of their first miss: returned '
+                     f'({reason})')
+            self.return_lanes(group, reason)
 
     def prefetch_trees(self, main, rows, landings=None):
         """C1d: one ls-tree per commit (main, each checked_base, each landing commit) for every path the lane checks of
