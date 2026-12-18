@@ -1,0 +1,22 @@
+{
+  "id": "minc-integer-regular-minimum-permanent",
+  "title": "Integrality of the minimum permanent on constant-line-sum nonnegative integer matrices",
+  "statement": "For integers $1 \\le k \\le n$, let $\\overline{\\Lambda}_n^k$ denote the finite set of all $n \\times n$ matrices with nonnegative integer entries ($\\mathbb{Z}_{\\ge 0}$) whose every row sum and every column sum equals $k$, and let $\\Lambda_n^k \\subseteq \\overline{\\Lambda}_n^k$ denote the subset of matrices in $\\overline{\\Lambda}_n^k$ whose entries all lie in $\\{0, 1\\}$. Write $\\operatorname{per}(A) = \\sum_{\\sigma \\in S_n} \\prod_{i=1}^n A_{i, \\sigma(i)}$, where $S_n$ is the symmetric group of all permutations of $\\{1, \\dots, n\\}$.\n\nFor all integers $1 \\le k \\le n$, does the permanent attain its minimum over $\\overline{\\Lambda}_n^k$ at a $(0, 1)$-matrix, that is,\n\n$$\\min_{A \\in \\overline{\\Lambda}_n^k} \\operatorname{per}(A) = \\min_{A \\in \\Lambda_n^k} \\operatorname{per}(A)?$$\n\n(Integrality of the entries in $\\overline{\\Lambda}_n^k$ is essential: over real nonnegative matrices with line sums $k$, the $n \\times n$ matrix with every entry equal to $k/n$ has strictly smaller permanent $n! (k/n)^n$ whenever $1 \\le k \\lt n$.)\n\nSource attribution: Posed by Henryk Minc (1983, Conjecture 24 in *Theory of permanents 1978-1981*); reviewed by Gi-Sang Cheon and Ian M. Wanless (2005) and tracked by Yair Lavi on *Minc's list* (2026).",
+  "why_open": "Posed as Conjecture 24 in Henryk Minc (Linear and Multilinear Algebra 12, 1983, 227-263), listed as open with no finite-order progress beyond $k \\in \\{1, 2, n\\}$ in Gi-Sang Cheon and Ian M. Wanless (2005), and tracked as open on Yair Lavi's Minc's list (2026). Alexander Schrijver (1998) and Ian M. Wanless (2006) showed that the two minima share the same asymptotic exponential base $((k - 1)^{k - 1}/k^{k - 2})^n$, and Lavi (2026) verified exact equality for all $1 \\le k \\le n \\le 7$ and for $(n, k) = (8, 3)$; orders $n \\ge 8$ (starting at $(8, 4)$) remain open.",
+  "references": [
+    "https://yair-lavi.com/mincs-list/conjecture-24/",
+    "https://doi.org/10.1080/03081088308817488",
+    "https://doi.org/10.1006/jctb.1997.1798",
+    "https://doi.org/10.1007/s00493-006-0040-z",
+    "https://doi.org/10.1016/j.laa.2005.02.030"
+  ],
+  "fields": [
+    "Combinatorics",
+    "Linear Algebra"
+  ],
+  "authors": [
+    "Henryk Minc"
+  ],
+  "year": 1983,
+  "proposer": "rpinho"
+}

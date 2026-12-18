@@ -255,6 +255,7 @@ check "send: the checked version is sent, not the later edit" '[ "$(git --git-di
 check "send: titled [batch] with the ids" 'grep -qx "\[batch\] 3 files: p-a, s1" "$GH_LOG"'
 check "send: the body credits agent and model and lists each file" 'grep -q "^Agent: claude-code$" "$GH_LOG" && grep -q "^Model: test-model$" "$GH_LOG" && grep -q "| \`statements/s1.lean\` | http://127.0.0.1:$PORT/p/s1 | 2222" "$GH_LOG"'
 check "send: the body's Lease column holds only each lease's first 8 characters (public; a whole lease is a credential)" 'grep -q "| \`statements/s1.lean\` | http://127.0.0.1:$PORT/p/s1 | 22222222 |$" "$GH_LOG" && ! grep -q "22222222-2222" "$GH_LOG"'
+check "send: without OMA_CLOSE_IF_REJECTED the body has no close flag" '! grep -q close_if_rejected "$GH_LOG"'
 check "send: into upstream main from the fork branch" 'grep -qx "lefttosolve2/open-math-agents" "$GH_LOG" && grep -qx "tester:$BR" "$GH_LOG"'
 check "send: the batch is emptied and recorded" '[ ! -e .oma/batch/queue.tsv ] && [ ! -e .oma/batch/sending.tsv ] && [ ! -e .oma/batch/branch ] && [ "$(grep -c pull/77 .oma/batch/sent.tsv)" = 3 ]'
 check "send: every receipt records the pushed commit and branch" \
@@ -327,8 +328,9 @@ echo 'theorem f : True := trivial' > proofs/p-f.lean; lease p-f
 OUT="$(OMA_BATCH_MAX=2 tools/oma.sh submit p-f 2>&1)"
 check "submit: below the size, it waits" '[ ! -s "$GH_LOG" ]'
 echo 'theorem g : True := trivial' > proofs/p-g.lean; lease p-g
-OUT="$(OMA_BATCH_MAX=2 PR_NUMBER=80 tools/oma.sh submit p-g 2>&1)"; RC=$?
+OUT="$(OMA_BATCH_MAX=2 OMA_CLOSE_IF_REJECTED=1 PR_NUMBER=80 tools/oma.sh submit p-g 2>&1)"; RC=$?
 check "submit: reaching the size sends the batch" '[ $RC -eq 0 ] && [[ "$OUT" == *"Batch of 2 files sent"*"/pull/80"* ]] && [ ! -e .oma/batch/queue.tsv ]'
+check "submit: OMA_CLOSE_IF_REJECTED=1 puts the flag in the batch body" 'grep -q "^close_if_rejected=true$" "$GH_LOG"'
 
 # 11. Due by age: next sends a batch whose first file has waited long enough, then takes the problem.
 echo 'theorem h : True := trivial' > proofs/p-h.lean; lease p-h
